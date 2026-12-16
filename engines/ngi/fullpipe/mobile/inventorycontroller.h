@@ -43,15 +43,20 @@ public:
 	explicit InventoryController(int sceneId);
 
 	void onShow() override;
+	/** CInventoryController::OnSceneInit (15BB0C, 202104): the pictures are hit 40 pixels lower too */
+	void onSceneInit() override;
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	void onUpdate(uint32 elapsed) override;
 	void onRenderBottom(Common::Point scroll) override;
 	void onRenderTop(Common::Point scroll) override;
-	/** CInventoryController::Hit: the bar is hit above its lower edge while the arcade shows */
+	/** CInventoryController::Hit: the bar is hit above its lower edge while no arcade shows */
 	bool hit(uint32 x, uint32 y) override;
 	/** CInventoryController::SetXmlData and CleanXml: the saved state of the hints */
-	void setXmlData(const XmlNode &node);
-	void cleanXml();
+	void setXmlData(const XmlNode &node) override;
+	/** CInventoryController::GetSavePath (199BC8) and GetXmlData (199C68) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void cleanXml() override;
 	/** CInventoryController::GetXmlData and SetXmlData for the savegames: the two hint states */
 	void syncGame(Common::Serializer &s);
 
@@ -74,7 +79,6 @@ private:
 	int _stateHintMap = 0; // +36
 	int _stateHintNotebook = 0; // +40
 	PictureObject *_helperPicture = nullptr; // +44
-	float _scrollY = 0; // scene scroll (CScene +44) as float
 };
 
 } // End of namespace NGI

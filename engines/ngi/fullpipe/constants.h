@@ -63,6 +63,9 @@ namespace NGI {
 #define PIC_ARROW_RED 23237
 #define PIC_ARROW_CHAPTER_PRESS 23404
 #define PIC_ACHIEVEMENTS_BGR 23408 // Android: the banner of an achievement
+#define PIC_ACHIEVEMENT_0 23451 // Android: the icon of an achievement that is not reached
+#define PIC_SC_ACHIEVEMENTS_FB_ICON 23470 // Android
+#define PIC_SC_ACHIEVEMENT_FB_ICON 23473 // Android
 #define MOV_ARROW_UP 23236
 #define MOV_ARROW_CHAPTER 23403
 #define SND_CMN_080 23238
@@ -290,10 +293,18 @@ namespace NGI {
 #define SC_36 2070
 #define SC_37 2071
 #define SC_38 2072
+#define SC_ACHIEVEMENTS 23452 // Android
+#define SC_ACHIEVEMENT 23460 // Android
 #define SC_HELP 10002 // Android
 #define SC_LIFT 10003 // Android
 #define SC_NOTEBOOK 10005 // Android
 #define SC_CATALOG 10008 // Android
+#define SC_SAVELOAD 10000 // Android
+#define SC_YESNO 10001 // Android
+#define SC_TEST 903 // Android
+#define SC_REVIEW 10007 // Android
+#define SC_FB_FRIENDS 10010 // Android
+#define SC_INFO 10011 // Android
 #define SC_CHAPTER 10006 // Android
 #define SC_TUTORIAL 11000 // Android
 #define SC_COMMON 321
@@ -447,11 +458,13 @@ namespace NGI {
 
 // Scene 1
 #define ANI_BOOT_1 4231
+#define ANI_EGGBREAKER 376
 #define MSG_SC1_SHOWOSK 1019
 #define MSG_SC1_SHOWOSK2 468
 #define MSG_SC1_UTRUBACLICK 1100
 #define PIC_SC1_KUCHKA 1321
 #define QU_SC1_ENTER 320 // Android
+#define ST_EGBR_HEADRAISED 379
 #define PIC_SC1_LADDER 1091
 #define PIC_SC1_OSK 1018
 #define PIC_SC1_OSK2 2932
@@ -1508,6 +1521,7 @@ namespace NGI {
 #define PIC_SC30_LTRUBA 2354
 #define QU_SC30_ENTERLIFT 2823
 #define QU_SC30_EXITLIFT 2824
+#define QU_SC31_ENTER_DOWN 2459
 #define ST_LEG_DOWN 2325
 #define ST_LEG_DOWN1 2330
 #define ST_LEG_DOWN2 2334
@@ -1797,6 +1811,7 @@ namespace NGI {
 #define PIC_SCD_38 2228
 #define PIC_SCD_FIN 5026
 #define PIC_SCD_SEL 734
+#define PIC_SCD_BGR 63224 // Android
 
 } // End of namespace NGI
 
@@ -2047,5 +2062,11 @@ namespace NGI {
 #define ST_23M_CND_7 23100
 #define ST_23M_CND_8 23101
 #define ST_23M_CND_9 23102
+
+// Android: names of obj.h that the ported controllers use
+#define PIC_FB_ICON1 28107
+#define PIC_FB_ICON2 28108
+#define PIC_FB_ICON3 28109
+#define PIC_FRIENDS_NO 28121
 
 #endif /* NGI_CONSTANTS_H */

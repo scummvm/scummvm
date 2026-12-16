@@ -129,6 +129,7 @@ static const char HELP_STRING1[] =
 	"  --scale-factor=FACTOR    Factor to scale the graphics by\n"
 	"  --filtering              Force filtered graphics mode\n"
 	"  --no-filtering           Force unfiltered graphics mode\n"
+	"  --vsync=BOOL             Enable or disable vertical sync (true, false)\n"
 #ifdef USE_OPENGL
 	"  --window-size=W,H        Set the ScummVM window size to the specified dimensions\n"
 	"                           (OpenGL only)\n"
@@ -799,6 +800,9 @@ Common::String parseCommandLine(Common::StringMap &settings, int argc, const cha
 			END_OPTION
 
 			DO_LONG_OPTION_BOOL("filtering")
+			END_OPTION
+
+			DO_LONG_OPTION_BOOL("vsync")
 			END_OPTION
 
 #ifdef USE_OPENGL
@@ -2307,6 +2311,7 @@ bool processSettings(Common::String &command, Common::StringMap &settings, Commo
 		"scale-factor",
 		"shader",
 		"filtering",
+		"vsync",
 		"gui-theme",
 		"themepath",
 		"music-volume",

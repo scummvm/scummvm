@@ -37,6 +37,9 @@ bool Inn::msgFocus(const FocusMessage &msg) {
 	g_globals->_roster.update(_partyChars);
 	g_globals->_roster.save();
 
+	// Save bestiary
+	g_globals->_monsters->bestiarySave();
+
 	// Get a list of characters in the town
 	_charNums.clear();
 	for (uint i = 0; i < ROSTER_COUNT; ++i) {

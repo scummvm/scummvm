@@ -26,13 +26,12 @@
 
 namespace NGI {
 
-/** CSc24Controller (pool, water, jet, drop); sceneHandler24 runs the scene until wired */
+/** CSc24Controller (pool, water, jet, drop) */
 class Sc24Controller : public FPController {
 public:
 	explicit Sc24Controller(int sceneId);
 	~Sc24Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;

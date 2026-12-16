@@ -85,6 +85,31 @@ void BoltEngine::decompress(byte *dest, uint32 decompSize, byte *src) {
 }
 
 bool BoltEngine::libRead(Common::File *fileHandle, uint32 offset, byte *dest, uint32 size) {
+	if (_isCDi) {
+		// The original returns failure for an empty request
+		if (size == 0)
+			return false;
+
+		while (size > 0) {
+			uint32 sectorOffset = offset % CDI_SECTOR_PAYLOAD_SIZE;
+			uint32 chunkSize = MIN<uint32>(size, CDI_SECTOR_PAYLOAD_SIZE - sectorOffset);
+			uint32 chunkRead = chunkSize;
+			uint32 rawOffset = (offset / CDI_SECTOR_PAYLOAD_SIZE) * CDI_SECTOR_SIZE + CDI_SECTOR_HEADER_SIZE + sectorOffset;
+
+			if (!_xp->setFilePos(fileHandle, rawOffset, 0))
+				return false;
+
+			if (!_xp->readFile(fileHandle, dest, &chunkRead) || chunkRead != chunkSize)
+				return false;
+
+			offset += chunkSize;
+			dest += chunkSize;
+			size -= chunkSize;
+		}
+
+		return true;
+	}
+
 	uint32 bytesRead = size;
 
 	if (_cachedFileHandle != fileHandle || _cachedFilePos != offset) {
@@ -135,6 +160,9 @@ void BoltEngine::resolvePendingFixups() {
 
 		byte *resolved = memberAddrOffset(_boltCurrentLib, *ref);
 
+		if (resolved == nullptr)
+			warning("BoltEngine::resolvePendingFixups(): The member 0x%04X is not loaded", (uint16)(*ref >> 16));
+
 		uint32 idx = _resolvedPtrs.size();
 		_resolvedPtrs.push_back(resolved);
 		*ref = idx | 0x80000000;
@@ -144,6 +172,20 @@ void BoltEngine::resolvePendingFixups() {
 void BoltEngine::resolveFunction(uint32 *ref) {
 	if (*ref == 0xFFFFFFFF) {
 		*ref = 0;
+		return;
+	}
+
+	if (_isCDi) {
+		uint32 callbackIndex = FROM_BE_32(*ref);
+		if (callbackIndex >= _boltCurrentLib->callbacks.groupFreeCallbackCount) {
+			warning("BoltEngine::resolveFunction(): function index %u is out of range", callbackIndex);
+			*ref = 0;
+			return;
+		}
+
+		uint32 resolvedIndex = _resolvedCallbacks.size();
+		_resolvedCallbacks.push_back(_boltCurrentLib->callbacks.groupFreeCallbacks[callbackIndex]);
+		*ref = resolvedIndex | 0x80000000;
 		return;
 	}
 
@@ -198,7 +240,7 @@ bool BoltEngine::openBOLTLib(BOLTLib **libPtr, BOLTCallbacks *callbacks, const c
 
 			headerDataStream->read(_boltFileHeader.header, sizeof(_boltFileHeader.header));
 			_boltFileHeader.groupCount = headerDataStream->readByte();
-			_boltFileHeader.groupDirOffset = headerDataStream->readUint32BE();
+			_boltFileHeader.dataEndOffset = headerDataStream->readUint32BE();
 
 			groupCount = _boltFileHeader.groupCount;
 			if (groupCount == 0)
@@ -220,6 +262,7 @@ bool BoltEngine::openBOLTLib(BOLTLib **libPtr, BOLTCallbacks *callbacks, const c
 				(*libPtr)->callbacks.memberFreeCallbacks = callbacks->memberFreeCallbacks;
 				(*libPtr)->callbacks.groupLoadCallbacks = callbacks->groupLoadCallbacks;
 				(*libPtr)->callbacks.groupFreeCallbacks = callbacks->groupFreeCallbacks;
+				(*libPtr)->callbacks.groupFreeCallbackCount = callbacks->groupFreeCallbackCount;
 
 				byte *groupEntryRawData = (byte *)_xp->allocMem(groupCount * 16);
 
@@ -231,8 +274,8 @@ bool BoltEngine::openBOLTLib(BOLTLib **libPtr, BOLTCallbacks *callbacks, const c
 						(*libPtr)->groups[i].loadCbIndex = groupEntryDataStream->readByte();
 						(*libPtr)->groups[i].freeCbIndex = groupEntryDataStream->readByte();
 						(*libPtr)->groups[i].memberCount = groupEntryDataStream->readByte();
+						(*libPtr)->groups[i].groupDataSize = groupEntryDataStream->readUint32BE();
 						(*libPtr)->groups[i].memberDirOffset = groupEntryDataStream->readUint32BE();
-						(*libPtr)->groups[i].memberDataOffset = groupEntryDataStream->readUint32BE();
 						(*libPtr)->groups[i].groupDataPtrPlaceholder = groupEntryDataStream->readUint32BE();
 						(*libPtr)->groups[i].memberData = nullptr;
 
@@ -240,20 +283,29 @@ bool BoltEngine::openBOLTLib(BOLTLib **libPtr, BOLTCallbacks *callbacks, const c
 					}
 
 					delete groupEntryDataStream;
+					_xp->freeMem(groupEntryRawData);
 
 					return true;
 				}
+
+				_xp->freeMem(groupEntryRawData);
 			}
 		}
 	}
 
-	if (fileHandle != 0)
+	if (fileHandle != nullptr) {
+		if (_cachedFileHandle == fileHandle)
+			_cachedFileHandle = nullptr;
+
 		_xp->closeFile(fileHandle);
+	}
 
 	if (_boltCurrentLib != nullptr) {
 		delete _boltCurrentLib;
 		_boltCurrentLib = nullptr;
 	}
+
+	*libPtr = nullptr;
 
 	return false;
 }
@@ -276,10 +328,20 @@ bool BoltEngine::closeBOLTLib(BOLTLib **libPtr) {
 	int16 groupId = groupCount << 8;
 	while (groupCount-- > 0) {
 		groupId -= (1 << 8);
+		if (_isCDi)
+			freeBOLTGroup(*libPtr, groupId, 1);
+
 		freeBOLTGroup(*libPtr, groupId, 0);
 	}
 
+	if (_cachedFileHandle == (*libPtr)->fileHandle)
+		_cachedFileHandle = nullptr;
+
 	_xp->closeFile((*libPtr)->fileHandle);
+
+	if (_isCDi && _cdiSectorLib == *libPtr)
+		_cdiSectorLib = nullptr;
+
 	delete *libPtr;
 	*libPtr = nullptr;
 
@@ -287,12 +349,15 @@ bool BoltEngine::closeBOLTLib(BOLTLib **libPtr) {
 }
 
 bool BoltEngine::attemptFreeIndex(BOLTLib *lib, int16 groupId) {
-	BOLTGroupEntry *groupEntry = &lib->groups[groupId >> 8];
+	BOLTGroupEntry *groupEntry = &lib->groups[(uint16)groupId >> 8];
 
 	if (!groupEntry->memberData)
 		return true;
 
-	int16 memberCount = _boltCurrentGroupEntry->memberCount;
+	if (_isCDi && (groupEntry->flags & 0x01))
+		return false;
+
+	int16 memberCount = _isCDi ? groupEntry->memberCount : _boltCurrentGroupEntry->memberCount;
 	if (memberCount == 0)
 		memberCount = 256;
 
@@ -323,7 +388,7 @@ bool BoltEngine::loadGroupDirectory() {
 	_boltCurrentGroupEntry->memberData = _boltRawMemberData;
 
 	if (rawMemberData) {
-		if (libRead(_boltCurrentLib->fileHandle, _boltCurrentGroupEntry->memberDataOffset, rawMemberData + 4, (uint32)memberCount * 16)) {
+		if (libRead(_boltCurrentLib->fileHandle, _boltCurrentGroupEntry->memberDirOffset, rawMemberData + 4, (uint32)memberCount * 16)) {
 			Common::SeekableReadStream *memberEntryStream = new Common::MemoryReadStream(rawMemberData + 4, (uint32)memberCount * 16, DisposeAfterUse::NO);
 
 			for (int16 i = 0; i < memberCount; i++) {
@@ -353,12 +418,15 @@ bool BoltEngine::loadGroupDirectory() {
 }
 
 bool BoltEngine::getBOLTGroup(BOLTLib *lib, int16 groupId, int16 flags) {
+	if (_isCDi)
+		return getBOLTGroupCDi(lib, groupId, flags);
+
 	_boltLoadDepth++;
 	int16 resId = groupId & 0xFF00;
 
 	if (lib) {
 		_boltCurrentLib = lib;
-		_boltCurrentGroupEntry = &lib->groups[groupId >> 8];
+		_boltCurrentGroupEntry = &lib->groups[(uint16)groupId >> 8];
 
 		int16 memberCount = _boltCurrentGroupEntry->memberCount;
 		if (memberCount == 0)
@@ -372,6 +440,7 @@ bool BoltEngine::getBOLTGroup(BOLTLib *lib, int16 groupId, int16 flags) {
 			for (int16 i = 0; i < memberCount; i++) {
 				if (!getBOLTMember(lib, resId)) {
 					freeBOLTGroup(lib, resId, 0);
+					_pendingFixupCount = 0;
 					_boltLoadDepth--;
 					return false;
 				}
@@ -386,6 +455,7 @@ bool BoltEngine::getBOLTGroup(BOLTLib *lib, int16 groupId, int16 flags) {
 	}
 
 	freeBOLTGroup(lib, resId, 0);
+	_pendingFixupCount = 0;
 	_boltLoadDepth--;
 	return false;
 }
@@ -394,7 +464,7 @@ void BoltEngine::freeBOLTGroup(BOLTLib *lib, int16 groupId, int16 flags) {
 	if (!lib)
 		return;
 
-	_boltCurrentGroupEntry = &lib->groups[groupId >> 8];
+	_boltCurrentGroupEntry = &lib->groups[(uint16)groupId >> 8];
 	_boltRawMemberData = _boltCurrentGroupEntry->memberData;
 
 	if (_boltCurrentGroupEntry->freeCbIndex != 0) {
@@ -404,27 +474,40 @@ void BoltEngine::freeBOLTGroup(BOLTLib *lib, int16 groupId, int16 flags) {
 	if (!_boltRawMemberData)
 		return;
 
-	int16 memberCount = _boltCurrentGroupEntry->memberCount;
-	if (memberCount == 0)
-		memberCount = 256;
+	int16 resId = groupId;
 
-	int16 resId = groupId & 0xFF00;
-	for (int16 i = 0; i < memberCount; i++) {
-		freeBOLTMember(lib, resId);
-		resId++;
+	if (_isCDi && flags == 0) {
+		if (_boltCurrentGroupEntry->flags & 0x01) {
+			_xp->freeMem(_boltCurrentGroupEntry->groupBlock);
+			_boltCurrentGroupEntry->groupBlock = nullptr;
+			_boltCurrentGroupEntry->flags &= 0xFE;
+		}
+	} else {
+		int16 memberCount = _boltCurrentGroupEntry->memberCount;
+		if (!_isCDi && memberCount == 0)
+			memberCount = 256;
+
+		resId = groupId & 0xFF00;
+		for (int16 i = 0; i < memberCount; i++) {
+			freeBOLTMember(lib, resId);
+			resId++;
+		}
 	}
 
 	attemptFreeIndex(lib, resId);
 }
 
 byte *BoltEngine::getBOLTMember(BOLTLib *lib, int16 resId) {
+	if (_isCDi)
+		return getBOLTMemberCDi(lib, resId);
+
 	byte memberIndex = (byte)resId;
 	uint32 compressedSize;
 	byte *tempBuf;
 
 	if (lib) {
 		_boltCurrentLib = lib;
-		_boltCurrentGroupEntry = &lib->groups[resId >> 8];
+		_boltCurrentGroupEntry = &lib->groups[(uint16)resId >> 8];
 
 		int16 memberCount = _boltCurrentGroupEntry->memberCount;
 		if (memberCount == 0)
@@ -459,8 +542,8 @@ byte *BoltEngine::getBOLTMember(BOLTLib *lib, int16 resId) {
 						BOLTMemberEntry *nextEntry = &_boltCurrentGroupEntry->members[memberIndex + 1];
 						compressedSize = nextEntry->fileOffset;
 					} else {
-						// Last entry: total = memberDirSize + memberDirOffset + memberDataOffset
-						compressedSize = (uint32)(memberCount * 16) + _boltCurrentGroupEntry->memberDataOffset + _boltCurrentGroupEntry->memberDirOffset;
+						// Last entry: total = memberDirSize + memberDirOffset + groupDataSize
+						compressedSize = (uint32)(memberCount * 16) + _boltCurrentGroupEntry->memberDirOffset + _boltCurrentGroupEntry->groupDataSize;
 					}
 
 					compressedSize -= _boltCurrentMemberEntry->fileOffset;
@@ -513,7 +596,7 @@ bool BoltEngine::freeBOLTMember(BOLTLib *lib, int16 resId) {
 	if (!lib)
 		return true;
 
-	_boltCurrentGroupEntry = &lib->groups[resId >> 8];
+	_boltCurrentGroupEntry = &lib->groups[(uint16)resId >> 8];
 	_boltRawMemberData = _boltCurrentGroupEntry->memberData;
 
 	if (_boltRawMemberData == nullptr)
@@ -530,8 +613,10 @@ bool BoltEngine::freeBOLTMember(BOLTLib *lib, int16 resId) {
 
 	lib->callbacks.typeFreeCallbacks[_boltCurrentMemberEntry->typeCbIndex]();
 
-	_xp->freeMem(_boltCurrentMemberEntry->dataPtr);
-	_boltCurrentMemberEntry->dataPtr = nullptr;
+	if (!_isCDi) {
+		_xp->freeMem(_boltCurrentMemberEntry->dataPtr);
+		_boltCurrentMemberEntry->dataPtr = nullptr;
+	}
 
 	return true;
 }
@@ -548,7 +633,7 @@ byte *BoltEngine::memberAddr(BOLTLib *lib, int16 resId) {
 	if (!lib)
 		return nullptr;
 
-	BOLTGroupEntry *groupEntry = &lib->groups[resId >> 8];
+	BOLTGroupEntry *groupEntry = &lib->groups[(uint16)resId >> 8];
 
 	if (!groupEntry->memberData)
 		return nullptr;
@@ -563,14 +648,18 @@ byte *BoltEngine::memberAddrOffset(BOLTLib *lib, uint32 resIdAndOffset) {
 		return nullptr;
 
 	int16 resId = (int16)(resIdAndOffset >> 16);
-	int16 offset = (int16)(resIdAndOffset & 0xFFFF);
+	uint16 offset = (uint16)(resIdAndOffset & 0xFFFF);
 
-	BOLTGroupEntry *groupEntry = &lib->groups[resId >> 8];
+	BOLTGroupEntry *groupEntry = &lib->groups[(uint16)resId >> 8];
 
 	if (!groupEntry->memberData)
 		return nullptr;
 
 	BOLTMemberEntry *member = &groupEntry->members[(resId & 0xFF)];
+
+	if (!member->dataPtr)
+		return nullptr;
+
 	return (byte *)&member->dataPtr[offset];
 }
 
@@ -578,7 +667,7 @@ uint32 BoltEngine::memberSize(BOLTLib *lib, int16 resId) {
 	if (!lib)
 		return 0;
 
-	BOLTGroupEntry *groupEntry = &lib->groups[resId >> 8];
+	BOLTGroupEntry *groupEntry = &lib->groups[(uint16)resId >> 8];
 
 	if (!groupEntry->memberData)
 		return 0;
@@ -591,7 +680,7 @@ byte *BoltEngine::groupAddr(BOLTLib *lib, int16 groupId) {
 	if (!lib)
 		return nullptr;
 
-	return lib->groups[groupId >> 8].memberData;
+	return lib->groups[(uint16)groupId >> 8].memberData;
 }
 
 bool BoltEngine::allocResourceIndex() {

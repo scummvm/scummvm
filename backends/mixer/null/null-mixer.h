@@ -41,6 +41,12 @@ public:
 	void init() override;
 	void update(uint8 callbackPeriod = 10);
 
+	/**
+	 * Mixes the output blocks that fit into the given time span.
+	 * The rest of the time is kept for the next call.
+	 */
+	void advance(uint32 millis);
+
 	void suspendAudio() override;
 	int resumeAudio() override;
 
@@ -49,6 +55,7 @@ public:
 private:
 	uint32 _outputRate;
 	uint32 _callsCounter;
+	uint64 _pendingFrames; // in 1/1000 of a frame
 	uint32 _samples;
 	uint8 *_samplesBuf;
 };

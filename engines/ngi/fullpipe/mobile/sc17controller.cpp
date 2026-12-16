@@ -33,6 +33,7 @@
 #include "ngi/fullpipe/mobile/sc17controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -76,7 +77,7 @@ void Sc17Controller::doTakeSugar() {
 
 // CSc17Controller::DoTestTruba (17CD0C): the hand shows the fig unless it does
 void Sc17Controller::doTestTruba() {
-	if (!_hand->_movement || _hand->_movement->_id != MV_HND17_FIGA) {
+	if (!_hand->currMovement() || _hand->currMovement()->_id != MV_HND17_FIGA) {
 		_hand->setStatic(ST_HND17_EMPTY, false);
 		_hand->startMovement(MV_HND17_FIGA, 0, -1);
 	}
@@ -130,7 +131,7 @@ void Sc17Controller::doFillBottle() {
 	AniObject *boot = _scene->findAniObjectById(ANI_BOOT_17, 0);
 	if (bottle && (bottle->_flags & 4)) {
 		_scene->runQueue(QU_SC17_FILLBOTTLE, 2);
-	} else if (mug && (mug->_flags & 4) && mug->_statics->_staticsId == ST_MUG17_EMPTY) {
+	} else if (mug && (mug->_flags & 4) && mug->currStatics()->_id == ST_MUG17_EMPTY) {
 		_scene->runQueue(QU_SC17_FILLMUG, 2);
 		g_ngi->_taskManager->activateTask("GET_SUGAR_SC19");
 	} else if (boot && (boot->_flags & 4)) {
@@ -145,21 +146,17 @@ void Sc17Controller::doFillBottle() {
 // CSc17Controller::OnShow (17D094): camera margins; the rest is scene logic
 void Sc17Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("FIND_EXIT_HAND_SC17");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("FIND_EXIT_HAND_SC17");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 
-		AniObject *tumba = _scene->findAniObjectById(ANI_SC17_TUMBA, 0);
-		tumba->setStatic(ST_SC17_TUMBA_STATE1, false);
-		tumba->setOldAniPos(470, 419, 40);
-	}
+	AniObject *tumba = _scene->findAniObjectById(ANI_SC17_TUMBA, 0);
+	tumba->setStatic(ST_SC17_TUMBA_STATE1, false);
+	tumba->setOldAniPos(470, 419, 40);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 
 	_sugarShown = false;
@@ -168,12 +165,12 @@ void Sc17Controller::onShow() {
 	_flyState = 1;
 	_hand = _scene->findAniObjectById(ANI_HAND17, 0);
 	// the hand asks for the coin (the cycle is enabled) until the usher has it
-	const bool withCoin = g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin);
-	_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_ASK)->setEnabled(false);
-	_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_TOCYCLE)->setEnabled(!withCoin);
+	const bool withCoin = g_ngi->getState(sO_UsherHand) == sO_WithCoin;
+	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 	_handAsks = !withCoin;
 
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_17"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_17"), _scene);
 	_flyState = atoi(g_ngi->getState(sO_Fly_17).c_str());
 	bool flyPending = false;
 	if (_flyState <= 0) {
@@ -185,6 +182,14 @@ void Sc17Controller::onShow() {
 	g_ngi->setState(sO_Fly_17, _flyState - 1);
 }
 
+// CSc17Controller::DoTestHand (1.0.4 18A630)
+void Sc17Controller::doTestHand() {
+	if (g_ngi->getState(sO_UsherHand) == sO_WithCoin)
+		return;
+	if (!_hand->currMovement() && _hand->getStaticsId() == ST_HND17_EMPTY)
+		_hand->setOldAniPos(734, 426, _hand->_z);
+}
+
 // CSc17Controller::OnHide (17D2F8)
 void Sc17Controller::onHide() {
 	_flyPack->deleteAllFlies();
@@ -193,8 +198,6 @@ void Sc17Controller::onHide() {
 
 // CSc17Controller::GetCursorType (17D310): key item cursor over the pipes, when asked
 int Sc17Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if ((cursor->isObjectHit(PIC_SC17_RTRUBA2) || (cursor->isObjectHit(PIC_SC17_RTRUBA) && _handAsks)) &&
 			(g_ngi->_inventory->getItem(ANI_INV_COIN) || g_ngi->_inventory->getItem(ANI_INV_BOOT) || g_ngi->_inventory->getItem(ANI_INV_HAMMER)))
@@ -209,10 +212,8 @@ void Sc17Controller::updateScroll() {
 
 // CSc17Controller::OnUpdate (17D39C)
 void Sc17Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
+	if (g_ngi->_gameVersion >= 201611)
+		doTestHand();
 	_heroX = (int)hero()->getCenterF().x;
 	FPController::onUpdate(elapsed);
 	if (_sugarShown)
@@ -220,9 +221,9 @@ void Sc17Controller::onUpdate(uint32 elapsed) {
 	if (_handAsks) {
 		const bool left = hero()->getCenterF().x < 410;
 		BehaviorController *behavior = _scene->_behaviorController.get();
-		behavior->getAniQueue(_hand->_id, QU_HND17_TOCYCLE)->setEnabled(left);
-		behavior->getAniQueue(_hand->_id, QU_HND17_ATTRACT)->setEnabled(left);
-		behavior->getAniQueue(_hand->_id, QU_HND17_ASK)->setEnabled(!left);
+		behavior->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(left);
+		behavior->getAniQueue(_hand->getKey(), QU_HND17_ATTRACT)->setEnabled(left);
+		behavior->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(!left);
 	}
 	if (_flyPending) {
 		_flyTimer -= elapsed;
@@ -236,10 +237,6 @@ void Sc17Controller::onUpdate(uint32 elapsed) {
 
 // CSc17Controller::OnMessage (17D4B0)
 void Sc17Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC17_SHOWSUGAR") {
 		doShowSugar();
 	} else if (message == "MSG_SC17_HIDESUGAR") {
@@ -251,9 +248,9 @@ void Sc17Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC17_TESTTRUBA") {
 		doTestTruba();
 	} else if (message == "MSG_SC17_UPDATEHAND") {
-		const bool withCoin = g_ngi->getStateId(sO_UsherHand) == g_ngi->getStateValue(sO_UsherHand, sO_WithCoin);
-		_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_ASK)->setEnabled(false);
-		_scene->_behaviorController->getAniQueue(_hand->_id, QU_HND17_TOCYCLE)->setEnabled(!withCoin);
+		const bool withCoin = g_ngi->getState(sO_UsherHand) == sO_WithCoin;
+		_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_ASK)->setEnabled(false);
+		_scene->_behaviorController->getAniQueue(_hand->getKey(), QU_HND17_TOCYCLE)->setEnabled(!withCoin);
 		_handAsks = !withCoin;
 	} else if (message == "MSG_SC17_DROP") {
 		doDrop();

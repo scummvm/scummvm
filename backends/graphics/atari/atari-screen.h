@@ -69,6 +69,13 @@ struct Screen {
 		fullRedraw = false;
 	}
 
+	// TT low: 320x240 rendered with double pitch into 320x480
+	bool lineDoubling() const {
+		return rez == kRezValueTTLow;
+	}
+	// copy each line of the rectangle to the (otherwise unused) line below it
+	void duplicateLines(const Common::Rect &r);
+
 	Common::ScopedPtr<AtariSurface> surf;
 	const Palette *palette;
 	DirtyRects dirtyRects;

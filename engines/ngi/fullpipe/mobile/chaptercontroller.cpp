@@ -20,7 +20,6 @@
  */
 
 #include "common/debug.h"
-#include "common/formats/xmlparser.h"
 
 #include "ngi/ngi.h"
 #include "ngi/fullpipe/constants.h"
@@ -28,77 +27,20 @@
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/font.h"
 #include "ngi/scene.h"
-#include "ngi/sound.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
-namespace {
-
-// CChapterController::ReadSettingsXml: the CHAPTER_CONTROLLER node of chapter.xml
-class ChapterSettings : public Common::XMLParser {
-public:
-	int _fadeIn = 1025;
-	int _fadeOut = 1025;
-	int _soundDelay = 4500;
-	int _charDelay = 123;
-	bool _textAppearance = false;
-
-private:
-	CUSTOM_XML_PARSER(ChapterSettings) {
-		XML_KEY(CHAPTERS)
-			XML_KEY(CHAPTER)
-				XML_PROP(id, true)
-				XML_PROP(countShow, false)
-				XML_KEY(START)
-					XML_PROP(text_id, true)
-				KEY_END()
-			KEY_END()
-		KEY_END()
-		XML_KEY(CHAPTER_CONTROLLER)
-			XML_PROP(text_appearance, false)
-			XML_PROP(char_delay, false)
-			XML_PROP(fadein_delay, false)
-			XML_PROP(fadeout_delay, false)
-			XML_PROP(sound_delay, false)
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_CHAPTERS(ParserNode *) { return true; }
-	bool parserCallback_CHAPTER(ParserNode *) { return true; }
-	bool parserCallback_START(ParserNode *) { return true; }
-
-	static int delay(ParserNode *node, const char *key, int defaultValue) {
-		if (!node->values.contains(key))
-			return defaultValue;
-		return MAX(0, atoi(node->values[key].c_str()));
-	}
-
-	bool parserCallback_CHAPTER_CONTROLLER(ParserNode *node) {
-		const Common::String &appearance = node->values.getValOrDefault("text_appearance");
-		_textAppearance = appearance.equalsIgnoreCase("true") || appearance == "1";
-		_charDelay = delay(node, "char_delay", _charDelay);
-		_soundDelay = delay(node, "sound_delay", _soundDelay);
-		_fadeIn = delay(node, "fadein_delay", _fadeIn);
-		_fadeOut = delay(node, "fadeout_delay", _fadeOut);
-		return true;
-	}
-
-	bool handleUnknownKey(ParserNode *node) override {
-		if (!getParentNode(node))
-			return false;
-		node->layout = _XMLkeys;
-		node->ignore = true;
-		return true;
-	}
-};
-
-} // End of anonymous namespace
-
 // CChapterController::CChapterController
 ChapterController::ChapterController(int sceneId) : ISceneController(sceneId) {
-	const Common::Path fonts = Common::Path(Common::String("data/res_") + g_ngi->getResourceLocale()).join("Fonts");
-	if (!_fontFinal.load(fonts.join("task_dlg_25.fnt")) || !_fontText.load(fonts.join("task_dlg_30.fnt")) || !_fontTitleRu.load(fonts.join("task_dlg_38.fnt")))
-		warning("Could not load the fonts of the chapter dialog");
+	_fontFinal = g_ngi->getFont("task_dlg_25.fnt");
+	_fontText = g_ngi->getFont("task_dlg_30.fnt");
+	_fontTitleRu = g_ngi->getFont("task_dlg_38.fnt");
+}
+
+// CChapterController::CleanXml (147474)
+void ChapterController::cleanXml() {
+	_chapter = nullptr;
 }
 
 // CChapterController::ShowDialog
@@ -108,16 +50,17 @@ void ChapterController::showDialog(Chapter *chapter, bool isStart) {
 	chapter->_countShow = isStart ? 1 : 2; // CChapter::SetCountShow(!isStart + 1)
 }
 
-// CChapterController::ReadSettingsXml
+// CChapterController::ReadSettingsXml (148828)
 void ChapterController::readSettingsXml() {
-	ChapterSettings settings;
-	if (!settings.loadFile("data/chapter.xml") || !settings.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/chapter.xml")));
+	if (!document)
 		return;
-	_textAppearance = settings._textAppearance;
-	_charDelay = settings._charDelay;
-	_fadeIn = settings._fadeIn;
-	_fadeOut = settings._fadeOut;
-	_soundDelay = settings._soundDelay;
+	const XmlNode &settings = document->child("CHAPTER_CONTROLLER");
+	_textAppearance = settings.attrBool("text_appearance", false);
+	_charDelay = settings.attrInt("char_delay", 123);
+	_fadeIn = settings.attrInt("fadein_delay", 1025);
+	_fadeOut = settings.attrInt("fadeout_delay", 1025);
+	_soundDelay = settings.attrInt("sound_delay", 4500);
 }
 
 // CChapterController::OnShow
@@ -149,11 +92,7 @@ void ChapterController::onShow() {
 	const int textTime = (int)(_fullText.size() + _fullTitle.size()) * _charDelay;
 	g_ngi->_fader.startFade(_fadeIn, MAX(soundTime, textTime), _fadeOut);
 	debugC(2, kDebugSceneLogic, "ChapterController::onShow: %s, hold %d ms", _chapter->_id.c_str(), MAX(soundTime, textTime));
-	// CSoundManager::Play(0x5AE8)
-	if (_scene->_soundList) {
-		if (Sound *sound = _scene->_soundList->getSound(SND_CHAPTER_DLG))
-			sound->play(0);
-	}
+	g_ngi->_soundManager.play(SND_CHAPTER_DLG, 0, -1.0f, -1.0f, 0);
 }
 
 // CChapterController::OnUpdate
@@ -187,14 +126,14 @@ void ChapterController::onRender(Common::Point) {
 
 	Graphics::ManagedSurface &frame = g_ngi->_backgroundSurface;
 	if (_chapter->isFinal()) {
-		_fontFinal.drawCentered(frame, Common::Rect(130, 300, 360, 385), _title);
-		_fontFinal.drawCentered(frame, Common::Rect(440, 180, 685, 495), _text);
+		_fontFinal->drawCentered(frame, Common::Rect(130, 300, 360, 385), _title);
+		_fontFinal->drawCentered(frame, Common::Rect(440, 180, 685, 495), _text);
 	} else if (Common::String(g_ngi->getResourceLocale()) == "ru") {
-		_fontTitleRu.drawCentered(frame, Common::Rect(130, 300, 360, 385), _title);
-		_fontText.drawCentered(frame, Common::Rect(440, 180, 685, 495), _text);
+		_fontTitleRu->drawCentered(frame, Common::Rect(130, 300, 360, 385), _title);
+		_fontText->drawCentered(frame, Common::Rect(440, 180, 685, 495), _text);
 	} else {
-		_fontText.drawCentered(frame, Common::Rect(130, 300, 360, 405), _title);
-		_fontText.drawCentered(frame, Common::Rect(440, 180, 685, 505), _text);
+		_fontText->drawCentered(frame, Common::Rect(130, 300, 360, 405), _title);
+		_fontText->drawCentered(frame, Common::Rect(440, 180, 685, 505), _text);
 	}
 }
 

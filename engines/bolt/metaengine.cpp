@@ -42,6 +42,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_CDI_TV_STANDARD,
+		{
+			_s("PAL mode"),
+			_s("This option makes the game run at 50 Hz, like on a PAL CD-i player. Otherwise it runs at 60 Hz, like on an NTSC player."),
+			"tv_standard_pal",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

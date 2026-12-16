@@ -165,11 +165,9 @@ int Fader::onUpdate(uint32 elapsed) {
 void Fader::onRender() {
 	if (_state != kIdle && _state != kFadeIn && _state != kFadeOut)
 		return;
-	const Graphics::ManagedSurface &frame = g_ngi->_backgroundSurface;
-	// the quad covers the widescreen margins; drawAlphaRectangle's brightness is inverse to opacity
-	const int brightness = CLIP<int>((int)(255.0f * (1.0f - _alpha)), 0, 255);
-	if (brightness < 255)
-		g_ngi->drawAlphaRectangle(0, 0, frame.w, frame.h, brightness);
+	Render &render = g_ngi->_render;
+	render.drawQuad(0.0f, 0.0f, 0.0f, _alpha, -render._offsetX, -render._offsetY, (render._offsetX + render._offsetX) + render._width,
+		(render._offsetY + render._offsetY) + render._height, 0.0f, false);
 }
 
 } // End of namespace NGI

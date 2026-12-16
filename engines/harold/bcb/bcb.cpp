@@ -77,6 +77,11 @@ static Graphics::Font *loadLocalizedOwnerDrawFont(Common::Language language) {
 void BCBEngine::loadFonts() {
 #ifdef USE_FREETYPE2
 	_captionTextFont = loadLocalizedCjkFont(_gameDescription->desc.language, kCaptionTextNativeCharacterHeight, Graphics::kTTFSizeModeCharacter);
+	_captionHighResFont = loadLocalizedCjkFont(_gameDescription->desc.language, kCaptionTextNativeCharacterHeight * 4, Graphics::kTTFSizeModeCharacter);
+	_subtitleFont = Graphics::loadTTFFontFromArchive("LiberationSans-Regular.ttf", 14, Graphics::kTTFSizeModeCharacter, 96);
+	_subtitleHighResFont = Graphics::loadTTFFontFromArchive("LiberationSans-Regular.ttf", 14 * 4, Graphics::kTTFSizeModeCharacter, 96);
+	const bool cjk = _subtitleLanguage == "ja" || _subtitleLanguage == "ko" || _subtitleLanguage.hasPrefix("zh");
+	_useLiberationSansForSrt = !cjk && _subtitleFont && _subtitleHighResFont;
 	_gameOverTextFont = loadLocalizedCjkFont(_gameDescription->desc.language, 20, Graphics::kTTFSizeModeCell);
 	_ownerDrawUiTextFont = loadLocalizedOwnerDrawFont(_gameDescription->desc.language);
 #endif
@@ -88,6 +93,7 @@ BCBEngine::BCBEngine(OSystem *syst, const HaroldGameDescription *desc)
 }
 
 BCBEngine::~BCBEngine() {
+	stopActiveMovie();
 	delete _cinemaMenu;
 	if (_engineDataAvailable)
 		SearchMan.remove("data");
@@ -104,7 +110,6 @@ BCBEngine::~BCBEngine() {
 		_computerBitmap->free();
 		delete _computerBitmap;
 	}
-	stopActiveMovie();
 	delete _mapMoveVideo;
 	delete _sceneIdleVideo;
 	delete _gameOverVideo;
@@ -115,6 +120,9 @@ BCBEngine::~BCBEngine() {
 	}
 	delete _sjisFont;
 	delete _captionTextFont;
+	delete _captionHighResFont;
+	delete _subtitleFont;
+	delete _subtitleHighResFont;
 	delete _gameOverTextFont;
 	delete _ownerDrawUiTextFont;
 	if (_titleBitmap) {
@@ -142,6 +150,7 @@ Common::Error BCBEngine::run() {
 		loadTranslationPackage(Common::FSNode(ConfMan.getPath("path")), languageCode, _textTranslation);
 	if (!languageCode.empty() && !_selectedTextLanguagePackageAvailable)
 		warning("BCB: Translation package '%s' is unavailable; using original text", languageCode.c_str());
+	initializeSubtitleSearchPaths();
 
 	initGraphics(640, 480, &screenFormat);
 	_screen = new Graphics::Screen(640, 480, g_system->getScreenFormat());

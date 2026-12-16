@@ -162,14 +162,14 @@ static const byte FONT1[2048] = {
 };
 
 
-void Font::writeChar(Graphics::ManagedSurface *dst, uint32 chr,
-		const Common::Point &textPos, byte textColor) {
-	if (chr == ' ')
+void Font::drawChar(Graphics::Surface *dst, uint32 chr, int destX, int destY, uint32 color) const {
+	if (chr == ' ' || chr > 255)
 		return;					// Don't do anything for spaces
+	const byte textColor = (byte)color;
 
 	const byte *GfxData = FONT1 + chr * 8;
-	Graphics::Surface charArea = dst->getSubArea(Common::Rect(textPos.x, textPos.y,
-		textPos.x + GLYPH_WIDTH, textPos.y + GLYPH_HEIGHT));
+	Graphics::Surface charArea = dst->getSubArea(Common::Rect(destX, destY,
+		destX + GLYPH_WIDTH, destY + GLYPH_HEIGHT));
 	const int w = 1;
 	const int h = 1;
 

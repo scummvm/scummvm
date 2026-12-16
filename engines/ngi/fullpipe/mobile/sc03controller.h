@@ -29,15 +29,14 @@ namespace NGI {
 class AniObject;
 class BitmapFont;
 class Command;
-class GameVar;
+struct LogicState;
 class MessageQueue;
 
-/** CSc03Controller: the egg eater; runs the scene logic, see docs/android-sc03-switch-notes.md */
+/** CSc03Controller: the egg eater */
 class Sc03Controller : public FPController {
 public:
 	explicit Sc03Controller(int sceneId);
 
-	bool controllerRunsSceneLogic() const override { return true; }
 
 	void cleanXml() override;
 	void checkTutorial() override;
@@ -73,9 +72,9 @@ private:
 	/** +224: ANI_EGGEATER of the scene (found by OnShow) */
 	AniObject *_eggeater = nullptr;
 	/** +228, +232, +236: states "Яйцо1" .. "Яйцо3": item id of the swallowed egg, 0 for none */
-	GameVar *_egg1 = nullptr;
-	GameVar *_egg2 = nullptr;
-	GameVar *_egg3 = nullptr;
+	LogicState *_egg1 = nullptr;
+	LogicState *_egg2 = nullptr;
+	LogicState *_egg3 = nullptr;
 	/** +240: task_dlg_19.fnt (OnSceneInit) */
 	const BitmapFont *_font = nullptr;
 	/** +244: the time the hint over the scene is shown, -1 for none */

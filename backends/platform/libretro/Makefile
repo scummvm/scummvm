@@ -217,6 +217,26 @@ else ifeq ($(platform), libnx)
     HAVE_OPENGL := 1
     HAVE_NEON := 1
 
+# Nintendo Switch 2 (libounce): a shared object, made into an NRO by elf2nro
+else ifeq ($(platform), libounce)
+   include $(DEVKITPRO)/libounce/switch2_cpu.mk
+   CC = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc$(EXE_EXT)
+   CXX = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-g++$(EXE_EXT)
+   LD = $(CXX)
+   AR = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-ar$(EXE_EXT) cru
+   RANLIB = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-ranlib$(EXE_EXT)
+   TARGET := $(TARGET_NAME)_libretro_$(platform).elf
+   DEFINES += $(SWITCH2_CPU) -mtp=soft -fPIC -ftls-model=initial-exec
+   DEFINES += -D__SWITCH__ -D__SWITCH2__ -U__linux__ -U__linux -I$(DEVKITPRO)/libounce/include
+   DEFINES += -DHAVE_POSIX_MEMALIGN=1 -DUSE_CXX11 -D__arm64__ -D__ARM_NEON__
+   CXXFLAGS += -std=gnu++11 -fpermissive
+   # switch2vars.sh with OUNCE_SHARED=1 (the buildbot) has the specs in LDFLAGS
+   # already; given twice, the linker script is an error
+   LDFLAGS += -shared $(if $(findstring switch_shared.specs,$(LDFLAGS)),,-specs=$(DEVKITPRO)/libounce/switch_shared.specs)
+   LDFLAGS += -Wl,-soname,$(TARGET_NAME)_libretro_$(platform).nro -Wl,-Bsymbolic -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
+   TARGET_64BIT := 1
+   HAVE_NEON := 1
+
 # Nintendo Wii U
 else ifeq ($(platform), wiiu)
    TARGET := $(TARGET_NAME)_libretro_wiiu.a
@@ -247,7 +267,7 @@ else ifeq ($(platform), ctr)
    DEFINES += -fomit-frame-pointer -ffast-math -DDEFAULT_PERF_TUNER
    CXXFLAGS += -std=gnu++11 -fpermissive
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_MT32EMU = 0
    STATIC_LINKING = 1
@@ -283,13 +303,13 @@ else ifeq ($(platform), gcw0)
    CXXFLAGS += -std=c++11
    HAVE_OPENGLES2 := 1
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_LIBCO  = 0
    USE_CURL = 0
    USE_MT32EMU = 0
    USE_HIGHRES := 0
-   USE_IMGUI := 0
+   component_imgui := 0
 
 # MIYOO
 else ifeq ($(platform), miyoo)
@@ -303,7 +323,7 @@ else ifeq ($(platform), miyoo)
    DEFINES += -ffunction-sections -fdata-sections -DDEFAULT_PERF_TUNER -DREDUCE_MEMORY_USAGE -DUNCACHED_PLUGINS
    LDFLAGS += -shared -Wl,--gc-sections -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_LIBCO  = 0
    USE_CURL = 0
@@ -322,7 +342,7 @@ else ifeq ($(platform), miyoomini)
    DEFINES += -ffunction-sections -fdata-sections -DDEFAULT_PERF_TUNER -DREDUCE_MEMORY_USAGE -DUNCACHED_PLUGINS
    LDFLAGS += -shared -Wl,--gc-sections -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_LIBCO  = 0
    USE_MT32EMU = 0
@@ -334,7 +354,7 @@ else ifneq (,$(findstring armv7,$(platform)))
    DEFINES += -fPIC -D_ARM_ASSEM_ -DUSE_CXX11 -marm -DARM -DDEFAULT_PERF_TUNER
    LDFLAGS += -shared -Wl,--version-script=$(ROOT_PATH)/link.T -fPIC
    USE_VORBIS = 0
-   USE_THEORADEC = 0
+   component_theoradec = 0
    USE_TREMOR = 1
    USE_MT32EMU = 0
    CXXFLAGS := -std=c++11
@@ -569,9 +589,11 @@ ifneq (,$(findstring $(platform), wiiu vita))
    DEFINES += -Os
 else ifneq (,$(findstring $(platform), ios osx))
    DEFINES += -O1
+else ifneq (,$(findstring $(platform), rpi)) # fixes libretro/scummvm issue #107. TODO root cause to be investigated
+   DEFINES += -O1
 else ifneq (,$(findstring armv7, $(platform))) # fixes a GCC 15.1 internal compiler error. TODO check if it is fixed in GCC newer releases.
    DEFINES += -O1
-else ifneq (,$(findstring $(platform), msvc genode rpi))
+else ifneq (,$(findstring $(platform), msvc genode))
    DEFINES += -O2
 else
    DEFINES += -O3
@@ -622,7 +644,14 @@ CFLAGS += $(DEFINES) $(INCLUDES)
 # Include the build instructions for all modules
 include $(addprefix $(SCUMMVM_PATH)/, $(addsuffix /module.mk,$(MODULES)))
 
+CONFIG_OBJECTS = $(filter %.o,$(OBJS) $(OBJS_DEPS) $(DETECT_OBJS) $(foreach MODULE,$(MODULES),$(MODULE_OBJS-$(MODULE))))
+
 include $(ROOT_PATH)/overrides.mk
+
+# Rebuild objects when the generated engine or component configuration changes.
+ifneq (,$(filter-out clean datafiles coreinfo,$(MAKECMDGOALS))$(if $(MAKECMDGOALS),,default))
+$(CONFIG_OBJECTS): $(ROOT_PATH)/config.h.engines $(ROOT_PATH)/config.mk.engines
+endif
 
 # Depdir information
 DEPDIRS := $(addsuffix $(DEPDIR),$(MODULE_PATHS))
@@ -680,10 +709,12 @@ endif
 
 libdeps.a: $(OBJS_DEPS)
 	@echo Linking $@...
+	$(HIDE)$(RM) $@
 	$(HIDE)$(AR) $@ $^
 
 libdetect.a: $(DETECT_OBJS)
 	@echo Linking $@...
+	$(HIDE)$(RM) $@
 	$(HIDE)$(AR) $@ $^
 
 %.o: %.c
@@ -713,7 +744,7 @@ clean:
 	$(HIDE)$(RM) $(OBJS) $(DETECT_OBJS) $(OBJS_DEPS) libdeps.a libdetect.a $(TARGET) *.a
 	$(HIDE)$(RM_REC) libtemp $(MODULES)
 	$(HIDE)$(RM) libnx-ln
-	$(HIDE)$(RM) scummvm.zip  $(TARGET_NAME)_libretro.* script.mri config.mk.engines.lite ScummVM.dat
+	$(HIDE)$(RM) scummvm.zip  $(TARGET_NAME)_libretro.* script.mri config.h.engines config.mk.engines config.mk.engines.lite ScummVM.dat
 	$(HIDE)$(RM) $(ROOT_PATH)/shared_modules.mk $(SCUMMVM_PATH)/engines/engines.mk $(SCUMMVM_PATH)/engines/detection_table.h $(SCUMMVM_PATH)/engines/plugins_table.h
 
 # Include the dependency tracking files.

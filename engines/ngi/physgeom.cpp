@@ -88,7 +88,7 @@ VisForPhys::VisForPhys(const XmlNode &node, Geom *geom) {
 	_thickness = node.attrInt("thickness", 0);
 
 	Scene *scene = _geom->getPhysObj()->_scene;
-	GameObject *object = scene->findVisibleObject(findObjectId(node.attrStr("id", "")), 0);
+	VisibleObject *object = scene->findVisibleObject(findObjectId(node.attrStr("id", "")), 0);
 	setVisibleObj(object, _dontScale);
 }
 
@@ -111,27 +111,18 @@ VisForPhys::~VisForPhys() {
 	removeVisObj();
 }
 
-// The original deletes it (CGameObject::RemoveThis). The scene owns it here: take it out first;
-// an object the scene has freed already is not touched.
+// CGameObject::RemoveThis (slot 15); an animation that the scene freed already is left (guard).
 void VisForPhys::removeVisObj() {
 	if (!_visObj)
 		return;
-	PhysicalObject *physObj = _geom ? _geom->getPhysObj() : nullptr;
-	Scene *scene = physObj ? physObj->_scene : nullptr;
-	if (scene) {
-		if (_visObj->_objtype == kObjTypeStaticANIObject) {
-			AniObject *ani = static_cast<AniObject *>(_visObj);
-			for (uint i = 0; i < scene->_aniObjects.size(); i++) {
-				if (scene->_aniObjects[i] == ani) {
-					scene->removeAni(ani);
-					delete ani;
-					break;
-				}
-			}
-		} else if (_visObj->_objtype == kObjTypePictureObject) {
-			scene->removePicture(static_cast<PictureObject *>(_visObj));
-		}
+	bool owned = true;
+	if (_visObj->isClassId(4)) {
+		PhysicalObject *physObj = _geom ? _geom->getPhysObj() : nullptr;
+		Scene *scene = physObj ? physObj->_scene : nullptr;
+		owned = scene && Common::find(scene->_aniObjects.begin(), scene->_aniObjects.end(), static_cast<AniObject *>(_visObj)) != scene->_aniObjects.end();
 	}
+	if (owned)
+		_visObj->removeThis();
 	_visObj = nullptr;
 }
 
@@ -157,27 +148,12 @@ static float truncated(float value) {
 void VisForPhys::recalcVisible() {
 	const GeomRegion region = _geom->getRegion();
 	bool loadedHere = false;
-	bool loaded;
-	if (_visObj->_objtype == kObjTypeStaticANIObject)
-		loaded = static_cast<AniObject *>(_visObj)->isTextureLoaded();
-	else
-		loaded = static_cast<PictureObject *>(_visObj)->isTextureLoaded();
-	if (!loaded) {
-		if (_visObj->_objtype == kObjTypeStaticANIObject)
-			static_cast<AniObject *>(_visObj)->load();
-		else
-			static_cast<PictureObject *>(_visObj)->load();
+	if (!_visObj->isTextureLoaded()) {
+		_visObj->load();
 		loadedHere = true;
 	}
 
-	Vector2 fullSize;
-	if (_visObj->_objtype == kObjTypeStaticANIObject) {
-		fullSize = static_cast<AniObject *>(_visObj)->getFullSize();
-	} else {
-		const Dims size = static_cast<PictureObject *>(_visObj)->getFullSize();
-		fullSize.x = size.x;
-		fullSize.y = size.y;
-	}
+	const Vector2 fullSize = _visObj->getFullSizeF();
 	const Vector2 size = region.getSize();
 	const float scaleX = size.x / fullSize.x;
 	const float scaleY = size.y / fullSize.y;
@@ -200,35 +176,34 @@ void VisForPhys::recalcVisible() {
 		_visObj->_scaleY = scaleY;
 	}
 
-	if (loadedHere) {
-		if (_visObj->_objtype == kObjTypeStaticANIObject)
-			static_cast<AniObject *>(_visObj)->unload();
-		else
-			static_cast<PictureObject *>(_visObj)->unload();
-	}
+	if (loadedHere)
+		_visObj->unload();
 }
 
-void VisForPhys::setVisibleObj(GameObject *object, bool dontScale) {
+// CVisForPhys::SetVisibleObj (114AA8): the object is copied into the scene of the physics object
+void VisForPhys::setVisibleObj(VisibleObject *object, bool dontScale) {
 	removeVisObj();
 	_dontScale = dontScale;
 	if (!object)
 		return;
 
 	Scene *scene = _geom->getPhysObj()->_scene;
-	if (object->_objtype == kObjTypeStaticANIObject) {
+	if (object->isClassId(4)) {
 		AniObject *copy = new AniObject(static_cast<AniObject *>(object));
 		_visObj = copy;
-		scene->addAni(copy, false); // CScene::AddGameObject
-	} else if (object->_objtype == kObjTypePictureObject) {
+		scene->addGameObject(copy);
+	} else if (object->isClassId(3)) {
 		PictureObject *copy = new PictureObject(static_cast<PictureObject *>(object));
 		_visObj = copy;
-		scene->addPicture(copy);
+		scene->addGameObject(copy);
 	} else {
-		warning("STUB/untested: VisForPhys::setVisibleObj: object %d is neither a picture nor an animation", object->_id);
+		// crash guard: the original adds the old, freed object (no PHYSICS in the data of any build)
 		return;
 	}
 
+	// the visible bit (+8 bit 0) is _objectFlags 1 and _flags 4 (D85)
 	_visObj->_objectFlags |= 1;
+	_visObj->_flags |= 4;
 	recalcVisible();
 }
 

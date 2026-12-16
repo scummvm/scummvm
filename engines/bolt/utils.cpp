@@ -104,11 +104,11 @@ bool BoltEngine::pointInRect(Common::Rect *rect, int16 x, int16 y) {
 	return rect->left <= x && x <= rect->right && rect->top <= y && y <= rect->bottom;
 }
 
-const char *BoltEngine::assetPath(const char *fileName) {
+Common::String BoltEngine::assetPath(const char *fileName) {
 	if (Common::File::exists(fileName)) {
 		return fileName;
 	} else if (Common::File::exists(Common::Path(Common::String::format("ASSETS/%s", fileName)))) {
-		return Common::Path(Common::String::format("ASSETS/%s", fileName)).toString().c_str();
+		return Common::Path(Common::String::format("ASSETS/%s", fileName)).toString();
 	} else {
 		error("BoltEngine::assetPath(): Invalid game path");
 	}

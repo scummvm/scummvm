@@ -32,7 +32,7 @@
 #include "audio/decoders/raw.h"
 #include "audio/decoders/g711.h"
 
-#define EXT_CHUNKS 8
+#define EXT_CHUNKS 9
 
 namespace Audio {
 
@@ -50,7 +50,8 @@ bool loadWAVFromStream(Common::SeekableReadStream &stream, int &size, int &rate,
 		"mext",
 		"levl",
 		"link",
-		"axml"
+		"axml",
+		"Fake" // Broadcast WAV padding in the Runaway 2 demo
 	};
 
 	stream.read(buf, 4);
@@ -120,9 +121,20 @@ bool loadWAVFromStream(Common::SeekableReadStream &stream, int &size, int &rate,
 
 	uint16 samplesPerBlock = 1;
 	if (type == kWaveFormatMSADPCM) {
-		// TODO: There is a samplesPerBlock in this header. It should be parsed and the below warning removed.
-		// (NB: The FMT header for MSADPCM has different information from the MSIMAADPCM)
-		warning("getWavInfo: 'fmt' header not parsed in entirety for MSADPCM");
+		if (fmtRemaining < 6) {
+			warning("getWavInfo: 'fmt' header is too short for MS ADPCM");
+			return false;
+		}
+		uint16 cbSize = stream.readUint16LE();
+		samplesPerBlock = stream.readUint16LE();
+		uint16 numCoef = stream.readUint16LE();
+		fmtRemaining -= 6;
+		if (cbSize < 4 + (uint32)numCoef * 4 || fmtRemaining < (uint32)numCoef * 4) {
+			warning("getWavInfo: 'fmt' header is wrong length for MS ADPCM");
+			return false;
+		}
+		stream.skip((uint32)numCoef * 4);
+		fmtRemaining -= (uint32)numCoef * 4;
 	} else if (type == kWaveFormatMSIMAADPCM) {
 		if (fmtRemaining != 4) {
 			// A valid IMA ADPCM fmt chunk is always 20 bytes long

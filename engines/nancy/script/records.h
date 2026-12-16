@@ -76,6 +76,10 @@ public:
 	// Before Nancy26, records of the same z draw in the order they were made
 	void setScriptZ(double z, const SceneContext &context, uint32 recordOrder = 0);
 
+	// Draws something that isn't a record at a script z, in a stream that is the
+	// given steps in front
+	static void placeAmongRecords(RenderObject &object, double z, int32 zOffset);
+
 	// The z order of a script z in a stream that is the given steps in front
 	static uint16 getScriptZOrder(double z, int32 zOffset);
 	static uint16 getBackgroundZOrder(int32 zOffset);
@@ -253,7 +257,7 @@ public:
 
 	void updateGraphics() override;
 	void registerGraphics() override;
-	void onSave() override { callFunction("OnSave"); }
+	void onSave(const Common::String &saveName) override;
 	void onDie() override { callFunction("OnDie"); }
 	bool hasMessagingName(const Common::String &name) override;
 
@@ -467,6 +471,7 @@ public:
 
 	void onSkip() override;
 	bool skipSpeech() override;
+	void onDie() override;
 	void stopIfPlaying();
 
 	// The channel the sound of the record plays on, while it does
@@ -493,6 +498,9 @@ private:
 
 	// The names of the sounds at the index, a name or a table of them
 	void readNames(lua_State *L, int index);
+
+	// Takes down what the sound says, unless another caption has replaced it
+	void clearCaption();
 
 #ifdef ENABLE_NANCY_V5
 	// Nancy26 has the UI show what a sound says through messages to "CC": its
@@ -657,6 +665,26 @@ private:
 	bool _hasJustStarted = false;
 	double _singleFrameTime = 0.0;	// in seconds, how long a movie of one frame has shown it
 	double _endTime = 0.0;
+};
+
+// Nancy21: unlocks an achievement once it starts, or takes one back when its
+// "clear" is set. The Steam release gives them out at the end of the game,
+// in scene 6400:
+//
+//   AR:Achievement({ id = "ACH_WAC_EGG" })
+class AchievementRecord : public Record {
+public:
+	AchievementRecord(SceneContext &context) : Record(context, "Steam.Achievement") {}
+
+	RecordType getType() const override { return kRecordAchievement; }
+
+protected:
+	void readTable(int tableIndex) override;
+	void runOnce() override;
+
+private:
+	Common::String _id;
+	bool _isCleared = false;
 };
 
 } // End of namespace Script

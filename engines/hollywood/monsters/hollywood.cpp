@@ -112,7 +112,7 @@ void prepareGameplayStateForBootParam(GameplayState &state, int bootParam, bool 
 		break;
 	case 5130:
 		state.scene1070SpencerCocktailRecipeLearned = true;
-		state.scene5110SalonTransformState = 2;
+		state.scene8010FishermanConversationState = 2;
 		break;
 	case 9140:
 		state.scene9140VariantIndex = 0;

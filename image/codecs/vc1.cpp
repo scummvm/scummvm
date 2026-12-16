@@ -42,6 +42,7 @@
  */
 
 #include "image/codecs/vc1.h"
+#include "image/codecs/simple_idct.h"
 #include "common/array.h"
 #include "common/endian.h"
 #include "common/memstream.h"
@@ -3354,128 +3355,6 @@ void ff_update_block_index(PictureState *s, int, int, int) {
 	s->dest[2] += 8;
 }
 
-/**
- * @file
- * simpleidct in C.
- */
-/* Based upon some commented-out C code from mpeg2dec (idct_mmx.c
- * written by Aaron Holtzman <aholtzma@ess.engr.uvic.ca>). */
-static inline void idctRowCondDC_int16_8bit(int16 *row, int extra_shift) {
-	unsigned a0, a1, a2, a3, b0, b1, b2, b3;
-	// TODO: Add DC-only support for int32 input
-	if (!(READ_UINT32(row + 2) | READ_UINT32(row + 4) | READ_UINT32(row + 6) | row[1])) {
-		uint32 temp;
-		if (3 - extra_shift >= 0) {
-			temp = (row[0] * (1 << (3 - extra_shift))) & 0xffff;
-		} else {
-			temp = ((row[0] + (1 << (extra_shift - 3 - 1))) >> (extra_shift - 3)) & 0xffff;
-		}
-		temp += temp * (1 << 16);
-		WRITE_UINT32(row, temp);
-		WRITE_UINT32(row + 2, temp);
-		WRITE_UINT32(row + 4, temp);
-		WRITE_UINT32(row + 6, temp);
-		return;
-	}
-	a0 = ((unsigned)16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[0]) + (1 << (11 + extra_shift - 1));
-	a1 = a0;
-	a2 = a0;
-	a3 = a0;
-	a0 += (unsigned)21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[2];
-	a1 += (unsigned)8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[2];
-	a2 -= (unsigned)8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[2];
-	a3 -= (unsigned)21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[2];
-	b0 = ((22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[1]));
-	((b0) += (19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[3]));
-	b1 = ((19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[1]));
-	((b1) += (-4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[3]));
-	b2 = ((12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[1]));
-	((b2) += (-22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[3]));
-	b3 = ((4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[1]));
-	((b3) += (-12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[3]));
-	if (READ_UINT64(row + 4)) {
-		a0 += (unsigned)16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[4] +
-			  (unsigned)8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[6];
-		a1 += (unsigned)-16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[4] -
-			  (unsigned)21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[6];
-		a2 += (unsigned)-16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[4] +
-			  (unsigned)21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[6];
-		a3 += (unsigned)16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[4] -
-			  (unsigned)8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * row[6];
-		((b0) += (12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[5]));
-		((b0) += (4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[7]));
-		((b1) += (-22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[5]));
-		((b1) += (-12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[7]));
-		((b2) += (4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[5]));
-		((b2) += (19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[7]));
-		((b3) += (19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[5]));
-		((b3) += (-22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (row[7]));
-	}
-	row[0] = (int)(a0 + b0) >> (11 + extra_shift);
-	row[7] = (int)(a0 - b0) >> (11 + extra_shift);
-	row[1] = (int)(a1 + b1) >> (11 + extra_shift);
-	row[6] = (int)(a1 - b1) >> (11 + extra_shift);
-	row[2] = (int)(a2 + b2) >> (11 + extra_shift);
-	row[5] = (int)(a2 - b2) >> (11 + extra_shift);
-	row[3] = (int)(a3 + b3) >> (11 + extra_shift);
-	row[4] = (int)(a3 - b3) >> (11 + extra_shift);
-}
-
-static inline void idctSparseCol_int16_8bit(int16 *col) {
-	unsigned a0, a1, a2, a3, b0, b1, b2, b3;
-	do {
-		a0 = (unsigned)16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ *
-			 (col[8 * 0] + ((1 << (20 - 1)) / 16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/));
-		a1 = a0;
-		a2 = a0;
-		a3 = a0;
-		a0 += (unsigned)21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 2];
-		a1 += (unsigned)8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 2];
-		a2 += (unsigned)-8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 2];
-		a3 += (unsigned)-21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 2];
-		b0 = ((22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 1]));
-		b1 = ((19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 1]));
-		b2 = ((12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 1]));
-		b3 = ((4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 1]));
-		((b0) += (19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 3]));
-		((b1) += (-4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 3]));
-		((b2) += (-22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 3]));
-		((b3) += (-12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 3]));
-		if (col[8 * 4]) {
-			a0 += (unsigned)16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 4];
-			a1 += (unsigned)-16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 4];
-			a2 += (unsigned)-16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 4];
-			a3 += (unsigned)16383 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 4];
-		}
-		if (col[8 * 5]) {
-			((b0) += (12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 5]));
-			((b1) += (-22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 5]));
-			((b2) += (4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 5]));
-			((b3) += (19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 5]));
-		}
-		if (col[8 * 6]) {
-			a0 += (unsigned)8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 6];
-			a1 += (unsigned)-21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 6];
-			a2 += (unsigned)21407 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 6];
-			a3 += (unsigned)-8867 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/ * col[8 * 6];
-		}
-		if (col[8 * 7]) {
-			((b0) += (4520 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 7]));
-			((b1) += (-12873 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 7]));
-			((b2) += (19266 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 7]));
-			((b3) += (-22725 /*cos(i*M_PI/16)*sqrt(2)*(1<<14) + 0.5*/) * (col[8 * 7]));
-		}
-	} while (0);
-	col[0] = ((int)(a0 + b0) >> 20);
-	col[8] = ((int)(a1 + b1) >> 20);
-	col[16] = ((int)(a2 + b2) >> 20);
-	col[24] = ((int)(a3 + b3) >> 20);
-	col[32] = ((int)(a3 - b3) >> 20);
-	col[40] = ((int)(a2 - b2) >> 20);
-	col[48] = ((int)(a1 - b1) >> 20);
-	col[56] = ((int)(a0 - b0) >> 20);
-}
-
 static inline void idctSparseColPut_int16_8bit(uint8 *dest, ptrdiff_t line_size, int16 *col) {
 	unsigned a0, a1, a2, a3, b0, b1, b2, b3;
 	do {
@@ -3606,7 +3485,7 @@ void ff_simple_idct_put_int16_8bit(uint8 *dest_, ptrdiff_t line_size, int16 *blo
 	int i;
 	line_size /= sizeof(uint8);
 	for (i = 0; i < 8; i++)
-		idctRowCondDC_int16_8bit(block + i * 8, 0);
+		SimpleIDCT::row(block + i * 8);
 	for (i = 0; i < 8; i++)
 		idctSparseColPut_int16_8bit(dest + i, line_size, block + i);
 }
@@ -3616,17 +3495,13 @@ void ff_simple_idct_add_int16_8bit(uint8 *dest_, ptrdiff_t line_size, int16 *blo
 	int i;
 	line_size /= sizeof(uint8);
 	for (i = 0; i < 8; i++)
-		idctRowCondDC_int16_8bit(block + i * 8, 0);
+		SimpleIDCT::row(block + i * 8);
 	for (i = 0; i < 8; i++)
 		idctSparseColAdd_int16_8bit(dest + i, line_size, block + i);
 }
 
 void ff_simple_idct_int16_8bit(int16 *block) {
-	int i;
-	for (i = 0; i < 8; i++)
-		idctRowCondDC_int16_8bit(block + i * 8, 0);
-	for (i = 0; i < 8; i++)
-		idctSparseCol_int16_8bit(block + i);
+	SimpleIDCT::transform(block);
 }
 
 static inline void idct4col_add(uint8 *dest, ptrdiff_t line_size, const int16 *col) {
@@ -3673,7 +3548,7 @@ void ff_simple_idct84_add(uint8 *dest, ptrdiff_t line_size, int16 *block) {
 	int i;
 	/* IDCT8 on each line */
 	for (i = 0; i < 4; i++) {
-		idctRowCondDC_int16_8bit(block + i * 8, 0);
+		SimpleIDCT::row(block + i * 8);
 	}
 	/* IDCT4 and store */
 	for (i = 0; i < 8; i++) {

@@ -25,6 +25,7 @@
 #include "common/array.h"
 #include "common/str.h"
 
+#include "ngi/gobject.h"
 #include "ngi/xmlnode.h"
 
 namespace Common {
@@ -55,6 +56,8 @@ public:
 	bool init(const XmlNode &node);
 	/** CTutorial::SetXmlData: "curState" */
 	void setXmlData(const XmlNode &node);
+	/** CTutorial::GetXmlData (1A2AFC) */
+	void getXmlData(Common::String &text) const;
 	void cleanXml() { _state = 0; }
 	void setState(int state) { _state = state; }
 	/** CTutorial::GetArrowData: the arrow of the index (the original copies it) */
@@ -81,10 +84,10 @@ public:
 };
 
 /** CTutorialManager (CSingleton, NGIEngine::_tutorialManager): the tutorials and the active one */
-class TutorialManager {
+class TutorialManager : public GObject {
 public:
 	TutorialManager();
-	~TutorialManager();
+	~TutorialManager() override;
 
 	/** CTutorialManager::Init: reads the file */
 	void init(const char *path);
@@ -102,8 +105,11 @@ public:
 	bool activateTutorialAnyScene(const Common::String &id);
 	bool activateTutorial(const Common::String &id);
 	/** CTutorialManager::SetXmlData and CleanXml: the saved state */
-	void setXmlData(const XmlNode &node);
-	void cleanXml();
+	void setXmlData(const XmlNode &node) override;
+	void cleanXml() override;
+	/** CTutorialManager::GetSavePath (1A3240) and GetXmlData (1A2B70) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
 	/** CTutorialManager::GetXmlData and SetXmlData for the savegames: isActive, the tutorial states */
 	void syncGame(Common::Serializer &s);
 

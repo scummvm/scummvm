@@ -77,6 +77,10 @@ void forgetInputRecord(Record *record) {
 		state.hovered = nullptr;
 	}
 
+	if (state.dragOver == record) {
+		state.dragOver = nullptr;
+	}
+
 	for (int i = 0; i < 2; ++i) {
 		if (state.pressed[i] == record) {
 			state.pressed[i] = nullptr;
@@ -159,23 +163,67 @@ static bool isOverride(Record *record) {
 	return record->getType() == kRecordOverride;
 }
 
+// OnDragEnter, OnDragLeave or OnDragDrop(this, source) of a hotspot. The source
+// is the held down hotspot, when it is in the same scene.
+static void sendDragEvent(Record *record, const char *name, Record *source) {
+	if (record->getType() != kRecordHotspot) {
+		return;
+	}
+
+	if (&source->getContext() == &record->getContext()) {
+		source->push();
+	} else {
+		lua_pushnil(record->getContext().getLua());
+	}
+
+	record->callFunction(name, 1);
+}
+
+// While a hotspot is held down, the hotspot the mouse goes over and the one it
+// leaves hear of it, the held one included. Going from one to another makes
+// it a drag, which ends on the one the button comes up over.
+static void updateDrag(Record *pressed, Record *under) {
+	InputState &state = getState();
+	if (under == state.dragOver) {
+		return;
+	}
+
+	Record *left = state.dragOver;
+	state.dragOver = under;
+	if (!pressed) {
+		return;
+	}
+
+	state.isDragging = true;
+	if (left) {
+		sendDragEvent(left, "OnDragLeave", pressed);
+	}
+
+	if (under) {
+		sendDragEvent(under, "OnDragEnter", pressed);
+	}
+}
+
 static void updateHover(const Common::Array<Record *> &records) {
 	InputState &state = getState();
 
-	Record *hovered = nullptr;
-	Record *pressed = state.pressed[0] ? state.pressed[0] : state.pressed[1];
-	if (pressed) {
-		// A hotspot that is held down is the only one the mouse can be over
-		if (state.hasMouse && pressed->hitTest(state.mouse)) {
-			hovered = pressed;
-		}
-	} else if (state.hasMouse) {
+	Record *under = nullptr;
+	if (state.hasMouse) {
 		for (Record *record : records) {
 			if (record->isMouseRegion() && record->hitTest(state.mouse)) {
-				hovered = record;
+				under = record;
 				break;
 			}
 		}
+	}
+
+	Record *pressed = state.pressed[0] ? state.pressed[0] : state.pressed[1];
+	updateDrag(pressed, under);
+
+	// A hotspot that is held down is the only one the mouse can be over
+	Record *hovered = under;
+	if (pressed) {
+		hovered = state.hasMouse && pressed->hitTest(state.mouse) ? pressed : nullptr;
 	}
 
 	if (hovered == state.hovered) {
@@ -268,6 +316,7 @@ static void pressButton(const Common::Array<Record *> &records, int button) {
 		if (record == state.hovered) {
 			if (record->pressRegion(button)) {
 				state.pressed[button] = record;
+				state.isDragging = false;
 				return;
 			}
 
@@ -294,6 +343,12 @@ static void releaseButton(const Common::Array<Record *> &records, int button) {
 
 	Record *pressed = state.pressed[button];
 	if (pressed) {
+		// The hotspot a drag ends on hears of it before the held one lets go
+		if (state.isDragging && state.dragOver) {
+			sendDragEvent(state.dragOver, "OnDragDrop", pressed);
+		}
+
+		state.isDragging = false;
 		state.pressed[button] = nullptr;
 		pressed->releaseRegion(button);
 		return;

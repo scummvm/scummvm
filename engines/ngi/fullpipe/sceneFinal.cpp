@@ -46,12 +46,8 @@ void sceneFinal_initScene() {
 	g_ngi->_gameLoader->loadScene(SC_FINAL4);
 	g_ngi->findScene(SC_FINAL4)->setPictureObjectsFlag4();
 
-	if (g_ngi->usesXMLProject()) {
-		warning("STUB/untested: the inventory is not slid in for the final scenes (CInventory has no slide)");
-	} else {
-		getGameLoaderInventory()->setIsLocked(false);
-		getGameLoaderInventory()->slideIn();
-	}
+	getGameLoaderInventory()->setIsLocked(false);
+	getGameLoaderInventory()->slideIn();
 
 	g_ngi->_updateFlag = false;
 	g_ngi->_flgCanOpenMap = false;
@@ -118,10 +114,10 @@ void sceneHandlerFinal_startFinal() {
 }
 
 void sceneHandlerFinal_fallCoin() {
-	AniObject *coin = g_ngi->_currentScene->findAniObjectById(ANI_FIN_COIN, -1);
+	AniObject *coin = g_ngi->_currentScene->findAniObjectByCopy(ANI_FIN_COIN);
 
-	if (!coin->_movement) {
-		if (!coin->_statics || coin->_statics->_staticsId != ST_FCN_NORM)
+	if (!coin->currMovement()) {
+		if (!coin->currStatics() || coin->currStatics()->_id != ST_FCN_NORM)
 			runQueue(QU_FIN1_FALLCOIN, 1);
 	}
 }

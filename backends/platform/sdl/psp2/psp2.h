@@ -32,10 +32,22 @@ public:
 	void logMessage(LogMessageType::Type type, const char *message) override;
 	Common::HardwareInputSet *getHardwareInputSet() override;
 	void addSysArchivesToSearchSet(Common::SearchSet &s, int priority) override;
+#if defined(USE_MULTIPLE_RENDERERS) && defined(USE_OPENGL)
+	bool setGraphicsMode(int mode, uint flags) override;
+	const GraphicsMode *getSupportedGraphicsModes() const override;
+#endif
 
 protected:
 	Common::Path getDefaultConfigFileName() override;
 	Common::Path getDefaultLogFileName() override;
+
+private:
+	// OpenGL needs Sony's runtime shader compiler (libshacccg.suprx), which
+	// users have to extract themselves. Without it, only SurfaceSDL is offered.
+	bool _glAvailable = false;
+#if defined(USE_MULTIPLE_RENDERERS) && defined(USE_OPENGL)
+	mutable Common::Array<GraphicsMode> _surfaceModes;
+#endif
 };
 
 #endif

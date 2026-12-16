@@ -28,10 +28,12 @@
 #include "common/ptr.h"
 #include "common/rect.h"
 
+#include "ngi/vector2.h"
+
 namespace NGI {
 
 class AniObject;
-class GameObject;
+class VisibleObject;
 class Interact;
 class ObjectIdList;
 class Scene;
@@ -39,26 +41,25 @@ class Scene;
 /** CTrembleItem: the shaking effect of one object (an ANI_TREMBLE_EFFECT copy over it) */
 class TrembleItem {
 public:
-	TrembleItem(Scene &scene, GameObject *object, AniObject *effect, int offsetX, int offsetY);
+	TrembleItem(VisibleObject *object, AniObject *effect, Vector2 offset);
 	~TrembleItem();
 
-	/** the scene owns the effect (Scene::addAni): forget it when the scene may be gone */
+	/** the scene lists the effect (Scene::addAni): forget it when the scenes may be gone */
 	void detach() { _effect = nullptr; }
 	void setDelay(int delay) { _delay = delay; }
-	/** the effect runs from the delay 0 on and the item is visible until 4000 ms */
-	bool isVisible() const { return _delay >= 0 && _delay <= 3999; }
+	/** CTrembleItem::IsVisible (1A1A0C): until 4000 ms, a signed test */
+	bool isVisible() const { return _delay <= 3999; }
 	void update(uint32 elapsed, int itemCount);
 	void preRender();
 	void postRender() {}
 
-	GameObject *_object;
+	VisibleObject *_object;
 
 private:
-	Scene &_scene;
 	AniObject *_effect;
 	int _delay = 4000;
-	int _offsetX;
-	int _offsetY;
+	float _offsetX;
+	float _offsetY;
 };
 
 /** CTremble (tutorial hint: tap what can be taken): objects with an item interaction and those of
@@ -74,6 +75,8 @@ public:
 	void onUpdate(uint32 elapsed, bool idle);
 	/** CFPController::OnHide: forgets the items of the scene that is left */
 	void onHide();
+	/** CTremble::CleanXml (1A1D10): the items are dropped from the map, not freed */
+	void cleanXml();
 	/** CFPController::OnRenderBottom / OnRenderTop */
 	void preRender();
 	void postRender();
@@ -82,19 +85,20 @@ public:
 	Common::Array<uint16> _interactionObjects; // INT_OBJ: always shake
 	Common::Array<uint16> _visibleObjects;     // VIS_OBJ: shake while visible
 	Common::HashMap<uint16, int> _visibleScene; // VIS_OBJ scene
-	Common::HashMap<uint16, Common::Point> _offsets;
+	Common::HashMap<uint16, Vector2> _offsets;
 
 private:
-	Common::Array<TrembleItem *> _items;
+	Common::Array<TrembleItem *> _items; // +128, a std::map by object address, here by creation order
+	Common::Array<TrembleItem *> _forgotten; // what CleanXml dropped (leaked by the original), freed at the end
 	int _current = -1;
 	Common::Array<Interact *> _interactions;
 
-	TrembleItem *findItem(GameObject *object) const;
-	TrembleItem *addItem(GameObject *object);
+	TrembleItem *findItem(VisibleObject *object) const;
+	TrembleItem *addItem(VisibleObject *object);
 	void removeItem(TrembleItem *item);
 	void nextItem();
 	bool checkInteraction(Interact *interaction) const;
-	bool checkObject(GameObject *object, int sceneId) const;
+	bool checkObject(VisibleObject *object, int sceneId) const;
 	void repopulateItems();
 };
 

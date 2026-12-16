@@ -159,6 +159,13 @@ Common::Error NancyEngine::saveGameStream(Common::WriteStream *stream, bool isAu
 	return synchronize(ser);
 }
 
+Common::Error NancyEngine::saveGameState(int slot, const Common::String &desc, bool isAutosave) {
+	_saveName = desc;
+	const Common::Error result = Engine::saveGameState(slot, desc, isAutosave);
+	_saveName.clear();
+	return result;
+}
+
 bool NancyEngine::canLoadGameStateCurrently(Common::U32String *msg) {
 	return NancySceneState.getActiveConversation() == nullptr &&
 		   NancySceneState.getActiveMovie() == nullptr &&

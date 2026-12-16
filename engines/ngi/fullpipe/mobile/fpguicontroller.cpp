@@ -20,9 +20,9 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/behavior.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpguicontroller.h"
 
 namespace NGI {
@@ -34,7 +34,7 @@ FPGuiController::FPGuiController(int sceneId) : ISceneController(sceneId) {
 // CFPGuiController::OnUpdate (151564): CBehaviorController::UpdateMusic of the scene below
 void FPGuiController::onUpdate(uint32 elapsed) {
 	if (_sceneBelow && _sceneBelow->_behaviorController)
-		warnOnce("CBehaviorController::UpdateMusic: not ported as a method (BehaviorController::update does the sounds and the music together), the music of the scene below is not updated while the dialog is shown");
+		_sceneBelow->_behaviorController->updateMusic(elapsed);
 }
 
 // CFPGuiController::OnShow (1515A0)

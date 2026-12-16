@@ -50,53 +50,49 @@ Sc15Controller::~Sc15Controller() {
 // CSc15Controller::OnShow (17AFA4)
 void Sc15Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_chapterManager->setActiveChapter(5);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_5", true);
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_chapterManager->setActiveChapter(5);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_5", true);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_offsetY = 300;
 	_marginY = 200;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_chantTimer = 0;
-	g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, 0);
+	g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, kExitHidden);
 	AniObject *grandma = _scene->findAniObjectById(ANI_GRANDMA_ASS, 0);
 	if (isState(sO_Grandma, sO_In_15)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(97, 399));
-		g_ngi->setState(sO_LeftPipe_15, g_ngi->getStateValue(sO_LeftPipe_15, sO_IsClosed));
+		grandma->setPositionF(97.0f, 399.0f);
+		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_In_15_1)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(86, 399));
-		g_ngi->setState(sO_LeftPipe_15, g_ngi->getStateValue(sO_LeftPipe_15, sO_IsClosed));
+		grandma->setPositionF(86.0f, 399.0f);
+		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_In_15_2)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(71, 399));
-		g_ngi->setState(sO_LeftPipe_15, g_ngi->getStateValue(sO_LeftPipe_15, sO_IsClosed));
+		grandma->setPositionF(71.0f, 399.0f);
+		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_In_15_3)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(49, 399));
-		g_ngi->setState(sO_LeftPipe_15, g_ngi->getStateValue(sO_LeftPipe_15, sO_IsClosed));
+		grandma->setPositionF(49.0f, 399.0f);
+		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else if (isState(sO_Grandma, sO_WithoutBoot)) {
 		grandma->setStatic(ST_GMS_BOOT, false);
-		grandma->setPosition(Common::Point(97, 399));
+		grandma->setPositionF(97.0f, 399.0f);
 		grandma->setStatic(ST_GMS_BOOTLESS2, false);
-		g_ngi->setState(sO_LeftPipe_15, g_ngi->getStateValue(sO_LeftPipe_15, sO_IsClosed));
+		g_ngi->setState(sO_LeftPipe_15, sO_IsClosed);
 	} else {
 		grandma->_flags &= ~4;
-		g_ngi->setState(sO_LeftPipe_15, g_ngi->getStateValue(sO_LeftPipe_15, sO_IsOpened));
-		g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, 1);
+		g_ngi->setState(sO_LeftPipe_15, sO_IsOpened);
+		g_ngi->_exitManager->setExitState(PIC_SC15_LTRUBA, kExitShown);
 	}
 	if (isState(sO_CoinSlot_1, sO_IsFull)) {
 		AniObject *coin = g_ngi->findScene(SC_15)->findAniObjectById(ANI_SC4_COIN, 0);
 		if (coin)
 			coin->_flags |= 4;
-		g_ngi->setState(sO_CoinSlot_1, g_ngi->getStateValue(sO_CoinSlot_1, sO_Empty));
+		g_ngi->setState(sO_CoinSlot_1, sO_Empty);
 	}
 	_plusMinus = _scene->findAniObjectById(ANI_PLUSMINUS, 2);
 	_plusMinus->setStatic(isState(sO_Guard_2, sO_Off) ? ST_PMS_MINUS : ST_PMS_PLUS, false);
@@ -114,8 +110,7 @@ void Sc15Controller::onShow() {
 
 // CSc15Controller::OnHide (17B678)
 void Sc15Controller::onHide() {
-	if (controllerRunsSceneLogic())
-		_walkQueue = nullptr;
+	_walkQueue = nullptr;
 	FPController::onHide();
 }
 
@@ -123,8 +118,6 @@ void Sc15Controller::onHide() {
 int Sc15Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(PIC_SC15_LTRUBA))
 		return 3;
 	return FPController::getCursorType(x, y);
@@ -133,8 +126,6 @@ int Sc15Controller::getCursorType(float x, float y) {
 // CSc15Controller::OnUpdate (17B6F4)
 void Sc15Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_chantTimer > 0) {
 		_chantTimer--;
 		if (_chantTimer == 0)
@@ -158,12 +149,8 @@ bool Sc15Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc15Controller::OnMessage (17B764)
 void Sc15Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC15_PULL") {
-		_plusMinus->setStatic(_plusMinus->_statics->_staticsId == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
+		_plusMinus->setStatic(_plusMinus->currStatics()->_id == ST_PMS_MINUS ? ST_PMS_PLUS : ST_PMS_MINUS, false);
 	} else if (message == "MSG_SC15_LADDERTOBACK") {
 		_ladder->_z = 60;
 	} else if (message == "MSG_SC15_STOPCHANTING") {

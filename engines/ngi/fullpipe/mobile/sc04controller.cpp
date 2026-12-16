@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
@@ -34,6 +33,7 @@
 #include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/anihandler.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
@@ -99,46 +99,6 @@ void eraseAt(Common::Array<T> &array, uint index) {
 	array.remove_at(index);
 }
 
-// the values of sc_4_settings.xml (CSc04Controller::ReadSettingsXml)
-struct Sc04Settings {
-	float kozawDelayK;
-	float kozawStartDelay;
-	float clockDelayK;
-};
-
-class Sc04SettingsParser : public Common::XMLParser {
-public:
-	Sc04Settings *_settings = nullptr;
-
-private:
-	CUSTOM_XML_PARSER(Sc04SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(KOZAWKA)
-				XML_PROP(frameDelayK, false)
-				XML_PROP(startDelay, false)
-			KEY_END()
-			XML_KEY(CLOCK)
-				XML_PROP(frameDelayK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_KOZAWKA(ParserNode *node) {
-		_settings->kozawDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		_settings->kozawStartDelay = atof(node->values.getValOrDefault("startDelay", "0.0").c_str());
-		return true;
-	}
-
-	bool parserCallback_CLOCK(ParserNode *node) {
-		_settings->clockDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		return true;
-	}
-};
-
 } // End of anonymous namespace
 
 // CSc04Controller::CSc04Controller (167828): fields not 0/null are initialized in the class
@@ -190,8 +150,7 @@ void Sc04Controller::checkTutorial() {
 			changed = false;
 	} else if (_tutorial == "EXTRA_TUTORIAL_USE_DEVICES") {
 		// CFlurryEventManager::Event("show_hint_tools_use") is the analytics of the original: not ported
-		// +580: arcade runs; not started here yet, the Windows handler keeps it (scene04_soundPlaying)
-		if (controllerRunsSceneLogic() ? _arcade : g_vars->scene04_soundPlaying)
+		if (_arcade)
 			_tutorial = "ARCADE_TUTORIAL_04";
 		else
 			changed = false;
@@ -204,18 +163,14 @@ void Sc04Controller::checkTutorial() {
 
 // CSc04Controller::ReadSettingsXml (167ECC): the frame delay factors of the kozawkas and the clock
 void Sc04Controller::readSettingsXml() {
-	Sc04Settings settings;
-	settings.kozawDelayK = _kozawDelayK;
-	settings.kozawStartDelay = _kozawStartDelay;
-	settings.clockDelayK = _clockDelayK;
-
-	Sc04SettingsParser parser;
-	parser._settings = &settings;
-	if (parser.loadFile("data/sc_4_settings.xml") && parser.parse()) {
-		_kozawDelayK = settings.kozawDelayK;
-		_kozawStartDelay = settings.kozawStartDelay;
-		_clockDelayK = settings.clockDelayK;
-	}
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_4_settings.xml")));
+	if (!document)
+		return;
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &kozawka = settings.child("KOZAWKA");
+	_kozawDelayK = kozawka.attrFloat("frameDelayK", 1.0f);
+	_kozawStartDelay = kozawka.attrFloat("startDelay", 0.0f);
+	_clockDelayK = settings.child("CLOCK").attrFloat("frameDelayK", 1.0f);
 }
 
 // CSc04Controller::SlowDownBall (16489C): the movements of the big ball get the frame delay 73
@@ -253,34 +208,26 @@ void Sc04Controller::startKozawka(bool first) {
 		queue->setObjectCopyAll(kozaw->_copyId);
 		if (!first) {
 			Command *pause = queue->getCommandByIndex(0);
-			pause->_messageNum = (int)(_kozawStartDelay * 1000);
-			pause->_args["delay"] = Common::String::format("%d", pause->_messageNum);
+			pause->setParamInt("delay", static_cast<int>(static_cast<double>(_kozawStartDelay) * 1000.0));
 		}
 		_scene->runQueueObject(queue, _walkingKozaw, 3);
 	}
 
-	const uint32 delay = (uint32)(_kozawDelayK * 83.0);
+	const uint32 delay = static_cast<uint32>(_kozawDelayK * 83.0f);
 	setLoopDelay(_walkingKozaw, MV_KZW_TOPLANK, delay);
 	setLoopDelay(_walkingKozaw, MV_KZW_WALKPLANK, delay);
 	setLoopDelay(_walkingKozaw, MV_KZW_TOHOLERV, delay);
 	setLoopDelay(_plank, MV_PNK_WEIGHTRIGHT, delay);
 }
 
-// CSc04Controller::KozawTestPlank (164A20): walks on the plank if it is down on the left,
-// else falls (fifth command of QU_KOZAW_WALK; ran commands are not in the queue here)
+// CSc04Controller::KozawTestPlank (164A20): the fifth command of QU_KOZAW_WALK walks on the plank
+// if it is down on the left, else falls
 void Sc04Controller::kozawTestPlank(MessageQueue *queue) {
-	if (!queue)
-		return;
-	Command *command = queue->getCommandByIndex(0);
-	if (!command)
-		return;
-	if (_plank->_movement || !_plank->_statics || _plank->_statics->_staticsId != ST_PNK_WEIGHTLEFT) {
-		command->_messageNum = MV_KZW_TOHOLERV;
-		command->_args["mov"] = "MV_KZW_TOHOLERV";
-	} else {
-		command->_messageNum = MV_KZW_WALKPLANK;
-		command->_args["mov"] = "MV_KZW_WALKPLANK";
-	}
+	Command *command = queue->getCommandByIndex(4);
+	if (_plank->_kind != 0 || _plank->_staticsId != ST_PNK_WEIGHTLEFT)
+		command->setParamString("mov", "MV_KZW_TOHOLERV");
+	else
+		command->setParamString("mov", "MV_KZW_WALKPLANK");
 }
 
 // CSc04Controller::KozawLowerPlank (164A9C)
@@ -300,7 +247,7 @@ bool Sc04Controller::manCanJump() {
 	if ((uint)(_ladder->getCurrentStep(hero()) - 3) > 3)
 		return false;
 	AniObject *kozaw = _walkingKozaw;
-	if (kozaw && kozaw->_movement && kozaw->_movement->_id == MV_KZW_WALKPLANK && kozaw->_movement->_curFrame > 9 && kozaw->_movement->_curFrame <= 41)
+	if (kozaw && kozaw->currMovement() && kozaw->currMovement()->_id == MV_KZW_WALKPLANK && kozaw->currMovement()->_curFrame > 9 && kozaw->currMovement()->_curFrame <= 41)
 		return false;
 	return true;
 }
@@ -311,15 +258,15 @@ void Sc04Controller::setJumpSteps(Movement *movement, int from, int to, const Ve
 		const float y = scale * path[i].y;
 		const float x = path[i].x * 1.25;
 		Phase *phase = movement->_phases[i];
-		phase->_x = (int)x;
-		phase->_y = (int)y;
+		phase->_offsetX = x;
+		phase->_offsetY = y;
 	}
 }
 
 // CSc04Controller::MoveSpringAttachments (164B94): the objects on the spring move by delta
 void Sc04Controller::moveSpringAttachments(int delta) {
 	for (uint i = 0; i < _bottleObjects.size(); i++) {
-		GameObject *object = _bottleObjects[i];
+		VisibleObject *object = _bottleObjects[i];
 		const Vector2 center = object->getCenterF();
 		object->setCenterF(center.x, center.y + (float)delta);
 	}
@@ -363,21 +310,21 @@ void Sc04Controller::recalcSpring(uint32 elapsed) {
 		}
 	}
 
-	const Common::Point sizeBefore = _spring->getSize();
+	const Vector2 sizeBefore = _spring->getSizeF();
 	if (_springPos != 0) {
-		if (!_spring->_movement)
+		if (!_spring->currMovement())
 			_spring->startMovement(MV_SPR_LOWER, 0, -1);
-		if (previous != _springPos && _spring->_movement) {
+		if (previous != _springPos && _spring->currMovement()) {
 			// CAniObject::SetCurFrame (F0C76): CMovement::SetCurFrame of the running movement
 			_spring->setCurFrame(_springPos);
 		}
 	} else {
-		_spring->setStatic(ST_SPR_UP);
+		_spring->setStatic(ST_SPR_UP, false);
 	}
 
 	if (_springPos != previous) {
-		const Common::Point sizeAfter = _spring->getSize();
-		moveSpringAttachments(sizeBefore.y - previous - (sizeAfter.y - _springPos));
+		const Vector2 sizeAfter = _spring->getSizeF();
+		moveSpringAttachments(static_cast<int>(sizeBefore.y) - previous - (static_cast<int>(sizeAfter.y) - _springPos));
 	}
 }
 
@@ -392,7 +339,7 @@ void Sc04Controller::doUpdateBottlePosition() {
 	const Vector2 spring = _spring->getCenterF();
 	const float springY = spring.y;
 	const Vector2 hand = _hand->getCenterF();
-	const Common::Point size = _hand->getSize();
+	const Vector2 size = _hand->getSizeF();
 	const float y = (hand.y + (float)(size.y * 0.5)) + 108.0f;
 	moveSpringAttachments((int)(float)(y - springY));
 	_spring->setCenterF(spring.x, y);
@@ -403,8 +350,8 @@ void Sc04Controller::onClickButton() {
 	AniObject *button = _scene->findAniObjectById(ANI_BUTTON, 0);
 	if (!button)
 		return;
-	if ((!_clock->_movement || (_clock->_movement->_id == MV_CLK_GO && _clock->_movement->_curFrame > 3 && _clock->_movement->_curFrame <= 104)) &&
-			!_hand->_movement && !_bottleTaken) {
+	if ((!_clock->currMovement() || (_clock->currMovement()->_id == MV_CLK_GO && _clock->currMovement()->_curFrame > 3 && _clock->currMovement()->_curFrame <= 104)) &&
+			!_hand->currMovement() && !_bottleTaken) {
 		if (!_arcade) {
 			button->startMovement(MV_BTN_CLICK, 0, -1);
 			_hand->_flags |= 4;
@@ -418,7 +365,7 @@ void Sc04Controller::doShowCoin() {
 	AniObject *coin = _scene->findAniObjectById(ANI_SC4_COIN, 0);
 	if (coin) {
 		coin->_flags |= 4;
-		coin->setPosition(Common::Point(1379, 460));
+		coin->setPositionF(1379.0f, 460.0f);
 		coin->_z = 40;
 	}
 }
@@ -431,7 +378,7 @@ void Sc04Controller::gramoNextFunc(uint32 elapsed) {
 		return;
 	_speakerTimer = time - 83;
 
-	int frame = _speaker->_movement ? _speaker->_movement->_curFrame : -1;
+	int frame = _speaker->currMovement() ? _speaker->currMovement()->_curFrame : -1;
 	if (_arcade) {
 		const int phase = _speakerPhase;
 		int next = phase + 1;
@@ -450,11 +397,9 @@ void Sc04Controller::gramoNextFunc(uint32 elapsed) {
 			_speakerPhase = next;
 	}
 	if (frame != -1) {
-		if (!_speaker->_movement)
+		if (!_speaker->currMovement())
 			_speaker->startMovement(MV_SPK4_PLAY, 0, -1);
-		// CAniObject::SetCurFrame (F0C76)
-		if (_speaker->_movement)
-			_speaker->setCurFrame(frame);
+		_speaker->setCurFrame(frame);
 	}
 }
 
@@ -485,15 +430,14 @@ void Sc04Controller::doManFall() {
 			}
 		}
 		if (show) {
-			const float y = (float)_bottle->getPosition().y - 304.0f;
-			show->_y = (int)y;
-			show->_args["y"] = Common::String::format("%f", y);
+			const float y = _bottle->getPositionF().y - 304.0f;
+			show->setParamFloat("y", y);
 		}
 		_scene->runQueueObject(queue, hero(), 4);
 	}
 	_manFalls = false;
 	heroOnLadder() = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	g_ngi->_map->setObjState(PIC_MAP_P03, 1);
 	setSaving(true);
 }
@@ -502,17 +446,29 @@ void Sc04Controller::doManFall() {
 void Sc04Controller::doTakeBottle() {
 	_bottleTaken = true;
 	_hand->_z = 5;
-	g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsOpened));
+	g_ngi->setState(sO_LowerPipe, sO_IsOpened);
 }
 
 // CSc04Controller::DoStopArcade (1651E0): interface scrolls out, plank kozawka stops, arcade ends
 void Sc04Controller::doStopArcade() {
 	g_ngi->arcadeInterface().scrollOut();
 
-	if (_walkingKozaw && _lastKozaw != _walkingKozaw && _walkingKozaw->getMessageQueue()) {
-		// GetCurCommandNum of the kozawka queue: stop after 2 commands, turn the movement at the 3rd,
-		// change the fall to MV_KZW_TOHOLERV at the 4th (the engine queues drop the commands that ran)
-		warnOnce("CSc04Controller::DoStopArcade: the queue of the walking kozawka is not stopped (CMessageQueue::GetCurCommandNum)");
+	MessageQueue *queue = nullptr;
+	if (_walkingKozaw && _lastKozaw != _walkingKozaw)
+		queue = _walkingKozaw->getMessageQueue();
+	if (queue) {
+		// the queue is stopped after 2 commands, turned at the 3rd, the fall changes at the 4th
+		const uint num = queue->getCurCommandNum();
+		if (num <= 1) {
+			queue->interrupt(false);
+		} else if (num == 2) {
+			queue->interrupt(false);
+			Movement *movement = _walkingKozaw->currMovement();
+			movement->_reverse = true;
+			movement->_curFrame = (int)movement->_phases.size() - 1 - movement->_curFrame;
+		} else if (num == 3) {
+			queue->getCommandByIndex(4)->setParamString("mov", "MV_KZW_TOHOLERV");
+		}
 	}
 	_arcade = false;
 	_cameraLocked = false;
@@ -527,7 +483,8 @@ void Sc04Controller::doStopArcade() {
 void Sc04Controller::skipArcadeController() {
 	g_ngi->arcadeInterface().scrollOut();
 	_clock->setStatic(ST_CLK_CLOSED, false);
-	_scene->stopQueue(QU_SC4_GOCLOCK);
+	if (MessageQueue *clock = _scene->findMessageQueue(QU_SC4_GOCLOCK))
+		clock->interrupt(false);
 	onMessage("MSG_STOP_MUS", "", nullptr);
 	g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
 	getGameLoaderInteractionController()->setActive("INT_019", SC_4, PIC_SC4_MASK, 0.0f, 0.0f);
@@ -556,10 +513,10 @@ void Sc04Controller::tryBall() {
 // CSc04Controller::DoStartArcade (1656E0): coin in and hand up: clock, lamps and music start
 void Sc04Controller::doStartArcade() {
 	debugC(1, kDebugInfo, "INFO t %u ARCADESTART", g_system->getMillis());
-	// CFPController::FlurryArcadeStart (analytics): not ported
+	flurryArcadeStart("ANI_KOZAWKA");
 	startKozawka(true);
 
-	const uint32 delay = (uint32)(_clockDelayK * 83.0);
+	const uint32 delay = static_cast<uint32>(_clockDelayK * 83.0f);
 	setLoopDelay(_clock, MV_CLK_GO, delay);
 	_scene->runQueue(QU_SC4_GOCLOCK, 4);
 	setLoopDelay(_lamps, MV_SC4_LAMPS_TORED, delay);
@@ -568,8 +525,8 @@ void Sc04Controller::doStartArcade() {
 	_arcade = true;
 	_coinPut = false;
 	_scene->_behaviorController->disableAllMusic();
-	g_ngi->playSound(SND_MUS_SC04_START, 0);
-	g_ngi->setState(sO_Hint_1_05, g_ngi->getStateValue(sO_Hint_1_05, sO_IsTurnedOn));
+	g_ngi->_soundManager.playInScene(_scene->_sceneId, SND_MUS_SC04_START, 0, -1.0f, -1.0f, 0);
+	g_ngi->setState(sO_Hint_1_05, sO_IsTurnedOn);
 	_ballTimer = 0;
 	_kozawInBottle = false;
 	_hintPending = true;
@@ -615,7 +572,7 @@ void Sc04Controller::doUpdateBottlePositionDown() {
 	}
 
 	if (_bottle->getCenterF().y >= 226.0f) {
-		const int bottleY = _bottle->getPosition().y;
+		const int bottleY = static_cast<int>(_bottle->getPositionF().y);
 		moveSpringAttachments(226 - bottleY);
 		_spring->stopMovementToPrev(true);
 		const Vector2 center = _spring->getCenterF();
@@ -627,7 +584,7 @@ void Sc04Controller::doUpdateBottlePositionDown() {
 		_springOffset = 10;
 		_bottleTaken = false;
 		_springState = 0;
-		g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe, sO_IsClosed);
 		if (g_ngi->_chapterManager->getActiveChapter() == 1)
 			g_ngi->_taskManager->activateTask("FIND_EXIT_BOTLE_SC4");
 		if (_coinTaskPending) {
@@ -694,9 +651,9 @@ void Sc04Controller::startHandNow() {
 // CSc04Controller::DoManJump (165F34): hero jumps from his ladder step to the plank
 MessageQueue *Sc04Controller::doManJump() {
 	AniObject *man = hero();
-	if (man->_movement && man->_movement->_id != MV_MAN_LOOKLADDER)
+	if (man->currMovement() && man->currMovement()->_id != MV_MAN_LOOKLADDER)
 		return nullptr;
-	const int statics = man->_statics ? man->_statics->_staticsId : 0;
+	const int statics = man->currStatics() ? man->currStatics()->_id : 0;
 	if (statics != ST_MAN_STANDLADDER && statics != ST_MAN_LADDERDOWN)
 		return nullptr;
 
@@ -732,7 +689,7 @@ void Sc04Controller::onClickPlank() {
 	if (manCanJump()) {
 		doManJump();
 	} else if (heroOnLadder()) {
-		g_ngi->playSound(SND_4_033, 0);
+		g_ngi->_soundManager.play(SND_4_033, 0, -1.0f, -1.0f, 0);
 	} else if (!_arcade) {
 		_scene->runQueue(QU_PNK_CLICK, 4);
 	}
@@ -775,7 +732,7 @@ MessageQueue *Sc04Controller::makeJumpNone(AniObject *kozaw, double factor) {
 	queueInfo.staticsId2 = ST_KZW_SIT;
 	queueInfo.movementId = MV_KZW_JUMP;
 	queueInfo.cycleCount = 1;
-	queueInfo.x1 = (int)(float)(723.0 - factor * 185.0);
+	queueInfo.x1 = static_cast<float>(723.0 - factor * 185.0);
 	queueInfo.y1 = 486;
 	queueInfo.destZ = 10;
 	queueInfo.flags = 78;
@@ -799,10 +756,10 @@ MessageQueue *Sc04Controller::makeJumpHit(AniObject *kozaw, double factor) {
 	queueInfo.ani = kozaw;
 	queueInfo.staticsId2 = ST_KZW_JUMPOUT;
 	queueInfo.x1 = 525;
-	const float height = 344.0 - (float)(94.0 - (float)((float)_bottle->getPosition().y - 226.0f)) * factor;
+	const float height = 344.0 - (float)(94.0 - (float)(_bottle->getPositionF().y - 226.0f)) * factor;
 	queueInfo.cycleCount = 1;
 	queueInfo.flags = 78;
-	queueInfo.y1 = (int)height;
+	queueInfo.y1 = height;
 	queueInfo.destZ = 10;
 	queueInfo.movementId = MV_KZW_JUMPHIT;
 	MessageQueue *jump = g_ngi->_aniHandler->makeRunQueue(&queueInfo);
@@ -812,8 +769,8 @@ MessageQueue *Sc04Controller::makeJumpHit(AniObject *kozaw, double factor) {
 	queueInfo.staticsId1 = ST_KZW_JUMPOUT;
 	queueInfo.staticsId2 = ST_KZW_SIT;
 	queueInfo.x2 = 525;
-	const float landing = 344.0 - (float)(94.0 - (float)((float)_bottle->getPosition().y - 226.0f)) * factor;
-	queueInfo.y2 = (int)landing;
+	const float landing = 344.0 - (float)(94.0 - (float)(_bottle->getPositionF().y - 226.0f)) * factor;
+	queueInfo.y2 = landing;
 	queueInfo.destZ = 10;
 	queueInfo.y1 = 486;
 	queueInfo.cycleCount = 1;
@@ -846,8 +803,8 @@ MessageQueue *Sc04Controller::makeJumpTo(AniObject *kozaw) {
 	queueInfo.cycleCount = 1;
 	// original: 4 * lrand48() / -2147483647 + 397 (the product wraps, see scaledRandom)
 	queueInfo.x1 = -scaledRandom(4) + 397;
-	const float bottleY = (float)_bottle->getPosition().y;
-	queueInfo.y1 = (int)(((bottleY - 226.0f) + 325.0f) - (float)scaledRandom(4));
+	const float bottleY = _bottle->getPositionF().y;
+	queueInfo.y1 = ((bottleY - 226.0f) + 325.0f) - (float)scaledRandom(4);
 	queueInfo.destZ = kozaw->_z;
 	queueInfo.flags = 78;
 	queueInfo.movementId = MV_KZW_JUMPROTATE;
@@ -855,6 +812,7 @@ MessageQueue *Sc04Controller::makeJumpTo(AniObject *kozaw) {
 	if (queue) {
 		queue->removeCommand(queue->getCount() - 1, true);
 		queue->addCommandToEnd(movementCommand(ANI_KOZAWKA, MV_KZW_STANDUP, kozaw->_copyId));
+		queue->addCommandToEnd(movementCommand(ANI_KOZAWKA, MV_KZW_GOR, kozaw->_copyId));
 		queue->addCommandToEnd(movementCommand(ANI_KOZAWKA, MV_KZW_RAISEHEAD, kozaw->_copyId));
 		_kozawHeadRaised = true;
 	}
@@ -867,7 +825,7 @@ MessageQueue *Sc04Controller::makeJumpOver(AniObject *kozaw, double factor) {
 	MakeQueueStruct queueInfo;
 	queueInfo.ani = kozaw;
 	queueInfo.staticsId2 = ST_KZW_SIT;
-	queueInfo.x1 = (int)(float)(250.0 - factor * 100.0);
+	queueInfo.x1 = static_cast<float>(250.0 - factor * 100.0);
 	queueInfo.y1 = 455;
 	queueInfo.destZ = 10;
 	queueInfo.cycleCount = 1;
@@ -891,7 +849,7 @@ void Sc04Controller::doShootKozawka() {
 	if (!kozaw)
 		return;
 
-	if (kozaw->_movement && kozaw->_movement->_id == MV_KZW_WALKPLANK && kozaw->_movement->_curFrame <= 40) {
+	if (kozaw->currMovement() && kozaw->currMovement()->_id == MV_KZW_WALKPLANK && kozaw->currMovement()->_curFrame <= 40) {
 		const int x = _testShootX >= 0 ? _testShootX : (int)kozaw->getCenterF().x;
 		int result = 7;
 		if ((uint)(x - 615) > 0x27) {
@@ -904,7 +862,7 @@ void Sc04Controller::doShootKozawka() {
 		}
 		if (_handIsDown && result == 6)
 			result = 7;
-		debugC(1, kDebugInfo, "INFO t %u SHOOTKOZAW frame %d x %d result %d", g_system->getMillis(), kozaw->_movement->_curFrame, x, result);
+		debugC(1, kDebugInfo, "INFO t %u SHOOTKOZAW frame %d x %d result %d", g_system->getMillis(), kozaw->currMovement()->_curFrame, x, result);
 		kozaw->stopQueue();
 		kozaw->setStatic(ST_KZW_RIGHT, false);
 		MessageQueue *queue;
@@ -926,7 +884,7 @@ void Sc04Controller::doShootKozawka() {
 			_scene->runQueueObject(queue, kozaw, 3);
 		g_ngi->_hintManager->setHideCondition(_scene, 0);
 	} else {
-		debugC(1, kDebugInfo, "INFO t %u SHOOTKOZAW nothing to shoot: movement %d frame %d", g_system->getMillis(), kozaw->_movement ? kozaw->_movement->_id : -1, kozaw->_movement ? kozaw->_movement->_curFrame : -1);
+		debugC(1, kDebugInfo, "INFO t %u SHOOTKOZAW nothing to shoot: movement %d frame %d", g_system->getMillis(), kozaw->currMovement() ? kozaw->currMovement()->_id : -1, kozaw->currMovement() ? kozaw->currMovement()->_curFrame : -1);
 	}
 	_kozawShot = true;
 }
@@ -936,16 +894,17 @@ void Sc04Controller::doShootKozawka() {
 void Sc04Controller::doStandLadder(MessageQueue *queue) {
 	setSaving(false);
 	MessageQueue *standQueue = new MessageQueue(_scene, true, 1);
-	if (queue)
-		warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): DoStandLadder continues with MSG_SC4_CLICKLADDER");
+	Command *current = queue ? queue->getCurCommand() : nullptr;
 	standQueue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_TOLADDER, hero()->_copyId));
 	standQueue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_STOPLADDER, hero()->_copyId));
-	standQueue->addCommandToEnd(messageCommand("MSG_SC4_CLICKLADDER"));
+	if (current)
+		standQueue->addCommandToEnd(new Command(current));
+	else
+		standQueue->addCommandToEnd(messageCommand("MSG_SC4_CLICKLADDER"));
 	_scene->runQueueObject(standQueue, hero(), 4);
 	heroOnLadder() = true;
 
-	_ladder = new MctlLadder();
-	_ladder->_scene = _scene;
+	_ladder = new MctlLadder(_scene);
 	_ladder->_x = 1089;
 	_ladder->_y = 406;
 	_ladder->_z = 12;
@@ -982,7 +941,7 @@ void Sc04Controller::tryLeaveLadder(uint32 id, float x, float y) {
 	MotionController *motion = _scene->_motionController.get();
 	if (!motion->_isEnabled)
 		return;
-	if (_scene->_motionController->getNumChildren() == 0 || !_scene->_motionController->getChild(0)->checkPoint((int)x, (int)y))
+	if (_scene->_motionController->getNumChildren() == 0 || !_scene->_motionController->getChild(0)->checkPoint(x, y))
 		return;
 
 	if (_ladder->getCurrentStep(man) != 0) {
@@ -995,7 +954,7 @@ void Sc04Controller::tryLeaveLadder(uint32 id, float x, float y) {
 		}
 	} else {
 		MessageQueue *queue = new MessageQueue(_scene, true, 1);
-		if (man->_statics && man->_statics->_staticsId == ST_MAN_LADDERDOWN)
+		if (man->currStatics() && man->currStatics()->_id == ST_MAN_LADDERDOWN)
 			queue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_LOOKLADDERRV, man->_copyId));
 		queue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_STARTLADDERD, man->_copyId));
 		queue->addCommandToEnd(movementCommand(ANI_MAN, MV_MAN_FROMLADDER, man->_copyId));
@@ -1022,7 +981,7 @@ bool Sc04Controller::testPlankJump(int frame) {
 	// negative frame: still on the way up to the plank (MV_KZW_TOPLANK frame -frame - 1)
 	const int movementId = frame < 0 ? MV_KZW_TOPLANK : MV_KZW_WALKPLANK;
 	const int minFrame = frame < 0 ? -frame - 1 : frame;
-	if (!kozaw || !kozaw->_movement || kozaw->_movement->_id != movementId || kozaw->_movement->_curFrame < minFrame)
+	if (!kozaw || !kozaw->currMovement() || kozaw->currMovement()->_id != movementId || kozaw->currMovement()->_curFrame < minFrame)
 		return false;
 	if (!testLadderReady() || !manCanJump())
 		return false;
@@ -1031,13 +990,13 @@ bool Sc04Controller::testPlankJump(int frame) {
 }
 
 bool Sc04Controller::testLadderReady() {
-	return _ladder && hero() && !hero()->_movement && !hero()->_queue;
+	return _ladder && hero() && !hero()->currMovement() && !hero()->_queue;
 }
 
 // CSc04Controller::DoWalkLadder (1672C8): hero walks on the ladder to the point
 void Sc04Controller::doWalkLadder(float x, float y) {
 	_cameraLocked = true;
-	MessageQueue *queue = _ladder->startMove(hero(), (int)(x + _ladder->_entryOffsetX), (int)(y + _ladder->_entryOffsetY), 0, 0, false);
+	MessageQueue *queue = _ladder->startMove(hero(), x + _ladder->_entryOffsetX, y + _ladder->_entryOffsetY, 0, 0, false);
 	if (_kozawInBottle) {
 		_kozawInBottle = false;
 		if (queue)
@@ -1086,8 +1045,9 @@ void Sc04Controller::onUtrubaClick(MessageQueue *queue) {
 		}
 	} else if (fabsf(1095.0f - _clickHeroX) > 10.0f || fabsf(434.0f - _clickHeroY) > 10.0f) {
 		MessageQueue *started = mctlStartMove(1095, 434, true, ST_MAN_UP, false);
-		if (started)
-			warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): OnUtrubaClick does not continue the command");
+		Command *current = queue ? queue->getCurCommand() : nullptr;
+		if (started && current)
+			started->addCommandToEnd(new Command(current));
 	} else {
 		doStandLadder(queue);
 	}
@@ -1096,15 +1056,16 @@ void Sc04Controller::onUtrubaClick(MessageQueue *queue) {
 // CSc04Controller::DoJumpFromBottle (1676F4): hero jumps out of the jar (QU_SC4_MANFROMBOTTLE)
 void Sc04Controller::doJumpFromBottle(MessageQueue *queue) {
 	hero()->setStatic(ST_MAN_SIT, false);
-	if (queue)
-		warnOnce("CMessageQueue::GetCurCommand (the queue of the engine drops the commands that ran): DoJumpFromBottle does not continue the command");
+	Command *current = queue ? queue->getCurCommand() : nullptr;
 	MessageQueue *jump = copyQueue(_scene, QU_SC4_MANFROMBOTTLE);
 	if (jump) {
+		if (current)
+			jump->addCommandToEnd(new Command(current));
 		jump->setIntState(2);
 		_scene->runQueueObject(jump, hero(), 4);
 	}
 	_dudeInBottle = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 }
 
 // CSc04Controller::DoWinArcade (167AD8): pipe closed and arcade running: hand takes the jar, end
@@ -1162,7 +1123,7 @@ void Sc04Controller::doDropBottle() {
 		_waitingKozaws.push_back(kozaw);
 	}
 	_hand->setStatic(ST_HND_EMPTY, false);
-	_hand->setPosition(Common::Point(429, 21));
+	_hand->setPositionF(429.0f, 21.0f);
 	_hand->_z = 15;
 }
 
@@ -1210,7 +1171,7 @@ void Sc04Controller::putKozawToBottle(AniObject *kozaw, PictureObject *bottle) {
 		_kozawInBottle = true;
 	} else {
 		_objectIsTaken = false;
-		if (count == 2 || _hand->_movement)
+		if (count == 2 || _hand->currMovement())
 			_kozawInBottle = true;
 		else
 			startHandNow();
@@ -1247,13 +1208,13 @@ void Sc04Controller::onShowSceneState() {
 	if (kozaw) {
 		Movement *jump = kozaw->getMovement(MV_KZW_JUMP);
 		for (uint i = 0; jump && i < jump->_phases.size() && i < 20; i++) {
-			_jumpPath[i].x = jump->_phases[i]->_x;
-			_jumpPath[i].y = jump->_phases[i]->_y;
+			_jumpPath[i].x = jump->_phases[i]->getX();
+			_jumpPath[i].y = jump->_phases[i]->getY();
 		}
 		Movement *rotate = kozaw->getMovement(MV_KZW_JUMPROTATE);
 		for (uint i = 0; rotate && i < rotate->_phases.size() && i < 20; i++) {
-			_jumpRotatePath[i].x = rotate->_phases[i]->_x;
-			_jumpRotatePath[i].y = rotate->_phases[i]->_y;
+			_jumpRotatePath[i].x = rotate->_phases[i]->getX();
+			_jumpRotatePath[i].y = rotate->_phases[i]->getY();
 		}
 	}
 	// the copies of the kozawka go
@@ -1274,14 +1235,14 @@ void Sc04Controller::onShowSceneState() {
 		_spring->setPositionF(center.x, 437.0f);
 		_bottleObjects.clear();
 		PictureObject *bottle = _scene->findPictureObjectById(PIC_SC4_BOTTLE, 0);
-		bottle->setPosition(Common::Point(bottle->getPosition().x, 226));
+		bottle->setPositionF(bottle->getPositionF().x, 226.0f);
 		_bottleObjects.push_back(bottle);
 		PictureObject *mask = _scene->findPictureObjectById(PIC_SC4_MASK, 0);
-		mask->setPosition(Common::Point(mask->getPosition().x, 235));
+		mask->setPositionF(mask->getPositionF().x, 235.0f);
 		_bottleObjects.push_back(mask);
 		if (kozaw) {
 			kozaw->setStatic(ST_KZW_EMPTY, false);
-			kozaw->setPosition(Common::Point(0, 0));
+			kozaw->setPositionF(0.0f, 0.0f);
 			kozaw->_flags &= ~4;
 			_waitingKozaws.push_back(kozaw);
 			AniObject *last = kozaw;
@@ -1290,7 +1251,7 @@ void Sc04Controller::onShowSceneState() {
 				last = copy;
 				_scene->addAni(copy, true);
 				copy->setStatic(ST_KZW_EMPTY, false);
-				copy->setPosition(Common::Point(0, 0));
+				copy->setPositionF(0.0f, 0.0f);
 				copy->_flags &= ~4;
 				_waitingKozaws.push_back(copy);
 			}
@@ -1298,7 +1259,7 @@ void Sc04Controller::onShowSceneState() {
 		_scene->findPictureObjectById(PIC_SC4_BOTTLE2, 0)->_flags &= ~4;
 		_clockCanGo = true;
 		_objectIsTaken = true;
-		g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe, sO_IsClosed);
 	} else if (isState(sO_Jar_4, sO_UpsideDown)) {
 		_bottleObjects.clear();
 		_waitingKozaws.clear();
@@ -1308,13 +1269,12 @@ void Sc04Controller::onShowSceneState() {
 		_scene->findPictureObjectById(PIC_SC4_BOTTLE2, 0)->_flags |= 4;
 		_clockCanGo = false;
 		_objectIsTaken = false;
-		g_ngi->setState(sO_LowerPipe, g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe, sO_IsClosed);
 	} else {
 		_bottleObjects.clear();
 		_waitingKozaws.clear();
 		_spring->startMovement(MV_SPR_LOWER, 0, -1);
-		if (_spring->_movement)
-			_spring->setCurFrame(8);
+		_spring->setCurFrame(8);
 		_spring->setCenterF(433.0f, 238.0f);
 	}
 
@@ -1349,17 +1309,13 @@ void Sc04Controller::onShowSceneState() {
 	g_ngi->stopAllSoundInstances(SND_MUS_SC04_STOP1);
 	g_ngi->stopAllSoundInstances(SND_MUS_SC04_STOP2);
 	g_ngi->_exitManager->setExitAngle(PIC_SC4_LADDER, 0.0f);
-	_closeUpSell = false;
+	_upsellShown = false;
 	_demoScroll = false;
 }
 
 // CSc04Controller::OnHide (168678): arcade interface goes, ball and hand hidden, kozawkas gone,
 // tasks activated if the arcade ran
 void Sc04Controller::onHide() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onHide();
-		return;
-	}
 	// CFPController::FlurryArcadeClean (analytics): not ported
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		g_ngi->arcadeInterface().scrollOut();
@@ -1387,15 +1343,13 @@ void Sc04Controller::onHide() {
 		activateTasks();
 	if (_scene->isQueueStarted(QU_HND_TAKEBOTTLE) && !isState(sO_Jar_4, sO_UpsideDown)) {
 		activateTasks();
-		g_ngi->_exitManager->setExitState(PIC_SC4_DOWNTRUBA, 0);
+		g_ngi->_exitManager->setExitState(PIC_SC4_DOWNTRUBA, kExitHidden);
 	}
 }
 
 // CSc04Controller::OnKeyUp (168A10): cheats W (arcade starts and is won), Q (arcade skipped)
 void Sc04Controller::onKeyUp(uint32 key) {
 	FPController::onKeyUp(key);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (key == 87) {
 		if (_clockCanGo && !_handIsDown) {
 			doStartArcade();
@@ -1408,8 +1362,6 @@ void Sc04Controller::onKeyUp(uint32 key) {
 
 // CSc04Controller::GetCursorType (168A54): open lower pipe arrow (2), plank (105), domino (1)
 int Sc04Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->isObjectHit(PIC_SC4_DOWNTRUBA) && isState(sO_LowerPipe, sO_IsOpened))
 		return 2;
@@ -1426,16 +1378,13 @@ int Sc04Controller::getCursorType(float x, float y) {
 // CSc04Controller::OnUpdate (168C10): arcade music, spring, speaker, falls, jump out of the jar,
 // arcade start, balls, ladder arrow
 void Sc04Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
+	SoundManager &sounds = g_ngi->_soundManager;
 	if (_arcade) {
-		if (!isSoundPlayed(SND_MUS_SC04_START) && !isSoundPlayed(SND_MUS_SC04_LOOP) && !isSoundPlayed(SND_MUS_SC04_STOP1) && !isSoundPlayed(SND_MUS_SC04_STOP2)) {
+		if (!sounds.isPlayed(SND_MUS_SC04_START, 0) && !sounds.isPlayed(SND_MUS_SC04_LOOP, 0) && !sounds.isPlayed(SND_MUS_SC04_STOP1, 0) && !sounds.isPlayed(SND_MUS_SC04_STOP2, 0)) {
 			if (!_musicStopped)
-				g_ngi->playSound(SND_MUS_SC04_LOOP, 1);
+				sounds.playInScene(_scene->_sceneId, SND_MUS_SC04_LOOP, 1, -1.0f, -1.0f, 0);
 		}
-	} else if (!isSoundPlayed(SND_MUS_SC04_STOP2) && !isSoundPlayed(SND_MUS_SC04_LOOP)) {
+	} else if (!sounds.isPlayed(SND_MUS_SC04_STOP2, 0) && !sounds.isPlayed(SND_MUS_SC04_LOOP, 0)) {
 		_scene->_behaviorController->enableAllMusic();
 	}
 	FPController::onUpdate(elapsed);
@@ -1446,7 +1395,7 @@ void Sc04Controller::onUpdate(uint32 elapsed) {
 		doManFall();
 	if (_bottleDropped)
 		doUpdateBottlePositionDown();
-	if (_dudeInBottle && _hand->_movement)
+	if (_dudeInBottle && _hand->currMovement())
 		doJumpFromBottle(nullptr);
 	if (_coinPut && _clockCanGo && !_handIsDown && !_arcade)
 		doStartArcade();
@@ -1468,11 +1417,11 @@ void Sc04Controller::onUpdate(uint32 elapsed) {
 		if (_blinkTimer > 174) {
 			_blinkTimer = 0;
 			_blinkToggle = !_blinkToggle;
-			const Common::Point position = _arrow->getPosition();
+			const Vector2 position = _arrow->getPositionF();
 			if (_blinkToggle)
-				_arrow->setPosition(Common::Point(position.x - 1, position.y + 2));
+				_arrow->setPositionF(position.x - 1.0f, position.y + 2.0f);
 			else
-				_arrow->setPosition(Common::Point(position.x + 1, position.y - 2));
+				_arrow->setPositionF(position.x + 1.0f, position.y - 2.0f);
 		}
 	}
 }
@@ -1515,6 +1464,7 @@ bool Sc04Controller::onMouseLKeyUpController(uint32 id, float x, float y) {
 		// CCommand(25): the statics ST_MAN_RIGHT of ANI_MAN
 		Command *stand = new Command(ANI_MAN, kCmdSetStatic, ST_MAN_RIGHT, 0, 0, 0, 1, 0, 0, 0);
 		stand->_param = 0;
+		stand->setStaticParams(ANI_MAN, ST_MAN_RIGHT, 0);
 		stand->_excFlags |= 2;
 		jump->addCommandToEnd(stand);
 		jump->addCommandToEnd(messageCommand("MSG_RAISEPLANK"));
@@ -1526,36 +1476,31 @@ bool Sc04Controller::onMouseLKeyUpController(uint32 id, float x, float y) {
 
 // CSc04Controller::OnMessage (169094): the scene messages by name, the rest to CFPController
 void Sc04Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 
 	if (message == "MSG_STOP_MUS") {
 		_musicStopped = true;
-		g_ngi->stopAllSoundInstances(SND_MUS_SC04_LOOP);
-		g_ngi->playSound(SND_MUS_SC04_STOP2, 0);
+		g_ngi->_soundManager.stop(SND_MUS_SC04_LOOP);
+		g_ngi->_soundManager.playInScene(_scene->_sceneId, SND_MUS_SC04_STOP2, 0, -1.0f, -1.0f, 0);
 		_lamps->_flags &= ~4;
 		return;
 	}
 	if (message == "MSG_CLOSEUPSELL") {
-		if (_closeUpSell) {
-			warnOnce("CScene::StopAllQueues (MSG_CLOSEUPSELL)");
+		if (_upsellShown) {
+			_scene->stopAllQueues();
 			hero()->stopMovementToPrev(false);
 		}
-		_closeUpSell = false;
+		_upsellShown = false;
 		return;
 	}
 	if (message == "MSG_COMPLTEUPSELL") {
-		_closeUpSell = false;
+		_upsellShown = false;
 		return;
 	}
 	if (message == "MSG_SC4_NEXT_LAMP") {
-		if (!_lamps->_movement || _lamps->_movement->_id != MV_SC4_LAMPS_TORED)
+		if (!_lamps->currMovement() || _lamps->currMovement()->_id != MV_SC4_LAMPS_TORED)
 			return;
-		const int frame = _lamps->_movement->_curFrame;
-		// the last phase: the end statics follows it in _phases
-		if (frame >= (int)_lamps->_movement->_phases.size() - 2)
+		const int frame = _lamps->currMovement()->_curFrame;
+		if (frame >= (int)_lamps->currMovement()->_phases.size() - 1)
 			return;
 		_lamps->setCurFrame(frame + 1);
 		return;
@@ -1667,9 +1612,9 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		if (_kozawHeadRaised) {
 			putKozawToBottle(_lastKozaw, _bottle);
 			_kozawHeadRaised = false;
-			g_ngi->playSound(SND_4_010, 0);
+			g_ngi->_soundManager.play(SND_4_010, 0, -1.0f, -1.0f, 0);
 		} else {
-			g_ngi->playSound(SND_4_012, 0);
+			g_ngi->_soundManager.play(SND_4_012, 0, -1.0f, -1.0f, 0);
 		}
 		return;
 	}
@@ -1686,10 +1631,10 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		Task *task = g_ngi->_taskManager->findTask("FIND_EXIT_HAND_SC17");
 		if (task)
 			task->enableHint(2, false);
-		if (isSoundPlayed(SND_MUS_SC04_LOOP) || isSoundPlayed(SND_MUS_SC04_START)) {
-			g_ngi->stopAllSoundInstances(SND_MUS_SC04_LOOP);
-			g_ngi->stopAllSoundInstances(SND_MUS_SC04_START);
-			g_ngi->playSound(SND_MUS_SC04_STOP2, 0);
+		if (g_ngi->_soundManager.isPlayed(SND_MUS_SC04_LOOP, 0) || g_ngi->_soundManager.isPlayed(SND_MUS_SC04_START, 0)) {
+			g_ngi->_soundManager.stop(SND_MUS_SC04_LOOP);
+			g_ngi->_soundManager.stop(SND_MUS_SC04_START);
+			g_ngi->_soundManager.playInScene(_scene->_sceneId, SND_MUS_SC04_STOP2, 0, -1.0f, -1.0f, 0);
 		}
 		return;
 	}
@@ -1719,8 +1664,8 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 	}
 	if (message == "SC04_MOVE_KOZAW") {
 		if (_walkingKozaw) {
-			const Common::Point position = _walkingKozaw->getPosition();
-			_walkingKozaw->setPosition(Common::Point(position.x - 40, position.y - 50));
+			const Vector2 position = _walkingKozaw->getPositionF();
+			_walkingKozaw->setPositionF(position.x - 40.0f, position.y - 50.0f);
 		}
 		return;
 	}
@@ -1756,7 +1701,7 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 		} else {
 			_demoScroll = true;
 			_follow = nullptr;
-			g_ngi->setState(sO_DemoScroll, g_ngi->getStateValue(sO_DemoScroll, sO_WasHere));
+			g_ngi->setState(sO_DemoScroll, sO_WasHere);
 			if (queue) {
 				const char *positions[] = { "800", "0" };
 				for (int i = 0; i < 2; i++) {
@@ -1787,14 +1732,12 @@ void Sc04Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc04Controller::OnShow: after CFPController::OnShow the camera margins and offsets
 void Sc04Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic())
-		onShowScene();
+	onShowScene();
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (controllerRunsSceneLogic())
-		onShowSceneState();
+	onShowSceneState();
 }
 
 // CSc04Controller::OnRender: CFPController::OnRender, then the arcade interface over the scene
@@ -1805,68 +1748,41 @@ void Sc04Controller::onRender(Common::Point scroll) {
 
 // CSc04Controller::CanSwipeMan: not while the camera is held
 bool Sc04Controller::canSwipeMan(float, float) {
-	if (controllerRunsSceneLogic())
-		return !_cameraLocked;
-	return !g_vars->scene04_cameraLocked;
+	return !_cameraLocked;
 }
 
 // CSc04Controller::UpdateScroll: camera held at x 380 while the arcade runs or the hand moves;
 // follows the hero again when no ladder, arcade or demo scroll is active
 void Sc04Controller::updateScroll() {
-	if (controllerRunsSceneLogic()) {
-		if (!heroOnLadder() && !_arcade)
-			_cameraLocked = false;
-		const bool moves = _hand && (_hand->_flags & 4) && _hand->_movement;
-		if (moves)
-			_cameraLocked = true;
-		if (_cameraLocked) {
-			if (moves || (_arcade && g_ngi->_aniMan)) {
-				setFollowHero(false);
-				if (fabsf(_scene->_x - 380.0f) > 3.0f)
-					setScrollTarget(380.0f - _scene->_x);
-			}
-		} else if (!_demoScroll) {
-			setFollowHero(true);
-		}
-		FPController::updateScroll();
-		return;
-	}
-	if (!g_vars->scene04_dudeOnLadder && !g_vars->scene04_soundPlaying)
-		g_vars->scene04_cameraLocked = false;
-
-	const bool handMoves = g_vars->scene04_hand && (g_vars->scene04_hand->_flags & 4) && g_vars->scene04_hand->_movement;
-	if (handMoves)
-		g_vars->scene04_cameraLocked = true;
-
-	if (g_vars->scene04_cameraLocked) {
-		if (handMoves || (g_vars->scene04_soundPlaying && g_ngi->_aniMan)) {
+	if (!heroOnLadder() && !_arcade)
+		_cameraLocked = false;
+	const bool moves = _hand && (_hand->_flags & 4) && _hand->currMovement();
+	if (moves)
+		_cameraLocked = true;
+	if (_cameraLocked) {
+		_smooth = true;
+		if (moves || (_arcade && g_ngi->_aniMan)) {
 			setFollowHero(false);
 			if (fabsf(_scene->_x - 380.0f) > 3.0f)
 				setScrollTarget(380.0f - _scene->_x);
 		}
-	} else if (!g_vars->scene04_demoScroll) {
-		setFollowHero(true);
+	} else if (!_demoScroll) {
+		if (!_follow)
+			setFollowHero(true);
+		_smooth = false;
 	}
 	FPController::updateScroll();
 }
 
 // CSc04Controller::OnMouseLKeyUp: base first, then ladder, plank, hero on the ladder. Not ported:
-// jump from the bottle (+654), exit 0x59E at 180 degrees (Windows scene04_click does them)
+// jump from the bottle (+654), exit 0x59E at 180 degrees
 bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (controllerRunsSceneLogic())
-		return onMouseLKeyUpController(id, x, y);
-	if (FPController::onMouseLKeyUp(id, x, y))
-		return true;
-	return scene04_click(Common::Point(x - _scene->_x, y - _scene->_y));
+	return onMouseLKeyUpController(id, x, y);
 }
 
-// CSc04Controller::SkipArcade (skip button): the Windows handler logic (scene04_skipArcade)
+// CSc04Controller::SkipArcade (skip button)
 void Sc04Controller::skipArcade() {
-	if (controllerRunsSceneLogic()) {
-		skipArcadeController();
-		return;
-	}
-	scene04_skipArcade();
+	skipArcadeController();
 }
 
 } // End of namespace NGI

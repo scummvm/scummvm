@@ -32,6 +32,17 @@ namespace Game {
 
 #define STARTING_HANDICAP 40
 
+static constexpr byte FLAGS[8] = {
+	MONRES_FIRE,
+	MONRES_ELECTRICITY,
+	MONRES_ELECTRICITY | MONRES_FIRE, // Acid damage
+	MONRES_COLD,
+	MONRES_ENERGY,
+	MONRES_PARALYSIS,
+	MONRES_FEAR,
+	MONRES_ASLEEP,
+};
+
 Combat::Combat() : MonsterTouch() {
 	g_globals->_combat = this;
 	clear();
@@ -100,7 +111,6 @@ void Combat::loadMonsters() {
 	// Set up hp and ac for the encounter monsters
 	for (uint i = 0; i < enc._monsterList.size(); ++i) {
 		Monster &mon = enc._monsterList[i];
-		g_globals->_bestiary.discover(mon._bestiaryId);
 		_monsterP = &mon;
 		int val = getRandomNumber(8);
 
@@ -654,6 +664,9 @@ bool Combat::checkMonsterSpells() {
 		return true;
 	}
 
+	// Update Bestiary
+	g_globals->_monsters->bestiaryDiscover(_monsterP->_bestiaryId,
+		SEEN_SPECIAL);
 	if (!_monsterP->_specialAbility || (_monsterP->_specialAbility & 0x80) ||
 		(getRandomNumber(100) >= _monsterP->_specialThreshold) ||
 		!(_monsterP->_counterFlags & COUNTER_BITS))
@@ -864,6 +877,9 @@ void Combat::attackMonster(int monsterNum) {
 	// Mark the character as having attacked this round
 	g_globals->_combatParty[_currentChar]->_checked = true;
 
+	// Update bestiary entry
+	g_globals->_monsters->bestiaryDiscoverResistance(_monsterP->_bestiaryId,
+		MONRES_PHYSICAL_ATTACK);
 	// Can the attack succeed?
 	if (_attackAttr1._current || !(_monsterP->_resistances & MONRES_PHYSICAL_ATTACK)) {
 		if (enc._monsterList[_monsterIndex]._status & (MONFLAG_ASLEEP |
@@ -916,6 +932,9 @@ void Combat::updateMonsterStatus() {
 		_monsterP->_hp = 0;
 		_monsterP->_status = MONFLAG_DEAD;
 		Sound::sound2(SOUND_9);
+		// Update Bestiary, monster is dead
+		g_globals->_monsters->bestiaryDiscover(_monsterP->_bestiaryId,
+			SEEN_DEFENSE);
 
 	} else {
 		_monsterP->_hp = val;
@@ -973,15 +992,14 @@ void Combat::iterateMonsters1Inner() {
 	}
 
 	byte idx = g_globals->_spellsState._resistanceIndex;
-	if (affects && idx) {
+	if (idx) {
 		if (--idx >= 8)
 			idx = 0;
-
-		static const byte FLAGS[8] = {
-			0x40, 0x20, 0x60, 0x10, 8, 4, 2, 1
-		};
+	}
+	if (affects && idx) {
 		affects = (_monsterP->_resistances & FLAGS[idx]) != FLAGS[idx];
 	}
+	g_globals->_monsters->bestiaryDiscoverResistance(_monsterP->_bestiaryId, FLAGS[idx]);
 
 	Common::String effect;
 	if (!affects) {
@@ -1055,29 +1073,27 @@ void Combat::iterateMonsters2Inner() {
 
 	_damage = g_globals->_spellsState._damage;
 
+	byte idx = g_globals->_spellsState._resistanceIndex;
+	if (idx) {
+		if (--idx >= 8)
+			idx = 0;
+	}
 	bool affects = !monsterLevelThreshold();
-	if (affects) {
+	if (affects && idx) {
 		if (g_globals->_spellsState._mmVal1) {
 			proc2();
 			if (_val9)
 				_damage >>= 1;
 		}
 
-		byte idx = g_globals->_spellsState._resistanceIndex;
-		if (idx) {
-			if (--idx >= 8)
-				idx = 0;
-
-			static const byte FLAGS[8] = {
-				0x40, 0x20, 0x60, 0x10, 8, 4, 2, 1
-			};
-			if ((_monsterP->_resistances & FLAGS[idx]) == FLAGS[idx])
-				_damage >>= 2;
+		if ((_monsterP->_resistances & FLAGS[idx]) == FLAGS[idx]) {
+			_damage >>= 2;
 		}
 
 		affects = _damage > 0;
 	}
 
+	g_globals->_monsters->bestiaryDiscoverResistance(_monsterP->_bestiaryId, FLAGS[idx]);
 	InfoMessage msg(0, 0, line1);
 
 	if (!affects) {
@@ -1380,6 +1396,9 @@ void Combat::identifyMonster() {
 	msg._callback = []() {
 		g_globals->_combat->characterDone();
 	};
+	// Update Bestiary
+	g_globals->_monsters->bestiaryDiscover(_monsterP->_bestiaryId,
+		SEEN_DEFENSE | SEEN_OFFENSE | SEEN_SPECIAL);
 
 	displaySpellResult(msg);
 }
@@ -1581,6 +1600,9 @@ void Combat::disintegration() {
 }
 
 void Combat::monsterAttackRandom() {
+	// Update Bestiary
+	g_globals->_monsters->bestiaryDiscover(_monsterP->_bestiaryId,
+		SEEN_OFFENSE);
 	Encounter &enc = g_globals->_encounters;
 	size_t monsterNameSize = enc._monsterList[getMonsterIndex()]._name.size() + 1;
 
@@ -1591,6 +1613,9 @@ void Combat::monsterAttackRandom() {
 }
 
 void Combat::monsterAttackShooting() {
+	// Update Bestiary
+	g_globals->_monsters->bestiaryDiscover(_monsterP->_bestiaryId,
+		SEEN_SPECIAL);
 	++_monsterShootingCtr;
 	_monsterAttackStyle = 99;	// shooting
 

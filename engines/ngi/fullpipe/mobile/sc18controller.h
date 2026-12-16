@@ -29,6 +29,7 @@
 namespace NGI {
 
 class PictureObject;
+class XmlNode;
 
 /** CSc18Controller (the big wheel with the swings; CSc19Controller is the other side of it) */
 class Sc18Controller : public FPController {
@@ -36,7 +37,6 @@ public:
 	explicit Sc18Controller(int sceneId);
 	~Sc18Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
@@ -48,7 +48,14 @@ public:
 	void defaultScroll() override;
 	bool canSwipeMan(float x, float y) override;
 	/** vtable slot 72 (288) */
-	virtual void onCloseUpsell();
+	void onCloseUpsell() override;
+
+	/** 201611: GetSavePath, GetXmlData, SetXmlData, CleanXml, StoreCells (1.0.4 18ADEC..18C9A8) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
+	void cleanXml() override;
+	void storeCells();
 
 	void setCloseUpsell();
 	void saveState();

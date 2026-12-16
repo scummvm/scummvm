@@ -36,10 +36,10 @@
 namespace NGI {
 
 void scene26_initScene(Scene *sc) {
-	g_vars->scene26_chhi = sc->findAniObjectById(ANI_CHHI, -1);
-	g_vars->scene26_drop = sc->findAniObjectById(ANI_DROP_26, -1);
+	g_vars->scene26_chhi = sc->findAniObjectByCopy(ANI_CHHI);
+	g_vars->scene26_drop = sc->findAniObjectByCopy(ANI_DROP_26);
 	g_vars->scene26_sockPic = sc->findPictureObjectById(PIC_SC26_SOCK, 0);
-	g_vars->scene26_sock = sc->findAniObjectById(ANI_SOCK_26, -1);
+	g_vars->scene26_sock = sc->findAniObjectByCopy(ANI_SOCK_26);
 
 	if (g_ngi->getStateId(sO_Hatch_26) == g_ngi->getStateValue(sO_Hatch_26, sO_WithSock)) {
 		g_ngi->setState(sO_Hatch_26, g_ngi->getStateValue(sO_Hatch_26, sO_Closed));
@@ -48,7 +48,7 @@ void scene26_initScene(Scene *sc) {
 
 	Interact *inter = getGameLoaderInteractionController()->findInteraction(ANI_LUK26, ANI_MAN, ANI_INV_SOCK);
 
-	if ((g_ngi->usesXMLProject() ? g_ngi->_inventory->getItemByName("ANI_INV_VENT")->_counter : getGameLoaderInventory()->getCountItemsWithId(ANI_INV_VENT)) == 0)
+	if (getGameLoaderInventory()->getCountItemsWithId(ANI_INV_VENT) == 0)
 		inter->_flags &= 0xFFFDFFFF;
 	else
 		inter->_flags |= 0x20000;
@@ -177,7 +177,7 @@ void sceneHandler26_testVent() {
 
 void sceneHandler26_showVent() {
 	if (g_vars->scene26_activeVent) {
-		int id = g_vars->scene26_activeVent->_statics->_staticsId;
+		int id = g_vars->scene26_activeVent->currStatics()->_id;
 
 		if (id == ST_VNT26_UP2) {
 			g_vars->scene26_activeVent->setStatic(ST_VNT26_RIGHT2);
@@ -260,7 +260,7 @@ void sceneHandler26_clickVent(AniObject *ani, Command *cmd) {
 			int x = ani->pivotX() - 20;
 			int y = ani->pivotY() + 61;
 
-			if (abs(x - g_ngi->_aniMan->pivotX()) > 1 || abs(y - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_UP) {
+			if (abs(x - g_ngi->_aniMan->pivotX()) > 1 || abs(y - g_ngi->_aniMan->pivotY()) > 1 || g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_id != ST_MAN_UP) {
 				MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, x, y, 1, ST_MAN_UP);
 
 				if (mq) {
@@ -311,15 +311,14 @@ int sceneHandler26(Command *cmd) {
 		sceneHandler26_showVent();
 		break;
 
-	case MSG_SC26_CLICKVENT:
-		{
-			AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_VENT, cmd->_param);
+	case MSG_SC26_CLICKVENT: {
+		AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_VENT, cmd->_param);
 
-			if (ani && ani->_id == ANI_VENT) {
-				sceneHandler26_clickVent(ani, cmd);
-			}
+		if (ani && ani->_id == ANI_VENT) {
+			sceneHandler26_clickVent(ani, cmd);
 		}
-		break;
+	}
+	break;
 
 	case MSG_SC26_HIDEVENT:
 		sceneHandler26_hideVent();

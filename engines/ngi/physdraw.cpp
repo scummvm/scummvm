@@ -19,33 +19,27 @@
  *
  */
 
-// The debug drawing of the Android physics: line, quad and circle on the background surface
+// The debug drawing of the Android physics: line, quad and circle through CRender
 
 #include "common/debug.h"
 
 #include "ngi/ngi.h"
+#include "ngi/debugger.h"
+#include "ngi/font.h"
 #include "ngi/physics.h"
 
 namespace NGI {
 
-static uint32 colorOf(float red, float green, float blue) {
-	const Graphics::PixelFormat &format = g_ngi->_backgroundSurface.format;
-	return format.RGBToColor(static_cast<uint8>(red * 255.0f), static_cast<uint8>(green * 255.0f), static_cast<uint8>(blue * 255.0f));
-}
-
-// the alpha is not blended: the software renderer draws the outlines opaque
 void physDrawLine(float red, float green, float blue, float alpha, float x0, float y0, float x1, float y1) {
-	g_ngi->_backgroundSurface.drawLine(static_cast<int>(x0), static_cast<int>(y0), static_cast<int>(x1), static_cast<int>(y1), colorOf(red, green, blue));
+	g_ngi->_render.drawLine(red, green, blue, alpha, x0, y0, x1, y1, 1.0f);
 }
 
 void physDrawEmptyQuad(float red, float green, float blue, float alpha, float x, float y, float width, float height) {
-	const Common::Rect rect(static_cast<int>(x), static_cast<int>(y), static_cast<int>(x + width), static_cast<int>(y + height));
-	g_ngi->_backgroundSurface.frameRect(rect, colorOf(red, green, blue));
+	g_ngi->_render.drawEmptyQuad(red, green, blue, alpha, x, y, width, height, 0.0f, 1.0f);
 }
 
 void physDrawCircle(float red, float green, float blue, float alpha, float x, float y, float radius) {
-	g_ngi->_backgroundSurface.drawEllipse(static_cast<int>(x - radius), static_cast<int>(y - radius), static_cast<int>(x + radius),
-		static_cast<int>(y + radius), colorOf(red, green, blue), false);
+	g_ngi->_render.drawCircle(red, green, blue, alpha, x, y, radius, true);
 }
 
 // CPhysDebugDraw: every point goes through x * scale - scroll
@@ -63,9 +57,15 @@ void PhysDebugDraw::setScroll(float x, float y) {
 	_scrollY = y;
 }
 
-// The original prints with the font of CDebugger, which is not here
+// CPhysDebugDraw::DrawString (11820C): white text in the font of CDebugger
 void PhysDebugDraw::drawString(int x, int y, const char *format, ...) {
-	warning("STUB/untested: PhysDebugDraw::drawString");
+	va_list args;
+	va_start(args, format);
+	const Common::String text = Common::String::vformat(format, args);
+	va_end(args);
+	const BitmapFont *font = g_ngi->debugger().getFont();
+	if (font)
+		font->print(g_ngi->_backgroundSurface, text, XmlColor(), x * _scaleX - _scrollX, y * _scaleY - _scrollY, 0.0f);
 }
 
 void PhysDebugDraw::DrawPolygon(const b2Vec2 *vertices, int32 vertexCount, const b2Color &color) {

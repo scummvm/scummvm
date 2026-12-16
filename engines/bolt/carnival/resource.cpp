@@ -39,6 +39,10 @@ void CarnivalEngine::swapHuckWordsCb() { ((CarnivalEngine *)g_engine)->swapHuckW
 
 void CarnivalEngine::swapScoobyHelpEntryCb() { ((CarnivalEngine *)g_engine)->swapScoobyHelpEntry(); }
 void CarnivalEngine::swapScoobyWordArrayCb() { ((CarnivalEngine *)g_engine)->swapScoobyWordArray(); }
+void CarnivalEngine::initScoobyHelpEntryCb() {
+	((CarnivalEngine *)g_engine)->initDefault();
+	((CarnivalEngine *)g_engine)->swapScoobyHelpEntry();
+}
 
 void CarnivalEngine::swapTopCatHelpEntryCb() { ((CarnivalEngine *)g_engine)->swapTopCatHelpEntry(); }
 

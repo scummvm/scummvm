@@ -899,13 +899,17 @@ void ColonyEngine::battleDrawTanks() {
 }
 
 void ColonyEngine::battleThink() {
+	bool playerHitThisTick = false;
 	if (_projon) {
 		const uint8 pang = objWorldAng(_battleProj.ang);
-		const int fx = battleNormalizeCoord(_battleProj.xloc + (_cost[pang] * 4));
-		const int fy = battleNormalizeCoord(_battleProj.yloc + (_sint[pang] * 4));
-		if (0 == (_pcount--))
+		const bool expired = (0 == (_pcount--));
+		for (int step = 0; step < 4 && _projon; step++) {
+			const int fx = battleNormalizeCoord(_battleProj.xloc + _cost[pang]);
+			const int fy = battleNormalizeCoord(_battleProj.yloc + _sint[pang]);
+			battleProjCommand(fx, fy, playerHitThisTick);
+		}
+		if (expired)
 			_projon = false;
-		battleProjCommand(fx, fy);
 	}
 
 	const int xcheck = _bfight[_battleRound].xloc;
@@ -975,18 +979,20 @@ void ColonyEngine::battleThink() {
 		const int fy = _bfight[i].yloc + (_sint[objWorldAng(ang)] >> 2);
 		const int shipHalfWidth = 350;
 		const int shipHalfLength = 900;
+		const int droneRadius = 170;
+		const int enterClearance = 2 * kBattleSize + droneRadius;
 
 		if (distance > 250 || tooFar) {
 			if ((!_orbit) &&
-				fx > _battleShip.xloc - shipHalfWidth &&
-				fx < _battleShip.xloc + shipHalfWidth &&
-				fy > _battleShip.yloc - shipHalfLength &&
-				fy < _battleShip.yloc + shipHalfLength) {
+				fx > _battleShip.xloc - (shipHalfWidth + droneRadius) &&
+				fx < _battleShip.xloc + (shipHalfWidth + droneRadius) &&
+				fy > _battleShip.yloc - (shipHalfLength + droneRadius) &&
+				fy < _battleShip.yloc + (shipHalfLength + droneRadius)) {
 				ang += 8;
-			} else if (fx > _battleEnter.xloc - 2 * kBattleSize &&
-				fx < _battleEnter.xloc + 2 * kBattleSize &&
-				fy > _battleEnter.yloc - 2 * kBattleSize &&
-				fy < _battleEnter.yloc + 2 * kBattleSize) {
+			} else if (fx > _battleEnter.xloc - enterClearance &&
+				fx < _battleEnter.xloc + enterClearance &&
+				fy > _battleEnter.yloc - enterClearance &&
+				fy < _battleEnter.yloc + enterClearance) {
 				ang += 8;
 			} else {
 				_bfight[i].xloc = battleNormalizeCoord(fx);
@@ -1012,6 +1018,7 @@ void ColonyEngine::battleThink() {
 			_battleProj.xloc, _battleProj.yloc);
 		_pcount = 10;
 		_projon = true;
+		battleProjCommand(_battleProj.xloc, _battleProj.yloc, playerHitThisTick);
 	}
 }
 
@@ -1148,7 +1155,7 @@ void ColonyEngine::battleShoot() {
 	}
 }
 
-void ColonyEngine::battleProjCommand(int xcheck, int ycheck) {
+void ColonyEngine::battleProjCommand(int xcheck, int ycheck, bool &playerHitThisTick) {
 	xcheck = battleNormalizeCoord(xcheck);
 	ycheck = battleNormalizeCoord(ycheck);
 	_battleProj.xloc = xcheck;
@@ -1156,6 +1163,11 @@ void ColonyEngine::battleProjCommand(int xcheck, int ycheck) {
 
 	if (xcheck > _me.xloc - 200 && xcheck < _me.xloc + 200 &&
 		ycheck > _me.yloc - 200 && ycheck < _me.yloc + 200) {
+		_projon = false;
+		if (playerHitThisTick)
+			return;
+
+		playerHitThisTick = true;
 		debugC(1, kColonyDebugCombat,
 			"battleProjHitPlayer: proj=(%d,%d) player=(%d,%d) delta=[-4,-4,-4]",
 			xcheck, ycheck, _me.xloc, _me.yloc);
@@ -1163,7 +1175,6 @@ void ColonyEngine::battleProjCommand(int xcheck, int ycheck) {
 		meGetShot();
 		setPower(-4, -4, -4);
 		_sound->play(Sound::kExplode);
-		_projon = false;
 		return;
 	}
 

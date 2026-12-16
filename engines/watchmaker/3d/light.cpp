@@ -145,15 +145,13 @@ uint8 LightgVertex(gVertex *v, t3dLIGHT *light) {
  *              setDirectoryAndName
  * --------------------------------------------------*/
 Common::String setDirectoryAndName(const Common::String &path, const Common::String &name) {
-	int32  len = name.size();
-
 	auto backSlashPos = name.findLastOf("\\");
 
-	if (backSlashPos != Common::String::npos) {
-		len = backSlashPos;
+	if (backSlashPos == Common::String::npos) {
+		return path + name;
 	}
 
-	return path + name.substr(0, len);
+	return path + name.substr(backSlashPos + 1);
 }
 
 /* -----------------29/05/99 12.03-------------------

@@ -79,6 +79,11 @@ public:
 	void loadSystemFonts(const IFF &fontIFF);
 	void loadSystemFonts(const ScriptBootData &boot);	// Nancy19+
 
+	// Nancy18+: the text size of the options. The fonts the game allows it for
+	// are made this many times taller.
+	void setFontScale(double scale);
+	double getFontScale() const { return _fontScale; }
+
 	void addObject(RenderObject *object);
 	void removeObject(RenderObject *object);
 	bool hasObject(const RenderObject *object) const;
@@ -182,6 +187,24 @@ private:
 
 	Graphics::Screen _screen;
 	Common::Array<Font> _fonts;
+
+	// How a system font is made, at the normal text size
+	struct SystemFont {
+		uint id = 0;
+		Common::String name;
+		Common::String faceName;
+		int32 height = 0;
+		int32 weight = 0;
+		Common::Path fileName;
+		bool isScaled = false;	// follows the text size of the options
+	};
+
+	void addSystemFont(const SystemFont &font);
+	void loadFontScale();
+
+	Common::Array<SystemFont> _scaledFonts;
+	double _fontScale = 1.0;
+
 	struct FontColor {
 		uint32 colors[kNumFontColorStates] = {};
 	};

@@ -37,6 +37,10 @@ bool platformQuery(const char *name) {
 	return false;
 }
 
+int platformScreenDpi() {
+	return 132;
+}
+
 void showNotImplemented(const char *feature) {
 	warning("STUB: %s is not implemented (platform service of the Android application)", feature);
 

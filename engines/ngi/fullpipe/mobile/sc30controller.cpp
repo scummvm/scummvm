@@ -25,6 +25,7 @@
 #include "ngi/input.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
@@ -40,9 +41,11 @@ namespace {
 
 // the hit region of the pipe picture that the leg uncovers (left 80, top 40, right 95, bottom -40)
 void moveArrowRegion(Scene *scene) {
-	PictureObject *pipe = scene->findPictureObjectById(PIC_SC30_LTRUBA, 0);
-	const Dims size = pipe->getFullSize();
-	pipe->_hitRegion = Common::Rect(80, 40, size.x + 95, size.y - 40);
+	HitregionObject *region = scene->findPictureObjectById(PIC_SC30_LTRUBA, 0)->_hitregion;
+	region->_left = 80.0f;
+	region->_top = 40.0f;
+	region->_right = 95.0f;
+	region->_bottom = -40.0f;
 	g_ngi->_exitManager->setExitOffset(PIC_SC30_LTRUBA, 0, 0);
 }
 
@@ -61,7 +64,7 @@ void Sc30Controller::doUpdatePath() {
 	MovGraphLink *link = _scene->_motionController->getGraphLink(sO_WayToPipe);
 	if (!link)
 		return;
-	const int staticsId = _leg->_statics->_staticsId;
+	const int staticsId = _leg->currStatics()->_id;
 	if (staticsId == ST_LEG_DOWN || (staticsId & ~4) == ST_LEG_DOWN1 || staticsId == ST_LEG_DOWN3)
 		link->_flags |= 0x20000000;
 	else
@@ -75,17 +78,13 @@ void Sc30Controller::onLeaveScene() {
 // CSc30Controller::OnShow (18F93C)
 void Sc30Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("USE_POTS_SC30");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("USE_POTS_SC30");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_leg = _scene->findAniObjectById(ANI_LEG, 0);
 	if (isState(sO_Leg, sO_ShowsHeel)) {
@@ -110,8 +109,6 @@ void Sc30Controller::onShow() {
 int Sc30Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(PIC_SC30_LTRUBA))
 		return 3;
 	return FPController::getCursorType(x, y);
@@ -138,10 +135,6 @@ bool Sc30Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc30Controller::OnMessage (18FD00)
 void Sc30Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC30_UPDATEPATH") {
 		doUpdatePath();
 	} else if (message == "MSG_SC30_LEAVESCENE") {

@@ -288,6 +288,9 @@ void CastleEngine::initC64() {
 	_soundIndexFallen = 8;
 	_soundIndexStart = -1;
 	_soundIndexAreaChange = 7;
+
+	// The player moves as in the ZX Spectrum release, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(true, false);
 }
 
 void CastleEngine::loadMessagesC64(Common::SeekableReadStream *file, int offset, int number) {

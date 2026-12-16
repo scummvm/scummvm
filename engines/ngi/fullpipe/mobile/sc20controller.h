@@ -29,13 +29,12 @@
 
 namespace NGI {
 
-/** CSc20Controller (grandma, stool, flies); sceneHandler20 runs the scene until wired */
+/** CSc20Controller (grandma, stool, flies) */
 class Sc20Controller : public FPController {
 public:
 	explicit Sc20Controller(int sceneId);
 	~Sc20Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onUpdate(uint32 elapsed) override;

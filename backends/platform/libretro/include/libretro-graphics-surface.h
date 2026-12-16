@@ -27,7 +27,7 @@ class LibretroGraphics : public WindowedGraphicsManager {
 public:
 	Graphics::ManagedSurface _screen;
 	Graphics::Surface _gameScreen;
-	Graphics::Surface _overlay;
+	Graphics::ManagedSurface _overlay;
 	Graphics::Surface _cursor;
 	Graphics::Palette _cursorPalette;
 	Graphics::Palette _gamePalette;

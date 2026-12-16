@@ -26,13 +26,12 @@
 
 namespace NGI {
 
-/** CSc33Controller (mug, valves, cube); sceneHandler33 runs the scene until wired */
+/** CSc33Controller (mug, valves, cube) */
 class Sc33Controller : public FPController {
 public:
 	explicit Sc33Controller(int sceneId);
 	~Sc33Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

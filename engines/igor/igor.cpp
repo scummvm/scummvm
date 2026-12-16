@@ -19,6 +19,7 @@
  *
  */
 
+#include "backends/audiocd/audiocd.h"
 #include "audio/mixer.h"
 #include "common/config-manager.h"
 #include "common/debug-channels.h"
@@ -258,6 +259,13 @@ Common::Error IgorEngine::run() {
 
 	// Set the engine's debugger console
 	setDebugger(new Console());
+
+	if (isCDVersion()) {
+		// The music is on the disc's audio tracks, ripped or in the drive.
+		if (!existExtractedCDAudioFiles() && !isDataAndCDAudioReadFromSameCD())
+			warnMissingExtractedCDAudio();
+		g_system->getAudioCDManager()->open();
+	}
 
 	restart();
 	setupDefaultPalette();

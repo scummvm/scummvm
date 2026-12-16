@@ -60,7 +60,7 @@ void scene20_setExits(Scene *sc) {
 void scene20_initScene(Scene *sc) {
 	Scene *oldsc = g_ngi->_currentScene;
 
-	g_vars->scene20_grandma = sc->findAniObjectById(ANI_GRANDMA_20, -1);
+	g_vars->scene20_grandma = sc->findAniObjectByCopy(ANI_GRANDMA_20);
 
 	g_ngi->_currentScene = sc;
 
@@ -83,8 +83,8 @@ void scene20_initScene(Scene *sc) {
 	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_20"));
 
 	for (int i = 0; i < 3; i++) {
-		g_ngi->_floaters->addFly(sc, g_ngi->_rnd.getRandomNumber(101) + 70, g_ngi->_rnd.getRandomNumber(51) + 175, 100, 0);
-		g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].idleTicks = g_ngi->_rnd.getRandomNumber(9);
+		g_ngi->_floaters->addFly(sc, g_ngi->_rnd.getRandomNumber(100) + 70, g_ngi->_rnd.getRandomNumber(50) + 175, 100, 0);
+		g_ngi->_floaters->_flies[g_ngi->_floaters->_flies.size() - 1].idleTicks = g_ngi->_rnd.getRandomNumber(8);
 	}
 
 	g_ngi->_currentScene = oldsc;
@@ -97,10 +97,10 @@ void sceneHandler20_updateFlies() {
 
 	if (sz < 3) {
 		g_ngi->_floaters->addFly(g_ngi->_currentScene, 253, 650, 200, 0);
-		g_ngi->_floaters->_flies[sz - 1].targetX = 250;
-		g_ngi->_floaters->_flies[sz - 1].targetY = 200;
+		g_ngi->_floaters->_flies.back().targetX = 250;
+		g_ngi->_floaters->_flies.back().targetY = 200;
 	} else {
-		int idx = g_ngi->_rnd.getRandomNumber(sz);
+		int idx = g_ngi->_rnd.getRandomNumber(sz - 1);
 
 		g_ngi->_floaters->_flies[idx].countdown = 0;
 		g_ngi->_floaters->_flies[idx].flags |= 4u;

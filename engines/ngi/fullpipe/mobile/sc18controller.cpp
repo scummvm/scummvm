@@ -33,11 +33,15 @@
 #include "ngi/scene.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/exitmanager.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc18controller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 
 namespace NGI {
@@ -60,11 +64,9 @@ static void setPos(AniObject *ani, float x, float y, int z) {
 	ani->setOldAniPos((int)x, (int)y, z);
 }
 
-// CScene::AddAni(ani, 0); Scene::addAni(true) would clear the state of a copy 0
+// CScene::AddAni(ani, 0)
 static void addAniKeepState(Scene *scene, AniObject *ani) {
-	ani->assignCopyId(&scene->_aniObjects);
 	scene->addAni(ani, false);
-	scene->_renderableAnis.push_back(ani);
 }
 
 // CSc18Controller::CSc18Controller (17D710)
@@ -77,8 +79,6 @@ Sc18Controller::~Sc18Controller() {
 
 // CSc18Controller::CanSwipeMan (17D670)
 bool Sc18Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 
 	if (_manOnWheel)
 		return false;
@@ -107,20 +107,183 @@ void Sc18Controller::saveState() {
 	_state.flag303 = _flag303;
 	_state.flag308 = _flag308;
 	_state.girlWaiting = _girlWaiting;
-	if (_boy->_movement) {
-		_state.boyMovementId = _boy->_movement->_id;
-		_state.boyFrame = _boy->getCurFrame();
-	} else {
-		_state.boyMovementId = -1;
-		_state.boyFrame = -1;
+	// 201611 (1.0.4 18B070): the swings are gone after OnHide, the saved values stay then
+	if (g_ngi->_gameVersion < 201611 || _boy) {
+		if (_boy->currMovement()) {
+			_state.boyMovementId = _boy->currMovement()->_id;
+			_state.boyFrame = _boy->getCurFrame();
+		} else {
+			_state.boyMovementId = -1;
+			_state.boyFrame = -1;
+		}
 	}
-	if (_girl->_movement) {
-		_state.girlMovementId = _girl->_movement->_id;
-		_state.girlFrame = _girl->getCurFrame();
-	} else {
-		_state.girlMovementId = -1;
-		_state.girlFrame = -1;
+	if (g_ngi->_gameVersion < 201611 || _girl) {
+		if (_girl->currMovement()) {
+			_state.girlMovementId = _girl->currMovement()->_id;
+			_state.girlFrame = _girl->getCurFrame();
+		} else {
+			_state.girlMovementId = -1;
+			_state.girlFrame = -1;
+		}
 	}
+}
+
+// CSc18Controller::GetSavePath (1.0.4 18ADEC)
+Common::String Sc18Controller::getSavePath(bool temp) {
+	if (g_ngi->_gameVersion < 201611)
+		return FPController::getSavePath(temp);
+	const Common::String scene = g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_scene->_sceneId));
+	return PathManager::savePath(temp) + "/" + scene + "_controller.sav";
+}
+
+// CSc18Controller::StoreCells (1.0.4 18B154)
+void Sc18Controller::storeCells() {
+	for (uint i = 0; i < _cells.size(); i++) {
+		WheelCell &cell = _cells[i];
+		if (!cell.ani)
+			continue;
+		cell.movementId = cell.ani->_lastMovementId;
+		cell.visible = (cell.ani->_flags & 4) != 0;
+		cell.staticsId = cell.ani->getStaticsId();
+		cell.frame = cell.ani->getCurFrame();
+	}
+}
+
+// CSc18Controller::GetXmlData (1.0.4 18B1A4)
+void Sc18Controller::getXmlData(Common::String &text) {
+	if (g_ngi->_gameVersion < 201611) {
+		FPController::getXmlData(text);
+		return;
+	}
+	const Common::String name = _scene->_sceneId == SC_19 ? "SC19_CONTROLLER" : "SC18_CONTROLLER";
+	saveState();
+	xmlOpenNodeWithAttr(text, name);
+	xmlSerializeInt(text, "BoyGone", _state.boyWaiting ? 1 : 0);
+	xmlSerializeInt(text, "EnableJumps", _state.field380 & 0xFF);
+	xmlSerializeInt(text, "ManInTruba", _state.flag303 ? 1 : 0);
+	xmlSerializeInt(text, "ManIsUp", _state.flag308 ? 1 : 0);
+	xmlSerializeInt(text, "ManRiding", _state.manOnWheel ? 1 : 0);
+	xmlSerializeInt(text, "ManWaiting", _state.manReady ? 1 : 0);
+	xmlSerializeFloat(text, "CurAngle", _state.angle);
+	xmlSerializeFloat(text, "PrevAngle", _state.lastAngle);
+	xmlSerializeInt(text, "BoyInstAni", _state.boyMovementId);
+	xmlSerializeInt(text, "BoyInstFrame", _state.boyFrame);
+	xmlSerializeInt(text, "BoysIn", _state.boyRides);
+	xmlSerializeInt(text, "GirlsIn", _state.girlRides);
+	xmlSerializeInt(text, "GrlInstAni", _state.girlMovementId);
+	xmlSerializeInt(text, "GrlInstFrame", _state.girlFrame);
+	xmlSerializeInt(text, "KslJumpfrom", _state.boyCell);
+	xmlSerializeInt(text, "KslJumpto", _state.targetCell);
+	xmlSerializeInt(text, "KslManfrom", _state.manJumpCell);
+	xmlSerializeInt(text, "KslManto", _state.manCell);
+	xmlSerializeInt(text, "KslNext", _state.riderKind);
+	xmlStartChildren(text);
+	xmlOpenNode(text, "CELLS");
+	storeCells();
+	for (uint i = 0; i < _cells.size(); i++) {
+		const WheelCell &cell = _cells[i];
+		xmlOpenNodeWithAttr(text, "CELL");
+		xmlSerializeFloat(text, "Angle", static_cast<float>(cell.angle));
+		xmlSerializeFloat(text, "startAngle", static_cast<float>(cell.startAngle));
+		xmlSerializeInt(text, "curFrame", cell.frame);
+		xmlSerializeInt(text, "curMov", cell.movementId);
+		xmlSerializeInt(text, "curStatic", cell.staticsId);
+		xmlSerializeInt(text, "Flags", cell.kind);
+		xmlSerializeInt(text, "Visible", cell.visible ? 1 : 0);
+		Vector2 position;
+		position.x = cell.x;
+		position.y = cell.y;
+		xmlSerializeVector2(text, "ptCur", position);
+		position.x = cell.homeX;
+		position.y = cell.homeY;
+		xmlSerializeVector2(text, "ptStart", position);
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "CELLS");
+	xmlCloseNode(text, name);
+}
+
+// CSc18Controller::SetXmlData (1.0.4 18C9A8)
+void Sc18Controller::setXmlData(const XmlNode &node) {
+	_state.boyWaiting = node.attrBool("BoyGone", false);
+	_state.field380 = node.attrBool("EnableJumps", false) ? 1 : 0;
+	_state.flag303 = node.attrBool("ManInTruba", false);
+	_state.flag308 = node.attrBool("ManIsUp", false);
+	_state.manOnWheel = node.attrBool("ManRiding", false);
+	_state.manReady = node.attrBool("ManWaiting", false);
+	_state.angle = node.attrFloat("CurAngle", 0.0f);
+	_state.lastAngle = node.attrFloat("PrevAngle", 0.0f);
+	_state.boyMovementId = node.attrInt("BoyInstAni", 0);
+	_state.boyFrame = node.attrInt("BoyInstFrame", 0);
+	_state.boyRides = node.attrInt("BoysIn", 0);
+	_state.girlRides = node.attrInt("GirlsIn", 0);
+	_state.girlMovementId = node.attrInt("GrlInstAni", 0);
+	_state.girlFrame = node.attrInt("GrlInstFrame", 0);
+	_state.boyCell = node.attrInt("KslJumpfrom", 0);
+	_state.targetCell = node.attrInt("KslJumpto", 0);
+	_state.manJumpCell = node.attrInt("KslManfrom", 0);
+	_state.manCell = node.attrInt("KslManto", 0);
+	_state.riderKind = node.attrInt("KslNext", 0);
+	_cells.clear();
+	const XmlNode &cells = node["CELLS"];
+	for (uint i = 0; i < cells.childCount(); i++) {
+		const XmlNode &child = cells[i];
+		if (child.name() != "CELL")
+			continue;
+		WheelCell cell;
+		cell.frame = child.attrInt("curFrame", 0);
+		cell.movementId = child.attrInt("curMov", 0);
+		cell.staticsId = child.attrInt("curStatic", 0);
+		cell.kind = child.attrInt("Flags", 0);
+		cell.angle = child.attrFloat("Angle", 0.0f);
+		cell.startAngle = child.attrFloat("startAngle", 0.0f);
+		cell.visible = child.attrBool("Visible", false);
+		const XmlVector2 current = child.attrVector2("ptCur", 0.0f, 0.0f);
+		cell.x = current.x;
+		cell.y = current.y;
+		const XmlVector2 home = child.attrVector2("ptStart", 0.0f, 0.0f);
+		cell.homeX = home.x;
+		cell.homeY = home.y;
+		_cells.push_back(cell);
+	}
+}
+
+// CSc18Controller::CleanXml (1.0.4 18AD70)
+void Sc18Controller::cleanXml() {
+	if (g_ngi->_gameVersion < 201611) {
+		FPController::cleanXml();
+		return;
+	}
+	_wheelRuns = true;
+	_wheel = nullptr;
+	_centerX = 0.0f;
+	_centerY = 0.0f;
+	_boyX = 0.0f;
+	_angle = 0.0f;
+	_manRides = 3;
+	_boyY = 0.0f;
+	_girlX = 0.0f;
+	_girlY = 0.0f;
+	_boy = nullptr;
+	_girl = nullptr;
+	_domino = nullptr;
+	_boyCell = 0;
+	_targetCell = 0;
+	_manCell = -1;
+	_manJumpCell = -1;
+	_wheelActive = false;
+	_riderKind = -1;
+	_boyRides = 0;
+	_girlRides = 0;
+	_boyWaiting = true;
+	_manReady = false;
+	_manOnWheel = false;
+	_flag303 = false;
+	_manJumpAngle = 13;
+	_flag308 = false;
+	_girlWaiting = true;
+	_lastAngle = 0.0f;
+	_cells.clear();
 }
 
 // CSc18Controller::PrepareBoyTo (17D8AC)
@@ -154,7 +317,7 @@ void Sc18Controller::prepareManTo() {
 void Sc18Controller::tickCellsNoswing() {
 	for (uint i = 0; i < _cells.size(); i++) {
 		AniObject *ani = _cells[i].ani;
-		if (ani->_movement)
+		if (ani->currMovement())
 			continue;
 		const int kind = _cells[i].kind;
 		if (kind & 2)
@@ -163,8 +326,7 @@ void Sc18Controller::tickCellsNoswing() {
 			ani->startMovement(MV_KSL_SWINGGIRL, 0, -1);
 		else if (kind & 0x20)
 			ani->startMovement(MV_KSL_SWINGMAN, 0, -1);
-		if (!_cells[i].ani->_movement)
-			warning("STUB/untested: CSc18Controller::TickCellsNoswing (CMovement +24 of the last movement of a still swing); not called by the original");
+		// the original then sets CMovement +24 of the movement to 0; it has no caller
 	}
 }
 
@@ -325,14 +487,14 @@ void Sc18Controller::tickCells() {
 		cell.x = x;
 		cell.y = y;
 		AniObject *ani = _cells[i].ani;
-		if (ani->_movement && ani->_movement->_curFrame != -1) {
+		if (ani->currMovement() && ani->currMovement()->_curFrame != -1) {
 			float stepX;
 			float stepY;
-			ani->_movement->getStepToFrame(ani->_movement->_curFrame, stepX, stepY);
+			ani->currMovement()->getStepToFrame(ani->currMovement()->_curFrame, stepX, stepY);
 			x += stepX;
 			y += stepY;
 		}
-		if (ani->_movement) {
+		if (ani->currMovement()) {
 			const int movementId = ani->_lastMovementId;
 			if ((movementId & ~2) == MV_KSL_JUMPBOY) {
 				x -= 5.0f;
@@ -386,9 +548,9 @@ void Sc18Controller::tickCells() {
 		if (_manOnWheel) {
 			if ((int)i == _manCell) {
 				const double a = _cells[i].angle;
-				if (a >= 2.9670597283903573 && prev < 2.9670597283903573)
+				if (a >= 2.9670597283903573 && prev < 2.9670597283903573) {
 					g_ngi->_gameLoader->preloadScene(SC_19, TrubaRight); // CGame::SetScene
-				if (a < 0.43633231299858194 || prev >= 0.43633231299858194) {
+				} else if (a < 0.43633231299858194 || prev >= 0.43633231299858194) {
 					if (a >= 4.188790204786387 && prev < 4.188790204786387)
 						_scene->_x += 1200;
 				} else {
@@ -467,18 +629,20 @@ void Sc18Controller::doShowManJumpto() {
 	_smooth = true;
 }
 
-// CSc18Controller::UpdateNumRides (17E850)
+// CSc18Controller::UpdateNumRides (17E850). "Дядя_катался" has no states in objstates.xml, so the
+// count stays 0: both calls go by state title, as in the original
 void Sc18Controller::updateNumRides() {
 	debugC(1, kDebugInfo, "INFO t %u SC18 num rides", g_system->getMillis());
-	int rides = atoi(g_ngi->getState(sO_DudeSwinged).c_str());
+	StateManager &states = *g_ngi->_stateManager;
+	int rides = atoi(states.getState(sO_DudeSwinged).c_str());
 	rides++;
 	if (rides > 1) {
-		g_ngi->setState(sO_Girl, g_ngi->getStateValue(sO_Girl, sO_IsRiding));
+		states.setState(sO_Girl, states.getStateValue(sO_Girl, sO_IsRiding));
 		_girlRides++;
 		_riderKind = 1;
 		rides = 0;
 	}
-	g_ngi->setState(sO_DudeSwinged, rides);
+	states.setState(sO_DudeSwinged, Common::String::format("%d", rides));
 }
 
 // CSc18Controller::OnBoardClick (17E978)
@@ -548,8 +712,8 @@ void Sc18Controller::createCells(AniObject *chair) {
 			movementId = MV_KSL_SWING;
 		}
 		cell.ani->startMovement(movementId, 0, -1);
-		if (cell.ani->_movement)
-			cell.ani->_movement->_loopDelay = 83;
+		if (cell.ani->currMovement())
+			cell.ani->currMovement()->_loopDelay = 83;
 		int frame;
 		if (_keepCells) {
 			frame = _cells[i].frame;
@@ -571,7 +735,7 @@ void Sc18Controller::initSwitch1819() {
 		_boy = _scene->findAniObjectById(ANI_BOY18, 0);
 		_girl = _scene->findAniObjectById(ANI_GIRL18, 0);
 		_chair = _scene->findAniObjectById(ANI_KRESLO, 0);
-		_chair->_sceneId = _scene->_sceneId; // CAniObject +20
+		_chair->_scene = _scene; // CAniObject +20: the copies of the chair take their number from this scene
 		_domino = _scene->findAniObjectById(ANI_DOMINO_18, 0);
 		_wheel->_flags |= 4;
 		_centerX = 1032.0f;
@@ -632,61 +796,57 @@ void Sc18Controller::initSwitch1819() {
 // CSc18Controller::OnShow (17F1C0)
 void Sc18Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		if (_scene->_sceneId == SC_18) {
-			AniObject *board = _scene->findAniObjectById(ANI_SC18_BOARD, 0);
-			board->setStatic(ST_SC18_BOARD_STATE1, false);
-			setPos(board, 920.0f, 410.0f, 50);
-			if (_scene->_currentEntranceId != 0 && _scene->_currentEntranceId != TrubaUp) {
-				if (_scene->_currentEntranceId != ENT_SC18_UPRIGHT) {
-					g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER2, 0.0f);
-					g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER3, 0.0f);
-				}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	if (_scene->_sceneId == SC_18) {
+		AniObject *board = _scene->findAniObjectById(ANI_SC18_BOARD, 0);
+		board->setStatic(ST_SC18_BOARD_STATE1, false);
+		setPos(board, 920.0f, 410.0f, 50);
+		if (_scene->_currentEntranceId != 0 && _scene->_currentEntranceId != TrubaUp) {
+			if (_scene->_currentEntranceId != ENT_SC18_UPRIGHT) {
+				g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER2, 0.0f);
+				g_ngi->_exitManager->setExitAngle(PIC_SC18_LADDER3, 0.0f);
 			}
 		}
-		_wheelRuns = true;
-		_wheel = nullptr;
-		_angle = 0.0f;
-		_centerX = 0.0f;
-		_centerY = 0.0f;
-		_manRides = 3;
-		_boy = nullptr;
-		_girl = nullptr;
-		_domino = nullptr;
-		_boyCell = 0;
-		_targetCell = 0;
-		_manCell = -1;
-		_manJumpCell = -1;
-		_boyX = 0.0f;
-		_boyY = 0.0f;
-		_girlX = 0.0f;
-		_girlY = 0.0f;
-		_wheelActive = false;
-		_riderKind = -1;
-		_boyRides = 0;
-		_girlRides = 0;
-		_boyWaiting = true;
-		_manReady = false;
-		_manOnWheel = false;
-		_flag303 = false;
-		_manJumpAngle = 13;
-		_flag308 = false;
-		_girlWaiting = true;
-		_lastAngle = 0.0f;
-		if (_scene->_currentEntranceId != 0) {
-			if (_scene->_currentEntranceId == TrubaUp)
-				setLadderVes("INT_103", "INT_108", "MSG_TOLADDER");
-			else
-				setLadderVes("INT_103", "INT_108", "MSG_FROMLADDER");
-		}
+	}
+	_wheelRuns = true;
+	_wheel = nullptr;
+	_angle = 0.0f;
+	_centerX = 0.0f;
+	_centerY = 0.0f;
+	_manRides = 3;
+	_boy = nullptr;
+	_girl = nullptr;
+	_domino = nullptr;
+	_boyCell = 0;
+	_targetCell = 0;
+	_manCell = -1;
+	_manJumpCell = -1;
+	_boyX = 0.0f;
+	_boyY = 0.0f;
+	_girlX = 0.0f;
+	_girlY = 0.0f;
+	_wheelActive = false;
+	_riderKind = -1;
+	_boyRides = 0;
+	_girlRides = 0;
+	_boyWaiting = true;
+	_manReady = false;
+	_manOnWheel = false;
+	_flag303 = false;
+	_manJumpAngle = 13;
+	_flag308 = false;
+	_girlWaiting = true;
+	_lastAngle = 0.0f;
+	if (_scene->_currentEntranceId != 0) {
+		if (_scene->_currentEntranceId == TrubaUp)
+			setLadderVes("INT_103", "INT_108", "MSG_TOLADDER");
+		else
+			setLadderVes("INT_103", "INT_108", "MSG_FROMLADDER");
 	}
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_boyX = 290.0f;
 	_boyY = -363.0f;
@@ -719,11 +879,11 @@ void Sc18Controller::onShow() {
 // CSc18Controller::OnHide (17F5AC)
 void Sc18Controller::onHide() {
 	FPController::onHide();
-	if (!controllerRunsSceneLogic())
-		return;
 
 	for (uint i = 0; i < _cells.size(); i++) {
 		WheelCell &cell = _cells[i];
+		if (g_ngi->_gameVersion >= 201611 && !cell.ani) // crash guard: cells read from a save have no object yet
+			continue;
 		cell.movementId = cell.ani->_lastMovementId;
 		cell.visible = (cell.ani->_flags & 4) != 0;
 		cell.staticsId = cell.ani->getStaticsId();
@@ -742,6 +902,11 @@ void Sc18Controller::onHide() {
 		}
 	}
 	saveState();
+	if (g_ngi->_gameVersion >= 201611 && (!_boy || !_girl || !_wheel || !_chair)) {
+		// crash guard: CleanXml of a load cleared the pointers of the shown scene
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
+		return;
+	}
 	_boy->_flags &= ~4;
 	_girl->_flags &= ~4;
 	_wheel->_flags &= ~4;
@@ -755,13 +920,11 @@ void Sc18Controller::onHide() {
 	_girl = nullptr;
 	_wheel = nullptr;
 	_chair = nullptr;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), true);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), true);
 }
 
 // CSc18Controller::GetCursorType (17F6C4)
 int Sc18Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 
 	if (g_ngi->_inputController->isObjectHit(PIC_SC18_LADDER1)) {
 		const Vector2 center = hero()->getCenterF();
@@ -779,12 +942,10 @@ int Sc18Controller::getCursorType(float x, float y) {
 // CSc18Controller::OnUpdate (17F738)
 void Sc18Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 
 	for (uint i = 0; i < _cells.size(); i++) {
 		AniObject *ani = _cells[i].ani;
-		if (ani->_movement)
+		if (ani->currMovement())
 			continue;
 		const int kind = _cells[i].kind;
 		if (kind & 2) {
@@ -800,8 +961,8 @@ void Sc18Controller::onUpdate(uint32 elapsed) {
 		} else if (kind & 1) {
 			ani->startMovement(MV_KSL_SWING, 0, -1);
 		}
-		if (ani->_movement)
-			ani->_movement->_loopDelay = 83;
+		if (ani->currMovement())
+			ani->currMovement()->_loopDelay = 83;
 	}
 	if (_wheelRuns && _lastAngle != _angle) {
 		if (_wheel->_rotation == 0.0f)
@@ -813,24 +974,22 @@ void Sc18Controller::onUpdate(uint32 elapsed) {
 		_manReady = false;
 	if (!_manReady && getManDist() < 17.0f)
 		_manReady = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), !_manReady);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), !_manReady);
 	if ((_cells[0].kind & 1) && _manReady && _cells[0].ani->isOnScreen(_scene))
 		_scene->_motionController->deactivate();
 	else
 		_scene->_motionController->activate();
 	if (_wheelRuns) {
-		double angle = (double)_lastAngle + (double)elapsed * 0.013962634224014083 / 83.0;
-		if (angle > kTwoPi)
-			angle -= kTwoPi;
-		_angle = (float)angle;
+		float angle = (float)((double)_lastAngle + (double)elapsed * 0.013962634224014083 / 83.0);
+		if ((double)angle > kTwoPi)
+			angle = (float)((double)angle - kTwoPi);
+		_angle = angle;
 		_wheel->_rotation = _angle;
 	}
 }
 
 // CSc18Controller::OnMouseLKeyUp (17FA50)
 bool Sc18Controller::onMouseLKeyUp(uint32 id, float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::onMouseLKeyUp(id, x, y);
 
 	if (_manOnWheel) {
 		_touchOffsetX = -1;
@@ -848,14 +1007,14 @@ bool Sc18Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	bool handled = FPController::onMouseLKeyUp(id, x, y);
 	if (!handled) {
 		Interact *interact = findInteractionUnderCursor();
-		if (interact && canInterruptManQueue() && _interactObjectId != interact->_objectId) {
+		if (interact && canInterruptManQueue() && _interactObject != interact->getObject()) {
 			const Common::String &name = interact->_actionName;
 			bool turnedDown = false;
 			if (name == "INT_295" || name == "INT_102")
 				turnedDown = g_ngi->_exitManager->getExitDestAngle(PIC_SC18_LADDER1) == 180.0f;
 			if (turnedDown) {
 				runInteractionWithMouse("INT_108", x, y);
-				_interactObjectId = interact->_objectId;
+				_interactObject = interact->getObject();
 				handled = true;
 			} else {
 				bool turnedUp = false;
@@ -863,7 +1022,7 @@ bool Sc18Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 					turnedUp = g_ngi->_exitManager->getExitDestAngle(PIC_SC18_LADDER1) == 0.0f;
 				if (turnedUp) {
 					runInteractionWithMouse("INT_103", x, y);
-					_interactObjectId = interact->_objectId;
+					_interactObject = interact->getObject();
 					handled = true;
 				}
 			}
@@ -876,10 +1035,6 @@ bool Sc18Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc18Controller::OnMessage (17FC58)
 void Sc18Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 
 	if (message == "MSG_SC18_SHOWMANJUMPTO") {
 		doShowManJumpto();
@@ -913,17 +1068,13 @@ void Sc18Controller::onRender(Common::Point scroll) {
 
 // CSc18Controller::UpdateScroll (17FE24)
 void Sc18Controller::updateScroll() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::updateScroll();
-		return;
-	}
 	if (_follow)
 		FPController::updateScroll();
 }
 
 // CSc18Controller::DefaultScroll (17FE32)
 void Sc18Controller::defaultScroll() {
-	if (!controllerRunsSceneLogic() || !_smooth) {
+	if (!_smooth) {
 		FPController::defaultScroll();
 		return;
 	}

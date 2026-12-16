@@ -31,6 +31,7 @@
 #include "common/stream.h"
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "graphics/font.h"
 #include "graphics/fonts/freetype.h"
 #include "graphics/surface.h"
 
@@ -312,7 +313,7 @@ bool drawFreeTypeTextLine(Graphics::Surface &surface, FT_Face face, int size,
 }
 #endif
 
-void alphaCompositeRgbaLayerInternal(Graphics::Surface &target, const Graphics::Surface &layer) {
+void alphaCompositeRgbaLayerInternal(Graphics::Surface &target, const Graphics::Surface &layer, bool blackMask) {
 	const int width = MIN<int>(target.w, layer.w);
 	const int height = MIN<int>(target.h, layer.h);
 	for (int y = 0; y < height; ++y) {
@@ -321,6 +322,8 @@ void alphaCompositeRgbaLayerInternal(Graphics::Surface &target, const Graphics::
 			layer.format.colorToARGB(layer.getPixel(x, y), srcA, srcR, srcG, srcB);
 			if (srcA == 0)
 				continue;
+			if (blackMask)
+				srcR = srcG = srcB = 0;
 			if (srcA == 255) {
 				target.setPixel(x, y, target.format.ARGBToColor(255, srcR, srcG, srcB));
 				continue;
@@ -521,48 +524,38 @@ void resampleRgbaPixel(const byte *source, int stride, const int *kernel, int co
 	target[3] = a;
 }
 
-Graphics::Surface *downscaleRgbaLayerInternal(const Graphics::Surface &source, int width, int height, bool lanczos) {
-	Graphics::Surface *target = new Graphics::Surface();
-	target->create(width, height, source.format);
-	target->fillRect(Common::Rect(width, height), 0);
+void resampleLayer(const Graphics::Surface &source, Graphics::Surface &target, Graphics::Surface &temp, const ResampleAxis &horizontal, const ResampleAxis &vertical) {
+	const int width = target.w;
+	const int height = target.h;
+	target.fillRect(Common::Rect(width, height), 0);
 
 	bool opaque;
 	const Common::Rect sourceAlphaBounds = findSurfaceAlphaBounds(source, opaque);
 	if (sourceAlphaBounds.isEmpty())
-		return target;
+		return;
 
-	Common::Array<int> horizontalBounds;
-	Common::Array<int> horizontalCoefficients;
-	const int horizontalKernelSize = precomputePillowCoefficients(source.w, 0.0f, (float)source.w, width, lanczos,
-																  horizontalBounds, horizontalCoefficients);
 	Common::Array<int> horizontalWeightSums;
 	Common::Array<int> runEnds;
 	if (opaque) {
 		runEnds.resize(source.w);
-		horizontalWeightSums.resize(width * (horizontalKernelSize + 1));
+		horizontalWeightSums.resize(width * (horizontal.kernelSize + 1));
 		for (int x = 0; x < width; ++x) {
-			int *sums = &horizontalWeightSums[x * (horizontalKernelSize + 1)];
+			int *sums = &horizontalWeightSums[x * (horizontal.kernelSize + 1)];
 			sums[0] = 0;
-			for (int i = 0; i < horizontalKernelSize; ++i)
-				sums[i + 1] = sums[i] + horizontalCoefficients[x * horizontalKernelSize + i];
+			for (int i = 0; i < horizontal.kernelSize; ++i)
+				sums[i + 1] = sums[i] + horizontal.coefficients[x * horizontal.kernelSize + i];
 		}
 	}
-	Common::Array<int> verticalBounds;
-	Common::Array<int> verticalCoefficients;
-	const int verticalKernelSize = precomputePillowCoefficients(source.h, 0.0f, (float)source.h, height, lanczos,
-																verticalBounds, verticalCoefficients);
 
 	int firstOutX = 0;
 	int lastOutX = 0;
-	findOutputBoundsForSourceBounds(horizontalBounds, width, sourceAlphaBounds, true, firstOutX, lastOutX);
+	findOutputBoundsForSourceBounds(horizontal.bounds, width, sourceAlphaBounds, true, firstOutX, lastOutX);
 	int firstOutY = 0;
 	int lastOutY = 0;
-	findOutputBoundsForSourceBounds(verticalBounds, height, sourceAlphaBounds, false, firstOutY, lastOutY);
+	findOutputBoundsForSourceBounds(vertical.bounds, height, sourceAlphaBounds, false, firstOutY, lastOutY);
 	if (firstOutX >= lastOutX || firstOutY >= lastOutY)
-		return target;
+		return;
 
-	Graphics::Surface temp;
-	temp.create(width, source.h, source.format);
 	temp.fillRect(Common::Rect(width, source.h), 0);
 	Common::Array<int> rowStarts, rowEnds;
 	if (!opaque) {
@@ -593,7 +586,7 @@ Graphics::Surface *downscaleRgbaLayerInternal(const Graphics::Surface &source, i
 				continue;
 			while (!sourceRow[(right - 1) * 4 + 3])
 				--right;
-			findOutputBoundsForSourceBounds(horizontalBounds, width, Common::Rect(left, 0, right, 1), true, rowFirst, rowLast);
+			findOutputBoundsForSourceBounds(horizontal.bounds, width, Common::Rect(left, 0, right, 1), true, rowFirst, rowLast);
 			rowStarts[y] = rowFirst;
 			rowEnds[y] = rowLast;
 		}
@@ -604,12 +597,12 @@ Graphics::Surface *downscaleRgbaLayerInternal(const Graphics::Surface &source, i
 				runEnds[x] = pixels[x] == pixels[x + 1] ? runEnds[x + 1] : x + 1;
 		}
 		for (int outX = rowFirst; outX < rowLast; ++outX) {
-			const int xmin = horizontalBounds[outX * 2 + 0];
-			const int xmax = horizontalBounds[outX * 2 + 1];
-			const int *kernel = &horizontalCoefficients[outX * horizontalKernelSize];
+			const int xmin = horizontal.bounds[outX * 2 + 0];
+			const int xmax = horizontal.bounds[outX * 2 + 1];
+			const int *kernel = &horizontal.coefficients[outX * horizontal.kernelSize];
 			byte *tempPixel = tempRow + outX * 4;
 			if (opaque) {
-				const int *sums = &horizontalWeightSums[outX * (horizontalKernelSize + 1)];
+				const int *sums = &horizontalWeightSums[outX * (horizontal.kernelSize + 1)];
 				int sumR = 1 << (kPillowResamplePrecisionBits - 1);
 				int sumG = sumR;
 				int sumB = sumR;
@@ -632,10 +625,10 @@ Graphics::Surface *downscaleRgbaLayerInternal(const Graphics::Surface &source, i
 	}
 
 	for (int outY = firstOutY; outY < lastOutY; ++outY) {
-		const int ymin = verticalBounds[outY * 2 + 0];
-		const int ymax = verticalBounds[outY * 2 + 1];
-		const int *kernel = &verticalCoefficients[outY * verticalKernelSize];
-		byte *targetRow = (byte *)target->getBasePtr(0, outY);
+		const int ymin = vertical.bounds[outY * 2 + 0];
+		const int ymax = vertical.bounds[outY * 2 + 1];
+		const int *kernel = &vertical.coefficients[outY * vertical.kernelSize];
+		byte *targetRow = (byte *)target.getBasePtr(0, outY);
 		const byte *tempRow = static_cast<const byte *>(temp.getBasePtr(0, ymin));
 		int rowFirst = firstOutX, rowLast = lastOutX;
 		if (!opaque) {
@@ -655,11 +648,26 @@ Graphics::Surface *downscaleRgbaLayerInternal(const Graphics::Surface &source, i
 		}
 	}
 
+}
+
+Graphics::Surface *downscaleRgbaLayerInternal(const Graphics::Surface &source, int width, int height, bool lanczos) {
+	Graphics::Surface *target = new Graphics::Surface();
+	target->create(width, height, source.format);
+	Graphics::Surface temp;
+	temp.create(width, source.h, source.format);
+	ResampleAxis horizontal, vertical;
+	horizontal.init(source.w, width, lanczos);
+	vertical.init(source.h, height, lanczos);
+	resampleLayer(source, *target, temp, horizontal, vertical);
 	temp.free();
 	return target;
 }
 
 } // End of anonymous namespace
+
+void ResampleAxis::init(int inputSize, int outputSize, bool lanczos) {
+	kernelSize = precomputePillowCoefficients(inputSize, 0.0f, (float)inputSize, outputSize, lanczos, bounds, coefficients);
+}
 
 Graphics::Surface *downscaleRgbaLayerBicubic(const Graphics::Surface &source, int width, int height) {
 	return downscaleRgbaLayerInternal(source, width, height, false);
@@ -670,7 +678,39 @@ Graphics::Surface *downscaleRgbaLayerLanczos(const Graphics::Surface &source, in
 }
 
 void alphaCompositeRgbaLayer(Graphics::Surface &target, const Graphics::Surface &layer) {
-	alphaCompositeRgbaLayerInternal(target, layer);
+	alphaCompositeRgbaLayerInternal(target, layer, false);
+}
+
+void CaptionRenderer::draw(Graphics::Surface &target, const Common::U32String &text, const Graphics::Font &font, const Graphics::Font &large, bool shadow) {
+	const int scale = 4;
+	if (_scaled.w != target.w || _scaled.h != target.h) {
+		const Graphics::PixelFormat rgba = Graphics::PixelFormat::createFormatRGBA32();
+		_layer.create(target.w * scale, target.h * scale, rgba);
+		_temp.create(target.w, target.h * scale, rgba);
+		_scaled.create(target.w, target.h, rgba);
+		_horizontal.init(_layer.w, target.w, false);
+		_vertical.init(_layer.h, target.h, false);
+	}
+
+	_layer.clear(0);
+	const int step = MAX<int>(font.getFontHeight() - 2, 1) * scale;
+	int y = 0;
+	for (uint start = 0; start <= text.size() && y < _layer.h; y += step) {
+		uint end = start;
+		while (end < text.size() && text[end] != '\n')
+			++end;
+		const Common::U32String line(text.c_str() + start, end - start);
+		large.drawAlphaString(_layer.surfacePtr(), line, 0, y, _layer.w, 0xffffffff, Graphics::kTextAlignCenter);
+		start = end + 1;
+	}
+
+	resampleLayer(_layer.rawSurface(), *_scaled.surfacePtr(), *_temp.surfacePtr(), _horizontal, _vertical);
+	if (shadow) {
+		// The narrower native shadow box moves centered text one pixel right and two down.
+		Graphics::Surface offset = target.getSubArea(Common::Rect(1, 2, target.w, target.h));
+		alphaCompositeRgbaLayerInternal(offset, _scaled.rawSurface(), true);
+	}
+	alphaCompositeRgbaLayer(target, _scaled.rawSurface());
 }
 
 struct HighQualityTextRenderer::FontData {

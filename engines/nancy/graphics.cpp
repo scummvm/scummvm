@@ -19,11 +19,14 @@
  *
  */
 
+#include "common/config-manager.h"
+
 #include "image/bmp.h"
 
 #include "engines/util.h"
 
 #include "engines/nancy/nancy.h"
+#include "engines/nancy/util.h"
 #include "engines/nancy/graphics.h"
 #include "engines/nancy/resource/iff.h"
 #include "engines/nancy/renderobject.h"
@@ -440,23 +443,39 @@ void GraphicsManager::loadFonts(Common::SeekableReadStream *chunkStream) {
 // Fonts get placed at their IDs, which font tags in text refer to. The bold versions
 // follow them, and can only be found by name.
 void GraphicsManager::loadSystemFonts(const IFF &fontIFF) {
+	const int32 kBoldExtraWeight = 300;
+
+	_scaledFonts.clear();
+
+	Common::Array<SystemFont> fonts;
 	Common::SeekableReadStream *chunkStream = nullptr;
 	for (uint i = 0; (chunkStream = fontIFF.getChunkStream("FONT", i)); ++i) {
-		uint32 id = chunkStream->readUint32LE();
-		if (id >= _fonts.size()) {
-			_fonts.resize(id + 1);
+		SystemFont font;
+		font.id = chunkStream->readUint32LE();
+		readFilename(*chunkStream, font.name);
+		readFilename(*chunkStream, font.faceName);
+		font.height = chunkStream->readSint32LE();
+		font.weight = chunkStream->readSint32LE();
+
+		// Nancy18 marks the fonts that follow the text size of the options
+		if (g_nancy->getGameType() >= kGameTypeNancy18) {
+			font.isScaled = chunkStream->readByte();
 		}
 
-		_fonts[id].readSystemFont(*chunkStream, false);
 		delete chunkStream;
+		addSystemFont(font);
+		fonts.push_back(font);
 	}
 
-	for (uint i = 0; (chunkStream = fontIFF.getChunkStream("FONT", i)); ++i) {
-		chunkStream->skip(4);
-		_fonts.resize(_fonts.size() + 1);
-		_fonts.back().readSystemFont(*chunkStream, true);
-		delete chunkStream;
+	// Every font also comes in bold, which gets "_Bold" added to its name
+	for (SystemFont &font : fonts) {
+		font.id = _fonts.size();
+		font.name += "_Bold";
+		font.weight += kBoldExtraWeight;
+		addSystemFont(font);
 	}
+
+	loadFontScale();
 
 	for (uint i = 0; (chunkStream = fontIFF.getChunkStream("COLR", i)); ++i) {
 		uint32 id = chunkStream->readUint32LE();
@@ -498,25 +517,38 @@ void GraphicsManager::loadSystemFonts(const ScriptBootData &boot) {
 	const int32 kNormalWeight = 400;
 	const int32 kBoldWeight = 700;
 
+	_scaledFonts.clear();
+
 	for (const ScriptBootData::SystemFont &font : boot.fonts) {
 		if (font.id < 0) {
 			continue;
 		}
 
-		if ((uint)font.id >= _fonts.size()) {
-			_fonts.resize(font.id + 1);
-		}
-
-		_fonts[font.id].setSystemFont(font.name, font.faceName, font.height, font.isBold ? kBoldWeight : kNormalWeight,
-			findCustomFontFile(boot, font.faceName));
+		SystemFont systemFont;
+		systemFont.id = font.id;
+		systemFont.name = font.name;
+		systemFont.faceName = font.faceName;
+		systemFont.height = font.height;
+		systemFont.weight = font.isBold ? kBoldWeight : kNormalWeight;
+		systemFont.fileName = findCustomFontFile(boot, font.faceName);
+		systemFont.isScaled = font.isScaled;
+		addSystemFont(systemFont);
 	}
 
 	// Every font also comes in bold, after the ones with a number of their own
 	for (const ScriptBootData::SystemFont &font : boot.fonts) {
-		_fonts.resize(_fonts.size() + 1);
-		_fonts.back().setSystemFont(font.name + "_Bold", font.faceName, font.height, kBoldWeight,
-			findCustomFontFile(boot, font.faceName));
+		SystemFont systemFont;
+		systemFont.id = _fonts.size();
+		systemFont.name = font.name + "_Bold";
+		systemFont.faceName = font.faceName;
+		systemFont.height = font.height;
+		systemFont.weight = kBoldWeight;
+		systemFont.fileName = findCustomFontFile(boot, font.faceName);
+		systemFont.isScaled = font.isScaled;
+		addSystemFont(systemFont);
 	}
+
+	loadFontScale();
 
 	for (const ScriptBootData::FontColor &color : boot.fontColors) {
 		if (color.id < 0) {
@@ -533,6 +565,34 @@ void GraphicsManager::loadSystemFonts(const ScriptBootData &boot) {
 		fontColor.colors[kFontColorDisabled] = color.disabled;
 		fontColor.colors[kFontColorMouseOver] = color.mouseOver;
 		fontColor.colors[kFontColorPressed] = color.pressed;
+	}
+}
+
+void GraphicsManager::addSystemFont(const SystemFont &font) {
+	if (font.id >= _fonts.size()) {
+		_fonts.resize(font.id + 1);
+	}
+
+	_fonts[font.id].setSystemFont(font.name, font.faceName, font.height, font.weight, font.fileName);
+
+	if (font.isScaled) {
+		_scaledFonts.push_back(font);
+	}
+}
+
+// The text size the player picked in the options, in percent
+void GraphicsManager::loadFontScale() {
+	if (ConfMan.hasKey("font_scale")) {
+		setFontScale(ConfMan.getInt("font_scale") / 100.0);
+	}
+}
+
+void GraphicsManager::setFontScale(double scale) {
+	_fontScale = scale;
+
+	// The UI library cuts the scaled height down to a whole number
+	for (const SystemFont &font : _scaledFonts) {
+		_fonts[font.id].setSystemFont(font.name, font.faceName, (int32)(font.height * scale), font.weight, font.fileName);
 	}
 }
 

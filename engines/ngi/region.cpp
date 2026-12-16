@@ -94,9 +94,15 @@ void Region::moveRegionTo(float x, float y) {
 	recalcBox();
 }
 
-// CRegion::OnRender: the debug drawing needs CRender::DrawLine, which is not ported
+// CRegion::OnRender (162160): the outline in white
 void Region::onRender(float scrollX, float scrollY) const {
-	warning("STUB/untested: CRegion::OnRender: CRender::DrawLine is not ported");
+	if (_points.empty())
+		return;
+	Render &render = g_ngi->_render;
+	for (uint i = 0; i + 1 < _points.size(); i++)
+		render.drawLine(1.0f, 1.0f, 1.0f, 1.0f, _points[i].x - scrollX, _points[i].y - scrollY, _points[i + 1].x - scrollX, _points[i + 1].y - scrollY, 1.0f);
+	const Vector2 &last = _points.back();
+	render.drawLine(1.0f, 1.0f, 1.0f, 1.0f, _points[0].x - scrollX, _points[0].y - scrollY, last.x - scrollX, last.y - scrollY, 1.0f);
 }
 
 // CRegion::AddPoint
@@ -115,7 +121,7 @@ void Region::createEllipticRgn(float left, float top, float right, float bottom)
 	const float centerY = top + (bottom - top) * 0.5f;
 	const float radiusY = (bottom - top) / (right - left) * radiusX;
 	for (int angle = 0; angle != 380; angle += 20) {
-		const double radians = (double)angle * 3.14159265358979 / 180.0;
+		const float radians = (float)((double)angle * 3.14159265358979) / 180.0f;
 		Vector2 point;
 		point.x = radiusX * cosf(radians) + centerX;
 		point.y = radiusY * sinf(radians) + centerY;

@@ -29,15 +29,20 @@
 
 namespace NGI {
 
-/** CSc34Controller (cactus, vent, board, lift); sceneHandler34 runs the scene until wired */
+/** CSc34Controller (cactus, vent, board, lift) */
+class XmlNode;
+
 class Sc34Controller : public FPController {
 public:
+	/** CSc34Controller::GetSavePath (1925E0), GetXmlData (192720) and SetXmlData (192578) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 	explicit Sc34Controller(int sceneId);
 	~Sc34Controller() override;
 
 	void cleanXml() override;
 	bool canSwipeMan(float x, float y) override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

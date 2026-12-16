@@ -48,7 +48,8 @@ private:
 	Common::Point _realLightGunPos = Common::Point();
 
 	UI *_ui = nullptr;
-	int16 _uiMouseFld = 0;
+	int16 _mouseConfVar1 = 0;
+	int16 _mouseConfVar2 = 0;
 	int16 _uiAreaType = 0;
 
 	MouseTracker *_mouseTracker = nullptr;
@@ -111,7 +112,7 @@ void SCDInputHandler::mouseTrackingCallback(int id, Common::Point &v) const {
 		v.y = (_gfx->getAnimParameter(17, GraphicsEngine::kAnimParaFrame) == 3) ? 0 : 1;
 		break;
 	case 1:
-		v.y = CLIP<int>(_gfx->getAnimParameter(25, GraphicsEngine::kAnimParaFrame) >> 2, 0 , 3);
+		v.y = CLIP<int>(_gfx->getAnimParameter(25, GraphicsEngine::kAnimParaFrame) >> 2, 0, 3);
 		break;
 	case 2:
 		v.y = CLIP<int>(_gfx->getAnimParameter(32, GraphicsEngine::kAnimParaFrame) >> 2, 0, 4);
@@ -185,9 +186,9 @@ void SCDInputHandler::updateMouseRegions(const GameState &state, bool enable) {
 			}
 
 			if (state.frameNo == 11) {
-				if (_lastMouseMode == mouseMode && _uiMouseFld != state.conf.useLightGun)
+				if (_lastMouseMode == mouseMode && _mouseConfVar1 != state.conf.useLightGun)
 					_lastMouseMode = -1;
-				_uiMouseFld = state.conf.useLightGun;
+				_mouseConfVar1 = state.conf.useLightGun;
 			} else if (state.frameNo == 10) {
 				if (_lastMouseMode != mouseMode) {
 					int r = 1;
@@ -213,22 +214,28 @@ void SCDInputHandler::updateMouseRegions(const GameState &state, bool enable) {
 			if (_ui->_progress == 5) {
 				// Text message display. We want to catch clicks anywhere in the verb area including the wait cursor.
 				mouseMode = 3;
-				if (_lastMouseMode == mouseMode /* && (_uiMouseFld == 0) != (_ui->_sceneId == 0)*/)
-					_lastMouseMode = -1;
-				//_uiMouseFld = _ui->_sceneId;
-			} else if (_ui->_verbInterfaceMode < 2) {
-				// Normal verb interface and flashlight control.
-				mouseMode = 5 - _ui->_verbInterfaceMode;
-				if (_lastMouseMode == mouseMode && (_uiMouseFld != _ui->_lastVerbDrawn || _uiAreaType != _gfx->getVerbAreaType()))
-					_lastMouseMode = -1;
-				_uiMouseFld = _ui->_lastVerbDrawn;
-				_uiAreaType = _gfx->getVerbAreaType();
-				if (_uiMouseFld == 0 || !_gfx->transitionStateBusy())
-					mouseMode = -1;
-			} else if (_ui->_verbInterfaceMode >= 2) {
-				// Videophone and virtual keyboard.
-				mouseMode = _ui->_verbInterfaceMode + 4;
-				_uiMouseFld = 0;
+			} else if (_ui->_progress2 >= 100) {
+				if (_ui->_verbInterfaceMode < 2) {
+					// Normal verb interface and flashlight control.
+					mouseMode = 5 - _ui->_verbInterfaceMode;
+					int16 cv = _ui->_lastVerbDrawn;
+					int16 cv2 = _ui->_numVerbsMax;
+					if (_ui->_verbsTabCurPage == 2)
+						cv = cv2 = _ui->_lastPageWrapPos;
+					if (_lastMouseMode == mouseMode && (_mouseConfVar1 != cv || _mouseConfVar2 != cv2 || _uiAreaType != _gfx->getVerbAreaType()))
+						_lastMouseMode = -1;
+					_mouseConfVar1 = cv;
+					_mouseConfVar2 = cv2;
+					_uiAreaType = _gfx->getVerbAreaType();
+					if (_mouseConfVar1 == 0 || !_gfx->transitionStateBusy())
+						mouseMode = -1;
+				} else {
+					// Videophone and virtual keyboard.
+					mouseMode = _ui->_verbInterfaceMode + 4;
+					_mouseConfVar1 = 0;
+					if (!_gfx->transitionStateBusy())
+						mouseMode = -1;
+				}
 			}
 		}
 	}
@@ -280,15 +287,15 @@ void SCDInputHandler::updateMouseRegions(const GameState &state, bool enable) {
 		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(40, 72, 175, 38, 175, 38, 0, 0, _mouseTracker, MouseHandler::kFollowDefault, 0, 1, 1, 1, &_eventMapping));
 		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(40, 116, 175, 22, 175, 22, 0, 0, _mouseTracker, MouseHandler::kFollowDefault, 0, 2, 1, 1, &_eventMapping));
 		_eventMapping2.buttonDownL = MouseHandler::ControllerEvent(MouseHandler::kEventTypeSingleFrame, 0x80);
-		if (_uiMouseFld)
+		if (_mouseConfVar1)
 			_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(40, 144, 175, 22, 175, 22, 0, 0, _mouseTracker, MouseHandler::kFollowDefault, 0, 3, 1, 1, &_eventMapping2));
-		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(96, 171, 63, 22, 63, 22, 0, 0, _mouseTracker, MouseHandler::kFollowDefault, 0, 4, 1, _uiMouseFld ? 1 : 3, &_eventMapping2));
+		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(96, 171, 63, 22, 63, 22, 0, 0, _mouseTracker, MouseHandler::kFollowDefault, 0, 4, 1, _mouseConfVar1 ? 1 : 3, &_eventMapping2));
 		break;
 
 	case 3: // Text Message
 		_eventMapping.buttonDownL = MouseHandler::ControllerEvent(MouseHandler::kEventTypeSingleFrame, 0x40);
 		_eventMapping.buttonDownR = MouseHandler::ControllerEvent(MouseHandler::kEventTypeSingleFrame, 0x20);
-		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(0, 0, 256, 224, 256, 224, /*16, _uiMouseFld ? 143 : 72, 224, _uiMouseFld ? 63 : 134, 224, _uiMouseFld ? 63 : 134,*/ 0, 0, nullptr, MouseHandler::kNoFollow, -1, -1, 0, 0, &_eventMapping));
+		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(0, 0, 256, 224, 256, 224, 0, 0, nullptr, MouseHandler::kNoFollow, -1, -1, 0, 0, &_eventMapping));
 		break;
 
 	case 4: // Flashlight
@@ -301,8 +308,8 @@ void SCDInputHandler::updateMouseRegions(const GameState &state, bool enable) {
 	case 5: // Verb Interface
 		_eventMapping.buttonDownL = MouseHandler::ControllerEvent(MouseHandler::kEventTypeSingleFrame, 0x40);
 		_eventMapping2.buttonDownR = MouseHandler::ControllerEvent(MouseHandler::kEventTypeSingleFrame, 0x20);
-		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(16, _uiAreaType ? 159 : 143, 224, _uiMouseFld * 9, 224, 9, 0, 0, _mouseTracker, MouseHandler::kFollowDefault, 0, 0, 1, 1, &_eventMapping));
-		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(16, _uiAreaType ? 159 : 143, 224, 63, 143, 63, 0, 0, nullptr, MouseHandler::kNoFollow, -1, -1, 0, 0, &_eventMapping2));
+		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(16, _uiAreaType ? 159 : 143, 224, _mouseConfVar1 * 9, 224, 9, 0, 0, _mouseTracker, MouseHandler::kFollowDefault, 0, 0, 1, 1, &_eventMapping));
+		_mouseHandler->addTraceRegion(MouseHandler::TraceRegion(16, _uiAreaType ? 159 : 143, 224, _mouseConfVar2 * 9, 224, _mouseConfVar2 * 9, 0, 0, nullptr, MouseHandler::kNoFollow, -1, -1, 0, 0, &_eventMapping2));
 		break;
 
 	case 6: // Videophone
@@ -324,7 +331,8 @@ void SCDInputHandler::updateMouseRegions(const GameState &state, bool enable) {
 		break;
 	}
 
-	_mouseHandler->gotoLastClickPos();
+	if (mouseMode != 3)
+		_mouseHandler->gotoLastPos(mouseMode == 5 && _mouseConfVar1 == _mouseConfVar2 ? 8 : 6);
 }
 
 InputHandler *InputHandler::createSegaInputHandler(Common::EventManager *eventManager, GraphicsEngine *gfx, UI *ui) {

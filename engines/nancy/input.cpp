@@ -31,10 +31,23 @@
 #include "engines/nancy/nancy.h"
 #include "engines/nancy/input.h"
 #include "engines/nancy/graphics.h"
+#include "engines/nancy/util.h"
 
 namespace Nancy {
 
 const char *InputManager::_mazeKeymapID = "nancy-maze";
+
+// The backend reports typed characters in Unicode, while the games store one byte per
+// character. Cyrillic becomes Windows-1251 in the Russian games. Anything else that
+// doesn't fit in a byte is dropped, instead of getting cut down to an unrelated character.
+static uint16 unicodeToGameChar(uint16 c) {
+	if (c >= 0x410 && c <= 0x44F && isCyrillicGame()) {
+		// А-я are in the same order in both encodings
+		return c - 0x410 + 0xC0;
+	}
+
+	return c <= 0xFF ? c : 0;
+}
 
 void InputManager::processEvents() {
 	using namespace Common;
@@ -57,6 +70,8 @@ void InputManager::processEvents() {
 					break;
 				}
 			}
+
+			event.kbd.ascii = unicodeToGameChar(event.kbd.ascii);
 
 			// Push all keyboard events into an array and let getInput() callers handle them
 			_otherKbdInput.push_back(event.kbd);

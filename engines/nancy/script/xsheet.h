@@ -35,7 +35,8 @@ namespace Script {
 // A character in a conversation is put together from movies, one for each part
 // of it (body, head). An XSheet lists the parts, where each goes in the
 // viewport, and the frame of each part's movie to show at each of its own
-// frames. A part without a frame number plays through by itself.
+// frames. A part without a frame number plays through by itself, up to
+// Dossier1.
 class XSheet {
 public:
 	~XSheet() { clear(); }

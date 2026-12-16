@@ -24,23 +24,13 @@
 #include "ngi/ngi.h"
 #include "ngi/font.h"
 #include "ngi/objects.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
 
 namespace NGI {
-
-namespace {
-
-// CIDList::FindId: 0 for an unknown name
-int findId(const char *name) {
-	uint32 id = 0;
-	if (name[0])
-		g_ngi->_gameProject->_objectIds.findId(name, id);
-	return id;
-}
-
-} // End of anonymous namespace
 
 // CTutorial::CTutorial
 Tutorial::Tutorial() {
@@ -49,7 +39,7 @@ Tutorial::Tutorial() {
 // CTutorial::Init (1A5800)
 bool Tutorial::init(const XmlNode &node) {
 	_id = node.attrStr("id", "");
-	_sceneId = findId(node.attrStr("scene", ""));
+	_sceneId = g_ngi->_gameProject->_objectIds.find(node.attrStr("scene", ""));
 	_text = g_ngi->_textContainer->getText(node.attrStr("text_id", ""));
 	_isExtra = node.attrBool("isExtra", false);
 	_isArcade = node.attrBool("isArcade", false);
@@ -81,13 +71,13 @@ bool Tutorial::init(const XmlNode &node) {
 			// "fitTo" moves the arrow by the margin of the wide screen (CRender +8 + +24)
 			const Common::String fitTo = child.attrStr("fitTo", "");
 			if (fitTo == "left")
-				arrow.x -= g_ngi->_wideOfs;
+				arrow.x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
 			if (fitTo == "right")
-				arrow.x += g_ngi->_wideOfs;
+				arrow.x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
 			if (child.checkAttr("obj"))
-				arrow.objectId = findId(child.attrStr("obj", ""));
+				arrow.objectId = g_ngi->_gameProject->_objectIds.find(child.attrStr("obj", ""));
 			if (child.checkAttr("scene"))
-				arrow.sceneId = findId(child.attrStr("scene", ""));
+				arrow.sceneId = g_ngi->_gameProject->_objectIds.find(child.attrStr("scene", ""));
 			if (child.checkAttr("offset")) {
 				const XmlVector2 offset = child.attrVector2("offset", 0, 0);
 				arrow.offsetX = offset.x;
@@ -125,7 +115,7 @@ void TutorialManager::init(const char *path) {
 		warning("Could not read %s", path);
 		return;
 	}
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		if (root[i].name() != "TUTORIAL")
 			continue;
@@ -250,6 +240,28 @@ void TutorialManager::setXmlData(const XmlNode &node) {
 		if (_tutorials.size() > i && node[i].name() == "TUTORIAL")
 			_tutorials[i]->setXmlData(node[i]);
 	}
+}
+
+// CTutorial::GetXmlData (1A2AFC)
+void Tutorial::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "TUTORIAL");
+	xmlSerializeU32(text, "curState", _state);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CTutorialManager::GetSavePath (1A3240)
+Common::String TutorialManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/tutorials.sav";
+}
+
+// CTutorialManager::GetXmlData (1A2B70)
+void TutorialManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "TUTORIALS");
+	xmlSerializeInt(text, "isActive", _active);
+	xmlStartChildren(text);
+	for (const Tutorial *tutorial : _tutorials)
+		tutorial->getXmlData(text);
+	xmlCloseNode(text, "TUTORIALS");
 }
 
 // CTutorialManager::GetXmlData, CTutorial::GetXmlData; a loaded state 3 is 2

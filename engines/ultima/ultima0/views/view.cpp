@@ -26,59 +26,10 @@ namespace Ultima {
 namespace Ultima0 {
 namespace Views {
 
-void View::checkFocusedControl(const Common::Point &mousePos) {
-	if (_focusedElement) {
-		if (!_focusedElement->getBounds().contains(mousePos)) {
-			_focusedElement->send(MouseLeaveMessage());
-			_focusedElement = nullptr;
-		}
-
-	} else {
-		for (UIElement *child : _children) {
-			if (child->getBounds().contains(mousePos)) {
-				_focusedElement = child;
-				child->send(MouseEnterMessage());
-				break;
-			}
-		}
-	}
-}
-
-UIElement *View::getElementAtPos(const Common::Point &pos) const {
-	for (UIElement *child : _children) {
-		if (child->getBounds().contains(pos))
-			return child;
-	}
-
-	return nullptr;
-}
-
-
-bool View::msgFocus(const FocusMessage &msg) {
-	_focusedElement = nullptr;
-	return UIElement::msgFocus(msg);
-}
-
-bool View::msgUnfocus(const UnfocusMessage &msg) {
-	if (_focusedElement)
-		_focusedElement->send(MouseLeaveMessage());
-
-	return UIElement::msgUnfocus(msg);
-}
-
-bool View::msgMouseMove(const MouseMoveMessage &msg) {
-	checkFocusedControl(msg._pos);
-	return true;
-}
-
-bool View::msgMouseDown(const MouseDownMessage &msg) {
-	UIElement *child = getElementAtPos(msg._pos);
-	return child ? child->send(msg) : false;
-}
-
-bool View::msgMouseUp(const MouseUpMessage &msg) {
-	UIElement *child = getElementAtPos(msg._pos);
-	return child ? child->send(msg) : false;
+Gfx::GfxSurface View::getSurface(bool innerBounds) const {
+	Gfx::GfxSurface s(*g_events->getScreen(), innerBounds ? _innerBounds : _bounds);
+	s.setColor(C_TEXT_DEFAULT);
+	return s;
 }
 
 byte View::getColor(byte r, byte g, byte b) {

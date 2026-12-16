@@ -1,0 +1,231 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/engine.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+namespace {
+
+const Hotspot kHotspots[] = {
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"ROOM", {160, 346}, {210, 335}, 301, 302, 0, -1, 4, 4, "GO TO THE #"},
+	{"BACK EXIT", {405, 289}, {370, 280}, 303, 304, 0, -1, 4, 4, "GO THROUGH #"},
+	{"STAIRS", {811, 351}, {795, 345}, 305, 306, 0, -1, 4, 4, "GO UP #"},
+	{"STATUE", {622, 500}, {500, 435}, 307, 308, 1, 0, 1, 2, nullptr},
+	{"SYMBOL", {}, {375, 330}, 309, 310, 0, 0, 1, 2, nullptr},
+	{"SYMBOLS", {}, {295, 330}, 311, 312, 0, 0, 1, 2, nullptr},
+	{"SYMBOLS", {}, {900, 405}, 311, 312, 0, 0, 1, 2, nullptr},
+};
+
+const ItemAction kItems[] = {
+	{kSunglasses, 4, 322, nullptr},
+	{kDuctTape, 4, 320, nullptr},
+	{kWhip, 4, 321, nullptr},
+	{kStenchazol, 2, 323, nullptr},
+};
+
+void backExit(RunawayEngine &vm) {
+	if (vm.flag(kDroveOffSoldiers) == 2) {
+		vm.say(4, 25);
+		return;
+	}
+	const bool met = vm.flag(kMetSoldiers);
+	vm.say(4, met ? 18 + vm.randomVariant(2) : 0);
+	vm.approach(405, 289, 1);
+	if (!met) {
+		vm.say(4, 11);
+		vm.effect(45);
+		vm.say(4, 12);
+		vm.reply(4, 1, 34);
+		vm.effect(47);
+		vm.reply(4, 2, 17);
+		vm.say(4, 3);
+		vm.reply(4, 4, 43);
+		vm.reply(4, 5, 17);
+		vm.say(4, 6);
+		vm.reply(4, 7, 17);
+		vm.say(4, 8);
+		vm.effect(46);
+		vm.reply(4, 9, 34);
+		vm.setFlag(kMetSoldiers);
+	} else {
+		vm.delay(220);
+		vm.effect(45);
+		vm.effect(47);
+		if (vm.randomVariant(2)) {
+			vm.reply(4, 20, 34);
+			vm.reply(4, 21, 17);
+			vm.say(4, 8);
+		} else {
+			vm.reply(4, 22, 17);
+			vm.reply(4, 23, 34);
+			vm.say(4, 24);
+		}
+		vm.effect(46);
+	}
+	vm.approach(377, 350, 4);
+	if (!met)
+		vm.say(4, 10);
+}
+
+void distractSoldiers(RunawayEngine &vm) {
+	if (!vm.flag(kNeedDistraction)) {
+		vm.sayGlobal(25);
+		return;
+	}
+	const bool tried = vm.flag(kDroveOffSoldiers);
+	vm.say(23, tried && vm.flag(kOpenedStenchazol) ? 8 : 0);
+	vm.approach(405, 289, 1);
+	if (!vm.flag(kOpenedStenchazol)) {
+		vm.say(23, 1);
+		vm.say(23, 2);
+		vm.approach(377, 350, 4);
+		vm.say(23, 3);
+		vm.setFlag(kDroveOffSoldiers);
+		return;
+	}
+	vm.effect(45);
+	if (!tried)
+		vm.say(23, 1);
+	vm.reach(4, 0);
+	vm.effect(49);
+	vm.queueTake(kStenchazol);
+	vm.effect(48);
+	vm.effect(46);
+	vm.approach(377, 350, 4);
+	vm.say(23, 4);
+	vm.reply(23, 5, 34);
+	vm.reply(23, 6, 17);
+	vm.say(23, 7);
+	vm.setFlag(kDroveOffSoldiers, 2);
+}
+
+bool performAction(RunawayEngine &vm, uint action) {
+	switch (action) {
+	case 301: case 305: case 321: case 322:
+		vm.say(action - 300);
+		break;
+	case 302:
+		vm.approach(160, 346, 7);
+		vm.goTo(7021);
+		break;
+	case 303:
+		vm.say(3, !vm.flag(kMetSoldiers) ? 0 : vm.flag(kVisitedColiseum) ? 2 : 1);
+		break;
+	case 304:
+		backExit(vm);
+		break;
+	case 306:
+		if (!vm.flag(kMetOConnor))
+			vm.say(6);
+		vm.approach(811, 351, 3);
+		vm.goTo(7031);
+		break;
+	case 307:
+		vm.say(7, vm.flag(kSawGod) ? 1 + vm.randomVariant(2) : 0);
+		vm.setFlag(kSawGod);
+		break;
+	case 308:
+		if (!vm.flag(kSawGod)) {
+			vm.approach(622, 500, 7);
+			vm.say(8);
+			vm.say(7);
+			vm.setFlag(kSawGod);
+		} else if (vm.flag(kTriedGod) < 3) {
+			vm.say(8, 1 + vm.randomVariant(3));
+			vm.setFlag(kTriedGod, vm.flag(kTriedGod) + 1);
+		} else {
+			vm.say(8, 4);
+			vm.approach(622, 500, 7);
+			vm.animate(9, 0, 15);
+			vm.say(8, 5 + vm.randomVariant(3));
+			vm.animate(9, 26, 40);
+			vm.approach(622, 500, 4);
+			if (vm.randomVariant(100) < 66)
+				vm.say(8, 8 + vm.randomVariant(2));
+			else
+				vm.sayGlobal(27);
+			vm.setFlag(kTriedGod, 0);
+		}
+		break;
+	case 309: case 310: case 311: case 320:
+		vm.say(action - 300, vm.randomVariant(2));
+		break;
+	case 312:
+		vm.say(12, vm.flag(kReadSymbols) ? 1 + vm.randomVariant(3) : 0);
+		vm.setFlag(kReadSymbols);
+		break;
+	case 323:
+		distractSoldiers(vm);
+		break;
+	default:
+		return false;
+	}
+	return true;
+}
+
+} // End of anonymous namespace
+
+const Room kScene7050 = {
+	kCrypt, 1024, 600, 11, {0, 0, 0, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), nullptr, 0,
+	nullptr, 0, performAction
+};
+
+void RunawayEngine::enterCrypt(uint entry) {
+	if (entry == 7051) {
+		setPosition(811, 351, 5);
+		approach(735, 415, 7);
+	} else {
+		setPosition(160, 346, 3);
+		approach(290, 375, 3);
+		if (!flag(kVisitedCrypt)) {
+			reply(0, 0, 34);
+			say(0, 1);
+			approach(370, 320, 1);
+			for (uint i = 2; i <= 8; ++i)
+				reply(0, i, i & 1 ? 17 : 34);
+			say(0, 9);
+			approach(340, 385, 5);
+		} else if (flag(kDroveOffSoldiers) == 2) {
+			say(0, 10);
+		}
+	}
+	setFlag(kVisitedCrypt);
+}
+
+void RunawayEngine::drawCrypt() {
+	drawActor();
+	const byte zone = _maps[_mask[_position.y * _room->width + _position.x]];
+	if (zone == 10)
+		drawGraphic(7);
+	else if (zone == 7)
+		drawGraphic(6);
+	else if (zone == 1)
+		drawGraphic(8);
+	if (_position.y < 450)
+		drawGraphic(5);
+	drawGraphic(4);
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

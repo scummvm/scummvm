@@ -81,7 +81,8 @@ void FreescapeEngine::stopAllSounds(Sound::Type type) {
 }
 
 void FreescapeEngine::waitForSounds(Sound::Type type) {
-	while (isPlayingSound(type))
+	// While paused the mixer and _ticks stand still, so waitInLoop() would never return
+	while (isPlayingSound(type) && !isPaused())
 		waitInLoop(10);
 }
 

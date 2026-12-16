@@ -14,7 +14,9 @@ backends/libbackends.a: $(MODULE_OBJS-backends)
 	$(AR) $@ $(MODULE_OBJS-backends)
 	$(RANLIB) $@
 
-$(SCUMMVM_PATH)/gui/textviewer.o: CXXFLAGS += -UEMSCRIPTEN
-$(SCUMMVM_PATH)/gui/textviewer.o: CFLAGS   += -UEMSCRIPTEN
-$(SCUMMVM_PATH)/gui/textviewer.o: CPPFLAGS += -UEMSCRIPTEN
+CONFIG_OBJECTS := $(CONFIG_OBJECTS) $(SCUMMVM_PATH)/gui/textviewer.o
+
+gui/textviewer.o $(SCUMMVM_PATH)/gui/textviewer.o: CXXFLAGS += -UEMSCRIPTEN
+gui/textviewer.o $(SCUMMVM_PATH)/gui/textviewer.o: CFLAGS   += -UEMSCRIPTEN
+gui/textviewer.o $(SCUMMVM_PATH)/gui/textviewer.o: CPPFLAGS += -UEMSCRIPTEN
 endif

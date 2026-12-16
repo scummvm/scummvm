@@ -58,6 +58,10 @@ public:
 
 	uint32 getFontColor(ControlState state) const { return _fontColors[state]; }
 
+	// Whether statics and check boxes draw their text with a shadow. Nancy16
+	// always does; later games have a flag for it in the first element.
+	bool hasTextShadow() const { return _hasTextShadow; }
+
 	// Whether the colors that get drawn are those of a state
 	bool hasReached(ControlState state) const;
 	int getFontHeight() const;
@@ -87,6 +91,7 @@ private:
 	int32 _horizontalAlignment = 0;		// left, right or centered
 	int32 _verticalAlignment = kAlignTop;
 	bool _wordWrap = false;
+	bool _hasTextShadow = true;
 	uint32 _fontColors[kNumStates] = {};
 
 	// ARGB, 0 to 1; both start at the hidden color

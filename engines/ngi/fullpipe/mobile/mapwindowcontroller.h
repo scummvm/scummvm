@@ -28,7 +28,7 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 class PictureObject;
 
 // CMapWindow (CFPGuiController): the SC_MAP controller, the world map
@@ -43,7 +43,7 @@ public:
 	const Common::String &tutorial() const { return _tutorial; }
 	void setTutorial(const Common::String &tutorial) { _tutorial = tutorial; }
 	/** The picture under the finger (+56), set by CTutorialController::PassMouseActions */
-	void setHitObject(GameObject *object) { _hitObject = object; }
+	void setHitObject(VisibleObject *object) { _hitObject = object; }
 
 	/** CMapWindow::GetSceneId (156470): the scene of a map picture (PIC_MAP_S01 ... S38) */
 	int getSceneId(int pictureId) const;
@@ -89,7 +89,7 @@ private:
 	float _scrollStartX = 0; // +44: the scroll of the map when it did
 	float _scrollStartY = 0; // +48
 	int _blinkTime = 996; // +52: the time in ms until the marker blinks again
-	GameObject *_hitObject = nullptr; // +56: the picture that was under the finger when it went down
+	VisibleObject *_hitObject = nullptr; // +56: the picture that was under the finger when it went down
 	PictureObject *_stopSign = nullptr; // +60: PIC_MAP_STOP
 	bool _stopShown = false; // +64: the stop sign is drawn over the picture under the finger
 	bool _blockAll = false; // +65: MSG_SC_MAP_BLOCK_ALL_SCENES

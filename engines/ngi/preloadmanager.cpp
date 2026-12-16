@@ -23,11 +23,13 @@
 
 #include "ngi/ngi.h"
 #include "ngi/input.h"
+#include "ngi/objects.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/font.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -39,16 +41,29 @@ PreloadManager::~PreloadManager() {
 
 // CPreloadManager::AddItem (11AA40)
 bool PreloadManager::addItem(uint sceneId, uint aniId, uint movementId) {
-	for (const PreloadEntry &item : _items) {
+	for (const PreloadItem &item : _items) {
 		if (item.sceneId == sceneId && item.movementId == movementId)
 			return false;
 	}
-	PreloadEntry item;
+	PreloadItem item;
 	item.sceneId = sceneId;
 	item.aniId = aniId;
 	item.movementId = movementId;
 	_items.push_back(item);
 	return true;
+}
+
+// CPreloadManager::AddItems (11AB0C)
+void PreloadManager::addItems(Scene *scene, const XmlNode &node) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "ITEM")
+			continue;
+		const uint aniId = ids.find(node[i].attrStr("ani", ""));
+		const uint movementId = ids.find(node[i].attrStr("move", ""));
+		addItem(scene->_sceneId, aniId, movementId);
+	}
 }
 
 // CPreloadManager::PushToPreload (11AC60)
@@ -61,7 +76,7 @@ void PreloadManager::pushToPreload(Scene *scene, uint aniId, uint movementId) {
 
 // CPreloadManager::IsPreloaded (11A530)
 bool PreloadManager::isPreloaded(uint movementId) const {
-	for (const PreloadEntry &item : _loaded) {
+	for (const PreloadItem &item : _loaded) {
 		if (item.movementId == movementId)
 			return true;
 	}
@@ -70,7 +85,7 @@ bool PreloadManager::isPreloaded(uint movementId) const {
 
 // CPreloadManager::NeedInScene (11A4F0)
 bool PreloadManager::needInScene(uint movementId, uint sceneId) const {
-	for (const PreloadEntry &item : _items) {
+	for (const PreloadItem &item : _items) {
 		if (item.sceneId == sceneId && item.movementId == movementId)
 			return true;
 	}
@@ -214,8 +229,7 @@ void PreloadManager::loadAll() {
 		_anis += scene->loadAnis();
 		_roamings += scene->loadRoamings(true);
 		_additional += scene->loadAdditional();
-		if (scene->_controller)
-			scene->_controller->onResetRender();
+		scene->onResetRender();
 	}
 	g_ngi->_inputController->load();
 	loadInventory();
@@ -236,8 +250,7 @@ void PreloadManager::unloadAll() {
 		_anis -= scene->unloadAnis();
 		_roamings -= scene->unloadRoamings(true);
 		_additional -= scene->unloadAdditional();
-		if (scene->_controller)
-			scene->_controller->onLostDevice();
+		scene->onLostDevice();
 	}
 	g_ngi->_inputController->unload();
 	unloadInventory();
@@ -256,21 +269,12 @@ void PreloadManager::unloadInventory() {
 }
 
 // CPreloadManager::LoadFonts (11A590) and UnloadFonts (11A5AC)
-// CFontController::Load: every font of the language, kept; BitmapFont::load sends the progress
 void PreloadManager::loadFonts() {
-	const Common::Path directory = Common::Path("data/res_").appendInPlace(g_ngi->getResourceLocale()).join("Fonts");
-	Common::ArchiveMemberList members;
-	SearchMan.listMatchingMembers(members, directory.join("*.fnt"));
-	Common::StringArray names;
-	for (const Common::ArchiveMemberPtr &member : members)
-		names.push_back(member->getFileName());
-	Common::sort(names.begin(), names.end());
-	for (const Common::String &name : names)
-		g_ngi->getFont(name);
+	_fonts += g_ngi->loadFonts();
 }
 
+// CFontController::Unload (F9378) frees the glyph textures; only the engine end runs it
 void PreloadManager::unloadFonts() {
-	warning("STUB/untested: CFontController::Unload: the fonts are loaded when they are first used and kept");
 }
 
 // CPreloadManager::LoadRoamings (11A5C8)
@@ -280,8 +284,8 @@ void PreloadManager::loadRoamings() {
 
 // CPreloadManager::Render (11A238)
 void PreloadManager::render(Graphics::ManagedSurface &target, const BitmapFont &font) const {
-	const float million = 1000000.0f;
-	const float all = (float)(_fonts + _pictures + _anis + _roamings + _moves + _preloaded);
+	const double million = 1000000.0;
+	const float all = _fonts + _pictures + _anis + _roamings + _moves + _preloaded;
 	const Common::String lines[] = {
 		Common::String::format("Fonts: %f", _fonts / million),
 		Common::String::format("Pictures: %f", _pictures / million),
@@ -294,7 +298,7 @@ void PreloadManager::render(Graphics::ManagedSurface &target, const BitmapFont &
 	};
 	float y = 130.0f;
 	for (const Common::String &line : lines) {
-		font.print(target, line, 200.0f, y, 400.0f, 20.0f, BitmapFont::kAlignLeft, BitmapFont::kVerticalTop);
+		font.print(target, line, XmlColor(), 200.0f, y, 0);
 		y += y < 270.0f ? 20.0f : 0.0f;
 	}
 }

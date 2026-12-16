@@ -20,6 +20,9 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/xmlwriter.h"
+#include "ngi/xmlnode.h"
+#include "ngi/pathmanager.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
 #include "ngi/behavior.h"
@@ -41,6 +44,7 @@
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc34controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -61,8 +65,6 @@ void Sc34Controller::cleanXml() {
 
 // CSc34Controller::CanSwipeMan (19255E)
 bool Sc34Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	if (_onCactus)
 		return false;
 	return !_onBoard;
@@ -82,9 +84,9 @@ void Sc34Controller::doHideStool() {
 
 // CSc34Controller::OnShowVent (192854)
 void Sc34Controller::onShowVent() {
-	if (_vent->_statics->_staticsId == ST_VNT34_UP2)
+	if (_vent->currStatics()->_id == ST_VNT34_UP2)
 		_vent->setStatic(ST_VNT34_RIGHT3, false);
-	else if (_vent->_statics->_staticsId == ST_VNT34_RIGHT3)
+	else if (_vent->currStatics()->_id == ST_VNT34_RIGHT3)
 		_vent->setStatic(ST_VNT34_UP2, false);
 	_vent->_flags |= 4;
 }
@@ -103,21 +105,21 @@ void Sc34Controller::startFly() {
 void Sc34Controller::checkBoard() {
 	if (isState(sO_Grandma, sO_AtPipeWithStool)) {
 		if (isState(sO_Hatch_34, sO_Closed))
-			g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_ClosedWithBoot));
+			g_ngi->setState(sO_Board_34, sO_ClosedWithBoot);
 		else
-			g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_OpenedWithBoot));
+			g_ngi->setState(sO_Board_34, sO_OpenedWithBoot);
 	} else if (!isState(sO_Grandma, sO_OnStool)) {
-		g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_Passive));
+		g_ngi->setState(sO_Board_34, sO_Passive);
 	} else if (isState(sO_Hatch_34, sO_Closed)) {
-		g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_IsClosed));
+		g_ngi->setState(sO_Board_34, sO_IsClosed);
 	} else {
-		g_ngi->setState(sO_Board_34, g_ngi->getStateValue(sO_Board_34, sO_IsOpened));
+		g_ngi->setState(sO_Board_34, sO_IsOpened);
 	}
 }
 
 // CSc34Controller::OnCactusMouseDown (192B54): the original drops the mouse command it makes
 bool Sc34Controller::onCactusMouseDown(float x, float y) {
-	if (hero()->_movement || _cactus->_movement)
+	if (hero()->currMovement() || _cactus->currMovement())
 		return false;
 	if (hero()->getMessageQueue())
 		return false;
@@ -131,7 +133,7 @@ bool Sc34Controller::onCactusMouseDown(float x, float y) {
 void Sc34Controller::onUnclimb() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->_enabled = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	_climbed = false;
 	_savedX = g_ngi->_inputController->_hotSceneX;
 	_savedY = g_ngi->_inputController->_hotSceneY;
@@ -141,7 +143,7 @@ void Sc34Controller::onUnclimb() {
 void Sc34Controller::onStandBoard() {
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->_enabled = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	_onBoard = true;
 }
 
@@ -149,7 +151,7 @@ void Sc34Controller::onStandBoard() {
 void Sc34Controller::onLeaveBoard() {
 	_scene->_motionController->activate();
 	getGameLoaderInteractionController()->_enabled = true;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	_onBoard = false;
 }
 
@@ -157,7 +159,7 @@ void Sc34Controller::onLeaveBoard() {
 void Sc34Controller::onClimb() {
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->_enabled = false;
-	_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+	_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	_climbed = true;
 	g_ngi->_aniHandler->detachAllObjects();
 }
@@ -193,20 +195,20 @@ void Sc34Controller::onTestVent() {
 
 // CSc34Controller::OnMouseDown (192E2C)
 bool Sc34Controller::onMouseDown(float x, float y) {
-	if (hero()->_movement)
+	if (hero()->currMovement())
 		return false;
 	const Vector2 center = hero()->getCenterF();
 	const float heroX = center.x;
 	const float heroY = center.y;
-	GameObject *under = _scene->findAniObjectAt(x, y);
+	VisibleObject *under = _scene->findAniObjectAt(x, y);
 	MessageQueue *queue;
 	if (under && under->_id == ANI_VENT_34) {
 		if (fabsf(heroX - 887.0f) > 3.0f || fabsf(heroY - 369.0f) > 3.0f) {
 			if (fabsf(heroX - 917.0f) <= 3.0f) {
 				if (fabsf(heroY - 285.0f) <= 3.0f) {
-					if (_vent->_statics->_staticsId == ST_VNT34_UP2)
+					if (_vent->currStatics()->_id == ST_VNT34_UP2)
 						hero()->startMovement(MV_MAN34_TURNVENT_R, 0, -1);
-					else if (_vent->_statics->_staticsId == ST_VNT34_RIGHT3)
+					else if (_vent->currStatics()->_id == ST_VNT34_RIGHT3)
 						hero()->startMovement(MV_MAN34_TURNVENT_L, 0, -1);
 				} else if (fabsf(heroY - 344.0f) <= 3.0f) {
 					hero()->startMovement(MV_MAN34_TRY, 0, -1);
@@ -240,7 +242,7 @@ bool Sc34Controller::onMouseDown(float x, float y) {
 
 // CSc34Controller::OnBoardMouseDown (193110)
 bool Sc34Controller::onBoardMouseDown(float x, float y) {
-	if (hero()->_movement)
+	if (hero()->currMovement())
 		return false;
 	MessageQueue *queue = copyQueue(_scene, QU_SC34_LEAVEBOARD);
 	queue->addCommandToEnd(createMouseCommand(_scene, x, y, g_ngi->_inputController->getObjectId()));
@@ -251,21 +253,17 @@ bool Sc34Controller::onBoardMouseDown(float x, float y) {
 // CSc34Controller::OnShow (193180)
 void Sc34Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(10);
-		g_ngi->_chapterManager->setActiveChapter(10);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_taskManager->activateTask("USE_VENT_SC34");
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_10", true);
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_help->setChapter(10);
+	g_ngi->_chapterManager->setActiveChapter(10);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_taskManager->activateTask("USE_VENT_SC34");
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_10", true);
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_cactus = _scene->findAniObjectById(ANI_CACTUS_34, 0);
 	_vent = _scene->findAniObjectById(ANI_VENT_34, 0);
@@ -287,26 +285,25 @@ void Sc34Controller::onShow() {
 		board->_flags |= 4;
 	}
 	if (isState(sO_Grandma, sO_Walking))
-		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_OnStool));
+		g_ngi->setState(sO_Grandma, sO_OnStool);
 	if (isState(sO_Grandma, sO_AtPipeWithStool) && board)
 		board->moveToStaticChain(ST_BRD34_RIGHT);
 	checkBoard();
 	_onBoard = false;
 	_onCactus = false;
 	_flyTimer = scaledRandom(41500) + 41500;
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_34"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_34"), _scene);
 	g_ngi->lift().enableButton(sO_Level7, projectId("ST_LBN_7N"));
 	g_ngi->lift().initLift(_scene, hero(), QU_SC34_ENTERLIFT, QU_SC34_EXITLIFT);
-	_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLEFT)->setEnabled(false);
-	_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLRIGHT)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLEFT)->setEnabled(false);
+	_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLRIGHT)->setEnabled(false);
 	_savedX = 0.0f;
 	_savedY = 0.0f;
 }
 
 // CSc34Controller::OnHide (193568)
 void Sc34Controller::onHide() {
-	if (controllerRunsSceneLogic())
-		_flyPack->deleteAllFlies();
+	_flyPack->deleteAllFlies();
 	FPController::onHide();
 }
 
@@ -314,8 +311,6 @@ void Sc34Controller::onHide() {
 int Sc34Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	CursorController *cursor = g_ngi->_inputController;
 	if (cursor->isObjectHit(ANI_STOOL_34) && g_ngi->_inventory->getItem(ANI_INV_BOX))
 		return 102;
@@ -328,10 +323,6 @@ int Sc34Controller::getCursorType(float x, float y) {
 
 // CSc34Controller::OnUpdate (193620)
 void Sc34Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	const int timer = _flyTimer;
 	_flyTimer = timer - (int)elapsed;
@@ -351,29 +342,23 @@ bool Sc34Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 bool Sc34Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (FPController::onMouseLKeyUp(id, x, y))
 		return true;
-	if (controllerRunsSceneLogic()) {
-		bool handled;
-		if (_climbed) {
-			handled = onMouseDown(x, y);
-		} else if (_onBoard) {
-			handled = onBoardMouseDown(x, y);
-		} else if (_onCactus) {
-			handled = onCactusMouseDown(x, y);
-		} else {
-			handled = false;
-		}
-		if (handled)
-			return true;
+	bool handled;
+	if (_climbed) {
+		handled = onMouseDown(x, y);
+	} else if (_onBoard) {
+		handled = onBoardMouseDown(x, y);
+	} else if (_onCactus) {
+		handled = onCactusMouseDown(x, y);
+	} else {
+		handled = false;
 	}
+	if (handled)
+		return true;
 	return g_ngi->lift().onButtonUp(x, y);
 }
 
 // CSc34Controller::OnMessage (1936D0)
 void Sc34Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC34_CLIMB") {
 		onClimb();
 	} else if (message == "MSG_SC34_UNCLIMB") {
@@ -389,13 +374,13 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC34_TESTVENT") {
 		onTestVent();
 	} else if (message == "MSG_SC34_RETRYVENT") {
-		if (!hero()->_movement) {
+		if (!hero()->currMovement()) {
 			const int objectId = g_ngi->_inputController->getObjectId();
 			if (objectId != 0)
 				onItemFromCursor(g_ngi->_inventory->getItem(objectId)->_id);
 			g_ngi->_inputController->setObject(nullptr, 0, 0);
 			hero()->setStatic(ST_MAN_RIGHT, false);
-			_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+			_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 			Interact *interaction = getGameLoaderInteractionController()->findInteraction(_scene, _vent->_id, -1);
 			interaction->run(_scene);
 		}
@@ -407,17 +392,17 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 		_onCactus = true;
 		_scene->_motionController->deactivate();
 		getGameLoaderInteractionController()->_enabled = false;
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 0);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 0);
 	} else if (message == "MSG_SC34_FROMCACTUS") {
 		_onCactus = false;
 		_scene->_motionController->activate();
 		getGameLoaderInteractionController()->_enabled = true;
-		_scene->_behaviorController->enableAllQueuesForAni(hero(), 1);
+		_scene->_behaviorController->enableAllQueuesForAni(hero()->getKey(), 1);
 	} else if (message == "MSG_SC4_HIDEBOOT") {
 		_boot->_flags &= ~4;
 	} else if (message == "MSG_SC34_ONBUMP") {
-		_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLEFT)->setEnabled(true);
-		_scene->_behaviorController->getAniQueue(_cactus->_id, QU_CTS34_FALLRIGHT)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLEFT)->setEnabled(true);
+		_scene->_behaviorController->getAniQueue(_cactus->getKey(), QU_CTS34_FALLRIGHT)->setEnabled(true);
 		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_HEAD_2", 50, "UNDEF");
 	} else if (message == "MSG_SC34_ADD_MAN_TO_ANIHADLER") {
 		g_ngi->_aniHandler->detachAllObjects();
@@ -430,7 +415,7 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 		int frame;
 		if (interactionCommandNum("INT_358") != -1) {
 			grit = _scene->findAniObjectById(ANI_GRIT2, 0);
-			if (!grit->_movement) {
+			if (!grit->currMovement()) {
 				grit->startMovement(MV_GRIT2_FALL, 0, -1);
 				return;
 			}
@@ -439,13 +424,18 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 			if (interactionCommandNum("INT_359") == -1)
 				return;
 			grit = _scene->findAniObjectById(ANI_GRIT1, 0);
-			if (!grit->_movement) {
+			if (!grit->currMovement()) {
 				grit->startMovement(MV_GRIT1_FALL, 0, -1);
 				return;
 			}
 			frame = 7;
 		}
 		grit->setCurFrame(frame, true);
+	} else if (g_ngi->_gameVersion >= 201611 && message == "MSG_SHOW_INV_STOOL") {
+		// 1.0.4 1A2B38
+		InventoryItem *stool = g_ngi->_inventory->getItem(ANI_INV_STOOL);
+		if (stool) // crash guard: the original does not test
+			stool->setState(kInvStateNormal);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}
@@ -455,6 +445,24 @@ void Sc34Controller::onMessage(const Common::String &message, const Common::Stri
 void Sc34Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
+}
+
+// CSc34Controller::GetSavePath (1925E0)
+Common::String Sc34Controller::getSavePath(bool temp) {
+	const Common::String scene = g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(_scene->_sceneId));
+	return PathManager::savePath(temp) + "/" + scene + "_controller.sav";
+}
+
+// CSc34Controller::GetXmlData (192720)
+void Sc34Controller::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "SC34_CONTROLLER");
+	xmlSerializeInt(text, "climbed", _climbed ? 1 : 0);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CSc34Controller::SetXmlData (192578)
+void Sc34Controller::setXmlData(const XmlNode &node) {
+	_climbed = node.attrBool("climbed", false);
 }
 
 } // End of namespace NGI

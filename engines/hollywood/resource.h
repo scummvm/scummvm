@@ -40,7 +40,7 @@ uint32 readUint32LE(const Common::Array<byte> &source, uint offset);
 
 enum {
 	kResourceChunkCount = 40,
-	kMaxResourceChunkCount = 50
+	kMaxResourceChunkCount = 60
 };
 
 struct ResourceChunkTable {
@@ -49,7 +49,7 @@ struct ResourceChunkTable {
 	uint count = 0;
 
 	void clear();
-	bool load(Common::SeekableReadStream &stream, uint chunkCount = kResourceChunkCount);
+	bool load(Common::SeekableReadStream &stream, uint chunkCount = kResourceChunkCount, uint tableOffset = 0);
 	bool isValidChunk(uint index) const;
 };
 
@@ -60,7 +60,7 @@ class ChunkArchive {
 public:
 	ChunkArchive();
 
-	bool open(const Common::Path &fileName, uint chunkCount = kResourceChunkCount);
+	bool open(const Common::Path &fileName, uint chunkCount = kResourceChunkCount, bool counted = false);
 	void close();
 
 	const Common::Path &fileName() const { return _fileName; }

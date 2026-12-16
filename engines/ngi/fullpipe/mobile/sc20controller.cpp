@@ -30,6 +30,7 @@
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/sc20controller.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -98,21 +99,17 @@ void Sc20Controller::updateLockable() {
 // CSc20Controller::OnShow (1807C0)
 void Sc20Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_grandma = _scene->findAniObjectById(ANI_GRANDMA_20, 0);
 	_stool = _scene->findAniObjectById(ANI_STOOL_20, 0);
 	_grandma->_flags |= 4;
 	if (isState(sO_Grandma, sO_OnFloor))
-		g_ngi->setState(sO_Grandma, g_ngi->getStateValue(sO_Grandma, sO_AtPipe));
+		g_ngi->setState(sO_Grandma, sO_AtPipe);
 	if (isState(sO_Grandma, sO_OnStool)) {
 		_grandma->moveToStaticChain(ST_GMA20_STOOL);
 	} else if (isState(sO_Grandma, sO_OnFloor)) {
@@ -126,7 +123,7 @@ void Sc20Controller::onShow() {
 	if (isState(sO_Grandma, sO_AtPipeWithStool))
 		_stool->_flags |= 4;
 	updateLockable();
-	_flyPack->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_20"));
+	_flyPack->init(g_ngi->_stateManager->getRootData("SC_20"), _scene);
 	for (int i = 0; i < 3; i++) {
 		const uint32 randomX = random31();
 		const int y = scaledRandom(50) + 175;
@@ -138,16 +135,13 @@ void Sc20Controller::onShow() {
 
 // CSc20Controller::OnHide (180C54)
 void Sc20Controller::onHide() {
-	if (controllerRunsSceneLogic())
-		_flyPack->deleteAllFlies();
+	_flyPack->deleteAllFlies();
 	FPController::onHide();
 }
 
 // CSc20Controller::OnUpdate (180C6A)
 void Sc20Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	const int time = _flyTimer;
 	_flyTimer = time - elapsed;
 	if (_flyTimer <= 0)
@@ -157,10 +151,6 @@ void Sc20Controller::onUpdate(uint32 elapsed) {
 
 // CSc20Controller::OnMessage (180C94)
 void Sc20Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC20_UPDATELOCKABLE")
 		updateLockable();
 	else

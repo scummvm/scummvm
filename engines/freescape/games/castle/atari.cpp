@@ -178,7 +178,7 @@ extern byte kAmigaCastleRiddlePalette[16][3];
 // "x" file.
 const CastleAtariLayout kAtariCastleLayout = {
 	0x27946, 178, 0x28410, 0x27928, 0x2f32a, 0x32594, 0x33694,
-	3, 0x49284, 0x4a364, 0x04f24, 0x55d40, 0x55ed0,
+	0x4a364, 0x04f24, 0x55d40, 0x55ed0,
 	0x55f20, 0x569d0, 0x56bb0, 0x56ed0, 0x57ef0, 0x594a0, 0x5974a,
 	0x59ae4, 0x59b04, 0x10fb6, 0x31adc, 0x5a994, 0x58918
 };
@@ -189,7 +189,7 @@ const CastleAtariLayout kAtariCastleLayout = {
 // data is Castle Master's).
 const CastleAtariLayout kAtariCryptLayout = {
 	0x273ec, 165, 0, 0x2731a, 0x2e366, 0x315d0, 0x326d0,
-	0, 0, 0x3ae52, 0x04914, 0x4682e, 0x469be,
+	0x3ae52, 0x04914, 0x4682e, 0x469be,
 	0x46a0e, 0x474be, 0x4769e, 0x479be, 0x489de, 0x49f8e, 0x4a238,
 	0x4a5d2, 0x4a5f2, 0x109a6, 0x30b18, 0x4b482, 0x49406
 };
@@ -253,19 +253,7 @@ void CastleEngine::loadAssetsAtariFullGame() {
 	_fontRiddle = Font(charsRiddle);
 	_fontRiddle.setCharWidth(9);
 
-	// Castle Master has 87 rooms followed by 3 trailing areas and then the
-	// global area 255; The Crypt lists all 49 of its areas, 255 included.
 	load8bitBinary(file, layout->areaDB, 16);
-	for (int i = 0; i < layout->extraAreas; i++) {
-		Area *newArea = load8bitArea(file, 16);
-		if (newArea) {
-			if (!_areaMap.contains(newArea->getAreaID()))
-				_areaMap[newArea->getAreaID()] = newArea;
-			else
-				error("Repeated area ID: %d", newArea->getAreaID());
-		} else
-			error("Invalid area %d?", i);
-	}
 
 	loadPalettes(file, layout->palettes);
 
@@ -276,11 +264,6 @@ void CastleEngine::loadAssetsAtariFullGame() {
 		if (val == 0xFFFF)
 			break;
 		_gfx->_colorCyclingTable.push_back(val);
-	}
-
-	if (layout->area255) {
-		file->seek(layout->area255);
-		_areaMap[255] = load8bitArea(file, 16);
 	}
 
 	// In-game border frame (the game title + castle walls + bottom UI bar

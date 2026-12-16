@@ -1510,24 +1510,36 @@ static double roundAwayFromZero(double value) {
 	return value < 0.0 ? ceil(value - 0.5) : floor(value + 0.5);
 }
 
-// rect:Transform(matrix). Nancy22 moves all four corners, and gives the
-// smallest and the largest of them as two vectors. Nancy32 rounds them, and
-// gives them as two points.
+// rect:Transform(matrix) moves all four corners. Up to Nancy21 it gives a
+// rectangle around them, Nancy22 the smallest and the largest of them as two
+// vectors. Nancy32 rounds them, and gives them as two points.
 static int rectTransform(lua_State *L) {
 	const ScriptRect &rect = checkRect(L, 1);
 	const ScriptMatrix &matrix = checkMatrix(L, 2);
 
+	const double corners[4][2] = {
+		{ (double)rect.left, (double)rect.top }, { (double)rect.right, (double)rect.top },
+		{ (double)rect.left, (double)rect.bottom }, { (double)rect.right, (double)rect.bottom }
+	};
+
+	// Up to Nancy21, the fractions of the rectangle are cut off
 	if (g_nancy->getGameType() < kGameTypeNancy22) {
-		pushRect(L, transformRect(rect, matrix));
+		double minimum[2] = { 1e300, 1e300 };
+		double maximum[2] = { -1e300, -1e300 };
+		for (const double *corner : corners) {
+			double point[2] = { corner[0], corner[1] };
+			matrix.transformPoint(point[0], point[1]);
+			for (int i = 0; i < 2; ++i) {
+				minimum[i] = MIN(minimum[i], point[i]);
+				maximum[i] = MAX(maximum[i], point[i]);
+			}
+		}
+
+		pushRect(L, ScriptRect((int32)minimum[0], (int32)minimum[1], (int32)maximum[0], (int32)maximum[1]));
 		return 1;
 	}
 
 	if (g_nancy->getGameType() >= kGameTypeNancy32) {
-		const double corners[4][2] = {
-			{ (double)rect.left, (double)rect.top }, { (double)rect.right, (double)rect.top },
-			{ (double)rect.left, (double)rect.bottom }, { (double)rect.right, (double)rect.bottom }
-		};
-
 		double minimum[2] = { 1e300, 1e300 };
 		double maximum[2] = { -1e300, -1e300 };
 		for (const double *corner : corners) {
@@ -1543,11 +1555,6 @@ static int rectTransform(lua_State *L) {
 		pushPointCoordinates(L, roundAwayFromZero(maximum[0]), roundAwayFromZero(maximum[1]));
 		return 2;
 	}
-
-	const double corners[4][2] = {
-		{ (double)rect.left, (double)rect.top }, { (double)rect.right, (double)rect.top },
-		{ (double)rect.left, (double)rect.bottom }, { (double)rect.right, (double)rect.bottom }
-	};
 
 	ScriptVector minimum(1e300, 1e300, 1e300);
 	ScriptVector maximum(-1e300, -1e300, -1e300);

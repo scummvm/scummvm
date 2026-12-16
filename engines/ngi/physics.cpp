@@ -220,14 +220,13 @@ static int findObjectId(const Common::String &name) {
 	return id;
 }
 
-PhysicalObject::PhysicalObject(Scene *scene) : _scene(scene) {
+PhysicalObject::PhysicalObject(Scene *scene) : GameObject(scene) {
 	_title = "empty";
 	_params._categoryBits = g_ngi->physRegistrator().getCategory("catbits_default");
 	_params._maskBits = g_ngi->physRegistrator().getCategory("catbits_all");
 }
 
-PhysicalObject::PhysicalObject(PhysicalObject *source) : GameObject(source), _scene(source->_scene), _locale(source->_locale),
-		_params(source->_params), _gravityScale(source->_gravityScale) {
+PhysicalObject::PhysicalObject(PhysicalObject *source) : GameObject(source), _params(source->_params), _gravityScale(source->_gravityScale) {
 }
 
 PhysicalObject::~PhysicalObject() {
@@ -452,7 +451,7 @@ void PhysicalObject::setRotatable(bool rotatable) {
 }
 
 int PhysicalObject::getRotatable() const {
-	return (_params._physFlags & 4) ? -1 : 0;
+	return (_params._physFlags & 4) ? 1 : 0;
 }
 
 Common::Array<Vector2> PhysicalObject::getVertexsAt(int index) {
@@ -560,6 +559,8 @@ void PhysGround::init(const XmlNode &node) {
 void PhysGround::initPhysics() {
 	if (_points.size() < 2)
 		return;
+	if (!_geoms.empty())
+		warning("STUB/untested: PhysGround::initPhysics again: the edges of the first world stay, their fixtures are gone (115A10)");
 
 	b2BodyDef def;
 	def.type = b2_staticBody;
@@ -614,47 +615,23 @@ PhysListener::~PhysListener() {
 }
 
 void PhysListener::BeginContact(b2Contact *contact) {
-	b2Fixture *fixtureA = contact->GetFixtureA();
-	b2Fixture *fixtureB = contact->GetFixtureB();
-	PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
-	PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
-	if (objectA) {
-		CollisionInfo info;
-		info._other = objectB;
-		info._otherGeom = static_cast<Geom *>(fixtureB->GetUserData());
-		info._contact = contact;
-		objectA->beginContact(info);
-	}
-	if (objectB) {
-		CollisionInfo info;
-		info._other = objectA;
-		info._otherGeom = static_cast<Geom *>(fixtureA->GetUserData());
-		info._contact = contact;
-		objectB->beginContact(info);
-	}
+	PhysicalObject *objectA = static_cast<PhysicalObject *>(contact->GetFixtureA()->GetBody()->GetUserData());
+	PhysicalObject *objectB = static_cast<PhysicalObject *>(contact->GetFixtureB()->GetBody()->GetUserData());
+	if (objectA)
+		objectA->beginContact();
+	if (objectB)
+		objectB->beginContact();
 	if (_scene->_controller)
 		_scene->_controller->beginContact(contact);
 }
 
 void PhysListener::EndContact(b2Contact *contact) {
-	b2Fixture *fixtureA = contact->GetFixtureA();
-	b2Fixture *fixtureB = contact->GetFixtureB();
-	PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
-	PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
-	if (objectA) {
-		CollisionInfo info;
-		info._other = objectB;
-		info._otherGeom = static_cast<Geom *>(fixtureB->GetUserData());
-		info._contact = contact;
-		objectA->endContact(info);
-	}
-	if (objectB) {
-		CollisionInfo info;
-		info._other = objectA;
-		info._otherGeom = static_cast<Geom *>(fixtureA->GetUserData());
-		info._contact = contact;
-		objectB->endContact(info);
-	}
+	PhysicalObject *objectA = static_cast<PhysicalObject *>(contact->GetFixtureA()->GetBody()->GetUserData());
+	PhysicalObject *objectB = static_cast<PhysicalObject *>(contact->GetFixtureB()->GetBody()->GetUserData());
+	if (objectA)
+		objectA->endContact();
+	if (objectB)
+		objectB->endContact();
 	if (_scene->_controller)
 		_scene->_controller->endContact(contact);
 }
@@ -665,20 +642,10 @@ void PhysListener::PostSolve(b2Contact *contact, const b2ContactImpulse *impulse
 	for (int i = 0; i < contact->GetManifold()->pointCount; i++) {
 		PhysicalObject *objectA = static_cast<PhysicalObject *>(fixtureA->GetBody()->GetUserData());
 		PhysicalObject *objectB = static_cast<PhysicalObject *>(fixtureB->GetBody()->GetUserData());
-		if (objectA) {
-			CollisionInfo info;
-			info._other = objectB;
-			info._impulse = impulse;
-			info._contact = contact;
-			objectA->postSolve(info);
-		}
-		if (objectB) {
-			CollisionInfo info;
-			info._other = objectA;
-			info._impulse = impulse;
-			info._contact = contact;
-			objectB->postSolve(info);
-		}
+		if (objectA)
+			objectA->postSolve();
+		if (objectB)
+			objectB->postSolve();
 	}
 	if (_scene->_controller)
 		_scene->_controller->postSolve(contact, impulse);
@@ -717,14 +684,14 @@ void PhysListener::PreSolve(b2Contact *contact, const b2Manifold *oldManifold) {
 			info._other = objectB;
 			info._point = point;
 			info._contact = contact;
-			objectA->preSolve(info);
+			objectA->onCollide(info);
 		}
 		if (objectB) {
 			CollisionInfo info;
 			info._other = objectA;
 			info._point = point;
 			info._contact = contact;
-			objectB->preSolve(info);
+			objectB->onCollide(info);
 		}
 	}
 	if (_scene->_controller)
@@ -773,8 +740,7 @@ PhysicalObject *PhysListener::createObject(const XmlNode &node) {
 
 void PhysListener::createObjects(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
-		if (!createObject(node[i]) && node[i].name() != "MATERIALS")
-			warning("STUB: XML <%s> inside <PHYSICS>", node[i].name().c_str());
+		createObject(node[i]); // other tags make no object (no PHYSICS in the data of any build)
 	}
 }
 
@@ -883,7 +849,7 @@ void PhysListener::onMouseMove(uint32 id, float x, float y) {
 
 void PhysListener::fixtureDestroyed(b2Fixture *fixture) {
 	if (fixture->GetUserData() && _scene->_controller)
-		_scene->_controller->geomDestroyed(static_cast<Geom *>(fixture->GetUserData()));
+		_scene->_controller->geomDestroyed();
 }
 
 void PhysListener::setScale(const Vector2 &scale) {
@@ -912,7 +878,7 @@ void PhysListener::createGround(float x0, float y0, float x1, float y1) {
 // the visible part of the game screen, centered over the scene
 Vector4 PhysListener::getWorldRegion() const {
 	const float width = static_cast<float>(g_ngi->gameWidth());
-	const float height = static_cast<float>(g_ngi->_backgroundSurface.h);
+	const float height = static_cast<float>(g_ngi->_render._height);
 	const float marginX = (static_cast<float>(_scene->_dims.x) - width) * 0.5f;
 	const float marginY = (static_cast<float>(_scene->_dims.y) - height) * 0.5f;
 	Vector4 region;
@@ -946,6 +912,7 @@ void PhysListener::checkOutworldObjects() {
 		_scene->_controller->outWorldObjects(outside);
 }
 
+// CPhysListener::DoStep (119854); the controller tests are crash guards (D1032)
 void PhysListener::doStep() {
 	const float step = 1.0f / _fps;
 	const uint32 elapsed = static_cast<uint32>(step * 1000.0f);
@@ -978,7 +945,7 @@ void PhysListener::doStep() {
 	checkOutworldObjects();
 }
 
-// the accumulator runs in milliseconds against half the frame rate, as the original
+// CPhysListener::Update (1199C8): the accumulator runs in milliseconds against half the frame rate
 void PhysListener::update(uint32 elapsed) {
 	if (_world && !_paused) {
 		_accumulator += static_cast<float>(elapsed);

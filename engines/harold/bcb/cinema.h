@@ -28,6 +28,7 @@
 #include "common/ustr.h"
 #include "graphics/dirtyrects.h"
 #include "graphics/managed_surface.h"
+#include "harold/bcb/captions.h"
 #include "harold/bcb/cinema_tables.h"
 
 namespace Graphics {
@@ -71,14 +72,14 @@ private:
 	bool loadLabels();
 	bool loadPicture(uint index, Graphics::ManagedSurface &surface);
 	bool loadPlaylist();
-	void loadCaptions(uint movie);
+	void loadCaptions(uint movie, int discNumber);
 	void drawSelection(bool reveal = false);
 	void drawRows();
 	void drawButton(int index);
 	void drawControls();
 	void drawScrollbar();
 	Common::Rect thumbRect() const;
-	void drawCaptions();
+	bool drawCaptions();
 	void clearCaptions();
 	void showPlayback();
 	bool startMovie();
@@ -104,11 +105,13 @@ private:
 	Graphics::ManagedSurface _background;
 	Canvas _canvas;
 	Common::ScopedPtr<Graphics::Font> _listFont;
-	Common::ScopedPtr<Graphics::Font> _captionFont;
+	Common::Rect _captionBackingRect;
 	Common::ScopedPtr<Video::AVIDecoder> _video;
 	Common::Array<Common::U32String> _labels;
 	Common::Span<const CinemaMovie> _movies;
 	Common::Array<Caption> _captions;
+	SrtCaptions _srt;
+	bool _srtLoaded = false;
 	Page _page = kBackground;
 	int _backgroundIndex = 0;
 	int _scrollOffset = 0;
@@ -116,7 +119,6 @@ private:
 	int _selectedRow = -1;
 	int _entry = 0;
 	uint _nextCaption = 0;
-	int _captionSize = 12;
 	int _pressedButton = -1;
 	int _releaseAction = 0;
 	int _heldScroll = 0;

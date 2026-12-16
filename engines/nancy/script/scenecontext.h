@@ -72,8 +72,16 @@ public:
 	void run(double elapsedTime);
 	void handleInput(NancyInput &input);
 
-	// Tells the records that the game is about to be saved
-	void onSave();
+	// The keys that went down or up in a frame, as the records hear of them
+	struct KeyEvent {
+		int event;
+		Common::KeyCode key;
+	};
+
+	void takeKeyEvents(const NancyInput &input, Common::Array<KeyEvent> &events);
+
+	// Tells the records that the game is about to be saved under the given name
+	void onSave(const Common::String &saveName);
 
 	// Tells the records that the scene is being left, while the game goes on.
 	// They use it to undo what they did to the rest of the game, the UI for one.
@@ -102,6 +110,9 @@ public:
 	void addRecord(Record *record) { _newRecords.push_back(record); }
 	bool hasRecords() const { return !_records.empty() || !_newRecords.empty(); }
 	const Common::Array<Record *> &getRecords() const { return _records; }
+
+	// The records in the order they get the input in, the frontmost first
+	const Common::Array<Record *> &getInputOrder() const { return _inputOrder; }
 
 	// For the debugger: the global a script keeps the record in, like "doorNAV",
 	// or an entry of a table in one, like "laptopSFX[2]"; empty for none
@@ -177,7 +188,7 @@ public:
 	void onGraphNodeChanged(GraphNode *node);
 	void applyGraphNodeChanges();
 
-	// Runs another script as a part of this scene. From Nancy21 on, a script
+	// Runs another script as a part of this scene. From Nancy20 on, a script
 	// that the scene already included is left out, since scripts include each
 	// other, e.g. ThemeManager_SC and ThemeControls_SC in Nancy22.
 	bool include(const Common::String &name);

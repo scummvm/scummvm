@@ -22,7 +22,9 @@
 #include "common/hashmap.h"
 
 #include "ngi/ngi.h"
+#include "ngi/behavior.h"
 #include "ngi/gameloader.h"
+#include "ngi/guimanager.h"
 #include "ngi/interaction.h"
 #include "ngi/messages.h"
 #include "ngi/scene.h"
@@ -35,14 +37,12 @@
 
 namespace NGI {
 
+// CCommand(CmdMsg, wait) with the parameters "msg" and "param"
 Command *messageCommand(const char *name, int wait, int excFlags, const char *param) {
-	uint32 id = 0;
-	g_ngi->_gameProject->_objectIds.findId(name, id);
-	Command *command = new Command(0, kCmdMessage, id, 0, 0, 0, wait, 0, 0, 0);
-	command->_messageName = name;
-	command->_args["msg"] = name;
+	Command *command = new Command(kCmdMessage, wait != 0);
+	command->setParamString("msg", name);
 	if (param)
-		command->_args["param"] = param;
+		command->setParamString("param", param);
 	command->_excFlags |= excFlags;
 	return command;
 }
@@ -51,6 +51,7 @@ Command *movementCommand(int aniId, int movementId, int copyId, bool mirror) {
 	Command *command = new Command(aniId, kCmdStartMovement, movementId, 0, 0, 0, 1, 0, 0, 0);
 	command->_param = copyId;
 	command->_mirror = mirror;
+	command->setMovementParams(aniId, movementId, copyId, false, mirror, false, -1, -1);
 	command->_excFlags |= 2;
 	return command;
 }
@@ -61,6 +62,7 @@ Command *movementCommand(const AniObject *ani, int movementId) {
 
 Command *pauseCommand(int delay) {
 	Command *command = new Command(0, kCmdPause, delay, 0, 0, 0, 1, 0, 0, 0);
+	command->setParamInt("delay", delay);
 	command->_excFlags |= 2;
 	return command;
 }
@@ -68,6 +70,7 @@ Command *pauseCommand(int delay) {
 Command *hideCommand(int objectId, int copyId) {
 	Command *command = new Command(objectId, kCmdHide, 0, 0, 0, 0, 0, 0, 0, 0);
 	command->_param = copyId;
+	command->setHideParams(objectId, copyId);
 	command->_excFlags |= 2;
 	return command;
 }
@@ -82,9 +85,13 @@ Command *queueCommand(int queueId, const char *name, const char *interrupt) {
 }
 
 Command *moveToStaticCommand(int aniId, int copyId, int staticId) {
-	Command *command = new Command(aniId, kCmdMoveToStatic, staticId, 0, 0, 0, 1, 0, 0, 0);
-	command->_param = copyId;
-	command->_auxParam = 1; // needShow: ExecCmdToStatic default
+	ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
+	command->_messageName = "MOVE_TO_STATIC";
+	command->setParamString("type", "MOVE_TO_STATIC");
+	command->setParamString("ani", ids.findName(aniId));
+	command->setParamInt("copy", copyId);
+	command->setParamString("static", ids.findName(staticId));
 	command->_excFlags |= 2;
 	return command;
 }
@@ -98,7 +105,7 @@ Command *setSceneCommand(int sceneId, int entranceId, const char *scene, const c
 }
 
 bool isState(const char *object, const char *state) {
-	return g_ngi->getStateId(object) == g_ngi->getStateValue(object, state);
+	return g_ngi->getState(object) == state;
 }
 
 bool isSoundPlayed(int soundId) {
@@ -122,29 +129,30 @@ MessageQueue *copyQueue(Scene *scene, int queueId) {
 	return copy;
 }
 
+// CFPController::HideAction (1490B0): the visible bit is _objectFlags 1 and _flags 4 (D85)
 void hideAction(Scene *scene, int objectId, int copyId) {
 	AniObject *ani;
 	do {
 		ani = scene->findAniObjectById(objectId, copyId);
 		if (ani) {
 			ani->stopMovement();
+			ani->_objectFlags &= ~1;
 			ani->_flags &= ~4;
 		}
 		copyId++;
 	} while (ani);
 }
 
+// CFPController::CreateMouseCommand (148FB4)
 Command *createMouseCommand(Scene *scene, float x, float y, int objectId) {
-	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 0, 0, 0, 0);
-	command->_messageName = "MOUSE";
-	command->_args["type"] = "MOUSE";
-	command->_args["key"] = "100";
-	command->_args["obj"] = Common::String::format("%d", objectId);
-	command->_args["x"] = Common::String::format("%f", x - scene->_x);
-	command->_args["y"] = Common::String::format("%f", y - scene->_y);
-	command->_args["scroll_x"] = Common::String::format("%f", (float)scene->_x);
-	command->_args["scroll_y"] = Common::String::format("%f", (float)scene->_y);
-	command->_excFlags |= 2;
+	Command *command = new Command(kCmdUser);
+	command->setParamString("type", "MOUSE");
+	command->setParamInt("key", 100);
+	command->setParamInt("obj", objectId);
+	command->setParamFloat("x", x - scene->_x);
+	command->setParamFloat("y", y - scene->_y);
+	command->setParamFloat("scroll_x", static_cast<float>(scene->_x));
+	command->setParamFloat("scroll_y", static_cast<float>(scene->_y));
 	return command;
 }
 
@@ -167,9 +175,10 @@ void doSetScene() {
 	GameLoader *loader = g_ngi->_gameLoader.get();
 	if (!loader->_preloadSceneId)
 		return;
-	if (!loader->setScene(loader->_preloadSceneId, loader->_preloadEntranceId))
+	if (!loader->setScene(loader->_preloadSceneId, loader->_preloadEntranceId)) {
 		warning("doSetScene: could not enter the scene %d", loader->_preloadSceneId);
-	loader->_preloadSceneId = loader->_preloadEntranceId = 0;
+		loader->_preloadSceneId = loader->_preloadEntranceId = 0;
+	}
 }
 
 void dimScreen(float opacity) {
@@ -178,11 +187,9 @@ void dimScreen(float opacity) {
 	g_ngi->drawAlphaRectangle(0, 0, screen.w, screen.h, (int)(255.0f * (1.0f - opacity) + 0.5f));
 }
 
-// CBaseSettings::SetSaving (ED21E): the save comes first when the saving goes off
+// CBaseSettings::SetSaving (ED21E)
 void setSaving(bool allowed) {
-	if (!allowed)
-		g_ngi->saveSettings();
-	g_ngi->settings().setSavingFlag(allowed);
+	g_ngi->settings().setSaving(allowed);
 }
 
 // CCatalogManager::UnlockItem
@@ -190,8 +197,16 @@ void unlockCatalogItem(const char *item) {
 	g_ngi->_catalogManager->unlockItem(item);
 }
 
-void enableSound(int, bool) {
-	warnOnce("CBehaviorController::EnableSound is not ported");
+// CGuiManager::GetElement (1469C6)
+GuiElement *sceneGuiElement(Scene *scene, const char *id) {
+	return scene && scene->_guiManager ? scene->_guiManager->getElement(id) : nullptr;
+}
+
+// CBehaviorController::EnableSound (F3696) of the scene of the caller: the current scene
+void enableSound(int soundId, bool enable) {
+	Scene *scene = g_ngi->getCurrentScene();
+	if (scene && scene->_behaviorController)
+		scene->_behaviorController->enableSound(soundId, enable);
 }
 
 Interact *findInteractionUnderCursor() {

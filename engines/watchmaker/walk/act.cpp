@@ -750,7 +750,9 @@ uint8 CharNextFrame(WGame &game, int32 oc) {
 			PlayerGotoPos[CurPlayer + ocDARRELL] = 0;
 		}
 		an = Char->Walk.WalkSteps[Char->Walk.NumSteps].Act;
-		Char->Walk.WalkSteps[0].reset();
+		for (int i = 0; i < T3D_MAX_WALKSTEPS; i++) {
+			Char->Walk.WalkSteps[i].reset();
+		}
 		Char->Walk.NumSteps = 0;
 		if (an) StartAnim(game, an);
 		return false;

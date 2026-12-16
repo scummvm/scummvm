@@ -29,7 +29,7 @@
 
 namespace NGI {
 
-/** CSc17Controller (usher's hand, sugar, bottle, fly); sceneHandler17 runs the scene until wired */
+/** CSc17Controller (usher's hand, sugar, bottle, fly) */
 class Sc17Controller : public FPController {
 public:
 	explicit Sc17Controller(int sceneId);
@@ -37,7 +37,6 @@ public:
 
 	void cleanXml() override;
 	void checkTutorial() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
@@ -49,6 +48,7 @@ public:
 	void doHideSugar();
 	void doShowBottle();
 	void doTakeSugar();
+	void doTestHand();
 	void doTestTruba();
 	void doDrop();
 	void startFly();

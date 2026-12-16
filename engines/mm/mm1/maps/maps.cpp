@@ -366,6 +366,8 @@ void Maps::loadTile() {
 
 		tiles[i].copyFrom(*decoder.getSurface());
 	}
+
+	delete entry;
 }
 
 void Maps::turnLeft() {

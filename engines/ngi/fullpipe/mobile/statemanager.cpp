@@ -22,6 +22,7 @@
 #include "common/debug.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
 #include "ngi/gameloader.h"
 #include "ngi/interaction.h"
 #include "ngi/objects.h"
@@ -245,7 +246,7 @@ bool StateManager::init(const Common::Path &path) {
 		return false;
 	}
 
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const Common::String name = root[i].name();
 		if (name == "OBJECT") {
@@ -344,7 +345,6 @@ void StateManager::setState(const Common::String &objTitle, int state) {
 		if (_objStates[i]->_title == objTitle) {
 			_objStates[i]->_curState = state;
 			debugC(1, kDebugSceneLogic, "StateManager::setState: \"%s\" = %d", transCyrillic(objTitle), state);
-			mirrorToGameVar(_objStates[i]);
 			setActivity();
 			return;
 		}
@@ -361,7 +361,6 @@ void StateManager::setState(const Common::String &objTitle, const Common::String
 			if (objState->_states[j]->_name == stateTitle) {
 				objState->_curState = objState->_states[j]->_value;
 				debugC(1, kDebugSceneLogic, "StateManager::setState: \"%s\" = \"%s\" (%d)", transCyrillic(objTitle), transCyrillic(stateTitle), objState->_curState);
-				mirrorToGameVar(objState);
 				setActivity();
 				return;
 			}
@@ -411,30 +410,29 @@ void StateManager::cleanXml() {
 }
 
 // CStateManager::GetSavePath (19F864)
-Common::String StateManager::getSavePath(bool flag) const {
-	warnOnce("CStateManager::GetSavePath: CPathManager is not ported, only the file name is given");
-	return "states.sav";
+Common::String StateManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/states.sav";
 }
 
 // CStateManager::GetXmlData (19F3C8)
-void StateManager::getXmlData(Common::String &out) const {
-	xmlOpenNodeWithAttr(out, "OBJSTATES");
-	xmlStartChildren(out);
+void StateManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "OBJSTATES");
+	xmlStartChildren(text);
 	for (uint i = 0; i < _objStates.size(); i++) {
 		const ObjState *objState = _objStates[i];
-		xmlOpenNodeWithAttr(out, "OBJECT");
-		xmlSerializeString(out, "title", objState->_title);
-		xmlSerializeU32(out, "curState", objState->_curState);
-		xmlStartChildren(out);
+		xmlOpenNodeWithAttr(text, "OBJECT");
+		xmlSerializeString(text, "title", objState->_title);
+		xmlSerializeU32(text, "curState", objState->_curState);
+		xmlStartChildren(text);
 		for (uint j = 0; j < objState->_states.size(); j++) {
-			xmlOpenNodeWithAttr(out, "STATE");
-			xmlSerializeString(out, "title", objState->_states[j]->_name);
-			xmlSerializeU32(out, "num", objState->_states[j]->_value);
-			xmlCloseNodeWithAttr(out);
+			xmlOpenNodeWithAttr(text, "STATE");
+			xmlSerializeString(text, "title", objState->_states[j]->_name);
+			xmlSerializeU32(text, "num", objState->_states[j]->_value);
+			xmlCloseNodeWithAttr(text);
 		}
-		xmlCloseNode(out, "OBJECT");
+		xmlCloseNode(text, "OBJECT");
 	}
-	xmlCloseNode(out, "OBJSTATES");
+	xmlCloseNode(text, "OBJSTATES");
 }
 
 // CStateManager::SetXmlData (19F5E8)
@@ -462,42 +460,7 @@ void StateManager::setXmlData(const XmlNode &node) {
 	}
 }
 
-// DEVIATION D-statemanager-1: see the header
-void StateManager::resolveInteractions() {
-	for (IntDataMap::iterator it = _intData.begin(); it != _intData.end(); ++it) {
-		Common::Array<IntData *> &list = it->_value;
-		for (uint i = 0; i < list.size(); i++) {
-			IntData *data = list[i];
-			if (data->_interact)
-				continue;
-			data->_interact = findInteraction(data->_id);
-			if (!data->_interact)
-				continue;
-			// SetActivity (1A0042) at the start of the original, with all scenes' interactions loaded
-			bool objectExists = false;
-			for (uint j = 0; j < _objStates.size(); j++) {
-				if (_objStates[j]->_title != it->_key)
-					continue;
-				objectExists = true;
-				const int needed = data->_objState->_value;
-				data->_interact->_activity = (needed == 0 || needed == _objStates[j]->_curState) ? 1.0f : 0.0f;
-			}
-			debugC(2, kDebugInteractions, "StateManager::resolveInteractions: %s found, object %s, activity %f", data->_id.c_str(),
-				objectExists ? "known" : "unknown", data->_interact->_activity);
-		}
-	}
-}
-
-// DEVIATION D-statemanager-2: see the header
-void StateManager::mirrorToGameVar(const ObjState *objState) {
-	// one GameVar per title: it belongs to the first object with it (found by GetStateId)
-	if (!g_ngi->_gameLoader || !g_ngi->_gameLoader->_gameVar || getObjStatePtr(objState->_title) != objState)
-		return;
-	if (GameVar *states = g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES"))
-		states->setSubVarAsInt(objState->_title, objState->_curState);
-}
-
-// DEVIATION D-statemanager-2: see the header
+// a savegame of before: the states are in the GameVar
 void StateManager::syncFromGameVar(GameVar *states) {
 	if (!states)
 		return;

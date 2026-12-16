@@ -24,28 +24,64 @@
 
 #include "ngi/ngi.h"
 #include "ngi/objects.h"
+#include "ngi/render.h"
 #include "ngi/gfx.h"
+#include "ngi/scene.h"
+#include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/zcontroller.h"
 
 namespace NGI {
 
-void ZController::addItem(GameObject *object, int startY, bool changeZ, bool changeY) {
-	Item item;
-	item.object = object;
-	item.startY = startY;
-	item.changeZ = changeZ;
-	item.changeY = changeY;
-	// the original takes the bottom edge if there is no start value and no follow
-	item.pending = !changeY && startY == 0;
-	_items.push_back(item);
+// CVisibleObject::Load and Unload (vtable slots 18 and 19)
+static void loadVisible(VisibleObject *object) {
+	object->load();
+}
+
+static void unloadVisible(VisibleObject *object) {
+	object->unload();
+}
+
+// CZController::CZController (12AE94)
+ZController::ZController(Scene *scene, const XmlNode &node) : _scene(scene) {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		if (child.name() != "ITEM")
+			continue;
+
+		Item item;
+		const int id = ids.find(child.attrStr("id", ""));
+		const char *sceneName = child.attrStr("IdScene", "");
+		Scene *objectScene = _scene;
+		if (*sceneName) // FindVis(scene id, id, 0)
+			objectScene = g_ngi->findScene(ids.find(sceneName));
+		item.object = objectScene ? objectScene->findVisibleObject(id, 0) : nullptr;
+		if (!item.object) {
+			// the original dereferences it
+			warning("ZCONTROLLER: object %s is not in the scene", child.attrStr("id", ""));
+			continue;
+		}
+
+		const float startY = child.attrFloat("startY", 0.0f);
+		item.changeZ = child.attrBool("changeZ", false);
+		item.changeY = child.attrBool("changeY", false);
+		item.startY = startY;
+		if (!item.changeY && startY == 0.0f) {
+			// the bottom edge, with the textures loaded for the size
+			loadVisible(item.object);
+			item.startY = item.object->getPositionF().y + item.object->getSizeF().y;
+			unloadVisible(item.object);
+		}
+		_items.push_back(item);
+	}
 }
 
 void ZController::update() {
 	for (Item &item : _items) {
-		if (item.changeY || item.pending) {
-			item.startY = item.object->pivotY() + item.object->getSize().y;
-			item.pending = false;
-		}
+		if (item.changeY)
+			item.startY = item.object->getPositionF().y + item.object->getSizeF().y;
 	}
 
 	// bubble sort: the lower the bottom edge, the earlier the item
@@ -72,12 +108,11 @@ void ZController::update() {
 		_items[last].object->_z = _items[last - 1].object->_z + 5;
 }
 
+// CZController::RenderDbg (12AD18)
 void ZController::renderDebug() const {
-	Graphics::ManagedSurface &target = g_ngi->_backgroundSurface;
-	const uint32 white = target.format.RGBToColor(255, 255, 255);
 	for (const Item &item : _items) {
-		const int x = item.object->pivotX();
-		target.fillRect(Common::Rect(x, item.startY, x + item.object->getSize().x, item.startY + 5), white);
+		const Vector2 size = item.object->getSizeF();
+		g_ngi->_render.drawQuad(0.0f, 1.0f, 0.0f, 1.0f, item.object->getPositionF().x, item.startY, size.x, 5.0f, 0.0f, false);
 	}
 }
 

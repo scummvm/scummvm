@@ -136,6 +136,10 @@ static void loadDarkC64ModeFrames(Common::SeekableReadStream *file, uint32 offse
 
 void DarkEngine::initC64() {
 	_viewArea = Common::Rect(32, 24, 288, 127);
+
+	// The player moves as in the ZX Spectrum release, with its steps
+	_playerSteps.push_back(250);
+	_cellMovement = new DarkCellMovement(false);
 }
 
 void DarkEngine::drawC64Compass(Graphics::Surface *surface) {

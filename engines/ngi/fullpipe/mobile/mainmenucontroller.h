@@ -29,7 +29,7 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 
 /** CMainMenu: the scene SC_MAINMENU; field offsets as in the original */
 class MainMenuController : public FPGuiController {
@@ -50,6 +50,8 @@ public:
 	void onShow() override;
 	void onUpdate(uint32 elapsed) override;
 	void onRender(Common::Point scroll) override;
+	/** CMainMenu::OnRenderBottom (15D5AC, 202104): black over the whole screen */
+	void onRenderBottom(Common::Point scroll) override;
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	void onKeyUp(uint32 key) override;

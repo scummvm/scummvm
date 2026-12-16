@@ -89,6 +89,8 @@ bool getFlagByName(const Common::String &name, bool &value);
 // Puts the journal entries and the tasks the character being played was given
 // into the UI, once it has been made
 void showPlayerEntries();
+// Takes the journal entries and the tasks of a character out of the UI
+void hidePlayerEntries(uint character);
 
 class SceneContext;
 
@@ -108,6 +110,7 @@ void pushCursor(lua_State *L, uint cursorType, bool isHot);
 
 // Keys, as picked with "Key.<name>"
 void pushKey(lua_State *L, Common::KeyCode key);
+void pushKeyEvent(lua_State *L, Common::KeyCode key);
 Common::KeyCode checkKey(lua_State *L, int index);
 
 // The text kept under a key: what a sound says, or a text of the UI.

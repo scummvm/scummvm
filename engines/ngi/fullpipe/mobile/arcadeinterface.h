@@ -27,6 +27,8 @@
 #include "common/rect.h"
 #include "common/serializer.h"
 
+#include "ngi/objects.h"
+
 namespace NGI {
 
 class GuiElement;
@@ -34,7 +36,7 @@ class GuiProgressBar;
 class PictureObject;
 
 /** CArcadeInterface: the row of icons (lives, hits, balls) and the skip button of an arcade */
-class ArcadeInterface {
+class ArcadeInterface : public GObject {
 public:
 	enum State { kScrollingIn, kShown, kScrollingOut, kHidden };
 
@@ -59,9 +61,10 @@ public:
 	void cleanProgress();
 
 private:
+	friend struct XmlCheck;
+
 	typedef Common::HashMap<int, float> TimeMap;
 
-	GuiElement *getElement(const char *id) const;
 	void loadLimits();
 
 	float _x = 0;

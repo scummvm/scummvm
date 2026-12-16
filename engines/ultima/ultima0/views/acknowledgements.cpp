@@ -77,6 +77,7 @@ bool Acknowledgements::msgFocus(const FocusMessage &msg) {
 
 	// Create a buffer for rendering new lines
 	_pendingLine.create(s.w, Gfx::GLYPH_HEIGHT);
+	_pendingLine.setColor(C_TEXT_DEFAULT);
 
 	return true;
 }

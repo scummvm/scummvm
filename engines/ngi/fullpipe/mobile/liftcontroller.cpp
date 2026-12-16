@@ -23,6 +23,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/input.h"
+#include "ngi/inventory.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/hintmanager.h"
 #include "ngi/fullpipe/lift.h"
@@ -48,23 +49,23 @@ enum {
 LiftController::LiftController(int sceneId) : FPController(sceneId) {
 }
 
-// CLiftController::GetStaticsNormal
+// CLiftController::GetStaticsNormal (153A90): unsigned
 int LiftController::getStaticsNormal(int staticsId, bool big) const {
-	const int base = big ? kBigStatics : kSceneStatics;
-	return 3 * ((staticsId - base) / 3) + base;
+	const uint base = big ? kBigStatics : kSceneStatics;
+	return 3 * ((static_cast<uint>(staticsId) - base) / 3) + base;
 }
 
-// CLiftController::IsStaticsNormal
+// CLiftController::IsStaticsNormal (153B60): unsigned
 bool LiftController::isStaticsNormal(int staticsId, bool big) const {
-	const int base = big ? kBigStatics : kSceneStatics;
-	return (staticsId - base) % 3 == 0;
+	const uint base = big ? kBigStatics : kSceneStatics;
+	return (static_cast<uint>(staticsId) - base) % 3 == 0;
 }
 
-// CLiftController::CountStaticNormal: the big buttons that are enabled
+// CLiftController::CountStaticNormal (153B80): reads the button of the scene
 int LiftController::countStaticNormal() const {
 	int count = 0;
 	for (const Button &button : _buttons)
-		count += isStaticsNormal(button.big->_statics->_staticsId, true);
+		count += isStaticsNormal(button.small->_staticsId, true);
 	return count;
 }
 
@@ -80,15 +81,16 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 	}
 
 	for (uint i = 0; i < buttons.size(); ++i) {
-		AniObject *big = new AniObject(original);
-		big->assignCopyId(&_scene->_aniObjects); // CScene::AddAni(big, 0): copy number
-		_scene->addAni(big, true);
+		// each button is a CAniObject::Copy of the one before it
+		AniObject *big = original->copy();
+		original = big;
+		_scene->addAni(big, false);
 		big->_flags |= 4; // CVisibleObject +8 |= 1: visible
 		const float x = background->_x + 52.0f + (i & 1) * 65.0f;
 		const float y = background->_y + 64.0f + (i >> 1) * 85.0f;
 		big->setCenterF(x, y);
-		big->setStatic(buttons[i]->_statics->_staticsId - 30);
-		if (i + 1 == buttons.size() && buttons[i]->pivotX() > buttons[0]->pivotX())
+		big->setStatic(buttons[i]->getStaticsId() - 30, false);
+		if (i + 1 == buttons.size() && buttons[i]->getPositionF().x > buttons[0]->getPositionF().x)
 			big->setCenterF((background->_x + 52.0f) + 65.0f, y);
 
 		Button button;
@@ -113,13 +115,13 @@ void LiftController::sortButtons(const Common::Array<AniObject *> &buttons) {
 	}
 }
 
-// CLiftController::OnHide: RemoveCopies, clears the map, hides the scene 3 hint
-// (CHintManager::HideHint); CInventory::SetItemsState(0) is not ported
+// CLiftController::OnHide (154FAC)
 void LiftController::onHide() {
 	_scene->removeCopies();
 	_buttons.clear();
 	_selected = nullptr;
 	_time = 0;
+	g_ngi->_inventory->setItemsState(kInvStateNormal);
 	if (g_ngi->getSceneInStack(0)->_sceneId == SC_3)
 		g_ngi->_hintManager->hideHint(g_ngi->getSceneInStack(0));
 }
@@ -144,24 +146,24 @@ void LiftController::onUpdate(uint32 elapsed) {
 
 // CLiftController::OnMouseLKeyUp: an enabled big button is lit, a tap anywhere else closes the view
 bool LiftController::onMouseLKeyUp(uint32 id, float x, float y) {
-	GameObject *object = g_ngi->_inputController->getInteractHitObject();
+	VisibleObject *object = g_ngi->_inputController->getInteractHitObject();
 	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
-	if (hit && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true)) {
+	if (hit && hit->currStatics() && isStaticsNormal(hit->currStatics()->_id, true)) {
 		_selected = hit;
 		g_ngi->playSound(SND_CMN_032, 0); // CSoundManager::Play(0xDBD)
-		_selected->setStatic(getStaticsHilite(_selected->_statics->_staticsId, true));
+		_selected->setStatic(getStaticsHilite(_selected->currStatics()->_id, true));
 	} else {
 		g_ngi->popScene();
 	}
 	return true;
 }
 
-// CLiftController::GetCursorType: the hand over an enabled big button. Cursors of pushed scenes
-// are not driven by controllers yet (D11); the cursor 4 list check is not ported
+// CLiftController::GetCursorType (153EE4): the hand over an enabled big button
 int LiftController::getCursorType(float x, float y) {
-	GameObject *object = g_ngi->_inputController->getInteractHitObject();
-	AniObject *hit = object && object->_id == kAniLiftButtonBig ? static_cast<AniObject *>(object) : nullptr;
-	return hit && hit->_statics && isStaticsNormal(hit->_statics->_staticsId, true);
+	VisibleObject *object = g_ngi->_inputController->getInteractHitObject();
+	if (!object || object->_objtype != kObjTypeStaticANIObject || object->_id != kAniLiftButtonBig)
+		return 0;
+	return isStaticsNormal(static_cast<AniObject *>(object)->getStaticsId(), true);
 }
 
 } // End of namespace NGI

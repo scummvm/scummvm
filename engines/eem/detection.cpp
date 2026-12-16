@@ -137,6 +137,17 @@ const ADGameDescription gameDescriptions[] = {
 		GUIO3(GAMEOPTION_FIT_DIALOG_BALLOONS, GUIO_MIDIADLIB, GUIO_MIDIMT32)
 	},
 	{
+		// Eagle Eye Mysteries in London, DOS floppy
+		"eem2",
+		"Floppy",
+		AD_ENTRY2s("EEM2.EXE", "d3c68e87eace6dbcd5c1663ff10a9e88", 144544,
+				   "PICS.DBD",   "da0b13a117bc3a207aec907c05769cd8", 2956297),
+		Common::EN_ANY,
+		Common::kPlatformDOS,
+		ADGF_TESTING,
+		GUIO3(GAMEOPTION_FIT_DIALOG_BALLOONS, GUIO_MIDIADLIB, GUIO_MIDIMT32)
+	},
+	{
 		// Eagle Eye Mysteries in London, Macintosh CD. Played straight from the
 		// disc: shared data in "EEM2 CD/Data Files", mystery scripts (loose
 		// m<n>.bin) in "EEM2 CD/Mac Scripts", Mac assets (PICT/FONT/snd/Midi) in

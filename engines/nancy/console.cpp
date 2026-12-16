@@ -578,6 +578,13 @@ bool NancyConsole::Cmd_sceneID(int argc, const char **argv) {
 	}
 
 	debugPrintf("Scene: %u, Frame: %i \n", NancySceneState.getSceneInfo().sceneID, NancySceneState.getSceneInfo().frameID);
+
+	// Scenes can go by name from Lights, Camera, Curses on. These keep the number
+	// of the last numbered scene.
+	if (g_nancy->getGameType() >= kGameTypeNancyDossier1) {
+		debugPrintf("Scene name: %s\n", NancySceneState.getMainSceneName().c_str());
+	}
+
 	return true;
 }
 
@@ -792,6 +799,16 @@ void NancyConsole::recursePrintDependencies(const Action::DependencyRecord &reco
 	}
 }
 
+// The whole numbers that the scripts of Nancy19 and later keep in VarTable; null
+// outside of a scene and in the older games
+static ScriptValueData *getScriptValues() {
+	if (g_nancy->getGameType() < kGameTypeNancy19 || g_nancy->getState() != NancyState::kScene) {
+		return nullptr;
+	}
+
+	return (ScriptValueData *)NancySceneState.getPuzzleData(ScriptValueData::getTag());
+}
+
 #ifdef ENABLE_NANCY_V4
 // The records of the scripted scenes: those of every stream, or with the fields
 // the scripts gave them, those of one stream or one record of it
@@ -885,16 +902,6 @@ bool NancyConsole::Cmd_listRecords(int argc, const char **argv) {
 	}
 
 	return true;
-}
-
-// The whole numbers that the scripts of Nancy19 and later keep in VarTable; null
-// outside of a scene and in the older games
-static ScriptValueData *getScriptValues() {
-	if (g_nancy->getGameType() < kGameTypeNancy19 || g_nancy->getState() != NancyState::kScene) {
-		return nullptr;
-	}
-
-	return (ScriptValueData *)NancySceneState.getPuzzleData(ScriptValueData::getTag());
 }
 
 bool NancyConsole::Cmd_listVars(int argc, const char **argv) {
@@ -1470,6 +1477,27 @@ static int parseEventFlagNumber(const char *arg) {
 	return label;
 }
 
+// A flag given by its number or its name, or -1 for none
+static int findEventFlag(const char *arg) {
+	if (Common::isDigit(arg[0])) {
+		return parseEventFlagNumber(arg);
+	}
+
+	// From Nancy12 on, the flags of the game are the ones of the EVNT chunk,
+	// numbered from 2000
+	auto *eventFlags = GetEngineData(EVNT);
+	const int baseLabel = g_nancy->getGameType() >= kGameTypeNancy3 ? 1000 : 0;
+	const uint firstLabel = eventFlags ? (uint)EVNT::kFirstEventFlag : (uint)baseLabel;
+	const uint numFlags = eventFlags ? eventFlags->eventFlagNames.size() : g_nancy->getStaticData().numEventFlags;
+	for (uint i = 0; i < numFlags; ++i) {
+		if (g_nancy->getEventFlagName(firstLabel + i).equalsIgnoreCase(arg)) {
+			return firstLabel + i;
+		}
+	}
+
+	return -1;
+}
+
 bool NancyConsole::Cmd_getEventFlags(int argc, const char **argv) {
 	if (g_nancy->getState() != NancyState::kScene) {
 		debugPrintf("Not in the kScene state\n");
@@ -1495,7 +1523,7 @@ bool NancyConsole::Cmd_getEventFlags(int argc, const char **argv) {
 		}
 	} else {
 		for (int i = 1; i < argc; ++i) {
-			int label = parseEventFlagNumber(argv[i]);
+			int label = findEventFlag(argv[i]);
 			if (label < 0) {
 				debugPrintf("\nInvalid flag %s", argv[i]);
 				continue;
@@ -1520,27 +1548,8 @@ bool NancyConsole::Cmd_setEventFlags(int argc, const char **argv) {
 		return true;
 	}
 
-	// Event flags are addressed by label (numbered from 1000 in Nancy3 and later)
-	int baseLabel = g_nancy->getGameType() >= kGameTypeNancy3 ? 1000 : 0;
-	auto *eventFlags = GetEngineData(EVNT);
-
 	for (int i = 1; i < argc; i += 2) {
-		int label = -1;
-		if (Common::isDigit(argv[i][0])) {
-			label = parseEventFlagNumber(argv[i]);
-		} else {
-			// By name. From Nancy12 on, the flags of the game are the ones of the
-			// EVNT chunk, numbered from 2000.
-			const uint firstLabel = eventFlags ? (uint)EVNT::kFirstEventFlag : (uint)baseLabel;
-			const uint numFlags = eventFlags ? eventFlags->eventFlagNames.size() : g_nancy->getStaticData().numEventFlags;
-			for (uint j = 0; j < numFlags; ++j) {
-				if (g_nancy->getEventFlagName(firstLabel + j).equalsIgnoreCase(argv[i])) {
-					label = firstLabel + j;
-					break;
-				}
-			}
-		}
-
+		const int label = findEventFlag(argv[i]);
 		if (label < 0) {
 			debugPrintf("Invalid flag %s\n", argv[i]);
 			continue;
@@ -1826,9 +1835,39 @@ bool NancyConsole::Cmd_holdItem(int argc, const char **argv) {
 	return cmdExit(0, nullptr);
 }
 
+// The script variable the coin purse of a Lua game shows, as the purse control of
+// its UI scripts asks for it, or null for the Lua games without a purse
+static const char *getPurseVariable() {
+	switch (g_nancy->getGameType()) {
+	case kGameTypeNancy19:
+		return "tokens";
+	case kGameTypeNancy22:
+		return "Penny_Count";
+	case kGameTypeNancy1New:
+		return "Total_Quarters_VT";
+	case kGameTypeNancy24:
+	case kGameTypeNancy25:
+		return "PENNY_Count_VT";
+	default:
+		return nullptr;
+	}
+}
+
 bool NancyConsole::Cmd_getMoney(int argc, const char **argv) {
 	if (g_nancy->getState() != NancyState::kScene) {
 		debugPrintf("Not in the kScene state\n");
+		return true;
+	}
+
+	if (g_nancy->getGameType() >= kGameTypeNancy19) {
+		const char *purseVariable = getPurseVariable();
+		const ScriptValueData *values = getScriptValues();
+		if (!purseVariable || !values) {
+			debugPrintf("This game doesn't have a coin purse\n");
+			return true;
+		}
+
+		debugPrintf("Money: %d (variable %s)\n", values->values.getValOrDefault(purseVariable, 0), purseVariable);
 		return true;
 	}
 
@@ -1871,6 +1910,31 @@ bool NancyConsole::Cmd_setMoney(int argc, const char **argv) {
 	if (g_nancy->getState() != NancyState::kScene) {
 		debugPrintf("Not in the kScene state\n");
 		return true;
+	}
+
+	if (g_nancy->getGameType() >= kGameTypeNancy19) {
+		const char *purseVariable = getPurseVariable();
+		ScriptValueData *values = getScriptValues();
+		if (!purseVariable || !values) {
+			debugPrintf("This game doesn't have a coin purse\n");
+			return true;
+		}
+
+		if (argc != 2) {
+			debugPrintf("Sets the money in the coin purse, the script variable %s.\n", purseVariable);
+			debugPrintf("Usage: %s <value>\n", argv[0]);
+			return true;
+		}
+
+		const int32 value = atoi(argv[1]);
+		if (value < 0) {
+			debugPrintf("Invalid value %s\n", argv[1]);
+			return true;
+		}
+
+		values->values.setVal(purseVariable, value);
+		debugPrintf("Set money to %d\n", value);
+		return cmdExit(0, nullptr);
 	}
 
 	if (!hasMoneyResource()) {

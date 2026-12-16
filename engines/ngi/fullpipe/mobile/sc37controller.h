@@ -38,13 +38,12 @@ struct Sc37Guard {
 	bool toggle = false; // +56
 };
 
-/** CSc37Controller (guards and rings); sceneHandler37 runs the scene until wired */
+/** CSc37Controller (guards and rings) */
 class Sc37Controller : public FPController {
 public:
 	explicit Sc37Controller(int sceneId);
 	~Sc37Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;

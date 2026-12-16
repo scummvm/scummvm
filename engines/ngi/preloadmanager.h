@@ -30,9 +30,10 @@ namespace NGI {
 
 class BitmapFont;
 class Scene;
+class XmlNode;
 
-/** A movement kept in memory for a scene (PreloadItem: scene, animation, movement) */
-struct PreloadEntry {
+/** A movement kept in memory for a scene: scene, animation, movement */
+struct PreloadItem {
 	uint sceneId;
 	uint aniId;
 	uint movementId;
@@ -40,12 +41,16 @@ struct PreloadEntry {
 
 /** CPreloadManager: loads and frees the scene textures (CGame::DoSetScene calls SetScene) */
 class PreloadManager {
+	friend struct LoadDump;
+
 public:
 	PreloadManager();
 	~PreloadManager();
 
 	/** CPreloadManager::AddItem (11AA40): false when the scene has the item already */
 	bool addItem(uint sceneId, uint aniId, uint movementId);
+	/** CPreloadManager::AddItems (11AB0C): the ITEMs of a PRELOAD node of the scene */
+	void addItems(Scene *scene, const XmlNode &node);
 	/** CPreloadManager::PushToPreload (11AC60): the movement is added and loaded now */
 	void pushToPreload(Scene *scene, uint aniId, uint movementId);
 	/** CPreloadManager::IsPreloaded (11A530): a movement with this id is loaded for a scene */
@@ -78,15 +83,15 @@ public:
 	void render(Graphics::ManagedSurface &target, const BitmapFont &font) const;
 
 private:
-	Common::Array<PreloadEntry> _items; // +8, the PRELOAD lists of all the scenes
-	Common::Array<PreloadEntry> _loaded; // +20, the items that are in memory
-	int _fonts = 0; // +32
-	int _pictures = 0; // +36
-	int _anis = 0; // +40
-	int _roamings = 0; // +44
-	int _preloaded = 0; // +48
-	int _moves = 0; // +52
-	int _additional = 0; // +56
+	Common::Array<PreloadItem> _items; // +8, the PRELOAD lists of all the scenes
+	Common::Array<PreloadItem> _loaded; // +20, the items that are in memory
+	float _fonts = 0; // +32
+	float _pictures = 0; // +36
+	float _anis = 0; // +40
+	float _roamings = 0; // +44
+	float _preloaded = 0; // +48
+	float _moves = 0; // +52
+	float _additional = 0; // +56
 };
 
 } // End of namespace NGI

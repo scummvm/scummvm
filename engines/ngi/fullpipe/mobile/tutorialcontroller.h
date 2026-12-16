@@ -57,13 +57,14 @@ public:
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	bool isInventoryEnabled() override;
 	bool isInventoryRendered() override { return true; }
-	/** CTutorialController::SetXmlData and CleanXml: the saved step */
-	void setXmlData(const XmlNode &node);
-	void cleanXml();
+	/** CTutorialController::GetXmlData (1A2968), SetXmlData and CleanXml: the saved step */
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
+	void cleanXml() override;
 
 	/** CTutorialController::OnRenderAfterInventory */
 	void onRenderAfterInventory();
-	void setTransmitCoord(float x, float y, GameObject *object);
+	void setTransmitCoord(float x, float y, VisibleObject *object);
 	void transmitCoord();
 	void finish();
 	void start();
@@ -101,7 +102,7 @@ private:
 	int _step = 0; // +76: the number of the tutorials that were shown
 	float _transmitX = -1; // +80: where the touch goes on to the scene below
 	float _transmitY = -1; // +84
-	GameObject *_transmitObject = nullptr; // +88
+	VisibleObject *_transmitObject = nullptr; // +88
 };
 
 } // End of namespace NGI

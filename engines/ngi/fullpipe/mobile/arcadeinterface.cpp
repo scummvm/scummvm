@@ -19,9 +19,6 @@
  *
  */
 
-
-#include "common/formats/xmlparser.h"
-
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
@@ -30,6 +27,7 @@
 #include "ngi/objects.h"
 #include "ngi/scene.h"
 #include "ngi/sound.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
@@ -46,72 +44,52 @@ const int kBlinkPeriod = 250;
 const float kScrollSpeed = 0.1f; // pixels per millisecond
 const float kScrollDistance = 100.0f;
 
-// skip.xml: <ARCADE id="SC_4" counter="60"/> the seconds of an arcade until it can be skipped
-class SkipParser : public Common::XMLParser {
-public:
-	explicit SkipParser(Common::HashMap<int, float> &limits) : _limits(limits) {}
-
-private:
-	Common::HashMap<int, float> &_limits;
-
-	CUSTOM_XML_PARSER(SkipParser) {
-		XML_KEY(ARCADES)
-			XML_KEY(ARCADE)
-				XML_PROP(id, true)
-				XML_PROP(counter, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_ARCADES(ParserNode *) { return true; }
-
-	bool parserCallback_ARCADE(ParserNode *node) {
-		uint32 id;
-		if (!g_ngi->_gameProject->_objectIds.findId(node->values["id"], id))
-			return true;
-		_limits[static_cast<int16>(id)] = atof(node->values.getValOrDefault("counter", "120").c_str()) * 1000.0f;
-		return true;
-	}
-};
-
 } // End of anonymous namespace
 
-// CArcadeInterface::CArcadeInterface
+// CArcadeInterface::CArcadeInterface (147168)
 ArcadeInterface::ArcadeInterface() {
-	uint32 commonId;
-	if (g_ngi->_gameProject->_objectIds.findId("SC_COMMON", commonId)) {
-		if (Scene *common = g_ngi->findScene(static_cast<int16>(commonId))) {
-			_passive = common->findPictureObjectById(kPicPassive, 0);
-			_full = common->findPictureObjectById(kPicActive, 0);
-		}
+	if (Scene *common = g_ngi->findScene(SC_COMMON)) {
+		_passive = static_cast<PictureObject *>(common->findVisibleObject(kPicPassive, 0));
+		_full = static_cast<PictureObject *>(common->findVisibleObject(kPicActive, 0));
+		_passive->load();
+		_full->load();
 	}
 
 	// the elements of the inventory scene
-	_skipButton = getElement("BTN_SKIP_ARCADE");
-	_skipProgress = static_cast<GuiProgressBar *>(getElement("PRG_SKIP_ARCADE"));
-	_skipBackground = getElement("BGR_SKIP_ARCADE");
-	_skipHighlight = getElement("HLT_SKIP_ARCADE");
+	if (Scene *inventory = g_ngi->_inventory) {
+		_skipButton = inventory->_guiManager->getElement("BTN_SKIP_ARCADE");
+		_skipProgress = static_cast<GuiProgressBar *>(inventory->_guiManager->getElement("PRG_SKIP_ARCADE"));
+		_skipBackground = inventory->_guiManager->getElement("BGR_SKIP_ARCADE");
+		_skipHighlight = inventory->_guiManager->getElement("HLT_SKIP_ARCADE");
+	}
 
 	loadLimits();
 }
 
-GuiElement *ArcadeInterface::getElement(const char *id) const {
-	Scene *scene = g_ngi->_inventory;
-	return scene && scene->_guiManager ? scene->_guiManager->getElement(id) : nullptr;
-}
-
+// CArcadeInterface::CArcadeInterface (147168): the skip.xml part
 void ArcadeInterface::loadLimits() {
-	SkipParser parser(_limits);
-	if (!parser.loadFile("data/skip.xml") || !parser.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/skip.xml")));
+	if (!document) {
 		warning("Could not read skip.xml");
+		return;
+	}
+	const XmlNode &arcades = *document->first();
+	for (uint i = 0; i < arcades.childCount(); i++) {
+		if (arcades[i].name() != "ARCADE")
+			continue;
+		// std::map::insert: the first entry of an id stays
+		const int id = g_ngi->_gameProject->_objectIds.find(arcades[i].attrStr("id", ""));
+		if (!_limits.contains(id))
+			_limits[id] = arcades[i].attrFloat("counter", 120.0f) * 1000.0f;
+	}
 }
 
 // CArcadeInterface::Init: icons near an edge move out to the widescreen edge
 void ArcadeInterface::init(float x, float y, float stepX, float stepY, int total, int active, bool vertical) {
 	if (x > g_ngi->gameWidth() - 200.0f)
-		x += g_ngi->_wideOfs;
+		x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	else if (x < 200.0f)
-		x -= g_ngi->_wideOfs;
+		x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	_x = x;
 	_y = y;
 	_stepX = stepX;
@@ -147,36 +125,29 @@ void ArcadeInterface::decCounter() {
 		_active--;
 }
 
+// CArcadeInterface::Update (146C4C)
 void ArcadeInterface::update(uint32 elapsed) {
-	if (_arcadeSceneId) {
+	if (_arcadeSceneId && _progress[_arcadeSceneId] >= 0) {
 		float &progress = _progress[_arcadeSceneId];
 		const float limit = _limits[_arcadeSceneId];
-		if (progress >= 0) {
+		if (limit > progress) {
+			progress += elapsed;
 			if (limit > progress) {
-				progress += elapsed;
-				if (limit > progress) {
-					if (_skipProgress)
-						_skipProgress->setFraction(progress / limit);
-					_blinkTime = 0;
-				} else {
-					// the time is up: the skip button works
-					if (_skipProgress)
-						_skipProgress->hide();
-					if (_skipButton)
-						_skipButton->activate();
-				}
-			} else if (_blinkTime < kBlinkTime) {
-				_blinkTime += elapsed;
-				if ((_blinkTime / kBlinkPeriod) & 1) {
-					if (_skipHighlight)
-						_skipHighlight->hide();
-				} else {
-					if (_skipHighlight)
-						_skipHighlight->show();
-					const Sound *sound = g_ngi->findSound(kSoundSkipBlink);
-					if (sound && !sound->isPlaying())
-						g_ngi->playSound(kSoundSkipBlink, 0);
-				}
+				_skipProgress->setFraction(progress / limit);
+				_blinkTime = 0;
+			} else {
+				// the time is up: the skip button works
+				_skipProgress->hide();
+				_skipButton->activate();
+			}
+		} else if (_blinkTime < kBlinkTime) {
+			_blinkTime += elapsed;
+			if ((_blinkTime / kBlinkPeriod) & 1) {
+				_skipHighlight->hide();
+			} else {
+				_skipHighlight->show();
+				if (!g_ngi->_soundManager.isPlayed(kSoundSkipBlink, 0))
+					g_ngi->_soundManager.play(kSoundSkipBlink, 0, -1.0f, -1.0f, 0);
 			}
 		}
 	}
@@ -216,48 +187,37 @@ void ArcadeInterface::scrollIn() {
 
 	const bool timeIsUp = _limits[_arcadeSceneId] <= _progress[_arcadeSceneId];
 	if (timeIsUp) {
-		if (_skipButton)
-			_skipButton->activate();
-		if (_skipProgress)
-			_skipProgress->hide();
+		_skipButton->activate();
+		_skipProgress->hide();
 	} else {
-		if (_skipButton)
-			_skipButton->deactivate();
-		if (_skipProgress)
-			_skipProgress->show();
+		_skipButton->deactivate();
+		_skipProgress->show();
 	}
 
 	// CArcadeInterface::ScrollIn: the skip button follows the side of the screen the icons are on
 	float x = _arcadeSceneId == SC_8 ? 73.0f : 13.0f;
 	if (_x > g_ngi->gameWidth() - 200.0f)
-		x += g_ngi->_wideOfs;
+		x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
 	else if (_x < 200.0f)
-		x -= g_ngi->_wideOfs;
-	GuiElement *positioned[] = { _skipButton, _skipProgress, _skipHighlight };
-	for (GuiElement *element : positioned) {
-		if (element)
-			element->setPos(Common::Point((int)x, 11));
-	}
-	if (_skipBackground)
-		_skipBackground->setPos(Common::Point((int)(x - 13.0f), 0));
+		x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	_skipButton->setPos(x, 11);
+	_skipProgress->setPos(x, 11);
+	_skipHighlight->setPos(x, 11);
+	_skipBackground->setPos(x - 13.0f, 0);
 
-	if (_skipButton)
-		_skipButton->show();
-	if (_skipBackground)
-		_skipBackground->show();
-	if (_skipHighlight)
-		_skipHighlight->hide();
+	_skipButton->show();
+	_skipBackground->show();
+	_skipHighlight->hide();
 }
 
 void ArcadeInterface::scrollOut() {
 	if (_state != kHidden) {
 		_state = kScrollingOut;
 		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollIn();
-		GuiElement *hidden[] = { _skipButton, _skipProgress, _skipBackground, _skipHighlight };
-		for (GuiElement *element : hidden) {
-			if (element)
-				element->hide();
-		}
+		_skipButton->hide();
+		_skipProgress->hide();
+		_skipBackground->hide();
+		_skipHighlight->hide();
 	}
 	_arcadeSceneId = 0;
 }

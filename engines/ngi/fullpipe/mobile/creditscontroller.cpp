@@ -34,32 +34,28 @@ namespace NGI {
 
 namespace {
 
-int wholePixel(float value) {
-	return (int)floorf(value + 0.5f);
-}
-
 // the ids of the objects are int16 here, those over 32767 wrap around
 PictureObject *findPicture(Scene *scene, int id) {
-	return scene->findPictureObjectById(static_cast<int16>(id), 0);
+	return scene->findPictureObjectById(id, 0);
 }
 
 } // End of anonymous namespace
 
-// The pictures one under the other, the first at (_x, _y), z -1001 (a part of OnShow and OnUpdate)
+// The pictures one under the other, the first at (_x, _y) (a part of OnShow and OnUpdate)
 void CreditsController::layoutPictures() {
 	for (uint i = 0; i < _pictures.size(); i++) {
 		float x;
 		float y;
 		if (i != 0) {
 			const PictureObject *previous = _pictures[i - 1];
-			x = (float)previous->getPosition().x;
-			y = (float)previous->getPosition().y + (float)previous->getSize().y;
+			x = previous->_x;
+			y = previous->_y + previous->getSizeF().y;
 		} else {
 			x = _x;
 			y = _y;
 		}
-		_pictures[i]->setPosition(Common::Point(wholePixel(x), wholePixel(y)));
-		_pictures[i]->_z = -1001;
+		// SetPos (11F648) with z -1001 keeps the z of the picture (0), between the paper and the frame
+		_pictures[i]->setPositionF(x, y);
 	}
 }
 
@@ -85,11 +81,11 @@ void CreditsController::onShow() {
 
 	float height = 0.0f;
 	for (PictureObject *picture : _pictures)
-		height += (float)picture->getSize().y;
+		height += picture->getSizeF().y;
 	_y = 459.0f;
 	_target = 600.0f - height;
 	_speed = -0.1f;
-	_x = 416.0f - (float)_pictures[0]->getSize().x * 0.5f;
+	_x = 416.0f - _pictures[0]->getSizeF().x * 0.5f;
 	layoutPictures();
 
 	findPicture(_scene, PIC_SC_TITLES_BGR_DN)->_flags |= 4;
@@ -129,7 +125,7 @@ void CreditsController::onUpdate(uint32 elapsed) {
 	}
 	_y += (float)elapsed * _speed;
 	const PictureObject *last = _pictures.back();
-	if ((float)last->getPosition().y + (float)last->getSize().y < 459.0f)
+	if (last->_y + last->getSizeF().y < 459.0f)
 		queueMainMenu();
 }
 
@@ -153,14 +149,14 @@ bool CreditsController::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CCreditsController::ExecuteUserCmd (199160)
 void CreditsController::executeUserCmd(Command *cmd, MessageQueue *queue) {
-	if (cmd->_messageName != "MOVE" && cmd->_messageName == "GOOUT")
+	if (cmd->getParamString("type", "") != "MOVE" && cmd->getParamString("type", "") == "GOOUT")
 		exitToMainMenu(true);
 }
 
 // CCreditsController::UpdateUserCmd (198AD4): MOVE waits while a picture is on the screen
 bool CreditsController::updateUserCmd(Command *cmd, uint32 elapsed) {
 	bool waiting = false;
-	if (cmd->_messageName == "MOVE") {
+	if (cmd->getParamString("type", "") == "MOVE") {
 		for (PictureObject *picture : _pictures) {
 			if (picture->isOnScreen(_scene))
 				waiting = true;
@@ -183,18 +179,16 @@ void CreditsController::queueMainMenu() {
 	Command *command = new Command(0, kCmdUser, 0, 0, 0, 0, 1, 0, 0, 0);
 	command->_excFlags |= 2;
 	if (_speed <= 0.0f) {
-		command->_messageName = "MOVE_FR_DN";
 		command->_args["type"] = "MOVE_FR_DN";
 		const PictureObject *last = _pictures.back();
-		command->_args["anchor"] = Common::String::format("%f", (float)last->getPosition().y + (float)last->getSize().y);
+		command->_args["anchor"] = Common::String::format("%f", last->_y + last->getSizeF().y);
 		command->_args["fast"] = fabsf(_speed) == 1.0f ? "1" : "0";
 	} else {
-		command->_messageName = "MOVE_FR_UP";
 		command->_args["type"] = "MOVE_FR_UP";
-		command->_args["anchor"] = Common::String::format("%f", (float)_pictures[0]->getPosition().y - 459.0f);
+		command->_args["anchor"] = Common::String::format("%f", _pictures[0]->_y - 459.0f);
 	}
 	_queue->addCommandToEnd(command);
-	_queue->_scene->runQueueObject(_queue, nullptr, 4);
+	_queue->_scene->runQueue(_queue, 4);
 }
 
 // CCreditsController::ExitToMainMenu (1990B0)

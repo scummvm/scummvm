@@ -15,8 +15,6 @@ ifdef ENABLE_AKALABETH
 MODULE_OBJS += \
 	ultima0/ultima0.o \
 	ultima0/console.o \
-	ultima0/events.o \
-	ultima0/messages.o \
 	ultima0/metaengine.o \
 	ultima0/music.o \
 	ultima0/data/data.o \
@@ -320,6 +318,107 @@ MODULE_OBJS += \
 	ultima4/views/view.o \
 	ultima4/metaengine.o \
 	ultima4/ultima4.o
+endif
+
+ifdef ENABLE_ULTIMA5
+MODULE_OBJS += \
+	ultima5/ultima5.o \
+	ultima5/audio/music.o \
+	ultima5/audio/sound.o \
+	ultima5/console.o \
+	ultima5/metaengine.o \
+	ultima5/data/data.o \
+	ultima5/data/inventory_data.o \
+	ultima5/data/location_map.o \
+	ultima5/data/location_tables.o \
+	ultima5/data/combat_data.o \
+	ultima5/data/dungeon_data.o \
+	ultima5/data/look_names.o \
+	ultima5/data/lzw.o \
+	ultima5/data/object_data.o \
+	ultima5/data/savegame.o \
+	ultima5/data/shop_data.o \
+	ultima5/data/shrine_data.o \
+	ultima5/data/spell_data.o \
+	ultima5/data/talk_data.o \
+	ultima5/data/talk_file.o \
+	ultima5/data/view_data.o \
+	ultima5/data/world_map.o \
+	ultima5/gfx/bit_image_file.o \
+	ultima5/gfx/charset.o \
+	ultima5/gfx/image_file.o \
+	ultima5/gfx/story_text.o \
+	ultima5/gfx/pixel_order.o \
+	ultima5/gfx/tile_animation.o \
+	ultima5/gfx/tileset.o \
+	ultima5/logic/actor_animation.o \
+	ultima5/logic/attack_logic.o \
+	ultima5/logic/camp_logic.o \
+	ultima5/logic/capture_logic.o \
+	ultima5/logic/combat_logic.o \
+	ultima5/logic/death_logic.o \
+	ultima5/logic/dungeon_items.o \
+	ultima5/logic/endgame_logic.o \
+	ultima5/logic/dungeon_logic.o \
+	ultima5/logic/monster_logic.o \
+	ultima5/logic/creation_logic.o \
+	ultima5/logic/inventory_logic.o \
+	ultima5/logic/location_logic.o \
+	ultima5/logic/npc_logic.o \
+	ultima5/logic/npc_movement.o \
+	ultima5/logic/object_items.o \
+	ultima5/logic/party_logic.o \
+	ultima5/logic/shop_inn.o \
+	ultima5/logic/shop_logic.o \
+	ultima5/logic/shop_tavern.o \
+	ultima5/logic/shrine_logic.o \
+	ultima5/logic/spell_logic.o \
+	ultima5/logic/shop_weapons.o \
+	ultima5/logic/talk_logic.o \
+	ultima5/logic/transfer_logic.o \
+	ultima5/logic/text_grid.o \
+	ultima5/logic/time_logic.o \
+	ultima5/logic/visibility_logic.o \
+	ultima5/logic/transport_logic.o \
+	ultima5/logic/use_logic.o \
+	ultima5/logic/word_wrap.o \
+	ultima5/logic/world_logic.o \
+	ultima5/views/acknowledgements.o \
+	ultima5/views/asset_viewer.o \
+	ultima5/views/create_character.o \
+	ultima5/views/game.o \
+	ultima5/views/interactions/interaction.o \
+	ultima5/views/interactions/attack.o \
+	ultima5/views/interactions/camp.o \
+	ultima5/views/interactions/capture.o \
+	ultima5/views/interactions/cast.o \
+	ultima5/views/dungeon_scene.o \
+	ultima5/views/interactions/combat.o \
+	ultima5/views/interactions/confront.o \
+	ultima5/views/interactions/death.o \
+	ultima5/views/interactions/dungeon_climb.o \
+	ultima5/views/interactions/dungeon_item.o \
+	ultima5/views/interactions/endgame.o \
+	ultima5/views/interactions/gem_view.o \
+	ultima5/views/interactions/leave_location.o \
+	ultima5/views/interactions/moongate.o \
+	ultima5/views/interactions/look.o \
+	ultima5/views/interactions/new_order.o \
+	ultima5/views/interactions/object_command.o \
+	ultima5/views/interactions/ready.o \
+	ultima5/views/interactions/shrine.o \
+	ultima5/views/interactions/troll_toll.o \
+	ultima5/views/interactions/yell.o \
+	ultima5/views/interactions/talk.o \
+	ultima5/views/interactions/use.o \
+	ultima5/views/interactions/ztats.o \
+	ultima5/views/introduction.o \
+	ultima5/views/message_log.o \
+	ultima5/views/title.o \
+	ultima5/views/title_base.o \
+	ultima5/views/title_demo.o \
+	ultima5/views/transfer_character.o \
+	ultima5/views/view.o
 endif
 
 ifdef ENABLE_ULTIMA6

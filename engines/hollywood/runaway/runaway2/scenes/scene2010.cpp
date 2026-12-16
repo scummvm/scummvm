@@ -1,0 +1,470 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/cutscene.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+namespace {
+
+const Hotspot kHotspots[] = {
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"DOORBELL", {1108, 519}, {985, 268}, 301, 302, 0, -1, 1, 2, "RING #"},
+	{"SHRUBBERY", {}, {222, 333}, 303, 304, 0, 0, 1, 2, nullptr},
+	{"ENVIRONMENTALISTS' CABIN", {30, 560}, {30, 560}, 305, 306, 0, -1, 4, 4, nullptr},
+	{"PATH TO THE SHELTER", {1900, 560}, {1900, 560}, 307, 308, 0, -1, 4, 4, nullptr},
+	{"FROZEN RIVER", {580, 680}, {580, 680}, 309, 310, 0, -1, 4, 4, nullptr},
+	{"GATE", {}, {1201, 303}, 311, 312, 0, 0, 1, 2, "OPEN #"},
+	{"PATHWAY", {}, {1215, 632}, 313, 314, 0, 0, 1, 4, nullptr},
+	{"CAMERA", {}, {1419, 116}, 315, 316, 0, 0, 1, 2, nullptr},
+};
+
+const ItemAction kItems[] = {
+	{kBottle, 2, 317, nullptr},
+	{kChainsaw, 6, 319, nullptr},
+	{kStick, 8, 318, nullptr},
+	{kChainsaw, 8, 318, nullptr},
+	{kAntlers, 8, 318, nullptr},
+	{kLeaf, 8, 318, nullptr},
+	{kChopsticks, 8, 318, nullptr},
+	{kSparkPlug, 8, 318, nullptr},
+	{kFirewood, 8, 318, nullptr},
+};
+
+const Response kResponses[] = {
+	{305, 14}, {309, 16}, {313, 19}, {316, 22}, {319, 25},
+};
+
+const Topic kTopics[] = {
+	{0, 0, 10, 0, 1, true, true},
+	{0, 1, 10, 0, 1, true, true},
+	{0, 2, 10, 1, 1, true, true},
+	{0, 3, 10, 2, 1, true, true},
+	{0, 4, 10, 3, 1, true, true},
+	{0, 5, 10, 4, 1, true, true},
+	{0, 6, 10, 5, 1, true, true},
+	{0, 7, 10, 6, 1, true, true},
+	{0, 8, 255, 7, 0, true, false},
+	{10, 0, 255, 8, 1, true, true},
+	{10, 1, 255, 9, 1, true, true},
+	{10, 2, 255, 10, 1, true, true},
+	{10, 3, 255, 11, 1, true, true},
+	{10, 4, 255, 12, 1, true, true},
+	{10, 5, 255, 13, 1, true, true},
+	{10, 6, 255, 14, 1, true, true},
+	{10, 7, 255, 15, 1, true, true},
+	{10, 8, 255, 7, 0, true, false},
+};
+
+bool performAction(RunawayEngine &vm, uint action) {
+	switch (action) {
+	case 301:
+		vm.say(10, vm.flag(kAteSushi) ? 2 : vm.randomVariant(2));
+		break;
+	case 302:
+		vm.say(11, vm.randomVariant(2));
+		if (vm.position().x < 991) {
+			vm.approach(903, 496, 1);
+			vm.animate(14, 0, 21);
+			vm.animate(6, 5, 12);
+			vm.animate(14, 22, 37);
+			vm.setPosition(903, 496, 1);
+		} else {
+			vm.approach(1108, 519, 7);
+			vm.animate(16, 0, 18);
+			vm.animate(6, 4, 12);
+			vm.animate(16, 19, 31);
+			vm.setPosition(1108, 519, 7);
+		}
+		vm.reply(3);
+		vm.converse();
+		break;
+	case 303:
+		vm.say(12, vm.randomVariant(2));
+		break;
+	case 304:
+		if (vm.randomVariant(10) < 7)
+			vm.say(13);
+		else
+			vm.sayGlobal(4);
+		break;
+	case 306:
+		vm.approach(30, 560, 0xff);
+		vm.goTo(2041);
+		break;
+	case 307:
+		vm.say(15, vm.flag(kAteSushi));
+		break;
+	case 308:
+		vm.approach(1900, 560, 0xff);
+		vm.goTo(2082);
+		break;
+	case 310:
+		vm.approach(580, 680, 0xff);
+		vm.goTo(2032);
+		break;
+	case 311: {
+		const uint choice = vm.randomVariant(5);
+		vm.say(17, choice < 2 ? choice : choice - 1);
+		break;
+	}
+	case 312: case 314: case 315: case 317:
+		vm.say(action - 294, vm.randomVariant(2));
+		break;
+	case 318:
+		vm.say(vm.randomVariant(2) ? 24 : 22);
+		break;
+	default:
+		return false;
+	}
+	return true;
+}
+
+} // End of anonymous namespace
+
+const Room kScene2010 = {
+	kSimonsHouse, 1924, 700, 36, {100, 0, 800, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	kTopics, ARRAYSIZE(kTopics), performAction
+};
+
+void RunawayEngine::enterSimonsHouse(uint entry) {
+	switch (entry) {
+	case 2010:
+		_position = Common::Point(1108, 519);
+		_facing = 7;
+		movie(11);
+		effect(43);
+		animate(16, 12, 31);
+		setPosition(1108, 519, 7);
+		reply(3);
+		say(2);
+		reply(3, 1);
+		say(2, 1);
+		reply(90, 1);
+		setPosition(1108, 519, 5);
+		reply(0, 2, 29);
+		say(2, 2);
+		approach(370, 484, 5);
+		say(2, 5);
+		animate(24, 13, 26);
+		reply(0, 3, 29);
+		animate(24, 37, 129);
+		animate(24, 167, 167);
+		reply(0, 4, 29);
+		animate(24, 130, 166, true);
+		say(2, 3);
+		animate(24, 167, 167);
+		reply(0, 5, 29);
+		animate(24, 94, 129, true);
+		reply(0, 6, 29);
+		animate(24, 178, 265);
+		say(2, 4);
+		animate(24, 266, 273);
+		goTo(2061);
+		break;
+	case 2011:
+		_position = Common::Point(30, 560);
+		_facing = 3;
+		approach(205, 560, 3);
+		break;
+	case 2012:
+		_position = Common::Point(799, 644);
+		_facing = 1;
+		approach(900, 565, 1);
+		break;
+	case 2013:
+		_position = Common::Point(1890, 560);
+		_facing = 5;
+		approach(1750, 550, 5);
+		break;
+	case 2014:
+		_position = Common::Point(1108, 519);
+		_facing = 7;
+		effect(31);
+		say(30);
+		animate(32, 35, 54);
+		animate(32, 0, 28);
+		animate(32, 29, 85, true);
+		reply(3, 1);
+		reply(30, 2, 29);
+		animate(32, 96, 97);
+		animate(32, 98, 146, true);
+		reply(30, 3);
+		animate(32, 147, 178, true);
+		say(30, 4);
+		animate(32, 179, 188, true);
+		reply(30, 5, 29);
+		movie(10);
+		movie(26);
+		goTo(2200);
+		break;
+	}
+}
+
+void RunawayEngine::advanceHouseCamera() {
+	// The camera sweeps the gate until Brian rings, then turns towards him.
+	const bool ringing = _animation == 6 || (_animation == 14 && _animationFrame >= 17) ||
+		(_animation == 16 && _animationFrame >= 15) ||
+		(_animation == 32 && _animationLast == 85 && _animationFrame >= 16);
+	if (ringing)
+		_npcHold = 1;
+	else if ((_entry == 2014 && _animation == 32 && _animationLast == 146) ||
+			(_entry != 2014 && !_dialogue && _commands.empty()))
+		_npcHold = 0;
+
+	if (_npcHold) {
+		if (_npcFrame == 51)
+			_audio.playEffect(32);
+		if (_npcFrame < 73)
+			++_npcFrame;
+	} else {
+		if (_npcFrame >= 43)
+			_npcDirection = -1;
+		else if (!_npcFrame)
+			_npcDirection = 1;
+		if (_npcFrame == 40 && _npcDirection < 0)
+			_audio.playEffect(31);
+		_npcFrame += _npcDirection;
+	}
+}
+
+void RunawayEngine::drawSimonsHouse() {
+	const uint anim = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const bool departure = _entry == 2014 && anim == 32;
+	// Joshua turns first. His walk restarts at frame 0 and skips the mouth poses at 86-95.
+	uint time = 0;
+	if (departure) {
+		if (_animationLast == 54)
+			time = frame - 34;
+		else
+			time = frame < 86 ? frame + 21 : frame + 11;
+	}
+	if (time < 53)
+		drawGraphic(8);
+	else
+		drawGraphic(34, time > 160 ? time - 160 : 0);
+
+	// Brian holds his hand still while the doorbell completes its own movement.
+	int bell = 0;
+	if (departure)
+		bell = 12 - ABS((int)time - 48);
+	else if (anim == 6)
+		bell = frame;
+	else if (anim == 14)
+		bell = frame <= 21 ? (int)frame - 17 : 33 - (int)frame;
+	else if (anim == 16 && _entry == 2010)
+		bell = 12 - ABS((int)frame - 27);
+	else if (anim == 16)
+		bell = frame <= 18 ? (int)frame - 15 : 30 - (int)frame;
+	drawGraphic(6, MAX(0, bell));
+	drawGraphic(_roomTime / 60 % 10 < 3 ? 10 : 12, _npcFrame);
+	if (departure) {
+		if (time < 53)
+			drawGraphic(16, time > 21 ? time - 21 : 0);
+		else
+			drawGraphic(30, time < 156 ? CLIP<int>((int)time - 121, 0, 14) : time - 141);
+		drawGraphic(32, frame == 85 && _speechColor == 29 && _speechIndex >= 0 ?
+			85 + _audio.mouth(_system->getMillis() - _speechStart) : frame);
+	} else if (anim == 6) {
+		if (_position.x < 991)
+			drawGraphic(14, 21);
+		else
+			drawGraphic(16, 18);
+	} else {
+		if (_entry == 2010 && anim == 24 && frame >= 178) {
+			// Both actors walk away in sync. Brian pauses for his last line.
+			const uint step = frame - 178;
+			uint brian = step <= 11 ? 0 : step - 11;
+			if (step >= 88)
+				brian = step + 16;
+			else if (step == 87)
+				brian = 67 + (_speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0);
+			else if (step >= 77)
+				brian = step == 86 ? 66 : 68;
+			drawGraphic(22, step);
+			drawGraphic(20, brian);
+			drawGraphic(24, frame);
+		} else {
+			if (_entry == 2010) {
+				uint joshua = anim == 24 ? frame : (_roomTime / 80) % 13;
+				if (_speechIndex >= 0 && _npcSpeaking && (joshua == 26 || joshua == 167))
+					joshua += _audio.mouth(_system->getMillis() - _speechStart);
+				drawGraphic(24, joshua);
+			} else if (_entry == 2014) {
+				drawGraphic(32, 35);
+			}
+			if (anim == 24)
+				drawBrian();
+			else
+				drawActor();
+		}
+	}
+	if (_position.y < 550)
+		drawGraphic(5);
+	drawGraphic(4, 0, 25 - _camera.x / 4);
+}
+
+#ifdef USE_BINK
+
+bool RunawayEngine::Cutscene::professorSimon() {
+	static const Face faces[] = {
+		{Common::Rect(384, 191, 417, 219), Common::Rect(399, 176, 410, 186), 12},
+		{Common::Rect(543, 201, 584, 231), Common::Rect(554, 188, 570, 199), 27},
+		{Common::Rect(838, 225, 970, 356), Common::Rect(877, 191, 908, 221), 12},
+		{Common::Rect(54, 263, 251, 392), Common::Rect(159, 213, 199, 255), 27},
+		{Common::Rect(452, 278, 596, 462), Common::Rect(455, 204, 573, 270), 29},
+		{Common::Rect(498, 267, 643, 465), Common::Rect(526, 205, 640, 266), 29},
+		{Common::Rect(367, 285, 599, 507), Common::Rect(418, 244, 556, 275), 27},
+		{Common::Rect(395, 293, 619, 505), Common::Rect(457, 245, 589, 285), 27},
+		{Common::Rect(336, 236, 583, 599), Common::Rect(344, 146, 541, 234), 29},
+		{Common::Rect(411, 239, 675, 599), Common::Rect(447, 128, 664, 238), 29},
+		{Common::Rect(130, 318, 403, 532), Common::Rect(305, 253, 343, 306), 27},
+		{Common::Rect(666, 305, 864, 505), Common::Rect(659, 230, 826, 304), 29},
+		{Common::Rect(194, 304, 218, 317), Common::Rect(185, 291, 209, 303), 28},
+		{Common::Rect(204, 292, 223, 312), Common::Rect(190, 294, 203, 303), 28},
+		{Common::Rect(282, 246, 308, 263), Common::Rect(281, 233, 305, 243), 28},
+		{Common::Rect(287, 243, 313, 259), Common::Rect(286, 233, 313, 241), 28},
+		{Common::Rect(481, 212, 511, 247), Common::Rect(), 29}
+	};
+	static const uint16 shots[] = {1, 1, 67, 67, 67, 133, 199, 265, 331, 397, 463, 463, 529, 540, 551, 562, 1};
+	_poses = faces;
+	auto speak = [&](uint line, uint pose) {
+		if (_clip != "B26.000" && !openMovie("B26.000"))
+			return false;
+		return closeUp(shots[pose], line, pose);
+	};
+	auto clip = [&](const char *name, uint first, uint last, const Cue *cues, uint count) {
+		if ((_clip != name && !openMovie(name)) || !play(first, last, cues, count))
+			return false;
+		waitLine();
+		return playing();
+	};
+
+	if (!openFaces("B26.000") || !openMovie("B26.001") || !play(1, 1))
+		return false;
+	say(4100);
+	for (uint i = 1; i <= 6; ++i)
+		say(4100 + i, i % 2 ? 27 : 29);
+	static const Cue arrival[] = {{2, 4107, 12}, {2, 4108, 27}};
+	if (!clip("B26.001", 2, 370, arrival, ARRAYSIZE(arrival)))
+		return false;
+	music(7, 128);
+	say(4109, 27);
+
+	for (uint i = 0; i <= 4; ++i) {
+		if (!speak(4200 + i, 3 + i % 2))
+			return false;
+	}
+	if (!speak(4205, 6) || !speak(4206, 8) || !clip("B26.002", 1, 8, nullptr, 0) ||
+			!speak(4207, 9) || !speak(4208, 6))
+		return false;
+	startLine(4209, 29);
+	if (!clip("B26.003", 1, 8, nullptr, 0) || !clip("B26.004", 1, 72, nullptr, 0) ||
+			!speak(4210, 7) || !speak(4211, 8))
+		return false;
+	startLine(4212, 27);
+	if (!clip("B26.005", 1, 100, nullptr, 0) || !clip("B26.002", 1, 8, nullptr, 0) ||
+			!speak(4213, 9) || !speak(4214, 7))
+		return false;
+	say(4215, 29);
+	if (!speak(4216, 16) || !speak(4217, 0) || !speak(4300, 1) || !speak(4301, 6))
+		return false;
+	startLine(4302, 29);
+	if (!clip("B26.003", 1, 8, nullptr, 0) || !speak(4303, 7))
+		return false;
+	startLine(4304, 27);
+	if (!clip("B26.006", 1, 59, nullptr, 0))
+		return false;
+	static const byte discussion[] = {2, 3, 4, 10, 11, 10};
+	for (uint i = 0; i < ARRAYSIZE(discussion); ++i) {
+		if (!speak(4305 + i, discussion[i]))
+			return false;
+	}
+	startLine(4311, 27);
+	if (!clip("B26.005", 1, 41, nullptr, 0) || !speak(4312, 2) || !speak(4313, 2) ||
+			!speak(4314, 3) || !speak(4315, 2) || !speak(4316, 4) ||
+			!clip("B26.001", 371, 378, nullptr, 0) || !speak(4317, 5))
+		return false;
+
+	static const Cue explanation[] = {
+		{380, 4318, 29}, {424, 4400, 12}, {432, 4401, 27}, {441, 4402, 27},
+		{477, 4403, 12}, {477, 4404, 29}, {485, 4405, 27}, {2135, 4500, 38}
+	};
+	static const Cue flashback[] = {{2415, 4501, 12}, {2663, 4502, 38}};
+	static const Cue returnToHouse[] = {
+		{2909, 4503, 38}, {3162, 4600, 12}, {3208, 4601, 12}, {3208, 4602, 27}, {3208, 4603, 29}
+	};
+	if (!clip("B26.001", 379, 2214, explanation, ARRAYSIZE(explanation)) ||
+			!clip("B26.007", 1, 140, nullptr, 0) || !clip("B26.001", 2215, 2783, flashback, ARRAYSIZE(flashback)) ||
+			!clip("B26.007", 1, 140, nullptr, 0) || !clip("B26.001", 2784, 3556, returnToHouse, ARRAYSIZE(returnToHouse)))
+		return false;
+	if (!speak(4700, 1) || !speak(4701, 0) || !speak(4702, 8) || !clip("B26.006", 1, 59, nullptr, 0) ||
+			!speak(4703, 8) || !clip("B26.002", 1, 8, nullptr, 0) || !speak(4704, 9))
+		return false;
+	say(4705);
+	if (!play(199, 199))
+		return false;
+	say(4706);
+	if (!speak(4707, 6) || !speak(4708, 2) || !speak(4709, 6))
+		return false;
+	say(4710);
+
+	static const Cue computer[] = {{3594, 4711, 12}, {3658, 4712, 29}};
+	static const Cue reply[] = {{1, 4801, 27}, {1, 4802, 29}};
+	if (!clip("B26.001", 3557, 3712, computer, ARRAYSIZE(computer)))
+		return false;
+	say(4800);
+	if (!clip("I18.001", 1, 195, reply, ARRAYSIZE(reply)) || !speak(4900, 10) || !speak(4901, 11))
+		return false;
+
+	music(14, 128);
+	static const Cue call[] = {
+		{2, 5000, 28}, {2, 5001, 36}, {2, 5002, 28}, {2, 5003, 36}, {2, 5004, 28}, {2, 5005, 36}
+	};
+	static const Cue visitors[] = {
+		{3714, 5100, 27}, {3714, 5101, 29}, {3714, 5102, 27},
+		{4064, 6000, 20}, {4064, 6001, 34}, {4064, 6002, 20}, {4064, 6003, 34}
+	};
+	if (!clip("B26.008", 1, 750, call, ARRAYSIZE(call)) ||
+			!clip("B26.001", 3713, 4427, visitors, ARRAYSIZE(visitors)) || !speak(6004, 12))
+		return false;
+	say(6005, 20);
+	if (!clip("B26.001", 4428, 4448, nullptr, 0) || !speak(6006, 13))
+		return false;
+	startLine(6007, 17);
+	if (!clip("B26.001", 4449, 4492, nullptr, 0) || !speak(6008, 14) ||
+			!clip("B26.001", 4493, 4508, nullptr, 0) || !speak(6009, 15))
+		return false;
+	static const Cue departure[] = {
+		{4571, 6100, 28}, {4718, 6101, 17}, {4718, 6102, 28}, {4998, 6103, 28},
+		{5167, 6200, 27}, {5167, 6201, 12}, {5167, 6202, 27}, {5167, 6203, 12},
+		{5167, 6204, 27}, {5535, 6205, 29}, {5535, 6206, 12}
+	};
+	return clip("B26.001", 4509, 5805, departure, ARRAYSIZE(departure));
+}
+
+#endif
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

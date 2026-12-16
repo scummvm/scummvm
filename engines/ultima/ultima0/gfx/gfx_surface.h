@@ -19,39 +19,30 @@
  *
  */
 
-#ifndef ULTIMA0_GFX_SURFACE_H
-#define ULTIMA0_GFX_SURFACE_H
+#ifndef ULTIMA0_GFX_GFX_SURFACE_H
+#define ULTIMA0_GFX_GFX_SURFACE_H
 
-#include "graphics/font.h"
-#include "graphics/managed_surface.h"
-#include "ultima/ultima0/gfx/font.h"
+#include "graphics/views/gfx_surface.h"
 
 namespace Ultima {
 namespace Ultima0 {
 namespace Gfx {
 
-class GfxSurface : public Graphics::ManagedSurface {
-private:
-	Common::Point _textPos;
-	byte _textColor = C_TEXT_DEFAULT;
-
-	void newLine();
-
+/**
+ * Surface that treats control characters in strings as color changes
+ */
+class GfxSurface : public Graphics::Views::GfxSurface {
 public:
-	GfxSurface() : Graphics::ManagedSurface() {}
-	GfxSurface(Graphics::ManagedSurface &surf, const Common::Rect &bounds) : Graphics::ManagedSurface(surf, bounds) {}
+	GfxSurface() : Graphics::Views::GfxSurface() {}
+	GfxSurface(const Graphics::Views::GfxSurface &surf) : Graphics::Views::GfxSurface(surf) {}
+	GfxSurface(Graphics::ManagedSurface &surf, const Common::Rect &bounds) : Graphics::Views::GfxSurface(surf, bounds) {}
 
-	/**
-	 * Write some text to the surface
-	 */
+	using Graphics::Views::GfxSurface::writeString;
+
 	void writeString(const Common::Point &pt, const Common::String &str,
 		Graphics::TextAlign align = Graphics::kTextAlignLeft);
-	void writeString(const Common::String &str, Graphics::TextAlign align = Graphics::kTextAlignLeft);
-	void writeChar(uint32 chr);
-
-	void setTextPos(const Common::Point &pt);
-	byte setColor(byte color);
-	byte setColor(byte r, byte g, byte b);
+	void writeString(const Common::String &str,
+		Graphics::TextAlign align = Graphics::kTextAlignLeft);
 };
 
 } // namespace Gfx

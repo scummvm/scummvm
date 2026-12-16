@@ -45,7 +45,7 @@ void setScene(int sceneId, int entranceId) {
 
 // CStateManager::GetState(object) == the state
 bool hasState(const char *object, const char *state) {
-	return g_ngi->getStateId(object) == g_ngi->getStateValue(object, state);
+	return g_ngi->getState(object) == state;
 }
 
 } // End of anonymous namespace
@@ -347,18 +347,21 @@ void MapWindowController::setScroll(float x, float y) {
 	_scrollX = x;
 	_scene->_x = x;
 	_scene->_y = y;
-	if (_scene->hasWidescreenBars())
+	if (g_ngi->_render._widescreen)
 		return;
 
-	const float margin = g_ngi->_wideOfs;
-	if (_scene->_x < margin)
-		_scene->_x = margin;
-	if (_scene->_y < 0.0f)
-		_scene->_y = 0.0f;
-	if (_scene->_x > (float)(_scene->_dims.x - g_ngi->gameWidth()) - margin)
-		_scene->_x = (float)(_scene->_dims.x - g_ngi->gameWidth()) - margin;
-	if (_scene->_y > (float)(_scene->_dims.y - g_ngi->_backgroundSurface.h))
-		_scene->_y = (float)(_scene->_dims.y - g_ngi->_backgroundSurface.h);
+	const Render &render = g_ngi->_render;
+	if (_scene->_x < render._offsetX)
+		_scene->_x = render._offsetX;
+	if (_scene->_y < render._offsetY)
+		_scene->_y = render._offsetY;
+	// the sizes are converted as unsigned, as the original does
+	const float maxX = static_cast<float>(static_cast<uint32>(_scene->_dims.x - render._width)) - render._offsetX;
+	if (_scene->_x > maxX)
+		_scene->_x = maxX;
+	const float maxY = static_cast<float>(static_cast<uint32>(_scene->_dims.y - render._height)) - render._offsetY;
+	if (_scene->_y > maxY)
+		_scene->_y = maxY;
 }
 
 // CMapWindow::CheckTutorial (1570D4)
@@ -402,25 +405,22 @@ void MapWindowController::onShow() {
 	PictureObject *current = getCurrentScene();
 	if (current) {
 		// the scroll puts the picture of the scene below into the middle of the screen
-		const Common::Point position = current->getPosition();
-		const Common::Point size = current->getSize();
-		const float scrollX = (position.x + size.x * 0.5f) - (float)(g_ngi->gameWidth() >> 1);
-		const float scrollY = (position.y + size.y * 0.5f) - (float)(g_ngi->_backgroundSurface.h >> 1);
+		const float positionX = current->_x;
+		const float positionY = current->_y;
+		const Vector2 size = current->getSizeF();
+		const float scrollX = (positionX + size.x * 0.5f) - (float)(g_ngi->gameWidth() >> 1);
+		const float scrollY = (positionY + size.y * 0.5f) - (float)(g_ngi->_render._height >> 1);
 		setScroll(scrollX, scrollY);
 
-		// PIC_MAP_I02 and PIC_MAP_I01 (1 pixel higher) mark the scene below
+		// PIC_MAP_I02 and PIC_MAP_I01 (1 pixel higher) mark the scene below, SetPos keeps their z
 		_marker = _scene->findPictureObjectById(PIC_MAP_I02, 0);
-		const float markerX = (position.x + size.x * 0.5f) - _marker->getSize().x * 0.5f;
-		const float markerY = ((position.y + size.y) - _marker->getSize().y * 0.5f) - 24.0f;
-		_marker->setPosition(Common::Point(markerX, markerY));
-		_marker->_z = -1001;
+		Vector2 markerSize = _marker->getSizeF();
+		_marker->setPositionF((positionX + size.x * 0.5f) - markerSize.x * 0.5f, ((positionY + size.y) - markerSize.y * 0.5f) - 24.0f);
 		_marker->_flags |= 4;
 
 		_marker = _scene->findPictureObjectById(PIC_MAP_I01, 0);
-		const float secondX = (position.x + size.x * 0.5f) - _marker->getSize().x * 0.5f;
-		const float secondY = (((position.y + size.y) - _marker->getSize().y * 0.5f) - 24.0f) - 1.0f;
-		_marker->setPosition(Common::Point(secondX, secondY));
-		_marker->_z = -1001;
+		markerSize = _marker->getSizeF();
+		_marker->setPositionF((positionX + size.x * 0.5f) - markerSize.x * 0.5f, (((positionY + size.y) - markerSize.y * 0.5f) - 24.0f) - 1.0f);
 		_marker->_flags |= 4;
 	}
 	_hitObject = nullptr;
@@ -459,10 +459,12 @@ void MapWindowController::onUpdate(uint32 elapsed) {
 			_touchX = _touchX - x;
 		if (y < 0.0f)
 			_touchY = previousTouchY - y;
-		if (x > (float)(_scene->_dims.x - g_ngi->gameWidth()))
-			_touchX = ((_touchX + (float)_scene->_dims.x) - (float)g_ngi->gameWidth()) - x;
-		if (y > (float)(_scene->_dims.y - g_ngi->_backgroundSurface.h))
-			_touchY = ((_touchY + (float)_scene->_dims.y) - (float)g_ngi->_backgroundSurface.h) - y;
+		// the sizes are converted as unsigned, as the original does
+		const Render &render = g_ngi->_render;
+		if (x > static_cast<float>(static_cast<uint32>(_scene->_dims.x - render._width)))
+			_touchX = ((_touchX + static_cast<float>(_scene->_dims.x)) - static_cast<float>(static_cast<uint32>(render._width))) - x;
+		if (y > static_cast<float>(static_cast<uint32>(_scene->_dims.y - render._height)))
+			_touchY = ((_touchY + static_cast<float>(_scene->_dims.y)) - static_cast<float>(static_cast<uint32>(render._height))) - y;
 		setScroll(x, y);
 	}
 
@@ -482,47 +484,43 @@ void MapWindowController::onUpdate(uint32 elapsed) {
 // CMapWindow::OnRender (156490): 5 pixel frame around the picture under the finger, the stop sign
 void MapWindowController::onRender(Common::Point scroll) {
 	if (_hitObject && getSceneId(_hitObject->_id) != 0) {
-		const Common::Point position = _hitObject->getPosition();
-		const float left = position.x;
-		const float top = position.y;
-		const float right = (left + _hitObject->getSize().x) - 5.0f;
-		const float bottom = (top + _hitObject->getSize().y) - 5.0f;
+		const float left = _hitObject->_x;
+		const float top = _hitObject->_y;
+		const float right = (left + _hitObject->getSizeF().x) - 5.0f;
+		const float bottom = (top + _hitObject->getSizeF().y) - 5.0f;
 
+		// SetPos (11F648) with z -1001 keeps the z of the selection
 		// the top
-		_selection->setPosition(Common::Point(left, top));
-		_selection->_z = -1001;
-		_selection->_scaleX = (right - left) / _selection->getSize().x;
-		_selection->_scaleY = 5.0f / _selection->getSize().y;
+		_selection->setPositionF(left, top);
+		_selection->_scaleX = (right - left) / _selection->getSizeF().x;
+		_selection->_scaleY = 5.0f / _selection->getSizeF().y;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
 		_selection->_scaleY = 1.0f;
 
 		// the right side
-		_selection->setPosition(Common::Point(right, top));
-		_selection->_z = -1001;
-		const float rightScaleX = 5.0f / _selection->getSize().x;
-		const float height = _hitObject->getSize().y;
-		_selection->_scaleY = height / _selection->getSize().y;
+		_selection->setPositionF(right, top);
+		const float rightScaleX = 5.0f / _selection->getSizeF().x;
+		const float height = _hitObject->getSizeF().y;
+		_selection->_scaleY = height / _selection->getSizeF().y;
 		_selection->_scaleX = rightScaleX;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
 		_selection->_scaleY = 1.0f;
 
 		// the bottom
-		_selection->setPosition(Common::Point(left, bottom));
-		_selection->_z = -1001;
-		_selection->_scaleX = (right - left) / _selection->getSize().x;
-		_selection->_scaleY = 5.0f / _selection->getSize().y;
+		_selection->setPositionF(left, bottom);
+		_selection->_scaleX = (right - left) / _selection->getSizeF().x;
+		_selection->_scaleY = 5.0f / _selection->getSizeF().y;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
 		_selection->_scaleY = 1.0f;
 
 		// the left side
-		_selection->setPosition(Common::Point(left, top));
-		_selection->_z = -1001;
-		const float leftScaleX = 5.0f / _selection->getSize().x;
-		const float leftHeight = _hitObject->getSize().y;
-		_selection->_scaleY = leftHeight / _selection->getSize().y;
+		_selection->setPositionF(left, top);
+		const float leftScaleX = 5.0f / _selection->getSizeF().x;
+		const float leftHeight = _hitObject->getSizeF().y;
+		_selection->_scaleY = leftHeight / _selection->getSizeF().y;
 		_selection->_scaleX = leftScaleX;
 		_selection->render(scroll);
 		_selection->_scaleX = 1.0f;
@@ -552,7 +550,7 @@ void MapWindowController::onMessage(const Common::String &message, const Common:
 
 // CMapWindow::GetCursorType (1578A8): the hand over the picture of a scene that can be entered
 int MapWindowController::getCursorType(float x, float y) {
-	GameObject *hit = g_ngi->_inputController->getHitObject();
+	VisibleObject *hit = g_ngi->_inputController->getHitObject();
 	if (hit && getSceneId(hit->_id) != 0 && !g_ngi->_map->isDontEnter(hit->_id))
 		return 1;
 	return -1;
@@ -608,13 +606,15 @@ bool MapWindowController::onTouchesUp(uint32 id, float x, float y) {
 
 	CursorController *cursor = g_ngi->_inputController;
 	if (ABS(_touchX - cursor->_hotScreenX) < 6.0f && ABS(_touchY - cursor->_hotScreenY) < 6.0f) {
-		GameObject *hit = cursor->getHitObject();
+		VisibleObject *hit = cursor->getHitObject();
 		if (hit && !g_ngi->_map->isDontEnter(hit->_id)) {
 			const int sceneId = getSceneId(hit->_id);
 			const int entranceId = getEntrId(hit->_id);
 			if (sceneId == 0 || sceneId == g_ngi->getSceneInStack(0)->_sceneId) {
 				g_ngi->popScene();
 			} else {
+				if (g_ngi->_gameVersion >= 201611) // 1.0.4 162B0C
+					g_ngi->onStartQueue(0, g_ngi->getSceneInStack(0)->_sceneId);
 				setScene(sceneId, entranceId);
 				_tutorial = "AFTER_TUTORIAL_USE_MAP";
 			}

@@ -37,11 +37,12 @@ static bool writeCatalog(const char *fileName, const PoMessageEntryList &catalog
 	PoMessageList keys;
 	for (int i = 0; i < catalog.size(); ++i) {
 		const PoMessageEntry *entry = catalog.entry(i);
-		if (!entry->msgctxt || strlen(entry->msgctxt) > 0xffff || strlen(entry->msgstr) > 0xffff || keys.findIndex(entry->msgctxt) >= 0) {
+		const char *key = entry->msgctxt ? entry->msgctxt : entry->msgid;
+		if (!*key || strlen(key) > 0xffff || strlen(entry->msgstr) > 0xffff || keys.findIndex(key) >= 0) {
 			fprintf(stderr, "Invalid Runaway text entry: %s\n", entry->msgid);
 			return false;
 		}
-		keys.insert(entry->msgctxt);
+		keys.insert(key);
 	}
 
 	FILE *file = fopen(fileName, "wb");
@@ -55,11 +56,12 @@ static bool writeCatalog(const char *fileName, const PoMessageEntryList &catalog
 	writeUint16LE(file, catalog.size());
 	for (int i = 0; i < catalog.size(); ++i) {
 		const PoMessageEntry *entry = catalog.entry(i);
-		const size_t keySize = strlen(entry->msgctxt);
+		const char *key = entry->msgctxt ? entry->msgctxt : entry->msgid;
+		const size_t keySize = strlen(key);
 		const size_t textSize = strlen(entry->msgstr);
 		writeUint16LE(file, keySize);
 		writeUint16LE(file, textSize);
-		fwrite(entry->msgctxt, 1, keySize, file);
+		fwrite(key, 1, keySize, file);
 		fwrite(entry->msgstr, 1, textSize, file);
 	}
 	const bool success = !ferror(file);

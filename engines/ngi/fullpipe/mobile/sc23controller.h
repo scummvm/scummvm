@@ -32,13 +32,12 @@ namespace NGI {
 
 class Sc23MiniController;
 
-/** CSc23Controller (calendar, giraffe, kiss); sceneHandler23 runs the scene until wired */
+/** CSc23Controller (calendar, giraffe, kiss) */
 class Sc23Controller : public FPController {
 public:
 	explicit Sc23Controller(int sceneId);
 	~Sc23Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
@@ -87,7 +86,6 @@ public:
 	explicit Sc23MiniController(int sceneId);
 	~Sc23MiniController() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

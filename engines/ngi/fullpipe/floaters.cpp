@@ -29,6 +29,8 @@
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/catalog.h"
+#include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/xmlnode.h"
 
 namespace NGI {
 
@@ -56,6 +58,8 @@ void FlyPack::init(GameVar *var) {
 			++idx;
 			sub = sub->_nextVarObj;
 		}
+		// the region that hitTest reads (CFlyPack::Init 1508A8 adds the points to its CRegion)
+		_idleRegion->create();
 	}
 
 	sub = varFliers->getSubVarByName("flyIdlePath");
@@ -69,8 +73,8 @@ void FlyPack::init(GameVar *var) {
 		while (sub) {
 			FloaterArray1 &f = _idlePoints[idx];
 
-			f.val1 = sub->_subVars->_value.intValue;
-			f.targetX = sub->_subVars->_nextVarObj->_value.intValue;
+			f.x = sub->_subVars->_value.intValue;
+			f.y = sub->_subVars->_nextVarObj->_value.intValue;
 
 			++idx;
 			sub = sub->_nextVarObj;
@@ -78,58 +82,132 @@ void FlyPack::init(GameVar *var) {
 	}
 }
 
-void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
-	const bool android = g_ngi->_gameVersion >= 201509; // millisecond timers, see CFlyPack::OnUpdate
-	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_FLY, -1));
-	if (android)
-		ani->_copyId = ++_flyCounter;
+// CFlyPack::Init (1508A8): FLIES of the scene in data.xml
+void FlyPack::init(const XmlNode &node, Scene *scene) {
+	_scene = scene;
+	_region.reset();
+	_idlePoints.clear();
+	_flies.clear();
 
-	if (android) {
-		ani->setStatic(ST_FLY_FLY);
-		ani->setCenterF((float)x, (float)y);
-	} else {
-		ani->_statics = ani->getStatic(ST_FLY_FLY);
-		ani->_movement = nullptr;
-		ani->setPos(x, y);
+	if (!node.checkChild("FLIES"))
+		return;
+	const XmlNode &flies = node.child("FLIES");
+
+	if (flies.checkChild("FlyIdleRegion")) {
+		const XmlNode &region = flies.child("FlyIdleRegion");
+		_region.reset(new Region());
+		for (uint i = 0; i < region.childCount(); i++) {
+			if (region[i].name() == "POINT")
+				_region->addPoint(region[i].attrFloat("x", 0.0f), region[i].attrFloat("y", 0.0f));
+		}
 	}
+
+	if (flies.checkChild("FlyPoints")) {
+		const XmlNode &path = flies.child("FlyPoints");
+		for (uint i = 0; i < path.childCount(); i++) {
+			if (path[i].name() != "POINT")
+				continue;
+			FloaterArray1 point;
+			point.x = path[i].attrFloat("x", 0.0f);
+			point.y = path[i].attrFloat("y", 0.0f);
+			_idlePoints.push_back(point);
+		}
+	}
+}
+
+// 2^-31, the factor of lrand48() in the original
+static const float kInverseRand = 1.0f / 2147483648.0f;
+
+// the double of the original code from its two words
+static double doubleFromWords(uint32 hi, uint32 lo) {
+	const uint64 bits = ((uint64)hi << 32) | lo;
+	double value;
+	memcpy(&value, &bits, sizeof(value));
+	return value;
+}
+
+void FlyPack::addFly(Scene *sc, int x, int y, int priority, int flags) {
+	if (g_ngi->_gameVersion >= 201501) {
+		addFlyAndroid(x, y, priority, flags);
+		return;
+	}
+
+	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectByCopy(ANI_FLY));
+	ani->setCurStatics(ani->getStatic(ST_FLY_FLY));
+	ani->setCurMovement(nullptr);
+	ani->setPos(x, y);
 	ani->_flags |= 4;
 	ani->_z = priority;
 
-	sc->addAni(ani, 1);
+	sc->addStaticAni(ani, 1);
 
 	ani->startMovement(MV_FLY_FLY, 0, -1);
 
 	int nummoves;
 
-	if (ani->_movement->_currMovement)
-		nummoves = ani->_movement->_currMovement->_phases.size();
+	if (ani->currMovement()->_currMovement)
+		nummoves = ani->currMovement()->_currMovement->_phases.size();
 	else
-		nummoves = ani->_movement->_phases.size();
+		nummoves = ani->currMovement()->_phases.size();
 
-	if (android)
-		ani->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1), true, false); // CAniObject::SetCurFrame (F0C76)
-	else
-		ani->_movement->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
+	ani->currMovement()->setCurFrame(g_ngi->_rnd.getRandomNumber(nummoves - 1));
 
 	_flies.push_back(GutlFly());
 	GutlFly &arr2 = _flies.back();
 	arr2.ani = ani;
-	arr2.maxSpeed = android ? 0.4 : 15.0; // pixels per millisecond on Android, per tick on Windows
+	arr2.maxSpeed = 15.0;
 	arr2.targetY = y;
 	arr2.y = y;
 	arr2.targetX = x;
 	arr2.x = x;
 	arr2.flags = flags;
+}
 
-	if (android)
-		g_ngi->_catalogManager->unlockItem("ANI_FLY");
+// CFlyPack::AddFly (1506E8): the scene is the first one of the stack, not the caller's
+void FlyPack::addFlyAndroid(int x, int y, int priority, int flags) {
+	_scene = g_ngi->getSceneInStack(0);
+	AniObject *ani = new AniObject(g_ngi->findScene(SC_COMMON)->findAniObjectByCopy(ANI_FLY));
+	ani->_copyId = ++_flyCounter;
+
+	ani->setStatic(ST_FLY_FLY, false);
+	ani->setCenterF((float)x, (float)y);
+	ani->_flags |= 4;
+	ani->_z = priority;
+
+	_scene->addAni(ani, true);
+
+	ani->startMovement(MV_FLY_FLY, 0, -1);
+
+	int nummoves;
+
+	if (ani->currMovement()->_currMovement)
+		nummoves = ani->currMovement()->_currMovement->_phases.size();
+	else
+		nummoves = ani->currMovement()->_phases.size();
+
+	// the int product wraps as shipped: only 0 or 1 come out
+	ani->setCurFrame(((uint32)nummoves * random31()) >> 31, true, false); // CAniObject::SetCurFrame (F0C76)
+
+	_flies.push_back(GutlFly());
+	GutlFly &arr2 = _flies.back();
+	arr2.ani = ani;
+	arr2.maxSpeed = doubleFromWords(0x3FD99999, 0xA0000000);
+	arr2.targetY = (float)y;
+	arr2.y = (float)y;
+	arr2.targetX = (float)x;
+	arr2.x = (float)x;
+	arr2.flags = flags;
+
+	g_ngi->_catalogManager->unlockItem("ANI_FLY");
 }
 
 void FlyPack::onUpdate(uint32 elapsed) {
-	// CFlyPack::OnUpdate runs on milliseconds: idle time and step scale with the frame time,
-	// 83 ms per Windows tick (16600 = 200 * 83, 1660 = 20 * 83)
-	const bool android = g_ngi->_gameVersion >= 201509; // millisecond timers, see CFlyPack::OnUpdate
-	const double minSpeed = android ? 0.02 : 2.0;
+	if (g_ngi->_gameVersion >= 201501) {
+		onUpdateAndroid(elapsed);
+		return;
+	}
+
+	const double minSpeed = 2.0;
 
 	for (uint i = 0; i < _flies.size(); ++i) {
 		GutlFly &a2 = _flies[i];
@@ -142,9 +220,8 @@ void FlyPack::onUpdate(uint32 elapsed) {
 				int dx = a2.targetX - a2.x;
 				double dst = sqrt((double)(dy * dy + dx * dx));
 				double at = atan2((double)dy, (double)dx);
-				const double step = android ? a2.speed * elapsed : a2.speed;
-				int newX = (int)(cos(at) * step);
-				int newY = (int)(sin(at) * step);
+				int newX = (int)(cos(at) * a2.speed);
+				int newY = (int)(sin(at) * a2.speed);
 
 				if (dst < a2.speed) {
 					newX = a2.targetX - a2.x;
@@ -171,8 +248,7 @@ void FlyPack::onUpdate(uint32 elapsed) {
 				if (a2.x == a2.targetX && a2.y == a2.targetY) {
 					a2.speed = 0.0;
 
-					a2.idleTicks = android ? g_ngi->_rnd.getRandomNumber(32767) * 16600 / 32767 + 1660 :
-							g_ngi->_rnd.getRandomNumber(200) + 20;
+					a2.idleTicks = g_ngi->_rnd.getRandomNumber(200) + 20;
 
 					if (a2.flags & 1) {
 						g_ngi->_currentScene->removeAni(a2.ani);
@@ -199,8 +275,8 @@ void FlyPack::onUpdate(uint32 elapsed) {
 					if (a2.flags & 2) {
 						int idx1 = g_ngi->_rnd.getRandomNumber(_idlePoints.size() - 1);
 
-						a2.targetX = _idlePoints[idx1].val1;
-						a2.targetY = _idlePoints[idx1].targetX;
+						a2.targetX = _idlePoints[idx1].x;
+						a2.targetY = _idlePoints[idx1].y;
 					} else {
 						if (!_idleRegion)
 							error("FlyPack::onUpdate(): empty fliers region");
@@ -229,14 +305,14 @@ void FlyPack::onUpdate(uint32 elapsed) {
 				}
 			}
 		} else {
-			a2.idleTicks -= android ? elapsed : 1;
+			a2.idleTicks -= 1;
 		}
 
-		if (!a2.ani->_movement && a2.ani->_statics->_staticsId == ST_FLY_FLY) {
-			if (!a2.val15) {
+		if (!a2.ani->currMovement() && a2.ani->currStatics()->_id == ST_FLY_FLY) {
+			if (!a2.soundPlayed) {
 				g_ngi->playSound(SND_CMN_060, 1);
 
-				a2.val15 = 1;
+				a2.soundPlayed = 1;
 			}
 
 			a2.ani->startMovement(MV_FLY_FLY, 0, -1);
@@ -244,7 +320,129 @@ void FlyPack::onUpdate(uint32 elapsed) {
 	}
 }
 
+// CFlyPack::OnUpdate (150040)
+void FlyPack::onUpdateAndroid(uint32 elapsed) {
+	const double minSpeed = doubleFromWords(0x3F947AE1, 0x47AE147B);
+
+	for (uint i = 0; i < _flies.size(); ++i) {
+		GutlFly &fly = _flies[i];
+		if (fly.idleTicks > 0) {
+			fly.idleTicks -= elapsed;
+		} else if (fly.x == fly.targetX && fly.y == fly.targetY) {
+			if ((fly.flags & 4) && fly.countdown <= 0) {
+				fly.flags |= 1;
+				fly.targetX = fly.exitX;
+				fly.targetY = fly.exitY;
+			} else {
+				if (fly.flags & 2) {
+					// the int product wraps as shipped: the index is 0 or 1
+					const uint idx = ((uint32)(random31() * (uint32)_idlePoints.size())) >> 31;
+					if (idx < _idlePoints.size()) { // the original reads past the vector otherwise
+						fly.targetX = _idlePoints[idx].x;
+						fly.targetY = _idlePoints[idx].y;
+					}
+				} else if (_region) {
+					// the original writes the box and the destination to the log here (CLogger level 4)
+					const float rx = (_region->_left + ((_region->_right - _region->_left) * (float)random31()) * kInverseRand);
+					const int destX = (int)rx;
+					const float ry = (_region->_top + ((_region->_bottom - _region->_top) * (float)random31()) * kInverseRand);
+					const int destY = (int)ry;
+					const float px = (float)destX;
+					const float py = (float)destY;
+					bool taken = false;
+
+					if (_region->ptInRegion(px, py)) {
+						const float dx = fly.targetX - px;
+						const float dy = fly.targetY - py;
+						const double dst = sqrt((double)(dx * dx + dy * dy));
+
+						taken = dst < 300.0 || !_region->ptInRegion(fly.x, fly.y);
+					}
+					if (taken) {
+						fly.targetX = px;
+						fly.targetY = py;
+					}
+				}
+
+				g_ngi->playSound(SND_CMN_061, 0);
+
+				if (fly.flags & 4)
+					fly.countdown--;
+			}
+		} else {
+			if (fly.speed < minSpeed)
+				fly.speed = minSpeed;
+
+			const float dx = fly.targetX - fly.x;
+			const float dy = fly.targetY - fly.y;
+			const double dst = sqrtf(dx * dx + dy * dy);
+			const double angle = atan2f(fly.targetY - fly.y, fly.targetX - fly.x);
+			const double speed = fly.speed;
+			int stepX;
+			int stepY;
+
+			if (speed > dst) {
+				stepX = (int)(fly.targetX - fly.x);
+				stepY = (int)(fly.targetY - fly.y);
+			} else {
+				const double scaled = speed * (double)elapsed;
+				stepX = (int)(scaled * cos(angle));
+				stepY = (int)(scaled * sin(angle));
+			}
+
+			if (dst > 30.0) {
+				fly.speed = speed + speed * 0.5;
+				if (fly.speed > fly.maxSpeed)
+					fly.speed = fly.maxSpeed;
+			} else if (dst < 30.0) {
+				fly.speed = speed - speed * 0.5;
+				if (fly.speed < minSpeed)
+					fly.speed = minSpeed;
+			}
+
+			fly.x += (float)stepX;
+			fly.y += (float)stepY;
+
+			Vector2 center = fly.ani->getCenterF();
+			center.x += (float)stepX;
+			center.y += (float)stepY;
+			fly.ani->setCenterF(center.x, center.y);
+
+			if (fly.x == fly.targetX && fly.y == fly.targetY) {
+				fly.speed = 0.0;
+				fly.idleTicks = (int)(((float)random31() * 16600.0f) * kInverseRand + 1660.0f);
+
+				if (fly.flags & 1) {
+					_scene->removeAni(fly.ani);
+					delete fly.ani;
+					_flies.remove_at(i);
+					i--;
+
+					if (_flies.empty())
+						g_ngi->stopAllSoundInstances(SND_CMN_060);
+					continue;
+				}
+			}
+		}
+
+		GutlFly &now = _flies[i];
+		if (!now.ani->currMovement() && now.ani->currStatics()->_id == ST_FLY_FLY) {
+			if (!now.soundPlayed) {
+				g_ngi->playSound(SND_CMN_060, 1);
+				now.soundPlayed = 1;
+			}
+
+			now.ani->startMovement(MV_FLY_FLY, 0, -1);
+		}
+	}
+}
+
 void FlyPack::deleteAllFlies() {
+	if (g_ngi->_gameVersion >= 201501) {
+		deleteAllFliesAndroid();
+		return;
+	}
+
 	for (uint i = 0; i < _flies.size(); i++) {
 		GutlFly &a2 = _flies[i];
 		g_ngi->_currentScene->removeAni(a2.ani);
@@ -252,6 +450,19 @@ void FlyPack::deleteAllFlies() {
 	}
 
 	_flies.clear();
+
+	g_ngi->stopAllSoundInstances(SND_CMN_060);
+}
+
+// CFlyPack::DeleteAllFlies (14FFFC): the flies leave the scene they were added to
+void FlyPack::deleteAllFliesAndroid() {
+	for (uint i = 0; i < _flies.size(); i++) {
+		_scene->removeAni(_flies[i].ani);
+		delete _flies[i].ani;
+	}
+
+	_flies.clear();
+	_flyCounter = 0;
 
 	g_ngi->stopAllSoundInstances(SND_CMN_060);
 }

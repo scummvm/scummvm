@@ -28,11 +28,15 @@
 #include "common/str.h"
 #include "common/str-array.h"
 
+#include "ngi/gobject.h"
+
 namespace Common {
 class Serializer;
 }
 
 namespace NGI {
+
+class XmlNode;
 
 // A chapter of the 2015 revision (CChapter, data/chapter.xml): dialog texts, catalog characters
 class Chapter {
@@ -48,21 +52,32 @@ public:
 	const Common::String &getTextId() const { return _isStart ? _startTextId : _finishTextId; }
 	bool isFinal() const { return _id == "CHAPTER_FINAL"; }
 
+	// CChapter::Init and LoadParam: the CHAPTER node of chapter.xml
+	void init(const XmlNode &node);
+	void loadParam(const XmlNode &node);
+
 	// CChapter::EnableChapterCharacters: ENABLE_CHARACTER for every character in the current scene
 	void enableChapterCharacters();
+	/** CChapter::GetXmlData (147624), SetXmlData (147764) */
+	void getXmlData(Common::String &text) const;
+	void setXmlData(const XmlNode &node);
 	void syncGame(Common::Serializer &s);
 };
 
 // CChapterManager
-class ChapterManager {
+class ChapterManager : public GObject {
 public:
 	ChapterManager();
-	~ChapterManager();
+	~ChapterManager() override;
 
 	// CChapterManager::Init: known chapters only reload their count (CChapter::LoadParam)
 	bool init(const Common::Path &path);
 	void clear();
-	void cleanXml();
+	void cleanXml() override;
+	/** CChapterManager::GetSavePath (147F60), GetXmlData (147698), SetXmlData (14777C) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 
 	Chapter *findChapter(const Common::String &id) const;
 	Chapter *findChapter(int number) const;
@@ -77,7 +92,8 @@ public:
 	void syncGame(Common::Serializer &s);
 
 private:
-	Common::Path _path;
+	friend struct XmlCheck;
+
 	Common::Array<Chapter *> _chapters;
 	int _activeChapter = 0;
 	uint32 _timeStart = 0; // start of the chapter (analytics of the original: time spent)

@@ -76,8 +76,6 @@ void Sc29Controller::cleanXml() {
 
 // CSc29Controller::CanSwipeMan (18C9E2): not while the hero rides, nor while the arcade runs
 bool Sc29Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::canSwipeMan(x, y);
 	if (_manIsRiding)
 		return false;
 	return !_arcadeIsOn;
@@ -87,7 +85,7 @@ bool Sc29Controller::canSwipeMan(float x, float y) {
 bool Sc29Controller::doJump() {
 	AniObject *man = hero();
 	bool result;
-	if (!man->_movement || man->_lastMovementId == MV_MAN29_RUN || man->_lastMovementId == MV_MAN29_STANDUP) {
+	if (!man->currMovement() || man->_lastMovementId == MV_MAN29_RUN || man->_lastMovementId == MV_MAN29_STANDUP) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 jump at %d", g_system->getMillis(), (int)_manX);
 		result = true;
 		_rideBackEnabled = false;
@@ -108,7 +106,7 @@ bool Sc29Controller::doJump() {
 bool Sc29Controller::doBend() {
 	AniObject *man = hero();
 	bool result;
-	if (!man->_movement || man->_lastMovementId == MV_MAN29_RUN || man->_lastMovementId == MV_MAN29_STANDUP) {
+	if (!man->currMovement() || man->_lastMovementId == MV_MAN29_RUN || man->_lastMovementId == MV_MAN29_STANDUP) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 bend at %d", g_system->getMillis(), (int)_manX);
 		result = true;
 		_rideBackEnabled = false;
@@ -137,13 +135,13 @@ void Sc29Controller::tryShoot() {
 		return;
 	if (!(_manX < 1310.0f))
 		return;
-	if (random31() > 0x3FFFFFFF && !_shooter1->_movement && _shooter1->_statics->_staticsId == ST_STR1_RIGHT) {
+	if (random31() > 0x3FFFFFFF && !_shooter1->currMovement() && _shooter1->currStatics()->_id == ST_STR1_RIGHT) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 shooter 1 shoots, hero at %d", g_system->getMillis(), (int)_manX);
 		_shooter1->startMovement(MV_STR1_SHOOT, 0, -1);
 		_shootCountdown = 0;
 		return;
 	}
-	if (!_shooter2->_movement && _shooter2->_statics->_staticsId == ST_STR2_RIGHT && (_shooter2->_flags & 4)) {
+	if (!_shooter2->currMovement() && _shooter2->currStatics()->_id == ST_STR2_RIGHT && (_shooter2->_flags & 4)) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 shooter 2 shoots, hero at %d", g_system->getMillis(), (int)_manX);
 		_shooter2->startMovement(MV_STR2_SHOOT, 0, -1);
 		_shootCountdown = 0;
@@ -152,7 +150,7 @@ void Sc29Controller::tryShoot() {
 
 // CSc29Controller::HitAssGreen (18CC1C)
 void Sc29Controller::hitAssGreen() {
-	if (_ass->_statics->_staticsId == ST_ASS_NORM) {
+	if (_ass->currStatics()->_id == ST_ASS_NORM) {
 		_ass->setStatic(ST_ASS_NORM, false);
 		_ass->startMovement(MV_ASS_HITGREEN, 0, -1);
 	}
@@ -160,7 +158,7 @@ void Sc29Controller::hitAssGreen() {
 
 // CSc29Controller::HitAssRed (18CC60)
 void Sc29Controller::hitAssRed() {
-	if (_ass->_statics->_staticsId == ST_ASS_NORM) {
+	if (_ass->currStatics()->_id == ST_ASS_NORM) {
 		_ass->setStatic(ST_ASS_NORM, false);
 		_ass->startMovement(MV_ASS_HITRED, 0, -1);
 	}
@@ -175,7 +173,7 @@ bool Sc29Controller::hitsManRed(AniObject *ani, int maxX) {
 		return false;
 	AniObject *man = hero();
 	// (id & ~4) != MV_MAN29_BEND: neither the bend (2091) nor the run (2095)
-	if (man->_movement && (man->_lastMovementId & ~4) != MV_MAN29_BEND &&
+	if (man->currMovement() && (man->_lastMovementId & ~4) != MV_MAN29_BEND &&
 			(man->_lastMovementId != MV_MAN29_JUMP || (man->getCurFrame() > 2 && man->getCurFrame() <= 6)))
 		return false;
 	return _arcadeIsOn;
@@ -189,7 +187,7 @@ bool Sc29Controller::hitsManGreen(AniObject *ani, int maxX) {
 	if ((x >= _manX + 40.0f || x <= _manX + 10.0f) && (x < _manX + 40.0f || (float)maxX > (_manX + 25.0f) + _manSpeed))
 		return false;
 	AniObject *man = hero();
-	if (man->_movement) {
+	if (man->currMovement()) {
 		const int id = man->_lastMovementId;
 		if (id != MV_MAN29_JUMP && id != MV_MAN29_RUN && (id != MV_MAN29_BEND || (man->getCurFrame() > 0 && man->getCurFrame() <= 5)))
 			return false;
@@ -207,48 +205,48 @@ void Sc29Controller::checkTutorial() {
 	}
 }
 
-// CSc29Controller::UpdateButtons (18CEE8): GUI positions are integers, the step fraction is lost
+// CSc29Controller::UpdateButtons (18CEE8)
 void Sc29Controller::updateButtons(uint32 elapsed) {
-	const float margin = 0.0f + (float)g_ngi->_wideOfs;
-	if (_arcadeIsOn && g_ngi->getStateId(sO_LeftPipe_29) != g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened)) {
-		if (_arrowDown->_visible) {
-			const float x = (float)_arrowDown->_pos.x;
+	const float margin = g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	if (_arcadeIsOn && g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
+		if (_arrowDown->isVisible()) {
+			const float x = _arrowDown->_pos.x;
 			if (x >= 50.0f - margin)
-				_arrowDown->setPos(Common::Point((int)(50.0f - margin), 495));
+				_arrowDown->setPos(50.0f - margin, 495);
 			else
-				_arrowDown->setPos(Common::Point((int)(x + (float)elapsed * 0.15f), 495));
+				_arrowDown->setPos(x + (float)elapsed * 0.15f, 495);
 		} else {
-			const float width = (float)_arrowDown->_size.x;
+			const float width = _arrowDown->_size.x;
 			const float x = -width - 50.0f;
-			_arrowDown->setPos(Common::Point((int)(x - margin), 495));
+			_arrowDown->setPos(x - margin, 495);
 			_arrowDown->show();
 		}
 		const int screenWidth = g_ngi->gameWidth(); // CRender +36
-		if (!_arrowUp->_visible) {
-			_arrowUp->setPos(Common::Point((int)(margin + ((float)screenWidth + 50.0f)), 495));
+		if (!_arrowUp->isVisible()) {
+			_arrowUp->setPos(margin + ((float)screenWidth + 50.0f), 495);
 			_arrowUp->show();
 			return;
 		}
-		const float width = (float)_arrowUp->_size.x;
-		const float x = (float)_arrowUp->_pos.x;
+		const float width = _arrowUp->_size.x;
+		const float x = _arrowUp->_pos.x;
 		const float target = ((float)screenWidth - width) - 50.0f;
 		if (x <= margin + target)
-			_arrowUp->setPos(Common::Point((int)(margin + target), 495));
+			_arrowUp->setPos(margin + target, 495);
 		else
-			_arrowUp->setPos(Common::Point((int)(x - (float)elapsed * 0.15f), 495));
+			_arrowUp->setPos(x - (float)elapsed * 0.15f, 495);
 	} else {
-		if (_arrowDown->_visible) {
-			const float width = (float)_arrowDown->_size.x;
-			const float x = (float)_arrowDown->_pos.x;
-			_arrowDown->setPos(Common::Point((int)(x - (float)elapsed * 0.15f), 495));
-			if ((float)_arrowDown->_pos.x < -width - margin)
+		if (_arrowDown->isVisible()) {
+			const float width = _arrowDown->_size.x;
+			const float x = _arrowDown->_pos.x;
+			_arrowDown->setPos(x - (float)elapsed * 0.15f, 495);
+			if (_arrowDown->_pos.x < -width - margin)
 				_arrowDown->hide();
 		}
-		if (_arrowUp->_visible) {
-			const float x = (float)_arrowUp->_pos.x;
+		if (_arrowUp->isVisible()) {
+			const float x = _arrowUp->_pos.x;
 			const int screenWidth = g_ngi->gameWidth();
-			_arrowUp->setPos(Common::Point((int)(x + (float)elapsed * 0.15f), 495));
-			if ((float)_arrowUp->_pos.x > margin + (float)screenWidth)
+			_arrowUp->setPos(x + (float)elapsed * 0.15f, 495);
+			if (_arrowUp->_pos.x > margin + (float)screenWidth)
 				_arrowUp->hide();
 		}
 	}
@@ -288,7 +286,7 @@ void Sc29Controller::doJumpfromR() {
 // CSc29Controller::UpdateManRideRight (18D374)
 void Sc29Controller::updateManRideRight() {
 	AniObject *man = hero();
-	if (man->_statics->_staticsId == ST_MAN29_RUNR) {
+	if (man->currStatics()->_id == ST_MAN29_RUNR) {
 		if (_manX <= 1436.0f) {
 			_shootDelay = (int)(_shootDelayMin + ((_shootDelayMax - _shootDelayMin) * (1310.0f - _manX)) / 959.0f);
 			if (!_manIsHit && !man->getMessageQueue()) {
@@ -326,7 +324,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD1), 0, 0);
 					queue->getCommandByIndex(0)->setParamFloat("x", _manX + 350.0f);
 					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-					if (!_scene->runQueueObject(queue, nullptr, 4))
+					if (!_scene->runQueue(queue, 4))
 						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 					_bearders[i]._walking = true;
 					_bearders[i]._counter = 0;
@@ -334,7 +332,7 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD2), 0, 0);
 					queue->getCommandByIndex(0)->setParamFloat("x", _manX - 200.0f);
 					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-					if (!_scene->runQueueObject(queue, nullptr, 4))
+					if (!_scene->runQueue(queue, 4))
 						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 					_bearders[i]._walking = true;
 					_bearders[i]._counter = 0;
@@ -348,28 +346,28 @@ void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
 		const Vector2 center = ani->getCenterF();
 		float x = center.x;
 		const float y = center.y;
-		if (!ani->_movement && ani->_statics->_staticsId == ST_BRDCMN_RIGHT) {
+		if (!ani->currMovement() && ani->currStatics()->_id == ST_BRDCMN_RIGHT) {
 			x = x - (float)elapsed * 0.092f;
 			if ((x - _manX) < 100.0f || !_arcadeIsOn) {
 				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT1), 0, 0);
 				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-				if (!_scene->runQueueObject(queue, nullptr, 4))
+				if (!_scene->runQueue(queue, 4))
 					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 				_bearders[i]._walking = false;
 				_bearders[i]._counter = 0;
 			}
 		}
-		if (!_bearders[i]._ani->_movement && _bearders[i]._ani->_statics->_staticsId == ST_BRDCMN_GOR)
+		if (!_bearders[i]._ani->currMovement() && _bearders[i]._ani->currStatics()->_id == ST_BRDCMN_GOR)
 			_bearders[i]._ani->startMovement(MV_BRDCMN_GOR, 0, -1);
 		ani = _bearders[i]._ani;
-		if (ani->_movement && ani->_lastMovementId == MV_BRDCMN_GOR) {
+		if (ani->currMovement() && ani->_lastMovementId == MV_BRDCMN_GOR) {
 			const float manX = _manX;
 			x = x - (float)elapsed * 0.048f;
 			if ((manX - x) < 60.0f || (x - manX) < -260.0f || !_arcadeIsOn) {
 				ani->setStatic(ST_BRDCMN_RIGHT, false);
 				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT2), 0, 0);
 				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
-				if (!_scene->runQueueObject(queue, nullptr, 4))
+				if (!_scene->runQueue(queue, 4))
 					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
 				_bearders[i]._walking = false;
 				_bearders[i]._counter = 0;
@@ -386,8 +384,6 @@ void Sc29Controller::calcScore() {
 
 // CSc29Controller::CanShowHelp (18D948): not while the arcade interface is shown
 bool Sc29Controller::canShowHelp() {
-	if (!controllerRunsSceneLogic())
-		return FPController::canShowHelp();
 	return g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden;
 }
 
@@ -400,10 +396,10 @@ void Sc29Controller::doJumptoL() {
 	if (!_scene->runQueue(QU_SC29_MANTO_L, 2))
 		warning("sc29::DoJumptoL: m_scene->RunQueue() returned false!");
 	_arcadeIsOn = true;
-	if (g_ngi->getStateId(sO_LeftPipe_29) != g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened)) {
+	if (g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
 		g_ngi->_hintManager->showHint(_scene, 0, 0);
 		g_ngi->_hintManager->setHideCondition(_scene, 0);
-		// CFPController::FlurryArcadeStart (the analytics event of the start of the arcade) is not ported
+		flurryArcadeStart("ANI_PORTER");
 		if (g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden) {
 			g_ngi->arcadeInterface().init(155.0f, -100.0f, 64.0f, 0.0f, 7, 0, true);
 			g_ngi->arcadeInterface().scrollIn();
@@ -413,7 +409,7 @@ void Sc29Controller::doJumptoL() {
 
 // CSc29Controller::TryEscapeShooters (18DAC0)
 void Sc29Controller::tryEscapeShooters() {
-	if (!_shooter1->_movement && !_shooter2->_movement && _shooter1->_statics->_staticsId == ST_STR1_RIGHT) {
+	if (!_shooter1->currMovement() && !_shooter2->currMovement() && _shooter1->currStatics()->_id == ST_STR1_RIGHT) {
 		debugC(1, kDebugInfo, "INFO t %u SC29 the hero escapes the shooters", g_system->getMillis());
 		_shootCountdown = 0;
 		_shooter1->setStatic(ST_STR1_STAND, false);
@@ -451,7 +447,7 @@ void Sc29Controller::onClickPorter() {
 		_manX = center.x;
 		_manY = center.y;
 		if (fabsf(351.0f - _manX) <= 3.0f && fabsf(443.0f - _manY) <= 3.0f) {
-			if (!man->_movement && man->_statics->_staticsId == ST_MAN_RIGHT && !(man->_flags & 8)) {
+			if (!man->currMovement() && man->getStaticsId() == ST_MAN_RIGHT && !(man->_flags & 8)) {
 				doJumptoL();
 				return;
 			}
@@ -466,7 +462,7 @@ void Sc29Controller::onClickPorter() {
 		_manX = center.x;
 		_manY = center.y;
 		if (fabsf(1582.0f - _manX) <= 3.0f && fabsf(445.0f - _manY) <= 3.0f) {
-			if (!man->_movement && man->_statics->_staticsId == ST_MAN_RIGHT && (man->_flags & 8)) {
+			if (!man->currMovement() && man->getStaticsId() == ST_MAN_RIGHT && (man->_flags & 8)) {
 				doJumptoR();
 				return;
 			}
@@ -572,16 +568,12 @@ void Sc29Controller::doWinArcadeNow() {
 		_scene->runQueue(QU_SC29_ESCAPE, 2);
 	}
 	_manSpeed = _manSpeed * 4.0f;
-	g_ngi->setState(sO_LeftPipe_29, g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened));
-	g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, 1);
+	g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
+	g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, kExitShown);
 }
 
 // CSc29Controller::SkipArcade (18E700): the skip button of the arcade interface
 void Sc29Controller::skipArcade() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::skipArcade();
-		return;
-	}
 	g_ngi->arcadeInterface().scrollOut();
 	doWinArcadeNow();
 	// CFPController::FlurryArcadeSkip (the analytics event) is not ported
@@ -695,17 +687,13 @@ void Sc29Controller::readSettingsXml() {
 // CSc29Controller::OnShow (18EDDC)
 void Sc29Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_taskManager->activateTask("FIND_EXIT_PORTER_SC29");
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-	}
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("FIND_EXIT_PORTER_SC29");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_manSpeed = 0.024f;
 	_shootDelayMin = 2075.0f;
@@ -719,11 +707,11 @@ void Sc29Controller::onShow() {
 	_ass = _scene->findAniObjectById(ANI_ASS, 0);
 	if (!_arrowUp)
 		_arrowUp = _scene->_guiManager->getElement("BTN_ARROW_UP");
-	if (_arrowUp->_visible)
+	if (_arrowUp->isVisible())
 		_arrowUp->hide();
 	if (!_arrowDown)
 		_arrowDown = _scene->_guiManager->getElement("BTN_ARROW_DOWN");
-	if (_arrowDown->_visible)
+	if (_arrowDown->isVisible())
 		_arrowDown->hide();
 
 	_greenBalls.clear();
@@ -766,20 +754,16 @@ void Sc29Controller::onShow() {
 
 // CSc29Controller::OnHide (18F0C8)
 void Sc29Controller::onHide() {
-	if (controllerRunsSceneLogic()) {
-		setSaving(true);
-		// the analytics event of a lost arcade is not ported
-		removeCopies();
-		g_ngi->_hintManager->hideHint(_scene);
-	}
+	setSaving(true);
+	// the analytics event of a lost arcade is not ported
+	removeCopies();
+	g_ngi->_hintManager->hideHint(_scene);
 	FPController::onHide();
 }
 
 // CSc29Controller::OnKeyUp (18F234): cheat keys, W wins the arcade, Q skips it
 void Sc29Controller::onKeyUp(uint32 key) {
 	FPController::onKeyUp(key);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (key == 87) {
 		if (_reachedFarRight)
 			doWinArcadeNow();
@@ -790,8 +774,6 @@ void Sc29Controller::onKeyUp(uint32 key) {
 
 // CSc29Controller::GetCursorType (18F264)
 int Sc29Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (g_ngi->_inputController->isObjectHit(ANI_PORTER))
 		return 1;
 	if (g_ngi->_inputController->isObjectHit(PIC_SC29_LTRUBA))
@@ -801,10 +783,6 @@ int Sc29Controller::getCursorType(float x, float y) {
 
 // CSc29Controller::OnUpdate (18F2A4)
 void Sc29Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	// with a dialog over the scene and the hit queue running, the hero gives the position
 	if (g_ngi->_sceneStack.size() > 1) {
@@ -816,11 +794,11 @@ void Sc29Controller::onUpdate(uint32 elapsed) {
 	}
 	updateShellFlight(elapsed);
 	updateButtons(elapsed);
-	if (!_porter->_movement)
+	if (!_porter->currMovement())
 		_porter->startMovement(MV_PTR_MOVEFAST, 0, -1);
 	if (_manIsRiding)
 		updateManRide();
-	else if (_arcadeIsOn && !hero()->_movement)
+	else if (_arcadeIsOn && !hero()->currMovement())
 		updateManRideRight();
 	if (_reachedFarRight)
 		updateManPosition(elapsed);
@@ -840,9 +818,7 @@ bool Sc29Controller::onMouseLKeyDown(uint32 id, float x, float y) {
 // CSc29Controller::OnMouseLKeyUp (18F394)
 bool Sc29Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyUp(id, x, y);
-	if (!controllerRunsSceneLogic())
-		return result;
-	if (!result && !_manIsRiding && !_arcadeIsOn && _porter->hit((int)x, (int)y))
+	if (!result && !_manIsRiding && !_arcadeIsOn && _porter->visibleHit(x, y))
 		onClickPorter();
 	return result;
 }
@@ -854,10 +830,6 @@ bool Sc29Controller::onMouseRKeyUp(uint32 id, float x, float y) {
 
 // CSc29Controller::OnMessage (18F3E8): the first message is tested alone, also goes to the base
 void Sc29Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC29_ENABLEPORTER") {
 		_reachedFarRight = true;
 		_rideBackEnabled = false;
@@ -912,8 +884,8 @@ void Sc29Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC29_STOP_HITQUEUE") {
 		_hitQueue = nullptr;
 	} else if (message == "MSG_SC29_ENDARCADE") {
-		g_ngi->setState(sO_LeftPipe_29, g_ngi->getStateValue(sO_LeftPipe_29, sO_IsOpened));
-		g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, 1);
+		g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
+		g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, kExitShown);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}
@@ -922,8 +894,6 @@ void Sc29Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc29Controller::OnGuiEvent (18F6CC): the arrow buttons jump and bend while the arcade runs
 void Sc29Controller::onGuiEvent(const Common::String &id, const Common::String &event) {
 	FPController::onGuiEvent(id, event);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (event == "press") {
 		if (id == "BTN_ARROW_UP") {
 			if (_arcadeIsOn)
@@ -937,10 +907,6 @@ void Sc29Controller::onGuiEvent(const Common::String &id, const Common::String &
 
 // CSc29Controller::UpdateScroll (18F770)
 void Sc29Controller::updateScroll() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::updateScroll();
-		return;
-	}
 	if (_arcadeIsOn) {
 		const float cameraX = (float)_scene->_x;
 		const float right = cameraX + (float)g_ngi->gameWidth(); // CRender +36

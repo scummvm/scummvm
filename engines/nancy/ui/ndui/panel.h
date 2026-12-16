@@ -84,6 +84,23 @@ public:
 	// Whether saved games keep what was done to the panel and its controls
 	void setSavesState(bool savesState) { _savesState = savesState; }
 
+	// Nancy19: the scene whose script made the panel, which takes it down along
+	// with itself
+	void setOwner(const void *owner) { _owner = owner; }
+	const void *getOwner() const { return _owner; }
+
+	// Nancy19: a panel made by a scene goes where its records go, in the
+	// viewport and scaled along with the game, e.g. the password box of
+	// Nancy21 scene 4899. Set before the panel is placed.
+	void setInViewport() { _isInViewport = true; setNativeResolution(false); }
+	bool isInViewport() const { return _isInViewport; }
+
+	// Nancy19: the z a script gave the panel. Panels with a higher z are drawn
+	// over the others and get the input first; panels with the same z keep the
+	// order they were created in.
+	double getScriptZ() const { return _scriptZ; }
+	void setScriptZ(double z) { _scriptZ = z; }
+
 	bool hasControl(const Common::String &name) const;
 
 	// Nancy19: a panel that doesn't capture clicks only takes the mouse over its controls
@@ -132,6 +149,9 @@ public:
 	// Places the visible controls one after another, when the panel asks for it
 	void arrangeControls();
 
+	// The fonts have changed size: controls as tall as their text get refitted
+	void refitText();
+
 	void uncheckRadioGroup(const Common::String &group);
 	int getCheckedRadioIndex(const Common::String &group) const;
 
@@ -158,6 +178,9 @@ private:
 	bool _isPlaced = false;
 	bool _savesState = true;
 	bool _capturesClicks = true;
+	const void *_owner = nullptr;
+	bool _isInViewport = false;
+	double _scriptZ = 0.0;
 	ObjectFactory *_objectFactory = nullptr;
 	const INVD::Item *_newItem = nullptr;	// the item whose button is being made
 

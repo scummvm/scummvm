@@ -69,6 +69,18 @@ bool XSheet::load(const Common::String &name) {
 		tree.graphic.setVisible(false);
 		tree.graphic.registerGraphics();
 
+		// From Nancy20 on, a part without a frame number shows the frame of its
+		// movie with the number of the XSheet's frame, so it stops along with the
+		// rest: the head of Leela in Nancy21 scene 1200 has twice the frames
+		if (g_nancy->getGameType() >= kGameTypeNancy20) {
+			const int32 lastMovieFrame = MAX<int32>(0, tree.player.getFrameCount() - 1);
+			for (uint frame = 0; frame < tree.frames.size(); ++frame) {
+				if (tree.frames[frame] == kFreeRunning) {
+					tree.frames[frame] = MIN<int32>(frame, lastMovieFrame);
+				}
+			}
+		}
+
 		showMovieFrame(tree, (tree.frames.empty() || isTreeFreeRunning(tree)) ? 0 : tree.frames[0]);
 	}
 
@@ -97,11 +109,19 @@ bool XSheet::isTreeFreeRunning(const Tree &tree) const {
 	return _frame < tree.frames.size() && tree.frames[_frame] == kFreeRunning;
 }
 
-// The movies are padded to a multiple of 16 pixels; the picture itself is as
-// large as the place it goes to
+// The movies are padded to a multiple of 16 pixels, and are cut down to the
+// place they go to. A smaller movie isn't stretched to fill it: the body of
+// Poole in Nancy20 scene 1159 is narrower than its place, under his head.
 void XSheet::drawTree(Tree &tree, const Graphics::Surface &frame) {
 	const Common::Rect picture(MIN<int>(frame.w, tree.dest.width()), MIN<int>(frame.h, tree.dest.height()));
 	GraphicsManager::copyToManaged(frame.getSubArea(picture), tree.graphic._drawSurface);
+
+	Common::Rect screenPosition = picture;
+	screenPosition.moveTo(tree.dest.left, tree.dest.top);
+	if (tree.graphic.getScreenPositionRaw() != screenPosition) {
+		tree.graphic.moveTo(screenPosition);
+	}
+
 	tree.graphic.setNeedsRedraw(true);
 }
 

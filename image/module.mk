@@ -43,6 +43,14 @@ MODULE_OBJS += \
 	codecs/mpeg.o
 endif
 
+ifdef USE_MPEG4
+MODULE_OBJS += codecs/mpeg4.o codecs/mpeg4data.o
+else
+ifdef USE_MSMPEG4
+MODULE_OBJS += codecs/mpeg4data.o
+endif
+endif
+
 ifdef USE_MSMPEG4
 MODULE_OBJS += \
 	codecs/msmpeg4.o

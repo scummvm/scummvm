@@ -47,6 +47,9 @@ void EclipseEngine::initCPC() {
 	_soundIndexTimeout = 5;
 	_soundIndexForceEndGame = 5;
 	_soundIndexCrushed = 5;
+
+	// The player moves as in the ZX Spectrum release, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(isEclipse2(), false);
 }
 
 byte kCPCPaletteEclipseTitleData[4][3] = {

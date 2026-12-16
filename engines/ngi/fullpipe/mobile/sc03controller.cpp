@@ -40,6 +40,7 @@
 #include "ngi/fullpipe/lift.h"
 #include "ngi/fullpipe/objectnames.h"
 #include "ngi/fullpipe/mobile/sc03controller.h"
+#include "ngi/fullpipe/mobile/statemanager.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/tutorialmanager.h"
@@ -56,21 +57,21 @@ void Sc03Controller::cleanXml() {
 	resetEggs();
 }
 
-// CStateManager::GetObjStatePtr("Проглоченные яйца") and the three eggs' logic states (ENUMSTATES)
+// CStateManager::GetObjStatePtr("Проглоченные яйца") and the three eggs' logic states
 void Sc03Controller::findEggStates() {
-	GameVar *object = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs);
-	GameVar *states = object->getSubVarByName("ENUMSTATES");
-	_egg1 = states->getSubVarByName(sO_Egg1);
-	_egg2 = states->getSubVarByName(sO_Egg2);
-	_egg3 = states->getSubVarByName(sO_Egg3);
+	StateManager &states = *g_ngi->_stateManager;
+	const ObjState *eggs = states.getObjStatePtr(sO_GulpedEggs);
+	_egg1 = states.getLogicStatePtr(eggs, sO_Egg1);
+	_egg2 = states.getLogicStatePtr(eggs, sO_Egg2);
+	_egg3 = states.getLogicStatePtr(eggs, sO_Egg3);
 }
 
 // CSc03Controller::ResetEggs (163C40)
 void Sc03Controller::resetEggs() {
 	findEggStates();
-	_egg1->_value.intValue = 0;
-	_egg2->_value.intValue = 0;
-	_egg3->_value.intValue = 0;
+	_egg1->_value = 0;
+	_egg2->_value = 0;
+	_egg3->_value = 0;
 }
 
 // CSc03Controller::OnSceneInit (16427C): the font of the hint
@@ -80,11 +81,10 @@ void Sc03Controller::onSceneInit() {
 }
 
 // CSc03Controller::OnShow (164300): after the base: tasks visited, margins and offsets, objects and
-// swallowed-egg states found, lift set up (the Windows-derived code does it in scene03_initScene)
+// swallowed-egg states found, lift set up
 void Sc03Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic())
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginX = 300;
 	_marginY = 200;
 	_offsetX = 400;
@@ -94,8 +94,6 @@ void Sc03Controller::onShow() {
 	_hintTime = -1;
 	_hintText.clear();
 	findEggStates();
-	if (!controllerRunsSceneLogic())
-		return;
 	g_ngi->lift().enableButton(sO_Level2, 23073);
 	g_ngi->lift().initLift(_scene, hero(), QU_SC3_ENTERLIFT, QU_SC3_EXITLIFT);
 }
@@ -108,8 +106,6 @@ bool Sc03Controller::isInventoryEnabled() {
 // CSc03Controller::OnUpdate (164764): hint timer runs while the tutorials are over, up to 4 s
 void Sc03Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_hintTime != -1 && g_ngi->_tutorialManager->isTutorialCompleted()) {
 		const uint32 time = elapsed + _hintTime;
 		if (time <= 3999)
@@ -119,28 +115,21 @@ void Sc03Controller::onUpdate(uint32 elapsed) {
 	}
 }
 
-// CSc03Controller::OnRender (16479C): a text cloud at a fixed place (the hint is kept in
-// scene03_showEatenHint while the Windows-derived code runs the scene)
+// CSc03Controller::OnRender (16479C): a text cloud at a fixed place
 void Sc03Controller::onRender(Common::Point scroll) {
 	FPController::onRender(scroll);
-	const bool own = controllerRunsSceneLogic();
-	const int time = own ? _hintTime : g_vars->scene03_hintTimer;
-	const BitmapFont *font = own ? _font : g_vars->scene03_hintFont;
-	const Common::String &text = own ? _hintText : g_vars->scene03_hintText;
-	if (time <= 0 || !font)
+	if (_hintTime <= 0 || !_font)
 		return;
 
 	if (PictureObject *cloud = _scene->findPictureObjectById(PIC_SC3_CLOUD_1, 0))
 		cloud->_picture->blitTo(g_ngi->_backgroundSurface, Common::Point(500, 200));
-	font->drawCentered(g_ngi->_backgroundSurface, Common::Rect(520, 215, 520 + 113, 215 + 71), text);
+	_font->drawCentered(g_ngi->_backgroundSurface, Common::Rect(520, 215, 520 + 113, 215 + 71), _hintText);
 }
 
 // CSc03Controller::GetCursorType (164474): the lift buttons have their own cursor
 int Sc03Controller::getCursorType(float x, float y) {
 	if (g_ngi->lift().getCursorType(x, y))
 		return 116;
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	return FPController::getCursorType(x, y);
 }
 
@@ -169,14 +158,14 @@ bool Sc03Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 }
 
 bool Sc03Controller::hasEggBootOrEaten() const {
-	return g_ngi->_inventory->getItemByName("ANI_INV_EGGBOOT")->_counter > 0 || (_egg1 && _egg1->_value.intValue != 0);
+	return g_ngi->_inventory->getItemByName("ANI_INV_EGGBOOT")->_counter > 0 || (_egg1 && _egg1->_value != 0);
 }
 
 // CSc03Controller::OnUTrubaClick (163704): hero goes to the ladder unless already on his way
 void Sc03Controller::onUTrubaClick() {
 	if (!canInterruptManQueue())
 		return;
-	if (_interactObjectId == PIC_SC3_LADDER)
+	if (_interactObject && _interactObject->getKey() == PIC_SC3_LADDER)
 		return;
 	if (Interact *interact = getGameLoaderInteractionController()->findInteraction(_scene, PIC_SC3_LADDER, -1))
 		interact->run(_scene);
@@ -184,18 +173,18 @@ void Sc03Controller::onUTrubaClick() {
 
 // CSc03Controller::GetFirstEaten (163768)
 int Sc03Controller::getFirstEaten() const {
-	return _egg1->_value.intValue;
+	return _egg1->_value;
 }
 
 // CSc03Controller::RemoveFirstEaten (163770): eggs move up; the apple egg stays behind the boot egg
 int Sc03Controller::removeFirstEaten() {
-	_egg1->_value.intValue = _egg2->_value.intValue;
-	_egg2->_value.intValue = _egg3->_value.intValue;
-	_egg3->_value.intValue = 0;
-	const int second = _egg2->_value.intValue;
-	if (second == ANI_INV_EGGBOOT && _egg1->_value.intValue == ANI_INV_EGGAPL) {
-		_egg1->_value.intValue = ANI_INV_EGGBOOT;
-		_egg2->_value.intValue = ANI_INV_EGGAPL;
+	_egg1->_value = _egg2->_value;
+	_egg2->_value = _egg3->_value;
+	_egg3->_value = 0;
+	const int second = _egg2->_value;
+	if (second == ANI_INV_EGGBOOT && _egg1->_value == ANI_INV_EGGAPL) {
+		_egg1->_value = ANI_INV_EGGBOOT;
+		_egg2->_value = ANI_INV_EGGAPL;
 	}
 	return second;
 }
@@ -211,25 +200,20 @@ void Sc03Controller::doTestFat(MessageQueue *queue) {
 		return;
 	Command *first = queue->getCommandByIndex(0);
 	Command *second = queue->getCommandByIndex(1);
-	if (!first || !second)
-		return;
 	if (getFirstEaten()) {
 		first->_cmd = kCmdStartMovement;
 		second->_cmd = kCmdStartMovement;
-		// the original passes 1 to CInventory::RemoveItem (the Windows-derived code passes -1)
+		// the original passes 1 to CInventory::RemoveItem
 		g_ngi->_inventory->removeItem("ANI_INV_COIN", 1);
 	} else {
-		// the engine queue goes on through a none command only with flag 1 (Command::handleMessage)
 		first->_cmd = kCmdNone;
-		first->_excFlags |= 1;
 		second->_cmd = kCmdNone;
-		second->_excFlags |= 1;
 	}
 }
 
 // CSc03Controller::UpdateBehavior (163B9C): after the coin the thin and fat egg queues are disabled
 void Sc03Controller::updateBehavior() {
-	if (g_ngi->getStateId(sO_EggGulperGaveCoin) != g_ngi->getStateValue(sO_EggGulperGaveCoin, sO_Yes))
+	if (g_ngi->getState(sO_EggGulperGaveCoin) != sO_Yes)
 		return;
 	BehaviorController *behavior = _scene->_behaviorController.get();
 	behavior->enableMoves(_eggeater, QU_EGTR_SLIMSHOW, false);
@@ -242,56 +226,52 @@ void Sc03Controller::updateBehavior() {
 void Sc03Controller::doTakeEgg(MessageQueue *queue) {
 	if (!queue || !queue->getCount())
 		return;
-	warnOnce("CMessageQueue::GetCurCommandNum (the queue of the engine drops the commands that ran): DoTakeEgg takes the first two commands of the queue");
-	Command *take = queue->getCommandByIndex(0);
+	Command *take = queue->getCommandByIndex(queue->getCurCommandNum() + 1);
 	const int firstEaten = getFirstEaten();
-	Command *state = queue->getCommandByIndex(1);
+	Command *state = queue->getCommandByIndex(queue->getCurCommandNum() + 2);
 	if (firstEaten && take) {
-		take->_parentId = firstEaten; // CCommand::SetParamString("id", item name)
+		take->setParamString("id", g_ngi->_gameProject->_objectIds.findName(firstEaten));
 		removeFirstEaten();
 		if (firstEaten == ANI_INV_EGGGLS)
 			g_ngi->setState(sO_Hint_2_03, 0);
 	}
-	if (_egg1->_value.intValue == ANI_INV_EGGAPL && !_egg2->_value.intValue && !_egg3->_value.intValue && state) {
+	if (_egg1->_value == ANI_INV_EGGAPL && !_egg2->_value && !_egg3->_value && state) {
 		const int value = g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing);
-		if (state->_objtype == kObjTypeObjstateCommand)
-			static_cast<ObjstateCommand *>(state)->_value = value;
-		else if (state->_cmd == kCmdSetLogic)
-			state->_messageNum = value; // the XML SET_LOGIC command keeps the state in the message number
+		state->setParamInt("state", value);
 	}
 }
 
 // CSc03Controller::OnTakeCoin (163E6C): egg eater wants nothing more, coin queue stops, tasks go on
 void Sc03Controller::onTakeCoin() {
-	g_ngi->setState(sO_EggGulper, g_ngi->getStateValue(sO_EggGulper, sO_WantsNothing));
+	g_ngi->setState(sO_EggGulper, sO_WantsNothing);
 	_scene->_behaviorController->enableMoves(_eggeater, QU_EGTR_FATASK, false);
 	g_ngi->_taskManager->deactivateTask("FIND_COIN_SC3");
 	g_ngi->_taskManager->activateTask("FIND_EXIT_BOTLE_SC4");
 }
 
 // CSc03Controller::AddLastEaten (163F2C): next swallowed egg; the 1st and 2nd show the hint, the
-// 3rd makes the egg eater give the coin (analytics not ported)
+// 3rd makes the egg eater give the coin
 void Sc03Controller::addLastEaten(const Common::String &item) {
 	uint32 id = 0;
 	g_ngi->_gameProject->_objectIds.findId(item, id);
-	if (!_egg1->_value.intValue) {
-		_egg1->_value.intValue = id;
+	if (!_egg1->_value) {
+		_egg1->_value = id;
 		_hintTime = 0;
 		_hintText = g_ngi->_textContainer->getText("STR_SC3_GIVE_ONE_EGG");
-		warnOnce("CFlurryEventManager::Event 1st_egg_complete (the analytics events are not ported)");
-	} else if (!_egg2->_value.intValue) {
-		_egg2->_value.intValue = id;
+		// CFlurryEventManager::Event 1st_egg_complete (analytics, D43)
+	} else if (!_egg2->_value) {
+		_egg2->_value = id;
 		_hintTime = 0;
 		_hintText = g_ngi->_textContainer->getText("STR_SC3_GIVE_TWO_EGG");
-		warnOnce("CFlurryEventManager::Event 2nd_egg_complete (the analytics events are not ported)");
-	} else if (!_egg3->_value.intValue) {
-		_egg3->_value.intValue = id;
-		warnOnce("CFlurryEventManager::Event 3rd_egg_complete (the analytics events are not ported)");
-		g_ngi->setState(sO_EggGulperGaveCoin, g_ngi->getStateValue(sO_EggGulperGaveCoin, sO_Yes));
+		// CFlurryEventManager::Event 2nd_egg_complete (analytics, D43)
+	} else if (!_egg3->_value) {
+		_egg3->_value = id;
+		// CFlurryEventManager::Event 3rd_egg_complete (analytics, D43)
+		g_ngi->setState(sO_EggGulperGaveCoin, sO_Yes);
 		updateBehavior();
 	}
-	debugC(1, kDebugInfo, "INFO SC3 egg %s eaten: eggs %d %d %d, hint time %d", item.c_str(), _egg1->_value.intValue, _egg2->_value.intValue,
-		_egg3->_value.intValue, _hintTime);
+	debugC(1, kDebugInfo, "INFO SC3 egg %s eaten: eggs %d %d %d, hint time %d", item.c_str(), _egg1->_value, _egg2->_value,
+		_egg3->_value, _hintTime);
 }
 
 // CSc03Controller::OnInvDrop (1641F8): an egg that left the inventory (the egg eater swallowed it)
@@ -300,12 +280,8 @@ void Sc03Controller::onInvDrop(const Common::String &item) {
 		addLastEaten(item);
 }
 
-// CSc03Controller::OnMessage (164590): all but the last two messages are sceneHandler03 logic
+// CSc03Controller::OnMessage (164590): the scene messages
 void Sc03Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC3_UTRUBACLICK") {
 		onUTrubaClick();
 	} else if (message == "MSG_SC3_TESTFAT") {

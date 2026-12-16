@@ -22,11 +22,12 @@
 
 #include "common/archive.h"
 #include "common/debug.h"
-#include "common/formats/xmlparser.h"
 #include "common/serializer.h"
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/gameloader.h"
 #include "ngi/objects.h"
 #include "ngi/anihandler.h"
@@ -37,88 +38,43 @@
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/scene.h"
 #include "ngi/messages.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/scenes.h"
 #include "ngi/fullpipe/mobile/taskmanager.h"
 
 namespace NGI {
 
-namespace {
-
-// chapter.xml: CHAPTERS / CHAPTER (START, FINISH, CHARACTERS); CHAPTER_CONTROLLER is for the dialog
-class ChapterXmlParser : public Common::XMLParser {
-public:
-	Common::Array<Chapter> _chapters;
-
-private:
-	CUSTOM_XML_PARSER(ChapterXmlParser) {
-		XML_KEY(CHAPTERS)
-			XML_KEY(CHAPTER)
-				XML_PROP(id, true)
-				XML_PROP(countShow, false)
-				XML_KEY(START)
-					XML_PROP(text_id, false)
-				KEY_END()
-				XML_KEY(FINISH)
-					XML_PROP(text_id, false)
-				KEY_END()
-				XML_KEY(CHARACTERS)
-					XML_KEY(CHARACTER)
-						XML_PROP(id, true)
-					KEY_END()
-				KEY_END()
-			KEY_END()
-		KEY_END()
-		// read by the dialog (CChapterController::ReadSettingsXml)
-		XML_KEY(CHAPTER_CONTROLLER)
-			XML_PROP(text_appearance, false)
-			XML_PROP(char_delay, false)
-			XML_PROP(fadein_delay, false)
-			XML_PROP(fadeout_delay, false)
-			XML_PROP(sound_delay, false)
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_CHAPTERS(ParserNode *) { return true; }
-	bool parserCallback_CHAPTER_CONTROLLER(ParserNode *) { return true; }
-
-	bool parserCallback_CHAPTER(ParserNode *node) {
-		Chapter chapter;
-		chapter._id = node->values["id"];
-		// CChapterManager::Init reads "m_countShow" (no data has it), CChapter::LoadParam "countShow"
-		chapter._countShow = atoi(node->values.getValOrDefault("countShow").c_str());
-		_chapters.push_back(chapter);
-		return true;
+// CChapter::Init (1480BC): always answers 1
+void Chapter::init(const XmlNode &node) {
+	_id = node.attrStr("id", "");
+	_countShow = node.attrInt("m_countShow", 0);
+	for (uint i = 0; i < node.childCount(); i++) {
+		const Common::String &name = node[i].name();
+		if (name == "START") {
+			_startTextId = node[i].attrStr("text_id", "");
+		} else if (name == "FINISH") {
+			_finishTextId = node[i].attrStr("text_id", "");
+		} else if (name == "CHARACTERS") {
+			for (uint j = 0; j < node[i].childCount(); j++) {
+				if (node[i][j].name() == "CHARACTER")
+					_characters.push_back(node[i][j].attrStr("id", ""));
+			}
+		}
 	}
+}
 
-	bool parserCallback_START(ParserNode *node) {
-		_chapters.back()._startTextId = node->values.getValOrDefault("text_id");
-		return true;
-	}
-
-	bool parserCallback_FINISH(ParserNode *node) {
-		_chapters.back()._finishTextId = node->values.getValOrDefault("text_id");
-		return true;
-	}
-
-	bool parserCallback_CHARACTERS(ParserNode *) { return true; }
-
-	bool parserCallback_CHARACTER(ParserNode *node) {
-		_chapters.back()._characters.push_back(node->values["id"]);
-		return true;
-	}
-};
-
-} // End of anonymous namespace
+// CChapter::LoadParam (147878)
+void Chapter::loadParam(const XmlNode &node) {
+	_countShow = node.attrInt("countShow", 0);
+}
 
 // CChapter::EnableChapterCharacters
 void Chapter::enableChapterCharacters() {
 	for (const Common::String &character : _characters) {
-		Command cmd;
-		cmd._cmd = kCmdUser;
-		cmd._messageName = "ENABLE_CHARACTER";
-		cmd._args["type"] = "ENABLE_CHARACTER";
-		cmd._args["persId"] = character;
-		executeUserCommand(&cmd);
+		Command cmd(kCmdUser);
+		cmd.setParamString("type", "ENABLE_CHARACTER");
+		cmd.setParamString("persId", character);
+		g_ngi->getCurrentScene()->execCmd(&cmd, 1);
 	}
 }
 
@@ -140,23 +96,24 @@ void ChapterManager::clear() {
 	_chapters.clear();
 }
 
-// CChapterManager::Init
+// CChapterManager::Init (148AF8)
 bool ChapterManager::init(const Common::Path &path) {
-	_path = path;
-
-	ChapterXmlParser parser;
-	if (!parser.loadStream(SearchMan.createReadStreamForMember(path), path.toString()) || !parser.parse())
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(SearchMan.createReadStreamForMember(path), path.toString()));
+	if (!document)
 		return false;
 
+	const XmlNode &chapters = *document->first();
 	int number = 0;
-	for (const Chapter &loaded : parser._chapters) {
-		Chapter *chapter = findChapter(loaded._id);
+	for (uint i = 0; i < chapters.childCount(); i++) {
+		if (chapters[i].name() != "CHAPTER")
+			continue;
+		Chapter *chapter = findChapter(Common::String(chapters[i].attrStr("id", "")));
 		if (chapter) {
-			chapter->_countShow = loaded._countShow; // CChapter::LoadParam
+			chapter->loadParam(chapters[i]);
 		} else {
-			chapter = new Chapter(loaded);
-			chapter->_countShow = 0;
-			chapter->_number = ++number;
+			chapter = new Chapter;
+			chapter->init(chapters[i]);
+			chapter->_number = ++number; // CChapter::SetNumberChapter
 			_chapters.push_back(chapter);
 		}
 	}
@@ -164,10 +121,10 @@ bool ChapterManager::init(const Common::Path &path) {
 	return true;
 }
 
-// CChapterManager::CleanXml: back to the start of the game
+// CChapterManager::CleanXml (148CD0): back to the start of the game
 void ChapterManager::cleanXml() {
 	_activeChapter = 0;
-	init(_path);
+	init(Common::Path("data/chapter.xml"));
 }
 
 Chapter *ChapterManager::findChapter(const Common::String &id) const {
@@ -212,25 +169,54 @@ void ChapterManager::setActiveChapter(int chapter) {
 
 void ChapterManager::showChapterDialog(const Common::String &id, bool isStart) {
 	Chapter *chapter = findChapter(id);
-	if (!chapter) {
-		warning("Unknown chapter %s", id.c_str());
-		return;
-	}
-
 	if ((chapter->_countShow == 1 && isStart) || (chapter->_countShow == 2 && !isStart))
 		return;
 
 	// the controller of the scene SC_CHAPTER gets the chapter, then the scene is pushed
 	Scene *scene = g_ngi->findScene(SC_CHAPTER);
-	if (!scene)
-		return;
-	if (!scene->_controller)
-		createSceneController(SC_CHAPTER);
 	static_cast<ChapterController *>(scene->_controller.get())->showDialog(chapter, isStart);
 	g_ngi->pushScene(SC_CHAPTER);
 }
 
-// CChapterManager::GetXmlData / SetXmlData
+// CChapter::GetXmlData (147624)
+void Chapter::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "CHAPTER");
+	xmlSerializeU32(text, "countShow", _countShow);
+	xmlCloseNodeWithAttr(text);
+}
+
+// CChapter::SetXmlData (147764)
+void Chapter::setXmlData(const XmlNode &node) {
+	_countShow = node.attrInt("countShow", 0);
+}
+
+// CChapterManager::GetSavePath (147F60)
+Common::String ChapterManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/chapter.sav";
+}
+
+// CChapterManager::GetXmlData (147698): "timeStart" is the time spent in the chapter
+void ChapterManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "CHAPTERS");
+	xmlSerializeInt(text, "activeChapter", _activeChapter);
+	xmlSerializeInt(text, "timeStart", static_cast<int>(g_system->getMillis() - _timeStart));
+	xmlStartChildren(text);
+	for (const Chapter *chapter : _chapters)
+		chapter->getXmlData(text);
+	xmlCloseNode(text, "CHAPTERS");
+}
+
+// CChapterManager::SetXmlData (14777C): the children are in the order of chapter.xml
+void ChapterManager::setXmlData(const XmlNode &node) {
+	_activeChapter = node.attrInt("activeChapter", 0);
+	_timeStart = g_system->getMillis() - node.attrInt("timeStart", 0);
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "CHAPTER")
+			_chapters[i]->setXmlData(node[i]);
+	}
+}
+
+// the part of the ScummVM savegame
 void ChapterManager::syncGame(Common::Serializer &s) {
 	s.syncAsSint32LE(_activeChapter);
 	uint32 elapsed = g_system->getMillis() - _timeStart;

@@ -29,13 +29,12 @@
 
 namespace NGI {
 
-// CSc05Controller: hatch, handle, the frozen man; sceneHandler05 runs the scene until wired
+// CSc05Controller: hatch, handle, the frozen man
 class Sc05Controller : public FPController {
 public:
 	explicit Sc05Controller(int sceneId);
 	~Sc05Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

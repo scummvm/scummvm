@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/formats/xmlparser.h"
 #include "common/hash-str.h"
 #include "common/hashmap.h"
 
@@ -36,8 +35,10 @@
 #include "ngi/motion.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scene.h"
+#include "ngi/soundmanager.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
@@ -63,49 +64,10 @@ const double kLoseAngle = 1.8325957145940441;
 // the rotation of an object that hangs straight down (the float 1.5707964f of the code)
 const float kRotationDown = 1.5707964f;
 
-// CRender +8 + +24: the widescreen margin (+8 is 0 here)
+// CRender +8 + +24: the widescreen margin
 float renderMargin() {
-	return (float)g_ngi->_wideOfs;
+	return g_ngi->_render._marginX + g_ngi->_render._offsetX;
 }
-
-// sc_11_settings.xml (CSc11Controller::ReadSettingsXml)
-class Scene11SettingsParser : public Common::XMLParser {
-public:
-	float _swingK = 3.0f;
-	float _minAngle = 70.0f;
-	float _maxAngle = 80.0f;
-	float _minSpeed = 16.0f;
-
-private:
-	CUSTOM_XML_PARSER(Scene11SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(SWING)
-				XML_PROP(swingK, false)
-			KEY_END()
-			XML_KEY(WIN)
-				XML_PROP(minAngle, false)
-				XML_PROP(maxAngle, false)
-				XML_PROP(minSpeed, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) {
-		return true;
-	}
-
-	bool parserCallback_SWING(ParserNode *node) {
-		_swingK = (float)atof(node->values.getValOrDefault("swingK", "3.0").c_str());
-		return true;
-	}
-
-	bool parserCallback_WIN(ParserNode *node) {
-		_minAngle = (float)atof(node->values.getValOrDefault("minAngle", "70.0").c_str());
-		_maxAngle = (float)atof(node->values.getValOrDefault("maxAngle", "80.0").c_str());
-		_minSpeed = (float)atof(node->values.getValOrDefault("minSpeed", "16.0").c_str());
-		return true;
-	}
-};
 
 } // End of anonymous namespace
 
@@ -127,9 +89,6 @@ void Sc11Controller::cleanXml() {
 
 // CSc11Controller::CanSwipeMan (1740BC): byte +12 of the motion controller (+16)
 bool Sc11Controller::canSwipeMan(float x, float y) {
-	if (!controllerRunsSceneLogic()) {
-		return FPController::canSwipeMan(x, y);
-	}
 	return _scene->_motionController->_isEnabled;
 }
 
@@ -171,7 +130,7 @@ void Sc11Controller::swingNextFunc(AniObject *ani) {
 
 // CSc11Controller::DoEncline (1743E0): the man leans to the first side
 void Sc11Controller::doEncline() {
-	_swingMan->setStatic(ST_MAN11_SWING_1);
+	_swingMan->setStatic(ST_MAN11_SWING_1, false);
 	_swingDirection = 1;
 	_swingMaxAngle = 4;
 	_swingOldAngle = fabs(_swingAngle) * 0.12 / 1.6 + 0.12;
@@ -179,7 +138,7 @@ void Sc11Controller::doEncline() {
 
 // CSc11Controller::DoDecline (174448): the man leans to the other side
 void Sc11Controller::doDecline() {
-	_swingMan->setStatic(ST_MAN11_SWING_2);
+	_swingMan->setStatic(ST_MAN11_SWING_2, false);
 	_swingDirection = 2;
 	_swingMaxAngle = -1;
 	_swingOldAngle = -(fabs(_swingAngle) * 0.12 / 1.6 + 0.12);
@@ -187,7 +146,7 @@ void Sc11Controller::doDecline() {
 
 // CSc11Controller::DoUncline (1744B0): the man sits straight
 void Sc11Controller::doUncline() {
-	_swingMan->setStatic(ST_MAN11_SWING_0);
+	_swingMan->setStatic(ST_MAN11_SWING_0, false);
 	_swingDirection = 0;
 	_swingMaxAngle = 1;
 	_swingOldAngle = 0.0;
@@ -208,7 +167,7 @@ void Sc11Controller::doSwingerJumpdown() {
 	if (queue) {
 		MessageQueue *copy = new MessageQueue(queue, 0, 0);
 		copy->setIntState(2);
-		_scene->runQueueObject(copy, nullptr, 4);
+		_scene->runQueue(copy, 4);
 	}
 	_swingerSwinging = false;
 	_swingerStands = true;
@@ -223,7 +182,7 @@ void Sc11Controller::leaveSwing() {
 	_swingMan->stopMovement();
 	_swingMan->_flags &= ~4;
 	_swing->_flags |= 4;
-	_swing->setStatic(ST_KCH_STATIC);
+	_swing->setStatic(ST_KCH_STATIC, false);
 	_swing->setCenterF(691.0f, 218.0f);
 	_swing->_z = 20;
 	_swing->_rotation = _swingMan->_rotation;
@@ -234,36 +193,33 @@ void Sc11Controller::leaveSwing() {
 void Sc11Controller::tryHitMan() {
 	if (hero()->getCenterF().x > 345.0f) {
 		if (hero()->getCenterF().x < 355.0f) {
-			hero()->setStatic(ST_MAN_RIGHT);
-			MessageQueue *queue = _scene->findMessageQueue(QU_SC11_MANFALL);
-			if (queue) {
-				MessageQueue *copy = new MessageQueue(queue, 0, 0);
-				_scene->runQueueObject(copy, hero(), 4);
-			}
+			hero()->setStatic(ST_MAN_RIGHT, false);
+			MessageQueue *queue = copyQueue(_scene, QU_SC11_MANFALL);
+			_scene->runQueueObject(queue, hero(), 4);
 		}
 	}
 }
 
 // CSc11Controller::DoShowSwing (174698)
 void Sc11Controller::doShowSwing() {
-	_swing->setStatic(ST_KCH_STATIC);
+	_swing->setStatic(ST_KCH_STATIC, false);
 	_swing->setCenterF(691.0f, 218.0f);
 	_swing->_z = 20;
 	_swing->_flags |= 4;
 	_swing->_rotation = kRotationDown;
-	g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots));
+	g_ngi->setState(sO_Swingie, sO_IsStandingInBoots);
 	g_ngi->_taskManager->deactivateTask("GET_SWING_SC11");
 	g_ngi->_taskManager->activateTask("FIND_EXIT_SWING_SC11");
 }
 
 // CSc11Controller::DoMoveSwinger (174784): the uncle in the boots sits down when scrolled away
 void Sc11Controller::doMoveSwinger() {
-	if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots)) {
+	if (g_ngi->getState(sO_Swingie) == sO_IsStandingInBoots) {
 		_swingerSwinging = false;
 		_swingerStands = false;
-		_swinger->setStatic(ST_SWR_SIT);
+		_swinger->setStatic(ST_SWR_SIT, false);
 		_swinger->setCenterF(144.0f, 389.0f);
-		g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+		g_ngi->setState(sO_Swingie, sO_IsSitting);
 	}
 }
 
@@ -338,17 +294,13 @@ void Sc11Controller::swingNextFunc2(AniObject *ani) {
 		if (newSide != oldSide && _arcadeRunning) {
 			// the sound of the swing passing the middle: SND_11_031 going back, SND_11_020 going forth
 			if ((float)oldInt >= rotation) {
-				const Sound *playing = g_ngi->findSound(SND_11_031);
-				if (!(playing && playing->isPlaying())) {
-					g_ngi->stopAllSoundInstances(SND_11_020);
-					g_ngi->playSound(SND_11_031, 0);
+				if (!g_ngi->_soundManager.isPlayed(SND_11_031, 0)) {
+					g_ngi->_soundManager.stop(SND_11_020);
+					g_ngi->_soundManager.play(SND_11_031, 0, -1.0f, -1.0f, 0);
 				}
-			} else {
-				const Sound *playing = g_ngi->findSound(SND_11_020);
-				if (!(playing && playing->isPlaying())) {
-					g_ngi->stopAllSoundInstances(SND_11_031);
-					g_ngi->playSound(SND_11_020, 0);
-				}
+			} else if (!g_ngi->_soundManager.isPlayed(SND_11_020, 0)) {
+				g_ngi->_soundManager.stop(SND_11_031);
+				g_ngi->_soundManager.play(SND_11_020, 0, -1.0f, -1.0f, 0);
 			}
 		}
 	}
@@ -372,35 +324,34 @@ void Sc11Controller::onCloseUpsell() {
 // CSc11Controller::DoPutBoot (174C8C): the second boot is only put when the first one is there
 void Sc11Controller::doPutBoot() {
 	if (_boots->_flags & 4) {
-		if (_boots->_statics->_staticsId != ST_BTS11_ONE) {
+		if (_boots->currStatics()->_id != ST_BTS11_ONE) {
 			return;
 		}
 		getGameLoaderInteractionController()->_enabled = false;
 		_scene->_motionController->deactivate();
-		_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 0);
+		_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 0);
 		_scene->runQueueWithAni(QU_SC11_PUTBOOT2, hero(), 2);
 	} else {
 		_scene->runQueueWithAni(QU_SC11_PUTBOOT1, hero(), 2);
 	}
 }
 
-// CSc11Controller::HideButtons (174CE8): the arcade buttons slide out (GUI positions are integers)
+// CSc11Controller::HideButtons (174CE8): the arcade buttons slide out
 void Sc11Controller::hideButtons(uint32 elapsed) {
-	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
-	if (_leftRightButton->_visible) {
-		const float width = (float)_leftRightButton->_size.x;
-		float x = (float)_leftRightButton->_pos.x;
-		_leftRightButton->setPos(Common::Point((int)(x - (float)((float)elapsed * 0.15f)), 495));
-		x = (float)_leftRightButton->_pos.x;
+	if (_leftRightButton->isVisible()) {
+		const float width = _leftRightButton->_size.x;
+		float x = _leftRightButton->_pos.x;
+		_leftRightButton->setPos(x - (float)((float)elapsed * 0.15f), 495);
+		x = _leftRightButton->_pos.x;
 		if (x < (-width - renderMargin())) {
 			_leftRightButton->hide();
 		}
 	}
-	if (_jumpButton->_visible) {
-		float x = (float)_jumpButton->_pos.x;
+	if (_jumpButton->isVisible()) {
+		float x = _jumpButton->_pos.x;
 		const int screenWidth = g_ngi->gameWidth();
-		_jumpButton->setPos(Common::Point((int)(x + (float)((float)elapsed * 0.15f)), 495));
-		x = (float)_jumpButton->_pos.x;
+		_jumpButton->setPos(x + (float)((float)elapsed * 0.15f), 495);
+		x = _jumpButton->_pos.x;
 		if (x > (renderMargin() + (float)screenWidth)) {
 			_jumpButton->hide();
 		}
@@ -413,33 +364,32 @@ void Sc11Controller::updateButtons(uint32 elapsed) {
 		hideButtons(elapsed);
 		return;
 	}
-	warnOnce("CSc11Controller::HideButtons/UpdateButtons: the positions of GuiElement are integers, the original has floats (the steps of 0.15 per millisecond are truncated)");
-	if (_leftRightButton->_visible) {
-		const float x = (float)_leftRightButton->_pos.x;
+	if (_leftRightButton->isVisible()) {
+		const float x = _leftRightButton->_pos.x;
 		const float limit = 50.0f - renderMargin();
 		if (x >= limit) {
-			_leftRightButton->setPos(Common::Point((int)limit, 495));
+			_leftRightButton->setPos(limit, 495);
 		} else {
-			_leftRightButton->setPos(Common::Point((int)(x + (float)((float)elapsed * 0.15f)), 495));
+			_leftRightButton->setPos(x + (float)((float)elapsed * 0.15f), 495);
 		}
 	} else {
-		const float width = (float)_leftRightButton->_size.x;
+		const float width = _leftRightButton->_size.x;
 		const float x = (-width) - 50.0f;
-		_leftRightButton->setPos(Common::Point((int)(x - renderMargin()), 495));
+		_leftRightButton->setPos(x - renderMargin(), 495);
 		_leftRightButton->show();
 	}
 	const int screenWidth = g_ngi->gameWidth();
-	if (_jumpButton->_visible) {
-		const float width = (float)_jumpButton->_size.x;
-		const float x = (float)_jumpButton->_pos.x;
+	if (_jumpButton->isVisible()) {
+		const float width = _jumpButton->_size.x;
+		const float x = _jumpButton->_pos.x;
 		const float limit = ((float)screenWidth - width) - 50.0f;
 		if (x <= (renderMargin() + limit)) {
-			_jumpButton->setPos(Common::Point((int)(renderMargin() + limit), 495));
+			_jumpButton->setPos(renderMargin() + limit, 495);
 		} else {
-			_jumpButton->setPos(Common::Point((int)(x - (float)((float)elapsed * 0.15f)), 495));
+			_jumpButton->setPos(x - (float)((float)elapsed * 0.15f), 495);
 		}
 	} else {
-		_jumpButton->setPos(Common::Point((int)(renderMargin() + ((float)screenWidth + 50.0f)), 495));
+		_jumpButton->setPos(renderMargin() + ((float)screenWidth + 50.0f), 495);
 		_jumpButton->show();
 	}
 }
@@ -459,17 +409,17 @@ void Sc11Controller::doRetire() {
 	_swingOldAngle = 0.0;
 	_swingAngle = 0.0;
 	_swingMan->_flags &= ~4;
-	_swing->setStatic(ST_KCH_STATIC);
+	_swing->setStatic(ST_KCH_STATIC, false);
 	_swing->setCenterF(691.0f, 218.0f);
 	_swing->_z = 20;
 	_swing->_flags |= 4;
 	hero()->_flags |= 4;
-	hero()->setStatic(ST_MAN11_SWING);
+	hero()->setStatic(ST_MAN11_SWING, false);
 	hero()->setOldAniPos(685, 373, hero()->_z);
 	hero()->startMovement(MV_MAN11_JUMPFROMSWING, 0, -1);
 	_follow = hero();
 	g_ngi->_hintManager->hideHint(_scene);
-	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	setSaving(true);
 }
 
 // CSc11Controller::DoWinArcade (175128): the key W of the original; SC_5 through TrubaUp
@@ -477,21 +427,21 @@ void Sc11Controller::doWinArcade() {
 	if (_arcadeRunning) {
 		_arcadeRunning = false;
 		leaveSwing();
-		g_ngi->_gameLoader->setScene(SC_5, TrubaUp);
+		g_ngi->_gameLoader->preloadScene(SC_5, TrubaUp); // CGame::SetScene
 		g_ngi->_hintManager->hideHint(_scene);
-		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		setSaving(true);
 	}
 }
 
 // CSc11Controller::StartArcade (175170): the man is on the swing and the arcade starts
 void Sc11Controller::startArcade() {
-	// CFPController::FlurryArcadeStart("ANI_SWINGER"): the analytics events are not ported
+	flurryArcadeStart("ANI_SWINGER");
 	ArcadeInterface &arcade = g_ngi->arcadeInterface();
 	if (arcade.getState() == ArcadeInterface::kHidden) {
 		arcade.init(380.0f, -100.0f, 64.0f, 0.0f, 1, 0, true);
 		arcade.scrollIn();
 	}
-	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	setSaving(false);
 	_arcadeRunning = true;
 	_scene->_motionController->deactivate();
 	getGameLoaderInteractionController()->_enabled = false;
@@ -504,7 +454,7 @@ void Sc11Controller::startArcade() {
 	hero()->_flags &= ~4;
 	_swingMan->_flags |= 4;
 	_swingMan->_z = 20;
-	_swingMan->setStatic(ST_MAN11_SWING_0);
+	_swingMan->setStatic(ST_MAN11_SWING_0, false);
 	_swingMan->setCenterF(691.0f, 218.0f);
 	_swingMan->_rotation = kRotationDown;
 	_targetX = (1150.0f - ((float)_scene->_x + (float)g_ngi->gameWidth())) + renderMargin();
@@ -527,7 +477,7 @@ void Sc11Controller::doJumpToTruba() {
 	const float x = (float)(691.0 - sine * 267.0);
 	const float y = (float)(cosine * 267.0 + 218.0);
 	hero()->setOldAniPos((int)x, (int)y, 10);
-	hero()->setStatic(ST_MAN11_STARTJUMP);
+	hero()->setStatic(ST_MAN11_STARTJUMP, false);
 	_follow = hero();
 
 	MakeQueueStruct mkQueue;
@@ -545,35 +495,29 @@ void Sc11Controller::doJumpToTruba() {
 		_crySound = SND_11_024;
 		Scene *tubeScene = g_ngi->findScene(SC_5);
 		AniObject *biglu = tubeScene ? tubeScene->findAniObjectById(ANI_BIGLUK, 0) : nullptr;
-		if (biglu && biglu->_statics->_staticsId == ST_BLK_OPEN) {
-			if (g_ngi->getStateId(sO_WeirdWacko) == g_ngi->getStateValue(sO_WeirdWacko, sO_WithPlunger)) {
+		if (biglu && biglu->currStatics()->_id == ST_BLK_OPEN) {
+			if (g_ngi->getState(sO_WeirdWacko) == sO_WithPlunger) {
 				queue->addCommandToEnd(messageCommand("MSG_SHOW_UPSELL", 0, 2, "2"));
 			}
 		}
-		Command *pause = new Command(0, kCmdPause, 36, 0, 0, 0, 1, 0, 0, 0);
-		pause->_args["delay"] = "36";
-		pause->_excFlags = 2;
+		Command *pause = new Command(kCmdPause, true);
+		pause->setParamFloat("delay", 36.0f);
 		queue->addCommandToEnd(pause);
-		Command *setScene = new Command(SC_5, kCmdSetScene, TrubaUp, 0, 0, 0, 0, 0, 0, 0);
-		setScene->_args["scene"] = "SC_5";
-		setScene->_args["entr"] = "TrubaUp";
-		setScene->_excFlags = 2;
+		Command *setScene = new Command(kCmdSetScene);
+		setScene->setParamString("scene", "SC_5");
+		setScene->setParamString("entr", "TrubaUp");
 		queue->addCommandToEnd(setScene);
-		_scene->runQueueObject(queue, nullptr, 4);
-		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
-			g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+		_scene->runQueue(queue, 4);
+		if (g_ngi->getState(sO_Swingie) == sO_IsStandingInCorner) {
+			g_ngi->setState(sO_Swingie, sO_IsSitting);
 		}
-		g_ngi->setState(sO_DudeHasJumped, g_ngi->getStateValue(sO_DudeHasJumped, sO_Yes));
+		g_ngi->setState(sO_DudeHasJumped, sO_Yes);
 	}
 }
 
 // CSc11Controller::SkipArcade (1756D0): the first call marks the arcade as skipped, the physics
 // then bring the swing to the winning angle (OnUpdate) and it is called again
 void Sc11Controller::skipArcade() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::skipArcade();
-		return;
-	}
 	g_ngi->arcadeInterface().scrollOut();
 	if (_skipArcade) {
 		// the analytics events (total_moves, first_move, FlurryArcadeSkip) are not ported
@@ -582,8 +526,8 @@ void Sc11Controller::skipArcade() {
 		_hint->_flags &= ~4;
 		g_ngi->_hintManager->hideHint(_scene);
 		_scene->_behaviorController->disableAllMusic();
-		warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
-		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+		_scene->_behaviorController->enableSound(SND_MUS_7, true);
+		setSaving(true);
 	} else {
 		_skipArcade = true;
 	}
@@ -600,7 +544,7 @@ void Sc11Controller::doBumpTruba(double angle) {
 	const float x = (float)(691.0 - sine * 267.0);
 	const float y = (float)(cosine * 267.0 + 218.0);
 	hero()->setOldAniPos((int)x, (int)y, 10);
-	hero()->setStatic(ST_MAN11_STARTJUMP);
+	hero()->setStatic(ST_MAN11_STARTJUMP, false);
 
 	MakeQueueStruct mkQueue;
 	mkQueue.ani = hero();
@@ -615,7 +559,7 @@ void Sc11Controller::doBumpTruba(double angle) {
 		queue->setIntState(2);
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
-		_scene->runQueueObject(queue, nullptr, 4);
+		_scene->runQueue(queue, 4);
 	}
 }
 
@@ -635,7 +579,7 @@ void Sc11Controller::doMissTruba(double angle) {
 	const float x = (float)(691 - (int)(sine * 267.0));
 	const float y = (float)((int)(cosine * 267.0) + 218);
 	hero()->setOldAniPos((int)x, (int)y, 0);
-	hero()->setStatic(ST_MAN11_STARTJUMP);
+	hero()->setStatic(ST_MAN11_STARTJUMP, false);
 
 	MakeQueueStruct mkQueue;
 	mkQueue.ani = hero();
@@ -650,7 +594,7 @@ void Sc11Controller::doMissTruba(double angle) {
 		queue->setIntState(2);
 		_crySound = SND_11_022;
 		queue->addCommandToEnd(messageCommand("MSG_SC11_RESTARTMAN"));
-		_scene->runQueueObject(queue, nullptr, 4);
+		_scene->runQueue(queue, 4);
 	}
 }
 
@@ -691,8 +635,8 @@ void Sc11Controller::onRButtonDown() {
 	_hint->_flags &= ~4;
 	g_ngi->_hintManager->hideHint(_scene);
 	_scene->_behaviorController->disableAllMusic();
-	warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
-	warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
+	_scene->_behaviorController->enableSound(SND_MUS_7, true);
+	setSaving(true);
 	// the analytics events of a lost arcade are not ported
 }
 
@@ -700,7 +644,7 @@ void Sc11Controller::onRButtonDown() {
 void Sc11Controller::tryPutBoot() {
 	if (fabsf(348.0f - hero()->getCenterF().x) <= 3.0f) {
 		if (fabsf(498.0f - hero()->getCenterF().y) <= 3.0f) {
-			if (!hero()->_movement && hero()->_statics->_staticsId == ST_MAN_RIGHT) {
+			if (!hero()->currMovement() && hero()->currStatics()->_id == ST_MAN_RIGHT) {
 				doPutBoot();
 				return;
 			}
@@ -734,15 +678,17 @@ void Sc11Controller::doManToPipe() {
 
 // CSc11Controller::ReadSettingsXml (1762B0): the angles of the file are in degrees
 void Sc11Controller::readSettingsXml() {
-	Scene11SettingsParser settings;
-	if (!settings.loadFile("data/sc_11_settings.xml") || !settings.parse()) {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_11_settings.xml")));
+	if (!document) {
 		warning("Could not read sc_11_settings.xml");
 		return;
 	}
-	_swingK = settings._swingK;
-	_minAngle = (float)((double)settings._minAngle * kPi / 180.0);
-	_maxAngle = (float)((double)settings._maxAngle * kPi / 180.0);
-	_minSpeed = settings._minSpeed;
+	const XmlNode &settings = document->child("SETTINGS");
+	_swingK = settings.child("SWING").attrFloat("swingK", 3.0f);
+	const XmlNode &win = settings.child("WIN");
+	_minAngle = (float)((double)win.attrFloat("minAngle", 70.0f) * kPi / 180.0);
+	_maxAngle = (float)((double)win.attrFloat("maxAngle", 80.0f) * kPi / 180.0);
+	_minSpeed = win.attrFloat("minSpeed", 16.0f);
 }
 
 // the tutorial part of OnShow: the arcade tutorial when the uncle is not swinging
@@ -758,23 +704,15 @@ void Sc11Controller::setArcadeTutorial() {
 // CSc11Controller::OnShow (176428): camera margins and tutorial, the rest with the scene logic
 void Sc11Controller::onShow() {
 	FPController::onShow();
-	const bool logic = controllerRunsSceneLogic();
-	if (logic) {
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_taskManager->activateTask("GET_SWING_SC11");
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		readSettingsXml();
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_taskManager->activateTask("GET_SWING_SC11");
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	readSettingsXml();
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!logic) {
-		setArcadeTutorial();
-		return;
-	}
-
 	_swinger = _scene->findAniObjectById(ANI_SWINGER, 0);
 	_boots = _scene->findAniObjectById(ANI_BOOTS_11, 0);
 	_swingMan = _scene->findAniObjectById(ANI_MAN11, 0);
@@ -784,13 +722,13 @@ void Sc11Controller::onShow() {
 	if (!_leftRightButton) {
 		_leftRightButton = _scene->_guiManager->getElement("BTN_ARROW_LEFT_RIGHT");
 	}
-	if (_leftRightButton->_visible) {
+	if (_leftRightButton->isVisible()) {
 		_leftRightButton->hide();
 	}
 	if (!_jumpButton) {
 		_jumpButton = _scene->_guiManager->getElement("BTN_ARROW_JUMP");
 	}
-	if (_jumpButton->_visible) {
+	if (_jumpButton->isVisible()) {
 		_jumpButton->hide();
 	}
 	_arcadeRunning = false;
@@ -812,6 +750,10 @@ void Sc11Controller::onShow() {
 	_swingDirectionPrevTurn = 0;
 	_skipArcade = false;
 
+	// 201611 (1.0.4 181288)
+	if (g_ngi->_gameVersion >= 201611 && isState(sO_Swingie, sO_IsSwingingWithBoot) && _swinger->getStaticsId() == ST_SWR_STAND3)
+		g_ngi->setState(sO_Swingie, sO_IsSitting);
+
 	const int swingieState = g_ngi->getStateId(sO_Swingie);
 	if (swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsSwinging) || swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsSwingingWithBoot)) {
 		_swingerSwinging = true;
@@ -819,21 +761,28 @@ void Sc11Controller::onShow() {
 	} else {
 		if (swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots) || swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
 			_swingerSwinging = false;
-			_swingerStands = true;
-			_swinger->setStatic(ST_SWR_STAND3);
+			if (g_ngi->_gameVersion >= 201611) {
+				_swingerStands = false;
+				_swinger->setStatic(ST_SWR_SIT, false);
+				_swinger->setCenterF(144.0f, 389.0f);
+				g_ngi->setState(sO_Swingie, sO_IsSitting);
+			} else {
+				_swingerStands = true;
+				_swinger->setStatic(ST_SWR_STAND3, false);
+			}
 		} else {
 			if (swingieState == g_ngi->getStateValue(sO_Swingie, sO_IsSitting)) {
-				g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+				g_ngi->setState(sO_Swingie, sO_IsSitting);
 				_swingerSwinging = false;
 				_swingerStands = false;
 				_swinger->stopMovement();
-				_swinger->setStatic(ST_SWR_SIT);
+				_swinger->setStatic(ST_SWR_SIT, false);
 				_swinger->setCenterF(144.0f, 389.0f);
 			} else {
 				_swingerSwinging = false;
 				_swingerStands = false;
 				_swinger->stopMovement();
-				_swinger->setStatic(ST_SWR_SITBALD);
+				_swinger->setStatic(ST_SWR_SITBALD, false);
 				_swinger->setCenterF(144.0f, 415.0f);
 			}
 		}
@@ -841,7 +790,7 @@ void Sc11Controller::onShow() {
 	}
 
 	if (!_swingerSwinging) {
-		_swing->setStatic(ST_KCH_STATIC);
+		_swing->setStatic(ST_KCH_STATIC, false);
 		_swing->setCenterF(691.0f, 218.0f);
 		_swing->_z = 20;
 		_swing->_rotation = kRotationDown;
@@ -849,48 +798,42 @@ void Sc11Controller::onShow() {
 		_swing->_flags |= 4;
 	}
 
-	if (g_ngi->getStateId(sO_DudeHasJumped) == g_ngi->getStateValue(sO_DudeHasJumped, sO_Yes)) {
+	if (g_ngi->getState(sO_DudeHasJumped) == sO_Yes) {
 		_scene->_behaviorController->disableAllMusic();
-		warnOnce("CBehaviorController::EnableSound (CSc11Controller): SND_MUS_7 / SND_MUS_11 are not switched on");
+		_scene->_behaviorController->enableSound(SND_MUS_11, true);
 	}
 
 	if (_scene->_currentEntranceId == 0) {
 		if (!(hero()->_flags & 4)) {
 			hero()->_flags |= 4;
-			if (hero()->_statics->_staticsId == ST_MAN11_SWING) {
-				hero()->setStatic(ST_MAN_RIGHT);
+			if (hero()->currStatics()->_id == ST_MAN11_SWING) {
+				hero()->setStatic(ST_MAN_RIGHT, false);
 			}
 			hero()->setCenterF(493.0f, 522.0f);
 			hero()->_z = 10;
 		}
+		if (g_ngi->_gameVersion >= 201611)
+			g_ngi->_exitManager->resetExitIntersect(PIC_SC11_LTRUBA, true);
 	}
 
 	setArcadeTutorial();
-	_scene->_behaviorController->enableAllQueuesForAni(_scene->findAniObjectById(ANI_MAN, 0), 1);
+	_scene->_behaviorController->enableAllQueuesForAni(ANI_MAN, 1);
 }
 
 // CSc11Controller::OnHide (177298): saving on, the arcade interface leaves, left pipe exit off
 // until the scene is shown again. The analytics events (FlurryArcadeClean ...) are not ported.
 void Sc11Controller::onHide() {
-	const bool logic = controllerRunsSceneLogic();
-	if (logic) {
-		warnOnce("CBaseSettings::SetSaving (CSc11Controller): saving is not switched off and on during the arcade");
-		g_ngi->arcadeInterface().scrollOut();
-	}
+	setSaving(true);
+	g_ngi->arcadeInterface().scrollOut();
 	FPController::onHide();
-	if (logic) {
-		g_ngi->_exitManager->resetExitIntersect(PIC_SC11_LTRUBA, false);
-		g_ngi->_preloadManager->onUnloadMove(_swing->unloadMovement(MV_KCH_MOVE2));
-		g_ngi->_hintManager->hideHint(_scene);
-	}
+	g_ngi->_exitManager->resetExitIntersect(PIC_SC11_LTRUBA, false);
+	g_ngi->_preloadManager->onUnloadMove(_swing->unloadMovement(MV_KCH_MOVE2));
+	g_ngi->_hintManager->hideHint(_scene);
 }
 
 // CSc11Controller::OnKeyUp (176A98): keys 87 (win) and 81 (skip), for the tests of the original
 void Sc11Controller::onKeyUp(uint32 key) {
 	FPController::onKeyUp(key);
-	if (!controllerRunsSceneLogic()) {
-		return;
-	}
 	if (key == 87) {
 		if (!_swingerSwinging && !_swingerStands) {
 			doWinArcade();
@@ -902,9 +845,6 @@ void Sc11Controller::onKeyUp(uint32 key) {
 
 // CSc11Controller::GetCursorType (176AD0): the key cursor over the swinger with the boot
 int Sc11Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic()) {
-		return FPController::getCursorType(x, y);
-	}
 	if (g_ngi->_inputController->isObjectHit(_swinger) && g_ngi->_inputController->getObjectId() == PIC_INV_BOOT) {
 		return 102;
 	}
@@ -913,10 +853,6 @@ int Sc11Controller::getCursorType(float x, float y) {
 
 // CSc11Controller::OnUpdate (176B10): buttons, touch commands, physics every 60 ms, the uncle
 void Sc11Controller::onUpdate(uint32 elapsed) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onUpdate(elapsed);
-		return;
-	}
 	FPController::onUpdate(elapsed);
 	updateButtons(elapsed);
 	if (_arcadeRunning) {
@@ -962,7 +898,7 @@ void Sc11Controller::onUpdate(uint32 elapsed) {
 		_swingTimer -= 60;
 		swingNextFunc2(_swingMan);
 		swingNextFunc2(_swing);
-		if ((_swing->_flags & 4) && !_swing->_movement) {
+		if ((_swing->_flags & 4) && !_swing->currMovement()) {
 			_swing->setCenterF(691.0f, 218.0f);
 		}
 	}
@@ -977,14 +913,14 @@ void Sc11Controller::onUpdate(uint32 elapsed) {
 	if (!_arcadeRunning && !_swingerSwinging) {
 		if (_swingSpeed == 0.0) {
 			if (fabs((double)_swing->_rotation - kHalfPi) < kAngleStep) {
-				_swing->setStatic(ST_KCH_STATIC);
+				_swing->setStatic(ST_KCH_STATIC, false);
 			}
 		}
 	}
 
 	if (!_arcadeRunning && _swingerSwinging) {
-		if (!_swinger->_movement) {
-			if ((_boots->_flags & 4) && _boots->_statics->_staticsId == ST_BTS11_2) {
+		if (!_swinger->currMovement()) {
+			if ((_boots->_flags & 4) && _boots->currStatics()->_id == ST_BTS11_2) {
 				doSwingerJumpdown();
 			} else {
 				_swinger->startMovement(MV_SWR_SWING, 0, -1);
@@ -996,9 +932,6 @@ void Sc11Controller::onUpdate(uint32 elapsed) {
 // CSc11Controller::OnMouseLKeyUp (176DC0): the boot on the swinger
 bool Sc11Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 	const bool result = FPController::onMouseLKeyUp(id, x, y);
-	if (!controllerRunsSceneLogic()) {
-		return result;
-	}
 	if (!result && !_arcadeRunning && _swingerSwinging) {
 		if (g_ngi->_inputController->getInteractHitObject() == _swinger) {
 			if (g_ngi->_inputController->getObjectId() == PIC_INV_BOOT) {
@@ -1024,10 +957,6 @@ void Sc11Controller::onRender(Common::Point scroll) {
 
 // CSc11Controller::OnMessage (176E3C)
 void Sc11Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC11_SHOWSWING") {
 		doShowSwing();
 	} else if (message == "MSG_SC11_MANTOSWING") {
@@ -1042,9 +971,9 @@ void Sc11Controller::onMessage(const Common::String &message, const Common::Stri
 		g_ngi->playSound(_crySound, 0);
 		_crySound = 0;
 	} else if (message == "MSG_SC11_SITSWINGER") {
-		if (g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInBoots) ||
-				g_ngi->getStateId(sO_Swingie) == g_ngi->getStateValue(sO_Swingie, sO_IsStandingInCorner)) {
-			g_ngi->setState(sO_Swingie, g_ngi->getStateValue(sO_Swingie, sO_IsSitting));
+		if (g_ngi->getState(sO_Swingie) == sO_IsStandingInBoots ||
+				g_ngi->getState(sO_Swingie) == sO_IsStandingInCorner) {
+			g_ngi->setState(sO_Swingie, sO_IsSitting);
 		}
 	} else if (message == "MSG_CMN_WINARCADE") {
 		doWinArcade();
@@ -1052,9 +981,9 @@ void Sc11Controller::onMessage(const Common::String &message, const Common::Stri
 		_swingerSwinging = false;
 		_swingerStands = false;
 		_swinger->stopMovement();
-		_swinger->setStatic(ST_SWR_SITBALD);
+		_swinger->setStatic(ST_SWR_SITBALD, false);
 		_swinger->setCenterF(144.0f, 415.0f);
-		_swing->setStatic(ST_KCH_STATIC);
+		_swing->setStatic(ST_KCH_STATIC, false);
 		_swing->setCenterF(691.0f, 218.0f);
 		_swing->_z = 20;
 		_swingMan->_flags &= ~4;
@@ -1069,9 +998,6 @@ void Sc11Controller::onMessage(const Common::String &message, const Common::Stri
 // CSc11Controller::OnGuiEvent (177110): the buttons of the arcade
 void Sc11Controller::onGuiEvent(const Common::String &id, const Common::String &event) {
 	FPController::onGuiEvent(id, event);
-	if (!controllerRunsSceneLogic()) {
-		return;
-	}
 	if (event == "press") {
 		if (id == "BTN_ARROW_LEFT_RIGHT") {
 			onArcadeClick();
@@ -1085,10 +1011,6 @@ void Sc11Controller::onGuiEvent(const Common::String &id, const Common::String &
 // CSc11Controller::UpdateScroll (1771A4): the camera follows the arcade targets, or the man to
 // the pipe after the jump
 void Sc11Controller::updateScroll() {
-	if (!controllerRunsSceneLogic()) {
-		FPController::updateScroll();
-		return;
-	}
 	// INT_071 (the man jumps to the swing) runs while the current command of its queue is not -1
 	_smooth = _arcadeRunning || interactionCommandNum("INT_071") != -1;
 	if (_follow) {

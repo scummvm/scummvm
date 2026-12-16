@@ -40,7 +40,7 @@ void scene17_initScene(Scene *sc) {
 	g_vars->scene17_sugarIsShown = false;
 	g_vars->scene17_sceneOldEdgeX = 0;
 	g_vars->scene17_flyCountdown = 0;
-	g_vars->scene17_hand = sc->findAniObjectById(ANI_HAND17, -1);
+	g_vars->scene17_hand = sc->findAniObjectByCopy(ANI_HAND17);
 }
 
 void scene17_restoreState() {
@@ -63,7 +63,7 @@ void scene17_restoreState() {
 	if (g_vars->scene17_flyState <= 0 ) {
 		g_vars->scene17_flyCountdown = g_ngi->_rnd.getRandomNumber(600) + 600;
 
-		g_vars->scene17_flyState = g_ngi->_rnd.getRandomNumber(4) + 1;
+		g_vars->scene17_flyState = g_ngi->_rnd.getRandomNumber(3) + 1;
 	}
 
 	g_ngi->setState(sO_Fly_17, g_vars->scene17_flyState - 1);
@@ -89,8 +89,8 @@ int scene17_updateCursor() {
 }
 
 void sceneHandler17_drop() {
-	AniObject *mug = g_ngi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
-	AniObject *jet = g_ngi->_currentScene->findAniObjectById(ANI_JET_17, -1);
+	AniObject *mug = g_ngi->_currentScene->findAniObjectByCopy(ANI_MUG_17);
+	AniObject *jet = g_ngi->_currentScene->findAniObjectByCopy(ANI_JET_17);
 
 	if (mug && mug->_flags & 4) {
 		mug->setStatic(ST_MUG17_EMPTY);
@@ -102,13 +102,13 @@ void sceneHandler17_drop() {
 }
 
 void sceneHandler17_fillBottle() {
-	AniObject *bottle = g_ngi->_currentScene->findAniObjectById(ANI_INV_BOTTLE, -1);
-	AniObject *mug = g_ngi->_currentScene->findAniObjectById(ANI_MUG_17, -1);
-	AniObject *boot = g_ngi->_currentScene->findAniObjectById(ANI_BOOT_17, -1);
+	AniObject *bottle = g_ngi->_currentScene->findAniObjectByCopy(ANI_INV_BOTTLE);
+	AniObject *mug = g_ngi->_currentScene->findAniObjectByCopy(ANI_MUG_17);
+	AniObject *boot = g_ngi->_currentScene->findAniObjectByCopy(ANI_BOOT_17);
 
 	if (bottle && (bottle->_flags & 4))
 		runQueue(QU_SC17_FILLBOTTLE, 1);
-	else if (mug && (mug->_flags & 4) && mug->_statics->_staticsId == ST_MUG17_EMPTY)
+	else if (mug && (mug->_flags & 4) && mug->currStatics()->_id == ST_MUG17_EMPTY)
 		runQueue(QU_SC17_FILLMUG, 1);
 	else if (boot && (boot->_flags & 4))
 		runQueue(QU_SC17_FILLBOOT, 1);
@@ -118,7 +118,7 @@ void sceneHandler17_fillBottle() {
 
 void sceneHandler17_testTruba() {
 	if (g_vars->scene17_hand->isIdle()) {
-		if (!g_vars->scene17_hand->_movement || g_vars->scene17_hand->_movement->_id != MV_HND17_FIGA) {
+		if (!g_vars->scene17_hand->currMovement() || g_vars->scene17_hand->currMovement()->_id != MV_HND17_FIGA) {
 			g_vars->scene17_hand->setStatic(ST_HND17_EMPTY);
 			g_vars->scene17_hand->startMovement(MV_HND17_FIGA, 0, -1);
 		}
@@ -130,7 +130,7 @@ void sceneHandler17_showBottle() {
 }
 
 void sceneHandler17_hideSugar() {
-	AniObject *sugar = g_ngi->_currentScene->findAniObjectById(ANI_INV_SUGAR, -1);
+	AniObject *sugar = g_ngi->_currentScene->findAniObjectByCopy(ANI_INV_SUGAR);
 
 	if (sugar)
 		sugar->hide();
@@ -143,7 +143,7 @@ void sceneHandler17_showSugar() {
 }
 
 void sceneHandler17_moonshineFill() {
-	AniObject *moonshiner = g_ngi->_currentScene->findAniObjectById(ANI_SAMOGONSHCHIK, -1);
+	AniObject *moonshiner = g_ngi->_currentScene->findAniObjectByCopy(ANI_SAMOGONSHCHIK);
 
 	if (!(moonshiner->_flags & 0x80)) {
 		moonshiner->setStatic(ST_SMG_SIT);
@@ -156,7 +156,7 @@ void sceneHandler17_moonshineFill() {
 void sceneHandler17_updateFlies() {
 	g_ngi->_floaters->addFly(g_ngi->_currentScene, 239, -50, 20, 4);
 
-	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(5) + 6;
+	g_ngi->_floaters->_flies[0].countdown = g_ngi->_rnd.getRandomNumber(4) + 6;
 	g_ngi->_floaters->_flies[0].exitX = 239;
 	g_ngi->_floaters->_flies[0].exitY = -50;
 }

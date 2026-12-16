@@ -69,7 +69,9 @@ public:
 	void drawGroup(Renderer *gfx, Group *group, bool runAnimation);
 	void show();
 
-	Object *checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent = false);
+	// lineTolerance: lines are hit when the ray passes this close for each unit of distance
+	// pickAsDrawn: flat objects too, and the object drawn last wins, as in a pick from the picture
+	Object *checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent = false, float lineTolerance = 0, bool pickAsDrawn = false);
 	bool checkInSight(const Math::Ray &ray, float maxDistance);
 	Math::Vector3d separateFromWall(const Math::Vector3d &position);
 	Math::Vector3d separateCameraFromWall(const Math::Vector3d &eye, float separation);
@@ -81,10 +83,14 @@ public:
 	void addObject(Object *obj);
 	void addFloor(uint8 extraColor = 0);
 	void addStructure(Area *global);
+	// The original shares the global objects: an area it enters shows the ones of its structure and
+	// hides the rest, whatever happened to them before (Total Eclipse ZX: $C2FE)
+	void resetStructure();
 	void removeObject(int16 id);
 	void resetArea();
 	void resetAreaGroups();
 	bool isOutside();
+	bool hasSyntheticFloor() const { return _hasSyntheticFloor; }
 	bool hasDrawableObjects() const { return !_drawableObjects.empty(); }
 	bool hasActiveGroups();
 

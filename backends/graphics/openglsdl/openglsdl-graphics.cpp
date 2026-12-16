@@ -808,7 +808,7 @@ bool OpenGLSdlGraphicsManager::setupMode(uint width, uint height) {
 			flags |= SDL_WINDOW_MAXIMIZED;
 		}
 
-#if defined(NINTENDO_SWITCH) && !SDL_VERSION_ATLEAST(3, 0, 0)
+#if (defined(NINTENDO_SWITCH) || defined(PSP2)) && !SDL_VERSION_ATLEAST(3, 0, 0)
 		// Switch quirk: Switch seems to need this flag, otherwise the screen
 		// is zoomed when switching from Normal graphics mode to OpenGL
 		flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;

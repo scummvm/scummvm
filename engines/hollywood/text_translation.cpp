@@ -138,19 +138,24 @@ const Common::String *TextTranslation::findText(const Common::String &key) const
 }
 
 bool TextTranslation::decodeText(const Common::U32String &value, Common::String &text) const {
-	text.clear();
+	text = value.encode(Common::kDos850);
+	if (text.size() != value.size())
+		return false;
+
+	// Reject lossy conversions except for the game's own punctuation.
+	const Common::U32String decoded(text, Common::kDos850);
 	for (uint i = 0; i < value.size(); ++i) {
-		uint32 chr = value[i];
-		switch (chr) {
-		case '\'': chr = '%'; break;
-		case 0x201c: chr = 0xf0; break;
-		case 0x201d: chr = 0xf1; break;
+		switch (value[i]) {
+		case '\'': text.setChar('%', i); break;
+		case 0x201c: text.setChar((char)0xf0, i); break;
+		case 0x201d: text.setChar((char)0xf1, i); break;
 		default:
-			if ((chr < 32 && chr != '\t' && chr != '\v') || chr >= 127)
+			const byte chr = (byte)text[i];
+			if (decoded[i] != value[i] || (chr < 32 && chr != '\t' && chr != '\v') ||
+					chr == 127 || chr == 0xf0 || chr == 0xf1)
 				return false;
 			break;
 		}
-		text += (char)chr;
 	}
 	return true;
 }

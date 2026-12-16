@@ -977,9 +977,9 @@ void QuizPuzzle::handleInput(NancyInput &input) {
 			bool accept = false;
 			if (g_nancy->getGameType() == kGameTypeNancy8) {
 				// Nancy 8 takes letters, digits and the space bar, nothing else
-				accept = Common::isAlnum(key.ascii) || key.ascii == ' ';
+				accept = Common::isAlnum(key.ascii) || key.ascii == ' ' || isCyrillicLetter(key.ascii);
 			} else {
-				accept = key.ascii >= 0x20 && key.ascii < 0x7f;
+				accept = (key.ascii >= 0x20 && key.ascii < 0x7f) || isCyrillicLetter(key.ascii);
 			}
 			if (accept) {
 				_pendingChar = key.ascii;
@@ -1087,7 +1087,7 @@ bool QuizPuzzle::checkAnswerForCurrentBox(bool silent) {
 
 	bool correct = false;
 	for (uint j = 0; j < box.answers.size(); ++j) {
-		if ((matchesEmptyAnswers || !box.answers[j].empty()) && input.equalsIgnoreCase(box.answers[j])) {
+		if ((matchesEmptyAnswers || !box.answers[j].empty()) && equalsIgnoreCaseGameText(input, box.answers[j])) {
 			correct = true;
 			break;
 		}

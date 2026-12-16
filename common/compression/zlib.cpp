@@ -308,7 +308,10 @@ public:
 		// bytes, so this should be fine.
 		byte tmpBuf[1024];
 		while (!err() && offset > 0) {
-			offset -= read(tmpBuf, MIN((int64)sizeof(tmpBuf), offset));
+			uint32 bytesRead = read(tmpBuf, MIN((int64)sizeof(tmpBuf), offset));
+			if (bytesRead == 0)
+				return false;
+			offset -= bytesRead;
 		}
 
 		_eos = false;

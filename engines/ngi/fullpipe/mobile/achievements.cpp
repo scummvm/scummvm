@@ -24,6 +24,8 @@
 #include "engines/achievements.h"
 
 #include "ngi/ngi.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/font.h"
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
@@ -31,6 +33,7 @@
 #include "ngi/fullpipe/mobile/achievements.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
+#include "ngi/fullpipe/mobile/platformservices.h"
 
 namespace NGI {
 
@@ -46,12 +49,10 @@ int findId(const Common::String &name) {
 
 // FindPicture(0x141, id, 0): the pictures of the achievements are in SC_COMMON
 PictureObject *findCommonPicture(int id) {
-	Scene *common = g_ngi->findScene(SC_COMMON);
-	return common ? common->findPictureObjectById(id, 0) : nullptr;
+	return g_ngi->findScene(SC_COMMON)->findPictureObjectById(id, 0);
 }
 
-// the banner slides in and out in 0.6 seconds and stays 3 seconds
-const float kSlideTime = 0.6f;
+// the banner slides in and out in 0.6 seconds (a double in the original) and stays 3 seconds
 const float kShowTime = 3.0f;
 
 } // End of anonymous namespace
@@ -104,8 +105,13 @@ bool Achievement::loadParam(const XmlNode &node) {
 }
 
 // CAchievement::GetXmlData (145054)
-void Achievement::getXmlData() {
-	warnOnce("CAchievement::GetXmlData: the XML serializer of CGObject::SaveXml is not ported, achievements.sav is not written");
+void Achievement::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "ACHIEVEMENT");
+	xmlSerializeU32(text, "curState", _state);
+	xmlSerializeInt(text, "curActivatingCounter", _curActivatingCounter);
+	xmlSerializeInt(text, "curBlokingCounter", _curBlockingCounter);
+	xmlSerializeInt(text, "isFB", _isFB);
+	xmlCloseNodeWithAttr(text);
 }
 
 // CAchievement::SetXmlData (1451B0)
@@ -132,21 +138,23 @@ bool Achievement::isVisible() const {
 	return _state == kReached && (_bannerState & ~4) != 0;
 }
 
-// CAchievement::OnHide (1452F8): the icon is unloaded; the textures load when drawn here
+// CAchievement::OnHide (1452F8)
 void Achievement::onHide() {
 	_bannerState = kBannerHidden;
 	delete _banner;
 	_banner = nullptr;
+	if (_icon)
+		_icon->unload();
 }
 
 // CAchievement::OnUpdate (145320)
 void Achievement::onUpdate(uint32 elapsed) {
 	if (!isVisible())
 		return;
-	_timer += (float)elapsed / 1000.0f;
+	_timer = static_cast<float>(_timer + static_cast<float>(elapsed) / 1000.0);
 	switch (_bannerState) {
 	case kBannerAppearing:
-		if (_timer >= kSlideTime) {
+		if (_timer >= 0.6) {
 			_bannerState = kBannerShown;
 			_timer = 0;
 		}
@@ -158,7 +166,7 @@ void Achievement::onUpdate(uint32 elapsed) {
 		}
 		break;
 	case kBannerDisappearing:
-		if (_timer >= kSlideTime)
+		if (_timer >= 0.6)
 			onHide();
 		break;
 	default:
@@ -174,15 +182,16 @@ void Achievement::onRender(float x, float y) {
 		x = 0;
 		y = 0;
 	} else if (_bannerState == kBannerAppearing || _bannerState == kBannerDisappearing) {
-		const float part = (_bannerState == kBannerAppearing ? kSlideTime - _timer : _timer) / kSlideTime;
-		x = part * (float)_banner->getSize().x;
+		const double rest = _bannerState == kBannerAppearing ? 0.6 - _timer : static_cast<double>(_timer);
+		const float part = static_cast<float>(rest / 0.6);
+		x = part * _banner->getSizeF().x;
 		y = 0;
 	}
-	_banner->render(Common::Point((int)x, (int)y));
-	_icon->render(Common::Point((int)x, (int)y));
+	_banner->renderScrolled(x, y);
+	_icon->renderScrolled(x, y);
 	if (_font)
 		_font->print(g_ngi->_backgroundSurface, _name, _textLeft - x, _textTop - y, _textRight - _textLeft, _textBottom - _textTop, BitmapFont::kAlignCenter,
-			BitmapFont::kVerticalCenter);
+			BitmapFont::kVerticalCenter, XmlColor(), 0);
 }
 
 // CAchievement::OnMouseLKeyUp (1455C8): a tap on a banner that is not sliding out starts to hide it
@@ -194,9 +203,9 @@ void Achievement::onMouseLKeyUp(float x, float y) {
 	const float sceneY = scene->_y;
 	if (_bannerState == kBannerDisappearing)
 		return;
-	if (_banner->hit((int)(x - sceneX), (int)(y - sceneY))) {
+	if (_banner->visibleHit(x - sceneX, y - sceneY)) {
 		if (_bannerState == kBannerAppearing)
-			_timer = kSlideTime - _timer;
+			_timer = static_cast<float>(0.6 - _timer);
 		else
 			_timer = 0;
 		_bannerState = kBannerDisappearing;
@@ -205,7 +214,7 @@ void Achievement::onMouseLKeyUp(float x, float y) {
 
 // CAchievement::FBPublish (145678): PP_FB_achievementsPublish with the description and the link
 void Achievement::fbPublish(int, int, const char *) {
-	warnOnce("CAchievement::FBPublish: PP_FB_achievementsPublish (Facebook) is not ported");
+	showNotImplemented("Facebook publish (PP_FB_achievementsPublish)");
 }
 
 // CAchievement::OnShow (145B7C)
@@ -221,18 +230,20 @@ void Achievement::onShow() {
 	_timer = 0;
 	delete _banner;
 	_banner = new PictureObject(picture);
-	const float wide = (float)g_ngi->_wideOfs; // CRender +24, the widescreen offset
+	const float wide = g_ngi->_render._offsetX; // CRender +24
 	const int visible = g_ngi->_achievementsManager->getNumVisibleAchievements();
-	const float bannerY = (float)(visible - 1) * (float)_banner->getSize().y + 60.0f;
-	_banner->setPos(-g_ngi->_wideOfs, (int)bannerY);
+	const float bannerY = (float)(visible - 1) * _banner->getSizeF().y + 60.0f;
+	_banner->setPositionF(-wide, bannerY);
+	_banner->load();
 	_icon->_scaleX = 0.5f;
 	_icon->_scaleY = 0.5f;
-	const float bannerHeight = (float)_banner->getSize().y;
-	_icon->setPos((int)(15.0f - wide), (int)(bannerY + (bannerHeight - (float)_icon->getSize().y) * 0.5f));
-	_textLeft = (15.0f - wide) + (float)_icon->getSize().x - 6.0f;
-	_textRight = ((float)_banner->getSize().x - wide) - 5.0f;
+	const float bannerHeight = _banner->getSizeF().y;
+	_icon->setPositionF(15.0f - wide, bannerY + (bannerHeight - _icon->getSizeF().y) * 0.5f);
+	_icon->load();
+	_textLeft = (15.0f - wide) + _icon->getSizeF().x - 6.0f;
+	_textRight = (_banner->getSizeF().x - wide) - 5.0f;
 	_textTop = bannerY + 20.0f;
-	_textBottom = bannerY + (float)_banner->getSize().y;
+	_textBottom = bannerY + _banner->getSizeF().y;
 }
 
 // CAchievement::IsActivatingItem (145CF4)
@@ -304,9 +315,7 @@ AchievementsManager::~AchievementsManager() {
 // CAchievementsManager::Init (146488): an achievement that exists reloads its parameters
 void AchievementsManager::init(const char *path) {
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
-	if (!document)
-		return;
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		const XmlNode &node = root[i];
 		if (node.name() != "ACHIEVEMENT")
@@ -325,15 +334,17 @@ void AchievementsManager::init(const char *path) {
 }
 
 // CAchievementsManager::GetSavePath (145EAC)
-Common::String AchievementsManager::getSavePath() const {
-	warnOnce("CAchievementsManager::GetSavePath: CPathManager is not ported, only the file name is given");
-	return "achievements.sav";
+Common::String AchievementsManager::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/achievements.sav";
 }
 
 // CAchievementsManager::GetXmlData (145130)
-void AchievementsManager::getXmlData() {
-	for (Achievement *achievement : _achievements)
-		achievement->getXmlData();
+void AchievementsManager::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "ACHIEVEMENTS");
+	xmlStartChildren(text);
+	for (const Achievement *achievement : _achievements)
+		achievement->getXmlData(text);
+	xmlCloseNode(text, "ACHIEVEMENTS");
 }
 
 // CAchievementsManager::SetXmlData (145204): the children are in the order of the file
@@ -429,7 +440,6 @@ bool AchievementsManager::addActivatingCounter(const Common::String &id, int cou
 
 // CAchievementsManager::CheatAchievements (146160): 1.99999f of the decompile is 0x3FFFFFFE
 void AchievementsManager::cheatAchievements(uint32 key) {
-	warnOnce("CAchievementsManager::CheatAchievements has no caller in the Android build, untested");
 	if (getNumVisibleAchievements() > 1)
 		return;
 	int limit = (int)key - 48;

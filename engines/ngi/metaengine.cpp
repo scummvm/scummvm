@@ -54,7 +54,7 @@ Common::Language NGIEngine::getLanguage() const {
 
 bool NGIEngine::isAndroidFullPipe() const {
 	// the scenes of the 2015 revision differ (see ngi.h)
-	return getGameGID() == GID_FULLPIPE && _gameVersion >= 201509;
+	return getGameGID() == GID_FULLPIPE && _gameVersion >= 201501;
 }
 
 Common::Platform NGIEngine::getPlatform() const {
@@ -67,6 +67,11 @@ const char *NGIEngine::getGameId() const {
 
 int NGIEngine::getGameGID() const {
 	return _gameDescription->gameId;
+}
+
+const char *NGIEngine::getGameFile() const {
+	// the first file of the detection entry is the start file of the game (*.gam)
+	return _gameDescription->desc.filesDescriptions[0].fileName;
 }
 
 } // End of namspace Fullpipe
@@ -120,7 +125,10 @@ public:
 static bool usesWindowsSaveNames(const char *target) {
 	if (!target || !ConfMan.hasKey("gameid", target) || ConfMan.get("gameid", target) != "fullpipe")
 		return false;
-	return !ConfMan.hasKey("platform", target) || Common::parsePlatform(ConfMan.get("platform", target)) != Common::kPlatformAndroid;
+	if (!ConfMan.hasKey("platform", target))
+		return true;
+	const Common::Platform platform = Common::parsePlatform(ConfMan.get("platform", target));
+	return platform != Common::kPlatformAndroid && platform != Common::kPlatformIOS;
 }
 
 Common::String NGIMetaEngine::getSavegameFile(int saveGameIdx, const char *target) const {
@@ -165,6 +173,12 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 
 	Common::Action *act;
 
+	// the Android build takes all keys itself (CDebugger reads words): map only the pointer
+	// pilot7 reads the keyboard itself (ESC, space, F12 and the cheat words)
+	const bool pilot7 = ConfMan.get("gameid", target) == "pilot7";
+	const Platform platform = parsePlatform(ConfMan.get("platform", target));
+	const bool androidKeys = pilot7 || platform == kPlatformAndroid || platform == kPlatformIOS;
+
 	act = new Action(kStandardActionLeftClick, _("Move / Interact"));
 	act->setLeftClickEvent();
 	act->addDefaultInputMapping("MOUSE_LEFT");
@@ -177,37 +191,39 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("JOY_B");
 	engineKeymap->addAction(act);
 
-	act = new Action("PAUSE", _("Pause"));
-	act->setCustomEngineActionEvent(kActionPause);
-	act->addDefaultInputMapping("ESCAPE");
-	act->addDefaultInputMapping("JOY_Y");
-	engineKeymap->addAction(act);
+	if (!androidKeys) {
+		act = new Action("PAUSE", _("Pause"));
+		act->setCustomEngineActionEvent(kActionPause);
+		act->addDefaultInputMapping("ESCAPE");
+		act->addDefaultInputMapping("JOY_Y");
+		engineKeymap->addAction(act);
 
-	// I18N: Stops all currently playing sounds.
-	act = new Action("STOPSOUNDS", _("Stop sounds"));
-	act->setCustomEngineActionEvent(kActionStopSounds);
-	act->addDefaultInputMapping("t");
-	act->addDefaultInputMapping("JOY_LEFT");
-	engineKeymap->addAction(act);
+		// I18N: Stops all currently playing sounds.
+		act = new Action("STOPSOUNDS", _("Stop sounds"));
+		act->setCustomEngineActionEvent(kActionStopSounds);
+		act->addDefaultInputMapping("t");
+		act->addDefaultInputMapping("JOY_LEFT");
+		engineKeymap->addAction(act);
 
-	act = new Action("TOGGLEMUTE", _("Toggle mute"));
-	act->setCustomEngineActionEvent(kActionToggleMute);
-	act->addDefaultInputMapping("u");
-	act->addDefaultInputMapping("JOY_DOWN");
-	engineKeymap->addAction(act);
+		act = new Action("TOGGLEMUTE", _("Toggle mute"));
+		act->setCustomEngineActionEvent(kActionToggleMute);
+		act->addDefaultInputMapping("u");
+		act->addDefaultInputMapping("JOY_DOWN");
+		engineKeymap->addAction(act);
 
-	act = new Action("TOGGLEINV", _("Toggle inventory"));
-	act->setCustomEngineActionEvent(kActionInventory);
-	act->addDefaultInputMapping("SPACE");
-	act->addDefaultInputMapping("JOY_X");
-	engineKeymap->addAction(act);
+		act = new Action("TOGGLEINV", _("Toggle inventory"));
+		act->setCustomEngineActionEvent(kActionInventory);
+		act->addDefaultInputMapping("SPACE");
+		act->addDefaultInputMapping("JOY_X");
+		engineKeymap->addAction(act);
 
-	// I18N: Opens the help screen.
-	act = new Action("TOGGLEHELP", _("Help"));
-	act->setCustomEngineActionEvent(kActionHelp);
-	act->addDefaultInputMapping("F1");
-	act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
-	engineKeymap->addAction(act);
+		// I18N: Opens the help screen.
+		act = new Action("TOGGLEHELP", _("Help"));
+		act->setCustomEngineActionEvent(kActionHelp);
+		act->addDefaultInputMapping("F1");
+		act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
+		engineKeymap->addAction(act);
+	}
 
 	act = new Action("SKIP", _("Skip intro"));
 	act->setCustomEngineActionEvent(kActionSkipIntro);
@@ -231,7 +247,7 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	dialogKeymap->addAction(act);
 
 	// Demo has no map
-	if (!(isDemo && parseLanguage(ConfMan.get("language", target)) == RU_RUS)) {
+	if (!androidKeys && !(isDemo && parseLanguage(ConfMan.get("language", target)) == RU_RUS)) {
 		act = new Action("OPENMAP", _("Open map"));
 		act->setCustomEngineActionEvent(kActionMapOpen);
 		act->addDefaultInputMapping("TAB");
@@ -244,6 +260,17 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("ESCAPE");
 		act->addDefaultInputMapping("JOY_RIGHT");
 		mapKeymap->addAction(act);
+	}
+
+	if (pilot7) {
+		delete mapKeymap;
+		delete introKeymap;
+		delete creditsKeymap;
+		delete dialogKeymap;
+
+		KeymapArray pilot7Keymaps(1);
+		pilot7Keymaps[0] = engineKeymap;
+		return pilot7Keymaps;
 	}
 
 	KeymapArray keymaps(5);

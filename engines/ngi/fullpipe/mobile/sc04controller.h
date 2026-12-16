@@ -30,7 +30,7 @@
 
 namespace NGI {
 
-class GameObject;
+class VisibleObject;
 class MctlLadder;
 class Movement;
 class PictureObject;
@@ -41,8 +41,6 @@ public:
 	explicit Sc04Controller(int sceneId);
 	~Sc04Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
-	// the methods that scene04.cpp implements (they work on g_vars->scene04_*)
 	void onShow() override;
 	void onRender(Common::Point scroll) override;
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
@@ -60,7 +58,7 @@ public:
 	void onUpdate(uint32 elapsed) override;
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 
-	/** CSc04Controller::OnShow before / behind the margins (when controllerRunsSceneLogic()) */
+	/** CSc04Controller::OnShow before / behind the margins */
 	void onShowScene();
 	void onShowSceneState();
 	/** CSc04Controller::SkipArcade on the members (scene04.cpp skipArcade works on g_vars) */
@@ -125,11 +123,12 @@ public:
 	int _testShootX = -1;
 
 private:
+	friend struct XmlCheck;
+
 	/** +148 of CFPController (arcade flag): set while the hero is on the ladder in this scene */
 	bool &heroOnLadder() { return _arcadeRunning; }
 
 	/** +214 (CFPController): upsell closeup is shown (MSG_CLOSEUPSELL stops the scene queues) */
-	bool _closeUpSell = false;
 	/** +216: the next tutorial of the scene */
 	Common::String _tutorial;
 	int _jumpStep = 0; // +220: ladder step of the hero's jump (DoManJump), never read
@@ -181,7 +180,7 @@ private:
 	int _springPos = 0; // +700: the phase of the spring
 	int _springMax = 13; // +704: the last phase
 	bool _musicStopped = false; // +708: MSG_STOP_MUS was handled, the loop must not start again
-	Common::Array<GameObject *> _bottleObjects; // +712: objects that move with the spring
+	Common::Array<VisibleObject *> _bottleObjects; // +712: objects that move with the spring
 	float _kozawDelayK = 1.0f; // +724: sc_4_settings.xml KOZAWKA frameDelayK
 	float _kozawStartDelay = 0.0f; // +728: KOZAWKA startDelay (seconds)
 	float _clockDelayK = 1.0f; // +732: CLOCK frameDelayK

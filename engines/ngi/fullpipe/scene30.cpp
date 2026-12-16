@@ -47,7 +47,7 @@ void scene30_enablePass(Scene *sc) {
 void scene30_initScene(Scene *sc, int flag) {
 	Scene *oldsc = g_ngi->_currentScene;
 
-	g_vars->scene30_leg = sc->findAniObjectById(ANI_LEG, -1);
+	g_vars->scene30_leg = sc->findAniObjectByCopy(ANI_LEG);
 	g_ngi->_currentScene = sc;
 
 	if (g_ngi->getStateId(sO_Leg) == g_ngi->getStateValue(sO_Leg, sO_ShowingHeel))

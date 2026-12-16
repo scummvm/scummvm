@@ -534,7 +534,7 @@ void Scene5130::runMixResultAction(bool correctRecipe) {
 }
 
 bool Scene5130::selectedRecipeIsCorrect() const {
-	if (_vm->gameState().scene5110SalonTransformState != 2)
+	if (_vm->gameState().scene8010FishermanConversationState != 2)
 		return false;
 
 	bool hasDrink0B = false;

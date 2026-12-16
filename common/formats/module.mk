@@ -1,6 +1,7 @@
 MODULE := common/formats
 
 MODULE_OBJS := \
+	c64_disk_image.o \
 	cue.o \
 	disk_image.o \
 	formatinfo.o \

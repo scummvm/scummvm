@@ -25,9 +25,11 @@
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/interaction.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/xmlnode.h"
+#include "ngi/xmlwriter.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/controllerhelpers.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
@@ -45,26 +47,12 @@ int findId(const char *name) {
 	return id;
 }
 
-// CScene::GetFirstPictureObject (11F79C): first of the picture map, ordered by id | copy << 16
-PictureObject *firstPictureObject(Scene *scene) {
-	PictureObject *first = nullptr;
-	uint32 firstKey = 0;
-	for (PictureObject *picture : scene->_pictureObjects) {
-		const uint32 key = (uint16)picture->_id | ((uint32)(uint16)picture->_copyId << 16);
-		if (!first || key < firstKey) {
-			first = picture;
-			firstKey = key;
-		}
-	}
-	return first;
-}
-
 } // End of anonymous namespace
 
 // CHelpItem::CHelpItem (1516EC)
 HelpItem::HelpItem(uint id) {
-	Scene *scene = g_ngi->findScene(SC_HELP);
-	_object = scene->findVisibleObject(id, 0);
+	_scene = g_ngi->findScene(SC_HELP);
+	_object = _scene->findVisibleObject(id, 0);
 	_enabled = true;
 	_chapter = 0;
 }
@@ -73,22 +61,16 @@ HelpItem::HelpItem(uint id) {
 HelpItem::~HelpItem() {
 }
 
-// CHelpItem::AddInteraction (1521EC): scenes load on first use here, so an interaction that is not
-// found is looked up again when the item is tried
+// CHelpItem::AddInteraction (1521EC): FindInteraction(name, 0, 0)
 void HelpItem::addInteraction(const Common::String &name) {
-	HelpInteraction interaction;
-	interaction._name = name;
-	interaction._interaction = getGameLoaderInteractionController()->findInteractionByName(name);
-	if (!interaction._interaction)
-		warnOnce("CHelpItem::AddInteraction: an interaction of a scene that is not loaded yet is looked up when the help is shown");
-	_interactions.push_back(interaction);
+	_interactions.push_back(getGameLoaderInteractionController()->findInteractionByName(name));
 }
 
 // CHelpItem::AddLogicState (15204C)
 void HelpItem::addLogicState(const Common::String &title, const Common::String &state) {
 	LogicState logicState;
 	logicState._name = title;
-	logicState._value = g_ngi->getStateValue(title, state.c_str());
+	logicState._value = g_ngi->_stateManager->getStateValue(title, state);
 	_logicStates.push_back(logicState);
 }
 
@@ -98,6 +80,13 @@ void HelpItem::setXmlData(const XmlNode &node) {
 }
 
 // CHelpItem::GetXmlData (151808)
+void HelpItem::getXmlData(Common::String &text) const {
+	xmlOpenNodeWithAttr(text, "HELP");
+	xmlSerializeInt(text, "enable", _enabled);
+	xmlCloseNodeWithAttr(text);
+}
+
+// the part of the ScummVM savegame
 void HelpItem::syncGame(Common::Serializer &s) {
 	s.syncAsByte(_enabled);
 }
@@ -115,9 +104,7 @@ bool HelpItem::tryShow() {
 
 	bool canRun = false;
 	for (uint i = 0; i < _interactions.size(); i++) {
-		if (!_interactions[i]._interaction)
-			_interactions[i]._interaction = getGameLoaderInteractionController()->findInteractionByName(_interactions[i]._name);
-		if (_interactions[i]._interaction && _interactions[i]._interaction->canBeRunNow(true)) {
+		if (_interactions[i]->canBeRunNow(true)) {
 			canRun = true;
 			break;
 		}
@@ -142,8 +129,9 @@ HelpController::HelpController(int sceneId) : ISceneController(sceneId) {
 // CHelpController::OnSceneInit (1516C0): the hero (FindAni(SC_COMMON, ANI_MAN)) and the size of
 // the first picture of the scene
 void HelpController::onSceneInit() {
-	_hero = g_ngi->_aniMan;
-	const Common::Point size = firstPictureObject(_scene)->getSize();
+	Scene *common = g_ngi->findScene(SC_COMMON);
+	_hero = common ? common->findAniObjectById(ANI_MAN, 0) : nullptr;
+	const Vector2 size = _scene->getFirstPictureObject()->getSizeF();
 	_width = size.x;
 	_height = size.y;
 }
@@ -180,18 +168,14 @@ void HelpController::calculationPostHelp(float &x, float &y, float centerX, floa
 
 // CHelpController::OnShow (151DEC)
 void HelpController::onShow() {
-	if (!_sceneInitDone) {
-		_sceneInitDone = true;
-		onSceneInit();
-	}
 	const Vector2 center = _hero->getCenterF();
-	const Common::Point size = _hero->getSize();
+	const Vector2 size = _hero->getSizeF();
 	Scene *below = g_ngi->getSceneInStack(0);
 	float x;
 	float y;
 	calculationPostHelp(x, y, center.x, center.y, size.x, size.y, below->_x, below->_y);
-	_scene->_x = (int)x;
-	_scene->_y = (int)y;
+	_scene->_x = x;
+	_scene->_y = y;
 }
 
 // CHelpController::OnUpdate (151B78): the scene below goes on
@@ -229,7 +213,7 @@ void Help::init(const char *path) {
 		warning("Could not read %s", path);
 		return;
 	}
-	const XmlNode &root = document->first();
+	const XmlNode &root = *document->first();
 	for (uint i = 0; i < root.childCount(); i++) {
 		if (root[i].name() != "HELP")
 			continue;
@@ -254,24 +238,39 @@ void Help::cleanXml() {
 		_items[i]->cleanXml();
 }
 
-// CHelp::SetXmlData (151938): child i is item i (the index is checked here, not in the original)
+// CHelp::SetXmlData (151938): child i is item i
 void Help::setXmlData(const XmlNode &node) {
 	_chapter = node.attrInt("chapter", 0);
 	for (uint i = 0; i < node.childCount(); i++) {
-		if (node[i].name() == "HELP" && i < _items.size())
+		if (node[i].name() == "HELP")
 			_items[i]->setXmlData(node[i]);
 	}
 }
 
+// CHelp::GetSavePath (151F50)
+Common::String Help::getSavePath(bool temp) {
+	return PathManager::savePath(temp) + "/help.sav";
+}
+
 // CHelp::GetXmlData (15187C)
+void Help::getXmlData(Common::String &text) {
+	xmlOpenNodeWithAttr(text, "HELPS");
+	xmlSerializeInt(text, "chapter", _chapter);
+	xmlStartChildren(text);
+	for (const HelpItem *item : _items)
+		item->getXmlData(text);
+	xmlCloseNode(text, "HELPS");
+}
+
+// the part of the ScummVM savegame
 void Help::syncGame(Common::Serializer &s) {
-	s.syncAsSint32LE(_chapter);
+	s.syncAsUint32LE(_chapter);
 	for (uint i = 0; i < _items.size(); i++)
 		_items[i]->syncGame(s);
 }
 
 // CHelp::SetChapter (151AE8)
-void Help::setChapter(int chapter) {
+void Help::setChapter(uint32 chapter) {
 	if (_chapter < chapter)
 		_chapter = chapter;
 }
@@ -327,9 +326,8 @@ void Help::show() {
 			continue;
 		if (_items[i]->tryShow()) {
 			g_ngi->pushScene(SC_HELP);
-			// CRender::SetSrcRect(width, height, "", drawOffset of the scene below): the black bars flag
-			// comes from the scene on top (Scene::hasWidescreenBars)
-			warnOnce("CHelp::Show: CRender::SetSrcRect with the size of the scene below is not ported (the widescreen bars follow the help scene)");
+			const Scene *bottom = g_ngi->_sceneStack[0];
+			g_ngi->_render.setSrcRect(bottom->_dims.x, bottom->_dims.y, "", bottom->_drawOffset);
 			g_ngi->_soundManager.resumeAll();
 			return;
 		}

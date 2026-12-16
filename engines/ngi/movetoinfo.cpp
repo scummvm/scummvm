@@ -44,8 +44,8 @@ const double kPi = 3.14159265358979;
 
 } // End of anonymous namespace
 
-MoveToInfo::MoveToInfo(uint step, float centerX, float centerY) :
-		_time(0), _step(step), _centerX(centerX), _centerY(centerY) {
+MoveToInfo::MoveToInfo(uint step, float offsetX, float offsetY, float centerX, float centerY) :
+		_offsetX(offsetX), _offsetY(offsetY), _time(0), _step(step), _centerX(centerX), _centerY(centerY) {
 }
 
 MoveToInfo::Item *MoveToInfo::findItem(const char *name) {
@@ -74,8 +74,8 @@ float MoveToInfo::processItem(Item &item, float step) {
 }
 
 // CMoveToInfo::MoveCartesian (1124C2)
-bool MoveToInfo::moveCartesian(float step, Item *x, Item *y, Item *z, GameObject *object) {
-	const Common::Point position = object->getPosition();
+bool MoveToInfo::moveCartesian(float step, Item *x, Item *y, Item *z, VisibleObject *object) {
+	const Vector2 position = object->getPositionF();
 	float newX = position.x;
 	float newY = position.y;
 	float newZ = object->_z;
@@ -94,20 +94,19 @@ bool MoveToInfo::moveCartesian(float step, Item *x, Item *y, Item *z, GameObject
 		if (z->time <= 0.0f)
 			finished = true;
 	}
-	// CVisibleObject::SetPos (slot 20) with x, y, z; the positions are int here (D23)
-	object->setPosition(Common::Point(static_cast<int>(newX), static_cast<int>(newY)));
-	if (z)
-		object->_z = static_cast<int>(newZ);
+	// CVisibleObject::SetPos (slot 20) with x, y, z
+	object->_z = newZ;
+	object->setPositionF(newX, newY);
 	return !finished;
 }
 
 // CMoveToInfo::MovePolar (112588)
-bool MoveToInfo::movePolar(float step, Item *radius, Item *angle, GameObject *object) {
-	const Common::Point position = object->getPosition();
+bool MoveToInfo::movePolar(float step, Item *radius, Item *angle, VisibleObject *object) {
+	const Vector2 position = object->getPositionF();
 	const float x = position.x;
 	const float y = position.y;
 	float length = vectorLength(x, y, _centerX, _centerY);
-	float phi = static_cast<float>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0 / kPi);
+	float phi = static_cast<float>(static_cast<double>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0f) / kPi);
 	if (_centerY < y)
 		phi = (180.0f - phi) + 180.0f;
 	bool finished = false;
@@ -125,12 +124,12 @@ bool MoveToInfo::movePolar(float step, Item *radius, Item *angle, GameObject *ob
 	const double sine = sin(theta);
 	const float newY = _centerY - static_cast<float>(length * sine);
 	const float newX = _centerX - static_cast<float>(length * cosine);
-	object->setPosition(Common::Point(static_cast<int>(newX), static_cast<int>(newY)));
+	object->setPositionF(newX, newY);
 	return !finished;
 }
 
 // CMoveToInfo::Scale (112718)
-bool MoveToInfo::scale(float step, Item *scaleX, Item *scaleY, GameObject *object) {
+bool MoveToInfo::scale(float step, Item *scaleX, Item *scaleY, VisibleObject *object) {
 	if (!scaleX && !scaleY)
 		return false;
 	float newX = object->_scaleX;
@@ -151,7 +150,7 @@ bool MoveToInfo::scale(float step, Item *scaleX, Item *scaleY, GameObject *objec
 }
 
 // CMoveToInfo::Rotate (112790): degrees, the object keeps radians
-bool MoveToInfo::rotate(float step, Item *rotation, GameObject *object) {
+bool MoveToInfo::rotate(float step, Item *rotation, VisibleObject *object) {
 	if (!rotation)
 		return false;
 	object->_rotation += (processItem(*rotation, step) * 3.1415927f) / 180.0f;
@@ -199,8 +198,8 @@ void MoveToInfo::setStartParam(const char *name, float value) {
 }
 
 // CMoveToInfo::SetStartParams (112BF0)
-void MoveToInfo::setStartParams(GameObject *object) {
-	const Common::Point position = object->getPosition();
+void MoveToInfo::setStartParams(VisibleObject *object) {
+	const Vector2 position = object->getPositionF();
 	setStartParam("crtX", position.x);
 	setStartParam("crtY", position.y);
 	setStartParam("crtZ", object->_z);
@@ -217,7 +216,7 @@ void MoveToInfo::setStartParams(GameObject *object) {
 		phi = 0.0f;
 	} else {
 		length = vectorLength(x, y, _centerX, _centerY);
-		phi = static_cast<float>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0 / kPi);
+		phi = static_cast<float>(static_cast<double>(acosf(vectorDot(1.0f, 0.0f, _centerX - x, _centerY - y)) * 180.0f) / kPi);
 	}
 	setStartParam("crtRo", length);
 	setStartParam("crtPhi", phi);
@@ -227,7 +226,7 @@ void MoveToInfo::setStartParams(GameObject *object) {
 }
 
 // CMoveToInfo::VerifyItems (112DE0): the items without a way are dropped
-bool MoveToInfo::verifyItems(GameObject *object) {
+bool MoveToInfo::verifyItems(VisibleObject *object) {
 	setStartParams(object);
 	for (bool dropped = true; dropped;) {
 		dropped = false;
@@ -243,7 +242,7 @@ bool MoveToInfo::verifyItems(GameObject *object) {
 }
 
 // CMoveToInfo::Update (11298C): false when an item has run out
-bool MoveToInfo::update(uint elapsed, GameObject *object) {
+bool MoveToInfo::update(uint elapsed, VisibleObject *object) {
 	_time += elapsed;
 	const float step = static_cast<float>(_step) / 1000.0f;
 	bool finished = false;

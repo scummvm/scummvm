@@ -77,6 +77,14 @@ enum MonsterCounter {
 	COUNTER_REGENERATE = 0x40, COUNTER_ADVANCES = 0x80
 };
 
+enum MonsterSeenFlags {
+	SEEN_NONE = 0x00,
+	SEEN_NAME = 0x01,		// We know only name and appearance
+	SEEN_DEFENSE = 0x02,	// Defensive stats (HP, AC, XP ...)
+	SEEN_OFFENSE = 0x04,	// Attack stats (max dmg, # of attacks, speed ...)
+	SEEN_SPECIAL = 0x08,	// Special ability
+};
+
 struct Monster {
 	uint16 _bestiaryId = 0; // Runtime database ID, independent of battle position.
 	Common::String _name; // char _name[15];
@@ -104,6 +112,10 @@ struct Monster {
 	byte _hp = 0;
 	byte _ac = 0;
 
+	// Bestiary fields (knowledge about monster)
+	byte _seen = 0;
+	byte _knownResistances = 0;
+
 	Common::String getDisplayName() const {
 		return _name;
 	}
@@ -128,6 +140,97 @@ public:
 		assert(i >= 1 && i <= MONSTERS_COUNT);
 		return _monsters[i - 1];
 	}
+
+	/**
+	 * Update Bestiary entry
+	 * @param i monster id
+	 * @param flag level of knowledge based on MonsterSeenFlags enum
+	 */
+	void bestiaryDiscover(uint i, byte flag) {
+		assert(i >= 1 && i <= MONSTERS_COUNT);
+		_monsters[i - 1]._seen |= flag;
+	}
+
+	/**
+	 * Get seen Bestiary status
+	 * @param i monster id
+	 * @return level of knowledge based on MonsterSeenFlags enum
+	 */
+	byte bestiarySeen(uint i) const {
+		assert(i >= 1 && i <= MONSTERS_COUNT);
+		return _monsters[i - 1]._seen;
+	}
+
+	/**
+	 * Reveal particular Bestiary monster resistance.
+	 * @param i monster id
+	 * @param flag input resistance based on MonsterResistances enum
+	 */
+	void bestiaryDiscoverResistance(uint i, byte flag) {
+		assert(i >= 1 && i <= MONSTERS_COUNT);
+		if (flag > 0) {
+			_monsters[i - 1]._knownResistances |= flag;
+		}
+	}
+
+	/**
+	 * Get seen Bestiary resistances
+	 * @param i monster id
+	 * @return available resistances based on MonsterResistances enum
+	 */
+	byte bestiarySeenResistance(uint i) const {
+		assert(i >= 1 && i <= MONSTERS_COUNT);
+		return _monsters[i - 1]._knownResistances;
+	}
+
+	uint bestiaryCount() const {
+		uint result = 0;
+		for (uint id = 0; id < MONSTERS_COUNT; ++id) {
+			if (_monsters[id]._seen & SEEN_NAME) {
+				++result;
+			}
+		}
+
+		return result;
+	}
+
+	/**
+	 * Clears Bestiary entries
+	 */
+	void bestiaryClear() {
+		for (uint id = 0; id < MONSTERS_COUNT; ++id) {
+			_monsters[id]._seen = 0;
+			_monsters[id]._knownResistances = 0;
+		}
+	}
+
+	/**
+	 * Save Bestiary into standalone file
+	 */
+	void bestiarySave() const;
+
+	/**
+	 * Writes Bestiary data into stream
+	 * @param stream output stream
+	 */
+	void bestiarySave(Common::WriteStream &stream) const;
+
+	/**
+	 * Load Bestiary from standalone file
+	 */
+	void bestiaryLoad();
+
+	/**
+	 * Reads Bestiary data from stream
+	 * @param stream input stream
+	 */
+	void bestiaryLoad(Common::SeekableReadStream &stream);
+
+	/**
+	 * Get Bestiary filename for standalone save
+	 * @return filename
+	 */
+	static Common::String bestiarySaveName();
 
 	/**
 	 * Get a monster image

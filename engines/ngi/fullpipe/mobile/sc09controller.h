@@ -29,7 +29,7 @@
 
 namespace NGI {
 
-class GameVar;
+struct LogicState;
 
 // CSc09Controller: the arcade of scene 9
 class Sc09Controller : public FPController {
@@ -39,7 +39,6 @@ public:
 
 	void cleanXml() override;
 	void checkTutorial() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	void onSceneInit() override;
@@ -78,6 +77,8 @@ public:
 	void doStartShoot();
 
 private:
+	friend struct XmlCheck;
+
 	/** VISUNCHIK (24 bytes in the original): the animation and swing of a hanger */
 	struct Visunchik {
 		AniObject *ani = nullptr; // +0
@@ -114,7 +115,7 @@ private:
 	bool _gulperPresent = true; // +372: the arcade runs, the hero's path is closed to the right
 	bool _onLadder = false; // +373: MSG_TOLADDER .. MSG_FROMLADDER
 	bool _flyAway = false; // +374: the gulper flies away when its movement is over
-	GameVar *_eggs[3] = { nullptr, nullptr, nullptr }; // +376..+384: Egg1 .. Egg3
+	LogicState *_eggs[3] = { nullptr, nullptr, nullptr }; // +376..+384: Egg1 .. Egg3
 	int _updateTime = 0; // +388: ms since the hangers and balls moved, steps of 41
 	int _shootIdle = 0; // +392: ms the hero stands in the shooting pose, 10000 stops the shooting
 	bool _arcadeStarted = false; // +396: the arcade was started (the analytics events of the original)

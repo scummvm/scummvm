@@ -26,13 +26,12 @@
 
 namespace NGI {
 
-/** CSc36Controller (rotohrust, scissors); sceneHandler36 runs the scene until wired */
+/** CSc36Controller (rotohrust, scissors) */
 class Sc36Controller : public FPController {
 public:
 	explicit Sc36Controller(int sceneId);
 	~Sc36Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;

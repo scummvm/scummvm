@@ -232,9 +232,9 @@ void XpLib::rleCompositeBlit(byte *rle, byte *background, byte *dst, uint16 widt
 	}
 }
 
-uint16 XpLib::rleDataSize(byte *rleData, uint16 height) {
-	byte *start = rleData;
-	byte *ptr = start;
+uint16 XpLib::rleDataSize(const byte *rleData, uint16 height) {
+	const byte *start = rleData;
+	const byte *ptr = start;
 
 	for (int16 y = 0; y < height; y++) {
 		while (true) {

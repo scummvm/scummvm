@@ -45,7 +45,7 @@ ScFinalController::ScFinalController(int sceneId) : FPController(sceneId) {
 // CScFinalController::DoFallCoin (198324)
 void ScFinalController::doFallCoin() {
 	AniObject *coin = _scene->findAniObjectById(ANI_FIN_COIN, 0);
-	if (!coin->_movement && coin->getStaticsId() != ST_FCN_NORM)
+	if (!coin->currMovement() && coin->getStaticsId() != ST_FCN_NORM)
 		_scene->runQueue(QU_FIN1_FALLCOIN, 2);
 }
 

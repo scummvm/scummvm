@@ -139,7 +139,7 @@ const CastleIntroLayout kAtariIntroLayout = {
 // same data, but the text moves independently of the rest, so every offset is
 // listed rather than derived from a single delta.
 const CastleAmigaLayout kAmigaLayout = {
-	0x99ac, 0xa476, 0x998e, 0x11540, 0x147fa, 0x13cf2, 0x158fa, 0x2b4ea,
+	0x99ac, 0xa476, 0x998e, 0x11540, 0x147fa, 0x13cf2, 0x158fa,
 	0x2c5ca, 0x49c8, 0x3473a, 0x3620a, 0x37fa6, 0x38136, 0x379fa, 0x38186,
 	0x38c36, 0x38e16, 0x3b706, 0x3b9b0, 0x3bd4a, 0x3bd6a, 0x39136, 0x3a156,
 	0x3cbfa, 0x3ab7e
@@ -147,7 +147,7 @@ const CastleAmigaLayout kAmigaLayout = {
 
 // "Castle Master" by Domark, which ships the game as a plain "x"
 const CastleAmigaLayout kAmigaDomarkLayout = {
-	0xa22a, 0xad18, 0xa20c, 0x11ff2, 0x152ac, 0x147a4, 0x163ac, 0x2bf9c,
+	0xa22a, 0xad18, 0xa20c, 0x11ff2, 0x152ac, 0x147a4, 0x163ac,
 	0x2d07c, 0x40aa, 0x351ec, 0x36cbc, 0x38a58, 0x38be8, 0x384ac, 0x38c38,
 	0x396e8, 0x398c8, 0x3c1b8, 0x3c462, 0x3c7fc, 0x3c81c, 0x39be8, 0x3ac08,
 	0x3d6ac, 0x3b630
@@ -156,7 +156,7 @@ const CastleAmigaLayout kAmigaDomarkLayout = {
 // "Castle Master & The Crypt" by Incentive, which packs the game into
 // "cmstr.com" with the same packer the Atari ST release uses
 const CastleAmigaLayout kAmigaIncentiveLayout = {
-	0xa1f6, 0xace4, 0xa1d8, 0x11fca, 0x15284, 0x1477c, 0x16384, 0x2bf74,
+	0xa1f6, 0xace4, 0xa1d8, 0x11fca, 0x15284, 0x1477c, 0x16384,
 	0x2d054, 0x4086, 0x351c4, 0x36c94, 0x38a30, 0x38bc0, 0x38484, 0x38c10,
 	0x396c0, 0x398a0, 0x3c190, 0x3c43a, 0x3c7d4, 0x3c7f4, 0x39bc0, 0x3abe0,
 	0x3d684, 0x3b608
@@ -164,11 +164,10 @@ const CastleAmigaLayout kAmigaIncentiveLayout = {
 
 // "The Crypt", the other game on the Incentive disc, packed the same way into
 // "crypt.com". It carries the Castle Master interface artwork and the music
-// module byte for byte, 0xf740 lower in the image; it has no riddles, and the
-// global area 255 is listed in the area table rather than sitting on its own.
+// module byte for byte, 0xf740 lower in the image; it has no riddles.
 const CastleAmigaLayout kAmigaCryptLayout = {
 	0x09d1c, 0, 0x09c4a, 0x10dd8, 0x14092, 0x1358a, 0x15192,
-	0, 0x1d914, 0x04086, 0x25a84, 0x27554, 0x292f0, 0x29480,
+	0x1d914, 0x04086, 0x25a84, 0x27554, 0x292f0, 0x29480,
 	0x28d44, 0x294d0, 0x29f80, 0x2a160, 0x2ca50, 0x2ccfa, 0x2d094, 0x2d0b4,
 	0x2a480, 0x2b4a0, 0x2df44, 0x2bec8
 };
@@ -1300,19 +1299,6 @@ void CastleEngine::loadAssetsAmigaDemo() {
 	_fontRiddle.setCharWidth(9);
 
 	load8bitBinary(&file, 0x162a6, 16);
-	for (int i = 0; i < 3; i++) {
-		debugC(1, kFreescapeDebugParser, "Continue to parse area index %d at offset %x", _areaMap.size() + i + 1, (int)file.pos());
-		Area *newArea = load8bitArea(&file, 16);
-		if (newArea) {
-			if (!_areaMap.contains(newArea->getAreaID()))
-				_areaMap[newArea->getAreaID()] = newArea;
-			else
-				error("Repeated area ID: %d", newArea->getAreaID());
-		} else {
-			error("Invalid area %d?", i);
-		}
-	}
-
 	loadPalettes(&file, 0x151a6);
 
 	// COLOR15 cycling table (mem $8B78, file 0x8B94): 14 entries of 12-bit Amiga RGB + 0xFFFF end.
@@ -1323,9 +1309,6 @@ void CastleEngine::loadAssetsAmigaDemo() {
 		if (val == 0xFFFF) break;
 		_gfx->_colorCyclingTable.push_back(val);
 	}
-
-	file.seek(0x2be96); // Area 255
-	_areaMap[255] = load8bitArea(&file, 16);
 
 	file.seek(0x2cf28 + 0x28 - 0x2 + 0x28);
 	_border = loadFrameFromPlanesVertical(&file, 160, 200);
@@ -1643,21 +1626,7 @@ void CastleEngine::loadAssetsAmigaFullGame() {
 	_fontRiddle = Font(charsRiddle);
 	_fontRiddle.setCharWidth(9);
 
-	// Castle Master has 3 areas trailing the pointer table; The Crypt lists all
-	// of its 49, the global 255 included.
 	load8bitBinary(&file, layout->areaDB, 16);
-	for (int i = 0; i < (isCastleMaster2() ? 0 : 3); i++) {
-		debugC(1, kFreescapeDebugParser, "Continue to parse area index %d at offset %x", _areaMap.size() + i + 1, (int)file.pos());
-		Area *newArea = load8bitArea(&file, 16);
-		if (newArea) {
-			if (!_areaMap.contains(newArea->getAreaID()))
-				_areaMap[newArea->getAreaID()] = newArea;
-			else
-				error("Repeated area ID: %d", newArea->getAreaID());
-		} else {
-			error("Invalid area %d?", i);
-		}
-	}
 
 	loadPalettes(&file, layout->palettes);
 
@@ -1667,11 +1636,6 @@ void CastleEngine::loadAssetsAmigaFullGame() {
 		uint16 val = file.readUint16BE();
 		if (val == 0xFFFF) break;
 		_gfx->_colorCyclingTable.push_back(val);
-	}
-
-	if (layout->area255) {
-		file.seek(layout->area255);
-		_areaMap[255] = load8bitArea(&file, 16);
 	}
 
 	// Border NEO image (demo loaded at 0x2cf28 + 0x28 - 0x2 + 0x28 = 0x2cf76)

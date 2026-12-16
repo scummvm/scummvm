@@ -37,8 +37,7 @@
 #include "ngi/fullpipe/mobile/taskmanager.h"
 #include "ngi/fullpipe/mobile/sc04controller.h"
 #include "ngi/sound.h"
-
-#include "common/formats/xmlparser.h"
+#include "ngi/xmlnode.h"
 
 #include "audio/mixer.h"
 
@@ -52,60 +51,19 @@ static const int scene04_speakerPhases[] = {
 
 void sceneHandler04_putKozyawkaBack(AniObject *ani);
 
-// the camera follows the hero (CFPController +60) or not
-static void scene04_followHero(bool follow) {
-	sceneController(*g_ngi->_currentScene).setFollowHero(follow);
+// CSc04Controller::ReadSettingsXml (167ECC) for the variables of this scene logic
+void scene04_readSettingsXml() {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/sc_4_settings.xml")));
+	if (!document) {
+		warning("Could not read sc_4_settings.xml");
+		return;
+	}
+	const XmlNode &settings = document->child("SETTINGS");
+	const XmlNode &kozawka = settings.child("KOZAWKA");
+	g_vars->scene04_kozawDelayK = kozawka.attrFloat("frameDelayK", 1.0f);
+	g_vars->scene04_kozawStartDelay = kozawka.attrFloat("startDelay", 0.0f);
+	g_vars->scene04_clockDelayK = settings.child("CLOCK").attrFloat("frameDelayK", 1.0f);
 }
-
-static void scene04_startArcade();
-static void scene04_stopArcade();
-static void scene04_winArcade();
-static void scene04_speedUpBall();
-
-// Ids of the Android arcade (obj.h)
-static const int kQueueGoLamps = 23151; // QU_SC4_GOLAMPS
-static const int kMovLampsToRed = 23149; // MV_SC4_LAMPS_TORED
-static const int kMovKozawToPlank = 497; // MV_KZW_TOPLANK
-static const int kAniLamps = 23146; // ANI_SC4_LAMPS
-static const int kAniBigBall = 4923;
-static const int kQueueBallWalkRight = 4919; // QU_BALL_WALKR
-static const int kQueueBallWalkLeft = 4920;
-static const int kSoundStart = 63310; // SND_MUS_SC04_START, _LOOP, _STOP1, _STOP2
-static const int kSoundLoop = 63311;
-static const int kSoundStop1 = 63312;
-static const int kSoundStop2 = 63313;
-// the hint 1_05 ("Подсказка_1_05") is on while the arcade runs
-#define SC4_HINT_STATE "\xcf\xee\xe4\xf1\xea\xe0\xe7\xea\xe0\x5f\x31\x5f\x30\x35"
-#define SC4_HINT_ON "\xc2\xea\xeb\xfe\xf7\xe5\xed\xe0"
-
-// sc_4_settings.xml (CSc04Controller::ReadSettingsXml)
-class Scene04SettingsParser : public Common::XMLParser {
-private:
-	CUSTOM_XML_PARSER(Scene04SettingsParser) {
-		XML_KEY(SETTINGS)
-			XML_KEY(KOZAWKA)
-				XML_PROP(frameDelayK, false)
-				XML_PROP(startDelay, false)
-			KEY_END()
-			XML_KEY(CLOCK)
-				XML_PROP(frameDelayK, false)
-			KEY_END()
-		KEY_END()
-	} PARSER_END()
-
-	bool parserCallback_SETTINGS(ParserNode *) { return true; }
-
-	bool parserCallback_KOZAWKA(ParserNode *node) {
-		g_vars->scene04_kozawDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		g_vars->scene04_kozawStartDelay = atof(node->values.getValOrDefault("startDelay", "0.0").c_str());
-		return true;
-	}
-
-	bool parserCallback_CLOCK(ParserNode *node) {
-		g_vars->scene04_clockDelayK = atof(node->values.getValOrDefault("frameDelayK", "1.0").c_str());
-		return true;
-	}
-};
 
 void scene04_speakerCallback(int *phase) {
 	if (g_vars->scene04_soundPlaying) {
@@ -115,7 +73,7 @@ void scene04_speakerCallback(int *phase) {
 			g_vars->scene04_speakerPhase++;
 
 			if (scene04_speakerPhases[g_vars->scene04_speakerPhase + 6 * g_vars->scene04_speakerVariant] < 0) {
-				g_vars->scene04_speakerPhase = 0;
+				g_vars->scene04_speakerPhase = -3;
 				g_vars->scene04_speakerVariant = g_ngi->_rnd.getRandomNumber(2);
 			}
 		} else {
@@ -139,15 +97,15 @@ void scene04_initScene(Scene *sc) {
 
 	g_vars->scene04_dudeOnLadder = false;
 	g_vars->scene04_bottle = sc->findPictureObjectById(PIC_SC4_BOTTLE, 0);
-	g_vars->scene04_hand = sc->findAniObjectById(ANI_HAND, -1);
-	g_vars->scene04_plank = sc->findAniObjectById(ANI_PLANK, -1);
-	g_vars->scene04_clock = sc->findAniObjectById(ANI_CLOCK, -1);
-	g_vars->scene04_spring = sc->findAniObjectById(ANI_SPRING, -1);
-	g_vars->scene04_mamasha = sc->findAniObjectById(ANI_MAMASHA_4, -1);
-	g_vars->scene04_boot = sc->findAniObjectById(ANI_SC4_BOOT, -1);
+	g_vars->scene04_hand = sc->findAniObjectByCopy(ANI_HAND);
+	g_vars->scene04_plank = sc->findAniObjectByCopy(ANI_PLANK);
+	g_vars->scene04_clock = sc->findAniObjectByCopy(ANI_CLOCK);
+	g_vars->scene04_spring = sc->findAniObjectByCopy(ANI_SPRING);
+	g_vars->scene04_mamasha = sc->findAniObjectByCopy(ANI_MAMASHA_4);
+	g_vars->scene04_boot = sc->findAniObjectByCopy(ANI_SC4_BOOT);
 	g_vars->scene04_ladder = nullptr;
 
-	AniObject *koz = sc->findAniObjectById(ANI_KOZAWKA, -1);
+	AniObject *koz = sc->findAniObjectByCopy(ANI_KOZAWKA);
 
 	if (koz) {
 		Movement *kozmov = koz->getMovement(MV_KZW_JUMP);
@@ -204,7 +162,7 @@ void scene04_initScene(Scene *sc) {
 	} else {
 		debugC(2, kDebugSceneLogic, "scene04: Jar is NOT upside down");
 
-		AniObject *spring = sc->findAniObjectById(ANI_SPRING, -1);
+		AniObject *spring = sc->findAniObjectByCopy(ANI_SPRING);
 
 		if (spring)
 			spring->_callback2 = scene04_springCallback;
@@ -218,11 +176,9 @@ void scene04_initScene(Scene *sc) {
 		if (koz) {
 			debugC(2, kDebugSceneLogic, "scene04: We're in koz");
 
-			// Android: the PNG phases are loaded with the scene
-			if (!g_ngi->isAndroidFullPipe())
-				koz->loadMovements();
+			koz->loadMovements();
 
-			koz->_statics = koz->getStatic(ST_KZW_EMPTY);
+			koz->setCurStatics(koz->getStatic(ST_KZW_EMPTY));
 			koz->setPos(0, 0);
 			koz->hide();
 
@@ -231,8 +187,8 @@ void scene04_initScene(Scene *sc) {
 			for (int i = 0; i < 6; i++) {
 				AniObject *koz1 = new AniObject(koz);
 
-				sc->addAni(koz1, 1);
-				koz1->_statics = koz->getStatic(ST_KZW_EMPTY);
+				sc->addStaticAni(koz1, 1);
+				koz1->setCurStatics(koz->getStatic(ST_KZW_EMPTY));
 				koz1->setPos(0, 0);
 				koz1->hide();
 				g_vars->scene04_kozyawkiObjList.push_back(koz1);
@@ -271,7 +227,7 @@ void scene04_initScene(Scene *sc) {
 	if (g_ngi->getStateId(sO_BigMumsy) != g_ngi->getStateValue(sO_BigMumsy, sO_IsGone))
 		g_vars->scene04_mamasha->hide();
 
-	g_vars->scene04_speaker = sc->findAniObjectById(ANI_SPEAKER_4, -1);
+	g_vars->scene04_speaker = sc->findAniObjectByCopy(ANI_SPEAKER_4);
 	g_vars->scene04_speaker->_callback2 = scene04_speakerCallback;
 	g_vars->scene04_speaker->startMovement(MV_SPK4_PLAY, 0, -1);
 
@@ -282,24 +238,6 @@ void scene04_initScene(Scene *sc) {
 
 	g_ngi->initArcadeKeys("SC_4");
 
-	if (g_ngi->isAndroidFullPipe()) {
-		g_vars->scene04_cameraLocked = false;
-		g_vars->scene04_demoScroll = false;
-		g_vars->scene04_hintPending = false;
-		g_vars->scene04_kozawInBottle = false;
-		g_vars->scene04_ladderActed = false;
-		g_vars->scene04_ladderArrow = sc->findPictureObjectById(PIC_SC_4_ARROW_1, 0);
-		g_vars->scene04_ladderTimer = -1;
-		g_vars->scene04_blinkTimer = -1;
-		g_vars->scene04_blinkToggle = false;
-		g_vars->scene04_lamps = sc->findAniObjectById(kAniLamps, 0);
-		g_vars->scene04_musicStopped = false;
-		g_vars->scene04_ballFromRight = false;
-
-		Scene04SettingsParser settings;
-		if (!settings.loadFile("data/sc_4_settings.xml") || !settings.parse())
-			warning("Could not read sc_4_settings.xml");
-	}
 }
 
 bool sceneHandler04_friesAreWalking() {
@@ -309,7 +247,7 @@ bool sceneHandler04_friesAreWalking() {
 			Movement *koz;
 
 			if (!g_vars->scene04_walkingKozyawka
-				 || (koz = g_vars->scene04_walkingKozyawka->_movement) == nullptr
+				 || (koz = g_vars->scene04_walkingKozyawka->currMovement()) == nullptr
 				 || koz->_id != MV_KZW_WALKPLANK
 				 || koz->_curFrame < 10
 				 || koz->_curFrame > 41)
@@ -352,7 +290,7 @@ int scene04_updateCursor() {
 }
 
 void sceneHandler04_checkBigBallClick() {
-	AniObject *ball = g_ngi->_currentScene->findAniObjectById(ANI_BIGBALL, -1);
+	AniObject *ball = g_ngi->_currentScene->findAniObjectByCopy(ANI_BIGBALL);
 
 	if (ball)
 		for (uint i = 0; i < ball->_movements.size(); i++)
@@ -367,13 +305,13 @@ void sceneHandler04_clickBottle() {
 }
 
 void sceneHandler04_clickButton() {
-	AniObject *but = g_ngi->_currentScene->findAniObjectById(ANI_BUTTON, -1);
+	AniObject *but = g_ngi->_currentScene->findAniObjectByCopy(ANI_BUTTON);
 
 	if (but) {
-		if (!g_vars->scene04_clock->_movement ||
-			(g_vars->scene04_clock->_movement->_id == MV_CLK_GO && g_vars->scene04_clock->_movement->_curFrame > 3 &&
-			 g_vars->scene04_clock->_movement->_curFrame < 105)) {
-			if (!g_vars->scene04_hand->_movement && !g_vars->scene04_bottleIsTaken) {
+		if (!g_vars->scene04_clock->currMovement() ||
+			(g_vars->scene04_clock->currMovement()->_id == MV_CLK_GO && g_vars->scene04_clock->currMovement()->_curFrame > 3 &&
+			 g_vars->scene04_clock->currMovement()->_curFrame < 105)) {
+			if (!g_vars->scene04_hand->currMovement() && !g_vars->scene04_bottleIsTaken) {
 				but->startMovement(MV_BTN_CLICK, 0, -1);
 				g_vars->scene04_hand->startMovement(MV_HND_POINT, 0, -1);
 			}
@@ -381,38 +319,8 @@ void sceneHandler04_clickButton() {
 	}
 }
 
-static Command *scene04_addCommand(MessageQueue *mq, const char *name, bool user) {
-	Command *cmd = new Command();
-	cmd->_cmd = user ? kCmdUser : kCmdMessage;
-	cmd->_messageName = name;
-	cmd->_wait = 0;
-	cmd->_excFlags = 2;
-	mq->addCommandToEnd(cmd);
-	return cmd;
-}
-
-// CSc04Controller::DoWalkLadder
 void sceneHandler04_downLadder(int x, int y) {
-	if (!g_ngi->isAndroidFullPipe()) {
-		g_vars->scene04_ladder->startMove(g_ngi->_aniMan, x + g_vars->scene04_ladder->_entryOffsetX, y + g_vars->scene04_ladder->_entryOffsetY, 0, 0);
-		return;
-	}
-
-	g_vars->scene04_cameraLocked = true;
-	MessageQueue *mq = g_vars->scene04_ladder->startMove(g_ngi->_aniMan, x + g_vars->scene04_ladder->_entryOffsetX, y + g_vars->scene04_ladder->_entryOffsetY, 0, 0);
-	if (!mq)
-		return; // the original lets the hero jump here (ManCanJump, DoManJump): not ported
-
-	if (g_vars->scene04_kozawInBottle) {
-		g_vars->scene04_kozawInBottle = false;
-		scene04_addCommand(mq, "MSG_KOZAWRESTART", false);
-	}
-	Command *rotate = scene04_addCommand(mq, "EXIT_ROTATE", true);
-	rotate->_args["picId"] = "GD_SC4_LADDER";
-	rotate->_args["where"] = "MSG_TOLADDER";
-	if (g_vars->scene04_hintPending)
-		scene04_addCommand(mq, "MSG_SC4_SHOW_HINT", false);
-	scene04_addCommand(mq, "MSG_SC4_START_LADDER_TIMER", false);
+	g_vars->scene04_ladder->startMove(g_ngi->_aniMan, x + g_vars->scene04_ladder->_entryOffsetX, y + g_vars->scene04_ladder->_entryOffsetY, 0, 0);
 }
 
 void sceneHandler04_walkClimbLadder(Command *ex) {
@@ -489,7 +397,7 @@ void sceneHandler04_clickLadder() {
 			g_vars->scene04_ladderClickable = true;
 		} else {
 			int h3 = 3 * g_vars->scene04_ladder->_stepY;
-			int half = abs(g_vars->scene04_ladder->_stepY) / 2;
+			int half = g_vars->scene04_ladder->_stepY / 2;
 			int start = g_vars->scene04_ladder->_y - g_vars->scene04_ladder->_entryOffsetY;
 			int min = 2 * h3 + start + half + 1;
 			int max =     h3 + start - half - 1;
@@ -524,10 +432,10 @@ void sceneHandler04_clickLadder() {
 }
 
 void sceneHandler04_jumpOnLadder() {
-	if (g_ngi->_aniMan->_movement && g_ngi->_aniMan->_movement->_id != MV_MAN_LOOKLADDER)
+	if (g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currMovement()->_id != MV_MAN_LOOKLADDER)
 		return;
 
-	if (g_ngi->_aniMan->_statics->_staticsId != ST_MAN_STANDLADDER && g_ngi->_aniMan->_statics->_staticsId != ST_MAN_LADDERDOWN)
+	if (g_ngi->_aniMan->currStatics()->_id != ST_MAN_STANDLADDER && g_ngi->_aniMan->currStatics()->_id != ST_MAN_LADDERDOWN)
 		return;
 
 	g_ngi->_aniMan->setStatic(ST_MAN_LADDERDOWN);
@@ -551,7 +459,7 @@ void sceneHandler04_jumpOnLadder() {
 	MessageQueue *mq = aniHandler.makeRunQueue(&mkQueue);
 
 	if (mq) {
-		mq->_flags |= 1;
+		mq->_objectFlags |= 1;
 
 		if (!mq->run(g_ngi->_aniMan))
 			delete mq;
@@ -580,7 +488,7 @@ void sceneHandler04_doDropBottle() {
 		AniObject *koz = g_vars->scene04_kozyawkiAni.front();
 		g_vars->scene04_kozyawkiAni.pop_front();
 
-		for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
+		for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
 			if (*it == koz) {
 				g_vars->scene04_bottleObjList.erase(it);
 				break;
@@ -660,7 +568,7 @@ void sceneHandler04_lowerPlank() {
 }
 
 void sceneHandler04_manFromBottle() {
-	for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
+	for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
 		if (*it == g_ngi->_aniMan) {
 			g_vars->scene04_bottleObjList.erase(it);
 			g_vars->scene04_bottleWeight -= 9;
@@ -804,6 +712,8 @@ MessageQueue *sceneHandler04_kozFly5(AniObject *ani, double phase) {
 		ex->_excFlags |= 3;
 		ex->_param = ani->_copyId;
 		mq1->addCommandToEnd(ex);
+
+		ani->_z = 10;
 	}
 
 	if (mq2)
@@ -822,9 +732,9 @@ MessageQueue *sceneHandler04_kozFly6(AniObject *ani) {
 
 	mkQueue.ani = ani;
 	mkQueue.staticsId2 = ST_KZW_SIT;
-	mkQueue.x1 = 397 - 4 * g_ngi->_rnd.getRandomNumber(1);
+	mkQueue.x1 = 397 - 4 * g_ngi->_rnd.getRandomNumber(32767) / 0x7FFF;
 	mkQueue.destZ = ani->_z;
-	mkQueue.y1 = g_vars->scene04_bottle->_y - 4 * g_ngi->_rnd.getRandomNumber(1) + 109;
+	mkQueue.y1 = g_vars->scene04_bottle->_y - 4 * g_ngi->_rnd.getRandomNumber(32767) / 0x7FFF + 109;
 	mkQueue.cycleCount = 1;
 	mkQueue.flags = 78;
 	mkQueue.movementId = MV_KZW_JUMPROTATE;
@@ -856,7 +766,7 @@ MessageQueue *sceneHandler04_kozFly6(AniObject *ani) {
 }
 
 void sceneHandler04_kozMove(Movement *mov, int from, int to, Common::Point *points, double phase) {
-	for (int i = from; i < to; i++) {
+	for (int i = from; i <= to; i++) {
 		mov->setCurFrame(i);
 
 		Common::Point *p;
@@ -957,9 +867,9 @@ void sceneHandler04_shootKozyawka() {
 	if (!g_vars->scene04_walkingKozyawka)
 		return;
 
-	if (g_vars->scene04_walkingKozyawka->_movement) {
-		if (g_vars->scene04_walkingKozyawka->_movement->_id == MV_KZW_WALKPLANK) {
-			int dphase = g_vars->scene04_walkingKozyawka->_movement->_curFrame;
+	if (g_vars->scene04_walkingKozyawka->currMovement()) {
+		if (g_vars->scene04_walkingKozyawka->currMovement()->_id == MV_KZW_WALKPLANK) {
+			int dphase = g_vars->scene04_walkingKozyawka->currMovement()->_curFrame;
 
 			if (dphase < 41) {
 				int col = 3 * dphase / 15;
@@ -985,12 +895,8 @@ void sceneHandler04_shootKozyawka() {
 				}
 
 				g_vars->scene04_walkingKozyawka->setQueue(nullptr);
-				const int pivotX = g_vars->scene04_walkingKozyawka->pivotX();
-				const int pivotY = g_vars->scene04_walkingKozyawka->pivotY();
-				g_vars->scene04_walkingKozyawka->_movement = nullptr;
-				g_vars->scene04_walkingKozyawka->_statics = g_vars->scene04_walkingKozyawka->getStatic(ST_KZW_RIGHT);
-				if (g_ngi->_gameVersion >= 201509)
-					g_vars->scene04_walkingKozyawka->setPos(pivotX, pivotY);
+				g_vars->scene04_walkingKozyawka->setCurMovement(nullptr);
+				g_vars->scene04_walkingKozyawka->setCurStatics(g_vars->scene04_walkingKozyawka->getStatic(ST_KZW_RIGHT));
 
 				MessageQueue *mq;
 
@@ -1024,7 +930,7 @@ void sceneHandler04_shootKozyawka() {
 }
 
 void sceneHandler04_doShowCoin() {
-	AniObject *ani = g_ngi->_currentScene->findAniObjectById(ANI_SC4_COIN, -1);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(ANI_SC4_COIN);
 
 	if (ani) {
 		ani->show1(MV_BDG_OPEN, MV_MAN_GOU, MV_SC4_COIN_default, 0);
@@ -1034,11 +940,6 @@ void sceneHandler04_doShowCoin() {
 }
 
 void sceneHandler04_stopSound() {
-	if (g_ngi->isAndroidFullPipe()) {
-		scene04_stopArcade();
-		return;
-	}
-
 	g_vars->scene04_soundPlaying = false;
 
 	g_ngi->stopSoundStream2();
@@ -1055,7 +956,7 @@ void sceneHandler04_animOutOfBottle(Command *ex) {
 		mq->addCommandToEnd(newex);
 	  }
 
-	mq->_flags |= 1;
+	mq->_objectFlags |= 1;
 	mq->run(nullptr);
 
 	g_vars->scene04_dudeInBottle = false;
@@ -1078,13 +979,13 @@ void sceneHandler04_walkKozyawka() {
 }
 
 void sceneHandler04_bottleUpdateObjects(int off) {
-	for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it) {
+	for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it) {
 		if ((*it)->_objtype == kObjTypeStaticANIObject) {
 			AniObject *st = static_cast<AniObject *>(*it);
 
 			st->setPos(st->pivotX(), off + st->pivotY());
 		} else {
-			GameObject *obj = *it;
+			VisibleObject *obj = *it;
 
 			obj->setPos(obj->pivotX(), off + obj->pivotY());
 		}
@@ -1128,10 +1029,10 @@ void sceneHandler04_springWobble() {
 	int oldpos = static_cast<int>(g_vars->scene04_spring->getFullSize().y) - oldDynIndex;
 
 	if (g_vars->scene04_dynamicPhaseIndex) {
-		if (!g_vars->scene04_spring->_movement)
+		if (!g_vars->scene04_spring->currMovement())
 			g_vars->scene04_spring->startMovement(MV_SPR_LOWER, 0, -1);
 
-		g_vars->scene04_spring->_movement->setCurFrame(g_vars->scene04_dynamicPhaseIndex);
+		g_vars->scene04_spring->currMovement()->setCurFrame(g_vars->scene04_dynamicPhaseIndex);
 	} else {
 		g_vars->scene04_spring->setStatic(ST_SPR_UP);
 	}
@@ -1232,11 +1133,6 @@ void updateSound() {
 }
 
 void sceneHandler04_goClock() {
-	if (g_ngi->isAndroidFullPipe()) {
-		scene04_startArcade();
-		return;
-	}
-
 	sceneHandler04_walkKozyawka();
 	runQueue(QU_SC4_GOCLOCK, 0);
 	g_vars->scene04_soundPlaying = true;
@@ -1250,7 +1146,7 @@ void sceneHandler04_goClock() {
 }
 
 void sceneHandler04_bigBallOut() {
-	AniObject *ball =  g_ngi->_currentScene->findAniObjectById(ANI_BIGBALL, -1);
+	AniObject *ball =  g_ngi->_currentScene->findAniObjectByCopy(ANI_BIGBALL);
 
 	if (ball && ball->_flags & 4)
 		for (uint i = 0; i < ball->_movements.size(); i++)
@@ -1288,7 +1184,7 @@ void sceneHandler04_leaveLadder(Command *ex) {
 					MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 					Command *ex1;
 
-					if (g_ngi->_aniMan->_statics->_staticsId == ST_MAN_LADDERDOWN) {
+					if (g_ngi->_aniMan->currStatics()->_id == ST_MAN_LADDERDOWN) {
 						ex1 = new Command(ANI_MAN, kCmdStartMovement, MV_MAN_LOOKLADDERRV, 0, 0, 0, 1, 0, 0, 0);
 						ex1->_param = g_ngi->_aniMan->_copyId;
 						ex1->_excFlags |= 2;
@@ -1316,8 +1212,6 @@ void sceneHandler04_leaveLadder(Command *ex) {
 
 						g_vars->scene04_ladder = nullptr;
 						g_vars->scene04_dudeOnLadder = 0;
-						if (g_ngi->isAndroidFullPipe())
-							scene04_speedUpBall(); // CSc04Controller::AfterLadder
 
 						ex->_cmd = kCmdNone;
 
@@ -1357,12 +1251,6 @@ void sceneHandler04_handTake() {
 void sceneHandler04_putKozyawkaBack(AniObject *ani) {
 	debugC(2, kDebugSceneLogic, "scene04: putKozyawkaBack");
 
-	// CSc04Controller::PutKozawToBottle
-	if (g_ngi->isAndroidFullPipe()) {
-		g_ngi->arcadeInterface().incCounter();
-		g_vars->scene04_kozawInBottle = true;
-	}
-
 	g_vars->scene04_bottleObjList.push_back(ani);
 	g_vars->scene04_kozyawkiAni.push_back(ani);
 
@@ -1373,7 +1261,7 @@ void sceneHandler04_putKozyawkaBack(AniObject *ani) {
 	if (g_vars->scene04_kozyawkiAni.size() > 1 )
 		g_vars->scene04_objectIsTaken = false;
 
-	if (g_vars->scene04_kozyawkiAni.size() <= 2 || g_vars->scene04_hand->_movement) {
+	if (g_vars->scene04_kozyawkiAni.size() <= 2 || g_vars->scene04_hand->currMovement()) {
 		sceneHandler04_walkKozyawka();
 	} else {
 		sceneHandler04_handTake();
@@ -1382,7 +1270,7 @@ void sceneHandler04_putKozyawkaBack(AniObject *ani) {
 }
 
 void sceneHandler04_bigBallWalkIn() {
-	AniObject *ball =  g_ngi->_currentScene->findAniObjectById(ANI_BIGBALL, -1);
+	AniObject *ball =  g_ngi->_currentScene->findAniObjectByCopy(ANI_BIGBALL);
 
 	if (g_vars->scene04_dudeOnLadder
 		 && (!ball || !(ball->_flags & 4))
@@ -1424,7 +1312,7 @@ void sceneHandler04_takeKozyawka() {
 
 			g_vars->scene04_kozyawkiObjList.push_back(koz);
 
-			for (Common::List<GameObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
+			for (Common::List<VisibleObject *>::iterator it = g_vars->scene04_bottleObjList.begin(); it != g_vars->scene04_bottleObjList.end(); ++it)
 				if (*it == koz) {
 					g_vars->scene04_bottleObjList.erase(it);
 					break;
@@ -1441,7 +1329,7 @@ void sceneHandler04_testPlank(Command *ex) {
 	if (!mq)
 		return;
 
-	if (g_vars->scene04_plank->_movement || !g_vars->scene04_plank->_statics || g_vars->scene04_plank->_statics->_staticsId != ST_PNK_WEIGHTLEFT) {
+	if (g_vars->scene04_plank->currMovement() || !g_vars->scene04_plank->currStatics() || g_vars->scene04_plank->currStatics()->_id != ST_PNK_WEIGHTLEFT) {
 		mq->getCommandByIndex(0)->_messageNum = MV_KZW_TOHOLERV;
 	} else {
 		mq->getCommandByIndex(0)->_messageNum = MV_KZW_WALKPLANK;
@@ -1449,21 +1337,10 @@ void sceneHandler04_testPlank(Command *ex) {
 }
 
 void sceneHandler04_updateBottle() {
-	if (g_ngi->isAndroidFullPipe()) {
-		// CSc04Controller::DoUpdateBottlePosition: the spring center is 108 px under the hand frame
-		const Common::Rect hand = g_vars->scene04_hand->getBounds();
-		const Common::Rect spring = g_vars->scene04_spring->getBounds();
-		const int delta = hand.bottom + 108 - (spring.top + spring.height() / 2);
-
-		sceneHandler04_bottleUpdateObjects(delta);
-		g_vars->scene04_spring->setPos(g_vars->scene04_spring->pivotX(), g_vars->scene04_spring->pivotY() + delta);
-		return;
-	}
-
 	int yoff;
 
-	if (g_vars->scene04_hand->_movement)
-		yoff = g_vars->scene04_hand->_movement->_y;
+	if (g_vars->scene04_hand->currMovement())
+		yoff = g_vars->scene04_hand->currMovement()->_y;
 	else
 		yoff = g_vars->scene04_hand->pivotY();
 
@@ -1475,11 +1352,6 @@ void sceneHandler04_updateBottle() {
 }
 
 void sceneHandler04_doWinArcade() {
-	if (g_ngi->isAndroidFullPipe()) {
-		scene04_winArcade();
-		return;
-	}
-
 	if (g_ngi->getStateId(sO_LowerPipe) == g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed)
 		&& g_vars->scene04_soundPlaying) {
 		g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
@@ -1506,339 +1378,13 @@ void sceneHandler04_doWinArcade() {
 	}
 }
 
-// CSc04Controller::OnMouseLKeyUp: the ladder, the plank, the hero on the ladder
-bool scene04_click(Common::Point pos) {
-	Scene &scene = *g_ngi->_currentScene;
-	const int x = pos.x + scene._x;
-	const int y = pos.y + scene._y;
-	const int picid = scene.getPictureObjectIdAtPos(x, y);
-
-	if (g_vars->scene04_dudeInBottle) {
-		sceneHandler04_animOutOfBottle(nullptr);
-		return true;
-	}
-
-	if (picid == PIC_SC4_LADDER) {
-		if (!g_vars->scene04_kozyawkaOnLadder) {
-			g_vars->scene04_sceneClickX = x;
-			g_vars->scene04_sceneClickY = y;
-			sceneHandler04_clickLadder();
-		} else {
-			sceneHandler04_gotoLadder(nullptr);
-		}
-		return true;
-	}
-
-	AniObject *ani = scene.findAniObjectAtPos(x, y);
-	if ((ani && ani->_id == ANI_PLANK) || picid == PIC_SC4_PLANK) {
-		sceneHandler04_clickPlank();
-		return true;
-	}
-
-	if (g_vars->scene04_dudeOnLadder) {
-		Command click(0, kCmdMessage, kMsgLButtonDown, pos.x, pos.y, 0, 1, x, y, 0);
-		sceneHandler04_leaveLadder(&click);
-		return click._cmd == kCmdNone;
-	}
-
-	return false;
-}
-
-// ---- The arcade of the Android game (CSc04Controller) ----
-
-static bool scene04_isPlaying(int soundId) {
-	const Sound *sound = g_ngi->findSound(soundId);
-	return sound && sound->isPlaying();
-}
-
-static void scene04_stopSoundById(int soundId) {
-	if (Sound *sound = g_ngi->findSound(soundId))
-		sound->stop();
-}
-
-static void scene04_setMovementDelay(AniObject *ani, int movementId, int delay) {
-	if (!ani)
-		return;
-	if (Movement *movement = ani->getMovement(movementId))
-		movement->_loopDelay = delay;
-}
-
-// CMessageQueue::Stop of the running copies of a queue
-static void scene04_stopQueue(int queueId) {
-	GlobalMessageQueueList &queues = *g_ngi->_globalMessageQueueList;
-	for (uint i = 0; i < queues.size(); i++) {
-		if (queues[i]->_queueId == queueId)
-			queues.disableQueueById(queues[i]->_id);
-	}
-}
-
-// CSc04Controller::StartKozawka: the last waiting kozawka walks to the plank, the first at once
-static void scene04_startKozawka(bool first) {
-	if (g_vars->scene04_kozyawkiObjList.empty())
-		return;
-
-	AniObject *koz = g_vars->scene04_kozyawkiObjList.back();
-	g_vars->scene04_kozyawkiObjList.pop_back();
-	g_vars->scene04_walkingKozyawka = koz;
-
-	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_KOZAW_WALK), 0, 1);
-	mq->setObjectCopy(-1, koz->_copyId);
-	if (!first && mq->getCount())
-		mq->getCommandByIndex(0)->_messageNum = static_cast<int>(g_vars->scene04_kozawStartDelay * 1000);
-	mq->run(nullptr);
-
-	const int delay = static_cast<int>(g_vars->scene04_kozawDelayK * 83);
-	scene04_setMovementDelay(koz, kMovKozawToPlank, delay);
-	scene04_setMovementDelay(koz, MV_KZW_WALKPLANK, delay);
-	scene04_setMovementDelay(koz, MV_KZW_TOHOLERV, delay);
-	scene04_setMovementDelay(g_vars->scene04_plank, MV_PNK_WEIGHTRIGHT, delay);
-}
-
-// CSc04Controller::DoStartArcade: the clock starts. Not ported: the analytics event and the
-// catalog item ANI_KOZAWKA
-static void scene04_startArcade() {
-	scene04_startKozawka(true);
-
-	const int clockDelay = static_cast<int>(g_vars->scene04_clockDelayK * 83);
-	scene04_setMovementDelay(g_vars->scene04_clock, MV_CLK_GO, clockDelay);
-	runQueue(QU_SC4_GOCLOCK, 0);
-	scene04_setMovementDelay(g_vars->scene04_lamps, kMovLampsToRed, clockDelay);
-	runQueue(kQueueGoLamps, 0);
-
-	g_vars->scene04_soundPlaying = true;
-	g_vars->scene04_coinPut = false;
-	g_vars->scene04_kozawInBottle = false;
-	g_vars->scene04_hintPending = true;
-	g_vars->scene04_ladderActed = false;
-
-	if (g_ngi->_currentScene->_behaviorController)
-		g_ngi->_currentScene->_behaviorController->disableAllMusic();
-	g_ngi->playSound(kSoundStart, 0);
-
-	g_ngi->setState(SC4_HINT_STATE, g_ngi->getStateValue(SC4_HINT_STATE, SC4_HINT_ON));
-	g_vars->scene04_bigBallCounter = 0;
-}
-
-// CSc04Controller::DoStopArcade. Not ported: a kozawka in mid-walk on the plank is not finished
-static void scene04_stopArcade() {
-	g_ngi->arcadeInterface().scrollOut();
-
-	if (g_vars->scene04_walkingKozyawka && g_vars->scene04_walkingKozyawka != g_vars->scene04_lastKozyawka)
-		warning("STUB/untested: CSc04Controller::DoStopArcade: the kozawka on the plank is not stopped");
-
-	g_vars->scene04_soundPlaying = false;
-	g_vars->scene04_cameraLocked = false;
-	g_vars->scene04_hintPending = false;
-	g_ngi->setState(SC4_HINT_STATE, 0);
-	g_vars->scene04_musicStopped = false;
-	if (g_vars->scene04_lamps)
-		g_vars->scene04_lamps->_flags &= ~4;
-}
-
-// the task and the interaction of the bottle are done with the arcade (DoWinArcade and SkipArcade)
-static void scene04_finishArcadeTask() {
-	g_ngi->_taskManager->deactivateTask("FIND_EXIT_BOTLE_SC4");
-	if (Interact *interaction = getGameLoaderInteractionController()->findInteraction(PIC_SC4_MASK, 0, 0))
-		interaction->_activity = 0;
-}
-
-// CSc04Controller::DoWinArcade
-static void scene04_winArcade() {
-	if (g_ngi->getStateId(sO_LowerPipe) != g_ngi->getStateValue(sO_LowerPipe, sO_IsClosed) || !g_vars->scene04_soundPlaying)
-		return;
-
-	g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
-	g_vars->scene04_hand->setStatic(ST_HND_EMPTY);
-	runQueue(QU_HND_TAKEBOTTLE, 0);
-
-	if (g_vars->scene04_walkingKozyawka) {
-		g_vars->scene04_kozyawkiObjList.push_back(g_vars->scene04_walkingKozyawka);
-		g_vars->scene04_walkingKozyawka->setStatic(ST_KZW_EMPTY);
-		g_vars->scene04_walkingKozyawka->hide();
-		g_vars->scene04_walkingKozyawka = nullptr;
-	}
-
-	g_vars->scene04_objectIsTaken = false;
-	g_vars->scene04_soundPlaying = false;
-	g_vars->scene04_cameraLocked = false;
-	getGameLoaderInteractionController()->enable();
-	scene04_finishArcadeTask();
-}
-
-// CSc04Controller::SkipArcade (skip button): the clock closes, the hand takes the bottle
-void scene04_skipArcade() {
-	g_ngi->arcadeInterface().scrollOut();
-	g_vars->scene04_clock->setStatic(ST_CLK_CLOSED);
-	scene04_stopQueue(QU_SC4_GOCLOCK);
-
-	// MSG_STOP_MUS
-	g_vars->scene04_musicStopped = true;
-	scene04_stopSoundById(kSoundLoop);
-	g_ngi->playSound(kSoundStop2, 0);
-	if (g_vars->scene04_lamps)
-		g_vars->scene04_lamps->_flags &= ~4;
-
-	scene04_finishArcadeTask();
-	runQueue(QU_HND_TAKEBOTTLE, 0);
-	scene04_stopArcade();
-}
-
-// CSc04Controller::SlowDownBall / SpeedUpBall: frame delay of 73 ms for the big ball movements
-static void scene04_slowDownBall() {
-	if (AniObject *ball = g_ngi->_currentScene->findAniObjectById(kAniBigBall, 0)) {
-		for (Movement *movement : ball->_movements)
-			movement->_loopDelay = 73;
-	}
-	g_vars->scene04_ballSlow = true;
-}
-
-static void scene04_speedUpBall() {
-	if (!g_vars->scene04_ballSlow)
-		return;
-	if (AniObject *ball = g_ngi->_currentScene->findAniObjectById(kAniBigBall, 0)) {
-		for (Movement *movement : ball->_movements)
-			movement->_loopDelay = 0;
-	}
-	g_vars->scene04_ballSlow = false;
-}
-
-// CSc04Controller::TryBall: a big ball rolls in now and then while the hero is on the ladder
-static void scene04_tryBall() {
-	AniObject *ball = g_ngi->_currentScene->findAniObjectById(kAniBigBall, 0);
-	if (!g_vars->scene04_dudeOnLadder || (ball && (ball->_flags & 4)) || !g_vars->scene04_ladder)
-		return;
-	if (g_vars->scene04_ladder->getCurrentStep(g_ngi->_aniMan) <= 3 || g_ngi->_rnd.getRandomNumber(49) != 0)
-		return;
-
-	runQueue(g_vars->scene04_ballFromRight ? kQueueBallWalkRight : kQueueBallWalkLeft, 0);
-	g_vars->scene04_ballFromRight = !g_vars->scene04_ballFromRight;
-	scene04_slowDownBall();
-	g_vars->scene04_bigBallCounter = 0;
-}
-
-// CSc04Controller::OnUpdate: the arcade music (start, loop until MSG_STOP_MUS, stop) and the balls
-static void scene04_updateArcade(uint32 elapsed) {
-	if (g_vars->scene04_soundPlaying) {
-		if (!scene04_isPlaying(kSoundStart) && !scene04_isPlaying(kSoundLoop) && !scene04_isPlaying(kSoundStop1) &&
-				!scene04_isPlaying(kSoundStop2) && !g_vars->scene04_musicStopped)
-			g_ngi->playSound(kSoundLoop, 1);
-	} else if (!scene04_isPlaying(kSoundStop2) && !scene04_isPlaying(kSoundLoop) && g_ngi->_currentScene->_behaviorController) {
-		g_ngi->_currentScene->_behaviorController->enableAllMusic();
-	}
-
-	if (g_vars->scene04_dudeOnLadder && g_vars->scene04_soundPlaying) {
-		g_vars->scene04_bigBallCounter += elapsed;
-		if (g_vars->scene04_bigBallCounter > 24600)
-			scene04_tryBall();
-	}
-
-	// the arrow of the ladder: shown after 5 seconds, then it wiggles every 174 ms
-	if (g_vars->scene04_ladderTimer != -1) {
-		g_vars->scene04_ladderTimer += elapsed;
-		if (g_vars->scene04_ladderTimer > 4999) {
-			g_vars->scene04_ladderTimer = -1;
-			if (g_vars->scene04_ladderArrow)
-				g_vars->scene04_ladderArrow->_flags |= 4;
-			g_vars->scene04_blinkTimer = 0;
-		}
-	}
-	if (g_vars->scene04_blinkTimer != -1 && g_vars->scene04_ladderArrow) {
-		g_vars->scene04_blinkTimer += elapsed;
-		if (g_vars->scene04_blinkTimer > 174) {
-			g_vars->scene04_blinkTimer = 0;
-			g_vars->scene04_blinkToggle = !g_vars->scene04_blinkToggle;
-			const int dir = g_vars->scene04_blinkToggle ? 1 : -1;
-			g_vars->scene04_ladderArrow->_x -= dir;
-			g_vars->scene04_ladderArrow->_y += 2 * dir;
-		}
-	}
-}
-
-// The messages that the Android scene 4 identifies by name (CSc04Controller::OnMessage)
-static bool sceneHandler04_namedMessage(const Common::String &name, Command *ex) {
-	if (name == "MSG_STOP_MUS") {
-		g_vars->scene04_musicStopped = true;
-		scene04_stopSoundById(kSoundLoop);
-		g_ngi->playSound(kSoundStop2, 0);
-		if (g_vars->scene04_lamps)
-			g_vars->scene04_lamps->_flags &= ~4;
-		return true;
-	}
-	if (name == "MSG_DO_START_ARCADE") {
-		if (g_vars->scene04_soundPlaying)
-			scene04_stopArcade();
-		scene04_startArcade();
-		return true;
-	}
-	if (name == "MSG_SC4_NEXT_LAMP") {
-		// the lamps light up one by one while the red movement runs
-		AniObject *lamps = g_vars->scene04_lamps;
-		if (lamps && lamps->_movement && lamps->_movement->_id == kMovLampsToRed &&
-				lamps->_movement->_curFrame < (int)lamps->_movement->_phases.size() - 1)
-			lamps->_movement->setCurFrame(lamps->_movement->_curFrame + 1);
-		return true;
-	}
-	if (name == "MSG_SC4_DEMO_SCROLL") {
-		// end of QU_SC4_ENTER: on the first visit the camera shows the scene, right end and back
-		MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(ex->_parId);
-		if (g_ngi->getStateId(SC4_DEMO_SCROLL_STATE) == g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE)) {
-			g_vars->scene04_demoScroll = false;
-			scene04_followHero(true);
-			while (queue && queue->getCount())
-				queue->removeCommand(queue->getCount() - 1, true);
-		} else {
-			g_vars->scene04_demoScroll = true;
-			scene04_followHero(false);
-			g_ngi->setState(SC4_DEMO_SCROLL_STATE, g_ngi->getStateValue(SC4_DEMO_SCROLL_STATE, SC4_DEMO_SCROLL_DONE));
-			if (queue) {
-				for (const char *x : { "800", "0" }) {
-					Command *scroll = new Command();
-					scroll->_cmd = kCmdUser;
-					scroll->_messageName = "SET_SCROLL";
-					scroll->_args["x"] = x;
-					scroll->_args["y"] = "0";
-					scroll->_args["scroll"] = "1";
-					scroll->_wait = 1;
-					scroll->_excFlags = 2;
-					queue->addCommandToEnd(scroll);
-				}
-				Command *end = new Command();
-				end->_cmd = kCmdMessage;
-				end->_messageName = "MSG_SC4_DEMO_SCROLL_END";
-				end->_excFlags = 2;
-				queue->addCommandToEnd(end);
-			}
-		}
-		return true;
-	}
-	if (name == "MSG_SC4_START_LADDER_TIMER") {
-		// the arrow of the ladder shows up when the hero stays on it for 5 seconds while the arcade runs
-		if (g_vars->scene04_ladderTimer == -1 && g_vars->scene04_dudeOnLadder && g_vars->scene04_soundPlaying && !g_vars->scene04_ladderActed)
-			g_vars->scene04_ladderTimer = 0;
-		return true;
-	}
-	if (name == "MSG_SC4_DEMO_SCROLL_END") {
-		g_vars->scene04_demoScroll = false;
-		scene04_followHero(true);
-		return true;
-	}
-	if (name == "MSG_SC4_SHOW_HINT") {
-		// the three icons of the arcade; the hint of the hint manager is not ported
-		g_vars->scene04_hintPending = false;
-		warning("STUB/untested: CHintManager::ShowHint (MSG_SC4_SHOW_HINT)");
-		g_ngi->arcadeInterface().init(400, -100, -64, 0, 3, 0, true);
-		g_ngi->arcadeInterface().scrollIn();
-		return true;
-	}
-	return false;
-}
-
 int sceneHandler04(Command *ex) {
 	if (ex->_cmd != kCmdMessage)
 		return 0;
 
-	if (g_ngi->isAndroidFullPipe() && !ex->_messageName.empty() && sceneHandler04_namedMessage(ex->_messageName, ex))
-		return 0;
+	// the exe runs the music from the stream callbacks, this state machine is its replacement
+	if (ex->_messageNum == kMsgUpdate)
+		updateSound();
 
 	switch (ex->_messageNum) {
 	case MSG_UPDATEBOTTLE:
@@ -1861,14 +1407,6 @@ int sceneHandler04(Command *ex) {
 	case MSG_STARTHAND:
 		g_vars->scene04_handIsDown = true;
 		g_vars->scene04_coinPut = false;
-
-		if (g_ngi->isAndroidFullPipe() && g_vars->scene04_ladderArrow) {
-			// CSc04Controller::DoStartHand: the arrow of the ladder is not needed any more
-			g_vars->scene04_ladderArrow->_flags &= ~4;
-			g_vars->scene04_ladderTimer = -1;
-			g_vars->scene04_blinkTimer = -1;
-			g_vars->scene04_ladderActed = true;
-		}
 
 		if (g_vars->scene04_dudeInBottle)
 			sceneHandler04_animOutOfBottle(nullptr);
@@ -1902,12 +1440,8 @@ int sceneHandler04(Command *ex) {
 			g_vars->scene04_walkingKozyawka = nullptr;
 		}
 
-		if (g_vars->scene04_soundPlaying) {
-			if (g_ngi->isAndroidFullPipe())
-				scene04_startKozawka(false);
-			else
-				sceneHandler04_walkKozyawka();
-		}
+		if (g_vars->scene04_soundPlaying)
+			sceneHandler04_walkKozyawka();
 
 		break;
 
@@ -1926,33 +1460,6 @@ int sceneHandler04(Command *ex) {
 
 			int res = 0;
 
-			// Android: CFPController scrolls (UpdateScroll for the ladder), Scene::update drives behaviors
-			if (g_ngi->isAndroidFullPipe()) {
-				scene04_updateArcade(ex->_param);
-
-				// CSc04Controller::RecalcSpring: one tick per update when 83 ms have passed, jar on the spring
-				g_vars->scene04_tickTime += ex->_param;
-				if (g_vars->scene04_tickTime > 83) {
-					g_vars->scene04_tickTime -= 83;
-					if (!g_vars->scene04_bottleIsDropped && g_ngi->getStateId(sO_Jar_4) == g_ngi->getStateValue(sO_Jar_4, sO_OnTheSpring))
-						sceneHandler04_springWobble();
-				}
-
-				if (g_vars->scene04_var07 && !g_vars->scene04_handIsDown)
-					sceneHandler04_leaveScene();
-
-				if (g_vars->scene04_bottleIsDropped)
-					sceneHandler04_liftBottle();
-
-				if (g_vars->scene04_dudeInBottle && g_vars->scene04_hand->_movement)
-					sceneHandler04_animOutOfBottle(nullptr);
-
-				if (g_vars->scene04_coinPut && g_vars->scene04_clockCanGo && !g_vars->scene04_handIsDown && !g_vars->scene04_soundPlaying)
-					sceneHandler04_goClock();
-
-				break;
-			}
-
 			if (g_ngi->_aniMan2) {
 				if (g_ngi->_aniMan->pivotX() < g_ngi->_sceneRect.left + 200) {
 					g_ngi->_currentScene->_x = g_ngi->_aniMan->pivotX() - g_ngi->_sceneRect.left - 300;
@@ -1969,8 +1476,8 @@ int sceneHandler04(Command *ex) {
 
 			if (g_ngi->_aniMan2) {
 				if (g_vars->scene04_soundPlaying) {
-					if (g_ngi->_aniMan->_movement) {
-						if (g_ngi->_aniMan->_movement->_id == MV_MAN_TOLADDER) {
+					if (g_ngi->_aniMan->currMovement()) {
+						if (g_ngi->_aniMan->currMovement()->_id == MV_MAN_TOLADDER) {
 							g_ngi->_aniMan2 = nullptr;
 
 							if (g_ngi->_sceneRect.left > 380)
@@ -1979,7 +1486,7 @@ int sceneHandler04(Command *ex) {
 					}
 				}
 			} else {
-				if (g_ngi->_aniMan->_movement && g_ngi->_aniMan->_movement->_id == MV_MAN_GOD)
+				if (g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currMovement()->_id == MV_MAN_GOD)
 					g_ngi->_aniMan2 = g_ngi->_aniMan;
 			}
 
@@ -1994,7 +1501,7 @@ int sceneHandler04(Command *ex) {
 			if (g_vars->scene04_ladderClickable)
 				sceneHandler04_clickLadder();
 
-			if (g_vars->scene04_dudeInBottle && g_vars->scene04_hand->_movement)
+			if (g_vars->scene04_dudeInBottle && g_vars->scene04_hand->currMovement())
 				sceneHandler04_animOutOfBottle(nullptr);
 
 			if (g_vars->scene04_coinPut && g_vars->scene04_clockCanGo && !g_vars->scene04_handIsDown && !g_vars->scene04_soundPlaying)

@@ -42,15 +42,12 @@ Sc19Controller::~Sc19Controller() {
 void Sc19Controller::onShow() {
 	_keepCells = false;
 	Sc18Controller::onShow();
-	if (controllerRunsSceneLogic())
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_follow = nullptr;
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	AniObject *cordie = _scene->findAniObjectById(ANI_CORDIE, 0);
 	cordie->stopMovement(false);
@@ -85,10 +82,6 @@ bool Sc19Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 
 // CSc19Controller::OnMessage (18016C)
 void Sc19Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		Sc18Controller::onMessage(message, param, queue);
-		return;
-	}
 
 	if (message == "MSG_SC18_SHOWBOYJUMP") {
 		doShowBoyJump();
@@ -103,7 +96,7 @@ void Sc19Controller::onMessage(const Common::String &message, const Common::Stri
 	} else if (message == "MSG_SC19_UPDATENUMRIDES") {
 		updateNumRides();
 	} else if (message == "MSG_REMOVE_GIRL") {
-		g_ngi->setState(sO_Girl, g_ngi->getStateValue(sO_Girl, sO_IsRiding));
+		g_ngi->setState(sO_Girl, sO_IsRiding);
 	} else if (message == "MSG_SC19_MOVESUGAR") {
 		AniObject *cordie = _scene->findAniObjectById(ANI_CORDIE, 0);
 		cordie->setStatic(ST_CDI_SUGAR, false);

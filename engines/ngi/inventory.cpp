@@ -31,11 +31,13 @@
 #include "ngi/gfx.h"
 #include "ngi/guimanager.h"
 #include "ngi/messages.h"
+#include "ngi/pathmanager.h"
 #include "ngi/scene.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/input.h"
+#include "ngi/xmlwriter.h"
 
 namespace NGI {
 
@@ -179,11 +181,11 @@ void Inventory2::removeItem2(Scene *sceneObj, int itemId, int x, int y, int prio
 			Scene *sc = g_ngi->findScene(_sceneId);
 
 			if (sc) {
-				AniObject *ani = new AniObject(sc->findAniObjectById(itemId, -1));
+				AniObject *ani = new AniObject(sc->findAniObjectByCopy(itemId));
 
-				sceneObj->addAni(ani, 1);
+				sceneObj->addStaticAni(ani, 1);
 
-				ani->_statics = ani->_staticsList[0];
+				ani->setCurStatics(ani->_staticsList[0]);
 				ani->setPos(x, y);
 				ani->_z = priority;
 			}
@@ -279,17 +281,26 @@ void Inventory2::recalcItemPos() {
 	int itemX = 9;
 	int itemY = 0;
 
-	for (uint i = 0; i < _scene->_pictureObjects.size(); i++) {
+	// Inventory_recalcItemPos (44D6A0): from the second picture, the first pool item that matches
+	for (uint i = g_ngi->_gameVersion < 200408 ? 1 : 0; i < _scene->_pictureObjects.size();) {
 		PictureObject *pic = _scene->_pictureObjects[i];
+		bool removed = false;
 
 		for (uint j = 0; j < _itemsPool.size(); j++) {
 			if (_itemsPool[j].pictureObjectNormal == pic->_id) {
-				if (pic->_copyId)
+				if (pic->_copyId) {
 					_scene->removePicture(pic);
-				else
+					delete pic;
+					removed = true;
+				} else {
 					pic->_flags &= 0xFFFB;
+				}
+				break;
 			}
 		}
+
+		if (!removed)
+			i++;
 	}
 
 	for (uint i = 0; i < _inventoryItems.size(); i++) {
@@ -579,14 +590,42 @@ int findObjectId(const char *symbol) {
 
 } // End of anonymous namespace
 
-// CInventoryItem::CInventoryItem
+// CInventoryItem::CInventoryItem (1087F8): the colors are zero until Init
 InventoryItem::InventoryItem() {
+	_counterColor.r = 0;
+	_counterColor.g = 0;
+	_counterColor.b = 0;
+	_counterColor.a = 0;
+	_textColor.r = 0;
+	_textColor.g = 0;
+	_textColor.b = 0;
+	_textColor.a = 0;
 }
 
 // CInventoryItem::~CInventoryItem: the queue and the extra picture go, the others belong to SC_INV
 InventoryItem::~InventoryItem() {
 	delete _queue;
 	delete _picturePlate;
+}
+
+// CInventoryItem::Load (1080B8): the original does not test +20
+uint InventoryItem::load() {
+	uint size = 0;
+	if (_picture)
+		size += _picture->load();
+	if (_pictureSelected)
+		size += _pictureSelected->load();
+	return size;
+}
+
+// CInventoryItem::Unload (1080D8)
+uint InventoryItem::unload() {
+	uint size = 0;
+	if (_picture)
+		size += _picture->unload();
+	if (_pictureSelected)
+		size += _pictureSelected->unload();
+	return size;
 }
 
 // CInventoryItem::Init (109DD0)
@@ -622,8 +661,11 @@ void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, con
 			if (!found)
 				_consists.insert_at(position, Common::Pair<Common::String, int>(partId, num));
 		}
-		if (childName == "QUEUE")
-			warning("STUB/untested: the QUEUE of the inventory item %s is not read (CMessageQueue::Init of an XML node)", _id.c_str());
+		if (childName == "QUEUE") {
+			_queue = new MessageQueue(nullptr, false, 1);
+			_queue->init(node[i]);
+			_queue->checkId(100);
+		}
 	}
 	// the original attribute name starts with the Cyrillic es (0xF1), not a Latin c: never found
 	const XmlVector2 ofs = node.attrVector2("\xF1ursorOfs", cursorOfs.x, cursorOfs.y);
@@ -631,10 +673,8 @@ void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, con
 	_cursorOfsY = ofs.y;
 	_picturePlate = itemPicture;
 	if (itemPicture) {
-		const Common::Point plateSize = _picture->getSize();
-		const Common::Point plateFull = itemPicture->getSize();
-		_offsetX = (plateFull.x - plateSize.x) * 0.5f;
-		_offsetY = (plateFull.y - plateSize.y) * 0.5f;
+		_offsetX = (itemPicture->getSizeF().x - _picture->getSizeF().x) * 0.5f;
+		_offsetY = (_picturePlate->getSizeF().y - _picture->getSizeF().y) * 0.5f;
 	}
 	_textFont = textFont;
 	_counterFont = counterFont;
@@ -645,20 +685,27 @@ void InventoryItem::init(const XmlNode &node, const BitmapFont *counterFont, con
 	_minScale = minScale;
 	_autoCombine = node.attrBool("auto_combine", autoCombine);
 	_addNext = node.attrBool("add_next", true);
-	_state = 0;
+	_state = kInvStateNormal;
 }
 
 // CInventoryItem::SetXmlData (1080F8)
 void InventoryItem::setXmlData(const XmlNode &node) {
 	_counter = node.attrInt("counter", 0);
 	_presentDelay = node.attrInt("presentDelay", 0);
-	_state = 0;
+	_state = kInvStateNormal;
+}
+
+// CInventoryItem::GetXmlData (108130)
+void InventoryItem::getXmlData(Common::String &text) const {
+	xmlSerializeString(text, "id", _id);
+	xmlSerializeU32(text, "counter", _counter);
+	xmlSerializeU32(text, "presentDelay", _presentDelay);
 }
 
 // CInventoryItem::OnUpdate (1085F6)
 void InventoryItem::onUpdate(uint32 elapsed) {
 	if (_queue)
-		warning("STUB/untested: CMessageQueue::Update of the queue of the inventory item %s", _id.c_str());
+		_queue->update(elapsed);
 	if (_counter == 0)
 		return;
 	_presentDelay += elapsed;
@@ -692,15 +739,18 @@ void InventoryItem::onUpdate(uint32 elapsed) {
 }
 
 // CInventoryItem::SetPos (10889C): the extra picture moves when there is one
-void InventoryItem::setPos(int x, int y) {
+void InventoryItem::setPos(float x, float y) {
 	PictureObject *target = _picturePlate ? _picturePlate : _picture;
-	target->setPos(x, y);
+	target->setPositionF(x, y);
 }
 
 // CInventoryItem::GetPos (1088BA)
-Common::Point InventoryItem::getPos() const {
+Vector2 InventoryItem::getPos() const {
 	const PictureObject *target = _picturePlate ? _picturePlate : _picture;
-	return Common::Point(target->_x, target->_y);
+	Vector2 pos;
+	pos.x = target->_x;
+	pos.y = target->_y;
+	return pos;
 }
 
 // CInventoryItem::SetCenter (1088CE)
@@ -731,7 +781,7 @@ void InventoryItem::getSize(float &width, float &height) const {
 		height = 0;
 		return;
 	}
-	const Common::Point size = target->getSize();
+	const Vector2 size = target->getSizeF();
 	width = size.x / _scaleX;
 	height = size.y / _scaleY;
 }
@@ -739,11 +789,11 @@ void InventoryItem::getSize(float &width, float &height) const {
 // CInventoryItem::Hit (108914)
 bool InventoryItem::hit(float x, float y) const {
 	if (_picturePlate)
-		return _picturePlate->hit(x, y);
-	if (_state == 1 && _pictureSelected)
-		return _pictureSelected->hit(x, y);
+		return _picturePlate->visibleHit(x, y);
+	if (_state == kInvStateSelected && _pictureSelected)
+		return _pictureSelected->visibleHit(x, y);
 	if (_picture)
-		return _picture->hit(x, y);
+		return _picture->visibleHit(x, y);
 	return false;
 }
 
@@ -781,7 +831,7 @@ void InventoryItem::onMouseMove(uint32 id, float x, float y) {
 // CInventoryItem::Render (108AA0)
 void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 	PictureObject *drawn = nullptr;
-	if (_state == 1 && _pictureSelected)
+	if (_state == kInvStateSelected && _pictureSelected)
 		drawn = _pictureSelected;
 	else
 		drawn = _picture;
@@ -791,30 +841,26 @@ void InventoryItem::render(float scrollX, float scrollY, bool printCounter) {
 			_picturePlate->_scaleX = _scaleX;
 			_picturePlate->_scaleY = _scaleY;
 			_picturePlate->setCenterF(center.x, center.y);
-			const Common::Point pos = getPos();
+			const Vector2 pos = getPos();
 			_picturePlate->renderAtPos(pos.x - scrollX, pos.y - scrollY);
 		}
 		const Vector2 center = _picture->getCenterF();
 		drawn->_scaleX = _scaleX;
 		drawn->_scaleY = _scaleY;
 		drawn->setCenterF(center.x, center.y);
-		const Common::Point pos = getPos();
+		const Vector2 pos = getPos();
 		drawn->renderAtPos((pos.x + _offsetX) - scrollX, (pos.y + _offsetY) - scrollY);
 	}
 	if (_counterFont && printCounter) {
-		if (_counter > 1 && _state != 1) {
+		if (_counter > 1 && _state != kInvStateSelected) {
 			const Common::String text = Common::String::format("%d", _counter);
-			const Common::Point pos = getPos();
+			const Vector2 pos = getPos();
 			float width;
 			float height;
 			getSize(width, height);
 			const float x = (pos.x - scrollX) + (width * 3.0f) * 0.25f;
 			const float y = (pos.y - scrollY) + (height + height) / 3.0f;
-			if (!_warnedFont) {
-				warning("STUB/untested: the color of the counter is not applied (BitmapFont has no color)");
-				_warnedFont = true;
-			}
-			_counterFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignLeft, 0);
+			_counterFont->print(g_ngi->_backgroundSurface, text, _counterColor, x, y, 0);
 		}
 	}
 }
@@ -918,11 +964,7 @@ void InventoryItem::renderName() {
 	const float x = cursor->_hotScreenX;
 	const float y = cursor->_hotScreenY - 40.0f;
 	const Common::String text = g_ngi->_textContainer->getText(_picture->_title);
-	if (!_warnedFont) {
-		warning("STUB/untested: the color of the name under the cursor is not applied (BitmapFont has no color)");
-		_warnedFont = true;
-	}
-	_textFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignCenter, 100.0f);
+	_textFont->printAligned(g_ngi->_backgroundSurface, text, x, y, BitmapFont::kAlignCenter, 100.0f, _textColor, 0);
 }
 
 // CInventoryItem::TryPutOnCursor (109B28)
@@ -957,15 +999,14 @@ namespace {
 
 // CSoundManager::Play: an unknown id does nothing
 void playInventorySound(int id) {
-	if (Sound *sound = g_ngi->findSound(id))
-		sound->play(0, 0);
+	g_ngi->_soundManager.play(id, 0, -1.0f, -1.0f, 0);
 }
 
 } // End of anonymous namespace
 
-// CInventory::CInventory
-Inventory::Inventory() {
-	_sceneId = 0;
+// CInventory::CInventory (108CC8): the scene 0
+Inventory::Inventory(XmlNode *document) : Scene(0, document) {
+	_shown = true; // CScene +38: it updates without OnShow
 }
 
 // CInventory::~CInventory: the items are deleted
@@ -1010,13 +1051,14 @@ InventoryItem *Inventory::getItemByName(const Common::String &id) const {
 
 // CInventory::Init (10B408)
 void Inventory::init() {
-	const XmlNode &root = _xmlDocument->first();
+	initFromDocument(); // CScene::Init
+	const XmlNode &root = *_xmlDocument->first();
 	_areaX = root.attrFloat("x", 0.0f);
 	_areaY = root.attrFloat("y", 0.0f);
 	Common::StringTokenizer fitTo(root.attrStr("fitTo", ""), " ");
-	// CRender +8 + +24 and +12 + +28: the margins of the screen (the vertical one is 0)
-	const float marginX = g_ngi->_wideOfs;
-	const float marginY = 0;
+	// CRender +8 + +24 and +12 + +28: the margins of the screen
+	const float marginX = g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	const float marginY = g_ngi->_render._marginY + g_ngi->_render._offsetY;
 	while (!fitTo.empty()) {
 		const Common::String side = fitTo.nextToken();
 		if (side == "left")
@@ -1041,20 +1083,17 @@ void Inventory::init() {
 	_clearOnHide = root.attrBool("clear_on_hide", false);
 
 	PictureObject *picture = nullptr;
-	const Common::String sceneName = root.attrStr("scene", "");
-	if (!sceneName.empty()) {
-		Scene *scene = g_ngi->findScene(findObjectId(sceneName.c_str()));
-		picture = scene ? scene->findPictureObjectById(findObjectId(root.attrStr("pic_item", "")), 0) : nullptr;
+	const char *sceneName = root.attrStr("scene", nullptr);
+	if (sceneName) {
+		Scene *scene = g_ngi->findScene(findObjectId(sceneName));
+		picture = scene->findPictureObjectById(findObjectId(root.attrStr("pic_item", "")), 0);
 		const XmlNode &assembly = root["ACCEMBLY"];
 		_assemblyShowTime = assembly.attrInt("time_show", 0);
 		_assemblyFlashes = assembly.attrInt("num_flash", 0);
 		const Common::String pics = assembly.attrStr("pics", "");
 		if (!pics.empty()) {
-			Common::StringTokenizer tokenizer(pics, " ");
-			while (!tokenizer.empty()) {
-				const Common::String name = tokenizer.nextToken();
-				_assemblyPictures.push_back(scene ? scene->findPictureObjectById(findObjectId(name.c_str()), 0) : nullptr);
-			}
+			for (const Common::String &name : splitBySpace(pics))
+				_assemblyPictures.push_back(scene->findPictureObjectById(findObjectId(name.c_str()), 0));
 		}
 	}
 
@@ -1120,19 +1159,29 @@ void Inventory::setXmlData(const XmlNode &node) {
 	}
 }
 
-// CInventory::CleanXml (10BC40): CScene::CleanXml (reread the document) is not ported
+// CInventory::CleanXml (10BC40)
 void Inventory::cleanXml() {
-	warning("STUB/untested: CScene::CleanXml of the inventory (the pictures and the GUI are not read again)");
-	// the items of the document that is read again have no counter; stands in for it
-	for (uint i = 0; i < _items.size(); i++) {
-		_items[i]->_counter = 0;
-		_items[i]->_presentDelay = 0;
-		_items[i]->_state = 0;
-	}
+	Scene::cleanXml();
+
+	for (uint i = 0; i < _items.size(); i++)
+		_items[i]->cleanXml();
 	_visibleItems.clear();
-	_assemblies.clear();
-	_assemblyShown = false;
-	_assemblyFlashTime = -1;
+}
+
+// CInventory::LoadAdditonal (10BC7C): the original calls CScene::UnloadAdditonal first
+uint Inventory::loadAdditional() {
+	uint size = Scene::unloadAdditional();
+	for (uint i = 0; i < _items.size(); i++)
+		size += _items[i]->load();
+	return size;
+}
+
+// CInventory::UnloadAdditonal (10BCB2)
+uint Inventory::unloadAdditional() {
+	uint size = Scene::unloadAdditional();
+	for (uint i = 0; i < _items.size(); i++)
+		size += _items[i]->unload();
+	return size;
 }
 
 // CInventory::GetXmlData (108304), SetXmlData, CInventoryItem::GetXmlData: id, counter, delay
@@ -1178,7 +1227,7 @@ void Inventory::syncGame(Common::Serializer &s) {
 				continue;
 			item->_counter = counter;
 			item->_presentDelay = presentDelay;
-			item->_state = 0;
+			item->_state = kInvStateNormal;
 			if (!assemblies) {
 				if (item->_counter > 0)
 					addVisibleItem(item);
@@ -1199,13 +1248,32 @@ void Inventory::syncGame(Common::Serializer &s) {
 	}
 }
 
-// CGObject::SaveXml(bool) (FE8D8): saves the XML state to GetSavePath (inventory.sav)
-void Inventory::saveXml(bool flag) {
-	static bool reported = false;
-	if (!reported) {
-		reported = true;
-		warning("STUB/untested: CGObject::SaveXml of the inventory (inventory.sav is not written, the state is in the savegames)");
+// CInventory::GetSavePath (1081FC)
+Common::String Inventory::getSavePath(bool temp) {
+	Common::String path;
+	if (_controller)
+		path = _controller->getInventorySavePath();
+	if (path.empty())
+		path = PathManager::savePath(temp) + "/" + "inventory.sav";
+	return path;
+}
+
+// CInventory::GetXmlData (108304)
+void Inventory::getXmlData(Common::String &text) {
+	xmlOpenNode(text, "INVENTORY");
+	for (uint i = 0; i < _items.size(); i++) {
+		if (_items[i]->_counter != 0) {
+			xmlOpenNodeWithAttr(text, "ITEM");
+			_items[i]->getXmlData(text);
+			xmlCloseNodeWithAttr(text);
+		}
 	}
+	for (uint i = 0; i < _assemblies.size(); i++) {
+		xmlOpenNodeWithAttr(text, "ASSEMBLY_ITEM");
+		_assemblies[i]->getXmlData(text);
+		xmlCloseNodeWithAttr(text);
+	}
+	xmlCloseNode(text, "INVENTORY");
 }
 
 // CInventory::Update (10BCE8)
@@ -1218,7 +1286,7 @@ bool Inventory::update(int elapsed) {
 			_assemblyTimer = 0;
 			_assemblyFlashOn = !_assemblyFlashOn;
 			if (_assemblyFlashCounter > _assemblyFlashes) {
-				if (!_queueRunning) {
+				if (!_snapshotTaken) {
 					_assemblyFlashTime = -1;
 					_assemblyFlashCounter = 0;
 					_assemblyShown = false;
@@ -1237,11 +1305,11 @@ bool Inventory::update(int elapsed) {
 // CInventory::RenderBottom (108EA4)
 void Inventory::renderBottom() {
 	for (uint i = _firstVisible; i < _visibleItems.size(); i++) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		_visibleItems[i]->render(_x, _y, true);
 	}
@@ -1257,7 +1325,7 @@ void Inventory::renderAssembly() {
 		return;
 	PictureObject *picture = _assemblyPictures[index];
 	const float x = _areaX;
-	const Common::Point pictureSize = picture->getSize();
+	const Vector2 pictureSize = picture->getSizeF();
 	const float y = (_areaY - pictureSize.y) + _interval;
 	picture->renderAtPos(x, y);
 	if (!_assemblyFlashOn)
@@ -1283,11 +1351,11 @@ void Inventory::renderAssembly() {
 // CInventory::RenderTop (10A5C0)
 void Inventory::renderTop() {
 	for (uint i = _firstVisible; i < _visibleItems.size(); i++) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		_visibleItems[i]->renderName();
 	}
@@ -1297,21 +1365,19 @@ void Inventory::renderTop() {
 
 // CInventory::Render (10A648)
 void Inventory::render(bool clear) {
+	sortRenderablesPersistent();
 	if (_controller)
 		_controller->onRenderBottom(Common::Point(_x, _y));
-	Common::Array<GameObject *> visibleObjects;
-	for (PictureObject *picture : _pictureObjects) {
-		if (picture->_flags & 4)
-			visibleObjects.push_back(picture);
+	for (VisibleObject *object : _renderables) {
+		if (!(object->_flags & 4))
+			continue;
+		object->render(Common::Point(_x, _y));
 	}
-	sortRenderables(visibleObjects);
-	for (GameObject *object : visibleObjects)
-		static_cast<PictureObject *>(object)->render(Common::Point(_x, _y));
 	renderBottom();
 	if (_controller)
 		_controller->onRender(Common::Point(_x, _y));
 	if (_guiManager)
-		_guiManager->render(g_ngi->_backgroundSurface);
+		_guiManager->render(g_ngi->_backgroundSurface, Vector2{ _x, _y });
 	if (_controller)
 		_controller->onRenderTop(Common::Point(_x, _y));
 	renderTop();
@@ -1333,9 +1399,9 @@ void Inventory::onHide() {
 
 // CInventory::OnStartQueue (108E1C)
 void Inventory::onStartQueue() {
-	if (!_queueRunning)
+	if (!_snapshotTaken)
 		saveXml(true);
-	_queueRunning = true;
+	_snapshotTaken = true;
 }
 
 // CInventory::OnMouseLKeyDown (10AB4A)
@@ -1344,7 +1410,7 @@ bool Inventory::onMouseLKeyDown(uint32 id, float x, float y) {
 	const float sceneY = y + _y;
 	if (_mode != 1 || !onFirstAction(sceneX, sceneY)) {
 		if (!_controller || !_controller->onMouseLKeyDownTop(id, sceneX, sceneY)) {
-			if (!_guiManager || !_guiManager->onMouseLKeyDown(Common::Point(x, y))) {
+			if (!_guiManager || !_guiManager->onMouseLKeyDown(id, sceneX, sceneY, _x, _y)) {
 				if (_controller)
 					_controller->onMouseLKeyDown(id, sceneX, sceneY);
 			}
@@ -1360,7 +1426,7 @@ bool Inventory::onMouseLKeyUp(uint32 id, float x, float y) {
 	if (_mode != 0 || !onFirstAction(sceneX, sceneY)) {
 		onSecondAction(sceneX, sceneY);
 		if (!_controller || !_controller->onMouseLKeyUpTop(id, sceneX, sceneY)) {
-			if (!_guiManager || !_guiManager->onMouseLKeyUp(Common::Point(x, y))) {
+			if (!_guiManager || !_guiManager->onMouseLKeyUp(id, sceneX, sceneY, _x, _y)) {
 				if (_controller)
 					_controller->onMouseLKeyUp(id, sceneX, sceneY);
 			}
@@ -1374,7 +1440,7 @@ bool Inventory::onMouseRKeyDown(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseRKeyDownTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseRKeyDown(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseRKeyDown(id, sceneX, sceneY, _x, _y)) {
 			if (_controller)
 				_controller->onMouseRKeyDown(id, sceneX, sceneY);
 		}
@@ -1387,7 +1453,7 @@ bool Inventory::onMouseRKeyUp(uint32 id, float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	if (!_controller || !_controller->onMouseRKeyUpTop(id, sceneX, sceneY)) {
-		if (!_guiManager || !_guiManager->onMouseRKeyUp(Common::Point(x, y))) {
+		if (!_guiManager || !_guiManager->onMouseRKeyUp(id, sceneX, sceneY, _x, _y)) {
 			if (_controller)
 				_controller->onMouseRKeyUp(id, sceneX, sceneY);
 		}
@@ -1403,7 +1469,7 @@ bool Inventory::onMouseMove(uint32 id, float x, float y) {
 		_visibleItems[i]->onMouseMove(id, sceneX, sceneY);
 	if (!_controller || !_controller->onMouseMoveTop(id, sceneX, sceneY)) {
 		if (_guiManager)
-			_guiManager->onMouseMove(Common::Point(x, y));
+			_guiManager->onMouseMove(id, sceneX, sceneY, _x, _y);
 	}
 	if (_controller)
 		return _controller->onMouseMove(id, sceneX, sceneY);
@@ -1422,8 +1488,8 @@ int Inventory::getCursorType(float x, float y) {
 	}
 	if (_controller && cursorType < _controller->getCursorType(sceneX, sceneY))
 		cursorType = _controller->getCursorType(sceneX, sceneY);
-	if (_guiManager && _guiManager->getCursorType(Common::Point(x, y)) != -1)
-		cursorType = _guiManager->getCursorType(Common::Point(x, y));
+	if (_guiManager && _guiManager->getCursorType(sceneX, sceneY, _x, _y) != -1)
+		cursorType = _guiManager->getCursorType(sceneX, sceneY, _x, _y);
 	if (_controller && _controller->getCursorTypeTop(sceneX, sceneY) != -1)
 		return _controller->getCursorTypeTop(sceneX, sceneY);
 	return cursorType;
@@ -1434,15 +1500,15 @@ bool Inventory::hit(float x, float y) {
 	const float sceneX = x + _x;
 	const float sceneY = y + _y;
 	for (uint i = 0; i < _visibleItems.size(); i++) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		debugC(3, kDebugEvents, "inventory: item %s at %d,%d size %g x %g, point %g,%g", _visibleItems[i]->_id.c_str(), pos.x, pos.y, width, height, sceneX, sceneY);
+		debugC(3, kDebugEvents, "inventory: item %s at %g,%g size %g x %g, point %g,%g", _visibleItems[i]->_id.c_str(), pos.x, pos.y, width, height, sceneX, sceneY);
 		if (_visibleItems[i]->hit(sceneX, sceneY))
 			return true;
 	}
-	if (_guiManager && _guiManager->hit(Common::Point(x, y)))
+	if (_guiManager->hit(sceneX, sceneY, _x, _y))
 		return true;
 	if (_controller)
 		return _controller->hit((uint32)sceneX, (uint32)sceneY);
@@ -1474,11 +1540,11 @@ bool Inventory::isExistVisibleItem(InventoryItem *item) const {
 int Inventory::getNumInvisibleItems(bool total) const {
 	uint i = _firstVisible;
 	while (i < _visibleItems.size()) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		i++;
 	}
@@ -1505,11 +1571,11 @@ float Inventory::getScrollingPos() const {
 int Inventory::getNumVisibleItems() const {
 	uint i = _firstVisible;
 	while (i < _visibleItems.size()) {
-		const Common::Point pos = _visibleItems[i]->getPos();
+		const Vector2 pos = _visibleItems[i]->getPos();
 		float width;
 		float height;
 		_visibleItems[i]->getSize(width, height);
-		if ((float)(pos.x + width) >= _areaX + _areaWidth)
+		if (pos.x + width >= _areaX + _areaWidth)
 			break;
 		i++;
 	}
@@ -1538,11 +1604,11 @@ bool Inventory::isVisibleItem(InventoryItem *item) const {
 		if (_visibleItems[i] == item) {
 			if (i < _firstVisible)
 				return false;
-			const Common::Point pos = item->getPos();
+			const Vector2 pos = item->getPos();
 			float width;
 			float height;
 			_visibleItems[i]->getSize(width, height);
-			if ((float)(pos.x + width) >= _areaX + _areaWidth)
+			if (pos.x + width >= _areaX + _areaWidth)
 				return false;
 			if (_firstVisible - i < getNumRealItems())
 				return false;
@@ -1552,7 +1618,7 @@ bool Inventory::isVisibleItem(InventoryItem *item) const {
 }
 
 // CInventory::SetItemsState (109302)
-void Inventory::setItemsState(int state) {
+void Inventory::setItemsState(InvState state) {
 	for (uint i = 0; i < _items.size(); i++)
 		_items[i]->setState(state);
 }
@@ -1651,7 +1717,7 @@ void Inventory::renewVisibleItem(InventoryItem *item) {
 		}
 	}
 	for (uint i = 0; i < _visibleItems.size(); i++) {
-		if (_visibleItems[i]->_state == 1 && _visibleItems[i] != item) {
+		if (_visibleItems[i]->_state == kInvStateSelected && _visibleItems[i] != item) {
 			InventoryItem *moved = _visibleItems[i];
 			_visibleItems.push_back(moved);
 			_visibleItems.remove_at(i);

@@ -21,7 +21,6 @@
 
 #include "backends/keymapper/keymapper.h"
 
-#include "common/archive.h"
 #include "common/debug.h"
 #include "common/events.h"
 #include "common/system.h"
@@ -31,6 +30,8 @@
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
 #include "ngi/inventory.h"
+#include "ngi/pathmanager.h"
+#include "ngi/xmlnode.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/splashscreen.h"
 #include "ngi/debugger/testmode.h"
@@ -42,9 +43,11 @@ namespace NGI {
 static const int kTotalEnDe = 3387;
 static const int kTotalOther = 4829;
 
+// The original redraws the bar every 10th unit; every 50th is enough to show (user request, D2790)
+static const int kRedrawEvery = 50;
+
 // CSplashScreen::CSplashScreen (128534)
-SplashScreen::SplashScreen() {
-	_waitscreen = false; // waitscreen="false" in splash.xml
+SplashScreen::SplashScreen(XmlNode *document) : Scene(SC_SPLASH, document) {
 }
 
 // CSplashScreen::OnShow (1284EC)
@@ -59,8 +62,9 @@ void SplashScreen::onHide() {
 	_showing = false;
 }
 
-// CSplashScreen::RenderFromUpdate (1285D0): Clear, Render, Present (CGame +101 unused)
+// CSplashScreen::RenderFromUpdate (1285D0): +101 is set around the render, then cleared
 void SplashScreen::renderFromUpdate() {
+	g_ngi->_renderLock = true;
 	render(true);
 	g_ngi->_system->copyRectToScreen(g_ngi->_backgroundSurface.getPixels(), g_ngi->_backgroundSurface.pitch, 0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
 	g_ngi->_system->updateScreen();
@@ -68,6 +72,7 @@ void SplashScreen::renderFromUpdate() {
 	Common::Event event;
 	while (g_ngi->getEventManager()->pollEvent(event)) {
 	}
+	g_ngi->_renderLock = false;
 }
 
 // CSplashScreenController::CSplashScreenController (1A6810); +12 is set and never read
@@ -116,14 +121,12 @@ void SplashScreenController::onMessage(const Common::String &message, const Comm
 	bar->_windowTop = 0;
 	bar->_windowRight = (float)_percent / (float)_total;
 	bar->_windowBottom = 1.0f;
-	if (_percent % 10 == 0 && g_ngi->_splashScreen)
+	if (_percent % kRedrawEvery == 0 && g_ngi->_splashScreen)
 		g_ngi->_splashScreen->renderFromUpdate();
 }
 
 // CSplashScreenController::SetInvItemsOffset (1A6A14): phones double the y offsets of the items
 void SplashScreenController::setInvItemsOffset(float offsetX, float offsetY) {
-	if (!g_ngi->_inventory)
-		return;
 	for (InventoryItem *item : g_ngi->_inventory->_items) {
 		const float y = offsetY * item->_cursorOfsY;
 		item->_cursorOfsX = item->_cursorOfsX * offsetX;
@@ -138,16 +141,21 @@ void SplashScreenController::showPicture(int index, bool show) {
 		_pictures[index]->_flags &= ~4;
 }
 
-// CSplashScreenController::OnShow (1A6A5E): the four pictures are the first of the scene
+// CSplashScreenController::OnShow (1A6A5E): the four pictures of the scene in key order
 void SplashScreenController::onShow() {
-	for (int i = 0; i < 4; i++) {
-		_pictures[i] = _scene->_pictureObjects[i];
-		showPicture(i, false);
-	}
+	_field12 = 0;
+	_pictures[0] = _scene->getFirstPictureObject();
+	showPicture(0, false);
+	_pictures[1] = _scene->getNextPictureObject(_pictures[0]);
+	showPicture(1, false);
+	_pictures[2] = _scene->getNextPictureObject(_pictures[1]);
 	_pictures[2]->_windowLeft = 0;
 	_pictures[2]->_windowTop = 0;
 	_pictures[2]->_windowRight = 0;
 	_pictures[2]->_windowBottom = 1.0f;
+	showPicture(2, false);
+	_pictures[3] = _scene->getNextPictureObject(_pictures[2]);
+	showPicture(3, false);
 	if (_phase == 1)
 		showPicture(1, true);
 	else if (_phase == 0)
@@ -198,17 +206,17 @@ void SplashScreenController::onKeyUp(uint32 key) {
 
 // CSplashScreenController::CreateControllers (1A6B8C): the loader sends its progress units
 void SplashScreenController::createControllers() {
-	_error = g_ngi->_gameLoader->createControllers(_start, this);
+	_error = g_ngi->_gameLoader->createControllers(this);
 	if (_error.getCode() == Common::kNoError)
 		g_ngi->initXmlSettings();
 }
 
-// CSplashScreenController::StartGame (1A7588): SetScene of the start scene, cursors, preloads
+// CSplashScreenController::StartGame (1A7588): SetScene of the start scene, CTaskManager::OnShow
 void SplashScreenController::startGame() {
 	// Dropped: Game Center, notifications, store restore, InitSplit. The CSettings +13 branch (resume)
 	// is not used: a save is loaded from the launcher. SetInvItemsOffset(1.0, 2.0) is for screens of
-	// at most 7 inches, never called. CTaskManager::OnShow runs in createControllers (D64).
-	_error = g_ngi->startXmlGame(_start);
+	// at most 7 inches, never called.
+	_error = g_ngi->startXmlGame();
 	_done = true;
 	debugC(1, kDebugInfo, "INFO t %u SPLASH done, %d units of %d", g_system->getMillis(), _units, _total);
 }
@@ -239,8 +247,9 @@ void SplashScreenController::onUpdate(uint32 elapsed) {
 		break;
 	case 3:
 		onMessage("MSG_INC_LOAD_PERCENT", Common::String(), nullptr);
-		g_ngi->_gameLoader->createContent();
-		createControllers();
+		_error = g_ngi->_gameLoader->createContent();
+		if (_error.getCode() == Common::kNoError)
+			createControllers();
 		_phase = 4;
 		fader.startFade(0, 0, 1000);
 		fader.setAlpha(0.0f);
@@ -256,92 +265,65 @@ void SplashScreenController::onUpdate(uint32 elapsed) {
 		debugC(1, kDebugInfo, "INFO t %u SPLASH phase %d percent %d/%d", g_system->getMillis(), _phase, _percent, _total);
 }
 
-static Common::String attribute(const Common::String &tag, const char *name, const char *defaultValue) {
-	const Common::String key = Common::String::format(" %s=\"", name);
-	const uint pos = tag.find(key);
-	if (pos == Common::String::npos)
-		return defaultValue;
-	const uint begin = pos + key.size();
-	const uint end = tag.find('"', begin);
-	if (end == Common::String::npos)
-		return defaultValue;
-	return Common::String(tag.c_str() + begin, tag.c_str() + end);
+// CGame::CreateSplashScreen (FD580): ParseFile of splash.xml
+bool createSplashScreen() {
+	XmlNode *document = loadXmlDocument(Common::Path("data/splash.xml"));
+	return document && createSplashScreen(document);
 }
 
-// CGame::CreateSplashScreen (FD580): splash.xml has the four pictures (found by order, ids not in
-// obj.h) and a SPLASH node with the texture files
-bool createSplashScreen() {
-	Common::ScopedPtr<Common::SeekableReadStream> stream(SearchMan.createReadStreamForMember("data/splash.xml"));
-	if (!stream)
-		return false;
-	Common::String xml;
-	while (!stream->eos()) {
-		char buffer[512];
-		const uint32 count = stream->read(buffer, sizeof(buffer));
-		xml += Common::String(buffer, count);
-		if (!count)
-			break;
-	}
+static const float kDevLogoX = -150.5f; // splash.xml says 0
 
-	Common::ScopedPtr<SplashScreen> scene(new SplashScreen());
-	scene->_sceneId = SC_SPLASH;
-	int index = 0;
-	for (uint pos = xml.find("<PICTURE "); pos != Common::String::npos; pos = xml.find("<PICTURE ", pos + 1)) {
-		const uint end = xml.find("/>", pos);
-		if (end == Common::String::npos)
-			break;
-		const Common::String tag(xml.c_str() + pos, xml.c_str() + end);
-		Common::ScopedPtr<PictureObject> picture(new PictureObject());
-		picture->_id = ++index;
-		picture->_x = atof(attribute(tag, "x", "0").c_str());
-		picture->_y = atof(attribute(tag, "y", "0").c_str());
-		picture->_z = atof(attribute(tag, "z", "0").c_str());
-		picture->_objectFlags = atoi(attribute(tag, "flags", "0").c_str());
-		picture->_flags = (picture->_objectFlags & 1) ? 4 : 0;
-		picture->_cnum = index - 1;
-		picture->_picture = new Texture();
-		scene->addPicture(picture.release());
-	}
-	if (index < 4)
+// CGame::CreateSplashScreen (FD580) after the parse: pictures in key order
+bool createSplashScreen(XmlNode *document) {
+	Common::ScopedPtr<SplashScreen> scene(new SplashScreen(document));
+	scene->initFromDocument(); // CSplashScreen::Init (12862A) = CScene::Init
+	PictureObject *pictures[4];
+	pictures[0] = scene->getFirstPictureObject();
+	pictures[1] = scene->getNextPictureObject(pictures[0]);
+	pictures[2] = scene->getNextPictureObject(pictures[1]);
+	pictures[3] = scene->getNextPictureObject(pictures[2]);
+	if (!pictures[3])
 		return false;
 
-	// the SPLASH node: CRender::CreateTexture of each file, set in the order of the pictures
-	const uint node = xml.find("<SPLASH ");
-	const Common::String splash = node == Common::String::npos ? Common::String() : Common::String(xml.c_str() + node);
-	const Common::Path data("data");
-	const Common::Path resources = Common::Path("data/res_").appendInPlace(g_ngi->getResourceLocale());
-	const Common::Path paths[4] = {
-		data.join(attribute(splash, "pathDevLogo", "logo.png")),
-		data.join(attribute(splash, "pathPublishLogo", "logoPublish.png")),
-		data.join(attribute(splash, "pathProgress", "progress.png")),
-		resources.join(attribute(splash, "pathProgressBGR", "logoGame.png"))
-	};
-	for (int i = 0; i < 4; i++) {
-		scene->_pictureObjects[i]->_picture->loadPNG(paths[i], Dims());
-		scene->_pictureObjects[i]->setOXY2();
+	const XmlNode &splash = document->child("SPLASH");
+	if (!splash.empty()) {
+		const Common::Path data("data");
+		const Common::Path resources = Common::Path("data/res_").appendInPlace(g_ngi->getResourceLocale());
+		const Common::Path paths[4] = {
+			data.join(splash.attrStr("pathDevLogo", "logo.png")),
+			data.join(splash.attrStr("pathPublishLogo", "logoPublish.png")),
+			data.join(splash.attrStr("pathProgress", "progress.png")),
+			resources.join(splash.attrStr("pathProgressBGR", "logoGame.png"))
+		};
+		for (int i = 0; i < 4; i++) {
+			pictures[i]->setTexture(createTexture(paths[i]), true); // CRender::CreateTexture
+			pictures[i]->load();
+		}
+		// Fixes bug in the original: the padded dev logo sat 150 px right of the centre
+		if (pictures[0]->getFullSize().x > scene->_dims.x)
+			pictures[0]->_x = kDevLogoX;
 	}
-	scene->repopulateRenderables(); // CScene::Init
 	g_ngi->_splashScreen.reset(scene.release());
 	new SplashScreenController(SC_SPLASH);
 	return true;
 }
 
 // CGame::Run for the splash scene: events, the update steps of the main loop, the scene
-Common::Error runSplash(const SceneTag *start) {
+Common::Error runSplash() {
 	if (!createSplashScreen()) {
 		// no splash.xml: CGame::Create goes to CreateContent at once
-		g_ngi->_gameLoader->createContent();
-		Common::Error result = g_ngi->_gameLoader->createControllers(start, nullptr);
+		Common::Error result = g_ngi->_gameLoader->createContent();
+		if (result.getCode() == Common::kNoError)
+			result = g_ngi->_gameLoader->createControllers(nullptr);
 		if (result.getCode() == Common::kNoError) {
 			g_ngi->initXmlSettings();
-			result = g_ngi->startXmlGame(start);
+			result = g_ngi->startXmlGame();
 		}
 		return result;
 	}
 
 	SplashScreen *scene = g_ngi->_splashScreen.get();
 	SplashScreenController &controller = *static_cast<SplashScreenController *>(scene->_controller.get());
-	controller.setStart(start);
 	// the back key is kActionCloseDialog with the dialog keymap (as in pushScene)
 	Common::Keymapper *mapper = g_ngi->_system->getEventManager()->getKeymapper();
 	mapper->setGameKeymapState("ngi-default", false);

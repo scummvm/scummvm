@@ -406,6 +406,27 @@ void pushKey(lua_State *L, Common::KeyCode key) {
 	pushValue(L, kKeyType, (int)key);
 }
 
+// Key events pass the named keys as keys, and any other key as a string holding
+// the character of its Windows key code: an uppercase letter or a digit. Scripts
+// compare with both, e.g. key == "1" or key == Key.numpad1.
+void pushKeyEvent(lua_State *L, Common::KeyCode key) {
+	for (const KeyName &name : kKeyNames) {
+		if (name.key == key) {
+			pushKey(L, key);
+			return;
+		}
+	}
+
+	if (Common::isAlnum(key)) {
+		const char text[] = { (char)toupper(key), '\0' };
+		lua_pushstring(L, text);
+		return;
+	}
+
+	// The Windows key codes of the other keys aren't known here
+	pushKey(L, key);
+}
+
 Common::KeyCode checkKey(lua_State *L, int index) {
 	return (Common::KeyCode)*(const int *)checkUserData(L, index, kKeyType);
 }
@@ -418,12 +439,6 @@ static int keyIndex(lua_State *L) {
 			pushKey(L, key.key);
 			return 1;
 		}
-	}
-
-	// A letter or a digit stands for its own key
-	if (name[0] != 0 && name[1] == 0 && Common::isAlnum(name[0])) {
-		pushKey(L, (Common::KeyCode)tolower(name[0]));
-		return 1;
 	}
 
 	lua_pushnil(L);
@@ -1749,7 +1764,9 @@ static int sceneBeginStream(lua_State *L) {
 			return luaL_argerror(L, 2, "ends field must be \"manual\", \"withScene\" or \"withStream\"");
 		}
 
-		// TODO: "isUI", which no script sets
+		// TODO: "isUI", which Dossier2 sets for its InventoryStream and
+		// CreditsStream. The original puts such a stream under the UI instead
+		// of the viewport, with z counted from 100.
 		readField(L, 2, "captureInput", flags.capturesInput);
 		readField(L, 2, "restartParent", flags.restartsParent);
 
@@ -1789,9 +1806,10 @@ static int sceneBeginStream(lua_State *L) {
 	const bool isNew = !streams.isRunning(name);
 	streams.begin(name, sceneName, (uint16)frame, flags);
 
-	// Resorting to Danger loads the scene of the new stream right away: the
-	// scripts send a message to it by the name Streams:GetScene() gives next
-	if (isNew && g_nancy->getGameType() == kGameTypeNancyDossier2) {
+	// Nancy19 to Nancy25 load the scene of the new stream right away, as the
+	// scripts send messages to it next. Nancy20 scene 2299 shows the view of
+	// its astrolabe that way.
+	if (isNew && g_nancy->getGameType() < kGameTypeNancy26) {
 		streams.loadNow(name);
 	}
 
@@ -2135,6 +2153,10 @@ static int playerRemoveInventoryItem(lua_State *L) {
 	const int16 itemID = checkInventoryItem(L, 2);
 	const uint character = checkCharacter(L, 3);
 
+	if (character == g_nancy->getPlayerCharacter()) {
+		NancySceneState.getStreams().dropViewedItem(itemID);
+	}
+
 	NancySceneState.removeItemFromCharacterInventory(character, itemID);
 	return 0;
 }
@@ -2399,6 +2421,22 @@ void showPlayerEntries() {
 
 	for (const ScriptJournalData::Task &task : data->tasks[character]) {
 		ui->addTasklistEntry(task.text, findFlag(task.flagName));
+	}
+}
+
+void hidePlayerEntries(uint character) {
+	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
+	ScriptJournalData *data = getJournalData(character);
+	if (!ui || !data) {
+		return;
+	}
+
+	for (const ScriptJournalData::JournalEntry &entry : data->journalEntries[character]) {
+		ui->removeJournalEntry(entry.text);
+	}
+
+	for (const ScriptJournalData::Task &task : data->tasks[character]) {
+		ui->removeTasklistEntry(task.text);
 	}
 }
 

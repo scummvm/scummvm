@@ -28,12 +28,12 @@
 namespace NGI {
 
 class PictureObject;
-class SceneTag;
 
 /** CSplashScreen (scene 2, size 0x194): the logos and the progress bar of the start */
 class SplashScreen : public Scene {
 public:
-	SplashScreen();
+	/** CSplashScreen::CSplashScreen (128534): CScene::CScene (2, document), the scene owns it */
+	explicit SplashScreen(XmlNode *document);
 
 	void onShow() override;
 	void onHide() override;
@@ -68,30 +68,30 @@ public:
 	void createControllers();
 	void startGame();
 
-	/** The project start scene (CGame +84), the game starts in it */
-	void setStart(const SceneTag *start) { _start = start; }
 	bool isDone() const { return _done; }
 	const Common::Error &error() const { return _error; }
 
 private:
 	void showPicture(int index, bool show);
 
+	int _field12 = -1; // +12: set to 0 by OnShow, never read
 	PictureObject *_pictures[4]; // +16: the dev logo, the publisher logo, the progress bar, the background of the progress
 	int _phase = 1; // +32: 1 publisher, 0 dev, 2 progress faded in, 3 loading, 4 faded out
 	int _percent = 0; // +36
 	int _total; // +40
-	// not in the original: end of the sequence, start scene, loading error, units received (log)
+	// not in the original: end of the sequence, loading error, units received (log)
 	bool _done = false;
-	const SceneTag *_start = nullptr;
 	Common::Error _error = Common::kNoError;
 	int _units = 0;
 };
 
 /** CGame::CreateSplashScreen (FD580): the scene from splash.xml, false when the file is missing */
 bool createSplashScreen();
+/** the same for a parsed document (the document is taken over) */
+bool createSplashScreen(XmlNode *document);
 
 /** CGame::Run for the splash: the start sequence, until the game starts (or the engine quits) */
-Common::Error runSplash(const SceneTag *start);
+Common::Error runSplash();
 
 } // End of namespace NGI
 

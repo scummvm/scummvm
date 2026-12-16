@@ -46,10 +46,8 @@ public:
 	void read(Common::SeekableReadStream &stream);
 
 	// Nancy16+ uses system fonts, which get drawn with a TrueType substitute.
-	// The color passed when drawing is then a font color ID. Every font also
-	// comes in bold, which gets "_Bold" added to its name.
-	void readSystemFont(Common::SeekableReadStream &stream, bool bold);
-	// A font file of the game folder stands in for the Windows font when given
+	// The color passed when drawing is then a font color ID. A font file of the
+	// game folder stands in for the Windows font when given.
 	void setSystemFont(const Common::String &name, const Common::String &faceName, int32 height, int32 weight, const Common::Path &fileName = Common::Path());
 	const Common::String &getName() const { return _description; }
 	// Nancy16+: the substitute font, for drawing with an explicit color instead of a color ID

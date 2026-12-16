@@ -28,13 +28,12 @@
 
 namespace NGI {
 
-/** CSc25Controller (pool, board, beardeds); sceneHandler25 runs the scene until wired */
+/** CSc25Controller (pool, board, beardeds) */
 class Sc25Controller : public FPController {
 public:
 	explicit Sc25Controller(int sceneId);
 	~Sc25Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;

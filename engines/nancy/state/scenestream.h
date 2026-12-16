@@ -103,7 +103,7 @@ public:
 	void handleInput(NancyInput &input);
 
 	// Nancy19: the scripts of the scene store what they keep in a saved game
-	void onSave();
+	void onSave(const Common::String &saveName);
 	void onPause(bool isPaused) { _actionManager.onPause(isPaused); }
 
 	// Nancy19: hands a message to the scene. Returns false when it isn't for it.
@@ -119,6 +119,11 @@ public:
 	void end() { _isEnded = true; }
 	bool isEnded() const { return _isEnded; }
 	bool hasNextScene() const { return _hasNextScene; }
+
+	// Nancy17 to Nancy25: whether the item that a stream named after it shows
+	// goes back into the inventory when the stream ends
+	bool isViewedItemReturned() const { return _isViewedItemReturned; }
+	void dropViewedItem() { _isViewedItemReturned = false; }
 
 	// Nancy20: lets the records of the scene know that it is being left
 	void endScene();
@@ -138,6 +143,11 @@ public:
 	int32 getZOffset() const { return _zOffset; }
 #ifdef ENABLE_NANCY_V4
 	Script::SceneContext *getScriptScene() const { return _scriptScene; }
+
+	// Dossier2: when the stream began, among the records. A stream that keeps
+	// the input is in their order for it, which goes by when they were made.
+	uint32 getInputOrder() const { return _inputOrder; }
+	void setInputOrder(uint32 order) { _inputOrder = order; }
 #endif
 	const Common::String &getSceneName() const { return _sceneName; }
 	SceneChangeDescription &getSceneInfo() { return _sceneInfo; }
@@ -182,6 +192,7 @@ private:
 	Script::SceneContext *_scriptScene = nullptr;
 
 	Script::ScriptMatrix _transform;	// Nancy21
+	uint32 _inputOrder = 0;
 #endif
 #ifdef ENABLE_NANCY_V5
 	Script::StreamNodeState _nodeState;	// Nancy26
@@ -198,6 +209,7 @@ private:
 	uint16 _nextFrameID = 0;
 
 	bool _isEnded = false;
+	bool _isViewedItemReturned = true;
 };
 
 // The streams running next to the main one. Where a stream gets named, no name
@@ -206,6 +218,10 @@ class SceneStreamManager {
 public:
 	void begin(const Common::String &name, const Common::String &sceneName, uint16 frameID, const StreamFlags &flags);
 	void end(const Common::String &name);
+
+	// Nancy19: taking away an item while it is being looked at ends the stream
+	// that shows it, and the item doesn't come back
+	void dropViewedItem(int16 itemID);
 
 	// Loads the scene a stream that was just begun starts with right away,
 	// instead of with the next frame
@@ -235,6 +251,13 @@ public:
 	void process();
 	void onPause(bool isPaused);
 	bool handleInput(NancyInput &input, bool beforeMainStream);
+
+#ifdef ENABLE_NANCY_V4
+	// Dossier2 to Nancy25: the records of every stream get the input in one
+	// order by z, after the viewport
+	void handleScriptInput(NancyInput &input);
+	bool hasCapturingStream() const;	// one that keeps the input from the ones behind it
+#endif
 
 	void clear();
 	bool isEmpty() const { return _streams.empty(); }

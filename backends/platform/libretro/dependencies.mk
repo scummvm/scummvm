@@ -7,7 +7,7 @@ DEPS_SUBMODULES             := libretro-deps libretro-common
 
 DEPS_FOLDER_libretro-deps   := libretro-deps
 DEPS_URL_libretro-deps      := https://github.com/libretro/libretro-deps
-DEPS_COMMIT_libretro-deps   := bab7d258c451c0e7cba4b6a79f1b062c13efff38
+DEPS_COMMIT_libretro-deps   := e639e0c26fdbbacd7a9ab70a831c4def406a4e3e
 
 DEPS_FOLDER_libretro-common := libretro-common
 DEPS_URL_libretro-common    := https://github.com/libretro/libretro-common
@@ -401,7 +401,6 @@ endif
 ######################################################################
 
 ifeq ($(USE_THEORADEC), 1)
-DEFINES += -DUSE_THEORADEC
 this_lib_subpath :=
 this_lib_header := theora/theoradec.h
 this_lib_flags := -ltheora
@@ -420,9 +419,6 @@ OBJS_DEPS += $(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/theora/lib/bitpack.o \
 	$(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/theora/lib/quant.o \
 	$(DEPS_PATH)/$(DEPS_FOLDER_libretro-deps)/theora/lib/state.o
 endif
-else
-#undefine as in ScummVM macro definition is tested to enable theora
-USE_THEORADEC =
 endif
 
 ######################################################################
@@ -589,7 +585,6 @@ endif
 ######################################################################
 
 ifeq ($(USE_MPEG2), 1)
-DEFINES += -DUSE_MPEG2
 this_lib_subpath :=
 this_lib_header  := mpeg2dec/mpeg2.h
 this_lib_flags   := -lmpeg2
@@ -637,7 +632,6 @@ endif
 ######################################################################
 
 ifeq ($(USE_GIF), 1)
-DEFINES += -DUSE_GIF
 this_lib_subpath :=
 this_lib_header  := gif_lib.h
 this_lib_flags   := -lgif

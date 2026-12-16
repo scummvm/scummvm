@@ -115,11 +115,12 @@ enum ScreenId {
 /// Distribution variant from `ADGameDescription::extra` (set by
 /// `gameDescriptions[]` in `detection.cpp`).
 enum Variant {
-	kVariantCD        = 0,
-	kVariantFloppy    = 1,
-	kVariantLondonCD  = 2,
-	kVariantMacFloppy = 3,
-	kVariantMacCD     = 4,
+	kVariantCD           = 0,
+	kVariantFloppy       = 1,
+	kVariantLondonCD     = 2,
+	kVariantMacFloppy    = 3,
+	kVariantMacCD        = 4,
+	kVariantLondonFloppy = 5,
 };
 
 /// `_Partner @ 29be:7918`. Selected at the partner-pick screen
@@ -152,7 +153,8 @@ public:
 	Common::Platform getPlatform() const;
 	Variant getVariant() const { return _variant; }
 	bool isFloppy() const { return _variant == kVariantFloppy || isDemo(); }
-	bool isLondon() const { return _variant == kVariantLondonCD; }
+	bool isLondon() const { return _variant == kVariantLondonCD || _variant == kVariantLondonFloppy; }
+	bool isLondonFloppy() const { return _variant == kVariantLondonFloppy; }
 	bool isMacCD() const { return _variant == kVariantMacCD; }
 	// London (game) and Macintosh (platform) are orthogonal -- the London CD
 	// shipped for both DOS and Mac -- so derive Mac-ness from the platform

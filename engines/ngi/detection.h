@@ -30,7 +30,15 @@ namespace NGI {
 
 enum NGIGameId {
 	GID_FULLPIPE = 1,
-	GID_MDREAM
+	GID_MDREAM,
+	GID_PILOT7
+};
+
+/** Engine lines released in parallel: the YYYYMM version only orders builds within one. */
+enum EngineLine {
+	kLineClassic, // ngi32 and MFC, 1997 to 2011
+	kLineD3D9,    // Direct3D 9, 2009 on
+	kLineMobile   // iOS and Android Full Pipe, 2015 on
 };
 
 struct NGIGameDescription {
@@ -40,6 +48,7 @@ struct NGIGameDescription {
 
 	int gameId;
 	uint32 gameVersion; // Engine revision (YYYYMM), or 0 when undated.
+	EngineLine engineLine;
 };
 
 } // End of namespace NGI

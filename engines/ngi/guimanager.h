@@ -28,16 +28,18 @@
 #include "common/rect.h"
 #include "common/stablemap.h"
 
+#include "ngi/vector2.h"
+#include "ngi/xmlnode.h"
+
 namespace Graphics { class ManagedSurface; }
 
 namespace NGI {
 
 class Scene;
-class GameProject;
-class ObjectIdList;
 class PictureObject;
+class Texture;
 
-/** BUTTON_INIT of CGuiButton::CGuiButton: the pictures and sounds of a button made by code */
+/** BUTTON_INIT of CGuiButton::CGuiButton (101858): pictures, sounds and dialog parts of a button */
 struct GuiButtonInit {
 	int _texture = 0;
 	int _selected = 0; // tex_selected
@@ -46,71 +48,122 @@ struct GuiButtonInit {
 	int _selectSound = 0;
 	int _pressSound = 0;
 	int _inactiveSound = 0;
+	int _talkPressed = 0; // a7, tk_pressed
+	int _talkSelected = 0; // a8, tk_selected
+	int _helpPart = 0; // a12, help
+	int _helpDelay = 1500; // a13, delay
+	int _talkSelectedDelay = 1000; // a21, tk_selected_delay
 };
 
 class GuiElement {
+	friend struct LoadDump;
+	friend struct XmlCheck;
+
 public:
-	GuiElement(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiElement::CGuiElement (101C44) */
+	GuiElement(Scene &scene, const XmlNode &node);
 	/** CGuiElement::CGuiElement(): an element made by code (CHintManager::ShowHint) */
 	explicit GuiElement(Scene &scene);
 	virtual ~GuiElement() {}
-	virtual void load(GameProject &project);
-	virtual void unload() { _picture = nullptr; }
+	virtual void unload() {}
 	/** CGuiElement::Load and Unload (Android): returns the size, the base has none */
 	virtual uint loadTexture() { return 0; }
 	virtual uint unloadTexture() { return 0; }
 	virtual bool update(uint32 elapsed) { return false; }
-	virtual void onKeyDown(Common::KeyCode key) {}
-	virtual void onKeyUp(Common::KeyCode key) {}
-	virtual void onChar(uint16 ch) {}
-	virtual bool onMouseRKeyDown(Common::Point pos) { return false; }
-	virtual bool onMouseRKeyUp(Common::Point pos) { return false; }
-	virtual void render(Graphics::ManagedSurface &target) const = 0;
-	virtual bool hit(Common::Point pos) const { return false; }
-	virtual bool onMouseMove(Common::Point pos) { return false; }
-	virtual bool onMouseLKeyDown(Common::Point pos) { return false; }
-	virtual bool onMouseLKeyUp(Common::Point pos) { return false; }
+	virtual void onKeyDown(uint32 key) {}
+	virtual void onKeyUp(uint32 key) {}
+	virtual void onChar(char ch) {}
+	/** CGuiElement::Render, FF7D8: takes the scroll of the scene */
+	virtual void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const {}
+	// CGuiElement::Hit (FF95C) and OnMouse* (FF92A .. FF93A): x, y in the scene, then its scroll
+	virtual bool hit(float x, float y, float scrollX, float scrollY) const { return false; }
+	virtual bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseRKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseRKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	virtual bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY) { return false; }
+	/** CGuiElement::SetTexture (FF93E): only a picture has one */
+	virtual void setTexture(uint pictureId) {}
 
-	virtual void activate() { _active = true; }
-	void showAndActivate() { _visible = true; activate(); }
-	void hideAndDeactivate() { _visible = _active = _selected = false; }
-	// CGuiElement::Deactivate, Show and Hide (the flags separately)
-	void deactivate() { _active = _selected = false; }
-	void show() { _visible = true; }
-	void hide() { _visible = _selected = false; }
-	void setPos(Common::Point pos) { _pos = pos; }
+	/** CGuiElement +8: the flags word, 1 active, 2 visible, 4 selected, 8 pressed */
+	enum { kFlagActive = 1, kFlagVisible = 2, kFlagSelected = 4, kFlagPressed = 8 };
+	// CGuiElement::Activate (FF8B0), Deactivate (FF8BA), Show (FF8EC), Hide (FF8F6): slots 18/19/25/26
+	virtual void activate() { _flags |= kFlagActive; }
+	virtual void deactivate() { _flags &= ~(kFlagActive | kFlagSelected); }
+	virtual void show() { _flags |= kFlagVisible; }
+	virtual void hide() { _flags &= ~(kFlagVisible | kFlagSelected); }
+	// CGuiElement::Select (FF8C4), Deselect (FF8CE), Press (FF8D8), Unpress (FF8E2)
+	virtual void select() { _flags |= kFlagSelected; }
+	virtual void deselect() { _flags &= ~kFlagSelected; }
+	virtual void press() { _flags |= kFlagPressed; }
+	virtual void unpress() { _flags &= ~kFlagPressed; }
+	// CGuiElement::ShowAndActivate (FF888), HideAndDeactivate (FF89C)
+	virtual void showAndActivate() { show(); activate(); }
+	virtual void hideAndDeactivate() { hide(); deactivate(); }
+	// CGuiElement::IsActive (FF918), IsVisible (FF900), IsSelected (FF908), IsPressed (FF910)
+	bool isActive() const { return (_flags & kFlagActive) != 0; }
+	bool isVisible() const { return (_flags & kFlagVisible) != 0; }
+	bool isSelected() const { return (_flags & kFlagSelected) != 0; }
+	bool isPressed() const { return (_flags & kFlagPressed) != 0; }
+	// CGuiElement::SetActive (1002E8), SetVisible (1002FA); setSelected, setPressed: helpers
+	void setSelected(bool selected) { if (selected) select(); else deselect(); }
+	void setPressed(bool pressed) { if (pressed) press(); else unpress(); }
+	virtual void setActive(bool active) { if (active) activate(); else deactivate(); }
+	virtual void setVisible(bool visible) { if (visible) show(); else hide(); }
+	// CGuiElement::SetPos (FF7E8, FF7FC), SetX (FF802), SetY (FF806), GetXY (FF80A), GetSize (FF814)
+	virtual void setPos(const Vector2 &pos) { _pos = pos; }
+	virtual void setPos(float x, float y) {
+		_pos.x = x;
+		_pos.y = y;
+	}
+	virtual void setX(float x) { _pos.x = x; }
+	virtual void setY(float y) { _pos.y = y; }
+	virtual Vector2 getXY() const { return _pos; }
+	virtual Vector2 getSize() const { return _size; }
+	/** CGuiElement::SetCenter and GetCenter: FF81E, FF852 */
+	virtual void setCenter(const Vector2 &center) {
+		_pos.x = center.x - _size.x * 0.5f;
+		_pos.y = center.y - _size.y * 0.5f;
+	}
+	virtual Vector2 getCenter() const { return Vector2{ _pos.x + _size.x * 0.5f, _size.y * 0.5f + _pos.y }; }
+	/** CGuiElement::GetZ (FF884) */
+	virtual float getZ() const { return _z; }
 	/** CGuiElement::RemoveThis: leaves the GUI manager of its scene and is deleted */
-	void removeThis();
+	virtual void removeThis();
 
-	Common::String _id;
-	Common::Point _pos, _size;
-	int _z, _cursor;
+	Common::String _id; // +4
+	Vector2 _pos = Vector2(); // +20
+	float _z; // +28
+	Vector2 _size = Vector2(); // +32
+	int _cursor; // +16
 	int _hitAlpha = 128; // +40: the alpha from which a pixel counts as hit (hitAlpha)
-	bool _active, _visible, _selected = false, _pressed = false;
+	int _filter = 0; // +44
+	uint32 _flags = 0;
 
 protected:
 	Scene &_scene;
-	bool _scrolling, _hasX, _hasY;
-	Common::Point _fitShift; // fitTo: the widescreen margin of the edge the element sticks to
-	int _sourceScene, _pictureId;
-	PictureObject *_picture = nullptr;
-	Common::Point screenPos() const;
+	bool _scrolling;
+	/** FindPicture (F7A2C): FindScene, then CScene::FindPictureObject (121FFE) */
+	PictureObject *findPicture(int sceneId, int pictureId) const;
+	/** The position on the screen: a scrolling element moves with the scene */
+	Vector2 screenPos(const Vector2 &scroll) const;
 };
 
 // CGuiProgressBar: the picture "vis" with a part cut out so that the fraction "perc" is left
 class GuiProgressBar : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiProgressBar(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
-	void load(GameProject &project) override;
+	/** CGuiProgressBar::CGuiProgressBar (1020C8) */
+	GuiProgressBar(Scene &scene, const XmlNode &node);
 	void unload() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
-	void render(Graphics::ManagedSurface &target) const override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
 	/** CArcadeInterface::Update sets the fraction to this (0..1) */
 	void setFraction(float perc) { _fraction = perc; }
 
 private:
-	int _visId;
 	PictureObject *_vis = nullptr;
 	float _fraction;
 	float _center;
@@ -120,47 +173,82 @@ private:
 
 // CGuiButton: the pictures of the states and the sounds of a button
 class GuiButton : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiButton(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiButton::CGuiButton (102470) */
+	GuiButton(Scene &scene, const XmlNode &node);
 	GuiButton(Scene &scene, const GuiButtonInit &init);
-	void load(GameProject &project) override;
-	void unload() override;
+	~GuiButton() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
 	void activate() override;
-	void render(Graphics::ManagedSurface &target) const override;
-	bool hit(Common::Point pos) const override;
-	bool onMouseMove(Common::Point pos) override;
-	bool onMouseLKeyDown(Common::Point pos) override;
-	bool onMouseLKeyUp(Common::Point pos) override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	bool hit(float x, float y, float scrollX, float scrollY) const override;
+	bool update(uint32 elapsed) override;
+	bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) override;
 
 protected:
-	enum State { kDisabled, kPressed, kSelected, kNumStates };
-	int _pictureIds[kNumStates];
-	PictureObject *_pictures[kNumStates] = {};
-	Common::Point _offsets[kNumStates];
-	bool _useOffsets;
-	int _pressSound;
-	int _inactiveSound;
-	int _selectSound;
+	enum State { kPressed, kSelected, kDisabled, kNumStates };
+	/** +52, +60, +56, +64: the textures of the cache, not owned */
+	Texture *_texture = nullptr;
+	Texture *_textures[kNumStates] = {};
+	Vector2 _offsets[kNumStates] = {}; // +112 pressed, +104 selected
+	int _pressSound = 0; // +80
+	int _inactiveSound = 0; // +84
+	int _selectSound = 0; // +76
+	int _helpPart = 0; // +88: help, the dialog part said after _helpDelay of the cursor on the button
+	int _helpDelay = 1500; // +92
+	int _helpTimer = 0; // +96
+	bool _helpShown = false; // +100
+	int _talkPressed = 0; // +68: tk_pressed, the dialog part of a press
+	int _talkSelected = 0; // +72: tk_selected, said when _talkTimer runs out
+	int _talkSelectedDelay = 1000; // +120
+	int _talkTimer = -1; // +124
 };
 
+// CGuiPicture: a picture of a scene
+class GuiPicture : public GuiElement {
+	friend struct XmlCheck;
+
+public:
+	/** CGuiPicture::CGuiPicture (102220) */
+	GuiPicture(Scene &scene, const XmlNode &node);
+	~GuiPicture() override;
+	uint loadTexture() override;
+	uint unloadTexture() override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	/** CGuiPicture::SetTexture (1017C0): the picture of this id of the scene of the element */
+	void setTexture(uint pictureId) override;
+	/** CGuiPicture::SetTexture (10180A): the picture of a scene */
+	void setTexture(uint sceneId, uint pictureId);
+
+private:
+	Texture *_texture; // +52: the texture of the path of the picture (RenderResources), not owned
+};
 
 // CGuiSlider (0x58 bytes): a knob on the line (startX, startY) to (endX, endY), float position
 class GuiSlider : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiSlider(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiSlider::CGuiSlider (101EC4) */
+	GuiSlider(Scene &scene, const XmlNode &node);
+	~GuiSlider() override;
 	uint loadTexture() override;
 	uint unloadTexture() override;
-	void render(Graphics::ManagedSurface &target) const override;
-	bool hit(Common::Point pos) const override;
-	bool onMouseMove(Common::Point pos) override;
-	bool onMouseLKeyDown(Common::Point pos) override;
-	bool onMouseLKeyUp(Common::Point pos) override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	bool hit(float x, float y, float scrollX, float scrollY) const override;
+	bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY) override;
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) override;
 
 	/** CGuiSlider::SetY (FF940): the knob and both ends of the line are at this y */
-	void setY(float y);
+	void setY(float y) override;
 	/** The place on the line, 0 at the start and 1 at the end (SetPos 100A38, GetPos 100A78) */
+	using GuiElement::setPos;
 	void setPos(float pos);
 	float getPos() const;
 	float getLogPos() const;
@@ -171,10 +259,8 @@ public:
 
 private:
 	void move(float x, float y);
-	bool hitScene(float x, float y) const;
 
-	float _x; // +20
-	float _y; // +24
+	Texture *_texture; // +52: the texture of the path (RenderResources), not owned
 	int _selectSound; // +56
 	int _pressSound; // +60
 	float _pressOffsetX = 0; // +64
@@ -187,10 +273,14 @@ private:
 
 // CGuiCheckbox (0x88 bytes): a button that is checked or not
 class GuiCheckbox : public GuiButton {
+	friend struct XmlCheck;
+
 public:
-	GuiCheckbox(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
-	void render(Graphics::ManagedSurface &target) const override;
-	bool onMouseLKeyUp(Common::Point pos) override;
+	/** CGuiCheckbox::CGuiCheckbox (102AD8) */
+	GuiCheckbox(Scene &scene, const XmlNode &node);
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	bool hit(float x, float y, float scrollX, float scrollY) const override;
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY) override;
 
 	void setChecked(bool checked) { _checked = checked; }
 	bool getChecked() const { return _checked; }
@@ -205,61 +295,107 @@ class BitmapFont;
 
 // CGuiText: a line (aligned to x) or, with "separate", text wrapped into the box w x h
 class GuiText : public GuiElement {
+	friend struct XmlCheck;
+
 public:
-	GuiText(Scene &scene, const Common::StringMap &attrs, const ObjectIdList &ids);
+	/** CGuiText::CGuiText (103554) */
+	GuiText(Scene &scene, const XmlNode &node);
 	/** CGuiText::CGuiText(): left, top, no font, the text wrapped into the box (+88) */
 	explicit GuiText(Scene &scene);
-	void render(Graphics::ManagedSurface &target) const override;
-	/** CGuiText::SetText: the id of a text of the game, or a string that is shown as it is */
-	void setText(const Common::String &id);
-	/** CGuiText::SetFont, SetAlign (vtable 47), SetVerticalAlign (48) */
-	void setFont(const BitmapFont *font) { _font = font; }
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	/** CGuiText::SetText (1031DC): the id of a text of the game, or a string that is shown as it is */
+	virtual void setText(const Common::String &id);
+	/** CGuiText::SetText FFE30 and FFE6C: a number as text, a float with the digits */
+	void setText(int number);
+	void setText(float number, int digits);
+	/** CGuiText::AddText (FFBB4) */
+	virtual void addText(const Common::String &text);
+	/** CGuiText::SetFont (FFA00), SetAlign (vtable 47), SetVerticalAlign (48) */
+	virtual void setFont(const BitmapFont *font) { _font = font; }
 	void setAlign(int align) { _align = align; }
 	void setVerticalAlign(int align) { _verticalAlign = align; }
+	/** CGuiText::VerifyText (FFEB8): cuts the shown text to the width (not for "separate") */
+	virtual float verifyText();
 	void setSize(float width, float height) {
-		_width = width;
-		_height = height;
+		_size.x = width;
+		_size.y = height;
 	}
+	/** CGuiText::GetTextSize (101BEC): the size of the text, wrapped when "separate" */
+	Vector2 getTextSize() const;
 
-private:
-	Common::String _text;
+protected:
+	Common::String _text; // +52
+	Common::String _shownText; // +56
 	const BitmapFont *_font;
-	float _width;
-	float _height;
 	int _align;
 	int _verticalAlign;
 	bool _separate;
+	XmlColor _color; // +72
+};
+
+// CGuiTextButton: up to ten lines of text (text0..text9), centered by default
+class GuiTextButton : public GuiButton {
+	friend struct XmlCheck;
+
+public:
+	/** CGuiTextButton::CGuiTextButton (103B3C) */
+	GuiTextButton(Scene &scene, const XmlNode &node);
+	/** CGuiTextButton::Load (101170) and Unload (1011DA) */
+	uint loadTexture() override;
+	uint unloadTexture() override;
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll) const override;
+	/** CGuiTextButton::SetBgr (102C5C): the picture of the button is the one of this id */
+	uint setBgr(int pictureId);
+	/** CGuiTextButton::AddText (103F44) and SetText (103FAC): the text of an id and its y */
+	void addText(const Common::String &id, float y);
+	void setText(const Common::String &id, float y);
+
+private:
+	struct Line {
+		Common::String text;
+		int y;
+	};
+	Common::Array<Line> _lines;
+	const BitmapFont *_font;
+	int _align;
+	XmlColor _color; // +156
+	int _textureId; // +172: texture
+	bool _unloads = false; // +180: set by SetBgr, Unload does nothing without it
 };
 
 class GuiManager {
+	friend struct LoadDump;
+	friend struct XmlCheck;
+
 public:
-	explicit GuiManager(Scene &scene) : _scene(scene) {}
+	/** CGuiManager::CGuiManager (1042C0): the elements of the GUIMNGR node */
+	GuiManager(Scene &scene, const XmlNode &node);
 	~GuiManager();
-	void createElement(const Common::String &type, const Common::StringMap &attrs, const ObjectIdList &ids);
 	/** CGuiButton::CGuiButton(BUTTON_INIT): the caller sets the id and adds it */
 	GuiElement *createButton(const GuiButtonInit &init);
 	// Takes ownership until removeElement() or destruction.
 	void addGuiElement(GuiElement *element);
 	void removeElement(GuiElement *element);
 	GuiElement *getElement(const Common::String &id) const;
-	void load(GameProject &project);
-	void render(Graphics::ManagedSurface &target);
-	bool onMouseMove(Common::Point pos);
-	bool onMouseLKeyDown(Common::Point pos);
-	bool onMouseLKeyUp(Common::Point pos);
-	bool onMouseRKeyDown(Common::Point pos);
-	bool onMouseRKeyUp(Common::Point pos);
-	void onKeyDown(Common::KeyCode key);
-	void onKeyUp(Common::KeyCode key);
-	void onChar(uint16 ch);
+	void render(Graphics::ManagedSurface &target, const Vector2 &scroll);
+	// CGuiManager::OnMouse* (100620 .. 100760): x, y in the scene, then its scroll
+	bool onMouseMove(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseLKeyDown(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseLKeyUp(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseRKeyDown(uint32 id, float x, float y, float scrollX, float scrollY);
+	bool onMouseRKeyUp(uint32 id, float x, float y, float scrollX, float scrollY);
+	/** CGuiManager::OnKeyDown and OnKeyUp: the Android key code goes to every element */
+	void onKeyDown(uint32 key);
+	void onKeyUp(uint32 key);
+	void onChar(char ch);
 	bool update(uint32 elapsed);
 	void unload();
 	/** CGuiManager::Load and Unload: the sum of the elements */
 	uint loadTextures();
 	uint unloadTextures();
-	bool hit(Common::Point pos) const;
-	int getCursorType(Common::Point pos) const;
-	bool isCursorObjectRender(Common::Point pos) const;
+	bool hit(float x, float y, float scrollX, float scrollY) const;
+	int getCursorType(float x, float y, float scrollX, float scrollY) const;
+	bool isCursorObjectRender(float x, float y, float scrollX, float scrollY) const;
 	void deselectAll();
 	void unpressAll();
 	void onHide();
@@ -267,8 +403,8 @@ private:
 	Scene &_scene;
 	Common::Array<GuiElement *> _renderables;
 	Common::StableMap<Common::String, GuiElement *> _elements;
-	typedef bool (GuiElement::*MouseHandler)(Common::Point);
-	bool dispatchMouse(MouseHandler handler, Common::Point pos);
+	typedef bool (GuiElement::*MouseHandler)(uint32, float, float, float, float);
+	bool dispatchMouse(MouseHandler handler, uint32 id, float x, float y, float scrollX, float scrollY);
 	void sortRenderables();
 };
 

@@ -59,7 +59,6 @@ static void deleteLoadedVars(GameVar *var) {
 }
 
 bool GameLoader::readSavegame(const char *fname) {
-	SaveHeader header;
 	Common::ScopedPtr<Common::InSaveFile> saveFile(g_system->getSavefileManager()->openForLoading(fname));
 
 	if (!saveFile) {
@@ -67,14 +66,20 @@ bool GameLoader::readSavegame(const char *fname) {
 		return false;
 	}
 
-	header.version = saveFile->readUint32LE();
-	saveFile->read(header.magic, 32);
-	header.updateCounter = saveFile->readUint32LE();
-	header.unkField = saveFile->readUint32LE();
-	header.encSize = saveFile->readUint32LE();
+	return readSavegame(*saveFile);
+}
+
+bool GameLoader::readSavegame(Common::SeekableReadStream &stream) {
+	SaveHeader header;
+
+	header.version = stream.readUint32LE();
+	stream.read(header.magic, 32);
+	header.updateCounter = stream.readUint32LE();
+	header.unkField = stream.readUint32LE();
+	header.encSize = stream.readUint32LE();
 
 	debugC(3, kDebugLoading, "version: %d magic: %s updateCounter: %d unkField: %d encSize: %d, pos: %d",
-			header.version, header.magic, header.updateCounter, header.unkField, header.encSize, (int)saveFile->pos());
+			header.version, header.magic, header.updateCounter, header.unkField, header.encSize, (int)stream.pos());
 
 	if (header.version != 48)
 		return false;
@@ -82,25 +87,25 @@ bool GameLoader::readSavegame(const char *fname) {
 	_updateCounter = header.updateCounter;
 
 	Common::Array<byte> data(header.encSize);
-	saveFile->read(data.data(), header.encSize);
+	stream.read(data.data(), header.encSize);
 
 	// the XML projects write no map table, but an extension block (see SaveExtension)
 	const bool xmlProject = g_ngi->usesXMLProject();
 	Common::Array<byte> map(800);
 	if (!xmlProject)
-		saveFile->read(map.data(), 800);
+		stream.read(map.data(), 800);
 
 	SaveExtension extension;
 	bool hasExtension = false;
 	{
 		// the footer is found by the pointer in the last four bytes
-		const uint32 extensionPos = saveFile->pos();
-		saveFile->seek(-4, SEEK_END);
-		const uint32 footerPos = saveFile->readUint32LE();
-		saveFile->seek(extensionPos, SEEK_SET);
+		const uint32 extensionPos = stream.pos();
+		stream.seek(-4, SEEK_END);
+		const uint32 footerPos = stream.readUint32LE();
+		stream.seek(extensionPos, SEEK_SET);
 		if (footerPos > extensionPos)
-			hasExtension = extension.read(*saveFile, footerPos - extensionPos);
-		saveFile->seek(extensionPos, SEEK_SET);
+			hasExtension = extension.read(stream, footerPos - extensionPos);
+		stream.seek(extensionPos, SEEK_SET);
 	}
 
 	// a save of another engine version is refused, the save names cannot clash
@@ -110,7 +115,7 @@ bool GameLoader::readSavegame(const char *fname) {
 	}
 
 	ExtendedSavegameHeader header2;
-	if (MetaEngine::readSavegameHeader(saveFile.get(), &header2)) {
+	if (MetaEngine::readSavegameHeader(&stream, &header2)) {
 		g_ngi->setTotalPlayTime(header2.playtime * 1000);
 	}
 
@@ -171,13 +176,13 @@ bool GameLoader::readSavegame(const char *fname) {
 		_sc2array[i]._isLoaded = false;
 	}
 
-	// XML projects: the objects are in CStateManager (the GameVar is its mirror), the rest in sections
+	// XML projects: CStateManager and the other managers are saved in sections
 	if (xmlProject)
 		return g_ngi->readSaveSections(hasExtension ? &extension : nullptr, v);
 
 	getGameLoaderInventory()->recalcItemPos();
 
-	PreloadItem preloadItem;
+	WinPreloadItem preloadItem;
 
 	v = _gameVar->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
 
@@ -198,7 +203,7 @@ bool GameLoader::readSavegame(const char *fname) {
 
 		clearGlobalMessageQueueList1();
 		// CSettings::Load: StopAllQueues of the scene of the stack
-		if (g_ngi->_gameVersion >= 201509 && g_ngi->_currentScene)
+		if (g_ngi->_gameVersion >= 201501 && g_ngi->_currentScene)
 			g_ngi->_currentScene->stopAllQueues();
 
 		if (g_ngi->_currentScene)
@@ -219,9 +224,11 @@ bool GameLoader::readSavegame(const char *fname) {
 			_preloadCallback(preloadItem, 100);
 
 		ex->postMessage();
+		return true;
 	}
 
-	return true;
+	// GameLoader_readSavegame (44AD10): a state without the SAVEGAME node does not change the scene
+	return false;
 }
 
 void GameLoader::addVar(GameVar *var, GameVar *subvar) {
@@ -565,11 +572,149 @@ GameVar *GameVar::getSubVarByIndex(int idx) {
 	return sub;
 }
 
+// GameVar_getChildByAttrString (44CA40)
+GameVar *GameVar::getChildByAttrString(const char *name, const char *value) {
+	for (GameVar *child = _subVars; child; child = child->_nextVarObj) {
+		GameVar *attr = child->getAttr(name);
+
+		if (attr && attr->_varType == 2 && !scumm_stricmp(attr->_value.stringValue, value))
+			return child;
+	}
+
+	return nullptr;
+}
+
+// GameVar_getChildByAttrInt (44CAA0)
+GameVar *GameVar::getChildByAttrInt(const char *name, int value) {
+	for (GameVar *child = _subVars; child; child = child->_nextVarObj) {
+		GameVar *attr = child->getAttr(name);
+
+		if (attr && attr->_value.intValue == value)
+			return child;
+	}
+
+	return nullptr;
+}
+
+// GameVar_getAttr (44CCE0)
+GameVar *GameVar::getAttr(const char *name) {
+	for (GameVar *attr = _firstChild; attr; attr = attr->_nextVarObj) {
+		if (!scumm_stricmp(attr->_varName.c_str(), name))
+			return attr;
+	}
+
+	return nullptr;
+}
+
+// GameVar_getAttrAsInt (44CD20)
+int GameVar::getAttrAsInt(const char *name) {
+	GameVar *attr = getAttr(name);
+
+	if (!attr || attr->_varType != 0)
+		return 0;
+
+	return attr->_value.intValue;
+}
+
+// GameVar_getAttrAsFloat (44CD40)
+double GameVar::getAttrAsFloat(const char *name) {
+	GameVar *attr = getAttr(name);
+
+	if (!attr || attr->_varType != 1)
+		return 0.0;
+
+	return attr->_value.floatValue;
+}
+
+// GameVar_getAttrAsString (44CD70)
+const char *GameVar::getAttrAsString(const char *name) {
+	GameVar *attr = getAttr(name);
+
+	if (!attr || attr->_varType != 2)
+		return nullptr;
+
+	return attr->_value.stringValue;
+}
+
+// GameVar_addAttr (44CD90)
+bool GameVar::addAttr(GameVar *attr) {
+	GameVar *last = _firstChild;
+
+	if (last) {
+		for (GameVar *i = last->_nextVarObj; i; i = i->_nextVarObj)
+			last = i;
+
+		last->_nextVarObj = attr;
+		attr->_prevVarObj = last;
+		attr->_parentVarObj = this;
+
+		return true;
+	}
+
+	_firstChild = attr;
+	attr->_parentVarObj = this;
+
+	return true;
+}
+
+// GameVar_setAttrAsInt (44CDD0)
+bool GameVar::setAttrAsInt(const char *name, int value) {
+	GameVar *attr = getAttr(name);
+
+	if (attr) {
+		if (attr->_varType != 0)
+			return false;
+
+		attr->_value.intValue = value;
+
+		return true;
+	}
+
+	attr = new GameVar();
+	attr->_varType = 0;
+	attr->_value.intValue = value;
+	attr->_varName = name;
+
+	if (addAttr(attr))
+		return true;
+
+	delete attr;
+
+	return false;
+}
+
+// GameVar_setAttrAsString (44CED0)
+bool GameVar::setAttrAsString(const char *name, const char *value) {
+	GameVar *attr = getAttr(name);
+
+	if (attr) {
+		if (attr->_varType != 2)
+			return false;
+
+		free(attr->_value.stringValue);
+		attr->_value.stringValue = scumm_strdup(value);
+
+		return true;
+	}
+
+	attr = new GameVar();
+	attr->_varType = 2;
+	attr->_varName = name;
+	attr->_value.stringValue = scumm_strdup(value);
+
+	if (addAttr(attr))
+		return true;
+
+	delete attr;
+
+	return false;
+}
+
 bool PicAniInfo::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "PicAniInfo::load()");
 
 	type = file.readUint32LE();
-	objectId = file.readUint16LE();
+	objectId = file.readSint16LE();
 	padding6 = file.readUint16LE();
 	copyId = file.readUint32LE();
 	sceneId = file.readUint16LE();

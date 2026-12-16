@@ -25,6 +25,7 @@
 NullMixerManager::NullMixerManager() : MixerManager() {
 	_outputRate = 22050;
 	_callsCounter = 0;
+	_pendingFrames = 0;
 	_samples = 8192;
 	while (_samples * 16 > _outputRate * 2)
 		_samples >>= 1;
@@ -64,6 +65,20 @@ void NullMixerManager::update(uint8 callbackPeriod) {
 	_callsCounter++;
 	if ((_callsCounter % callbackPeriod) == 0) {
 		assert(_mixer);
+		_mixer->mixCallback(_samplesBuf, _samples);
+	}
+}
+
+void NullMixerManager::advance(uint32 millis) {
+	if (_audioSuspended) {
+		return;
+	}
+	assert(_mixer);
+	// update() mixes _samples bytes of 16-bit stereo per callback
+	const uint64 blockFrames = (uint64)(_samples / 4) * 1000;
+	_pendingFrames += (uint64)millis * _outputRate;
+	while (_pendingFrames >= blockFrames) {
+		_pendingFrames -= blockFrames;
 		_mixer->mixCallback(_samplesBuf, _samples);
 	}
 }

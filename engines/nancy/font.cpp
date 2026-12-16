@@ -79,7 +79,7 @@ void Font::read(Common::SeekableReadStream &stream) {
 	_semicolonOffset					= stream.readUint16LE();
 	_slashOffset						= stream.readUint16LE();
 
-	if (g_nancy->getGameLanguage() == Common::RU_RUS && g_nancy->getGameType() >= kGameTypeNancy5 && g_nancy->getGameType() != kGameTypeNancy6) {
+	if (isCyrillicGame()) {
 		// Only extract the uppercase offset, since the letters are in order in the FONT data,
 		// with lowercase directly following uppercase. The first offset can't be used for
 		// lowercase letters: in nancy8 it still points to a Latin glyph
@@ -179,24 +179,6 @@ void Font::read(Common::SeekableReadStream &stream) {
 
 	_textboxData = GetEngineData(TBOX);
 	assert(_textboxData);
-}
-
-void Font::readSystemFont(Common::SeekableReadStream &stream, bool bold) {
-	const int32 kBoldExtraWeight = 300;
-
-	Common::String name;
-	Common::String faceName;
-	readFilename(stream, name);
-	readFilename(stream, faceName);
-	int32 height = stream.readSint32LE();
-	int32 weight = stream.readSint32LE();
-
-	if (bold) {
-		name += "_Bold";
-		weight += kBoldExtraWeight;
-	}
-
-	setSystemFont(name, faceName, height, weight);
 }
 
 void Font::setSystemFont(const Common::String &name, const Common::String &faceName, int32 height, int32 weight, const Common::Path &fileName) {
@@ -381,7 +363,7 @@ Common::Rect Font::getCharacterSourceRect(char chr) const {
 
 	if ((uint8)chr > 127) {
 		bool selectedRussian = false;
-		if (g_nancy->getGameType() >= kGameTypeNancy5 && g_nancy->getGameType() != kGameTypeNancy6 && g_nancy->getGameLanguage() == Common::RU_RUS) {
+		if (isCyrillicGame()) {
 			// Handle Russian strings in nancy5 and up, which use Windows-1251 encoding
 			// (except for nancy6, which goes back to latinizing russian)
 			// We cannot rely on isUpper/isLower, since they use the C locale settings

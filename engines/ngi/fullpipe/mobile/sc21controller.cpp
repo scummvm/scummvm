@@ -25,6 +25,7 @@
 #include "ngi/input.h"
 #include "ngi/inventory.h"
 #include "ngi/scene.h"
+#include "ngi/sceneobjects.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
 #include "ngi/fullpipe/constants.h"
@@ -64,37 +65,34 @@ int Sc21Controller::trySwitchUp() {
 // CSc21Controller::OnShow (180E40)
 void Sc21Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(5);
-		g_ngi->_chapterManager->setActiveChapter(6);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_6", true);
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
-		AniObject *hammer = _scene->findAniObjectById(ANI_HAMMER38, 0);
-		bool hammerShown = false;
-		if (isState(sO_Bridge, sO_Convoluted))
-			hammerShown = g_ngi->_inventory->getItemByName("ANI_INV_HAMMER")->_counter == 0;
-		if (hammerShown)
-			hammer->_flags |= 4;
-		else
-			hammer->_flags &= ~4;
-	}
+	g_ngi->_help->setChapter(5);
+	g_ngi->_chapterManager->setActiveChapter(6);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_6", true);
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	AniObject *hammer = _scene->findAniObjectById(ANI_HAMMER38, 0);
+	bool hammerShown = false;
+	if (isState(sO_Bridge, sO_Convoluted))
+		hammerShown = g_ngi->_inventory->getItemByName("ANI_INV_HAMMER")->_counter == 0;
+	if (hammerShown)
+		hammer->_flags |= 4;
+	else
+		hammer->_flags &= ~4;
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_giraffe = _scene->findAniObjectById(ANI_GIRAFFE_BOTTOM, 0);
 	PictureObject *pipe = _scene->findPictureObjectById(PIC_SC21_DTRUBA, 0);
 	if (!isState(sO_LowerPipe_21, sO_IsOpened)) {
 		_swinging = false;
-		if (pipe->_hitRegion.left != 150) {
-			pipe->_hitRegion.left += 100;
-			pipe->_hitRegion.top -= 25;
-			pipe->_hitRegion.right += 100;
-			pipe->_hitRegion.bottom -= 25;
+		HitregionObject *region = pipe->_hitregion;
+		if (region->_left != 150.0f) {
+			region->_left += 100.0f;
+			region->_top -= 25.0f;
+			region->_right += 100.0f;
+			region->_bottom -= 25.0f;
 		}
 	} else {
 		_giraffe->moveToStaticChain(ST_GRFB_HANG);
@@ -103,9 +101,10 @@ void Sc21Controller::onShow() {
 		const Vector2 center = _giraffe->getCenterF();
 		_giraffeX = center.x;
 		_giraffeY = center.y;
-		if (pipe->_hitRegion.left != 50) {
-			pipe->_hitRegion.left -= 100;
-			pipe->_hitRegion.right -= 100;
+		HitregionObject *region = pipe->_hitregion;
+		if (region->_left != 50.0f) {
+			region->_left -= 100.0f;
+			region->_right -= 100.0f;
 		}
 	}
 	g_ngi->_exitManager->setExitOffset(PIC_SC21_DTRUBA, 0, 0);
@@ -118,8 +117,6 @@ void Sc21Controller::onShow() {
 
 // CSc21Controller::GetCursorType (181198): the open lower pipe
 int Sc21Controller::getCursorType(float x, float y) {
-	if (!controllerRunsSceneLogic())
-		return FPController::getCursorType(x, y);
 	if (!g_ngi->_inputController->isObjectHit(PIC_SC21_DTRUBA))
 		return FPController::getCursorType(x, y);
 	if (isState(sO_LowerPipe_21, sO_IsOpened))
@@ -130,18 +127,12 @@ int Sc21Controller::getCursorType(float x, float y) {
 // CSc21Controller::OnUpdate (181254)
 void Sc21Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
 	if (_swinging)
 		moveTheAss(elapsed);
 }
 
 // CSc21Controller::OnMessage (181274)
 void Sc21Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC21_UPDATEASS") {
 		if (!isState(sO_LowerPipe_21, sO_IsOpened))
 			return;
@@ -149,7 +140,7 @@ void Sc21Controller::onMessage(const Common::String &message, const Common::Stri
 		_giraffe->setCenterF(_giraffeX, _giraffeY);
 		_giraffe->moveToStaticChain(ST_GRFB_SIT);
 		_swinging = false;
-		g_ngi->setState(sO_LowerPipe_21, g_ngi->getStateValue(sO_LowerPipe_21, sO_IsClosed));
+		g_ngi->setState(sO_LowerPipe_21, sO_IsClosed);
 	} else {
 		FPController::onMessage(message, param, queue);
 	}

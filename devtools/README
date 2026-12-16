@@ -141,7 +141,7 @@ dist-scummvm.sh
       ./dist-scummvm.sh scummvm 0.7.1
 
     Note #1: This creates .zip, .tar.bz2 and .tar.gz archives in /tmp by
-    default. To do that it performs a "cvs export" in /tmp first. If you
+    default. To do that it performs a source checkout in /tmp first. If you
     want to use another location, you can specify it as the thirds param
     to the script.
 
@@ -149,11 +149,6 @@ dist-scummvm.sh
     are being followed. I.e. the tag must be named "release-0-7-1" in
     the above example. You can, however, specify an alternate tag as the
     fourth parameter.
-
-    Note #3: Since SF.net anon CVS tends to lag behind developer CVS, if
-    you just tagged CVS, anon CVS may not yet have this. So if you are
-    in a hurry, modify the cvsroot in the script to use your dev CVS
-    account.
 
 
 docker.sh
@@ -182,8 +177,9 @@ extract_hollywood_translation.py
     Extracts the Hollywood Monsters English fan translation v1.0.0 by
     Nikos Daskos (ShinjiGR) into editable PO text and image overlays.
 
-    Rebuild dists/engine-data/hollywood.dat (ZIP) from
-    engines/hollywood/{monsters,runaway}/po/*.po and the extracted image assets:
+    The hollywood.dat target packs the extracted image assets and the PO files
+    in engines/hollywood/monsters/po/ and engines/hollywood/runaway/runaway1/po/
+    into dists/engine-data/hollywood.dat (ZIP).
 
       make hollywood.dat
 

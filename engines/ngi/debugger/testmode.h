@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+class Scene;
+
 /** Troubleshooting aids switched on from the command line: --debugflags=imgui, info, fast and
  *  --boot-param=N (N = scene + 100 * spot), see docs/test-mode.md */
 struct TestInfo {
@@ -72,6 +74,24 @@ void testmode_setSpot(int spot);
 void testmode_update(uint32 elapsed);
 /** the state for the Info window */
 void testmode_getInfo(TestInfo &info);
+
+/** A scene file into the scene (the synthetic files of xmlcheck, the physics test): the document,
+    an FPObjectBuilder in place of the controller's, then CScene::Init */
+bool loadSceneXmlFile(Scene &scene, const Common::String &path);
+
+/** --start-movie=dumpload=DIR: every scene is loaded and written as text into DIR (loaddump.cpp);
+    dumpclean=DIR runs CGame::CleanXml before the dump */
+void runLoadDump(const Common::String &dir, bool clean = false);
+
+/** --start-movie=dumpentry=FILE: roaming objects and hero after the entry (loaddump.cpp) */
+void runEntryDump(const Common::String &file);
+/** dumprevisit=DIR: entry dump, no queue runs, another scene, the scene again */
+void startRevisitDump(const Common::String &dir);
+void updateRevisitDump(int frame);
+
+/** --start-movie=xmlcheck=1: tests of the XmlNode helpers and ObjectIdList::find (xmlcheck.cpp) */
+/** xmlcheck=1; xmlcheck=load:PATH also loads a scene file of synthetic objects */
+void runXmlCheck(const Common::String &what);
 
 /** --start-movie=physics=prog|xml:PATH: the Android physics test (physicstest.cpp) */
 void runPhysicsTest(const Common::String &what);

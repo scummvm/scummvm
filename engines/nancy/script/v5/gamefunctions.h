@@ -98,6 +98,11 @@ struct ScriptGameState : public EngineData {
 		Record *hovered = nullptr;
 		Record *pressed[2] = { nullptr, nullptr };
 
+		// The hotspot the mouse is over, held down or not, and whether the
+		// mouse went from one to another while a hotspot was held down
+		Record *dragOver = nullptr;
+		bool isDragging = false;
+
 		uint32 lastClickTime[2] = { 0, 0 };
 		Common::Point32 lastClickPoint[2];
 		bool isDoubleClick[2] = { false, false };

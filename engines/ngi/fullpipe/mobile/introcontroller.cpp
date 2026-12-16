@@ -26,6 +26,7 @@
 #include "ngi/guimanager.h"
 #include "ngi/messages.h"
 #include "ngi/scene.h"
+#include "ngi/soundmanager.h"
 #include "ngi/statics.h"
 #include "ngi/fullpipe/constants.h"
 #include "ngi/fullpipe/mobile/chaptermanager.h"
@@ -58,7 +59,7 @@ ScIntroController::ScIntroController(int sceneId) : FPController(sceneId) {
 // CScIntoController::OnShow (19921C)
 void ScIntroController::onShow() {
 	if (_stage != 2 && _scene->_sceneId == SC_INTRO1)
-		warnOnce("CScene::CleanXml (121770) of SC_INTRO1 is not ported (the state of the scene is not restored)");
+		_scene->cleanXml();
 
 	Scene *first = g_ngi->findScene(SC_INTRO1);
 	_man = first->findAniObjectById(ANI_IN1MAN, 0);
@@ -75,10 +76,9 @@ void ScIntroController::onShow() {
 
 	// the skip buttons at the right edge of the screen (CRender +8, +24, +36)
 	GuiElement *button = skipButton(SC_INTRO1, "BTN_SC_INTRO_SKIP_1");
-	const int x = g_ngi->_wideOfs + g_ngi->gameWidth() - button->_size.x;
-	const int y = button->_pos.y;
-	button->setPos(Common::Point(x, y));
-	skipButton(SC_INTRO2, "BTN_SC_INTRO_SKIP_2")->setPos(Common::Point(x, y));
+	const float x = (g_ngi->_render._marginX + g_ngi->_render._offsetX) + static_cast<float>(g_ngi->gameWidth()) - button->getSize().x;
+	button->setPos(x, button->getXY().y);
+	skipButton(SC_INTRO2, "BTN_SC_INTRO_SKIP_2")->setPos(x, button->getXY().y);
 }
 
 // CScIntoController::OnUpdate (19938C)
@@ -87,7 +87,7 @@ void ScIntroController::onUpdate(uint32 elapsed) {
 	fader.onUpdate(elapsed);
 	if (fader.getState() != Fader::kIdle) {
 		if (fader.getState() == Fader::kWait && (_state & kStateWaitSound) && _playSound) {
-			g_ngi->playSound(SND_INTR_019, 0); // CSoundManager::Play(0x1464)
+			g_ngi->_soundManager.play(SND_INTR_019, 0, -1.0f, -1.0f, 0);
 			_playSound = false;
 		}
 		return;
@@ -97,16 +97,13 @@ void ScIntroController::onUpdate(uint32 elapsed) {
 		doEndIntro();
 	} else if (_state & kStateTapToEnd) {
 		fader.startFade(1025, 4150, 1025);
-		if (_field216)
-			_field216->_flags &= ~4;
-		if (_titlePicture)
-			_titlePicture->_flags |= 4;
+		_field216->_flags &= ~4;
+		_titlePicture->_flags |= 4;
 		_state = (_state & ~5u) | kStateWaitSound;
 		_playSound = true;
 	} else if (_state & kStateWaitSound) {
 		fader.startFade(1025, 0, 0);
-		if (_titlePicture)
-			_titlePicture->_flags &= ~4;
+		_titlePicture->_flags &= ~4;
 		_state = (_state & ~0xCu) | kStateStart;
 		// CFlurryEventManager::StartLocalTime: the analytics are not ported
 	} else if (_state & kStateEnd) {
@@ -120,9 +117,9 @@ void ScIntroController::onUpdate(uint32 elapsed) {
 			_stage = 1;
 	} else if (_state & kStateRunning) {
 		if (_needSleep) {
-			if (!_man->_movement && _man->getStaticsId() == ST_IN1MAN_SLEEP)
+			if (!_man->currMovement() && _man->getStaticsId() == ST_IN1MAN_SLEEP)
 				_man->startMovement(MV_IN1MAN_SLEEP, 0, -1);
-		} else if (_needGetup && !_man->_movement && _man->getStaticsId() == ST_IN1MAN_SLEEP) {
+		} else if (_needGetup && !_man->currMovement() && _man->getStaticsId() == ST_IN1MAN_SLEEP) {
 			_needGetup = false;
 			_scene->runQueue(QU_INTR_GETUPMAN, 4);
 		}
@@ -132,6 +129,12 @@ void ScIntroController::onUpdate(uint32 elapsed) {
 // CScIntoController::OnRender (198D98)
 void ScIntroController::onRender(Common::Point scroll) {
 	g_ngi->_fader.onRender();
+}
+
+// CScIntoController::OnRenderBottom (15ADCC)
+void ScIntroController::onRenderBottom(Common::Point scroll) {
+	if (g_ngi->_gameVersion >= 202104)
+		dimScreen(1.0f);
 }
 
 // CScIntoController::OnMessage (19971C)
@@ -208,16 +211,13 @@ void ScIntroController::tryEndIntro() {
 	Fader &fader = g_ngi->_fader;
 	if (_state & kStateTapToEnd) {
 		fader.startFade(1025, 4150, 1025);
-		if (_field216)
-			_field216->_flags &= ~4;
-		if (_titlePicture)
-			_titlePicture->_flags |= 4;
+		_field216->_flags &= ~4;
+		_titlePicture->_flags |= 4;
 		_state = (_state & ~5u) | kStateWaitSound;
 		_playSound = true;
 	} else if (_state & kStateWaitSound) {
 		fader.startFade(1025, 0, 0);
-		if (_titlePicture)
-			_titlePicture->_flags &= ~4;
+		_titlePicture->_flags &= ~4;
 		_state = (_state & ~0xCu) | kStateStart;
 		// CFlurryEventManager::StartLocalTime: the analytics are not ported
 	} else if (_state & kStateEnd) {

@@ -211,6 +211,11 @@ bool PlaybackFile::processChunk(ChunkHeader &nextChunk) {
 			_playbackParseState = kFileStateProcessSettings;
 			warning("Loading record header");
 			break;
+		case kScreenSizeTag:
+			_header.screenWidth = _readStream->readSint16BE();
+			_header.screenHeight = _readStream->readSint16BE();
+			_readStream->skip(nextChunk.len - 4);
+			break;
 		default:
 			_readStream->skip(nextChunk.len);
 			break;
@@ -363,6 +368,15 @@ RecorderEvent PlaybackFile::getNextEvent() {
 			case kMD5Tag:
 				checkRecordedMD5();
 				break;
+			case kScreenshotCommandTag:
+				g_eventRec.processScreenshotCommand(readString(header.len));
+				break;
+			case kOverlayScreenshotCommandTag:
+				g_eventRec.processOverlayScreenshotCommand(readString(header.len));
+				break;
+			case kModalCommandTag:
+				g_eventRec.processModalCommand(readString(header.len));
+				break;
 			default:
 				_readStream->skip(header.len);
 				break;
@@ -504,6 +518,7 @@ void PlaybackFile::dumpHeaderToFile() {
 	writeGameHash();
 	writeRandomRecords();
 	writeGameSettings();
+	writeScreenSize();
 	writeSaveFilesSection();
 }
 
@@ -654,6 +669,16 @@ void PlaybackFile::writeEvent(const RecorderEvent &event) {
 	}
 	debug(3, "write event of recordedtype: %i, type: %i (time: %u, systemmillis: %u)",
 			event.recordedtype, event.type, event.time, g_system->getMillis(true));
+}
+
+void PlaybackFile::writeScreenSize() {
+	if (_header.screenWidth <= 0 || _header.screenHeight <= 0) {
+		return;
+	}
+	_writeStream->writeUint32BE(kScreenSizeTag);
+	_writeStream->writeUint32BE(4);
+	_writeStream->writeSint16BE(_header.screenWidth);
+	_writeStream->writeSint16BE(_header.screenHeight);
 }
 
 void PlaybackFile::writeGameSettings() {

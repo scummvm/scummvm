@@ -29,7 +29,10 @@ namespace NGI {
 /** --debugflags=noRandom: repeatable runs, see docs/windows-regression-baseline.md */
 bool determinismActive();
 
-/** Seeds the random generator (once, before the main loop). */
+/** Seeds the random generator at the start of run(), so the draws while the game loads repeat too. */
+void determinismSeed();
+
+/** Seeds it again and reads freeze=N (once, before the main loop). */
 void determinismStart();
 
 /** True when the game may be updated now; counts the updates for freeze=N. */
@@ -40,6 +43,10 @@ void testShotsStart();
 
 /** Takes the screenshots that are due (after the frame was presented). */
 void testShotsCheck();
+
+/** The actions shotnow=1 (the frame on the screen) and shotnext=1 (the next frame presented). */
+void testShotNow();
+void testShotNext();
 
 } // End of namespace NGI
 

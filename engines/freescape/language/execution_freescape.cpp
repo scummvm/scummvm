@@ -22,6 +22,8 @@
 // Based on Phantasma code by Thomas Harte (2013),
 // available at https://github.com/TomHarte/Phantasma/ (MIT)
 
+#include "common/intrinsics.h"
+
 #include "freescape/freescape.h"
 #include "freescape/language/execution.h"
 #include "freescape/language/variables.h"
@@ -95,11 +97,15 @@ void FreescapeEngine::executeLocalGlobalConditions(bool shot, bool collided, boo
 	_executingGlobalCode = false;
 }
 
-bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool collided, bool timer, bool activated) {
+bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool collided, bool timer, bool activated, FCLControlFlow *flow) {
 	int ip = 0;
-	bool skip = false;
-	int skipDepth = 0;
-	int conditionalDepth = 0;
+	FCLControlFlow ownFlow;
+	if (!flow)
+		flow = &ownFlow;
+	bool &skip = flow->skip;
+	int &skipDepth = flow->skipDepth;
+	int &conditionalDepth = flow->conditionalDepth;
+	FCLControlFlow triggerFlows[7]; // One per trigger, from kConditionalShot to kConditionalCrushed
 	bool executed = false;
 	int loopIterations = 0;
 	int loopHead = -1;
@@ -108,6 +114,11 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 	if (codeSize == 0) {
 		assert(isCastle()); // Only seems to happen in Castle Master (magister room)
 		debugC(1, kFreescapeDebugCode, "Code is empty!");
+		return false;
+	}
+
+	if (flow->ended) {
+		debugC(1, kFreescapeDebugCode, "A failed test ended the code of this trigger");
 		return false;
 	}
 
@@ -171,8 +182,11 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 			break;
 
 		case Token::CONDITIONAL:
-			if (checkConditional(instruction, shot, collided, timer, activated))
-				executed = executeCode(*instruction._thenInstructions, shot, collided, timer, activated);
+			if (checkConditional(instruction, shot, collided, timer, activated)) {
+				int trigger = Common::intLog2(instruction._source);
+				assert(trigger >= 0 && trigger < ARRAYSIZE(triggerFlows));
+				executed = executeCode(*instruction._thenInstructions, shot, collided, timer, activated, &triggerFlows[trigger]);
+			}
 			// else branch is always empty
 			assert(instruction._elseInstructions == nullptr);
 			break;
@@ -182,8 +196,10 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 				if (isCastle()) {
 					skip = true;
 					skipDepth = conditionalDepth - 1;
-				} else
+				} else {
+					flow->ended = true;
 					ip = codeSize;
+				}
 			}
 			break;
 		case Token::IFGTEQ:
@@ -278,8 +294,10 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 				if (isCastle()) {
 					skip = true;
 					skipDepth = conditionalDepth - 1;
-				} else
+				} else {
+					flow->ended = true;
 					ip = codeSize;
+				}
 			}
 			break;
 		case Token::INVISQ:
@@ -287,8 +305,10 @@ bool FreescapeEngine::executeCode(FCLInstructionVector &code, bool shot, bool co
 				if (isCastle()) {
 					skip = true;
 					skipDepth = conditionalDepth - 1;
-				} else
+				} else {
+					flow->ended = true;
 					ip = codeSize;
+				}
 			}
 			break;
 		}
@@ -489,7 +509,7 @@ void FreescapeEngine::executeSPFX(FCLInstruction &instruction) {
 			src = _currentArea->_usualBackgroundColor;
 			dst = _currentArea->_underFireBackgroundColor;
 
-			if (_renderMode == Common::kRenderCGA)
+			if (_renderMode == Common::kRenderCGA || _renderMode == Common::kRenderHercG)
 				dst = 1;
 			else if (isC64()) {
 				src %= 16;
@@ -558,6 +578,9 @@ bool FreescapeEngine::checkIfGreaterOrEqual(FCLInstruction &instruction) {
 	uint16 variable = instruction._source;
 	int8 value = instruction._destination;
 	debugC(1, kFreescapeDebugCode, "Check if variable %d with value %d is greater or equal to %d!", variable, (int8)_gameStateVars[variable], value);
+	// Castle Master ZX only goes on when the variable is larger, unsigned ($BB3A)
+	if (isCastle() && isSpectrum())
+		return (uint8)_gameStateVars[variable] > (uint8)value;
 	return ((int8)_gameStateVars[variable] >= value);
 }
 
@@ -567,6 +590,9 @@ bool FreescapeEngine::checkIfLessOrEqual(FCLInstruction &instruction) {
 	uint16 variable = instruction._source;
 	int8 value = instruction._destination;
 	debugC(1, kFreescapeDebugCode, "Check if variable %d with value %d is less or equal to %d!", variable, (int8)_gameStateVars[variable], value);
+	// Castle Master ZX only goes on when the variable is smaller, unsigned ($BB40)
+	if (isCastle() && isSpectrum())
+		return (uint8)_gameStateVars[variable] < (uint8)value;
 	return ((int8)_gameStateVars[variable] <= value);
 }
 
@@ -597,7 +623,7 @@ void FreescapeEngine::executeIncrementVariable(FCLInstruction &instruction) {
 			_gameStateVars[variable] = 0;
 
 		if (increment < 0 && !isCastle())
-			flashScreen(_renderMode == Common::kRenderCGA ? 1 :_currentArea->_underFireBackgroundColor);
+			flashScreen((_renderMode == Common::kRenderCGA || _renderMode == Common::kRenderHercG) ? 1 : _currentArea->_underFireBackgroundColor);
 
 		debugC(1, kFreescapeDebugCode, "Shield incremented by %d up to %d", increment, _gameStateVars[variable]);
 	} else {
@@ -645,6 +671,8 @@ void FreescapeEngine::executeDestroy(FCLInstruction &instruction) {
 
 	obj->destroy();
 	obj->makeInvisible();
+	if (_cellMovement)
+		_cellMovement->_drop = true;
 }
 
 void FreescapeEngine::executeMakeInvisible(FCLInstruction &instruction) {
@@ -676,6 +704,8 @@ void FreescapeEngine::executeMakeInvisible(FCLInstruction &instruction) {
 
 		assert(obj); // We assume the object was there
 		obj->makeInvisible();
+		if (_cellMovement)
+			_cellMovement->_drop = true;
 	} else {
 		assert(isDriller() && isDOS() && isDemo());
 	}
@@ -719,7 +749,9 @@ void FreescapeEngine::executeMakeVisible(FCLInstruction &instruction) {
 		}
 
 		obj->makeVisible();
-		if (!isDriller()) {
+		if (_cellMovement)
+			_cellMovement->appeared(areaID, objectID);
+		else if (!isDriller()) {
 			Math::AABB boundingBox = createPlayerAABB(_position, _playerHeight);
 			if (obj->_boundingBox.collides(boundingBox)) {
 				_playerWasCrushed = true;
@@ -763,7 +795,9 @@ void FreescapeEngine::executeToggleVisibility(FCLInstruction &instruction) {
 		obj->makeVisible();
 	}
 	if (!obj->isInvisible()) {
-		if (!isDriller()) {
+		if (_cellMovement)
+			_cellMovement->appeared(areaID, objectID);
+		else if (!isDriller()) {
 			Math::AABB boundingBox = createPlayerAABB(_position, _playerHeight);
 			if (obj->_boundingBox.collides(boundingBox)) {
 				_playerWasCrushed = true;
@@ -771,7 +805,8 @@ void FreescapeEngine::executeToggleVisibility(FCLInstruction &instruction) {
 				_shootingFrames = 0;
 			}
 		}
-	}
+	} else if (_cellMovement)
+		_cellMovement->_drop = true;
 }
 
 void FreescapeEngine::executeGoto(FCLInstruction &instruction) {

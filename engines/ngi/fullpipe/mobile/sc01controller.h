@@ -35,8 +35,6 @@ public:
 	explicit Sc01Controller(int sceneId);
 
 	void cleanXml() override;
-	/** the scene logic is this controller's (D02), scenes.cpp does not hook sceneHandler0N */
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onGuiEvent(const Common::String &id, const Common::String &event) override;
 	bool isInventoryEnabled() override;
@@ -71,6 +69,7 @@ protected:
 private:
 	/** CFindQueue(QU_SC1_ENTER)->+56 != -1: the queue of the entrance runs */
 	bool isEntranceQueueRunning() const;
+	void fixBreakerTarget(const Common::String &interactionId, MessageQueue *queue);
 };
 
 

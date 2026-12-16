@@ -42,8 +42,8 @@ struct Hanger {
 };
 
 void scene09_setupGrit(Scene *sc) {
-	if (g_vars->scene09_grit->_statics->_staticsId == ST_GRT9_GRIT) {
-		if (!(g_ngi->usesXMLProject() ? g_ngi->_inventory->getItemByName("ANI_INV_COIN")->_counter : getGameLoaderInventory()->getCountItemsWithId(ANI_INV_COIN))) {
+	if (g_vars->scene09_grit->currStatics()->_id == ST_GRT9_GRIT) {
+		if (!getGameLoaderInventory()->getCountItemsWithId(ANI_INV_COIN)) {
 			if (g_ngi->getStateId(sO_CoinSlot_1) == g_ngi->getStateValue(sO_CoinSlot_1, sO_Empty)
 				&& (g_vars->swallowedEgg1->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg2->_value.intValue == ANI_INV_EGGBOOT || g_vars->swallowedEgg3->_value.intValue == ANI_INV_EGGBOOT)) {
 				Scene *oldsc = g_ngi->_currentScene;
@@ -58,9 +58,9 @@ void scene09_setupGrit(Scene *sc) {
 void scene09_initScene(Scene *sc) {
 	g_vars->scene09_flyingBall = nullptr;
 	g_vars->scene09_numSwallenBalls = 0;
-	g_vars->scene09_gulper = sc->findAniObjectById(ANI_GLOTATEL, -1);
-	g_vars->scene09_spitter = sc->findAniObjectById(ANI_PLEVATEL, -1);
-	g_vars->scene09_grit = sc->findAniObjectById(ANI_GRIT_9, -1);
+	g_vars->scene09_gulper = sc->findAniObjectByCopy(ANI_GLOTATEL);
+	g_vars->scene09_spitter = sc->findAniObjectByCopy(ANI_PLEVATEL);
+	g_vars->scene09_grit = sc->findAniObjectByCopy(ANI_GRIT_9);
 	g_vars->scene09_gulperIsPresent = true;
 	g_vars->scene09_dudeIsOnLadder = false;
 	g_vars->scene09_interactingHanger = -1;
@@ -76,7 +76,7 @@ void scene09_initScene(Scene *sc) {
 
 	g_vars->scene09_numMovingHangers = 4;
 
-	AniObject *hanger = sc->findAniObjectById(ANI_VISUNCHIK, -1);
+	AniObject *hanger = sc->findAniObjectByCopy(ANI_VISUNCHIK);
 	Hanger *hng = new Hanger;
 
 	hng->ani = hanger;
@@ -90,7 +90,7 @@ void scene09_initScene(Scene *sc) {
 		AniObject *ani = new AniObject(hanger);
 
 		ani->show1(x + hanger->pivotX(), hanger->pivotY(), MV_VSN_CYCLE2, 0);
-		sc->addAni(ani, 1);
+		sc->addStaticAni(ani, 1);
 
 		hng = new Hanger;
 
@@ -104,19 +104,19 @@ void scene09_initScene(Scene *sc) {
 
 	g_vars->scene09_sceneBalls.clear();
 
-	AniObject *newball1 = new AniObject(sc->findAniObjectById(ANI_BALL9, -1));
-	newball1->setAlpha(0xc8);
+	AniObject *ball9 = sc->findAniObjectByCopy(ANI_BALL9);
+	ball9->setAlpha(0xc8);
+
+	g_vars->scene09_sceneBalls.push_back(ball9);
 
 	for (int i = 0; i < 4; i++) {
-		AniObject *newball = new AniObject(newball1);
+		AniObject *newball = new AniObject(ball9);
 
 		newball->setAlpha(0xc8);
 		g_vars->scene09_sceneBalls.push_back(newball);
 
-		sc->addAni(newball, 1);
+		sc->addStaticAni(newball, 1);
 	}
-
-	delete newball1;
 
 	g_ngi->setState(sO_RightStairs_9, g_ngi->getStateValue(sO_RightStairs_9, sO_IsClosed));
 
@@ -207,7 +207,7 @@ void sceneHandler09_spitterClick() {
 				postExCommand(g_ngi->_aniMan->_id, 2, x, y, 0, -1);
 			}
 		} else {
-			if (!g_ngi->_aniMan->_movement) {
+			if (!g_ngi->_aniMan->currMovement()) {
 				g_vars->scene09_spitter->setStatic(ST_PLV_SIT);
 				g_vars->scene09_spitter->hide();
 
@@ -230,8 +230,14 @@ void sceneHandler09_eatBall() {
 	if (g_vars->scene09_flyingBall) {
 		g_vars->scene09_flyingBall->hide();
 
-		g_vars->scene09_flyingBalls.pop_back();
-		//g_vars->scene09_sceneBalls.pop_back();
+		for (uint i = 0; i < g_vars->scene09_flyingBalls.size(); i++) {
+			if (g_vars->scene09_flyingBalls[i] == g_vars->scene09_flyingBall) {
+				g_vars->scene09_flyingBalls.remove_at(i);
+				break;
+			}
+		}
+
+		g_vars->scene09_sceneBalls.push_back(g_vars->scene09_flyingBall);
 
 		g_vars->scene09_flyingBall = nullptr;
 		g_vars->scene09_numSwallenBalls++;
@@ -259,10 +265,9 @@ void sceneHandler09_showBall() {
 
 	if (g_vars->scene09_sceneBalls.size()) {
 		AniObject *ani = g_vars->scene09_sceneBalls.front();
-		g_vars->scene09_sceneBalls.push_back(ani);
 		g_vars->scene09_sceneBalls.remove_at(0);
 
-		g_vars->scene09_flyingBalls.insert_at(0, ani);
+		g_vars->scene09_flyingBalls.push_back(ani);
 
 		ani->show1(g_ngi->_aniMan->pivotX() + 94, g_ngi->_aniMan->pivotY() - 162, MV_BALL9_EXPLODE, 0);
 	}
@@ -270,7 +275,7 @@ void sceneHandler09_showBall() {
 
 void sceneHandler09_cycleHangers() {
 	for (int i = 0; i < g_vars->scene09_numMovingHangers; i++) {
-		Movement *mov = g_vars->scene09_hangers[i]->ani->_movement;
+		Movement *mov = g_vars->scene09_hangers[i]->ani->currMovement();
 
 		if (mov && mov->_id == MV_VSN_CYCLE2) {
 			int idx;
@@ -336,6 +341,7 @@ void sceneHandler09_ballExplode(uint num) {
 	AniObject *ball = g_vars->scene09_flyingBalls[num];
 
 	g_vars->scene09_flyingBalls.remove_at(num);
+	g_vars->scene09_sceneBalls.push_back(ball);
 
 	MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC9_BALLEXPLODE), 0, 1);
 
@@ -346,7 +352,8 @@ void sceneHandler09_ballExplode(uint num) {
 }
 
 void sceneHandler09_checkHangerCollide() {
-	for (uint b = 0; b < g_vars->scene09_flyingBalls.size(); b++) {
+	// sceneHandler09_checkHangerCollide (4171C0): the next ball is kept, a removed one is not skipped
+	for (uint b = 0; b < g_vars->scene09_flyingBalls.size();) {
 		AniObject *ball = g_vars->scene09_flyingBalls[b];
 
 		int newx = ball->pivotX() + 5;
@@ -358,6 +365,7 @@ void sceneHandler09_checkHangerCollide() {
 				goto LABEL_11;
 		} else if (g_vars->scene09_gulperIsPresent) {
 			sceneHandler09_collideBall(b);
+			b++;
 			continue;
 		}
 
@@ -367,34 +375,36 @@ void sceneHandler09_checkHangerCollide() {
 		}
 
 	LABEL_11:
-		bool hit;
+		bool exploded = false;
 
-		for (int i = 0; i < g_vars->scene09_numMovingHangers; i++) {
+		for (int i = 0; i < g_vars->scene09_numMovingHangers && !exploded; i++) {
 			for (int j = 0; j < 4; j++) {
 				int x1 = newx + g_vars->scene09_hangerOffsets[j].x;
 				int y1 = ball->pivotY() + g_vars->scene09_hangerOffsets[j].y;
 
-				// Check 2 pixels to compensate cord width
-				hit = g_vars->scene09_hangers[i]->ani->hit(x1, y1)
-							&& g_vars->scene09_hangers[i]->ani->hit(x1 + 10, y1);
+				uint32 pixel = 0;
 
-				if (hit) {
+				if (g_vars->scene09_hangers[i]->ani->getPixelAtPos(x1, y1, &pixel, false) && pixel) {
 					sceneHandler09_ballExplode(b);
+					exploded = true;
 					break;
 				}
 			}
-
-			if (hit)
-				break;
 		}
+
+		// crash guard: the exe tests the other hangers after an explosion and removes the ball twice
+		if (!exploded)
+			b++;
 	}
 }
 
 void sceneHandler09_hangerStartCycle() {
 	AniObject *ani = g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->ani;
 
-	if (ani->_movement) {
+	if (!ani->currMovement())
 		ani->startMovement(MV_VSN_CYCLE2, 0, -1);
+
+	if (ani->currMovement()) {
 		g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->phaseVelocity = 0;
 		g_vars->scene09_hangers[g_vars->scene09_interactingHanger]->phase = g_vars->scene09_intHangerPhase + (g_ngi->_mouseScreenPos.y - g_vars->scene09_clickY) / 2;
 
@@ -485,7 +495,7 @@ int sceneHandler09(Command *cmd) {
 
 				g_ngi->sceneAutoScrolling();
 			} else {
-				if (g_ngi->_aniMan->_movement && g_ngi->_aniMan->_movement->_id != MV_MAN9_SHOOT)
+				if (g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currMovement()->_id != MV_MAN9_SHOOT)
 					g_ngi->_aniMan2 = g_ngi->_aniMan;
 			}
 
@@ -545,7 +555,7 @@ int sceneHandler09(Command *cmd) {
 
 						g_vars->scene09_clickY = cmd->_y;
 
-						if (!g_vars->scene09_hangers[hng]->ani->_movement || g_vars->scene09_hangers[hng]->ani->_movement->_id != MV_VSN_CYCLE2) {
+						if (!g_vars->scene09_hangers[hng]->ani->currMovement() || g_vars->scene09_hangers[hng]->ani->currMovement()->_id != MV_VSN_CYCLE2) {
 							g_vars->scene09_hangers[hng]->ani->setStatic(ST_VSN_NORMAL);
 							g_vars->scene09_hangers[hng]->ani->startMovement(MV_VSN_CYCLE2, 0, -1);
 							g_vars->scene09_hangers[hng]->ani->_callback2 = scene09_visCallback;
@@ -563,7 +573,7 @@ int sceneHandler09(Command *cmd) {
 			}
 
 			if (g_vars->scene09_dudeIsOnLadder && g_ngi->_currentScene->getPictureObjectIdAtPos(cmd->_sceneClickX, cmd->_sceneClickY) == PIC_SC9_LADDER_R
-				&& !cmd->_param && !g_ngi->_aniMan->_movement) {
+				&& !cmd->_param && !g_ngi->_aniMan->currMovement()) {
 				handleObjectInteraction(g_ngi->_aniMan, g_ngi->_currentScene->findPictureObjectById(PIC_SC9_LADDER_R, 0), 0);
 			}
 

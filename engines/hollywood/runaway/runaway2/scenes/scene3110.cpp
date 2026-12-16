@@ -1,0 +1,299 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/engine.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+namespace {
+
+const Hotspot kHotspots[] = {
+	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
+	{"BACK SIDE OF PANEL", {1068, 403}, {1050, 300}, 301, 302, 1, 1, 1, 4, nullptr},
+	{"END OF THE BEACH", {0, 650}, {210, 535}, 303, 304, 0, 3, 4, 4, nullptr},
+	{"BEACH", {1220, 400}, {1068, 403}, 305, 306, 0, 3, 4, 4, nullptr},
+	{"PANEL", {0, 0}, {800, 190}, 307, 308, 0, 0, 1, 2, nullptr},
+	{"DUMMY WITH CAMERA", {0, 0}, {308, 456}, 309, 310, 0, 0, 1, 2, nullptr},
+	{"PLATFORM", {1092, 420}, {580, 320}, 311, 312, -1, 0, 1, 2, "USE #"},
+	{"COIN SLOT", {0, 0}, {0, 0}, 332, 333, -1, -1, 1, 2, "USE #"},
+	{"PHOTO HOLDER", {0, 0}, {0, 0}, 334, 335, -1, -1, 1, 2, nullptr},
+	{"INSTRUCTIONS", {0, 0}, {0, 0}, 336, 337, -1, -1, 1, 2, "READ #"},
+	{"LEAVE", {}, {}, 340, 340, -1, -1, 4, 4, "#"}
+};
+
+const ItemAction kItems[] = {
+	{kLittleDemon, 4, 315, nullptr},
+	{kPhotoToken, 4, 316, nullptr},
+	{kAolani, 4, 317, nullptr},
+	{kToolBox, 4, 318, nullptr},
+	{kChalk, 4, 319, nullptr},
+	{kTalc, 4, 320, nullptr},
+	{kSteelCable, 5, 322, nullptr},
+	{kRope, 5, 324, nullptr},
+	{kToolBox, 5, 325, nullptr},
+	{kLittleDemon, 6, 326, nullptr},
+	{kMetalDetector, 6, 327, nullptr},
+	{kSteelCable, 6, 328, nullptr},
+	{kPhotoToken, 6, 329, nullptr},
+	{kBogusLeg, 6, 314, nullptr},
+	{kToolBox, 6, 331, nullptr},
+	{kSteelCable, 7, 339, nullptr},
+	{kPhotoToken, 7, 338, nullptr},
+	{kBeerBottle, 6, 330, nullptr}
+};
+
+const Response kResponses[] = {
+	{303, 3}, {305, 5}, {315, 15}, {316, 16}, {317, 17}, {318, 18},
+	{319, 19}, {320, 20}, {324, 24}, {325, 25}, {329, 29}, {331, 32},
+	{339, 40}
+};
+
+void lookAtPlatform(RunawayEngine &vm) {
+	if (!vm.flag(kKnowsToken) || vm.flag(kGotToken)) {
+		vm.say(11, vm.randomVariant(2));
+		return;
+	}
+	vm.approach(1092, 420, 7);
+	if (!vm.flag(kDemonOnStand))
+		vm.say(11, vm.flag(kTestedPlatform) ? 5 : 2);
+	vm.animate(29, 0, 18);
+	if (vm.flag(kDemonOnStand)) {
+		vm.effect(85);
+		vm.say(11, 7);
+	} else {
+		vm.say(11, vm.flag(kTestedPlatform) ? 6 : 3);
+	}
+	vm.animate(29, 49, 66);
+	if (!vm.flag(kTestedPlatform)) {
+		vm.setPosition(1092, 420, 4);
+		vm.say(11, 4);
+		vm.setFlag(kTestedPlatform);
+	}
+}
+
+void sendLittleDemon(RunawayEngine &vm) {
+	if (!vm.flag(kKnowsToken)) {
+		vm.say(26);
+	} else if (vm.flag(kGotToken)) {
+		vm.say(26, 14);
+	} else {
+		vm.say(26, 1);
+		vm.approach(1092, 420, 7);
+		vm.animate(25, 0, 28);
+		vm.animate(25, 29, 99, true);
+		vm.say(26, 2);
+		vm.say(26, 3);
+		vm.animate(25, 100, 139);
+		vm.animate(25, 140, 158, true);
+		vm.say(26, 4);
+		vm.movie(320);
+		vm.animate(25, 159, 178);
+		vm.setPosition(1092, 420, 4);
+		vm.say(26, 13);
+		vm.queueTake(kLittleDemon);
+		vm.changeFlag(kDemonOnStand);
+	}
+}
+
+void retrieveToken(RunawayEngine &vm) {
+	vm.approach(1092, 420, 7);
+	vm.animate(29, 0, 18);
+	vm.say(30);
+	vm.animate(29, 19, 48);
+	vm.movie(321);
+	vm.queueTake(kBeerBottle);
+	vm.animate(31, 0, 35);
+	vm.receive(kPhotoToken, 30, 4);
+	vm.changeFlag(kGotToken);
+	vm.say(30, 5);
+	vm.animate(31, 36, 112);
+	vm.animate(31, 113, 132, true);
+	vm.say(30, 6);
+	vm.receive(kLittleDemon, 30, 7);
+	vm.changeFlag(kDemonOnStand, 0);
+}
+
+void takePicture(RunawayEngine &vm) {
+	if (!(vm.breakers() & kPhotoPower)) {
+		if (vm.flag(kTriedToken)) {
+			vm.say(39, 1 + vm.randomVariant(2));
+		} else {
+			vm.say(39);
+			vm.say(39, 1);
+			vm.setFlag(kTriedToken);
+		}
+		return;
+	}
+	vm.say(39, 3);
+	vm.reply(39, 4, 24);
+	vm.say(39, 5);
+	vm.say(39, 6);
+	vm.animate(23, 0, 32);
+	vm.effect(201);
+	vm.say(39, 7);
+	vm.animate(19, 0, 25);
+	vm.movie(290);
+	vm.effect(204);
+	vm.animate(21, 0, 15);
+	vm.delay(500);
+	vm.effect(205);
+	vm.delay(1000);
+	vm.effect(206);
+	vm.animate(8, 10, 0);
+	vm.movie(291);
+	vm.animate(23, 33, 141);
+	vm.say(39, 10);
+	vm.animate(23, 142, 163);
+	vm.say(39, 11);
+	vm.queueTake(kPhotoToken);
+	vm.receive(kSouvenir, 39, 12);
+}
+
+bool performAction(RunawayEngine &vm, uint action) {
+	switch (action) {
+	case 301: case 302:
+		if (!vm.flag(kSawPanel)) {
+			vm.say(1);
+			vm.setFlag(kSawPanel);
+		} else if (action == 301) {
+			vm.say(1, 1);
+		}
+		if (action == 302) {
+			vm.animate(4, 0, 19);
+			vm.changeFlag(kBehindPanel);
+			if (!(vm.breakers() & kPhotoPower) && !vm.flag(kSawUnlitStand)) {
+				vm.say(2);
+				vm.setFlag(kSawUnlitStand);
+			}
+		}
+		break;
+	case 304:
+		vm.approach(0, 650, 5);
+		vm.goTo(3151);
+		break;
+	case 306:
+		vm.approach(1220, 400, 1);
+		vm.goTo(3152);
+		break;
+	case 307: vm.say(7, vm.has(kSouvenir) ? 3 : vm.randomVariant(2) + vm.flag(kKnowsToken)); break;
+	case 308: vm.say(8); break;
+	case 309:
+		vm.say(9, vm.flag(kSawPhotographer) ? 1 + vm.randomVariant(2) : 0);
+		vm.setFlag(kSawPhotographer);
+		break;
+	case 310: vm.say(10, vm.randomVariant(2)); break;
+	case 311: lookAtPlatform(vm); break;
+	case 312: vm.say(12, vm.randomVariant(3)); break;
+	case 314:
+		if (vm.flag(kKnowsToken))
+			vm.say(14);
+		else
+			vm.sayGlobal(32, 1);
+		break;
+	case 322: vm.say(22, !vm.flag(kBasementOpen)); break;
+	case 326: sendLittleDemon(vm); break;
+	case 327: vm.say(27); break;
+	case 328: vm.say(22, 1); break;
+	case 330: retrieveToken(vm); break;
+	case 332:
+		vm.say(33);
+		if (!vm.flag(kSawCoinSlot))
+			vm.say(33, 1);
+		vm.setFlag(kSawCoinSlot);
+		break;
+	case 333: vm.say(34, vm.randomVariant(2)); break;
+	case 334: vm.say(35, vm.has(kSouvenir)); break;
+	case 335: vm.say(36); break;
+	case 336: vm.say(37, vm.randomVariant(2)); break;
+	case 337: vm.say(38); break;
+	case 338: takePicture(vm); break;
+	case 340:
+		vm.changeFlag(kBehindPanel, 0);
+		vm.animate(6, 0, 40);
+		vm.setPosition(1068, 403, 3);
+		break;
+	default: return false;
+	}
+	return true;
+}
+
+} // End of anonymous namespace
+
+const Room kScene3110 = {
+	kPhotoStand, 1224, 700, 35, {100, 0, 100, 0},
+	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
+	nullptr, 0, performAction
+};
+
+void RunawayEngine::enterPhotoStand(uint entry) {
+	if (entry == 3111) {
+		_position = Common::Point(0, 650);
+		_facing = 3;
+		approach(225, 545, 1);
+	} else {
+		_position = Common::Point(1220, 400);
+		_facing = 5;
+		approach(920, 490, 5);
+	}
+	if (!flag(kVisitedStand)) {
+		say(0);
+		setFlag(kVisitedStand);
+	}
+}
+
+void RunawayEngine::drawPhotoStand() {
+	const uint bank = _animation ? _animation : _heldAnimation;
+	const uint frame = _animation ? _animationFrame : _heldFrame;
+	if (bank == 21 || bank == 8) {
+		// The dummy raises its camera as Brian poses and lowers it after the shutter.
+		drawGraphic(21, bank == 21 ? frame : 15);
+		drawGraphic(8, bank == 21 ? MIN<uint>(10, frame) : frame);
+		return;
+	}
+	if (flag(kBehindPanel) && bank != 19) {
+		drawGraphic(10);
+		if (breakers() & kPhotoPower) {
+			drawGraphic(14);
+			const uint light = (_roomTime / 100) % 18;
+			drawGraphic(17, light > 9 ? 18 - light : light);
+		} else {
+			drawGraphic(17);
+		}
+		drawGraphic(15, bank == 23 && frame >= 11 && frame <= 32 ? 9 : 0);
+		if (bank == 23)
+			drawGraphic(23, frame);
+	} else if (bank == 25 || bank == 31) {
+		// Brian holds his pose while Little Demon moves independently.
+		const uint hold = bank == 25 ? 28 : 35;
+		const uint end = bank == 25 ? 100 : 82;
+		drawGraphic(bank + 2, frame);
+		drawGraphic(bank, frame > hold && frame < end ? hold : frame);
+	} else if (bank) {
+		drawGraphic(bank, frame);
+	} else {
+		drawBrian();
+	}
+	drawGraphic(8);
+}
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

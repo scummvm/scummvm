@@ -131,7 +131,7 @@ public:
 	const char *getObjectFileName() override {
 		return "Fondos/MUSEO_O.ANI";
 	}
-	
+
 	Point getSubtitlePos() override {
 		return Point(g_system->getWidth() / 2, g_system->getHeight() - 200);
 	}
@@ -287,19 +287,19 @@ public:
 			char *tempStart = new char[path.size() * 2];
 			char *tempPtr = tempStart;
 			for (uint i = 0; i < path.size(); i++) {
-				switch(path[i])
-				{
-					case 0xC1:
-					case 0xD3:
-					case 0xCD:
-					case 0xD1:
-					case 0xC9:
-						*tempPtr++ = 0xC3;
-						*tempPtr++ = path[i] & ~0x40 | orMask;
-						break;
-					default:
-						*tempPtr++ = path[i];
-						break;
+				const byte ch = path[i];
+				switch (ch) {
+				case 0xC1:
+				case 0xD3:
+				case 0xCD:
+				case 0xD1:
+				case 0xC9:
+					*tempPtr++ = '\xC3';
+					*tempPtr++ = static_cast<char>((ch & ~0x40) | orMask);
+					break;
+				default:
+					*tempPtr++ = path[i];
+					break;
 				}
 			}
 			String result(tempStart, tempPtr);
@@ -327,8 +327,6 @@ public:
 	char getTextFileKey() override {
 		return static_cast<char>(0xA3);
 	}
-
-	
 
 	void missingAnimation(const String &filename) override {
 		// missing background, not actually necessary as graphic objects cover the entire room

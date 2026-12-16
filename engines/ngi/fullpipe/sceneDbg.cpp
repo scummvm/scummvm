@@ -39,7 +39,7 @@ void sceneDbgMenu_initScene(Scene *sc) {
 	setInputDisabled(false);
 }
 
-GameObject *sceneHandlerDbgMenu_getObjectAtXY(int x, int y) {
+VisibleObject *sceneHandlerDbgMenu_getObjectAtXY(int x, int y) {
 	if (!g_ngi->_currentScene)
 		return nullptr;
 
@@ -64,7 +64,7 @@ int sceneHandlerDbgMenu(Command *ex) {
 	int my = g_ngi->_mouseScreenPos.y + g_ngi->_sceneRect.top;
 
 	if (ex->_messageNum == kMsgLButtonDown) {
-		GameObject *obj = sceneHandlerDbgMenu_getObjectAtXY(mx, my);
+		VisibleObject *obj = sceneHandlerDbgMenu_getObjectAtXY(mx, my);
 		if (obj && canInteractAny(nullptr, obj, -3) ) {
 			getGameLoaderInteractionController()->enable();
 			handleObjectInteraction(nullptr, obj, 0);
@@ -80,7 +80,7 @@ int sceneHandlerDbgMenu(Command *ex) {
 	}
 
 	g_ngi->_cursorId = PIC_CSR_DEFAULT;
-	GameObject *obj = g_ngi->_currentScene->findAniObjectAtPos(mx, my);
+	VisibleObject *obj = g_ngi->_currentScene->findAniObjectAtPos(mx, my);
 	if (obj) {
 		if (canInteractAny(nullptr, obj, -3)) {
 			g_ngi->_cursorId = PIC_CSR_DEFAULT;

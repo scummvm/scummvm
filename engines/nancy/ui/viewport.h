@@ -59,6 +59,9 @@ public:
 
 	void loadVideo(const Common::Path &filename, uint frameNr = 0, uint verticalScroll = 0, byte panningType = kPanNone, uint16 format = 2, const Common::Path &palette = Common::Path());
 
+	// The background of a stream is drawn over the scenes below it, through its alpha
+	void setKeepsAlpha(bool keepsAlpha) { _keepsAlpha = keepsAlpha; }
+
 	void setFrame(uint frameNr);
 	void setNextFrame();
 	void setPreviousFrame();
@@ -106,6 +109,7 @@ protected:
 	uint _horizontalScroll;	// how far into a background wider than the viewport it shows
 	Graphics::ManagedSurface _fullFrame;
 	FrameAlpha _frameAlpha = kAlphaUnchecked;
+	bool _keepsAlpha = false;
 	Common::Rect _format1Bounds;
 	Common::Rect _format2Bounds;
 	Common::Point _stickyCursorPos;

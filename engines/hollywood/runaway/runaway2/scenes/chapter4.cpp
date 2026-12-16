@@ -1,0 +1,660 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "hollywood/runaway/runaway2/cutscene.h"
+
+namespace Hollywood {
+namespace Runaway2 {
+
+void RunawayEngine::enterChapterFour(uint entry) {
+	switch (entry) {
+	case 2010: case 2011: case 2012: case 2013: case 2014:
+		enterSimonsHouse(entry);
+		break;
+	case 2040: case 2041: case 2042: case 2043: case 2044: case 2049:
+		enterTower(entry);
+		break;
+	case 2050: case 2051: case 2052:
+		enterTowerCabin(entry);
+		break;
+	case 2090: case 2091: case 2092: case 2200:
+		enterLake(entry);
+		break;
+	case 2061:
+		_position = Common::Point(560, 463);
+		_facing = 1;
+		if (!_demo) {
+			say(0);
+			approach(560, 485, 4);
+			say(0, 1);
+			break;
+		}
+		movie(2);
+		movie(0);
+		_commands.push({kRoomSound, 0});
+		say(60, 0);
+		reply(60, 1);
+		approach(560, 485, 4);
+		say(60, 2);
+		break;
+	case 2060:
+		_position = Common::Point(-200, 590);
+		_facing = 1;
+		_audio.playEffect(95);
+		approach(130, 560, 1);
+		break;
+	case 2063:
+		_position = Common::Point(560, 463);
+		_facing = 1;
+		say(70);
+		reply(70, 1);
+		say(70, 2);
+		reply(70, 3);
+		approach(560, 463, 4);
+		say(70, 4);
+		goTo(2062);
+		break;
+	case 2062:
+		_position = Common::Point(560, 463);
+		if (_demo) {
+			animate(16, 156, 156);
+			reply(71);
+			say(71, 1);
+		} else {
+			animate(16, 0, 24, true);
+			reply(55, 0, 20);
+			animate(20, 0, 9);
+			animate(20, 10, 64, true);
+			reply(55, 1, 20);
+			animate(16, 72, 72);
+			say(55, 2);
+			animate(16, 48, 72, true);
+			reply(55, 3, 20);
+			animate(16, 83, 89);
+			animate(16, 90, 103, true);
+			say(55, 4);
+			animate(16, 104, 129, true);
+			reply(55, 5, 20);
+			animate(16, 130, 156, true);
+			say(55, 6);
+		}
+		animate(16, 157, 193);
+		say(55, 7);
+		animate(18, 95, 139);
+		movie(24);
+		animate(22, 0, 0);
+		reply(_demo ? 71 : 90, _demo ? 2 : 50);
+		say(_demo ? 71 : 80, _demo ? 3 : 50);
+		animate(24, 14, 28);
+		animate(24, 29, 87, true);
+		reply(_demo ? 71 : 90, _demo ? 4 : 51);
+		animate(24, 88, 98, true);
+		say(80, 51);
+		movie(14);
+		if (_demo) {
+			movie(1);
+			goTo(0);
+		} else {
+			changeFlag(kAteSushi);
+			goTo(2074);
+		}
+		break;
+	case 2070:
+		_position = _demo ? Common::Point(600, 568) : Common::Point(1490, 470);
+		_facing = _demo ? 1 : 5;
+		break;
+	case 2071:
+		_position = Common::Point(585, 609);
+		_facing = 1;
+		if (_demo && !flag(kBearGone))
+			setFlag(kWazowskiAway, 0);
+		approach(640, 570, 1);
+		break;
+	case 2072: case 2073: case 2074:
+		if (!_demo && entry == 2072) {
+			_position = Common::Point(221, 494);
+			_facing = 7;
+			animate(37, 0, 36);
+			break;
+		}
+		_position = Common::Point(640, 524);
+		_facing = 5;
+		effect(95);
+		animate(25, 0, 31);
+		if (entry == 2074) {
+			say(0);
+			say(0, 1);
+			approach(590, 540, 5);
+			say(0, 2);
+		}
+		break;
+	case 2075:
+		_position = Common::Point(1217, 522);
+		_facing = 1;
+		_overlayFrame = 33;
+		say(6, 8);
+		animate(56, 0, 80);
+		movie(25);
+		setPosition(1217, 522, 5);
+		say(6, 9);
+		delay(1000);
+		say(6, 10);
+		approach(550, 600, 0xff);
+		delay(2500);
+		say(6, 11);
+		goTo(2092);
+		break;
+	case 2080: case 2081: case 2082: case 2083:
+		if (!_demo && entry != 2080)
+			setFlag(kWazowskiAway, 0);
+		if (!_demo && entry == 2082) {
+			_position = Common::Point(288, 545);
+			_facing = 7;
+			approach(170, 450, 7);
+			break;
+		}
+		_position = entry == 2080 ? Common::Point(418, 531) : entry == 2081 ? Common::Point(0, 540) : Common::Point(1465, 749);
+		_facing = entry == 2080 ? 7 : entry == 2081 ? 3 : 5;
+		if (entry == 2081) {
+			approach(200, 590, 3);
+		} else if (entry != 2080 && !flag(kMetWazowski)) {
+			approach(418, 531, 7);
+			perform(314);
+		} else if (entry != 2080) {
+			approach(1345, 595, 5);
+		}
+		break;
+	case 2030: case 2031: case 2032: case 2033:
+		if (entry == 2030) {
+			_position = Common::Point(819, 435);
+			_facing = 5;
+		} else if (_demo || entry == 2033) {
+			_position = Common::Point(1726, 579);
+			_facing = 7;
+			approach(1621, 537, 7);
+		} else {
+			_position = entry == 2031 ? Common::Point(1207, 211) : Common::Point(1327, 208);
+			_facing = entry == 2031 ? 3 : 5;
+			approach(1240, 390, 5);
+		}
+		if (!flag(kVisitedRiver))
+			say(0);
+		setFlag(kVisitedRiver);
+		break;
+	}
+}
+
+void RunawayEngine::inspectChapterFour(Item item) {
+	uint variant;
+	switch (item) {
+	case kWallet:
+		variant = (flag(kDeliveredSalmon) && flag(kDeliveredLeaf) && flag(kDeliveredSticks) && flag(kDeliveredMat) ? 2 : 0) + randomVariant(2);
+		break;
+	case kChainsaw:
+		if (flag(kTookPlug))
+			variant = has(kSparkPlug) ? 3 : 4 + randomVariant(2);
+		else
+			variant = flag(kFueledSaw) ? 2 : flag(kCheckedSaw);
+		setFlag(kCheckedSaw);
+		break;
+	case kGasTank:
+		variant = flag(kFuelMix) == 1 ? 4 : flag(kFuelMix);
+		if (variant == 2) {
+			variant = flag(kCheckedMix) ? 1 + randomVariant(2) : 1;
+			setFlag(kCheckedMix);
+		}
+		break;
+	case kStick:
+		if (flag(kCaughtSalmon) && flag(kTriedHood))
+			variant = 7;
+		else if (flag(kClawOnStick))
+			variant = flag(kCaughtSalmon) ? 5 + randomVariant(2) : 4;
+		else
+			variant = (flag(kTriedFishing) ? 2 : 0) + randomVariant(2);
+		break;
+	case kBottle:
+		variant = flag(kSwitchedBottles) ? 2 : randomVariant(2);
+		break;
+	case kKnife:
+		variant = flag(kTookPlug) ? 2 : randomVariant(2);
+		break;
+	case kMooseHead:
+		variant = flag(kHeadBleached) && flag(kHeadCut) ? randomVariant(2) : 0;
+		break;
+	case kBambooMat:
+		variant = flag(kCheckedMat) < 2 ? flag(kCheckedMat) : randomVariant(2);
+		if (flag(kCheckedMat) < 2)
+			setFlag(kCheckedMat, flag(kCheckedMat) + 1);
+		break;
+	case kWhistle:
+		variant = flag(kOrderedSushi);
+		break;
+	default:
+		variant = randomVariant(2);
+		break;
+	}
+	showItem(item);
+	sayGlobal(99 + item, variant);
+	hideItem(false);
+}
+
+void RunawayEngine::combineChapterFour(Item first, Item second) {
+	if (first > second)
+		SWAP(first, second);
+	if (first == kClaw && second == kStick) {
+		if (flag(kCaughtSalmon)) {
+			sayGlobal(120, 2);
+			return;
+		}
+		if (!_demo && !flag(kTriedFishing)) {
+			sayGlobal(25);
+			return;
+		}
+		sayGlobal(120);
+		effect(54);
+		take(kClaw);
+		changeFlag(kClawOnStick);
+		showItem(kStick);
+		sayGlobal(120, 1);
+		hideItem(false);
+	} else if (first == kMooseHead && second == kKnife) {
+		if (flag(kHeadCut)) {
+			sayGlobal(134, 2);
+		} else {
+			sayGlobal(134);
+			effect(139);
+			changeFlag(kHeadCut);
+			showItem(kMooseHead);
+			sayGlobal(134, 1);
+			hideItem(false);
+		}
+	} else if (first == kMooseHead && second == kBleach) {
+		if (flag(kHeadBleached)) {
+			sayGlobal(127, 2);
+		} else {
+			sayGlobal(127);
+			effect(137);
+			changeFlag(kHeadBleached);
+			showItem(kMooseHead);
+			sayGlobal(127, 1);
+			hideItem(false);
+		}
+	} else if (_demo) {
+		sayGlobal(1, randomVariant(3));
+	} else if (first == kGasTank && second == kOilCan) {
+		if (flag(kFuelMix) == 1 && flag(kCheckedSaw)) {
+			sayGlobal(133, 2);
+			effect(135);
+			changeFlag(kFuelMix, 2);
+			sayGlobal(133, 3);
+		} else {
+			static const byte variants[] = {1, 0, 4, 5};
+			sayGlobal(133, variants[flag(kFuelMix)]);
+		}
+	} else if (first == kChainsaw && second == kGasTank) {
+		if (flag(kFuelMix) == 2) {
+			sayGlobal(122, 2);
+			effect(136);
+			changeFlag(kFueledSaw);
+			changeFlag(kFuelMix, 3);
+			sayGlobal(122, 3);
+		} else {
+			if (flag(kFuelMix) == 1)
+				setFlag(kCheckedSaw);
+			sayGlobal(122, flag(kFueledSaw) ? 4 : flag(kFuelMix));
+		}
+	} else if (first == kChainsaw && second == kKnife) {
+		if (!flag(kSawEngine) || flag(kTookPlug)) {
+			sayGlobal(125, flag(kTookPlug) ? 3 : 0);
+		} else {
+			sayGlobal(125, 1);
+			effect(134);
+			changeFlag(kTookPlug);
+			showItem(kSparkPlug);
+			sayGlobal(125, 2);
+			hideItem(false);
+		}
+	} else if (first == kChainsaw && second == kOilCan) {
+		sayGlobal(132, randomVariant(3));
+	} else if (first == kChainsaw && second == kBottle) {
+		sayGlobal(123, flag(kFueledSaw));
+	} else if (first == kChainsaw && second == kBleach) {
+		sayGlobal(124, flag(kFueledSaw));
+	} else if (first == kChainsaw && second == kSparkPlug) {
+		sayGlobal(126);
+	} else if (first == kSalmon && second == kKnife) {
+		sayGlobal(130);
+	} else if (first == kMooseHead && second == kAntlers) {
+		sayGlobal(128);
+	} else if (second == kKnife) {
+		sayGlobal(129, randomVariant(4));
+	} else {
+		refuseItem();
+	}
+}
+
+void RunawayEngine::beginChapterFourDialogue(uint variant) {
+	if (_room->id == kShelter) {
+		if (_demo) {
+			enableQuestion(60, variant == 2);
+			enableQuestion(61, variant >= 3 && variant <= 5);
+			enableQuestion(62, variant == 2);
+			enableQuestion(63, variant == 2);
+			enableQuestion(64, variant == 3 && flag(kMetWazowski));
+			enableQuestion(65, variant == 3);
+			enableQuestion(66, variant == 4);
+			enableQuestion(67, variant == 5);
+			return;
+		}
+		enableQuestion(13, flag(kMetWazowski) && !flag(kJoshuaTalks));
+		enableQuestion(14, flag(kJoshuaTalks));
+		enableQuestion(17, flag(kJoshuaTalks) == 2);
+		enableQuestion(38, !flag(kMetWazowski));
+	} else if (_room->id == kLookout) {
+		enableQuestion(0, !flag(kGaveDisguise));
+		enableQuestion(1, flag(kGaveDisguise) && flag(kMadeHole) && !flag(kBearGone));
+		enableQuestion(5, flag(kSawClaw));
+		if (_demo) {
+			enableQuestion(2, false);
+			enableQuestion(13, false);
+			return;
+		}
+		const bool knowsArchibald = flag(kAskedArchibald) && flag(kAskedLocation) && flag(kAskedMusic);
+		enableQuestion(2, !flag(kAskedBears));
+		enableQuestion(3, flag(kAskedBears));
+		enableQuestion(4, !flag(kJoshuaTalks));
+		enableQuestion(7, flag(kJoshuaTalks) && !flag(kAskedSushiRecipe));
+		enableQuestion(8, knowsArchibald && !flag(kAskedSushiRecipe));
+		enableQuestion(6, flag(kAskedSushiRecipe));
+		enableQuestion(25, !has(kChopsticks) && !flag(kDeliveredSticks));
+		enableQuestion(26, !has(kBambooMat) && !flag(kDeliveredMat));
+		enableQuestion(27, !has(kLeaf) && !flag(kDeliveredLeaf));
+		enableQuestion(28, !has(kSalmon) && !flag(kDeliveredSalmon));
+	} else if (_room->id == kTower) {
+		_npcTalking = true;
+		_npcHold = 50 + randomVariant(50);
+		const bool ready = flag(kDeliveredSalmon) && flag(kDeliveredLeaf) && flag(kDeliveredSticks) && flag(kDeliveredMat);
+		enableQuestion(10, !flag(kAgreedPrice) || !flag(kAskedSushiRecipe));
+		enableQuestion(11, !flag(kAgreedPrice) || !flag(kAskedSushiRecipe));
+		enableQuestion(13, !flag(kAgreedPrice) || !flag(kAskedSushiRecipe));
+		enableQuestion(14, flag(kAskedSushiRecipe) && !ready);
+		enableQuestion(16, flag(kAgreedPrice));
+		enableQuestion(17, ready);
+		enableQuestion(38, flag(kMetArchibald));
+		enableQuestion(51, !flag(kDeliveredLeaf));
+		enableQuestion(52, !flag(kDeliveredMat));
+		enableQuestion(53, !flag(kDeliveredSticks));
+		enableQuestion(54, !flag(kDeliveredSalmon));
+	}
+}
+
+void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
+	if (_room->id == kLookout) {
+		talkToWazowski(topic);
+		return;
+	}
+	if (_room->id == kTower) {
+		talkToArchibald(topic);
+		return;
+	}
+	if (_room->id == kSimonsHouse) {
+		say(!_page && !topic.slot ? 2 : 80, topic.question);
+		if (topic.question != 7)
+			reply(!_page ? 3 : 90, topic.answer);
+	} else {
+		say(80, topic.question);
+		reply(90, topic.answer);
+		switch (topic.question) {
+		case 14:
+			say(80, 15);
+			reply(90, 15);
+			say(80, 16);
+			reply(90, 16);
+			break;
+		case 17:
+			say(80, 18);
+			break;
+		case 22:
+			say(80, 23);
+			reply(90, 23);
+			break;
+		case 33:
+			say(80, 34);
+			reply(90, 34);
+			say(80, 35);
+			reply(90, 35);
+			if (flag(kJoshuaTalks) < 2)
+				setFlag(kJoshuaTalks, flag(kJoshuaTalks) + 1);
+			say(80, flag(kJoshuaTalks) == 1 ? 36 : 37);
+			break;
+		default:
+			break;
+		}
+	}
+	_page = topic.next;
+	if (_page != 255)
+		converse(255);
+}
+
+void RunawayEngine::startChapterFourAnimation() {
+	// Footprints fade independently, including while a character stops to speak.
+	uint footprints = 0;
+	switch (_room->id) {
+	case kSimonsHouse:
+		if (_animation == 16 && _animationFrame < 15)
+			footprints = 18;
+		break;
+	case kRiver:
+		if (_animation == 12)
+			footprints = 16;
+		else if (_animation == 10)
+			footprints = 14;
+		else if (_animation == 35 && _animationFrame == 50)
+			_overlayFrame = 1;
+		break;
+	case kTower:
+		if (_animation == 21 && _animationFrame == 0) {
+			footprints = 27;
+			if (flag(kMetArchibald))
+				_audio.playMusic(5, true);
+		} else if (_animation == 21 && _animationFrame == 182) {
+			_npcTalking = false;
+			footprints = flag(kMetArchibald) ? 30 : 28;
+		} else if (_animation == 23 && _animationFrame == 94) {
+			_npcFrame = 255;
+		}
+		break;
+	case kShelter:
+		if (_entry == 2062 && _animation == 22)
+			_endingCloseup = true;
+		break;
+	case kOutside:
+		if (!_demo && _animation == 18 && _animationFrame == 0)
+			footprints = 29;
+		else if (!_demo && _animation == 16)
+			footprints = 31;
+		else if (_animation == 18 && flag(kFixedTruck) && _animationFrame == 67)
+			_overlayFrame = 1;
+		break;
+	default:
+		break;
+	}
+	if (footprints) {
+		_footprints = footprints;
+		_footprintTime = _roomTime;
+	}
+}
+
+void RunawayEngine::chapterFourCues(uint first, uint last) {
+	static const FootstepCue steps[] = {
+		{kSimonsHouse, 16, 3, -1, 0, {10, 27}},
+		{kSimonsHouse, 24, 3, -1, 0, {21, 204, 207, 219, 225, 230}},
+		{kSimonsHouse, 32, 3, 1100, 519, {12, 27, 70, 75, 79, 125, 179, 184}},
+		{kTower, 21, 3, -1, 0, {8, 14, 22, 29, 35, 41, 47, 184, 190, 221, 229, 234, 241, 248}},
+		{kTowerCabin, 8, 4, 363, 0, {11, 23}},
+		{kTowerCabin, 22, 4, -1, 0, {6, 21, 30, 35, 40}},
+		{kShelter, 24, 5, -1, 0, {50, 57, 63, 69, 75, 87, 91, 94, 97}},
+		{kOutside, 48, 2, -1, 0, {10, 22, 29}},
+		{kOutside, 49, 3, -1, 0, {23}},
+		{kOutside, 56, 3, -1, 0, {25, 33, 40}}
+	};
+	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
+	if (_demo)
+		return;
+
+	static const AnimationCue cues[] = {
+		{kSimonsHouse, 14, 17, 30, 1}, {kSimonsHouse, 16, 15, 30, 1},
+		{kSimonsHouse, 32, 16, 30, 1}, {kSimonsHouse, 32, 99, 44, 1}, {kSimonsHouse, 32, 165, 45, 1},
+		{kRiver, 12, 9, 56, 4}, {kRiver, 12, 17, 56, 4}, {kRiver, 12, 24, 56, 4},
+		{kRiver, 12, 32, 56, 4}, {kRiver, 12, 39, 56, 4},
+		{kRiver, 10, 7, 56, 4}, {kRiver, 10, 12, 56, 4}, {kRiver, 10, 18, 56, 4}, {kRiver, 10, 32, 56, 4},
+		{kTower, 9, 8, 60, 1}, {kTower, 11, 0, 61, 1},
+		{kTower, 13, 21, 68, 1}, {kTower, 13, 85, 69, 1}, {kTower, 13, 126, 70, 1},
+		{kTower, 13, 149, 71, 1}, {kTower, 13, 194, 72, 1}, {kTower, 13, 222, 73, 1},
+		{kTower, 13, 275, 74, 1}, {kTowerRoof, 14, 19, 75, 1},
+		{kTower, 17, 28, 79, 1}, {kTower, 17, 53, 145, 1},
+		{kTower, 23, 4, 76, 1}, {kTower, 23, 46, 78, 1},
+		{kTower, 25, 8, 77, 1}, {kTower, 25, 23, 77, 1}, {kTower, 25, 38, 77, 1},
+		{kTower, 25, 53, 77, 1}, {kTower, 25, 68, 77, 1},
+		{kTowerCabin, 10, 9, 80, 1}, {kTowerCabin, 12, 14, 62, 1},
+		{kTowerCabin, 22, 20, 62, 1},
+		{kShelter, 16, 165, 3, 3}, {kShelter, 16, 169, 3, 3},
+		{kShelter, 20, 10, 150, 1}, {kShelter, 20, 39, 151, 1}, {kShelter, 20, 46, 150, 1},
+		{kShelter, 20, 51, 151, 1}, {kShelter, 20, 58, 150, 1}, {kShelter, 20, 60, 50, 1},
+		{kShelter, 18, 106, 125, 4}, {kShelter, 18, 109, 125, 4}, {kShelter, 18, 112, 125, 4},
+		{kShelter, 18, 116, 125, 4}, {kShelter, 18, 119, 125, 4}, {kShelter, 18, 122, 125, 4},
+		{kShelter, 18, 124, 125, 4}, {kShelter, 24, 33, 152, 1},
+		{kOutside, 18, 9, 90, 1}, {kOutside, 18, 52, 91, 1},
+		{kOutside, 16, 0, 92, 1}, {kOutside, 16, 30, 93, 1},
+		{kOutside, 20, 15, 106, 1}, {kOutside, 20, 112, 100, 1},
+		{kOutside, 45, 8, 101, 1}, {kOutside, 46, 26, 103, 1}, {kOutside, 47, 25, 102, 1},
+		{kOutside, 56, 16, 155, 1},
+		{kLake, 6, 15, 162, 2}, {kLake, 6, 30, 162, 2}, {kLake, 6, 45, 162, 2},
+		{kLake, 6, 60, 162, 2}, {kLake, 6, 72, 162, 2}, {kLake, 6, 222, 162, 2},
+		{kLake, 6, 232, 162, 2}, {kLake, 6, 242, 162, 2}, {kLake, 6, 256, 162, 2},
+		{kLake, 6, 270, 162, 2}, {kLake, 6, 284, 162, 2},
+		{kLake, 10, 13, 162, 2}, {kLake, 10, 28, 162, 2}, {kLake, 10, 43, 162, 2},
+		{kLake, 10, 56, 162, 2}, {kLake, 10, 67, 162, 2}, {kLake, 10, 18, 156, 1},
+		{kLake, 10, 102, 161, 1}, {kLake, 10, 135, 160, 1}
+	};
+	if (_room->id == kOutside) {
+		if (_animation == 56 && first <= 16 && last >= 16)
+			_audio.playEffect(158);
+		if (_animation == 56 && last == 80)
+			_overlay = 40;
+		if (_animation == 52) {
+			static const AnimationCue pull[] = {{kOutside, 52, 16, 155, 1}, {kOutside, 52, 18, 155, 1}};
+			static const AnimationCue tow[] = {
+				{kOutside, 52, 14, 157, 1}, {kOutside, 52, 22, 159, 1},
+				{kOutside, 52, 76, 156, 1}
+			};
+			if (flag(kFixedTruck)) {
+				static const FootstepCue towSteps[] = {
+					{kOutside, 52, 3, -1, 0, {33, 39, 45, 55, 64, 87, 92}},
+					{kOutside, 52, 1, -1, 0, {71, 78}}
+				};
+				playFootstepCues(towSteps, ARRAYSIZE(towSteps), first, last);
+				playAnimationCues(tow, ARRAYSIZE(tow), first, last);
+			} else {
+				playAnimationCues(pull, ARRAYSIZE(pull), first, last);
+			}
+		}
+	}
+	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+}
+
+bool RunawayEngine::playChapterFourMovie(uint number) {
+#ifdef USE_BINK
+	_audio.stopRoomSound();
+	bool result;
+	if (number == 14 || number == 19 || number == 24) {
+		// These movies have the same cuts in the demo and the full game.
+		result = playMovie(number);
+	} else {
+		Cutscene scene(*this);
+		result = scene.chapterFourMovie(number) || scene.skipped();
+	}
+	_audio.roomSound();
+	return result;
+#else
+	return false;
+#endif
+}
+
+#ifdef USE_BINK
+
+bool RunawayEngine::Cutscene::chapterFourMovie(uint number) {
+	_scene = _vm._room->id;
+	_musicBank = "RESOURCE.M04";
+	_effectsBank = "RESOURCE.S04";
+	switch (number) {
+	case 10: {
+		static const Cue cues[] = {{72, 4000, 12}};
+		return openMovie("B10.001") && play(1, 170, cues, ARRAYSIZE(cues));
+	}
+	case 11: {
+		if (!_vm.playTitle(_vm._graphics[28], false))
+			return true;
+		music(0, 128);
+		static const Cue cues[] = {{420, 0, 29}, {540, 100, 12}, {636, 101, 12}, {711, 1, 29}};
+		return openMovie("B11.001") && play(1, 751, cues, ARRAYSIZE(cues));
+	}
+	case 23: {
+		static const Cue cues[] = {{480, 4100, 20}, {584, 4200, 12}};
+		return openMovie(_vm.flag(kTookTube) ? "B23B.001" : "B23A.001") && play(1, 616, cues, ARRAYSIZE(cues));
+	}
+	case 25: {
+		if (_vm._entry == 2091)
+			return openMovie("B25A.001") && play(1, 125);
+		if (_vm._entry == 2075)
+			return openMovie("B25B.001") && play(1, 118);
+		static const Cue cues[] = {{210, 1002, 12}};
+		return openMovie("B25C.001") && play(1, 237, cues, ARRAYSIZE(cues));
+	}
+	case 26:
+		return professorSimon();
+	case 64: {
+		static const Cue cues[] = {{7, 0, 30}, {97, 1, 30}, {339, 2, 30}, {400, 3, 30}};
+		static const Face faces[] = {
+			{Common::Rect(231, 166, 315, 239), Common::Rect(269, 139, 291, 165), 30}
+		};
+		_poses = faces;
+		music(15, 128);
+		if (!openMovie("B64.001") || !openFaces("B64.000") || !play(1, 448, cues, ARRAYSIZE(cues)) ||
+				!closeUp(449, 4, 0) || !play(460, 584))
+			return false;
+		static const int x[] = {40, 30, 10, 0, -10};
+		wait(100);
+		for (uint i = 0; i < ARRAYSIZE(x) && playing(); ++i) {
+			_audio.playFootstep(5, x[i], 20 + i * 10);
+			wait(i == 4 ? 200 : 500);
+		}
+		return play(585, 700);
+	}
+	default:
+		return false;
+	}
+}
+
+#endif
+
+} // End of namespace Runaway2
+} // End of namespace Hollywood

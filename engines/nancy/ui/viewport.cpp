@@ -269,7 +269,7 @@ void Viewport::setFrame(uint frameNr) {
 	// hole through the bottom-most layer and show the frame image behind the scene.
 	// Alpha is a property of the video file, so the first frame decides for all of them;
 	// panorama scenes decode a frame per scroll step and should not pay for the check.
-	if (_frameAlpha == kAlphaUnchecked) {
+	if (_frameAlpha == kAlphaUnchecked && !_keepsAlpha) {
 		_frameAlpha = _fullFrame.format.aBits() && _fullFrame.rawSurface().detectAlpha() != Graphics::ALPHA_OPAQUE ?
 			kAlphaNeedsFlattening : kAlphaOpaque;
 	}

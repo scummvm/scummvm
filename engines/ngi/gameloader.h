@@ -62,16 +62,16 @@ class Sc2 : public CObject {
 
 typedef Common::Array<Sc2> Sc2Array;
 
-struct PreloadItem {
+struct WinPreloadItem {
 	int preloadId1;
 	int preloadId2;
 	int sceneId;
 	int param;
 };
 
-bool preloadCallback(PreloadItem &pre, int flag);
+bool preloadCallback(WinPreloadItem &pre, int flag);
 
-class PreloadItems : public Common::Array<PreloadItem>, public CObject {
+class PreloadItems : public Common::Array<WinPreloadItem>, public CObject {
  public:
 	bool load(MfcArchive &file) override;
 };
@@ -92,25 +92,30 @@ class GameLoader : public CObject {
 
 	bool load(MfcArchive &file) override;
 	bool loadScene(int sceneId);
-	/** The steps of CGame::Create and of the splash controller; loadXML runs them in a row */
-	Common::Error openProject(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height);
-	void createContent();
-	Common::Error createControllers(const SceneTag *start, SplashScreenController *splash);
-	Common::Error loadXML(const Common::Path &projectPath, const SceneTag *&start, int &width, int &height);
+	/** The steps of CGame::Create and of the splash controller */
+	Common::Error openProject(const Common::Path &projectPath, int &width, int &height);
+	Common::Error createContent();
+	Common::Error createControllers(SplashScreenController *splash);
+	/** CGame::OnShow (FCE28), called by createControllers */
+	Common::Error onShow();
 	bool setScene(int sceneId, int entranceId);
 	bool preloadScene(int sceneId, int entranceId);
 	bool unloadScene(int sceneId);
 
-	void addPreloadItem(const PreloadItem &item);
+	void addPreloadItem(const WinPreloadItem &item);
 
 	bool updateContent(int counterdiff);
 
 	int getSceneTagBySceneId(int sceneId, SceneTag **st);
+	/** GameLoader_getSc2BySceneId (4472C0): the record of the scene, null without one */
+	Sc2 *getSc2BySceneId(int sceneId);
 	void applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo);
 	void saveScenePicAniInfos(int sceneId);
 	PicAniInfoList savePicAniInfos(Scene *sc, int flag1, int flag2);
 
 	bool readSavegame(const char *fname);
+	/** The savegame from a stream (the test mode: the Event Recorder serves recorded saves only) */
+	bool readSavegame(Common::SeekableReadStream &stream);
 	bool writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave = false);
 
 	void addVar(GameVar *var, GameVar *subvar);
@@ -123,7 +128,7 @@ class GameLoader : public CObject {
 	Inventory2 _inventory;
 	Sc2Array _sc2array;
 	void *_sceneSwitcher;
-	bool (*_preloadCallback)(PreloadItem &pre, int flag);
+	bool (*_preloadCallback)(WinPreloadItem &pre, int flag);
 	void (*_savegameCallback)(MfcArchive *archive, bool mode);
 	int16 _field_F8;
 	int16 _heroId;

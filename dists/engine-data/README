@@ -70,8 +70,8 @@ helpdialog.zip:
 This file contains images for Help Dialog.
 
 hollywood.dat:
-This ZIP archive contains Runaway's interface and object names, compiled from
-engines/hollywood/runaway/po/*.po, and is required for all Runaway releases.
+All Runaway releases require this ZIP archive. It contains Runaway's interface
+and object names compiled from engines/hollywood/runaway/runaway1/po/*.po.
 It also contains the Hollywood Monsters English fan translation and
 translated image overlays by Nikos Daskos (ShinjiGR), used with permission.
 The Monsters text catalog is compiled from engines/hollywood/monsters/po/*.po.

@@ -51,6 +51,11 @@
 #include "ultima/ultima4/ultima4.h"
 #include "ultima/ultima4/metaengine.h"
 #endif
+#ifdef ENABLE_ULTIMA5
+#include "ultima/ultima5/ultima5.h"
+#include "ultima/ultima5/metaengine.h"
+#undef _G
+#endif
 #ifdef ENABLE_ULTIMA6
 #include "ultima/nuvie/metaengine.h"
 #include "ultima/nuvie/nuvie.h"
@@ -230,6 +235,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 		}
 	},
 	{
+		GAMEOPTION_ULTIMA5_UPGRADE_MUSIC,
+		{
+			_s("Play Upgrade music"),
+			_s("Plays the music that the Ultima V Upgrade adds to the game"),
+			"upgrade_music",
+			true,
+			0,
+			0
+		}
+	},
+	{
 		GAMEOPTION_ULTIMA3_MIDI_MUSIC,
 		{
 			_s("Play MIDI music"),
@@ -331,6 +347,13 @@ GUI::OptionsContainerWidget *UltimaMetaEngine::buildEngineOptionsWidget(GUI::Gui
 			enhanced ? Ultima::Ultima2::Data::RENDER_EGA : Ultima::Ultima2::Data::RENDER_CGA);
 	}
 #endif
+#ifdef ENABLE_ULTIMA5
+	if (getGameId(target) == "ultima5") {
+		return new Ultima::Shared::GraphicsOptionsWidget(boss, name, target,
+			Ultima::Ultima5::Data::RENDER_MODE_LABELS, Ultima::Ultima5::Data::RENDER_MODE_COUNT,
+			getExtraGuiOptions(target), false, Ultima::Ultima5::Data::RENDER_EGA);
+	}
+#endif
 #ifdef ENABLE_ULTIMA3
 	if (getGameId(target) == "ultima3" || getGameId(target) == "ultima3_enh") {
 		// The enhanced version starts off with all the options on, and the best graphics
@@ -376,6 +399,11 @@ Common::Error UltimaMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 #ifdef ENABLE_ULTIMA4
 	case Ultima::GAME_ULTIMA4:
 		*engine = new Ultima::Ultima4::Ultima4Engine(syst, gd);
+		break;
+#endif
+#ifdef ENABLE_ULTIMA5
+	case Ultima::GAME_ULTIMA5:
+		*engine = new Ultima::Ultima5::Ultima5Engine(syst, gd);
 		break;
 #endif
 #ifdef ENABLE_ULTIMA6
@@ -433,7 +461,7 @@ SaveStateDescriptor UltimaMetaEngine::querySaveMetaInfos(const char *target, int
 }
 
 Common::KeymapArray UltimaMetaEngine::initKeymaps(const char *target) const {
-#if defined(ENABLE_AKALABETH) || defined(ENABLE_ULTIMA1) || defined(ENABLE_ULTIMA2) || defined(ENABLE_ULTIMA4) || defined(ENABLE_ULTIMA6) || defined(ENABLE_ULTIMA8)
+#if defined(ENABLE_AKALABETH) || defined(ENABLE_ULTIMA1) || defined(ENABLE_ULTIMA2) || defined(ENABLE_ULTIMA3) || defined(ENABLE_ULTIMA4) || defined(ENABLE_ULTIMA5) || defined(ENABLE_ULTIMA6) || defined(ENABLE_ULTIMA8)
 	const Common::String gameId = getGameId(target);
 #endif
 
@@ -456,6 +484,10 @@ Common::KeymapArray UltimaMetaEngine::initKeymaps(const char *target) const {
 #ifdef ENABLE_ULTIMA4
 	if (gameId == "ultima4" || gameId == "ultima4_enh")
 		return Ultima::Ultima4::MetaEngine::initKeymaps();
+#endif
+#ifdef ENABLE_ULTIMA5
+	if (gameId == "ultima5")
+		return Ultima::Ultima5::MetaEngine::initKeymaps();
 #endif
 #ifdef ENABLE_ULTIMA6
 	if (gameId == "ultima6" || gameId == "ultima6_enh"

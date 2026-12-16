@@ -6,6 +6,8 @@ deps/
 scummvm.zip
 scummvm_libretro.*
 config.mk.engines.lite
+config.h.engines
+config.mk.engines
 shared_modules.mk
 script.mri
 ScummVM.dat

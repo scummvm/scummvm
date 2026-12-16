@@ -51,7 +51,7 @@ void CinemaViewer::showPlayback() {
 	_releaseAction = 0;
 	_page = kPlayback;
 	_entry = 0;
-	_captionSize = 12;
+	_captionBackingRect = Common::Rect();
 	_playlistEndTime = 0;
 	_canvas.clear(0);
 	present();
@@ -88,7 +88,7 @@ bool CinemaViewer::startMovie() {
 		return false;
 	}
 	_video->setOutputPixelFormat(_canvas.format);
-	loadCaptions(movie.number);
+	loadCaptions(movie.number, movie.disc);
 	drawControls();
 	_video->start();
 	syncMoviePause();
@@ -171,35 +171,45 @@ void CinemaViewer::drawControls() {
 }
 
 void CinemaViewer::clearCaptions() {
-	const Common::Point movie = movieOrigin();
-	const int width = 18 * _captionSize;
-	const int x = movie.x + (400 - width) / 2;
-	const Common::Rect area(x, movie.y + 208, x + width, movie.y + 208 + 2 * (_captionSize + 2) + 4);
+	if (_captionBackingRect.isEmpty())
+		return;
+	const Common::Rect area = _captionBackingRect;
 	if (_backgroundIndex)
 		_canvas.blitFrom(_background, area, Common::Point(area.left, area.top));
 	else
 		_canvas.fillRect(area, _canvas.format.RGBToColor(0, 0, 0));
+	_captionBackingRect = Common::Rect();
 }
 
-void CinemaViewer::drawCaptions() {
-	if (!_video || _nextCaption >= _captions.size())
-		return;
-	const int frame = static_cast<int>(_video->getTime() * 15 / 1000) - 1;
-	if (_captions[_nextCaption].frame > frame)
-		return;
-	clearCaptions();
-	const int lineStep = _captionSize + 2;
-	_captionSize = 14;
-	const Caption &caption = _captions[_nextCaption++];
-	const Graphics::Font *font = _captionFont ? _captionFont.get() : _engine._captionTextFont;
-	if (!font)
-		return;
+bool CinemaViewer::drawCaptions() {
+	if (!_video)
+		return false;
+	Common::U32String text;
+	if (_srtLoaded) {
+		if (!_srt.update(_video->getTime(), text))
+			return false;
+		clearCaptions();
+	} else {
+		if (_nextCaption >= _captions.size())
+			return false;
+		if (_video->getCurFrame() < _captions[_nextCaption].frame)
+			return false;
+		clearCaptions();
+		const Caption &caption = _captions[_nextCaption++];
+		text = caption.lines[0];
+		if (!caption.lines[1].empty()) {
+			text += '\n';
+			text += caption.lines[1];
+		}
+	}
+	if (text.empty())
+		return true;
 	const Common::Point movie = movieOrigin();
-	const int left = movie.x + (400 - 252) / 2 - 1;
-	const int top = movie.y + 210 + 14 - 1 - font->getFontAscent();
-	const uint32 color = _canvas.format.RGBToColor(255, 255, 255);
-	font->drawString(&_canvas, caption.lines[0], left, top, 252, color, Graphics::kTextAlignCenter);
-	font->drawString(&_canvas, caption.lines[1], left, top + lineStep, 252, color, Graphics::kTextAlignCenter);
+	const int left = movie.x + (400 - 336) / 2;
+	const int top = movie.y + 208;
+	const Common::Rect rect(left, top, left + 336, top + 40);
+	_captionBackingRect = _engine.drawCaption(_canvas, Common::String(), text, rect, _srtLoaded, true);
+	return true;
 }
 
 void CinemaViewer::updatePlayback() {
@@ -224,9 +234,8 @@ void CinemaViewer::updatePlayback() {
 			changed = true;
 		}
 	}
-	const uint previousCaption = _nextCaption;
-	drawCaptions();
-	if (changed || previousCaption != _nextCaption)
+	const bool captionChanged = drawCaptions();
+	if (changed || captionChanged)
 		present();
 }
 

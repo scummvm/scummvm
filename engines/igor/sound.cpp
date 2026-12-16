@@ -140,8 +140,8 @@ void IgorEngine::playMusic(int num, bool restart) {
 		}
 	} else {
 		g_system->getAudioCDManager()->stop();
-		// the first CD track is the data track: music number N is CD track N + 1
-		g_system->getAudioCDManager()->play(num + 1, -1, 0, 0);
+		if (num != 0)
+			g_system->getAudioCDManager()->play(num, -1, 0, 0);
 	}
 }
 

@@ -38,25 +38,25 @@ namespace NGI {
 bool sceneHandler23_testCalendar() {
 	int cal0, cal1, cal2, cal3;
 
-	if (g_vars->scene23_calend0->_movement)
-		cal0 = g_vars->scene23_calend0->_movement->_nextStatic->_staticsId;
+	if (g_vars->scene23_calend0->currMovement())
+		cal0 = g_vars->scene23_calend0->currMovement()->_nextStatic->_id;
 	else
-		cal0 = g_vars->scene23_calend0->_statics->_staticsId;
+		cal0 = g_vars->scene23_calend0->currStatics()->_id;
 
-	if (g_vars->scene23_calend1->_movement)
-		cal1 = g_vars->scene23_calend1->_movement->_nextStatic->_staticsId;
+	if (g_vars->scene23_calend1->currMovement())
+		cal1 = g_vars->scene23_calend1->currMovement()->_nextStatic->_id;
 	else
-		cal1 = g_vars->scene23_calend1->_statics->_staticsId;
+		cal1 = g_vars->scene23_calend1->currStatics()->_id;
 
-	if (g_vars->scene23_calend2->_movement)
-		cal2 = g_vars->scene23_calend2->_movement->_nextStatic->_staticsId;
+	if (g_vars->scene23_calend2->currMovement())
+		cal2 = g_vars->scene23_calend2->currMovement()->_nextStatic->_id;
 	else
-		cal2 = g_vars->scene23_calend2->_statics->_staticsId;
+		cal2 = g_vars->scene23_calend2->currStatics()->_id;
 
-	if (g_vars->scene23_calend3->_movement)
-		cal3 = g_vars->scene23_calend3->_movement->_nextStatic->_staticsId;
+	if (g_vars->scene23_calend3->currMovement())
+		cal3 = g_vars->scene23_calend3->currMovement()->_nextStatic->_id;
 	else
-		cal3 = g_vars->scene23_calend3->_statics->_staticsId;
+		cal3 = g_vars->scene23_calend3->currStatics()->_id;
 
 	return (cal0 == ST_CND_1 && cal1 == ST_CND_4 && cal2 == ST_CND_0 && cal3 == ST_CND_2 && (g_vars->scene23_giraffee->_flags & 4));
 }
@@ -69,8 +69,8 @@ void scene23_initScene(Scene *sc) {
 	g_vars->scene23_topReached = false;
 	g_vars->scene23_isOnStool = false;
 	g_vars->scene23_someVar = 0;
-	g_vars->scene23_giraffeTop = sc->findAniObjectById(ANI_GIRAFFE_TOP, -1);
-	g_vars->scene23_giraffee = sc->findAniObjectById(ANI_GIRAFFEE, -1);
+	g_vars->scene23_giraffeTop = sc->findAniObjectByCopy(ANI_GIRAFFE_TOP);
+	g_vars->scene23_giraffee = sc->findAniObjectByCopy(ANI_GIRAFFEE);
 
 	g_ngi->_floaters->init(g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_23"));
 
@@ -85,7 +85,7 @@ void scene23_initScene(Scene *sc) {
 		sc->findPictureObjectById(PIC_SC23_BTN3, 0)->_flags |= 4;
 		sc->findPictureObjectById(PIC_SC23_BTN4, 0)->_flags |= 4;
 
-		if (g_vars->scene23_giraffee->_statics->_staticsId == ST_GRFG_EMPTY || !(g_vars->scene23_giraffee->_flags & 4)) {
+		if (g_vars->scene23_giraffee->currStatics()->_id == ST_GRFG_EMPTY || !(g_vars->scene23_giraffee->_flags & 4)) {
 			g_vars->scene23_giraffee->setStatic(ST_GRFG_BALD);
 			g_vars->scene23_giraffee->_flags |= 4;
 		}
@@ -94,7 +94,7 @@ void scene23_initScene(Scene *sc) {
 		g_vars->scene23_calend2->show1(-1, -1, -1, 0);
 		g_vars->scene23_calend3->show1(-1, -1, -1, 0);
 
-		sc->findAniObjectById(ANI_LUK23_U, -1)->setStatic(ST_LUK23U_OPEN);
+		sc->findAniObjectByCopy(ANI_LUK23_U)->setStatic(ST_LUK23U_OPEN);
 	} else {
 		sc->findPictureObjectById(PIC_SC23_BOXOPEN, 0)->_flags &= 0xFFFB;
 		sc->findPictureObjectById(PIC_SC23_BOXCLOSED, 0)->_flags |= 4;
@@ -109,7 +109,7 @@ void scene23_initScene(Scene *sc) {
 		g_vars->scene23_calend2->hide();
 		g_vars->scene23_calend3->hide();
 
-		sc->findAniObjectById(ANI_LUK23_U, -1)->setStatic(ST_LUK23U_CLOSED);
+		sc->findAniObjectByCopy(ANI_LUK23_U)->setStatic(ST_LUK23U_CLOSED);
 
 		g_ngi->_floaters->addFly(sc, 600, 90, 0, 0);
 	}
@@ -129,21 +129,21 @@ void scene23_initScene(Scene *sc) {
 				g_vars->scene23_giraffeTop->setPos(618, 350);
 
 			if (sceneHandler23_testCalendar())
-				g_vars->scene23_calend1->_statics = g_vars->scene23_calend1->getStatic(ST_CND_5);
+				g_vars->scene23_calend1->setCurStatics(g_vars->scene23_calend1->getStatic(ST_CND_5));
 		}
 
-		sc->findAniObjectById(ANI_LUK23_D, -1)->setStatic(ST_LUK23_OPEN);
+		sc->findAniObjectByCopy(ANI_LUK23_D)->setStatic(ST_LUK23_OPEN);
 
 		if (g_ngi->getStateId(sO_Lever_23) == g_ngi->getStateValue(sO_Lever_23, sO_Taken))
-			sc->findAniObjectById(ANI_INV_LEVERHANDLE, -1)->hide();
+			sc->findAniObjectByCopy(ANI_INV_LEVERHANDLE)->hide();
 
-		sc->findAniObjectById(ANI_HANDLE23, -1)->hide();
+		sc->findAniObjectByCopy(ANI_HANDLE23)->hide();
 	} else {
 		g_vars->scene23_giraffeTop->hide();
 
-		sc->findAniObjectById(ANI_LUK23_D, -1)->setStatic(ST_LUK23_WHANDLE2);
+		sc->findAniObjectByCopy(ANI_LUK23_D)->setStatic(ST_LUK23_WHANDLE2);
 
-		sc->findAniObjectById(ANI_INV_LEVERHANDLE, -1)->hide();
+		sc->findAniObjectByCopy(ANI_INV_LEVERHANDLE)->hide();
 	}
 
 	g_ngi->_currentScene = oldsc;
@@ -163,7 +163,7 @@ int scene23_updateCursor() {
 		if (g_vars->scene23_topReached)
 			return g_ngi->_cursorId;
 
-		g_ngi->_cursorId = getGameLoaderInventory()->getSelectedItemId() ? PIC_CSR_GOU : PIC_CSR_ITN; // FIXME check
+		g_ngi->_cursorId = getGameLoaderInventory()->getSelectedItemId() ? PIC_CSR_DEFAULT_INV : PIC_CSR_GOU;
 	}
 
 	if (g_ngi->_objectIdAtCursor == PIC_SC23_BTN1 || g_ngi->_objectIdAtCursor == PIC_SC23_BTN2
@@ -179,7 +179,7 @@ void sceneHandler23_showStool() {
 }
 
 void sceneHandler23_hideStool() {
-	g_ngi->_currentScene->findAniObjectById(ANI_TABURETTE, -1)->hide();
+	g_ngi->_currentScene->findAniObjectByCopy(ANI_TABURETTE)->hide();
 }
 
 void sceneHandler23_startKiss() {
@@ -190,7 +190,7 @@ void sceneHandler23_startKiss() {
 void sceneHandler23_spinWheel1() {
 	int mv = 0;
 
-	switch (g_vars->scene23_calend0->_statics->_staticsId) {
+	switch (g_vars->scene23_calend0->currStatics()->_id) {
 	case ST_CND_0:
 		mv = MV_CND_0_1;
 		break;
@@ -222,7 +222,7 @@ void sceneHandler23_spinWheel1() {
 void sceneHandler23_spinWheel2and4(AniObject *ani) {
 	int mv = 0;
 
-	switch (ani->_statics->_staticsId) {
+	switch (ani->currStatics()->_id) {
 	case ST_CND_0:
 		mv = MV_CND_0_1;
 		break;
@@ -275,9 +275,9 @@ void sceneHandler23_spinWheel2and4(AniObject *ani) {
 }
 
 void sceneHandler23_spinWheel3() {
-	if (g_vars->scene23_calend2->_statics->_staticsId == ST_CND_0) {
+	if (g_vars->scene23_calend2->currStatics()->_id == ST_CND_0) {
 		g_vars->scene23_calend2->startMovement(MV_CND_0_1, 0, -1);
-	} else if (g_vars->scene23_calend2->_statics->_staticsId == ST_CND_1) {
+	} else if (g_vars->scene23_calend2->currStatics()->_id == ST_CND_1) {
 		g_vars->scene23_calend2->setStatic(ST_CND_9);
 		g_vars->scene23_calend2->startMovement(MV_CND_9_0, 0, -1);
 	}
@@ -291,8 +291,8 @@ void sceneHandler23_pushButton(Command *cmd) {
 		if (!g_vars->scene23_topReached) {
 			if (g_ngi->_aniMan->pivotX() != 405 || g_ngi->_aniMan->pivotY() != 220) {
 				if (g_ngi->_aniMan->pivotX() != 276 || g_ngi->_aniMan->pivotY() != 438
-					|| g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_RIGHT) {
-					if (g_ngi->_msgX == 276 && g_ngi->_msgY == 438 )
+					|| g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_id != ST_MAN_RIGHT) {
+					if (g_ngi->_msgX == 276 && g_ngi->_msgY == 438)
 						return;
 
 					MessageQueue *mq = getCurrSceneSc2MotionController()->startMove(g_ngi->_aniMan, 276, 438, 1, ST_MAN_RIGHT);
@@ -317,7 +317,7 @@ void sceneHandler23_pushButton(Command *cmd) {
 			}
 		}
 
-		if (!g_ngi->_aniMan->_movement && g_ngi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER) {
+		if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_id == ST_MAN_STANDLADDER) {
 			int mv = 0;
 
 			switch (cmd->_messageNum) {
@@ -374,7 +374,7 @@ void sceneHandler23_sendClick(AniObject *ani) {
 }
 
 void sceneHandler23_checkReachingTop() {
-	if (g_ngi->_aniMan->_movement || g_ngi->_aniMan->_statics->_staticsId != ST_MAN_STANDLADDER
+	if (g_ngi->_aniMan->currMovement() || g_ngi->_aniMan->currStatics()->_id != ST_MAN_STANDLADDER
 		|| g_ngi->_aniMan->pivotX() != 405 || g_ngi->_aniMan->pivotY() != 220)
 		g_vars->scene23_topReached = false;
 	else
@@ -382,7 +382,7 @@ void sceneHandler23_checkReachingTop() {
 }
 
 void sceneHandler23_exitCalendar() {
-	if (!g_ngi->_aniMan->_movement && g_ngi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
+	if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_id == ST_MAN_STANDLADDER
 		&& !g_ngi->_aniMan->getMessageQueue() && !(g_ngi->_aniMan->_flags & 0x100)) {
 		runQueue(QU_SC23_FROMCALENDAREXIT, 1);
 		g_vars->scene23_someVar = 2;
@@ -390,7 +390,7 @@ void sceneHandler23_exitCalendar() {
 }
 
 void sceneHandler23_fromCalendar(Command *cmd) {
-	if (!g_ngi->_aniMan->_movement && g_ngi->_aniMan->_statics->_staticsId == ST_MAN_STANDLADDER
+	if (!g_ngi->_aniMan->currMovement() && g_ngi->_aniMan->currStatics()->_id == ST_MAN_STANDLADDER
 		&& !g_ngi->_aniMan->getMessageQueue() && !(g_ngi->_aniMan->_flags & 0x100)) {
 		MessageQueue *mq = new MessageQueue(g_ngi->_currentScene->findMessageQueue(QU_SC23_FROMCALENDAR), 0, 0);
 

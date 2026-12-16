@@ -43,7 +43,6 @@ public:
 	bool canShowHelp() override;
 	void skipArcade() override;
 	void checkTutorial() override;
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	void onHide() override;
 	int getCursorType(float x, float y) override;
@@ -83,7 +82,7 @@ public:
 	void readSettingsXml();
 
 private:
-	friend class Sc27SettingsParser;
+	friend struct XmlCheck;
 
 	/** _SC27_BET (56 bytes): a bat flying over the floor, the numbers are doubles */
 	struct Bet {

@@ -51,21 +51,17 @@ Sc24Controller::~Sc24Controller() {
 // CSc24Controller::OnShow (184800)
 void Sc24Controller::onShow() {
 	FPController::onShow();
-	if (controllerRunsSceneLogic()) {
-		g_ngi->_help->setChapter(7);
-		g_ngi->_chapterManager->setActiveChapter(7);
-		if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
-			g_ngi->_taskManager->activateTask("FULL_RELEASE_POOL_SC24");
-			g_ngi->_chapterManager->showChapterDialog("CHAPTER_7", true);
-		}
-		g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	g_ngi->_help->setChapter(7);
+	g_ngi->_chapterManager->setActiveChapter(7);
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId)) {
+		g_ngi->_taskManager->activateTask("FULL_RELEASE_POOL_SC24");
+		g_ngi->_chapterManager->showChapterDialog("CHAPTER_7", true);
 	}
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
 	_marginY = 200;
 	_marginX = 300;
 	_offsetY = 300;
 	_offsetX = 400;
-	if (!controllerRunsSceneLogic())
-		return;
 
 	_water = _scene->findAniObjectById(ANI_WATER24, 0);
 	_jet = _scene->findAniObjectById(ANI_JET24, 0);
@@ -96,19 +92,19 @@ void Sc24Controller::onShow() {
 	}
 	BehaviorController *behavior = _scene->_behaviorController.get();
 	if (isState(sO_Pool, sO_Overflowed)) {
-		behavior->enableAllQueuesForAni(_drop, 0);
+		behavior->enableAllQueuesForAni(_drop->getKey(), 0);
 	} else if (isState(sO_Pool, sO_Full)) {
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOFLOOR)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER)->setEnabled(true);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER2)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOFLOOR)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER2)->setEnabled(false);
 	} else if (isState(sO_Pool, sO_HalfFull)) {
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOFLOOR)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER2)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOFLOOR)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER2)->setEnabled(true);
 	} else {
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOFLOOR)->setEnabled(true);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER)->setEnabled(false);
-		behavior->getAniQueue(_drop->_id, QU_DRP24_TOWATER2)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOFLOOR)->setEnabled(true);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER)->setEnabled(false);
+		behavior->getAniQueue(_drop->getKey(), QU_DRP24_TOWATER2)->setEnabled(false);
 	}
 	if (_scene->_currentEntranceId == 0)
 		onMessage("MSG_SC24_START_SOUND", "", nullptr);
@@ -122,24 +118,18 @@ int Sc24Controller::getCursorType(float x, float y) {
 // CSc24Controller::OnUpdate (184D18)
 void Sc24Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
-	if (!controllerRunsSceneLogic())
-		return;
-	if (_poolFilled && !_water->_movement) {
+	if (_poolFilled && !_water->currMovement()) {
 		if (_waterLowers)
 			_water->startMovement(MV_WTR24_FLOWLOWER, 0, -1);
 		else
 			_water->startMovement(MV_WTR24_FLOW, 0, -1);
 	}
-	if (_jetFlows && !_jet->_movement)
+	if (_jetFlows && !_jet->currMovement())
 		_jet->startMovement(MV_JET24_FLOW, 0, -1);
 }
 
 // CSc24Controller::OnMessage (184DAC)
 void Sc24Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
-	if (!controllerRunsSceneLogic()) {
-		FPController::onMessage(message, param, queue);
-		return;
-	}
 	if (message == "MSG_SC24_START_SOUND") {
 		if (isState(sO_Pool, sO_Overflowed))
 			g_ngi->playSound(SND_24_007, 1);

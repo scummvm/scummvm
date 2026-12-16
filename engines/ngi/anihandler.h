@@ -36,7 +36,7 @@ struct MGMSubItem {
 	int staticsIndex;
 	int movementCount;
 	int frameCount;
-	/** CAniHandler: +16, +20, the sum of the center displacements of the way (floats from 201509) */
+	/** CAniHandler: +16, +20, the sum of the center displacements of the way (floats from 201501) */
 	float x;
 	float y;
 
@@ -67,7 +67,8 @@ struct MakeQueueStruct {
 	int staticsId1;
 	int staticsId2;
 	int movementId;
-	int cycleCount;
+	/** +16: a float in the original, read as an int */
+	float cycleCount;
 	float x1;
 	float y1;
 	int destZ;
@@ -118,12 +119,14 @@ public:
 	/** CAniHandler::GetNumCycles (1A816E) */
 	Vector2 getNumCyclesF(Movement *mov, float x, float y, int *mult, int *len, bool flag, bool mirror);
 	ExCommand2 *createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len);
-	/** CAniHandler::CreateCommand (1A8410): START_SLIDING with one step vector (>= 201509) */
+	/** CAniHandler::CreateCommand (1A8410): START_SLIDING with one step vector (>= 201501) */
 	Command *createCommand(Movement *mov, bool mirror, int aniId, float stepX, float stepY, int stopFrame);
-	/** CAniHandler::MakeRunQueue (1A8874), run by makeRunQueue from 201509 on */
+	/** CAniHandler::MakeRunQueue (1A8874), run by makeRunQueue from 201501 on */
 	MessageQueue *makeRunQueueAndroid(MakeQueueStruct *mkQueue);
 	MessageQueue *newQueue();
 	MessageQueue *makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, Common::Point **pointArr);
+	/** CAniHandler::MakeQueue (1A8548), run by makeQueue from 201509; pointArr: a step per phase */
+	MessageQueue *makeQueueAndroid(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, const Vector2 *pointArr);
 	int getFramesCount(int idx, int subIdx, int subOffset, int flag);
 	int getNumMovements(int objectId, int idx1, int idx2);
 };

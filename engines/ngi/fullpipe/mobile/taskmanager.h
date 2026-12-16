@@ -23,10 +23,14 @@
 #define NGI_TASKMANAGER_H
 
 #include "common/array.h"
+#include "common/hash-str.h"
 #include "common/hashmap.h"
 #include "common/path.h"
+#include "common/ptr.h"
 #include "common/str.h"
 #include "common/str-array.h"
+
+#include "ngi/gobject.h"
 
 namespace Common {
 class Serializer;
@@ -34,21 +38,30 @@ class Serializer;
 
 namespace NGI {
 
+class HyperText;
 class ObjectIdList;
+class XmlNode;
 
 // The task list of 2015 (CTask, CTaskManager, data/tasks.xml): tasks, hints and the hint timer.
-// Texts (CHyperText) and the notebook (CNotebookController) are not ported yet, see the warnings
+
+/** CHintUpgrade of CTaskManager::SetUpgrade (159398): the bought hint timer */
+enum HintUpgrade {
+	kHintUpgradeNone = 0,
+	kHintUpgradeLevel1 = 1, // 15 minutes
+	kHintUpgradeLevel2 = 2, // 5 minutes
+	kHintUpgradeNotStored = 3
+};
 
 // CTask::HINT
 struct TaskHint {
-	Common::String text;		// text id (STR_...), the original builds a CHyperText from it
+	HyperText *text = nullptr; // +0: deleted by CTask::~CTask
 	Common::StringArray itemFind, itemUsed;
 	bool showing = false;
 	bool blocked = false;
 	bool enabled = true;
 };
 
-// CScene::Message to the notebook scene (CNotebookController::OnMessage)
+// CScene::Message to the notebook scene (SC_NOTEBOOK)
 void notifyNotebook(const char *message, const Common::String &param = Common::String());
 
 class Task {
@@ -61,26 +74,41 @@ public:
 		kStateClosed = 3
 	};
 
+	/** CTask::CTask (15E47C) */
+	Task();
+	/** CTask::~CTask (15E9E4): deletes the texts */
+	~Task();
+	Task(const Task &) = delete;
+	Task &operator=(const Task &) = delete;
+
 	Common::String _id;
 	int _state = kStateInactive;
 	int _enableChapter = 0;
 	int _sceneId = 0;
 	Common::String _title;
-	Common::String _textId;
+	HyperText *_text = nullptr; // +20: text_id with its links
 	Common::String _object, _objectState;
 	int _objectId = 0;
 	int _number = 0;
 	Common::Array<TaskHint> _hints;
 
-	// CTask::LoadParam: reloads the parameters that tasks.xml changes after the first load
-	void loadParam(const Task &source);
+	/** CTask::Init (15EDE8): the attributes of a TASK, every child of it is a hint */
+	bool init(const XmlNode &node, const ObjectIdList &ids);
+	/** CTask::LoadParam (158D3C): what tasks.xml changes on a reload, the hints are reset */
+	void loadParam(const XmlNode &node);
 	void cleanXml() { _number = 0; }
+
+	/** CTask::GetState (158DD0) */
+	int getState() const { return _state; }
 
 	int getNumHints() const { return _hints.size(); }
 	int getAvailableHintNum() const;
 	int getNumHintsShowing() const;
 	int getNumHintsShowing(const Common::String &itemFind, const Common::String &itemUsed) const;
-	const Common::String &getHintText(int index) const;
+	/** CTask::GetText (158DE0) */
+	HyperText *getText() const { return _text; }
+	/** CTask::GetHintText (158E50): null when there is no such hint */
+	HyperText *getHintText(int index) const;
 	bool isHintShowing(int index) const;
 	void showHint(int index);
 	bool isHintBlocked(int index) const;
@@ -90,18 +118,27 @@ public:
 	void enableHint(int index, bool enable);
 
 	void setState(int newState);
+	/** CTask::GetXmlData (158B20), SetXmlData (158C98) */
+	void getXmlData(Common::String &text) const;
+	void setXmlData(const XmlNode &node);
 	void syncGame(Common::Serializer &s);
 };
 
-class TaskManager {
+class TaskManager : public GObject {
+	friend struct XmlCheck;
+
 public:
 	TaskManager();
-	~TaskManager();
+	~TaskManager() override;
 
 	// CTaskManager::Init: loads tasks.xml, known tasks are reloaded, not duplicated
 	bool init(const Common::Path &path, const ObjectIdList &objectIds);
 	void clear();
-	void cleanXml();
+	void cleanXml() override;
+	/** CTaskManager::GetSavePath (15BBC8), GetXmlData (159854), SetXmlData (15FC00) */
+	Common::String getSavePath(bool temp) override;
+	void getXmlData(Common::String &text) override;
+	void setXmlData(const XmlNode &node) override;
 
 	uint getNumTasks() const { return _tasks.size(); }
 	Task *getTask(uint index) const;
@@ -131,8 +168,8 @@ public:
 	int getBonuses() const { return _bonuses; }
 	void setBonuses(int bonuses) { _bonuses = bonuses; }
 
-	int getUpgrade() const { return _upgrade; }
-	void setUpgrade(int upgrade);
+	HintUpgrade getUpgrade() const { return _upgrade; }
+	void setUpgrade(HintUpgrade upgrade);
 
 	void visitScene(int sceneId);
 	bool isSceneVisited(int sceneId) const;
@@ -154,10 +191,10 @@ private:
 	int _timer = -1;
 	int _curTime = 2700000; // 45 minutes
 	int64 _waitTime = -1;
-	int _upgrade = 0;
+	HintUpgrade _upgrade = kHintUpgradeNone;
 	int _bonuses = 5;
 
-	uint32 getSystemTimeMs() const;
+	int64 getSystemTimeMs() const;
 };
 
 } // End of namespace NGI

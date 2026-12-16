@@ -26,6 +26,8 @@ namespace NGI {
 
 /** A polled platform service (PP_FB_isConnected ...): none exists, the answer is false */
 bool platformQuery(const char *name);
+/** PP_GetSystemMetrics(3): the screen DPI; none here, 132 is the default of CFPController */
+int platformScreenDpi();
 /** A platform feature behind a button (achievements, links, store): "Not implemented" */
 void showNotImplemented(const char *feature);
 

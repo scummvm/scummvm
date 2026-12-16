@@ -72,7 +72,7 @@ void Intro::draw() {
 		s.writeString(Common::Point(0,  8), "items is displayed while in the town.");
 		s.writeString(Common::Point(0, 10), "The Game is started in a town somewhere");
 		s.writeString(Common::Point(0, 12), "on the 20x20 map");
-		s.writeString(Common::Point(20, 14), "Fighters and Magi", Graphics::kTextAlignCenter);
+		s.writeString(Common::Point(20, 14), Common::String("Fighters and Magi"), Graphics::kTextAlignCenter);
 		s.writeString(Common::Point(0, 16), "     The disadvantage of being a");
 		s.writeString(Common::Point(0, 18), "fighter is the lack of the ability to");
 		s.writeString(Common::Point(0, 20), "control the magic amulet, whereas magi");
@@ -108,7 +108,7 @@ void Intro::draw() {
 		break;
 	}
 
-	s.writeString(Common::Point(20, (_page == 4) ? 18 : 24), "Press any Key to Continue",
+	s.writeString(Common::Point(20, (_page == 4) ? 18 : 24), Common::String("Press any Key to Continue"),
 		Graphics::kTextAlignCenter);
 }
 

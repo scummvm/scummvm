@@ -20,6 +20,7 @@
  */
 
 #include "common/file.h"
+#include "math/utils.h"
 
 #include "freescape/freescape.h"
 #include "freescape/games/castle/castle.h"
@@ -39,6 +40,12 @@ void CastleEngine::initZX() {
 	_soundIndexMenu = 3;
 	_soundIndexStart = 7;
 	_soundIndexAreaChange = 7;
+
+	// The player moves as in the original, in steps or smoothly
+	_cellMovement = new EclipseCellMovement(true, false);
+	// The original's view scales x, y and z by 40, 64 and 32
+	_fieldOfView = 2.0f * Math::rad2deg(atan(32.0f / 40.0f));
+	_viewAspectRatio = 64.0f / 40.0f;
 }
 
 void CastleEngine::loadAssetsZXFullGame() {

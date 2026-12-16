@@ -26,13 +26,12 @@
 
 namespace NGI {
 
-/** CSc21Controller (giraffe, cleaners); sceneHandler21 runs the scene until wired */
+/** CSc21Controller (giraffe, cleaners) */
 class Sc21Controller : public FPController {
 public:
 	explicit Sc21Controller(int sceneId);
 	~Sc21Controller() override;
 
-	bool controllerRunsSceneLogic() const override { return true; }
 	void onShow() override;
 	int getCursorType(float x, float y) override;
 	void onUpdate(uint32 elapsed) override;

@@ -37,14 +37,14 @@
 namespace NGI {
 
 void scene35_initScene(Scene *sc) {
-	g_vars->scene35_hose = sc->findAniObjectById(ANI_HOSE, -1);
-	g_vars->scene35_bellyInflater = sc->findAniObjectById(ANI_PUZODUV, -1);
+	g_vars->scene35_hose = sc->findAniObjectByCopy(ANI_HOSE);
+	g_vars->scene35_bellyInflater = sc->findAniObjectByCopy(ANI_PUZODUV);
 	g_vars->scene35_flowCounter = 0;
 	g_vars->scene35_fliesCounter = 0;
 
 	MovGraphLink *lnk = getSc2MctlCompoundBySceneId(sc->_sceneId)->getGraphLink(sO_CloseThing);
 
-	if (g_vars->scene35_bellyInflater->_statics->_staticsId == ST_PDV_LARGE)
+	if (g_vars->scene35_bellyInflater->currStatics()->_id == ST_PDV_LARGE)
 		lnk->_flags |= 0x20000000;
 	else
 		lnk->_flags &= 0xDFFFFFFF;
@@ -52,9 +52,9 @@ void scene35_initScene(Scene *sc) {
 	int sndId = 0;
 
 	if (g_ngi->getStateId(sO_Valve_35) == g_ngi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
-		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->_statics->_staticsId == ST_HZE_NORM) {
+		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->currStatics()->_id == ST_HZE_NORM) {
 			sndId = SND_35_012;
-		} else if (g_vars->scene35_bellyInflater->_statics->_staticsId == ST_PDV_SMALL) {
+		} else if (g_vars->scene35_bellyInflater->currStatics()->_id == ST_PDV_SMALL) {
 			sndId = SND_35_011;
 		}
 	}
@@ -82,7 +82,7 @@ void sceneHandler35_shrink() {
 
 void sceneHandler35_startFlow() {
 	if (g_ngi->getStateId(sO_Valve_35) == g_ngi->getStateValue(sO_Valve_35, sO_TurnedOn)) {
-		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->_statics->_staticsId == ST_HZE_NORM) {
+		if ((g_vars->scene35_hose->_flags & 4) && g_vars->scene35_hose->currStatics()->_id == ST_HZE_NORM) {
 			g_ngi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_BLINK, 0);
 			g_ngi->_behaviorManager->enableAni(g_vars->scene35_bellyInflater, ST_PDV_SMALL, QU_PDV_SML_TRY, 0);
 
@@ -119,7 +119,7 @@ void sceneHandler35_startFlow() {
 }
 
 void sceneHandler35_genFlies() {
-	AniObject *fly = g_ngi->_currentScene->findAniObjectById(ANI_FLY, -1);
+	AniObject *fly = g_ngi->_currentScene->findAniObjectByCopy(ANI_FLY);
 
 	int xoff = 0;
 	if ((!fly || !(fly->_flags & 4)) && !(g_ngi->_rnd.getRandomNumber(32767) % 30)) {
@@ -247,7 +247,7 @@ int sceneHandler35(Command *cmd) {
 
 		g_vars->scene35_fliesCounter++;
 
-		if (g_vars->scene35_fliesCounter >= 160)
+		if (g_vars->scene35_fliesCounter > 160)
 			sceneHandler35_genFlies();
 
 		g_ngi->_floaters->onUpdate();

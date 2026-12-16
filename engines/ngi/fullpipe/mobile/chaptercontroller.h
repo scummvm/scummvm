@@ -47,16 +47,20 @@ public:
 	void onKeyUp(uint32 key) override;
 	int getCursorType(float x, float y) override { return 6; }
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
+	/** CChapterController::CleanXml (147474): the chapter is forgotten */
+	void cleanXml() override;
 
 private:
+	friend struct XmlCheck;
+
 	/** CChapterController::ReadSettingsXml: CHAPTER_CONTROLLER of chapter.xml */
 	void readSettingsXml();
 	/** CChapterController::TrySkip: everything is shown and the fade out starts */
 	void trySkip();
 
-	BitmapFont _fontFinal; // +12: task_dlg_25.fnt
-	BitmapFont _fontText; // +16: task_dlg_30.fnt
-	BitmapFont _fontTitleRu; // +20: task_dlg_38.fnt
+	const BitmapFont *_fontFinal; // +12: task_dlg_25.fnt
+	const BitmapFont *_fontText; // +16: task_dlg_30.fnt
+	const BitmapFont *_fontTitleRu; // +20: task_dlg_38.fnt
 	Chapter *_chapter = nullptr; // +24
 	Common::String _title; // +28: the shown part of the title
 	Common::String _fullTitle; // +32
@@ -66,10 +70,10 @@ private:
 	int _charCount = 0; // +48
 	bool _titleShown = false; // +52
 	bool _textAppearance = false; // +53
-	int _fadeIn = 1025; // +56
-	int _fadeOut = 1025; // +60
-	int _soundDelay = 4500; // +64
-	int _charDelay = 123; // +68
+	int _fadeIn = 0; // +56
+	int _fadeOut = 0; // +60
+	int _soundDelay = 0; // +64
+	int _charDelay = 0; // +68
 };
 
 } // End of namespace NGI

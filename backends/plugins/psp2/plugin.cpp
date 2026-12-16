@@ -32,10 +32,11 @@
 #include "base/plugins.h"
 #include "backends/plugins/psp2/psp2-plugin.h"
 
-// hacks to make libc work
-extern void *__dso_handle __attribute__((weak));
-
 extern "C" {
+
+// Plugin-local DSO handle, so that __cxa_finalize() in module_stop() only runs
+// this plugin's destructors and not the main executable's.
+void *__dso_handle __attribute__((visibility("hidden"))) = &__dso_handle;
 
 int32 PLUGIN_getVersion();
 int32 PLUGIN_getType();
@@ -82,17 +83,13 @@ static void __libc_fini_array(void) {
 }
 
 int module_stop(SceSize argc, const void *args) {
-	if (&__dso_handle != nullptr) {
-		__cxxabiv1::__cxa_finalize(&__dso_handle);
-	}
+	__cxxabiv1::__cxa_finalize(&__dso_handle);
 	__libc_fini_array();
 	return SCE_KERNEL_STOP_SUCCESS;
 }
 
 int module_exit() {
-	if (&__dso_handle != nullptr) {
-		__cxxabiv1::__cxa_finalize(&__dso_handle);
-	}
+	__cxxabiv1::__cxa_finalize(&__dso_handle);
 	__libc_fini_array();
 	return SCE_KERNEL_STOP_SUCCESS;
 }

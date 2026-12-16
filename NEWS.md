@@ -9,6 +9,13 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Deja Vu II: Lost in Last Vegas.
    - Added support for Uninvited.
    - Added support for The Colony.
+   - Added support for the CD-i version of Cartoon Carnival.
+
+ General:
+   - Improved GUI accessibility.
+
+ AGI:
+   - Added Macintosh B&W render mode.
 
  GRIM:
    - Rewrote iMUSE to match the original, adding 3D speech positioning.
@@ -39,6 +46,10 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Many game-breaking quest bugs corrected.
    - Spell behaviour corrected.
    - Fixed several tavern bugs.
+
+ NGI:
+  - Multiple fixes to the Full Pipe logic and gameplay.
+  - Added support for Android and iOS releases of Full Pipe.
 
  SCUMM:
    - Added optional hotspot highlighting with object names.

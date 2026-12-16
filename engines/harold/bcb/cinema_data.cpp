@@ -93,11 +93,8 @@ bool CinemaViewer::load() {
 	}
 #ifdef USE_FREETYPE2
 	_listFont.reset(Graphics::loadTTFFontFromArchive("NotoSansJP-Regular.otf", 12, Graphics::kTTFSizeModeCharacter));
-	_captionFont.reset(Graphics::loadTTFFontFromArchive("NotoSansJP-Regular.otf", 14, Graphics::kTTFSizeModeCharacter));
 	if (!_listFont)
 		_listFont.reset(Graphics::loadTTFFontFromArchive("VL-Gothic-Regular.ttf", 12, Graphics::kTTFSizeModeCharacter));
-	if (!_captionFont)
-		_captionFont.reset(Graphics::loadTTFFontFromArchive("VL-Gothic-Regular.ttf", 14, Graphics::kTTFSizeModeCharacter));
 #endif
 	return true;
 }
@@ -111,9 +108,12 @@ bool CinemaViewer::loadPlaylist() {
 	return _movies.size() != 0;
 }
 
-void CinemaViewer::loadCaptions(uint movie) {
+void CinemaViewer::loadCaptions(uint movie, int discNumber) {
 	_captions.clear();
 	_nextCaption = 0;
+	_srtLoaded = _engine.loadSrtCaptions(_srt, movie, discNumber);
+	if (_srtLoaded || !_engine._allowNativeCaptions)
+		return;
 	uint32 size = 0;
 	const byte *data = _engine.findAllBinRecordData(Common::String::format("MES%04u.TXT", movie), size);
 	if (!data || !size)

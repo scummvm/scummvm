@@ -32,6 +32,9 @@
 
 namespace NGI {
 
+class HyperText;
+class PictureObject;
+
 class GuiElement;
 class Task;
 
@@ -41,15 +44,17 @@ class Foil {
 public:
 	static const int kPiece = 18;
 
-	// x and y are the origin of the first piece, the size is rounded to whole pieces
-	Foil(int x, int y, int width, int height);
+	// CFoil::CFoil (1512A8): x, y is the first piece, the size is rounded to whole pieces
+	Foil(float x, float y, float width, float height);
 
-	bool hit(Common::Point pos) const;
+	bool hit(float x, float y) const;
 	void refresh(bool covered);
+	// CFoil::Render (150C84)
+	void render() const;
 
-	void onMouseLKeyDown(Common::Point pos);
+	void onMouseLKeyDown(float x, float y);
 	void onMouseLKeyUp() { _scratching = false; }
-	void onMouseMove(Common::Point pos);
+	void onMouseMove(float x, float y);
 
 	float getCleanPercent() const;
 	bool isStart() const { return getCleanPercent() == 0.0f; }
@@ -59,26 +64,35 @@ public:
 	// CFoil::NextPoint(uint): the zigzag; false when nothing is left
 	bool nextPoint(uint32 elapsed);
 
-	int _x;
-	int _y;
-	int _columns;
-	int _rows;
-	Common::Rect _area;
+	PictureObject *_piece = nullptr; // +0
+	PictureObject *_back = nullptr; // +4
+	float _halfWidth = 0.0f; // +8: half of the piece picture
+	float _halfHeight = 0.0f;
+	float _x; // +48
+	float _y;
+	float _columns;
+	float _rows;
+	float _left; // +64: the area that Hit reads
+	float _top;
+	float _right;
+	float _bottom;
 	Common::Array<bool> _covered;
-	Common::Array<int> _angles; // degrees
+	Common::Array<float> _angles; // radians
 
 private:
-	void cleanPoint(int x, int y);
+	void cleanPoint(float x, float y);
 	void nextPoint();
 
 	bool _scratching = false;
-	int _column = 0;
-	int _row = -1;
+	float _column = 0.0f;
+	float _row = -1.0f;
 	int _timer = -410;
 };
 
 /** CNotebookController: SC_NOTEBOOK (0x2715), pushed over the game by CGame::PushScene */
 class Notebook : public ISceneController {
+	friend struct XmlCheck;
+
 public:
 	enum Page { kPageTask = 0, kPageBuy = 1, kPageCatalog = 2 };
 
@@ -97,9 +111,16 @@ public:
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	bool onMouseMove(uint32 id, float x, float y) override;
 	void onKeyUp(uint32 key) override;
+	void cleanXml() override;
 	bool isInventoryRendered() override { return true; }
 	bool isInventoryEnabled() override { return true; }
 
+	/** CNotebookController::OnPurchaseCompleted (159B2C): ApplyPurchase takes it on the next update */
+	void onPurchaseCompleted(const Common::String &productId, bool showInfo);
+	/** CNotebookController::ResetBuyCount (15A5D2) */
+	void resetBuyCount();
+	/** CNotebookController::IsDialogShowing (159B56): the notebook scene is in the scene stack */
+	bool isDialogShowing() const;
 	/** CNotebookController::SetTutorial */
 	void setTutorial(bool tutorial) { _tutorial = tutorial; }
 	/** CNotebookController::CheckTutorial */
@@ -119,11 +140,12 @@ public:
 	void blockHints();
 	void unblockNextHint();
 	void showHint(int index);
+	void setAutoFoil();
 	bool checkAutoFoil() const;
 	bool isTimerShowing() const;
-	bool isFoilHit(Common::Point pos) const;
-	/** CNotebookController::IsBookMarksHit */
-	bool isBookMarksHit(Common::Point pos) const;
+	bool isFoilHit(float x, float y) const;
+	/** CNotebookController::IsBookMarksHit (158FD4) */
+	bool isBookMarksHit(float x, float y) const;
 	void clearHints();
 
 	void updateBookMarks();
@@ -136,16 +158,30 @@ public:
 	int _page = kPageTask;
 	Common::Array<float> _angles; // tilt of the stamp of every closed task, degrees
 	Common::Array<Foil *> _foils; // one per enabled hint
-	Common::Array<int> _foilHints; // the hint index of every foil
+	Common::Array<HyperText *> _foilHints; // TASK_HINT: the text under every foil
 	int _pulse = 0;       // 0 .. 999 ms
 	int _pulseStep = 0;   // flashing of the first hint in steps of a second
 	int _blinkTimer = -1; // flashing of the timer (CNotebookController +100)
 	int _blinkStep = 0;
-	Common::Array<Common::Rect> _bookmarks; // hit areas of the bookmarks (60, 117 + 45 * i)
+	Common::Array<PictureObject *> _bookmarks; // +128: copies of the bookmark pictures, the scene owns them
+
+	/** +16 ... +36 (OnSceneInit); the renderers still look the pictures up by id */
+	PictureObject *_picCheck = nullptr;
+	PictureObject *_picStamp = nullptr;
+	PictureObject *_picScratchText = nullptr;
+	PictureObject *_picScratchAlpha = nullptr;
+	PictureObject *_picBlocked = nullptr;
+	PictureObject *_picLine = nullptr;
+	/** +176, +180 (OnSceneInit) */
+	GuiElement *_textBonus = nullptr;
+	GuiElement *_textBonusCount = nullptr;
 
 private:
 	/** +12: the next tutorial of the notebook, "UNDEF" when there is none */
 	Common::String _tutorialId = "TUTORIAL_USE_TASK";
+	/** +192, +196: the purchase to apply (-1: none); no info dialog when the flag is set */
+	int _purchaseNum = -1;
+	bool _showPurchaseInfo = false;
 	/** +112 (SetTutorial) */
 	bool _tutorial = false;
 	bool _pressed = false;
@@ -154,30 +190,35 @@ private:
 	int _pulseWait = 0;
 
 	void removeFoil(uint32 elapsed);
+	void clearBookmarks();
+	// helpers of the original's CGuiManager::GetElement calls
 	void setElementVisible(const char *id, bool visible);
 	GuiElement *guiElement(const char *id) const;
 	void setCatalogMark(int staticId);
 	void activateGuiMenuBuy(bool buy);
-	void setBonusesVisible(bool visible);
-	void updateBonusCount();
-	void setBonusVisible(bool visible);
-	void play(int soundId);
 
-	// CNotebookController::OnRender / OnRenderTop and what they call
-	void blit(int id, int x, int y, int angle = 0) const;
-	Dims size(int id) const;
-	void text(const BitmapFont &font, const Common::Rect &bounds, const Common::String &string) const;
+	/** CNotebookController::OnBuyButtonPressed (159BB8) */
+	void onBuyButtonPressed(int num);
+	/** CNotebookController::UpdateGiveHintButton (15C1CC) */
+	void updateGiveHintButton();
+	/** CNotebookController::ApplyPurchase (15D400) */
+	void applyPurchase();
 	void renderBookmarks() const;
-	void renderTaskPage() const;
-	void renderFoils() const;
+	// CNotebookController::OnRenderMenuTask 15B100, OnRenderMenuBuy 159BEC
+	// OnRenderTopMenuTask 15B848, OnRenderTopMenuBuy 158FCE
+	void onRenderMenuTask() const;
+	void onRenderMenuBuy() const;
+	void onRenderTopMenuTask() const;
+	void onRenderTopMenuBuy() const {}
 
-	TextContainer _texts;
-	BitmapFont _headingFont; // task_dlg_29.fnt
-	BitmapFont _font; // task_dlg_25.fnt
-	BitmapFont _hintFont; // task_dlg_19.fnt (ru) or task_dlg_17_smile.fnt
-	BitmapFont _bookmarkFont; // task_dlg_17.fnt (+56): the bookmark numbers
-	BitmapFont _bookmarkLabelFont; // task_dlg_16.fnt (+60): the bookmark label in the German build
-	bool _russian = false;
+	/** +72, +76: the headings of the task page (STR_TASK_CONTROLLER_QUESTION, _HINT) */
+	Common::String _question;
+	Common::String _hintHeading;
+	const BitmapFont *_headingFont = nullptr; // task_dlg_29.fnt (+44)
+	const BitmapFont *_font = nullptr; // task_dlg_25.fnt (+48)
+	const BitmapFont *_buyFont = nullptr; // task_dlg_24.fnt (+52)
+	const BitmapFont *_bookmarkFont = nullptr; // task_dlg_17.fnt (+56): the bookmark numbers
+	const BitmapFont *_bookmarkLabelFont = nullptr; // task_dlg_16.fnt (+60): the German bookmark label
 };
 
 } // End of namespace NGI

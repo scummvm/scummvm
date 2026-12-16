@@ -76,6 +76,9 @@ public:
 	// Makes the control as large as the picture it draws, keeping its top left
 	void fitToPicture();
 
+	// Makes a control that is as tall as its text fit it again
+	void refitText();
+
 	const Common::String &getName() const { return _name; }
 	void setName(const Common::String &name) { _name = name; }
 	const Common::String &getTooltip() const { return _tooltip; }

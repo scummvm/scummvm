@@ -362,8 +362,13 @@ void EEMEngine::doChoosePartner() {
 	}
 
 	if (_audio && !isDemo()) {
-		if (isFloppy() || (isMacintosh() && !isMacCD())) {
-			// Floppy _DoChoosePartner_Floppy @ 19bb:0a8e 
+		if (isLondonFloppy()) {
+			// London floppy: "Excellent" or "Let's go"
+			const char *prefix = (_partner == kPartnerJake) ? "MS" : "FS";
+			const uint num = _rng.getRandomBit() ? 1 : 3;
+			_audio->playVoc(Common::Path(Common::String::format("%s%05u.VOC", prefix, num)));
+		} else if (isFloppy() || (isMacintosh() && !isMacCD())) {
+			// Floppy _DoChoosePartner_Floppy @ 19bb:0a8e
 			_audio->playFloppyVoiceSlot(0x14, _partner);
 		} else {
 			_audio->playVoc(Common::Path(
