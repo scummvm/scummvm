@@ -30,7 +30,8 @@ namespace Hollywood {
 namespace {
 
 const Graphics::PixelFormat kUIFormat(2, 5, 6, 5, 0, 11, 5, 0, 0);
-const uint kCursorWidth = 60;
+const int kLineHeight = 28;
+const RunawayInventoryGrid kInventoryGrid = {80, 7};
 const uint kButtonX = 312;
 const byte kMuseumPickupFrames[] = {0, 30, 31, 32, 31, 30, 31, 32, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 3};
 const byte kMuseumBlinkFrames[] = {1, 2, 1, 0, 3};
@@ -87,12 +88,9 @@ bool RunawayUI::load(RunawayGameType game, byte chapter) {
 			!loadRunawaySurface(128, 700, 74, _optionsButton) ||
 			!loadRunawaySurface(131, 1024, 600, _inventoryBackground) || !loadRunawaySurface(133, 768, 576, _inventoryTexture))
 		return false;
-	_cursor.create(kCursorWidth, kCursorWidth, kUIFormat);
 	if (game == kRunawayFullGame)
 		refreshLanguage();
-	const uint16 key = *(const uint16 *)_cursors.getPixels();
-	_cursor.fillRect(Common::Rect(0, 0, kCursorWidth, kCursorWidth), key);
-	CursorMan.pushCursor(_cursor.getPixels(), kCursorWidth, kCursorWidth, 30, 30, key, &kUIFormat);
+	_cursor.push(_cursors);
 	_cursorPushed = true;
 	return true;
 }
@@ -130,10 +128,8 @@ bool RunawayUI::loadChapter(byte chapter) {
 		restoredIcons.copyRectToSurface(townIcons, 0, icons.h, Common::Rect(0, 26 * 80, 80, 27 * 80));
 		icons = Common::move(restoredIcons);
 		for (uint i = 0; i < 2; ++i) {
-			const uint src = 93 + i, dst = 89 + i;
-			const uint x = (src % 15) * kCursorWidth, y = (src / 15) * kCursorWidth;
-			cursors.copyRectToSurface(townCursors, (dst % 15) * kCursorWidth, (dst / 15) * kCursorWidth,
-				Common::Rect(x, y, x + kCursorWidth, y + kCursorWidth));
+			const Common::Rect dst = RunawayCursor::tileRect(89 + i);
+			cursors.copyRectToSurface(townCursors, dst.left, dst.top, RunawayCursor::tileRect(93 + i));
 		}
 	}
 	_cursors = Common::move(cursors);
@@ -141,27 +137,13 @@ bool RunawayUI::loadChapter(byte chapter) {
 	_portrait = Common::move(portrait);
 	_idlePortrait = Common::move(idlePortrait);
 	_audio.setChapter(chapter);
-	_cursorKey = -1;
+	_cursor.invalidate();
 	return true;
 }
 
-Common::Rect RunawayUI::itemRect(uint slot) const {
-	// Original layout table at 0x464508: the grid grows symmetrically within
-	// the 768-pixel inventory texture, with 80-pixel icons on a 96-pixel pitch.
-	const uint count = _inventory.size();
-	const uint columns = count <= 4 ? MAX<uint>(1, count) : count <= 8 ? 4 : count <= 15 ? 5 : count <= 24 ? 6 : 7;
-	const uint rows = (count + columns - 1) / columns;
-	const int x = 356 - (columns - 1) * 48 + (slot % columns) * 96;
-	const int y = kRunawayViewportTop + 260 - (rows - 1) * 48 + (slot / columns) * 96;
-	return Common::Rect(x, y, x + 80, y + 80);
-}
-
 byte RunawayUI::itemAt(Common::Point mouse) const {
-	for (uint slot = 0; slot < _inventory.size(); ++slot) {
-		if (itemRect(slot).contains(mouse))
-			return _inventory.itemAt(slot);
-	}
-	return 0;
+	const int slot = kInventoryGrid.slotAt(_inventory.size(), mouse);
+	return slot < 0 ? 0 : _inventory.itemAt(slot);
 }
 
 bool RunawayUI::pointerEnabled() const {
@@ -229,9 +211,9 @@ void RunawayUI::restoreState(const RunawaySaveState &state, uint32 now) {
 	_alternateVerb = kVerbLook;
 	_preferLook = false;
 	_walkHotspot = false;
-	_cursorKey = -1;
 	// The options cursor may still be on top of the stack. Rebuild ours
 	// on the next gameplay update, after the menu has popped its cursor.
+	_cursor.invalidate();
 }
 
 void RunawayUI::setInventoryOpen(bool open) {
@@ -433,14 +415,10 @@ RunawayUI::Command RunawayUI::click(bool right) {
 		return command;
 	}
 	if (!_choices.empty()) {
-		if (!right) {
-			for (uint i = 0; i < _choiceRects.size(); ++i) {
-				if (_choiceRects[i].contains(_mouse)) {
-					command.type = Command::kChooseDialogue;
-					command.target = i;
-					break;
-				}
-			}
+		const int choice = _choices.choiceAt(_mouse);
+		if (!right && choice >= 0) {
+			command.type = Command::kChooseDialogue;
+			command.target = choice;
 		}
 		return command;
 	}
@@ -516,28 +494,7 @@ void RunawayUI::updateCursor() {
 			shade = pulse[(_now / 50) % ARRAYSIZE(pulse)];
 		}
 	}
-	const int key = tile * 10 + shade;
-	if (key == _cursorKey)
-		return;
-	const uint sx = (tile % 15) * 60;
-	const uint sy = (tile / 15) * 60;
-	if (sx + 60 > (uint)_cursors.w || sy + 60 > (uint)_cursors.h)
-		return;
-	_cursorKey = key;
-	const uint16 transparent = *(const uint16 *)_cursors.getPixels();
-	_cursor.fillRect(Common::Rect(0, 0, 60, 60), transparent);
-	for (uint y = 0; y < 60; ++y) {
-		const uint16 *src = (const uint16 *)_cursors.getBasePtr(sx, sy + y);
-		uint16 *dst = (uint16 *)_cursor.getBasePtr(0, y);
-		for (uint x = 0; x < 60; ++x) {
-			if (src[x] == transparent)
-				continue;
-			const uint r = (src[x] >> 11) & 31, g = (src[x] >> 5) & 63, b = src[x] & 31;
-			dst[x] = ((r * (31 - shade) / 31) << 11) |
-				((g * (31 - shade) / 31) << 5) | (b * (31 - shade) / 31);
-		}
-	}
-	CursorMan.replaceCursor(_cursor.getPixels(), 60, 60, 30, 30, transparent, &kUIFormat);
+	_cursor.update(_cursors, tile, shade);
 }
 
 Common::U32String RunawayUI::inventoryCaption() const {
@@ -567,7 +524,7 @@ void RunawayUI::drawInventory(Graphics::ManagedSurface &screen) {
 		Common::Rect(0, 0, 768, 576));
 	for (uint slot = 0; slot < _inventory.size(); ++slot) {
 		const byte item = _inventory.itemAt(slot);
-		const Common::Rect rect = itemRect(slot);
+		const Common::Rect rect = kInventoryGrid.itemRect(_inventory.size(), slot);
 		for (int edge = 0; edge < 4; ++edge) {
 			for (int pixel = edge + 1; pixel < 88 - edge; ++pixel) {
 				shadeBevelPixel(screen, rect.left - 4 + pixel, rect.top - 4 + edge, -1);
@@ -612,28 +569,11 @@ void RunawayUI::drawInventory(Graphics::ManagedSurface &screen) {
 }
 
 void RunawayUI::setDialogueChoices(const Common::Array<Common::U32String> &choices) {
-	_choices.clear();
-	_choiceRects.clear();
-	const int textWidth = 968 - _font.getCharWidth('~');
-	int height = 0;
-	for (uint i = 0; i < choices.size(); ++i) {
-		Common::Array<Common::U32String> lines;
-		_font.wordWrapText(choices[i], textWidth, lines);
-		const uint lineHeight = MAX<uint>(1, lines.size()) * 28 + 8;
-		_choiceRects.push_back(Common::Rect(20, height, 1004, height + lineHeight));
-		height += lineHeight;
-		_choices.push_back(lines);
-	}
-	for (uint i = 0; i < _choiceRects.size(); ++i)
-		_choiceRects[i].translate(0, kRunawayScreenHeight - 12 - height);
+	_choices.set(_font, choices, kLineHeight);
 }
 
 void RunawayUI::drawSubtitle(Graphics::ManagedSurface &screen, const Common::U32String &text, byte color) const {
-	Common::Array<Common::U32String> lines;
-	_font.wordWrapText(text, 984, lines);
-	for (uint i = 0; i < MIN<uint>(3, lines.size()); ++i)
-		_font.drawString(screen.surfacePtr(), lines[i], 20, 684 + i * 28, 984,
-			RunawayFont::getColor(color), Graphics::kTextAlignCenter);
+	drawRunawaySubtitle(screen, _font, text, RunawayFont::getColor(color), kLineHeight);
 }
 
 void RunawayUI::draw(Graphics::ManagedSurface &screen, const Common::U32String &roomCaption,
@@ -658,20 +598,10 @@ void RunawayUI::draw(Graphics::ManagedSurface &screen, const Common::U32String &
 				overButton() ? _strings.text(_inventoryOpen ? RunawayStrings::kResume : RunawayStrings::kInventory) :
 				_inventoryOpen ? inventoryCaption() : roomCaption;
 		}
-		_font.drawString(screen.surfacePtr(), caption, 20, 684, 984, color, Graphics::kTextAlignCenter);
+		drawRunawayCaption(screen, _font, caption, color);
 	}
-	if (!_choices.empty() && !_speaking) {
-		screen.fillRect(Common::Rect(0, _choiceRects[0].top - 8, kRunawayScreenWidth, kRunawayScreenHeight), 0);
-		// The original font stores the dialogue bullet in the '~' glyph.
-		const int markerWidth = _font.getCharWidth('~');
-		for (uint i = 0; i < _choices.size(); ++i) {
-			const uint16 color = RunawayFont::getColor(pointerEnabled() && _choiceRects[i].contains(_mouse) ? 16 : 15);
-			_font.drawChar(screen.surfacePtr(), '~', 28, _choiceRects[i].top, color);
-			for (uint j = 0; j < _choices[i].size(); ++j) {
-				_font.drawString(screen.surfacePtr(), _choices[i][j], 28 + markerWidth, _choiceRects[i].top + j * 28, 968 - markerWidth, color);
-			}
-		}
-	}
+	if (!_speaking)
+		_choices.draw(screen, _font, _mouse, pointerEnabled());
 	// Native 0x4020b0 copies the demo logo to the bottom-right corner.
 	if (_demoLogo.w)
 		screen.copyRectToSurface(_demoLogo, 976, 720, Common::Rect(0, 0, 48, 48));

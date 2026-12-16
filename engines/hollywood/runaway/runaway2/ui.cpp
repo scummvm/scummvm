@@ -27,6 +27,8 @@
 
 namespace Hollywood {
 namespace Runaway2 {
+static const int kLineHeight = 21;
+static const RunawayInventoryGrid kInventoryGrid = {88, 6};
 static const int kButtonLeft[] = {300, 624};
 
 int MenuButtons::at(Common::Point mouse) {
@@ -98,21 +100,9 @@ uint RunawayEngine::itemFrame(byte id) const {
 	return id - 1;
 }
 
-Common::Rect RunawayEngine::itemRect(uint slot) const {
-	const uint n = _items.size();
-	const uint cols = n <= 4 ? MAX<uint>(1, n) : n <= 8 ? 4 : n <= 15 ? 5 : 6;
-	const uint rows = (n + cols - 1) / cols;
-	const int x = 356 - (cols - 1) * 48 + (slot % cols) * 96;
-	const int y = kRunawayViewportTop + 260 - (rows - 1) * 48 + (slot / cols) * 96;
-	return Common::Rect(x, y, x + 88, y + 88);
-}
-
 byte RunawayEngine::inventoryAt(Common::Point mouse) const {
-	for (uint i = 0; i < _items.size(); ++i) {
-		if (itemRect(i).contains(mouse))
-			return _items[i];
-	}
-	return 0;
+	const int slot = kInventoryGrid.slotAt(_items.size(), mouse);
+	return slot < 0 ? 0 : _items[slot];
 }
 
 void RunawayEngine::combine(Item first, Item second) {
@@ -181,15 +171,12 @@ void RunawayEngine::beginDialogue(uint variant) {
 }
 
 void RunawayEngine::listTopics() {
-	_choices.clear();
-	_choiceLines.clear();
-	_choiceRects.clear();
-	const int textWidth = 968 - _font.getCharWidth('~');
-	int height = 0;
+	_topicIndices.clear();
+	Common::Array<Common::U32String> texts;
 	for (uint i = 0; i < _room->topicCount; ++i) {
 		if (_available[i] && _room->topics[i].page == _page) {
-			_choices.push_back(i);
-			Common::U32String text;
+			_topicIndices.push_back(i);
+			texts.emplace_back();
 			const bool doorbell = _room->id == kSimonsHouse && _page == 0 && !_room->topics[i].slot;
 			const bool notebook = _room->id == kMilitaryCamp && _room->topics[i].question != 8;
 			const bool names = _room->id == kBeachBar && (_page == 15 || _page == 24 || _page == 32 || _page == 40);
@@ -197,25 +184,18 @@ void RunawayEngine::listTopics() {
 				_room->id == kKaiTalk || names ? 81 : doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
 			const int line = _audio.findLine(speechRoom() * 10000U + row * 1000 + _room->topics[i].question * 10);
 			if (line >= 0)
-				_audio.readLine(line, text);
-			Common::Array<Common::U32String> lines;
-			_font.wordWrapText(text, textWidth, lines);
-			const int choiceHeight = MAX<uint>(1, lines.size()) * 21 + 8;
-			_choiceRects.push_back(Common::Rect(20, height, 1004, height + choiceHeight));
-			height += choiceHeight;
-			_choiceLines.push_back(Common::move(lines));
+				_audio.readLine(line, texts.back());
 		}
 	}
-	for (Common::Rect &rect : _choiceRects)
-		rect.translate(0, kRunawayScreenHeight - 12 - height);
 	// Some one-shot submenus have no explicit way back to the main questions.
-	if (_choices.empty() && _page && (chapterTwo() || chapterFour() || chapterThree()) && !_demo) {
+	if (_topicIndices.empty() && _page && (chapterTwo() || chapterFour() || chapterThree()) && !_demo) {
 		_page = 0;
 		listTopics();
 		return;
 	}
-	_dialogue = !_choices.empty();
-	if (_choices.size() == 1)
+	_choices.set(_font, texts, kLineHeight);
+	_dialogue = !_topicIndices.empty();
+	if (_topicIndices.size() == 1)
 		chooseTopic(0);
 }
 
@@ -273,9 +253,9 @@ void RunawayEngine::cancelDialogue() {
 }
 
 void RunawayEngine::chooseTopic(uint index) {
-	if (index >= _choices.size())
+	if (index >= _topicIndices.size())
 		return;
-	const uint i = _choices[index];
+	const uint i = _topicIndices[index];
 	const Topic &topic = _room->topics[i];
 	_dialogue = false;
 	if (topic.once)
@@ -306,12 +286,9 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 	if (!_commands.empty() || _animation || _pendingAction || _zoomDirection || _portraitIdleStart)
 		return;
 	if (_dialogue) {
-		for (uint i = 0; !alternate && i < _choiceRects.size(); ++i) {
-			if (_choiceRects[i].contains(mouse)) {
-				chooseTopic(i);
-				break;
-			}
-		}
+		const int choice = _choices.choiceAt(mouse);
+		if (!alternate && choice >= 0)
+			chooseTopic(choice);
 		return;
 	}
 	const byte id = _inventory ? inventoryAt(mouse) : hotspotAt(mouse);
@@ -555,7 +532,7 @@ void RunawayEngine::drawInterface() {
 				_portrait.draw(_screen, origin, eyes[_portraitPose] - (_portraitBlink != 0));
 		}
 		for (uint i = 0; i < _items.size(); ++i) {
-			const Common::Rect rect = itemRect(i);
+			const Common::Rect rect = kInventoryGrid.itemRect(_items.size(), i);
 			if (_shownItem && _shownItem == _items[i]) {
 				const Common::Point pos(rect.left + (172 - rect.left) * _zoomStep / 6,
 					rect.top + (kRunawayViewportTop + 106 - rect.top) * _zoomStep / 6);
@@ -566,21 +543,14 @@ void RunawayEngine::drawInterface() {
 		}
 	}
 	if (_dialogue) {
-		_screen.fillRect(Common::Rect(0, _choiceRects.front().top - 8, _screen.w, _screen.h), 0);
-		const int markerWidth = _font.getCharWidth('~');
-		for (uint i = 0; i < _choiceLines.size(); ++i) {
-			const uint16 color = RunawayFont::getColor(_choiceRects[i].contains(_mouse) ? 16 : 15);
-			_font.drawChar(_screen.surfacePtr(), '~', 28, _choiceRects[i].top, color);
-			for (uint j = 0; j < _choiceLines[i].size(); ++j)
-				_font.drawString(&_screen, _choiceLines[i][j], 28 + markerWidth, _choiceRects[i].top + 21 * j, 968 - markerWidth, color);
-		}
+		_choices.draw(_screen, _font, _mouse);
 	} else if (!_subtitle.empty() && ConfMan.getBool("subtitles")) {
 		drawSubtitle(_speechColor);
 	} else if (!_inventory && !_backgroundText.empty() && ConfMan.getBool("subtitles")) {
 		drawSubtitle(_backgroundColor, _backgroundText);
 	} else if (_speechIndex < 0 && _commands.empty()) {
 		const Common::U32String text = caption(_inventory ? inventoryAt(_mouse) : _hovered);
-		_font.drawString(&_screen, text, 20, kRunawayViewportTop + kRunawayViewportHeight, _screen.w - 40, RunawayFont::getColor(9), Graphics::kTextAlignCenter);
+		drawRunawayCaption(_screen, _font, text, RunawayFont::getColor(9));
 	}
 }
 
@@ -608,11 +578,7 @@ void RunawayEngine::drawSubtitle(byte color, const Common::U32String &text) {
 	default: ink = RunawayFont::getColor(color); break;
 	}
 
-	Common::Array<Common::U32String> lines;
-	_font.wordWrapText(text, _screen.w - 40, lines);
-	for (uint i = 0; i < MIN<uint>(4, lines.size()); ++i)
-		_font.drawString(&_screen, lines[i], 20, kRunawayViewportTop + kRunawayViewportHeight + 21 * i,
-				_screen.w - 40, ink, Graphics::kTextAlignCenter);
+	drawRunawaySubtitle(_screen, _font, text, ink, kLineHeight);
 }
 
 void RunawayEngine::updateCursor() {
@@ -629,12 +595,7 @@ void RunawayEngine::updateCursor() {
 	} else if (_inventory && inventoryAt(_mouse)) {
 		tile = _alternate ? 1 : 2;
 	}
-	if (_cursorTile != tile) {
-		const int x = tile % 15 * 60, y = tile / 15 * 60;
-		_cursor.copyRectToSurface(_cursors, 0, 0, Common::Rect(x, y, x + 60, y + 60));
-		CursorMan.replaceCursor(_cursor.getPixels(), 60, 60, 30, 30, *(const uint16 *)_cursors.getPixels(), &_cursor.format);
-		_cursorTile = tile;
-	}
+	_cursor.update(_cursors, tile);
 }
 
 } // End of namespace Runaway2

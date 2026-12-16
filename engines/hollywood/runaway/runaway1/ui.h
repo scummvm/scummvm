@@ -28,6 +28,7 @@
 #include "hollywood/runaway/runaway1/font.h"
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/inventory.h"
+#include "hollywood/runaway/ui.h"
 
 namespace Hollywood {
 
@@ -68,7 +69,6 @@ public:
 		const Common::U32String &committedCaption, const Common::U32String &subtitle, byte subtitleColor, bool showSubtitles);
 
 private:
-	Common::Rect itemRect(uint slot) const;
 	byte itemAt(Common::Point mouse) const;
 	bool overButton() const;
 	bool overOptions() const;
@@ -87,12 +87,12 @@ private:
 	bool _museum = false;
 	Common::RandomSource _random;
 	RunawayFont _font;
-	Graphics::ManagedSurface _cursors, _demoLogo, _cursor, _inventoryButton, _returnButton, _optionsButton;
+	RunawayCursor _cursor;
+	Graphics::ManagedSurface _cursors, _demoLogo, _inventoryButton, _returnButton, _optionsButton;
 	Graphics::ManagedSurface _inventoryBackground, _inventoryTexture, _icons;
 	RunawayAnimation _portrait, _idlePortrait, _chapterLabel;
 	Common::Point _mouse;
-	Common::Array<Common::Array<Common::U32String> > _choices;
-	Common::Array<Common::Rect> _choiceRects;
+	RunawayDialogueChoices _choices;
 	RunawayVerb _verb = kVerbWalk;
 	RunawayVerb _alternateVerb = kVerbLook;
 	byte _cursorType = 0, _previousCursor = 0, _actionCursor = 0;
@@ -114,7 +114,6 @@ private:
 	uint32 _blinkUntil = 0, _idleStarted = 0, _lastInteraction = 0, _pickupStarted = 0;
 	uint _mouth = 0;
 	uint _idleStep = 0;
-	int _cursorKey = -1;
 };
 
 } // End of namespace Hollywood

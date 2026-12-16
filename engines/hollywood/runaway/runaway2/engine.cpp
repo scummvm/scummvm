@@ -79,7 +79,7 @@ bool RunawayEngine::loadUI() {
 		return false;
 	if (!_icons.loadInterface(file, data.icons) || !_portrait.loadInterface(file, data.portrait) || !_buttons.load(file))
 		return false;
-	_cursor.create(60, 60, _screen.format);
+	_cursor.invalidate();
 	return true;
 }
 

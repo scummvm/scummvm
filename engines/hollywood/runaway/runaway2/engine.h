@@ -25,6 +25,7 @@
 #include "common/queue.h"
 #include "common/random.h"
 #include "hollywood/runaway/menu.h"
+#include "hollywood/runaway/ui.h"
 #include "hollywood/runaway/runaway2/menu.h"
 #include "hollywood/hotspots.h"
 #include "hollywood/runaway/runaway1/animation.h"
@@ -425,7 +426,6 @@ private:
 	void chooseTopic(uint index);
 	void cancelDialogue();
 	void listTopics();
-	Common::Rect itemRect(uint slot) const;
 	uint itemFrame(byte id) const;
 	byte inventoryAt(Common::Point mouse) const;
 	void update(uint32 now);
@@ -531,9 +531,8 @@ private:
 	byte _page = 0;
 	Common::Array<byte> _available;
 	byte _crossedPirates = 0, _crossingTime = 0;
-	Common::Array<uint> _choices;
-	Common::Array<Common::Array<Common::U32String> > _choiceLines;
-	Common::Array<Common::Rect> _choiceRects;
+	Common::Array<uint> _topicIndices;
+	RunawayDialogueChoices _choices;
 	RunawayStrings _strings;
 	Common::RandomSource _random;
 	RunawayAudio _audio;
@@ -558,9 +557,10 @@ private:
 	byte _treasureName = 0;
 	bool _offerGrog = false;
 	bool _endingCloseup = false;
-	int _outfit = -1, _cursorTile = -1;
+	int _outfit = -1;
 	RunawayFont _font;
-	Graphics::ManagedSurface _screen, _background, _cursors, _cursor, _bag;
+	RunawayCursor _cursor;
+	Graphics::ManagedSurface _screen, _background, _cursors, _bag;
 	MenuButtons _buttons;
 	TurtleMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes;

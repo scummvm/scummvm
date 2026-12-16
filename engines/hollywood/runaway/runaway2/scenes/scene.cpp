@@ -422,7 +422,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	if (!_demo && newChapter) {
 		_itemZoom = RoomGraphic();
 		_portraitIdleBank = 0;
-		_cursorTile = _outfit = -1;
+		_outfit = -1;
 		if (!loadUI())
 			return false;
 	}
@@ -548,7 +548,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_shownItem = _zoomDirection = _portraitFrame = _portraitPose = _portraitDirection = 0;
 	_portraitTick = _portraitRest = _portraitBlink = _portraitIdleStart = 0;
 	_walk.clear();
-	_choices.clear();
+	_topicIndices.clear();
 	_audio.stopSpeech();
 	_speechIndex = -1;
 	_subtitle.clear();
