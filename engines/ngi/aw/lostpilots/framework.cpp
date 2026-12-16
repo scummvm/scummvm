@@ -108,7 +108,7 @@ static void project_enterMenu(int value) {
 }
 
 // unk_514978: the key table at the start, swapped with the live one by the cheat word
-static CInputController *g_keySnapshot = nullptr;
+CInputController *g_keySnapshot = nullptr;
 
 // input_swapKeyTables (412850)
 static void input_swapKeyTables() {
@@ -123,22 +123,26 @@ static void input_swapKeyTables() {
 	g_keySnapshot->copyFrom(temp);
 }
 
-// the cheat words (the table at 50CFE4, one word of 8 bytes), the word in progress and the position
-static const char kCheatWords[1][8] = { { 'P', 'L', 'E', 'H', 0, 0, 0, 0 } };
+// the cheat words (the table at 50CFE4, one word of 8 bytes; vladimir 527540 has KILLALL as well)
+static const char kCheatWords[2][8] = { { 'P', 'L', 'E', 'H', 0, 0, 0, 0 }, { 'K', 'I', 'L', 'L', 'A', 'L', 'L', 0 } };
 static int g_cheatWord = -1;
 static int g_cheatPos = 0;
 static int g_cheatSwapped = 0;
 
+void (*g_levelClearCheat)() = nullptr;
+
 // cheat_typeChar (4128D0): the typed letters make a cheat word, PLEH swaps the key tables
 static void cheat_typeChar(char c) {
+	const int wordCount = g_ngi->_gameVersion >= 200605 ? 2 : 1;
+
 	for (;;) {
 		if (g_cheatWord == -1) {
 			int word = 0;
 
-			while (word < 1 && kCheatWords[word][0] != c)
+			while (word < wordCount && kCheatWords[word][0] != c)
 				word++;
 
-			if (word == 1)
+			if (word == wordCount)
 				return;
 
 			g_cheatWord = word;
@@ -151,7 +155,23 @@ static void cheat_typeChar(char c) {
 			g_cheatPos++;
 
 			if (!next) {
-				if (g_cheatWord == 0) {
+				if (g_cheatWord == 1) {
+					// vladimir (41BA80): KILLALL clears the level
+					if (g_levelClearCheat)
+						g_levelClearCheat();
+				} else if (g_cheatWord == 0) {
+					if (g_ngi->_gameVersion >= 200605) {
+						// vladimir (41BA80): PLEH first sends 17/103 with the damage 100
+						Command *cmd = new Command();
+
+						cmd->_excFlags = 2;
+						cmd->_cmd = 17;
+						cmd->_messageNum = 103;
+						cmd->_auxParam = 100;
+						cmd->_invId = 1;
+						cmd->postMessage();
+					}
+
 					input_swapKeyTables();
 					g_cheatSwapped = g_cheatSwapped == 0;
 				}
@@ -343,9 +363,17 @@ static int vkCode(const Common::KeyState &key) {
 	}
 }
 
-// menu_openDialog01 (413CE0)
+// menu_openDialog01 (413CE0), vladimir 41CFA0: Dialog01 without the modal flag
 static void menu_openDialog01() {
-	getProject()->enterScene(10100);
+	if (g_ngi->_gameVersion >= 200605)
+		getProject()->enterScene(421, 0);
+	else
+		getProject()->enterScene(10100);
+}
+
+// menu_openHelpDialog (vladimir 41CFC0): DialogHelp1
+static void menu_openHelpDialog() {
+	getProject()->enterScene(7008, 1);
 }
 
 // WM_KEYDOWN (256) and WM_SYSKEYDOWN (260)
@@ -379,6 +407,10 @@ static void onKeyDown(int vk, bool repeat, bool sys) {
 			menu_openDialog01();
 		else
 			project->_inpCtl.onKey(256, 27, lParam);
+	} else if (vk == 112 && g_ngi->_gameVersion >= 200605) {
+		// vladimir (41BBC0): F1 opens the help in the menu scenes, nothing else sees the key
+		if (project->isMenuScene())
+			menu_openHelpDialog();
 	} else if (vk == 32) {
 		// dword_5161C0: the step mode stops the time, the space makes one step
 		if (g_stepMode)
@@ -418,6 +450,34 @@ static void onMouse(int messageNum, const Common::Point &pos, bool down) {
 	g_lastMouseFrame = g_frameCounter;
 }
 
+// WM_ACTIVATEAPP (41BBC0): dword_52F504 the window is active, dword_52F4FC the sounds are paused
+static bool g_active = true;
+static bool g_soundsPaused = false;
+
+static void onActivate(bool active) {
+	if (active) {
+		if (g_active)
+			return;
+
+		g_active = true;
+
+		if (g_soundsPaused) {
+			g_soundsPaused = false;
+			Popovich::soundLists_resumeAll();
+		}
+
+		CProject *project = getProject();
+
+		if (project && project->getCurrentSceneEntry())
+			project->loadSceneMusic(project->getCurrentSceneEntry()->getId());
+	} else if (g_active) {
+		g_active = false;
+		g_soundsPaused = true;
+		Popovich::soundLists_pauseAll();
+		Popovich::stopAllSoundStreams();
+	}
+}
+
 // the events of the window; false: no redraw is asked for
 bool updateEvents() {
 	Common::Event event;
@@ -445,6 +505,18 @@ bool updateEvents() {
 
 			break;
 		}
+
+		case Common::EVENT_FOCUS_GAINED:
+			if (g_ngi->_gameVersion >= 200605)
+				onActivate(true);
+
+			break;
+
+		case Common::EVENT_FOCUS_LOST:
+			if (g_ngi->_gameVersion >= 200605)
+				onActivate(false);
+
+			break;
 
 		case Common::EVENT_LBUTTONDOWN:
 			onMouse(29, event.mouse, true);

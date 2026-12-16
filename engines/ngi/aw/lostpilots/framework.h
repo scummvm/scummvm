@@ -73,6 +73,10 @@ void updateScreen(uint32 elapsedMs);
 // dword_5161C0: the step mode of the debug key
 extern int g_stepMode;
 extern int g_frameMs; // the measured frame time that is handed to the update (the physics step is ms * 0.001)
+// vladimir: the cheat word KILLALL clears the level (set by Vladimir::load)
+extern void (*g_levelClearCheat)();
+// unk_514978: the key table at the start, swapped with the live one by the cheat word
+extern CInputController *g_keySnapshot;
 // The scene object of a scene id
 Scene *createSceneObject(int sceneId);
 void updateCursorCommon();
