@@ -210,6 +210,10 @@ int CAwInvStock::takeItem(CGameObject *hero, int idItem, CAwPickable *pickable) 
 		}
 	}
 
+	// CAwInvStock_takeItem (47BD60): the hero takes the item itself
+	if (hero && found && g_ngi->_gameVersion >= 200605)
+		return static_cast<CHeroBase *>(hero)->pickUp(found);
+
 	if (hero && found)
 		return CHero_addInvItem(static_cast<CHero *>(hero), found);
 
