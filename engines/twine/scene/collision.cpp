@@ -29,6 +29,7 @@
 #include "twine/resources/resources.h"
 #include "twine/scene/actor.h"
 #include "twine/scene/animations.h"
+#include "twine/scene/exterior.h"
 #include "twine/scene/extra.h"
 #include "twine/scene/grid.h"
 #include "twine/scene/movements.h"
@@ -430,6 +431,15 @@ void Collision::receptionObj(int actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
 	if (IS_HERO(actorIdx)) {
 		const IVec3 &processActor = actor->_processActor;
+		if (actor->_workFlags.bSKATING) {
+			return;
+		}
+		if (_engine->_scene->isOutsideScene() && !_engine->isLBA2Demo1996() && actor->_carryBy == -1 &&
+		    _engine->_grid->exterior().isSteep(processActor.x, processActor.z)) {
+			_engine->_animations->initSkating(*actor);
+			actor->_workFlags.bIsFalling = 0;
+			return;
+		}
 		const int32 fall = _engine->_scene->_startYFalling - processActor.y;
 
 		if (fall >= SIZE_BRICK_Y * 8) {

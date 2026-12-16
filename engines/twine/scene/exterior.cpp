@@ -32,6 +32,7 @@
 #include "twine/scene/exterior.h"
 #include "twine/scene/gamestate.h"
 #include "twine/scene/grid.h"
+#include "twine/scene/movements.h"
 #include "twine/scene/scene.h"
 #include "twine/twine.h"
 
@@ -709,6 +710,25 @@ bool Exterior::isDecorVisible(const TwinEEngine *engine, const Decor &decor) {
 bool Exterior::isSteep(int32 x, int32 z) const {
 	const uint32 *triangles = groundCell(x, z);
 	return triangles && (triangles[isSecondTriangle(triangles[0], x % kExteriorCellSize, z % kExteriorCellSize)] & (1 << 17));
+}
+
+int32 Exterior::getSkateBeta(TwinEEngine *engine, const IVec3 &pos, const IVec3 &next) const {
+	// EXTFUNC.CPP uses the requested cell's heights but tests the triangle at Nxw, Nzw.
+	const uint32 *cell = groundCell(next.x, next.z);
+	if (!cell || !groundCell(pos.x, pos.z)) {
+		return 0;
+	}
+	const int i = pos.z / kExteriorCellSize * kVertices + pos.x / kExteriorCellSize;
+	const auto &heights = currentTerrain().heights;
+	const int32 y0 = heights[i];
+	const int32 y1 = heights[i + kVertices];
+	const int32 y2 = heights[i + kVertices + 1];
+	const int32 y3 = heights[i + 1];
+	const bool second = isSecondTriangle(cell[0], next.x % kExteriorCellSize, next.z % kExteriorCellSize);
+	if (cell[0] & (1 << 16)) {
+		return second ? engine->_movements->getAngle(y2, y2, y1, y3) : engine->_movements->getAngle(y3, y1, y0, y0);
+	}
+	return second ? engine->_movements->getAngle(y3, y2, y0, y3) : engine->_movements->getAngle(y2, y1, y1, y0);
 }
 
 bool Exterior::testZVDecors(const Decor &decor, int32 x, int32 y, int32 z) {

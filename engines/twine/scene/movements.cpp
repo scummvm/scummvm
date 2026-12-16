@@ -530,6 +530,9 @@ void Movements::processManualAction(int actorIdx) {
 					return;
 				}
 			}
+			if (hero._workFlags.bSKATING) {
+				return;
+			}
 			if (_engine->_input->isActionActive(TwinEActionType::Dodge) && !_engine->_scene->_flagClimbing &&
 				!hero.isJumpAnimationActive(true) && hero._flagAnim != AnimType::kAnimationAllThen) {
 				AnimationTypes dodge = AnimationTypes::kAnimNone;
@@ -660,7 +663,17 @@ void Movements::applyManualTurn(ActorStruct *actor) {
 		const uint32 elapsed = (uint32)_engine->timerRef - actor->_manualTurnTime;
 		actor->_manualTurnFraction += elapsed * actor->_manualTurnSpeed;
 		actor->_manualTurnTime = _engine->timerRef;
-		actor->_beta = ClampAngle(actor->_beta + actor->_manualTurnFraction / 1000);
+		int32 delta = actor->_manualTurnFraction / 1000;
+		if (actor->_workFlags.bSKATING && delta) {
+			// MOVE.CPP GetBoundAngleMove
+			const int32 remaining = actor->_manualTurnSpeed > 0 ?
+				ClampAngle(actor->_manualTurnEnd - actor->_beta) : -ClampAngle(actor->_beta - actor->_manualTurnEnd);
+			if (ABS(delta) >= ABS(remaining)) {
+				delta = remaining;
+				actor->_manualTurnSpeed = 0;
+			}
+		}
+		actor->_beta = ClampAngle(actor->_beta + delta);
 		actor->_manualTurnFraction %= 1000;
 	} else {
 		actor->_beta = actor->realAngle.getRealAngle(_engine->timerRef);
@@ -704,6 +717,9 @@ void Movements::doDir(int32 actorIdx) {
 			// TODO: _lastJoyFlag = _joyFlag;
 		}
 		return;
+	}
+	if (actor->_workFlags.bSKATING && actor->_move == ControlMode::kManual) {
+		applyManualTurn(actor);
 	}
 	if (!actor->_flags.bSprite3D && actor->_move != ControlMode::kManual &&
 		actor->_move != ControlMode::kBuggyManual && actor->_move != ControlMode::kWagon) {

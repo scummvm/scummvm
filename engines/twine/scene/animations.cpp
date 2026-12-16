@@ -656,6 +656,43 @@ bool Animations::initAnim(AnimationTypes genNewAnim, AnimType flag, AnimationTyp
 	return true;
 }
 
+// MOVE.CPP ChangeSpeedBoundAngleMove and AdjustSpeedAngle
+void Animations::setSkateAngle(ActorStruct &hero, int32 beta) {
+	if (_genAnimSkate == AnimationTypes::kSlideBack) {
+		beta = ClampAngle(beta + LBAAngles::ANGLE_180);
+	}
+	hero._manualTurnFraction += ((uint32)_engine->timerRef - hero._manualTurnTime) * hero._manualTurnSpeed;
+	hero._manualTurnTime = _engine->timerRef;
+	hero._manualTurnEnd = beta;
+	const int32 diff = beta - hero._beta;
+	hero._manualTurnSpeed = diff < 0 ? -hero._srot : hero._srot;
+	if (diff == 0) {
+		hero._manualTurnSpeed = 0;
+	} else if (ABS(diff) >= LBAAngles::ANGLE_180) {
+		hero._manualTurnSpeed = -hero._manualTurnSpeed;
+	}
+}
+
+void Animations::initSkating(ActorStruct &hero) {
+	if (hero._workFlags.bSKATING) {
+		return;
+	}
+	const int32 beta = _engine->_grid->exterior().getSkateBeta(_engine, hero._oldPos, hero._processActor);
+	_genAnimSkate = ABS(NormalizeAngle(hero._beta - beta)) > LBAAngles::ANGLE_90 ? AnimationTypes::kSlideBack : AnimationTypes::kSlide;
+	initAnim(_genAnimSkate, AnimType::kAnimationSet, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+	hero._workFlags.bSKATING = 1;
+	_engine->_scene->_startYFalling = 0;
+	_timerSkating = _engine->timerRef + 500;
+	hero._manualTurnFraction = 500;
+	hero._manualTurnTime = _engine->timerRef;
+	setSkateAngle(hero, beta);
+}
+
+void Animations::cancelSkating(ActorStruct &hero) {
+	initAnim(AnimationTypes::kStanding, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, OWN_ACTOR_SCENE_INDEX);
+	hero._workFlags.bSKATING = 0;
+}
+
 void Animations::doAnim(int32 actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
 
@@ -927,6 +964,17 @@ void Animations::doAnim(int32 actorIdx) {
 			if (!_engine->isLBA2Demo1996() && !_engine->_sound->isSamplePlaying(Samples::Lba2Conveyor)) {
 				_engine->_sound->mixSample(Samples::Lba2Conveyor, 0x1000, 1, 80 * 255 / 127);
 			}
+		}
+	}
+
+	if (lba2 && IS_HERO(actorIdx) && actor->_workFlags.bSKATING && _engine->_scene->isOutsideScene()) {
+		const Exterior &exterior = _engine->_grid->exterior();
+		if (exterior.isSteep(processActor.x, processActor.z)) {
+			setSkateAngle(*actor, exterior.getSkateBeta(_engine, processActor, processActor));
+			initAnim(_genAnimSkate, AnimType::kAnimationTypeRepeat, AnimationTypes::kStanding, actorIdx);
+			processActor.y = exterior.altitude(processActor.x, processActor.z, actor->_brickSound >> 4);
+		} else {
+			cancelSkating(*actor);
 		}
 	}
 
@@ -1239,6 +1287,13 @@ void Animations::doAnim(int32 actorIdx) {
 		}
 	}
 
+	if (actor->_workFlags.bSKATING && IS_HERO(actorIdx) && _engine->_scene->isOutsideScene()) {
+		if (ABS(processActor.x - oldPos.x) >= 10 || ABS(processActor.y - oldPos.y) >= 10 || ABS(processActor.z - oldPos.z) >= 10) {
+			_timerSkating = _engine->timerRef + 500;
+		} else if (_engine->timerRef > _timerSkating) {
+			cancelSkating(*actor);
+		}
+	}
 	actor->_posObj = processActor;
 }
 
