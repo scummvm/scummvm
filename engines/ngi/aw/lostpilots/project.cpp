@@ -367,6 +367,10 @@ int CProject::serialize(GameVar *node, int save, int flag) {
 void CProject::saveProgress() {
 }
 
+// nullsub (vladimir 461580)
+void CProject::beforeSceneChange(int sceneId, int targetId) {
+}
+
 // Project_drawNoScene (459220)
 int CProject::drawNoScene() {
 	vrtRectangle(0, 0, 0, 799, 599);
@@ -488,6 +492,23 @@ CScene *CProject::getCurrentContainer() {
 	return nullptr;
 }
 
+// vladimir (462A70, 463230, 463DE0): the SCENEMUSIC node of the scene starts
+void CProject::loadSceneMusic(int sceneId) {
+	GameVar *found = nullptr;
+
+	if (_music) {
+		for (GameVar *music = _music->_subVars; music; music = music->_nextVarObj) {
+			if (!scumm_stricmp(music->_varName.c_str(), "SCENEMUSIC") && music->getAttrAsInt("nIdScene") == sceneId) {
+				found = music;
+
+				break;
+			}
+		}
+	}
+
+	Popovich::music_load(found);
+}
+
 // Project_pushModal (459ED0)
 void CProject::pushModal(CAwModalObject *object, int flags) {
 	ModalEntry entry;
@@ -509,8 +530,13 @@ void CProject::removeModal(CAwModalObject *object, int doDelete) {
 
 		_modals.erase(it);
 
-		if (!_modals.empty() && (_modals.front()._flags & 0x100))
+		if (!_modals.empty() && (_modals.front()._flags & 0x100)) {
 			_modals.front()._object->restartSound();
+
+			// vladimir (463DE0): the music of the scene that is on top again
+			if (g_ngi->_gameVersion >= 200605 && !isKindOf(_modals.front()._object, "CDelayDialog"))
+				loadSceneMusic(_modals.front()._object->getId());
+		}
 
 		return;
 	}
@@ -602,7 +628,7 @@ bool CProject::canOpenMenu() {
 }
 
 // Project_handleMessage (458AB0)
-int CProject::handleMessage(Command *msg, int arg) {
+int CProject::handleMessage(Command *msg, int parId) {
 	if (msg->_cmd == 17) {
 		switch (msg->_messageNum) {
 		case 0x24:
@@ -615,8 +641,17 @@ int CProject::handleMessage(Command *msg, int arg) {
 			if (msg->_z != 0)
 				_enterMenuValue = 1;
 
-			if (msg->_auxParam != 0)
+			if (msg->_auxParam != 0) {
+				// the scene change waits for Project_update (462700)
+				if (g_ngi->_gameVersion >= 200605) {
+					_pendingSceneA = (uint16)msg->_parentId;
+					_enterMenuValue = 0;
+
+					break;
+				}
+
 				return changeScene((uint16)msg->_parentId);
+			}
 
 			if (msg->_param != 0)
 				return changeSceneTo((uint16)msg->_parentId, msg->_param);
@@ -673,7 +708,7 @@ int CProject::handleMessage(Command *msg, int arg) {
 	}
 
 	if (!_modals.empty())
-		return _modals.front()._object->handleMessage(msg, arg);
+		return _modals.front()._object->handleMessage(msg, parId);
 
 	return 0;
 }
@@ -806,18 +841,23 @@ int CProject::changeSceneTo(int sceneA, int sceneB) {
 			continue;
 
 		int repoId;
+		// vladimir (463BD0): the hook before the scene is left and the repository is always cleared
+		const bool always = g_ngi->_gameVersion >= 200605;
+
+		if (always)
+			beforeSceneChange(sceneA, passage->_idDestScene);
 
 		if (getCurrentScene()) {
 			repoId = getSceneByRepoId(sceneA)->getRepoId();
 			unloadSceneContainer(getCurrentScene());
 
-			if (repoId != getSceneByRepoId(passage->_idDestScene)->getRepoId())
+			if (always || repoId != getSceneByRepoId(passage->_idDestScene)->getRepoId())
 				getSceneById(repoId)->clear();
 		} else {
 			repoId = getSceneByRepoId(sceneA)->getRepoId();
 			unloadSceneContainer(sceneA);
 
-			if (repoId != getSceneByRepoId(passage->_idDestScene)->getRepoId())
+			if (always || repoId != getSceneByRepoId(passage->_idDestScene)->getRepoId())
 				getSceneById(repoId)->clear();
 		}
 
@@ -837,7 +877,7 @@ int CProject::changeSceneTo(int sceneA, int sceneB) {
 }
 
 // Project_enterScene (458E10): the scene opens over the one on top and goes on the modal stack
-int CProject::enterScene(int sceneId) {
+int CProject::enterScene(int sceneId, int modalFlag) {
 	Popovich::soundLists_stopAll();
 	sound_playById(_idEnterMenuSnd, 0, 0, -1);
 
@@ -856,7 +896,11 @@ int CProject::enterScene(int sceneId) {
 			dialog->open(0, nullptr);
 	}
 
-	pushModal(scene, 1);
+	pushModal(scene, modalFlag != 0);
+
+	// vladimir (462A70): the music of the scene starts
+	if (g_ngi->_gameVersion >= 200605)
+		loadSceneMusic(sceneId);
 
 	return 1;
 }
@@ -964,6 +1008,15 @@ int CProject::onKey(int key) {
 		g_stepMode = g_stepMode == 0;
 
 		return 1;
+	case 45:
+		if (g_ngi->_gameVersion < 200605)
+			return 0;
+
+		// vladimir (463810): the sounds are freed and the scene on top leaves its children
+		Popovich::soundLists_freeExcept(Common::Array<Popovich::PSound *>());
+		getCurrentSceneEntry()->restartSound();
+
+		return 1;
 	case 50:
 		entry = static_cast<CScene *>(getCurrentSceneEntry());
 
@@ -1021,17 +1074,17 @@ void CProject::showYesNo(const CAwDlgYesNoParams &params, const Command &event, 
 }
 
 // Project_beginDraw (459300): the loading picture over the black screen
-void CProject::beginDraw() {
-	drawModalChain(_graphicIds._idLdrBgr, 308, 292, 0);
+void CProject::beginDraw(float progress) {
+	drawModalChain(_graphicIds._idLdrBgr, 308, 292, 0, progress);
 }
 
 // Project_beginDraw2 (459320): the loading picture over the scene on the stack
-void CProject::beginDraw2() {
-	drawModalChain(_graphicIds._idRestartBgr, 308, 292, 1);
+void CProject::beginDraw2(float progress) {
+	drawModalChain(_graphicIds._idRestartBgr, 308, 292, 1, progress);
 }
 
 // Project_drawModalChain (459340)
-void CProject::drawModalChain(int idPicture, int x, int y, int mode) {
+void CProject::drawModalChain(int idPicture, int x, int y, int mode, float progress) {
 	if (!_screenBlock)
 		return;
 
@@ -1118,7 +1171,15 @@ void CProject::update(uint ms) {
 
 	if (_pendingSceneA) {
 		processMessages();
-		changeSceneTo(_pendingSceneA, _pendingSceneB);
+
+		// vladimir (462CE0): a scene without a passage changes at once
+		if (g_ngi->_gameVersion >= 200605 && !_pendingSceneB) {
+			beforeSceneChange(0, _pendingSceneA);
+			changeScene(_pendingSceneA);
+			_pendingSceneA = 0;
+		} else {
+			changeSceneTo(_pendingSceneA, _pendingSceneB);
+		}
 	}
 }
 

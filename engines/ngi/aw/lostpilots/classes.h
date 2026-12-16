@@ -2631,18 +2631,16 @@ public:
 	bool canOpenMenu();                                             // Project_canOpenMenu (458DF0)
 	FontInfo *getFontInfo();                                        // Project_getFontInfo (459830)
 	FontInfo *getFontInfo2();                                       // Project_getFontInfo2 (459880)
-	int handleMessage(Command *msg, int arg);                       // Project_handleMessage (458AB0)
-	int changeScene(int sceneId);                                   // Project_changeScene (459510)
+	void loadSceneMusic(int sceneId);                               // the SCENEMUSIC of the scene (vladimir 462A70 and 463230)
 	int changeSceneTo(int sceneA, int sceneB);                      // Project_changeSceneTo (459D60)
-	int enterScene(int sceneId);                                    // Project_enterScene (458E10)
+	int enterScene(int sceneId, int modalFlag = 1);                 // Project_enterScene (458E10)
 	int onKey(int key);                                             // Project_onKey (4599E0)
 	void hideCursor();                                              // Project_hideCursor (4594C0)
 	void showCursor();                                              // Project_showCursor (4594E0)
 	void showDialog(const Common::String &movie);                   // Project_showDialog (458EC0)
 	void showYesNo(const CAwDlgYesNoParams &params, const Command &event, int idSnd); // Project_showYesNo (458F40)
-	void beginDraw();                                               // Project_beginDraw (459300)
-	void beginDraw2();                                              // Project_beginDraw2 (459320)
-	void drawModalChain(int idPicture, int x, int y, int mode);     // Project_drawModalChain (459340)
+	void beginDraw(float progress = 0.0f);                          // Project_beginDraw (459300)
+	void beginDraw2(float progress = 0.0f);                         // Project_beginDraw2 (459320)
 	void update(uint ms);                                           // Project_update (459060)
 	void runModalRecursive(CAwModalObject *object);                 // Project_runModalRecursive (459270)
 	void runModalChain();                                           // Project_runModalChain (459190)
@@ -2650,6 +2648,11 @@ public:
 	virtual int serialize(GameVar *node, int save, int flag); // Project_serialize (457DB0)
 	virtual void saveProgress(); // nullsub_1 (401A30)
 	virtual int drawNoScene(); // Project_drawNoScene (459220)
+	// vladimir: the project handler, the scene change, the loading bar and the hook before it
+	virtual int handleMessage(Command *msg, int parId);               // Project_handleMessage (458AB0)
+	virtual int changeScene(int sceneId);                           // Project_changeScene (459510)
+	virtual void drawModalChain(int idPicture, int x, int y, int mode, float progress = 0.0f); // Project_drawModalChain (459340)
+	virtual void beforeSceneChange(int sceneId, int targetId);                    // nullsub (vladimir 461580)
 };
 // ---- end CProject ----
 
@@ -4396,7 +4399,7 @@ struct ClassInfo {
 };
 
 extern const ClassInfo g_classInfos[];
-// the classes that a game on top of the layer (vladimir) adds or replaces: searched first
+// the classes that a game on top of the layer adds or replaces, searched first
 extern const ClassInfo *g_extraClassInfos;
 extern int g_extraClassCount;
 const ClassInfo *findClassInfo(const char *name);
