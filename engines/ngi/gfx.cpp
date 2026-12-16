@@ -2153,7 +2153,16 @@ void Bitmap::putDib(int x, int y, const Palette &palette, byte alpha) {
 
 	Common::Rect sub(0, 0, _width, _height);
 	sub.translate(x, y);
-	sub.clip(g_ngi->_sceneRect);
+
+	// putDib (43B2B0): the DLL clips to the whole screen, the scene rectangle (799, 599) is inclusive
+	if (g_ngi->_game->usesVrtPutDib()) {
+		const Common::Rect &view = g_ngi->_sceneRect;
+
+		sub.clip(Common::Rect(view.left, view.top, view.left + g_ngi->_backgroundSurface.w, view.top + g_ngi->_backgroundSurface.h));
+	} else {
+		sub.clip(g_ngi->_sceneRect);
+	}
+
 	sub.translate(-x, -y);
 
 	if (sub.isEmpty())
