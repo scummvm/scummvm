@@ -69,7 +69,9 @@ private:
 	/** Samples playing at a actors position */
 	int32 _samplesPlayingActors[NUM_CHANNELS]{0};
 
-	bool playSample(int32 channelIdx, int32 index, Audio::SeekableAudioStream *audioStream, int32 loop, const char *name, Audio::Mixer::SoundType soundType = Audio::Mixer::kPlainSoundType);
+	bool playSample(int32 channelIdx, int32 index, Audio::SeekableAudioStream *audioStream, int32 loop, const char *name, Audio::Mixer::SoundType soundType = Audio::Mixer::kPlainSoundType, uint8 volume = 255, int8 balance = 0);
+	void playEffect(int32 index, uint16 pitchbend, int32 repeat, uint8 volume, int8 balance, const IVec3 *pos = nullptr, int32 actorIdx = -1, bool actorLoop = false);
+	void positionSample(const IVec3 &pos, uint8 &volume, int8 &balance) const;
 
 	bool isChannelPlaying(int32 channelIdx);
 
@@ -100,20 +102,8 @@ public:
 
 	void setChannelRate(int32 channelIdx, uint32 rate);
 
-	/** Update sample position in channel */
-	void setChannelPosition(int32 channelIdx, int32 x, int32 y, int32 z);
+	void toggleReverseStereo();
 
-	inline void setChannelPosition(int32 channelIdx, const IVec3 &pos) {
-		setChannelPosition(channelIdx, pos.x, pos.y, pos.z);
-	}
-
-	/**
-	 * Play samples
-	 * @param index sample index under flasamp.hqr file
-	 * @param repeat number of times to repeat the sample
-	 * @param pos sound generating entity position
-	 * @param actorIdx
-	 */
 	void mixSample3D(int32 index, uint16 pitchbend, int32 repeat, const IVec3 &pos, int32 actorIdx, uint8 volume = 255, bool actorLoop = false); // HQ_3D_MixSample
 	void setSamplePitch(int32 index, uint16 pitch, int32 actorIdx = -1);
 	void startActorLoop(int32 actorIdx, int32 index, int32 volume = -1);
@@ -121,6 +111,7 @@ public:
 	void stopActorLoop(int32 actorIdx);
 	void updateActorSamples(int32 actorIdx);
 
+	void mixSample(int32 index, uint16 pitchbend, int32 repeat, uint8 volume);
 	void mixSample(int32 index, uint16 pitchbend, int32 repeat, uint8 volumeLeft, uint8 volumeRight); // HQ_MixSample
 
 	/** Pause samples */
@@ -133,9 +124,6 @@ public:
 
 	/** Stop samples */
 	void stopSamples();
-
-	/** Get the channel where the actor sample is playing */
-	int32 getActorChannel(int32 actorIdx);
 
 	/** Stops a specific sample */
 	void stopSample(int32 index); // HQ_StopOneSample

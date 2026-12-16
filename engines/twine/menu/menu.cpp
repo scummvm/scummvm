@@ -884,7 +884,7 @@ void Menu::handleLba2Option(TextId selected) {
 	switch (selected) {
 	case TextId::toReverseStereoOff:
 	case TextId::toReverseStereoOn:
-		cfg.ReverseStereo = !cfg.ReverseStereo;
+		_engine->_sound->toggleReverseStereo();
 		ConfMan.setBool("reversestereo", cfg.ReverseStereo);
 		break;
 	case TextId::toMovieCameraOff:
