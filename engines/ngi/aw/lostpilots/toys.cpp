@@ -756,7 +756,8 @@ int CAwCylinderKiller::attachBody(PhysWorld *world) {
 		odeJointAttach(_plane, _body, nullptr);
 	}
 
-	if (_geom) {
+	// CAwCylinderKiller_attachBody (4871F0) does not look at the old geom again
+	if (g_ngi->_gameVersion < 200605 && _geom) {
 		odeGeomDestroy(_geom);
 		_geom = nullptr;
 	}
@@ -773,6 +774,10 @@ int CAwCylinderKiller::attachBody(PhysWorld *world) {
 		diameter = (r.bottom - r.top) * kPixelToMeter;
 	else
 		diameter = (r.right - r.left) * kPixelToMeter;
+
+	// the diameter is kept as a float
+	if (g_ngi->_gameVersion >= 200605)
+		diameter = (float)diameter;
 
 	_geom = odeCreateCCylinder(nullptr, diameter * 0.5, 1.0);
 	odeGeomSetBody(_geom, _body);
