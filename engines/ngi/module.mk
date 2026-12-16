@@ -399,6 +399,7 @@ MODULE_OBJS = \
 	aw/vladimir/render.o \
 	aw/vladimir/repository.o \
 	aw/vladimir/spawner.o \
+	aw/vladimir/standins.o \
 	aw/vladimir/standins_dialogs.o \
 	aw/vladimir/start.o \
 	aw/vladimir/zcontroller.o \

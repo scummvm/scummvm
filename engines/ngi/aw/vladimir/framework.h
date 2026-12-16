@@ -22,6 +22,9 @@
 #ifndef NGI_VLADIMIR_FRAMEWORK_H
 #define NGI_VLADIMIR_FRAMEWORK_H
 
+#include "ngi/ngi.h"
+#include "ngi/aw/lostpilots/framework.h"
+
 // Code of vladimir.exe; names are those of its IDB
 
 namespace NGI {
@@ -36,6 +39,92 @@ namespace Vladimir {
 bool load(int boot);
 
 // the repository wrappers (CDxTexture, CMovement, CStatics, Repository_*): repository.h
+
+using Lostpilots::CAnimatedObject;
+using Lostpilots::CAwDialog;
+using Lostpilots::CGameObject;
+using Lostpilots::CProject;
+using Lostpilots::CScene;
+using Lostpilots::CSerializable;
+using Lostpilots::CVisibleObject;
+using Lostpilots::getProject;
+
+class CVladimirScene;
+
+// CVladimirProject (vtable 50E738, size 0x580): the project of vladimir.axml
+class CVladimirProject : public CProject {
+public:
+	CAnimatedObject *_loadingBar;           // m_LoadingBar, a CCounter (+680)
+	int _levelStart;                        // +120: set when the scene changes, CVladimirScene_update opens the start dialog
+	int _savedSfxVolume;                    // +1392
+	int _savedMusicVolume;                  // +1396
+	int _volumeSaved;                       // +1400
+	Common::Array<CSerializable *> _owned;  // OwnedPtrArray (+1344), deleted with the project
+	FontInfo _gameFontInfo;                 // +312: the game font of Project_getGameFontInfo
+	byte *_gameFontData;
+
+	CVladimirProject();                     // CVladimirProject_ctor (41D2B0)
+	~CVladimirProject() override;           // CVladimirProject_dtorBody (41D320)
+
+	int handleMessage(Command *msg, int parId) override; // CVladimirProject_vf6 (41D570)
+	int serialize(GameVar *node, int save, int flag) override; // Project_serialize (461930)
+	int changeScene(int sceneId) override;  // Project_changeScene (463230)
+	void drawModalChain(int idPicture, int x, int y, int mode, float progress = 0.0f) override; // Project_drawModalChain (463000)
+	void beforeSceneChange(int sceneId, int targetId) override; // CVladimirProject_vf8 (41D3C0)
+
+	void loadCommonObjects(CScene *scene, int sceneId);  // CVladimirProject_vf10 (41D440)
+	FontInfo *getGameFontInfo();            // Project_getGameFontInfo (4636B0)
+};
+
+// CVladimirScene (vtable 512FC8, size 3000, create 49F840): a level
+class CVladimirScene : public CScene {
+public:
+	Common::Array<CSerializable *> _data;   // m_aData (+948): the attack descriptions
+	int _topLeftX;                          // m_ptTopLeftVisible (+964)
+	int _topLeftY;                          // the ground of getLayer (+968)
+	int _idHero;                            // m_nIdHero (+972)
+	int _enemiesLeft;                       // +976
+	int _armed;                             // +980
+	CAwDialog *_startDialog;                // m_StartDialog (+984), a CDelayDialog
+	CAwDialog *_looseDialog;                // m_LooseDialog (+1992)
+
+	CVladimirScene();                       // CVladimirScene_ctor (49F8D0)
+	~CVladimirScene() override;
+
+	const Lostpilots::ClassInfo *getRuntimeClass() const override;
+	int serialize(GameVar *node, int save, int flag) override; // CVladimirScene_serialize (49FA60)
+	int handleMessage(Command *msg, int parId) override; // CVladimirScene_vf7 (4A0210)
+	int update(int ms) override;            // CVladimirScene_update (4A05F0)
+	int postLoad() override;                // CVladimirScene_vf14 (4A00F0)
+	void updateFrame(int ms) override;           // nullsub_1 (slot 17): the scene has no camera step
+	int draw(void *screen) override;        // CVladimirScene_draw (49FFB0)
+	int load() override;                    // CVladimirScene_vf21 (4A0620)
+	int unload() override;                // CVladimirScene_vf22 (4A06B0)
+	void setScroll(int x, int y) override;  // CVladimirScene_setScroll (49FF60)
+
+	void postLevelCleared();                // CVladimirScene_postLevelCleared (4A0360)
+	CSerializable *findDataById(int id);    // CVladimirScene_findDataById (4A0460)
+	int getLayer(CVisibleObject *obj);      // CVladimirScene_getLayer (4A04B0)
+	void respawnHero();                     // CVladimirScene_respawnHero (4A0510)
+	void openModal(CAwDialog *dialog);      // CVladimirScene_openModal (4A0560)
+	void openStartDialog();                 // CVladimirScene_openStartDialog (4A05C0)
+	void openLooseDialog();                 // CVladimirScene_openLooseDialog (4A05E0)
+};
+
+// project_enterScene (462A70): the scene id, flag 1 stacks it on the modal list
+void project_enterScene(int id, int flag);
+// CVladimirScene_getLayer (4A04B0)
+int CVladimirScene_getLayer(CScene *scene, CGameObject *obj);
+
+// The class table (registry.cpp): the classes that are not ported are stand-ins
+void registerClasses();
+
+// What the project and the scene call in other classes; the stand-ins are in standins.cpp
+// CAttackDescription slots 9 and 10
+void CAttackDescription_vf9(CSerializable *description);
+void CAttackDescription_vf10(CSerializable *description);
+// CCounter_setProgress (478900): the fill of the loading bar, 0 to 1
+void CCounter_setProgress(CAnimatedObject *counter, float progress);
 
 // the dialog, hint, controller and command classes, the menu helpers: ui.h
 
