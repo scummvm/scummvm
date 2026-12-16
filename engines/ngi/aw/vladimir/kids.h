@@ -78,7 +78,8 @@ public:
 	CLoc1Enemy(const CLoc1Enemy &src);				// CLoc1Enemy_ctorCopy (4078A0)
 
 	void setForceX(double x);					// CLoc1Enemy_setForceX (408B10)
-	bool isHeroInLine(int x, int y);				// CLoc1Enemy_isHeroInLine (408B80)
+	bool isHeroInLine(int x, int y, int unused);			// CLoc1Enemy_isHeroInLine (408B80)
+	void arrowAttackStep();						// the attack of the states 4 and 5 (408BE0)
 	void startGetout();						// CLoc1Enemy_startGetout (408A00)
 	void startGotoHero();						// CLoc1Enemy_startGotoHero (408A90)
 	void stopAndWait();						// CLoc1Enemy_stopAndWait (408AB0)

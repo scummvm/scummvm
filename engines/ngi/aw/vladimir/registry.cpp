@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/aw/vladimir/attacks.h"
 #include "ngi/aw/vladimir/bullets.h"
+#include "ngi/aw/vladimir/kids.h"
 #include "ngi/aw/vladimir/polygon.h"
 #include "ngi/aw/vladimir/spawner.h"
 #include "ngi/aw/vladimir/ui.h"
@@ -93,7 +94,6 @@ private:
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
 	X(CImmortalPic, CCharacter, 424, 0x406C40, "CCharacter") \
 	X(CKryvzha, CCharacter, 2016, 0x413560, "CCharacter") \
-	X(CLoc1Enemy, CShooterEnemy, 1856, 0x4076A0, "CShooterEnemy") \
 	X(CLoc5Bear, CCharacter, 2120, 0x416D60, "CPecheneg") \
 	X(CLoc5BearBullet9, CCharacter, 2120, 0x417960, "CLoc5Bear") \
 	X(CLoc5BearProtected, CCharacter, 2752, 0x417D60, "CLoc5Bear") \
@@ -136,7 +136,7 @@ static const ClassInfo g_classInfosScene[] = {
 	STAND_INS(STAND_IN_ROW)
 };
 
-static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount];
+static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount + 1];
 
 // CVladimirScene registers itself with the name of the table
 const ClassInfo *CVladimirScene::getRuntimeClass() const {
@@ -165,6 +165,8 @@ void registerClasses() {
 
 	for (int i = 0; i < kAttackClassCount; i++)
 		g_classTable[count++] = kAttackClasses[i];
+
+	g_classTable[count++] = kLoc1EnemyClass;
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;
