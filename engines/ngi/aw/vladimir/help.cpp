@@ -26,6 +26,7 @@
 #include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
 #include "ngi/aw/vladimir/ui.h"
+#include "ngi/aw/vladimir/framework.h"
 
 namespace NGI {
 
@@ -45,7 +46,7 @@ void menu_openHelpDialog() {
 
 // drawTextGameFont (460620)
 void drawTextGameFont(const char *text, int x, int y) {
-	FontInfo *info = getProject()->getFontInfo();
+	FontInfo *info = static_cast<CVladimirProject *>(getProject())->getGameFontInfo();
 
 	if (info)
 		vrtPutText(info, text, x, y);
