@@ -38,7 +38,7 @@ namespace DT {
 enum GfxKind {
 	kGfxOther,  // sound, movement table, queue, font ...
 	kGfxBitmap, // pixels, then a 32 byte bitmap header at the end (Texture::getDibInfo): DIB, STA, phases
-	kGfxTga,    // a TGA file
+	kGfxTga,    // a TGA file (lostpilots)
 	kGfxPng,    // a PNG file (the XML engine, 201501 on)
 	kGfxPalette // a .COL file: 256 words of 32 bit, the low 16 bit are RGB 565
 };
@@ -202,7 +202,7 @@ struct GfxSceneEntry {
 };
 
 struct GfxSceneInfo {
-	/** the archive of the scene when it is not found by the id of the scene */
+	/** the archive of the scene when it is not found by the id of the scene (repositories) */
 	int archiveId = 0;
 	int sceneId = 0;
 	Common::String name;
@@ -211,18 +211,24 @@ struct GfxSceneInfo {
 	uint sceneCount = 0; // size of the object lists, to see that the scene changed
 };
 
-/** The places that the scene pictures come from: 0 is the current scene */
+/** The places that the scene pictures come from: 0 is the current scene, then the loaded
+ * repositories of lostpilots (their scenes are not the current scene of the engine) */
 Common::Array<Common::String> gfxSceneSources();
 /** Reads a source: its pictures, big pictures and the statics and movement phases of every
- * animation. Returns false when there is nothing (no scene, source gone). Nothing of the
+ * animation. Returns false when there is nothing (no scene, repository gone). Nothing of the
  * scene is kept. */
 bool gfxCollectScene(GfxSceneInfo &info, int source = 0);
 /** The scene id and the object count of the source (cheap), false when there is none */
 bool gfxSceneSignature(int &sceneId, uint &count, int source = 0);
 
-/** Reads the pictures of a scene object into the info (dt-graphics-data.cpp) */
+/** Reads the pictures of a scene object into the info (dt-graphics-data.cpp); the arcade game
+ * calls it for its repositories */
 void gfxCollectSceneObjects(Scene *scene, int archiveId, GfxSceneInfo &info);
 void gfxAddSceneEntry(GfxSceneInfo &info, const GfxSceneEntry &entry);
+/** dt-graphics-arcade.cpp: lostpilots keeps its scenes in repositories */
+uint gfxArcadeRepositories(Common::Array<Common::String> &labels);
+bool gfxArcadeCollect(GfxSceneInfo &info, uint index);
+bool gfxArcadeSignature(uint index, int &sceneId, uint &count);
 
 /** Writes the picture as RGBA PNG; false when it cannot be written */
 bool gfxSavePng(const GfxPicture &picture, const Common::String &fileName);

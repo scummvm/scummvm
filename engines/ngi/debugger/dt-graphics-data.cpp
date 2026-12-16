@@ -977,12 +977,14 @@ Common::Array<Common::String> gfxSceneSources() {
 
 	sources.push_back("Current scene");
 
+	gfxArcadeRepositories(sources);
+
 	return sources;
 }
 
 bool gfxSceneSignature(int &sceneId, uint &count, int source) {
 	if (source > 0)
-		return false;
+		return gfxArcadeSignature(source - 1, sceneId, count);
 
 	if (!g_ngi || !g_ngi->_currentScene)
 		return false;
@@ -1056,7 +1058,7 @@ bool gfxCollectScene(GfxSceneInfo &info, int source) {
 	info = GfxSceneInfo();
 
 	if (source > 0)
-		return false;
+		return gfxArcadeCollect(info, source - 1);
 
 	if (!g_ngi || !g_ngi->_currentScene)
 		return false;
