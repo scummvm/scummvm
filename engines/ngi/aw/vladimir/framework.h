@@ -153,6 +153,16 @@ int CAwInvBonus_getCharges(CAwInvItem *bonus);
 void CAwInvBonus_draw(CAwInvItem *bonus, void *screen, int x, int y);
 void CAwInvBonus_unload(CAwInvItem *bonus);
 
+// the Pecheneg classes: pecheneg.h
+// What the Pechenegs call in other classes; the stand-ins are in standins_pecheneg.cpp
+// CAttackDescription slot 6, the attack at a phase: true when it hit or shot
+int CAttackDescription_attack(Lostpilots::CSerializable *description, int flags, const Lostpilots::WinPoint *pos, int phase);
+// CAttackDescription slot 7: the movement id of the attack for the flags
+int CAttackDescription_getMoveId(Lostpilots::CSerializable *description, int flags);
+// CHKVHelperData: the copy (402B70) and the jump offsets (+24/+28 left, +32/+36 right)
+Lostpilots::CSerializable *CHKVHelperData_clone(const Lostpilots::CSerializable *data);
+void CHKVHelperData_getJumpOffsets(const Lostpilots::CSerializable *data, int right, int *x, int *y);
+
 } // End of namespace Vladimir
 
 } // End of namespace NGI
