@@ -120,7 +120,9 @@ public:
 	void startPosoh();				// CKryvzha_startPosoh (4140D0)
 	void spawnFire(int x, int y, const Lostpilots::CFloatPoint &velocity);	// CKryvzha_spawnFire (414200)
 	void spawnFireDir(int index);			// CKryvzha_spawnFireDir (4142E0)
+	void calcTerraces();				// the terrace block of CKryvzha_vf9 and chooseFirePattern
 	void chooseFirePattern();			// CKryvzha_chooseFirePattern (414320)
+	void startAttackMoves();			// the movements of CKryvzha_startAttackFacing (414B40)
 	void startAttackFacing();			// CKryvzha_startAttackFacing (414B40)
 	void startAttackByKeys();			// CKryvzha_startAttackByKeys (414B70)
 	void pickTarget();				// CKryvzha_pickTarget (415620)

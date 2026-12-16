@@ -406,6 +406,7 @@ MODULE_OBJS = \
 	aw/vladimir/items.o \
 	aw/vladimir/kids.o \
 	aw/vladimir/knyaz.o \
+	aw/vladimir/kryvzha.o \
 	aw/vladimir/module.o \
 	aw/vladimir/pathbullets.o \
 	aw/vladimir/pecheneg.o \
