@@ -4395,6 +4395,9 @@ struct ClassInfo {
 };
 
 extern const ClassInfo g_classInfos[];
+// the classes that a game on top of the layer (vladimir) adds or replaces: searched first
+extern const ClassInfo *g_extraClassInfos;
+extern int g_extraClassCount;
 const ClassInfo *findClassInfo(const char *name);
 CSerializable *createObject(const char *name);
 extern const int kClassCount;

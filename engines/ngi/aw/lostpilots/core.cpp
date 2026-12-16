@@ -64,6 +64,13 @@ const char *Serializable_className(const char *name) {
 
 // Serializable_findRuntimeClass (450DB0)
 static const ClassInfo *Serializable_findRuntimeClass(const char *nodeName) {
+	for (int i = 0; i < g_extraClassCount; i++) {
+		const ClassInfo *info = &g_extraClassInfos[i];
+
+		if (!strcmp(nodeName, Serializable_className(info->name)))
+			return info;
+	}
+
 	for (int i = 0; i < kClassCount; i++) {
 		const ClassInfo *info = &g_classInfos[i];
 

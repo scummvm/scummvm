@@ -222,7 +222,15 @@ const ClassInfo g_classInfos[] = {
 
 const int kClassCount = ARRAYSIZE(g_classInfos);
 
+const ClassInfo *g_extraClassInfos = nullptr;
+int g_extraClassCount = 0;
+
 const ClassInfo *findClassInfo(const char *name) {
+	for (int i = 0; i < g_extraClassCount; i++) {
+		if (!strcmp(g_extraClassInfos[i].name, name))
+			return &g_extraClassInfos[i];
+	}
+
 	for (int i = 0; i < kClassCount; i++) {
 		if (!strcmp(g_classInfos[i].name, name))
 			return &g_classInfos[i];
