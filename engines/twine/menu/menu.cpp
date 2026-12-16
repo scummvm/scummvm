@@ -393,9 +393,13 @@ void Menu::drawRectBorders(int32 left, int32 top, int32 right, int32 bottom, int
 
 void Menu::drawButtonGfx(const MenuSettings *menuSettings, const Common::Rect &rect, int32 buttonId, const char *dialText, bool hover) {
 	if (hover) {
-		if (menuSettings == &_volumeMenuState && buttonId <= MenuButtonTypes::kSpeechVolume && buttonId >= MenuButtonTypes::kMusicVolume) {
+		const bool volumeSlider = menuSettings == &_volumeMenuState && buttonId <= MenuButtonTypes::kSpeechVolume && buttonId >= MenuButtonTypes::kMusicVolume;
+		if (volumeSlider || (_engine->isLBA2() && buttonId == MenuButtonTypes::kPolygonDetails)) {
 			int32 newWidth = 0;
 			switch (buttonId) {
+			case MenuButtonTypes::kPolygonDetails:
+				newWidth = ruleThree32(rect.left, rect.right, kMaxLba2DetailLevel, _engine->_cfgfile.PolygonDetails);
+				break;
 			case MenuButtonTypes::kMusicVolume: {
 				const int volume = _engine->_system->getMixer()->getVolumeForSoundType(Audio::Mixer::kMusicSoundType);
 				newWidth = ruleThree32(rect.left, rect.right, Audio::Mixer::kMaxMixerVolume, volume);
@@ -676,7 +680,7 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 		}
 
 		const int16 id = menuSettings->getActiveButtonState();
-		if (menuSettings == &_advOptionsMenuState) {
+		if (menuSettings == &_advOptionsMenuState && _engine->isLBA1()) {
 			switch (id) {
 			case MenuButtonTypes::kAggressiveMode:
 				if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft) || _engine->_input->toggleActionIfActive(TwinEActionType::UIRight) || _engine->_input->toggleActionIfActive(TwinEActionType::UIEnter)) {
@@ -751,25 +755,18 @@ int32 Menu::doGameMenu(MenuSettings *menuSettings) {
 			default:
 				break;
 			}
-		} else if (_engine->isLBA2() && menuSettings == (_engine->isLba2Classic() ? &_advOptionsMenuState : &_optionsMenuState)) {
-			if (id == MenuButtonTypes::kPolygonDetails) {
-				const bool drewHorizon = _engine->_cfgfile.PolygonDetails > 0;
-				if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft)) {
-					_engine->_cfgfile.PolygonDetails--;
-					if (_engine->_cfgfile.PolygonDetails < 0) {
-						_engine->_cfgfile.PolygonDetails = 2;
-					}
-					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
-					startMillis = loopMillis;
-				} else if (_engine->_input->toggleActionIfActive(TwinEActionType::UIRight)) {
-					_engine->_cfgfile.PolygonDetails++;
-					_engine->_cfgfile.PolygonDetails %= 3;
-					ConfMan.setInt("polygondetails", _engine->_cfgfile.PolygonDetails);
-					startMillis = loopMillis;
-				}
-				if (_engine->_scene->isOutsideScene() && drewHorizon != (_engine->_cfgfile.PolygonDetails > 0)) {
-					_engine->_redraw->_firstTime = true;
-				}
+		} else if (_engine->isLBA2() && id == MenuButtonTypes::kPolygonDetails) {
+			int32 &level = _engine->_cfgfile.PolygonDetails;
+			const int32 previous = level;
+			if (_engine->_input->toggleActionIfActive(TwinEActionType::UILeft) && level > 0) {
+				--level;
+			} else if (_engine->_input->toggleActionIfActive(TwinEActionType::UIRight) && level < kMaxLba2DetailLevel) {
+				++level;
+			}
+			if (level != previous) {
+				ConfMan.setInt("polygondetails", level);
+				_engine->_redraw->_firstTime = true;
+				startMillis = loopMillis;
 			}
 		} else if (menuSettings == &_volumeMenuState) {
 			Audio::Mixer *mixer = _engine->_system->getMixer();

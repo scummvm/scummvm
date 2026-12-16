@@ -81,6 +81,8 @@ enum MovieType {
 	CONF_MOVIE_FLAGIF = 3
 };
 
+constexpr int kMaxLba2DetailLevel = 3;
+
 /** Configuration file structure
 	Used in the engine to load/use certain parts of code according with
 	this settings. Check \a lba.cfg file for valid values for each settings.\n

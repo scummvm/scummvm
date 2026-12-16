@@ -62,7 +62,9 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 	_decorModels.clear();
 	_groundTexture.clear();
 	_objectTexture.clear();
-	_hasAnimatedTerrain = false;
+	_animatedTerrain.clear();
+	_seaVisible = false;
+	_nextTerrainFrame = 0;
 	Terrain &current = _terrain[1][1];
 	const bool phantom = cube == kPhantomCube;
 	if (phantom) {
@@ -100,9 +102,6 @@ bool Exterior::load(TwinEEngine *engine, int cube) {
 		}
 		scene._alphaLight = current.alphaLight;
 		scene._betaLight = current.betaLight;
-		for (uint32 triangle : current.ground) {
-			_hasAnimatedTerrain |= (triangle & 0xC000) == 0xC000 && (triangle & 0x30) != 0;
-		}
 	}
 
 	for (int z = 0; z < 3; ++z) {
@@ -242,14 +241,22 @@ bool Exterior::loadTerrain(const char *archive, int entry, bool earlyDemo, Terra
 }
 
 bool Exterior::animateTerrain(int32 time) {
-	if (!_hasAnimatedTerrain || _skySeaTexture.empty() || _groundTexture.empty() || time < _nextTerrainFrame) {
+	if ((!_seaVisible && _animatedTerrain.empty()) || _skySeaTexture.empty() || time < _nextTerrainFrame) {
 		return false;
 	}
 	_nextTerrainFrame = time + 250;
 	_terrainFrame = (_terrainFrame + 1) % 24; // Common period of the six- and eight-frame textures.
+	bool updated = _seaVisible;
+	for (const Terrain *terrain : _animatedTerrain) {
+		updated |= animateTerrainTile(*terrain);
+	}
+	return updated;
+}
+
+bool Exterior::animateTerrainTile(const Terrain &terrain) {
 	bool updated = false;
-	for (uint i = 0; i < ARRAYSIZE(currentTerrain().animatedOffsets); ++i) {
-		const int32 offset = currentTerrain().animatedOffsets[i];
+	for (uint i = 0; i < ARRAYSIZE(terrain.animatedOffsets); ++i) {
+		const int32 offset = terrain.animatedOffsets[i];
 		if (offset < 0 || offset % 256 > 224 || offset / 256 > 224) {
 			continue;
 		}
@@ -325,20 +332,23 @@ static int clipPlaneDepth(const PlaneVertex *vertices, int count, PlaneVertex *c
 }
 
 void Exterior::drawSkySea(TwinEEngine *engine, Graphics::ManagedSurface &target, const Terrain &terrain, const IVec3 &origin, int32 near, bool sky) {
-	if (_skySeaTexture.empty() || (!sky && terrain.seaTiles == 0) || terrain.farClip <= near) {
+	if (_skySeaTexture.empty() || (!sky && terrain.seaTiles == 0) || farClip() <= near) {
 		return;
 	}
 	Renderer &renderer = *engine->_renderer;
 	const int32 cameraZ = renderer.getCameraRotation().z;
 	const int32 tile = kWorldSize / kSeaPolyCote;
 	const int32 uvMax = 128 * 256 - 1;
+	const bool waves = !sky && engine->_cfgfile.PolygonDetails == kMaxLba2DetailLevel && !engine->isLBA2Demo1996();
+	const int phase = _terrainFrame * LBAAngles::ANGLE_360 / 24;
 	const int first = sky ? -kSeaPolyCote : 0;
 	const int last = sky ? 2 * kSeaPolyCote : kSeaPolyCote;
 	const int32 height = sky ? terrain.skyY : kSeaY;
 	const byte *texture = _skySeaTexture.data() + (sky ? 128 : 0);
 	// The perspective fog filler uses light level 12 on every fog page.
 	const byte *clut = engine->_screens->_exteriorFogClut + 12 * 256;
-	const int32 fogRange = MAX<int32>(1, terrain.farClip - terrain.fogStart);
+	// Empty sea tiles have no lighting data. Use one fog range across the entire plane.
+	const int32 fogRange = MAX<int32>(1, farClip() - fogStart());
 	for (int i = first; i < last; ++i) {
 		const int32 zz = origin.z + i * tile;
 		for (int j = first; j < last; ++j) {
@@ -358,7 +368,7 @@ void Exterior::drawSkySea(TwinEEngine *engine, Graphics::ManagedSurface &target,
 			// A quad can grow by one vertex at each depth plane.
 			PlaneVertex clipped[6], nearClipped[5];
 			const int nearCount = clipPlaneDepth(quad, 4, nearClipped, cameraZ - near - 1, false);
-			const int count = clipPlaneDepth(nearClipped, nearCount, clipped, cameraZ - terrain.farClip, true);
+			const int count = clipPlaneDepth(nearClipped, nearCount, clipped, cameraZ - farClip(), true);
 			assert(count <= ARRAYSIZE(clipped));
 			for (int n = 0; n < count; ++n) {
 				clipped[n].pos = renderer.projectPoint(clipped[n].pos);
@@ -387,18 +397,26 @@ void Exterior::drawSkySea(TwinEEngine *engine, Graphics::ManagedSurface &target,
 						if (wa < 0 || wb < 0 || wc < 0) {
 							continue;
 						}
-						const int32 depth = (wa * a.pos.z + wb * b.pos.z + wc * c.pos.z) / area;
-						if (depth > depthRow[px]) {
-							continue;
-						}
 						const double uva = wa * invZA;
 						const double uvb = wb * invZB;
 						const double uvc = wc * invZC;
 						const double scale = 1.0 / (uva + uvb + uvc);
-						const int tx = int((uva * a.u + uvb * b.u + uvc * c.u) * scale) >> 8;
-						const int ty = int((uva * a.v + uvb * b.v + uvc * c.v) * scale) >> 8;
-						const byte texel = texture[(ty & 127) * 256 + (tx & 127)];
-						const int32 fog = CLIP<int32>((int64(depth - terrain.fogStart) * 16) / fogRange, 0, 15);
+						const int32 depth = int32(area * scale);
+						if (depth > depthRow[px]) {
+							continue;
+						}
+						int u = int((uva * a.u + uvb * b.u + uvc * c.u) * scale);
+						int v = int((uva * a.v + uvb * b.v + uvc * c.v) * scale);
+						if (waves) {
+							// Phase wraps at the 128-texel tile edges so adjacent water stays continuous.
+							const int wave = ClampAngle((u + 3 * v) / 8 + phase);
+							const int ripple = ClampAngle((2 * u + v) / 8 - 2 * phase);
+							u += LBAAngles::sinTab[wave] >> 5;
+							v += LBAAngles::sinTab[ripple] >> 6;
+							_seaVisible = true;
+						}
+						const byte texel = texture[((v >> 8) & 127) * 256 + ((u >> 8) & 127)];
+						const int32 fog = CLIP<int32>((int64(depth - fogStart()) * 16) / fogRange, 0, 15);
 						row[px] = clut[fog * 16 * 256 + texel];
 						depthRow[px] = depth;
 					}
@@ -409,6 +427,8 @@ void Exterior::drawSkySea(TwinEEngine *engine, Graphics::ManagedSurface &target,
 }
 
 void Exterior::drawTerrain(TwinEEngine *engine) {
+	_animatedTerrain.clear();
+	_seaVisible = false;
 	// Keep the integer depth plate for collision, rain and actor visibility.
 	// A full terrain redraw replaces the scene and never needs its old pixels.
 	RendererInterface *renderer = engine->_renderer->rasterizer();
@@ -491,6 +511,7 @@ void Exterior::drawTerrainTile(TwinEEngine *engine, Graphics::ManagedSurface &ta
 		}
 	}
 
+	bool animated = false;
 	const int basePalette = engine->_screens->_exteriorPaletteLevel;
 	for (int z = 0; z < kCells; ++z) {
 		for (int x = 0; x < kCells; ++x) {
@@ -542,6 +563,10 @@ void Exterior::drawTerrainTile(TwinEEngine *engine, Graphics::ManagedSurface &ta
 				const int y1 = MIN(target.h - 1, MAX(p[0].y, MAX(p[1].y, p[2].y)));
 				if (x0 > x1 || y0 > y1)
 					continue;
+				if (!animated && uv && (flags & 0xC000) == 0xC000) {
+					_animatedTerrain.push_back(&terrain);
+					animated = true;
+				}
 				const int flat = ((light[0] + light[1] + light[2]) * 21845) >> 24;
 				const int bank = ((flags & 15) << 4) + 11;
 				const int dy0 = p[2].y - p[1].y;
