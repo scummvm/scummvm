@@ -395,6 +395,7 @@ MODULE_OBJS = \
 	aw/vladimir/bullets.o \
 	aw/vladimir/damage.o \
 	aw/vladimir/dialogs.o \
+	aw/vladimir/glue.o \
 	aw/vladimir/help.o \
 	aw/vladimir/hero.o \
 	aw/vladimir/hero_data.o \
@@ -415,7 +416,6 @@ MODULE_OBJS = \
 	aw/vladimir/spawner.o \
 	aw/vladimir/standins.o \
 	aw/vladimir/standins_hero.o \
-	aw/vladimir/standins_pecheneg.o \
 	aw/vladimir/start.o \
 	aw/vladimir/zcontroller.o \
 	debugger/frametimes.o \

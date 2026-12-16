@@ -132,7 +132,7 @@ void CCounter_setProgress(CAnimatedObject *counter, float progress);
 // id of the shooter, kind 1 = bullet, 5 = press; returns the target's result (480310)
 int postHit(Lostpilots::CGameObject *target, int hp, int kind, int sourceId, int x, int y, int speedX, int speedY);
 
-// What the hero calls in the attacks and the HUD; the stand-ins are in standins_hero.cpp
+// What the hero and the Pechenegs call in the attack descriptions and the bonuses
 using Lostpilots::CAwInvItem;
 using Lostpilots::WinPoint;
 
@@ -158,11 +158,7 @@ void CAwInvBonus_unload(CAwInvItem *bonus);
 double randUnit();
 bool randCoin();
 
-// What the Pechenegs call in other classes; the stand-ins are in standins_pecheneg.cpp
-// CAttackDescription slot 6, the attack at a phase: true when it hit or shot
-int CAttackDescription_attack(Lostpilots::CSerializable *description, int flags, const Lostpilots::WinPoint *pos, int phase);
-// CAttackDescription slot 7: the movement id of the attack for the flags
-int CAttackDescription_getMoveId(Lostpilots::CSerializable *description, int flags);
+// What the Pechenegs call in the hero and the attack descriptions (glue.cpp)
 // CHKVHelperData: the copy (402B70) and the jump offsets (+24/+28 left, +32/+36 right)
 Lostpilots::CSerializable *CHKVHelperData_clone(const Lostpilots::CSerializable *data);
 void CHKVHelperData_getJumpOffsets(const Lostpilots::CSerializable *data, int right, int *x, int *y);

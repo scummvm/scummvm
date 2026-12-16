@@ -25,7 +25,7 @@
 #include "ngi/ngi.h"
 #include "ngi/aw/vladimir/framework.h"
 
-// Stand-ins for the attacks and the HUD of the hero; delete one when the real one is ported
+// Stand-ins for the HUD and the bonuses of the hero; delete one when the real one is ported
 
 namespace NGI {
 
@@ -36,31 +36,6 @@ static void warnOnce(bool *warned, const char *what) {
 		*warned = true;
 		warning("STUB/untested: %s", what);
 	}
-}
-
-// CAttackDescription slot 6 (24)
-int CAttackDescription_attack(CSerializable *description, int role, const WinPoint *pos, int phase) {
-	static bool warned = false;
-
-	warnOnce(&warned, "CAttackDescription slot 6");
-
-	return 0;
-}
-
-// CAttackDescription slot 7 (28)
-int CAttackDescription_getMoveId(CSerializable *description, int role) {
-	static bool warned = false;
-
-	warnOnce(&warned, "CAttackDescription slot 7");
-
-	return 0;
-}
-
-// CAttackDescription slot 8 (32)
-void CAttackDescription_debugDraw(CSerializable *description, void *screen, WinPoint *offset) {
-	static bool warned = false;
-
-	warnOnce(&warned, "CAttackDescription slot 8");
 }
 
 // CAwInvBonus_isExpired (47B8D0)

@@ -63,7 +63,7 @@ enum {
 
 // rand_unit (40CB80)
 double randUnit() {
-	return (double)g_ngi->_rnd.getRandomNumber(32767) * 0.000030517578125;
+	return (double)g_ngi->_rnd.getRandomNumber(32767) * 0.00003051850947599719;
 }
 
 // rand_coin (40CBA0)

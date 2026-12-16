@@ -19,40 +19,46 @@
  *
  */
 
-#include "common/textconsole.h"
-
 #include "ngi/ngi.h"
+#include "ngi/aw/vladimir/attacks.h"
+#include "ngi/aw/vladimir/hero.h"
 #include "ngi/aw/vladimir/framework.h"
 
-// Stand-ins for what the Pechenegs call in the hero and the attacks; delete when ported
+// The calls of the hero and the Pechenegs into the attack descriptions and the helper data
 
 namespace NGI {
 
 namespace Vladimir {
 
+// CAttackDescription slot 6
+int CAttackDescription_attack(CSerializable *description, int role, const WinPoint *pos, int phase) {
+	WinPoint point = *pos;
+
+	return static_cast<CAttackDescription *>(description)->attack(role, &point, phase);
+}
+
+// CAttackDescription slot 7
+int CAttackDescription_getMoveId(CSerializable *description, int role) {
+	return static_cast<CAttackDescription *>(description)->getMoveId(role);
+}
+
+// CAttackDescription slot 8
+void CAttackDescription_debugDraw(CSerializable *description, void *screen, WinPoint *offset) {
+	static_cast<CAttackDescription *>(description)->debugDraw(screen, offset);
+}
+
 // CHKVHelperData_ctorCopy (402B70)
 CSerializable *CHKVHelperData_clone(const CSerializable *data) {
-	static bool warned = false;
-
-	if (!warned) {
-		warned = true;
-		warning("STUB/untested: CHKVHelperData copy");
-	}
-
-	return new CSerializable();
+	return new CHKVHelperData(*static_cast<const CHKVHelperData *>(data));
 }
 
 // the jump offsets of CHKVHelperData: +24/+28 for the left, +32/+36 for the right
 void CHKVHelperData_getJumpOffsets(const CSerializable *data, int right, int *x, int *y) {
-	static bool warned = false;
+	const CHKVHelperData *helper = static_cast<const CHKVHelperData *>(data);
+	const WinPoint &point = right ? helper->_startJumpOffs2Right : helper->_startJumpOffs2Left;
 
-	if (!warned) {
-		warned = true;
-		warning("STUB/untested: CHKVHelperData jump offsets");
-	}
-
-	*x = 0;
-	*y = 0;
+	*x = point.x;
+	*y = point.y;
 }
 
 } // End of namespace Vladimir
