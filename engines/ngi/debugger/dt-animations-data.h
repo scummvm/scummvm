@@ -169,20 +169,20 @@ public:
 
 	/** The scenes of the project; the running one is marked */
 	Common::Array<AnimSceneInfo> scenes();
-	/** The objects of the scene (loads the private copy when the scene is not in memory and the game allows it) */
+	/** The objects of the scene (a private copy is read when the scene is not in memory) */
 	bool objects(int sceneId, Common::Array<AnimObjectInfo> &result);
 	bool statics(const AnimRef &ref, Common::Array<AnimStaticsInfo> &result);
 	bool movements(const AnimRef &ref, Common::Array<AnimMovementInfo> &result);
 	bool phases(const AnimRef &ref, int movementId, Common::Array<AnimPhaseInfo> &result);
 	AnimLiveState live(const AnimRef &ref);
 
-	/** Draws the picture into `out` (32 bit RGBA, made here, the size of the picture); false without a picture */
+	/** Draws the picture into `out` (32 bit RGBA, made here, picture size); false without a picture */
 	bool renderStatics(const AnimRef &ref, int staticsId, Graphics::ManagedSurface &out);
 	bool renderPhase(const AnimRef &ref, int movementId, int phase, Graphics::ManagedSurface &out);
 
 	/** A hash of the pixels, for the self test */
 	static uint32 checksum(const Graphics::ManagedSurface &surface);
-	/** The name of an id from the project (the id list of the XML and popovich projects, gameobj.h), empty when none */
+	/** The name of an id from the id lists of the project (or gameobj.h), empty when none */
 	Common::String idName(int id);
 	/** The private scene is freed (the tool does it when the window closes) */
 	void dropPrivate();
@@ -200,7 +200,7 @@ private:
 		bool hero = false;
 	};
 
-	bool resolve(int sceneId, SceneView &view);
+	bool resolve(int sceneId, SceneView &view, bool allowLoad);
 	bool loadPrivate(int sceneId);
 	AniObject *find(const AnimRef &ref);
 	Scene *memoryScene(int sceneId);

@@ -38,7 +38,7 @@
 namespace NGI {
 namespace DT {
 
-// A scene the tool read from its archive: the objects first, then the archive they read their pictures from
+// A scene read from its archive: the objects go first, then the archive they read pictures from
 struct AnimData::PrivateScene {
 	int sceneId = 0;
 	NGIArchive *archive = nullptr;
@@ -74,7 +74,7 @@ bool isMirrorId(int id) {
 	return (id & 0x4000) != 0;
 }
 
-// The RGBA copy of a decoded bitmap: the pixels as the engine would blit them (key color and mask are alpha 0)
+// The RGBA copy of a decoded bitmap (the key color and the mask give alpha 0)
 bool bitmapToRgba(const Bitmap *bitmap, bool mirror, Graphics::ManagedSurface &out) {
 	if (!bitmap || !bitmap->_surface || bitmap->_surface->w <= 0 || bitmap->_surface->h <= 0)
 		return false;
@@ -140,7 +140,7 @@ bool bitmapToRgba(const Bitmap *bitmap, bool mirror, Graphics::ManagedSurface &o
 	return true;
 }
 
-// The picture of a phase in a surface of its own; the texture is loaded for it when it is not (XML projects: counted)
+// The picture of a phase in a surface of its own (XML projects: loaded for it and released)
 bool phaseToRgba(Phase *phase, bool mirror, Graphics::ManagedSurface &out) {
 	Texture *texture = phase->getTexture();
 
@@ -206,7 +206,7 @@ void AnimData::dropPrivate() {
 	if (!_private)
 		return;
 
-	// the destructor of an animation detaches every object of the shared handler: the handler of the game is kept out of it
+	// ~AniObject detaches every object of the shared handler: a handler of its own takes that
 	AniHandler *game = g_ngi->_aniHandler.release();
 	NGIArchive *current = g_ngi->_currArchive;
 
@@ -358,7 +358,7 @@ bool AnimData::loadPrivate(int sceneId) {
 	return true;
 }
 
-bool AnimData::resolve(int sceneId, SceneView &view) {
+bool AnimData::resolve(int sceneId, SceneView &view, bool allowLoad) {
 	if (Scene *scene = memoryScene(sceneId)) {
 		view.source = kAnimSceneMemory;
 
@@ -390,6 +390,12 @@ bool AnimData::resolve(int sceneId, SceneView &view) {
 		}
 
 		return true;
+	}
+
+	if (!allowLoad && !(_private && _private->sceneId == sceneId)) {
+		_error = "the scene is not read now";
+
+		return false;
 	}
 
 	if (!loadPrivate(sceneId))
@@ -434,7 +440,7 @@ bool AnimData::objects(int sceneId, Common::Array<AnimObjectInfo> &result) {
 	result.clear();
 	_error.clear();
 
-	if (!resolve(sceneId, view))
+	if (!resolve(sceneId, view, true))
 		return false;
 
 	for (AniObject *ani : view.anis) {
@@ -450,7 +456,7 @@ bool AnimData::objects(int sceneId, Common::Array<AnimObjectInfo> &result) {
 AniObject *AnimData::find(const AnimRef &ref) {
 	SceneView view;
 
-	if (!resolve(ref.sceneId, view))
+	if (!resolve(ref.sceneId, view, false))
 		return nullptr;
 
 	for (AniObject *ani : view.anis) {
@@ -595,7 +601,7 @@ bool AnimData::phases(const AnimRef &ref, int movementId, Common::Array<AnimPhas
 		else
 			info.durationMs = (phase->_delay + 1) * base->_loopDelay;
 
-		// Movement::setNext: the top left moves by the offset; a mirrored one moves its right edge the other way
+		// Movement::setNext: the top left moves by the offset, a mirrored one by its right edge
 		if (i == 0) {
 			rightEdge = info.size.x;
 			topLeft = Common::Point(0, 0);
@@ -622,7 +628,7 @@ AnimLiveState AnimData::live(const AnimRef &ref) {
 	if (Scene *scene = memoryScene(ref.sceneId)) {
 		SceneView view;
 
-		if (resolve(ref.sceneId, view)) {
+		if (resolve(ref.sceneId, view, false)) {
 			for (AniObject *other : view.anis) {
 				if (other->_id == ref.objectId && other->_copyId == ref.copyId)
 					ani = other;
