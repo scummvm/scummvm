@@ -288,6 +288,37 @@ const char *NGIEngine::getResourceLocale() const {
 	}
 }
 
+bool NGIEngine::hasResourceLocale(const Common::String &locale) const {
+	return SearchMan.hasFile(Common::Path("data/res_" + locale).join("texts.xml"));
+}
+
+// D6514 - D6516: not in the original; loads the new language at once
+void NGIEngine::setResourceLocale(const Common::String &locale) {
+	const Common::String previous = getResourceLocale();
+	Common::Language language = Common::parseLanguage(locale);
+	if (language == Common::UNK_LANG)
+		return;
+
+	ConfMan.set("language", Common::getLanguageCode(language));
+	ConfMan.flushToDisk();
+	if (previous == locale)
+		return;
+
+	if (_renderResources)
+		_renderResources->relocalize(previous, locale);
+	for (auto &font : _fonts)
+		font._value->load(Common::Path(Common::String("data/res_") + locale).join("Fonts").join(font._key));
+	if (_textContainer) {
+		Common::SharedPtr<TextContainer> texts(new TextContainer());
+		if (texts->load(Common::Path(Common::String("data/res_") + locale))) {
+			_retranslation.clear();
+			_textContainer->retranslation(*texts, _retranslation);
+			_textContainer = texts;
+			relocalizeTexts();
+		}
+	}
+}
+
 // CGame::CreateContent (FD88C): ParseFile and CScene::CScene (12137C); the parse is not checked,
 // a scene without a document fails in initScene
 void SceneTag::createScene() {

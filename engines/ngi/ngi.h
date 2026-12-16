@@ -204,6 +204,14 @@ public:
 	bool isDemo();
 	Common::Language getLanguage() const;
 	const char *getResourceLocale() const;
+	/** The data has the resources of the language (data/res_<locale>) */
+	bool hasResourceLocale(const Common::String &locale) const;
+	/** Switches the language of the game (D6514 - D6516) */
+	void setResourceLocale(const Common::String &locale);
+	/** The text of the language before the last switch as it is in the language now (D6516) */
+	Common::String retranslate(const Common::String &text) const { return _retranslation.getValOrDefault(text, text); }
+	/** The managers and GUI elements that keep texts take the ones of the new language */
+	void relocalizeTexts();
 	/** CSingleton<CArcadeInterface>::GetInst: created when first needed */
 	ArcadeInterface &arcadeInterface();
 	/** CSingleton<CDialogController>::GetInst: created when first needed */
@@ -602,6 +610,7 @@ public:
 	GameObjHMap _gameObjH;
 
 	Common::SharedPtr<TextContainer> _textContainer;
+	Common::StringMap _retranslation;
 	Common::HashMap<Common::String, Common::SharedPtr<BitmapFont> > _fonts;
 	Common::Array<BitmapFont *> _fontList; // CFontController: the order of GetFont
 

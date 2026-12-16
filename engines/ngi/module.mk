@@ -163,6 +163,8 @@ MODULE_OBJS = \
 	fullpipe/mobile/hypertext.o \
 	fullpipe/mobile/introcontroller.o \
 	fullpipe/mobile/inventorycontroller.o \
+	fullpipe/mobile/languageflags.o \
+	fullpipe/mobile/languageflagsdata.o \
 	fullpipe/mobile/liftcontroller.o \
 	fullpipe/mobile/mainmenucontroller.o \
 	fullpipe/mobile/map.o \
@@ -172,6 +174,7 @@ MODULE_OBJS = \
 	fullpipe/mobile/objhelper.o \
 	fullpipe/mobile/platformservices.o \
 	fullpipe/mobile/querydlg.o \
+	fullpipe/mobile/relocalize.o \
 	fullpipe/mobile/reviewdlg.o \
 	fullpipe/mobile/savegamedlg.o \
 	fullpipe/mobile/savesections.o \

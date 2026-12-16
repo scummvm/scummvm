@@ -26,6 +26,7 @@
 #include "common/str.h"
 
 #include "ngi/fullpipe/mobile/fpguicontroller.h"
+#include "ngi/fullpipe/mobile/languageflags.h"
 
 namespace NGI {
 
@@ -63,6 +64,7 @@ private:
 	Common::String _tutorial; // +20: nothing sets it, CheckTutorial turns it into "UNDEF"
 	int _facebookTimer = -1; // +24: ms since the buttons were set up, -1 before OnShow
 	Common::Array<int> _debugSequence; // +28: the debug grid objects pressed, in order
+	LanguageFlags _flags; // not in the original: the language choice below ACHIEVEMENTS (D6514, D6515)
 };
 
 } // End of namespace NGI

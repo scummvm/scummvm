@@ -262,6 +262,7 @@ void MainMenuController::onUpdate(uint32 elapsed) {
 
 // CMainMenu::OnRender (19ABCC)
 void MainMenuController::onRender(Common::Point scroll) {
+	_flags.render(g_ngi->_backgroundSurface, scroll);
 	if (g_ngi->_gameVersion < 202104 && _debugSequence.size() == 3) {
 		XmlColor green;
 		green.r = 0.0f;
@@ -369,6 +370,15 @@ bool MainMenuController::onMouseLKeyDown(uint32 id, float x, float y) {
 
 // CMainMenu::OnMouseLKeyUp (19C7C0)
 bool MainMenuController::onMouseLKeyUp(uint32 id, float x, float y) {
+	// a flag: the language of the game (D6515)
+	const int flag = _flags.hit(x, y);
+	if (flag >= 0) {
+		if (flag != _flags.current())
+			g_ngi->setResourceLocale(LanguageFlags::locale(flag));
+		_debugSequence.clear();
+		return true;
+	}
+
 	// CScene::FindVisibleObject (11FE44) cuts the point to ints
 	VisibleObject *object = _scene->getVisObjVHit(static_cast<int>(x), static_cast<int>(y));
 	if (!object || (uint)(object->_id - GD_MNU_DEBUG1) > 2) {

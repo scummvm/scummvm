@@ -72,6 +72,15 @@ uint NGIEngine::loadFonts() {
 	return size;
 }
 
+// D6516: what a text of this language is in the other one, for the strings that the managers keep
+void TextContainer::retranslation(const TextContainer &other, Common::StringMap &map) const {
+	for (const auto &entry : _strings) {
+		const Common::String &text = other._strings.getValOrDefault(entry._key, entry._value);
+		if (text != entry._value && !entry._value.empty() && !map.contains(entry._value))
+			map[entry._value] = text;
+	}
+}
+
 namespace {
 
 // the escapes of CTextContainer::Load: \n, \t, \0 and \^ (a backslash)

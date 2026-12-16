@@ -1105,6 +1105,14 @@ void Texture::setPNG(const Common::Path &path, const Dims &size) {
 	_fileMissing = false;
 }
 
+void Texture::relocate(const Common::Path &path, const Dims &size) {
+	const bool loaded = isTextureLoaded();
+	freePicture();
+	setPNG(path, size);
+	if (loaded)
+		loadPNG(path, size);
+}
+
 // CRenderResources::LoadTexture
 uint Texture::loadTexture() {
 	if (!_bitmap && !_fileMissing && !_memfilename.empty())
@@ -1164,6 +1172,23 @@ Texture *RenderResources::createTexture(const Common::Path &path) {
 	}
 	_textures[path] = texture;
 	return texture;
+}
+
+void RenderResources::relocalize(const Common::String &from, const Common::String &to) {
+	const Common::String prefix = "data/res_" + from + "/";
+	Common::Array<Common::Path> paths;
+	for (const auto &entry : _textures) {
+		if (entry._key.toString('/').hasPrefix(prefix))
+			paths.push_back(entry._key);
+	}
+
+	for (const Common::Path &path : paths) {
+		Texture *texture = _textures.getVal(path);
+		const Common::Path target(Common::String("data/res_") + to + "/" + path.toString('/').substr(prefix.size()), '/');
+		_textures.erase(path);
+		texture->relocate(target, g_ngi->_gameProject->_textureSizes.getValOrDefault(target, texture->getDimensions()));
+		_textures[target] = texture;
+	}
 }
 
 // CRenderResources::GetResourcesCount (11D878)

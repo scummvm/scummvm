@@ -54,6 +54,8 @@ public:
 	Common::String getText(const Common::String &id) const { return _strings.getValOrDefault(id, id); }
 	/** CTextContainer::GetTextNode (1255D8): the first TEXT node of the id, or none */
 	const XmlNode *getTextNode(const Common::String &id) const;
+	/** Maps the texts of this container to those of the other one (D6516) */
+	void retranslation(const TextContainer &other, Common::StringMap &map) const;
 
 private:
 	int _codePage = 0; // +8: the number in the first line of texts.xml
@@ -75,6 +77,8 @@ public:
 	bool create(const Common::Path &path);
 	/** CFont::Load (FAA08): the page textures; adds the bytes of the glyphs loaded first now */
 	bool loadPages(uint *size = nullptr);
+	/** The textures of the pages are there (a font that was made but not loaded has none) */
+	bool hasPages() const { return !_pages.empty(); }
 	void drawCentered(Graphics::ManagedSurface &target, const Common::Rect &bounds, const Common::String &text) const;
 	/** CFont::Print with the vertical alignment; color and z as the original (white, 0) */
 	void print(Graphics::ManagedSurface &target, const Common::String &text, float x, float y, float width, float height, int align, int verticalAlign, const XmlColor &color = XmlColor(), float z = 0) const;

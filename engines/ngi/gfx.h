@@ -120,6 +120,8 @@ public:
 	void loadPNG(const Common::Path &path, const Dims &sizeHint);
 	/** file and size of the texture of an XML project, the pixels are read by loadTexture */
 	void setPNG(const Common::Path &path, const Dims &size);
+	/** The texture of another file (D6516): the pixels are read again when they were there */
+	void relocate(const Common::Path &path, const Dims &size);
 	/** CRender::LoadTexture: reads the pixels if needed, returns the memory size at count 1 */
 	uint loadTexture();
 	/** CRender::UnloadTexture: frees the pixels when the load count reaches 0 */
@@ -204,6 +206,8 @@ public:
 	uint getResourcesSize() const;
 	/** CRenderResources::UnloadAll (11D8E4): every texture loses its pixels and its load count */
 	void unloadAll();
+	/** The textures of data/res_<from> become the ones of data/res_<to> (D6516) */
+	void relocalize(const Common::String &from, const Common::String &to);
 	/** CRenderResources::Clear (11D91C): deletes the textures */
 	void clear();
 
