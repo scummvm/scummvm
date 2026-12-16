@@ -93,7 +93,8 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 }
 
 Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) {
-	if (stream->readUint32BE() != kSaveTag || stream->readUint16LE() != kSaveVersion || stream->readByte() != _demo)
+	const byte demoFlag = _demo ? 1 : 0;
+	if (stream->readUint32BE() != kSaveTag || stream->readUint16LE() != kSaveVersion || stream->readByte() != demoFlag)
 		return Common::kReadingFailed;
 	const uint entry = stream->readUint16LE();
 	const Room *room = findRoom(entry, _demo);
