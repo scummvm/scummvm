@@ -84,7 +84,7 @@ static bool slotExists(int slot) {
 	return g_system->getSavefileManager()->exists(g_ngi->getSaveStateName(slot));
 }
 
-// the modal stack dword_47612C: the new modal links the one that was on top
+// the modal stack (47612C): the new modal links the one that was on top
 void modalOpen(BaseModalObject *modal) {
 	modal->_parentObj = g_ngi->_modalObject;
 	g_ngi->_modalObject = modal;

@@ -71,7 +71,7 @@ enum {
 	MSG_SC11_3417 = 3417
 };
 
-// the ids that scene11_setLevel selects (dword_478828 to dword_478868, named by their address)
+// the ids that scene11_setLevel selects (478828 to 478868, named by their address)
 struct Level {
 	int _m828; // lift movement
 	int _m830; // idle movement
@@ -119,9 +119,9 @@ double fKolHitpipeAccel;
 int nKolHitpipeDelay;
 int nKarbScore;
 
-double dbl478700; // the mouse parameter of the level in the same direction
-double dbl478708; // the mouse parameter of the level in the other direction
-int dword4787B0; // the state delay of the level
+double levelMouseParamX; // 478700, the mouse parameter of the level in the same direction
+double levelMouseParamX2; // 478708, the mouse parameter of the level in the other direction
+int levelStateDelay; // 4787B0, the state delay of the level
 Level ids;
 
 double lifterX;
@@ -186,9 +186,9 @@ void scene11_setLevel() {
 	if (level < 1 || level > 5)
 		return;
 
-	dbl478700 = fMouseParamX[level - 1];
-	dbl478708 = fMouseParamX2[level - 1];
-	dword4787B0 = nKolStateDelay[level - 1];
+	levelMouseParamX = fMouseParamX[level - 1];
+	levelMouseParamX2 = fMouseParamX2[level - 1];
+	levelStateDelay = nKolStateDelay[level - 1];
 	ids = kLevels[level - 1];
 }
 
@@ -401,7 +401,7 @@ void scene11_swayTimer() {
 			selfAccel = -fKolSelfAccel;
 
 		swayState = 2;
-		swayTimerVar = dword4787B0;
+		swayTimerVar = levelStateDelay;
 		return;
 	}
 
@@ -410,7 +410,7 @@ void scene11_swayTimer() {
 		swayState = 1;
 	}
 
-	swayTimerVar = dword4787B0;
+	swayTimerVar = levelStateDelay;
 }
 
 // scene11_tick (417090)
@@ -442,9 +442,9 @@ void scene11_tick() {
 	const double mouseX = g_ngi->_mouseScreenPos.x;
 
 	if ((mouseX > lifterX && lifterVel > 0.0) || (mouseX < lifterX && lifterVel < 0.0))
-		mouseAccel = (mouseX - lifterX) / dbl478700;
+		mouseAccel = (mouseX - lifterX) / levelMouseParamX;
 	else
-		mouseAccel = (mouseX - lifterX) / dbl478708;
+		mouseAccel = (mouseX - lifterX) / levelMouseParamX2;
 
 	lifterVel = selfAccel + mouseAccel + lifterVel;
 
@@ -477,7 +477,7 @@ void scene11_startBalance() {
 	game_setState(4, 0);
 
 	balanceActive = 1;
-	swayTimerVar = dword4787B0;
+	swayTimerVar = levelStateDelay;
 	lifterX = ani1467->pivotX();
 	lifterVel = 0.0;
 	selfAccel = 0.0;
@@ -638,9 +638,9 @@ void scene11_initScene(Scene *sc, int entrance) {
 	probeX = 0;
 	probeY = 0;
 	mouseAccel = 0.0;
-	dbl478700 = 0.0;
-	dbl478708 = 0.0;
-	dword4787B0 = 0;
+	levelMouseParamX = 0.0;
+	levelMouseParamX2 = 0.0;
+	levelStateDelay = 0;
 
 	scene11_setLevel();
 

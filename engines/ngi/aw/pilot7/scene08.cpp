@@ -88,8 +88,8 @@ int scene08_diveRating;			// 4783F0
 int s_counter;					// 4783F4
 double s_boardDisp;				// 4783F8
 double s_boardVel;				// 478400
-int s_dword478408;				// 478408
-int s_dword47840C;				// 47840C
+int s_boardSpare0;				// 478408, the halves of a double that is only cleared
+int s_boardSpare1;				// 47840C
 double scene08_diverVy;			// 478410
 double s_diverVx;				// 478418
 double s_fPlank2K;				// 478420
@@ -540,8 +540,8 @@ void scene08_initScene(Scene *sc, int entrance) {
 	scene08_splashQueue = 0;
 	s_boardDisp = 0.0;
 	s_boardVel = 0.0;
-	s_dword478408 = 0;
-	s_dword47840C = 0;
+	s_boardSpare0 = 0;
+	s_boardSpare1 = 0;
 	s_jumpFlag = 0;
 	s_counter = 0;
 }

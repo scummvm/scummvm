@@ -181,12 +181,12 @@ int obstacleCount;
 Obstacle obstacles[kMaxObstacles];
 int courseLength;
 
-int dword4789C4; // the index of the layer the race moves (always 0)
-int dword4789C0; // the rival steers to the target
-int dword4789CC; // the speed of the player
-int dword4789D0; // the speed of the rival
-int dword4789D4;
-int dword4789D8;
+int raceLayerIndex; // 4789C4, the index of the layer the race moves (always 0)
+int rivalSeeking; // 4789C0, the rival steers to the target
+int playerSpeed; // 4789CC, the speed of the player
+int rivalSpeed; // 4789D0, the speed of the rival
+int startTimer; // 4789D4, set to nStartTimeout
+int raceSpare; // 4789D8, only cleared
 int aiTimer; // 480B04
 double rivalTarget; // 480B08
 
@@ -242,7 +242,7 @@ void scene12_playerSpeedUp() {
 	g_ngi->stopAllSoundInstances(SND_S12_3025);
 	ani1397->setStatic(ST_S12_1403);
 	speedMode = 1;
-	dword4789CC = nKolSpeedFast;
+	playerSpeed = nKolSpeedFast;
 	scene12_applyLayerSet(g_ngi->_currentScene);
 	playerState = (playerState & 0xFFFFFF2F) | kStateFast;
 }
@@ -276,7 +276,7 @@ void scene12_playerHitPit() {
 	ani1397->startMovement(MV_S12_1404, 0, -1);
 
 	playerFrameKind = 3;
-	dword4789CC = nKolSpeedNorm;
+	playerSpeed = nKolSpeedNorm;
 	speedMode = 0;
 	scene12_applyLayerSet(g_ngi->_currentScene);
 
@@ -314,7 +314,7 @@ void scene12_rivalHitPit() {
 	ani1408->startMovement(MV_S12_1415, 0, -1);
 
 	rivalNitro = rivalNitro - fKarbNitroDecreasePit;
-	dword4789D0 = nKarbSpeedNorm;
+	rivalSpeed = nKarbSpeedNorm;
 	rivalState = (rivalState & 0xFFFFFF8F) | kStateStunned;
 	rivalFrameKind = 3;
 
@@ -424,7 +424,7 @@ void scene12_playerSlowDown() {
 	g_ngi->stopAllSoundInstances(SND_S12_3026);
 	ani1397->setStatic(ST_S12_1399);
 	speedMode = 0;
-	dword4789CC = nKolSpeedNorm;
+	playerSpeed = nKolSpeedNorm;
 	scene12_applyLayerSet(g_ngi->_currentScene);
 	playerState = (playerState & 0xFFFFFF1F) | kStateNormal;
 }
@@ -435,7 +435,7 @@ void scene12_rivalSpeedUp() {
 		return;
 
 	ani1408->setStatic(ST_S12_1414);
-	dword4789D0 = nKarbSpeedFast;
+	rivalSpeed = nKarbSpeedFast;
 	rivalState = (rivalState & 0xFFFFFF2F) | kStateFast;
 }
 
@@ -445,7 +445,7 @@ void scene12_rivalSlowDown() {
 		return;
 
 	ani1408->setStatic(ST_S12_1410);
-	dword4789D0 = nKarbSpeedNorm;
+	rivalSpeed = nKarbSpeedNorm;
 	rivalState = (rivalState & 0xFFFFFF1F) | kStateNormal;
 }
 
@@ -453,7 +453,7 @@ void scene12_rivalSlowDown() {
 void scene12_rivalAI() {
 	if (aiTimer <= 0) {
 		if (rivalState & kStateSlow) {
-			dword4789C0 = 1;
+			rivalSeeking = 1;
 			rivalTarget = (nRoadY1 + nRoadY2) / 2;
 		}
 
@@ -467,7 +467,7 @@ void scene12_rivalAI() {
 		aiTimer = aiTimer - 1;
 	}
 
-	if (dword4789C0 != 1)
+	if (rivalSeeking != 1)
 		return;
 
 	if (rivalVelY == 0.0 || ABS((rivalTarget - rivalY) / rivalVelY) > 10.0) {
@@ -478,7 +478,7 @@ void scene12_rivalAI() {
 	}
 
 	if (ABS(rivalY - rivalTarget) < 0.5 && ABS(rivalVelY) < 2.0) {
-		dword4789C0 = 0;
+		rivalSeeking = 0;
 		rivalVelY = 0.0;
 		rivalAccelY = 0.0;
 	}
@@ -488,7 +488,7 @@ void scene12_rivalAI() {
 void leaveRoadPlayer() {
 	if ((playerState & kStateNormal) || (playerState & kStateFast)) {
 		ani1397->setStatic(ST_S12_1433);
-		dword4789CC = nKolSpeedSlow;
+		playerSpeed = nKolSpeedSlow;
 		speedMode = 2;
 		scene12_applyLayerSet(g_ngi->_currentScene);
 		playerState = (playerState & 0xFFFFFF4F) | kStateSlow;
@@ -542,7 +542,7 @@ void scene12_tick() {
 	}
 
 	const Movement *movement = ani1397->currMovement();
-	const int playerX = (movement ? movement->pivotX() : ani1397->pivotX()) - dword4789CC;
+	const int playerX = (movement ? movement->pivotX() : ani1397->pivotX()) - playerSpeed;
 	// guard: the original reads the frame of the movement without a test
 	const int playerFrame = movement ? movement->_curFrame : 0;
 	const int playerIndex = playerFrame + kFramesPerKind * kind;
@@ -572,7 +572,7 @@ void scene12_tick() {
 		leaveRoadPlayer();
 	} else if (playerState & kStateSlow) {
 		ani1397->setStatic(ST_S12_1399);
-		dword4789CC = nKolSpeedNorm;
+		playerSpeed = nKolSpeedNorm;
 		speedMode = 0;
 		scene12_applyLayerSet(g_ngi->_currentScene);
 		playerState = (playerState & 0xFFFFFF1F) | kStateNormal;
@@ -611,7 +611,7 @@ void scene12_tick() {
 		}
 	}
 
-	const int rivalX = ani1408->pivotX() - dword4789D0;
+	const int rivalX = ani1408->pivotX() - rivalSpeed;
 	const Movement *rivalMovement = ani1408->currMovement();
 	// guard: the original reads the frame of the movement without a test
 	const int rivalFrame = rivalMovement ? rivalMovement->_curFrame : 0;
@@ -632,7 +632,7 @@ void scene12_tick() {
 
 		if ((rivalState & kStateNormal) || (rivalState & kStateFast)) {
 			ani1408->setStatic(ST_S12_1412);
-			dword4789D0 = nKarbSpeedSlow;
+			rivalSpeed = nKarbSpeedSlow;
 			rivalState = (rivalState & 0xFFFFFF4F) | kStateSlow;
 		}
 	} else if (static_cast<double>(nRoadY2) < rivalY) {
@@ -643,12 +643,12 @@ void scene12_tick() {
 
 		if ((rivalState & kStateNormal) || (rivalState & kStateFast)) {
 			ani1408->setStatic(ST_S12_1412);
-			dword4789D0 = nKarbSpeedSlow;
+			rivalSpeed = nKarbSpeedSlow;
 			rivalState = (rivalState & 0xFFFFFF4F) | kStateSlow;
 		}
 	} else if (rivalState & kStateSlow) {
 		ani1408->setStatic(ST_S12_1410);
-		dword4789D0 = nKarbSpeedNorm;
+		rivalSpeed = nKarbSpeedNorm;
 		rivalState = (rivalState & 0xFFFFFF1F) | kStateNormal;
 	}
 
@@ -734,10 +734,10 @@ void scene12_tick() {
 
 // scene12_startRace (419490)
 void scene12_startRace() {
-	dword4789CC = nKolSpeedNorm;
+	playerSpeed = nKolSpeedNorm;
 	raceRunning = 1;
-	dword4789D0 = nKarbSpeedNorm;
-	dword4789D4 = nStartTimeout;
+	rivalSpeed = nKarbSpeedNorm;
+	startTimer = nStartTimeout;
 
 	playerY = ani1397->pivotY() - nKolYOfs;
 	playerAccelY = 0.0;
@@ -749,7 +749,7 @@ void scene12_startRace() {
 	rivalTarget = rivalY;
 	rivalAccelY = 0.0;
 	rivalVelY = 0.0;
-	dword4789C0 = 0;
+	rivalSeeking = 0;
 	bellTimer = nRingerDuration;
 
 	ScrollScene *scene = currentScene();
@@ -759,9 +759,9 @@ void scene12_startRace() {
 	ScrollLayerSpec spec;
 
 	// the spec is changed and not written back (the original has no setLayerSpec)
-	scene->getLayerSpec(dword4789C4, spec);
-	spec._cycleDistance = dword4789CC;
-	spec._step = dword4789CC;
+	scene->getLayerSpec(raceLayerIndex, spec);
+	spec._cycleDistance = playerSpeed;
+	spec._step = playerSpeed;
 
 	game_setState(4, 2);
 	scene12_playerSpeedUp();
@@ -1196,14 +1196,14 @@ void scene12_initScene(Scene *sc, int entrance) {
 	picture3689 = scene->findPictureObjectById(PIC_S12_3689, 0);
 	picture3690 = scene->findPictureObjectById(PIC_S12_3690, 0);
 
-	dword4789C4 = 0;
+	raceLayerIndex = 0;
 	raceRunning = 0;
-	dword4789CC = 0;
-	dword4789D0 = 0;
-	dword4789D4 = 0;
+	playerSpeed = 0;
+	rivalSpeed = 0;
+	startTimer = 0;
 	speedMode = 0;
 	playerY = 0.0;
-	dword4789D8 = 0;
+	raceSpare = 0;
 	playerVelY = 0.0;
 	playerAccelY = 0.0;
 	rivalVelY = 0.0;
@@ -1214,7 +1214,7 @@ void scene12_initScene(Scene *sc, int entrance) {
 	rivalNitro = 1.0;
 	playerState = kStateNormal;
 	rivalState = kStateNormal;
-	dword4789C0 = 0;
+	rivalSeeking = 0;
 	aiTimer = 0;
 	rivalTarget = 0.0;
 	bellTimer = 0;

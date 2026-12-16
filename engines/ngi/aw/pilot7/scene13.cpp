@@ -86,7 +86,7 @@ enum {
 	MSG_SC13_1741 = 1741,
 	MSG_SC13_1742 = 1742,
 
-	// dword_483654
+	// the bits of ballState (483654)
 	kBallToKol = 2,
 	kBallFromKarbLow = 4,
 	kBallToKarb = 8,

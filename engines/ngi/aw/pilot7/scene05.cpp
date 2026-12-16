@@ -45,8 +45,8 @@ enum {
 	ANI_S05_2574 = 2574, // the jump of the computer
 	ANI_S05_823 = 823,   // the plank
 	ANI_S05_857 = 857,   // the sign of the result
-	ANI_S05_2650 = 2650,
-	ANI_S05_2645 = 2645, // the judge
+	ANI_S05_2650 = 2650, // the reaction to the jump
+	ANI_S05_2645 = 2645, // the hay (seno)
 	QU_S05_924 = 924,    // the run up
 	QU_S05_927 = 927,    // the take off
 	QU_S05_943 = 943,    // the jump starts too early
@@ -110,13 +110,13 @@ int &resField(int level, int field) {
 	return g05[12 * level + field];
 }
 
-AniObject *scene05_runnerAni; // 477FD0
-AniObject *scene05_barAni;    // 477FD4
-AniObject *dword477FD8;       // 477FD8
-AniObject *dword477FDC;       // 477FDC
-AniObject *dword477FE0;       // 477FE0
-AniObject *dword477FE4;       // 477FE4
-AniObject *dword477FE8;       // 477FE8
+AniObject *scene05_runnerAni;   // 477FD0
+AniObject *scene05_barAni;      // 477FD4
+AniObject *scene05_karbJumpAni; // 477FD8
+AniObject *scene05_plankAni;    // 477FDC
+AniObject *scene05_resultAni;   // 477FE0
+AniObject *scene05_reactionAni; // 477FE4
+AniObject *scene05_senoAni;     // 477FE8
 
 // the first command of a queue is run as a copy
 void runFirstCommand(int queueId) {
@@ -160,7 +160,7 @@ void scene05_placeRunner() {
 void scene05_jump() {
 	int x = scene05_barAni->pivotX();
 
-	jumpDist = x - dword477FDC->pivotX();
+	jumpDist = x - scene05_plankAni->pivotX();
 
 	Movement *mov = scene05_runnerAni->currMovement();
 	bool running;
@@ -237,7 +237,7 @@ void scene05_jump() {
 
 // scene05_syncZ (40FF00)
 void scene05_syncZ() {
-	scene05_barAni->_z = dword477FDC->_z + 10;
+	scene05_barAni->_z = scene05_plankAni->_z + 10;
 }
 
 // scene05_startRunMove (40FF20)
@@ -290,8 +290,8 @@ void scene05_playResult() {
 		break;
 	}
 
-	dword477FDC->startMovement(movementId, 0, -1);
-	dword477FE0->setStatic(staticsId);
+	scene05_plankAni->startMovement(movementId, 0, -1);
+	scene05_resultAni->setStatic(staticsId);
 }
 
 // scene05_checkResultPhase (410060)
@@ -316,8 +316,8 @@ void scene05_takeOff() {
 
 // scene05_setupLevel (4100D0)
 void scene05_setupLevel() {
-	dword477FDC->setStatic(825);
-	dword477FDC->setPos(resField(scene05_level, kResPlankX), resField(scene05_level, kResPlankY));
+	scene05_plankAni->setStatic(825);
+	scene05_plankAni->setPos(resField(scene05_level, kResPlankX), resField(scene05_level, kResPlankY));
 
 	int staticsId;
 
@@ -357,7 +357,7 @@ void scene05_startFirstTurn() {
 	cleanJump = 0;
 	earlyJump = 0;
 	scene05_setupLevel();
-	dword477FD8->hide();
+	scene05_karbJumpAni->hide();
 	profile_setPlayerFlag(g_profile, 0, 1);
 	profile_setPlayerFlag(g_profile, 1, 0);
 	runQueue(QU_S05_2588, 1);
@@ -368,7 +368,7 @@ void scene05_startNextPlayerTurn() {
 	runFirstCommand(QU_S05_924);
 	runFirstCommand(QU_S05_927);
 
-	dword477FD8->hide();
+	scene05_karbJumpAni->hide();
 	cleanJump = 0;
 	earlyJump = 0;
 	scene05_level = 1;
@@ -406,7 +406,7 @@ void scene05_afterJump() {
 		}
 
 		if (movementId)
-			dword477FDC->startMovement(movementId, 0, -1);
+			scene05_plankAni->startMovement(movementId, 0, -1);
 
 		profile_addScore(g_profile, 0, scene05_level);
 
@@ -415,15 +415,15 @@ void scene05_afterJump() {
 		if (scene05_level > 6)
 			finished = true;
 
-		dword477FE4->startMovement(2654, 0, -1);
+		scene05_reactionAni->startMovement(2654, 0, -1);
 	} else {
 		profile_useAmmo(g_profile, 0, 1);
 		finished = profile_getAmmo(g_profile, 0) < 1;
 
 		if (touchedBar)
-			dword477FE4->startMovement(2653, 0, -1);
+			scene05_reactionAni->startMovement(2653, 0, -1);
 		else
-			dword477FE4->startMovement(2651, 0, -1);
+			scene05_reactionAni->startMovement(2651, 0, -1);
 	}
 
 	runQueue(finished ? QU_S05_3383 : QU_S05_944, 1);
@@ -433,7 +433,7 @@ void scene05_afterJump() {
 void scene05_startKarbJump() {
 	scene05_level = nKarbHeight;
 	scene05_setupLevel();
-	runQueueByIdWithAni(dword477FD8, nKarbJumpQueue, 0);
+	runQueueByIdWithAni(scene05_karbJumpAni, nKarbJumpQueue, 0);
 }
 
 // scene05_showKol (4104F0)
@@ -450,13 +450,13 @@ void scene05_showKol() {
 	x += resField(scene05_level, kResSenoShowDx);
 	y += resField(scene05_level, kResSenoShowDy);
 
-	dword477FE8->setStatic(2647);
+	scene05_senoAni->setStatic(2647);
 
 	Common::Point pt;
 
 	util_pointInit(&pt, x, y);
-	dword477FE8->show1(pt.x, pt.y, -1, 0);
-	dword477FE8->startMovement(movementId, 0, -1);
+	scene05_senoAni->show1(pt.x, pt.y, -1, 0);
+	scene05_senoAni->startMovement(movementId, 0, -1);
 }
 
 // scene05_loadResults (410760)
@@ -509,11 +509,11 @@ void scene05_loadSettings(Scene *sc, GameVar *var) {
 void scene05_initScene(Scene *sc, int entrance) {
 	scene05_runnerAni = sc->findAniObjectByCopy(ANI_S05_913);
 	scene05_barAni = sc->findAniObjectByCopy(ANI_S05_887);
-	dword477FD8 = sc->findAniObjectByCopy(ANI_S05_2574);
-	dword477FDC = sc->findAniObjectByCopy(ANI_S05_823);
-	dword477FE0 = sc->findAniObjectByCopy(ANI_S05_857);
-	dword477FE4 = sc->findAniObjectByCopy(ANI_S05_2650);
-	dword477FE8 = sc->findAniObjectByCopy(ANI_S05_2645);
+	scene05_karbJumpAni = sc->findAniObjectByCopy(ANI_S05_2574);
+	scene05_plankAni = sc->findAniObjectByCopy(ANI_S05_823);
+	scene05_resultAni = sc->findAniObjectByCopy(ANI_S05_857);
+	scene05_reactionAni = sc->findAniObjectByCopy(ANI_S05_2650);
+	scene05_senoAni = sc->findAniObjectByCopy(ANI_S05_2645);
 
 	scene05_level = 1;
 	jumpDist = 0;
@@ -523,7 +523,7 @@ void scene05_initScene(Scene *sc, int entrance) {
 	touchedBar = 0;
 
 	if (entrance == QU_S05_2588) {
-		dword477FD8->hide();
+		scene05_karbJumpAni->hide();
 	} else {
 		scene05_barAni->hide();
 		scene05_runnerAni->hide();
