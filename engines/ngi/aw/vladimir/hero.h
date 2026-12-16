@@ -79,8 +79,8 @@ public:
 
 // CHero (46CDA0, 640 bytes): the generic hero of vladimir, base of CHeroKnyazVladimir
 // m_dwHeroFlags (+628) is CHeroBase::_heroFlags: 1 left, 2 right, 4 can jump, 8 moving,
-// 0x10 in the air, 0x200 dead,
-// 0x8000 invincible, 0x10000000 attacking, 0x20000000 turning, 0x40000000 attack made,
+// 0x10 in the air,
+// 0x200 dead, 0x8000 invincible, 0x10000000 attacking, 0x20000000 turning, 0x40000000 attack made,
 // 0x100000 to 0x2000000 bonuses
 class CHero : public Lostpilots::CHeroBase {
 public:
@@ -122,8 +122,8 @@ public:
 };
 
 // CHeroKnyazVladimir (402FD0, 2224 bytes): the heroes of the levels (Alyosha, the brothers,
-// Dobrynya, Vladimir, Boyan)
-// the offsets of the original are in the comments; counter, picture and shield by pointer or value
+// Dobrynya,
+// Vladimir, Boyan); the offsets of the original are in the comments
 class CHeroKnyazVladimir : public CHero {
 public:
 	int _heroPlus640 = 0;			// +640: set by postLoad and setInvincible
