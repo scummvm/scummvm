@@ -750,7 +750,7 @@ int CProject::changeScene(int sceneId) {
 
 				if (child->_flags < 0) {
 					if (isKindOf(child, "CHero"))
-						static_cast<CHero *>(child)->resetState();
+						static_cast<CHeroBase *>(child)->resetState();
 
 					scene->addChild(child);
 				}
@@ -878,7 +878,7 @@ int CProject::onKey(int key) {
 		CGameObject *hero = entry->getCurrentHero();
 
 		if (hero) {
-			static_cast<CHero *>(hero)->onControlLost();
+			static_cast<CHeroBase *>(hero)->onControlLost();
 
 			CGameObject *next = static_cast<CScene *>(getCurrentSceneEntry())->bringToFront(hero);
 

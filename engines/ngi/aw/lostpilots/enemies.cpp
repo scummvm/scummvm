@@ -772,7 +772,7 @@ CGameObject *CSearchRect::findNearest(int mask) {
 	for (uint i = 0; i < found.size(); i++) {
 		CGameObject *object = found[i];
 
-		if ((static_cast<CPhysicalObject *>(object)->_categoryBits & 2) && (!mask || (mask & static_cast<CHero *>(object)->_heroFlags)))
+		if ((static_cast<CPhysicalObject *>(object)->_categoryBits & 2) && (!mask || (mask & static_cast<CHeroBase *>(object)->_heroFlags)))
 			candidates.push_back(object);
 	}
 
@@ -1363,7 +1363,7 @@ CGameObject *CChasingEnemy::findChaseTarget() {
 						if (!scene->regionOfObjects(from, x, _categoryBits))
 							return nullptr;
 
-						if (full || (static_cast<CHero *>(object)->_heroFlags & 0x80000))
+						if (full || (static_cast<CHeroBase *>(object)->_heroFlags & 0x80000))
 							return object;
 					}
 

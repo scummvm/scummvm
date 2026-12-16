@@ -47,7 +47,7 @@ int CJumpDebugger::postLoad() {
 
 	// guard: the original tests the class of a null object
 	if (child && isKindOf(child, "CHero"))
-		_hero = static_cast<CHero *>(child);
+		_hero = static_cast<CHeroBase *>(child);
 
 	return 1;
 }

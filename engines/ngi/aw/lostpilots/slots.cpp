@@ -43,6 +43,23 @@ int CCharacter::startTalkMovement() {
 	return 0;
 }
 
+// the hooks that a hero class without the behaviour leaves empty
+int CHeroBase::resetState() {
+	return 0;
+}
+
+int CHeroBase::goIdle() {
+	return 0;
+}
+
+int CHeroBase::onControlLost() {
+	return 0;
+}
+
+int CHeroBase::copyState(CHeroBase *src) {
+	return 0;
+}
+
 // nullsub_2 (403E10)
 void CHero::onAction1() {
 }

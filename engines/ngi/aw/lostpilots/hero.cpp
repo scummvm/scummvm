@@ -449,7 +449,9 @@ int CHero::useItem(CAwInvItem *item) {
 }
 
 // CHero_vf38 (465BA0)
-int CHero::copyState(CHero *src) {
+int CHero::copyState(CHeroBase *base) {
+	CHero *src = static_cast<CHero *>(base);
+
 	for (int i = 0; i < 4; i++) {
 		delete _inv[i];
 		_inv[i] = src->_inv[i] ? new CAwInvItem(*src->_inv[i]) : nullptr;

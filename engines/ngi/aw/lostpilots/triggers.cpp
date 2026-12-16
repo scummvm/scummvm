@@ -319,7 +319,7 @@ void CSpawner::spawn() {
 		scene->setCursor(object, 0);
 
 	if (_heroFlags != 0 && isKindOf(object, "CHero"))
-		static_cast<CHero *>(object)->_heroFlags = _heroFlags;
+		static_cast<CHeroBase *>(object)->_heroFlags = _heroFlags;
 }
 
 // CSpawner_findOrAddSource (472C20)
@@ -334,7 +334,7 @@ void CSpawner::findOrAddSource() {
 	if (!object || !isKindOf(object, "CHero"))
 		return;
 
-	static_cast<CHero *>(object)->resetState();
+	static_cast<CHeroBase *>(object)->resetState();
 	Scene_addChild(scene, object);
 	spawn();
 

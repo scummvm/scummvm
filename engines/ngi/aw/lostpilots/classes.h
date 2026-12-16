@@ -77,6 +77,7 @@ class CAwModalObject;
 class CAwInvStock;
 class CAwInvItem;
 class CHero;
+class CHeroBase;
 class CMovingBlock;
 class CDialogSequence;
 class CCharacter;
@@ -987,15 +988,27 @@ public:
 };
 // ---- end CCharacter ----
 
+// ---- CHeroBase ----
+// the part of a hero that the shared code uses: the flags and the hooks of the scene and project
+class CHeroBase : public CCharacter {
+public:
+	int _heroFlags = 6;		// the state flags
+
+	virtual int resetState();		// CHero_vf32 (469120): the reset of the hero
+	virtual int goIdle();		// CHero_vf33 (4685F0): back to the idle state
+	virtual int onControlLost();		// CHero_vf37 (4693D0): the scene takes the cursor away (vladimir: nullsub_8, slot 36)
+	virtual int copyState(CHeroBase *src);	// CHero_vf38 (465BA0): the state is copied from another hero
+};
+// ---- end CHeroBase ----
+
 // ---- CHero ----
-// base CCharacter, size 0x400, vtable 0x4f79d4, create 0x4658d0
-class CHero : public CCharacter {
+// base CHeroBase, size 0x400, vtable 0x4f79d4, create 0x4658d0
+class CHero : public CHeroBase {
 	LP_RUNTIME_CLASS()
 public:
 	CAwInvItem *_inv[4];		// +628: the inventory slots
 	int _curSlot = 0;		// +644
 	CAnimatedObject _hud;		// +648: the HUD object
-	int _heroFlags = 6;		// +976: the state flags
 	int _jumpTime = 0;		// +980
 	int _idIconLive = 0;		// +984: m_nIdIconLive
 	int _idIconDead = 0;		// +988: m_nIdIconDead
@@ -1046,7 +1059,7 @@ public:
 	virtual void onAction2(); // nullsub_2 (403E10)
 	virtual int onAction1Up(); // nullsub_2 (403E10)
 	virtual int onControlLost(); // CHero_vf37 (4693D0)
-	virtual int copyState(CHero *src); // CHero_vf38 (465BA0)
+	virtual int copyState(CHeroBase *src); // CHero_vf38 (465BA0)
 	virtual int pushWall(); // CHero_vf39 (468990)
 	virtual int beginWalk(int direction); // CHero_vf40 (468B10)
 	virtual int stopWalk(int direction); // CHero_vf41 (468CA0)
@@ -2044,7 +2057,7 @@ class CJumpDebugger : public CVisibleObject {
 public:
 	int _idControlledHero = 0;		// +280
 	Common::Array<WinPoint> _trail;		// +284: the positions of the hero (CArray of 8 byte elements)
-	CHero *_hero = nullptr;			// +304
+	CHeroBase *_hero = nullptr;		// +304
 
 	CJumpDebugger();			// CJumpDebugger_ctor (414150)
 

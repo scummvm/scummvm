@@ -433,9 +433,9 @@ int CAwButtonHint::handleMessage(Command *cmd, int parId) {
 	CGameObject *object = scene->findActiveObjectById(cmd->_param);
 
 	if (object && object->getId() == cmd->_param)
-		static_cast<CHero *>(object)->goIdle();
+		static_cast<CHeroBase *>(object)->goIdle();
 	else
-		static_cast<CHero *>(scene->getCurrentHero())->goIdle();
+		static_cast<CHeroBase *>(scene->getCurrentHero())->goIdle();
 
 	return 1;
 }
