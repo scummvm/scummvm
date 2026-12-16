@@ -417,9 +417,7 @@ MODULE_OBJS = \
 	aw/vladimir/repository.o \
 	aw/vladimir/scene.o \
 	aw/vladimir/spawner.o \
-	aw/vladimir/standins.o \
 	aw/vladimir/standins_hero.o \
-	aw/vladimir/standins_hud.o \
 	aw/vladimir/start.o \
 	aw/vladimir/zcontroller.o \
 	debugger/frametimes.o \

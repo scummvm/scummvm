@@ -119,7 +119,7 @@ int CVladimirScene_getLayer(CScene *scene, CGameObject *obj);
 // The class table (registry.cpp): the classes that are not ported are stand-ins
 void registerClasses();
 
-// What the project and the scene call in other classes; the stand-ins are in standins.cpp
+// What the scene calls in the attack descriptions and the HUD
 // CAttackDescription slots 9 and 10
 void CAttackDescription_vf9(CSerializable *description);
 void CAttackDescription_vf10(CSerializable *description);
@@ -164,7 +164,7 @@ Lostpilots::CSerializable *CHKVHelperData_clone(const Lostpilots::CSerializable 
 void CHKVHelperData_getJumpOffsets(const Lostpilots::CSerializable *data, int right, int *x, int *y);
 
 // the generators, bonuses and the HUD: generators.h, hud.h, items.h
-// What the HUD calls in the hero; the stand-ins are in standins_hud.cpp
+// What the HUD and the bonuses call in the hero (glue.cpp)
 // CHeroKnyazVladimir_drawHud (404FF0): the health bar, the lives and the held bonuses
 void CHeroKnyazVladimir_drawHud(Lostpilots::CHeroBase *hero, void *screen);
 // CHeroKnyazVladimir_getBonusValue (4058B0): the charges of the held bonus with the id, 0 when none

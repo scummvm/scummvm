@@ -24,11 +24,14 @@
 #include "ngi/aw/vladimir/hero.h"
 #include "ngi/aw/vladimir/framework.h"
 
-// The calls of the hero and the Pechenegs into the attack descriptions and the helper data
+// The calls of the hero and the Pechenegs into the attack descriptions and the helper data,
+// and of the HUD into the hero
 
 namespace NGI {
 
 namespace Vladimir {
+
+using Lostpilots::CHeroBase;
 
 // CAttackDescription slot 6
 int CAttackDescription_attack(CSerializable *description, int role, const WinPoint *pos, int phase) {
@@ -59,6 +62,26 @@ void CHKVHelperData_getJumpOffsets(const CSerializable *data, int right, int *x,
 
 	*x = point.x;
 	*y = point.y;
+}
+
+// CHeroKnyazVladimir_drawHud (404FF0)
+void CHeroKnyazVladimir_drawHud(CHeroBase *hero, void *screen) {
+	static_cast<CHeroKnyazVladimir *>(hero)->drawHud(screen);
+}
+
+// CHeroKnyazVladimir_getBonusValue (4058B0)
+int CHeroKnyazVladimir_getBonusValue(CHeroBase *hero, int idBonus) {
+	return static_cast<CHeroKnyazVladimir *>(hero)->getBonusValue(idBonus);
+}
+
+// the lives of CHeroKnyazVladimir (+652)
+int CHeroKnyazVladimir_getLives(CHeroBase *hero) {
+	return static_cast<CHeroKnyazVladimir *>(hero)->_curNumLives;
+}
+
+// the most lives of CHeroKnyazVladimir (+656)
+int CHeroKnyazVladimir_getMaxLives(CHeroBase *hero) {
+	return static_cast<CHeroKnyazVladimir *>(hero)->_maxNumLives;
 }
 
 } // End of namespace Vladimir
