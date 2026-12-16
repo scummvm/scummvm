@@ -80,7 +80,7 @@ bool BCBEngine::loadSrtCaptions(SrtCaptions &captions, int movieId, int discNumb
 			Common::ScopedPtr<Common::SeekableReadStream> stream(archive->createReadStreamForMember(path));
 			if (stream) {
 				debugC(1, kBCBDebugGeneral, "Loading SRT %s from %s", path.toString().c_str(), root);
-				return captions.load(*stream, path);
+				return captions.load(*stream, path, _subtitleLanguage == "en" || _subtitleLanguage == "gb");
 			}
 		}
 	}
@@ -125,7 +125,8 @@ void SrtCaptions::clear() {
 	_parser.cleanup();
 }
 
-bool SrtCaptions::load(Common::SeekableReadStream &stream, const Common::Path &path) {
+bool SrtCaptions::load(Common::SeekableReadStream &stream, const Common::Path &path, bool english) {
+	_english = english;
 	_active = nullptr;
 	_nextBoundary = 0;
 	_boundaries.clear();
@@ -151,9 +152,21 @@ bool SrtCaptions::update(uint32 timestamp, Common::U32String &text) {
 		return false;
 	_active = parts;
 	text.clear();
-	if (parts)
-		for (const auto &part : *parts)
-			text += Common::U32String(part.text, Common::kUtf8);
+	if (!parts || parts->empty())
+		return true;
+
+	static const char kNoEnglish[] = "[no-en]";
+	const bool tagged = parts->front().text.hasPrefix(kNoEnglish);
+	if (tagged && _english)
+		return true;
+
+	for (const auto &part : *parts)
+		text += Common::U32String(part.text, Common::kUtf8);
+	if (tagged) {
+		text.erase(0, sizeof(kNoEnglish) - 1);
+		if (!text.empty() && (text[0] == ' ' || text[0] == '\n'))
+			text.erase(0, 1);
+	}
 	return true;
 }
 
@@ -368,13 +381,18 @@ void BCBEngine::drawSjisCaption(Graphics::Surface &surface, const Common::String
 }
 
 Common::Rect BCBEngine::drawCaption(Graphics::ManagedSurface &target, const Common::String &sjis, const Common::U32String &text,
-                                     const Common::Rect &rect, bool srt, bool shadow) {
+                                     Common::Rect rect, bool srt, bool shadow) {
 	const bool useSubtitleFont = srt && _useLiberationSansForSrt;
 	const Graphics::Font *font = useSubtitleFont ? _subtitleFont : _captionTextFont;
 	const Graphics::Font *large = useSubtitleFont ? _subtitleHighResFont : _captionHighResFont;
 	if (!font && !_sjisFont)
 		return Common::Rect();
 
+	const int kMinSrtWidth = 352;
+	if (srt && rect.width() < kMinSrtWidth) {
+		rect.left -= (kMinSrtWidth - rect.width()) / 2;
+		rect.right = rect.left + kMinSrtWidth;
+	}
 	Graphics::Surface screen = target.surfacePtr()->getSubArea(rect);
 	if (font && large) {
 		_captionRenderer.draw(screen, text, *font, *large, shadow);

@@ -28,11 +28,12 @@ namespace BCB {
 class SrtCaptions {
 public:
 	void clear();
-	bool load(Common::SeekableReadStream &stream, const Common::Path &path);
+	bool load(Common::SeekableReadStream &stream, const Common::Path &path, bool english);
 	bool update(uint32 timestamp, Common::U32String &text);
 
 private:
 	Video::SRTParser _parser;
+	bool _english = false;
 	Common::Array<uint32> _boundaries;
 	uint _nextBoundary = 0;
 	const Common::Array<Video::SubtitlePart> *_active = nullptr;
