@@ -92,8 +92,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (action < 306)
 			vm.approach(tank ? 718 : 275, tank ? 332 : 440, tank ? 0 : 7);
 		if (action < 306 && !vm.flag(door)) {
-			vm.sayGlobal(303, 2);
-			vm.animate(tank ? 23 : 21, 0, tank ? 26 : 25);
+			vm.tryYachtDoor(tank ? 23 : 21, tank ? 26 : 25);
 			vm.setFlag(door);
 			break;
 		}

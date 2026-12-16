@@ -325,7 +325,7 @@ void RunawayAudio::selectMusic(int first, uint count, bool loop, uint fade, uint
 	int track = first;
 	if (count > 1 && start == UINT32_MAX)
 		track += _random.getRandomNumber(count - 1);
-	const byte volume = _chapter == 6 ? 76 : (_room && _room->id == kSeaLock ? 102 : 128);
+	const byte volume = _chapter == 6 ? 76 : (_room && _room->id == kSeaLock && track == 1 ? 102 : 128);
 	startMusic(track, volume, loop, start);
 }
 

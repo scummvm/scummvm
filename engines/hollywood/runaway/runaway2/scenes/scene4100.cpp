@@ -193,7 +193,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 310:
 		if (vm.flag(kTookTrident)) {
-			vm.say(10, 3);
+			if (vm.randomVariant(2))
+				vm.sayGlobal(7);
+			else {
+				vm.say(10);
+				vm.say(10, 3);
+			}
 			break;
 		}
 		if (!vm.flag(kSawStatue))
@@ -279,9 +284,19 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 322: vm.say(22); break;
 	case 325: vm.sayGlobal(11, 2); break;
 	case 328: case 331: vm.sayGlobal(21); break;
-	case 333: vm.sayGlobal(2); break;
+	case 333:
+		if (vm.randomVariant(2))
+			vm.sayGlobal(2);
+		else
+			vm.sayGlobal(14, vm.randomVariant(3));
+		break;
 	case 334: vm.sayGlobal(26); break;
-	case 336: vm.sayGlobal(vm.flag(kJugContents) ? 26 : 300); break;
+	case 336:
+		if (vm.flag(kJugContents) == 2)
+			vm.say(22);
+		else
+			vm.sayGlobal(vm.flag(kJugContents) ? 26 : 300);
+		break;
 	default: return false;
 	}
 	return true;

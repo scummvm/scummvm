@@ -32,14 +32,19 @@ namespace Runaway2 {
 
 bool RunawayEngine::playPirateMovie(uint number) {
 #ifdef USE_BINK
-	bool result;
+	bool result, skipped;
 	{
 		Cutscene scene(*this);
-		result = scene.pirateMovie(number) || scene.skipped();
+		result = scene.pirateMovie(number);
+		skipped = scene.skipped();
 	}
-	if (number == 27)
+	if (number == 27) {
 		_audio.roomSound();
-	return result;
+		// The sound at the end of E27 continues into the cabin.
+		if (result)
+			_audio.playAt(30, 512, 0, 0, 255);
+	}
+	return result || skipped;
 #else
 	return false;
 #endif
@@ -157,8 +162,12 @@ bool RunawayEngine::Cutscene::playing() {
 void RunawayEngine::Cutscene::show() {
 	if (_movie.getHeight() != _screen.h) {
 		_screen.fillRect(Common::Rect(0, kRunawayViewportTop + kRunawayViewportHeight, _screen.w, _screen.h), 0);
-		if (!_vm._subtitle.empty() && ConfMan.getBool("subtitles"))
-			_vm.drawSubtitle(_color);
+		if (ConfMan.getBool("subtitles")) {
+			if (!_vm._subtitle.empty())
+				_vm.drawSubtitle(_color);
+			else if (!_vm._backgroundText.empty())
+				_vm.drawSubtitle(_vm._backgroundColor, _vm._backgroundText);
+		}
 	}
 	_vm.present(_screen);
 }
@@ -403,8 +412,35 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 			if (frame == returning[i])
 				_audio.playFootstep(5, -28 + (int)i * 110, 1000);
 		}
-	} else if (_clip == "D33.001" && (frame == 86 || frame == 101)) {
-		_audio.playFootstep(7, 512, 400);
+	} else if (_clip == "D21.001") {
+		if (frame == 240)
+			music(11, 128);
+		else if (frame == 500)
+			music(12, 128);
+	} else if (_clip == "D33.001") {
+		if (frame == 86 || frame == 101)
+			_audio.playFootstep(7, 512, 400);
+		else if (frame == 182)
+			_audio.playAt(138, 600, 400, 800, 102);
+		else if (frame == 213)
+			_audio.playAt(78, 600, 400, 0, 204);
+	} else if (_clip == "D59.001") {
+		if (frame == 2 || frame == 28)
+			_audio.playAt(frame == 2 ? 104 : 103, 700, 100, 500, 255);
+	} else if (_clip == "D57.001") {
+		static const uint16 splashes[] = {
+			2, 20, 44, 46, 66, 84, 93, 111, 127, 149, 165, 180, 206, 215, 220, 245, 256,
+			274, 288, 307, 318, 348, 351, 375, 390, 404, 426, 446, 450, 468, 486, 495,
+			512, 534, 547, 571, 581, 587, 608, 615, 626, 648, 660, 670, 689, 712, 722,
+			750, 757, 779, 790, 805, 826, 842, 853, 868, 884, 897, 913, 931, 946, 969,
+			983, 986, 1011, 1016, 1024, 1049, 1063, 1070, 1090, 1112, 1124, 1152, 1157, 1179, 1192
+		};
+		for (uint i = 0; i < ARRAYSIZE(splashes); ++i) {
+			if (frame == splashes[i]) {
+				_audio.playAt(115 + _vm.randomVariant(2), 600, -100, 100, 255);
+				break;
+			}
+		}
 	} else if (_clip == "I13.001") {
 		if (frame == 1116)
 			music(22, 102);
@@ -414,19 +450,23 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 		effect(112, 255);
 	} else if (_clip == "E27.001") {
 		if (frame == 1146) {
-			music(1, 128);
+			_audio.play(_musicBank, 1, Audio::Mixer::kMusicSoundType, _music, 128, false, 18645);
 			ambient(15, 153);
 		}
 		if (frame == 1456 || frame == 1465 || frame == 1502 || frame == 1515)
 			_audio.playFootstep(5, 512, 0);
 	} else if (_clip == "E70.001") {
 		switch (frame) {
-		case 59: effect(120); break;
-		case 64: effect(121); break;
-		case 78: case 152: effect(125); break;
-		case 83: effect(124); break;
-		case 89: effect(126); break;
-		case 115: effect(127); break;
+		case 59: _audio.playAt(120, 900, 100, 20, 255); break;
+		case 64:
+			for (uint sample = 121; sample <= 123; ++sample)
+				_audio.playAt(sample, 1024, 100, 20, 255);
+			break;
+		case 78: _audio.playAt(125, 1000, 100, 20, 255); break;
+		case 83: _audio.playAt(124, 1100, 100, 20, 255); break;
+		case 89: _audio.playAt(126, 900, 100, 20, 255); break;
+		case 115: _audio.playAt(127, 900, 100, 20, 255); break;
+		case 152: _audio.playAt(125, 900, 100, 20, 102); break;
 		}
 	} else if (_clip == "E66.001") {
 		if (frame == 9) effect(100);

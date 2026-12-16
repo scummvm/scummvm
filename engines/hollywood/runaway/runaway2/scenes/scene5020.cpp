@@ -252,8 +252,21 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.receive(kBoard, 24, sill ? 3 : 1);
 		vm.approach(623, 776, 5);
 		break;
-	case 326: vm.sayGlobal(17, vm.randomVariant(2)); break;
-	case 327: vm.say(27, vm.randomVariant(2)); break;
+	case 326:
+		switch (vm.randomVariant(3)) {
+		case 0: vm.sayGlobal(17, vm.randomVariant(2)); break;
+		case 1: vm.sayGlobal(14, vm.randomVariant(3)); break;
+		case 2: vm.sayGlobal(25); break;
+		}
+		break;
+	case 327:
+		switch (vm.randomVariant(4)) {
+		case 0: vm.say(27); break;
+		case 1: vm.say(27, 1); break;
+		case 2: vm.sayGlobal(11); break;
+		case 3: vm.sayGlobal(2); break;
+		}
+		break;
 	case 328: vm.sayGlobal(14, vm.randomVariant(3)); break;
 	case 329: vm.say(29); break;
 	case 331: vm.say(31); break;
@@ -300,7 +313,50 @@ void RunawayEngine::enterBalcony(uint entry) {
 		}
 		approach(479, 787, 4);
 		setFlag(kVisitedBalcony);
+	} else if (!flag(kPiratesGone)) {
+		const uint exchange = randomVariant(10);
+		if (exchange < 3)
+			startBackgroundDialogue(50200200 + exchange * 20, exchange == 1 ? 17 : 34, 2, exchange == 1 ? 34 : 17);
 	}
+	// The original stores the delay in a single byte of 80 ms ticks.
+	_roomTimer = (byte)((20 + randomVariant(40)) * 12) * 80;
+}
+
+void RunawayEngine::updateBalconyDialogue(uint elapsed) {
+	if (_entry != 5020 || flag(kPiratesGone) || _animation == 8 || _heldAnimation == 8) {
+		if (_backgroundLine >= 0)
+			stopBackgroundDialogue();
+		return;
+	}
+	if (_inventory || _roomTime % 80 >= elapsed)
+		return;
+
+	if ((_npcFrame > 0 && _npcFrame < 24) || (_npcFrame >= 38 && _npcFrame < 54)) {
+		if (++_npcFrame == 54)
+			_npcFrame = 0;
+	}
+	if (_backgroundLine >= 0) {
+		const uint id = _audio.lineId(_backgroundLine);
+		if (id >= 50200200 && id < 50200260 && _roomTime - _backgroundStart < 80)
+			_npcFrame = (id / 10) % 2 ? 38 : 1;
+		return;
+	}
+	if (_speechIndex >= 0 || !_commands.empty() || _animation)
+		return;
+	if (_roomTimer >= 80) {
+		_roomTimer -= 80;
+		return;
+	}
+
+	static const struct {
+		byte line, color, count;
+	} exchanges[] = {
+		{30, 34, 2}, {32, 34, 2}, {34, 17, 1}, {35, 34, 1}, {36, 17, 1},
+		{37, 34, 1}, {38, 17, 1}, { 9, 34, 2}, {39, 17, 1}, {40, 34, 1}
+	};
+	const auto &exchange = exchanges[randomVariant(ARRAYSIZE(exchanges))];
+	startBackgroundDialogue(50200000 + exchange.line * 10, exchange.color, exchange.count, 17);
+	_roomTimer = (byte)((20 + randomVariant(40)) * 12) * 80;
 }
 
 void RunawayEngine::drawBalcony() {

@@ -82,10 +82,14 @@ bool RunawayEngine::Cutscene::attack() {
 		if (!loadLayer(i))
 			return false;
 
+	// The alarm continues from the globe into the cabin, with two more
+	// pirates calling out from opposite sides while Brian reacts.
+	_vm.startBackgroundDialogue(50118110, 44, 3);
 	uint door = _vm.flag(kDoorOpen) ? 18 : 0;
 	uint pirate = 145;
 	uint globe = 0;
 	auto draw = [&](uint chunk, uint frame) {
+		_vm.updateBackgroundDialogue();
 		background();
 		layer(16, !_vm.flag(kDrawersOpen));
 		if (pirate == 145 || pirate < 41) layer(14, pirate);
@@ -99,10 +103,20 @@ bool RunawayEngine::Cutscene::attack() {
 		for (uint i = first; i <= last && playing(); ++i) {
 			if (chunk == 8) {
 				if (i == 110) startLine(1816);
+				if (i == 111 || i == 117 || i == 120 || i == 125)
+					_audio.playAt(106 + _vm.randomVariant(3), 550, 100, 101, 255);
 				if (i == 145) startLine(1820);
+				if (i == 198)
+					_audio.playAt(105, 550, 100, 101, 255);
 				if (i >= 159 && i <= 256) {
 					pirate = MIN<uint>(82, i - 159);
 					door = MAX(door, MIN<uint>(18, i - 159));
+					if (pirate == 3 || pirate == 14 || pirate == 27 || pirate == 38 || pirate == 50)
+						_audio.playFootstep(5, 512, 0);
+					if (pirate == 56)
+						_audio.playAt(101, 512, 10, 20, 255);
+					if (pirate == 75 || pirate == 80)
+						_audio.playFootstep(10, 512, 0);
 				}
 			}
 			draw(chunk, i);
@@ -117,6 +131,7 @@ bool RunawayEngine::Cutscene::attack() {
 			wait(50);
 		}
 	};
+	_audio.playAt(109, 600, 10, 200, 179);
 	animate(10, 0, 60);
 	animate(8, 0, 14);
 	speak(14, 1814);
@@ -124,6 +139,7 @@ bool RunawayEngine::Cutscene::attack() {
 	speak(75, 1815);
 	effect(102);
 	animate(8, 86, 140);
+	_vm.stopBackgroundDialogue();
 	waitLine();
 	static const Cue shout[] = {{1, 1817, 51}};
 	if (!play(1, 51, shout, ARRAYSIZE(shout)))
@@ -143,6 +159,8 @@ bool RunawayEngine::Cutscene::attack() {
 	speak(293, 1826);
 	startLine(1830);
 	for (pirate = 93; pirate < 145 && playing(); ++pirate) {
+		if (pirate == 135 || pirate == 143)
+			_audio.playAt(pirate == 135 ? 103 : 104, 512, 10, 20, 255);
 		draw(8, 293);
 		wait(60);
 	}
@@ -221,6 +239,8 @@ bool RunawayEngine::Cutscene::laboratory() {
 		for (uint i = 0; playing() && (i < frames || _vm._speechIndex >= 0); ++i, ++tick) {
 			if (line == 32)
 				camera = MAX(0, camera - 30);
+			if (line == 43 && (i == 6 || i == 12 || i == 22 || i == 30 || i == 38))
+				_audio.playAt(174 + _vm.randomVariant(2), 512, 100, 469, 255);
 			background(camera);
 			layer(13, tick % 48, -camera);
 			layer(15, tick % 96, -camera);

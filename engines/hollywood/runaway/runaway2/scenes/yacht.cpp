@@ -146,6 +146,7 @@ bool RunawayEngine::Cutscene::yachtMovie(uint number) {
 		};
 		_poses = faces;
 		music(10, 128);
+		ambient(24, 102);
 		if (!openMovie("D21.002") || !play(1, 314) || !openFaces("D21.000", 64) || !openMovie("D21.001"))
 			return false;
 		startLine(7000, 50);
@@ -180,7 +181,11 @@ bool RunawayEngine::Cutscene::yachtMovie(uint number) {
 	case 4161: {
 		static const Cue first[] = {{40, 0, 30}};
 		static const Cue last[] = {{2045, 2, 30}};
-		if (!openMovie("D20.001") || !play(1, 2022) || !openMovie("D67.001") || !play(1, 148, first, ARRAYSIZE(first)))
+		if (!openMovie("D20.001") || !play(1, 2022))
+			return false;
+		ambient(22, 76);
+		_audio.playAt(160, 512, 10, 500, 255);
+		if (!openMovie("D67.001") || !play(1, 148, first, ARRAYSIZE(first)))
 			return false;
 		yachtDialogue(1);
 		if (!openMovie("D20.001") || !play(2022, 2163, last, ARRAYSIZE(last)))

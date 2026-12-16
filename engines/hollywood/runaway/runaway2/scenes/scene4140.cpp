@@ -57,7 +57,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{310, 10}, {318, 18}, {322, 22}, {327, 27}, {336, 36}
+	{310, 10}, {318, 18}, {322, 22}, {336, 36}
 };
 
 void pressButton(RunawayEngine &vm) {
@@ -118,18 +118,24 @@ void useIntercom(RunawayEngine &vm) {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
-	case 301: vm.say(1, !vm.flag(kTestedDoor) ? 0 : vm.flag(kBlockedDoor) ? 1 : 2); break;
+	case 301: vm.say(1, !vm.flag(kTestedDoor) ? 0 : vm.flag(kBlockedDoor) ? 2 : 1); break;
 	case 302: case 304:
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
 			break;
 		}
-		if (vm.flag(kBlockedDoor)) {
-			vm.say(4, 7);
+		if (action == 302 && !vm.flag(kTestedDoor)) {
+			vm.say(2);
 			break;
 		}
-		if (action == 302 && !vm.flag(kTestedDoor))
-			vm.say(2);
+		if (vm.flag(kBlockedDoor) && !vm.flag(kMagnetRequest)) {
+			switch (vm.randomVariant(3)) {
+			case 0: vm.say(4, 7); break;
+			case 1: vm.sayGlobal(25); break;
+			case 2: vm.sayGlobal(26); break;
+			}
+			break;
+		}
 		vm.approach(1384, 515, 1);
 		if (vm.flag(kNeedMagnets) && vm.flag(kMagnetRequest) == 1) {
 			pressButton(vm);
@@ -146,16 +152,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.setPosition(1384, 515, 1);
 			vm.say(4, 2);
 			vm.say(4, 3);
+			vm.setFlag(kTestedDoor);
+		} else if (vm.flag(kTestedDoor) == 1) {
 			vm.say(4, 4);
 			pressButton(vm);
 			vm.say(4, 5);
-			vm.setFlag(kTestedDoor);
+			vm.setFlag(kTestedDoor, 2);
 		} else {
 			pressButton(vm);
-			vm.say(4, 6);
+			vm.say(4, 5 + vm.randomVariant(2));
 		}
 		break;
-	case 303: vm.say(3, vm.flag(kTestedDoor)); break;
+	case 303: vm.say(3, vm.flag(kTestedDoor) != 0); break;
 	case 305: vm.say(5, vm.flag(kHatchesOpen) ? 2 + vm.randomVariant(2) : 0); break;
 	case 306: case 313:
 		if (vm.flag(kUpperWalkway)) {
@@ -164,17 +172,27 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(6, 1);
 		} else if (action == 306 && !vm.flag(kSawHatches)) {
 			vm.say(6);
-		} else if (vm.flag(kLockedIn) == 2 || (vm.flag(kNeedMagnets) && vm.flag(kMagnetRequest) == 2)) {
-			if (vm.flag(kLockedIn) == 2)
+		} else if (vm.flag(kNeedMagnets)) {
+			if (vm.flag(kMagnetRequest) == 2) {
+				openHatches(vm);
+				vm.sayGlobal(27);
+			} else {
 				vm.say(13, 1);
-			openHatches(vm);
+			}
 		} else {
 			if (!vm.flag(kSawHatches)) {
 				vm.approach(976, 466, 0);
 				vm.say(12);
 				vm.setFlag(kSawHatches);
 			}
-			vm.say(13);
+			if (vm.flag(kLockedIn) == 2) {
+				vm.say(13, 1);
+				openHatches(vm);
+			} else if (vm.randomVariant(2)) {
+				vm.say(13);
+			} else {
+				vm.sayGlobal(32, vm.randomVariant(2));
+			}
 		}
 		break;
 	case 307: vm.say(7, vm.flag(kNeedMagnets)); break;
@@ -183,16 +201,37 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(8, 5);
 		else if (vm.flag(kTankDrained))
 			vm.say(8, 3 + vm.randomVariant(2));
-		else
-			vm.say(8, vm.flag(kDivePlan) ? 2 : vm.flag(kAskedSub));
+		else if (vm.flag(kDivePlan)) {
+			vm.say(8, vm.flag(kSawDiveTank) ? 1 + vm.randomVariant(2) : 2);
+			vm.setFlag(kSawDiveTank);
+		} else if (vm.flag(kAskedSub)) {
+			vm.say(8, vm.flag(kSawTank) ? vm.randomVariant(2) : 0);
+			vm.setFlag(kSawTank);
+		} else {
+			vm.say(8);
+		}
 		break;
 	case 309:
 		if (vm.flag(kUpperWalkway))
 			vm.say(40, vm.randomVariant(2));
 		else if (vm.flag(kCleaning))
-			vm.say(9, vm.flag(kNeedMagnets) ? 4 : 3);
+			vm.say(9, vm.flag(kDetectorVerb) ? 4 : 3);
+		else if (vm.flag(kTankDrained) && vm.flag(kDrainedTankVerb))
+			vm.sayGlobal(7);
+		else if (!vm.flag(kTankDrained) && vm.flag(kTankVerb) == 2) {
+			if (vm.randomVariant(2))
+				vm.say(9, 1);
+			else
+				vm.sayGlobal(7);
+		} else if (!vm.flag(kTankDrained) && vm.flag(kTankVerb) == 1) {
+			if (vm.randomVariant(2))
+				vm.say(9, 1);
+			else
+				vm.sayGlobal(14, vm.randomVariant(3));
+		} else if (vm.randomVariant(2))
+			vm.say(9);
 		else
-			vm.say(9, vm.flag(kTankDrained) ? 2 : vm.randomVariant(2));
+			vm.sayGlobal(6, vm.randomVariant(2));
 		break;
 	case 311:
 		if (vm.flag(kUpperWalkway)) {
@@ -248,8 +287,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.say(17, 3);
 			}
 		} else if (action == 317 && !vm.flag(kOpenedTankDoor)) {
-			vm.sayGlobal(303, 2);
-			vm.animate(23, 0, 25);
+			vm.tryYachtDoor(23, 25);
 			vm.setFlag(kOpenedTankDoor);
 		} else {
 			vm.setFlag(kOpenedTankDoor);
@@ -321,6 +359,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 326: vm.say(26); vm.say(26, vm.flag(kBlockedDoor)); break;
+	case 327:
+		if (vm.flag(kUpperWalkway))
+			vm.say(40, vm.randomVariant(2));
+		else if (vm.randomVariant(2))
+			vm.say(27);
+		else
+			vm.sayGlobal(14, vm.randomVariant(3));
+		break;
 	case 328:
 		if (!vm.flag(kTankDrained)) {
 			vm.say(28);
@@ -335,8 +381,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 329:
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
-		} else if (!vm.flag(kDivePlan) || vm.flag(kTankDrained)) {
-			vm.sayGlobal(1, 2);
+		} else if (!vm.flag(kDivePlan)) {
+			vm.sayGlobal(32, vm.randomVariant(2));
+		} else if (vm.flag(kTankDrained)) {
+			if (vm.randomVariant(2))
+				vm.sayGlobal(1, 2);
+			else
+				vm.sayGlobal(32, 1);
 		} else {
 			vm.say(29);
 			vm.approach(451, 433, 0);
@@ -376,7 +427,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.approach(1244, 496, 5);
 		}
 		break;
-	case 331: vm.say(31, vm.flag(kTankDrained)); break;
+	case 331:
+		if (vm.flag(kDivePlan))
+			vm.say(31, vm.flag(kTankDrained));
+		else
+			vm.sayGlobal(1, 2);
+		break;
 	case 332: vm.say(32, vm.flag(kTankDrained)); break;
 	case 333:
 		if (vm.flag(kUpperWalkway)) {
@@ -408,6 +464,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.delay(200);
 		vm.footstep(12, 300, 200);
 		vm.say(33, 3);
+		vm.effect(61);
 		vm.delay(300);
 		vm.effect(60);
 		vm.say(33, 4);

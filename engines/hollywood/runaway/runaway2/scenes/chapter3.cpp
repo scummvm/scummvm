@@ -62,29 +62,6 @@ void RunawayEngine::drawChapterThree() {
 }
 
 // These exchanges use the second voice channel and leave the room interactive.
-void RunawayEngine::startBackgroundDialogue(uint32 id, byte color, uint count) {
-	_backgroundLine = _audio.findLine(id);
-	_backgroundLines = count;
-	_backgroundColor = color;
-	playBackgroundLine();
-}
-
-void RunawayEngine::playBackgroundLine() {
-	if (_backgroundLine < 0 || !_audio.readLine(_backgroundLine, _backgroundText)) {
-		_backgroundLine = -1;
-		_backgroundText.clear();
-		return;
-	}
-	_backgroundStart = _roomTime;
-	_audio.playBackgroundSpeech(_backgroundLine);
-}
-
-void RunawayEngine::stopBackgroundDialogue() {
-	_audio.stopBackgroundSpeech();
-	_backgroundLine = -1;
-	_backgroundText.clear();
-}
-
 void RunawayEngine::updateTempleDialogue(uint elapsed) {
 	const bool second = _roomTime % 1000 < elapsed;
 	if (second && _room->id == kColiseum) {
@@ -96,27 +73,7 @@ void RunawayEngine::updateTempleDialogue(uint elapsed) {
 	if (second && _room->id == kStatueHead && !randomVariant(5))
 		setFlag(kClimbEarring, !flag(kClimbEarring));
 
-	if (_backgroundLine >= 0) {
-		if (_audio.backgroundSpeaking())
-			return;
-		const uint32 group = _audio.lineId(_backgroundLine) / 10;
-		_backgroundText.clear();
-		if (_speechIndex >= 0)
-			return;
-		if (_audio.lineId(_backgroundLine + 1) / 10 == group) {
-			++_backgroundLine;
-		} else if (--_backgroundLines) {
-			_backgroundLine = _audio.findLine((group + 1) * 10);
-			if (_backgroundColor == 34 || _backgroundColor == 17)
-				_backgroundColor = _backgroundColor == 34 ? 17 : 34;
-		} else {
-			_backgroundLine = -1;
-			if (_room->id == kHummers)
-				_npcFrame = 11;
-			return;
-		}
-		playBackgroundLine();
-	} else if (second && _room->id == kStatueHead && flag(kRaisedCatwalk) &&
+	if (_backgroundLine < 0 && second && _room->id == kStatueHead && flag(kRaisedCatwalk) &&
 			!_inventory && !_animation && _commands.empty() && _speechIndex < 0 && !randomVariant(5)) {
 		static const uint32 lines[] = {70400030, 70400070, 70400090, 70421000, 70421010, 70421020, 70421030, 70421040};
 		startBackgroundDialogue(lines[randomVariant(ARRAYSIZE(lines))], 36);

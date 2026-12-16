@@ -505,7 +505,10 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_npcFrame = 9;
 	else if (_room->id == kBeachBar && flag(kMetLokelani))
 		_npcFrame = 190;
+	if (_room->id == kHallway && !restore)
+		setFlag(kSuitVerb, randomVariant(3));
 	if (_room->id == kSeaLock) {
+		_nextFilmLine = 0;
 		_npcFrame = 81;
 		_overlayFrame = 62;
 	}
@@ -1286,21 +1289,46 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 		return _strings.translate("WAZOWSKI'S CABIN");
 	if (_room->id == kTower && id == 5 && flag(kMetArchibald) == 2)
 		return _strings.translate("PART OF THE FOREST ARCHIBALD COMES FROM");
+	if (_room->id == kSeaLock && id == 14 && flag(kSawBox))
+		return _strings.translate("DIVING TUBES");
 	if (_room->id == kWorkshop) {
-		if (id == 6 && flag(kSawDevice)) return Common::U32String(chapterFiveItem(kMagnets));
-		if (id == 7 && flag(kAskedSub)) return Common::U32String("MINI-SUB");
-	} else if (_room->id == kHallway && id == 2 && flag(kMetSaturn)) {
-		return Common::U32String("SATURN'S ROOM");
+		if (id == 5 && flag(kSawStatue)) return _strings.translate("NEPTUNE");
+		if (id == 6 && flag(kSawDevice)) return _strings.translate(flag(kMagnetRequest) == 1 ? "ELECTRO-MAGNET" : "ELECTRO-MAGNETS");
+		if (id == 7 && flag(kAskedSub)) return _strings.translate("MINI-SUB");
+	} else if (_room->id == kDeck && id == 9 && flag(kSawHelmet)) {
+		return _strings.translate("TELEPATHIC HELMET");
+	} else if (_room->id == kHallway) {
+		if (id == 1 && !flag(kUsedLift)) return _strings.translate("CYLINDRICAL TUBE");
+		if (id == 2 && !flag(kMetSaturn)) return _strings.translate("NEPTUNE SUITE");
+	} else if (_room->id == kTank) {
+		if (id == 1 && flag(kBlockedDoor)) return _strings.translate("CARGO HOLD");
+		if (id == 3 && flag(kSawHatches)) return _strings.translate("HATCHES ON DECK");
+		if (id == 4 && flag(kCleaning)) return _strings.translate("NEUTRANTONITE DETECTOR");
+		if (id == 6 && flag(kSawHatches)) return _strings.translate("HATCH-OPENING BUTTON");
 	}
 	if (_room->id == kCabin) {
 		if (id == 1 && flag(kSawBalcony)) return Common::U32String("BALCONY");
 		if (id == 7 && flag(kDrawersOpen)) return Common::U32String("DRAWERS");
+		if (id == 12 && flag(kSawSwords)) return _strings.translate("KATANAS");
 		if (id == 15 && flag(kMetCamille)) return Common::U32String("MADEMOISELLE CAMILLE");
 		if (id == 16 && flag(kFlask) == 1) return Common::U32String(chapterSixItem(kDragonTongue));
+		if (id == 17 && flag(kMetParrot)) return _strings.translate("FEATHERED FLEABAG");
+		if (id == 21 && flag(kSawSword)) return _strings.translate("MALANTUNEZ'S SWORD");
+		if (id == 22 && flag(kSawVase)) return _strings.translate("MING\xc2\xa9 SPITTOON");
 	} else if (_room->id == kPassage) {
 		if (id == 2 && flag(kMetHound)) return Common::U32String("HUSKY HOUND'S OFFICE");
 		if (id == 4 && flag(kVisitedHold)) return Common::U32String("TREASURE HOLD");
+	} else if (_room->id == kOffice && id == 7 && flag(kSawCabinet)) {
+		return _strings.translate("USELESS JUNK CABINET");
 	} else if (_room->id == kTreasure) {
+		if (id == 2) {
+			static const char *const names[] = {
+				"INCALCULABLE RICHES", "RESULTS OF LONG CAREER OF PLUNDERING AND PILLAGING",
+				"TREASURE OF TREASURES", "GUINNESS WORLD RECORD FOR LARGEST TREASURE EVER",
+				"TOTALLY AWESOME BOOTY", "GOLDEN ENVY OF THE SEVEN SEAS", "MALANTUNEZ'S PENSION PLAN", "HUGE TREASURE"
+			};
+			return _strings.translate(names[_treasureName]);
+		}
 		if (id == 3 && flag(kSawFunnel)) return Common::U32String("FUNNEL");
 		if (id >= 6 && id <= 11 && (flag(kPortraits) & (1 << (id - 6)))) {
 			static const char *const portraits[] = {

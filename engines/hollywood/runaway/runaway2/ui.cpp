@@ -219,6 +219,59 @@ void RunawayEngine::listTopics() {
 		chooseTopic(0);
 }
 
+void RunawayEngine::cancelDialogue() {
+	// Escape uses a farewell even on pages that don't offer one.
+	uint question;
+	_dialogue = false;
+	switch (_room->id) {
+	case kSeaLock: question = 29; break;
+	case kWheelhouse:
+		if (flag(kCleaning)) {
+			say(80, 31);
+			return;
+		}
+		question = 31;
+		break;
+	case kWorkshop: question = 21; break;
+	case kDeck:
+		if (_page != 90) {
+			say(80, 24);
+			reply(90, 25);
+			return;
+		}
+		question = 85;
+		break;
+	case kStairwell: question = 27; break;
+	case kCabin: question = _page == 30 ? 9 : 22; break;
+	case kPassage: question = 9; break;
+	case kOffice:
+		if (!_page) {
+			const byte greeting = randomVariant(4);
+			setFlag(kHoundGreeting, greeting);
+			say(80, greeting ? 12 + greeting : 10);
+			reply(90, 10);
+			reply(90, 11);
+			reply(90, 12 + greeting);
+		}
+		_page = 10;
+		question = 37;
+		break;
+	default:
+		return;
+	}
+
+	for (uint i = 0; i < _room->topicCount; ++i) {
+		const Topic &topic = _room->topics[i];
+		if (topic.question != question || topic.next != 255)
+			continue;
+		if (chapterFive())
+			chooseYachtTopic(topic);
+		else
+			choosePirateTopic(topic);
+		return;
+	}
+}
+
 void RunawayEngine::chooseTopic(uint index) {
 	if (index >= _choices.size())
 		return;

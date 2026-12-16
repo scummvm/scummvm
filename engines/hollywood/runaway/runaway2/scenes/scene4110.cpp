@@ -197,8 +197,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 311: case 312:
-		if (!vm.flag(kSawFridge) || action == 311)
+		if (!vm.flag(kSawFridge) || (action == 311 && vm.randomVariant(2)))
 			vm.say(11);
+		else if (action == 311)
+			vm.sayGlobal(19, 1);
 		vm.setFlag(kSawFridge);
 		if (action == 312)
 			vm.say(12);
@@ -230,7 +232,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 332: vm.sayGlobal(vm.flag(kJugContents) ? 2 : 301); break;
 	case 333: vm.sayGlobal(vm.flag(kJugContents) ? 10 : 300); break;
-	case 328: vm.sayGlobal(28); break;
+	case 328: {
+		const uint pick = vm.randomVariant(4);
+		if (pick < 2)
+			vm.sayGlobal(28);
+		else if (pick == 2)
+			vm.sayGlobal(1, vm.randomVariant(3));
+		else
+			vm.sayGlobal(32, vm.randomVariant(2));
+		break;
+	}
 	case 331: vm.say(28); break;
 	case 337: vm.sayGlobal(10); break;
 	case 340:
@@ -354,8 +365,9 @@ void RunawayEngine::talkToRutger(const Topic &topic) {
 		break;
 	case 81: setFlag(kCalledNames); break;
 	case 82: if (!flag(kTookHelmet)) reply(90, 82); break;
+	case 85: setFlag(kRutgerFollowUp); break;
 	}
-	if (_page == 255 && topic.page != 90 && topic.question != 65) {
+	if (_page == 255 && topic.page != 90 && topic.question != 65 && !flag(kRutgerGoodbye)) {
 		approach(450, 320, 6);
 		say(80, 80);
 		approach(343, 300, 6);

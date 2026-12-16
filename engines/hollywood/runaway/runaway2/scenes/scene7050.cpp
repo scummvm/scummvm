@@ -226,7 +226,7 @@ void RunawayEngine::enterCrypt(uint entry) {
 		}
 		approach(340, 385, 3);
 		if (flag(kVisitedColiseum) && flag(kVisitedCrypt) < 2) {
-			startBackgroundDialogue(70500200, 34, 7);
+			startBackgroundDialogue(70500200, 34, 7, 17);
 			setFlag(kVisitedCrypt, 2);
 			return;
 		}
@@ -254,7 +254,7 @@ void RunawayEngine::talkBehindExit() {
 		topic = randomVariant(9);
 	} while (!(_guardTopics & (1 << topic)));
 	_guardTopics &= ~(1 << topic);
-	startBackgroundDialogue(22100 + topic * 100, 34, 2);
+	startBackgroundDialogue(22100 + topic * 100, 34, 2, 17);
 }
 
 void RunawayEngine::drawCrypt() {

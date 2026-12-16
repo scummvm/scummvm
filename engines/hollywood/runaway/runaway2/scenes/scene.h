@@ -129,7 +129,7 @@ enum Flag {
 	kMetRutger, kTookHelmet, kAskedBet, kRequestedHelmet,
 	kFirstReply, kSecondReply, kCalledNames, kTookBroom, kTookSand,
 	kSawFridge, kSawBong, kSawHelmet, kTriedHelmet, kDeckDoor, kReturnedFromTank,
-	kUsedLift, kOpenedHallDoor, kSawSuit, kTriedSuit, kSawPainting,
+	kUsedLift, kOpenedHallDoor, kSawSuit, kSuitVerb, kSawPainting,
 	kMetCamilleOnYacht, kCamilleAway, kSawCase, kSawHose, kAskedPaper, kOfferedWine, kTookWine, kTankDoor, kHallDoor,
 	kEnteredTank, kUpperWalkway, kSawStairsDown, kTestedDoor, kBlockedDoor, kSawHatches, kHatchesOpen,
 	kLockedIn, kCalledIntercom, kTankDrained, kSawToolbox, kTookTool, kTriedLadder, kOpenedTankDoor,
@@ -158,6 +158,14 @@ enum Flag {
 	// Additional chapter 4 interactions
 	kLookedShelterDoor, kLookedShelter, kTriedBottleOnSaw, kTriedBottleOnFueledSaw,
 	kTriedBleachOnSaw, kTriedKnifeOnSaw, kTriedPlugOnSaw, kJoshuaReplies,
+
+	// Additional chapter 5 interactions
+	kTriedPainting, kSawBelt, kSawDeanAtWork, kTearSign, kTankVerb, kDrainedTankVerb, kDetectorVerb,
+	kSawTank, kSawDiveTank, kForcedDoors, kSaidByeToSushi, kRutgerFollowUp, kRutgerGoodbye,
+
+	// Additional chapter 6 interactions
+	kTriedSword, kTriedShackles, kOfferedOpener, kWarnedCamille, kSawGuard, kLeftCabinAfterGuard,
+	kTriedSign, kTriedCabinetSign,
 
 	// Chapter 2
 	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampEvents,

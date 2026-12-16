@@ -55,7 +55,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{301, 1}, {324, 24}, {332, 32}
+	{301, 1}, {332, 32}
 };
 
 const Topic kTopics[] = {
@@ -121,7 +121,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(6, vm.randomVariant(2));
 		}
 		break;
-	case 307: case 308: case 317: case 321: case 325: case 326: case 333: case 334:
+	case 307: case 308: case 317: case 333: case 334:
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
 	case 309: case 311:
@@ -156,7 +156,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 314: case 322: case 323: vm.say(action - 300, vm.flag(kCleaning) ? 2 : vm.randomVariant(2)); break;
-	case 315: vm.say(15, vm.flag(kAskedLunch) ? 2 : vm.randomVariant(2)); break;
+	case 315:
+		if (!vm.flag(kAskedAdventure)) {
+			vm.say(15, vm.randomVariant(2));
+		} else {
+			vm.say(15, vm.flag(kSawDeanAtWork) ? vm.randomVariant(3) : 2);
+			vm.setFlag(kSawDeanAtWork);
+		}
+		break;
 	case 316:
 		vm.say(80, 10);
 		if (vm.flag(kDeanGreeting) && !vm.randomVariant(4)) {
@@ -177,7 +184,33 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.converse();
 		break;
 	case 319: vm.say(19, vm.randomVariant(3)); break;
-	case 320: vm.say(20, vm.flag(kAskedLunch)); break;
+	case 320: vm.say(20, vm.flag(kTearSign) ? 2 : vm.flag(kAskedAdventure) && !vm.flag(kGotArticle)); break;
+	case 321: vm.say(21, vm.randomVariant(2) + vm.flag(kCleaning)); break;
+	case 324:
+		// The original requests the missing line 40814080. Use the fins'
+		// equivalent response about taking the gear before diving.
+		if (!vm.flag(kCleaning))
+			vm.say(24);
+		else if (vm.randomVariant(2))
+			vm.say(14, 2);
+		else
+			vm.say(22, 2);
+		break;
+	case 325:
+		vm.say(25, vm.flag(kSawBelt) ? vm.randomVariant(2) : 0);
+		vm.setFlag(kSawBelt);
+		break;
+	case 326:
+		if (vm.randomVariant(2)) {
+			vm.say(26, 1);
+			if (vm.flag(kCleaning)) {
+				vm.delay(200);
+				vm.say(26, 2);
+			}
+		} else {
+			vm.say(26);
+		}
+		break;
 	case 327:
 		vm.say(27, vm.flag(kSawBox) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBox);
@@ -225,18 +258,21 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.reply(29, 3);
 		vm.say(29, 4);
 		vm.animate(25, 0, 0);
+		vm.music(7, 1000, 0);
 		vm.reply(50, 10, 47);
-		vm.reply(50, 20);
-		vm.animate(25, 0, 13, true);
-		vm.reply(50, 21);
-		vm.animate(25, 0, 0);
-		vm.reply(50, 24);
-		vm.animate(25, 0, 13, true);
-		vm.reply(50, 25);
-		vm.animate(25, 0, 0);
+		// Brian changes the cue card after Dean finishes each pair of lines.
+		for (uint i = 0; i < 2; ++i) {
+			vm.reply(50, 20 + i * 4);
+			vm.reply(50, 21 + i * 4);
+			vm.animate(25, 0, 4);
+			vm.effect(155 + i);
+			vm.animate(25, 5, 13);
+			vm.animate(25, 0, 0);
+		}
 		vm.reply(29, 6);
 		vm.reply(29, 7);
 		vm.reply(29, 8, 47);
+		vm.music(1, 3000, 3000);
 		vm.animate(25, 25, 39);
 		vm.reply(29, 9, 47);
 		vm.animate(21, 171, 178);
@@ -249,7 +285,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.delay(800);
 		vm.reply(29, 13);
 		vm.animate(25, 50, 65);
-		vm.queueTake(kSketchPad);
 		vm.changeFlag(kGotArticle);
 		vm.receive(kArticle, 29, 15);
 		vm.setPosition(762, 542, 4);
@@ -274,6 +309,7 @@ void RunawayEngine::enterSeaLock(uint entry) {
 	if (entry == 4080) {
 		_position = Common::Point(382, 182);
 		_facing = 3;
+		_roomTimer = 0;
 		if (!flag(kMetDean)) {
 			approach(532, 282, 4);
 
@@ -283,6 +319,7 @@ void RunawayEngine::enterSeaLock(uint entry) {
 			animate(21, 111, 116);
 			animate(21, 0, 0);
 			delay(3000);
+			music(7, 1000, 0);
 			reply(50, 10 + randomVariant(3), kCamilleColor);
 			delay(2000);
 			for (uint line = 20; line < 28; line += 2) {
@@ -296,6 +333,7 @@ void RunawayEngine::enterSeaLock(uint entry) {
 			const uint mistake = 30 + 2 * randomVariant(4);
 			reply(50, mistake);
 			animate(21, 30, 38);
+			music(1, 3000, 3000);
 			reply(50, mistake + 1);
 			animate(23, 21, 22);
 			animate(23, 41, 44);
@@ -316,6 +354,8 @@ void RunawayEngine::enterSeaLock(uint entry) {
 				say(80, i);
 				reply(90, i);
 			}
+			_nextFilmLine = 80;
+			_roomTimer = 20000 + randomVariant(10000);
 			setFlag(kMetDean);
 			converse();
 		} else {
@@ -397,6 +437,72 @@ void RunawayEngine::talkToDean(const Topic &topic) {
 	}
 }
 
+// Later takes run independently of Brian. Dean rehearses between takes and
+// interrupts his introduction at a different cue card each time.
+void RunawayEngine::updateFilmCrewDialogue(uint elapsed) {
+	if (flag(kGotArticle) || _inventory)
+		return;
+	if (_npcTalking || _dialogue || _animation || _heldAnimation || !_commands.empty() || _speechIndex >= 0) {
+		if (_backgroundLine >= 0)
+			stopBackgroundDialogue();
+		if (_nextFilmLine && _nextFilmLine != 80) {
+			if (_nextFilmLine >= 20 && _nextFilmLine <= 40)
+				_audio.crossfadeMusic(1, 3000, 3000);
+			_nextFilmLine = 80;
+			_roomTimer = 20000 + randomVariant(10000);
+		}
+		return;
+	}
+	if (_backgroundLine >= 0)
+		return;
+	if (_roomTimer) {
+		_roomTimer -= MIN<uint32>(elapsed, _roomTimer);
+		if (_nextFilmLine == 80 && _roomTime % 60 < elapsed && !randomVariant(150))
+			startBackgroundDialogue(40850700 + 10 * randomVariant(5), 46);
+		return;
+	}
+
+	switch (_nextFilmLine) {
+	case 0:
+		startBackgroundDialogue(40850000 + 10 * randomVariant(3), 46);
+		_roomTimer = 3000;
+		_nextFilmLine = 10;
+		break;
+	case 10:
+		_audio.crossfadeMusic(7, 1000, 0);
+		startBackgroundDialogue(40850100 + 10 * randomVariant(3), kCamilleColor);
+		_roomTimer = 2000;
+		_nextFilmLine = 20;
+		break;
+	case 20:
+		startBackgroundDialogue(40850200, 46, 2 * (1 + randomVariant(4)));
+		_nextFilmLine = 30;
+		break;
+	case 30:
+		startBackgroundDialogue(40850300 + 20 * randomVariant(4), 46, 2);
+		_nextFilmLine = 40;
+		break;
+	case 40:
+		_audio.crossfadeMusic(1, 3000, 3000);
+		startBackgroundDialogue(40850400 + 20 * randomVariant(3), 46, 2, kCamilleColor);
+		_nextFilmLine = 50;
+		break;
+	case 50:
+		startBackgroundDialogue(40850500 + 10 * randomVariant(3), 46);
+		_nextFilmLine = 60;
+		break;
+	case 60:
+		startBackgroundDialogue(40850600 + 10 * randomVariant(3), 46);
+		_roomTimer = 20000 + randomVariant(10000);
+		_nextFilmLine = 80;
+		break;
+	case 80:
+		startBackgroundDialogue(40850800 + 10 * randomVariant(2), 46);
+		_nextFilmLine = 0;
+		break;
+	}
+}
+
 void RunawayEngine::advanceSeaLock() {
 	// Follow the conversation from the capsules to Dean and back.
 	if (_entry == 4081) {
@@ -444,8 +550,26 @@ void RunawayEngine::advanceSeaLock() {
 }
 
 void RunawayEngine::drawFilmCrew(uint anim, uint frame, uint mouth) {
-	const uint deanMouth = _npcSpeaking && _speechColor == 46 ? mouth : 0;
-	const uint camilleMouth = _npcSpeaking && _speechColor == kCamilleColor ? mouth : 0;
+	const bool filming = _backgroundLine >= 0 && _speechIndex < 0 && !_npcTalking && !anim;
+	const byte speaker = filming ? _backgroundColor : _npcSpeaking ? _speechColor : 0;
+	if (filming) {
+		mouth = _audio.mouth(_roomTime - _backgroundStart);
+		const uint line = (_audio.lineId(_backgroundLine) / 10) % 100;
+		if (line < 70) {
+			anim = 21;
+			if (line < 10)
+				frame = 105;
+			else if (line < 30)
+				frame = line % 2 && line >= 20 ? 18 : 0;
+			else if (line < 60) {
+				anim = line >= 40 && line < 50 ? 23 : 21;
+				frame = anim == 23 ? 44 : line >= 50 ? 64 : 38;
+			} else
+				frame = 81;
+		}
+	}
+	const uint deanMouth = speaker == 46 ? mouth : 0;
+	const uint camilleMouth = speaker == kCamilleColor ? mouth : 0;
 	uint body = _npcFrame;
 	uint head = body == 137 ? body + deanMouth : body;
 	uint camille = _overlayFrame == 92 ? 92 + camilleMouth : _overlayFrame;

@@ -190,6 +190,8 @@ Common::Error RunawayEngine::run() {
 						say(80, 7);
 						reply(90);
 						finishDoorbell();
+					} else if (_dialogue && (chapterFive() || chapterSix())) {
+						cancelDialogue();
 					} else if (!_dialogue) {
 						_menuRequested = true;
 					}
@@ -229,6 +231,8 @@ uint RunawayEngine::speechRoom() const {
 		return kOpening;
 	if (_room->id == kTowerRoof)
 		return kTower;
+	if (_room->id == kGlobe)
+		return kCabin;
 	return _room->id == kLaunch ? kTank : _room->id;
 }
 
@@ -417,6 +421,9 @@ void RunawayEngine::nextCommand() {
 				_speechIndex = -1;
 				warning("Runaway 2: missing dialogue %u", cmd.value);
 			}
+			break;
+		case kMusic:
+			_audio.crossfadeMusic(cmd.value, cmd.x, cmd.y);
 			break;
 		case kRoomSound:
 			_audio.roomSound();
@@ -611,6 +618,53 @@ bool RunawayEngine::turnToSpeak() {
 	return _npcFrame == pose;
 }
 
+void RunawayEngine::startBackgroundDialogue(uint32 id, byte color, uint count, byte replyColor) {
+	_backgroundLine = _audio.findLine(id);
+	_backgroundLines = count;
+	_backgroundColor = color;
+	_backgroundReplyColor = replyColor ? replyColor : color;
+	playBackgroundLine();
+}
+
+void RunawayEngine::playBackgroundLine() {
+	if (_backgroundLine < 0 || !_audio.readLine(_backgroundLine, _backgroundText)) {
+		_backgroundLine = -1;
+		_backgroundText.clear();
+		return;
+	}
+	_backgroundStart = _roomTime;
+	_audio.playBackgroundSpeech(_backgroundLine);
+}
+
+void RunawayEngine::stopBackgroundDialogue() {
+	_audio.stopBackgroundSpeech();
+	_backgroundLine = -1;
+	_backgroundText.clear();
+}
+
+void RunawayEngine::updateBackgroundDialogue() {
+	if (_backgroundLine >= 0) {
+		if (_audio.backgroundSpeaking())
+			return;
+		const uint32 group = _audio.lineId(_backgroundLine) / 10;
+		_backgroundText.clear();
+		if (_speechIndex >= 0)
+			return;
+		if (_audio.lineId(_backgroundLine + 1) / 10 == group) {
+			++_backgroundLine;
+		} else if (--_backgroundLines) {
+			_backgroundLine = _audio.findLine((group + 1) * 10);
+			SWAP(_backgroundColor, _backgroundReplyColor);
+		} else {
+			_backgroundLine = -1;
+			if (_room && _room->id == kHummers)
+				_npcFrame = 11;
+			return;
+		}
+		playBackgroundLine();
+	}
+}
+
 void RunawayEngine::updateRoomAnimations(uint elapsed) {
 	if (_room->id == kCockpit)
 		updateCockpit(elapsed);
@@ -670,6 +724,15 @@ void RunawayEngine::update(uint32 now) {
 	_roomTime += elapsed;
 	if (chapterThree())
 		updateTempleDialogue(elapsed);
+	else if (_room->id == kBalcony)
+		updateBalconyDialogue(elapsed);
+	else if (_entry == 4080)
+		updateFilmCrewDialogue(elapsed);
+	updateBackgroundDialogue();
+	if (chapterFive() && !_inventory)
+		updateYachtVerbs(elapsed);
+	if (_room->id == kTreasure && !_inventory && _roomTime % 1000 < elapsed && !randomVariant(5))
+		_treasureName = randomVariant(8);
 	if (_room->id == kSimonsHouse && _roomTime % 250 < elapsed && !_inventory)
 		_audio.playHouseSound(_position.x);
 	if (_room->id == kTower && _dialogue)

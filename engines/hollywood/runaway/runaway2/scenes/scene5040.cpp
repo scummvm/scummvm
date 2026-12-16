@@ -231,7 +231,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.setFlag(kReadNotice);
 		break;
-	case 312: vm.say(12, vm.randomVariant(2)); break;
+	case 312: {
+		const uint pick = vm.flag(kTriedSign) ? vm.randomVariant(4) : 1;
+		if (pick < 2)
+			vm.say(12, pick);
+		else
+			vm.sayGlobal(20, pick);
+		vm.setFlag(kTriedSign);
+		break;
+	}
 	case 313:
 		vm.say(13, vm.flag(kSawCabinet) ? 1 + vm.randomVariant(2) : 0);
 		if (!vm.flag(kSawCabinet)) {
@@ -256,7 +264,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.delay(500);
 			vm.setFlag(kSawCabinet);
 		}
-		vm.say(16);
+		if (vm.flag(kTriedCabinetSign) && vm.randomVariant(2))
+			vm.say(12);
+		else
+			vm.say(16);
+		vm.setFlag(kTriedCabinetSign);
 		break;
 	case 317:
 		if (!vm.flag(kSawNotice)) {
@@ -454,6 +466,8 @@ void RunawayEngine::talkToHound(const Topic &topic) {
 	say(80, q);
 	if (q == 37)
 		reply(90, 37 + flag(kHoundGreeting));
+	else if (_page == 70 && _crossedPirates)
+		reply(91, 43);
 	else if (topic.answer != 255)
 		reply(90, topic.answer);
 	if (_page == 70 || _page == 80) {

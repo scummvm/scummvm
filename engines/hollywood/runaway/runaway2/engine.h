@@ -66,6 +66,7 @@ public:
 	bool isDemo() const { return _demo; }
 	void summonArchibald();
 	void panColiseum(bool up);
+	void tryYachtDoor(uint chunk, uint last);
 	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
 	void requestGrog();
@@ -81,7 +82,6 @@ public:
 	};
 	const CabinActions &cabinActions() const { return _cabinActions; }
 	void background(uint chunk) { _commands.push({kBackground, chunk}); }
-	void globeLine(uint variant) { _commands.push({kSay, 50118000 + variant * 10}); }
 	void sayGlobal(uint row, uint variant = 0);
 	void replyGlobal(uint row, uint variant, byte color) { _commands.push({kReply, row * 100 + variant * 10, color}); }
 	void approach(int x, int y, byte facing);
@@ -89,6 +89,7 @@ public:
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
 	void reach(uint action, uint trim);
 	void effect(uint sample, bool waitForEnd = false);
+	void music(uint track, int fadeOut, int fadeIn) { _commands.push({kMusic, track, fadeOut, fadeIn}); }
 	void footstep(byte surface, int x, int y) { _commands.push({kFootstep, surface, x, y}); }
 	void panTo(int x, int y, uint ms) { _commands.push({kPan, ms, x, y}); }
 	void delay(uint ms) { _commands.push({kDelay, ms}); }
@@ -111,7 +112,7 @@ public:
 
 private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kFootstep, kDelay, kSetFlag,
-		kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound, kMoveDoor, kWaitForDoor, kFinish };
+		kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound, kMusic, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff };
 	enum { kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
@@ -193,14 +194,15 @@ private:
 	void drawChapterThree();
 	void advanceChapterThree();
 	void updateTempleDialogue(uint elapsed);
-	void startBackgroundDialogue(uint32 id, byte color, uint count = 1);
+	void startBackgroundDialogue(uint32 id, byte color, uint count = 1, byte replyColor = 0);
 	void playBackgroundLine();
+	void updateBackgroundDialogue();
 	void stopBackgroundDialogue();
 	void talkBehindExit();
 	uint32 _radioLine = 0;
 	Common::U32String _backgroundText;
 	int _backgroundLine = -1;
-	byte _backgroundColor = 0;
+	byte _backgroundColor = 0, _backgroundReplyColor = 0;
 	uint _backgroundLines = 0;
 	uint32 _backgroundStart = 0;
 	uint16 _guardTopics = 0;
@@ -302,6 +304,7 @@ private:
 	void chapterFiveCues(uint first, uint last);
 	bool turnToSpeakOnYacht();
 	void advanceChapterFive();
+	void updateYachtVerbs(uint elapsed);
 	uint openDoorFrame() const;
 	void advanceYachtDoor();
 	uint doorFrame(uint bank) const { return _overlay == bank ? _overlayFrame : 0; }
@@ -316,6 +319,8 @@ private:
 	bool playYachtMovie(uint number);
 	void enterSeaLock(uint entry);
 	void advanceSeaLock();
+	void updateFilmCrewDialogue(uint elapsed);
+	uint _nextFilmLine = 0;
 	void drawFilmCrew(uint anim, uint frame, uint mouth);
 	void drawSeaLock();
 	void talkToDean(const Topic &topic);
@@ -348,6 +353,7 @@ private:
 	void chapterSixCues(uint first, uint last);
 	void enterCabin(uint entry);
 	void enterBalcony(uint entry);
+	void updateBalconyDialogue(uint elapsed);
 	void enterPassage(uint entry);
 	void enterOffice();
 	void enterTreasure();
@@ -417,6 +423,7 @@ private:
 	void enableQuestion(uint question, bool enabled = true);
 	void beginDialogue(uint variant);
 	void chooseTopic(uint index);
+	void cancelDialogue();
 	void listTopics();
 	Common::Rect itemRect(uint slot) const;
 	uint itemFrame(byte id) const;
@@ -548,6 +555,7 @@ private:
 	uint _trafficFrame[2] = {};
 	byte _turretFrame = 0;
 	CabinActions _cabinActions = {};
+	byte _treasureName = 0;
 	bool _offerGrog = false;
 	bool _endingCloseup = false;
 	int _outfit = -1, _cursorTile = -1;

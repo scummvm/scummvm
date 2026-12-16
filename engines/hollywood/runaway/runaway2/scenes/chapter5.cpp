@@ -391,7 +391,8 @@ void RunawayEngine::chapterFiveCues(uint first, uint last) {
 		{kTank, 51, 151, 67, 1}, {kTank, 51, 155, 67, 1},
 		{kTank, 52, 0, 83, 1}, {kTank, 52, 0, 86, 1}, {kTank, 52, 58, 87, 1},
 		{kLaunch, 8, 6, 88, 1}, {kLaunch, 8, 37, 89, 1}, {kLaunch, 13, 33, 95, 1},
-		{kLaunch, 14, 11, 96, 1}, {kLaunch, 14, 31, 101, 1}, {kLaunch, 14, 35, 102, 1},
+		{kLaunch, 14, 11, 96, 1}, {kLaunch, 14, 11, 100, 1},
+		{kLaunch, 14, 31, 101, 1}, {kLaunch, 14, 35, 102, 1},
 		{kLaunch, 16, 27, 92, 1}, {kLaunch, 21, 16, 93, 1}, {kLaunch, 21, 45, 98, 1}
 	};
 	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
@@ -523,12 +524,60 @@ byte RunawayEngine::chapterFiveHotspot(byte id) const {
 	return hotspot(id) ? id : 0;
 }
 
+void RunawayEngine::tryYachtDoor(uint chunk, uint last) {
+	// All three doors share Brian's running commentary.
+	const byte attempt = flag(kForcedDoors);
+	if (attempt < 3) {
+		sayGlobal(303, attempt);
+		animate(chunk, 0, last);
+		sayGlobal(303, attempt == 2 ? 4 : 3);
+		setFlag(kForcedDoors, attempt + 1);
+	}
+}
+
+void RunawayEngine::updateYachtVerbs(uint elapsed) {
+	// The original varies the action under the cursor on a one-second timer.
+	if (_room->id == kHallway) {
+		if (_roomTime % 4000 < elapsed)
+			setFlag(kSuitVerb, randomVariant(3));
+	} else if (_roomTime % 1000 < elapsed) {
+		if (_room->id == kSeaLock && !randomVariant(5))
+			setFlag(kTearSign, !flag(kTearSign));
+		if (_room->id == kTank && !randomVariant(5)) {
+			if (flag(kCleaning))
+				setFlag(kDetectorVerb, !flag(kDetectorVerb));
+			else if (flag(kTankDrained))
+				setFlag(kDrainedTankVerb, !flag(kDrainedTankVerb));
+			else
+				setFlag(kTankVerb, (flag(kTankVerb) + 1) % 3);
+		}
+	}
+}
+
 const char *RunawayEngine::chapterFiveCaption(byte id, bool use) const {
 	if (!use)
 		return nullptr;
+	if (_room->id == kSeaLock) {
+		if (id == 10)
+			return flag(kTearSign) ? "TEAR UP SIGN" : "GET SIGN";
+		if (id == 14 && (has(kTube) || has(kTubes) || has(kHose)))
+			return "GET ANOTHER DIVING TUBE";
+	}
+	if (_room->id == kHallway && id == 6) {
+		static const char *const verbs[] = {"MOVE DIVING SUIT", "PUT ON DIVING SUIT", "GET DIVING SUIT"};
+		return verbs[flag(kSuitVerb)];
+	}
 	if (_room->id == kTank) {
+		if (id == 4) {
+			if (flag(kCleaning))
+				return flag(kDetectorVerb) ? "TURN ON NEUTRANTONITE DETECTOR" : "DISMANTLE NEUTRANTONITE DETECTOR";
+			if (flag(kTankDrained))
+				return flag(kDrainedTankVerb) ? "TAKE A SWIM" : "LIFT TANK";
+			static const char *const verbs[] = {"LIFT TANK", "TAKE A SWIM", "GET TANK"};
+			return verbs[flag(kTankVerb)];
+		}
 		if (id == 10 && !flag(kUpperWalkway)) return "GO UP STAIRS";
-		if (id == 5) return "SEARCH TOOL BOX";
+		if (id == 5) return flag(kTookTool) ? "GET MORE TOOLS" : "SEARCH TOOL BOX";
 	}
 	if (_room->id == kWorkshop && id == 5 && flag(kSawStatue) && !flag(kTookTrident))
 		return "TAKE TRIDENT";
@@ -562,10 +611,11 @@ void RunawayEngine::inspectChapterFive(Item item) {
 	static const uint16 rows[] = {0, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 322, 316, 317, 317, 319, 320, 321};
 	uint variant = 0;
 	switch (item) {
-	case kCaseKey: variant = flag(kSawHose); break;
-	case kTies: variant = flag(kUsedTies); break;
+	case kCaseKey: variant = flag(kSawHose) && randomVariant(2); break;
+	case kTies: variant = flag(kUsedTies) && randomVariant(2); break;
 	case kTubes: variant = flag(kJoinedTubes); break;
-	case kSand: variant = flag(kJugContents) == 2 ? 2 : randomVariant(2); break;
+	case kSand: variant = (flag(kJugContents) == 2 ? 1 : 0) + randomVariant(2); break;
+	case kSketchPad: variant = flag(kGotArticle) && randomVariant(2); break;
 	case kJugs: variant = flag(kJugContents) ? 1 + flag(kJugContents) : randomVariant(2); break;
 	case kArticle: variant = 2; break;
 	case kHose: case kMarker: case kTrident: case kSaw: variant = randomVariant(2); break;
@@ -613,12 +663,27 @@ void RunawayEngine::combineChapterFive(Item first, Item second) {
 		showItem(kWatchFork);
 		sayGlobal(335, 1);
 		hideItem(false);
-	} else if (a == kSketchPad && b == kMarker) {
-		sayGlobal(336);
+	} else if (a == kTies && (b == kHourglass || b == kWatchFork)) {
+		sayGlobal(333);
 	} else if (first == kTies) {
-		sayGlobal(second == kHourglass || second == kWatchFork ? 333 : 334);
+		sayGlobal(334);
 	} else if (first == kSand) {
-		sayGlobal(4);
+		if (randomVariant(2))
+			sayGlobal(4);
+		else
+			sayGlobal(32, randomVariant(2));
+	} else if (first == kTrident) {
+		if (second == kWatchFork)
+			refuseItem();
+		else
+			sayGlobal(randomVariant(2) ? 2 : 25);
+	} else if (first == kMarker && second == kSketchPad && !flag(kGotArticle)) {
+		sayGlobal(336);
+	} else if (first == kMarker || first == kSaw) {
+		if (randomVariant(2))
+			sayGlobal(first == kSaw ? 2 : 26);
+		else
+			sayGlobal(14, randomVariant(3));
 	} else {
 		refuseItem();
 	}
@@ -645,6 +710,7 @@ void RunawayEngine::beginYachtDialogue() {
 		enableQuestion(94, flag(kAskedDivas));
 		break;
 	case kDeck:
+		setFlag(kRutgerGoodbye, flag(kMetRutger) && randomVariant(10) < 6);
 		enableQuestion(randomVariant(2) ? 17 : 18);
 		enableQuestion(19, !flag(kAskedHelmet) && !flag(kTookHelmet));
 		enableQuestion(20, flag(kAskedHelmet) && !flag(kTookHelmet));
@@ -693,6 +759,10 @@ void RunawayEngine::chooseYachtTopic(const Topic &topic) {
 		_page = flag(kSecondMessage) ? 40 : flag(kFirstMessage) ? 30 : 20;
 	if (_room->id == kDeck && topic.question == 22 && flag(kSecondReply))
 		answer = 23;
+	if (_room->id == kDeck && topic.question == 24 && flag(kRutgerGoodbye))
+		answer = 25;
+	if (_room->id == kDeck && topic.question == 85 && flag(kRutgerFollowUp) && randomVariant(10) < 7)
+		answer = 86;
 	if (_room->id == kWorkshop && topic.question == 17 && flag(kSecondReply))
 		_page = 30;
 	if (_room->id == kWorkshop && topic.question == 18)

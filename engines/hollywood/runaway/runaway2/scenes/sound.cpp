@@ -292,14 +292,22 @@ void RunawayAudio::updateRepairs(bool tools, bool interrupted) {
 }
 
 void RunawayAudio::playBackgroundSpeech(uint index) {
-	if (_room->id == kColiseum && lineId(index) < 1000000) {
+	const uint32 id = lineId(index);
+	if (id >= 50118110 && id < 50118140) {
+		static const int16 positions[][3] = {{1024, 10, 200}, {3000, 600, 1200}, {-1500, 600, 1000}};
+		const int16 *pos = positions[(id - 50118110) / 10];
+		playAt(_backgroundSpeech, "DATAAA.000", index, pos[0], pos[1], pos[2], 255, Audio::Mixer::kSpeechSoundType);
+		return;
+	}
+	if (_room->id == kColiseum && id < 1000000) {
 		playAt(_backgroundSpeech, "DATAAA.000", index, 1000, -100, 0, 255, Audio::Mixer::kSpeechSoundType);
 		return;
 	}
-	if (_room->id == kHummers)
+	if (_room->id == kHummers || _room->id == kSeaLock)
 		loadLipSync(index);
 	_backgroundSpeech.volume = 0;
-	play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _backgroundSpeech.channel, _room->id == kCrypt ? 153 : 255);
+	const bool quiet = _room->id == kCrypt || _room->id == kBalcony || _room->id == kSeaLock;
+	play("DATAAA.000", index, Audio::Mixer::kSpeechSoundType, _backgroundSpeech.channel, quiet ? 153 : 255);
 }
 
 void RunawayAudio::updateRadio(uint frame) {
@@ -499,14 +507,12 @@ uint32 RunawayAudio::playSpeech(uint index) {
 		{kPassage, 0, 48, 48, 0, 20, 20},
 		{kPassage, 0, 50, 50, 0, 20, 20},
 		{kPassage, 0, 52, 52, 0, 20, 20},
-		{kPassage, 4, 1, 1, 1000, 50, 800},
-		{kGlobe, 18, 11, 11, 1024, 10, 200}
+		{kPassage, 4, 1, 1, 1000, 50, 800}
 	};
 	for (const auto &voice : voices) {
 		if (!_room || _room->id != voice.room)
 			continue;
-		const uint room = voice.room == kGlobe ? kCabin : voice.room;
-		const uint32 row = room * 1000 + voice.row * 100;
+		const uint32 row = voice.room * 1000 + voice.row * 100;
 		const uint32 line = _ids[index] / 10;
 		if (line >= row + voice.first && line <= row + voice.last)
 			return playAt(_speech, "DATAAA.000", index, voice.x, voice.y, voice.z, 255, Audio::Mixer::kSpeechSoundType);
@@ -615,13 +621,13 @@ uint32 RunawayAudio::playEffect(uint index) {
 		{84, 87, 1222, 200, 470, 100}, {88, 89, 1002, 200, 470, 100}, {91, 91, 590, 200, 511, 80},
 		{92, 92, 159, 100, 255, 100}, {93, 93, 100, 100, 102, 80}, {94, 94, 1402, 200, 470, 100},
 		{95, 95, 414, 200, 292, 80}, {96, 96, 740, 200, 363, 100}, {99, 99, 100, 200, 292, 100},
-		{101, 101, 200, -400, 800, 100}, {102, 102, 1240, 200, 363, 100}, {118, 118, 512, 0, 1024, 100},
+		{100, 100, 512, 0, 0, 40}, {101, 101, 200, -400, 800, 100}, {102, 102, 1240, 200, 363, 100}, {118, 118, 512, 0, 1024, 100},
 		{120, 121, 1000, 0, 600, 100}, {122, 123, 1500, 0, 600, 100}, {129, 129, 800, 100, 360, 20},
 		{132, 132, 500, 200, 471, 60}, {133, 133, 374, 200, 360, 60}, {134, 134, 374, 200, 360, 40},
 		{135, 137, 1000, 100, 500, 80}, {139, 139, 662, 200, 471, 60}, {144, 144, 1210, 100, 442, 50},
 		{145, 145, 1453, 600, 435, 100}, {150, 151, 300, 100, 50, 100}, {152, 152, 762, 100, 100, 100},
-		{153, 153, 400, 100, 50, 60}, {154, 154, 400, 100, 50, 80}, {157, 158, 1441, 400, 500, 100},
-		{160, 160, 512, 10, 500, 100}
+		{153, 153, 400, 100, 50, 60}, {154, 154, 400, 100, 50, 80}, {155, 156, 600, 300, 100, 60},
+		{157, 158, 1441, 400, 500, 100}, {160, 160, 512, 10, 500, 100}
 	};
 	static const Source pirates[] = {
 		{20, 28, 512, 50, 400, 30}, {31, 33, 951, 100, 20, 90}, {34, 36, 436, 150, 100, 80},
@@ -648,6 +654,8 @@ uint32 RunawayAudio::playEffect(uint index) {
 		{alaska, ARRAYSIZE(alaska)}, {yacht, ARRAYSIZE(yacht)}, {pirates, ARRAYSIZE(pirates)}
 	};
 
+	if (_room->id == kTank && index == 61)
+		return playAt(index, _listener.x, _listener.y, 0, 230);
 	if (_room->id == kBeachBar && index == 213)
 		return playAt(index, 718, 0, 542, 255);
 	if (_room->id == kPhotoStand && index >= 150 && index <= 152)

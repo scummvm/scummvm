@@ -51,7 +51,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{314, 14}, {321, 21}, {325, 25}, {327, 27}
+	{321, 21}, {325, 25}, {327, 27}
 };
 
 void listenAtDoor(RunawayEngine &vm) {
@@ -71,7 +71,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kUsedLift);
 		} else if (action == 301) {
 			vm.say(1, 1);
+			vm.say(1, 2 + vm.randomVariant(2));
 			break;
+		} else {
+			vm.say(2, vm.randomVariant(2));
 		}
 		vm.animate(13, 0, 18);
 		vm.moveDoor(11, true);
@@ -98,13 +101,17 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.say(8, 2);
 			vm.animate(22, 0, 33);
 			vm.moveDoor(18, true);
-			vm.animate(22, 34, 39);
+			vm.animate(22, 34, 37);
+			if (!vm.flag(kOpenedHallDoor))
+				vm.say(8, 3);
+			vm.animate(22, 38, 39, !vm.flag(kOpenedHallDoor));
 			vm.waitForDoor();
 			vm.animate(22, 40, 65);
 			vm.setFlag(kOpenedHallDoor);
 			vm.goTo(4130);
 		} else if (action == 306) {
 			vm.say(6);
+			listenAtDoor(vm);
 		} else {
 			vm.say(8, vm.flag(kTriedPassword));
 			listenAtDoor(vm);
@@ -120,14 +127,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(11);
 			vm.setFlag(kSawSuit);
 		}
-		vm.say(11, vm.flag(kDivePlan) ? 2 : 1);
+		if (vm.flag(kDivePlan)) {
+			vm.say(11, vm.flag(kSawSuit) == 2 ? 1 + vm.randomVariant(2) : 2);
+			vm.setFlag(kSawSuit, 2);
+		} else {
+			vm.say(11, 1);
+		}
 		break;
 	case 312:
-		if (vm.flag(kTriedSuit))
-			vm.say(12);
-		else
+		if (!vm.flag(kSuitVerb)) {
 			vm.sayGlobal(7);
-		vm.setFlag(kTriedSuit);
+		} else if (vm.flag(kSuitVerb) == 1) {
+			vm.say(12);
+			if (vm.randomVariant(2))
+				vm.say(12, 1);
+		} else {
+			vm.sayGlobal(6, vm.randomVariant(2));
+		}
 		break;
 	case 313:
 		if (!vm.flag(kSawPainting)) {
@@ -136,8 +152,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.approach(1075, 445, 0);
 			vm.say(13, 1);
 			vm.setFlag(kSawPainting);
+			vm.say(13, 2);
+		} else {
+			vm.say(13, vm.randomVariant(2));
 		}
-		vm.say(13, 2);
+		break;
+	case 314:
+		switch (vm.flag(kTriedPainting) ? vm.randomVariant(3) : 0) {
+		case 0: vm.say(14); break;
+		case 1: vm.sayGlobal(3); break;
+		case 2: vm.sayGlobal(32, vm.randomVariant(2)); break;
+		}
+		vm.setFlag(kTriedPainting);
 		break;
 	case 319: vm.say(19, vm.flag(kPassword)); break;
 	case 322: vm.sayGlobal(22); break;

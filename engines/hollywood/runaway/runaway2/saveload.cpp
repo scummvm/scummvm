@@ -29,7 +29,7 @@ namespace Runaway2 {
 namespace {
 
 const uint32 kSaveTag = MKTAG('R', 'A', '2', 'S');
-const uint16 kSaveVersion = 2;
+const uint16 kSaveVersion = 3;
 
 Common::Span<byte> savedFlags(SceneId room, byte *flags, uint version = kSaveVersion) {
 	// Chapter 2 has its own flag block. The other chapters originally ended just before kLookAtSpiders.
@@ -38,6 +38,8 @@ Common::Span<byte> savedFlags(SceneId room, byte *flags, uint version = kSaveVer
 		return Common::Span<byte>(flags + chapterTwoStart, kFlagCount - chapterTwoStart);
 	if (version == 1)
 		return Common::Span<byte>(flags, kLookAtSpiders);
+	if (version == 2)
+		return Common::Span<byte>(flags, kTriedPainting);
 	return Common::Span<byte>(flags, chapterTwoStart);
 }
 
@@ -144,7 +146,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kIdentifiedMonk: case kBroncoFixed: case kMetFigure:
 		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
 		case kBreakerWarnings: case kAolaniDialogue:
-		case kConsole: case kHoundGreeting: case kSeedPile: case kGlobeStep: case kFuelMix: maximum = 3; break;
+		case kConsole: case kHoundGreeting: case kSeedPile: case kGlobeStep: case kForcedDoors: case kFuelMix: maximum = 3; break;
 		case kVisitedCrypt: case kOverheardTarantula: case kCoveVisits: case kCoveQuestion: case kTriedGod: case kSatInChair: maximum = 3; break;
 		case kUsedComputer: case kTookCamera: case kTriedGlove: case kUsedCard: case kVisitedBallRoom:
 		case kVisitedColiseum: case kDroveOffSoldiers: case kReadSymbols: maximum = 2; break;
@@ -154,6 +156,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kAskedHut: case kOrderedSearch: case kLeavingKoala: case kTriedLeg: case kTriedGraves: case kSawDressingTable:
 		case kCheckedMat: case kCheckedWire: case kTriedHood: case kJoshuaTalks: case kSawExtinguisher: case kSawFins:
 		case kJugContents: case kDeanGreeting: case kAskedPad: case kDivePlan:
+		case kSuitVerb: case kSawSuit: case kTankVerb: case kTestedDoor:
 		case kBlockedDoor: case kLockedIn: case kMagnetRequest: case kStairsRemarks: maximum = 2; break;
 		case kJoshuaReplies: maximum = 15; break;
 		case kGlobeAngle: maximum = 35; break;

@@ -195,7 +195,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 312: case 314: case 316: case 318: case 320: case 322:
 		vm.say(12, vm.randomVariant(3));
 		break;
-	case 323: case 324: vm.say(23, vm.randomVariant(3)); break;
+	case 323: case 324:
+		if (vm.randomVariant(2))
+			vm.say(23, vm.randomVariant(3));
+		else
+			vm.sayGlobal(14, vm.randomVariant(3));
+		break;
 	case 325: vm.say(25); break;
 	default: return false;
 	}

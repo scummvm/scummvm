@@ -52,7 +52,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{320, 20}, {321, 21}, {325, 25}, {333, 33}
+	{320, 20}, {325, 25}, {333, 33}
 };
 
 const Topic kTopics[] = {
@@ -132,11 +132,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(13, vm.randomVariant(2));
 		vm.setFlag(kSawCommandPost);
 		break;
-	case 332:
-		if (!vm.flag(kJugContents))
+	case 321: case 332:
+		if (action == 332 && !vm.flag(kJugContents))
 			vm.sayGlobal(300);
-		else
+		else if (vm.randomVariant(2))
 			vm.say(21);
+		else
+			vm.sayGlobal(24);
 		break;
 	default: return false;
 	}
@@ -286,6 +288,10 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 		break;
 	case 30: setFlag(kAskedCrewSize); break;
 	case 31:
+		if (!flag(kSaidByeToSushi)) {
+			reply(90, 32);
+			setFlag(kSaidByeToSushi);
+		}
 		if (_entry == 4093) {
 			approach(415, 492, 4);
 			say(80, 32);

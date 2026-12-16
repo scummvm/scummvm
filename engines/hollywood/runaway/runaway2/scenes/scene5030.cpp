@@ -169,17 +169,38 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kSawCask);
 		break;
 	case 314:
-		if (!vm.flag(kSawCask)) vm.say(13);
-		vm.setFlag(kSawCask);
-		vm.say(14, vm.flag(kCleanDog) ? 2 : vm.flag(kSoapyWater));
+		if (!vm.flag(kSawCask)) {
+			vm.say(13);
+			vm.setFlag(kSawCask);
+			vm.say(14);
+			break;
+		}
+		switch (vm.randomVariant(5)) {
+		case 0: vm.say(14); break;
+		case 1: vm.say(14, 1); break;
+		case 2:
+			if (vm.flag(kCleanDog))
+				vm.say(14, 2);
+			else
+				vm.sayGlobal(25);
+			break;
+		default: vm.sayGlobal(11); break;
+		}
 		break;
-	case 316: vm.say(16, vm.flag(kMetHound)); break;
+	case 316:
+		switch (vm.flag(kMetHound) ? vm.randomVariant(3) : 0) {
+		case 0: vm.say(16); break;
+		case 1: vm.say(16, 1); break;
+		case 2: vm.sayGlobal(32, vm.randomVariant(2)); break;
+		}
+		break;
 	case 320:
 		vm.approach(682, 480, 3);
 		vm.say(20, vm.randomVariant(4));
 		break;
 	case 321: vm.say(21); break;
 	case 322:
+		vm.say(22);
 		vm.reach(4, 0);
 		vm.changeFlag(kWeightInPassage, 0);
 		vm.receive(kPaperweight, 22, 1);
@@ -257,11 +278,27 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.setFlag(kTriedBoard);
 		}
 		break;
-	case 327: vm.sayGlobal(1, vm.randomVariant(3)); break;
+	case 327:
+		switch (vm.randomVariant(3)) {
+		case 0: vm.sayGlobal(1, vm.randomVariant(3)); break;
+		case 1: vm.sayGlobal(14, vm.randomVariant(3)); break;
+		case 2: vm.sayGlobal(25); break;
+		}
+		break;
 	case 328: vm.say(27); break;
-	case 329: vm.say(28, vm.randomVariant(2)); break;
+	case 329:
+		if (vm.randomVariant(3))
+			vm.say(28, vm.randomVariant(2));
+		else
+			vm.sayGlobal(10);
+		break;
 	case 330: vm.say(29); break;
-	case 331: vm.say(vm.flag(kMetHound) ? 16 : 30, vm.flag(kMetHound)); break;
+	case 331:
+		if (vm.flag(kMetHound) && vm.randomVariant(2))
+			vm.say(16, 1);
+		else
+			vm.say(30);
+		break;
 	case 332: vm.say(31); break;
 	default: return false;
 	}
