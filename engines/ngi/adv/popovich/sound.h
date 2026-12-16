@@ -125,6 +125,9 @@ public:
 	void free();
 };
 
+/** The sound lists of the scenes that exist now, null before the first (for the debug tools) */
+const Common::Array<PSoundList *> *soundLists();
+
 } // End of namespace Popovich
 
 } // End of namespace NGI

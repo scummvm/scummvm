@@ -474,6 +474,10 @@ bool PSoundList::loadFromVar(int sceneId, GameVar *var) {
 	return true;
 }
 
+const Common::Array<PSoundList *> *soundLists() {
+	return g_soundLists;
+}
+
 PSoundList *SoundList_create() {
 	return new PSoundList();
 }

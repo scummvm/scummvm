@@ -36,6 +36,8 @@ public:
 	bool addSound(Sound *sound);
 	void removeSound(Sound *sound);
 
+	/** the sounds in the order of their ids (the debug tools list them) */
+	const Common::Array<Sound *> &getSounds() const { return _sounds; }
 	/** the sound of the id (CSoundManager +8 is a map by id): null for an unknown one */
 	Sound *getSound(int id) const;
 	/** CSoundManager::Play (1253E8): CSound::Play of the sound, nothing for an unknown id */

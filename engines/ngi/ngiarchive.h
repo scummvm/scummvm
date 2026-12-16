@@ -55,6 +55,9 @@ public:
 	int listMembers(Common::ArchiveMemberList &list) const override;
 	const Common::ArchiveMemberPtr getMember(const Common::Path &path) const override;
 	Common::SeekableReadStream *createReadStreamForMember(const Common::Path &path) const override;
+
+	/** The decoded table of files (the debug tools list it) */
+	const NgiHeadersMap &getHeaders() const { return _headers; }
 };
 
 /**
