@@ -22,9 +22,10 @@
 #include "ngi/ngi.h"
 #include "ngi/aw/vladimir/attacks.h"
 #include "ngi/aw/vladimir/hero.h"
+#include "ngi/aw/vladimir/items.h"
 #include "ngi/aw/vladimir/framework.h"
 
-// The calls of the hero and the Pechenegs into the attack descriptions and the helper data,
+// The calls of the hero and the Pechenegs into the attacks, the helper data and the timed bonuses,
 // and of the HUD into the hero
 
 namespace NGI {
@@ -62,6 +63,41 @@ void CHKVHelperData_getJumpOffsets(const CSerializable *data, int right, int *x,
 
 	*x = point.x;
 	*y = point.y;
+}
+
+// CAwInvBonus_isExpired (47B8D0)
+bool CAwInvBonus_isExpired(CAwInvItem *bonus) {
+	return static_cast<CAwInvBonus *>(bonus)->isExpired();
+}
+
+// CAwInvBonus_decDelay (47B8A0)
+void CAwInvBonus_decDelay(CAwInvItem *bonus, int ms) {
+	static_cast<CAwInvBonus *>(bonus)->decDelay(ms);
+}
+
+// CAwInvBonus_addDelay (47B910)
+void CAwInvBonus_addDelay(CAwInvItem *held, const CAwInvItem *bonus) {
+	static_cast<CAwInvBonus *>(held)->addDelay(static_cast<const CAwInvBonus *>(bonus));
+}
+
+// CAwInvBonus_copyCtor (47B560)
+CAwInvItem *CAwInvBonus_copy(const CAwInvItem *bonus) {
+	return new CAwInvBonus(*static_cast<const CAwInvBonus *>(bonus));
+}
+
+// CAwInvBonus_getCharges (47B640)
+int CAwInvBonus_getCharges(CAwInvItem *bonus) {
+	return static_cast<CAwInvBonus *>(bonus)->getCharges();
+}
+
+// CAwInvBonus slot 6 (24): CAwInvBonus_vf6 (47B800)
+void CAwInvBonus_draw(CAwInvItem *bonus, void *screen, int x, int y) {
+	bonus->startMove(screen, x, y);
+}
+
+// CAwInvBonus slot 8 (32): CAwInvBonus_vf8 (47B7E0)
+void CAwInvBonus_unload(CAwInvItem *bonus) {
+	bonus->freeImages();
 }
 
 // CHeroKnyazVladimir_drawHud (404FF0)
