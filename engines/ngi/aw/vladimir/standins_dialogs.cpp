@@ -33,10 +33,6 @@ namespace Vladimir {
 
 using namespace Lostpilots;
 
-void project_enterScene(int id, int flag) {
-	warning("STUB/untested: project_enterScene(%d, %d)", id, flag);
-}
-
 int CVladimirScene_getLayer(CScene *scene, CGameObject *obj) {
 	warning("STUB/untested: CVladimirScene_getLayer");
 
