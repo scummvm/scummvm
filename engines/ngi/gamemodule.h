@@ -59,6 +59,16 @@ public:
 
 	// the loop
 
+	/** An update is due after this many ms */
+	virtual bool updateDue(uint32 elapsed);
+	/** The time of an update in ms */
+	virtual uint32 frameMs();
+	/** The game paces itself (updateDue, passDelay), the speed switch of the engine does not apply */
+	virtual bool hasOwnTiming() { return false; }
+	/** The wait at the end of a pass of the loop in ms */
+	virtual uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates);
+	/** The scene is rendered without a scene (the screen is cleared) */
+	virtual void renderWithoutScene() {}
 	virtual bool updateEvents() = 0;
 	virtual void updateCursorCommon() = 0;
 	/** The modal object is closed (the top one of the chain) */

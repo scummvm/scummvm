@@ -92,6 +92,26 @@ Scene *Module::createScene(int sceneId) {
 	return Pilot7::createSceneObjectByClass(sceneId);
 }
 
+bool Module::updateDue(uint32 elapsed) {
+	return Pilot7::updateDue(elapsed);
+}
+
+uint32 Module::frameMs() {
+	return g_frameMs;
+}
+
+uint32 Module::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) {
+	if (fastUpdates)
+		return 1;
+
+	return Pilot7::passDelay(sinceUpdate);
+}
+
+// updateScreen (401660): without a scene the screen is black
+void Module::renderWithoutScene() {
+	_vm->_backgroundSurface.fillRect(Common::Rect(0, 0, 800, 600), _vm->_backgroundSurface.format.RGBToColor(0, 0, 0));
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

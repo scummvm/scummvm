@@ -28,6 +28,18 @@
 
 namespace NGI {
 
+bool GameModule::updateDue(uint32 elapsed) {
+	return elapsed >= 33;
+}
+
+uint32 GameModule::frameMs() {
+	return 42;
+}
+
+uint32 GameModule::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) {
+	return fastUpdates ? 1 : timedUpdates ? 10 : 5;
+}
+
 Scene *GameModule::createScene(int sceneId) {
 	return new Scene();
 }

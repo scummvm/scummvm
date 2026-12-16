@@ -40,8 +40,6 @@
 #include "ngi/movieplayer.h"
 #include "ngi/scenecontroller.h"
 #include "ngi/fullpipe/lift.h"
-#include "ngi/pilot7/pilot7.h"
-#include "ngi/pilot7/framework.h"
 #include "ngi/fullpipe/mobile/arcadeinterface.h"
 #include "ngi/fullpipe/mobile/fpcontroller.h"
 #include "ngi/fullpipe/mobile/inventorycontroller.h"
@@ -671,11 +669,10 @@ Common::Error NGIEngine::run() {
 			break;
 		const uint32 now = _system->getMillis();
 		const uint32 elapsed = now - lastUpdate;
-		const bool pilot7 = getGameGID() == GID_PILOT7;
-		if (deterministic || timedUpdates || (pilot7 ? Pilot7::updateDue(elapsed) : elapsed >= 33) || (!pilot7 && !_normalSpeed)) {
+		if (deterministic || timedUpdates || _game->updateDue(elapsed) || (!_game->hasOwnTiming() && !_normalSpeed)) {
 			lastUpdate = now;
 			// CGame::Update discounts long stalls on Android.
-			uint32 step = pilot7 ? Pilot7::g_frameMs : 42;
+			uint32 step = _game->frameMs();
 			if (timedUpdates && !deterministic)
 				step = elapsed > 350 ? 15 : elapsed;
 			// CGame::Update (FE5C4): the wait mode stops the time, "faster" is 83 ms (also while waiting);
@@ -725,10 +722,8 @@ Common::Error NGIEngine::run() {
 			const double wait = passStart + kPassPeriod - _system->getMillis();
 			if (wait > 0)
 				_system->delayMillis(static_cast<uint32>(ceil(wait)));
-		} else if (pilot7 && testmode_updatesPerFrame() <= 1) {
-			_system->delayMillis(Pilot7::passDelay(_system->getMillis() - lastUpdate));
 		} else {
-			_system->delayMillis(testmode_updatesPerFrame() > 1 ? 1 : timedUpdates ? 10 : 5);
+			_system->delayMillis(_game->passDelay(_system->getMillis() - lastUpdate, testmode_updatesPerFrame() > 1, timedUpdates));
 		}
 		frameTimesMark(kFramePartSleep);
 	}
@@ -1026,9 +1021,8 @@ Common::Error NGIEngine::updateScreen(uint32 elapsed, byte &brightness, bool red
 			_updateScreenCallback();
 		if (brightness < 255)
 			drawAlphaRectangle(0, 0, _backgroundSurface.w, _backgroundSurface.h, brightness);
-	} else if (renderScene && getGameGID() == GID_PILOT7) {
-		// updateScreen (401660): without a scene the screen is black
-		_backgroundSurface.fillRect(Common::Rect(0, 0, 800, 600), _backgroundSurface.format.RGBToColor(0, 0, 0));
+	} else if (renderScene) {
+		_game->renderWithoutScene();
 	}
 
 	frameTimesMark(kFramePartDraw);

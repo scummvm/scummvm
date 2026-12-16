@@ -48,6 +48,11 @@ public:
 	void messageQueueCallback1(MessageQueue *queue, int par) override;
 	Scene *createScene(int sceneId) override;
 	int sceneFadeStep() override { return 10; }
+	bool updateDue(uint32 elapsed) override;
+	uint32 frameMs() override;
+	bool hasOwnTiming() override { return true; }
+	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override;
+	void renderWithoutScene() override;
 };
 
 GameModule *createModule(NGIEngine *vm);
