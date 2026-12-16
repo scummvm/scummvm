@@ -77,7 +77,7 @@ static const int kWaypoints[10][2] = {
 	{ 945, 537 }, { 250, 349 }, { 375, 349 }, { 840, 349 }, { 945, 349 }
 };
 
-// the ground of the five terraces: Terassa1, Terassa2, Terassa3, VozvNiz, VozvVerh (414BE0)
+// the ground of Terassa1, Terassa2, Terassa3, VozvNiz and VozvVerh (CKryvzha_vf9 414BE0)
 static const int kTerraceGround[5] = {
 	780, 590, 415, 680, 495
 };
@@ -343,7 +343,7 @@ void CKryvzha::spawnFireDir(int index) {
 	spawnFire(_firePos[index].x, _firePos[index].y, CFloatPoint(_fireVel[index]));
 }
 
-// the terraces of the boss and of the hero from their rects (CKryvzha_vf9 414BE0, 414320)
+// the terraces of the boss and of the hero (CKryvzha_vf9 414BE0, chooseFirePattern 414320)
 void CKryvzha::calcTerraces() {
 	_ownRange[0] = -1;
 	_ownRange[2] = -1;

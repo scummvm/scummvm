@@ -231,7 +231,7 @@ public:
 class CPechenegKurya : public CWalkerPecheneg {
 public:
 	Lostpilots::WinPoint _spot[5];		// +2056: the places where Kurya appears (chooseAppearSpot)
-	CKryvzha *_kryvzha = nullptr;		// +2096
+	CLoc8Kryvzha *_kryvzha = nullptr;	// +2096
 	CEvilTeleportController *_teleportA = nullptr;	// +2100: id 12025
 	CEvilTeleportController *_teleportB = nullptr;	// +2104: id 12024
 	Lostpilots::CAnimatedObject *_fire = nullptr;	// +2108: the CRessurectFire, id 12026
