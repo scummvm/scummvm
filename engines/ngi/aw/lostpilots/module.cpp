@@ -112,7 +112,7 @@ bool Module::updateScreen(uint32 elapsed) {
 bool Module::presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) {
 	const Graphics::PixelFormat &src8888 = _vm->_backgroundSurface.format;
 
-	// the 32 bit screen of lostpilots: the conversion of convertTo without its per pixel lookups
+	// the 32 bit screen of ArcadeWorks: the conversion of convertTo without its per pixel lookups
 	if (src8888.bytesPerPixel == 4 && src8888.rBits() == 8 && src8888.gBits() == 8 &&
 			src8888.bBits() == 8 && src8888.aBits() == 8 && (host.bytesPerPixel == 2 || host.bytesPerPixel == 4)) {
 		Graphics::Surface converted;

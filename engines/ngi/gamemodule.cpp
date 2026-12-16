@@ -34,6 +34,7 @@
 #include "ngi/adv/dobrynya/module.h"
 #include "ngi/luntik/luntik1/module.h"
 #include "ngi/aw/lostpilots/module.h"
+#include "ngi/aw/vladimir/module.h"
 
 namespace NGI {
 
@@ -122,6 +123,9 @@ GameModule *createGameModule(NGIEngine *vm) {
 
 	case GID_DOBRYNYA:
 		return Dobrynya::createModule(vm);
+
+	case GID_VLADIMIR:
+		return Vladimir::createModule(vm);
 
 	case GID_LUNTIK:
 		return Luntik::Luntik1::createModule(vm);

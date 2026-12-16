@@ -390,6 +390,7 @@ MODULE_OBJS = \
 	aw/pilot7/scrollscene.o \
 	aw/pilot7/splitscene.o \
 	aw/pilot7/ui.o \
+	aw/vladimir/module.o \
 	aw/vladimir/start.o \
 	debugger/frametimes.o \
 	debugger/loaddump.o \

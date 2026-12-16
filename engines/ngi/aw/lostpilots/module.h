@@ -28,7 +28,7 @@ namespace NGI {
 
 namespace Lostpilots {
 
-// The arcade framework of Lostpilots
+// The arcade framework of Lostpilots; Vladimir builds on it
 class Module : public GameModule {
 public:
 	explicit Module(NGIEngine *vm) : GameModule(vm) {}
