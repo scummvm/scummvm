@@ -754,7 +754,10 @@ int nextPowerOfTwo(int value) {
 
 // randomRange (48B1C0); rand() of the original is the engine generator
 int randomRange(int a, int b) {
-	return (int)(int64)((double)g_ngi->_rnd.getRandomNumber(32767) * (double)0.00003051851f * (double)(a - b) + (double)b);
+	// randomRange (4A11B0): vladimir counts the upper bound in
+	const int span = g_ngi->_gameVersion >= 200605 ? a - b + 1 : a - b;
+
+	return (int)(int64)((double)g_ngi->_rnd.getRandomNumber(32767) * (double)0.00003051851f * (double)span + (double)b);
 }
 
 // GameObject_removeFromProject (4545A0): the object leaves the scene and is deleted
