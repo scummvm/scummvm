@@ -33,6 +33,8 @@ bool load(int boot);
 
 // the repository wrappers (CDxTexture, CMovement, CStatics, Repository_*): repository.h
 
+// the dialog, hint, controller and command classes, the menu helpers: ui.h
+
 } // End of namespace Vladimir
 
 } // End of namespace NGI

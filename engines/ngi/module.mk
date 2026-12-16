@@ -391,10 +391,14 @@ MODULE_OBJS = \
 	aw/pilot7/scrollscene.o \
 	aw/pilot7/splitscene.o \
 	aw/pilot7/ui.o \
+	aw/vladimir/dialogs.o \
+	aw/vladimir/help.o \
 	aw/vladimir/module.o \
 	aw/vladimir/render.o \
 	aw/vladimir/repository.o \
+	aw/vladimir/standins_dialogs.o \
 	aw/vladimir/start.o \
+	aw/vladimir/zcontroller.o \
 	debugger/frametimes.o \
 	debugger/loaddump.o \
 	debugger/physicstest.o \
