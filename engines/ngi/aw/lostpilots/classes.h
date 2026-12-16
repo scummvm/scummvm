@@ -1036,6 +1036,7 @@ public:
 	virtual int goIdle();		// CHero_vf33 (4685F0): back to the idle state
 	virtual int onControlLost();		// CHero_vf37 (4693D0): the scene takes the cursor away (vladimir: nullsub_8, slot 36)
 	virtual int copyState(CHeroBase *src);	// CHero_vf38 (465BA0): the state is copied from another hero
+	virtual int setInvincible(int on);	// vladimir slot 37 (CHeroKnyazVladimir_vf37, 405E20)
 };
 // ---- end CHeroBase ----
 

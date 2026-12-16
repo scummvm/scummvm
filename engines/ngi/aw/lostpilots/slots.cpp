@@ -60,6 +60,10 @@ int CHeroBase::copyState(CHeroBase *src) {
 	return 0;
 }
 
+int CHeroBase::setInvincible(int on) {
+	return 0;
+}
+
 // nullsub_2 (403E10)
 void CHero::onAction1() {
 }
