@@ -365,6 +365,9 @@ void Actor::initObject(int16 actorIdx) {
 	ActorStruct *actor = _engine->_scene->getActor(actorIdx);
 	*actor = ActorStruct(_engine->getMaxLife());
 
+	if (_engine->isLBA2() && !_engine->isLBA2Demo1996()) {
+		actor->_srot = 51200 / 40;
+	}
 	actor->_actorIdx = actorIdx;
 	actor->_posObj = IVec3(0, SIZE_BRICK_Y, 0);
 

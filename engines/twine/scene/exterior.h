@@ -100,6 +100,7 @@ public:
 	bool hasLand(int x, int z) const;
 	/** Classic GiveTerrainCol - steep / forbidden terrain poly under (x,z). */
 	bool isSteep(int32 x, int32 z) const;
+	int32 getSkateBeta(TwinEEngine *engine, const IVec3 &pos, const IVec3 &next) const;
 	bool load(TwinEEngine *engine, int cube);
 	bool animateTerrain(int32 time);
 	void drawTerrain(TwinEEngine *engine);

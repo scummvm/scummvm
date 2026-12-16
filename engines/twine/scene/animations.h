@@ -27,6 +27,7 @@
 
 namespace TwinE {
 
+struct ActorStruct;
 struct AnimTimerDataStruct;
 class BodyData;
 class TwinEEngine;
@@ -49,6 +50,11 @@ private:
 	void copyStateToKeyFrame(KeyFrame *keyframe, const BodyData &bodyData) const;
 
 	bool doSetInterAnimObjet(int32 keyframeIdx, const AnimData &animData, BodyData &bodyData, AnimTimerDataStruct *animTimerDataPt, bool global, int32 now = -1);
+
+	int32 _timerSkating = 0;
+	AnimationTypes _genAnimSkate = AnimationTypes::kStanding;
+	void cancelSkating(ActorStruct &hero);
+	void setSkateAngle(ActorStruct &hero, int32 beta);
 
 	int _animKeyframeBufIdx = 0;
 	KeyFrame _animKeyframeBuf[32];
@@ -128,6 +134,7 @@ public:
 	 * @param actorIdx Actor index
 	 */
 	void doAnim(int32 actorIdx);
+	void initSkating(ActorStruct &hero);
 };
 
 } // namespace TwinE

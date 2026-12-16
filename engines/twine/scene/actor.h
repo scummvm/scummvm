@@ -191,6 +191,7 @@ public:
 	int32 _beta = 0; // facing angle of actor. Minumum is 0 (SW). Going counter clock wise
 	int32 _srot = 40; // speed of rotation
 	int32 _manualTurnSpeed = 0;
+	int32 _manualTurnEnd = 0;
 	int32 _manualTurnFraction = 500;
 	uint32 _manualTurnTime = 0;
 	int32 _spriteMoveSpeed = 0;

@@ -353,6 +353,8 @@ enum class AnimationTypes {
 	kClimbDown = 30,    // GEN_ANIM_DESCEND (LBA2)
 	kStartClimbDown = 31, // GEN_ANIM_ECHDESC (LBA2)
 	kJetpackLand = 32, // GEN_ANIM_ARRIMAGE (LBA2)
+	kSlide = 33,       // GEN_ANIM_SKATE (LBA2)
+	kSlideBack = 34,   // GEN_ANIM_SKATEG (LBA2)
 	kBlowpipe = 35,    // GEN_ANIM_SARBACANE (LBA2)
 	kGloveRight = 36,   // GEN_ANIM_GANT_DROIT (LBA2)
 	kGloveLeft = 37,    // GEN_ANIM_GANT_GAUCHE (LBA2)

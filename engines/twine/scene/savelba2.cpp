@@ -898,6 +898,7 @@ bool GameState::restoreLba2Scene() {
 			actor._manualTurnSpeed = speed;
 			actor._manualTurnFraction = source.boundAngle[1];
 			actor._manualTurnTime = source.boundAngle[2];
+			actor._manualTurnEnd = ClampAngle(source.boundAngle[4]);
 		} else if (speed) {
 			int32 delta = ClampAngle(source.boundAngle[4] - actor._beta);
 			if (speed < 0 && delta != 0) {
@@ -1116,7 +1117,7 @@ bool GameState::saveLba2Game(Common::WriteStream &file) {
 			dest.boundAngle[0] = actor._manualTurnSpeed;
 			dest.boundAngle[1] = actor._manualTurnFraction;
 			dest.boundAngle[2] = actor._manualTurnTime;
-			dest.boundAngle[4] = actor._beta;
+			dest.boundAngle[4] = actor._workFlags.bSKATING ? actor._manualTurnEnd : actor._beta;
 		}
 		dest.offsetTrack = actor._offsetTrack;
 		dest.speed = actor._srot;
