@@ -348,6 +348,7 @@ MODULE_OBJS += \
 	debugger/debugtools.o \
 	debugger/dt-animations.o \
 	debugger/dt-archives.o \
+	debugger/dt-graphics-data.o \
 	debugger/dt-graphics.o \
 	debugger/dt-images.o \
 	debugger/dt-scenedesign.o \
