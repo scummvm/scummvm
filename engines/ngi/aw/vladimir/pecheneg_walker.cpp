@@ -85,7 +85,7 @@ const ClassInfo *CWalkerPecheneg::getRuntimeClass() const {
 	return findClassInfo("CWalkerPecheneg");
 }
 
-// CWalkerPecheneg_vf5 (412560)
+// CAbstractPecheneg_serializeAttackDescs (412560)
 int CWalkerPecheneg::serialize(GameVar *node, int save, int flag) {
 	return serializeAgain(node, save, flag);
 }
@@ -104,7 +104,7 @@ int CWalkerPecheneg::setDefaults() {
 	return result;
 }
 
-// CPechenegKurya_vf39 (40B980), the slot of CWalkerPecheneg
+// CWalkerPecheneg_tryJump (40B980), the slot of CWalkerPecheneg
 int CWalkerPecheneg::tryJump() {
 	if (_heroInReach) {
 		if (_heroInFront)

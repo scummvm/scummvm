@@ -98,7 +98,7 @@ public:
 	virtual int attack(int flags, Lostpilots::WinPoint *pos, int phase);	// CRangedAttackDescription_attack (49EA00)
 	virtual int getMoveId(int flags);				// CRangedAttackDescription_getMoveId (49EBD0)
 	virtual int load();						// CRangedAttackDescription_vf9 (49ECA0)
-	virtual void unload();						// Scene_vfn21 (49ECE0)
+	virtual void unload();						// CRangedAttackDescription_unload (49ECE0)
 };
 
 } // End of namespace Vladimir

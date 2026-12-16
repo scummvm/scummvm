@@ -452,7 +452,7 @@ int CAbstractPecheneg::serialize(GameVar *node, int save, int flag) {
 	return 0;
 }
 
-// CWalkerPecheneg_vf5 (412560) after the serialize above: the ids and the descriptions once more
+// CAbstractPecheneg_serializeAttackDescs (412560) after the serialize above: the ids again
 int CAbstractPecheneg::serializeAgain(GameVar *node, int save, int flag) {
 	CAbstractPecheneg::serialize(node, save, flag);
 

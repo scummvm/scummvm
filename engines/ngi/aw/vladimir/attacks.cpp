@@ -448,7 +448,7 @@ int CRangedAttackDescription::load() {
 	return result;
 }
 
-// Scene_vfn21 (49ECE0)
+// CRangedAttackDescription_unload (49ECE0)
 void CRangedAttackDescription::unload() {
 	for (uint i = 0; i < _bullets.size(); i++)
 		static_cast<CBullet *>(_bullets[i])->unload();

@@ -225,7 +225,7 @@ public:
 	void calcAtLimit();				// CAbstractPecheneg_calcAtLimit (410A90)
 	int runStateMachine(int ms);			// CAbstractPecheneg_runStateMachine (410CD0)
 
-	// CWalkerPecheneg_vf5 (412560): the serialize of every class below, run after serialize (40D380)
+	// CAbstractPecheneg_serializeAttackDescs (412560): the serialize of the classes below (40D380)
 	int serializeAgain(GameVar *node, int save, int flag);
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
@@ -266,7 +266,7 @@ public:
 	int chooseArrowAttack();			// CShooterPecheneg_chooseArrowAttack (4115F0)
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
-	virtual int serialize(GameVar *node, int save, int flag);	// CWalkerPecheneg_vf5 (412560)
+	virtual int serialize(GameVar *node, int save, int flag);	// CAbstractPecheneg_serializeAttackDescs (412560)
 	virtual Lostpilots::CGameObject *clone();	// CShooterPecheneg_vf6 (4110E0)
 	virtual int update(int ms);			// CShooterPecheneg_vf9 (412070)
 	virtual int setDefaults();			// CShooterPecheneg_vf32 (4111E0)
@@ -298,7 +298,7 @@ public:
 	CWalkerPecheneg(const CWalkerPecheneg &src);	// CWalkerPecheneg_ctorCopy (412530)
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
-	virtual int serialize(GameVar *node, int save, int flag);	// CWalkerPecheneg_vf5 (412560)
+	virtual int serialize(GameVar *node, int save, int flag);	// CAbstractPecheneg_serializeAttackDescs (412560)
 	virtual Lostpilots::CGameObject *clone();	// CWalkerPecheneg_vf6 (4124B0)
 	virtual int update(int ms);			// CWalkerPecheneg_vf9 (4132D0)
 	virtual int setDefaults();			// CWalkerPecheneg_vf32 (412930)

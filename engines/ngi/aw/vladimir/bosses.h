@@ -177,7 +177,7 @@ public:
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
 	virtual int serialize(GameVar *node, int save, int flag);	// CLoc9Kryvzha_vf5 (4167D0)
-	virtual Lostpilots::CGameObject *clone();	// CLoc9Kryvzha_clone (416740)
+	virtual Lostpilots::CGameObject *clone();	// CLoc9Kryvzha_clone (416700)
 	virtual int update(int ms);			// CLoc9Kryvzha_vf9 (4168C0)
 	virtual int postLoad();				// CLoc9Kryvzha_vf14 (4168A0)
 };

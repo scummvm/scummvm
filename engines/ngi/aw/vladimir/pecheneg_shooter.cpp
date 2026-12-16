@@ -61,7 +61,7 @@ const ClassInfo *CShooterPecheneg::getRuntimeClass() const {
 	return findClassInfo("CShooterPecheneg");
 }
 
-// CWalkerPecheneg_vf5 (412560)
+// CAbstractPecheneg_serializeAttackDescs (412560)
 int CShooterPecheneg::serialize(GameVar *node, int save, int flag) {
 	return serializeAgain(node, save, flag);
 }

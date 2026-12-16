@@ -1004,7 +1004,7 @@ const ClassInfo *CLoc9Kryvzha::getRuntimeClass() const {
 	return &kLoc9KryvzhaClass;
 }
 
-// CLoc9Kryvzha_clone (416740)
+// CLoc9Kryvzha_clone (416700)
 CGameObject *CLoc9Kryvzha::clone() {
 	return new CLoc9Kryvzha(*this);
 }
