@@ -322,8 +322,9 @@ public:
 	Texture *getTexture() const;
 
 	void draw(bool flipFlag, int angle);
-	/** Movement_draw (433C20, 200502): scale is the factor of AniObject +152, mode of +160 */
-	void draw(bool flipFlag, int angle, double scale, int mode);
+	/** Movement_draw (433C20, 200502): scale is the factor of AniObject +152, mode of +160;
+	 * virtual slot 12 of the movement (vladimir: CMovement draws its textures) */
+	virtual void draw(bool flipFlag, int angle, double scale, int mode);
 };
 
 class AniObject : public VisibleObject {
