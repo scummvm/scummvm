@@ -765,6 +765,8 @@ void LocationParser_br::parseGetData(ZonePtr z) {
 	TypeData *data = &z->u;
 	if (!scumm_stricmp(_tokens[0], "file")) {
 		GfxObj *obj = _vm->_gfx->loadGet(_tokens[1]);
+		if (!obj)
+			return;
 		obj->frame = 0;
 		obj->x = z->getX();
 		obj->y = z->getY();

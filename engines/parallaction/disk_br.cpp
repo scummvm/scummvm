@@ -577,7 +577,13 @@ GfxObj* AmigaDisk_br::loadStatic(const char* name) {
 	debugC(1, kDebugDisk, "AmigaDisk_br::loadStatic '%s'", name);
 
 	Common::String sName = name;
-	Common::SeekableReadStream *stream = openFile("ras/" + sName, ".ras");
+	// Some French and German locations name pictures missing from the CD
+	Common::SeekableReadStream *stream = tryOpenFile("ras/" + sName, ".ras");
+	if (!stream) {
+		warning("AmigaDisk_br::loadStatic: picture '%s' not found", name);
+		return nullptr;
+	}
+
 	Image::IFFDecoder decoder;
 	decoder.loadStream(*stream);
 
