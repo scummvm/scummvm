@@ -28,6 +28,28 @@ namespace NGI {
 
 namespace Pilot7 {
 
+// Pilot Brothers. The Olympiad
+class Module : public GameModule {
+public:
+	explicit Module(NGIEngine *vm) : GameModule(vm) {}
+
+	bool doSetScene(const Entrance &entrance) override;
+	bool canSaveGameState() override;
+	Common::Error loadGameState(int slot) override;
+	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave) override;
+	bool loadGameData(int scene) override;
+	void restartGame() override;
+	void restartFromLoop() override;
+	void freeGameLoader() override;
+	void storeSettings() override;
+	bool updateEvents() override;
+	void updateCursorCommon() override;
+	void closeModalObject() override;
+	void messageQueueCallback1(MessageQueue *queue, int par) override;
+	Scene *createScene(int sceneId) override;
+	int sceneFadeStep() override { return 10; }
+};
+
 GameModule *createModule(NGIEngine *vm);
 
 } // End of namespace Pilot7

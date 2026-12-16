@@ -181,7 +181,6 @@ protected:
 	bool splashWanted() const;
 	Common::Error initScreen(int width, int height);
 	void setupXmlKeymaps();
-	bool handleGuiEvent(const Common::Event &event);
 
 public:
 	NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc);
@@ -209,6 +208,8 @@ public:
 	bool isAndroidFullPipe() const;
 	uint32 getFeatures() const;
 	bool isDemo();
+	/** onInputEvent (E833C): the event of the window of the XML project */
+	bool handleGuiEvent(const Common::Event &event);
 	Common::Language getLanguage() const;
 	const char *getResourceLocale() const;
 	/** The data has the resources of the language (data/res_<locale>) */

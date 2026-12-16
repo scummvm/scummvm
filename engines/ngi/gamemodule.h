@@ -22,9 +22,14 @@
 #ifndef NGI_GAMEMODULE_H
 #define NGI_GAMEMODULE_H
 
+#include "common/error.h"
+#include "common/str.h"
+
 namespace NGI {
 
+class MessageQueue;
 class NGIEngine;
+class Scene;
 struct Entrance;
 
 // What differs from game to game: the engine calls the module of the running game
@@ -38,6 +43,32 @@ public:
 	virtual bool doSetScene(const Entrance &entrance) = 0;
 	/** The game state may be saved now */
 	virtual bool canSaveGameState() = 0;
+	virtual Common::Error loadGameState(int slot) = 0;
+	virtual Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave) = 0;
+
+	// start and end
+
+	/** Loads the game data and the start scene (scene -1: a save is loaded after it) */
+	virtual bool loadGameData(int scene) = 0;
+	virtual void restartGame() = 0;
+	/** The restart of the game that the loop asks for (_needRestart) */
+	virtual void restartFromLoop() = 0;
+	virtual void freeGameLoader() = 0;
+	/** The settings stored when the game ends */
+	virtual void storeSettings() {}
+
+	// the loop
+
+	virtual bool updateEvents() = 0;
+	virtual void updateCursorCommon() = 0;
+	/** The modal object is closed (the top one of the chain) */
+	virtual void closeModalObject() = 0;
+	/** CMessageQueue callback 1 (queue 16 finished): the autosave of the classic builds */
+	virtual void messageQueueCallback1(MessageQueue *queue, int par) = 0;
+	/** The scene object of a scene file (createSceneObjectByClass 405EB0) */
+	virtual Scene *createScene(int sceneId);
+	/** The fade of a scene: the step of the brightness */
+	virtual int sceneFadeStep() { return 20; }
 
 protected:
 	NGIEngine *_vm;

@@ -22,10 +22,15 @@
 #include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
+#include "ngi/scene.h"
 #include "ngi/fullpipe/module.h"
 #include "ngi/pilot7/module.h"
 
 namespace NGI {
+
+Scene *GameModule::createScene(int sceneId) {
+	return new Scene();
+}
 
 GameModule *createGameModule(NGIEngine *vm) {
 	switch (vm->getGameGID()) {

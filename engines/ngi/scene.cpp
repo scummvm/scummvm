@@ -53,7 +53,6 @@
 #include "backends/keymapper/keymapper.h"
 
 #include "ngi/detection.h"
-#include "ngi/pilot7/framework.h"
 
 #include "ngi/fullpipe/constants.h"
 
@@ -523,11 +522,7 @@ void SceneTag::loadScene() {
 
 	delete _scene;
 
-	// createSceneObjectByClass (405EB0): pilot7 makes the scene by its id
-	if (g_ngi->getGameGID() == GID_PILOT7)
-		_scene = Pilot7::createSceneObjectByClass(_sceneId);
-	else
-		_scene = new Scene();
+	_scene = g_ngi->_game->createScene(_sceneId);
 
 	MfcArchive archive(file.get());
 

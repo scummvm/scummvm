@@ -30,7 +30,6 @@
 #include "ngi/statics.h"
 #include "ngi/interaction.h"
 #include "ngi/xmlnode.h"
-#include "ngi/pilot7/framework.h"
 #include "ngi/fullpipe/constants.h"
 
 namespace NGI {
@@ -333,71 +332,7 @@ void NGIEngine::winArcade() {
 }
 
 void NGIEngine::updateCursorCommon() {
-	if (getGameGID() == GID_PILOT7) {
-		Pilot7::updateCursorCommon();
-		return;
-	}
-
-	VisibleObject *ani = _currentScene->findAniObjectAtPos(_mouseVirtX, _mouseVirtY);
-
-	PictureObject *pic = _currentScene->findPictureObjectAtPos(_mouseVirtX, _mouseVirtY);
-	if (!ani || (pic && pic->_z < ani->_z))
-		ani = pic;
-
-	int selId = getGameLoaderInventory()->getSelectedItemId();
-
-	_objectAtCursor = ani;
-
-	if (ani) {
-		_objectIdAtCursor = ani->_id;
-
-		if (!selId && ani->_id >= _minCursorId && ani->_id <= _maxCursorId) {
-			selId = _objectIdCursors[ani->_id - _minCursorId];
-			if (selId) {
-				_cursorId = selId;
-				return;
-			}
-		}
-		if (canInteractAny(_aniMan, ani, selId)) {
-			_cursorId = selId > 0 ? PIC_CSR_ITN_INV : PIC_CSR_ITN;
-			return;
-		}
-		if (selId) {
-			_cursorId = PIC_CSR_DEFAULT_INV;
-			return;
-		}
-		if (_objectIdAtCursor == ANI_LIFTBUTTON && ani->_objtype == kObjTypeStaticANIObject && lift_getButtonIdP(static_cast<AniObject *>(ani)->currStatics()->_id)) {
-			_cursorId = PIC_CSR_LIFT;
-			return;
-		}
-		if (_sceneRect.right - _mouseVirtX < 47 && _sceneRect.right < _sceneWidth - 1) {
-			_cursorId = PIC_CSR_GOFAR_R;
-			return;
-		}
-		if (_mouseVirtX - _sceneRect.left < 47 && _sceneRect.left > 0) {
-			_cursorId = PIC_CSR_GOFAR_L;
-			return;
-		}
-		_cursorId = PIC_CSR_DEFAULT;
-		return;
-	} else {
-		_objectIdAtCursor = 0;
-
-		if (selId) {
-			_cursorId = PIC_CSR_DEFAULT_INV;
-			return;
-		}
-		if (_sceneRect.right - _mouseVirtX < 47 && _sceneRect.right < _sceneWidth - 1) {
-			_cursorId = PIC_CSR_GOFAR_R;
-			return;
-		}
-		if (_mouseVirtX - _sceneRect.left < 47 && _sceneRect.left > 0) {
-			_cursorId = PIC_CSR_GOFAR_L;
-			return;
-		}
-	}
-
-	_cursorId = PIC_CSR_DEFAULT;
+	_game->updateCursorCommon();
 }
 
 void NGIEngine::initArcadeKeys(const char *varname) {

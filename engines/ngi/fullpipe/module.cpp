@@ -20,6 +20,11 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/determinism.h"
+#include "ngi/modal.h"
+#include "ngi/movieplayer.h"
+#include "ngi/debugger.h"
+#include "ngi/fullpipe/mobile/help.h"
 #include "ngi/fullpipe/mobile/settings.h"
 #include "ngi/dialogcontroller.h"
 #include "ngi/preloadmanager.h"
@@ -57,6 +62,16 @@ public:
 
 	bool doSetScene(const Entrance &entrance) override;
 	bool canSaveGameState() override;
+	Common::Error loadGameState(int slot) override;
+	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave) override;
+	bool loadGameData(int scene) override;
+	void restartGame() override;
+	void restartFromLoop() override;
+	void freeGameLoader() override;
+	bool updateEvents() override;
+	void updateCursorCommon() override;
+	void closeModalObject() override;
+	void messageQueueCallback1(MessageQueue *queue, int par) override;
 };
 
 bool Module::doSetScene(const Entrance &entrance) {
@@ -744,6 +759,336 @@ bool Module::doSetScene(const Entrance &entrance) {
 	}
 
 	return true;
+}
+
+Common::Error Module::loadGameState(int slot) {
+	_vm->deleteModalObject();
+	_vm->dismissOverlaysForLoad();
+
+	if (!_vm->_gameLoader->readSavegame(_vm->getSaveStateName(slot).c_str()))
+		return Common::kReadingFailed;
+	_vm->endTutorialsAfterLoad();
+	return Common::kNoError;
+}
+
+Common::Error Module::saveGameState(int slot, const Common::String &description, bool isAutosave) {
+	if (_vm->_gameLoader->writeSavegame(_vm->_currentScene, _vm->getSaveStateName(slot).c_str(), description, isAutosave))
+		return Common::kNoError;
+	else
+		return Common::kWritingFailed;
+}
+
+bool Module::loadGameData(int scene) {
+	return _vm->loadGam(_vm->getGameFile(), scene);
+}
+
+void Module::restartGame() {
+	_vm->_floaters->deleteAllFlies();
+	if (_vm->_tremble)
+		_vm->_tremble->onHide();
+
+	clearGlobalMessageQueueList();
+	clearMessages();
+
+	_vm->initObjectStates();
+
+	if (_vm->_scene2) {
+		_vm->_scene2->getAniMan();
+		_vm->_scene2 = nullptr;
+	}
+
+	if (_vm->_currentScene) {
+		_vm->_gameLoader->unloadScene(_vm->_currentScene->_sceneId);
+
+		_vm->_currentScene = nullptr;
+	}
+
+	_vm->_gameLoader->restoreDefPicAniInfos();
+
+	if (_vm->usesXMLProject()) {
+		_vm->_inventory->removeAllItems();
+		_vm->_inventory->addItem("ANI_INV_MAP", 1);
+	} else {
+		getGameLoaderInventory()->removeAllItems();
+		getGameLoaderInventory()->addItem(ANI_INV_MAP, 1);
+		getGameLoaderInventory()->recalcItemPos();
+	}
+
+	_vm->initMap();
+
+	if (_vm->_flgPlayIntro) {
+		_vm->_gameLoader->loadScene(SC_INTRO1);
+		_vm->_gameLoader->setScene(SC_INTRO1, TrubaUp);
+	} else {
+		_vm->_gameLoader->loadScene(SC_1);
+		_vm->_gameLoader->setScene(SC_1, TrubaLeft);
+	}
+}
+
+void Module::restartFromLoop() {
+	delete _vm->_modalObject;
+	freeGameLoader();
+	_vm->_currentScene = nullptr;
+	_vm->_updateTicks = 0;
+	_vm->_globalPalette = &_vm->_defaultPalette;
+
+	_vm->loadGam(_vm->getGameFile());
+}
+
+void Module::freeGameLoader() {
+	_vm->_preloadManager.reset();
+	// the effects of the tremble items belong to the scenes that are destroyed with the loader
+	_vm->_tremble.reset();
+	// the help items point into the scene SC_HELP and the interactions of the loader
+	_vm->_help.reset();
+	_vm->_arcadeInterface.reset();
+	_vm->_dialogController.reset();
+	_vm->_moviePlayer.reset();
+	_vm->_debugger.reset(); // CGame::Destroy (FD124)
+	_vm->setCursor(0);
+	_vm->_floaters->deleteAllFlies();
+	_vm->_gameLoader.reset();
+	_vm->_currentScene = nullptr;
+	_vm->_scene2 = nullptr;
+	_vm->_loaderScene = nullptr;
+}
+
+bool Module::updateEvents() {
+	Common::Event event;
+	Common::EventManager *eventMan = _vm->_system->getEventManager();
+	Command *ex;
+	bool redraw = false;
+
+	while (eventMan->pollEvent(event)) {
+		// the quit and the return to the launcher save the game when the autosave is on (period not 0)
+		if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+			_vm->autosaveOnQuit();
+		// the game works in the coordinates of its 800x600 area, not of the widescreen
+		event.mouse.x -= _vm->_wideOfs;
+		if (_vm->_gameVersion >= 201501) {
+			redraw |= _vm->handleGuiEvent(event);
+			continue;
+		}
+		switch (event.type) {
+		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
+			if (_vm->_inputArFlag)
+				break;
+
+			ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
+			ex->_param = event.customType;
+			ex->_excFlags |= 3;
+			ex->handle();
+			break;
+		case Common::EVENT_KEYDOWN:
+			_vm->_keyState = event.kbd.keycode;
+
+			// mainWindowProc (402F10): key down is ignored with the replay flag and for key repeats
+			if (_vm->_inputArFlag)
+				break;
+
+			switch (event.kbd.keycode) {
+			case Common::KEYCODE_SPACE:
+				if (_vm->_gamePaused) {
+					if (_vm->_modalObject) {
+						if (_vm->_modalObject->init(42)) {
+							_vm->_modalObject->update();
+						} else {
+							_vm->deleteModalObject();
+						}
+					} else {
+						_vm->_gameLoader->updateContent(42);
+					}
+					return redraw;
+				}
+
+				if (event.kbdRepeat)
+					break;
+
+				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
+				ex->_param = 32;
+				ex->_excFlags |= 3;
+				ex->handle();
+				break;
+			case Common::KEYCODE_s:
+				if (_vm->_gamePaused) {
+					_vm->_gamePaused = 0;
+					_vm->_flgGameIsRunning = true;
+					return redraw;
+				}
+
+				if (event.kbdRepeat)
+					break;
+
+				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
+				ex->_param = event.kbd.keycode;
+				ex->_excFlags |= 3;
+				ex->handle();
+				break;
+			case Common::KEYCODE_q:
+				return redraw;
+				break;
+			default:
+				if (event.kbdRepeat)
+					break;
+
+				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
+				ex->_param = event.kbd.keycode;
+				ex->_excFlags |= 3;
+				ex->handle();
+				break;
+			}
+			break;
+		case Common::EVENT_KEYUP:
+			if (!_vm->_inputArFlag) {
+				ex = new Command(0, kCmdMessage, kMsgKeyUp, 0, 0, 0, 1, 0, 0, 0);
+				ex->_param = event.kbd.keycode;
+				ex->_excFlags |= 3;
+				ex->handle();
+			}
+			_vm->_keyState = Common::KEYCODE_INVALID;
+			break;
+		case Common::EVENT_MOUSEMOVE:
+			// --debugflags=noRandom: the pointer over the window does not count (top hover shows the map)
+			if (determinismActive())
+				break;
+			if (_vm->_recordEvents) {
+				ex = new Command(0, kCmdMessage, kMsgMouseMove, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
+				ex->_excFlags |= 3;
+				ex->handle();
+			}
+
+			_vm->_mouseScreenPos = event.mouse;
+			break;
+		case Common::EVENT_QUIT:
+			return redraw;
+		case Common::EVENT_RBUTTONDOWN:
+			if (!_vm->_inputArFlag && (_vm->_updateTicks - _vm->_lastInputTicks) >= 2) {
+				ex = new Command(0, kCmdMessage, kMsgRButtonDown, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
+				ex->_excFlags |= 3;
+				_vm->_lastInputTicks = _vm->_updateTicks;
+				ex->handle();
+			}
+			_vm->_mouseScreenPos = event.mouse;
+			break;
+		case Common::EVENT_LBUTTONDOWN:
+			if (!_vm->_inputArFlag && (_vm->_updateTicks - _vm->_lastInputTicks) >= 2) {
+				ex = new Command(0, kCmdMessage, kMsgLButtonDown, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
+
+				ex->_sceneClickX = _vm->_sceneRect.left + ex->_x;
+				ex->_sceneClickY = _vm->_sceneRect.top + ex->_y;
+				ex->_param = getGameLoaderInventory()->getSelectedItemId();
+				ex->_excFlags |= 3;
+				_vm->_lastInputTicks = _vm->_updateTicks;
+				ex->handle();
+			}
+			_vm->_mouseScreenPos = event.mouse;
+			break;
+		case Common::EVENT_LBUTTONUP:
+			if (!_vm->_inputArFlag && (_vm->_updateTicks - _vm->_lastButtonUpTicks) >= 2) {
+				ex = new Command(0, kCmdMessage, kMsgLButtonUp, 0, 0, 0, 1, 0, 0, 0);
+				ex->_excFlags |= 3;
+				_vm->_lastButtonUpTicks = _vm->_updateTicks;
+				ex->handle();
+			}
+			_vm->_mouseScreenPos = event.mouse;
+			break;
+		default:
+			break;
+		}
+	}
+
+	// pollEvent() is implemented only for video player. So skip it.
+	//if (event.kbd.keycode == MSG_SC11_SHOWSWING && _modalObject) {
+	//	_modalObject->pollEvent();
+	//}
+	return redraw;
+}
+
+void Module::updateCursorCommon() {
+	VisibleObject *ani = _vm->_currentScene->findAniObjectAtPos(_vm->_mouseVirtX, _vm->_mouseVirtY);
+
+	PictureObject *pic = _vm->_currentScene->findPictureObjectAtPos(_vm->_mouseVirtX, _vm->_mouseVirtY);
+	if (!ani || (pic && pic->_z < ani->_z))
+		ani = pic;
+
+	int selId = getGameLoaderInventory()->getSelectedItemId();
+
+	_vm->_objectAtCursor = ani;
+
+	if (ani) {
+		_vm->_objectIdAtCursor = ani->_id;
+
+		if (!selId && ani->_id >= _vm->_minCursorId && ani->_id <= _vm->_maxCursorId) {
+			selId = _vm->_objectIdCursors[ani->_id - _vm->_minCursorId];
+			if (selId) {
+				_vm->_cursorId = selId;
+				return;
+			}
+		}
+		if (canInteractAny(_vm->_aniMan, ani, selId)) {
+			_vm->_cursorId = selId > 0 ? PIC_CSR_ITN_INV : PIC_CSR_ITN;
+			return;
+		}
+		if (selId) {
+			_vm->_cursorId = PIC_CSR_DEFAULT_INV;
+			return;
+		}
+		if (_vm->_objectIdAtCursor == ANI_LIFTBUTTON && ani->_objtype == kObjTypeStaticANIObject && _vm->lift_getButtonIdP(static_cast<AniObject *>(ani)->currStatics()->_id)) {
+			_vm->_cursorId = PIC_CSR_LIFT;
+			return;
+		}
+		if (_vm->_sceneRect.right - _vm->_mouseVirtX < 47 && _vm->_sceneRect.right < _vm->_sceneWidth - 1) {
+			_vm->_cursorId = PIC_CSR_GOFAR_R;
+			return;
+		}
+		if (_vm->_mouseVirtX - _vm->_sceneRect.left < 47 && _vm->_sceneRect.left > 0) {
+			_vm->_cursorId = PIC_CSR_GOFAR_L;
+			return;
+		}
+		_vm->_cursorId = PIC_CSR_DEFAULT;
+		return;
+	} else {
+		_vm->_objectIdAtCursor = 0;
+
+		if (selId) {
+			_vm->_cursorId = PIC_CSR_DEFAULT_INV;
+			return;
+		}
+		if (_vm->_sceneRect.right - _vm->_mouseVirtX < 47 && _vm->_sceneRect.right < _vm->_sceneWidth - 1) {
+			_vm->_cursorId = PIC_CSR_GOFAR_R;
+			return;
+		}
+		if (_vm->_mouseVirtX - _vm->_sceneRect.left < 47 && _vm->_sceneRect.left > 0) {
+			_vm->_cursorId = PIC_CSR_GOFAR_L;
+			return;
+		}
+	}
+
+	_vm->_cursorId = PIC_CSR_DEFAULT;
+}
+
+void Module::closeModalObject() {
+	_vm->_modalObject->saveload();
+	BaseModalObject *tmp = _vm->_modalObject->_parentObj;
+
+	delete _vm->_modalObject;
+
+	_vm->_modalObject = tmp;
+}
+
+void Module::messageQueueCallback1(MessageQueue *queue, int par) {
+	if (g_ngi->_isSaveAllowed && par == 16) {
+		if (g_ngi->_globalMessageQueueList->size() && (*g_ngi->_globalMessageQueueList)[0] != 0) {
+			for (uint i = 0; i < g_ngi->_globalMessageQueueList->size(); i++) {
+				if ((*g_ngi->_globalMessageQueueList)[i]->_objectFlags & 1)
+					if ((*g_ngi->_globalMessageQueueList)[i] != queue && !(*g_ngi->_globalMessageQueueList)[i]->_isFinished)
+						return;
+			}
+		}
+
+		if (g_ngi->_currentScene)
+			g_ngi->_gameLoader->writeSavegame(g_ngi->_currentScene, "savetmp.sav", "");
+	}
 }
 
 bool Module::canSaveGameState() {

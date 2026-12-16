@@ -27,18 +27,70 @@ namespace NGI {
 
 namespace Pilot7 {
 
-class Module : public GameModule {
-public:
-	explicit Module(NGIEngine *vm) : GameModule(vm) {}
+bool Module::doSetScene(const Entrance &entrance) {
+	return Pilot7::doSetScene(entrance);
+}
 
-	bool doSetScene(const Entrance &entrance) override {
-		return Pilot7::doSetScene(entrance);
-	}
+bool Module::canSaveGameState() {
+	return canSaveGame();
+}
 
-	bool canSaveGameState() override {
-		return canSaveGame();
-	}
-};
+Common::Error Module::loadGameState(int slot) {
+	while (_vm->_modalObject)
+		_vm->deleteModalObject();
+
+	if (Pilot7::loadGame(slot))
+		return Common::kNoError;
+
+	return Common::kReadingFailed;
+}
+
+Common::Error Module::saveGameState(int slot, const Common::String &description, bool isAutosave) {
+	if (Pilot7::saveGame(slot, description))
+		return Common::kNoError;
+
+	return Common::kWritingFailed;
+}
+
+bool Module::loadGameData(int scene) {
+	return Pilot7::load(scene);
+}
+
+void Module::restartGame() {
+	Pilot7::restartGame();
+}
+
+void Module::restartFromLoop() {
+	Pilot7::restartGame();
+}
+
+void Module::freeGameLoader() {
+	Pilot7::GameLoader_freeMem();
+}
+
+void Module::storeSettings() {
+	Pilot7::storeVolumeToRegistry();
+}
+
+bool Module::updateEvents() {
+	return Pilot7::updateEvents();
+}
+
+void Module::updateCursorCommon() {
+	Pilot7::updateCursorCommon();
+}
+
+void Module::closeModalObject() {
+	Pilot7::modalClosed();
+}
+
+// pilot7 sets the callback to scene_noSettings (42C3B0)
+void Module::messageQueueCallback1(MessageQueue *queue, int par) {
+}
+
+Scene *Module::createScene(int sceneId) {
+	return Pilot7::createSceneObjectByClass(sceneId);
+}
 
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);

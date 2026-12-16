@@ -2297,7 +2297,7 @@ void NGIEngine::drawAlphaRectangle(int x1, int y1, int x2, int y2, int alpha) {
 
 void NGIEngine::sceneFade(Scene *sc, bool direction) {
 	// sceneFade (403DC0): pilot7 fades in 26 passes of 10
-	const int step = getGameGID() == GID_PILOT7 ? 10 : 20;
+	const int step = _game->sceneFadeStep();
 
 	for (int dim = 0; dim < 255; dim += step) {
 		int ticks = g_ngi->_system->getMillis();

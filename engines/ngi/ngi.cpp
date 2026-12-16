@@ -255,51 +255,7 @@ PhysRegistrator &NGIEngine::physRegistrator() {
 }
 
 void NGIEngine::restartGame() {
-	if (getGameGID() == GID_PILOT7) {
-		Pilot7::restartGame();
-		return;
-	}
-
-	_floaters->deleteAllFlies();
-	if (_tremble)
-		_tremble->onHide();
-
-	clearGlobalMessageQueueList();
-	clearMessages();
-
-	initObjectStates();
-
-	if (_scene2) {
-		_scene2->getAniMan();
-		_scene2 = nullptr;
-	}
-
-	if (_currentScene) {
-		_gameLoader->unloadScene(_currentScene->_sceneId);
-
-		_currentScene = nullptr;
-	}
-
-	_gameLoader->restoreDefPicAniInfos();
-
-	if (usesXMLProject()) {
-		_inventory->removeAllItems();
-		_inventory->addItem("ANI_INV_MAP", 1);
-	} else {
-		getGameLoaderInventory()->removeAllItems();
-		getGameLoaderInventory()->addItem(ANI_INV_MAP, 1);
-		getGameLoaderInventory()->recalcItemPos();
-	}
-
-	initMap();
-
-	if (_flgPlayIntro) {
-		_gameLoader->loadScene(SC_INTRO1);
-		_gameLoader->setScene(SC_INTRO1, TrubaUp);
-	} else {
-		_gameLoader->loadScene(SC_1);
-		_gameLoader->setScene(SC_1, TrubaLeft);
-	}
+	_game->restartGame();
 }
 
 bool NGIEngine::shouldQuit() {
@@ -323,37 +279,11 @@ void NGIEngine::endTutorialsAfterLoad() {
 }
 
 Common::Error NGIEngine::loadGameState(int slot) {
-	if (getGameGID() == GID_PILOT7) {
-		while (_modalObject)
-			deleteModalObject();
-
-		if (Pilot7::loadGame(slot))
-			return Common::kNoError;
-
-		return Common::kReadingFailed;
-	}
-
-	deleteModalObject();
-	dismissOverlaysForLoad();
-
-	if (!_gameLoader->readSavegame(getMetaEngine()->getSavegameFile(slot, _targetName.c_str()).c_str()))
-		return Common::kReadingFailed;
-	endTutorialsAfterLoad();
-	return Common::kNoError;
+	return _game->loadGameState(slot);
 }
 
 Common::Error NGIEngine::saveGameState(int slot, const Common::String &description, bool isAutosave) {
-	if (getGameGID() == GID_PILOT7) {
-		if (Pilot7::saveGame(slot, description))
-			return Common::kNoError;
-
-		return Common::kWritingFailed;
-	}
-
-	if (_gameLoader->writeSavegame(_currentScene, getMetaEngine()->getSavegameFile(slot, _targetName.c_str()).c_str(), description, isAutosave))
-		return Common::kNoError;
-	else
-		return Common::kWritingFailed;
+	return _game->saveGameState(slot, description, isAutosave);
 }
 
 Common::String NGIEngine::getSaveStateName(int slot) const {
@@ -381,20 +311,8 @@ Common::Error NGIEngine::initGame() {
 	if (ConfMan.hasKey("save_slot"))
 		scene = -1;
 
-	switch (getGameGID()) {
-	case GID_FULLPIPE:
-	case GID_MDREAM:
-		if (!loadGam(getGameFile(), scene))
-			return Common::kNoGameDataFoundError;
-		break;
-	case GID_PILOT7:
-		if (!Pilot7::load(scene))
-			return Common::kNoGameDataFoundError;
-		break;
-	default:
-		warning("Unknown GID");
-		return Common::kUnsupportedGameidError;
-	}
+	if (!_game->loadGameData(scene))
+		return Common::kNoGameDataFoundError;
 
 	if (ConfMan.hasKey("save_slot")) {
 		loadGameState(ConfMan.getInt("save_slot"));
@@ -795,17 +713,8 @@ Common::Error NGIEngine::run() {
 			if (result.getCode() != Common::kNoError)
 				break;
 		}
-		if (!timedUpdates && _needRestart && getGameGID() == GID_PILOT7) {
-			Pilot7::restartGame();
-			_needRestart = false;
-		} else if (!timedUpdates && _needRestart) {
-			delete _modalObject;
-			freeGameLoader();
-			_currentScene = nullptr;
-			_updateTicks = 0;
-			_globalPalette = &_defaultPalette;
-
-			loadGam(getGameFile());
+		if (!timedUpdates && _needRestart) {
+			_game->restartFromLoop();
 			_needRestart = false;
 		}
 
@@ -847,8 +756,7 @@ Common::Error NGIEngine::run() {
 		_soundManager.stopAll();
 		_gameLoader.reset();
 	} else {
-		if (getGameGID() == GID_PILOT7)
-			Pilot7::storeVolumeToRegistry();
+		_game->storeSettings();
 		delete _modalObject;
 		freeGameLoader();
 		cleanup();
@@ -858,157 +766,7 @@ Common::Error NGIEngine::run() {
 }
 
 bool NGIEngine::updateEvents() {
-	if (getGameGID() == GID_PILOT7)
-		return Pilot7::updateEvents();
-
-	Common::Event event;
-	Common::EventManager *eventMan = _system->getEventManager();
-	Command *ex;
-	bool redraw = false;
-
-	while (eventMan->pollEvent(event)) {
-		// the quit and the return to the launcher save the game when the autosave is on (period not 0)
-		if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
-			autosaveOnQuit();
-		// the game works in the coordinates of its 800x600 area, not of the widescreen
-		event.mouse.x -= _wideOfs;
-		if (_gameVersion >= 201501) {
-			redraw |= handleGuiEvent(event);
-			continue;
-		}
-		switch (event.type) {
-		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
-			if (_inputArFlag)
-				break;
-
-			ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
-			ex->_param = event.customType;
-			ex->_excFlags |= 3;
-			ex->handle();
-			break;
-		case Common::EVENT_KEYDOWN:
-			_keyState = event.kbd.keycode;
-
-			// mainWindowProc (402F10): key down is ignored with the replay flag and for key repeats
-			if (_inputArFlag)
-				break;
-
-			switch (event.kbd.keycode) {
-			case Common::KEYCODE_SPACE:
-				if (_gamePaused) {
-					if (_modalObject) {
-						if (_modalObject->init(42)) {
-							_modalObject->update();
-						} else {
-							deleteModalObject();
-						}
-					} else {
-						_gameLoader->updateContent(42);
-					}
-					return redraw;
-				}
-
-				if (event.kbdRepeat)
-					break;
-
-				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
-				ex->_param = 32;
-				ex->_excFlags |= 3;
-				ex->handle();
-				break;
-			case Common::KEYCODE_s:
-				if (_gamePaused) {
-					_gamePaused = 0;
-					_flgGameIsRunning = true;
-					return redraw;
-				}
-
-				if (event.kbdRepeat)
-					break;
-
-				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
-				ex->_param = event.kbd.keycode;
-				ex->_excFlags |= 3;
-				ex->handle();
-				break;
-			case Common::KEYCODE_q:
-				return redraw;
-				break;
-			default:
-				if (event.kbdRepeat)
-					break;
-
-				ex = new Command(0, kCmdMessage, kMsgKeyDown, 0, 0, 0, 1, 0, 0, 0);
-				ex->_param = event.kbd.keycode;
-				ex->_excFlags |= 3;
-				ex->handle();
-				break;
-			}
-			break;
-		case Common::EVENT_KEYUP:
-			if (!_inputArFlag) {
-				ex = new Command(0, kCmdMessage, kMsgKeyUp, 0, 0, 0, 1, 0, 0, 0);
-				ex->_param = event.kbd.keycode;
-				ex->_excFlags |= 3;
-				ex->handle();
-			}
-			_keyState = Common::KEYCODE_INVALID;
-			break;
-		case Common::EVENT_MOUSEMOVE:
-			// --debugflags=noRandom: the pointer over the window does not count (top hover shows the map)
-			if (determinismActive())
-				break;
-			if (_recordEvents) {
-				ex = new Command(0, kCmdMessage, kMsgMouseMove, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
-				ex->_excFlags |= 3;
-				ex->handle();
-			}
-
-			_mouseScreenPos = event.mouse;
-			break;
-		case Common::EVENT_QUIT:
-			return redraw;
-		case Common::EVENT_RBUTTONDOWN:
-			if (!_inputArFlag && (_updateTicks - _lastInputTicks) >= 2) {
-				ex = new Command(0, kCmdMessage, kMsgRButtonDown, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
-				ex->_excFlags |= 3;
-				_lastInputTicks = _updateTicks;
-				ex->handle();
-			}
-			_mouseScreenPos = event.mouse;
-			break;
-		case Common::EVENT_LBUTTONDOWN:
-			if (!_inputArFlag && (_updateTicks - _lastInputTicks) >= 2) {
-				ex = new Command(0, kCmdMessage, kMsgLButtonDown, event.mouse.x, event.mouse.y, 0, 1, 0, 0, 0);
-
-				ex->_sceneClickX = _sceneRect.left + ex->_x;
-				ex->_sceneClickY = _sceneRect.top + ex->_y;
-				ex->_param = getGameLoaderInventory()->getSelectedItemId();
-				ex->_excFlags |= 3;
-				_lastInputTicks = _updateTicks;
-				ex->handle();
-			}
-			_mouseScreenPos = event.mouse;
-			break;
-		case Common::EVENT_LBUTTONUP:
-			if (!_inputArFlag && (_updateTicks - _lastButtonUpTicks) >= 2) {
-				ex = new Command(0, kCmdMessage, kMsgLButtonUp, 0, 0, 0, 1, 0, 0, 0);
-				ex->_excFlags |= 3;
-				_lastButtonUpTicks = _updateTicks;
-				ex->handle();
-			}
-			_mouseScreenPos = event.mouse;
-			break;
-		default:
-			break;
-		}
-	}
-
-	// pollEvent() is implemented only for video player. So skip it.
-	//if (event.kbd.keycode == MSG_SC11_SHOWSWING && _modalObject) {
-	//	_modalObject->pollEvent();
-	//}
-	return redraw;
+	return _game->updateEvents();
 }
 
 Fullpipe::ArcadeInterface &NGIEngine::arcadeInterface() {
@@ -1042,26 +800,7 @@ MessageQueueBuilder &NGIEngine::messageQueueBuilder() {
 }
 
 void NGIEngine::freeGameLoader() {
-	if (getGameGID() == GID_PILOT7) {
-		Pilot7::GameLoader_freeMem();
-		return;
-	}
-
-	_preloadManager.reset();
-	// the effects of the tremble items belong to the scenes that are destroyed with the loader
-	_tremble.reset();
-	// the help items point into the scene SC_HELP and the interactions of the loader
-	_help.reset();
-	_arcadeInterface.reset();
-	_dialogController.reset();
-	_moviePlayer.reset();
-	_debugger.reset(); // CGame::Destroy (FD124)
-	setCursor(0);
-	_floaters->deleteAllFlies();
-	_gameLoader.reset();
-	_currentScene = nullptr;
-	_scene2 = nullptr;
-	_loaderScene = nullptr;
+	_game->freeGameLoader();
 }
 
 // CGame::OnHide (FC16C); +112 is the settings, +8 of them the current profile
@@ -1125,18 +864,7 @@ void NGIEngine::deleteModalObject() {
 	if (!_modalObject)
 		return;
 
-	if (getGameGID() == GID_PILOT7) {
-		Pilot7::modalClosed();
-
-		return;
-	}
-
-	_modalObject->saveload();
-	BaseModalObject *tmp = _modalObject->_parentObj;
-
-	delete _modalObject;
-
-	_modalObject = tmp;
+	_game->closeModalObject();
 }
 
 // CGame::OnStartQueue (FCD3C); +4 (the game is serializable) is taken as set
