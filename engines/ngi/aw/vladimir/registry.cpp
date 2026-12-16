@@ -166,6 +166,7 @@ void registerClasses() {
 		g_classTable[count++] = kAttackClasses[i];
 
 	g_classTable[count++] = kLoc1EnemyClass;
+	g_classTable[count++] = kHeroClass;
 	g_classTable[count++] = kHKVHelperDataClass;
 	g_classTable[count++] = kImmortalPicClass;
 

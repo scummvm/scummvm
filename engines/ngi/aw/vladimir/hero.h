@@ -121,9 +121,8 @@ public:
 	virtual int jumpWhileMoving();					// CHero_vf51 (46DB10)
 };
 
-// CHeroKnyazVladimir (402FD0, 2224 bytes): the heroes of the levels (Alyosha, the brothers,
-// Dobrynya,
-// Vladimir, Boyan); the offsets of the original are in the comments
+// CHeroKnyazVladimir (402FD0, 2224 bytes): the heroes of the levels
+// (Alyosha, the brothers, Dobrynya, Vladimir, Boyan); offsets of the original in the comments
 class CHeroKnyazVladimir : public CHero {
 public:
 	int _heroPlus640 = 0;			// +640: set by postLoad and setInvincible

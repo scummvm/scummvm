@@ -396,6 +396,7 @@ MODULE_OBJS = \
 	aw/vladimir/damage.o \
 	aw/vladimir/dialogs.o \
 	aw/vladimir/help.o \
+	aw/vladimir/hero.o \
 	aw/vladimir/hero_data.o \
 	aw/vladimir/kids.o \
 	aw/vladimir/module.o \
