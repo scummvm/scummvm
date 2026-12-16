@@ -76,8 +76,8 @@ int CShooterPecheneg::setDefaults() {
 	_attackDescIndex = 1;
 	_arrowDelayMax = 20;
 	_arrowDelay = 20;
-	_field980 = 0;
-	_field2060 = 0;
+	_unusedReset = 0;
+	_unusedSensor = 0;
 	_arrowStarted = 0;
 
 	return 0;

@@ -84,17 +84,17 @@ public:
 	Lostpilots::WinPoint _fireVel[10];	// +1300: the speed of the ten fire directions
 	Lostpilots::WinPoint _waypoint[10];	// +1388: the targets of the moves
 	Lostpilots::WinPoint _target;		// +1468: the target of the move
-	int _field1476 = 0;			// +1476
-	int _field1480 = 0;			// +1480: 10
+	int _unusedParamA = 0;			// +1476: 0, set by setDefaults only
+	int _unusedParamB = 0;			// +1480: 10, set by setDefaults only
 	int _ownRange[3];			// +1484: the range of the terrace of the boss
-	int _field1496 = 0;			// +1496
+	int _ownRangePad = 0;			// +1496: the fourth int of the own range block, unused
 	int _heroRange[3];			// +1500: the range of the terrace of the hero
-	int _field1512 = 0;			// +1512
+	int _heroRangePad = 0;			// +1512: the fourth int of the hero range block, unused
 	Lostpilots::WinRect _heroRect;		// +1516
 	Lostpilots::WinPoint _heroPos;		// +1532
 	Lostpilots::WinPoint _ownPos;		// +1540
 	Lostpilots::WinRect _ownRect;		// +1548
-	int _field1564 = 0;			// +1564: -1
+	int _unusedIndex = 0;			// +1564: -1, set by setDefaults only
 	int _levelTolerance = 0;		// +1568: 10
 	int _sameRowRange = 0;			// +1572: 30
 	int _sceneLeft = 0;			// +1576
@@ -204,7 +204,7 @@ public:
 
 	Lostpilots::CRegion _rgnTeleport;	// +328: the area that hurts the hero
 	int _linkedFireDoors = 0;		// +568: the id of the two doors
-	int _field572 = 0;			// +572
+	int _unusedReset = 0;			// +572: zeroed by postLoad only
 	int _state = 0;				// +576
 	Lostpilots::CDxAnimatedObject *_doorLeft = nullptr;	// +580: DxEvilDoorLeft
 	Lostpilots::CDxAnimatedObject *_doorRight = nullptr;	// +584: DxEvilDoorRight

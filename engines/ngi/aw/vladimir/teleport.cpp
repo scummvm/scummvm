@@ -100,7 +100,7 @@ int CEvilTeleportController::serialize(GameVar *node, int save, int flag) {
 
 // CEvilTeleportController_vf14 (40C8A0)
 int CEvilTeleportController::postLoad() {
-	_field572 = 0;
+	_unusedReset = 0;
 	_state = kClosed;
 	_hurtDelay = _attackHeroDelayMax;
 	_doorLeft = nullptr;

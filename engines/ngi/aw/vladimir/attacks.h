@@ -42,7 +42,7 @@ class CAttackDescription : public Lostpilots::CStaticGameObject {
 public:
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
 	// slot 6: the attack at the position in the phase of the movement, true when it was made
-	virtual int attack(int flags, Lostpilots::WinPoint *pos, int phase);	// sub_49D990
+	virtual int attack(int flags, Lostpilots::WinPoint *pos, int phase);	// common_returnFalse_3args (49D990)
 	// slot 7: the movement of the attack for the direction and the kind in the flags
 	virtual int getMoveId(int flags);				// MotionController_defReturn0_b (4FFA70)
 	// slot 8

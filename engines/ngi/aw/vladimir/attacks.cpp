@@ -69,7 +69,7 @@ const ClassInfo *CAttackDescription::getRuntimeClass() const {
 	return &kAttackClasses[0];
 }
 
-// sub_49D990
+// common_returnFalse_3args (49D990): the default of CAttackDescription_attack
 int CAttackDescription::attack(int flags, WinPoint *pos, int phase) {
 	return 0;
 }

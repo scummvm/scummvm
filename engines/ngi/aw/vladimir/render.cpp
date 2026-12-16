@@ -35,7 +35,7 @@ namespace {
 // the largest texture of the device (D3DCAPS8 MaxTextureWidth/Height, the exe asks the device)
 const int kMaxTextureSize = 4096;
 
-// dword_531044: the bytes of the textures of the device
+// the bytes of the textures of the device (531044)
 int g_textureMemory = 0;
 
 } // End of anonymous namespace

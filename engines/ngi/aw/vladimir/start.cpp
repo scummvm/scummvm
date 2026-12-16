@@ -105,7 +105,7 @@ bool load(int boot) {
 	e->_sfxVolume = ConfMan.hasKey("sfx_volume") ? ConfMan.getInt("sfx_volume") * 3000 / 255 - 3000 : 0;
 	Popovich::setMusicVolume(ConfMan.hasKey("music_volume") ? ConfMan.getInt("music_volume") : 255);
 
-	// the key table of the registry, unk_52F4A0 keeps a copy of it, then the bindings 0..5 stay
+	// the key table of the registry, copied to 52F4A0, then the bindings 0..5 stay
 	project->_inpCtl.loadSettings();
 	Lostpilots::g_keySnapshot = new CInputController();
 	Lostpilots::g_keySnapshot->copyFrom(project->_inpCtl);

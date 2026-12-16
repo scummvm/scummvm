@@ -367,8 +367,8 @@ CAbstractPecheneg::CAbstractPecheneg(const CAbstractPecheneg &src) : CCharacter(
 	CAbstractPecheneg::setDefaults();
 
 	_walkForce = src._walkForce;
-	_field628 = src._field628;
-	_field632 = src._field632;
+	_unusedParamA = src._unusedParamA;
+	_unusedParamB = src._unusedParamB;
 	_closeAttackRange = src._closeAttackRange;
 	_edgeMargin = src._edgeMargin;
 	_levelTolerance = src._levelTolerance;
@@ -402,8 +402,8 @@ CGameObject *CAbstractPecheneg::clone() {
 int CAbstractPecheneg::setDefaults() {
 	_curHitpoints = _maxHitpoints;
 	_walkForce = 3;
-	_field628 = 17;
-	_field632 = 15;
+	_unusedParamA = 17;
+	_unusedParamB = 15;
 	_closeAttackRange = 5;
 	_edgeMargin = 15;
 	_levelTolerance = 10;
@@ -414,7 +414,7 @@ int CAbstractPecheneg::setDefaults() {
 	_jumpStartPhase = 2;
 	_state = kPechBirth;
 	_attackFlags = 0;
-	_field980 = 0;
+	_unusedReset = 0;
 	_attackDescIndex = 1;
 
 	return 0;

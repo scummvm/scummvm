@@ -136,8 +136,8 @@ class CAbstractPecheneg : public Lostpilots::CCharacter {
 public:
 	// the parameter block, set by setDefaults (40D0F0)
 	int _walkForce = 0;			// +624: 3, the force of the patrol walk
-	int _field628 = 0;			// +628: 17
-	int _field632 = 0;			// +632: 15
+	int _unusedParamA = 0;			// +628: 17, set by setDefaults only
+	int _unusedParamB = 0;			// +632: 15, set by setDefaults only
 	int _closeAttackRange = 0;		// +636: 5
 	int _edgeMargin = 0;			// +640: 15, the margin of the platform span
 	int _levelTolerance = 0;		// +644: 10, the tolerance of the platform rows (analyzeLevel)
@@ -183,7 +183,7 @@ public:
 	Common::Array<int> _attackDescIds;	// +952
 	int _attackFlags = 0;			// +972: the attack kind (movement and arrow selection)
 	Lostpilots::CGameObject *_hero = nullptr;	// +976
-	int _field980 = 0;			// +980
+	int _unusedReset = 0;			// +980: zeroed by setDefaults only
 	int _attackDescIndex = 0;		// +984: the description of the close attack
 	int _tick = 0;				// +988: counts down once per update
 	int _deathTimer = 0;			// +996
@@ -252,7 +252,7 @@ public:
 	int _arrowStarted = 0;			// +2048: 1 after the ranged attack began
 	int _straightSensor = 0;		// +2052
 	int _diagonalSensor = 0;		// +2056
-	int _field2060 = 0;			// +2060
+	int _unusedSensor = 0;			// +2060: zeroed by setDefaults only
 	int _waitFrames = 0;			// +2064: counts down in WAIT_HERO
 	int _arrowDelayMax = 0;			// +2068: 20
 	int _arrowDelay = 0;			// +2072: counts down once per update

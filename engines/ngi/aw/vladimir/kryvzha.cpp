@@ -216,14 +216,14 @@ int CKryvzha::setDefaults() {
 		_fireVel[i].y = 0;
 	}
 
-	_field1480 = 10;
-	_field1476 = 0;
+	_unusedParamB = 10;
+	_unusedParamA = 0;
 	_attackDelayMax = 50;
 	_attackDelay = 50;
 	_moveWait = 120;
 	_moveWaitMax = 120;
 	_curHitpoints = _maxHitpoints;
-	_field1564 = -1;
+	_unusedIndex = -1;
 	_levelTolerance = 10;
 	_sameRowRange = 30;
 	_facing = 0;
