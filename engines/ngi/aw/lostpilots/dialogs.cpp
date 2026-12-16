@@ -30,7 +30,7 @@ namespace NGI {
 
 namespace Lostpilots {
 
-// dword_51499C: the debug frames of the dialog items
+// the debug frames of the dialog items (51499C)
 extern int g_debugDraw;
 
 enum {

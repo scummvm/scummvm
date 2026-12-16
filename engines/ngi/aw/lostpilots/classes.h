@@ -155,7 +155,7 @@ public:
 class CStaticGameObject : public CSerializable {
 	LP_RUNTIME_CLASS()
 public:
-	int _field4;
+	int _unusedType;        // +4: 0, copied by the clones, read nowhere
 	int _id;                // m_nId (+8)
 	int _flags;             // m_nFlags (+12)
 	Common::String _name;   // m_sName (+16)
@@ -266,7 +266,7 @@ class CGameObject : public CStaticGameObject {
 	LP_RUNTIME_CLASS()
 public:
 	CRegion _region;        // m_Rgn (+24)
-	int _field264;          // -1
+	int _unusedId;          // +264: -1, copied by the clones, read nowhere
 
 	CGameObject();                                      // CGameObject_ctorDefault (451E30)
 	CGameObject(const CGameObject &src);                // GameObject_ctorCopy (451EB0)
@@ -645,7 +645,7 @@ class CVisibleObject : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
 	int _idVis;             // m_nIdVis (+272)
-	int _shown;             // 1
+	int _visibleFlag;       // +276: 1, the picture draws only with it (m_bVisible)
 
 	CVisibleObject();                                   // VisibleObject_ctorDefault (4520F0)
 	CVisibleObject(const CVisibleObject &src);          // VisibleObject_ctorCopy (452140)
@@ -1050,14 +1050,14 @@ public:
 	CAwInvItem *_inv[4];		// +628: the inventory slots
 	int _curSlot = 0;		// +644
 	CAnimatedObject _hud;		// +648: the HUD object
-	int _jumpTime = 0;		// +980
+	int _jumpPushMs = 0;		// +980: the ms of the upward push of the jump (to 200)
 	int _idIconLive = 0;		// +984: m_nIdIconLive
 	int _idIconDead = 0;		// +988: m_nIdIconDead
 	Texture *_iconLive = nullptr;	// +992
 	Texture *_iconDead = nullptr;	// +996
-	int _ladderOffX = 0;		// +1000
-	int _ladderOffY = 0;		// +1004
-	int _field1008 = 0;		// +1008
+	int _idleOffX = 0;		// +1000: the offset of the idle sprite (m_nOffX off the ladder)
+	int _idleOffY = 0;		// +1004: m_nOffY off the ladder
+	int _ladderGripHeight = 0;		// +1008: the height of the ladder grip above the feet
 	int _idEndJumpSnd = 0;		// +1012: m_nIdEndJumpSnd
 	int _idEndFastJumpSnd = 0;	// +1016: m_nIdEndFastJumpSnd
 
@@ -3387,7 +3387,7 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // CSwPool_vf9 (476540)
 	virtual int postLoad(); // CSwPool_vf13 (475FC0)
 	virtual int load(); // CSwPool_vf16 (476190)
-	virtual int unload(); // loc_4761B0 (4761B0)
+	virtual int unload(); // CSwPool_vf17 (4761B0)
 	virtual int draw(void *screen, const WinPoint *offset); // CSwPool_vf18 (476470)
 	virtual int activate(int invId); // CSwPool_vf21 (475D10)
 	virtual void *getGridRect(void *out); // CSwPool_vf28 (476140)
@@ -4280,7 +4280,7 @@ public:
 	CHeroBase *_hero;                    // +1312
 	int _idHero;                        // +1316
 	Common::Point _anotherPos;         // +1320
-	int _field_1328;                     // +1328
+	int _unusedPad;                     // +1328: 0, copied by the clones, read nowhere
 
 	CAwInvDisplay();
 	CAwInvDisplay(const CAwInvDisplay &src);

@@ -70,12 +70,12 @@ bool updateEvents();
 bool updateDue(uint32 elapsedMs);
 // frame_tick (413DF0) with project_update (413DD0) and frame_render (413D00)
 void updateScreen(uint32 elapsedMs);
-// dword_5161C0: the step mode of the debug key
+// the step mode of the debug key (5161C0)
 extern int g_stepMode;
 extern int g_frameMs; // the measured frame time that is handed to the update (the physics step is ms * 0.001)
 // vladimir: the cheat word KILLALL clears the level (set by Vladimir::load)
 extern void (*g_levelClearCheat)();
-// unk_514978: the key table at the start, swapped with the live one by the cheat word
+// the key table at the start (514978), swapped with the live one by the cheat word
 extern CInputController *g_keySnapshot;
 // The scene object of a scene id
 Scene *createSceneObject(int sceneId);
@@ -197,9 +197,9 @@ void drawText2(const char *text, int x, int y);
 int project_sendKey(Command *message);
 // getMessageHandlerByIndex (41E590)
 MessageHandler *getMessageHandlerByIndex(int index);
-// dword_5150B4: the sound volume of the effects, -10000 to 0
+// the sound volume of the effects, -10000 to 0 (5150B4)
 extern int g_sfxVolume;
-// dbl_516060
+// the length that FloatPoint_normalize leaves behind (516060)
 extern double g_vectorLength;
 // dist2d (452390)
 double dist2d(const WinPoint &a, const WinPoint &b);
@@ -364,14 +364,14 @@ inline int VisibleObject_getIdVis(const CVisibleObject *obj) { // 452380
 }
 
 inline int VisibleObject_getVisible(const CVisibleObject *obj) { // +276
-	return obj->_shown;
+	return obj->_visibleFlag;
 }
 
 inline void VisibleObject_setVisibleFlag(CGameObject *obj, int visible) { // +276
 	CVisibleObject *visibleObject = dynamic_cast<CVisibleObject *>(obj);
 
 	if (visibleObject)
-		visibleObject->_shown = visible;
+		visibleObject->_visibleFlag = visible;
 }
 
 inline void StaticGameObject_setName(CStaticGameObject *obj, const Common::String &name) { // 451130
@@ -415,7 +415,7 @@ int CHero_getCurSlot(CHero *hero);                           // +644
 void CHero_drawIcon(CHero *hero, int x, int y, int flag);    // 468AC0
 int CCharacter_getHitpoints(CCharacter *character);          // +472
 
-// dword_51499C: the debug frames of the dialog items
+// the debug frames of the dialog items (51499C)
 extern int g_debugDraw;
 
 // The repository files, the scene queues and the scene queries

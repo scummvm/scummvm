@@ -1032,7 +1032,7 @@ void CScene::setCursorId(CGameObject *obj) {
 void CScene::setDebug(int value) {
 	for (uint i = 0; i < _visible.size(); i++) {
 		if (isKindOf(_visible[i], "CFpsIndicator"))
-			static_cast<CFpsIndicator *>(_visible[i])->_shown = value;
+			static_cast<CFpsIndicator *>(_visible[i])->_visibleFlag = value;
 	}
 
 	_debugFlag = value;
@@ -1042,7 +1042,7 @@ void CScene::setDebug(int value) {
 void CScene::toggleDebug() {
 	for (uint i = 0; i < _visible.size(); i++) {
 		if (isKindOf(_visible[i], "CFpsIndicator"))
-			static_cast<CFpsIndicator *>(_visible[i])->_shown = _visible[i]->_shown == 0;
+			static_cast<CFpsIndicator *>(_visible[i])->_visibleFlag = _visible[i]->_visibleFlag == 0;
 	}
 
 	_debugFlag = _debugFlag == 0;

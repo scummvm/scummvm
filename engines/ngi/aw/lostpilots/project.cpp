@@ -34,11 +34,11 @@ namespace NGI {
 
 namespace Lostpilots {
 
-// dword_5161C4
+// the project (5161C4)
 static CProject *g_project = nullptr;
-// dword_5161C8: the number of projects, the message handler 16727 lives as long as one exists
+// the number of projects (5161C8), the message handler 16727 lives as long as one exists
 static int g_projectCount = 0;
-// dword_5152C4: the id table of the project
+// the id table of the project (5152C4)
 Popovich::CSymbolTable *g_symbols = nullptr;
 
 // ---- CPlayerData ----

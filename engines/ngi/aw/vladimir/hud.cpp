@@ -212,12 +212,12 @@ void CCounter::assign(const CCounter &src) {
 	_id = src._id;
 	_name = src._name;
 	_flags = src._flags;
-	_field264 = src._field264;
+	_unusedId = src._unusedId;
 	_region.setOrigin(src._region.getOrigin());
 	_region._data = src._region._data;
 	_region.updateBounds();
 	_idVis = src._idVis;
-	_shown = src._shown;
+	_visibleFlag = src._visibleFlag;
 
 	unload();
 

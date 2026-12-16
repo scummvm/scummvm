@@ -58,7 +58,7 @@ public:
 	}
 };
 
-// dword_514968: the frames rendered, dword_514970: the frame of the last mouse message
+// the frames rendered (514968), the frame of the last mouse message (514970)
 static int g_frameCounter = 0;
 static int g_lastMouseFrame = 0;
 
@@ -68,7 +68,7 @@ static const uint32 kTickMs = 2;
 // the measured frame time that frame_tick hands to the update
 int g_frameMs = 2;
 
-// dword_5161C0: the step mode, the space makes one step
+// the step mode, the space makes one step (5161C0)
 int g_stepMode = 0;
 
 // ---- the start ----
@@ -107,7 +107,7 @@ static void project_enterMenu(int value) {
 	}
 }
 
-// unk_514978: the key table at the start, swapped with the live one by the cheat word
+// the key table at the start (514978), swapped with the live one by the cheat word
 CInputController *g_keySnapshot = nullptr;
 
 // input_swapKeyTables (412850)
@@ -206,7 +206,7 @@ bool load(int boot) {
 	e->_sfxVolume = ConfMan.hasKey("sfx_volume") ? ConfMan.getInt("sfx_volume") * 3000 / 255 - 3000 : 0;
 	Popovich::setMusicVolume(ConfMan.hasKey("music_volume") ? ConfMan.getInt("music_volume") : 255);
 
-	// the key table of the registry (CInputController_registryIO 45CBF0); unk_514978 keeps a copy
+	// the key table of the registry (CInputController_registryIO 45CBF0), copied to 514978
 	// of it, then the bindings 0..12 stay
 	project->_inpCtl.loadSettings();
 	g_keySnapshot = new CInputController();
@@ -412,7 +412,7 @@ static void onKeyDown(int vk, bool repeat, bool sys) {
 		if (project->isMenuScene())
 			menu_openHelpDialog();
 	} else if (vk == 32) {
-		// dword_5161C0: the step mode stops the time, the space makes one step
+		// the step mode (5161C0) stops the time, the space makes one step
 		if (g_stepMode)
 			project->update(kTickMs);
 		else if (!repeat)
@@ -450,7 +450,7 @@ static void onMouse(int messageNum, const Common::Point &pos, bool down) {
 	g_lastMouseFrame = g_frameCounter;
 }
 
-// WM_ACTIVATEAPP (41BBC0): dword_52F504 the window is active, dword_52F4FC the sounds are paused
+// WM_ACTIVATEAPP (41BBC0): the window is active (52F504), the sounds are paused (52F4FC)
 static bool g_active = true;
 static bool g_soundsPaused = false;
 

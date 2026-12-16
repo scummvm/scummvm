@@ -48,7 +48,7 @@ enum {
 	kMsgObject = 17
 };
 
-// dword_51682C: the frame of the destroy movement from which the object is not solid any more
+// the frame of the destroy movement from which the object is not solid any more (51682C)
 static int g_destructFrame = 0;
 
 // dMassSetZero and dMassSetParameters (mass, no centre, inertia 1 1 1) on the body
@@ -793,7 +793,7 @@ int CAwCylinderKiller::attachBody(PhysWorld *world) {
 
 // ---- CEater ----
 
-// the objects of the work zone (dword_5167F0)
+// the objects of the work zone (5167F0)
 static Common::Array<CGameObject *> &eaterObjects() {
 	static Common::Array<CGameObject *> objects;
 
@@ -897,7 +897,7 @@ int CEater::handleMessage(Command *msg, int parId) {
 
 // ---- CTransporter ----
 
-// the objects of the belt zone (dword_516814)
+// the objects of the belt zone (516814)
 static Common::Array<CGameObject *> &transporterObjects() {
 	static Common::Array<CGameObject *> objects;
 
@@ -1790,7 +1790,7 @@ int CMassiveSource::fire() {
 
 // ---- CVolumeBullet ----
 
-// g_volumeObjects: the scratch array of Scene_moveObject (dword_5167D8)
+// g_volumeObjects: the scratch array of Scene_moveObject (5167D8)
 static Common::Array<CGameObject *> &volumeObjects() {
 	static Common::Array<CGameObject *> objects;
 

@@ -30,7 +30,7 @@ namespace NGI {
 
 namespace Lostpilots {
 
-// dbl_516060: the length that FloatPoint_normalize leaves behind
+// the length that FloatPoint_normalize leaves behind (516060)
 double g_vectorLength = 0.0;
 
 // ---- the serialization layer ----
@@ -287,11 +287,11 @@ int CSerializable::serialize(GameVar *node, int save, int flag) {
 // ---- CStaticGameObject ----
 
 // StaticGameObject_ctor (450EE0)
-CStaticGameObject::CStaticGameObject() : _field4(0), _id(0), _flags(0) {
+CStaticGameObject::CStaticGameObject() : _unusedType(0), _id(0), _flags(0) {
 }
 
 // StaticGameObject_ctorCopy (450F60)
-CStaticGameObject::CStaticGameObject(const CStaticGameObject &src) : CSerializable(), _field4(0), _id(src._id), _flags(src._flags), _name(src._name) {
+CStaticGameObject::CStaticGameObject(const CStaticGameObject &src) : CSerializable(), _unusedType(0), _id(src._id), _flags(src._flags), _name(src._name) {
 }
 
 // StaticGameObject_setName (451130)
@@ -565,11 +565,11 @@ void CRegion::unused(int a1) {
 // ---- CGameObject ----
 
 // CGameObject_ctorDefault (451E30)
-CGameObject::CGameObject() : _field264(-1) {
+CGameObject::CGameObject() : _unusedId(-1) {
 }
 
 // GameObject_ctorCopy (451EB0)
-CGameObject::CGameObject(const CGameObject &src) : CStaticGameObject(src), _field264(src._field264) {
+CGameObject::CGameObject(const CGameObject &src) : CStaticGameObject(src), _unusedId(src._unusedId) {
 	_region.setOrigin(src._region.getOrigin());
 	_region._data = src._region._data;
 	_region.updateBounds();
@@ -665,11 +665,11 @@ int CGameObject::onRemove() {
 // ---- CVisibleObject ----
 
 // VisibleObject_ctorDefault (4520F0)
-CVisibleObject::CVisibleObject() : _idVis(0), _shown(1) {
+CVisibleObject::CVisibleObject() : _idVis(0), _visibleFlag(1) {
 }
 
 // VisibleObject_ctorCopy (452140)
-CVisibleObject::CVisibleObject(const CVisibleObject &src) : CGameObject(src), _idVis(src._idVis), _shown(src._shown) {
+CVisibleObject::CVisibleObject(const CVisibleObject &src) : CGameObject(src), _idVis(src._idVis), _visibleFlag(src._visibleFlag) {
 }
 
 // CVisibleObject_getRect (402060)

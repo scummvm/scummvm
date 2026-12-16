@@ -871,7 +871,7 @@ void CSearchRects::debugDraw(void *screen, const WinPoint *offset) {
 
 // ---- CChasingEnemy ----
 
-// the flags of _enemyFlags that CChasingEnemy_vf9 prints (dword_50F5F8) and their names (4634F0)
+// the flags of _enemyFlags that CChasingEnemy_vf9 prints (50F5F8) and their names (4634F0)
 static const int kEnemyFlagValues[8] = { 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x40000000 };
 static const char *const kEnemyFlagNames[8] = {
 	"ENEMY_LEFT", "ENEMY_RIGHT", "ENEMY_WALKS", "ENEMY_ATTACKS", "ENEMY_LOOSES", "ENEMY_DIES", "ENEMY_DONTBEAT", "ENEMY_CHASING"
@@ -2392,11 +2392,11 @@ int CLoc3Bomb::onContact(CCollision *info) {
 int CLoc3Bomb::assign(void *srcPtr) {
 	const CLoc3Bomb *src = static_cast<const CLoc3Bomb *>(srcPtr);
 
-	_field4 = src->_field4;
+	_unusedType = src->_unusedType;
 	_flags = src->_flags;
 	_id = src->_id;
 	_name = src->_name;
-	_field264 = src->_field264;
+	_unusedId = src->_unusedId;
 	_region.setOrigin(src->_region.getOrigin());
 	_region._data = src->_region._data;
 	_region.updateBounds();
@@ -2915,7 +2915,7 @@ int CLoc3Robot::update(int ms) {
 
 // ---- CLoc4Sniper ----
 
-// the ray rectangles of the snipers of location 4 (dword_5148C8, dword_514898, dword_514870)
+// the ray rectangles of the snipers of location 4 (left 5148C8, right 514898, down 514870)
 struct RayBox {
 	double left;
 	double top;
@@ -3102,20 +3102,20 @@ int CLoc4Sniper::takeDamage(int damage, int type) {
 
 // ---- CLoc4Doberman ----
 
-// dword_514864: the height that the jump of the doberman is lifted by
-static int g_dobermanLift = 36;
+// the depth below the feet where the doberman and the jumper look for a ledge to grab (514864)
+static int g_ledgeReach = 36;
 
 // CLoc4Doberman_ctor (40DDE0)
 CLoc4Doberman::CLoc4Doberman() {
 	_abortFrame = 2;
-	g_dobermanLift = 36;
+	g_ledgeReach = 36;
 }
 
 // CLoc4Doberman_ctorCopy (40DEB0)
 CLoc4Doberman::CLoc4Doberman(const CLoc4Doberman &src) : CChasingEnemy(src) {
 	_jumpPhase = src._jumpPhase;
 	_abortFrame = -1;
-	g_dobermanLift = 36;
+	g_ledgeReach = 36;
 }
 
 // CLoc4Doberman_clone (40DE20)
@@ -3211,7 +3211,7 @@ CGameObject *CLoc4Doberman::findTarget() {
 	int x = 0;
 
 	for (int i = 0; i < 2; i++) {
-		const int y = g_dobermanLift + CVisibleObject_getRect(this).bottom;
+		const int y = g_ledgeReach + CVisibleObject_getRect(this).bottom;
 
 		if (i == 0) {
 			WinPoint pos;
@@ -3273,7 +3273,7 @@ void CLoc4Doberman::jump() {
 				getPosition(&pos);
 
 				const int lift = pos.y - CVisibleObject_getRect(this).bottom;
-				const int y = CVisibleObject_getRect(this).top + lift - g_dobermanLift;
+				const int y = CVisibleObject_getRect(this).top + lift - g_ledgeReach;
 
 				getPosition(&pos);
 				moveBodyTo(pos.x, y);
@@ -3764,7 +3764,7 @@ int CLoc5Sceleton::handleMessage(Command *cmd, int parId) {
 
 // CLoc5Jumper_ctor (411330)
 CLoc5Jumper::CLoc5Jumper() {
-	g_dobermanLift = 35;
+	g_ledgeReach = 35;
 	_abortFrame = 2;
 }
 

@@ -117,7 +117,7 @@ CHeroShef::CHeroShef() {
 	_bulletRight._categoryBits = 1;
 	_bulletRight._collideBits = -3;
 	_heroFlags |= 0x80000;
-	_field1008 = 38;
+	_ladderGripHeight = 38;
 }
 
 // CHeroShef_vf5 (402B80)
@@ -358,9 +358,9 @@ void CHeroShef::melee() {
 
 // CHeroKollega_ctor (4043A0)
 CHeroKollega::CHeroKollega() {
-	_ladderOffX = 0;
-	_ladderOffY = -2;
-	_field1008 = 38;
+	_idleOffX = 0;
+	_idleOffY = -2;
+	_ladderGripHeight = 38;
 }
 
 // CHeroKollega_vf5 (404410)
@@ -401,7 +401,7 @@ void CHeroKollega::endAction() {
 // CHeroKollega_vf36 (405170)
 int CHeroKollega::onAction1Up() {
 	if (_heroFlags & 0x10)
-		_jumpTime = 200;
+		_jumpPushMs = 200;
 
 	return _heroFlags & 0x10;
 }
@@ -537,12 +537,12 @@ int CHeroKollega::update(int ms) {
 // CHeroKollega_vf23 (4048D0)
 int CHeroKollega::afterMove(int ms) {
 	if (_heroFlags & 0x100) {
-		if (_jumpTime >= 200 || (_flags & 0x20)) {
+		if (_jumpPushMs >= 200 || (_flags & 0x20)) {
 			_heroFlags &= ~0x100;
-			_jumpTime = 0;
+			_jumpPushMs = 0;
 		} else {
 			odeBodyAddForce(_body, 0.0, -(double)_jumpForce, 0.0);
-			_jumpTime += ms;
+			_jumpPushMs += ms;
 		}
 	}
 
@@ -602,7 +602,7 @@ void CHeroKollega::onAction1() {
 	const double v = (double)(boost ? _jumpVel + _extraVelJump : _jumpVel);
 
 	odeBodySetGravityMode(_body, 1);
-	_jumpTime = 0;
+	_jumpPushMs = 0;
 	resetToStatics();
 
 	LPPoint force = getForce();
@@ -723,9 +723,9 @@ int CHeroKollega::startAirMove(int direction) {
 // CHeroSluga_ctor (403410)
 CHeroSluga::CHeroSluga() {
 	_heroFlags |= 0x20000000;
-	_ladderOffX = 9;
-	_ladderOffY = 4;
-	_field1008 = 38;
+	_idleOffX = 9;
+	_idleOffY = 4;
+	_ladderGripHeight = 38;
 	_boxes[0] = CFloatRect(-42.0, -48.0, 45.0, 46.0);
 	_boxes[1] = CFloatRect(-42.0, -33.0, 45.0, 46.0);
 	_boxes[2] = CFloatRect(-42.0, -48.0, 45.0, 12.0);
@@ -765,7 +765,7 @@ void CHeroSluga::useNormalBoxes() {
 		_geoms[i]->updateBounds();
 	}
 
-	_field1008 = 38;
+	_ladderGripHeight = 38;
 	updateGeoms();
 }
 
@@ -779,7 +779,7 @@ void CHeroSluga::useLineBoxes() {
 		_geoms[i]->updateBounds();
 	}
 
-	_field1008 = 29;
+	_ladderGripHeight = 29;
 	updateGeoms();
 }
 

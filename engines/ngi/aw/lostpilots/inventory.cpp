@@ -549,14 +549,14 @@ int CAwAniPickable::draw(void *screen, const WinPoint *a2) {
 
 // AwInvDisplay_ctorDefault (489DE0)
 CAwInvDisplay::CAwInvDisplay() : _idHitpointImage(0), _hitpointImage(nullptr), _hero(nullptr), _idHero(0),
-		_anotherPos(0, 0), _field_1328(0) {
+		_anotherPos(0, 0), _unusedPad(0) {
 }
 
 // AwInvDisplay_ctorCopy (489EE0)
 CAwInvDisplay::CAwInvDisplay(const CAwInvDisplay &src) : CVisibleObject(src), _bgrImage(src._bgrImage),
 		_selectionImage(src._selectionImage), _heroSelectionImage(src._heroSelectionImage),
 		_idHitpointImage(src._idHitpointImage), _hitpointImage(src._hitpointImage), _hero(src._hero),
-		_idHero(src._idHero), _anotherPos(src._anotherPos), _field_1328(src._field_1328) {
+		_idHero(src._idHero), _anotherPos(src._anotherPos), _unusedPad(src._unusedPad) {
 	loadImages();
 }
 

@@ -119,12 +119,12 @@ static void assignDxObject(CDxAnimatedObject &dst, const CDxAnimatedObject &src)
 	dst._id = src._id;
 	dst._name = src._name;
 	dst._flags = src._flags;
-	dst._field264 = src._field264;
+	dst._unusedId = src._unusedId;
 	dst._region.setOrigin(src._region.getOrigin());
 	dst._region._data = src._region._data;
 	dst._region.updateBounds();
 	dst._idVis = src._idVis;
-	dst._shown = src._shown;
+	dst._visibleFlag = src._visibleFlag;
 	dst._dxAniFlags = src._dxAniFlags;
 }
 

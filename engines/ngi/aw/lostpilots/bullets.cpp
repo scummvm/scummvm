@@ -182,7 +182,7 @@ int CBullet::afterMove(int ms) {
 	CPhysicalObject::afterMove(ms);
 
 	if (_state == 0) {
-		// the static FloatPoint dbl_516AF8, its z stays 0
+		// the static FloatPoint of CBullet_vf23 (516AF8): the steering force, its z stays 0
 		CFloatPoint force;
 
 		force._x = (double)_bulletSpeedX * (1.0 / 70.0) - odeBodyGetLinearVel(_body)[0];
@@ -318,11 +318,11 @@ int CBullet::assign(void *srcPtr) {
 
 	if (g_ngi->_gameVersion >= 200605) {
 		// CBullet_assign (47F6C0): the animation is not shared, the movements are copied
-		_field4 = src->_field4;
+		_unusedType = src->_unusedType;
 		_flags = src->_flags;
 		_id = src->_id;
 		_name = src->_name;
-		_field264 = src->_field264;
+		_unusedId = src->_unusedId;
 		_region.setOrigin(src->_region.getOrigin());
 		_region._data = src->_region._data;
 		_region.updateBounds();
@@ -362,11 +362,11 @@ int CBullet::assign(void *srcPtr) {
 		return src->_moveIds.size();
 	}
 
-	_field4 = src->_field4;
+	_unusedType = src->_unusedType;
 	_flags = src->_flags;
 	_id = src->_id;
 	_name = src->_name;
-	_field264 = src->_field264;
+	_unusedId = src->_unusedId;
 	_region.setOrigin(src->_region.getOrigin());
 	_region._data = src->_region._data;
 	_region.updateBounds();

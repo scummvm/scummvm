@@ -34,7 +34,7 @@ namespace Lostpilots {
 // the scale of the physics world: 70 pixels per metre
 static const double kPixelToMeter = 1.0 / 70.0;
 
-// dbl_4F8378: the travel of the platform in metres
+// the travel of the platform in metres (4F8378)
 static const double kBalanceTravel = 1.4285714285714286;
 
 // the body of a scene object

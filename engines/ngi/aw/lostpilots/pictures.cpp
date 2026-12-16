@@ -192,7 +192,7 @@ int CAwPicture::draw(void *screen, const WinPoint *offset) {
 
 		for (uint i = 0; i < _tiles.size(); i++)
 			drawTile(i, x, y);
-	} else if (_texture && _shown) {
+	} else if (_texture && _visibleFlag) {
 		const WinPoint topLeft = _region.getTopLeft();
 
 		_texture->_x = offset->x + topLeft.x;

@@ -72,12 +72,12 @@ void CAwPicture_assign(CAwPicture *dest, const CAwPicture &src) {
 	dest->_id = src._id;
 	dest->_name = src._name;
 	dest->_flags = src._flags;
-	dest->_field264 = src._field264;
+	dest->_unusedId = src._unusedId;
 	dest->_region.setOrigin(src._region.getOrigin());
 	dest->_region._data = src._region._data;
 	dest->_region.updateBounds();
 	dest->_idVis = src._idVis;
-	dest->_shown = src._shown;
+	dest->_visibleFlag = src._visibleFlag;
 
 	dest->unload();
 

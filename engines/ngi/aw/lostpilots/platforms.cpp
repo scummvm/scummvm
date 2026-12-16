@@ -232,7 +232,7 @@ int CFloatingPlatform::afterMove(int ms) {
 		odeBodySetLinearVel(_line->_body, 0, 0, 0);
 
 		if (_timer < 0 || (_platformFlags & kPlatformCarry)) {
-			Common::Array<CGameObject *> found; // dword_516C28
+			Common::Array<CGameObject *> found; // the scratch array of the platform (516C28)
 
 			_platformFlags &= ~kPlatformCarry;
 			_timer = 300;
@@ -619,7 +619,7 @@ int CMovingBlock::onContact(CCollision *info) {
 // CMovingBlock_vf23 (47E290)
 int CMovingBlock::afterMove(int ms) {
 	if (!(_platformFlags & kPlatformPaused) && (_platformFlags & kPlatformCarry)) {
-		Common::Array<CGameObject *> found; // dword_516C28
+		Common::Array<CGameObject *> found; // the scratch array of the platform (516C28)
 
 		_platformFlags &= ~kPlatformCarry;
 
