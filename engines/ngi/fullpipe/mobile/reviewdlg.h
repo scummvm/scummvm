@@ -30,6 +30,9 @@ namespace NGI {
 
 class BitmapFont;
 
+namespace Fullpipe {
+
+
 // CReviewDlgController (0x20 bytes, CFPGuiController), SC_REVIEW: the "rate the game" dialog.
 class ReviewDlgController : public FPGuiController {
 public:
@@ -49,6 +52,8 @@ private:
 	Common::String _caption; // +24
 	Common::String _text; // +28
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

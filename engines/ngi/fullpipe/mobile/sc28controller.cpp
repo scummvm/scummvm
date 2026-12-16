@@ -44,6 +44,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc28Controller::CSc28Controller (18B118)
 Sc28Controller::Sc28Controller(int sceneId) : FPController(sceneId), _flyPack(new FlyPack()) {
 }
@@ -482,5 +484,7 @@ void Sc28Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

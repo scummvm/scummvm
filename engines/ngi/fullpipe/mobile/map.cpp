@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CMap::CMap (156298): the vector of the items is empty, +20 is 0
 Map::Map() {
 }
@@ -404,5 +406,7 @@ void Map::update(uint sceneId, uint entranceId) {
 		break;
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CIDList::FindId: 0 for an unknown name
@@ -483,5 +485,7 @@ void StateManager::syncFromGameVar(GameVar *states) {
 	}
 	setActivity();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

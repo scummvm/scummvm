@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CNoActionLogger: after a minute without player action it offers a hint */
 class NoActionLogger {
 public:
@@ -41,6 +43,8 @@ public:
 
 	uint32 _time = 0; // +8: the milliseconds without action
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

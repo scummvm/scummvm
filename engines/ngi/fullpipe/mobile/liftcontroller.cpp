@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 enum {
@@ -165,5 +167,7 @@ int LiftController::getCursorType(float x, float y) {
 		return 0;
 	return isStaticsNormal(static_cast<AniObject *>(object)->getStaticsId(), true);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

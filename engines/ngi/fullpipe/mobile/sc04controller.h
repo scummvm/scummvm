@@ -35,6 +35,9 @@ class MctlLadder;
 class Movement;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSc04Controller (scene 4: jar, plank, ladder, hand, arcade); offsets are the original's */
 class Sc04Controller : public FPController {
 public:
@@ -123,7 +126,7 @@ public:
 	int _testShootX = -1;
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	/** +148 of CFPController (arcade flag): set while the hero is on the ladder in this scene */
 	bool &heroOnLadder() { return _arcadeRunning; }
@@ -196,6 +199,8 @@ private:
 	AniObject *_domino = nullptr; // +760: ANI_DOMINO_3
 	bool _demoScroll = false; // +764: demo scroll on the first visit
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

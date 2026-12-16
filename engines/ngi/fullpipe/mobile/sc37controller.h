@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** _SC37_GUARD (60 bytes): a guard, where the hero passes it, the rings that it turns */
 struct Sc37Guard {
 	AniObject *ani = nullptr; // +0
@@ -63,6 +65,8 @@ private:
 	int _lastHeroX = -1; // +244
 	int _soundPending = 0; // +248: the sound of the rings after the pull
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc16Controller (children, mug, bearded man) */
 class Sc16Controller : public FPController {
 public:
@@ -77,6 +79,8 @@ private:
 	int _beardedTimer = 0; // +268: ms until the bearded man is tried
 	Common::ScopedPtr<Highlight> _highlight; // +272: PIC_MUG_SEL
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

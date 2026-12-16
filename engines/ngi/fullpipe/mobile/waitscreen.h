@@ -29,6 +29,9 @@ namespace NGI {
 
 class AniObject;
 
+namespace Fullpipe {
+
+
 /** CWaitScreen: the loading screen scene (sc_waitscreen.xml), constructed as a CScene */
 class WaitScreen : public Scene {
 public:
@@ -60,6 +63,8 @@ private:
 
 /** CGame::CallWaitScreen: percent in thousandths */
 void callWaitScreen(uint percent);
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

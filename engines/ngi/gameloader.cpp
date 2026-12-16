@@ -335,14 +335,14 @@ bool preloadCallback(WinPreloadItem &pre, int flag) {
 				g_ngi->_scene3 = nullptr;
 			}
 		} else {
-			scene19_setMovements(g_ngi->findScene(pre.preloadId1), pre.param);
+			Fullpipe::scene19_setMovements(g_ngi->findScene(pre.preloadId1), pre.param);
 
 			g_vars->scene18_inScene18p1 = true;
 
 			if (pre.preloadId1 == SC_18) {
 				g_ngi->_gameLoader->saveScenePicAniInfos(SC_18);
 
-				scene18_preload();
+				Fullpipe::scene18_preload();
 			}
 		}
 

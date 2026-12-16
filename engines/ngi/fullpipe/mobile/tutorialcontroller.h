@@ -33,8 +33,11 @@ class AniObject;
 class BitmapFont;
 class GuiElement;
 class PictureObject;
-class Tutorial;
 class XmlNode;
+
+namespace Fullpipe {
+
+class Tutorial;
 
 /** CTutorialController: the scene SC_TUTORIAL; field offsets as in the original.
  * Not ported: CNotebookController::SetAutoFoil, analytics (CFlurryEventManager) */
@@ -104,6 +107,8 @@ private:
 	float _transmitY = -1; // +84
 	VisibleObject *_transmitObject = nullptr; // +88
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

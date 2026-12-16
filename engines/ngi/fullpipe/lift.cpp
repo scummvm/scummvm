@@ -174,20 +174,24 @@ int NGIEngine::lift_getButtonIdN(int objid) {
 	}
 }
 
+namespace Fullpipe {
+
 // the states of the object "Кнопки лифта": one per floor, the value is the statics of the button
 static GameVar *lift_buttonStates() {
 	return g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName(sO_LiftButtons);
 }
 
+} // End of namespace Fullpipe
+
 // CSingleton<CLift>::GetInst
-Lift &NGIEngine::lift() {
+Fullpipe::Lift &NGIEngine::lift() {
 	if (!_liftManager)
-		_liftManager.reset(new Lift());
+		_liftManager.reset(new Fullpipe::Lift());
 	return *_liftManager;
 }
 
 void NGIEngine::lift_setButton(const char *name, int state) {
-	GameVar *var = lift_buttonStates();
+	GameVar *var = Fullpipe::lift_buttonStates();
 
 	if (var)
 		var->setSubVarAsInt(name, state);
@@ -224,7 +228,7 @@ void NGIEngine::lift_init(Scene *sc, int enterSeq, int exitSeq) {
 			ani->setCurStatics(ani->getStatic(lift_getButtonIdP(ani->currStatics()->_id)));
 	}
 
-	GameVar *var = lift_buttonStates();
+	GameVar *var = Fullpipe::lift_buttonStates();
 	if (var) {
 		for (var = var->_subVars; var; var = var->_nextVarObj) {
 			for (uint i = 0; i < anis.size(); i++) {
@@ -519,7 +523,7 @@ void NGIEngine::lift_hoverButton(Command *cmd) {
 }
 
 bool NGIEngine::lift_checkButton(const char *varName) {
-	GameVar *var = lift_buttonStates();
+	GameVar *var = Fullpipe::lift_buttonStates();
 
 	if (var)
 		return lift_getButtonIdP(var->getSubVarByName(varName)->_value.intValue) > 0;
@@ -541,6 +545,8 @@ void NGIEngine::lift_setButtonStatics(Scene *sc, int buttonId) {
 		}
 	}
 }
+
+namespace Fullpipe {
 
 // ---- Android: CLift ----
 
@@ -914,5 +920,7 @@ void Lift::startExitQueue() {
 	queue->addCommandToEnd(messageCommand("MSG_SET_SAVING"));
 	_scene->runQueue(queue, 2, false);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

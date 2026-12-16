@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc31Controller (cactus, pull switch) */
 class Sc31Controller : public FPController {
 public:
@@ -46,6 +48,8 @@ private:
 	AniObject *_plusMinus = nullptr; // +220: ANI_PLUSMINUS (copy 3)
 	int _chantTimer = 0; // +224: updates until the chanting starts again
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -49,6 +49,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CMessageQueue +56 (running command index) is not -1: the queue is running
@@ -935,5 +937,7 @@ void Sc29Controller::onRender(Common::Point scroll) {
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		g_ngi->arcadeInterface().render();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

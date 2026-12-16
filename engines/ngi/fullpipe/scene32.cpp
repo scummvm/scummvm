@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene32_initScene(Scene *sc) {
 	g_vars->scene32_flagIsWaving = false;
 	g_vars->scene32_flagNeedsStopping = false;
@@ -442,5 +444,7 @@ int sceneHandler32(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

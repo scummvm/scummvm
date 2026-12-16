@@ -32,10 +32,13 @@
 
 namespace NGI {
 
-class HyperText;
 class PictureObject;
-
 class GuiElement;
+
+namespace Fullpipe {
+
+class HyperText;
+
 class Task;
 
 // CFoil: a cover over a hint, scratched off with the pointer; a grid of 18 pixel pieces,
@@ -91,7 +94,7 @@ private:
 
 /** CNotebookController: SC_NOTEBOOK (0x2715), pushed over the game by CGame::PushScene */
 class Notebook : public ISceneController {
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 public:
 	enum Page { kPageTask = 0, kPageBuy = 1, kPageCatalog = 2 };
@@ -222,6 +225,8 @@ private:
 	const BitmapFont *_bookmarkFont = nullptr; // task_dlg_17.fnt (+56): the bookmark numbers
 	const BitmapFont *_bookmarkLabelFont = nullptr; // task_dlg_16.fnt (+60): the German bookmark label
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CIDList::FindId: 0 for an unknown name
@@ -333,5 +335,7 @@ void Help::show() {
 		}
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

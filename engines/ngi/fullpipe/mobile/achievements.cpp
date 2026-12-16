@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CIDList::FindId: 0 for an unknown name
@@ -460,5 +462,7 @@ void AchievementsManager::cheatAchievements(uint32 key) {
 			break;
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

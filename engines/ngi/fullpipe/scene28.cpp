@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene28_initScene(Scene *sc) {
 	g_vars->scene28_fliesArePresent = true;
 	g_vars->scene28_beardedDirection = true;
@@ -482,5 +484,7 @@ int sceneHandler28(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

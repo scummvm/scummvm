@@ -33,6 +33,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene07_initScene(Scene *sc) {
 	g_vars->scene07_lukeAnim = nullptr;
 	g_vars->scene07_lukePercent = 0;
@@ -174,5 +176,7 @@ int sceneHandler07(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -43,6 +43,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CInventoryController::CInventoryController
 InventoryController::InventoryController(int sceneId) : ISceneController(sceneId) {
 }
@@ -291,5 +293,7 @@ void InventoryController::onGuiEvent(const Common::String &id, const Common::Str
 			current->onGuiEvent(id, event);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene24_initScene(Scene *sc) {
 	g_vars->scene24_water = sc->findAniObjectByCopy(ANI_WATER24);
 	g_vars->scene24_jet = sc->findAniObjectByCopy(ANI_JET24);
@@ -123,5 +125,7 @@ int sceneHandler24(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -52,6 +52,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // constants of the compiled code, digits as in the decompile (the doubles are not the exact pi)
@@ -1030,5 +1032,7 @@ void Sc11Controller::updateScroll() {
 		}
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

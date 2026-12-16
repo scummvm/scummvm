@@ -31,9 +31,12 @@
 
 namespace NGI {
 
-class AchievementsManager;
 class BitmapFont;
 class PictureObject;
+
+namespace Fullpipe {
+
+class AchievementsManager;
 
 /** CAchievement (96 bytes), one entry of achievements.xml; field offsets as in the original */
 class Achievement {
@@ -162,6 +165,8 @@ public:
 
 	Common::Array<Achievement *> _achievements; // +8
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

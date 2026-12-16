@@ -49,6 +49,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 InventoryController *inventoryController() {
@@ -794,5 +796,7 @@ bool TutorialController::passMouseActions(float x, float y, int action) {
 	debugC(2, kDebugEvents, "TutorialController::passMouseActions(%g, %g, %d) = %d (%s, state %d)", x, y, action, pass, id.c_str(), _state);
 	return pass;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

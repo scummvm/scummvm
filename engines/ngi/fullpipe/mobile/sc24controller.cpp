@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc24Controller::CSc24Controller (1847B4)
 Sc24Controller::Sc24Controller(int sceneId) : FPController(sceneId) {
 	_heroCenterX = 0;
@@ -139,5 +141,7 @@ void Sc24Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

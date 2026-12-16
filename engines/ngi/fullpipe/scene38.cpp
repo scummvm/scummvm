@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene38_setBottleState(Scene *sc) {
 	Command *ex = sc->findMessageQueue(QU_SC38_SHOWBOTTLE_ONTABLE)->getCommandByIndex(0);
 
@@ -407,5 +409,7 @@ int sceneHandler38(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

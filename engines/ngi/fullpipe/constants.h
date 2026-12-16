@@ -24,6 +24,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // Common
 #define PIC_MNU_CONTINUE 28036
 #define GD_SC38_LIFT 23125
@@ -1812,6 +1814,8 @@ namespace NGI {
 #define PIC_SCD_FIN 5026
 #define PIC_SCD_SEL 734
 #define PIC_SCD_BGR 63224 // Android
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

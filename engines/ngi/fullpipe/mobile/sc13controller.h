@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc13Controller (guard, bridge, whirligig, gum) */
 class Sc13Controller : public FPController {
 public:
@@ -63,6 +65,8 @@ private:
 	AniObject *_bridge = nullptr; // +232: ANI_BRIDGE
 	bool _heroLeft = true; // +240: the hero is left of x 1022
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

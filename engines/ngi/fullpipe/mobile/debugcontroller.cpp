@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CDebugController::CDebugController (197A74)
 DebugController::DebugController(int sceneId) : ISceneController(sceneId) {
 }
@@ -72,5 +74,7 @@ bool DebugController::onMouseMove(uint32 id, float x, float y) {
 int DebugController::getCursorType(float x, float y) {
 	return getSelection(x, y) ? 1 : -1;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

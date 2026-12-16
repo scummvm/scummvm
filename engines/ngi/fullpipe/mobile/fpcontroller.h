@@ -33,6 +33,9 @@ namespace NGI {
 class AniObject;
 class BitmapFont;
 
+namespace Fullpipe {
+
+
 /** the key of the border map of CFPController */
 enum SideMove : uint32 {
 	kSideLeft = 0xFFFFFFFF,
@@ -239,6 +242,8 @@ void createSceneController(int sceneId);
 FPController &sceneController(Scene &scene);
 /** The controller of the scene (made at first use before 201509); not always an FPController */
 ISceneController &ensureSceneController(Scene &scene);
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

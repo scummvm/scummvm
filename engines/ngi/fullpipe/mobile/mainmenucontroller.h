@@ -32,6 +32,9 @@ namespace NGI {
 
 class VisibleObject;
 
+namespace Fullpipe {
+
+
 /** CMainMenu: the scene SC_MAINMENU; field offsets as in the original */
 class MainMenuController : public FPGuiController {
 public:
@@ -66,6 +69,8 @@ private:
 	Common::Array<int> _debugSequence; // +28: the debug grid objects pressed, in order
 	LanguageFlags _flags; // not in the original: the language choice below ACHIEVEMENTS (D6514, D6515)
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

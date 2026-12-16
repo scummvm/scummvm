@@ -49,6 +49,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 } // End of anonymous namespace
@@ -770,5 +772,7 @@ int Sc08Controller::getCursorType(float x, float y) {
 		return FPController::getCursorType(x, y);
 	return 4;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

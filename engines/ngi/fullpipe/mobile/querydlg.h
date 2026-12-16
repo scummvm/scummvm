@@ -28,6 +28,9 @@ namespace NGI {
 
 class PictureObject;
 
+namespace Fullpipe {
+
+
 // CQueryDlg (0x20 bytes, CFPGuiController), SC_YESNO: the yes/no question of the old save dialog.
 // Named QueryDlgController because the Windows dialog (modal.h) is a class of its own.
 class QueryDlgController : public FPGuiController {
@@ -53,6 +56,8 @@ private:
 	PictureObject *_cancel = nullptr; // +24
 	int _result = -1; // +28
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

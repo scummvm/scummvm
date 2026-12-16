@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CNoActionLogger::CNoActionLogger (158410)
 NoActionLogger::NoActionLogger() {
 }
@@ -61,5 +63,7 @@ void NoActionLogger::onUpdate(uint32 elapsed) {
 		// CFlurryEventManager::Event no_action (analytics, D43)
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

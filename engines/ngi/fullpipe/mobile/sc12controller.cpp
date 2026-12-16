@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc12Controller::CSc12Controller (1774E0)
 Sc12Controller::Sc12Controller(int sceneId) : FPController(sceneId), _flyPack(new FlyPack()) {
 }
@@ -124,5 +126,7 @@ void Sc12Controller::onUpdate(uint32 elapsed) {
 	}
 	_flyPack->onUpdate(elapsed);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

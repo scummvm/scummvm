@@ -43,6 +43,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 bool isNear(float value, float target) {
@@ -726,5 +728,7 @@ bool Sc23MiniController::onMouseLKeyUp(uint32 id, float x, float y) {
 	}
 	return true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

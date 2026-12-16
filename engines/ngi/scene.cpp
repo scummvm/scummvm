@@ -1722,12 +1722,12 @@ uint Scene::loadPictures() {
 		for (PictureObject *picture : _pictureObjects) {
 			size += picture->load();
 			if (_waitscreen)
-				callWaitScreen(getLoadingPercent());
+				Fullpipe::callWaitScreen(getLoadingPercent());
 		}
 		for (Selection *selection : _selections) {
 			size += selection->load();
 			if (_waitscreen)
-				callWaitScreen(getLoadingPercent());
+				Fullpipe::callWaitScreen(getLoadingPercent());
 		}
 	}
 	if (_guiManager)
@@ -1743,12 +1743,12 @@ uint Scene::unloadPictures() {
 	for (PictureObject *picture : _pictureObjects) {
 		size += picture->unload();
 		if (_waitscreen)
-			callWaitScreen(0);
+			Fullpipe::callWaitScreen(0);
 	}
 	for (Selection *selection : _selections) {
 		size += selection->unload();
 		if (_waitscreen)
-			callWaitScreen(0);
+			Fullpipe::callWaitScreen(0);
 	}
 	return size;
 }
@@ -1759,7 +1759,7 @@ uint Scene::loadAnis() {
 	for (AniObject *ani : _aniObjects) {
 		size += ani->load();
 		if (_waitscreen)
-			callWaitScreen(getLoadingPercent());
+			Fullpipe::callWaitScreen(getLoadingPercent());
 	}
 	return size;
 }
@@ -1770,7 +1770,7 @@ uint Scene::unloadAnis() {
 	for (AniObject *ani : _aniObjects) {
 		size += ani->unload();
 		if (_waitscreen)
-			callWaitScreen(0);
+			Fullpipe::callWaitScreen(0);
 	}
 	return size;
 }
@@ -1793,7 +1793,7 @@ uint Scene::loadRoamings(bool all) {
 			size += object->load();
 			debugC(4, kDebugLoading, "LoadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 			if (_waitscreen && all)
-				callWaitScreen(getLoadingPercent());
+				Fullpipe::callWaitScreen(getLoadingPercent());
 		}
 	}
 	return size;
@@ -1807,7 +1807,7 @@ uint Scene::unloadRoamings(bool all) {
 			size += object->unload();
 			debugC(4, kDebugLoading, "UnloadRoamings, id = %s", g_ngi->gameIdToStr(object->_id).c_str());
 			if (_waitscreen)
-				callWaitScreen(0);
+				Fullpipe::callWaitScreen(0);
 		}
 	}
 	return size;
@@ -2775,7 +2775,7 @@ void Scene::setXmlData(const XmlNode &node) {
 // CScene::CleanXml (121770)
 void Scene::cleanXml() {
 	if (!_xmlDocument) {
-		warnOnce("CScene::CleanXml: the scene has no document");
+		Fullpipe::warnOnce("CScene::CleanXml: the scene has no document");
 		return;
 	}
 

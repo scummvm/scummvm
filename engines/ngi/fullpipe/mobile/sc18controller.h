@@ -31,6 +31,9 @@ namespace NGI {
 class PictureObject;
 class XmlNode;
 
+namespace Fullpipe {
+
+
 /** CSc18Controller (the big wheel with the swings; CSc19Controller is the other side of it) */
 class Sc18Controller : public FPController {
 public:
@@ -161,6 +164,8 @@ protected:
 	State _state; // +348
 	bool _closeUpsell = false; // +420
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

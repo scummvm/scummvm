@@ -33,6 +33,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CHintManager::CHintManager
 HintManager::HintManager() {
 }
@@ -201,5 +203,7 @@ void HintManager::setHideCondition(Scene *scene, int num) {
 	if (_hints[scene->_sceneId][num]._time >= 0)
 		_hints[scene->_sceneId][num]._hideCondition = true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

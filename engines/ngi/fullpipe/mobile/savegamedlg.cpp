@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSaveGameDlg::CSaveGameDlg (19A9A0)
 SaveGameDlgController::SaveGameDlgController(int sceneId) : FPGuiController(sceneId) {
 }
@@ -286,5 +288,7 @@ void SaveGameDlgController::onRender(Common::Point scroll) {
 			_okL->render(Common::Point());
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

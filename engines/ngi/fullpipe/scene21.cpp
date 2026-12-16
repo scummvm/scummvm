@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene21_initScene(Scene *sc) {
 	Scene *oldsc = g_ngi->_currentScene;
 
@@ -147,5 +149,7 @@ int sceneHandler21(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

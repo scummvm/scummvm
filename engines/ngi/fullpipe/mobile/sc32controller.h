@@ -29,8 +29,11 @@
 
 namespace NGI {
 
-/** CSc32Controller (lift, cactus, ladder) */
 class XmlNode;
+
+namespace Fullpipe {
+
+/** CSc32Controller (lift, cactus, ladder) */
 
 class Sc32Controller : public FPController {
 public:
@@ -77,6 +80,8 @@ private:
 	int _timer = 0; // +248: ms until the cube is tried
 	Common::ScopedPtr<Highlight> _highlight; // +252: PIC_KADKA_SEL
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

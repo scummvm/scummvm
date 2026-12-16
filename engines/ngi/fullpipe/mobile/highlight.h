@@ -29,6 +29,9 @@ namespace NGI {
 class PictureObject;
 class Scene;
 
+namespace Fullpipe {
+
+
 /** CHighlight: a picture that blinks while something can be taken */
 class Highlight {
 public:
@@ -40,6 +43,8 @@ private:
 	int _time = 0; // +0: counts down from 200 ms
 	PictureObject *_picture = nullptr; // +4
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

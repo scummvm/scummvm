@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc02Controller: tutorials, VisitScene, margins and helpers */
 class Sc02Controller : public FPController {
 public:
@@ -67,6 +69,8 @@ private:
 	bool _eggInteracting = false;
 };
 
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

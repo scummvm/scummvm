@@ -750,7 +750,7 @@ void runLoadDump(const Common::String &dirArg, bool clean) {
 			written++;
 	}
 	// the splash scene of the start (CGame::CreateSplashScreen), made here when the run skipped it
-	const bool madeSplash = !g_ngi->_splashScreen && createSplashScreen();
+	const bool madeSplash = !g_ngi->_splashScreen && Fullpipe::createSplashScreen();
 	if (g_ngi->_splashScreen) {
 		dump.line("dumpload 1");
 		dump.dumpScene(*g_ngi->_splashScreen, "splash.xml");

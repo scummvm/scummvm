@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CUpsellController::CUpsellController (19D38C)
 UpsellController::UpsellController(int sceneId) : FPGuiController(sceneId) {
 }
@@ -112,5 +114,7 @@ void UpsellController::onKeyUp(uint32 key) {
 bool UpsellController::onMouseLKeyUp(uint32 id, float x, float y) {
 	return true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -46,6 +46,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc01Controller::CSc01Controller (162484)
 Sc01Controller::Sc01Controller(int sceneId) : FPController(sceneId), _tutorial("TUTORIAL_FIRST") {
 }
@@ -261,5 +263,7 @@ void Sc01Controller::onRender(Common::Point scroll) {
 	FPController::onRender(scroll);
 }
 
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

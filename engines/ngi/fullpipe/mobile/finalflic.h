@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CFinalFlic (0x10 bytes, CSingleton): a fade of the finale; nothing creates it, so no owner */
 class FinalFlic {
 public:
@@ -45,6 +47,8 @@ public:
 	int _flags = 0; // +8
 	int _alpha = 255; // +12
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

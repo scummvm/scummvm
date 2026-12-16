@@ -29,8 +29,11 @@ namespace NGI {
 class AniObject;
 class BitmapFont;
 class Command;
-struct LogicState;
 class MessageQueue;
+
+namespace Fullpipe {
+
+struct LogicState;
 
 /** CSc03Controller: the egg eater */
 class Sc03Controller : public FPController {
@@ -89,6 +92,8 @@ private:
 	/** CStateManager::GetObjStatePtr("Проглоченные яйца") and GetLogicStatePtr of the three eggs */
 	void findEggStates();
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

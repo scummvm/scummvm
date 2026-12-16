@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void FlyPack::init(GameVar *var) {
 	_idlePoints.clear();
 	_flies.clear();
@@ -467,5 +469,7 @@ void FlyPack::deleteAllFliesAndroid() {
 	g_ngi->stopAllSoundInstances(SND_CMN_060);
 }
 
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

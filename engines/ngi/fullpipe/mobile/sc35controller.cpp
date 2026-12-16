@@ -40,6 +40,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // n * lrand48() / 0x7FFFFFFF as the original, for a value that was drawn earlier
@@ -285,5 +287,7 @@ void Sc35Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

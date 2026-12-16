@@ -35,6 +35,9 @@ class GuiElement;
 class GuiProgressBar;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CArcadeInterface: the row of icons (lives, hits, balls) and the skip button of an arcade */
 class ArcadeInterface : public GObject {
 public:
@@ -61,7 +64,7 @@ public:
 	void cleanProgress();
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	typedef Common::HashMap<int, float> TimeMap;
 
@@ -90,6 +93,8 @@ private:
 	TimeMap _progress; // the milliseconds spent in an arcade (by the id of its scene)
 	TimeMap _limits; // the milliseconds until it can be skipped
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

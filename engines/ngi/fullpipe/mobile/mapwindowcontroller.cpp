@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CGame::SetScene(sceneId, entranceId)
@@ -647,5 +649,7 @@ bool MapWindowController::onMouseMove(uint32 id, float x, float y) {
 	_pointerMoved = id != 0;
 	return true; // the original returns the address of the flag
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

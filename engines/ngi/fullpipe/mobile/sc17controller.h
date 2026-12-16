@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc17Controller (usher's hand, sugar, bottle, fly) */
 class Sc17Controller : public FPController {
 public:
@@ -66,6 +68,8 @@ private:
 	int _flyState = 1; // +244: the state "Муха_17" (1 .. 3)
 	bool _flyPending = false; // +248: the fly has to start when the timer is over
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

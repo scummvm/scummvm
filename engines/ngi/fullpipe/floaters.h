@@ -34,6 +34,9 @@ class Scene;
 class ReactPolygonal;
 class XmlNode;
 
+namespace Fullpipe {
+
+
 struct FloaterArray1 {
 	float x;
 	float y;
@@ -83,6 +86,8 @@ private:
 	void onUpdateAndroid(uint32 elapsed);
 	void deleteAllFliesAndroid();
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

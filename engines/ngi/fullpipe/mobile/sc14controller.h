@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc14Controller (arcade: the hero drags back, lets go and kicks the grandma's ball) */
 class Sc14Controller : public FPController {
 public:
@@ -76,7 +78,7 @@ public:
 	void countBallFlight(uint32 elapsed);
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	/** CSc14Controller::ReadSettingsXml: data/sc_14_settings.xml (delays, kick range, ball speed) */
 	void readSettingsXml();
@@ -118,6 +120,8 @@ private:
 	float _dragCursorX = 0; // +340: where the cursor was when the hero was taken
 	float _dragCursorY = 0; // +344
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

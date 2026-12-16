@@ -31,6 +31,9 @@ namespace NGI {
 class VisibleObject;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 // CMapWindow (CFPGuiController): the SC_MAP controller, the world map
 // Named MapWindowController because the Windows map (modal.h) is a class of its own
 class MapWindowController : public FPGuiController {
@@ -99,6 +102,8 @@ private:
 	bool _multiTouch = false; // +80: more than one finger went down, the touch is not a tap
 	bool _pointerMoved = false; // +81: OnMouseMove with an id other than 0, no dragging
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

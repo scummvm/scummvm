@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 const int kPicPassive = 23154; // PIC_ARC_PASSIVE
@@ -249,5 +251,7 @@ void ArcadeInterface::cleanProgress() {
 	_progress.clear();
 	_arcadeSceneId = 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void sceneIntro_initMan(Scene &scene) {
 	g_vars->sceneIntro_aniin1man = scene.findAniObjectByCopy(ANI_IN1MAN);
 	g_vars->sceneIntro_needSleep = true;
@@ -120,5 +122,7 @@ int sceneHandlerIntro(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

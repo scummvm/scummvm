@@ -33,6 +33,9 @@ namespace NGI {
 class PictureObject;
 struct BehaviorMove;
 
+namespace Fullpipe {
+
+
 /** CSc06Controller: the arcade of scene 6 */
 class Sc06Controller : public FPController {
 public:
@@ -82,7 +85,7 @@ public:
 	void readSettingsXml();
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	/** +216: the next tutorial of the scene */
 	Common::String _tutorial;
@@ -131,6 +134,8 @@ private:
 	float _arrowX = 0; // +392: the center of the arrow when OnShow put it in place
 	float _arrowY = 0; // +396
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

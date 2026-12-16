@@ -38,6 +38,9 @@ class Interact;
 class ObjectIdList;
 class Scene;
 
+namespace Fullpipe {
+
+
 /** CTrembleItem: the shaking effect of one object (an ANI_TREMBLE_EFFECT copy over it) */
 class TrembleItem {
 public:
@@ -101,6 +104,8 @@ private:
 	bool checkObject(VisibleObject *object, int sceneId) const;
 	void repopulateItems();
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

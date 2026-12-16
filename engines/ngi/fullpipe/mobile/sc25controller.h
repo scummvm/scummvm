@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc25Controller (pool, board, beardeds) */
 class Sc25Controller : public FPController {
 public:
@@ -74,6 +76,8 @@ private:
 	bool _beardedsActive = false; // +244
 	int _beardedTimer = 0; // +248
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

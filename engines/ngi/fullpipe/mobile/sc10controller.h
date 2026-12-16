@@ -31,6 +31,9 @@ namespace NGI {
 
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSc10Controller (lift, gum of the blower) */
 class Sc10Controller : public FPController {
 public:
@@ -61,6 +64,8 @@ private:
 	PictureObject *_ladder = nullptr; // +232: PIC_SC10_LADDER
 	Common::ScopedPtr<Highlight> _highlight; // +236: PIC_GUM_SEL
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

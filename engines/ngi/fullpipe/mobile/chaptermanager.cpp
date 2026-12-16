@@ -44,6 +44,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CChapter::Init (1480BC): always answers 1
 void Chapter::init(const XmlNode &node) {
 	_id = node.attrStr("id", "");
@@ -225,5 +227,7 @@ void ChapterManager::syncGame(Common::Serializer &s) {
 	for (Chapter *chapter : _chapters)
 		chapter->syncGame(s);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

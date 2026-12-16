@@ -29,6 +29,9 @@ namespace NGI {
 
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSplashScreen (scene 2, size 0x194): the logos and the progress bar of the start */
 class SplashScreen : public Scene {
 public:
@@ -92,6 +95,8 @@ bool createSplashScreen(XmlNode *document);
 
 /** CGame::Run for the splash: the start sequence, until the game starts (or the engine quits) */
 Common::Error runSplash();
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

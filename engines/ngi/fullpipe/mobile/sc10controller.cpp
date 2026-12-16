@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc10Controller::CSc10Controller (1739A0)
 Sc10Controller::Sc10Controller(int sceneId) : FPController(sceneId) {
 }
@@ -184,5 +186,7 @@ void Sc10Controller::onUpdate(uint32 elapsed) {
 void Sc10Controller::onRender(Common::Point scroll) {
 	FPController::onRender(scroll);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

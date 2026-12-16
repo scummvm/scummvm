@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc17Controller::CSc17Controller (17CBE8)
 Sc17Controller::Sc17Controller(int sceneId) : FPController(sceneId), _tutorial("PREV_EXTRA_TUTORIAL_SEE_HIGHLIGHT"), _flyPack(new FlyPack()) {
 }
@@ -260,5 +262,7 @@ void Sc17Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

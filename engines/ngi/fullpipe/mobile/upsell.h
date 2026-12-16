@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CUpsellController (0x14 bytes, CFPGuiController), SC_UPSELL: the offer of the full version.
 class UpsellController : public FPGuiController {
 public:
@@ -43,6 +45,8 @@ public:
 private:
 	bool _close = false; // +16: the dialog pops itself at the next update
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

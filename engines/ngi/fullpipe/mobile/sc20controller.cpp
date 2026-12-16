@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // n * lrand48() / 0x7FFFFFFF as the original, for a value that was drawn earlier
@@ -156,5 +158,7 @@ void Sc20Controller::onMessage(const Common::String &message, const Common::Stri
 	else
 		FPController::onMessage(message, param, queue);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

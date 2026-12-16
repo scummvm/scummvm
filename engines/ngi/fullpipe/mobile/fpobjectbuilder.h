@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CFPObjectBuilder (149140): the OLDANI objects and the motion controller of the scene */
 class FPObjectBuilder : public ObjectBuilder {
 public:
@@ -38,6 +40,8 @@ public:
 	/** CFPObjectBuilder::CleanXml (149688): the OLDANI nodes put their objects back */
 	void cleanXml(const XmlNode &node) override;
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

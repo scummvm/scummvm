@@ -48,6 +48,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc34Controller::CSc34Controller (192798)
 Sc34Controller::Sc34Controller(int sceneId) : FPController(sceneId), _flyPack(new FlyPack()) {
 }
@@ -464,5 +466,7 @@ void Sc34Controller::getXmlData(Common::String &text) {
 void Sc34Controller::setXmlData(const XmlNode &node) {
 	_climbed = node.attrBool("climbed", false);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -42,6 +42,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 bool isNear(float value, float target) {
@@ -618,5 +620,7 @@ void Sc25Controller::updateScroll() {
 	_smooth = started;
 	FPController::updateScroll();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

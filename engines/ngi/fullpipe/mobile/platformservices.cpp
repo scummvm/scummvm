@@ -32,6 +32,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 bool platformQuery(const char *name) {
 	warnOnce(Common::String::format("%s: the platform services of the Android application are not ported", name).c_str());
 	return false;
@@ -58,5 +60,7 @@ void showNotImplemented(const char *feature) {
 		scene->_guiManager->deselectAll();
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

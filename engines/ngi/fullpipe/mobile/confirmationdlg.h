@@ -31,6 +31,9 @@ namespace NGI {
 
 class BitmapFont;
 
+namespace Fullpipe {
+
+
 /** CConfirmationDlg (0x2C bytes): SC_CONFIRMATION, the yes/no question of the main menu */
 class ConfirmationDlg : public FPGuiController {
 public:
@@ -62,6 +65,8 @@ private:
 	const BitmapFont *_font = nullptr; // +36
 	int _mode = 0; // +40
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

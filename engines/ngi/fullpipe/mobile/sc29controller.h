@@ -31,6 +31,9 @@ namespace NGI {
 
 class GuiElement;
 
+namespace Fullpipe {
+
+
 /** CSc29Controller: the porter arcade (jump or bend under the shells, bearded men walk in) */
 class Sc29Controller : public FPController {
 public:
@@ -123,6 +126,8 @@ private:
 	Common::Array<Bearded> _bearders; // +336
 	MessageQueue *_hitQueue = nullptr; // +348: the queue of the hit hero, until MSG_SC29_STOP_HITQUEUE
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

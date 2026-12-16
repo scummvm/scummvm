@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 struct Hanger {
 	AniObject *ani;
 	int field_4;
@@ -595,5 +597,7 @@ int sceneHandler09(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

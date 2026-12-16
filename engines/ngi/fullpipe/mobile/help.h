@@ -41,6 +41,9 @@ class Interact;
 class Scene;
 class XmlNode;
 
+namespace Fullpipe {
+
+
 /** CHelpItem (40 bytes), one HELP of help.xml: a bubble picture of SC_HELP */
 class HelpItem {
 public:
@@ -135,6 +138,8 @@ private:
 	Common::Array<HelpItem *> _items; // +12
 	uint32 _chapter = 0; // +24
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

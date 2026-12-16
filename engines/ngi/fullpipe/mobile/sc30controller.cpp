@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // the hit region of the pipe picture that the leg uncovers (left 80, top 40, right 95, bottom -40)
@@ -151,5 +153,7 @@ void Sc30Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

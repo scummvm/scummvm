@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene20_setExits(Scene *sc) {
 	int thingpar;
 
@@ -153,5 +155,7 @@ int sceneHandler20(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

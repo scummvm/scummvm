@@ -30,6 +30,9 @@ class BitmapFont;
 class GuiElement;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSc11Controller: the swing arcade; field offsets as in the original */
 class Sc11Controller : public FPController {
 public:
@@ -86,7 +89,7 @@ public:
 	void readSettingsXml();
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	/** The part of OnShow that decides the next tutorial */
 	void setArcadeTutorial();
@@ -130,6 +133,8 @@ private:
 	uint32 _swingTimer = 0; // +364: the milliseconds of the physics (a step every 60)
 	const BitmapFont *_font = nullptr; // +368: "dbg.xml", never used
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -27,6 +27,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CFPGuiController::CFPGuiController (151578): ISceneController, +12 is 0
 FPGuiController::FPGuiController(int sceneId) : ISceneController(sceneId) {
 }
@@ -63,5 +65,7 @@ void FPGuiController::onKeyUp(uint32 key) {
 		g_ngi->popScene();
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

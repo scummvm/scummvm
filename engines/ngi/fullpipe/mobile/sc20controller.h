@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc20Controller (grandma, stool, flies) */
 class Sc20Controller : public FPController {
 public:
@@ -49,6 +51,8 @@ private:
 	Common::ScopedPtr<FlyPack> _flyPack; // +224
 	int _flyTimer = 0; // +228: the milliseconds until the next fly
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

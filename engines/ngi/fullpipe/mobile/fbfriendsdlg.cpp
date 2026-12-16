@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 bool FBFriendsDlgController::_confirmUnlock = false;
 int FBFriendsDlgController::_timerShowingFriends = -1;
 
@@ -209,5 +211,7 @@ bool FBFriendsDlgController::onMouseLKeyUp(uint32 id, float x, float y) {
 		showNotImplemented("Facebook invite (PP_FB_SendInvite)");
 	return true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

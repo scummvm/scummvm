@@ -48,6 +48,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CMessageQueue copy ctor + SetObjectCopy + CScene::RunQueue(queue, 4, 0), for this ball copy
@@ -1068,5 +1070,7 @@ void Sc06Controller::onMessage(const Common::String &message, const Common::Stri
 		grit->setCurFrame(7, true);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

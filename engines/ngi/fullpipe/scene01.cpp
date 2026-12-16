@@ -38,6 +38,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene01_fixEntrance() {
 	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES")->getSubVarByName("SAVEGAME");
 	if (var->getSubVarAsInt("Entrance") == TrubaLeft)
@@ -119,5 +121,7 @@ int sceneHandler01(Command *cmd) {
 
 	return res;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

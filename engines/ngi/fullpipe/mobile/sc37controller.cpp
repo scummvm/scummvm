@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // the ring is closed (or closing)
@@ -236,5 +238,7 @@ void Sc37Controller::updateScroll() {
 		FPController::updateScroll();
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

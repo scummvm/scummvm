@@ -31,10 +31,13 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+class SplashScreenController;
+} // End of namespace Fullpipe
+
 #define NGI_SAVEGAME_VERSION 4
 
 class SceneTag;
-class SplashScreenController;
 class MctlCompound;
 class CursorController;
 class InteractionController;
@@ -95,7 +98,7 @@ class GameLoader : public CObject {
 	/** The steps of CGame::Create and of the splash controller */
 	Common::Error openProject(const Common::Path &projectPath, int &width, int &height);
 	Common::Error createContent();
-	Common::Error createControllers(SplashScreenController *splash);
+	Common::Error createControllers(Fullpipe::SplashScreenController *splash);
 	/** CGame::OnShow (FCE28), called by createControllers */
 	Common::Error onShow();
 	bool setScene(int sceneId, int entranceId);

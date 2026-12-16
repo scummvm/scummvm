@@ -45,6 +45,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc02Controller::CSc02Controller (162E38): the tutorial stays empty until OnShow or CleanXml
 Sc02Controller::Sc02Controller(int sceneId) : FPController(sceneId), _flyPack(new FlyPack()) {
 }
@@ -223,5 +225,7 @@ void Sc02Controller::checkTutorial() {
 	if (previous != _tutorial)
 		checkTutorial();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

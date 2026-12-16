@@ -452,17 +452,17 @@ Common::String toGameEncoding(const Common::String &utf8) {
 
 // dialog=friends,fake: two friends for CSettings::m_friends, made through GetXmlData and SetXmlData
 void addFakeFriends() {
-	Common::Array<Friend *> &friends = settingsFriends();
+	Common::Array<Fullpipe::Friend *> &friends = Fullpipe::settingsFriends();
 	if (!friends.empty())
 		return;
 
 	const char *names[] = { "Anna", "Boris" };
 	for (int i = 0; i < 2; i++) {
-		Friend original(names[i], Common::String::format("id%d", i + 1), Common::String::format("http://example.invalid/%d.png", i + 1));
+		Fullpipe::Friend original(names[i], Common::String::format("id%d", i + 1), Common::String::format("http://example.invalid/%d.png", i + 1));
 		Common::String text = "<?xml version=\"1.0\"?>";
 		original.getXmlData(text);
 		XmlNode *document = parseXmlDocument(text, "friend");
-		Friend *person = new Friend();
+		Fullpipe::Friend *person = new Fullpipe::Friend();
 		if (document)
 			person->setXmlData((*document)["FB_FRIEND"]);
 		delete document;
@@ -526,8 +526,8 @@ void runSetup() {
 			// status=1: the story state as the notebook and the inventory hold it
 			Common::String tasks;
 			for (uint i = 0; i < g_ngi->_taskManager->getNumTasks(); i++) {
-				const Task *task = g_ngi->_taskManager->getTask(i);
-				if (task->getState() != Task::kStateInactive)
+				const Fullpipe::Task *task = g_ngi->_taskManager->getTask(i);
+				if (task->getState() != Fullpipe::Task::kStateInactive)
 					tasks += Common::String::format(" %s:%d", task->_id.c_str(), task->getState());
 			}
 			debugC(1, kDebugInfo, "INFO t %u STATUS chapter %d bonuses %d items %d tasks%s", g_system->getMillis(), g_ngi->_chapterManager->getActiveChapter(),
@@ -537,7 +537,7 @@ void runSetup() {
 			g_ngi->_inventory->addItem(value, 1);
 		} else if (key == "task") {
 			// task=ID: its chapter becomes the active one (a scene boot has none) and the task is activated
-			Task *task = g_ngi->_taskManager->findTask(value);
+			Fullpipe::Task *task = g_ngi->_taskManager->findTask(value);
 			warning("TESTMODE: task %s%s", value.c_str(), task ? "" : " is unknown");
 			if (task) {
 				g_ngi->_chapterManager->setActiveChapter(task->_enableChapter);
@@ -548,30 +548,30 @@ void runSetup() {
 			g_ngi->_taskManager->setBonuses(atoi(value.c_str()));
 		} else if (key == "purchase") {
 			// purchase=N: product N (1 ... 3) is bought, the notebook applies it at its next update
-			static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->onPurchaseCompleted(g_ngi->settings().getAdditionalUnlockId(atoi(value.c_str())), false);
+			static_cast<Fullpipe::Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->onPurchaseCompleted(g_ngi->settings().getAdditionalUnlockId(atoi(value.c_str())), false);
 		} else if (key == "achievements") {
 			// achievements=N[,all]: the first N achievements are reached, the list is pushed (,all: all)
 			const int comma = value.findFirstOf(',');
 			const uint count = atoi(value.c_str());
-			Common::Array<Achievement *> &all = g_ngi->_achievementsManager->_achievements;
+			Common::Array<Fullpipe::Achievement *> &all = g_ngi->_achievementsManager->_achievements;
 			for (uint i = 0; i < count && i < all.size(); i++)
-				all[i]->_state = Achievement::kReached;
+				all[i]->_state = Fullpipe::Achievement::kReached;
 			warning("TESTMODE: %u achievements are reached", count);
 			g_ngi->pushScene(SC_ACHIEVEMENTS);
 			if (comma != (int)Common::String::npos && value.substr(comma + 1) == "all")
-				static_cast<AchievementsController *>(g_ngi->findScene(SC_ACHIEVEMENTS)->_controller.get())->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "unpress");
+				static_cast<Fullpipe::AchievementsController *>(g_ngi->findScene(SC_ACHIEVEMENTS)->_controller.get())->onGuiEvent("BTN_SC_ACHIEVEMENTS_SHOW_ALL", "unpress");
 		} else if (key == "achievement") {
 			// achievement=N[,reached|fb]: the card of the N-th achievement is pushed, as the list does
 			const int comma = value.findFirstOf(',');
 			const Common::String how = comma == (int)Common::String::npos ? Common::String() : value.substr(comma + 1);
 			const uint index = atoi(value.c_str());
 			if (index < g_ngi->_achievementsManager->_achievements.size()) {
-				Achievement *achievement = g_ngi->_achievementsManager->_achievements[index];
+				Fullpipe::Achievement *achievement = g_ngi->_achievementsManager->_achievements[index];
 				if (how == "reached" || how == "fb")
-					achievement->_state = Achievement::kReached;
+					achievement->_state = Fullpipe::Achievement::kReached;
 				achievement->_isFB = how == "fb";
 				warning("TESTMODE: achievement %u (%s) %s", index, achievement->_id.c_str(), how.empty() ? "not reached" : how.c_str());
-				static_cast<AchievementController *>(g_ngi->findScene(SC_ACHIEVEMENT)->_controller.get())->setAchievement(achievement);
+				static_cast<Fullpipe::AchievementController *>(g_ngi->findScene(SC_ACHIEVEMENT)->_controller.get())->setAchievement(achievement);
 				g_ngi->pushScene(SC_ACHIEVEMENT);
 			}
 		} else if (key == "dialog") {
@@ -595,13 +595,13 @@ void runSetup() {
 			} else if (name == "friends") {
 				if (option == "fake")
 					addFakeFriends();
-				FBFriendsDlgController::_confirmUnlock = confirm;
+				Fullpipe::FBFriendsDlgController::_confirmUnlock = confirm;
 				g_ngi->pushScene(SC_FB_FRIENDS);
 			}
 		} else if (key == "restart") {
 			// restart=1: CMainMenu::RestartGame, the new game of the menu
 			warning("TESTMODE: the game restarts");
-			static_cast<MainMenuController *>(g_ngi->findScene(SC_MAINMENU)->_controller.get())->restartGame();
+			static_cast<Fullpipe::MainMenuController *>(g_ngi->findScene(SC_MAINMENU)->_controller.get())->restartGame();
 		} else if (key == "scroll") {
 			int x = 0;
 			int y = 0;
@@ -702,7 +702,7 @@ bool loadSceneXmlFile(Scene &scene, const Common::String &path) {
 		return false;
 	// the test scene has no controller: the builder of CFPController stands in for it
 	if (!scene._objectBuilder)
-		scene.setObjectBuilder(new FPObjectBuilder(&scene));
+		scene.setObjectBuilder(new Fullpipe::FPObjectBuilder(&scene));
 	scene.initFromDocument();
 	return true;
 }
@@ -1125,7 +1125,7 @@ void testmode_update(uint32 elapsed) {
 	}
 
 	if (g_setupDone && g_nextLadderStep < ladderSteps().size() && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
-		Sc04Controller &controller = static_cast<Sc04Controller &>(sceneController(*g_ngi->_currentScene));
+		Fullpipe::Sc04Controller &controller = static_cast<Fullpipe::Sc04Controller &>(Fullpipe::sceneController(*g_ngi->_currentScene));
 		// the delay runs while the hero stands on the ladder without a queue
 		if (controller.testLadderReady()) {
 			g_ladderTimer += elapsed;
@@ -1139,7 +1139,7 @@ void testmode_update(uint32 elapsed) {
 	}
 
 	if (g_setupDone && g_plankJump != kNoPlankJump && g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == SC_4) {
-		Sc04Controller &controller = static_cast<Sc04Controller &>(sceneController(*g_ngi->_currentScene));
+		Fullpipe::Sc04Controller &controller = static_cast<Fullpipe::Sc04Controller &>(Fullpipe::sceneController(*g_ngi->_currentScene));
 		controller._testShootX = g_shootX;
 		if (controller.testPlankJump(g_plankJump))
 			warning("TESTMODE: plank jump");

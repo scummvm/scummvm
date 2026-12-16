@@ -31,6 +31,9 @@ namespace NGI {
 
 class Command;
 
+namespace Fullpipe {
+
+
 /** CHyperText (0x18 bytes): a text whose [command] words are links, printed with the red font */
 class HyperText {
 public:
@@ -61,6 +64,8 @@ private:
 	const BitmapFont *_font; // +16
 	const BitmapFont *_redFont; // +20
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

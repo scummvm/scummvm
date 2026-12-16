@@ -38,6 +38,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc21Controller::CSc21Controller (180D38)
 Sc21Controller::Sc21Controller(int sceneId) : FPController(sceneId) {
 }
@@ -151,5 +153,7 @@ void Sc21Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

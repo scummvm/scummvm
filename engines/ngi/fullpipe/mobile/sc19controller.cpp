@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc19Controller::CSc19Controller (17FFE8)
 Sc19Controller::Sc19Controller(int sceneId) : Sc18Controller(sceneId) {
 }
@@ -106,5 +108,7 @@ void Sc19Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

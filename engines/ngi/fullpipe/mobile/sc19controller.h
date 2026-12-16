@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc19Controller: the other side of the big wheel */
 class Sc19Controller : public Sc18Controller {
 public:
@@ -39,6 +41,8 @@ public:
 	bool onMouseLKeyUp(uint32 id, float x, float y) override;
 	void onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) override;
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

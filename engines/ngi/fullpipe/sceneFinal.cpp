@@ -38,6 +38,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void sceneFinal_initScene() {
 	g_ngi->_gameLoader->loadScene(SC_FINAL2);
 	g_ngi->findScene(SC_FINAL2)->setPictureObjectsFlag4();
@@ -183,5 +185,7 @@ int sceneHandlerFinal(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

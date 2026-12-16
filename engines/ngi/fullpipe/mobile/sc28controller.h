@@ -33,6 +33,9 @@ namespace NGI {
 class Interact;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSc28Controller (lift cabins, flies) */
 class Sc28Controller : public FPController {
 public:
@@ -77,6 +80,8 @@ private:
 	int _timerLimit = 2000; // +248: the queue QU_SC28_LIFT0_FINISH runs when the timer reaches it
 	Common::ScopedPtr<Highlight> _highlight; // +252: PIC_POT_SEL
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

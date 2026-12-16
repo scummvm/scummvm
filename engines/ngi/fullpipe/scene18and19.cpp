@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 struct Swinger {
 	AniObject *ani;
 	int sfield_4;
@@ -934,5 +936,7 @@ int sceneHandler19(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

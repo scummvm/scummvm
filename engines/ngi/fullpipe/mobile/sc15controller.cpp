@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc15Controller::CSc15Controller (17AF6C)
 Sc15Controller::Sc15Controller(int sceneId) : FPController(sceneId) {
 	_heroCenterX = 0;
@@ -177,5 +179,7 @@ void Sc15Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

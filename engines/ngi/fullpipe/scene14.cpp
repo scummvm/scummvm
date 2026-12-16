@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene14_initScene(Scene *sc) {
 	g_vars->scene14_grandma = sc->findAniObjectByCopy(ANI_GRANDMA);
 	g_vars->scene14_sceneDeltaX = 200;
@@ -845,5 +847,7 @@ int sceneHandler14(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

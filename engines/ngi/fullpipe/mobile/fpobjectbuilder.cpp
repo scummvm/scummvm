@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CFPObjectBuilder::CreateObjects (1495D4)
 void FPObjectBuilder::createObjects(const XmlNode &node) {
 	for (uint i = 0; i < node.childCount(); i++) {
@@ -61,5 +63,7 @@ void FPObjectBuilder::cleanXml(const XmlNode &node) {
 			ani->setXmlData(node[i]);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

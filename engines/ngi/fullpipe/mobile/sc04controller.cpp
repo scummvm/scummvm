@@ -51,6 +51,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // the table of the phases of the speaker (dword_2D5118): six phases per row, -1 ends a row
@@ -1784,5 +1786,7 @@ bool Sc04Controller::onMouseLKeyUp(uint32 id, float x, float y) {
 void Sc04Controller::skipArcade() {
 	skipArcadeController();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

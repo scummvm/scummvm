@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 struct LogicState;
 
 // CSc09Controller: the arcade of scene 9
@@ -77,7 +79,7 @@ public:
 	void doStartShoot();
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	/** VISUNCHIK (24 bytes in the original): the animation and swing of a hanger */
 	struct Visunchik {
@@ -120,6 +122,8 @@ private:
 	int _shootIdle = 0; // +392: ms the hero stands in the shooting pose, 10000 stops the shooting
 	bool _arcadeStarted = false; // +396: the arcade was started (the analytics events of the original)
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

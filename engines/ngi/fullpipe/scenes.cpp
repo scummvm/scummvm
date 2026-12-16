@@ -49,6 +49,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 Vars::Vars() {
 	sceneIntro_aniin1man = nullptr;
 	sceneIntro_needSleep = true;
@@ -507,6 +509,8 @@ static int scenesD[] = {
 	PIC_SCD_31, PIC_SCD_32, PIC_SCD_33, PIC_SCD_34, PIC_SCD_35, PIC_SCD_36, PIC_SCD_37, PIC_SCD_38, PIC_SCD_FIN, 0
 };
 
+} // End of namespace Fullpipe
+
 int NGIEngine::convertScene(int scene) {
 	if (!scene || scene >= SC_1)
 		return scene;
@@ -514,20 +518,20 @@ int NGIEngine::convertScene(int scene) {
 	if (scene < 1 || scene > 40)
 		return SC_1;
 
-	return scenes[scene - 1];
+	return Fullpipe::scenes[scene - 1];
 }
 
 int NGIEngine::getSceneEntrance(int scene) {
 	for (int i = 0; i < 40; i++)
-		if (scenes[i] == scene)
-			return scenesD[i];
+		if (Fullpipe::scenes[i] == scene)
+			return Fullpipe::scenesD[i];
 
 	return 0;
 }
 
 int NGIEngine::getSceneFromTag(int tag) {
-	for (int i = 0; i < ARRAYSIZE(scenes); i++) {
-		if (scenes[i] == tag)
+	for (int i = 0; i < ARRAYSIZE(Fullpipe::scenes); i++) {
+		if (Fullpipe::scenes[i] == tag)
 			return i + 1;
 	}
 
@@ -552,7 +556,7 @@ void NGIEngine::updateSceneLogic(uint32 elapsed) {
 
 	// before 201501 the controller is made here at the first use of the scene
 	if (_currentScene && _gameVersion < 201501)
-		ensureSceneController(*_currentScene);
+		Fullpipe::ensureSceneController(*_currentScene);
 
 	const MessageHandler *handler = getMessageHandlerById(2);
 	if (!handler || !_currentScene)
@@ -647,7 +651,7 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		if (_gameVersion >= 201501) {
 			scene->onShow();
 		} else {
-			ISceneController &controller = ensureSceneController(*scene);
+			ISceneController &controller = Fullpipe::ensureSceneController(*scene);
 			scene->_shown = true;
 			controller.onShow();
 			if (scene->_behaviorController)
@@ -750,233 +754,233 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 		scene->preloadMovements(sceneVar);
 
 		if (!(g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS))
-			sceneIntro_initScene(scene);
+			Fullpipe::sceneIntro_initScene(scene);
 		else
-			sceneIntroDemo_initScene(scene);
+			Fullpipe::sceneIntroDemo_initScene(scene);
 
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_INTRO1");
 		setSceneMusicParameters(sceneVar);
 
 		if (!(g_ngi->isDemo() && g_ngi->getLanguage() == Common::RU_RUS)) {
-			addMessageHandler(sceneHandlerIntro, 2);
-			_updateCursorCallback = sceneIntro_updateCursor;
+			addMessageHandler(Fullpipe::sceneHandlerIntro, 2);
+			_updateCursorCallback = Fullpipe::sceneIntro_updateCursor;
 		} else {
-			addMessageHandler(sceneHandlerIntroDemo, 2);
-			_updateCursorCallback = sceneIntroDemo_updateCursor;
+			addMessageHandler(Fullpipe::sceneHandlerIntroDemo, 2);
+			_updateCursorCallback = Fullpipe::sceneIntroDemo_updateCursor;
 		}
 		break;
 
 	case SC_1:
-		scene01_fixEntrance();
+		Fullpipe::scene01_fixEntrance();
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_1");
 		scene->preloadMovements(sceneVar);
-		scene01_initScene(scene, entrance._id);
+		Fullpipe::scene01_initScene(scene, entrance._id);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_1");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler01, 2);
+		addMessageHandler(Fullpipe::sceneHandler01, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_2:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_2");
 		scene->preloadMovements(sceneVar);
-		scene02_initScene(scene);
+		Fullpipe::scene02_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_2");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler02, 2);
+		addMessageHandler(Fullpipe::sceneHandler02, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_3:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_3");
 		scene->preloadMovements(sceneVar);
-		scene03_initScene(scene);
+		Fullpipe::scene03_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_3");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler03, 2);
-		scene03_setEaterState();
-		_updateCursorCallback = scene03_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler03, 2);
+		Fullpipe::scene03_setEaterState();
+		_updateCursorCallback = Fullpipe::scene03_updateCursor;
 		break;
 
 	case SC_4:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_4");
 		scene->preloadMovements(sceneVar);
-		scene04_initScene(scene);
+		Fullpipe::scene04_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_4");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler04, 2, 2);
-		_updateCursorCallback = scene04_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler04, 2, 2);
+		_updateCursorCallback = Fullpipe::scene04_updateCursor;
 		break;
 
 	case SC_5:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_5");
 		scene->preloadMovements(sceneVar);
-		scene05_initScene(scene);
+		Fullpipe::scene05_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_5");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler05, 2, 2);
+		insertMessageHandler(Fullpipe::sceneHandler05, 2, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_6:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_6");
 		scene->preloadMovements(sceneVar);
-		scene06_initScene(scene);
+		Fullpipe::scene06_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_6");
 		setSceneMusicParameters(sceneVar);
-		scene06_initMumsy();
-		insertMessageHandler(sceneHandler06, 2, 2);
-		_updateCursorCallback = scene06_updateCursor;
+		Fullpipe::scene06_initMumsy();
+		insertMessageHandler(Fullpipe::sceneHandler06, 2, 2);
+		_updateCursorCallback = Fullpipe::scene06_updateCursor;
 		break;
 
 	case SC_7:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_7");
 		scene->preloadMovements(sceneVar);
-		scene07_initScene(scene);
+		Fullpipe::scene07_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_7");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler07, 2);
+		addMessageHandler(Fullpipe::sceneHandler07, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_8:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_8");
 		scene->preloadMovements(sceneVar);
-		scene08_initScene(scene);
+		Fullpipe::scene08_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_8");
 		setSceneMusicParameters(sceneVar);
-		scene08_setupMusic();
-		addMessageHandler(sceneHandler08, 2);
-		_updateCursorCallback = scene08_updateCursor;
+		Fullpipe::scene08_setupMusic();
+		addMessageHandler(Fullpipe::sceneHandler08, 2);
+		_updateCursorCallback = Fullpipe::scene08_updateCursor;
 		break;
 
 	case SC_9:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_9");
 		scene->preloadMovements(sceneVar);
-		scene09_initScene(scene);
+		Fullpipe::scene09_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_9");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler09, 2, 2);
-		_updateCursorCallback = scene09_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler09, 2, 2);
+		_updateCursorCallback = Fullpipe::scene09_updateCursor;
 		break;
 
 	case SC_10:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_10");
 		scene->preloadMovements(sceneVar);
-		scene10_initScene(scene);
+		Fullpipe::scene10_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_10");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler10, 2, 2);
-		_updateCursorCallback = scene10_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler10, 2, 2);
+		_updateCursorCallback = Fullpipe::scene10_updateCursor;
 		break;
 
 	case SC_11:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_11");
 		scene->preloadMovements(sceneVar);
-		scene11_initScene(scene);
+		Fullpipe::scene11_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_11");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler11, 2, 2);
-		scene11_setupMusic();
-		_updateCursorCallback = scene11_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler11, 2, 2);
+		Fullpipe::scene11_setupMusic();
+		_updateCursorCallback = Fullpipe::scene11_updateCursor;
 		break;
 
 	case SC_12:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_12");
 		scene->preloadMovements(sceneVar);
-		scene12_initScene(scene);
+		Fullpipe::scene12_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_12");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler12, 2);
+		addMessageHandler(Fullpipe::sceneHandler12, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_13:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_13");
 		scene->preloadMovements(sceneVar);
-		scene13_initScene(scene);
+		Fullpipe::scene13_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_13");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler13, 2, 2);
+		insertMessageHandler(Fullpipe::sceneHandler13, 2, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_14:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_14");
 		scene->preloadMovements(sceneVar);
-		scene14_initScene(scene);
+		Fullpipe::scene14_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_14");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler14, 2, 2);
-		scene14_setupMusic();
-		_updateCursorCallback = scene14_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler14, 2, 2);
+		Fullpipe::scene14_setupMusic();
+		_updateCursorCallback = Fullpipe::scene14_updateCursor;
 		break;
 
 	case SC_15:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_15");
 		scene->preloadMovements(sceneVar);
-		scene15_initScene(scene);
+		Fullpipe::scene15_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_15");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler15, 2, 2);
-		_updateCursorCallback = scene15_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler15, 2, 2);
+		_updateCursorCallback = Fullpipe::scene15_updateCursor;
 		break;
 
 	case SC_16:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_16");
 		scene->preloadMovements(sceneVar);
-		scene16_initScene(scene);
+		Fullpipe::scene16_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_16");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler16, 2);
-		_updateCursorCallback = scene16_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler16, 2);
+		_updateCursorCallback = Fullpipe::scene16_updateCursor;
 		break;
 
 	case SC_17:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_17");
 		scene->preloadMovements(sceneVar);
-		scene17_initScene(scene);
+		Fullpipe::scene17_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_17");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler17, 2);
-		scene17_restoreState();
-		_updateCursorCallback = scene17_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler17, 2);
+		Fullpipe::scene17_restoreState();
+		_updateCursorCallback = Fullpipe::scene17_updateCursor;
 		break;
 
 	case SC_18:
-		scene18_setupEntrance();
+		Fullpipe::scene18_setupEntrance();
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_18");
 		scene->preloadMovements(sceneVar);
 		g_ngi->stopAllSounds();
 
 		if (g_vars->scene18_inScene18p1)
-			scene18_initScene1(scene);
+			Fullpipe::scene18_initScene1(scene);
 		else
-			scene18_initScene2(scene);
+			Fullpipe::scene18_initScene2(scene);
 
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_18");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler18, 2, 2);
-		_updateCursorCallback = scene18_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler18, 2, 2);
+		_updateCursorCallback = Fullpipe::scene18_updateCursor;
 		break;
 
 	case SC_19:
@@ -984,265 +988,265 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 			g_ngi->_scene3 = findScene(SC_18);
 			g_ngi->_gameLoader->loadScene(SC_18);
 
-			scene18_initScene2(g_ngi->_scene3);
-			scene18_preload();
-			scene19_setMovements(g_ngi->_scene3, entrance._id);
+			Fullpipe::scene18_initScene2(g_ngi->_scene3);
+			Fullpipe::scene18_preload();
+			Fullpipe::scene19_setMovements(g_ngi->_scene3, entrance._id);
 
 			g_vars->scene18_inScene18p1 = true;
 		}
 
-		scene19_preload();
+		Fullpipe::scene19_preload();
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_19");
 		scene->preloadMovements(sceneVar);
 		g_ngi->stopAllSounds();
 
 		if (g_vars->scene18_inScene18p1)
-			scene18_initScene1(scene);
+			Fullpipe::scene18_initScene1(scene);
 		else
-			scene19_initScene2();
+			Fullpipe::scene19_initScene2();
 
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_19");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler19, 2);
-		scene19_setSugarState(scene);
-		_updateCursorCallback = scene19_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler19, 2);
+		Fullpipe::scene19_setSugarState(scene);
+		_updateCursorCallback = Fullpipe::scene19_updateCursor;
 		break;
 
 	case SC_20:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_20");
 		scene->preloadMovements(sceneVar);
-		scene20_initScene(scene);
+		Fullpipe::scene20_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_20");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler20, 2);
+		addMessageHandler(Fullpipe::sceneHandler20, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_21:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_21");
 		scene->preloadMovements(sceneVar);
-		scene21_initScene(scene);
+		Fullpipe::scene21_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_21");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler21, 2, 2);
-		_updateCursorCallback = scene21_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler21, 2, 2);
+		_updateCursorCallback = Fullpipe::scene21_updateCursor;
 		break;
 
 	case SC_22:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_22");
 		scene->preloadMovements(sceneVar);
-		scene22_initScene(scene);
+		Fullpipe::scene22_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_22");
 		setSceneMusicParameters(sceneVar);
-		scene22_setBagState();
-		insertMessageHandler(sceneHandler22, 2, 2);
-		_updateCursorCallback = scene22_updateCursor;
+		Fullpipe::scene22_setBagState();
+		insertMessageHandler(Fullpipe::sceneHandler22, 2, 2);
+		_updateCursorCallback = Fullpipe::scene22_updateCursor;
 		break;
 
 	case SC_23:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_23");
 		scene->preloadMovements(sceneVar);
-		scene23_initScene(scene);
+		Fullpipe::scene23_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_23");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler23, 2, 2);
-		scene23_setGiraffeState();
-		_updateCursorCallback = scene23_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler23, 2, 2);
+		Fullpipe::scene23_setGiraffeState();
+		_updateCursorCallback = Fullpipe::scene23_updateCursor;
 		break;
 
 	case SC_24:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_24");
 		scene->preloadMovements(sceneVar);
-		scene24_initScene(scene);
+		Fullpipe::scene24_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_24");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler24, 2);
-		scene24_setPoolState();
+		addMessageHandler(Fullpipe::sceneHandler24, 2);
+		Fullpipe::scene24_setPoolState();
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_25:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_25");
 		scene->preloadMovements(sceneVar);
-		scene25_initScene(scene, entrance._id);
+		Fullpipe::scene25_initScene(scene, entrance._id);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_25");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler25, 2);
-		scene25_setupWater(scene, entrance._id);
-		_updateCursorCallback = scene25_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler25, 2);
+		Fullpipe::scene25_setupWater(scene, entrance._id);
+		_updateCursorCallback = Fullpipe::scene25_updateCursor;
 		break;
 
 	case SC_26:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_26");
 		scene->preloadMovements(sceneVar);
-		scene26_initScene(scene);
+		Fullpipe::scene26_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_26");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler26, 2, 2);
-		scene26_setupDrop(scene);
-		_updateCursorCallback = scene26_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler26, 2, 2);
+		Fullpipe::scene26_setupDrop(scene);
+		_updateCursorCallback = Fullpipe::scene26_updateCursor;
 		break;
 
 	case SC_27:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_27");
 		scene->preloadMovements(sceneVar);
-		scene27_initScene(scene);
+		Fullpipe::scene27_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_27");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler27, 2);
-		_updateCursorCallback = scene27_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler27, 2);
+		_updateCursorCallback = Fullpipe::scene27_updateCursor;
 		break;
 
 	case SC_28:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_28");
 		scene->preloadMovements(sceneVar);
-		scene28_initScene(scene);
+		Fullpipe::scene28_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_28");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler28, 2, 2);
-		_updateCursorCallback = scene28_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler28, 2, 2);
+		_updateCursorCallback = Fullpipe::scene28_updateCursor;
 		break;
 
 	case SC_29:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_29");
 		scene->preloadMovements(sceneVar);
-		scene29_initScene(scene);
+		Fullpipe::scene29_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_29");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler29, 2);
-		_updateCursorCallback = scene29_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler29, 2);
+		_updateCursorCallback = Fullpipe::scene29_updateCursor;
 		break;
 
 	case SC_30:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_30");
 		scene->preloadMovements(sceneVar);
-		scene30_initScene(scene, entrance._id);
+		Fullpipe::scene30_initScene(scene, entrance._id);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_30");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler30, 2);
-		_updateCursorCallback = scene30_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler30, 2);
+		_updateCursorCallback = Fullpipe::scene30_updateCursor;
 		break;
 
 	case SC_31:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_31");
 		scene->preloadMovements(sceneVar);
-		scene31_initScene(scene);
+		Fullpipe::scene31_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_31");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler31, 2);
+		addMessageHandler(Fullpipe::sceneHandler31, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_32:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_32");
 		scene->preloadMovements(sceneVar);
-		scene32_initScene(scene);
+		Fullpipe::scene32_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_32");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler32, 2, 2);
-		scene32_setupMusic();
-		_updateCursorCallback = scene32_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler32, 2, 2);
+		Fullpipe::scene32_setupMusic();
+		_updateCursorCallback = Fullpipe::scene32_updateCursor;
 		break;
 
 	case SC_33:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_33");
 		scene->preloadMovements(sceneVar);
-		scene33_initScene(scene);
+		Fullpipe::scene33_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_33");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler33, 2, 2);
-		scene33_setupMusic();
-		_updateCursorCallback = scene33_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler33, 2, 2);
+		Fullpipe::scene33_setupMusic();
+		_updateCursorCallback = Fullpipe::scene33_updateCursor;
 		break;
 
 	case SC_34:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_34");
 		scene->preloadMovements(sceneVar);
-		scene34_initScene(scene);
+		Fullpipe::scene34_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_34");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler34, 2, 2);
-		scene34_initBeh();
-		_updateCursorCallback = scene34_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler34, 2, 2);
+		Fullpipe::scene34_initBeh();
+		_updateCursorCallback = Fullpipe::scene34_updateCursor;
 		break;
 
 	case SC_35:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_35");
 		scene->preloadMovements(sceneVar);
-		scene35_initScene(scene);
+		Fullpipe::scene35_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_35");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler35, 2, 2);
+		insertMessageHandler(Fullpipe::sceneHandler35, 2, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_36:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_36");
 		scene->preloadMovements(sceneVar);
-		scene36_initScene(scene);
+		Fullpipe::scene36_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_36");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler36, 2);
-		_updateCursorCallback = scene36_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandler36, 2);
+		_updateCursorCallback = Fullpipe::scene36_updateCursor;
 		break;
 
 	case SC_37:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_37");
 		scene->preloadMovements(sceneVar);
-		scene37_initScene(scene);
+		Fullpipe::scene37_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_37");
 		setSceneMusicParameters(sceneVar);
-		insertMessageHandler(sceneHandler37, 2, 2);
-		_updateCursorCallback = scene37_updateCursor;
+		insertMessageHandler(Fullpipe::sceneHandler37, 2, 2);
+		_updateCursorCallback = Fullpipe::scene37_updateCursor;
 		break;
 
 	case SC_38:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_38");
 		scene->preloadMovements(sceneVar);
-		scene38_initScene(scene);
+		Fullpipe::scene38_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_38");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandler38, 2);
+		addMessageHandler(Fullpipe::sceneHandler38, 2);
 		_updateCursorCallback = defaultUpdateCursor;
 		break;
 
 	case SC_FINAL1:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_FINAL1");
 		scene->preloadMovements(sceneVar);
-		sceneFinal_initScene();
+		Fullpipe::sceneFinal_initScene();
 		_behaviorManager->initBehavior(scene, sceneVar);
 		scene->initObjectCursors("SC_FINAL1");
 		setSceneMusicParameters(sceneVar);
-		addMessageHandler(sceneHandlerFinal, 2);
-		_updateCursorCallback = sceneFinal_updateCursor;
+		addMessageHandler(Fullpipe::sceneHandlerFinal, 2);
+		_updateCursorCallback = Fullpipe::sceneFinal_updateCursor;
 		break;
 
 	case SC_DBGMENU:
 		sceneVar = _gameLoader->_gameVar->getSubVarByName("SC_DBGMENU");
 		scene->preloadMovements(sceneVar);
-		sceneDbgMenu_initScene(scene);
+		Fullpipe::sceneDbgMenu_initScene(scene);
 		_behaviorManager->initBehavior(scene, sceneVar);
-		addMessageHandler(sceneHandlerDbgMenu, 2);
+		addMessageHandler(Fullpipe::sceneHandlerDbgMenu, 2);
 		break;
 
 	default:
@@ -1251,12 +1255,6 @@ bool NGIEngine::doSetScene(const Entrance &entrance) {
 	}
 
 	return true;
-}
-
-int defaultUpdateCursor() {
-	g_ngi->updateCursorCommon();
-
-	return g_ngi->_cursorId;
 }
 
 void NGIEngine::updateMapPiece(int mapId, int update) {

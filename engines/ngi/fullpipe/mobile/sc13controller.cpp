@@ -40,6 +40,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc13Controller::CSc13Controller (177A50)
 Sc13Controller::Sc13Controller(int sceneId) : FPController(sceneId) {
 	_swipeThreshold = 415;
@@ -335,5 +337,7 @@ void Sc13Controller::onUpdate(uint32 elapsed) {
 		heroRight = hero()->getCenterF().x >= 1022.0f;
 	getGameLoaderInteractionController()->setActive("INT_095", 0, 0, heroRight ? 0.0f : 1.0f, 0.0f);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

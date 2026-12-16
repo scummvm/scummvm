@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 #define sO_Grandma "\xc1\xe0\xe1\xf3\xeb\xff"	// "Бабуля"
 #define sO_GrandmaAndStool "\xc1\xe0\xe1\xf3\xeb\xff \xe8 \xf2\xe0\xe1\xf3\xf0\xe5\xf2"	// "Бабуля и табурет"
 #define sO_Jar_4 "\xc1\xe0\xed\xea\xe0_4"	// "Банка_4"
@@ -285,6 +287,8 @@ namespace NGI {
 #define sO_Hint_2_02 "\xcf\xee\xe4\xf1\xea\xe0\xe7\xea\xe0_2_02"	// "Подсказка_2_02"
 #define sO_Hint_2_03 "\xcf\xee\xe4\xf1\xea\xe0\xe7\xea\xe0_2_03"	// "Подсказка_2_03"
 #define sO_Enabled "\xc2\xea\xeb\xfe\xf7\xe5\xed\xe0"	// "Включена"
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

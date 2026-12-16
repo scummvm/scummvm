@@ -41,6 +41,9 @@ class AniObject;
 class PictureObject;
 class Scene;
 
+namespace Fullpipe {
+
+
 /** CExitState of CExit::SetState (143F40) and CExitManager::SetExitState (144590) */
 enum ExitState {
 	kExitHidden = 0,
@@ -170,6 +173,8 @@ private:
 	bool _pressed = false; // +32
 	Common::ScopedPtr<XmlNode> _document; // exits.xml
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

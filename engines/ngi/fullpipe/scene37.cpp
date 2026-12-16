@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 Ring::Ring() {
 	ani = nullptr;
 	x = 0;
@@ -328,5 +330,7 @@ int sceneHandler37(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -29,6 +29,9 @@ namespace NGI {
 class GuiCheckbox;
 class GuiSlider;
 
+namespace Fullpipe {
+
+
 /** CScOptionsController (0x20 bytes): SC_OPTIONS, the volumes and the notifications */
 class ScOptionsController : public FPGuiController {
 public:
@@ -53,6 +56,8 @@ private:
 	GuiCheckbox *_checkbox = nullptr; // +24
 	int _timer = -1; // +28: ms since the slider was pressed, -1 when none is
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

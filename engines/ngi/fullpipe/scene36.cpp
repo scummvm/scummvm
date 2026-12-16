@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene36_initScene(Scene *sc) {
 	g_vars->scene36_rotohrust = sc->findAniObjectByCopy(ANI_ROTOHRUST);
 	g_vars->scene36_scissors = sc->findAniObjectByCopy(ANI_SCISSORS_36);
@@ -92,5 +94,7 @@ int sceneHandler36(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

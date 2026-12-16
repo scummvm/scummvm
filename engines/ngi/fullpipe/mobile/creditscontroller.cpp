@@ -32,6 +32,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // the ids of the objects are int16 here, those over 32767 wrap around
@@ -207,5 +209,7 @@ void CreditsController::exitToMainMenu(bool leave) {
 		_scene->runQueue(QU_TTL_EXIT, 4);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

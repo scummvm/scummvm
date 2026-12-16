@@ -27,6 +27,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CHighlight::CHighlight (152564)
 Highlight::Highlight(Scene *scene, int pictureId) {
 	_picture = scene->findPictureObjectById(pictureId, 0);
@@ -45,5 +47,7 @@ void Highlight::update(uint32 elapsed, bool active) {
 	else
 		_picture->_flags &= ~4;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

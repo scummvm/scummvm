@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 static int scene02_randomDelay(int rangeTicks, int baseTicks) {
 	return rangeTicks * g_ngi->_rnd.getRandomNumber(32767) / 32767 + baseTicks;
 }
@@ -141,5 +143,7 @@ int sceneHandler02(Command *ex) {
 
 	return res;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc35Controller (lift, hose, flag, flies) */
 class Sc35Controller : public FPController {
 public:
@@ -61,6 +63,8 @@ private:
 	bool _flagStarts = false; // +240: the flag waves
 	bool _flagStops = false; // +241: the flag has to stop
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

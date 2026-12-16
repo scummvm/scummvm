@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene15_initScene(Scene *sc) {
 	g_vars->scene15_chantingCountdown = 0;
 
@@ -208,5 +210,7 @@ int sceneHandler15(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

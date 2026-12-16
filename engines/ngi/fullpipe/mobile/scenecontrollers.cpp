@@ -87,6 +87,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSplashScreenController::CreateControllers: the class of the scene number, else CFPController
 void createSceneController(int sceneId) {
 	switch (sceneId) {
@@ -282,5 +284,7 @@ void createSceneController(int sceneId) {
 		break;
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

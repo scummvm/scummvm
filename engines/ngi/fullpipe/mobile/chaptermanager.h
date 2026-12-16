@@ -38,6 +38,9 @@ namespace NGI {
 
 class XmlNode;
 
+namespace Fullpipe {
+
+
 // A chapter of the 2015 revision (CChapter, data/chapter.xml): dialog texts, catalog characters
 class Chapter {
 public:
@@ -92,12 +95,14 @@ public:
 	void syncGame(Common::Serializer &s);
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	Common::Array<Chapter *> _chapters;
 	int _activeChapter = 0;
 	uint32 _timeStart = 0; // start of the chapter (analytics of the original: time spent)
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

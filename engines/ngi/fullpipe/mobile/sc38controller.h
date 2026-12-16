@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc38Controller: the lift floor with the domino gang */
 class Sc38Controller : public FPController {
 public:
@@ -78,6 +80,8 @@ private:
 	/** the start of the same idle queue is limited to two times in a row (CountBehavior) */
 	bool repeatsAllowed(Chatter &chatter, int queueId);
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

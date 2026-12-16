@@ -32,8 +32,6 @@ struct Entrance;
 // pilot7.cpp
 class GameVar;
 
-int defaultUpdateCursor();
-
 namespace Pilot7 {
 
 bool load(int boot);

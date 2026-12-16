@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // lrand48() <= 85899344: the chance of 4 % of a draw (and 0x51EB850 in the code)
 static const uint32 kChance = 85899344;
 // The idle animations start after 4150 ms of idling
@@ -381,5 +383,7 @@ void Sc38Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

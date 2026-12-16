@@ -29,6 +29,9 @@ namespace NGI {
 class MctlLadder;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSc01Controller: the first scene (tutorial, exits, skip button) */
 class Sc01Controller : public FPController {
 public:
@@ -72,6 +75,8 @@ private:
 	void fixBreakerTarget(const Common::String &interactionId, MessageQueue *queue);
 };
 
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

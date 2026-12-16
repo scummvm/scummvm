@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene17_initScene(Scene *sc) {
 	g_vars->scene17_flyState = 1;
 	g_vars->scene17_sugarIsShown = false;
@@ -282,5 +284,7 @@ int sceneHandler17(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

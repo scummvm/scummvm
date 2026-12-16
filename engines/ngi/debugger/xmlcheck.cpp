@@ -548,21 +548,21 @@ void checkPreload(Scene &scene) {
 
 // CFinalFlic::OnRender (198394) and OnUpdate (198408): the alpha steps and the fade out flag
 void checkFinalFlic() {
-	FinalFlic fade;
+	Fullpipe::FinalFlic fade;
 	check(fade._alpha == 255 && fade._flags == 0 && !fade._playing, "FinalFlic: constructor (alpha 255, no flags)");
 	fade.onRender();
 	check(fade._alpha == 255, "FinalFlic: no flag, no fade");
 	fade.onUpdate(0);
-	check((fade._flags & FinalFlic::kFadeOut) != 0, "FinalFlic: update with alpha above 0 starts the fade out");
+	check((fade._flags & Fullpipe::FinalFlic::kFadeOut) != 0, "FinalFlic: update with alpha above 0 starts the fade out");
 	int steps = 0;
-	while ((fade._flags & FinalFlic::kFadeOut) && steps < 100) {
+	while ((fade._flags & Fullpipe::FinalFlic::kFadeOut) && steps < 100) {
 		fade.onRender();
 		steps++;
 	}
 	check(fade._alpha == 0 && fade._flags == 0 && steps == 26, "FinalFlic: fade out in 26 steps of 10 to 0");
-	fade._flags = FinalFlic::kFadeIn;
+	fade._flags = Fullpipe::FinalFlic::kFadeIn;
 	steps = 0;
-	while ((fade._flags & FinalFlic::kFadeIn) && steps < 100) {
+	while ((fade._flags & Fullpipe::FinalFlic::kFadeIn) && steps < 100) {
 		fade.onRender();
 		steps++;
 	}
@@ -594,11 +594,11 @@ void checkMoviePlayer() {
 
 // CWaitScreen::Update (128448), Render (128568), CGame::CallWaitScreen (FC1F0)
 void checkWaitScreen() {
-	WaitScreen *screen = g_ngi->_waitScreen.get();
+	Fullpipe::WaitScreen *screen = g_ngi->_waitScreen.get();
 	check(screen != nullptr && screen->_controller != nullptr && g_ngi->findScene(1) == screen, "WaitScreen: the game made the scene 1 with its controller");
 	if (!screen || !screen->_controller || !g_ngi->_preloadManager)
 		return;
-	WaitScreen bare(nullptr);
+	Fullpipe::WaitScreen bare(nullptr);
 	check(!bare.update(500), "WaitScreen: update without a controller does nothing and answers false");
 
 	// the same steps as DoSetScene: load, show, the percent comes in, unload
@@ -611,7 +611,7 @@ void checkWaitScreen() {
 		const int last = static_cast<int>(run->_phases.size()) - 1;
 		check(!screen->update(0) && bar->getCurFrame() == 0, "WaitScreen: update(0) leaves the bar at the first frame");
 		check(!screen->update(500) && bar->getCurFrame() == last * 500 / 1000 && last > 1, "WaitScreen: update(500) moves the bar to half of its frames");
-		callWaitScreen(1000);
+		Fullpipe::callWaitScreen(1000);
 		check(bar->getCurFrame() == last, "CallWaitScreen: the percent goes to the controller, the bar stands at the last frame");
 	}
 	screen->render();
@@ -1684,9 +1684,9 @@ void XmlCheck::checkSplashScreen() {
 	pictures += "<PICTURE id=\"PIC_D\" x=\"-159\" y=\"0\" z=\"1000\" flags=\"0\"/>\n";
 
 	// the file of the game: four pictures without ids, then the SPLASH node
-	check(createSplashScreen() && g_ngi->_splashScreen != nullptr, "SplashScreen: the game's splash.xml makes the scene");
+	check(Fullpipe::createSplashScreen() && g_ngi->_splashScreen != nullptr, "SplashScreen: the game's splash.xml makes the scene");
 	if (g_ngi->_splashScreen) {
-		SplashScreen &scene = *g_ngi->_splashScreen;
+		Fullpipe::SplashScreen &scene = *g_ngi->_splashScreen;
 		check(scene._pictureObjects.size() == 4 && scene._controller != nullptr && g_ngi->findScene(SC_SPLASH) == &scene,
 			"SplashScreen: four pictures, the controller, the scene of the id 2");
 		check(scene._sceneId == 0 && scene._dims.x == 800 && scene._dims.y == 600 && !scene._waitscreen && !scene._serializable,
@@ -1712,9 +1712,9 @@ void XmlCheck::checkSplashScreen() {
 
 	// a SPLASH node with one path: the others have their defaults
 	Common::String text = Common::String(head) + pictures + "</SCENE>\n<SPLASH pathProgress=\"logoPublish.png\"/>\n";
-	check(createSplashScreen(parseText(text.c_str())) && g_ngi->_splashScreen != nullptr, "SplashScreen: a synthetic document makes the scene");
+	check(Fullpipe::createSplashScreen(parseText(text.c_str())) && g_ngi->_splashScreen != nullptr, "SplashScreen: a synthetic document makes the scene");
 	if (g_ngi->_splashScreen) {
-		SplashScreen &scene = *g_ngi->_splashScreen;
+		Fullpipe::SplashScreen &scene = *g_ngi->_splashScreen;
 		check(scene._dims.x == 640 && scene._dims.y == 480 && scene._sceneName == "Splash", "SplashScreen: width, height and title of the document");
 		check(texturePaths(scene) == logo.toString('/') + ";" + publisher.toString('/') + ";" + publisher.toString('/') + ";" + game.toString('/') + ";",
 			"SplashScreen: the path that is missing has its default (logo.png, logoPublish.png, progress.png, logoGame.png)");
@@ -1723,9 +1723,9 @@ void XmlCheck::checkSplashScreen() {
 
 	// no SPLASH node: the pictures keep the textures of CPictureObject::Init and none is loaded
 	text = Common::String(head) + pictures + "</SCENE>\n";
-	check(createSplashScreen(parseText(text.c_str())) && g_ngi->_splashScreen != nullptr, "SplashScreen: a document without SPLASH makes the scene");
+	check(Fullpipe::createSplashScreen(parseText(text.c_str())) && g_ngi->_splashScreen != nullptr, "SplashScreen: a document without SPLASH makes the scene");
 	if (g_ngi->_splashScreen) {
-		SplashScreen &scene = *g_ngi->_splashScreen;
+		Fullpipe::SplashScreen &scene = *g_ngi->_splashScreen;
 		check(texturePaths(scene) == none.toString('/') + ";" + none.toString('/') + ";" + none.toString('/') + ";" + none.toString('/') + ";"
 			&& scene._pictureObjects[0]->_picture->_loadCount == 0, "SplashScreen: without SPLASH the textures stay as they are, nothing is loaded");
 		g_ngi->_splashScreen.reset();
@@ -1733,7 +1733,7 @@ void XmlCheck::checkSplashScreen() {
 
 	// fewer than four pictures: the scene is not kept (the original would use a null picture)
 	text = Common::String(head) + "<PICTURE id=\"PIC_A\" x=\"0\" y=\"0\" z=\"0\" flags=\"0\"/>\n</SCENE>\n";
-	check(!createSplashScreen(parseText(text.c_str())) && !g_ngi->_splashScreen, "SplashScreen: a document with fewer than four pictures makes no scene");
+	check(!Fullpipe::createSplashScreen(parseText(text.c_str())) && !g_ngi->_splashScreen, "SplashScreen: a document with fewer than four pictures makes no scene");
 
 	// CPictureObject::SetTexture: the old texture is unloaded first
 	Texture *first = createTexture(logo);
@@ -1830,23 +1830,23 @@ void XmlCheck::checkProjectFile(const Common::String &path) {
 void XmlCheck::checkAchievementController() {
 	Scene *scene = g_ngi->findScene(SC_ACHIEVEMENT);
 	Scene *common = g_ngi->findScene(SC_COMMON);
-	AchievementController *card = scene ? static_cast<AchievementController *>(scene->_controller.get()) : nullptr;
+	Fullpipe::AchievementController *card = scene ? static_cast<Fullpipe::AchievementController *>(scene->_controller.get()) : nullptr;
 	check(card != nullptr && common != nullptr, "AchievementController: made with its scene");
 	if (!card || !common)
 		return;
 	check(card->_nameFont != nullptr && card->_descriptionFont != nullptr && !card->_icon && !card->_fbIcon && !card->_achievement, "AchievementController: two fonts, no achievement yet");
 
 	PictureObject *grey = common->findPictureObjectById(PIC_ACHIEVEMENT_0, 0);
-	Achievement achievement;
+	Fullpipe::Achievement achievement;
 	achievement._id = "TEST";
 	achievement._name = "Name";
 	achievement._description = "Reached text";
 	achievement._descriptionNoReach = "Hint";
 	achievement._icon = common->findPictureObjectById(PIC_ACHIEVEMENTS_BGR, 0);
-	achievement._state = Achievement::kNotReached;
+	achievement._state = Fullpipe::Achievement::kNotReached;
 	card->setAchievement(&achievement);
 	check(grey && card->_achievement == &achievement && card->_icon == grey && card->_name == "Name" && card->_description == "Hint", "SetAchievement: an achievement that is not reached has the grey icon and the hint");
-	achievement._state = Achievement::kReached;
+	achievement._state = Fullpipe::Achievement::kReached;
 	card->setAchievement(&achievement);
 	check(card->_icon == achievement._icon && card->_description == "Reached text", "SetAchievement: a reached one has its icon and its text");
 
@@ -1863,7 +1863,7 @@ void XmlCheck::checkAchievementController() {
 	card->onShow();
 	check(sameVec(close->_pos, 345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: a reached achievement that is on FB has the close button at 345 only");
 	achievement._isFB = false;
-	achievement._state = Achievement::kNotReached;
+	achievement._state = Fullpipe::Achievement::kNotReached;
 	card->setAchievement(&achievement);
 	card->onShow();
 	check(sameVec(close->_pos, 345, 374) && !fb->isVisible() && !fb->isActive(), "OnShow: an achievement that is not reached has the close button at 345 only");
@@ -1894,7 +1894,7 @@ void XmlCheck::checkAchievementController() {
 	check(g_ngi->getCurrentScene() == scene, "OnGuiEvent: a press and the FB button of an achievement that is not reached do nothing");
 	card->onGuiEvent("BTN_SC_ACHIEVEMENT_CLOSE", "unpress");
 	check(g_ngi->getCurrentScene() == before, "OnGuiEvent: BTN_SC_ACHIEVEMENT_CLOSE closes the card");
-	achievement._state = Achievement::kReached;
+	achievement._state = Fullpipe::Achievement::kReached;
 	card->setAchievement(&achievement);
 	g_ngi->pushScene(SC_ACHIEVEMENT);
 	card->onGuiEvent("BTN_SC_ACHIEVEMENT_FB", "unpress");
@@ -1919,23 +1919,23 @@ void XmlCheck::checkAchievementsPage() {
 	if (!grey || !marker)
 		return;
 
-	Achievement reached;
-	Achievement open;
-	Achievement shared;
+	Fullpipe::Achievement reached;
+	Fullpipe::Achievement open;
+	Fullpipe::Achievement shared;
 	reached._id = "R";
 	reached._name = "Reached";
-	reached._state = Achievement::kReached;
+	reached._state = Fullpipe::Achievement::kReached;
 	reached._icon = common->findPictureObjectById(PIC_ACHIEVEMENTS_BGR, 0);
 	open._id = "O";
 	open._name = "Open";
-	open._state = Achievement::kNotReached;
+	open._state = Fullpipe::Achievement::kNotReached;
 	shared._id = "S";
 	shared._name = "Shared";
-	shared._state = Achievement::kReached;
+	shared._state = Fullpipe::Achievement::kReached;
 	shared._icon = reached._icon;
 	shared._isFB = true;
 
-	AchievementsPage page(list);
+	Fullpipe::AchievementsPage page(list);
 	check(page._scene == list && !page._font && page._drawables.empty() && page.size() == 0, "AchievementsPage: constructor, an empty page");
 	page.addAchievement(&reached);
 	page.addAchievement(&open);
@@ -1946,9 +1946,9 @@ void XmlCheck::checkAchievementsPage() {
 	const uint pictures = list->_pictureObjects.size();
 	page.onShow();
 	check(page._font != nullptr && list->_pictureObjects.size() == pictures + 6, "OnShow: the font, and two copies per achievement are in the scene");
-	const AchievementsPage::Drawable &first = page._drawables[0];
-	const AchievementsPage::Drawable &second = page._drawables[1];
-	const AchievementsPage::Drawable &third = page._drawables[2];
+	const Fullpipe::AchievementsPage::Drawable &first = page._drawables[0];
+	const Fullpipe::AchievementsPage::Drawable &second = page._drawables[1];
+	const Fullpipe::AchievementsPage::Drawable &third = page._drawables[2];
 	check(first._icon && first._icon->_scaleX == 0.7f && first._icon->_scaleY == 0.7f && first._name == "Reached" && third._name == "Shared" && second._name == "Open",
 		"OnShow: the icon is scaled by 0.7, the name is copied");
 	check(first._icon->_picture == reached._icon->_picture && second._icon->_picture == grey->_picture && first._fbIcon->_picture == marker->_picture,
@@ -1959,10 +1959,10 @@ void XmlCheck::checkAchievementsPage() {
 		"OnShow: the box of the name is right of the icon, 290 wide and 95 high");
 
 	// ten icons: the second column starts at x 410 with the sixth
-	AchievementsPage full(list);
-	Achievement many[10];
+	Fullpipe::AchievementsPage full(list);
+	Fullpipe::Achievement many[10];
 	for (uint i = 0; i < 10; i++) {
-		many[i]._state = Achievement::kReached;
+		many[i]._state = Fullpipe::Achievement::kReached;
 		many[i]._icon = reached._icon;
 		full.addAchievement(&many[i]);
 	}
@@ -1991,7 +1991,7 @@ void XmlCheck::checkAchievementsPage() {
 	page.onMouseLKeyUp(static_cast<float>(middle.x), static_cast<float>(middle.y));
 	Scene *card = g_ngi->findScene(SC_ACHIEVEMENT);
 	check(g_ngi->getCurrentScene() == card, "OnMouseLKeyUp: the tap on an icon pushes the card");
-	const AchievementController *controller = static_cast<AchievementController *>(card->_controller.get());
+	const Fullpipe::AchievementController *controller = static_cast<Fullpipe::AchievementController *>(card->_controller.get());
 	check(controller->_achievement == &open && controller->_icon == grey && controller->_name == "Open", "OnMouseLKeyUp: the card shows that achievement");
 	g_ngi->popScene();
 	check(g_ngi->getCurrentScene() == before, "the card closes");
@@ -2004,11 +2004,11 @@ void XmlCheck::checkAchievementsPage() {
 void XmlCheck::checkAchievementsController() {
 	Scene *list = g_ngi->findScene(SC_ACHIEVEMENTS);
 	Scene *common = g_ngi->findScene(SC_COMMON);
-	AchievementsController *screen = list ? static_cast<AchievementsController *>(list->_controller.get()) : nullptr;
+	Fullpipe::AchievementsController *screen = list ? static_cast<Fullpipe::AchievementsController *>(list->_controller.get()) : nullptr;
 	check(screen != nullptr && common != nullptr, "AchievementsController: made with its scene");
 	if (!screen || !common || !g_ngi->_achievementsManager)
 		return;
-	Common::Array<Achievement *> &all = g_ngi->_achievementsManager->_achievements;
+	Common::Array<Fullpipe::Achievement *> &all = g_ngi->_achievementsManager->_achievements;
 	check(all.size() == 42 && screen->_pages.empty() && screen->_curPage == -1 && !screen->_showAll, "AchievementsController: 42 achievements, no pages yet");
 	GuiManager *gui = list->_guiManager.get();
 	GuiElement *left = gui->getElement("BTN_SC_ACHIEVEMENTS_LEFT");
@@ -2028,22 +2028,22 @@ void XmlCheck::checkAchievementsController() {
 	}
 
 	// IsAchievementVisible: reached only, a parent that is not reached, a child that is
-	Achievement *chapter1 = g_ngi->_achievementsManager->findAchievement("ACHIEVEMENT_CHAPTER_1");
-	Achievement *chapter2 = g_ngi->_achievementsManager->findAchievement("ACHIEVEMENT_CHAPTER_2");
+	Fullpipe::Achievement *chapter1 = g_ngi->_achievementsManager->findAchievement("ACHIEVEMENT_CHAPTER_1");
+	Fullpipe::Achievement *chapter2 = g_ngi->_achievementsManager->findAchievement("ACHIEVEMENT_CHAPTER_2");
 	if (chapter1 && chapter2) {
-		chapter1->_state = Achievement::kNotReached;
-		chapter2->_state = Achievement::kNotReached;
+		chapter1->_state = Fullpipe::Achievement::kNotReached;
+		chapter2->_state = Fullpipe::Achievement::kNotReached;
 		check(screen->isAchievementVisible(chapter1, false) && !screen->isAchievementVisible(chapter1, true) && !screen->isAchievementVisible(chapter2, false),
 			"IsAchievementVisible: a first of a chain that is not reached is in the full list only, a child that is not reached is hidden");
-		chapter1->_state = Achievement::kReached;
+		chapter1->_state = Fullpipe::Achievement::kReached;
 		check(screen->isAchievementVisible(chapter1, true) && screen->isAchievementVisible(chapter1, false) && !screen->isAchievementVisible(chapter2, false),
 			"IsAchievementVisible: a child that is not reached stays hidden, its reached parent is listed");
-		chapter2->_state = Achievement::kReached;
+		chapter2->_state = Fullpipe::Achievement::kReached;
 		check(!screen->isAchievementVisible(chapter1, false) && !screen->isAchievementVisible(chapter1, true) && screen->isAchievementVisible(chapter2, true),
 			"IsAchievementVisible: an achievement with a reached child is not listed");
 	}
 	for (uint i = 0; i < all.size(); i++)
-		all[i]->_state = Achievement::kNotReached;
+		all[i]->_state = Fullpipe::Achievement::kNotReached;
 
 	// OnShow with nothing reached: the list of the reached ones is empty
 	screen->onShow();
@@ -2057,7 +2057,7 @@ void XmlCheck::checkAchievementsController() {
 	// five reached: one page; all: up to the last reached one, 12 of 14 are listed, two pages
 	const uint reached[] = {0, 2, 5, 6, 13};
 	for (uint i = 0; i < ARRAYSIZE(reached); i++)
-		all[reached[i]]->_state = Achievement::kReached;
+		all[reached[i]]->_state = Fullpipe::Achievement::kReached;
 	const uint pictures = list->_pictureObjects.size();
 	screen->onShow();
 	check(screen->_pages.size() == 1 && screen->_pages[0]->_drawables.size() == 5 && screen->_curPage == 0 && list->_pictureObjects.size() == pictures + 10,
@@ -2362,7 +2362,7 @@ void checkBaseSettings() {
 }
 
 // the settings of the game that count the saves
-class CountingFullSettings : public Settings {
+class CountingFullSettings : public Fullpipe::Settings {
 public:
 	int _saves = 0;
 	bool _savingAtSave = false;
@@ -2380,7 +2380,7 @@ void checkSettings() {
 	const int sound = g_ngi->getSoundSetting();
 	const int music = g_ngi->getMusicSetting();
 
-	Settings settings;
+	Fullpipe::Settings settings;
 	BaseSettings base(1);
 	check(settings.getSaving() && settings.getIsFull() && !settings.getIsCompleted() && settings.getSendNotif() && !settings.getReviewState() && !settings.isDebugPurchase(),
 		"CSettings::CSettings: the flags of the constructor");
@@ -2389,7 +2389,7 @@ void checkSettings() {
 	check(settings.getSavePath(false) == "Saves/settings.sav" && settings.getCurSavePath(false) == "Player" && settings.getCurSavePath(true) == "temp"
 		&& base.getCurSavePath(false) == "Saves/00" && base.getPlayerSavePath(7) == "Saves/07", "the paths of the settings and the profiles");
 	check(settings.getPlayerSavePath(0).empty() && settings.getTimeForSave(0).empty() && settings.getTimeForSave(3).empty(), "CSettings::GetPlayerSavePath: a profile without time has no folder");
-	static_cast<Player *>(settings._players[0])->_time = "2015_01\\01";
+	static_cast<Fullpipe::Player *>(settings._players[0])->_time = "2015_01\\01";
 	check(settings.getPlayerSavePath(0) == "2015_01/01" && settings.getTimeForSave(0) == "2015_01\\01", "CSettings::GetPlayerSavePath: the time names the folder");
 
 	// the XML text and its reader
@@ -2414,7 +2414,7 @@ void checkSettings() {
 			&& node.child("REVIEW_SCENES")[1u].attrInt("id", 0) == 30, "CSettings::GetXmlData: time_code of the full version, the reviewed scenes ascending and once");
 		check(node.child("PLAYER").attrStr("time", "") == Common::String("2015_01\\01"), "CPlayer::GetXmlData: the time");
 
-		Settings other;
+		Fullpipe::Settings other;
 		g_ngi->setSoundSetting(5);
 		g_ngi->setMusicSetting(6);
 		other.setIsFull(false);
@@ -2427,16 +2427,16 @@ void checkSettings() {
 	}
 
 	// the code of a game that is not full
-	Settings small;
+	Fullpipe::Settings small;
 	small.setIsFull(false);
 	xmlCreateHeader(text);
 	small.getXmlData(text);
 	document.reset(parseText(text.c_str()));
 	if (document) {
-		Settings other;
+		Fullpipe::Settings other;
 		check((document->first()->attrInt("time_code", 0) & 0xF0F00) == 0 && (other.setXmlData(*document->first()), !other.getIsFull()), "time_code: the game that is not full");
 	}
-	Settings first;
+	Fullpipe::Settings first;
 	Common::ScopedPtr<XmlNode> splitDocument(parseText("<?xml version=\"1.0\"?><SETTINGS split=\"1\"/>"));
 	first.setXmlData(*splitDocument->first());
 	check(first.isChapterUnlocked(0) && !first.isChapterUnlocked(1) && first.getFirstLockedChapter() == 1 && !first.getIsFull() && first.isGCCanceled() == false, "CSettings::SetXmlData: split unlocks the first chapter, no time_code is not full");
@@ -2447,7 +2447,7 @@ void checkSettings() {
 	settings.saveXml(false);
 	Common::String file;
 	check(files.read("Saves/settings.sav", file) && file.hasPrefix("<?xml") && file.contains("<SETTINGS player=\"0\" sound=\"33\""), "CBaseSettings::SaveXml: Saves/settings.sav has the settings");
-	Settings later;
+	Fullpipe::Settings later;
 	check(!later._firstRun, "CBaseSettings::CBaseSettings: the settings file is there");
 	later.loadXml(false);
 	check(later.getIsCompleted() && later.getTimeForSave(0) == "2015_01\\01" && later.isReviewedOnScene(30), "CBaseSettings::LoadXml: the settings and the profile come back");
@@ -3428,9 +3428,9 @@ static void checkStateStore() {
 		check(false, "CStateManager: there is one");
 		return;
 	}
-	StateManager &states = *g_ngi->_stateManager;
-	LogicState *egg = states.getLogicStatePtr(states.getObjStatePtr(sO_GulpedEggs), sO_Egg1);
-	LogicState *button = states.getLogicStatePtr(states.getObjStatePtr(sO_LiftButtons), sO_Level3);
+	Fullpipe::StateManager &states = *g_ngi->_stateManager;
+	Fullpipe::LogicState *egg = states.getLogicStatePtr(states.getObjStatePtr(sO_GulpedEggs), sO_Egg1);
+	Fullpipe::LogicState *button = states.getLogicStatePtr(states.getObjStatePtr(sO_LiftButtons), sO_Level3);
 	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("OBJSTATES");
 	check(var && !var->getSubVarByName(sO_GulpedEggs) && !var->getSubVarByName(sO_EggGulper), "CStateManager: no copy of the states in the GameVar");
 
@@ -3466,7 +3466,7 @@ void checkCleanXml() {
 	check(scene && scene->_xmlDocument && scene->_xmlDocument->child("SCENE").name() == "SCENE" && g_ngi->_inventory->_xmlDocument, "CScene +76: the scene keeps its document");
 	if (!scene)
 		return;
-	ensureSceneController(*scene); // the builder of the scene comes with the controller
+	Fullpipe::ensureSceneController(*scene); // the builder of the scene comes with the controller
 
 	// the objects of the design node (the game adds others, CleanXml does not reset them)
 	const XmlNode &design = scene->_xmlDocument->child("SCENE");
@@ -3665,7 +3665,7 @@ void checkXmlWriter() {
 // CSc04Controller::ReadSettingsXml (167ECC)
 void XmlCheck::checkSc04Settings() {
 	const char *path = "data/sc_4_settings.xml";
-	Sc04Controller controller(kNoScene);
+	Fullpipe::Sc04Controller controller(kNoScene);
 	controller.readSettingsXml();
 	check(controller._kozawDelayK == 1.0f && controller._kozawStartDelay == 0.0f && controller._clockDelayK == 1.0f,
 		"CSc04Controller::ReadSettingsXml: the values of the game's sc_4_settings.xml");
@@ -3699,24 +3699,24 @@ void XmlCheck::checkScene04Settings() {
 	if (!g_vars)
 		return;
 	g_vars->scene04_kozawStartDelay = 5.0f;
-	scene04_readSettingsXml();
+	Fullpipe::scene04_readSettingsXml();
 	check(g_vars->scene04_kozawDelayK == 1.0f && g_vars->scene04_kozawStartDelay == 0.0f && g_vars->scene04_clockDelayK == 1.0f,
 		"scene04_readSettingsXml: the values of the game's sc_4_settings.xml");
 
 	TestFiles files;
 	files.set(path, "<SETTINGS><KOZAWKA frameDelayK=\"2.5\" startDelay=\"0.75\"/><CLOCK frameDelayK=\"0.25\"/></SETTINGS>");
-	scene04_readSettingsXml();
+	Fullpipe::scene04_readSettingsXml();
 	check(g_vars->scene04_kozawDelayK == 2.5f && g_vars->scene04_kozawStartDelay == 0.75f && g_vars->scene04_clockDelayK == 0.25f,
 		"scene04_readSettingsXml: every attribute is read as a float");
 
 	files.set(path, "<SETTINGS><KOZAWKA/></SETTINGS>");
-	scene04_readSettingsXml();
+	Fullpipe::scene04_readSettingsXml();
 	check(g_vars->scene04_kozawDelayK == 1.0f && g_vars->scene04_kozawStartDelay == 0.0f && g_vars->scene04_clockDelayK == 1.0f,
 		"scene04_readSettingsXml: a missing attribute or node gives the default (1.0, 0.0, 1.0)");
 
 	files.set(path, withSecondHeader("<SETTINGS><KOZAWKA frameDelayK=\"3\"/></SETTINGS>"));
 	g_vars->scene04_kozawDelayK = 7.0f;
-	scene04_readSettingsXml();
+	Fullpipe::scene04_readSettingsXml();
 	check(g_vars->scene04_kozawDelayK == 7.0f, "scene04_readSettingsXml: a file that does not parse leaves the values");
 	g_vars->scene04_kozawDelayK = 1.0f;
 }
@@ -3724,7 +3724,7 @@ void XmlCheck::checkScene04Settings() {
 // CSc06Controller::ReadSettingsXml (16D17C)
 void XmlCheck::checkSc06Settings() {
 	const char *path = "data/sc_6_settings.xml";
-	Sc06Controller controller(kNoScene);
+	Fullpipe::Sc06Controller controller(kNoScene);
 	controller.readSettingsXml();
 	check(controller._numDrops == 10 && controller._numDropsToWin == 5 && controller._momJumpN1 == -2 && controller._momJumpN2 == 1 && controller._momJumpDelay == 2.0f,
 		"CSc06Controller::ReadSettingsXml: the values of the game's sc_6_settings.xml");
@@ -3754,7 +3754,7 @@ void XmlCheck::checkSc06Settings() {
 // CSc09Controller::ReadSettingsXml (172B1C)
 void XmlCheck::checkSc09Settings() {
 	const char *path = "data/sc_9_settings.xml";
-	Sc09Controller controller(kNoScene);
+	Fullpipe::Sc09Controller controller(kNoScene);
 	controller.readSettingsXml();
 	check(controller._numToWin == 3 && controller._ballSpeed == 0.18f && controller._hangerCount == 4 && controller._hangerStep == 75 && controller._hangerSpeedK == 0.05f,
 		"CSc09Controller::ReadSettingsXml: the values of the game's sc_9_settings.xml");
@@ -3785,7 +3785,7 @@ void XmlCheck::checkSc09Settings() {
 void XmlCheck::checkSc11Settings() {
 	const char *path = "data/sc_11_settings.xml";
 	const double pi = 3.14159265358979;
-	Sc11Controller controller(kNoScene);
+	Fullpipe::Sc11Controller controller(kNoScene);
 	controller.readSettingsXml();
 	check(controller._swingK == 3.0f && controller._minAngle == (float)(30.0 * pi / 180.0) && controller._maxAngle == (float)(50.0 * pi / 180.0) && controller._minSpeed == 16.0f,
 		"CSc11Controller::ReadSettingsXml: the values of the game's sc_11_settings.xml (the angles in radians)");
@@ -3815,7 +3815,7 @@ void XmlCheck::checkSc11Settings() {
 // CSc14Controller::ReadSettingsXml (17A29C)
 void XmlCheck::checkSc14Settings() {
 	const char *path = "data/sc_14_settings.xml";
-	Sc14Controller controller(kNoScene);
+	Fullpipe::Sc14Controller controller(kNoScene);
 	controller._kickMaxDx = 5.0f;
 	controller.readSettingsXml();
 	check(controller._grandmaFrameDelayK == 1.0f && controller._manFrameDelayK == 1.0f && controller._ballSpeedK == 1.0f && controller._kickMaxDx == 180.0f,
@@ -3841,7 +3841,7 @@ void XmlCheck::checkSc14Settings() {
 // CSc27Controller::ReadSettingsXml (18A6A0)
 void XmlCheck::checkSc27Settings() {
 	const char *path = "data/sc_27_settings.xml";
-	Sc27Controller controller(kNoScene);
+	Fullpipe::Sc27Controller controller(kNoScene);
 	controller._numBets = 9;
 	controller.readSettingsXml();
 	check(controller._shootParamMult == 2.5f && controller._shootParamAdd == 8.0f && controller._friction == 0.035f && controller._friction2 == 0.4f
@@ -3871,7 +3871,7 @@ void XmlCheck::checkSc27Settings() {
 // CChapterController::ReadSettingsXml (148828)
 void XmlCheck::checkChapterSettings() {
 	const char *path = "data/chapter.xml";
-	ChapterController controller(kNoScene);
+	Fullpipe::ChapterController controller(kNoScene);
 	controller.readSettingsXml();
 	check(!controller._textAppearance && controller._charDelay == 120 && controller._fadeIn == 1000 && controller._fadeOut == 1000 && controller._soundDelay == 4300,
 		"CChapterController::ReadSettingsXml: the CHAPTER_CONTROLLER node of the game's chapter.xml (a second root)");
@@ -3901,11 +3901,11 @@ void XmlCheck::checkChapterSettings() {
 // CChapterManager::Init (148AF8), CChapter::Init (1480BC), CChapter::LoadParam (147878)
 void XmlCheck::checkChapterManager() {
 	const char *path = "data/chapter.xml";
-	ChapterManager game;
+	Fullpipe::ChapterManager game;
 	check(game.init(path) && game._chapters.size() == 12, "CChapterManager::Init: the 12 chapters of the game's chapter.xml");
 	if (game._chapters.size() == 12) {
-		const Chapter &first = *game._chapters[0];
-		const Chapter &last = *game._chapters[11];
+		const Fullpipe::Chapter &first = *game._chapters[0];
+		const Fullpipe::Chapter &last = *game._chapters[11];
 		check(first._id == "CHAPTER_1" && first._number == 1 && first._startTextId == "STR_CHAPTER1_START" && first._finishTextId == "STR_CHAPTER_FINISH"
 			&& first._characters.size() == 13 && first._characters[0] == "ANI_MAN" && first._countShow == 0,
 			"CChapter::Init: id, START, FINISH and the CHARACTER ids of the first chapter");
@@ -3916,10 +3916,10 @@ void XmlCheck::checkChapterManager() {
 	files.set(path, "<CHAPTERS>\n<CHAPTER id=\"A\" m_countShow=\"2\" countShow=\"8\"><START text_id=\"S_A\"/><FINISH text_id=\"F_A\"/>"
 		"<CHARACTERS><CHARACTER id=\"C1\"/><OTHER id=\"X\"/><CHARACTER id=\"C2\"/><CHARACTER/></CHARACTERS><UNKNOWN/></CHAPTER>\n"
 		"<OTHER id=\"Z\"/><CHAPTER/><CHAPTER id=\"B\" countShow=\"9\"><START/></CHAPTER></CHAPTERS>");
-	ChapterManager manager;
+	Fullpipe::ChapterManager manager;
 	check(manager.init(path) && manager._chapters.size() == 3, "CChapterManager::Init: only CHAPTER children make chapters");
 	if (manager._chapters.size() == 3) {
-		const Chapter &a = *manager._chapters[0];
+		const Fullpipe::Chapter &a = *manager._chapters[0];
 		check(a._id == "A" && a._number == 1 && a._countShow == 2 && a._startTextId == "S_A" && a._finishTextId == "F_A"
 			&& a._characters.size() == 3 && a._characters[0] == "C1" && a._characters[1] == "C2" && a._characters[2].empty(),
 			"CChapter::Init: m_countShow (not countShow), START, FINISH, CHARACTER in order, a missing id is empty");
@@ -3939,7 +3939,7 @@ void XmlCheck::checkChapterManager() {
 	}
 
 	files.set(path, withSecondHeader("<CHAPTERS><CHAPTER id=\"A\"/></CHAPTERS>"));
-	ChapterManager broken;
+	Fullpipe::ChapterManager broken;
 	check(!broken.init(path) && broken._chapters.empty(), "CChapterManager::Init: a file that does not parse makes no chapter and answers false");
 }
 
@@ -3947,7 +3947,7 @@ void XmlCheck::checkChapterManager() {
 void XmlCheck::checkSkipLimits() {
 	const char *path = "data/skip.xml";
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-	ArcadeInterface arcade;
+	Fullpipe::ArcadeInterface arcade;
 	check(arcade._limits.size() == 8 && arcade._limits[static_cast<int16>(ids.find("SC_4"))] == 60000.0f && arcade._limits[static_cast<int16>(ids.find("SC_6"))] == 40000.0f
 		&& arcade._limits[static_cast<int16>(ids.find("SC_14"))] == 30000.0f && arcade._limits[static_cast<int16>(ids.find("SC_29"))] == 40000.0f,
 		"CArcadeInterface::CArcadeInterface: the eight limits of the game's skip.xml, in milliseconds");
@@ -3955,7 +3955,7 @@ void XmlCheck::checkSkipLimits() {
 	TestFiles files;
 	files.set(path, "<ARCADES><ARCADE id=\"SC_4\" counter=\"1.5\"/><OTHER id=\"SC_6\" counter=\"9\"/><ARCADE id=\"SC_4\" counter=\"7\"/>"
 		"<ARCADE id=\"SC_8\"/><ARCADE id=\"NO_SUCH_ID\" counter=\"2\"/></ARCADES>");
-	ArcadeInterface second;
+	Fullpipe::ArcadeInterface second;
 	second._limits.clear();
 	second.loadLimits();
 	check(second._limits.size() == 3 && second._limits[static_cast<int16>(ids.find("SC_4"))] == 1500.0f && !second._limits.contains(static_cast<int16>(ids.find("SC_6")))
@@ -3975,7 +3975,7 @@ void XmlCheck::checkTremble() {
 	const uint16 plank = static_cast<uint16>(ids.find("ANI_PLANK"));
 	const uint16 handleLeft = static_cast<uint16>(ids.find("ANI_HANDLE_L"));
 	const uint16 handleRight = static_cast<uint16>(ids.find("ANI_HANDLE_R"));
-	Tremble game;
+	Fullpipe::Tremble game;
 	check(game.init(path, ids) && game._interactionObjects.size() == 26 && game._visibleObjects.size() == 21 && game._visibleScene.size() == 3 && game._offsets.size() == 4,
 		"CTremble::CTremble: the 26 INT_OBJ, 21 VIS_OBJ, 3 scenes and 4 offsets of the game's tremble.xml (a set: a repeated id counts once)");
 	check(game._offsets[plank].x == 145.0f && game._offsets[plank].y == -25.0f && game._visibleScene[handleLeft] == static_cast<int>(ids.find("SC_22")) && game._visibleScene.contains(handleLeft)
@@ -3985,7 +3985,7 @@ void XmlCheck::checkTremble() {
 	files.set(path, "<TREMBLES><INT_OBJ id=\"ANI_PLANK\" scene=\"SC_22\" offset=\"1.9 -2.9\"/><INT_OBJ id=\"ANI_PLANK\" offset=\"5 5\"/><OTHER id=\"ANI_BUTTON\" offset=\"3 4\"/>"
 		"<VIS_OBJ id=\"ANI_HANDLE_L\" scene=\"SC_28\"/><VIS_OBJ id=\"ANI_HANDLE_L\" scene=\"SC_32\"/><VIS_OBJ id=\"ANI_HANDLE_R\" scene=\"NO_SUCH_ID\" offset=\"7\"/>"
 		"<VIS_OBJ id=\"NO_SUCH_ID\"/><INT_OBJ/></TREMBLES>");
-	Tremble test;
+	Fullpipe::Tremble test;
 	check(test.init(path, ids) && test._interactionObjects.size() == 2 && test._visibleObjects.size() == 3,
 		"CTremble::CTremble: INT_OBJ and VIS_OBJ only, a repeated id once, an unknown or missing id is the id 0");
 	check(test._interactionObjects[0] == plank && test._interactionObjects[1] == 0 && test._visibleObjects[2] == 0, "CTremble::CTremble: the ids keep the order of the file");
@@ -4004,7 +4004,7 @@ void XmlCheck::checkTremble() {
 		object->setTopLeftF(100.0f, 50.0f);
 		object->_z = 7.0f;
 		const Vector2 offset = { 0.5f, -0.25f };
-		TrembleItem item(object, effect, offset);
+		Fullpipe::TrembleItem item(object, effect, offset);
 		item.preRender();
 		const Vector2 centre = object->getCenterF();
 		const Vector2 shaken = effect->getCenterF();
@@ -4016,7 +4016,7 @@ void XmlCheck::checkTremble() {
 	}
 
 	files.set(path, withSecondHeader("<TREMBLES><INT_OBJ id=\"ANI_PLANK\"/></TREMBLES>"));
-	Tremble broken;
+	Fullpipe::Tremble broken;
 	check(!broken.init(path, ids) && broken._interactionObjects.empty(), "CTremble::CTremble: a file that does not parse gives nothing and answers false");
 }
 
@@ -4024,13 +4024,13 @@ void XmlCheck::checkTremble() {
 void XmlCheck::checkTasks() {
 	const char *path = "data/tasks.xml";
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
-	TaskManager game;
+	Fullpipe::TaskManager game;
 	check(game.init(path, ids) && game.getNumTasks() > 0 && g_ngi->_taskManager && game.getNumTasks() == g_ngi->_taskManager->getNumTasks(),
 		"CTaskManager::Init: the tasks of the game's tasks.xml, as many as the game has");
 	bool same = true;
 	for (uint i = 0; g_ngi->_taskManager && i < game.getNumTasks() && same; i++) {
-		const Task *a = game.getTask(i);
-		const Task *b = g_ngi->_taskManager->getTask(i);
+		const Fullpipe::Task *a = game.getTask(i);
+		const Fullpipe::Task *b = g_ngi->_taskManager->getTask(i);
 		same = a && b && a->_id == b->_id && a->_sceneId == b->_sceneId && a->_hints.size() == b->_hints.size() && a->_objectId == b->_objectId && a->_enableChapter == b->_enableChapter;
 	}
 	check(same, "CTaskManager::Init: the game's tasks are the same, in the same order");
@@ -4039,9 +4039,9 @@ void XmlCheck::checkTasks() {
 	files.set(path, "<TASKS><TASK id=\"T1\" enableChapter=\"2\" title=\"Title\" scene=\"SC_4\" text_id=\"STR_X\" state=\"1\" objId=\"ANI_PLANK\" object=\"Obj\" obj_state=\"St\">"
 		"<HINT text=\"H1\" itemFind=\"A B\" itemUsed=\"C\" enabled=\"0\"/><HINT text=\"H2\"/><HINT enabled=\"\"/><HINT enabled=\"yes\"/></TASK>"
 		"<TASK id=\"T2\"/><OTHER id=\"T3\"/><TASK id=\"T4\" objId=\"ANI_PLANK\"/><TASK/></TASKS>");
-	TaskManager test;
+	Fullpipe::TaskManager test;
 	check(test.init(path, ids) && test.getNumTasks() == 4, "CTaskManager::Init: TASK children only, a TASK without an id is a task too");
-	const Task *first = test.getTask(0);
+	const Fullpipe::Task *first = test.getTask(0);
 	check(first && first->_id == "T1" && first->_state == 1 && first->_enableChapter == 2 && first->_title == "Title" && first->_sceneId == static_cast<int>(ids.find("SC_4"))
 		&& first->_object == "Obj" && first->_objectState == "St" && first->_objectId == static_cast<int>(ids.find("ANI_PLANK")) && first->_text != nullptr,
 		"CTask::Init: id, state, enableChapter, title, scene, object, obj_state, objId, the text");
@@ -4049,9 +4049,9 @@ void XmlCheck::checkTasks() {
 		&& !first->_hints[0].blocked && !first->_hints[0].enabled && first->_hints[1].blocked && first->_hints[1].enabled && first->_hints[1].itemFind.empty(),
 		"CTask::Init: every child is a hint, only the first is not blocked, enabled is read with AttrBool, default true");
 	check(first && !first->_hints[2].enabled && first->_hints[3].enabled && !first->_hints[2].showing, "CTask::Init: an empty enabled is false (AttrBool), \"yes\" is true");
-	const Task *second = test.getTask(1);
-	const Task *fourth = test.getTask(2);
-	const Task *nameless = test.getTask(3);
+	const Fullpipe::Task *second = test.getTask(1);
+	const Fullpipe::Task *fourth = test.getTask(2);
+	const Fullpipe::Task *nameless = test.getTask(3);
 	check(second && second->_id == "T2" && second->_state == 0 && second->_title.empty() && second->_sceneId == 0 && second->_objectId == 0 && second->_hints.empty() && nameless && nameless->_id.empty(),
 		"CTask::Init: the defaults of missing attributes (state 0, empty strings, id 0)");
 	const uint plank = ids.find("ANI_PLANK");
@@ -4070,7 +4070,7 @@ void XmlCheck::checkTasks() {
 		"CTask::LoadParam: showing and blocked are reset, enabled is read from the child of the same index (a missing child leaves it)");
 
 	files.set(path, "<TASKS><TASK id=\"S1\"><HINT itemFind=\"A  B \" itemUsed=\" \"/><HINT itemFind=\"\"/></TASK></TASKS>");
-	TaskManager split;
+	Fullpipe::TaskManager split;
 	check(split.init(path, ids) && split.getNumTasks() == 1 && split.getTask(0)->_hints.size() == 2 && split.getTask(0)->_hints[0].itemFind.size() == 4 && split.getTask(0)->_hints[0].itemFind[1].empty()
 		&& split.getTask(0)->_hints[0].itemFind[2] == "B" && split.getTask(0)->_hints[0].itemFind[3].empty() && split.getTask(0)->_hints[0].itemUsed.size() == 2 && split.getTask(0)->_hints[1].itemFind.empty(),
 		"CTask::Init: the item lists are split like PP_Split (the empty parts stay, an empty text has no part)");
@@ -4081,10 +4081,10 @@ void XmlCheck::checkTasks() {
 	check(!test.init(path, ids) && test.getNumTasks() == 5, "CTaskManager::Init: a file that does not parse answers false");
 
 	// CTaskManager::SetXmlData (15FC00) sorts the notebook list, Init (15FD64) does not
-	Notebook *notebook = static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get());
-	TaskManager &manager = *g_ngi->_taskManager;
-	Task *boot = manager.findTask("FIND_BOOT_SC4");
-	Task *coin = manager.findTask("FIND_COIN_SC3");
+	Fullpipe::Notebook *notebook = static_cast<Fullpipe::Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get());
+	Fullpipe::TaskManager &manager = *g_ngi->_taskManager;
+	Fullpipe::Task *boot = manager.findTask("FIND_BOOT_SC4");
+	Fullpipe::Task *coin = manager.findTask("FIND_COIN_SC3");
 	if (notebook && boot && coin && boot->_enableChapter == g_ngi->_chapterManager->getActiveChapter() && coin->_enableChapter == boot->_enableChapter) {
 		manager.activateTask("FIND_COIN_SC3");
 		manager.activateTask("FIND_BOOT_SC4");
@@ -4114,7 +4114,7 @@ void XmlCheck::checkTasks() {
 		check(notebook->_tasks.empty() && notebook->_bookmarks.empty() && notebook->_foilHints.empty() && notebook->_tutorialId == "TUTORIAL_USE_TASK",
 			"CNotebookController::CleanXml: empties the task list, the bookmarks and the hints, the next tutorial is TUTORIAL_USE_TASK");
 		manager.cleanXml();
-		notifyNotebook("ACTIVE_CHAPTER_CHANGED", "");
+		Fullpipe::notifyNotebook("ACTIVE_CHAPTER_CHANGED", "");
 	} else {
 		check(false, "CTaskManager::SetXmlData: the notebook, FIND_BOOT_SC4 and FIND_COIN_SC3 of the active chapter exist");
 	}

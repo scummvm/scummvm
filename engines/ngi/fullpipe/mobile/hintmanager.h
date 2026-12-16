@@ -38,6 +38,9 @@ class BitmapFont;
 class Scene;
 class XmlNode;
 
+namespace Fullpipe {
+
+
 /** CHintInfo (32 bytes), one hint of hints.xml: the text over an arcade scene and its show state */
 struct HintInfo {
 	Common::String _text; // +0: "text_id"
@@ -88,6 +91,8 @@ private:
 	// +8: std::map<unsigned int, std::vector<CHintInfo>> by the id of the scene
 	Common::StableMap<uint32, Common::Array<HintInfo> > _hints;
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

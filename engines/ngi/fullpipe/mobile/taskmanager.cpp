@@ -43,6 +43,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 void warnOnce(const char *what) {
@@ -650,5 +652,7 @@ void TaskManager::syncGame(Common::Serializer &s) {
 	if (s.isLoading())
 		static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->sortTasks();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

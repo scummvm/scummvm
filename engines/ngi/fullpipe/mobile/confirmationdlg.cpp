@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CConfirmationDlg::CConfirmationDlg (19AA2C)
 ConfirmationDlg::ConfirmationDlg(int sceneId) : FPGuiController(sceneId) {
 }
@@ -106,5 +108,7 @@ bool ConfirmationDlg::onMouseRKeyDown(uint32 id, float x, float y) {
 bool ConfirmationDlg::onMouseRKeyUp(uint32 id, float x, float y) {
 	return true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

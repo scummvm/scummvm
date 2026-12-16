@@ -31,6 +31,9 @@ namespace NGI {
 class MessageQueue;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CCreditsController (0x40 bytes): SC_TITLES, the pictures of the credits move up the screen */
 class CreditsController : public FPGuiController {
 public:
@@ -62,6 +65,8 @@ private:
 	float _speed = 0; // +56: ms to pixels, negative goes up
 	float _x = 0; // +60
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

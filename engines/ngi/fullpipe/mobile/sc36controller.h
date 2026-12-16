@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc36Controller (rotohrust, scissors) */
 class Sc36Controller : public FPController {
 public:
@@ -41,6 +43,8 @@ private:
 	AniObject *_rotohrust = nullptr; // +216: ANI_ROTOHRUST
 	AniObject *_scissors = nullptr; // +220: ANI_SCISSORS_36
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

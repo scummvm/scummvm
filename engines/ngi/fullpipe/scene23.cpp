@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 bool sceneHandler23_testCalendar() {
 	int cal0, cal1, cal2, cal3;
 
@@ -553,5 +555,7 @@ int sceneHandler23(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

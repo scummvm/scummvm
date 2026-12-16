@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc33Controller (mug, valves, cube) */
 class Sc33Controller : public FPController {
 public:
@@ -59,6 +61,8 @@ private:
 	int _kubikTimer = 0; // +296: ms, the cube is tried at 36900
 	bool _tryInteract = false; // +300: the hero walks to the mug, then the interaction starts
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

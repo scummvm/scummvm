@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // the bits of +232
@@ -248,5 +250,7 @@ void ScIntroController::doEndIntro() {
 		g_ngi->popScene();
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

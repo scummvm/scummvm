@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 const int kAniTrembleEffect = 23132; // ANI_TREMBLE_EFFECT of the common scene
@@ -306,5 +308,7 @@ void Tremble::postRender() {
 	for (TrembleItem *item : _items)
 		item->postRender();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

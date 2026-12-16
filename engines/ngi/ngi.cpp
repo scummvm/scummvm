@@ -83,7 +83,7 @@
 namespace NGI {
 
 NGIEngine *g_ngi = nullptr;
-Vars *g_vars = nullptr;
+Fullpipe::Vars *g_vars = nullptr;
 
 NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 	Engine(syst),
@@ -211,7 +211,13 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 	_isSaveAllowed = true;
 
 	g_ngi = this;
-	g_vars = new Vars;
+	g_vars = new Fullpipe::Vars;
+}
+
+int defaultUpdateCursor() {
+	g_ngi->updateCursorCommon();
+
+	return g_ngi->_cursorId;
 }
 
 NGIEngine::~NGIEngine() {
@@ -220,9 +226,9 @@ NGIEngine::~NGIEngine() {
 	g_vars = nullptr;
 }
 
-Settings &NGIEngine::settings() {
+Fullpipe::Settings &NGIEngine::settings() {
 	if (!_settings)
-		_settings.reset(new Settings());
+		_settings.reset(new Fullpipe::Settings());
 	return *_settings;
 }
 
@@ -301,7 +307,7 @@ void NGIEngine::endTutorialsAfterLoad() {
 	if (!_tutorialManager || !_inventory)
 		return;
 	_tutorialManager->deactivate(false);
-	static_cast<InventoryController *>(_inventory->_controller.get())->setHelperVisible(false);
+	static_cast<Fullpipe::InventoryController *>(_inventory->_controller.get())->setHelperVisible(false);
 	if (GuiElement *skip = _inventory->_guiManager->getElement("BTN_SKIP"))
 		skip->hideAndDeactivate();
 }
@@ -352,7 +358,7 @@ Common::Error NGIEngine::initGame() {
 	_sceneRect.right = 799;
 	_sceneRect.bottom = 599;
 
-	_floaters.reset(new FlyPack);
+	_floaters.reset(new Fullpipe::FlyPack);
 	_globalPalette = &_defaultPalette;
 
 	if (debugChannelSet(-1, kDebugXML))
@@ -464,7 +470,7 @@ bool NGIEngine::handleSceneEvent(const Common::Event &event, GuiManager *manager
 	{
 		// CFPController::OnMouseLKeyDown/Up: the touch scrolls the scene or sends the hero to its end
 		const bool sceneTouch = usesXMLProject();
-		FPController &controller = sceneController(*_currentScene);
+		Fullpipe::FPController &controller = Fullpipe::sceneController(*_currentScene);
 		const float scrollX = _currentScene->_x;
 		const float scrollY = _currentScene->_y;
 		const float sceneX = event.mouse.x + scrollX;
@@ -626,7 +632,7 @@ Common::Error NGIEngine::run() {
 		if (getGameGID() != GID_FULLPIPE)
 			return Common::kUnsupportedGameidError;
 		_gameLoader.reset(new GameLoader());
-		_floaters.reset(new FlyPack);
+		_floaters.reset(new Fullpipe::FlyPack);
 		// the wide screen margin is needed while the data loads (CInventory::Init, GUI elements)
 		initRender(width, height);
 		splash = splashWanted();
@@ -640,7 +646,7 @@ Common::Error NGIEngine::run() {
 			_gameProject = _gameLoader->_gameProject.get();
 			setupXmlKeymaps();
 			_gameRunning = true; // CGame::Run (FC19E)
-			result = runSplash();
+			result = Fullpipe::runSplash();
 			if (result.getCode() != Common::kNoError)
 				return result;
 		} else {
@@ -995,9 +1001,9 @@ bool NGIEngine::updateEvents() {
 	return redraw;
 }
 
-ArcadeInterface &NGIEngine::arcadeInterface() {
+Fullpipe::ArcadeInterface &NGIEngine::arcadeInterface() {
 	if (!_arcadeInterface)
-		_arcadeInterface.reset(new ArcadeInterface());
+		_arcadeInterface.reset(new Fullpipe::ArcadeInterface());
 	return *_arcadeInterface;
 }
 

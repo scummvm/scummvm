@@ -38,6 +38,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CIDList::FindId: 0 for an unknown name
@@ -386,5 +388,7 @@ void CatalogManager::onRenderCatalogInfo() const {
 		_infoFont->print(target, g_ngi->getText("STR_CATALOG_MORE"), 450.0f, 170.0f, 250.0f, 350.0f, BitmapFont::kAlignCenter, BitmapFont::kVerticalCenter, XmlColor(), 0);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

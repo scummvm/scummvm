@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CFPGuiController: base of the dialog controllers (menu, map, help); BTN_CLOSE/back closes */
 class FPGuiController : public ISceneController {
 public:
@@ -46,6 +48,8 @@ public:
 protected:
 	Scene *_sceneBelow = nullptr; // +12
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -41,6 +41,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc22Controller::CSc22Controller (181430)
 Sc22Controller::Sc22Controller(int sceneId) : FPController(sceneId) {
 }
@@ -418,5 +420,7 @@ void Sc22Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

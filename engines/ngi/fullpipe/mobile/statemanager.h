@@ -37,6 +37,9 @@ namespace NGI {
 class GameVar;
 class Interact;
 
+namespace Fullpipe {
+
+
 /** CLogicState (8 bytes): a state name and its number (objstates.xml STATE title, num; help.xml) */
 struct LogicState {
 	Common::String _name; // +0: "title"
@@ -128,6 +131,8 @@ private:
 	StateManager(const StateManager &);
 	StateManager &operator=(const StateManager &);
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

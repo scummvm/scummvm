@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CAchievementsPage::CAchievementsPage (196948)
 AchievementsPage::AchievementsPage(Scene *scene) : _scene(scene) {
 }
@@ -121,5 +123,7 @@ void AchievementsPage::onMouseLKeyUp(float x, float y) {
 		}
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

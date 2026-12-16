@@ -27,14 +27,17 @@
 
 namespace NGI {
 
-class Achievement;
 class BitmapFont;
 class PictureObject;
 class Scene;
 
+namespace Fullpipe {
+
+class Achievement;
+
 /** CAchievementsPage (24 bytes): ten achievements of SC_ACHIEVEMENTS, two columns of five */
 class AchievementsPage {
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 public:
 	/** CDrawableAchievement (32 bytes): an achievement with its icon and the box of its name */
@@ -74,6 +77,8 @@ private:
 	const BitmapFont *_font = nullptr; // +16: impact_24.fnt
 	Scene *_scene; // +20
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

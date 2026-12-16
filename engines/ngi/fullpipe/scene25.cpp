@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene25_showBoardOnRightFar() {
 	g_vars->scene25_board->show1(453, 557, MV_BRD25_RIGHT, 0);
 	g_vars->scene25_board->_z = 28;
@@ -725,5 +727,7 @@ int sceneHandler25(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

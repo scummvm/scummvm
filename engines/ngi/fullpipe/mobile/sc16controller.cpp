@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc16Controller::CSc16Controller (17BA4C)
 Sc16Controller::Sc16Controller(int sceneId) : FPController(sceneId), _laughSound(SND_16_034) {
 }
@@ -416,5 +418,7 @@ void Sc16Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

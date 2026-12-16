@@ -24,8 +24,12 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CHelpWindow::CHelpWindow (15665C)
 HelpWindow::HelpWindow(int sceneId) : FPGuiController(sceneId) {
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

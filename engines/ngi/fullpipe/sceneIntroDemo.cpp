@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 int sceneIntroDemo_updateCursor() {
 	g_ngi->_cursorId = 0;
 
@@ -89,5 +91,7 @@ int sceneHandlerIntroDemo(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

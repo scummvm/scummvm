@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene10_initScene(Scene *sc) {
 	g_vars->scene10_gum = sc->findAniObjectByCopy(ANI_GUM);
 	g_vars->scene10_packet = sc->findAniObjectByCopy(ANI_PACHKA);
@@ -219,5 +221,7 @@ int sceneHandler10(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

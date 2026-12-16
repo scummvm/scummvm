@@ -29,12 +29,14 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 class Achievement;
 class AchievementsPage;
 
 /** CAchievementsController (0x24 bytes): SC_ACHIEVEMENTS, the achievements in pages of ten */
 class AchievementsController : public FPGuiController {
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 public:
 	/** CAchievementsController::CAchievementsController (196B30) */
@@ -63,6 +65,8 @@ private:
 	int _curPage = -1; // +28
 	bool _showAll = false; // +32: all are listed, else the reached ones
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

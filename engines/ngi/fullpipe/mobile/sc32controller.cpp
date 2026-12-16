@@ -44,6 +44,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc32Controller::CSc32Controller (1906C4)
 Sc32Controller::Sc32Controller(int sceneId) : FPController(sceneId) {
 }
@@ -406,5 +408,7 @@ void Sc32Controller::setXmlData(const XmlNode &node) {
 	_cactusStarted = node.attrBool("CactusStarted", false);
 	_onLadder = node.attrBool("OnLadder", false);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

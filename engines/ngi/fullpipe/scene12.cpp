@@ -34,6 +34,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene12_initScene(Scene *sc) {
 	GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName("SC_12");
 	g_ngi->_floaters->init(var);
@@ -80,5 +82,7 @@ int sceneHandler12(Command *cmd) {
 
 	return res;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

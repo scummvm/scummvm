@@ -33,6 +33,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void sceneDbgMenu_initScene(Scene *sc) {
 	g_vars->selector = sc->findPictureObjectById(PIC_SCD_SEL, 0);
 	getGameLoaderInteractionController()->disable();
@@ -102,5 +104,7 @@ int sceneHandlerDbgMenu(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

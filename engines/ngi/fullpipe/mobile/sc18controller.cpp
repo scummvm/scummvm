@@ -46,6 +46,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 static const double kTwoPi = 6.28318530717958;
 
 // CUtils::SetVes (14FCC8): the weights of the two ladder interactions
@@ -1105,5 +1107,7 @@ void Sc18Controller::defaultScroll() {
 	}
 	limitScroll();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

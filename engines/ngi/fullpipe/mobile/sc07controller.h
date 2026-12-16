@@ -28,6 +28,9 @@ namespace NGI {
 
 struct BehaviorMove;
 
+namespace Fullpipe {
+
+
 /** CSc07Controller (box, hatch, hooligan) */
 class Sc07Controller : public FPController {
 public:
@@ -53,6 +56,8 @@ private:
 	AniObject *_box = nullptr; // +232: ANI_SC7_BOX
 	AniObject *_hooligan = nullptr; // +236: ANI_HOOLIGAN
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

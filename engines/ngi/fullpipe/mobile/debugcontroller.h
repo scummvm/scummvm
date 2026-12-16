@@ -28,6 +28,9 @@ namespace NGI {
 
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CDebugController (0x10 bytes): SC_DBGMENU, the list of scenes; no CFPController */
 class DebugController : public ISceneController {
 public:
@@ -51,6 +54,8 @@ private:
 
 	PictureObject *_selector = nullptr; // +12
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

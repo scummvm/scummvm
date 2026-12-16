@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene35_initScene(Scene *sc) {
 	g_vars->scene35_hose = sc->findAniObjectByCopy(ANI_HOSE);
 	g_vars->scene35_bellyInflater = sc->findAniObjectByCopy(ANI_PUZODUV);
@@ -263,5 +265,7 @@ int sceneHandler35(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

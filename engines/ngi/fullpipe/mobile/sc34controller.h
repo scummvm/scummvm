@@ -29,8 +29,11 @@
 
 namespace NGI {
 
-/** CSc34Controller (cactus, vent, board, lift) */
 class XmlNode;
+
+namespace Fullpipe {
+
+/** CSc34Controller (cactus, vent, board, lift) */
 
 class Sc34Controller : public FPController {
 public:
@@ -81,6 +84,8 @@ private:
 	float _savedX = 0.0f; // +248: the hot spot when the hero climbed down
 	float _savedY = 0.0f; // +252
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

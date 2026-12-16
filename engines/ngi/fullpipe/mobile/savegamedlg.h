@@ -30,6 +30,9 @@
 namespace NGI {
 
 class PictureObject;
+
+namespace Fullpipe {
+
 class QueryDlgController;
 
 // CSaveGameDlg (0x68 bytes, CFPGuiController), SC_SAVELOAD: the profiles and their last save date.
@@ -87,6 +90,8 @@ private:
 	Common::Array<PictureObject *> _digitsL; // +88
 	int _selected = -1; // +100: 1 ... 7 a profile, 0 cancel
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

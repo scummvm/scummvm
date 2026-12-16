@@ -29,9 +29,12 @@ namespace NGI {
 
 class AniObject;
 class VisibleObject;
-class LiftController;
 class MessageQueue;
 class Scene;
+
+namespace Fullpipe {
+
+class LiftController;
 
 /** CLift (CSingleton, NGIEngine::lift()): buttons, door, walk in/out, SC_LIFT big buttons view */
 class Lift {
@@ -75,6 +78,8 @@ private:
 	Common::HashMap<int, AniObject *> _buttons; // +40: the buttons of the scene by their statics
 	LiftController *_controller = nullptr; // +64: the controller of the scene SC_LIFT
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

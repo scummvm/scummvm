@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 class Sc23MiniController;
 
 /** CSc23Controller (calendar, giraffe, kiss) */
@@ -113,6 +115,8 @@ private:
 	Common::Array<AniObject *> _wheels; // +308: ANI_23M_CALENDWHEEL copies
 	Sc23Controller *_sc23 = nullptr; // +320: the controller of SC_23
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -36,6 +36,9 @@ class GuiElement;
 class PictureObject;
 class XmlNode;
 
+namespace Fullpipe {
+
+
 /** CInventoryController, the controller of the inventory scene 0 (CInventory): the bar with items
     and buttons; scrolls out for an arcade, darkens the bar. Not ported: CObjHelperManager */
 class InventoryController : public ISceneController {
@@ -80,6 +83,8 @@ private:
 	int _stateHintNotebook = 0; // +40
 	PictureObject *_helperPicture = nullptr; // +44
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

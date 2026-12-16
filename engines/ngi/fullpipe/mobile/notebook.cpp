@@ -50,6 +50,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 enum {
@@ -1200,5 +1202,7 @@ void Notebook::onRenderTop(Common::Point) {
 	else if (_page == kPageBuy)
 		onRenderTopMenuBuy();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

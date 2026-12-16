@@ -38,9 +38,12 @@ class Serializer;
 
 namespace NGI {
 
-class HyperText;
 class ObjectIdList;
 class XmlNode;
+
+namespace Fullpipe {
+
+class HyperText;
 
 // The task list of 2015 (CTask, CTaskManager, data/tasks.xml): tasks, hints and the hint timer.
 
@@ -129,7 +132,7 @@ public:
 };
 
 class TaskManager : public GObject {
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 public:
 	TaskManager();
@@ -202,6 +205,8 @@ private:
 
 	int64 getSystemTimeMs() const;
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -28,6 +28,9 @@ namespace NGI {
 
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSc26Controller (the pool and the five valves) */
 class Sc26Controller : public FPController {
 public:
@@ -59,6 +62,8 @@ private:
 	AniObject *_sock = nullptr; // +232: ANI_SOCK_26
 	AniObject *_vent = nullptr; // +236: ANI_VENT, then the valve of MSG_SC26_CLICKVENT
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

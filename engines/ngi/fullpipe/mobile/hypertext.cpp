@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CHyperText::CHyperText (153894)
 HyperText::HyperText(const Common::String &font, const Common::String &redFont, const Common::String &text, const XmlNode *node) {
 	_font = g_ngi->getFont(font);
@@ -109,5 +111,7 @@ void HyperText::onMouseUp(float x, float y) {
 		}
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

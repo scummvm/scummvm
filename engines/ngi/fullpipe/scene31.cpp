@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene31_initScene(Scene *sc) {
 	g_vars->scene31_chantingCountdown = 0;
 	g_vars->scene31_cactus = sc->findAniObjectByCopy(ANI_CACTUS_31);
@@ -124,5 +126,7 @@ int sceneHandler31(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

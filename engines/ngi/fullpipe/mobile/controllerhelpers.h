@@ -31,6 +31,9 @@ class Interact;
 class MessageQueue;
 class Scene;
 
+namespace Fullpipe {
+
+
 /** Helpers shared by the CScNNController ports: queue and mouse commands, STUB placeholders */
 
 // queue commands (excFlags 2 = run by the queue)
@@ -79,6 +82,8 @@ Interact *findInteractionUnderCursor(); // CInteractionController (106D94)
 void runInteractionWithMouse(const char *name, float x, float y); // CFPController (14D5E0)
 void setInteractionWeight(const char *name, int weight); // CInteractionController::SetVes (106DC8)
 int interactionCommandNum(const char *name); // CInteractionController::FindInteraction(name)
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

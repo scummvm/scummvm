@@ -38,6 +38,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // Progress units of the loading: the original has 3407 (en, de) and 4835 (others), this loader
 // sends 3387 and 4829 (counted from the fonts and the call sites, checked in runs): D63
 static const int kTotalEnDe = 3387;
@@ -360,5 +362,7 @@ Common::Error runSplash() {
 	g_ngi->_splashScreen.reset();
 	return result;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

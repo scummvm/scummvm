@@ -40,6 +40,9 @@ class VisibleObject;
 class Interact;
 class Scene;
 
+namespace Fullpipe {
+
+
 /** CObjHelper: settings of one scene of objhelpers.xml (SCENE_INFO) or the defaults (DEF_INFO) */
 class ObjHelper {
 public:
@@ -195,6 +198,8 @@ private:
 	Common::Array<HintAni> _aniObjs; // +12: std::map<CVisibleObject *, CAniObject *>, the size is +32
 	Common::Array<ObjHelperHintItem> _items; // +36: std::vector<ObjHelperHintItem>
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

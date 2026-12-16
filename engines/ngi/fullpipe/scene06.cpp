@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene06_initMumsy() {
 	g_vars->scene06_mumsyJumpFw = g_ngi->_behaviorManager->getAniQueue(g_vars->scene06_mumsy, ST_MOM_STANDS, QU_MOM_JUMPFW);
 	g_vars->scene06_mumsyJumpBk = g_ngi->_behaviorManager->getAniQueue(g_vars->scene06_mumsy, ST_MOM_STANDS, QU_MOM_JUMPBK);
@@ -767,5 +769,7 @@ int sceneHandler06(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

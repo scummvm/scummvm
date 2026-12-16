@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CReviewDlgController::CReviewDlgController (19D13C)
 ReviewDlgController::ReviewDlgController(int sceneId) : FPGuiController(sceneId) {
 	_font = g_ngi->getFont("impact_24.fnt");
@@ -77,5 +79,7 @@ bool ReviewDlgController::onMouseLKeyDown(uint32 id, float x, float y) {
 bool ReviewDlgController::onMouseLKeyUp(uint32 id, float x, float y) {
 	return true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -48,6 +48,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // StopMovement(false) (slot 152), then the object's queue is interrupted (slot 64)
@@ -889,5 +891,7 @@ void Sc27Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CPlayer (19DD94): a profile with the time of its last save, +12 */
 class Player : public BasePlayer {
 public:
@@ -149,6 +151,8 @@ private:
 	bool _split;
 	bool _unlockChapters[10];
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

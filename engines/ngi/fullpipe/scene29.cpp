@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 struct WalkingBearder {
 	AniObject *ani;
 	int wbflag;
@@ -851,5 +853,7 @@ int scene29_updateCursor() {
 	}
 	return g_ngi->_cursorId;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

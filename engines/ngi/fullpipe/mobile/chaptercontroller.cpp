@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CChapterController::CChapterController
 ChapterController::ChapterController(int sceneId) : ISceneController(sceneId) {
 	_fontFinal = g_ngi->getFont("task_dlg_25.fnt");
@@ -159,5 +161,7 @@ void ChapterController::onKeyUp(uint32 key) {
 void ChapterController::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
 	g_ngi->getSceneInStack(0)->message(message, param, queue);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

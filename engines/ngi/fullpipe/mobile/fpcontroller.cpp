@@ -65,6 +65,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 
 // CIDList::FindId: 0 for an unknown name
 static int findId(const Common::String &name) {
@@ -1508,5 +1510,7 @@ void FPController::onRenderTop(Common::Point scroll) {
 	if (g_ngi->_tremble)
 		g_ngi->_tremble->postRender();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

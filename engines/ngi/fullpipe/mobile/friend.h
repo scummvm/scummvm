@@ -29,6 +29,9 @@ namespace NGI {
 
 class XmlNode;
 
+namespace Fullpipe {
+
+
 // CFriend (0x18 bytes): a Facebook friend; the avatar texture (+20) is never made
 class Friend {
 public:
@@ -81,6 +84,8 @@ private:
 
 /** CSettings::m_friends (2ED2B0): the friends of the profile; nothing fills it (D122) */
 Common::Array<Friend *> &settingsFriends();
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

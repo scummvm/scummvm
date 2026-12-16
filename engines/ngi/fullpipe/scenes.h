@@ -24,18 +24,20 @@
 
 namespace NGI {
 
-struct Bat;
 struct BehaviorMove;
-struct Hanger;
 class AniHandler;
 class MctlLadder;
-struct Ring;
 class AniObject;
+class BaseModalObject;
+
+namespace Fullpipe {
+
+struct Bat;
+struct Hanger;
+struct Ring;
 struct Swinger;
 struct WalkingBearder;
 
-int defaultUpdateCursor();
-class BaseModalObject;
 class Chapter;
 
 int sceneIntro_updateCursor();
@@ -692,6 +694,8 @@ struct Ring {
 
 	Ring();
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

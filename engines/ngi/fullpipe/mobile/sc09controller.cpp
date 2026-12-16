@@ -50,6 +50,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CAniObject +168: the original keeps the last started movement, here it is the running one
@@ -905,5 +907,7 @@ void Sc09Controller::onHide() {
 	}
 	FPController::onHide();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

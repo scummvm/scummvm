@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CCommand(CmdMsg, wait) with the parameters "msg" and "param"
 Command *messageCommand(const char *name, int wait, int excFlags, const char *param) {
 	Command *command = new Command(kCmdMessage, wait != 0);
@@ -229,5 +231,7 @@ int interactionCommandNum(const char *name) {
 	Interact *interact = getGameLoaderInteractionController()->findInteractionByName(name);
 	return interact && interact->_messageQueue ? interact->_messageQueue->getCurCommandNum() : -1;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

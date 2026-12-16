@@ -32,6 +32,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CTutorial::CTutorial
 Tutorial::Tutorial() {
 }
@@ -282,5 +284,7 @@ void TutorialManager::syncGame(Common::Serializer &s) {
 			_tutorials[i]->_state = state == 3 ? 2 : state;
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

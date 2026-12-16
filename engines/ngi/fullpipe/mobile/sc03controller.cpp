@@ -47,6 +47,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc03Controller::CSc03Controller (163678): the first tutorial of the scene, no hint
 Sc03Controller::Sc03Controller(int sceneId) : FPController(sceneId), _tutorial("TUTORIAL_MAKE_TASK_BOOT") {
 }
@@ -353,5 +355,7 @@ void Sc03Controller::checkTutorial() {
 	if (previous != _tutorial)
 		checkTutorial();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

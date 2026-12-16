@@ -46,6 +46,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CInteractionController::FindInteraction(scene, objectId, -1) + CInteract::Run: true if found
@@ -871,5 +873,7 @@ void Sc14Controller::onRender(Common::Point scroll) {
 	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
 		g_ngi->arcadeInterface().render();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

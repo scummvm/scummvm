@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc12Controller (the elephant girl and the fly) */
 class Sc12Controller : public FPController {
 public:
@@ -50,6 +52,8 @@ private:
 	int _flyTimer = 0; // +224: the milliseconds until the fly starts
 	AniObject *_elephant = nullptr; // +228: ANI_SLONIK
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

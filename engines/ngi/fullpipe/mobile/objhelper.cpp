@@ -44,6 +44,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // the conversion of a float to unsigned int of the ARM code: a negative value gives 0
@@ -558,5 +560,7 @@ void ObjHelperHint::checkObjHelperHint(Scene *scene) {
 		}
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

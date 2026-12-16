@@ -28,6 +28,9 @@ namespace NGI {
 
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CSc15Controller (lift, grandma, chanting) */
 class Sc15Controller : public FPController {
 public:
@@ -48,6 +51,8 @@ private:
 	AniObject *_boot = nullptr; // +224: ANI_BOOT_15
 	int _chantTimer = 0; // +228: updates until the chanting starts again
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

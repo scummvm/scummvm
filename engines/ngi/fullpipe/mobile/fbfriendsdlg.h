@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CFB_Friends_DlgController (0x14 bytes), SC_FB_FRIENDS
 class FBFriendsDlgController : public FPGuiController {
 public:
@@ -57,6 +59,8 @@ public:
 private:
 	bool _confirmShown = false; // +16: the confirmation text is up
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -37,19 +37,25 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 static GameVar *scene03_eggVariable(const char *name) {
 	return g_ngi->_gameLoader->_gameVar->getSubVarByName("OBJSTATES")->getSubVarByName(sO_GulpedEggs)->getSubVarByName(name);
 }
 
+} // End of namespace Fullpipe
+
 void NGIEngine::setSwallowedEggsState() {
-	g_vars->swallowedEgg1 = scene03_eggVariable(sO_Egg1);
-	g_vars->swallowedEgg2 = scene03_eggVariable(sO_Egg2);
-	g_vars->swallowedEgg3 = scene03_eggVariable(sO_Egg3);
+	g_vars->swallowedEgg1 = Fullpipe::scene03_eggVariable(sO_Egg1);
+	g_vars->swallowedEgg2 = Fullpipe::scene03_eggVariable(sO_Egg2);
+	g_vars->swallowedEgg3 = Fullpipe::scene03_eggVariable(sO_Egg3);
 
 	g_vars->swallowedEgg1->_value.intValue = 0;
 	g_vars->swallowedEgg2->_value.intValue = 0;
 	g_vars->swallowedEgg3->_value.intValue = 0;
 }
+
+namespace Fullpipe {
 
 void scene03_initScene(Scene *sc) {
 	debugC(1, kDebugSceneLogic, "scene03_initScene()");
@@ -333,5 +339,7 @@ int sceneHandler03(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

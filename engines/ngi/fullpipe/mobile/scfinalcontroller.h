@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CScFinalController (0xE4 bytes): the four scenes of the ending, SC_FINAL1 to SC_FINAL4 */
 class ScFinalController : public FPController {
 public:
@@ -55,6 +57,8 @@ private:
 	int _coinX = 0; // +220
 	int _state = -1; // +224: -1 idle, 0 plays, 1 ended, 2 fades out
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene22_initScene(Scene *sc) {
 	g_vars->scene22_bag = sc->findAniObjectByCopy(ANI_MESHOK);
 
@@ -394,5 +396,7 @@ int sceneHandler22(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

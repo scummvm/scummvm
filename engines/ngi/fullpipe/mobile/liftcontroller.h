@@ -30,6 +30,9 @@ namespace NGI {
 
 class AniObject;
 
+namespace Fullpipe {
+
+
 /** CLiftController: SC_LIFT, the big view of the lift buttons (CLift::SwitchToBigView) */
 class LiftController : public FPController {
 public:
@@ -61,6 +64,8 @@ private:
 	AniObject *_selected = nullptr; // +240
 	int _time = 0; // +244
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

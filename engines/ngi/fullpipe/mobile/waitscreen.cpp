@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 WaitScreenController::WaitScreenController(int sceneId) : ISceneController(sceneId) {
 }
 
@@ -90,5 +92,7 @@ void callWaitScreen(uint percent) {
 	scene->update(percent);
 	scene->render();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

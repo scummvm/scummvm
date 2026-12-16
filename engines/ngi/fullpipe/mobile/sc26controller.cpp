@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc26Controller::CSc26Controller (186968)
 Sc26Controller::Sc26Controller(int sceneId) : FPController(sceneId) {
 }
@@ -303,5 +305,7 @@ void Sc26Controller::onMessage(const Common::String &message, const Common::Stri
 		FPController::onMessage(message, param, queue);
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -34,6 +34,8 @@ class Serializer;
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** MapItem (12 bytes) */
 struct MapItem {
 	int id = 0; // +0: the picture of the scene SC_MAP
@@ -78,6 +80,8 @@ private:
 	Common::Array<MapItem> _items; // +8, +12
 	int _firstEnterToSc13 = 0; // +20
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

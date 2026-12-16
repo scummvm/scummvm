@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc21Controller (giraffe, cleaners) */
 class Sc21Controller : public FPController {
 public:
@@ -48,6 +50,8 @@ private:
 	float _giraffeX = 0.0f; // +236: its center when it hangs
 	float _giraffeY = 0.0f; // +240
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

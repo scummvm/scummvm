@@ -37,6 +37,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 bool sceneTagLess(const SceneTag *a, const SceneTag *b) {
@@ -669,5 +671,7 @@ void ExitManager::cleanXml() {
 	_sceneExits.clear();
 	init("data/exits.xml");
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -29,6 +29,9 @@ namespace NGI {
 class AniObject;
 class PictureObject;
 
+namespace Fullpipe {
+
+
 /** CScIntoController (0xF4 bytes): one for each of the two intro scenes, SC_INTRO1 and SC_INTRO2 */
 class ScIntroController : public FPController {
 public:
@@ -70,6 +73,8 @@ private:
 	bool _restart = false; // +242: set by MSG_RESTART_GAME, never read
 	bool _playSound = false; // +243
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -33,6 +33,9 @@ namespace NGI {
 
 class GuiElement;
 
+namespace Fullpipe {
+
+
 /** CSc08Controller (the conductor's baton scene) */
 class Sc08Controller : public FPController {
 public:
@@ -105,6 +108,8 @@ private:
 	/** limit of the step speed (1 based step): the original reads the vector without a range check */
 	float stepSpeed(int step) const;
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

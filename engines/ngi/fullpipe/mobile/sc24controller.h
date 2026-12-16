@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc24Controller (pool, water, jet, drop) */
 class Sc24Controller : public FPController {
 public:
@@ -45,6 +47,8 @@ private:
 	bool _waterLowers = false; // +229: the water flows in the lower position
 	bool _jetFlows = true; // +230
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

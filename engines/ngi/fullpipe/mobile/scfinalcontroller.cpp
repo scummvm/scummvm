@@ -38,6 +38,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CScFinalController::CScFinalController (1982EC)
 ScFinalController::ScFinalController(int sceneId) : FPController(sceneId) {
 }
@@ -219,5 +221,7 @@ int ScFinalController::getCursorType(float x, float y) {
 		return FPController::getCursorType(x, y);
 	return 6;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CFinalFlic::CFinalFlic (198368)
 FinalFlic::FinalFlic() {
 }
@@ -64,5 +66,7 @@ void FinalFlic::onUpdate(uint32 elapsed) {
 void FinalFlic::stopFinal() {
 	g_ngi->_gameLoader->preloadScene(SC_FINAL1, 0);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

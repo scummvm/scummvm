@@ -38,6 +38,9 @@ class GuiElement;
 class Scene;
 class XmlNode;
 
+namespace Fullpipe {
+
+
 /** CCatalogItem (0x20 bytes): a character of the catalog and its button in the notebook */
 class CatalogItem {
 public:
@@ -131,6 +134,8 @@ private:
 	const BitmapFont *_titleFont = nullptr; // +32: task_dlg_29.fnt
 	const BitmapFont *_infoFont = nullptr; // +36: catalog_dlg_21.fnt
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

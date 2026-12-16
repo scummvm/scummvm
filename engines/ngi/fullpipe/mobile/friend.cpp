@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CFriend::CFriend (19DA00)
 Friend::Friend() {
 }
@@ -73,5 +75,7 @@ Common::Array<Friend *> &settingsFriends() {
 	static Common::Array<Friend *> friends;
 	return friends;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

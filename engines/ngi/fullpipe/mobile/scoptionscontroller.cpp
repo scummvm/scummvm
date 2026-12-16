@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CScOptionsController::CScOptionsController (19C954)
 ScOptionsController::ScOptionsController(int sceneId) : FPGuiController(sceneId) {
 }
@@ -145,5 +147,7 @@ bool ScOptionsController::onMouseRKeyDown(uint32 id, float x, float y) {
 bool ScOptionsController::onMouseRKeyUp(uint32 id, float x, float y) {
 	return true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

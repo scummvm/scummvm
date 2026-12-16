@@ -42,6 +42,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc33Controller::CSc33Controller (1917B4)
 Sc33Controller::Sc33Controller(int sceneId) : FPController(sceneId) {
 	static const bool target[9] = { false, false, true, false, false, true, false, false, true };
@@ -314,5 +316,7 @@ void Sc33Controller::updateScroll() {
 	if (_follow)
 		FPController::updateScroll();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

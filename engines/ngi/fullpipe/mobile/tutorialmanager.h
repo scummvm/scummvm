@@ -34,6 +34,8 @@ class Serializer;
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CArrowData (36 bytes): the arrow of a tutorial, points at a place or an object */
 struct TutorialArrow {
 	float x = 0; // +0
@@ -119,6 +121,8 @@ private:
 	Common::Array<Tutorial *> _tutorials; // +8
 	bool _active = true; // +20
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

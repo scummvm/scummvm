@@ -32,6 +32,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc07Controller::CSc07Controller (16E2B8)
 Sc07Controller::Sc07Controller(int sceneId) : FPController(sceneId) {
 }
@@ -149,5 +151,7 @@ void Sc07Controller::onMessage(const Common::String &message, const Common::Stri
 void Sc07Controller::onUpdate(uint32 elapsed) {
 	FPController::onUpdate(elapsed);
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

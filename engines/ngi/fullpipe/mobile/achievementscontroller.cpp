@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CAchievementsController::CAchievementsController (196B30)
 AchievementsController::AchievementsController(int sceneId) : FPGuiController(sceneId) {
 }
@@ -171,5 +173,7 @@ void AchievementsController::onGuiEvent(const Common::String &id, const Common::
 	}
 	checkButtons();
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

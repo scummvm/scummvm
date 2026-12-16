@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene13_whirlgigCallback(int *phase) {
 	// Do nothing
 }
@@ -394,5 +396,7 @@ int sceneHandler13(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

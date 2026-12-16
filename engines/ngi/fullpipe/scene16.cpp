@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene16_initScene(Scene *sc) {
 	g_vars->scene16_figures.clear();
 	g_vars->scene16_walkingBoy = nullptr;
@@ -484,5 +486,7 @@ int sceneHandler16(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

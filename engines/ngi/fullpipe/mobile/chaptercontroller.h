@@ -30,6 +30,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 class Chapter;
 
 /** CChapterController: the scene SC_CHAPTER (title and text); field offsets as in the original */
@@ -51,7 +53,7 @@ public:
 	void cleanXml() override;
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	/** CChapterController::ReadSettingsXml: CHAPTER_CONTROLLER of chapter.xml */
 	void readSettingsXml();
@@ -75,6 +77,8 @@ private:
 	int _soundDelay = 0; // +64
 	int _charDelay = 0; // +68
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

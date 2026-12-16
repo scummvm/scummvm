@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene08_clockCallback(int *phase) {
 	// do nothing
 }
@@ -553,5 +555,7 @@ int sceneHandler08(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

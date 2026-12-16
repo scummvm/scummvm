@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc22Controller (sack, stool, handle) */
 class Sc22Controller : public FPController {
 public:
@@ -64,6 +66,8 @@ private:
 	bool _musicPlaying = false; // +244: the music of the coin slot plays
 	bool _hammerKicked = false; // +245: the hammer hit the metal, the end of the music is due
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

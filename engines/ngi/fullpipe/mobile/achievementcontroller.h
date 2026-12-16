@@ -28,13 +28,16 @@
 
 namespace NGI {
 
-class Achievement;
 class BitmapFont;
 class PictureObject;
 
+namespace Fullpipe {
+
+class Achievement;
+
 /** CAchievementController (0x2C bytes): SC_ACHIEVEMENT, the card of one achievement */
 class AchievementController : public FPGuiController {
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 public:
 	/** CAchievementController::CAchievementController (196E3C) */
@@ -59,6 +62,8 @@ private:
 	const BitmapFont *_descriptionFont; // +36: impact_24_grey.fnt
 	Achievement *_achievement = nullptr; // +40
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

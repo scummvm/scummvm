@@ -26,6 +26,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CSc30Controller (lift, leg, pots) */
 class Sc30Controller : public FPController {
 public:
@@ -46,6 +48,8 @@ private:
 	AniObject *_leg = nullptr; // +216: ANI_LEG
 	bool _fromLift = true; // +220: the hero did not come by the lift
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

@@ -51,6 +51,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 namespace {
 
 // CGame::SetScene(sceneId, entranceId)
@@ -403,5 +405,7 @@ bool MainMenuController::onMouseLKeyUp(uint32 id, float x, float y) {
 	}
 	return true;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

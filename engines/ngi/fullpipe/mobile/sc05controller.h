@@ -29,6 +29,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CSc05Controller: hatch, handle, the frozen man
 class Sc05Controller : public FPController {
 public:
@@ -61,6 +63,8 @@ private:
 	int _flyTimer = 0; // +236: the milliseconds since the last flies
 	Common::ScopedPtr<FlyPack> _flyPack; // +240
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

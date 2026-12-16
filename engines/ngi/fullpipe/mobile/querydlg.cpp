@@ -28,6 +28,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CQueryDlg::CQueryDlg (19AB10)
 QueryDlgController::QueryDlgController(int sceneId) : FPGuiController(sceneId) {
 }
@@ -116,5 +118,7 @@ bool QueryDlgController::onMouseLKeyUp(uint32 id, float x, float y) {
 
 	return false;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

@@ -32,6 +32,9 @@ namespace NGI {
 class PictureObject;
 class Sc27SettingsParser;
 
+namespace Fullpipe {
+
+
 /** CSc27Controller: the bats arcade (throw ANI_BET at the pipe, three of five must stay) */
 class Sc27Controller : public FPController {
 public:
@@ -82,7 +85,7 @@ public:
 	void readSettingsXml();
 
 private:
-	friend struct XmlCheck;
+	friend struct NGI::XmlCheck;
 
 	/** _SC27_BET (56 bytes): a bat flying over the floor, the numbers are doubles */
 	struct Bet {
@@ -131,6 +134,8 @@ private:
 	float _arrowCenterY = 0; // +348
 	bool _startEvent = true; // +352: the Flurry event "arcade start" is due (the next DoTakeBet)
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

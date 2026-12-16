@@ -35,6 +35,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 void scene05_initScene(Scene *sc) {
 	debugC(1, kDebugSceneLogic, "scene05_initScene()");
 
@@ -401,5 +403,7 @@ int sceneHandler05(Command *ex) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

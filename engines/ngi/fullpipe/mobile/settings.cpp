@@ -33,6 +33,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CPlayer::CPlayer (19DD94)
 Player::Player(int index) : BasePlayer(index) {
 }
@@ -239,5 +241,7 @@ int Settings::getFirstLockedChapter() const {
 	}
 	return -1;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

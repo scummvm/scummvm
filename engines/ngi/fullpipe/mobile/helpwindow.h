@@ -26,12 +26,16 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 /** CHelpWindow (CFPGuiController, no own methods): nothing creates it */
 class HelpWindow : public FPGuiController {
 public:
 	/** CHelpWindow::CHelpWindow (15665C) */
 	explicit HelpWindow(int sceneId);
 };
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI
 

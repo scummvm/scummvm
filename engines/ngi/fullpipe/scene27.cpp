@@ -36,6 +36,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 struct Bat {
 	AniObject *ani;
 	double power;
@@ -700,5 +702,7 @@ int sceneHandler27(Command *cmd) {
 
 	return 0;
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

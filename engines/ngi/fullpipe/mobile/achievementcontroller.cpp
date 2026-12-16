@@ -32,6 +32,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // CAchievementController::CAchievementController (196E3C)
 AchievementController::AchievementController(int sceneId) : FPGuiController(sceneId) {
 	_nameFont = g_ngi->getFont("impact_24.fnt");
@@ -106,5 +108,7 @@ void AchievementController::onGuiEvent(const Common::String &id, const Common::S
 		g_ngi->popScene();
 	}
 }
+
+} // End of namespace Fullpipe
 
 } // End of namespace NGI

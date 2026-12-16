@@ -50,6 +50,8 @@
 
 namespace NGI {
 
+namespace Fullpipe {
+
 // The sections of the extension block, in the order of CSettings::Save (19F138)
 enum {
 	kSectionGame = MKTAG('G', 'A', 'M', 'E'),
@@ -76,42 +78,44 @@ static const uint32 kManagerSections[] = {
 	kSectionTutorial, kSectionCatalog, kSectionHelp, kSectionObjHelper, kSectionHint, kSectionArcade
 };
 
+} // End of namespace Fullpipe
+
 void NGIEngine::syncSaveSection(uint32 tag, Common::Serializer &serializer) {
 	switch (tag) {
-	case kSectionInventory:
+	case Fullpipe::kSectionInventory:
 		_inventory->syncGame(serializer);
 		break;
-	case kSectionInventoryController:
-		static_cast<InventoryController *>(_inventory->_controller.get())->syncGame(serializer);
+	case Fullpipe::kSectionInventoryController:
+		static_cast<Fullpipe::InventoryController *>(_inventory->_controller.get())->syncGame(serializer);
 		break;
-	case kSectionMap:
+	case Fullpipe::kSectionMap:
 		_map->syncGame(serializer);
 		break;
-	case kSectionExit:
+	case Fullpipe::kSectionExit:
 		_exitManager->syncGame(serializer);
 		break;
-	case kSectionTutorial:
+	case Fullpipe::kSectionTutorial:
 		_tutorialManager->syncGame(serializer);
 		break;
-	case kSectionObjHelper:
+	case Fullpipe::kSectionObjHelper:
 		_objHelperManager->syncGame(serializer);
 		break;
-	case kSectionChapter:
+	case Fullpipe::kSectionChapter:
 		_chapterManager->syncGame(serializer);
 		break;
-	case kSectionTask:
+	case Fullpipe::kSectionTask:
 		_taskManager->syncGame(serializer);
 		break;
-	case kSectionCatalog:
+	case Fullpipe::kSectionCatalog:
 		_catalogManager->syncGame(serializer);
 		break;
-	case kSectionHelp:
+	case Fullpipe::kSectionHelp:
 		_help->syncGame(serializer);
 		break;
-	case kSectionHint:
+	case Fullpipe::kSectionHint:
 		_hintManager->syncGame(serializer);
 		break;
-	case kSectionArcade:
+	case Fullpipe::kSectionArcade:
 		arcadeInterface().syncProgress(serializer);
 		break;
 	default:
@@ -139,12 +143,12 @@ void NGIEngine::writeSaveSections(SaveExtension &extension) {
 	{
 		Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
 		stream.writeSint32LE(sceneId);
-		extension.add(kSectionGame, stream);
+		extension.add(Fullpipe::kSectionGame, stream);
 	}
 	{
 		Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
 		stream.writeByte(settings().getIsCompleted());
-		extension.add(kSectionSettings, stream);
+		extension.add(Fullpipe::kSectionSettings, stream);
 	}
 
 	if (_stateManager) {
@@ -154,17 +158,17 @@ void NGIEngine::writeSaveSections(SaveExtension &extension) {
 		if (saveFiles().read(_stateManager->getSavePath(false), text)) {
 			Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
 			stream.writeString(text);
-			extension.add(kSectionStates, stream);
+			extension.add(Fullpipe::kSectionStates, stream);
 		}
 	}
 
 	// the order of CSettings::Save; the achievements are the ones of the ScummVM (AchMan)
-	for (uint i = 0; i < ARRAYSIZE(kManagerSections); i++) {
+	for (uint i = 0; i < ARRAYSIZE(Fullpipe::kManagerSections); i++) {
 		Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
 		Common::Serializer serializer(nullptr, &stream);
 
-		syncSaveSection(kManagerSections[i], serializer);
-		extension.add(kManagerSections[i], stream);
+		syncSaveSection(Fullpipe::kManagerSections[i], serializer);
+		extension.add(Fullpipe::kManagerSections[i], stream);
 	}
 
 	writeSaveFiles(extension);
@@ -185,7 +189,7 @@ void NGIEngine::writeSaveFiles(SaveExtension &extension) {
 		stream.writeString(paths[i]);
 		stream.writeByte(0);
 		stream.writeString(text);
-		extension.add(kSectionScene, stream);
+		extension.add(Fullpipe::kSectionScene, stream);
 	}
 }
 
@@ -194,7 +198,7 @@ void NGIEngine::readSaveFiles(const SaveExtension *extension) {
 	saveFiles().deleteDirectory(PathManager::savePath(false));
 
 	for (uint i = 0; extension; i++) {
-		const SaveExtension::Section *section = extension->find(kSectionScene, i);
+		const SaveExtension::Section *section = extension->find(Fullpipe::kSectionScene, i);
 		if (!section)
 			break;
 
@@ -255,15 +259,15 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 			sceneId = saved->getSubVarAsInt("Scene");
 	}
 
-	const SaveExtension::Section *game = extension ? extension->find(kSectionGame) : nullptr;
+	const SaveExtension::Section *game = extension ? extension->find(Fullpipe::kSectionGame) : nullptr;
 	if (!_gameLoader->_preloadSceneId && game && game->data.size() == 4)
 		sceneId = (int32)READ_LE_UINT32(game->data.data());
-	const SaveExtension::Section *settingsSection = extension ? extension->find(kSectionSettings) : nullptr;
+	const SaveExtension::Section *settingsSection = extension ? extension->find(Fullpipe::kSectionSettings) : nullptr;
 	if (settingsSection && settingsSection->data.size() == 1)
 		settings().setIsCompleted(settingsSection->data[0] != 0);
 
 	// CSettings::Load: CStateManager::LoadXml(0) of states.sav, no SetActivity behind it
-	const SaveExtension::Section *states = extension ? extension->find(kSectionStates) : nullptr;
+	const SaveExtension::Section *states = extension ? extension->find(Fullpipe::kSectionStates) : nullptr;
 	if (_stateManager && states) {
 		const char *text = reinterpret_cast<const char *>(states->data.data());
 		saveFiles().write(_stateManager->getSavePath(false), Common::String(text, states->data.size()));
@@ -276,18 +280,18 @@ bool NGIEngine::readSaveSections(const SaveExtension *extension, GameVar *object
 	if (_achievementsManager)
 		_achievementsManager->loadFromAchMan();
 
-	for (uint i = 0; extension && i < ARRAYSIZE(kManagerSections); i++) {
-		const SaveExtension::Section *section = extension->find(kManagerSections[i]);
+	for (uint i = 0; extension && i < ARRAYSIZE(Fullpipe::kManagerSections); i++) {
+		const SaveExtension::Section *section = extension->find(Fullpipe::kManagerSections[i]);
 		if (!section)
 			continue;
 
 		Common::MemoryReadStream stream(section->data.data(), section->data.size());
 		Common::Serializer serializer(&stream, nullptr);
 
-		syncSaveSection(kManagerSections[i], serializer);
+		syncSaveSection(Fullpipe::kManagerSections[i], serializer);
 		if (stream.eos() || stream.pos() != stream.size())
 			warning("The save section %08x does not match the game data (%d of %d bytes read)",
-				kManagerSections[i], (int)stream.pos(), (int)stream.size());
+				Fullpipe::kManagerSections[i], (int)stream.pos(), (int)stream.size());
 	}
 
 	if (sceneId)
@@ -404,9 +408,13 @@ void NGIEngine::loadXml(bool temp) {
 		_inventory->loadXml(temp);
 }
 
+namespace Fullpipe {
+
 static bool sceneIdGreater(const Scene *a, const Scene *b) {
 	return a->_sceneId > b->_sceneId;
 }
+
+} // End of namespace Fullpipe
 
 // CGame::CleanXml (FCF9E)
 void NGIEngine::cleanXml(bool settingsToo) {
@@ -424,7 +432,7 @@ void NGIEngine::cleanXml(bool settingsToo) {
 		if (tag->_scene && tag->_initialized)
 			scenes.push_back(tag->_scene);
 	}
-	Common::sort(scenes.begin(), scenes.end(), sceneIdGreater);
+	Common::sort(scenes.begin(), scenes.end(), Fullpipe::sceneIdGreater);
 	for (Scene *scene : scenes)
 		scene->cleanXml();
 }

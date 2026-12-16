@@ -51,7 +51,7 @@ void NGIEngine::relocalizeTexts() {
 	dialogController().relocalize();
 	if (Scene *notebook = findScene(SC_NOTEBOOK)) {
 		if (notebook->_controller)
-			static_cast<Notebook *>(notebook->_controller.get())->relocalize();
+			static_cast<Fullpipe::Notebook *>(notebook->_controller.get())->relocalize();
 	}
 
 	for (SceneTagList::iterator tag = _gameProject->_sceneTagList->begin(); tag != _gameProject->_sceneTagList->end(); ++tag) {
