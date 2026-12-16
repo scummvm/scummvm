@@ -297,6 +297,39 @@ LPPoint CPhysicalObject::getForce() const {
 	return _curState._force;
 }
 
+// PhysicalObject_getVelocity (45D460)
+LPPoint CPhysicalObject::getVelocity() const {
+	return _curState._vel;
+}
+
+// CPhysicalObject_dampHorizontalSpeed (45DAD0)
+void CPhysicalObject::dampHorizontalSpeed(float limit, float factor) {
+	if (!(fabs(getForce().x) < 0.001))
+		return;
+
+	// the speed of the walk is a float kept in the speedDir slot of the state
+	float walk;
+
+	memcpy(&walk, &_curState._speedDir, sizeof(float));
+
+	const double vx = odeBodyGetLinearVel(_body)[0];
+	double speed;
+
+	if (CGameObject_getFlags(this) & 0x1000) {
+		if (limit <= fabs(fabs(vx) - fabs(walk)))
+			speed = factor * vx + walk;
+		else
+			speed = walk;
+	} else {
+		speed = limit <= fabs(vx) ? factor * vx : 0.0;
+	}
+
+	const double vy = odeBodyGetLinearVel(_body)[1];
+	const double vz = odeBodyGetLinearVel(_body)[2];
+
+	odeBodySetLinearVel(_body, speed, vy, vz);
+}
+
 // PhysicalObject_applyState (4541F0)
 int CPhysicalObject::postLoad() {
 	CAnimatedObject::postLoad();

@@ -844,6 +844,8 @@ public:
 	void setVelState(const LPPoint &v); // PhysicalObject_setPrevPos (453DC0): the velocity of the state
 	void setForce(const LPPoint &f); // PhysicalObject_setVel (454260): the force of the state
 	LPPoint getForce() const; // PhysicalObject_getVelCopy (454290)
+	LPPoint getVelocity() const; // vladimir PhysicalObject_getVelocity (45D460): the velocity of the state
+	void dampHorizontalSpeed(float limit, float factor); // vladimir CPhysicalObject_dampHorizontalSpeed (45DAD0)
 	void stop(); // PhysicalObject_stop (4542C0)
 	int setSpeedX(float speed, int dir, int owner); // PhysicalObject_setSpeedX (454790)
 	void releaseBody(); // PhysicalObject_releaseBody (454A40)
