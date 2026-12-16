@@ -397,6 +397,7 @@ MODULE_OBJS = \
 	aw/vladimir/module.o \
 	aw/vladimir/polygon.o \
 	aw/vladimir/project.o \
+	aw/vladimir/registry.o \
 	aw/vladimir/render.o \
 	aw/vladimir/repository.o \
 	aw/vladimir/scene.o \
