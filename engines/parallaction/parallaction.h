@@ -694,6 +694,8 @@ private:
 	PathWalker_BR		*_walker;
 	int					_ferrcycleMode;
 	ZoneList			_hearZones;	// waiting for the end of their sound
+	int					_blufadeLevel;
+	int					_blufadeDirection;
 
 	// dos callables
 	void _c_null(void *);

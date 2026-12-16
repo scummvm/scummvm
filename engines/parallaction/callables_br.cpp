@@ -23,18 +23,45 @@
 
 #include "common/textconsole.h"
 
+#include "graphics/palette.h"
+
 namespace Parallaction {
 
 void Parallaction_br::_c_null(void *) {
 	// do nothing :)
 }
 
+static const int kMaxColorValue = 63;
+static const int kBlufadeStep = 4;
+static const int kBlufadeMaxLevel = 16;
+
 void Parallaction_br::_c_blufade(void *) {
-	warning("Parallaction_br::_c_blufade() not yet implemented");
+	const bool isAmiga = getPlatform() == Common::kPlatformAmiga;
+	const int maxLevel = isAmiga ? kMaxColorValue : kBlufadeMaxLevel;
+
+	_blufadeLevel += _blufadeDirection * kBlufadeStep;
+	if (_blufadeLevel > maxLevel || _blufadeLevel == 0)
+		_blufadeDirection = -_blufadeDirection;
+
+	Palette pal = _gfx->_palette;
+	// The DOS version skips color 0
+	for (uint i = isAmiga ? 0 : 1; i < Graphics::PALETTE_COUNT; i++) {
+		int r, g, b;
+		_gfx->_palette.getEntry(i, r, g, b);
+		if (isAmiga) {
+			// Halves red and green, blue is the level alone
+			pal.setEntry(i, r / 2, g / 2, MIN(_blufadeLevel, kMaxColorValue));
+		} else {
+			// Shows the gray level of the color in blue
+			int gray = (r + g + b) / 3;
+			pal.setEntry(i, 0, 0, MIN(gray + _blufadeLevel, kMaxColorValue));
+		}
+	}
+	_gfx->setPalette(pal);
 }
 
 void Parallaction_br::_c_resetpalette(void *) {
-	warning("Parallaction_br::_c_resetpalette() not yet implemented");
+	_gfx->setPalette(_gfx->_palette);
 }
 
 /*
