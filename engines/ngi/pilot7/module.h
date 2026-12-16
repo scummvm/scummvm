@@ -48,6 +48,9 @@ public:
 	void messageQueueCallback1(MessageQueue *queue, int par) override;
 	Scene *createScene(int sceneId) override;
 	int sceneFadeStep() override { return 10; }
+	BehaviorController *createBehaviorController() override;
+	bool videoEndsOnKey() override { return true; }
+	bool videoHidesCursor() override { return true; }
 	bool updateDue(uint32 elapsed) override;
 	uint32 frameMs() override;
 	bool hasOwnTiming() override { return true; }

@@ -27,6 +27,7 @@
 
 namespace NGI {
 
+class BehaviorController;
 class MessageQueue;
 class NGIEngine;
 class Scene;
@@ -75,6 +76,11 @@ public:
 	virtual void closeModalObject() = 0;
 	/** CMessageQueue callback 1 (queue 16 finished): the autosave of the classic builds */
 	virtual void messageQueueCallback1(MessageQueue *queue, int par) = 0;
+	/** The behaviors of the animations */
+	virtual BehaviorController *createBehaviorController();
+	/** The movie player: keys that end a video, the cursor */
+	virtual bool videoEndsOnKey() { return false; }
+	virtual bool videoHidesCursor() { return false; }
 	/** The scene object of a scene file (createSceneObjectByClass 405EB0) */
 	virtual Scene *createScene(int sceneId);
 	/** The fade of a scene: the step of the brightness */

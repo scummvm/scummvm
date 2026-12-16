@@ -289,7 +289,7 @@ Common::String NGIEngine::getSaveStateName(int slot) const {
 }
 
 Common::Error NGIEngine::initGame() {
-	_behaviorManager.reset(new BehaviorController);
+	_behaviorManager.reset(_game->createBehaviorController());
 
 	_sceneRect.left = 0;
 	_sceneRect.top = 0;

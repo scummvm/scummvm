@@ -30,6 +30,7 @@
 #include "ngi/scene.h"
 #include "ngi/pilot7/pilot7.h"
 #include "ngi/pilot7/framework.h"
+#include "ngi/pilot7/overrides.h"
 #include "ngi/pilot7/ui.h"
 
 namespace NGI {
@@ -358,7 +359,7 @@ void sceneIntro_initScene(Scene *sc, int entrance) {
 
 		saveGameToFile(10);
 
-		ModalCredits *credits = new ModalCredits();
+		ModalCredits *credits = new Credits();
 
 		g_ngi->_modalObject = credits;
 

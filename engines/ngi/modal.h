@@ -178,6 +178,7 @@ class ModalFinal : public BaseModalObject {
 };
 
 class ModalCredits : public BaseModalObject {
+protected:
 	Scene *_sceneTitles;
 	PictureObject *_creditsPic;
 	bool _fadeIn;
@@ -190,6 +191,9 @@ class ModalCredits : public BaseModalObject {
 
  public:
 	ModalCredits();
+	/** The credits of a game with its own constructor (Pilot7) */
+	struct Bare {};
+	explicit ModalCredits(Bare) {}
 	~ModalCredits() override;
 
 	bool pollEvent() override { return true; }

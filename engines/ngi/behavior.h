@@ -172,7 +172,7 @@ class BehaviorController : public CObject {
 	Common::Array<BehaviorAni> &behaviors() { return _behaviors; }
 	void setScene(Scene *scene) { _scene = scene; }
 
-	void initBehavior(Scene *scene, GameVar *var);
+	virtual void initBehavior(Scene *scene, GameVar *var);
 	/** CBehaviorController::AddAni, RemoveAni (F4D98, F44B4) */
 	void addAni(uint key);
 	void removeAni(uint key);
@@ -209,8 +209,8 @@ class BehaviorController : public CObject {
 	bool isBehaveredAni() const;
 	/** CBehaviorController::ResetTimer (F3586) */
 	void resetTimer(uint key);
-	void updateBehavior(BehaviorAni &behaviorInfo, BehaviorAnim &entry);
-	void updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh);
+	virtual void updateBehavior(BehaviorAni &behaviorInfo, BehaviorAnim &entry);
+	virtual void updateStaticAniBehavior(AniObject &ani, int delay, const BehaviorAnim &beh);
 
 	bool enableAni(AniObject *obj, int aniId, int quId, int flag);
 	/** CBehaviorController::EnableAni (F35F4): the moves with the movement or queue id */

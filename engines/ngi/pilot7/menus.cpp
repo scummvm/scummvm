@@ -37,6 +37,7 @@
 #include "ngi/utils.h"
 #include "ngi/pilot7/pilot7.h"
 #include "ngi/pilot7/framework.h"
+#include "ngi/pilot7/overrides.h"
 #include "ngi/pilot7/ui.h"
 
 namespace NGI {
@@ -260,7 +261,7 @@ bool Menu::handleMessage(Command *cmd) {
 		return true;
 		}
 	case 10005: {
-		ModalCredits *credits = new ModalCredits();
+		ModalCredits *credits = new Credits();
 
 		credits->_parentObj = this;
 		g_ngi->_modalObject = credits;

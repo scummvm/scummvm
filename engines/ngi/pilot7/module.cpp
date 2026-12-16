@@ -22,6 +22,7 @@
 #include "ngi/ngi.h"
 #include "ngi/pilot7/framework.h"
 #include "ngi/pilot7/module.h"
+#include "ngi/pilot7/overrides.h"
 
 namespace NGI {
 
@@ -82,6 +83,10 @@ void Module::updateCursorCommon() {
 
 void Module::closeModalObject() {
 	Pilot7::modalClosed();
+}
+
+BehaviorController *Module::createBehaviorController() {
+	return new Behavior();
 }
 
 // pilot7 sets the callback to scene_noSettings (42C3B0)

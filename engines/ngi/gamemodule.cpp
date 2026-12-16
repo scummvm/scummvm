@@ -22,6 +22,7 @@
 #include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
+#include "ngi/behavior.h"
 #include "ngi/scene.h"
 #include "ngi/fullpipe/module.h"
 #include "ngi/pilot7/module.h"
@@ -38,6 +39,10 @@ uint32 GameModule::frameMs() {
 
 uint32 GameModule::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) {
 	return fastUpdates ? 1 : timedUpdates ? 10 : 5;
+}
+
+BehaviorController *GameModule::createBehaviorController() {
+	return new BehaviorController();
 }
 
 Scene *GameModule::createScene(int sceneId) {

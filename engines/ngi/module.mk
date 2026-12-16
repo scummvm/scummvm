@@ -108,6 +108,7 @@ MODULE_OBJS = \
 	pilot7/framework.o \
 	pilot7/infopanel.o \
 	pilot7/module.o \
+	pilot7/overrides.o \
 	pilot7/intro.o \
 	pilot7/map.o \
 	pilot7/menus.o \
