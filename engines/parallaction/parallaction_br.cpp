@@ -57,6 +57,8 @@ Parallaction_br::Parallaction_br(OSystem* syst, const PARALLACTIONGameDescriptio
 	_callables = nullptr;
 	_walker = nullptr;
 	_ferrcycleMode = 0;
+	_blufadeLevel = 0;
+	_blufadeDirection = 1;
 }
 
 bool Parallaction_br::hasFeature(EngineFeature f) const {
