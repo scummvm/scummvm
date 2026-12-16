@@ -397,6 +397,7 @@ MODULE_OBJS = \
 	aw/vladimir/dialogs.o \
 	aw/vladimir/help.o \
 	aw/vladimir/module.o \
+	aw/vladimir/pathbullets.o \
 	aw/vladimir/polygon.o \
 	aw/vladimir/project.o \
 	aw/vladimir/registry.o \

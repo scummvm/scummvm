@@ -114,6 +114,8 @@ public:
 	double _step = 0.0;		// +576: the step of the angle
 	int _speedX = 0;		// +584: the speed at the post load
 	int _speedY = 0;		// +588
+	double _jitterY = 0.0;		// +592
+	double _jitterX = 0.0;		// +600
 
 	CPathBullet();							// CPathBullet_ctor (481ED0)
 

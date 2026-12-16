@@ -84,10 +84,8 @@ private:
 	X(CBonus, CSerializable, 40, 0x49C6F0, "CSerializable") \
 	X(CBonusGenDescriptor, CStaticGameObject, 120, 0x49C940, "CObjGenDescriptor") \
 	X(CBonusGenerator, CVisibleObject, 1232, 0x49CF80, "CObjectGenerator") \
-	X(CBullet9Side, CBullet, 1088, 0x4825D0, "CBullet") \
 	X(CCloud, CFloatingPlatform, 560, 0x4169D0, "CFloatingPlatform") \
 	X(CCounter, CAnimatedObject, 664, 0x478620, "CAnimatedObject") \
-	X(CDxAnimatedBullet, CBullet, 1224, 0x481A90, "CBullet") \
 	X(CEnemyCharacter, CCharacter, 720, 0x405EB0, "CCharacter") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHKVHelperData, CSerializable, 40, 0x402AA0, "CSerializable") \
@@ -105,8 +103,6 @@ private:
 	X(CNumber, CAnimatedObject, 344, 0x478A40, "CAnimatedObject") \
 	X(CObjGenDescriptor, CStaticGameObject, 92, 0x49A590, "CStaticGameObject") \
 	X(CObjectGenerator, CVisibleObject, 1072, 0x49AA50, "CVisibleObject") \
-	X(CPathBullet, CBullet, 608, 0x481E50, "CBullet") \
-	X(CPathGoBullet, CBullet, 616, 0x4822F0, "CPathBullet") \
 	X(CPecheneg, CCharacter, 2080, 0x409640, "CShooterPecheneg") \
 	X(CPechenegGeneral, CCharacter, 2072, 0x409AA0, "CWalkerPecheneg") \
 	X(CPechenegKurya, CCharacter, 2152, 0x40B170, "CWalkerPecheneg") \
@@ -140,7 +136,7 @@ static const ClassInfo g_classInfosScene[] = {
 	STAND_INS(STAND_IN_ROW)
 };
 
-static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kAttackClassCount];
+static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount];
 
 // CVladimirScene registers itself with the name of the table
 const ClassInfo *CVladimirScene::getRuntimeClass() const {
@@ -163,6 +159,9 @@ void registerClasses() {
 
 	for (int i = 0; i < kBulletClassCount; i++)
 		g_classTable[count++] = kBulletClasses[i];
+
+	for (int i = 0; i < kPathBulletClassCount; i++)
+		g_classTable[count++] = kPathBulletClasses[i];
 
 	for (int i = 0; i < kAttackClassCount; i++)
 		g_classTable[count++] = kAttackClasses[i];
