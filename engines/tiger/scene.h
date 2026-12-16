@@ -75,6 +75,11 @@ public:
 	bool play(const Common::Path &filename);
 
 private:
+	/** Hides the pointer for the rest of the scene */
+	void hidePointer();
+	bool _pointerHidden;
+	bool _pointerWasVisible;
+
 	static const int kStackSize = 64;
 	static const int kNumVars = 256;
 	static const int kNumSlots = 100;

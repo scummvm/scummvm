@@ -28,6 +28,8 @@
 
 #include "backends/audiocd/audiocd.h"
 
+#include "graphics/cursorman.h"
+
 #include "tiger/detection.h"
 #include "tiger/graphics.h"
 #include "tiger/resource.h"
@@ -39,6 +41,8 @@ namespace Tiger {
 static const uint32 kOpcodeBit = 0x80000000;
 
 ScenePlayer::ScenePlayer(TigerEngine *vm) : _vm(vm), _speech(nullptr), _speechPlaying(false) {
+	_pointerHidden = false;
+	_pointerWasVisible = true;
 	reset();
 }
 
@@ -84,6 +88,7 @@ bool ScenePlayer::play(const Common::Path &filename) {
 	_code = rtf._code;
 
 	debugC(1, kDebugScript, "Playing scene '%s' (%d dwords)", filename.toString().c_str(), _code.size());
+	_pointerHidden = false;
 
 	while (_pc < _code.size() && !_vm->shouldQuit() && !_vm->isSkipRequested()) {
 		const uint32 word = _code[_pc++];
@@ -98,7 +103,20 @@ bool ScenePlayer::play(const Common::Path &filename) {
 	stopSound();
 	reset();
 	_vm->clearSkipRequest();
+	if (_pointerHidden)
+		CursorMan.showMouse(_pointerWasVisible);
 	return true;
+}
+
+void ScenePlayer::hidePointer() {
+	// In the original the pointer disappears once a scene shows pictures and comes
+	// back when it ends (checked against recordings of both games). It stays during
+	// sound-only scenes, such as Condor's time announcements.
+	if (_pointerHidden)
+		return;
+	_pointerWasVisible = CursorMan.isVisible();
+	CursorMan.showMouse(false);
+	_pointerHidden = true;
 }
 
 uint32 ScenePlayer::pop() {
@@ -206,8 +224,10 @@ bool ScenePlayer::execute(uint32 op) {
 		// Possible improvement, to be checked against the original: when the next opcodes are
 		// "LOAD; <slot>; CELUSE", load and show that picture now, and return it from the LOAD.
 		flushPendingClut();
-		if (cel && (cel->_surface.w > 4 || cel->_surface.h > 4))
+		if (cel && (cel->_surface.w > 4 || cel->_surface.h > 4)) {
+			hidePointer();
 			_vm->_gfx->drawCel(*cel, transition);
+		}
 
 		// Only op 0x12 frees the slot; 0x1F keeps it (INTRO alternates two slots with it)
 		if (op == kOpShowCel && slot < kNumSlots)
