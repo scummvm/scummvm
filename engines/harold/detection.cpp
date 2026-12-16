@@ -38,7 +38,7 @@ class HaroldMetaEngineDetection : public AdvancedMetaEngineDetection<BCB::Harold
 public:
 	HaroldMetaEngineDetection()
 		: AdvancedMetaEngineDetection(BCB::gameDescriptions, haroldGames) {
-		_guiOptions = GUIO2(GUIO_NOMIDI, GUIO_NOSUBTITLES);
+		_guiOptions = GUIO1(GUIO_NOMIDI);
 		_maxScanDepth = 3;
 		_directoryGlobs = directoryGlobs;
 	}

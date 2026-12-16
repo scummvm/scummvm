@@ -256,7 +256,7 @@ private:
 	SrtCaptions _movieSrt;
 	bool _movieSrtLoaded = false;
 	Common::String _subtitleLanguage;
-	bool _allowNativeCaptions = true;
+	bool _allowNativeCaptions = false;
 	Common::SearchSet _standaloneSubtitleSources;
 	CaptionRenderer _captionRenderer;
 	Common::Array<Common::Array<Common::U32String>> _sceneChoiceText;

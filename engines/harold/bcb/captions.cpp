@@ -44,6 +44,9 @@ static const StaticRect kMapSubmodeCaptionTextRect = {152, 268, 488, 308};
 
 
 void BCBEngine::initializeSubtitleSearchPaths() {
+	if (!ConfMan.getBool("subtitles") && !ConfMan.getBool("speech_mute"))
+		return;
+
 	_subtitleLanguage = ConfMan.get("bcb_text_language");
 	_allowNativeCaptions = _subtitleLanguage.empty();
 	if (_allowNativeCaptions)
