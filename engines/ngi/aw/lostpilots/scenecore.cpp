@@ -790,6 +790,20 @@ void CScene::sortGridCells() {
 		}
 	}
 
+	if (g_ngi->_gameVersion >= 200605) {
+		// CScene_sortGridCells (453800): what does not fit into the grid any more leaves the project
+		for (int i = 0; i < (int)_physObjects.size(); i++) {
+			CPhysicalObject *object = _physObjects[i];
+
+			if (!(object->_flags & 8) && !insertInGrid(object) && !(object->_flags & 0x2000)) {
+				i--;
+				object->removeFromProject();
+			}
+		}
+
+		return;
+	}
+
 	for (uint i = 0; i < _physObjects.size(); i++) {
 		if (!(_physObjects[i]->_flags & 8))
 			insertInGrid(_physObjects[i]);
