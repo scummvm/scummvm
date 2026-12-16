@@ -455,6 +455,7 @@ void ModalVideoPlayer::play(const char *filename) {
 
 finish:
 	_decoder.close();
+	g_ngi->_game->onVideoEnd();
 }
 
 MapWindow::MapWindow() {

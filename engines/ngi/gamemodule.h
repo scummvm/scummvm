@@ -111,6 +111,7 @@ public:
 	virtual bool videoHidesCursor() { return false; }
 	virtual void onVideoPlayerCreated() {}
 	virtual void onVideoPlay() {}
+	virtual void onVideoEnd() {}
 	/** The scene object of a scene file (createSceneObjectByClass 405EB0) */
 	virtual Scene *createScene(int sceneId);
 	/** The fade of a scene: the step of the brightness */

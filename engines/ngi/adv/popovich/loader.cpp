@@ -735,9 +735,19 @@ bool GameLoader_writeSavegame(GameLoader *loader, Scene *scene, const char *file
 	saveFile->writeString(desc);
 	saveFile->writeByte(isAutosave);
 
+	// the thumbnail draws the scene: the screen is put back, the original draws nothing here
+	Graphics::Surface shown;
+	Graphics::Surface *screen = g_system->lockScreen();
+
+	shown.copyFrom(*screen);
+	g_system->unlockScreen();
+
 	g_ngi->_currentScene->render();
 
 	Graphics::saveThumbnail(*saveFile);
+
+	g_system->copyRectToScreen(shown.getPixels(), shown.pitch, 0, 0, shown.w, shown.h);
+	shown.free();
 
 	saveFile->writeUint32LE(headerPos);
 	saveFile->finalize();

@@ -56,6 +56,7 @@ public:
 	bool videoHidesCursor() override { return true; }
 	void onVideoPlayerCreated() override;
 	void onVideoPlay() override;
+	void onVideoEnd() override;
 	BehaviorController *createBehaviorController() override;
 	GameLoader *createGameLoader() override;
 	CursorController *createInputController() override;

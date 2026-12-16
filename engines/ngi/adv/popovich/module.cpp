@@ -172,6 +172,11 @@ int Module::stateOfObject(const Common::String &name) {
 	return logicVar_get(name.c_str());
 }
 
+// the video window of the original closes over the black screen that was flushed before it started
+void Module::onVideoEnd() {
+	video_clearScreen();
+}
+
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }
