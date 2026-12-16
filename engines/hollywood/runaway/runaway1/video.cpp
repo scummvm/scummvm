@@ -142,20 +142,33 @@ bool RunawayVideo::load(const char *name) {
 	const bool isMP4 = READ_BE_UINT32(_data.data() + 4) == MKTAG('f', 't', 'y', 'p');
 	if (!isMP4 && tag != MKTAG('R', 'I', 'F', 'F') && (tag >> 8) != MKTAG(0, 'B', 'I', 'K')) {
 		Common::File codebook;
-		byte entry[2048];
 		bool found = false;
 		if (codebook.open("DATAVC00.000")) {
 			found = restoreRunawayBinkHeader(codebook, name, _data.data());
 		} else if (codebook.open("DATAVC00.001")) {
 			// CD releases store AVI headers as sums of the original and replacement.
+			byte entry[2048], header[1024];
+			const byte *replacement = entry + sizeof(header);
+			int64 bestPadding = fileSize;
 			while (codebook.read(entry, sizeof(entry)) == sizeof(entry)) {
-				if (memcmp(entry + 1024, _data.data(), 1024))
+				if (memcmp(replacement, _data.data(), sizeof(header)))
 					continue;
-				for (uint i = 0; i < 1024; ++i)
-					_data[i] = entry[i] - entry[1024 + i];
+				for (uint i = 0; i < sizeof(header); ++i)
+					entry[i] -= replacement[i];
+
+				// The Dutch CD reuses the same replacement for H01 and H02.
+				// Prefer the RIFF size that leaves the least trailing padding.
+				const int64 padding = fileSize - 8 - READ_LE_UINT32(entry + 4);
+				if (padding < 0 || padding >= bestPadding)
+					continue;
+				memcpy(header, entry, sizeof(header));
+				bestPadding = padding;
 				found = true;
-				break;
+				if (!padding)
+					break;
 			}
+			if (found)
+				memcpy(_data.data(), header, sizeof(header));
 		}
 		if (!found)
 			return false;
