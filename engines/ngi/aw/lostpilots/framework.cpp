@@ -226,8 +226,8 @@ void storeVolumeToRegistry() {
 
 	project->_playerData.saveSettings();
 
-	// the bindings 0..11 are stored (CInputController_registryIO 45CBF0)
-	project->_inpCtl.setUpperBound(11);
+	// the bindings 0..11 are stored, vladimir has 0..4 (CInputController_registryIO 45CBF0)
+	project->_inpCtl.setUpperBound(g_ngi->_gameVersion >= 200605 ? 4 : 11);
 	project->_inpCtl.saveSettings();
 
 	ConfMan.setInt("sfx_volume", CLIP((g_ngi->_sfxVolume + 3000) * 255 / 3000, 0, 255));
