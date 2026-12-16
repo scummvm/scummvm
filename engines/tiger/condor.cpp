@@ -127,11 +127,45 @@ const byte kEmptyLocationScenes[11] = { 153, 158, 159, 163, 161, 162, 160, 154, 
 
 /** g_searchScenes1/2/3 (S11_x_y). The tables overlap in the original: 1 has 8 entries. */
 const byte kSearchScenes[32] = {
-	112, 115, 118, 121, 124, 127, 130, 135,			// 1B8A: S11_x_1
-	113, 116, 119, 122, 125, 128, 131, 136, 133, 138, 140, 0,	// 1B92: S11_x_2
-	114, 117, 120, 123, 126, 129, 132, 137, 134, 139, 141, 0	// 1B9E: S11_x_3
+	112, 115, 118, 121, 124, 127, 130, 135,			// S11_x_1
+	113, 116, 119, 122, 125, 128, 131, 136, 133, 138, 140, 0,	// S11_x_2
+	114, 117, 120, 123, 126, 129, 132, 137, 134, 139, 141, 0	// S11_x_3
 };
 const int kSearch1 = 0, kSearch2 = 8, kSearch3 = 20;
+
+/**
+ * g_accuseScenesInit: accusation scene for each suspect and each combination
+ * of unlocked notebook entries (clueBits); 0xFF = nothing happens.
+ * Entry 8 replaces an entry once it has been played.
+ */
+const int16 kAccuseScenesInit[11][9] = {
+	{  99,  97, 255, 255,  98,  96, 255, 255, 100 },
+	{ 110, 255, 255, 255, 255, 255, 255, 255, 111 },
+	{  75,  70,  71,  72, 255,  74,  73,  69,  76 },
+	{  89, 255,  87, 255,  88, 255,  86, 255,  90 },
+	{  84, 255, 255, 255, 255, 255, 255, 255,  85 },
+	{  82,  80, 255, 255,  81,  79, 255, 255,  83 },
+	{  77, 255, 255, 255, 255, 255, 255, 255,  78 },
+	{ 104, 102, 103, 101, 255, 255, 255, 255, 105 },
+	{ 108, 255, 255, 255, 255, 255, 223, 255, 109 },
+	{  94,  92,  93,  91, 255, 255, 255, 255,  95 },
+	{  67, 255, 255,  65,  66, 255, 255,  64,  68 }
+};
+
+enum {
+	kAccuseNothing = 0xFF,
+	kAccuseSpecial = 0xDF,
+	kAccuseEnd1    = 64,	///< S10_1_1
+	kAccuseEnd2    = 69		///< S10_1_6
+};
+
+/** g_notebookScenes1..4 (sound only); 255 = none */
+const byte kNotebookScenes[4][11] = {
+	{ 207, 210, 201, 205, 204, 203, 202, 208, 209, 206, 200 },
+	{ 194, 255, 185, 255, 255, 188, 255, 196, 255, 192, 182 },
+	{ 255, 255, 186, 190, 255, 255, 255, 197, 198, 193, 183 },
+	{ 195, 255, 187, 191, 255, 189, 255, 255, 199, 255, 184 }
+};
 
 /** g_timeScenes: S20_3 ... S20_30 */
 const byte kTimeScenes[10] = { 220, 219, 218, 217, 216, 215, 214, 213, 212, 211 };
@@ -170,6 +204,8 @@ enum {
 const int kStartLocation = 8;
 
 enum {
+	kGadgetNotebookReturn = 31,
+	kGadgetNotebookEntry1 = 32,	///< 32..35: background and the three clue entries
 	kGadgetLocation1 = 1,	///< 1..11: compartments of the map
 	kGadgetSuspect1  = 12,	///< 12..22: suspect portraits
 	kGadgetSearch    = 23,
@@ -187,9 +223,10 @@ enum {
 
 CondorGame::CondorGame(TigerEngine *vm) : Game(vm), _uiMode(kUiTitle), _accuseMode(false), _roomDesc(true),
 		_chapter(0), _location(kStartLocation), _prevLocation(kStartLocation), _hoverCel(0),
-		_clockPlaysScene(true), _clockSeconds(0), _musicTrack(0) {
+		_clockPlaysScene(true), _clockSeconds(0), _musicTrack(0), _suspect(0) {
 	memset(_cellFlags, 0, sizeof(_cellFlags));
 	memset(_clues, 0, sizeof(_clues));
+	memcpy(_accuseScenes, kAccuseScenesInit, sizeof(_accuseScenes));
 }
 
 void CondorGame::run() {
@@ -197,7 +234,7 @@ void CondorGame::run() {
 
 	// app_main: the intro scenes, then the title screen.
 	// api_init hides the pointer; the first api_cursorReset (game_loadUi) shows it again.
-	// game_playSceneList centres it (api_mouseSetPos(5000, 5000)).
+	// game_playSceneList centres it.
 	// TODO: the original skips the intro with the "skip" argument
 	CursorMan.showMouse(false);
 	_vm->centerMouse();
@@ -273,12 +310,11 @@ void CondorGame::showTitle() {
 	_chapter = 0;
 	_clockSeconds = 0;
 	memset(_clues, 0, sizeof(_clues));
+	memcpy(_accuseScenes, kAccuseScenesInit, sizeof(_accuseScenes));
 	// The original only resets the first 100 cells (chapter 9 keeps its flags for
 	// locations 1-10 from a previous game)
 	byte *flags = &_cellFlags[0][0];
 	memset(flags, 0, 100);
-	// TODO (step 4): accusations
-
 	_musicTrack = kMusicTracks[0];
 	_vm->playCdTrack(_musicTrack);
 }
@@ -290,8 +326,7 @@ void CondorGame::showMain() {
 	if (!(_cellFlags[_chapter][_location] & kCellPlayed))
 		showSuspects(kStoryTable[_chapter][_location]._suspects);
 
-	_musicTrack = kMusicTracks[_vm->_rnd.getRandomNumber(8)];
-	_vm->playCdTrack(_musicTrack);
+	playMusic(_vm->_rnd.getRandomNumber(8));
 	// TODO (step 5): not during the autopilot
 	startClock();
 }
@@ -695,9 +730,128 @@ void CondorGame::helpButton() {
 	showMain();
 }
 
+int CondorGame::clueBits(int suspect) const {
+	int bits = 0;
+	for (int k = 0; k < 3; ++k) {
+		if (_clues[suspect * 3 + k] == 7)
+			bits |= 1 << k;
+	}
+	return bits;
+}
+
+void CondorGame::setGadgetEnabled(uint16 id, bool enabled) {
+	// gadget_setFlags
+	for (uint i = 0; i < _mainScreen._gadgetLists.size(); ++i) {
+		Common::Array<Gadget> &gadgets = _mainScreen._gadgetLists[i]->_gadgets;
+		for (uint j = 0; j < gadgets.size(); ++j) {
+			if (gadgets[j]._id == id) {
+				if (enabled)
+					gadgets[j]._flags |= 1;
+				else
+					gadgets[j]._flags &= ~1;
+			}
+		}
+	}
+}
+
+void CondorGame::playMusic(int trackIndex) {
+	_musicTrack = kMusicTracks[trackIndex];
+	_vm->playCdTrack(_musicTrack);
+}
+
+void CondorGame::suspectClick(int suspect, uint16 maskBit) {
+	// TODO (step 5): stop the autopilot
+	_suspect = suspect;
+	if (_accuseMode)
+		accuse(suspect, maskBit);
+	else
+		openNotebook(suspect, maskBit);
+}
+
+void CondorGame::accuse(int suspect, uint16 maskBit) {
+	_accuseMode = false;
+	startClock();
+	refreshCursor();
+
+	// Only a suspect who is present can be accused
+	const uint16 present = kStoryTable[_chapter][_location]._suspects;
+	if (!(present & maskBit))
+		return;
+	const int bits = clueBits(suspect);
+	const int scene = _accuseScenes[suspect][bits];
+	if (scene == kAccuseNothing)
+		return;
+
+	setWaitCursor();
+	freeScreens();
+	if (scene == kAccuseSpecial) {
+		playScene(present > 0x80 ? 106 : 107);	// S10_10_1 / S10_10_2
+		_clues[32] = 7;
+		_clues[2] = 7;
+		_clues[17] = 7;
+	} else {
+		playScene(scene);
+	}
+
+	if (scene == kAccuseEnd1 || scene == kAccuseEnd2) {
+		// The culprit: the ending
+		playScene(kSceneDead);
+		showTitle();
+		return;
+	}
+
+	// The same accusation now gives the suspect's last scene
+	_accuseScenes[suspect][bits] = _accuseScenes[suspect][8];
+	showMain();
+}
+
+void CondorGame::openNotebook(int suspect, uint16 maskBit) {
+	freeScreens();
+	loadUi(kUiNotebook1 + suspect, 0);
+
+	setGadgetEnabled(kGadgetNotebookEntry1 + 1, false);
+	setGadgetEnabled(kGadgetNotebookEntry1 + 2, false);
+	setGadgetEnabled(kGadgetNotebookEntry1 + 3, false);
+
+	// The portrait, then each unlocked entry
+	showAction(kShowCel, 2);
+	const int bits = clueBits(suspect);
+	for (int k = 0; k < 3; ++k) {
+		if (bits & (1 << k)) {
+			showAction(kShowCel, 3 + k);
+			setGadgetEnabled(kGadgetNotebookEntry1 + 1 + k, true);
+		}
+	}
+
+	// Two suspects have their own music
+	if (maskBit == 0x800)
+		playMusic(7);
+	else if (maskBit == 0x400)
+		playMusic(2);
+	else
+		playMusic(_vm->_rnd.getRandomNumber(8));
+}
+
+void CondorGame::notebookEntry(int entry) {
+	// Sound only: the page stays, then the music starts again
+	const int scene = kNotebookScenes[entry][_suspect];
+	if (scene != 255)
+		playScene(scene);
+	CursorMan.showMouse(true);	// api_cursorReset
+	_vm->playCdTrack(_musicTrack);
+}
+
 void CondorGame::onGadgetClick(uint16 id) {
 	if (id >= kGadgetLocation1 && id < kGadgetLocation1 + kLocations) {
 		locationClick(id - kGadgetLocation1);
+		return;
+	}
+	if (id >= kGadgetSuspect1 && id < kGadgetSuspect1 + 11) {
+		suspectClick(id - kGadgetSuspect1, 0x8000 >> (id - kGadgetSuspect1));
+		return;
+	}
+	if (id >= kGadgetNotebookEntry1 && id < kGadgetNotebookEntry1 + 4) {
+		notebookEntry(id - kGadgetNotebookEntry1);
 		return;
 	}
 
@@ -734,6 +888,11 @@ void CondorGame::onGadgetClick(uint16 id) {
 
 	case kGadgetHelp:
 		helpButton();
+		break;
+
+	case kGadgetNotebookReturn:
+		freeScreens();
+		showMain();
 		break;
 
 	default:
@@ -779,6 +938,17 @@ void CondorGame::onGadgetEnter(uint16 id) {
 	case kGadgetMainQuit:
 		if (!_accuseMode)
 			setGameCursor(kCursorQ, kColorRed);
+		break;
+
+	case kGadgetNotebookReturn:
+		setGameCursor(kCursorR, kColorRed);
+		break;
+
+	case kGadgetNotebookEntry1:
+	case kGadgetNotebookEntry1 + 1:
+	case kGadgetNotebookEntry1 + 2:
+	case kGadgetNotebookEntry1 + 3:
+		setGameCursor(kCursorCheck, kColorRed);
 		break;
 
 	default:
