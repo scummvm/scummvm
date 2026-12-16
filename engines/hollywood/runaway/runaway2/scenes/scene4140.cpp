@@ -433,7 +433,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		else
 			vm.sayGlobal(1, 2);
 		break;
-	case 332: vm.say(32, vm.flag(kTankDrained)); break;
+	case 332:
+		if (!vm.flag(kTankDrained)) {
+			vm.say(31);
+		} else {
+			vm.say(32, vm.flag(kExplainedHose) ? vm.randomVariant(2) : 0);
+			vm.setFlag(kExplainedHose);
+		}
+		break;
 	case 333:
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
@@ -494,7 +501,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(35, 3);
 		}
 		break;
-	case 337: vm.sayGlobal(vm.flag(kJugContents) ? 25 : 301); break;
+	case 337:
+		if (!vm.flag(kJugContents))
+			vm.sayGlobal(301);
+		else if (vm.flag(kTankDrained))
+			vm.sayGlobal(25);
+		else
+			vm.sayGlobal(32, 1);
+		break;
 	case 338:
 		vm.say(38);
 		if (vm.randomVariant(2))

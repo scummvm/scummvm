@@ -189,7 +189,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 323: vm.say(23, vm.flag(kVisitedGraves)); break;
 	case 325: vm.sayGlobal(10); break;
 	case 328: vm.say(31, vm.randomVariant(2)); break;
-	case 329: vm.say(32, vm.randomVariant(2)); break;
+	case 329: {
+		const uint roll = vm.randomVariant(100);
+		if (roll < 66)
+			vm.say(32, roll < 33 ? 0 : 1);
+		else
+			vm.sayGlobal(32, vm.randomVariant(2));
+		break;
+	}
 	case 332: vm.sayGlobal(1); break;
 	case 333:
 		if (!vm.flag(kAskedAboutGrandpa)) {

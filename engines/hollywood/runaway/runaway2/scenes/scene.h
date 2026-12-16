@@ -167,6 +167,9 @@ enum Flag {
 	kTriedSword, kTriedShackles, kOfferedOpener, kWarnedCamille, kSawGuard, kLeftCabinAfterGuard,
 	kTriedSign, kTriedCabinetSign,
 
+	// Restored chapter 5 interaction
+	kExplainedHose,
+
 	// Chapter 2
 	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampEvents,
 	kSawPoles, kQuestionedSoldier, kSawHighway, kVisitedBeach, kSawBeachCar, kSawVisitorCenter, kSawBasement,
@@ -193,6 +196,7 @@ enum Flag {
 	kVisitedHut, kKaiInHut, kSawFigure, kTriedFigure, kMetFigure, kSawShells, kTookShell,
 	kSawStones, kSawDressingTable, kUsedDressingTable, kAskedGrimarium, kHeardAboutBurial,
 	kAskedGrave, kAskedBook, kSawGravePath, kSawGraves, kTriedGraves, kFoundGrave, kDugGrave, kTriedJungle,
+	kTrippedBreakers,
 
 	kFlagCount
 };

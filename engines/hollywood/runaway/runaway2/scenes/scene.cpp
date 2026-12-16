@@ -946,22 +946,45 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 	return hotspot(id) ? id : 0;
 }
 
-const ItemAction *RunawayEngine::itemAction(byte id) const {
-	if (_room->id == kTemple && id == 5 && flag(kOpenedBriefcase) && _selected != kRing) {
-		static const ItemAction putBack = {0, 5, 343, nullptr};
-		return &putBack;
-	}
-	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes) {
-		static const ItemAction stow = {0, 3, 317, "PUT # IN @"};
-		static const ItemAction monkey = {kMonkey, 3, 70, "PUT # IN @"};
-		return _selected == kMonkey ? &monkey : &stow;
-	}
+RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
+	if (_room->id == kTemple && id == 5 && flag(kOpenedBriefcase) && _selected != kRing)
+		return {343, nullptr};
+	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes)
+		return {_selected == kMonkey ? 70u : 317u, "PUT # IN @"};
+
 	for (uint i = 0; i < _room->itemCount; ++i) {
 		const ItemAction &entry = _room->items[i];
 		if (entry.hotspot == id && (!entry.item || entry.item == _selected))
-			return &entry;
+			return {entry.action, entry.caption};
 	}
-	return nullptr;
+
+	// The original registers these replies without assigning them to the item table.
+	if (_restoredContent) {
+		if (_room->id == kHighway) {
+			if (id == 10) {
+				switch (_selected) {
+				case kPhotoToken: return {324, "GIVE # TO SOLDIER"};
+				case kBogusLeg: return {325, nullptr};
+				case kAolani: return {333, nullptr};
+				default: break;
+				}
+			} else if (id >= 11 && id <= 18 && flag(kSawPoles) && _selected == kMetalDetector) {
+				return {329, nullptr};
+			}
+		} else if (_room->id == kBreakers && id >= 1 && id <= 7 && _selected == kToolBox) {
+			return {319, "FIX CIRCUIT-BREAKER PANEL"};
+		} else if (_room->id == kTank && id == 4 && !flag(kCleaning)) {
+			const bool drained = flag(kTankDrained);
+			if (_selected == kHose)
+				return {332, drained ? nullptr : "EMPTY TANK USING THE MAKESHIFT HOSE"};
+			if (_selected == kJugs) {
+				if (flag(kJugContents))
+					return {337, drained ? "USE WINE JUGS WITH TANK" : "FILL UP THE WINE JUGS"};
+				return {337, drained ? "EMPTY WINE JUGS INTO THE TANK" : "WATER DOWN THE WINE"};
+			}
+		}
+	}
+	return {1, nullptr};
 }
 
 void RunawayEngine::perform(uint action) {

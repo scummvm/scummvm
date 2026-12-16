@@ -33,7 +33,8 @@ namespace Hollywood {
 namespace Runaway2 {
 
 RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2", demo ? 0 : kEpilogue),
-		_demo(demo), _strings(language), _random("runaway2"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio, _buttons, _random) {
+		_demo(demo), _restoredContent(!demo && ConfMan.getBool("restored_content")),
+		_strings(language), _random("runaway2"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio, _buttons, _random) {
 }
 
 void RunawayEngine::initializePath(const Common::FSNode &path) {

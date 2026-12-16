@@ -129,7 +129,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301:
 		// The full game registers these descriptions but leaves Look unassigned.
-		if (vm.isDemo())
+		if (vm.isDemo() || vm.restoredContentEnabled())
 			vm.say(1, vm.flag(kVisitedRiver));
 		break;
 	case 302:

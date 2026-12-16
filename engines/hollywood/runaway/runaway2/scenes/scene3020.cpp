@@ -51,7 +51,7 @@ const Hotspot kHotspots[] = {
 };
 
 const Response kResponses[] = {
-	{322, 22}
+	{322, 22}, {329, 29}, {333, 33}
 };
 
 const Topic kTopics[] = {
@@ -127,6 +127,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(20, vm.randomVariant(5));
 		break;
 	case 321: vm.say(21, vm.randomVariant(2)); break;
+	case 324: vm.say(24, vm.randomVariant(2)); break;
+	case 325:
+		vm.say(25);
+		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.say(25, 1);
+		break;
 	default: return false;
 	}
 	return true;

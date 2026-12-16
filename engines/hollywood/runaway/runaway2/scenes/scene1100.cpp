@@ -163,10 +163,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 311:
 		vm.say(9);
-		vm.say(9, vm.flag(kSawClip) ? 2 : 1);
+		vm.say(9, vm.flag(kTookClip) ? 3 : vm.flag(kSawClip) ? 2 : 1);
 		vm.setFlag(kSawClip);
 		break;
 	case 312:
+		if (vm.flag(kTookClip)) {
+			vm.say(10, 2);
+			break;
+		}
 		vm.say(10);
 		vm.approach(408, 409, 1);
 		vm.reach(4, 0);

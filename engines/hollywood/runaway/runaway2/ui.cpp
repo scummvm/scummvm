@@ -344,8 +344,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 	}
 	if (const Hotspot *spot = hotspot(id)) {
 		const bool use = spot->usingSecondary(_alternate);
-		const ItemAction *item = _selected ? itemAction(id) : nullptr;
-		const uint action = _selected ? (item ? item->action : 1) : use ? spot->use : spot->look;
+		const uint action = _selected ? itemAction(id).action : use ? spot->use : spot->look;
 		const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
 		_selected = 0;
 		_alternate = false;
@@ -362,10 +361,10 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		}
 		perform(action);
 	} else if (_room->id == kColiseum && !id) {
-		const ItemAction *item = _selected ? itemAction(0) : nullptr;
+		const uint action = _selected ? itemAction(0).action : 317;
 		_selected = 0;
 		_alternate = false;
-		perform(item ? item->action : 317);
+		perform(action);
 	} else if (!_selected && _room->id == kMilitaryCamp && id == 11) {
 		perform(321);
 	} else if (!_selected && canWalkInRoom()) {
@@ -392,17 +391,17 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	if (!id && _room->id == kColiseum && _mouse.y >= kRunawayViewportTop && _mouse.y < kRunawayViewportTop + kRunawayViewportHeight) {
 		if (!_selected)
 			return _strings.translate("GET CLOSER TO THE OPENING");
-		const ItemAction *item = itemAction(0);
-		if (item && item->caption)
-			return _strings.translate(item->caption);
+		if (const char *pattern = itemAction(0).caption)
+			return _strings.translate(pattern);
 	}
 	const Hotspot *spot = hotspot(id);
 	if (!spot)
 		return _strings.translate(itemName(_selected));
 	const Common::U32String name = hotspotName(id);
 	if (_selected) {
-		const ItemAction *item = itemAction(id);
-		const char *pattern = item && item->caption ? item->caption : "USE # WITH @";
+		const char *pattern = itemAction(id).caption;
+		if (!pattern)
+			pattern = "USE # WITH @";
 		if (_room->id == kOffice && _selected == kGrog && id == 9 && flag(kFullGrog))
 			pattern = _offerGrog ? "INVITE @ TO SOME GROG" : "GIVE # TO @";
 		if (_room->id == kRiver && _selected == kChainsaw && id == 8 && flag(kMadeHole))

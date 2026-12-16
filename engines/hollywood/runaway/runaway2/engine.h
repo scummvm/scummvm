@@ -65,6 +65,7 @@ public:
 	void moveDoor(uint bank, bool opening) { _commands.push({kMoveDoor, bank, opening}); }
 	void waitForDoor() { _commands.push({kWaitForDoor, 0}); }
 	bool isDemo() const { return _demo; }
+	bool restoredContentEnabled() const { return _restoredContent; }
 	void summonArchibald();
 	void panColiseum(bool up);
 	void tryYachtDoor(uint chunk, uint last);
@@ -486,7 +487,7 @@ private:
 	byte hotspotAt(Common::Point mouse) const override;
 	Common::U32String hotspotName(byte id) const override;
 	const Hotspot *hotspot(byte id) const;
-	const ItemAction *itemAction(byte id) const;
+	Combination itemAction(byte id) const;
 	const char *itemName(byte id) const;
 	byte walkZone(Common::Point p) const;
 	int actorHeight(Common::Point p) const;
@@ -496,6 +497,7 @@ private:
 	Common::U32String caption(byte id) const;
 
 	const bool _demo;
+	const bool _restoredContent;
 	const Room *_room = nullptr;
 	uint16 _entry = 0;
 	Common::Point _position, _camera, _mouse;

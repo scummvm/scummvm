@@ -715,8 +715,14 @@ msgstr "MUÑECO"
 msgid "EMPTY JUG AND JUG WITH SAND"
 msgstr "ÁNFORA VACÍA Y ÁNFORA CON ARENA"
 
+msgid "EMPTY TANK USING THE MAKESHIFT HOSE"
+msgstr "VACIAR TANQUE CON MANGUERA IMPROVISADA"
+
 msgid "EMPTY WINE JUGS"
 msgstr "ÁNFORAS VACÍAS"
+
+msgid "EMPTY WINE JUGS INTO THE TANK"
+msgstr "VACIAR ÁNFORAS EN TANQUE"
 
 msgid "END OF THE BEACH"
 msgstr "FINAL DE LA PLAYA"
@@ -775,6 +781,9 @@ msgstr "ESTATUA CABEZONA"
 msgid "FEATHERED FLEABAG"
 msgstr "PERRO EMPLUMADO"
 
+msgid "FILL UP THE WINE JUGS"
+msgstr "RELLENAR ÁNFORAS"
+
 msgid "FIRE EXTINGUISHER"
 msgstr "EXTINTOR"
 
@@ -792,6 +801,9 @@ msgstr "PALA PARA LA LEÑA"
 
 msgid "FISH WITH #"
 msgstr "PESCAR CON #"
+
+msgid "FIX CIRCUIT-BREAKER PANEL"
+msgstr "ARREGLAR EL CUADRO DE LUCES"
 
 msgid "FLAG"
 msgstr "BANDERA"
@@ -882,6 +894,9 @@ msgstr "TIKI GIGANTE"
 
 msgid "GIVE # TO @"
 msgstr "DAR # A @"
+
+msgid "GIVE # TO SOLDIER"
+msgstr "DAR # AL SOLDADO"
 
 msgid "GIVE # TO TARANTULA"
 msgstr "DAR # A TARÁNTULA"
@@ -2302,6 +2317,9 @@ msgstr "USAR PUNTO A"
 msgid "USE POINT B"
 msgstr "USAR PUNTO B"
 
+msgid "USE WINE JUGS WITH TANK"
+msgstr "USAR ÁNFORAS CON TANQUE"
+
 msgid "USELESS JUNK CABINET"
 msgstr "CAJÓN DE TRASTOS INÚTILES"
 
@@ -2325,6 +2343,9 @@ msgstr "CARTERA"
 
 msgid "WATCH-FORK"
 msgstr "RELOJ-TENEDOR"
+
+msgid "WATER DOWN THE WINE"
+msgstr "AGUAR VINO"
 
 msgid "WATER TANK"
 msgstr "TANQUE DE AGUA"

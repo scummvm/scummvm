@@ -91,7 +91,7 @@ uint32 RunawayEngine::chapterOneMovieLine(uint index, uint frame) const {
 byte RunawayEngine::chapterOneHotspot(byte id) const {
 	switch (_room->id) {
 	case kPlane:
-		if ((id == 5 && flag(kTookGlass)) || (id == 6 && flag(kTookClip)))
+		if ((id == 5 && flag(kTookGlass)) || (id == 6 && flag(kTookClip) && !_restoredContent))
 			return 0;
 		break;
 	case kCockpit:
@@ -125,7 +125,7 @@ byte RunawayEngine::chapterOneHotspot(byte id) const {
 		}
 		if (id == 6 && flag(kTookGoggles))
 			return 2;
-		if (id == 7 && flag(kCaughtMonkey))
+		if (id == 7 && flag(kCaughtMonkey) && !(_restoredContent && _selected == kPuppy))
 			return 0;
 		break;
 	default:

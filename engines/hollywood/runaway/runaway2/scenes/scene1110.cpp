@@ -131,6 +131,10 @@ void trapLemur(RunawayEngine &vm) {
 		vm.sayGlobal(1);
 		return;
 	}
+	if (vm.flag(kCaughtMonkey)) {
+		vm.say(20, 12);
+		return;
+	}
 	const bool water = vm.flag(kPuppyWater), whiskey = vm.flag(kPuppyWhiskey);
 	if (!vm.flag(kUsedPuppy))
 		vm.say(20);

@@ -109,6 +109,7 @@ void toggleBreaker(RunawayEngine &vm, uint index) {
 		moveBreaker(vm, index, previous);
 		vm.say(2, 3);
 	} else if ((switches & kMainPower) && breakersOverloaded(switches)) {
+		vm.setFlag(kTrippedBreakers);
 		moveBreaker(vm, 3, switches & ~kMainPower);
 		if (bit != kMainPower) {
 			if (riding && (switches & kBroncoPower)) {
@@ -148,6 +149,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(17, 2 + vm.randomVariant(2));
 		else
 			vm.goTo(3122);
+		break;
+	case 319:
+		if (vm.flag(kTrippedBreakers))
+			vm.say(19);
+		else
+			vm.sayGlobal(25);
 		break;
 	default: return false;
 	}

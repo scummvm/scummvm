@@ -29,17 +29,21 @@ namespace Runaway2 {
 namespace {
 
 const uint32 kSaveTag = MKTAG('R', 'A', '2', 'S');
-const uint16 kSaveVersion = 3;
+const uint16 kSaveVersion = 4;
 
 Common::Span<byte> savedFlags(SceneId room, byte *flags, uint version = kSaveVersion) {
 	// Chapter 2 has its own flag block. The other chapters originally ended just before kLookAtSpiders.
 	const uint chapterTwoStart = kMetColonel;
-	if (room / 1000 == 3)
-		return Common::Span<byte>(flags + chapterTwoStart, kFlagCount - chapterTwoStart);
+	if (room / 1000 == 3) {
+		const uint end = version < 4 ? kTrippedBreakers : kFlagCount;
+		return Common::Span<byte>(flags + chapterTwoStart, end - chapterTwoStart);
+	}
 	if (version == 1)
 		return Common::Span<byte>(flags, kLookAtSpiders);
 	if (version == 2)
 		return Common::Span<byte>(flags, kTriedPainting);
+	if (version == 3)
+		return Common::Span<byte>(flags, kExplainedHose);
 	return Common::Span<byte>(flags, chapterTwoStart);
 }
 
