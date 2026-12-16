@@ -391,6 +391,7 @@ MODULE_OBJS = \
 	aw/pilot7/scrollscene.o \
 	aw/pilot7/splitscene.o \
 	aw/pilot7/ui.o \
+	aw/vladimir/attacks.o \
 	aw/vladimir/bullets.o \
 	aw/vladimir/damage.o \
 	aw/vladimir/dialogs.o \

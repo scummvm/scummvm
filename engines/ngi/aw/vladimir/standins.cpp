@@ -30,26 +30,6 @@ namespace NGI {
 
 namespace Vladimir {
 
-// CAttackDescription slot 9 (36)
-void CAttackDescription_vf9(CSerializable *description) {
-	static bool warned = false;
-
-	if (!warned) {
-		warned = true;
-		warning("STUB/untested: CAttackDescription slot 9");
-	}
-}
-
-// CAttackDescription slot 10 (40)
-void CAttackDescription_vf10(CSerializable *description) {
-	static bool warned = false;
-
-	if (!warned) {
-		warned = true;
-		warning("STUB/untested: CAttackDescription slot 10");
-	}
-}
-
 // CCounter_setProgress (478900)
 void CCounter_setProgress(CAnimatedObject *counter, float progress) {
 	static bool warned = false;

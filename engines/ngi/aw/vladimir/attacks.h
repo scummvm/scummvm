@@ -53,7 +53,7 @@ public:
 	virtual void unload();						// nullsub_8 (4FD120)
 };
 
-// CCloseAttackDescription (512F30, 96 bytes): a blow, the phase polygons hit the objects in them
+// CCloseAttackDescription (512F30, 96 bytes): a blow, the polygons of the phases hit objects
 class CCloseAttackDescription : public CAttackDescription {
 public:
 	int _idMoveLeft = 0;			// +20: m_nIdMoveLeft
