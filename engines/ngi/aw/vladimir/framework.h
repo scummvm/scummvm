@@ -163,6 +163,16 @@ bool randCoin();
 Lostpilots::CSerializable *CHKVHelperData_clone(const Lostpilots::CSerializable *data);
 void CHKVHelperData_getJumpOffsets(const Lostpilots::CSerializable *data, int right, int *x, int *y);
 
+// the generators, bonuses and the HUD: generators.h, hud.h, items.h
+// What the HUD calls in the hero; the stand-ins are in standins_hud.cpp
+// CHeroKnyazVladimir_drawHud (404FF0): the health bar, the lives and the held bonuses
+void CHeroKnyazVladimir_drawHud(Lostpilots::CHeroBase *hero, void *screen);
+// CHeroKnyazVladimir_getBonusValue (4058B0): the charges of the held bonus with the id, 0 when none
+int CHeroKnyazVladimir_getBonusValue(Lostpilots::CHeroBase *hero, int idBonus);
+// m_nCurNumLives (+652) and m_nMaxNumLives (+656) of CHeroKnyazVladimir
+int CHeroKnyazVladimir_getLives(Lostpilots::CHeroBase *hero);
+int CHeroKnyazVladimir_getMaxLives(Lostpilots::CHeroBase *hero);
+
 } // End of namespace Vladimir
 
 } // End of namespace NGI
