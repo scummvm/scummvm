@@ -777,6 +777,21 @@ public:
 	const DebugChannelDef *getDebugChannels() const override {
 		return debugFlagList;
 	}
+
+	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override {
+		DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);
+
+		// The data of the mobile Full Pipe has the resources of three languages (data/res_en, res_de, res_ru):
+		// the Game Options list them and the choice goes to the language key (NGIEngine::getResourceLocale)
+		const NGI::NGIGameDescription *description = reinterpret_cast<const NGI::NGIGameDescription *>(adGame.desc);
+		if (description->gameId == NGI::GID_FULLPIPE && description->engineLine == NGI::kLineMobile) {
+			game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(Common::EN_ANY));
+			game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(Common::DE_DEU));
+			game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(Common::RU_RUS));
+		}
+
+		return game;
+	}
 };
 
 REGISTER_PLUGIN_STATIC(NGI_DETECTION, PLUGIN_TYPE_ENGINE_DETECTION, NGIMetaEngineDetection);
