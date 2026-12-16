@@ -1583,22 +1583,6 @@ int CMassiveBullet::attachBody(PhysWorld *world) {
 	return result;
 }
 
-// MassiveBullet_dropJointsTo (483570)
-void CMassiveBullet::dropJointsTo(PhysBody *other) {
-	int i = 0;
-
-	while (i < odeBodyGetNumJoints(_body)) {
-		PhysJoint *joint = odeBodyGetJoint(_body, i);
-
-		if (odeJointGetBody(joint, 0) == other || odeJointGetBody(joint, 1) == other) {
-			odeJointAttach(joint, nullptr, nullptr);
-			i--;
-		}
-
-		i++;
-	}
-}
-
 // MassiveBullet_onContact (483030)
 int CMassiveBullet::onContact(CCollision *info) {
 	CPhysicalObject *other = static_cast<CPhysicalObject *>(info->_other);
@@ -1855,14 +1839,22 @@ int CVolumeBullet::postLoad() {
 int CVolumeBullet::onContact(CCollision *info) {
 	if ((info->_other->_flags & kFlagSolid) && _state != 1) {
 		calcAttackRect();
-		explode(info->_other);
+
+		// CVolumeBullet_onContact (497580): the result of the explosion
+		const int result = explode(info->_other);
+
+		return g_ngi->_gameVersion >= 200605 ? result : 0;
 	}
+
+	// 497580: a solid object of an exploded bullet gives 1
+	if (g_ngi->_gameVersion >= 200605)
+		return info->_other->_flags & kFlagSolid ? 1 : 0;
 
 	return 0;
 }
 
 // VolumeBullet_explode (484A60)
-void CVolumeBullet::explode(CGameObject *victim) {
+int CVolumeBullet::explode(CGameObject *victim) {
 	if (!victim)
 		victim = getCurrentScene()->findObjectInRowOfCells(CVisibleObject_getRect(this), "CHero", nullptr, -1);
 
@@ -1895,7 +1887,8 @@ void CVolumeBullet::explode(CGameObject *victim) {
 	odeBodyAddForce(_body, 0.0, 0.0, 0.0);
 	odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);
 	resetToStatics();
-	playMovement(_idMoveExplode, 0);
+
+	return playMovement(_idMoveExplode, 0);
 }
 
 // VolumeBullet_update (484D20)

@@ -916,11 +916,23 @@ public:
 	int _idMoveExplode = 0;	// +496: m_nIdMoveExplode
 	int _attackHitpoints = 0; // +500: m_nAttackHitpoints
 	int _idExplodeSnd = 0;	// +504: m_nIdExplodeSnd
+	// 200605 (vladimir 536 bytes): the movements by key and the start offset
+	Common::Array<CSerializable *> _moveIds;	// +476: CMovementId (key +4, id +8), owned
+	int _startOfsX = 0;	// +508: m_ptStartOfs
+	int _startOfsY = 0;	// +512
 
 	CBullet();
-	void explode(CGameObject *other); // CBullet_explode (470790)
+	CBullet(const CBullet &src);	// CBullet_copyCtor (47F510)
+	~CBullet();
+	virtual int explode(CGameObject *other); // CBullet_explode (470790, 480250 slot 31 from 200605)
+	int sendHit(CGameObject *other);	// CBullet_sendHit (480310)
+	void setSpeed(int x, int y);	// CBullet_setSpeed (47F6A0)
+	int getState() const;		// CBullet_getState (480240)
+	int findMoveId(int key) const;	// CBullet_findMoveId (4802D0)
+	int dropJointsTo(PhysBody *other);	// MassiveBullet_dropJointsTo (483570, 45E150)
 
 	virtual int serialize(GameVar *node, int save, int flag); // CBullet_vf5 (470300)
+	virtual int handleMessage(Command *cmd, int parId); // CBullet_vf7 (480420), 200605
 	virtual int update(int ms); // CBullet_vf8 (470560)
 	virtual int debugDraw(void *screen, WinPoint *offset); // CBullet_vf9 (470500)
 	virtual int draw(void *screen, const WinPoint *offset); // CBullet_vf18 (4704E0)
@@ -1917,7 +1929,7 @@ public:
 	WinRect _attack;		// +520
 
 	void calcAttackRect();		// VolumeBullet_calcAttackRect (484C90)
-	void explode(CGameObject *victim);	// VolumeBullet_explode (484A60)
+	virtual int explode(CGameObject *victim);	// VolumeBullet_explode (484A60, 4975C0)
 
 	virtual int serialize(GameVar *node, int save, int flag); // VolumeBullet_serialize (484980)
 	virtual int update(int ms); // VolumeBullet_update (484D20)
@@ -3951,7 +3963,6 @@ public:
 	int _bulletFlags = 0;	// +512: 1 hits the ground, 2 turns into a static block, 4 falls fast
 	int _sndPlays = 0;		// +516
 
-	void dropJointsTo(PhysBody *other);	// MassiveBullet_dropJointsTo (483570)
 
 	virtual int serialize(GameVar *node, int save, int flag); // MassiveBullet_serialize (482EB0)
 	virtual int handleMessage(Command *cmd, int parId); // MassiveBullet_onMessage (483380)

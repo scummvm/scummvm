@@ -32,6 +32,42 @@ CBullet::CBullet() {
 	_collideBits = -1;
 }
 
+// CBullet_copyCtor (47F510): the movements of the source are not copied
+CBullet::CBullet(const CBullet &src) : CPhysicalObject(src), _bulletSpeedX(src._bulletSpeedX), _bulletSpeedY(src._bulletSpeedY),
+		_startX(src._startX), _startY(src._startY), _state(src._state), _idMoveFly(src._idMoveFly),
+		_idMoveExplode(src._idMoveExplode), _attackHitpoints(src._attackHitpoints), _idExplodeSnd(src._idExplodeSnd),
+		_startOfsX(src._startOfsX), _startOfsY(src._startOfsY) {
+}
+
+// CBullet_dtor (47F5E0)
+CBullet::~CBullet() {
+	for (uint i = 0; i < _moveIds.size(); i++)
+		delete _moveIds[i];
+}
+
+// CBullet_setSpeed (47F6A0)
+void CBullet::setSpeed(int x, int y) {
+	_bulletSpeedX = x;
+	_bulletSpeedY = y;
+}
+
+// CBullet_getState (480240)
+int CBullet::getState() const {
+	return _state;
+}
+
+// CBullet_findMoveId (4802D0)
+int CBullet::findMoveId(int key) const {
+	for (uint i = 0; i < _moveIds.size(); i++) {
+		const CMovementId *movement = static_cast<const CMovementId *>(_moveIds[i]);
+
+		if (movement->_idName == key)
+			return movement->_id;
+	}
+
+	return 0;
+}
+
 // CBullet_vf5 (470300)
 int CBullet::serialize(GameVar *node, int save, int flag) {
 	CPhysicalObject::serialize(node, save, flag);
@@ -48,10 +84,38 @@ int CBullet::serialize(GameVar *node, int save, int flag) {
 			_bulletSpeedX = speed ? speed->getAttrAsInt("x") : 0;
 			_bulletSpeedY = speed ? speed->getAttrAsInt("y") : 0;
 		}
+
+		if (g_ngi->_gameVersion >= 200605) {
+			if (save) {
+				Serializable_savePoint(node, "m_ptStartOfs", _startOfsX, _startOfsY);
+			} else {
+				GameVar *offset = findSubVar(node, "Point", "m_ptStartOfs");
+
+				if (offset) {
+					_startOfsX = offset->getAttrAsInt("x");
+					_startOfsY = offset->getAttrAsInt("y");
+				}
+			}
+		}
 	}
 
 	Serializable_int(node, save, "m_nAttackHitpoints", _attackHitpoints);
 	Serializable_int(node, save, "m_nIdExplodeSnd", _idExplodeSnd);
+
+	if (flag && g_ngi->_gameVersion >= 200605) {
+		if (save) {
+			GameVar *array;
+
+			Serializable_saveArrayBegin(array, "m_aMoveIds");
+
+			for (uint i = 0; i < _moveIds.size(); i++)
+				Serializable_saveArrayItem(array, _moveIds[i], save, flag);
+
+			Popovich::GameVar_addSubVar(node, array);
+		} else {
+			Serializable_loadArray(node, "m_aMoveIds", _moveIds, flag);
+		}
+	}
 
 	if (flag && !save) {
 		int pos[2];
@@ -136,7 +200,42 @@ int CBullet::onContact(CCollision *info) {
 	if (solid && _state != 1)
 		explode(info->_other);
 
+	// CBullet_onContact (480160): the joints to the other body are dropped, its count is the result
+	if (g_ngi->_gameVersion >= 200605 && solid)
+		return dropJointsTo(static_cast<CPhysicalObject *>(info->_other)->_body);
+
 	return solid;
+}
+
+// MassiveBullet_dropJointsTo (483570), 45E150: the joints of the body that touch the other body
+int CBullet::dropJointsTo(PhysBody *other) {
+	int i = 0;
+
+	while (i < odeBodyGetNumJoints(_body)) {
+		PhysJoint *joint = odeBodyGetJoint(_body, i);
+
+		if (odeJointGetBody(joint, 0) == other || odeJointGetBody(joint, 1) == other) {
+			odeJointAttach(joint, nullptr, nullptr);
+			i--;
+		}
+
+		i++;
+	}
+
+	return odeBodyGetNumJoints(_body);
+}
+
+// CBullet_vf7 (480420)
+int CBullet::handleMessage(Command *cmd, int parId) {
+	if (g_ngi->_gameVersion < 200605)
+		return CPhysicalObject::handleMessage(cmd, parId);
+
+	if (cmd->_cmd != 17 || cmd->_messageNum != 103)
+		return 0;
+
+	removeFromProject();
+
+	return 1;
 }
 
 // CBullet_vf30 (470700)
@@ -152,24 +251,31 @@ int CBullet::isOutOfRange() {
 	return size.y >= ABS(_startY - pos[1]) ? 0 : 1;
 }
 
-// CBullet_explode (470790)
-void CBullet::explode(CGameObject *other) {
-	if (other) {
-		Command cmd;
-		int pos[2];
+// CBullet_sendHit (480310): the message 17 / 103 of the hit
+int CBullet::sendHit(CGameObject *other) {
+	if (!other)
+		return 0;
 
-		getPosition(pos);
-		cmd._cmd = 17;
-		cmd._messageNum = 103;
-		cmd._x = pos[0];
-		cmd._y = _bulletSpeedY > 0 ? CVisibleObject_getRect(this).bottom : CVisibleObject_getRect(this).top;
-		cmd._sceneClickX = _bulletSpeedX;
-		cmd._sceneClickY = _bulletSpeedY;
-		cmd._invId = 1;
-		cmd._param = _id;
-		cmd._auxParam = _attackHitpoints;
-		other->handleMessage(&cmd, 0);
-	}
+	Command cmd;
+	int pos[2];
+
+	getPosition(pos);
+	cmd._cmd = 17;
+	cmd._messageNum = 103;
+	cmd._x = pos[0];
+	cmd._y = _bulletSpeedY > 0 ? CVisibleObject_getRect(this).bottom : CVisibleObject_getRect(this).top;
+	cmd._sceneClickX = _bulletSpeedX;
+	cmd._sceneClickY = _bulletSpeedY;
+	cmd._invId = 1;
+	cmd._param = _id;
+	cmd._auxParam = _attackHitpoints;
+
+	return other->handleMessage(&cmd, 0);
+}
+
+// CBullet_explode (470790), 480250
+int CBullet::explode(CGameObject *other) {
+	sendHit(other);
 
 	_state = 1;
 	odeBodyAddForce(_body, 0.0, 0.0, 0.0);
@@ -178,7 +284,9 @@ void CBullet::explode(CGameObject *other) {
 	playMovement(_idMoveExplode, 0);
 
 	if (_idExplodeSnd)
-		startSound(_idExplodeSnd, 0);
+		return startSound(_idExplodeSnd, 0);
+
+	return _idExplodeSnd;
 }
 
 // CShefBullet_vf30 (4028E0)
@@ -214,6 +322,52 @@ int CShefBullet::isOutOfRange() {
 // CBullet_vf29 (470190): the whole state of another bullet, for the clones of the shooters
 int CBullet::assign(void *srcPtr) {
 	const CBullet *src = static_cast<const CBullet *>(srcPtr);
+
+	if (g_ngi->_gameVersion >= 200605) {
+		// CBullet_assign (47F6C0): the animation is not shared, the movements are copied
+		_field4 = src->_field4;
+		_flags = src->_flags;
+		_id = src->_id;
+		_name = src->_name;
+		_field264 = src->_field264;
+		_region.setOrigin(src->_region.getOrigin());
+		_region._data = src->_region._data;
+		_region.updateBounds();
+		_idVis = src->_idVis;
+		_idCycledSnd = src->_idCycledSnd;
+		_ani = nullptr;
+		_curState.assign(src->_curState);
+		_categoryBits = src->_categoryBits;
+		_collideBits = src->_collideBits;
+		_body = src->_body;
+		_geom = src->_geom;
+		_plane = src->_plane;
+		_state = src->_state;
+		_idMoveExplode = src->_idMoveExplode;
+		_idMoveFly = src->_idMoveFly;
+		_bulletSpeedX = src->_bulletSpeedX;
+		_bulletSpeedY = src->_bulletSpeedY;
+		_startX = src->_startX;
+		_startY = src->_startY;
+		_startOfsX = src->_startOfsX;
+		_startOfsY = src->_startOfsY;
+		_attackHitpoints = src->_attackHitpoints;
+		_idExplodeSnd = src->_idExplodeSnd;
+
+		// the original only empties the array of the old movements
+		_moveIds.clear();
+
+		for (uint i = 0; i < src->_moveIds.size(); i++) {
+			const CMovementId *from = static_cast<const CMovementId *>(src->_moveIds[i]);
+			CMovementId *movement = new CMovementId(*from);
+
+			movement->_id = from->_id;
+			movement->_idName = from->_idName;
+			_moveIds.push_back(movement);
+		}
+
+		return src->_moveIds.size();
+	}
 
 	_field4 = src->_field4;
 	_flags = src->_flags;
