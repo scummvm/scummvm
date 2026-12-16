@@ -91,6 +91,7 @@ public:
 
 	bool canAct(int command);					// CHero_canAct (46D020)
 	void setIdleStatics(int stop);					// CHero_setIdleStatics (46D430)
+	void setForceX(double x);					// the x of the force, the old y, no z
 	void endDialogIfTalking(int stopSound);				// CHero_endDialogIfTalking (46CC80)
 	int getHeroFlags() const;					// CHero_getHeroFlags (46D480)
 	void setHeroFlags(int flags);					// CHero_setHeroFlags (46D490)
@@ -125,7 +126,7 @@ public:
 // (Alyosha, the brothers, Dobrynya, Vladimir, Boyan); offsets of the original in the comments
 class CHeroKnyazVladimir : public CHero {
 public:
-	int _heroPlus640 = 0;			// +640: set by postLoad and setInvincible
+	int _keepInvincible = 0;			// +640: set by postLoad, cleared by setInvincible
 	int _idSndJumpStart = 0;		// +644
 	int _jumpFlags = 0;			// +648: 0 none, 1 start, 2 air, 4 landing
 	int _curNumLives = 1;			// +652
@@ -137,18 +138,21 @@ public:
 	float _extraJumpVelX = 0.0f;		// +676
 	float _extraJumpVelY = 0.0f;		// +680
 	float _extraJumpToGoForceRat = 0.0f;	// +684
-	Common::Array<Lostpilots::CAwInvItem *> _bonuses;		// +688: CAwInvBonus
+	Common::Array<Lostpilots::CSerializable *> _bonuses;		// +688: CAwInvBonus
 	Common::Array<Lostpilots::CSerializable *> _attacks;		// +708: CAttackDescription
-	Common::Array<CHKVHelperData *> _helperData;			// +728
-	Common::Array<Lostpilots::CMovementId *> _secondaryMoveIds;	// +748
+	Common::Array<Lostpilots::CSerializable *> _helperData;	// +728: CHKVHelperData
+	Common::Array<Lostpilots::CSerializable *> _secondaryMoveIds;	// +748: CMovementId
 	Lostpilots::CAnimatedObject *_healthBar;			// +768: CCounter
 	Lostpilots::CAwPicture _livesPic;				// +1432
 	Common::Array<int> _idLooseSnds;				// +1768
 	CImmortalPic _immortal;					// +1792
+	int _looseDialogOpen = 0;		// +2216: the dialog of the lost game was opened
 
 	CHeroKnyazVladimir();						// CHeroKnyazVladimir_ctor (403070)
 	~CHeroKnyazVladimir();
 
+	Lostpilots::CSerializable *getAttack() const;				// the attack of _curAttackIndex, null out of the array
+	const CHKVHelperData *getHelper() const;			// the helper data of _curAttackIndex
 	void applyBonus(Lostpilots::CAwInvItem *bonus);			// CHeroKnyazVladimir_applyBonus (404660)
 	bool isBonusApplicable(Lostpilots::CAwInvItem *bonus);		// CHeroKnyazVladimir_isBonusApplicable (4048D0)
 	int canTakeBonus(Lostpilots::CAwInvItem *bonus);		// CHeroKnyazVladimir_canTakeBonus (404940)
@@ -156,7 +160,8 @@ public:
 	void drawHud(void *screen);					// CHeroKnyazVladimir_drawHud (404FF0)
 	int getAttackRole();						// CHeroKnyazVladimir_getAttackRole (4050F0)
 	void jump();							// CHeroKnyazVladimir_jump (405130)
-	void startAttack(int cycled);					// CHeroKnyazVladimir_startAttack (405560)
+	void startAttack();					// CHeroKnyazVladimir_startAttack (405560)
+	void updateBonuses(int ms);					// the loop at the end of CHeroKnyazVladimir_vf9
 	void pollKeys();						// CHeroKnyazVladimir_pollKeys (405780)
 	int getBonusValue(int id);					// CHeroKnyazVladimir_getBonusValue (4058B0)
 	void startTurn(int statics, int movement, int flags);		// CHeroKnyazVladimir_startTurn (4059C0)

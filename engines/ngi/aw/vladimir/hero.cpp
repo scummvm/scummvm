@@ -31,7 +31,7 @@ namespace Vladimir {
 
 using namespace Lostpilots;
 
-// no CreateObject in the original (CHero_initRuntimeClass 46CDA0), only the derived heroes are made
+// no CreateObject in the original (CHero_initRuntimeClass 46CDA0): only derived heroes are made
 static CSerializable *makeNone() {
 	return nullptr;
 }
@@ -41,13 +41,13 @@ const ClassInfo kHeroClass = {
 };
 
 // the force with the given x, the y of the old one and no z (FloatPoint_ctor2)
-static void setForceX(CHero *hero, double x) {
+void CHero::setForceX(double x) {
 	LPPoint force;
 
 	force.x = x;
-	force.y = hero->getForce().y;
+	force.y = getForce().y;
 	force.z = 0.0;
-	hero->setForce(force);
+	setForce(force);
 }
 
 // CHero_ctor (46CDB0)
@@ -309,7 +309,7 @@ int CHero::startMove(int direction) {
 
 	const double force = (double)_goForce * _jumpToGoForce;
 
-	setForceX(this, direction == 9 ? -force : force);
+	setForceX(direction == 9 ? -force : force);
 
 	return startAirMove(direction & ~8);
 }
@@ -321,7 +321,7 @@ int CHero::stopMove(int direction) {
 			_heroFlags &= ~8;
 		} else if (_heroFlags & 0x10) {
 			_heroFlags &= ~8;
-			setForceX(this, 0.0);
+			setForceX(0.0);
 		} else {
 			stopRun(direction | 8);
 		}
@@ -338,13 +338,13 @@ int CHero::enterMove(int direction) {
 
 	if (direction == 9) {
 		setStatics(getMoveId(10, 0));
-		setForceX(this, -force);
+		setForceX(-force);
 
 		return startMovement(getMoveId(1, 0));
 	}
 
 	setStatics(getMoveId(11, 0));
-	setForceX(this, force);
+	setForceX(force);
 
 	return startMovement(getMoveId(2, 0));
 }
@@ -352,7 +352,7 @@ int CHero::enterMove(int direction) {
 // CHero_vf46 (46D710)
 int CHero::stopRun(int direction) {
 	_heroFlags &= ~8;
-	setForceX(this, 0.0);
+	setForceX(0.0);
 	setStatics(getMoveId(direction == 9 ? 10 : 11, 0));
 
 	return 0;
@@ -414,12 +414,12 @@ int CHero::jumpWhileMoving() {
 	const double force = (double)_goForce * _jumpToGoForce;
 
 	if (_heroFlags & 1) {
-		setForceX(this, -force);
+		setForceX(-force);
 
 		return startAirMove(1);
 	}
 
-	setForceX(this, force);
+	setForceX(force);
 
 	return startAirMove(2);
 }

@@ -90,7 +90,6 @@ private:
 	X(CCounter, CAnimatedObject, 664, 0x478620, "CAnimatedObject") \
 	X(CEnemyCharacter, CCharacter, 720, 0x405EB0, "CCharacter") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
-	X(CHeroKnyazVladimir, CHeroBase, 2224, 0x402FD0, "CHero") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
 	X(CKryvzha, CCharacter, 2016, 0x413560, "CCharacter") \
 	X(CLoc5Bear, CCharacter, 2120, 0x416D60, "CPecheneg") \
@@ -167,6 +166,7 @@ void registerClasses() {
 
 	g_classTable[count++] = kLoc1EnemyClass;
 	g_classTable[count++] = kHeroClass;
+	g_classTable[count++] = kHeroKnyazVladimirClass;
 	g_classTable[count++] = kHKVHelperDataClass;
 	g_classTable[count++] = kImmortalPicClass;
 

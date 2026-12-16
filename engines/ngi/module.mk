@@ -399,6 +399,7 @@ MODULE_OBJS = \
 	aw/vladimir/hero.o \
 	aw/vladimir/hero_data.o \
 	aw/vladimir/kids.o \
+	aw/vladimir/knyaz.o \
 	aw/vladimir/module.o \
 	aw/vladimir/pathbullets.o \
 	aw/vladimir/polygon.o \
@@ -409,6 +410,7 @@ MODULE_OBJS = \
 	aw/vladimir/scene.o \
 	aw/vladimir/spawner.o \
 	aw/vladimir/standins.o \
+	aw/vladimir/standins_hero.o \
 	aw/vladimir/start.o \
 	aw/vladimir/zcontroller.o \
 	debugger/frametimes.o \

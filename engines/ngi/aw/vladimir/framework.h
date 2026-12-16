@@ -132,6 +132,27 @@ void CCounter_setProgress(CAnimatedObject *counter, float progress);
 // id of the shooter, kind 1 = bullet, 5 = press; returns the target's result (480310)
 int postHit(Lostpilots::CGameObject *target, int hp, int kind, int sourceId, int x, int y, int speedX, int speedY);
 
+// What the hero calls in the attacks and the HUD; the stand-ins are in standins_hero.cpp
+using Lostpilots::CAwInvItem;
+using Lostpilots::WinPoint;
+
+// CAttackDescription slot 6 (24): the attack at a phase of the movement, true when made
+int CAttackDescription_attack(CSerializable *description, int role, const WinPoint *pos, int phase);
+// CAttackDescription slot 7 (28): the movement id of a role
+int CAttackDescription_getMoveId(CSerializable *description, int role);
+// CAttackDescription slot 8 (32): the debug picture of the attack
+void CAttackDescription_debugDraw(CSerializable *description, void *screen, WinPoint *offset);
+
+// CAwInvBonus: isExpired (47B8D0), decDelay (47B8A0), addDelay (47B910), copyCtor (47B560)
+bool CAwInvBonus_isExpired(CAwInvItem *bonus);
+void CAwInvBonus_decDelay(CAwInvItem *bonus, int ms);
+void CAwInvBonus_addDelay(CAwInvItem *held, const CAwInvItem *bonus);
+CAwInvItem *CAwInvBonus_copy(const CAwInvItem *bonus);
+// CAwInvBonus_getCharges (47B640), slot 6 draw (24) and slot 8 unload (32)
+int CAwInvBonus_getCharges(CAwInvItem *bonus);
+void CAwInvBonus_draw(CAwInvItem *bonus, void *screen, int x, int y);
+void CAwInvBonus_unload(CAwInvItem *bonus);
+
 } // End of namespace Vladimir
 
 } // End of namespace NGI
