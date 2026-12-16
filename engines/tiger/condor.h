@@ -96,6 +96,9 @@ private:
 	void accuseButton();
 	void helpButton();
 
+	void autopilotStep();
+	void stopAutopilot();
+
 	int clueBits(int suspect) const;
 	void setGadgetEnabled(uint16 id, bool enabled);
 	void playMusic(int trackIndex);
@@ -132,6 +135,11 @@ private:
 	/** g_suspectClues[suspect][3]: bits 1/2/4 from the story; 7 = notebook entry unlocked */
 	byte _clues[33];
 	int _suspect;					///< g_suspect: suspect of the open notebook
+	bool _autopilot;				///< g_autopilot
+	bool _autopilotPending;			///< g_autopilotPending: the next step plays the chosen scene
+	int _autopilotStep;				///< g_autopilotStep: 0..9, one per chapter
+	int _autopilotSceneStep;		///< step and choice of the scene to play next
+	int _autopilotSceneChoice;
 	/** g_accuseScenes[suspect][9]: indexed by clueBits(); entry 8 replaces a used one */
 	int16 _accuseScenes[11][9];
 };
