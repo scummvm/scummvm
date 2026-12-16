@@ -644,6 +644,11 @@ int CGameObject::restartSound() {
 	return 0;
 }
 
+// vladimir slot 29 (407810)
+int CGameObject::onRemove() {
+	return 1;
+}
+
 // ---- CVisibleObject ----
 
 // VisibleObject_ctorDefault (4520F0)
@@ -762,6 +767,18 @@ int randomRange(int a, int b) {
 
 // GameObject_removeFromProject (4545A0): the object leaves the scene and is deleted
 void CGameObject::removeFromProject() {
+	if (g_ngi->_gameVersion >= 200605) {
+		// GameObject_removeFromProject (45DEB0)
+		if (!onRemove())
+			return;
+
+		// guard: the original reads +316 of any object, the id of the cycled sound of an animated one
+		CAnimatedObject *animated = dynamic_cast<CAnimatedObject *>(this);
+
+		if (animated && animated->_idCycledSnd)
+			animated->runQueue();
+	}
+
 	CScene *scene = static_cast<CScene *>(getCurrentSceneEntry());
 
 	if (scene)

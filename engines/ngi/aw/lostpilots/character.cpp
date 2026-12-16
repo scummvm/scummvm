@@ -52,6 +52,26 @@ CCharacter::~CCharacter() {
 	_behavior.clear();
 }
 
+// CCharacter_vf18 (46CD20)
+int CCharacter::unload() {
+	_aniCache = nullptr;
+
+	return CAnimatedObject::unload();
+}
+
+// CCharacter_vf29 (46BEF0): the character is gone (CCharacter_postMsg116 46BF00)
+int CCharacter::onRemove() {
+	Command *cmd = new Command();
+
+	cmd->_cmd = 17;
+	cmd->_messageNum = 116;
+	cmd->_param = _id;
+	cmd->_excFlags |= 2;
+	cmd->postMessage();
+
+	return 1;
+}
+
 // CCharacter_getMinBehaviorValue (4654D0)
 uint32 CCharacter::getMinBehaviorValue() const {
 	uint32 result = 0xFFFFFFFF;

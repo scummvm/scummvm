@@ -346,6 +346,9 @@ CDxPhase::CDxPhase(const CDxPhase &src) : CSerializable(src) {
 	_u1 = src._u1;
 	_v1 = src._v1;
 	_texture = src._texture;
+	_dynAlpha = src._dynAlpha;
+	_alpha = src._alpha;
+	_alphaCopy = src._alphaCopy;
 }
 
 // CDxPhase_dtor (45EF10)
@@ -359,6 +362,10 @@ int CDxPhase::serialize(GameVar *node, int save, int flag) {
 
 	Serializable_string(node, save, "m_sFile", _file);
 	Serializable_int(node, save, "m_nDelay", _delay);
+
+	// CDxPhase_vf5 (468330)
+	if (g_ngi->_gameVersion >= 200605)
+		Serializable_int(node, save, "m_bDynAlpha", _dynAlpha);
 
 	if (flag) {
 		if (save) {
@@ -378,8 +385,34 @@ int CDxPhase::serialize(GameVar *node, int save, int flag) {
 
 // CDxPhase_vf6 (45F700)
 int CDxPhase::ensureTexture() {
-	if (!_texture && !_file.empty())
+	if (!_texture && !_file.empty()) {
 		loadTexture(_file);
+
+		// CDxPhase_vf6 (468A70): the copy that setAlpha takes the alpha from
+		if (g_ngi->_gameVersion >= 200605 && _dynAlpha && _texture)
+			_alphaCopy = DxTexturePtr(new DxTexture(*_texture));
+	}
+
+	return 1;
+}
+
+// CDxPhase_setAlpha (468AC0): the alpha of the copy times alpha, the colours of the texture stay
+int CDxPhase::setAlpha(float alpha) {
+	if (!_dynAlpha)
+		return 0;
+
+	// guard: the original reads the surface and the texture without a test
+	if (_texture && _alphaCopy) {
+		const uint count = MIN(_texture->_pixels.size(), _alphaCopy->_pixels.size());
+
+		for (uint i = 0; i < count; i++) {
+			const double value = (double)dxTexelAlpha(_alphaCopy->_pixels[i]) * alpha;
+
+			_texture->_pixels[i] = dxTexelSetAlpha(_texture->_pixels[i], (uint32)(int64)(value + (value < 0.0 ? -0.5 : 0.5)));
+		}
+	}
+
+	_alpha = alpha;
 
 	return 1;
 }
@@ -413,6 +446,7 @@ bool CDxPhase::loadTexture(const Common::String &file) {
 // CDxPhase_release (45F6E0)
 void CDxPhase::release() {
 	_texture.reset();
+	_alphaCopy.reset();
 }
 
 // CDxPhase_draw (45F310)
@@ -525,14 +559,31 @@ void CDxMovement::clearPhases() {
 
 // CDxMovement_draw (45FBA0)
 void CDxMovement::draw(const WinPoint *offset) {
-	if (!_phases.empty())
+	if (!_phases.empty()) {
+		// CDxMovement_draw (468F90)
+		if (g_ngi->_gameVersion >= 200605 && _alpha != _phases[_curPhase]->_alpha)
+			_phases[_curPhase]->setAlpha(_alpha);
+
 		_phases[_curPhase]->draw((float)offset->x, (float)offset->y);
+	}
 }
 
 // CDxMovement_drawStretched (45FBF0)
 void CDxMovement::drawStretched(const WinRect &rect, bool stretchX, bool stretchY) {
-	if (!_phases.empty())
+	if (!_phases.empty()) {
+		// CDxMovement_drawStretched (469010)
+		if (g_ngi->_gameVersion >= 200605 && _alpha != _phases[_curPhase]->_alpha)
+			_phases[_curPhase]->setAlpha(_alpha);
+
 		_phases[_curPhase]->drawStretched(rect, stretchX, stretchY);
+	}
+}
+
+// CDxMovement_setAlpha (469310)
+int CDxMovement::setAlpha(float alpha) {
+	_alpha = alpha;
+
+	return 1;
 }
 
 // CDxMovement_advance (45FC40)

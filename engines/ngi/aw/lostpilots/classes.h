@@ -285,6 +285,8 @@ public:
 	virtual int postLoad(); // common_returnTrue (4520C0)
 	virtual CGameObject *clone(); // CGameObject_clone (401090)
 	virtual int restartSound(); // nullsub_1 (401A30)
+	// vladimir slot 29 (407810): true when removeFromProject may go on, CCharacter posts message 116
+	virtual int onRemove();
 };
 // ---- end CGameObject ----
 
@@ -763,8 +765,14 @@ public:
 	int _queueId = 0; // +312
 	int _idCycledSnd = 0;
 	AniObject *_ani = nullptr; // +320
+	int _disableDirec = 0; // +324 (200605): m_bDisableDirectX, the movements of the repository are not wrapped
 	// CAnimatedObject_syncOffset (4616F0) ... runQueue (4620C0)
 	void syncOffset(int x, int y);
+	// 200605: getCurPhaseIndex (476620), setAniPos (4767A0), syncOffset (476650), release (476BB0)
+	int getCurPhaseIndex() const;
+	void setAniPos(int x, int y);
+	void syncPhaseOffset();
+	void releaseFromRepo();
 	bool hasMovement() const;
 	bool setFrame(int frame);
 	int startMovement(int movementId);
@@ -780,9 +788,10 @@ public:
 	virtual int debugDraw(void *screen, WinPoint *offset); // CAwDynamicDxPicture_vf9 (45EA20)
 	virtual int postLoad(); // CAnimatedObject_vf13 (461BB0)
 	virtual int load(); // CAnimatedObject_vf16 (461AF0)
+	virtual int unload(); // 476B80 (200605)
 	virtual int draw(void *screen, const WinPoint *offset); // CAnimatedObject_vf18 (461670)
 	virtual int playMovement(int movementId, int cycled); // CAnimatedObject_vf19 (461CC0)
-	virtual int createAni(int a1); // CAnimatedObject_vf20 (461B60)
+	virtual int createAni(CRepository *repo); // CAnimatedObject_vf20 (461B60)
 };
 // ---- end CAnimatedObject ----
 
@@ -967,6 +976,7 @@ public:
 	Common::Array<CRegion *> _geoms; // +596: m_aGeoms
 	DialogPart *_dialog = nullptr;	// +612
 	DialogItem *_dialogItem = nullptr;	// +616: a copy, deleted by clearDialog
+	AniObject *_aniCache = nullptr;	// +556 (200605): the AniObject of the object, 46C650 sets it
 
 	CCharacter();
 	CCharacter(const CCharacter &src);	// CCharacter_copyCtor (463710)
@@ -994,6 +1004,9 @@ public:
 	virtual int attachBody(PhysWorld *world); // CCharacter_vf22 (464830)
 	virtual int getMoveId(int role, int reverse); // CCharacter_vf29 (4647A0)
 	virtual int startTalkMovement(); // nullsub_2 (403E10)
+	// 200605: CCharacter_vf18 (46CD20) and CCharacter_vf29 (46BEF0)
+	virtual int unload();
+	virtual int onRemove();
 };
 // ---- end CCharacter ----
 
@@ -2783,6 +2796,12 @@ public:
 	float _v1 = 0.0f;
 	DxTexturePtr _texture;
 	Common::String _file;
+	// vladimir (200605): the alpha of the texture is scaled from a copy of its alpha (+56, +60, +68)
+	int _dynAlpha = 0;
+	float _alpha = 1.0f;
+	DxTexturePtr _alphaCopy;
+	// CDxPhase_setAlpha (468AC0)
+	int setAlpha(float alpha);
 	// CDxPhase_loadTexture (45F140), draw (45F310), drawStretched (45F4E0), release (45F6E0)
 	bool loadTexture(const Common::String &file);
 	void draw(float x, float y);
@@ -2804,6 +2823,9 @@ public:
 	int _loopDelay = 0;
 	int _curPhase = 0;
 	int _timer = 0;
+	float _alpha = 1.0f; // +52 (200605)
+	// CDxMovement_setAlpha (469310)
+	int setAlpha(float alpha);
 	// CDxMovement_clearPhases (45FB50) .. copyFrom (45FC80)
 	void clearPhases();
 	void draw(const WinPoint *offset);
@@ -2916,6 +2938,10 @@ public:
 	// Members
 	CDxMovement _movement; // +280
 	int _dxAniFlags = 19; // +332
+	// 200605: CDxAnimatedObject_start (477560), stop (4775B0), setAlpha (4775D0)
+	int start(int loop);
+	void stop();
+	int setAlpha(float alpha);
 	virtual int serialize(GameVar *node, int save, int flag); // CDxAnimatedObject_vf5 (462250)
 	virtual int update(int ms); // CDxAnimatedObject_vf8 (462360)
 	virtual int load(); // CDxAnimatedObject_vf16 (4622C0)

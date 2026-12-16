@@ -48,6 +48,7 @@ CAnimatedObject::CAnimatedObject(const CAnimatedObject &src) : CVisibleObject(sr
 	_curStaticsId = src._curStaticsId;
 	_queueId = src._queueId;
 	_idCycledSnd = src._idCycledSnd;
+	_disableDirec = src._disableDirec;
 }
 
 // CAnimatedObject_dtor (4615E0): the queue is only looked up (44F7E0)
@@ -68,21 +69,91 @@ int CAnimatedObject::serialize(GameVar *node, int save, int flag) {
 	Serializable_int(node, save, "m_bCycled", _cycled);
 	Serializable_int(node, save, "m_nIdCycledSnd", _idCycledSnd);
 
+	// CAnimatedObject_vf5 (4768F0)
+	if (g_ngi->_gameVersion >= 200605)
+		Serializable_int(node, save, "m_bDisableDirectX", _disableDirec);
+
 	return _idCycledSnd;
 }
 
-// CAnimatedObject_vf16 (461AF0)
+// Repository_createAniObject (4A1DD0), noWrap is the third argument (wraps the movements)
+static AniObject *createAniObject(CRepository *repo, int id, int noWrap) {
+	(void)noWrap;
+
+	return repo ? repo->createAniObject(id) : nullptr;
+}
+
+// Repository_unloadAniObject (4A1EA0): defined with the repository wrappers
+static int unloadAniObject(CRepository *repo, int id, int noWrap) {
+	(void)repo;
+	(void)id;
+	(void)noWrap;
+
+	warning("STUB/untested: Repository_unloadAniObject");
+
+	return 0;
+}
+
+// CAnimatedObject_vf16 (461AF0), vladimir 476AB0: the project repository, then the scene repository
 int CAnimatedObject::load() {
 	if (_ani)
 		return 1;
+
+	if (g_ngi->_gameVersion >= 200605) {
+		CProject *project = getProject();
+
+		_ani = createAniObject(project->_currentRepo, _idVis, _disableDirec);
+
+		if (!_ani)
+			_ani = createAniObject(Project_getCurrentSceneRepo(project), _idVis, _disableDirec);
+
+		return _ani != nullptr;
+	}
 
 	_ani = lrCreateAniObject(_idVis);
 
 	return _ani != nullptr;
 }
 
-// CAnimatedObject_vf20 (461B60)
-int CAnimatedObject::createAni(int a1) {
+// CAnimatedObject_vf18 (476B80)
+int CAnimatedObject::unload() {
+	if (g_ngi->_gameVersion < 200605)
+		return CVisibleObject::unload();
+
+	delete _ani;
+	_ani = nullptr;
+
+	return 0;
+}
+
+// CAnimatedObject_releaseFromRepo (476BB0)
+void CAnimatedObject::releaseFromRepo() {
+	unload();
+
+	CProject *project = getProject();
+
+	if (project->_currentRepo && unloadAniObject(project->_currentRepo, _id, _disableDirec))
+		return;
+
+	CRepository *repo = Project_getCurrentSceneRepo(project);
+
+	if (repo)
+		unloadAniObject(repo, _idVis, _disableDirec);
+}
+
+// CAnimatedObject_vf20 (461B60), vladimir 476B30: repo is the argument of 476B30
+int CAnimatedObject::createAni(CRepository *repo) {
+	if (g_ngi->_gameVersion >= 200605) {
+		if (_idVis) {
+			if (_ani)
+				return 1;
+
+			_ani = createAniObject(repo, _idVis, 0);
+		}
+
+		return _ani != nullptr;
+	}
+
 	if (_idVis) {
 		if (_ani)
 			return 1;
@@ -117,7 +188,12 @@ int CAnimatedObject::draw(void *screen, const WinPoint *offset) {
 		if (_ani || (load(), _ani)) {
 			const WinPoint topLeft = _region.getTopLeft();
 
-			syncOffset(offset->x + topLeft.x, offset->y + topLeft.y);
+			// CAnimatedObject_vf16 (4765A0): update follows the offsets
+			if (g_ngi->_gameVersion >= 200605)
+				setAniPos(offset->x + topLeft.x, offset->y + topLeft.y);
+			else
+				syncOffset(offset->x + topLeft.x, offset->y + topLeft.y);
+
 			_ani->render();
 		}
 	}
@@ -171,7 +247,55 @@ void CAnimatedObject::syncOffset(int x, int y) {
 	_ani->setPos(_offX + x, _offY + y);
 }
 
-// CAnimatedObject_vf8 (461880)
+// CAnimatedObject_syncOffset (476650): the part of 4616F0 for a running movement
+void CAnimatedObject::syncPhaseOffset() {
+	Movement *movement = _ani->currMovement();
+
+	if (_curFrame == movement->_curFrame)
+		return;
+
+	_curFrame = movement->_curFrame;
+
+	const Common::Point phaseXY = movement->getCurrDynamicPhaseXY();
+
+	_offX += phaseXY.x;
+	_offY += phaseXY.y;
+
+	if (_curFrame - 1 < 0) {
+		const Common::Point defXY = movement->_prevStatic->getDefXY();
+
+		_offX -= defXY.x;
+		_offY -= defXY.y;
+		_offX += movement->_prevStepX;
+		_offY += movement->_prevStepY;
+	} else {
+		// guard: the original reads the offset array without a test
+		if (movement->_framePosOffsets.size() > (uint)movement->_curFrame) {
+			_offX += movement->_framePosOffsets[movement->_curFrame].x;
+			_offY += movement->_framePosOffsets[movement->_curFrame].y;
+		}
+
+		const Common::Point defXY = movement->getPhase(_curFrame - 1)->getDefXY();
+
+		_offX -= defXY.x;
+		_offY -= defXY.y;
+	}
+}
+
+// CAnimatedObject_getCurPhaseIndex (476620)
+int CAnimatedObject::getCurPhaseIndex() const {
+	if (!_ani || !_ani->currMovement())
+		return -2;
+
+	return _ani->currMovement()->_curFrame;
+}
+
+// CAnimatedObject_setAniPos (4767A0)
+void CAnimatedObject::setAniPos(int x, int y) {
+	_ani->setPos(_offX + x, _offY + y);
+}
+
+// CAnimatedObject_vf8 (461880), vladimir 4767D0
 int CAnimatedObject::update(int ms) {
 	if (_ani) {
 		Movement *movement = _ani->currMovement();
@@ -195,6 +319,13 @@ int CAnimatedObject::update(int ms) {
 
 	if (_queueId)
 		Scene_setQueueParams(getCurrentScene(), _queueId, (int)_region._pos._x, (int)_region._pos._y);
+
+	if (g_ngi->_gameVersion >= 200605 && _idBaseStatics && _ani) {
+		if (_ani->currMovement())
+			syncPhaseOffset();
+		else
+			_curFrame = -1;
+	}
 
 	return 0;
 }
@@ -229,6 +360,34 @@ bool CAnimatedObject::setFrame(int frame) {
 int CAnimatedObject::playMovement(int movementId, int cycled) {
 	if (!_ani)
 		load();
+
+	if (g_ngi->_gameVersion >= 200605) {
+		// CAnimatedObject_vf19 (476D30)
+		if (!_ani)
+			return 0;
+
+		setStaticsOfMovement(movementId);
+
+		if (cycled)
+			_ani->startAnimEx(movementId, 0, -1, -1);
+		else
+			_ani->startMovement(movementId, 0, -1);
+
+		Movement *movement = _ani->currMovement();
+
+		if (movement) {
+			_cycled = cycled;
+			_curMoveId = movementId;
+
+			if (_idBaseStatics)
+				syncPhaseOffset();
+
+			if (_ani->currMovement()->_curPhase->getCommand())
+				playMovementSound();
+		}
+
+		return 0;
+	}
 
 	if (_ani) {
 		if (cycled)
@@ -310,6 +469,44 @@ void CAnimatedObject::setStatics(int staticsId) {
 	if (!_ani)
 		load();
 
+	if (g_ngi->_gameVersion >= 200605) {
+		// CAnimatedObject_setStatics (476E70)
+		if (!_ani || !_ani->getStatic(staticsId))
+			return;
+
+		// sub_42F290
+		_ani->_animExFlag = 0;
+		_ani->stopMovement();
+
+		int pos[2];
+
+		if (_idBaseStatics) {
+			_offX = 0;
+			_offY = 0;
+			_ani->setCurStatics(_ani->getStatic((int16)_idBaseStatics));
+			getPosition(pos);
+			_ani->setPos(pos[0], pos[1]);
+
+			if (_idBaseStatics != staticsId) {
+				_ani->setStatic(staticsId);
+				getPosition(pos);
+
+				const Common::Point after = aniPos(_ani);
+
+				_offX = after.x - pos[0];
+				_offY = after.y - pos[1];
+			}
+		} else {
+			_offX = 0;
+			_offY = 0;
+			_ani->setCurStatics(_ani->getStatic(staticsId));
+			getPosition(pos);
+			_ani->setPos(pos[0], pos[1]);
+		}
+
+		return;
+	}
+
 	if (_ani && _ani->getStatic(staticsId)) {
 		const Common::Point before = aniPos(_ani);
 
@@ -352,7 +549,25 @@ void CAnimatedObject::playMovementSound() {
 
 	Scene_clampToViewport(scene, (int)_region._pos._x, (int)_region._pos._y, &volume, &pan);
 
-	if (cmd->_auxParam) {
+	if (g_ngi->_gameVersion >= 200605) {
+		// CAnimatedObject_playMovementSound (477010): the first of three sounds is picked at random
+		if (cmd->_auxParam) {
+			const int aux = cmd->_auxParam;
+			bool swap = true;
+
+			if (cmd->_invId) {
+				if (!(g_ngi->_rnd.getRandomNumber(32767) % 3))
+					cmd->_messageNum = cmd->_invId;
+
+				swap = !(g_ngi->_rnd.getRandomNumber(32767) & 1);
+			} else {
+				cmd->_auxParam = cmd->_messageNum;
+			}
+
+			if (swap)
+				cmd->_messageNum = aux;
+		}
+	} else if (cmd->_auxParam) {
 		const int id = cmd->_messageNum;
 
 		cmd->_messageNum = cmd->_auxParam;
@@ -419,6 +634,22 @@ int CDxAnimatedObject::unload() {
 int CDxAnimatedObject::update(int ms) {
 	CVisibleObject::update(ms);
 
+	if (g_ngi->_gameVersion >= 200605) {
+		// CDxAnimatedObject_vf9 (477460): stops on the last phase of a movement that does not loop
+		const int phases = _movement._phases.size();
+
+		if (phases > 0 && !(_dxAniFlags & 2)) {
+			if ((_dxAniFlags & 4) || _movement._curPhase != phases - 1) {
+				_movement.advance(ms);
+			} else {
+				_dxAniFlags |= 2;
+				_movement._curPhase = 0;
+			}
+		}
+
+		return 0;
+	}
+
 	if (!(_dxAniFlags & 2)) {
 		const bool phases = !_movement._phases.empty();
 
@@ -434,7 +665,8 @@ int CDxAnimatedObject::update(int ms) {
 
 // CDxAnimatedObject_vf18 (4623B0)
 int CDxAnimatedObject::draw(void *screen, const WinPoint *offset) {
-	if (_dxAniFlags & 1) {
+	// CDxAnimatedObject_vf16 (4774D0): only with phases
+	if ((_dxAniFlags & 1) && (g_ngi->_gameVersion < 200605 || !_movement._phases.empty())) {
 		WinRect rect;
 
 		getRect(&rect);
@@ -447,6 +679,34 @@ int CDxAnimatedObject::draw(void *screen, const WinPoint *offset) {
 	}
 
 	return _dxAniFlags & 1;
+}
+
+// CDxAnimatedObject_start (477560)
+int CDxAnimatedObject::start(int loop) {
+	if (_movement._phases.empty())
+		return 0;
+
+	_dxAniFlags &= ~2;
+
+	if (loop)
+		_dxAniFlags |= 4;
+	else
+		_dxAniFlags &= ~4;
+
+	_movement._curPhase = 0;
+
+	return 1;
+}
+
+// CDxAnimatedObject_stop (4775B0)
+void CDxAnimatedObject::stop() {
+	_movement._curPhase = 0;
+	_dxAniFlags = (_dxAniFlags & ~6) | 2;
+}
+
+// CDxAnimatedObject_setAlpha (4775D0)
+int CDxAnimatedObject::setAlpha(float alpha) {
+	return _movement.setAlpha(alpha);
 }
 
 // ---- CMovingAni ----
