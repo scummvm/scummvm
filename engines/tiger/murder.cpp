@@ -69,7 +69,7 @@ void MurderGame::run() {
 
 	// app_main: game_init (logo), then the scene list (INTRO), then the title screen.
 	// api_init hides the pointer; the first api_cursorReset (game_showTitle) shows it again.
-	// game_init and game_playSceneList centre it (api_mouseSetPos(5000, 5000)).
+	// game_init and game_playSceneList centre it.
 	CursorMan.showMouse(false);
 	_vm->centerMouse();
 	playLogo();

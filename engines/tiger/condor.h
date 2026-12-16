@@ -55,8 +55,9 @@ private:
 
 	/** g_uiNames indices */
 	enum Ui {
-		kUiTitle = 0,
-		kUiMain  = 1
+		kUiTitle     = 0,
+		kUiMain      = 1,
+		kUiNotebook1 = 20	///< 20..30: UI2_01..UI2_11
 	};
 
 	void setGameCursor(GameCursor cursor, const CursorColor &color);
@@ -95,6 +96,14 @@ private:
 	void accuseButton();
 	void helpButton();
 
+	int clueBits(int suspect) const;
+	void setGadgetEnabled(uint16 id, bool enabled);
+	void playMusic(int trackIndex);
+	void suspectClick(int suspect, uint16 maskBit);
+	void accuse(int suspect, uint16 maskBit);
+	void openNotebook(int suspect, uint16 maskBit);
+	void notebookEntry(int entry);
+
 	enum {
 		kChapters  = 10,
 		kLocations = 11
@@ -122,6 +131,9 @@ private:
 	int _musicTrack;				///< track of g_cdMusicRtf, replayed after the time scenes
 	/** g_suspectClues[suspect][3]: bits 1/2/4 from the story; 7 = notebook entry unlocked */
 	byte _clues[33];
+	int _suspect;					///< g_suspect: suspect of the open notebook
+	/** g_accuseScenes[suspect][9]: indexed by clueBits(); entry 8 replaces a used one */
+	int16 _accuseScenes[11][9];
 };
 
 } // End of namespace Tiger
