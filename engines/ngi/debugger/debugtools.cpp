@@ -53,7 +53,7 @@ static void showInfo() {
 	if (ImGui::Begin("Info", &_state->_showInfo)) {
 		ImGui::Text("Frame %d  step %u ms%s", info.frame, info.step, info.fast ? "  (FAST: 6 updates per frame)" : "");
 		if (!info.pendingSpot.empty())
-			ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "Dude goes to: %s", info.pendingSpot.c_str());
+			ImGui::TextColored(ImVec4(0.6f, 0.4f, 0.0f, 1.0f), "Dude goes to: %s", info.pendingSpot.c_str());
 
 		ImGui::SeparatorText("Scene");
 		ImGui::Text("%s", info.sceneName.c_str());
@@ -105,6 +105,9 @@ void onImGuiInit() {
 
 	static const ImWchar iconsRanges[] = {ICON_MIN_MS, ICON_MAX_MS, 0};
 	ImGui::addTTFFontFromArchive("MaterialSymbolsSharp.ttf", 16.0f, &iconsConfig, iconsRanges);
+
+	// bright windows with black text, as the Director debugger's light theme
+	ImGui::StyleColorsLight();
 
 	_state = new ImGuiState();
 	// the test mode (the fast flag or a boot spot) opens the Info window by itself

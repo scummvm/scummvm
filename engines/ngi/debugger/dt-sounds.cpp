@@ -193,7 +193,7 @@ static void drawPlayer(SoundsState &st) {
 				formatTime(format._lengthMs).c_str(), formatSize(format._bytes).c_str());
 
 		if (!player.message().empty())
-			ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), "%s", player.message().c_str());
+			ImGui::TextColored(ImVec4(0.75f, 0.35f, 0.0f, 1.0f), "%s", player.message().c_str());
 	}
 
 	const bool active = player.loaded() && player.active();
@@ -306,9 +306,9 @@ static void drawSceneTab(SoundsState &st) {
 		ImGui::TableNextColumn();
 
 		if (sound._playing)
-			ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.5f, 1.0f), "playing");
+			ImGui::TextColored(ImVec4(0.0f, 0.5f, 0.1f, 1.0f), "playing");
 		else if (sound._paused)
-			ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f), "paused");
+			ImGui::TextColored(ImVec4(0.6f, 0.4f, 0.0f, 1.0f), "paused");
 
 		ImGui::TableNextColumn();
 		if (sound._copies)

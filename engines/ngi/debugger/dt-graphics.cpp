@@ -349,7 +349,7 @@ void bakeView(const GfxPicture &picture, int mode, Common::Array<uint32> &out, i
 					b = 0;
 				}
 			} else {
-				const uint chess = (((x / cell) + (y / cell)) & 1) ? 90 : 60;
+				const uint chess = (((x / cell) + (y / cell)) & 1) ? 215 : 180;
 
 				r = (r * a + chess * (255 - a)) / 255;
 				g = (g * a + chess * (255 - a)) / 255;
@@ -429,7 +429,7 @@ void showFacts(GraphicsState *state) {
 
 	if (!state->havePicture) {
 		if (!state->error.empty())
-			ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), "%s", state->error.c_str());
+			ImGui::TextColored(ImVec4(0.8f, 0.2f, 0.1f, 1.0f), "%s", state->error.c_str());
 
 		if (!state->shownMember.empty())
 			ImGui::Text("%s", toUtf8(state->shownMember).c_str());
@@ -616,7 +616,7 @@ int showCanvas(GraphicsState *state, float height, Common::String &pixelInfo) {
 		ImGui::SetCursorScreenPos(ImVec2(origin.x + 8, origin.y + 8));
 
 		if (!state->error.empty())
-			ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), "Cannot show the picture: %s", state->error.c_str());
+			ImGui::TextColored(ImVec4(0.8f, 0.2f, 0.1f, 1.0f), "Cannot show the picture: %s", state->error.c_str());
 		else
 			ImGui::TextDisabled("Pick a picture on the left.");
 	}

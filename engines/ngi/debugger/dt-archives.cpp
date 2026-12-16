@@ -231,15 +231,15 @@ static ImVec4 kindColor(FileKind kind) {
 	switch (kind) {
 	case kFilePicture:
 	case kFileBitmap:
-		return ImVec4(0.55f, 0.8f, 1.0f, 1.0f);
+		return ImVec4(0.1f, 0.35f, 0.7f, 1.0f);
 	case kFileSound:
-		return ImVec4(0.6f, 1.0f, 0.6f, 1.0f);
+		return ImVec4(0.0f, 0.5f, 0.1f, 1.0f);
 	case kFileText:
-		return ImVec4(1.0f, 0.9f, 0.5f, 1.0f);
+		return ImVec4(0.55f, 0.4f, 0.0f, 1.0f);
 	case kFileOther:
-		return ImVec4(0.7f, 0.7f, 0.7f, 1.0f);
+		return ImVec4(0.4f, 0.4f, 0.4f, 1.0f);
 	default:
-		return ImVec4(0.95f, 0.75f, 0.55f, 1.0f);
+		return ImVec4(0.65f, 0.3f, 0.0f, 1.0f);
 	}
 }
 
@@ -345,9 +345,9 @@ static void drawArchiveFacts(ArchivesState &st, const ArchiveInfo &info) {
 	ImGui::Text("File of %s, %u entries, %s of data", formatSize(info._diskSize).c_str(), info._files.size(), formatSize(info._totalSize).c_str());
 
 	if (info._broken)
-		ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "No valid table: the file is damaged or not an NL archive");
+		ImGui::TextColored(ImVec4(0.8f, 0.1f, 0.1f, 1.0f), "No valid table: the file is damaged or not an NL archive");
 	if (info._outside)
-		ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "%u entries reach over the end of the file", info._outside);
+		ImGui::TextColored(ImVec4(0.75f, 0.35f, 0.0f, 1.0f), "%u entries reach over the end of the file", info._outside);
 
 	if (ImGui::BeginTable("Kinds", 3, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_RowBg)) {
 		ImGui::TableSetupColumn("Kind");
@@ -385,7 +385,7 @@ static void drawFileDetails(ArchivesState &st) {
 	ImGui::Text("size %d (%s)  pos %d  flags 0x%08x  extVal %d", file._size, formatSize(file._size > 0 ? file._size : 0).c_str(), file._pos, (uint)file._flags, file._extVal);
 
 	if (file._outside)
-		ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "The entry reaches over the end of the archive file");
+		ImGui::TextColored(ImVec4(0.75f, 0.35f, 0.0f, 1.0f), "The entry reaches over the end of the archive file");
 
 	if ((file._kind == kFilePicture || file._kind == kFileBitmap) && ImGui::Button(ICON_MS_IMAGE " Open in Graphics"))
 		graphicsOpen(info._path, file._name);
@@ -413,7 +413,7 @@ static void drawFileDetails(ArchivesState &st) {
 	if (!st._status.empty())
 		ImGui::TextWrapped("%s", st._status.c_str());
 	if (!st._message.empty())
-		ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f), "%s", st._message.c_str());
+		ImGui::TextColored(ImVec4(0.6f, 0.4f, 0.0f, 1.0f), "%s", st._message.c_str());
 
 	ImGui::RadioButton("Auto", &st._view, kViewAuto);
 	ImGui::SameLine();
@@ -513,7 +513,7 @@ static void drawTree(ArchivesState &st, int sceneId) {
 					nodeFlags |= ImGuiTreeNodeFlags_Leaf;
 
 				if (current)
-					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.5f, 1.0f, 0.5f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.5f, 0.1f, 1.0f));
 
 				const bool open = ImGui::TreeNodeEx(Common::String::format("%s%s", info._name.c_str(), current ? "   <- scene" : "").c_str(), nodeFlags);
 

@@ -508,6 +508,15 @@ void drawOverlay(SceneDesignState *s) {
 	drawDesign(s, list, view, viewport->WorkPos, ImVec2(viewport->WorkPos.x + viewport->WorkSize.x, viewport->WorkPos.y + viewport->WorkSize.y), s->_overlayAlpha);
 }
 
+// the layer color as a small square (pale colors are unreadable as text on a bright window)
+void layerSwatch(SceneDesignState *s, int layer) {
+	const float side = ImGui::GetTextLineHeight();
+	const ImVec2 pos = ImGui::GetCursorScreenPos();
+
+	ImGui::Dummy(ImVec2(side, side));
+	ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + side, pos.y + side), s->_layerColor[layer] | 0xff000000);
+}
+
 void showTooltip(SceneDesignState *s, const ImVec2 &mouse, const View &view) {
 	ImGui::BeginTooltip();
 	ImGui::Text("scene %.0f, %.0f", (mouse.x - view._origin.x) / view._scale, (mouse.y - view._origin.y) / view._scale);
@@ -515,7 +524,9 @@ void showTooltip(SceneDesignState *s, const ImVec2 &mouse, const View &view) {
 	for (uint i = 0; i < s->_hits.size() && i < 6; i++) {
 		const SceneElement &element = s->_design._elements[s->_hits[i]];
 
-		ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(s->_layerColor[element._layer]), "%s", sceneLayerInfo(element._layer)._name);
+		layerSwatch(s, element._layer);
+		ImGui::SameLine();
+		ImGui::TextUnformatted(sceneLayerInfo(element._layer)._name);
 		ImGui::SameLine();
 		ImGui::Text("%d %s [%s]", element._id, element._name.c_str(), element._kind.c_str());
 	}
@@ -724,7 +735,9 @@ void showDetails(SceneDesignState *s) {
 
 	const SceneElement &element = s->_design._elements[s->_selected];
 
-	ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(s->_layerColor[element._layer]), "%s", sceneLayerInfo(element._layer)._name);
+	layerSwatch(s, element._layer);
+	ImGui::SameLine();
+	ImGui::TextUnformatted(sceneLayerInfo(element._layer)._name);
 	ImGui::SameLine();
 	ImGui::Text("%s", element._kind.c_str());
 	ImGui::Text("id %d, copy %d, name \"%s\"", element._id, element._copy, element._name.c_str());

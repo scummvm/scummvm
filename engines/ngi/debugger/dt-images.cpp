@@ -88,7 +88,7 @@ ImVec2 showImage(const ImGuiImage &image, float zoom, bool chessBoard) {
 				const bool odd = ((int)(x / cell) + (int)(y / cell)) & 1;
 
 				list->AddRectFilled(ImVec2(pos.x + x, pos.y + y), ImVec2(MIN(pos.x + x + cell, pos.x + size.x), MIN(pos.y + y + cell, pos.y + size.y)),
-					odd ? IM_COL32(90, 90, 90, 255) : IM_COL32(60, 60, 60, 255));
+					odd ? IM_COL32(215, 215, 215, 255) : IM_COL32(180, 180, 180, 255));
 			}
 		}
 	}

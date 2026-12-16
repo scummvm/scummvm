@@ -312,7 +312,7 @@ void showSceneBar(AnimationsState *state) {
 	ImGui::TextDisabled("%s", state->data.describeSupport().c_str());
 
 	if (!state->status.empty())
-		ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "%s", state->status.c_str());
+		ImGui::TextColored(ImVec4(0.75f, 0.25f, 0.0f, 1.0f), "%s", state->status.c_str());
 }
 
 void showTree(AnimationsState *state) {
