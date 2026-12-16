@@ -330,15 +330,16 @@ static void collectPopovich(Common::Array<SceneSound> &rows) {
 				row._inLibrary = true;
 				row._file = Common::String::format("%08i.wav", sound._id);
 			} else {
-				row._path = Common::Path(sound._path, '\\');
+				// loose waves of lostpilots: windows-1251 titles, UTF-8 file names (PSound::createBuffer)
+				row._path = Common::Path(g_ngi->_game->waveFileName(sound._path), '\\');
 				row._file = row._path.toString('/');
 			}
 
-			const Popovich::SoundSlot *slots[1 + Popovich::kSlotCount];
+			const Popovich::SoundSlot *slots[1 + Popovich::kSlotCountMax];
 			uint count = 0;
 
 			slots[count++] = &sound._main;
-			for (int k = 0; k < Popovich::kSlotCount; k++)
+			for (int k = 0; k < Popovich::kSlotCountMax; k++)
 				slots[count++] = &sound._dups[k];
 
 			for (uint k = 0; k < count; k++) {
@@ -352,7 +353,7 @@ static void collectPopovich(Common::Array<SceneSound> &rows) {
 
 				row._copies++;
 				row._playing = true;
-				if (slot._loop)
+				if (slot._playFlags & Popovich::kPlayLooping)
 					row._looped = true;
 				if (row._volume < 0)
 					row._volume = g_system->getMixer()->getChannelVolume(slot._handle);

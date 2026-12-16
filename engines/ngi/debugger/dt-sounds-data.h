@@ -49,7 +49,8 @@ struct SoundSource {
 	Common::String _member;
 	/** a loose file of the scan */
 	Common::FSNode _node;
-	/** a loose file by the search manager (the XML projects name them so) */
+	/** a loose file by the search manager (the XML projects and the loose waves
+	 * of lostpilots name them so) */
 	Common::Path _searchPath;
 	uint32 _size = 0;
 	/** the number of the file name 00001768.WAV, -1 when it has none */
