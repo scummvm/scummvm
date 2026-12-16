@@ -24,6 +24,7 @@
 #include "engines/ngi/physics/ode/include/ode/ode.h"
 #include "engines/ngi/physics/ode/src/joint.h"
 
+#include "ngi/ngi.h"
 #include "ngi/aw/lostpilots/physics.h"
 
 // The only file of lostpilots that includes ODE
@@ -376,7 +377,13 @@ static int g_lineClass = -1;
 // dxLine_getCollider (48C090)
 static int dxLine_collide(dGeomID o1, dGeomID o2, int flags, dContactGeom *contact, int skip);
 
+static int dxLine_collideCCylinder(dGeomID o1, dGeomID o2, int flags, dContactGeom *contact, int skip);
+
 static dColliderFn *dxLine_getCollider(int num) {
+	// dxLine_getColliderFunc (4A47C0): vladimir also collides with a capsule
+	if (g_ngi->_gameVersion >= 200605 && num == dCCylinderClass)
+		return dxLine_collideCCylinder;
+
 	return num == dBoxClass ? dxLine_collide : nullptr;
 }
 
@@ -453,12 +460,28 @@ static int dxLine_collide(dGeomID o1, dGeomID o2, int flags, dContactGeom *conta
 		c2->normal[i] = 0;
 	}
 
+	// 4A4390: the sides touch too, and an end of the line inside the box counts as well
+	const bool wide = g_ngi->_gameVersion >= 200605;
+
 	if (line[1] == 0.0) {
 		if (boxPos[1] - half[1] < pos[1] && half[1] + boxPos[1] > pos[1]) {
 			double v = boxPos[0] - half[0];
 			if (v - pos[0] < 0.0)
 				v = half[0] + boxPos[0];
-			if (v - line[0] - pos[0] < 0.0 && v - pos[0] > 0.0) {
+
+			bool hit = wide ? (v - line[0] - pos[0] <= 0.0 && v - pos[0] >= 0.0) : (v - line[0] - pos[0] < 0.0 && v - pos[0] > 0.0);
+
+			if (wide && !hit) {
+				v = pos[0];
+				if (v - boxPos[0] + half[0] < 0.0)
+					v = line[0] + pos[0];
+
+				const double rel = v - boxPos[0];
+
+				hit = rel - half[0] <= 0.0 && rel + half[0] >= 0.0;
+			}
+
+			if (hit) {
 				contact->pos[0] = v;
 				c2->pos[0] = v;
 				contact->pos[1] = pos[1];
@@ -490,7 +513,20 @@ static int dxLine_collide(dGeomID o1, dGeomID o2, int flags, dContactGeom *conta
 		double v = boxPos[1] - half[1];
 		if (v - pos[1] < 0.0)
 			v = half[1] + boxPos[1];
-		if (v - line[1] - pos[1] < 0.0 && v - pos[1] > 0.0) {
+
+		bool hit = wide ? (v - line[1] - pos[1] <= 0.0 && v - pos[1] >= 0.0) : (v - line[1] - pos[1] < 0.0 && v - pos[1] > 0.0);
+
+		if (wide && !hit) {
+			v = pos[1];
+			if (v - boxPos[1] + half[1] < 0.0)
+				v = line[1] + pos[1];
+
+			const double rel = v - boxPos[1];
+
+			hit = rel - half[1] <= 0.0 && rel + half[1] >= 0.0;
+		}
+
+		if (hit) {
 			contact->pos[0] = pos[0];
 			c2->pos[0] = pos[0];
 			contact->pos[1] = v;
@@ -519,6 +555,83 @@ static int dxLine_collide(dGeomID o1, dGeomID o2, int flags, dContactGeom *conta
 		}
 	}
 	return 0;
+}
+
+// dxLine_collideCCylinder (4A4180): a horizontal line against a capsule, only on the vladimir
+static int dxLine_collideCCylinder(dGeomID o1, dGeomID o2, int flags, dContactGeom *contact, int skip) {
+	if (skip < (int)sizeof(dContactGeom))
+		dDebug(1, "assertion \"skip >= (int)sizeof(dContactGeom)\" failed in %s:%d", "D:\\Work\\arcadeworks\\src\\main\\ode_dxLine.cpp", 0);
+
+	dContactGeom *c2 = reinterpret_cast<dContactGeom *>(reinterpret_cast<char *>(contact) + skip);
+	contact->g1 = o1;
+	c2->g1 = o1;
+	contact->g2 = o2;
+	c2->g2 = o2;
+
+	for (int i = 0; i < 3; i++) {
+		contact->normal[i] = 0;
+		c2->normal[i] = 0;
+	}
+
+	const dReal *pos = dGeomGetPosition(o1);
+	const dReal *capsulePos = dGeomGetPosition(o2);
+	dReal radius = 0.0;
+	dReal length = 0.0;
+
+	dGeomCCylinderGetParams(o2, &radius, &length);
+
+	const double thickness = dxLine_getThickness(reinterpret_cast<PhysGeom *>(o1));
+	double line[3];
+
+	dxLine_get(reinterpret_cast<PhysGeom *>(o1), line);
+
+	if (line[1] != 0.0)
+		return 0;
+
+	if (capsulePos[1] - radius >= pos[1])
+		return 0;
+
+	if (radius + capsulePos[1] <= pos[1])
+		return 0;
+
+	const double x = capsulePos[0];
+
+	if (x - line[0] - pos[0] >= 0.0 || x - pos[0] <= 0.0)
+		return 0;
+
+	contact->pos[0] = x;
+	c2->pos[0] = x;
+	contact->pos[1] = pos[1];
+	c2->pos[1] = pos[1];
+	contact->pos[2] = pos[2];
+	c2->pos[2] = pos[2];
+
+	const double d = pos[1] - capsulePos[1];
+
+	if (d > 0.0) {
+		const double depth = radius - d;
+
+		if (depth <= thickness) {
+			contact->normal[1] = 1.0;
+			c2->normal[1] = 1.0;
+			contact->depth = depth;
+			c2->depth = depth;
+
+			return 2;
+		}
+	}
+
+	if (d >= 0.0 || -radius - d < thickness)
+		return 0;
+
+	const double depth = d + radius;
+
+	contact->normal[1] = -1.0;
+	c2->normal[1] = -1.0;
+	contact->depth = depth;
+	c2->depth = depth;
+
+	return 2;
 }
 
 // dCollide (4C5880)
