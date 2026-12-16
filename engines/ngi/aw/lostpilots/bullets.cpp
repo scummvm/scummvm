@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/aw/lostpilots/framework.h"
+#include "ngi/aw/vladimir/framework.h"
 
 namespace NGI {
 
@@ -256,21 +257,13 @@ int CBullet::sendHit(CGameObject *other) {
 	if (!other)
 		return 0;
 
-	Command cmd;
 	int pos[2];
 
 	getPosition(pos);
-	cmd._cmd = 17;
-	cmd._messageNum = 103;
-	cmd._x = pos[0];
-	cmd._y = _bulletSpeedY > 0 ? CVisibleObject_getRect(this).bottom : CVisibleObject_getRect(this).top;
-	cmd._sceneClickX = _bulletSpeedX;
-	cmd._sceneClickY = _bulletSpeedY;
-	cmd._invId = 1;
-	cmd._param = _id;
-	cmd._auxParam = _attackHitpoints;
 
-	return other->handleMessage(&cmd, 0);
+	const int y = _bulletSpeedY > 0 ? CVisibleObject_getRect(this).bottom : CVisibleObject_getRect(this).top;
+
+	return Vladimir::postHit(other, _attackHitpoints, 1, _id, pos[0], y, _bulletSpeedX, _bulletSpeedY);
 }
 
 // CBullet_explode (470790), 480250

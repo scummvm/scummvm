@@ -24,6 +24,7 @@
 #include "ngi/objects.h"
 #include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
+#include "ngi/aw/vladimir/framework.h"
 
 // CPress and CPressPart: the two jaws of a press and the controller
 
@@ -199,13 +200,7 @@ int CPress::update(int ms) {
 
 		if (victim && g_ngi->_gameVersion >= 200605) {
 			// CPress_update (49A060): the hit goes through the message 17 / 103
-			Command cmd;
-
-			cmd._cmd = 17;
-			cmd._messageNum = 103;
-			cmd._auxParam = 10;
-			cmd._invId = 5;
-			victim->handleMessage(&cmd, 0);
+			Vladimir::postHit(victim, 10, 5, 0, 0, 0, 0, 0);
 		} else if (victim) {
 			static_cast<CPhysicalObject *>(victim)->takeDamage(10, 5);
 		}
