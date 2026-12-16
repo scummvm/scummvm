@@ -68,6 +68,10 @@ public:
 	void showCel(const Cel &cel, int transition = kTransitionDraw);
 	/** Restores what was under a cel shown with showCel() (api_celHide). */
 	void hideCel(const Cel &cel);
+	/** Whether the screen under this cel is saved, i.e. it is shown and not hidden yet. */
+	bool hasSavedArea(const Cel &cel) const;
+	/** Drops the screen saved under a cel without restoring it (the cel is being freed). */
+	void forgetCel(const Cel &cel);
 	/** Forgets every saved background (when a new screen replaces everything). */
 	void clearSavedAreas();
 

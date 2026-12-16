@@ -99,6 +99,25 @@ void GfxManager::hideCel(const Cel &cel) {
 	}
 }
 
+bool GfxManager::hasSavedArea(const Cel &cel) const {
+	for (uint i = 0; i < _savedAreas.size(); ++i) {
+		if (_savedAreas[i]->_cel == &cel)
+			return true;
+	}
+	return false;
+}
+
+void GfxManager::forgetCel(const Cel &cel) {
+	for (uint i = 0; i < _savedAreas.size(); ++i) {
+		if (_savedAreas[i]->_cel == &cel) {
+			_savedAreas[i]->_pixels.free();
+			delete _savedAreas[i];
+			_savedAreas.remove_at(i);
+			return;
+		}
+	}
+}
+
 void GfxManager::clearSavedAreas() {
 	for (uint i = 0; i < _savedAreas.size(); ++i) {
 		_savedAreas[i]->_pixels.free();
