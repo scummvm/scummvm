@@ -990,7 +990,7 @@ bool Extra::createExtraParticleFlow(ExtraFlowType type, int32 owner, const IVec3
 			ExtraListStruct &extra = _extraList[index];
 			extra.payload.actorIdx = owner;
 			extra.type |= ExtraType::HIT_OWNER | ExtraType::WAIT_CLEAR_OWNER;
-			if (type != ExtraFlowType::Model || _engine->_cfgfile.ShadowMode < 2) {
+			if (type == ExtraFlowType::Pof || _engine->_cfgfile.PolygonDetails < (type == ExtraFlowType::Model ? 1 : 2)) {
 				extra.type |= ExtraType::NO_EXTRA_SHADOW;
 			}
 			if (delay) {

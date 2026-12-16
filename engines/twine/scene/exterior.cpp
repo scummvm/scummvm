@@ -914,6 +914,15 @@ bool Exterior::collidesWithDecor(const TwinEEngine *engine, const IVec3 &mins, c
 	return false;
 }
 
+int32 Exterior::shadowHeight(const TwinEEngine *engine, int32 x, int32 z, int32 ground, int32 ceiling) const {
+	for (const Decor &decor : currentTerrain().decors) {
+		if (testZVDecorsZV(decor, x, ground, z, x, ceiling, z) && isDecorVisible(engine, decor)) {
+			ground = MAX(ground, decor.bounds.maxs.y);
+		}
+	}
+	return ground;
+}
+
 // The original CalculAltitudeObjet selects one of the two triangles of each square.
 int32 Exterior::altitude(int32 x, int32 z, int gameCode) const {
 	const int cellSize = kExteriorCellSize;

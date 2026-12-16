@@ -133,6 +133,8 @@ private:
 	void moveNextAreas();
 	void updateOverlayTypePosition(int16 x1, int16 y1, int16 x2, int16 y2);
 
+	int32 shadowHeight(int32 x, int32 z, int32 ground, int32 ceiling) const;
+	void drawLba2Shadow(const DrawListStruct &cmd);
 	void processDrawListShadows(const DrawListStruct& drawCmd);
 	void processDrawListActors(const DrawListStruct& drawCmd, bool bgRedraw, int32 speakingActor);
 	void processDrawListActorSprites(const DrawListStruct& drawCmd, bool bgRedraw);
