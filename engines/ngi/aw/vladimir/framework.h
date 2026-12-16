@@ -31,6 +31,8 @@ namespace Vladimir {
 // game_init (41C840): boot is the boot parameter (0 = the menu, 1 to 10 = the level)
 bool load(int boot);
 
+// the repository wrappers (CDxTexture, CMovement, CStatics, Repository_*): repository.h
+
 } // End of namespace Vladimir
 
 } // End of namespace NGI

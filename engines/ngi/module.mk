@@ -393,6 +393,7 @@ MODULE_OBJS = \
 	aw/pilot7/ui.o \
 	aw/vladimir/module.o \
 	aw/vladimir/render.o \
+	aw/vladimir/repository.o \
 	aw/vladimir/start.o \
 	debugger/frametimes.o \
 	debugger/loaddump.o \

@@ -72,6 +72,49 @@ private:
 	CDxTexture &operator=(const CDxTexture &) = delete;
 };
 
+// CMovement (vtable 51097C, 172 bytes): the movement and one CDxTexture per phase
+class CMovement : public Movement {
+public:
+	// +152: CObArray of CDxTexture (+156 data, +160 count)
+	Common::Array<CDxTexture *> _textures;
+
+	CMovement();                            // CMovement_ctorDefault (4757D0)
+	~CMovement() override;                  // CMovement_dtor (475D20)
+
+	// CMovement_ctorCopy (475830): a copy of a wrapped movement shares the textures of the source
+	static CMovement *copyOf(CMovement *src, AniObject *ani);
+	// CMovement_ctorFromMovement (475AB0): the copy of a plain movement with own pixels and textures
+	static CMovement *fromMovement(Movement *src, AniObject *ani);
+
+	void draw(bool flipFlag, int angle, double scale, int mode) override; // CMovement_vf12 (475DA0)
+	void freeTextures();                    // CMovement_freeTextures (475E00)
+	void makeTextures();                    // CMovement_makeTextures (475E60)
+
+private:
+	CMovement(Movement *src, AniObject *ani);
+};
+
+// CStatics (vtable 5109C4, 176 bytes): the statics and its CDxTexture
+class CStatics : public Statics {
+public:
+	CDxTexture *_dxTexture;                 // +168
+
+	CStatics();                             // CStatics_ctorDefault (476100)
+	~CStatics() override;
+
+	// CStatics_ctorCopy (476140)
+	static CStatics *copyOf(Statics *src);
+	// CStatics_ctorCopyMakeTexture (4761C0): the copy of a plain statics with own pixels and texture
+	static CStatics *fromStatics(Statics *src);
+
+	void render(int x, int y, int style, int angle) override; // CStatics_vf7 (476290)
+	void freeTexture();                     // CStatics_freeTexture (4762D0)
+	void makeTexture();                     // CStatics_makeTexture (4762F0)
+
+private:
+	explicit CStatics(Statics *src);
+};
+
 // Direct3D helpers of the exe (render.cpp); the texture is the one of the software Direct3D
 // (gfx_createTextureFromRepoFile 4A11F0): the file of the repository as a texture
 bool gfxCreateTextureFromRepoFile(const Common::String &name, Lostpilots::DxTexturePtr &texture);
@@ -79,6 +122,21 @@ bool gfxCreateTextureFromRepoFile(const Common::String &name, Lostpilots::DxText
 bool gfxCopyTextureLevelToSurface(const Lostpilots::DxTexture &texture, int level, Lostpilots::DxTexturePtr &surface);
 // gfx_scaleSurfaceAlpha (4A1410): the alpha of the copy times alpha into the level of the texture
 bool gfxScaleSurfaceAlpha(const Lostpilots::DxTexture *surface, float alpha, int level, Lostpilots::DxTexture *texture);
+
+// AniObject_wrapMovements (4A16B0): the statics and movements of a repository animation become
+// CStatics and CMovement
+void wrapMovements(AniObject *ani);
+// AniObject_copyWrappedMovements (4A1830): the copy of a wrapped animation gets copies of them
+void copyWrappedMovements(AniObject *src, AniObject *dest);
+// AniObject_releaseWrappedMovements (4A1990): the textures go (make = 0) or come back
+void releaseWrappedMovements(AniObject *ani, int make);
+
+// Repository_createAniObject (4A1DD0): noWrap is the third argument
+AniObject *repositoryCreateAniObject(Lostpilots::CRepository *repo, int id, int noWrap);
+// Repository_unloadAniObject (4A1EA0)
+int repositoryUnloadAniObject(Lostpilots::CRepository *repo, int id, int noWrap);
+// Repository_releaseWrappedMovements (4A2280)
+void repositoryReleaseWrappedMovements(Lostpilots::CRepository *repo, int make);
 
 } // End of namespace Vladimir
 
