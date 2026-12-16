@@ -84,7 +84,7 @@ enum {
 };
 // end ids
 
-// the keg items by state (word_470898), the ingredients (470884) and their bits (47088C)
+// the keg items by state (kKegItems, 470898), the ingredients (470884) and their bits (47088C)
 const uint16 kKegItems[8] = {
 	ANI_INV_BOCHKA, ANI_INV_BOCHKA_SER, ANI_INV_BOCHKA_SEL, ANI_INV_BOCHKA_SER_SEL,
 	ANI_INV_BOCHKA_FITIL, ANI_INV_BOCHKA_SER_FIT, ANI_INV_BOCHKA_SEL_FIT, ANI_INV_BOCHKA_ALL

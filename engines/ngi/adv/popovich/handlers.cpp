@@ -46,7 +46,7 @@ enum {
 	kBusyFlag = 0x100
 };
 
-// the table of the groups of ids, dword_4803B8 (440310 to 440450); nothing fills it
+// the Unk3 table of the groups of ids, g_unk3 (4803B8; 440310 to 440450); nothing fills it
 struct Unk3Table {
 	Common::Array<Common::Array<uint16> > _groups;
 	Common::Array<int> _flags;

@@ -89,7 +89,7 @@ void scene35_openPassage(Scene *scene) {
 	grid->fillCells(21, 38, 24, 45, 0);
 }
 
-// sub_415440: the light of the fire flickers
+// scene35_flickerLight (415440): the light of the fire flickers
 void scene35_flickerLight() {
 	const int alpha = static_cast<int>(sin(g_lightPhase) * g_lightAmplitude + g_lightBase);
 
@@ -106,7 +106,7 @@ void scene35_flickerLight() {
 
 }
 
-// scene35_update (415510): the thunk of sub_415440
+// scene35_update (415510): the thunk of scene35_flickerLight
 void scene35_update() {
 	scene35_flickerLight();
 }
@@ -178,7 +178,7 @@ void scene35_initScene(Scene *sc) {
 	g_lightJump = 3.0;
 	g_lightPeriod = 4;
 
-	// dword_4809AC is only written (resetGlobals_4809A8)
+	// unusedSceneDy (4809AC) is only written (resetGlobals_4809A8)
 	if (logicVar_get(kVar_Svyatogor) <= 1) {
 		logicVar_set(kVar_Perehod_k_Yage, 1);
 	} else {

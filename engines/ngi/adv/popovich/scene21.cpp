@@ -479,7 +479,7 @@ void scene21_initScene(Scene *sc, const Entrance &entrance) {
 	g_hole = sc->findPictureObjectById(PIC_SC21_HOLE, 0);
 	g_candle->startAnimEx(MV_SC21_CANDLE, 10, -1, -1);
 
-	// dword_4809AC = -80 is written and never read
+	// unusedSceneDy (4809AC) = -80 is written and never read
 
 	const int hidden[] = { PIC_SC21_MINI_KEY, PIC_SC21_MINI_GRID_BACK, PIC_SC21_MINI_PATCH, PIC_SC21_MINI_CLOSE_INACT, PIC_SC21_MINI_CLOSE_ACT };
 

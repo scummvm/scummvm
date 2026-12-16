@@ -42,7 +42,7 @@ namespace Popovich {
 // DirectSound buffers are streams on the ScummVM mixer (D-c): a buffer exists once the wave
 // was read, Play starts a stream, a pause keeps the handle paused
 
-// the sound lists of the scenes, unk_47FF70 (data 47FF74, count 47FF78)
+// the sound lists of the scenes, g_soundLists (47FF70; data 47FF74, count 47FF78)
 // (a pointer: created with the first list, deleted with the last)
 static Common::Array<PSoundList *> *g_soundLists = nullptr;
 
@@ -460,7 +460,7 @@ bool PSoundList::loadFromVar(int sceneId, GameVar *var) {
 	if (!any)
 		return true;
 
-	// dword_47FFF8: the waves are in the libraries unless the command line says -sl
+	// useSoundLibs (47FFF8): the waves are in the libraries unless the command line says -sl
 	NGIArchive *current = g_ngi->_currArchive;
 
 	_lib = makeNGIArchive(Common::Path(Common::String::format("%08i.nls", sceneId)));

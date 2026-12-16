@@ -83,7 +83,7 @@ enum {
 // the variable of the vertical bolts, not a LOGICVAR of popovich.xml (windows-1251)
 const char kVar_Shtyr_vert[] = "\xD8\xF2\xFB\xF0\xFC_\xE2\xE5\xF0\xF2"; // Штырь_верт
 
-// byte_47B31C: the vertical bolts that a press on the bolt of the row toggles
+// kShtyrLinks (47B31C): the vertical bolts that a press on the bolt of the row toggles
 const int kShtyrLinks[6][6] = {
 	{ 0, 0, 1, 0, 1, 0 },
 	{ 0, 0, 0, 1, 1, 1 },

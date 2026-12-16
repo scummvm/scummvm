@@ -40,7 +40,7 @@ namespace NGI {
 
 namespace Popovich {
 
-// the cursor ids of the dialogs (dword_47D454): the arrow and the hand
+// the cursor ids of the dialogs (dialogCursorId, 47D454): the arrow and the hand
 enum {
 	kCursorArrow = 311,
 	kCursorHand = 312
@@ -686,7 +686,7 @@ int intro_playIntro1() {
 	return 1;
 }
 
-// the progress of the intro: dword_47FB38, 47FB3C, 47FB40, 47FB44
+// the progress of the intro: g_introLogo (47FB38), 47FB3C, 47FB40, 47FB44
 static int g_introLogo = 0;
 static int g_introVideo2 = 0;
 static int g_introVideo3 = 0;

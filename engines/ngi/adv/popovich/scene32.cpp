@@ -204,7 +204,7 @@ int scene32_handler(Command *cmd) {
 
 // scene32_initScene (4142D0)
 void scene32_initScene(Scene *sc) {
-	// dword_4809AC is only written (resetGlobals_4809A8)
+	// unusedSceneDy (4809AC) is only written (resetGlobals_4809A8)
 	g_notes = sc->findAniObjectById(ANI_SC32_NOTES, -1);
 	g_table = sc->findAniObjectById(ANI_SC32_TABLE, -1);
 	g_bard1 = sc->findAniObjectById(ANI_SC32_BARD1, -1);

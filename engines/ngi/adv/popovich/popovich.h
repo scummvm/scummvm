@@ -27,8 +27,9 @@
 // 3 Bogatyrs: Alesha Popovich and Tugarin the Serpent (2005): ported from popovich.exe
 // The scene functions, one set per case of doSetScene (402690), with the names of the IDB.
 // The signatures are a first draft from the call sites: the scene lane corrects them.
-// Cursor callback (dword_47D1CC): the cursor id to change and the object under it.
-// Frame callback (dword_47EC80): no arguments. The enter callback (411EE0) is common (lane F1).
+// Cursor callback (sceneCursorCallback, 47D1CC): the cursor id to change and the object under it.
+// Frame callback (sceneFrameCallback, 47EC80): no arguments.
+// The enter callback (411EE0) is common (lane F1).
 
 namespace NGI {
 
@@ -236,7 +237,7 @@ extern int g_lastForm; // 0x47F99C (word), reset by scene 61
 // ---- S6 ----
 // glasses_combineInventory (420250): the lenses of the inventory (scenes 61, 62, 63, 65)
 void glasses_combineInventory();
-// dword_47F9D0 (word): the lens that was on the cursor at the last call of glasses_combineInventory
+// g_glassesLastLens (47F9D0, word): the lens on the cursor at the last glasses_combineInventory
 extern int g_glassesLastLens;
 // scene65_isGlassesClickOnAlesha (420190): the click with the glasses on Alesha (scene 23 calls it)
 bool scene65_isGlassesClickOnAlesha();

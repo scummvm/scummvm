@@ -365,7 +365,7 @@ void Inventory_loadXml(GameVar *node, Inventory2 *inventory); // 456590
 
 // ---- M ----
 
-// heroYOffset (dword_47C218): the hero is this many pixels above the scene y in the grid space
+// heroYOffset (47C218): the hero is this many pixels above the scene y in the grid space
 const int heroYOffset = 80;
 
 // CInputController, 0x8C bytes (IDB names CursorController_*), on the engine's CursorController
@@ -612,7 +612,7 @@ bool updateDue(uint32 elapsedMs);
 // the pause of a pass of the main loop in ms, cut to the time left in the frame
 uint32 passDelay(uint32 elapsedMs);
 extern int g_frameMs; // the dt given to GameLoader::updateContent, set per scene by setFrameRate
-// The scene object of a scene id (the factory in dword_480008, 4013F0)
+// The scene object of a scene id (the factory pointer sceneFactory at 480008, 4013F0)
 Scene *createSceneObject(int sceneId);
 // The cursor update has no counterpart of its own: CursorController calls game_cursorCallback (M)
 void updateCursorCommon();

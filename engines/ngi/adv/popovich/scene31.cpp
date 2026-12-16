@@ -106,14 +106,14 @@ const int kBoardHomes[12][2] = {
 	{ 59, 439 }, { 21, 448 }, { 675, 438 }, { 626, 441 }, { 162, 441 }, { 708, 455 }
 };
 
-// word_470760: the board that belongs on every slot, 0 for a slot that is never moved
+// kBoardIds (470760): the board that belongs on every slot, 0 for a slot that is never moved
 const uint16 kBoardIds[kBoards] = {
 	0, ANI_SC31_DOSKA02, 0, ANI_SC31_DOSKA04, ANI_SC31_DOSKA05, ANI_SC31_DOSKA06, ANI_SC31_DOSKA07,
 	ANI_SC31_DOSKA08, ANI_SC31_DOSKA09, ANI_SC31_DOSKA10, ANI_SC31_DOSKA11, ANI_SC31_DOSKA12,
 	ANI_SC31_DOSKA13, 0, ANI_SC31_DOSKA15
 };
 
-// scene31_initScaleDelta (4128C0): dbl_47F298
+// scene31_initScaleDelta (4128C0): g_scaleDelta (47F298)
 const double g_scaleDelta = 1.0 - 0.45;
 
 Slot g_slots[kBoards]; // 47F1D8
@@ -597,7 +597,7 @@ void scene31_setObjectsHoverable(Scene *scene) {
 	}
 }
 
-// sub_413E10: the slots from the places and what stands on them
+// scene31_initSlots (413E10): the slots from the places and what stands on them
 void scene31_initSlots(Scene *scene) {
 	for (int i = 0; i < kBoards; i++) {
 		g_slots[i]._x = kSlotPlaces[i][0];
@@ -747,7 +747,7 @@ void scene31_initScene(Scene *sc) {
 	g_clickedId = 0;
 	g_podkova = sc->findAniObjectById(ANI_SC31_PODKOVA, -1);
 
-	// dword_4809AC is only written (resetGlobals_4809A8)
+	// unusedSceneDy (4809AC) is only written (resetGlobals_4809A8)
 	MctlCompound *compound = getSc2MctlCompoundBySceneId(sc->_sceneId);
 	Scene *current = g_ngi->_currentScene;
 

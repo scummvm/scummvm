@@ -77,7 +77,7 @@ const char kState_Ne_zahodil_v_sad[] = "\xCD\xE5 \xE7\xE0\xF5\xEE\xE4\xE8\xEB \x
 const char kState_Zahodil_v_sad[] = "\xC7\xE0\xF5\xEE\xE4\xE8\xEB \xE2 \xF1\xE0\xE4"; // Заходил в сад
 const char kState_Videl_yabloki[] = "\xC2\xE8\xE4\xE5\xEB \xFF\xE1\xEB\xEE\xEA\xE8"; // Видел яблоки
 
-// word_470970: the lenses that are put on Alesha
+// kGlasses (470970): the lenses that are put on Alesha
 const int16 kGlasses[4] = { ANI_INV_GLASSES, ANI_INV_GLASSES_RED, ANI_INV_GLASSES_GREEN, ANI_INV_GLASSES_BOTH };
 
 PictureObject *g_apples[8]; // 47F9E0: the picture of the three apples and the 7 from PIC_SC65_APPLE1 on

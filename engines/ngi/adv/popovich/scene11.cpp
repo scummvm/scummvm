@@ -276,7 +276,7 @@ Scene11Video::Scene11Video() {
 	clearMessages();
 	sound_stopById(SND_11_018);
 
-	// dword_47D454 = 0: the cursor of the dialogs, not used here
+	// dialogCursorId (47D454) = 0: the cursor of the dialogs, not used here
 }
 
 // the destructor (40B800)

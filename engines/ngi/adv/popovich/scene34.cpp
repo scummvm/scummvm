@@ -144,7 +144,7 @@ void scene34_initScene(Scene *sc) {
 	g_svgor = sc->findAniObjectById(ANI_SC34_SVGOR, -1);
 	g_guardGrid = static_cast<PopScene *>(sc)->getGridObjectById(GD_SC34_SV);
 
-	// dword_4809AC is only written (resetGlobals_4809A8)
+	// unusedSceneDy (4809AC) is only written (resetGlobals_4809A8)
 	if (logicVar_get(kVar_Svyatogor) != 0) {
 		g_svgor->show1(645, 410, MV_SC34_SV_TALK, 0);
 

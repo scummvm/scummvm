@@ -211,7 +211,7 @@ void flickerLights() {
 
 // scene25_initScene (4124E0)
 void scene25_initScene(Scene *sc, const Entrance &entrance) {
-	// dword_4809AC = -80 is written and never read
+	// unusedSceneDy (4809AC) = -80 is written and never read
 	g_light1 = sc->findPictureObjectById(PIC_SC25_LIGHT1, 0);
 	g_light2 = sc->findPictureObjectById(PIC_SC25_LIGHT2, 0);
 	g_light3 = sc->findPictureObjectById(PIC_SC25_LIGHT3, 0);

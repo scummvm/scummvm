@@ -74,7 +74,8 @@ enum {
 const int kZones = 7;
 const int kSequence = 6;
 
-// word_470788: the strings that open the lock, word_470794: the string of every zone
+// kLockSequence (470788): the strings that open the lock
+// kZoneStrings (470794): the string of every zone
 const uint16 kLockSequence[kSequence] = {
 	ANI_SC33_MINI_STR5, ANI_SC33_MINI_STR1, ANI_SC33_MINI_STR6, ANI_SC33_MINI_STR7, ANI_SC33_MINI_STR6, ANI_SC33_MINI_STR5
 };

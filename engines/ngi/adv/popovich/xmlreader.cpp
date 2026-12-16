@@ -41,7 +41,7 @@ public:
 
 private:
 	const CSymbolTable &_symbols;
-	// dword_480380, dword_480384
+	// the element on top (480380) and the root (480384) of the variable tree
 	GameVar *_current;
 	GameVar *_root;
 

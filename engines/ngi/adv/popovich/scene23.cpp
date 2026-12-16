@@ -466,7 +466,7 @@ void scene23_initScene(Scene *sc) {
 	g_exit = sc->findAniObjectById(ANI_SC23_EXIT, -1);
 	g_door = sc->findAniObjectById(ANI_SC23_DOOR_OPENABLE, -1);
 
-	// dword_4809AC = -80 is written and never read
+	// unusedSceneDy (4809AC) = -80 is written and never read
 	if (logicVar_get(kVar_Vyhod) != 1 && logicVar_get(kVar_Vyhod) != 2)
 		logicVar_set(kVar_Vyhod, 3);
 

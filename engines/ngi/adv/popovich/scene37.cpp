@@ -118,7 +118,8 @@ enum {
 
 const int kIngredients = 5;
 
-// word_470820: inventory items of the five ingredients, word_47082C: their animations
+// kIngredientItems (470820): inventory items of the five ingredients
+// kIngredientAnis (47082C): their animations
 const uint16 kIngredientItems[kIngredients] = {
 	ANI_INV_POTION1, ANI_INV_POTION2, ANI_INV_POTION3, ANI_INV_POTION4, ANI_INV_POTION5
 };
@@ -126,14 +127,14 @@ const uint16 kIngredientAnis[kIngredients] = {
 	ANI_SC37_POTION1, ANI_SC37_POTION2, ANI_SC37_POTION3, ANI_SC37_POTION4, ANI_SC37_POTION5
 };
 
-// dword_470838: the bit of every ingredient in the mask of the dish
+// kIngredientBits (470838): the bit of every ingredient in the mask of the dish
 const int kIngredientBits[kIngredients] = { 1, 2, 4, 8, 0x10 };
 
 // scene37_initPointTable (415EE0): the point that Tihon walks to (307, 471)
 const int kSpotX = 307;
 const int kSpotY = 471;
 
-// scene37_initPrioritySlope (415F10): flt_47F3BC
+// scene37_initPrioritySlope (415F10): g_prioritySlope (47F3BC)
 const float g_prioritySlope = static_cast<float>((400.0 - 500.0) / (650.0 - 400.0));
 
 PictureObject *g_light1; // 47F3C8
