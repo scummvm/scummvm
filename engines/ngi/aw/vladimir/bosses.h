@@ -27,8 +27,7 @@
 #include "ngi/aw/lostpilots/classes.h"
 #include "ngi/aw/vladimir/pecheneg.h"
 
-// The bosses of vladimir.exe: Kryvzha (three classes), Kurya with teleports and fire, the clouds
-// and the armageddon
+// The bosses of vladimir.exe: Kryvzha, Kurya with teleports and fire, clouds, armageddon
 
 namespace NGI {
 
@@ -36,7 +35,12 @@ namespace Vladimir {
 
 class CVladimirScene;
 
-// the class records of the table of the registry (one per class, in the file of the class)
+// the rows of the classes in the class table of the registry
+enum {
+	kBossClassCount = 11
+};
+
+// the class records (one per class, in the file of the class)
 extern const Lostpilots::ClassInfo kKryvzhaClass;
 extern const Lostpilots::ClassInfo kLoc8KryvzhaClass;
 extern const Lostpilots::ClassInfo kLoc9KryvzhaClass;
@@ -46,7 +50,7 @@ extern const Lostpilots::ClassInfo kRessurectFireClass;
 extern const Lostpilots::ClassInfo kCloudClass;
 extern const Lostpilots::ClassInfo kArmageddonClass;
 
-// base CCharacter, size 2016, vtable 50E054, create 413560: boss Kryvzha, scripted by subclasses
+// base CCharacter, size 2016, vtable 50E054, create 413560: the boss Kryvzha
 // _killer is a CAwMovingKiller in the original and a pointer here
 class CKryvzha : public Lostpilots::CCharacter {
 public:
@@ -176,7 +180,7 @@ public:
 	virtual int postLoad();				// CLoc9Kryvzha_vf14 (4168A0)
 };
 
-// base CAnimatedObject, size 328, vtable 50E000, create 4133F0: the fire Kurya resurrects at
+// base CAnimatedObject, size 328, vtable 50E000, create 4133F0: the fire of the resurrection
 class CRessurectFire : public Lostpilots::CAnimatedObject {
 public:
 	CRessurectFire();				// CRessurectFire_ctor (413490)
@@ -186,7 +190,7 @@ public:
 	virtual Lostpilots::CGameObject *clone();	// CRessurectFire_clone (4134B0)
 };
 
-// base CAnimatedObject, size 608, vtable 50DD68, create 40C4C0: the portal of Kurya, two doors
+// base CAnimatedObject, size 608, vtable 50DD68, create 40C4C0: the portal of Kurya
 class CEvilTeleportController : public Lostpilots::CAnimatedObject {
 public:
 	enum State {
@@ -221,7 +225,7 @@ public:
 	virtual int postLoad();				// CEvilTeleportController_vf14 (40C8A0)
 };
 
-// base CWalkerPecheneg, size 2152, vtable 50DCC8, create 40B170: the boss Kurya, teleports
+// base CWalkerPecheneg, size 2152, vtable 50DCC8, create 40B170: the boss Kurya
 class CPechenegKurya : public CWalkerPecheneg {
 public:
 	Lostpilots::WinPoint _spot[5];		// +2056: the places where Kurya appears (chooseAppearSpot)
@@ -281,7 +285,7 @@ public:
 	virtual int createLine();				// CCloud_vf31 (416D30)
 };
 
-// base CDxAnimatedObject, size 464, vtable 50E674, create 41A330: fire rain over the level
+// base CDxAnimatedObject, size 464, vtable 50E674, create 41A330: the rain of fire particles
 class CArmageddon : public Lostpilots::CDxAnimatedObject {
 public:
 	// one of the particles (28 bytes), the array is at +440

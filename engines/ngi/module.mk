@@ -393,6 +393,7 @@ MODULE_OBJS = \
 	aw/pilot7/ui.o \
 	aw/vladimir/attacks.o \
 	aw/vladimir/bullets.o \
+	aw/vladimir/cloud.o \
 	aw/vladimir/damage.o \
 	aw/vladimir/dialogs.o \
 	aw/vladimir/generators.o \

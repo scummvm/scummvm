@@ -25,6 +25,8 @@
 #include "ngi/aw/vladimir/attacks.h"
 #include "ngi/aw/vladimir/bullets.h"
 #include "ngi/aw/vladimir/kids.h"
+#include "ngi/aw/vladimir/bears.h"
+#include "ngi/aw/vladimir/bosses.h"
 #include "ngi/aw/vladimir/hero.h"
 #include "ngi/aw/vladimir/pecheneg.h"
 #include "ngi/aw/vladimir/generators.h"
@@ -83,7 +85,6 @@ private:
 // name, the base of the C++ class, size, CreateObject, the base of the original
 #define STAND_INS(X) \
 	X(CArmageddon, CDxAnimatedObject, 464, 0x41A330, "CDxAnimatedObject") \
-	X(CCloud, CFloatingPlatform, 560, 0x4169D0, "CFloatingPlatform") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
 	X(CKryvzha, CCharacter, 2016, 0x413560, "CCharacter") \
@@ -118,7 +119,7 @@ static const ClassInfo g_classInfosScene[] = {
 	STAND_INS(STAND_IN_ROW)
 };
 
-static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount + 1 + kHeroClassCount + kPechenegClassCount + kGeneratorClassCount];
+static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount + 1 + kHeroClassCount + kPechenegClassCount + kGeneratorClassCount + kBossClassCount];
 
 // CVladimirScene registers itself with the name of the table
 const ClassInfo *CVladimirScene::getRuntimeClass() const {
@@ -169,6 +170,7 @@ void registerClasses() {
 	g_classTable[count++] = kStatusPanelClass;
 	g_classTable[count++] = kAwInvBonusClass;
 	g_classTable[count++] = kAwMovingKillerClass;
+	g_classTable[count++] = kCloudClass;
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;

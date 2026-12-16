@@ -43,7 +43,7 @@ enum BearModel {
 	kBearSimple = 10239
 };
 
-// base CPecheneg, size 2120, vtable 50E26C, create 416D60: the bear, the model decides the throw
+// base CPecheneg, size 2120, vtable 50E26C, create 416D60: the bear, _model is what it throws
 class CLoc5Bear : public CPecheneg {
 public:
 	int _model = 0;			// +2080
@@ -84,7 +84,7 @@ public:
 	virtual int setDefaults();			// CLoc5BearBullet9_vf32 (417AF0)
 };
 
-// base CLoc5Bear, size 2752, vtable 50E3DC, create 417D60: the bear that sends a bullet around it
+// base CLoc5Bear, size 2752, vtable 50E3DC, create 417D60: the bear with the bullets around it
 class CLoc5BearProtected : public CLoc5Bear {
 public:
 	CPathGoBullet _pathGoBullet;		// +2120: the template of the bullets
