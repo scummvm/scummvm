@@ -84,9 +84,6 @@ private:
 	X(CArmageddon, CDxAnimatedObject, 464, 0x41A330, "CDxAnimatedObject") \
 	X(CAwInvBonus, CAwInvItem, 728, 0x47B450, "CAwInvItem") \
 	X(CAwMovingKiller, CAwCylinderKiller, 512, 0x487650, "CAwCylinderKiller") \
-	X(CBonus, CSerializable, 40, 0x49C6F0, "CSerializable") \
-	X(CBonusGenDescriptor, CStaticGameObject, 120, 0x49C940, "CObjGenDescriptor") \
-	X(CBonusGenerator, CVisibleObject, 1232, 0x49CF80, "CObjectGenerator") \
 	X(CCloud, CFloatingPlatform, 560, 0x4169D0, "CFloatingPlatform") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
@@ -96,13 +93,9 @@ private:
 	X(CLoc5BearProtected, CCharacter, 2752, 0x417D60, "CLoc5Bear") \
 	X(CLoc8Kryvzha, CCharacter, 2056, 0x415FA0, "CKryvzha") \
 	X(CLoc9Kryvzha, CCharacter, 2072, 0x416650, "CLoc8Kryvzha") \
-	X(CObjGenDescriptor, CStaticGameObject, 92, 0x49A590, "CStaticGameObject") \
-	X(CObjectGenerator, CVisibleObject, 1072, 0x49AA50, "CVisibleObject") \
 	X(CPechenegKurya, CCharacter, 2152, 0x40B170, "CWalkerPecheneg") \
 	X(CRandomNumberDebugger, CVisibleObject, 608, 0x419590, "CVisibleObject") \
 	X(CRessurectFire, CAnimatedObject, 328, 0x4133F0, "CAnimatedObject") \
-	X(CVladimirBonus, CSerializable, 40, 0x41A0E0, "CBonus") \
-	X(CVladimirStatusPanel, CVisibleObject, 960, 0x419B90, "CVisibleObject")
 
 
 #define STAND_IN_FACTORY(Name, Base, Size, Addr, BaseName) \
@@ -168,6 +161,12 @@ void registerClasses() {
 	g_classTable[count++] = kCounterClass;
 	g_classTable[count++] = kNumberClass;
 	g_classTable[count++] = kMultyNumberClass;
+	g_classTable[count++] = kObjGenDescriptorClass;
+	g_classTable[count++] = kObjectGeneratorClass;
+	g_classTable[count++] = kBonusClass;
+	g_classTable[count++] = kVladimirBonusClass;
+	g_classTable[count++] = kBonusGenDescriptorClass;
+	g_classTable[count++] = kBonusGeneratorClass;
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;

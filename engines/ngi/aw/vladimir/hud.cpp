@@ -78,6 +78,10 @@ int CAwStrip::load() {
 	if (_texture)
 		return 1;
 
+	// guard: the texture of a strip without a file fails in the original as well, without a message
+	if (_file.empty())
+		return 0;
+
 	// CBeam_loadImage (46A110)
 	_texture = dxCreateTextureFromFile(_file);
 
@@ -190,7 +194,7 @@ void CCounter::setProgress(float progress) {
 	setFrame((int)((double)getMovementFrameCount(_curMoveId) * progress));
 }
 
-// CCounter_setProgress (478900) for the loading bar of the project (an animated CCounter)
+// CCounter_setProgress (478900) for the loading bar of the project (a CCounter)
 void CCounter_setProgress(CAnimatedObject *counter, float progress) {
 	// guard: the original calls the function of the loading bar without a test
 	if (counter && isKindOf(counter, "CCounter"))

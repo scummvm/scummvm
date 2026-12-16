@@ -185,9 +185,6 @@ public:
 	virtual int postLoad() override;					// CBonusGenerator_postLoad (49D630)
 };
 
-// scene_postGeneratorTrigger (4A03F0): the message that makes the generators spawn now
-void scene_postGeneratorTrigger();
-
 } // End of namespace Vladimir
 
 } // End of namespace NGI
