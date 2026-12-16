@@ -436,8 +436,8 @@ void scene05_startKarbJump() {
 	runQueueByIdWithAni(scene05_karbJumpAni, nKarbJumpQueue, 0);
 }
 
-// scene05_showKol (4104F0)
-void scene05_showKol() {
+// scene05_showSeno (4104F0)
+void scene05_showSeno() {
 	int x = scene05_barAni->pivotX();
 	int y = scene05_barAni->pivotY();
 	int movementId;
@@ -599,7 +599,7 @@ int sceneHandler05(Command *cmd) {
 		return 0;
 
 	case MSG_SC05_2656:
-		scene05_showKol();
+		scene05_showSeno();
 		return 0;
 
 	case MSG_SC05_2657:
