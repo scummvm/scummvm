@@ -1512,6 +1512,8 @@ public:
 
 	CFloatingPlatform();					// CFloatingPlatform_ctor (46E100)
 
+	void carryRider(const CFloatPoint &force);		// CFloatingPlatform_carryRider (47DA30)
+
 	virtual int serialize(GameVar *node, int save, int flag); // CFloatingPlatform_vf5 (46E2A0)
 	virtual int handleMessage(Command *cmd, int parId); // CFloatingPlatform_vf6 (46F110)
 	virtual int update(int ms); // CFloatingPlatform_vf8 (46EA80)
