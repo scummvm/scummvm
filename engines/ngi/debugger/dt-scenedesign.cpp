@@ -211,7 +211,7 @@ void fitView(SceneDesignState *s, const ImVec2 &size) {
 }
 
 bool fillOf(int layer) {
-	return layer == kSdHit || layer == kSdWalkZone || layer == kSdTrigger || layer == kSdExit;
+	return layer == kSdHit || layer == kSdWalkZone || layer == kSdTrigger || layer == kSdPhysics || layer == kSdExit;
 }
 
 void drawGrid(ImDrawList *list, const View &view, const SceneGrid &grid, uint32 color, float alpha, bool lattice) {

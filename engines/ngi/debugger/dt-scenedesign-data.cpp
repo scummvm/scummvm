@@ -43,6 +43,7 @@ static const SceneLayerInfo kLayerInfos[kSdLayerCount] = {
 	{ "Connection points", sdColor(190, 120, 255) },
 	{ "Exits and entrances", sdColor(255, 70, 70) },
 	{ "Depth and layers", sdColor(150, 150, 255) },
+	{ "Physics (ODE)", sdColor(255, 120, 120) },
 	{ "Zones and triggers", sdColor(220, 220, 90) },
 	{ "Scroll", sdColor(120, 255, 200) },
 	{ "Hero", sdColor(255, 255, 0) },
@@ -388,6 +389,9 @@ SceneFamily sceneDesignFamily() {
 	if (!g_ngi)
 		return kSdFamilyNone;
 
+	if (g_ngi->_game->hasRepositoryScenes())
+		return kSdFamilyArcade;
+
 	return kSdFamilyScene;
 }
 
@@ -395,6 +399,8 @@ uint64 sceneDesignKey() {
 	switch (sceneDesignFamily()) {
 	case kSdFamilyScene:
 		return sceneFamilySceneKey();
+	case kSdFamilyArcade:
+		return sceneFamilyArcadeKey();
 	default:
 		return 0;
 	}
@@ -408,6 +414,9 @@ bool sceneDesignCollect(SceneDesign &design) {
 	switch (sceneDesignFamily()) {
 	case kSdFamilyScene:
 		ok = sceneFamilySceneCollect(design);
+		break;
+	case kSdFamilyArcade:
+		ok = sceneFamilyArcadeCollect(design);
 		break;
 	default:
 		break;
@@ -423,6 +432,8 @@ bool sceneDesignCamera(Common::Rect &screen, Common::Point &toScreen) {
 	switch (sceneDesignFamily()) {
 	case kSdFamilyScene:
 		return sceneFamilySceneCamera(screen, toScreen);
+	case kSdFamilyArcade:
+		return sceneFamilyArcadeCamera(screen, toScreen);
 	default:
 		return false;
 	}
@@ -432,6 +443,8 @@ bool sceneDesignRenderBackground(const SceneDesign &design, const SceneBackgroun
 	switch (sceneDesignFamily()) {
 	case kSdFamilyScene:
 		return sceneFamilySceneBackground(design, options, surface);
+	case kSdFamilyArcade:
+		return sceneFamilyArcadeBackground(design, options, surface);
 	default:
 		return false;
 	}

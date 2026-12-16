@@ -43,7 +43,7 @@ namespace DT {
 /** The layers of the window, in drawing order (a later layer is drawn over an earlier one) */
 enum SceneLayer {
 	kSdPicture,      // picture objects: bounds and z
-	kSdAnimation,    // animated objects
+	kSdAnimation,    // animated objects (and the objects of the arcade scenes)
 	kSdHit,          // hit regions and grid objects
 	kSdInteraction,  // interactions of the scene: the object and the point where the hero stands
 	kSdWalkZone,     // regions of the motion controllers
@@ -54,6 +54,7 @@ enum SceneLayer {
 	kSdConnection,   // connection points between the motion controllers
 	kSdExit,         // exits to other scenes and the entrances
 	kSdDepth,        // depth list, z controller, scroll layers, perspective
+	kSdPhysics,      // ODE geoms of the arcade game
 	kSdTrigger,      // zones, triggers and controllers without a picture
 	kSdScroll,       // scroll binders, camera limits
 	kSdHero,         // the hero
@@ -180,7 +181,8 @@ void sceneDesignPick(const SceneDesign &design, const bool *layerOn, float x, fl
 
 enum SceneFamily {
 	kSdFamilyNone,
-	kSdFamilyScene   // the shared Scene (dt-scenedesign-scene.cpp)
+	kSdFamilyScene,  // the shared Scene of all games but the arcade one (dt-scenedesign-scene.cpp)
+	kSdFamilyArcade  // the CScene of lostpilots with its ODE bodies (dt-scenedesign-arcade.cpp)
 };
 
 /** The family of the running game, kSdFamilyNone when there is nothing to show */
@@ -197,11 +199,15 @@ bool sceneDesignCamera(Common::Rect &screen, Common::Point &toScreen);
     (RGBA, transparent where nothing is) */
 bool sceneDesignRenderBackground(const SceneDesign &design, const SceneBackgroundOptions &options, Graphics::ManagedSurface &surface);
 
-// the families (the dispatcher is in dt-scenedesign.cpp)
+// the two families (the dispatcher is in dt-scenedesign.cpp)
 uint64 sceneFamilySceneKey();
 bool sceneFamilySceneCollect(SceneDesign &design);
 bool sceneFamilySceneCamera(Common::Rect &screen, Common::Point &toScreen);
 bool sceneFamilySceneBackground(const SceneDesign &design, const SceneBackgroundOptions &options, Graphics::ManagedSurface &surface);
+uint64 sceneFamilyArcadeKey();
+bool sceneFamilyArcadeCollect(SceneDesign &design);
+bool sceneFamilyArcadeCamera(Common::Rect &screen, Common::Point &toScreen);
+bool sceneFamilyArcadeBackground(const SceneDesign &design, const SceneBackgroundOptions &options, Graphics::ManagedSurface &surface);
 
 // ---- helpers for the providers ----
 

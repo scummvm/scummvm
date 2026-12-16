@@ -475,6 +475,7 @@ MODULE_OBJS += \
 	debugger/dt-graphics.o \
 	debugger/dt-images.o \
 	debugger/dt-scenedesign.o \
+	debugger/dt-scenedesign-arcade.o \
 	debugger/dt-scenedesign-data.o \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-selftest.o \
