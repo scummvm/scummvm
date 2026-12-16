@@ -193,10 +193,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 311:
 		if (!vm.flag(kReadManual))
 			vm.say(10);
-		else if (vm.has(kPignonPhoto))
-			vm.say(10, 3);
+		else if (vm.flag(kSawPignon))
+			vm.say(10, vm.flag(kSawPignon) + vm.randomVariant(2));
 		else
-			vm.say(10, vm.flag(kSawPignon) ? 1 : 2);
+			vm.say(10, 2);
 		vm.setFlag(kReadManual);
 		break;
 	case 312:
@@ -256,7 +256,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			}
 		}
 		break;
-	case 319: vm.say(18); break;
+	case 319: vm.say(18, vm.flag(kAskedHut) == 2); break;
 	default: return false;
 	}
 	return true;
@@ -313,6 +313,8 @@ void RunawayEngine::enterBeachHummer(uint entry) {
 		approach(564, 575, 7);
 		for (uint i = 8; i <= 16; i += 2) {
 			reply(0, i, 18);
+			if (i == 14)
+				effect(242);
 			say(0, i + 1);
 		}
 		animate(7, 175, 127);
@@ -392,6 +394,8 @@ void RunawayEngine::advanceBeachHummer() {
 		static const byte gestures[] = {14, 47, 88, 106};
 		_npcFrame = gestures[randomVariant(ARRAYSIZE(gestures))];
 	}
+	if (_npcFrame == 97 || _npcFrame == 118)
+		_audio.playEffect(68 + randomVariant(2));
 	if (flag(kSoldierInTree) && !_inventory && canSaveGameStateCurrently()) {
 		_roomTimer -= MIN<uint32>(60, _roomTimer);
 		if (!_roomTimer)

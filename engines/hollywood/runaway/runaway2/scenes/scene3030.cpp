@@ -52,6 +52,8 @@ const ItemAction kItems[] = {
 	{kSouvenir, 3, 345, nullptr},
 	{kToolBox, 3, 327, nullptr},
 	{kCoordinates, 3, 331, nullptr},
+	{kGPS, 3, 1, nullptr},
+	{kDoctoredPhoto, 3, 1, nullptr},
 	{kBeerBottle, 4, 335, nullptr},
 	{kLittleDemon, 5, 339, nullptr},
 	{kAolani, 5, 340, nullptr},
@@ -168,8 +170,20 @@ void givePhoto(RunawayEngine &vm, Item photo) {
 		vm.say(23, 7);
 		vm.reply(23, 8, 24);
 		vm.say(23, 9);
+		vm.changeFlag(kGavePhoto, 2);
 		vm.goTo(3143);
 	}
+}
+
+enum AolaniDialogue {
+	kMetAolani = 1,
+	kHeardCheapskate = 2
+};
+
+uint parrotRemark(RunawayEngine &vm) {
+	// The other remarks are reserved for the introduction and Lokelani's dialogue.
+	static const byte remarks[] = {13, 14, 17, 18, 16};
+	return remarks[vm.randomVariant(vm.flag(kAolaniDialogue) & kHeardCheapskate ? 4 : 5)];
 }
 
 bool performAction(RunawayEngine &vm, uint action) {
@@ -179,28 +193,47 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(5, 505, 7);
 		vm.goTo(3153);
 		break;
-	case 303: vm.say(3, vm.flag(kIdentifiedMonk) ? 2 : vm.flag(kMetMonk)); break;
+	case 303:
+		if (vm.flag(kJoshuaHelping))
+			vm.say(3, 3);
+		else
+			vm.say(3, vm.flag(kIdentifiedMonk) ? 2 : vm.flag(kSawMonk));
+		break;
 	case 304:
 		vm.approach(1220, 540, 1);
 		vm.goTo(3158);
 		break;
-	case 305: vm.say(5, vm.randomVariant(5)); break;
+	case 305: {
+		const uint pick = vm.randomVariant(100);
+		if (vm.flag(kLostAolani)) {
+			vm.say(5, pick < 50 ? 1 : 5);
+		} else if (pick < 66) {
+			vm.say(5, pick / 33);
+		} else {
+			const byte count = vm.flag(kMetLokelani);
+			vm.say(5, count <= 3 ? 2 : count <= 6 ? 3 : 4);
+			vm.setFlag(kMetLokelani, count < 7 ? count + 1 : 1);
+		}
+		break;
+	}
 	case 306:
 		vm.say(80, 12);
 		vm.reply(90, 12, 24);
 		vm.converse();
 		break;
 	case 307: vm.say(7, vm.randomVariant(2)); break;
-	case 308:
-		if (!vm.flag(kMetAolani))
+	case 308: {
+		const bool met = vm.flag(kAolaniDialogue) & kMetAolani;
+		if (!met)
 			vm.say(8);
 		vm.approach(410, 560, 7);
-		vm.say(8, vm.flag(kMetAolani) ? 3 : 1);
-		vm.reply(9, vm.randomVariant(16), 22);
-		if (!vm.flag(kMetAolani))
+		vm.say(8, met ? 3 : 1);
+		vm.reply(9, parrotRemark(vm), 22);
+		if (!met)
 			vm.say(8, 2);
-		vm.setFlag(kMetAolani);
+		vm.setFlag(kAolaniDialogue, vm.flag(kAolaniDialogue) | kMetAolani);
 		break;
+	}
 	case 310: vm.say(10, vm.randomVariant(2)); break;
 	case 311: vm.say(11, vm.randomVariant(2)); break;
 	case 312:
@@ -267,9 +300,15 @@ void RunawayEngine::enterBeachBar(uint entry) {
 		_position = Common::Point(803, 563);
 		_facing = 7;
 		say(0);
-		animate(18, 651, 667);
+		approach(534, 545, 7);
+		animate(18, 581, 585);
+		animate(18, 586, 593, true);
+		reply(0, 1, 24);
+		animate(18, 594, 618, true);
+		reply(0, 2, 24);
 		reply(0, 3, 24);
 		reply(9, 7, 22);
+		animate(18, 629, 651);
 		animate(24, 0, 16, true);
 		say(0, 4);
 		say(0, 5);
@@ -306,7 +345,10 @@ void RunawayEngine::enterBeachBar(uint entry) {
 		give(kDoctoredPhoto);
 		setPosition(803, 563, 7);
 		say(0, 21);
-		animate(18, 297, 324);
+		animate(18, 297, 305);
+		animate(18, 306, 319, true);
+		reply(0, 22, 24);
+		animate(18, 652, 657);
 		reply(0, 23, 24);
 		animate(18, 668, 703);
 		reply(0, 24, 24);
@@ -396,6 +438,7 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 				reply(91, i == 2 ? 22 : 21, 24);
 			}
 		} else if (topic.question == 28) {
+			animate(18, 346, 435);
 			reply(91, 29, 24);
 			say(81, 29);
 			reach(5, 3);
@@ -462,6 +505,7 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 		break;
 	case 37:
 		reply(9, 16, 22);
+		setFlag(kAolaniDialogue, flag(kAolaniDialogue) | kHeardCheapskate);
 		reply(90, 38, 24);
 		break;
 	case 42:
@@ -502,6 +546,35 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 	}
 }
 
+void RunawayEngine::advanceAolani() {
+	if (flag(kLostAolani) || (_npcSpeaking && _speechIndex >= 0 && _speechColor == 22))
+		return;
+
+	switch (_npcHold) {
+	case 0: case 62: case 88: case 140: case 165: {
+		static const byte starts[] = {1, 64, 89, 141, 141, 141};
+		_npcHold = starts[randomVariant(ARRAYSIZE(starts))];
+		break;
+	}
+	default:
+		++_npcHold;
+		break;
+	}
+	switch (_npcHold) {
+	case 8: case 26: case 32: case 43: case 109: case 119: case 129:
+		_audio.playAt(232 + randomVariant(3), 350, 200, 193, 204);
+		break;
+	case 110:
+		_audio.playAt(239, 350, 200, 193, 76);
+		break;
+	default:
+		break;
+	}
+	if ((_npcHold == 6 || _npcHold == 19 || _npcHold == 58 || _npcHold == 110) &&
+			!_dialogue && _speechIndex < 0 && _commands.empty() && !randomVariant(2))
+		_audio.playAmbientLine(30309000 + parrotRemark(*this) * 10, 350, 200, 193);
+}
+
 void RunawayEngine::drawBeachBar() {
 	const uint tick = _roomTime / 60;
 	const bool talking = _npcSpeaking && _speechIndex >= 0;
@@ -519,7 +592,7 @@ void RunawayEngine::drawBeachBar() {
 	else if (_entry != 3033 || !flag(kLostAolani))
 		drawGraphic(18, talking && _speechColor == 24 ? 190 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
 	if (!flag(kLostAolani) || _entry == 3035)
-		drawGraphic(8, talking && _speechColor == 22 ? 150 + tick % 10 : tick % 150);
+		drawGraphic(8, talking && _speechColor == 22 ? 150 + tick % 10 : _npcHold);
 	drawGraphic(12, flag(kLostAolani) && _entry != 3035);
 	drawGraphic(14, has(kCigarHolder));
 	drawGraphic(16, flag(kTookChalkboard));

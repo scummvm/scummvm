@@ -210,6 +210,90 @@ void RunawayAudio::roomSound() {
 	}
 	ambience(0, background, level);
 	ambience(1, secondary, secondLevel);
+	if (_room->id == kBeachBar)
+		ambience(2, 25, 102);
+	else if (_room->id == kColonel)
+		ambience(2, 127, 128);
+	else
+		ambience(2, -1, 0);
+}
+
+void RunawayAudio::updateTraffic(uint index, uint frame) {
+	Effect &vehicle = _traffic[index];
+	if (frame == 1) {
+		vehicle.x = index ? 840 : 1000;
+		vehicle.y = 1000;
+		vehicle.z = index ? 160 : 50;
+		vehicle.volume = 0;
+		play("RESOURCE.S02", 124 + index, Audio::Mixer::kSFXSoundType, vehicle.channel, 0, true);
+	} else if (frame == (index ? 652U : 354U)) {
+		vehicle.channel.stop();
+	} else if (frame % 5 == 0) {
+		static const int approach[] = {1120, 1050, 1000, 1000, 980, 940, 920, 900, 880, 860, 840};
+		static const int departure[] = {780, 750, 720, 700, 680, 670, 660, 640, 600};
+		const uint end = index ? 605 : 310;
+		if (frame <= 55) {
+			vehicle.volume = (frame - 5) * 255 / 50;
+			if (!index)
+				vehicle.x = approach[frame / 5 - 1];
+		} else if (frame >= end && frame <= end + 40) {
+			vehicle.volume = (end + 40 - frame) * 255 / 50;
+			vehicle.x = departure[(frame - end) / 5];
+			vehicle.y = 1000;
+			vehicle.z = 50;
+		}
+		if (index) {
+			switch (frame) {
+			case 20: vehicle.x = 830; vehicle.z = 100; break;
+			case 35: vehicle.x = 820; vehicle.z = 80; break;
+			case 50: vehicle.x = 810; vehicle.z = 70; break;
+			case 180: vehicle.x = 711; vehicle.z = 95; break;
+			case 340: vehicle.x = 840; vehicle.z = 50; break;
+			case 450: vehicle.x = 1000; vehicle.y = 1500; break;
+			default: break;
+			}
+		} else if (frame == 250) {
+			vehicle.x = 800;
+		}
+		vehicle.update(_listener);
+	}
+}
+
+void RunawayAudio::updateRepairs(bool tools, bool interrupted) {
+	Ambience &repair = _ambience[2];
+	if (interrupted) {
+		if (repair.channel.isPlaying()) {
+			repair.channel.stop();
+			playAt(196 + _random.getRandomNumber(2), 512, 0, 0, 255);
+		}
+		_repairDelay = 1;
+		return;
+	}
+	if (repair.channel.isPlaying())
+		return;
+	if (_repairDelay > 1) {
+		--_repairDelay;
+		return;
+	}
+
+	// On entry Joshua can already be partway through the repair sequence.
+	static const uint starts[] = {2220, 3164, 4827, 6688, 0, 0, 0, 10505};
+	const uint start = _repairDelay ? 0 : starts[_random.getRandomNumber(ARRAYSIZE(starts) - 1)];
+	repair.sample = tools ? 195 : 194;
+	play("RESOURCE.S02", repair.sample, Audio::Mixer::kSFXSoundType, repair.channel, 255, false, start);
+	_repairDelay = _random.getRandomBit() ? 168 : 1;
+}
+
+void RunawayAudio::playAmbientLine(uint32 id, int x, int y, int z) {
+	const int index = findLine(id);
+	if (index < 0)
+		return;
+	for (Effect &effect : _effects) {
+		if (!effect.channel.isPlaying()) {
+			playAt(effect, "DATAAA.000", index, x, y, z, 255, Audio::Mixer::kSpeechSoundType);
+			return;
+		}
+	}
 }
 
 void RunawayAudio::randomEffect() {
@@ -236,6 +320,31 @@ void RunawayAudio::randomEffect() {
 		}
 		return;
 	}
+	case kColonel: case kHighway: case kBeachBar: case kGraves:
+	case kMonkShack: case kSurferCove:
+	case kBeachHummer: case kPhotoStand: case kBasementDoors: case kBeach: case kMilitaryCamp:
+		sample = _random.getRandomNumber(19);
+		switch (_room->id) {
+		case kColonel:
+			radius = 1400 + _random.getRandomNumber(4999);
+			break;
+		case kHighway: case kBeachBar: case kGraves:
+			radius = 2400 + _random.getRandomNumber(3999);
+			break;
+		case kMonkShack: case kSurferCove:
+			center = 500;
+			radius = _room->id == kMonkShack ? 500 + _random.getRandomNumber(3999) : 3500 + _random.getRandomNumber(2999);
+			break;
+		default:
+			radius = 1800 + _random.getRandomNumber(4599);
+			angle = _random.getRandomNumber(319);
+			if (_room->id == kBasementDoors || _room->id == kBeach || _room->id == kMilitaryCamp) {
+				playAt(sample, radius * cos(angle * M_PI / 180), y + 1000, 5000, 255);
+				return;
+			}
+			break;
+		}
+		break;
 	case kTemple: case kCrypt: case kBallRoom:
 		sample = _random.getRandomNumber(14);
 		if (sample == 7 || sample == 8)
@@ -315,6 +424,11 @@ uint32 RunawayAudio::playSpeech(uint index) {
 		byte row, first, last;
 		int16 x, y, z;
 	} voices[] = {
+		{kBreakers, 2, 1, 1, 1024, 10, 200},
+		{kBreakers, 2, 5, 6, 1024, 10, 200},
+		{kBreakers, 4, 0, 0, 1024, 10, 200},
+		{kBreakers, 4, 2, 8, 1024, 10, 200},
+		{kBreakers, 8, 0, 2, 1024, 10, 200},
 		{kColiseum, 0, 0, 8, 1000, -100, 0},
 		{kColiseum, 0, 11, 12, 1000, -100, 0},
 		{kSeaLock, 50, 0, 2, 400, 100, 20},
@@ -365,26 +479,33 @@ void RunawayAudio::playEffect(uint index) {
 		{56, 56, 88, 0, 973, 100}, {57, 57, 149, 0, 789, 50}, {58, 58, 149, 0, 789, 70},
 		{59, 59, 210, 0, 789, 60}, {60, 60, 281, 0, 808, 60}, {61, 61, 300, 0, 789, 100},
 		{62, 62, 180, 0, 789, 100}, {65, 66, 520, 550, 0, 100}, {67, 67, 721, 100, 344, 50},
+		{68, 69, 359, 100, 322, 20},
 		{70, 70, 520, 0, 265, 70}, {71, 71, 520, 0, 344, 100}, {72, 72, 1224, 100, 431, 50},
+		{73, 73, 1314, 100, 200, 100}, {74, 75, 1314, 100, 200, 80},
 		{76, 76, 721, 100, 344, 100}, {77, 77, 359, 100, 322, 60},
 		{78, 78, 450, 0, 540, 70}, {79, 79, 450, 0, 540, 100},
 		{82, 83, 1092, 100, 420, 100}, {85, 85, 1092, 0, 420, 100},
-		{89, 95, 512, 0, 0, 100}, {100, 100, 524, 400, 242, 100}, {101, 101, 825, 100, 285, 60},
+		{90, 91, 512, 0, 0, 100}, {92, 93, 512, 0, 0, 20}, {95, 95, 512, 0, 0, 100},
+		{96, 97, 512, 0, 0, 20}, {98, 99, 512, 0, 0, 50},
+		{100, 100, 524, 400, 242, 100}, {101, 101, 825, 100, 285, 60},
 		{102, 103, 247, 0, 430, 100}, {105, 106, 514, 0, 506, 100},
 		{108, 117, 679, 0, 346, 100}, {118, 119, 679, 0, 346, 80},
 		{126, 126, 1188, 0, 432, 100}, {128, 128, 640, 10, 400, 100},
-		{129, 134, 927, 0, 269, 100}, {139, 139, 393, 0, 326, 70},
+		{129, 134, 927, 0, 269, 100}, {135, 138, 393, 0, 326, 50}, {139, 139, 393, 0, 326, 70},
 		{142, 142, 693, 0, 636, 100}, {145, 145, 900, 0, 300, 80}, {146, 146, 693, 0, 636, 30},
 		{147, 147, 512, 0, 0, 100}, {148, 149, 181, 0, 442, 90},
-		{150, 153, 929, 0, 540, 60},
+		{150, 152, 929, 0, 540, 60}, {153, 153, 929, 0, 540, 100},
 		{155, 155, 929, 0, 540, 60}, {157, 157, 929, 0, 540, 60},
 		{160, 161, 1390, 0, 100, 100}, {162, 162, 1390, 0, 100, 60}, {163, 164, 1390, 0, 100, 100},
 		{165, 165, 1390, 0, 400, 100}, {166, 167, 512, 800, 300, 25},
 		{170, 172, 894, 0, 542, 60}, {173, 173, 894, 0, 542, 100}, {174, 178, 894, 0, 542, 60},
-		{179, 182, 894, 0, 542, 50}, {187, 188, 803, 0, 563, 100},
+		{179, 182, 894, 0, 542, 50}, {185, 186, 718, 0, 542, 40}, {187, 188, 803, 0, 563, 100},
 		{190, 190, 300, 0, 789, 70}, {191, 191, 300, 0, 789, 100}, {192, 192, 300, 0, 400, 100},
+		{193, 193, 300, 0, 789, 100},
 		{200, 202, 520, 0, 100, 100}, {203, 203, 520, 0, 100, 80}, {204, 206, 251, 0, 537, 100},
-		{207, 207, 520, 0, 100, 90}, {210, 210, 894, 0, 542, 100}, {213, 213, 1092, 100, 420, 60},
+		{207, 207, 520, 0, 100, 90}, {208, 209, 718, 0, 542, 100}, {210, 210, 894, 0, 542, 100},
+		{211, 211, 718, 0, 542, 80}, {212, 212, 718, 0, 542, 100}, {213, 213, 1092, 100, 420, 60},
+		{220, 220, 890, 0, 469, 100},
 		{230, 230, 679, 0, 346, 100},
 		{240, 240, 359, 100, 322, 20}, {241, 241, 1290, 200, 464, 100}
 	};
@@ -476,6 +597,14 @@ void RunawayAudio::playEffect(uint index) {
 		{alaska, ARRAYSIZE(alaska)}, {yacht, ARRAYSIZE(yacht)}, {pirates, ARRAYSIZE(pirates)}
 	};
 
+	if (_room->id == kBeachBar && index == 213) {
+		playAt(index, 718, 0, 542, 255);
+		return;
+	}
+	if (_room->id == kPhotoStand && index >= 150 && index <= 152) {
+		playAt(index, 1092, 100, 420, 255);
+		return;
+	}
 	const auto &bank = banks[_chapter];
 	for (uint i = 0; i < bank.count; ++i) {
 		const Source &source = bank.sources[i];

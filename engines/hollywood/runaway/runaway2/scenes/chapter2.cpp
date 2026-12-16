@@ -57,18 +57,33 @@ const char *RunawayEngine::chapterTwoItem(byte id) const {
 }
 
 void RunawayEngine::inspectChapterTwo(Item item) {
+	showItem(item);
 	uint variant = 0;
 	switch (item) {
-	case kLittleDemon: case kMetalDetector: case kBogusLeg: case kToolBox:
-	case kButter: case kCigarHolder: case kTalc:
+	case kLittleDemon:
+		if (!flag(kGotToken))
+			variant = randomVariant(2);
+		else
+			variant = flag(kGavePhoto) == 2 ? 4 : 2 + randomVariant(2);
+		break;
+	case kSteelCable:
+		if (randomVariant(2))
+			variant = flag(kBrokeBoard) ? 2 : 1;
+		break;
+	case kAolani:
+		if (flag(kAskedHut) != 2)
+			sayGlobal(157);
+		variant = 1;
+		break;
+	case kCigarHolder:
+		variant = flag(kChalkMould) ? 1 + flag(kChalkMould) : randomVariant(2);
+		break;
+	case kMetalDetector: case kBogusLeg: case kToolBox: case kButter: case kTalc:
 		variant = randomVariant(2);
 		break;
 	default:
 		break;
 	}
-	if (item == kCigarHolder && flag(kChalkMould))
-		variant = 2 + randomVariant(2);
-	showItem(item);
 	sayGlobal(150 + item, variant);
 	hideItem(false);
 }
@@ -89,8 +104,8 @@ void RunawayEngine::combineChapterTwo(Item first, Item second) {
 		sayGlobal(174);
 	else if (first == kLittleDemon && (second == kRope || second == kSteelCable))
 		sayGlobal(176);
-	else if ((first == kLittleDemon || first == kAolani) &&
-			(second == kChalkboard || second == kChalk || second == kCoordinates || second == kSpellBook))
+	else if ((first == kChalkboard && second == kAolani) || (first == kLittleDemon && second == kChalkboard) ||
+			((first == kLittleDemon || first == kAolani) && (second == kChalk || second == kCoordinates || second == kSpellBook)))
 		sayGlobal(175);
 	else if (first == kCigarHolder && second == kTalc) {
 		if (!flag(kKnowsChalk)) {
@@ -193,7 +208,7 @@ byte RunawayEngine::chapterTwoHotspot(byte id) const {
 		break;
 	case kMilitaryCamp:
 		if (id == 11)
-			return 0;
+			return id; // The unlabelled area around Brian has its own click response.
 		break;
 	case kBeachBar:
 		if (id == 3 && flag(kMetLokelani))
@@ -405,7 +420,7 @@ void RunawayEngine::chooseChapterTwoTopic(const Topic &topic) {
 		}
 		say(80, topic.question);
 		reply(90, topic.answer, 25);
-		if (topic.answer == 2)
+		if (topic.answer == 2 && !flag(kQuestionedSoldier))
 			setFlag(kQuestionedSoldier);
 		if (!topic.question)
 			escortToCamp(false);
@@ -465,6 +480,9 @@ const char *RunawayEngine::chapterTwoCaption(byte id) const {
 
 void RunawayEngine::advanceChapterTwo() {
 	switch (_room->id) {
+	case kBreakers:
+		advanceBreakers();
+		break;
 	case kBeachHummer:
 		advanceBeachHummer();
 		break;
@@ -489,6 +507,7 @@ void RunawayEngine::advanceChapterTwo() {
 			_npcFrame = (_npcFrame + 1) % 53;
 		break;
 	case kBeachBar:
+		advanceAolani();
 		if (_animation == 18)
 			_npcFrame = 190;
 		else if (_npcFrame < 83)
@@ -514,16 +533,7 @@ void RunawayEngine::advanceChapterTwo() {
 		}
 		break;
 	case kKoala:
-		if (_animation == 6)
-			break;
-		if (_npcFrame == 31 || _npcFrame == 41 || _npcFrame == 59) {
-			static const byte gestures[] = {1, 33, 43};
-			_npcFrame = gestures[randomVariant(ARRAYSIZE(gestures))];
-		} else {
-			++_npcFrame;
-		}
-		if (_npcFrame == 46)
-			_audio.playEffect(115 + randomVariant(3));
+		advanceKoala();
 		break;
 	default:
 		break;
@@ -546,7 +556,7 @@ bool RunawayEngine::playChapterTwoMovie(uint number) {
 	if (number == 35 || number == 38 || number == 39)
 		_audio.stopRoomSound();
 	const bool result = scene.chapterTwoMovie(number) || scene.skipped();
-	if (number == 31)
+	if (number == 31 && scene.skipped())
 		_audio.playMusic(13);
 	return result;
 #else
@@ -574,6 +584,9 @@ bool RunawayEngine::Cutscene::chapterTwoMovie(uint number) {
 			return false;
 		say(14);
 		say(15, 24);
+		// Both tracks run during the movie. The second fades up when control returns to the room.
+		_audio.playMusic(12);
+		_audio.crossfadeMusic(13, 6000, 3000);
 		return play(1, 166);
 	}
 	case 34:
@@ -712,6 +725,10 @@ bool RunawayEngine::Cutscene::chapterTwoMovie(uint number) {
 #endif
 
 void RunawayEngine::chapterTwoCues(uint first, uint last) {
+	if (_room->id == kBreakers) {
+		breakerCues(first, last);
+		return;
+	}
 	if (_reverseAnimation) {
 		// During the handoff the soldier moves forward as Brian's photo strip runs backwards.
 		if (_room->id == kBeachHummer && _animation == 11) {
@@ -726,6 +743,7 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 	static const FootstepCue steps[] = {
 		{kHighway, 4, 1, 1188, 432, {70, 76, 82, 83, 89, 95, 100, 106, 114, 121, 128, 134, 137, 157}},
 		{kMilitaryCamp, 6, 11, 650, 542, {156, 166, 172, 177, 184, 191}},
+		{kKaiTalk, 5, 8, 890, 469, {93, 143, 148, 166}},
 		{kMonkShack, 5, 8, 895, 523, {7, 12}},
 		{kMonkShack, 5, 4, 814, 443, {18, 26, 33, 42, 53, 57}},
 		{kMonkShack, 7, 4, 795, 424, {6, 13, 20}},
@@ -759,8 +777,15 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kMilitaryCamp, 6, 81, 170, 1}, {kMilitaryCamp, 6, 149, 173, 1},
 		{kMilitaryCamp, 12, 18, 179, 2}, {kMilitaryCamp, 12, 33, 180, 2}, {kMilitaryCamp, 12, 47, 171, 1},
 		{kMilitaryCamp, 12, 85, 181, 2}, {kMilitaryCamp, 12, 111, 179, 2},
+		{kBeachBar, 18, 108, 208, 2}, {kBeachBar, 18, 153, 185, 1}, {kBeachBar, 18, 158, 186, 1},
+		{kBeachBar, 18, 160, 185, 1}, {kBeachBar, 18, 365, 211, 1}, {kBeachBar, 18, 400, 212, 1},
+		{kBeachBar, 18, 418, 213, 1},
 		{kBeachBar, 20, 19, 188, 1}, {kBeachBar, 22, 12, 187, 1}, {kBeachBar, 24, 79, 210, 1},
-		{kMonkShack, 9, 288, 139, 1},
+		{kKaiTalk, 5, 131, 220, 1},
+		{kMonkShack, 9, 219, 135, 4}, {kMonkShack, 9, 222, 135, 4}, {kMonkShack, 9, 224, 135, 4},
+		{kMonkShack, 9, 231, 135, 4}, {kMonkShack, 9, 233, 135, 4}, {kMonkShack, 9, 236, 135, 4},
+		{kMonkShack, 9, 239, 135, 4}, {kMonkShack, 9, 241, 135, 4}, {kMonkShack, 9, 243, 135, 4},
+		{kMonkShack, 9, 245, 135, 4}, {kMonkShack, 9, 288, 139, 1},
 		{kMonkShack, 13, 28, 129, 1}, {kMonkShack, 13, 43, 130, 1}, {kMonkShack, 13, 52, 131, 1},
 		{kMonkShack, 13, 66, 132, 1}, {kMonkShack, 13, 73, 133, 1}, {kMonkShack, 13, 85, 134, 1},
 		{kMonkShack, 18, 33, 150, 3}, {kMonkShack, 18, 38, 150, 3},
@@ -771,17 +796,23 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kBeachHummer, 7, 143, 240, 1}, {kBeachHummer, 7, 500, 67, 1},
 		{kBeachHummer, 13, 25, 241, 1}, {kBeachHummer, 15, 22, 65, 1},
 		{kBeachHummer, 17, 1, 66, 1}, {kBeachHummer, 19, 12, 76, 1}, {kBeachHummer, 21, 9, 72, 1},
-		{kBeachHummer, 23, 12, 43, 4}, {kBeachHummer, 23, 29, 43, 4}, {kBeachHummer, 23, 54, 43, 4},
+		{kBeachHummer, 23, 5, 74, 2}, {kBeachHummer, 23, 6, 73, 1}, {kBeachHummer, 23, 6, 74, 2},
+		{kBeachHummer, 23, 12, 43, 4}, {kBeachHummer, 23, 17, 74, 2}, {kBeachHummer, 23, 26, 74, 2},
+		{kBeachHummer, 23, 29, 43, 4}, {kBeachHummer, 23, 34, 74, 2}, {kBeachHummer, 23, 48, 73, 1},
+		{kBeachHummer, 23, 54, 43, 4}, {kBeachHummer, 23, 59, 74, 2}, {kBeachHummer, 23, 75, 73, 1},
 		{kBeachHummer, 25, 49, 77, 1}, {kBeachHummer, 27, 16, 78, 1}, {kBeachHummer, 27, 49, 79, 1},
 		{kBronco, 12, 8, 57, 1}, {kBronco, 12, 19, 58, 1}, {kBronco, 12, 25, 59, 1},
 		{kBronco, 12, 30, 60, 1}, {kBronco, 12, 80, 57, 1}, {kBronco, 12, 88, 58, 1},
 		{kBronco, 12, 96, 59, 1}, {kBronco, 12, 101, 60, 1}, {kBronco, 26, 32, 58, 1},
-		{kBronco, 16, 22, 190, 1}, {kBronco, 22, 54, 191, 1},
+		{kBronco, 16, 23, 190, 1}, {kBronco, 16, 23, 58, 1},
+		{kBronco, 22, 54, 191, 1}, {kBronco, 22, 54, 193, 1},
 		{kBronco, 26, 39, 57, 1}, {kBronco, 26, 51, 62, 1},
 		{kPhotoStand, 23, 10, 200, 1}, {kPhotoStand, 23, 34, 202, 1},
 		{kPhotoStand, 23, 74, 207, 1}, {kPhotoStand, 23, 142, 203, 1},
 		{kPhotoStand, 25, 18, 82, 1}, {kPhotoStand, 25, 110, 83, 1},
-		{kPhotoStand, 29, 38, 213, 1}, {kPhotoStand, 31, 11, 82, 1}, {kPhotoStand, 31, 68, 83, 1},
+		{kPhotoStand, 29, 38, 213, 1}, {kPhotoStand, 31, 11, 246, 1},
+		{kPhotoStand, 31, 42, 150, 3}, {kPhotoStand, 31, 54, 150, 3}, {kPhotoStand, 31, 64, 150, 3},
+		{kPhotoStand, 31, 67, 83, 1}, {kPhotoStand, 31, 124, 250, 1},
 		{kBasement, 16, 14, 101, 1}, {kBasement, 18, 14, 101, 1},
 		{kBasementDoors, 5, 9, 102, 1}, {kBasementDoors, 5, 49, 103, 1}, {kBasementDoors, 22, 30, 105, 1},
 		{kBasementDoors, 24, 84, 106, 1}, {kBasementDoors, 24, 192, 105, 1}, {kBasementDoors, 26, 12, 107, 1},
@@ -793,6 +824,8 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
 	if (_room->id == kMonkShack && _animation == 18 && first <= 8 && last >= 8)
 		_audio.playEffect(flag(kSawCable) ? 155 : 157);
+	if (_room->id == kRitualHut && _animation == 17 && first == 125 && _animationLast == 129)
+		_commandDelay = _audio.playAt(140 + randomVariant(4), 693, 0, 636, 255);
 }
 
 } // End of namespace Runaway2

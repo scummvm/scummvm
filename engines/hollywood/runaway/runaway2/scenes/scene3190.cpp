@@ -28,6 +28,12 @@ namespace Runaway2 {
 
 namespace {
 
+enum CampEvent {
+	kReturnedWithOrders = 1,
+	kTriedLeavingPost = 2,
+	kUsedNotebook = 4
+};
+
 const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"TANKS", {0, 0}, {383, 414}, 301, 302, 0, 0, 1, 2, nullptr},
@@ -81,15 +87,19 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 309: vm.say(9, vm.randomVariant(2)); break;
 	case 310: vm.say(10); break;
 	case 311:
-		vm.say(11, vm.flag(kReadNotebook) ? 1 + vm.randomVariant(2) : 0);
+		if (vm.flag(kWroteOrders) || vm.flag(kOrderedSearch))
+			vm.say(11, 1 + vm.randomVariant(2));
+		else
+			vm.say(11, vm.flag(kReadNotebook));
 		vm.setFlag(kReadNotebook);
 		break;
 	case 312:
-		if (!vm.flag(kReadNotebook)) {
-			vm.say(11);
-			vm.setFlag(kReadNotebook);
+		if (vm.flag(kOrderedSearch)) {
+			vm.say(12, 2);
+			break;
 		}
-		vm.say(12, vm.flag(kWroteOrders) || vm.flag(kOrderedSearch));
+		vm.say(12, (vm.flag(kCampEvents) & kUsedNotebook) != 0);
+		vm.setFlag(kCampEvents, vm.flag(kCampEvents) | kUsedNotebook);
 		vm.converse();
 		break;
 	case 313: vm.say(13, vm.randomVariant(2)); break;
@@ -98,6 +108,17 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 316: vm.say(16); break;
 	case 319: vm.say(17, vm.flag(kMetColonel) ? 1 + vm.randomVariant(2) : 0); break;
 	case 320: vm.say(18, vm.randomVariant(2)); break;
+	case 321:
+		if (!(vm.flag(kCampEvents) & kTriedLeavingPost)) {
+			vm.say(21);
+			vm.say(21, 1);
+			vm.setFlag(kCampEvents, vm.flag(kCampEvents) | kTriedLeavingPost);
+		} else if (vm.randomVariant(100) < 80) {
+			vm.say(21, vm.randomVariant(4));
+		} else {
+			vm.sayGlobal(14, vm.randomVariant(3));
+		}
+		break;
 	case 322:
 		vm.say(19);
 		vm.approach(vm.position().x, vm.position().y, 5);
@@ -199,10 +220,10 @@ void RunawayEngine::leaveMilitaryCamp() {
 		reply(0, 20, 37);
 		reply(0, 21, 36);
 	} else {
-		if (flag(kWroteOrders) && !flag(kCampReturn)) {
+		if (flag(kWroteOrders) && !(flag(kCampEvents) & kReturnedWithOrders)) {
 			reply(0, 38, 37);
 			reply(0, 39, 36);
-			changeFlag(kCampReturn);
+			changeFlag(kCampEvents, flag(kCampEvents) | kReturnedWithOrders);
 		}
 		if (flag(kOrderedSearch) == 2 && !has(kCoordinates)) {
 			reply(0, 40, 37);

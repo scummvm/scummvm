@@ -53,39 +53,79 @@ const Response kResponses[] = {
 	{301, 1}, {303, 3}, {305, 5}, {307, 7}, {309, 9}, {311, 11}
 };
 
-void toggleBreaker(RunawayEngine &vm, uint index) {
-	const byte bit = 1 << index;
-	const byte previous = vm.breakers();
-	byte switches = previous ^ bit;
-	if (bit == kBroncoPower && !(switches & kBroncoPower) && vm.flag(kKnifeRiding)) {
-		vm.say(2, 4);
-		return;
-	}
-	vm.effect(90 + vm.randomVariant(3));
-	if (switches & bit)
+enum BreakerWarning {
+	kBarWarning = 1,
+	kKnifeWarning = 2
+};
+
+void moveBreaker(RunawayEngine &vm, uint index, byte switches) {
+	if (switches & (1 << index))
 		vm.animate(3 + 2 * index, 8, 0);
 	else
 		vm.animate(3 + 2 * index, 0, 8);
 	vm.changeFlag(kBreakerSwitches, switches);
+}
 
-	// Overloading the circuit trips the main breaker, leaving the other levers in place.
-	if ((switches & kMainPower) && breakersOverloaded(switches)) {
-		vm.effect(95);
-		vm.animate(9, 0, 8);
-		vm.effect(89);
-		switches &= ~kMainPower;
-		vm.changeFlag(kBreakerSwitches, switches);
+void barBlackout(RunawayEngine &vm) {
+	if (vm.flag(kBreakerWarnings) & kBarWarning) {
+		vm.reply(4, vm.flag(kLostAolani) ? 5 : 3 + vm.randomVariant(2), 24);
+	} else {
+		vm.reply(4, 0, 24);
+		vm.say(4, 1);
+		vm.reply(4, 2, 24);
 	}
-	const byte bar = kMainPower | kBarPower;
-	if ((previous & bar) == bar && (switches & bar) != bar) {
-		if (vm.flag(kBarBlackout)) {
-			vm.reply(4, 3 + vm.randomVariant(3), 24);
-		} else {
-			vm.reply(4, 0, 24);
-			vm.say(4, 1);
-			vm.reply(4, 2, 24);
-			vm.setFlag(kBarBlackout);
+	vm.setFlag(kBreakerWarnings, vm.flag(kBreakerWarnings) | kBarWarning);
+}
+
+void knifeBlackout(RunawayEngine &vm, bool bar) {
+	vm.reply(2, 1, 31);
+	if (bar)
+		vm.reply(8, 0, 24);
+	vm.say(2, 2);
+	vm.setFlag(kBreakerWarnings, vm.flag(kBreakerWarnings) | kKnifeWarning);
+}
+
+void toggleBreaker(RunawayEngine &vm, uint index) {
+	const byte bit = 1 << index;
+	const byte previous = vm.breakers();
+	const byte switches = previous ^ bit;
+	const bool riding = vm.flag(kKnifeRiding);
+	const bool warned = vm.flag(kBreakerWarnings) & kKnifeWarning;
+	const byte bronco = kMainPower | kBroncoPower;
+	const bool cutsBronco = (previous & bronco) == bronco && (bit & bronco);
+	if (cutsBronco && warned) {
+		vm.say(2, 4);
+		return;
+	}
+	if (cutsBronco && bit == kBroncoPower && vm.flag(kBroncoFixed) && !riding)
+		vm.say(2);
+
+	moveBreaker(vm, index, switches);
+	if (cutsBronco && riding) {
+		// Brian immediately undoes a deliberate interruption, but not an overload.
+		if (bit == kMainPower)
+			vm.setFlag(kBreakerWarnings, vm.flag(kBreakerWarnings) | kBarWarning);
+		knifeBlackout(vm, bit == kMainPower && (previous & kBarPower));
+		moveBreaker(vm, index, previous);
+		vm.say(2, 3);
+	} else if ((switches & kMainPower) && breakersOverloaded(switches)) {
+		moveBreaker(vm, 3, switches & ~kMainPower);
+		if (bit != kMainPower) {
+			if (riding && (switches & kBroncoPower)) {
+				if (!warned)
+					knifeBlackout(vm, switches & kBarPower);
+			} else {
+				barBlackout(vm);
+			}
+			vm.setRoomTimer(60000);
 		}
+	} else if (bit == kMainPower && !(switches & kMainPower)) {
+		barBlackout(vm);
+	} else if (bit == kBarPower && !(switches & kBarPower) && (switches & kMainPower)) {
+		barBlackout(vm);
+		vm.setRoomTimer(60000);
+	} else if ((switches & (kMainPower | kBarPower)) == (kMainPower | kBarPower)) {
+		vm.setRoomTimer(0);
 	}
 }
 
@@ -134,6 +174,37 @@ void RunawayEngine::enterBreakers() {
 		setFlag(kBreakerSwitches, breakers());
 		setFlag(kSeenBreakers);
 		say(0);
+	}
+}
+
+void RunawayEngine::advanceBreakers() {
+	if (!_roomTimer || !canSaveGameStateCurrently())
+		return;
+
+	// Lokelani calls every 15 seconds and Knife every 20 seconds during a blackout.
+	const uint32 next = _roomTimer - MIN<uint32>(60, _roomTimer);
+	const bool knife = flag(kKnifeRiding) && !(breakers() & kMainPower) && (breakers() & kBroncoPower);
+	if (knife && next % 20000 < 60)
+		reply(2, 5 + randomVariant(2), 31);
+	if ((!knife || (breakers() & kBarPower)) && next % 15000 < 60)
+		reply(4, 6 + randomVariant(3), 24);
+	_roomTimer = next ? next : 60000;
+}
+
+void RunawayEngine::breakerCues(uint first, uint last) {
+	if (_reverseAnimation) {
+		if (first <= 7 && last >= 7)
+			_audio.playEffect(98 + randomVariant(2));
+		if (!first)
+			_audio.playEffect(90 + randomVariant(2));
+	} else if (_animation == 9 && breakersOverloaded(breakers())) {
+		if (first <= 8 && last >= 8)
+			_audio.playEffect(95);
+	} else {
+		if (first <= 1 && last >= 1)
+			_audio.playEffect(92 + randomVariant(2));
+		if (first <= 8 && last >= 8)
+			_audio.playEffect(96 + randomVariant(2));
 	}
 }
 

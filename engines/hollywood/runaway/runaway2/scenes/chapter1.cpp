@@ -239,17 +239,20 @@ void RunawayEngine::inspectChapterOne(Item item) {
 		variant = flag(kFilledWater) ? randomVariant(2) : 0;
 		break;
 	case kPuppy:
-		if (flag(kPuppyWhiskey))
-			variant = 4;
-		else if (flag(kPuppyWater))
-			variant = 3;
-		else if (!flag(kSawValve)) {
+		if (flag(kPuppyWhiskey) || flag(kPuppyWater)) {
+			if (randomVariant(100) >= 30)
+				variant = flag(kPuppyWhiskey) ? 4 : 3;
+		} else if (!flag(kSawValve)) {
 			variant = 1;
 			setFlag(kSawValve);
-		} else if (randomVariant(2))
+		} else if (flag(kCaughtMonkey)) {
+			if (randomVariant(100) >= 80)
+				variant = randomVariant(2) ? 5 : 2;
+		} else if (randomVariant(100) < 40) {
 			variant = flag(kFilledWater) ? 2 : 1;
-		else
+		} else {
 			variant = randomVariant(2) ? 5 : 0;
+		}
 		break;
 	case kSpray:
 		variant = flag(kSprayed) ? randomVariant(2) : 0;

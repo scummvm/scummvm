@@ -303,6 +303,11 @@ void RunawayEngine::enterBronco(uint entry) {
 }
 
 void RunawayEngine::advanceBronco() {
+	if (flag(kJoshuaHelping)) {
+		const uint bank = _animation ? _animation : _heldAnimation;
+		const bool busy = bank == 14 || bank == 16 || bank == 18 || bank == 20 || bank == 22 || bank == 26;
+		_audio.updateRepairs(flag(kGaveTools), busy || (_npcSpeaking && _speechIndex >= 0 && _speechColor == 29));
+	}
 	if (!flag(kKnifeRiding))
 		return;
 

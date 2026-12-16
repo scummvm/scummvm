@@ -212,6 +212,7 @@ void RunawayEngine::enterKoala() {
 void RunawayEngine::talkToKoala(const Topic &topic) {
 	say(80, topic.question);
 	if (topic.question == 17) {
+		_npcFrame = 122;
 		animate(4, 120, 109);
 		setPosition(555, 469, 1);
 		return;
@@ -232,6 +233,48 @@ void RunawayEngine::talkToKoala(const Topic &topic) {
 	effect(108 + sound);
 	delay(500);
 	say(80, topic.question == 14 ? 13 + sound : topic.answer);
+}
+
+void RunawayEngine::advanceKoala() {
+	if (_animation == 6)
+		return;
+
+	// Koala keeps playing while Brian considers a dialogue choice.
+	if (_dialogue && _npcFrame < 80)
+		_npcFrame = 80;
+	if (_npcFrame >= 80 && _npcFrame <= 97) {
+		if (_npcFrame == 87) {
+			if (!randomVariant(50)) {
+				_npcFrame = 88;
+				_npcHold = _audio.playAt(112 + randomVariant(3), 679, 0, 346, 153);
+			}
+		} else if (_npcFrame == 92) {
+			if (!_npcHold)
+				_npcFrame = 94;
+		} else {
+			_npcFrame = _npcFrame == 97 ? 87 : _npcFrame + 1;
+		}
+		_npcHold -= MIN<uint>(_npcHold, 60);
+		return;
+	}
+
+	switch (_npcFrame) {
+	case 0: case 32: {
+		const uint pick = randomVariant(10);
+		_npcFrame = pick < 5 ? 1 : pick < 8 ? 33 : 43;
+		break;
+	}
+	case 31: case 41: case 59: case 130:
+		_npcFrame = randomVariant(2) ? 32 : 0;
+		break;
+	default:
+		++_npcFrame;
+		if ((_npcFrame <= 31 && !randomVariant(14)) || (_npcFrame >= 34 && _npcFrame <= 41 && !randomVariant(16)))
+			_audio.playAt(221 + randomVariant(9), 679, 0, 346, 128);
+		if (_npcFrame == 46)
+			_audio.playEffect(115 + randomVariant(3));
+		break;
+	}
 }
 
 void RunawayEngine::drawKoala() {

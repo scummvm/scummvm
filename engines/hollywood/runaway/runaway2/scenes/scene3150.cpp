@@ -85,13 +85,21 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 311: vm.say(11, vm.randomVariant(3)); break;
 	case 312: vm.say(12, vm.randomVariant(2)); break;
 	case 313:
-		vm.say(13);
+		vm.say(13, vm.flag(kBrokeBoard) ? 1 + vm.flag(kBasementOpen) : 0);
 		vm.setFlag(kSawBasement);
 		break;
 	case 314: vm.say(14, vm.randomVariant(2)); break;
-	case 315: vm.say(15, vm.randomVariant(2)); break;
+	case 315: vm.say(15, (vm.flag(kKnifeRiding) ? 2 : 0) + vm.randomVariant(2)); break;
 	case 316: vm.say(16, vm.randomVariant(2)); break;
-	case 317: vm.say(17, 1); break;
+	case 317:
+		if (!vm.flag(kVisitedStand)) {
+			vm.say(17);
+			vm.approach(1040, 370, 0xff);
+			vm.goTo(3112);
+		} else {
+			vm.say(17, vm.flag(kVisitedBronco) ? 1 + vm.randomVariant(2) : 2);
+		}
+		break;
 	case 318: vm.say(19, vm.flag(kSawBeachCar)); break;
 	case 319:
 		if (!vm.flag(kSawBeachCar))

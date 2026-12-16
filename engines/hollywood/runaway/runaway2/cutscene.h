@@ -70,7 +70,7 @@ private:
 	void say(uint line, byte color = 12);
 	void stopSpeech();
 	void music(uint track, byte volume);
-	void ambient(uint track, byte volume);
+	void ambient(uint track, byte volume, bool loop = true);
 	void effect(uint sample, byte volume = 128, bool loop = false);
 
 	bool openMovie(const char *clip);

@@ -130,6 +130,7 @@ private:
 	void beginChapterTwoDialogue(uint page);
 	void chooseChapterTwoTopic(const Topic &topic);
 	void enterHighway(uint entry);
+	void advanceHighway(uint elapsed);
 	void escortToCamp(bool firstVisit);
 	void drawHighway();
 	void enterMilitaryCamp(uint entry);
@@ -141,6 +142,7 @@ private:
 	void enterBeach(uint entry);
 	void drawBeach();
 	void enterBeachBar(uint entry);
+	void advanceAolani();
 	void drawBeachBar();
 	void enterMonkShack();
 	void drawMonkShack();
@@ -161,6 +163,8 @@ private:
 	void enterBasementDoors(uint entry);
 	void drawBasementDoors();
 	void enterBreakers();
+	void advanceBreakers();
+	void breakerCues(uint first, uint last);
 	void drawBreakers();
 	void enterRitualHut(uint entry);
 	void drawRitualHut();
@@ -168,6 +172,7 @@ private:
 	void enterGraves(uint entry);
 	void drawGraves();
 	void enterKoala();
+	void advanceKoala();
 	void drawKoala();
 	void talkToKoala(const Topic &topic);
 	void talkToBeachSoldier(const Topic &topic);
@@ -521,6 +526,8 @@ private:
 	bool _npcTalking = false;
 	uint _seatedFrame = 0, _parrotFrame = 0;
 	GraveActions _graveActions;
+	uint _trafficFrame[2] = {};
+	byte _turretFrame = 0;
 	CabinActions _cabinActions = {};
 	bool _offerGrog = false;
 	bool _endingCloseup = false;

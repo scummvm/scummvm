@@ -155,9 +155,9 @@ enum Flag {
 	kVisitedColiseum, kSwappedSpider, kTriedColiseum, kCalledSoldier, kTookRadio, kSawCrate, kTriedCrate,
 
 	// Chapter 2
-	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampReturn,
+	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampEvents,
 	kSawPoles, kQuestionedSoldier, kSawHighway, kVisitedBeach, kSawBeachCar, kSawVisitorCenter, kSawBasement,
-	kMetLokelani, kMetAolani, kAskedSurfers, kAskedAboutKai, kLostAolani, kRetrievedAolani,
+	kMetLokelani, kAolaniDialogue, kAskedSurfers, kAskedAboutKai, kLostAolani, kRetrievedAolani,
 	kAskedAboutMonk, kAskedAboutCharlie, kAskedAboutBrian, kAskedAboutMikhail,
 	kHeardMakeup, kAskedAboutFilms, kAskedAboutSoftware,
 	kTookChalkboard, kSawAshtray, kSawMonk, kMetMonk, kShowedChalkboard, kOutOfChalk, kGaveChalk,
@@ -174,7 +174,7 @@ enum Flag {
 	kSawStore, kTookDetector, kSawBarrels, kSawBoards,
 	kVisitedBoat, kSawToolBox, kTookToolBox, kSawOpenSea,
 	kSearchedBin, kSawDoors, kCableOnBoard, kPulledCable, kBrokeBoard, kBasementOpen,
-	kSeenBreakers, kBreakerSwitches, kBarBlackout, kSawFuses,
+	kSeenBreakers, kBreakerSwitches, kBreakerWarnings, kSawFuses,
 	kAskedMakeover, kGavePhoto, kOrderedSearch, kVisitedGraves,
 	kVisitedKoala, kConsole, kSawToys, kSawManatee, kLeavingKoala, kTriedLeg,
 	kVisitedHut, kKaiInHut, kSawFigure, kTriedFigure, kMetFigure, kSawShells, kTookShell,

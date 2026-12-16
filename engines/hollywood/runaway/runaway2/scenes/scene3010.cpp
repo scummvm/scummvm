@@ -180,6 +180,7 @@ void RunawayEngine::drawColonel() {
 #ifdef USE_BINK
 bool RunawayEngine::Cutscene::colonelReply(uint line) {
 	_scene = kColonel;
+	_effectsBank = "RESOURCE.S02";
 	if (!openColonelMovie())
 		return false;
 	if (line >= 9012 && line <= 9022) {

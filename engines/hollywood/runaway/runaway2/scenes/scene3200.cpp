@@ -167,8 +167,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 		else
 			vm.sayGlobal(6);
 		break;
-	case 311: vm.say(11, vm.randomVariant(2) ? 0 : 2); break;
-	case 313: vm.say(11, 1 + vm.randomVariant(2)); break;
+	case 311: vm.say(11, vm.randomVariant(5) ? vm.randomVariant(2) : 2); break;
+	case 313:
+		if (!vm.randomVariant(5))
+			vm.say(11, 2);
+		else if (vm.randomVariant(2))
+			vm.say(11, 1);
+		else
+			vm.say(13);
+		break;
 	case 312: case 314:
 		switch (vm.graveActions().heads[action == 312 ? 0 : 1]) {
 		case 0: vm.sayGlobal(12); break;

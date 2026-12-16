@@ -39,8 +39,11 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
+	{kMonkey, 2, 69, nullptr},
+	{kMonkey, 3, 69, nullptr},
 	{kMonkey, 4, 302, nullptr},
 	{kAmber, 4, 309, nullptr},
+	{kAmber, 6, 35, nullptr},
 	{kWhiskey, 4, 309, nullptr},
 	{kKey, 7, 322, nullptr},
 	{kBinoculars, 4, 323, "LOOK AT @ THROUGH #"},

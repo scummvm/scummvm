@@ -36,6 +36,8 @@ const Hotspot kHotspots[] = {
 };
 
 const ItemAction kItems[] = {
+	{kLicense, 2, 1, nullptr},
+	{kMonkey, 4, 69, nullptr},
 	{kSlingshot, 2, 310, nullptr},
 	{kSpray, 3, 312, nullptr},
 	{kSnowshoes, 3, 313, "CROSS THE @ WITH THE # ON"},

@@ -85,13 +85,17 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 305: vm.say(5, vm.randomVariant(2)); break;
 	case 306:
-		if (vm.flag(kQuestionedSoldier)) {
+		if (!vm.flag(kQuestionedSoldier)) {
+			vm.say(6, vm.randomVariant(2));
+		} else if (vm.flag(kQuestionedSoldier) == 1) {
 			vm.say(6, 2);
 			vm.approach(1188, 432, 1);
 			vm.say(6, 3);
+			vm.changeFlag(kQuestionedSoldier, 2);
 			vm.converse();
 		} else {
-			vm.say(6, vm.randomVariant(2));
+			vm.approach(1188, 432, 1);
+			vm.converse();
 		}
 		break;
 	case 307: vm.say(7, vm.randomVariant(2)); break;
@@ -203,13 +207,48 @@ void RunawayEngine::escortToCamp(bool firstVisit) {
 	goTo(3190);
 }
 
+void RunawayEngine::advanceHighway(uint elapsed) {
+	// The two vehicles, the turret and the line of poles run on a 40 ms clock.
+	for (uint tick = (_roomTime - elapsed) / 40; tick < _roomTime / 40; ++tick) {
+		for (uint i = 0; i < ARRAYSIZE(_trafficFrame); ++i) {
+			uint &frame = _trafficFrame[i];
+			if (!frame && randomVariant(i ? 250 : 150))
+				continue;
+			_audio.updateTraffic(i, ++frame);
+			if (frame == (i ? 654U : 356U))
+				frame = 0;
+		}
+
+		if (_turretFrame % 40 || !randomVariant(150)) {
+			if (_turretFrame == 4 || _turretFrame == 44)
+				_audio.playAt(_turretFrame == 4 ? 122 : 123, 1037, 100, 220, 255);
+			_turretFrame = (_turretFrame + 1) % 80;
+		}
+
+		static const int poles[][3] = {
+			{2061, 20, 353}, {2002, 40, 358}, {1904, 60, 357}, {1741, 80, 363}, {1539, 100, 346},
+			{920, 100, 345}, {732, 80, 339}, {523, 60, 361}, {342, 40, 395}, {122, 20, 392}
+		};
+		const uint step = tick % 125;
+		if (!(step & 1) && step / 2 < ARRAYSIZE(poles)) {
+			const int *pos = poles[step / 2];
+			_audio.playAt(120 + randomVariant(2), pos[0], pos[1], pos[2], 102);
+		}
+	}
+}
+
 void RunawayEngine::drawHighway() {
 	const uint tick = _roomTime / 60;
-	static const byte scenery[] = {38, 40, 26, 28, 32, 44, 42, 34, 30, 36};
+	drawGraphic(38, _trafficFrame[0]);
+	drawGraphic(40, _trafficFrame[1]);
+	static const byte scenery[] = {26, 28, 32, 44, 42, 34, 30, 36};
 	for (byte bank : scenery)
-		drawGraphic(bank, tick);
-	for (uint bank = 6; bank <= 24; bank += 2)
-		drawGraphic(bank, tick + bank);
+		drawGraphic(bank, bank == 42 ? (_turretFrame <= 40 ? _turretFrame : 80 - _turretFrame) : tick);
+	const int step = _roomTime % 5000 / 40;
+	for (int bank = 6; bank <= 24; bank += 2) {
+		const int pole = step - (24 - bank) + 1;
+		drawGraphic(bank, pole >= 1 && pole <= 9 ? pole : 0);
+	}
 	const uint bank = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	uint soldier = bank == 4 ? frame : _npcFrame;

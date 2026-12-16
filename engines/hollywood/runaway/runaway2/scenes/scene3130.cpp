@@ -55,7 +55,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(3052);
 		break;
 	case 303: vm.say(3, vm.randomVariant(2)); break;
-	case 304: vm.say(4, vm.randomVariant(2)); break;
+	case 304: vm.say(4, vm.flag(kKnifeRiding) ? 2 : vm.randomVariant(2)); break;
 	case 305:
 		vm.say(5);
 		vm.setFlag(kSawToolBox);

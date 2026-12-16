@@ -75,7 +75,8 @@ void wakeKai(RunawayEngine &vm) {
 	vm.animate(17, 86, 101);
 	vm.animate(17, 24, 24);
 	vm.reply(90, 4, 33);
-	vm.changeFlag(kMetFigure);
+	if (!vm.flag(kMetFigure))
+		vm.changeFlag(kMetFigure);
 	vm.converse();
 }
 
@@ -138,10 +139,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	}
 	case 312: case 313: vm.say(action - 300, vm.randomVariant(2)); break;
-	case 314:
-		vm.say(14, vm.flag(kSawDressingTable));
-		vm.setFlag(kSawDressingTable, vm.flag(kSawDressingTable) ? 2 : 1);
+	case 314: {
+		const byte looks = vm.flag(kSawDressingTable);
+		vm.say(14, looks < 2 ? looks : 1 + vm.randomVariant(2));
+		if (looks < 2)
+			vm.setFlag(kSawDressingTable, looks + 1);
 		break;
+	}
 	case 315:
 		if (!vm.flag(kSawDressingTable)) {
 			vm.say(14);
@@ -228,20 +232,25 @@ void RunawayEngine::enterRitualHut(uint entry) {
 }
 
 void RunawayEngine::talkToFigure(const Topic &topic) {
+	auto gesture = [this](uint line, uint followUp) {
+		animate(17, 125, 129);
+		if (line)
+			reply(90, line, 33);
+		if (followUp)
+			reply(90, followUp, 33);
+		animate(17, 129, 125);
+		animate(17, 24, 24);
+	};
 	say(80, topic.question);
 	switch (topic.question) {
 	case 10:
 		reply(90, 10, 33);
-		animate(17, 125, 129);
-		reply(90, 11, 33);
-		animate(17, 129, 125);
-		animate(17, 24, 24);
-		reply(90, 12, 33);
+		gesture(11, 12);
 		break;
 	case 13:
 		if (!flag(kAskedBook))
 			reply(90, 13, 33);
-		reply(90, 14, 33);
+		gesture(14, 0);
 		setFlag(kAskedBook);
 		break;
 	case 15:
@@ -251,7 +260,7 @@ void RunawayEngine::talkToFigure(const Topic &topic) {
 		break;
 	case 17:
 		reply(90, 17, 33);
-		reply(90, 18, 33);
+		gesture(18, 0);
 		reply(90, 19, 33);
 		setFlag(kAskedGrave);
 		enableQuestion(17, false);
@@ -259,16 +268,18 @@ void RunawayEngine::talkToFigure(const Topic &topic) {
 		break;
 	case 20:
 		reply(90, 20, 33);
-		reply(90, 18, 33);
+		gesture(18, 0);
 		break;
 	case 21:
 		reply(90, 21, 33);
-		reply(90, 22, 33);
+		if (flag(kMetFigure) < 2 || randomVariant(2))
+			gesture(0, 0);
+		setFlag(kMetFigure, 2);
 		animate(17, 123, 86);
 		break;
 	case 25:
 		reply(90, 25, 33);
-		reply(90, 26, 33);
+		gesture(26, 0);
 		setFlag(kAskedGrimarium);
 		break;
 	case 27:

@@ -51,8 +51,12 @@ public:
 	bool speaking() const { return _speech.channel.isPlaying(); }
 	void stopSpeech() { _speech.channel.stop(); }
 	void playMusic(uint index, bool loop = false);
+	void crossfadeMusic(uint index, uint fadeOut, uint fadeIn);
 	void playEffect(uint index);
-	void playAt(uint sample, int x, int y, int z, byte volume);
+	uint32 playAt(uint sample, int x, int y, int z, byte volume);
+	void updateTraffic(uint index, uint frame);
+	void updateRepairs(bool tools, bool interrupted);
+	void playAmbientLine(uint32 id, int x, int y, int z);
 	void playFootstep(byte surface, int x) { playFootstep(surface, x, _listener.y); }
 	void playFootstep(byte surface, int x, int y);
 	void playInventorySound(uint index) { playMenuSample(index, Audio::Mixer::kSFXSoundType, _interface, 160); }
@@ -98,11 +102,13 @@ private:
 	uint _chapter = 1;
 	Common::Point _listener;
 	Effect _effects[10], _footsteps[14 * 4];
+	Effect _traffic[2];
+	uint _repairDelay = 0;
 	int _lastStep = -1;
 	uint _ambientTick = 0;
-	Ambience _ambience[2];
+	Ambience _ambience[3];
 	Music _music[2];
-	uint _musicChannel = 0, _fadeTime = 0, _fadeDuration = 0;
+	uint _musicChannel = 0, _fadeTime = 0, _fadeDuration = 0, _fadeInDuration = 0;
 	uint32 _lineDuration = 0;
 	Common::File _text, _lipSync;
 	Common::Array<uint32> _ids;

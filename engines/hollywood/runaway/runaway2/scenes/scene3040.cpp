@@ -102,15 +102,36 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.animate(7, 0, 40);
 		vm.goTo(3157);
 		break;
-	case 303: vm.say(3, vm.flag(kIdentifiedMonk) ? 3 : vm.randomVariant(3)); break;
+	case 303:
+		if (vm.flag(kBroncoFixed)) {
+			vm.say(3, 3 + vm.randomVariant(2));
+		} else if (vm.flag(kIdentifiedMonk) == 1) {
+			vm.say(3, 3);
+			vm.setFlag(kIdentifiedMonk, 2);
+		} else {
+			vm.say(3, vm.randomVariant(vm.flag(kIdentifiedMonk) ? 4 : 3));
+		}
+		break;
 	case 304:
-		if (vm.flag(kOutOfChalk) && !vm.flag(kGaveChalk)) {
+		if (vm.flag(kBroncoFixed)) {
+			if (vm.flag(kBroncoFixed) == 1) {
+				vm.say(4, 2);
+				vm.reply(4, 3, 29);
+				vm.say(4, 4);
+				vm.reply(4, 5, 29);
+				vm.setFlag(kBroncoFixed, 2);
+			} else {
+				const uint line = vm.randomVariant(2) ? 4 : 6;
+				vm.say(4, line);
+				vm.reply(4, line + 1, 29);
+			}
+		} else if (vm.flag(kOutOfChalk) && !vm.flag(kGaveChalk)) {
 			vm.say(4, vm.randomVariant(2));
 		} else {
 			vm.approach(479, 396, 7);
 			if (vm.flag(kIdentifiedMonk)) {
 				vm.say(80, 73);
-				vm.reply(90, 73, 29);
+				vm.reply(90, vm.flag(kProvedIdentity) ? 74 : 73, 29);
 				vm.converse(40);
 			} else if (vm.flag(kShowedChalkboard)) {
 				vm.say(80, 36);
@@ -154,6 +175,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.animate(18, 52, 79, true);
 			vm.say(7, 1);
 			vm.say(7, 2);
+			vm.effect(153);
 			vm.say(7, 3);
 			vm.animate(20, 0, 54);
 			vm.animate(5, 0, 67);

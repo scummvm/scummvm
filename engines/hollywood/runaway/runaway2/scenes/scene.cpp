@@ -497,9 +497,10 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_npcFrame = 246;
 	else if (_room->id == kBronco && flag(kKnifeRiding))
 		_npcFrame = 1;
-	else if (_room->id == kHighway)
+	else if (_room->id == kHighway) {
 		_npcFrame = entry == 3020 ? 54 : 33;
-	else if (_room->id == kMonkShack)
+		_trafficFrame[0] = _trafficFrame[1] = _turretFrame = 0;
+	} else if (_room->id == kMonkShack)
 		_npcFrame = 9;
 	else if (_room->id == kBeachBar && flag(kMetLokelani))
 		_npcFrame = 190;
@@ -937,6 +938,11 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 }
 
 const ItemAction *RunawayEngine::itemAction(byte id) const {
+	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes) {
+		static const ItemAction stow = {0, 3, 317, "PUT # IN @"};
+		static const ItemAction monkey = {kMonkey, 3, 70, "PUT # IN @"};
+		return _selected == kMonkey ? &monkey : &stow;
+	}
 	for (uint i = 0; i < _room->itemCount; ++i) {
 		const ItemAction &entry = _room->items[i];
 		if (entry.hotspot == id && (!entry.item || entry.item == _selected))
@@ -946,6 +952,10 @@ const ItemAction *RunawayEngine::itemAction(byte id) const {
 }
 
 void RunawayEngine::perform(uint action) {
+	if (_room->id < kSimonsHouse && (action == 35 || action == 69 || action == 70)) {
+		sayGlobal(action == 35 ? 31 : action, randomVariant(2));
+		return;
+	}
 	if ((chapterTwo() || chapterThree() || chapterFive() || chapterSix() || (chapterFour() && !_demo)) && action == 1) {
 		refuseItem();
 		return;

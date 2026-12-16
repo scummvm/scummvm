@@ -602,6 +602,8 @@ bool RunawayEngine::turnToSpeak() {
 void RunawayEngine::updateRoomAnimations(uint elapsed) {
 	if (_room->id == kCockpit)
 		updateCockpit(elapsed);
+	else if (_room->id == kHighway)
+		advanceHighway(elapsed);
 	_roomAnimTick += elapsed;
 	const uint interval = chapterThree() ? 80 : 60;
 	while (_roomAnimTick >= interval) {

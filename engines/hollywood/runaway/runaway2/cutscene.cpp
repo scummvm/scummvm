@@ -243,8 +243,8 @@ void RunawayEngine::Cutscene::music(uint track, byte volume) {
 	_audio.play(_musicBank, track, Audio::Mixer::kMusicSoundType, _music, volume);
 }
 
-void RunawayEngine::Cutscene::ambient(uint track, byte volume) {
-	_audio.play(_effectsBank, track, Audio::Mixer::kSFXSoundType, _ambient, volume, true);
+void RunawayEngine::Cutscene::ambient(uint track, byte volume, bool loop) {
+	_audio.play(_effectsBank, track, Audio::Mixer::kSFXSoundType, _ambient, volume, loop);
 }
 
 void RunawayEngine::Cutscene::effect(uint sample, byte volume, bool loop) {
@@ -280,18 +280,26 @@ void RunawayEngine::Cutscene::movieSound(uint frame) {
 		effect(54, 230);
 	} else if (_clip == "C32.001") {
 		switch (frame) {
-		case 34: case 595: effect(247); break;
-		case 56: effect(248); break;
-		case 161: effect(252, 64); break;
-		case 330: effect(82, 76); break;
-		case 360: effect(249); break;
-		case 382: effect(251, 64); break;
-		case 417: effect(250, 102); break;
-		case 438: effect(245, 76); break;
+		case 1:
+			effect(80, 204);
+			ambient(245, 153, false);
+			break;
+		case 34: case 595: ambient(247, 255, false); break;
+		case 56: ambient(248, 255, false); break;
+		case 61: effect(81, 204); break;
+		case 161: ambient(252, 128, false); break;
+		case 218: effect(83, 204); break;
+		case 330: effect(82, 153); break;
+		case 360: ambient(249, 255, false); break;
+		case 382: ambient(251, 128, false); break;
+		case 417: ambient(250, 204, false); break;
+		case 437: effect(86, 255); break;
+		case 438: ambient(245, 153, false); break;
 		default: break;
 		}
 	} else if (_clip == "C37.001" && frame == 110) {
-		effect(25);
+		// The two interviews share the movie but use different chapter sound banks.
+		effect(_scene == kColonel ? 128 : 25);
 	} else if (_clip == "G42.001") {
 		if (frame == 1)
 			effect(42, 128, true);
