@@ -24,6 +24,7 @@
 #include "ngi/objects.h"
 #include "ngi/statics.h"
 #include "ngi/aw/lostpilots/framework.h"
+#include "ngi/aw/vladimir/repository.h"
 
 namespace NGI {
 
@@ -76,22 +77,9 @@ int CAnimatedObject::serialize(GameVar *node, int save, int flag) {
 	return _idCycledSnd;
 }
 
-// Repository_createAniObject (4A1DD0), noWrap is the third argument (wraps the movements)
+// Repository_createAniObject (4A1DD0), noWrap is the third argument; guard: no repository
 static AniObject *createAniObject(CRepository *repo, int id, int noWrap) {
-	(void)noWrap;
-
-	return repo ? repo->createAniObject(id) : nullptr;
-}
-
-// Repository_unloadAniObject (4A1EA0): defined with the repository wrappers
-static int unloadAniObject(CRepository *repo, int id, int noWrap) {
-	(void)repo;
-	(void)id;
-	(void)noWrap;
-
-	warning("STUB/untested: Repository_unloadAniObject");
-
-	return 0;
+	return repo ? Vladimir::repositoryCreateAniObject(repo, id, noWrap) : nullptr;
 }
 
 // CAnimatedObject_vf16 (461AF0), vladimir 476AB0: the project repository, then the scene repository
@@ -132,13 +120,13 @@ void CAnimatedObject::releaseFromRepo() {
 
 	CProject *project = getProject();
 
-	if (project->_currentRepo && unloadAniObject(project->_currentRepo, _id, _disableDirec))
+	if (project->_currentRepo && Vladimir::repositoryUnloadAniObject(project->_currentRepo, _id, _disableDirec))
 		return;
 
 	CRepository *repo = Project_getCurrentSceneRepo(project);
 
 	if (repo)
-		unloadAniObject(repo, _idVis, _disableDirec);
+		Vladimir::repositoryUnloadAniObject(repo, _idVis, _disableDirec);
 }
 
 // CAnimatedObject_vf20 (461B60), vladimir 476B30: repo is the argument of 476B30
