@@ -198,8 +198,15 @@ int CMoviePlayer::draw(void *screenPtr) {
 	Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
 
 	if (_opened && _playing) {
-		if (_frame)
-			screen.blitFrom(*_frame, Common::Point(0, 0));
+		if (_frame) {
+			// From build 200605: the 720x576 frame is centered and not scaled over a black screen
+			if (g_ngi->_gameVersion >= 200605) {
+				screen.fillRect(Common::Rect(0, 0, screen.w, screen.h), screen.format.RGBToColor(0, 0, 0));
+				screen.blitFrom(*_frame, Common::Point((screen.w - _frame->w) / 2, (screen.h - _frame->h) / 2));
+			} else {
+				screen.blitFrom(*_frame, Common::Point(0, 0));
+			}
+		}
 
 		return 0;
 	}
