@@ -45,6 +45,10 @@ void showSounds() {
 void selfTestSounds() {
 }
 
+void soundsOpen(const Common::Path &archive, const Common::String &member) {
+	_state->_showSounds = true;
+}
+
 void cleanupSounds() {
 	delete _state->_sounds;
 	_state->_sounds = nullptr;

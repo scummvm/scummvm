@@ -45,6 +45,10 @@ void showGraphics() {
 void selfTestGraphics() {
 }
 
+void graphicsOpen(const Common::Path &archive, const Common::String &member) {
+	_state->_showGraphics = true;
+}
+
 void cleanupGraphics() {
 	delete _state->_graphics;
 	_state->_graphics = nullptr;
