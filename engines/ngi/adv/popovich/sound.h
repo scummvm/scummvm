@@ -94,11 +94,12 @@ public:
 	// Sound_pause (429510), Sound_resume (429540)
 	void pause();
 	void resume();
+	/** The buffer plays now (the debug tools ask it) */
+	static bool isPlaying(const SoundSlot &slot);
 
 private:
 	bool createBuffer();
 	void startSlot(SoundSlot &slot, int flags);
-	static bool isPlaying(const SoundSlot &slot);
 	static void setVolume(SoundSlot &slot, int volume);
 	static void setPan(SoundSlot &slot, int pan);
 	static void stopSlot(SoundSlot &slot);
