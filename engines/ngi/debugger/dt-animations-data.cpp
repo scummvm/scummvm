@@ -20,6 +20,7 @@
  */
 
 #include "common/debug.h"
+#include "common/str-enc.h"
 #include "common/textconsole.h"
 
 #include "graphics/managed_surface.h"
@@ -65,9 +66,45 @@ Common::Point sizeOf(Phase *phase) {
 	return Common::Point(size.x, size.y);
 }
 
-// Statics of the game objects do not know their name: the title of the file of the Windows archives
+bool isValidUtf8(const Common::String &text) {
+	const byte *p = reinterpret_cast<const byte *>(text.c_str());
+
+	while (*p) {
+		int extra = 0;
+
+		if (*p < 0x80)
+			extra = 0;
+		else if ((*p & 0xE0) == 0xC0)
+			extra = 1;
+		else if ((*p & 0xF0) == 0xE0)
+			extra = 2;
+		else if ((*p & 0xF8) == 0xF0)
+			extra = 3;
+		else
+			return false;
+
+		p++;
+
+		for (int i = 0; i < extra; i++, p++) {
+			if ((*p & 0xC0) != 0x80)
+				return false;
+		}
+	}
+
+	return true;
+}
+
+// The XML projects hold UTF-8 in most places, but some titles are still windows-1251
+Common::String gameText(const Common::String &text) {
+	if (g_ngi->usesXMLProject() && isValidUtf8(text))
+		return text;
+
+	return Common::U32String(text, Common::kWindows1251).encode(Common::kUtf8);
+}
+
+// The title of the object (the XML projects also have the symbol of the id)
 Common::String titleOf(const GameObject *object) {
-	return toUtf8(object->_title);
+	return gameText(object->_title);
 }
 
 bool isMirrorId(int id) {
@@ -257,7 +294,7 @@ Common::Array<AnimSceneInfo> AnimData::scenes() {
 		AnimSceneInfo info;
 
 		info.sceneId = tag._sceneId;
-		info.name = tag._scene && !tag._scene->_sceneName.empty() ? toUtf8(tag._scene->_sceneName) : toUtf8(tag._tag);
+		info.name = tag._scene && !tag._scene->_sceneName.empty() ? gameText(tag._scene->_sceneName) : gameText(tag._tag);
 
 		if (info.name.empty())
 			info.name = idName(tag._sceneId);
@@ -283,7 +320,7 @@ Common::Array<AnimSceneInfo> AnimData::scenes() {
 			AnimSceneInfo info;
 
 			info.sceneId = g_ngi->_currentScene->_sceneId;
-			info.name = toUtf8(g_ngi->_currentScene->_sceneName);
+			info.name = gameText(g_ngi->_currentScene->_sceneName);
 			info.current = true;
 			info.source = kAnimSceneMemory;
 			result.push_back(info);
@@ -411,7 +448,7 @@ void AnimData::fillObject(AniObject *ani, AnimObjectInfo &info, int sceneId, boo
 	info.ref.sceneId = sceneId;
 	info.ref.objectId = ani->_id;
 	info.ref.copyId = ani->_copyId;
-	info.name = toUtf8(ani->getName());
+	info.name = gameText(ani->getName());
 
 	const Common::String symbol = idName(ani->_id);
 

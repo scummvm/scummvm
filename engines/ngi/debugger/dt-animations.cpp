@@ -882,6 +882,33 @@ static void selfTestScene(AnimData &data, int sceneId, int maxObjects, int maxMo
 
 	for (uint i = 0; i < objects.size() && (int)i < maxObjects; i++)
 		selfTestObject(data, objects[i], maxMovements);
+
+	// the first mirrored movement of the scene (the pictures of the other one, reversed)
+	for (const AnimObjectInfo &object : objects) {
+		Common::Array<AnimMovementInfo> movements;
+
+		data.movements(object.ref, movements);
+
+		for (const AnimMovementInfo &movement : movements) {
+			if (!movement.mirrorOfId)
+				continue;
+
+			Common::Array<AnimPhaseInfo> phases;
+			Graphics::ManagedSurface mirrored, original;
+
+			data.phases(object.ref, movement.id, phases);
+
+			const bool okMirrored = data.renderPhase(object.ref, movement.id, 0, mirrored);
+			const bool okOriginal = data.renderPhase(object.ref, movement.mirrorOfId, 0, original);
+
+			debug("DT animations mirror obj %s mov %d of %d phases %u first x %d,%d last x %d,%d pic %s/%s sum %08x/%08x", object.name.c_str(), movement.id, movement.mirrorOfId,
+				movement.phases, phases.empty() ? 0 : phases[0].topLeft.x, phases.empty() ? 0 : phases[0].anchor.x, phases.empty() ? 0 : phases.back().topLeft.x,
+				phases.empty() ? 0 : phases.back().anchor.x, okMirrored ? "ok" : "none", okOriginal ? "ok" : "none", okMirrored ? AnimData::checksum(mirrored) : 0,
+				okOriginal ? AnimData::checksum(original) : 0);
+
+			return;
+		}
+	}
 }
 
 void selfTestAnimations() {
