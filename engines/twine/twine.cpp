@@ -859,16 +859,6 @@ void TwinEEngine::restoreTimer() {
 	}
 }
 
-void TwinEEngine::processActorSamplePosition(int32 actorIdx) {
-	if (isLBA2()) {
-		_sound->updateActorSamples(actorIdx);
-		return;
-	}
-	const ActorStruct *actor = _scene->getActor(actorIdx);
-	const int32 channelIdx = _sound->getActorChannel(actorIdx);
-	_sound->setChannelPosition(channelIdx, actor->posObj());
-}
-
 void TwinEEngine::processBookOfBu() {
 	_screens->fadeToBlack(_screens->_ptrPal);
 	_screens->loadImage(TwineImage(Resources::HQR_RESS_FILE, 15, 16));
@@ -1587,7 +1577,9 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 			_scene->_sceneHero->_offsetLife = tmp;
 		}
 
-		processActorSamplePosition(a);
+		if (isLBA2()) {
+			_sound->updateActorSamples(a);
+		}
 
 		if (_sceneLoopState != SceneLoopState::Continue) {
 			return _sceneLoopState == SceneLoopState::Finished;

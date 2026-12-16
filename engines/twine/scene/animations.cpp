@@ -925,7 +925,7 @@ void Animations::doAnim(int32 actorIdx) {
 				actor->_beta = angles[index];
 			}
 			if (!_engine->isLBA2Demo1996() && !_engine->_sound->isSamplePlaying(Samples::Lba2Conveyor)) {
-				_engine->_sound->mixSample3D(Samples::Lba2Conveyor, 0x1000, 1, {}, -1, 80 * 255 / 127);
+				_engine->_sound->mixSample(Samples::Lba2Conveyor, 0x1000, 1, 80 * 255 / 127);
 			}
 		}
 	}
