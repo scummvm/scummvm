@@ -167,6 +167,34 @@ const byte kNotebookScenes[4][11] = {
 	{ 195, 255, 187, 191, 255, 189, 255, 255, 199, 255, 184 }
 };
 
+/**
+ * g_autopilotSteps: for each chapter, the scenes the autopilot picks from at
+ * random ({chapter, scene, location})
+ */
+struct AutopilotChoice {
+	byte _chapter;
+	byte _scene;
+	byte _location;
+};
+
+struct AutopilotStep {
+	int _count;
+	AutopilotChoice _choices[9];
+};
+
+const AutopilotStep kAutopilotSteps[10] = {
+	{ 7, { { 0,   0,  0 }, { 0,   9,  1 }, { 0,  16,  2 }, { 0,  24,  3 }, { 0,  32,  4 }, { 0,  38,  5 }, { 0,  46,  6 } } },
+	{ 4, { { 1,   1,  0 }, { 1,  10,  1 }, { 1,  25,  3 }, { 1,  39,  5 } } },
+	{ 4, { { 2,   2,  0 }, { 2,  17,  2 }, { 2,  26,  3 }, { 2,  33,  4 } } },
+	{ 5, { { 3,   3,  0 }, { 3,  11,  1 }, { 3,  27,  3 }, { 3,  40,  5 }, { 3,  47,  6 } } },
+	{ 4, { { 4,  18,  2 }, { 4,  34,  4 }, { 4,  41,  5 }, { 4,  49,  7 } } },
+	{ 5, { { 5,   4,  0 }, { 5,  12,  1 }, { 5,  19,  2 }, { 5,  28,  3 }, { 5,  42,  5 } } },
+	{ 4, { { 6,   5,  0 }, { 6,  20,  2 }, { 6,  29,  3 }, { 6,  35,  4 } } },
+	{ 7, { { 7,   6,  0 }, { 7,  13,  1 }, { 7,  21,  2 }, { 7,  30,  3 }, { 7,  36,  4 }, { 7,  43,  5 }, { 7,  48,  6 } } },
+	{ 7, { { 8,   7,  0 }, { 8,  14,  1 }, { 8,  22,  2 }, { 8,  31,  3 }, { 8,  37,  4 }, { 8,  44,  5 }, { 8,  50,  7 } } },
+	{ 4, { { 9,   8,  0 }, { 9,  15,  1 }, { 9,  23,  2 }, { 9,  45,  5 } } }
+};
+
 /** g_timeScenes: S20_3 ... S20_30 */
 const byte kTimeScenes[10] = { 220, 219, 218, 217, 216, 215, 214, 213, 212, 211 };
 
@@ -223,7 +251,8 @@ enum {
 
 CondorGame::CondorGame(TigerEngine *vm) : Game(vm), _uiMode(kUiTitle), _accuseMode(false), _roomDesc(true),
 		_chapter(0), _location(kStartLocation), _prevLocation(kStartLocation), _hoverCel(0),
-		_clockPlaysScene(true), _clockSeconds(0), _musicTrack(0), _suspect(0) {
+		_clockPlaysScene(true), _clockSeconds(0), _musicTrack(0), _suspect(0),
+		_autopilot(false), _autopilotPending(false), _autopilotStep(0), _autopilotSceneStep(0), _autopilotSceneChoice(0) {
 	memset(_cellFlags, 0, sizeof(_cellFlags));
 	memset(_clues, 0, sizeof(_clues));
 	memcpy(_accuseScenes, kAccuseScenesInit, sizeof(_accuseScenes));
@@ -327,8 +356,8 @@ void CondorGame::showMain() {
 		showSuspects(kStoryTable[_chapter][_location]._suspects);
 
 	playMusic(_vm->_rnd.getRandomNumber(8));
-	// TODO (step 5): not during the autopilot
-	startClock();
+	if (!_autopilot)
+		startClock();
 }
 
 void CondorGame::showLocation(int location) {
@@ -375,7 +404,6 @@ void CondorGame::showLocationState() {
 }
 
 void CondorGame::locationClick(int location) {
-	// TODO (step 5): stop the autopilot
 	if (cancelAccuseMode())
 		return;
 
@@ -446,7 +474,10 @@ void CondorGame::moveMouseToLocation(int location) {
 }
 
 void CondorGame::onTimerExpired() {
-	// TODO (step 5): autopilot step
+	if (_autopilot) {
+		autopilotStep();
+		return;
+	}
 
 	// The clock only runs on the main screen (the notebook stops it)
 	if (_uiMode != kUiMain)
@@ -653,7 +684,6 @@ void CondorGame::playStoryEvent(int event) {
 }
 
 void CondorGame::searchButton() {
-	// TODO (step 5): stop the autopilot
 	if (cancelAccuseMode())
 		return;
 
@@ -696,7 +726,6 @@ void CondorGame::searchButton() {
 }
 
 void CondorGame::timeButton() {
-	// TODO (step 5): stop the autopilot
 	if (cancelAccuseMode())
 		return;
 
@@ -708,7 +737,6 @@ void CondorGame::timeButton() {
 }
 
 void CondorGame::accuseButton() {
-	// TODO (step 5): stop the autopilot
 	if (cancelAccuseMode())
 		return;
 
@@ -720,7 +748,6 @@ void CondorGame::accuseButton() {
 }
 
 void CondorGame::helpButton() {
-	// TODO (step 5): stop the autopilot
 	if (cancelAccuseMode())
 		return;
 
@@ -728,6 +755,49 @@ void CondorGame::helpButton() {
 	freeScreens();
 	playScene(kSceneHelp);
 	showMain();
+}
+
+void CondorGame::stopAutopilot() {
+	_autopilot = false;
+}
+
+void CondorGame::autopilotStep() {
+	_autopilot = true;
+
+	if (_autopilotPending) {
+		// Play the scene chosen 15 seconds ago
+		setWaitCursor();
+		freeScreens();
+		playScene(kAutopilotSteps[_autopilotSceneStep]._choices[_autopilotSceneChoice]._scene);
+		_autopilotPending = false;
+		showMain();
+	} else {
+		// Pick one of this chapter's scenes and go there
+		const AutopilotStep &step = kAutopilotSteps[_autopilotStep];
+		const int choice = _vm->_rnd.getRandomNumber(step._count - 1);
+		if (_uiMode == kUiMain)
+			setLocation(_location);
+		_location = step._choices[choice]._location;
+		_chapter = step._choices[choice]._chapter;
+		if (_uiMode != kUiMain) {
+			setWaitCursor();
+			freeScreens();
+			showMain();
+		} else {
+			showLocationState();
+		}
+
+		_autopilotSceneStep = _autopilotStep;
+		_autopilotSceneChoice = choice;
+		if (++_autopilotStep > 9) {
+			_autopilotStep = 0;
+			_chapter = 0;
+		}
+		_autopilotPending = true;
+	}
+
+	moveMouseToLocation(_location);
+	_vm->startTimer(15 * 1000);
 }
 
 int CondorGame::clueBits(int suspect) const {
@@ -760,7 +830,6 @@ void CondorGame::playMusic(int trackIndex) {
 }
 
 void CondorGame::suspectClick(int suspect, uint16 maskBit) {
-	// TODO (step 5): stop the autopilot
 	_suspect = suspect;
 	if (_accuseMode)
 		accuse(suspect, maskBit);
@@ -842,6 +911,10 @@ void CondorGame::notebookEntry(int entry) {
 }
 
 void CondorGame::onGadgetClick(uint16 id) {
+	// The main screen handlers stop the autopilot; AUTOPILOT itself starts it
+	if (id != kGadgetAutopilot)
+		stopAutopilot();
+
 	if (id >= kGadgetLocation1 && id < kGadgetLocation1 + kLocations) {
 		locationClick(id - kGadgetLocation1);
 		return;
@@ -868,9 +941,12 @@ void CondorGame::onGadgetClick(uint16 id) {
 		_running = false;
 		break;
 
+	case kGadgetAutopilot:
+		autopilotStep();
+		break;
+
 	case kGadgetMainQuit:
-		// TODO (step 5): stop the autopilot
-		if (!cancelAccuseMode())
+			if (!cancelAccuseMode())
 			quitToTitle();
 		break;
 
