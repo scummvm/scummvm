@@ -442,6 +442,9 @@ CAwAniPickable::CAwAniPickable() {
 
 // CAwAniPickable_copyCtor (45B620): the animation is a new one
 CAwAniPickable::CAwAniPickable(const CAwAniPickable &src) : CAwPickable(src) {
+	// CAwAniPickable_copyCtor (47ABA0): the animation is assigned
+	if (g_ngi->_gameVersion >= 200605)
+		_dxAni.assign(src._dxAni);
 }
 
 CAwAniPickable::~CAwAniPickable() {
@@ -475,6 +478,10 @@ int CAwAniPickable::serialize(GameVar *node, int save, int flag) {
 
 // CAwAniPickable_vf8 (45B7B0)
 int CAwAniPickable::update(int ms) {
+	// CAwAniPickable_vf9 (47AD40): a clone of the generator is loaded on its first update
+	if (g_ngi->_gameVersion >= 200605 && _dxAni._movement._phases.empty())
+		load();
+
 	_dxAni.update(ms);
 
 	return CAwPickable::update(ms);

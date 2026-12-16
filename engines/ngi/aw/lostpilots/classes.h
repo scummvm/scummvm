@@ -2972,6 +2972,7 @@ public:
 	int start(int loop);
 	void stop();
 	int setAlpha(float alpha);
+	void assign(const CDxAnimatedObject &src);
 	virtual int serialize(GameVar *node, int save, int flag); // CDxAnimatedObject_vf5 (462250)
 	virtual int update(int ms); // CDxAnimatedObject_vf8 (462360)
 	virtual int load(); // CDxAnimatedObject_vf16 (4622C0)

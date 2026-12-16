@@ -616,6 +616,20 @@ int CDxAnimatedObject::serialize(GameVar *node, int save, int flag) {
 	return _dxAniFlags;
 }
 
+// CDxAnimatedObject_assign (477330)
+void CDxAnimatedObject::assign(const CDxAnimatedObject &src) {
+	_id = src._id;
+	_name = src._name;
+	_flags = src._flags;
+	_field264 = src._field264;
+	_region.setOrigin(src._region.getOrigin());
+	_region._data = src._region._data;
+	_region.updateBounds();
+	_idVis = src._idVis;
+	_shown = src._shown;
+	_dxAniFlags = src._dxAniFlags;
+}
+
 // CDxAnimatedObject_vf16 (4622C0)
 int CDxAnimatedObject::load() {
 	_movement.clearPhases();
