@@ -131,6 +131,27 @@ bool CScene::isHeroAtRest() {
 	return !(pos[0] >= _scroll.left && pos[0] < _scroll.right && pos[1] >= _scroll.top && pos[1] < _scroll.bottom);
 }
 
+// CScene_vf23 (453C10)
+void CScene::setScroll(int x, int y) {
+	offsetRect(&_scroll, x - _scroll.left, y - _scroll.top);
+
+	// guard: the scene has a scroll binder
+	if (_scrollBinders.empty())
+		return;
+
+	CScrollBinder *binder = _scrollBinders[0];
+	const WinRect rect = binder->_region._data.toRect();
+
+	binder->moveBodyTo(_scroll.left - rect.left, _scroll.top - rect.top);
+
+	_scrollPos.x = binder->_region.getOrigin()._x;
+	_scrollPos.y = binder->_region.getOrigin()._y;
+	_scrollPos.z = binder->_region.getOrigin()._z;
+	_prevScrollPos = _scrollPos;
+	_limitX = x;
+	_limitY = y;
+}
+
 // Scene_heroInView (44FDA0)
 void CScene::heroInView() {
 	int pos[2];
@@ -141,6 +162,16 @@ void CScene::heroInView() {
 
 // Scene_findObjectInCell (44B820)
 CGameObject *CScene::findObjectInCell(int x, int y, const char *className, CGameObject *exclude, int mask) {
+	if (g_ngi->_gameVersion >= 200605) {
+		// CScene_findObjectInCell (454300)
+		if (x > _sceneWidth || y > _sceneHeight)
+			return nullptr;
+
+		// guard: the cell of x = width lies behind the grid
+		if (x < 0 || y < 0 || (uint)(x / _cellWidth + _gridColumns * (y / _cellHeight)) >= _grid.size())
+			return nullptr;
+	}
+
 	Cell *cell = _grid[x / _cellWidth + _gridColumns * (y / _cellHeight)];
 	for (uint i = 0; i < cell->_objects.size(); i++) {
 		CGameObject *obj = cell->_objects[i];

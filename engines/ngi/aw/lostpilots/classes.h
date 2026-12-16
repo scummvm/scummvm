@@ -367,6 +367,7 @@ public:
 	virtual int draw(void *screen); // CScene_draw (44A1B0)
 	virtual int load(); // Scene_enter (44E350)
 	virtual int unload(); // Scene_vfn21 (44E3C0)
+	virtual void setScroll(int x, int y); // CScene_vf23 (vladimir 453C10): the scroll rectangle to (x, y)
 
 	// the cell of the object grid (+648): one array of objects
 	struct Cell {

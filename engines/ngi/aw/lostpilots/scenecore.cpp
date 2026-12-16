@@ -703,11 +703,46 @@ void CScene::rebuildGrid() {
 	}
 }
 
+// Scene_insertInGrid (453480): the rectangle is clipped to the scene, false when it is outside
+static bool clipRectToScene(int *rect, int width, int height) {
+	if (rect[0] > 0 && rect[2] < width && rect[1] > 0 && rect[3] < height)
+		return true;
+
+	if (rect[0] <= 0 && rect[2] <= 0)
+		return false;
+
+	if (rect[0] >= width && rect[2] >= width)
+		return false;
+
+	if (rect[1] <= 0 && rect[3] <= 0)
+		return false;
+
+	if (rect[1] >= height && rect[3] >= height)
+		return false;
+
+	if (rect[0] <= 0)
+		rect[0] = 1;
+
+	if (rect[2] >= width)
+		rect[2] = width - 1;
+
+	if (rect[1] <= 0)
+		rect[1] = 1;
+
+	if (rect[3] >= height)
+		rect[3] = height - 1;
+
+	return true;
+}
+
 // Scene_insertInGrid (44AB70): the object goes into every cell its rectangle covers
 bool CScene::insertInGrid(CGameObject *obj) {
 	int rect[4];
 
 	static_cast<CPhysicalObject *>(obj)->getGridRect(rect);
+
+	if (g_ngi->_gameVersion >= 200605 && !clipRectToScene(rect, _sceneWidth, _sceneHeight))
+		return false;
 
 	const int first = _gridColumns * (rect[1] / _cellHeight) + rect[0] / _cellWidth;
 
