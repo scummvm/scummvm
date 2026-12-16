@@ -119,9 +119,7 @@ void GameState::initGameStateVars() {
 	debug(2, "Init game state variables");
 	_engine->_extra->clearExtra();
 
-	for (int32 i = 0; i < OVERLAY_MAX_ENTRIES; i++) {
-		_engine->_redraw->overlayList[i].num = -1;
-	}
+	_engine->_redraw->clearOverlays();
 
 	for (int32 i = 0; i < ARRAYSIZE(_engine->_scene->_listFlagCube); i++) {
 		_engine->_scene->_listFlagCube[i] = 0;

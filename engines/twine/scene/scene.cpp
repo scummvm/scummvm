@@ -541,9 +541,7 @@ void Scene::clearScene() {
 		_listFlagCube[i] = 0;
 	}
 
-	for (int32 i = 0; i < OVERLAY_MAX_ENTRIES; i++) {
-		_engine->_redraw->overlayList[i].num = -1;
-	}
+	_engine->_redraw->clearOverlays();
 
 	_engine->_flagRain = false;
 	_engine->_interface->_animateTexture = false;

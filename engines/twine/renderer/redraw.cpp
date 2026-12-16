@@ -211,7 +211,26 @@ void Redraw::posObjIncrust(OverlayListStruct *ptrdisp, int32 num) {
 	}
 }
 
+void Redraw::clearOverlays() {
+	for (OverlayListStruct &overlay : overlayList) {
+		if (overlay.num != -1 && overlay.type == OverlayType::koFlash && overlay.info) {
+			_engine->setPalette(_engine->_screens->_ptrPal);
+		}
+		overlay.num = -1;
+	}
+}
+
 int32 Redraw::addOverlay(OverlayType type, int16 info0, int16 x, int16 y, int16 info1, OverlayPosType posType, int16 lifeTime) { // InitIncrustDisp
+	if (type == OverlayType::koFlash) {
+		// A repeated strike shares the active palette and must retain its restore flag.
+		for (int i = 0; i < ARRAYSIZE(overlayList); ++i) {
+			OverlayListStruct &overlay = overlayList[i];
+			if (overlay.num != -1 && overlay.type == type) {
+				overlay.timerEnd = _engine->timerRef + _engine->toSeconds(lifeTime);
+				return i;
+			}
+		}
+	}
 	if (type == OverlayType::koSysText) {
 		for (OverlayListStruct &overlay : overlayList) {
 			if (overlay.type == OverlayType::koSysText) {
