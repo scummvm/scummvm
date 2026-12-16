@@ -26,6 +26,10 @@
 
 namespace NGI {
 
+namespace Lostpilots {
+class CGameObject;
+}
+
 namespace Vladimir {
 
 // game_init (41C840): boot is the boot parameter (0 = the menu, 1 to 10 = the level)
@@ -34,6 +38,10 @@ bool load(int boot);
 // the repository wrappers (CDxTexture, CMovement, CStatics, Repository_*): repository.h
 
 // the dialog, hint, controller and command classes, the menu helpers: ui.h
+
+// The hit of a character: Command 17 / 103 to the target through handleMessage; source is the
+// id of the shooter, kind 1 = bullet, 5 = press; returns the target's result (480310)
+int postHit(Lostpilots::CGameObject *target, int hp, int kind, int sourceId, int x, int y, int speedX, int speedY);
 
 } // End of namespace Vladimir
 
