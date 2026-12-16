@@ -581,9 +581,11 @@ public:
 	CInputController _keys;        // +992
 	CNewKeyDialog *_newKeyDialog;  // +1016
 	int _curKey;                   // +1020
+	int _idSndWarn;                // 200605 +1044: m_nIdSndWarn, played for a key that is in use
 
 	CDefineKeysDialog();
 
+	virtual int serialize(GameVar *node, int save, int flag); // CDefineKeysDialog_vf5 (4015B0), 200605
 	virtual int handleMessage(Command *cmd, int parId); // CDefineKeysDialog_vf6 (4017C0)
 	virtual int update(int ms); // CDefineKeysDialog_vf8 (4015F0)
 	virtual int open(int deleteOnClose, CAwDialog *parent); // CDefineKeysDialog_vf22 (4015B0)
@@ -695,6 +697,7 @@ class CAwDlgItem : public CAwPicture {
 public:
 	CAwDialog *_dialog;    // +336
 	uint32 _itemFlags;     // +340: m_dwItemFlags, 1 hot, 2 closes the dialog, 4 closes the chain, 6 both
+	int _idSndHot;         // 200605 +344: m_nIdSndHot, the sound of the item that gets hot
 
 	CAwDlgItem();
 

@@ -57,7 +57,30 @@ int CAwDialog::update(int ms) {
 	if (!_opened)
 		return 0;
 
-	if (_mouseControlled) {
+	if (_mouseControlled && g_ngi->_gameVersion >= 200605) {
+		// CAwDialog_vf9 (44CBE0): only the first item under the cursor gets hot, with its sound
+		bool found = false;
+
+		for (uint i = 0; i < _items.size(); i++) {
+			CAwDlgItem *item = _items[i];
+
+			if (!found && item->isSelectable()) {
+				const WinPoint pos = getCursorPos();
+
+				if (item->hitTest(pos.x, pos.y)) {
+					if (!(item->_itemFlags & kItemHot))
+						sound_playById(item->_idSndHot, 0, 0, -1);
+
+					found = true;
+					item->_itemFlags |= kItemHot;
+
+					continue;
+				}
+			}
+
+			item->_itemFlags &= ~kItemHot;
+		}
+	} else if (_mouseControlled) {
 		for (uint i = 0; i < _items.size(); i++) {
 			CAwDlgItem *item = _items[i];
 			const WinPoint pos = getCursorPos();
@@ -132,10 +155,17 @@ int CAwDialog::handleMessage(Command *cmd, int parId) {
 
 	for (uint i = 0; i < _items.size(); i++) {
 		CAwDlgItem *item = _items[i];
-		const WinPoint pos = getCursorPos();
 
-		if (!item->hitTest(pos.x, pos.y))
-			continue;
+		if (g_ngi->_gameVersion >= 200605) {
+			// CAwDialog_vf7 (44CD80): the item that update made hot
+			if (!(item->_itemFlags & kItemHot))
+				continue;
+		} else {
+			const WinPoint pos = getCursorPos();
+
+			if (!item->hitTest(pos.x, pos.y))
+				continue;
+		}
 
 		if (cmd->_cmd == kCmdMessage) {
 			if (cmd->_messageNum == kMsgLButtonDown) {
@@ -260,7 +290,7 @@ int CAwDialog::linkItems() {
 	return _items.size();
 }
 // AwDlgItem: the items have no constructor of their own (CreateObject 445A90)
-CAwDlgItem::CAwDlgItem() : _dialog(nullptr), _itemFlags(0) {
+CAwDlgItem::CAwDlgItem() : _dialog(nullptr), _itemFlags(0), _idSndHot(0) {
 }
 
 // AwDlgItem_serialize (445B70)
@@ -274,6 +304,10 @@ int CAwDlgItem::serialize(GameVar *node, int save, int flag) {
 	}
 
 	_itemFlags = node->getAttrAsInt("dwItemFlags");
+
+	// CAwDlgItem_vf5 (44DF20)
+	if (g_ngi->_gameVersion >= 200605)
+		Serializable_int(node, 0, "m_nIdSndHot", _idSndHot);
 
 	return _itemFlags;
 }
@@ -736,6 +770,10 @@ int CAwDialog::serialize(GameVar *node, int save, int flag) {
 
 	_mouseControlled = node->getAttrAsInt("bMouseControlled");
 
+	// CAwDialog_vf5 (44D260)
+	if (g_ngi->_gameVersion >= 200605)
+		Serializable_string(node, 0, "m_sIntroAviName", _introAvi);
+
 	if (flag) {
 		GameVar *size = node->getChildByAttrString("sName", "csSceneSize");
 
@@ -1185,10 +1223,23 @@ static const int kKeyButtonY[12] = { 44, 87, 129, 171, 212, 253, 296, 338, 380, 
 static const int kDefaultKeys[12] = { 37, 39, 38, 40, 17, 32, 18, 9, 16, 73, 121, 13 };
 
 // CDefineKeysDialog_ctor (4014B0)
-CDefineKeysDialog::CDefineKeysDialog() : _newKeyDialog(nullptr), _curKey(-1) {
+CDefineKeysDialog::CDefineKeysDialog() : _newKeyDialog(nullptr), _curKey(-1), _idSndWarn(0) {
 	loadKeys();
 
 	createButtons();
+}
+
+// CDefineKeysDialog_vf5 (4015B0), 200605
+int CDefineKeysDialog::serialize(GameVar *node, int save, int flag) {
+	const int result = CAwDialog::serialize(node, save, flag);
+
+	if (g_ngi->_gameVersion >= 200605 && !save) {
+		Serializable_int(node, 0, "m_nIdSndWarn", _idSndWarn);
+
+		return _idSndWarn;
+	}
+
+	return result;
 }
 
 // CDefineKeysDialog_loadKeys (401C40)
@@ -1277,13 +1328,23 @@ int CDefineKeysDialog::update(int ms) {
 
 			delete _keys._keys[_curKey];
 			_keys._keys[_curKey] = key;
+
+			// 200605 (401660)
+			if (g_ngi->_gameVersion >= 200605)
+				_newKeyDialog->close(0);
 		} else if (_keys._keys[_curKey]->_key != _newKeyDialog->_result && _curKey != 12) {
+			// 200605 (401660): the warning sound and a wider box
+			const bool wide = g_ngi->_gameVersion >= 200605;
+
+			if (wide)
+				sound_playById(_idSndWarn, 0, 0, -1);
+
 			_newKeyDialog->_result = _keys._keys[_curKey]->_key;
 
 			const Common::String text = Common::String::format("\xca\xeb\xe0\xe2\xe8\xf8\xe0 %s \xf3\xe6\xe5 \xe8\xf1\xef\xee\xeb\xfc\xe7\xf3\xe5\xf2\xf1\xff",
 					_keys.getKeyName(found).c_str());
 
-			messageBox(text, 400, 200, this);
+			messageBox(text, wide ? 460 : 400, 200, this);
 		}
 	}
 
