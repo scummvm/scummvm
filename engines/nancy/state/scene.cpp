@@ -2421,7 +2421,13 @@ void Scene::loadScriptedScene(bool fromSaveFile) {
 	_viewport.setViewTransform(_streams.getViewTransform(SceneStreamManager::getMainStreamName()));
 
 	if (hasBackground) {
-		_viewport.loadVideo(_sceneState.summary.videoFile, _sceneState.currentScene.frameID, 0, kPanNone, kLargeVideoFormat);
+		// A frame the background doesn't have is ignored. Nancy22 scene 2917 goes
+		// back to the frame a scene before it left in its variables, so it asks
+		// for frame 5 of scene 2903, which has one.
+		_viewport.loadVideo(_sceneState.summary.videoFile, 0, 0, kPanNone, kLargeVideoFormat);
+		if (_sceneState.currentScene.frameID != 0 && _sceneState.currentScene.frameID < _viewport.getFrameCount()) {
+			_viewport.setFrame(_sceneState.currentScene.frameID);
+		}
 	}
 
 	// Turning around in a scene is up to its summary
