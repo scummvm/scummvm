@@ -171,6 +171,8 @@ public:
 
 	void setRenderText(const Common::String &text);
 
+	void clearOverlays();
+
 	// InitIncrustDisp
 	int32 addOverlay(OverlayType type, int16 info0, int16 x, int16 y, int16 info1, OverlayPosType posType, int16 lifeTime);
 	void posObjIncrust(OverlayListStruct *ptrdisp, int32 num); // lba2
