@@ -84,7 +84,6 @@ private:
 
 // name, the base of the C++ class, size, CreateObject, the base of the original
 #define STAND_INS(X) \
-	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
 	X(CKryvzha, CCharacter, 2016, 0x413560, "CCharacter") \
 	X(CLoc5Bear, CCharacter, 2120, 0x416D60, "CPecheneg") \
@@ -94,7 +93,6 @@ private:
 	X(CLoc9Kryvzha, CCharacter, 2072, 0x416650, "CLoc8Kryvzha") \
 	X(CPechenegKurya, CCharacter, 2152, 0x40B170, "CWalkerPecheneg") \
 	X(CRandomNumberDebugger, CVisibleObject, 608, 0x419590, "CVisibleObject") \
-	X(CRessurectFire, CAnimatedObject, 328, 0x4133F0, "CAnimatedObject") \
 
 
 #define STAND_IN_FACTORY(Name, Base, Size, Addr, BaseName) \
@@ -171,6 +169,8 @@ void registerClasses() {
 	g_classTable[count++] = kAwMovingKillerClass;
 	g_classTable[count++] = kArmageddonClass;
 	g_classTable[count++] = kCloudClass;
+	g_classTable[count++] = kEvilTeleportControllerClass;
+	g_classTable[count++] = kRessurectFireClass;
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;

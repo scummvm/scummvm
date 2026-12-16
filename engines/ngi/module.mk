@@ -421,6 +421,7 @@ MODULE_OBJS = \
 	aw/vladimir/spawner.o \
 	aw/vladimir/standins_hero.o \
 	aw/vladimir/start.o \
+	aw/vladimir/teleport.o \
 	aw/vladimir/zcontroller.o \
 	debugger/frametimes.o \
 	debugger/loaddump.o \
