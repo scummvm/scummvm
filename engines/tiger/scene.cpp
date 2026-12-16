@@ -52,8 +52,11 @@ ScenePlayer::~ScenePlayer() {
 }
 
 void ScenePlayer::reset() {
-	for (uint i = 0; i < _objects.size(); ++i)
+	for (uint i = 0; i < _objects.size(); ++i) {
+		if (_vm->_gfx && _objects[i]->getMagic() == kMagicCel)
+			_vm->_gfx->forgetCel(*(Cel *)_objects[i]);
 		delete _objects[i];
+	}
 	_objects.clear();
 	_code.clear();
 	_pc = 0;
@@ -179,7 +182,11 @@ bool ScenePlayer::execute(uint32 op) {
 		break;
 
 	case kOpCelFree: {
+		// Freeing a cel also drops the screen saved under it, without restoring it
 		const uint32 slot = pop();
+		Cel *cel = getSlot(slot);
+		if (cel)
+			_vm->_gfx->forgetCel(*cel);
 		if (slot < kNumSlots)
 			_slots[slot] = nullptr;
 		break;
@@ -207,7 +214,24 @@ bool ScenePlayer::execute(uint32 op) {
 		pop();
 		break;
 
-	case kOpShowCelSave:
+	case kOpShowCelSave: {
+		// rtfop10: pop slot, then the transition id, which is ignored (always a plain draw).
+		// api_celShowSaveBg saves the screen under the cel, then draws it. A cel that
+		// is already shown is left alone. The slot keeps its cel for op 0x11.
+		const uint32 slot = pop();
+		pop();
+		Cel *cel = getSlot(slot);
+
+		debugC(2, kDebugScript, "ShowCelSave slot %d%s", slot, cel ? "" : " (empty slot)");
+
+		flushPendingClut();
+		if (cel && !_vm->_gfx->hasSavedArea(*cel)) {
+			hidePointer();
+			_vm->_gfx->showCel(*cel, kTransitionDraw);
+		}
+		break;
+	}
+
 	case kOpShowCel:
 	case kOpShowCelKeep: {
 		// rtfop12_showCel / rtfop1F_showCelAlt: pop slot, then transition id
@@ -236,10 +260,13 @@ bool ScenePlayer::execute(uint32 op) {
 	}
 
 	case kOpHideCel: {
-		// rtfop11: api_celHide then free.
-		// TODO: restore the background saved by op 0x10 (not used by the scenes checked so far)
+		// rtfop11: pop slot, then the transition id (ignored). api_celHide puts back the
+		// screen saved by op 0x10, then the cel is freed.
 		const uint32 slot = pop();
 		pop();
+		Cel *cel = getSlot(slot);
+		if (cel)
+			_vm->_gfx->hideCel(*cel);
 		if (slot < kNumSlots)
 			_slots[slot] = nullptr;
 		break;
