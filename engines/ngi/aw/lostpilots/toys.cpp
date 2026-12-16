@@ -440,7 +440,10 @@ int CDestructableObject::update(int ms) {
 
 	if (_destroyed) {
 		if (hasMovement()) {
-			if (g_destructFrame != 0 && _curFrame >= g_destructFrame)
+			// CDestructableObject_update (4921D0) reads the frame of the movement itself
+			const int frame = g_ngi->_gameVersion >= 200605 ? getCurPhaseIndex() : _curFrame;
+
+			if (g_destructFrame != 0 && frame >= g_destructFrame)
 				_flags &= ~kFlagSolid;
 		} else {
 			removeFromProject();
