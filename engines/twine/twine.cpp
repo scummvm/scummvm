@@ -1491,12 +1491,18 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 		}
 	}
 
-	_stepFalling = _realFalling.getRealValueFromTime(timerRef);
-	if (!_stepFalling) {
-		_stepFalling = 1;
+	if (isLBA2() && !isLBA2Demo1996()) {
+		// PERSO.CPP: GetDeltaMove(&RealFalling) at -2560 units per second.
+		_fallingFraction -= 2560 * timerTick();
+		_stepFalling = _fallingFraction / 1000;
+		_fallingFraction %= 1000;
+	} else {
+		_stepFalling = _realFalling.getRealValueFromTime(timerRef);
+		if (!_stepFalling) {
+			_stepFalling = 1;
+		}
+		_movements->initRealValue(LBAAngles::ANGLE_0, -LBAAngles::ANGLE_90, LBAAngles::ANGLE_1, &_realFalling);
 	}
-
-	_movements->initRealValue(LBAAngles::ANGLE_0, -LBAAngles::ANGLE_90, LBAAngles::ANGLE_1, &_realFalling);
 	_cameraZone = false;
 
 	_scene->processEnvironmentSound();
@@ -1724,7 +1730,11 @@ bool TwinEEngine::runGameEngine() { // mainLoopInteration
 bool TwinEEngine::mainLoop() {
 	_redraw->_firstTime = true;
 	_screens->_flagFade = true;
-	_movements->initRealValue(LBAAngles::ANGLE_0, -LBAAngles::ANGLE_90, LBAAngles::ANGLE_1, &_realFalling);
+	if (isLBA2() && !isLBA2Demo1996()) {
+		_fallingFraction = 500;
+	} else {
+		_movements->initRealValue(LBAAngles::ANGLE_0, -LBAAngles::ANGLE_90, LBAAngles::ANGLE_1, &_realFalling);
+	}
 
 	while (_sceneLoopState == SceneLoopState::Continue) {
 		if (runGameEngine()) {

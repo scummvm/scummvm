@@ -1223,7 +1223,7 @@ void Animations::doAnim(int32 actorIdx) {
 					processActor.y = (collision->_collision.y + 1) * SIZE_BRICK_Y;
 					collision->checkObjCol(actorIdx);
 				} else {
-					if (!actor->_workFlags.bIsRotationByAnim) {
+					if (lba2 ? !actor->_workFlags.bANIM_MASTER_GRAVITY : !actor->_workFlags.bIsRotationByAnim) {
 						debugC(1, TwinE::kDebugCollision, "Actor %d is falling", actorIdx);
 						const bool newFall = !actor->_workFlags.bIsFalling;
 						actor->_workFlags.bIsFalling = 1;

@@ -220,6 +220,7 @@ private:
 	int32 _saveFreezedTime = 0;
 	int32 _mouseCursorState = 0;
 	RealValue _realFalling; // mainLoopVar1
+	int32 _fallingFraction = 500;
 	PauseToken _pauseToken;
 	TwineGameType _gameType;
 	EngineState _state = EngineState::Menu;
