@@ -29,6 +29,7 @@
 #include "ngi/ngi.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/scene.h"
+#include "ngi/aw/lostpilots/framework.h"
 #include "ngi/debugger/dt-archives-data.h"
 #include "ngi/debugger/dt-internal.h"
 
@@ -133,6 +134,15 @@ Common::String displayName(const Common::String &name) {
 int currentSceneId() {
 	if (!g_ngi)
 		return -1;
+
+	// lostpilots: the pack %08i.nl belongs to the repository of the scene, not to
+	// g_ngi->_currentScene
+	if (g_ngi->_game->hasRepositoryScenes()) {
+		Lostpilots::CProject *project = Lostpilots::getProject();
+		const int id = project && project->_currentRepo ? project->_currentRepo->getId() : 0;
+
+		return id ? id : -1;
+	}
 
 	return g_ngi->_currentScene ? g_ngi->_currentScene->_sceneId : -1;
 }
