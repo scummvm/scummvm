@@ -84,7 +84,6 @@ private:
 
 // name, the base of the C++ class, size, CreateObject, the base of the original
 #define STAND_INS(X) \
-	X(CArmageddon, CDxAnimatedObject, 464, 0x41A330, "CDxAnimatedObject") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
 	X(CKryvzha, CCharacter, 2016, 0x413560, "CCharacter") \
@@ -170,6 +169,7 @@ void registerClasses() {
 	g_classTable[count++] = kStatusPanelClass;
 	g_classTable[count++] = kAwInvBonusClass;
 	g_classTable[count++] = kAwMovingKillerClass;
+	g_classTable[count++] = kArmageddonClass;
 	g_classTable[count++] = kCloudClass;
 
 	g_extraClassInfos = g_classTable;

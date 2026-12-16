@@ -173,6 +173,9 @@ int CHeroKnyazVladimir_getBonusValue(Lostpilots::CHeroBase *hero, int idBonus);
 int CHeroKnyazVladimir_getLives(Lostpilots::CHeroBase *hero);
 int CHeroKnyazVladimir_getMaxLives(Lostpilots::CHeroBase *hero);
 
+// a POINT member in both directions: saved as a node, read when the node is there (armageddon.cpp)
+void Serializable_point(GameVar *node, int save, const char *member, Lostpilots::WinPoint &point);
+
 } // End of namespace Vladimir
 
 } // End of namespace NGI
