@@ -21,6 +21,7 @@
 
 #include "common/algorithm.h"
 #include "common/archive.h"
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/hashmap.h"
 #include "common/system.h"
@@ -667,7 +668,7 @@ void collectContactItems(GraphicsState *state, Common::Array<ContactItem> &items
 		item.selectIndex = i;
 		item.own = entry.ownPalette ? &entry.palette : nullptr;
 		item.member = entry.member;
-		item.label = toUtf8(entry.label);
+		item.label = toUtf8(entry.member) + "  " + toUtf8(entry.label);
 		item.key = Common::String::format("s|%d|%s|%d", entry.sceneId, entry.member.c_str(), (int)i);
 
 		item.sceneId = entry.sceneId;
@@ -1059,7 +1060,96 @@ void initGraphics() {
 	_state->_graphics = new GraphicsState();
 }
 
+namespace {
+
+// --start-movie=gfxui=1: the window opens by itself and goes through a few states (a smoke test of
+// the UI code in a headless run)
+void uiSmokeStep(GraphicsState *state) {
+	static int frame = 0;
+	static int enabled = -1;
+
+	if (enabled < 0)
+		enabled = ConfMan.hasKey("start_movie") && ConfMan.get("start_movie").contains("gfxui=1") ? 1 : 0;
+
+	if (!enabled)
+		return;
+
+	frame++;
+
+	if (frame == 3) {
+		_state->_showGraphics = true;
+		refreshArchives(state);
+
+		for (uint i = 0; i < state->archives.size(); i++) {
+			if (state->archives[i].hasSuffixIgnoreCase(".nl")) {
+				selectArchiveIndex(state, i);
+
+				if (!state->shown.empty())
+					break;
+			}
+		}
+
+		debug("DT graphics ui archive %s shown=%u", state->archive ? state->archive->name.c_str() : "-", state->shown.size());
+	} else if (frame == 6 && !state->shown.empty()) {
+		state->selected = state->shown[state->shown.size() / 2];
+		loadArchiveSelection(state);
+
+		debug("DT graphics ui picture %s valid=%d", state->shownMember.c_str(), state->havePicture);
+	} else if (frame == 9) {
+		state->viewMode = kViewAlpha;
+		state->viewDirty = true;
+		state->zoom = 4.0f;
+	} else if (frame == 12) {
+		state->viewMode = kViewMask;
+		state->viewDirty = true;
+		state->zoom = 0.0f;
+	} else if (frame == 15) {
+		state->contactSheet = true;
+	} else if (frame == 30) {
+		debug("DT graphics ui thumbnails=%u images=%u", state->thumbCount, state->images.size());
+
+		state->contactSheet = false;
+		state->source = kFromScene;
+		state->sceneSources = gfxSceneSources();
+
+		// the first source that has a scene
+		for (uint i = 0; i < state->sceneSources.size(); i++) {
+			int id;
+			uint count;
+
+			if (gfxSceneSignature(id, count, i)) {
+				state->sceneSource = i;
+				refreshScene(state);
+
+				break;
+			}
+		}
+	} else if (frame == 33 && state->haveScene && !state->scene.entries.empty()) {
+		state->sceneSelected = state->scene.entries.size() / 2;
+		loadSceneSelection(state);
+
+		debug("DT graphics ui scene picture %s valid=%d", state->shownMember.c_str(), state->havePicture);
+	} else if (frame == 36) {
+		stepPicture(state, 1);
+		state->contactSheet = true;
+	} else if (frame == 45 && state->archive && !state->archive->pictures.empty()) {
+		// the call of the Archives window
+		graphicsOpen(Common::Path(state->archive->name), state->archive->members[state->archive->pictures.back()].name);
+
+		debug("DT graphics ui open %s/%s valid=%d", state->shownArchive.c_str(), state->shownMember.c_str(), state->havePicture);
+	} else if (frame == 50) {
+		debug("DT graphics ui thumbnails=%u images=%u", state->thumbCount, state->images.size());
+		debug("DT graphics ui done");
+
+		g_ngi->quitGame();
+	}
+}
+
+} // End of anonymous namespace
+
 void showGraphics() {
+	uiSmokeStep(_state->_graphics);
+
 	if (!_state->_showGraphics)
 		return;
 
@@ -1196,6 +1286,8 @@ void logPicture(const Common::String &prefix, const GfxPicture &picture, const C
 
 void testArchives(int wanted) {
 	const Common::Array<Common::String> names = gfxListArchives();
+	// --start-movie=gfxall=1 decodes every picture of every archive (and logs only the failures)
+	const bool everything = ConfMan.hasKey("start_movie") && ConfMan.get("start_movie").contains("gfxall=1");
 	int done = 0;
 	uint nl = 0;
 	uint bitmaps = 0;
@@ -1239,7 +1331,7 @@ void testArchives(int wanted) {
 
 		palettes += archive->palettes.size();
 
-		if (archive->pictures.empty() || done >= wanted)
+		if (archive->pictures.empty() || (done >= wanted && !everything))
 			continue;
 
 		done++;
@@ -1251,7 +1343,7 @@ void testArchives(int wanted) {
 		uint failed = 0;
 
 		// the first archives are decoded whole, the others only their first pictures
-		const uint limit = done <= 2 ? archive->pictures.size() : MIN<uint>(3, archive->pictures.size());
+		const uint limit = done <= 2 || everything ? archive->pictures.size() : MIN<uint>(3, archive->pictures.size());
 
 		for (uint k = 0; k < limit; k++) {
 			const GfxMember &member = archive->members[archive->pictures[k]];
@@ -1261,7 +1353,7 @@ void testArchives(int wanted) {
 			if (gfxLoadPicture(archive->name, member.name, nullptr, GfxPaletteChoice(), picture, error)) {
 				ok++;
 
-				if (k < 3 || (done > 2))
+				if (!everything && (k < 3 || done > 2))
 					logPicture(archive->name + "/" + member.name, picture, member.name);
 			} else {
 				failed++;
