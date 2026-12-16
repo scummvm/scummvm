@@ -40,6 +40,26 @@ void CCounter_setProgress(CAnimatedObject *counter, float progress) {
 	}
 }
 
+// CAttackDescription slot 9 (36)
+void CAttackDescription_vf9(CSerializable *description) {
+	static bool warned = false;
+
+	if (!warned) {
+		warned = true;
+		warning("STUB/untested: CAttackDescription slot 9");
+	}
+}
+
+// CAttackDescription slot 10 (40)
+void CAttackDescription_vf10(CSerializable *description) {
+	static bool warned = false;
+
+	if (!warned) {
+		warned = true;
+		warning("STUB/untested: CAttackDescription slot 10");
+	}
+}
+
 } // End of namespace Vladimir
 
 } // End of namespace NGI

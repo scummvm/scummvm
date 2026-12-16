@@ -27,6 +27,8 @@
 #include "ngi/aw/vladimir/kids.h"
 #include "ngi/aw/vladimir/hero.h"
 #include "ngi/aw/vladimir/pecheneg.h"
+#include "ngi/aw/vladimir/generators.h"
+#include "ngi/aw/vladimir/hud.h"
 #include "ngi/aw/vladimir/polygon.h"
 #include "ngi/aw/vladimir/spawner.h"
 #include "ngi/aw/vladimir/ui.h"
@@ -82,12 +84,10 @@ private:
 	X(CArmageddon, CDxAnimatedObject, 464, 0x41A330, "CDxAnimatedObject") \
 	X(CAwInvBonus, CAwInvItem, 728, 0x47B450, "CAwInvItem") \
 	X(CAwMovingKiller, CAwCylinderKiller, 512, 0x487650, "CAwCylinderKiller") \
-	X(CAwStrip, CVisibleObject, 296, 0x469710, "CVisibleObject") \
 	X(CBonus, CSerializable, 40, 0x49C6F0, "CSerializable") \
 	X(CBonusGenDescriptor, CStaticGameObject, 120, 0x49C940, "CObjGenDescriptor") \
 	X(CBonusGenerator, CVisibleObject, 1232, 0x49CF80, "CObjectGenerator") \
 	X(CCloud, CFloatingPlatform, 560, 0x4169D0, "CFloatingPlatform") \
-	X(CCounter, CAnimatedObject, 664, 0x478620, "CAnimatedObject") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
 	X(CKryvzha, CCharacter, 2016, 0x413560, "CCharacter") \
@@ -96,8 +96,6 @@ private:
 	X(CLoc5BearProtected, CCharacter, 2752, 0x417D60, "CLoc5Bear") \
 	X(CLoc8Kryvzha, CCharacter, 2056, 0x415FA0, "CKryvzha") \
 	X(CLoc9Kryvzha, CCharacter, 2072, 0x416650, "CLoc8Kryvzha") \
-	X(CMultyNumber, CAnimatedObject, 368, 0x478CF0, "CAnimatedObject") \
-	X(CNumber, CAnimatedObject, 344, 0x478A40, "CAnimatedObject") \
 	X(CObjGenDescriptor, CStaticGameObject, 92, 0x49A590, "CStaticGameObject") \
 	X(CObjectGenerator, CVisibleObject, 1072, 0x49AA50, "CVisibleObject") \
 	X(CPechenegKurya, CCharacter, 2152, 0x40B170, "CWalkerPecheneg") \
@@ -128,7 +126,7 @@ static const ClassInfo g_classInfosScene[] = {
 	STAND_INS(STAND_IN_ROW)
 };
 
-static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount + 1 + kHeroClassCount + kPechenegClassCount];
+static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount + kPathBulletClassCount + kAttackClassCount + 1 + kHeroClassCount + kPechenegClassCount + kGeneratorClassCount];
 
 // CVladimirScene registers itself with the name of the table
 const ClassInfo *CVladimirScene::getRuntimeClass() const {
@@ -166,6 +164,10 @@ void registerClasses() {
 	g_classTable[count++] = kHeroKnyazVladimirClass;
 	g_classTable[count++] = kHKVHelperDataClass;
 	g_classTable[count++] = kImmortalPicClass;
+	g_classTable[count++] = kAwStripClass;
+	g_classTable[count++] = kCounterClass;
+	g_classTable[count++] = kNumberClass;
+	g_classTable[count++] = kMultyNumberClass;
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;
