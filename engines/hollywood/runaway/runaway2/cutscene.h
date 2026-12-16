@@ -36,6 +36,7 @@ public:
 	~Cutscene();
 
 	bool skipped() const { return _skipped; }
+	bool playMovie(const char *clip);
 	bool logos();
 	bool intro(uint entry);
 	bool chat(uint scene);

@@ -34,6 +34,18 @@
 		ADGF_UNSTABLE,
 		GUIO1(GUIO_NOMIDI)
 	},
+	// Spanish DVD release by FX Interactive.
+	{
+		"runaway2",
+		"DVD",
+		AD_ENTRY3s("RESOURCE.003", "6382097ff0792b4010aed005cfbc8699", 4509274,
+			"RESOURCE.A05", "af06ab7059f8d6434fadaeea311ead56", 6302010,
+			"RESOURCE.A10", "04ea3630283d0a4f41b4810250262fb6", 30244717),
+		Common::ES_ESP,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GUIO_NOMIDI)
+	},
 
 	{
 		"runaway2",

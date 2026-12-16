@@ -29,11 +29,13 @@ namespace Hollywood {
 namespace Runaway2 {
 
 bool RunawayEngine::Cutscene::logos() {
-	if (!openMovie("I02.001") || !play(1, 170))
+	// The FX DVD has a shorter publisher logo and ends with the studio animation.
+	const bool spanish = _vm._strings.language() == Common::ES_ESP;
+	if (!openMovie("I02.001") || !play(1, spanish ? 123 : 170))
 		return false;
 	wait(500);
 	_movie.close();
-	// The studio logo between the two movies consists of three packed animations.
+	// The studio logo consists of three packed animations.
 	Common::File file;
 	RoomGraphic logo[3];
 	if (!file.open("RESOURCE.000"))
@@ -70,7 +72,7 @@ bool RunawayEngine::Cutscene::logos() {
 	_audio.playMenuSample(146, Audio::Mixer::kSFXSoundType, _effect, 153);
 	wait(750);
 	_ambient.stop();
-	return openMovie("I03.001") && play(1, 96);
+	return spanish || playMovie("I03.001");
 }
 
 bool RunawayEngine::Cutscene::intro(uint entry) {

@@ -1,0 +1,2531 @@
+# Runaway 2: The Dream of the Turtle - Spanish interface and object names.
+# Original FX Interactive DVD labels and ScummVM interface messages.
+# This file is distributed under the same license as the ScummVM package.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: Runaway 2\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# Menus and chapter selection.
+
+msgid "ADJUST AUDIO VOLUME"
+msgstr "AJUSTAR EL VOLUMEN DEL AUDIO"
+
+msgid "ARE YOU SURE?"
+msgstr "¿ESTÁS SEGURO?"
+
+msgid "CHOOSE GAME TO ERASE"
+msgstr "ELIGE PARTIDA A BORRAR"
+
+msgid "CHOOSE GAME TO LOAD"
+msgstr "ELIGE LA PARTIDA A CARGAR"
+
+msgid "CLOSE RUNAWAY"
+msgstr "ABANDONAR RUNAWAY 2"
+
+msgid "CONTINUE PLAYING"
+msgstr "CONTINUAR PARTIDA"
+
+msgid "COULD NOT ERASE THE GAME"
+msgstr "NO SE HA PODIDO BORRAR LA PARTIDA"
+
+msgid "COULD NOT LOAD THE GAME"
+msgstr "NO SE HA PODIDO CARGAR LA PARTIDA"
+
+msgid "COULD NOT LOAD THE PRESENTATION"
+msgstr "NO SE HA PODIDO CARGAR LA PRESENTACIÓN"
+
+msgid "COULD NOT SAVE THE GAME"
+msgstr "NO SE HA PODIDO GUARDAR LA PARTIDA"
+
+msgid "CURRENT CONFIGURATION SAVED"
+msgstr "CONFIGURACIÓN ACTUAL DE OPCIONES GUARDADA"
+
+msgid "DEFAULT CONFIGURATION RESTORED"
+msgstr "CONFIGURACIÓN INICIAL DE OPCIONES RESTABLECIDA"
+
+#. Keyboard shortcut for erasing a save.
+msgid "E"
+msgstr "B"
+
+msgid "ENTER DESCRIPTION:"
+msgstr "INTRODUCE UNA DESCRIPCIÓN:"
+
+msgid "ERASE"
+msgstr "BORRAR"
+
+msgid "ERASE A GAME YOU HAVE SAVED"
+msgstr "BORRAR UN JUEGO SALVADO"
+
+msgid "ERASE GAME"
+msgstr "BORRAR PARTIDA"
+
+msgid "EXIT"
+msgstr "SALIR"
+
+msgid "GAME SAVED"
+msgstr "PARTIDA GUARDADA"
+
+msgid "INVENTORY"
+msgstr "ABRIR INVENTARIO"
+
+msgid "LOAD"
+msgstr "CARGAR"
+
+msgid "LOAD A GAME YOU HAVE SAVED"
+msgstr "CARGAR UNA PARTIDA GUARDADA"
+
+msgid "MALA ISLAND, THE MORNING AFTER"
+msgstr "ISLA MALA, A LA MAÑANA SIGUIENTE"
+
+msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE VOLUME"
+msgstr "MUEVE EL RATÓN A IZQUIERDA Y DERECHA PARA AJUSTAR EL VOLUMEN"
+
+msgid "NEW SAVED GAME"
+msgstr "NUEVA PARTIDA GUARDADA"
+
+msgid "NO"
+msgstr "NO"
+
+msgid "NO GAMES HAVE BEEN SAVED"
+msgstr "NO EXISTEN PARTIDAS GUARDADAS"
+
+msgid "OPTIONS"
+msgstr "ABRIR PANEL DE OPCIONES"
+
+msgid "OVERWRITE THIS GAME"
+msgstr "SOBRESCRIBIR ESTA PARTIDA"
+
+msgid "PLAY"
+msgstr "JUGAR"
+
+msgid "PLAY CHAPTER %d"
+msgstr "JUGAR EL CAPÍTULO %d"
+
+msgid "PLAY RUNAWAY FROM THE VERY BEGINNING"
+msgstr "JUGAR RUNAWAY 2 DESDE EL PRINCIPIO"
+
+msgid "PREVIOUSLY ON RUNAWAY"
+msgstr "RESUMEN DE RUNAWAY 1"
+
+msgid "RESTORE DEFAULT CONFIGURATION"
+msgstr "RESTABLECER LA CONFIGURACIÓN INICIAL DE OPCIONES"
+
+msgid "SAVE"
+msgstr "GUARDAR"
+
+msgid "SAVE CURRENT CONFIGURATION"
+msgstr "GUARDAR LA CONFIGURACIÓN ACTUAL DE OPCIONES"
+
+msgid "SAVE CURRENT GAME OF RUNAWAY"
+msgstr "GUARDAR PARTIDA CON EL ESTADO ACTUAL DE RUNAWAY 2"
+
+msgid "SELECT A SAVE SLOT"
+msgstr "ELIGE DÓNDE GUARDAR LA PARTIDA"
+
+msgid "SHOW CREDITS"
+msgstr "MOSTRAR LOS CRÉDITOS DE RUNAWAY 2"
+
+msgid "TURN BRIAN ANTIALIAS OFF (SLOW COMPUTERS)"
+msgstr "DESACTIVAR SUAVIZADO DE BRIAN (ORDENADORES LENTOS)"
+
+msgid "TURN BRIAN ANTIALIAS ON (FAST COMPUTERS)"
+msgstr "ACTIVAR SUAVIZADO DE BRIAN (ORDENADORES RÁPIDOS)"
+
+msgid "TURN MUSIC OFF"
+msgstr "DESACTIVAR MÚSICA"
+
+msgid "TURN MUSIC ON"
+msgstr "ACTIVAR MÚSICA"
+
+msgid "TURN SUBTITLES OFF"
+msgstr "DESACTIVAR SUBTÍTULOS PARA LAS VOCES"
+
+msgid "TURN SUBTITLES ON"
+msgstr "ACTIVAR SUBTÍTULOS PARA LAS VOCES"
+
+#. Keyboard shortcut for exiting the game.
+msgid "X"
+msgstr "S"
+
+msgid "YES"
+msgstr "SÍ"
+
+msgid "YOU MAY NOT SAVE ANY MORE GAMES."
+msgstr "NO PUEDES GUARDAR MÁS PARTIDAS."
+
+msgid "antialiasing Brian OFF"
+msgstr "suavizado de Brian DESACTIVADO"
+
+msgid "antialiasing Brian ON"
+msgstr "suavizado de Brian ACTIVADO"
+
+msgid "credits"
+msgstr "créditos"
+
+msgid "default configuration"
+msgstr "configuración inicial"
+
+msgid "high quality audio OFF"
+msgstr "audio en alta calidad DESACTIVADO"
+
+msgid "high quality audio ON"
+msgstr "audio en alta calidad ACTIVADO"
+
+msgid "high quality video OFF"
+msgstr "vídeo en alta calidad DESACTIVADO"
+
+msgid "high quality video ON"
+msgstr "vídeo en alta calidad ACTIVADO"
+
+msgid "music OFF"
+msgstr "música DESACTIVADA"
+
+msgid "music ON"
+msgstr "música ACTIVADA"
+
+msgid "previously"
+msgstr "runaway 1"
+
+msgid "save configuration"
+msgstr "guardar configuración"
+
+msgid "subtitles OFF"
+msgstr "subtítulos DESACTIVADOS"
+
+msgid "subtitles ON"
+msgstr "subtítulos ACTIVADOS"
+
+msgid "volume"
+msgstr "volumen"
+
+# Inventory, objects and actions. In item combinations, # is the selected item and @ is the target.
+
+msgid "ABORIGINAL PHOTOGRAPHER"
+msgstr "FOTÓGRAFO ABORIGEN"
+
+msgid "ACTIVATE #"
+msgstr "ACCIONAR #"
+
+msgid "ADELINA"
+msgstr "ADELINA"
+
+msgid "ADJACENT PLATFORM"
+msgstr "PLATAFORMA CONTIGUA"
+
+msgid "ADJACENT ROOM"
+msgstr "SALA ADYACENTE"
+
+msgid "ADMIRE MADEMOISELLE CAMILLE'S SKILL WITH THE QUILL AND INKWELL"
+msgstr "ADMIRAR EL GARBO QUE MADEMOISELLE CAMILLE SE DA CON PLUMA Y TINTERO"
+
+msgid "AMOEBA CHART"
+msgstr "ESQUEMA AMEBA"
+
+msgid "ANEMOMETER"
+msgstr "ANEMÓMETRO"
+
+msgid "ANTENNA"
+msgstr "ANTENA"
+
+msgid "ANTI-SLIPPAGE SPRAY"
+msgstr "SPRAY ANTIDESLIZANTE"
+
+msgid "AOLANI"
+msgstr "AOLANI"
+
+msgid "AOLANI'S PERCH"
+msgstr "PERCHA DE AOLANI"
+
+msgid "ARCHAIC BOWLING ALLEY"
+msgstr "BOLERA ARCAICA"
+
+msgid "AREA WHERE THE LEMUR WAS"
+msgstr "ZONA DONDE ESTABA EL LÉMUR"
+
+msgid "ARM"
+msgstr "BRAZO"
+
+msgid "ASHTRAY"
+msgstr "CENICERO"
+
+msgid "ASK @ FOR GROG"
+msgstr "PEDIR GROG A @"
+
+msgid "AXE"
+msgstr "HACHA"
+
+msgid "BACK EXIT"
+msgstr "SALIDA DEL FONDO"
+
+msgid "BACK SIDE OF PANEL"
+msgstr "DETRÁS DEL PANEL"
+
+msgid "BACKPACK"
+msgstr "MOCHILA"
+
+msgid "BAG OF PLASTIC TIES"
+msgstr "BOLSA DE BRIDAS"
+
+msgid "BAG OF SAND"
+msgstr "SACO DE ARENA"
+
+msgid "BALCONY"
+msgstr "TERRAZA DE POPA"
+
+msgid "BALL"
+msgstr "BOLA"
+
+msgid "BAR OF SOAP"
+msgstr "PASTILLA DE JABÓN"
+
+msgid "BARREL"
+msgstr "BARRIL"
+
+msgid "BARRELS"
+msgstr "BARRILES"
+
+msgid "BASEMENT"
+msgstr "SÓTANO"
+
+msgid "BASEMENT DOORS"
+msgstr "PUERTAS DEL SÓTANO"
+
+msgid "BASEMENT ENTRANCE"
+msgstr "ENTRADA AL SÓTANO"
+
+msgid "BASEMENT EXIT"
+msgstr "SALIDA DEL SÓTANO"
+
+msgid "BEACH"
+msgstr "PLAYA"
+
+msgid "BEAR"
+msgstr "OSO"
+
+msgid "BEAR CLAW"
+msgstr "GARRA DE OSO"
+
+msgid "BEAR CLAWS"
+msgstr "GARRAS DE OSO"
+
+msgid "BEAR-STYLE FISHING DEVICE"
+msgstr "ARTILUGIO DE PESCA ESTILO OSO"
+
+msgid "BED"
+msgstr "CAMA"
+
+msgid "BEER BOTTLE"
+msgstr "BOTELLA DE CERVEZA"
+
+msgid "BEHEADED MOOSE"
+msgstr "ALCE DECAPITADO"
+
+msgid "BENCH"
+msgstr "BANCO"
+
+msgid "BIG BOTTLE"
+msgstr "BOTELLÓN"
+
+msgid "BILLBOARD"
+msgstr "CARTEL"
+
+msgid "BINOCULARS"
+msgstr "PRISMÁTICOS"
+
+msgid "BLACK HOLE"
+msgstr "AGUJERO NEGRO"
+
+msgid "BLEACH"
+msgstr "LEJÍA"
+
+msgid "BLOCK THE LEVER USING GINA'S #"
+msgstr "BLOQUEAR LA PALANCA CON LA # DE GINA"
+
+msgid "BLOW #"
+msgstr "SOPLAR #"
+
+msgid "BOARD"
+msgstr "TABLÓN"
+
+msgid "BOARD FROM WINDOW SILL"
+msgstr "MADERO"
+
+msgid "BOARDS"
+msgstr "TABLONES"
+
+msgid "BOGUS LEG"
+msgstr "PRÓTESIS"
+
+msgid "BONG"
+msgstr "CACHIMBA"
+
+msgid "BOOK"
+msgstr "LIBRO"
+
+msgid "BOOK OF SPELLS"
+msgstr "MANUAL PARA HECHICEROS"
+
+msgid "BOOKS"
+msgstr "LIBROS"
+
+msgid "BOOTS"
+msgstr "BOTAS"
+
+msgid "BORROW THE #"
+msgstr "TOMAR PRESTADO EL #"
+
+msgid "BOTTLE"
+msgstr "FRASCO"
+
+msgid "BOTTLE OF STENCHAZOL"
+msgstr "BOTE DE STENCHAZOL"
+
+msgid "BOTTLE OF WHISKEY"
+msgstr "BOTELLA DE WHISKY"
+
+msgid "BOTTLES"
+msgstr "FRASCOS"
+
+msgid "BOX"
+msgstr "CAJA"
+
+msgid "BOXES"
+msgstr "CAJAS"
+
+msgid "BRANCH"
+msgstr "RAMA"
+
+msgid "BRIDGE"
+msgstr "PUENTE"
+
+msgid "BRIEFCASE"
+msgstr "MALETÍN"
+
+msgid "BROOM"
+msgstr "CEPILLO DE RAÍZ"
+
+msgid "BUCKET"
+msgstr "CUBO"
+
+msgid "BUCKING BRONCO"
+msgstr "TORO MECÁNICO"
+
+msgid "BUNK BED"
+msgstr "LITERA"
+
+msgid "BUTTER"
+msgstr "MANTEQUILLA"
+
+msgid "CABIN"
+msgstr "CAMAROTE"
+
+msgid "CABINET"
+msgstr "ARMARIO"
+
+msgid "CABLE"
+msgstr "CABLE"
+
+msgid "CALL THE SOLDIER"
+msgstr "LLAMAR AL SOLDADO"
+
+msgid "CAMERA"
+msgstr "CÁMARA"
+
+msgid "CAMILLE"
+msgstr "CAMILLE"
+
+msgid "CANDLE"
+msgstr "VELA"
+
+msgid "CANTEEN"
+msgstr "CANTIMPLORA"
+
+msgid "CAPOTE THE PUPPY"
+msgstr "PERRITO CAPOTE"
+
+msgid "CARGO HOLD"
+msgstr "BODEGA 2"
+
+msgid "CARVE NAME INTO BENCH USING KNIFE"
+msgstr "GRABAR NOMBRE EN EL BANCO CON EL CUCHILLO"
+
+msgid "CASK"
+msgstr "BARRIL"
+
+msgid "CATCH SOME RAYS"
+msgstr "TOMAR EL SOL"
+
+msgid "CEILING LEVERS"
+msgstr "PALANCAS SUPERIORES"
+
+msgid "CELL PHONE"
+msgstr "TELÉFONO MÓVIL"
+
+msgid "CENTRAL GLOVE COMPARTMENT"
+msgstr "GUANTERA CENTRAL"
+
+msgid "CEREMONIAL BASIN"
+msgstr "PILA CEREMONIAL"
+
+msgid "CERTIFICATE FOR PIRATES OF LOW MORAL STANDING"
+msgstr "CERTIFICADO DE PIRATA DE BAJÍSIMA MORAL"
+
+msgid "CHAINSAW"
+msgstr "MOTOSIERRA"
+
+msgid "CHAIR"
+msgstr "SILLA"
+
+msgid "CHALK"
+msgstr "TIZA"
+
+msgid "CHALK MOULD"
+msgstr "MOLDE PARA TIZAS"
+
+msgid "CHALKBOARD"
+msgstr "PIZARRA"
+
+msgid "CHECK #"
+msgstr "EXAMINAR #"
+
+msgid "CHESS BOARD TABLE"
+msgstr "MESA DE AJEDREZ"
+
+msgid "CIGAR HOLDER"
+msgstr "FUNDA DE PURO"
+
+msgid "CIGAR HOLDER WITH SAP"
+msgstr "FUNDA DE PURO CON RESINA"
+
+msgid "CIGAR HOLDER WITH TALCUM POWDER"
+msgstr "FUNDA DE PURO CON POLVOS DE TALCO"
+
+msgid "CIRCUIT-BREAKER PANEL"
+msgstr "CUADRO DE LUCES"
+
+msgid "CLIMB #"
+msgstr "SUBIR POR #"
+
+msgid "CLIMB DOWN #"
+msgstr "BAJAR POR #"
+
+msgid "CLIMB ONTO #"
+msgstr "SUBIR A #"
+
+msgid "CLIMB ONTO THE #"
+msgstr "SUBIR AL #"
+
+msgid "CLIMB ONTO TREE TRUNK"
+msgstr "SUBIR AL TRONCO"
+
+msgid "CLIMB TO THE EARRING"
+msgstr "ESCALAR HASTA EL PENDIENTE"
+
+msgid "CLIMB TO THE LEDGE"
+msgstr "SUBIR A LA CORNISA"
+
+msgid "CLIMB TO THE TREETOP"
+msgstr "TREPAR HASTA LA COPA DEL ÁRBOL"
+
+msgid "CLIMB UP THE #"
+msgstr "TREPAR A LA #"
+
+msgid "CLOSE #"
+msgstr "CERRAR #"
+
+msgid "CLOSE FRONT HATCH OF THE HYDROPLANE"
+msgstr "CERRAR COMPUERTA DELANTERA DEL HIDROAVIÓN"
+
+msgid "CLOSE HATCH"
+msgstr "CERRAR COMPUERTA"
+
+msgid "CLOSE THE DOOR"
+msgstr "CERRAR LA PUERTA"
+
+msgid "CO-PILOT'S CONTROLS"
+msgstr "MANDO DEL COPILOTO"
+
+msgid "CO-PILOT'S GLOVE COMPARTMENT"
+msgstr "GUANTERA DEL COPILOTO"
+
+msgid "COIN SLOT"
+msgstr "RANURA"
+
+msgid "COLISEUM"
+msgstr "COLISEO"
+
+msgid "COMMAND POST"
+msgstr "PUENTE DE MANDO"
+
+msgid "COMPARTMENT"
+msgstr "COMPARTIMENTO"
+
+msgid "COMPUTER"
+msgstr "ORDENADOR"
+
+msgid "COMPUTER EQUIPMENT"
+msgstr "EQUIPO INFORMÁTICO"
+
+msgid "CONTAINER"
+msgstr "CONTENEDOR"
+
+msgid "CONTROL PANEL"
+msgstr "PANEL DE MANDOS"
+
+msgid "CONTROLS"
+msgstr "MANDOS"
+
+msgid "COOKING UTENSILS"
+msgstr "UTENSILIOS DE COCINA"
+
+msgid "CORRIDOR"
+msgstr "CORREDOR"
+
+msgid "CRASHED HYDRO-PLANE"
+msgstr "HIDROAVIÓN ESTRELLADO"
+
+msgid "CRATE"
+msgstr "CAJA"
+
+msgid "CROSS #"
+msgstr "CRUZAR #"
+
+msgid "CROSS BRIDGE"
+msgstr "CRUZAR PUENTE"
+
+msgid "CROSS THE @ WITH THE # ON"
+msgstr "CRUZAR EL @ CON LAS # PUESTAS"
+
+msgid "CUP"
+msgstr "TAZA"
+
+msgid "CUT @ WITH #"
+msgstr "CORTAR @ CON #"
+
+msgid "CUT BRANCH"
+msgstr "RAMA RECORTADA"
+
+msgid "CUT MOOSE HEAD WITH #"
+msgstr "CORTAR CABEZA DE ALCE CON #"
+
+msgid "CYLINDRICAL TUBE"
+msgstr "TUBO CILÍNDRICO"
+
+msgid "DAGGER"
+msgstr "DAGA"
+
+msgid "DEAN"
+msgstr "DEAN"
+
+msgid "DECK"
+msgstr "CUBIERTA"
+
+msgid "DEMON DOG"
+msgstr "PERRO DEMONIO"
+
+msgid "DESECRATE GRAVES"
+msgstr "PROFANAR TUMBAS"
+
+msgid "DESECRATE THE GRAVE OF KAI'S GRANDFATHER"
+msgstr "PROFANAR TUMBA DEL ABUELO DE KAI"
+
+msgid "DESTROY #"
+msgstr "DESTROZAR #"
+
+msgid "DISMANTLE NEUTRANTONITE DETECTOR"
+msgstr "DESMONTAR DETECTOR DE NEUTRANTONITOS"
+
+msgid "DIVING GOGGLES"
+msgstr "GAFAS DE BUCEO"
+
+msgid "DIVING SUIT"
+msgstr "BUZO"
+
+msgid "DIVING TUBE"
+msgstr "TUBO DE BUCEO"
+
+msgid "DIVING TUBES"
+msgstr "TUBOS DE BUCEO"
+
+msgid "DOCTORED CAMERA"
+msgstr "CÁMARA TRUCADA"
+
+msgid "DOCTORED PHOTO"
+msgstr "FOTOGRAFÍA TRUCADA"
+
+msgid "DOOR"
+msgstr "PUERTA"
+
+msgid "DOOR TO PILOT'S CABIN"
+msgstr "PUERTA DE LA CABINA"
+
+msgid "DOOR-BLOCKING BROOM"
+msgstr "CEPILLO BLOQUEAPUERTAS"
+
+msgid "DOORBELL"
+msgstr "TIMBRE"
+
+msgid "DOORMAT"
+msgstr "ALFOMBRILLA"
+
+msgid "DOORMAT WITH ROLL OF TAPE ON TOP"
+msgstr "ALFOMBRILLA CON ROLLO DE CINTA ENCIMA"
+
+msgid "DOWNHILL"
+msgstr "COLINA ABAJO"
+
+msgid "DRAWERS"
+msgstr "CAJONES"
+
+msgid "DRESS"
+msgstr "VESTIDO"
+
+msgid "DUCT TAPE"
+msgstr "CINTA AMERICANA"
+
+msgid "DUMMY WITH CAMERA"
+msgstr "MUNECO CON CÁMARA"
+
+msgid "DUNGEON DOOR"
+msgstr "PUERTA DEL CALABOZO"
+
+msgid "EAR"
+msgstr "OREJA"
+
+msgid "EARRING"
+msgstr "PENDIENTE"
+
+msgid "ELECTRO-MAGNET"
+msgstr "ELECTROIMÁN"
+
+msgid "ELECTRO-MAGNETS"
+msgstr "ELECTROIMANES"
+
+msgid "ELEVATOR"
+msgstr "ASCENSOR"
+
+msgid "ELVIS TOY"
+msgstr "MUÑECO"
+
+msgid "EMPTY JUG AND JUG WITH SAND"
+msgstr "ÁNFORA VACÍA Y ÁNFORA CON ARENA"
+
+msgid "EMPTY WINE JUGS"
+msgstr "ÁNFORAS VACÍAS"
+
+msgid "END OF THE BEACH"
+msgstr "FINAL DE LA PLAYA"
+
+msgid "END OF THE BRIDGE"
+msgstr "EXTREMO DEL PUENTE"
+
+msgid "END OF THE CABLE"
+msgstr "EXTREMO DEL CABLE"
+
+msgid "END OF THE JUNGLE"
+msgstr "FINAL DE LA JUNGLA"
+
+msgid "ENGINE"
+msgstr "MOTOR"
+
+msgid "ENTER #"
+msgstr "ENTRAR AL #"
+
+msgid "ENTER CABIN"
+msgstr "ENTRAR EN EL CAMAROTE"
+
+msgid "ENTER PASSWORD"
+msgstr "INTRODUCIR CONTRASEÑA"
+
+msgid "ENTER THE CABIN"
+msgstr "ENTRAR AL CAMAROTE"
+
+msgid "ENTER THE COLISEUM"
+msgstr "ENTRAR EN EL COLISEO"
+
+msgid "ENTER THE PILOT'S CABIN"
+msgstr "ENTRAR EN LA CABINA"
+
+msgid "ENVIRONMENTALISTS' CABIN"
+msgstr "CABAÑA DE ECOLOGISTAS"
+
+msgid "ETHNICALLY INSPIRED SWORDS"
+msgstr "ESPADAS DE INSPIRACIÓN ÉTNICA"
+
+msgid "EXIT THE PILOT'S CABIN"
+msgstr "SALIR DE LA CABINA"
+
+msgid "EXIT THE TREASURE HOLD"
+msgstr "SALIR DE LA BODEGA"
+
+msgid "EYE"
+msgstr "OJO"
+
+msgid "FALLEN TREE"
+msgstr "ÁRBOL CAÍDO"
+
+msgid "FAT-HEADED STATUE"
+msgstr "ESTATUA CABEZONA"
+
+msgid "FEATHERED FLEABAG"
+msgstr "PERRO EMPLUMADO"
+
+msgid "FIRE EXTINGUISHER"
+msgstr "EXTINTOR"
+
+msgid "FIRE HYDRANT"
+msgstr "BOCA CONTRAINCENDIOS"
+
+msgid "FIREPLACE"
+msgstr "CHIMENEA"
+
+msgid "FIREWOOD"
+msgstr "LEÑA"
+
+msgid "FIREWOOD SHOVEL"
+msgstr "PALA PARA LA LEÑA"
+
+msgid "FISH WITH #"
+msgstr "PESCAR CON #"
+
+msgid "FLAG"
+msgstr "BANDERA"
+
+msgid "FORCE OPEN COMPARTMENT"
+msgstr "FORZAR COMPARTIMENTO"
+
+msgid "FORCE THE SHACKLES"
+msgstr "FORZAR GRILLETES"
+
+msgid "FROZEN RIVER"
+msgstr "RÍO HELADO"
+
+msgid "FRYING PAN"
+msgstr "SARTÉN"
+
+msgid "FUNNEL"
+msgstr "EMBUDO"
+
+msgid "FUSES"
+msgstr "FUSIBLES"
+
+msgid "GALLERY"
+msgstr "GALERÍA"
+
+msgid "GARDENING SUPPLIES"
+msgstr "UTENSILIOS DE JARDINERÍA"
+
+msgid "GAS TANK"
+msgstr "BIDÓN"
+
+msgid "GATE"
+msgstr "PUERTA"
+
+msgid "GENERATOR"
+msgstr "GENERADOR"
+
+msgid "GET #"
+msgstr "COGER #"
+
+msgid "GET ANOTHER DIVING TUBE"
+msgstr "COGER OTRO TUBO DE BUCEO"
+
+msgid "GET CAPOTE THE PUPPY"
+msgstr "COGER PERRITO CAPOTE"
+
+msgid "GET CLOSER TO THE OPENING"
+msgstr "ACERCARSE MÁS A LA ABERTURA"
+
+msgid "GET DIVING SUIT"
+msgstr "COGER BUZO"
+
+msgid "GET GLOVES"
+msgstr "COGER GUANTES"
+
+msgid "GET INTO THE HYDROPLANE"
+msgstr "ENTRAR EN EL HIDROAVIÓN"
+
+msgid "GET MORE TOOLS"
+msgstr "COGER MÁS HERRAMIENTAS"
+
+msgid "GET OTTO'S GOGGLES"
+msgstr "COGER GAFAS DE OTTO"
+
+msgid "GET OUT OF THE HYDROPLANE"
+msgstr "SALIR DEL HIDROAVION"
+
+msgid "GET PAINTING"
+msgstr "COGER CUADRO"
+
+msgid "GET SHACKLES"
+msgstr "COGER GRILLETES"
+
+msgid "GET SIGN"
+msgstr "COGER CARTEL"
+
+msgid "GET SPIDER"
+msgstr "COGER ARANA"
+
+msgid "GET TANK"
+msgstr "COGER TANQUE"
+
+msgid "GET UNIFORM"
+msgstr "COGER UNIFORME"
+
+msgid "GIANT TIKI"
+msgstr "TIKI GIGANTE"
+
+msgid "GIVE # TO @"
+msgstr "DAR # A @"
+
+msgid "GIVE # TO TARANTULA"
+msgstr "DAR # A TARÁNTULA"
+
+msgid "GIVE # TO WAZOWSKI"
+msgstr "DAR # A WAZOWSKI"
+
+msgid "GIVE @ TO #"
+msgstr "DAR @ A #"
+
+msgid "GIVE SPIDER TO TARANTULA"
+msgstr "DAR ARAÑA A TARÁNTULA"
+
+msgid "GIVE UP"
+msgstr "DESISTIR"
+
+msgid "GLASS CASE KEY"
+msgstr "LLAVE DE LAS VITRINAS"
+
+msgid "GLASS FLASK"
+msgstr "TARRO DE VIDRIO"
+
+msgid "GLOBE"
+msgstr "GLOBO TERRÁQUEO"
+
+msgid "GLOVE"
+msgstr "GUANTE"
+
+msgid "GLOVE COMPARTMENT"
+msgstr "GUANTERA"
+
+msgid "GO BACK"
+msgstr "VOLVER"
+
+msgid "GO DOWN"
+msgstr "BAJAR"
+
+msgid "GO DOWN IN THE ELEVATOR"
+msgstr "BAJAR EN EL ASCENSOR"
+
+msgid "GO DOWN STAIRS"
+msgstr "BAJAR ESCALERAS"
+
+msgid "GO DOWN THE STAIRS"
+msgstr "BAJAR ESCALERAS"
+
+msgid "GO DOWN TO THE #"
+msgstr "DESCENDER HASTA #"
+
+msgid "GO DOWN TO THE DINGHY"
+msgstr "DESCENDER HASTA EL BOTE"
+
+msgid "GO DOWN TO THE QUICKSAND AREA"
+msgstr "BAJAR A LA ZONA DE LAS ARENAS MOVEDIZAS"
+
+msgid "GO DOWNHILL"
+msgstr "IR COLINA ABAJO"
+
+msgid "GO INTO PASSAGEWAY"
+msgstr "SALIR AL PASILLO"
+
+msgid "GO INTO THE SHELTER"
+msgstr "ENTRAR EN EL REFUGIO"
+
+msgid "GO OUT ONTO THE DECK"
+msgstr "SALIR A CUBIERTA"
+
+msgid "GO OUTSIDE"
+msgstr "SALIR AL EXTERIOR"
+
+msgid "GO THROUGH #"
+msgstr "ATRAVESAR #"
+
+msgid "GO THROUGH DOOR"
+msgstr "ATRAVESAR PUERTA"
+
+msgid "GO THROUGH HATCHES"
+msgstr "ENTRAR POR LAS ESCOTILLAS"
+
+msgid "GO TO #"
+msgstr "IR A #"
+
+msgid "GO TO THE #"
+msgstr "IR A #"
+
+msgid "GO TO THE CARGO AREA"
+msgstr "IR A LA BODEGA"
+
+msgid "GO TO THE DUNGEON"
+msgstr "IR AL CALABOZO"
+
+msgid "GO TO THE HYDROPLANE AREA"
+msgstr "IR HASTA LA ZONA DEL HIDROAVIÓN"
+
+msgid "GO TO THE QUICKSAND AREA"
+msgstr "IR HASTA LA ZONA DE LAS ARENAS MOVEDIZAS"
+
+msgid "GO TO THE SEA-LOCK ROOM"
+msgstr "IR A LA SALA DE INMERSIÓN"
+
+msgid "GO TO THE TREASURE HOLD"
+msgstr "IR A BODEGA DEL TESORO"
+
+msgid "GO TOWARDS #"
+msgstr "IR HACIA #"
+
+msgid "GO TOWARDS THIS PART OF THE JUNGLE"
+msgstr "AVANZAR HACIA ESA ZONA DE LA JUNGLA"
+
+msgid "GO UP #"
+msgstr "SUBIR POR #"
+
+msgid "GO UP IN THE ELEVATOR"
+msgstr "SUBIR EN EL ASCENSOR"
+
+msgid "GO UP LADDER"
+msgstr "SUBIR ESCALERA"
+
+msgid "GO UP STAIRS"
+msgstr "SUBIR ESCALERAS"
+
+msgid "GO UP THE STAIRS"
+msgstr "SUBIR ESCALERAS"
+
+msgid "GOGGLES"
+msgstr "GAFAS"
+
+msgid "GOLDEN ENVY OF THE SEVEN SEAS"
+msgstr "DORADA ENVIDIA DE LOS SIETE MARES"
+
+msgid "GOLDEN IDOL"
+msgstr "ÍDOLO DE ORO"
+
+msgid "GORGE"
+msgstr "DESFILADERO"
+
+msgid "GPS"
+msgstr "GPS"
+
+msgid "GRAB FLOATING OBJECT FROM THE QUICKSAND"
+msgstr "COGER OBJETO FLOTANDO EN LAS ARENAS MOVEDIZAS"
+
+msgid "GRAB SOMETHING FROM THE BOXES"
+msgstr "COGER ALGO DE LAS CAJAS"
+
+msgid "GRAVE OF KAI'S GRANDFATHER"
+msgstr "TUMBA DEL ABUELO DE KAI"
+
+msgid "GRAVES"
+msgstr "TUMBAS"
+
+msgid "GUINNESS WORLD RECORD FOR LARGEST TREASURE EVER"
+msgstr "RÉCORD GUINESS AL MAYOR TESORO DE LA HISTORIA"
+
+msgid "GUITAR"
+msgstr "GUITARRA"
+
+msgid "GUY WHO RESEMBLES A MONK"
+msgstr "TIPO CON PINTA DE MONJE"
+
+msgid "HAIR CLIP"
+msgstr "PINZA DE PELO"
+
+msgid "HALF-FULL BAG OF SAND"
+msgstr "BOLSA DE ARENA"
+
+msgid "HALLWAY"
+msgstr "PASILLO"
+
+msgid "HAMMER"
+msgstr "MARTILLO"
+
+msgid "HAMMOCK"
+msgstr "HAMACA"
+
+msgid "HAT"
+msgstr "SOMBRERO"
+
+msgid "HATCH"
+msgstr "COMPUERTAS"
+
+msgid "HATCH LEVER"
+msgstr "PALANCA DE COMPUERTA"
+
+msgid "HATCH-OPENING BUTTON"
+msgstr "BOTÓN DE APERTURA DE COMPUERTAS"
+
+msgid "HATCHES"
+msgstr "COMPUERTAS"
+
+msgid "HATCHES ON DECK"
+msgstr "COMPUERTAS DE CUBIERTA"
+
+msgid "HAWAIIAN BAR"
+msgstr "BAR HAWAIANO"
+
+msgid "HAWAIIAN PHOTO SOUVENIR"
+msgstr "FOTO-SOUVENIR HAWAIIANO"
+
+msgid "HEAD"
+msgstr "CABEZA"
+
+msgid "HEATER"
+msgstr "ESTUFA"
+
+msgid "HELMET"
+msgstr "CASCO"
+
+msgid "HIGHWAY"
+msgstr "CARRETERA"
+
+msgid "HIT @ WITH #"
+msgstr "GOLPEAR A @ CON #"
+
+msgid "HOCKEY STICK"
+msgstr "PALO DE HOCKEY"
+
+msgid "HOLE"
+msgstr "AGUJERO"
+
+msgid "HOOD"
+msgstr "CAPÓ"
+
+msgid "HOSE"
+msgstr "VITRINA"
+
+msgid "HOURGLASS"
+msgstr "RELOJ DE ARENA"
+
+msgid "HUGE TREASURE"
+msgstr "INMENSO TESORO"
+
+msgid "HUMMER"
+msgstr "HUMMER"
+
+msgid "HUSKY HOUND"
+msgstr "PERRO TONEL"
+
+msgid "HUSKY HOUND'S OFFICE"
+msgstr "DESPACHO DE PERRO TONEL"
+
+msgid "HUT"
+msgstr "CHOZA"
+
+msgid "HYDROPLANE WING"
+msgstr "ALA DEL HIDROAVIÓN"
+
+msgid "INCALCULABLE RICHES"
+msgstr "RIQUEZAS INCALCULABLES"
+
+msgid "INSIDE OF THE HYDROPLANE"
+msgstr "INTERIOR DEL HIDROAVIÓN"
+
+msgid "INSPECT #"
+msgstr "INSPECCIONAR #"
+
+msgid "INSTRUCTIONS"
+msgstr "INSTRUCCIONES"
+
+msgid "INTERCOM"
+msgstr "INTERFONO"
+
+msgid "INVITE @ TO SOME GROG"
+msgstr "INVITAR A GROG A @"
+
+msgid "ITEMS THROWN ONTO THE FLOOR"
+msgstr "COSAS TIRADAS POR EL SUELO"
+
+msgid "JAPANESE ARMOR"
+msgstr "ARMADURA NIPONA"
+
+msgid "JOSHUA"
+msgstr "JOSHUA"
+
+msgid "JUNGLE"
+msgstr "JUNGLA"
+
+msgid "KAI"
+msgstr "KAI"
+
+msgid "KATANAS"
+msgstr "CATANAS"
+
+msgid "KEEP # IN THE @"
+msgstr "GUARDAR # EN EL @"
+
+msgid "KEYS"
+msgstr "LLAVES"
+
+msgid "KICK THE HEAD"
+msgstr "PATEAR CABEZA"
+
+msgid "KITCHEN CABINET"
+msgstr "APARADOR"
+
+msgid "KNIFE"
+msgstr "CUCHILLO"
+
+msgid "KOALA"
+msgstr "KOALA"
+
+msgid "LADDER"
+msgstr "ESCALERA"
+
+msgid "LAKE"
+msgstr "LAGO"
+
+msgid "LAMP"
+msgstr "LÁMPARA"
+
+msgid "LARGE BALL OF STONE"
+msgstr "BOLÓN DE PIEDRA"
+
+msgid "LATHER UP DEMON DOG"
+msgstr "ENJABONAR A PERRO DEMONIO"
+
+msgid "LEATHER BAG"
+msgstr "ZURRÓN"
+
+msgid "LEAVE"
+msgstr "SALIR"
+
+msgid "LEAVE DECK"
+msgstr "SALIR DE CUBIERTA"
+
+msgid "LEAVE THE JUNGLE"
+msgstr "SALIR DE LA JUNGLA"
+
+msgid "LEAVE THE SHELTER"
+msgstr "SALIR DEL REFUGIO"
+
+msgid "LEDGE"
+msgstr "CORNISA"
+
+msgid "LEFTOVER SUSHI"
+msgstr "RESTOS DE SUSHI"
+
+msgid "LEGS"
+msgstr "PIERNAS"
+
+msgid "LENGTHENED MAGNIFYING GLASS"
+msgstr "LUPA ALARGADA"
+
+msgid "LEVER"
+msgstr "PALANCA"
+
+msgid "LIE DOWN IN THE HAMMOCK"
+msgstr "TUMBARSE EN LA HAMACA"
+
+msgid "LIFE PRESERVER"
+msgstr "SALVAVIDAS"
+
+msgid "LIFT TANK"
+msgstr "LEVANTAR TANQUE"
+
+msgid "LITTLE DEMON"
+msgstr "LITTLE DEMON"
+
+msgid "LOAD SHOOTING DEVICE INSPIRED BY DRAGON"
+msgstr "CARGAR INGENIO DISPARADOR DE DRACONIANA INSPIRACIÓN"
+
+msgid "LOKELANI"
+msgstr "LOKELANI"
+
+msgid "LOOK AT #"
+msgstr "MIRAR #"
+
+msgid "LOOK AT @ THROUGH #"
+msgstr "MIRAR @ A TRAVÉS DE #"
+
+msgid "LOOK AT @ WITH THE #"
+msgstr "MIRAR @ CON LOS #"
+
+msgid "LOOK AT CROWN"
+msgstr "MIRAR CORONA"
+
+msgid "LOOK AT EAR-HORN"
+msgstr "MIRAR TROMPETILLA"
+
+msgid "LOOK AT FLOATING OBJECT IN QUICKSAND"
+msgstr "MIRAR OBJETO FLOTANDO EN LAS ARENAS MOVEDIZAS"
+
+msgid "LOOK AT GLOVES"
+msgstr "MIRAR GUANTES"
+
+msgid "LOOK AT OTTO'S GOGGLES"
+msgstr "MIRAR GAFAS DE OTTO"
+
+msgid "LOOK AT PASSENGER CABIN"
+msgstr "MIRAR ZONA DE CARGA DEL HIDROAVIÓN"
+
+msgid "LOOK AT POINT A"
+msgstr "MIRAR PUNTO A"
+
+msgid "LOOK AT POINT B"
+msgstr "MIRAR PUNTO B"
+
+msgid "LOOK AT POULTRY GOD"
+msgstr "MIRAR DIOS DE LAS AVES"
+
+msgid "LOOK AT SPIDERS"
+msgstr "MIRAR ARAÑAS"
+
+msgid "LOOK AT THE JUNGLE"
+msgstr "MIRAR HACIA LA JUNGLA"
+
+msgid "LOOK AT UNIFORM"
+msgstr "MIRAR UNIFORME"
+
+msgid "LOOK DOWN"
+msgstr "MIRAR HACIA ABAJO"
+
+msgid "LOOK HIGHER UP"
+msgstr "MIRAR MÁS HACIA ARRIBA"
+
+msgid "LOOK INSIDE #"
+msgstr "MIRAR DENTRO DE #"
+
+msgid "LOOK INSIDE OF HATCH"
+msgstr "MIRAR INTERIOR DE LA COMPUERTA"
+
+msgid "LOOK INSIDE THE COMPARTMENT"
+msgstr "MIRAR INTERIOR DEL COMPARTIMENTO"
+
+msgid "LOOK LOWER DOWN"
+msgstr "MIRAR MÁS HACIA ABAJO"
+
+msgid "LOOK THROUGH #"
+msgstr "MIRAR A TRAVÉS DE #"
+
+msgid "LOOK TOWARDS THE GALLERY"
+msgstr "MIRAR HACIA LA GALERÍA"
+
+msgid "MACABRE THRONE"
+msgstr "TRONO MACABRO"
+
+msgid "MADEMOISELLE CAMILLE"
+msgstr "MADEMOISELLE CAMILLE"
+
+msgid "MAGNIFYING GLASS"
+msgstr "LUPA"
+
+msgid "MAGNIFYING GLASS STUCK INTO THE GROUND"
+msgstr "LUPA CLAVADA EN EL SUELO"
+
+msgid "MAKE A HOLE IN THE ICE"
+msgstr "HACER UN AGUJERO EN EL HIELO"
+
+msgid "MAKE ANOTHER HOLE IN THE ICE"
+msgstr "HACER OTRO AGUJERO EN EL HIELO"
+
+msgid "MAKE THE TRADE AGAIN"
+msgstr "DAR EL CAMBIAZO DE NUEVO"
+
+msgid "MAKESHIFT HOSE"
+msgstr "MANGUERA IMPROVISADA"
+
+msgid "MALANTUNEZ'S PENSION PLAN"
+msgstr "PLAN DE PENSIONES DE MALANTÚNEZ"
+
+msgid "MALANTUNEZ'S SWORD"
+msgstr "ESPADA DE MALANTÚNEZ"
+
+msgid "MANATEE"
+msgstr "MANATÍ"
+
+msgid "MAPS"
+msgstr "MAPAS"
+
+msgid "MARBLE CARRYING CASE"
+msgstr "FUNDA PORTA-CANICAS"
+
+msgid "MARKER PEN"
+msgstr "ROTULADOR"
+
+msgid "METAL DETECTOR"
+msgstr "DETECTOR DE METALES"
+
+msgid "MILITARY CAMP"
+msgstr "CAMPAMENTO MILITAR"
+
+msgid "MILITARY CAR"
+msgstr "COCHE MILITAR"
+
+msgid "MILITARY VEHICLES"
+msgstr "VEHÍCULOS MILITARES"
+
+msgid "MING© SPITTOON"
+msgstr "ESCUPIDERA MING©"
+
+msgid "MINI-SUB"
+msgstr "MINI-SUB"
+
+msgid "MONITOR"
+msgstr "MONITOR"
+
+msgid "MONK-LIKE INDIVIDUAL"
+msgstr "ESPECIE DE MONJE"
+
+msgid "MONKEY"
+msgstr "MONO"
+
+msgid "MOOSE"
+msgstr "ALCE"
+
+msgid "MOOSE ANTLERS"
+msgstr "CORNAMENTA DE ALCE"
+
+msgid "MOOSE HEAD"
+msgstr "CABEZA DE ALCE"
+
+msgid "MOTION DETECTOR"
+msgstr "DETECTOR DE MOVIMIENTO"
+
+msgid "MOTORBOAT"
+msgstr "LANCHA MOTORA"
+
+msgid "MOTORIZED CATWALK"
+msgstr "PASARELA MOTORIZADA"
+
+msgid "MOTORIZED PLATFORM"
+msgstr "PLATAFORMA MOTORIZADA"
+
+msgid "MOUNTAINSIDE"
+msgstr "LADERA"
+
+msgid "MOUTH"
+msgstr "BOCA"
+
+msgid "MOVE #"
+msgstr "MOVER #"
+
+msgid "MOVE DIVING SUIT"
+msgstr "MOVER BUZO"
+
+msgid "MOVE THE GIANT TIKI"
+msgstr "MOVER TIKI GIGANTE"
+
+msgid "MOVE THE HEAD"
+msgstr "MOVER CABEZA"
+
+msgid "MOVE THE LEVER ON THE TIKI"
+msgstr "ACCIONAR LA PALANCA DEL TIKI"
+
+msgid "MOVE WHITE PIECES AND CHECKMATE IN THREE MOVES"
+msgstr "MUEVEN BLANCAS Y DAN JAQUE MATE EN TRES MOVIMIENTOS"
+
+msgid "MUG"
+msgstr "TAZA"
+
+msgid "MUG WITH PENS"
+msgstr "TAZA CON BOLÍGRAFOS"
+
+msgid "NAIL"
+msgstr "CLAVO"
+
+msgid "NAPKIN HOLDER"
+msgstr "SERVILLETERO"
+
+msgid "NEPTUNE"
+msgstr "NEPTUNO"
+
+msgid "NEPTUNE SUITE"
+msgstr "SUITE NEPTUNO"
+
+msgid "NEUTRANTONITE DETECTOR"
+msgstr "DETECTOR DE NEUTRANTONITOS"
+
+msgid "NOSE"
+msgstr "NARIZ"
+
+msgid "NOTEBOOK"
+msgstr "CUADERNO"
+
+msgid "NOTICE BOARD"
+msgstr "TABLÓN DE ANUNCIOS"
+
+msgid "NUMBERED PANEL"
+msgstr "PANEL NUMÉRICO"
+
+msgid "O'CONNOR"
+msgstr "O'CONNOR"
+
+msgid "OIL CAN"
+msgstr "ACEITERA"
+
+msgid "OPEN #"
+msgstr "ABRIR #"
+
+msgid "OPEN @ WITH #"
+msgstr "ABRIR @ CON #"
+
+msgid "OPEN DOOR"
+msgstr "ABRIR PUERTA"
+
+msgid "OPEN FRONT HATCH OF THE HYDROPLANE"
+msgstr "ABRIR COMPUERTA DELANTERA DEL HIDROAVIÓN"
+
+msgid "OPEN GLASS CASE"
+msgstr "ABRIR VITRINA"
+
+msgid "OPEN HATCHES"
+msgstr "ABRIR COMPUERTAS"
+
+msgid "OPEN SEA"
+msgstr "MAR ABIERTO"
+
+msgid "OPEN SEA-LOCK CAPSULE"
+msgstr "ABRIR CÁPSULA DE INMERSIÓN"
+
+msgid "OPEN SEA-LOCK CHAMBER"
+msgstr "ABRIR CÁMARA DE INMERSIÓN"
+
+msgid "OPEN SHUT-OFF VALVE"
+msgstr "ABRIR LLAVE DE PASO"
+
+msgid "OPEN THE DOOR"
+msgstr "ABRIR PUERTA"
+
+msgid "OPEN THE WINDOW"
+msgstr "ABRIR VENTANA"
+
+msgid "OPENING"
+msgstr "ABERTURA"
+
+msgid "ORIENTAL SIGN"
+msgstr "CARTEL ORIENTAL"
+
+msgid "ORNAMENTAL PIRATE"
+msgstr "PIRATA ORNAMENTAL"
+
+msgid "OTTO'S GOGGLES"
+msgstr "GAFAS DE OTTO"
+
+msgid "OUTSIDE OF THE HYDROPLANE"
+msgstr "EXTERIOR DEL HIDROAVIÓN"
+
+msgid "OVER HALF-FULL BAG OF PLASTIC TIES"
+msgstr "BOLSA DE BRIDAS"
+
+msgid "OXYGEN TANKS"
+msgstr "BOMBONAS DE OXÍGENO"
+
+msgid "PAINTING"
+msgstr "CUADRO"
+
+msgid "PAIR OF METAL DOOHICKEYS"
+msgstr "PAR DE CACHARROS METÁLICOS"
+
+msgid "PAIR OF NAILS"
+msgstr "PAR DE CLAVOS"
+
+msgid "PALM TREE"
+msgstr "PALMERA"
+
+msgid "PANEL"
+msgstr "PANEL"
+
+msgid "PAPER WITH COORDINATES"
+msgstr "HOJA CON COORDENADAS"
+
+msgid "PAPERWEIGHT"
+msgstr "PISAPAPELES"
+
+msgid "PARROT"
+msgstr "LORO"
+
+msgid "PART OF THE FOREST ARCHIBALD CAME FROM"
+msgstr "ZONA DEL BOSQUE POR DONDE LLEGÓ ARCHIBALD"
+
+msgid "PART OF THE FOREST ARCHIBALD COMES FROM"
+msgstr "ZONA DEL BOSQUE POR DONDE LLEGA ARCHIBALD"
+
+msgid "PASSAGEWAY"
+msgstr "PASILLO"
+
+msgid "PASSAGEWAY CORNER"
+msgstr "RECODO DEL PASILLO"
+
+msgid "PATH"
+msgstr "CAMINO"
+
+msgid "PATH TO THE SHELTER"
+msgstr "CAMINO DEL REFUGIO"
+
+msgid "PATHWAY"
+msgstr "CAMINO"
+
+msgid "PEEK THROUGH SLOT"
+msgstr "ASOMARSE A LA RENDIJA"
+
+msgid "PHOTO HOLDER"
+msgstr "CAJETÍN"
+
+msgid "PHOTO STAND TOKEN"
+msgstr "FICHA DEL FOTOMATÓN"
+
+msgid "PHOTOGRAPH OF PIGNON"
+msgstr "FOTOGRAFÍA DE PIGNON"
+
+msgid "PICK-UP TRUCK"
+msgstr "FURGONETA"
+
+msgid "PIECE OF BROOM"
+msgstr "TROZO DE CEPILLO DE RAÍZ"
+
+msgid "PIECE OF FIREWOOD"
+msgstr "LEÑO"
+
+msgid "PIECE OF ROPE"
+msgstr "TROZO DE CUERDA"
+
+msgid "PILE OF STONE"
+msgstr "PILA DE PIEDRA"
+
+msgid "PILOT'S CABIN"
+msgstr "CABINA"
+
+msgid "PILOT'S CONTROLS"
+msgstr "MANDO DEL PILOTO"
+
+msgid "PIRATES"
+msgstr "PIRATAS"
+
+msgid "PLANT"
+msgstr "PLANTA"
+
+msgid "PLASMA TV"
+msgstr "TV PLASMA"
+
+msgid "PLASTIC BOTTLE"
+msgstr "BOTE DE PLÁSTICO"
+
+msgid "PLASTIC TUBE"
+msgstr "TUBO DE GOMA"
+
+msgid "PLATFORM"
+msgstr "PLATAFORMA"
+
+msgid "PLAY #"
+msgstr "TOCAR #"
+
+msgid "PLAY CHESS"
+msgstr "JUGAR AL AJEDREZ"
+
+msgid "PLAY HOCKEY"
+msgstr "JUGAR AL HOCKEY"
+
+msgid "PLAY SOCCER WITH THE HEAD"
+msgstr "JUGAR AL FÚTBOL CON LA CABEZA"
+
+msgid "POLE"
+msgstr "POSTE"
+
+msgid "PORT"
+msgstr "BABOR"
+
+msgid "PORTRAIT"
+msgstr "RETRATO"
+
+msgid "PORTRAIT OF ALPHALPHUS PRIMUS"
+msgstr "RETRATO DE ALPHA-KHAN"
+
+msgid "PORTRAIT OF ANDREA SPYDER"
+msgstr "RETRATO DE ANDREA SPYDER"
+
+msgid "PORTRAIT OF SMOKEY R. PLANTENBERG"
+msgstr "RETRATO DE SMOKEY R. PLANTENBERG"
+
+msgid "PORTRAIT OF THE DRAGON QUEENS"
+msgstr "RETRATO DE LAS REINAS DRAGÓN"
+
+msgid "PORTRAIT OF THE INFAMOUS BARON VON KORDSMEIER"
+msgstr "RETRATO DEL INFAME BARÓN VON KORDSMEIER"
+
+msgid "PORTRAIT OF THE NAKAYAMA ROGUE"
+msgstr "RETRATO DEL RUFIÁN DE NAKAYAMA"
+
+msgid "POSTER"
+msgstr "PÓSTER"
+
+msgid "POUR # INTO THE @"
+msgstr "VERTER # EN EL @"
+
+msgid "POUR OIL INTO THE @"
+msgstr "VERTER ACEITE EN EL @"
+
+msgid "PRIMITIVE DRESSING TABLE"
+msgstr "TOCADOR PRIMITIVO"
+
+msgid "PROBES"
+msgstr "HURGADORES"
+
+msgid "PROFESSOR SIMON'S HOUSE"
+msgstr "CASA DEL PROFESOR SIMON"
+
+msgid "PULL #"
+msgstr "TIRAR DE #"
+
+msgid "PUSH #"
+msgstr "EMPUJAR #"
+
+msgid "PUT # IN @"
+msgstr "METER # EN @"
+
+msgid "PUT # IN THE @"
+msgstr "RECAPITAR ALCE DECAPITADO"
+
+msgid "PUT # IN THE BACKPACK"
+msgstr "GUARDAR # EN LA MOCHILA"
+
+msgid "PUT @ IN #"
+msgstr "METER @ EN #"
+
+msgid "PUT ON DIVING SUIT"
+msgstr "VESTIRSE DE BUZO"
+
+msgid "PUT ON THE JAPANESE ARMOR"
+msgstr "VESTIRSE ARMADURA NIPONA"
+
+msgid "PUT THE MOOSE HEAD IN THE BACKPACK"
+msgstr "GUARDAR LA CABEZA DE ALCE EN LA MOCHILA"
+
+msgid "PUT YOUR HAND IN THE HOLE"
+msgstr "METER LA MANO EN EL AGUJERO"
+
+msgid "QUICKSAND"
+msgstr "ARENAS MOVEDIZAS"
+
+msgid "RADIO"
+msgstr "RADIO"
+
+msgid "RANSACK THE SHRINE"
+msgstr "DESVALIJAR EL ALTAR"
+
+msgid "RAT"
+msgstr "RATA"
+
+msgid "RAY OF LIGHT"
+msgstr "RAYO DE LUZ"
+
+msgid "READ #"
+msgstr "LEER #"
+
+msgid "RED BUTTON"
+msgstr "BOTÓN ROJO"
+
+msgid "REFRIGERATOR"
+msgstr "NEVERA"
+
+msgid "REMOVE #"
+msgstr "QUITAR #"
+
+msgid "REMOVE @ WITH #"
+msgstr "QUITAR @ CON #"
+
+msgid "REMOVE CLIP FROM LEVER"
+msgstr "QUITAR LA PINZA DE LA PALANCA"
+
+msgid "REMOVE DOOR-BLOCKING BROOM"
+msgstr "QUITAR CEPILLO BLOQUEAPUERTAS"
+
+msgid "REMOVE NAIL FROM WINDOW SILL"
+msgstr "DESCLAVAR ALFÉIZAR"
+
+msgid "REST OF THE CAMP"
+msgstr "RESTO DEL CAMPAMENTO"
+
+msgid "RESULTS OF LONG CAREER OF PLUNDERING AND PILLAGING"
+msgstr "LARGA CARRERA DE ATROPELLOS Y SAQUEOS"
+
+msgid "RETURN TO STATE ROOM"
+msgstr "VOLVER AL CAMAROTE"
+
+msgid "RETURN TO THE GALLERY"
+msgstr "VOLVER A LA GALERÍA"
+
+msgid "RETURN TO THE HALLWAY"
+msgstr "VOLVER AL PASILLO"
+
+msgid "RETURN TO THE JUNGLE"
+msgstr "REGRESAR A LA JUNGLA"
+
+msgid "RETURN TO THE PASSAGEWAY"
+msgstr "VOLVER AL PASILLO"
+
+msgid "RIGHT-HAND WINDOW SILL"
+msgstr "MADERO DERECHO / ALFÉIZAR"
+
+msgid "RING #"
+msgstr "TOCAR #"
+
+msgid "RITUAL HUT"
+msgstr "CABAÑA RITUAL"
+
+msgid "ROCK"
+msgstr "ROCA"
+
+msgid "ROLL THE HEAD"
+msgstr "HACER RODAR LA CABEZA"
+
+msgid "ROLLED WIRE"
+msgstr "CABLE ENROLLADO"
+
+msgid "ROOM"
+msgstr "SALA"
+
+msgid "ROOM OF SURPRISES"
+msgstr "SALA DE LAS SORPRESAS"
+
+msgid "ROOM OF THE AMOEBA"
+msgstr "SALA DEL AMEBA"
+
+msgid "ROOM UNDER STAIRS"
+msgstr "CUARTO BAJO LA ESCALERA"
+
+msgid "ROPE"
+msgstr "CUERDA"
+
+msgid "RUMMAGE THROUGH THE CABINET"
+msgstr "REBUSCAR EN EL CAJÓN"
+
+msgid "RUSSIAN MONGREL"
+msgstr "PERRO RUSO"
+
+msgid "RUTGER"
+msgstr "RUTGER"
+
+msgid "SALMON"
+msgstr "SALMÓN"
+
+msgid "SAND TURTLE"
+msgstr "TORTUGA DE ARENA"
+
+msgid "SATURN"
+msgstr "SATURNO"
+
+msgid "SAW"
+msgstr "SERRUCHO"
+
+msgid "SCARE AWAY THE BEAR"
+msgstr "AHUYENTAR AL OSO"
+
+msgid "SCIENTIFIC ARTICLE"
+msgstr "ARTÍCULO CIENTÍFICO"
+
+msgid "SEA"
+msgstr "MAR"
+
+msgid "SEA-LOCK CAPSULE"
+msgstr "CÁPSULA DE INMERSIÓN"
+
+msgid "SEA-LOCK CHAMBER"
+msgstr "CÁMARA DE INMERSIÓN"
+
+msgid "SEAFOOD KAHUNA"
+msgstr "SEAFOOD KAHUNA"
+
+msgid "SEARCH #"
+msgstr "REGISTRAR #"
+
+msgid "SEARCH INSIDE OF THE #"
+msgstr "BUSCAR EN LA #"
+
+msgid "SEARCH THROUGH #"
+msgstr "BUSCAR EN #"
+
+msgid "SEARCH THROUGH SUNFLOWER SEED REMAINS"
+msgstr "REBUSCAR ENTRE LOS RESTOS DE PIPAS"
+
+msgid "SEARCH TOOL BOX"
+msgstr "REGISTRAR CAJA DE HERRAMIENTAS"
+
+msgid "SEVEN-TAILED DRAGON'S TONGUE"
+msgstr "LENGUA DE DRAGÓN DE SIETE COLAS"
+
+msgid "SHACK"
+msgstr "CHOZA"
+
+msgid "SHACKLE UP AGAIN"
+msgstr "ENGRILLETARSE DE NUEVO"
+
+msgid "SHACKLES"
+msgstr "GRILLETES"
+
+msgid "SHARD OF GLASS"
+msgstr "TROZO DE CRISTAL"
+
+msgid "SHARK TEETH"
+msgstr "DENTADURA DE TIBURÓN"
+
+msgid "SHELTER"
+msgstr "REFUGIO"
+
+msgid "SHELTER DOOR"
+msgstr "PUERTA DEL REFUGIO"
+
+msgid "SHIELD"
+msgstr "ESCUDO"
+
+msgid "SHOOT #"
+msgstr "DISPARAR #"
+
+msgid "SHOOT AT @ WITH #"
+msgstr "DISPARAR A @ CON #"
+
+msgid "SHOOTING DEVICE OF DRACONIC INSPIRATION"
+msgstr "INGENIO DISPARADOR DE DRACONIANA INSPIRACIÓN"
+
+msgid "SHORE OF LAKE"
+msgstr "ORILLA DEL LAGO"
+
+msgid "SHOW # TO @"
+msgstr "MOSTRAR # A @"
+
+msgid "SHRINE"
+msgstr "ALTAR"
+
+msgid "SHRUBBERY"
+msgstr "ARBUSTO"
+
+msgid "SHUT-OFF VALVE"
+msgstr "LLAVE DE PASO"
+
+msgid "SIGN"
+msgstr "CARTEL"
+
+msgid "SIGN HANGING ON DOOR"
+msgstr "CARTEL COLGADO EN LA PUERTA"
+
+msgid "SIT DOWN ROYAL HINDQUARTERS"
+msgstr "SENTAR LOS REALES"
+
+msgid "SIT INSIDE THE FIGURE"
+msgstr "SENTARSE EN EL INTERIOR DE LA FIGURA"
+
+msgid "SIT ON #"
+msgstr "SENTARSE EN #"
+
+msgid "SIT ON THE #"
+msgstr "SENTARSE EN #"
+
+msgid "SIT ON THE THRONE"
+msgstr "SENTARSE EN EL TRONO"
+
+msgid "SKETCH PAD"
+msgstr "BLOC"
+
+msgid "SLINGSHOT"
+msgstr "TIRACHINAS"
+
+msgid "SLOT"
+msgstr "RANURA"
+
+msgid "SMALL DARK ROOM"
+msgstr "CUARTUCHO"
+
+msgid "SMASH # WITH @"
+msgstr "MACHACAR # CON @"
+
+msgid "SMASH @ WITH #"
+msgstr "MACHACAR @ CON #"
+
+msgid "SNOW SHOES"
+msgstr "RAQUETAS DE NIEVE"
+
+msgid "SOCKET CAM"
+msgstr "SOCKET CAM"
+
+msgid "SOLDIER"
+msgstr "SOLDADO"
+
+msgid "SPEAK WITH ORNAMENTAL PIRATE"
+msgstr "HABLAR CON PIRATA ORNAMENTAL"
+
+msgid "SPEAK WITH RUSSIAN MONGREL"
+msgstr "HABLAR CON PERRO RUSO"
+
+msgid "SPEAK WITH THE PIRATES"
+msgstr "HABLAR CON PIRATAS"
+
+msgid "SPEAK WITH THE SOLDIER"
+msgstr "HABLAR CON SOLDADO"
+
+msgid "SPIN GLOBE"
+msgstr "MOVER GLOBO TERRÁQUEO"
+
+msgid "SPIN GLOBE TO THE EAST"
+msgstr "GIRAR GLOBO EN DIRECCIÓN ESTE"
+
+msgid "SPIN GLOBE TO THE LEFT"
+msgstr "GIRAR EL GLOBO A LA IZQUIERDA"
+
+msgid "SPIN GLOBE TO THE RIGHT"
+msgstr "GIRAR EL GLOBO A LA DERECHA"
+
+msgid "SPIN GLOBE TO THE WEST"
+msgstr "GIRAR GLOBO EN DIRECCIÓN OESTE"
+
+msgid "SPIT INTO #"
+msgstr "ESCUPIR EN #"
+
+msgid "STAB # WITH @"
+msgstr "ACUCHILLAR # CON @"
+
+msgid "STAB @ WITH #"
+msgstr "ACUCHILLAR @ CON #"
+
+msgid "STAIRS"
+msgstr "ESCALERAS"
+
+msgid "STARBOARD"
+msgstr "ESTRIBOR"
+
+msgid "STATUE"
+msgstr "ESTATUA"
+
+msgid "STATUE'S MOUTH"
+msgstr "BOCA DE LA ESTATUA"
+
+msgid "STEAL A CHESS PIECE"
+msgstr "ROBAR UNA PIEZA DEL AJEDREZ"
+
+msgid "STEEL CABLE"
+msgstr "CABLE DE ACERO"
+
+msgid "STOKE THE FIRE"
+msgstr "AVIVAR EL FUEGO"
+
+msgid "STRANGE YELLOW DEVICE"
+msgstr "EXTRAÑO CACHARRO AMARILLO"
+
+msgid "STRAP OF OTTO'S GOGGLES"
+msgstr "GOMA DE LAS GAFAS DE OTTO"
+
+msgid "STUFFED ANIMAL"
+msgstr "PELUCHE"
+
+msgid "SUNFLOWER SEED REMAINS"
+msgstr "RESTOS DE PIPAS"
+
+msgid "SURFBOARD"
+msgstr "TABLA DE SURF"
+
+msgid "SURFER COVE"
+msgstr "CALA DE LOS SURFEROS"
+
+msgid "SURVEILLANCE CAMERA"
+msgstr "CÁMARA DE VIGILANCIA"
+
+msgid "SURVEILLANCE KIT"
+msgstr "EQUIPO DE OBSERVACIÓN"
+
+msgid "SUSHI"
+msgstr "SUSHI"
+
+msgid "SWIM FINS"
+msgstr "ALETAS"
+
+msgid "SWING ON THE EARRING"
+msgstr "COLUMPIARSE EN EL PENDIENTE"
+
+msgid "SWORD"
+msgstr "ESPADA"
+
+msgid "SWORDFISH"
+msgstr "PEZ ESPADA"
+
+msgid "SWORDS OF THE RISING SUN"
+msgstr "ESPADONES DEL SOL NACIENTE"
+
+msgid "SYMBOL"
+msgstr "SÍMBOLO"
+
+msgid "SYMBOLS"
+msgstr "SÍMBOLOS"
+
+msgid "TABLE"
+msgstr "MESA"
+
+msgid "TAIL OF THE HYDROPLANE"
+msgstr "COLA DEL HIDROAVIÓN"
+
+msgid "TAKE #"
+msgstr "COGER #"
+
+msgid "TAKE @ WITH THE #"
+msgstr "COGER @ CON #"
+
+msgid "TAKE A PEN FROM THE MUG"
+msgstr "COGER ALGÚN BOLÍGRAFO DE LA TAZA"
+
+msgid "TAKE A PHOTO OF THE SCIENTIST"
+msgstr "COGER FOTO DEL CIENTÍFICO"
+
+msgid "TAKE A SWIM"
+msgstr "PEGARSE UN CHAPUZÓN"
+
+msgid "TAKE ANOTHER TURTLE SHELL"
+msgstr "COGER OTRO CAPARAZÓN"
+
+msgid "TAKE BOTTLES FROM THE KITCHEN CABINET"
+msgstr "COGER BOTELLAS DEL APARADOR"
+
+msgid "TAKE CONTROL OF THE YACHT"
+msgstr "TOMAR EL CONTROL DEL YATE"
+
+msgid "TAKE GPS FROM KOALA"
+msgstr "QUITAR GPS A KOALA"
+
+msgid "TAKE ITEMS OUT OF THE COMPARTMENT"
+msgstr "COGER LAS COSAS DEL COMPARTIMENTO"
+
+msgid "TAKE SOME KITCHEN ITEMS"
+msgstr "COGER ALGÚN CACHARRO"
+
+msgid "TAKE SOMETHING FROM THE PRIMITIVE DRESSING TABLE"
+msgstr "COGER ALGO DEL TOCADOR PRIMITIVO"
+
+msgid "TAKE SOMETHING OUT OF THE BOX"
+msgstr "COGER ALGO DE LA CAJA"
+
+msgid "TAKE THE CHESS BOARD TABLE"
+msgstr "COGER MESA DE AJEDREZ"
+
+msgid "TAKE THE DRESS"
+msgstr "COGER VESTIDO"
+
+msgid "TAKE THE HANGING BOTTLE"
+msgstr "COGER BOTELLA COLGANTE"
+
+msgid "TAKE THE HEAD"
+msgstr "COGER CABEZA"
+
+msgid "TAKE THE VIDEO GAME CONSOLE"
+msgstr "COGER VIDEOCONSOLA"
+
+msgid "TAKE TRIDENT"
+msgstr "COGER TRIDENTE"
+
+msgid "TALCUM POWDER"
+msgstr "POLVOS DE TALCO"
+
+msgid "TALK TO #"
+msgstr "HABLAR CON #"
+
+msgid "TANK"
+msgstr "TANQUE"
+
+msgid "TANK OF WATER"
+msgstr "BIDÓN DE AGUA"
+
+msgid "TANKS"
+msgstr "BIDONES"
+
+msgid "TARANTULA"
+msgstr "TARÁNTULA"
+
+msgid "TEA KETTLE"
+msgstr "TETERA"
+
+msgid "TEAR OFF AN ADVERTISEMENT"
+msgstr "ARRANCAR UN ANUNCIO"
+
+msgid "TEAR UP SIGN"
+msgstr "ROMPER CARTEL"
+
+msgid "TELEPATHIC HELMET"
+msgstr "CASCO TELEPÁTICO"
+
+msgid "TELEPHONE"
+msgstr "TELÉFONO"
+
+msgid "TENT ENTRANCE"
+msgstr "ENTRADA DE LA TIENDA"
+
+msgid "TERRARIUM"
+msgstr "TERRARIO"
+
+msgid "THAT THING THERE"
+msgstr "ESO DE AHÍ"
+
+msgid "THERMOS"
+msgstr "TERMO"
+
+msgid "THREADBARE DOORMAT"
+msgstr "ALFOMBRILLA GUSARAPIENTA"
+
+msgid "THROW # AT THE @"
+msgstr "ARROJAR # A LA @"
+
+msgid "THROW # AT THE OTHER @"
+msgstr "LANZAR # AL OTRO @"
+
+msgid "THROW # INTO THE QUICKSAND"
+msgstr "TIRAR # A LAS ARENAS MOVEDIZAS"
+
+msgid "THROW ADELINA THROUGH THE SLOT"
+msgstr "LANZAR A ADELINA A TRAVÉS DE LA RENDIJA"
+
+msgid "THROW SELF INTO THE SEA AT PORT"
+msgstr "ARROJARSE AL MAR POR BABOR"
+
+msgid "THROW SELF INTO THE SEA AT STARBOARD"
+msgstr "ARROJARSE AL MAR POR ESTRIBOR"
+
+msgid "TIE # WITH @"
+msgstr "ATAR # CON @"
+
+msgid "TIE @ WITH #"
+msgstr "ATAR @ CON #"
+
+msgid "TIKI"
+msgstr "TIKI"
+
+msgid "TOOL"
+msgstr "HERRAMIENTA"
+
+msgid "TOOL BOX"
+msgstr "CAJA DE HERRAMIENTAS"
+
+msgid "TOTALLY AWESOME BOOTY"
+msgstr "BOTÍN DE TRES PARES DE NARICES"
+
+msgid "TOUCH THE #"
+msgstr "TOCAR LA #"
+
+msgid "TOWER-TOP CABIN"
+msgstr "CABAÑA ELEVADA"
+
+msgid "TOYS"
+msgstr "JUGUETES"
+
+msgid "TRADE BOTTLES"
+msgstr "INTERCAMBIAR FRASCOS"
+
+msgid "TRAP DOOR"
+msgstr "TRAMPILLA"
+
+msgid "TREASURE HOLD"
+msgstr "BODEGA DEL TESORO"
+
+msgid "TREASURE OF TREASURES"
+msgstr "TESORO DE TESOROS"
+
+msgid "TREE TRUNK"
+msgstr "TRONCO"
+
+msgid "TREES IN THE BACKGROUND"
+msgstr "ÁRBOLES DEL FONDO"
+
+msgid "TREETOP"
+msgstr "COPA DEL ÁRBOL"
+
+msgid "TRIDENT"
+msgstr "TRIDENTE"
+
+msgid "TRUNK"
+msgstr "BAÚL"
+
+msgid "TUNIC"
+msgstr "TÚNICA"
+
+msgid "TURN OFF SCREEN"
+msgstr "APAGAR PANTALLA"
+
+msgid "TURN ON #"
+msgstr "ENCENDER #"
+
+msgid "TURN ON MONITOR"
+msgstr "TOCAR MONITOR"
+
+msgid "TURN ON NEUTRANTONITE DETECTOR"
+msgstr "CONECTAR DETECTOR DE NEUTRANTONITOS"
+
+msgid "TURN ON PICK-UP TRUCK"
+msgstr "ARRANCAR FURGONETA"
+
+msgid "TURTLE SHELL"
+msgstr "CAPARAZÓN DE TORTUGA"
+
+msgid "TURTLE SHELLS"
+msgstr "CAPARAZONES DE TORTUGA"
+
+msgid "TWO DIVING TUBES ATTACHED USING PLASTIC TIE"
+msgstr "DOS TUBOS DE BUCEO UNIDOS CON BRIDA"
+
+msgid "ULTRA-STRONG BAG"
+msgstr "BOLSA ULTRA-RESISTENTE"
+
+msgid "UNLEASH RAGE ON DEMON DOG"
+msgstr "ENSAÑARSE CON PERRO DEMONIO"
+
+msgid "UPPER HEAD"
+msgstr "PARTE DE ARRIBA DE LA CABEZA"
+
+msgid "USE #"
+msgstr "USAR #"
+
+msgid "USE # ON @"
+msgstr "USAR # EN @"
+
+msgid "USE # WITH @"
+msgstr "USAR # CON @"
+
+msgid "USE CONTROLS"
+msgstr "USAR MANDO"
+
+msgid "USE INTERCOM"
+msgstr "USAR INTERFONO"
+
+msgid "USE PANEL"
+msgstr "USAR PANEL"
+
+msgid "USE POINT A"
+msgstr "USAR PUNTO A"
+
+msgid "USE POINT B"
+msgstr "USAR PUNTO B"
+
+msgid "USELESS JUNK CABINET"
+msgstr "CAJÓN DE TRASTOS INÚTILES"
+
+msgid "VASE"
+msgstr "JARRÓN"
+
+msgid "VIDEO GAME CONSOLE"
+msgstr "VIDEOCONSOLA"
+
+msgid "VISITOR CENTER"
+msgstr "VISITOR CENTER"
+
+msgid "VOUCHER FOR HUGE TREASURE"
+msgstr "VALE POR INMENSO BOTÍN"
+
+msgid "WALKIE-TALKIE"
+msgstr "WALKIE-TALKIE"
+
+msgid "WALLET"
+msgstr "CARTERA"
+
+msgid "WATCH-FORK"
+msgstr "RELOJ-TENEDOR"
+
+msgid "WATER TANK"
+msgstr "TANQUE DE AGUA"
+
+msgid "WAZOWSKI"
+msgstr "WAZOWSKI"
+
+msgid "WAZOWSKI'S CABIN"
+msgstr "CABAÑA DE WAZOWSKI"
+
+msgid "WEAPONRY MANUAL"
+msgstr "MANUAL DE ARMAS"
+
+msgid "WEIGHT BELT"
+msgstr "CINTURÓN DE LASTRE"
+
+msgid "WELD # WITH @"
+msgstr "SOLDAR # CON @"
+
+msgid "WHAT MAY BE A NEW INVENTION BY SATURN"
+msgstr "LO QUE POSIBLEMENTE SEA UN NUEVO INVENTO DE SATURNO"
+
+msgid "WHIP"
+msgstr "LÁTIGO"
+
+msgid "WINCH"
+msgstr "CABESTRANTE"
+
+msgid "WINDOW"
+msgstr "VENTANA"
+
+msgid "WINE JUGS"
+msgstr "ÁNFORAS"
+
+msgid "WOODEN FIGURE"
+msgstr "FIGURA DE MADERA"
+
+msgid "WOODEN STRUCTURE"
+msgstr "ESTRUCTURA DE MADERA"
+
+msgid "WRITE ON THE #"
+msgstr "ESCRIBIR EN EL #"
+
+msgid "WRITING GIRL"
+msgstr "MOZA ESCRIBIDORA"
+
+# Globe labels.
+
+msgid "ARABIAN PENINSULA"
+msgstr "ASIA MENOR"
+
+msgid "CATHAY"
+msgstr "CHINA"
+
+msgid "CUBA"
+msgstr "CUBA"
+
+msgid "DOUGLASVILLE"
+msgstr "VILLA DOUGLAS"
+
+msgid "EGYPT"
+msgstr "EGIPTO"
+
+msgid "ENGLAND"
+msgstr "INGLATERRA"
+
+msgid "FLORIDA"
+msgstr "LA FLORIDA"
+
+msgid "FRANCE"
+msgstr "FRANCIA"
+
+msgid "FRENCH AMERICA"
+msgstr "LA FRANCISCA"
+
+msgid "GERMANY"
+msgstr "ALEMANIA"
+
+msgid "GREECE"
+msgstr "GRECIA"
+
+msgid "INDIA"
+msgstr "LA INDIA"
+
+msgid "ITALY"
+msgstr "ITALIA"
+
+msgid "JAPAN"
+msgstr "JAPÓN"
+
+msgid "LIBYA"
+msgstr "LIBIA"
+
+msgid "MAURITANIA"
+msgstr "MAURITANIA"
+
+msgid "MONGOLIA"
+msgstr "MONGOLIA"
+
+msgid "MUSCOVY"
+msgstr "RUSIA"
+
+msgid "NEW SPAIN"
+msgstr "NUEVA ESPAÑA"
+
+msgid "NEWFOUNDLAND"
+msgstr "TERRANOVA"
+
+msgid "ONE DRAGON HERE"
+msgstr "AQUÍ HAY UN DRAGÓN"
+
+msgid "ONE KRAKEN HERE"
+msgstr "AQUÍ HAY UN CRACKEN"
+
+msgid "PERSIA"
+msgstr "PERSIA"
+
+msgid "SCANDINAVIA"
+msgstr "ESCANDINAVIA"
+
+msgid "SPAIN"
+msgstr "ESPAÑA"
+
+msgid "TARANTULAS HERE"
+msgstr "AQUÍ HAY TARÁNTULAS"
+
+msgid "TARTARIA"
+msgstr "TARTARIA"
+
+msgid "UPPER INDIA"
+msgstr "LA INDIA SUPERIOR"
+
+msgid "WAZOWSKILAND"
+msgstr "WAZOSKILANDIA"
+
+# Hotspots with a different name in this scene.
+
+msgctxt "hotspot.2060.15"
+msgid "BOTTLE"
+msgstr "BOTELLA"
+
+msgctxt "hotspot.3030.5"
+msgid "BOTTLES"
+msgstr "BOTELLAS"
+
+msgctxt "hotspot.3040.1"
+msgid "EXIT"
+msgstr "SALIDA"
+
+msgctxt "hotspot.3050.4"
+msgid "KNIFE"
+msgstr "KNIFE"
+
+msgctxt "hotspot.3100.5"
+msgid "KNIFE"
+msgstr "KNIFE"
+
+msgctxt "hotspot.3130.2"
+msgid "MOTORBOAT"
+msgstr "MOTORA"
+
+msgctxt "hotspot.3150.3"
+msgid "BASEMENT ENTRANCE"
+msgstr "ENTRADA DEL SÓTANO"
+
+msgctxt "hotspot.3180.9"
+msgid "COOKING UTENSILS"
+msgstr "CACHARROS"
+
+msgctxt "hotspot.4110.3"
+msgid "BROOM"
+msgstr "CEPILLO"
+
+msgctxt "hotspot.4120.2"
+msgid "ROOM"
+msgstr "SALÓN"
+
+msgctxt "hotspot.4130.8"
+msgid "AXE"
+msgstr "VITRINA"
+
+msgctxt "hotspot.5010.4"
+msgid "BOTTLE"
+msgstr "BOTELLA"
+
+msgctxt "hotspot.5020.1"
+msgid "DOOR"
+msgstr "CAMAROTE"
+
+msgctxt "hotspot.5020.5"
+msgid "BOTTLE"
+msgstr "BOTELLA"
+
+msgctxt "hotspot.5040.7"
+msgid "CABINET"
+msgstr "CAJÓN"
+
+msgctxt "hotspot.7010.5"
+msgid "WALKIE-TALKIE"
+msgstr "WALKIE"
+
+msgctxt "hotspot.7020.1"
+msgid "EXIT"
+msgstr "SALIDA"

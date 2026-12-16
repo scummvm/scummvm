@@ -122,9 +122,16 @@ bool RunawayEngine::enterScene(uint entry) {
 		}
 		if (entry == 5081 && !shouldQuit() && !playCredits())
 			return false;
-		Cutscene scene(*this);
-		if (!shouldQuit() && !scene.epilogue(entry) && !scene.skipped())
-			return false;
+		if (!shouldQuit()) {
+			Cutscene scene(*this);
+			if (!scene.epilogue(entry) && !scene.skipped())
+				return false;
+		}
+		if (!shouldQuit() && _strings.language() == Common::ES_ESP) {
+			Cutscene scene(*this);
+			if (!scene.playMovie("I11.001") && !scene.skipped())
+				return false;
+		}
 		if (!shouldQuit() && (entry == 5081 || entry == 5840))
 			unlockChapter(kEpilogue);
 		return true;
@@ -266,6 +273,10 @@ bool RunawayEngine::Cutscene::openColonelMovie() {
 	};
 	_poses = faces;
 	return openMovie("C37.001") && openFaces("C37.000");
+}
+
+bool RunawayEngine::Cutscene::playMovie(const char *clip) {
+	return openMovie(clip) && play(1, _movie.getFrameCount());
 }
 
 bool RunawayEngine::Cutscene::openMovie(const char *clip) {

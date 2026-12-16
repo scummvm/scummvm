@@ -80,14 +80,28 @@ bool RunawayEngine::openMovie(Video::BinkDecoder &decoder, const Common::String 
 #endif
 
 bool RunawayEngine::playTitle(const RoomGraphic &title, bool ending) {
-	// Each frame adds one character. The pauses separate the words.
+	// Each frame adds one character. The original pauses before the first
+	// letter of each new word, including in the closing title.
+	static const struct {
+		byte english[7];
+		byte spanish[7];
+	} breaks[] = {
+		{{2, 9, 11, 14},       {2, 10, 12, 14}},
+		{{2, 9},               {2, 9}},
+		{{2, 9, 13, 15},       {2, 5, 11, 14, 17}},
+		{{2, 4, 7, 12, 16, 19}, {2, 4, 10, 13, 17, 19}},
+		{{2, 9, 11, 14},       {2, 7, 9}},
+		{{2, 5, 12, 17, 19},   {2, 4, 10, 16, 19}},
+		{{2, 4},               {}}
+	};
+	const auto &words = breaks[(ending ? kEpilogue : chapterNumber()) - 1];
+	const byte *nextBreak = _strings.language() == Common::ES_ESP ? words.spanish : words.english;
 	_screen.clear(0);
 	const Common::Point origin(0, kRunawayViewportTop);
 	for (uint i = 0; i < title.frameCount(); ++i) {
-		const bool wordBreak = chapterTwo() ? (i == 2 || i == 9) :
-			chapterThree() ? (i == 1 || i == 8 || i == 12 || i == 14) :
-			chapterFour() ? (i == 2 || i == 4 || i == 7 || i == 12 || i == 16 || i == 19) :
-			i == 2 || (ending ? i == 4 : i == 9 || i == 11 || i == 14);
+		const bool wordBreak = *nextBreak && i == *nextBreak;
+		if (wordBreak)
+			++nextBreak;
 		const uint32 start = _system->getMillis();
 		const uint32 delay = (wordBreak ? 2 : 1) * (100 + randomVariant(15) * 20);
 		while (_system->getMillis() - start < delay) {

@@ -150,8 +150,8 @@ void RunawayEngine::drawGlobe() {
 	};
 	for (const auto &label : labels) {
 		if (label.angle == flag(kGlobeAngle))
-			_font.drawMenuString(_screen.surfacePtr(), Common::U32String(label.name), 0, kRunawayViewportTop + label.y - 10,
-				_screen.w, RunawayFont::getColor(1), Graphics::kTextAlignCenter);
+			_font.drawMenuString(_screen.surfacePtr(), _strings.translate(label.name), 0, kRunawayViewportTop + label.y - 10,
+				_screen.w, RunawayFont::getColor(0), Graphics::kTextAlignCenter);
 	}
 }
 

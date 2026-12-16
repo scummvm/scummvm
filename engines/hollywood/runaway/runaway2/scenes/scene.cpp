@@ -1307,17 +1307,17 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 		if (id == 6 && flag(kSawHatches)) return _strings.translate("HATCH-OPENING BUTTON");
 	}
 	if (_room->id == kCabin) {
-		if (id == 1 && flag(kSawBalcony)) return Common::U32String("BALCONY");
-		if (id == 7 && flag(kDrawersOpen)) return Common::U32String("DRAWERS");
+		if (id == 1 && flag(kSawBalcony)) return _strings.translate("BALCONY");
+		if (id == 7 && flag(kDrawersOpen)) return _strings.translate("DRAWERS");
 		if (id == 12 && flag(kSawSwords)) return _strings.translate("KATANAS");
-		if (id == 15 && flag(kMetCamille)) return Common::U32String("MADEMOISELLE CAMILLE");
-		if (id == 16 && flag(kFlask) == 1) return Common::U32String(chapterSixItem(kDragonTongue));
+		if (id == 15 && flag(kMetCamille)) return _strings.translate("MADEMOISELLE CAMILLE");
+		if (id == 16 && flag(kFlask) == 1) return _strings.translate(chapterSixItem(kDragonTongue));
 		if (id == 17 && flag(kMetParrot)) return _strings.translate("FEATHERED FLEABAG");
 		if (id == 21 && flag(kSawSword)) return _strings.translate("MALANTUNEZ'S SWORD");
 		if (id == 22 && flag(kSawVase)) return _strings.translate("MING\xc2\xa9 SPITTOON");
 	} else if (_room->id == kPassage) {
-		if (id == 2 && flag(kMetHound)) return Common::U32String("HUSKY HOUND'S OFFICE");
-		if (id == 4 && flag(kVisitedHold)) return Common::U32String("TREASURE HOLD");
+		if (id == 2 && flag(kMetHound)) return _strings.translate("HUSKY HOUND'S OFFICE");
+		if (id == 4 && flag(kVisitedHold)) return _strings.translate("TREASURE HOLD");
 	} else if (_room->id == kOffice && id == 7 && flag(kSawCabinet)) {
 		return _strings.translate("USELESS JUNK CABINET");
 	} else if (_room->id == kTreasure) {
@@ -1329,20 +1329,20 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 			};
 			return _strings.translate(names[_treasureName]);
 		}
-		if (id == 3 && flag(kSawFunnel)) return Common::U32String("FUNNEL");
+		if (id == 3 && flag(kSawFunnel)) return _strings.translate("FUNNEL");
 		if (id >= 6 && id <= 11 && (flag(kPortraits) & (1 << (id - 6)))) {
 			static const char *const portraits[] = {
 				"PORTRAIT OF THE NAKAYAMA ROGUE", "PORTRAIT OF THE DRAGON QUEENS",
 				"PORTRAIT OF THE INFAMOUS BARON VON KORDSMEIER", "PORTRAIT OF ALPHALPHUS PRIMUS",
 				"PORTRAIT OF SMOKEY R. PLANTENBERG", "PORTRAIT OF ANDREA SPYDER"
 			};
-			return Common::U32String(portraits[id - 6]);
+			return _strings.translate(portraits[id - 6]);
 		}
 	}
 	if (_room->id == kTowerCabin && id == 4 && flag(kReadTowerSign))
-		return Common::U32String("ORIENTAL SIGN");
+		return _strings.translate("ORIENTAL SIGN");
 	if (_room->id == kCockpit && id == 6 && flag(kLeverPulls))
-		return Common::U32String("HATCH LEVER");
+		return _strings.translate("HATCH LEVER");
 	if (_room->id == kOutside) {
 		if (_demo && id == 8 && flag(kSawBleach))
 			id = 17;
