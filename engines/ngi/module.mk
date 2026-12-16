@@ -10,6 +10,7 @@ MODULE_OBJS = \
 	dialogcontroller.o \
 	fader.o \
 	font.o \
+	gamemodule.o \
 	gameloader.o \
 	gfx.o \
 	gobject.o \
@@ -106,6 +107,7 @@ MODULE_OBJS = \
 	pilot7/cloak.o \
 	pilot7/framework.o \
 	pilot7/infopanel.o \
+	pilot7/module.o \
 	pilot7/intro.o \
 	pilot7/map.o \
 	pilot7/menus.o \
@@ -137,6 +139,7 @@ MODULE_OBJS = \
 	pilot7/ui.o \
 	fullpipe/floaters.o \
 	fullpipe/lift.o \
+	fullpipe/module.o \
 	fullpipe/mobile/achievementcontroller.o \
 	fullpipe/mobile/achievements.o \
 	fullpipe/mobile/achievementscontroller.o \

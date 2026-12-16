@@ -212,12 +212,22 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 
 	g_ngi = this;
 	g_vars = new Fullpipe::Vars;
+
+	_game.reset(createGameModule(this));
 }
 
 int defaultUpdateCursor() {
 	g_ngi->updateCursorCommon();
 
 	return g_ngi->_cursorId;
+}
+
+bool NGIEngine::doSetScene(const Entrance &entrance) {
+	return _game->doSetScene(entrance);
+}
+
+bool NGIEngine::canSaveGameStateCurrently(Common::U32String *) {
+	return _game->canSaveGameState();
 }
 
 NGIEngine::~NGIEngine() {

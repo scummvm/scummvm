@@ -38,6 +38,7 @@
 #include "ngi/console.h"
 #include "ngi/debugchannels.h"
 #include "ngi/fader.h"
+#include "ngi/gamemodule.h"
 #include "ngi/gobject.h"
 #include "ngi/render.h"
 #include "ngi/savefiles.h"
@@ -396,6 +397,8 @@ public:
 	Common::ScopedPtr<Fullpipe::CatalogManager> _catalogManager;
 	/** CGame +112, made when first asked for (Android) */
 	Common::ScopedPtr<Fullpipe::Settings> _settings;
+	/** What differs from game to game (the scene switch, saving) */
+	Common::ScopedPtr<GameModule> _game;
 	Fullpipe::Settings &settings();
 	/** The files of the Saves folder (PP_App), in memory (D120) */
 	SaveFiles _saveFiles;

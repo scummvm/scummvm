@@ -46,7 +46,6 @@
 #include "ngi/pathmanager.h"
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
-#include "ngi/pilot7/framework.h"
 
 namespace NGI {
 
@@ -440,15 +439,6 @@ void NGIEngine::cleanXml(bool settingsToo) {
 void NGIEngine::autosaveOnQuit() {
 	if (usesXMLProject() && _gameLoader && _currentScene)
 		saveAutosaveIfEnabled();
-}
-
-bool NGIEngine::canSaveGameStateCurrently(Common::U32String *) {
-	if (getGameGID() == GID_PILOT7)
-		return Pilot7::canSaveGame();
-
-	if (usesXMLProject())
-		return _gameLoader && _currentScene && settings().getSaving();
-	return _isSaveAllowed;
 }
 
 } // End of namespace NGI
