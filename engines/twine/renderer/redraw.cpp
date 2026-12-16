@@ -24,6 +24,7 @@
 #include "common/system.h"
 #include "common/textconsole.h"
 #include "common/util.h"
+#include "graphics/primitives.h"
 #include "graphics/surface.h"
 #include "twine/audio/sound.h"
 #include "twine/debugger/debug_state.h"
@@ -347,20 +348,19 @@ int32 Redraw::fillActorDrawingList(DrawListStruct *drawList, bool flagflip) {
 
 			// if use shadows
 			if (_engine->_cfgfile.ShadowMode != 0 && !(actor->_flags.bNoShadow)) {
+				IVec3 shadowCoord = actor->posObj();
 				if (actor->_carryBy != -1) {
-					drawList[drawListPos].xw = actor->_posObj.x;
-					drawList[drawListPos].yw = actor->_posObj.y - 1;
-					drawList[drawListPos].zw = actor->_posObj.z;
-				} else {
-					const IVec3 shadowCoord = _engine->_movements->getShadow(actor->posObj());
-					drawList[drawListPos].xw = shadowCoord.x;
-					drawList[drawListPos].yw = shadowCoord.y;
-					drawList[drawListPos].zw = shadowCoord.z;
+					--shadowCoord.y;
+				} else if (!_engine->isLBA2() || (actor->_brickSound >> 4) != kLba2ShallowWater) {
+					shadowCoord = _engine->_movements->getShadow(actor->posObj());
 				}
+				drawList[drawListPos].xw = shadowCoord.x;
+				drawList[drawListPos].yw = shadowCoord.y;
+				drawList[drawListPos].zw = shadowCoord.z;
 
 				drawList[drawListPos].z = ztri - 1; // save the shadow entry in the _drawList
 				drawList[drawListPos].type = DrawListType::DrawShadows;
-				drawList[drawListPos].numObj = 0;
+				drawList[drawListPos].numObj = _engine->isLBA2() ? n : 0;
 				drawList[drawListPos].num = 1;
 				drawListPos++;
 			}
@@ -424,12 +424,20 @@ int32 Redraw::fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos) 
 			drawList[drawListPos].type = DrawListType::DrawExtras;
 			drawListPos++;
 
-			if (_engine->_cfgfile.ShadowMode == 2 && (!(extra->sprite & EXTRA_SPECIAL_MASK) || extra->sprite == kExtraModelSprite) &&
+			if (_engine->isLBA2() && (_engine->_cfgfile.PolygonDetails == 0 || !(extra->type & ExtraType::FLY) ||
+					(extra->type & ExtraType::WAIT_NO_COL))) {
+				continue;
+			}
+			if (_engine->_cfgfile.ShadowMode == 2 &&
+				(!(extra->sprite & EXTRA_SPECIAL_MASK) || extra->sprite == kExtraModelSprite) &&
 				!(extra->type & (ExtraType::DART_PROJECTILE | ExtraType::NO_EXTRA_SHADOW))) {
 				const IVec3 &shadowCoord = _engine->_movements->getShadow(extra->pos);
+				if (_engine->isLBA2() && shadowCoord.y == extra->pos.y) {
+					continue;
+				}
 
 				drawList[drawListPos].z = zVal - 1;
-				drawList[drawListPos].numObj = 0;
+				drawList[drawListPos].numObj = _engine->isLBA2() ? i : 0;
 				drawList[drawListPos].type = DrawListType::DrawShadows;
 				drawList[drawListPos].xw = shadowCoord.x;
 				drawList[drawListPos].yw = shadowCoord.y;
@@ -442,7 +450,131 @@ int32 Redraw::fillExtraDrawingList(DrawListStruct *drawList, int32 drawListPos) 
 	return drawListPos;
 }
 
+class ShadowMask final : public Graphics::Primitives {
+	Graphics::ManagedSurface &_target;
+	const byte *_shade;
+	const Exterior *_exterior;
+	int32 _depth;
+
+public:
+	ShadowMask(Graphics::ManagedSurface &target, const byte *shade, const Exterior *exterior, int32 depth)
+		: _target(target), _shade(shade), _exterior(exterior), _depth(depth) {}
+
+	void drawPoint(int x, int y, uint32 color, void *data) override {
+		if (_exterior && _exterior->depthAt(x, y, _target.w) < _depth) {
+			return;
+		}
+		byte *pixel = (byte *)_target.getBasePtr(x, y);
+		*pixel = _shade[*pixel];
+	}
+};
+
+int32 Redraw::shadowHeight(int32 x, int32 z, int32 ground, int32 ceiling) const {
+	if (_engine->_scene->isOutsideScene()) {
+		ground = _engine->_grid->exterior().shadowHeight(_engine, x, z, ground, ceiling);
+	}
+	for (int i = 0; i < _engine->_scene->_nbObjets; ++i) {
+		const ActorStruct *actor = _engine->_scene->getActor(i);
+		if (actor->_body == -1 || actor->_flags.bIsInvisible) {
+			continue;
+		}
+		const IVec3 mins = actor->posObj() + actor->_boundingBox.mins;
+		const IVec3 maxs = actor->posObj() + actor->_boundingBox.maxs;
+		if (mins.y >= ground && maxs.y <= ceiling && x >= mins.x && x <= maxs.x && z >= mins.z && z <= maxs.z) {
+			ground = maxs.y;
+		}
+	}
+	return ground;
+}
+
+void Redraw::drawLba2Shadow(const DrawListStruct &cmd) {
+	const byte *clut = _engine->_screens->getClutGouraud();
+	if (!clut) {
+		return;
+	}
+	const BoundingBox *box;
+	int32 beta = 0;
+	int32 ceiling;
+	if (cmd.num == 1) {
+		const ActorStruct *actor = _engine->_scene->getActor(cmd.numObj);
+		box = &actor->_boundingBox;
+		beta = actor->_beta;
+		ceiling = actor->posObj().y;
+	} else {
+		const ExtraListStruct &extra = _engine->_extra->_extraList[cmd.numObj];
+		const BodyData *body = extra.sprite == kExtraModelSprite ? _engine->_resources->getObjectModel(extra.body) : nullptr;
+		box = body ? &body->bbox : _engine->_resources->getSpriteBounds(extra.sprite).bbox(extra.sprite);
+		if (!box) {
+			return;
+		}
+		ceiling = extra.pos.y;
+	}
+
+	const bool outside = _engine->_scene->isOutsideScene();
+	const int32 base = shadowHeight(cmd.xw, cmd.zw, cmd.yw, ceiling);
+	const int32 mx = (box->mins.x + box->maxs.x) / 2;
+	const int32 mz = (box->mins.z + box->maxs.z) / 2;
+	const IVec2 edges[] = {{mx, box->mins.z}, {box->mins.x, mz}, {mx, box->maxs.z}, {box->maxs.x, mz}};
+	IVec3 points[4];
+	int32 depth = INT32_MAX;
+	for (int i = 0; i < 4; ++i) {
+		const IVec2 offset = _engine->_renderer->rotate(edges[i].x, edges[i].y, beta);
+		const int32 x = cmd.xw + offset.x;
+		const int32 z = cmd.zw + offset.y;
+		const int32 ground = outside ? _engine->_grid->exterior().altitude(x, z, -1) :
+			_engine->_movements->getShadow(IVec3(x, base + SIZE_BRICK_Y, z)).y;
+		const int32 y = CLIP(shadowHeight(x, z, ground, base), base - 200, base + 200);
+		points[i] = _engine->_renderer->projectScenePoint(IVec3(x, y, z));
+		if ((outside && points[i].z <= 0) || points[i].x < INT16_MIN || points[i].x > INT16_MAX ||
+				points[i].y < INT16_MIN || points[i].y > INT16_MAX) {
+			return;
+		}
+		depth = MIN(depth, points[i].z);
+	}
+
+	// DrawOmbre joins the projected edge midpoints with four quadratic Bezier arcs.
+	int px[16], py[16];
+	int left = _engine->width(), top = _engine->height(), right = -1, bottom = -1;
+	for (int i = 0; i < 4; ++i) {
+		const IVec3 &a = points[(i + 3) % 4];
+		const IVec3 &b = points[i];
+		const IVec3 &c = points[(i + 1) % 4];
+		for (int t = 0; t < 4; ++t) {
+			const int u = (4 - t) * (4 - t);
+			const int v = t * t;
+			const int w = 32 - u - v;
+			const int k = i * 4 + t;
+			px[k] = (u * a.x + w * b.x + v * c.x) >> 5;
+			py[k] = (u * a.y + w * b.y + v * c.y) >> 5;
+			left = MIN(left, px[k]);
+			right = MAX(right, px[k]);
+			top = MIN(top, py[k]);
+			bottom = MAX(bottom, py[k]);
+		}
+	}
+	left = MAX(0, left);
+	top = MAX(0, top);
+	right = MIN(_engine->width() - 1, right);
+	bottom = MIN(_engine->height() - 1, bottom);
+	if (left >= right || top >= bottom) {
+		return;
+	}
+	const int level = MAX(0, 15 - _engine->_scene->_shadowLevel);
+	ShadowMask mask(_engine->_frontVideoBuffer, clut + level * 256, outside ? &_engine->_grid->exterior() : nullptr, depth);
+	mask.drawPolygonScan(px, py, 16, Common::Rect(left, top, right, bottom + 1), 0, nullptr);
+	const Common::Rect bounds(left, top, right, bottom);
+	if (!outside && _engine->_interface->setClip(bounds)) {
+		_engine->_grid->drawOverBrick(cmd.xw / SIZE_BRICK_XZ, base / SIZE_BRICK_Y, cmd.zw / SIZE_BRICK_XZ);
+		_engine->_interface->unsetClip();
+	}
+	addPhysBox(bounds);
+}
+
 void Redraw::processDrawListShadows(const DrawListStruct &drawCmd) {
+	if (_engine->isLBA2()) {
+		drawLba2Shadow(drawCmd);
+		return;
+	}
 	if ((int)drawCmd.num >= _engine->_resources->_spriteShadowPtr.sprites()) {
 		return;
 	}
@@ -791,11 +923,11 @@ void Redraw::correctZLevels(DrawListStruct *listTri, int32 drawListPos) {
 		DrawListStruct &ptrtri = listTri[n];
 		uint32 typeobj = ptrtri.type;
 		int32 numobj = ptrtri.numObj;
-		ptrobj = _engine->_scene->getActor(numobj);
 		switch (typeobj) {
 		default:
 			break;
 		case DrawListType::DrawActorSprites:
+			ptrobj = _engine->_scene->getActor(numobj);
 			if (ptrobj->_flags.bSpriteClip) {
 				IVec3 pmin = ptrobj->_animStep + ptrobj->_boundingBox.mins;
 				IVec3 pmax = ptrobj->_animStep + ptrobj->_boundingBox.maxs;
@@ -891,7 +1023,8 @@ void Redraw::processDrawList(DrawListStruct *drawList, int32 drawListPos, bool b
 			// this is correcting a bug that came with correctZLevels() - original sources
 			if (_engine->_cfgfile.ShadowMode != 0 && drawCmd.numObj == OWN_ACTOR_SCENE_INDEX && !shadowtwinsen) {
 				for (int32 i = pos; i < drawListPos; i++) {
-					if (drawList[i].numObj == OWN_ACTOR_SCENE_INDEX && drawList[i].type == DrawListType::DrawShadows) {
+					if (drawList[i].numObj == OWN_ACTOR_SCENE_INDEX && drawList[i].type == DrawListType::DrawShadows &&
+						(_engine->isLBA1() || drawList[i].num == 1)) {
 						shadowtwinsen = true;
 						processDrawListShadows(drawList[i]);
 						drawList[i].type = (uint32)-1; // invalidate shadow entry
@@ -901,7 +1034,7 @@ void Redraw::processDrawList(DrawListStruct *drawList, int32 drawListPos, bool b
 			}
 			processDrawListActors(drawCmd, bgRedraw, speakingActor);
 		} else if (flags == DrawListType::DrawShadows && !_engine->_actor->_cropBottomScreen) {
-			if (drawCmd.numObj == OWN_ACTOR_SCENE_INDEX) {
+			if (drawCmd.numObj == OWN_ACTOR_SCENE_INDEX && (_engine->isLBA1() || drawCmd.num == 1)) {
 				shadowtwinsen = true;
 			}
 			processDrawListShadows(drawCmd);

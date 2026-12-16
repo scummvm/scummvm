@@ -119,6 +119,7 @@ public:
 	int32 farClip() const { return currentTerrain().farClip; }
 	int32 fogStart() const { return currentTerrain().fogStart; }
 
+	int32 shadowHeight(const TwinEEngine *engine, int32 x, int32 z, int32 ground, int32 ceiling) const;
 	// A game code of -1 uses the code of the triangle under the point.
 	int32 altitude(int32 x, int32 z, int gameCode) const;
 	byte terrainCode(int32 x, int32 y, int32 z) const;

@@ -672,7 +672,10 @@ void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 			ptr += 2;
 			const uint8 force = *ptr++;
 			throwBeta = (throwBeta + beta) & (LBAAngles::ANGLE_360 - 1);
-			_engine->_extra->throwExtra(owner, x, y, z, sprite, alpha, throwBeta, speed, poids, force);
+			const int32 index = _engine->_extra->throwExtra(owner, x, y, z, sprite, alpha, throwBeta, speed, poids, force);
+			if (index != -1 && _engine->_cfgfile.PolygonDetails < 2) {
+				_engine->_extra->_extraList[index].type |= ExtraType::NO_EXTRA_SHADOW;
+			}
 			break;
 		}
 		case IMP_THROW_POF: {
@@ -706,7 +709,10 @@ void Collision::doImpact(int32 num, int32 x, int32 y, int32 z, int32 owner) {
 			const int16 speed = READ_LE_INT16(ptr + 6);
 			const int16 weight = READ_LE_INT16(ptr + 8);
 			const int16 rotation = READ_LE_INT16(ptr + 10);
-			_engine->_extra->throwExtraModel(owner, IVec3(x, y, z), model, alpha, throwBeta, speed, rotation, weight, ptr[12]);
+			const int32 index = _engine->_extra->throwExtraModel(owner, IVec3(x, y, z), model, alpha, throwBeta, speed, rotation, weight, ptr[12]);
+			if (index != -1 && _engine->_cfgfile.PolygonDetails < 1) {
+				_engine->_extra->_extraList[index].type |= ExtraType::NO_EXTRA_SHADOW;
+			}
 			ptr += 13;
 			break;
 		}
