@@ -150,6 +150,13 @@ PictureObject *DialogControllerParams::getBgr() {
 	return _bgr;
 }
 
+void DialogController::relocalize() {
+	for (const auto &part : _parts) {
+		for (DialogItem *item : part._value->getAllItems())
+			item->_text = g_ngi->retranslate(item->_text);
+	}
+}
+
 // CDialogPart::CDialogPart (F700C)
 DialogPart::DialogPart(const XmlNode &node) {
 	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;

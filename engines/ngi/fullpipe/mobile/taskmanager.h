@@ -55,6 +55,7 @@ enum HintUpgrade {
 // CTask::HINT
 struct TaskHint {
 	HyperText *text = nullptr; // +0: deleted by CTask::~CTask
+	Common::String textId; // the text of the hint in the container, to make the text again (D6516)
 	Common::StringArray itemFind, itemUsed;
 	bool showing = false;
 	bool blocked = false;
@@ -87,6 +88,7 @@ public:
 	int _sceneId = 0;
 	Common::String _title;
 	HyperText *_text = nullptr; // +20: text_id with its links
+	Common::String _textId; // text_id, to make the texts again when the language changes (D6516)
 	Common::String _object, _objectState;
 	int _objectId = 0;
 	int _number = 0;
@@ -97,6 +99,8 @@ public:
 	/** CTask::LoadParam (158D3C): what tasks.xml changes on a reload, the hints are reset */
 	void loadParam(const XmlNode &node);
 	void cleanXml() { _number = 0; }
+	/** The texts of the task and of its hints again, in the language of the game (D6516) */
+	void relocalize();
 
 	/** CTask::GetState (158DD0) */
 	int getState() const { return _state; }
@@ -141,6 +145,8 @@ public:
 	void setXmlData(const XmlNode &node) override;
 
 	uint getNumTasks() const { return _tasks.size(); }
+	/** D6516: the texts of every task in the language of the game */
+	void relocalize();
 	Task *getTask(uint index) const;
 	Task *findTask(const Common::String &id) const;
 	bool isTaskActivated(const Common::String &id) const;

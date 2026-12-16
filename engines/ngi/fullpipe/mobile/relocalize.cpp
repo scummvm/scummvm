@@ -20,13 +20,47 @@
  */
 
 #include "ngi/ngi.h"
-#include "ngi/font.h"
+#include "ngi/dialogcontroller.h"
+#include "ngi/gameloader.h"
+#include "ngi/guimanager.h"
+#include "ngi/inventory.h"
+#include "ngi/scene.h"
+#include "ngi/fullpipe/constants.h"
+#include "ngi/fullpipe/mobile/achievements.h"
+#include "ngi/fullpipe/mobile/catalog.h"
+#include "ngi/fullpipe/mobile/hintmanager.h"
+#include "ngi/fullpipe/mobile/notebook.h"
+#include "ngi/fullpipe/mobile/taskmanager.h"
+#include "ngi/fullpipe/mobile/tutorialmanager.h"
 
 namespace NGI {
 
 // D6516, not in the original: the language changed, so what the managers and the GUI elements keep of the texts is
 // made again from the container of the new language
 void NGIEngine::relocalizeTexts() {
+	if (_taskManager)
+		_taskManager->relocalize();
+	if (_hintManager)
+		_hintManager->relocalize();
+	if (_tutorialManager)
+		_tutorialManager->relocalize();
+	if (_achievementsManager)
+		_achievementsManager->relocalize();
+	if (_catalogManager)
+		_catalogManager->relocalize();
+	dialogController().relocalize();
+	if (Scene *notebook = findScene(SC_NOTEBOOK)) {
+		if (notebook->_controller)
+			static_cast<Notebook *>(notebook->_controller.get())->relocalize();
+	}
+
+	for (SceneTagList::iterator tag = _gameProject->_sceneTagList->begin(); tag != _gameProject->_sceneTagList->end(); ++tag) {
+		if (tag->_scene && tag->_scene->_guiManager)
+			tag->_scene->_guiManager->relocalize();
+	}
+	if (_inventory && _inventory->_guiManager)
+		_inventory->_guiManager->relocalize();
+
 	// the fonts that the new texts asked for first (the Russian hints have their own) get their pages
 	for (BitmapFont *font : _fontList) {
 		if (!font->hasPages())

@@ -67,6 +67,15 @@ Achievement::~Achievement() {
 	delete _banner;
 }
 
+void AchievementsManager::relocalize() {
+	for (Achievement *achievement : _achievements) {
+		achievement->_name = g_ngi->retranslate(achievement->_name);
+		achievement->_description = g_ngi->retranslate(achievement->_description);
+		achievement->_descriptionNoReach = g_ngi->retranslate(achievement->_descriptionNoReach);
+		achievement->_fbDescription = g_ngi->retranslate(achievement->_fbDescription);
+	}
+}
+
 // name_id, description_id, fb_description_id and description_id_no_reach (CTextContainer::GetText)
 void Achievement::loadTexts(const XmlNode &node) {
 	_name = g_ngi->getText(node.attrStr("name_id", ""));

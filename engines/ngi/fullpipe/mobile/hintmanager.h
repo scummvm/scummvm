@@ -61,6 +61,8 @@ public:
 
 	/** CHintManager::Init: reads the file */
 	void init(const char *path);
+	/** D6516: the texts of the hints in the language of the game */
+	void relocalize();
 	/** CHintManager::CleanXml: no hint was shown (a new game, a load) */
 	void cleanXml() override;
 	/** CHintManager::SetXmlData: the saved "show" of every HINT (scene, num) */

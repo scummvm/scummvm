@@ -209,6 +209,11 @@ Notebook::~Notebook() {
 }
 
 // CNotebookController::OnSceneInit (15BCB8)
+void Notebook::relocalize() {
+	_question = g_ngi->getText("STR_TASK_CONTROLLER_QUESTION");
+	_hintHeading = g_ngi->getText("STR_TASK_CONTROLLER_HINT");
+}
+
 void Notebook::onSceneInit() {
 	_picCheck = _scene->findPictureObjectById(kPicCheck, 0);
 	_picStamp = _scene->findPictureObjectById(kPicStamp, 0);

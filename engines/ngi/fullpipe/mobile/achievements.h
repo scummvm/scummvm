@@ -124,6 +124,8 @@ private:
 /** CAchievementsManager (CSingleton), achievements.xml */
 class AchievementsManager : public GObject {
 public:
+	/** D6516: the names and descriptions in the language of the game */
+	void relocalize();
 	AchievementsManager();
 	~AchievementsManager() override;
 

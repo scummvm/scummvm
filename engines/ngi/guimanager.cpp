@@ -443,6 +443,22 @@ GuiText::GuiText(Scene &scene) :
 	_separate = true;
 }
 
+void GuiText::relocalize() {
+	const bool whole = _shownText == _text;
+	_text = g_ngi->retranslate(_text);
+	_shownText = whole ? _text : g_ngi->retranslate(_shownText);
+}
+
+void GuiTextButton::relocalize() {
+	for (Line &line : _lines)
+		line.text = g_ngi->retranslate(line.text);
+}
+
+void GuiManager::relocalize() {
+	for (auto &element : _elements)
+		element.second->relocalize();
+}
+
 // CGuiText::SetText (1031DC)
 void GuiText::setText(const Common::String &id) {
 	_text = g_ngi->getText(id);

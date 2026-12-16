@@ -127,6 +127,8 @@ public:
 	void onSetScene(uint sceneId);
 
 	/** CDialogController::GetPart (F7458) */
+	/** D6516: the texts of the dialog items in the language of the game */
+	void relocalize();
 	DialogPart *getPart(uint partId) const;
 	/** CDialogController::GetAllParts (F6942) */
 	const Common::HashMap<uint, DialogPart *> &getAllParts() const { return _parts; }

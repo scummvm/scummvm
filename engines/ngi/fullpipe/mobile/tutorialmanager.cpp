@@ -36,6 +36,11 @@ namespace NGI {
 Tutorial::Tutorial() {
 }
 
+void TutorialManager::relocalize() {
+	for (Tutorial *tutorial : _tutorials)
+		tutorial->_text = g_ngi->retranslate(tutorial->_text);
+}
+
 // CTutorial::Init (1A5800)
 bool Tutorial::init(const XmlNode &node) {
 	_id = node.attrStr("id", "");

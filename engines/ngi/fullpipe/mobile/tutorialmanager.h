@@ -91,6 +91,8 @@ public:
 
 	/** CTutorialManager::Init: reads the file */
 	void init(const char *path);
+	/** D6516: the texts of the tutorials in the language of the game */
+	void relocalize();
 	void activate() { _active = true; }
 	bool isActive() const { return _active; }
 	/** CTutorialManager::Deactivate: non-extra, non-arcade tutorials finish; no message if no scene */

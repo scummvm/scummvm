@@ -100,6 +100,8 @@ public:
 	~Notebook() override;
 
 	void onSceneInit() override;
+	/** D6516: the headings in the language of the game */
+	void relocalize();
 	void onShow() override;
 	void onHide() override;
 	void onUpdate(uint32 elapsed) override;

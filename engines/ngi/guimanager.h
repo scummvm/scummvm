@@ -66,6 +66,8 @@ public:
 	explicit GuiElement(Scene &scene);
 	virtual ~GuiElement() {}
 	virtual void unload() {}
+	/** D6516: the texts the element keeps are the ones of the language of the game */
+	virtual void relocalize() {}
 	/** CGuiElement::Load and Unload (Android): returns the size, the base has none */
 	virtual uint loadTexture() { return 0; }
 	virtual uint unloadTexture() { return 0; }
@@ -322,6 +324,7 @@ public:
 	}
 	/** CGuiText::GetTextSize (101BEC): the size of the text, wrapped when "separate" */
 	Vector2 getTextSize() const;
+	void relocalize() override;
 
 protected:
 	Common::String _text; // +52
@@ -349,6 +352,7 @@ public:
 	/** CGuiTextButton::AddText (103F44) and SetText (103FAC): the text of an id and its y */
 	void addText(const Common::String &id, float y);
 	void setText(const Common::String &id, float y);
+	void relocalize() override;
 
 private:
 	struct Line {
@@ -399,6 +403,8 @@ public:
 	void deselectAll();
 	void unpressAll();
 	void onHide();
+	/** D6516: the elements take the texts of the language of the game */
+	void relocalize();
 private:
 	Scene &_scene;
 	Common::Array<GuiElement *> _renderables;

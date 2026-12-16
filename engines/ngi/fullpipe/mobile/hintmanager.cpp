@@ -42,6 +42,13 @@ HintManager::~HintManager() {
 }
 
 // CHintManager::Init (153098): the hint time (+24) is not set there, CleanXml makes it -1
+void HintManager::relocalize() {
+	for (auto &scene : _hints) {
+		for (HintInfo &info : scene.second)
+			info._text = g_ngi->retranslate(info._text);
+	}
+}
+
 void HintManager::init(const char *path) {
 	g_ngi->getFont("impact_20.fnt");
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));

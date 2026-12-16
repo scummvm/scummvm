@@ -67,6 +67,8 @@ public:
 	/** CCatalogManager::~CCatalogManager: the items go, their buttons belong to the scene */
 	~CatalogManager() override;
 
+	/** D6516: the titles and texts of the characters in the language of the game */
+	void relocalize();
 	/** CCatalogManager::Init: reads the file, one button for every character */
 	void init(const char *path);
 	/** CCatalogManager::CleanXml: all characters locked again */

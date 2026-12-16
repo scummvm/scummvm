@@ -74,6 +74,13 @@ CatalogManager::~CatalogManager() {
 		delete _items[i];
 }
 
+void CatalogManager::relocalize() {
+	for (CatalogItem *item : _items) {
+		item->_title = g_ngi->retranslate(item->_title);
+		item->_info = g_ngi->retranslate(item->_info);
+	}
+}
+
 // CCatalogManager::Init (15FFD4)
 void CatalogManager::init(const char *path) {
 	_scene = g_ngi->findScene(SC_NOTEBOOK);

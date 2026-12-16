@@ -57,6 +57,13 @@ HyperText *createHyperText(const char *font, const char *redFont, const Common::
 	return new HyperText(font, redFont, g_ngi->getText(textId), g_ngi->getTextNode(textId));
 }
 
+// PP_GetLang: the Russian hints have their own font
+HyperText *createHintText(const Common::String &textId) {
+	if (g_ngi->getResourceLocale() == Common::String("ru"))
+		return createHyperText("task_dlg_19.fnt", "task_dlg_19_red.fnt", textId);
+	return createHyperText("task_dlg_17_smile.fnt", "task_dlg_17_smile_red.fnt", textId);
+}
+
 // PP_Split (EBF98) at a space: an empty text has no part, else every part, the empty ones too
 void splitWords(const Common::String &text, Common::StringArray &words) {
 	if (text.empty())
@@ -95,7 +102,8 @@ bool Task::init(const XmlNode &node, const ObjectIdList &ids) {
 	_sceneId = ids.find(node.attrStr("scene", ""));
 	_state = node.attrInt("state", 0);
 	_title = node.attrStr("title", "");
-	_text = createHyperText("task_dlg_25.fnt", "task_dlg_25_red.fnt", node.attrStr("text_id", ""));
+	_textId = node.attrStr("text_id", "");
+	_text = createHyperText("task_dlg_25.fnt", "task_dlg_25_red.fnt", _textId);
 	_object = node.attrStr("object", "");
 	_objectState = node.attrStr("obj_state", "");
 	_enableChapter = node.attrInt("enableChapter", 0);
@@ -106,17 +114,28 @@ bool Task::init(const XmlNode &node, const ObjectIdList &ids) {
 		TaskHint hint;
 		hint.blocked = i != 0; // only the first hint can be shown at once
 		hint.enabled = node[i].attrBool("enabled", true);
-		const Common::String textId = node[i].attrStr("text", "");
-		// PP_GetLang: the Russian hints have their own font
-		if (g_ngi->getResourceLocale() == Common::String("ru"))
-			hint.text = createHyperText("task_dlg_19.fnt", "task_dlg_19_red.fnt", textId);
-		else
-			hint.text = createHyperText("task_dlg_17_smile.fnt", "task_dlg_17_smile_red.fnt", textId);
+		hint.textId = node[i].attrStr("text", "");
+		hint.text = createHintText(hint.textId);
 		splitWords(node[i].attrStr("itemFind", ""), hint.itemFind);
 		splitWords(node[i].attrStr("itemUsed", ""), hint.itemUsed);
 		_hints.push_back(hint);
 	}
 	return true;
+}
+
+// D6516: not in the original; the hints have the font of the language
+void Task::relocalize() {
+	delete _text;
+	_text = createHyperText("task_dlg_25.fnt", "task_dlg_25_red.fnt", _textId);
+	for (TaskHint &hint : _hints) {
+		delete hint.text;
+		hint.text = createHintText(hint.textId);
+	}
+}
+
+void TaskManager::relocalize() {
+	for (Task *task : _tasks)
+		task->relocalize();
 }
 
 // CTask::LoadParam (158D3C)
