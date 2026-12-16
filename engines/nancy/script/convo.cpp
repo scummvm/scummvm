@@ -141,7 +141,7 @@ void ConvoRecord::readTable(int tableIndex) {
 }
 
 void ConvoRecord::onZChanged() {
-	_xsheet.setZ(getZ(), getContext());
+	_xsheet.setZ(getZ(), getContext(), getDrawOrder());
 }
 
 void ConvoRecord::registerGraphics() {

@@ -65,8 +65,9 @@ public:
 
 	void setVisible(bool isVisible);
 
-	// The first part is drawn over the ones after it
-	void setZ(double z, const SceneContext &context);
+	// The first part is drawn over the ones after it. The record order places
+	// the parts among the other records at the same z.
+	void setZ(double z, const SceneContext &context, uint32 recordOrder);
 
 private:
 	static const int32 kFreeRunning = -1;

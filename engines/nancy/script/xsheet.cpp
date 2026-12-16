@@ -198,9 +198,9 @@ void XSheet::setVisible(bool isVisible) {
 	}
 }
 
-void XSheet::setZ(double z, const SceneContext &context) {
+void XSheet::setZ(double z, const SceneContext &context, uint32 recordOrder) {
 	for (uint i = 0; i < _trees.size(); ++i) {
-		_trees[i]->graphic.setScriptZ(z + (i == 0 ? 1 : 0), context);
+		_trees[i]->graphic.setScriptZ(z + (i == 0 ? 1 : 0), context, recordOrder);
 	}
 }
 
@@ -323,7 +323,7 @@ bool XsheetRecord::skipSpeech() {
 }
 
 void XsheetRecord::onZChanged() {
-	_xsheet.setZ(getZ(), getContext());
+	_xsheet.setZ(getZ(), getContext(), getDrawOrder());
 }
 
 // A restart doesn't hide the XSheet until the record runs again: the
