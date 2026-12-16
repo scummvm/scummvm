@@ -99,6 +99,8 @@ public:
 	virtual bool handleSoundMessage(Command *cmd) { return false; }
 	/** The scene of the id, null when there is none (the project of the game) */
 	virtual Scene *findScene(int sceneId);
+	/** The scenes are the repositories of the project, no current scene of the engine (debug tools) */
+	virtual bool hasRepositoryScenes() { return false; }
 	/** The update and the drawing of a frame; false: the engine does it */
 	virtual bool updateScreen(uint32 elapsed) { return false; }
 	virtual void updateScrollSpeed() {}

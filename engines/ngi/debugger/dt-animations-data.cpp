@@ -228,7 +228,9 @@ Common::String AnimData::idName(int id) {
 
 	Common::String name;
 
-	if (g_ngi->_gameProject)
+	if (g_ngi->_game->hasRepositoryScenes())
+		name = awIdName(id);
+	else if (g_ngi->_gameProject)
 		name = g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(id));
 
 	if (name.empty() && g_ngi->_gameObjH.contains(static_cast<uint16>(id)))
@@ -261,6 +263,9 @@ void AnimData::dropPrivate() {
 }
 
 Scene *AnimData::memoryScene(int sceneId) {
+	if (g_ngi->_game->hasRepositoryScenes())
+		return awRepositoryScene(sceneId);
+
 	if (g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == sceneId)
 		return g_ngi->_currentScene;
 
@@ -286,6 +291,12 @@ Scene *AnimData::memoryScene(int sceneId) {
 
 Common::Array<AnimSceneInfo> AnimData::scenes() {
 	Common::Array<AnimSceneInfo> result;
+
+	if (g_ngi->_game->hasRepositoryScenes()) {
+		awRepositories(result);
+
+		return result;
+	}
 
 	if (!g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
 		return result;

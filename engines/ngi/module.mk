@@ -465,6 +465,7 @@ MODULE_OBJS = \
 ifdef USE_IMGUI
 MODULE_OBJS += \
 	debugger/debugtools.o \
+	debugger/dt-animations-aw.o \
 	debugger/dt-animations-data.o \
 	debugger/dt-animations.o \
 	debugger/dt-archives-data.o \

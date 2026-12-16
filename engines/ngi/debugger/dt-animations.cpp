@@ -930,6 +930,12 @@ void selfTestAnimations() {
 
 	selfTestScene(data, current, 6, 3);
 
+	// the other scenes that are in memory (the repositories of the arcade games)
+	for (const AnimSceneInfo &scene : scenes) {
+		if (scene.source == kAnimSceneMemory && !scene.current)
+			selfTestScene(data, scene.sceneId, 2, 2);
+	}
+
 	// a scene that is not in memory
 	for (const AnimSceneInfo &scene : scenes) {
 		if (scene.source == kAnimScenePrivate && !scene.current) {

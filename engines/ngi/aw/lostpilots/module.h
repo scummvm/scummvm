@@ -56,6 +56,7 @@ public:
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
 	void screenCreated() override;
 	bool updateScreen(uint32 elapsed) override;
+	bool hasRepositoryScenes() override { return true; }
 	bool cullsSilentSounds() override { return true; }
 	bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) override;
 	Common::String soundDirName(int sceneId) override;
