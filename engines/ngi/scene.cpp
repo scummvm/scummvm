@@ -1957,7 +1957,7 @@ VisibleObject *Scene::findRoamingObject(uint key) const {
 	return nullptr;
 }
 
-// _Rb_tree::_M_insert_unique into the map +156 (AddRoamingObjects 12300C, sub_123D0C)
+// _Rb_tree::_M_insert_unique into the map +156 (AddRoamingObjects 12300C, AddRoamingObject 123D0C)
 void Scene::insertRoamingObject(VisibleObject *object) {
 	const uint key = object->getKey();
 	uint pos = 0;

@@ -664,7 +664,7 @@ void XmlCheck::checkMotion8(Scene &scene) {
 		return;
 	const Motion8Grid &grid = *scene._motion8Controller->_grid;
 	check(grid._sizeX == 10.5f && grid._sizeY == 20.0f && grid._startX == 1.5f && grid._startY == 2.0f && grid._width == 40 && grid._hero == "ANI_BOY" && grid._scene == &scene, "GRID: sizeX sizeY startX startY width hero");
-	check(grid._cells.size() == 2 && grid._cells[0]._pass == 1 && grid._cells[1]._pass == 2 && grid._cells[0]._fromX == -1 && !grid._cells[0]._flag, "GRID: a CELL has the pass (default 2)");
+	check(grid._cells.size() == 2 && grid._cells[0]._pass == 1 && grid._cells[1]._pass == 2 && grid._cells[0]._prevX == -1 && !grid._cells[0]._flag, "GRID: a CELL has the pass (default 2)");
 	check(grid._moveItems.size() == 1 && grid._moveItems.contains(3), "GRID: MOVEITEMs by dir, the first of a dir stays, an unknown statics is skipped");
 	if (grid._moveItems.contains(3)) {
 		const Move8Item &item = grid._moveItems[3];
@@ -819,8 +819,8 @@ void XmlCheck::checkGui(Scene &scene) {
 	font->getTextSize("abcdefghijkl", width, height, 3.0f);
 	check(field && field->_size.x == width && width > 0.0f && field->_cursorColor.a == 102 / 255.0f && field->_cursorColor.r == 1.0f && field->_cursorColor.g == 0.0f && field->_cursorColor.b == 51 / 255.0f && !field->_numeric && !field->_editing && field->_cursorVisible,
 		"TEXTFIELD: the width is the one of the text, cursor_color_r g b a");
-	GuiTextField *field2 = dynamic_cast<GuiTextField *>(gui.getElement("FLD2"));
-	check(field2 && field2->_size.x == 77.0f && field2->_text == "x" && field2->_cursorColor.a == 0.25f && field2->_cursorColor.r == 0.125f && field2->_cursorColor.g == 0.0625f && field2->_cursorColor.b == 0.5f,
+	GuiTextField *fieldFixedWidth = dynamic_cast<GuiTextField *>(gui.getElement("FLD2"));
+	check(fieldFixedWidth && fieldFixedWidth->_size.x == 77.0f && fieldFixedWidth->_text == "x" && fieldFixedWidth->_cursorColor.a == 0.25f && fieldFixedWidth->_cursorColor.r == 0.125f && fieldFixedWidth->_cursorColor.g == 0.0625f && fieldFixedWidth->_cursorColor.b == 0.5f,
 		"TEXTFIELD: w is kept, cursor_color gives the four numbers in the order of AttrColor");
 }
 

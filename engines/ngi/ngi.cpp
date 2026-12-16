@@ -330,7 +330,7 @@ Common::Error NGIEngine::initGame() {
 }
 
 bool NGIEngine::handleGuiEvent(const Common::Event &rawEvent) {
-	// sub_E833C: a touch moves the mouse to its point first, the move selects a button
+	// onInputEvent (E833C): a touch moves the mouse to its point first, the move selects a button
 	if (rawEvent.type == Common::EVENT_LBUTTONDOWN && usesXMLProject()) {
 		Common::Event move(rawEvent);
 		move.type = Common::EVENT_MOUSEMOVE;

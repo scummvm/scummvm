@@ -46,8 +46,8 @@ struct FontInfo {
 	uint32 _color = 0xFFFF;
 	/** [3] the file */
 	const byte *_file = nullptr;
-	/** [4] header +12 */
-	int _field4 = 0;
+	/** [4] header +12, no reader in vrtPutText and ngiGetTextWidth */
+	int _header12 = 0;
 };
 
 /** vrtPutDib: the part src at (x, y), blend mode 1 if alpha < 255; false for other pictures */

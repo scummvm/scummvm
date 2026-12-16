@@ -49,7 +49,7 @@ Common::Array<Common::String> splitBy(const Common::String &text, char separator
 	return parts;
 }
 
-// sub_128666 is strtod, the number is stored as a float
+// the strtod wrapper 128666, the number is stored as a float
 float numberOf(const Common::Array<Common::String> &parts, uint index) {
 	return index < parts.size() ? static_cast<float>(strtod(parts[index].c_str(), nullptr)) : 0.0f;
 }
@@ -231,7 +231,7 @@ bool XmlNode::attrBool(const char *name, bool defaultValue) const {
 	return c == '1' || c == 't' || c == 'T' || c == 'y' || c == 'Y';
 }
 
-// CXmlNode::AttrFloat (128CC0): sub_128666 is strtod, the double is stored as a float
+// CXmlNode::AttrFloat (128CC0): the strtod wrapper 128666, the double is stored as a float
 float XmlNode::attrFloat(const char *name, float defaultValue) const {
 	const Common::String *value = findAttr(name);
 	return value ? static_cast<float>(strtod(value->c_str(), nullptr)) : defaultValue;

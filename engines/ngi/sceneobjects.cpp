@@ -929,8 +929,8 @@ void Motion8Grid::checkCell(int x, int y, int dx, int dy, int dir, Common::List<
 	Motion8Cell *cell = getCell(x + dx, y + dy);
 	if (cell && !cell->_flag && cell->_pass == 2) {
 		cell->_flag = true;
-		cell->_fromX = x;
-		cell->_fromY = y;
+		cell->_prevX = x;
+		cell->_prevY = y;
 		cell->_dir = dir;
 		search.push_back(Path8Item(x + dx, y + dy, dir));
 	}
@@ -1031,8 +1031,8 @@ int Motion8Grid::calcPath(int startX, int startY, int endX, int endY) {
 
 	for (uint i = 0; i < _cells.size(); i++) {
 		_cells[i]._flag = false;
-		_cells[i]._fromX = -1;
-		_cells[i]._fromY = -1;
+		_cells[i]._prevX = -1;
+		_cells[i]._prevY = -1;
 		_cells[i]._dir = -1;
 	}
 	_path.clear();
@@ -1064,7 +1064,7 @@ int Motion8Grid::calcPath(int startX, int startY, int endX, int endY) {
 		if (current._x == startX && current._y == startY)
 			break;
 		const Motion8Cell *cell = getCell(current._x, current._y);
-		current = Path8Item(cell->_fromX, cell->_fromY, cell->_dir);
+		current = Path8Item(cell->_prevX, cell->_prevY, cell->_dir);
 	}
 	while (!back.empty()) {
 		_path.push_back(back.back());

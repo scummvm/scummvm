@@ -325,7 +325,7 @@ public:
 	Common::Array<ContactPoint> _contacts; // +160
 	uint _maxContacts = 2048; // +172
 	float _accumulator = 0.0f; // +184
-	bool _field188 = false; // +188
+	bool _unused188 = false; // +188: set to false by Init, never read
 	Vector2 _scale = Vector2(); // +192
 	Common::Array<PhysicalObject *> _objects; // +200
 	JointBuilder *_jointBuilder = nullptr; // +212

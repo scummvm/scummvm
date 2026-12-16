@@ -119,7 +119,7 @@ bool ObjectIdList::findId(const Common::String &symbol, uint32 &id) const {
 	return true;
 }
 
-// CIDList::FindId (1054D8): an unknown name gives 0 and a log line (sub_105008, level 4)
+// CIDList::FindId (1054D8): an unknown name gives 0 and the log 105008 (level 4)
 uint32 ObjectIdList::find(const char *symbol) const {
 	uint32 id = 0;
 	if (!findId(symbol, id))

@@ -870,7 +870,7 @@ int MovGraph::messageHandler(Command *cmd) {
 		MovGraphNode *node = link->_graphSrc;
 
 		double sq = (ani->pivotY() - node->_y) * (ani->pivotY() - node->_y) + (ani->pivotX() - node->_x) * (ani->pivotX() - node->_x);
-		// MovGraph_messageHandler (458E00): the byte 2 of the first int of the node (field_14)
+		// MovGraph_messageHandler (458E00): the byte 2 of the flags of the node
 		int off = (static_cast<int>(node->_flags) >> 16) & 0xFF;
 		double off2 = ((static_cast<int>(link->_graphDst->_flags) >> 16) & 0xff) - off;
 

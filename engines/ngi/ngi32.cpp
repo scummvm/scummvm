@@ -339,7 +339,7 @@ void ngiGetFntInfo(const byte *file, FontInfo *info) {
 	info->_height = READ_LE_UINT32(file + 4);
 	info->_spacing = READ_LE_UINT32(file + 8);
 	info->_color = 0xFFFF;
-	info->_field4 = READ_LE_UINT32(file + 12);
+	info->_header12 = READ_LE_UINT32(file + 12);
 }
 
 // ngiGetTextWidth (Ngi32 10006F20)

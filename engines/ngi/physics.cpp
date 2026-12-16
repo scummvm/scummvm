@@ -705,7 +705,7 @@ void PhysListener::init(const XmlNode &node) {
 			g_ngi->physMaterials().setMaterials(node[i]);
 	}
 
-	_field188 = false;
+	_unused188 = false;
 	_gravity.x = 0.0f;
 	_gravity.y = 10.0f;
 	_velocityIterations = 8;
