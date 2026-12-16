@@ -502,7 +502,11 @@ int CAwAniPickable::load() {
 	// the size of the frame of the animation: the float pair at +24 of its record
 	CDxAnimatedObject_getFrameSize(&_dxAni, size);
 
-	_centerX = (int)((double)pos[0] + size[0] * 0.5);
+	// vladimir (47AD80): the x is the position
+	if (g_ngi->_gameVersion >= 200605)
+		_centerX = pos[0];
+	else
+		_centerX = (int)((double)pos[0] + size[0] * 0.5);
 
 	getPosition(pos);
 
@@ -522,6 +526,10 @@ int CAwAniPickable::unload() {
 int CAwAniPickable::draw(void *screen, const WinPoint *a2) {
 	const WinPoint *offset = a2;
 	int pos[2];
+
+	// vladimir (47AED0): a copy of the template loads its animation at the first draw
+	if (g_ngi->_gameVersion >= 200605 && _dxAni._movement._phases.empty())
+		load();
 
 	getPosition(pos);
 
