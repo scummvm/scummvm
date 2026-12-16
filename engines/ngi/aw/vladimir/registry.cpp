@@ -22,6 +22,7 @@
 #include "common/textconsole.h"
 
 #include "ngi/ngi.h"
+#include "ngi/aw/vladimir/bullets.h"
 #include "ngi/aw/vladimir/polygon.h"
 #include "ngi/aw/vladimir/spawner.h"
 #include "ngi/aw/vladimir/ui.h"
@@ -90,7 +91,6 @@ private:
 	X(CDxAnimatedBullet, CBullet, 1224, 0x481A90, "CBullet") \
 	X(CEnemyCharacter, CCharacter, 720, 0x405EB0, "CCharacter") \
 	X(CEvilTeleportController, CAnimatedObject, 608, 0x40C4C0, "CAnimatedObject") \
-	X(CGaussBullet, CBullet, 536, 0x480460, "CBullet") \
 	X(CHKVHelperData, CSerializable, 40, 0x402AA0, "CSerializable") \
 	X(CHeroKnyazVladimir, CHeroBase, 2224, 0x402FD0, "CHero") \
 	X(CHeroLostPilots, CHeroBase, 1032, 0x46DD90, "CHero") \
@@ -102,7 +102,6 @@ private:
 	X(CLoc5BearProtected, CCharacter, 2752, 0x417D60, "CLoc5Bear") \
 	X(CLoc8Kryvzha, CCharacter, 2056, 0x415FA0, "CKryvzha") \
 	X(CLoc9Kryvzha, CCharacter, 2072, 0x416650, "CLoc8Kryvzha") \
-	X(CMegaBullet, CBullet, 568, 0x480DA0, "CBullet") \
 	X(CMultyNumber, CAnimatedObject, 368, 0x478CF0, "CAnimatedObject") \
 	X(CNumber, CAnimatedObject, 344, 0x478A40, "CAnimatedObject") \
 	X(CObjGenDescriptor, CStaticGameObject, 92, 0x49A590, "CStaticGameObject") \
@@ -116,7 +115,6 @@ private:
 	X(CRandomNumberDebugger, CVisibleObject, 608, 0x419590, "CVisibleObject") \
 	X(CRangedAttackDescription, CStaticGameObject, 64, 0x49E490, "CAttackDescription") \
 	X(CRessurectFire, CAnimatedObject, 328, 0x4133F0, "CAnimatedObject") \
-	X(CSearchBullet, CBullet, 552, 0x480540, "CBullet") \
 	X(CShooterPecheneg, CCharacter, 2080, 0x411010, "CAbstractPecheneg") \
 	X(CVladimirBonus, CSerializable, 40, 0x41A0E0, "CBonus") \
 	X(CVladimirStatusPanel, CVisibleObject, 960, 0x419B90, "CVisibleObject") \
@@ -144,7 +142,7 @@ static const ClassInfo g_classInfosScene[] = {
 	STAND_INS(STAND_IN_ROW)
 };
 
-static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2];
+static ClassInfo g_classTable[ARRAYSIZE(g_classInfosScene) + kDialogClassCount + 2 + kBulletClassCount];
 
 // CVladimirScene registers itself with the name of the table
 const ClassInfo *CVladimirScene::getRuntimeClass() const {
@@ -164,6 +162,9 @@ void registerClasses() {
 	// the other classes of the game
 	g_classTable[count++] = kPolygonClass;
 	g_classTable[count++] = kSpawnerClass;
+
+	for (int i = 0; i < kBulletClassCount; i++)
+		g_classTable[count++] = kBulletClasses[i];
 
 	g_extraClassInfos = g_classTable;
 	g_extraClassCount = count;

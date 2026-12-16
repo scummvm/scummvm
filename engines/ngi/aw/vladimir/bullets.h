@@ -29,11 +29,13 @@ namespace NGI {
 namespace Vladimir {
 
 enum {
-	kBulletClassCount = 7
+	kBulletClassCount = 3,
+	kPathBulletClassCount = 4
 };
 
 // the class records of the bullets of the game, registry.cpp adds them to the table
 extern const Lostpilots::ClassInfo kBulletClasses[kBulletClassCount];
+extern const Lostpilots::ClassInfo kPathBulletClasses[kPathBulletClassCount];
 
 // CGaussBullet (5110D4, 536 bytes): the bullet of the level 1 hero
 class CGaussBullet : public Lostpilots::CBullet {
@@ -74,7 +76,7 @@ public:
 
 	void setFlags(int flags);					// CMegaBullet_setFlags (480FE0)
 	void findTarget();						// CMegaBullet_findTarget (481310)
-	void updateDirectionMovement();					// CMegaBullet_updateDirectionMovement (480FF0)
+	int updateDirectionMovement();					// CMegaBullet_updateDirectionMovement (480FF0)
 
 	virtual const Lostpilots::ClassInfo *getRuntimeClass() const;
 	virtual int serialize(GameVar *node, int save, int flag);	// CMegaBullet_serialize (480EF0)
