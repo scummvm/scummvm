@@ -75,6 +75,12 @@ static const uint16 kDefaultPpqn = 192;
 // ADLIBMSC.EXE fades out over eight beats
 static const uint32 kFadeOutBeats = 8;
 
+// full volume for ADLIBMSC.EXE
+static const int kMaxVolumeDos = 127;
+
+// full volume for destracker.library
+static const int kMaxVolumeAmiga = 64;
+
 class MidiParser_MSC : public MidiParser {
 protected:
 	void parseNextEvent(EventInfo &info) override;
@@ -237,6 +243,8 @@ public:
 	// MidiDriver_BASE interface
 	void send(uint32 b) override;
 
+protected:
+	void sendToChannel(byte channel, uint32 b) override;
 
 private:
 	void setVolumeInternal(int volume);
@@ -394,6 +402,15 @@ void MidiPlayer_MSC::send(uint32 b) {
 	sendToChannel(ch, b);
 }
 
+void MidiPlayer_MSC::sendToChannel(byte channel, uint32 b) {
+	// the volume can be set before the first note of a piece
+	if (!_channelsTable[channel]) {
+		const uint32 volume = _channelsVolume[channel] * _masterVolume / 255;
+		Audio::MidiPlayer::sendToChannel(channel, 0x07B0 | (volume << 16));
+	}
+	Audio::MidiPlayer::sendToChannel(channel, b);
+}
+
 DosSoundMan_br::DosSoundMan_br(Parallaction_br *vm) : SoundMan_br(vm) {
 	_midiPlayer = new MidiPlayer_MSC();
 	assert(_midiPlayer);
@@ -461,6 +478,8 @@ void DosSoundMan_br::playMusic() {
 
 	Common::SeekableReadStream *s = _vm->_disk->loadMusic(_musicFile.c_str());
 	assert(s);
+	// as midicommand_ in the original, each piece starts at full volume
+	setMusicVolume(kMaxVolumeDos);
 	_midiPlayer->play(s);
 }
 
@@ -474,6 +493,12 @@ void DosSoundMan_br::fadeOutMusic() {
 
 void DosSoundMan_br::setMusicFadeOut(bool fadeOut) {
 	_midiPlayer->setFadeOut(fadeOut);
+}
+
+void DosSoundMan_br::setMusicVolume(int volume) {
+	// midicommand_ sends nothing while the music is disabled
+	if (_musicEnabled)
+		_midiPlayer->setVolume(volume * 255 / kMaxVolumeDos);
 }
 
 bool DosSoundMan_br::isMusicPlaying() const {
@@ -491,6 +516,7 @@ void DosSoundMan_br::pause(bool p) {
 
 AmigaSoundMan_br::AmigaSoundMan_br(Parallaction_br *vm) : SoundMan_br(vm)  {
 	_musicStream = nullptr;
+	_musicVolume = Audio::Mixer::kMaxChannelVolume;
 }
 
 AmigaSoundMan_br::~AmigaSoundMan_br() {
@@ -573,7 +599,7 @@ void AmigaSoundMan_br::playMusic() {
 
 	debugC(3, kDebugAudio, "AmigaSoundMan_ns::playMusic(): created new music stream");
 
-	_mixer->playStream(Audio::Mixer::kMusicSoundType, &_musicHandle, _musicStream, -1, Audio::Mixer::kMaxChannelVolume, 0, DisposeAfterUse::NO, false);
+	_mixer->playStream(Audio::Mixer::kMusicSoundType, &_musicHandle, _musicStream, -1, _musicVolume, 0, DisposeAfterUse::NO, false);
 }
 
 void AmigaSoundMan_br::stopMusic() {
@@ -596,6 +622,16 @@ void AmigaSoundMan_br::pause(bool p) {
 
 void AmigaSoundMan_br::setMusicLooping(bool /*looping*/) {
 	// the Protracker module always loops, so LOOP 0 does nothing
+}
+
+void AmigaSoundMan_br::setMusicVolume(int volume) {
+	// as in the original, ignored without a piece playing, then kept for the next ones
+	volume /= 4;	// bigred at 0x8698
+	if (!isMusicPlaying() || volume > kMaxVolumeAmiga)
+		return;
+
+	_musicVolume = volume * Audio::Mixer::kMaxChannelVolume / kMaxVolumeAmiga;
+	_mixer->setChannelVolume(_musicHandle, _musicVolume);
 }
 
 SoundMan_br::SoundMan_br(Parallaction_br *vm) : _vm(vm) {
@@ -661,6 +697,9 @@ void SoundMan_br::execute(int command, const char *parm) {
 		break;
 	case SC_SETMUSICFADEOUT:
 		setMusicFadeOut(n != 0);
+		break;
+	case SC_SETMUSICVOLUME:
+		setMusicVolume(n);
 		break;
 	case SC_SETMUSICLOOPING:
 		_musicLooping = (n != 0);
