@@ -298,6 +298,48 @@ private:
 	int _paints[256];
 };
 
+/** AlbumJigsaw (vtable 4471C8): the pieces of the picture are put together */
+class AlbumJigsaw : public AlbumGame {
+public:
+	/** AlbumJigsaw_ctor (408710) */
+	AlbumJigsaw(Dispatcher *dispatcher, int index);
+
+	bool mouseUp(const Common::Point &pos) override;
+	bool mouseDown(const Common::Point &pos) override;
+	bool mouseMove(const Common::Point &pos) override;
+	/** AlbumJigsaw_checkSolved (4095E0) */
+	bool isSolved() override;
+	/** AlbumJigsaw_showResult (409960) */
+	bool showResult() override;
+	/** AlbumJigsaw_restart (408F00) */
+	void setup() override;
+
+private:
+	/** Two pieces that belong together: the place of the second from the place of the first */
+	struct Link {
+		int _first;
+		int _second;
+		int _dx;
+		int _dy;
+	};
+
+	/** AlbumJigsaw_setup (408AB0): the pieces are cut out of the picture and thrown on the table */
+	void build(int count);
+	/** Every piece is where the links want it */
+	bool joined() const;
+	/** The piece at the top left and the place where the queue of the result starts */
+	AlbumPiece *cornerPiece() const;
+	/** The pieces go to the side where the picture of the result is shown, or come back */
+	void movePieces(int dx);
+	/** The queue of the result starts at the corner of the picture */
+	void startResult(MessageQueue *queue);
+
+	/** +68: the movement of the picture */
+	Movement *_large;
+	/** +72: the links of the pieces */
+	Common::Array<Link> _links;
+};
+
 /** The pixels of a phase are these (the movement of the phase gets them back by unload) */
 void setPhaseDib(Phase *phase, const Dib &dib);
 /** Movement_unload (4125E0) and Movement_load_data (412590): the pictures are read again on use */

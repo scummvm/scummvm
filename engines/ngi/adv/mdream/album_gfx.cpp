@@ -358,6 +358,199 @@ bool dibsOverlap(const Dib &first, const Dib &second) {
 	return false;
 }
 
+namespace {
+
+// sub_419190, sub_419320: the rows of the mask are walked as in the exe, black ones bound a region
+class RegionFill {
+public:
+	explicit RegionFill(const Dib &mask) : _minX(0), _maxX(0), _minY(0), _maxY(0), _mask(mask),
+			_black(paletteBlack()), _white(paletteWhite()) {
+		_visited.create(mask._width, mask._height);
+		memset(_visited._pixels.data(), _white, _visited._pixels.size());
+	}
+
+	void run(const Common::Point &seed);
+
+	Dib _visited;
+	int _minX;
+	int _maxX;
+	int _minY;
+	int _maxY;
+
+private:
+	byte maskAt(int offset) const {
+		return offset >= 0 && offset < static_cast<int>(_mask._pixels.size()) ? _mask._pixels[offset] : _black;
+	}
+
+	byte visitedAt(int offset) const {
+		return offset >= 0 && offset < static_cast<int>(_visited._pixels.size()) ? _visited._pixels[offset] : _white;
+	}
+
+	void markVisited(int offset) {
+		if (offset >= 0 && offset < static_cast<int>(_visited._pixels.size()))
+			_visited._pixels[offset] = _black;
+	}
+
+	int checkRows(int x, int y);
+	void fillSpan();
+
+	const Dib &_mask;
+	byte _black;
+	byte _white;
+	Common::Array<Common::Point> _seeds;
+};
+
+// sub_419190
+int RegionFill::checkRows(int x, int y) {
+	const int stride = _mask.stride();
+	int result = 0;
+
+	const int above = stride * (_mask._height - y);
+
+	if (maskAt(above + x - 1) == _black && maskAt(above + x) != _black && visitedAt(above + x) != _black) {
+		_seeds.push_back(Common::Point(x, y - 1));
+		result = 1;
+	}
+
+	const int below = stride * (_mask._height - y - 2);
+
+	if (maskAt(below + x - 1) == _black && maskAt(below + x) != _black && visitedAt(below + x) != _black) {
+		_seeds.push_back(Common::Point(x, y + 1));
+		result += 2;
+	}
+
+	if (maskAt(above + x) == _black)
+		markVisited(above + x);
+	else if (maskAt(below + x) == _black)
+		markVisited(below + x);
+
+	return result;
+}
+
+// sub_419320
+void RegionFill::fillSpan() {
+	const Common::Point seed = _seeds.back();
+
+	_seeds.pop_back();
+
+	const int stride = _mask.stride();
+	const int height = _mask._height;
+	const int row = stride * (height - seed.y - 1);
+	int left = seed.x;
+	int above = 0;
+	int below = 0;
+
+	if (maskAt(row + seed.x) != _black) {
+		do {
+			const int result = checkRows(left, seed.y);
+
+			if (result == 1) {
+				above++;
+			} else if (result == 2) {
+				below++;
+			} else if (result == 3) {
+				above++;
+				below++;
+			}
+
+			left--;
+		} while (maskAt(row + left) != _black);
+	}
+
+	const int edge = left;
+	int right = seed.x;
+
+	if (maskAt(row + seed.x) != _black) {
+		do {
+			checkRows(right, seed.y);
+			right++;
+		} while (maskAt(row + right) != _black);
+	}
+
+	if (!above && seed.y > 0) {
+		const int up = stride * (height - seed.y);
+
+		if (maskAt(up + edge) != _black && maskAt(up + edge + 1) != _black && visitedAt(up + edge) != _black)
+			_seeds.push_back(Common::Point(edge, seed.y - 1));
+	}
+
+	if (!below && height > seed.y + 1) {
+		const int down = stride * (height - seed.y - 2);
+
+		if (maskAt(down + edge) != _black && maskAt(down + edge + 1) != _black && visitedAt(down + edge) != _black)
+			_seeds.push_back(Common::Point(edge, seed.y + 1));
+	}
+
+	if (_minX > edge)
+		_minX = edge;
+
+	if (_maxX < right)
+		_maxX = right;
+
+	if (_minY <= seed.y) {
+		if (_maxY < seed.y)
+			_maxY = seed.y;
+	} else {
+		_minY = seed.y;
+	}
+
+	for (int x = edge; x <= right; x++)
+		markVisited(row + x);
+}
+
+void RegionFill::run(const Common::Point &seed) {
+	_minX = _maxX = seed.x;
+	_minY = _maxY = seed.y;
+	_seeds.push_back(seed);
+
+	while (!_seeds.empty())
+		fillSpan();
+
+	_maxY++;
+	_minY--;
+}
+
+} // End of namespace
+
+// sub_4196F0
+Dib extractRegion(const Dib &mask, const Dib &colours, Common::Point *seed, Common::Point *origin) {
+	RegionFill fill(mask);
+
+	fill.run(*seed);
+
+	const byte black = paletteBlack();
+	const byte white = paletteWhite();
+	const int stride = mask.stride();
+	const int width = fill._maxX - fill._minX + 1;
+	const int height = fill._maxY - fill._minY + 1;
+	Dib result;
+
+	result.create(width, height);
+
+	for (int y = 0; y < height; y++) {
+		byte *line = result.row(y);
+		const int offset = stride * (mask._height - y - fill._minY - 1) + fill._minX;
+
+		for (int x = 0; x < width; x++) {
+			const int at = offset + x;
+			const bool inside = at >= 0 && at < static_cast<int>(mask._pixels.size()) && at < static_cast<int>(colours._pixels.size());
+
+			if (!inside || fill._visited._pixels[at] != black)
+				line[x] = white;
+			else if (mask._pixels[at] != black)
+				line[x] = colours._pixels[at];
+			else
+				line[x] = black;
+		}
+	}
+
+	origin->x = fill._minX;
+	origin->y = fill._minY;
+	seed->x = fill._maxX + 2;
+
+	return result;
+}
+
 // gfx_drawBlackBorder (419B60)
 void drawBlackBorder(Dib &dib) {
 	const byte black = paletteBlack();

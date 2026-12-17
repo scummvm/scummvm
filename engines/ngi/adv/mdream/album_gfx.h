@@ -78,6 +78,8 @@ void markUsedColors(const Dib &dib, int *used);
 void recolorByPick(Dib &dib, byte newColour, int x, int y, Dib *dest);
 /** gfx_dibsOverlap (418720) with the pictures both at 0, 0: a pixel that is not white in both */
 bool dibsOverlap(const Dib &first, const Dib &second);
+/** sub_4196F0: the region of the mask around the seed, with the pixels of the colours */
+Dib extractRegion(const Dib &mask, const Dib &colours, Common::Point *seed, Common::Point *origin);
 /** gfx_drawBlackBorder (419B60): the border of one pixel is black */
 void drawBlackBorder(Dib &dib);
 
