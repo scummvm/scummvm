@@ -526,6 +526,9 @@ void Collector::entrances() {
 		element._id = static_cast<uint16>(entrance._id);
 		element._name = toUtf8(entrance._title);
 		element.detail("scene %d, queue %d, hero %d", entrance._sceneId, entrance._queueId, entrance._heroId);
+
+		if (entrance._fromSaveQueueId)
+			element.detail("queue from a save %d", entrance._fromSaveQueueId);
 	}
 
 	if (g_ngi->_gameLoader && g_ngi->_gameVersion < 201501) {
