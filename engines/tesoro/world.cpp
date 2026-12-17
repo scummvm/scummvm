@@ -865,7 +865,7 @@ void World::clearScreens() {
 	_engine._screen->update();
 }
 void World::fadeOut(int effect, int speed) { _engine.fadeOut(effect, speed); }
-void World::wait(int milliseconds) { _engine._system->delayMillis(milliseconds); }
+void World::wait(int milliseconds) { _engine.pollEvents(milliseconds); }
 
 void World::showPieces() {
 	if (Level *where = jimLevel())

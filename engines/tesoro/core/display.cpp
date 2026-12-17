@@ -20,9 +20,12 @@
  */
 
 #include "common/endian.h"
+#include "common/events.h"
 #include "common/system.h"
 #include "common/debug.h"
 #include "common/util.h"
+
+#include "engines/engine.h"
 
 #include "tesoro/core/display.h"
 #include "tesoro/debug.h"
@@ -77,8 +80,16 @@ void Display::fadeOut(int steps, int delayMs, Graphics::Screen *screen) {
 		screen->copyRectToSurface(&_frame[0], kWidth * 2, 0, 0, kWidth, kHeight);
 		screen->addDirtyRect(Common::Rect(kWidth, kHeight));
 		screen->update();
-		while (g_system->getMillis() - start < (uint32)delayMs)
-			g_system->delayMillis(2);
+
+		// Events are polled during the wait so the game can still be quit; the rest are dropped.
+		do {
+			Common::Event event;
+			while (g_system->getEventManager()->pollEvent(event)) {
+			}
+			g_system->delayMillis(10);
+		} while (g_system->getMillis() - start < (uint32)delayMs && !g_engine->shouldQuit());
+		if (g_engine->shouldQuit())
+			return;
 	}
 }
 

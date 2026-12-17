@@ -68,22 +68,12 @@ void VideoPlayer::playVideo(int number) {
 	releaseInput();
 }
 
-void VideoPlayer::pumpEvents(uint32 milliseconds) {
-	const uint32 end = g_system->getMillis() + milliseconds;
-	do {
-		Common::Event event;
-		while (g_system->getEventManager()->pollEvent(event))
-			_engine.handleEvent(event);
-		g_system->delayMillis(10);
-	} while (g_system->getMillis() < end && !_engine.shouldQuit());
-}
-
 void VideoPlayer::releaseInput() {
 	// The movie took the events: the skip key is let go, the mouse buttons come up, and then half a second passes.
 	_engine.resetKeys();
 	while (_engine.anyButtonDown() && !_engine.shouldQuit())
-		pumpEvents(10);
-	pumpEvents(500);
+		_engine.pollEvents(10);
+	_engine.pollEvents(500);
 }
 
 } // End of namespace Tesoro

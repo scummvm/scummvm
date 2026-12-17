@@ -34,8 +34,6 @@ public:
 	bool isPlaying() const { return _playing; }
 
 private:
-	/** Handles events for the given time without freezing the window. */
-	void pumpEvents(uint32 milliseconds);
 	/** Lets the skip key go and waits until the mouse buttons are up. */
 	void releaseInput();
 

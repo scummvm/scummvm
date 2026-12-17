@@ -157,6 +157,7 @@ public:
 	bool anyButtonDown() const { return _buttonsDown[0] || _buttonsDown[1] || _buttonsDown[2]; }
 	void resetKeys() { _escape = 0; }
 	void handleEvent(const Common::Event &e);
+	void pollEvents(uint32 milliseconds);
 
 	void fadeOut(int steps, int delayMs);
 	void enterMainMenu();

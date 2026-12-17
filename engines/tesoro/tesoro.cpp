@@ -249,6 +249,16 @@ void TesoroEngine::hookMenuItems(Level *level) {
 	}
 }
 
+void TesoroEngine::pollEvents(uint32 milliseconds) {
+	const uint32 end = g_system->getMillis() + milliseconds;
+	do {
+		Common::Event event;
+		while (g_system->getEventManager()->pollEvent(event))
+			handleEvent(event);
+		g_system->delayMillis(10);
+	} while (g_system->getMillis() < end && !shouldQuit());
+}
+
 void TesoroEngine::fadeOut(int steps, int delayMs) {
 	_display.fadeOut(steps, delayMs, _screen);
 }
