@@ -25,8 +25,13 @@
  *
  */
 
+#include "common/endian.h"
+#include "common/textconsole.h"
+
 #include "gob/anifile.h"
+#include "gob/dataio.h"
 #include "gob/gob.h"
+#include "gob/sound/sound.h"
 #include "gob/surface.h"
 #include "gob/video.h"
 
@@ -37,6 +42,27 @@ namespace Gob {
 namespace OnceUpon {
 
 Assets::Assets(GobEngine *vm) : _vm(vm) {
+}
+
+bool Assets::loadSample(GobEngine *vm, SoundDesc &sample, const char *name) {
+	if (vm->getPlatform() != Common::kPlatformDOS)
+		return vm->_sound->sampleLoad(&sample, SOUND_SND, name);
+
+	int32 size = 0;
+	byte *data = vm->_dataIO->getFile(name, size);
+	if (data && size > 6) {
+		const uint16 rate = READ_BE_UINT16(data + 4);
+		if (sample.load(SOUND_SND, data, size)) {
+			// DOS derives the sample timer divisor from the authored rate.
+			if (rate && rate < sample._frequency)
+				sample._frequency = rate;
+			return true;
+		}
+	}
+
+	delete[] data;
+	warning("Once Upon: Failed to load sample \"%s\"", name);
+	return false;
 }
 
 Assets::Animation Assets::animation(const Common::String &name) {

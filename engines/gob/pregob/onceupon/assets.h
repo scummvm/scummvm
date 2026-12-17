@@ -35,6 +35,7 @@ namespace Gob {
 
 class GobEngine;
 class ANIFile;
+class SoundDesc;
 class Surface;
 
 namespace OnceUpon {
@@ -49,6 +50,7 @@ public:
 	Animation animation(const Common::String &name);
 	Image image(const Common::String &name, uint16 width = 320, uint16 height = 200);
 	void drawFramedBackground(Surface &dest, bool ending);
+	static bool loadSample(GobEngine *vm, SoundDesc &sample, const char *name);
 
 private:
 	GobEngine *_vm;

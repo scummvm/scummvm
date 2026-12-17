@@ -131,7 +131,7 @@ void OnceUpon::init() {
 		error("Once Upon a Time: unsupported language %s", _vm->getLangDesc(_vm->_global->_language));
 
 	for (uint i = 0; i < kSoundCount; ++i)
-		_vm->_sound->sampleLoad(&_commonSounds[i], SOUND_SND, kSound[i]);
+		Assets::loadSample(_vm, _commonSounds[i], kSound[i]);
 	initScreen();
 
 	// Match the palette state to the black screen cleared by PreGob.
