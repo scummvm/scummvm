@@ -195,7 +195,8 @@ bool execQueueCommand(MessageQueue *queue, Command *cmd) {
 	case kCmdMessage: {
 		Message *msg = new Message(cmd->_parentId, cmd->_messageNum, cmd->_x, cmd->_y, cmd->_z, cmd->_wait, cmd->_sceneClickX, cmd->_sceneClickY, cmd->_invId);
 
-		if (dispatch(msg, false)) {
+		// the exe of 1999 drops a message that nobody handles
+		if (dispatch(msg, false) || czechRules()) {
 			delete msg;
 		} else {
 			// the message was not handled: a queue keeps it and goes on at once
