@@ -880,6 +880,33 @@ void Collector::depth() {
 			element.detail("source of the view, drawn at %d, %d - %d, %d of the screen", (*destinations[i])[0], (*destinations[i])[1], (*destinations[i])[2], (*destinations[i])[3]);
 		}
 	}
+
+	// dobrynya: the depth lists of the scene objects (empty in the other games)
+	Common::Array<Dobrynya::SceneObject *> &objects = Dobrynya::sceneObjects();
+
+	for (uint i = 0; i < objects.size(); i++) {
+		Dobrynya::DepthList *list = dynamic_cast<Dobrynya::DepthList *>(objects[i]);
+
+		if (!list)
+			continue;
+
+		for (uint j = 0; j < list->_entries.size(); j++) {
+			const Dobrynya::DepthEntry *entry = list->_entries[j];
+
+			if (!entry->_object)
+				continue;
+
+			const Common::Rect bounds = entry->_object->getBounds();
+			SceneElement &element = _design.add(kSdDepth, "DepthEntry");
+
+			element._id = static_cast<uint16>(entry->_object->_id);
+			element._name = nameOf(entry->_object);
+			element._shape = SceneShape::line(bounds.left, entry->_y, bounds.right, entry->_y);
+			element._z = entry->_object->_z;
+			element._hasZ = true;
+			element.detail("depth list, %s, y %d, type %d%s", entry->_type & 1 ? "picture" : "animation", entry->_y, entry->_type, list->_enabled ? "" : " (sort off)");
+		}
+	}
 }
 
 void Collector::hero() {
