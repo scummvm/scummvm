@@ -151,20 +151,13 @@ Common::SeekableReadStream *NGIArchive::createReadStreamForMember(const Common::
 	}
 
 	if (hdr->flags & kPackedMethod80) {
-		Common::Array<byte> unpacked;
+		byte *unpacked = (byte *)malloc(hdr->extVal);
+		assert(unpacked);
 
-		if (!ngiUnpackMethod80(data, hdr->size, hdr->extVal, unpacked)) {
-			free(data);
-			return nullptr;
-		}
-
+		ngiUnpackLzhuf(data, hdr->size, unpacked, hdr->extVal);
 		free(data);
 
-		byte *copy = (byte *)malloc(unpacked.size());
-		assert(copy);
-		memcpy(copy, unpacked.data(), unpacked.size());
-
-		return new Common::MemoryReadStream(copy, unpacked.size(), DisposeAfterUse::YES);
+		return new Common::MemoryReadStream(unpacked, hdr->extVal, DisposeAfterUse::YES);
 	}
 
 	return new Common::MemoryReadStream(data, hdr->size, DisposeAfterUse::YES);
@@ -221,13 +214,239 @@ void ngiUnpackLzss(const byte *src, uint32 srcSize, byte *dst, uint32 dstSize) {
 		memset(dst + out, 0, dstSize - out);
 }
 
-// rsLoadPacked (Ngi32 #99), pack method 0x80 (BEAR19Z.MV, FADE.NL): the coding is not known
-bool ngiUnpackMethod80(const byte *src, uint32 srcSize, uint32 dstSize, Common::Array<byte> &dst) {
-	warning("STUB/untested: ngiUnpackMethod80: the pack method 0x80 is not decoded (%u bytes stored, %u unpacked)", srcSize, dstSize);
+namespace {
 
-	dst.clear();
+// rsUnpackBuffer (Ngi32 1000D49E): the adaptive Huffman coder of the pack method 0x80
+class LzhufDecoder {
+public:
+	LzhufDecoder(const byte *src, uint32 srcSize) : _src(src), _size(srcSize) {
+		for (int i = 0; i < kChars; i++) {
+			_freq[i] = 1;
+			_son[i] = i + kNodes;
+			_prnt[i + kNodes] = i;
+		}
 
-	return false;
+		for (int i = 0, j = kChars; j <= kRoot; i += 2, j++) {
+			_freq[j] = _freq[i] + _freq[i + 1];
+			_son[j] = i;
+			_prnt[i] = _prnt[i + 1] = j;
+		}
+
+		_freq[kNodes] = 0xFFFF;
+		_prnt[kRoot] = 0;
+
+		// the static code of the match position: six groups of values, each repeated 32 >> group times
+		static const int kCodeCount[6] = {1, 3, 8, 12, 24, 16};
+		static const int kByteCount[6] = {32, 48, 64, 48, 48, 16};
+		int code = 0;
+		int pos = 0;
+
+		for (int group = 0; group < 6; group++) {
+			for (int k = 0; k < kCodeCount[group]; k++, code++) {
+				for (int r = 0; r < (32 >> group); r++)
+					_dCode[pos++] = code;
+			}
+		}
+
+		pos = 0;
+
+		for (int group = 0; group < 6; group++) {
+			for (int k = 0; k < kByteCount[group]; k++)
+				_dLen[pos++] = 3 + group;
+		}
+	}
+
+	void unpack(byte *dst, uint32 dstSize) {
+		byte ring[kRing];
+		uint32 r = kRing - kLookahead;
+		uint32 out = 0;
+
+		memset(ring, 0x20, sizeof(ring));
+
+		while (out < dstSize) {
+			const int c = decodeChar();
+
+			if (c < 256) {
+				dst[out++] = c;
+				ring[r] = c;
+				r = (r + 1) & (kRing - 1);
+				continue;
+			}
+
+			const uint32 start = (r - decodePosition() - 1) & (kRing - 1);
+			const int length = c - 255 + 2;
+
+			for (int k = 0; k < length && out < dstSize; k++) {
+				const byte value = ring[(start + k) & (kRing - 1)];
+
+				dst[out++] = value;
+				ring[r] = value;
+				r = (r + 1) & (kRing - 1);
+			}
+		}
+	}
+
+private:
+	enum {
+		kRing = 4096,
+		kLookahead = 60,
+		kChars = 314,
+		kNodes = 627,
+		kRoot = 626,
+		kMaxFreq = 0x8000
+	};
+
+	const byte *_src;
+	uint32 _size;
+	uint32 _pos = 0;
+	uint32 _buffer = 0;
+	int _bits = 0;
+	uint16 _freq[kNodes + 1];
+	int16 _prnt[kNodes + kChars];
+	int16 _son[kNodes];
+	byte _dCode[256];
+	byte _dLen[256];
+
+	void fill() {
+		while (_bits <= 8) {
+			const uint32 value = _pos < _size ? _src[_pos] : 0;
+
+			_pos++;
+			_buffer |= value << (8 - _bits);
+			_bits += 8;
+		}
+	}
+
+	int getBit() {
+		fill();
+
+		const int bit = (_buffer >> 15) & 1;
+
+		_buffer = (_buffer << 1) & 0xFFFF;
+		_bits--;
+
+		return bit;
+	}
+
+	int getByte() {
+		fill();
+
+		const int value = _buffer >> 8;
+
+		_buffer = (_buffer << 8) & 0xFFFF;
+		_bits -= 8;
+
+		return value;
+	}
+
+	void rebuild() {
+		int j = 0;
+
+		for (int i = 0; i < kNodes; i++) {
+			if (_son[i] >= kNodes) {
+				_freq[j] = (_freq[i] + 1) >> 1;
+				_son[j] = _son[i];
+				j++;
+			}
+		}
+
+		for (int i = 0, node = kChars; node < kNodes; i += 2, node++) {
+			const uint16 f = _freq[node] = _freq[i] + _freq[i + 1];
+			int k = node - 1;
+
+			while (f < _freq[k])
+				k--;
+
+			k++;
+
+			const int count = node - k;
+
+			memmove(&_freq[k + 1], &_freq[k], count * sizeof(uint16));
+			_freq[k] = f;
+			memmove(&_son[k + 1], &_son[k], count * sizeof(int16));
+			_son[k] = i;
+		}
+
+		for (int i = 0; i < kNodes; i++) {
+			const int k = _son[i];
+
+			_prnt[k] = i;
+
+			if (k < kNodes)
+				_prnt[k + 1] = i;
+		}
+	}
+
+	void update(int c) {
+		if (_freq[kRoot] == kMaxFreq)
+			rebuild();
+
+		c = _prnt[c + kNodes];
+
+		do {
+			const uint16 k = ++_freq[c];
+			int l = c + 1;
+
+			if (k > _freq[l]) {
+				while (k > _freq[l + 1])
+					l++;
+
+				_freq[c] = _freq[l];
+				_freq[l] = k;
+
+				const int i = _son[c];
+
+				_prnt[i] = l;
+
+				if (i < kNodes)
+					_prnt[i + 1] = l;
+
+				const int j = _son[l];
+
+				_son[l] = i;
+				_prnt[j] = c;
+
+				if (j < kNodes)
+					_prnt[j + 1] = c;
+
+				_son[c] = j;
+				c = l;
+			}
+
+			c = _prnt[c];
+		} while (c != 0);
+	}
+
+	int decodeChar() {
+		int c = _son[kRoot];
+
+		while (c < kNodes)
+			c = _son[c + getBit()];
+
+		c -= kNodes;
+		update(c);
+
+		return c;
+	}
+
+	int decodePosition() {
+		int i = getByte();
+		const int c = _dCode[i] << 6;
+
+		for (int j = _dLen[i] - 2; j > 0; j--)
+			i = (i << 1) + getBit();
+
+		return c | (i & 0x3F);
+	}
+};
+
+} // End of anonymous namespace
+
+// rsLoad (Ngi32 #82) for the pack method 0x80 (movie BEAR19Z.MV, FADE.NL)
+void ngiUnpackLzhuf(const byte *src, uint32 srcSize, byte *dst, uint32 dstSize) {
+	LzhufDecoder decoder(src, srcSize);
+
+	decoder.unpack(dst, dstSize);
 }
 
 NGIArchive *makeNGIArchive(const Common::Path &name) {
