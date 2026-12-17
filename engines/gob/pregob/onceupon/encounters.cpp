@@ -51,6 +51,9 @@ Encounter::Encounter(OnceUpon &game, int16 animation, bool boss) :
 	_vm(game._vm), _game(game), _ani(nullptr), _background(nullptr), _frame(nullptr), _animation(animation),
 	_animationFrame(0), _x(160), _y(100), _pressed(false), _assets(*game._assets), _boss(boss),
 	_phase(kExteriorDelay), _captionStart(0), _waitStart(0), _caption(kText),
+#ifdef USE_TTS
+	_queuedCaption(kText, -1),
+#endif
 	_needsFadeIn(false) {
 }
 
@@ -849,8 +852,27 @@ Section::Outcome Encounter::step() {
 		_phase = kPlaying;
 		input = _game.readSceneInput();
 	}
+#ifdef USE_TTS
+	const bool caption = _phase == kCaption;
+	const bool playing = _phase == kPlaying;
+	if ((playing && input.key == kKeySpace) || (caption && _queuedCaption.value >= 0 &&
+			(input.activation || input.key == kKeySpace || input.key == kKeyReturn)))
+		_game.cancelNarration();
+	if ((playing || caption) && _queuedCaption.value >= 0 &&
+		!_game._narration.speakingOrStarting(g_system->getMillis())) {
+		drawCaption(_queuedCaption);
+		_queuedCaption.value = -1;
+		if (caption || _phase == kCaption) {
+			_game.endFrame();
+			return kSectionContinue;
+		}
+	}
+#endif
 	if (_phase == kCaption) {
 		if (
+#ifdef USE_TTS
+			_queuedCaption.value < 0 &&
+#endif
 			_game.captionReady(_captionStart))
 			drawPage();
 		_game.endFrame();
@@ -875,6 +897,19 @@ Section::Outcome Encounter::step() {
 		switch (event.type) {
 		case Encounter::kText:
 		case Encounter::kResultText:
+#ifdef USE_TTS
+			if (_game._narration.speakingOrStarting(g_system->getMillis())) {
+				_queuedCaption = event;
+				// Combat and search comments can be replaced during gameplay.
+				if ((event.value >= 2 && event.value <= 4) || event.value == (_boss ? 7 : 8))
+					break;
+				_game.holdActionCursor();
+				_phase = kCaption;
+				_game.endFrame();
+				return kSectionContinue;
+			}
+			_queuedCaption.value = -1;
+#endif
 			drawCaption(event);
 			if (_phase == kCaption) {
 				_game.endFrame();

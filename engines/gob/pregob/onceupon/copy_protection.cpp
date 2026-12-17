@@ -152,6 +152,9 @@ bool OnceUpon::doCopyProtection() {
 	const bool abra = _vm->getGameType() == kGameTypeAbracadabra;
 	const uint8 *shapes = abra ? kAbracadabraCopyProtectionShapes : kBabaYagaCopyProtectionShapes;
 	const uint8 *obfuscate = abra ? kAbracadabraCopyProtectionObfuscate : kBabaYagaCopyProtectionObfuscate;
+#ifdef USE_TTS
+	cancelNarration();
+#endif
 	fadeOut();
 	_palette.selectTarget(_palette.copyProtectionPalette(), kPaletteSize);
 
@@ -191,6 +194,9 @@ bool OnceUpon::doCopyProtection() {
 		if (guess < 0)
 			break;
 
+#ifdef USE_TTS
+		cancelNarration();
+#endif
 		hasCorrect = guess == answer;
 		setAnim(clown, kClownAnimations[hasCorrect ? kClownAnimationCheer : kClownAnimationCry]);
 		while (clown.isVisible()) {
@@ -210,6 +216,9 @@ bool OnceUpon::doCopyProtection() {
 			break;
 	}
 
+#ifdef USE_TTS
+	cancelNarration();
+#endif
 	setFrameRate(oldFrameRate);
 
 	fadeOut();
@@ -264,8 +273,21 @@ int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const 
 		const int x = 160 - (strlen(helpString) * _plettre->getCharWidth()) / 2;
 		const int y = i * 10 + 5;
 
+#ifdef USE_TTS
+		Common::String row;
+		_plettre->drawString(helpString, x, y, 8, 0, true, *_vm->_draw->_backSurface, &row);
+		if (!row.empty()) {
+			if (!_page.captionText()->empty())
+				*_page.captionText() += '\n';
+			*_page.captionText() += row;
+		}
+#else
 		_plettre->drawString(helpString, x, y, 8, 0, true, *_vm->_draw->_backSurface);
+#endif
 	}
+#ifdef USE_TTS
+	_page.prepareCaption(!_page.captionText()->empty());
+#endif
 
 	// White rectangle with black border
 	_vm->_draw->_backSurface->fillRect( 93, 43, 226, 134, 15);
@@ -295,7 +317,12 @@ void OnceUpon::cpWrong() {
 	const int          wrongX      = 160 - (strlen(wrongString) * _plettre->getCharWidth()) / 2;
 
 	_vm->_draw->_backSurface->clear();
+#ifdef USE_TTS
+	_plettre->drawString(wrongString, wrongX, 100, 15, 0, true, *_vm->_draw->_backSurface, _page.captionText());
+	_page.prepareCaption(!_page.captionText()->empty());
+#else
 	_plettre->drawString(wrongString, wrongX, 100, 15, 0, true, *_vm->_draw->_backSurface);
+#endif
 
 	_vm->_draw->forceBlit();
 
@@ -305,6 +332,9 @@ void OnceUpon::cpWrong() {
 		endFrame();
 	} while (!_vm->shouldQuit() && !hasInput());
 
+#ifdef USE_TTS
+	cancelNarration();
+#endif
 	if (_vm->shouldQuit())
 		return;
 

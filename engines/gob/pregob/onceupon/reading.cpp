@@ -27,12 +27,18 @@
 
 #include "gob/pregob/onceupon/reading.h"
 
+#ifdef USE_TTS
+#include "gob/pregob/onceupon/tts.h"
+#endif
 
 namespace Gob {
 
 namespace OnceUpon {
 
 ReadingPage::ReadingPage() : _visible(kNoReading), _prepared(kPageUnchanged), _press(kNoPress)
+#ifdef USE_TTS
+	, _captionPending(false)
+#endif
 {
 }
 
@@ -76,6 +82,20 @@ bool ReadingPage::takeAdvance() {
 	return true;
 }
 
+#ifdef USE_TTS
+void ReadingPage::cancelCaption() {
+	_captionWords.clear();
+	_captionPending = false;
+}
+
+void ReadingPage::publishCaption(Narration &narration, uint language, uint32 now) {
+	if (!_captionPending)
+		return;
+	if (!advanceRequested())
+		narration.publishPage(_captionWords, language, now);
+	cancelCaption();
+}
+#endif
 
 } // End of namespace OnceUpon
 

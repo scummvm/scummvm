@@ -25,8 +25,6 @@
  *
  */
 
-#include "common/system.h"
-
 #include "gob/pregob/onceupon/onceupon.h"
 
 #include "gob/anifile.h"
@@ -45,6 +43,11 @@
 #include "gob/pregob/onceupon/assets.h"
 #include "gob/pregob/onceupon/palette.h"
 #include "gob/pregob/onceupon/text_corrections.h"
+
+#ifdef USE_TTS
+#include "common/config-manager.h"
+#include "common/system.h"
+#endif
 
 namespace Gob {
 
@@ -78,6 +81,9 @@ OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false),
 	_acceptActivations(false), _freshInput(true), _rightPress(kRightUnqueued),
 	_menuInputActive(false), _menuIgnoreEscape(false), _menuEscapePending(0),
 	_menuHeld(kMouseButtonsNone), _menuIgnoredButtons(kMouseButtonsNone)
+#ifdef USE_TTS
+	, _menuNarrationPending(false)
+#endif
 {
 }
 
@@ -151,6 +157,9 @@ void OnceUpon::resetProgress() {
 
 void OnceUpon::deinit() {
 
+#ifdef USE_TTS
+	cancelNarration();
+#endif
 	_menuInputActive = false;
 	_activations.clear();
 	if (_vm->_sound)
@@ -273,10 +282,58 @@ void OnceUpon::waitInputDelay(uint16 milliseconds) {
 	} while (!_vm->shouldQuit() && _vm->_util->getTimeKey() < deadline);
 }
 
+#ifdef USE_TTS
+void OnceUpon::narrateText(const Common::String &text) {
+	_narration.publishNew(text, _vm->_global->_language, g_system->getMillis());
+}
+
+void OnceUpon::cancelNarration() {
+	_page.cancelCaption();
+	_menuWords.clear();
+	_menuNarrationPending = false;
+	_narration.cancel();
+}
+
+void OnceUpon::publishCaptionNarration() {
+	if (!_palette.holdingBlack())
+		_page.publishCaption(_narration, _vm->_global->_language, g_system->getMillis());
+}
+
+#endif
+#ifdef USE_TTS
+void OnceUpon::publishMenuNarration() {
+	if (!_menuInputActive || !_menuNarrationPending)
+		return;
+	if (Narration::isEnabled())
+		_vm->_video->retrace();
+	narrateText(_menuWords);
+	_menuWords.clear();
+	_menuNarrationPending = false;
+}
+
+void OnceUpon::waitMenuNarration() {
+	while (!_vm->shouldQuit() && _narration.update(g_system->getMillis())) {
+		endFrame();
+		int16 x, y;
+		MouseButtons buttons;
+		const int16 key = checkMenuInput(x, y, buttons);
+		if (key == kKeyEscape || key == kKeySpace || key == kKeyReturn || buttons == kMouseButtonsLeft)
+			cancelNarration();
+	}
+}
+
+#endif
 bool OnceUpon::finishPage(bool timedOut) {
 	if (_page.takeAdvance()) {
+#ifdef USE_TTS
+		cancelNarration();
+#endif
 		return true;
 	}
+#ifdef USE_TTS
+	if (_narration.update(g_system->getMillis()))
+		return false;
+#endif
 	return timedOut;
 }
 
@@ -386,7 +443,8 @@ bool OnceUpon::drawScenePage(GCTFile &text, const Surface &background, uint16 it
 	_vm->_draw->_backSurface->blit(background, 0, 0, 286, 23, 17, 18);
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 17, 18, 303, 41);
 	int16 left, top, right, bottom;
-	const bool drawn = text.draw(*_vm->_draw->_backSurface, item, *_plettre, 10, left, top, right, bottom, false);
+	const bool drawn = text.draw(*_vm->_draw->_backSurface, item, *_plettre, 10, left, top, right, bottom, _page.captionText(), false);
+	_page.prepareCaption(drawn);
 	if (drawn) {
 		_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
 		if (!text.finished())

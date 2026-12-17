@@ -25,13 +25,15 @@
  *
  */
 
-#include "gob/pregob/onceupon/forest.h"
-
 #include "common/str.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
 #include "common/tokenizer.h"
 #include "common/util.h"
+
+#ifdef USE_TTS
+#include "common/system.h"
+#endif
 
 #include "gob/anifile.h"
 #include "gob/dataio.h"
@@ -47,6 +49,7 @@
 
 #include "gob/pregob/onceupon/assets.h"
 #include "gob/pregob/onceupon/character_creation.h"
+#include "gob/pregob/onceupon/forest.h"
 #include "gob/pregob/onceupon/onceupon.h"
 
 namespace Gob {
@@ -540,6 +543,9 @@ void Forest::enter(uint route) {
 	_game.drawScore();
 	_vm->_draw->forceBlit();
 	_game.fadeIn();
+#ifdef USE_TTS
+	_game.publishCaptionNarration();
+#endif
 	_game._acceptActivations = true;
 }
 
@@ -553,10 +559,16 @@ Section::Outcome Forest::showBabaDosWipe() {
 			drawBabaDosWipePass(slot - 1);
 		_vm->_draw->blitInvalidated();
 		_vm->_video->retrace();
+#ifdef USE_TTS
+		_game.publishCaptionNarration();
+#endif
 		for (;;) {
 			_vm->_util->processInput();
 			if (_vm->shouldQuit() || _game._quit)
 				break;
+#ifdef USE_TTS
+			_game._narration.update(g_system->getMillis());
+#endif
 
 			const uint32 elapsed = _game._clock.now() - started;
 			if (elapsed >= 50)
@@ -681,6 +693,10 @@ Section::Outcome Forest::step() {
 			_finished = true;
 			_resume = kDamage;
 			_waitStart = _game._clock.now();
+#ifdef USE_TTS
+			if (Narration::isEnabled())
+				_waitStart = _captionStart;
+#endif
 			_phase = kPhaseWait;
 			_game.endFrame();
 			return kSectionContinue;

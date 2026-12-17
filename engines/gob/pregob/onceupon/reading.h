@@ -30,12 +30,21 @@
 
 #include "common/scummsys.h"
 
+#ifdef USE_TTS
+#include "common/str.h"
+#endif
 
 #include "gob/util.h"
+
+namespace Common {
+class String;
+}
 
 namespace Gob {
 
 namespace OnceUpon {
+
+class Narration;
 
 // Presses belong to the visible page until its successor is published.
 class ReadingPage {
@@ -60,11 +69,24 @@ public:
 	bool advanceRequested() const { return _press == kAdvancePage; }
 	bool takeAdvance();
 
+#ifdef USE_TTS
+	Common::String *captionText() { return &_captionWords; }
+	void prepareCaption(bool drawn) { _captionPending = drawn; }
+	void cancelCaption();
+	void publishCaption(Narration &narration, uint language, uint32 now);
+#else
+	Common::String *captionText() { return nullptr; }
+	void prepareCaption(bool) {}
+#endif
 
 private:
 	enum Press { kNoPress, kAdvancePage, kRightPress, kPageMenu };
 	Mode _visible, _prepared;
 	Press _press;
+#ifdef USE_TTS
+	Common::String _captionWords;
+	bool _captionPending;
+#endif
 
 };
 

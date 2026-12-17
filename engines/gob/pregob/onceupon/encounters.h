@@ -109,6 +109,9 @@ private:
 	Common::ScopedPtr<Surface> _captionBackground;
 	uint32 _captionStart, _waitStart;
 	Event _caption;
+#ifdef USE_TTS
+	Event _queuedCaption;
+#endif
 	bool _needsFadeIn;
 };
 
