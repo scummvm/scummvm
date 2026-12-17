@@ -334,6 +334,28 @@ MessageQueue *Runtime::makeWalkQueue(int x, int y) {
 bool Runtime::clickStick() {
 	Dispatcher &d = _dispatcher;
 
+	// sub_40DDF0: the build of 1999 leaves the walk to MSG_ENTER_COTTAGE
+	if (czechRules()) {
+		if (!d._stageWolfStarted || d._chapter == 255 || d._cottageEnterWatch || d._stickWalkStarted)
+			return false;
+
+		dispatch(newMessage(0, 700), true);
+
+		if (d._heroStateId == 31) {
+			dispatch(newMessage(0, 3444), true);
+		} else {
+			// crash guard: the exe reads g_hero without a test
+			MessageQueue *queue = d._hero ? aniMoveToStatic(d._hero, 31) : nullptr;
+
+			if (queue)
+				queue->addCommandToEnd(Dispatcher::newCommand(0, kCmdMessage, 3444));
+
+			d._inputEnabled = 0;
+		}
+
+		return true;
+	}
+
 	if (!d._stageWolfStarted || d._chapter == 255 || d._heroStateId == 276 || d._cottageEnterWatch || d._stickWalkStarted)
 		return false;
 

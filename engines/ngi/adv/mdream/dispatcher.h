@@ -55,6 +55,8 @@ public:
 	virtual bool mouseMove(const Common::Point &pos) = 0;
 	/** Vtable slot 5 (+20): MSG_SHOW_INGAME_END */
 	virtual void autoCheck() = 0;
+	/** Vtable slot 7 (+28): the game is solved (MSG_CHECK_NOW of the build of 1999 calls it) */
+	virtual bool isSolved() { return false; }
 };
 
 /** The menu panel of Esc and F12 (MenuPanel) */

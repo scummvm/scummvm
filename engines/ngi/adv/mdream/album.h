@@ -122,7 +122,7 @@ public:
 	/** Vtable slot 6: AlbumScreen_buttonPressed (404060) */
 	virtual bool buttonPressed(int button);
 	/** Vtable slot 7 (4044F0): the game is solved */
-	virtual bool isSolved();
+	bool isSolved() override;
 	/** Vtable slot 8 (404500) */
 	virtual bool showResult();
 	/** Vtable slot 9 (4044E0) */

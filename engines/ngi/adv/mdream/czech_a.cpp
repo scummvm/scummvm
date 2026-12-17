@@ -159,42 +159,34 @@ void Dispatcher::testDistPotCarrierRight() {
 
 // MSG_SET_Z_300 (42716B)
 void Dispatcher::onSetZ300(Message *msg) {
-	static bool warned = false;
-
-	if (!warned)
-		warning("STUB/untested: Dispatcher::onSetZ300");
-
-	warned = true;
+	// crash guard: the exe reads g_hero without a test
+	if (_hero)
+		_hero->_z = 256;
 }
 
 // MSG_TRY_RIGHT (4267B4)
 void Dispatcher::onTryRight(Message *msg) {
-	static bool warned = false;
-
-	if (!warned)
-		warning("STUB/untested: Dispatcher::onTryRight");
-
-	warned = true;
+	// crash guard: the exe reads g_hero without a test
+	if (_hero && _hero->pivotX() < 500)
+		post(2, 1019);
 }
 
-// MSG_ENTER_COTTAGE (428B0A)
+// MSG_ENTER_COTTAGE (428B0A): the boy walks to the stick of the cottage
 void Dispatcher::onEnterCottage(Message *msg) {
-	static bool warned = false;
-
-	if (!warned)
-		warning("STUB/untested: Dispatcher::onEnterCottage");
-
-	warned = true;
+	heroPose(31, 24, 27);
+	_stanceGoDefault = 7;
+	_stanceStopDefault = 3;
+	_stanceStateDefault = 11;
+	_inputEnabled = 1;
+	_cottageEnterWatch = 1;
+	post(2, 1003, 50 - viewport().left, 370, 17);	// the stick spot dword_468A40
+	_stickWalkStarted = 1;
 }
 
 // MSG_CHECK_NOW (428AF3)
 void Dispatcher::onCheckNow(Message *msg) {
-	static bool warned = false;
-
-	if (!warned)
-		warning("STUB/untested: Dispatcher::onCheckNow");
-
-	warned = true;
+	if (_overlayObject)
+		_overlayObject->isSolved();
 }
 
 namespace {
@@ -787,6 +779,101 @@ void testHits(CzechATest &t) {
 	d._hero = nullptr;
 }
 
+// an album game that counts the calls
+class CountOverlay : public AlbumOverlay {
+public:
+	void render() override {
+	}
+	bool mouseUp(const Common::Point &pos) override {
+		return true;
+	}
+	bool mouseDown(const Common::Point &pos) override {
+		return true;
+	}
+	bool mouseMove(const Common::Point &pos) override {
+		return true;
+	}
+	void autoCheck() override {
+		_auto++;
+	}
+	bool isSolved() override {
+		_solved++;
+
+		return false;
+	}
+
+	int _auto = 0;
+	int _solved = 0;
+};
+
+// MSG_SET_Z_300, MSG_TRY_RIGHT, MSG_ENTER_COTTAGE and MSG_CHECK_NOW
+void testNewKinds(CzechATest &t) {
+	Dispatcher &d = t._dispatcher;
+	AniObject *boy = t.ani(2);
+	const Common::Rect view = g_ngi->_sceneRect;
+
+	t._env._visible = false;
+	d._hero = boy;
+
+	// 1121: the boy is drawn in front of the door
+	boy->_z = 0;
+	t.run(1121);
+	t.check("1121", "");
+	t.expect("1121 z", boy->_z == 256);
+	d._hero = nullptr;
+	t.run(1121);
+	t.check("1121 without the boy", "");
+	d._hero = boy;
+
+	// 3335: the boy takes a step to the right near the left edge
+	t.place(2, 400, 363);
+	t.run(3335);
+	t.check("3335", "post(2,1019) ");
+	t.place(2, 499, 363);
+	t.run(3335);
+	t.check("3335 edge", "post(2,1019) ");
+	t.place(2, 500, 363);
+	t.run(3335);
+	t.check("3335 right", "");
+	d._hero = nullptr;
+	t.run(3335);
+	t.check("3335 without the boy", "");
+	d._hero = boy;
+
+	// 3444: the stance of the stick and the walk to the spot
+	d._heroStateId = 0;
+	d._heroStopId = 0;
+	d._heroGoId = 0;
+	d._stanceGoDefault = 0;
+	d._stanceStopDefault = 0;
+	d._stanceStateDefault = 0;
+	d._inputEnabled = 0;
+	d._cottageEnterWatch = 0;
+	d._stickWalkStarted = 0;
+	t.run(3444);
+	t.check("3444", Common::String::format("post(2,1003,%d,370,17) ", 50 - view.left).c_str());
+	t.expect("3444 stance", d._heroStateId == 31 && d._heroStopId == 24 && d._heroGoId == 27);
+	t.expect("3444 defaults", d._stanceGoDefault == 7 && d._stanceStopDefault == 3 && d._stanceStateDefault == 11);
+	t.expect("3444 flags", d._inputEnabled == 1 && d._cottageEnterWatch == 1 && d._stickWalkStarted == 1);
+	d._cottageEnterWatch = 0;
+	d._stickWalkStarted = 0;
+
+	// 3555: the overlay checks itself
+	CountOverlay overlay;
+
+	d._overlayObject = &overlay;
+	t.run(3555);
+	t.check("3555", "");
+	t.expect("3555 calls", overlay._solved == 1 && overlay._auto == 0);
+	d._overlayObject = nullptr;
+	t.run(3555);
+	t.expect("3555 without the game", overlay._solved == 1);
+
+	// the kinds are not for the build of 1997 (the routing test covers it)
+	d._hero = nullptr;
+	t._env._visible = true;
+}
+
 } // End of anonymous namespace
 
 // the self test of the kinds of this part, the game data of the exe of 1999
@@ -808,6 +895,7 @@ bool selfTestCzechA() {
 	testCursor(t);
 	testDist(t);
 	testHits(t);
+	testNewKinds(t);
 
 	debug("DT czech a: %d checks, %d failures", t._checks, t._failures);
 
