@@ -140,10 +140,6 @@ protected:
 
 	/** Check mouse and keyboard input. */
 	int16 checkInput(int16 &mouseX, int16 &mouseY, MouseButtons &mouseButtons);
-	/** Wait for mouse or keyboard input. */
-	int16 waitInput (int16 &mouseX, int16 &mouseY, MouseButtons &mouseButtons);
-	/** Wait for mouse or keyboard input, but don't care about what was done with the mouse. */
-	int16 waitInput();
 	/** Did we have mouse or keyboard input? */
 	bool  hasInput();
 
