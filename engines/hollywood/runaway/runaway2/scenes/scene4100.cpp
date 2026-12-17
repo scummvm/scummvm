@@ -103,10 +103,16 @@ const Topic kTopics[] = {
 	{30, 2, 0, 84, 70, true, true}
 };
 
-void askAboutDevice(RunawayEngine &vm) {
+void askAboutDevice(RunawayEngine &vm, bool alternateIntro = false) {
 	if (!vm.flag(kSawDevice)) {
-		vm.say(4);
-		vm.reply(4, 1);
+		if (alternateIntro) {
+			vm.say(0);
+			vm.reply(0, 1);
+			vm.say(0, 2);
+		} else {
+			vm.say(4);
+			vm.reply(4, 1);
+		}
 		vm.delay(400);
 		vm.reply(4, 2);
 		vm.say(4, 3);
@@ -217,7 +223,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(11, vm.flag(kSawDevice));
 		if (!vm.flag(kSawDevice)) {
 			vm.approach(1115, 515, 1);
-			askAboutDevice(vm);
+			askAboutDevice(vm, vm.restoredContentEnabled());
 		}
 		break;
 	case 312:

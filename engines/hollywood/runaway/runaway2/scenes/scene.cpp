@@ -974,6 +974,7 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 				return {restoredAction(id == 3 ? 328 : 323), "THROW # AT @"};
 		} else if (id == 10) {
 			switch (_selected) {
+			case kMetalDetector: return {restoredAction(330), nullptr};
 			case kPhotoToken: return {restoredAction(324), "GIVE # TO SOLDIER"};
 			case kBeerBottle: case kCigarHolder: return {1, "GIVE # TO SOLDIER"};
 			case kBogusLeg: return {restoredAction(325), nullptr};
@@ -981,8 +982,11 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 			case kAolani: return {restoredAction(333), nullptr};
 			default: break;
 			}
-		} else if (id >= 11 && id <= 18 && flag(kSawPoles) && _selected == kMetalDetector) {
-			return {restoredAction(329), nullptr};
+		} else if (id >= 11 && id <= 18 && flag(kSawPoles)) {
+			if (_selected == kMetalDetector)
+				return {restoredAction(329), nullptr};
+			if (_selected == kSteelCable)
+				return {restoredAction(331), nullptr};
 		}
 	} else if (_room->id == kBreakers && id >= 1 && id <= 7) {
 		if (_selected == kSteelCable)

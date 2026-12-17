@@ -430,6 +430,7 @@ private:
 	void click(Common::Point mouse, bool alternate);
 	void perform(uint action);
 	void combine(Item a, Item b);
+	const char *combinationCaption(Item first, Item second) const;
 	void refuseItem();
 	void enableQuestion(uint question, bool enabled = true);
 	void setAnswer(uint question, byte answer, int nextPage = -1);

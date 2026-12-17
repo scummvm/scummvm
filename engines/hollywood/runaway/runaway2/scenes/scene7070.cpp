@@ -186,7 +186,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(action - 300);
 		break;
 	case 320:
-		vm.sayGlobal(21, 3);
+		vm.sayGlobal(21, vm.restoredContentEnabled() ? 2 + vm.randomVariant(2) : 3);
 		break;
 	default:
 		return false;

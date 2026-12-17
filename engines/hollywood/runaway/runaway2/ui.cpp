@@ -141,6 +141,92 @@ void RunawayEngine::combine(Item first, Item second) {
 		combineChapterOne(first, second);
 }
 
+const char *RunawayEngine::combinationCaption(Item first, Item second) const {
+	// Some combinations work both ways but only have a special caption in one order.
+	const Item a = MIN(first, second), b = MAX(first, second);
+	switch (chapterNumber()) {
+	case 1:
+		if (first == kWhiskey && second == kPuppy)
+			return "FILL CAPOTE'S TANK WITH WHISKEY";
+		if (first == kWater && second == kPuppy)
+			return "FILL CAPOTE'S TANK WITH WATER";
+		if (first == kWhiskey && second == kMonkey)
+			return "GIVE THE LEMUR MORE WHISKEY TO DRINK";
+		if (first == kWater && second == kMonkey)
+			return "THROW WATER AT THE LEMUR";
+		if ((first == kGlass || first == kTool) && second == kMonkey)
+			return "DO AWAY WITH THE LEMUR";
+		if (first == kGlass && second == kGoggles)
+			return flag(kCutStrap) ? "SCRATCH THE GLASS ON OTTO'S GOGGLES" : "CUT THE STRAP ON OTTO'S GOGGLES";
+		if (first == kGlass && second == kKey && flag(kTriedWeld) && !flag(kFiledKey))
+			return "SMOOTHEN THE WELDING ON THE KEY USING THE GLASS";
+		if (a == kTool && b == kMagnifier && flag(kNeedHandle) && !flag(kExtendedHandle))
+			return "FIT MAGNIFYING GLASS ONTO THE END OF THE TOOL";
+		if (first == kStrap)
+			return "TIE STRAP TO @";
+		break;
+	case 2:
+		if (a == kLittleDemon && b == kSteelCable)
+			return "TIE LITTLE DEMON UP WITH THE STEEL CABLE";
+		if (a == kLittleDemon && b == kRope)
+			return "TIE LITTLE DEMON UP WITH THE ROPE";
+		if (a == kCoordinates && b == kGPS)
+			return "ENTER COORDINATES INTO THE GPS";
+		if (first == kTalc && second == kCigarHolder) {
+			if (has(kChalk) || flag(kGaveChalk))
+				return "FILL CHALK MOULD";
+			if (flag(kChalkMould) == 2)
+				return "PUT MORE TALCUM POWDER INTO THE CIGAR HOLDER";
+			return "USE TALCUM POWDER WITH THE CIGAR HOLDER";
+		}
+		break;
+	case 3:
+		if (a == kStenchazol && b == kProbes)
+			return "OPEN BOTTLE OF STENCHAZOL USING PROBES";
+		break;
+	case 4:
+		if (_demo)
+			break;
+		if (a == kClaw && b == kStick)
+			return "PUT BEAR CLAW ON THE HOCKEY STICK";
+		if (first == kChainsaw)
+			return "CUT @ WITH THE CHAINSAW";
+		if (first == kKnife)
+			return second == kChainsaw ? "OPEN CHAINSAW WITH THE KNIFE" : "CUT @ WITH THE KNIFE";
+		if (first == kGasTank && second == kChainsaw && flag(kFuelMix))
+			return "FILL THE CHAINSAW GAS TANK";
+		break;
+	case 5:
+		if (a == kTies && b == kTubes) {
+			if (flag(kJoinedTubes))
+				return "STRENGTHEN CONNECTION BETWEEN THE TUBES";
+			return first == kTies ? "ATTACH TUBES USING PLASTIC TIES" : "JOIN TUBES TOGETHER USING PLASTIC TIES";
+		}
+		if (a == kTies && b == kJugs)
+			return first == kTies ? "ATTACH WINE JUGS USING PLASTIC TIES" : "JOIN WINE JUGS TOGETHER USING PLASTIC TIES";
+		if (a == kTies && b == kHourglass)
+			return "REINFORCE HOURGLASS USING PLASTIC TIES";
+		if (a == kTies && b == kWatchFork)
+			return "REINFORCE WATCH-FORK USING PLASTIC TIES";
+		if (a == kSand && b == kJugs)
+			return "PUT SAND INTO THE WINE JUGS";
+		if (a == kHourglass && b == kTrident)
+			return "ATTACH TRIDENT TO HOURGLASS";
+		if (first == kSand)
+			return "BURY @ IN THE SAND";
+		if (first == kTrident && second != kWatchFork)
+			return "STAB @";
+		if (first == kSaw)
+			return "CUT @ WITH THE SAW";
+		if (first == kMarker)
+			return "DRAW ALL OVER @";
+		break;
+	case 6:
+		return chapterSixCombination(first, second).caption;
+	}
+	return "USE # WITH @";
+}
+
 void RunawayEngine::refuseItem() {
 	// Unrelated items and hotspots share the same pool of generic refusals.
 	const uint pick = randomVariant(35);
@@ -411,7 +497,7 @@ Common::U32String RunawayEngine::caption(byte id) const {
 			return _strings.translate(itemName(_selected));
 		const Common::U32String target = _strings.translate(itemName(id));
 		if (_selected && _selected != id) {
-			const char *pattern = chapterSix() ? chapterSixCombination((Item)_selected, (Item)id).caption : "USE # WITH @";
+			const char *pattern = combinationCaption((Item)_selected, (Item)id);
 			return RunawayStrings::formatActionCaption(_strings.translate(pattern),
 				_strings.translate(itemName(_selected)), target);
 		}

@@ -288,6 +288,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.effect(151);
 		vm.delay(800);
 		vm.reply(29, 13);
+		if (vm.restoredContentEnabled())
+			vm.reply(29, 14);
 		vm.animate(25, 50, 65);
 		vm.changeFlag(kGotArticle);
 		vm.receive(kArticle, 29, 15);

@@ -391,6 +391,8 @@ void RunawayEngine::enterPassage(uint entry) {
 		movie(61);
 		effect(65 + randomVariant(2));
 		reply(0, 40);
+		if (_restoredContent)
+			reply(0, 41);
 		effect(65 + randomVariant(2));
 		delay(300);
 		reply(0, 42);

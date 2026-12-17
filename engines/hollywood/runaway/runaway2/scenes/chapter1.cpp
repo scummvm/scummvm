@@ -365,12 +365,12 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 			sayGlobal(79);
 		else if ((first == kGlass && second == kMonkey) || (first == kMonkey && second == kTool))
 			sayGlobal(82);
-		else if (first == kGlass || second == kGlass)
-			sayGlobal(80);
-		else if (first == kTool || second == kTool)
+		else if (_restoredContent && (first == kGlass || second == kGlass))
+			sayGlobal(second == kTool ? 81 : 80);
+		else if (_restoredContent && (first == kBinoculars || second == kBinoculars))
 			sayGlobal(83, randomVariant(2));
 		else
-			sayGlobal(1, randomVariant(3));
+			refuseItem();
 		return;
 	}
 	hideItem(false);
