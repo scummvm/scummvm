@@ -41,6 +41,7 @@ namespace Tiger {
 static const uint32 kOpcodeBit = 0x80000000;
 
 ScenePlayer::ScenePlayer(TigerEngine *vm) : _vm(vm), _speech(nullptr), _speechPlaying(false) {
+	_preloadedCel = nullptr;
 	_pointerHidden = false;
 	_pointerWasVisible = true;
 	reset();
@@ -58,6 +59,8 @@ void ScenePlayer::reset() {
 		delete _objects[i];
 	}
 	_objects.clear();
+	delete _preloadedCel;	// read by loadCelShownTooEarly but never claimed by a LOAD
+	_preloadedCel = nullptr;
 	_code.clear();
 	_pc = 0;
 	_sp = 0;
@@ -159,6 +162,25 @@ TigerObject *ScenePlayer::loadNextObject() {
 	return obj;
 }
 
+Cel *ScenePlayer::loadCelShownTooEarly(uint32 slot) {
+	// Murder's INTRO.RTF (slots 7 and 8) and P14.RTF (slot 2) show a slot just *before*
+	// "LOAD; <slot>; CELUSE" binds its picture, probably a bug in the scene compiler.
+	// The original only changes the palette there, so those three pictures never appear
+	// (the title card at the end of the intro, the Professor reading in P14). We restore
+	// them: the picture is read now, and the following LOAD returns it.
+	if (_pc + 2 >= _code.size() || _code[_pc] != (kOpcodeBit | kOpLoad) ||
+			_code[_pc + 1] != slot || _code[_pc + 2] != (kOpcodeBit | kOpCelUse))
+		return nullptr;
+
+	if (!_preloadedCel)
+		_preloadedCel = loadNextObject();
+	if (!_preloadedCel || _preloadedCel->getMagic() != kMagicCel)
+		return nullptr;
+
+	debugC(1, kDebugScript, "Slot %d shown before it is loaded: picture restored", slot);
+	return (Cel *)_preloadedCel;
+}
+
 Cel *ScenePlayer::getSlot(uint32 slot) const {
 	return (slot < kNumSlots) ? _slots[slot] : nullptr;
 }
@@ -178,7 +200,13 @@ bool ScenePlayer::execute(uint32 op) {
 		break;
 
 	case kOpLoad:
-		push(addObject(loadNextObject()));
+		if (_preloadedCel) {
+			// Already read by a show op (see loadCelShownTooEarly)
+			push(addObject(_preloadedCel));
+			_preloadedCel = nullptr;
+		} else {
+			push(addObject(loadNextObject()));
+		}
 		break;
 
 	case kOpCelFree: {
@@ -238,15 +266,12 @@ bool ScenePlayer::execute(uint32 op) {
 		const uint32 slot = pop();
 		const uint32 transition = pop();
 		Cel *cel = getSlot(slot);
+		if (!cel)
+			cel = loadCelShownTooEarly(slot);
 
 		debugC(2, kDebugScript, "ShowCel op %02X slot %d transition %d%s", op, slot, transition, cel ? "" : " (empty slot)");
 
 		// The original only flushes the palette and draws when the cel is larger than 4x4.
-		// An empty slot ends up as a palette change only.
-		// TODO: the end of INTRO.RTF shows slots 7 and 8 just *before* "LOAD; n CELUSE" binds
-		// them, so those two pictures never appear (probably a bug in the scene compiler).
-		// Possible improvement, to be checked against the original: when the next opcodes are
-		// "LOAD; <slot>; CELUSE", load and show that picture now, and return it from the LOAD.
 		flushPendingClut();
 		if (cel && (cel->_surface.w > 4 || cel->_surface.h > 4)) {
 			hidePointer();
