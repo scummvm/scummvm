@@ -25,6 +25,7 @@
 
 #include "ngi/objects.h"
 #include "ngi/ngiarchive.h"
+#include "ngi/ngi32.h"
 #include "ngi/statics.h"
 #include "ngi/sceneobjects.h"
 #include "ngi/behavior.h"
@@ -369,7 +370,7 @@ bool AniObject::load(MfcArchive &file) {
 		mov->load(archive, this);
 
 		// AniObject::load (43ADD0): a movement is kept only with both statics, the exe does not free it
-		if (g_ngi->_gameVersion >= 200408 || (mov->_prevStatic && mov->_nextStatic))
+		if (g_ngi->_gameVersion >= 200408 || g_ngi->usesEngine1997() || (mov->_prevStatic && mov->_nextStatic))
 			_movements.push_back(mov);
 	}
 
@@ -945,6 +946,11 @@ void Movement::draw(bool flipFlag, int angle) {
 		return;
 	}
 
+	if (g_ngi->usesEngine1997()) {
+		draw1997(flipFlag);
+		return;
+	}
+
 	Common::Point point = getCurrDynamicPhaseXY();
 
 	int x = _x - point.x;
@@ -995,6 +1001,40 @@ void Movement::draw(bool flipFlag, int angle) {
 			}
 		}
 	}
+}
+
+// Movement_draw (412360), 199705: the corner of the first picture is added, the white is the key
+void Movement::draw1997(bool flipFlag) {
+	const Common::Point point = getCurrDynamicPhaseXY();
+	int x = _x - point.x;
+	int y = _y - point.y;
+	const Scene *scene = g_ngi->_currentScene;
+
+	if (scene && !scene->_pictureObjects.empty()) {
+		x += scene->_pictureObjects[0]->_x;
+		y += scene->_pictureObjects[0]->_y;
+	}
+
+	Common::ScopedPtr<Bitmap> bmp(_curPhase->getPixelData()->reverseImage(_currMovement != nullptr));
+
+	if (flipFlag) {
+		Common::ScopedPtr<Bitmap> flipped(bmp->flipVertical());
+
+		flipped->putDib8(x, y + _curPhase->getDimensions().y + 10, -1, ngiGetFadeTable(0.3f));
+		return;
+	}
+
+	// gfx_putDib (417910): the white of a plain picture is not drawn
+	int white = 0;
+
+	for (int i = 0; i < 256; i++) {
+		if ((g_ngi->_globalPalette->pal[i] & 0xFFFFFF) == 0xFFFFFF) {
+			white = i;
+			break;
+		}
+	}
+
+	bmp->putDib8(x, y, white);
 }
 
 uint AniObject::loadMovements() {
@@ -2122,6 +2162,39 @@ void AniObject::show2(int x, int y, int movementId, int mqId) {
 		return;
 	}
 
+	// AniObject_show2 (413100, 199705): the object stands on the first statics of the movement
+	if (g_ngi->usesEngine1997()) {
+		Movement *mov = getMovement(movementId);
+
+		if (_messageQueueId || !mov || !mov->_prevStatic)
+			return;
+
+		_x = x;
+		_y = y;
+
+		if (currMovement()) {
+			currMovement()->_x = x;
+			currMovement()->_y = y;
+		}
+
+		setCurStatics(mov->_prevStatic);
+
+		const Common::Point point = currStatics()->getSomeXY();
+
+		setCurMovement(nullptr);
+		currStatics()->_x = x - point.x;
+		currStatics()->_y = y - point.y;
+		_flags |= 4;
+
+		if (mov->_currMovement)
+			_flags |= 8;
+		else
+			_flags &= ~8;
+
+		_flags &= ~1;
+		return;
+	}
+
 	if (!_messageQueueId) {
 		_messageQueueId = mqId;
 
@@ -2554,6 +2627,9 @@ void Statics::init() {
 }
 
 Common::Point Statics::getSomeXY() const {
+	if (g_ngi->usesEngine1997())
+		return getBottomThirdXY();
+
 	if (g_ngi->usesEngine2005())
 		return const_cast<Statics *>(this)->getDefXY();
 
@@ -2861,7 +2937,10 @@ bool Movement::load(MfcArchive &file, AniObject *ani) {
 
 	int dynCount = file.readUint16LE();
 
-	if (dynCount != 0xffff || _id == MV_MAN_TURN_LU) {
+	// Movement_load (411050, 199705): a movement without phases refers to another one
+	const int noPhases = g_ngi->usesEngine1997() ? 0 : 0xffff;
+
+	if (dynCount != noPhases || _id == MV_MAN_TURN_LU) {
 		_framePosOffsets.resize(dynCount + 2);
 
 		for (int i = 0; i < dynCount; i++) {
@@ -2943,6 +3022,9 @@ bool Movement::load(MfcArchive &file, AniObject *ani) {
 }
 
 Common::Point Movement::getCurrDynamicPhaseXY() const {
+	if (g_ngi->usesEngine1997())
+		return _curPhase->getBottomThirdXY();
+
 	if (g_ngi->usesEngine2005())
 		return _curPhase->getDefXY();
 
@@ -3836,6 +3918,14 @@ Phase::Phase() {
 	_data = nullptr;
 }
 
+// Statics_getSomeXY (410F40), Movement_getCurrDynamicPhaseXY (411D80): the middle, the bottom third
+Common::Point Phase::getBottomThirdXY() const {
+	const Dims size = getDimensions();
+	const int third = 2 * (size.y / 3);
+
+	return Common::Point(size.x / 2, (size.y - third) / 2 + third);
+}
+
 // CPhase::CPhase (EF508)
 Phase::Phase(const XmlNode &node, int sceneId, int aniId, int movementId, int index, bool dxt, bool locale) : Phase() {
 	_phaseAniId = aniId;
@@ -4005,14 +4095,13 @@ bool Phase::load(MfcArchive &file) {
 	_rect.right = file.readSint32LE();
 	_rect.bottom = file.readSint32LE();
 
-	assert(g_ngi->_gameProjectVersion >= 1);
+	if (g_ngi->_gameProjectVersion >= 1) {
+		_someX = file.readSint32LE();
+		_someY = file.readSint32LE();
+	}
 
-	_someX = file.readSint32LE();
-	_someY = file.readSint32LE();
-
-	assert(g_ngi->_gameProjectVersion >= 12);
-
-	_flags = file.readUint32LE();
+	if (g_ngi->_gameProjectVersion >= 12)
+		_flags = file.readUint32LE();
 
 	return true;
 }
@@ -4036,9 +4125,10 @@ bool StaticPhase::load(MfcArchive &file) {
 	_delay = file.readUint16LE();
 	_field_6A = file.readUint16LE();
 
-	assert(g_ngi->_gameProjectVersion >= 12);
-
-	_command.reset(file.readClass<Command>());
+	if (g_ngi->_gameProjectVersion >= 12)
+		_command.reset(file.readClass<Command>());
+	else
+		_messageNum = file.readUint16LE();
 
 	return true;
 }

@@ -129,6 +129,8 @@ class Phase : public StaticPhase {
 	explicit Phase(const Common::Path &name);
 	/** Phase_init (432620, 200502): the picture, then the rect and the point from its size */
 	void init() override;
+	/** the point of the 199705 files, which do not store one */
+	Common::Point getBottomThirdXY() const;
 	/** Phase_getRect (432640) and Phase_getDefXY (432660): the picture is loaded first (200502) */
 	const Common::Rect &getRect();
 	Common::Point getDefXY();
@@ -322,6 +324,8 @@ public:
 	Texture *getTexture() const;
 
 	void draw(bool flipFlag, int angle);
+	/** Movement_draw (412360, 199705) */
+	void draw1997(bool flipFlag);
 	/** Movement_draw (433C20, 200502): scale is the factor of AniObject +152, mode of +160;
 	 * virtual slot 12 of the movement (vladimir: CMovement draws its textures) */
 	virtual void draw(bool flipFlag, int angle, double scale, int mode);
