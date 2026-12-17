@@ -529,6 +529,16 @@ private:
 
 	// helpers of dispatch_b.cpp
 	void startGameWolf();
+	void endGameVoron();
+	void endGameStump(Message *msg);
+	void endGameWolf(Message *msg);
+	void beatVoron();
+	void beatStump(Message *msg);
+	void beatMushroom();
+	void beatGoats();
+	void beatWolf(Message *msg);
+	void stopMoveHero(int z);
+	void stopMoveBasket();
 	/** The animation object of the id takes the queue (a missing object drops it) */
 	void queueToObject(int id, MessageQueue *queue);
 
