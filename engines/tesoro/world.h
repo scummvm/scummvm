@@ -31,22 +31,20 @@
 #include "tesoro/core/objectlist.h"
 #include "tesoro/core/sounddevice.h"
 #include "tesoro/core/speechtable.h"
-#include "tesoro/core/walkarea.h"
-#include "tesoro/kinds/actionstrip.h"
-#include "tesoro/kinds/character.h"
-#include "tesoro/kinds/clickcatcher.h"
-#include "tesoro/kinds/cursor.h"
-#include "tesoro/kinds/inventoryitem.h"
-#include "tesoro/kinds/jim.h"
-#include "tesoro/kinds/objectgroup.h"
 
 namespace Tesoro {
 
+class ActionStrip;
+class Character;
+class Cursor;
+class InteractiveObject;
+class InventoryItem;
 class Jim;
 class Level;
 class Object;
 class Scripts;
 class TesoroEngine;
+class WalkTarget;
 
 /**
  * The game's world as the objects see it: the table of levels (loaded when first needed), the main object list, the
@@ -191,6 +189,9 @@ public:
 	void playFrames(Object &object, int first, int last);
 	/** The parts of a level's walk area: the floor, and the route round obstacles that the floor names. */
 	enum WalkPart { kFloor, kRoute };
+
+	// Where the game stands, as far as the pointer goes.
+	enum Place { kGame, kMainMenu, kNewGameMenu, kBoard };
 	/** Switches a level's walk area to other frames, which changes where Jim can walk. */
 	void setWalkAreaFrames(Level *level, WalkPart part, int first, int last);
 	void startMovie(int number);
@@ -218,21 +219,10 @@ public:
 	void drawMenuText(const char *text, uint32 colour, int32 x, int32 y, int32 width);
 
 	/** Makes the pointer and the interface level known (they are loaded by the engine). */
-	void setCursor(Cursor *cursor) {
-		_cursor = cursor;
-		if (_cursor) {
-			_cursor->setWorld(this);
-			if (_actionStrip)
-				_cursor->setActionStrip(static_cast<ActionStrip *>(_actionStrip));
-		}
-	}
+	void setCursor(Cursor *cursor);
 	void setInterface(Level *level) { _interface = level; }
 	bool actionStripAvailable();
-	void actionStripReady(Object *strip) {
-		_actionStrip = strip;
-		if (_cursor)
-			_cursor->setActionStrip(static_cast<ActionStrip *>(strip));
-	}
+	void actionStripReady(Object *strip);
 	uint32 randomNumber(uint32 lo, uint32 hi);
 	bool skipPressed();
 	bool subtitlesOn();
@@ -244,11 +234,11 @@ public:
 
 	bool menuKeyPressed();
 	void acknowledgeKeys();
-	Cursor::Place place();
+	Place place();
 	void enterMainMenu();
 	int levelIndex() { return jimLevelIndex(); }
 	Object *interfaceObject(const char *name);
-	void jimResumeFacing() { jim()->resumeFacing(); }
+	void jimResumeFacing();
 
 	// Connect-4 board game
 	bool boardBusy() { return _game.busy; }

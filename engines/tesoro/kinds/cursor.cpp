@@ -27,6 +27,7 @@
 #include "tesoro/core/room.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/cursor.h"
+#include "tesoro/kinds/objectgroup.h"
 #include "tesoro/world.h"
 
 namespace Tesoro {
@@ -100,8 +101,8 @@ void Cursor::setLabel(const char *text, int colour) {
 
 void Cursor::openSaveLoadMenu() {
 	// The menu does not open on the board game's level.
-	const Cursor::Place place = _world->place();
-	if (place == Cursor::kBoard)
+	const World::Place place = _world->place();
+	if (place == World::kBoard)
 		return;
 
 	if (_heldItem)
@@ -110,7 +111,7 @@ void Cursor::openSaveLoadMenu() {
 	_anim.selectBank(0, 0, 0, false, false, _world->now());
 
 	// The save button works in the first levels of the game only; the subtitle switch shows its setting.
-	const bool savable = _world->levelIndex() < 0x17 && place == Cursor::kGame;
+	const bool savable = _world->levelIndex() < 0x17 && place == World::kGame;
 	if (Object *save = _world->interfaceObject("SALVAR"))
 		save->setActive(savable);
 	_world->showSubtitleSetting();
@@ -148,13 +149,13 @@ int Cursor::update() {
 	if (page >= 0 && page < 640) {
 		if (_world->menuKeyPressed()) {
 			_world->acknowledgeKeys();
-			const Cursor::Place place = _world->place();
-			if (place == Cursor::kMainMenu) {
+			const World::Place place = _world->place();
+			if (place == World::kMainMenu) {
 				_world->fadeOut(4, 100);
 				_world->clearMainList();
 				return kUpdateEndFrame;
 			}
-			if (place == Cursor::kNewGameMenu) {
+			if (place == World::kNewGameMenu) {
 				_world->enterMainMenu();
 				_world->fadeOut(4, 100);
 				return kUpdateDone;
@@ -317,7 +318,7 @@ void Cursor::closeSaveLoadMenu() {
 }
 
 void Cursor::showInventory() {
-	if (_world->place() != Cursor::kGame)
+	if (_world->place() != World::kGame)
 		return;
 
 	if (_heldItem)

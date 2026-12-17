@@ -532,6 +532,23 @@ Object *World::createObject(Level &level, const ObjectRecord &record, Room &room
 	}
 }
 
+void World::jimResumeFacing() { jim()->resumeFacing(); }
+
+void World::setCursor(Cursor *cursor) {
+	_cursor = cursor;
+	if (_cursor) {
+		_cursor->setWorld(this);
+		if (_actionStrip)
+			_cursor->setActionStrip(static_cast<ActionStrip *>(_actionStrip));
+	}
+}
+
+void World::actionStripReady(Object *strip) {
+	_actionStrip = strip;
+	if (_cursor)
+		_cursor->setActionStrip(static_cast<ActionStrip *>(strip));
+}
+
 int32 World::now() {
 	return _engine.gameTime();
 }
@@ -626,7 +643,7 @@ void World::clearPointerItem() {
 }
 
 bool World::actionStripAvailable() {
-	return place() == Cursor::kGame;
+	return place() == World::kGame;
 }
 
 uint32 World::randomNumber(uint32 lo, uint32 hi) { return _engine.randomBetween(lo, hi); }
@@ -921,10 +938,10 @@ Object *World::interfaceObject(const char *name) { return _interface ? _interfac
 
 void World::enterMainMenu() { _engine.enterMainMenu(); }
 
-Cursor::Place World::place() {
+World::Place World::place() {
 	if (_engine.inMenu())
-		return _engine.mainMenuShown() ? Cursor::kMainMenu : Cursor::kNewGameMenu;
-	return jimLevelIndex() == 14 ? Cursor::kBoard : Cursor::kGame;
+		return _engine.mainMenuShown() ? World::kMainMenu : World::kNewGameMenu;
+	return jimLevelIndex() == 14 ? World::kBoard : World::kGame;
 }
 
 void World::captureThumbnail() {

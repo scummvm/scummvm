@@ -39,9 +39,6 @@ class Cursor : public SpriteObject {
 public:
 	static const uint kLabelSize = 160;
 
-	// Where the game stands, as far as the pointer goes.
-	enum Place { kGame, kMainMenu, kNewGameMenu, kBoard };
-
 	~Cursor() override { delete _companion; }
 
 	/** Builds the plain companion: an object that follows the mouse in the level the player is in. */

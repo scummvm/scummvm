@@ -366,7 +366,7 @@ void TesoroEngine::pauseEngineIntern(bool pause) {
 bool TesoroEngine::saveScreenAllowed() {
 	if (_video.isPlaying() || (_cursor && !(_cursor->flags() & Object::kActive)))
 		return false;
-	return _world.place() != Cursor::kBoard;
+	return _world.place() != World::kBoard;
 }
 
 bool TesoroEngine::canLoadGameStateCurrently(Common::U32String *msg) {

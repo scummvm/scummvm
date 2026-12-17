@@ -25,8 +25,6 @@
 
 #include "gui/debugger.h"
 
-#include "tesoro/tesoro.h"
-
 namespace Tesoro {
 
 class Console : public GUI::Debugger {

@@ -20,6 +20,7 @@
  */
 
 #include "tesoro/console.h"
+#include "tesoro/tesoro.h"
 
 namespace Tesoro {
 
