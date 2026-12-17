@@ -283,6 +283,8 @@ class Scene : public Background {
 	bool load(MfcArchive &file) override;
 
 	void initStaticANIObjects();
+	/** Scene_load (40E590): the shadows of the files of the scene */
+	virtual void loadShadows();
 	using GameObject::init;
 	void init();
 	virtual void render(bool clear = true);

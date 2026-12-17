@@ -656,12 +656,15 @@ bool Scene::load(MfcArchive &file) {
 		delete f;
 	}
 
-	count = file.readUint16LE();
-	debugC(7, kDebugLoading, "scene.fa: %d", count);
+	// the third list of the files of the scene is not in the 1997 builds
+	if (!g_ngi->usesEngine1997()) {
+		count = file.readUint16LE();
+		debugC(7, kDebugLoading, "scene.fa: %d", count);
 
-	for (int i = 0; i < count; i++) {
-		// There are no .FA files
-		assert(0);
+		for (int i = 0; i < count; i++) {
+			// There are no .FA files
+			assert(0);
+		}
 	}
 
 	_libHandle.reset(g_ngi->_currArchive);
@@ -672,8 +675,11 @@ bool Scene::load(MfcArchive &file) {
 		Common::strlcpy(fname, _bgname.c_str(), 260);
 		Common::strlcpy(strrchr(fname, '.') + 1, "col", 260);
 
+		// the members of the library of the 1997 builds have no folder
+		const char *base = g_ngi->usesEngine1997() && strrchr(fname, '\\') ? strrchr(fname, '\\') + 1 : fname;
+
 		Common::ScopedPtr<MemoryObject> col(new MemoryObject());
-		col->loadFile(fname);
+		col->loadFile(base);
 		if (col->getDataSize()) {
 			assert(col->getDataSize() == 256 * sizeof(uint32));
 			const byte *data = col->getData();
@@ -685,14 +691,7 @@ bool Scene::load(MfcArchive &file) {
 		}
 	}
 
-	Common::Path shdname = genFileName(0, _sceneId, "shd");
-
-	Shadows *shd = new Shadows();
-
-	if (shd->loadFile(shdname))
-		_shadows.reset(shd);
-	else
-		delete shd;
+	loadShadows();
 
 	Common::Path slsname = genFileName(0, _sceneId, "sls");
 
@@ -714,6 +713,17 @@ bool Scene::load(MfcArchive &file) {
 		error("Scene::load  (%d bytes left)", (int)(file.size() - file.pos()));
 
 	return true;
+}
+
+void Scene::loadShadows() {
+	Common::Path shdname = genFileName(0, _sceneId, "shd");
+
+	Shadows *shd = new Shadows();
+
+	if (shd->loadFile(shdname))
+		_shadows.reset(shd);
+	else
+		delete shd;
 }
 
 void Scene::initStaticANIObjects() {
@@ -1608,6 +1618,8 @@ void Scene::sortRenderables(Common::Array<T *> &list, uint startIndex) {
 
 // Inventory::render uses this one from another file
 template void Scene::sortRenderables<VisibleObject>(Common::Array<VisibleObject *> &list, uint startIndex);
+// the 1997 scene draws the animations by this order too
+template void Scene::sortRenderables<AniObject>(Common::Array<AniObject *> &list, uint startIndex);
 
 // the centre of a pixel decides, as in GL: a camera at 132.99997 is at the pixel 133
 Common::Point Scene::getPixelScroll() const {

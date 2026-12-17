@@ -467,6 +467,21 @@ bool GameLoader::unloadScene(int sceneId) {
 }
 
 int GameLoader::getSceneTagBySceneId(int sceneId, SceneTag **st) {
+	// the 1997 project has no files with the state of the scenes
+	if (g_ngi->usesEngine1997()) {
+		int num = 0;
+
+		for (SceneTagList::iterator s = _gameProject->_sceneTagList->begin(); s != _gameProject->_sceneTagList->end(); ++s, num++) {
+			if (s->_sceneId == sceneId) {
+				*st = &(*s);
+				return num;
+			}
+		}
+
+		*st = nullptr;
+		return -1;
+	}
+
 	if (_sc2array.size() > 0 && _gameProject->_sceneTagList->size() > 0) {
 		for (uint i = 0; i < _sc2array.size(); i++) {
 			if (_sc2array[i]._sceneId == sceneId) {

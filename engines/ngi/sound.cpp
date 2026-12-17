@@ -314,9 +314,9 @@ bool Sound::load(MfcArchive &file, NGIArchive *archive) {
 	_id = file.readUint32LE();
 	/*_description = */file.readPascalString();
 
-	assert(g_ngi->_gameProjectVersion >= 6);
-
-	_objectId = file.readSint16LE();
+	// SoundEntry_ctor (401000, 199705): the sounds have no object
+	if (g_ngi->_gameProjectVersion >= 6)
+		_objectId = file.readSint16LE();
 
 	if (archive && archive->hasFile(_memfilename)) {
 		Common::SeekableReadStream *s = archive->createReadStreamForMember(_memfilename);
