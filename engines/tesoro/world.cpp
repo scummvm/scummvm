@@ -926,7 +926,7 @@ int World::jimRunVerb() {
 	jimSayAnswer(*line);
 	setPointerActive(false);
 	_jimClickPending = true;
-	insertInMainList(jim(), 5);
+	insertInMainList(jim(), kPriorityAction);
 	return kUpdateEndFrame;
 }
 

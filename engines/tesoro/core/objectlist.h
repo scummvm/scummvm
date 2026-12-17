@@ -42,6 +42,16 @@ inline bool removeFromList(ObjectList &list, const Object *object) {
 	return false;
 }
 
+/** Where objects take their turn in the main list: the lower the number, the earlier. */
+enum MainListPriority {
+	kPriorityAction = 5,	// Jim's walk and the answers he gives to a click
+	kPrioritySpeaker = 6,
+	kPriorityCursor = 15,
+	kPriorityInterface = 19,
+	kPriorityLevel = 20,
+	kPriorityScript = 30
+};
+
 /** The main list: objects in priority order, each taking its turn in a pass over the list. */
 class MainList {
 public:

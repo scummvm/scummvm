@@ -29,8 +29,6 @@
 
 namespace Tesoro {
 
-static const int kLevelPriority = 20;
-static const int kWalkPriority = 5;
 static const int kScreenMiddleX = 320;
 static const int kScreenMiddleY = 240;
 static const int kSubtitleGap = 50;	// above the top of his hit rectangle
@@ -38,7 +36,7 @@ static const int kSubtitleGap = 50;	// above the top of his hit rectangle
 int Jim::walkTo(int32 x, int32 y, WalkTarget *target, bool direct) {
 	_world.removeFromMainList(this);
 	if (_world.hasWalkArea()) {
-		_world.insertInMainListFront(this, kWalkPriority);
+		_world.insertInMainListFront(this, kPriorityAction);
 		_walking = true;
 		_fixedX = _x * 256;
 		_fixedY = _y * 256;
@@ -191,7 +189,7 @@ void Jim::enterLevel(Level *level, Room *room, int32 x, int32 y) {
 	const int32 now = _world.now();
 	level->camera().moveTo(_x, _y, 0, now);
 	level->camera().setTarget(this);
-	_world.insertInMainList(level, kLevelPriority);
+	_world.insertInMainList(level, kPriorityLevel);
 	level->reloadDeferredAnims(_world.archiveStream());
 
 	// The brightness comes from the level's kind 1 object.

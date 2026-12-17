@@ -121,10 +121,10 @@ Common::Error TesoroEngine::run() {
 
 	// The pointer, the interface level and the level the player is in take their turns in this order.
 	if (_cursor)
-		_world.mainList().insertByPriority(_cursor, 0xf);
+		_world.mainList().insertByPriority(_cursor, kPriorityCursor);
 	if (_interface)
-		_world.mainList().insertByPriority(_interface, 0x13);
-	_world.mainList().insertByPriority(_level, 0x14);
+		_world.mainList().insertByPriority(_interface, kPriorityInterface);
+	_world.mainList().insertByPriority(_level, kPriorityLevel);
 
 	int saveSlot = ConfMan.getInt("save_slot");
 	if (saveSlot != -1) {
@@ -274,7 +274,7 @@ void TesoroEngine::enterNewGameMenu() {
 void TesoroEngine::showMenu(Level *menu) {
 	_world.removeFromMainList(_level);
 	_inMenu = true;
-	_world.insertInMainList(menu, 0x14);
+	_world.insertInMainList(menu, kPriorityLevel);
 	menu->camera().moveTo(0, 0, 0, gameTime());
 	_level = menu;
 	if (_cursor)
@@ -290,7 +290,7 @@ void TesoroEngine::startGame() {
 	Level *port = _world.startGame();
 	if (!port) {
 		warning("the game cannot be started");
-		_world.insertInMainList(_level, 20);
+		_world.insertInMainList(_level, kPriorityLevel);
 		return;
 	}
 	_inMenu = false;

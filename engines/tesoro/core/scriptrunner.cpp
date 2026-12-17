@@ -23,6 +23,7 @@
 
 #include "tesoro/core/display.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/core/objectlist.h"
 #include "tesoro/core/scriptblock.h"
 #include "tesoro/core/scriptrunner.h"
 #include "tesoro/scripts.h"
@@ -31,7 +32,6 @@ namespace Tesoro {
 
 // A spoken line is followed by this long a pause before the script goes on.
 static const uint32 kSpeechPause = 201;
-static const int kScriptPriority = 30;
 
 ScriptRunner::ScriptRunner(Scripts &scripts, const ScriptLibrary &library) : _scripts(scripts), _library(library) {
 	_runs.resize(library.blockCount());
@@ -61,7 +61,7 @@ int ScriptRunner::start(uint32 blockIndex, uint64 label, byte *variables, Level 
 	r.pc = b.findLabel(label);
 	r.level = level;
 	r.variables = variables;
-	_scripts.insertScript(blockIndex, kScriptPriority);
+	_scripts.insertScript(blockIndex, kPriorityScript);
 	_scripts.setCursorActive(false);
 	execute(r);
 	return kUpdateEndFrame;

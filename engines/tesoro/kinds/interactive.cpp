@@ -131,7 +131,7 @@ int InteractiveObject::answer(const SpeechTable::Line *line) {
 	_world->jimSayAnswer(*line);
 	_world->setPointerActive(false);
 	_pending = true;
-	_world->insertInMainList(this, 5);
+	_world->insertInMainList(this, kPriorityAction);
 	return kUpdateEndFrame;
 }
 

@@ -21,10 +21,10 @@
 
 #include "tesoro/core/speaker.h"
 #include "tesoro/core/object.h"
+#include "tesoro/core/objectlist.h"
 
 namespace Tesoro {
 
-static const int kSpeakerPriority = 6;
 static const int32 kMouthInterval = 100;
 
 void Speaker::say(const SpeechTable::Line &line, int32 colour, uint32 pose) {
@@ -39,7 +39,7 @@ void Speaker::say(const SpeechTable::Line &line, int32 colour, uint32 pose) {
 	_voiceId = line.wavOffset ? _object.playVoice(line.wavOffset) : 0;
 	_talkTime = _object.now();
 	_object.prepareToSpeak(pose);
-	_object.insertInMainList(kSpeakerPriority);
+	_object.insertInMainList(kPrioritySpeaker);
 	_object.objectUpdate();
 }
 
