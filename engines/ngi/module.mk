@@ -414,7 +414,7 @@ MODULE_OBJS = \
 	luntik/luntik1/sc41.o \
 	luntik/luntik1/sc42.o \
 	luntik/luntik1/sc51.o \
-	luntik/luntik1/scenes_stub.o \
+	luntik/luntik1/sc52.o \
 	physics/box2d/Collision/b2BroadPhase.o \
 	physics/box2d/Collision/b2CollideCircle.o \
 	physics/box2d/Collision/b2CollideEdge.o \
