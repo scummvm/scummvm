@@ -76,7 +76,7 @@ bool Dispatcher::partB(Message *msg) {
 	}
 }
 
-// MSG_CHANGE_POUSE (428573) 3380-3385
+// MSG_CHANGE_POUSE (428573)
 void Dispatcher::onChangePouse(Message *msg) {
 	AniObject *ani = objectById(msg->_parentId);
 
@@ -84,7 +84,7 @@ void Dispatcher::onChangePouse(Message *msg) {
 		ani->_initialCounter = 0;
 }
 
-// MSG_NOTHING (4220A6) 3389-3577
+// MSG_NOTHING (4220A6)
 void Dispatcher::onNothing(Message *msg) {
 	MessageQueue *queue = new MessageQueue(555);
 	bool own = true;
@@ -132,7 +132,7 @@ void Dispatcher::onNothing(Message *msg) {
 	setQueueTail(hero, queue);
 }
 
-// MSG_CAREFULL (422503) 3578-3677
+// MSG_CAREFULL (422503)
 void Dispatcher::onCarefull(Message *msg) {
 	if (_stanceStateDefault == _heroStateId)
 		heroPose(31, 24, 27);
@@ -193,7 +193,7 @@ void Dispatcher::onCarefull(Message *msg) {
 	_env->aniSetMessageQueue(hero, queue);
 }
 
-// MSG_MOUSE (4227DA) 3678-3815
+// MSG_MOUSE (4227DA)
 void Dispatcher::onMouse(Message *msg) {
 	if (_debugClickBox)
 		debug("Click x %d y %d", _click.x, _click.y);
@@ -278,7 +278,7 @@ void Dispatcher::onMouse(Message *msg) {
 		_env->queueNext(copyQueue(177));
 }
 
-// MSG_START_GAME (422BD2) 3816-4292
+// MSG_START_GAME (422BD2)
 void Dispatcher::onStartGame(Message *msg) {
 	AniObject *hero = _hero;
 
@@ -494,7 +494,7 @@ void Dispatcher::startGameWolf() {
 	_chapter = 255;
 }
 
-// MSG_END_START (423891) 4293-4384
+// MSG_END_START (423891)
 void Dispatcher::onEndStart(Message *msg) {
 	_inputEnabled = 1;
 	_chapter = msg->_parentId;
@@ -540,9 +540,427 @@ void Dispatcher::onEndStart(Message *msg) {
 	}
 }
 
-// MSG_HIT (423B00) 4385-5335
+// MSG_HIT of the boy, the pot of the hero is taken near the pot (423DAE)
+void Dispatcher::hitTakePot(AniObject *hero, MessageQueue *&queue) {
+	AniObject *pot = objectById(305);
+
+	if (!pot)
+		return;
+
+	const bool mirrored = (hero->_flags & 8) != 0;
+	const int potX = pot->pivotX();
+	const int heroX = hero->pivotX();
+
+	if (!(ABS(potX - heroX) < 96 || _chapter == 188))
+		return;
+
+	if (mirrored ? !(heroX < potX) : !(heroX > potX))
+		return;
+
+	queue = copyQueue(mirrored ? 603 : 602);
+
+	Command *command = queue->getCommandByIndex(0);
+	const Common::Point potPivot = pot->getSomeXY();
+	const Common::Point heroPivot = hero->getSomeXY();
+	const int widthDiff = currSize(pot).x - currSize(hero).x;
+	const int heightDiff = static_cast<int>(pot->getFullSize().y) - static_cast<int>(hero->getFullSize().y);
+
+	if (command) {
+		if (mirrored)
+			command->_x = potX + heroPivot.x - 56 + (widthDiff - potPivot.x);
+		else
+			command->_x = potX + heroPivot.x - potPivot.x + 56;
+
+		command->_y = pot->pivotY() + heroPivot.y + (heightDiff - potPivot.y) + 6;
+	}
+
+	heroPose(276, 272, 272);
+	_stanceGoDefault = 272;
+	_stanceStopDefault = 272;
+	_stanceStateDefault = 276;
+
+	if (_chapter == 188) {
+		_basketEndArmed = 1;
+
+		AniObject *basket = objectById(188);
+
+		if (basket && !(basket->_flags & 1))
+			post(188, 1012);
+
+		_env->timerRearm(_timers.basketEnd);
+		_env->timerDisarm(_timers.mushroomBeat);
+	}
+}
+
+// MSG_HIT of the boy with the pot at hand (4247F1)
+void Dispatcher::hitPutPot(AniObject *hero, MessageQueue *&queue) {
+	const bool mirrored = (hero->_flags & 8) != 0;
+
+	if (mirrored && ABS(hero->pivotX() - _pt2320_380.x) < 50) {
+		_env->timerDisarm(_timers.bearDefault);
+		queue = copyQueue(310);
+		addCommand(queue, 20, newCommand(163, kCmdMessage, 1068, 0, 0, 0, 0));
+		addCommand(queue, 16, newCommand(0, kCmdMessage, 745, 0, 0, 0, 0));
+		addCommand(queue, 13, newCommand(0, kCmdMessage, 744, 0, 0, 0, 0));
+		_inputEnabled = 0;
+	} else {
+		queue = copyQueue(mirrored ? 601 : 600);
+
+		AniObject *basket = objectById(188);
+
+		if (basket && hero->pivotX() - currSize(basket).x / 2 - basket->pivotX() < 200
+				&& hero->pivotX() - basket->pivotX() > 0 && !_basketStartBlocked) {
+			queue->addCommandToEnd(newCommand(305, kCmdHide, 0, 0, 0, 0, 0));
+			queue->addCommandToEnd(newCommand(188, kCmdMessage, 1004, 0, 0, 0, 0));
+		}
+	}
+
+	heroPose(11, 3, 7);
+	_stanceGoDefault = 7;
+	_stanceStopDefault = 3;
+	_stanceStateDefault = 11;
+}
+
+// MSG_HIT of the boy (423B1D)
+void Dispatcher::hitHero(Message *msg) {
+	AniObject *hero = _hero;
+
+	if (!hero)
+		return;
+
+	if (_chapter == 163 || _bearClimbArmed) {
+		post(163, 1007);
+		return;
+	}
+
+	if (_chapter == 188) {
+		if (_heroStateId == 71) {
+			post(2, 2003);
+			return;
+		}
+
+		if (!msg->_z) {
+			post(246, 1007);
+			return;
+		}
+	}
+
+	if (hero->_id == 163) {
+		if ((hero->_flags & 1) && hero->currMovement() && hero->currMovement()->_id == 119)
+			return;
+
+		_env->aniSetStepMotion(hero, 0, 0, 0, 0, 0);
+		_env->aniMoveToStaticChain(hero, 318);
+		_env->aniSetMessageQueue(hero, copyQueue(461));
+		return;
+	}
+
+	const Common::Rect view = viewport();
+
+	if (hero->pivotX() < 400 && !view.left && _stageWolfStarted && _chapter != 255 && _heroStateId != 276
+			&& !_cottageEnterWatch && !_stickWalkStarted && !_potPickWatch && _heroStateId != 11) {
+		_env->clickStick();
+		return;
+	}
+
+	const int flags = hero->_flags;
+
+	if ((flags & 1) && (!_stickLatch || (_heroStateId != 71 && _heroStateId != 31)))
+		return;
+
+	MessageQueue *queue = nullptr;
+
+	if (_heroStateId == 11) {
+		Movement *move = hero->currMovement();
+
+		if (move && (move->_id == 504 || move->_id == 505))
+			return;
+
+		if (_stageWolfStarted && _albumSolvedCount >= 3)
+			hitTakePot(hero, queue);
+
+		if (!queue) {
+			if (hero->pivotX() < 400 && !view.left && _stageWolfStarted && _chapter != 255 && _heroStateId != 276
+					&& !_cottageEnterWatch && !_stickWalkStarted && !_potPickWatch && _env->clickStick())
+				return;
+
+			queue = copyQueue((hero->_flags & 8) ? 619 : 618);
+
+			AniObject *mushman = objectById(649);
+
+			if (mushman && (mushman->_flags & 4)) {
+				const int mushX = mushman->pivotX();
+				const int heroX = hero->pivotX();
+
+				if (ABS(mushX - heroX) < 150 && ABS(mushX - heroX) > 40) {
+					if ((mushX < heroX && !(hero->_flags & 8)) || (mushX > heroX && (hero->_flags & 8))) {
+						_env->aniGotoMovementEnd(mushman);
+						setQueueTail(mushman, copyQueue((mushman->_flags & 8) ? 679 : 678));
+					}
+				}
+			}
+		}
+	} else if (_heroStateId == 31) {
+		Movement *move = (flags & 1) ? hero->currMovement() : nullptr;
+
+		if (move && (move->_id == 424 || move->_id == 425))
+			return;
+
+		if (flags & 8) {
+			_env->aniMoveToStaticChain(hero, (uint16)(_heroStateId | 0x4000));
+			queue = copyQueue(458);
+			_lastWalkTarget = Common::Point(hero->pivotX() + _pt30_0.x, hero->pivotY() + _pt30_0.y);
+		} else {
+			if (hero->pivotX() <= 100)
+				return;
+
+			_env->aniMoveToStaticChain(hero, _heroStateId);
+			queue = copyQueue(457);
+			_lastWalkTarget = Common::Point(hero->pivotX() - _pt30_0.x, hero->pivotY() - _pt30_0.y);
+		}
+	} else if (_heroStateId == 71) {
+		Movement *move = (flags & 1) ? hero->currMovement() : nullptr;
+
+		if (move && (move->_id == 69 || move->_id == 72))
+			return;
+
+		if (flags & 8) {
+			_env->aniMoveToStaticChain(hero, (uint16)(_heroStateId | 0x4000));
+			queue = copyQueue(460);
+			_lastWalkTarget = Common::Point(hero->pivotX() + _pt30_0.x, hero->pivotY() + _pt30_0.y);
+		} else {
+			if (hero->pivotX() <= 100)
+				return;
+
+			_env->aniMoveToStaticChain(hero, _heroStateId);
+			queue = copyQueue(459);
+			_lastWalkTarget = Common::Point(hero->pivotX() - _pt30_0.x, hero->pivotY() - _pt30_0.y);
+		}
+	} else if (_heroStateId == 276) {
+		hitPutPot(hero, queue);
+	} else {
+		return;
+	}
+
+	if (queue) {
+		_env->aniSetMessageQueue(hero, queue);
+		_stickLatch = 0;
+	}
+}
+
+// MSG_HIT of the mushroom (4252C2)
+void Dispatcher::hitMushroom() {
+	AniObject *hero = _hero;
+
+	if (!hero || (hero->_flags & 1))
+		return;
+
+	const int staticsId = staticsIdOf(hero);
+	bool throwIt = false;
+
+	if (staticsId > 482) {
+		if (staticsId > 512) {
+			if (staticsId > 16395) {
+				if (staticsId == 16866 || staticsId == 16893 || staticsId == 16896 || staticsId == 16899)
+					throwIt = true;
+			} else if (staticsId == 16395) {
+				takeMushroom(hero, 1);
+			} else if (staticsId == 515) {
+				throwIt = true;
+			}
+		} else if (staticsId == 512 || staticsId == 509) {
+			throwIt = true;
+		}
+	} else if (staticsId == 482) {
+		throwIt = true;
+	} else if (staticsId == 11) {
+		takeMushroom(hero, -1);
+	}
+
+	if (!throwIt)
+		return;
+
+	MessageQueue *queue;
+	int throwId = 0;
+	const bool inRange = _carriedMushroom >= 0 && _carriedMushroom < 4;
+
+	if (hero->_flags & 8) {
+		queue = copyQueue(500);
+
+		if (inRange)
+			throwId = kThrowMushIdsRight[_carriedMushroom];
+	} else {
+		queue = copyQueue(490);
+
+		if (inRange)
+			throwId = kThrowMushIds[_carriedMushroom];
+	}
+
+	Command *command = queue->getCommandByIndex(0);
+
+	if (command)
+		command->_messageNum = throwId;
+
+	_env->aniSetMessageQueue(hero, queue);
+	_heroStateId = 11;
+}
+
+// MSG_HIT of the boy beside a mushroom: the take queue stands on the neighbour (425350 and 425501)
+void Dispatcher::takeMushroom(AniObject *hero, int dir) {
+	AniObject *neighbour = _env->findNeighbourMushroom(dir);
+	MessageQueue *queue = copyQueue(dir < 0 ? 576 : 577);
+	Command *command = queue->getCommandByIndex(0);
+
+	if (command) {
+		if (neighbour) {
+			const int index = mushroomIndexOfId(neighbour->_id & 0xFFFF);
+			const int offset = index >= 0 ? kMushroomXOffsets[index] : 0;
+			const int neighbourX = neighbour->pivotX();
+			const Common::Point heroPivot = hero->getSomeXY();
+			const Common::Point neighbourPivot = neighbour->getSomeXY();
+
+			if (dir < 0)
+				command->_x = neighbourX + offset + heroPivot.x - neighbourPivot.x;
+			else
+				command->_x = neighbourX + heroPivot.x + (currSize(neighbour).x - currSize(hero).x - neighbourPivot.x) - offset;
+		} else {
+			command->_x = hero->pivotX();
+		}
+	}
+
+	_env->aniSetMessageQueue(hero, queue);
+}
+
+// MSG_HIT of a mushroom object (425600)
+void Dispatcher::hitMushroomObject(int mushId) {
+	AniObject *hero = _hero;
+
+	if (!hero || (hero->_flags & 1) || _heroStateId != 11)
+		return;
+
+	AniObject *mushroom = objectById(mushId);
+	const int staticsId = staticsIdOf(hero);
+
+	if (mushroom) {
+		if (staticsId == 11) {
+			if (mushroom->pivotX() > hero->pivotX())
+				_env->aniMoveToStaticChain(hero, 16395);
+		} else if (staticsId == 16395) {
+			if (mushroom->pivotX() < hero->pivotX())
+				_env->aniMoveToStaticChain(hero, 11);
+		}
+	}
+
+	post(246, 1007);
+}
+
+// MSG_HIT of the basket (425149)
+void Dispatcher::hitBasket() {
+	if (_heroStateId == 482 || _heroStateId == 509 || _heroStateId == 512 || _heroStateId == 515) {
+		if (_hero && (_hero->_flags & 8))
+			post(2, 1018);
+		else
+			post(246, 1007);
+
+		return;
+	}
+
+	AniObject *basket = objectById(188);
+
+	if (!basket || (basket->_flags & 1) || staticsIdOf(basket) != 209)
+		return;
+
+	AniObject *first = objectById(464);
+	AniObject *second = objectById(470);
+
+	if (first && first->currStatics() && first->currStatics()->_id == 606)
+		return;
+
+	if (second && second->currStatics() && second->currStatics()->_id == 606)
+		return;
+
+	_env->aniStartMovement(basket, 194, 0, -1, -1);
+}
+
+// MSG_HIT of the bear (424E3A)
+void Dispatcher::hitBear(Message *msg) {
+	AniObject *hero = _hero;
+
+	if (!hero)
+		return;
+
+	if (_chapter != 163 || (hero->_flags & 1)) {
+		if (_bearClimbArmed && !_walkRightAllowed) {
+			_bearClimbArmed = 0;
+
+			MessageQueue *queue = copyQueue(329);
+
+			addCommand(queue, 9, newCommand(0, kCmdMessage, 747, 0, 0, 0, 0));
+			addCommand(queue, 4, newCommand(0, kCmdMessage, 746, 0, 0, 0, 0));
+			queue->addCommandToEnd(newCommand(0, kCmdMessage, 1069, 0, 0, 0, 0));
+			_env->aniGotoMovementEnd(hero);
+			_env->aniSetMessageQueue(hero, queue);
+			_walkRightAllowed = 1;
+			_walkLeftAllowed = 1;
+			_inputEnabled = 0;
+			_env->cdQueueTrack(7);
+		}
+
+		return;
+	}
+
+	_env->timerRearm(_timers.bearDefault);
+
+	MessageQueue *queue;
+
+	if (msg->_z == -1) {
+		queue = copyQueue(182);
+	} else if (msg->_z != 201) {
+		queue = copyQueue(_bearSleepState);
+
+		if (_bearSleepState == 182) {
+			_env->timerFire(_timers.bearRelie);
+			_env->timerRearm(_timers.bearRelie2);
+		}
+	} else {
+		queue = copyQueue(179);
+	}
+
+	_env->aniSetMessageQueue(hero, queue);
+	_bearPokes++;
+}
+
+// MSG_HIT (423B00)
 void Dispatcher::onHit(Message *msg) {
-	warning("STUB/untested: Dispatcher::onHit (kind %d) not ported", msg->_cmd);
+	if (!_inputEnabled && msg->_parentId != 188)
+		return;
+
+	const int parent = msg->_parentId;
+
+	if (parent <= 54) {
+		if (parent == 54) {
+			if (_chapter == 54 && _hero && !(_hero->_flags & 1))
+				_env->aniStartMovement(_hero, 119, 0, -1, -1);
+		} else if (parent == 2) {
+			hitHero(msg);
+		}
+
+		return;
+	}
+
+	if (parent > 188) {
+		if (parent == 246)
+			hitMushroom();
+		else if (parent == 464 || parent == 470 || parent == 474 || parent == 476)
+			hitMushroomObject(parent);
+
+		return;
+	}
+
+	if (parent == 188)
+		hitBasket();
+	else if (parent == 163)
+		hitBear(msg);
 }
 
 // MSG_END_GAME of the voron (425737)
@@ -654,7 +1072,7 @@ void Dispatcher::endGameWolf(Message *msg) {
 		delete queue;
 }
 
-// MSG_END_GAME (4256F9) 5336-5710
+// MSG_END_GAME (4256F9)
 void Dispatcher::onEndGame(Message *msg) {
 	const int parent = msg->_parentId;
 
@@ -1032,7 +1450,7 @@ void Dispatcher::beatWolf(Message *msg) {
 	_attackDone = 0;
 }
 
-// MSG_BEAT (4261FD) 5711-6150
+// MSG_BEAT (4261FD)
 void Dispatcher::onBeat(Message *msg) {
 	const int parent = msg->_parentId;
 
@@ -1055,7 +1473,7 @@ void Dispatcher::onBeat(Message *msg) {
 	}
 }
 
-// MSG_END_END_GAME (426EC7) 6151-6209
+// MSG_END_END_GAME (426EC7)
 void Dispatcher::onEndEndGame(Message *msg) {
 	_inputEnabled = 1;
 
@@ -1104,7 +1522,7 @@ void Dispatcher::onEndEndGame(Message *msg) {
 	}
 }
 
-// MSG_START_MOVE (42703F) 6210-6252
+// MSG_START_MOVE (42703F)
 void Dispatcher::onStartMove(Message *msg) {
 	if (msg->_parentId != 2) {
 		if (msg->_parentId == 305 && msg->_z == 306) {
@@ -1254,7 +1672,7 @@ void Dispatcher::stopMoveBasket() {
 	_heroRightOfLookZone = 1;
 }
 
-// MSG_STOP_MOVE (42722C) 6253-6499
+// MSG_STOP_MOVE (42722C)
 void Dispatcher::onStopMove(Message *msg) {
 	const int z = msg->_z;
 
@@ -1314,7 +1732,7 @@ void Dispatcher::onStopMove(Message *msg) {
 	}
 }
 
-// MSG_LONG_TIME_CAREFULL (42794F) 6500-6525
+// MSG_LONG_TIME_CAREFULL (42794F)
 void Dispatcher::onLongTimeCarefull(Message *msg) {
 	AniObject *hero = _hero;
 
@@ -1335,7 +1753,7 @@ void Dispatcher::onLongTimeCarefull(Message *msg) {
 	sendOwned(new Message(2, 1002, 0, 0, 0, 1, 0, 0, 0));
 }
 
-// MSG_LONG_TIME_STICK (427A44) 6526-6551
+// MSG_LONG_TIME_STICK (427A44)
 void Dispatcher::onLongTimeStick(Message *msg) {
 	AniObject *hero = _hero;
 
@@ -1356,7 +1774,7 @@ void Dispatcher::onLongTimeStick(Message *msg) {
 	sendOwned(new Message(2, 2003, 0, 0, 0, 1, 0, 0, 0));
 }
 
-// MSG_DEFAULT (427B39) 6552-6674
+// MSG_DEFAULT (427B39)
 void Dispatcher::onDefault(Message *msg) {
 	if (msg->_parentId != 54) {
 		if (msg->_parentId == 163) {
@@ -1416,7 +1834,7 @@ void Dispatcher::onDefault(Message *msg) {
 		sendOwned(new Message(54, 1009, 0, 0, 1, 1, 0, 0, 0));
 }
 
-// MSG_LEFT (427E8C) 6675-6750
+// MSG_LEFT (427E8C)
 void Dispatcher::onLeft(Message *msg) {
 	AniObject *hero = _hero;
 
@@ -1459,7 +1877,7 @@ void Dispatcher::onLeft(Message *msg) {
 	_keyReleased = 0;
 }
 
-// MSG_RIGHT (4280CB) 6751-6843
+// MSG_RIGHT (4280CB)
 void Dispatcher::onRight(Message *msg) {
 	AniObject *hero = _hero;
 
@@ -1512,7 +1930,7 @@ void Dispatcher::onRight(Message *msg) {
 	_keyReleased = 0;
 }
 
-// MSG_LEFT_END, MSG_RIGHT_END (42833E) 6844-6920
+// MSG_LEFT_END, MSG_RIGHT_END (42833E)
 void Dispatcher::onLeftEnd(Message *msg) {
 	AniObject *hero = _hero;
 

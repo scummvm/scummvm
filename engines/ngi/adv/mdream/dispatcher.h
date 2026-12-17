@@ -539,6 +539,14 @@ private:
 	void beatWolf(Message *msg);
 	void stopMoveHero(int z);
 	void stopMoveBasket();
+	void hitHero(Message *msg);
+	void hitTakePot(AniObject *hero, MessageQueue *&queue);
+	void hitPutPot(AniObject *hero, MessageQueue *&queue);
+	void hitMushroom();
+	void takeMushroom(AniObject *hero, int dir);
+	void hitMushroomObject(int mushId);
+	void hitBasket();
+	void hitBear(Message *msg);
 	/** The animation object of the id takes the queue (a missing object drops it) */
 	void queueToObject(int id, MessageQueue *queue);
 
