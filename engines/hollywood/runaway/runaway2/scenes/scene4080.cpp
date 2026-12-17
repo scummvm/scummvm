@@ -60,12 +60,12 @@ const Response kResponses[] = {
 
 const Topic kTopics[] = {
 	{0, 0, 0, 15, 15, true, true},
-	{0, 1, 0, 17, 17, false, true},
+	{0, 1, 0, 17, 255, false, true},
 	{0, 2, 0, 20, 20, false, true},
 	{0, 3, 10, 22, 22, false, true},
 	{0, 4, 11, 23, 23, false, true},
 	{0, 5, 11, 24, 24, false, true},
-	{0, 6, 0, 25, 25, false, true},
+	{0, 6, 0, 25, 255, false, true},
 	{0, 7, 0, 27, 27, false, true},
 	{0, 8, 255, 29, 29, true, false},
 	{10, 0, 20, 40, 40, true, false},
@@ -410,6 +410,11 @@ void RunawayEngine::enterSeaLock(uint entry) {
 void RunawayEngine::talkToDean(const Topic &topic) {
 	switch (topic.question) {
 	case 17:
+		if (flag(kAskedGrassick) && randomVariant(4)) {
+			reply(90, 18);
+			break;
+		}
+		reply(90, 17);
 		reply(90, 18);
 		reply(90, 19);
 		setFlag(kAskedGrassick);
@@ -419,6 +424,10 @@ void RunawayEngine::talkToDean(const Topic &topic) {
 		reply(90, 21);
 		break;
 	case 23: setFlag(kAskedArticle); break;
+	case 25:
+		reply(90, flag(kAskedDeanAboutJoshua) && randomVariant(4) ? 26 : 25);
+		setFlag(kAskedDeanAboutJoshua);
+		break;
 	case 27:
 		say(80, 28);
 		reply(90, 20);

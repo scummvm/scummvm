@@ -319,7 +319,7 @@ private:
 	void inspectChapterFive(Item item);
 	void combineChapterFive(Item first, Item second);
 	void beginYachtDialogue();
-	void chooseYachtTopic(const Topic &topic);
+	void chooseYachtTopic(const Topic &topic, bool cancelled = false);
 	bool playYachtMovie(uint number);
 	void enterSeaLock(uint entry);
 	void advanceSeaLock();
@@ -425,6 +425,7 @@ private:
 	void combine(Item a, Item b);
 	void refuseItem();
 	void enableQuestion(uint question, bool enabled = true);
+	void setAnswer(uint question, byte answer);
 	void beginDialogue(uint variant);
 	void chooseTopic(uint index);
 	void cancelDialogue();
@@ -534,7 +535,7 @@ private:
 	Common::U32String _subtitle;
 	bool _dialogue = false;
 	byte _page = 0;
-	Common::Array<byte> _available;
+	Common::Array<Topic> _topics;
 	byte _crossedPirates = 0, _crossingTime = 0;
 	Common::Array<uint> _topicIndices;
 	RunawayDialogueChoices _choices;

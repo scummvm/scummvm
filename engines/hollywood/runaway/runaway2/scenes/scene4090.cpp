@@ -279,7 +279,7 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 		setFlag(kPassword);
 		break;
 	case 24:
-		if (!flag(kAskedJoshua)) {
+		if (!flag(kAskedJoshua) || !randomVariant(4)) {
 			reply(90, 27);
 			say(80, 28);
 			reply(90, 28);
@@ -302,8 +302,9 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 	case 40:
 		if (flag(kMetDean)) {
 			say(80, 41);
-			reply(90, 41);
+			reply(90, flag(kAskedSushiAboutShow) && randomVariant(4) ? 42 : 41);
 		}
+		setFlag(kAskedSushiAboutShow);
 		break;
 	case 43:
 		reply(90, flag(kAskedFriends) && randomVariant(4) ? 45 : 44);

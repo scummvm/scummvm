@@ -338,8 +338,11 @@ void RunawayEngine::enterWorkshop(uint entry) {
 void RunawayEngine::talkToSaturn(const Topic &topic) {
 	switch (topic.question) {
 	case 12:
-		say(80, 13);
-		reply(90, 13);
+		setFlag(kAskedSaturnAboutJoshua);
+		if (topic.answer == 12) {
+			say(80, 13);
+			reply(90, 13);
+		}
 		break;
 	case 15: setFlag(kAskedSub); break;
 	case 35:

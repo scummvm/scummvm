@@ -318,8 +318,8 @@ void RunawayEngine::beginPirateDialogue() {
 	case kPassage:
 		for (int n = 0; n < 5; ) {
 			const uint i = randomVariant(8);
-			if (!_available[i]) {
-				_available[i] = true;
+			if (!_topics[i].available) {
+				_topics[i].available = true;
 				++n;
 			}
 		}
@@ -337,6 +337,12 @@ void RunawayEngine::beginPirateDialogue() {
 		enableQuestion(36, flag(kPassedThirdQuestion) && !flag(kPassedQuiz));
 		enableQuestion(49, !flag(kSignedCertificate));
 		enableQuestion(50, flag(kAskedTests) && !flag(kSignedCertificate));
+		if (flag(kStartedPirateQuiz)) {
+			setAnswer(28, 29);
+			setAnswer(76, 29);
+		}
+		if (flag(kAskedGrogRules) && randomVariant(2))
+			setAnswer(46, 47);
 		break;
 	default: break;
 	}

@@ -216,7 +216,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 306: vm.say(6, vm.randomVariant(4)); break;
 	case 308: case 310: vm.say(action - 300, vm.randomVariant(3)); break;
 	case 311:
-		if (vm.flag(kAskedGrog) < 2) {
+		if (!vm.flag(kAskedGrogRules) && vm.flag(kAskedGrog) < 2) {
 			vm.say(11);
 			if (vm.randomVariant(2)) {
 				vm.delay(500);
@@ -516,12 +516,12 @@ void RunawayEngine::talkToHound(const Topic &topic) {
 			reply(90, 27);
 			break;
 		case 28: case 76:
+			setFlag(kStartedPirateQuiz);
 			_page = flag(kPassedThirdQuestion) ? 70 : flag(kPassedSecondQuestion) ? 60 : flag(kPassedFirstQuestion) ? 50 : 40;
 			reply(90, _page == 70 ? 34 : _page / 10 + 26);
 			break;
 		case 46:
-			if (_restoredContent)
-				reply(90, 47);
+			setFlag(kAskedGrogRules);
 			reply(90, 48);
 			break;
 		case 65: reply(90, 66); break;

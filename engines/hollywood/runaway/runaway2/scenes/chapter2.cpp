@@ -316,19 +316,21 @@ void RunawayEngine::beginChapterTwoDialogue(uint page) {
 	case kBeachBar:
 		enableQuestion(77, flag(kSawPignon) || has(kPignonPhoto));
 		// The name quiz uses some of the same question numbers on other pages.
-		for (uint i = 0; i < _room->topicCount && _room->topics[i].page == 0; ++i) {
-			switch (_room->topics[i].question) {
-			case 14: _available[i] = !flag(kHeardMakeup) && !flag(kLostAolani); break;
-			case 15: _available[i] = flag(kSawPanel) && !has(kSouvenir) && !flag(kDemonOnStand); break;
-			case 16: _available[i] = flag(kVisitedBronco) && !flag(kKnowsTrap); break;
-			case 18: _available[i] = flag(kHeardMakeup) && !flag(kLostAolani); break;
-			case 19: _available[i] = flag(kSawBasement) && !flag(kBasementOpen); break;
-			case 20: case 26:
-				_available[i] = flag(kDemonOnStand) && !has(kBeerBottle) &&
-					_room->topics[i].question == (flag(kTriedBeerQuiz) ? 26 : 20);
+		for (Topic &topic : _topics) {
+			if (topic.page != 0)
 				break;
-			case 28: _available[i] = flag(kLostAolani); break;
-			case 81: _available[i] = flag(kOutOfChalk) && !flag(kGaveChalk); break;
+			switch (topic.question) {
+			case 14: topic.available = !flag(kHeardMakeup) && !flag(kLostAolani); break;
+			case 15: topic.available = flag(kSawPanel) && !has(kSouvenir) && !flag(kDemonOnStand); break;
+			case 16: topic.available = flag(kVisitedBronco) && !flag(kKnowsTrap); break;
+			case 18: topic.available = flag(kHeardMakeup) && !flag(kLostAolani); break;
+			case 19: topic.available = flag(kSawBasement) && !flag(kBasementOpen); break;
+			case 20: case 26:
+				topic.available = flag(kDemonOnStand) && !has(kBeerBottle) &&
+					topic.question == (flag(kTriedBeerQuiz) ? 26 : 20);
+				break;
+			case 28: topic.available = flag(kLostAolani); break;
+			case 81: topic.available = flag(kOutOfChalk) && !flag(kGaveChalk); break;
 			default: break;
 			}
 		}
@@ -583,7 +585,7 @@ bool RunawayEngine::Cutscene::chapterTwoMovie(uint number) {
 		if (!closeUp(1, 13, 0))
 			return false;
 		say(14);
-		say(15, 24);
+		say(_vm.flag(kLostAolani) ? 16 : 15, 24);
 		// Both tracks run during the movie. The second fades up when control returns to the room.
 		_audio.playMusic(12);
 		_audio.crossfadeMusic(13, 6000, 3000);

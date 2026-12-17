@@ -29,21 +29,13 @@ namespace Runaway2 {
 namespace {
 
 const uint32 kSaveTag = MKTAG('R', 'A', '2', 'S');
-const uint16 kSaveVersion = 4;
+const uint16 kSaveVersion = 1;
 
-Common::Span<byte> savedFlags(SceneId room, byte *flags, uint version = kSaveVersion) {
-	// Chapter 2 has its own flag block. The other chapters originally ended just before kLookAtSpiders.
+Common::Span<byte> savedFlags(SceneId room, byte *flags) {
+	// Chapter 2 has its own flag block.
 	const uint chapterTwoStart = kMetColonel;
-	if (room / 1000 == 3) {
-		const uint end = version < 4 ? kTrippedBreakers : kFlagCount;
-		return Common::Span<byte>(flags + chapterTwoStart, end - chapterTwoStart);
-	}
-	if (version == 1)
-		return Common::Span<byte>(flags, kLookAtSpiders);
-	if (version == 2)
-		return Common::Span<byte>(flags, kTriedPainting);
-	if (version == 3)
-		return Common::Span<byte>(flags, kExplainedHose);
+	if (room / 1000 == 3)
+		return Common::Span<byte>(flags + chapterTwoStart, kFlagCount - chapterTwoStart);
 	return Common::Span<byte>(flags, chapterTwoStart);
 }
 
@@ -102,10 +94,7 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 
 Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) {
 	const byte demoFlag = _demo ? 1 : 0;
-	if (stream->readUint32BE() != kSaveTag)
-		return Common::kReadingFailed;
-	const uint version = stream->readUint16LE();
-	if (!version || version > kSaveVersion || stream->readByte() != demoFlag)
+	if (stream->readUint32BE() != kSaveTag || stream->readUint16LE() != kSaveVersion || stream->readByte() != demoFlag)
 		return Common::kReadingFailed;
 	const uint entry = stream->readUint16LE();
 	const Room *room = findRoom(entry, _demo);
@@ -133,7 +122,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		items.push_back(item);
 	}
 	byte flags[kFlagCount] = {};
-	Common::Span<byte> saved = savedFlags(room->id, flags, version);
+	Common::Span<byte> saved = savedFlags(room->id, flags);
 	if (selected > lastItem || (selected && !(seen & (1U << selected))) ||
 			stream->read(saved.data(), saved.size()) != saved.size())
 		return Common::kReadingFailed;

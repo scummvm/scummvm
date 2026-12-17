@@ -164,18 +164,24 @@ void RunawayEngine::refuseItem() {
 }
 
 void RunawayEngine::enableQuestion(uint question, bool enabled) {
-	for (uint i = 0; i < _room->topicCount; ++i) {
-		if (_room->topics[i].question == question)
-			_available[i] = enabled;
+	for (Topic &topic : _topics) {
+		if (topic.question == question)
+			topic.available = enabled;
+	}
+}
+
+void RunawayEngine::setAnswer(uint question, byte answer) {
+	for (Topic &topic : _topics) {
+		if (topic.question == question)
+			topic.answer = answer;
 	}
 }
 
 void RunawayEngine::beginDialogue(uint variant) {
 	if (variant != 255) {
 		_page = _demo ? 0 : variant;
-		_available.resize(_room->topicCount);
-		for (uint i = 0; i < _room->topicCount; ++i)
-			_available[i] = _room->topics[i].available;
+		// Keep the chosen answers and enabled questions until this conversation ends.
+		_topics.assign(_room->topics, _room->topics + _room->topicCount);
 		if (chapterTwo())
 			beginChapterTwoDialogue(variant);
 		else if (chapterThree())
@@ -193,16 +199,17 @@ void RunawayEngine::beginDialogue(uint variant) {
 void RunawayEngine::listTopics() {
 	_topicIndices.clear();
 	Common::Array<Common::U32String> texts;
-	for (uint i = 0; i < _room->topicCount; ++i) {
-		if (_available[i] && _room->topics[i].page == _page) {
+	for (uint i = 0; i < _topics.size(); ++i) {
+		const Topic &topic = _topics[i];
+		if (topic.available && topic.page == _page) {
 			_topicIndices.push_back(i);
 			texts.emplace_back();
-			const bool doorbell = _room->id == kSimonsHouse && _page == 0 && !_room->topics[i].slot;
-			const bool notebook = _room->id == kMilitaryCamp && _room->topics[i].question != 8;
+			const bool doorbell = _room->id == kSimonsHouse && _page == 0 && !topic.slot;
+			const bool notebook = _room->id == kMilitaryCamp && topic.question != 8;
 			const bool names = _room->id == kBeachBar && (_page == 15 || _page == 24 || _page == 32 || _page == 40);
-			const uint row = notebook || (_room->id == kBallRoom && _room->topics[i].slot != 9) ? 90 :
+			const uint row = notebook || (_room->id == kBallRoom && topic.slot != 9) ? 90 :
 				_room->id == kKaiTalk || names ? 81 : doorbell ? 2 : _room->id == kCabin && _page == 30 ? 85 : 80;
-			const int line = _audio.findLine(speechRoom() * 10000U + row * 1000 + _room->topics[i].question * 10);
+			const int line = _audio.findLine(speechRoom() * 10000U + row * 1000 + topic.question * 10);
 			if (line >= 0)
 				_audio.readLine(line, texts.back());
 		}
@@ -261,12 +268,11 @@ void RunawayEngine::cancelDialogue() {
 		return;
 	}
 
-	for (uint i = 0; i < _room->topicCount; ++i) {
-		const Topic &topic = _room->topics[i];
+	for (const Topic &topic : _topics) {
 		if (topic.question != question || topic.next != 255)
 			continue;
 		if (chapterFive())
-			chooseYachtTopic(topic);
+			chooseYachtTopic(topic, true);
 		else
 			choosePirateTopic(topic);
 		return;
@@ -276,11 +282,10 @@ void RunawayEngine::cancelDialogue() {
 void RunawayEngine::chooseTopic(uint index) {
 	if (index >= _topicIndices.size())
 		return;
-	const uint i = _topicIndices[index];
-	const Topic &topic = _room->topics[i];
+	Topic &topic = _topics[_topicIndices[index]];
 	_dialogue = false;
 	if (topic.once)
-		_available[i] = false;
+		topic.available = false;
 	if (chapterTwo())
 		chooseChapterTwoTopic(topic);
 	else if (chapterThree())

@@ -279,7 +279,7 @@ void RunawayEngine::enterBronco(uint entry) {
 			say(0, 28);
 			say(0, 29);
 			animate(32, 64, 79, true);
-			reply(0, 30, 24);
+			reply(0, flag(kLostAolani) ? 31 : 30, 24);
 			animate(32, 80, 105, true);
 			say(0, 32);
 			movie(30);

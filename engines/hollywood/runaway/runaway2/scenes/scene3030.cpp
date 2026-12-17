@@ -391,7 +391,8 @@ void RunawayEngine::enterBeachBar(uint entry) {
 	if (entry == 3032) {
 		_position = Common::Point(9, 501);
 		_facing = 1;
-		reply(0, 40, 24);
+		reply(0, flag(kLostAolani) ? 40 : 41, 24);
+		delay(1000);
 		goTo(3105);
 		return;
 	}
@@ -535,11 +536,11 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 	default:
 		break;
 	}
-	if (_page == 20 && !_available.empty()) {
+	if (_page == 20 && !_topics.empty()) {
 		// Once the last of the three questions about the surfers is answered,
 		// return to the conversation about the island.
-		for (uint i = 0; i < _room->topicCount; ++i) {
-			if (_room->topics[i].page == 20 && _available[i])
+		for (const Topic &choice : _topics) {
+			if (choice.page == 20 && choice.available)
 				return;
 		}
 		_page = 10;

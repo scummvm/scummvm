@@ -170,6 +170,10 @@ enum Flag {
 	// Restored chapter 5 interaction
 	kExplainedHose,
 
+	// Repeat conversations in chapters 5 and 6
+	kAskedDeanAboutJoshua, kSaidByeToDean, kAskedSushiAboutShow, kAskedSaturnAboutJoshua,
+	kStartedPirateQuiz, kAskedGrogRules,
+
 	// Chapter 2
 	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampEvents,
 	kSawPoles, kQuestionedSoldier, kSawHighway, kVisitedBeach, kSawBeachCar, kSawVisitorCenter, kSawBasement,

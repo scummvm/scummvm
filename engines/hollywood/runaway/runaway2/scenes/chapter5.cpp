@@ -697,7 +697,10 @@ void RunawayEngine::beginYachtDialogue() {
 		enableQuestion(18, flag(kSawCase) && !has(kCaseKey));
 		enableQuestion(21, flag(kTookHelmet) || !flag(kAskedRutger) || randomVariant(2));
 		enableQuestion(22, flag(kTriedPassword) && !flag(kPassword));
-		enableQuestion(24, has(kCaseKey));
+		if (has(kCaseKey) && randomVariant(2)) {
+			enableQuestion(24);
+			setAnswer(24, 24 + randomVariant(3));
+		}
 		enableQuestion(30, has(kCaseKey) && flag(kSawCommandPost));
 		enableQuestion(43, !flag(kMetDean));
 		enableQuestion(46, flag(kMetDean));
@@ -729,6 +732,9 @@ void RunawayEngine::beginYachtDialogue() {
 	case kWorkshop:
 		enableQuestion(10, !flag(kTookHelmet));
 		enableQuestion(12, !flag(kDivePlan));
+		if (flag(kAskedSaturnAboutJoshua) && randomVariant(4))
+			setAnswer(12, 14);
+		setAnswer(52, 52 + randomVariant(2));
 		enableQuestion(16, flag(kDivePlan));
 		enableQuestion(31, flag(kAskedHelmet));
 		if (flag(kDivePlan) && !flag(kTookHelmet))
@@ -739,19 +745,24 @@ void RunawayEngine::beginYachtDialogue() {
 		enableQuestion(18, flag(kDivePlan) && !flag(kAskedPaper));
 		enableQuestion(22, flag(kAskedPaper) && !flag(kAskedLunch));
 		enableQuestion(23, flag(kJugContents));
+		if (flag(kThankedCamille))
+			setAnswer(23, 25);
 		break;
-	case kSeaLock:
-		enableQuestion(flag(kAskedGrassick) ? 25 : 17);
+	case kSeaLock: {
+		// After Dean's sales pitch, only one of these topics is offered per conversation.
+		const byte questions[] = {17, 25, 27};
+		const uint count = flag(kDeanGreeting) == 2 ? 3 : 2;
+		enableQuestion(flag(kAskedGrassick) ? questions[randomVariant(count)] : 17);
 		enableQuestion(flag(kDeanGreeting) ? 22 : 20);
 		enableQuestion(flag(kAskedArticle) ? 24 : 23, flag(kAskedPaper));
 		enableQuestion(flag(kAskedLunch) ? 52 : 51);
-		enableQuestion(27, flag(kDeanGreeting) == 2);
 		break;
+	}
 	default: break;
 	}
 }
 
-void RunawayEngine::chooseYachtTopic(const Topic &topic) {
+void RunawayEngine::chooseYachtTopic(const Topic &topic, bool cancelled) {
 	_page = topic.next;
 	uint answer = topic.answer;
 	// Each successful trip between the two friends changes the next set of replies.
@@ -769,6 +780,11 @@ void RunawayEngine::chooseYachtTopic(const Topic &topic) {
 		answer = flag(kSecondMessage) ? 20 : flag(kFirstMessage) ? 19 : 18;
 	if (_room->id == kWheelhouse && topic.question == 40 && flag(kMetDean))
 		answer = 255;
+	if (_room->id == kSeaLock && topic.question == 29 && !cancelled) {
+		if (flag(kSaidByeToDean) && randomVariant(5))
+			answer = 30 + randomVariant(2);
+		setFlag(kSaidByeToDean);
+	}
 	say(80, topic.question);
 	if (answer != 255)
 		reply(90, answer);

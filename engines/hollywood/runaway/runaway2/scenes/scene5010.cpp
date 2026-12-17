@@ -870,8 +870,8 @@ void RunawayEngine::talkInCabin(const Topic &topic) {
 		case 60: case 63:
 			setFlag(kCamilleStory);
 			next = 0;
-			for (uint i = 0; i < _room->topicCount; ++i) {
-				if (_room->topics[i].page == 20 && _available[i])
+			for (const Topic &choice : _topics) {
+				if (choice.page == 20 && choice.available)
 					next = 20;
 			}
 			if (!next)
