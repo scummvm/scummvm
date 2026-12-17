@@ -27,6 +27,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
 #include "ngi/adv/mdream/inert_env.h"
+#include "ngi/adv/mdream/rules.h"
 
 namespace NGI {
 
@@ -516,12 +517,20 @@ void Dispatcher::onEndStart(Message *msg) {
 
 		post(115, 1009);
 		_opponentObject = objectById(msg->_parentId);
+
+		if (czechRules())
+			post(0, 781);
+
 		break;
 	case 163:	// BEAR
 		_walkRightAllowed = 1;
 		_inputEnabled = 1;
 		_walkLeftAllowed = 0;
-		_env->cdQueueTrack(15);
+
+		// the build of 1999 does not queue the track that plays already
+		if (!czechRules() || _env->cdCurrentTrack() != 15)
+			_env->cdQueueTrack(15);
+
 		break;
 	case 188:	// BASKET
 		_stageBasketDone = 1;
@@ -609,7 +618,7 @@ void Dispatcher::hitPutPot(AniObject *hero, MessageQueue *&queue) {
 
 		AniObject *basket = objectById(188);
 
-		if (basket && hero->pivotX() - currSize(basket).x / 2 - basket->pivotX() < 200
+		if (!startsBasketOnStop() && basket && hero->pivotX() - currSize(basket).x / 2 - basket->pivotX() < 200
 				&& hero->pivotX() - basket->pivotX() > 0 && !_basketStartBlocked) {
 			queue->addCommandToEnd(newCommand(305, kCmdHide, 0, 0, 0, 0, 0));
 			queue->addCommandToEnd(newCommand(188, kCmdMessage, 1004, 0, 0, 0, 0));
@@ -904,7 +913,10 @@ void Dispatcher::hitBear(Message *msg) {
 			_walkRightAllowed = 1;
 			_walkLeftAllowed = 1;
 			_inputEnabled = 0;
-			_env->cdQueueTrack(7);
+
+			// the build of 1999 starts the music at the end of the movement
+			if (!czechRules())
+				_env->cdQueueTrack(7);
 		}
 
 		return;
@@ -1230,8 +1242,9 @@ void Dispatcher::beatVoron() {
 	MessageQueue *queue = copyQueue(124);
 	Command *command = queue->getCommandByIndex(1);
 
-	if (command && _hero) {
-		command->_x = _hero->pivotX() - 817;
+	if (command && (_hero || czechRules())) {
+		// the build of 1999 lets the raven come from the left edge of the screen
+		command->_x = czechRules() ? viewport().left - 170 : _hero->pivotX() - 817;
 		command->_y = 200;
 
 		if (_ravenDiveRandom) {

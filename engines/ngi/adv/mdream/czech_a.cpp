@@ -262,6 +262,8 @@ public:
 	void timerDisarm(TimedCommand *timer) override {
 		_log += "disarm ";
 	}
+	void timerSetCounter(TimedCommand *timer, int value) override {
+	}
 	void timerSetCount(TimedCommand *timer, int count) override {
 		_log += Common::String::format("count(%d) ", count);
 	}
@@ -874,6 +876,74 @@ void testNewKinds(CzechATest &t) {
 	t._env._visible = true;
 }
 
+// MSG_END_START, MSG_BEAT of the raven and MSG_HIT
+void testStarts(CzechATest &t) {
+	Dispatcher &d = t._dispatcher;
+	AniObject *boy = t.ani(2);
+	const Common::Rect view = g_ngi->_sceneRect;
+	const int flags = boy->_flags;
+
+	t._env._visible = false;
+	d._hero = boy;
+
+	// 1006: the raven chapter rings the sound 781, the bear chapter keeps the music that plays
+	d._heroStateId = 11;
+	t.run(1006, 115);
+	t.check("1006 raven", "post(2,1002) post(115,1009) post(0,781) ");
+	t.expect("1006 raven state", d._chapter == 115 && d._inputEnabled == 1 && d._opponentObject == t.ani(115));
+	d._heroStateId = 0;
+	t._env._track = 7;
+	t.run(1006, 163);
+	t.check("1006 bear", "track(15) ");
+	t.expect("1006 bear state", d._chapter == 163 && d._walkRightAllowed == 1 && d._walkLeftAllowed == 0);
+	t._env._track = 15;
+	t.run(1006, 163);
+	t.check("1006 bear playing", "");
+	t._env._track = -1;
+	t.run(1006, 188);
+	t.check("1006 basket", "post(246,1009) disarm count(12) ");
+	d._chapter = 0;
+	d._cameraFollowOn = 0;
+
+	// 1009: the raven comes from 170 pixels left of the screen
+	d._chapter = 115;
+	d._ravenDiveRandom = 0;
+	d._hero = nullptr;
+	t.run(1009, 115);
+	t.expect("1009 queue", t._env._lastQueue && t._env._lastQueue->getCommandByIndex(1)
+		&& t._env._lastQueue->getCommandByIndex(1)->_x == view.left - 170 && t._env._lastQueue->getCommandByIndex(1)->_y == 200);
+	d._hero = boy;
+	d._chapter = 0;
+
+	// 1007: the basket does not start by the hit and the bear gives no music
+	boy->_flags = 4;
+	d._heroStateId = 276;
+	d._basketStartBlocked = 0;
+	d._inputEnabled = 1;
+	t.place(2, 2000, 363);
+	t.place(188, 1900, 380);
+	t.run(1007, 2);
+	t.has("1007 pot", "queue(2,n=");
+	t.expect("1007 pot queue", t._env._lastQueue && t._env._lastQueue->getCount()
+		&& t._env._lastQueue->getCommandByIndex(t._env._lastQueue->getCount() - 1)->_messageNum != 1004
+		&& t._env._lastQueue->getCommandByIndex(t._env._lastQueue->getCount() - 1)->_parentId != 305);
+	boy->_flags = flags;
+	d._heroStateId = 0;
+	d._basketStartBlocked = 1;
+	d._bearClimbArmed = 1;
+	d._walkRightAllowed = 0;
+	t.run(1007, 163);
+	t.has("1007 bear ride", "queue(2,n=");
+	t.hasNot("1007 bear ride music", "track(");
+	t.expect("1007 bear ride state", !d._bearClimbArmed && d._walkRightAllowed == 1);
+	d._walkRightAllowed = 1;
+	d._inputEnabled = 1;
+
+	t.place(2, 4050, 363);
+	t._env._visible = true;
+	d._hero = nullptr;
+}
+
 } // End of anonymous namespace
 
 // the self test of the kinds of this part, the game data of the exe of 1999
@@ -896,6 +966,7 @@ bool selfTestCzechA() {
 	testDist(t);
 	testHits(t);
 	testNewKinds(t);
+	testStarts(t);
 
 	debug("DT czech a: %d checks, %d failures", t._checks, t._failures);
 
