@@ -251,6 +251,7 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/upsell.o \
 	adv/fullpipe/mobile/waitscreen.o \
 	adv/mdream/module.o \
+	adv/mdream/scene.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
 	adv/popovich/behavior.o \

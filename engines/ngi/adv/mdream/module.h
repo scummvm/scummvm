@@ -28,7 +28,7 @@ namespace NGI {
 
 namespace Mdream {
 
-// Magic Dream (Volshebny son), 1997: the first NGI game, with its own project format
+// Magic Dream (Volshebny son), 1997: the first NGI game
 class Module : public GameModule {
 public:
 	explicit Module(NGIEngine *vm) : GameModule(vm) {}
@@ -51,6 +51,13 @@ public:
 	Common::Point screenSize() override { return Common::Point(640, 480); }
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
 	bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) override;
+	GameLoader *createGameLoader() override;
+	NGI::Scene *createScene(int sceneId) override;
+	CursorController *createInputController() override { return nullptr; }
+	InteractionController *createInteractionController() override { return nullptr; }
+
+private:
+	void runQueue(NGI::Scene *scene, MessageQueue *queue);
 };
 
 GameModule *createModule(NGIEngine *vm);
