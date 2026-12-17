@@ -92,6 +92,8 @@ public:
 	explicit DialogPart(const XmlNode &node);
 	/** CDialogPart_ctorFromVar (200502 436EF0): dwFlags, nAniId, nId, nMoveId, a child per line */
 	explicit DialogPart(GameVar *var);
+	/** CDialogPart_copyCtor (200611 425E60): the ids, the flags and the lines of the part */
+	explicit DialogPart(const DialogPart *src);
 	/** CDialogPart::~CDialogPart (F65C4) */
 	~DialogPart();
 
@@ -165,6 +167,8 @@ public:
 	void relocalize();
 	/** GetPart (F7458); 200502 (437830): the last part if none matches, 200611: none */
 	DialogPart *getPart(uint partId) const;
+	/** 200611: the part is appended to the list, the controller owns it (CPtrList::AddTail) */
+	void addPart(DialogPart *part);
 	/** 200611 (luntik 4268C0): the part at the index of the list, counted from 1 */
 	DialogPart *getPartByIndex(uint index) const;
 	/** CDialogController::GetAllParts (F6942) */
