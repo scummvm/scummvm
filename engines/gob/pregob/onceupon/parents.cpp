@@ -25,19 +25,18 @@
  *
  */
 
-#include "gob/gob.h"
-#include "gob/global.h"
+#include "gob/pregob/onceupon/parents.h"
+
 #include "gob/dataio.h"
-#include "gob/palanim.h"
 #include "gob/draw.h"
+#include "gob/global.h"
+#include "gob/gob.h"
+#include "gob/palanim.h"
+#include "gob/pregob/gctfile.h"
+#include "gob/sound/sound.h"
 #include "gob/video.h"
 
-#include "gob/sound/sound.h"
-
-#include "gob/pregob/gctfile.h"
-
 #include "gob/pregob/onceupon/palettes.h"
-#include "gob/pregob/onceupon/parents.h"
 
 namespace Gob {
 
@@ -95,13 +94,18 @@ Parents::~Parents() {
 }
 
 void Parents::play() {
-	_currentLoop = 0;
-
-	SEQFile::play(true, 496, 15);
+	begin();
+	while (stepPlay()) {}
+	endPlay();
 
 	// After playback, fade out
 	if (!_vm->shouldQuit())
 		_vm->_palAnim->fade(nullptr, 0, 0);
+}
+
+void Parents::begin() {
+	_currentLoop = 0;
+	beginPlay(true, 496, 15);
 }
 
 void Parents::handleFrameEvent() {

@@ -28,14 +28,12 @@
 #ifndef GOB_PREGOB_ONCEUPON_PARENTS_H
 #define GOB_PREGOB_ONCEUPON_PARENTS_H
 
-#include "gob/sound/sounddesc.h"
-
 #include "gob/pregob/seqfile.h"
+#include "gob/sound/sounddesc.h"
 
 namespace Gob {
 
 class Font;
-
 class GCTFile;
 
 namespace OnceUpon {
@@ -49,6 +47,7 @@ public:
 	~Parents() override;
 
 	void play();
+	void begin();
 
 protected:
 	void handleFrameEvent() override;
@@ -60,8 +59,8 @@ private:
 	static const uint16 kLoop[kLoopCount][3];
 
 	enum Sound {
-		kSoundCackle  = 0,
-		kSoundThunder    ,
+		kSoundCackle = 0,
+		kSoundThunder,
 		kSoundCount
 	};
 
