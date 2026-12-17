@@ -41,7 +41,6 @@ namespace Gob {
 class GobEngine;
 class ANIFile;
 class Surface;
-class SoundDesc;
 
 class GCTFile;
 
@@ -144,18 +143,8 @@ protected:
 
 	// -- Sound --
 
-	/** Load all sounds that can be played interactively in the game. */
-	void loadSounds(const char * const *sounds, uint soundCount);
-	/** Free all loaded sound. */
-	void freeSounds();
-
-	/** Play a loaded sound. */
-	void playSound(uint sound, int16 frequency = 0, int16 repCount = 0);
 	/** Stop all sound playback. */
 	void stopSound();
-
-	/** Play a sound until it ends or is interrupted by a keypress. */
-	void playSoundFile(const Common::String &file, int16 frequency = 0, int16 repCount = 0, bool interruptible = true);
 
 	/** Beep the PC speaker. */
 	void beep(int16 frequency, int32 length);
@@ -192,13 +181,6 @@ protected:
 private:
 	/** Did we fade out? */
 	bool _fadedOut;
-
-	/** All loaded sounds. */
-	Common::Array<SoundDesc> _sounds;
-
-
-	/** Load a sound file. */
-	bool loadSound(SoundDesc &sound, const Common::String &file) const;
 };
 
 } // End of namespace Gob
