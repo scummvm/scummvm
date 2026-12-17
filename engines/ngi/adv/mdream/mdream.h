@@ -27,6 +27,7 @@
 
 #include "ngi/gameloader.h"
 #include "ngi/gfx.h"
+#include "ngi/ngi.h"
 #include "ngi/ngi32.h"
 #include "ngi/scene.h"
 
@@ -38,6 +39,11 @@ enum {
 	kScreenWidth = 640,
 	kScreenHeight = 480
 };
+
+/** The build of 1999 (Czech) plays by the rules of its exe, which differ in some places */
+inline bool czechRules() {
+	return g_ngi->_gameVersion >= 199907;
+}
 
 /** The file of the project has the scenes and the objects of the game, nothing else */
 class Loader : public GameLoader {

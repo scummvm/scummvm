@@ -1045,18 +1045,20 @@ void ngiSetFadeTables(const byte *data, uint size) {
 	}
 }
 
-// the level is round_half_even(float32((count - 1) * ratio)), 0 up to count - 1
+// the level is round_half_even((count - 1) * ratio), 0 up to count - 1
 const byte *ngiGetFadeTable(float ratio) {
 	const int count = fadeTables().size() >> 8;
 
 	if (!count)
 		return nullptr;
 
-	const float value = static_cast<float>(count - 1) * ratio;
+	// the Ngi32 of 199705 rounds the product to a float first (sub_1000BF50), later ones do not
+	const float product = static_cast<float>(count - 1) * ratio;
+	const double value = g_ngi->_gameVersion >= 199907 ? static_cast<double>(count - 1) * ratio : product;
 	int level = static_cast<int>(value);
-	const float fraction = value - static_cast<float>(level);
+	const double fraction = value - level;
 
-	if (fraction > 0.5f || (fraction == 0.5f && (level & 1)))
+	if (fraction > 0.5 || (fraction == 0.5 && (level & 1)))
 		level++;
 
 	level = CLIP(level, 0, count - 1);

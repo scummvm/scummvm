@@ -87,7 +87,7 @@ static const NGIGameDescription gameDescriptions[] = {
 	// Magic Dream Czech version
 	// 1999/07. Nikita
 	NGI_WIN2("mdream", nullptr, "new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
-			  "mdream.exe", "52a4e27089f0c142695691a5b8f595b3", 423936, Common::CS_CZE, ADGF_UNSUPPORTED, GID_MDREAM, 199907, kLineClassic),
+			  "mdream.exe", "52a4e27089f0c142695691a5b8f595b3", 423936, Common::CS_CZE, ADGF_NO_FLAGS, GID_MDREAM, 199907, kLineClassic),
 
 	// Magic Dream re-release, with the archives unpacked into directories
 	// 2004/04. Nikita

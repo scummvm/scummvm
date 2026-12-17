@@ -27,6 +27,7 @@
 #include "graphics/managed_surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/adv/mdream/mdream.h"
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/debugger/dt-animations-data.h"
 #include "ngi/debugger/dt-archives-data.h"
@@ -52,11 +53,12 @@ struct Check {
 	}
 };
 
-// the numbers are those of the RU 199705 data (the regression values of the tools)
+// the numbers are those of the RU 199705 data and, where they differ, of the Czech 199907 data
 void checkArchives(Check &check) {
 	ArchiveIndex &index = sharedArchiveIndex();
 	uint broken = 0;
 	uint soundLibs = 0;
+	const bool czech = Mdream::czechRules();
 
 	for (uint i = 0; i < index.size(); i++) {
 		broken += index.at(i)._broken ? 1 : 0;
@@ -64,7 +66,7 @@ void checkArchives(Check &check) {
 	}
 
 	check.expect("archives", Common::String::format("%u archives, %u files, %u broken", index.size(), index.totalFiles(), broken),
-		index.size() == 7 && index.totalFiles() == 5468 && broken == 0);
+		index.size() == 7 && index.totalFiles() == (czech ? 5499 : 5468) && broken == 0);
 	check.expect("archives", Common::String::format("%u sound libraries", soundLibs), soundLibs == 3);
 
 	const int forest = index.findMember("NIKITA.DIB", 1);
@@ -79,13 +81,14 @@ void checkArchives(Check &check) {
 void checkGraphics(Check &check) {
 	GfxPicture picture;
 	Common::String error;
+	const bool czech = Mdream::czechRules();
 
 	check.expect("graphics", "NIKITA.DIB 5682x480", gfxLoadPicture("0001.NL", "NIKITA.DIB", nullptr, GfxPaletteChoice(), picture, error) &&
-		picture.width == 5682 && picture.height == 480 && picture.checksum() == 0xee6b750d);
+		picture.width == 5682 && picture.height == 480 && picture.checksum() == (czech ? 0xf90801be : 0xee6b750d));
 	check.expect("graphics", "INTER.DIB 640x480 with INTER.COL", gfxLoadPicture("0232.NL", "INTER.DIB", nullptr, GfxPaletteChoice(), picture, error) &&
 		picture.width == 640 && picture.height == 480 && picture.facts.palette == "0232.NL/INTER.COL");
 	check.expect("graphics", "BOY01P.5 66x165 with a mask", gfxLoadPicture("0001.NL", "BOY01P.5", nullptr, GfxPaletteChoice(), picture, error) &&
-		picture.width == 66 && picture.height == 165 && picture.facts.hasMask && picture.checksum() == 0x282f0e1c);
+		picture.width == 66 && picture.height == 165 && picture.facts.hasMask && picture.checksum() == (czech ? 0xea119619 : 0x282f0e1c));
 
 	// every picture of the three scene archives
 	uint decoded = 0;
@@ -107,7 +110,7 @@ void checkGraphics(Check &check) {
 	}
 
 	check.expect("graphics", Common::String::format("%u of %u pictures of the scene archives decode, %u failed", decoded, all, failed),
-		all == 2643 + 1575 + 276 && failed == 0);
+		all == (czech ? 2651 + 1605 + 285 : 2643 + 1575 + 276) && failed == 0);
 
 	// the pictures of the scene in memory
 	GfxSceneInfo info;
@@ -163,6 +166,8 @@ void checkSounds(Check &check) {
 	const Common::Array<SceneSound> sounds = collectSceneSounds();
 	uint missing = 0;
 	uint lists[3] = {};
+	// the Czech library lacks 33.wav (id 736) of the 321 waves in the lists
+	const bool czech = Mdream::czechRules();
 
 	for (uint i = 0; i < sounds.size(); i++) {
 		if (!sourceOfSceneSound(index, sounds[i]).valid())
@@ -172,7 +177,7 @@ void checkSounds(Check &check) {
 	}
 
 	check.expect("sounds", Common::String::format("%u sounds in the lists of the scenes, %u not in a library", sounds.size(), missing),
-		sounds.size() == 319 && missing == 0);
+		czech ? (sounds.size() == 321 && missing == 1) : (sounds.size() == 319 && missing == 0));
 	check.expect("sounds", Common::String::format("lists of the scenes 1, 232, 288: %u, %u, %u", lists[0], lists[1], lists[2]),
 		lists[0] + lists[1] + lists[2] == sounds.size() && lists[1] > 0 && lists[2] > 0);
 
