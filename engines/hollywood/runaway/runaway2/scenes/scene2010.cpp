@@ -48,7 +48,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{305, 14}, {309, 16}, {313, 19}, {316, 22}, {319, 25},
+	{305, 14}, {309, 16}, {313, 19}, {316, 22},
 };
 
 const Topic kTopics[] = {
@@ -129,6 +129,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 318:
 		vm.say(vm.randomVariant(2) ? 24 : 22);
+		break;
+	case 319:
+		vm.say(25);
+		if (vm.restoredContentEnabled())
+			vm.say(25, 1);
 		break;
 	default:
 		return false;

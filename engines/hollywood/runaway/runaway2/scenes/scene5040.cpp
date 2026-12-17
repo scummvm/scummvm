@@ -38,7 +38,8 @@ const Hotspot kHotspots[] = {
 	{"SIGN", {}, {484, 366}, 311, 312, 0, 0, 1, 2, "TAKE #"},
 	{"CABINET", {172, 345}, {103, 330}, 313, 314, 0, 0, 1, 2, "RUMMAGE THROUGH THE CABINET"},
 	{"SIGN", {200, 358}, {55, 330}, 315, 316, 0, 0, 1, 2, "USE #"},
-	{"HUSKY HOUND", {540, 393}, {484, 366}, 317, 318, 0, 1, 1, 3, nullptr}
+	{"HUSKY HOUND", {540, 393}, {484, 366}, 317, 318, 0, 1, 1, 3, nullptr},
+	{"BARREL", {}, {344, 160}, 319, 320, 0, 0, 1, 2, "USE #"}
 };
 
 const ItemAction kItems[] = {
@@ -203,7 +204,7 @@ void signCertificate(RunawayEngine &vm) {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
-	case 301: case 307: case 309: case 326:
+	case 301: case 307: case 309: case 319: case 320: case 326:
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
 	case 302: vm.say(2, vm.randomVariant(4)); break;

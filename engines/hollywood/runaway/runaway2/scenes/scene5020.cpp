@@ -94,8 +94,12 @@ void pourGrog(RunawayEngine &vm) {
 	vm.animate(40, 0, 149);
 	vm.animate(40, 150, 240, true);
 	vm.reply(21, 21, 34);
-	vm.animate(40, 241, 311, true);
+	vm.animate(40, 241, vm.restoredContentEnabled() ? 271 : 311, true);
 	vm.reply(21, 22, 17);
+	if (vm.restoredContentEnabled()) {
+		vm.animate(40, 272, 311, true);
+		vm.reply(21, 23, 34);
+	}
 	vm.animate(8, 109, 136);
 	vm.approach(623, 776, 4);
 	vm.say(21, 24);

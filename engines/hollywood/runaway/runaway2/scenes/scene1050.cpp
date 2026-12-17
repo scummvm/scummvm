@@ -181,9 +181,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.animate(24, 0, 31);
 		vm.movie(vm.has(kBag) ? 6 : 7);
 		vm.animate(24, 32, 50);
-		if (!vm.flag(kSawBag))
+		if (!vm.flag(kSawBag)) {
 			vm.say(19, 3);
-		vm.setFlag(kSawBag);
+			vm.changeFlag(kSawBag);
+		}
 		break;
 	case 324:
 		shootBag(vm);

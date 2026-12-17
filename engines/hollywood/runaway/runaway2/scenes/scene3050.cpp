@@ -184,7 +184,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.getIdea();
 		vm.say(21, 1);
 		vm.approach(584, 580, 7);
-		vm.animate(24, 0, 215);
+		if (vm.restoredContentEnabled()) {
+			vm.animate(24, 0, 134, true);
+			vm.say(21, 2);
+			vm.animate(24, 135, 169, true);
+			vm.say(21, 3);
+			vm.animate(24, 170, 215, true);
+			vm.say(21, 4);
+		} else {
+			vm.animate(24, 0, 215);
+		}
 		vm.changeFlag(kDugTurtle);
 		vm.receive(kBogusLeg, 21, 5);
 		vm.setPosition(584, 580, 4);

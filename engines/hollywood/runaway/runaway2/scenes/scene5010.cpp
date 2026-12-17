@@ -395,6 +395,10 @@ bool cabinAction(RunawayEngine &vm, uint action) {
 		vm.animate(21, 0, 56);
 		vm.changeFlag(kLoadedDragon);
 		vm.queueTake(kDragonTongue);
+		if (vm.restoredContentEnabled() && vm.flag(kMetGuard)) {
+			vm.approach(1049, 338, 4);
+			vm.say(38, 1);
+		}
 		break;
 	case 339:
 		feedParrot(vm);

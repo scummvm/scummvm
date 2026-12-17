@@ -865,6 +865,9 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 		return row >= 560 ? (x < 512 ? 12 : 13) : row < 300 ? 10 : 11;
 	}
 	const byte id = _maps[256 + _mask[y * _room->width + x]];
+	// The tapped barrel beside Hound is part of the background.
+	if (!id && _restoredContent && _room->id == kOffice && Common::Rect(300, 128, 386, 192).contains(x, y))
+		return 10;
 	if (chapterTwo())
 		return chapterTwoHotspot(id);
 	if (chapterThree())
@@ -961,37 +964,51 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 			return {entry.action, entry.caption};
 	}
 
-	// The original registers these replies without assigning them to the item table.
-	if (_restoredContent) {
-		if (_room->id == kHighway) {
-			if (id == 10) {
-				switch (_selected) {
-				case kPhotoToken: return {324, "GIVE # TO SOLDIER"};
-				case kBogusLeg: return {325, nullptr};
-				case kAolani: return {333, nullptr};
-				default: break;
-				}
-			} else if (id >= 11 && id <= 18 && flag(kSawPoles) && _selected == kMetalDetector) {
-				return {329, nullptr};
+	// The original supplies specific captions even for combinations assigned the generic refusal.
+	const auto restoredAction = [this](uint action) { return _restoredContent ? action : 1u; };
+	if (_room->id == kHighway) {
+		if (id == 3 || id == 4) {
+			if (id == 3 && _selected == kLittleDemon)
+				return {restoredAction(332), nullptr};
+			if (_selected >= kMetalDetector && _selected <= kTurtleShell && _selected != kAolani)
+				return {restoredAction(id == 3 ? 328 : 323), "THROW # AT @"};
+		} else if (id == 10) {
+			switch (_selected) {
+			case kPhotoToken: return {restoredAction(324), "GIVE # TO SOLDIER"};
+			case kBeerBottle: case kCigarHolder: return {1, "GIVE # TO SOLDIER"};
+			case kBogusLeg: return {restoredAction(325), nullptr};
+			case kChalk: return {restoredAction(326), _restoredContent ? "GIVE # TO SOLDIER" : nullptr};
+			case kAolani: return {restoredAction(333), nullptr};
+			default: break;
 			}
-		} else if (_room->id == kBreakers && id >= 1 && id <= 7) {
-			if (_selected == kSteelCable)
-				return {318, nullptr};
-			if (_selected == kToolBox)
-				return {319, "FIX CIRCUIT-BREAKER PANEL"};
-		} else if (_room->id == kOffice && id == 7 && flag(kSawCabinet) && (_selected == kLetterOpener || _selected == kPaperweight)) {
-			return {326, nullptr};
-		} else if (_room->id == kTank && id == 1 && _selected == kTrident && flag(kTestedDoor) && !flag(kUpperWalkway)) {
-			return {334, nullptr};
-		} else if (_room->id == kTank && id == 4 && !flag(kCleaning)) {
-			const bool drained = flag(kTankDrained);
-			if (_selected == kHose)
-				return {332, drained ? nullptr : "EMPTY TANK USING THE MAKESHIFT HOSE"};
-			if (_selected == kJugs) {
-				if (flag(kJugContents))
-					return {337, drained ? "USE WINE JUGS WITH TANK" : "FILL UP THE WINE JUGS"};
-				return {337, drained ? "EMPTY WINE JUGS INTO THE TANK" : "WATER DOWN THE WINE"};
-			}
+		} else if (id >= 11 && id <= 18 && flag(kSawPoles) && _selected == kMetalDetector) {
+			return {restoredAction(329), nullptr};
+		}
+	} else if (_room->id == kBreakers && id >= 1 && id <= 7) {
+		if (_selected == kSteelCable)
+			return {restoredAction(318), nullptr};
+		if (_selected == kToolBox)
+			return {restoredAction(319), "FIX CIRCUIT-BREAKER PANEL"};
+	} else if (_room->id == kOffice && id == 7 && flag(kSawCabinet) && (_selected == kLetterOpener || _selected == kPaperweight)) {
+		return {restoredAction(326), nullptr};
+	} else if (_room->id == kTank && id == 1 && _selected == kTrident && flag(kTestedDoor) && !flag(kUpperWalkway)) {
+		return {restoredAction(334), nullptr};
+	} else if (_room->id == kTank && id == 4) {
+		const bool drained = flag(kTankDrained);
+		const bool cleaning = flag(kCleaning);
+		// The tube captions disappear only between draining the tank and the dive.
+		const bool showTubes = !drained || cleaning;
+		if (_selected == kTube && showTubes)
+			return {1, "EMPTY TANK USING THE TUBE"};
+		if (_selected == kTubes && showTubes)
+			return {1, "EMPTY TANK USING THE TUBES"};
+		if (_selected == kHose)
+			return {cleaning ? 1u : restoredAction(332), showTubes ? "EMPTY TANK USING THE MAKESHIFT HOSE" : nullptr};
+		if (_selected == kJugs) {
+			const uint action = cleaning ? 1 : restoredAction(337);
+			if (flag(kJugContents))
+				return {action, drained ? "USE WINE JUGS WITH TANK" : "FILL UP THE WINE JUGS"};
+			return {action, drained ? "EMPTY WINE JUGS INTO THE TANK" : "WATER DOWN THE WINE"};
 		}
 	}
 	return {1, nullptr};
