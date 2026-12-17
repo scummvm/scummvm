@@ -72,16 +72,6 @@ int sc22_messageHandler(Command *cmd) {
 	return Dobrynya::sceneHandler_forwardOnly(cmd);
 }
 
-// sc32_init (410C80)
-void sc32_init(Scene *scene, const Entrance &entrance) {
-	warning("STUB/untested: sc32_init");
-}
-
-// sc32_messageHandler (410C10)
-int sc32_messageHandler(Command *cmd) {
-	return Dobrynya::sceneHandler_forwardOnly(cmd);
-}
-
 // sc41_init (412860)
 void sc41_init(Scene *scene, const Entrance &entrance) {
 	warning("STUB/untested: sc41_init");

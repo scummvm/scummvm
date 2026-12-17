@@ -405,6 +405,7 @@ MODULE_OBJS = \
 	luntik/luntik1/module.o \
 	luntik/luntik1/playhelp.o \
 	luntik/luntik1/sc31.o \
+	luntik/luntik1/sc32.o \
 	luntik/luntik1/scenes_stub.o \
 	physics/box2d/Collision/b2BroadPhase.o \
 	physics/box2d/Collision/b2CollideCircle.o \
