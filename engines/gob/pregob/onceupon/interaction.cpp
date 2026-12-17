@@ -35,6 +35,13 @@ namespace Gob {
 
 namespace OnceUpon {
 
+void OnceUpon::pauseChanged(bool paused, uint32) {
+	if (paused)
+		pauseGameplay();
+	else
+		_clock.resume();
+}
+
 bool OnceUpon::handleKeyEvent(const Common::Event &event) {
 	return event.type == Common::EVENT_KEYDOWN && event.kbdRepeat && event.kbd.keycode == Common::KEYCODE_ESCAPE;
 }

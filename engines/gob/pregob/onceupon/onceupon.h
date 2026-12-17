@@ -32,6 +32,7 @@
 
 #include "gob/pregob/pregob.h"
 
+#include "gob/pregob/onceupon/runtime_clock.h"
 #include "gob/pregob/onceupon/stork.h"
 
 namespace Gob {
@@ -50,6 +51,7 @@ public:
 
 	OnceUpon(GobEngine *vm);
 	~OnceUpon() override;
+	void pauseChanged(bool paused, uint32 duration) override;
 	void handleMouseDown(int16 x, int16 y, MouseButtons buttons) override;
 	bool handleKeyEvent(const Common::Event &event) override;
 
@@ -85,6 +87,10 @@ protected:
 		const Stork::BundleDrop *drops; ///< The bundle drop parameters.
 	};
 
+	void pauseGameplay();
+	void setFrameRate(int16 rate);
+	void restartFrameTimer();
+	bool waitFrame();
 	void init();
 	void deinit();
 
@@ -119,6 +125,8 @@ protected:
 
 
 private:
+	RuntimeClock _clock;
+	uint32 _frameStart, _menuFrameStart;
 	struct Activation {
 		int16 x, y;
 		MouseButtons buttons;

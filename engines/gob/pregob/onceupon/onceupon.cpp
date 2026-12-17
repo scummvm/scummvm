@@ -25,6 +25,8 @@
  *
  */
 
+#include "common/system.h"
+
 #include "gob/pregob/onceupon/onceupon.h"
 
 #include "gob/anifile.h"
@@ -173,7 +175,7 @@ OnceUpon::ScreenBackup::~ScreenBackup() {
 }
 
 
-OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false),
+OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _clock(vm), _frameStart(0), _menuFrameStart(g_system->getMillis()), _openedArchives(false),
 	_jeudak(nullptr), _lettre(nullptr), _plettre(nullptr), _glettre(nullptr) {
 
 }
@@ -1854,7 +1856,7 @@ bool OnceUpon::sectionEnd() {
 			textStartTime = 0;
 
 		// Draw the next area-full of text
-		uint32 now = _vm->_util->getTimeKey();
+		uint32 now = _clock.now();
 		if (!endText->finished() && ((textStartTime == 0) || (now >= (textStartTime + kGCTDelay)))) {
 			textStartTime = now;
 
