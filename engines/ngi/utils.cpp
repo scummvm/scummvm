@@ -81,10 +81,15 @@ Common::String MfcArchive::readPascalString(bool twoByte) {
 	int len;
 	Common::String result;
 
-	if (twoByte)
+	if (twoByte) {
 		len = readUint16LE();
-	else
+	} else {
 		len = readByte();
+
+		// CArchive >> CString: 255 announces the length as a word
+		if (len == 0xff)
+			len = readUint16LE();
+	}
 
 	tmp = (char *)calloc(len + 1, 1);
 	read(tmp, len);
