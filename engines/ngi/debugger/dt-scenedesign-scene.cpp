@@ -19,7 +19,7 @@
  *
  */
 
-// The provider of the shared Scene: fullpipe, pilot7, popovich and the XML games
+// The provider of the shared Scene: fullpipe, pilot7, popovich, dobrynya and the XML games
 // (201501 on)
 
 #include "graphics/managed_surface.h"
@@ -37,6 +37,7 @@
 #include "ngi/zcontroller.h"
 #include "ngi/aw/pilot7/framework.h"
 #include "ngi/adv/popovich/framework.h"
+#include "ngi/adv/dobrynya/framework.h"
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/debugger/dt-scenedesign-data.h"
 
@@ -315,7 +316,7 @@ void Collector::hitAreas() {
 		element.detail("invisible hit rectangle, flags 0x%x", grid->_flags);
 	}
 
-	// popovich: the GRIDOBJECT cells of the scene
+	// popovich and dobrynya: the GRIDOBJECT cells of the scene
 	Popovich::PopScene *popScene = dynamic_cast<Popovich::PopScene *>(_scene);
 
 	if (popScene) {
@@ -551,9 +552,22 @@ void Collector::walkGrid(Popovich::MctlGrid *grid, const Common::String &path) {
 		return;
 
 	SceneGrid cells;
+	Dobrynya::MctlGrid *dobrynya = dynamic_cast<Dobrynya::MctlGrid *>(grid);
 
 	cells._name = path + " grid";
 	cells.makeRegular(0, 0, grid->_cellWidth, grid->_cellHeight, grid->_cols, grid->_rows);
+
+	if (dobrynya) {
+		// a perspective grid has no regular lattice: the corners are asked for
+		for (int row = 0; row <= grid->_rows; row++) {
+			for (int col = 0; col <= grid->_cols; col++) {
+				int point[2] = { 0, 0 };
+
+				if (dobrynya->cellFractionToPoint(point, col, row, 0.0f, 0.0f))
+					cells._corners[row * (grid->_cols + 1) + col] = SdPoint(point[0], point[1]);
+			}
+		}
+	}
 
 	uint blocked = 0;
 
@@ -569,7 +583,7 @@ void Collector::walkGrid(Popovich::MctlGrid *grid, const Common::String &path) {
 
 	_design._grids.push_back(cells);
 
-	SceneElement &element = _design.add(kSdWalkGrid, "MctlGrid");
+	SceneElement &element = _design.add(kSdWalkGrid, dobrynya ? (dynamic_cast<Dobrynya::MctlPerspectiveGrid *>(grid) ? "MctlPerspectiveGrid" : "MctlGrid (dobrynya)") : "MctlGrid");
 
 	element._name = path;
 	element._grid = _design._grids.size() - 1;
@@ -611,8 +625,23 @@ void Collector::walkGrid(Popovich::MctlGrid *grid, const Common::String &path) {
 		histogram += Common::String::format("%s%d x %u", k ? ", " : "", kinds[k], amounts[k]);
 
 	element.detail("values: %s (cells stored %u)", histogram.c_str(), grid->_cells.size());
-	element.detail("walking objects %u", grid->_records.size());
+	element.detail("walking objects %u, click offset y %d", grid->_records.size(), grid->_clickOffsetY);
 
+	Dobrynya::MctlPerspectiveGrid *perspective = dynamic_cast<Dobrynya::MctlPerspectiveGrid *>(grid);
+
+	if (perspective) {
+		Dobrynya::PerspectiveParams params;
+
+		if (perspective->getParams(&params)) {
+			element.detail("perspective rows %d to %d, scale %g to %g", params._startRow, params._endRow, params._startScale, params._endScale);
+			element.detail("offsets %d, %d, main offset y %d", params._offsetX, params._offsetY, params._mainOffsetY);
+		}
+
+		const Common::Point top2 = perspective->getTopPixel();
+		const Common::Point bottomRight = perspective->getBottomRightPixel();
+
+		element.detail("top pixel %d, %d  bottom right pixel %d, %d", top2.x, top2.y, bottomRight.x, bottomRight.y);
+	}
 }
 
 void Collector::walkGraph(MovGraph *graph, float ofsX, float ofsY, const Common::String &path) {
