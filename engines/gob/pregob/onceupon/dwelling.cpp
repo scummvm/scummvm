@@ -230,19 +230,11 @@ SectionOutcome DwellingSearch::step() {
 	}
 	bool down = (input.buttons & kMouseButtonsLeft) || (input.keys & 0x0010);
 	if (_textItem == 15) {
-		if (_game.captionReady(_captionStart))
+		if (_game.captionReady(_captionStart)) {
+			// The last page gets its own reading interval before leaving.
+			if (_text->finished())
+				return kSectionComplete;
 			drawPage();
-		if (_text->finished()) {
-			_vm->_draw->blitInvalidated();
-			_game.publishPreparedPage();
-#ifdef USE_TTS
-			_game.publishCaptionNarration();
-			if (_game._narration.update(g_system->getMillis())) {
-				_game.endFrame();
-				return kSectionContinue;
-			}
-#endif
-			return kSectionComplete;
 		}
 		_game.endFrame();
 		return kSectionContinue;

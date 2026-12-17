@@ -157,7 +157,7 @@ private:
 		~ScreenBackup();
 	};
 
-
+	// Host reading timeout; active narration can keep a published page visible.
 	static const uint32 kGCTDelay = 12000;
 
 	static const MenuButton kMainMenuDifficultyButton[];

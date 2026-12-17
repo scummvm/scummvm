@@ -50,7 +50,7 @@ class Assets;
 class Encounter : public Section {
 public:
 	enum EventType {
-		kText, kResultText, kWait, kDelay, kPostFightHold, kFrame, kComplete, kRestore
+		kText, kResultText, kWaitForCaption, kDelay, kPostFightHold, kFrame, kComplete, kRestore
 	};
 	struct Event {
 		EventType type;

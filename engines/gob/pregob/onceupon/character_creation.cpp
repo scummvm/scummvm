@@ -419,7 +419,7 @@ Section::Outcome CharacterCreation::step() {
 		return _game.sceneMenu();
 
 	if (_progress == kFinished) {
-		if (_game.finishPage(_game._clock.now() - _waitStart >= 14000))
+		if (_game.finishPage(_game._clock.now() - _waitStart >= 3000))
 			return kSectionComplete;
 		_game.endFrame();
 		return kSectionContinue;

@@ -628,9 +628,7 @@ Section::Outcome Forest::step() {
 		return kSectionContinue;
 	}
 	if (_phase == kPhaseWait) {
-		// Use the ST PAL cadence for the native 700-retrace hold on every port.
-		const uint32 terminalWait = 700 * 20;
-		if (_game.finishPage(_game._clock.now() - _waitStart >= terminalWait)) {
+		if (_game.finishPage(_game._clock.now() - _waitStart >= 5000)) {
 			_phase = kPhasePlaying;
 			_game._page.finishReading();
 		}
