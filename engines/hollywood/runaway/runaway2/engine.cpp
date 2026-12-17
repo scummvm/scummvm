@@ -266,11 +266,13 @@ void RunawayEngine::reply(uint row, uint variant, byte color) {
 }
 
 void RunawayEngine::approach(int x, int y, byte facing) {
-	_commands.push({kWalk, facing, x, y});
+	if (!_skippingExit)
+		_commands.push({kWalk, facing, x, y});
 }
 
 void RunawayEngine::animate(uint chunk, uint first, uint last, bool withSpeech) {
-	_commands.push({withSpeech ? kAnimateWithSpeech : kAnimate, chunk, (int)first, (int)last});
+	if (!_skippingExit)
+		_commands.push({withSpeech ? kAnimateWithSpeech : kAnimate, chunk, (int)first, (int)last});
 }
 
 void RunawayEngine::lookAround() {
@@ -283,7 +285,18 @@ void RunawayEngine::reach(uint action, uint trim, uint hold) {
 }
 
 void RunawayEngine::effect(uint sample, bool waitForEnd) {
-	_commands.push({kEffect, sample, waitForEnd});
+	if (!_skippingExit)
+		_commands.push({kEffect, sample, waitForEnd});
+}
+
+void RunawayEngine::moveDoor(uint bank, bool opening) {
+	if (!_skippingExit)
+		_commands.push({kMoveDoor, bank, opening});
+}
+
+void RunawayEngine::waitForDoor() {
+	if (!_skippingExit)
+		_commands.push({kWaitForDoor, 0});
 }
 
 void RunawayEngine::changeFlag(Flag flag, byte value) {
@@ -807,6 +820,12 @@ uint RunawayEngine::animationFrameTime() const {
 void RunawayEngine::update(uint32 now) {
 	const uint elapsed = MIN<uint32>(now - _lastTick, 250);
 	_lastTick = now;
+	// The original waits two quarter-second ticks with the room paused.
+	if (_exitHotspot) {
+		if (now - _exitClickTime < kDoubleClickDelay)
+			return;
+		useHotspot(_exitHotspot, false);
+	}
 	_roomTime += elapsed;
 	if (chapterThree())
 		updateTempleDialogue(elapsed);

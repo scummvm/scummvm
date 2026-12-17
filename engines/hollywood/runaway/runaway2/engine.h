@@ -62,10 +62,11 @@ public:
 	void reply(uint row, uint variant = 0, byte color = 0);
 	void receive(Item item, uint row, uint variant, uint pose = 0);
 	void returnToHallway(bool wine);
-	void moveDoor(uint bank, bool opening) { _commands.push({kMoveDoor, bank, opening}); }
-	void waitForDoor() { _commands.push({kWaitForDoor, 0}); }
+	void moveDoor(uint bank, bool opening);
+	void waitForDoor();
 	bool isDemo() const { return _demo; }
 	bool restoredContentEnabled() const { return _restoredContent; }
+	bool skippingExit() const { return _skippingExit; }
 	void summonArchibald();
 	void panColiseum(bool up);
 	void tryYachtDoor(uint chunk, uint last);
@@ -132,6 +133,7 @@ private:
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
 		kMusic, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff, kIdeaBank = 7 };
+	enum { kDoubleClickDelay = 500 };
 	enum { kHoundColor = 32, kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
 		CommandType type;
@@ -443,6 +445,8 @@ private:
 	bool canWalkToZone(byte zone) const;
 	void walk(Common::Point target, byte facing, bool scripted = false);
 	void click(Common::Point mouse, bool alternate);
+	bool canSkipExit(byte id) const;
+	void useHotspot(byte id, bool skip);
 	void perform(uint action);
 	void combine(Item a, Item b);
 	const char *combinationCaption(Item first, Item second) const;
@@ -546,6 +550,10 @@ private:
 	RunawayWalkPath _walk;
 	bool _walkInBackground = false;
 	uint16 _pendingAction = 0;
+	byte _exitHotspot = 0;
+	Common::Point _exitClick;
+	uint32 _exitClickTime = 0;
+	bool _skippingExit = false;
 	Common::Queue<Command> _commands;
 	Common::Error _error = Common::kNoError;
 	int _speechIndex = -1;

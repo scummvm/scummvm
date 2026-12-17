@@ -306,6 +306,7 @@ void RunawayEngine::enterTower(uint entry) {
 		approach(568, 835, 7);
 		break;
 	case 2049:
+		setFlag(kVisitedRoof);
 		_position = Common::Point(381, 465);
 		_facing = 5;
 		effect(64);

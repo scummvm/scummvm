@@ -87,7 +87,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(1);
 		break;
 	case 302:
-		vm.say(2, vm.randomVariant(3));
+		if (!vm.skippingExit())
+			vm.say(2, vm.randomVariant(3));
 		vm.animate(6, 0, 130);
 		vm.goTo(3142);
 		break;

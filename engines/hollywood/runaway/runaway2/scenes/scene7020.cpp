@@ -81,12 +81,13 @@ void descendLadder(RunawayEngine &vm) {
 	vm.animate(18, 0, 55);
 	vm.changeFlag(kUpperPlatform, 0);
 	vm.setPosition(909, 832, 5);
-	vm.panTo(379, 344, 1440);
+	if (!vm.skippingExit())
+		vm.panTo(379, 344, 1440);
 }
 
 void usePlatform(RunawayEngine &vm) {
 	vm.animate(24, 0, 40);
-	vm.goTo(vm.flag(kVisitedHead) ? 7041 : 7040);
+	vm.goTo(vm.skippingExit() ? 7041 : 7040);
 }
 
 void useChair(RunawayEngine &vm) {

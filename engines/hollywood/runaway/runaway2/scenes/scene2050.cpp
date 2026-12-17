@@ -178,7 +178,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(3, vm.randomVariant(2));
 		break;
 	case 304:
-		vm.say(4);
+		if (!vm.flag(kVisitedRoof))
+			vm.say(4);
 		vm.approach(648, 469, 3);
 		vm.animate(12, 0, 28);
 		vm.goTo(2049);

@@ -98,7 +98,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(1, 1);
 		break;
 	case 302:
-		vm.lookInCockpit(10);
+		if (!vm.skippingExit())
+			vm.lookInCockpit(10);
 		vm.animate(4, 17, 0);
 		vm.goTo(1102);
 		break;
@@ -357,7 +358,11 @@ void RunawayEngine::updateCockpit(uint elapsed) {
 			setFlag(kClosedLever);
 			lookInCockpit(7);
 			const byte slips = flag(kLeverSlips);
-			say(22, slips ? slips : 3);
+			// The outside hatch sequence already counts a slip, making take 0 unreachable.
+			if (_restoredContent && slips == 2 && randomVariant(2))
+				say(22);
+			else
+				say(22, slips ? slips : 3);
 			setFlag(kLeverSlips, MIN<int>(2, slips + 1));
 			return;
 		}

@@ -75,16 +75,24 @@ void stairs(RunawayEngine &vm, bool left) {
 		vm.animate(left ? 5 : 10, 0, left ? 17 : 16);
 		vm.animate(left ? 6 : 11, 0, 69);
 		vm.changeFlag(kGallery, 0);
-		vm.setPosition(left ? 623 : 669, 384, left ? 3 : 5);
-		if (!vm.flag(kLootedHold))
-			vm.approach(518, 458, 5);
+		if (vm.skippingExit() && !vm.flag(kLootedHold)) {
+			vm.setPosition(518, 458, 5);
+		} else {
+			vm.setPosition(left ? 623 : 669, 384, left ? 3 : 5);
+			if (!vm.flag(kLootedHold))
+				vm.approach(518, 458, 5);
+		}
 	} else {
 		vm.approach(left ? 623 : 669, 384, left ? 7 : 1);
 		vm.animate(left ? 8 : 14, 0, left ? 73 : 69);
 		vm.animate(left ? 9 : 15, 0, 16);
 		vm.changeFlag(kGallery);
-		vm.setPosition(left ? 466 : 884, left ? 190 : 173, left ? 3 : 5);
-		vm.approach(left ? 499 : 884, left ? 196 : 181, left ? 3 : 5);
+		if (vm.skippingExit()) {
+			vm.setPosition(left ? 499 : 884, left ? 196 : 181, left ? 3 : 5);
+		} else {
+			vm.setPosition(left ? 466 : 884, left ? 190 : 173, left ? 3 : 5);
+			vm.approach(left ? 499 : 884, left ? 196 : 181, left ? 3 : 5);
+		}
 	}
 }
 

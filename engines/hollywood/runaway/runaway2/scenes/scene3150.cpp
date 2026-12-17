@@ -75,13 +75,22 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.approach(947, 425, 7);
 		vm.goTo(3040);
 		break;
-	case 307: vm.goTo(3111); break;
+	case 307:
+		vm.approach(1074, 326, 0xff);
+		vm.goTo(3111);
+		break;
 	case 308:
 		vm.approach(732, 502, 7);
 		vm.goTo(3031);
 		break;
-	case 309: vm.goTo(3102); break;
-	case 310: vm.goTo(3112); break;
+	case 309:
+		vm.approach(758, 582, 0xff);
+		vm.goTo(3102);
+		break;
+	case 310:
+		vm.approach(1040, 370, 0xff);
+		vm.goTo(3112);
+		break;
 	case 311: vm.say(11, vm.randomVariant(3)); break;
 	case 312: vm.say(12, vm.randomVariant(2)); break;
 	case 313:
@@ -105,6 +114,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kSawBeachCar))
 			vm.say(18);
 		vm.setFlag(kSawBeachCar);
+		vm.approach(86, 397, 1);
 		vm.goTo(3091);
 		break;
 	case 320:
@@ -113,7 +123,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(20, 2);
 		break;
 	case 321:
-		vm.say(21);
+		if (!vm.flag(kLeftBeachByHighway)) {
+			vm.say(21);
+			vm.setFlag(kLeftBeachByHighway);
+		}
 		vm.approach(460, 333, 1);
 		vm.goTo(3160);
 		break;

@@ -73,7 +73,7 @@ enum Flag {
 	kSawStick, kTookStick, kTookKnife, kTookOil, kTookSaw, kTookBleach, kTookBottle,
 	kSawBleach, kSawClaw, kTookClaw, kExaminedKit, kKnowsBearScent, kVisitedRiver, kLeftShelter,
 	kLookedBucket, kLookedBooks, kTriedFishing, kDinnerInvitation, kExaminedKitAgain,
-	kVisitedTower, kEnteredTower, kLookedLadder, kSawTower, kReadTowerSign, kSawGuitar,
+	kVisitedTower, kEnteredTower, kVisitedRoof, kLookedLadder, kSawTower, kReadTowerSign, kSawGuitar,
 	kPlayedGuitar, kTriedSlide, kMetArchibald, kAskedSushiRecipe, kAgreedPrice, kOrderedSushi,
 	kDeliveredSalmon, kDeliveredLeaf, kDeliveredSticks, kDeliveredMat, kAteSushi,
 	kSawLamp, kTriedLamp, kSawAnemometer, kCheckedBarrel, kTookTube, kSawBoots, kReadBook, kCheckedTrunk,
@@ -177,6 +177,7 @@ enum Flag {
 	// Chapter 2
 	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampEvents,
 	kSawPoles, kQuestionedSoldier, kSawHighway, kVisitedBeach, kSawBeachCar, kSawVisitorCenter, kSawBasement,
+	kUsedWestHighway, kUsedEastHighway, kLeftBeachByHighway,
 	kMetLokelani, kAolaniDialogue, kAskedSurfers, kAskedAboutKai, kLostAolani, kRetrievedAolani,
 	kAskedAboutMonk, kAskedAboutCharlie, kAskedAboutBrian, kAskedAboutMikhail,
 	kHeardMakeup, kAskedAboutFilms, kAskedAboutSoftware,

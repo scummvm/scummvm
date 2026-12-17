@@ -112,9 +112,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kVisitedGallery))
 			vm.say(4);
 		vm.approach(1446, 336, 1);
-		vm.say(4, vm.flag(kVisitedGallery) ? 3 + vm.randomVariant(2) : 1);
-		vm.animate(25, 1, 49);
-		vm.panTo(892, 0, 1740);
+		if (!vm.skippingExit()) {
+			vm.say(4, vm.flag(kVisitedGallery) ? 3 + vm.randomVariant(2) : 1);
+			vm.animate(25, 1, 49);
+			vm.panTo(892, 0, 1740);
+		}
 		if (!vm.flag(kVisitedGallery))
 			vm.say(4, 2);
 		vm.setFlag(kVisitedGallery);

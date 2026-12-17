@@ -184,10 +184,18 @@ void trapLemur(RunawayEngine &vm) {
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301:
-		climbRock(vm);
-		break;
 	case 302:
-		climbDown(vm);
+		if (vm.skippingExit()) {
+			vm.changeFlag(kUpperLevel, action == 301);
+			if (action == 301)
+				vm.setPosition(805, 451, 3);
+			else
+				vm.setPosition(348, 903, 5);
+		} else if (action == 301) {
+			climbRock(vm);
+		} else {
+			climbDown(vm);
+		}
 		break;
 	case 303:
 		vm.say(4, vm.randomVariant(2));
@@ -345,6 +353,8 @@ void RunawayEngine::enterQuicksand(uint entry) {
 		say(0, 3);
 	} else if (flag(kAttacked) && !flag(kCaughtMonkey)) {
 		say(0, 7);
+	} else if (_restoredContent && !flag(kCaughtMonkey)) {
+		say(0, 5);
 	}
 }
 

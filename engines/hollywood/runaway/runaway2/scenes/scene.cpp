@@ -553,6 +553,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_idleBody.reset(0);
 	_animation = _heldAnimation = 0;
 	_hovered = _pendingAction = _selected = 0;
+	_exitHotspot = 0;
 	_inventory = _alternate = _dialogue = false;
 	_shownItem = _zoomDirection = _portraitFrame = _portraitPose = _portraitDirection = 0;
 	_portraitTick = _portraitRest = _portraitBlink = _portraitIdleStart = 0;
@@ -957,6 +958,69 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 		break;
 	}
 	return hotspot(id) ? id : 0;
+}
+
+bool RunawayEngine::canSkipExit(byte id) const {
+	// Several exits only acquire the double-click flag after the first trip.
+	switch (_room->id) {
+	case kJungle: return id == 1 || id == 3;
+	case kCockpit: return id == 1;
+	case kBridge: return id == 4;
+	case kPlane: return id == 1 || id == 2;
+	case kQuicksand:
+		return (id == 1 && flag(kCrossed)) || id == 3 || id == 4 || (id == 5 && flag(kJumped) == 2);
+	case kHighway:
+		return (id == 1 && flag(kUsedWestHighway)) || (id == 2 && flag(kUsedEastHighway)) ||
+				(id == 3 && flag(kVisitedCamp));
+	case kBeachBar: case kBronco: case kGraves: return id == 1 || id == 2;
+	case kMonkShack: case kBasement: case kMotorboat: case kRitualHut: return id == 1;
+	case kSurferCove:
+		return (id == 1 && flag(kKnifeRiding) && flag(kVisitedKoala) && !has(kGPS)) ||
+				id == 2 || (id == 6 && flag(kVisitedBoat));
+	case kBeachHummer: return (id == 4 || id == 5) && !flag(kSoldierInTree);
+	case kPhotoStand: return id == 2 || id == 3;
+	case kBasementDoors: return id == 3;
+	case kBeach: return (id >= 1 && id <= 5) || (id >= 8 && id <= 12);
+	case kKoala: return id == 7 || id == 8;
+	case kTemple:
+		if (id == 1 || id == 2)
+			return flag(kCameraLoop) && flag(id == 1 ? kVisitedCrypt : kVisitedBallRoom);
+		return (id == 3 && flag(kClimbedLadder)) || (id == 14 && flag(kUnlockedPlatform));
+	case kHummers: return id == 2 && (!flag(kChallenged) || flag(kErasedMemory));
+	case kStatueHead:
+		return (id == 1 && !flag(kRaisedCatwalk) && flag(kReturnedFromHead)) || (id == 2 && flag(kEnteredMouth));
+	case kCrypt: return id == 1 || (id == 3 && flag(kMetOConnor));
+	case kBallRoom: return id == 1;
+	case kStatueMouth: return id == 1 || (id == 2 && flag(kVisitedGallery));
+	case kOpening: return id >= 1 && id <= 4;
+	case kSimonsHouse: return id >= 3 && id <= 5;
+	case kRiver: return (id == 1 && flag(kVisitedTower)) || id == 2 || id == 3;
+	case kTower: return (id == 1 && flag(kEnteredTower)) || id == 2 || id == 3;
+	case kTowerRoof: return id == 1;
+	case kTowerCabin: return id == 1 || (id == 2 && flag(kVisitedRoof));
+	case kShelter: return id == 1 && flag(kLeftShelter);
+	case kOutside: return id == 1 || (id == 4 && flag(kMetWazowski)) || id == 5;
+	case kLookout:
+		return (id == 1 && flag(kVisitedRiver) && (_demo || !flag(kWazowskiAway) || flag(kBearGone))) ||
+				(id == 2 && !_demo) || (id == 3 && flag(kLeftLookout));
+	case kSeaLock: case kWorkshop: case kDeck: return id == 1;
+	case kWheelhouse: return id == 1 || (id == 2 && flag(kMetRutger));
+	case kHallway: return (id == 2 && flag(kMetSaturn)) || (id == 3 && flag(kOpenedHallDoor));
+	case kStairwell:
+		return (id == 1 && flag(kHallDoor)) || (id == 2 && flag(kTankDoor) && flag(kEnteredTank)) ||
+				(id == 5 && flag(kCamilleAway));
+	case kTank:
+		return (id == 8 && flag(kUpperWalkway) && flag(kOpenedTankDoor) && !flag(kLockedIn)) ||
+				(id == 10 && flag(kSawStairsDown));
+	case kCabin:
+		return flag(kFree) && ((id == 1 && flag(kLeftCabin)) ||
+				(id == 11 && flag(kDoorOpen) && flag(kLeftCabinAfterGuard) && !flag(kLoadedDragon)));
+	case kBalcony: return id == 1;
+	case kPassage: return (id == 2 && flag(kMetHound)) || id == 3 || (id == 4 && flag(kVisitedHold));
+	case kOffice: return id == 2;
+	case kTreasure: return id == 1 || id == 4 || id == 5;
+	default: return false;
+	}
 }
 
 RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {

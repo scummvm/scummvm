@@ -174,7 +174,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	}
 	case 306:
-		if (vm.isDemo() || !vm.flag(kLeftLookout)) {
+		if (!vm.flag(kLeftLookout)) {
 			vm.say(6);
 			vm.setFlag(kLeftLookout);
 		}

@@ -133,7 +133,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(1, 1);
 		vm.setFlag(kSawGravePath);
 		break;
-	case 302: vm.goTo(3160); break;
+	case 302:
+		vm.approach(61, 539, 0xff);
+		vm.goTo(3160);
+		break;
 	case 303: vm.say(3, vm.randomVariant(2)); break;
 	case 304:
 		if (!vm.flag(kVisitedHut) && !vm.flag(kKaiInHut))

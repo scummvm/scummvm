@@ -72,21 +72,29 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kVisitedBeach)) {
 			vm.say(2, 1);
 		} else {
-			vm.say(2);
+			if (!vm.flag(kUsedWestHighway)) {
+				vm.say(2);
+				vm.setFlag(kUsedWestHighway);
+			}
 			vm.approach(0, 590, 5);
 			vm.goTo(3160);
 		}
 		break;
 	case 303: vm.say(3, vm.flag(kVisitedBeach)); break;
 	case 304:
-		if (!vm.flag(kVisitedBeach))
+		if (!vm.flag(kUsedEastHighway)) {
 			vm.say(4);
+			vm.setFlag(kUsedEastHighway);
+		}
 		vm.approach(2163, 484, 1);
 		vm.goTo(vm.flag(kVisitedBeach) ? 3160 : 3150);
 		break;
 	case 305: vm.say(5, vm.randomVariant(2)); break;
 	case 306:
-		if (!vm.flag(kQuestionedSoldier)) {
+		if (vm.skippingExit()) {
+			vm.say(6, 4);
+			vm.goTo(3190);
+		} else if (!vm.flag(kQuestionedSoldier)) {
 			vm.say(6, vm.randomVariant(2));
 		} else if (vm.flag(kQuestionedSoldier) == 1) {
 			vm.say(6, 2);

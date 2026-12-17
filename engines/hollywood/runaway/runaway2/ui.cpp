@@ -392,6 +392,13 @@ void RunawayEngine::chooseTopic(uint index) {
 void RunawayEngine::click(Common::Point mouse, bool alternate) {
 	_idleBody.interact(_roomTime);
 	_portraitRest = _roomTime;
+	if (_exitHotspot) {
+		const bool skip = !alternate && _system->getMillis() - _exitClickTime < kDoubleClickDelay &&
+				ABS(mouse.x - _exitClick.x) <= 4 && ABS(mouse.y - _exitClick.y) <= 4 &&
+				hotspotAt(mouse) == _exitHotspot;
+		useHotspot(_exitHotspot, skip);
+		return;
+	}
 	if (_speechIndex >= 0) {
 		advanceSpeech();
 		return;
@@ -460,23 +467,13 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		return;
 	}
 	if (const Hotspot *spot = hotspot(id)) {
-		const bool use = spot->usingSecondary(_alternate);
-		const uint action = _selected ? itemAction(id).action : use ? spot->use : spot->look;
-		const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
-		_selected = 0;
-		_alternate = false;
-		if (_room->id == kStatueHead && flag(kRaisedCatwalk)) {
-			faceStatueHotspot(id);
-		} else if (canWalkInRoom() && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
-			_pendingAction = action;
-			walk(spot->approach, runawayFacingTo(spot->approach, spot->lookAt), true);
-			if (_walk.active())
-				return;
-			_pendingAction = 0;
-		} else if (spot->lookAt != Common::Point()) {
-			_facing = runawayFacingTo(_position, spot->lookAt);
+		if (!_selected && spot->usingSecondary(_alternate) && canSkipExit(id)) {
+			_exitHotspot = id;
+			_exitClick = mouse;
+			_exitClickTime = _system->getMillis();
+		} else {
+			useHotspot(id, false);
 		}
-		perform(action);
 	} else if (_room->id == kColiseum && !id) {
 		const uint action = _selected ? itemAction(0).action : 317;
 		_selected = 0;
@@ -487,6 +484,33 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 	} else if (!_selected && canWalkInRoom()) {
 		walk(Common::Point(mouse.x + _camera.x, mouse.y - kRunawayViewportTop + _camera.y), 0xff);
 	}
+}
+
+void RunawayEngine::useHotspot(byte id, bool skip) {
+	_exitHotspot = 0;
+	const Hotspot *spot = hotspot(id);
+	const bool use = spot->usingSecondary(_alternate);
+	const uint action = _selected ? itemAction(id).action : use ? spot->use : spot->look;
+	const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
+	_selected = 0;
+	_alternate = false;
+	if (skip) {
+		_walk.reset(_position);
+	} else if (_room->id == kStatueHead && flag(kRaisedCatwalk)) {
+		faceStatueHotspot(id);
+	} else if (canWalkInRoom() && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
+		_pendingAction = action;
+		walk(spot->approach, runawayFacingTo(spot->approach, spot->lookAt), true);
+		if (_walk.active())
+			return;
+		_pendingAction = 0;
+	} else if (spot->lookAt != Common::Point()) {
+		_facing = runawayFacingTo(_position, spot->lookAt);
+	}
+	// Run the same action so puzzle state and first-visit dialogue are preserved.
+	_skippingExit = skip;
+	perform(action);
+	_skippingExit = false;
 }
 
 Common::U32String RunawayEngine::caption(byte id) const {

@@ -116,6 +116,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		const uint pick = vm.randomVariant(3);
 		if (pick < 2)
 			vm.say(2, pick);
+		else if (vm.restoredContentEnabled())
+			vm.say(80);
 		vm.approach(555, 469, 1);
 		vm.animate(4, 109, 120);
 		vm.converse();

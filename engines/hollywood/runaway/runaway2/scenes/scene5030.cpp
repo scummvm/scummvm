@@ -149,7 +149,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(action - 300, vm.randomVariant(2));
 		break;
 	case 306:
-		if (!vm.randomVariant(4)) {
+		if (!vm.skippingExit() && !vm.randomVariant(4)) {
 			vm.approach(168, 487, 4);
 			vm.animate(25, 1, 35);
 			vm.say(6);

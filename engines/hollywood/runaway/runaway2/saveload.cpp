@@ -55,7 +55,7 @@ Item lastInventoryItem(SceneId room) {
 
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
 	return _room && !_inMovie && !_panDuration && !_dialogue && !_animation && !_shownItem &&
-			_commands.empty() && _speechIndex < 0 && !_walk.active() && !_headMovement.blocking() && !_pendingAction && !_done;
+			_commands.empty() && _speechIndex < 0 && !_walk.active() && !_headMovement.blocking() && !_pendingAction && !_exitHotspot && !_done;
 }
 
 bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {

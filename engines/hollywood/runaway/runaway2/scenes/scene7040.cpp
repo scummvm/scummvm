@@ -64,7 +64,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			if (!vm.flag(kReturnedFromHead))
 				vm.say(2);
 			vm.setFlag(kReturnedFromHead);
-			vm.movie(422);
+			if (!vm.skippingExit())
+				vm.movie(422);
 			vm.goTo(7023);
 		}
 		break;
@@ -208,7 +209,8 @@ void RunawayEngine::enterStatueHead(uint entry) {
 		setPosition(463, 517, 5);
 		animate(7, 0, 39);
 	} else {
-		movie(421);
+		if (entry == 7040)
+			movie(421);
 		setPosition(690, 517, 1);
 		if (!flag(kVisitedHead))
 			say(0);

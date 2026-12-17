@@ -180,6 +180,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(19, !vm.flag(kSawBag) ? 0 : vm.has(kBag) ? 6 : 4);
 		vm.approach(590, 435, 7);
 		vm.animate(24, 0, 31);
+		if (vm.restoredContentEnabled() && !vm.flag(kSawBag))
+			vm.say(19, 1);
 		vm.movie(vm.has(kBag) ? 6 : 7);
 		vm.animate(24, 32, 50);
 		if (!vm.flag(kSawBag)) {
@@ -272,6 +274,8 @@ void RunawayEngine::enterJungle(uint entry) {
 		showItem(kLicense);
 		say(0, 3);
 		hideItem();
+		if (_restoredContent && !flag(kSawBag))
+			say(0, 4);
 	}
 	if (flag(kLeverOpen) && flag(kLeverSlips) == 1 && !flag(kLeverFixed)) {
 		closeHatch(*this);

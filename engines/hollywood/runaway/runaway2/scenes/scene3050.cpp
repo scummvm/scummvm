@@ -78,7 +78,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		else if (vm.has(kGPS))
 			vm.say(2, 4);
 		else {
-			vm.say(2, vm.flag(kVisitedKoala) ? 3 : 2);
+			if (!vm.skippingExit())
+				vm.say(2, vm.flag(kVisitedKoala) ? 3 : 2);
 			vm.approach(578, 427, 0);
 			vm.animate(11, 0, 39);
 			vm.goTo(3210);
@@ -116,11 +117,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kSawMotorboat);
 		break;
 	case 312:
-		if (!vm.flag(kSawMotorboat)) {
-			vm.say(11);
-			vm.setFlag(kSawMotorboat);
+		if (!vm.flag(kVisitedBoat)) {
+			if (!vm.flag(kSawMotorboat)) {
+				vm.say(11);
+				vm.setFlag(kSawMotorboat);
+			}
+			vm.say(12);
 		}
-		vm.say(12);
+		vm.approach(0, 394, 0xff);
 		vm.goTo(3130);
 		break;
 	case 313:
