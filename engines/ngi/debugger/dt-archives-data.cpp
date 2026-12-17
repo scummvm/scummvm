@@ -135,7 +135,7 @@ int currentSceneId() {
 	if (!g_ngi)
 		return -1;
 
-	// lostpilots: the pack %08i.nl belongs to the repository of the scene, not to
+	// lostpilots and vladimir: the pack %08i.nl belongs to the repository of the scene, not to
 	// g_ngi->_currentScene
 	if (g_ngi->_game->hasRepositoryScenes()) {
 		Lostpilots::CProject *project = Lostpilots::getProject();

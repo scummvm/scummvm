@@ -28,7 +28,7 @@
 namespace NGI {
 namespace DT {
 
-// lostpilots keeps the animations of a location in a repository (CRepository),
+// lostpilots and vladimir keep the animations of a location in a repository (CRepository),
 // the NGI scene of a repository file; the objects of the game are copies of those.
 
 Scene *awRepositoryScene(int repositoryId) {

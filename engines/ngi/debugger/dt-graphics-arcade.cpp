@@ -24,7 +24,7 @@
 #include "ngi/aw/lostpilots/framework.h"
 #include "ngi/debugger/dt-graphics-data.h"
 
-// lostpilots: the pictures live in the scenes of the repositories (CProject::_repos),
+// lostpilots and vladimir: the pictures live in the scenes of the repositories (CProject::_repos),
 // not in the current scene
 
 namespace NGI {

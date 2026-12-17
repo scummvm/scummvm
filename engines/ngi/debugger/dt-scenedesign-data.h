@@ -54,7 +54,7 @@ enum SceneLayer {
 	kSdConnection,   // connection points between the motion controllers
 	kSdExit,         // exits to other scenes and the entrances
 	kSdDepth,        // depth list, z controller, scroll layers, perspective
-	kSdPhysics,      // ODE geoms of the arcade game
+	kSdPhysics,      // ODE geoms of the arcade games
 	kSdTrigger,      // zones, triggers and controllers without a picture
 	kSdScroll,       // scroll binders, camera limits
 	kSdHero,         // the hero
@@ -181,8 +181,8 @@ void sceneDesignPick(const SceneDesign &design, const bool *layerOn, float x, fl
 
 enum SceneFamily {
 	kSdFamilyNone,
-	kSdFamilyScene,  // the shared Scene of all games but the arcade one (dt-scenedesign-scene.cpp)
-	kSdFamilyArcade  // the CScene of lostpilots with its ODE bodies (dt-scenedesign-arcade.cpp)
+	kSdFamilyScene,  // the shared Scene of all games but the arcade ones (dt-scenedesign-scene.cpp)
+	kSdFamilyArcade  // the CScene of lostpilots and vladimir with their ODE bodies (dt-scenedesign-arcade.cpp)
 };
 
 /** The family of the running game, kSdFamilyNone when there is nothing to show */

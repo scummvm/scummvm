@@ -1120,7 +1120,7 @@ void uiSmokeStep(GraphicsState *state) {
 		state->source = kFromScene;
 		state->sceneSources = gfxSceneSources();
 
-		// lostpilots: the first repository that is loaded
+		// lostpilots and vladimir: the first repository that is loaded
 		for (uint i = 0; i < state->sceneSources.size(); i++) {
 			int id;
 			uint count;

@@ -162,7 +162,7 @@ struct AnimPicture {
 	Common::Point anchor;
 };
 
-// dt-animations-aw.cpp: the repositories of lostpilots
+// dt-animations-aw.cpp: the repositories of lostpilots and vladimir
 Scene *awRepositoryScene(int repositoryId);
 Common::String awIdName(int id);
 void awRepositories(Common::Array<AnimSceneInfo> &result);
