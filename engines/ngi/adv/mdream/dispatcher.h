@@ -62,6 +62,8 @@ class MenuDialog {
 public:
 	virtual ~MenuDialog() {}	// MenuPanel_close (416190) is the body of the destructor
 
+	/** The picture of the panel, drawn every frame while it is open (g_menuDialog 44EB40) */
+	virtual void draw() = 0;
 	/** MenuPanel_handleMessage (416450): 0 nothing, 1 quit, 2 close, 3 enter the stage */
 	virtual int handleMessage(Message *msg) = 0;
 
@@ -281,8 +283,8 @@ public:
 	static Common::Point currSize(const AniObject *ani);
 
 	// state words of the original, the rest of the game reads and writes them too
-	AniObject *_hoverObject = nullptr;	// 44E258 cursor hover object (the door while the cursor is in its rect)
-	AniObject *_doorObject = nullptr;	// 44E25C door.dib object of the cottage scene
+	Texture *&_hoverObject;	// 44E258 cursor hover object (the door while the cursor is in its rect), drawn by the scene
+	Texture *_doorObject;	// 44E25C door.dib object of the cottage scene
 	uint16 _heroStopId = 0;	// 44E278 hero stop movement id (24 after the reset)
 	uint16 _heroGoId = 0;	// 44E27C hero go movement id (27 after the reset)
 	uint16 _heroStateId = 0;	// 44E280 hero state static id: 11 NStop, 31 OStop, 71 Stick, 276 PotGoPlace

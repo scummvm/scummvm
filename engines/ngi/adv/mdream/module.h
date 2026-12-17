@@ -22,16 +22,21 @@
 #ifndef NGI_MDREAM_MODULE_H
 #define NGI_MDREAM_MODULE_H
 
+#include "common/ptr.h"
+
 #include "ngi/gamemodule.h"
 
 namespace NGI {
 
 namespace Mdream {
 
+class Runtime;
+
 // Magic Dream (Volshebny son), 1997: the first NGI game
 class Module : public GameModule {
 public:
-	explicit Module(NGIEngine *vm) : GameModule(vm) {}
+	explicit Module(NGIEngine *vm);
+	~Module() override;
 
 	uint32 readProjectVersion(MfcArchive &file) override { return 0; }
 	bool doSetScene(const Entrance &entrance) override;
@@ -55,9 +60,13 @@ public:
 	NGI::Scene *createScene(int sceneId) override;
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }
+	bool updateDue(uint32 elapsed) override;
+	uint32 frameMs() override;
+	bool hasOwnTiming() override { return true; }
+	void executeQueueCommand(MessageQueue *queue, Command *cmd) override;
 
 private:
-	void runQueue(NGI::Scene *scene, MessageQueue *queue);
+	Common::ScopedPtr<Runtime> _runtime;
 };
 
 GameModule *createModule(NGIEngine *vm);

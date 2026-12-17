@@ -27,6 +27,7 @@
 #include "ngi/ngiarchive.h"
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/mdream.h"
+#include "ngi/adv/mdream/runtime.h"
 
 namespace NGI {
 
@@ -73,14 +74,18 @@ void Scene::setView(int left, int top) {
 
 // Background_updateScroll (40E170)
 void Scene::updateScroll() {
-	int scrollX = static_cast<int>(_x);
-	int scrollY = static_cast<int>(_y);
+	// the queue that waits for the scroll goes on when it is done (MessageQueue_update)
+	if (_messageQueueId && !static_cast<int>(_x) && !static_cast<int>(_y)) {
+		MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(_messageQueueId);
 
-	if (_messageQueueId && !scrollX && !scrollY) {
-		// the queue that waits for the scroll continues here (MessageQueue_update)
-		warning("STUB/untested: Scene::updateScroll: the queue %d that waits for the scroll is not run", _messageQueueId);
+		if (queue)
+			queue->update();
+
 		_messageQueueId = 0;
 	}
+
+	int scrollX = static_cast<int>(_x);
+	int scrollY = static_cast<int>(_y);
 
 	if (!scrollX && !scrollY) {
 		clampViewport();
@@ -114,6 +119,28 @@ void Scene::updateScroll() {
 
 	g_ngi->_sceneRect.translate(dx, dy);
 	clampViewport();
+}
+
+// Scene_reset (40F480)
+void Scene::reset() {
+	if (!_pictureObjects.empty()) {
+		PictureObject *picture = _pictureObjects[0];
+
+		picture->_x = 0;
+		picture->_y = 0;
+		picture->_z = 0;
+		_x = 0;
+		_y = 0;
+		g_ngi->_sceneRect = Common::Rect(0, 0, kScreenWidth - 1, kScreenHeight - 1);
+	}
+
+	for (uint i = 0; i < _aniObjects.size(); i++)
+		aniReset(_aniObjects[i]);
+
+	if (_renderableAnis.empty()) {
+		for (uint i = 0; i < _aniObjects.size(); i++)
+			_renderableAnis.push_back(_aniObjects[i]);
+	}
 }
 
 // the file of the shadows names the NGB frames of the library of the scene

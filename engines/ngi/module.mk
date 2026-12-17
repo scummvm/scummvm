@@ -250,11 +250,14 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/tutorialmanager.o \
 	adv/fullpipe/mobile/upsell.o \
 	adv/fullpipe/mobile/waitscreen.o \
+	adv/mdream/ani.o \
 	adv/mdream/dispatch_a.o \
 	adv/mdream/dispatch_b.o \
 	adv/mdream/dispatch_c.o \
 	adv/mdream/dispatcher.o \
 	adv/mdream/module.o \
+	adv/mdream/queue.o \
+	adv/mdream/runtime.o \
 	adv/mdream/scene.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \

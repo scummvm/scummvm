@@ -30,6 +30,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
 #include "ngi/adv/mdream/inert_env.h"
+#include "ngi/adv/mdream/runtime.h"
 
 namespace NGI {
 
@@ -45,53 +46,6 @@ const uint16 Dispatcher::kBoyWithMushIds[4] = { 482, 509, 512, 515 };	// 44E9C8 
 const uint16 Dispatcher::kMushShowQueues[4] = { 251, 578, 579, 580 };	// 44E9D0 MUSH_1 .. 4_SHOW queues
 const uint16 Dispatcher::kGoatIds[7] = { 340, 356, 353, 357, 358, 359, 360 };	// 44E9D8 GOAT1 .. GOAT7
 const int Dispatcher::kMushroomXOffsets[4] = { 53, 52, 50, 53 };	// 447550 take position beside the mushroom
-
-namespace {
-
-// MessageQueue_copyCtor (40A700): the copy keeps the Command objects of the queue it was made from
-class SharedQueue : public MessageQueue {
-public:
-	explicit SharedQueue(MessageQueue *src);
-	~SharedQueue() override;
-
-private:
-	Common::Array<Command *> _shared;
-};
-
-SharedQueue::SharedQueue(MessageQueue *src) : MessageQueue(src->_scene, src->_deleteAfter, src->_interruptState) {
-	_id = src->_id;
-	_parId = src->_parId;
-	_objectFlags = src->_objectFlags & ~kInGlobalQueue;
-
-	for (uint i = 0; i < src->getCount(); i++) {
-		Command *command = src->getCommandByIndex(i);
-
-		_shared.push_back(command);
-		addCommandToEnd(command);
-	}
-
-	g_ngi->_globalMessageQueueList->addMessageQueue(this);
-}
-
-// MessageQueue_dtor (40A800): the commands of the scene queue stay, the ones the copy added go
-SharedQueue::~SharedQueue() {
-	uint i = 0;
-
-	while (i < getCount()) {
-		bool shared = false;
-		const Command *command = getCommandByIndex(i);
-
-		for (uint j = 0; j < _shared.size(); j++)
-			shared |= _shared[j] == command;
-
-		if (shared)
-			removeCommand(i, false);
-		else
-			i++;
-	}
-}
-
-} // End of anonymous namespace
 
 // the defaults of the environment that need no runtime
 
@@ -144,7 +98,7 @@ void DispatcherEnv::createFinishedMarker() {
 	ConfMan.flushToDisk();
 }
 
-Dispatcher::Dispatcher(DispatcherEnv *env) : _env(env) {
+Dispatcher::Dispatcher(DispatcherEnv *env) : _hoverObject(hoverObjectSlot()), _doorObject(doorObject()), _env(env) {
 }
 
 Dispatcher::~Dispatcher() {
@@ -249,11 +203,11 @@ Common::Rect Dispatcher::viewport() const {
 }
 
 AniObject *Dispatcher::objectById(int id) const {
-	return scene()->findAniObjectByCopy(id);
+	return sceneAniObject(scene(), id);
 }
 
 MessageQueue *Dispatcher::queueById(int id) const {
-	return scene()->findMessageQueue(id);
+	return sceneQueue(scene(), id);
 }
 
 // new Message (0x34) with Message_ctor (40A050), then msg_dispatch (41D4E0, 1)
@@ -275,7 +229,7 @@ void Dispatcher::sendOwned(Message *msg) {
 }
 
 MessageQueue *Dispatcher::copyQueue(int id) {
-	return new SharedQueue(queueById(id));
+	return Mdream::copyQueue(queueById(id), 0);
 }
 
 // Command_ctor (40A240)
@@ -388,7 +342,7 @@ int Dispatcher::mushroomIndexOfId(int id) {
 
 // motion_reachedX (4020F0)
 bool Dispatcher::reachedX(int x, int target, int step) {
-	return ABS(step / 2) + 1 > ABS(x - target);
+	return motionReachedX(x, 0, target, 0, step);
 }
 
 // RectList_containsPoint (42D4A0)
@@ -520,6 +474,8 @@ public:
 	}
 	~TestMenu() override {
 		(*_alive)--;
+	}
+	void draw() override {
 	}
 	int handleMessage(Message *msg) override {
 		return _result;

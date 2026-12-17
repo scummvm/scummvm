@@ -68,6 +68,8 @@ public:
 	void clampViewport();
 	/** The view at the left and top, the scrolling stops */
 	void setView(int left, int top);
+	/** Scene_reset (40F480): the picture and the view go to the start, the objects are reset */
+	void reset();
 
 private:
 	void updateScroll();

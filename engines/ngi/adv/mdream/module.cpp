@@ -21,6 +21,7 @@
 
 #include "common/config-manager.h"
 #include "common/events.h"
+#include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
@@ -29,6 +30,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/mdream.h"
 #include "ngi/adv/mdream/module.h"
+#include "ngi/adv/mdream/runtime.h"
 
 namespace NGI {
 
@@ -139,84 +141,52 @@ NGI::Scene *Module::createScene(int sceneId) {
 	return new Scene();
 }
 
-// Queue_execCommand (401A20): the commands that need no dispatcher
-void Module::runQueue(NGI::Scene *scene, MessageQueue *queue) {
-	for (uint i = 0; i < queue->getCount(); i++) {
-		const Command *command = queue->getCommandByIndex(i);
-		AniObject *ani = scene->findAniObjectByCopy(command->_parentId);
-		const int speed = _vm->_scrollSpeed;
-
-		switch (command->_cmd) {
-		case kCmdSetSceneY:
-			scene->_y = command->_messageNum - command->_messageNum % speed;
-			break;
-
-		case kCmdSetSceneX:
-			scene->_x = command->_messageNum - command->_messageNum % speed;
-			break;
-
-		case kCmdShow:
-			if (ani) {
-				ani->_z = command->_z;
-				ani->show2(command->_x, command->_y, command->_messageNum, 0);
-			}
-			break;
-
-		case kCmdHide:
-			if (ani)
-				ani->hide();
-			break;
-
-		case kCmdScrollScene:
-			if (!scene->_pictureObjects.empty()) {
-				const int left = speed * (command->_x / speed);
-				const int top = speed * (command->_y / speed);
-
-				if (command->_messageNum) {
-					scene->_x = left - _vm->_sceneRect.left;
-					scene->_y = top - _vm->_sceneRect.top;
-
-					if (command->_wait)
-						scene->_messageQueueId = queue->_id;
-				} else {
-					static_cast<Scene *>(scene)->setView(left, top);
-				}
-			}
-			break;
-
-		default:
-			warning("STUB/untested: Module::runQueue: the command %d of the queue %d needs the message dispatcher", command->_cmd, queue->_id);
-			break;
-		}
-	}
-}
-
-// project_load (4017C0) and the start of the dream: the forest with the objects of the queue 23
-// a debugging aid: --boot-param=N starts in the scene N % 1000 with the view at 100 * (N / 1000)
+// project_load (4017C0) and game_start (42D600); --boot-param=N is an aid: the scene N % 1000 is
+// shown with the view at 100 * (N / 1000)
 bool Module::loadGameData(int scene) {
 	_vm->_gameLoader.reset(createGameLoader());
 
 	if (!_vm->_gameLoader->loadFile(_vm->getGameFile()))
 		return false;
 
-	const int boot = ConfMan.hasKey("boot_param") ? ConfMan.getInt("boot_param") : 0;
-	SceneTag *tag = nullptr;
+	_runtime.reset(new Runtime(_vm));
+	_vm->_currentScene = _vm->_gameLoader->_gameProject->_sceneTagList->front()._scene;
 
-	if (_vm->_gameLoader->getSceneTagBySceneId(boot % 1000 ? boot % 1000 : _vm->_gameLoader->_gameProject->_sceneTagList->front()._sceneId, &tag) < 0) {
-		warning("Module::loadGameData: no scene %d", boot % 1000);
+	if (!_runtime->gameStart())
 		return false;
+
+	const int boot = ConfMan.hasKey("boot_param") ? ConfMan.getInt("boot_param") : 0;
+
+	if (boot % 1000) {
+		SceneTag *tag = nullptr;
+
+		if (_vm->_gameLoader->getSceneTagBySceneId(boot % 1000, &tag) < 0) {
+			warning("Module::loadGameData: no scene %d", boot % 1000);
+			return false;
+		}
+
+		tag->_scene->init();
+		_runtime->makeSceneCurrent(tag->_scene);
 	}
 
-	_vm->_currentScene = tag->_scene;
-	tag->_scene->init();
-
-	MessageQueue *start = tag->_scene->findMessageQueue(23);
-
-	if (start)
-		runQueue(tag->_scene, start);
-
 	if (boot >= 1000)
-		static_cast<Scene *>(tag->_scene)->setView(100 * (boot / 1000), 0);
+		static_cast<Scene *>(_vm->_currentScene)->setView(100 * (boot / 1000), 0);
+
+	_runtime->start();
+
+	// --start-movie=timertest=N: the timers are counted for N loops, then the game ends
+	Common::StringTokenizer actions(ConfMan.hasKey("start_movie") ? ConfMan.get("start_movie") : Common::String(), ";");
+
+	while (!actions.empty()) {
+		const Common::String action = actions.nextToken();
+
+		if (action.hasPrefix("timertest="))
+			_runtime->setSelfTest(atoi(action.c_str() + 10));
+		else if (action == "hovertest")
+			hoverObjectSlot() = doorObject();
+		else if (action.hasPrefix("movetest="))
+			_runtime->setMoveTest(atoi(action.c_str() + 9));
+	}
 
 	return true;
 }
@@ -235,8 +205,10 @@ bool Module::updateEvents() {
 	Common::Event event;
 	Common::EventManager *eventMan = _vm->_system->getEventManager();
 
-	while (eventMan->pollEvent(event))
-		;
+	while (eventMan->pollEvent(event)) {
+		if (_runtime)
+			_runtime->handleEvent(event);
+	}
 
 	return false;
 }
@@ -251,13 +223,32 @@ void Module::messageQueueCallback1(MessageQueue *queue, int par) {
 }
 
 bool Module::updateScreen(uint32 elapsed) {
-	if (!_vm->_currentScene)
+	if (!_runtime || !_vm->_currentScene)
 		return true;
 
-	_vm->_currentScene->render(false);
-	_vm->presentRect(0, 0, kScreenWidth, kScreenHeight);
+	_runtime->updateFrame();
 
 	return true;
+}
+
+// App_OnIdle (4307F0)
+bool Module::updateDue(uint32 elapsed) {
+	return _runtime && _runtime->frameDue(elapsed);
+}
+
+uint32 Module::frameMs() {
+	return _runtime ? _runtime->frameMs() : 84;
+}
+
+// Queue_execCommand (401A20)
+void Module::executeQueueCommand(MessageQueue *queue, Command *cmd) {
+	execQueueCommand(queue, cmd);
+}
+
+Module::Module(NGIEngine *vm) : GameModule(vm) {
+}
+
+Module::~Module() {
 }
 
 // 256 colors with a palette, converted to the host format when shown
