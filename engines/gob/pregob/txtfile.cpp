@@ -70,17 +70,26 @@ void TXTFile::load(Common::SeekableReadStream &txt, Format format) {
 bool TXTFile::draw(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
 				   const Font * const *fonts, uint fontCount, int color) {
 
-	if (!getArea(left, top, right, bottom, fonts, fontCount))
-		return false;
+	bool hasLine = false;
+	left = top = 0x7FFF;
+	right = bottom = 0;
 
-	for (const auto &line : _lines) {
+	for (uint i = 0; i < _lines.size(); ++i) {
+		const Line &line = _lines[i];
 		if (line.font >= fontCount)
 			continue;
 
-		fonts[line.font]->drawString(line.text, line.x, line.y, (color < 0) ? line.color : color, 0, true, surface);
+		const Font &font = *fonts[line.font];
+		left   = MIN<int16>(left, line.x);
+		top    = MIN<int16>(top, line.y);
+		right  = MAX<int16>(right, line.x + line.text.size() * font.getCharWidth() - 1);
+		bottom = MAX<int16>(bottom, line.y + font.getCharHeight() - 1);
+		hasLine = true;
+
+		font.drawString(line.text, line.x, line.y, (color < 0) ? line.color : color, 0, true, surface);
 	}
 
-	return true;
+	return hasLine;
 }
 
 bool TXTFile::draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color) {
@@ -99,49 +108,6 @@ bool TXTFile::draw(Surface &surface, const Font * const *fonts, uint fontCount, 
 	int16 left, top, right, bottom;
 
 	return draw(surface, left, top, right, bottom, fonts, fontCount, color);
-}
-
-bool TXTFile::getArea(int16 &left, int16 &top, int16 &right, int16 &bottom,
-					  const Font * const *fonts, uint fontCount) const {
-
-	bool hasLine = false;
-
-	left   = 0x7FFF;
-	top    = 0x7FFF;
-	right  = 0x0000;
-	bottom = 0x0000;
-
-	for (uint i = 0; i < _lines.size(); i++) {
-		int16 lLeft, lTop, lRight, lBottom;
-
-		if (getArea(i, lLeft, lTop, lRight, lBottom, fonts, fontCount)) {
-			left   = MIN(left  , lLeft  );
-			top    = MIN(top   , lTop   );
-			right  = MAX(right , lRight );
-			bottom = MAX(bottom, lBottom);
-
-			hasLine = true;
-		}
-	}
-
-	return hasLine;
-}
-
-bool TXTFile::getArea(uint line, int16 &left, int16 &top, int16 &right, int16 &bottom,
-					  const Font * const *fonts, uint fontCount) const {
-
-
-	if ((line >= _lines.size()) || (_lines[line].font >= fontCount))
-		return false;
-
-	const Line &l = _lines[line];
-
-	left   = l.x;
-	top    = l.y;
-	right  = l.x + l.text.size() * fonts[l.font]->getCharWidth()  - 1;
-	bottom = l.y +                 fonts[l.font]->getCharHeight() - 1;
-
-	return true;
 }
 
 Common::String TXTFile::getStr(Common::SeekableReadStream &txt) {
