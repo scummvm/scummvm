@@ -25,7 +25,7 @@
 #include "ngi/behavior.h"
 #include "ngi/scene.h"
 #include "ngi/adv/fullpipe/module.h"
-#include "ngi/pilot7/module.h"
+#include "ngi/aw/pilot7/module.h"
 
 namespace NGI {
 
