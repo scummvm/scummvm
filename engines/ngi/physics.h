@@ -22,7 +22,7 @@
 #ifndef NGI_PHYSICS_H
 #define NGI_PHYSICS_H
 
-#include "ngi/box2d/Box2D.h"
+#include "ngi/physics/box2d/Box2D.h"
 
 #include "common/array.h"
 #include "common/hashmap.h"
