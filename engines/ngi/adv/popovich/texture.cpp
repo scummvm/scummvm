@@ -82,7 +82,8 @@ Texture::Texture(Bitmap *bitmap) :
 
 // Texture_getDimensions (42AC60)
 Dims Texture::getDimensions() const {
-	if (!_bitmap && g_ngi->usesEngine2005())
+	// Texture_getDimensions (40C520, 199705) loads the picture as well
+	if (!_bitmap && (g_ngi->usesEngine2005() || g_ngi->usesEngine1997()))
 		const_cast<Texture *>(this)->init();
 
 	return Dims(_width, _height);

@@ -76,6 +76,10 @@ struct Bitmap {
 	void putDib(int x, int y, const Palette &palette, byte alpha);
 	/** 200408: vrtPutDib of the 16 bit virtual screen */
 	void putDib16(int x, int y, const Palette &palette, byte alpha, bool blend) const;
+	/** vrtPutDib, vrtPutShadedDib of the 8 bit virtual screen (199705): keyColor >= 0 is not copied */
+	void putDib8(int x, int y, int keyColor, const byte *shadeTable = nullptr) const;
+	/** the same into another 8 bit surface, x and y are the position in it */
+	void putDib8To(Graphics::ManagedSurface &surface, int x, int y, int keyColor, const byte *shadeTable = nullptr) const;
 	/** Bitmap_convertTo16Bit565 (438EA0): color 0x00RRGGBB where the pixel is not the key */
 	Bitmap *convertTo16Bit565(uint32 color) const;
 	void setDib(const byte *pixels, int size);
@@ -158,6 +162,8 @@ public:
 	void blitTo(Graphics::ManagedSurface &target, const Common::Point &position, const struct RenderParams &params) const;
 	void blitTo(Graphics::ManagedSurface &target, const Common::Rect &source, const Common::Point &position) const;
 	void setAOIDs();
+	/** the cells of the grid of a side of the picture */
+	static int gridCells(int size);
 	virtual void init();
 	void getDibInfo();
 	const Bitmap *getPixelData();
