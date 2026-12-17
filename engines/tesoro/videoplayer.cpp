@@ -25,9 +25,9 @@
 #include "graphics/surface.h"
 #include "video/avi_decoder.h"
 
+#include "tesoro/tesoro.h"
 #include "tesoro/core/screen.h"
 #include "tesoro/metaengine.h"
-#include "tesoro/tesoro.h"
 #include "tesoro/videoplayer.h"
 
 namespace Tesoro {

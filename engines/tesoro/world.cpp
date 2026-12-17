@@ -30,6 +30,7 @@
 #include "graphics/managed_surface.h"
 #include "graphics/scaler.h"
 
+#include "tesoro/tesoro.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/levelnumber.h"
 #include "tesoro/core/namekey.h"
@@ -56,7 +57,6 @@
 #include "tesoro/kinds/wanderingsprite.h"
 #include "tesoro/metaengine.h"
 #include "tesoro/scripts.h"
-#include "tesoro/tesoro.h"
 #include "tesoro/world.h"
 
 namespace Tesoro {

@@ -22,6 +22,7 @@
 #include "common/debug.h"
 #include "common/textconsole.h"
 
+#include "tesoro/tesoro.h"
 #include "tesoro/core/archive.h"
 #include "tesoro/core/camera.h"
 #include "tesoro/core/level.h"
@@ -34,7 +35,6 @@
 #include "tesoro/kinds/inventoryitem.h"
 #include "tesoro/kinds/jim.h"
 #include "tesoro/scripts.h"
-#include "tesoro/tesoro.h"
 #include "tesoro/world.h"
 
 namespace Tesoro {

@@ -29,6 +29,7 @@
 #include "graphics/managed_surface.h"
 #include "graphics/paletteman.h"
 
+#include "tesoro/tesoro.h"
 #include "tesoro/console.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/levelnumber.h"
@@ -40,7 +41,6 @@
 #include "tesoro/kinds/menuitem.h"
 #include "tesoro/kinds/spriteobject.h"
 #include "tesoro/metaengine.h"
-#include "tesoro/tesoro.h"
 
 namespace Tesoro {
 

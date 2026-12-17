@@ -21,11 +21,11 @@
 
 #include "common/debug.h"
 
+#include "tesoro/tesoro.h"
 #include "tesoro/core/camera.h"
 #include "tesoro/core/display.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/menuitem.h"
-#include "tesoro/tesoro.h"
 
 namespace Tesoro {
 

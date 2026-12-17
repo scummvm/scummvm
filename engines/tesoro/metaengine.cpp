@@ -24,9 +24,9 @@
 #include "backends/keymapper/standard-actions.h"
 #include "common/translation.h"
 
+#include "tesoro/tesoro.h"
 #include "tesoro/detection.h"
 #include "tesoro/metaengine.h"
-#include "tesoro/tesoro.h"
 
 const char *TesoroMetaEngine::getName() const {
 	return "tesoro";
