@@ -826,8 +826,9 @@ void Encounter::drawCaption(const Event &caption) {
 }
 
 void Encounter::drawPage() {
-	const bool finished = _game.drawScenePage(*_text, *_captionBackground, _caption.value, _captionStart,
-		_caption.type == kResultText);
+	const ReadingPage::Mode lastPage = _caption.type == kResultText ? ReadingPage::kReadingAny :
+		_caption.value == 0 ? ReadingPage::kActionCaption : ReadingPage::kNoReading;
+	const bool finished = _game.drawScenePage(*_text, *_captionBackground, _caption.value, _captionStart, lastPage);
 	_phase = finished ? kPlaying : kCaption;
 	if (!finished)
 		_game.holdActionCursor();
@@ -886,6 +887,8 @@ Section::Outcome Encounter::step() {
 			beginFight();
 		return kSectionContinue;
 	}
+	const bool keepIntroduction = _game._page.actionCaption() &&
+		_game.keepActionCaption(*_captionBackground, _captionStart);
 	if (_phase == kPostVictoryHold) {
 		if (_game._clock.now() - _waitStart < 2000) {
 			_game.endFrame();
@@ -904,8 +907,8 @@ Section::Outcome Encounter::step() {
 #ifdef USE_TTS
 	const bool caption = _phase == kCaption;
 	const bool playing = _phase == kPlaying;
-	if ((playing && input.key == kKeySpace) || (caption && _queuedCaption.value >= 0 &&
-			(input.activation || input.key == kKeySpace || input.key == kKeyReturn)))
+	if (!keepIntroduction && ((playing && input.key == kKeySpace) || (caption && _queuedCaption.value >= 0 &&
+			(input.activation || input.key == kKeySpace || input.key == kKeyReturn))))
 		_game.cancelNarration();
 	if ((playing || caption) && _queuedCaption.value >= 0 &&
 		!_game._narration.speakingOrStarting(g_system->getMillis())) {
@@ -949,6 +952,8 @@ Section::Outcome Encounter::step() {
 		switch (event.type) {
 		case Encounter::kText:
 		case Encounter::kResultText:
+			if (keepIntroduction && event.value >= 2 && event.value <= 4)
+				break;
 #ifdef USE_TTS
 			if (_game._narration.speakingOrStarting(g_system->getMillis())) {
 				_queuedCaption = event;
@@ -992,6 +997,7 @@ Section::Outcome Encounter::step() {
 			if (_needsFadeIn) {
 				_vm->_draw->forceBlit();
 				_game.fadeIn();
+				_captionStart = _game._clock.now();
 				_needsFadeIn = false;
 			}
 			_game.endFrame();

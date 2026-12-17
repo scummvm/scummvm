@@ -377,7 +377,9 @@ private:
 	void beginForestRoom(uint room, uint energy);
 	SectionOutcome skipForestRoom();
 	Surface *captureSceneTextBackground(const Surface &source) const;
-	bool drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, bool terminal = false);
+	void clearSceneCaption(const Surface &background);
+	bool keepActionCaption(const Surface &background, uint32 start);
+	bool drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, ReadingPage::Mode lastPage = ReadingPage::kNoReading);
 	struct EncounterSpec {
 		SceneKind kind;
 		int16 exteriorPalette, fightPalette, frameRate, retrySection;

@@ -49,7 +49,7 @@ class Narration;
 // Presses belong to the visible page until its successor is published.
 class ReadingPage {
 public:
-	enum Mode { kPageUnchanged, kNoReading, kReadingSpace, kReadingControls, kReadingAny };
+	enum Mode { kPageUnchanged, kNoReading, kReadingSpace, kReadingControls, kReadingAny, kActionCaption };
 
 	ReadingPage();
 	void reset();
@@ -58,6 +58,9 @@ public:
 	void publish();
 	void finishReading() { _visible = kNoReading; }
 	bool isReading() const { return _visible != kNoReading; }
+	bool actionCaption() const { return _visible == kActionCaption; }
+	bool blocksControls() const { return blocksControls(_visible); }
+	bool preparedBlocksControls() const { return blocksControls(_prepared); }
 
 	void mouseDown(MouseButtons button);
 	void keyDown(int16 key);
@@ -88,6 +91,9 @@ private:
 	bool _captionPending;
 #endif
 
+	static bool blocksControls(Mode mode) {
+		return mode == kReadingSpace || mode == kReadingControls || mode == kReadingAny;
+	}
 };
 
 } // End of namespace OnceUpon
