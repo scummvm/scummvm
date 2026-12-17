@@ -39,8 +39,8 @@ static uint32 tag(const char *three) {
 void Character::init(const ObjectRecord &record, int16 roomSortOffset, const Common::Array<AnimPlayer> &levelPlayers, int32 now, World &world, uint16 stateSize) {
 	// The text colour and width come first, the clickable object's data follows.
 	InteractiveObject::init(record, roomSortOffset, levelPlayers, now, world, stateSize, 4);
-	_textColour = record.dataByte(0) | (record.dataByte(1) << 8);
-	_textWidth = record.dataByte(2) | (record.dataByte(3) << 8);
+	_textColour = record.dataUint16LE(0);
+	_textWidth = record.dataUint16LE(2);
 
 	_faceBank = 0;
 	_poseCount = 0;

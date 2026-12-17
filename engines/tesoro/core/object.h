@@ -93,6 +93,9 @@ struct ObjectRecord {
 		i -= extra.size();
 		return i < banks.size() ? banks[i] : 0;
 	}
+
+	/** The little-endian 16-bit value at byte i of the kind's data. */
+	uint16 dataUint16LE(uint i) const { return (uint16)(dataByte(i) | (dataByte(i + 1) << 8)); }
 };
 
 /** Every thing in the level is an object, including a Level. */

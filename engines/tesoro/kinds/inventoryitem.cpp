@@ -82,7 +82,7 @@ void InventoryItem::init(const ObjectRecord &record, int16 roomSortOffset, const
 	for (int i = 0; i < kRecordVerbs; ++i)
 		_verbLine[kVerbOrder[i]] = phraseAt(world, record, 0xe + 12 * i, false);
 
-	const uint count = record.dataByte(0x62) | (record.dataByte(0x63) << 8);
+	const uint count = record.dataUint16LE(0x62);
 	for (uint i = 0; i < count; ++i) {
 		char key[13];
 		for (uint c = 0; c < 12; ++c)

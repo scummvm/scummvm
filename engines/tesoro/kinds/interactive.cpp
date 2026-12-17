@@ -49,8 +49,8 @@ void InteractiveObject::init(const ObjectRecord &record, int16 roomSortOffset, c
 		player->setRange(first, first, false, false, now);
 	}
 
-	_approachX = _x + (int16)(record.dataByte(dataStart + 2) | (record.dataByte(dataStart + 3) << 8));
-	_approachY = _y + (int16)(record.dataByte(dataStart + 4) | (record.dataByte(dataStart + 5) << 8));
+	_approachX = _x + (int16)record.dataUint16LE(dataStart + 2);
+	_approachY = _y + (int16)record.dataUint16LE(dataStart + 4);
 	_facing = record.dataByte(dataStart + 6) + 1;
 	_hoverName = phraseAt(world, record, dataStart + 7);
 

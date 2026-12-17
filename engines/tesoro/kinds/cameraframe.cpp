@@ -36,7 +36,7 @@ void CameraFrame::init(const ObjectRecord &record, int16 roomSortOffset, const C
 	_targetName[12] = '\0';
 	_count = (uint16)(record.dataByte(0xd) + 1);
 	_flag = record.dataByte(0xe);
-	_value = (uint16)(record.dataByte(0xf) | record.dataByte(0x10) << 8);
+	_value = record.dataUint16LE(0xf);
 }
 
 void CameraFrame::onAttach() {

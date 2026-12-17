@@ -42,8 +42,8 @@ void WanderingSprite::init(const ObjectRecord &record, int16 roomSortOffset, con
 	_anchorName[12] = '\0';
 	_pathLow = (int8)record.dataByte(0xe);
 	_pathHigh = (int8)record.dataByte(0xf);
-	_minWait = record.dataByte(0x12) | (record.dataByte(0x13) << 8); // minimum wait time before animation triggers
-	_maxWait = record.dataByte(0x14) | (record.dataByte(0x15) << 8); // maximum wait time before animation triggers
+	_minWait = record.dataUint16LE(0x12); // minimum wait time before animation triggers
+	_maxWait = record.dataUint16LE(0x14); // maximum wait time before animation triggers
 	_stamp = now;
 	_wait = (int32)_world->randomNumber(_minWait, _maxWait);
 	_travelling = false;

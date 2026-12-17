@@ -28,7 +28,7 @@ namespace Tesoro {
 void ObjectGroup::init(const ObjectRecord &record, int16 roomSortOffset, const Common::Array<AnimPlayer> &levelPlayers) {
 	initAnimated(record, roomSortOffset, levelPlayers, 0);
 
-	const uint count = record.dataByte(2) | (record.dataByte(3) << 8);
+	const uint count = record.dataUint16LE(2);
 	for (uint i = 0; i < count; ++i) {
 		char name[13];
 		for (uint c = 0; c < 12; ++c)
