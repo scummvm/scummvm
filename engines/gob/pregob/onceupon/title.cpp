@@ -86,8 +86,6 @@ void Title::playMusic() {
 }
 
 void Title::playMusicDOS() {
-	// Play an AdLib track
-
 	_vm->_sound->adlibLoadTBR("babayaga.tbr");
 	_vm->_sound->adlibLoadMDY("babayaga.mdy");
 	_vm->_sound->adlibSetRepeating(-1);
@@ -95,8 +93,6 @@ void Title::playMusicDOS() {
 }
 
 void Title::playMusicAmiga() {
-	// Play a Protracker track
-
 	_vm->_sound->protrackerPlay("mod.babayaga");
 }
 
@@ -135,16 +131,18 @@ void OnceUpon::beginTitle() {
 	_scene.reset(title);
 	_vm->_util->processInput();
 	discardCharacters();
-	title->begin();
+	if (!_pendingRestore)
+		title->begin();
 }
 
 Section::Outcome Title::step() {
 	if (_phase != kPhasePlaying)
 		return kSectionQuit;
-
+	_game._yield = OnceUpon::kMovieYield;
 	const bool playing = stepPlay();
-
-	return playing ? kSectionContinue : kSectionComplete;
+	_game._yield = OnceUpon::kNotYielded;
+	return _game._pendingRestore ? kSectionRestore :
+		playing ? kSectionContinue : kSectionComplete;
 }
 
 bool Title::activateMovie(MouseButtons buttons) {

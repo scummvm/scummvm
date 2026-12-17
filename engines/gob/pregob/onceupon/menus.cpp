@@ -65,9 +65,8 @@ OnceUpon::ScreenBackup::~ScreenBackup() {
 }
 
 void OnceUpon::drawLineByLine(const Surface &src, int16 left, int16 top, int16 right, int16 bottom,
-							  int16 x, int16 y) const {
-
-	if (_vm->shouldQuit())
+		int16 x, int16 y) const {
+	if (_vm->shouldQuit() || _pendingRestore)
 		return;
 
 	const int16 width  = right  - left + 1;
@@ -78,7 +77,7 @@ void OnceUpon::drawLineByLine(const Surface &src, int16 left, int16 top, int16 r
 
 	// Draw the even lines downwards
 	for (int16 i = 0; i < height; i += 2) {
-		if (_vm->shouldQuit())
+		if (_vm->shouldQuit() || _pendingRestore)
 			return;
 
 		_vm->_draw->_backSurface->blit(src, left, top + i, right, top + i, x, y + i);
@@ -92,7 +91,7 @@ void OnceUpon::drawLineByLine(const Surface &src, int16 left, int16 top, int16 r
 
 	// Draw the odd lines upwards
 	for (int16 i = (height & 1) ? (height - 2) : (height - 1); i >= 0; i -= 2) {
-		if (_vm->shouldQuit())
+		if (_vm->shouldQuit() || _pendingRestore)
 			return;
 
 		_vm->_draw->_backSurface->blit(src, left, top + i, right, top + i, x, y + i);
@@ -114,8 +113,9 @@ void OnceUpon::backupScreen(ScreenBackup &backup) {
 }
 
 void OnceUpon::restoreScreen(ScreenBackup &backup, bool keepBlack) {
-	// Cursor-stack cleanup is still required when quitting.
-	if (!_vm->shouldQuit()) {
+	// A pending replacement owns the next raster and palette publication.
+	// Cursor-stack cleanup is still required before adopting that replacement.
+	if (!_vm->shouldQuit() && !_pendingRestore) {
 		_vm->_draw->_backSurface->blit(*backup.screen);
 		_vm->_draw->forceBlit();
 		if (keepBlack)
@@ -132,11 +132,12 @@ void OnceUpon::finishMenu(ScreenBackup &backup, bool fade) {
 #ifdef USE_TTS
 	cancelNarration();
 #endif
-	if (fade)
-		fadeOut();
-	else
-		clearIngameMenu(*backup.screen);
-
+	if (!_pendingRestore) {
+		if (fade)
+			fadeOut();
+		else
+			clearIngameMenu(*backup.screen);
+	}
 	restoreScreen(backup, fade);
 	endMenuInput();
 }
@@ -144,8 +145,10 @@ void OnceUpon::finishMenu(ScreenBackup &backup, bool fade) {
 void OnceUpon::doStartMenu() {
 	clearScreen();
 
-	while (!_vm->shouldQuit() && !_quit) {
+	while (!_vm->shouldQuit() && !_quit && !_pendingRestore) {
 		MenuAction action = handleStartMenu();
+		if (_pendingRestore)
+			break;
 		if (action == kMenuActionPlay)
 			break;
 		if (action == kMenuActionQuit) {
@@ -161,6 +164,8 @@ void OnceUpon::doStartMenu() {
 OnceUpon::MenuAction OnceUpon::handleStartMenu() {
 	const MenuButton &animalsButton = animalNamesButton();
 	beginMenuInput();
+	if (_pendingRestore)
+		return kMenuActionNone;
 	ScreenBackup screenBackup;
 	backupScreen(screenBackup);
 	setGameCursor();
@@ -175,8 +180,10 @@ OnceUpon::MenuAction OnceUpon::handleStartMenu() {
 #endif
 
 	MenuAction action = kMenuActionNone;
-	while (!_vm->shouldQuit() && (action == kMenuActionNone)) {
+	while (!_vm->shouldQuit() && !_pendingRestore && (action == kMenuActionNone)) {
 		endFrame();
+		if (_pendingRestore)
+			break;
 
 		int16 mouseX, mouseY;
 		MouseButtons mouseButtons;
@@ -224,6 +231,8 @@ OnceUpon::MenuAction OnceUpon::handleStartMenu() {
 
 OnceUpon::MenuAction OnceUpon::handleMainMenu() {
 	beginMenuInput();
+	if (_pendingRestore)
+		return kMenuActionNone;
 	_progress.score = 0;
 	ScreenBackup screenBackup;
 	backupScreen(screenBackup);
@@ -239,8 +248,10 @@ OnceUpon::MenuAction OnceUpon::handleMainMenu() {
 #endif
 
 	MenuAction action = kMenuActionNone;
-	while (!_vm->shouldQuit() && (action == kMenuActionNone)) {
+	while (!_vm->shouldQuit() && !_pendingRestore && (action == kMenuActionNone)) {
 		endFrame();
+		if (_pendingRestore)
+			break;
 
 		int16 mouseX, mouseY;
 		MouseButtons mouseButtons;
@@ -275,7 +286,7 @@ OnceUpon::MenuAction OnceUpon::handleMainMenu() {
 		int section = checkButton(kSectionButtons, ARRAYSIZE(kSectionButtons), mouseX, mouseY);
 		if (section >= 0 && section <= _progress.maximumSection) {
 			_progress.section = section;
-
+			_checkpoint = Checkpoint();
 			action   = kMenuActionRestart;
 		}
 	}
@@ -288,15 +299,20 @@ OnceUpon::MenuAction OnceUpon::handleMainMenu() {
 
 OnceUpon::MenuAction OnceUpon::handleIngameMenu() {
 	beginMenuInput();
+	if (_pendingRestore)
+		return kMenuActionNone;
 	ScreenBackup screenBackup;
 	backupScreen(screenBackup);
 
 	drawIngameMenu();
-	showCursor();
+	if (!_pendingRestore)
+		showCursor();
 
 	MenuAction action = kMenuActionNone;
-	while (!_vm->shouldQuit() && (action == kMenuActionNone)) {
+	while (!_vm->shouldQuit() && !_pendingRestore && (action == kMenuActionNone)) {
 		endFrame();
+		if (_pendingRestore)
+			break;
 
 		int16 mouseX, mouseY;
 		MouseButtons mouseButtons;
@@ -373,9 +389,10 @@ void OnceUpon::drawIngameMenu() {
 		}
 	}
 
-	_vm->_draw->forceBlit();
-	_vm->_video->retrace();
-
+	if (!_pendingRestore) {
+		_vm->_draw->forceBlit();
+		_vm->_video->retrace();
+	}
 }
 
 void OnceUpon::drawMenuDifficulty() {
@@ -422,14 +439,15 @@ OnceUpon::MenuAction OnceUpon::doIngameMenu() {
 	cancelNarration();
 #endif
 	MenuAction action = handleIngameMenu();
+	if (_pendingRestore) {
+		_clock.resume();
+		return kMenuActionNone;
+	}
 
 	if (_vm->shouldQuit())
 		action = kMenuActionQuit;
 	else if (action == kMenuActionMainMenu)
 		action = handleMainMenu();
-
-	if (action == kMenuActionQuit)
-		_quit = true;
 
 	_clock.resume();
 	return action;
@@ -440,7 +458,11 @@ SectionOutcome OnceUpon::sceneMenu(bool *resumePage) {
 	const MenuAction action = doIngameMenu();
 	if (resumePage)
 		*resumePage = action == kMenuActionPlay;
+	if (_pendingRestore)
+		return kSectionRestore;
 	pollFreshInput();
+	if (_pendingRestore)
+		return kSectionRestore;
 	if (_vm->shouldQuit() || action == kMenuActionQuit)
 		return kSectionQuit;
 	_acceptActivations = true;

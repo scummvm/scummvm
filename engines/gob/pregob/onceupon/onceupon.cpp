@@ -25,7 +25,8 @@
  *
  */
 
-#include "gob/pregob/onceupon/onceupon.h"
+#include "common/config-manager.h"
+#include "common/system.h"
 
 #include "gob/anifile.h"
 #include "gob/dataio.h"
@@ -41,13 +42,9 @@
 #include "gob/video.h"
 
 #include "gob/pregob/onceupon/assets.h"
+#include "gob/pregob/onceupon/onceupon.h"
 #include "gob/pregob/onceupon/palette.h"
 #include "gob/pregob/onceupon/text_corrections.h"
-
-#ifdef USE_TTS
-#include "common/config-manager.h"
-#include "common/system.h"
-#endif
 
 namespace Gob {
 
@@ -74,7 +71,8 @@ void OnceUpon::endMovie(SEQFile &movie) {
 OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false),
 	_plettre(nullptr), _glettre(nullptr), _palette(vm), _quit(false),
 	_assets(new Assets(vm)), _clock(vm), _frameStart(0), _menuFrameStart(g_system->getMillis()), _sceneKind(kSceneNone), _sceneFrameRate(15),
-	_introStage(kIntroLoading),
+	_yield(kNotYielded),
+	_introStage(kIntroLoading), _initialized(false),
 	_paused(false),
 	_selectionCursor(false), _actionCursorANI(nullptr),
 	_actionCursorAnimation(0), _actionCursorFrame(0), _actionCursorX(0), _actionCursorY(0),
@@ -153,6 +151,7 @@ void OnceUpon::init() {
 
 	resetProgress();
 	_introStage = kIntroLoading;
+	_initialized = true;
 	_keyboard.begin();
 }
 
@@ -163,7 +162,10 @@ void OnceUpon::resetProgress() {
 }
 
 void OnceUpon::deinit() {
-
+	_pendingRestore.reset();
+	_yield = kNotYielded;
+	_initialized = false;
+	_checkpoint = Checkpoint();
 #ifdef USE_TTS
 	cancelNarration();
 #endif
@@ -204,12 +206,12 @@ void OnceUpon::showTemporaryPalette(uint palette) {
 }
 
 void OnceUpon::fadeIn() {
-	if (!_palette.holdingBlack() || _vm->shouldQuit())
+	if (!_palette.holdingBlack() || _vm->shouldQuit() || _pendingRestore)
 		return;
 	_vm->_draw->blitInvalidated();
 	const bool newPage = _page.hasPrepared() && !_menuInputActive && !_paused;
 	fadeToTarget(newPage);
-	if (_vm->shouldQuit())
+	if (_pendingRestore || _vm->shouldQuit())
 		return;
 	if (newPage) {
 		openPreparedPage();
@@ -278,15 +280,17 @@ void OnceUpon::holdActionCursor() {
 }
 
 void OnceUpon::waitInputDelay(uint16 milliseconds) {
-	// Keep the scaled timing and retrace order of Util::longDelay.
-	const uint32 deadline = _vm->_util->getTimeKey() + milliseconds;
+	// The gameplay clock is paused while a menu is open.
+	RuntimeClock delayClock(_vm);
 	do {
 		_vm->_video->waitRetrace();
-
+		_yield = kInputYield;
 		_vm->_util->processInput();
-
+		_yield = kNotYielded;
+		if (_pendingRestore)
+			return;
 		_vm->_util->delay(15);
-	} while (!_vm->shouldQuit() && _vm->_util->getTimeKey() < deadline);
+	} while (!_vm->shouldQuit() && delayClock.now() < milliseconds);
 }
 
 #ifdef USE_TTS
@@ -319,8 +323,10 @@ void OnceUpon::publishMenuNarration() {
 }
 
 void OnceUpon::waitMenuNarration() {
-	while (!_vm->shouldQuit() && _narration.update(g_system->getMillis())) {
+	while (!_vm->shouldQuit() && !_pendingRestore && _narration.update(g_system->getMillis())) {
 		endFrame();
+		if (_pendingRestore)
+			break;
 		int16 x, y;
 		MouseButtons buttons;
 		const int16 key = checkMenuInput(x, y, buttons);
@@ -396,7 +402,7 @@ void OnceUpon::showByeBye() {
 
 	fadeIn();
 
-	_vm->_util->longDelay(1000);
+	waitInputDelay(1000);
 
 	fadeOut();
 }

@@ -41,7 +41,7 @@ namespace Gob {
 
 SEQFile::SEQFile(GobEngine *vm, const Common::String &fileName) : _vm(vm),
 	_frame(0), _abortPlay(false), _authoredFrameRate(0), _savedFrameRate(0),
-	_playing(false),
+	_playing(false), _framePublished(false), _suspended(false),
 	_nextBackgroundKey(0) {
 	for (uint i = 0; i < kObjectCount; i++) {
 		_objects[i].object = nullptr;
@@ -64,7 +64,6 @@ SEQFile::~SEQFile() {
 	endPlay();
 	for (uint i = 0; i < kObjectCount; i++)
 		delete _objects[i].object;
-
 }
 
 void SEQFile::load(Common::SeekableReadStream &seq) {
@@ -156,8 +155,6 @@ bool SEQFile::beginPlay(uint16 frameRate) {
 	if (!hasKeys)
 		return false;
 
-	// Init
-
 	_frame = 0;
 	_abortPlay = false;
 	_nextBackgroundKey = 0;
@@ -170,8 +167,6 @@ bool SEQFile::beginPlay(uint16 frameRate) {
 		_nextAnimationKey[i] = 0;
 	}
 
-	// Set the frame rate
-
 	_savedFrameRate = _vm->_util->getFrameRate();
 	_vm->_util->setFrameRate(frameRate ? frameRate : _authoredFrameRate);
 	_playing = true;
@@ -179,19 +174,27 @@ bool SEQFile::beginPlay(uint16 frameRate) {
 }
 
 bool SEQFile::stepPlay() {
-	if (!_playing || _vm->shouldQuit() || _abortPlay)
+	if (!_playing || _suspended || _vm->shouldQuit() || _abortPlay)
 		return false;
 
-	playFrame();
-	handleFrameEvent();
-	_vm->_draw->blitInvalidated();
+	if (!_framePublished) {
+		playFrame();
+		handleFrameEvent();
+		if (_suspended)
+			return true;
+		_vm->_draw->blitInvalidated();
+		_framePublished = true;
+	}
 
-	// Wait for the frame to end
+	if (_suspended)
+		return true;
 	waitFrame();
-
-	// Handle input
+	if (_suspended)
+		return true;
 
 	_vm->_util->processInput();
+	if (_suspended)
+		return true;
 
 	int16 key = _vm->_util->checkKey();
 
@@ -201,12 +204,14 @@ bool SEQFile::stepPlay() {
 	_vm->_util->forceMouseUp();
 
 	handleInput(key, mouseX, mouseY, mouseButtons);
+	_framePublished = false;
 
 	++_frame;
 	return !_vm->shouldQuit() && !_abortPlay;
 }
 
 bool SEQFile::endPlay() {
+	_framePublished = _suspended = false;
 	if (!_playing)
 		return false;
 
@@ -216,7 +221,6 @@ bool SEQFile::endPlay() {
 }
 
 void SEQFile::playFrame() {
-	// Remove the current animation frames
 	clearAnims();
 
 	// Handle background keys, directly updating the background
@@ -260,7 +264,6 @@ void SEQFile::playFrame() {
 		object.order = anim.order;
 	}
 
-	// Draw the animations
 	drawAnims();
 }
 
@@ -323,7 +326,7 @@ void SEQFile::waitFrame() {
 void SEQFile::handleFrameEvent() {
 }
 
-void SEQFile::handleInput(int16 key, int16 mouseX, int16 mouseY, MouseButtons mouseButtons) {
+void SEQFile::handleInput(int16 key, int16, int16, MouseButtons mouseButtons) {
 	if (key != 0 || mouseButtons != kMouseButtonsNone)
 		abortPlay();
 }

@@ -121,18 +121,20 @@ void OnceUpon::handleAnimalNames() {
 	const MenuButton *buttons = abra ? kAbracadabraAnimalButtons : kBabaYagaAnimalButtons;
 	const char *const *names = abra ? kAbracadabraAnimalNames : kBabaYagaAnimalNames;
 	beginMenuInput();
+	if (_pendingRestore)
+		return;
 	fadeOut();
 	clearScreen();
 	const bool cursorVisible = isCursorVisible();
 	addCursor();
 	setGameCursor();
 
-	while (!_vm->shouldQuit()) {
+	while (!_pendingRestore && !_vm->shouldQuit()) {
 		anSetupChooser();
 		int hover = -1, selected = -1;
 		showCursor();
 		fadeIn();
-		if (_vm->shouldQuit())
+		if (_pendingRestore || _vm->shouldQuit())
 			break;
 #ifdef USE_TTS
 		publishMenuNarration();
@@ -164,13 +166,13 @@ void OnceUpon::handleAnimalNames() {
 				break;
 			}
 		}
-		if (selected < 0 || _vm->shouldQuit())
+		if (selected < 0 || _pendingRestore || _vm->shouldQuit())
 			break;
 
 		anSetupNames(buttons[selected]);
 		showCursor();
 		fadeIn();
-		if (_vm->shouldQuit())
+		if (_pendingRestore || _vm->shouldQuit())
 			break;
 #ifdef USE_TTS
 		publishMenuNarration();
@@ -190,14 +192,14 @@ void OnceUpon::handleAnimalNames() {
 			const int language = checkButton(kLanguageButtons, ARRAYSIZE(kLanguageButtons), x, y);
 			if (language >= 0)
 				anPlayAnimalName(names[selected], language);
-			if (_vm->shouldQuit() || checkButton(&kAnimalNamesBack, 1, x, y) >= 0)
+			if (_pendingRestore || _vm->shouldQuit() || checkButton(&kAnimalNamesBack, 1, x, y) >= 0)
 				break;
 		}
 	}
 #ifdef USE_TTS
 	cancelNarration();
 #endif
-	if (!_vm->shouldQuit())
+	if (!_pendingRestore && !_vm->shouldQuit())
 		fadeOut();
 	if (!cursorVisible)
 		hideCursor();
@@ -214,7 +216,6 @@ void OnceUpon::anSetupChooser() {
 
 	_vm->_video->drawPackedSprite("dico.cmp", *_vm->_draw->_backSurface);
 
-	// Draw the back button
 	Surface menu(320, 34, 1);
 	_vm->_video->drawPackedSprite("icon.cmp", menu);
 	drawButton(menu, kAnimalNamesBack);
@@ -245,21 +246,17 @@ void OnceUpon::anSetupNames(const MenuButton &animal) {
 	_vm->_draw->_backSurface->blit(background);
 	_vm->_draw->_backSurface->fillRect(19, 19, 302, 186, 15);
 
-	// Draw the back button
 	Surface menu(320, 34, 1);
 	_vm->_video->drawPackedSprite("icon.cmp", menu);
 	drawButton(menu, kAnimalNamesBack);
 
-	// Draw the animal
 	drawButton(background, animal);
 
-	// Draw the language buttons
 	Surface elements(320, 91, 1);
 	_vm->_video->drawPackedSprite("elemenu.cmp", elements);
 	for (uint i = 0; i < ARRAYSIZE(kLanguageButtons); ++i)
 		drawButton(elements, kLanguageButtons[i]);
 
-	// Draw the language names
 	struct LanguageLabel {
 		const char *text;
 		int16 x, y;
@@ -292,27 +289,21 @@ void OnceUpon::anPlayAnimalName(const Common::String &animal, uint language) {
 #ifdef USE_TTS
 	cancelNarration();
 #endif
-	// Sound file to play
 	Common::String soundFile = animal + "_" + kLanguageSuffixLong[language] + ".snd";
 
-	// Get the name of the animal
 	TXTFile *names = loadTXT(animal + ".anm", TXTFile::kFormatString);
 	Common::String name = names->getLines()[language].text;
 	delete names;
 
-	// It should be centered on the screen
 	const int nameX = 160 - (name.size() * _plettre->getCharWidth()) / 2;
 
-	// Backup the screen surface
 	Surface backup(162, 23, 1);
 	backup.blit(*_vm->_draw->_backSurface, 78, 123, 239, 145, 0, 0);
 
-	// Draw the name border
 	Surface nameBorder(162, 23, 1);
 	_vm->_video->drawPackedSprite("mot.cmp", nameBorder);
 	_vm->_draw->_backSurface->blit(nameBorder, 0, 0, 161, 22, 78, 123);
 
-	// Print the animal name
 	_plettre->drawString(name, nameX, 129, 10, 0, true, *_vm->_draw->_backSurface);
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 78, 123, 239, 145);
 
@@ -321,8 +312,10 @@ void OnceUpon::anPlayAnimalName(const Common::String &animal, uint language) {
 	if (_vm->_sound->sampleLoad(&sound, SOUND_SND, soundFile.c_str())) {
 		_vm->_sound->blasterPlay(&sound, 0, 0);
 		_vm->_util->forceMouseUp();
-		while (!_vm->shouldQuit() && _vm->_sound->blasterPlayingSound()) {
+		while (!_vm->shouldQuit() && !_pendingRestore && _vm->_sound->blasterPlayingSound()) {
 			endFrame();
+			if (_pendingRestore)
+				break;
 			int16 x, y;
 			MouseButtons buttons;
 			if (checkMenuInput(x, y, buttons) || buttons != kMouseButtonsNone)
@@ -332,8 +325,9 @@ void OnceUpon::anPlayAnimalName(const Common::String &animal, uint language) {
 		// The mixer borrows this stack descriptor; release only this cue.
 		_vm->_sound->blasterStop(0, &sound);
 	}
+	if (_pendingRestore)
+		return;
 
-	// Restore the screen
 	_vm->_draw->_backSurface->blit(backup, 0, 0, 161, 22, 78, 123);
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 78, 123, 239, 145);
 }

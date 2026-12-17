@@ -64,6 +64,12 @@ void RuntimeClock::resume() {
 		--_pauseDepth;
 }
 
+void RuntimeClock::restart() {
+	_time = 0;
+	_lastWall = g_system->getMillis();
+	_speed = MAX<int16>(1, _vm->_global->_speedFactor);
+}
+
 } // End of namespace OnceUpon
 
 } // End of namespace Gob

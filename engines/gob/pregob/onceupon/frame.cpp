@@ -41,19 +41,23 @@ namespace Gob {
 namespace OnceUpon {
 
 bool OnceUpon::endFrame() {
+	if (_pendingRestore)
+		return false;
 	_vm->_draw->blitInvalidated();
+	_yield = kInputYield;
 	publishPreparedPage();
 	const bool waited = waitFrame();
-	if (waited)
+	if (waited && !_pendingRestore)
 		_vm->_util->processInput();
-	if (!waited)
+	_yield = kNotYielded;
+	if (!waited || _pendingRestore)
 		return false;
 #ifdef USE_TTS
 	publishCaptionNarration();
 	publishMenuNarration();
 	_narration.update(g_system->getMillis());
 #endif
-	return !_vm->shouldQuit();
+	return !_pendingRestore && !_vm->shouldQuit();
 }
 
 void OnceUpon::pauseGameplay() {
@@ -74,6 +78,8 @@ void OnceUpon::restartFrameTimer() {
 }
 
 bool OnceUpon::waitFrame() {
+	if (_pendingRestore)
+		return false;
 	// Menus share the pacing order but use wall milliseconds while gameplay is
 	// frozen. A nested engine pause cannot shift either scene deadline twice.
 	const bool menu = _clock.paused();
@@ -82,6 +88,8 @@ bool OnceUpon::waitFrame() {
 	const int32 elapsed = current - started;
 	if (elapsed > 1000 || elapsed < 0) {
 		_vm->_video->retrace();
+		if (_pendingRestore)
+			return false;
 		started = menu ? g_system->getMillis() : _clock.now();
 		return true;
 	}
@@ -93,6 +101,8 @@ bool OnceUpon::waitFrame() {
 			g_system->delayMillis(MAX<int32>(1, MIN<int32>(remaining, 10) / speed));
 		}
 		_vm->_util->processInput();
+		if (_pendingRestore)
+			return false;
 		if (_actionCursorANI && !menu) {
 			int16 x = 0, y = 0;
 			_vm->_util->getMouseState(&x, &y, nullptr);
@@ -101,9 +111,13 @@ bool OnceUpon::waitFrame() {
 			if (x != boundedX || y != boundedY) {
 				_vm->_util->setMousePos(boundedX, boundedY);
 				_vm->_util->processInput();
+				if (_pendingRestore)
+					return false;
 			}
 		}
 		_vm->_video->retrace();
+		if (_pendingRestore)
+			return false;
 		current = menu ? g_system->getMillis() : _clock.now();
 		remaining = interval - (int32)(current - started);
 	} while (remaining > 0);

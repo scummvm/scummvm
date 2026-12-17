@@ -158,7 +158,6 @@ bool OnceUpon::doCopyProtection() {
 	fadeOut();
 	_palette.selectTarget(_palette.copyProtectionPalette(), kPaletteSize);
 
-	// Load the copy protection sprites
 	Surface sprites[2] = {Surface(320, 200, 1), Surface(320, 135, 1)};
 
 	_vm->_video->drawPackedSprite("grille1.cmp", sprites[0]);
@@ -167,14 +166,13 @@ bool OnceUpon::doCopyProtection() {
 	ANIFile ani(_vm, "grille.ani", 320);
 	ANIObject clown(ani);
 
-	// Set the copy protection cursor
 	setCursor(sprites[1], 5, 110, 20, 134, 3, 0);
 
 	const int16 oldFrameRate = _vm->_util->getFrameRate();
 	setFrameRate(12);
 
 	bool hasCorrect = false;
-	for (uint attempt = 0; attempt < 2 && !_vm->shouldQuit(); ++attempt) {
+	for (uint attempt = 0; attempt < 2 && !_vm->shouldQuit() && !_pendingRestore; ++attempt) {
 		clearAnim(clown);
 		const int8 answer = cpSetup(kCopyProtectionColors, shapes, obfuscate, sprites);
 		setAnim(clown, kClownAnimations[kClownAnimationStand]);
@@ -206,10 +204,10 @@ bool OnceUpon::doCopyProtection() {
 			if (clown.isVisible())
 				checkInput(x, y, buttons);
 		}
-		if (_vm->shouldQuit())
+		if (_pendingRestore || _vm->shouldQuit())
 			break;
 		waitInputDelay(1000);
-		if (_vm->shouldQuit())
+		if (_pendingRestore || _vm->shouldQuit())
 			break;
 		checkInput(x, y, buttons);
 		if (hasCorrect)
@@ -221,6 +219,10 @@ bool OnceUpon::doCopyProtection() {
 #endif
 	setFrameRate(oldFrameRate);
 
+	if (_pendingRestore) {
+		hideCursor();
+		return true;
+	}
 	fadeOut();
 	hideCursor();
 	clearScreen();
@@ -229,7 +231,7 @@ bool OnceUpon::doCopyProtection() {
 		cpWrong();
 
 	// The story driver adopts a load requested on either protection screen.
-	return hasCorrect;
+	return hasCorrect || _pendingRestore;
 }
 
 int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const uint8 obfuscate[4],
@@ -237,7 +239,6 @@ int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const 
 	fadeOut();
 	hideCursor();
 
-	// Get a random animal and animal color
 	int8 animalColor = _vm->_util->getRandom(7);
 	while (_vm->getPlatform() == Common::kPlatformDOS &&
 			(colors[animalColor] == 1 || colors[animalColor] == 7 || colors[animalColor] == 11))
@@ -249,7 +250,6 @@ int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const 
 	if (animal < 4)
 		animal = obfuscate[animal];
 
-	// Get the position of the animal sprite
 	int16 animalLeft = (animal % 4) * 80;
 	int16 animalTop  = (animal / 4) * 50;
 
@@ -262,7 +262,6 @@ int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const 
 	int16 animalRight  = animalLeft + 80 - 1;
 	int16 animalBottom = animalTop  + 50 - 1;
 
-	// Fill with the animal color
 	_vm->_draw->_backSurface->fill(colors[animalColor]);
 
 	// The printed help rows form one TTS instruction. Publish it once
@@ -296,7 +295,6 @@ int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const 
 	_vm->_draw->_backSurface->fillRect(120, 63, 199, 112, colors[animalColor]);
 	_vm->_draw->_backSurface->blit(sprites[sprite], animalLeft, animalTop, animalRight, animalBottom, 120, 63, 0);
 
-	// Draw the shapes
 	for (uint i = 0; i < kCopyProtectionShapeCount; i++) {
 		const int16 * const coords = kCopyProtectionShapeCoords[i];
 
@@ -309,7 +307,7 @@ int8 OnceUpon::cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20], const 
 }
 
 void OnceUpon::cpWrong() {
-	if (_vm->shouldQuit())
+	if (_pendingRestore || _vm->shouldQuit())
 		return;
 
 	// Speak the centered failure message once the caption is visible.
@@ -330,12 +328,12 @@ void OnceUpon::cpWrong() {
 
 	do {
 		endFrame();
-	} while (!_vm->shouldQuit() && !hasInput());
+	} while (!_pendingRestore && !_vm->shouldQuit() && !hasInput());
 
 #ifdef USE_TTS
 	cancelNarration();
 #endif
-	if (_vm->shouldQuit())
+	if (_pendingRestore || _vm->shouldQuit())
 		return;
 
 	fadeOut();

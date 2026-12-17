@@ -68,6 +68,11 @@ public:
 	bool isAborted() const { return _abortPlay; }
 	void resumePlay() { _abortPlay = false; }
 
+	/** Yield after the current publication without repeating its effects. */
+	void suspendPlay() { _suspended = true; }
+	bool isSuspended() const { return _suspended; }
+	bool hasPublishedFrame() const { return _framePublished; }
+
 
 protected:
 	GobEngine *_vm;
@@ -103,7 +108,6 @@ private:
 
 	/** A key for playing an object animation. */
 	struct AnimationKey {
-
 		uint16 frame; ///< Frame the change is to happen.
 
 		const ANIFile *ani; ///< The ANI to use.
@@ -136,6 +140,7 @@ private:
 	int16 _authoredFrameRate;
 	int16 _savedFrameRate;
 	bool _playing;
+	bool _framePublished, _suspended;
 	// Consumed keys stay consumed across frame-word wraparound.
 	uint _nextBackgroundKey;
 	uint _nextAnimationKey[kObjectCount];
@@ -164,7 +169,6 @@ private:
 
 	void clearAnims(); ///< Remove all animation frames.
 	void drawAnims();  ///< Draw the animation frames.
-
 };
 
 } // End of namespace Gob

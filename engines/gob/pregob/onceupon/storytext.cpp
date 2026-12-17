@@ -281,7 +281,7 @@ void StoryText::drawPage() {
 	_game._page.prepare(ReadingPage::kReadingAny);
 	vm->_draw->forceBlit();
 	_game.fadeIn();
-	if (vm->shouldQuit())
+	if (_game._pendingRestore || vm->shouldQuit())
 		return;
 	_waitStart = _game._clock.now();
 	_waitDuration = storyPageDuration(drawnText);
@@ -304,6 +304,8 @@ Section::Outcome StoryText::step() {
 	if (_phase == kPhaseDelay) {
 		_game.readPagePresses();
 		if (_game._clock.now() - _waitStart >= 500) {
+			if (_game._pendingRestore)
+				return kSectionRestore;
 			_phase = kPhaseWait;
 		} else {
 #ifdef USE_TTS

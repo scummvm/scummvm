@@ -36,6 +36,7 @@
 #include "gob/pregob/pregob.h"
 #include "gob/sound/sounddesc.h"
 
+#include "gob/pregob/onceupon/checkpoint.h"
 #include "gob/pregob/onceupon/input.h"
 #include "gob/pregob/onceupon/palette.h"
 #include "gob/pregob/onceupon/reading.h"
@@ -79,6 +80,10 @@ public:
 	void handleFocusLost() override;
 	bool handleKeyEvent(const Common::Event &event) override;
 	void pauseChanged(bool paused, uint32 duration) override;
+	bool canSaveGameState(Common::U32String *msg = nullptr) const override;
+	bool canLoadGameState(Common::U32String *msg = nullptr) const override;
+	Common::Error saveGameStream(Common::WriteStream &stream, bool isAutosave = false) const override;
+	Common::Error loadGameStream(Common::SeekableReadStream &stream) override;
 
 private:
 	struct MenuButton {
@@ -217,8 +222,13 @@ private:
 	void openPreparedPage();
 	void publishPreparedPage();
 
+	enum YieldPoint { kNotYielded, kInputYield, kMovieYield };
+	YieldPoint _yield;
 	enum IntroStage { kIntroLoading, kIntroQuote, kIntroTitle, kIntroGameTitle, kIntroReady, kIntroDone };
 	IntroStage _introStage;
+	Checkpoint _checkpoint;
+	Common::ScopedPtr<Checkpoint> _pendingRestore;
+	bool _initialized;
 	SoundDesc _commonSounds[kSoundCount];
 	void playSample(SoundDesc &sample, int16 repeats);
 	void replaceSample(SoundDesc &sample, int16 repeats);
@@ -249,14 +259,18 @@ private:
 	void narrateText(const Common::String &text);
 #endif
 	void resetProgress();
+	void captureChapterCheckpoint();
+	void captureRoomCheckpoint(uint room, uint energy);
+	void commitRestore();
 	void beginScene(SceneKind kind);
 	void beginMovie(SEQFile &movie);
 	void endMovie(SEQFile &movie);
 	void finishScene();
 	void beginStorySection();
 	SectionOutcome stepScene();
-	void leaveScene();
+	void leaveScene(SectionOutcome outcome);
 	void completeScene(SectionOutcome outcome);
+	bool atSaveBoundary() const;
 #ifdef USE_TTS
 	void cancelNarration();
 	void publishCaptionNarration();
@@ -355,7 +369,7 @@ private:
 	void drawScore(uint8 color = 10);
 	void drawScore(Surface &dest, int32 score, uint8 color = 10) const;
 	void changeScore(int16 amount);
-	void beginForest(uint variant);
+	void beginForest(uint variant, uint room = 0, uint energy = 180);
 	Surface *captureSceneTextBackground(const Surface &source) const;
 	bool drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, bool terminal = false);
 	struct EncounterSpec {
