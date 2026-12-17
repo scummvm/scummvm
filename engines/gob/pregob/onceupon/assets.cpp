@@ -30,6 +30,7 @@
 
 #include "gob/anifile.h"
 #include "gob/dataio.h"
+#include "gob/decfile.h"
 #include "gob/gob.h"
 #include "gob/sound/sound.h"
 #include "gob/surface.h"
@@ -92,6 +93,22 @@ Assets::Animation Assets::characterAnimation(byte hair, byte jacket, byte trouse
 	colors.replace(9, trousers);
 	ANIFile source(_vm, "ba.ani", 320, 1);
 	return Animation(source.cloneRecolored(colors.colors));
+}
+
+Assets::Terrain Assets::forestTerrain(const Common::String &name) {
+	DECFile *decoded = new DECFile(_vm, name, 320, 200, 1);
+	if (_vm->getPlatform() == Common::kPlatformAmiga &&
+			_vm->getGameType() == kGameTypeAbracadabra && name.equalsIgnoreCase("foret1.dec")) {
+		decoded->setPartX(2, 9, 320);
+		decoded->setPartX(4, 15, 320);
+	}
+	return Terrain(decoded);
+}
+
+Assets::Image Assets::forestEnergyIcons(const Surface &atlas) {
+	Surface *icons = new Surface(7, 15, 1);
+	icons->blit(atlas, 16, 0, 22, 14, 0, 0);
+	return Image(icons);
 }
 
 void Assets::drawFramedBackground(Surface &dest, bool ending) {

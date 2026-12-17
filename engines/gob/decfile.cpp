@@ -191,6 +191,13 @@ void DECFile::drawBackdrop(Surface &dest, int16 x, int16 y) const {
 	_backdrop->draw(dest, 0, x, y);
 }
 
+bool DECFile::setPartX(uint16 scene, uint16 part, int16 x) {
+	if (scene >= _scenes.size() || part >= _scenes[scene].size())
+		return false;
+	_scenes[scene][part].x = x;
+	return true;
+}
+
 void DECFile::drawForeground(Surface &dest, uint16 scene, const Common::Rect &area, int16 depth) const {
 	if (scene >= _scenes.size() || area.isEmpty())
 		return;

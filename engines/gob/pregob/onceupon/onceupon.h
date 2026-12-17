@@ -56,6 +56,7 @@ class Assets;
 class CharacterCreation;
 class DwellingSearch;
 class Ending;
+class Forest;
 class HouseChoice;
 class Parents;
 class StoryText;
@@ -103,6 +104,7 @@ private:
 	void runStory();
 
 	friend class DwellingSearch;
+	friend class Forest;
 	friend class StoryText;
 	friend class Ending;
 	friend class HouseChoice;
@@ -331,11 +333,9 @@ private:
 	void drawScore(uint8 color = 10);
 	void drawScore(Surface &dest, int32 score, uint8 color = 10) const;
 	void changeScore(int16 amount);
-	bool sectionForest0();
-	bool sectionForest1();
-	bool sectionForest2();
+	void beginForest(uint variant);
 	Surface *captureSceneTextBackground(const Surface &source) const;
-	bool drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart);
+	bool drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, bool terminal = false);
 	bool sectionEvilCastle();
 	bool sectionBossFight();
 	SectionOutcome playEnding();
