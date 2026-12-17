@@ -408,6 +408,7 @@ MODULE_OBJS = \
 	luntik/luntik1/sc11.o \
 	luntik/luntik1/sc12.o \
 	luntik/luntik1/sc21.o \
+	luntik/luntik1/sc22.o \
 	luntik/luntik1/sc31.o \
 	luntik/luntik1/sc32.o \
 	luntik/luntik1/sc41.o \
