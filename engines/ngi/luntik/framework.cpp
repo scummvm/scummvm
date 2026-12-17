@@ -191,7 +191,7 @@ bool HudBar::init(Scene *scene) {
 
 	if (ani) {
 		_ani = new AniObject(ani);
-		scene->addAni(_ani, true);
+		scene->addStaticAni(_ani, true);
 	}
 
 	applyFrame();
@@ -230,8 +230,8 @@ void HudBar::hide() {
 
 	Movement *movement = _ani->currMovement();
 
-	if (movement && movement->_nextStatic)
-		_ani->setStatic(movement->_nextStatic->_id & 0xFFFF);
+	if (movement && movement->_prevStatic)
+		_ani->setStatic(movement->_prevStatic->_id & 0xFFFF);
 
 	_ani->hide();
 }
@@ -292,7 +292,7 @@ bool UiSprite::init(Scene *scene) {
 			// guard: the original copies the ani of the common scene without a test
 			if (source) {
 				_ani = new AniObject(source);
-				scene->addAni(_ani, true);
+				scene->addStaticAni(_ani, true);
 
 				Movement *movement = _ani->getMovementByIndex(1);
 
