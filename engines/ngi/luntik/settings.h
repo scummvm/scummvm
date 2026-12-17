@@ -55,7 +55,7 @@ void settings_loadLevelFlags();
 void settings_saveLevelFlags();
 void settings_reloadLevelFlags();
 
-// musSetVolume (408B30): a1 is kept, the channels get 2 * a1 of 100
+// musSetVolume (408B30): a1 is kept, the channels get 2 * a1 (Squall rejects above 100)
 bool musSetVolume(int volume);
 // musGetVolume (408B70)
 int musGetVolume();

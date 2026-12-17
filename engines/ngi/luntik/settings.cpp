@@ -34,9 +34,36 @@ uint32 g_levelFlags = 0;
 int g_currentPlayer = 0;
 int g_musicVolume = 0;
 
-// musSetVolume (408B30): Squall takes 0 to 100, the mixer 0 to 255
+// SQUALL_Channel_SetVolume 10005570, table filled in SQUALL_Init 10003280: 0..100 to the mixer
+static int squallVolumeToMixer(int volume) {
+	static int table[101];
+	static bool filled = false;
+
+	if (!filled) {
+		table[0] = 0;
+
+		for (int i = 1; i < 100; i++) {
+			// the table of Squall is in hundredths of dB (DirectSound), the mixer wants an amplitude
+			const int hundredthsDb = static_cast<int>(log10(i * 0.0089999996 + 0.1) * 10000);
+
+			table[i] = static_cast<int>(255 * pow(10.0, hundredthsDb / 2000.0) + 0.5);
+		}
+
+		table[100] = 255;
+		filled = true;
+	}
+
+	return table[volume];
+}
+
+// musSetVolume (408B30): a1 is kept, Squall gets 2 * a1 and rejects more than 100 (nothing changes)
 bool musSetVolume(int volume) {
-	if (!Popovich::setMusicVolume(CLIP(2 * volume, 0, 100) * 255 / 100)) {
+	// the original tests only that the music is enabled, the mixer call tells that
+	const int channels = 2 * volume;
+	const int mixer = channels >= 0 && channels <= 100 ? squallVolumeToMixer(channels) : g_ngi->_musicVolume;
+	const bool enabled = Popovich::setMusicVolume(mixer);
+
+	if (!enabled) {
 		debug(1, "musSetVolume: cannot execute, music is disabled");
 		return false;
 	}
