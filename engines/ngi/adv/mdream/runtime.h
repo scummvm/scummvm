@@ -77,6 +77,8 @@ public:
 	int next();
 	/** The entry is used up for good: the refill keeps it used (4390A0 of the exe of 1999) */
 	void markUsed(int index);
+	/** RandomBag_reset (439100) of the exe of 1999: every number is free again */
+	void reset();
 
 private:
 	Common::Array<int> _used;

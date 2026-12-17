@@ -230,6 +230,15 @@ public:
 	void resetScene() override {
 	}
 
+	void releaseSounds(Scene *scene) override {
+	}
+
+	void resetSceneKeepView(int sceneId) override {
+	}
+
+	void randomBagReset(RandomBag *bag) override {
+	}
+
 	void soundRewind(Scene *scene, int kind) override {
 	}
 

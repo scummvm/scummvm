@@ -155,7 +155,7 @@ void Dispatcher::onCarefull(Message *msg) {
 			if (hero->_flags & 8)
 				state |= 0x4000;
 
-			_env->aniMoveToStatic(hero, (uint16)state);
+			moveToStaticChecked(hero, (uint16)state);
 			return;
 		}
 
@@ -228,7 +228,10 @@ void Dispatcher::onMouse(Message *msg) {
 
 	if (_stageWolfStarted) {
 		if (_albumSolvedCount >= albumGamesNeeded() && _chapter != 255 && !_basketApproachWatch) {
-			if (hero->pivotX() > _click.x && _click.x < 1910) {
+			if (czechRules()) {
+				if (mouseBasketGate(msg))
+					return;
+			} else if (hero->pivotX() > _click.x && _click.x < 1910) {
 				AniObject *basket = objectById(188);
 
 				if (!basket || !basket->currMovement() || basket->currMovement()->_id != 210)
@@ -237,7 +240,7 @@ void Dispatcher::onMouse(Message *msg) {
 		}
 	}
 
-	if (_click.x < 200 && msg->_z != 17)
+	if (_click.x < 200 && msg->_z != 17 && !(czechRules() && msg->_z == 21))
 		_click.x = 200;
 
 	if (_heroStateId == 71) {
@@ -248,6 +251,9 @@ void Dispatcher::onMouse(Message *msg) {
 		else if (dx < _ptm50_20.x)
 			_click = Common::Point(hero->pivotX() + _ptm50_20.x, hero->pivotY() + _ptm50_20.y);
 	}
+
+	if (czechRules() && mouseKeyStep(msg))
+		return;
 
 	MessageQueue *walk = _env->makeWalkQueue(_click.x, _click.y);
 
@@ -305,6 +311,9 @@ void Dispatcher::onStartGame(Message *msg) {
 
 		queue->addCommandToEnd(newCommand(115, kCmdMessage, 1006, 0, 0, 0, 0));
 		queueToObject(115, queue);
+
+		if (softDeathOnRaven())
+			_env->timerRearm(_timers.msg3333);
 		break;
 	}
 	case 54:	// STUMP
@@ -321,10 +330,10 @@ void Dispatcher::onStartGame(Message *msg) {
 		if (_click.x - 10 <= hero->pivotX()) {
 			if (hero->_id == 163) {
 				_env->aniSetMessageQueue(hero, nullptr);
-				_env->aniMoveToStatic(hero, (uint16)_heroStateId);
+				moveToStaticChecked(hero, (uint16)_heroStateId);
 			} else if (hero->_id == 2) {
 				_env->aniSetMessageQueue(hero, nullptr);
-				_env->aniMoveToStatic(hero, (uint16)(_heroStateId | 0x4000));
+				moveToStaticChecked(hero, (uint16)(_heroStateId | 0x4000));
 			}
 		} else {
 			MessageQueue *walk = _env->makeWalkQueue(_click.x, _click.y);
@@ -359,12 +368,20 @@ void Dispatcher::onStartGame(Message *msg) {
 		_env->timerSetCount(_timers.carefull, 12);
 		break;
 	case 188:	// BASKET
-		queueToObject(188, copyQueue(202));
+		if (czechRules())
+			_env->queueNext(copyQueue(202));
+		else
+			queueToObject(188, copyQueue(202));
+
 		_basketSwingReady = 1;
 
 		if (_stageBasketDone) {
-			_env->cdQueueTrack(3);
-			postKept(188, 1006);
+			if (czechRules()) {
+				startGameBasketAgain();
+			} else {
+				_env->cdQueueTrack(3);
+				postKept(188, 1006);
+			}
 		} else {
 			queueToObject(216, nullptr);
 			queueToObject(228, nullptr);
@@ -389,6 +406,11 @@ void Dispatcher::onStartGame(Message *msg) {
 		startGameWolf();
 		break;
 	case 340:	// GOAT1
+		if (czechRules()) {
+			startGameGoatCzech();
+			break;
+		}
+
 		_env->cdQueueTrack(14);
 		_inputEnabled = 0;
 		_hero = nullptr;
@@ -437,6 +459,11 @@ void Dispatcher::startGameWolf() {
 
 	if (_followList.empty() || _followList.front()->_id != 255)
 		_followList.push_front(_opponentObject);
+
+	if (czechRules()) {
+		startGameWolfCzech();
+		return;
+	}
 
 	if (hero->_id != 2) {
 		if (hero->_id == 163) {
@@ -980,10 +1007,15 @@ void Dispatcher::onHit(Message *msg) {
 void Dispatcher::endGameVoron() {
 	_inputEnabled = 0;
 
+	if (softDeathOnRaven())
+		_env->timerDisarm(_timers.msg3333);
+
 	MessageQueue *queue = new MessageQueue(555);
 
 	if (_ravenSitEnabled)
 		queue->addCommandToEnd(newCommand(54, kCmdSetAniQueue, 40, 0, 0, 0, 1));
+	else if (czechRules())
+		queue->addCommandToEnd(newCommand(54, kCmdSetAniQueue, 1, 0, 0, 0, 1));
 
 	queue->addCommandToEnd(newCommand(115, kCmdMessage, 1010, 0, 0, 0, 0));
 	registerQueue(queue);
@@ -1055,6 +1087,10 @@ void Dispatcher::endGameWolf(Message *msg) {
 	if (hero->_id == 2) {
 		if (msg->_z) {
 			_chapter = 0;
+
+			if (czechRules())
+				heroPose(31, 24, 27);
+
 			_env->playLoss();
 			_env->cdQueueTrack(11);
 			_env->setPalette(0);
@@ -1072,11 +1108,15 @@ void Dispatcher::endGameWolf(Message *msg) {
 		_opponentObject = nullptr;
 		_mushmanAppearStarted = 0;
 	} else if (hero->_id == 163) {
-		post(0, 1023);
-		queue = copyQueue(593);
-		queue->addCommandToEnd(newCommand(255, kCmdMessage, 1010, 0, 0, 0, 0));
-		_chapter = 0;
-		_env->timerDisarm(_timers.wolfBeat);
+		if (czechRules()) {
+			queue = endGameWolfBear(msg);
+		} else {
+			post(0, 1023);
+			queue = copyQueue(593);
+			queue->addCommandToEnd(newCommand(255, kCmdMessage, 1010, 0, 0, 0, 0));
+			_chapter = 0;
+			_env->timerDisarm(_timers.wolfBeat);
+		}
 	}
 
 	if (wolf)
@@ -1149,6 +1189,9 @@ void Dispatcher::onEndGame(Message *msg) {
 
 		addCommand(queue, 2, newCommand(0, kCmdMessage, 640, 0, 0, 0, 0));
 
+		if (czechRules())
+			queue->addCommandToEnd(newCommand(0, kCmdMessage, 3334, 0, 0, 0, 0));
+
 		if (squirrel) {
 			_env->aniGotoMovementEnd(squirrel);
 			_env->aniSetMessageQueue(squirrel, queue);
@@ -1157,7 +1200,8 @@ void Dispatcher::onEndGame(Message *msg) {
 		}
 
 		if (_stageWolfStarted) {
-			_basketStartBlocked = 1;
+			if (!czechRules())
+				_basketStartBlocked = 1;
 
 			AniObject *pot = objectById(305);
 
@@ -1174,6 +1218,12 @@ void Dispatcher::onEndGame(Message *msg) {
 		endGameWolf(msg);
 		break;
 	case 340:	// GOAT1
+		if (czechRules()) {
+			endGameGoatCzech();
+			_chapter = 0;
+			return;
+		}
+
 		_hoverObject = nullptr;
 		_env->selectScene(1);
 		_hero = objectById(2);
@@ -1489,7 +1539,8 @@ void Dispatcher::onBeat(Message *msg) {
 
 // MSG_END_END_GAME (426EC7)
 void Dispatcher::onEndEndGame(Message *msg) {
-	_inputEnabled = 1;
+	if (!czechRules() || msg->_parentId != 255 || !_hero || _hero->_id != 163)
+		_inputEnabled = 1;
 
 	switch (msg->_parentId) {
 	case 54:	// STUMP
@@ -1557,6 +1608,9 @@ void Dispatcher::onStartMove(Message *msg) {
 	if (move->_flipFlag && ((move->_currMovement && scene()->_x > 0) || (!move->_currMovement && scene()->_x < 0)))
 		scene()->_x = 0;
 
+	if (squirrelCallOnStop())
+		return;
+
 	if (!_potJumpDone)
 		return;
 
@@ -1598,7 +1652,7 @@ void Dispatcher::stopMoveHero(int z) {
 			queueToObject(54, copyQueue(617));
 	} else if (z == 72) {
 		afterHit = true;
-	} else if (z < 73 || z > 74 || _heroStateId != 11) {
+	} else if (czechRules() || z < 73 || z > 74 || _heroStateId != 11) {
 		_stickLatch = 1;
 	}
 
@@ -1624,6 +1678,9 @@ void Dispatcher::stopMoveHero(int z) {
 		return;
 	}
 
+	if (startsBasketOnStop() && (nextId == 11 || nextId == 16395))
+		stopMoveStartBasket(_hero);
+
 	if (nextId != 31 && nextId != 16415) {
 		_env->timerDisarm(_timers.carefull);
 		_env->timerDisarm(_timers.stick);
@@ -1643,11 +1700,22 @@ void Dispatcher::stopMoveHero(int z) {
 	if (_hero->pivotX() <= 2000)
 		return;
 
+	if (czechRules() && !_wolfBeatAllowed)
+		return;
+
 	sendOwned(new Message(255, 1009, 0, 0, 0, 1, 0, 0, 0));
+
+	if (czechRules())
+		_inputEnabled = 1;
 }
 
 // MSG_STOP_MOVE of the basket (4275B2)
 void Dispatcher::stopMoveBasket() {
+	if (czechRules()) {
+		stopMoveBasketCzech();
+		return;
+	}
+
 	if (!_basketEndArmed)
 		return;
 
@@ -1709,7 +1777,7 @@ void Dispatcher::onStopMove(Message *msg) {
 			break;
 		}
 
-		if (_chapter != 115)
+		if (czechRules() || _chapter != 115)
 			break;
 
 		{
@@ -1726,12 +1794,19 @@ void Dispatcher::onStopMove(Message *msg) {
 
 		if (z == 301 && bear)
 			bear->_shadowsOn = 1;
+		else if (czechRules() && z == 317)
+			_env->cdPlayTrack(7);
 		break;
 	}
 	case 188:	// BASKET
 		stopMoveBasket();
 		break;
 	case 216: {	// SQUIRREL_1
+		if (squirrelCallOnStop()) {
+			stopMoveSquirrelCzech();
+			break;
+		}
+
 		AniObject *squirrel = objectById(228);
 
 		if (!_squirrelCallPending || (squirrel && (squirrel->_flags & 4)))
@@ -1741,6 +1816,12 @@ void Dispatcher::onStopMove(Message *msg) {
 		sendOwned(new Message(0, 2910, 0, 0, 0, 1, 0, 0, 0));
 		break;
 	}
+	case 255:	// WOLF
+		if (czechRules() && z == 120 && ++_wolfAttackCount >= 4) {
+			_wolfAttackWatch = 1;
+			_wolfChasesBear = 1;
+		}
+		break;
 	default:
 		break;
 	}
@@ -1884,7 +1965,7 @@ void Dispatcher::onLeft(Message *msg) {
 		} else if (staticsId == 16866) {
 			_env->aniStartMovement(hero, 487, 0, 0, 0);
 		} else if (staticsId == 16395) {
-			_env->aniMoveToStatic(hero, 11);
+			moveToStaticChecked(hero, 11);
 		}
 	}
 

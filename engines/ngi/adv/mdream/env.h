@@ -116,6 +116,10 @@ public:
 	int hitObjectAt(const Common::Point &pos) override;
 
 	// czech_b.cpp: the calls into the game for the start, the end and the moves
+	int aniMoveToStaticQueueId(AniObject *ani, int staticId) override;
+	void releaseSounds(Scene *scene) override;
+	void resetSceneKeepView(int sceneId) override;
+	void randomBagReset(RandomBag *bag) override;
 
 	// czech_c.cpp: the calls into the game for the falls, the clicks and the games
 	void soundRewind(Scene *scene, int kind) override;

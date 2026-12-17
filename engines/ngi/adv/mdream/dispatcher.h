@@ -251,6 +251,14 @@ public:
 	virtual int hitObjectAt(const Common::Point &pos);
 
 	// czech_b.cpp: the calls into the game for the start, the end and the moves
+	/** AniObject_moveToStatic (4322F0): the id of the queue it made, 0 without one */
+	virtual int aniMoveToStaticQueueId(AniObject *ani, int staticId);
+	/** SoundList_releaseAll (439750) of the scene */
+	virtual void releaseSounds(Scene *scene) = 0;
+	/** Scene_reset (42F490) of the scene with the id, the view of the screen stays as it is */
+	virtual void resetSceneKeepView(int sceneId) = 0;
+	/** RandomBag_reset (439100): every number is free again */
+	virtual void randomBagReset(RandomBag *bag) = 0;
 
 	// czech_c.cpp: the calls into the game for the falls, the clicks and the games
 	/** SetCurrentPosition 0 of the buffer of the sound of the kind in the sound list of the scene */
@@ -623,6 +631,28 @@ private:
 	void queueToObject(int id, MessageQueue *queue);
 
 	// czech_b.cpp: the helpers of the exe of 1999 for the start, the end, the moves and the basket
+	/** AniObject_moveToStatic (4322F0): the exe of 1999 drops the empty queue 3333 */
+	void moveToStaticChecked(AniObject *ani, int staticId);
+	/** MSG_MOUSE: the boy with the pot walks by key steps; true when the click is done */
+	bool mouseKeyStep(Message *msg);
+	/** MSG_MOUSE: a click left of the hero is refused while the basket moves */
+	bool mouseBasketGate(Message *msg);
+	/** MSG_START_GAME of the basket at the second visit of the exe of 1999 */
+	void startGameBasketAgain();
+	/** MSG_START_GAME of the wolf of the exe of 1999 */
+	void startGameWolfCzech();
+	/** MSG_START_GAME of the goats of the exe of 1999 */
+	void startGameGoatCzech();
+	/** MSG_STOP_MOVE of the hero: the basket starts when the boy stops beside it */
+	void stopMoveStartBasket(AniObject *hero);
+	/** MSG_END_GAME of the wolf with the bear of the exe of 1999 */
+	MessageQueue *endGameWolfBear(Message *msg);
+	/** MSG_END_GAME of the goats of the exe of 1999 */
+	void endGameGoatCzech();
+	/** MSG_STOP_MOVE of the basket, the exe of 1999 */
+	void stopMoveBasketCzech();
+	/** MSG_STOP_MOVE of the squirrel, the exe of 1999 */
+	void stopMoveSquirrelCzech();
 
 	// dispatch_c.cpp: kinds from 1027, the mouse and the menu
 	/** The pose change of the hero: moveToStaticChain(chain), then moveToStatic(target) */
