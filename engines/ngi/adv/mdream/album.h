@@ -127,6 +127,8 @@ public:
 
 	/** The scroll of the strip when the cursor is at the top or the bottom */
 	void scrollFilm(const Common::Point &pos);
+	/** Scene_draw, the overlay and vrtFlush */
+	void redraw();
 	/** msg_dispatch of the message of the kind */
 	void dispatchKind(int kind);
 	/** GetCursorPos */
@@ -220,6 +222,44 @@ private:
 	uint16 _pictureId;
 	/** +72: the movement of the order of the player */
 	Movement *_largeMovement;
+};
+
+/** AlbumPuzzle15 (vtable 447178): the tiles slide into the empty place */
+class AlbumPuzzle15 : public AlbumGame {
+public:
+	/** AlbumPuzzle15_ctor (406220) */
+	AlbumPuzzle15(Dispatcher *dispatcher, int index, int side);
+	/** AlbumPuzzle15_dtor (406390) */
+	~AlbumPuzzle15() override;
+
+	bool mouseUp(const Common::Point &pos) override;
+	bool mouseDown(const Common::Point &pos) override;
+	bool mouseMove(const Common::Point &pos) override;
+	bool isSolved() override;
+	bool showResult() override;
+	/** AlbumPuzzle15_shuffle (406410) */
+	void setup() override;
+
+private:
+	/** Every tile is where it belongs; the tiles that a result hid come back first */
+	bool tilesHome();
+	/** The x of the hidden tiles is shifted by dword_4510F8 (the picture hides, plays, shows) */
+	void moveTiles(int dx);
+	/** The tile at the top left of the picture */
+	AlbumPiece *firstTile() const;
+
+	/** +68: the tiles on a side */
+	int _side;
+	/** +72, +76: the size of a tile and one more */
+	int _tileWidth;
+	int _tileHeight;
+	/** +80: the empty place */
+	PictureObject *_blank;
+	/** +84: the shuffle is over */
+	bool _ready;
+	/** dword_451190, dword_451194 */
+	int _lastBlankX;
+	int _lastBlankY;
 };
 
 /** Movement_ctorFromPhases (411640): the phases in the order of the numbers (-1: first static) */

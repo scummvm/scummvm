@@ -423,6 +423,12 @@ void AlbumScreen::modalFrame(AniObject *shadowObject) {
 		g_system->delayMillis(rest);
 }
 
+void AlbumScreen::redraw() {
+	g_ngi->_currentScene->draw();
+	render();
+	g_ngi->presentRect(0, 0, kScreenWidth, kScreenHeight);
+}
+
 // AlbumScreen_update (403AA0)
 void AlbumScreen::render() {
 	_film->draw();
