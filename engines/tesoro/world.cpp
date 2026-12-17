@@ -130,7 +130,7 @@ private:
 		const byte *fernanState = stateOf(kPantano, "FERNAN", 1);
 		if (fernan && fernanState && fernanState[0] == 0 && justino && justino[0] == 2)
 			fernan->setActive(true);
-		return 1;
+		return kUpdateDone;
 	}
 	/** The ship's deck events: music changes and the mutiny scene. */
 	int deckEvents(int result) {
@@ -146,7 +146,7 @@ private:
 			_world.startScriptInJimLevel("FANMOTIN", "main", &_variables);
 			_world._jimStep = step + 1;
 			_world._jimPhase = 1;
-			return 3;
+			return kUpdateEndFrame;
 		}
 		if (step == 0) {
 			// The fisherman is told the story has not begun: state 2 becomes 3.
@@ -154,7 +154,7 @@ private:
 			if (fisherman && !fisherman->stateBlob().empty() && fisherman->stateBlob()[0] == 2)
 				fisherman->stateBlob()[0] = 3;
 		}
-		return 1;
+		return kUpdateDone;
 	}
 
 	World &_world;
@@ -748,7 +748,7 @@ int World::interactiveUpdate(Jim &jim) {
 		_jimClickAnswered = false;
 	}
 	jim.updateBounds(now());
-	return 1;
+	return kUpdateDone;
 }
 
 void World::playMusicTrack(byte track) {
@@ -831,7 +831,7 @@ int World::startScriptInLevel(int index, const char *block, const char *label, b
 }
 
 int World::startScriptAt(Level *where, const char *block, const char *label, byte *variables) {
-	return _scripts ? _scripts->start(where, block, label, variables) : 0;
+	return _scripts ? _scripts->start(where, block, label, variables) : kUpdateNone;
 }
 void World::resetRenderQueue() { _engine.display().startFrame(); }
 
@@ -858,7 +858,7 @@ Common::SeekableReadStream &World::archiveStream() { return *_engine.archive().s
 int World::useItemOnInterface() {
 	// Item 37 is forwarded to the bucket in the interface, which is used with the "no item" value.
 	Object *bucket = findObject(-1, "ICUBOMAR");
-	return bucket ? static_cast<InteractiveObject *>(bucket)->useItem(0xff) : 0;
+	return bucket ? static_cast<InteractiveObject *>(bucket)->useItem(0xff) : kUpdateNone;
 }
 
 bool World::hasWalkArea() {
@@ -888,7 +888,7 @@ int World::jimClicked(int verb) {
 		jimStopTalking();
 	jimFace(jimFacing());
 	jimRunVerb();
-	return 1;
+	return kUpdateDone;
 }
 
 int World::jimRunVerb() {
@@ -899,16 +899,16 @@ int World::jimRunVerb() {
 	// Verbs 0, 5 and 6 have no default answer for him; the others answer in their usual words.
 	static const char *const kDefaults[5] = { nullptr, "OBJ125T03", "OBJ096T07", "OBJ106T05", "OBJ106T05" };
 	if (_jimVerb < 0 || _jimVerb > 4)
-		return 0;
+		return kUpdateNone;
 	_jimClickAnswered = true;
 	const SpeechTable::Line *line = kDefaults[_jimVerb] ? phrase(kDefaults[_jimVerb]) : nullptr;
 	if (!line)
-		return 0;
+		return kUpdateNone;
 	jimSayAnswer(*line);
 	setPointerActive(false);
 	_jimClickPending = true;
 	insertInMainList(jim(), 5);
-	return 3;
+	return kUpdateEndFrame;
 }
 
 bool World::menuKeyPressed() { return (_engine.menuKeyState() & PointerState::kPressed) != 0; }

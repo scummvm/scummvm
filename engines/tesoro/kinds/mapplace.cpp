@@ -54,7 +54,7 @@ void MapPlace::init(const ObjectRecord &record, int16 roomSortOffset, const Comm
 
 int MapPlace::setVerbAndClick(int verb) {
 	if (_destination < 0)
-		return 0;
+		return kUpdateNone;
 
 	if (_destination == kSacredIsland) {
 		Object *canoe = _world->findObject(kCanoaLevel, "CANOA");
@@ -62,7 +62,7 @@ int MapPlace::setVerbAndClick(int verb) {
 			warning("Tesoro: the map place of the sacred island found no canoe");
 		else if (!canoe->stateBlob().empty() && canoe->stateBlob()[0] == 0) {
 			_world->startScript(*this, "FMAPA", "tsagrada", nullptr);
-			return 1;
+			return kUpdateDone;
 		}
 	}
 
@@ -70,13 +70,13 @@ int MapPlace::setVerbAndClick(int verb) {
 	Object *exit = _world->findObject(_destination, "SALIDA");
 	if (!exit) {
 		warning("Tesoro: a map place leads to a level without an exit");
-		return 0;
+		return kUpdateNone;
 	}
 	_world->putJimInLevel(level, exit->approachX(), exit->approachY());
 	_world->jimFace(((exit->facing() - 1) ^ 1) + 1);
 	_world->setHoverText(nullptr);
 	exit->exitArrival();
-	return 3;
+	return kUpdateEndFrame;
 }
 
 } // End of namespace Tesoro

@@ -32,7 +32,7 @@ void NoteObject::init(const ObjectRecord &record, int16 roomSortOffset, const Co
 int NoteObject::verb(int verb) {
 	if (verb == 1 || verb == 3) {
 		_world->startScript(*this, "FNOTALAB", "mirar", reinterpret_cast<byte *>(&_data));
-		return 3;
+		return kUpdateEndFrame;
 	}
 	return InteractiveObject::verb(verb);
 }

@@ -219,7 +219,7 @@ bool TesoroEngine::runFrame() {
 			_cursor->setSurroundings(&_pointer, _level);
 	}
 	// The first pass moves things; the second, unless the first asked to stop, draws the picture.
-	if (_world.mainList().runUpdate() != 3)
+	if (_world.mainList().runUpdate() != kUpdateEndFrame)
 		_world.mainList().runUpdate2();
 
 	// Without a level nothing composes the frame, so the pointer is shown on its own.
@@ -351,7 +351,7 @@ int TesoroEngine::levelSecondStep(Level &level) {
 	// The interface level only draws: the level the player is in composes the frame.
 	if (&level != _interface)
 		presentFrame();
-	return 1;
+	return kUpdateDone;
 }
 
 void TesoroEngine::pauseEngineIntern(bool pause) {

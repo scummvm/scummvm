@@ -46,7 +46,7 @@ public:
 
 	// menu items always take the pointer
 	bool acceptsPointer() override { return true; }
-	int showHoverText() override { return 1; }
+	int showHoverText() override { return kUpdateDone; }
 
 	int update() override;
 	int setVerbAndClick(int verb) override;

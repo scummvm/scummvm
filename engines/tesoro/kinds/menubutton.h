@@ -38,7 +38,7 @@ public:
 	void init(const ObjectRecord &record, int16 roomSortOffset, const Common::Array<AnimPlayer> &levelPlayers, int32 now, World &world);
 
 	bool acceptsPointer() override;
-	int showHoverText() override { return 1; }
+	int showHoverText() override { return kUpdateDone; }
 	int clearHoverText() override;
 	int setVerbAndClick(int verb) override;
 

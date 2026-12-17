@@ -77,7 +77,7 @@ int InteractiveObject::update() {
 		_answered = false;
 	}
 	updateBounds(_world->now());
-	return 1;
+	return kUpdateDone;
 }
 
 int InteractiveObject::arrived() {
@@ -91,7 +91,7 @@ int InteractiveObject::arrived() {
 int InteractiveObject::setVerbAndClick(int verb) {
 	_verb = verb;
 	onClick();
-	return 1;
+	return kUpdateDone;
 }
 
 /**
@@ -119,12 +119,12 @@ int InteractiveObject::showHoverText() {
 		nameFromKey(_nameKey, name);
 		_world->setHoverText(name);
 	}
-	return 1;
+	return kUpdateDone;
 }
 
 int InteractiveObject::clearHoverText() {
 	_world->setHoverText(nullptr);
-	return 1;
+	return kUpdateDone;
 }
 
 int InteractiveObject::answer(const SpeechTable::Line *line) {
@@ -132,7 +132,7 @@ int InteractiveObject::answer(const SpeechTable::Line *line) {
 	_world->setPointerActive(false);
 	_pending = true;
 	_world->insertInMainList(this, 5);
-	return 3;
+	return kUpdateEndFrame;
 }
 
 /**
@@ -141,11 +141,11 @@ int InteractiveObject::answer(const SpeechTable::Line *line) {
 int InteractiveObject::verb(int verb) {
 	// Verbs 5 and 6 have no default: they do nothing and do not mark the click answered.
 	if (verb < 0 || verb > 4)
-		return 0;
+		return kUpdateNone;
 	_answered = true;
 	switch (verb) {
 	case 0:
-		return _verbLine[0] ? answer(_verbLine[0]) : 0;
+		return _verbLine[0] ? answer(_verbLine[0]) : kUpdateNone;
 	case 1:
 		return answer(_verbLine[1] ? _verbLine[1] : defaultLine("OBJ125T03"));
 	case 2:
@@ -155,7 +155,7 @@ int InteractiveObject::verb(int verb) {
 	case 4:
 		return answer(_verbLine[4] ? _verbLine[4] : defaultLine("OBJ106T05"));
 	default:
-		return 0;
+		return kUpdateNone;
 	}
 }
 

@@ -84,7 +84,7 @@ bool ActionStrip::acceptsPointer() {
 
 int ActionStrip::showHoverText() {
 	if (!_square || !_group || (_square->animation().current().flags() & AnimPlayer::kPlaying))
-		return 1;
+		return kUpdateDone;
 
 	const int32 now = _world->now();
 	const Common::Array<Object *> &members = static_cast<ObjectGroup *>(_group)->members();
@@ -118,12 +118,12 @@ int ActionStrip::showHoverText() {
 			_hovered->animation().selectBank(2, (uint16)(3 - _hovered->animation().current().current()), 3, false, false, now);
 		_hovered = found;
 	}
-	return 1;
+	return kUpdateDone;
 }
 
 int ActionStrip::clearHoverText() {
 	if (!_group)
-		return 1;
+		return kUpdateDone;
 
 	const int32 now = _world->now();
 	const Common::Array<Object *> &members = static_cast<ObjectGroup *>(_group)->members();
@@ -137,7 +137,7 @@ int ActionStrip::clearHoverText() {
 	if (_square)
 		_square->animation().selectBank(0, 2, 3, false, false, now);
 	_anim.selectBank(0, 0, 0, false, false, now);
-	return 1;
+	return kUpdateDone;
 }
 
 int ActionStrip::setVerbAndClick(int verb) {
@@ -145,7 +145,7 @@ int ActionStrip::setVerbAndClick(int verb) {
 		_world->returnPointerItem();
 		_world->cursorFrame(_slot, _slot);
 	}
-	return 1;
+	return kUpdateDone;
 }
 
 } // End of namespace Tesoro

@@ -38,10 +38,10 @@ public:
 	void draw(const Camera &camera, Display &display) override;
 
 	bool acceptsPointer() override { return true; }
-	int setVerbAndClick(int verb) override { return 1; }
-	int doubleClick(int verb) override { return 1; }
-	int showHoverText() override { return 1; }
-	int clearHoverText() override { return 1; }
+	int setVerbAndClick(int verb) override { return kUpdateDone; }
+	int doubleClick(int verb) override { return kUpdateDone; }
+	int showHoverText() override { return kUpdateDone; }
+	int clearHoverText() override { return kUpdateDone; }
 
 private:
 	bool _caption = false;

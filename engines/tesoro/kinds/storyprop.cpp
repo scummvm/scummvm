@@ -109,20 +109,20 @@ int StoryProp::verb12(int verb) {
 		if (verb == 3 || verb == 6) {
 			s[0] = _world->isActive(kOffice, "JARRON");
 			run("FTABURETE", verb == 3 ? "coger" : "mover", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 1:
 		if (verb == 1) {
 			run("FPEZESP", "mirar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 2:
 		if (verb == 1) {
 			Object *captain = _world->findObject(kOffice, "CAPITAN");
 			runWith("FCARTA", "mirar", captain && !captain->stateBlob().empty() ? captain->stateBlob().data() : nullptr);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 3:
@@ -132,30 +132,30 @@ int StoryProp::verb12(int verb) {
 				run("FCAJON", "abrir", true);
 			else
 				run("FNOCOGER", "coger", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 4:
 		if (verb == 1) {
 			run("FPLACA", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 5:
 		if (verb == 1) {
 			run("FBOLI", "mirar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 3) {
 			Object *captain = _world->findObject(kOffice, "CAPITAN");
 			runWith("FBOLI", "coger", captain && !captain->stateBlob().empty() ? captain->stateBlob().data() : nullptr);
 			if (_world->pointerHasItem())
 				_world->clearPointerItem();
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 4) {
 			run("FBOLI", "abrir", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 6:
@@ -166,43 +166,43 @@ int StoryProp::verb12(int verb) {
 				run("FNOCOGER", "coger", false);
 				if (_subtype == 10)
 					setActive(false);
-				return 1;
+				return kUpdateDone;
 			}
 			pickUp(_subtype == 6 ? "IJARRON" : "IPLUMA");
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 7:
 		if (verb == 1) {
 			run("FJOE", "mirar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 2) {
 			run("FJOE", "hablar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 8:
 		if (verb == 1) {
 			run("FTONTO", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 2) {
 			run("FTONTO", "hablar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 9:
 		if (verb == 3) {
 			pickUp("IJARRA");
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 11:
 		if (verb == 0) {
 			Object *captain = _world->findObject(kOffice, "CAPITAN");
 			run("FPUERTARARA", captain && captain->animation().bankIndex() == 2 ? "ir1" : "ir2", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	default:
@@ -217,7 +217,7 @@ int StoryProp::use12(int item) {
 			run("FIJARRALLENA", "tonto", true);
 		else if (item == 5)
 			run("FIDOBLON", "tonto", true);
-		return 1;
+		return kUpdateDone;
 	}
 	return InteractiveObject::useItem(item);
 }
@@ -231,27 +231,27 @@ int StoryProp::verb17(int verb) {
 			Object *table = _world->findObject(kCabin, "MESA");
 			flag = table && !table->stateBlob().empty() && (int8)table->stateBlob()[0] > 0;
 			runWith("FLIBRO", verb == 1 ? "mirar" : "coger", &flag);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 1:
 		if (verb == 1) {
 			run("FBANDERA", "mirar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 2:
 		if (verb == 1) {
 			s[0] = (byte)_world->randomNumber(0, 4);
 			run("FLIBROS", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 3:
 		if (verb == 3) {
 			s[0] = _world->jimStep() == 8;
 			run("FALFOMBRA", "coger", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 4:
@@ -259,41 +259,41 @@ int StoryProp::verb17(int verb) {
 			if (_world->isActive(kInterface, "IPAPELES") && (int8)s[0] < 1)
 				s[0] = 1;
 			run("FMESA", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 5:
 		if (verb == 1) {
 			run("FBAULOPEN", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 6:
 		if (verb == 0) {
 			flag = _world->isActive(kInterface, "IMAPA");
 			runWith("FVENTOPEN", "mirar", &flag);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 7:
 		if (verb == 3) {
 			s[0] = _world->isActive(kInterface, "ICIRUELA") || _world->isActive(kInterface, "ICIRUELABRT");
 			run("FCIRUELAS", "coger", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 8:
 		if (verb == 1) {
 			s[0] = _world->jimStep() == 4;
 			run("FCOFRE", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 3) {
 			s[0] = _world->jimStep() == 4;
 			if (_world->jimStep() == 4)
 				_world->setJimStep(5);
 			run("FCOFRE", "coger", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 9:
@@ -302,45 +302,45 @@ int StoryProp::verb17(int verb) {
 			if (s[0] == 0)
 				setItemActive(19, "CUERDA", false);
 			run("FCUERDA", "coger", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 10:
 		if (verb == 3) {
 			s[0] = _world->jimLevel() != _world->levelAt(20);
 			run("FPATATAS", "coger", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 11:
 		if (verb == 2) {
 			run("FPUCHERO", "hablar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 12:
 		if (verb == 3) {
 			run("FCUBO", "coger", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 13:
 		if (verb == 3) {
 			s[0] = _world->jimStep() == 6;
 			run("FPAPELES", "coger", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 14:
 		if (verb == 3) {
 			setItemActive(kInterface, "IPOLVORA", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 15:
 		if (verb == 3) {
 			setItemActive(kInterface, "IREVITALIZA", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 16:
@@ -348,10 +348,10 @@ int StoryProp::verb17(int verb) {
 			if (_world->jimStep() == 2) {
 				_world->setJimStep(3);
 				run("FBAUL", "main", false);
-				return 1;
+				return kUpdateDone;
 			}
 			run("FBAUL", "main2", false);
-			return 0;
+			return kUpdateNone;
 		}
 		break;
 	default:
@@ -365,12 +365,12 @@ int StoryProp::use17(int item) {
 		if (item != 20)
 			return InteractiveObject::useItem(item);
 		run("FIPESCAO", "pucherito", false);
-		return 1;
+		return kUpdateDone;
 	}
 	if (_subtype == 16) {
 		if (item == 21) {
 			run("FILLAVE", "cerradura", false);
-			return 3;
+			return kUpdateEndFrame;
 		}
 		return InteractiveObject::useItem(item);
 	}
@@ -384,136 +384,136 @@ int StoryProp::verb20(int verb) {
 	case 0:
 		if (verb == 2) {
 			run("FCOCOTERO", "hablar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 3:
 		if (verb == 0) {
 			s[0] = _world->isActive(kInterface, "ICOCOABIERT");
 			run("FCHOZA", "ir", true);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 1) {
 			run("FCHOZA", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 4:
 		if (verb == 1) {
 			Object *orzoguei = _world->findObject(kVillage, "ORZOGUEI");
 			runWith("FTABLERO", "mirar", orzoguei && !orzoguei->stateBlob().empty() ? orzoguei->stateBlob().data() : nullptr);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 5:
 		if (verb == 0) {
 			flag = _world->isActive(kVolcano, "JUSTINO");
 			runWith("FENTVOLCAN", "ir", &flag);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 6:
 		if (verb == 3) {
 			pickUp("IPOMEZ");
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 9:
 		if (verb == 3) {
 			s[0] = 1;
 			run("FFERNAN", "coger", false);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 2) {
 			run("FFERNAN", "hablar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 10:
 		if (verb == 3) {
 			setItemActive(kInterface, "IBOLSO", true);
 			setItemActive(13, "BOLSO", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 12:
 		if (verb == 1) {
 			run("FCAMPMAPA", "mirar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 3) {
 			Object *hut = _world->findObject(kVillage, "CHOZA");
 			runWith("FCAMPMAPA", "coger", hut && !hut->stateBlob().empty() ? hut->stateBlob().data() + 1 : nullptr);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 13:
 		if (verb == 1) {
 			run("FPIRATAS", "mirar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 15:
 		if (verb == 0)
-			return 1;
+			return kUpdateDone;
 		break;
 	case 18:
 		if (verb == 3) {
 			run("FESPADA", "coger", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 20:
 		if (verb == 0) {
 			s[0] = _world->isActive(kBeach, "CANOA");
 			run("FBARCO", "ir", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 22:
 		if (verb == 3) {
 			s[0] = _world->isActive(kInterface, "IMECHERO");
 			run("FSOUVENIR", "coger", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 23:
 		if (verb == 3) {
 			setItemActive(kInterface, "ISOGA", true);
 			setActive(false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 24:
 		if (verb == 1) {
 			run("FCAPIMUERTO", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 25:
 		if (verb == 1) {
 			Object *suicida = _world->findObject(18, "SUICIDA");
 			runWith("FNOTARIP", "mirar", suicida && !suicida->stateBlob().empty() ? suicida->stateBlob().data() : nullptr);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 26:
 		if (verb == 1) {
 			run("FSUICIDA", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 27:
 		if (verb == 3) {
 			setItemActive(kBeach, "ANIMCOCO", false);
 			setItemActive(kInterface, "ICOCO", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 29:
 		if (verb == 1) {
 			run("FCERRADURA", "mirar", false);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 30:
@@ -521,7 +521,7 @@ int StoryProp::verb20(int verb) {
 			s[0] = 1;
 			if (Object *exit = _world->findObject(kBeach, "SALIDA"))
 				exit->verb(0);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	default:
@@ -538,21 +538,21 @@ int StoryProp::use20(int item) {
 			break;
 		flag = _world->isActive(kBeach, "RESINA");
 		runWith("FIPIEDRAA", "cocotero", &flag);
-		return 1;
+		return kUpdateDone;
 	case 1:
 		if (item != 35)
 			break;
 		setItemActive(kInterface, "IRAMA", false);
 		setItemActive(kInterface, "IRAMARESINA", true);
-		return 1;
+		return kUpdateDone;
 	case 2:
 		if (item == 23) {
 			run("FICOCO", "rocas", false);
-			return 1;
+			return kUpdateDone;
 		}
 		if (item == 26) {
 			run("FICANTO", "rocas", false);
-			return 1;
+			return kUpdateDone;
 		}
 		if (item == 27) {
 			const bool rama = _world->isActive(kInterface, "IRAMA");
@@ -562,7 +562,7 @@ int StoryProp::use20(int item) {
 			const bool pant = _world->isActive(kInterface, "ICUBOPANT");
 			flag = pant || rama || resina || tapon || mar;
 			runWith("FIPIEDRAA", "rocas", &flag);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 7:
@@ -570,7 +570,7 @@ int StoryProp::use20(int item) {
 			break;
 		setItemActive(kInterface, "IRAMA", true);
 		setItemActive(kSwamp, "RAMA", false);
-		return 1;
+		return kUpdateDone;
 	case 8:
 		if (item == 32) {
 			setItemActive(kInterface, "ICUBOTAPON", false);
@@ -591,7 +591,7 @@ int StoryProp::use20(int item) {
 			_world->putJimInLevel(_level, floor->x(), floor->y());
 		_world->jimFace(4);
 		_world->clearPointerItem();
-		return 3;
+		return kUpdateEndFrame;
 	case 14:
 		if (item != 38)
 			break;
@@ -619,11 +619,11 @@ int StoryProp::use20(int item) {
 		if (item != 43)
 			break;
 		run("FIXCUERDA", "diente", false);
-		return 1;
+		return kUpdateDone;
 	case 28:
 		if (item != 40) {
 			run("FCUERDALUCHA", (item & 1) ? "default1" : "default2", false);
-			return 1;
+			return kUpdateDone;
 		}
 		return run("FCUERDALUCHA", "espada", false);
 	default:

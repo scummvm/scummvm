@@ -38,13 +38,13 @@ int MainList::runPass(bool second) {
 			object->setFlags(object->flags() | Object::kPassDone);
 			const uint32 before = _edits;
 			const int result = second ? object->update2() : object->update();
-			if (result == 2 || result == 3)
+			if (result == kUpdateEndPass || result == kUpdateEndFrame)
 				return result;
 			// An edited list starts the walk again.
 			edited = before != _edits;
 		}
 		if (!edited)
-			return 1;
+			return kUpdateDone;
 	}
 }
 

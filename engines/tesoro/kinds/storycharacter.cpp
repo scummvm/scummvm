@@ -62,7 +62,7 @@ int StoryCharacter::verb(int verb) {
 		s[1] = stateOf(kTavern, "NUDERO", 4) != 0;
 		s[2] = stateOf(kPort, "RECLUTADOR", 3);
 		run("FCAPITAN", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	case 1:
 		if (verb != 2)
 			break;
@@ -71,19 +71,19 @@ int StoryCharacter::verb(int verb) {
 		if ((int8)s[0] < 6 && _world->isActive(kInterface, "IHALFDOBLON"))
 			s[0] = 6;
 		run("FRECLUTADOR", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	case 2:
 		if (verb != 2)
 			break;
 		if (_world->isActive(kInterface, "IDOBLON"))
 			s[0] = 2;
 		run("FDICKTABER", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	case 3:
 		if (verb != 2)
 			break;
 		run("FLORO", "hablar", false);
-		return 1;
+		return kUpdateDone;
 	case 4:
 		if (verb != 2)
 			break;
@@ -97,32 +97,32 @@ int StoryCharacter::verb(int verb) {
 			if (tonto && !tonto->stateBlob().empty())
 				tonto->stateBlob()[0] = 1;
 		}
-		return 1;
+		return kUpdateDone;
 	case 5:
 		if (verb != 2)
 			break;
 		run("FPESCADOR", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	case 6:
 		if (verb != 2)
 			break;
 		if (s[0] == 0 && _world->isActive(kInterface, "IPLATO") && s[3] == 0)
 			s[3] = 1;
 		run("FLUDOPATA", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	case 7:
 		if (verb != 2)
 			break;
 		run("FDICKCOCINA", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	case 8:
 		if (verb == 1) {
 			run("FLOROCOCINA", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 2) {
 			run("FLOROCOCINA", "hablar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 13:
@@ -145,12 +145,12 @@ int StoryCharacter::verb(int verb) {
 	case 14:
 		if (verb == 1) {
 			run("FOBTUSU", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		if (verb == 2) {
 			s[1] = stateOf(kVillage, "ORZOGUEI", 1) == 5;
 			run("FOBTUSU", "hablar", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 15:
@@ -163,7 +163,7 @@ int StoryCharacter::verb(int verb) {
 		}
 		s[3] = stateOf(kVillage, "CHOZA", 1);
 		run("FJUSTINO", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	case 16:
 		if (verb != 2)
 			break;
@@ -171,7 +171,7 @@ int StoryCharacter::verb(int verb) {
 		if (_world->isActive(kInterface, "IMECHERO") && (int8)s[1] < 2)
 			s[1] = 2;
 		run("FTIENDA", "hablar", true);
-		return 1;
+		return kUpdateDone;
 	default:
 		break;
 	}
@@ -186,7 +186,7 @@ int StoryCharacter::useItem(int item) {
 			break;
 		s[1] = stateOf(kTavern, "NUDERO", 4) != 0;
 		run("FIBOLI", "capitan", true);
-		return 3;
+		return kUpdateEndFrame;
 	case 1:
 		if ((int8)s[0] < 4 && stateOf(kOffice, "CAPITAN", 0) != 0)
 			s[0] = 4;
@@ -200,7 +200,7 @@ int StoryCharacter::useItem(int item) {
 			run("FIHLFDBLN", "reclutador", true);
 		else
 			break;
-		return 1;
+		return kUpdateDone;
 	case 2:
 		switch (item) {
 		case 0:
@@ -220,7 +220,7 @@ int StoryCharacter::useItem(int item) {
 		default:
 			break;
 		}
-		return 1;
+		return kUpdateDone;
 	case 4:
 		switch (item) {
 		case 0:
@@ -238,14 +238,14 @@ int StoryCharacter::useItem(int item) {
 		default:
 			break;
 		}
-		return 1;
+		return kUpdateDone;
 	case 5:
 		if (item == 11 || item == 17) {
 			if (item == 11)
 				run("FIPIMIENTO", "pescador", false);
 			else
 				run("FIGUSANO", "pescador", true);
-			return 1;
+			return kUpdateDone;
 		}
 		break;
 	case 7:

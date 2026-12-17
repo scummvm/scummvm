@@ -20,6 +20,7 @@
  */
 
 #include "tesoro/core/speaker.h"
+#include "tesoro/core/object.h"
 
 namespace Tesoro {
 
@@ -47,7 +48,7 @@ int Speaker::update() {
 		if (!_object.pending())
 			return _object.interactiveUpdate();
 		_object.setPending(false);
-		return 0;
+		return kUpdateNone;
 	}
 
 	bool done = false;
@@ -63,10 +64,10 @@ int Speaker::update() {
 	if (_line && !done) {
 		if (_object.subtitlesOn())
 			_object.drawSubtitle(*_line);
-		return 1;
+		return kUpdateDone;
 	}
 	clearSpeech();
-	return 3;
+	return kUpdateEndFrame;
 }
 
 void Speaker::clearSpeech() {

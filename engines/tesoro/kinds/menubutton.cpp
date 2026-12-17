@@ -46,7 +46,7 @@ bool MenuButton::acceptsPointer() {
 int MenuButton::clearHoverText() {
 	if (_action != kSubtitles && _anim.bankCount() > 0)
 		_anim.current().setRange(0, 0, false, false, _world->now());
-	return 1;
+	return kUpdateDone;
 }
 
 int MenuButton::setVerbAndClick(int verb) {
@@ -67,7 +67,7 @@ int MenuButton::setVerbAndClick(int verb) {
 	case kNewGame:
 		_world->fadeOut(4, 100);
 		_world->clearMainList();
-		return 3;
+		return kUpdateEndFrame;
 	case kClose:
 		_world->closeSaveLoadMenu();
 		break;
@@ -80,7 +80,7 @@ int MenuButton::setVerbAndClick(int verb) {
 	default:
 		break;
 	}
-	return 1;
+	return kUpdateDone;
 }
 
 } // End of namespace Tesoro

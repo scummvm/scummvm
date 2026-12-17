@@ -41,7 +41,7 @@ public:
 	int update() override { return _runner.tick(_block); }
 	int arrived() override {
 		_runner.resume(_block);
-		return 3;
+		return kUpdateEndFrame;
 	}
 
 private:

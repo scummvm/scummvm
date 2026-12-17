@@ -40,16 +40,16 @@ void BoardColumn::init(const ObjectRecord &record, int16 roomSortOffset, const C
 
 int BoardColumn::setVerbAndClick(int verb) {
 	if (_world->boardBusy())
-		return 1;
+		return kUpdateDone;
 	if (_column >= ConnectFour::kColumns) {
 		warning("Tesoro: board column %d is outside the board", _column);
-		return 1;
+		return kUpdateDone;
 	}
 
 	byte *board = _world->board().raw();
 	byte *column = board + 1 + _column * 8;
 	if (column[0] == ConnectFour::kHeight)
-		return 0;
+		return kUpdateNone;
 
 	_world->setBoardBusy();
 	column[1 + (int8)column[0]] = 1;
@@ -57,7 +57,7 @@ int BoardColumn::setVerbAndClick(int verb) {
 	board[0] = (byte)_column;
 	_world->stampMoveTime();
 	_world->showPieces();
-	return 1;
+	return kUpdateDone;
 }
 
 } // End of namespace Tesoro

@@ -64,7 +64,7 @@ int ScriptRunner::start(uint32 blockIndex, uint64 label, byte *variables, Level 
 	_scripts.insertScript(blockIndex, kScriptPriority);
 	_scripts.setCursorActive(false);
 	execute(r);
-	return 3;
+	return kUpdateEndFrame;
 }
 
 void ScriptRunner::resume(uint32 blockIndex) {
@@ -82,7 +82,7 @@ int ScriptRunner::finish(ScriptRun &r) {
 		if (r.characters[i])
 			_scripts.releaseIfBusy(r.characters[i]);
 	}
-	return 3;
+	return kUpdateEndFrame;
 }
 
 int ScriptRunner::collectMenu(ScriptRun &r) {
@@ -110,7 +110,7 @@ int ScriptRunner::collectMenu(ScriptRun &r) {
 		const int16 next = (int16)item.half(4);
 		if (next < 1) {
 			r.actor = _scripts.jim();
-			return 3;
+			return kUpdateEndFrame;
 		}
 		r.pc = next;
 	}
@@ -134,11 +134,11 @@ int ScriptRunner::execute(ScriptRun &r) {
 				r.actor = _scripts.jim();
 				_scripts.sayJim(e.word(4));
 			}
-			return 3;
+			return kUpdateEndFrame;
 		}
 		case kScriptSleep:
 			r.sleepStart = _scripts.now();
-			return 2;
+			return kUpdateEndPass;
 		case kScriptBreak:
 			if (r.menuStart < 0)
 				return finish(r);
@@ -165,7 +165,7 @@ int ScriptRunner::execute(ScriptRun &r) {
 		case kScriptRun:
 			if (e.word(4) != 0) {
 				start(e.word(4) - 1, e.key(8), r.variables, r.level);
-				return 3;
+				return kUpdateEndFrame;
 			}
 			_scripts.throneScene(r, e.key(8) == nameKey64("ir") ? 0 : 1);
 			++r.pc;
@@ -180,12 +180,12 @@ int ScriptRunner::execute(ScriptRun &r) {
 				const int32 third = mode == 0 ? (int8)e.byteAt(21) : -1;
 				_scripts.animate(object, e.byteAt(20), (int8)e.byteAt(21), third, mode == 2);
 				if (mode == 3)
-					return 3;
+					return kUpdateEndFrame;
 				break;
 			}
 			case kMessageWalk:
 				_scripts.walk(object, (int16)e.half(20), (int16)e.half(22), r.blockIndex);
-				return 3;
+				return kUpdateEndFrame;
 			case kMessageLook:
 				_scripts.look(object, (int8)e.byteAt(20));
 				break;
@@ -241,9 +241,9 @@ int ScriptRunner::tickMenu(ScriptRun &r) {
 		_scripts.endMenu();
 		r.pc = _menuResume[_menuChoice];
 		execute(r);
-		return 3;
+		return kUpdateEndFrame;
 	}
-	return 2;
+	return kUpdateEndPass;
 }
 
 int ScriptRunner::tick(uint32 blockIndex) {
@@ -254,16 +254,16 @@ int ScriptRunner::tick(uint32 blockIndex) {
 	switch (e.op()) {
 	case kScriptSay:
 		if (_scripts.isSpeaking(r.actor))
-			return 2;
+			return kUpdateEndPass;
 		if (_speechEnd == 0)
 			_speechEnd = _scripts.now();
 		if (_scripts.now() - _speechEnd < kSpeechPause)
-			return 2;
+			return kUpdateEndPass;
 		++r.pc;
 		break;
 	case kScriptSleep:
 		if (_scripts.now() - r.sleepStart < e.word(4))
-			return 2;
+			return kUpdateEndPass;
 		++r.pc;
 		break;
 	case kScriptMenuBegin:
@@ -276,7 +276,7 @@ int ScriptRunner::tick(uint32 blockIndex) {
 	case kScriptSendMessage:
 		// Only an animation order waits, and only while the animation runs.
 		if (e.word(16) != 0 || _scripts.animationBusy(r.actor))
-			return 2;
+			return kUpdateEndPass;
 		++r.pc;
 		break;
 	default:
@@ -284,7 +284,7 @@ int ScriptRunner::tick(uint32 blockIndex) {
 	}
 	if (r.pc != before)
 		return execute(r);
-	return 2;
+	return kUpdateEndPass;
 }
 
 int DialogueChoiceMenu::run(Scripts &scripts, Display &display, const SpeechTable::Line *const *lines, uint32 count) {

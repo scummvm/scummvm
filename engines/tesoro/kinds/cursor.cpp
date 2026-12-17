@@ -132,11 +132,11 @@ void Cursor::openSaveLoadMenu() {
 int Cursor::update() {
 	// The companion has no step of its own: the main pointer moves it.
 	if (!_companion)
-		return 0;
+		return kUpdateNone;
 
 	if (!_mouse || !_level || !_playerLevel || !_world) {
 		warning("Cursor: no mouse, levels or world to follow");
-		return 0;
+		return kUpdateNone;
 	}
 
 	// The interface is on one of three pages: the action strip (0 to 639), the inventory (beyond 640) and
@@ -151,12 +151,12 @@ int Cursor::update() {
 			if (place == Cursor::kMainMenu) {
 				_world->fadeOut(4, 100);
 				_world->clearMainList();
-				return 3;
+				return kUpdateEndFrame;
 			}
 			if (place == Cursor::kNewGameMenu) {
 				_world->enterMainMenu();
 				_world->fadeOut(4, 100);
-				return 1;
+				return kUpdateDone;
 			}
 			openSaveLoadMenu();
 		} else if (right) {
@@ -186,12 +186,12 @@ int Cursor::update() {
 	_companion->_room = &_playerLevel->room(0);
 	_companion->moveTo(_mouse->x + playerCamera.x(), playerCamera.y() - _mouse->y, true);
 
-	return 1;
+	return kUpdateDone;
 }
 
 int Cursor::update2() {
 	if (!_companion || !_mouse)
-		return 0;
+		return kUpdateNone;
 
 	const byte left = _mouse->buttonState(PointerState::kLeft);
 	// takes the current animation step as the verb for the click
@@ -199,26 +199,26 @@ int Cursor::update2() {
 
 	int result = processCandidates(left, verb);
 	clearTouched();
-	if (result != 0) {
+	if (result != kUpdateNone) {
 		_companion->clearTouched();
 		return result;
 	}
 
 	result = _companion->processCandidates(left, verb);
 	_companion->clearTouched();
-	if (result == 2 || result == 3)
+	if (result == kUpdateEndPass || result == kUpdateEndFrame)
 		return result;
 
 	// A click on bare ground with the walking pointer sends the player there.
-	if ((left & 8) && result == 0 && verb == 0)
+	if ((left & 8) && result == kUpdateNone && verb == 0)
 		_world->walkJimToPointer(_mouse->x, _mouse->y);
 
-	return 1;
+	return kUpdateDone;
 }
 
 int Cursor::onTouched(Object *other, int extra) {
 	_touched.push_back(other);
-	return 1;
+	return kUpdateDone;
 }
 
 void Cursor::setActive(bool active) {
@@ -237,8 +237,8 @@ int Cursor::processCandidates(byte buttons, int verb) {
 	ObjectList previous = _hovered;
 	_hovered.clear();
 
-	int result = 0;
-	for (uint t = 0; t < _touched.size() && result == 0; ++t) {
+	int result = kUpdateNone;
+	for (uint t = 0; t < _touched.size() && result == kUpdateNone; ++t) {
 		Object *object = _touched[t];
 
 		bool hoveredBefore = false;
@@ -249,7 +249,7 @@ int Cursor::processCandidates(byte buttons, int verb) {
 			}
 		}
 		// goes through all touched objects (detected by collision)
-		// until it finds one that returns != 0
+		// until one of them returns something other than kUpdateNone
 		if (!hoveredBefore) {
 			// if it wasnt hovered in the previous frame, just displays the text
 			if (object->acceptsPointer()) {
@@ -264,8 +264,8 @@ int Cursor::processCandidates(byte buttons, int verb) {
 			else
 				result = object->showHoverText();
 
-			if (result == 3)
-				return 3;
+			if (result == kUpdateEndFrame)
+				return kUpdateEndFrame;
 
 			_hovered.push_back(object);
 			removeFromList(previous, object);

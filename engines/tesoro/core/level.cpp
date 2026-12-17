@@ -381,7 +381,7 @@ int Level::update() {
 	}
 
 	collisionPass(_frameTime);
-	return 1;
+	return kUpdateDone;
 }
 
 void Level::cameraMoveTo(int32 x, int32 y, int32 duration, int32 now) {

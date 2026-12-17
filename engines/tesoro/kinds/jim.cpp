@@ -56,17 +56,17 @@ int Jim::walkTo(int32 x, int32 y, WalkTarget *target, bool direct) {
 
 		if (startWalkAnimation(_facing))
 			_moveX = _moveY = 0;
-		return 1;
+		return kUpdateDone;
 	}
 	if (target)
 		return target->arrived();
-	return 0;
+	return kUpdateNone;
 }
 
 int Jim::onTouched(Object *other, int) {
 	const bool otherHasWalkArea = _world.hasWalkAreaOf(other);
 	if (!_walking)
-		return 1;
+		return kUpdateDone;
 	stopAtCurrentPosition();
 	removeFromMainList();
 	if (!_direct && otherHasWalkArea) {
@@ -74,14 +74,14 @@ int Jim::onTouched(Object *other, int) {
 			setFacing(_facing);
 			if (_target) {
 				_target->arrived();
-				return 1;
+				return kUpdateDone;
 			}
 		}
 	} else {
 		_direct = false;
 		setFacing(_facing);
 	}
-	return 1;
+	return kUpdateDone;
 }
 
 void Jim::setFacing(int facing) {
@@ -127,7 +127,7 @@ int Jim::update() {
 			setFacing(_facing);
 		} else {
 			const int result = _target->arrived();
-			if (result == 2 || result == 3)
+			if (result == kUpdateEndPass || result == kUpdateEndFrame)
 				return result;
 		}
 	} else {
@@ -146,7 +146,7 @@ int Jim::update() {
 	}
 
 	_scale = _world.hasWalkArea() ? _world.scaleAt(_x, _y) : 0x100;
-	return 1;
+	return kUpdateDone;
 }
 
 void Jim::init(const Common::Array<AnimPlayer> &levelPlayers, const SpeechTable::Line *name) {
@@ -306,7 +306,7 @@ int Jim::showHoverText() {
 		nameFromKey(_nameKey, name);
 		_world.setHoverText(name);
 	}
-	return 1;
+	return kUpdateDone;
 }
 
 void Jim::interactiveDraw() {
@@ -365,6 +365,6 @@ void Jim::drawSubtitle(const SpeechTable::Line &line) { _world.drawSubtitle(*thi
 void Jim::tickAnimation() { _anim.tickClearMovement(_world.now()); }
 int Jim::clearHoverText() {
 	_world.setHoverText(nullptr);
-	return 1;
+	return kUpdateDone;
 }
 } // End of namespace Tesoro

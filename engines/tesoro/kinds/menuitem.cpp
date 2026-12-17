@@ -55,7 +55,7 @@ void MenuItem::draw(const Camera &camera, Display &display) {
 int MenuItem::update() {
 	if (_engine)
 		updateBounds(_engine->now());
-	return 1;
+	return kUpdateDone;
 }
 
 int MenuItem::setVerbAndClick(int verb) {
@@ -64,23 +64,23 @@ int MenuItem::setVerbAndClick(int verb) {
 		_engine->fadeOut(4, 100);
 		_engine->enterNewGameMenu();
 		_engine->startScript("FANMMENU", "nuevo");
-		return 3;
+		return kUpdateEndFrame;
 	case 1:
 		_engine->fadeOut(4, 100);
 		_engine->openSavedGames();
-		return 1;
+		return kUpdateDone;
 	case 2:
 		_engine->startScript("FANMMENU", "facil");
-		return 1;
+		return kUpdateDone;
 	case 3:
 		_engine->fadeOut(4, 100);
 		_engine->startGame();
-		return 3;
+		return kUpdateEndFrame;
 	case 4:
 		_engine->startScript("FANMMENU", "dificil");
-		return 1;
+		return kUpdateDone;
 	default:
-		return 1;
+		return kUpdateDone;
 	}
 }
 
@@ -91,7 +91,7 @@ int MenuItem::doubleClick(int verb) {
 int MenuItem::clearHoverText() {
 	if (_engine)
 		_engine->clearHoverText();
-	return 1;
+	return kUpdateDone;
 }
 
 } // End of namespace Tesoro

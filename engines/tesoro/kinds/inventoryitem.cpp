@@ -138,21 +138,21 @@ int InventoryItem::verb(int verb) {
 		switch (_subtype) {
 		case 16:
 			run("FIPLATO", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		case 19:
 			state()[0] = _world->jimLevel() == _world->levelAt(kKitchen) && _world->isActive(kKitchen, "DICK");
 			if (state()[0] != 0)
 				_world->hideInventory();
 			run("FIRECET", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		case 28:
 			run("FIMAPA", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		case 44:
 			run("FIPROBERV", "mirar", true);
-			return 1;
+			return kUpdateDone;
 		default:
-			return 0;
+			return kUpdateNone;
 		}
 	case 4:
 		switch (_subtype) {
@@ -165,24 +165,24 @@ int InventoryItem::verb(int verb) {
 				}
 			}
 			runWith("FICOFRE", "abrir", &flag);
-			return 1;
+			return kUpdateDone;
 		case 10:
 			run("FICIRUELA", "abrir", true);
-			return 1;
+			return kUpdateDone;
 		case 15:
 			state()[0] = 1;
-			return 1;
+			return kUpdateDone;
 		case 19:
 			return this->verb(1);
 		case 29:
 			if (!_world->isActive(kInterface, "IHORQUILLA"))
 				run("FIBOLSO", "abrir", false);
-			return 1;
+			return kUpdateDone;
 		default:
-			return 0;
+			return kUpdateNone;
 		}
 	default:
-		return 0;
+		return kUpdateNone;
 	}
 }
 
@@ -225,43 +225,43 @@ int InventoryItem::useItem(int item) {
 			run("FIPESCAO", "iplato", false);
 			break;
 		default:
-			return 0;
+			return kUpdateNone;
 		}
 		if (s[1] == 0x1f) {
 			s[0] = 2;
-			return 1;
+			return kUpdateDone;
 		}
 		if (s[1] != 0)
 			s[0] = 1;
-		return 1;
+		return kUpdateDone;
 	}
 	case 28:
 		if (item != 0x29 || _world->isActive(kMap, "RISCO"))
-			return 0;
+			return kUpdateNone;
 		s[0] = 1;
 		setItemActive(kMap, "CUEVA", true);
 		setItemActive(kMap, "RISCO", true);
 		if (Object *map = _world->findObject(kMap, "MAPA"))
 			_world->playFrames(*map, 1, 1);
 		run("FIMAPA", "mechero", true);
-		return 1;
+		return kUpdateDone;
 	case 33:
 		if (item != 25)
-			return 0;
+			return kUpdateNone;
 		setItemActive(kInterface, "IFERNAN", false);
 		setItemActive(kInterface, "ICUBOPANT", false);
 		setItemActive(kInterface, "ICUBOBARRO", true);
-		return 1;
+		return kUpdateDone;
 	case 36:
 		if (item != 31)
-			return 0;
+			return kUpdateNone;
 		setItemActive(kInterface, "ICUBO", false);
 		setItemActive(kInterface, "IRAMARESINA", false);
 		setItemActive(kInterface, "ICUBOTAPON", true);
-		return 1;
+		return kUpdateDone;
 	case 37: {
 		if (item != 0xff)
-			return 0;
+			return kUpdateNone;
 		Object *orzoguei = _world->findObject(kVillage, "ORZOGUEI");
 		if (orzoguei && !orzoguei->stateBlob().empty() && orzoguei->stateBlob()[1] != 0 && _world->jimLevel() == _world->levelAt(kVillage) && s[0] == 0) {
 			flag = 1;
@@ -270,17 +270,17 @@ int InventoryItem::useItem(int item) {
 				again->stateBlob()[0xc] = 1;
 		}
 		runWith("FICUB0MAR", "jim", &flag);
-		return 1;
+		return kUpdateDone;
 	}
 	case 42:
 		if (item != 22)
-			return 0;
+			return kUpdateNone;
 		setItemActive(kInterface, "ICUERDA2", false);
 		setItemActive(kInterface, "ISOGA", false);
 		setItemActive(kInterface, "IEXCUERDA", true);
-		return 1;
+		return kUpdateDone;
 	default:
-		return 0;
+		return kUpdateNone;
 	}
 }
 
@@ -294,20 +294,20 @@ int InventoryItem::dispatch(int verb) {
 		return this->verb(verb);
 	case 5:
 	case 6:
-		return 0;
+		return kUpdateNone;
 	default:
 		break;
 	}
 	InventoryItem *held = _world->pointerItem();
-	int result = held ? held->useItem(_itemNumber) : 0;
-	if (result != 0)
-		return 1;
+	int result = held ? held->useItem(_itemNumber) : kUpdateNone;
+	if (result != kUpdateNone)
+		return kUpdateDone;
 	return useItem(held ? held->itemNumber() : 0);
 }
 
 int InventoryItem::update() {
 	if (!_pending || _world->jimSpeaking())
-		return 0;
+		return kUpdateNone;
 	_world->setPointerActive(true);
 	_pending = false;
 	_world->removeFromMainList(this);
@@ -317,7 +317,7 @@ int InventoryItem::update() {
 int InventoryItem::sayCombination(const SpeechTable::Line *line) {
 	if (!line) {
 		warning("Tesoro: an item combination without a line");
-		return 0;
+		return kUpdateNone;
 	}
 	return answer(line);
 }
@@ -329,41 +329,41 @@ int InventoryItem::setVerbAndClick(int verb) {
 	switch (verb) {
 	case 0:
 		setActive(true);
-		return 3;
+		return kUpdateEndFrame;
 	case 1:
 	case 2:
 	case 3:
 	case 4:
 	case 5:
 	case 6:
-		if (this->verb(verb) != 0)
-			return 1;
+		if (this->verb(verb) != kUpdateNone)
+			return kUpdateDone;
 		setActive(true);
-		return 3;
+		return kUpdateEndFrame;
 	default:
 		break;
 	}
 	InventoryItem *held = _world->pointerItem();
 	if (!held) {
 		warning("Tesoro: an item used on another with nothing carried");
-		return 0;
+		return kUpdateNone;
 	}
 	for (uint i = 0; i < _comboKeys.size(); ++i) {
 		if (_world->findObjectByKey(kInterface, _comboKeys[i]) == held) {
 			sayCombination(_comboLines[i]);
 			_world->hideInventory();
-			return 3;
+			return kUpdateEndFrame;
 		}
 	}
 	for (uint i = 0; i < held->_comboKeys.size(); ++i) {
 		if (_world->findObjectByKey(kInterface, held->_comboKeys[i]) == this) {
 			sayCombination(held->_comboLines[i]);
 			_world->hideInventory();
-			return 3;
+			return kUpdateEndFrame;
 		}
 	}
-	if (useItem(verb - 7) != 0 || held->useItem(_itemNumber) != 0)
-		return 1;
+	if (useItem(verb - 7) != kUpdateNone || held->useItem(_itemNumber) != kUpdateNone)
+		return kUpdateDone;
 	return answer(defaultLine("MODELO2"));
 }
 

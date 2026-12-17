@@ -51,11 +51,11 @@ int ExitDoor::runWith(const char *block, const char *label, byte *variables) {
 finds the destination object by level and key, gets level, jim faces the door, puts him in new level, walk to target object. */
 int ExitDoor::goThrough() {
 	if (_verb != 0 || _world->jimPhase() != 0)
-		return 0;
+		return kUpdateNone;
 	Object *target = _world->findObjectByKey(_destLevel, _destKey);
 	if (!target) {
 		warning("Tesoro: an exit leads to an object that is not there");
-		return 0;
+		return kUpdateNone;
 	}
 	_world->jimFace(_facing);
 	_world->resetRenderQueue();
@@ -69,7 +69,7 @@ int ExitDoor::goThrough() {
 	_world->jimUpdate();
 	_world->setHoverText(nullptr);
 	target->exitArrival();
-	return 3;
+	return kUpdateEndFrame;
 }
 
 int ExitDoor::cabinArrival() {
@@ -92,7 +92,7 @@ int ExitDoor::cabinArrival() {
 		}
 		runWith("FANCAMAROTE", "main", s);
 	}
-	return 1;
+	return kUpdateDone;
 }
 
 int ExitDoor::labArrival() {
@@ -101,27 +101,27 @@ int ExitDoor::labArrival() {
 		if (state()[0] != 0)
 			runWith("FPUERTALAB", "entrada", nullptr);
 		state()[0] = 1;
-		return 1;
+		return kUpdateDone;
 	}
 	if (where == _world->levelAt(34))
 		runWith("FPUERTALAB", "drascula", nullptr);
 	else if (where == _world->levelAt(43))
 		runWith("FANMLGTES", "main", nullptr);
-	return 1;
+	return kUpdateDone;
 }
 
 int ExitDoor::exitArrival() {
 	if (_subtype == 3)
 		return cabinArrival();
 	if (_subtype == 6)
-		return 0;
+		return kUpdateNone;
 	if (_subtype == 10)
 		return labArrival();
 	if (_world->jimLevel() == _world->levelAt(kRisco) && !_world->jimEntered()) {
 		_world->startMovie(9);
 		_world->setJimEntered(true);
 	}
-	return 0;
+	return kUpdateNone;
 }
 
 int ExitDoor::jumpThrough(int verb) {
@@ -131,12 +131,12 @@ int ExitDoor::jumpThrough(int verb) {
 		_world->jimRemoveFromMainList();
 		return arrived();
 	}
-	return 0;
+	return kUpdateNone;
 }
 
 int ExitDoor::doubleClick(int verb) {
 	if (_subtype == 8 && state()[0] == 0)
-		return 1;
+		return kUpdateDone;
 	return jumpThrough(verb);
 }
 
@@ -146,7 +146,7 @@ int ExitDoor::verb(int verb) {
 	if (verb == 4 && _subtype == 8) {
 		s[0] = s[0] == 0;
 		setVisible(s[0] != 0);
-		return 1;
+		return kUpdateDone;
 	}
 	if (verb != 0)
 		return InteractiveObject::verb(verb);
@@ -158,49 +158,49 @@ int ExitDoor::verb(int verb) {
 			s[0] = 0;
 		} else {
 			goThrough();
-			return 1;
+			return kUpdateDone;
 		}
 		runWith("FSALTABERNA", "main", s);
-		return 1;
+		return kUpdateDone;
 	case 2:
-		if (goThrough() == 0)
-			return 0;
+		if (goThrough() == kUpdateNone)
+			return kUpdateNone;
 		if (s[0] == 0) {
 			s[0] = 1;
 			_world->startScriptInLevel(kTavern, "FANTABERNA", "main", nullptr);
 		}
-		return 3;
+		return kUpdateEndFrame;
 	case 3:
 	case 9:
 		if (_world->jimPhase() != 0) {
 			if (_subtype == 3 && _world->isActive(kInterface, "IMAPA"))
 				flag = 1;
 			runWith("FSALCAMAROTE", "ira", &flag);
-			return 3;
+			return kUpdateEndFrame;
 		}
 		return goThrough();
 	case 4:
-		if (goThrough() == 0)
-			return 0;
+		if (goThrough() == kUpdateNone)
+			return kUpdateNone;
 		if (s[0] == 0) {
 			s[0] = 1;
 			Object *dick = _world->findObject(kKitchen, "DICK");
 			_world->startScriptInLevel(kKitchen, "FANPATATAS", "main", dick && !dick->stateBlob().empty() ? dick->stateBlob().data() : nullptr);
 		}
-		return 1;
+		return kUpdateDone;
 	case 5:
 		if (s[0] == 0) {
 			runWith("FANPLAYA", "main", nullptr);
 			s[0] = 1;
-			return 1;
+			return kUpdateDone;
 		}
 		return goThrough();
 	case 7:
 		runWith("FENTCUEVA", "ir", nullptr);
-		return 1;
+		return kUpdateDone;
 	case 8:
 		if (s[0] != 0)
-			return 1;
+			return kUpdateDone;
 		return goThrough();
 	default:
 		return goThrough();

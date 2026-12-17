@@ -68,7 +68,7 @@ int Scripts::start(Level *level, const char *block, const char *label, byte *var
 	const ScriptBlock *found = _library.find(nameKey64(block));
 	if (!found) {
 		warning("Tesoro: there is no script block %s", block);
-		return 0;
+		return kUpdateNone;
 	}
 	uint32 index = 0;
 	while (&_library.block(index) != found)

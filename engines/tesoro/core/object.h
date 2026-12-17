@@ -38,6 +38,17 @@ struct ObjectRect {
 	int32 x1 = 0, y1 = 0, x2 = 0, y2 = 0;
 };
 
+/**
+ * What an update, click, hover or verb handler tells its caller. Anything but kUpdateNone makes the pointer
+ * stop looking at the other touched objects; the object list and Jim's walk stop only on the last two.
+ */
+enum UpdateResult {
+	kUpdateNone = 0,		// not handled or nothing done; the search or the walk goes on
+	kUpdateDone = 1,		// the step ran or the click was handled
+	kUpdateEndPass = 2,		// the pass over the object list ends, the frame is still drawn
+	kUpdateEndFrame = 3		// the pass ends and the second pass is skipped
+};
+
 /** The kind number of an object in the level file; it picks the class the factories build. */
 enum ObjectKind {
 	kKindPlain = 0,
@@ -126,7 +137,7 @@ public:
 	virtual bool isHitter(const Object *other) const { return false; }
 
 	/** Called on the hitter after an overlap with other was found. */
-	virtual int onTouched(Object *other, int extra) { return 0; }
+	virtual int onTouched(Object *other, int extra) { return kUpdateNone; }
 
 	/**
 	 * When clicking a hotspot:
@@ -134,26 +145,26 @@ public:
 	 * 2. wait until arrived() has completed (.e.g jim has walked to the hotspot).
 	 * 3. verb() is called to determine the object's response.
 	 */
-	virtual int setVerbAndClick(int verb) { return 0; }
-	virtual int verb(int verb) { return 0; }
+	virtual int setVerbAndClick(int verb) { return kUpdateNone; }
+	virtual int verb(int verb) { return kUpdateNone; }
 
 	/* walk target and facing direction of the hotspot */
 	virtual int32 approachX() const { return 0; }
 	virtual int32 approachY() const { return 0; }
 	virtual int facing() const { return 0; }
 
-	virtual int exitArrival() { return 0; }
+	virtual int exitArrival() { return kUpdateNone; }
 
-	virtual int doubleClick(int verb) { return 0; }
+	virtual int doubleClick(int verb) { return kUpdateNone; }
 	virtual bool acceptsPointer() { return false; }
-	virtual int showHoverText() { return 0; }
-	virtual int clearHoverText() { return 0; }
+	virtual int showHoverText() { return kUpdateNone; }
+	virtual int clearHoverText() { return kUpdateNone; }
 
-	/** Per-frame step of the first pass over the object list. Returns 2 or 3 to end the pass early, else 0. */
-	virtual int update() { return 0; }
+	/** Per-frame step of the first pass over the object list. Returns kUpdateEndPass or kUpdateEndFrame to end the pass early. */
+	virtual int update() { return kUpdateNone; }
 
 	/** Per-frame step of the second pass. Same results as update(). */
-	virtual int update2() { return 0; }
+	virtual int update2() { return kUpdateNone; }
 
 	/** Saves or loads what a saved game keeps of the object, apart from its flags. */
 	virtual void syncState(Common::Serializer &s);

@@ -55,7 +55,7 @@ WalkArea &PathObject::area(Jim &jim) {
 
 int PathObject::update() {
 	updateAnimation(_level ? _level->frameTime() : 0);
-	return 1;
+	return kUpdateDone;
 }
 
 } // End of namespace Tesoro
