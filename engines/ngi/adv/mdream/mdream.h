@@ -70,12 +70,13 @@ public:
 	void setView(int left, int top);
 	/** Scene_reset (40F480): the picture and the view go to the start, the objects are reset */
 	void reset();
+	/** AniObject_drawShadow (40D9A0) */
+	void drawShadow(AniObject *ani);
 
 private:
 	void updateScroll();
 	const Ngb *findShadow(int width) const;
 	bool drawBackLayer(AniObject *ani);
-	void drawShadow(AniObject *ani);
 
 	Common::Array<Ngb> _shadowFrames;
 };

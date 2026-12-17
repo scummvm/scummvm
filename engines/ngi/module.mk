@@ -251,6 +251,7 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/upsell.o \
 	adv/fullpipe/mobile/waitscreen.o \
 	adv/mdream/album_gfx.o \
+	adv/mdream/album_screen.o \
 	adv/mdream/ani.o \
 	adv/mdream/cd.o \
 	adv/mdream/dispatch_a.o \
