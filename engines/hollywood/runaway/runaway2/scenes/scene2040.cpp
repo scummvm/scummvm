@@ -49,8 +49,8 @@ const Hotspot kRoofHotspots[] = {
 	{"LAMP", {487, 428}, {484, 227}, 303, 304, 0, -1, 1, 2, "TURN ON #"},
 	{"ANEMOMETER", {}, {783, 73}, 305, 306, 0, -1, 1, 2, nullptr},
 	{"BARREL", {597, 444}, {645, 408}, 307, 308, 0, 0, 1, 2, nullptr},
-	{"PLASTIC TUBE", {532, 435}, {628, 383}, 309, 310, 1, 0, 1, 2, nullptr},
-	{"BLEACH", {532, 435}, {549, 427}, 313, 314, 0, 1, 1, 2, nullptr},
+	{"PLASTIC TUBE", {597, 444}, {645, 408}, 309, 310, 1, 0, 1, 2, nullptr},
+	{"BLEACH", {532, 435}, {549, 440}, 313, 314, 0, 1, 1, 2, nullptr},
 };
 
 const ItemAction kRoofItems[] = {
@@ -109,8 +109,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kLookedLadder);
 		break;
 	case 302:
-		if (!vm.flag(kEnteredTower))
+		if (!vm.flag(kEnteredTower)) {
+			vm.moveHead(RunawayHeadMovement::kUp, 1);
 			vm.say(2);
+		}
 		vm.animate(9, 0, 119);
 		if (!vm.flag(kEnteredTower))
 			vm.effect(67, true);
@@ -196,30 +198,35 @@ bool performRoofAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 305:
-		vm.say(18, vm.randomVariant(3));
+		vm.moveHead(RunawayHeadMovement::kUp, 1);
+		vm.say(18, vm.flag(kSawAnemometer) ? 1 + vm.randomVariant(2) : 0);
+		vm.setFlag(kSawAnemometer);
 		break;
 	case 306:
 		vm.say(19);
 		break;
 	case 307: case 308:
 		if (!vm.flag(kCheckedBarrel)) {
-			vm.approach(597, 444, 3);
+			vm.approach(597, 444, 1);
 			vm.say(20);
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.say(20, 1);
 			vm.setFlag(kCheckedBarrel);
 		} else if (action == 307) {
 			vm.say(20, 2);
 		}
-		if (action == 308)
-			vm.say(21, vm.randomVariant(3));
+		if (action == 308) {
+			vm.say(21, vm.flag(kCheckedBarrel) == 2 ? 1 + vm.randomVariant(2) : 0);
+			vm.setFlag(kCheckedBarrel, 2);
+		}
 		break;
 	case 309:
-		vm.say(22, vm.flag(kTriedGas));
+		vm.say(22, vm.flag(kCheckedBarrel) ? vm.randomVariant(2) : 1);
 		break;
 	case 310:
 		vm.say(23, vm.flag(kTriedGas));
-		vm.approach(532, 435, 3);
-		vm.reach(4, 0);
+		vm.approach(597, 444, 1);
+		vm.reach(4, 4);
 		vm.changeFlag(kTookTube);
 		vm.receive(kPlasticTube, 23, 2);
 		break;
@@ -227,10 +234,15 @@ bool performRoofAction(RunawayEngine &vm, uint action) {
 		vm.say(action - 287, vm.flag(kFuelMix) != 0);
 		break;
 	case 313:
-		vm.say(26);
-		vm.approach(532, 435, 3);
-		vm.say(26, 1);
-		vm.say(26, 2);
+		if (!vm.flag(kSawBleach)) {
+			vm.say(26);
+			vm.approach(532, 435, 3);
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
+			vm.say(26, 1);
+			vm.setFlag(kSawBleach);
+		} else {
+			vm.say(26, 2);
+		}
 		break;
 	case 314:
 		vm.say(27);

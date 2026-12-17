@@ -32,10 +32,10 @@ const Hotspot kHotspots[] = {
 	{"DOOR", {648, 469}, {722, 307}, 303, 304, 0, -1, 4, 4, "GO OUTSIDE"},
 	{"GUITAR", {594, 452}, {584, 372}, 305, 306, 0, 0, 1, 2, "PLAY #"},
 	{"SIGN HANGING ON DOOR", {648, 469}, {734, 233}, 307, 308, 0, 0, 1, 2, nullptr},
-	{"FIREWOOD", {465, 464}, {446, 384}, 309, 310, 0, 0, 1, 2, nullptr},
+	{"FIREWOOD", {465, 464}, {465, 435}, 309, 310, 0, 0, 1, 2, nullptr},
 	{"HOCKEY STICK", {540, 457}, {553, 246}, 311, 312, 0, 1, 1, 2, nullptr},
 	{"CHAINSAW", {385, 471}, {284, 445}, 313, 314, 0, 0, 1, 2, nullptr},
-	{"BOTTLES", {675, 560}, {842, 408}, 315, 316, 0, 1, 1, 2, nullptr},
+	{"BOTTLES", {675, 560}, {780, 590}, 315, 316, 0, 1, 1, 2, nullptr},
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"BOOTS", {}, {529, 183}, 319, 320, 0, 0, 1, 2, nullptr},
 	{"BED", {}, {122, 434}, 321, 322, 0, 0, 1, 2, "USE #"},
@@ -118,6 +118,8 @@ void playGuitar(RunawayEngine &vm, bool bottle) {
 		return;
 	}
 	if (vm.flag(kAskedGuitar) && !vm.flag(kMetArchibald)) {
+		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.getIdea();
 		vm.say(6, 7);
 		vm.approach(594, 452, 7);
 		vm.say(6, played ? 8 : 12);
@@ -142,6 +144,8 @@ void playGuitar(RunawayEngine &vm, bool bottle) {
 	}
 	if (played >= 4) {
 		const uint song = 83 + vm.randomVariant(2);
+		if (song == 84 && vm.restoredContentEnabled())
+			vm.say(6, 9);
 		playGuitarTune(vm, song);
 		if (song == 84) {
 			vm.approach(594, 452, 4);
@@ -202,7 +206,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 309:
 		if (!vm.flag(kSawCabinWood)) {
-			vm.approach(465, 464, 7);
+			vm.approach(465, 464, 0);
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.setFlag(kSawCabinWood);
 		}
 		vm.say(9);
@@ -212,7 +217,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(10, 1);
 		} else {
 			vm.say(10, vm.has(kChopsticks) || vm.flag(kDeliveredSticks) ? 2 : 0);
-			vm.approach(465, 464, 7);
+			vm.approach(465, 464, 0);
 			vm.reach(4, 3);
 			vm.receive(kFirewood, 10, 3);
 		}
@@ -235,9 +240,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(14);
 		vm.say(14, 1);
 		vm.approach(385, 471, 7);
+		vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(14, 2);
 		vm.say(14, 3);
-		vm.reach(4, 3);
+		vm.reach(4, 0);
 		vm.changeFlag(kTookSaw);
 		vm.showItem(kChainsaw);
 		vm.effect(138);
@@ -259,7 +265,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.say(16, 3);
 			} else {
 				vm.say(16, !vm.flag(kKnowsBearScent));
-				vm.reach(5, 0);
+				vm.reach(5, 5);
 				vm.changeFlag(kTookBottle);
 				vm.receive(kBottle, 16, 2, 3);
 			}
@@ -278,9 +284,13 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 323: case 324:
 		if (!vm.flag(kReadBook)) {
-			vm.say(23);
-			vm.approach(289, 565, 7);
+			if (vm.position() != kHotspots[12].approach) {
+				vm.say(23);
+				vm.approach(289, 565, 7);
+			}
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.say(23, 1);
+			vm.approach(289, 565, 4);
 			vm.say(23, 2);
 			vm.setFlag(kReadBook);
 		} else if (action == 323) {
@@ -293,8 +303,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 326:
 		if (!vm.flag(kCheckedTrunk)) {
-			vm.say(26);
-			vm.approach(646, 580, 3);
+			// The original checks the book's position for both inspections.
+			if (vm.position() != kHotspots[12].approach) {
+				vm.say(26);
+				vm.approach(646, 580, 3);
+			}
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.say(26, 1);
 			vm.setFlag(kCheckedTrunk);
 		} else {

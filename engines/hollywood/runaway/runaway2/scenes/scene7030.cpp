@@ -97,8 +97,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kSearchedCrates)) {
 			// Check both stacks, starting with the one Brian approached.
 			const bool left = vm.position().x < 595;
+			vm.moveHead(RunawayHeadMovement::kDown, 3);
 			vm.say(6);
 			vm.approach(left ? 595 : 392, 340, 0);
+			vm.moveHead(RunawayHeadMovement::kDown, 3);
 			vm.say(6, 1);
 			if (left)
 				vm.approach(595, 354, 0xff);

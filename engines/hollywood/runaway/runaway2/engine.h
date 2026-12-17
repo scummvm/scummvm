@@ -90,8 +90,12 @@ public:
 	void approach(int x, int y, byte facing);
 	void setPosition(int x, int y, byte facing) { _commands.push({kPosition, facing, x, y}); }
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
-	void moveHead(RunawayHeadMovement::Direction direction, uint16 hold) { _commands.push({kMoveHead, direction, hold}); }
-	void reach(uint action, uint trim);
+	void moveHead(RunawayHeadMovement::Direction direction, uint16 hold, bool withSpeech = false) {
+		_commands.push({kMoveHead, direction, hold, withSpeech});
+	}
+	void lookAround();
+	void getIdea() { reach(kIdeaBank, 0); }
+	void reach(uint action, uint trim, uint hold = 0);
 	void effect(uint sample, bool waitForEnd = false);
 	void music(uint track, int fadeOut, int fadeIn) { _commands.push({kMusic, track, fadeOut, fadeIn}); }
 	void footstep(byte surface, int x, int y) { _commands.push({kFootstep, surface, x, y}); }
@@ -118,7 +122,7 @@ private:
 	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
 		kMusic, kMoveDoor, kWaitForDoor, kFinish };
-	enum { kReachAnimation = 0xff };
+	enum { kReachAnimation = 0xff, kIdeaBank = 7 };
 	enum { kHoundColor = 32, kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
 		CommandType type;
@@ -529,7 +533,8 @@ private:
 	int _speechIndex = -1;
 	bool _npcSpeaking = false;
 	byte _speechColor = 0;
-	bool _reverseReach = false;
+	uint _reachAction = 0;
+	Common::Array<byte> _reachFrames;
 	uint _animation = 0, _animationFrame = 0, _animationLast = 0;
 	uint _heldAnimation = 0, _heldFrame = 0;
 	bool _reverseAnimation = false;

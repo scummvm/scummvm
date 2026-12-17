@@ -20,6 +20,7 @@
  */
 
 #include "common/endian.h"
+#include "common/random.h"
 #include "common/util.h"
 #include "hollywood/runaway/runaway1/font.h"
 #include "hollywood/runaway/runaway1/graphics.h"
@@ -107,11 +108,20 @@ bool RunawayActor::loadTurtle(uint set, uint base) {
 	return setFrame(1, 0);
 }
 
+static const byte kActionFrames[] = {41, 19, 36, 11, 12, 12, 17};
+
+static uint turtleActionLength(uint set, uint action) {
+	if (action == 1 && set >= 3)
+		return 39;
+	if (action == 3 && set >= 3)
+		return 38;
+	return kActionFrames[action - 1];
+}
+
 bool RunawayActor::loadTurtleAction(byte facing, uint action, Common::Array<byte> &descriptors, Common::Array<byte> &bank) {
 	// Each of six directions has seven action banks after the head sprites.
 	static const byte directions[] = {0, 1, 0, 2, 3, 4, 0, 5};
-	static const byte frames[] = {41, 19, 36, 11, 12, 12, 17};
-	if (!_wideIndices || facing >= ARRAYSIZE(directions) || !action || action > ARRAYSIZE(frames))
+	if (!_wideIndices || facing >= ARRAYSIZE(directions) || !action || action > ARRAYSIZE(kActionFrames))
 		return false;
 	const uint chunk = _loadedModel + 17 + 2 * (directions[facing] * 7 + action - 1);
 	Common::File file;
@@ -120,8 +130,36 @@ bool RunawayActor::loadTurtleAction(byte facing, uint action, Common::Array<byte
 			!readRunawayIndexedChunk(file, 4, count, chunk, descriptors) || descriptors.size() != 100 * 32 ||
 			!readRunawayIndexedChunk(file, 4, count, chunk + 1, bank))
 		return false;
-	descriptors.resize(frames[action - 1] * 32);
+	descriptors.resize(turtleActionLength(_turtleSet, action) * 32);
 	return true;
+}
+
+void RunawayActor::buildTurtleActionFrames(uint action, uint trim, Common::RandomSource &random, Common::Array<byte> &frames) const {
+	// SP2 contains two extra scratch frames that the game never plays.
+	const uint length = action == 1 && _turtleSet == 2 ? 39 : turtleActionLength(_turtleSet, action);
+	assert(trim < length);
+	const uint count = length - trim;
+	frames.clear();
+	if (action == 3) {
+		// Thinking holds the pose before the blink cel. SP2 skips the hold.
+		const uint blink = _turtleSet == 1 ? 20 : 22;
+		for (uint i = 0; i < blink; ++i)
+			frames.push_back(i);
+		const uint hold = _turtleSet == 2 ? 0 : (1 + random.getRandomNumber(9)) * 10;
+		for (uint i = 0; i < hold; ++i) {
+			if (i && frames.back() != blink && !random.getRandomNumber(24)) {
+				for (uint j = 0; j < 3; ++j)
+					frames.push_back(blink);
+			} else {
+				frames.push_back(blink - 1);
+			}
+		}
+		for (uint i = count - 15; i < count; ++i)
+			frames.push_back(i);
+		return;
+	}
+	for (uint i = 0; i < count; ++i)
+		frames.push_back(i);
 }
 
 bool RunawayActor::loadTurtleReach(byte facing, uint action) {

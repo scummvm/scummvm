@@ -123,11 +123,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 310: vm.say(10, vm.randomVariant(3)); break;
 	case 311:
 		if (!vm.flag(kSawSuit)) {
-			vm.approach(360, 485, 0);
+			vm.approach(360, 485, 7);
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.say(11);
 			vm.setFlag(kSawSuit);
+			if (!vm.flag(kJugContents))
+				break;
 		}
-		if (vm.flag(kDivePlan)) {
+		if (vm.flag(kJugContents)) {
 			vm.say(11, vm.flag(kSawSuit) == 2 ? 1 + vm.randomVariant(2) : 2);
 			vm.setFlag(kSawSuit, 2);
 		} else {
@@ -282,8 +285,8 @@ void RunawayEngine::returnToHallway(bool wine) {
 	say(0, wine ? 17 : 8);
 	if (wine) {
 		delay(1000);
+		moveHead(RunawayHeadMovement::kLeft, 4, true);
 		reply(60, 2, 29);
-		approach(1210, 420, 1);
 		reach(2, 0);
 	}
 }

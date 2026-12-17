@@ -82,7 +82,10 @@ void searchStoreroom(RunawayEngine &vm) {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
-	case 301: vm.say(1); break;
+	case 301:
+		vm.moveHead(RunawayHeadMovement::kUp, 2);
+		vm.say(1);
+		break;
 	case 302:
 		vm.say(2, vm.randomVariant(3));
 		vm.animate(6, 0, 130);
@@ -152,7 +155,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kTriedBoards)) {
 			vm.say(16);
 			vm.approach(305, 324, 0);
-			vm.reach(4, 0);
+			vm.reach(4, 0, 200);
 			vm.say(16, 1);
 			vm.setFlag(kTriedBoards);
 		} else {
@@ -194,8 +197,11 @@ void RunawayEngine::enterBasement(uint entry) {
 	_position = Common::Point(315, 332);
 	_facing = 5;
 	animate(10, 0, 132);
-	setPosition(315, 332, 3);
+	setPosition(315, 332, 5);
 	if (!flag(kVisitedBasement)) {
+		delay(1000);
+		moveHead(RunawayHeadMovement::kUp, 1);
+		approach(315, 332, 3);
 		say(0);
 		if (_restoredContent)
 			say(0, 1);

@@ -132,20 +132,18 @@ void installCamera(RunawayEngine &vm, bool tape) {
 		vm.say(42, vm.flag(kCameraLoop));
 		return;
 	}
+	if (!vm.flag(kPlannedLoop)) {
+		vm.getIdea();
+		vm.say(41);
+		vm.delay(1000);
+	}
 	if (!vm.has(kDuctTape)) {
-		if (!vm.flag(kPlannedLoop))
-			vm.say(41);
 		vm.say(41, vm.flag(kPlannedLoop) ? 2 : 1);
 		vm.setFlag(kPlannedLoop);
 		return;
 	}
 	if (!tape) {
-		if (!vm.flag(kPlannedLoop)) {
-			vm.say(41);
-			vm.say(41, 3);
-		} else {
-			vm.say(41, 6);
-		}
+		vm.say(41, vm.flag(kPlannedLoop) ? 6 : 3);
 		vm.receive(kDuctTape, 41, 4);
 	}
 	vm.say(41, 5);
@@ -196,7 +194,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 304:
 		if (!vm.flag(kCameraLoop) && vm.flag(kTriedAdjacentRoom)) {
-			vm.say(4, 8);
+			vm.say(4, 7 + vm.randomVariant(2));
 			break;
 		}
 		if (!vm.flag(kCameraLoop))
@@ -227,7 +225,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 305:
-		vm.say(5, vm.flag(kSawTempleLadder));
+		if (!vm.flag(kSawTempleLadder))
+			vm.moveHead(RunawayHeadMovement::kUp, 3);
+		vm.say(5, vm.flag(kSawTempleLadder) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawTempleLadder);
 		break;
 	case 306:
@@ -325,8 +325,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 317: case 318:
 		if (!vm.flag(kTookCamera)) {
-			if (action == 318)
+			if (action == 318) {
+				vm.moveHead(RunawayHeadMovement::kDown, 1);
 				vm.say(18);
+			}
+			vm.moveHead(RunawayHeadMovement::kDown, 3);
 			vm.say(17);
 			vm.reach(4, 0);
 			vm.receive(kSocketCam, 17, 1, 2);
@@ -356,18 +359,20 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.sayGlobal(11);
 		}
 		break;
-	case 321:
-		vm.say(21, vm.flag(kSawBucket));
-		vm.setFlag(kSawBucket);
-		break;
-	case 322:
+	case 321: case 322:
 		if (!vm.flag(kSawBucket)) {
+			vm.moveHead(RunawayHeadMovement::kDown, 4);
 			vm.say(21);
 			vm.setFlag(kSawBucket);
-			vm.delay(500);
+		} else if (action == 321) {
+			vm.say(21, vm.randomVariant(2));
 		}
-		vm.say(22, vm.flag(kTriedBucket));
-		vm.setFlag(kTriedBucket);
+		if (action == 322) {
+			if (!vm.flag(kTriedBucket))
+				vm.delay(500);
+			vm.say(22, vm.flag(kTriedBucket) ? vm.randomVariant(2) : 0);
+			vm.setFlag(kTriedBucket);
+		}
 		break;
 	case 323:
 		if (vm.flag(kEnteredMouth)) {
@@ -422,11 +427,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			break;
 		}
 		vm.say(44);
-		vm.approach(674, 863, 7);
+		vm.approach(674, 863, 0);
 		vm.animate(46, 0, 17);
 		vm.movie(41);
 		vm.changeFlag(kOpenedBriefcase);
-		vm.reach(5, 0);
+		vm.reach(5, 3);
 		vm.receive(kSunglasses, 44, 3);
 		vm.receive(kCard, 44, 4);
 		vm.receive(kCatalyzingGlove, 44, 5);

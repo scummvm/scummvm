@@ -81,7 +81,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 303: vm.say(3, vm.randomVariant(2)); break;
 	case 304: vm.say(4, vm.randomVariant(2)); break;
 	case 305: vm.say(5, vm.randomVariant(2)); break;
-	case 306: vm.say(6); break;
+	case 306:
+		if (vm.randomVariant(2))
+			vm.say(6, vm.restoredContentEnabled() ? vm.randomVariant(2) : 0);
+		else
+			vm.say(4);
+		break;
 	case 307: vm.say(7, vm.randomVariant(2)); break;
 	case 308: vm.say(8, vm.randomVariant(2)); break;
 	case 309: vm.say(9, vm.randomVariant(2)); break;

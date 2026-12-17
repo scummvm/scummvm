@@ -100,8 +100,10 @@ void pourGrog(RunawayEngine &vm) {
 	vm.approach(623, 776, 4);
 	vm.say(21, 24);
 	vm.approach(623, 776, 0);
+	vm.moveHead(RunawayHeadMovement::kUp, 1);
 	vm.reply(21, 25, 17);
 	vm.say(21, 26);
+	vm.moveHead(RunawayHeadMovement::kUp, 1);
 	vm.reply(21, 27, 34);
 	vm.animate(8, 57, 80, true);
 	for (uint i = 28; i <= 34; ++i) {
@@ -145,7 +147,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	}
 	case 307:
-		vm.say(7, vm.flag(kSawPirates) ? 1 + vm.randomVariant(2) : 0);
+		vm.moveHead(RunawayHeadMovement::kUp, 2);
+		vm.say(7, vm.flag(kSawPirates) ? vm.randomVariant(3) : 0);
 		vm.setFlag(kSawPirates);
 		break;
 	case 309:
@@ -298,14 +301,15 @@ void RunawayEngine::enterBalcony(uint entry) {
 	} else if (!flag(kVisitedBalcony)) {
 		static const byte colors[] = {34, 17, 34, 34, 17, 17, 34, 17, 34, 34, 17, 17, 17, 34, 43};
 		for (uint i = 0; i < ARRAYSIZE(colors); ++i) {
-			if (i == 1)
+			if (i == 1 || i == 7) {
+				if (i == 7) {
+					approach(479, 787, 4);
+					reach(2, 0);
+				}
 				approach(479, 787, 0);
-			else if (i == 3)
+				moveHead(RunawayHeadMovement::kUp, 2);
+			} else if (i == 3) {
 				animate(8, 1, 24, true);
-			else if (i == 7) {
-				approach(479, 787, 4);
-				reach(2, 0);
-				approach(479, 787, 0);
 			} else if (i == 12) {
 				animate(8, 25, 54, true);
 			}

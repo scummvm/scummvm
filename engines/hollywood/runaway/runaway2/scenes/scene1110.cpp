@@ -89,7 +89,10 @@ void climbRock(RunawayEngine &vm) {
 }
 
 void climbDown(RunawayEngine &vm) {
-	vm.say(8, vm.flag(kJumped) ? 2 : vm.randomVariant(2));
+	vm.moveHead(RunawayHeadMovement::kDown, 1);
+	if (!vm.flag(kJumped))
+		vm.moveHead(RunawayHeadMovement::kDown, 1);
+	vm.say(8, vm.flag(kJumped));
 	vm.animate(10, 0, 47);
 	vm.animate(10, 48, 61, true);
 	vm.say(8, 3);
@@ -103,7 +106,10 @@ void climbDown(RunawayEngine &vm) {
 	} else {
 		vm.effect(99);
 		vm.animate(12, 0, 15);
-		vm.say(8, 5);
+		if (vm.flag(kJumped) == 1) {
+			vm.say(8, 5);
+			vm.setFlag(kJumped, 2);
+		}
 	}
 }
 
@@ -208,22 +214,24 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(5);
 		break;
 	case 307:
+		vm.setFlag(kEnteredQuicksand);
 		vm.goTo(1052);
 		break;
 	case 308:
 		vm.say(6, vm.flag(kEnteredBridge));
 		break;
 	case 309:
+		vm.setFlag(kEnteredQuicksand);
 		vm.goTo(1091);
 		break;
 	case 310:
-		vm.say(7, vm.flag(kJumped));
+		vm.say(7, vm.flag(kJumped) != 0);
 		break;
 	case 312:
 		getGoggles(vm);
 		break;
 	case 313:
-		vm.say(11, vm.flag(kAttacked));
+		vm.say(11, vm.flag(kEnteredQuicksand));
 		break;
 	case 316:
 		vm.say(13, vm.flag(kCrossed));
@@ -235,9 +243,17 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(15, vm.flag(kCrossed));
 		break;
 	case 319:
-		if (!vm.flag(kSawLedge))
+		if (vm.flag(kCrossed)) {
+			vm.say(16, 2);
+			break;
+		}
+		if (!vm.flag(kSawLedge)) {
+			vm.approach(933, 935, 0);
+			vm.moveHead(RunawayHeadMovement::kUp, 1);
 			vm.approach(933, 935, 3);
-		vm.say(16, vm.flag(kCrossed) ? 2 : vm.flag(kSawLedge));
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
+		}
+		vm.say(16, vm.flag(kSawLedge));
 		vm.setFlag(kSawLedge);
 		break;
 	case 322:
@@ -260,9 +276,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 323:
-		vm.approach(348, 895, 0);
+		vm.approach(348, 895, 0xff);
+		vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(12);
-		if (vm.flag(kAttacked))
+		if (vm.flag(kEnteredQuicksand))
 			vm.say(12, 1);
 		break;
 	case 327:
@@ -316,6 +333,7 @@ void RunawayEngine::enterQuicksand(uint entry) {
 	if (!flag(kEnteredQuicksand)) {
 		say(0, 1);
 		approach(400, 925, 1);
+		moveHead(RunawayHeadMovement::kUp, 1);
 		say(0, 2);
 		approach(670, 945, 1);
 		animate(20, 0, 38);
@@ -325,7 +343,6 @@ void RunawayEngine::enterQuicksand(uint entry) {
 		animate(20, 70, 93);
 		approach(348, 895, 4);
 		say(0, 3);
-		setFlag(kEnteredQuicksand);
 	} else if (flag(kAttacked) && !flag(kCaughtMonkey)) {
 		say(0, 7);
 	}

@@ -155,7 +155,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.sayGlobal(4);
 		break;
 	case 319:
-		vm.approach(570, 396, 0);
+		if (!vm.flag(kSawRope)) {
+			vm.approach(570, 396, 0);
+			vm.moveHead(RunawayHeadMovement::kDown, 2);
+			vm.changeFlag(kSawRope);
+		}
 		vm.say(19);
 		break;
 	case 320:
@@ -177,6 +181,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(21, 6);
 			break;
 		}
+		vm.getIdea();
 		vm.say(21, 1);
 		vm.approach(584, 580, 7);
 		vm.animate(24, 0, 215);

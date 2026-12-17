@@ -55,7 +55,7 @@ Item lastInventoryItem(SceneId room) {
 
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
 	return _room && !_inMovie && !_panDuration && !_dialogue && !_animation && !_shownItem &&
-			_commands.empty() && _speechIndex < 0 && !_walk.active() && !_pendingAction && !_done;
+			_commands.empty() && _speechIndex < 0 && !_walk.active() && !_headMovement.blocking() && !_pendingAction && !_done;
 }
 
 bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {
@@ -144,7 +144,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kUsedComputer: case kTookCamera: case kTriedGlove: case kUsedCard: case kVisitedBallRoom:
 		case kVisitedColiseum: case kDroveOffSoldiers: case kReadSymbols: maximum = 2; break;
 		case kPlayedGuitar: maximum = 4; break;
-		case kMetArchibald: case kTriedHeater:
+		case kEnteredJungle: case kJumped: case kMetArchibald: case kTriedHeater: case kCheckedBarrel:
 		case kSawPignon: case kTrapInspection: case kChalkMould: case kTookDetector: case kGavePhoto:
 		case kAskedHut: case kOrderedSearch: case kLeavingKoala: case kTriedLeg: case kTriedGraves: case kSawDressingTable:
 		case kCheckedMat: case kCheckedWire: case kTriedHood: case kJoshuaTalks: case kSawExtinguisher: case kSawFins:

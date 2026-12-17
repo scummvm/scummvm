@@ -271,13 +271,15 @@ void RunawayEngine::enterStairwell(uint entry) {
 	} else if (wine) {
 		say(80, 10);
 		reply(90, 10);
-		approach(687, 408, 2);
+		approach(687, 408, 3);
+		moveHead(RunawayHeadMovement::kDown, 1);
 		say(0);
 		reply(0, 1);
 		say(0, 2);
 		reply(0, 3);
+		delay(250);
 		say(0, 4);
-		reach(4, 3);
+		reach(4, 2);
 		changeFlag(kTookWine);
 		showItem(kJugs, 1);
 		say(0, 5);

@@ -80,15 +80,17 @@ const Response kResponses[] = {
 void examineWire(RunawayEngine &vm) {
 	if (!vm.flag(kCheckedWire)) {
 		vm.approach(1217, 522, 1);
+		vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(13);
 		vm.setFlag(kCheckedWire);
 		if (!vm.flag(kAteSushi))
 			return;
+		vm.delay(500);
 	}
 	if (!vm.flag(kAteSushi)) {
 		vm.say(13, 1);
 	} else if (vm.flag(kCheckedWire) == 1) {
-		vm.reach(6, 3);
+		vm.getIdea();
 		vm.say(13, 2);
 		vm.setFlag(kCheckedWire, 2);
 	} else {
@@ -266,14 +268,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 315:
 		if (!vm.flag(kSawFuel))
-			vm.approach(579, 533, 1);
+			vm.approach(579, 533, 0);
 		vm.say(15, vm.flag(kSawFuel));
 		vm.setFlag(kSawFuel);
 		break;
 	case 316:
 		vm.say(16);
-		vm.approach(579, 533, 1);
-		vm.reach(6, 3);
+		vm.approach(579, 533, 0);
+		vm.reach(6, 0);
 		vm.changeFlag(kTookGasTank);
 		vm.receive(kGasTank, 16, 1);
 		break;
@@ -390,6 +392,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(31, vm.flag(kCutHead) ? 5 + vm.randomVariant(2) : 0);
 			break;
 		}
+		if (!vm.isDemo() && !vm.flag(kTriedMoose))
+			vm.getIdea();
 		if (!vm.isDemo() && !vm.flag(kFueledSaw)) {
 			if (!vm.flag(kTriedMoose))
 				vm.say(31, 1);

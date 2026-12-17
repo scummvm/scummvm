@@ -114,12 +114,21 @@ void openHold(RunawayEngine &vm) {
 	vm.goTo(5050);
 }
 
+void inspectCask(RunawayEngine &vm) {
+	vm.approach(866, 541, 0);
+	vm.moveHead(RunawayHeadMovement::kDown, 2);
+	vm.say(13);
+	vm.setFlag(kSawCask);
+}
+
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301:
-		if (!vm.flag(kSawStairs))
-			vm.approach(492, 330, 1);
-		vm.say(1, vm.flag(kSawStairs));
+		if (!vm.flag(kSawStairs)) {
+			vm.approach(492, 330, 3);
+			vm.moveHead(RunawayHeadMovement::kUp, 2);
+		}
+		vm.say(1, vm.flag(kSawStairs) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawStairs);
 		break;
 	case 302:
@@ -161,17 +170,17 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 313:
 		if (!vm.flag(kSawCask))
-			vm.approach(866, 541, 0);
-		if (vm.flag(kSoapyWater))
+			inspectCask(vm);
+		else if (vm.flag(kSoapyWater))
 			vm.say(13, vm.flag(kCleanDog) ? 4 : 2 + vm.randomVariant(2));
 		else
-			vm.say(13, vm.flag(kSawCask) ? vm.randomVariant(2) : 0);
-		vm.setFlag(kSawCask);
+			vm.say(13, vm.randomVariant(2));
 		break;
 	case 314:
 		if (!vm.flag(kSawCask)) {
 			vm.say(13);
 			vm.setFlag(kSawCask);
+			vm.delay(500);
 			vm.say(14);
 			break;
 		}
@@ -207,10 +216,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 323:
 		if (!vm.flag(kSawCask)) {
-			vm.approach(866, 541, 0);
-			vm.say(13);
+			inspectCask(vm);
 			vm.approach(866, 541, 4);
-			vm.setFlag(kSawCask);
 		}
 		if (vm.flag(kCleanDog)) {
 			vm.say(23, 4);
@@ -254,10 +261,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 	}
 	case 325:
 		if (!vm.flag(kSawCask)) {
-			vm.approach(866, 541, 0);
-			vm.say(13);
+			inspectCask(vm);
 			vm.delay(1000);
-			vm.setFlag(kSawCask);
 		}
 		vm.approach(866, 541, 0);
 		vm.say(25);

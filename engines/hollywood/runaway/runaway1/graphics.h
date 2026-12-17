@@ -28,6 +28,7 @@
 #include "graphics/managed_surface.h"
 
 namespace Common {
+class RandomSource;
 class SeekableReadStream;
 }
 
@@ -102,6 +103,7 @@ public:
 	bool load(Model model = kCabin);
 	bool loadTurtle(uint set, uint base);
 	bool loadTurtleReach(byte facing, uint action);
+	void buildTurtleActionFrames(uint action, uint trim, Common::RandomSource &random, Common::Array<byte> &frames) const;
 	bool usesTurtleDemoBanks() const { return _wideIndices; }
 	bool loadChapter(byte chapter, bool alternate);
 	bool setFrame(uint facing, uint frame, int headFrame = -1);

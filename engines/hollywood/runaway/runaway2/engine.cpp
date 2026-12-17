@@ -32,6 +32,8 @@
 namespace Hollywood {
 namespace Runaway2 {
 
+static const int kAnimationFrameTime = 60;
+
 RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2", demo ? 0 : kEpilogue),
 		_demo(demo), _restoredContent(!demo && ConfMan.getBool("restored_content")),
 		_strings(language), _random("runaway2"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio, _buttons, _random) {
@@ -271,8 +273,13 @@ void RunawayEngine::animate(uint chunk, uint first, uint last, bool withSpeech) 
 	_commands.push({withSpeech ? kAnimateWithSpeech : kAnimate, chunk, (int)first, (int)last});
 }
 
-void RunawayEngine::reach(uint action, uint trim) {
-	_commands.push({kReach, action, (int)trim});
+void RunawayEngine::lookAround() {
+	moveHead(RunawayHeadMovement::kLeft, 1);
+	moveHead(RunawayHeadMovement::kRight, 1);
+}
+
+void RunawayEngine::reach(uint action, uint trim, uint hold) {
+	_commands.push({kReach, action, (int)trim, (int)hold});
 }
 
 void RunawayEngine::effect(uint sample, bool waitForEnd) {
@@ -350,6 +357,11 @@ void RunawayEngine::advanceSpeech() {
 }
 
 void RunawayEngine::animationCues(uint first, uint last) {
+	if (_animation == kReachAnimation) {
+		if (_reachAction == kIdeaBank && first <= 9 && last >= 9)
+			_audio.playInventorySound(2);
+		return;
+	}
 	if (_room->id == kLookout)
 		wazowskiCues(first, last);
 	else if (chapterTwo())
@@ -545,22 +557,30 @@ void RunawayEngine::nextCommand() {
 			return;
 		case kMoveHead:
 			_headMovement.start((RunawayHeadMovement::Direction)cmd.value, cmd.x, _roomTime);
+			if (cmd.y)
+				break;
 			return;
 		case kReach:
 			_heldAnimation = 0;
-			if (!_actor.loadTurtleReach(_facing, cmd.value)) {
+			_reachAction = cmd.value;
+			if (!_actor.loadTurtleReach(_facing, _reachAction)) {
 				_error = Common::Error(Common::kReadingFailed, "Cannot load a Runaway 2 actor animation");
 				return;
 			}
 			_reverseAnimation = false;
 			_animation = kReachAnimation;
 			_animationFrame = 0;
-			// Gestures have their own return frames. Pickups play backwards to release.
-			_reverseReach = !chapterFive() || cmd.value >= 4;
-			if (_reverseReach)
-				_animationLast = 2 * ((cmd.value == 4 ? 10 : 11) - cmd.x);
-			else
-				_animationLast = cmd.value == 2 ? 18 : 35;
+			_actor.buildTurtleActionFrames(_reachAction, cmd.x, _random, _reachFrames);
+			// Normal pickups go straight to the close-up. The basement boards
+			// and demo pickups also play the reach backwards.
+			if (cmd.y || (_demo && _reachAction >= 4 && _reachAction <= 6)) {
+				const byte last = _reachFrames.back();
+				for (int i = 0; i < cmd.y / kAnimationFrameTime; ++i)
+					_reachFrames.push_back(last);
+				for (uint i = last; i > 0; --i)
+					_reachFrames.push_back(i - 1);
+			}
+			_animationLast = _reachFrames.size() - 1;
 			_animationTick = _system->getMillis();
 			return;
 		case kEnter:
@@ -770,7 +790,7 @@ void RunawayEngine::update(uint32 now) {
 		}
 	}
 	// The guitar tracks run at about 12 fps, including picking up and putting down the guitar.
-	const uint frameTime = _room->id == kTowerCabin && _animation == 27 ? 84 : 60;
+	const uint frameTime = _room->id == kTowerCabin && _animation == 27 ? 84 : kAnimationFrameTime;
 	if (_animation && now - _animationTick >= frameTime) {
 		const uint frames = (now - _animationTick) / frameTime;
 		_animationTick += frames * frameTime;

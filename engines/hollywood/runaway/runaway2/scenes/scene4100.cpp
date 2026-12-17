@@ -34,7 +34,7 @@ const Hotspot kHotspots[] = {
 	{"SATURN", {1115, 515}, {1300, 465}, 303, 304, 0, 1, 3, 3, nullptr},
 	{"MUG", {1067, 496}, {1075, 453}, 305, 306, 0, 1, 1, 2, "TAKE A PEN FROM THE MUG"},
 	{"SKETCH PAD", {1115, 515}, {1300, 515}, 307, 308, 0, 0, 1, 2, nullptr},
-	{"STATUE", {595, 416}, {}, 309, 310, 0, 1, 1, 2, nullptr},
+	{"STATUE", {595, 416}, {595, 416}, 309, 310, 0, 1, 1, 2, nullptr},
 	{"WHAT MAY BE A NEW INVENTION BY SATURN", {1115, 515}, {1300, 515}, 311, 312, 0, 0, 1, 2, nullptr},
 	{"STRANGE YELLOW DEVICE", {1115, 515}, {1300, 465}, 313, 314, 0, 0, 1, 2, nullptr}
 };
@@ -197,15 +197,19 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.sayGlobal(7);
 			else {
 				vm.say(10);
+				vm.delay(400);
 				vm.say(10, 3);
 			}
 			break;
 		}
-		if (!vm.flag(kSawStatue))
+		if (!vm.flag(kSawStatue)) {
 			vm.say(9);
+			vm.setFlag(kSawStatue);
+		}
 		vm.say(10);
+		vm.delay(700);
 		vm.say(10, 1);
-		vm.reach(5, 3);
+		vm.reach(5, 0);
 		vm.changeFlag(kTookTrident);
 		vm.receive(kTrident, 10, 2);
 		break;

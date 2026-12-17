@@ -113,8 +113,13 @@ void toggleBreaker(RunawayEngine &vm, uint index) {
 		moveBreaker(vm, 3, switches & ~kMainPower);
 		if (bit != kMainPower) {
 			if (riding && (switches & kBroncoPower)) {
-				if (!warned)
+				if (!warned) {
 					knifeBlackout(vm, switches & kBarPower);
+				} else if (vm.restoredContentEnabled()) {
+					vm.reply(8, 2, 31);
+					if (switches & kBarPower)
+						vm.reply(8, 0, 24);
+				}
 			} else {
 				barBlackout(vm);
 			}

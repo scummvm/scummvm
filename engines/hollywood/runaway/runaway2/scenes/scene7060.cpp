@@ -279,7 +279,7 @@ void RunawayEngine::enterBallRoom(uint entry) {
 	setPosition(1115, 650, 7);
 	if (!flag(kVisitedBallRoom)) {
 		if (!flag(kVisitedCrypt))
-			sayGlobal(234);
+			sayGlobal(_restoredContent && randomVariant(2) ? 220 : 234);
 		say(0);
 		approach(739, 482, 7);
 		say(0, 1);

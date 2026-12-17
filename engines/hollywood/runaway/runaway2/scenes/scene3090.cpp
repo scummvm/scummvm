@@ -99,13 +99,16 @@ void climbPalm(RunawayEngine &vm) {
 }
 
 void returnFromPalm(RunawayEngine &vm, bool usedHummer) {
-	if (usedHummer) {
+	const Common::Point pos = usedHummer ? Common::Point(773, 462) : vm.position();
+	vm.approach(pos.x, pos.y, runawayFacingTo(pos, kHotspots[2].lookAt));
+	vm.moveHead(RunawayHeadMovement::kUp, 4);
+	if (usedHummer)
 		vm.say(2, 9);
-	} else {
+	else
 		vm.say(30, vm.randomVariant(3));
-		if (vm.position().x != 564)
-			vm.say(30, 3 + vm.randomVariant(3));
-	}
+	vm.delay(1000);
+	if (pos != kHotspots[3].approach)
+		vm.say(30, 3 + vm.randomVariant(3));
 	vm.approach(564, 575, 1);
 	vm.panTo(52, 0, 900);
 	vm.animate(7, 220, 335);

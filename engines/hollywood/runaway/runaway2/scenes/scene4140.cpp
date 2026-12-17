@@ -164,7 +164,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 303: vm.say(3, vm.flag(kTestedDoor) != 0); break;
-	case 305: vm.say(5, vm.flag(kHatchesOpen) ? 2 + vm.randomVariant(2) : 0); break;
+	case 305:
+		if (vm.flag(kHatchesOpen)) {
+			vm.moveHead(RunawayHeadMovement::kUp, 1);
+			vm.say(5, 2 + vm.randomVariant(2));
+		} else {
+			// Brian learns about the second hold while the broom props the door open.
+			vm.say(5, vm.restoredContentEnabled() && vm.flag(kBlockedDoor) ? vm.randomVariant(2) : 0);
+		}
+		break;
 	case 306: case 313:
 		if (vm.flag(kUpperWalkway)) {
 			vm.say(40, vm.randomVariant(2));
@@ -220,7 +228,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.sayGlobal(7);
 		else if (!vm.flag(kTankDrained) && vm.flag(kTankVerb) == 2) {
 			if (vm.randomVariant(2))
-				vm.say(9, 1);
+				vm.say(9, vm.restoredContentEnabled() ? 2 : 1);
 			else
 				vm.sayGlobal(7);
 		} else if (!vm.flag(kTankDrained) && vm.flag(kTankVerb) == 1) {
@@ -239,9 +247,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else if (!vm.flag(kTookTool)) {
 			vm.say(11);
 			vm.say(11, 1);
-			vm.approach(404, 475, 6);
+			vm.approach(404, 475, 7);
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.say(11, 2);
-			vm.reach(4, 3);
+			vm.reach(4, 0);
 			vm.changeFlag(kTookTool);
 			vm.receive(kSaw, 11, 3);
 		} else {

@@ -948,6 +948,8 @@ byte RunawayEngine::hotspotAt(Common::Point mouse) const {
 }
 
 RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
+	if (_room->id == kBeachBar && id == 9 && _selected == kCigarHolder && flag(kChalkMould) != 1)
+		return {1, nullptr};
 	if (_room->id == kTemple && id == 5 && flag(kOpenedBriefcase) && _selected != kRing)
 		return {343, nullptr};
 	if (_room->id == kPlane && id == 3 && flag(kUnlocked) && _selected != kSnowshoes)
@@ -977,6 +979,10 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 				return {318, nullptr};
 			if (_selected == kToolBox)
 				return {319, "FIX CIRCUIT-BREAKER PANEL"};
+		} else if (_room->id == kOffice && id == 7 && flag(kSawCabinet) && (_selected == kLetterOpener || _selected == kPaperweight)) {
+			return {326, nullptr};
+		} else if (_room->id == kTank && id == 1 && _selected == kTrident && flag(kTestedDoor) && !flag(kUpperWalkway)) {
+			return {334, nullptr};
 		} else if (_room->id == kTank && id == 4 && !flag(kCleaning)) {
 			const bool drained = flag(kTankDrained);
 			if (_selected == kHose)
@@ -1261,8 +1267,7 @@ void RunawayEngine::drawBrian() {
 		head = _audio.mouth(_system->getMillis() - _speechStart);
 	bool ready;
 	if (_animation == kReachAnimation) {
-		const uint frame = _reverseReach ? MIN(_animationFrame, _animationLast - _animationFrame) : _animationFrame;
-		ready = _actor.setActionFrame(frame);
+		ready = _actor.setActionFrame(_reachFrames[_animationFrame]);
 	} else {
 		ready = _bodyIdle || _actor.setFrame(_facing, _walk.frame(), head);
 	}

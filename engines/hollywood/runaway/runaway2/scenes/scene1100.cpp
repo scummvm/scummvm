@@ -46,7 +46,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{309, 7}, {318, 16}
+	{318, 16}
 };
 
 void examineBoxes(RunawayEngine &vm) {
@@ -162,6 +162,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.hideItem();
 		break;
 	}
+	case 309:
+		vm.moveHead(RunawayHeadMovement::kDown, 1);
+		vm.say(7);
+		break;
 	case 310:
 		vm.say(8);
 		vm.reach(4, 0);
@@ -194,6 +198,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 314:
 		vm.say(11, vm.flag(kSawTail));
 		vm.approach(1687, 546, 1);
+		vm.lookAround();
 		vm.say(11, 2);
 		vm.approach(1130, 550, 4);
 		vm.setFlag(kSawTail);
@@ -224,6 +229,7 @@ void RunawayEngine::skipChapterOneIntro() {
 	// The original skip destination is the cabin, after checking on Otto.
 	_commands.clear();
 	_animation = _heldAnimation = 0;
+	_headMovement = RunawayHeadMovement();
 	_walk.clear();
 	_audio.stopSpeech();
 	_speechIndex = -1;
@@ -260,10 +266,14 @@ void RunawayEngine::enterPlane(uint entry) {
 		animate(16, 0, 45);
 		setPosition(228, 281, 4);
 		if (!flag(kEnteredPlane)) {
+			lookAround();
 			say(0, 3);
 			approach(348, 397, 3);
+			lookAround();
 			approach(729, 556, 3);
+			lookAround();
 			approach(1687, 546, 3);
+			moveHead(RunawayHeadMovement::kLeft, 1);
 			say(0, 4);
 			approach(942, 546, 4);
 			say(0, 5);

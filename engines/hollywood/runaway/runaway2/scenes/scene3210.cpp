@@ -121,7 +121,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.converse();
 		break;
 	}
-	case 303: vm.say(3, vm.flag(kSawToys)); break;
+	case 303:
+		if (vm.randomVariant(2)) {
+			vm.say(3);
+		} else {
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
+			vm.say(3, 1);
+		}
+		break;
 	case 304:
 		if (vm.flag(kConsole) > 1)
 			vm.say(4, 2);

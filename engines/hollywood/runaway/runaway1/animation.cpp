@@ -318,14 +318,8 @@ bool RunawayIdleBody::start(Kind kind, uint32 now, byte facing, RunawayActor &ac
 	_step = 0;
 	_returning = false;
 	_frames.clear();
-	// The sequel stores complete gestures, including the return to rest.
 	if (actor.usesTurtleDemoBanks()) {
-		const uint count = kind == kScratch ? 39 : kind == kShrug ? 19 : 36;
-		for (uint i = 0; i < count; ++i) {
-			_frames.push_back(i);
-			if (kind == kThink && i == 21)
-				_frames.push_back(i);
-		}
+		actor.buildTurtleActionFrames(kind, 0, random, _frames);
 		if (kind == kShrug)
 			_lastInteraction = now;
 		return true;

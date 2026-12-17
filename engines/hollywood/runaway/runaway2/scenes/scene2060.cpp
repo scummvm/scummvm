@@ -198,7 +198,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 317:
 		if (!vm.flag(kLookedBucket)) {
 			vm.say(18);
-			vm.approach(126, 485, 7);
+			vm.approach(126, 485, vm.isDemo() ? 7 : 0);
+			if (!vm.isDemo())
+				vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.say(18, 1);
 			vm.setFlag(kLookedBucket);
 		} else {
@@ -209,6 +211,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kLookedBooks)) {
 			vm.say(20);
 			vm.approach(863, 504, 1);
+			if (!vm.isDemo())
+				vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.say(20, 1);
 			vm.setFlag(kLookedBooks);
 		} else if (action == 319) {
@@ -247,7 +251,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (vm.isDemo())
 			return false;
 		if (!vm.flag(kCheckedCupboard)) {
-			vm.approach(242, 480, 1);
+			vm.approach(242, 480, 0);
+			vm.moveHead(RunawayHeadMovement::kUp, 1);
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 			vm.setFlag(kCheckedCupboard);
 		}
 		vm.say(35);

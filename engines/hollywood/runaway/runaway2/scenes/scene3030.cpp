@@ -180,10 +180,12 @@ enum AolaniDialogue {
 	kHeardCheapskate = 2
 };
 
-uint parrotRemark(RunawayEngine &vm) {
-	// The other remarks are reserved for the introduction and Lokelani's dialogue.
-	static const byte remarks[] = {13, 14, 17, 18, 16};
-	return remarks[vm.randomVariant(vm.flag(kAolaniDialogue) & kHeardCheapskate ? 4 : 5)];
+uint parrotRemark(RunawayEngine &vm, bool ambient) {
+	// Brian's replies require an insult. The first four are general chatter.
+	static const byte remarks[] = {0, 1, 2, 3, 13, 14, 17, 18, 16};
+	const uint first = ambient && vm.restoredContentEnabled() ? 0 : 4;
+	const uint end = vm.flag(kAolaniDialogue) & kHeardCheapskate ? 8 : 9;
+	return remarks[first + vm.randomVariant(end - first)];
 }
 
 bool performAction(RunawayEngine &vm, uint action) {
@@ -228,7 +230,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(8);
 		vm.approach(410, 560, 7);
 		vm.say(8, met ? 3 : 1);
-		vm.reply(9, parrotRemark(vm), 22);
+		vm.reply(9, parrotRemark(vm, false), 22);
 		if (!met)
 			vm.say(8, 2);
 		vm.setFlag(kAolaniDialogue, vm.flag(kAolaniDialogue) | kMetAolani);
@@ -244,8 +246,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (vm.has(kCigarHolder)) {
 			vm.say(13, 2);
 		} else {
-			if (!vm.flag(kSawAshtray))
+			if (!vm.flag(kSawAshtray)) {
+				vm.moveHead(RunawayHeadMovement::kDown, 1);
 				vm.say(12);
+			}
 			vm.say(13);
 			vm.reach(4, 0);
 			vm.receive(kCigarHolder, 13, 1);
@@ -270,8 +274,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 345: givePhoto(vm, kSouvenir); break;
 	case 332: vm.say(29, vm.randomVariant(2)); break;
 	case 338:
+		vm.getIdea();
 		vm.say(38);
-		vm.approach(vm.position().x, vm.position().y, 4);
+		vm.approach(vm.position().x, vm.position().y, runawayFacingTo(vm.position(), kHotspots[3].lookAt));
+		vm.delay(800);
 		vm.say(38, 1);
 		break;
 	case 341: vm.say(31); break;
@@ -573,7 +579,7 @@ void RunawayEngine::advanceAolani() {
 	}
 	if ((_npcHold == 6 || _npcHold == 19 || _npcHold == 58 || _npcHold == 110) &&
 			!_dialogue && _speechIndex < 0 && _commands.empty() && !randomVariant(2))
-		_audio.playAmbientLine(30309000 + parrotRemark(*this) * 10, 350, 200, 193);
+		_audio.playAmbientLine(30309000 + parrotRemark(*this, true) * 10, 350, 200, 193);
 }
 
 void RunawayEngine::drawBeachBar() {

@@ -212,6 +212,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 327:
+		if (!vm.flag(kSawBox))
+			vm.moveHead(RunawayHeadMovement::kDown, 1);
 		vm.say(27, vm.flag(kSawBox) ? vm.randomVariant(2) : 0);
 		vm.setFlag(kSawBox);
 		break;
@@ -238,8 +240,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.queueTake(kTube);
 			vm.receive(kTubes, 28, 3);
 		} else {
-			if (!vm.flag(kSawBox))
+			if (!vm.flag(kSawBox)) {
+				vm.moveHead(RunawayHeadMovement::kDown, 1);
 				vm.say(27);
+			}
 			vm.say(28);
 			vm.reach(4, 3);
 			vm.setFlag(kSawBox);

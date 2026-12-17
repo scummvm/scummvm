@@ -148,8 +148,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 306:
 		vm.say(6);
-		vm.approach(129, 413, 6);
-		vm.reach(5, 3);
+		vm.approach(129, 413, 7);
+		vm.reach(5, 5);
 		vm.changeFlag(kTookBroom);
 		vm.receive(kBroom, 6, 1);
 		break;
@@ -165,8 +165,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(7, 4);
 		vm.reply(7, 5);
 		vm.say(7, 6);
-		vm.approach(418, 300, 0);
-		vm.reach(4, 3);
+		vm.approach(418, 300, 1);
+		vm.reach(4, 0);
 		vm.changeFlag(kTookSand);
 		vm.receive(kSand, 7, 7);
 		break;
@@ -203,11 +203,18 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		break;
 	case 311: case 312:
-		if (!vm.flag(kSawFridge) || (action == 311 && vm.randomVariant(2)))
+		if (!vm.flag(kSawFridge)) {
+			vm.moveHead(RunawayHeadMovement::kDown, 2);
 			vm.say(11);
-		else if (action == 311)
-			vm.sayGlobal(19, 1);
-		vm.setFlag(kSawFridge);
+			vm.setFlag(kSawFridge);
+			if (action == 312)
+				vm.delay(1000);
+		} else if (action == 311) {
+			if (vm.randomVariant(2))
+				vm.say(11);
+			else
+				vm.sayGlobal(19, 1);
+		}
 		if (action == 312)
 			vm.say(12);
 		break;
@@ -363,8 +370,8 @@ void RunawayEngine::talkToRutger(const Topic &topic) {
 		say(80, 67);
 		reply(90, 67);
 		say(80, 68);
-		approach(248, 294, 6);
-		reach(4, 3);
+		approach(248, 294, 7);
+		reach(4, 0);
 		changeFlag(kTookHelmet);
 		receive(kHelmet, 80, 69);
 		checkDive(kHelmet);

@@ -140,9 +140,12 @@ void RunawayEngine::enterChapterFour(uint entry) {
 		effect(95);
 		animate(25, 0, 31);
 		if (entry == 2074) {
+			setPosition(640, 524, 5);
 			say(0);
+			moveHead(RunawayHeadMovement::kUp, 1);
 			say(0, 1);
 			approach(590, 540, 5);
+			moveHead(RunawayHeadMovement::kUp, 1);
 			say(0, 2);
 		}
 		break;
