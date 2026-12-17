@@ -1825,6 +1825,41 @@ bool selfTestDispatchC() {
 		return false;
 	}
 
+	// AniObjectList_sortByZ (40F2B0): the bubble sort of the exe on the same list, the larger z first
+	for (int round = 0; round < 2; round++) {
+		Common::Array<AniObject *> expected = scene->_renderableAnis;
+
+		if (round)
+			Common::reverse(scene->_renderableAnis.begin(), scene->_renderableAnis.end());
+
+		expected = scene->_renderableAnis;
+
+		for (int bound = static_cast<int>(expected.size()) - 1, swapped = 1; swapped; bound--) {
+			swapped = 0;
+
+			if (expected.empty())
+				break;
+
+			AniObject *carried = expected[0];
+
+			for (int i = 0; i < bound; i++) {
+				AniObject *next = expected[i + 1];
+
+				if (next->_z <= carried->_z) {
+					carried = next;
+				} else {
+					swapped = 1;
+					expected[i] = next;
+					expected[i + 1] = carried;
+				}
+			}
+		}
+
+		scene->draw();
+		expectTrue(check, "sort by z", scene->_renderableAnis == expected);
+		debug("DT sort by z: round %d, %u objects, first z %d last z %d", round, expected.size(), expected.empty() ? 0 : static_cast<int>(expected[0]->_z), expected.empty() ? 0 : static_cast<int>(expected.back()->_z));
+	}
+
 	d._hero = boy;
 	boy->setPos(2100, 380);
 	wolf->setPos(2100, 380);
