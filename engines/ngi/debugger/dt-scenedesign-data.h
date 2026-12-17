@@ -214,6 +214,8 @@ bool sceneFamilyArcadeBackground(const SceneDesign &design, const SceneBackgroun
 /** The pixels of a Bitmap of the engine (any of its surfaces) put at the position: the
     picture as the game draws it */
 void sdBlitBitmap(Graphics::ManagedSurface &target, const Bitmap &bitmap, int x, int y);
+/** The same with a decoded RGBA picture (alpha 0 is not drawn) */
+void sdBlitSurface(Graphics::ManagedSurface &target, const Graphics::ManagedSurface &surface, int x, int y);
 /** "0x1234 (visible, ...)" from a table of bit names */
 struct SdFlagName {
 	uint32 _mask;

@@ -39,6 +39,7 @@
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/adv/dobrynya/framework.h"
 #include "ngi/debugger/dt-internal.h"
+#include "ngi/debugger/dt-graphics-data.h"
 #include "ngi/debugger/dt-scenedesign-data.h"
 
 namespace NGI {
@@ -1057,6 +1058,21 @@ void drawTexture(Graphics::ManagedSurface &target, Texture *texture, int x, int 
 	if (!texture)
 		return;
 
+	// the 1997 pictures are drawn from the file data: the decoder of the Graphics tool reads them
+	if (g_ngi->usesEngine1997()) {
+		Scene *scene = currentScene();
+		GfxPicture picture;
+
+		if (scene && gfxDecodeTexture(texture, scene->_sceneId, &scene->_palette, picture) && picture.valid()) {
+			Graphics::ManagedSurface surface;
+
+			gfxPictureToSurface(picture, false, surface);
+			sdBlitSurface(target, surface, x, y);
+		}
+
+		return;
+	}
+
 	const Bitmap *bitmap = texture->getPixelData();
 
 	if (bitmap)
@@ -1127,7 +1143,8 @@ bool sceneFamilySceneBackground(const SceneDesign &design, const SceneBackground
 	}
 
 	Common::Array<VisibleObject *> list;
-	const uint start = (g_ngi->usesEngine2005() || g_ngi->_gameVersion >= 201501 || options._hiddenPictures) ? 0 : 1;
+	const bool is1997 = g_ngi->usesEngine1997();
+	const uint start = (g_ngi->usesEngine2005() || is1997 || g_ngi->_gameVersion >= 201501 || options._hiddenPictures) ? 0 : 1;
 
 	for (uint i = start; i < scene->_pictureObjects.size(); i++)
 		list.push_back(scene->_pictureObjects[i]);
@@ -1152,7 +1169,8 @@ bool sceneFamilySceneBackground(const SceneDesign &design, const SceneBackground
 	for (uint i = 0; i < list.size(); i++) {
 		VisibleObject *object = list[i];
 
-		if (!(object->_flags & 4) && !options._hiddenPictures)
+		// Scene_draw (40F380, 199705) draws every picture whatever its flags
+		if (!(object->_flags & 4) && !options._hiddenPictures && !(is1997 && object->_objtype == kObjTypePictureObject))
 			continue;
 
 		drawObject(surface, object);

@@ -25,12 +25,18 @@
 #include "common/array.h"
 #include "common/str.h"
 
+namespace Graphics {
+class ManagedSurface;
+}
+
 // The data layer of the Graphics tool: no ImGui in here, everything is plain data (see
 // docs/debugtools-graphics.md)
 
 namespace NGI {
 
 class Scene;
+class Texture;
+struct Palette;
 
 namespace DT {
 
@@ -230,6 +236,12 @@ void gfxAddSceneEntry(GfxSceneInfo &info, const GfxSceneEntry &entry);
 uint gfxArcadeRepositories(Common::Array<Common::String> &labels);
 bool gfxArcadeCollect(GfxSceneInfo &info, uint index);
 bool gfxArcadeSignature(uint index, int &sceneId, uint &count);
+
+/** A 1997 picture (199705) is drawn from its file data and has no decoded surface: it is read again
+ * from the archive of the scene and decoded with the palette (null: gray) */
+bool gfxDecodeTexture(Texture *texture, int sceneId, const Palette *palette, GfxPicture &out);
+/** The picture as RGBA (key color and mask: alpha 0), mirrored from left to right if wanted */
+void gfxPictureToSurface(const GfxPicture &picture, bool mirror, Graphics::ManagedSurface &out);
 
 /** Writes the picture as RGBA PNG; false when it cannot be written */
 bool gfxSavePng(const GfxPicture &picture, const Common::String &fileName);

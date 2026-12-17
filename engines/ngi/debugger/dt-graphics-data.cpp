@@ -1115,6 +1115,46 @@ Common::String gfxExportDir() {
 	return path.empty() ? Common::String(".") : path.toString();
 }
 
+bool gfxDecodeTexture(Texture *texture, int sceneId, const Palette *palette, GfxPicture &out) {
+	if (!texture)
+		return false;
+
+	const Common::String file = texture->getFileName().toString();
+	int index = -1;
+	GfxArchive *archive = file.empty() ? nullptr : gfxFindMemberArchive(file, sceneId, index);
+
+	if (!archive)
+		return false;
+
+	GfxPaletteChoice choice;
+
+	if (palette && palette->size) {
+		choice.kind = GfxPaletteChoice::kScene;
+		choice.scene.count = palette->size;
+
+		for (uint i = 0; i < 256; i++)
+			choice.scene.words[i] = palette->pal[i];
+	}
+
+	Common::String error;
+
+	return gfxLoadPicture(archive->name, file, nullptr, choice, out, error);
+}
+
+void gfxPictureToSurface(const GfxPicture &picture, bool mirror, Graphics::ManagedSurface &out) {
+	out.create(picture.width, picture.height, Graphics::PixelFormat::createFormatRGBA32());
+
+	for (int y = 0; y < picture.height; y++) {
+		uint32 *dest = static_cast<uint32 *>(out.getBasePtr(0, y));
+
+		for (int x = 0; x < picture.width; x++) {
+			const uint32 argb = picture.pixels[y * picture.width + (mirror ? picture.width - 1 - x : x)];
+
+			*dest++ = out.format.ARGBToColor(argb >> 24, (argb >> 16) & 0xff, (argb >> 8) & 0xff, argb & 0xff);
+		}
+	}
+}
+
 bool gfxSavePng(const GfxPicture &picture, const Common::String &fileName) {
 	if (!picture.valid())
 		return false;

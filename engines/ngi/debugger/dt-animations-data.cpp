@@ -35,6 +35,7 @@
 #include "ngi/statics.h"
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/debugger/dt-animations-data.h"
+#include "ngi/debugger/dt-graphics-data.h"
 
 namespace NGI {
 namespace DT {
@@ -178,11 +179,23 @@ bool bitmapToRgba(const Bitmap *bitmap, bool mirror, Graphics::ManagedSurface &o
 }
 
 // The picture of a phase in a surface of its own (XML projects: loaded for it and released)
-bool phaseToRgba(Phase *phase, bool mirror, Graphics::ManagedSurface &out) {
+bool phaseToRgba(Phase *phase, bool mirror, Graphics::ManagedSurface &out, const Scene *scene) {
 	Texture *texture = phase->getTexture();
 
 	if (!texture)
 		return false;
+
+	// the 1997 pictures are drawn from the file data: the decoder of the Graphics tool reads them
+	if (g_ngi->usesEngine1997()) {
+		GfxPicture picture;
+
+		if (!scene || !gfxDecodeTexture(texture, scene->_sceneId, &scene->_palette, picture) || !picture.valid())
+			return false;
+
+		gfxPictureToSurface(picture, mirror, out);
+
+		return true;
+	}
 
 	const bool xml = g_ngi->usesXMLProject();
 	const bool wasLoaded = texture->isTextureLoaded();
@@ -719,7 +732,7 @@ bool AnimData::renderStatics(const AnimRef &ref, int staticsId, Graphics::Manage
 	if (!statics)
 		return false;
 
-	return phaseToRgba(statics, false, out);
+	return phaseToRgba(statics, false, out, memoryScene(ref.sceneId));
 }
 
 bool AnimData::renderPhase(const AnimRef &ref, int movementId, int phase, Graphics::ManagedSurface &out) {
@@ -739,7 +752,7 @@ bool AnimData::renderPhase(const AnimRef &ref, int movementId, int phase, Graphi
 		return false;
 
 	// Movement::draw: the phases of a mirrored movement are the ones of the other, reversed
-	return phaseToRgba(item, movement->_currMovement != nullptr, out);
+	return phaseToRgba(item, movement->_currMovement != nullptr, out, memoryScene(ref.sceneId));
 }
 
 uint32 AnimData::checksum(const Graphics::ManagedSurface &surface) {
