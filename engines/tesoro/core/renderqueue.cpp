@@ -23,6 +23,7 @@
 #include "common/debug.h"
 
 #include "tesoro/core/renderqueue.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/core/wrap.h"
 #include "tesoro/debug.h"
 
@@ -167,14 +168,14 @@ void RenderQueue::Row::insert(int32 xs, int32 xe, const Span &proto, bool drawn)
 }
 
 RenderQueue::RenderQueue() {
-	for (uint i = 0; i < kRows; ++i)
+	for (uint i = 0; i < kScreenHeight; ++i)
 		_rows.push_back(Row(kLiteralSpans));
-	for (uint i = 0; i < kRows; ++i)
+	for (uint i = 0; i < kScreenHeight; ++i)
 		_maskRows.push_back(Row(kMaskSpans, true));
 }
 
 void RenderQueue::reset() {
-	for (uint i = 0; i < kRows; ++i) {
+	for (uint i = 0; i < kScreenHeight; ++i) {
 		_rows[i].clear();
 		_maskRows[i].clear();
 	}
@@ -187,7 +188,7 @@ void RenderQueue::addSprite(int32 x, int32 y, uint16 depth, const AnimImage &ima
 
 	const int32 right = READ_LE_UINT16(data + 8) - 1 + x;
 	int32 bottom = READ_LE_UINT16(data + 10) - 1 + y;
-	if (!(x < kWidth && right >= 0 && y < kRows && bottom >= 0))
+	if (!(x < kScreenWidth && right >= 0 && y < kScreenHeight && bottom >= 0))
 		return;
 
 	uint skipped = 0;
@@ -195,10 +196,10 @@ void RenderQueue::addSprite(int32 x, int32 y, uint16 depth, const AnimImage &ima
 		skipped = -y;
 		y = 0;
 	}
-	if (bottom > kRows - 1)
-		bottom = kRows - 1;
+	if (bottom > kScreenHeight - 1)
+		bottom = kScreenHeight - 1;
 	const uint count = bottom - y + 1;
-	const bool clip = x < 0 || right > kWidth - 1;
+	const bool clip = x < 0 || right > kScreenWidth - 1;
 
 	const uint type = READ_LE_UINT16(data + 12);
 	if (type == 1 || type == 3)
@@ -229,10 +230,10 @@ void RenderQueue::queueMaskRows(const byte *image, uint firstRow, uint count, ui
 					continue;
 				if (xs < 0)
 					xs = 0;
-				if (xs > kWidth - 1)
+				if (xs > kScreenWidth - 1)
 					break;
-				if (xe > kWidth - 1)
-					xe = kWidth - 1;
+				if (xe > kScreenWidth - 1)
+					xe = kScreenWidth - 1;
 			}
 
 			Span span;
@@ -476,10 +477,10 @@ void RenderQueue::queueRows(const byte *image, uint firstRow, uint count, uint y
 						span.pixels += -xs * 2;
 					xs = 0;
 				}
-				if (xs > kWidth - 1)
+				if (xs > kScreenWidth - 1)
 					break;
-				if (xe > kWidth - 1)
-					xe = kWidth - 1;
+				if (xe > kScreenWidth - 1)
+					xe = kScreenWidth - 1;
 			}
 
 			row.insert(xs, xe, span);
@@ -517,15 +518,15 @@ void RenderQueue::rasterScaledImage(uint16 *frame, int32 x, int32 y, uint16 dept
 		}
 	}
 
-	if (bottom > kRows - 1)
-		bottom = kRows - 1;
+	if (bottom > kScreenHeight - 1)
+		bottom = kScreenHeight - 1;
 	const int32 count = (bottom - y) + 1;
 
-	if (!(x <= right && x < kWidth && right >= 0 && y < kRows && bottom >= 0))
+	if (!(x <= right && x < kScreenWidth && right >= 0 && y < kScreenHeight && bottom >= 0))
 		return;
 
 	const uint type = READ_LE_UINT16(data + 12);
-	const bool clip = x < 0 || right > kWidth - 1;
+	const bool clip = x < 0 || right > kScreenWidth - 1;
 	if (type == 1)
 		rasterScaledRows(frame, data, y, count, xFixed, rowFixed, depth, clip, scaleX, rowStep);
 	else
@@ -559,10 +560,10 @@ void RenderQueue::queueScaledRows(const byte *image, uint y, uint count, int32 x
 					continue;
 				if (xs < 0)
 					xs = 0;
-				if (xs > kWidth - 1)
+				if (xs > kScreenWidth - 1)
 					break;
-				if (xe > kWidth - 1)
-					xe = kWidth - 1;
+				if (xe > kScreenWidth - 1)
+					xe = kScreenWidth - 1;
 			}
 
 			Span span;
@@ -590,7 +591,7 @@ void RenderQueue::rasterScaledRows(uint16 *frame, const byte *image, uint y, uin
 
 	for (uint r = 0; r < (uint16)count; ++r, ++y) {
 		Row &row = _rows[y];
-		uint16 *out = frame + y * kWidth;
+		uint16 *out = frame + y * kScreenWidth;
 		const int32 sourceRow = rowFixed >> 16;
 		rowFixed += rowStep;
 
@@ -620,10 +621,10 @@ void RenderQueue::rasterScaledRows(uint16 *frame, const byte *image, uint y, uin
 					offset -= wrapMul(xs, inverseX);
 					xs = 0;
 				}
-				if (xs > kWidth - 1)
+				if (xs > kScreenWidth - 1)
 					break;
-				if (xe > kWidth - 1)
-					xe = kWidth - 1;
+				if (xe > kScreenWidth - 1)
+					xe = kScreenWidth - 1;
 			}
 
 			if (xs > xe)

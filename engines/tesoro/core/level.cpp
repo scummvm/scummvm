@@ -26,6 +26,7 @@
 
 #include "tesoro/core/collision.h"
 #include "tesoro/core/level.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/core/streamutil.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/cameraframe.h"
@@ -126,7 +127,7 @@ bool Level::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mode, 
 		}
 	}
 	// default camera bouinds
-	_camera.setBounds(-320, 239, 319, -240);
+	_camera.setBounds(-kScreenHalfWidth, kScreenHalfHeight - 1, kScreenHalfWidth - 1, -kScreenHalfHeight);
 	_deferredReloaded = false;
 	return true;
 }

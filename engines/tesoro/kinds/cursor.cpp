@@ -25,6 +25,7 @@
 #include "tesoro/core/display.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/room.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/cursor.h"
 #include "tesoro/kinds/objectgroup.h"
@@ -69,14 +70,14 @@ void Cursor::draw(const Camera &camera, Display &display) {
 	AnimPlayer &player = _anim.current();
 	const AnimStep &step = player.bank()->step(player.current());
 	if (step.hasImage()) {
-		const int32 x = (int32)((uint32)player.movementX() + (uint32)(int32)step.imageX + (uint32)_x - (uint32)camera.scaledX() + 320);
-		const int32 y = (int32)((uint32)(camera.scaledY() - step.imageY) - (uint32)player.movementY() - (uint32)_y + 240);
+		const int32 x = (int32)((uint32)player.movementX() + (uint32)(int32)step.imageX + (uint32)_x - (uint32)camera.scaledX() + kScreenHalfWidth);
+		const int32 y = (int32)((uint32)(camera.scaledY() - step.imageY) - (uint32)player.movementY() - (uint32)_y + kScreenHalfHeight);
 		display.queueImageScaled(x, y, (uint16)_sortValue, player.bank()->image(step.imageIndex), 0x10000, 0x10000, 0);
 	}
 
 	// The name of what is under the pointer, centered above it.
 	if (_label[0]) {
-		const int32 centreX = (int32)((uint32)_x - (uint32)camera.scaledX() + 320);
+		const int32 centreX = (int32)((uint32)_x - (uint32)camera.scaledX() + kScreenHalfWidth);
 		display.queueText((const byte *)_label, _labelColour, centreX, camera.scaledY() - _y + 0xcb, 200, 0, true, 0);
 	}
 }
@@ -146,7 +147,7 @@ int Cursor::update() {
 	const int32 page = _level->camera().x();
 	const bool right = (_mouse->buttonState(PointerState::kRight) & (PointerState::kPressed | PointerState::kDoublePress)) != 0;
 
-	if (page >= 0 && page < 640) {
+	if (page >= 0 && page < kScreenWidth) {
 		if (_world->menuKeyPressed()) {
 			_world->acknowledgeKeys();
 			const World::Place place = _world->place();
@@ -164,7 +165,7 @@ int Cursor::update() {
 		} else if (right) {
 			showInventory();
 		}
-	} else if (page <= 640) {
+	} else if (page <= kScreenWidth) {
 		if (_world->menuKeyPressed()) {
 			_world->acknowledgeKeys();
 			closeSaveLoadMenu();
@@ -285,7 +286,7 @@ int Cursor::processCandidates(byte buttons, int verb) {
 void Cursor::sampleScene(const uint16 *frame, uint16 *out) {
 	for (uint y = 0; y < kThumbHeight; ++y) {
 		for (uint x = 0; x < kThumbWidth; ++x)
-			out[y * kThumbWidth + x] = frame[(y * 3) * 640 + x * 3];
+			out[y * kThumbWidth + x] = frame[(y * 3) * kScreenWidth + x * 3];
 	}
 }
 
@@ -306,8 +307,8 @@ void Cursor::shiftActionStrip(int32 dx) {
 }
 
 void Cursor::hideInventory() {
-	_level->camera().shift(-640, 0);
-	shiftActionStrip(-640);
+	_level->camera().shift(-kScreenWidth, 0);
+	shiftActionStrip(-kScreenWidth);
 	if (_heldItem)
 		_heldItem->setVisible(true);
 }
@@ -324,9 +325,9 @@ void Cursor::showInventory() {
 	if (_heldItem)
 		_heldItem->setVisible(false);
 	_world->jimResumeFacing();
-	_level->camera().shift(640, 0);
+	_level->camera().shift(kScreenWidth, 0);
 	setLabel(nullptr, 0);
-	shiftActionStrip(640);
+	shiftActionStrip(kScreenWidth);
 }
 
 } // End of namespace Tesoro

@@ -32,6 +32,7 @@
 
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/actionstrip.h"
 #include "tesoro/kinds/boardcolumn.h"
@@ -749,7 +750,7 @@ void World::drawSubtitle(Jim &jim, const SpeechTable::Line &line) {
 	const byte *text = (const byte *)line.str();
 	const int32 colour = jim.speaker().colour();
 	if (colour < 1) {
-		queueText(text, (uint16)-(int16)colour, 320, 240, 640);
+		queueText(text, (uint16)-(int16)colour, kScreenHalfWidth, kScreenHalfHeight, kScreenWidth);
 		return;
 	}
 	Camera &camera = jim.level()->camera();
@@ -956,8 +957,8 @@ void World::captureThumbnail() {
 	Cursor::sampleScene(display.frame(), &_thumbnail[0]);
 
 	// Saved the composed scene also for the scummvm save
-	Graphics::ManagedSurface composed(640, 480, Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
-	memcpy(composed.getPixels(), display.frame(), 640 * 480 * 2);
+	Graphics::ManagedSurface composed(kScreenWidth, kScreenHeight, screenFormat());
+	memcpy(composed.getPixels(), display.frame(), kScreenWidth * kScreenHeight * 2);
 	_sceneThumb.free();
 	::createThumbnail(&_sceneThumb, &composed);
 	display.startFrame();

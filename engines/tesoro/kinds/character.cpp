@@ -25,6 +25,7 @@
 #include "tesoro/core/camera.h"
 #include "tesoro/core/display.h"
 #include "tesoro/core/room.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/character.h"
 #include "tesoro/world.h"
@@ -63,8 +64,8 @@ void Character::face(int facing) {
 }
 
 void Character::prepareToSpeak(uint32 pose) {
-	const int32 cx = _x + 320;
-	const int32 cy = 240 - _y;
+	const int32 cx = _x + kScreenHalfWidth;
+	const int32 cy = kScreenHalfHeight - _y;
 	AnimPlayer &player = _anim.current();
 	const AnimStep &seq = player.bank()->step(player.current());
 	if (!seq.hasImage())
@@ -94,8 +95,8 @@ void Character::queueFrame() {
 	const AnimStep &seq = player.bank()->step(0);
 	if (!seq.hasImage())
 		return;
-	const int32 x = (int32)((uint32)(_x + player.movementX() - _camera->scaledX()) + 320 + (uint32)(int32)seq.imageX);
-	const int32 y = (int32)((uint32)(_camera->scaledY() - _y - seq.imageY - player.movementY()) + 240);
+	const int32 x = (int32)((uint32)(_x + player.movementX() - _camera->scaledX()) + kScreenHalfWidth + (uint32)(int32)seq.imageX);
+	const int32 y = (int32)((uint32)(_camera->scaledY() - _y - seq.imageY - player.movementY()) + kScreenHalfHeight);
 	_display->queueImage(x, y, (uint16)(_sortValue + 1), player.bank()->image(seq.imageIndex), 0);
 }
 
@@ -103,7 +104,7 @@ void Character::drawSubtitle(const SpeechTable::Line &line) {
 	const byte *text = (const byte *)line.str();
 	const int32 colour = _speaker.colour();
 	if (colour < 1) {
-		_world->queueText(text, (uint16)-(int16)colour, 320, 240, 640);
+		_world->queueText(text, (uint16)-(int16)colour, kScreenHalfWidth, kScreenHalfHeight, kScreenWidth);
 		return;
 	}
 	const Camera &camera = _world->updateCamera(_room->cameraDivisor());

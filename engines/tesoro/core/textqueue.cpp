@@ -23,6 +23,7 @@
 #include "common/debug.h"
 
 #include "tesoro/core/animbank.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/core/textqueue.h"
 #include "tesoro/debug.h"
 
@@ -42,9 +43,9 @@ uint16 TextQueue::add(const byte *text, uint32 colour, int32 centreX, int32 y, i
 	if (lineHeight == 0)
 		lineHeight = (font.step(kSpaceGlyph).hitH * 3) / 2;
 
-	const int32 widest = (kWidth / 2 - spaceWidth) * 2;
+	const int32 widest = (kScreenWidth / 2 - spaceWidth) * 2;
 	if (maxWidth > widest) {
-		centreX = kWidth / 2;
+		centreX = kScreenWidth / 2;
 		maxWidth = widest;
 	}
 
@@ -87,8 +88,8 @@ uint16 TextQueue::add(const byte *text, uint32 colour, int32 centreX, int32 y, i
 			const int32 left = centreX - lineWidth / 2;
 			if (left < spaceWidth)
 				current.x = spaceWidth;
-			else if (kWidth - spaceWidth < centreX + lineWidth / 2)
-				current.x = (kWidth - spaceWidth) - lineWidth;
+			else if (kScreenWidth - spaceWidth < centreX + lineWidth / 2)
+				current.x = (kScreenWidth - spaceWidth) - lineWidth;
 			else
 				current.x = left;
 
@@ -109,8 +110,8 @@ uint16 TextQueue::add(const byte *text, uint32 colour, int32 centreX, int32 y, i
 	int32 top = lineHeight;
 	if (lineHeight <= y) {
 		top = y;
-		if (kHeight - lineHeight < count * lineHeight + y)
-			top = kHeight - (count + 1) * lineHeight;
+		if (kScreenHeight - lineHeight < count * lineHeight + y)
+			top = kScreenHeight - (count + 1) * lineHeight;
 	}
 	for (uint32 i = first; i < _lines.size(); ++i) {
 		_lines[i].y = top;
@@ -166,8 +167,8 @@ void TextQueue::draw(uint16 *frame) const {
 						dx += gap;
 						for (int32 px = 0; px < length; ++px) {
 							// Like the original, a glyph past the right edge continues on the next row.
-							const int32 pixel = row * kWidth + dx + px;
-							if (pixel < 0 || pixel >= kWidth * kHeight)
+							const int32 pixel = row * kScreenWidth + dx + px;
+							if (pixel < 0 || pixel >= kScreenWidth * kScreenHeight)
 								continue;
 							if (type == 1) {
 								if (value + 2 * px + 2 <= size)

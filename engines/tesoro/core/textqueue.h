@@ -38,8 +38,6 @@ public:
 		uint16 colour;
 	};
 
-	enum { kWidth = 640, kHeight = 480 };
-
 	void setFont(const AnimBank *bank) { _font = bank; }
 
 	void clear() { _lines.clear(); }

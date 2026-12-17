@@ -36,8 +36,6 @@ namespace Tesoro {
  */
 class Display {
 public:
-	enum { kWidth = RenderQueue::kWidth, kHeight = RenderQueue::kRows };
-
 	Display();
 
 	/**

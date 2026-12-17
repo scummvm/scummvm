@@ -24,6 +24,7 @@
 #include "tesoro/core/display.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/objectlist.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/core/scriptblock.h"
 #include "tesoro/core/scriptrunner.h"
 #include "tesoro/scripts.h"
@@ -292,7 +293,7 @@ int DialogueChoiceMenu::run(Scripts &scripts, Display &display, const SpeechTabl
 	static const uint16 kLayer = 5;
 
 	scripts.clearLabel();
-	scripts.showCursorAt(scripts.mouseX() + 320, 240 - scripts.mouseY());
+	scripts.showCursorAt(scripts.mouseX() + kScreenHalfWidth, kScreenHalfHeight - scripts.mouseY());
 
 	TextQueue &texts = display.texts();
 	const uint32 first = texts.lineCount();
@@ -300,10 +301,10 @@ int DialogueChoiceMenu::run(Scripts &scripts, Display &display, const SpeechTabl
 	int32 y = 50;
 	for (uint32 i = 0; i < count; ++i) {
 		top.push_back(y);
-		display.queueText((const byte *)lines[i]->str(), kWhite, 320, y, 640, kLayer, false, 0x12);
+		display.queueText((const byte *)lines[i]->str(), kWhite, kScreenHalfWidth, y, kScreenWidth, kLayer, false, 0x12);
 		y = (texts.lineCount() ? texts.line(texts.lineCount() - 1).y : 0) + 30;
 	}
-	top.push_back(480);
+	top.push_back(kScreenHeight);
 
 	// Push the block down so that it ends near the bottom of the screen.
 	const int32 shift = 465 - y;
@@ -315,12 +316,12 @@ int DialogueChoiceMenu::run(Scripts &scripts, Display &display, const SpeechTabl
 	for (uint32 i = 0; i < count; ++i) {
 		top[i + 1] += shift;
 		const int32 mouseY = scripts.mouseY();
-		if (top[i] - 240 <= mouseY && mouseY < top[i + 1] - 240) {
+		if (top[i] - kScreenHalfHeight <= mouseY && mouseY < top[i + 1] - kScreenHalfHeight) {
 			if (scripts.leftButton()) {
 				scripts.removeJimFromMainList();
 				return i;
 			}
-			display.queueText((const byte *)lines[i]->str(), kYellow, 320, top[i], 640, kLayer, false, 0x12);
+			display.queueText((const byte *)lines[i]->str(), kYellow, kScreenHalfWidth, top[i], kScreenWidth, kLayer, false, 0x12);
 		}
 	}
 	return -1;

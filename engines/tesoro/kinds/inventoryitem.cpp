@@ -24,6 +24,7 @@
 #include "tesoro/core/animbank.h"
 #include "tesoro/core/levelnumber.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/inventoryitem.h"
 #include "tesoro/world.h"
@@ -119,7 +120,7 @@ void InventoryItem::setActive(bool active) {
 			_world->setPointerItem(nullptr);
 		}
 	} else {
-		if (_world->interfaceCameraX() > 640) {
+		if (_world->interfaceCameraX() > kScreenWidth) {
 			if (InventoryItem *carried = _world->pointerItem())
 				carried->_flags |= kVisible;
 			_flags &= ~kVisible;

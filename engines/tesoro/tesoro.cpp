@@ -32,6 +32,7 @@
 #include "tesoro/console.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/detection.h"
 #include "tesoro/kinds/cursor.h"
 #include "tesoro/kinds/jim.h"
@@ -74,9 +75,9 @@ void TesoroEngine::syncSoundSettings() {
 
 Common::Error TesoroEngine::run() {
 	// 640x480 with 16-bit (RGB565) colour, as the original runs
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	initGraphics(640, 480, &format);
-	_screen = new Graphics::Screen(640, 480, format);
+	const Graphics::PixelFormat format = screenFormat();
+	initGraphics(kScreenWidth, kScreenHeight, &format);
+	_screen = new Graphics::Screen(kScreenWidth, kScreenHeight, format);
 
 	if (!_archive.open("TESORO.DAT", "TESORO.TRE")) {
 		GUIErrorMessage("Could not open TESORO.DAT and TESORO.TRE");
@@ -172,8 +173,8 @@ void TesoroEngine::handleEvent(const Common::Event &e) {
 		break;
 	case Common::EVENT_MOUSEMOVE:
 		// The original's mouse counts from the middle of the window.
-		_pointer.x = e.mouse.x - 320;
-		_pointer.y = e.mouse.y - 240;
+		_pointer.x = e.mouse.x - kScreenHalfWidth;
+		_pointer.y = e.mouse.y - kScreenHalfHeight;
 		break;
 	case Common::EVENT_LBUTTONDOWN:
 	case Common::EVENT_LBUTTONUP:
@@ -324,8 +325,8 @@ void TesoroEngine::drawOutlines(Level &level) {
 			continue;
 
 		// World coordinates point up and are relative to the object; the screen is centred on the camera.
-		const int32 ox = object->x() - camera.scaledX() + 320;
-		const int32 oy = camera.scaledY() - object->y() + 240;
+		const int32 ox = object->x() - camera.scaledX() + kScreenHalfWidth;
+		const int32 oy = camera.scaledY() - object->y() + kScreenHalfHeight;
 
 		const ObjectRect &r = object->hitRect();
 		const uint16 colour = (object->flags() & Object::kHitter) ? hitter : (object->flags() & Object::kCollidable) ? collidable : plain;
@@ -352,8 +353,8 @@ void TesoroEngine::drawOutlines(Level &level) {
 
 void TesoroEngine::presentFrame() {
 	_display.compose();
-	_screen->copyRectToSurface(_display.frame(), Display::kWidth * 2, 0, 0, Display::kWidth, Display::kHeight);
-	_screen->addDirtyRect(Common::Rect(Display::kWidth, Display::kHeight));
+	_screen->copyRectToSurface(_display.frame(), kScreenWidth * 2, 0, 0, kScreenWidth, kScreenHeight);
+	_screen->addDirtyRect(Common::Rect(kScreenWidth, kScreenHeight));
 }
 
 int TesoroEngine::levelSecondStep(Level &level) {

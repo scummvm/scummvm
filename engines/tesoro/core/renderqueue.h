@@ -42,7 +42,7 @@ class RenderQueue {
 public:
 	/** Where the pixels of a span come from: nothing (already drawn), a solid colour, or 16-bit pixels in an image or the frame. */
 	enum PixelSource { kNoPixels, kSolid, kPixels };
-	enum { kRows = 480, kWidth = 640, kLiteralSpans = 125, kMaskSpans = 50 };
+	enum { kLiteralSpans = 125, kMaskSpans = 50 };
 
 	/**
 	 * A span is a horizontal segment of a row, with its depth, pixel source, and color.

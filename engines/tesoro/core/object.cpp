@@ -28,6 +28,7 @@
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/object.h"
 #include "tesoro/core/room.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
 
 namespace Tesoro {
@@ -142,11 +143,11 @@ void Object::drawAnimation(const Camera &camera, Display &display, bool skipPast
 	if (!step.hasImage())
 		return;
 
-	const int32 x = (int32)((uint32)(_x - camera.scaledX()) + (uint32)(int32)player.movementX() + 320 + (uint32)(int32)step.imageX);
+	const int32 x = (int32)((uint32)(_x - camera.scaledX()) + (uint32)(int32)player.movementX() + kScreenHalfWidth + (uint32)(int32)step.imageX);
 	if (skipPastRight && x >= 641)
 		return;
 
-	const int32 y = (int32)((uint32)(camera.scaledY() - _y) - (uint32)(int32)step.imageY - (uint32)(int32)player.movementY() + 240);
+	const int32 y = (int32)((uint32)(camera.scaledY() - _y) - (uint32)(int32)step.imageY - (uint32)(int32)player.movementY() + kScreenHalfHeight);
 	display.queueImage(x, y, (uint16)_sortValue, player.bank()->image(step.imageIndex), 0);
 }
 

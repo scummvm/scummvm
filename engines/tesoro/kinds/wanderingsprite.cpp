@@ -27,6 +27,7 @@
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/room.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
 #include "tesoro/kinds/wanderingsprite.h"
 #include "tesoro/world.h"
@@ -162,8 +163,8 @@ void WanderingSprite::draw(const Camera &camera, Display &display) {
 	if (!step.hasImage())
 		return;
 
-	const int32 x = (((int32)step.imageX * _scale) >> 8) - camera.scaledX() + _x + 320 + player.movementX();
-	const int32 y = camera.scaledY() - (((int32)step.imageY * _scale) >> 8) - _y - player.movementY() + 240;
+	const int32 x = (((int32)step.imageX * _scale) >> 8) - camera.scaledX() + _x + kScreenHalfWidth + player.movementX();
+	const int32 y = camera.scaledY() - (((int32)step.imageY * _scale) >> 8) - _y - player.movementY() + kScreenHalfHeight;
 	display.queueImageScaled(x, y, (uint16)_sortValue, player.bank()->image(step.imageIndex), _scale << 8, _scale << 8, 0);
 }
 

@@ -28,12 +28,13 @@
 #include "engines/engine.h"
 
 #include "tesoro/core/display.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
 
 namespace Tesoro {
 
 Display::Display() {
-	_frame.resize(kWidth * kHeight);
+	_frame.resize(kScreenWidth * kScreenHeight);
 }
 
 void Display::queueImage(int32 x, int32 y, uint16 depth, const AnimImage &image, uint32 extra) {
@@ -77,8 +78,8 @@ void Display::fadeOut(int steps, int delayMs, Graphics::Screen *screen) {
 			const uint16 p = saved[i];
 			_frame[i] = red[(p >> 11) & 0x1f] | blue[p & 0x1f] | green[(p >> 5) & 0x3f];
 		}
-		screen->copyRectToSurface(&_frame[0], kWidth * 2, 0, 0, kWidth, kHeight);
-		screen->addDirtyRect(Common::Rect(kWidth, kHeight));
+		screen->copyRectToSurface(&_frame[0], kScreenWidth * 2, 0, 0, kScreenWidth, kScreenHeight);
+		screen->addDirtyRect(Common::Rect(kScreenWidth, kScreenHeight));
 		screen->update();
 
 		// Events are polled during the wait so the game can still be quit; the rest are dropped.
@@ -125,14 +126,14 @@ void Display::compose() {
 
 	// The shadows are put into the rows that they fall on.
 	if (!_shades.empty()) {
-		for (uint y = 0; y < kHeight; ++y)
-			_queue.mergeMask(y, &_frame[y * kWidth], &_shades[0]);
+		for (uint y = 0; y < kScreenHeight; ++y)
+			_queue.mergeMask(y, &_frame[y * kScreenWidth], &_shades[0]);
 	}
 
 	uint16 *out = &_frame[0];
 	uint16 *const end = out + _frame.size();
 
-	for (uint y = 0; y < kHeight; ++y) {
+	for (uint y = 0; y < kScreenHeight; ++y) {
 		// walk row by row painting each span into the output frame buffer
 		const RenderQueue::Row &row = _queue.row(y);
 		for (int n = row.head(); n; n = row.span(n).next) {

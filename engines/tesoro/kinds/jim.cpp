@@ -23,14 +23,13 @@
 #include "tesoro/core/level.h"
 #include "tesoro/core/levelnumber.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/kinds/cameraframe.h"
 #include "tesoro/kinds/jim.h"
 #include "tesoro/world.h"
 
 namespace Tesoro {
 
-static const int kScreenMiddleX = 320;
-static const int kScreenMiddleY = 240;
 static const int kSubtitleGap = 50;	// above the top of his hit rectangle
 
 int Jim::walkTo(int32 x, int32 y, WalkTarget *target, bool direct) {
@@ -229,7 +228,7 @@ void Jim::advanceAnimation(int16 &moveX, int16 &moveY) {
 }
 
 void Jim::placeSpeech(uint pose) {
-	const int32 cx = _x + kScreenMiddleX;
+	const int32 cx = _x + kScreenHalfWidth;
 	AnimPlayer &player = _anim.current();
 	const AnimStep &seq = player.bank()->step(player.current());
 	if (!seq.hasImage())
@@ -261,7 +260,7 @@ void Jim::prepareToSpeak(uint32) {
 	}
 	AnimPlayer &player = _anim.current();
 	const AnimStep &seq = player.bank()->step(player.current());
-	_anchorY = kScreenMiddleY - kSubtitleGap - _y - ((seq.hitY * _scale) >> 8);
+	_anchorY = kScreenHalfHeight - kSubtitleGap - _y - ((seq.hitY * _scale) >> 8);
 }
 
 void Jim::drawScaled(int32 x, int32 y, uint16 depth, int imageIndex) {
@@ -277,8 +276,8 @@ void Jim::queueFrame() {
 	if (!seq.hasImage())
 		return;
 	const int32 scale = _scale;
-	const int32 x = (((seq.imageX * scale) >> 8) + _x) - _camera->scaledX() + kScreenMiddleX + player.movementX();
-	const int32 y = (((_camera->scaledY() - ((seq.imageY * scale) >> 8)) - _y) - player.movementY()) + kScreenMiddleY;
+	const int32 x = (((seq.imageX * scale) >> 8) + _x) - _camera->scaledX() + kScreenHalfWidth + player.movementX();
+	const int32 y = (((_camera->scaledY() - ((seq.imageY * scale) >> 8)) - _y) - player.movementY()) + kScreenHalfHeight;
 	// drawn 1 deeper than the main character to appear above him
 	drawScaled(x, y, (uint16)(_sortValue + 1), seq.imageIndex);
 }

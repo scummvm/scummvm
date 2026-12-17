@@ -25,6 +25,7 @@
 #include "graphics/surface.h"
 #include "video/avi_decoder.h"
 
+#include "tesoro/core/screen.h"
 #include "tesoro/metaengine.h"
 #include "tesoro/tesoro.h"
 #include "tesoro/videoplayer.h"
@@ -55,7 +56,7 @@ void VideoPlayer::playVideo(int number) {
 		if (decoder.needsUpdate()) {
 			if (const Graphics::Surface *frame = decoder.decodeNextFrame()) {
 				_engine._screen->clear();
-				_engine._screen->blitFrom(*frame, Common::Point((640 - frame->w) / 2, (480 - frame->h) / 2));
+				_engine._screen->blitFrom(*frame, Common::Point((kScreenWidth - frame->w) / 2, (kScreenHeight - frame->h) / 2));
 				_engine._screen->update();
 			}
 		}

@@ -23,13 +23,12 @@
 
 #include "tesoro/core/camera.h"
 #include "tesoro/core/object.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/core/wrap.h"
 #include "tesoro/debug.h"
 
 namespace Tesoro {
 
-static const int32 kHalfWidth = 320;
-static const int32 kHalfHeight = 240;
 static const int32 kDeadZoneLeft = 75; // how far the target may stand from the goal before the camera scrolls
 static const int32 kDeadZoneRight = 75;
 static const int32 kScrollStep = 100;
@@ -57,21 +56,21 @@ bool Camera::setPositionClamped(int32 x, int32 y) {
 	_x = x;
 	_y = y;
 
-	const bool leftOk = _boundLeft <= wrapSub(x, kHalfWidth);
+	const bool leftOk = _boundLeft <= wrapSub(x, kScreenHalfWidth);
 	if (!leftOk)
-		_x = wrapAdd(_boundLeft, kHalfWidth);
+		_x = wrapAdd(_boundLeft, kScreenHalfWidth);
 
-	const bool bottomOk = _boundBottom <= wrapSub(y, kHalfHeight);
+	const bool bottomOk = _boundBottom <= wrapSub(y, kScreenHalfHeight);
 	if (!bottomOk)
-		_y = wrapAdd(_boundBottom, kHalfHeight);
+		_y = wrapAdd(_boundBottom, kScreenHalfHeight);
 
-	const bool rightOk = wrapAdd(_x, kHalfWidth) <= _boundRight;
+	const bool rightOk = wrapAdd(_x, kScreenHalfWidth) <= _boundRight;
 	if (!rightOk)
-		_x = wrapSub(_boundRight, kHalfWidth);
+		_x = wrapSub(_boundRight, kScreenHalfWidth);
 
-	const bool topOk = wrapAdd(_y, kHalfHeight) <= _boundTop;
+	const bool topOk = wrapAdd(_y, kScreenHalfHeight) <= _boundTop;
 	if (!topOk)
-		_y = wrapSub(_boundTop, kHalfHeight);
+		_y = wrapSub(_boundTop, kScreenHalfHeight);
 
 	return leftOk && bottomOk && rightOk && topOk;
 }
@@ -96,7 +95,7 @@ void Camera::updateToward(int32 divisor, int32 now) {
 	if (_target) {
 		const int32 targetX = _target->x();
 
-		if (targetX < wrapSub(_goalX, kDeadZoneLeft) && _boundLeft < wrapSub(_goalX, kHalfWidth)) {
+		if (targetX < wrapSub(_goalX, kDeadZoneLeft) && _boundLeft < wrapSub(_goalX, kScreenHalfWidth)) {
 			_duration = kScrollTime;
 			_startTime = now;
 			_goalX = wrapSub(_goalX, kScrollStep);
@@ -104,7 +103,7 @@ void Camera::updateToward(int32 divisor, int32 now) {
 			_startY = _y;
 		}
 
-		if (wrapAdd(_goalX, kDeadZoneRight) < targetX && wrapAdd(_goalX, kHalfWidth - 1) < _boundRight) {
+		if (wrapAdd(_goalX, kDeadZoneRight) < targetX && wrapAdd(_goalX, kScreenHalfWidth - 1) < _boundRight) {
 			_duration = kScrollTime;
 			_startTime = now;
 			_goalX = wrapAdd(_goalX, kScrollStep);

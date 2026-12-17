@@ -22,6 +22,7 @@
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/room.h"
+#include "tesoro/core/screen.h"
 #include "tesoro/kinds/actionstrip.h"
 #include "tesoro/kinds/objectgroup.h"
 #include "tesoro/world.h"
@@ -29,7 +30,7 @@
 namespace Tesoro {
 
 	// position constants for the action strip
-enum { kHiddenY = 480, kRise = 85, kHoverReach = 35 };
+enum { kHiddenY = kScreenHeight, kRise = 85, kHoverReach = 35 };
 
 void ActionStrip::init(const ObjectRecord &record, int16 roomSortOffset, const Common::Array<AnimPlayer> &levelPlayers, int32 now, World &world) {
 	InteractiveObject::init(record, roomSortOffset, levelPlayers, now, world, 0, 0);
