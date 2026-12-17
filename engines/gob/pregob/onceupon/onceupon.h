@@ -54,8 +54,10 @@ namespace OnceUpon {
 
 class Assets;
 class CharacterCreation;
+class DwellingSearch;
 class Ending;
 class HouseChoice;
+class Parents;
 class StoryText;
 class Title;
 
@@ -100,11 +102,13 @@ private:
 
 	void runStory();
 
+	friend class DwellingSearch;
 	friend class StoryText;
 	friend class Ending;
 	friend class HouseChoice;
 	friend class CharacterCreation;
 	friend class Title;
+	friend class Parents;
 
 	enum MenuAction {
 		kMenuActionNone = 0,
@@ -160,9 +164,18 @@ private:
 
 	bool _quit; ///< Did the user request a normal game quit?
 
+	/** Each dwelling keeps its animation frames and orientation between visits. */
+	struct DwellingHotspots {
+		int16 cabin[13], castle[11];
+		bool cabinMirrored, castleMirrored;
+		DwellingHotspots();
+		void enter(bool inCabin, bool mirror);
+	};
+
 	Common::ScopedPtr<Assets> _assets;
 	RuntimeClock _clock;
 	uint32 _frameStart, _menuFrameStart;
+	DwellingHotspots _dwellingHotspots;
 	Progress _progress;
 	Common::ScopedPtr<Section> _scene;
 	SceneKind _sceneKind;
@@ -312,7 +325,7 @@ private:
 	// -- Game sections --
 
 	void beginHouseChoice();
-	bool sectionParents();
+	void beginParents();
 	void pollFreshInput();
 	void discardCharacters();
 	void drawScore(uint8 color = 10);

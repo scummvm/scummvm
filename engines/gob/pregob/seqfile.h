@@ -60,16 +60,8 @@ public:
 	SEQFile(GobEngine *vm, const Common::String &fileName);
 	virtual ~SEQFile();
 
-	/** Play the SEQ.
-	 *
-	 *  @param abortable If true, end playback on any user input.
-	 *  @param endFrame  The frame on where to end, or 0xFFFF for infinite playback.
-	 *  @param frameRate The frame rate at which to play the SEQ, or 0 for playing at
-	 *                   the speed the SEQ itself wants to.
-	 */
-	void play(bool abortable = true, uint16 endFrame = 0xFFFF, uint16 frameRate = 0);
-	/** The same playback, with control returned at each completed frame. */
-	bool beginPlay(bool abortable = true, uint16 endFrame = 0xFFFF, uint16 frameRate = 0);
+	/** Start playback if there are keys. Zero uses the rate in the SEQ header. */
+	bool beginPlay(uint16 frameRate = 0);
 	bool stepPlay();
 	/** Return whether playback was active and its previous rate was restored. */
 	bool endPlay();
@@ -86,15 +78,6 @@ protected:
 
 	/** Seek to a specific frame. */
 	void seekFrame(uint16 frame);
-
-	/** Add a frame loop. */
-	uint addLoop(uint16 startFrame, uint16 endFrame, uint16 loopCount);
-
-	/** Skip a frame loop. */
-	void skipLoop(uint loopID);
-
-	/** Delete a frame loop. */
-	void delLoop(uint loopID);
 
 	/** Ends SEQ playback. */
 	void abortPlay();
@@ -140,19 +123,6 @@ private:
 		int16 order; ///< The current drawing order.
 	};
 
-	/** A frame loop. */
-	struct Loop {
-		uint16 startFrame;
-		uint16 endFrame;
-
-		uint16 loopCount;
-		uint16 currentLoop;
-
-		bool empty;
-	};
-
-	typedef Common::Array<Loop> Loops;
-
 	typedef Common::Array<Common::SharedPtr<const DECFile> > Backgrounds;
 	typedef Common::Array<Common::SharedPtr<const ANIFile> > Animations;
 
@@ -164,7 +134,6 @@ private:
 	bool   _abortPlay; ///< Was the end of the playback requested?
 
 	int16 _authoredFrameRate;
-	uint16 _endFrame;
 	int16 _savedFrameRate;
 	bool _playing;
 	// Consumed keys stay consumed across frame-word wraparound.
@@ -179,11 +148,6 @@ private:
 
 	Object _objects[kObjectCount]; ///< The managed animation objects.
 
-
-	Loops _loops;
-	bool _abortable;
-	void cleanLoops();
-	void resetKeyCursors(uint16 frame);
 
 	// -- Loading helpers --
 

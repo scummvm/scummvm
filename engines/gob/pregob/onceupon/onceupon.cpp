@@ -44,7 +44,6 @@
 
 #include "gob/pregob/onceupon/assets.h"
 #include "gob/pregob/onceupon/palette.h"
-#include "gob/pregob/onceupon/parents.h"
 #include "gob/pregob/onceupon/text_corrections.h"
 
 namespace Gob {
@@ -60,7 +59,7 @@ const char *OnceUpon::kSound[kSoundCount] = {
 
 void OnceUpon::beginMovie(SEQFile &movie) {
 	// Both games run the title and parents movies at 12 fps; their SEQs specify 10.
-	if (movie.beginPlay(true, 0xFFFF, 12))
+	if (movie.beginPlay(12))
 		restartFrameTimer();
 }
 
@@ -107,6 +106,7 @@ OnceUpon::~OnceUpon() {
 
 void OnceUpon::init() {
 	deinit();
+	_dwellingHotspots = DwellingHotspots();
 
 	bool hasSTK1 = _vm->_dataIO->openArchive("stk1.stk", true);
 	bool hasSTK2 = _vm->_dataIO->openArchive("stk2.stk", true);
@@ -340,21 +340,6 @@ void OnceUpon::run() {
 	if (_vm->shouldQuit() || !correct)
 		return;
 	runStory();
-}
-
-bool OnceUpon::sectionParents() {
-	fadeOut();
-	setGamePalette(14);
-	clearScreen();
-
-	const Common::String seq = ((_progress.house == 1) || (_progress.house == 2)) ? "parents.seq" : "parents2.seq";
-	const Common::String gct = getLocFile("mefait.gc");
-
-	Parents parents(_vm, seq, gct, _progress.name, _progress.house, *_plettre, _palette.gamePalette(14), _palette.gamePalette(13), kPaletteSize);
-	parents.play();
-
-	warning("OnceUpon::sectionParents(): TODO: Item search");
-	return true;
 }
 
 bool OnceUpon::sectionForest0() {
