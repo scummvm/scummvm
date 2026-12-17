@@ -79,8 +79,10 @@ class Input {
 	Frames	*_dinoCursor;
 	Frames	*_dougCursor;
 	Frames	*_donnaCursor;
+	Frames	*_menuCursor;
 
 	void initCursors();
+	Frames *createAmigaPointer(uint index);
 
 public:
 	enum {
