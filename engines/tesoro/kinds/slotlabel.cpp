@@ -19,9 +19,6 @@
  *
  */
 
-#include <stdio.h>
-#include <string.h>
-
 #include "tesoro/kinds/slotlabel.h"
 #include "tesoro/world.h"
 
@@ -46,9 +43,8 @@ void SlotLabel::draw(const Camera &camera, Display &display) {
 		if (slot == 0) {
 			_world->drawMenuText("POSICION VACIA", 0xffff, 0x136, 300, 200);
 		} else {
-			char number[16];
-			snprintf(number, sizeof number, "%u", (uint)slot);
-			_world->drawMenuText(number, 0xf800, 450, 255, 200);
+			const Common::String number = Common::String::format("%u", (uint)slot);
+			_world->drawMenuText(number.c_str(), 0xf800, 450, 255, 200);
 			// The date is shown in two pieces: the first ten characters (day), and the rest from the twelfth (time).
 			const Common::String date = _world->slotTime();
 			_world->drawMenuText(date.substr(0, 10).c_str(), 0xffff, 450, 300, 200);
