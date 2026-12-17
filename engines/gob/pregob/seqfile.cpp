@@ -40,7 +40,7 @@
 namespace Gob {
 
 SEQFile::SEQFile(GobEngine *vm, const Common::String &fileName) : _vm(vm),
-	_frame(0), _abortPlay(false), _frameRate(0), _endFrame(0xFFFF), _savedFrameRate(0),
+	_frame(0), _abortPlay(false), _authoredFrameRate(0), _endFrame(0xFFFF), _savedFrameRate(0),
 	_playing(false), _nextBackgroundKey(0), _abortable(true) {
 	for (uint i = 0; i < kObjectCount; i++) {
 		_objects[i].object = nullptr;
@@ -100,7 +100,7 @@ void SEQFile::load(Common::SeekableReadStream &seq) {
 		_animations.push_back(new ANIFile(_vm, ani));
 	}
 
-	_frameRate = MAX<int16>(0, seq.readSint16LE());
+	_authoredFrameRate = MAX<int16>(0, seq.readSint16LE());
 
 	// Load background change keys
 
@@ -112,34 +112,24 @@ void SEQFile::load(Common::SeekableReadStream &seq) {
 		const uint16 index = seq.readUint16LE();
 
 		_bgKeys[i].frame      = frame;
-		_bgKeys[i].background = index < _backgrounds.size() ? _backgrounds[index] : 0;
+		_bgKeys[i].background = index < _backgrounds.size() ? _backgrounds[index] : nullptr;
 	}
 
-	// Load animation keys for all 4 objects
-
-	for (uint i = 0; i < kObjectCount; i++) {
+	// Keep the four tracks in their original file order.
+	for (uint i = 0; i < kObjectCount; ++i) {
 		const uint16 animKeyCount = seq.readUint16LE();
-		_animKeys.reserve(_animKeys.size() + animKeyCount);
-
-		for (uint16 j = 0; j < animKeyCount; j++) {
-			_animKeys.push_back(AnimationKey());
-
-			const uint16 frame = seq.readUint16LE();
+		AnimationKeys &keys = _animKeys[i];
+		keys.resize(animKeyCount);
+		for (uint16 j = 0; j < animKeyCount; ++j) {
+			AnimationKey &key = keys[j];
+			key.frame = seq.readUint16LE();
 			const uint16 index = seq.readUint16LE();
-
-			uint16 animation;
-			const ANIFile *ani = findANI(index, animation);
-
-			_animKeys.back().object    = i;
-			_animKeys.back().frame     = frame;
-			_animKeys.back().ani       = ani;
-			_animKeys.back().animation = animation;
-			_animKeys.back().x         = seq.readSint16LE();
-			_animKeys.back().y         = seq.readSint16LE();
-			_animKeys.back().order     = seq.readSint16LE();
+			key.ani = findANI(index, key.animation);
+			key.x = seq.readSint16LE();
+			key.y = seq.readSint16LE();
+			key.order = seq.readSint16LE();
 		}
 	}
-
 }
 
 const ANIFile *SEQFile::findANI(uint16 index, uint16 &animation) {
@@ -169,7 +159,10 @@ void SEQFile::play(bool abortable, uint16 endFrame, uint16 frameRate) {
 
 bool SEQFile::beginPlay(bool abortable, uint16 endFrame, uint16 frameRate) {
 	endPlay();
-	if (_bgKeys.empty() && _animKeys.empty())
+	bool hasKeys = !_bgKeys.empty();
+	for (uint i = 0; !hasKeys && i < kObjectCount; ++i)
+		hasKeys = !_animKeys[i].empty();
+	if (!hasKeys)
 		// Nothing to do
 		return false;
 
@@ -193,10 +186,7 @@ bool SEQFile::beginPlay(bool abortable, uint16 endFrame, uint16 frameRate) {
 
 	_savedFrameRate = _vm->_util->getFrameRate();
 
-	if (frameRate == 0)
-		frameRate = _frameRate;
-
-	_vm->_util->setFrameRate(frameRate);
+	_vm->_util->setFrameRate(frameRate ? frameRate : _authoredFrameRate);
 
 	_abortable = abortable;
 	_endFrame = endFrame ? endFrame : 1;
@@ -216,7 +206,7 @@ bool SEQFile::stepPlay() {
 
 	// Wait for the frame to end
 	_vm->_draw->blitInvalidated();
-	_vm->_util->waitEndFrame();
+	waitFrame();
 
 	// Handle input
 
@@ -275,9 +265,10 @@ void SEQFile::playFrame() {
 	// Handle the animation keys, updating the objects
 	for (uint i = 0; i < kObjectCount; ++i) {
 		uint &nextKey = _nextAnimationKey[i];
-		if (nextKey >= _animKeys.size() || _animKeys[nextKey].object != i)
+		const AnimationKeys &keys = _animKeys[i];
+		if (nextKey >= keys.size())
 			continue;
-		const AnimationKey &anim = _animKeys[nextKey];
+		const AnimationKey &anim = keys[nextKey];
 		if (anim.frame != _frame)
 			continue;
 		++nextKey;
@@ -307,69 +298,43 @@ void SEQFile::playFrame() {
 	drawAnims();
 }
 
-void SEQFile::resetKeyCursors(uint16 frame) {
-	_nextBackgroundKey = 0;
-	while (_nextBackgroundKey < _bgKeys.size() && _bgKeys[_nextBackgroundKey].frame < frame)
-		++_nextBackgroundKey;
+// At most four objects; insertion preserves slot order for equal keys.
+uint SEQFile::getOrderedObjects(Object *objects[kObjectCount]) {
+	uint count = 0;
 	for (uint i = 0; i < kObjectCount; ++i) {
-		uint key = 0;
-		while (key < _animKeys.size() && (_animKeys[key].object < i ||
-			(_animKeys[key].object == i && _animKeys[key].frame < frame)))
-			++key;
-		_nextAnimationKey[i] = key;
-	}
-}
-
-// NOTE: This is really not at all efficient. However, since there's only a
-//       small number of objects, it should matter. We really do need a stable
-//       sort, though, so Common::sort() is out.
-SEQFile::Objects SEQFile::getOrderedObjects() {
-	int16 minOrder = (int16)0x7FFF;
-	int16 maxOrder = (int16)0x8000;
-
-	Objects objects;
-
-	// Find the span of order values
-	for (uint i = 0; i < kObjectCount; i++) {
 		if (!_objects[i].object)
 			continue;
-
-		minOrder = MIN(minOrder, _objects[i].order);
-		maxOrder = MAX(maxOrder, _objects[i].order);
+		uint at = count;
+		while (at && objects[at - 1]->order > _objects[i].order) {
+			objects[at] = objects[at - 1];
+			--at;
+		}
+		objects[at] = &_objects[i];
+		++count;
 	}
-
-	// Stably sort the objects by order value
-	for (int16 o = minOrder; o <= maxOrder; o++)
-		for (uint i = 0; i < kObjectCount; i++)
-			if (_objects[i].object && (_objects[i].order == o))
-				objects.push_back(_objects[i]);
-
-	return objects;
+	return count;
 }
 
 void SEQFile::clearAnims() {
-	Objects objects = getOrderedObjects();
-
-	// Remove the animation frames, in reverse drawing order
-	for (Objects::iterator o = objects.reverse_begin(); o != objects.end(); --o) {
+	Object *objects[kObjectCount];
+	const uint count = getOrderedObjects(objects);
+	// Remove old frames in reverse drawing order. Keys may replace objects
+	// after this call, so drawAnims() orders the new set independently.
+	for (uint i = count; i > 0; --i) {
 		int16 left, top, right, bottom;
-
-		if (o->object->clear(*_vm->_draw->_backSurface, left, top, right, bottom))
+		if (objects[i - 1]->object->clear(*_vm->_draw->_backSurface, left, top, right, bottom))
 			_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
 	}
 }
 
 void SEQFile::drawAnims() {
-	Objects objects = getOrderedObjects();
-
-	// Draw the animation frames and advance the animation
-	for (auto &obj : objects) {
+	Object *objects[kObjectCount];
+	const uint count = getOrderedObjects(objects);
+	for (uint i = 0; i < count; ++i) {
 		int16 left, top, right, bottom;
-
-		if (obj.object->draw(*_vm->_draw->_backSurface, left, top, right, bottom))
+		if (objects[i]->object->draw(*_vm->_draw->_backSurface, left, top, right, bottom))
 			_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, left, top, right, bottom);
-
-		obj.object->advance();
+		objects[i]->object->advance();
 	}
 }
 
@@ -379,6 +344,18 @@ uint16 SEQFile::getFrame() const {
 
 void SEQFile::seekFrame(uint16 frame) {
 	_frame = frame;
+}
+
+void SEQFile::resetKeyCursors(uint16 frame) {
+	_nextBackgroundKey = 0;
+	while (_nextBackgroundKey < _bgKeys.size() && _bgKeys[_nextBackgroundKey].frame < frame)
+		++_nextBackgroundKey;
+	for (uint i = 0; i < kObjectCount; ++i) {
+		uint key = 0;
+		while (key < _animKeys[i].size() && _animKeys[i][key].frame < frame)
+			++key;
+		_nextAnimationKey[i] = key;
+	}
 }
 
 uint SEQFile::addLoop(uint16 startFrame, uint16 endFrame, uint16 loopCount) {
@@ -416,6 +393,10 @@ void SEQFile::cleanLoops() {
 
 void SEQFile::abortPlay() {
 	_abortPlay = true;
+}
+
+void SEQFile::waitFrame() {
+	_vm->_util->waitEndFrame();
 }
 
 void SEQFile::handleFrameEvent() {
