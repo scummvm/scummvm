@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.4.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-16 01:20+0000\n"
+"POT-Creation-Date: 2026-12-17 00:44+0000\n"
 "PO-Revision-Date: 2026-12-09 10:11+0000\n"
 "Last-Translator: IlDucci <pajaroloco_2@hotmail.com>\n"
 "Language-Team: Spanish <https://translations.scummvm.org/projects/scummvm/"
@@ -84,7 +84,7 @@ msgstr "Cerrar"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:221 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:222 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Ayuda"
@@ -4222,7 +4222,7 @@ msgstr "Clic derecho"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:195 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:196 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:130 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4536,7 +4536,7 @@ msgid "Display keyboard"
 msgstr "Mostrar teclado"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:208
+#: engines/ngi/metaengine.cpp:209
 msgid "Toggle mute"
 msgstr "Silenciar/Desilenciar audio"
 
@@ -8810,7 +8810,7 @@ msgstr ""
 "ejecute el juego"
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:228
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:229
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -9229,7 +9229,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr "Omitir introd./Salir de mapa o inventario"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:251
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:252
 msgid "Open map"
 msgstr "Abrir mapa"
 
@@ -13135,7 +13135,7 @@ msgstr "Asignaciones de los menús de archivos guardados"
 msgid "Pause menu keymappings"
 msgstr "Asignaciones del menú de pausa"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:182
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:183
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13165,7 +13165,7 @@ msgstr "Omitir escena entera (solo en algunos casos)"
 msgid "Confirm the selected save / new save name"
 msgstr "Confirmar partida seleccionada/nombre nuevo de partida"
 
-#: engines/ngi/fullpipe/mobile/platformservices.cpp:49
+#: engines/ngi/adv/fullpipe/mobile/platformservices.cpp:51
 msgid "Not implemented"
 msgstr "Sin implementar"
 
@@ -13190,29 +13190,29 @@ msgstr "Asignaciones de créditos"
 msgid "Dialog keymappings"
 msgstr "Asignaciones de ventanas"
 
-#: engines/ngi/metaengine.cpp:188
+#: engines/ngi/metaengine.cpp:189
 msgid "Deselect item"
 msgstr "Deseleccionar objeto"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:202
+#: engines/ngi/metaengine.cpp:203
 msgid "Stop sounds"
 msgstr "Detener sonidos"
 
-#: engines/ngi/metaengine.cpp:214 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:215 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "Mostrar/Ocultar inventario"
 
-#: engines/ngi/metaengine.cpp:236
+#: engines/ngi/metaengine.cpp:237
 msgid "Skip credits"
 msgstr "Omitir créditos"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:243
+#: engines/ngi/metaengine.cpp:244
 msgid "Close dialog"
 msgstr "Cerrar ventana"
 
-#: engines/ngi/metaengine.cpp:257
+#: engines/ngi/metaengine.cpp:258
 msgid "Close map"
 msgstr "Cerrar mapa"
 

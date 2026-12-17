@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-16 01:20+0000\n"
+"POT-Creation-Date: 2026-12-17 00:44+0000\n"
 "PO-Revision-Date: 2026-05-19 20:22+0000\n"
 "Last-Translator: Hoseok Seo <ddinghoya@gmail.com>\n"
 "Language-Team: Korean <https://translations.scummvm.org/projects/scummvm/"
@@ -84,7 +84,7 @@ msgstr "닫기"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:221 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:222 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "도움말"
@@ -4168,7 +4168,7 @@ msgstr "오른쪽 클릭"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:195 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:196 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:130 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4481,7 +4481,7 @@ msgid "Display keyboard"
 msgstr "키보드 표시"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:208
+#: engines/ngi/metaengine.cpp:209
 msgid "Toggle mute"
 msgstr "음소거 전환"
 
@@ -8601,7 +8601,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:228
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:229
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -9032,7 +9032,7 @@ msgstr "(TTS가 가능한 경우) TTS를 사용하여 누락된 음성 해설의
 msgid "Skip intro / Exit map or inventory"
 msgstr "인트로 건너뛰기 / 지도 또는 인벤토리 나가기"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:251
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:252
 msgid "Open map"
 msgstr "지도 열기"
 
@@ -13016,7 +13016,7 @@ msgstr "파일 관리 메뉴 키맵 저장"
 msgid "Pause menu keymappings"
 msgstr "일시 정지 메뉴 키맵핑"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:182
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:183
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13046,7 +13046,7 @@ msgstr "전체 장면 (일부 장면에서만 작동) 건너뛰기"
 msgid "Confirm the selected save / new save name"
 msgstr "선택한 저장 / 새 저장 이름 확인"
 
-#: engines/ngi/fullpipe/mobile/platformservices.cpp:49
+#: engines/ngi/adv/fullpipe/mobile/platformservices.cpp:51
 #, fuzzy
 #| msgid "Game not implemented"
 msgid "Not implemented"
@@ -13073,29 +13073,29 @@ msgstr "크레딧 키맵핑"
 msgid "Dialog keymappings"
 msgstr "대화 상자 키맵핑"
 
-#: engines/ngi/metaengine.cpp:188
+#: engines/ngi/metaengine.cpp:189
 msgid "Deselect item"
 msgstr "항목 선택 해제"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:202
+#: engines/ngi/metaengine.cpp:203
 msgid "Stop sounds"
 msgstr "사운드 중지"
 
-#: engines/ngi/metaengine.cpp:214 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:215 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "인벤토리 전환"
 
-#: engines/ngi/metaengine.cpp:236
+#: engines/ngi/metaengine.cpp:237
 msgid "Skip credits"
 msgstr "크레딧 건너뛰기"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:243
+#: engines/ngi/metaengine.cpp:244
 msgid "Close dialog"
 msgstr "대화 상자 닫기"
 
-#: engines/ngi/metaengine.cpp:257
+#: engines/ngi/metaengine.cpp:258
 msgid "Close map"
 msgstr "지도 닫기"
 
