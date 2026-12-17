@@ -256,9 +256,16 @@ class MessageQueue : public GameObject {
 	int _state = 0;
 	/** +56: the current command, -1 when not running; the commands stay in the queue */
 	int _curIndex = -1;
+	/** MessageQueue +48 (199705): the queue holds the commands of another queue and frees none of
+	    them but the owned ones (_excFlags 2) */
+	bool _sharesCommands = false;
 
   private:
 	Common::List<Command *> _commands;
+
+	/** MessageQueue_next (40A990) and MessageQueue_update (40A8D0), 199705 */
+	void next1997();
+	void update1997();
 
  public:
 	MessageQueue();

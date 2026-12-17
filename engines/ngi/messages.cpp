@@ -623,8 +623,13 @@ MessageQueue::~MessageQueue() {
 		Command *ex = *it;
 
 		// the 2015 queue owns every command, the Windows one only those with the flag
-		if (ex && (g_ngi->_gameVersion >= 201501 || (ex->_excFlags & 2)))
+		if (g_ngi->usesEngine1997()) {
+			// MessageQueue_dtor (40A800): a queue that shares frees only the owned commands
+			if (ex && (!_sharesCommands || (ex->_excFlags & 2)))
+				delete ex;
+		} else if (ex && (g_ngi->_gameVersion >= 201501 || (ex->_excFlags & 2))) {
 			delete ex;
+		}
 	}
 
 	if (_field_14)
@@ -638,7 +643,8 @@ MessageQueue::~MessageQueue() {
 	if (_scene && g_ngi->_gameVersion >= 201501)
 		_scene->forgetQueue(this);
 
-	finish();
+	if (!g_ngi->usesEngine1997())
+		finish();
 }
 
 bool MessageQueue::load(MfcArchive &file) {
@@ -662,7 +668,9 @@ bool MessageQueue::load(MfcArchive &file) {
 			tmp->load(file);
 		}
 
-		tmp->_excFlags |= 2;
+		// the commands of the file are not owned alone: a copy of the queue shares them
+		if (!g_ngi->usesEngine1997())
+			tmp->_excFlags |= 2;
 		_commands.push_back(tmp);
 	}
 
@@ -760,6 +768,10 @@ bool MessageQueue::run(AniObject *ani) {
 }
 
 void MessageQueue::update() {
+	if (g_ngi->usesEngine1997()) {
+		update1997();
+		return;
+	}
 	if (g_ngi->_gameVersion >= 201501) {
 		// the Android queues poll their commands (update(elapsed)); this is the Windows event
 		return;
@@ -853,6 +865,10 @@ void MessageQueue::mergeQueue(MessageQueue *mq) {
 }
 
 void MessageQueue::next() {
+	if (g_ngi->usesEngine1997()) {
+		next1997();
+		return;
+	}
 	if (g_ngi->_gameVersion >= 201501) {
 		nextCommand();
 		return;
@@ -877,6 +893,61 @@ void MessageQueue::next() {
 		_isFinished = 1;
 		finish();
 	}
+}
+
+// MessageQueue_next (40A990): the first command runs now, the game executes it
+void MessageQueue::next1997() {
+	if (_commands.empty())
+		return;
+
+	Command *cmd = _commands.front();
+	// the queue can be collected while the command runs
+	const bool shares = _sharesCommands;
+
+	_commands.pop_front();
+	_counter++;
+	g_ngi->_game->executeQueueCommand(this, cmd);
+
+	if (!shares || (cmd->_excFlags & 2))
+		delete cmd;
+}
+
+// MessageQueue_update (40A8D0): the next command runs, or the queue ends and its parent goes on
+void MessageQueue::update1997() {
+	MessageQueue *queue = this;
+
+	for (;;) {
+		if (queue->_counter > 0)
+			queue->_counter--;
+
+		if (!queue->_commands.empty())
+			break;
+
+		if (queue->_counter)
+			return;
+
+		queue->_isFinished = 1;
+
+		if (!queue->_parId)
+			return;
+
+		MessageQueue *parent = g_ngi->_globalMessageQueueList->getMessageQueueById(queue->_parId);
+
+		// the original reads the parent without a test
+		if (!parent)
+			return;
+
+		if (queue->_flag1) {
+			parent->_counter--;
+
+			if (parent->_counter || !parent->_commands.empty())
+				return;
+		}
+
+		queue = parent;
+	}
+
+	queue->next1997();
 }
 
 // CMessageQueue::Next (10F690)

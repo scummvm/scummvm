@@ -60,6 +60,10 @@ bool GameModule::canLoadGameState() {
 	return !_vm->usesXMLProject() || _vm->_gameVersion >= 201501;
 }
 
+void GameModule::executeQueueCommand(MessageQueue *queue, Command *cmd) {
+	warning("GameModule::executeQueueCommand: the game has no queue executor");
+}
+
 BehaviorController *GameModule::createBehaviorController() {
 	return new BehaviorController();
 }

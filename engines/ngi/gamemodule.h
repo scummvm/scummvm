@@ -99,6 +99,8 @@ public:
 	virtual void closeModalObject() = 0;
 	/** CMessageQueue callback 1 (queue 16 finished): the autosave of the classic builds */
 	virtual void messageQueueCallback1(MessageQueue *queue, int par) = 0;
+	/** Queue_execCommand (401A20, 199705): the command that the queue took off runs */
+	virtual void executeQueueCommand(MessageQueue *queue, Command *cmd);
 	/** The behaviors of the animations */
 	virtual BehaviorController *createBehaviorController();
 	/** The loader of the game data (CGame, GameLoader) and its input controller */
