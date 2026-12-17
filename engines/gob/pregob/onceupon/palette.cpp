@@ -25,13 +25,13 @@
  *
  */
 
-#ifndef GOB_PREGOB_ONCEUPON_PALETTES_H
-#define GOB_PREGOB_ONCEUPON_PALETTES_H
+#include "gob/pregob/onceupon/palette.h"
 
-static const  int kPaletteSize  = 16;
-static const uint kPaletteCount = 20;
+namespace Gob {
 
-static const byte kCopyProtectionPalette[3 * kPaletteSize] = {
+namespace OnceUpon {
+
+const byte kCopyProtectionPalette[3 * kPaletteSize] = {
 	0x00, 0x00, 0x00,
 	0x19, 0x00, 0x19,
 	0x00, 0x3F, 0x00,
@@ -50,7 +50,7 @@ static const byte kCopyProtectionPalette[3 * kPaletteSize] = {
 	0x3F, 0x3F, 0x3F
 };
 
-static const byte kGamePalettes[kPaletteCount][3 * kPaletteSize] = {
+const byte kGamePalettes[kPaletteCount][3 * kPaletteSize] = {
 	{
 		0x00, 0x00, 0x00,
 		0x00, 0x00, 0x10,
@@ -413,4 +413,6 @@ static const byte kGamePalettes[kPaletteCount][3 * kPaletteSize] = {
 	}
 };
 
-#endif // GOB_PREGOB_ONCEUPON_PALETTES_H
+} // End of namespace OnceUpon
+
+} // End of namespace Gob

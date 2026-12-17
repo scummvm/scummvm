@@ -97,8 +97,9 @@ MODULE_OBJS := \
 	pregob/onceupon/babayaga.o \
 	pregob/onceupon/title.o \
 	pregob/onceupon/parents.o \
-	pregob/onceupon/stork.o \
-	pregob/onceupon/chargenchild.o \
+	pregob/onceupon/housechoice.o \
+	pregob/onceupon/character_creation.o \
+	pregob/onceupon/palette.o \
 	minigames/geisha/evilfish.o \
 	minigames/geisha/oko.o \
 	minigames/geisha/meter.o \

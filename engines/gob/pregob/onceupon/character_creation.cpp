@@ -28,7 +28,7 @@
 #include "gob/surface.h"
 #include "gob/anifile.h"
 
-#include "gob/pregob/onceupon/chargenchild.h"
+#include "gob/pregob/onceupon/character_creation.h"
 
 enum Animation {
 	kAnimWalkLeft  =  0,
