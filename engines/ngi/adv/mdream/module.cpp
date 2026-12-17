@@ -191,9 +191,9 @@ bool Module::loadGameData(int scene) {
 	if (boot >= 1000)
 		static_cast<Scene *>(_vm->_currentScene)->setView(100 * (boot / 1000), 0);
 
-	// stage=N restores a stage after the start, timertest=N and movetest=N count loops and end,
-	// movieshot=NAME:F1,F2 saves the screen after frames of a movie, playmovie=PLAYER runs one
-	// player, escat=N presses Esc
+	// stage=N restores a stage after the start, solved=N sets the solved games, timertest=N and
+	// movetest=N count loops and end, movieshot=NAME:F1,F2 saves the screen after frames of a movie,
+	// playmovie=PLAYER runs one player, escat=N presses Esc
 	for (uint i = 0; i < tests.size(); i++) {
 		const Common::String &action = tests[i];
 
@@ -215,6 +215,8 @@ bool Module::loadGameData(int scene) {
 			debug("COMPOSETEST %s", composeSelfTest() ? "ok" : "FAILED");
 		} else if (action.hasPrefix("stage=")) {
 			_runtime->setStartStage(atoi(action.c_str() + 6));
+		} else if (action.hasPrefix("solved=")) {
+			_runtime->setStartSolved(atoi(action.c_str() + 7));
 		} else if (action.hasPrefix("escat=")) {
 			_runtime->setEscAt(atoi(action.c_str() + 6));
 		} else if (action.hasPrefix("playmovie=")) {

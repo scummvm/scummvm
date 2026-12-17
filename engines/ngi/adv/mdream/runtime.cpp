@@ -207,6 +207,7 @@ Runtime::Runtime(NGIEngine *vm) : _vm(vm), _dispatcher(nullptr) {
 	_movieFrame = 0;
 	_escAt = 0;
 	_startStage = 0;
+	_startSolved = -1;
 	_idleModelCounter = 0;
 	_idleModelFired = 0;
 	_pumpCount = 0;
@@ -445,6 +446,9 @@ void Runtime::start() {
 
 	if (_startStage)
 		restoreStage(_startStage);
+
+	if (_startSolved >= 0)
+		_dispatcher._albumSolvedCount = _startSolved;
 
 	if (!_moviePlayer.empty()) {
 		if (_moviePlayer == "intro")

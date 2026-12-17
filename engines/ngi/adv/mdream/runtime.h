@@ -272,6 +272,8 @@ public:
 	void setEscAt(int count) { _escAt = count; }
 	/** The stage of the game_restoreStage that runs after the start (a test aid) */
 	void setStartStage(int stage) { _startStage = stage; }
+	/** The number of the solved games after the start and the stage (a test aid), -1 keeps it */
+	void setStartSolved(int count) { _startSolved = count; }
 	/** A test: one player (intro, finale, loss, bear) runs after the start, then the game ends */
 	void setMovieTest(const Common::String &player) { _moviePlayer = player; }
 
@@ -439,6 +441,7 @@ private:
 	Common::String _moviePlayer;
 	int _escAt;
 	int _startStage;
+	int _startSolved;
 	int _idleModelCounter;
 	int _idleModelFired;
 	int _pumpCount;
