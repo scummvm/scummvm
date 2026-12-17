@@ -19,12 +19,13 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/animbank.h"
 #include "tesoro/core/camera.h"
 #include "tesoro/core/display.h"
 #include "tesoro/core/room.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/character.h"
 #include "tesoro/world.h"
 
@@ -50,7 +51,7 @@ void Character::init(const ObjectRecord &record, int16 roomSortOffset, const Com
 			if (_poseCount < kMaxPoses)
 				_poses[_poseCount++] = i;
 			else
-				warning("Tesoro: a character with more than %d speaking animations", kMaxPoses);
+				debugC(kDebugObjects, "a character with more than %d speaking animations", kMaxPoses);
 		}
 	}
 	_walkAsked = false;
@@ -75,7 +76,7 @@ void Character::prepareToSpeak(uint32 pose) {
 	if (_poseCount == 0)
 		return;
 	if (pose >= kMaxPoses) {
-		warning("Tesoro: a character asked for speaking animation %u", pose);
+		debugC(kDebugObjects, "a character asked for speaking animation %u", pose);
 		return;
 	}
 	_anim.switchTo(_poses[pose]);

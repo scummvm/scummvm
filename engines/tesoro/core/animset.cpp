@@ -19,9 +19,10 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/animset.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -29,7 +30,7 @@ void AnimSet::init(const Common::Array<AnimPlayer> &levelPlayers, const byte *in
 	_players.clear();
 	for (uint i = 0; i < count; ++i) {
 		if (indices[i] >= levelPlayers.size()) {
-			warning("AnimSet: bank %u does not exist", indices[i]);
+			debugC(kDebugAnim, "bank %u does not exist", indices[i]);
 			_players.push_back(AnimPlayer());
 		} else {
 			_players.push_back(levelPlayers[indices[i]]);
@@ -55,7 +56,7 @@ void AnimSet::syncState(Common::Serializer &s) {
 	if (s.isLoading()) {
 		if (bank >= _players.size()) {
 			// drop the rest of the saved state to keep the stream aligned.
-			warning("AnimSet: saved bank %u does not exist", bank);
+			debugC(kDebugAnim, "saved bank %u does not exist", bank);
 			byte skipped[AnimPlayer::kSavedStateSize];
 			s.syncBytes(skipped, sizeof(skipped));
 			return;
@@ -68,7 +69,7 @@ void AnimSet::syncState(Common::Serializer &s) {
 
 void AnimSet::selectBank(byte bank, uint16 first, int last, bool loop, bool sumDurations, int32 now) {
 	if (bank >= _players.size()) {
-		warning("AnimSet: no bank %u to select", bank);
+		debugC(kDebugAnim, "no bank %u to select", bank);
 		return;
 	}
 
@@ -80,7 +81,7 @@ void AnimSet::selectBank(byte bank, uint16 first, int last, bool loop, bool sumD
 
 void AnimSet::switchTo(uint bank) {
 	if (bank >= _players.size()) {
-		warning("AnimSet: no bank %u to switch to", bank);
+		debugC(kDebugAnim, "no bank %u to switch to", bank);
 		return;
 	}
 	_bankIndex = bank;
@@ -89,7 +90,7 @@ void AnimSet::switchTo(uint bank) {
 
 void AnimSet::switchPlayingTo(uint bank) {
 	if (bank >= _players.size()) {
-		warning("AnimSet: no bank %u to switch to", bank);
+		debugC(kDebugAnim, "no bank %u to switch to", bank);
 		return;
 	}
 	_bankIndex = bank;
@@ -111,7 +112,7 @@ void AnimSet::stash() {
 
 void AnimSet::restoreStashed() {
 	if (_stashedBank >= _players.size()) {
-		warning("AnimSet: stashed bank %u does not exist", _stashedBank);
+		debugC(kDebugAnim, "stashed bank %u does not exist", _stashedBank);
 		return;
 	}
 

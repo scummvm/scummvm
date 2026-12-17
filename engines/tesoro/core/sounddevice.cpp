@@ -20,9 +20,10 @@
  */
 
 #include "common/endian.h"
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/sounddevice.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -36,7 +37,7 @@ SoundDevice::SoundDevice(Audio::Mixer *mixer) : _mixer(mixer) {
 
 uint32 SoundDevice::play(Common::SeekableReadStream &dat, uint32 archiveOffset, Audio::Mixer::SoundType type) {
 	if (_count >= kRecords) {
-		warning("SoundDevice: all %d voices are busy", (int)kRecords);
+		debugC(kDebugSound, "all %d voices are busy", (int)kRecords);
 		return 0;
 	}
 

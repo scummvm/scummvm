@@ -19,9 +19,10 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/levelnumber.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/storycharacter.h"
 #include "tesoro/world.h"
 
@@ -43,7 +44,7 @@ void StoryCharacter::init(int subtype, const ObjectRecord &record, int16 roomSor
 byte StoryCharacter::stateOf(int level, const char *name, uint index) {
 	Object *object = _world->findObject(level, name);
 	if (!object || index >= object->stateBlob().size()) {
-		warning("Tesoro: no state byte %u in %s", index, name);
+		debugC(kDebugObjects, "no state byte %u in %s", index, name);
 		return 0;
 	}
 	return object->stateBlob()[index];

@@ -19,9 +19,10 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/kinds/mapplace.h"
+#include "tesoro/debug.h"
 #include "tesoro/world.h"
 
 namespace Tesoro {
@@ -59,7 +60,7 @@ int MapPlace::setVerbAndClick(int verb) {
 	if (_destination == kSacredIsland) {
 		Object *canoe = _world->findObject(kCanoaLevel, "CANOA");
 		if (!canoe)
-			warning("Tesoro: the map place of the sacred island found no canoe");
+			debugC(kDebugObjects, "the map place of the sacred island found no canoe");
 		else if (!canoe->stateBlob().empty() && canoe->stateBlob()[0] == 0) {
 			_world->startScript(*this, "FMAPA", "tsagrada", nullptr);
 			return kUpdateDone;
@@ -69,7 +70,7 @@ int MapPlace::setVerbAndClick(int verb) {
 	Level *level = _world->levelAt(_destination);
 	Object *exit = _world->findObject(_destination, "SALIDA");
 	if (!exit) {
-		warning("Tesoro: a map place leads to a level without an exit");
+		debugC(kDebugObjects, "a map place leads to a level without an exit");
 		return kUpdateNone;
 	}
 	_world->putJimInLevel(level, exit->approachX(), exit->approachY());

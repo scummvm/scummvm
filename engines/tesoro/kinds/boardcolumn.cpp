@@ -19,9 +19,10 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/kinds/boardcolumn.h"
+#include "tesoro/debug.h"
 #include "tesoro/world.h"
 
 namespace Tesoro {
@@ -42,7 +43,7 @@ int BoardColumn::setVerbAndClick(int verb) {
 	if (_world->boardBusy())
 		return kUpdateDone;
 	if (_column >= ConnectFour::kColumns) {
-		warning("Tesoro: board column %d is outside the board", _column);
+		debugC(kDebugObjects, "board column %d is outside the board", _column);
 		return kUpdateDone;
 	}
 

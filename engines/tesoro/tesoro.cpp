@@ -279,7 +279,7 @@ void TesoroEngine::startGame() {
 	_world.removeFromMainList(_level);
 	Level *port = _world.startGame();
 	if (!port) {
-		warning("Tesoro: the game cannot be started");
+		warning("the game cannot be started");
 		_world.insertInMainList(_level, 20);
 		return;
 	}

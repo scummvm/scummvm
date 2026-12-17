@@ -20,6 +20,7 @@
  */
 
 #include "common/config-manager.h"
+#include "common/debug.h"
 #include "common/endian.h"
 #include "common/ptr.h"
 #include "common/savefile.h"
@@ -31,6 +32,7 @@
 
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/actionstrip.h"
 #include "tesoro/kinds/boardcolumn.h"
 #include "tesoro/kinds/cameraframe.h"
@@ -175,7 +177,7 @@ bool World::loadGameData() {
 	// The font the texts are drawn with
 	const uint32 fontOffset = _engine.archive().findEntry("FUENTES.ANM");
 	if (!fontOffset || !_font.load(*_engine.archive().seekEntry(fontOffset), fontOffset, AnimBank::kLoadNow)) {
-		warning("Tesoro: the font FUENTES.ANM cannot be read");
+		warning("the font FUENTES.ANM cannot be read");
 		return false;
 	}
 	_engine.display().setFont(_font.bank());
@@ -186,12 +188,12 @@ bool World::loadGameData() {
 	if (tableOffset && _engine.archive().seekEntry(tableOffset)->read(table, sizeof table) == sizeof table)
 		_engine.display().setShadeTable(table);
 	else
-		warning("Tesoro: the shade table TABLA1.TBL cannot be read");
+		warning("the shade table TABLA1.TBL cannot be read");
 
 	for (uint i = 0; i < SpeechTables::kCount; ++i) {
 		const uint32 offset = _engine.archive().findEntry(kSpeechFiles[i]);
 		if (!offset) {
-			warning("Tesoro: %s is not in the archive", kSpeechFiles[i]);
+			warning("%s is not in the archive", kSpeechFiles[i]);
 			return false;
 		}
 
@@ -214,12 +216,12 @@ void World::updateSound() {
 Level *World::loadLevelFile(const char *name, int mode, int index) {
 	const uint32 offset = _engine.archive().findEntry(name);
 	if (!offset) {
-		warning("Tesoro: level %s is not in the archive", name);
+		warning("level %s is not in the archive", name);
 		return nullptr;
 	}
 	Level *level = new WorldLevel(*this);
 	if (!level->load(*_engine.archive().seekEntry(offset), offset, mode, now())) {
-		warning("Tesoro: level %s could not be read", name);
+		warning("level %s could not be read", name);
 		delete level;
 		return nullptr;
 	}
@@ -286,7 +288,7 @@ Jim *World::jim() {
 	for (int i = 0; i < Jim::kBanks; ++i) {
 		const uint32 offset = _engine.archive().findEntry(kJimFiles[i]);
 		if (!offset || !levelPlayers[i].load(*_engine.archive().seekEntry(offset), offset, AnimBank::kLoadDeferred)) {
-			warning("Tesoro: Jim's animation %s cannot be read", kJimFiles[i]);
+			warning("Jim's animation %s cannot be read", kJimFiles[i]);
 			return nullptr;
 		}
 	}
@@ -373,7 +375,7 @@ Level *World::loadGame(Common::SeekableReadStream &stream) {
 		s.syncAsUint32LE(index);
 		Level *visited = index < (uint32)kLevelCount ? level((int)index) : nullptr;
 		if (!visited) {
-			warning("Tesoro: the saved game names level %u, which does not exist", index);
+			debugC(kDebugSave, "the saved game names level %u, which does not exist", index);
 			return nullptr;
 		}
 		visited->syncState(s);
@@ -415,7 +417,7 @@ void World::setSlotPicture(const uint16 *pixels) {
 		return;
 	byte *target = player.bank()->mutableImage((uint)player.bank()->step(0).imageIndex).pixelData();
 	if (!target) {
-		warning("Tesoro: the save screen's picture is not loaded");
+		debugC(kDebugSave, "the save screen's picture is not loaded");
 		return;
 	}
 	// Image pixels are little endian.
@@ -471,7 +473,7 @@ Object *World::createObject(Level &level, const ObjectRecord &record, Room &room
 		case kKindProp20: {
 			const uint sub = record.dataByte(1);
 			if (sub >= (record.kind == kKindProp12 ? 12u : record.kind == kKindProp17 ? 17u : 31u) || (record.kind == kKindProp20 && sub == 17)) {
-				warning("Level: object '%s' of kind %u has no subtype %u, skipped", record.name, record.kind, sub);
+				debugC(kDebugLoad, "object '%s' of kind %u has no subtype %u, skipped", record.name, record.kind, sub);
 				return nullptr;
 			}
 			StoryProp *object = new StoryProp();
@@ -537,7 +539,7 @@ int32 World::now() {
 const SpeechTable::Line *World::phrase(const char *name) {
 	const uint32 ref = _speech.find(name);
 	if (!ref) {
-		warning("Tesoro: the line '%s' is not in the text files", name);
+		debugC(kDebugScript, "the line '%s' is not in the text files", name);
 		return nullptr;
 	}
 	return &_speech.lineOf(ref);
@@ -769,7 +771,7 @@ Object *World::findObject(int index, const char *name) { return findObjectByKey(
 bool World::isActive(int index, const char *name) {
 	Object *object = findObject(index, name);
 	if (!object) {
-		warning("Tesoro: no object %s", name);
+		debugC(kDebugObjects, "no object %s", name);
 		return false;
 	}
 	return (object->flags() & Object::kActive) != 0;
@@ -808,7 +810,7 @@ void World::setWalkAreaFrames(Level *where, WalkPart part, int first, int last) 
 	if (part == kRoute)
 		object = floor && floor->kindId() == kKindWalkFloor ? static_cast<WalkFloor *>(floor)->path() : nullptr;
 	if (!object) {
-		warning("Tesoro: the level has no %s to set frames on", part == kRoute ? "route" : "floor");
+		debugC(kDebugObjects, "the level has no %s to set frames on", part == kRoute ? "route" : "floor");
 		return;
 	}
 	playFrames(*object, first, last);

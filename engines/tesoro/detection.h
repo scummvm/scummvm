@@ -48,6 +48,8 @@ public:
 	const char *getOriginalCopyright() const override {
 		return "Tesoro (C)";
 	}
+
+	const DebugChannelDef *getDebugChannels() const override;
 };
 
 #endif // TESORO_DETECTION_H

@@ -20,10 +20,11 @@
  */
 
 #include "common/endian.h"
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/animbank.h"
 #include "tesoro/core/textqueue.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -31,7 +32,7 @@ static const int kSpaceGlyph = 94;		// the glyph of 0x7f, whose width is the wid
 
 uint16 TextQueue::add(const byte *text, uint32 colour, int32 centreX, int32 y, int32 maxWidth, uint16 layerDepth, bool centred, int32 lineHeight) {
 	if (!_font || _font->stepCount() <= kSpaceGlyph) {
-		warning("TextQueue: the font is not available");
+		debugC(kDebugRender, "the font is not available");
 		return layerDepth;
 	}
 	const AnimBank &font = *_font;

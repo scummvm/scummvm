@@ -19,11 +19,12 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/camera.h"
 #include "tesoro/core/object.h"
 #include "tesoro/core/wrap.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -127,7 +128,7 @@ void Camera::updateToward(int32 divisor, int32 now) {
 	}
 
 	if (divisor == 0) {
-		warning("Camera: divisor 0");
+		debugC(kDebugRender, "divisor 0");
 		return;
 	}
 	_scaledX = wrapMul(_x, 300) / divisor;

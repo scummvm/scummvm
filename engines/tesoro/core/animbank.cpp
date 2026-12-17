@@ -20,10 +20,11 @@
  */
 
 #include "common/endian.h"
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/animbank.h"
 #include "tesoro/core/streamutil.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -94,7 +95,7 @@ bool AnimBank::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mod
 			const uint32 skip = points ? 8 : 6;
 			const uint32 stride = points ? 6 : 4;
 			if (count && skip + count * stride > extraSize)
-				warning("AnimBank: step %u claims more points than its data holds", i);
+				debugC(kDebugAnim, "step %u claims more points than its data holds", i);
 
 			// Points the data does not hold read as zero.
 			extra.resize(MAX<uint32>(extraSize, skip + count * stride), 0);
@@ -111,7 +112,7 @@ bool AnimBank::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mod
 				++d;
 			seq.firstDescent = d;
 		} else if (seq.type > kStepPoints || seq.type == 3) {
-			warning("AnimBank: step %u has unsupported type %u", i, seq.type);
+			debugC(kDebugAnim, "step %u has unsupported type %u", i, seq.type);
 		}
 	}
 
@@ -147,7 +148,7 @@ bool AnimBank::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mod
 
 void AnimBank::clearStepMovement(uint i) {
 	if (i >= _steps.size()) {
-		warning("AnimBank: step %u does not exist", i);
+		debugC(kDebugAnim, "step %u does not exist", i);
 		return;
 	}
 	_steps[i].x = 0;
@@ -223,7 +224,7 @@ void AnimPlayer::setRange(uint16 first, int last, bool loop, bool sumDurations, 
 		if (sumDurations && first <= _last) {
 			for (uint32 i = first; i <= _last; ++i) {
 				if (i >= count) {
-					warning("AnimPlayer: range %u..%u leaves the bank's %u steps", first, _last, count);
+					debugC(kDebugAnim, "range %u..%u leaves the bank's %u steps", first, _last, count);
 					break;
 				}
 				_totalDuration += _bank->step(i).duration;
@@ -247,7 +248,7 @@ void AnimPlayer::advance(int32 now) {
 	const AnimBank &bank = *_bank;
 	const uint32 count = bank.stepCount();
 	if (_current >= count || _first >= count || _last >= count) {
-		warning("AnimPlayer: range %u..%u, current %u leave the bank's %u steps", _first, _last, _current, count);
+		debugC(kDebugAnim, "range %u..%u, current %u leave the bank's %u steps", _first, _last, _current, count);
 		return;
 	}
 
@@ -284,7 +285,7 @@ void AnimPlayer::advance(int32 now) {
 			_movementX = (int16)(uint16)(_loopX + seq.x);
 			_movementY = (int16)(uint16)(_loopY + seq.y);
 		} else if (seq.duration == 0) {
-			warning("AnimPlayer: cannot interpolate a step of no duration");
+			debugC(kDebugAnim, "cannot interpolate a step of no duration");
 		} else {
 			// Moves from this step's movement towards the next one's.
 			const AnimStep &next = bank.step(_current + 1);

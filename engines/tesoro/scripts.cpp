@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/debug.h"
 #include "common/textconsole.h"
 
 #include "tesoro/core/archive.h"
@@ -26,6 +27,7 @@
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/scenes.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/cameraframe.h"
 #include "tesoro/kinds/cursor.h"
 #include "tesoro/kinds/jim.h"
@@ -46,14 +48,14 @@ bool Scripts::load() {
 	for (uint i = 0; i < 4; ++i) {
 		const uint32 offset = _w.engine().archive().findEntry(kFiles[i]);
 		if (!offset) {
-			warning("Tesoro: %s is not in the archive", kFiles[i]);
+			warning("%s is not in the archive", kFiles[i]);
 			return false;
 		}
 		Common::SeekableReadStream &dat = *_w.engine().archive().seekEntry(offset - 4);
 		const uint32 size = dat.readUint32LE();
 		_text[i].resize(size);
 		if (dat.read(_text[i].data(), size) != size || !_library.load(_text[i].data(), size, _w.speech())) {
-			warning("Tesoro: %s could not be compiled", kFiles[i]);
+			warning("%s could not be compiled", kFiles[i]);
 			return false;
 		}
 	}
@@ -67,7 +69,7 @@ bool Scripts::load() {
 int Scripts::start(Level *level, const char *block, const char *label, byte *variables) {
 	const ScriptBlock *found = _library.find(nameKey64(block));
 	if (!found) {
-		warning("Tesoro: there is no script block %s", block);
+		debugC(kDebugScript, "there is no script block %s", block);
 		return kUpdateNone;
 	}
 	uint32 index = 0;
@@ -103,7 +105,7 @@ void Scripts::say(Object *actor, uint32 phrase, uint32 extra) {
 	else if (actor && actor->kindId() == kKindCharacter)
 		static_cast<Character *>(actor)->say(line, static_cast<Character *>(actor)->textColour(), extra);
 	else
-		warning("Tesoro: a script makes something other than Jim speak");
+		debugC(kDebugScript, "a script makes something other than Jim speak");
 }
 
 void Scripts::sayJim(uint32 phrase) { _w.jim()->sayNarrationLine(_w.speech().lineOf(phrase)); }
@@ -234,7 +236,7 @@ void Scripts::playSound(const char *name) {
 	if (offset)
 		_w.playSound(offset, Audio::Mixer::kSFXSoundType);
 	else
-		warning("Tesoro: the sound %s is not in the archive", file.c_str());
+		warning("the sound %s is not in the archive", file.c_str());
 }
 
 void Scripts::playTrack(byte track) { _w.playMusicTrack(track); }
@@ -332,7 +334,7 @@ void Scripts::runDo(ScriptRun &run, uint32 ordinal) {
 	// The blocks of type 0 have no routine of their own: their DO lines only describe the scene.
 	SceneAdapter scene(*this, run);
 	if (!SceneRoutines::run(scene, type, ordinal) && type)
-		warning("Tesoro: DO line %u of the scene routine of block type %u has no scene routine", ordinal, type);
+		debugC(kDebugScript, "DO line %u of the scene routine of block type %u has no scene routine", ordinal, type);
 }
 
 void Scripts::throneScene(ScriptRun &run, int variant) {

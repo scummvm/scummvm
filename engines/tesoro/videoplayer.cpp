@@ -36,7 +36,7 @@ void VideoPlayer::playVideo(int number) {
 	const Common::String name = Common::String::format("bin/data%02d.bin", number);
 	Video::AVIDecoder decoder;
 	if (!decoder.loadFile(Common::Path(name, '/'))) {
-		warning("Tesoro: the movie %s cannot be played", name.c_str());
+		warning("the movie %s cannot be played", name.c_str());
 		return;
 	}
 	decoder.setOutputPixelFormat(_engine._screen->format);

@@ -20,11 +20,12 @@
  */
 
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/animbank.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/cameraframe.h"
 #include "tesoro/kinds/pathobject.h"
 #include "tesoro/kinds/walkfloor.h"
@@ -45,7 +46,7 @@ void WalkFloor::init(const ObjectRecord &record, int16 roomSortOffset, const Com
 	_flags |= kCollidable | kInRoomList;
 
 	if (_anim.bankCount() == 0) {
-		warning("WalkFloor: object without animation");
+		debugC(kDebugAnim, "object without animation");
 		return;
 	}
 
@@ -77,7 +78,7 @@ void WalkFloor::onAttach() {
 			if (Object *floor = source->findObject(nameKey64("SUELO")))
 				_anim.shareFrom(floor->animation());
 			else
-				warning("WalkFloor: the shared level has no floor");
+				debugC(kDebugAnim, "the shared level has no floor");
 		}
 		CameraFrame *frame = _level->cameraFrame();
 		if (frame)

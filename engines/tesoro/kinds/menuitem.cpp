@@ -19,10 +19,11 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/camera.h"
 #include "tesoro/core/display.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/menuitem.h"
 #include "tesoro/tesoro.h"
 
@@ -35,7 +36,7 @@ void MenuItem::init(const ObjectRecord &record, int16 roomSortOffset, const Comm
 	_action = record.dataByte(2);
 
 	if (_anim.bankCount() == 0) {
-		warning("MenuItem: object without animation");
+		debugC(kDebugAnim, "object without animation");
 		return;
 	}
 

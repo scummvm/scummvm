@@ -21,10 +21,11 @@
 
 #include "common/endian.h"
 #include "common/system.h"
-#include "common/textconsole.h"
+#include "common/debug.h"
 #include "common/util.h"
 
 #include "tesoro/core/display.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -38,7 +39,7 @@ void Display::queueImage(int32 x, int32 y, uint16 depth, const AnimImage &image,
 
 void Display::queueImageScaled(int32 x, int32 y, uint16 depth, const AnimImage &image, int32 scaleX, int32 scaleY, uint32 extra) {
 	if (_scaled.size() >= kMaxScaled) {
-		warning("Display: too many scaled images in one frame");
+		debugC(kDebugRender, "too many scaled images in one frame");
 		return;
 	}
 
@@ -48,14 +49,14 @@ void Display::queueImageScaled(int32 x, int32 y, uint16 depth, const AnimImage &
 
 void Display::fadeOut(int steps, int delayMs, Graphics::Screen *screen) {
 	if (steps <= 0) {
-		warning("Display: a fade needs at least one step");
+		debugC(kDebugRender, "a fade needs at least one step");
 		return;
 	}
 
 	const Common::Array<uint16> saved = _frame;
 	const int step = 0x100 / steps;
 	if (step == 0) {
-		warning("Display: too many fade steps");
+		debugC(kDebugRender, "too many fade steps");
 		return;
 	}
 
@@ -130,7 +131,7 @@ void Display::compose() {
 				// A shadow span: x1 is its number of pixels and the colour is the page of the table.
 				const uint count = (uint16)span.x1;
 				if (out + count > end || _shades.empty()) {
-					warning("Display: spans run past the frame");
+					debugC(kDebugRender, "spans run past the frame");
 					return;
 				}
 				const byte *pixels = span.pixels;
@@ -142,7 +143,7 @@ void Display::compose() {
 
 			const uint count = (uint16)(span.x1 - span.x0 + 1);
 			if (out + count > end) {
-				warning("Display: spans run past the frame");
+				debugC(kDebugRender, "spans run past the frame");
 				return;
 			}
 

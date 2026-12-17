@@ -21,13 +21,14 @@
 
 
 #include "common/endian.h"
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/display.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/object.h"
 #include "tesoro/core/room.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -74,7 +75,7 @@ void Object::syncState(Common::Serializer &s) {
 		_stateSize = READ_LE_UINT16(raw);
 
 		if (s.isLoading() && _stateSize > _stateBlob.size()) {
-			warning("Object: saved state of %u bytes is larger than the object's %u", _stateSize, _stateBlob.size());
+			debugC(kDebugSave, "saved state of %u bytes is larger than the object's %u", _stateSize, _stateBlob.size());
 			_stateBlob.resize(_stateSize);
 		}
 		s.syncBytes(_stateBlob.data(), MIN<uint>(_stateSize, _stateBlob.size()));

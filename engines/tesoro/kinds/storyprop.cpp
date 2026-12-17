@@ -19,9 +19,10 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/levelnumber.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/storyprop.h"
 #include "tesoro/world.h"
 
@@ -50,7 +51,7 @@ void StoryProp::init(int kind, int subtype, const ObjectRecord &record, int16 ro
 byte StoryProp::stateOf(int level, const char *name, uint index) {
 	Object *object = _world->findObject(level, name);
 	if (!object || index >= object->stateBlob().size()) {
-		warning("Tesoro: no state byte %u in %s", index, name);
+		debugC(kDebugObjects, "no state byte %u in %s", index, name);
 		return 0;
 	}
 	return object->stateBlob()[index];
@@ -60,7 +61,7 @@ void StoryProp::setItemActive(int level, const char *name, bool active) {
 	if (Object *object = _world->findObject(level, name))
 		object->setActive(active);
 	else
-		warning("Tesoro: no object %s", name);
+		debugC(kDebugObjects, "no object %s", name);
 }
 
 void StoryProp::pickUp(const char *item) {

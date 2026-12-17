@@ -20,10 +20,11 @@
  */
 
 #include "common/endian.h"
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/renderqueue.h"
 #include "tesoro/core/wrap.h"
+#include "tesoro/debug.h"
 
 namespace Tesoro {
 
@@ -47,7 +48,7 @@ int RenderQueue::Row::allocate() {
 
 	if (_bump >= _spans.size()) {
 		// The original does not check and overwrites the next row.
-		warning("RenderQueue: row is full");
+		debugC(kDebugRender, "row is full");
 		return -1;
 	}
 	return _bump++;
@@ -265,7 +266,7 @@ void RenderQueue::mergeMask(uint y, uint16 *frameRow, const byte *table) {
 			m = main._spans[m].next;
 		}
 		if (!m) {
-			warning("RenderQueue: a shadow span finds no span to fall on");
+			debugC(kDebugRender, "a shadow span finds no span to fall on");
 			return;
 		}
 
@@ -581,7 +582,7 @@ void RenderQueue::rasterScaledRows(uint16 *frame, const byte *image, uint y, uin
 		return;
 
 	if ((scaleX >> 8) == 0) {
-		warning("RenderQueue: image scaled to nothing");
+		debugC(kDebugRender, "image scaled to nothing");
 		return;
 	}
 	const int32 inverseX = 0x1000000 / (scaleX >> 8);

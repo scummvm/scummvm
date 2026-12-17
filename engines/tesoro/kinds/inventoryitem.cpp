@@ -19,11 +19,12 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/animbank.h"
 #include "tesoro/core/levelnumber.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/inventoryitem.h"
 #include "tesoro/world.h"
 
@@ -98,7 +99,7 @@ void InventoryItem::setItemActive(int level, const char *name, bool active) {
 	if (Object *object = _world->findObject(level, name))
 		object->setActive(active);
 	else
-		warning("Tesoro: no object %s", name);
+		debugC(kDebugObjects, "no object %s", name);
 }
 
 int InventoryItem::runWith(const char *block, const char *label, byte *variables) {
@@ -316,7 +317,7 @@ int InventoryItem::update() {
 
 int InventoryItem::sayCombination(const SpeechTable::Line *line) {
 	if (!line) {
-		warning("Tesoro: an item combination without a line");
+		debugC(kDebugObjects, "an item combination without a line");
 		return kUpdateNone;
 	}
 	return answer(line);
@@ -345,7 +346,7 @@ int InventoryItem::setVerbAndClick(int verb) {
 	}
 	InventoryItem *held = _world->pointerItem();
 	if (!held) {
-		warning("Tesoro: an item used on another with nothing carried");
+		debugC(kDebugObjects, "an item used on another with nothing carried");
 		return kUpdateNone;
 	}
 	for (uint i = 0; i < _comboKeys.size(); ++i) {

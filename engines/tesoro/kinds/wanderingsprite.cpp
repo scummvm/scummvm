@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/debug.h"
 #include "common/util.h"
 
 #include "tesoro/core/camera.h"
@@ -26,6 +27,7 @@
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/room.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/wanderingsprite.h"
 #include "tesoro/world.h"
 
@@ -101,7 +103,7 @@ void WanderingSprite::updateAnimation(int32 now) {
 		const AnimStep *path = pathStep();
 		if (!path || path->entries.empty()) {
 			if (!_warned)
-				warning("WanderingSprite: the anchor has no path %u", _path);
+				debugC(kDebugAnim, "the anchor has no path %u", _path);
 			_warned = true;
 			_travelling = false;
 			return;
@@ -136,7 +138,7 @@ void WanderingSprite::updateAnimation(int32 now) {
 	const int32 span = end - _covered;
 	if (span == 0 || (uint)(_point + 1) >= path->entries.size()) {
 		if (!_warned)
-			warning("WanderingSprite: a path segment of length zero");
+			debugC(kDebugAnim, "a path segment of length zero");
 		_warned = true;
 		return;
 	}

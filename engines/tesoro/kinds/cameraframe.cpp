@@ -19,10 +19,11 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/level.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/cameraframe.h"
 
 namespace Tesoro {
@@ -40,7 +41,7 @@ void CameraFrame::init(const ObjectRecord &record, int16 roomSortOffset, const C
 
 void CameraFrame::onAttach() {
 	if (!_level || _anim.bankCount() == 0 || !_anim.player(0).bank()) {
-		warning("CameraFrame: nothing to frame");
+		debugC(kDebugObjects, "nothing to frame");
 		return;
 	}
 

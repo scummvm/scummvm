@@ -19,9 +19,12 @@
  *
  */
 
+#include "common/debug.h"
+
 #include "tesoro/core/camera.h"
 #include "tesoro/core/display.h"
 #include "tesoro/core/room.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/spriteobject.h"
 
 namespace Tesoro {
@@ -34,7 +37,7 @@ void SpriteObject::init(const ObjectRecord &record, int16 roomSortOffset, const 
 	const byte mode = record.dataByte(1);
 
 	if (_anim.bankCount() == 0) {
-		warning("SpriteObject: object without animation");
+		debugC(kDebugAnim, "object without animation");
 		return;
 	}
 

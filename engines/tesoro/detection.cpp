@@ -27,11 +27,27 @@
 #include "common/translation.h"
 #include "common/util.h"
 
+#include "tesoro/debug.h"
 #include "tesoro/detection.h"
 #include "tesoro/detection_tables.h"
 
+static const DebugChannelDef debugFlagList[] = {
+	{Tesoro::kDebugLoad, "load", "Level and data loading"},
+	{Tesoro::kDebugScript, "script", "Scripts and speech lines"},
+	{Tesoro::kDebugAnim, "anim", "Animations"},
+	{Tesoro::kDebugRender, "render", "Drawing and the camera"},
+	{Tesoro::kDebugObjects, "objects", "Objects and their interactions"},
+	{Tesoro::kDebugSound, "sound", "Sound playback"},
+	{Tesoro::kDebugSave, "savegame", "Saved games"},
+	DEBUG_CHANNEL_END
+};
+
 TesoroMetaEngineDetection::TesoroMetaEngineDetection() : AdvancedMetaEngineDetection(
 	Tesoro::gameDescriptions, Tesoro::tesoroGames) {
+}
+
+const DebugChannelDef *TesoroMetaEngineDetection::getDebugChannels() const {
+	return debugFlagList;
 }
 
 REGISTER_PLUGIN_STATIC(TESORO_DETECTION, PLUGIN_TYPE_ENGINE_DETECTION, TesoroMetaEngineDetection);

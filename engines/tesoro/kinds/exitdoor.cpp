@@ -19,10 +19,11 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/levelnumber.h"
 #include "tesoro/core/namekey.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/exitdoor.h"
 #include "tesoro/world.h"
 
@@ -54,7 +55,7 @@ int ExitDoor::goThrough() {
 		return kUpdateNone;
 	Object *target = _world->findObjectByKey(_destLevel, _destKey);
 	if (!target) {
-		warning("Tesoro: an exit leads to an object that is not there");
+		debugC(kDebugObjects, "an exit leads to an object that is not there");
 		return kUpdateNone;
 	}
 	_world->jimFace(_facing);

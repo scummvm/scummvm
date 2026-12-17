@@ -19,9 +19,11 @@
  *
  */
 
+#include "common/debug.h"
 
 #include "tesoro/core/animbank.h"
 #include "tesoro/core/level.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/pathobject.h"
 
 namespace Tesoro {
@@ -31,7 +33,7 @@ void PathObject::init(const ObjectRecord &record, int16 roomSortOffset, const Co
 	_flags |= kCollidable | kInRoomList;
 
 	if (_anim.bankCount() == 0) {
-		warning("PathObject: object without animation");
+		debugC(kDebugAnim, "object without animation");
 		return;
 	}
 

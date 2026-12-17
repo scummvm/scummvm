@@ -19,12 +19,13 @@
  *
  */
 
-#include "common/textconsole.h"
+#include "common/debug.h"
 
 #include "tesoro/core/camera.h"
 #include "tesoro/core/display.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/room.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/cursor.h"
 #include "tesoro/world.h"
 
@@ -85,7 +86,7 @@ void Cursor::setLabel(const char *text, int colour) {
 	} else {
 		const uint length = strlen(text);
 		if (length >= kLabelSize) {
-			warning("Cursor: label of %u characters does not fit", length);
+			debugC(kDebugObjects, "label of %u characters does not fit", length);
 			memcpy(_label, text, kLabelSize - 1);
 			_label[kLabelSize - 1] = '\0';
 		} else {
@@ -135,7 +136,7 @@ int Cursor::update() {
 		return kUpdateNone;
 
 	if (!_mouse || !_level || !_playerLevel || !_world) {
-		warning("Cursor: no mouse, levels or world to follow");
+		debugC(kDebugObjects, "no mouse, levels or world to follow");
 		return kUpdateNone;
 	}
 

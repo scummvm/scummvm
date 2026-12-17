@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/debug.h"
 #include "common/endian.h"
 #include "common/textconsole.h"
 #include "common/util.h"
@@ -26,6 +27,7 @@
 #include "tesoro/core/collision.h"
 #include "tesoro/core/level.h"
 #include "tesoro/core/streamutil.h"
+#include "tesoro/debug.h"
 #include "tesoro/kinds/cameraframe.h"
 #include "tesoro/kinds/cursor.h"
 #include "tesoro/kinds/menuitem.h"
@@ -60,7 +62,7 @@ bool Level::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mode, 
 	const uint32 roomCount = READ_LE_UINT32(head);
 	const uint32 bankCount = READ_LE_UINT32(head + 4);
 	if (roomCount > kMaxCount || bankCount > kMaxCount) {
-		warning("Level: implausible counts (%u rooms, %u levelPlayers)", roomCount, bankCount);
+		warning("implausible counts (%u rooms, %u levelPlayers)", roomCount, bankCount);
 		return false;
 	}
 
@@ -103,7 +105,7 @@ bool Level::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mode, 
 			// Kind specific data, then the indices of the object's banks.
 			const uint32 extraSize = READ_LE_UINT32(orec + 0x1c);
 			if (extraSize > kMaxExtra) {
-				warning("Level: object record with %u bytes of data", extraSize);
+				warning("object record with %u bytes of data", extraSize);
 				return false;
 			}
 			record.extra.resize(extraSize);
@@ -172,7 +174,7 @@ Object *Level::createObject(const ObjectRecord &record, Room &room) {
 		return object;
 	}
 
-	warning("Level: object '%s' has the unknown kind %u, skipped", record.name, record.kind);
+	debugC(kDebugLoad, "object '%s' has the unknown kind %u, skipped", record.name, record.kind);
 	return nullptr;
 }
 
@@ -433,7 +435,7 @@ bool Level::syncRecords(SaveSerializer &s, const Object *skip) {
 
 		Object *object = findObject(key);
 		if (!object) {
-			warning("Level: the saved game names an object this level does not have");
+			debugC(kDebugSave, "the saved game names an object this level does not have");
 			return false;
 		}
 		syncRecord(s, *object);
