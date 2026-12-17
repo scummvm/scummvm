@@ -1149,8 +1149,10 @@ void Dispatcher::onRestartGameTotal(Message *msg) {
 // MSG_MOUSE_MOVE (42A89C)
 void Dispatcher::onMouseMove(Message *msg) {
 	if (!_overlayObject) {
-		// the cursor over the door of the cottage
-		_hoverObject = scene()->_sceneId == 288 && _rectCottageDoor.contains(_click) ? _doorObject : nullptr;
+		// the build of 1999 lights up the door in MSG_TEST_DIST
+		if (!czechRules())
+			_hoverObject = scene()->_sceneId == 288 && _rectCottageDoor.contains(_click) ? _doorObject : nullptr;
+
 		return;
 	}
 

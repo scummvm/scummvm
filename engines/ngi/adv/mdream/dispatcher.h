@@ -243,6 +243,10 @@ public:
 	virtual void createFinishedMarker();
 
 	// czech_a.cpp: the calls into the game for MSG_TEST_DIST, the cursor and the hits
+	/** GetCursorPos of the build of 1999: the mouse in the window */
+	virtual Common::Point mousePos();
+	/** sub_40E020 (40E020): the id of the object under the point of the scene, 0 for none */
+	virtual int hitObjectAt(const Common::Point &pos);
 
 	// czech_b.cpp: the calls into the game for the start, the end and the moves
 
@@ -562,6 +566,8 @@ private:
 	void onBoyChooseCryBear(Message *msg);	// 827 MSGWAV_BOY_CHOOSE_CRY_BEAR
 
 	// czech_a.cpp: the helpers of the exe of 1999 for MSG_TEST_DIST, the cursor, the hits and the wolf
+	void testDistCursor();	// MSG_TEST_DIST: the cursor over the objects and the door (40F02A)
+	Common::Rect _rectStick = Common::Rect(211, 230, 269, 352);	// 468A20 the stick spot of the forest
 
 	// dispatch_b.cpp: kinds 999 to 1026, the chapter machine
 	void onChangePouse(Message *msg);	// 1026 MSG_CHANGE_POUSE

@@ -29,6 +29,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
 #include "ngi/adv/mdream/inert_env.h"
+#include "ngi/adv/mdream/rules.h"
 
 namespace NGI {
 
@@ -273,6 +274,9 @@ void Dispatcher::onBasketHits(Message *msg) {
 
 // MSG_TEST_DIST (41E403) 1268-2581
 void Dispatcher::onTestDist(Message *msg) {
+	if (czechRules())
+		testDistCursor();
+
 	testDistCameraScroll();
 
 	if (_hero) {

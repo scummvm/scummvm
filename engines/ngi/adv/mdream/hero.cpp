@@ -162,6 +162,22 @@ bool aniPixelAtPos(AniObject *ani, int x, int y, int16 *color) {
 
 } // End of anonymous namespace
 
+// sub_40E020: the first object that can be clicked and has a pixel at the point, else the picture
+int sceneObjectAt(NGI::Scene *scene, int x, int y) {
+	for (int i = scene->_renderableAnis.size() - 1; i >= 0; i--) {
+		AniObject *ani = scene->_renderableAnis[i];
+		int16 color;
+
+		if ((ani->_flags & 4) && aniPixelAtPos(ani, x, y, &color))
+			return ani->_id;
+	}
+
+	if (!scene->_pictureObjects.empty())
+		return scene->_pictureObjects[0]->_picture->getColor(x, y);
+
+	return 0;
+}
+
 // hero_isFacingRight (41C150)
 bool Runtime::heroFacesRight() {
 	// crash guard: the exe reads g_hero without a test

@@ -112,6 +112,8 @@ public:
 	void albumSetKind(AlbumOverlay *overlay, int bits) override;
 
 	// czech_a.cpp: the calls into the game for MSG_TEST_DIST, the cursor and the hits
+	Common::Point mousePos() override;
+	int hitObjectAt(const Common::Point &pos) override;
 
 	// czech_b.cpp: the calls into the game for the start, the end and the moves
 

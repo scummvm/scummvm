@@ -528,6 +528,8 @@ bool aniPixelOverlapGrid(AniObject *ani, AniObject *other, int16 *cell);
 Texture *&hoverObjectSlot();
 /** g_doorObject (44E25C): door.dib of the cottage, null before the project is loaded */
 Texture *doorObject();
+/** sub_40E020 of the build of 1999: the id of the object that the point hits, 0 for none */
+int sceneObjectAt(NGI::Scene *scene, int x, int y);
 /** motion_reachedX (4020F0) */
 bool motionReachedX(int x, int unusedY, int targetX, int unusedTargetY, int step);
 
