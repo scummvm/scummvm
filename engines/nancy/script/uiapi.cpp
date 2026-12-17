@@ -444,6 +444,16 @@ static void setEventHandler(lua_State *L, int tableIndex, UI::NDUI::Control *con
 	control->setEventHandler(new ScriptEventHandler(L));
 }
 
+// A description only has room for 32 characters of a name, but the original keeps
+// the whole name. Nancy23's conversations name their responses after their scene,
+// as in "REN_Handoff_to_IC_SCConvoResponse1", and cut short, all of them got the
+// same name.
+static void setFullName(lua_State *L, int tableIndex, UI::NDUI::Control *control) {
+	Common::String name;
+	readField(L, tableIndex, "name", name);
+	control->setName(name);
+}
+
 // Makes the control described by the table at index 2, whose data has been written out
 static UI::NDUI::Control *addControl(lua_State *L, int32 type, Common::MemoryWriteStreamDynamic &data) {
 	UI::NDUI::Panel *panel = checkPanel(L, 1);
@@ -453,6 +463,7 @@ static UI::NDUI::Control *addControl(lua_State *L, int32 type, Common::MemoryWri
 
 	Common::MemoryReadStream stream(data.getData(), data.size());
 	UI::NDUI::Control *control = panel->addNewControl(type, stream);
+	setFullName(L, 2, control);
 	setEventHandler(L, 2, control);
 
 	panel->growToControls();
@@ -490,6 +501,7 @@ static int panelAddBg(lua_State *L) {
 
 	Common::MemoryReadStream stream(data.getData(), data.size());
 	panel->readBackground(stream);
+	setFullName(L, 2, panel->getBackground());
 	setEventHandler(L, 2, panel->getBackground());
 
 	panel->place();
