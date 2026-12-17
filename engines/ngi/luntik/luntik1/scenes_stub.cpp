@@ -32,16 +32,6 @@ namespace Luntik {
 
 namespace Luntik1 {
 
-// sc21_init (40BBA0)
-void sc21_init(Scene *scene, const Entrance &entrance) {
-	warning("STUB/untested: sc21_init");
-}
-
-// sc21_messageHandler (40BB10)
-int sc21_messageHandler(Command *cmd) {
-	return Dobrynya::sceneHandler_forwardOnly(cmd);
-}
-
 // sc22_init (40D880)
 void sc22_init(Scene *scene, const Entrance &entrance) {
 	warning("STUB/untested: sc22_init");
