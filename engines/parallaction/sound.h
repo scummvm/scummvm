@@ -81,7 +81,8 @@ enum {
 	SC_PAUSE,
 	SC_SETMUSICLOOPING,
 	SC_SETMUSICRESTART,
-	SC_SETMUSICFADEOUT
+	SC_SETMUSICFADEOUT,
+	SC_SETMUSICVOLUME
 };
 
 struct Channel {
@@ -212,6 +213,7 @@ protected:
 	// the Amiga version doesn't fade out
 	virtual void fadeOutMusic() { stopMusic(); }
 	virtual void setMusicFadeOut(bool /*fadeOut*/) {}
+	virtual void setMusicVolume(int volume) = 0;
 
 public:
 	SoundMan_br(Parallaction_br *vm);
@@ -249,6 +251,7 @@ public:
 	void setMusicLooping(bool looping) override;
 	void fadeOutMusic() override;
 	void setMusicFadeOut(bool fadeOut) override;
+	void setMusicVolume(int volume) override;
 
 	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
 };
@@ -257,6 +260,7 @@ class AmigaSoundMan_br : public SoundMan_br {
 
 	Audio::AudioStream *_musicStream;
 	Audio::SoundHandle	_musicHandle;
+	byte	_musicVolume;
 
 	int getSfxRate() const;
 	Audio::AudioStream *loadChannelData(const char *filename, Channel *ch, bool looping);
@@ -270,6 +274,7 @@ public:
 	bool isMusicPlaying() const override;
 	void pause(bool p) override;
 	void setMusicLooping(bool looping) override;
+	void setMusicVolume(int volume) override;
 
 	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
 };
