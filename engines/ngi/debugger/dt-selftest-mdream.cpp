@@ -27,7 +27,7 @@
 #include "graphics/managed_surface.h"
 
 #include "ngi/ngi.h"
-#include "ngi/adv/mdream/mdream.h"
+#include "ngi/adv/mdream/rules.h"
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/debugger/dt-animations-data.h"
 #include "ngi/debugger/dt-archives-data.h"

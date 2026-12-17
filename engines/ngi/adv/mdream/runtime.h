@@ -26,12 +26,18 @@
 #include "common/events.h"
 #include "common/hashmap.h"
 #include "common/list.h"
+#include "common/ptr.h"
 #include "common/rect.h"
+#include "common/formats/winexe.h"
 
 #include "ngi/messages.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
+
+namespace Graphics {
+struct WinCursorGroup;
+}
 
 namespace NGI {
 
@@ -117,6 +123,15 @@ public:
 	Sound *findSound(NGI::Scene *scene, int kind);
 	/** SoundEntry_updatePan (401E70): pan and volume of the sound from the position of its object */
 	void updateSoundPan(Sound *sound);
+	/** The volume of the waves of 1999 (dword_468D34, hundredths of a decibel, 0 is full), floor */
+	int _sfxVolume;
+	enum {
+		kSfxRange = -3000
+	};
+	/** SoundEntry_updatePan (437E60) of the build of 1999 for a sound at x */
+	void updateSoundPanSlider(Sound *sound, int x);
+	/** sub_439A10: every sound of the scene gets its volume again */
+	void refreshSounds();
 	/** msg_tickTimersAndSounds (401FC0) */
 	bool tickTimersAndSounds(Message *msg);
 
@@ -124,6 +139,8 @@ public:
 
 	/** The picture of a frame and, on the frames that run the game, the scene step and MSG_LOOP */
 	void updateFrame();
+	/** The part of app_updateFrame that runs the game: the idle timer, the animations, MSG_LOOP */
+	void runFrameLogic();
 	/** The time of the next frame has come (the clocks of App_OnIdle) */
 	bool frameDue(uint32 elapsedMs) const;
 	/** The milliseconds of a frame of the current scene */
@@ -145,12 +162,12 @@ public:
 	void handleEvents();
 	/** The keys and the mouse of the original window; false when the game ended */
 	void handleEvent(const Common::Event &event);
-	/** The menu panel is opened or closed by Esc and F12 */
-	void toggleMenu();
+	/** The menu panel is opened or closed by Esc and F12 (F1: the help picture alone) */
+	void toggleMenu(bool helpOnly = false);
 	/** The menu and the album game are closed while the scenes still exist (the game ends) */
 	void closeDialogs();
-	/** The panel of the menu (MenuPanel_ctor 415D90) */
-	MenuDialog *createMenuDialog();
+	/** The panel of the menu (MenuPanel_ctor 415D90); the help picture alone with helpOnly (F1) */
+	MenuDialog *createMenuDialog(bool helpOnly = false);
 
 	// ---- the modal loops: the movies, the fades (display.cpp) ----
 
@@ -190,8 +207,10 @@ public:
 
 	/** cd_queueTrack (410630) */
 	void cdQueueTrack(int track);
-	/** cd_playTrack (4106C0) */
-	void cdPlayTrack(int track);
+	/** cd_playTrack (4106C0, 408490): the command is built, sent only when play is set (1999) */
+	void cdPlayTrack(int track, bool play = true);
+	/** The track that the exe plays now (dword_469778), the guards of the dispatcher read it */
+	int cdCurrentTrack() const { return _cdCurrentTrack; }
 	/** cd_queueRandomTrack (419EA0) */
 	void cdQueueRandomTrack();
 	/** cd_fadeStep (4015F0): mode 0 stops, 1 starts the queued track, -1 only fades */
@@ -202,6 +221,8 @@ public:
 	void cdApplyVolume();
 	/** A track that ended or was stopped goes on with the next command (MM_MCINOTIFY), once a frame */
 	void cdPoll();
+	/** app_updateFrame (439B90): every 12th frame the mode of the CD is asked (1999 build) */
+	void cdStatusPoll();
 	/** The volume of the CD (word_451538), the one of the menu slider (word_44EB28) */
 	int _cdVolume;
 	int _cdVolumeNominal;
@@ -211,10 +232,29 @@ public:
 	int _auxVolume;
 	int _auxVolumeNominal;
 
+	// ---- the mouse cursor of the build of 1999 (cursor.cpp): resources of its exe ----
+
+	enum {
+		kCursorPointer,	// IDC_POINTER, the cursor of the game
+		kCursorHand,	// IDC_HAND over what can be clicked
+		kCursorHit,	// IDC_HIT over the boy
+		kCursorLeft,	// IDC_LEFT
+		kCursorRight,	// IDC_RIGHT
+		kCursorCount
+	};
+
+	/** The cursors are read from the resources of the exe (the build of 1999 only) */
+	void loadCursors();
+	/** SetCursor (LoadCursor (module, name)): the cursor of the game, nothing in the build of 1997 */
+	void setCursorKind(int kind);
+	/** ShowCursor: the counter of the display is the visible flag, nothing in the build of 1997 */
+	void showCursor(bool show);
+
 	// ---- the movies (movie.cpp) ----
 
-	/** movie_play (419C60): the movie runs; callback 0 none, 1 cues, 2 scene and cues */
-	void moviePlay(const char *name, int callback, int dx, int dy, bool fadeIn);
+	/** movie_play (419C60, 4370E0): the movie runs; callback 0 none, 1 cues, 2 scene and cues;
+	 * a movie that is not interruptible (1999) drops the keys and clicks that came, at its end */
+	void moviePlay(const char *name, int callback, int dx, int dy, bool fadeIn, bool interruptible = true);
 	/** movie_playIntro (41B630): the movies of the start, true when a key was waiting */
 	int moviePlayIntro();
 	/** movie_playFinale (41B960) */
@@ -240,6 +280,8 @@ public:
 	void saveStage(int stage);
 	/** game_restoreStage (41AA80) */
 	bool restoreStage(int stage);
+	/** The music of a stage: queued, or at once in the forest in the build of 1999 */
+	void stageMusic(int track, bool leaveScene);
 	/** The stage word that game.yyy kept; 2 when there is none */
 	int loadStageWord();
 	/** The marker file g17o34.zz7 is made */
@@ -330,6 +372,12 @@ private:
 	void movieOnFrame();
 	/** A key waits in the list of the window (PeekMessage without removing) */
 	bool keyWaiting();
+	/** A key or a click of the left button waits (the intro of the build of 1999) */
+	bool keyOrClickWaiting();
+	/** The left button was pressed or released: a message waits (PeekMessage 0x201 to 0x203) */
+	bool clickWaiting() const;
+	/** The messages of the left button that wait go */
+	void flushClicks();
 	/** The test: the screen of the movie is saved after the frame */
 	void movieShot(const Common::String &name, int frame);
 
@@ -364,6 +412,17 @@ private:
 	bool _cdFadeFlag;
 	bool _cdAlternate;
 	bool _cdWasPlaying;
+	/** dword_469778: the track that plays, dword_469328: the one that was asked last (1999 build) */
+	int _cdCurrentTrack;
+	int _cdLastTrack;
+	/** word_468958: the step of the volume while a queued track waits (1999 build) */
+	int _cdFadeStepSize;
+	/** dword_4697F8: the calls of app_updateFrame, the poll of the CD runs on every 12th (1999) */
+	int _cdPollCounter;
+
+	// the cursors of the build of 1999
+	Common::ScopedPtr<Common::WinResources> _exeResources;
+	Graphics::WinCursorGroup *_cursors[kCursorCount];
 
 	// the movies
 	struct Cue {

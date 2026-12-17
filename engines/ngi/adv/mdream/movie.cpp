@@ -139,6 +139,32 @@ bool Runtime::keyWaiting() {
 	return peekKey(event);
 }
 
+bool Runtime::clickWaiting() const {
+	for (Common::List<Common::Event>::const_iterator it = _events.begin(); it != _events.end(); ++it) {
+		if (it->type == Common::EVENT_LBUTTONDOWN || it->type == Common::EVENT_LBUTTONUP)
+			return true;
+	}
+
+	return false;
+}
+
+bool Runtime::keyOrClickWaiting() {
+	pumpEvents();
+
+	Common::Event event;
+
+	return peekKey(event) || clickWaiting();
+}
+
+void Runtime::flushClicks() {
+	for (Common::List<Common::Event>::iterator it = _events.begin(); it != _events.end();) {
+		if (it->type == Common::EVENT_LBUTTONDOWN || it->type == Common::EVENT_LBUTTONUP)
+			it = _events.erase(it);
+		else
+			++it;
+	}
+}
+
 void Runtime::setMovieShots(const Common::String &name, const Common::String &frames) {
 	MovieShots shots;
 
@@ -173,8 +199,8 @@ void Runtime::movieShot(const Common::String &name, int frame) {
 	}
 }
 
-// movie_play (419C60): the frames of the movie are drawn, the delay of the header is the pace
-void Runtime::moviePlay(const char *name, int callback, int dx, int dy, bool fadeIn) {
+// movie_play (419C60, 4370E0): the frames are drawn, the delay of the header is the pace
+void Runtime::moviePlay(const char *name, int callback, int dx, int dy, bool fadeIn, bool interruptible) {
 	MovieFile movie(name);
 	NGIArchive *savedArchive = _vm->_currArchive;
 	const Common::Array<byte> header = movie.load(0);
@@ -200,12 +226,17 @@ void Runtime::moviePlay(const char *name, int callback, int dx, int dy, bool fad
 
 		Common::Event event;
 
-		// the key that waits ends the movie when it is Esc, else it is taken away
-		if (peekKey(event)) {
-			if (event.kbd.keycode == Common::KEYCODE_ESCAPE)
-				break;
+		// the key that waits ends the movie when it is Esc, else it is taken away;
+		// the build of 1999 also ends it on a click and only when the movie can be interrupted
+		if (!czechRules() || interruptible) {
+			if (peekKey(event)) {
+				if (event.kbd.keycode == Common::KEYCODE_ESCAPE)
+					break;
 
-			removeKey();
+				removeKey();
+			} else if (czechRules() && clickWaiting()) {
+				break;
+			}
 		}
 
 		if (callback == kCallbackSceneAndCues)
@@ -263,13 +294,53 @@ void Runtime::moviePlay(const char *name, int callback, int dx, int dy, bool fad
 		time = _vm->_system->getMillis();
 	}
 
+	// a movie that cannot be interrupted drops the keys and clicks that came meanwhile
+	if (czechRules() && !interruptible) {
+		pumpEvents();
+		flushKeys();
+		flushClicks();
+	}
+
 	_modalRunning = savedModal;
 	_vm->_currArchive = savedArchive;
 }
 
-// movie_playIntro (41B630): the first part, the picture of the author, the two story movies
+// movie_playIntro (41B630, 40A520): the first part, the picture of the author, the two story movies
 int Runtime::moviePlayIntro() {
 	int result = 0;
+
+	if (czechRules()) {
+		// every movie of the intro fades in and ends on a key or a click, which stays for the next
+		moviePlay("z1.mv", kCallbackNone, 0, 0, true);
+		paletteFadeOut(-1);
+		moviePlay("z2.mv", kCallbackNone, 0, 0, true);
+		paletteFadeOut(-1);
+
+		if (keyOrClickWaiting())
+			result = 17;
+
+		loadCues("i1.fls");
+		moviePlay("i1.mv", kCallbackCues, 0, 0, true);
+		paletteFadeOut(-1);
+
+		// the queued track fades out and starts; the exe loops until it did
+		for (int guard = 0; _cdQueued && guard < 4096; guard++)
+			cdFadeStep(1);
+
+		loadCues("i2.fls");
+		moviePlay("i2.mv", kCallbackCues, 0, 0, true);
+
+		if (!result && keyOrClickWaiting())
+			result = 1;
+
+		flushKeys();
+		flushClicks();
+
+		if (_vm->_currentScene)
+			releaseSounds(_vm->_currentScene);
+
+		return result;
+	}
 
 	moviePlay("z1.mv", kCallbackNone, 0, 0, false);
 	paletteFadeOut(-1);
@@ -299,16 +370,33 @@ int Runtime::moviePlayIntro() {
 	return result;
 }
 
-// movie_playFinale (41B960)
+// movie_playFinale (41B960, 40AA20): the cursor is hidden while the movie runs
 void Runtime::moviePlayFinale() {
 	loadCues("f.fls");
+	showCursor(false);
 	moviePlay("f.mv", kCallbackCues, 0, 0, false);
 	paletteFadeOut(0);
+	showCursor(true);
 }
 
-// movie_playLoss (41BAB0): the two movies of the defeat, then the dispatcher is told
+// movie_playLoss (41BAB0, 40ABC0): the two movies of the defeat, then the dispatcher is told (1997)
 void Runtime::moviePlayLoss() {
 	loadCues("l1.fls");
+
+	if (czechRules()) {
+		// the movies cannot be interrupted, the dispatcher goes on with the loss itself
+		showCursor(false);
+		paletteFadeOut(0);
+		moviePlay("l1.mv", kCallbackCues, 0, 0, true, false);
+		paletteFadeOut(-1);
+		cdFadeStep(1);
+
+		loadCues("l2.fls");
+		moviePlay("l2.mv", kCallbackCues, 0, 0, true, false);
+		showCursor(true);
+		return;
+	}
+
 	paletteFadeOut(0);
 	moviePlay("l1.mv", kCallbackCues, 0, 0, true);
 	paletteFadeOut(-1);
@@ -349,7 +437,8 @@ void Runtime::moviePlayBearCatch() {
 		stump->hide();
 
 	loadCues("bear19z.fls");
-	moviePlay("bear19z.mv", kCallbackSceneAndCues, 0, 22, false);
+	showCursor(false);
+	moviePlay("bear19z.mv", kCallbackSceneAndCues, 0, 22, false, false);
 
 	if (hero) {
 		hero->show2(5080, 377, 260, 0);
@@ -358,6 +447,7 @@ void Runtime::moviePlayBearCatch() {
 
 	dispatch(newMessage(0, 1003, 6000, 300), true);
 	d._showFinalSent = 0;
+	showCursor(true);
 }
 
 } // End of namespace Mdream

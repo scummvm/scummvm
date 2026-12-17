@@ -75,6 +75,9 @@ void writePendingStage(int stage) {
 void Runtime::resetState(bool resetSceneToo) {
 	Dispatcher &d = _dispatcher;
 
+	if (czechRules())
+		d._albumResetsPalette = 1;
+
 	d._mushmanLimitX = 1500;
 	d._stickLatch = 1;
 	d._keyReleased = 1;
@@ -174,15 +177,32 @@ void Runtime::resetState(bool resetSceneToo) {
 
 	d._rectListA.clear();
 
-	_dispatcher.timers().bearRelie->rearm();
-	_timerVoronEnd->rearm();
-	_dispatcher.timers().voronFall->rearm();
-	_dispatcher.timers().raven3x1050->rearm();
-	_dispatcher.timers().basketEnd->rearm();
-	_timerStumpLoose->rearm();
-	_dispatcher.timers().voronFall->rearm();
-	_dispatcher.timers().carefull->rearm();
-	_dispatcher.timers().bearDefault->rearm();
+	if (czechRules()) {
+		Timers &t = _dispatcher.timers();
+
+		t.bearRelie->rearm();
+		_timerVoronEnd->rearm();
+		t.voronFall->rearm();
+		t.msg3333->disarm();
+		t.raven3x1050->rearm();
+		t.basketEnd->rearm();
+		_timerStumpLoose->rearm();
+		t.stump72->disarm();
+		t.stump24->disarm();
+		t.carefull->rearm();
+		t.bearDefault->rearm();
+		t.wolfBeat->disarm();
+	} else {
+		_dispatcher.timers().bearRelie->rearm();
+		_timerVoronEnd->rearm();
+		_dispatcher.timers().voronFall->rearm();
+		_dispatcher.timers().raven3x1050->rearm();
+		_dispatcher.timers().basketEnd->rearm();
+		_timerStumpLoose->rearm();
+		_dispatcher.timers().voronFall->rearm();
+		_dispatcher.timers().carefull->rearm();
+		_dispatcher.timers().bearDefault->rearm();
+	}
 
 	if (resetSceneToo) {
 		MessageQueue *start = sceneQueue(forest, 23);
@@ -224,7 +244,15 @@ bool Runtime::finishedMarker() const {
 	return ConfMan.hasKey(kKeyMarker);
 }
 
-// game_restoreStage (41AA80)
+// game_restoreStage (409580): the music of a stage plays at once in the forest, else queued
+void Runtime::stageMusic(int track, bool leaveScene) {
+	if (czechRules() && !leaveScene)
+		cdPlayTrack(track, true);
+	else
+		cdQueueTrack(track);
+}
+
+// game_restoreStage (41AA80, 409580)
 bool Runtime::restoreStage(int stage) {
 	Dispatcher &d = _dispatcher;
 
@@ -234,6 +262,14 @@ bool Runtime::restoreStage(int stage) {
 		return false;
 
 	const bool leaveScene = _vm->_currentScene->_sceneId != 1;
+
+	// the build of 1999 first takes the album game away, the screen fades out
+	if (czechRules() && d._overlayObject) {
+		paletteFadeOut(0);
+		d._albumResetsPalette = 0;
+		delete d._overlayObject;
+		d._overlayObject = nullptr;
+	}
 
 	resetState(stage != kStageGoat1 && stage != kStageFinished);
 
@@ -263,11 +299,11 @@ bool Runtime::restoreStage(int stage) {
 		if (queue)
 			copyQueue(queue, 0)->next();
 
-		cdQueueTrack(7);
+		stageMusic(7, leaveScene);
 		break;
 
 	case kStageStart:
-		cdQueueTrack(7);
+		stageMusic(7, leaveScene);
 		break;
 
 	case kStageBear:
@@ -283,7 +319,7 @@ bool Runtime::restoreStage(int stage) {
 		if (queue)
 			copyQueue(queue, 0)->next();
 
-		cdQueueTrack(15);
+		stageMusic(15, leaveScene);
 		break;
 
 	case kStageBasket:
@@ -314,7 +350,7 @@ bool Runtime::restoreStage(int stage) {
 			}
 		}
 
-		cdQueueTrack(12);
+		stageMusic(12, leaveScene);
 		break;
 
 	case kStageWolf:
@@ -349,11 +385,12 @@ bool Runtime::restoreStage(int stage) {
 			}
 		}
 
-		cdQueueTrack(12);
+		stageMusic(12, leaveScene);
 		break;
 
 	case kStagePot:
-		d._albumSolvedCount = 4;
+		// the pot needs the six solved games in 1999, the stage starts with four before
+		d._albumSolvedCount = czechRules() ? 6 : 4;
 		d._bearClimbArmed = 0;
 		d._stumpPassed = 1;
 		d._bearPassed = 1;
@@ -378,7 +415,7 @@ bool Runtime::restoreStage(int stage) {
 		if (queue)
 			copyQueue(queue, 0)->next();
 
-		cdQueueTrack(11);
+		stageMusic(11, leaveScene);
 		break;
 
 	case kStageGoat1:

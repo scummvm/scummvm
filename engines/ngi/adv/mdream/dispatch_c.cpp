@@ -28,6 +28,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
 #include "ngi/adv/mdream/inert_env.h"
+#include "ngi/adv/mdream/rules.h"
 #include "ngi/adv/mdream/runtime.h"
 
 namespace NGI {
@@ -1515,6 +1516,12 @@ void Dispatcher::onChangeStick(Message *msg) {
 void Dispatcher::epilogueMenu(Message *msg) {
 	switch (_menuDialog->handleMessage(msg)) {
 	case 1:
+		// the build of 1999 queues the music of the end first and lets the fade stop the CD
+		if (czechRules()) {
+			_env->showCursor(false);
+			_env->cdQueueTrack(37);
+		}
+
 		_env->fadeOut(0);
 		_env->saveStage(0);
 		closeMenu();
@@ -1526,7 +1533,10 @@ void Dispatcher::epilogueMenu(Message *msg) {
 		}
 
 		_env->postClose();
-		_env->cdStop();
+
+		if (!czechRules())
+			_env->cdStop();
+
 		_appActive = 0;
 		break;
 
@@ -1535,8 +1545,13 @@ void Dispatcher::epilogueMenu(Message *msg) {
 		break;
 
 	case 3:
-		if (_env->restoreStage(_menuDialog->_stage))
+		if (_env->restoreStage(_menuDialog->_stage)) {
 			closeMenu();
+
+			if (czechRules())
+				_env->clearSceneScroll();
+		}
+
 		break;
 
 	default:

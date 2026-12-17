@@ -51,6 +51,10 @@ public:
 	void cdFadeStep(int mode) override;
 	void cdStop() override;
 	void postClose() override;
+	void showCursor(bool show) override;
+	void clearSceneScroll() override;
+	void cdPrepareTrack(int track) override;
+	int cdCurrentTrack() override;
 
 	void saveStage(int stage) override;
 	bool restoreStage(int stage) override;

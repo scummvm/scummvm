@@ -107,10 +107,18 @@ public:
 	virtual void cdPlayTrack(int track) = 0;
 	/** cd_fadeStep (4015F0) */
 	virtual void cdFadeStep(int mode) = 0;
+	/** cd_playTrack (408490) with play 0 of the build of 1999: the command is only made ready */
+	virtual void cdPrepareTrack(int track);
+	/** dword_469778 of the build of 1999: the track that plays, -1 when it is not kept */
+	virtual int cdCurrentTrack();
 	/** mciSendString "stop cddream" */
 	virtual void cdStop() = 0;
 	/** PostMessage WM_CLOSE to the main window */
 	virtual void postClose();
+	/** ShowCursor of the build of 1999 (nothing in the other) */
+	virtual void showCursor(bool show);
+	/** The scroll of the scene is set to the start (the menu of the build of 1999 after a load) */
+	virtual void clearSceneScroll();
 
 	// stages and clicks
 	/** game_saveStage (41A990) */
@@ -247,6 +255,9 @@ struct Timers {
 	TimedCommand *raven3x1050 = nullptr;	// 451480 3 x 1050 counter
 	TimedCommand *stump72 = nullptr;	// 4514B0 STUMP 1017 every 72 loops
 	TimedCommand *idle = nullptr;	// 451528 MSG_NOTHING after 340 loops
+	// the timers that 1999 adds (game_start 42A680): the message 3333 of the hero and 3555
+	TimedCommand *msg3333 = nullptr;	// 468B10 3333 after 2 x 1051
+	TimedCommand *msg3555 = nullptr;	// 468A98 3555 after 12 loops
 };
 
 /** msg_dispatch (41D4E0): the message dispatcher, one method for every handler of the original */

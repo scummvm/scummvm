@@ -57,6 +57,19 @@ void DispatcherEnv::postClose() {
 	g_ngi->quitGame();
 }
 
+void DispatcherEnv::showCursor(bool show) {
+}
+
+void DispatcherEnv::clearSceneScroll() {
+}
+
+void DispatcherEnv::cdPrepareTrack(int track) {
+}
+
+int DispatcherEnv::cdCurrentTrack() {
+	return -1;
+}
+
 // AniObject_getPivotXY (4141F0): the movement first, then the statics
 Common::Point DispatcherEnv::aniPivotXY(AniObject *ani) {
 	return ani->getSomeXY();

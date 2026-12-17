@@ -26,6 +26,7 @@
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/adv/mdream/mdream.h"
 #include "ngi/adv/mdream/runtime.h"
 
 namespace NGI {
@@ -34,11 +35,14 @@ namespace Mdream {
 
 namespace {
 
+// the commands of the build of 1999 do not ask for a notification, the status is polled instead
 Common::String playCommand(int track) {
-	if (track < 18)
-		return Common::String::format("play cddream from %d to %d notify", track, track + 1);
+	const char *notify = czechRules() ? "" : " notify";
 
-	return Common::String::format("play cddream from %d notify", track);
+	if (track < 18)
+		return Common::String::format("play cddream from %d to %d%s", track, track + 1, notify);
+
+	return Common::String::format("play cddream from %d%s", track, notify);
 }
 
 } // End of anonymous namespace
@@ -65,21 +69,38 @@ void Runtime::cdStop() {
 	_vm->_system->getAudioCDManager()->stop();
 }
 
-// cd_queueTrack (410630)
+// cd_queueTrack (410630, 4083D0): the build of 1999 also keeps the track and the step of the fade
 void Runtime::cdQueueTrack(int track) {
 	if (!_soundOn)
 		return;
 
 	_cdCommand = playCommand(track);
+
+	if (czechRules()) {
+		_cdCurrentTrack = track;
+		_cdLastTrack = track;
+		_cdFadeStepSize = static_cast<uint16>(_cdVolume) / 27;
+	}
+
 	_cdQueued = true;
 }
 
-// cd_playTrack (4106C0)
-void Runtime::cdPlayTrack(int track) {
+// cd_playTrack (4106C0, 408490)
+void Runtime::cdPlayTrack(int track, bool play) {
 	if (!_soundOn)
 		return;
 
 	_cdCommand = playCommand(track);
+
+	if (czechRules()) {
+		_cdLastTrack = track;
+
+		if (!play)
+			return;
+
+		_cdCurrentTrack = track;
+	}
+
 	cdSend(_cdCommand);
 }
 
@@ -114,7 +135,7 @@ void Runtime::cdApplyVolume() {
 	_vm->_system->getAudioCDManager()->setVolume(_cdVolume * Audio::Mixer::kMaxChannelVolume / 0xFFFF);
 }
 
-// cd_fadeStep (4015F0): the queued track starts when the volume is down, or at once the first time
+// cd_fadeStep (4015F0, 439800): the queued track starts when the volume is down, or at once
 void Runtime::cdFadeStep(int mode) {
 	if (!_cdQueued)
 		return;
@@ -126,10 +147,13 @@ void Runtime::cdFadeStep(int mode) {
 			cdSend(_cdCommand);
 			_cdFadeFlag = false;
 			_cdQueued = false;
-		} else if (static_cast<uint16>(_cdVolume) <= 0x400) {
-			volume = 0;
 		} else {
-			volume = _cdVolume - 1024;
+			const int step = czechRules() ? _cdFadeStepSize : 0x400;
+
+			if (static_cast<uint16>(_cdVolume) <= static_cast<uint16>(step))
+				volume = 0;
+			else
+				volume = _cdVolume - step;
 		}
 	} else if (mode) {
 		if (mode == 1) {
@@ -147,14 +171,18 @@ void Runtime::cdFadeStep(int mode) {
 	cdApplyVolume();
 }
 
-// app_windowProc (42EB60), MM_MCINOTIFY: the next command goes
+// app_windowProc (42EB60, 439DE0), MM_MCINOTIFY: the next command goes
 void Runtime::cdNotify() {
 	if (_cdCommand.contains("16") && _cdCommand.contains("17")) {
 		if (_cdAlternate) {
 			const bool even = _vm->_rnd.getRandomNumber(32767) % 2 == 0;
 			const int offset = even ? -3 : 0;
 
-			_cdCommand = Common::String::format("play cddream from %d to %d notify", offset + 7, offset + 8);
+			_cdCommand = playCommand(offset + 7);
+
+			if (czechRules())
+				_cdCurrentTrack = offset + 7;
+
 			_cdAlternate = false;
 		} else {
 			_cdAlternate = true;
@@ -162,6 +190,9 @@ void Runtime::cdNotify() {
 	}
 
 	cdSend(_cdCommand);
+
+	if (czechRules())
+		_cdCurrentTrack = _cdLastTrack;
 }
 
 // MM_MCINOTIFY: the track that played is over (it ended, or it was stopped), seen once a frame
@@ -170,10 +201,22 @@ void Runtime::cdPoll() {
 
 	cd->update();
 
+	// the build of 1999 asks for the mode of the device instead (cdStatusPoll)
+	if (czechRules())
+		return;
+
 	if (_cdWasPlaying && !cd->isPlaying())
 		cdNotify();
 
 	_cdWasPlaying = cd->isPlaying();
+}
+
+// app_updateFrame (439B90): the mode of the device is asked every 12th call, a stop notifies
+void Runtime::cdStatusPoll() {
+	if (!(_cdPollCounter % 12) && !_vm->_system->getAudioCDManager()->isPlaying())
+		cdNotify();
+
+	_cdPollCounter++;
 }
 
 } // End of namespace Mdream

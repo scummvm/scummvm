@@ -68,10 +68,13 @@ const uint16 kStageGoat1 = 340;
 const uint16 kStageFinished = 356;
 const uint16 kStageStart = 2;
 
+// the build of 1999: the track of the sliders starts one pixel further, the new game has one stage
+const int kSliderStartCz = 53;
+
 /** The panel of the menu (MenuPanel 415D90): the dialog, the two sliders and the help picture */
 class MenuPanel : public MenuDialog {
 public:
-	explicit MenuPanel(Runtime *runtime);
+	MenuPanel(Runtime *runtime, bool helpOnly);
 	~MenuPanel() override;
 
 	int handleMessage(Message *msg) override;
@@ -82,6 +85,8 @@ private:
 	int hitTest(const Common::Point &pos) const;
 	/** The help picture is shown in the middle of the dialog place */
 	void showHelp();
+	/** The sound that the slider of the waves makes (the message 830 goes to the timers and sounds) */
+	void playSliderSound();
 
 	Runtime *_runtime;
 	Common::ScopedPtr<BigPicture> _dialog;
@@ -94,33 +99,46 @@ private:
 	float _savedScrollX;
 	float _savedScrollY;
 	Common::Point _dragOffset;
+	/** The slider that is dragged (1999 build) */
+	BigPicture *_drag;
 };
 
-MenuPanel::MenuPanel(Runtime *runtime) : _runtime(runtime), _pressed(-1, -1), _savedCdVolume(0), _savedScrollX(0.0f), _savedScrollY(0.0f) {
+MenuPanel::MenuPanel(Runtime *runtime, bool helpOnly) : _runtime(runtime), _pressed(-1, -1), _savedCdVolume(0), _savedScrollX(0.0f), _savedScrollY(0.0f), _drag(nullptr) {
 	NGI::Scene *scene = g_ngi->_currentScene;
-	const int sceneId = scene->_sceneId;
-	const Common::Rect &view = g_ngi->_sceneRect;
 
-	g_ngi->_currArchive = scene->_libHandle.get();
+	if (helpOnly) {
+		showHelp();
+	} else {
+		const int sceneId = scene->_sceneId;
+		const Common::Rect &view = g_ngi->_sceneRect;
 
-	_dialog.reset(new BigPicture(Common::Path("dlg.dib")));
+		g_ngi->_currArchive = scene->_libHandle.get();
 
-	const Dims size = _dialog->getDimensions();
+		_dialog.reset(new BigPicture(Common::Path("dlg.dib")));
 
-	// the dialog is in the middle of the screen, the one of the cottage a little to the right
-	const int dialogX = view.left - size.x / 2 + (sceneId == 232 ? 0x19F : 0x140);
-	const int dialogY = view.top - size.y / 2 + 0xF0;
+		const Dims size = _dialog->getDimensions();
 
-	_dialog->_x = dialogX;
-	_dialog->_y = dialogY;
+		// the dialog is in the middle of the screen, the one of the cottage a little to the right
+		const int dialogX = view.left - size.x / 2 + (sceneId == 232 ? 0x19F : 0x140);
+		const int dialogY = view.top - size.y / 2 + 0xF0;
 
-	_cd.reset(new BigPicture(Common::Path("cd.dib")));
-	_cd->_x = dialogX + kSliderStart + kSliderLength * runtime->_cdVolume / 0xFFFF;
-	_cd->_y = dialogY + kCdSliderY;
+		_dialog->_x = dialogX;
+		_dialog->_y = dialogY;
 
-	_aux.reset(new BigPicture(Common::Path("wav.dib")));
-	_aux->_x = dialogX + kSliderStart + kSliderLength * runtime->_auxVolume / 0xFFFF;
-	_aux->_y = dialogY + kAuxSliderY;
+		_cd.reset(new BigPicture(Common::Path("cd.dib")));
+		_aux.reset(new BigPicture(Common::Path("wav.dib")));
+
+		if (czechRules()) {
+			_cd->_x = dialogX + kSliderStartCz + kSliderLength * static_cast<uint16>(runtime->_cdVolume) / 0xFFFF;
+			_aux->_x = dialogX + kSliderStart + 1 + kSliderLength * (Runtime::kSfxRange - runtime->_sfxVolume) / Runtime::kSfxRange;
+		} else {
+			_cd->_x = dialogX + kSliderStart + kSliderLength * runtime->_cdVolume / 0xFFFF;
+			_aux->_x = dialogX + kSliderStart + kSliderLength * runtime->_auxVolume / 0xFFFF;
+		}
+
+		_cd->_y = dialogY + kCdSliderY;
+		_aux->_y = dialogY + kAuxSliderY;
+	}
 
 	if (runtime->cdPending())
 		_savedCdVolume = runtime->_cdVolume;
@@ -177,6 +195,13 @@ int MenuPanel::hitTest(const Common::Point &pos) const {
 	return pictureHit(_aux.get(), x, y) ? kSliderAux : -1;
 }
 
+void MenuPanel::playSliderSound() {
+	Message *msg = newMessage(0, 830);
+
+	_runtime->tickTimersAndSounds(msg);
+	delete msg;
+}
+
 void MenuPanel::showHelp() {
 	NGI::Scene *scene = g_ngi->_currentScene;
 	const int sceneId = scene->_sceneId;
@@ -192,12 +217,17 @@ void MenuPanel::showHelp() {
 	_help->_y = view.top - size.y / 2 + (sceneId == 232 ? 0xEF : 0xF0);
 }
 
-// MenuPanel_handleMessage (416450)
+// MenuPanel_handleMessage (416450, 407B90)
 int MenuPanel::handleMessage(Message *msg) {
+	// the picture of the help alone (1999 build, F1) closes on any click
+	if (!_dialog)
+		return msg->_cmd == kMsgMouseDown || msg->_cmd == kMsgMouseUp ? kResultClose : kResultNone;
+
 	const Common::Rect &view = g_ngi->_sceneRect;
 	const int sceneX = view.left + msg->_x;
 	const int sceneY = view.top + msg->_y;
 	const int localX = sceneX - _dialog->_x;
+	const bool cz = czechRules();
 	int result = kResultNone;
 
 	switch (msg->_cmd) {
@@ -218,16 +248,46 @@ int MenuPanel::handleMessage(Message *msg) {
 		else
 			_pressed = Common::Point(-1, -1);
 
-		if (hit == kSliderAux)
+		if (hit == kSliderAux) {
 			_dragOffset = Common::Point(sceneX - _aux->_x, sceneY - _aux->_y);
-		else if (hit == kSliderCd)
+			_drag = _aux.get();
+
+			if (cz)
+				playSliderSound();
+		} else if (hit == kSliderCd) {
 			_dragOffset = Common::Point(sceneX - _cd->_x, sceneY - _cd->_y);
+			_drag = _cd.get();
+		}
 
 		break;
 	}
 
 	case kMsgMouseMove: {
 		const int position = localX - _dragOffset.x;
+
+		if (cz) {
+			if (!_drag || !pictureHit(_drag, _pressed.x + view.left, _pressed.y + view.top))
+				break;
+
+			if (position > kSliderStart && position - kSliderStart < kSliderLength) {
+				const int step = position - kSliderStart;
+
+				if (_drag == _cd.get()) {
+					_runtime->_cdVolume = 0xFFFF * step / kSliderLength;
+					_runtime->_cdVolumeNominal = _runtime->_cdVolume;
+					_runtime->cdApplyVolume();
+					_cd->_x = sceneX - _dragOffset.x;
+				} else {
+					_runtime->_sfxVolume = Runtime::kSfxRange - step * Runtime::kSfxRange / kSliderLength;
+					_runtime->refreshSounds();
+					_aux->_x = sceneX - _dragOffset.x;
+				}
+
+				_pressed = Common::Point(msg->_x, msg->_y);
+			}
+
+			break;
+		}
 
 		if (position > kSliderStart && position - kSliderStart < kSliderLength) {
 			const int hit = hitTest(_pressed);
@@ -251,14 +311,19 @@ int MenuPanel::handleMessage(Message *msg) {
 	}
 
 	case kMsgMouseUp:
-		if (_help || _pressed.x == -1 || _pressed.y == -1)
+		if (_help)
+			return cz ? kResultClose : kResultNone;
+
+		_drag = nullptr;
+
+		if (_pressed.x == -1 || _pressed.y == -1)
 			break;
 
 		if (hitTest(Common::Point(msg->_x, msg->_y)) == hitTest(_pressed)) {
 			switch (hitTest(Common::Point(msg->_x, msg->_y))) {
 			case kButtonNew:
 				// the marker of a finished game decides which of the last stages the new game starts
-				_stage = _runtime->finishedMarker() ? kStageGoat1 : kStageFinished;
+				_stage = cz || !_runtime->finishedMarker() ? kStageFinished : kStageGoat1;
 				result = kResultStage;
 				break;
 
@@ -273,6 +338,12 @@ int MenuPanel::handleMessage(Message *msg) {
 
 			case kButtonHelp:
 				showHelp();
+				break;
+
+			case kSliderAux:
+				if (cz)
+					playSliderSound();
+
 				break;
 
 			default:
@@ -292,9 +363,9 @@ int MenuPanel::handleMessage(Message *msg) {
 
 } // End of anonymous namespace
 
-// MenuPanel_ctor (415D90)
-MenuDialog *Runtime::createMenuDialog() {
-	return new MenuPanel(this);
+// MenuPanel_ctor (415D90, 4074C0)
+MenuDialog *Runtime::createMenuDialog(bool helpOnly) {
+	return new MenuPanel(this, helpOnly);
 }
 
 } // End of namespace Mdream

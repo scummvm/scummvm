@@ -233,7 +233,7 @@ void Runtime::paletteSet(const byte *bgr0) {
 	setGamePalette(bgr0);
 }
 
-// palette_fadeOut (4182F0)
+// palette_fadeOut (4182F0, 435AB0): the build of 1999 steps the CD on every fifth step
 void Runtime::paletteFadeOut(int mode) {
 	byte work[0x400];
 
@@ -255,7 +255,10 @@ void Runtime::paletteFadeOut(int mode) {
 		}
 
 		showPalette(work);
-		cdFadeStep(mode);
+
+		if (!czechRules() || !(step % 5))
+			cdFadeStep(mode);
+
 		sleepMs(1);
 
 		if (_vm->shouldQuit())
@@ -344,7 +347,7 @@ void Runtime::paletteFadeIn(const byte *bgr0, int mode) {
 	setGamePalette(bgr0);
 }
 
-// Scene_setPalette (40F6D0): the picture is drawn first, then the colors come
+// Scene_setPalette (40F6D0, 42F640): the picture is drawn first, then the colors come
 void Runtime::sceneSetPalette(NGI::Scene *scene, int fade) {
 	if (!scene || !scene->_palette.size) {
 		// crash guard: the exe copies a palette that does not exist
@@ -360,7 +363,7 @@ void Runtime::sceneSetPalette(NGI::Scene *scene, int fade) {
 	_vm->_currArchive = scene->_libHandle.get();
 
 	if (fade) {
-		paletteFadeOut(0);
+		paletteFadeOut(czechRules() ? -1 : 0);
 		scene->draw();
 		flush();
 		cdFadeStep(1);
@@ -372,6 +375,9 @@ void Runtime::sceneSetPalette(NGI::Scene *scene, int fade) {
 	}
 
 	paletteSet(bytes);
+
+	// the cursor of the game comes back (1999)
+	setCursorKind(kCursorPointer);
 }
 
 } // End of namespace Mdream

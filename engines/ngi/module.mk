@@ -259,6 +259,7 @@ MODULE_OBJS = \
 	adv/mdream/album_test.o \
 	adv/mdream/ani.o \
 	adv/mdream/cd.o \
+	adv/mdream/cursor.o \
 	adv/mdream/dispatch_a.o \
 	adv/mdream/dispatch_b.o \
 	adv/mdream/dispatch_c.o \

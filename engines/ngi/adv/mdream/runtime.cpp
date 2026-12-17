@@ -23,6 +23,7 @@
 #include "common/events.h"
 #include "common/system.h"
 #include "common/tokenizer.h"
+#include "graphics/wincursor.h"
 
 #include "ngi/ngi.h"
 #include "ngi/sound.h"
@@ -186,8 +187,18 @@ Runtime::Runtime(NGIEngine *vm) : _vm(vm), _dispatcher(nullptr) {
 	_auxVolumeNominal = 0x5FFF;
 	_cdQueued = false;
 	_cdFadeFlag = true;
-	_cdAlternate = false;
+	// 1999 starts with dword_4697B8 set: the first notification already leaves the first track
+	_cdAlternate = czechRules();
 	_cdWasPlaying = false;
+	_cdCurrentTrack = -1;
+	_cdLastTrack = -1;
+	_cdFadeStepSize = 0;
+	_cdPollCounter = 0;
+	// dword_468D34 (468D34) is not loaded from the exe: full volume
+	_sfxVolume = 0;
+
+	for (int i = 0; i < kCursorCount; i++)
+		_cursors[i] = nullptr;
 	_cueCurrent = 0;
 	_movieFrame = 0;
 	_escAt = 0;
@@ -223,6 +234,9 @@ Runtime::~Runtime() {
 
 	for (uint i = 0; i < _timers.size(); i++)
 		delete _timers[i];
+
+	for (int i = 0; i < kCursorCount; i++)
+		delete _cursors[i];
 
 	_dispatcher.setEnv(nullptr);
 	delete _env;
@@ -282,6 +296,10 @@ bool Runtime::gameStart() {
 	_timerVoronEnd = newTimer(115, 1008, 0, 3, 1050, 0, true);
 	_timerStumpLoose = newTimer(54, 1052, 0, 3, 1034, 0, true);
 	_dispatcher.timers().voronFall = newTimer(115, 1052, 0, 4, 1051, 1, true);
+
+	if (czechRules())
+		_dispatcher.timers().msg3333 = newTimer(115, 3333, 0, 2, 1051, 0, false);
+
 	newTimer(0, kMsgTestDist, 0, 1, kMsgLoop, 0, true);
 	_dispatcher.timers().basketEnd = newTimer(188, 1008, 0, 7, 1061, 0, true);
 	newTimer(188, 2102, 0, 3, 1061, 0, true);
@@ -296,6 +314,9 @@ bool Runtime::gameStart() {
 	_dispatcher.timers().stump72 = newTimer(54, 1017, 1, 72, kMsgLoop, 0, false);
 	_dispatcher.timers().stump24 = newTimer(54, 1017, 0, 24, kMsgLoop, 0, false);
 	_dispatcher.timers().wolfBeat = newTimer(255, 1009, 0, 48, kMsgLoop, 0, false);
+
+	if (czechRules())
+		_dispatcher.timers().msg3555 = newTimer(0, 3555, 0, 12, kMsgLoop, 1, false);
 
 	static const int kFollowIds[] = { 163, 54, 188 };
 
@@ -335,10 +356,15 @@ bool Runtime::gameStart() {
 		if (ani) {
 			ani->_shadowsOn = 387;
 
-			Movement *mov = ani->getMovement(62);
+			// the build of 1999 also cuts the links of three more movements of the hero of the cottage
+			static const int kUnlinked[] = { 62, 150, 119, 120 };
 
-			if (mov)
-				mov->_link = 0;
+			for (uint i = 0; i < (czechRules() ? ARRAYSIZE(kUnlinked) : 1); i++) {
+				Movement *mov = ani->getMovement(kUnlinked[i]);
+
+				if (mov)
+					mov->_link = 0;
+			}
 		}
 
 		static const struct {
@@ -373,9 +399,11 @@ bool Runtime::gameStart() {
 	return true;
 }
 
-// app_initWindow (42F670), the end, App_InitInstance (4302F0): idle timer, intro, music, message
+// app_initWindow (42F670, 43A790), the end, App_InitInstance (4302F0): idle timer, intro, music
 void Runtime::start() {
 	_lastDirectionKey = _vm->_system->getMillis();
+
+	loadCursors();
 
 	_dispatcher.timers().idle = new TimedCommand(newMessage(0, kMsgIdle), 340, kMsgLoop, 0, 0);
 	_dispatcher.timers().idle->setf3c(-1);
@@ -383,12 +411,20 @@ void Runtime::start() {
 
 	int intro = 0;
 
-	if (_introOn)
+	if (_introOn) {
+		showCursor(false);
 		intro = moviePlayIntro();
+	}
 
-	sceneSetPalette(_vm->_currentScene, 0);
+	// the build of 1999 fades the picture in when a key ended the intro
+	sceneSetPalette(_vm->_currentScene, czechRules() ? intro : 0);
 
-	_cdCommand = "play cddream from 16 to 17 notify";
+	if (czechRules()) {
+		_cdCommand = "play cddream from 16 to 17";
+		_cdCurrentTrack = 16;
+	} else {
+		_cdCommand = "play cddream from 16 to 17 notify";
+	}
 
 	if (!_introOn || intro == 17) {
 		cdSend(_cdCommand);
@@ -396,6 +432,9 @@ void Runtime::start() {
 	} else if (intro == 1) {
 		cdStop();
 	}
+
+	setCursorKind(kCursorPointer);
+	showCursor(true);
 
 	dispatch(newMessage(0, kMsgGameStart), true);
 
@@ -533,7 +572,8 @@ void Runtime::prepareSound(Sound *sound) {
 	SoundState &state = soundState(sound);
 
 	state.prepared = true;
-	state.volume = 0;
+	// SoundEntry_ensureBuffer (439500): the new buffer gets the volume of the slider in 1999
+	state.volume = czechRules() ? _sfxVolume : 0;
 	state.pan = 0;
 }
 
@@ -609,6 +649,11 @@ void Runtime::updateSoundPan(Sound *sound) {
 	const int x = ani->pivotX();
 	const Common::Rect &view = _vm->_sceneRect;
 
+	if (czechRules()) {
+		updateSoundPanSlider(sound, x);
+		return;
+	}
+
 	if (x < view.left) {
 		if (view.left - x > 640) {
 			setSoundVolume(sound, -1000, 0);
@@ -632,7 +677,48 @@ void Runtime::updateSoundPan(Sound *sound) {
 	}
 }
 
-// msg_tickTimersAndSounds (401FC0)
+// SoundEntry_updatePan (437E60): the slider of the menu is the volume, kSfxRange is silent
+void Runtime::updateSoundPanSlider(Sound *sound, int x) {
+	const Common::Rect &view = _vm->_sceneRect;
+	const int sfx = _sfxVolume;
+
+	if (x >= view.left && x <= view.right) {
+		setSoundVolume(sound, sfx, 0);
+		return;
+	}
+
+	const int distance = x < view.left ? view.left - x : x - view.right;
+
+	if (distance > 640) {
+		setSoundVolume(sound, kSfxRange, 0);
+		return;
+	}
+
+	int volume = kSfxRange + (640 - distance) * (sfx - kSfxRange) / 640;
+	const int pan = kSfxRange * distance / 640;
+
+	if (x < view.left) {
+		if (volume > sfx)
+			volume = sfx;
+
+		setSoundVolume(sound, volume, pan);
+	} else {
+		setSoundVolume(sound, volume, -pan);
+	}
+}
+
+// sub_439A10: the sounds of the scene get their volume again (the slider moved)
+void Runtime::refreshSounds() {
+	NGI::Scene *scene = _vm->_currentScene;
+
+	if (!scene || !scene->_soundList)
+		return;
+
+	for (int i = 0; i < scene->_soundList->getCount(); i++)
+		updateSoundPan(&scene->_soundList->getSoundByIndex(i));
+}
+
+// msg_tickTimersAndSounds (401FC0, 437F90)
 bool Runtime::tickTimersAndSounds(Message *msg) {
 	bool reacted = false;
 
@@ -673,7 +759,7 @@ bool Runtime::tickTimersAndSounds(Message *msg) {
 		}
 
 		// a buffer that plays goes on, one that is too far away does not start
-		if (soundState(sound).volume > -1000 && !sound->isPlaying()) {
+		if (soundState(sound).volume > (czechRules() ? kSfxRange : -1000) && !sound->isPlaying()) {
 			sound->play(0);
 			setSoundVolume(sound, soundState(sound).volume, soundState(sound).pan);
 		}
@@ -686,7 +772,8 @@ bool Runtime::tickTimersAndSounds(Message *msg) {
 
 // ---- the frame ----
 
-// App_OnIdle (4307F0): a frame is due after more than 1/24 s (forest) or 2/24 s, in whole ms
+// App_OnIdle (4307F0, 43B510): a frame is due after more than 1/24 s (forest) or 2/24 s;
+// the build of 1999 waits 1/25 s while the scene scrolls and 1/13 s otherwise
 bool Runtime::frameDue(uint32 elapsedMs) const {
 	if (!_dispatcher._appActive || _modalRunning || !_vm->_currentScene)
 		return false;
@@ -694,27 +781,39 @@ bool Runtime::frameDue(uint32 elapsedMs) const {
 	if (!_throttleOn)
 		return true;
 
+	if (czechRules()) {
+		if (elapsedMs >= 1000.0 * 0.07692307692307693)
+			return true;
+
+		return static_cast<int>(_vm->_currentScene->_x) != 0 && elapsedMs >= 1000.0 * 0.04;
+	}
+
 	const double period = 1000.0 / 24 * (_vm->_currentScene->_sceneId == kForestScene ? 1 : 2);
 
 	return elapsedMs > period;
 }
 
-// the ms of a frame, rounded up: 24 frames a second in the forest, 12 elsewhere
+// the ms of a frame, rounded up: 24 a second in the forest, 12 elsewhere (1999: 25 or 13)
 uint32 Runtime::frameMs() const {
+	if (czechRules())
+		return _vm->_currentScene && static_cast<int>(_vm->_currentScene->_x) != 0 ? 40 : 77;
+
 	return _vm->_currentScene && _vm->_currentScene->_sceneId == kForestScene ? 42 : 84;
 }
 
-// the keys Esc and F12 (app_windowProc 42EB60)
-void Runtime::toggleMenu() {
+// the keys Esc and F12, F1 for the help picture alone in 1999 (app_windowProc 42EB60, 439DE0)
+void Runtime::toggleMenu(bool helpOnly) {
 	if (_dispatcher._menuDialog) {
 		delete _dispatcher._menuDialog;
 		_dispatcher._menuDialog = nullptr;
 	} else {
-		_dispatcher._menuDialog = createMenuDialog();
+		_dispatcher._menuDialog = createMenuDialog(helpOnly);
+		setCursorKind(kCursorPointer);
 	}
 }
 
-// app_updateFrame (42E920)
+// app_updateFrame (42E920, 439B90): the game runs on every second frame of the forest in 1997,
+// on every second frame while the scene scrolls in 1999
 void Runtime::updateFrame() {
 	_frameCounter++;
 
@@ -730,12 +829,16 @@ void Runtime::updateFrame() {
 	albumPlanTick();
 	goatPlanTick();
 
-	if ((_frameCounter % 2) && _vm->_currentScene->_sceneId == kForestScene)
-		return;
+	const bool skip = (_frameCounter % 2) && (czechRules() ? static_cast<int>(_vm->_currentScene->_x) != 0 : _vm->_currentScene->_sceneId == kForestScene);
 
-	if (_dispatcher._menuDialog)
-		return;
+	if (!skip && !_dispatcher._menuDialog)
+		runFrameLogic();
 
+	if (czechRules())
+		cdStatusPoll();
+}
+
+void Runtime::runFrameLogic() {
 	idleModelTick(false);
 	_dispatcher.timers().idle->fire();
 	updateAniObjects(_vm->_currentScene);
@@ -1013,7 +1116,7 @@ void Runtime::handleEvent(const Common::Event &event) {
 		switch (event.kbd.keycode) {
 		case Common::KEYCODE_RETURN:
 		case Common::KEYCODE_KP_ENTER:
-			dispatch(newMessage(2, kMsgHit), true);
+			dispatch(newMessage(2, kMsgHit, 0, 0, czechRules() ? 1 : 0), true);
 			break;
 
 		case Common::KEYCODE_ESCAPE:
@@ -1038,10 +1141,24 @@ void Runtime::handleEvent(const Common::Event &event) {
 				dispatch(newMessage(2, kMsgChangeState), true);
 			break;
 
+		case Common::KEYCODE_F1:
+			if (czechRules())
+				toggleMenu(true);
+			break;
+
 		case Common::KEYCODE_q:
 			if (_dispatcher._menuDialog) {
+				// the music of the end is queued, the fade out stops the CD (1999)
+				if (czechRules()) {
+					cdQueueTrack(37);
+					paletteFadeOut(0);
+				}
+
 				_vm->quitGame();
-				cdStop();
+
+				if (!czechRules())
+					cdStop();
+
 				_dispatcher._appActive = 0;
 			}
 			break;

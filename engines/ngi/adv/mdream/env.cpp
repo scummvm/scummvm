@@ -107,6 +107,27 @@ void RuntimeEnv::postClose() {
 	g_ngi->quitGame();
 }
 
+void RuntimeEnv::showCursor(bool show) {
+	_runtime->showCursor(show);
+}
+
+void RuntimeEnv::clearSceneScroll() {
+	NGI::Scene *scene = g_ngi->_currentScene;
+
+	if (scene) {
+		scene->_x = 0;
+		scene->_y = 0;
+	}
+}
+
+void RuntimeEnv::cdPrepareTrack(int track) {
+	_runtime->cdPlayTrack(track, false);
+}
+
+int RuntimeEnv::cdCurrentTrack() {
+	return _runtime->cdCurrentTrack();
+}
+
 void RuntimeEnv::saveStage(int stage) {
 	_runtime->saveStage(stage);
 }
