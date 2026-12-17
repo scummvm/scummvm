@@ -409,10 +409,21 @@ void OnceUpon::showByeBye() {
 
 void OnceUpon::run() {
 	init();
-	const bool correct = doCopyProtection();
-	if (_vm->shouldQuit() || !correct)
-		return;
+	if (!prepareStartupLoad()) {
+		const bool correct = doCopyProtection();
+		if (_vm->shouldQuit() || !correct)
+			return;
+	}
 	runStory();
+}
+
+bool OnceUpon::prepareStartupLoad() {
+	if (!ConfMan.hasKey("save_slot") || ConfMan.getInt("save_slot") < 0)
+		return false;
+	const Common::Error result = _vm->loadGameState(ConfMan.getInt("save_slot"));
+	if (result.getCode() != Common::kNoError)
+		warning("Once Upon a Time: startup load failed: %s", result.getDesc().c_str());
+	return _pendingRestore.get() != nullptr;
 }
 
 void OnceUpon::drawScore(uint8 color) {

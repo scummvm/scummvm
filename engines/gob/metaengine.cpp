@@ -27,7 +27,6 @@
 
 #include "engines/advancedDetector.h"
 
-#include "common/config-manager.h"
 #include "common/hashmap.h"
 
 #include "common/translation.h"
@@ -63,7 +62,6 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 		}
 	},
 #endif
-
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 
@@ -73,17 +71,49 @@ public:
 		return "gob";
 	}
 
-	bool hasFeature(MetaEngineFeature f) const override;
 
 	Common::Error createInstance(OSystem *syst, Engine **engine, const Gob::GOBGameDescription *desc) const override;
+	SaveStateList listSaves(const char *target) const override;
+	bool removeSaveState(const char *target, int slot) const override;
+	SaveStateDescriptor querySaveMetaInfos(const char *target, int slot) const override;
+	Common::String getSavegameFile(int saveGameIdx, const char *target = nullptr) const override;
 
 	const ADExtraGuiOptionsMap *getAdvancedExtraGuiOptions() const override {
 		return optionsList;
 	}
 };
 
-bool GobMetaEngine::hasFeature(MetaEngineFeature f) const {
-	return false;
+static bool isOnceUponGame(const Common::String &gameId) {
+	return gameId == "abracadabra" || gameId == "babayaga";
+}
+
+SaveStateList GobMetaEngine::listSaves(const char *target) const {
+	if (!target || !isOnceUponGame(getGameId(target)))
+		return SaveStateList();
+	return MetaEngine::listSaves(target);
+}
+
+bool GobMetaEngine::removeSaveState(const char *target, int slot) const {
+	return target && isOnceUponGame(getGameId(target)) &&
+		MetaEngine::removeSaveState(target, slot);
+}
+
+SaveStateDescriptor GobMetaEngine::querySaveMetaInfos(
+		const char *target, int slot) const {
+	if (!target || !isOnceUponGame(getGameId(target)))
+		return SaveStateDescriptor();
+	return MetaEngine::querySaveMetaInfos(target, slot);
+}
+
+Common::String GobMetaEngine::getSavegameFile(int saveGameIdx,
+		const char *target) const {
+	if (target && isOnceUponGame(getGameId(target)))
+		return MetaEngine::getSavegameFile(saveGameIdx, target);
+	if (!target)
+		target = getName();
+	return saveGameIdx == kSavegameFilePattern
+		? Common::String::format("%s.s##", target)
+		: Common::String::format("%s.s%02d", target, saveGameIdx);
 }
 
 bool Gob::GobEngine::hasFeature(EngineFeature f) const {
