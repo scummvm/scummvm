@@ -395,6 +395,7 @@ tentacle	Day of the Tentacle
 	8241070e96518c894e8f5f8e987b6030	-1	de	Mac	-	CD	-	Nur-Ab-Sal
 
 	c83079157ec765a28de445aec9768d60	7477	en	All	-	Demo	-	Fingolfin
+	0b5ba5200a9a9731e58271537dff6293	7477	en	All	-	Demo	-	PC Powerplay (UK) Issue 20 December 96
 	17fa250eb72dae2dad511ba79c0b6b0a	7477	fr	DOS	-	Demo	-	cyx
 	ac1642b6edfb8521ca03760126f1c250	7477	de	DOS	-	Demo	-	Simon Krumrein, sev
 	2a41b53cf1a90b6e6f26c10cc6041084	2439158	en	Mac	-	Demo	Mac bundle	Fingolfin
