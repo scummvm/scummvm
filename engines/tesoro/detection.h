@@ -24,6 +24,8 @@
 
 #include "engines/advancedDetector.h"
 
+#define GAMEOPTION_FIX_BUGS GUIO_GAMEOPTIONS1
+
 namespace Tesoro {
 
 extern const PlainGameDescriptor tesoroGames[];

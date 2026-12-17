@@ -20,6 +20,7 @@
  */
 
 #include "common/algorithm.h"
+#include "common/config-manager.h"
 
 #include "tesoro/core/archive.h"
 #include "tesoro/core/namekey.h"
@@ -37,6 +38,25 @@ static bool keyLess(uint64 a, uint64 b) {
 // The tables go from the largest key to the smallest.
 static bool lineAbove(const SpeechTable::Line &a, const SpeechTable::Line &b) {
 	return keyLess(b.key, a.key);
+}
+
+// Voice files whose names are misspelled in the original data.
+static const char *const kVoiceAliases[][2] = {
+	{ "OBJ009T09.WAV", "OBJ009T05.WAV" },
+	{ "ICON27T005.WAV", "ICON27005.WAV" },
+	{ "ICON27T015.WAV", "ICON27015.WAV" },
+	{ "ICON41T013.WAV", "ICON41T03.WAV" }
+};
+
+static uint32 findVoice(const Archive &archive, const Common::String &file) {
+	const uint32 offset = archive.findEntry(file.c_str());
+	if (offset || !(ConfMan.hasKey("fix_original_bugs") && ConfMan.getBool("fix_original_bugs")))
+		return offset;
+	for (uint i = 0; i < ARRAYSIZE(kVoiceAliases); ++i) {
+		if (file == kVoiceAliases[i][0])
+			return archive.findEntry(kVoiceAliases[i][1]);
+	}
+	return 0;
 }
 
 static bool lineAboveKey(const SpeechTable::Line &line, uint64 key) {
@@ -75,7 +95,7 @@ void SpeechTable::load(const byte *text, uint32 size, const Archive &archive) {
 		// The speech table already gives the full file name.
 		Common::String file(wav);
 		file.toUppercase();
-		l.wavOffset = archive.findEntry(file.c_str());
+		l.wavOffset = findVoice(archive, file);
 		_lines.push_back(l);
 		in.get();
 		in.get();

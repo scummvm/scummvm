@@ -28,6 +28,21 @@
 #include "tesoro/detection.h"
 #include "tesoro/metaengine.h"
 
+static const ADExtraGuiOptionsMap optionsList[] = {
+	{
+		GAMEOPTION_FIX_BUGS,
+		{
+			_s("Fix bugs in the original"),
+			_s("Plays voices stored under misspelled names and makes the tavern's walking customers appear"),
+			"fix_original_bugs",
+			false,
+			0,
+			0
+		}
+	},
+	AD_EXTRA_GUI_OPTIONS_TERMINATOR
+};
+
 const char *TesoroMetaEngine::getName() const {
 	return "tesoro";
 }
@@ -40,6 +55,10 @@ Common::Error TesoroMetaEngine::createInstance(OSystem *syst, Engine **engine, c
 bool TesoroMetaEngine::hasFeature(MetaEngineFeature f) const {
 	return checkExtendedSaves(f) ||
 		(f == kSupportsLoadingDuringStartup);
+}
+
+const ADExtraGuiOptionsMap *TesoroMetaEngine::getAdvancedExtraGuiOptions() const {
+	return optionsList;
 }
 
 Common::KeymapArray TesoroMetaEngine::initKeymaps(const char *target) const {

@@ -35,7 +35,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::ES_ESP,
 		Common::kPlatformWindows,
 		ADGF_UNSTABLE,
-		GUIO2(GUIO_NOMIDI, GUIO_NOASPECT)
+		GUIO3(GUIO_NOMIDI, GUIO_NOASPECT, GAMEOPTION_FIX_BUGS)
 	},
 
 	AD_TABLE_END_MARKER

@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/util.h"
 
@@ -87,7 +88,9 @@ void WanderingSprite::updateAnimation(int32 now) {
 
 	if (!_travelling) {
 		player.clearMovement();
-		const int32 elapsed = (now - _stamp) / 1000;
+		// The original compares the clock minus a thousandth of the start time, so the walkers never set off.
+		const bool fixed = ConfMan.hasKey("fix_original_bugs") && ConfMan.getBool("fix_original_bugs");
+		const int32 elapsed = fixed ? (now - _stamp) / 1000 : now - _stamp / 1000;
 		if (elapsed - _wait > 5) {
 			_stamp = now;
 			_wait = (int32)_world->randomNumber(_minWait, _maxWait);
