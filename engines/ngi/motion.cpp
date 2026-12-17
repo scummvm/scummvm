@@ -26,7 +26,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
 #include "ngi/xmlnode.h"
-#include "ngi/fullpipe/mobile/statemanager.h"
+#include "ngi/adv/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 

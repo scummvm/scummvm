@@ -41,9 +41,9 @@
 #include "ngi/sound.h"
 #include "ngi/statics.h"
 #include "ngi/zcontroller.h"
-#include "ngi/fullpipe/mobile/splashscreen.h"
-#include "ngi/fullpipe/mobile/statemanager.h"
-#include "ngi/fullpipe/mobile/waitscreen.h"
+#include "ngi/adv/fullpipe/mobile/splashscreen.h"
+#include "ngi/adv/fullpipe/mobile/statemanager.h"
+#include "ngi/adv/fullpipe/mobile/waitscreen.h"
 #include "ngi/debugger/testmode.h"
 
 namespace NGI {

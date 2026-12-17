@@ -1,0 +1,69 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ngi/ngi.h"
+#include "ngi/scene.h"
+#include "ngi/adv/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/mobile/controllerhelpers.h"
+#include "ngi/adv/fullpipe/mobile/notebook.h"
+#include "ngi/adv/fullpipe/mobile/noactionlogger.h"
+#include "ngi/adv/fullpipe/mobile/settings.h"
+#include "ngi/adv/fullpipe/mobile/taskmanager.h"
+#include "ngi/adv/fullpipe/mobile/tutorialmanager.h"
+
+namespace NGI {
+
+namespace Fullpipe {
+
+// CNoActionLogger::CNoActionLogger (158410)
+NoActionLogger::NoActionLogger() {
+}
+
+// CNoActionLogger::~CNoActionLogger (1583D4)
+NoActionLogger::~NoActionLogger() {
+}
+
+// CNoActionLogger::ShowHintOffer (158438)
+void NoActionLogger::showHintOffer() {
+	g_ngi->_tutorialManager->activateTutorialAnyScene("ADDITIONAL_TUTORIAL_WANT_HINT");
+	// CFlurryEventManager::Event hint_offer (analytics, D43)
+}
+
+// CNoActionLogger::OnUpdate (1585B0)
+void NoActionLogger::onUpdate(uint32 elapsed) {
+	_time += elapsed;
+	if (_time > 59999) {
+		if (g_ngi->_taskManager->getBonuses() > 0) {
+			if (g_ngi->_tutorialManager->isTutorialCompleted()) {
+				if (!g_ngi->settings().getIsFull()) {
+					if (static_cast<Notebook *>(g_ngi->findScene(SC_NOTEBOOK)->_controller.get())->checkAutoFoil())
+						showHintOffer();
+				}
+			}
+		}
+		_time = 0;
+		// CFlurryEventManager::Event no_action (analytics, D43)
+	}
+}
+
+} // End of namespace Fullpipe
+
+} // End of namespace NGI

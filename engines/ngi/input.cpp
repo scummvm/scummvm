@@ -30,7 +30,7 @@
 #include "ngi/statics.h"
 #include "ngi/interaction.h"
 #include "ngi/xmlnode.h"
-#include "ngi/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/constants.h"
 
 namespace NGI {
 

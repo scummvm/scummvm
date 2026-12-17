@@ -24,7 +24,7 @@
 #include "ngi/detection.h"
 #include "ngi/behavior.h"
 #include "ngi/scene.h"
-#include "ngi/fullpipe/module.h"
+#include "ngi/adv/fullpipe/module.h"
 #include "ngi/pilot7/module.h"
 
 namespace NGI {

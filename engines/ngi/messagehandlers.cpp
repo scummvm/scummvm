@@ -28,7 +28,7 @@
 #include "ngi/motion.h"
 #include "ngi/input.h"
 
-#include "ngi/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/constants.h"
 
 namespace NGI {
 

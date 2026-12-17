@@ -23,12 +23,12 @@
 
 #include "ngi/ngi.h"
 #include "ngi/dialogcontroller.h"
-#include "ngi/fullpipe/mobile/splashscreen.h"
-#include "ngi/fullpipe/mobile/waitscreen.h"
+#include "ngi/adv/fullpipe/mobile/splashscreen.h"
+#include "ngi/adv/fullpipe/mobile/waitscreen.h"
 #include "ngi/preloadmanager.h"
 #include "ngi/scenecontroller.h"
-#include "ngi/fullpipe/mobile/controllerhelpers.h"
-#include "ngi/fullpipe/mobile/fpcontroller.h"
+#include "ngi/adv/fullpipe/mobile/controllerhelpers.h"
+#include "ngi/adv/fullpipe/mobile/fpcontroller.h"
 
 #include "ngi/objects.h"
 #include "ngi/behavior.h"
@@ -54,7 +54,7 @@
 
 #include "ngi/detection.h"
 
-#include "ngi/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/constants.h"
 
 #include "common/algorithm.h"
 #include "common/debug-channels.h"

@@ -23,11 +23,11 @@
 
 #include "ngi/objects.h"
 #include "ngi/gameloader.h"
-#include "ngi/fullpipe/objectnames.h"
+#include "ngi/adv/fullpipe/objectnames.h"
 #include "ngi/input.h"
 
-#include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/mobile/statemanager.h"
+#include "ngi/adv/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 

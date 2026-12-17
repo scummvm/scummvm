@@ -28,9 +28,9 @@
 #include "ngi/statics.h"
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
-#include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/scenes.h"
-#include "ngi/fullpipe/floaters.h"
+#include "ngi/adv/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/scenes.h"
+#include "ngi/adv/fullpipe/floaters.h"
 
 namespace NGI {
 

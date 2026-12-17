@@ -37,8 +37,8 @@
 #include "ngi/xmlnode.h"
 #include "ngi/xmlwriter.h"
 
-#include "ngi/fullpipe/constants.h"
-#include "ngi/fullpipe/objectnames.h"
+#include "ngi/adv/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/objectnames.h"
 
 namespace NGI {
 

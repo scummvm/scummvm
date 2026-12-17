@@ -27,7 +27,7 @@
 #include "ngi/objects.h"
 #include "ngi/pathmanager.h"
 #include "ngi/xmlnode.h"
-#include "ngi/fullpipe/mobile/settings.h"
+#include "ngi/adv/fullpipe/mobile/settings.h"
 
 namespace NGI {
 

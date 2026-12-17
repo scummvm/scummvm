@@ -1,0 +1,257 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ngi/ngi.h"
+#include "ngi/gameloader.h"
+#include "ngi/gfx.h"
+#include "ngi/guimanager.h"
+#include "ngi/inventory.h"
+#include "ngi/objects.h"
+#include "ngi/scene.h"
+#include "ngi/sound.h"
+#include "ngi/xmlnode.h"
+#include "ngi/adv/fullpipe/mobile/arcadeinterface.h"
+#include "ngi/adv/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/mobile/inventorycontroller.h"
+
+namespace NGI {
+
+namespace Fullpipe {
+
+namespace {
+
+const int kPicPassive = 23154; // PIC_ARC_PASSIVE
+const int kPicActive = 23155; // PIC_ARC_ACTIVE
+const int kSoundSkipBlink = 23542; // SND_CMN_084
+const int kBlinkTime = 1250; // the highlight of the skip button blinks for this long
+const int kBlinkPeriod = 250;
+const float kScrollSpeed = 0.1f; // pixels per millisecond
+const float kScrollDistance = 100.0f;
+
+} // End of anonymous namespace
+
+// CArcadeInterface::CArcadeInterface (147168)
+ArcadeInterface::ArcadeInterface() {
+	if (Scene *common = g_ngi->findScene(SC_COMMON)) {
+		_passive = static_cast<PictureObject *>(common->findVisibleObject(kPicPassive, 0));
+		_full = static_cast<PictureObject *>(common->findVisibleObject(kPicActive, 0));
+		_passive->load();
+		_full->load();
+	}
+
+	// the elements of the inventory scene
+	if (Scene *inventory = g_ngi->_inventory) {
+		_skipButton = inventory->_guiManager->getElement("BTN_SKIP_ARCADE");
+		_skipProgress = static_cast<GuiProgressBar *>(inventory->_guiManager->getElement("PRG_SKIP_ARCADE"));
+		_skipBackground = inventory->_guiManager->getElement("BGR_SKIP_ARCADE");
+		_skipHighlight = inventory->_guiManager->getElement("HLT_SKIP_ARCADE");
+	}
+
+	loadLimits();
+}
+
+// CArcadeInterface::CArcadeInterface (147168): the skip.xml part
+void ArcadeInterface::loadLimits() {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument(Common::Path("data/skip.xml")));
+	if (!document) {
+		warning("Could not read skip.xml");
+		return;
+	}
+	const XmlNode &arcades = *document->first();
+	for (uint i = 0; i < arcades.childCount(); i++) {
+		if (arcades[i].name() != "ARCADE")
+			continue;
+		// std::map::insert: the first entry of an id stays
+		const int id = g_ngi->_gameProject->_objectIds.find(arcades[i].attrStr("id", ""));
+		if (!_limits.contains(id))
+			_limits[id] = arcades[i].attrFloat("counter", 120.0f) * 1000.0f;
+	}
+}
+
+// CArcadeInterface::Init: icons near an edge move out to the widescreen edge
+void ArcadeInterface::init(float x, float y, float stepX, float stepY, int total, int active, bool vertical) {
+	if (x > g_ngi->gameWidth() - 200.0f)
+		x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	else if (x < 200.0f)
+		x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	_x = x;
+	_y = y;
+	_stepX = stepX;
+	_stepY = stepY;
+	_total = total;
+	_active = active;
+	_speedX = vertical ? 0.0f : kScrollSpeed;
+	_speedY = vertical ? kScrollSpeed : 0.0f;
+}
+
+void ArcadeInterface::render(Common::Point scroll) {
+	if (_state == kHidden)
+		return;
+
+	for (int i = 0; i < _total; i++) {
+		PictureObject *icon = i < _active ? _full : _passive;
+		if (!icon)
+			continue;
+		const float x = (_x - _offsetX) - scroll.x + i * _stepX;
+		const float y = (_y - _offsetY) - scroll.y + i * _stepY;
+		// CArcadeInterface::Render (146768): CVisibleObject::RenderAtPos loads the texture
+		icon->renderAtPos((int)x, (int)y);
+	}
+}
+
+void ArcadeInterface::incCounter() {
+	if (_active < _total)
+		_active++;
+}
+
+void ArcadeInterface::decCounter() {
+	if (_active)
+		_active--;
+}
+
+// CArcadeInterface::Update (146C4C)
+void ArcadeInterface::update(uint32 elapsed) {
+	if (_arcadeSceneId && _progress[_arcadeSceneId] >= 0) {
+		float &progress = _progress[_arcadeSceneId];
+		const float limit = _limits[_arcadeSceneId];
+		if (limit > progress) {
+			progress += elapsed;
+			if (limit > progress) {
+				_skipProgress->setFraction(progress / limit);
+				_blinkTime = 0;
+			} else {
+				// the time is up: the skip button works
+				_skipProgress->hide();
+				_skipButton->activate();
+			}
+		} else if (_blinkTime < kBlinkTime) {
+			_blinkTime += elapsed;
+			if ((_blinkTime / kBlinkPeriod) & 1) {
+				_skipHighlight->hide();
+			} else {
+				_skipHighlight->show();
+				if (!g_ngi->_soundManager.isPlayed(kSoundSkipBlink, 0))
+					g_ngi->_soundManager.play(kSoundSkipBlink, 0, -1.0f, -1.0f, 0);
+			}
+		}
+	}
+
+	if (_state == kShown || _state == kHidden)
+		return;
+
+	if (_state == kScrollingIn) {
+		_offsetX -= elapsed * _speedX;
+		_offsetY -= elapsed * _speedY;
+		if (ABS(_offsetX) > kScrollDistance || ABS(_offsetY) > kScrollDistance) {
+			_offsetX = _offsetX != 0 ? -kScrollDistance : 0;
+			_offsetY = _offsetY != 0 ? -kScrollDistance : 0;
+			_state = kShown;
+		}
+	} else {
+		_offsetX += elapsed * _speedX;
+		_offsetY += elapsed * _speedY;
+		if (_offsetX > 0 || _offsetY > 0) {
+			_offsetX = 0;
+			_offsetY = 0;
+			_state = kHidden;
+		}
+	}
+}
+
+void ArcadeInterface::scrollIn() {
+	if (_state != kShown) {
+		_state = kScrollingIn;
+		// CArcadeInterface::ScrollIn: CInventoryController::ScrollOut takes the bar out of the screen
+		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollOut();
+	}
+
+	_arcadeSceneId = g_ngi->_currentScene->_sceneId;
+	if (!_progress.contains(_arcadeSceneId))
+		_progress[_arcadeSceneId] = 0;
+
+	const bool timeIsUp = _limits[_arcadeSceneId] <= _progress[_arcadeSceneId];
+	if (timeIsUp) {
+		_skipButton->activate();
+		_skipProgress->hide();
+	} else {
+		_skipButton->deactivate();
+		_skipProgress->show();
+	}
+
+	// CArcadeInterface::ScrollIn: the skip button follows the side of the screen the icons are on
+	float x = _arcadeSceneId == SC_8 ? 73.0f : 13.0f;
+	if (_x > g_ngi->gameWidth() - 200.0f)
+		x += g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	else if (_x < 200.0f)
+		x -= g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	_skipButton->setPos(x, 11);
+	_skipProgress->setPos(x, 11);
+	_skipHighlight->setPos(x, 11);
+	_skipBackground->setPos(x - 13.0f, 0);
+
+	_skipButton->show();
+	_skipBackground->show();
+	_skipHighlight->hide();
+}
+
+void ArcadeInterface::scrollOut() {
+	if (_state != kHidden) {
+		_state = kScrollingOut;
+		static_cast<InventoryController *>(g_ngi->_inventory->_controller.get())->scrollIn();
+		_skipButton->hide();
+		_skipProgress->hide();
+		_skipBackground->hide();
+		_skipHighlight->hide();
+	}
+	_arcadeSceneId = 0;
+}
+
+// CArcadeInterface::GetXmlData and SetXmlData: <ARCADES><ARCADE id counter/></ARCADES>
+void ArcadeInterface::syncProgress(Common::Serializer &s) {
+	uint32 count = _progress.size();
+	s.syncAsUint32LE(count);
+	if (s.isSaving()) {
+		for (const auto &entry : _progress) {
+			int id = entry._key;
+			float time = entry._value;
+			s.syncAsSint32LE(id);
+			s.syncAsFloatLE(time);
+		}
+	} else {
+		_progress.clear();
+		for (uint32 i = 0; i < count; i++) {
+			int id = 0;
+			float time = 0;
+			s.syncAsSint32LE(id);
+			s.syncAsFloatLE(time);
+			_progress[id] = time;
+		}
+	}
+}
+
+void ArcadeInterface::cleanProgress() {
+	_progress.clear();
+	_arcadeSceneId = 0;
+}
+
+} // End of namespace Fullpipe
+
+} // End of namespace NGI

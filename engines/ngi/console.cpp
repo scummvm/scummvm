@@ -20,7 +20,7 @@
  */
 
 #include "ngi/console.h"
-#include "ngi/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/constants.h"
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/scene.h"
