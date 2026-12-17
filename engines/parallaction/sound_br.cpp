@@ -336,6 +336,7 @@ void MidiPlayer_MSC::send(uint32 b) {
 DosSoundMan_br::DosSoundMan_br(Parallaction_br *vm) : SoundMan_br(vm) {
 	_midiPlayer = new MidiPlayer_MSC();
 	assert(_midiPlayer);
+	_midiPlayer->setVolume(255);
 }
 
 DosSoundMan_br::~DosSoundMan_br() {
