@@ -182,6 +182,18 @@ OnceUpon::~OnceUpon() {
 	deinit();
 }
 
+int16 OnceUpon::checkInput(int16 &x, int16 &y, MouseButtons &buttons) {
+	const int16 key = PreGob::checkInput(x, y, buttons);
+	if (!_activations.empty()) {
+		const Activation &click = _activations.front();
+		x = click.x;
+		y = click.y;
+		buttons = click.buttons;
+		_activations.remove_at(0);
+	}
+	return key;
+}
+
 void OnceUpon::init() {
 	deinit();
 
