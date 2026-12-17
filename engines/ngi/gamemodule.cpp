@@ -28,6 +28,7 @@
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
+#include "ngi/utils.h"
 #include "ngi/adv/fullpipe/module.h"
 #include "ngi/aw/pilot7/module.h"
 #include "ngi/adv/popovich/module.h"
@@ -49,6 +50,10 @@ uint32 GameModule::frameMs() {
 
 uint32 GameModule::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) {
 	return fastUpdates ? 1 : timedUpdates ? 10 : 5;
+}
+
+uint32 GameModule::readProjectVersion(MfcArchive &file) {
+	return file.readUint32LE();
 }
 
 bool GameModule::canLoadGameState() {

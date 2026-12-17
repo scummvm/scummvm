@@ -351,10 +351,7 @@ bool GameProject::load(MfcArchive &file) {
 	_field_4 = 0;
 	_field_10 = 12;
 
-	if (g_ngi->getGameGID() == GID_MDREAM)
-		g_ngi->_gameProjectVersion = 1;
-	else
-		g_ngi->_gameProjectVersion = file.readUint32LE();
+	g_ngi->_gameProjectVersion = g_ngi->_game->readProjectVersion(file);
 
 	g_ngi->_pictureScale = file.readUint16LE();
 	g_ngi->_scrollSpeed = file.readUint32LE();

@@ -36,6 +36,7 @@ class CursorController;
 class GameLoader;
 class InteractionController;
 class MctlCompound;
+class MfcArchive;
 class MessageQueue;
 class NGIEngine;
 class Scene;
@@ -69,6 +70,8 @@ public:
 
 	// start and end
 
+	/** GameProject::load: the version of the project data (the first game has none in the file) */
+	virtual uint32 readProjectVersion(MfcArchive &file);
 	/** Loads the game data and the start scene (scene -1: a save is loaded after it) */
 	virtual bool loadGameData(int scene) = 0;
 	virtual void restartGame() = 0;
