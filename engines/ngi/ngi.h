@@ -263,6 +263,7 @@ public:
 	// CRender +24 in surface pixels, 0 at 800x600
 	int _wideOfs = 0;
 	int gameWidth() const { return _render._width; }
+	int gameHeight() const { return _render._height; }
 	void initRender(int width, int height);
 
 	/** CRender +156: declared first, so it is destroyed after everything that holds a texture */

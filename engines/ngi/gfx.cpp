@@ -2613,7 +2613,7 @@ void NGIEngine::sceneFade(Scene *sc, bool direction) {
 			g_ngi->presentRect(area.left, area.top, area.width(), area.height());
 		} else {
 			drawAlphaRectangle(0, 0, g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h, direction ? dim : 255 - dim);
-			g_ngi->presentRect(0, 0, 800, 600);
+			g_ngi->presentRect(0, 0, g_ngi->gameWidth(), g_ngi->gameHeight());
 		}
 
 		g_ngi->_system->updateScreen();

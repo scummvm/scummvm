@@ -30,9 +30,9 @@ namespace Popovich {
 
 // vrtRectangle and vrtFlush of ModalVideoPlayer_play (428080), intro_playIntro1 (423440)
 void video_clearScreen() {
-	g_ngi->_backgroundSurface.fillRect(Common::Rect(0, 0, 800, 600), g_ngi->_backgroundSurface.format.RGBToColor(0, 0, 0));
+	g_ngi->_backgroundSurface.fillRect(Common::Rect(0, 0, g_ngi->gameWidth(), g_ngi->gameHeight()), g_ngi->_backgroundSurface.format.RGBToColor(0, 0, 0));
 
-	g_ngi->presentRect(0, 0, 800, 600);
+	g_ngi->presentRect(0, 0, g_ngi->gameWidth(), g_ngi->gameHeight());
 	g_system->updateScreen();
 }
 
