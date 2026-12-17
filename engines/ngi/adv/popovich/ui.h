@@ -63,8 +63,8 @@ public:
 	virtual void updateHover() {}
 	virtual void draw() {}
 
-	// uiWidget_setEnabled (424060), uiWidget_isEnabled (424080)
-	void setEnabled(int flag);
+	// uiWidget_setEnabled (424060), uiWidget_isEnabled (424080); luntik has it as a slot (41A520)
+	virtual void setEnabled(int flag);
 	bool isEnabled() const;
 };
 
