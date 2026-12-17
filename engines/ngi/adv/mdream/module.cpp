@@ -199,6 +199,8 @@ bool Module::loadGameData(int scene) {
 
 		if (action.hasPrefix("timertest=")) {
 			_runtime->setSelfTest(atoi(action.c_str() + 10));
+		} else if (action == "chaintest") {
+			_runtime->runChainTest();
 		} else if (action == "hovertest") {
 			hoverObjectSlot() = doorObject();
 		} else if (action.hasPrefix("movetest=")) {

@@ -774,17 +774,11 @@ void Runtime::setMoveTest(int loops) {
 	startMoveTest();
 }
 
-// the hero walks one movement, then the way to the statics after the next
-void Runtime::startMoveTest() {
-	if (!_dispatcher._hero || !_dispatcher._hero->currStatics()) {
-		warning("Runtime::startMoveTest: no hero");
-		_moveTestLoops = 0;
-		return;
-	}
-
-	Statics *home = _dispatcher._hero->currStatics();
-	Movement *first = nullptr;
-	Movement *second = nullptr;
+// the movement that leaves the statics of the hero and the one that follows it to another statics
+bool Runtime::findMovePair(Statics *&home, Movement *&first, Movement *&second) const {
+	home = _dispatcher._hero->currStatics();
+	first = nullptr;
+	second = nullptr;
 
 	for (uint i = 0; i < _dispatcher._hero->_movements.size() && !second; i++) {
 		Movement *mov = _dispatcher._hero->_movements[i];
@@ -800,6 +794,121 @@ void Runtime::startMoveTest() {
 		if (first && mov->_prevStatic == first->_nextStatic && mov->_nextStatic != home && mov->_nextStatic != first->_nextStatic)
 			second = mov;
 	}
+
+	return first && second;
+}
+
+void Runtime::runChainTest() {
+	Statics *home = nullptr;
+	Movement *first = nullptr;
+	Movement *second = nullptr;
+
+	if (!_dispatcher._hero || !_dispatcher._hero->currStatics() || !findMovePair(home, first, second)) {
+		debug("CHAINTEST FAIL: no hero or no movements");
+		_vm->quitGame();
+		return;
+	}
+
+	const int target = second->_nextStatic->_id;
+
+	aniMoveToStaticChain(_dispatcher._hero, target);
+
+	const bool chain = _dispatcher._hero->currStatics() && _dispatcher._hero->currStatics()->_id == target;
+
+	debug("CHAINTEST the hero stands at the statics %d (wanted %d), flags %x", _dispatcher._hero->currStatics() ? _dispatcher._hero->currStatics()->_id : -1, target, _dispatcher._hero->_flags);
+
+	// the grid of the phases of the hero: a cell that is not 0 and has a picture over it
+	int gridMovement = 0;
+	int gridFrame = -1;
+
+	for (uint m = 0; m < _dispatcher._hero->_movements.size() && gridFrame < 0; m++) {
+		Movement *mv = _dispatcher._hero->_movements[m];
+
+		for (int f = 0; mv->getPhase(f) && gridFrame < 0; f++) {
+			const Dims size = mv->getPhase(f)->getDimensions();
+
+			for (int c = 0; c < size.x / g_ngi->_pictureScale && gridFrame < 0; c++) {
+				for (int r = 0; r < size.y / g_ngi->_pictureScale; r++) {
+					if (mv->getPhase(f)->getTexture()->getPixelAtPosEx(c, r)) {
+						gridMovement = m;
+						gridFrame = f;
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	bool grid = false;
+
+	if (gridFrame >= 0) {
+		Movement *mv = _dispatcher._hero->_movements[gridMovement];
+		AniObject *basket = findAniObject(188);
+		int16 cell = 0;
+		int16 otherCell = 0;
+
+		_dispatcher._hero->setCurMovement(mv);
+		mv->_curFrame = gridFrame;
+
+		const bool self = aniPixelOverlapGrid(_dispatcher._hero, _dispatcher._hero, &cell);
+
+		debug("CHAINTEST the hero movement %d frame %d overlaps itself on the grid: %d (cell %d)", mv->_id, gridFrame, self, cell);
+
+		// the basket far away does not touch the hero
+		bool apart = false;
+
+		if (basket && !basket->_movements.empty()) {
+			basket->setCurMovement(basket->_movements[0]);
+			apart = !aniPixelOverlapGrid(_dispatcher._hero, basket, &otherCell) && ABS(basket->pivotX() - _dispatcher._hero->pivotX()) > 600;
+			debug("CHAINTEST the basket at (%d, %d), the hero at (%d, %d): apart %d", basket->pivotX(), basket->pivotY(), _dispatcher._hero->pivotX(), _dispatcher._hero->pivotY(), apart);
+		}
+
+		grid = self && cell && apart;
+	} else {
+		debug("CHAINTEST no hero phase has a grid");
+	}
+
+	// the search between two movements, as the mushman uses it (41FC27)
+	AniObject *mushman = findAniObject(649);
+	MessageQueue *queue = mushman ? aniGetLinkedMovements(mushman, _dispatcher._hero->pivotX() - 60, 0, 654, 654, 17036) : nullptr;
+
+	debug("CHAINTEST the mushman statics %d at (%d, %d), %d commands", mushman && mushman->currStatics() ? mushman->currStatics()->_id : -1, mushman ? mushman->pivotX() : 0, mushman ? mushman->pivotY() : 0, queue ? queue->getCount() : -1);
+
+	bool walked = false;
+
+	if (queue && mushman) {
+		// the walk ends at the first pair of steps that reaches the wanted x (motion_reachedX)
+		MessageQueue *pair = newQueue(0);
+
+		for (int i = 0; i < 2; i++)
+			queueAddCommand(pair, -1, newCommand(mushman->_id, kCmdStartMovement, 654, 0, 0, 0, 0, 0, 0, 0));
+
+		const int step = aniGetQueueMoveOffset(mushman, pair).x;
+		const int reached = mushman->pivotX() + aniGetQueueMoveOffset(mushman, queue).x;
+		const int wanted = _dispatcher._hero->pivotX() - 60;
+
+		walked = motionReachedX(reached, 0, wanted, 0, step) && !motionReachedX(reached - step, 0, wanted, 0, step);
+		debug("CHAINTEST the walk of %d commands reaches x %d, wanted %d, the step of a pair %d: %s", queue->getCount(), reached, wanted, step, walked ? "ok" : "FAIL");
+		delete pair;
+	}
+
+	debug("CHAINTEST %s", chain && walked && grid ? "PASS" : "FAIL");
+	_vm->quitGame();
+}
+
+// the hero walks one movement, then the way to the statics after the next
+void Runtime::startMoveTest() {
+	if (!_dispatcher._hero || !_dispatcher._hero->currStatics()) {
+		warning("Runtime::startMoveTest: no hero");
+		_moveTestLoops = 0;
+		return;
+	}
+
+	Statics *home = nullptr;
+	Movement *first = nullptr;
+	Movement *second = nullptr;
+
+	findMovePair(home, first, second);
 
 	if (!first || !second) {
 		warning("Runtime::startMoveTest: no movements from the statics %d", home->_id);

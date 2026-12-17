@@ -134,6 +134,8 @@ public:
 	void idleModelTick(bool heroBusy);
 	/** A headless check of the movements of the hero: one movement, then the way to a statics */
 	void setMoveTest(int loops);
+	/** A headless check of the chain to a statics and of the search between two movements */
+	void runChainTest();
 	/** The step of the animations of the scene (Scene_updateAniObjects 40F340) */
 	void updateAniObjects(NGI::Scene *scene);
 
@@ -309,6 +311,7 @@ private:
 
 	void reportSelfTest();
 	void startMoveTest();
+	bool findMovePair(Statics *&home, Movement *&first, Movement *&second) const;
 	void reportMoveTest();
 	TimedCommand *newTimer(int parentId, int kind, int z, int count, int key, int oneShot, bool armed);
 	/** SoundEntry_prepare (401120): the wave is made ready */
