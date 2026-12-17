@@ -348,6 +348,11 @@ void RunawayEngine::enterOffice() {
 		setFlag(kMetHound);
 		converse();
 	} else {
+		// On entry the original estimates the line every 38 ticks, but
+		// spreads the reading pose across the whole tune.
+		const uint frame = _audio.hummingPosition() / 80;
+		_npcHold = MIN(3U, frame / 38);
+		_npcFrame = _npcHold == 3 ? 0 : frame / 3;
 		_position = Common::Point(741, 418);
 		approach(575, 415, 7);
 	}
@@ -544,7 +549,22 @@ void RunawayEngine::talkToHound(const Topic &topic) {
 		converse(255);
 }
 
-void RunawayEngine::advanceHound() {
+void RunawayEngine::playHoundTune() {
+	// The first seven parts can also be heard from the passage. The eighth
+	// waits for Brian to enter the office. Later refrains never repeat in a row.
+	const uint part = flag(kHoundTune);
+	if (part < 7 || (part == 7 && _room->id == kOffice)) {
+		_audio.playHumming(20 + part);
+		setFlag(kHoundTune, part + 1);
+		setFlag(kHoundRefrain, 0);
+	} else {
+		const bool refrain = !flag(kHoundRefrain) && randomVariant(2);
+		_audio.playHumming(refrain ? 26 + randomVariant(3) : 20 + randomVariant(6));
+		setFlag(kHoundRefrain, refrain);
+	}
+}
+
+void RunawayEngine::advanceOfficeCabinet() {
 	// Keep rummaging between the opening and closing animations, for as long as Brian talks.
 	if (_animation == 8) {
 		_overlayFrame = 26;
@@ -553,10 +573,13 @@ void RunawayEngine::advanceHound() {
 		if (!randomVariant(20))
 			_audio.playEffect(163 + randomVariant(3));
 	}
+}
 
+void RunawayEngine::advanceHound() {
 	if (_animation == 11 && _animationFrame >= 53 && _animationFrame < 143)
 		_npcTalking = true;
 	if (_npcTalking) {
+		_audio.fadeHumming(100);
 		if (_npcFrame < 41)
 			_npcFrame = 41;
 		else if (_npcFrame < 66)
@@ -567,8 +590,8 @@ void RunawayEngine::advanceHound() {
 		_npcFrame = _npcFrame == 41 ? 0 : _npcFrame - 1;
 	} else {
 		// He reads three lines before turning the page.
-		if (!_npcFrame && !_npcHold)
-			_audio.playEffect(20 + randomVariant(9));
+		if (!_npcHold && !_audio.humming())
+			playHoundTune();
 		if (_npcHold == 3) {
 			if (_npcFrame == 7)
 				_npcDirection = -1;

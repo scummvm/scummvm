@@ -37,7 +37,7 @@ class RunawayAudio {
 public:
 	RunawayAudio(Audio::Mixer *mixer, Common::RandomSource &random) : _mixer(mixer), _random(random) {}
 	bool load();
-	void setRoom(uint chapter, const Room &room, uint entry);
+	void setRoom(uint chapter, const Room &room, uint entry, bool restore);
 	void setListenerPosition(Common::Point listener);
 	void update(uint elapsed);
 	int findLine(uint32 id) const;
@@ -59,6 +59,10 @@ public:
 	uint32 playAt(uint sample, int x, int y, int z, byte volume);
 	void updateTraffic(uint index, uint frame);
 	void updateRepairs(bool tools, bool interrupted);
+	void playHumming(uint sample);
+	bool humming() const { return _humming.channel.isPlaying(); }
+	uint32 hummingPosition() const { return _humming.channel.elapsed(); }
+	void fadeHumming(uint duration);
 	void playAmbientLine(uint32 id, int x, int y, int z);
 	void playFootstep(byte surface, int x) { playFootstep(surface, x, _listener.y); }
 	void playFootstep(byte surface, int x, int y);
@@ -111,6 +115,8 @@ private:
 	Common::Point _listener;
 	Effect _effects[10], _footsteps[14 * 4];
 	Effect _traffic[2];
+	Effect _humming;
+	uint _hummingFade = 0, _hummingFadeDuration = 0;
 	uint _repairDelay = 0;
 	int _lastStep = -1;
 	uint _ambientTick = 0;

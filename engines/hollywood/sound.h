@@ -50,6 +50,7 @@ public:
 	void stop();
 	void pause(bool paused);
 	bool isPlaying() const;
+	uint32 elapsed() const { return _mixer ? _mixer->getSoundElapsedTime(_handle) : 0; }
 	void setVolume(byte volume);
 	void setPosition(const Common::Point &position, byte volume);
 	void setListenerPosition(int x);

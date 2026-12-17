@@ -197,6 +197,8 @@ void RunawayEngine::enterBasement(uint entry) {
 	setPosition(315, 332, 3);
 	if (!flag(kVisitedBasement)) {
 		say(0);
+		if (_restoredContent)
+			say(0, 1);
 		setFlag(kVisitedBasement);
 	}
 }

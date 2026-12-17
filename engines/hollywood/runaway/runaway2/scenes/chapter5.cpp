@@ -701,7 +701,7 @@ void RunawayEngine::beginYachtDialogue() {
 			enableQuestion(24);
 			setAnswer(24, 24 + randomVariant(3));
 		}
-		enableQuestion(30, has(kCaseKey) && flag(kSawCommandPost));
+		enableQuestion(30, has(kCaseKey) && flag(kSawCommandPost) && randomVariant(2));
 		enableQuestion(43, !flag(kMetDean));
 		enableQuestion(46, flag(kMetDean));
 		enableQuestion(47, !flag(kMetDean));

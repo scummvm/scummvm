@@ -441,6 +441,8 @@ void RunawayEngine::beginChapterFourDialogue(uint variant) {
 		enableQuestion(52, !flag(kDeliveredMat));
 		enableQuestion(53, !flag(kDeliveredSticks));
 		enableQuestion(54, !flag(kDeliveredSalmon));
+		if (flag(kAgreedPrice))
+			setAnswer(55, 56, 0);
 	}
 }
 

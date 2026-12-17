@@ -554,7 +554,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_speechIndex = -1;
 	_subtitle.clear();
 	stopBackgroundDialogue();
-	_audio.setRoom(chapter, *_room, entry);
+	_audio.setRoom(chapter, *_room, entry, restore);
 	if (((entry != 2061 || !_demo) && entry != 1103 && entry != 3020) || restore)
 		_audio.roomSound();
 	if (_room->id == kBronco && (flag(kKnifeRiding) || flag(kJoshuaHelping)))
@@ -972,8 +972,11 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 			} else if (id >= 11 && id <= 18 && flag(kSawPoles) && _selected == kMetalDetector) {
 				return {329, nullptr};
 			}
-		} else if (_room->id == kBreakers && id >= 1 && id <= 7 && _selected == kToolBox) {
-			return {319, "FIX CIRCUIT-BREAKER PANEL"};
+		} else if (_room->id == kBreakers && id >= 1 && id <= 7) {
+			if (_selected == kSteelCable)
+				return {318, nullptr};
+			if (_selected == kToolBox)
+				return {319, "FIX CIRCUIT-BREAKER PANEL"};
 		} else if (_room->id == kTank && id == 4 && !flag(kCleaning)) {
 			const bool drained = flag(kTankDrained);
 			if (_selected == kHose)

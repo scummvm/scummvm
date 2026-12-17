@@ -170,10 +170,13 @@ void RunawayEngine::enableQuestion(uint question, bool enabled) {
 	}
 }
 
-void RunawayEngine::setAnswer(uint question, byte answer) {
+void RunawayEngine::setAnswer(uint question, byte answer, int nextPage) {
 	for (Topic &topic : _topics) {
-		if (topic.question == question)
-			topic.answer = answer;
+		if (topic.question != question)
+			continue;
+		topic.answer = answer;
+		if (nextPage >= 0)
+			topic.next = nextPage;
 	}
 }
 

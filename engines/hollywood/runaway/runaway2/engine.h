@@ -118,7 +118,7 @@ private:
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
 		kMusic, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff };
-	enum { kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
+	enum { kHoundColor = 32, kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
 		CommandType type;
 		uint32 value;
@@ -364,6 +364,8 @@ private:
 	void drawCabin();
 	void advanceCabin();
 	void advanceHound();
+	void advanceOfficeCabinet();
+	void playHoundTune();
 	void drawBalcony();
 	void drawPassage();
 	void advancePassage();
@@ -425,7 +427,7 @@ private:
 	void combine(Item a, Item b);
 	void refuseItem();
 	void enableQuestion(uint question, bool enabled = true);
-	void setAnswer(uint question, byte answer);
+	void setAnswer(uint question, byte answer, int nextPage = -1);
 	void beginDialogue(uint variant);
 	void chooseTopic(uint index);
 	void cancelDialogue();

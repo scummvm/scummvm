@@ -133,7 +133,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 		if (!vm.flag(kMetHound)) vm.say(4);
 		vm.approach(620, 320, 3);
 		if (!vm.flag(kMetHound))
-			vm.reply(4, 1, 32);
+			vm.reply(4, 1);
 		vm.goTo(5040);
 		break;
 	case 305: case 309: case 310: case 317:
@@ -431,6 +431,12 @@ void RunawayEngine::enterPassage(uint entry) {
 }
 
 void RunawayEngine::advancePassage() {
+	if (flag(kGuardGone)) {
+		if (_speechIndex >= 0 && _npcSpeaking && _speechColor == kHoundColor)
+			_audio.fadeHumming(800);
+		else if (!_audio.humming())
+			playHoundTune();
+	}
 	if (_entry == 5032 && !flag(kGuardGone)) {
 		if (_animation == 9) {
 			_npcFrame = 4;

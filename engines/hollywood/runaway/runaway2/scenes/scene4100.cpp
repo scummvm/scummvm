@@ -222,6 +222,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else if (vm.flag(kMagnetRequest) < 2) {
 			if (vm.flag(kAskedMagnets)) {
 				vm.say(12, 3);
+				if (vm.restoredContentEnabled())
+					vm.say(12, 4);
 			} else {
 				vm.approach(1115, 515, 1);
 				vm.say(12);

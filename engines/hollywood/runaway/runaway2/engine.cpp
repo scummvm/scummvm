@@ -252,8 +252,8 @@ void RunawayEngine::reply(uint row, uint variant, byte color) {
 		case kWorkshop: color = 48; break;
 		case kStairwell: color = kCamilleColor; break;
 		case kCabin: color = row == 95 ? 22 : kCamilleColor; break;
-		case kPassage: color = kGuardColor; break;
-		case kOffice: color = 32; break;
+		case kPassage: color = row == 4 ? kHoundColor : kGuardColor; break;
+		case kOffice: color = kHoundColor; break;
 		case kShelter: case kLake: color = 29; break;
 		case kTower: color = 20; break;
 		case kSimonsHouse: color = 13; break;
@@ -674,8 +674,11 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 		updateCockpit(elapsed);
 	else if (_room->id == kHighway)
 		advanceHighway(elapsed);
+	else if (_room->id == kOffice && _roomTime % 60 < elapsed)
+		advanceOfficeCabinet();
 	_roomAnimTick += elapsed;
-	const uint interval = chapterThree() ? 80 : 60;
+	const bool reading = _room->id == kOffice && !_npcTalking && _npcFrame < 41;
+	const uint interval = chapterThree() || reading ? 80 : 60;
 	while (_roomAnimTick >= interval) {
 		_roomAnimTick -= interval;
 		if (_commands.empty() && _speechIndex < 0 && !_dialogue)

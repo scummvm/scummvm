@@ -59,7 +59,7 @@ const Response kResponses[] = {
 };
 
 const Topic kTopics[] = {
-	{0, 0, 0, 15, 15, true, true},
+	{0, 0, 0, 15, 255, true, true},
 	{0, 1, 0, 17, 255, false, true},
 	{0, 2, 0, 20, 20, false, true},
 	{0, 3, 10, 22, 22, false, true},
@@ -409,6 +409,15 @@ void RunawayEngine::enterSeaLock(uint entry) {
 
 void RunawayEngine::talkToDean(const Topic &topic) {
 	switch (topic.question) {
+	case 15:
+		if (flag(kAskedDeanAboutDive) && !randomVariant(4)) {
+			// The English release files Dean's short reply under Brian's row.
+			reply(_audio.findLine(40890160) < 0 ? 80 : 90, 16);
+		} else {
+			reply(90, 15);
+		}
+		setFlag(kAskedDeanAboutDive);
+		break;
 	case 17:
 		if (flag(kAskedGrassick) && randomVariant(4)) {
 			reply(90, 18);

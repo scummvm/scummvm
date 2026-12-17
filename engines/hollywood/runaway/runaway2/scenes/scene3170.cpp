@@ -150,9 +150,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 		else
 			vm.goTo(3122);
 		break;
-	case 319:
+	case 318: case 319:
 		if (vm.flag(kTrippedBreakers))
-			vm.say(19);
+			vm.say(action - 300);
 		else
 			vm.sayGlobal(25);
 		break;

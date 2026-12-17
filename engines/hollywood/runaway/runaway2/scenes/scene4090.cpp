@@ -83,7 +83,7 @@ const Topic kTopics[] = {
 	{13, 1, 13, 61, 61, true, true},
 	{13, 2, 13, 62, 62, false, true},
 	{13, 3, 0, 63, 63, true, false},
-	{70, 0, 255, 70, 70, true, true},
+	{70, 0, 255, 70, 255, true, true},
 	{70, 1, 70, 73, 73, true, true},
 	{70, 2, 80, 75, 75, true, true},
 	{70, 3, 70, 76, 76, true, true},
@@ -250,6 +250,10 @@ void RunawayEngine::enterWheelhouse(uint entry) {
 		if (flag(kNeedMagnets)) {
 			reply(0, 60);
 			say(0, 61);
+			if (_restoredContent) {
+				reply(0, 62);
+				say(0, 63);
+			}
 		} else {
 			say(0, 45);
 			reply(0, 46);
@@ -314,7 +318,14 @@ void RunawayEngine::talkToSushi(const Topic &topic) {
 		if (!flag(kMetDean))
 			reply(90, 50);
 		break;
-	case 70: goTo(flag(kNeedMagnets) ? 4084 : 4083); break;
+	case 70:
+		if (_restoredContent && flag(kNeedMagnets)) {
+			reply(90, 71);
+			say(80, 72);
+		}
+		reply(90, 70);
+		goTo(flag(kNeedMagnets) ? 4084 : 4083);
+		break;
 	case 73:
 		say(80, 74);
 		reply(90, 74);

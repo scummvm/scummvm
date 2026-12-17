@@ -184,6 +184,7 @@ void RunawayAudio::setListenerPosition(Common::Point listener) {
 		step.update(listener);
 	for (Effect &vehicle : _traffic)
 		vehicle.update(listener);
+	_humming.update(listener);
 	if (_speech.volume)
 		_speech.update(listener);
 	if (_backgroundSpeech.volume)
@@ -250,6 +251,8 @@ void RunawayAudio::ambience(uint channel, int sample, byte volume, uint startMs)
 
 void RunawayAudio::stopRoomSound() {
 	stopEffects();
+	_humming.channel.stop();
+	_hummingFade = 0;
 	for (Ambience &ambient : _ambience) {
 		ambient.channel.stop();
 		ambient.sample = -1;
@@ -263,7 +266,7 @@ void RunawayAudio::stopRoomSound() {
 	_lastStep = -1;
 }
 
-void RunawayAudio::setRoom(uint chapter, const Room &room, uint entry) {
+void RunawayAudio::setRoom(uint chapter, const Room &room, uint entry, bool restore) {
 	if (_chapter != chapter)
 		stopRoomSound();
 	else
@@ -272,6 +275,30 @@ void RunawayAudio::setRoom(uint chapter, const Room &room, uint entry) {
 	_repairDelay = 0;
 	_entry = entry;
 	_chapter = chapter;
+
+	// Hound keeps humming across the doorway. Approximate the closed door's
+	// occlusion with a lower volume in addition to the greater distance.
+	if (restore || _hummingFade || (room.id != kOffice && room.id != kPassage)) {
+		_humming.channel.stop();
+		_hummingFade = 0;
+	}
+	if (room.id == kOffice || room.id == kPassage) {
+		_humming.x = room.id == kOffice ? 512 : 1000;
+		_humming.y = 50;
+		_humming.z = room.id == kOffice ? 400 : 800;
+		_humming.volume = room.id == kOffice ? 77 : 38;
+		_humming.update(_listener);
+	}
+}
+
+void RunawayAudio::playHumming(uint sample) {
+	_hummingFade = 0;
+	playAt(_humming, "RESOURCE.S06", sample, _humming.x, _humming.y, _humming.z, _humming.volume);
+}
+
+void RunawayAudio::fadeHumming(uint duration) {
+	if (!_hummingFade && humming())
+		_hummingFade = _hummingFadeDuration = duration;
 }
 
 void RunawayAudio::playMusic(uint index, bool loop) {
@@ -358,6 +385,17 @@ void RunawayAudio::updateMusic(uint elapsed) {
 
 void RunawayAudio::update(uint elapsed) {
 	updateMusic(elapsed);
+	if (_hummingFade) {
+		if (elapsed >= _hummingFade) {
+			_humming.channel.stop();
+			_hummingFade = 0;
+		} else {
+			byte level;
+			_humming.project(_listener, level);
+			_hummingFade -= elapsed;
+			_humming.channel.setVolume(level * _hummingFade / _hummingFadeDuration);
+		}
+	}
 	_ambientTick += elapsed;
 	if (_ambientTick >= 250) {
 		_ambientTick -= 250;

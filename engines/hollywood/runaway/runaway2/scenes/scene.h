@@ -112,7 +112,7 @@ enum Flag {
 	kSawPirates, kTriedJump, kGuardGone, kNeedSoap, kSawStairs, kTriedStairs, kTrap, kSawCask,
 	kSoapyWater, kWeightInPassage, kTriedBoard, kWedgedTrap, kGuardReply,
 	kMetHound, kSawNotice, kAskedGrog, kPassedTests, kShowedDog, kGaveIdol, kPassedQuiz,
-	kHeardRules, kHoundGreeting, kAskedDuties, kAskedTests,
+	kHeardRules, kHoundGreeting, kAskedDuties, kAskedTests, kHoundTune, kHoundRefrain,
 	kPassedFirstQuestion, kPassedSecondQuestion, kPassedThirdQuestion, kSawCabinet, kSearchedCabinet,
 	kReadNotice, kNeedCertificate,
 	kVisitedHold, kTookIdol, kGallery, kSawFunnel, kLootedHold, kPortraits,
@@ -171,7 +171,7 @@ enum Flag {
 	kExplainedHose,
 
 	// Repeat conversations in chapters 5 and 6
-	kAskedDeanAboutJoshua, kSaidByeToDean, kAskedSushiAboutShow, kAskedSaturnAboutJoshua,
+	kAskedDeanAboutDive, kAskedDeanAboutJoshua, kSaidByeToDean, kAskedSushiAboutShow, kAskedSaturnAboutJoshua,
 	kStartedPirateQuiz, kAskedGrogRules,
 
 	// Chapter 2

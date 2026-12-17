@@ -337,6 +337,10 @@ void RunawayEngine::beginPirateDialogue() {
 		enableQuestion(36, flag(kPassedThirdQuestion) && !flag(kPassedQuiz));
 		enableQuestion(49, !flag(kSignedCertificate));
 		enableQuestion(50, flag(kAskedTests) && !flag(kSignedCertificate));
+		if (flag(kAskedDuties) && flag(kAskedTests) && !flag(kSignedCertificate)) {
+			setAnswer(22, 25);
+			setAnswer(49, 25);
+		}
 		if (flag(kStartedPirateQuiz)) {
 			setAnswer(28, 29);
 			setAnswer(76, 29);

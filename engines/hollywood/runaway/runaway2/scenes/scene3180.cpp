@@ -270,13 +270,15 @@ void RunawayEngine::talkToFigure(const Topic &topic) {
 		reply(90, 20, 33);
 		gesture(18, 0);
 		break;
-	case 21:
-		reply(90, 21, 33);
-		if (flag(kMetFigure) < 2 || randomVariant(2))
+	case 21: {
+		const bool wave = flag(kMetFigure) < 2 || randomVariant(2);
+		reply(90, _restoredContent && !wave ? topic.answer : 21, 33);
+		if (wave)
 			gesture(0, 0);
 		setFlag(kMetFigure, 2);
 		animate(17, 123, 86);
 		break;
+	}
 	case 25:
 		reply(90, 25, 33);
 		gesture(26, 0);
