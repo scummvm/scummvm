@@ -30,7 +30,9 @@
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/gameloader.h"
 #include "ngi/objects.h"
+#include "ngi/scene.h"
 #include "ngi/sound.h"
 #include "ngi/soundmanager.h"
 #include "ngi/adv/popovich/sound.h"
@@ -284,6 +286,39 @@ static void collectClassic(Common::Array<SceneSound> &rows) {
 	}
 }
 
+// the 1997 scenes have a sound list each: the lists of the scenes in memory (list = scene id)
+static void collect1997(Common::Array<SceneSound> &rows) {
+	if (!g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
+		return;
+
+	for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+		if (!tag._scene || !tag._initialized || !tag._scene->_soundList)
+			continue;
+
+		SoundList *list = tag._scene->_soundList.get();
+
+		for (int i = 0; i < list->getCount(); i++) {
+			const Sound &sound = list->getSoundByIndex(i);
+			SceneSound row;
+
+			row._list = tag._sceneId;
+			row._id = sound.getId();
+			row._name = nameOfId(row._id);
+			row._file = sound.getFileName().toString('/');
+			row._inLibrary = true;
+			row._flags = sound.getFlags();
+			row._type = typeOfSound(row._flags);
+			row._looped = sound.isLooped();
+			row._playing = sound.isPlaying();
+			row._paused = sound.isPaused(0);
+			row._copies = row._playing ? 1 : 0;
+			row._volume = row._playing ? g_system->getMixer()->getChannelVolume(*sound.getHandle()) : -1;
+
+			rows.push_back(row);
+		}
+	}
+}
+
 static void collectXml(Common::Array<SceneSound> &rows) {
 	const Common::Array<Sound *> &sounds = g_ngi->_soundManager.getSounds();
 
@@ -370,7 +405,9 @@ Common::Array<SceneSound> collectSceneSounds() {
 	if (!g_ngi)
 		return rows;
 
-	if (g_ngi->usesXMLProject())
+	if (g_ngi->usesEngine1997())
+		collect1997(rows);
+	else if (g_ngi->usesXMLProject())
 		collectXml(rows);
 	else if (g_ngi->usesEngine2005())
 		collectPopovich(rows);
