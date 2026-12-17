@@ -95,6 +95,8 @@ void updateSelfTest() {
 		selfTestLostpilots();
 	if (all || what == "engine2005")
 		selfTestEngine2005();
+	if (what.hasPrefix("mdream"))
+		selfTestMdream(what);
 	if (what == "dispatch")
 		Mdream::selfTestDispatch();
 	if (what == "dispatch_a")

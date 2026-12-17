@@ -164,6 +164,10 @@ void selfTestLostpilots();
 /** dt-selftest-lp.cpp: the 200502 and 200601 engine pieces ("DT engine2005 ...") */
 void selfTestEngine2005();
 
+/** dt-selftest-mdream.cpp: checks of the five tools on the data of mdream (RU 199705):
+ * dttest=mdream or one tool: mdream_archives, _graphics, _animations, _sounds, _scenedesign */
+void selfTestMdream(const Common::String &tool);
+
 } // namespace DT
 } // namespace NGI
 
