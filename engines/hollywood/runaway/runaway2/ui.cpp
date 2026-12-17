@@ -425,7 +425,12 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		_commandDelay = 0;
 		return;
 	}
-	if (!_commands.empty() || _animation || _pendingAction || _zoomDirection || _portraitIdleStart)
+	if (!_commands.empty()) {
+		if (!alternate)
+			skipWalk();
+		return;
+	}
+	if (_animation || actionBlocksInput() || _zoomDirection || _portraitIdleStart)
 		return;
 	if (_dialogue) {
 		const int choice = _choices.choiceAt(mouse);
@@ -444,7 +449,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 	if (mouse.y < kRunawayViewportTop || mouse.y >= kRunawayViewportTop + kRunawayViewportHeight) {
 		switch (MenuButtons::at(mouse)) {
 		case 0:
-			if (_room->id == kGlobe || _room->id == kIslandMap)
+			if (_pendingAction || _room->id == kGlobe || _room->id == kIslandMap)
 				return;
 			_inventory = !_inventory;
 			_alternate = false;
@@ -485,6 +490,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		return;
 	}
 	if (const Hotspot *spot = hotspot(id)) {
+		_pendingAction = 0;
 		if (!_selected && spot->usingSecondary(_alternate) && canSkipExit(id)) {
 			_exitHotspot = id;
 			_exitClick = mouse;
@@ -501,6 +507,7 @@ void RunawayEngine::click(Common::Point mouse, bool alternate) {
 		perform(321);
 	} else if (!_selected && canWalkInRoom()) {
 		walk(Common::Point(mouse.x + _camera.x, mouse.y - kRunawayViewportTop + _camera.y), 0xff);
+		_pendingAction = 0;
 	}
 }
 
@@ -510,20 +517,25 @@ void RunawayEngine::useHotspot(byte id, bool skip) {
 	const bool use = spot->usingSecondary(_alternate);
 	const uint action = _selected ? itemAction(id).action : use ? spot->use : spot->look;
 	const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
+	// Mode 3 continues through the exit without turning or stopping.
+	const bool walkThrough = approach == 3 && atBeach();
 	_selected = 0;
 	_alternate = false;
 	if (skip) {
 		_walk.reset(_position);
 	} else if (_room->id == kStatueHead && flag(kRaisedCatwalk)) {
 		faceStatueHotspot(id);
-	} else if (canWalkInRoom() && approach == 1 && spot->approach.x >= 0 && spot->approach.y > 0) {
+	} else if (canWalkInRoom() && (approach == 1 || walkThrough) && spot->approach.x >= 0 && spot->approach.y > 0) {
 		_pendingAction = action;
-		walk(spot->approach, runawayFacingTo(spot->approach, spot->lookAt), true);
+		walk(spot->approach, walkThrough ? 0xff : runawayFacingTo(spot->approach, spot->lookAt), true, !walkThrough);
 		if (_walk.active())
 			return;
 		_pendingAction = 0;
-	} else if (spot->lookAt != Common::Point()) {
-		_facing = runawayFacingTo(_position, spot->lookAt);
+	} else {
+		if (atBeach() && _walk.active())
+			_walk.reset(_position);
+		if (spot->lookAt != Common::Point())
+			_facing = runawayFacingTo(_position, spot->lookAt);
 	}
 	// Run the same action so puzzle state and first-visit dialogue are preserved.
 	_skippingExit = skip;
@@ -740,7 +752,7 @@ void RunawayEngine::drawSubtitle(byte color, const Common::U32String &text) {
 }
 
 void RunawayEngine::updateCursor() {
-	const bool visible = _speechIndex < 0 && _commands.empty() && !_animation && !_pendingAction;
+	const bool visible = _speechIndex < 0 && _commands.empty() && !_animation && !actionBlocksInput();
 	CursorMan.showMouse(visible);
 	if (!visible)
 		return;

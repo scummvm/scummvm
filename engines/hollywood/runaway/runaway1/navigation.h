@@ -32,6 +32,7 @@ byte runawayFacingTo(Common::Point position, Common::Point target);
 struct RunawayWalkWaypoint {
 	Common::Point position;
 	float scale = 1.0f;
+	float fromScale = 0.0f;
 	byte fromZone, toZone;
 	byte facing = 0xff;
 	int8 stride = -1;
@@ -43,8 +44,8 @@ class RunawayWalkMap {
 public:
 	static const uint kRouteDataSize = 21 * 21 * (20 * 4 + 19);
 	RunawayWalkMap(int width, int height, const Common::Array<byte> &mask, const Common::Array<byte> &maps,
-			const Common::Array<byte> *routes = nullptr, uint zoneCount = 21) :
-		_width(width), _height(height), _mask(mask), _maps(maps), _routes(routes), _zoneCount(zoneCount) {}
+			const Common::Array<byte> *routes = nullptr, uint zoneCount = 21, byte fallbackZone = 0) :
+		_width(width), _height(height), _mask(mask), _maps(maps), _routes(routes), _zoneCount(zoneCount), _fallbackZone(fallbackZone) {}
 	void findPath(Common::Point start, Common::Point target, Common::Array<RunawayWalkWaypoint> &path) const;
 	bool projectToFloor(Common::Point &target) const;
 
@@ -57,10 +58,12 @@ private:
 	const Common::Array<byte> &_mask, &_maps;
 	const Common::Array<byte> *_routes;
 	uint _zoneCount;
+	byte _fallbackZone;
 };
 
 class RunawayWalkPath {
 public:
+	enum Style { kRetail, kMuseum, kTurtle };
 	static const uint kFrameDuration = 60;
 	explicit RunawayWalkPath(Common::Point position = Common::Point()) : _position(position) {}
 	void reset(Common::Point position, byte frame = 0);
@@ -68,7 +71,8 @@ public:
 	void findPath(const RunawayWalkMap &map, Common::Point target);
 	void setTarget(Common::Point target);
 	Common::Array<RunawayWalkWaypoint> &waypoints() { return _waypoints; }
-	void start(byte facing, byte arrivalFacing, float startScale, bool museum = false, bool stop = true);
+	void start(byte facing, byte arrivalFacing, float startScale, Style style = kRetail, bool stop = true);
+	void finish(Common::Point &position, byte &facing);
 	// Advance the original 60 ms cels and return the number of foot contacts.
 	uint advance(uint elapsed, Common::Point &position, byte &facing);
 	bool active() const { return _index < _steps.size(); }

@@ -578,6 +578,12 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 }
 
 void RunawayEngine::enter(uint entry) {
+	// Most beach entrances begin partway through a stride.
+	byte frame = 0;
+	if (entry == 3031)
+		frame = 2;
+	else if (entry == 3030 || (_room->id == kBeach && (entry != 3150 || !flag(kVisitedBeach))))
+		frame = 4;
 	if (chapterTwo())
 		enterChapterTwo(entry);
 	else if (chapterThree())
@@ -590,7 +596,7 @@ void RunawayEngine::enter(uint entry) {
 		enterChapterFour(entry);
 	else
 		enterChapterOne(entry);
-	_walk.reset(_position);
+	_walk.reset(_position, frame);
 	updateCamera();
 }
 
@@ -633,6 +639,16 @@ byte RunawayEngine::walkZone(Common::Point p) const {
 	return _maps[_mask[y * _room->width + x]];
 }
 
+static int beachHeight(int y, byte zone) {
+	if (zone > 24)
+		return (y + 112) / 17;
+	if (y > 415)
+		return MIN(45, 31 + (y - 415) * 14 / 85);
+	if (y > 345)
+		return 21 + (y - 345) / 7;
+	return y > 295 ? 15 + (y - 295) * 3 / 25 : (y - 20) * 3 / 55;
+}
+
 int RunawayEngine::actorHeight(Common::Point p) const {
 	switch (_room->id) {
 	case kColonel:
@@ -666,13 +682,7 @@ int RunawayEngine::actorHeight(Common::Point p) const {
 	case kKnifeTalk:
 		return 365;
 	case kBeach:
-		if (walkZone(p) > 24)
-			return 7 + p.y / 17;
-		if (p.y > 415)
-			return MIN(45, 31 + (p.y - 415) * 14 / 85);
-		if (p.y > 345)
-			return 21 + (p.y - 345) / 7;
-		return p.y > 295 ? 15 + (p.y - 295) * 3 / 25 : (p.y - 20) * 3 / 55;
+		return beachHeight(p.y, walkZone(p));
 	case kMilitaryCamp:
 		return MIN(455, p.y > 438 ? 350 + (p.x - 228) * 15 / 146 : 350 + (p.y - 439) * 6 / 11);
 	case kRitualHut:
@@ -801,6 +811,9 @@ bool RunawayEngine::canWalkInRoom() const {
 
 bool RunawayEngine::canWalkToZone(byte zone) const {
 	switch (_room->id) {
+	case kBeach:
+		// The road behind the buildings is reserved for arrivals and departures.
+		return zone < 25 || zone > 29;
 	case kLookout:
 		return zone <= 11 && (flag(kWazowskiAway) || (zone != 5 && zone != 6));
 	case kTank:
@@ -814,27 +827,42 @@ bool RunawayEngine::canWalkToZone(byte zone) const {
 	}
 }
 
-void RunawayEngine::walk(Common::Point target, byte facing, bool scripted) {
+void RunawayEngine::walk(Common::Point target, byte facing, bool scripted, bool stop) {
 	// Restrict clicks to the accessible floor. Scripted entrances and exits also
 	// use the zones behind the scenery, which determine the actor's draw order.
 	if (!scripted) {
 		Common::Array<byte> floor;
-		if (_room->id == kLookout || _room->id == kTank || _room->id == kTreasure) {
+		if (_room->id == kBeach || _room->id == kLookout || _room->id == kTank || _room->id == kTreasure) {
 			floor.assign(_maps.begin(), _maps.begin() + 256);
 			for (byte &zone : floor) {
 				if (!canWalkToZone(zone))
 					zone = 0;
 			}
 		}
+		if (_room->id == kBeach)
+			target.x = CLIP<int>(target.x, 61, 1323);
+		else if (_room->id == kBeachBar)
+			target.x = CLIP<int>(target.x, 125, 1111);
 		RunawayWalkMap map(_room->width, _room->height, _mask, floor.empty() ? _maps : floor);
 		if (!map.projectToFloor(target))
 			return;
+		if (atBeach() && !_pendingAction && _walk.active() && target == _walk.waypoints().back().position)
+			return;
 	}
-	RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, 51);
+	RunawayWalkMap map(_room->width, _room->height, _mask, _maps, &_routes, 51, _walk.zone());
 	_walk.findPath(map, target);
-	for (auto &point : _walk.waypoints())
-		point.scale = MAX(1, actorHeight(point.position)) / 455.0f;
-	_walk.start(_facing, facing, MAX(1, actorHeight(_position)) / 455.0f);
+	Common::Point from = _position;
+	for (auto &point : _walk.waypoints()) {
+		if (_room->id == kBeach && point.fromZone) {
+			// The road and the sand use different perspective at the same boundary.
+			point.fromScale = beachHeight(from.y, point.fromZone) / 455.0f;
+			point.scale = beachHeight(point.position.y, point.fromZone) / 455.0f;
+		} else {
+			point.scale = MAX(1, actorHeight(point.position)) / 455.0f;
+		}
+		from = point.position;
+	}
+	_walk.start(_facing, facing, MAX(1, actorHeight(_position)) / 455.0f, RunawayWalkPath::kTurtle, stop);
 }
 
 const Hotspot *RunawayEngine::hotspot(byte id) const {

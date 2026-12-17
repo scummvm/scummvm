@@ -444,9 +444,12 @@ private:
 	bool loadUI();
 	bool loadGraphics();
 	void enter(uint entry);
+	bool atBeach() const { return _room->id == kBeach || _room->id == kBeachBar; }
+	bool actionBlocksInput() const { return _pendingAction && (!atBeach() || !_walk.active()); }
 	bool canWalkInRoom() const;
 	bool canWalkToZone(byte zone) const;
-	void walk(Common::Point target, byte facing, bool scripted = false);
+	void walk(Common::Point target, byte facing, bool scripted = false, bool stop = true);
+	bool skipWalk();
 	void click(Common::Point mouse, bool alternate);
 	bool canSkipExit(byte id) const;
 	void useHotspot(byte id, bool skip);

@@ -462,7 +462,8 @@ void RunawayRoomScene::walkTo(Common::Point target, byte facing, bool scripted, 
 		waypoint.scale = actorWalkScale();
 	}
 	_position = position;
-	_walkPath.start(_facing, facing, startScale, _game == kRunawayMuseumDemo, stop);
+	const auto style = _game == kRunawayMuseumDemo ? RunawayWalkPath::kMuseum : RunawayWalkPath::kRetail;
+	_walkPath.start(_facing, facing, startScale, style, stop);
 	const byte cursor = actionCursor(_pendingHotspot);
 	if (!stop && !_pendingItem && cursor >= 4 && cursor <= 7 &&
 			_walkPath.isSingleStep() && _walkPath.waypoints()[0].position == target) {

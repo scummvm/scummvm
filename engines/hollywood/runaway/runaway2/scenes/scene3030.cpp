@@ -197,20 +197,14 @@ uint parrotRemark(RunawayEngine &vm, bool ambient) {
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
 	case 301: vm.say(1, vm.randomVariant(2)); break;
-	case 302:
-		vm.approach(5, 505, 7);
-		vm.goTo(3153);
-		break;
+	case 302: vm.goTo(3153); break;
 	case 303:
 		if (vm.flag(kJoshuaHelping))
 			vm.say(3, 3);
 		else
 			vm.say(3, vm.flag(kIdentifiedMonk) ? 2 : vm.flag(kSawMonk));
 		break;
-	case 304:
-		vm.approach(1220, 540, 1);
-		vm.goTo(3158);
-		break;
+	case 304: vm.goTo(3158); break;
 	case 305: {
 		const uint pick = vm.randomVariant(100);
 		if (vm.flag(kLostAolani)) {
@@ -499,6 +493,9 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 		say(80, 17);
 		reply(90, 17, 24);
 		setFlag(kAskedBronco);
+		break;
+	case 19:
+		setFlag(kBeachEvents, flag(kBeachEvents) | kAskedAboutAlarms);
 		break;
 	case 20:
 		setFlag(kTriedBeerQuiz);

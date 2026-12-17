@@ -43,25 +43,39 @@ const Hotspot kHotspots[] = {
 };
 
 bool performAction(RunawayEngine &vm, uint action) {
+	const byte events = vm.flag(kBeachEvents);
 	switch (action) {
-	case 301:
-		vm.approach(227, 401, 1);
-		vm.say(1, vm.randomVariant(3));
+	case 301: case 302: {
+		const bool kahuna = action == 301;
+		const byte visited = kahuna ? kTriedKahuna : kTriedVisitorCenter;
+		const Hotspot &building = kHotspots[kahuna ? 6 : 7];
+		// After the first visit Brian usually answers without walking back.
+		const bool visit = !(events & visited) || !vm.randomVariant(10);
+		if (visit)
+			vm.approach(building.approach.x, building.approach.y, kahuna ? 1 : 7);
+		else
+			vm.approach(vm.position().x, vm.position().y, runawayFacingTo(vm.position(), building.lookAt));
+		if (kahuna) {
+			vm.say(1, (events & visited) && (events & kAskedAboutAlarms) ? vm.randomVariant(3) : 0);
+		} else if (visit) {
+			vm.say(2, 1);
+			vm.delay(300);
+			vm.say(2);
+		} else {
+			const uint variant = (events & kAskedAboutAlarms) ? vm.randomVariant(3) : 0;
+			if (variant)
+				vm.say(1, variant);
+			else
+				vm.say(2, 1);
+		}
+		vm.setFlag(kBeachEvents, events | visited);
 		break;
-	case 302:
-		vm.approach(489, 354, 7);
-		vm.say(2, vm.flag(kSawVisitorCenter));
-		vm.setFlag(kSawVisitorCenter);
-		break;
+	}
 	case 303:
-		vm.approach(372, 477, 1);
 		vm.setFlag(kSawBasement);
 		vm.goTo(3141);
 		break;
-	case 304:
-		vm.approach(551, 511, 1);
-		vm.goTo(3030);
-		break;
+	case 304: vm.goTo(3030); break;
 	case 305:
 		if (vm.position().y < 560 || vm.position().x > 800) {
 			vm.approach(775, 541, 3);
@@ -71,28 +85,32 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.goTo(3102);
 		}
 		break;
-	case 306:
-		vm.approach(947, 425, 7);
-		vm.goTo(3040);
+	case 306: vm.goTo(3040); break;
+	case 307: vm.goTo(3111); break;
+	case 308: vm.goTo(3031); break;
+	case 309: vm.goTo(3102); break;
+	case 310: vm.goTo(3112); break;
+	case 311:
+		if (!(events & (kTriedKahuna | kLookedAtKahuna))) {
+			vm.approach(227, 401, 1);
+			vm.say(11);
+		} else {
+			const uint pick = vm.randomVariant(4);
+			vm.say(11, pick < 2 ? 0 : pick - 1);
+		}
+		vm.setFlag(kBeachEvents, events | kLookedAtKahuna);
 		break;
-	case 307:
-		vm.approach(1074, 326, 0xff);
-		vm.goTo(3111);
+	case 312: {
+		const uint pick = (events & kLookedAtVisitorCenter) ? vm.randomVariant(100) : 0;
+		if (pick < 40)
+			vm.say(12);
+		else if (pick >= 60 && (events & kTriedVisitorCenter))
+			vm.say(12, 1);
+		else
+			vm.say(11, 1);
+		vm.setFlag(kBeachEvents, events | kLookedAtVisitorCenter);
 		break;
-	case 308:
-		vm.approach(732, 502, 7);
-		vm.goTo(3031);
-		break;
-	case 309:
-		vm.approach(758, 582, 0xff);
-		vm.goTo(3102);
-		break;
-	case 310:
-		vm.approach(1040, 370, 0xff);
-		vm.goTo(3112);
-		break;
-	case 311: vm.say(11, vm.randomVariant(3)); break;
-	case 312: vm.say(12, vm.randomVariant(2)); break;
+	}
 	case 313:
 		vm.say(13, vm.flag(kBrokeBoard) ? 1 + vm.flag(kBasementOpen) : 0);
 		vm.setFlag(kSawBasement);
@@ -201,6 +219,7 @@ void RunawayEngine::enterBeach(uint entry) {
 	case 3150:
 		if (flag(kVisitedBeach)) {
 			_position = Common::Point(460, 333);
+			approach(487, 435, 4);
 			break;
 		}
 		_position = Common::Point(134, 248);
@@ -221,6 +240,7 @@ void RunawayEngine::enterBeach(uint entry) {
 	case 3152:
 		_position = Common::Point(1036, 367);
 		_facing = 5;
+		approach(1020, 380, 5);
 		break;
 	case 3153:
 		_position = Common::Point(550, 510);
@@ -230,13 +250,16 @@ void RunawayEngine::enterBeach(uint entry) {
 	case 3154:
 		_position = Common::Point(775, 541);
 		_facing = 7;
+		approach(767, 534, 7);
 		break;
 	case 3155:
 		_position = Common::Point(744, 590);
 		_facing = 5;
+		approach(739, 592, 5);
 		break;
 	case 3156:
 		_position = Common::Point(358, 484);
+		approach(380, 495, 3);
 		break;
 	case 3157:
 		_position = Common::Point(946, 426);
@@ -249,6 +272,7 @@ void RunawayEngine::enterBeach(uint entry) {
 	case 3159:
 		_position = Common::Point(86, 397);
 		_facing = 5;
+		approach(80, 405, 5);
 		break;
 	}
 	setFlag(kVisitedBeach);

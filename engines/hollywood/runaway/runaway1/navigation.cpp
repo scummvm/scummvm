@@ -115,7 +115,8 @@ bool RunawayWalkMap::findZonePath(Common::Point position, Common::Point target, 
 	const uint pointBytes = _zoneCount * _zoneCount * kZonePointCount * 4;
 	if (_routes->size() != pointBytes + _zoneCount * _zoneCount * routeLength)
 		return false;
-	byte zone = nearestZone(position);
+	// When redirected in an unpainted gap, Brian is still on the current leg of the route.
+	byte zone = _fallbackZone && !walkable(position.x, position.y) ? _fallbackZone : nearestZone(position);
 	const byte targetZone = nearestZone(target);
 	debugC(2, kDebugPath, "Runaway zones: (%d,%d) zone %u -> (%d,%d) zone %u",
 		position.x, position.y, zone, target.x, target.y, targetZone);
@@ -255,19 +256,21 @@ void RunawayWalkPath::appendTurn(Step &step, byte facing) {
 	}
 }
 
-void RunawayWalkPath::start(byte facing, byte arrivalFacing, float startScale, bool museum, bool stop) {
+void RunawayWalkPath::start(byte facing, byte arrivalFacing, float startScale, Style style, bool stop) {
 	assert(facing < 8 && (arrivalFacing < 8 || arrivalFacing == 0xff));
 	_steps.clear();
 	_index = _elapsed = 0;
 	Step step(_position, facing, _frame);
 	debugC(2, kDebugPath, "Runaway walk: from (%d,%d), facing %u, frame %u, arrival facing %u, stop %u, %u waypoints",
 		_position.x, _position.y, facing, _frame, arrivalFacing, stop, _waypoints.size());
-	// Native strides per animation cel, clockwise from north (full game 0x40eac0).
-	static const byte strides[] = {8, 11, 19, 11, 8, 11, 19, 11};
+	// Strides per animation cel, clockwise from north.
+	static const byte retailStrides[] = {8, 11, 19, 11, 8, 11, 19, 11};
+	static const byte turtleStrides[] = {8, 16, 24, 16, 8, 16, 24, 16};
+	const byte *strides = style == kTurtle ? turtleStrides : retailStrides;
 	for (uint i = 0; i < _waypoints.size(); ++i) {
 		const RunawayWalkWaypoint &waypoint = _waypoints[i];
 		const Common::Point from = step.position, target = waypoint.position;
-		const float fromScale = i ? _waypoints[i - 1].scale : startScale;
+		const float fromScale = waypoint.fromScale > 0 ? waypoint.fromScale : i ? _waypoints[i - 1].scale : startScale;
 		const bool last = i + 1 == _waypoints.size();
 		step.zone = waypoint.fromZone;
 		const float dx = target.x - from.x, dy = target.y - from.y;
@@ -320,7 +323,7 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, float startScale, b
 		// Native 0x42f3d0 uses the mean perspective height at the endpoints.
 		// The museum demo (0x433930) measures diagonal walks along X.
 		const float distance = direction == 0 || direction == 4 ? ABS(dy) :
-			museum || direction == 2 || direction == 6 ? ABS(dx) : sqrtf(dx * dx + dy * dy);
+			style == kMuseum || direction == 2 || direction == 6 ? ABS(dx) : sqrtf(dx * dx + dy * dy);
 		const float scale = MAX<float>(1.0f / 455, (fromScale + waypoint.scale) / 2);
 		const byte stride = waypoint.stride < 0 ? strides[direction] : waypoint.stride;
 		const float count = stride ? distance / (stride * scale) : 0;
@@ -360,6 +363,13 @@ void RunawayWalkPath::start(byte facing, byte arrivalFacing, float startScale, b
 	if (_steps.empty())
 		_frame = 0;
 	debugC(2, kDebugPath, "Runaway walk queued: %u frames", _steps.size());
+}
+
+void RunawayWalkPath::finish(Common::Point &position, byte &facing) {
+	if (!active())
+		return;
+	_index = _steps.size() - 1;
+	advance(timeToNextFrame(), position, facing);
 }
 
 bool RunawayWalkPath::isSingleStep() const {

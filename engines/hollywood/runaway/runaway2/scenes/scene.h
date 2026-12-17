@@ -176,7 +176,7 @@ enum Flag {
 
 	// Chapter 2
 	kMetColonel, kAskedGina, kVisitedCamp, kReadNotebook, kWroteOrders, kCampEvents,
-	kSawPoles, kQuestionedSoldier, kSawHighway, kVisitedBeach, kSawBeachCar, kSawVisitorCenter, kSawBasement,
+	kSawPoles, kQuestionedSoldier, kSawHighway, kVisitedBeach, kSawBeachCar, kBeachEvents, kSawBasement,
 	kUsedWestHighway, kUsedEastHighway, kLeftBeachByHighway,
 	kMetLokelani, kAolaniDialogue, kAskedSurfers, kAskedAboutKai, kLostAolani, kRetrievedAolani,
 	kAskedAboutMonk, kAskedAboutCharlie, kAskedAboutBrian, kAskedAboutMikhail,
@@ -204,6 +204,10 @@ enum Flag {
 	kTrippedBreakers,
 
 	kFlagCount
+};
+
+enum BeachEvent {
+	kTriedVisitorCenter = 1, kTriedKahuna = 2, kLookedAtKahuna = 4, kLookedAtVisitorCenter = 8, kAskedAboutAlarms = 16
 };
 
 enum Breaker {
