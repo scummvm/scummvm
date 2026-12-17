@@ -51,7 +51,7 @@ private:
 
 class RunawayIdleHead {
 public:
-	enum Layout { kRetail, kMuseum, kTurtleDemo };
+	enum Layout { kRetail, kMuseum, kTurtle };
 	void reset(uint32 now);
 	void pause(uint32 elapsed);
 	void update(uint32 now, bool enabled, Common::RandomSource &random, Layout layout = kRetail);
@@ -71,7 +71,7 @@ public:
 	void start(Direction direction, uint16 hold, uint32 now);
 	void returnToCenter(uint32 now);
 	void pause(uint32 elapsed);
-	void update(uint32 now, Common::RandomSource &random);
+	void update(uint32 now, Common::RandomSource &random, RunawayIdleHead::Layout layout = RunawayIdleHead::kRetail);
 	bool active() const { return _phase != kInactive; }
 	bool blocking() const { return active() && !(_phase == kHolding && _hold == kHold); }
 	byte frame() const { return _frame; }

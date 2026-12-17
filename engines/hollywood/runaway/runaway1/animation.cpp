@@ -170,6 +170,16 @@ void RunawayIdleHead::pause(uint32 elapsed) {
 	_blinkTick += elapsed;
 }
 
+static const byte *headTurnFrames(RunawayIdleHead::Layout layout, bool isVertical) {
+	static const byte horizontal[] = {24, 23, 22, 21, 20, 19, 0, 12, 13, 14, 15, 16, 17};
+	static const byte vertical[] = {38, 37, 36, 35, 34, 33, 0, 26, 27, 28, 29, 30, 31};
+	static const byte turtleHorizontal[] = {22, 21, 20, 19, 18, 17, 0, 10, 11, 12, 13, 14, 15};
+	static const byte turtleVertical[] = {36, 35, 34, 33, 32, 31, 0, 24, 25, 26, 27, 28, 29};
+	if (layout == RunawayIdleHead::kTurtle)
+		return isVertical ? turtleVertical : turtleHorizontal;
+	return isVertical ? vertical : horizontal;
+}
+
 void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &random, Layout layout) {
 	if (!enabled || !_active) {
 		reset(now);
@@ -178,9 +188,7 @@ void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &ran
 	}
 	// Retail 0x434c50 turns every 60 ms; 0x412f60 restores the 150 ms
 	// blink clock after speech. The museum demo uses rand() % 400.
-	static const byte originalFrames[] = {24, 23, 22, 21, 20, 19, 0, 12, 13, 14, 15, 16, 17};
-	static const byte turtleFrames[] = {22, 21, 20, 19, 18, 17, 0, 10, 11, 12, 13, 14, 15};
-	const byte *frames = layout == kTurtleDemo ? turtleFrames : originalFrames;
+	const byte *frames = headTurnFrames(layout, false);
 	const uint blinkInterval = 150;
 	while (now - _turnTick >= 60 || now - _blinkTick >= blinkInterval) {
 		if (now - _turnTick >= 60 && (int32)((_turnTick + 60) - (_blinkTick + blinkInterval)) <= 0) {
@@ -204,7 +212,7 @@ void RunawayIdleHead::update(uint32 now, bool enabled, Common::RandomSource &ran
 				_frame = frames[_step];
 			} else if (_step == _target && random.getRandomNumber(14) == 0) {
 				_blink = true;
-				_frame = frames[_step] + (_step == 6 ? (layout == kTurtleDemo ? 9 : 6) : 1);
+				_frame = frames[_step] + (_step == 6 ? (layout == kTurtle ? 9 : 6) : 1);
 			}
 		}
 	}
@@ -235,12 +243,10 @@ void RunawayHeadMovement::pause(uint32 elapsed) {
 	_blinkTick += elapsed;
 }
 
-void RunawayHeadMovement::update(uint32 now, Common::RandomSource &random) {
+void RunawayHeadMovement::update(uint32 now, Common::RandomSource &random, RunawayIdleHead::Layout layout) {
 	// Retail 0x436d40/0x436e30 use the same 60 ms turn clock as idle heads,
 	// but explicitly hold a direction before returning to the center.
-	static const byte horizontal[] = {24, 23, 22, 21, 20, 19, 0, 12, 13, 14, 15, 16, 17};
-	static const byte vertical[] = {38, 37, 36, 35, 34, 33, 0, 26, 27, 28, 29, 30, 31};
-	const byte *frames = _direction >= kUp ? vertical : horizontal;
+	const byte *frames = headTurnFrames(layout, _direction >= kUp);
 	while (active()) {
 		if (_phase == kHolding) {
 			// The native wait ends when the quarter-second counter exceeds hold.

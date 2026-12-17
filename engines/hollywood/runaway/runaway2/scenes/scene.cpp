@@ -541,6 +541,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_npcDirection = 1;
 	_npcTalking = _endingCloseup = _bodyIdle = false;
 	_idleHead.reset(0);
+	_headMovement = RunawayHeadMovement();
 	_idleBody.reset(0);
 	_animation = _heldAnimation = 0;
 	_hovered = _pendingAction = _selected = 0;
@@ -1251,7 +1252,9 @@ void RunawayEngine::drawBrian() {
 		params.light[2] = 75;
 	}
 	int head = _idleHead.frame() ? _idleHead.frame() : -1;
-	if (_speechIndex >= 0 && !_npcSpeaking && !_walk.active())
+	if (_headMovement.active())
+		head = _headMovement.frame();
+	else if (_speechIndex >= 0 && !_npcSpeaking && !_walk.active())
 		head = _audio.mouth(_system->getMillis() - _speechStart);
 	bool ready;
 	if (_animation == kReachAnimation) {

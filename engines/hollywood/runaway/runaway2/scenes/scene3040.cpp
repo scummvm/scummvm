@@ -280,6 +280,8 @@ void RunawayEngine::talkToMonk(const Topic &topic) {
 			animate(9, 47, 69);
 		if (topic.answer == 4)
 			animate(9, 71, 86);
+		if (_restoredContent && (topic.question == 14 || topic.question == 22 || topic.question == 24 || topic.question == 26))
+			say(80, topic.question + 1);
 		if (topic.question == 16 && !flag(kMetMonk)) {
 			say(80, 10);
 			changeFlag(kMetMonk);

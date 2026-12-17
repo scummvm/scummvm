@@ -326,6 +326,8 @@ void RunawayEngine::beginPirateDialogue() {
 		break;
 	case kOffice:
 		_crossedPirates = _crossingTime = 0;
+		// Only the introductory conversation starts with Brian choosing a pirate name.
+		_askAboutSong = _restoredContent && _page == 0;
 		enableQuestion(20, !flag(kAskedDuties));
 		enableQuestion(21, flag(kAskedDuties));
 		enableQuestion(22, flag(kAskedDuties) && !flag(kSignedCertificate));

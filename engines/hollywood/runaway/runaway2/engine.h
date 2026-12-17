@@ -89,6 +89,7 @@ public:
 	void approach(int x, int y, byte facing);
 	void setPosition(int x, int y, byte facing) { _commands.push({kPosition, facing, x, y}); }
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
+	void moveHead(RunawayHeadMovement::Direction direction, uint16 hold) { _commands.push({kMoveHead, direction, hold}); }
 	void reach(uint action, uint trim);
 	void effect(uint sample, bool waitForEnd = false);
 	void music(uint track, int fadeOut, int fadeIn) { _commands.push({kMusic, track, fadeOut, fadeIn}); }
@@ -113,8 +114,9 @@ public:
 	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
 
 private:
-	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kReach, kEffect, kFootstep, kDelay, kSetFlag,
-		kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound, kMusic, kMoveDoor, kWaitForDoor, kFinish };
+	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kMoveHead, kReach,
+		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
+		kMusic, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff };
 	enum { kCamilleColor = 47, kCaptainColor = 51, kGuardColor = 52 };
 	struct Command {
@@ -541,6 +543,7 @@ private:
 	RunawayAudio _audio;
 	RunawayActor _actor;
 	RunawayIdleHead _idleHead;
+	RunawayHeadMovement _headMovement;
 	RunawayIdleBody _idleBody;
 	bool _bodyIdle = false;
 	uint _coliseumActors[6] = {};
@@ -558,7 +561,7 @@ private:
 	byte _turretFrame = 0;
 	CabinActions _cabinActions = {};
 	byte _treasureName = 0;
-	bool _offerGrog = false;
+	bool _offerGrog = false, _askAboutSong = false;
 	bool _endingCloseup = false;
 	int _outfit = -1;
 	RunawayFont _font;

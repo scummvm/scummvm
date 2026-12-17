@@ -348,7 +348,11 @@ void RunawayEngine::talkToWazowski(const Topic &topic) {
 		case 2: setFlag(kAskedBears); break;
 		case 34: setFlag(kAskedStick); break;
 		case 45: setFlag(kAskedArchibald); break;
-		case 46: setFlag(kAskedLocation); break;
+		case 46:
+			setFlag(kAskedLocation);
+			if (_restoredContent)
+				say(80, 47);
+			break;
 		case 48: setFlag(kAskedMusic); break;
 		case 50: setFlag(kAskedGuitar); break;
 		default: break;

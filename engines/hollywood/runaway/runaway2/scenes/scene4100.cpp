@@ -363,6 +363,12 @@ void RunawayEngine::talkToSaturn(const Topic &topic) {
 		if (!flag(kDivePlan))
 			setFlag(kDivePlan);
 		break;
+	case 45:
+		if (_restoredContent) {
+			say(80, 46);
+			reply(90, 46);
+		}
+		break;
 	case 70: case 75: case 80: case 84: say(80, 71); break;
 	case 72:
 		say(80, 73);

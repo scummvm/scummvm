@@ -124,13 +124,20 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(3130);
 		break;
 	case 313:
-		vm.approach(679, 423, 0);
+		if (!vm.flag(kSawPlasticBottle)) {
+			vm.approach(679, 423, 0);
+			vm.moveHead(RunawayHeadMovement::kDown, 2);
+			vm.changeFlag(kSawPlasticBottle);
+		}
 		vm.say(13);
-		vm.setFlag(kSawPlasticBottle);
 		break;
 	case 314:
-		if (!vm.flag(kSawPlasticBottle))
+		if (!vm.flag(kSawPlasticBottle)) {
+			vm.moveHead(RunawayHeadMovement::kDown, 2);
 			vm.say(13);
+			vm.delay(1000);
+		}
+		vm.sayGlobal(18, vm.randomVariant(3));
 		vm.reach(4, 0);
 		vm.changeFlag(kTookTalc);
 		vm.receive(kTalc, 14, 0);

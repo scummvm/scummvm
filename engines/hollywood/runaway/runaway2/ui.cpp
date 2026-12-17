@@ -245,6 +245,7 @@ void RunawayEngine::cancelDialogue() {
 	case kCabin: question = _page == 30 ? 9 : 22; break;
 	case kPassage: question = 9; break;
 	case kOffice:
+		_askAboutSong = false;
 		if (!_page) {
 			const byte greeting = randomVariant(4);
 			setFlag(kHoundGreeting, greeting);

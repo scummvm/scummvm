@@ -464,9 +464,15 @@ void RunawayEngine::pirateCrossing(const Topic &topic) {
 void RunawayEngine::talkToHound(const Topic &topic) {
 	const uint q = topic.question;
 	say(80, q);
-	if (q == 37)
+	if (q == 37) {
 		reply(90, 37 + flag(kHoundGreeting));
-	else if (_page == 70 && _crossedPirates)
+		if (_askAboutSong) {
+			reply(90, 41);
+			say(80, 41);
+			reply(90, 42);
+			say(80, 42);
+		}
+	} else if (_page == 70 && _crossedPirates)
 		reply(91, 43);
 	else if (topic.answer != 255)
 		reply(90, topic.answer);
@@ -513,7 +519,11 @@ void RunawayEngine::talkToHound(const Topic &topic) {
 			_page = flag(kPassedThirdQuestion) ? 70 : flag(kPassedSecondQuestion) ? 60 : flag(kPassedFirstQuestion) ? 50 : 40;
 			reply(90, _page == 70 ? 34 : _page / 10 + 26);
 			break;
-		case 46: reply(90, 48); break;
+		case 46:
+			if (_restoredContent)
+				reply(90, 47);
+			reply(90, 48);
+			break;
 		case 65: reply(90, 66); break;
 		case 67: case 68: case 69: case 70: say(80, 72); break;
 		case 105: reply(90, 31); setFlag(kPassedFirstQuestion); break;

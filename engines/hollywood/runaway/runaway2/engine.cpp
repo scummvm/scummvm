@@ -543,6 +543,9 @@ void RunawayEngine::nextCommand() {
 			if (cmd.type == kAnimateWithSpeech)
 				break;
 			return;
+		case kMoveHead:
+			_headMovement.start((RunawayHeadMovement::Direction)cmd.value, cmd.x, _roomTime);
+			return;
 		case kReach:
 			_heldAnimation = 0;
 			if (!_actor.loadTurtleReach(_facing, cmd.value)) {
@@ -806,7 +809,10 @@ void RunawayEngine::update(uint32 now) {
 		if (!left)
 			_panDuration = 0;
 	}
-	if (!_walk.active() && !_animation && !_zoomDirection && _speechIndex < 0 && !_dialogue && !_commandDelay)
+	if (_headMovement.active())
+		_headMovement.update(_roomTime, _random, RunawayIdleHead::kTurtle);
+	if (!_walk.active() && !_animation && !_headMovement.blocking() && !_zoomDirection &&
+			_speechIndex < 0 && !_dialogue && !_commandDelay)
 		nextCommand();
 	if (_commands.empty() && _speechIndex < 0 && !_animation)
 		_heldAnimation = 0;
@@ -852,7 +858,7 @@ void RunawayEngine::update(uint32 now) {
 	if (!_done)
 		_audio.update(elapsed);
 	const bool idle = canSaveGameStateCurrently() && !_inventory && canWalkInRoom();
-	_idleHead.update(_roomTime, idle && !_idleBody.active(), _random, RunawayIdleHead::kTurtleDemo);
+	_idleHead.update(_roomTime, idle && !_idleBody.active(), _random, RunawayIdleHead::kTurtle);
 	_bodyIdle = _idleBody.update(_roomTime, idle, _idleHead.centered(), _facing, _actor, _random);
 	const byte hovered = hotspotAt(_mouse);
 	if (hovered != _hovered)
