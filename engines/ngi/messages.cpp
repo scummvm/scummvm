@@ -208,6 +208,14 @@ bool Command::load(MfcArchive &file) {
 
 	_messageNum = file.readUint32LE();
 
+	// Command_load (40A0B0, 199705): the commands that start something do not wait for it
+	if (g_ngi->usesEngine1997()) {
+		if (_cmd >= 3 && _cmd <= 6)
+			_wait = 0;
+		else if (_cmd == 19)
+			_wait = 1;
+	}
+
 	_freeWithQueue = 0;
 
 	if (g_ngi->_gameProjectVersion >= 12) {
@@ -640,12 +648,20 @@ bool MessageQueue::load(MfcArchive &file) {
 
 	int count = file.readUint16LE();
 
-	assert(g_ngi->_gameProjectVersion >= 12);
-
-	_title = file.readPascalString();
+	if (g_ngi->_gameProjectVersion >= 12)
+		_title = file.readPascalString();
 
 	for (int i = 0; i < count; i++) {
-		Command *tmp = file.readClass<Command>();
+		Command *tmp;
+
+		// MessageQueue_load (40A4A0, 199705): the commands follow each other without a class tag
+		if (g_ngi->_gameProjectVersion >= 12) {
+			tmp = file.readClass<Command>();
+		} else {
+			tmp = new Command();
+			tmp->load(file);
+		}
+
 		tmp->_excFlags |= 2;
 		_commands.push_back(tmp);
 	}
@@ -1896,6 +1912,10 @@ void GlobalMessageQueueList::deleteAllById(int dataId) {
 }
 
 void GlobalMessageQueueList::disableQueueById(int id) {
+	// GlobalMessageQueueList_compact (40AC50): the 1997 list never clears the parent ids
+	if (g_ngi->usesEngine1997())
+		return;
+
 	for (Common::Array<MessageQueue *>::iterator s = begin(); s != end(); ++s) {
 		if ((*s)->_parId == id)
 			(*s)->_parId = 0;
