@@ -26,6 +26,7 @@
 #include "common/hash-str.h"
 #include "common/memstream.h"
 #include "common/bufferedstream.h"
+#include "common/compression/deflate.h"
 #include "common/textconsole.h"
 
 #include "ngi/ngiarchive.h"
@@ -81,8 +82,8 @@ NGIArchive::NGIArchive(const Common::Path &filename) : _ngiFile(new Common::File
 
 		debug(5, "file: %s  flags: %x  extVal: %d  pos: %d  size: %d", transCyrillic(header.filename), header.flags, header.extVal, header.pos, header.size);
 
-		if (header.flags & 0x120) {
-			warning("File has flags: %.8x\n", header.flags & 0x120);
+		if (header.flags & 0x20) {
+			warning("File has flags: %.8x\n", header.flags & 0x20);
 		}
 
 		_headers[header.filename].reset(new NgiHeader(header));
@@ -137,8 +138,12 @@ Common::SeekableReadStream *NGIArchive::createReadStreamForMember(const Common::
 	byte *data = (byte *)malloc(hdr->size);
 	assert(data);
 
+	// rsLoad of the 1999 build reads what the file has: the last member of FADE.NL ends one byte early
 	int32 len = _ngiFile->read(data, hdr->size);
-	assert(len == hdr->size);
+	assert(len <= hdr->size);
+
+	if (len < hdr->size)
+		memset(data + len, 0, hdr->size - len);
 
 	if (hdr->flags & kPackedLzss) {
 		// the member holds extVal bytes after the unpacking
@@ -156,6 +161,21 @@ Common::SeekableReadStream *NGIArchive::createReadStreamForMember(const Common::
 		assert(unpacked);
 
 		ngiUnpackLzhuf(data, hdr->size, unpacked, hdr->extVal);
+		free(data);
+
+		return new Common::MemoryReadStream(unpacked, hdr->extVal, DisposeAfterUse::YES);
+	}
+
+	if ((hdr->flags & kPackedMask) == kPackedInflate) {
+		// rsLoad (Ngi32 #82) of the 1999 build: raw deflate without a zlib header
+		byte *unpacked = (byte *)malloc(hdr->extVal);
+		assert(unpacked);
+
+		memset(unpacked, 0, hdr->extVal);
+
+		if (!Common::inflateZlibHeaderless(unpacked, hdr->extVal, data, hdr->size))
+			warning("NGIArchive: cannot inflate %s", hdr->filename);
+
 		free(data);
 
 		return new Common::MemoryReadStream(unpacked, hdr->extVal, DisposeAfterUse::YES);

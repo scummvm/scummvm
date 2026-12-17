@@ -45,7 +45,9 @@ struct NgiHeader {
 /** The bits of the flags of a member that say how it is packed (rsGetPackMethod) */
 enum {
 	kPackedLzss = 0x40,
-	kPackedMethod80 = 0x80
+	kPackedMethod80 = 0x80,
+	kPackedInflate = 0x100,
+	kPackedMask = 0x1E0
 };
 
 /** LZSS (ngiUnpack): the stream of srcSize bytes becomes dstSize bytes */
