@@ -28,12 +28,14 @@
 #ifndef GOB_PREGOB_ONCEUPON_ASSETS_H
 #define GOB_PREGOB_ONCEUPON_ASSETS_H
 
+#include "common/array.h"
 #include "common/ptr.h"
 #include "common/str.h"
 
+#include "gob/cmpfile.h"
+
 namespace Gob {
 
-class GobEngine;
 class ANIFile;
 class DECFile;
 class SoundDesc;
@@ -48,8 +50,8 @@ struct ColorMap {
 	void replace(byte from, byte to);
 };
 
-/** Load artwork owned by each scene. */
-class Assets {
+/** Scenes own their artwork. Live ANI and DEC files share decoded CMP sheets. */
+class Assets : public CMPFileProvider {
 public:
 	typedef Common::SharedPtr<const ANIFile> Animation;
 	typedef Common::SharedPtr<const DECFile> Terrain;
@@ -63,9 +65,20 @@ public:
 	static Image forestEnergyIcons(const Surface &atlas);
 	void drawFramedBackground(Surface &dest, bool ending);
 	static bool loadSample(GobEngine *vm, SoundDesc &sample, const char *name);
+	void invalidate();
 
 private:
+	struct SheetEntry {
+		Common::String name;
+		uint16 width, height;
+		uint8 bpp;
+		Common::WeakPtr<const CMPFile> value;
+	};
+
 	GobEngine *_vm;
+	Common::Array<SheetEntry> _sheets;
+
+	Common::SharedPtr<const CMPFile> acquireSheet(const Common::String &name, uint16 width, uint16 height, uint8 bpp) override;
 };
 
 } // End of namespace OnceUpon

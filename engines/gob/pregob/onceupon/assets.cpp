@@ -79,8 +79,38 @@ bool Assets::loadSample(GobEngine *vm, SoundDesc &sample, const char *name) {
 	return false;
 }
 
+void Assets::invalidate() {
+	_sheets.clear();
+}
+
+Common::SharedPtr<const CMPFile> Assets::acquireSheet(const Common::String &name, uint16 width, uint16 height, uint8 bpp) {
+	// Names resolve within this mounted game. Keep the requested dimensions
+	// because a sheet without an RXY builds its rectangle from them.
+	for (uint i = _sheets.size(); i > 0; --i) {
+		if (_sheets[i - 1].value.expired())
+			_sheets.remove_at(i - 1);
+	}
+	for (uint i = 0; i < _sheets.size(); ++i) {
+		const SheetEntry &entry = _sheets[i];
+		if (entry.width == width && entry.height == height && entry.bpp == bpp && entry.name.equalsIgnoreCase(name))
+			return entry.value.lock();
+	}
+
+	Common::SharedPtr<const CMPFile> sheet(new CMPFile(_vm, name, width, height, bpp));
+	if (!sheet->empty()) {
+		SheetEntry entry;
+		entry.name = name;
+		entry.width = width;
+		entry.height = height;
+		entry.bpp = bpp;
+		entry.value = sheet;
+		_sheets.push_back(entry);
+	}
+	return sheet;
+}
+
 Assets::Animation Assets::animation(const Common::String &name) {
-	return Animation(new ANIFile(_vm, name, 320, 1));
+	return Animation(new ANIFile(_vm, name, 320, 1, this));
 }
 
 Assets::Animation Assets::characterAnimation(byte hair, byte jacket, byte trousers) {
@@ -91,7 +121,7 @@ Assets::Animation Assets::characterAnimation(byte hair, byte jacket, byte trouse
 	colors.replace(12, hair);
 	colors.replace(10, jacket);
 	colors.replace(9, trousers);
-	ANIFile source(_vm, "ba.ani", 320, 1);
+	ANIFile source(_vm, "ba.ani", 320, 1, this);
 	return Animation(source.cloneRecolored(colors.colors));
 }
 
