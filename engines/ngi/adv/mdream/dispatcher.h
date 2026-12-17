@@ -551,6 +551,22 @@ private:
 	void queueToObject(int id, MessageQueue *queue);
 
 	// dispatch_c.cpp: kinds from 1027, the mouse and the menu
+	/** The pose change of the hero: moveToStaticChain(chain), then moveToStatic(target) */
+	void heroToStatic(int chain, int target);
+	void testHitStoneTargets();	// block A of MSG_TEST_HIT
+	void testHitRaven(int parent);	// block B of MSG_TEST_HIT
+	void testHitWolf(int parent);	// block C of MSG_TEST_HIT
+	void wolfTouchesHero();	// block C of MSG_TEST_HIT: the wolf itself moves
+	bool testHitBearStump();	// block D of MSG_TEST_HIT
+	void testHitMushroom(int parent);	// block E of MSG_TEST_HIT
+	void testHitMushroomCaught(int parent, AniObject *basket, AniObject *mushroom);	// block E: the opening
+	void clickBear();	// MSG_CLICK_OBJECT: BEAR
+	void clickMushroom(int parent);	// MSG_CLICK_OBJECT: MUSH1 to MUSH4, MUSHROOM
+	void clickPot();	// MSG_CLICK_OBJECT: POT
+	void clickGoat(int parent);	// MSG_CLICK_OBJECT: the goats
+	void clickHole();	// MSG_CLICK_OBJECT: G_HOLE
+	void clickMushman();	// MSG_CLICK_OBJECT: MUSHMAN
+	void clickHoney();	// MSG_CLICK_OBJECT: HONEY
 	void onBoyFallStump(Message *msg);	// 1034 MSG_BOY_FALL_STUMP
 	void onAddShadow(Message *msg);	// 1035 MSG_ADD_SHADOW
 	void onTestHit(Message *msg);	// 1040 MSG_TEST_HIT
