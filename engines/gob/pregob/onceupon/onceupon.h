@@ -131,6 +131,8 @@ private:
 		kMenuActionNone = 0,
 		kMenuActionAnimals,
 		kMenuActionPlay,
+		kMenuActionSave,
+		kMenuActionLoad,
 		kMenuActionRestart,
 		kMenuActionMainMenu,
 		kMenuActionQuit
@@ -342,7 +344,7 @@ private:
 	void drawMenuDifficulty();
 
 	/** Clear the ingame menu in an animated way. */
-	void clearIngameMenu(const Surface &background);
+	void clearIngameMenu(const ScreenBackup &backup);
 
 	MenuAction doIngameMenu();
 	SectionOutcome sceneMenu(bool *resumePage = nullptr);
