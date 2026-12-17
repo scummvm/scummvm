@@ -53,6 +53,8 @@ class Surface;
 namespace OnceUpon {
 
 class Assets;
+class BossEncounter;
+class CastleEncounter;
 class CharacterCreation;
 class DwellingSearch;
 class Ending;
@@ -105,6 +107,9 @@ private:
 
 	friend class DwellingSearch;
 	friend class Forest;
+	friend class Encounter;
+	friend class CastleEncounter;
+	friend class BossEncounter;
 	friend class StoryText;
 	friend class Ending;
 	friend class HouseChoice;
@@ -336,8 +341,13 @@ private:
 	void beginForest(uint variant);
 	Surface *captureSceneTextBackground(const Surface &source) const;
 	bool drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, bool terminal = false);
-	bool sectionEvilCastle();
-	bool sectionBossFight();
+	struct EncounterSpec {
+		SceneKind kind;
+		int16 exteriorPalette, fightPalette, frameRate, retrySection;
+		const char *text;
+	};
+	static const EncounterSpec &encounterSpec(bool boss);
+	void beginEncounter(bool boss);
 	SectionOutcome playEnding();
 
 	void beginCharacterCreation();

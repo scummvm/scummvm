@@ -342,16 +342,6 @@ void OnceUpon::run() {
 	runStory();
 }
 
-bool OnceUpon::sectionEvilCastle() {
-	warning("OnceUpon::sectionEvilCastle(): TODO");
-	return true;
-}
-
-bool OnceUpon::sectionBossFight() {
-	warning("OnceUpon::sectionBossFight(): TODO");
-	return true;
-}
-
 void OnceUpon::drawScore(uint8 color) {
 	drawScore(*_vm->_draw->_backSurface, _progress.score, color);
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 119, 190, 185, 199);

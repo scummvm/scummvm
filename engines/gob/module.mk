@@ -108,6 +108,7 @@ MODULE_OBJS := \
 	pregob/onceupon/dwelling.o \
 	pregob/onceupon/forest_actor.o \
 	pregob/onceupon/forest.o \
+	pregob/onceupon/encounters.o \
 	minigames/geisha/evilfish.o \
 	minigames/geisha/oko.o \
 	minigames/geisha/meter.o \
