@@ -26,6 +26,8 @@
 
 namespace Tesoro {
 
+const int InteractiveObject::kVerbOrder[kVerbs] = { 0, 1, 3, 4, 5, 2, 6 };
+
 const SpeechTable::Line *InteractiveObject::defaultLine(const char *name) {
 	return _world->phrase(name);
 }
@@ -53,10 +55,9 @@ void InteractiveObject::init(const ObjectRecord &record, int16 roomSortOffset, c
 	_hoverName = phraseAt(world, record, dataStart + 7);
 
 	// The record lists the verb phrases in this order; each goes to its own verb.
-	static const int order[kVerbs] = { 0, 1, 3, 4, 5, 2, 6 };
 	// The original reads six of them; the seventh slot stays empty.
-	for (int i = 0; i < 6; ++i)
-		_verbLine[order[i]] = phraseAt(world, record, dataStart + 0x13 + 12 * i);
+	for (int i = 0; i < kRecordVerbs; ++i)
+		_verbLine[kVerbOrder[i]] = phraseAt(world, record, dataStart + 0x13 + 12 * i);
 	_flags |= kHitter;
 }
 

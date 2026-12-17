@@ -35,7 +35,10 @@ class World;
  */
 class InteractiveObject : public Object, public WalkTarget {
 public:
-	enum { kVerbs = 7 };
+	enum { kVerbs = 7, kRecordVerbs = 6 };
+
+	/** The verb that each of the verb phrases of a level record goes to, in the order of the record. */
+	static const int kVerbOrder[kVerbs];
 
 	/** Built from its level record. */
 	void init(const ObjectRecord &record, int16 roomSortOffset, const Common::Array<AnimPlayer> &levelPlayers, int32 now, World &world, uint16 stateSize = 0, uint dataStart = 0);

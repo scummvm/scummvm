@@ -34,6 +34,11 @@ namespace Tesoro {
 // A spoken line is followed by this long a pause before the script goes on.
 static const uint32 kSpeechPause = 201;
 
+// The colours and the layer of the lines of a dialogue choice.
+static const uint32 kWhite = 0xffff;
+static const uint32 kYellow = 0xffe0;
+static const uint16 kLayer = 5;
+
 ScriptRunner::ScriptRunner(Scripts &scripts, const ScriptLibrary &library) : _scripts(scripts), _library(library) {
 	_runs.resize(library.blockCount());
 	for (uint32 i = 0; i < library.blockCount(); ++i) {
@@ -289,9 +294,6 @@ int ScriptRunner::tick(uint32 blockIndex) {
 }
 
 int DialogueChoiceMenu::run(Scripts &scripts, Display &display, const SpeechTable::Line *const *lines, uint32 count) {
-	static const uint32 kWhite = 0xffff, kYellow = 0xffe0;
-	static const uint16 kLayer = 5;
-
 	scripts.clearLabel();
 	scripts.showCursorAt(scripts.mouseX() + kScreenHalfWidth, kScreenHalfHeight - scripts.mouseY());
 

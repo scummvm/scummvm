@@ -79,9 +79,8 @@ void InventoryItem::init(const ObjectRecord &record, int16 roomSortOffset, const
 	// The level data's first letter of the name is always an I: the items of the interface carry that mark.
 	_hoverName = phraseAt(world, record, 2, true);
 
-	static const int order[kVerbs] = { 0, 1, 3, 4, 5, 2, 6 };
-	for (int i = 0; i < 6; ++i)
-		_verbLine[order[i]] = phraseAt(world, record, 0xe + 12 * i, false);
+	for (int i = 0; i < kRecordVerbs; ++i)
+		_verbLine[kVerbOrder[i]] = phraseAt(world, record, 0xe + 12 * i, false);
 
 	const uint count = record.dataByte(0x62) | (record.dataByte(0x63) << 8);
 	for (uint i = 0; i < count; ++i) {
