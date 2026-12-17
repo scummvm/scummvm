@@ -118,6 +118,7 @@ void cleanupArchives();
 /** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT archives ..."
  * in the log */
 void selfTestArchives();
+void selfTestArchiveMd5();
 
 // dt-graphics.cpp: the pictures of the archives and of the scene, one by one
 void initGraphics();

@@ -23,8 +23,11 @@
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/file.h"
+#include "common/md5.h"
+#include "common/memstream.h"
 
 #include "ngi/ngi.h"
+#include "ngi/ngiarchive.h"
 #include "ngi/debugger/dt-archives-data.h"
 #include "ngi/debugger/dt-internal.h"
 
@@ -694,8 +697,11 @@ void selfTestArchives() {
 		Common::Array<byte> data;
 		const bool ok = index.readMember(i, info._files[f]._name, data);
 
-		debug("DT archives read %s/%s %u bytes of %d: %s", info._name.c_str(), info._files[f]._name.c_str(), data.size(), info._files[f]._size,
-			ok && (int)data.size() == info._files[f]._size ? "ok" : "MISMATCH");
+		// a packed member holds extVal bytes after the unpacking
+		const int32 expected = info._files[f]._flags & kPackedLzss ? info._files[f]._extVal : info._files[f]._size;
+
+		debug("DT archives read %s/%s %u bytes of %d: %s", info._name.c_str(), info._files[f]._name.c_str(), data.size(), expected,
+			ok && (int)data.size() == expected ? "ok" : "MISMATCH");
 		break;
 	}
 
@@ -704,6 +710,37 @@ void selfTestArchives() {
 		if (currentSceneId() >= 0 && index.at(i)._sceneId == currentSceneId())
 			debug("DT archives scene archive %s", index.at(i)._name.c_str());
 	}
+}
+
+// every member read through the archive reader: its size and md5 (a packed one after unpacking)
+void selfTestArchiveMd5() {
+	ArchiveIndex &index = sharedArchiveIndex();
+	uint members = 0;
+	uint failed = 0;
+
+	for (uint i = 0; i < index.size(); i++) {
+		const ArchiveInfo &info = index.at(i);
+
+		for (uint f = 0; f < info._files.size(); f++) {
+			if (info._files[f]._outside || info._files[f]._name.empty())
+				continue;
+
+			Common::Array<byte> data;
+
+			if (!index.readMember(i, info._files[f]._name, data, 0x7fffffff)) {
+				debug("DT md5 %s %s unreadable", info._name.c_str(), info._files[f]._name.c_str());
+				failed++;
+				continue;
+			}
+
+			Common::MemoryReadStream stream(data.data(), data.size());
+
+			debug("DT md5 %s %s %u %s", info._name.c_str(), info._files[f]._name.c_str(), data.size(), Common::computeStreamMD5AsString(stream).c_str());
+			members++;
+		}
+	}
+
+	debug("DT md5 members %u unreadable %u", members, failed);
 }
 
 void cleanupArchives() {

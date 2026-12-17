@@ -79,6 +79,8 @@ void updateSelfTest() {
 
 	if (all || what == "archives")
 		selfTestArchives();
+	if (what == "archivemd5")
+		selfTestArchiveMd5();
 	if (all || what == "graphics")
 		selfTestGraphics();
 	if (all || what == "animations")
