@@ -256,6 +256,7 @@ MODULE_OBJS = \
 	adv/mdream/album_paint.o \
 	adv/mdream/album_puzzle15.o \
 	adv/mdream/album_screen.o \
+	adv/mdream/album_test.o \
 	adv/mdream/ani.o \
 	adv/mdream/cd.o \
 	adv/mdream/dispatch_a.o \

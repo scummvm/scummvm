@@ -298,6 +298,11 @@ private:
 	int _paints[256];
 };
 
+/** The headless test of the four games of the album: they are played by the mouse and solved */
+bool selfTestAlbum();
+
+struct JigsawLinks;
+
 /** AlbumJigsaw (vtable 4471C8): the pieces of the picture are put together */
 class AlbumJigsaw : public AlbumGame {
 public:
@@ -315,6 +320,9 @@ public:
 	void setup() override;
 
 private:
+	/** The test of the album reads the links to put the pieces together */
+	friend struct JigsawLinks;
+
 	/** Two pieces that belong together: the place of the second from the place of the first */
 	struct Link {
 		int _first;

@@ -27,6 +27,7 @@
 #include "ngi/ngi.h"
 #include "ngi/debugger/debugtools.h"
 #include "ngi/debugger/dt-internal.h"
+#include "ngi/adv/mdream/album.h"
 #include "ngi/adv/mdream/dispatcher.h"
 
 namespace NGI {
@@ -102,6 +103,8 @@ void updateSelfTest() {
 		Mdream::selfTestDispatchB();
 	if (what == "dispatch_c")
 		Mdream::selfTestDispatchC();
+	if (what == "album")
+		Mdream::selfTestAlbum();
 
 	debug("DT selftest %s done", what.c_str());
 	g_ngi->quitGame();
