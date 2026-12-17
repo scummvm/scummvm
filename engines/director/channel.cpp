@@ -529,6 +529,16 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 		if (_sprite->_puppet || _sprite->_autoPuppet || (!nextSprite->isQDShape() && partial)) {
 			// Updating scripts, etc. does not require a full re-render
 			_sprite->_scriptId = nextSprite->_scriptId;
+			// In D6+, behaviors are attached to the score sprite span and stay
+			// active even when a sprite property (e.g. its member) is puppeted
+			// or auto-puppeted from Lingo. Keep them in sync with the score,
+			// otherwise the sprite stops responding to mouse events.
+			if (g_director->getVersion() >= 600 && nextSprite->_spriteListIdx) {
+				_sprite->_behaviors = nextSprite->_behaviors;
+				_sprite->_spriteInfo = nextSprite->_spriteInfo;
+				_startFrame = _sprite->_spriteInfo.startFrame;
+				_endFrame = _sprite->_spriteInfo.endFrame;
+			}
 		} else {
 			previousCastId = _sprite->_castId;
 			replaceSprite(nextSprite);
