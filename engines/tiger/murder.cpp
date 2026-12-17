@@ -125,10 +125,11 @@ void MurderGame::playScene(int index) {
 	else
 		return;
 
-	// TODO: when a scene can't be loaded, the original shows UI/TGRWORK.CEL for a moment (not on this CD)
+	// The original doesn't clear the screen: game_drawBackground does nothing without
+	// UI/BACKGRD.CEL (not shipped), so the scene starts over the current screen.
+	// When a scene can't be loaded, it would show UI/TGRWORK.CEL, which isn't shipped either.
 	setGameCursor(kCursorWait);
 	g_system->getAudioCDManager()->stop();
-	_vm->_gfx->clearScreen();
 	_vm->playRtf(Common::Path(name + ".RTF"));
 }
 
