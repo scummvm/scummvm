@@ -73,7 +73,7 @@ const DwellingSearch::Hotspot DwellingSearch::kCastle[11] = {
 	{19, 154, 124, 220, 173, false, false}
 };
 
-OnceUpon::DwellingHotspots::DwellingHotspots() : cabinMirrored(false), castleMirrored(false) {
+OnceUpon::DwellingHotspots::DwellingHotspots() {
 	for (uint i = 0; i < ARRAYSIZE(cabin); ++i)
 		cabin[i] = -1;
 	for (uint i = 0; i < ARRAYSIZE(castle); ++i)
@@ -81,19 +81,9 @@ OnceUpon::DwellingHotspots::DwellingHotspots() : cabinMirrored(false), castleMir
 	cabin[0] = castle[2] = 0;
 }
 
-void OnceUpon::DwellingHotspots::enter(bool inCabin, bool mirror) {
-	// Abracadabra reverses the chosen layout before every movie, including
-	// abandoned visits. Reflect the click instead of rewriting fixed bounds.
-	if (mirror) {
-		bool &mirrored = inCabin ? cabinMirrored : castleMirrored;
-		mirrored = !mirrored;
-	}
-}
-
 DwellingSearch::DwellingSearch(OnceUpon &game, bool cabin, GCTFile &text) : _vm(game._vm),
 	_assets(*game._assets), _game(game), _hotspots(cabin ? kCabin : kCastle),
 	_frames(cabin ? game._dwellingHotspots.cabin : game._dwellingHotspots.castle),
-	_mirrored(cabin ? game._dwellingHotspots.cabinMirrored : game._dwellingHotspots.castleMirrored),
 	_ani(nullptr), _background(nullptr), _text(&text),
 	_textItem(0), _captionStart(0) {
 	_state.inCabin = cabin;
@@ -163,7 +153,10 @@ DwellingSearch::Event DwellingSearch::advance(bool down, bool activation) {
 	_state.pressed = down;
 	if (!activate)
 		return kNone;
-	const int16 x = _mirrored ? 320 - _state.x : _state.x;
+
+	// Abracadabra's art stays mirrored. The original flips the hotspots
+	// on each entry, misaligning them on every other visit.
+	const int16 x = _vm->getGameType() == kGameTypeAbracadabra ? 320 - _state.x : _state.x;
 	for (uint i = 0; i < hotspotCount(); ++i) {
 		const Hotspot &spot = _hotspots[i];
 		if (_frames[i] != -1 || x <= spot.left || x >= spot.right ||

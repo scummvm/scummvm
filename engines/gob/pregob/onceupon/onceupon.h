@@ -184,12 +184,10 @@ private:
 
 	bool _quit; ///< Did the user request a normal game quit?
 
-	/** Each dwelling keeps its animation frames and orientation between visits. */
+	/** Each dwelling keeps its animation frames between visits. */
 	struct DwellingHotspots {
 		int16 cabin[13], castle[11];
-		bool cabinMirrored, castleMirrored;
 		DwellingHotspots();
-		void enter(bool inCabin, bool mirror);
 	};
 
 	Common::ScopedPtr<Assets> _assets;
