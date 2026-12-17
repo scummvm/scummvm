@@ -343,6 +343,11 @@ class AniObject : public VisibleObject {
 	/** 1: the end of a movement releases the queue that waited for it */
 	int _queueReleaseMode;
 	int _initialCounter;
+	/** AniObject +124 to +136 (199705): the object walks by the step up to the limit */
+	int _stepLimitX = 0;
+	int _stepLimitY = 0;
+	int _stepX = 0;
+	int _stepY = 0;
 	void (*_callback1)(int, Common::Point *point, int, int);
 	void (*_callback2)(int *);
 	/** list items are owned */
