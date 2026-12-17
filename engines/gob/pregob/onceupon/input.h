@@ -35,7 +35,7 @@ namespace Gob {
 namespace OnceUpon {
 
 enum InputContext { kPointerInput, kForestInput, kTextInput };
-
+const Common::CustomEventType kSkipLevel = 1;
 
 Common::KeymapArray createKeymaps();
 
@@ -52,6 +52,8 @@ public:
 	void releaseActions();
 	bool notifyEvent(const Common::Event &event) override;
 	uint32 heldKeys() const;
+	bool takeSkipLevel();
+	void clearForestInput();
 	uint8 confirmationKeys() const { return _confirmation; }
 
 private:
@@ -67,6 +69,7 @@ private:
 	uint8 _confirmation;
 	bool _registered;
 	InputContext _context;
+	bool _skipLevel;
 	void applyContext();
 	bool mappedControlsActive() const;
 };

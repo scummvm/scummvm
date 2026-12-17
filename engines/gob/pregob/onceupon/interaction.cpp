@@ -186,6 +186,7 @@ void OnceUpon::publishPreparedPage() {
 void OnceUpon::pollFreshInput() {
 	_page.clearPress();
 	_activations.clear();
+	_keyboard.clearForestInput();
 	_freshInput = true;
 	if (!_pendingRestore) {
 		_vm->_util->processInput();
