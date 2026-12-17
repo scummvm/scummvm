@@ -1358,22 +1358,200 @@ void Dispatcher::onLongTimeStick(Message *msg) {
 
 // MSG_DEFAULT (427B39) 6552-6674
 void Dispatcher::onDefault(Message *msg) {
-	warning("STUB/untested: Dispatcher::onDefault (kind %d) not ported", msg->_cmd);
+	if (msg->_parentId != 54) {
+		if (msg->_parentId == 163) {
+			AniObject *bear = objectById(163);
+
+			if (bear && bear != _hero && !(bear->_flags & 1)) {
+				const int staticsId = staticsIdOf(bear);
+
+				if (staticsId == 165)
+					_env->aniStartMovement(bear, 164, 0, -1, -1);
+				else if (staticsId == 297)
+					_env->aniStartMovement(bear, 168, 0, -1, -1);
+			}
+		}
+
+		return;
+	}
+
+	AniObject *stump = objectById(54);
+
+	if (!stump)
+		return;
+
+	if (!msg->_z || !(_env->crtRand() % 2) || ((stump->_flags & 1) && stump->currMovement() && stump->currMovement()->_id != 575)) {
+		if (msg->_z || (stump->_flags & 1))
+			return;
+
+		MessageQueue *queue;
+		const int pick = _env->crtRand() % 3;
+
+		if (pick == 0)
+			queue = copyQueue(594);
+		else if (pick == 1)
+			queue = copyQueue(595);
+		else
+			queue = copyQueue(596);
+
+		_env->aniSetMessageQueue(stump, queue);
+		return;
+	}
+
+	_env->aniSetMessageQueue(stump, nullptr);
+
+	while (stump->_flags & 1)
+		_env->aniUpdate(stump);
+
+	if (_hero && _hero->currMovement()) {
+		const int moveId = _hero->currMovement()->_id;
+
+		if (moveId == 72 || moveId == 425)
+			return;
+	}
+
+	if (_env->crtRand() % 2)
+		_env->aniSetMessageQueue(stump, copyQueue(528));
+	else
+		sendOwned(new Message(54, 1009, 0, 0, 1, 1, 0, 0, 0));
 }
 
 // MSG_LEFT (427E8C) 6675-6750
 void Dispatcher::onLeft(Message *msg) {
-	warning("STUB/untested: Dispatcher::onLeft (kind %d) not ported", msg->_cmd);
+	AniObject *hero = _hero;
+
+	if (!hero)
+		return;
+
+	if (_walkLeftAllowed || hero->_id == 163) {
+		if (msg->_parentId == 2) {
+			const Common::Rect view = viewport();
+			const int heroX = hero->pivotX();
+			const int heroY = hero->pivotY();
+
+			if (_heroStateId == 71)
+				_click = Common::Point(heroX + _ptm50_20.x - view.left, heroY + _ptm50_20.y - view.top);
+			else
+				_click = Common::Point(heroX + _ptm130_20.x - view.left, heroY + _ptm130_20.y - view.top);
+
+			if (_heroStateId == 276 && _keyReleased && _inputEnabled && _walkLeftAllowed)
+				_env->aniMoveToStaticChain(hero, (hero->_flags & 8) ? 16660 : 276);
+
+			sendOwned(new Message(0, 1003, _click.x, _click.y, 1, 1, 0, 0, 0));
+		}
+	} else if (_chapter == 188 && !(hero->_flags & 1)) {
+		const int staticsId = staticsIdOf(hero);
+
+		if (staticsId > 16866) {
+			if (staticsId == 16893)
+				_env->aniStartMovement(hero, 560, 0, 0, 0);
+			else if (staticsId == 16896)
+				_env->aniStartMovement(hero, 563, 0, 0, 0);
+			else if (staticsId == 16899)
+				_env->aniStartMovement(hero, 565, 0, 0, 0);
+		} else if (staticsId == 16866) {
+			_env->aniStartMovement(hero, 487, 0, 0, 0);
+		} else if (staticsId == 16395) {
+			_env->aniMoveToStatic(hero, 11);
+		}
+	}
+
+	_keyReleased = 0;
 }
 
 // MSG_RIGHT (4280CB) 6751-6843
 void Dispatcher::onRight(Message *msg) {
-	warning("STUB/untested: Dispatcher::onRight (kind %d) not ported", msg->_cmd);
+	AniObject *hero = _hero;
+
+	if (!hero)
+		return;
+
+	if (!_walkRightAllowed) {
+		if (_chapter == 188 && !(hero->_flags & 1)) {
+			const int staticsId = staticsIdOf(hero);
+
+			if (staticsId > 482) {
+				if (staticsId == 509)
+					_env->aniStartMovement(hero, 559, 0, 0, 0);
+				else if (staticsId == 512)
+					_env->aniStartMovement(hero, 562, 0, 0, 0);
+				else if (staticsId == 515)
+					_env->aniStartMovement(hero, 564, 0, 0, 0);
+			} else if (staticsId == 482) {
+				_env->aniStartMovement(hero, 486, 0, 0, 0);
+			} else if (staticsId == 11) {
+				_env->aniStartMovement(hero, 20, 0, 0, 0);
+			}
+		}
+
+		_keyReleased = 0;
+		return;
+	}
+
+	if (msg->_parentId != 2) {
+		_keyReleased = 0;
+		return;
+	}
+
+	const Common::Rect view = viewport();
+	const int heroX = hero->pivotX();
+	const int heroY = hero->pivotY();
+
+	if (_heroStateId == 71) {
+		_click = Common::Point(heroX + _pt50_20.x - view.left, heroY + _pt50_20.y - view.top);
+	} else if (hero->_id == 2) {
+		_click = Common::Point(heroX + _pt130_20.x - view.left, heroY + _pt130_20.y - view.top);
+	} else if (hero->_id == 163) {
+		_click = Common::Point(heroX + _pt260_20.x - view.left, heroY + _pt260_20.y - view.top);
+	}
+
+	if (_heroStateId == 276 && _keyReleased && _inputEnabled && _walkRightAllowed)
+		_env->aniMoveToStaticChain(hero, (hero->_flags & 8) ? 16660 : 276);
+
+	sendOwned(new Message(0, 1003, _click.x, _click.y, 1, 1, 0, 0, 0));
+	_keyReleased = 0;
 }
 
 // MSG_LEFT_END, MSG_RIGHT_END (42833E) 6844-6920
 void Dispatcher::onLeftEnd(Message *msg) {
-	warning("STUB/untested: Dispatcher::onLeftEnd (kind %d) not ported", msg->_cmd);
+	AniObject *hero = _hero;
+
+	if (!hero)
+		return;
+
+	_keyReleased = 1;
+
+	if (msg->_parentId != 2 || !_inputEnabled)
+		return;
+
+	Movement *move = hero->currMovement();
+
+	if (!move)
+		return;
+
+	static const uint16 kKeepMovements[] = {
+		66, 70, 73, 74, 69, 72, 127, 129, 130, 131, 424, 425, 481, 483, 484, 485, 508, 510, 517, 518,
+		511, 513, 519, 520, 514, 516, 521, 522, 119, 187, 314
+	};
+	bool keep = false;
+
+	for (uint i = 0; i < ARRAYSIZE(kKeepMovements); i++)
+		keep |= (uint16)move->_id == kKeepMovements[i];
+
+	if (!keep)
+		_env->aniGotoMovementEnd(hero);
+
+	if (_heroStateId == 276) {
+		_env->aniSetMessageQueue(hero, copyQueue((hero->_flags & 8) ? 446 : 445));
+		return;
+	}
+
+	int state = _heroStateId;
+
+	if (hero->_flags & 8)
+		state ^= 0x4000;
+
+	_env->aniMoveToStatic(hero, (uint16)state);
 }
 
 } // End of namespace Mdream
