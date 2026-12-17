@@ -23,6 +23,7 @@
 #define NGI_NGIARCHIVE_H
 
 #include "common/archive.h"
+#include "common/array.h"
 
 namespace Common {
 class File;
@@ -39,6 +40,18 @@ struct NgiHeader {
 	int32 size;
 	char  filename[NGI_FILENAME_MAX];
 };
+
+/** The bits of the flags of a member that say how it is packed (rsGetPackMethod) */
+enum {
+	kPackedLzss = 0x40,
+	kPackedMethod80 = 0x80
+};
+
+/** LZSS (ngiUnpack): the stream of srcSize bytes becomes dstSize bytes */
+void ngiUnpackLzss(const byte *src, uint32 srcSize, byte *dst, uint32 dstSize);
+
+/** The pack method 0x80 (ngiUnpackMethod80 does not decode it yet: false, nothing in dst) */
+bool ngiUnpackMethod80(const byte *src, uint32 srcSize, uint32 dstSize, Common::Array<byte> &dst);
 
 typedef Common::HashMap<Common::Path, Common::ScopedPtr<NgiHeader>, Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> NgiHeadersMap;
 

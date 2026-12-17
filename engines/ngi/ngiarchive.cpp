@@ -80,8 +80,8 @@ NGIArchive::NGIArchive(const Common::Path &filename) : _ngiFile(new Common::File
 
 		debug(5, "file: %s  flags: %x  extVal: %d  pos: %d  size: %d", transCyrillic(header.filename), header.flags, header.extVal, header.pos, header.size);
 
-		if (header.flags & 0x1e0) {
-			warning("File has flags: %.8x\n", header.flags & 0x1e0);
+		if (header.flags & 0x120) {
+			warning("File has flags: %.8x\n", header.flags & 0x120);
 		}
 
 		_headers[header.filename].reset(new NgiHeader(header));
@@ -139,7 +139,95 @@ Common::SeekableReadStream *NGIArchive::createReadStreamForMember(const Common::
 	int32 len = _ngiFile->read(data, hdr->size);
 	assert(len == hdr->size);
 
+	if (hdr->flags & kPackedLzss) {
+		// the member holds extVal bytes after the unpacking
+		byte *unpacked = (byte *)malloc(hdr->extVal);
+		assert(unpacked);
+
+		ngiUnpackLzss(data, hdr->size, unpacked, hdr->extVal);
+		free(data);
+
+		return new Common::MemoryReadStream(unpacked, hdr->extVal, DisposeAfterUse::YES);
+	}
+
+	if (hdr->flags & kPackedMethod80) {
+		Common::Array<byte> unpacked;
+
+		if (!ngiUnpackMethod80(data, hdr->size, hdr->extVal, unpacked)) {
+			free(data);
+			return nullptr;
+		}
+
+		free(data);
+
+		byte *copy = (byte *)malloc(unpacked.size());
+		assert(copy);
+		memcpy(copy, unpacked.data(), unpacked.size());
+
+		return new Common::MemoryReadStream(copy, unpacked.size(), DisposeAfterUse::YES);
+	}
+
 	return new Common::MemoryReadStream(data, hdr->size, DisposeAfterUse::YES);
+}
+
+// ngiUnpack (Ngi32 #51): LZSS with a ring of 4096 bytes filled with spaces, written from 4078
+void ngiUnpackLzss(const byte *src, uint32 srcSize, byte *dst, uint32 dstSize) {
+	byte ring[4096];
+
+	memset(ring, 0x20, sizeof(ring));
+
+	uint32 ringPos = 4096 - 18;
+	uint32 in = 0;
+	uint32 out = 0;
+	uint32 control = 0;
+
+	while (in < srcSize && out < dstSize) {
+		control >>= 1;
+
+		if (!(control & 0x100)) {
+			control = src[in++] | 0xff00;
+
+			if (in >= srcSize)
+				break;
+		}
+
+		if (control & 1) {
+			const byte value = src[in++];
+
+			dst[out++] = value;
+			ring[ringPos] = value;
+			ringPos = (ringPos + 1) & 0xfff;
+		} else {
+			if (in + 1 >= srcSize)
+				break;
+
+			const uint32 from = src[in] | ((src[in + 1] & 0xf0) << 4);
+			const uint32 length = (src[in + 1] & 0x0f) + 3;
+
+			in += 2;
+
+			for (uint32 i = 0; i < length && out < dstSize; i++) {
+				const byte value = ring[(from + i) & 0xfff];
+
+				dst[out++] = value;
+				ring[ringPos] = value;
+				ringPos = (ringPos + 1) & 0xfff;
+			}
+		}
+	}
+
+	// what the stream does not reach stays 0
+	if (out < dstSize)
+		memset(dst + out, 0, dstSize - out);
+}
+
+// rsLoadPacked (Ngi32 #99), pack method 0x80 (BEAR19Z.MV, FADE.NL): the coding is not known
+bool ngiUnpackMethod80(const byte *src, uint32 srcSize, uint32 dstSize, Common::Array<byte> &dst) {
+	warning("STUB/untested: ngiUnpackMethod80: the pack method 0x80 is not decoded (%u bytes stored, %u unpacked)", srcSize, dstSize);
+
+	dst.clear();
+
+	return false;
 }
 
 NGIArchive *makeNGIArchive(const Common::Path &name) {
