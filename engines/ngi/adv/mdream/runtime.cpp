@@ -27,6 +27,7 @@
 #include "ngi/ngi.h"
 #include "ngi/sound.h"
 
+#include "ngi/adv/mdream/album.h"
 #include "ngi/adv/mdream/dispatch_if.h"
 #include "ngi/adv/mdream/env.h"
 #include "ngi/adv/mdream/mdream.h"
@@ -726,6 +727,8 @@ void Runtime::updateFrame() {
 		_dispatcher._menuDialog->draw();
 
 	_vm->presentRect(0, 0, kScreenWidth, kScreenHeight);
+	albumPlanTick();
+	goatPlanTick();
 
 	if ((_frameCounter % 2) && _vm->_currentScene->_sceneId == kForestScene)
 		return;

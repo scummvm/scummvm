@@ -261,6 +261,8 @@ public:
 	bool clickStick();
 	/** game_onClick (41D160) */
 	bool onClick(const Common::Point &pos);
+	/** The debug channel shows where the goats can be clicked */
+	void goatPlanTick();
 	/** mushroom_findNeighbour (41B470) */
 	AniObject *findNeighbourMushroom(int dir);
 	/** stone_startFall (41C010) */

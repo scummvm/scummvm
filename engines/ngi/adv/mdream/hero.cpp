@@ -19,6 +19,9 @@
  *
  */
 
+#include "common/debug.h"
+#include "common/system.h"
+
 #include "ngi/ngi.h"
 #include "ngi/adv/mdream/dispatch_if.h"
 #include "ngi/adv/mdream/mdream.h"
@@ -328,6 +331,42 @@ bool Runtime::clickStick() {
 	d._stickWalkStarted = 1;
 
 	return true;
+}
+
+// the debug channel shows where a goat can be clicked: the headless runs use it
+void Runtime::goatPlanTick() {
+	if (!_dispatcher._goatsClickable || !debugChannelSet(3, kDebugEvents) || _frameCounter % 6)
+		return;
+
+	static const int kGoats[7] = { 340, 356, 353, 357, 358, 359, 360 };
+	NGI::Scene *scene = _vm->_currentScene;
+
+	for (uint i = 0; i < ARRAYSIZE(kGoats); i++) {
+		AniObject *ani = sceneAniObject(scene, kGoats[i]);
+
+		if (!ani || !(ani->_flags & 4))
+			continue;
+
+		int sumX = 0;
+		int sumY = 0;
+		int hits = 0;
+
+		for (int y = 0; y < kScreenHeight; y += 6) {
+			for (int x = 0; x < kScreenWidth; x += 6) {
+				int16 color;
+
+				if (aniPixelAtPos(ani, x, y, &color)) {
+					sumX += x;
+					sumY += y;
+					hits++;
+				}
+			}
+		}
+
+		if (hits > 8)
+			debug("GOAT at %u: %d %d %d", g_system->getMillis(), kGoats[i], sumX / hits, sumY / hits);
+	}
+
 }
 
 // game_onClick (41D160): a click goes to the object under it, to the scene picture or to a spot

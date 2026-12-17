@@ -20,6 +20,7 @@
  */
 
 
+#include "common/debug.h"
 #include "common/hashmap.h"
 #include "common/system.h"
 
@@ -520,6 +521,112 @@ void testJigsaw() {
 	pump(5);
 }
 
+
+enum {
+	kPlanPuzzle15 = 1,
+	kPlanPaint = 2,
+	kPlanJigsaw = 3
+};
+
+AlbumOverlay *g_planOverlay = nullptr;
+int g_planGame = 0;
+int g_planFrames = 0;
+
+void planJigsaw(AlbumJigsaw *game) {
+	int x[9];
+	int y[9];
+
+	for (int i = 0; i < 9; i++) {
+		AlbumPiece *piece = pieceByIndex(game, i);
+
+		x[i] = piece ? static_cast<int>(piece->_x) : 0;
+		y[i] = piece ? static_cast<int>(piece->_y) : 0;
+	}
+
+	Common::Point from;
+	AlbumPiece *corner = pieceByIndex(game, 0);
+
+	if (corner && hitPoint(corner, &from)) {
+		debug("PLAN drag %d %d %d %d", from.x, from.y, from.x - x[0] + 250, from.y - y[0] + 30);
+		x[0] = 250;
+		y[0] = 30;
+	}
+
+	for (int number = 1; number < 9; number++) {
+		int firstPiece = 0;
+		int linkX = 0;
+		int linkY = 0;
+		AlbumPiece *piece = pieceByIndex(game, number);
+
+		if (!piece || !JigsawLinks::find(game, number, &firstPiece, &linkX, &linkY) || !hitPoint(piece, &from))
+			continue;
+
+		const int targetX = x[firstPiece] + linkX;
+		const int targetY = y[firstPiece] + linkY;
+
+		debug("PLAN drag %d %d %d %d", from.x, from.y, from.x + targetX - x[number], from.y + targetY - y[number]);
+		x[number] = targetX;
+		y[number] = targetY;
+	}
+}
+
+void planPuzzle15(AlbumGame *game) {
+	if (game->_pieces.size() != 8)
+		return;
+
+	const int width = game->_pieces[0]->_dib._width;
+	const int height = game->_pieces[0]->_dib._height;
+	int minX = 10000;
+	int minY = 10000;
+
+	for (uint i = 0; i < game->_pieces.size(); i++) {
+		minX = MIN(minX, game->_pieces[i]->_homeX);
+		minY = MIN(minY, game->_pieces[i]->_homeY);
+	}
+
+	int board[9];
+
+	for (int i = 0; i < 9; i++)
+		board[i] = 8;
+
+	for (uint i = 0; i < game->_pieces.size(); i++) {
+		const int column = (static_cast<int>(game->_pieces[i]->_x) - minX) / width;
+		const int row = (static_cast<int>(game->_pieces[i]->_y) - minY) / height;
+		const int home = ((game->_pieces[i]->_homeY - minY) / height) * kSide + (game->_pieces[i]->_homeX - minX) / width;
+
+		if (column >= 0 && column < kSide && row >= 0 && row < kSide)
+			board[row * kSide + column] = home;
+	}
+
+	Common::Array<int> moves;
+
+	if (!solveBoard(board, &moves))
+		return;
+
+	for (uint m = 0; m < moves.size(); m++)
+		debug("PLAN click %d %d", minX + (moves[m] % kSide) * width + width / 2, minY + (moves[m] / kSide) * height + height / 2);
+}
+
+void planPaint(AlbumGame *game) {
+	const Common::Point spots[4] = { Common::Point(380, 160), Common::Point(430, 200), Common::Point(400, 250), Common::Point(350, 220) };
+	int used = 0;
+
+	for (uint i = 1; i < game->_pieces.size() && used < 3; i++) {
+		AlbumPiece *swatch = game->_pieces[i];
+		Common::Point from;
+
+		if (static_cast<int>(swatch->_y) < 0 || static_cast<int>(swatch->_y) > 380 || !hitPoint(swatch, &from))
+			continue;
+
+		debug("PLAN click %d %d", from.x, from.y);
+
+		for (int s = 0; s < 4; s++)
+			debug("PLAN click %d %d", spots[s].x + used * 12, spots[s].y);
+
+		used++;
+	}
+}
+
 } // End of anonymous namespace
 
 bool selfTestAlbum() {
@@ -541,6 +648,41 @@ bool selfTestAlbum() {
 	debug("DT album: %d shots, %d failures", g_shots, g_failures);
 
 	return g_failures == 0;
+}
+
+// the debug channel shows the mouse moves that solve the game that was started
+void albumPlanStart(AlbumOverlay *overlay, int game) {
+	if (!debugChannelSet(3, kDebugEvents))
+		return;
+
+	debug("PLANGAME %d task %d", game, static_cast<AlbumScreen *>(overlay)->_taskId);
+	g_planOverlay = overlay;
+	g_planGame = game;
+	g_planFrames = 0;
+}
+
+void albumPlanTick() {
+	if (!g_planOverlay)
+		return;
+
+	if (rt()->dispatcher()._overlayObject != g_planOverlay) {
+		g_planOverlay = nullptr;
+		return;
+	}
+
+	if (++g_planFrames != 60)
+		return;
+
+	AlbumGame *game = static_cast<AlbumGame *>(g_planOverlay);
+
+	g_planOverlay = nullptr;
+
+	if (g_planGame == kPlanJigsaw)
+		planJigsaw(static_cast<AlbumJigsaw *>(game));
+	else if (g_planGame == kPlanPuzzle15)
+		planPuzzle15(game);
+	else if (g_planGame == kPlanPaint)
+		planPaint(game);
 }
 
 } // End of namespace Mdream

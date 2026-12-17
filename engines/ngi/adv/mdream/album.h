@@ -300,6 +300,9 @@ private:
 
 /** The headless test of the four games of the album: they are played by the mouse and solved */
 bool selfTestAlbum();
+/** The debug channel gets the moves that solve the game (1 sliding, 2 painting, 3 jigsaw) */
+void albumPlanStart(AlbumOverlay *overlay, int game);
+void albumPlanTick();
 
 struct JigsawLinks;
 

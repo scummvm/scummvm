@@ -335,15 +335,27 @@ AlbumOverlay *RuntimeEnv::createAlbumOrder(int index, int picture) {
 }
 
 AlbumOverlay *RuntimeEnv::createAlbumPuzzle15(int piece, int size) {
-	return NGI::Mdream::createAlbumPuzzle15(&_runtime->dispatcher(), piece, size);
+	AlbumOverlay *overlay = NGI::Mdream::createAlbumPuzzle15(&_runtime->dispatcher(), piece, size);
+
+	albumPlanStart(overlay, 1);
+
+	return overlay;
 }
 
 AlbumOverlay *RuntimeEnv::createAlbumPaint(int piece) {
-	return NGI::Mdream::createAlbumPaint(&_runtime->dispatcher(), piece);
+	AlbumOverlay *overlay = NGI::Mdream::createAlbumPaint(&_runtime->dispatcher(), piece);
+
+	albumPlanStart(overlay, 2);
+
+	return overlay;
 }
 
 AlbumOverlay *RuntimeEnv::createAlbumJigsaw(int piece) {
-	return NGI::Mdream::createAlbumJigsaw(&_runtime->dispatcher(), piece);
+	AlbumOverlay *overlay = NGI::Mdream::createAlbumJigsaw(&_runtime->dispatcher(), piece);
+
+	albumPlanStart(overlay, 3);
+
+	return overlay;
 }
 
 // the bit of the game in the solved mask (+4 of the album object)
