@@ -26,21 +26,30 @@
 #ifndef GOB_PREGOB_ONCEUPON_INPUT_H
 #define GOB_PREGOB_ONCEUPON_INPUT_H
 
+#include "backends/keymapper/keymap.h"
+
 #include "common/events.h"
 
 namespace Gob {
 
 namespace OnceUpon {
 
-/** Physical keyboard state for Abracadabra and Baba Yaga. */
+enum InputContext { kPointerInput, kForestInput, kTextInput };
+
+
+Common::KeymapArray createKeymaps();
+
+/** Held controls and literal text input for Abracadabra and Baba Yaga. */
 class KeyboardInput : public Common::EventObserver {
 public:
 	KeyboardInput();
 	~KeyboardInput() override;
 	void begin();
+	void end();
+	void setContext(InputContext context);
 	static void clampActionPointer(int16 &x, int16 &y);
 	static void moveActionPointer(int16 &x, int16 &y, uint32 heldKeys);
-	void end();
+	void releaseActions();
 	bool notifyEvent(const Common::Event &event) override;
 	uint32 heldKeys() const;
 	uint8 confirmationKeys() const { return _confirmation; }
@@ -49,12 +58,17 @@ private:
 	struct Binding {
 		Common::KeyCode key;
 		uint32 mask;
+		bool control;
 	};
-	enum { kBindingCount = 26 };
+	enum { kBindingCount = 27 };
 	static const Binding kBindings[kBindingCount];
 	bool _pressed[kBindingCount];
+	uint _mapped[kBindingCount];
 	uint8 _confirmation;
 	bool _registered;
+	InputContext _context;
+	void applyContext();
+	bool mappedControlsActive() const;
 };
 
 } // End of namespace OnceUpon

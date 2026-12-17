@@ -43,6 +43,7 @@ void OnceUpon::discardCharacters() {
 
 void OnceUpon::beginMenuInput() {
 	_page.clearPress();
+	_keyboard.setContext(kPointerInput);
 #ifdef USE_TTS
 	cancelNarration();
 #endif
@@ -65,6 +66,7 @@ void OnceUpon::endMenuInput() {
 	cancelNarration();
 #endif
 	_menuInputActive = false;
+	_keyboard.setContext(_sceneKind == kSceneForest ? kForestInput : kPointerInput);
 	_menuEscapePending = 0;
 	pollFreshInput();
 }
@@ -197,6 +199,7 @@ void OnceUpon::pauseChanged(bool paused, uint32) {
 		return;
 	_paused = paused;
 	_page.clearPress();
+	_keyboard.releaseActions();
 	if (paused) {
 		pauseGameplay();
 #ifdef USE_TTS

@@ -409,6 +409,8 @@ bool CharacterCreation::acceptsKeyRepeat(const Common::KeyState &key) const {
 }
 
 Section::Outcome CharacterCreation::step() {
+	// Names and localized Yes/No answers use literal keys, including repeats.
+	_game._keyboard.setContext(_progress >= kNameReveal && _progress <= kConfirmName ? kTextInput : kPointerInput);
 	const bool revealing = _progress == CharacterCreation::kNameReveal;
 	const bool firstNameInput = _awaitNameRelease;
 	OnceUpon::SceneInput input = _game.readSceneInput(OnceUpon::kNameConfirmation | (firstNameInput ? OnceUpon::kWaitNameMouseRelease : 0) |
@@ -486,6 +488,7 @@ Section::Outcome CharacterCreation::step() {
 			if (_game._pendingRestore)
 				return kSectionRestore;
 			prepareName();
+			_game._keyboard.setContext(kTextInput);
 			return stepNameReveal();
 		}
 		_frame->blit(*_background);
