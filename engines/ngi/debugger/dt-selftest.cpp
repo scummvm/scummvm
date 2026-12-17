@@ -27,6 +27,7 @@
 #include "ngi/ngi.h"
 #include "ngi/debugger/debugtools.h"
 #include "ngi/debugger/dt-internal.h"
+#include "ngi/adv/mdream/dispatcher.h"
 
 namespace NGI {
 namespace DT {
@@ -93,6 +94,8 @@ void updateSelfTest() {
 		selfTestLostpilots();
 	if (all || what == "engine2005")
 		selfTestEngine2005();
+	if (what == "dispatch")
+		Mdream::selfTestDispatch();
 
 	debug("DT selftest %s done", what.c_str());
 	g_ngi->quitGame();
