@@ -527,6 +527,11 @@ private:
 	void onRight(Message *msg);	// 1019 MSG_RIGHT
 	void onLeftEnd(Message *msg);	// 1020 1021 MSG_LEFT_END
 
+	// helpers of dispatch_b.cpp
+	void startGameWolf();
+	/** The animation object of the id takes the queue (a missing object drops it) */
+	void queueToObject(int id, MessageQueue *queue);
+
 	// dispatch_c.cpp: kinds from 1027, the mouse and the menu
 	void onBoyFallStump(Message *msg);	// 1034 MSG_BOY_FALL_STUMP
 	void onAddShadow(Message *msg);	// 1035 MSG_ADD_SHADOW

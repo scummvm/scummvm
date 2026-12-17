@@ -19,7 +19,11 @@
  *
  */
 
+#include "common/util.h"
+
 #include "ngi/ngi.h"
+#include "ngi/scene.h"
+#include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
 
 namespace NGI {
@@ -73,32 +77,466 @@ bool Dispatcher::partB(Message *msg) {
 
 // MSG_CHANGE_POUSE (428573) 3380-3385
 void Dispatcher::onChangePouse(Message *msg) {
-	warning("STUB/untested: Dispatcher::onChangePouse (kind %d) not ported", msg->_cmd);
+	AniObject *ani = objectById(msg->_parentId);
+
+	if (ani)
+		ani->_initialCounter = 0;
 }
 
 // MSG_NOTHING (4220A6) 3389-3577
 void Dispatcher::onNothing(Message *msg) {
-	warning("STUB/untested: Dispatcher::onNothing (kind %d) not ported", msg->_cmd);
+	MessageQueue *queue = new MessageQueue(555);
+	bool own = true;
+	AniObject *hero = _hero;
+
+	if (!hero || (hero->_flags & 1) || scene()->_sceneId != 1 || hero->_id != 2) {
+		delete queue;
+		return;
+	}
+
+	const int flags = hero->_flags;
+	const int staticsId = staticsIdOf(hero);
+
+	if (_heroStateId == 276 && hero->currStatics() && (staticsId == 287 || staticsId == 16671)) {
+		queue->addCommandToEnd(newCommand(2, kCmdQueue, (flags & 8) ? 336 : 335, 0, 0, 0, 1));
+	} else if (hero->currStatics()) {
+		if (staticsId == 11 || staticsId == 16395) {
+			if (flags & 8) {
+				if (_env->crtRand() % 2 == 0) {
+					delete queue;
+					own = false;
+					queue = copyQueue(583);
+				} else {
+					queue->addCommandToEnd(newCommand(2, kCmdStartMovement, 53, 0, 0, 0, 1));
+				}
+			} else {
+				if (_env->crtRand() % 2 == 0) {
+					delete queue;
+					own = false;
+					queue = copyQueue(582);
+				} else {
+					queue->addCommandToEnd(newCommand(2, kCmdStartMovement, 52, 0, 0, 0, 1));
+				}
+			}
+		} else if (staticsId == 31 || staticsId == 16415) {
+			delete queue;
+			own = false;
+			queue = copyQueue((flags & 8) ? 892 : 893);
+		}
+	}
+
+	if (own)
+		registerQueue(queue);
+
+	setQueueTail(hero, queue);
 }
 
 // MSG_CAREFULL (422503) 3578-3677
 void Dispatcher::onCarefull(Message *msg) {
-	warning("STUB/untested: Dispatcher::onCarefull (kind %d) not ported", msg->_cmd);
+	if (_stanceStateDefault == _heroStateId)
+		heroPose(31, 24, 27);
+	else
+		heroPose(_stanceStateDefault, _stanceStopDefault, _stanceGoDefault);
+
+	AniObject *hero = _hero;
+
+	if (!hero)
+		return;
+
+	if (hero->_flags & 1) {
+		Movement *move = hero->currMovement();
+
+		if ((_lastWalkTarget.x == 0 && _lastWalkTarget.y == 0) || (move && reachedX(_lastWalkTarget.x, move->pivotX(), 300))) {
+			int state = _heroStateId;
+
+			if (hero->_flags & 8)
+				state |= 0x4000;
+
+			_env->aniMoveToStatic(hero, (uint16)state);
+			return;
+		}
+
+		const int walkLeft = _walkLeftAllowed;
+		const int walkRight = _walkRightAllowed;
+
+		_walkLeftAllowed = 1;
+		_walkRightAllowed = 1;
+
+		MessageQueue *walk = _env->makeWalkQueue(_lastWalkTarget.x, _lastWalkTarget.y);
+
+		_walkLeftAllowed = walkLeft;
+		_walkRightAllowed = walkRight;
+
+		if (walk) {
+			registerQueue(walk);
+			_env->aniSetMessageQueue(hero, walk);
+		}
+		return;
+	}
+
+	if (_heroStateId == 11 && _env->crtRand() % 4 > 1) {
+		MessageQueue *queue = copyQueue((hero->_flags & 8) ? 453 : 452);
+
+		_env->aniSetMessageQueue(hero, queue);
+		return;
+	}
+
+	MessageQueue *queue = new MessageQueue(555);
+	int state = _heroStateId;
+
+	if (hero->_flags & 8)
+		state |= 0x4000;
+
+	queue->addCommandToEnd(newCommand(2, kCmdMoveToStatic, state, 0, 0, 0, 1));
+	registerQueue(queue);
+	_env->aniSetMessageQueue(hero, queue);
 }
 
 // MSG_MOUSE (4227DA) 3678-3815
 void Dispatcher::onMouse(Message *msg) {
-	warning("STUB/untested: Dispatcher::onMouse (kind %d) not ported", msg->_cmd);
+	if (_debugClickBox)
+		debug("Click x %d y %d", _click.x, _click.y);
+
+	if (_overlayObject) {
+		if (_overlayObject->mouseDown(_click))
+			return;
+
+		sendOwned(new Message(0, 1079, 0, 0, 0, 1, 0, 0, 0));
+		return;
+	}
+
+	if ((msg->_z == 0 && _env->onClick(_click)) || !_inputEnabled)
+		return;
+
+	if (msg->_z != 17) {
+		_cottageEnterWatch = 0;
+		_stickWalkStarted = 0;
+	}
+
+	AniObject *hero = _hero;
+
+	if (!hero)
+		return;
+
+	if (_chapter == 163) {
+		if (hero->pivotX() < _click.x)
+			sendOwned(new Message(163, 1008, 0, 0, 1, 1, 0, 0, 0));
+	}
+
+	if (_stageWolfStarted) {
+		if (_albumSolvedCount >= 3 && _chapter != 255 && !_basketApproachWatch) {
+			if (hero->pivotX() > _click.x && _click.x < 1910) {
+				AniObject *basket = objectById(188);
+
+				if (!basket || !basket->currMovement() || basket->currMovement()->_id != 210)
+					return;
+			}
+		}
+	}
+
+	if (_click.x < 200 && msg->_z != 17)
+		_click.x = 200;
+
+	if (_heroStateId == 71) {
+		const int dx = _click.x - hero->pivotX();
+
+		if (dx > _pt50_20.x)
+			_click = Common::Point(hero->pivotX() + _pt50_20.x, hero->pivotY() + _pt50_20.y);
+		else if (dx < _ptm50_20.x)
+			_click = Common::Point(hero->pivotX() + _ptm50_20.x, hero->pivotY() + _ptm50_20.y);
+	}
+
+	MessageQueue *walk = _env->makeWalkQueue(_click.x, _click.y);
+
+	if (!walk)
+		return;
+
+	registerQueue(walk);
+	_env->aniSetMessageQueue(hero, walk);
+	_lastWalkTarget = _click;
+
+	// the original reads a stack word that nothing has set here: the scroll step stays as it is
+	int scroll = static_cast<int>(scene()->_x);
+	const Common::Rect view = viewport();
+
+	if (_cameraFollowOn && !(_chapter == 54 && view.right - 300 <= _click.x)) {
+		int step = static_cast<int>(scene()->_x);
+
+		if (msg->_x >= 50) {
+			if (msg->_x > 590)
+				step = 320;
+		} else if (_scrollLeftAllowed) {
+			step = -320;
+		}
+
+		scroll = step - step % g_ngi->_scrollSpeed;
+		scene()->_x = scroll;
+	}
+
+	if (_ravenSitEnabled && scroll + view.left < 3110 && scroll + view.left + 640 > 3110)
+		_env->queueNext(copyQueue(177));
 }
 
 // MSG_START_GAME (422BD2) 3816-4292
 void Dispatcher::onStartGame(Message *msg) {
-	warning("STUB/untested: Dispatcher::onStartGame (kind %d) not ported", msg->_cmd);
+	AniObject *hero = _hero;
+
+	switch (msg->_parentId) {
+	case 115: {	// VORON
+		if (!hero)
+			break;
+
+		if (_pt3650_380.x - 10 < hero->pivotX()) {
+			MessageQueue *walk = _env->makeWalkQueue(_pt3650_380.x, _pt3650_380.y);
+
+			if (walk) {
+				registerQueue(walk);
+				_env->aniSetMessageQueue(hero, walk);
+			}
+		}
+
+		_inputEnabled = 0;
+		_opponentObject = objectById(115);
+
+		MessageQueue *queue = copyQueue(123);
+
+		queue->addCommandToEnd(newCommand(115, kCmdMessage, 1006, 0, 0, 0, 0));
+		queueToObject(115, queue);
+		break;
+	}
+	case 54:	// STUMP
+		_opponentObject = objectById(54);
+
+		if (!hero || !_opponentObject)
+			break;
+
+		if (hero->_id == 2)
+			_click = Common::Point(_opponentObject->pivotX() - 400, 0);
+		else if (hero->_id == 163)
+			_click = Common::Point(_opponentObject->pivotX() - 313, 0);
+
+		if (_click.x - 10 <= hero->pivotX()) {
+			if (hero->_id == 163) {
+				_env->aniSetMessageQueue(hero, nullptr);
+				_env->aniMoveToStatic(hero, (uint16)_heroStateId);
+			} else if (hero->_id == 2) {
+				_env->aniSetMessageQueue(hero, nullptr);
+				_env->aniMoveToStatic(hero, (uint16)(_heroStateId | 0x4000));
+			}
+		} else {
+			MessageQueue *walk = _env->makeWalkQueue(_click.x, _click.y);
+
+			if (walk) {
+				registerQueue(walk);
+				_env->aniSetMessageQueue(hero, walk);
+			}
+		}
+
+		{
+			MessageQueue *queue;
+
+			if (_stumpRound == -1) {
+				queue = copyQueue(331);
+				_stumpScareCamera = 1;
+			} else if (_stumpRound == 0) {
+				queue = copyQueue(64);
+			} else if (_stumpRound == 1) {
+				queue = copyQueue(65);
+			} else {
+				queue = copyQueue(80);
+			}
+
+			addCommand(queue, 3, newCommand(54, kCmdMessage, 1006, 0, 0, 0, 0));
+			queueToObject(54, queue);
+			_chapter = 54;
+		}
+		break;
+	case 163:	// BEAR
+		_inputEnabled = 0;
+		_env->timerSetCount(_timers.carefull, 12);
+		break;
+	case 188:	// BASKET
+		queueToObject(188, copyQueue(202));
+		_basketSwingReady = 1;
+
+		if (_stageBasketDone) {
+			_env->cdQueueTrack(3);
+			postKept(188, 1006);
+		} else {
+			queueToObject(216, nullptr);
+			queueToObject(228, nullptr);
+			_basketApproachWatch = 1;
+			_lastWalkTarget = Common::Point(_pt1875_380.x - 100, _pt1875_380.y);
+
+			MessageQueue *walk = _env->makeWalkQueue(_lastWalkTarget.x, _lastWalkTarget.y);
+
+			if (walk && hero) {
+				registerQueue(walk);
+				_env->aniSetMessageQueue(hero, walk);
+			}
+
+			_inputEnabled = 0;
+		}
+
+		_basketEnding = 0;
+		_walkLeftAllowed = 0;
+		_walkRightAllowed = 0;
+		break;
+	case 255:	// WOLF
+		startGameWolf();
+		break;
+	case 340:	// GOAT1
+		_env->cdQueueTrack(14);
+		_inputEnabled = 0;
+		_hero = nullptr;
+		_env->clearAniMovements();
+		_env->enterScene(288);
+
+		if (_albumSolvedCount < 3)
+			_env->queueNext(copyQueue(676));
+
+		{
+			MessageQueue *queue = copyQueue(368);
+
+			queue->addCommandToEnd(newCommand(340, kCmdMessage, 1009, 0, 0, 0, 0));
+			_env->queueNext(queue);
+		}
+
+		_env->setPalette(1);
+
+		if (!_finishedOnce)
+			_env->createFinishedMarker();
+
+		_env->saveStage(340);
+		break;
+	default:
+		break;
+	}
+}
+
+void Dispatcher::queueToObject(int id, MessageQueue *queue) {
+	AniObject *ani = objectById(id);
+
+	if (ani)
+		setQueueTail(ani, queue);
+	else
+		delete queue;
+}
+
+// MSG_START_GAME of the wolf (4231A9)
+void Dispatcher::startGameWolf() {
+	AniObject *hero = _hero;
+
+	_opponentObject = objectById(255);
+
+	if (!hero)
+		return;
+
+	if (_followList.empty() || _followList.front()->_id != 255)
+		_followList.push_front(_opponentObject);
+
+	if (hero->_id != 2) {
+		if (hero->_id == 163) {
+			MessageQueue *queue = copyQueue(590);
+
+			queue->addCommandToEnd(newCommand(255, kCmdMessage, 1009, 0, 0, 0, 0));
+			queueToObject(255, queue);
+			_env->aniSetMessageQueue(hero, nullptr);
+			_env->aniMoveToStatic(hero, 318);
+			_bearWolfStarted = 1;
+			_env->timerSetCounter(_timers.wolfBeat, -1);
+			_wolfHitEnabled = 1;
+		}
+
+		_chapter = 255;
+		return;
+	}
+
+	_wolfHitEnabled = 0;
+
+	if (_stageWolfStarted) {
+		queueToObject(255, nullptr);
+		_env->aniSetMessageQueue(hero, nullptr);
+		_env->cdQueueTrack(6);
+		_env->aniMoveToStatic(hero, 16415);
+		_stickLatch = 0;
+		queueToObject(255, copyQueue(590));
+	} else {
+		post(0, 845);
+		_env->cdQueueTrack(6);
+
+		AniObject *mushman = objectById(649);
+
+		queueToObject(649, copyQueue((mushman && (mushman->_flags & 8)) ? 679 : 678));
+
+		MessageQueue *walk = _env->makeWalkQueue(_pt600_380.x - 150, _pt600_380.y);
+
+		if (!walk)
+			walk = new MessageQueue(555);
+
+		walk->addCommandToEnd(newCommand(2, kCmdQueue, 269, 0, 0, 0, 1));
+		registerQueue(walk);
+		_env->aniSetMessageQueue(hero, walk);
+
+		MessageQueue *queue = copyQueue(264);
+
+		addCommand(queue, 5, newCommand(255, kCmdMessage, 1006, 0, 0, 0, 0));
+		addCommand(queue, 1, newCommand(2, kCmdMessage, 1090, 0, 0, 0, 0));
+		queue->addCommandToEnd(newCommand(255, kCmdMessage, 1009, 0, 0, 0, 0));
+		queueToObject(255, queue);
+		_stageWolfStarted = 1;
+		_inputEnabled = 0;
+	}
+
+	_wolfAttackWatch = 1;
+	heroPose(31, 24, 27);
+	_chapter = 255;
 }
 
 // MSG_END_START (423891) 4293-4384
 void Dispatcher::onEndStart(Message *msg) {
-	warning("STUB/untested: Dispatcher::onEndStart (kind %d) not ported", msg->_cmd);
+	_inputEnabled = 1;
+	_chapter = msg->_parentId;
+
+	switch (msg->_parentId) {
+	case 54:	// STUMP
+		if (_hero && _hero->_id == 163)
+			_env->cdQueueTrack(6);
+		else
+			_opponentObject = objectById(54);
+
+		_env->timerRearm(_timers.stump72);
+		_env->timerRearm(_timers.stump24);
+		break;
+	case 115:	// VORON
+		if (_heroStateId == 11)
+			post(2, 1002);
+
+		post(115, 1009);
+		_opponentObject = objectById(msg->_parentId);
+		break;
+	case 163:	// BEAR
+		_walkRightAllowed = 1;
+		_inputEnabled = 1;
+		_walkLeftAllowed = 0;
+		_env->cdQueueTrack(15);
+		break;
+	case 188:	// BASKET
+		_stageBasketDone = 1;
+		heroPose(11, 3, 7);
+		post(246, 1009);
+		_env->timerSetCounter(_timers.mushroomBeat, -1);
+		_cameraFollowOn = 0;
+		_env->timerDisarm(_timers.carefull);
+		_env->timerSetCount(_timers.carefull, 12);
+		break;
+	case 255:	// WOLF
+		_opponentObject = objectById(msg->_parentId);
+		_wolfHitEnabled = 1;
+		break;
+	default:
+		break;
+	}
 }
 
 // MSG_HIT (423B00) 4385-5335
