@@ -163,8 +163,10 @@ public:
 
 	/** D6516: the texts of the dialog items in the language of the game */
 	void relocalize();
-	/** CDialogController::GetPart (F7458); 200502 (437830): the last part when no id matches */
+	/** GetPart (F7458); 200502 (437830): the last part if none matches, 200611: none */
 	DialogPart *getPart(uint partId) const;
+	/** 200611 (luntik 4268C0): the part at the index of the list, counted from 1 */
+	DialogPart *getPartByIndex(uint index) const;
 	/** CDialogController::GetAllParts (F6942) */
 	const Common::HashMap<uint, DialogPart *> &getAllParts() const { return _parts; }
 	/** CDialogController::IsTalked (F685A): 0 asks for any part */

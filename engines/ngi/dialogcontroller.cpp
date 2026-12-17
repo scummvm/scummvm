@@ -416,14 +416,20 @@ DialogPart *DialogController::getPart(uint partId) const {
 			result = _partList[i];
 
 			if (result->_id == partId)
-				break;
+				return result;
 		}
 
-		return result;
+		// CDialogController_getPart (luntik 426890): no part with the id is 0
+		return g_ngi->_gameVersion >= 200611 ? nullptr : result;
 	}
 
 	Common::HashMap<uint, DialogPart *>::const_iterator it = _parts.find(partId);
 	return it == _parts.end() ? nullptr : it->_value;
+}
+
+// CDialogController_getPartByIndex (luntik 4268C0): the index counts from 1, 0 for none
+DialogPart *DialogController::getPartByIndex(uint index) const {
+	return index >= 1 && index <= _partList.size() ? _partList[index - 1] : nullptr;
 }
 
 // CDialogController::IsTalked (F685A)
