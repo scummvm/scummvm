@@ -252,6 +252,7 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/waitscreen.o \
 	adv/mdream/album_game.o \
 	adv/mdream/album_gfx.o \
+	adv/mdream/album_paint.o \
 	adv/mdream/album_puzzle15.o \
 	adv/mdream/album_screen.o \
 	adv/mdream/ani.o \

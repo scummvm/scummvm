@@ -262,6 +262,47 @@ private:
 	int _lastBlankY;
 };
 
+/** AlbumPaint (vtable 4471A0): the picture is coloured */
+class AlbumPaint : public AlbumGame {
+public:
+	/** AlbumPaint_ctor (4074A0) */
+	AlbumPaint(Dispatcher *dispatcher, int index);
+	/** AlbumPaint_dtor (407A80) */
+	~AlbumPaint() override;
+
+	void render() override;
+	bool mouseUp(const Common::Point &pos) override;
+	bool mouseDown(const Common::Point &pos) override;
+	bool mouseMove(const Common::Point &pos) override;
+	/** sub_4082D0 */
+	void autoCheck() override;
+	/** AlbumPaint_checkSolved (4083D0) */
+	bool isSolved() override;
+	/** sub_408290 */
+	bool showResult() override;
+	/** AlbumPaint_setup (407B30) */
+	void setup() override;
+
+private:
+	/** +84: brush.dib */
+	AlbumPiece *_brush;
+	/** +88, +92: where the button went down */
+	Common::Point _down;
+	/** +96: the colour of the brush */
+	int _colour;
+	/** +76: the movement of the picture, +80: the picture that is coloured */
+	Movement *_large;
+	AlbumPiece *_picture;
+	/** +100, +1124: the colours of the regions and the colours they are painted with */
+	int _regions[256];
+	int _paints[256];
+};
+
+/** The pixels of a phase are these (the movement of the phase gets them back by unload) */
+void setPhaseDib(Phase *phase, const Dib &dib);
+/** Movement_unload (4125E0) and Movement_load_data (412590): the pictures are read again on use */
+void reloadMovement(Movement *movement);
+
 /** Movement_ctorFromPhases (411640): the phases in the order of the numbers (-1: first static) */
 Movement *makeMovementFromPhases(Movement *source, const int *indices, int count);
 /** The phases that Movement_ctorFromPhases takes for the numbers, the first shows first */
