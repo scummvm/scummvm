@@ -172,6 +172,27 @@ public:
 	int _startPlayer; // +68
 };
 
+// CCreditsDialog (vtable 4786F0, 0xBB4 bytes): the scrolling text of the credits
+class Credits : public UiDialog {
+public:
+	// credits_ctor (417F10)
+	Credits();
+	// credits_dtor (418040): the music of the game is back
+	~Credits() override;
+
+	// credits_init (4180B0)
+	bool init(int counterdiff) override;
+
+	PictureObject *_credits; // +40
+	int _running = 1; // +44
+	int _extra = 0; // +48
+	int _countdown; // +52
+	int _y = 570; // +56
+	int _minY; // +60
+	int _x = 272; // +64
+	void *_musicState; // +72
+};
+
 // game_onEndModal (4012E0): the dialog on top has ended; the dialog below it is the result
 BaseModalObject *game_onEndModal(BaseModalObject *modal);
 // updateScreen_step (4017D0): the modal on top is over

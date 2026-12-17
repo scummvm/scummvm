@@ -473,11 +473,62 @@ void modalClosed() {
 	g_ngi->_modalObject = game_onEndModal(g_ngi->_modalObject);
 }
 
+// credits_ctor (417F10)
+Credits::Credits() {
+	_scene = g_ngi->findScene(SC_CREDITS);
+	_credits = _scene ? _scene->findPictureObjectById(PIC_CREDITS_TEXT, 0) : nullptr;
+
+	// guard: the original reads the picture without a test
+	const int height = _credits ? _credits->getFullSize().y : 0;
+
+	_countdown = height / 2 + 200;
+	_minY = 600 - height;
+
+	if (_credits)
+		_credits->setPos(_x, _y);
+
+	_musicState = Popovich::music_saveState();
+
+	GameVar *userData = Popovich::GameLoader_getUserDataVar();
+	GameVar *musicVar = userData ? userData->getSubVarByName("MUSIC") : nullptr;
+
+	Popovich::music_load(musicVar ? musicVar->getChildByAttrInt("nIdScene", SC_CREDITS) : nullptr);
+}
+
+// credits_dtor (418040)
+Credits::~Credits() {
+	Popovich::stopAllSoundStreams();
+	Popovich::music_restoreState(_musicState);
+}
+
+// credits_init (4180B0)
+bool Credits::init(int counterdiff) {
+	if (!_running && !_extra)
+		return false;
+
+	_countdown--;
+
+	if (_countdown < 0)
+		_running = 0;
+
+	if (_credits)
+		_credits->setPos(_x, _y);
+
+	if (_y > -3500)
+		_y -= 2;
+
+	g_ngi->_cursorId = kCursorDefault;
+	g_ngi->setCursor(kCursorDefault);
+	Popovich::music_tick();
+
+	return UiDialog::init(counterdiff);
+}
+
 // game_enterMenu (4048E0): the menus of the book
 void game_enterMenu(int sceneId) {
 	switch (sceneId) {
 	case SC_CREDITS:
-		warning("STUB/untested: credits_ctor (417F10)");
+		g_ngi->_modalObject = new Credits();
 		break;
 	case SC_CHANGEPLAYER:
 		g_ngi->_modalObject = new ChangePlayerDialog();
