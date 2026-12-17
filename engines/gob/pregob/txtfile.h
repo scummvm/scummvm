@@ -32,8 +32,6 @@
 #include "common/str.h"
 #include "common/array.h"
 
-#include "gob/backbuffer.h"
-
 namespace Common {
 	class SeekableReadStream;
 }
@@ -43,7 +41,7 @@ namespace Gob {
 class Surface;
 class Font;
 
-class TXTFile : public BackBuffer {
+class TXTFile {
 public:
 	enum Format {
 		kFormatString,
@@ -73,8 +71,6 @@ public:
 	          const Font * const *fonts, uint fontCount, int color = -1);
 	bool draw(uint line, Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
 	          const Font * const *fonts, uint fontCount, int color = -1);
-
-	bool clear(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom);
 
 private:
 	LineArray _lines;

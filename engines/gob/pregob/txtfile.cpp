@@ -70,13 +70,8 @@ void TXTFile::load(Common::SeekableReadStream &txt, Format format) {
 bool TXTFile::draw(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
 				   const Font * const *fonts, uint fontCount, int color) {
 
-	trashBuffer();
-
 	if (!getArea(left, top, right, bottom, fonts, fontCount))
 		return false;
-
-	resizeBuffer(right - left + 1, bottom - top + 1);
-	saveScreen(surface, left, top, right, bottom);
 
 	for (const auto &line : _lines) {
 		if (line.font >= fontCount)
@@ -91,13 +86,8 @@ bool TXTFile::draw(Surface &surface, int16 &left, int16 &top, int16 &right, int1
 bool TXTFile::draw(uint line, Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
 				   const Font * const *fonts, uint fontCount, int color) {
 
-	trashBuffer();
-
 	if (!getArea(line, left, top, right, bottom, fonts, fontCount))
 		return false;
-
-	resizeBuffer(right - left + 1, bottom - top + 1);
-	saveScreen(surface, left, top, right, bottom);
 
 	const Line &l = _lines[line];
 
@@ -116,10 +106,6 @@ bool TXTFile::draw(uint line, Surface &surface, const Font * const *fonts, uint 
 	int16 left, top, right, bottom;
 
 	return draw(line, surface, left, top, right, bottom, fonts, fontCount, color);
-}
-
-bool TXTFile::clear(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom) {
-	return restoreScreen(surface, left, top, right, bottom);
 }
 
 bool TXTFile::getArea(int16 &left, int16 &top, int16 &right, int16 &bottom,

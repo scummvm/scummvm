@@ -11,11 +11,11 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  *
  * This file is dual-licensed.
@@ -25,82 +25,81 @@
  *
  */
 
-#ifndef GOB_PREGOB_ONCEUPON_STORK_H
-#define GOB_PREGOB_ONCEUPON_STORK_H
+#ifndef GOB_PREGOB_ONCEUPON_HOUSECHOICE_H
+#define GOB_PREGOB_ONCEUPON_HOUSECHOICE_H
 
-#include "common/system.h"
+#include "common/ptr.h"
+#include "common/rect.h"
 
-#include "gob/aniobject.h"
-
-namespace Common {
-	class String;
-}
+#include "gob/pregob/onceupon/scene.h"
 
 namespace Gob {
 
-class GobEngine;
-
-class Surface;
 class ANIFile;
+class GCTFile;
+class GobEngine;
+class Surface;
+class TXTFile;
 
 namespace OnceUpon {
 
-/** The stork in Baba Yaga / dragon in Abracadabra. */
-class Stork : public ANIObject {
+class Assets;
+class OnceUpon;
+
+/** Initial house choice shared by Abracadabra and Baba Yaga, before character
+ * creation and the separate parents search. Abracadabra has a dragon courier;
+ * Baba Yaga has a stork.
+ */
+class HouseChoice : public Section {
 public:
-	/** Information on how to drop the bundle. */
-	struct BundleDrop {
-		int16 anim; ///< Animation of the bundle floating down
-
-		int16 dropX; ///< X position the stork drops the bundle
-		int16 landY; ///< Y position the bundle lands
-
-		bool dropWhileFar; ///< Does the stork drop the bundle while far instead of near?
-	};
-
-	Stork(GobEngine *vm, const ANIFile &ani);
-	~Stork() override;
-
-	/** Has the bundle landed? */
-	bool hasBundleLanded() const;
-
-	/** Drop the bundle. */
-	void dropBundle(const BundleDrop &drop);
-
-	/** Draw the current frame onto the surface and return the affected rectangle. */
-	bool draw(Surface &dest, int16 &left, int16 &top, int16 &right, int16 &bottom) override;
-	/** Draw the current frame from the surface and return the affected rectangle. */
-	bool clear(Surface &dest, int16 &left, int16 &top, int16 &right, int16 &bottom) override;
-
-	/** Advance the animation to the next frame. */
-	void advance() override;
+	explicit HouseChoice(OnceUpon &game);
+	~HouseChoice() override;
+	void enter();
+	Outcome step() override;
 
 private:
-	enum State {
-		kStateFlyNearWithBundle    = 0,
-		kStateFlyFarWithBundle       ,
-		kStateFlyNearWithoutBundle   ,
-		kStateFlyFarWithoutBundle
+	void leave() override;
+	int16 selectedHouse() const;
+
+	void prepare(bool animateScenery = true);
+	void drawInterface();
+	Surface &captionBackground() { return *_background; }
+	void syncCaption(int16 left, int16 top, int16 right, int16 bottom);
+	void drawPointer(Surface &cursor) const;
+	void drawSelectionCaption();
+
+	struct Drop {
+		int16 left, top, right, bottom, dropX, bundleAnimation;
+		bool dropWhileFar;
+		int16 landingY, house;
 	};
+	static const int16 kBackgroundAnimations[12];
+	static const Drop kDrops[4];
 
+	GobEngine *_vm;
+	Assets &_assets;
+	OnceUpon &_game;
+	Common::ScopedPtr<GCTFile> _text;
+	Common::ScopedPtr<TXTFile> _prompt;
+	Common::SharedPtr<const ANIFile> _ani;
+	Common::ScopedPtr<Surface> _background, _frame;
+	int16 _positions[18][2], _backgroundFrames[12];
+	int16 _flightAnimation, _flightFrame, _bundleAnimation, _bundleFrame;
+	int16 _selection, _soundCounter;
+	bool _previousPress, _animateScenery;
 
-	Surface   *_frame;
-	ANIObject *_bundle;
-
-	State _state;
-
-	bool       _shouldDrop;
-	BundleDrop _bundleDrop;
-
-
-	void setState(State state, uint16 anim);
-	void setState(State state, uint16 anim, int16 x);
-
-	void dropBundle(State state, uint16 anim);
+	Common::Rect frameBounds(int16 animation, int16 frame) const;
+	void drawFrame(int16 animation, int16 frame, bool restore = false);
+	void render();
+	bool bundleLanded() const;
+	bool flyingFar() const { return _flightAnimation == 12 || _flightAnimation == 13; }
+	void advance();
+	bool selectHouse(int16 x, int16 y);
+	void dropBundle();
 };
 
 } // End of namespace OnceUpon
 
 } // End of namespace Gob
 
-#endif // GOB_PREGOB_ONCEUPON_STORK_H
+#endif // GOB_PREGOB_ONCEUPON_HOUSECHOICE_H

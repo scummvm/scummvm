@@ -89,10 +89,6 @@ MODULE_OBJS := \
 	pregob/seqfile.o \
 	pregob/onceupon/onceupon.o \
 	pregob/onceupon/parents.o \
-	pregob/onceupon/abracadabra.o \
-	pregob/onceupon/babayaga.o \
-	pregob/onceupon/housechoice.o \
-	pregob/onceupon/character_creation.o \
 	pregob/onceupon/runtime_clock.o \
 	pregob/onceupon/frame.o \
 	pregob/onceupon/reading.o \
@@ -104,6 +100,8 @@ MODULE_OBJS := \
 	pregob/onceupon/copy_protection.o \
 	pregob/onceupon/animal_names.o \
 	pregob/onceupon/title.o \
+	pregob/onceupon/housechoice.o \
+	pregob/onceupon/character_creation.o \
 	pregob/onceupon/ending.o \
 	pregob/onceupon/story.o \
 	pregob/onceupon/storytext.o \

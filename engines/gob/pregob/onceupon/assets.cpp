@@ -41,6 +41,19 @@ namespace Gob {
 
 namespace OnceUpon {
 
+ColorMap::ColorMap() {
+	for (uint i = 0; i < ARRAYSIZE(colors); ++i)
+		colors[i] = i;
+}
+
+void ColorMap::replace(byte from, byte to) {
+	if (from == to)
+		return;
+	for (uint i = 0; i < ARRAYSIZE(colors); ++i)
+		if (colors[i] == from)
+			colors[i] = to;
+}
+
 Assets::Assets(GobEngine *vm) : _vm(vm) {
 }
 
@@ -67,6 +80,18 @@ bool Assets::loadSample(GobEngine *vm, SoundDesc &sample, const char *name) {
 
 Assets::Animation Assets::animation(const Common::String &name) {
 	return Animation(new ANIFile(_vm, name, 320, 1));
+}
+
+Assets::Animation Assets::characterAnimation(byte hair, byte jacket, byte trousers) {
+	ColorMap colors;
+	colors.replace(15, 12);
+	colors.replace(14, 10);
+	colors.replace(8, 9);
+	colors.replace(12, hair);
+	colors.replace(10, jacket);
+	colors.replace(9, trousers);
+	ANIFile source(_vm, "ba.ani", 320, 1);
+	return Animation(source.cloneRecolored(colors.colors));
 }
 
 void Assets::drawFramedBackground(Surface &dest, bool ending) {

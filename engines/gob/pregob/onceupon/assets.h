@@ -40,6 +40,13 @@ class Surface;
 
 namespace OnceUpon {
 
+/** One ordered palette transform; source images are never mutated. */
+struct ColorMap {
+	byte colors[256];
+	ColorMap();
+	void replace(byte from, byte to);
+};
+
 /** Load artwork owned by each scene. */
 class Assets {
 public:
@@ -48,6 +55,7 @@ public:
 
 	explicit Assets(GobEngine *vm);
 	Animation animation(const Common::String &name);
+	Animation characterAnimation(byte hair, byte jacket, byte trousers);
 	Image image(const Common::String &name, uint16 width = 320, uint16 height = 200);
 	void drawFramedBackground(Surface &dest, bool ending);
 	static bool loadSample(GobEngine *vm, SoundDesc &sample, const char *name);

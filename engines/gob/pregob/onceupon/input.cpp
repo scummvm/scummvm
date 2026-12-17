@@ -104,6 +104,17 @@ void KeyboardInput::clampActionPointer(int16 &x, int16 &y) {
 	y = CLIP<int16>(y, 49, 171);
 }
 
+void KeyboardInput::moveActionPointer(int16 &x, int16 &y, uint32 heldKeys) {
+	if (heldKeys & 1)
+		y -= 4;
+	if (heldKeys & 2)
+		y += 4;
+	if (heldKeys & 4)
+		x += 4;
+	if (heldKeys & 8)
+		x -= 4;
+}
+
 uint32 KeyboardInput::heldKeys() const {
 	uint32 result = 0;
 	for (uint i = 0; i < ARRAYSIZE(kBindings); ++i)
