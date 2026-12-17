@@ -96,6 +96,8 @@ void updateSelfTest() {
 		selfTestEngine2005();
 	if (what == "dispatch")
 		Mdream::selfTestDispatch();
+	if (what == "dispatch_a")
+		Mdream::selfTestDispatchA();
 
 	debug("DT selftest %s done", what.c_str());
 	g_ngi->quitGame();

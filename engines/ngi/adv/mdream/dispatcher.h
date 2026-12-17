@@ -580,6 +580,9 @@ private:
 /** The self test of the routing: every kind of the original reaches its handler, others do not */
 bool selfTestDispatch();
 
+/** The self test of the handlers of dispatch_a.cpp (kinds up to 998 and MSG_TEST_DIST) */
+bool selfTestDispatchA();
+
 } // End of namespace Mdream
 
 } // End of namespace NGI
