@@ -98,6 +98,11 @@ void climbPalm(RunawayEngine &vm) {
 	vm.setRoomTimer(30000 + 1000 * vm.randomVariant(15));
 }
 
+void resumeReading(RunawayEngine &vm) {
+	vm.animate(7, 175, 188);
+	vm.animate(7, 140, 126);
+}
+
 void returnFromPalm(RunawayEngine &vm, bool usedHummer) {
 	const Common::Point pos = usedHummer ? Common::Point(773, 462) : vm.position();
 	vm.approach(pos.x, pos.y, runawayFacingTo(pos, kHotspots[2].lookAt));
@@ -123,7 +128,7 @@ void returnFromPalm(RunawayEngine &vm, bool usedHummer) {
 		vm.say(12, 10 + vm.randomVariant(2));
 		vm.reply(90, 28, 18);
 	}
-	vm.animate(7, 175, 127);
+	resumeReading(vm);
 }
 
 void useHummer(RunawayEngine &vm) {
@@ -281,10 +286,9 @@ void RunawayEngine::enterBeachHummer(uint entry) {
 		reply(50, 1, 18);
 		animate(25, 10, 63, true);
 		say(50, 2);
-		animate(25, 64, 78, true);
+		animate(25, 64, 79, true);
 		reply(50, 6, 18);
 		reply(50, 3, 18);
-		animate(27, 0, 9);
 		animate(27, 10, 45, true);
 		say(50, 4);
 		animate(27, 46, 56);
@@ -299,6 +303,7 @@ void RunawayEngine::enterBeachHummer(uint entry) {
 		say(0, 1);
 		approach(370, 568, 1);
 		say(0, 2);
+		animate(7, 128, 164);
 		reply(0, 3, 18);
 		animate(11, 46, 0);
 		setPosition(370, 568, 1);
@@ -311,16 +316,21 @@ void RunawayEngine::enterBeachHummer(uint entry) {
 		say(0, 5);
 		receive(kAolani, 0, 6);
 		animate(21, 69, 90);
-		setPosition(1125, 483, 5);
+		setPosition(1125, 483, 1);
+		approach(1125, 483, 5);
 		say(0, 7);
-		approach(564, 575, 7);
-		for (uint i = 8; i <= 16; i += 2) {
+		animate(7, 164, 164);
+		startWalk(564, 575, 7);
+		reply(0, 8, 18);
+		waitForWalk();
+		say(0, 9);
+		for (uint i = 10; i <= 16; i += 2) {
 			reply(0, i, 18);
 			if (i == 14)
 				effect(242);
 			say(0, i + 1);
 		}
-		animate(7, 175, 127);
+		resumeReading(*this);
 		approach(564, 599, 4);
 		say(0, 18);
 		changeFlag(kRetrievedAolani);
@@ -352,7 +362,7 @@ void RunawayEngine::talkToBeachSoldier(const Topic &topic) {
 		}
 		setFlag(kAskedGPS);
 		break;
-	case 28: animate(7, 175, 127); break;
+	case 28: resumeReading(*this); break;
 	case 36:
 		setFlag(kKnowsLumberjack);
 		enableQuestion(11);
@@ -371,9 +381,12 @@ void RunawayEngine::talkToBeachSoldier(const Topic &topic) {
 		reply(90, topic.question + 1, 18);
 		break;
 	case 60: case 68:
-		animate(7, 392, 426);
+		animate(7, 175, 188);
+		animate(7, 392, 420);
 		movie(36);
 		animate(7, 427, 436);
+		animate(7, 405, 392);
+		animate(7, 141, 164);
 		if (topic.question == 60) {
 			say(80, 61);
 			reply(90, 61, 18);
@@ -388,30 +401,46 @@ void RunawayEngine::talkToBeachSoldier(const Topic &topic) {
 }
 
 void RunawayEngine::advanceBeachHummer() {
-	// Most of O'Connor's reading poses are separated by unused frames.
-	if (_npcFrame == 20 || _npcFrame == 53 || _npcFrame == 105 || _npcFrame == 127)
-		_npcFrame = 0;
-	else if (_npcFrame)
-		++_npcFrame;
-	else if (!randomVariant(35)) {
-		static const byte gestures[] = {14, 47, 88, 106};
-		_npcFrame = gestures[randomVariant(ARRAYSIZE(gestures))];
-	}
-	if (_npcFrame == 97 || _npcFrame == 118)
-		_audio.playEffect(68 + randomVariant(2));
+	if (_entry == 3092)
+		return;
 	if (flag(kSoldierInTree) && !_inventory && canSaveGameStateCurrently()) {
-		_roomTimer -= MIN<uint32>(60, _roomTimer);
+		_roomTimer -= MIN<uint32>(80, _roomTimer);
 		if (!_roomTimer)
 			returnFromPalm(*this, false);
+	}
+	if (_animation == 7 || _npcFrame >= 128 || flag(kSoldierInTree))
+		return;
+
+	// O'Connor reverses the two short gestures, but plays the page turns through.
+	if (!_npcFrame) {
+		const uint pick = randomVariant(100);
+		_npcFrame = pick < 25 ? 14 : pick < 40 ? 47 : pick < 50 ? 88 : pick < 60 ? 106 : 0;
+		_npcDirection = 1;
+		_npcHold = 0;
+	} else if (_npcHold) {
+		--_npcHold;
+	} else if (_npcFrame == 105 || _npcFrame == 127 || (_npcDirection < 0 && (_npcFrame == 15 || _npcFrame == 47))) {
+		_npcFrame = 0;
+	} else {
+		_npcFrame += _npcDirection;
+		if (_npcFrame == 20 || _npcFrame == 53)
+			_npcDirection = -1;
+		if (_npcFrame == 53)
+			_npcHold = 5 + randomVariant(10);
+		if (_npcFrame == 97 || _npcFrame == 118)
+			_audio.playEffect(68 + randomVariant(2));
 	}
 }
 
 void RunawayEngine::drawBeachHummer() {
 	const uint bank = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	if (_entry == 3092) {
-		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-		const uint soldier = bank == 27 ? MIN<uint>(138, 89 + frame) : bank == 25 ? frame : _npcSpeaking ? mouth : 0;
+		// O'Connor advances to frame 90 as Brian starts moving on frame 10.
+		uint soldier = bank == 27 ? 80 + frame : bank == 25 ? frame : 0;
+		if (!_animation && _npcSpeaking && (soldier == 0 || soldier == 79))
+			soldier += mouth;
 		drawGraphic(5, soldier < 21);
 		drawGraphic(25, soldier);
 		drawGraphic(27, bank == 27 ? frame : !_npcSpeaking ? mouth : 0);
@@ -420,22 +449,21 @@ void RunawayEngine::drawBeachHummer() {
 	const bool away = flag(kSoldierInTree) || bank == 23;
 	if (flag(kCableOnBoard) && bank == 17)
 		drawGraphic(19, 52);
-	drawGraphic(5, away);
-	const uint mouth = _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+	const uint pose = _animation == 7 ? frame : _npcFrame;
+	drawGraphic(5, away || (pose >= 143 && pose < 183) || (pose >= 189 && pose < 392) || pose >= 437);
 	if (bank == 11 && flag(kLostAolani)) {
-		drawGraphic(7, frame > 37 ? 0 : 373 - frame);
-	} else if (bank == 7 && (_animation || frame != 164)) {
+		drawGraphic(7, frame > 37 ? 164 : 373 - frame);
+	} else if (_animation == 7) {
 		drawGraphic(7, frame);
 	} else if (bank == 9) {
-		drawGraphic(7, frame < 468 ? frame : 468 + mouth);
+		drawGraphic(7, frame < 468 ? frame : 468 + (_npcSpeaking ? mouth : 0));
 	} else if (!away) {
-		const bool talking = _dialogue || (_position.x == 564 && _position.y == 575 && _speechIndex >= 0);
-		drawGraphic(7, talking ? 164 + mouth : _npcFrame);
+		drawGraphic(7, _npcFrame == 164 && _npcSpeaking ? 164 + mouth : _npcFrame);
 	}
 	if (bank == 23)
 		drawGraphic(23, frame);
 	if (bank && bank != 7 && bank != 23)
-		drawGraphic(bank, frame);
+		drawGraphic(bank, bank == 21 && frame == 46 && !_npcSpeaking ? 46 + mouth : frame);
 	else
 		drawBrian();
 	if (walkZone(_position) == 4)

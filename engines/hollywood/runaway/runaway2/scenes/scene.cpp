@@ -494,6 +494,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_footprints = 0;
 	_panDuration = _commandDelay = _roomTime = _roomAnimTick = _npcHold = _overlay = _overlayFrame = _riverFrame = _splashFrame = 0;
 	_npcFrame = _room->id == kRiver && flag(kMadeHole) ? 61 : 0;
+	_npcBlink = false;
 	if (_room->id == kSurferCove && !flag(kKnifeRiding))
 		_npcFrame = 246;
 	else if (_room->id == kBronco && flag(kKnifeRiding))
@@ -501,10 +502,17 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	else if (_room->id == kHighway) {
 		_npcFrame = entry == 3020 ? 54 : 33;
 		_trafficFrame[0] = _trafficFrame[1] = _turretFrame = 0;
+		_feltonFrame = entry == 3020 ? 54 : 53;
+		_feltonPaused = false;
+		_flagFrames[0] = 2;
+		_flagFrames[1] = _flagFrames[2] = _gunFrames[0] = _gunFrames[1] = 0;
 	} else if (_room->id == kMonkShack)
 		_npcFrame = 9;
-	else if (_room->id == kBeachBar && flag(kMetLokelani))
-		_npcFrame = 190;
+	else if (_room->id == kBeachBar) {
+		_npcFrame = entry == 3033 ? 651 : entry == 3032 || entry == 3034 ? 190 : 0;
+		_barPhoto = 0;
+		_barLoops = 0;
+	}
 	if (_room->id == kHallway && !restore)
 		setFlag(kSuitVerb, randomVariant(3));
 	if (_room->id == kSeaLock) {
@@ -549,6 +557,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_shownItem = _zoomDirection = _portraitFrame = _portraitPose = _portraitDirection = 0;
 	_portraitTick = _portraitRest = _portraitBlink = _portraitIdleStart = 0;
 	_walk.clear();
+	_walkInBackground = false;
 	_topicIndices.clear();
 	_audio.stopSpeech();
 	_speechIndex = -1;

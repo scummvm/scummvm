@@ -480,6 +480,85 @@ const char *RunawayEngine::chapterTwoCaption(byte id) const {
 	return nullptr;
 }
 
+bool RunawayEngine::turnToSpeakInChapterTwo() {
+	const uint color = _commands.front().x;
+	if (_room->id == kHighway) {
+		if (color == 26) {
+			_feltonFrame = 71;
+		} else if (color == 25) {
+			if (_entry == 3020)
+				return !_walk.active() || _position.x > 110;
+			if (_npcFrame <= 52) {
+				_npcTalking = true;
+				return !_npcFrame;
+			}
+		}
+	} else if (_room->id == kBeachBar && color == 24) {
+		if (_npcFrame >= 201 && _npcFrame <= 296) {
+			_npcTalking = true;
+			return false;
+		}
+		if (_entry == 3033 && _npcFrame >= 629 && _npcFrame < 651)
+			return false;
+	} else if (_room->id == kRitualHut) {
+		if (_entry == 3181 && _npcFrame < 24)
+			return false;
+		return _npcFrame < 35 || _npcFrame > 77;
+	}
+	return true;
+}
+
+// Keep the actor's resting pose independently of Brian's next walk or gesture.
+void RunawayEngine::finishChapterTwoAnimation() {
+	switch (_room->id) {
+	case kHighway:
+		if (_animation == 4)
+			_npcFrame = _animationLast;
+		break;
+	case kMilitaryCamp:
+		if (_animation == 6) {
+			switch (_animationLast) {
+			case 106: case 138: _npcFrame = 138; break;
+			case 129: _npcFrame = 110; break;
+			case 200: _npcFrame = 217; break;
+			case 206: _npcFrame = 206; break;
+			default: _npcFrame = 0; break;
+			}
+		}
+		break;
+	case kBeachBar:
+		if (_animation == 18) {
+			switch (_animationLast) {
+			case 465: case 514: case 556: case 580: _npcFrame = 190; break;
+			default: _npcFrame = _animationLast; break;
+			}
+			_npcBlink = false;
+			_roomTimer = 0;
+		}
+		break;
+	case kBeachHummer:
+		if (_animation == 7) {
+			switch (_animationLast) {
+			case 126: _npcFrame = 0; break;
+			case 335: case 512: _npcFrame = 164; break;
+			default: _npcFrame = _animationLast; break;
+			}
+		}
+		break;
+	case kRitualHut:
+		if (_animation == 17) {
+			switch (_animationLast) {
+			case 86: _npcFrame = 0; break;
+			case 123: case 125: _npcFrame = 24; break;
+			default: _npcFrame = _animationLast; break;
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
+
 void RunawayEngine::advanceChapterTwo() {
 	switch (_room->id) {
 	case kBreakers:
@@ -487,6 +566,9 @@ void RunawayEngine::advanceChapterTwo() {
 		break;
 	case kBeachHummer:
 		advanceBeachHummer();
+		break;
+	case kRitualHut:
+		advanceKai();
 		break;
 	case kBronco:
 		advanceBronco();
@@ -503,17 +585,11 @@ void RunawayEngine::advanceChapterTwo() {
 		}
 		break;
 	case kHighway:
-		if (_animation == 4 && _animationLast == 64)
-			_npcFrame = 64;
-		else if (_entry != 3020 && !_dialogue && _commands.empty() && _speechIndex < 0)
-			_npcFrame = (_npcFrame + 1) % 53;
+		advanceSoldier();
 		break;
 	case kBeachBar:
 		advanceAolani();
-		if (_animation == 18)
-			_npcFrame = 190;
-		else if (_npcFrame < 83)
-			_npcFrame = (_npcFrame + 1) % 83;
+		advanceLokelani();
 		break;
 	case kMonkShack:
 		if (_npcFrame >= 44)
@@ -732,6 +808,8 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		return;
 	}
 	if (_reverseAnimation) {
+		if (_room->id == kRitualHut && _animation == 17 && first <= 100 && last >= 100)
+			_audio.playEffect(147);
 		// During the handoff the soldier moves forward as Brian's photo strip runs backwards.
 		if (_room->id == kBeachHummer && _animation == 11) {
 			if (first <= 19 && last >= 19)
@@ -751,6 +829,9 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kMonkShack, 7, 4, 795, 424, {6, 13, 20}},
 		{kMonkShack, 7, 8, 848, 470, {26, 32, 38}},
 		{kMonkShack, 18, 8, 929, 540, {14, 15}},
+		{kBeachHummer, 25, 1, 359, 322, {17, 21, 30, 35}},
+		{kBeachHummer, 27, 1, 359, 322, {25, 32, 38}},
+		{kBeachHummer, 27, 1, 450, 540, {17, 21, 26, 30}},
 		{kPhotoStand, 4, 4, 1068, 403, {8, 17}},
 		{kPhotoStand, 6, 4, 1068, 403, {6, 13}},
 		{kPhotoStand, 6, 1, 1068, 403, {20, 26}},
@@ -770,7 +851,8 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kBasementDoors, 17, 4, 514, 506, {16, 25}},
 		{kBasementDoors, 24, 1, 514, 506, {64, 188, 194}},
 		{kRitualHut, 8, 10, 181, 442, {5, 12, 22, 27, 33}},
-		{kRitualHut, 10, 10, 181, 442, {17, 23, 28}}
+		{kRitualHut, 10, 10, 181, 442, {17, 23, 28}},
+		{kRitualHut, 15, 10, 890, 469, {22, 29, 35, 42, 49, 57, 63}}
 	};
 	playFootstepCues(steps, ARRAYSIZE(steps), first, last);
 
@@ -781,7 +863,7 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kMilitaryCamp, 12, 85, 181, 2}, {kMilitaryCamp, 12, 111, 179, 2},
 		{kBeachBar, 18, 108, 208, 2}, {kBeachBar, 18, 153, 185, 1}, {kBeachBar, 18, 158, 186, 1},
 		{kBeachBar, 18, 160, 185, 1}, {kBeachBar, 18, 365, 211, 1}, {kBeachBar, 18, 400, 212, 1},
-		{kBeachBar, 18, 418, 213, 1},
+		{kBeachBar, 18, 418, 213, 1}, {kBeachBar, 18, 491, 187, 1}, {kBeachBar, 18, 574, 188, 1},
 		{kBeachBar, 20, 19, 188, 1}, {kBeachBar, 22, 12, 187, 1}, {kBeachBar, 24, 79, 210, 1},
 		{kKaiTalk, 5, 131, 220, 1},
 		{kMonkShack, 9, 219, 135, 4}, {kMonkShack, 9, 222, 135, 4}, {kMonkShack, 9, 224, 135, 4},
@@ -795,14 +877,16 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kMonkShack, 20, 6, 150, 3}, {kMonkShack, 20, 10, 150, 3}, {kMonkShack, 20, 16, 150, 3},
 		{kMonkShack, 20, 24, 150, 3}, {kMonkShack, 20, 32, 150, 3}, {kMonkShack, 20, 40, 150, 3},
 		{kSurferCove, 24, 75, 166, 1}, {kSurferCove, 24, 128, 167, 1},
-		{kBeachHummer, 7, 143, 240, 1}, {kBeachHummer, 7, 500, 67, 1},
+		{kBeachHummer, 7, 143, 240, 1}, {kBeachHummer, 7, 419, 77, 1}, {kBeachHummer, 7, 435, 77, 1},
+		{kBeachHummer, 7, 500, 67, 1},
 		{kBeachHummer, 13, 25, 241, 1}, {kBeachHummer, 15, 22, 65, 1},
 		{kBeachHummer, 17, 1, 66, 1}, {kBeachHummer, 19, 12, 76, 1}, {kBeachHummer, 21, 9, 72, 1},
 		{kBeachHummer, 23, 5, 74, 2}, {kBeachHummer, 23, 6, 73, 1}, {kBeachHummer, 23, 6, 74, 2},
 		{kBeachHummer, 23, 12, 43, 4}, {kBeachHummer, 23, 17, 74, 2}, {kBeachHummer, 23, 26, 74, 2},
 		{kBeachHummer, 23, 29, 43, 4}, {kBeachHummer, 23, 34, 74, 2}, {kBeachHummer, 23, 48, 73, 1},
 		{kBeachHummer, 23, 54, 43, 4}, {kBeachHummer, 23, 59, 74, 2}, {kBeachHummer, 23, 75, 73, 1},
-		{kBeachHummer, 25, 49, 77, 1}, {kBeachHummer, 27, 16, 78, 1}, {kBeachHummer, 27, 49, 79, 1},
+		{kBeachHummer, 25, 49, 77, 1}, {kBeachHummer, 27, 16, 78, 1}, {kBeachHummer, 27, 17, 77, 1},
+		{kBeachHummer, 27, 49, 43, 1}, {kBeachHummer, 27, 50, 65, 1}, {kBeachHummer, 27, 54, 79, 1},
 		{kBronco, 12, 8, 57, 1}, {kBronco, 12, 19, 58, 1}, {kBronco, 12, 25, 59, 1},
 		{kBronco, 12, 30, 60, 1}, {kBronco, 12, 80, 57, 1}, {kBronco, 12, 88, 58, 1},
 		{kBronco, 12, 96, 59, 1}, {kBronco, 12, 101, 60, 1}, {kBronco, 26, 32, 58, 1},
@@ -824,6 +908,16 @@ void RunawayEngine::chapterTwoCues(uint first, uint last) {
 		{kGraves, 21, 88, 145, 1}, {kKoala, 6, 140, 118, 2}
 	};
 	playAnimationCues(cues, ARRAYSIZE(cues), first, last);
+	if (_room->id == kBeachBar) {
+		if (_animation == 24 && first <= 83 && last >= 83)
+			_npcHold = 166;
+		if (_animation == 20 && first <= 19 && last >= 19)
+			_barPhoto = 1;
+		if (_animation == 18 && first <= 574 && last >= 574)
+			_barPhoto = 2;
+		if ((_animation == 18 && first <= 489 && last >= 489) || (_animation == 22 && first <= 11 && last >= 11))
+			_barPhoto = 0;
+	}
 	if (_room->id == kMonkShack && _animation == 18 && first <= 8 && last >= 8)
 		_audio.playEffect(flag(kSawCable) ? 155 : 157);
 	if (_room->id == kRitualHut && _animation == 17 && first == 125 && _animationLast == 129)

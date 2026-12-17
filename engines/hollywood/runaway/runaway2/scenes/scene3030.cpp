@@ -155,18 +155,23 @@ void givePhoto(RunawayEngine &vm, Item photo) {
 	}
 	vm.approach(803, 563, 7);
 	vm.say(23, vm.flag(kGavePhoto) ? 3 : 0);
+	vm.callLokelani();
 	vm.animate(20, 0, 35);
 	vm.setPosition(803, 563, 7);
 	vm.queueTake(photo);
 	if (!vm.flag(kGavePhoto)) {
+		vm.animate(18, 466, 473);
 		vm.reply(23, 1, 24);
+		vm.animate(18, 485, 514);
 		vm.say(23, 2);
 		vm.reply(23, 30, 24);
 		vm.changeFlag(kGavePhoto);
 	} else {
 		vm.say(23, 4);
 		vm.reply(23, 5, 24);
+		vm.animate(18, 466, 473);
 		vm.reply(23, 6, 24);
+		vm.animate(18, 485, 514);
 		vm.say(23, 7);
 		vm.reply(23, 8, 24);
 		vm.say(23, 9);
@@ -221,6 +226,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 	}
 	case 306:
 		vm.say(80, 12);
+		vm.callLokelani();
 		vm.reply(90, 12, 24);
 		vm.converse();
 		break;
@@ -304,10 +310,9 @@ const Room kScene3030 = {
 void RunawayEngine::enterBeachBar(uint entry) {
 	setFlag(kVisitedBeach);
 	if (entry == 3033) {
-		_position = Common::Point(803, 563);
+		_position = Common::Point(534, 545);
 		_facing = 7;
 		say(0);
-		approach(534, 545, 7);
 		animate(18, 581, 585);
 		animate(18, 586, 593, true);
 		reply(0, 1, 24);
@@ -315,14 +320,17 @@ void RunawayEngine::enterBeachBar(uint entry) {
 		reply(0, 2, 24);
 		reply(0, 3, 24);
 		reply(9, 7, 22);
-		animate(18, 629, 651);
-		animate(24, 0, 16, true);
+		// Lokelani keeps walking away as Brian turns to the parrot.
+		animate(18, 629, 629, true);
 		say(0, 4);
+		animate(24, 1, 17, true);
 		say(0, 5);
 		reply(0, 6, 24);
 		reply(9, 15, 22);
+		delay(700);
 		say(0, 7);
-		animate(24, 17, 35);
+		delay(700);
+		animate(24, 27, 35);
 		say(0, 8);
 		animate(24, 36, 28);
 		animate(24, 60, 64);
@@ -347,26 +355,32 @@ void RunawayEngine::enterBeachBar(uint entry) {
 		reply(0, 17, 24);
 		say(0, 18);
 		reply(0, 19, 24);
+		animate(18, 557, 580);
 		animate(22, 0, 20);
 		movie(34);
 		give(kDoctoredPhoto);
 		setPosition(803, 563, 7);
 		say(0, 21);
 		animate(18, 297, 305);
-		animate(18, 306, 319, true);
+		animate(18, 306, 318, true);
 		reply(0, 22, 24);
-		animate(18, 652, 657);
+		continueAnimation(18, 652, 657);
 		reply(0, 23, 24);
-		animate(18, 668, 703);
+		animate(18, 668, 672);
 		reply(0, 24, 24);
+		animate(18, 683, 689);
 		reply(0, 25, 24);
 		reply(0, 26, 24);
 		say(0, 27);
+		animate(18, 690, 693);
 		reply(0, 28, 24);
+		animate(18, 692, 689);
 		say(0, 29);
 		say(0, 35);
 		say(0, 30);
+		animate(18, 690, 693);
 		reply(0, 31, 24);
+		animate(18, 692, 689);
 		reply(0, 32, 24);
 		setPosition(803, 563, 1);
 		say(0, 33);
@@ -379,17 +393,19 @@ void RunawayEngine::enterBeachBar(uint entry) {
 	if (entry == 3035) {
 		_position = Common::Point(803, 563);
 		_facing = 7;
+		_npcHold = 3;
 		reply(50, 0, 22);
 		reply(50, 1, 24);
 		say(50, 2);
+		animate(26, 10, 30);
 		reply(50, 3, 24);
 		say(50, 4);
 		animate(26, 40, 156);
 		animate(26, 157, 165, true);
 		say(50, 5);
-		animate(26, 166, 200, true);
+		animate(26, 166, 225, true);
 		reply(50, 6, 24);
-		animate(26, 201, 238, true);
+		animate(26, 226, 238, true);
 		reply(50, 7, 24);
 		movie(35);
 		goTo(3092);
@@ -416,9 +432,10 @@ void RunawayEngine::enterBeachBar(uint entry) {
 		return;
 	}
 	approach(803, 563, 7);
-	animate(18, 83, 190);
 	for (uint i = 0; i <= 11; ++i) {
 		say(80, i);
+		if (!i)
+			callLokelani();
 		if (i == 7)
 			reply(9, 12, 22);
 		if (i == 8)
@@ -451,8 +468,10 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 			say(81, 29);
 			reach(5, 3);
 			receive(kBeerBottle, 81, 30);
+			delay(2000);
 			reply(91, 30, 24);
 			say(81, 31);
+			animate(18, 447, 465);
 			say(80, 29);
 			reply(90, 29, 24);
 		}
@@ -554,9 +573,73 @@ void RunawayEngine::talkToLokelani(const Topic &topic) {
 	}
 }
 
-void RunawayEngine::advanceAolani() {
-	if (flag(kLostAolani) || (_npcSpeaking && _speechIndex >= 0 && _speechColor == 22))
+void RunawayEngine::callLokelani() {
+	if (_npcFrame < 83) {
+		if (randomVariant(2)) {
+			animate(18, 83, 190);
+		} else {
+			animate(18, 83, 136);
+			animate(18, 515, 556);
+		}
+	}
+}
+
+void RunawayEngine::advanceLokelani() {
+	if (_animation == 18)
 		return;
+
+	_npcBlink = !_npcBlink && !randomVariant(25);
+	if (_entry == 3033 && _npcFrame >= 629 && _npcFrame < 651) {
+		++_npcFrame;
+		if (_npcFrame == 640 || _npcFrame == 648)
+			_audio.playFootstep(8, 428, 493);
+	}
+	if (_entry > 3031)
+		return;
+	if (_npcFrame < 83) {
+		if (_npcFrame == 33 || _npcFrame == 82)
+			_npcFrame = 0;
+		else if (!_npcFrame && !randomVariant(10))
+			_npcFrame = 34;
+		else
+			++_npcFrame;
+		if (_npcFrame == 8 && randomVariant(10))
+			_audio.playAt(171 + randomVariant(2), 894, 0, 542, 76);
+	} else if (_npcFrame == 190) {
+		if (_dialogue || _speechIndex >= 0 || !_commands.empty() || _animation)
+			return;
+		if (!_roomTimer)
+			_roomTimer = (8 + randomVariant(5)) * 1000;
+		_roomTimer -= MIN<uint32>(_roomTimer, 80);
+		if (!_roomTimer) {
+			_npcFrame = 201;
+			_barLoops = randomVariant(10);
+		}
+	} else if (_npcFrame >= 201 && _npcFrame <= 296) {
+		if (_npcFrame == 289 && _barLoops && !_npcTalking && _commands.empty()) {
+			--_barLoops;
+			_npcFrame = 256;
+		} else if (_npcFrame == 296) {
+			_npcFrame = 190;
+		} else {
+			++_npcFrame;
+		}
+	}
+}
+
+void RunawayEngine::advanceAolani() {
+	if (flag(kLostAolani) && _entry != 3035)
+		return;
+	if (_npcHold >= 166) {
+		if (_npcHold == 166)
+			_audio.playAt(239, 350, 0, 193, 255);
+		if (_npcHold < 177) {
+			++_npcHold;
+			if (_npcHold == 167 || _npcHold == 170)
+				_audio.playAt(232 + randomVariant(3), 350, 200, 193, 204);
+		}
+		return;
+	}
 
 	switch (_npcHold) {
 	case 0: case 62: case 88: case 140: case 165: {
@@ -584,28 +667,51 @@ void RunawayEngine::advanceAolani() {
 }
 
 void RunawayEngine::drawBeachBar() {
-	const uint tick = _roomTime / 60;
-	const bool talking = _npcSpeaking && _speechIndex >= 0;
+	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
+	uint frame = _animation ? _animationFrame : _heldFrame;
 	if (flag(kTookChalkboard))
 		drawGraphic(10);
 	if (has(kCigarHolder))
 		drawGraphic(11);
-	drawGraphic(6, tick);
-	if (bank == 26)
-		drawGraphic(28, frame);
-	else if (bank == 18)
+	drawGraphic(6, _roomTime / 60);
+	const bool speaking = _npcSpeaking && _speechColor == 24;
+	if (_entry == 3035) {
+		// Brian and Lokelani have paired full-body banks for the reunion.
+		drawGraphic(8, _npcHold);
+		drawGraphic(4, _roomTime / 40);
+		const uint pose = bank == 26 ? frame : 0;
+		const bool talking = !_animation && (pose == 0 || pose == 30);
+		drawGraphic(28, pose + (talking && speaking ? mouth : 0));
+		if (talking && _npcBlink)
+			drawGraphic(28, pose + 9);
+		drawGraphic(26, pose + (talking && !_npcSpeaking ? mouth : 0));
+		return;
+	}
+	if (_animation == 18) {
 		drawGraphic(18, frame);
-	else if (_entry != 3033 || !flag(kLostAolani))
-		drawGraphic(18, talking && _speechColor == 24 ? 190 + _audio.mouth(_system->getMillis() - _speechStart) : _npcFrame);
-	if (!flag(kLostAolani) || _entry == 3035)
-		drawGraphic(8, talking && _speechColor == 22 ? 150 + tick % 10 : _npcHold);
-	drawGraphic(12, flag(kLostAolani) && _entry != 3035);
-	drawGraphic(14, has(kCigarHolder));
-	drawGraphic(16, flag(kTookChalkboard));
-	drawGraphic(4, tick);
-	if (bank == 20 || bank == 22 || bank == 24 || bank == 26)
+	} else {
+		// Each speaking pose has eight mouth frames followed by a blink overlay.
+		switch (_npcFrame) {
+		case 190: case 435: case 473: case 618: case 657: case 672: case 693:
+			drawGraphic(18, _npcFrame + (speaking ? mouth : 0));
+			if (_npcBlink)
+				drawGraphic(18, _npcFrame + 9);
+			break;
+		default:
+			drawGraphic(18, _npcFrame);
+			break;
+		}
+	}
+	if (!flag(kLostAolani) && _npcHold < 177)
+		drawGraphic(8, _npcHold);
+	drawGraphic(12, _entry <= 3031 && (_animation == 18 ? frame : _npcFrame) >= 190);
+	drawGraphic(14, _barPhoto);
+	drawGraphic(16, _npcFrame == 435 && _animation != 18 && !has(kBeerBottle));
+	drawGraphic(4, _roomTime / 40);
+	if (bank == 24 && !_animation && !_npcSpeaking && (frame == 17 || frame == 35))
+		frame += mouth;
+	if (bank == 20 || bank == 22 || bank == 24)
 		drawGraphic(bank, frame);
 	else
 		drawBrian();

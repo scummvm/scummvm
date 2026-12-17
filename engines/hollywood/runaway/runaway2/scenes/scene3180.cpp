@@ -70,10 +70,13 @@ void wakeKai(RunawayEngine &vm) {
 		vm.say(80, 1);
 	}
 	vm.say(80, 2);
-	vm.reply(90, 2 + vm.randomVariant(2), 33);
+	const bool alternate = vm.randomVariant(2);
+	vm.reply(90, alternate ? 3 : 2, 33);
 	vm.effect(147);
-	vm.animate(17, 86, 101);
-	vm.animate(17, 24, 24);
+	if (alternate)
+		vm.animate(17, 86, 123);
+	else
+		vm.animate(17, 0, 24);
 	vm.reply(90, 4, 33);
 	if (!vm.flag(kMetFigure))
 		vm.changeFlag(kMetFigure);
@@ -189,7 +192,6 @@ void RunawayEngine::enterRitualHut(uint entry) {
 		animate(17, 0, 24);
 		reply(0, 6, 33);
 		setPosition(519, 625, 1);
-		animate(17, 24, 24);
 		for (uint i = 7; i <= 11; i += 2) {
 			say(0, i);
 			reply(0, i + 1, 33);
@@ -208,15 +210,12 @@ void RunawayEngine::enterRitualHut(uint entry) {
 		approach(321, 567, 3);
 		say(18);
 		approach(644, 601, 1);
-		effect(147);
-		animate(17, 86, 101);
-		animate(17, 24, 24);
 		reply(18, 1, 33);
 		for (uint i = 2; i <= 8; i += 2) {
 			say(18, i);
 			reply(18, i + 1, 33);
 		}
-		animate(13, 1, 32);
+		animate(13, 1, 31);
 		queueTake(kSpellBook);
 		animate(17, 172, 172);
 		reply(18, 10, 33);
@@ -239,7 +238,6 @@ void RunawayEngine::talkToFigure(const Topic &topic) {
 		if (followUp)
 			reply(90, followUp, 33);
 		animate(17, 129, 125);
-		animate(17, 24, 24);
 	};
 	say(80, topic.question);
 	switch (topic.question) {
@@ -298,22 +296,55 @@ void RunawayEngine::talkToFigure(const Topic &topic) {
 	}
 }
 
+void RunawayEngine::advanceKai() {
+	if (_animation == 17) {
+		_npcBlink = false;
+		return;
+	}
+	// Kai comes out of the figure while Brian approaches with the book.
+	if (_entry == 3181 && _position.x > 525 && _npcFrame < 24) {
+		if (!_npcFrame)
+			_audio.playEffect(147);
+		++_npcFrame;
+		return;
+	}
+	_npcBlink = !_npcBlink && (_npcFrame == 24 || _npcFrame == 129 || _npcFrame == 172) && !randomVariant(15);
+	// While the player reads the choices, Kai can lean to either side.
+	// He finishes the gesture once Brian asks the next question.
+	if (_npcFrame >= 35 && _npcFrame <= 77) {
+		if (_dialogue && (_npcFrame == 51 || _npcFrame == 74))
+			return;
+		if (_npcFrame == 53 || _npcFrame == 77)
+			_npcFrame = 24;
+		else
+			++_npcFrame;
+	} else if (_dialogue && _npcFrame == 24) {
+		_npcHold += 80;
+		if (_npcHold >= (11 + _topicIndices.size()) * 1000)
+			_npcFrame = randomVariant(2) ? 35 : 55;
+	} else {
+		_npcHold = 0;
+	}
+}
+
 void RunawayEngine::drawRitualHut() {
 	const uint bank = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
 	if (flag(kTookShell))
 		drawGraphic(5);
 	const uint mouth = _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-	uint kai = _dialogue ? 24 : 0;
-	if (bank == 17)
+	uint kai = _npcFrame;
+	if (_animation == 17)
 		kai = frame;
 	else if (bank == 13)
 		kai = 140 + frame;
-	else if (_entry == 3181 && !has(kSpellBook))
-		kai = 253;
-	if (kai == 24 || kai == 129 || kai == 172)
-		kai += mouth;
-	drawGraphic(17, kai);
+	if (kai == 24 || kai == 129 || kai == 172) {
+		drawGraphic(17, kai + mouth);
+		if (_npcBlink)
+			drawGraphic(17, kai + 9);
+	} else {
+		drawGraphic(17, kai);
+	}
 	if (bank == 15)
 		drawGraphic(15, !frame ? mouth : frame);
 	drawGraphic(6, bank == 8 ? frame : bank == 10 ? 86 + frame : 0);

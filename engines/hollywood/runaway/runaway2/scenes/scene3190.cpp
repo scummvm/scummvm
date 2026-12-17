@@ -165,18 +165,21 @@ void RunawayEngine::enterMilitaryCamp(uint entry) {
 
 	_position = Common::Point(1467, 699);
 	_facing = 7;
-	animate(6, 38, 76, true);
-	reply(0, flag(kMetColonel) ? 22 : 0, 26);
 	if (!flag(kMetColonel)) {
+		animate(6, 38, 76, true);
+		reply(0, 0, 26);
 		effect(174 + randomVariant(5));
+		delay(1000);
 		reply(0, 1, 37);
 		animate(6, 201, 206);
 		reply(0, 2, 37);
 		effect(174 + randomVariant(5));
+		delay(1000);
 		animate(6, 205, 201);
 		reply(0, 3, 37);
-		approach(790, 555, 1);
+		startWalk(790, 555, 1);
 		effect(174 + randomVariant(5));
+		delay(1000);
 		animate(6, 11, 20);
 		reply(0, 5, 37);
 		effect(174 + randomVariant(5));
@@ -184,8 +187,8 @@ void RunawayEngine::enterMilitaryCamp(uint entry) {
 		reply(0, 6, 37);
 		effect(174 + randomVariant(5));
 		animate(6, 38, 76);
+		waitForWalk();
 		animate(6, 77, 106);
-		animate(6, 130, 138);
 		reply(0, 7, 37);
 		say(0, 8);
 		reply(0, 9, 37);
@@ -198,13 +201,43 @@ void RunawayEngine::enterMilitaryCamp(uint entry) {
 		reply(0, 15, 36);
 		reply(0, 16, 36);
 	} else {
-		animate(6, 201, 206);
-		reply(0, 23 + randomVariant(2), 37);
-		effect(174 + randomVariant(5));
-		animate(6, 205, 201);
-		approach(790, 555, 1);
-		animate(6, 77, 106);
-		animate(6, 130, 138);
+		// On later visits Leslie can already be away from the telephone.
+		if (randomVariant(100) < 70) {
+			animate(6, 38, 76, true);
+			reply(0, 22, 26);
+			animate(6, 201, 206);
+			reply(0, 23 + randomVariant(2), 37);
+			const uint voice = randomVariant(5);
+			effect(174 + voice);
+			delay(1000);
+			animate(6, 205, 201);
+			reply(0, 3, 37);
+			startWalk(790, 555, 1);
+			delay(500);
+			const uint gesture = randomVariant(100);
+			if (gesture < 30) {
+				animate(6, 11, 20);
+			} else if (gesture < 60) {
+				animate(6, 21, 37);
+			} else {
+				effect(174 + (voice + 1 + randomVariant(4)) % 5);
+				delay(1000);
+				reply(0, gesture < 80 ? 4 : 5, 37);
+			}
+			const uint answer = randomVariant(100);
+			reply(0, answer < 35 ? 6 : answer < 70 ? 25 : 26, 37);
+			animate(6, 38, 76);
+			waitForWalk();
+			animate(6, 77, 106);
+		} else {
+			_npcFrame = 110;
+			reply(0, 22, 26);
+			delay(500);
+			startWalk(790, 555, 1);
+			animate(6, 111, 129);
+			waitForWalk();
+			animate(6, 130, 138);
+		}
 		reply(0, 27 + randomVariant(3), 37);
 		reply(0, 30, 37);
 		animate(6, 149, 200);
@@ -252,11 +285,11 @@ void RunawayEngine::leaveMilitaryCamp() {
 void RunawayEngine::drawMilitaryCamp() {
 	const uint bank = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
-	uint soldier = 217;
+	uint soldier = bank == 10 || bank == 12 ? 218 : 217;
 	if (_animation == 6) {
 		soldier = frame;
-	} else if (!flag(kVisitedCamp) && !(bank == 6 && frame == 200)) {
-		soldier = bank == 6 && (frame == 206 || frame == 138) ? frame : 0;
+	} else if (!flag(kVisitedCamp) && _npcFrame != 217) {
+		soldier = _npcFrame;
 		if (_npcSpeaking && _speechIndex >= 0 && _speechColor == 37)
 			soldier += _audio.mouth(_system->getMillis() - _speechStart);
 	}

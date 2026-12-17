@@ -88,8 +88,16 @@ public:
 	void sayGlobal(uint row, uint variant = 0);
 	void replyGlobal(uint row, uint variant, byte color) { _commands.push({kReply, row * 100 + variant * 10, color}); }
 	void approach(int x, int y, byte facing);
+	// Allow the other actors to continue a scripted sequence while Brian walks.
+	void startWalk(int x, int y, byte facing) { _commands.push({kStartWalk, facing, x, y}); }
+	void waitForWalk() { _commands.push({kWaitForWalk, 0}); }
 	void setPosition(int x, int y, byte facing) { _commands.push({kPosition, facing, x, y}); }
 	void animate(uint chunk, uint first, uint last, bool withSpeech = false);
+	void continueAnimation(uint chunk, uint first, uint last) {
+		_commands.push({kContinueAnimation, chunk, (int)first, (int)last});
+	}
+	void lookInCockpit(uint pose);
+	void callLokelani();
 	void moveHead(RunawayHeadMovement::Direction direction, uint16 hold, bool withSpeech = false) {
 		_commands.push({kMoveHead, direction, hold, withSpeech});
 	}
@@ -119,7 +127,8 @@ public:
 	uint randomVariant(uint count) { return _random.getRandomNumber(count - 1); }
 
 private:
-	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kAnimate, kAnimateWithSpeech, kMoveHead, kReach,
+	enum CommandType { kSay, kReply, kEnter, kMovie, kDialogue, kWalk, kStartWalk, kWaitForWalk,
+		kAnimate, kAnimateWithSpeech, kContinueAnimation, kMoveHead, kReach,
 		kEffect, kFootstep, kDelay, kSetFlag, kShowItem, kHideItem, kRemoveItem, kPosition, kPan, kBackground, kRoomSound,
 		kMusic, kMoveDoor, kWaitForDoor, kFinish };
 	enum { kReachAnimation = 0xff, kIdeaBank = 7 };
@@ -137,11 +146,14 @@ private:
 	void enterChapterTwo(uint entry);
 	void drawChapterTwo();
 	void advanceChapterTwo();
+	bool turnToSpeakInChapterTwo();
+	void finishChapterTwoAnimation();
 	void chapterTwoCues(uint first, uint last);
 	void beginChapterTwoDialogue(uint page);
 	void chooseChapterTwoTopic(const Topic &topic);
 	void enterHighway(uint entry);
 	void advanceHighway(uint elapsed);
+	void advanceSoldier();
 	void escortToCamp(bool firstVisit);
 	void drawHighway();
 	void enterMilitaryCamp(uint entry);
@@ -153,6 +165,7 @@ private:
 	void enterBeach(uint entry);
 	void drawBeach();
 	void enterBeachBar(uint entry);
+	void advanceLokelani();
 	void advanceAolani();
 	void drawBeachBar();
 	void enterMonkShack();
@@ -179,6 +192,7 @@ private:
 	void drawBreakers();
 	void enterRitualHut(uint entry);
 	void drawRitualHut();
+	void advanceKai();
 	void talkToFigure(const Topic &topic);
 	void enterGraves(uint entry);
 	void drawGraves();
@@ -404,6 +418,7 @@ private:
 	void enterBridge();
 	void drawCockpit();
 	void updateCockpit(uint elapsed);
+	void cockpitCues(uint first, uint last);
 	void drawJungle();
 	void drawBridge();
 	void drawPlane();
@@ -460,6 +475,7 @@ private:
 		byte sample, variants;
 	};
 	void animationCues(uint first, uint last);
+	uint animationFrameTime() const;
 	void animationFootstep(byte surface, uint bank, uint frame);
 	void playAnimationCues(const AnimationCue *cues, uint count, uint first, uint last);
 	void wazowskiCues(uint first, uint last);
@@ -528,6 +544,7 @@ private:
 	Common::Array<byte> _items;
 	byte _flags[kFlagCount] = {};
 	RunawayWalkPath _walk;
+	bool _walkInBackground = false;
 	uint16 _pendingAction = 0;
 	Common::Queue<Command> _commands;
 	Common::Error _error = Common::kNoError;
@@ -565,9 +582,15 @@ private:
 	int _doorDirection = 0;
 	int _npcDirection = 1;
 	bool _npcTalking = false;
+	bool _npcBlink = false;
 	uint _seatedFrame = 0, _parrotFrame = 0;
 	GraveActions _graveActions;
 	uint _trafficFrame[2] = {};
+	byte _flagFrames[3] = {}, _gunFrames[2] = {};
+	byte _feltonFrame = 0;
+	bool _feltonPaused = false;
+	uint _barLoops = 0;
+	byte _barPhoto = 0;
 	byte _turretFrame = 0;
 	CabinActions _cabinActions = {};
 	byte _treasureName = 0;

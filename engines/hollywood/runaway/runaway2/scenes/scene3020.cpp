@@ -170,8 +170,9 @@ void RunawayEngine::enterHighway(uint entry) {
 		movie(51);
 		say(0);
 		effect(126);
-		approach(269, 512, 1);
+		startWalk(269, 512, 1);
 		reply(0, 2, 25);
+		waitForWalk();
 		say(0, 3);
 		reply(0, 4, 25);
 		animate(49, 0, 13);
@@ -223,18 +224,75 @@ void RunawayEngine::escortToCamp(bool firstVisit) {
 	if (firstVisit) {
 		reply(0, 12, 25);
 	} else {
-		animate(4, 73, 146);
+		continueAnimation(4, 73, 146);
 		reply(90, 1, 25);
 	}
+	delay(3000);
 	reply(0, 13, 25);
+	startWalk(1125, 384, 7);
 	reply(0, 15, 26);
-	approach(1125, 384, 7);
+	waitForWalk();
 	goTo(3190);
+}
+
+void RunawayEngine::advanceSoldier() {
+	// Felton lowers his weapon after the first challenge and steps aside for Brian.
+	if (_feltonFrame >= 71 && _npcFrame == 146) {
+		if (_feltonFrame < 88)
+			++_feltonFrame;
+	} else if (_entry == 3020) {
+		if (_feltonFrame == 71)
+			_feltonFrame = 0;
+		else if (_feltonFrame != 53 && (_feltonFrame != 54 || (_panDuration && _panEnd.x == 100)))
+			++_feltonFrame;
+	} else if (!randomVariant(30)) {
+		_feltonPaused = !_feltonPaused;
+	} else if (!_feltonPaused) {
+		_feltonFrame = (_feltonFrame + 1) % 54;
+	}
+
+	if (_animation == 4 || _entry == 3020 || _npcFrame > 52)
+		return;
+	if (_npcTalking) {
+		if (_npcFrame)
+			--_npcFrame;
+		return;
+	}
+
+	// The sentry sometimes pauses midway through a turn, then continues or turns back.
+	if (_npcFrame == 0 || _npcFrame == 33) {
+		if (randomVariant(30))
+			return;
+		_npcDirection = 1;
+		_npcHold = !randomVariant(4);
+	} else if ((_npcFrame == 12 || _npcFrame == 43) && _npcHold) {
+		if (randomVariant(20))
+			return;
+		_npcDirection = randomVariant(2) ? 1 : -1;
+	}
+	_npcFrame = (_npcFrame + _npcDirection) % 53;
 }
 
 void RunawayEngine::advanceHighway(uint elapsed) {
 	// The two vehicles, the turret and the line of poles run on a 40 ms clock.
 	for (uint tick = (_roomTime - elapsed) / 40; tick < _roomTime / 40; ++tick) {
+		if (tick & 1) {
+			for (uint i = 0; i < ARRAYSIZE(_flagFrames); ++i) {
+				if (_flagFrames[i] || !randomVariant(i ? 100 : 20))
+					_flagFrames[i] = (_flagFrames[i] + 1) % (i ? 36 : 123);
+			}
+
+			// Both guns track Brian, one frame per tick.
+			const int x = _position.x;
+			const int target[] = {
+				x <= 300 ? 0 : x <= 740 ? (x - 300) / 23 + 1 : x < 1200 ? (x - 740) * 2 / 19 + 21 : 70,
+				x <= 500 ? 0 : x <= 1300 ? (x - 500) / 23 : x < 1800 ? (x - 1300) / 14 + 35 : 70
+			};
+			for (uint i = 0; i < ARRAYSIZE(_gunFrames); ++i) {
+				if (_gunFrames[i] != target[i])
+					_gunFrames[i] += _gunFrames[i] < target[i] ? 1 : -1;
+			}
+		}
 		for (uint i = 0; i < ARRAYSIZE(_trafficFrame); ++i) {
 			uint &frame = _trafficFrame[i];
 			if (!frame && randomVariant(i ? 250 : 150))
@@ -266,9 +324,14 @@ void RunawayEngine::drawHighway() {
 	const uint tick = _roomTime / 60;
 	drawGraphic(38, _trafficFrame[0]);
 	drawGraphic(40, _trafficFrame[1]);
-	static const byte scenery[] = {26, 28, 32, 44, 42, 34, 30, 36};
-	for (byte bank : scenery)
-		drawGraphic(bank, bank == 42 ? (_turretFrame <= 40 ? _turretFrame : 80 - _turretFrame) : tick);
+	drawGraphic(26, _flagFrames[0]);
+	drawGraphic(28, _flagFrames[1]);
+	drawGraphic(32, _flagFrames[2]);
+	drawGraphic(44, tick);
+	drawGraphic(42, _turretFrame <= 40 ? _turretFrame : 80 - _turretFrame);
+	drawGraphic(34, _feltonFrame);
+	drawGraphic(30, _gunFrames[0]);
+	drawGraphic(36, _gunFrames[1]);
 	const int step = _roomTime % 5000 / 40;
 	for (int bank = 6; bank <= 24; bank += 2) {
 		const int pole = step - (24 - bank) + 1;
@@ -285,12 +348,14 @@ void RunawayEngine::drawHighway() {
 	drawGraphic(4, soldier);
 	if (soldier >= 125 && soldier < 147)
 		drawGraphic(46);
-	if (bank == 49)
-		drawGraphic(49, frame);
-	else if (bank == 4 && _position.x == 269)
-		drawGraphic(49, 56);
-	else
+	if (bank == 49 || (bank == 4 && _position.x == 269)) {
+		uint brian = bank == 49 ? frame : 56;
+		if (brian == 56 && !_npcSpeaking && _speechIndex >= 0)
+			brian += _audio.mouth(_system->getMillis() - _speechStart);
+		drawGraphic(49, brian);
+	} else {
 		drawBrian();
+	}
 	drawGraphic(47);
 	drawGraphic(48, 0, 50 - _camera.x / 2);
 }
