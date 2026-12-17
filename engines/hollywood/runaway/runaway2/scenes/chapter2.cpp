@@ -211,7 +211,8 @@ byte RunawayEngine::chapterTwoHotspot(byte id) const {
 			return id; // The unlabelled area around Brian has its own click response.
 		break;
 	case kBeachBar:
-		if (id == 3 && flag(kMetLokelani))
+		// Lokelani starts by the bottles again on each visit.
+		if (id == 3 && _npcFrame >= 190)
 			return 0;
 		if (id == 9 && !flag(kLostAolani))
 			return 4;
@@ -222,7 +223,7 @@ byte RunawayEngine::chapterTwoHotspot(byte id) const {
 		if (id == 8 && flag(kTookChalkboard))
 			return 0;
 		if (id == 11)
-			return flag(kMetLokelani) ? 3 : 5;
+			return _npcFrame >= 190 ? 3 : 5;
 		break;
 	case kMonkShack:
 		if (id == 2 && flag(kJoshuaHelping))

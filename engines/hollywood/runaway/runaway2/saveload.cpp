@@ -89,6 +89,10 @@ Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
 	const Common::Span<byte> flags = savedFlags(_room->id, _flags);
 	stream->write(flags.data(), flags.size());
 	stream->writeUint32LE(_roomTimer);
+	if (_room->id == kBeachBar) {
+		stream->writeUint16LE(_npcFrame);
+		stream->writeByte(_barLoops);
+	}
 	return stream->err() ? Common::kWritingFailed : Common::kNoError;
 }
 
@@ -127,6 +131,13 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			stream->read(saved.data(), saved.size()) != saved.size())
 		return Common::kReadingFailed;
 	const uint32 roomTimer = stream->readUint32LE();
+	uint barFrame = 0, barLoops = 0;
+	if (room->id == kBeachBar) {
+		barFrame = stream->readUint16LE();
+		barLoops = stream->readByte();
+		if ((barFrame > 82 && barFrame != 190 && (barFrame < 201 || barFrame > 296)) || barLoops > 9)
+			return Common::kReadingFailed;
+	}
 	const uint32 maxRoomTimer = room->id == kBreakers ? 60000 : room->id == kTemple ? 59000 : room->id == kMilitaryCamp ? 34000 :
 			(room->id == kBeachHummer || (entry >= 2000 && entry < 3000)) ? 44000 : 30000;
 	if (roomTimer > maxRoomTimer || stream->err() || stream->eos())
@@ -171,6 +182,10 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	_commands.clear();
 	if (_room->id == kRiver)
 		_npcFrame = flag(kMadeHole) ? 61 : 0;
+	if (_room->id == kBeachBar) {
+		_npcFrame = barFrame;
+		_barLoops = barLoops;
+	}
 	_roomTimer = roomTimer;
 	_items = Common::move(items);
 	_position = position;
