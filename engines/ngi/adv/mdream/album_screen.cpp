@@ -318,7 +318,7 @@ static AniObject *sceneAni(int id) {
 
 // AlbumScreen_ctor (4035A0)
 AlbumScreen::AlbumScreen(Dispatcher *dispatcher) : _dispatcher(dispatcher), _kind(0), _closing(0), _buttonCount(3),
-		_buttons(nullptr), _hovers(nullptr), _extraMovement(nullptr), _pressed(nullptr), _film(nullptr),
+		_buttons(nullptr), _hovers(nullptr), _pressed(nullptr), _film(nullptr),
 		_taskId(0), _inputEnabled(false), _track18Started(false) {
 	_savedView = g_ngi->_sceneRect;
 	_savedScene = g_ngi->_currentScene;
@@ -382,6 +382,10 @@ AlbumScreen::~AlbumScreen() {
 
 	if (_dispatcher->_albumResetsPalette)
 		_dispatcher->env()->setPalette(1);
+}
+
+void AlbumScreen::dispatchKind(int kind) {
+	_dispatcher->handle(new Message(0, kind, 0, 0, 0, 1, 0, 0, 0), true);
 }
 
 Common::Point AlbumScreen::cursorPos() const {

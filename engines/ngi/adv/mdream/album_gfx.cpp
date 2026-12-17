@@ -338,6 +338,26 @@ void recolorByPick(Dib &dib, byte newColour, int x, int y, Dib *dest) {
 	}
 }
 
+// gfx_dibsOverlap (418720): the rectangles lose the last column and row
+bool dibsOverlap(const Dib &first, const Dib &second) {
+	const int width = MIN(first._width, second._width) - 1;
+	const int height = MIN(first._height, second._height) - 1;
+
+	if (width <= 0 || height <= 0)
+		return false;
+
+	const byte white = paletteWhite();
+
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			if (first.pixel(x, y) != white && second.pixel(x, y) != white)
+				return true;
+		}
+	}
+
+	return false;
+}
+
 // gfx_drawBlackBorder (419B60)
 void drawBlackBorder(Dib &dib) {
 	const byte black = paletteBlack();

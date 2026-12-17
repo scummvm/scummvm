@@ -127,6 +127,8 @@ public:
 
 	/** The scroll of the strip when the cursor is at the top or the bottom */
 	void scrollFilm(const Common::Point &pos);
+	/** msg_dispatch of the message of the kind */
+	void dispatchKind(int kind);
 	/** GetCursorPos */
 	Common::Point cursorPos() const;
 	/** One frame of a loop that waits for the movement of the buttons, paced as the original */
@@ -144,8 +146,6 @@ public:
 	int _buttonCount;
 	PictureObject **_buttons;
 	PictureObject **_hovers;
-	/** +24 */
-	Movement *_extraMovement;
 	/** +28: the button that went down */
 	PictureObject *_pressed;
 	/** +32 */
@@ -161,6 +161,88 @@ private:
 	Common::Rect _savedView;
 	NGI::Scene *_savedScene;
 };
+
+/** The pieces of the pictures that the games drag over the scene, base of the four games */
+class AlbumGame : public AlbumScreen {
+public:
+	explicit AlbumGame(Dispatcher *dispatcher);
+	/** AlbumGame_dtorBody (404620) */
+	~AlbumGame() override;
+
+	/** Vtable slot 1: sub_404860 */
+	void render() override;
+	bool mouseUp(const Common::Point &pos) override;
+	bool mouseDown(const Common::Point &pos) override;
+	bool mouseMove(const Common::Point &pos) override;
+	void autoCheck() override;
+
+	/** AlbumGame_addPiece (404720): the piece of the number from the small picture and the hint */
+	void addPiece(int index, Phase *small, Phase *hint);
+
+	/** +40, +44 */
+	Common::Array<AlbumPiece *> _pieces;
+	/** +48: the piece in the hand */
+	AlbumPiece *_grabbed;
+	/** +52, +56: the cursor in the picture, +60, +64: the cursor when the piece was taken */
+	int _grabDx;
+	int _grabDy;
+	int _grabMouseX;
+	int _grabMouseY;
+
+protected:
+	/** The pieces are sorted by z (first the biggest) and get the z 256, 255, ... */
+	void sortPieces();
+	/** The film strip does not point at the pieces any more, the pieces are freed */
+	void freePieces();
+	/** The solved bit of the game is set */
+	void markSolved();
+};
+
+/** AlbumOrderGame (vtable 447150): the pictures of the strip are put in order */
+class AlbumOrderGame : public AlbumGame {
+public:
+	/** AlbumOrderGame_ctor (4050B0) */
+	AlbumOrderGame(Dispatcher *dispatcher, int index, int picture);
+	/** sub_4051D0 */
+	~AlbumOrderGame() override;
+
+	bool mouseUp(const Common::Point &pos) override;
+	bool isSolved() override;
+	bool showResult() override;
+	void setup() override;
+
+private:
+	/** The movement of the wrong order leaves the picture and the queue of the result is as it was */
+	void dropLargeMovement();
+
+	/** +68, +70: the object of the movement and the object of the hints */
+	uint16 _largeAniId;
+	uint16 _pictureId;
+	/** +72: the movement of the order of the player */
+	Movement *_largeMovement;
+};
+
+/** Movement_ctorFromPhases (411640): the phases in the order of the numbers (-1: first static) */
+Movement *makeMovementFromPhases(Movement *source, const int *indices, int count);
+/** The phases that Movement_ctorFromPhases takes for the numbers, the first shows first */
+void collectPhases(Movement *source, const int *indices, int count, Common::Array<Phase *> &phases);
+/** AniObject_addMovement (412DD0) */
+void addAniMovement(AniObject *ani, Movement *movement);
+/** AniObject_removeMovement (412E90) */
+void removeAniMovement(AniObject *ani, Movement *movement);
+/** The pictures of a phase in rows */
+Dib phaseDib(Phase *phase);
+/** The number of the frames of the movement: the loop over Movement_gotoNextFrame */
+int countMovementFrames(Movement *movement);
+
+/** AlbumOrderGame_ctor (4050B0) */
+AlbumOverlay *createAlbumOrderGame(Dispatcher *dispatcher, int index, int picture);
+/** AlbumPuzzle15_ctor (406220) */
+AlbumOverlay *createAlbumPuzzle15(Dispatcher *dispatcher, int piece, int size);
+/** AlbumPaint_ctor (4074A0) */
+AlbumOverlay *createAlbumPaint(Dispatcher *dispatcher, int piece);
+/** AlbumJigsaw_ctor (408710) */
+AlbumOverlay *createAlbumJigsaw(Dispatcher *dispatcher, int piece);
 
 } // End of namespace Mdream
 

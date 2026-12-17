@@ -250,6 +250,7 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/tutorialmanager.o \
 	adv/fullpipe/mobile/upsell.o \
 	adv/fullpipe/mobile/waitscreen.o \
+	adv/mdream/album_game.o \
 	adv/mdream/album_gfx.o \
 	adv/mdream/album_screen.o \
 	adv/mdream/ani.o \

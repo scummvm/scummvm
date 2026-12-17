@@ -76,6 +76,8 @@ void remapColors(Dib &dib, int count, const int *source, const int *target);
 void markUsedColors(const Dib &dib, int *used);
 /** gfx_recolorByPick (4190D0): the pixels of the colour at x, y get newColour in dest */
 void recolorByPick(Dib &dib, byte newColour, int x, int y, Dib *dest);
+/** gfx_dibsOverlap (418720) with the pictures both at 0, 0: a pixel that is not white in both */
+bool dibsOverlap(const Dib &first, const Dib &second);
 /** gfx_drawBlackBorder (419B60): the border of one pixel is black */
 void drawBlackBorder(Dib &dib);
 
