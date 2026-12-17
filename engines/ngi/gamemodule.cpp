@@ -35,6 +35,7 @@
 #include "ngi/luntik/luntik1/module.h"
 #include "ngi/aw/lostpilots/module.h"
 #include "ngi/aw/vladimir/module.h"
+#include "ngi/adv/mdream/module.h"
 
 namespace NGI {
 
@@ -129,6 +130,9 @@ GameModule *createGameModule(NGIEngine *vm) {
 
 	case GID_LUNTIK:
 		return Luntik::Luntik1::createModule(vm);
+
+	case GID_MDREAM:
+		return Mdream::createModule(vm);
 
 	default:
 		return Fullpipe::createModule(vm);
