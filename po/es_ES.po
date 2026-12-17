@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.4.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-17 00:44+0000\n"
-"PO-Revision-Date: 2026-12-09 10:11+0000\n"
+"PO-Revision-Date: 2026-12-17 12:48+0000\n"
 "Last-Translator: IlDucci <pajaroloco_2@hotmail.com>\n"
 "Language-Team: Spanish <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/es/>\n"
@@ -10970,7 +10970,7 @@ msgstr ""
 
 #: engines/hollywood/runaway/runaway1/engine.cpp:391
 msgid "Cannot load the Runaway iOS speech cues."
-msgstr ""
+msgstr "No se han podido cargar las indicaciones de voces de Runaway para iOS."
 
 #: engines/hollywood/runaway/runaway1/engine.cpp:755
 msgid "Perform action"
@@ -17360,16 +17360,12 @@ msgstr ""
 "III Upgrade"
 
 #: engines/ultima/metaengine.cpp:240
-#, fuzzy
-#| msgid "Play simplified music"
 msgid "Play Upgrade music"
-msgstr "Música simplificada"
+msgstr "Reproducir música de Upgrade"
 
 #: engines/ultima/metaengine.cpp:241
-#, fuzzy
-#| msgid "Plays the music that the Ultima III Upgrade adds to the game"
 msgid "Plays the music that the Ultima V Upgrade adds to the game"
-msgstr "Reproduce la música añadida por Ultima III Upgrade"
+msgstr "Reproduce la música añadida por Ultima V Upgrade"
 
 #: engines/ultima/metaengine.cpp:251
 msgid "Play MIDI music"
