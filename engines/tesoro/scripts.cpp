@@ -100,7 +100,7 @@ void Scripts::say(Object *actor, uint32 phrase, uint32 extra) {
 	const SpeechTable::Line &line = _w.speech().lineOf(phrase);
 	if (actor == _w.jim())
 		_w.jim()->sayAnswer(line);
-	else if (actor && actor->kindId() == 5)
+	else if (actor && actor->kindId() == kKindCharacter)
 		static_cast<Character *>(actor)->say(line, static_cast<Character *>(actor)->textColour(), extra);
 	else
 		warning("Tesoro: a script makes something other than Jim speak");
@@ -111,7 +111,7 @@ void Scripts::sayJim(uint32 phrase) { _w.jim()->sayNarrationLine(_w.speech().lin
 bool Scripts::isSpeaking(Object *actor) {
 	if (actor == _w.jim())
 		return _w.jim()->speaker().speaking();
-	return actor && actor->kindId() == 5 && static_cast<Character *>(actor)->speaker().speaking();
+	return actor && actor->kindId() == kKindCharacter && static_cast<Character *>(actor)->speaker().speaking();
 }
 
 void Scripts::animate(Object *object, byte first, int16 last, int32 third, bool loop) {
@@ -140,14 +140,14 @@ bool Scripts::animationBusy(Object *object) {
 void Scripts::walk(Object *object, int16 x, int16 y, uint32 notifyBlock) {
 	if (object == _w.jim())
 		_w.jim()->walkTo(x, y, _tasks[notifyBlock], false);
-	else if (object && object->kindId() == 5)
+	else if (object && object->kindId() == kKindCharacter)
 		static_cast<Character *>(object)->startWalk();
 }
 
 void Scripts::look(Object *object, int8 direction) {
 	if (object == _w.jim())
 		_w.jim()->setFacing(direction);
-	else if (object && object->kindId() == 5)
+	else if (object && object->kindId() == kKindCharacter)
 		static_cast<Character *>(object)->face(direction);
 }
 

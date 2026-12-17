@@ -110,7 +110,7 @@ Common::Error TesoroEngine::run() {
 	if (_interface) {
 		ObjectList &objects = _interface->objects();
 		for (uint i = 0; i < objects.size(); ++i) {
-			if (objects[i]->kindId() == 10)
+			if (objects[i]->kindId() == kKindCursor)
 				_cursor = static_cast<Cursor *>(objects[i]);
 		}
 	}
@@ -244,7 +244,7 @@ bool TesoroEngine::runFrame() {
 void TesoroEngine::hookMenuItems(Level *level) {
 	ObjectList &objects = level->objects();
 	for (uint i = 0; i < objects.size(); ++i) {
-		if (objects[i]->kindId() == 25)
+		if (objects[i]->kindId() == kKindMenuItem)
 			static_cast<MenuItem *>(objects[i])->setEngine(this);
 	}
 }

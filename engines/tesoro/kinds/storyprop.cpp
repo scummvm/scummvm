@@ -36,14 +36,14 @@ void StoryProp::init(int kind, int subtype, const ObjectRecord &record, int16 ro
 	_propKind = kind;
 	_subtype = subtype;
 	uint16 stateSize = 0;
-	if (kind == 12 && subtype >= 0 && subtype < 12)
+	if (kind == kKindProp12 && subtype >= 0 && subtype < 12)
 		stateSize = kState12[subtype];
-	else if (kind == 17 && subtype >= 0 && subtype < 17)
+	else if (kind == kKindProp17 && subtype >= 0 && subtype < 17)
 		stateSize = kState17[subtype];
-	else if (kind == 20 && subtype >= 0 && subtype < 31)
+	else if (kind == kKindProp20 && subtype >= 0 && subtype < 31)
 		stateSize = kState20[subtype];
 	InteractiveObject::init(record, roomSortOffset, levelPlayers, now, world, stateSize);
-	if (kind == 17 && subtype == 13)
+	if (kind == kKindProp17 && subtype == 13)
 		_flags |= kVisible;
 }
 
@@ -78,11 +78,11 @@ int StoryProp::run(const char *block, const char *label, bool withState) {
 
 int StoryProp::verb(int verb) {
 	switch (_propKind) {
-	case 12:
+	case kKindProp12:
 		return verb12(verb);
-	case 17:
+	case kKindProp17:
 		return verb17(verb);
-	case 20:
+	case kKindProp20:
 		return verb20(verb);
 	default:
 		return InteractiveObject::verb(verb);
@@ -91,11 +91,11 @@ int StoryProp::verb(int verb) {
 
 int StoryProp::useItem(int item) {
 	switch (_propKind) {
-	case 12:
+	case kKindProp12:
 		return use12(item);
-	case 17:
+	case kKindProp17:
 		return use17(item);
-	case 20:
+	case kKindProp20:
 		return use20(item);
 	default:
 		return InteractiveObject::useItem(item);

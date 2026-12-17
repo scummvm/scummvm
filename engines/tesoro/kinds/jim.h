@@ -84,7 +84,7 @@ public:
 	void updateAnimation(int32 now) override { _anim.tickClearMovement(now); }
 	void updateBounds(int32 now) override;
 	void draw(const Camera &camera, Display &display) override;
-	bool isHitter(const Object *other) const override { return other->kindId() == 7; }
+	bool isHitter(const Object *other) const override { return other->kindId() == kKindWalkFloor; }
 
 	/** Jim touched the level's walk area edge: a straight walk is replaced by a route round the waypoints. */
 	int onTouched(Object *other, int extra) override;

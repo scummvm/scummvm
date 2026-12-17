@@ -86,7 +86,7 @@ void WalkFloor::onAttach() {
 
 	// Find the path name object by name, keep it only if it's the right kind
 	Object *path = _pathName[0] ? _level->findObject(nameKey64(_pathName)) : nullptr;
-	_path = path && path->kindId() == 8 ? static_cast<PathObject *>(path) : nullptr;
+	_path = path && path->kindId() == kKindPath ? static_cast<PathObject *>(path) : nullptr;
 }
 
 } // End of namespace Tesoro

@@ -446,31 +446,31 @@ Object *World::createObject(Level &level, const ObjectRecord &record, Room &room
 	const int16 sort = room.sortOffset();
 	const Common::Array<AnimPlayer> &levelPlayers = level.levelPlayers();
 	switch (record.kind) {
-		case 2: {
+		case kKindGroup: {
 			ObjectGroup *object = new ObjectGroup();
 			object->init(record, sort, levelPlayers);
 			return object;
 		}
-		case 5: {
+		case kKindCharacter: {
 			StoryCharacter *object = new StoryCharacter();
 			object->init(record.dataByte(5), record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 6: {
+		case kKindExitDoor: {
 			ExitDoor *object = new ExitDoor();
 			object->init(record.dataByte(1), record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 9: {
+		case kKindInteractive: {
 			InteractiveObject *object = new InteractiveObject();
 			object->init(record, sort, levelPlayers, loadTime, *this, 0);
 			return object;
 		}
-		case 12:
-		case 17:
-		case 20: {
+		case kKindProp12:
+		case kKindProp17:
+		case kKindProp20: {
 			const uint sub = record.dataByte(1);
-			if (sub >= (record.kind == 12 ? 12u : record.kind == 17 ? 17u : 31u) || (record.kind == 20 && sub == 17)) {
+			if (sub >= (record.kind == kKindProp12 ? 12u : record.kind == kKindProp17 ? 17u : 31u) || (record.kind == kKindProp20 && sub == 17)) {
 				warning("Level: object '%s' of kind %u has no subtype %u, skipped", record.name, record.kind, sub);
 				return nullptr;
 			}
@@ -478,49 +478,49 @@ Object *World::createObject(Level &level, const ObjectRecord &record, Room &room
 			object->init(record.kind, sub, record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 11: {
+		case kKindActionStrip: {
 			ActionStrip *object = new ActionStrip();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 13: {
+		case kKindInventoryItem: {
 			InventoryItem *object = new InventoryItem();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
 		// kind 14 is unused
-		case 15: {
+		case kKindClickCatcher: {
 			ClickCatcher *object = new ClickCatcher();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 16: {
+		case kKindWanderingSprite: {
 			WanderingSprite *object = new WanderingSprite();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
 		// kind 18 is unused
-		case 19: {
+		case kKindMapPlace: {
 			MapPlace *object = new MapPlace();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 21: {
+		case kKindBoardColumn: {
 			BoardColumn *object = new BoardColumn();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 22: {
+		case kKindMenuButton: {
 			MenuButton *object = new MenuButton();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 23: {
+		case kKindSlotLabel: {
 			SlotLabel *object = new SlotLabel();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
 		}
-		case 24: {
+		case kKindNote: {
 			NoteObject *object = new NoteObject();
 			object->init(record, sort, levelPlayers, loadTime, *this);
 			return object;
@@ -806,7 +806,7 @@ void World::setWalkAreaFrames(Level *where, WalkPart part, int first, int last) 
 	Object *floor = frame ? frame->target() : nullptr;
 	Object *object = floor;
 	if (part == kRoute)
-		object = floor && floor->kindId() == 7 ? static_cast<WalkFloor *>(floor)->path() : nullptr;
+		object = floor && floor->kindId() == kKindWalkFloor ? static_cast<WalkFloor *>(floor)->path() : nullptr;
 	if (!object) {
 		warning("Tesoro: the level has no %s to set frames on", part == kRoute ? "route" : "floor");
 		return;
@@ -880,7 +880,7 @@ bool World::findPath(int32 destX, int32 destY, WalkTarget *target) {
 	return floor->path()->area(*jim()).findPath(destX, destY, jim()->x(), jim()->y(), target);
 }
 
-bool World::hasWalkAreaOf(Object *other) { return other && other->kindId() == 7 && static_cast<WalkFloor *>(other)->path(); }
+bool World::hasWalkAreaOf(Object *other) { return other && other->kindId() == kKindWalkFloor && static_cast<WalkFloor *>(other)->path(); }
 
 int World::jimClicked(int verb) {
 	_jimVerb = verb;

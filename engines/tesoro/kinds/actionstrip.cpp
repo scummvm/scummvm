@@ -48,7 +48,7 @@ void ActionStrip::onAttach() {
 }
 
 bool ActionStrip::isPicture(const Object *object) const {
-	return object && (object->kindId() == 3 || object->kindId() == 4);
+	return object && (object->kindId() == kKindSprite || object->kindId() == kKindUnused4);
 }
 
 void ActionStrip::movePictures(int32 dy) {

@@ -113,7 +113,7 @@ bool Level::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mode, 
 				return false;
 
 			Object *object = createObject(record, _rooms[r]);
-			if (record.kind == 1)
+			if (record.kind == kKindCameraFrame)
 				_cameraFrame = static_cast<CameraFrame *>(object);
 			if (object) {
 				object->setKindId((byte)record.kind);
@@ -130,43 +130,43 @@ bool Level::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mode, 
 }
 
 Object *Level::createObject(const ObjectRecord &record, Room &room) {
-	if (record.kind == 0) {
+	if (record.kind == kKindPlain) {
 		Object *object = new Object();
 		object->initAnimated(record, room.sortOffset(), _levelPlayers, 0);
 		return object;
 	}
 
-	if (record.kind == 1) {
+	if (record.kind == kKindCameraFrame) {
 		CameraFrame *object = new CameraFrame();
 		object->init(record, room.sortOffset(), _levelPlayers);
 		return object;
 	}
 
-	if (record.kind == 3) {
+	if (record.kind == kKindSprite) {
 		SpriteObject *object = new SpriteObject();
 		object->init(record, room.sortOffset(), _levelPlayers, _loadTime);
 		return object;
 	}
 	// kind 4 is unused
-	if (record.kind == 7) {
+	if (record.kind == kKindWalkFloor) {
 		WalkFloor *object = new WalkFloor();
 		object->init(record, room.sortOffset(), _levelPlayers, _loadTime);
 		return object;
 	}
 
-	if (record.kind == 8) {
+	if (record.kind == kKindPath) {
 		PathObject *object = new PathObject();
 		object->init(record, room.sortOffset(), _levelPlayers, _loadTime);
 		return object;
 	}
 
-	if (record.kind == 10) {
+	if (record.kind == kKindCursor) {
 		Cursor *object = new Cursor();
 		object->initMain(record, room.sortOffset(), _levelPlayers, _loadTime);
 		return object;
 	}
 
-	if (record.kind == 25) {
+	if (record.kind == kKindMenuItem) {
 		MenuItem *object = new MenuItem();
 		object->init(record, room.sortOffset(), _levelPlayers, _loadTime);
 		return object;
@@ -390,7 +390,7 @@ void Level::cameraMoveTo(int32 x, int32 y, int32 duration, int32 now) {
 
 WalkFloor *Level::floor() const {
 	Object *target = _cameraFrame ? _cameraFrame->target() : nullptr;
-	return target && target->kindId() == 7 ? static_cast<WalkFloor *>(target) : nullptr;
+	return target && target->kindId() == kKindWalkFloor ? static_cast<WalkFloor *>(target) : nullptr;
 }
 
 Object *Level::findObject(uint64 key) {

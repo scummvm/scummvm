@@ -38,6 +38,34 @@ struct ObjectRect {
 	int32 x1 = 0, y1 = 0, x2 = 0, y2 = 0;
 };
 
+/** The kind number of an object in the level file; it picks the class the factories build. */
+enum ObjectKind {
+	kKindPlain = 0,
+	kKindCameraFrame = 1,
+	kKindGroup = 2,
+	kKindSprite = 3,
+	kKindUnused4 = 4,
+	kKindCharacter = 5,
+	kKindExitDoor = 6,
+	kKindWalkFloor = 7,
+	kKindPath = 8,
+	kKindInteractive = 9,
+	kKindCursor = 10,
+	kKindActionStrip = 11,
+	kKindProp12 = 12,
+	kKindInventoryItem = 13,
+	kKindClickCatcher = 15,
+	kKindWanderingSprite = 16,
+	kKindProp17 = 17,
+	kKindMapPlace = 19,
+	kKindProp20 = 20,
+	kKindBoardColumn = 21,
+	kKindMenuButton = 22,
+	kKindSlotLabel = 23,
+	kKindNote = 24,
+	kKindMenuItem = 25
+};
+
 /** Structure describing an object as it appears in the level file. */
 struct ObjectRecord {
 	int32 x = 0, y = 0;
