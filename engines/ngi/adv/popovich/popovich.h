@@ -26,10 +26,9 @@
 
 // 3 Bogatyrs: Alesha Popovich and Tugarin the Serpent (2005): ported from popovich.exe
 // The scene functions, one set per case of doSetScene (402690), with the names of the IDB.
-// The signatures are a first draft from the call sites: the scene lane corrects them.
 // Cursor callback (sceneCursorCallback, 47D1CC): the cursor id to change and the object under it.
 // Frame callback (sceneFrameCallback, 47EC80): no arguments.
-// The enter callback (411EE0) is common (lane F1).
+// The enter callback (411EE0) is common to all scenes.
 
 namespace NGI {
 
@@ -43,7 +42,6 @@ struct Entrance;
 
 namespace Popovich {
 
-// ---- S1 ----
 // The video of a scene (scene11.cpp): the modal is set by the caller, the video plays at once
 void scene_playVideo(ModalVideoPlayer *player, const char *name);
 
@@ -79,9 +77,6 @@ void scene17_initScene(Scene *sc); // 0x40E8A0
 int sceneHandler17(Command *cmd); // 0x40E7B0
 void scene17_update(); // 0x40E6A0
 
-// ---- end S1 ----
-
-// ---- S2 ----
 // SC_21
 void scene21_initScene(Scene *sc, const Entrance &entrance); // 0x40F440
 int sceneHandler21(Command *cmd); // 0x40F370
@@ -104,9 +99,6 @@ void scene25_initScene(Scene *sc, const Entrance &entrance); // 0x4124E0
 int scene25_handler(Command *cmd); // 0x412330
 void scene25_update(); // 0x412320
 
-// ---- end S2 ----
-
-// ---- S3 ----
 // SC_31
 void scene31_initScene(Scene *sc); // 0x413CD0
 int scene31_handler(Command *cmd); // 0x4134B0
@@ -141,10 +133,6 @@ void scene36_flickerLight(); // 0x415B70
 void scene37_initScene(Scene *sc); // 0x416E70
 int scene37_handler(Command *cmd); // 0x416C50
 void scene37_update(); // 0x416140
-
-// ---- end S3 ----
-
-// ---- S4 ----
 
 // The powder keg, shared by the scenes 43 to 47 (scene43.cpp)
 int keg_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x4182E0
@@ -196,9 +184,6 @@ void scene47_initScene(Scene *sc); // 0x41B6F0
 int sceneHandler47(Command *cmd); // 0x41B5B0
 void scene47_update(); // 0x41B590
 
-// ---- end S4 ----
-
-// ---- S5 ----
 // SC_48
 void scene48_initScene(Scene *sc); // 0x41CA00
 int sceneHandler48(Command *cmd); // 0x41C880
@@ -232,9 +217,6 @@ int scene62_handler(Command *cmd); // 0x41F150
 void scene62_combineForms(); // 0x41F080, also called by scene 61
 extern int g_lastForm; // 0x47F99C (word), reset by scene 61
 
-// ---- end S5 ----
-
-// ---- S6 ----
 // glasses_combineInventory (420250): the lenses of the inventory (scenes 61, 62, 63, 65)
 void glasses_combineInventory();
 // g_glassesLastLens (47F9D0, word): the lens on the cursor at the last glasses_combineInventory
@@ -265,8 +247,6 @@ void scene68_initScene(Scene *sc); // 0x4226D0
 int scene68_handleMessage(Command *cmd); // 0x422400
 int scene68_updateCursor(int *cursor, int objectId, CObject *arg3); // 0x4222A0
 void scene68_tick(); // 0x4222D0
-
-// ---- end S6 ----
 
 } // End of namespace Popovich
 

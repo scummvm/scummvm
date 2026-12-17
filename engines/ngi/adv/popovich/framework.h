@@ -44,7 +44,6 @@
 #include "ngi/scene.h"
 
 // Declarations of the code of popovich.exe; names are those of the IDB (tracking/idb/popovich.csv).
-// One section per lane, append-only: // ---- <lane> ---- ... // ---- end <lane> ----
 
 namespace Common {
 class SeekableReadStream;
@@ -84,8 +83,6 @@ class Sc2;
 struct WinPreloadItem;
 
 namespace Popovich {
-
-// ---- E1 ----
 
 class PSound;
 
@@ -188,11 +185,7 @@ Common::String genWavFileName(int id); // "%08i.wav"
 // MessageQueue_next (430A40, MessageQueue::wrapDialogRun in messagequeue.cpp): the flag 0x80 of the
 // dialog animations around the say commands
 
-// ---- end E1 ----
-
-// ---- E2 ----
-
-// ---- E2: GameVar (438C60 to 439CD0): children are _subVars, attributes _firstChild
+// GameVar (438C60 to 439CD0): children are _subVars, attributes _firstChild
 // The originals take a null node (result 0), the GameVar members do not
 inline GameVar *GameVar_getAttr(GameVar *var, const char *name) { // 439630
 	return var ? var->getAttr(name) : nullptr;
@@ -230,11 +223,11 @@ GameVar *GameVar_ctorCopy(const GameVar *src, bool copyChildren, bool copySiblin
 // 439CD0: the var tree of an archive file, null without the file
 GameVar *var_loadArchive(const Common::Path &path);
 
-// ---- E2: dialogs (440230); the classes are DialogController and DialogPart of the engine
+// dialogs (440230); the classes are DialogController and DialogPart of the engine
 // 440230: the translucent box (alpha 127) under the text and its lines, the last one ends at y2
 void dialog_drawTextBox(const FontInfo *fontInfo, char **lines, int count, int x1, int bottom, int x2, int color, int textDx, int pad);
 
-// ---- E2: message handlers (43ABC0, 443420, 440400); 43A330, 43ACA0 are in messagehandlers.cpp
+// message handlers (43ABC0, 443420, 440400); 43A330, 43ACA0 are in messagehandlers.cpp
 int global_messageHandler3(Command *cmd);
 int global_messageHandler4_sound(Command *cmd);
 // Unk3_sub_4477A0 (440400): the group of an id gets the flag, the table is never filled
@@ -247,7 +240,7 @@ MctlCompound *getSc2MctlCompoundForCurrentScene();
 // 443D30: the hero animation, from the current scene or the global ones
 AniObject *getGameLoaderFieldFAAni();
 
-// ---- E2: sprite scaling (43BFE0 to 43C6E0): 32 bit ARGB images, mode 0 box, 1 nearest, 2 bilinear
+// sprite scaling (43BFE0 to 43C6E0): 32 bit ARGB images, mode 0 box, 1 nearest, 2 bilinear
 void bitmap_scaleRowNearest(uint32 *dst, const uint32 *src, int srcWidth, int dstWidth);
 void bitmap_scaleNearest(uint32 *dst, const uint32 *src, int width, int height, double scale);
 void bitmap_scaleBox(uint32 *dst, const uint32 *src, int width, int height, float scale);
@@ -272,7 +265,7 @@ struct ScaledBitmap {
 bool bitmap_scale(int x, int y, int width, int height, const uint32 *pixels, int type, float scale, int mode,
 		ScaledBitmap *result);
 
-// ---- E2: colours and files (43AE90 to 43B240)
+// colours and files (43AE90 to 43B240)
 void palette_rgb565to555_array(uint32 *palette); // 43AE90, 256 entries
 void palette_rgb555to565_array(uint32 *palette); // 43AED0, 256 entries
 uint32 color_rgb565to888(uint32 color); // 43AF10, the low 16 bits
@@ -281,9 +274,7 @@ uint32 color_rgb888to565(uint32 color); // 43AF40
 byte *loadFileRaw(const Common::Path &path);
 // 43B240
 void writeFile(const Common::Path &path, const byte *data, uint32 size);
-// ---- end E2 ----
 
-// ---- X ----
 // The project and the scenes are GameVar trees (children _subVars, attributes _firstChild);
 // the functions of the loader take the GameLoader as the first argument (the original's this)
 
@@ -360,10 +351,6 @@ void Scene_createFromXml(GameLoader *loader, GameVar *node); // 455C00
 WinPreloadItem PreloadItem_createFromXml(GameVar *node); // 4563B0
 void InteractionController_loadXml(GameVar *node, InteractionController *controller); // 456400
 void Inventory_loadXml(GameVar *node, Inventory2 *inventory); // 456590
-
-// ---- end X ----
-
-// ---- M ----
 
 // heroYOffset (47C218): the hero is this many pixels above the scene y in the grid space
 const int heroYOffset = 80;
@@ -590,11 +577,7 @@ int BehaviorController_findSceneVar(int sceneId);
 // 4534A0: the BEHAVIOR child of the scene node is copied into the map
 int BehaviorController_addSceneVar(int sceneId, GameVar *var);
 
-// ---- end M ----
-
-// ---- F1 ----
 // `this` of the originals is the first argument of the free functions; the IDB names are kept.
-
 
 // The entry points of the engine (ngi.cpp, scenes.cpp, scene.cpp, input.cpp, messages.cpp)
 // loadGam (401FE0): the start of the game, boot is the boot parameter (0 = default start scene)
@@ -887,11 +870,6 @@ bool music_setTrackEnabled(int index, bool enabled);
 void *music_saveState();
 void music_restoreState(void *saved);
 
-
-// ---- end F1 ----
-
-// ---- F2 ----
-
 // UI framework, menus, dialogs, credits, intro, logo (ui.cpp, menus.cpp, ui.h)
 // credits_create (422C50): the credits modal on top
 int credits_create();
@@ -931,10 +909,6 @@ bool SoundList_loadFromVar(PSoundList *list, int sceneId, GameVar *var);
 void SoundList_destroy(PSoundList *list);
 void SoundList_updateVolume(PSoundList *list);
 PSound *SoundList_getSound(PSoundList *list, int id);
-
-
-
-// ---- end F2 ----
 
 } // End of namespace Popovich
 

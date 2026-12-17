@@ -51,7 +51,7 @@ struct WinPreloadItem;
 
 namespace Pilot7 {
 
-// ---- E: shared engine and engine side classes ----
+// Shared engine and engine side classes
 
 // GameVar attribute accessors (44CA40 to 44CED0). The originals accept a null node (result 0),
 // the GameVar members do not: these wrappers keep the original contract.
@@ -212,8 +212,6 @@ GameVar *loadVarsFromVarFile(const Common::Path &path);
 /** createSceneObjectByClass (405EB0): 301 SplitScene, 302, 309 and 312 ScrollScene, else Scene */
 Scene *createSceneObjectByClass(int sceneId);
 
-// ---- F2 ----
-
 // profile (0x4762A8): the scores of the 20 scenes; `this` is the first argument
 struct ProfileEntry {
 	int room;
@@ -346,8 +344,7 @@ bool canSaveGame();
 void saveGameToFile(int slot);
 void loadGameFromFile(int slot);
 
-// ---- end F2 ----
-// ---- F1: loader, doSetScene, frame step, input, cursor, sound, message handler, game state ----
+// The loader, doSetScene, frame step, input, cursor, sound, message handler and game state
 // "this" of the originals is the first argument; the singleton g_profile is implied.
 
 // Windows virtual key codes of the keys the game looks at (_param of a key Command)
@@ -427,18 +424,16 @@ void music_tick();
 void loadVolumeFromRegistry();
 void storeVolumeToRegistry();
 
-// ---- F1: what this lane calls and the other lanes define ----
+// The HUD and the scene overlays
 
 // the HUD (InfoPanel, 0x1EC bytes); g_infoPanel (4765E8)
 struct InfoPanel;
 extern InfoPanel *g_infoPanel;
 int overlay_drawHudAndScene();
-// From the scene lanes: the overlays of scenes 302, 312 and 318 (g_sceneOverlayCallback)
+// The overlays of scenes 302, 312 and 318 (g_sceneOverlayCallback)
 void scene02_drawProgress();
 void scene12_drawProgress();
 void scene18_drawProgress();
-
-// ---- S2 ----
 
 // The fencer of scene 10 (Fencer, vtable 4685E0, 0x9C bytes; player 478638, computer 478598)
 struct Fencer {
@@ -495,13 +490,10 @@ int Fencer_getHit(Fencer *f);
 void Fencer_reactToAttack(Fencer *f);
 void Fencer_update(Fencer *f);
 
-// ---- end S2 ----
-// ---- S4 ----
 // The locker rooms (cloak.cpp): the walk of the hero to a queue and the random sound
 MessageQueue *cloak_buildWalkQueue(AniObject *walker, int heroId, int z, int accuracy, int x, int y, int goalX, int goalY, int queueId);
 void cloak_walkTo(AniObject *walker, AniObject *hero, int heroId, int z, int accuracy, int queueId);
 void cloak_playRandomOf4(int a, int b, int c, int d);
-// ---- end S4 ----
 
 } // End of namespace Pilot7
 

@@ -257,7 +257,7 @@ bool load(int boot) {
 	g_sceneOverlayCallback = nullptr;
 	e->_updateCursorCallback = nullptr;
 
-	// 4854E0 (createSceneObjectByClass, the scene factory) is set by lane E
+	// 4854E0 (createSceneObjectByClass, the scene factory) is called by the module
 
 	initCursors();
 

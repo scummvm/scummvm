@@ -29,7 +29,7 @@ namespace NGI {
 
 namespace Popovich {
 
-// Small helpers of the scenes 48 to 62 (lane S5)
+// Small helpers of the scenes 48 to 62
 namespace S5 {
 
 // X and Y (47E828, 47E82C): the mouse position in scene coordinates, set by updateScreen (408FC0)
