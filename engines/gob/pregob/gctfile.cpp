@@ -132,13 +132,6 @@ void GCTFile::readLine(Common::SeekableReadStream &gct, Line &line, uint16 lineS
 		line.chunks.pop_back();
 }
 
-uint16 GCTFile::getLineCount(uint item) const {
-	if (item >= _items.size())
-		return 0;
-
-	return _items[item].lines.size();
-}
-
 void GCTFile::selectLine(uint item, uint16 line) {
 	if ((item >= _items.size()) && (item != kSelectorAll) && (item != kSelectorRandom))
 		return;

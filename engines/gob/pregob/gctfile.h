@@ -53,9 +53,6 @@ public:
 	GCTFile(Common::SeekableReadStream &gct, Common::RandomSource &rnd);
 	~GCTFile();
 
-	/** Return the number of lines in an item. */
-	uint16 getLineCount(uint item) const;
-
 	/** Set the area the text will be printed in. */
 	void setArea(int16 left, int16 top, int16 right, int16 bottom);
 
