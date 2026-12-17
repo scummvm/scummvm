@@ -30,6 +30,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
 #include "ngi/adv/mdream/inert_env.h"
+#include "ngi/adv/mdream/rules.h"
 #include "ngi/adv/mdream/runtime.h"
 
 namespace NGI {
@@ -61,6 +62,13 @@ void DispatcherEnv::showCursor(bool show) {
 }
 
 void DispatcherEnv::clearSceneScroll() {
+}
+
+void DispatcherEnv::setCursorOver(int kind) {
+}
+
+bool DispatcherEnv::cursorVisible() {
+	return true;
 }
 
 void DispatcherEnv::cdPrepareTrack(int track) {
@@ -121,6 +129,72 @@ void Dispatcher::setEnv(DispatcherEnv *env) {
 	_env = env;
 }
 
+// dword_4643F8: the exe of 1999 holds 6 in its data, the other builds use the literal 3
+int Dispatcher::albumGamesNeeded() const {
+	return czechRules() ? 6 : 3;
+}
+
+// MSG_STOP_MOVE (parent 2): the basket starts when the boy stops beside it
+bool Dispatcher::startsBasketOnStop() const {
+	return czechRules();
+}
+
+// MSG_BOY_LOOSE_VORON (3333): the timer 468B10 and the soft fall of the boy before the raven
+bool Dispatcher::softDeathOnRaven() const {
+	return czechRules();
+}
+
+// MSG_START_MOVE: the exe of 1999 leaves the squirrel call to MSG_STOP_MOVE
+bool Dispatcher::squirrelCallOnStop() const {
+	return czechRules();
+}
+
+// the table of MSG_TEST_DIST (CZ 6128-6145): the objects of the cursor of the hand and of the hit
+int Dispatcher::handCursorOver(int id) const {
+	if (!czechRules())
+		return kOverArrow;
+
+	switch (id) {
+	case 54:	// STUMP
+	case 115:	// VORON
+	case 255:	// WOLF
+		return kOverHit;
+
+	case 2:		// BOY
+	case 163:	// BEAR
+	case 188:	// BASKET
+	case 305:	// POT
+	case 340:
+	case 353:
+	case 356:
+	case 357:
+	case 358:
+	case 359:
+	case 360:
+	case 464:
+	case 470:
+	case 474:
+	case 476:
+	case 629:
+	case 649:
+	case 666:
+		return kOverHand;
+
+	default:
+		return kOverArrow;
+	}
+}
+
+// cd_queueTrack (4083D0) of the menu quit: the track 37 ends the music
+int Dispatcher::quitTrack() const {
+	return czechRules() ? 37 : -1;
+}
+
+// the counter (+52) of TimedCommand 4689E0
+int Dispatcher::voronEndCounter() {
+	return _env->timerCounter(_timers.voronEnd);
+}
+
 // msg_dispatch (41D4E0): the prologue, the kind chain and the epilogue
 bool Dispatcher::handle(Message *msg, bool ownsMsg) {
 	// the steps of the boy on the bridge sound as the bridge steps
@@ -173,6 +247,29 @@ bool Dispatcher::handle(Message *msg, bool ownsMsg) {
 		delete msg;
 
 	return handled;
+}
+
+// the kinds that the exe of 1999 added: the other builds ignore them
+bool Dispatcher::partCzech(Message *msg) {
+	if (!czechRules())
+		return false;
+
+	switch (msg->_cmd) {
+	case 1121:	// MSG_SET_Z_300
+		return run(&Dispatcher::onSetZ300, "onSetZ300", msg);
+	case 3333:	// MSG_BOY_LOOSE_VORON
+		return run(&Dispatcher::onBoyLooseVoron, "onBoyLooseVoron", msg);
+	case 3334:	// MSG_STOP_BASKET
+		return run(&Dispatcher::onStopBasket, "onStopBasket", msg);
+	case 3335:	// MSG_TRY_RIGHT
+		return run(&Dispatcher::onTryRight, "onTryRight", msg);
+	case 3444:	// MSG_ENTER_COTTAGE
+		return run(&Dispatcher::onEnterCottage, "onEnterCottage", msg);
+	case 3555:	// MSG_CHECK_NOW
+		return run(&Dispatcher::onCheckNow, "onCheckNow", msg);
+	default:
+		return false;
+	}
 }
 
 bool Dispatcher::run(Handler handler, const char *name, Message *msg) {
@@ -479,6 +576,32 @@ const Route kRoutes[] = {
 	{ 3100, 'c', "onShowIngameEnd" },
 };
 
+// the kinds that only the exe of 1999 handles
+const Route kCzechRoutes[] = {
+	{ 1121, 'c', "onSetZ300" },
+	{ 3333, 'c', "onBoyLooseVoron" },
+	{ 3334, 'c', "onStopBasket" },
+	{ 3335, 'c', "onTryRight" },
+	{ 3444, 'c', "onEnterCottage" },
+	{ 3555, 'c', "onCheckNow" },
+};
+
+const Route *findRoute(int kind) {
+	for (uint i = 0; i < ARRAYSIZE(kRoutes); i++) {
+		if (kRoutes[i].kind == kind)
+			return &kRoutes[i];
+	}
+
+	if (czechRules()) {
+		for (uint i = 0; i < ARRAYSIZE(kCzechRoutes); i++) {
+			if (kCzechRoutes[i].kind == kind)
+				return &kCzechRoutes[i];
+		}
+	}
+
+	return nullptr;
+}
+
 class TestMenu : public MenuDialog {
 public:
 	explicit TestMenu(int result, int *alive) : _result(result), _alive(alive) {
@@ -515,6 +638,9 @@ public:
 	}
 	void postClose() override {
 	}
+	int timerCounter(TimedCommand *timer) override {
+		return 7;
+	}
 
 	int _restored = -1;
 };
@@ -525,23 +651,49 @@ bool selfTestDispatch() {
 	InertEnv probeEnv;
 	Dispatcher dispatcher(&probeEnv);
 	int failures = 0;
-	uint next = 0;
+	int kinds = 0;
 
-	for (int kind = 0; kind <= 3200; kind++) {
+	for (int kind = 0; kind <= 3600; kind++) {
 		char part = 0;
 		const char *handler = nullptr;
 		const bool handled = dispatcher.probeKind(kind, part, handler);
-		const bool known = next < ARRAYSIZE(kRoutes) && kRoutes[next].kind == kind;
+		const Route *route = findRoute(kind);
 
-		if (known) {
-			const Route &route = kRoutes[next++];
+		if (route) {
+			kinds++;
 
-			if (!handled || part != route.part || !handler || strcmp(handler, route.handler) != 0) {
-				warning("DT dispatcher: kind %d reached %c %s, expected %c %s", kind, part ? part : '-', handler ? handler : "-", route.part, route.handler);
+			if (!handled || part != route->part || !handler || strcmp(handler, route->handler) != 0) {
+				warning("DT dispatcher: kind %d reached %c %s, expected %c %s", kind, part ? part : '-', handler ? handler : "-", route->part, route->handler);
 				failures++;
 			}
 		} else if (handled || handler) {
 			warning("DT dispatcher: kind %d must be unhandled but reached %s", kind, handler ? handler : "-");
+			failures++;
+		}
+	}
+
+	// the rules of the build
+	{
+		const bool czech = czechRules();
+		TestEnv env;
+		Dispatcher rules(&env);
+		bool ok = rules.albumGamesNeeded() == (czech ? 6 : 3) && rules.startsBasketOnStop() == czech && rules.softDeathOnRaven() == czech
+			&& rules.squirrelCallOnStop() == czech && rules.quitTrack() == (czech ? 37 : -1) && rules.voronEndCounter() == 7;
+		const int hit[] = { 54, 115, 255 };
+		const int hand[] = { 2, 163, 188, 305, 340, 353, 356, 357, 358, 359, 360, 464, 470, 474, 476, 629, 649, 666 };
+		const int arrow[] = { 0, 1, 53, 55, 114, 116, 254, 256, 1000 };
+
+		for (uint i = 0; i < ARRAYSIZE(hit); i++)
+			ok = ok && rules.handCursorOver(hit[i]) == (czech ? Dispatcher::kOverHit : Dispatcher::kOverArrow);
+
+		for (uint i = 0; i < ARRAYSIZE(hand); i++)
+			ok = ok && rules.handCursorOver(hand[i]) == (czech ? Dispatcher::kOverHand : Dispatcher::kOverArrow);
+
+		for (uint i = 0; i < ARRAYSIZE(arrow); i++)
+			ok = ok && rules.handCursorOver(arrow[i]) == Dispatcher::kOverArrow;
+
+		if (!ok) {
+			warning("DT dispatcher: the rules of the build went wrong");
 			failures++;
 		}
 	}
@@ -595,7 +747,7 @@ bool selfTestDispatch() {
 		withMenu._menuDialog = nullptr;
 	}
 
-	debug("DT dispatcher routing: %d kinds, %d failures", (int)ARRAYSIZE(kRoutes), failures);
+	debug("DT dispatcher routing: %d kinds, %d failures (%s)", kinds, failures, czechRules() ? "1999" : "1997");
 
 	return failures == 0;
 }

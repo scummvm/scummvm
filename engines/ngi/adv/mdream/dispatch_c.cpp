@@ -134,7 +134,7 @@ bool Dispatcher::partC(Message *msg) {
 	case 2003:	// MSG_CHANGE_STICK
 		return run(&Dispatcher::onChangeStick, "onChangeStick", msg);
 	default:
-		return false;
+		return partCzech(msg);
 	}
 }
 
@@ -586,8 +586,8 @@ void Dispatcher::onBoyLoose(Message *msg) {
 			queue->getCommandByIndex(3)->_x = 1600;
 		}
 
-		// three solved album games give the pot, 70 pixels right of the boy
-		if (_albumSolvedCount >= 3)
+		// the solved album games that are needed give the pot, 70 pixels right of the boy
+		if (_albumSolvedCount >= albumGamesNeeded())
 			queue->addCommandToEnd(newCommand(305, kCmdShow, 306, show->_x + 70, 376, 50));	// POT, Expand
 	} else {
 		queue = copyQueue(270);	// BOY_LOOSE_WOLF
@@ -802,7 +802,7 @@ void Dispatcher::onIngameStop(Message *msg) {
 
 // MSG_INGAME_FINISH (42A7DC)
 void Dispatcher::onIngameFinish(Message *msg) {
-	_albumSolvedCount = 3;
+	_albumSolvedCount = albumGamesNeeded();
 	_albumSolvedMask = 127;
 }
 
@@ -842,7 +842,7 @@ void Dispatcher::onGotoPot(Message *msg) {
 	_env->queueNext(copyQueue(268));	// WOLF_END
 	_albumSolvedMask = 127;
 	post(340, 1004);	// GOAT1, MSG_START_GAME
-	_albumSolvedCount = 3;
+	_albumSolvedCount = albumGamesNeeded();
 }
 
 // MSG_GOTO_WOLF (42BE4D)
@@ -1519,7 +1519,7 @@ void Dispatcher::epilogueMenu(Message *msg) {
 		// the build of 1999 queues the music of the end first and lets the fade stop the CD
 		if (czechRules()) {
 			_env->showCursor(false);
-			_env->cdQueueTrack(37);
+			_env->cdQueueTrack(quitTrack());
 		}
 
 		_env->fadeOut(0);
@@ -2058,7 +2058,7 @@ bool selfTestDispatchC() {
 	expectLog(check, env, "1052 wolf left", "m1052/255 end255 setq255,0 end2 setq2,270");
 	expectTrue(check, "1052 wolf left queue", env._lastQueue->getCommandByIndex(env._lastQueue->getCount() - 1)->_messageNum == 2010 && d._attackDone);
 	boy->setPos(2100, 380);
-	d._albumSolvedCount = 3;
+	d._albumSolvedCount = d.albumGamesNeeded();
 	send(d, 255, 1052);
 	expectLog(check, env, "1052 wolf right", "m1052/255 end255 setq255,0 setq255,898 end2 setq2,897");
 	{
@@ -2129,7 +2129,7 @@ bool selfTestDispatchC() {
 	send(d, 0, 1079);
 	env._log.clear();
 	send(d, 0, 1080);
-	expectTrue(check, "1080", d._albumSolvedCount == 3 && d._albumSolvedMask == 127);
+	expectTrue(check, "1080", d._albumSolvedCount == d.albumGamesNeeded() && d._albumSolvedMask == 127);
 	env._log.clear();
 
 	// 1107, 1112
@@ -2144,7 +2144,7 @@ bool selfTestDispatchC() {
 	d._stageWolfStarted = 0;
 	send(d, 0, 2020);
 	expectLog(check, env, "2020", "m2020/0 next268 m1004/340");
-	expectTrue(check, "2020 state", d._heroStateId == 276 && d._heroGoId == 272 && d._albumSolvedMask == 127 && d._albumSolvedCount == 3
+	expectTrue(check, "2020 state", d._heroStateId == 276 && d._heroGoId == 272 && d._albumSolvedMask == 127 && d._albumSolvedCount == d.albumGamesNeeded()
 		&& d._stageWolfStarted && g_ngi->_sceneRect == Common::Rect(0, 0, 639, 479));
 	send(d, 0, 2021);
 	send(d, 0, 2022);

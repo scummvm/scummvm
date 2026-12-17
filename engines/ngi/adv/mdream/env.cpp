@@ -19,6 +19,8 @@
  *
  */
 
+#include "graphics/cursorman.h"
+
 #include "ngi/ngi.h"
 #include "ngi/adv/mdream/album.h"
 #include "ngi/adv/mdream/dispatch_if.h"
@@ -109,6 +111,26 @@ void RuntimeEnv::postClose() {
 
 void RuntimeEnv::showCursor(bool show) {
 	_runtime->showCursor(show);
+}
+
+void RuntimeEnv::setCursorOver(int kind) {
+	switch (kind) {
+	case Dispatcher::kOverHand:
+		_runtime->setCursorKind(Runtime::kCursorHand);
+		break;
+
+	case Dispatcher::kOverHit:
+		_runtime->setCursorKind(Runtime::kCursorHit);
+		break;
+
+	default:
+		_runtime->setCursorKind(Runtime::kCursorPointer);
+		break;
+	}
+}
+
+bool RuntimeEnv::cursorVisible() {
+	return CursorMan.isVisible();
 }
 
 void RuntimeEnv::clearSceneScroll() {

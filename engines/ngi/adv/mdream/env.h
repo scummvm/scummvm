@@ -53,6 +53,8 @@ public:
 	void postClose() override;
 	void showCursor(bool show) override;
 	void clearSceneScroll() override;
+	void setCursorOver(int kind) override;
+	bool cursorVisible() override;
 	void cdPrepareTrack(int track) override;
 	int cdCurrentTrack() override;
 
@@ -108,6 +110,12 @@ public:
 	AlbumOverlay *createAlbumPaint(int piece) override;
 	AlbumOverlay *createAlbumJigsaw(int piece) override;
 	void albumSetKind(AlbumOverlay *overlay, int bits) override;
+
+	// czech_a.cpp: the calls into the game for MSG_TEST_DIST, the cursor and the hits
+
+	// czech_b.cpp: the calls into the game for the start, the end and the moves
+
+	// czech_c.cpp: the calls into the game for the falls, the clicks and the games
 
 private:
 	Runtime *_runtime;

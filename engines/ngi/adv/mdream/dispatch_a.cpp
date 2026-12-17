@@ -542,7 +542,7 @@ bool Dispatcher::testDistWolfApproachBoy() {
 void Dispatcher::testDistSquirrelLookAndBasketWall() {
 	AniObject *basket = objectById(188);
 	const int heroX = _hero->pivotX();
-	bool look = !_stageWolfStarted || _albumSolvedCount < 3 || _basketApproachWatch || _chapter == 255;
+	bool look = !_stageWolfStarted || _albumSolvedCount < albumGamesNeeded() || _basketApproachWatch || _chapter == 255;
 
 	if (!look)
 		look = !basket || !basket->currMovement() || movementIdOf(basket) == 210;

@@ -192,6 +192,12 @@ void Runtime::resetState(bool resetSceneToo) {
 		t.carefull->rearm();
 		t.bearDefault->rearm();
 		t.wolfBeat->disarm();
+
+		d._wolfBeatAllowed = 1;
+		d._basketStartDone = 0;
+		d._potCarrierRight = 0;
+		d._wolfAttackCount = 0;
+		d._wolfChasesBear = 0;
 	} else {
 		_dispatcher.timers().bearRelie->rearm();
 		_timerVoronEnd->rearm();
@@ -389,8 +395,8 @@ bool Runtime::restoreStage(int stage) {
 		break;
 
 	case kStagePot:
-		// the pot needs the six solved games in 1999, the stage starts with four before
-		d._albumSolvedCount = czechRules() ? 6 : 4;
+		// the pot needs the solved games, the stage of 1997 starts with one more
+		d._albumSolvedCount = czechRules() ? d.albumGamesNeeded() : 4;
 		d._bearClimbArmed = 0;
 		d._stumpPassed = 1;
 		d._bearPassed = 1;

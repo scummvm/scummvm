@@ -119,6 +119,10 @@ public:
 	virtual void showCursor(bool show);
 	/** The scroll of the scene is set to the start (the menu of the build of 1999 after a load) */
 	virtual void clearSceneScroll();
+	/** SetCursor of the build of 1999: Dispatcher::kOverArrow, kOverHand or kOverHit */
+	virtual void setCursorOver(int kind);
+	/** GetCursor != 0 of the build of 1999: the mouse cursor is not hidden */
+	virtual bool cursorVisible();
 
 	// stages and clicks
 	/** game_saveStage (41A990) */
@@ -238,6 +242,11 @@ public:
 	/** The marker file g17o34.zz7 (a key of the configuration) */
 	virtual void createFinishedMarker();
 
+	// czech_a.cpp: the calls into the game for MSG_TEST_DIST, the cursor and the hits
+
+	// czech_b.cpp: the calls into the game for the start, the end and the moves
+
+	// czech_c.cpp: the calls into the game for the falls, the clicks and the games
 };
 
 /** The timers of game_start that the dispatcher arms, disarms and reads */
@@ -255,6 +264,7 @@ struct Timers {
 	TimedCommand *raven3x1050 = nullptr;	// 451480 3 x 1050 counter
 	TimedCommand *stump72 = nullptr;	// 4514B0 STUMP 1017 every 72 loops
 	TimedCommand *idle = nullptr;	// 451528 MSG_NOTHING after 340 loops
+	TimedCommand *voronEnd = nullptr;	// 4513F8 VORON END_GAME 1008 after 3 x 1050 (the counter is read)
 	// the timers that 1999 adds (game_start 42A680): the message 3333 of the hero and 3555
 	TimedCommand *msg3333 = nullptr;	// 468B10 3333 after 2 x 1051
 	TimedCommand *msg3555 = nullptr;	// 468A98 3555 after 12 loops
@@ -277,6 +287,29 @@ public:
 	bool probeKind(int kind, char &part, const char *&handler);
 
 	Timers &timers() { return _timers; }
+
+	// the rules of the exe of 1999 (czechRules): the dispatcher asks these where the two builds differ
+	/** The cursor over an object: the arrow, the hand over a click target, the hit over an enemy */
+	enum CursorOver {
+		kOverArrow,
+		kOverHand,
+		kOverHit
+	};
+
+	/** dword_4643F8: the solved album games that give the pot (3, the exe of 1999 has 6) */
+	int albumGamesNeeded() const;
+	/** The basket chapter starts at the stop of the boy beside the basket, not by MSG_HIT */
+	bool startsBasketOnStop() const;
+	/** The raven makes the boy fall softly after two falls (MSG_BOY_LOOSE_VORON, the timer 468B10) */
+	bool softDeathOnRaven() const;
+	/** The squirrel call after the pot jump comes from its MSG_STOP_MOVE, not MSG_START_MOVE */
+	bool squirrelCallOnStop() const;
+	/** The cursor of the object with the id under the mouse (sub_40E020, MSG_TEST_DIST) */
+	int handCursorOver(int id) const;
+	/** The track that the menu quit queues (cd_queueTrack), -1 for none */
+	int quitTrack() const;
+	/** The counter (+52) of the timer VORON END_GAME (4689E0) */
+	int voronEndCounter();
 
 	/** Command_ctor (40A240): a command of the code, the queue that takes it owns it */
 	static Command *newCommand(int parent, int kind, int messageNum, int x = 0, int y = 0, int z = 0, int wait = 0);
@@ -374,6 +407,15 @@ public:
 	int _mushroomSide[4] = { -1, -1, -1, -1 };	// dword_451428 (451428, CZ 468A50) side of the mushroom i: 1 left of the hero, 0 right, -1 none
 	int _appActive = 0;	// 451660 application is active
 
+	// the state words that only the exe of 1999 has (reset by game_resetState 408F60 unless said)
+	int _wolfBeatAllowed = 1;	// 464428 the wolf beats again after the boy stood up, 0 while the boy is hit
+	int _basketStartDone = 0;	// 468B98 the basket chapter started at the stop of the second visit
+	int _wolfAttackCount = 0;	// 468BFC the attack stops of the wolf that the bear has seen
+	int _wolfChasesBear = 0;	// 468BEC four attack stops are done, the wolf chases the bear
+	int _afterRealLoss = 0;	// 468B68 a real loss happened in this run of the program, not reset
+	int _potCarrierRight = 0;	// 468BB4 the pot carrier clicked the bear from its left side
+	uint16 _clickedGoat = 0;	// 468C24 the goat that was clicked, the others hide after the game
+
 	// the points of the forest (static_initPt*)
 	Common::Point _pt2730_380 = Common::Point(2730, 380);	// 451358 wolf and bear stage landmark
 	Common::Point _pt1875_380 = Common::Point(1875, 380);	// 451370 basket landmark
@@ -433,6 +475,7 @@ private:
 	bool partA(Message *msg);	// dispatch_a.cpp: kinds up to 998
 	bool partB(Message *msg);	// dispatch_b.cpp: kinds 999 to 1026
 	bool partC(Message *msg);	// dispatch_c.cpp: kinds from 1027
+	bool partCzech(Message *msg);	// dispatcher.cpp: the kinds that only the exe of 1999 handles
 	bool run(Handler handler, const char *name, Message *msg);
 	void epilogueMenu(Message *msg);	// dispatch_c.cpp: the menu is open
 
@@ -518,6 +561,8 @@ private:
 	void onStopNow(Message *msg);	// 998 MSG_STOP_NOW
 	void onBoyChooseCryBear(Message *msg);	// 827 MSGWAV_BOY_CHOOSE_CRY_BEAR
 
+	// czech_a.cpp: the helpers of the exe of 1999 for MSG_TEST_DIST, the cursor, the hits and the wolf
+
 	// dispatch_b.cpp: kinds 999 to 1026, the chapter machine
 	void onChangePouse(Message *msg);	// 1026 MSG_CHANGE_POUSE
 	void onNothing(Message *msg);	// 1001 MSG_NOTHING
@@ -561,6 +606,8 @@ private:
 	/** The animation object of the id takes the queue (a missing object drops it) */
 	void queueToObject(int id, MessageQueue *queue);
 
+	// czech_b.cpp: the helpers of the exe of 1999 for the start, the end, the moves and the basket
+
 	// dispatch_c.cpp: kinds from 1027, the mouse and the menu
 	/** The pose change of the hero: moveToStaticChain(chain), then moveToStatic(target) */
 	void heroToStatic(int chain, int target);
@@ -578,6 +625,8 @@ private:
 	void clickHole();	// MSG_CLICK_OBJECT: G_HOLE
 	void clickMushman();	// MSG_CLICK_OBJECT: MUSHMAN
 	void clickHoney();	// MSG_CLICK_OBJECT: HONEY
+
+	// czech_c.cpp: the helpers of the exe of 1999 for the falls, the clicks, the restart and the games
 	void onBoyFallStump(Message *msg);	// 1034 MSG_BOY_FALL_STUMP
 	void onAddShadow(Message *msg);	// 1035 MSG_ADD_SHADOW
 	void onTestHit(Message *msg);	// 1040 MSG_TEST_HIT
@@ -625,6 +674,14 @@ private:
 	void onMouseUp(Message *msg);	// 2001 MSG_MOUSE_UP
 	void onClickObject(Message *msg);	// 2002 MSG_CLICK_OBJECT
 	void onChangeStick(Message *msg);	// 2003 MSG_CHANGE_STICK
+
+	// the kinds that only the exe of 1999 handles (partCzech)
+	void onSetZ300(Message *msg);	// 1121 MSG_SET_Z_300
+	void onTryRight(Message *msg);	// 3335 MSG_TRY_RIGHT
+	void onEnterCottage(Message *msg);	// 3444 MSG_ENTER_COTTAGE
+	void onCheckNow(Message *msg);	// 3555 MSG_CHECK_NOW
+	void onStopBasket(Message *msg);	// 3334 MSG_STOP_BASKET
+	void onBoyLooseVoron(Message *msg);	// 3333 MSG_BOY_LOOSE_VORON
 };
 
 /** The self test of the routing: every kind of the original reaches its handler, others do not */
@@ -638,6 +695,11 @@ bool selfTestDispatchB();
 
 /** The self test of the handlers of the kinds from 1027: the calls into the game are recorded */
 bool selfTestDispatchC();
+
+/** The self tests of the exe of 1999 (the game data of that build): the handlers of three parts */
+bool selfTestCzechA();
+bool selfTestCzechB();
+bool selfTestCzechC();
 
 } // End of namespace Mdream
 

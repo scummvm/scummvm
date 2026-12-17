@@ -226,7 +226,7 @@ void Dispatcher::onMouse(Message *msg) {
 	}
 
 	if (_stageWolfStarted) {
-		if (_albumSolvedCount >= 3 && _chapter != 255 && !_basketApproachWatch) {
+		if (_albumSolvedCount >= albumGamesNeeded() && _chapter != 255 && !_basketApproachWatch) {
 			if (hero->pivotX() > _click.x && _click.x < 1910) {
 				AniObject *basket = objectById(188);
 
@@ -394,7 +394,7 @@ void Dispatcher::onStartGame(Message *msg) {
 		_env->clearAniMovements();
 		_env->enterScene(288);
 
-		if (_albumSolvedCount < 3)
+		if (_albumSolvedCount < albumGamesNeeded())
 			_env->queueNext(copyQueue(676));
 
 		{
@@ -677,7 +677,7 @@ void Dispatcher::hitHero(Message *msg) {
 		if (move && (move->_id == 504 || move->_id == 505))
 			return;
 
-		if (_stageWolfStarted && _albumSolvedCount >= 3)
+		if (_stageWolfStarted && _albumSolvedCount >= albumGamesNeeded())
 			hitTakePot(hero, queue);
 
 		if (!queue) {
@@ -1180,7 +1180,7 @@ void Dispatcher::onEndGame(Message *msg) {
 		{
 			MessageQueue *queue;
 
-			if (_albumSolvedCount < 3) {
+			if (_albumSolvedCount < albumGamesNeeded()) {
 				_stanceGoDefault = 7;
 				_stanceStopDefault = 3;
 				_stanceStateDefault = 11;
@@ -1358,7 +1358,7 @@ void Dispatcher::beatMushroom() {
 
 // MSG_BEAT of the goats (426C2A)
 void Dispatcher::beatGoats() {
-	if (_finishedOnce || _potGiven || _albumSolvedCount < 3) {
+	if (_finishedOnce || _potGiven || _albumSolvedCount < albumGamesNeeded()) {
 		MessageQueue *queue = copyQueue(376);
 		Command *first = queue->getCommandByIndex(0);
 		Command *second = queue->getCommandByIndex(1);

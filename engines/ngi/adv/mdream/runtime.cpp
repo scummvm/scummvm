@@ -294,6 +294,7 @@ bool Runtime::gameStart() {
 	_dispatcher._hero = sceneAniObject(forest, 2);
 
 	_timerVoronEnd = newTimer(115, 1008, 0, 3, 1050, 0, true);
+	_dispatcher.timers().voronEnd = _timerVoronEnd;
 	_timerStumpLoose = newTimer(54, 1052, 0, 3, 1034, 0, true);
 	_dispatcher.timers().voronFall = newTimer(115, 1052, 0, 4, 1051, 1, true);
 
@@ -1150,7 +1151,7 @@ void Runtime::handleEvent(const Common::Event &event) {
 			if (_dispatcher._menuDialog) {
 				// the music of the end is queued, the fade out stops the CD (1999)
 				if (czechRules()) {
-					cdQueueTrack(37);
+					cdQueueTrack(_dispatcher.quitTrack());
 					paletteFadeOut(0);
 				}
 

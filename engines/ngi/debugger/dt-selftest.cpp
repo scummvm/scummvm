@@ -105,6 +105,12 @@ void updateSelfTest() {
 		Mdream::selfTestDispatchB();
 	if (what == "dispatch_c")
 		Mdream::selfTestDispatchC();
+	if (what == "czech_a")
+		Mdream::selfTestCzechA();
+	if (what == "czech_b")
+		Mdream::selfTestCzechB();
+	if (what == "czech_c")
+		Mdream::selfTestCzechC();
 	if (what == "album")
 		Mdream::selfTestAlbum();
 

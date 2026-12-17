@@ -260,6 +260,9 @@ MODULE_OBJS = \
 	adv/mdream/ani.o \
 	adv/mdream/cd.o \
 	adv/mdream/cursor.o \
+	adv/mdream/czech_a.o \
+	adv/mdream/czech_b.o \
+	adv/mdream/czech_c.o \
 	adv/mdream/dispatch_a.o \
 	adv/mdream/dispatch_b.o \
 	adv/mdream/dispatch_c.o \

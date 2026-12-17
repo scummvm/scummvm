@@ -394,7 +394,7 @@ AlbumScreen::~AlbumScreen() {
 	// the exe of 1999 does not show the pot again once the game was finished
 	const bool potAllowed = !czechRules() || !_dispatcher->_finishedOnce;
 
-	if (_dispatcher->_albumSolvedCount >= 3 && !_dispatcher->_potGiven && potAllowed && g_ngi->_currentScene->_sceneId == 288) {
+	if (_dispatcher->_albumSolvedCount >= _dispatcher->albumGamesNeeded() && !_dispatcher->_potGiven && potAllowed && g_ngi->_currentScene->_sceneId == 288) {
 		AniObject *pot = sceneAni(672);
 
 		if (pot)
