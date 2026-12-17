@@ -20,6 +20,7 @@
  */
 
 #include "ngi/ngi.h"
+#include "ngi/adv/mdream/album.h"
 #include "ngi/adv/mdream/dispatch_if.h"
 #include "ngi/adv/mdream/env.h"
 #include "ngi/adv/mdream/runtime.h"
@@ -330,31 +331,24 @@ void RuntimeEnv::aniSetMessageQueue(AniObject *ani, MessageQueue *queue) {
 }
 
 AlbumOverlay *RuntimeEnv::createAlbumOrder(int index, int picture) {
-	warning("STUB/untested: RuntimeEnv::createAlbumOrder");
-
-	return nullptr;
+	return createAlbumOrderGame(&_runtime->dispatcher(), index, picture);
 }
 
 AlbumOverlay *RuntimeEnv::createAlbumPuzzle15(int piece, int size) {
-	warning("STUB/untested: RuntimeEnv::createAlbumPuzzle15");
-
-	return nullptr;
+	return NGI::Mdream::createAlbumPuzzle15(&_runtime->dispatcher(), piece, size);
 }
 
 AlbumOverlay *RuntimeEnv::createAlbumPaint(int piece) {
-	warning("STUB/untested: RuntimeEnv::createAlbumPaint");
-
-	return nullptr;
+	return NGI::Mdream::createAlbumPaint(&_runtime->dispatcher(), piece);
 }
 
 AlbumOverlay *RuntimeEnv::createAlbumJigsaw(int piece) {
-	warning("STUB/untested: RuntimeEnv::createAlbumJigsaw");
-
-	return nullptr;
+	return NGI::Mdream::createAlbumJigsaw(&_runtime->dispatcher(), piece);
 }
 
+// the bit of the game in the solved mask (+4 of the album object)
 void RuntimeEnv::albumSetKind(AlbumOverlay *overlay, int bits) {
-	warning("STUB/untested: RuntimeEnv::albumSetKind");
+	static_cast<AlbumScreen *>(overlay)->_kind = bits;
 }
 
 } // End of namespace Mdream
