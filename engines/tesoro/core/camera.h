@@ -34,7 +34,8 @@ class Object;
 class Camera {
 public:
 
-	void init();
+	/** Puts the camera back to its state before the level is loaded. */
+	void reset();
 
 	/** The object the camera follows (null for none). */
 	void setTarget(const Object *target) { _target = target; }
@@ -62,14 +63,14 @@ public:
 	int32 scaledY() const { return _scaledY; }
 
 private:
-	const Object *_target;
-	int32 _startX, _startY;
-	int32 _startTime;
-	int32 _duration;		// 0 when no glide is running
-	int32 _goalX, _goalY;
-	int32 _boundLeft, _boundTop, _boundRight, _boundBottom;
-	int32 _x, _y;
-	int32 _scaledX, _scaledY;
+	const Object *_target = nullptr;
+	int32 _startX = 0, _startY = 0;
+	int32 _startTime = 0;
+	int32 _duration = 0;		// 0 when no glide is running
+	int32 _goalX = 0, _goalY = 0;
+	int32 _boundLeft = 0, _boundTop = 0, _boundRight = 0, _boundBottom = 0;
+	int32 _x = 0, _y = 0;
+	int32 _scaledX = 0, _scaledY = 0;
 };
 
 } // End of namespace Tesoro

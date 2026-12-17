@@ -52,7 +52,7 @@ Level::~Level() {
 bool Level::load(Common::SeekableReadStream &dat, uint32 entryOffset, int mode, int32 now) {
 	_loadTime = now;
 	initPlain();
-	_camera.init();
+	_camera.reset();
 
 	if (!dat.seek(entryOffset + 4, SEEK_SET))
 		return false;

@@ -34,7 +34,7 @@ static const int32 kDeadZoneRight = 75;
 static const int32 kScrollStep = 100;
 static const int32 kScrollTime = 750;
 
-void Camera::init() {
+void Camera::reset() {
 	_target = nullptr;
 	_startX = _startY = 0;
 	_startTime = 0;
