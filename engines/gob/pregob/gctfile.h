@@ -75,9 +75,10 @@ public:
 
 	/** Draw an item until all text has been drawn or the area is filled.
 	 * Optional output reports this page without expanding or selecting again.
+	 * Scenes that restore the area themselves can omit the background capture.
 	 */
 	bool draw(Surface &dest, uint16 item, const Font &font, uint8 color,
-	          int16 &left, int16 &top, int16 &right, int16 &bottom);
+	          int16 &left, int16 &top, int16 &right, int16 &bottom, bool saveBackground = true);
 
 	/** Did we draw all text? */
 	bool finished() const;

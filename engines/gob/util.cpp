@@ -107,6 +107,10 @@ void Util::processInput(bool scroll) {
 
 	while (eventMan->pollEvent(event)) {
 		switch (event.type) {
+		case Common::EVENT_FOCUS_LOST:
+			if (_vm->_preGob)
+				_vm->_preGob->handleFocusLost();
+			break;
 		case Common::EVENT_MOUSEMOVE:
 			hasMove = true;
 			x = event.mouse.x;

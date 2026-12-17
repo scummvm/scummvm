@@ -35,28 +35,223 @@ namespace Gob {
 
 namespace OnceUpon {
 
+void OnceUpon::discardCharacters() {
+	int16 key;
+	while (_vm->_util->checkKey(key)) {
+	}
+}
+
+void OnceUpon::beginMenuInput() {
+	_page.clearPress();
+	_vm->_util->processInput();
+	discardCharacters();
+	_activations.clear();
+	_vm->_util->forceMouseButtonsSync();
+	int16 x, y;
+	_vm->_util->getMouseState(&x, &y, &_menuHeld);
+	_menuIgnoredButtons = _menuHeld;
+	_menuIgnoreEscape = (_keyboard.heldKeys() & 0x0040) != 0;
+	_menuEscapePending = 0;
+	_menuInputActive = true;
+}
+
+void OnceUpon::endMenuInput() {
+	_menuInputActive = false;
+	_menuEscapePending = 0;
+	pollFreshInput();
+}
+
+int16 OnceUpon::checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons) {
+	_vm->_util->forceMouseButtonsSync();
+	MouseButtons held;
+	_vm->_util->getMouseState(&x, &y, &held);
+	_menuIgnoredButtons = (MouseButtons)((uint32)_menuIgnoredButtons & (uint32)held);
+	buttons = (MouseButtons)((uint32)held & ~(uint32)_menuHeld & ~(uint32)_menuIgnoredButtons);
+	if (buttons == kMouseButtonsRight && _rightPress == kRightIgnored)
+		buttons = kMouseButtonsNone;
+	_menuHeld = held;
+	if (!_activations.empty()) {
+		const Activation press = _activations.front();
+		_activations.pop_front();
+		x = press.x;
+		y = press.y;
+		buttons = press.buttons;
+	}
+	int16 key = _vm->_util->checkKey();
+	if (_menuEscapePending) {
+		--_menuEscapePending;
+		return kKeyEscape;
+	}
+	return key;
+}
+
+OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
+	SceneInput input;
+	_vm->_util->getMouseState(&input.x, &input.y, &input.buttons);
+	if (input.buttons == kMouseButtonsRight && _rightPress == kRightIgnored)
+		input.buttons = kMouseButtonsNone;
+	input.keys = _keyboard.heldKeys();
+	input.confirmation = policy & kNameConfirmation ? _keyboard.confirmationKeys() : 0;
+	input.awaitingRelease = (policy & kWaitNameMouseRelease) && (input.buttons & kMouseButtonsLeft);
+	input.key = input.awaitingRelease ? 0 : _vm->_util->checkKey();
+	if (_page.isReading() || _page.menuRequested()) {
+		if (input.buttons == kMouseButtonsNone && input.keys == 0)
+			_freshInput = false;
+		readPagePresses(input.key);
+		input.key = _page.menuRequested() ? kKeyEscape : 0;
+		if (input.key)
+			_page.clearPress();
+		input.activation = false;
+		input.buttons = kMouseButtonsNone;
+		input.keys = input.confirmation = 0;
+		return input;
+	}
+	if (policy & kFlushCharacters) {
+		// Reveal and the completed ending discard ordinary buffered characters.
+		int16 next;
+		while (_vm->_util->checkKey(next))
+			if (next == kKeyEscape)
+				input.key = next;
+	}
+	input.activation = false;
+	if (_freshInput) {
+		if (input.buttons == kMouseButtonsNone && input.keys == 0 && input.confirmation == 0)
+			_freshInput = false;
+		_activations.clear();
+		input.buttons = kMouseButtonsNone;
+		input.keys = input.confirmation = 0;
+		input.key = 0;
+	} else if (!_activations.empty()) {
+		const Activation &press = _activations.front();
+		input.x = press.x;
+		input.y = press.y;
+		input.activation = press.buttons == kMouseButtonsLeft;
+		if (press.buttons == kMouseButtonsRight)
+			input.key = kKeyEscape;
+		_activations.pop_front();
+	}
+	return input;
+}
+
+void OnceUpon::readPagePresses(int16 key) {
+	for (Common::List<Activation>::const_iterator it = _activations.begin(); it != _activations.end(); ++it)
+		if (it->buttons == kMouseButtonsRight)
+			_page.requestMenu();
+	_activations.clear();
+
+	do {
+		if (key)
+			_page.keyDown(key);
+	} while (_vm->_util->checkKey(key));
+}
+
+void OnceUpon::openPreparedPage() {
+	readPagePresses();
+	_page.publish();
+}
+
+void OnceUpon::publishPreparedPage() {
+	if (!_page.hasPrepared() || _palette.holdingBlack() || _menuInputActive || _paused)
+		return;
+	// Assign queued presses to the old page before the new pixels reach the screen.
+	_vm->_util->processInput();
+	if (_vm->shouldQuit() || _paused || _menuInputActive)
+		return;
+	openPreparedPage();
+	_vm->_video->retrace();
+}
+
+void OnceUpon::pollFreshInput() {
+	_page.clearPress();
+	_activations.clear();
+	_freshInput = true;
+	_vm->_util->processInput();
+	discardCharacters();
+}
+
 void OnceUpon::pauseChanged(bool paused, uint32) {
-	if (paused)
+	// RuntimeClock tracks the pause interval itself.
+	if (paused == _paused)
+		return;
+	_paused = paused;
+	_page.clearPress();
+	if (paused) {
 		pauseGameplay();
-	else
+	} else {
 		_clock.resume();
+		pollFreshInput();
+	}
 }
 
 bool OnceUpon::handleKeyEvent(const Common::Event &event) {
-	return event.type == Common::EVENT_KEYDOWN && event.kbdRepeat && event.kbd.keycode == Common::KEYCODE_ESCAPE;
+	if (!_menuInputActive || event.kbd.keycode != Common::KEYCODE_ESCAPE) {
+		if (event.type == Common::EVENT_KEYDOWN && event.kbdRepeat) {
+			return _menuInputActive || !_scene || !_scene->acceptsKeyRepeat(event.kbd);
+		}
+		return false;
+	}
+	if (event.type == Common::EVENT_KEYUP) {
+		_menuIgnoreEscape = false;
+		return false;
+	}
+	if (event.type != Common::EVENT_KEYDOWN)
+		return false;
+	if (!event.kbdRepeat && !_menuIgnoreEscape && _menuEscapePending < KEYBUFSIZE - 1)
+		++_menuEscapePending;
+	return true;
+}
+
+void OnceUpon::handleFocusLost() {
+	// Discard only events preceding the focus loss in Gob's input queue.
+	_vm->_util->initInput();
+	_activations.clear();
+	_page.clearPress();
+	_menuEscapePending = 0;
+	_menuIgnoreEscape = false;
+	_menuIgnoredButtons = kMouseButtonsBoth;
+	_rightPress = kRightIgnored;
 }
 
 void OnceUpon::handleMouseDown(int16 x, int16 y, MouseButtons buttons) {
 	MouseButtons held;
 	int16 mouseX, mouseY;
 	_vm->_util->getMouseState(&mouseX, &mouseY, &held);
-	if ((held & buttons) || _activations.size() >= 16)
+	if (held & buttons)
+		return;
+
+	if (buttons == kMouseButtonsRight) {
+		_rightPress = (held & kMouseButtonsLeft) ? kRightIgnored : kRightUnqueued;
+		if (_rightPress == kRightIgnored)
+			return;
+	} else if (held & kMouseButtonsRight) {
+		// The still-held right press belongs to this chord, even if it arrived first.
+		_page.cancelRightPress();
+		if (_rightPress == kRightQueued && !_activations.empty())
+			_activations.pop_back();
+		_rightPress = kRightIgnored;
+	}
+
+	if (_menuInputActive) {
+		_menuIgnoredButtons = (MouseButtons)((uint32)_menuIgnoredButtons & (uint32)held);
+		if (_menuIgnoredButtons & buttons)
+			return;
+	} else if (_page.isReading()) {
+		if (!_paused)
+			_page.mouseDown(buttons);
+		return;
+	} else if ((_scene && _scene->activateMovie(buttons)) || !_acceptActivations || _freshInput) {
+		return;
+	}
+
+	if (_activations.size() >= 16)
 		return;
 	Activation activation;
 	activation.x = x + _vm->_video->_scrollOffsetX - _vm->_video->_screenDeltaX;
 	activation.y = y + _vm->_video->_scrollOffsetY - _vm->_video->_screenDeltaY;
 	activation.buttons = buttons;
 	_activations.push_back(activation);
+	if (buttons == kMouseButtonsRight)
+		_rightPress = kRightQueued;
 }
 
 } // End of namespace OnceUpon

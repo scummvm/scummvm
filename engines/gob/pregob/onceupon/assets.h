@@ -34,6 +34,7 @@
 namespace Gob {
 
 class GobEngine;
+class ANIFile;
 class Surface;
 
 namespace OnceUpon {
@@ -41,10 +42,13 @@ namespace OnceUpon {
 /** Load artwork owned by each scene. */
 class Assets {
 public:
+	typedef Common::SharedPtr<const ANIFile> Animation;
 	typedef Common::SharedPtr<const Surface> Image;
 
 	explicit Assets(GobEngine *vm);
+	Animation animation(const Common::String &name);
 	Image image(const Common::String &name, uint16 width = 320, uint16 height = 200);
+	void drawFramedBackground(Surface &dest, bool ending);
 
 private:
 	GobEngine *_vm;

@@ -88,18 +88,25 @@ MODULE_OBJS := \
 	pregob/gctfile.o \
 	pregob/seqfile.o \
 	pregob/onceupon/onceupon.o \
-	pregob/onceupon/assets.o \
-	pregob/onceupon/runtime_clock.o \
-	pregob/onceupon/frame.o \
-	pregob/onceupon/input.o \
-	pregob/onceupon/interaction.o \
+	pregob/onceupon/parents.o \
 	pregob/onceupon/abracadabra.o \
 	pregob/onceupon/babayaga.o \
-	pregob/onceupon/title.o \
-	pregob/onceupon/parents.o \
 	pregob/onceupon/housechoice.o \
 	pregob/onceupon/character_creation.o \
+	pregob/onceupon/runtime_clock.o \
+	pregob/onceupon/frame.o \
+	pregob/onceupon/reading.o \
 	pregob/onceupon/palette.o \
+	pregob/onceupon/assets.o \
+	pregob/onceupon/input.o \
+	pregob/onceupon/interaction.o \
+	pregob/onceupon/menus.o \
+	pregob/onceupon/copy_protection.o \
+	pregob/onceupon/animal_names.o \
+	pregob/onceupon/title.o \
+	pregob/onceupon/ending.o \
+	pregob/onceupon/story.o \
+	pregob/onceupon/storytext.o \
 	minigames/geisha/evilfish.o \
 	minigames/geisha/oko.o \
 	minigames/geisha/meter.o \

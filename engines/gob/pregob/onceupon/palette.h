@@ -32,13 +32,46 @@
 
 namespace Gob {
 
+class GobEngine;
+
 namespace OnceUpon {
 
 static const  int kPaletteSize  = 16;
 static const uint kPaletteCount = 20;
 
-extern const byte kCopyProtectionPalette[3 * kPaletteSize];
-extern const byte kGamePalettes[kPaletteCount][3 * kPaletteSize];
+/** The selected native palette and the visible backend colors have distinct roles. */
+class Palette {
+public:
+	struct State {
+		bool holdingBlack;
+		byte target[768]; // Six-bit native components, projected into Draw.
+		byte current[3 * kPaletteSize]; // Unquantized fade origin; RGB readback loses precision.
+		byte visible[768]; // Exact eight-bit backend colors, including load/fade origins.
+		State();
+	};
+	explicit Palette(GobEngine *vm);
+	const byte *gamePalette(uint palette) const;
+	const byte *copyProtectionPalette() const;
+	void reset(bool holdingBlack);
+	bool holdingBlack() const { return _state.holdingBlack; }
+	void selectTarget(const byte *colors, uint size);
+	void showTarget();
+	void showTemporary(const byte *colors);
+	State snapshot() const;
+	// Adoption updates colors and fade caches only; it never publishes pixels.
+	void adopt(const State &state);
+
+private:
+	friend class OnceUpon;
+
+	GobEngine *_vm;
+	State _state;
+	void projectTarget();
+	void captureVisible();
+	void projectVisible();
+	byte displayComponent(byte component) const;
+	void publishNative();
+};
 
 } // End of namespace OnceUpon
 

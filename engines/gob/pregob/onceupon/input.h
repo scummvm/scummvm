@@ -38,6 +38,7 @@ public:
 	KeyboardInput();
 	~KeyboardInput() override;
 	void begin();
+	static void clampActionPointer(int16 &x, int16 &y);
 	void end();
 	bool notifyEvent(const Common::Event &event) override;
 	uint32 heldKeys() const;

@@ -99,6 +99,11 @@ bool KeyboardInput::notifyEvent(const Common::Event &event) {
 	return false;
 }
 
+void KeyboardInput::clampActionPointer(int16 &x, int16 &y) {
+	x = CLIP<int16>(x, 15, 288);
+	y = CLIP<int16>(y, 49, 171);
+}
+
 uint32 KeyboardInput::heldKeys() const {
 	uint32 result = 0;
 	for (uint i = 0; i < ARRAYSIZE(kBindings); ++i)
