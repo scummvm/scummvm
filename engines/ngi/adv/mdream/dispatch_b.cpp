@@ -26,6 +26,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
+#include "ngi/adv/mdream/inert_env.h"
 
 namespace NGI {
 
@@ -1970,6 +1971,724 @@ void Dispatcher::onLeftEnd(Message *msg) {
 		state ^= 0x4000;
 
 	_env->aniMoveToStatic(hero, (uint16)state);
+}
+
+// the self test of the handlers of the kinds 999 to 1026
+
+namespace {
+
+const char *const kTimerNames[] = {
+	"carefull", "voronFall", "stick", "bearDefault", "mushroomBeat", "stump24", "basketEnd",
+	"bearRelie2", "bearRelie", "wolfBeat", "raven3x1050", "stump72", "idle"
+};
+
+// An environment that writes down what the handlers ask for
+class RecordingEnv : public InertEnv {
+public:
+	Common::String _log;
+	Common::Array<int> _rands;
+	Common::Array<int> _bag;
+	uint _randPos = 0;
+	uint _bagPos = 0;
+	MessageQueue *_walk = nullptr;
+	AniObject *_neighbour = nullptr;
+	int _counters[13] = {};
+	char _timerMemory[13] = {};
+	int _stageWord = 5;
+
+	TimedCommand *timer(int index) {
+		return reinterpret_cast<TimedCommand *>(&_timerMemory[index]);
+	}
+
+	void rec(const Common::String &text) {
+		if (!_log.empty())
+			_log += ";";
+
+		_log += text;
+	}
+
+	Common::String timerName(TimedCommand *timer) const {
+		const int index = reinterpret_cast<char *>(timer) - _timerMemory;
+
+		return index >= 0 && index < 13 ? kTimerNames[index] : "?";
+	}
+
+	static Common::String describe(MessageQueue *queue) {
+		if (!queue)
+			return "-";
+
+		Common::String text = "[";
+
+		for (uint i = 0; i < queue->getCount(); i++) {
+			Command *command = queue->getCommandByIndex(i);
+
+			if (i)
+				text += ";";
+
+			text += Common::String::format("%d:%d:%d", command->_cmd, command->_messageNum, command->_parentId);
+		}
+
+		return text + "]";
+	}
+
+	void tickTimersAndSounds(Message *msg) override {
+	}
+	void timerRearm(TimedCommand *t) override {
+		rec("rearm(" + timerName(t) + ")");
+	}
+	void timerDisarm(TimedCommand *t) override {
+		rec("disarm(" + timerName(t) + ")");
+	}
+	void timerSetCounter(TimedCommand *t, int value) override {
+		rec(Common::String::format("counter(%s,%d)", timerName(t).c_str(), value));
+	}
+	void timerFire(TimedCommand *t) override {
+		rec("fire(" + timerName(t) + ")");
+	}
+	int timerCounter(TimedCommand *t) override {
+		return _counters[reinterpret_cast<char *>(t) - _timerMemory];
+	}
+	void timerSetCount(TimedCommand *t, int count) override {
+		rec(Common::String::format("count(%s,%d)", timerName(t).c_str(), count));
+	}
+	int crtRand() override {
+		return _randPos < _rands.size() ? _rands[_randPos++] : 0;
+	}
+	int randomBagNext(RandomBag *bag) override {
+		return _bagPos < _bag.size() ? _bag[_bagPos++] : 0;
+	}
+	void releaseIdleSounds(Scene *scene) override {
+		rec("sounds");
+	}
+	void cdQueueTrack(int track) override {
+		rec(Common::String::format("cd(%d)", track));
+	}
+	void saveStage(int stage) override {
+		rec(Common::String::format("save(%d)", stage));
+	}
+	bool restoreStage(int stage) override {
+		rec(Common::String::format("restore(%d)", stage));
+		return true;
+	}
+	bool onClick(const Common::Point &pos) override {
+		return false;
+	}
+	void playLoss() override {
+		rec("loss");
+	}
+	void playBearCatch() override {
+		rec("catch");
+	}
+	void setPalette(int fade) override {
+		rec(Common::String::format("pal(%d)", fade));
+	}
+	void enterScene(int sceneId) override {
+		rec(Common::String::format("enter(%d)", sceneId));
+	}
+	MessageQueue *makeWalkQueue(int x, int y) override {
+		MessageQueue *queue = _walk;
+
+		_walk = nullptr;
+		rec(Common::String::format("walk(%d,%d)", x, y));
+		return queue;
+	}
+	bool clickStick() override {
+		rec("stick");
+		return false;
+	}
+	AniObject *findNeighbourMushroom(int dir) override {
+		rec(Common::String::format("neighbour(%d)", dir));
+		return _neighbour;
+	}
+	void aniGotoMovementEnd(AniObject *ani) override {
+		rec(Common::String::format("gotoend(%d)", ani->_id));
+	}
+	void aniMoveToStaticChain(AniObject *ani, int staticId) override {
+		rec(Common::String::format("chain(%d,%d)", ani->_id, staticId));
+	}
+	void aniSetMessageQueue(AniObject *ani, MessageQueue *queue) override {
+		rec(Common::String::format("setq(%d,%s)", ani->_id, describe(queue).c_str()));
+		delete queue;
+	}
+	void aniMoveToStatic(AniObject *ani, int staticId) override {
+		rec(Common::String::format("move(%d,%d)", ani->_id, staticId));
+	}
+	void aniStartMovement(AniObject *ani, int movementId, int queueId, int x, int y) override {
+		rec(Common::String::format("start(%d,%d)", ani->_id, movementId));
+	}
+	void aniSetStepMotion(AniObject *ani, int x, int y, int stepX, int stepY, int flag) override {
+		rec(Common::String::format("step(%d)", ani->_id));
+	}
+	void aniStopMovementClearAnimEx(AniObject *ani) override {
+		rec(Common::String::format("stopclear(%d)", ani->_id));
+	}
+	void aniShow2(AniObject *ani, int x, int y, int movementId) override {
+		rec(Common::String::format("show2(%d,%d,%d,%d)", ani->_id, x, y, movementId));
+	}
+	void aniUpdate(AniObject *ani) override {
+		rec(Common::String::format("update(%d)", ani->_id));
+	}
+	void aniUnloadMovements(AniObject *ani) override {
+		rec(Common::String::format("unload(%d)", ani->_id));
+	}
+	void queueNext(MessageQueue *queue) override {
+		rec("next" + describe(queue));
+		delete queue;
+	}
+	void selectScene(int sceneId) override {
+		rec(Common::String::format("select(%d)", sceneId));
+	}
+	void clearAniMovements() override {
+		rec("clearmoves");
+	}
+	void resetScene() override {
+		rec("reset");
+	}
+	int loadStageWord() override {
+		return _stageWord;
+	}
+	void createFinishedMarker() override {
+		rec("marker");
+	}
+};
+
+// A scene of the test with the objects and the queues the handlers look for
+class SceneFixture {
+public:
+	SceneFixture() {
+		_saved = g_ngi->_currentScene;
+		_savedRect = g_ngi->_sceneRect;
+		_savedSpeed = g_ngi->_scrollSpeed;
+		_scene = new Scene(1, nullptr);
+		g_ngi->_currentScene = _scene;
+		g_ngi->_sceneRect = Common::Rect(0, 0, 639, 479);
+		g_ngi->_scrollSpeed = 16;
+	}
+
+	~SceneFixture() {
+		g_ngi->_currentScene = _saved;
+		g_ngi->_sceneRect = _savedRect;
+		g_ngi->_scrollSpeed = _savedSpeed;
+		delete _scene;
+	}
+
+	AniObject *addAni(int id, int x = 0, int y = 0, int flags = 0) {
+		AniObject *ani = new AniObject();
+
+		ani->_id = id;
+		ani->_flags = flags;
+		ani->setPos(x, y);
+		_scene->_aniObjects.push_back(ani);
+		return ani;
+	}
+
+	static Statics *setStatics(AniObject *ani, int id) {
+		Statics *statics = new Statics();
+
+		statics->_id = id;
+		ani->_staticsList.push_back(statics);
+		ani->_staticsId = id;
+		return statics;
+	}
+
+	static Movement *addMovement(AniObject *ani, int id, bool current, Statics *next = nullptr) {
+		Movement *move = new Movement();
+
+		move->_id = id;
+		move->_nextStatic = next;
+		ani->_movements.push_back(move);
+
+		if (current) {
+			ani->_kind = 1;
+			ani->_lastMovementId = id;
+		}
+
+		return move;
+	}
+
+	// a queue of the scene with count message commands, the parameters are 100, 101 ...
+	MessageQueue *addQueue(int id, int count) {
+		MessageQueue *queue = new MessageQueue(_scene, false, 0);
+
+		queue->_sceneKey = id;
+
+		for (int i = 0; i < count; i++) {
+			queue->addCommandToEnd(new Command(0, kCmdMessage, 100 + i, 0, 0, 0, 0, 0, 0, 0));
+		}
+
+		_scene->_messageQueues.push_back(queue);
+		return queue;
+	}
+
+	Scene *_scene;
+
+private:
+	Scene *_saved;
+	Common::Rect _savedRect;
+	int _savedSpeed;
+};
+
+struct Run {
+	Run() : _fixture(), _dispatcher(&_env) {
+		for (int i = 0; i < 13; i++)
+			setTimer(i);
+	}
+
+	void setTimer(int index) {
+		TimedCommand **slots[13] = {
+			&_dispatcher.timers().carefull, &_dispatcher.timers().voronFall, &_dispatcher.timers().stick,
+			&_dispatcher.timers().bearDefault, &_dispatcher.timers().mushroomBeat, &_dispatcher.timers().stump24,
+			&_dispatcher.timers().basketEnd, &_dispatcher.timers().bearRelie2, &_dispatcher.timers().bearRelie,
+			&_dispatcher.timers().wolfBeat, &_dispatcher.timers().raven3x1050, &_dispatcher.timers().stump72,
+			&_dispatcher.timers().idle
+		};
+
+		*slots[index] = _env.timer(index);
+	}
+
+	void send(int parent, int kind, int x = 0, int y = 0, int z = 0) {
+		Message message(parent, kind, x, y, z, 1, 0, 0, 0);
+
+		_dispatcher.handle(&message, false);
+	}
+
+	SceneFixture _fixture;
+	RecordingEnv _env;
+	Dispatcher _dispatcher;
+};
+
+class Checker {
+public:
+	void expectLog(const char *name, Run &run, const char *expected) {
+		if (run._env._log != expected) {
+			warning("DT dispatcher B: %s: log <%s>, expected <%s>", name, run._env._log.c_str(), expected);
+			_failures++;
+		}
+
+		run._env._log.clear();
+	}
+
+	void expect(const char *name, bool condition) {
+		if (!condition) {
+			warning("DT dispatcher B: %s", name);
+			_failures++;
+		}
+	}
+
+	int _failures = 0;
+};
+
+} // End of anonymous namespace
+
+bool selfTestDispatchB() {
+	Checker check;
+
+	// MSG_CHANGE_POUSE
+	{
+		Run run;
+		AniObject *ani = run._fixture.addAni(7);
+
+		ani->_initialCounter = 5;
+		run.send(7, 1026);
+		check.expect("change pouse clears the counter", ani->_initialCounter == 0);
+		run.send(8, 1026);
+		check.expectLog("change pouse of a missing object", run, "");
+	}
+
+	// MSG_NOTHING
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 100, 380);
+
+		run._fixture.addQueue(582, 2);
+		run._fixture.addQueue(892, 1);
+		run._dispatcher._hero = hero;
+		run._fixture.setStatics(hero, 11);
+		run._env._rands.push_back(0);
+		run.send(0, 1001);
+		check.expectLog("nothing, pockets", run, "setq(2,[17:100:0;17:101:0])");
+		run._env._rands.push_back(1);
+		run.send(0, 1001);
+		check.expectLog("nothing, comb", run, "setq(2,[1:52:2])");
+		hero->_flags = 8;
+		run._env._rands.push_back(1);
+		run.send(0, 1001);
+		check.expectLog("nothing, comb to the right", run, "setq(2,[1:53:2])");
+		hero->_flags = 1;
+		run.send(0, 1001);
+		check.expectLog("nothing while the boy walks", run, "");
+	}
+
+	// MSG_CAREFULL
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 100, 380);
+
+		run._fixture.addQueue(452, 1);
+		run._dispatcher._hero = hero;
+		run._dispatcher._heroStateId = 11;
+		run._dispatcher._stanceStateDefault = 11;
+		hero->_flags = 1;
+		run.send(2, 1002);
+		check.expectLog("careful on the walk", run, "move(2,31)");
+		check.expect("careful takes the stance of the stick", run._dispatcher._heroStateId == 31 && run._dispatcher._heroStopId == 24 && run._dispatcher._heroGoId == 27);
+		hero->_flags = 1 | 8;
+		run._dispatcher._heroStateId = 11;
+		run.send(2, 1002);
+		check.expectLog("careful on the walk to the right", run, "move(2,16415)");
+		hero->_flags = 0;
+		run._dispatcher._heroStateId = 31;
+		run._env._rands.push_back(0);
+		run.send(2, 1002);
+		check.expectLog("careful standing", run, "setq(2,[19:11:2])");
+		check.expect("careful gives the stance back", run._dispatcher._heroStateId == 11 && run._dispatcher._heroGoId == 7);
+		run._dispatcher._stanceStateDefault = 31;
+		run._dispatcher._heroStateId = 31;
+		run._env._rands.push_back(3);
+		run.send(2, 1002);
+		check.expectLog("careful stands on the default", run, "setq(2,[19:31:2])");
+	}
+
+	// MSG_MOUSE
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+
+		run._dispatcher._hero = hero;
+		run._dispatcher._inputEnabled = 1;
+
+		MessageQueue *walk = new MessageQueue(555);
+
+		walk->addCommandToEnd(Dispatcher::newCommand(0, kCmdStartMovement, 9, 0, 0, 0, 1));
+		run._env._walk = walk;
+		run.send(0, 1003, 100, 50, 1);
+		check.expectLog("click walks", run, "walk(200,50);setq(2,[1:9:0])");
+		check.expect("click keeps the target", run._dispatcher._lastWalkTarget == Common::Point(200, 50));
+		check.expect("click keeps the scroll", run._fixture._scene->_x == 0.0f);
+
+		walk = new MessageQueue(555);
+		walk->addCommandToEnd(Dispatcher::newCommand(0, kCmdStartMovement, 9, 0, 0, 0, 1));
+		run._env._walk = walk;
+		run.send(0, 1003, 30, 50, 1);
+		check.expectLog("click at the left edge", run, "walk(200,50);setq(2,[1:9:0])");
+		check.expect("click scrolls to the left", run._fixture._scene->_x == -320.0f);
+
+		walk = new MessageQueue(555);
+		walk->addCommandToEnd(Dispatcher::newCommand(0, kCmdStartMovement, 9, 0, 0, 0, 1));
+		run._env._walk = walk;
+		run.send(0, 1003, 600, 50, 1);
+		check.expectLog("click at the right edge", run, "walk(600,50);setq(2,[1:9:0])");
+		check.expect("click scrolls to the right", run._fixture._scene->_x == 320.0f);
+
+		run._dispatcher._inputEnabled = 0;
+		run.send(0, 1003, 100, 50, 1);
+		check.expectLog("click without input", run, "");
+	}
+
+	// MSG_START_GAME and MSG_END_START
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+
+		run._dispatcher._hero = hero;
+		run.send(163, 1004);
+		check.expectLog("start of the bear", run, "count(carefull,12)");
+		check.expect("start of the bear takes the input", run._dispatcher._inputEnabled == 0);
+
+		run._fixture.addAni(188);
+		run._fixture.addAni(216);
+		run._fixture.addAni(228);
+		run._fixture.addQueue(202, 1);
+		run.send(188, 1004);
+		check.expectLog("start of the basket", run, "setq(188,[17:100:0]);setq(216,-);setq(228,-);walk(1775,380)");
+		check.expect("start of the basket walks", run._dispatcher._lastWalkTarget == Common::Point(1775, 380) && run._dispatcher._inputEnabled == 0);
+
+		run._dispatcher._inputEnabled = 0;
+		run._dispatcher._hero = hero;
+		run.send(188, 1006);
+		check.expectLog("end of the start of the basket", run, "counter(mushroomBeat,-1);disarm(carefull);count(carefull,12)");
+		check.expect("end of the start of the basket state", run._dispatcher._chapter == 188 && run._dispatcher._stageBasketDone == 1
+				&& run._dispatcher._heroStateId == 11 && run._dispatcher._cameraFollowOn == 0 && run._dispatcher._inputEnabled == 1);
+		run.send(54, 1006);
+		check.expectLog("end of the start of the stump", run, "rearm(stump72);rearm(stump24)");
+		check.expect("end of the start of the stump chapter", run._dispatcher._chapter == 54);
+	}
+
+	// MSG_START_MOVE
+	{
+		Run run;
+		AniObject *pot = run._fixture.addAni(305);
+
+		run.send(305, 1011, 0, 0, 306);
+		check.expect("the pot shadow", pot->_shadowsOn == 377);
+		run.send(305, 1011, 0, 0, 307);
+		check.expectLog("start of other movements", run, "");
+	}
+
+	// MSG_STOP_MOVE
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+		AniObject *bear = run._fixture.addAni(163);
+		Statics *stick = run._fixture.setStatics(hero, 71);
+		Statics *stand = new Statics();
+
+		stand->_id = 31;
+		hero->_staticsList.push_back(stand);
+		run._fixture.addMovement(hero, 72, false, stick);
+		run._fixture.addMovement(hero, 314, false, stand);
+		run._dispatcher._hero = hero;
+		run._dispatcher._chapter = 54;
+		run.send(54, 1012, 0, 0, 454);
+		check.expectLog("stop of the stump", run, "rearm(stump24);rearm(stump72)");
+		run.send(2, 1012, 0, 0, 72);
+		check.expectLog("stop of the stick hit", run, "rearm(stump72);counter(stick,0)");
+		check.expect("stop of the stick hit latch", run._dispatcher._stickLatch == 1);
+		run._dispatcher._chapter = 0;
+		run._dispatcher._opponentObject = hero;
+		run.send(2, 1012, 0, 0, 314);
+		check.expectLog("stop of the pot jump", run, "counter(carefull,0)");
+		check.expect("stop of the pot jump state", run._dispatcher._potJumpDone == 1 && run._dispatcher._opponentObject == nullptr);
+		run.send(163, 1012, 0, 0, 301);
+		check.expect("stop of the bear", bear->_shadowsOn == 1);
+	}
+
+	// MSG_LONG_TIME_CAREFULL, MSG_LONG_TIME_STICK
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+
+		run._fixture.setStatics(hero, 31);
+		run._dispatcher._hero = hero;
+		run._dispatcher._heroStateId = 31;
+		run._env._rands.push_back(0);
+		run.send(0, 1013);
+		check.expectLog("long time careful", run, "setq(2,[19:11:2])");
+		run._dispatcher._rectListA.push_back(Common::Rect(0, 0, 1000, 1000));
+		run._dispatcher._heroStateId = 31;
+		run.send(0, 1013);
+		check.expectLog("long time careful in a rect", run, "");
+		run._dispatcher._rectListA.clear();
+		run._dispatcher._heroStateId = 11;
+		run.send(0, 1013);
+		check.expectLog("long time careful in another state", run, "");
+		run.send(0, 1014);
+		check.expectLog("long time stick in another state", run, "");
+	}
+
+	// MSG_LEFT, MSG_RIGHT, MSG_LEFT_END
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+
+		run._dispatcher._hero = hero;
+		run._dispatcher._heroStateId = 11;
+		run.send(2, 1018);
+		check.expectLog("left", run, "walk(370,400)");
+		check.expect("left blocks the key repeat", run._dispatcher._keyReleased == 0);
+		run.send(2, 1019);
+		check.expectLog("right", run, "walk(630,400)");
+		run._dispatcher._walkRightAllowed = 0;
+		run.send(2, 1019);
+		check.expectLog("right not allowed", run, "");
+		run.send(2, 1020);
+		check.expect("left end allows the key", run._dispatcher._keyReleased == 1);
+		run._fixture.addMovement(hero, 5, true);
+		hero->_flags = 8;
+		run.send(2, 1021);
+		check.expectLog("right end", run, "gotoend(2);move(2,16395)");
+	}
+
+	// MSG_DEFAULT
+	{
+		Run run;
+		AniObject *stump = run._fixture.addAni(54);
+
+		run._fixture.addQueue(594, 1);
+		run._fixture.addQueue(595, 2);
+		run._fixture.addQueue(596, 3);
+		run._env._rands.push_back(1);
+		run.send(54, 1017);
+		check.expectLog("default of the stump", run, "setq(54,[17:100:0;17:101:0])");
+		run._env._rands.push_back(0);
+		run.send(54, 1017, 0, 0, 1);
+		check.expectLog("default of the stump on a beat", run, "");
+		(void)stump;
+	}
+
+	// MSG_HIT
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+
+		run._fixture.addQueue(457, 1);
+		run._fixture.addQueue(458, 2);
+		run._fixture.addQueue(618, 1);
+		run._fixture.addQueue(576, 1);
+		run._dispatcher._hero = hero;
+		run._dispatcher._inputEnabled = 1;
+		run._dispatcher._chapter = 54;
+		run.send(54, 1007);
+		check.expectLog("hit of the stump", run, "start(2,119)");
+		run._dispatcher._chapter = 0;
+		run._dispatcher._heroStateId = 31;
+		run._fixture.setStatics(hero, 31);
+		run.send(2, 1007);
+		check.expectLog("hit of the boy with the stone", run, "chain(2,31);setq(2,[17:100:0])");
+		check.expect("hit of the boy target", run._dispatcher._lastWalkTarget == Common::Point(470, 380) && run._dispatcher._stickLatch == 0);
+		hero->_flags = 8;
+		run.send(2, 1007);
+		check.expectLog("hit of the boy to the right", run, "chain(2,16415);setq(2,[17:100:0;17:101:0])");
+		check.expect("hit of the boy target to the right", run._dispatcher._lastWalkTarget == Common::Point(530, 380));
+		hero->_flags = 0;
+		run._dispatcher._heroStateId = 11;
+		run.send(2, 1007);
+		check.expectLog("hit of the boy bends down", run, "setq(2,[17:100:0])");
+		run.send(246, 1007);
+		check.expectLog("hit of the mushroom without a mushroom", run, "");
+		run._fixture.setStatics(hero, 11);
+		run.send(246, 1007);
+		check.expectLog("hit of the mushroom takes one", run, "neighbour(-1);setq(2,[17:100:0])");
+		check.expect("hit of the mushroom takes the position", run._fixture._scene->findMessageQueue(576)->getCommandByIndex(0)->_x == 500);
+	}
+
+	// MSG_BEAT
+	{
+		Run run;
+		AniObject *stump = run._fixture.addAni(54);
+
+		run._fixture.addQueue(68, 2);
+		run._dispatcher._chapter = 54;
+		run._env._rands.push_back(5);
+		run.send(54, 1009);
+		check.expectLog("beat of the stump", run, "setq(54,[2:17:54;17:100:0;17:101:0])");
+		run.send(54, 1009, 0, 0, 1);
+		check.expectLog("beat of the stump with a pause", run, "setq(54,-);setq(54,[2:0:54;17:100:0;17:101:0])");
+		stump->_flags = 1;
+		run._fixture.addMovement(stump, 62, true);
+		run.send(54, 1009);
+		check.expectLog("beat of the stump while it strikes", run, "");
+
+		AniObject *hero = run._fixture.addAni(2, 300, 380);
+
+		run._fixture.addQueue(266, 1);
+		run._fixture.addQueue(588, 1);
+		run._fixture.addAni(255);
+		run._dispatcher._hero = hero;
+		run._dispatcher._chapter = 255;
+		run._dispatcher._attackDone = 1;
+		run.send(255, 1009);
+		check.expectLog("beat of the wolf", run, "setq(255,[17:100:0;17:1009:255])");
+		check.expect("beat of the wolf clears the attack", run._dispatcher._attackDone == 0);
+		hero->setPos(2100, 380);
+		run.send(255, 1009);
+		check.expectLog("beat of the wolf from the right", run, "setq(255,[17:100:0;17:1009:255])");
+	}
+
+	// the goats
+	{
+		Run run;
+
+		run._fixture._scene->_sceneId = 288;
+		run._fixture.addQueue(376, 2);
+		run._fixture.addQueue(341, 2);
+		run._fixture.addQueue(350, 2);
+		run._dispatcher._finishedOnce = 1;
+		run._env._rands.push_back(7);
+		run._env._rands.push_back(0);
+		run._env._bag.push_back(4);
+		run._env._bag.push_back(2);
+		run.send(340, 1009);
+		check.expectLog("beat of the goats", run, "next[18:368:0;17:10:0;17:375:0;17:1009:340]");
+		check.expect("beat of the goats parents", run._fixture._scene->findMessageQueue(341)->getCommandByIndex(0)->_parentId == Dispatcher::kGoatIds[2]
+				&& run._fixture._scene->findMessageQueue(350)->getCommandByIndex(1)->_parentId == Dispatcher::kGoatIds[4]);
+		check.expect("beat of the goats are clickable", run._dispatcher._goatsClickable == 1);
+	}
+
+	// MSG_END_GAME and MSG_END_END_GAME
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+
+		run._fixture.addAni(54);
+		run._fixture.addQueue(67, 2);
+		run._dispatcher._hero = hero;
+		run._dispatcher._chapter = 54;
+		run.send(54, 1008);
+		check.expectLog("end of the stump", run, "disarm(stump72);disarm(stump24);setq(54,[17:40:0;17:101:0])");
+		check.expect("end of the stump state", run._dispatcher._stumpRound == 1 && run._dispatcher._chapter == 0
+				&& run._dispatcher._heroStateId == 31 && run._dispatcher._inputEnabled == 0);
+		run._dispatcher._chapter = 54;
+		run.send(54, 1008, 0, 0, 1);
+		check.expectLog("end of the stump on a catch", run, "disarm(stump72);disarm(stump24);setq(54,[17:0:0;17:62:0;17:1010:54])");
+		check.expect("end of the stump on the second round", run._dispatcher._stumpRound == 2);
+		run._dispatcher._chapter = 163;
+		run.send(163, 1008);
+		check.expectLog("end of the bear", run, "save(163);count(carefull,36)");
+		check.expect("end of the bear state", run._dispatcher._bearPassed == 1 && run._dispatcher._rectListA.size() == 1
+				&& run._dispatcher._rectListB.size() == 2);
+		run._dispatcher._chapter = 188;
+		run.send(188, 1010);
+		check.expectLog("end of the end of the basket", run, "rearm(idle);count(idle,340);cd(12)");
+		check.expect("end of the end of the basket state", run._dispatcher._walkLeftAllowed == 1 && run._dispatcher._mushroomsDropped == 0);
+		run._dispatcher._chapter = 0;
+		run.send(54, 1008);
+		check.expectLog("end of an inactive chapter", run, "");
+	}
+
+	// the house of the goats
+	{
+		Run run;
+		run._fixture.addAni(2, 500, 380);
+		run._fixture.addQueue(762, 1);
+		run._dispatcher._hero = nullptr;
+		run._dispatcher._chapter = 340;
+		run._dispatcher._finishedOnce = 1;
+		run.send(340, 1008);
+		check.expectLog("end of the goats", run, "select(1);restore(5);pal(1)");
+		check.expect("end of the goats state", run._dispatcher._finishedOnce == 0 && run._dispatcher._chapter == 0);
+	}
+
+	// MSG_START_GAME of the wolf and MSG_STOP_MOVE of the basket
+	{
+		Run run;
+		AniObject *hero = run._fixture.addAni(2, 500, 380);
+
+		run._fixture.addAni(649);
+		run._fixture.addAni(255);
+		run._fixture.addQueue(678, 1);
+		run._fixture.addQueue(264, 6);
+		run._dispatcher._hero = hero;
+		run.send(255, 1004);
+		check.expectLog("start of the wolf", run, "cd(6);setq(649,[17:100:0]);walk(450,380);setq(2,[18:269:2]);"
+				"setq(255,[17:100:0;17:1090:2;17:101:0;17:102:0;17:103:0;17:104:0;17:1006:255;17:105:0;17:1009:255])");
+		check.expect("start of the wolf state", run._dispatcher._stageWolfStarted == 1 && run._dispatcher._inputEnabled == 0
+				&& run._dispatcher._chapter == 255 && run._dispatcher._wolfAttackWatch == 1 && run._dispatcher._heroStateId == 31
+				&& !run._dispatcher._followList.empty() && run._dispatcher._followList.front()->_id == 255);
+
+		run._fixture.addAni(188);
+		run._dispatcher._basketEndArmed = 1;
+		run._dispatcher._basketEnding = 0;
+		run.send(188, 1012);
+		check.expectLog("stop of the basket", run, "stopclear(188);setq(188,-);rearm(idle);count(idle,340);cd(11)");
+		check.expect("stop of the basket state", run._dispatcher._basketEndArmed == 0 && run._dispatcher._chapter == 0);
+
+		run._fixture.addAni(464);
+		run._fixture.addAni(470);
+		run._fixture.addAni(216);
+		run._fixture.addQueue(217, 14);
+		run._dispatcher._basketEndArmed = 1;
+		run._dispatcher._basketEnding = 1;
+		run.send(188, 1012);
+		check.expectLog("stop of the basket with the mushrooms", run, "stopclear(188);setq(188,-);stopclear(464);stopclear(470);setq(216,-);"
+				"next[17:100:0;17:101:0;17:102:0;17:639:0;17:103:0;17:104:0;17:105:0;17:106:0;17:107:0;17:108:0;17:109:0;17:872:0;"
+				"17:110:0;17:111:0;17:112:0;17:642:0;17:113:0;17:1063:188;17:1010:188]");
+		check.expect("stop of the basket sets the flag", run._dispatcher._heroRightOfLookZone == 1);
+	}
+
+	debug("DT dispatcher B handlers: %d failures", check._failures);
+
+	return check._failures == 0;
 }
 
 } // End of namespace Mdream

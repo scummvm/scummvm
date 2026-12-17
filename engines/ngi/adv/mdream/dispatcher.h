@@ -606,6 +606,9 @@ bool selfTestDispatch();
 /** The self test of the handlers of dispatch_a.cpp (kinds up to 998 and MSG_TEST_DIST) */
 bool selfTestDispatchA();
 
+/** The self test of the handlers of the kinds 999 to 1026 */
+bool selfTestDispatchB();
+
 } // End of namespace Mdream
 
 } // End of namespace NGI
