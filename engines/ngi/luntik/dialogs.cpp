@@ -77,7 +77,9 @@ enum {
 	kAlbumBonusDone = 1138,
 	kAlbumScrollTop = 786,
 	kCursorHand = 7354,
-	kCursorDefault = 7355
+	kCursorDefault = 7355,
+	PIC_DBG_10 = 5002,
+	PIC_DBG_52 = 5016
 };
 
 int mouseX() {
@@ -953,9 +955,47 @@ void game_enterMenu(int sceneId) {
 	}
 }
 
+// DebugMenu_ctor (417530): the fifteen buttons PIC_DBG_10 to PIC_DBG_52
+DebugMenu::DebugMenu() {
+	_scene = Popovich::GameLoader_getOrLoadScene(g_ngi->_gameLoader.get(), SC_DBGMENU);
+
+	for (int id = PIC_DBG_10; id <= PIC_DBG_52; id++)
+		addWidget(new Button(_scene, id, SND_00_042));
+}
+
+// DebugMenu_handleMessage (417A90): a button preloads the scene of its picture id
+bool DebugMenu::handleMessage(Command *cmd) {
+	if (UiDialog::handleMessage(cmd))
+		return true;
+
+	if (cmd->_cmd != kCmdMessage)
+		return false;
+
+	switch (cmd->_messageNum) {
+	case kMsgLButtonDown:
+	case kMsgLButtonUp:
+	case kMsgMouseMove:
+	case kMsgKeyDown:
+	case kMsgKeyUp:
+	case kMsgRButtonDown2004:
+	case 108:
+		return false;
+	default:
+		break;
+	}
+
+	delete _parentObj;
+	_parentObj = nullptr;
+
+	Popovich::GameLoader_preloadScene(g_ngi->_gameLoader.get(), SC_DBGMENU, cmd->_messageNum);
+	_result = cmd->_messageNum;
+
+	return false;
+}
+
 // game_openDebugMenu (401360)
 void game_openDebugMenu() {
-	warning("STUB/untested: DebugMenu_ctor (417530)");
+	g_ngi->_modalObject = new DebugMenu();
 }
 
 } // End of namespace Luntik

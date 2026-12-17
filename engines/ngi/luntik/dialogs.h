@@ -116,6 +116,17 @@ public:
 	void update() override;
 };
 
+// DebugMenu (vtable 4786A0, 40 bytes): the menu of the authors, one button for every scene
+// of the game; the picture id of a button is the entrance that is preloaded
+class DebugMenu : public UiDialog {
+public:
+	// DebugMenu_ctor (417530)
+	DebugMenu();
+
+	// DebugMenu_handleMessage (417A90)
+	bool handleMessage(Command *cmd) override;
+};
+
 // CTalkingDialog (RTTI 478670, vtable 4787A0, 68 bytes): the hero of the scene is the hero of the
 // dialog scene
 class TalkingDialog : public UiDialog {
@@ -274,7 +285,7 @@ BaseModalObject *game_onEndModal(BaseModalObject *modal);
 void modalClosed();
 // game_enterMenu (404390): the menu of the book, SC_CREDITS, SC_CHANGEPLAYER or SC_ALBUM
 void game_enterMenu(int sceneId);
-// game_openDebugMenu (401360): STUB, the menu of the authors is not ported
+// game_openDebugMenu (401360): the menu of the authors becomes the modal object
 void game_openDebugMenu();
 
 } // End of namespace Luntik
