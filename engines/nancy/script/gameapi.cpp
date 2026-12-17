@@ -25,6 +25,8 @@
 #include "common/savefile.h"
 #include "common/system.h"
 
+#include "graphics/primitives.h"
+
 #include "image/png.h"
 
 #include "engines/nancy/cursor.h"
@@ -595,9 +597,51 @@ static Graphics::ManagedSurface *checkDrawTarget(lua_State *L) {
 	return target;
 }
 
-static uint32 getDrawColor(const Graphics::ManagedSurface &target, uint32 argb) {
-	return target.format.ARGBToColor(argb >> 24, (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
+// The original draws its shapes onto the screen with alpha blending, so shapes
+// that overlap add up. Here they go onto a transparent picture that is drawn
+// over the screen later, which has to come out the same: a pixel is drawn over
+// what the picture has there, and covers as much of it as its alpha says.
+// The strings of the backing puzzle in Nancy23 are lines drawn over each other
+// in fainter and fainter colors, which wiped out the line below them.
+static void blendPixel(Graphics::ManagedSurface &target, int x, int y, uint32 argb) {
+	if (x < 0 || y < 0 || x >= target.w || y >= target.h) {
+		return;
+	}
+
+	const uint srcAlpha = argb >> 24;
+	if (srcAlpha == 0) {
+		return;
+	}
+
+	if (srcAlpha == 255) {
+		target.setPixel(x, y, target.format.ARGBToColor(255, (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF));
+		return;
+	}
+
+	uint8 dstAlpha, dstR, dstG, dstB;
+	target.format.colorToARGB(target.getPixel(x, y), dstAlpha, dstR, dstG, dstB);
+
+	// How much of the pixel below still shows
+	const uint below = dstAlpha * (255 - srcAlpha) / 255;
+	const uint alpha = srcAlpha + below;
+	const uint r = (((argb >> 16) & 0xFF) * srcAlpha + dstR * below) / alpha;
+	const uint g = (((argb >> 8) & 0xFF) * srcAlpha + dstG * below) / alpha;
+	const uint b = ((argb & 0xFF) * srcAlpha + dstB * below) / alpha;
+	target.setPixel(x, y, target.format.ARGBToColor(alpha, r, g, b));
 }
+
+// Lines are drawn a pixel at a time, so that each one gets blended
+class BlendedLines : public Graphics::Primitives {
+public:
+	BlendedLines(Graphics::ManagedSurface &target) : _target(target) {}
+
+	void drawPoint(int x, int y, uint32 color, void *data) override {
+		blendPixel(_target, x, y, color);
+	}
+
+private:
+	Graphics::ManagedSurface &_target;
+};
 
 // A place given as a point, a vector or a table with x and y
 static void checkDrawPlace(lua_State *L, int index, double &x, double &y) {
@@ -625,8 +669,10 @@ static int drawRect(lua_State *L) {
 
 	Common::Rect area = rect.toRect();
 	area.clip(Common::Rect(target->w, target->h));
-	if (!area.isEmpty()) {
-		target->fillRect(area, getDrawColor(*target, color));
+	for (int y = area.top; y < area.bottom; ++y) {
+		for (int x = area.left; x < area.right; ++x) {
+			blendPixel(*target, x, y, color);
+		}
 	}
 
 	return 0;
@@ -640,7 +686,7 @@ static int drawLine(lua_State *L) {
 	const uint32 color = checkColor(L, 4);
 	Graphics::ManagedSurface *target = checkDrawTarget(L);
 
-	target->drawLine((int)x0, (int)y0, (int)x1, (int)y1, getDrawColor(*target, color));
+	BlendedLines(*target).drawLine((int)x0, (int)y0, (int)x1, (int)y1, color, nullptr);
 	return 0;
 }
 
@@ -687,7 +733,7 @@ static int drawTri(lua_State *L) {
 				argb |= (uint32)CLIP<int>((int)(channel + 0.5), 0, 255) << shift;
 			}
 
-			target->setPixel(px, py, getDrawColor(*target, argb));
+			blendPixel(*target, px, py, argb);
 		}
 	}
 
@@ -713,7 +759,7 @@ static int drawCircle(lua_State *L) {
 
 	const uint32 color = checkColor(L, 3);
 	Graphics::ManagedSurface *target = checkDrawTarget(L);
-	const uint32 drawColor = getDrawColor(*target, color);
+	BlendedLines lines(*target);
 
 	int lastX = 0;
 	int lastY = 0;
@@ -722,7 +768,7 @@ static int drawCircle(lua_State *L) {
 		const int x = (int)(cos(angle) * radius + centerX);
 		const int y = (int)(sin(angle) * radius + centerY);
 		if (i > 0) {
-			target->drawLine(lastX, lastY, x, y, drawColor);
+			lines.drawLine(lastX, lastY, x, y, color, nullptr);
 		}
 
 		lastX = x;
