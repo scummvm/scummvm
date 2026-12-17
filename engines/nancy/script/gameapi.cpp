@@ -952,9 +952,13 @@ static int saveData(lua_State *L) {
 
 	ScriptSavedData *saved = (ScriptSavedData *)NancySceneState.getPuzzleData(ScriptSavedData::getTag());
 
-	// Saving nil removes the value: Dossier1 looks for a player's name that way
+	// Saving nil removes the value: Dossier1 looks for a player's name that way.
+	// It also deletes a picture the camera took by that name, as the original
+	// keeps both in one store: Nancy23's photo manager deletes the pictures it
+	// no longer needs this way, and checks that they are gone.
 	if (lua_isnil(L, 3)) {
 		saved->values.erase(name);
+		((ScriptPictureData *)NancySceneState.getPuzzleData(ScriptPictureData::getTag()))->pictures.erase(name);
 		return 0;
 	}
 
