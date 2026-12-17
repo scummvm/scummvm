@@ -100,6 +100,7 @@ private:
 	void stopSound();
 	void flushPendingClut();
 	Cel *getSlot(uint32 slot) const;
+	Cel *loadCelShownTooEarly(uint32 slot);
 
 	TigerEngine *_vm;
 	Common::File _file;
@@ -114,6 +115,7 @@ private:
 
 	const Clut *_pendingClut;
 	TigerObject *_preloadedSound;
+	TigerObject *_preloadedCel;
 
 	bool _clockStarted;
 	bool _soundStarted;
