@@ -34,6 +34,7 @@
 #include "image/tga.h"
 
 #include "ngi/ngi.h"
+#include "ngi/ngiarchive.h"
 #include "ngi/gfx.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
@@ -121,6 +122,34 @@ bool readAt(const Common::String &archive, uint32 pos, uint32 size, byte *dest) 
 	return g_file->read(dest, size) == size;
 }
 
+// the bytes of a member, unpacked as NGIArchive::createReadStreamForMember does
+bool readMemberBytes(const Common::String &archive, const GfxMember &member, Common::Array<byte> &data) {
+	Common::Array<byte> packed;
+
+	packed.resize(member.size);
+
+	if (member.size && !readAt(archive, member.pos, member.size, packed.data()))
+		return false;
+
+	if (member.flags & (kPackedLzss | kPackedMethod80)) {
+		if (member.extVal > 64 * 1024 * 1024)
+			return false;
+
+		data.resize(member.extVal);
+
+		if (member.flags & kPackedLzss)
+			ngiUnpackLzss(packed.data(), packed.size(), data.data(), data.size());
+		else
+			ngiUnpackLzhuf(packed.data(), packed.size(), data.data(), data.size());
+
+		return true;
+	}
+
+	data = packed;
+
+	return true;
+}
+
 // the entries of the file allocation table (NGIArchive::NGIArchive), checked against the file size
 void readTable(GfxArchive &archive) {
 	if (!openFile(archive.name))
@@ -180,9 +209,14 @@ void readTable(GfxArchive &archive) {
 	archive.valid = true;
 }
 
+// the end of the pixels and the header of a picture: the 1997 files have no padding
+uint pictureEnd(uint size) {
+	return g_ngi->usesEngine1997() ? size : size & ~0xfu;
+}
+
 // the header at the end of a picture, as Texture::getDibInfo finds it
 bool bitmapHeaderOf(const byte *data, uint size, uint32 &type, int &width, int &height) {
-	const uint end = size & ~0xfu;
+	const uint end = pictureEnd(size);
 
 	if (end < 32)
 		return false;
@@ -295,7 +329,7 @@ void finishFacts(GfxPicture &picture) {
 }
 
 bool decodeBitmap(const byte *data, uint size, const GfxPalette &palette, GfxPicture &out, Common::String &error) {
-	const uint end = size & ~0xfu;
+	const uint end = pictureEnd(size);
 
 	if (end < 32) {
 		error = "too small for a bitmap header";
@@ -625,11 +659,21 @@ void gfxClassify(GfxArchive &archive) {
 		if (isNonPictureExtension(ext) || member.size < 48)
 			continue;
 
-		const uint end = member.size & ~0xfu;
 		byte head[32];
 
-		if (!readAt(archive.name, member.pos + end - 32, 32, head))
-			continue;
+		if (member.flags & (kPackedLzss | kPackedMethod80)) {
+			Common::Array<byte> whole;
+
+			if (!readMemberBytes(archive.name, member, whole) || whole.size() < 48)
+				continue;
+
+			memcpy(head, whole.data() + pictureEnd(whole.size()) - 32, 32);
+		} else {
+			const uint end = pictureEnd(member.size);
+
+			if (!readAt(archive.name, member.pos + end - 32, 32, head))
+				continue;
+		}
 
 		uint32 type;
 		int width;
@@ -655,12 +699,7 @@ bool gfxReadMember(const GfxArchive &archive, uint index, Common::Array<byte> &d
 	if (member.pos > archive.fileSize || member.size > archive.fileSize - member.pos)
 		return false;
 
-	data.resize(member.size);
-
-	if (!member.size)
-		return true;
-
-	return readAt(archive.name, member.pos, member.size, data.data());
+	return readMemberBytes(archive.name, member, data);
 }
 
 Common::String gfxSceneArchiveName(int sceneId) {
