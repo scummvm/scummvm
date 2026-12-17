@@ -24,6 +24,7 @@
 #include "tesoro/core/camera.h"
 #include "tesoro/core/display.h"
 #include "tesoro/core/level.h"
+#include "tesoro/core/levelnumber.h"
 #include "tesoro/core/room.h"
 #include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
@@ -112,7 +113,7 @@ void Cursor::openSaveLoadMenu() {
 	_anim.selectBank(0, 0, 0, false, false, _world->now());
 
 	// The save button works in the first levels of the game only; the subtitle switch shows its setting.
-	const bool savable = _world->levelIndex() < 0x17 && place == World::kGame;
+	const bool savable = _world->levelIndex() < kEntrance && place == World::kGame;
 	if (Object *save = _world->interfaceObject("SALVAR"))
 		save->setActive(savable);
 	_world->showSubtitleSetting();

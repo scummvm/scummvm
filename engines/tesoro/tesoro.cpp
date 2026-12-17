@@ -31,6 +31,7 @@
 
 #include "tesoro/console.h"
 #include "tesoro/core/level.h"
+#include "tesoro/core/levelnumber.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/screen.h"
 #include "tesoro/detection.h"
@@ -386,7 +387,7 @@ bool TesoroEngine::canLoadGameStateCurrently(Common::U32String *msg) {
 
 // Only the first 23 levels can be saved: the maze and the closing scenes can only load.
 bool TesoroEngine::canSaveGameStateCurrently(Common::U32String *msg) {
-	return saveScreenAllowed() && !_inMenu && _world.jimLevel() && _world.jimLevelIndex() < 23;
+	return saveScreenAllowed() && !_inMenu && _world.jimLevel() && _world.jimLevelIndex() < kEntrance;
 }
 
 Common::Error TesoroEngine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {

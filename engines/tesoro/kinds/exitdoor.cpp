@@ -126,7 +126,7 @@ int ExitDoor::exitArrival() {
 }
 
 int ExitDoor::jumpThrough(int verb) {
-	if (_world->jimLevelIndex() < 0x17 && verb == 0) {
+	if (_world->jimLevelIndex() < kEntrance && verb == 0) {
 		_world->jimMoveTo(_approachX, _approachY);
 		_world->jimUpdate();
 		_world->jimRemoveFromMainList();

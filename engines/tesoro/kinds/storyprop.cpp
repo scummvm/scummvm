@@ -493,7 +493,7 @@ int StoryProp::verb20(int verb) {
 		break;
 	case 25:
 		if (verb == 1) {
-			Object *suicida = _world->findObject(18, "SUICIDA");
+			Object *suicida = _world->findObject(kCabin2, "SUICIDA");
 			runWith("FNOTARIP", "mirar", suicida && !suicida->stateBlob().empty() ? suicida->stateBlob().data() : nullptr);
 			return kUpdateDone;
 		}
@@ -588,7 +588,7 @@ int StoryProp::use20(int item) {
 			break;
 		_world->jimShow(true);
 		_level = _world->levelAt(11);
-		if (Object *floor = _world->findObject(11, "SUELO"))
+		if (Object *floor = _world->findObject(kCamp, "SUELO"))
 			_world->putJimInLevel(_level, floor->x(), floor->y());
 		_world->jimFace(4);
 		_world->clearPointerItem();

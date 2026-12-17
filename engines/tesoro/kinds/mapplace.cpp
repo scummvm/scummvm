@@ -21,13 +21,14 @@
 
 #include "common/debug.h"
 
+#include "tesoro/core/levelnumber.h"
 #include "tesoro/kinds/mapplace.h"
 #include "tesoro/debug.h"
 #include "tesoro/world.h"
 
 namespace Tesoro {
 
-enum { kFirstPlace = 7, kSacredIsland = 15, kCanoaLevel = 7 };
+enum { kFirstPlace = 7 };
 
 void MapPlace::init(const ObjectRecord &record, int16 roomSortOffset, const Common::Array<AnimPlayer> &levelPlayers, int32 now, World &world) {
 	_world = &world;
@@ -57,8 +58,8 @@ int MapPlace::setVerbAndClick(int verb) {
 	if (_destination < 0)
 		return kUpdateNone;
 
-	if (_destination == kSacredIsland) {
-		Object *canoe = _world->findObject(kCanoaLevel, "CANOA");
+	if (_destination == kEarth) {
+		Object *canoe = _world->findObject(kBeach, "CANOA");
 		if (!canoe)
 			debugC(kDebugObjects, "the map place of the sacred island found no canoe");
 		else if (!canoe->stateBlob().empty() && canoe->stateBlob()[0] == 0) {

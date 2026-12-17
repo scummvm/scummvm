@@ -30,15 +30,29 @@ enum LevelNumber {
 	kOffice = 0,
 	kPort = 1,
 	kTavern = 2,
+	kDeck = 3,
 	kCabin = 4,
+	kStoreroom = 5,
 	kKitchen = 6,
 	kBeach = 7,
 	kMap = 8,
 	kVillage = 9,
 	kSwamp = 10,
+	kCamp = 11,
 	kVolcano = 12,
+	kCloset = 13,
+	kBoardGame = 14,
 	kEarth = 15,
-	kRisco = 16
+	kRisco = 16,
+	kDeck2 = 17,
+	kCabin2 = 18,
+	kFight = 21,
+	kThrone = 22,
+	kEntrance = 23,
+	kSharedFloors = 42,	// the floor that the labyrinth levels borrow
+	kFinalRisco = 44,
+	kEnding = 45,
+	kCredits = 46
 };
 
 } // End of namespace Tesoro

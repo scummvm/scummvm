@@ -31,6 +31,7 @@
 #include "graphics/scaler.h"
 
 #include "tesoro/core/level.h"
+#include "tesoro/core/levelnumber.h"
 #include "tesoro/core/namekey.h"
 #include "tesoro/core/screen.h"
 #include "tesoro/debug.h"
@@ -92,11 +93,11 @@ protected:
 	int update2() override { return _world.levelSecondStep(*this); }
 
 	// The labyrinth levels borrow the floor of level 42; that level has its own, and so is not asked.
-	Level *sharedFloorLevel() override { return index() == kSharedFloorLevel ? nullptr : _world.level(kSharedFloorLevel); }
+	Level *sharedFloorLevel() override { return index() == kSharedFloors ? nullptr : _world.level(kSharedFloors); }
 
 	int picturesReloaded() override {
 		// The island map has a step of its own that replaces the usual one: no music, no collision pass.
-		if (index() == kMapLevel)
+		if (index() == kMap)
 			return mapEvents();
 		// The music of the level starts first, then the level's usual step runs.
 		if (Level *where = _world.jimLevel()) {
@@ -105,12 +106,10 @@ protected:
 				_world.playMusicTrack(frame->flag());
 		}
 		const int result = update();
-		return index() == kDeckLevel ? deckEvents(result) : result;
+		return index() == kDeck ? deckEvents(result) : result;
 	}
 
 private:
-	enum { kDeckLevel = 3, kMapLevel = 8, kPlayaLevel = 7, kPoblado = 9, kPantano = 10, kVolcan = 12, kSharedFloorLevel = 42 };
-
 	/** The state record of an object of another level. */
 	byte *stateOf(int level, const char *name, uint size) {
 		Object *object = _world.findObject(level, name);
@@ -119,18 +118,18 @@ private:
 
 	/** The story flags that open places on the island map. */
 	int mapEvents() {
-		byte *orzoguei = stateOf(kPoblado, "ORZOGUEI", 0xf);
+		byte *orzoguei = stateOf(kVillage, "ORZOGUEI", 0xf);
 		if (orzoguei && orzoguei[0xb] && orzoguei[0xc] && orzoguei[0xd] && orzoguei[0xe])
 			orzoguei[1] = 5;
-		Object *canoa = _world.findObject(kPlayaLevel, "CANOA");
+		Object *canoa = _world.findObject(kBeach, "CANOA");
 		if (canoa && !(canoa->flags() & 2) && orzoguei && (int8)orzoguei[1] > 4) {
 			canoa->setActive(true);
-			if (Object *justino = _world.findObject(kVolcan, "JUSTINO"))
+			if (Object *justino = _world.findObject(kVolcano, "JUSTINO"))
 				justino->setActive(false);
 		}
-		Object *fernan = _world.findObject(kPantano, "FERNAN");
-		const byte *justino = stateOf(kVolcan, "JUSTINO", 1);
-		const byte *fernanState = stateOf(kPantano, "FERNAN", 1);
+		Object *fernan = _world.findObject(kSwamp, "FERNAN");
+		const byte *justino = stateOf(kVolcano, "JUSTINO", 1);
+		const byte *fernanState = stateOf(kSwamp, "FERNAN", 1);
 		if (fernan && fernanState && fernanState[0] == 0 && justino && justino[0] == 2)
 			fernan->setActive(true);
 		return kUpdateDone;
@@ -153,7 +152,7 @@ private:
 		}
 		if (step == 0) {
 			// The fisherman is told the story has not begun: state 2 becomes 3.
-			Object *fisherman = _world.findObject(kDeckLevel, "PESCADOR");
+			Object *fisherman = _world.findObject(kDeck, "PESCADOR");
 			if (fisherman && !fisherman->stateBlob().empty() && fisherman->stateBlob()[0] == 2)
 				fisherman->stateBlob()[0] = 3;
 		}
@@ -311,7 +310,7 @@ bool World::putJimInLevel(Level *target, int32 x, int32 y) {
 }
 
 Level *World::startGame() {
-	Level *port = level(1);
+	Level *port = level(kPort);
 	if (!port || port->roomCount() == 0 || !jim())
 		return nullptr;
 	// Jim comes in where the level's walk-area object stands.
@@ -841,7 +840,7 @@ int World::startScript(Character &who, const char *block, const char *label, byt
 }
 
 int World::startScript(InteractiveObject &who, const char *block, const char *label, byte *variables) {
-	return startScriptInLevel(who.level() ? who.level()->index() : -1, block, label, variables);
+	return startScriptInLevel(who.level() ? who.level()->index() : (int)kInterface, block, label, variables);
 }
 
 int World::startScriptInJimLevel(const char *block, const char *label, byte *variables) { return startScriptInLevel(jimLevelIndex(), block, label, variables); }
@@ -877,7 +876,7 @@ Common::SeekableReadStream &World::archiveStream() { return *_engine.archive().s
 
 int World::useItemOnInterface() {
 	// Item 37 is forwarded to the bucket in the interface, which is used with the "no item" value.
-	Object *bucket = findObject(-1, "ICUBOMAR");
+	Object *bucket = findObject(kInterface, "ICUBOMAR");
 	return bucket ? static_cast<InteractiveObject *>(bucket)->useItem(0xff) : kUpdateNone;
 }
 
@@ -942,7 +941,7 @@ void World::enterMainMenu() { _engine.enterMainMenu(); }
 World::Place World::place() {
 	if (_engine.inMenu())
 		return _engine.mainMenuShown() ? World::kMainMenu : World::kNewGameMenu;
-	return jimLevelIndex() == 14 ? World::kBoard : World::kGame;
+	return jimLevelIndex() == kBoardGame ? World::kBoard : World::kGame;
 }
 
 void World::captureThumbnail() {

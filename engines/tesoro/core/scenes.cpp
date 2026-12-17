@@ -20,6 +20,7 @@
  */
 
 
+#include "tesoro/core/levelnumber.h"
 #include "tesoro/core/scenes.h"
 #include "tesoro/scripts.h"
 
@@ -30,15 +31,15 @@ namespace {
 // The village and the beach scenes share the guard and the beach floor.
 void beachOrVillage(SceneAdapter &h, bool toBeach) {
 	if (toBeach)
-		h.enterLevel(7, 40, -147);
+		h.enterLevel(kBeach, 40, -147);
 	else
-		h.enterLevel(9, 260, -71);
+		h.enterLevel(kVillage, 260, -71);
 	h.rebindCharacters();
-	h.setObjectActive(7, "ORZOGUEI", toBeach);
+	h.setObjectActive(kBeach, "ORZOGUEI", toBeach);
 	if (toBeach)
-		h.selectBank(7, "SUELO", 0, 1, 1, false, false);
+		h.selectBank(kBeach, "SUELO", 0, 1, 1, false, false);
 	else
-		h.selectBank(7, "SUELO", 0, 0, 0, false, false);
+		h.selectBank(kBeach, "SUELO", 0, 0, 0, false, false);
 }
 
 void opening(SceneAdapter &h, uint32 ordinal) {
@@ -49,16 +50,16 @@ void opening(SceneAdapter &h, uint32 ordinal) {
 		h.cameraToJim(false);
 		break;
 	case 3:
-		h.setObjectVisible(1, "BARCO", true);
-		h.selectBank(1, "BARCO", 0, 0, -1, true, false);
+		h.setObjectVisible(kPort, "BARCO", true);
+		h.selectBank(kPort, "BARCO", 0, 0, -1, true, false);
 		break;
 	case 4:
 		h.setJimVisible(true);
 		break;
 	case 5:
-		h.setObjectActive(1, "PUERTA1", true);
-		h.setObjectVisible(1, "PUERTA1", false);
-		h.enterLevel(0, 550, 100);
+		h.setObjectActive(kPort, "PUERTA1", true);
+		h.setObjectVisible(kPort, "PUERTA1", false);
+		h.enterLevel(kOffice, 550, 100);
 		break;
 	default:
 		break;
@@ -67,21 +68,21 @@ void opening(SceneAdapter &h, uint32 ordinal) {
 
 void cabin(SceneAdapter &h, uint32 ordinal) {
 	if (ordinal <= 5) {
-		h.runDoorAction(4, "PUERTA1");
+		h.runDoorAction(kCabin, "PUERTA1");
 		return;
 	}
 	switch (ordinal) {
 	case 6:
-		h.setSortValue(4, "CAPITAN", 10);
+		h.setSortValue(kCabin, "CAPITAN", 10);
 		break;
 	case 7:
-		h.setObjectActive(5, "PUERTA2", false);
-		h.selectBank(3, "CIELO", 1, 0, -1, true, false);
-		h.setObjectActive(6, "DICK", false);
-		h.setObjectActive(6, "LOROPOCHO", false);
-		h.setObjectActive(6, "CUBO", false);
+		h.setObjectActive(kStoreroom, "PUERTA2", false);
+		h.selectBank(kDeck, "CIELO", 1, 0, -1, true, false);
+		h.setObjectActive(kKitchen, "DICK", false);
+		h.setObjectActive(kKitchen, "LOROPOCHO", false);
+		h.setObjectActive(kKitchen, "CUBO", false);
 		h.fadeOut(4, 100);
-		h.enterLevel(3, 435, 45);
+		h.enterLevel(kDeck, 435, 45);
 		h.setJimVisible(false);
 		h.cameraToJim(true);
 		h.rebindCharacters();
@@ -91,7 +92,7 @@ void cabin(SceneAdapter &h, uint32 ordinal) {
 		break;
 	case 9:
 		h.fadeOut(4, 100);
-		h.enterLevel(4, -250, 130);
+		h.enterLevel(kCabin, -250, 130);
 		h.setJimPhase(1);
 		h.setJimStep(2);
 		break;
@@ -112,7 +113,7 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 		return true;
 	case 3:
 		if (ordinal == 1) {
-			h.enterLevel(3, 30, 125);
+			h.enterLevel(kDeck, 30, 125);
 			h.cameraToJim(true);
 			h.setJimVisible(false);
 			h.rebindCharacters();
@@ -125,15 +126,15 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 		if (ordinal <= 2) {
 			h.fadeOut(4, 100);
 			if (ordinal == 0)
-				h.enterLevel(5, 135, 135);
+				h.enterLevel(kStoreroom, 135, 135);
 			else
-				h.enterLevel(4, -250, 130);
+				h.enterLevel(kCabin, -250, 130);
 			h.setJimPhase(1);
 		}
 		return true;
 	case 5:
 		if (ordinal == 0) {
-			h.enterLevelAtFloor(7);
+			h.enterLevelAtFloor(kBeach);
 			h.cameraToJim(true);
 			h.setJimVisible(true);
 			h.setJimPhase(0);
@@ -142,7 +143,7 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 	case 6:
 		if (ordinal == 0) {
 			h.fadeOut(4, 100);
-			h.enterLevel(9, 72, -151);
+			h.enterLevel(kVillage, 72, -151);
 			h.setJimVisible(true);
 			h.cameraToJim(true);
 			h.rebindCharacters();
@@ -151,14 +152,14 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 		return true;
 	case 7:
 		if (ordinal == 0) {
-			h.enterLevelAtObject(9, "SALIDA");
+			h.enterLevelAtObject(kVillage, "SALIDA");
 			h.cameraToJim(true);
 		}
 		return true;
 	case 9:
 		if (ordinal == 1) {
 			h.clearPointerItem();
-			h.enterLevel(13, 0, 0);
+			h.enterLevel(kCloset, 0, 0);
 			h.setJimVisible(false);
 		}
 		return true;
@@ -180,14 +181,14 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 		if (ordinal == 0) {
 			h.fadeOut(4, 100);
 			h.wait(300);
-			h.enterLevel(23, -90, -127);
+			h.enterLevel(kEntrance, -90, -127);
 		}
 		return true;
 	case 16:
 		if (ordinal == 0) {
 			h.fadeOut(4, 100);
 			h.wait(300);
-			h.enterLevel(18, 130, 130);
+			h.enterLevel(kCabin2, 130, 130);
 		}
 		return true;
 	case 17:
@@ -197,22 +198,22 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 	case 18:
 		if (ordinal == 0) {
 			h.fadeOut(4, 100);
-			h.enterLevel(44, 138, -103);
+			h.enterLevel(kFinalRisco, 138, -103);
 			h.rebindCharacters();
 		} else if (ordinal == 1) {
 			h.fadeOut(4, 100);
-			h.enterLevel(21, 1000, -95);
+			h.enterLevel(kFight, 1000, -95);
 			h.setJimVisible(false);
 			h.rebindCharacters();
 		}
 		return true;
 	case 19:
 		if (ordinal == 0) {
-			h.enterLevel(44, -173, -63);
+			h.enterLevel(kFinalRisco, -173, -63);
 			h.rebindCharacters();
 		} else if (ordinal == 1 || ordinal == 2) {
 			h.fadeOut(4, 100);
-			h.enterLevel(ordinal == 1 ? 45 : 46, 0, 0);
+			h.enterLevel(ordinal == 1 ? kEnding : kCredits, 0, 0);
 			h.setJimVisible(false);
 			h.rebindCharacters();
 		} else if (ordinal == 3) {
@@ -226,7 +227,7 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 		// The throne-room trips: to the throne room with Jim hidden, or back to the village with him shown.
 		if (ordinal <= 1) {
 			h.fadeOut(4, 100);
-			h.enterLevelAtJim(ordinal == 0 ? 22 : 9);
+			h.enterLevelAtJim(ordinal == 0 ? kThrone : kVillage);
 			h.setJimVisible(ordinal != 0);
 			h.cameraToJim(true);
 			h.rebindCharacters();
@@ -235,7 +236,7 @@ bool SceneRoutines::run(SceneAdapter &h, uint32 type, uint32 ordinal) {
 		return true;
 	case 21:
 		if (ordinal == 0)
-			h.runDoorAction(0, "PUERTA1");
+			h.runDoorAction(kOffice, "PUERTA1");
 		return true;
 	default:
 		return false;
