@@ -25,8 +25,10 @@
 #include "ngi/dialogcontroller.h"
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
+#include "ngi/modal.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/adv/dobrynya/ui.h"
 #include "ngi/adv/popovich/framework.h"
 #include "ngi/luntik/dialogs.h"
 #include "ngi/luntik/framework.h"
@@ -52,6 +54,28 @@ enum {
 	PIC_CHP_PLAYER_01_ALT = 6886,
 	TK_CHP_LUN_002 = 8067,
 	MV_LUN_TALK_2 = 5257,
+	QU_ALB_ENTER = 6901,
+	PIC_ALB_BONUS = 8097,
+	PIC_ALB_SLOT_01 = 6848,
+	PIC_ALB_MARKER_01 = 6842,
+	PIC_ALB_OK = 6840,
+	PIC_ALB_EXIT = 6841,
+	MSG_ALB_RESPOS = 8096,
+	TK_ALB_NOT_DONE = 8090,
+	TK_ALB_DONE = 8091,
+	TK_ALB_FIRST = 8092,
+	TK_ALB_SECOND = 8093,
+	TK_ALB_NEXT = 8094,
+	TK_ALB_LAST = 8095,
+	TK_ALB_INTRO = 7198,
+	SND_ALB_DROP = 8139,
+	SND_ALB_DONE = 8140,
+	kAlbumLevels = 10,
+	kAlbumGap = 205,
+	kAlbumBase = 1205,
+	kAlbumHidden = 1410,
+	kAlbumBonusDone = 1138,
+	kAlbumScrollTop = 786,
 	kCursorHand = 7354,
 	kCursorDefault = 7355
 };
@@ -524,6 +548,394 @@ bool Credits::init(int counterdiff) {
 	return UiDialog::init(counterdiff);
 }
 
+// the scenes of the levels in the order of the bits of the level mask
+static const int kAlbumLevel[kAlbumLevels] = { 311, 312, 321, 322, 331, 332, 341, 342, 351, 352 };
+
+// album_postRespos (418D80): the dialog moves the stacks
+static void albumPostRespos() {
+	Command *cmd = new Command(0, kCmdMessage, MSG_ALB_RESPOS, 0, 0, 0, 1, 0, 0, 0);
+
+	cmd->_excFlags |= 3;
+	cmd->handle();
+}
+
+// AlbumSlot_ctor (4189A0)
+AlbumSlot::AlbumSlot(Scene *scene, int picId, int picId2, int picId3, AlbumSlot *above, int sceneId) {
+	_pic = scene->findPictureObjectById(static_cast<int16>(picId), 0);
+	_pic2 = scene->findPictureObjectById(static_cast<int16>(picId2), 0);
+	_pic3 = scene->findPictureObjectById(static_cast<int16>(picId3), 0);
+	_sceneId = sceneId;
+	_above = above;
+}
+
+// AlbumSlot_onClick (418A60)
+void AlbumSlot::onLeftDown() {
+	if (!_pic || !_pic->hit(mouseX(), mouseY()))
+		return;
+
+	if (g_ngi->_currentScene && g_ngi->_currentScene->_dialogs)
+		g_ngi->_currentScene->_dialogs->stopTalk(0);
+
+	luntik_say(ANI_LUNTIK, _done ? TK_ALB_DONE : TK_ALB_NOT_DONE);
+}
+
+// the place of the picture (vtable slot 8)
+static Common::Point picturePos(PictureObject *pic) {
+	return Common::Point(pic->pivotX(), pic->pivotY());
+}
+
+// moves a picture of the slot by the pixel offset
+static void shiftPicture(PictureObject *pic, int dx, int dy) {
+	if (!pic)
+		return;
+
+	const Common::Point pos = picturePos(pic);
+
+	pic->setPos(pos.x + dx, pos.y + dy);
+}
+
+// AlbumSlot_update (418AD0)
+void AlbumSlot::updateHover() {
+	if (!isEnabled())
+		return;
+
+	if (_pic && _pic->hit(mouseX(), mouseY()))
+		g_ngi->_cursorId = kCursorHand;
+
+	if (_done) {
+		if (_pic2)
+			_pic2->_flags |= 4;
+
+		if (_delay) {
+			_delay--;
+		} else {
+			Popovich::sound_playById(SND_ALB_DROP, 0, 0, -1);
+			setEnabled(0);
+			albumPostRespos();
+		}
+	}
+
+	if (_offsetY) {
+		_offsetY -= _speed;
+
+		if (_offsetY < 0) {
+			_speed = -_speed;
+			_offsetY = 0;
+		}
+
+		shiftPicture(_pic, 0, _speed);
+		shiftPicture(_pic3, 0, _speed);
+		shiftPicture(_pic2, 0, _speed);
+	}
+}
+
+// AlbumSlot_setEnabled (418BD0)
+void AlbumSlot::setEnabled(int flag) {
+	UiWidget::setEnabled(flag);
+
+	// guard: the original sets the flags of the pictures without a test
+	if (flag) {
+		if (_pic)
+			_pic->_flags |= 4;
+
+		if (_pic3)
+			_pic3->_flags |= 4;
+	} else {
+		if (_pic)
+			_pic->_flags &= ~4;
+
+		if (_pic3)
+			_pic3->_flags &= ~4;
+
+		if (_pic2)
+			_pic2->_flags &= ~4;
+	}
+}
+
+// AlbumSlot_stackPosition (418C30)
+void AlbumSlot::stackPosition(int now) {
+	const int target = _above ? _above->getPos().y - kAlbumGap : kAlbumBase;
+
+	_offsetX = 0;
+	_offsetY = target - getPos().y;
+
+	if (!now)
+		return;
+
+	shiftPicture(_pic, _offsetX, _offsetY);
+	shiftPicture(_pic3, _offsetX, _offsetY);
+	shiftPicture(_pic2, _offsetX, _offsetY);
+	_offsetX = 0;
+	_offsetY = 0;
+}
+
+// AlbumSlot_getPos (418CF0)
+Common::Point AlbumSlot::getPos() const {
+	if (isEnabled()) {
+		const Common::Point pos = _pic ? picturePos(_pic) : Common::Point();
+
+		return Common::Point(pos.x + _offsetX, pos.y + _offsetY);
+	}
+
+	if (_above)
+		return _above->getPos();
+
+	return Common::Point(_pic ? picturePos(_pic).x : 0, kAlbumHidden);
+}
+
+// AlbumSlot_getOffset (418E00)
+Common::Point AlbumSlot::getOffset() const {
+	if (!isEnabled())
+		return Common::Point(0, 0);
+
+	if (_done)
+		return Common::Point(-1, -1);
+
+	return Common::Point(_offsetX, _offsetY);
+}
+
+// AlbumBonus_setEnabled (418EC0): always shown
+void AlbumBonus::setEnabled(int flag) {
+	if (_pic)
+		_pic->_flags |= 4;
+}
+
+// AlbumBonus_update (418ED0)
+void AlbumBonus::updateHover() {
+	AlbumSlot::updateHover();
+
+	if (getPos().y == kAlbumBonusDone)
+		_outroDue = true;
+}
+
+// AlbumBonus_stackPosition (418F80): the prize is above the higher of its two columns
+void AlbumBonus::stackPosition(int now) {
+	if (_other && _above && _other->getPos().y < _above->getPos().y)
+		SWAP(_above, _other);
+
+	AlbumSlot::stackPosition(0);
+	_offsetY -= 67;
+
+	if (now) {
+		shiftPicture(_pic, _offsetX, _offsetY);
+		_offsetX = 0;
+		_offsetY = 0;
+	}
+}
+
+// AlbumDialog_ctor (4193C0)
+AlbumDialog::AlbumDialog(int level) {
+	_level = level;
+	_scene = g_ngi->findScene(SC_ALBUM);
+
+	addWidget(new AlbumBonus(_scene, PIC_ALB_BONUS));
+
+	for (int i = 0; i < kAlbumLevels; i++)
+		addWidget(new AlbumSlot(_scene, PIC_ALB_SLOT_01 + i, PIC_ALB_SLOT_01 + 10 + i, PIC_ALB_SLOT_01 + 20 + i, nullptr, kAlbumLevel[i]));
+
+	// two columns of five, the prize over both
+	for (int i = 1; i <= 8; i++)
+		slot(i)->_above = slot(i + 2);
+
+	AlbumBonus *bonus = static_cast<AlbumBonus *>(_widgets[0]);
+
+	bonus->_other = slot(2);
+	bonus->_above = slot(1);
+
+	for (int i = 0; i < kPlayerCount; i++)
+		addWidget(new Marker(_scene, PIC_ALB_MARKER_01 + i, 0));
+
+	static_cast<Marker *>(_widgets[1 + kAlbumLevels + g_currentPlayer])->show();
+
+	addWidget(new Button(_scene, PIC_ALB_EXIT, SND_00_042));
+	addWidget(new Button(_scene, PIC_ALB_OK, SND_00_042));
+
+	if (level != -1)
+		g_levelFlags &= ~(1u << level);
+
+	refreshSlots(-1);
+	setSlotsStack(1);
+	enter();
+	runQueueByIdWithAni(nullptr, QU_ALB_ENTER, 0);
+
+	g_ngi->_currentScene->_x = 0;
+	g_ngi->_currentScene->_y = kAlbumScrollTop;
+}
+
+AlbumSlot *AlbumDialog::slot(int index) const {
+	return static_cast<AlbumSlot *>(_widgets[index]);
+}
+
+// AlbumDialog_dtorBody (419D10)
+AlbumDialog::~AlbumDialog() {
+	// guard: pow(2, -1) is 0 for the original, the shift needs a valid level
+	if (_level >= 0)
+		g_levelFlags |= 1u << _level;
+
+	settings_saveLevelFlags();
+}
+
+// AlbumDialog_handleMessage (419F40)
+bool AlbumDialog::handleMessage(Command *cmd) {
+	TalkingDialog::handleMessage(cmd);
+
+	if (cmd->_cmd != kCmdMessage)
+		return false;
+
+	switch (cmd->_messageNum) {
+	case PIC_ALB_OK:
+		_result = 0;
+		break;
+	case PIC_ALB_EXIT:
+		_closeFlag = 1;
+		break;
+	case MSG_ALB_RESPOS:
+		setSlotsStack(0);
+		break;
+	default:
+		break;
+	}
+
+	return false;
+}
+
+// AlbumDialog_init (419D80)
+bool AlbumDialog::init(int counterdiff) {
+	Scene *scene = g_ngi->_currentScene;
+	const bool scrolling = scene->_x || scene->_y;
+
+	switch (_state) {
+	case 1:
+		if (!scrolling) {
+			luntik_say(ANI_LUNTIK, getTalkId());
+			_state = 2;
+		}
+
+		break;
+	case 2:
+		if (!scene->_dialogs->isTalking(0)) {
+			if (_level != -1) {
+				g_levelFlags |= 1u << _level;
+				scene->_y = g_ngi->_scrollSpeed * ((slot(_level + 1)->getPos().y - 1331) / g_ngi->_scrollSpeed);
+			}
+
+			_state = 4;
+		}
+
+		break;
+	case 4:
+		if (!scrolling) {
+			refreshSlots(_level);
+			setSlotsStack(1);
+			_state = 8;
+		}
+
+		break;
+	case 8:
+		if (allSlotsSettled()) {
+			Popovich::sound_playById(SND_ALB_DONE, 0, 0, -1);
+			scene->_x = 0;
+			scene->_y = kAlbumScrollTop;
+			_state = 16;
+		}
+
+		break;
+	default:
+		break;
+	}
+
+	// the close flag lets the base class end this dialog and ask the exit question
+	const bool closing = _closeFlag != 0;
+	const bool result = TalkingDialog::init(counterdiff);
+
+	if (closing)
+		return result;
+
+	// the prize is at its place: the end of the game
+	if (static_cast<AlbumBonus *>(_widgets[0])->_outroDue)
+		return playOutro();
+
+	return result;
+}
+
+// AlbumBonus_update (418ED0): the movie plays first, then the album is closed
+bool AlbumDialog::playOutro() {
+	ModalVideoPlayer *player = new ModalVideoPlayer();
+
+	player->_parentObj = nullptr;
+	player->_endCommand = nullptr;
+	Dobrynya::playVideo(player, "outro.avi");
+
+	// this dialog is gone after the call
+	game_onEndModal(this);
+	g_ngi->_modalObject = player;
+
+	return true;
+}
+
+// AlbumDialog_refreshSlots (419FA0)
+void AlbumDialog::refreshSlots(int level) {
+	_widgets[0]->setEnabled(1);
+
+	for (int i = 1; i <= kAlbumLevels; i++) {
+		AlbumSlot *item = slot(i);
+
+		if (i - 1 == level) {
+			item->setEnabled(1);
+			item->markDone();
+		} else if (g_levelFlags & (1u << (i - 1))) {
+			item->setEnabled(0);
+		} else {
+			item->setEnabled(1);
+		}
+	}
+}
+
+// AlbumDialog_setSlotsStack (41A030): the last widget of the stack first
+void AlbumDialog::setSlotsStack(int now) {
+	for (int i = kAlbumLevels; i >= 0; i--)
+		static_cast<AlbumSlot *>(_widgets[i])->stackPosition(now);
+}
+
+// AlbumDialog_allSlotsSettled (41A060)
+bool AlbumDialog::allSlotsSettled() const {
+	for (int i = kAlbumLevels; i >= 0; i--) {
+		if (static_cast<AlbumSlot *>(_widgets[i])->getOffset().y)
+			return false;
+	}
+
+	return true;
+}
+
+// AlbumDialog_countFinished (41A0A0)
+int AlbumDialog::countFinished() const {
+	int count = 0;
+
+	for (int i = 0; i < kAlbumLevels; i++) {
+		if (g_levelFlags & (1u << i))
+			count++;
+	}
+
+	return _level != -1 ? count + 1 : count;
+}
+
+// AlbumDialog_getTalkId (41A0F0)
+int AlbumDialog::getTalkId() const {
+	if (_level == -1)
+		return TK_ALB_INTRO;
+
+	switch (countFinished()) {
+	case 1:
+		return TK_ALB_FIRST;
+	case 2:
+		return TK_ALB_SECOND;
+	case 10:
+		return TK_ALB_LAST;
+	default:
+		return TK_ALB_NEXT;
+	}
+}
+
 // game_enterMenu (4048E0): the menus of the book
 void game_enterMenu(int sceneId) {
 	switch (sceneId) {
@@ -534,7 +946,7 @@ void game_enterMenu(int sceneId) {
 		g_ngi->_modalObject = new ChangePlayerDialog();
 		break;
 	case SC_ALBUM:
-		warning("STUB/untested: AlbumDialog_ctor (4193C0)");
+		g_ngi->_modalObject = new AlbumDialog(-1);
 		break;
 	default:
 		break;

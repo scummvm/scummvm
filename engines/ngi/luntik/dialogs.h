@@ -193,6 +193,81 @@ public:
 	void *_musicState; // +72
 };
 
+// The page of the album: a slot is one level with three pictures (vtable 478740, 48 bytes)
+class AlbumSlot : public Popovich::UiWidget {
+public:
+	// AlbumSlot_ctor (4189A0)
+	AlbumSlot(Scene *scene, int picId, int picId2, int picId3, AlbumSlot *above, int sceneId);
+
+	// AlbumSlot_onClick (418A60), AlbumSlot_update (418AD0), AlbumSlot_setEnabled (418BD0)
+	void onLeftDown() override;
+	void updateHover() override;
+	void setEnabled(int flag) override;
+	// AlbumSlot_stackPosition (418C30): the place in the stack, now or moving
+	virtual void stackPosition(int now);
+	// AlbumSlot_markDone (418C20)
+	void markDone() { _done = 1; }
+	// AlbumSlot_getPos (418CF0), AlbumSlot_getOffset (418E00)
+	Common::Point getPos() const;
+	Common::Point getOffset() const;
+
+	PictureObject *_pic; // +8
+	PictureObject *_pic2; // +12
+	PictureObject *_pic3; // +16
+	AlbumSlot *_above; // +20: the slot that is dependent of this one
+	int _sceneId; // +24
+	int _delay = 30; // +28
+	int _speed = 2; // +32
+	int _offsetX = 0; // +36
+	int _offsetY = 0; // +40
+	int _done = 0; // +44
+};
+
+// The prize of the album, the last slot (vtable 478770, 52 bytes)
+class AlbumBonus : public AlbumSlot {
+public:
+	// AlbumBonus_ctor (418E50)
+	AlbumBonus(Scene *scene, int picId) : AlbumSlot(scene, picId, 0, 0, nullptr, 0) {}
+
+	// AlbumBonus_setEnabled (418EC0), AlbumBonus_update (418ED0), AlbumBonus_stackPosition (418F80)
+	void setEnabled(int flag) override;
+	void updateHover() override;
+	void stackPosition(int now) override;
+
+	AlbumSlot *_other = nullptr; // +48
+	bool _outroDue = false;
+};
+
+// CAlbumDialog (vtable 4787C8, 76 bytes): the stickers of the finished levels
+class AlbumDialog : public TalkingDialog {
+public:
+	// AlbumDialog_ctor (4193C0): level is the level that was finished now, -1 from the book
+	explicit AlbumDialog(int level);
+	// AlbumDialog_dtorBody (419D10)
+	~AlbumDialog() override;
+
+	// AlbumDialog_init (419D80), AlbumDialog_update (419F30), AlbumDialog_handleMessage (419F40)
+	bool handleMessage(Command *cmd) override;
+	bool init(int counterdiff) override;
+
+	// AlbumDialog_refreshSlots (419FA0), AlbumDialog_setSlotsStack (41A030)
+	void refreshSlots(int level);
+	void setSlotsStack(int now);
+	// AlbumDialog_allSlotsSettled (41A060), AlbumDialog_countFinished (41A0A0), AlbumDialog_getTalkId
+	// (41A0F0)
+	bool allSlotsSettled() const;
+	int countFinished() const;
+	int getTalkId() const;
+
+	int _state = 1; // +68
+	int _level; // +72
+
+private:
+	// AlbumBonus_update (418ED0): the movie of the end, then the dialog is over
+	bool playOutro();
+	AlbumSlot *slot(int index) const;
+};
+
 // game_onEndModal (4012E0): the dialog on top has ended; the dialog below it is the result
 BaseModalObject *game_onEndModal(BaseModalObject *modal);
 // updateScreen_step (4017D0): the modal on top is over
