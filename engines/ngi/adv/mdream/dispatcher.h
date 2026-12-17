@@ -567,6 +567,10 @@ private:
 
 	// czech_a.cpp: the helpers of the exe of 1999 for MSG_TEST_DIST, the cursor, the hits and the wolf
 	void testDistCursor();	// MSG_TEST_DIST: the cursor over the objects and the door (40F02A)
+	void testDistVoronGone();	// MSG_TEST_DIST: the raven left the screen at the left (41050A)
+	void testDistSquirrelLook();	// MSG_TEST_DIST: the squirrels look at the boy (41D4FE)
+	void testDistBasketWallCzech();	// MSG_TEST_DIST: the wall of the basket after the chain (4112B7)
+	void testDistPotCarrierRight();	// MSG_TEST_DIST: the pot carrier is far left of the bear (41442D)
 	Common::Rect _rectStick = Common::Rect(211, 230, 269, 352);	// 468A20 the stick spot of the forest
 
 	// dispatch_b.cpp: kinds 999 to 1026, the chapter machine

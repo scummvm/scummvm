@@ -286,8 +286,16 @@ void Dispatcher::onTestDist(Message *msg) {
 
 		// the blocks E to J leave the chain at LABEL_372 when they act, K is the else of J
 		if (!(testDistStump() || testDistVoron() || testDistStartTriggers() || testDistBearApproach()
-				|| testDistBearHero() || testDistWolfApproachBoy()))
-			testDistSquirrelLookAndBasketWall();
+				|| testDistBearHero() || testDistWolfApproachBoy())) {
+			if (czechRules())
+				testDistSquirrelLook();
+			else
+				testDistSquirrelLookAndBasketWall();
+		}
+
+		// the build of 1999 tests the wall of the basket after the chain
+		if (czechRules())
+			testDistBasketWallCzech();
 
 		testDistFinalRun();
 		testDistMushman();
@@ -358,7 +366,7 @@ void Dispatcher::testDistForestDrift() {
 void Dispatcher::testDistBackLayerFlag() {
 	const int heroX = _hero->pivotX();
 
-	if (heroX - _env->aniPivotXY(_hero).x >= 5120 || heroX + currSize(_hero).x - _env->aniPivotXY(_hero).x <= 4240)
+	if (heroX - _env->aniPivotXY(_hero).x >= (czechRules() ? 5110 : 5120) || heroX + currSize(_hero).x - _env->aniPivotXY(_hero).x <= 4240)
 		_env->aniSetFlags10(_hero, false);
 	else
 		_env->aniSetFlags10(_hero, true);
@@ -431,8 +439,8 @@ bool Dispatcher::testDistVoron() {
 		return true;
 	}
 
-	// the original tests the chapter a second time
-	if (_chapter == 115 && _pt2730_380.x + 300 > _hero->pivotX()) {
+	// the original tests the chapter a second time, the build of 1999 adds the counter of the timer
+	if (_chapter == 115 && _pt2730_380.x + 300 > _hero->pivotX() && (!czechRules() || voronEndCounter())) {
 		post(115, 1008);
 
 		AniObject *voron = objectById(115);
@@ -448,6 +456,12 @@ bool Dispatcher::testDistVoron() {
 			post(2, 2003);
 		}
 
+		return true;
+	}
+
+	// the build of 1999 ends the chain here whenever the chapter is the raven
+	if (czechRules()) {
+		testDistVoronGone();
 		return true;
 	}
 
@@ -542,6 +556,43 @@ bool Dispatcher::testDistWolfApproachBoy() {
 	return true;
 }
 
+// MSG_TEST_DIST block K, the squirrels look at the boy at x 1600 (41D4FE) 1743-1792
+void Dispatcher::testDistSquirrelLook() {
+	AniObject *squirrel1 = objectById(216);
+	AniObject *squirrel2 = objectById(228);
+	const int heroX = _hero->pivotX();
+
+	if (!squirrel1 || !squirrel2)
+		return;
+
+	if (_heroRightOfLookZone) {
+		if (heroX - 1600 <= 0 || heroX - 1600 >= 30)
+			return;
+
+		_heroRightOfLookZone = 0;
+
+		if ((squirrel1->_flags & 1) || (squirrel2->_flags & 1))
+			return;
+	} else {
+		if (!_heroLeftOfLookZone) {
+			_heroLeftOfLookZone = heroX - 1600 < -30;
+			_heroRightOfLookZone = heroX - 1600 > 30;
+			return;
+		}
+
+		// the original compares unsigned: only -30 < x - 1600 < 0 goes on
+		if (!(heroX - 1600 > -30 && heroX - 1600 < 0))
+			return;
+
+		_heroLeftOfLookZone = 0;
+
+		if ((squirrel1->_flags & 1) || (squirrel2->_flags & 1))
+			return;
+	}
+
+	_env->queueNext(copyQueue(536));
+}
+
 // MSG_TEST_DIST block K (41D4FE) 1734-1827
 void Dispatcher::testDistSquirrelLookAndBasketWall() {
 	AniObject *basket = objectById(188);
@@ -552,41 +603,9 @@ void Dispatcher::testDistSquirrelLookAndBasketWall() {
 		look = !basket || !basket->currMovement() || movementIdOf(basket) == 210;
 
 	if (look) {
-		if (_stageWolfStarted)
-			return;
+		if (!_stageWolfStarted)
+			testDistSquirrelLook();
 
-		AniObject *squirrel1 = objectById(216);
-		AniObject *squirrel2 = objectById(228);
-
-		if (!squirrel1 || !squirrel2)
-			return;
-
-		if (_heroRightOfLookZone) {
-			if (heroX - 1600 <= 0 || heroX - 1600 >= 30)
-				return;
-
-			_heroRightOfLookZone = 0;
-
-			if ((squirrel1->_flags & 1) || (squirrel2->_flags & 1))
-				return;
-		} else {
-			if (!_heroLeftOfLookZone) {
-				_heroLeftOfLookZone = heroX - 1600 < -30;
-				_heroRightOfLookZone = heroX - 1600 > 30;
-				return;
-			}
-
-			// the original compares unsigned: only -30 < x - 1600 < 0 goes on
-			if (!(heroX - 1600 > -30 && heroX - 1600 < 0))
-				return;
-
-			_heroLeftOfLookZone = 0;
-
-			if ((squirrel1->_flags & 1) || (squirrel2->_flags & 1))
-				return;
-		}
-
-		_env->queueNext(copyQueue(536));
 		return;
 	}
 
@@ -854,7 +873,10 @@ void Dispatcher::testDistBasketWatch() {
 		if (_pt1875_380.x - 140 < _hero->pivotX()) {
 			_basketApproachWatch = 0;
 			post(0, 1060);
-			_basketStartBlocked = 0;
+
+			// the build of 1999 has no such flag
+			if (!czechRules())
+				_basketStartBlocked = 0;
 		}
 	} else if (!_stageBasketDone && !_chapter) {
 		if (_pt1875_380.x + 10 > _hero->pivotX()) {
@@ -908,7 +930,14 @@ void Dispatcher::testDistWolfAttackWatch() {
 		return;
 	}
 
-	if (!(heroX >= 2950 || heroX <= 2000)) {
+	if (!(heroX >= 2950 || heroX <= 2000) && (!czechRules() || _hero->_id == 2)) {
+		_wolfAttackWatch = 0;
+		post(255, 1052);
+		return;
+	}
+
+	// the bear walked off the screen to the left
+	if (czechRules() && _hero->_id == 163 && currSize(_hero).x / 2 + heroX < viewport().left) {
 		_wolfAttackWatch = 0;
 		post(255, 1052);
 		return;
@@ -924,7 +953,10 @@ void Dispatcher::testDistWolfAttackWatch() {
 	Movement *wolfMovement = wolf->currMovement();
 
 	if (heroX >= 2000) {
-		if (wolf->pivotX() - currSize(wolf).x / 2 - 10 >= currSize(_hero).x / 2 + heroX)
+		// the build of 1999 lets the wolf get to the bear without the gap
+		const int gap = czechRules() && _hero->_id == 163 ? 0 : 10;
+
+		if (wolf->pivotX() - currSize(wolf).x / 2 - gap >= currSize(_hero).x / 2 + heroX)
 			return;
 
 		if (!wolfMovement)
@@ -966,16 +998,33 @@ void Dispatcher::testDistPotPickWatch() {
 
 // MSG_TEST_DIST block T (420B60) 2512-2571
 void Dispatcher::testDistBearGivePot() {
-	if (!_bearGivePotWatch || !_hero)
+	if (!_hero)
 		return;
+
+	if (!_bearGivePotWatch) {
+		if (czechRules() && _potCarrierRight)
+			testDistPotCarrierRight();
+
+		return;
+	}
 
 	AniObject *bear = objectById(163);
 
 	if (!bear)
 		return;
 
-	if (bear->pivotX() - currSize(bear).x / 2 <= currSize(_hero).x / 2 + _hero->pivotX()) {
+	// the build of 1999 starts 100 pixels sooner
+	const int reach = czechRules() ? 100 : 0;
+
+	if (bear->pivotX() - currSize(bear).x / 2 - reach <= currSize(_hero).x / 2 + _hero->pivotX()) {
 		_env->timerDisarm(_timers.bearDefault);
+
+		if (czechRules()) {
+			_stanceGoDefault = 7;
+			_stanceStopDefault = 3;
+			_stanceStateDefault = 11;
+			heroPose(11, 3, 7);
+		}
 
 		MessageQueue *queue = copyQueue(310);
 

@@ -87,6 +87,76 @@ void Dispatcher::testDistCursor() {
 	_env->setCursorOver(cursor);
 }
 
+// MSG_TEST_DIST: the raven that flies to the left beyond the screen beats again (41050A)
+void Dispatcher::testDistVoronGone() {
+	AniObject *voron = objectById(115);
+
+	// crash guard: the exe reads the raven without a test
+	if (!voron || !voron->currMovement())
+		return;
+
+	const int id = voron->currMovement()->_id;
+
+	if ((id == 116 || id == 143) && voron->pivotX() + _env->aniPivotXY(voron).x + 20 < viewport().left)
+		post(115, 1009);
+}
+
+// MSG_TEST_DIST: the wall of the basket, after the chain of the blocks E to K (4112B7)
+void Dispatcher::testDistBasketWallCzech() {
+	if (!_stageWolfStarted || _albumSolvedCount < albumGamesNeeded() || _chapter || _hero->pivotX() >= 100) {
+		if (!_stageWolfStarted)
+			return;
+
+		AniObject *basket = objectById(188);
+
+		// crash guard: the exe reads the basket without a test
+		if (!basket)
+			return;
+
+		if (_albumSolvedCount < albumGamesNeeded() || _basketApproachWatch || _chapter == 255 || staticsIdOf(basket) != 209)
+			return;
+
+		const int limit = basket->pivotX() + _env->aniPivotXY(basket).x + 80;
+
+		if (!(_hero->_flags & 1) || (_hero->_flags & 8) || (basket->_flags & 1) || _chapter || _hero->pivotX() >= limit)
+			return;
+
+		const int id = movementIdOf(_hero);
+
+		if (id != 52 && id != 570 && id != 573 && id != 566 && id != 275 && id != 284 && id != 286 && id != 289 && id != 598 && id != 291) {
+			_env->aniMoveToStaticChain(_hero, _heroStateId);
+			post(2, 1020);
+		}
+
+		return;
+	}
+
+	if (!(_hero->_flags & 1) || (_hero->_flags & 8))
+		return;
+
+	const int id = movementIdOf(_hero);
+
+	if (id != 52 && id != 570 && id != 573 && id != 275 && id != 284 && id != 286 && id != 289 && id != 598 && id != 291) {
+		_env->aniMoveToStaticChain(_hero, _heroStateId);
+		post(2, 1020);
+	}
+}
+
+// MSG_TEST_DIST: the pot carrier clicked the bear from the left and is now far enough (41442D)
+void Dispatcher::testDistPotCarrierRight() {
+	AniObject *bear = objectById(163);
+
+	// crash guard: the exe reads the bear without a test
+	if (!bear)
+		return;
+
+	if (currSize(_hero).x / 2 + _hero->pivotX() < bear->pivotX() - currSize(bear).x / 2 - 100) {
+		_potCarrierRight = 0;
+		post(0, 1003, 700, 360, 1);
+		_bearGivePotWatch = 1;
+	}
+}
+
 // MSG_SET_Z_300 (42716B)
 void Dispatcher::onSetZ300(Message *msg) {
 	static bool warned = false;
@@ -216,6 +286,9 @@ public:
 	void cdQueueTrack(int track) override {
 		_log += Common::String::format("track(%d) ", track);
 	}
+	Common::Point aniPivotXY(AniObject *ani) override {
+		return Common::Point(0, 0);
+	}
 	Common::Point mousePos() override {
 		return _mouse;
 	}
@@ -277,6 +350,25 @@ struct CzechATest {
 
 		if (!ok) {
 			warning("DT czech a: %s", name);
+			_failures++;
+		}
+	}
+
+	// the log has the word (the text is part of the log)
+	void has(const char *name, const char *word) {
+		_checks++;
+
+		if (!_env._log.contains(word)) {
+			warning("DT czech a: %s: '%s' is not in '%s'", name, word, _env._log.c_str());
+			_failures++;
+		}
+	}
+
+	void hasNot(const char *name, const char *word) {
+		_checks++;
+
+		if (_env._log.contains(word)) {
+			warning("DT czech a: %s: '%s' is in '%s'", name, word, _env._log.c_str());
 			_failures++;
 		}
 	}
@@ -371,6 +463,259 @@ void testCursor(CzechATest &t) {
 	d._hero = nullptr;
 }
 
+// a movement of the object that is none of the two ids
+Movement *movementExcept(AniObject *ani, int idA, int idB) {
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		Movement *movement = ani->_movements[i];
+
+		if (movement && movement->_id != idA && movement->_id != idB)
+			return movement;
+	}
+
+	return nullptr;
+}
+
+// MSG_TEST_DIST: the blocks that the exe of 1999 changed
+void testDist(CzechATest &t) {
+	Dispatcher &d = t._dispatcher;
+	AniObject *boy = t.ani(2);
+	AniObject *bear = t.ani(163);
+	AniObject *voron = t.ani(115);
+	AniObject *wolf = t.ani(255);
+	AniObject *basket = t.ani(188);
+	const Common::Rect view = g_ngi->_sceneRect;
+
+	t._env._visible = false;
+	d._hero = boy;
+	d._inputEnabled = 1;
+	d._stumpPassed = 1;
+	d._bearPassed = 1;
+	t.place(2, 4050, 363);
+	t.place(163, 2640, 390);
+	t.place(255, -200, 360);
+	t.place(115, 100, 130);
+	t.place(188, 1900, 380);
+
+	// d: the flag of the front layer changes at 5110
+	t.place(54, 9000, 392);
+	t.place(2, 5115, 363);
+	t.run(214);
+	t.check("214 5110", "back(0) ");
+	t.place(2, 4500, 363);
+	t.run(214);
+	t.check("214 4500", "back(1) ");
+	t.place(2, 4050, 363);
+
+	// c and k: the raven that left the screen at the left beats again, the chain ends there
+	Movement *flight = voron->getMovement(116);
+
+	t.expect("the raven flight", flight != nullptr);
+
+	if (flight) {
+		Movement *saved = voron->currMovement();
+
+		d._chapter = 115;
+		t.place(2, 3500, 363);
+		t.place(115, view.left - 400, 130);
+		voron->setCurMovement(flight);
+		t.run(214);
+		t.has("214 raven left", "post(115,1009) ");
+		t.place(115, view.left + 400, 130);
+		t.run(214);
+		t.hasNot("214 raven in view", "post(115,1009)");
+		voron->setCurMovement(saved);
+		t.place(115, 100, 130);
+		d._chapter = 0;
+	}
+
+	// i: the raven chapter reacts to the boy near the start only while the timer counts
+	d._chapter = 115;
+	t.place(2, 2000, 363);
+	t._env._counter = 0;
+	t.run(214);
+	t.hasNot("214 raven end without the counter", "post(115,1008)");
+	t._env._counter = 7;
+	t.run(214);
+	t.has("214 raven end", "post(115,1008) ");
+	d._chapter = 0;
+
+	// k: the raven chapter keeps the chain from the later blocks
+	d._stageWolfStarted = 0;
+	d._bearPassed = 1;
+	d._heroLeftOfLookZone = 1;
+	d._heroRightOfLookZone = 0;
+	t.place(2, 1595, 363);
+	t.run(214);
+	t.has("214 squirrels look", "next(");
+	d._heroLeftOfLookZone = 1;
+	d._heroRightOfLookZone = 0;
+	d._chapter = 115;
+	t._env._counter = 0;
+	t.run(214);
+	t.hasNot("214 no look in the raven chapter", "next(");
+	d._chapter = 0;
+	d._heroLeftOfLookZone = 0;
+	d._heroRightOfLookZone = 0;
+	t._env._counter = 7;
+
+	// b: the wall of the basket after the chain
+	Statics *whole = basket ? basket->getStatic(209) : nullptr;
+
+	t.expect("the basket statics", whole != nullptr);
+
+	if (whole) {
+		Statics *saved = basket->currStatics();
+		const int flags = boy->_flags;
+		const int needed = d.albumGamesNeeded();
+
+		basket->setCurStatics(whole);
+		boy->_flags = (flags | 1) & ~8;
+		d._stageWolfStarted = 1;
+		d._albumSolvedCount = needed;
+		d._heroStateId = 11;
+		t.place(2, 1500, 363);
+		t.run(214);
+		t.has("214 wall", "chain(2,11) post(2,1020) ");
+		t.place(2, 2100, 363);
+		t.run(214);
+		t.hasNot("214 beyond the wall", "post(2,1020)");
+		t.place(2, 1500, 363);
+		d._albumSolvedCount = needed - 1;
+		t.run(214);
+		t.hasNot("214 wall without the games", "post(2,1020)");
+		d._albumSolvedCount = needed;
+		d._chapter = 255;
+		t.run(214);
+		t.hasNot("214 wall in the wolf chapter", "post(2,1020)");
+		d._chapter = 0;
+		d._basketApproachWatch = 1;
+		t.run(214);
+		t.hasNot("214 wall of the basket watch", "post(2,1020)");
+		d._basketApproachWatch = 0;
+
+		// the wall runs after the wolf approach has acted
+		t.place(255, 1600, 360);
+		t.run(214);
+		t.has("214 wall after the wolf", "post(255,1004) chain(2,11) post(2,1020) ");
+		t.place(255, -200, 360);
+
+		// the left wall: no basket is needed below x 100
+		basket->setCurStatics(saved);
+		t.place(2, 50, 363);
+		t.run(214);
+		t.has("214 left wall", "chain(2,11) post(2,1020) ");
+		boy->_flags = flags & ~9;
+		t.run(214);
+		t.hasNot("214 left wall standing", "post(2,1020)");
+		boy->_flags = flags;
+		basket->setCurStatics(saved);
+		d._stageWolfStarted = 0;
+		d._albumSolvedCount = 0;
+		d._heroStateId = 0;
+	}
+
+	t.place(2, 4050, 363);
+
+	// h: the flag of the pot in the basket is no more
+	d._basketApproachWatch = 1;
+	d._stageBasketDone = 1;
+	d._heroStateId = 276;
+	d._basketStartBlocked = 1;
+	t.place(2, 1800, 363);
+	t.run(214);
+	t.has("214 basket watch", "post(0,1060) ");
+	t.expect("214 basket watch flag", d._basketStartBlocked == 1 && !d._basketApproachWatch);
+	d._stageBasketDone = 0;
+	d._heroStateId = 0;
+	d._basketStartBlocked = 1;
+	t.place(2, 4050, 363);
+
+	// f: the wolf attack watch
+	d._wolfAttackWatch = 1;
+	t.place(2, 2500, 363);
+	t.run(214);
+	t.has("214 R boy", "post(255,1052) ");
+	t.expect("214 R boy flag", !d._wolfAttackWatch);
+
+	d._hero = bear;
+	d._wolfAttackWatch = 1;
+	t.place(163, view.left - 500, 390);
+	t.run(214);
+	t.has("214 R bear left", "post(255,1052) ");
+	t.expect("214 R bear left flag", !d._wolfAttackWatch);
+
+	// the same bear at x 2500 on the screen: only the wolf touching it makes the wolf beat
+	Movement *run = wolf ? movementExcept(wolf, 120, 529) : nullptr;
+
+	t.expect("the wolf movement", run != nullptr);
+
+	if (run) {
+		Movement *saved = wolf->currMovement();
+
+		wolf->setCurMovement(run);
+
+		const int heroHalf = Dispatcher::currSize(bear).x / 2;
+		const int wolfHalf = Dispatcher::currSize(wolf).x / 2;
+
+		d._wolfAttackWatch = 1;
+		t.place(163, view.left + 500, 390);
+		t.place(255, view.left + 500 + heroHalf + wolfHalf + 5, 360);
+		t.run(214);
+		t.hasNot("214 R bear wolf 5 apart", "post(255,1009");
+		t.place(255, view.left + 500 + heroHalf + wolfHalf - 5, 360);
+		t.run(214);
+		t.has("214 R bear wolf touches", "end(255) post(255,1009,0,0,1) ");
+
+		// the boy keeps the gap of ten
+		d._hero = boy;
+		d._wolfAttackWatch = 1;
+		t.place(2, view.left + 500, 363);
+		t.place(255, view.left + 500 + Dispatcher::currSize(boy).x / 2 + wolfHalf + 5, 360);
+		t.run(214);
+		t.has("214 R boy wolf 5 apart", "end(255) post(255,1009,0,0,1) ");
+		wolf->setCurMovement(saved);
+	}
+
+	d._wolfAttackWatch = 0;
+	d._hero = boy;
+	t.place(2, 4050, 363);
+	t.place(255, -200, 360);
+	t.place(163, 2640, 390);
+
+	// e: the pot carrier that clicked the bear from its left side
+	d._potCarrierRight = 1;
+	d._bearGivePotWatch = 0;
+	t.place(2, 1000, 363);
+	t.run(214);
+	t.has("214 T carrier", "post(0,1003,700,360,1) ");
+	t.expect("214 T carrier state", !d._potCarrierRight && d._bearGivePotWatch == 1);
+	d._bearGivePotWatch = 0;
+	d._potCarrierRight = 1;
+	t.place(2, 2600, 363);
+	t.run(214);
+	t.hasNot("214 T carrier near", "post(0,1003");
+	t.expect("214 T carrier near state", d._potCarrierRight == 1 && !d._bearGivePotWatch);
+	d._potCarrierRight = 0;
+
+	// the bear gives the pot 100 pixels sooner and the stance is reset
+	d._bearGivePotWatch = 1;
+	d._stanceGoDefault = 0;
+	d._heroStateId = 0;
+	t.place(2, 2640 - Dispatcher::currSize(bear).x / 2 - 100 - Dispatcher::currSize(boy).x / 2 - 1, 363);
+	t.run(214);
+	t.hasNot("214 T far", "disarm");
+	t.place(2, 2640 - Dispatcher::currSize(bear).x / 2 - 100 - Dispatcher::currSize(boy).x / 2, 363);
+	t.run(214);
+	t.has("214 T", "disarm queue(2,n=");
+	t.expect("214 T state", !d._bearGivePotWatch && !d._inputEnabled && d._stanceGoDefault == 7 && d._stanceStopDefault == 3
+		&& d._stanceStateDefault == 11 && d._heroStateId == 11 && d._heroStopId == 3 && d._heroGoId == 7);
+	d._inputEnabled = 1;
+
+	t.place(2, 4050, 363);
+	t._env._visible = true;
+	d._hero = nullptr;
+}
+
 } // End of anonymous namespace
 
 // the self test of the kinds of this part, the game data of the exe of 1999
@@ -390,6 +735,7 @@ bool selfTestCzechA() {
 	}
 
 	testCursor(t);
+	testDist(t);
 
 	debug("DT czech a: %d checks, %d failures", t._checks, t._failures);
 
