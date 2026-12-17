@@ -716,6 +716,77 @@ void testDist(CzechATest &t) {
 	d._hero = nullptr;
 }
 
+// MSG_TEST_HIT_BOY, MSG_BASKET_HITS and MSG_WOLF_SCARES_BOY
+void testHits(CzechATest &t) {
+	Dispatcher &d = t._dispatcher;
+	AniObject *boy = t.ani(2);
+	AniObject *bear = t.ani(163);
+
+	t._env._visible = false;
+	d._hero = boy;
+	d._inputEnabled = 1;
+	t.place(2, 4050, 363);
+
+	// 79: the wolf hits the bear, the count of its attacks starts again
+	d._chapter = 255;
+	d._wolfAttackCount = 3;
+	t._env._overlap = true;
+	t.run(79, 255);
+	t.check("79 wolf hits the boy", "post(0,842) post(255,1065) ");
+	t.expect("79 boy keeps the count", d._wolfAttackCount == 3);
+	d._hero = bear;
+	t.run(79, 255);
+	t.check("79 wolf hits the bear", "post(0,842) post(255,1065) ");
+	t.expect("79 bear count", d._wolfAttackCount == 0);
+	t._env._overlap = false;
+	d._wolfAttackCount = 3;
+	t.run(79, 255);
+	t.check("79 wolf apart", "");
+	t.expect("79 apart count", d._wolfAttackCount == 3);
+	d._chapter = 0;
+	d._wolfAttackCount = 0;
+	d._hero = boy;
+
+	// 205: the squirrels stop before the boy takes the queue of the fall
+	d._stageBasketDone = 0;
+	t.run(205);
+	t.has("205 squirrels", "end(2) queue(216,-) queue(228,-) queue(2,n=");
+	t.has("205 carefull", "count(120) ");
+	d._stageBasketDone = 1;
+	t.run(205);
+	t.hasNot("205 done squirrels", "queue(216");
+	t.has("205 done", "end(2) queue(2,n=");
+	d._stageBasketDone = 0;
+
+	// 764: the wolf scares the boy in the left part of the forest only
+	t._env._counter = 37;
+	t.place(2, 1500, 363);
+	t.run(764);
+	t.check("764", "post(2,1019) ");
+	t.expect("764 stance", d._heroStateId == 31 && d._heroStopId == 24 && d._heroGoId == 27);
+	t.place(2, 2000, 363);
+	t.run(764);
+	t.check("764 right part", "");
+	t.place(2, 1999, 363);
+	t.run(764);
+	t.check("764 edge", "post(2,1019) ");
+	d._hero = bear;
+	t.place(163, 1500, 390);
+	t.run(764);
+	t.check("764 bear", "");
+	t.place(163, 2640, 390);
+	d._hero = boy;
+	t._env._counter = 36;
+	t.place(2, 1500, 363);
+	t.run(764);
+	t.check("764 early", "");
+
+	t.place(2, 4050, 363);
+	t._env._counter = 7;
+	t._env._visible = true;
+	d._hero = nullptr;
+}
+
 } // End of anonymous namespace
 
 // the self test of the kinds of this part, the game data of the exe of 1999
@@ -736,6 +807,7 @@ bool selfTestCzechA() {
 
 	testCursor(t);
 	testDist(t);
+	testHits(t);
 
 	debug("DT czech a: %d checks, %d failures", t._checks, t._failures);
 

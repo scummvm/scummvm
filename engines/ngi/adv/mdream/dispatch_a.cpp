@@ -179,6 +179,9 @@ void Dispatcher::onTestHitBoy(Message *msg) {
 
 		post(0, 842);
 		post(255, 1065);
+
+		if (czechRules() && _hero->_id == 163)
+			_wolfAttackCount = 0;
 	}
 }
 
@@ -254,6 +257,19 @@ void Dispatcher::onBasketHits(Message *msg) {
 	} else {
 		MessageQueue *queue = copyQueue(203);
 		Command *command = queue->getCommandByIndex(1);
+
+		// the build of 1999 stops the squirrels here
+		if (czechRules()) {
+			AniObject *squirrel1 = objectById(216);
+			AniObject *squirrel2 = objectById(228);
+
+			// crash guard: the exe reads the squirrels without a test
+			if (squirrel1)
+				_env->aniSetMessageQueue(squirrel1, nullptr);
+
+			if (squirrel2)
+				_env->aniSetMessageQueue(squirrel2, nullptr);
+		}
 
 		if (command)
 			command->_x = moveX;
@@ -1375,6 +1391,10 @@ void Dispatcher::onStoneFalling(Message *msg) {
 // MSG_WOLF_SCARES_BOY (421DD9) 3240-3260
 void Dispatcher::onWolfScaresBoy(Message *msg) {
 	if (!_hero || (_hero->_flags & 1) || _env->timerCounter(_timers.idle) <= 36)
+		return;
+
+	// the build of 1999 scares the boy only in the left part of the forest
+	if (czechRules() && (_hero->_id != 2 || _hero->pivotX() >= 2000))
 		return;
 
 	heroPose(31, 24, 27);
