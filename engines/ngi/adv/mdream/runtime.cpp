@@ -22,11 +22,13 @@
 #include "audio/mixer.h"
 #include "common/events.h"
 #include "common/system.h"
+#include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
 #include "ngi/sound.h"
+
 #include "ngi/adv/mdream/dispatch_if.h"
-#include "ngi/adv/mdream/dispatcher.h"
+#include "ngi/adv/mdream/env.h"
 #include "ngi/adv/mdream/mdream.h"
 #include "ngi/adv/mdream/runtime.h"
 
@@ -55,10 +57,6 @@ enum {
 	kChapterBasket = 188,
 	kForestScene = 1
 };
-
-Message *makeMessage(int parentId, int kind, int x = 0, int y = 0, int z = 0) {
-	return new Message(parentId, kind, x, y, z, 1, 0, 0, 0);
-}
 
 } // End of namespace
 
@@ -163,55 +161,70 @@ int RandomBag::next() {
 	return draw;
 }
 
-Runtime::Runtime(NGIEngine *vm) : _vm(vm) {
-	_hero = nullptr;
+Runtime::Runtime(NGIEngine *vm) : _vm(vm), _dispatcher(nullptr) {
 	_startQueue = nullptr;
-	_randomBag7 = nullptr;
-	_heroGoId = 0;
-	_heroStopId = 0;
-	_heroStateId = 0;
-	_chapter = 0;
 	_frameCounter = 0;
-	_appActive = true;
 	_modalRunning = false;
 	_mouseInputEnabled = true;
 	_soundOn = true;
-	_menuDialog = nullptr;
-	_overlayObject = nullptr;
-	_idleTimer = nullptr;
 	_timerVoronEnd = nullptr;
 	_timerStumpLoose = nullptr;
-	_timerVoronFall = nullptr;
-	_timerBasketEnd = nullptr;
-	_timerRaven3x1050 = nullptr;
-	_timerMushroomBeat = nullptr;
-	_timerCarefull = nullptr;
-	_timerStick = nullptr;
-	_timerBearDefault = nullptr;
-	_timerBearRelie = nullptr;
-	_timerBearRelie2 = nullptr;
-	_timerStump72 = nullptr;
-	_timerStump24 = nullptr;
-	_timerWolfBeat = nullptr;
 	_lastDirectionKey = 0;
 	_logicFrames = 0;
 	_selfTestLoops = 0;
 	_moveTestLoops = 0;
 	_moveTestStatics = 0;
+	_dispatcher._appActive = 1;
+	_introOn = true;
+	_throttleOn = true;
+	_showFps = false;
+	// App_InitInstance (4301F1): both lines start at the nominal volume
+	_cdVolume = 0x5FFF;
+	_cdVolumeNominal = 0x5FFF;
+	_auxVolume = 0x5FFF;
+	_auxVolumeNominal = 0x5FFF;
+	_cdQueued = false;
+	_cdFadeFlag = true;
+	_cdAlternate = false;
+	_cdWasPlaying = false;
+	_cueCurrent = 0;
+	_movieFrame = 0;
+	_escAt = 0;
+	_startStage = 0;
+	_idleModelCounter = 0;
+	_idleModelFired = 0;
+	_pumpCount = 0;
+	_gameBlockSet = false;
+	memset(_gameBlock, 0, sizeof(_gameBlock));
 
 	g_runtime = this;
+
+	_env = new RuntimeEnv(this);
+	_dispatcher.setEnv(_env);
+	_vm->_globalPalette = &_gamePalette;
+}
+
+void Runtime::closeDialogs() {
+	delete _dispatcher._menuDialog;
+	_dispatcher._menuDialog = nullptr;
+	delete _dispatcher._overlayObject;
+	_dispatcher._overlayObject = nullptr;
 }
 
 Runtime::~Runtime() {
+	cdStop();
+	closeDialogs();
+
 	if (g_runtime == this)
 		g_runtime = nullptr;
 
-	delete _menuDialog;
-	delete _overlayObject;
-	delete _randomBag7;
+	delete _dispatcher._randomBag7;
 
 	for (uint i = 0; i < _timers.size(); i++)
 		delete _timers[i];
+
+	_dispatcher.setEnv(nullptr);
+	delete _env;
 }
 
 void Runtime::addTimer(TimedCommand *timer) {
@@ -220,7 +233,7 @@ void Runtime::addTimer(TimedCommand *timer) {
 
 // the TimedCommand of game_start: the message, the count of the key, the way it runs
 TimedCommand *Runtime::newTimer(int parentId, int kind, int z, int count, int key, int oneShot, bool armed) {
-	TimedCommand *timer = new TimedCommand(makeMessage(parentId, kind, 0, 0, z), count, key, oneShot, 0);
+	TimedCommand *timer = new TimedCommand(newMessage(parentId, kind, 0, 0, z), count, key, oneShot, 0);
 
 	if (armed)
 		timer->setf3c(-1);
@@ -254,33 +267,34 @@ bool Runtime::gameStart() {
 
 	forest->init();
 	makeSceneCurrent(forest);
+	resetScene(forest);
 
-	_heroGoId = 27;
-	_heroStopId = 24;
-	_heroStateId = 31;
+	_dispatcher._heroGoId = 27;
+	_dispatcher._heroStopId = 24;
+	_dispatcher._heroStateId = 31;
 
 	MessageQueue *start = sceneQueue(forest, 23);
 
 	_startQueue = start ? copyQueue(start, 0) : nullptr;
-	_hero = sceneAniObject(forest, 2);
+	_dispatcher._hero = sceneAniObject(forest, 2);
 
 	_timerVoronEnd = newTimer(115, 1008, 0, 3, 1050, 0, true);
 	_timerStumpLoose = newTimer(54, 1052, 0, 3, 1034, 0, true);
-	_timerVoronFall = newTimer(115, 1052, 0, 4, 1051, 1, true);
+	_dispatcher.timers().voronFall = newTimer(115, 1052, 0, 4, 1051, 1, true);
 	newTimer(0, kMsgTestDist, 0, 1, kMsgLoop, 0, true);
-	_timerBasketEnd = newTimer(188, 1008, 0, 7, 1061, 0, true);
+	_dispatcher.timers().basketEnd = newTimer(188, 1008, 0, 7, 1061, 0, true);
 	newTimer(188, 2102, 0, 3, 1061, 0, true);
 	newTimer(188, 2101, 0, 4, 1062, 0, true);
-	_timerRaven3x1050 = newTimer(0, 0, 0, 3, 1050, 0, true);
-	_timerMushroomBeat = newTimer(246, 1009, 0, 12, kMsgLoop, 0, false);
-	_timerCarefull = newTimer(0, 1013, 0, 24, kMsgLoop, 1, true);
-	_timerStick = newTimer(0, 1014, 0, 24, kMsgLoop, 1, false);
-	_timerBearDefault = newTimer(163, 1017, 0, 54, kMsgLoop, 0, true);
-	_timerBearRelie = newTimer(163, 2110, 0, 4, 0, 0, true);
-	_timerBearRelie2 = newTimer(163, 2111, 0, 48, kMsgLoop, 0, false);
-	_timerStump72 = newTimer(54, 1017, 1, 72, kMsgLoop, 0, false);
-	_timerStump24 = newTimer(54, 1017, 0, 24, kMsgLoop, 0, false);
-	_timerWolfBeat = newTimer(255, 1009, 0, 48, kMsgLoop, 0, false);
+	_dispatcher.timers().raven3x1050 = newTimer(0, 0, 0, 3, 1050, 0, true);
+	_dispatcher.timers().mushroomBeat = newTimer(246, 1009, 0, 12, kMsgLoop, 0, false);
+	_dispatcher.timers().carefull = newTimer(0, 1013, 0, 24, kMsgLoop, 1, true);
+	_dispatcher.timers().stick = newTimer(0, 1014, 0, 24, kMsgLoop, 1, false);
+	_dispatcher.timers().bearDefault = newTimer(163, 1017, 0, 54, kMsgLoop, 0, true);
+	_dispatcher.timers().bearRelie = newTimer(163, 2110, 0, 4, 0, 0, true);
+	_dispatcher.timers().bearRelie2 = newTimer(163, 2111, 0, 48, kMsgLoop, 0, false);
+	_dispatcher.timers().stump72 = newTimer(54, 1017, 1, 72, kMsgLoop, 0, false);
+	_dispatcher.timers().stump24 = newTimer(54, 1017, 0, 24, kMsgLoop, 0, false);
+	_dispatcher.timers().wolfBeat = newTimer(255, 1009, 0, 48, kMsgLoop, 0, false);
 
 	static const int kFollowIds[] = { 163, 54, 188 };
 
@@ -288,19 +302,19 @@ bool Runtime::gameStart() {
 		AniObject *ani = sceneAniObject(forest, kFollowIds[i]);
 
 		if (ani)
-			_followList.push_back(ani);
+			_dispatcher._followList.push_back(ani);
 	}
 
 	if (_startQueue)
 		copyQueue(_startQueue, 0)->next();
 
-	if (_hero) {
-		Movement *mov = _hero->getMovement(313);
+	if (_dispatcher._hero) {
+		Movement *mov = _dispatcher._hero->getMovement(313);
 
 		if (mov)
 			mov->_link = 0;
 
-		mov = _hero->getMovement(314);
+		mov = _dispatcher._hero->getMovement(314);
 
 		if (mov)
 			mov->_link = 0;
@@ -353,20 +367,100 @@ bool Runtime::gameStart() {
 		}
 	}
 
-	_randomBag7 = new RandomBag(7);
+	_dispatcher._randomBag7 = new RandomBag(7);
 
 	return true;
 }
 
-// app_initWindow (42F670), the end: the idle timer, then the first message of the game
+// app_initWindow (42F670), the end, App_InitInstance (4302F0): idle timer, intro, music, message
 void Runtime::start() {
 	_lastDirectionKey = _vm->_system->getMillis();
 
-	_idleTimer = new TimedCommand(makeMessage(0, kMsgIdle), 340, kMsgLoop, 0, 0);
-	_idleTimer->setf3c(-1);
-	addTimer(_idleTimer);
+	_dispatcher.timers().idle = new TimedCommand(newMessage(0, kMsgIdle), 340, kMsgLoop, 0, 0);
+	_dispatcher.timers().idle->setf3c(-1);
+	addTimer(_dispatcher.timers().idle);
 
-	dispatch(makeMessage(0, kMsgGameStart), true);
+	int intro = 0;
+
+	if (_introOn)
+		intro = moviePlayIntro();
+
+	sceneSetPalette(_vm->_currentScene, 0);
+
+	_cdCommand = "play cddream from 16 to 17 notify";
+
+	if (!_introOn || intro == 17) {
+		cdSend(_cdCommand);
+		_cdFadeFlag = false;
+	} else if (intro == 1) {
+		cdStop();
+	}
+
+	dispatch(newMessage(0, kMsgGameStart), true);
+
+	if (_startStage)
+		restoreStage(_startStage);
+
+	if (!_moviePlayer.empty()) {
+		if (_moviePlayer == "intro")
+			moviePlayIntro();
+		else if (_moviePlayer == "finale")
+			moviePlayFinale();
+		else if (_moviePlayer == "loss")
+			moviePlayLoss();
+		else if (_moviePlayer == "bear")
+			moviePlayBearCatch();
+		else
+			warning("Runtime::start: no movie player %s", _moviePlayer.c_str());
+
+		_vm->quitGame();
+	}
+}
+
+// App_InitInstance (4302F0): the switches of the command line, separated by blanks; a word without
+// a dash names the project, which the engine takes from its detection
+void Runtime::parseSwitches(const Common::String &line) {
+	Common::StringTokenizer tokens(line, " ");
+
+	while (!tokens.empty()) {
+		const Common::String token = tokens.nextToken();
+
+		if (token.size() < 2 || token[0] != '-') {
+			debug(1, "Runtime::parseSwitches: the project %s is chosen by the detection", token.c_str());
+			continue;
+		}
+
+		switch (tolower(token[1])) {
+		case 's':
+			_soundOn = false;
+			break;
+
+		case 'i':
+			_introOn = false;
+			break;
+
+		case 't':
+			_throttleOn = false;
+			break;
+
+		case 'f':
+			_showFps = true;
+			break;
+
+		case 'l':
+		case 'm':
+		case 'x':
+		case 'd':
+		case 'b':
+			// the packed mode, the MMX code, the direct draw modes: there is only one way to draw here
+			debug(1, "Runtime::parseSwitches: the switch %s does not change anything", token.c_str());
+			break;
+
+		default:
+			warning("Runtime::parseSwitches: the switch %s is not known", token.c_str());
+			break;
+		}
+	}
 }
 
 AniObject *Runtime::findAniObject(int id) const {
@@ -407,6 +501,16 @@ void Runtime::makeSceneCurrent(NGI::Scene *scene) {
 void Runtime::clearAniMovements(NGI::Scene *scene) {
 	for (uint i = 0; i < scene->_aniObjects.size(); i++)
 		scene->_aniObjects[i]->setCurMovement(nullptr);
+}
+
+// Project_findScene (4104E0)
+NGI::Scene *Runtime::findScene(int sceneId) const {
+	return findProjectScene(_vm, sceneId);
+}
+
+// Scene_reset (40F480)
+void Runtime::resetScene(NGI::Scene *scene) {
+	static_cast<Scene *>(scene)->reset();
 }
 
 // Scene_updateAniObjects (40F340): the objects of the drawn list, each once
@@ -583,8 +687,11 @@ bool Runtime::tickTimersAndSounds(Message *msg) {
 
 // App_OnIdle (4307F0): a frame is due after more than 1/24 s (forest) or 2/24 s, in whole ms
 bool Runtime::frameDue(uint32 elapsedMs) const {
-	if (!_appActive || _modalRunning || !_vm->_currentScene)
+	if (!_dispatcher._appActive || _modalRunning || !_vm->_currentScene)
 		return false;
+
+	if (!_throttleOn)
+		return true;
 
 	const double period = 1000.0 / 24 * (_vm->_currentScene->_sceneId == kForestScene ? 1 : 2);
 
@@ -596,19 +703,13 @@ uint32 Runtime::frameMs() const {
 	return _vm->_currentScene && _vm->_currentScene->_sceneId == kForestScene ? 42 : 84;
 }
 
-MenuDialog *Runtime::createMenuDialog() {
-	warning("STUB/untested: Runtime::createMenuDialog: the menu panel is not ported");
-
-	return nullptr;
-}
-
 // the keys Esc and F12 (app_windowProc 42EB60)
 void Runtime::toggleMenu() {
-	if (_menuDialog) {
-		delete _menuDialog;
-		_menuDialog = nullptr;
+	if (_dispatcher._menuDialog) {
+		delete _dispatcher._menuDialog;
+		_dispatcher._menuDialog = nullptr;
 	} else {
-		_menuDialog = createMenuDialog();
+		_dispatcher._menuDialog = createMenuDialog();
 	}
 }
 
@@ -618,27 +719,31 @@ void Runtime::updateFrame() {
 
 	_vm->_currentScene->draw();
 
-	if (_overlayObject)
-		_overlayObject->render();
+	if (_dispatcher._overlayObject)
+		_dispatcher._overlayObject->render();
 
-	if (_menuDialog)
-		_menuDialog->draw();
+	if (_dispatcher._menuDialog)
+		_dispatcher._menuDialog->draw();
 
 	_vm->presentRect(0, 0, kScreenWidth, kScreenHeight);
 
 	if ((_frameCounter % 2) && _vm->_currentScene->_sceneId == kForestScene)
 		return;
 
-	if (_menuDialog)
+	if (_dispatcher._menuDialog)
 		return;
 
-	_idleTimer->fire();
+	idleModelTick(false);
+	_dispatcher.timers().idle->fire();
 	updateAniObjects(_vm->_currentScene);
 
-	if (_hero && (_hero->_flags & 1))
-		_idleTimer->rearm();
+	const bool heroBusy = _dispatcher._hero && (_dispatcher._hero->_flags & 1);
 
-	dispatch(makeMessage(0, kMsgLoop), true);
+	if (heroBusy)
+		_dispatcher.timers().idle->rearm();
+
+	idleModelTick(heroBusy);
+	dispatch(newMessage(0, kMsgLoop), true);
 
 	_logicFrames++;
 
@@ -649,6 +754,21 @@ void Runtime::updateFrame() {
 		reportMoveTest();
 }
 
+// idle timer counter from the loops: one tick before the animations (a busy hero clears it),
+// the second tick comes with the loop message
+void Runtime::idleModelTick(bool heroBusy) {
+	if (!_selfTestLoops)
+		return;
+
+	if (heroBusy)
+		_idleModelCounter = 0;
+
+	if (++_idleModelCounter >= 340) {
+		_idleModelCounter = 0;
+		_idleModelFired++;
+	}
+}
+
 void Runtime::setMoveTest(int loops) {
 	_moveTestLoops = loops;
 	startMoveTest();
@@ -656,18 +776,18 @@ void Runtime::setMoveTest(int loops) {
 
 // the hero walks one movement, then the way to the statics after the next
 void Runtime::startMoveTest() {
-	if (!_hero || !_hero->currStatics()) {
+	if (!_dispatcher._hero || !_dispatcher._hero->currStatics()) {
 		warning("Runtime::startMoveTest: no hero");
 		_moveTestLoops = 0;
 		return;
 	}
 
-	Statics *home = _hero->currStatics();
+	Statics *home = _dispatcher._hero->currStatics();
 	Movement *first = nullptr;
 	Movement *second = nullptr;
 
-	for (uint i = 0; i < _hero->_movements.size() && !second; i++) {
-		Movement *mov = _hero->_movements[i];
+	for (uint i = 0; i < _dispatcher._hero->_movements.size() && !second; i++) {
+		Movement *mov = _dispatcher._hero->_movements[i];
 
 		if (!mov->_link || !mov->_prevStatic || !mov->_nextStatic)
 			continue;
@@ -688,26 +808,26 @@ void Runtime::startMoveTest() {
 	}
 
 	_moveTestStatics = second->_nextStatic->_id;
-	_moveTestStart = Common::Point(_hero->pivotX(), _hero->pivotY());
+	_moveTestStart = Common::Point(_dispatcher._hero->pivotX(), _dispatcher._hero->pivotY());
 
-	debug("MOVETEST hero %d at (%d, %d) statics %d: movement %d (%d to %d), then movement %d to the statics %d", _hero->_id, _moveTestStart.x, _moveTestStart.y, home->_id, first->_id, first->_prevStatic->_id, first->_nextStatic->_id, second->_id, _moveTestStatics);
+	debug("MOVETEST hero %d at (%d, %d) statics %d: movement %d (%d to %d), then movement %d to the statics %d", _dispatcher._hero->_id, _moveTestStart.x, _moveTestStart.y, home->_id, first->_id, first->_prevStatic->_id, first->_nextStatic->_id, second->_id, _moveTestStatics);
 
-	MessageQueue *queue = aniMoveToStatic(_hero, _moveTestStatics);
+	MessageQueue *queue = aniMoveToStatic(_dispatcher._hero, _moveTestStatics);
 
-	debug("MOVETEST the way has %d commands, the hero %s", queue ? queue->getCount() : -1, _hero->_flags & 1 ? "moves" : "stands");
+	debug("MOVETEST the way has %d commands, the hero %s", queue ? queue->getCount() : -1, _dispatcher._hero->_flags & 1 ? "moves" : "stands");
 }
 
 void Runtime::reportMoveTest() {
 	const int started = _messagesSeen.getValOrDefault(1011, 0);
 	const int stopped = _messagesSeen.getValOrDefault(1012, 0);
-	const int statics = _hero->currStatics() ? _hero->currStatics()->_id : -1;
-	const bool ok = statics == _moveTestStatics && !(_hero->_flags & 1) && started == stopped && started >= 2;
+	const int statics = _dispatcher._hero->currStatics() ? _dispatcher._hero->currStatics()->_id : -1;
+	const bool ok = statics == _moveTestStatics && !(_dispatcher._hero->_flags & 1) && started == stopped && started >= 2;
 
-	debug("MOVETEST started %d stopped %d, statics %d (wanted %d), now at (%d, %d) from (%d, %d)", started, stopped, statics, _moveTestStatics, _hero->pivotX(), _hero->pivotY(), _moveTestStart.x, _moveTestStart.y);
+	debug("MOVETEST started %d stopped %d, statics %d (wanted %d), now at (%d, %d) from (%d, %d)", started, stopped, statics, _moveTestStatics, _dispatcher._hero->pivotX(), _dispatcher._hero->pivotY(), _moveTestStart.x, _moveTestStart.y);
 	// the picture of the hero covers itself, and a cell of its grid
 	int16 cell = 0;
-	const bool overlap = aniPixelOverlap(_hero, _hero);
-	const bool grid = aniPixelOverlapGrid(_hero, _hero, &cell);
+	const bool overlap = aniPixelOverlap(_dispatcher._hero, _dispatcher._hero);
+	const bool grid = aniPixelOverlapGrid(_dispatcher._hero, _dispatcher._hero, &cell);
 
 	debug("MOVETEST pixel overlap with itself %d, grid %d (cell %d)", overlap, grid, cell);
 	debug("MOVETEST %s after %d loops", ok && overlap ? "PASS" : "FAIL", _logicFrames);
@@ -730,7 +850,7 @@ void Runtime::reportSelfTest() {
 		{ kMsgTestDist, loops, "TEST_DIST, every loop" },
 		{ 1013, loops >= 24 ? 1 : 0, "carefull, once at 24" },
 		{ 1017, loops / 54, "bear default, every 54" },
-		{ kMsgIdle, loops / 170, "idle, 340 ticks, two for a loop" }
+		{ kMsgIdle, _idleModelFired, "idle, 340 ticks, two for a loop, a busy hero clears them" }
 	};
 	bool ok = true;
 
@@ -747,24 +867,41 @@ void Runtime::reportSelfTest() {
 	_vm->quitGame();
 }
 
+// the messages of the window wait in a list: a movie takes the keys it reads, the rest comes after
+void Runtime::handleEvents() {
+	Common::Event event;
+	Common::EventManager *eventMan = _vm->_system->getEventManager();
+
+	while (eventMan->pollEvent(event))
+		_events.push_back(event);
+
+	while (!_events.empty() && !_modalRunning) {
+		event = _events.front();
+		_events.pop_front();
+		handleEvent(event);
+	}
+
+	cdPoll();
+}
+
 // app_windowProc (42EB60)
 void Runtime::handleEvent(const Common::Event &event) {
 	switch (event.type) {
 	case Common::EVENT_FOCUS_GAINED:
-		_appActive = 1;
+		_dispatcher._appActive = 1;
 		break;
 
 	case Common::EVENT_FOCUS_LOST:
-		_appActive = 0;
+		_dispatcher._appActive = 0;
 		break;
 
 	case Common::EVENT_KEYDOWN:
-		_idleTimer->rearm();
+		_dispatcher.timers().idle->rearm();
 
 		switch (event.kbd.keycode) {
 		case Common::KEYCODE_RETURN:
 		case Common::KEYCODE_KP_ENTER:
-			dispatch(makeMessage(2, kMsgHit), true);
+			dispatch(newMessage(2, kMsgHit), true);
 			break;
 
 		case Common::KEYCODE_ESCAPE:
@@ -780,19 +917,20 @@ void Runtime::handleEvent(const Common::Event &event) {
 				break;
 
 			_lastDirectionKey = now;
-			dispatch(makeMessage(2, event.kbd.keycode == Common::KEYCODE_LEFT ? kMsgKeyLeft : kMsgKeyRight), true);
+			dispatch(newMessage(2, event.kbd.keycode == Common::KEYCODE_LEFT ? kMsgKeyLeft : kMsgKeyRight), true);
 			break;
 		}
 
 		case Common::KEYCODE_DOWN:
-			if (_chapter != kChapterBasket)
-				dispatch(makeMessage(2, kMsgChangeState), true);
+			if (_dispatcher._chapter != kChapterBasket)
+				dispatch(newMessage(2, kMsgChangeState), true);
 			break;
 
 		case Common::KEYCODE_q:
-			if (_menuDialog) {
+			if (_dispatcher._menuDialog) {
 				_vm->quitGame();
-				_appActive = false;
+				cdStop();
+				_dispatcher._appActive = 0;
 			}
 			break;
 
@@ -803,30 +941,30 @@ void Runtime::handleEvent(const Common::Event &event) {
 
 	case Common::EVENT_KEYUP:
 		if (event.kbd.keycode == Common::KEYCODE_LEFT)
-			dispatch(makeMessage(2, kMsgKeyLeftUp), true);
+			dispatch(newMessage(2, kMsgKeyLeftUp), true);
 		else if (event.kbd.keycode == Common::KEYCODE_RIGHT)
-			dispatch(makeMessage(2, kMsgKeyRightUp), true);
+			dispatch(newMessage(2, kMsgKeyRightUp), true);
 		break;
 
 	case Common::EVENT_MOUSEMOVE:
 		if (_mouseInputEnabled)
-			dispatch(makeMessage(0, kMsgMouseMove, event.mouse.x, event.mouse.y), true);
+			dispatch(newMessage(0, kMsgMouseMove, event.mouse.x, event.mouse.y), true);
 		break;
 
 	case Common::EVENT_LBUTTONDOWN:
-		_idleTimer->rearm();
-		dispatch(makeMessage(0, kMsgMouseDown, event.mouse.x, event.mouse.y), true);
+		_dispatcher.timers().idle->rearm();
+		dispatch(newMessage(0, kMsgMouseDown, event.mouse.x, event.mouse.y), true);
 		break;
 
 	case Common::EVENT_LBUTTONUP:
-		dispatch(makeMessage(0, kMsgMouseUp, event.mouse.x, event.mouse.y), true);
+		dispatch(newMessage(0, kMsgMouseUp, event.mouse.x, event.mouse.y), true);
 		break;
 
 	case Common::EVENT_RBUTTONDOWN:
-		_idleTimer->rearm();
+		_dispatcher.timers().idle->rearm();
 
-		if (_chapter != kChapterBasket)
-			dispatch(makeMessage(2, kMsgChangeState), true);
+		if (_dispatcher._chapter != kChapterBasket)
+			dispatch(newMessage(2, kMsgChangeState), true);
 		break;
 
 	default:

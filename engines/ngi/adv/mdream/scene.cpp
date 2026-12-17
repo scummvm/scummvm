@@ -249,8 +249,6 @@ void Scene::render(bool clear) {
 
 // Scene_draw (40F380): the pictures, the back layer of the objects, then the objects and shadows
 void Scene::draw() {
-	if (_palette.size)
-		g_ngi->_globalPalette = &_palette;
 
 	Loader *loader = static_cast<Loader *>(g_ngi->_gameLoader.get());
 

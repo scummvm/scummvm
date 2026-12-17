@@ -32,14 +32,7 @@ namespace Mdream {
 bool tickTimersAndSounds(Message *msg);
 
 /** msg_dispatch (41D4E0): the message goes to the dispatcher, true if handled, freed if owned */
-inline int dispatch(Message *msg, bool ownsMsg) {
-	tickTimersAndSounds(msg);
-
-	if (ownsMsg)
-		delete msg;
-
-	return 0;
-}
+int dispatch(Message *msg, bool ownsMsg);
 
 } // End of namespace Mdream
 

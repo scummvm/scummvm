@@ -251,14 +251,21 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/upsell.o \
 	adv/fullpipe/mobile/waitscreen.o \
 	adv/mdream/ani.o \
+	adv/mdream/cd.o \
 	adv/mdream/dispatch_a.o \
 	adv/mdream/dispatch_b.o \
 	adv/mdream/dispatch_c.o \
 	adv/mdream/dispatcher.o \
+	adv/mdream/display.o \
+	adv/mdream/env.o \
+	adv/mdream/hero.o \
+	adv/mdream/menu.o \
 	adv/mdream/module.o \
+	adv/mdream/movie.o \
 	adv/mdream/queue.o \
 	adv/mdream/runtime.o \
 	adv/mdream/scene.o \
+	adv/mdream/stage.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
 	adv/popovich/behavior.o \

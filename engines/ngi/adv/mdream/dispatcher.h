@@ -62,7 +62,7 @@ class MenuDialog {
 public:
 	virtual ~MenuDialog() {}	// MenuPanel_close (416190) is the body of the destructor
 
-	/** The picture of the panel, drawn every frame while it is open (g_menuDialog 44EB40) */
+	/** MenuPanel_draw (416240): the panel, drawn every frame while it is open (g_menuDialog 44EB40) */
 	virtual void draw() = 0;
 	/** MenuPanel_handleMessage (416450): 0 nothing, 1 quit, 2 close, 3 enter the stage */
 	virtual int handleMessage(Message *msg) = 0;

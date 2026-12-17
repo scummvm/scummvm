@@ -20,7 +20,6 @@
  */
 
 #include "common/config-manager.h"
-#include "common/events.h"
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
@@ -152,6 +151,23 @@ bool Module::loadGameData(int scene) {
 	_runtime.reset(new Runtime(_vm));
 	_vm->_currentScene = _vm->_gameLoader->_gameProject->_sceneTagList->front()._scene;
 
+	// App_InitInstance (4302F0): the switches of the command line, then the start
+	if (ConfMan.hasKey("mdream_switches"))
+		_runtime->parseSwitches(ConfMan.get("mdream_switches"));
+
+	// --start-movie=NAME;NAME... are aids of the tests
+	Common::StringTokenizer actions(ConfMan.hasKey("start_movie") ? ConfMan.get("start_movie") : Common::String(), ";");
+	Common::Array<Common::String> tests;
+
+	while (!actions.empty()) {
+		const Common::String action = actions.nextToken();
+
+		if (action.hasPrefix("switches="))
+			_runtime->parseSwitches(action.substr(9));
+		else
+			tests.push_back(action);
+	}
+
 	if (!_runtime->gameStart())
 		return false;
 
@@ -165,28 +181,46 @@ bool Module::loadGameData(int scene) {
 			return false;
 		}
 
-		tag->_scene->init();
-		_runtime->makeSceneCurrent(tag->_scene);
+		// the game started in the forest: another scene is entered as the stage changes do
+		if (tag->_scene != _vm->_currentScene) {
+			_runtime->resetScene(tag->_scene);
+			_runtime->makeSceneCurrent(tag->_scene);
+		}
 	}
 
 	if (boot >= 1000)
 		static_cast<Scene *>(_vm->_currentScene)->setView(100 * (boot / 1000), 0);
 
-	_runtime->start();
+	// stage=N restores a stage after the start, timertest=N and movetest=N count loops and end,
+	// movieshot=NAME:F1,F2 saves the screen after frames of a movie, playmovie=PLAYER runs one
+	// player, escat=N presses Esc
+	for (uint i = 0; i < tests.size(); i++) {
+		const Common::String &action = tests[i];
 
-	// --start-movie=timertest=N: the timers are counted for N loops, then the game ends
-	Common::StringTokenizer actions(ConfMan.hasKey("start_movie") ? ConfMan.get("start_movie") : Common::String(), ";");
-
-	while (!actions.empty()) {
-		const Common::String action = actions.nextToken();
-
-		if (action.hasPrefix("timertest="))
+		if (action.hasPrefix("timertest=")) {
 			_runtime->setSelfTest(atoi(action.c_str() + 10));
-		else if (action == "hovertest")
+		} else if (action == "hovertest") {
 			hoverObjectSlot() = doorObject();
-		else if (action.hasPrefix("movetest="))
+		} else if (action.hasPrefix("movetest=")) {
 			_runtime->setMoveTest(atoi(action.c_str() + 9));
+		} else if (action.hasPrefix("movieshot=")) {
+			const Common::String spec = action.substr(10);
+			const uint colon = spec.findFirstOf(':');
+
+			if (colon != Common::String::npos)
+				_runtime->setMovieShots(spec.substr(0, colon), spec.substr(colon + 1));
+		} else if (action == "composetest") {
+			debug("COMPOSETEST %s", composeSelfTest() ? "ok" : "FAILED");
+		} else if (action.hasPrefix("stage=")) {
+			_runtime->setStartStage(atoi(action.c_str() + 6));
+		} else if (action.hasPrefix("escat=")) {
+			_runtime->setEscAt(atoi(action.c_str() + 6));
+		} else if (action.hasPrefix("playmovie=")) {
+			_runtime->setMovieTest(action.substr(10));
+		}
 	}
+
+	_runtime->start();
 
 	return true;
 }
@@ -198,17 +232,15 @@ void Module::restartFromLoop() {
 }
 
 void Module::freeGameLoader() {
+	if (_runtime)
+		_runtime->closeDialogs();
+
 	_vm->_gameLoader.reset();
 }
 
 bool Module::updateEvents() {
-	Common::Event event;
-	Common::EventManager *eventMan = _vm->_system->getEventManager();
-
-	while (eventMan->pollEvent(event)) {
-		if (_runtime)
-			_runtime->handleEvent(event);
-	}
+	if (_runtime)
+		_runtime->handleEvents();
 
 	return false;
 }
@@ -258,7 +290,7 @@ Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
 
 bool Module::presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) {
 	const Graphics::ManagedSurface &screen = _vm->_backgroundSurface;
-	const Palette &palette = *_vm->_globalPalette;
+	const Palette &palette = _runtime->screenPalette();
 	Graphics::Surface converted;
 
 	converted.create(area.width(), area.height(), host);
