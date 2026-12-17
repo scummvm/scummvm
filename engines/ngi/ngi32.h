@@ -108,6 +108,46 @@ Common::Rect vrtRectangle16(Graphics::ManagedSurface &surface, uint32 color, int
 /** vrtPutText (10006CE0), 16 bit: no clip; returns the changed rectangle */
 Common::Rect vrtPutText16(Graphics::ManagedSurface &surface, const FontInfo *info, const char *text, int x, int y);
 
+// The 8 bit virtual screen of the 1997 builds (Ngi32 of 199705): the picture copies palette indices
+
+/** vrtPutDib, 8 bit: rows from the bottom, keyColor >= 0 is not copied, RB skips; returns area */
+Common::Rect vrtPutDib8(Graphics::ManagedSurface &surface, const Dib16 &dib, int keyColor);
+/** vrtPutShadedDib, 8 bit: the colours go through the table (null: none), the key of CB stays */
+Common::Rect vrtPutShadedDib8(Graphics::ManagedSurface &surface, const Dib16 &dib, const byte *table);
+/** FlipVerticalCmp, FlipVerticalRle: the rows of a DIB in the reverse order */
+void ngiFlipDibVertical(const Dib16 &dib, Common::Array<byte> &flipped);
+/** rsLoadFadeTable, vrtSetFadeTable: the shade tables, 256 bytes for every level */
+void ngiSetFadeTables(const byte *data, uint size);
+/** The table of the shade ratio, round_half_even((levels - 1) * ratio); null without tables */
+const byte *ngiGetFadeTable(float ratio);
+
+/** A frame of an NGB file (shadows): 16 byte head, run length (AB CD EF 01) or raw (AB CD F0 01) */
+struct Ngb {
+	int _x0 = 0;
+	int _y0 = 0;
+	int _x1 = 0;
+	int _y1 = 0;
+	byte _key = 0;
+	bool _keyed = false;
+	bool _raw = false;
+	Common::Array<byte> _data;
+
+	bool load(const byte *file, uint size);
+	/** ngiGetNgbWidth, ngiGetNgbHeight */
+	int width() const { return _x1 - _x0 + 1; }
+	int height() const { return _y1 - _y0 + 1; }
+	/** ngiSetNgbOrigin, ngiShiftNgbOrigin */
+	void setOrigin(int x, int y);
+	void shiftOrigin(int dx, int dy);
+};
+
+/** vrtPutNgb and vrtPutNgbWithShadow (a table: the colour 1 shades the screen); returns the area */
+Common::Rect vrtPutNgb8(Graphics::ManagedSurface &surface, const Ngb &ngb, const byte *shadowTable);
+/** vrtRectangle, 8 bit: the colour through the shade table, inclusive corners; returns the area */
+Common::Rect vrtRectangle8(Graphics::ManagedSurface &surface, int color, int x1, int y1, int x2, int y2, const byte *table);
+/** vrtTextOut: the glyphs are DIBs of the font at the offsets, x advances by the character width */
+Common::Rect vrtTextOut8(Graphics::ManagedSurface &surface, const Dib16 &font, const uint32 *offsets, const byte *advances, const byte *text, int length, int x, int y);
+
 } // End of namespace NGI
 
 #endif
