@@ -32,6 +32,7 @@
 #include "ngi/aw/pilot7/module.h"
 #include "ngi/adv/popovich/module.h"
 #include "ngi/adv/dobrynya/module.h"
+#include "ngi/luntik/luntik1/module.h"
 #include "ngi/aw/lostpilots/module.h"
 
 namespace NGI {
@@ -121,6 +122,9 @@ GameModule *createGameModule(NGIEngine *vm) {
 
 	case GID_DOBRYNYA:
 		return Dobrynya::createModule(vm);
+
+	case GID_LUNTIK:
+		return Luntik::Luntik1::createModule(vm);
 
 	default:
 		return Fullpipe::createModule(vm);

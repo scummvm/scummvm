@@ -395,6 +395,15 @@ MODULE_OBJS = \
 	debugger/physicstest.o \
 	debugger/testmode.o \
 	debugger/xmlcheck.o \
+	luntik/dialogs.o \
+	luntik/framework.o \
+	luntik/game.o \
+	luntik/module.o \
+	luntik/settings.o \
+	luntik/luntik1/hubs.o \
+	luntik/luntik1/intro.o \
+	luntik/luntik1/module.o \
+	luntik/luntik1/scenes_stub.o \
 	physics/box2d/Collision/b2BroadPhase.o \
 	physics/box2d/Collision/b2CollideCircle.o \
 	physics/box2d/Collision/b2CollideEdge.o \
