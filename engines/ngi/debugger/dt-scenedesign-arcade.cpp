@@ -19,7 +19,7 @@
  *
  */
 
-// The provider of the arcade scenes (CScene of lostpilots): objects with a
+// The provider of the arcade scenes (CScene of lostpilots and vladimir): objects with a
 // region, ODE bodies
 
 #include "graphics/managed_surface.h"
@@ -30,6 +30,7 @@
 #include "ngi/aw/lostpilots/classes.h"
 #include "ngi/aw/lostpilots/framework.h"
 #include "ngi/aw/lostpilots/physics.h"
+#include "ngi/aw/vladimir/framework.h"
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/debugger/dt-scenedesign-data.h"
 
@@ -282,6 +283,12 @@ bool sceneFamilyArcadeCollect(SceneDesign &design) {
 	design._notes.push_back(Common::String::format("scene class %s, repository %d, hero id %d", className(scene).c_str(), scene->_idRepo, scene->_heroId));
 	design._notes.push_back(Common::String::format("children %u, visible %u, physical %u, grid %d x %d cells of %d x %d", scene->_children.size(), scene->_visible.size(),
 		scene->_physObjects.size(), scene->_gridColumns, scene->_gridRows, scene->_cellWidth, scene->_cellHeight));
+
+	Vladimir::CVladimirScene *level = dynamic_cast<Vladimir::CVladimirScene *>(scene);
+
+	if (level)
+		design._notes.push_back(Common::String::format("vladimir level: visible x %d, ground y %d, enemies left %d, attack descriptions %u", level->_topLeftX, level->_topLeftY,
+			level->_enemiesLeft, level->_data.size()));
 
 	return true;
 }
