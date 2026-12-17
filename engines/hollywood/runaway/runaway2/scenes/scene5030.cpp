@@ -229,7 +229,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.approach(866, 541, 0);
 			vm.animate(12, 0, 11);
 			vm.animate(12, 12, 112, true);
-			vm.say(23, 6);
+			vm.say(23, vm.restoredContentEnabled() ? 6 + vm.randomVariant(2) : 6);
 			vm.changeFlag(kCleanDog);
 			vm.showItem(kDemonDog, 3);
 			vm.say(23, 2);

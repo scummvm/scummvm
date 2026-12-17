@@ -196,6 +196,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			if (vm.flag(kLockedIn) == 2) {
 				vm.say(13, 1);
 				openHatches(vm);
+			} else if (action == 313 && vm.restoredContentEnabled() && !vm.randomVariant(3)) {
+				vm.say(13, 2);
 			} else if (vm.randomVariant(2)) {
 				vm.say(13);
 			} else {

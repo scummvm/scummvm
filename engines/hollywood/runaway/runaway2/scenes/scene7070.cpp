@@ -40,7 +40,6 @@ const Hotspot kHotspots[] = {
 const ItemAction kItems[] = {
 	{kWhip, 7, 318, nullptr},
 	{kWhip, 8, 318, nullptr},
-	{kStenchazol, 5, 1, "RETURN SNAKE REPELLENT TO THE POOR WRETCH"},
 	{kStenchazol, 8, 319, "RETURN SNAKE REPELLENT TO THE POOR WRETCH"},
 	{kAdelina, 3, 320, nullptr},
 	{kStrongBag, 3, 317, nullptr},
@@ -97,6 +96,7 @@ void catchSpider(RunawayEngine &vm) {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
+	case 26: vm.sayGlobal(21, vm.randomVariant(2)); break;
 	case 301:
 		vm.say(1, vm.flag(kRaisedCatwalk));
 		break;

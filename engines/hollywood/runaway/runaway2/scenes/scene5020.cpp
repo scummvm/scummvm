@@ -174,7 +174,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	}
 	case 313:
-		vm.say(13, vm.flag(kSeedPile) == 3 ? 2 : vm.flag(kSeedPile) == 1);
+		if (vm.flag(kSeedPile) == 2)
+			vm.say(13, 2);
+		else
+			vm.say(13, vm.flag(kSeedPile) ? vm.randomVariant(2) : 0);
 		break;
 	case 314:
 		if (vm.flag(kSeedPile) == 0 || vm.flag(kSeedPile) == 2) {

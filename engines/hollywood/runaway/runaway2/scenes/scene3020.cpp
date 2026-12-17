@@ -51,7 +51,8 @@ const Hotspot kHotspots[] = {
 };
 
 const Response kResponses[] = {
-	{322, 22}, {326, 26}, {329, 29}, {330, 30}, {331, 31}, {333, 33}
+	// Both fragments of the billboard refusal (327) are in take 0. Take 1 is missing.
+	{322, 22}, {326, 26}, {327, 27}, {329, 29}, {330, 30}, {331, 31}, {333, 33}
 };
 
 const Topic kTopics[] = {

@@ -181,11 +181,12 @@ enum AolaniDialogue {
 };
 
 uint parrotRemark(RunawayEngine &vm, bool ambient) {
-	// Brian's replies require an insult. The first four are general chatter.
-	static const byte remarks[] = {0, 1, 2, 3, 13, 14, 17, 18, 16};
-	const uint first = ambient && vm.restoredContentEnabled() ? 0 : 4;
-	const uint end = vm.flag(kAolaniDialogue) & kHeardCheapskate ? 8 : 9;
-	return remarks[first + vm.randomVariant(end - first)];
+	// Brian's replies require an insult. Aolani can also imitate customers when idle.
+	static const byte insults[] = {13, 14, 17, 18, 16};
+	static const byte chatter[] = {0, 1, 2, 3, 4, 5, 6, 8, 10};
+	const uint count = ARRAYSIZE(insults) - ((vm.flag(kAolaniDialogue) & kHeardCheapskate) ? 1 : 0);
+	const uint choice = vm.randomVariant(count + (ambient && vm.restoredContentEnabled() ? ARRAYSIZE(chatter) : 0));
+	return choice < count ? insults[choice] : chatter[choice - count];
 }
 
 bool performAction(RunawayEngine &vm, uint action) {

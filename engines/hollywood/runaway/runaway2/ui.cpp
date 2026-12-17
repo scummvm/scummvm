@@ -185,16 +185,18 @@ const char *RunawayEngine::combinationCaption(Item first, Item second) const {
 			return "OPEN BOTTLE OF STENCHAZOL USING PROBES";
 		break;
 	case 4:
-		if (_demo)
-			break;
 		if (a == kClaw && b == kStick)
 			return "PUT BEAR CLAW ON THE HOCKEY STICK";
 		if (first == kChainsaw)
 			return "CUT @ WITH THE CHAINSAW";
-		if (first == kKnife)
-			return second == kChainsaw ? "OPEN CHAINSAW WITH THE KNIFE" : "CUT @ WITH THE KNIFE";
-		if (first == kGasTank && second == kChainsaw && flag(kFuelMix))
-			return "FILL THE CHAINSAW GAS TANK";
+		if (first == kKnife && second != kChainsaw)
+			return "CUT @ WITH THE KNIFE";
+		if (!_demo && second == kChainsaw) {
+			if (first == kKnife)
+				return "OPEN CHAINSAW WITH THE KNIFE";
+			if (first == kGasTank && flag(kFuelMix))
+				return "FILL THE CHAINSAW GAS TANK";
+		}
 		break;
 	case 5:
 		if (a == kTies && b == kTubes) {

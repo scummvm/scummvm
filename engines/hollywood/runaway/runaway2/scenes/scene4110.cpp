@@ -281,8 +281,16 @@ void RunawayEngine::hearBanging() {
 		return;
 
 	setFlag(kHeardBanging);
-	effect(120);
+	if (!_restoredContent)
+		effect(120);
 	approach(343, 300, 6);
+	if (_restoredContent) {
+		// The unfinished question about TV signals is in the wheelhouse speech bank.
+		_commands.push({kSay, 40960000});
+		_commands.push({kReply, 40960010, 35});
+		_commands.push({kSay, 40960020});
+		effect(120);
+	}
 	say(60);
 	reply(60, 1);
 	reply(60, 2);

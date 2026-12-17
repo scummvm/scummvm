@@ -203,7 +203,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		startTruck(vm);
 		break;
 	case 307:
-		vm.say(7, vm.flag(kMetWazowski) ? 1 + vm.flag(kWazowskiAway) : 0);
+		if (vm.isDemo() && vm.flag(kMetWazowski) && vm.flag(kWazowskiAway))
+			vm.say(50);
+		else
+			vm.say(7, vm.flag(kMetWazowski) ? 1 + vm.flag(kWazowskiAway) : 0);
 		break;
 	case 308:
 		if (!vm.flag(kMetWazowski))
@@ -436,14 +439,16 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kSawBleach);
 		break;
 	case 354:
-		if (!vm.flag(kSawBleach))
-			vm.say(53);
+		if (!vm.flag(kSawBleach)) {
+			vm.approach(579, 533, 1);
+			performAction(vm, 353);
+			vm.delay(800);
+		}
+		vm.say(54);
 		vm.approach(579, 533, 1);
 		vm.reach(6, 3);
 		vm.changeFlag(kTookBleach);
-		vm.showItem(kBleach);
-		vm.say(54);
-		vm.hideItem();
+		vm.receive(kBleach, 54, 1);
 		break;
 	default:
 		return false;

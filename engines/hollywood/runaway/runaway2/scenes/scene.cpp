@@ -966,12 +966,16 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 
 	// The original supplies specific captions even for combinations assigned the generic refusal.
 	const auto restoredAction = [this](uint action) { return _restoredContent ? action : 1u; };
-	if (_room->id == kHighway) {
+	if (_room->id == kJungle && id == 8 && _selected == kLicense) {
+		return {restoredAction(29), nullptr};
+	} else if (_room->id == kHighway) {
 		if (id == 3 || id == 4) {
 			if (id == 3 && _selected == kLittleDemon)
 				return {restoredAction(332), nullptr};
 			if (_selected >= kMetalDetector && _selected <= kTurtleShell && _selected != kAolani)
 				return {restoredAction(id == 3 ? 328 : 323), "THROW # AT @"};
+		} else if (id == 5 && _selected == kChalk) {
+			return {restoredAction(327), nullptr};
 		} else if (id == 10) {
 			switch (_selected) {
 			case kMetalDetector: return {restoredAction(330), nullptr};
@@ -993,6 +997,8 @@ RunawayEngine::Combination RunawayEngine::itemAction(byte id) const {
 			return {restoredAction(318), nullptr};
 		if (_selected == kToolBox)
 			return {restoredAction(319), "FIX CIRCUIT-BREAKER PANEL"};
+	} else if (_room->id == kStatueMouth && id == 5 && _selected == kStenchazol) {
+		return {restoredAction(26), "RETURN SNAKE REPELLENT TO THE POOR WRETCH"};
 	} else if (_room->id == kOffice && id == 7 && flag(kSawCabinet) && (_selected == kLetterOpener || _selected == kPaperweight)) {
 		return {restoredAction(326), nullptr};
 	} else if (_room->id == kTank && id == 1 && _selected == kTrident && flag(kTestedDoor) && !flag(kUpperWalkway)) {

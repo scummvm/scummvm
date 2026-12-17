@@ -129,6 +129,7 @@ void shootBag(RunawayEngine &vm) {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
+	case 29: vm.sayGlobal(vm.randomVariant(5) ? 23 : 14); break;
 	case 301:
 		vm.animate(9, 0, 23);
 		vm.goTo(1101);

@@ -57,7 +57,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{303, 52}, {320, 20}, {323, 23}, {330, 27},
+	{320, 20}, {323, 23}, {330, 27},
 };
 
 const Topic kTopics[] = {
@@ -144,8 +144,9 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 303:
 		if (vm.isDemo())
-			return false;
-		vm.say(3);
+			vm.say(52, vm.flag(kKnowsBearScent));
+		else
+			vm.say(3);
 		break;
 	case 304:
 		if (!vm.isDemo()) {
@@ -251,7 +252,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(17, vm.flag(kSwitchedBottles) ? 2 + vm.flag(kWazowskiAway) : vm.flag(kKnowsBearScent));
 		break;
 	case 318:
-		vm.say(18, vm.flag(kSwitchedBottles) ? 1 + vm.flag(kWazowskiAway) : 0);
+		if (vm.flag(kSwitchedBottles))
+			vm.say(18, 1 + vm.flag(kWazowskiAway));
+		else if (vm.restoredContentEnabled() && vm.flag(kKnowsBearScent) && vm.randomVariant(2))
+			vm.say(54);
+		else
+			vm.say(18);
 		break;
 	case 319:
 		vm.say(19, vm.flag(kKnowsBearScent) ? vm.randomVariant(2) : 0);

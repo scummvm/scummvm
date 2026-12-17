@@ -69,7 +69,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{304, 4}, {305, 5}, {311, 11}, {313, 13}, {321, 22}, {322, 23},
+	{304, 4}, {305, 5}, {311, 11}, {321, 22}, {322, 23},
 	{325, 26}, {326, 27}, {328, 29}, {329, 75}, {330, 31}, {331, 32},
 	{332, 33}, {334, 35}, {341, 40}, {344, 43}, {346, 45}, {347, 46}, {348, 47},
 };
@@ -171,9 +171,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.hideItem();
 		break;
 	case 313:
-		if (vm.isDemo())
-			return false;
-		vm.say(13, (vm.flag(kJoshuaTalks) ? 2 : 0) + vm.randomVariant(2));
+		if (vm.isDemo()) {
+			const bool metWazowski = vm.flag(kMetWazowski);
+			const uint roll = vm.randomVariant(100);
+			if (roll < (metWazowski ? 33u : 50u))
+				vm.say(13);
+			else
+				vm.say(61, metWazowski && roll >= 66);
+		} else {
+			const bool askedForSushi = vm.flag(kJoshuaTalks);
+			const bool needsSalmon = vm.flag(kAskedSushiRecipe) && !vm.flag(kCaughtSalmon) && !vm.flag(kDeliveredSalmon);
+			const bool extra = vm.restoredContentEnabled() && (!askedForSushi || needsSalmon);
+			const uint variant = vm.randomVariant(extra ? 3 : 2);
+			if (variant == 2)
+				vm.say(61, askedForSushi);
+			else
+				vm.say(13, (askedForSushi ? 2 : 0) + variant);
+		}
 		break;
 	case 314: {
 		if (!vm.isDemo()) {
@@ -224,7 +238,14 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 324:
 		vm.say(25);
 		vm.approach(vm.position().x, vm.position().y, 4);
-		vm.say(25, 1);
+		if (vm.isDemo())
+			vm.say(76);
+		else if (vm.restoredContentEnabled() && vm.flag(kAteSushi))
+			vm.say(63);
+		else if (vm.restoredContentEnabled() && vm.randomVariant(2))
+			vm.say(vm.randomVariant(2) ? 63 : 76);
+		else
+			vm.say(25, 1);
 		break;
 	case 327:
 		if (vm.position() != Common::Point(520, 450)) {
