@@ -448,87 +448,87 @@ Object *World::createObject(Level &level, const ObjectRecord &record, Room &room
 	const int16 sort = room.sortOffset();
 	const Common::Array<AnimPlayer> &levelPlayers = level.levelPlayers();
 	switch (record.kind) {
-		case kKindGroup: {
-			ObjectGroup *object = new ObjectGroup();
-			object->init(record, sort, levelPlayers);
-			return object;
-		}
-		case kKindCharacter: {
-			StoryCharacter *object = new StoryCharacter();
-			object->init(record.dataByte(5), record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindExitDoor: {
-			ExitDoor *object = new ExitDoor();
-			object->init(record.dataByte(1), record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindInteractive: {
-			InteractiveObject *object = new InteractiveObject();
-			object->init(record, sort, levelPlayers, loadTime, *this, 0);
-			return object;
-		}
-		case kKindProp12:
-		case kKindProp17:
-		case kKindProp20: {
-			const uint sub = record.dataByte(1);
-			if (sub >= (record.kind == kKindProp12 ? 12u : record.kind == kKindProp17 ? 17u : 31u) || (record.kind == kKindProp20 && sub == 17)) {
-				debugC(kDebugLoad, "object '%s' of kind %u has no subtype %u, skipped", record.name, record.kind, sub);
-				return nullptr;
-			}
-			StoryProp *object = new StoryProp();
-			object->init(record.kind, sub, record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindActionStrip: {
-			ActionStrip *object = new ActionStrip();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindInventoryItem: {
-			InventoryItem *object = new InventoryItem();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		// kind 14 is unused
-		case kKindClickCatcher: {
-			ClickCatcher *object = new ClickCatcher();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindWanderingSprite: {
-			WanderingSprite *object = new WanderingSprite();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		// kind 18 is unused
-		case kKindMapPlace: {
-			MapPlace *object = new MapPlace();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindBoardColumn: {
-			BoardColumn *object = new BoardColumn();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindMenuButton: {
-			MenuButton *object = new MenuButton();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindSlotLabel: {
-			SlotLabel *object = new SlotLabel();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		case kKindNote: {
-			NoteObject *object = new NoteObject();
-			object->init(record, sort, levelPlayers, loadTime, *this);
-			return object;
-		}
-		default:
+	case kKindGroup: {
+		ObjectGroup *object = new ObjectGroup();
+		object->init(record, sort, levelPlayers);
+		return object;
+	}
+	case kKindCharacter: {
+		StoryCharacter *object = new StoryCharacter();
+		object->init(record.dataByte(5), record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindExitDoor: {
+		ExitDoor *object = new ExitDoor();
+		object->init(record.dataByte(1), record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindInteractive: {
+		InteractiveObject *object = new InteractiveObject();
+		object->init(record, sort, levelPlayers, loadTime, *this, 0);
+		return object;
+	}
+	case kKindProp12:
+	case kKindProp17:
+	case kKindProp20: {
+		const uint sub = record.dataByte(1);
+		if (sub >= (record.kind == kKindProp12 ? 12u : record.kind == kKindProp17 ? 17u : 31u) || (record.kind == kKindProp20 && sub == 17)) {
+			debugC(kDebugLoad, "object '%s' of kind %u has no subtype %u, skipped", record.name, record.kind, sub);
 			return nullptr;
+		}
+		StoryProp *object = new StoryProp();
+		object->init(record.kind, sub, record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindActionStrip: {
+		ActionStrip *object = new ActionStrip();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindInventoryItem: {
+		InventoryItem *object = new InventoryItem();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	// kind 14 is unused
+	case kKindClickCatcher: {
+		ClickCatcher *object = new ClickCatcher();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindWanderingSprite: {
+		WanderingSprite *object = new WanderingSprite();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	// kind 18 is unused
+	case kKindMapPlace: {
+		MapPlace *object = new MapPlace();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindBoardColumn: {
+		BoardColumn *object = new BoardColumn();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindMenuButton: {
+		MenuButton *object = new MenuButton();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindSlotLabel: {
+		SlotLabel *object = new SlotLabel();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	case kKindNote: {
+		NoteObject *object = new NoteObject();
+		object->init(record, sort, levelPlayers, loadTime, *this);
+		return object;
+	}
+	default:
+		return nullptr;
 	}
 }
 
