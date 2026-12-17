@@ -69,6 +69,20 @@ ScriptRect &checkRect(lua_State *L, int index) {
 	return *(ScriptRect *)checkUserData(L, index, kRectType);
 }
 
+// A whole number argument. The games' Lua rounds a fraction to the nearest whole
+// number, with halves going to the even one, while ScummVM's Lua drops it on most
+// platforms. Nancy23's nonogram (scene 3248) spaces its tiles 29.7 pixels apart,
+// which has to become 30.
+static int32 checkRoundedInt(lua_State *L, int index) {
+	const double value = luaL_checknumber(L, index);
+	double rounded = floor(value + 0.5);
+	if (rounded - value == 0.5 && ((int64)rounded & 1)) {
+		rounded -= 1.0;
+	}
+
+	return (int32)rounded;
+}
+
 // The functions that take a place accept either a point or two numbers
 static Common::Point32 checkPointArguments(lua_State *L, int index) {
 	Common::Point32 point;
@@ -78,8 +92,8 @@ static Common::Point32 checkPointArguments(lua_State *L, int index) {
 			luaL_argerror(L, index, "Single parameter must be a Point or a table with x and y fields");
 		}
 	} else {
-		point.x = luaL_checkint(L, index);
-		point.y = luaL_checkint(L, index + 1);
+		point.x = checkRoundedInt(L, index);
+		point.y = checkRoundedInt(L, index + 1);
 	}
 
 	return point;
@@ -128,10 +142,10 @@ static int rectNewLTRB(lua_State *L) {
 		rect.right = (int32)roundCoordinate(rightBottom.x);
 		rect.bottom = (int32)roundCoordinate(rightBottom.y);
 	} else {
-		rect.left = luaL_checkint(L, 2);
-		rect.top = luaL_checkint(L, 3);
-		rect.right = luaL_checkint(L, 4);
-		rect.bottom = luaL_checkint(L, 5);
+		rect.left = checkRoundedInt(L, 2);
+		rect.top = checkRoundedInt(L, 3);
+		rect.right = checkRoundedInt(L, 4);
+		rect.bottom = checkRoundedInt(L, 5);
 	}
 
 	pushRect(L, rect);
@@ -161,10 +175,10 @@ static int rectNewLTWH(lua_State *L) {
 		rect.right = (int32)roundCoordinate(leftTop.x + size.x);
 		rect.bottom = (int32)roundCoordinate(leftTop.y + size.y);
 	} else {
-		rect.left = luaL_checkint(L, 2);
-		rect.top = luaL_checkint(L, 3);
-		rect.right = rect.left + luaL_checkint(L, 4);
-		rect.bottom = rect.top + luaL_checkint(L, 5);
+		rect.left = checkRoundedInt(L, 2);
+		rect.top = checkRoundedInt(L, 3);
+		rect.right = rect.left + checkRoundedInt(L, 4);
+		rect.bottom = rect.top + checkRoundedInt(L, 5);
 	}
 
 	pushRect(L, rect);
@@ -224,17 +238,17 @@ static int rectNewIndex(lua_State *L) {
 	Common::String key = luaL_checkstring(L, 2);
 
 	if (key == "left") {
-		rect.left = luaL_checkint(L, 3);
+		rect.left = checkRoundedInt(L, 3);
 	} else if (key == "right") {
-		rect.right = luaL_checkint(L, 3);
+		rect.right = checkRoundedInt(L, 3);
 	} else if (key == "top") {
-		rect.top = luaL_checkint(L, 3);
+		rect.top = checkRoundedInt(L, 3);
 	} else if (key == "bottom") {
-		rect.bottom = luaL_checkint(L, 3);
+		rect.bottom = checkRoundedInt(L, 3);
 	} else if (key == "width") {
-		rect.right = rect.left + luaL_checkint(L, 3);
+		rect.right = rect.left + checkRoundedInt(L, 3);
 	} else if (key == "height") {
-		rect.bottom = rect.top + luaL_checkint(L, 3);
+		rect.bottom = rect.top + checkRoundedInt(L, 3);
 	} else {
 		return luaL_error(L, "Object %s does not have field '%s'", kRectType, key.c_str());
 	}
@@ -303,7 +317,7 @@ static int rectCenteredOn(lua_State *L) {
 // rect:Expand(amount) grows the rectangle by as much on every side
 static int rectExpand(lua_State *L) {
 	ScriptRect rect = checkRect(L, 1);
-	const int32 amount = luaL_checkint(L, 2);
+	const int32 amount = checkRoundedInt(L, 2);
 	pushRect(L, ScriptRect(rect.left - amount, rect.top - amount, rect.right + amount, rect.bottom + amount));
 	return 1;
 }
@@ -450,7 +464,7 @@ static bool hasFractionalPoints() {
 }
 
 static double checkCoordinate(lua_State *L, int index) {
-	return hasFractionalPoints() ? luaL_checknumber(L, index) : luaL_checkint(L, index);
+	return hasFractionalPoints() ? luaL_checknumber(L, index) : checkRoundedInt(L, index);
 }
 
 static void pushPointValue(lua_State *L, const PointValue &point) {
