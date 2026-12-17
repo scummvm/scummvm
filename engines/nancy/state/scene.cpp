@@ -2673,6 +2673,9 @@ void Scene::run() {
 		UI::NDUI::Manager::Request request = _ndui->takeRequest();
 		switch (request.type) {
 		case UI::NDUI::Manager::kRequestNewGame:
+			// A new game stops every sound, like loading one does. Nancy22's credits
+			// start one when clicked, while their music plays.
+			g_nancy->_sound->stopAllSounds();
 			setDestroyOnExit();
 			g_nancy->setState(NancyState::kScene);
 			return;
