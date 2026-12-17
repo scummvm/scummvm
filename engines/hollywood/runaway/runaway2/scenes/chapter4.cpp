@@ -393,7 +393,7 @@ void RunawayEngine::combineChapterFour(Item first, Item second) {
 
 void RunawayEngine::beginChapterFourDialogue(uint variant) {
 	if (_room->id == kShelter) {
-		if (_demo) {
+		if (variant) {
 			enableQuestion(60, variant == 2);
 			enableQuestion(61, variant >= 3 && variant <= 5);
 			enableQuestion(62, variant == 2);
@@ -402,8 +402,16 @@ void RunawayEngine::beginChapterFourDialogue(uint variant) {
 			enableQuestion(65, variant == 3);
 			enableQuestion(66, variant == 4);
 			enableQuestion(67, variant == 5);
+			enableQuestion(25, flag(kMetJoshua) == 2 && randomVariant(2));
+			setAnswer(68, variant == 2 ? 68 : variant == 3 ? 69 : 70);
+			setFlag(kMetJoshua, 2);
 			return;
 		}
+		// Offer the demo conversation just before the regular farewell.
+		if (!flag(kMetJoshua))
+			setFlag(kMetJoshua);
+		else if (_restoredContent)
+			_topics.insert_at(5, Topic{0, 6, 0, 1, 255, true, true});
 		enableQuestion(13, flag(kMetWazowski) && !flag(kJoshuaTalks));
 		enableQuestion(14, flag(kJoshuaTalks));
 		enableQuestion(17, flag(kJoshuaTalks) == 2);
@@ -449,6 +457,32 @@ void RunawayEngine::beginChapterFourDialogue(uint variant) {
 	}
 }
 
+byte RunawayEngine::chapterFourAnswer(const Topic &topic) {
+	// Each bit records whether Brian has already heard the full answer.
+	static const struct {
+		SceneId room;
+		byte question, answer;
+	} alternatives[] = {
+		{kShelter, 1, 2}, {kShelter, 3, 4}, {kShelter, 8, 9}, {kShelter, 11, 12},
+		{kLookout, 23, 73}, {kLookout, 40, 74}
+	};
+	for (uint i = 0; i < ARRAYSIZE(alternatives); ++i) {
+		if (_room->id != alternatives[i].room || topic.question != alternatives[i].question)
+			continue;
+		if (_demo)
+			return alternatives[i].answer;
+		if (_room->id == kLookout && !_restoredContent)
+			break;
+		const byte mask = 1 << i;
+		const bool asked = flag(kChapterFourReplies) & mask;
+		setFlag(kChapterFourReplies, flag(kChapterFourReplies) | mask);
+		if (asked && randomVariant(4))
+			return alternatives[i].answer;
+		break;
+	}
+	return topic.answer;
+}
+
 void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
 	if (_room->id == kLookout) {
 		talkToWazowski(topic);
@@ -462,20 +496,12 @@ void RunawayEngine::chooseChapterFourTopic(const Topic &topic) {
 		say(!_page && !topic.slot ? 2 : 80, topic.question);
 		if (topic.question != 7)
 			reply(!_page ? 3 : 90, topic.answer);
+	} else if (topic.answer == 255) {
+		askJoshuaHowHeFeels();
+		return;
 	} else {
 		say(80, topic.question);
-		uint answer = topic.answer;
-		// Joshua can give a different reply to four questions on later visits.
-		static const byte questions[] = {1, 3, 8, 11};
-		for (uint i = 0; i < ARRAYSIZE(questions); ++i) {
-			if (topic.question == questions[i]) {
-				if ((flag(kJoshuaReplies) & (1 << i)) && randomVariant(4))
-					++answer;
-				setFlag(kJoshuaReplies, flag(kJoshuaReplies) | (1 << i));
-				break;
-			}
-		}
-		reply(90, answer);
+		reply(90, chapterFourAnswer(topic));
 		switch (topic.question) {
 		case 14:
 			say(80, 15);

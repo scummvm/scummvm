@@ -155,12 +155,18 @@ void RunawayEngine::talkAtCove(const Topic &topic) {
 		break;
 	}
 	if (topic.next == 255) {
-		changeFlag(kCoveVisits, flag(kCoveVisits) ? 3 : 1);
-		goTo(7062);
+		leaveCove(false);
 	} else {
 		_page = topic.next;
 		converse(255);
 	}
+}
+
+void RunawayEngine::leaveCove(bool cancelled) {
+	if (cancelled)
+		animate(7, 104, 109);
+	changeFlag(kCoveVisits, flag(kCoveVisits) ? 3 : 1);
+	goTo(7062);
 }
 
 void RunawayEngine::advanceCove() {

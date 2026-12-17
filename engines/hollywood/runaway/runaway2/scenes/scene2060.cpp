@@ -189,22 +189,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 				vm.say(13, (askedForSushi ? 2 : 0) + variant);
 		}
 		break;
-	case 314: {
-		if (!vm.isDemo()) {
-			vm.say(15, vm.flag(kMetJoshua));
+	case 314:
+		if (vm.isDemo()) {
+			vm.askJoshuaHowHeFeels();
+		} else {
+			vm.say(15, vm.flag(kMetJoshua) != 0);
 			vm.approach(560, 463, 1);
-			vm.setFlag(kMetJoshua);
 			vm.converse();
-			break;
 		}
-		const uint variant = vm.flag(kMetJoshua) ? 2 + vm.randomVariant(4) : 2;
-		vm.say(62, 0);
-		vm.say(62, 1);
-		vm.reply(62, variant);
-		vm.setFlag(kMetJoshua);
-		vm.converse(variant);
 		break;
-	}
 	case 316:
 		vm.say(17);
 		vm.say(17, 1 + vm.randomVariant(2));
@@ -336,6 +329,17 @@ const Room kDemoShelter = {
 	kHotspots, ARRAYSIZE(kHotspots), kItems, ARRAYSIZE(kItems), kResponses, ARRAYSIZE(kResponses),
 	kDemoTopics, ARRAYSIZE(kDemoTopics), performAction
 };
+
+void RunawayEngine::askJoshuaHowHeFeels() {
+	// Meeting Joshua in the regular conversation only sets kMetJoshua to 1.
+	const bool repeat = flag(kMetJoshua) == 2;
+	const uint variant = repeat ? 2 + randomVariant(4) : 2;
+	if (!repeat)
+		say(62);
+	say(62, 1);
+	reply(62, variant);
+	converse(variant);
+}
 
 void RunawayEngine::advanceJoshua() {
 	if (_entry == 2062) {

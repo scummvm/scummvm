@@ -347,10 +347,7 @@ void RunawayEngine::talkToWazowski(const Topic &topic) {
 		sendWazowskiFishing();
 		return;
 	}
-	if (_demo && (topic.question == 23 || topic.question == 40))
-		reply(90, topic.question == 23 ? 73 : 74);
-	else
-		reply(90, topic.answer);
+	reply(90, chapterFourAnswer(topic));
 	if (!_demo) {
 		switch (topic.question) {
 		case 2: setFlag(kAskedBears); break;

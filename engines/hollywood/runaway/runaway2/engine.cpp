@@ -188,14 +188,9 @@ Common::Error RunawayEngine::run() {
 					else if ((_inventory || _selected) && !_shownItem) {
 						_inventory = false;
 						_selected = 0;
-					} else if (_dialogue && _room->id == kSimonsHouse) {
-						_dialogue = false;
-						say(80, 7);
-						reply(90);
-						finishDoorbell();
-					} else if (_dialogue && (chapterFive() || chapterSix())) {
+					} else if (_dialogue) {
 						cancelDialogue();
-					} else if (!_dialogue) {
+					} else {
 						_menuRequested = true;
 					}
 					break;

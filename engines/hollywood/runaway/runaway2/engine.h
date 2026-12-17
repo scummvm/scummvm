@@ -112,6 +112,7 @@ public:
 	void delay(uint ms) { _commands.push({kDelay, ms}); }
 	Common::Point position() const { return _position; }
 	void changeFlag(Flag id, byte value = 1);
+	void askJoshuaHowHeFeels();
 	void sendWazowskiFishing();
 	void setRoomTimer(uint32 duration) { _roomTimer = duration; }
 	void goTo(uint entry);
@@ -243,6 +244,7 @@ private:
 	void talkToOConnor(const Topic &topic);
 	void chooseDestination(const Topic &topic);
 	void talkAtCove(const Topic &topic);
+	void leaveCove(bool cancelled);
 	void inspectChapterThree(Item item);
 	void combineChapterThree(Item first, Item second);
 	byte chapterThreeHotspot(byte id) const;
@@ -307,6 +309,7 @@ private:
 	void drawTruck(uint animation);
 	void beginChapterFourDialogue(uint variant);
 	void talkToWazowski(const Topic &topic);
+	byte chapterFourAnswer(const Topic &topic);
 	void chooseChapterFourTopic(const Topic &topic);
 	void talkToArchibald(const Topic &topic);
 	void checkSushiIngredients();
@@ -340,7 +343,7 @@ private:
 	void inspectChapterFive(Item item);
 	void combineChapterFive(Item first, Item second);
 	void beginYachtDialogue();
-	void chooseYachtTopic(const Topic &topic, bool cancelled = false);
+	void chooseYachtTopic(const Topic &topic, bool cancelled);
 	bool playYachtMovie(uint number);
 	void enterSeaLock(uint entry);
 	void advanceSeaLock();
@@ -455,6 +458,7 @@ private:
 	void setAnswer(uint question, byte answer, int nextPage = -1);
 	void beginDialogue(uint variant);
 	void chooseTopic(uint index);
+	void runTopic(const Topic &topic, bool cancelled);
 	void cancelDialogue();
 	void listTopics();
 	uint itemFrame(byte id) const;

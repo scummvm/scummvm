@@ -157,7 +157,7 @@ enum Flag {
 
 	// Additional chapter 4 interactions
 	kLookedShelterDoor, kLookedShelter, kTriedBottleOnSaw, kTriedBottleOnFueledSaw,
-	kTriedBleachOnSaw, kTriedKnifeOnSaw, kTriedPlugOnSaw, kJoshuaReplies,
+	kTriedBleachOnSaw, kTriedKnifeOnSaw, kTriedPlugOnSaw, kChapterFourReplies,
 
 	// Additional chapter 5 interactions
 	kTriedPainting, kSawBelt, kSawDeanAtWork, kTearSign, kTankVerb, kDrainedTankVerb, kDetectorVerb,

@@ -315,15 +315,17 @@ void RunawayEngine::beginPirateDialogue() {
 			enableQuestion(!prompts ? 2 : prompts == 2 && randomVariant(2) ? 3 : 4);
 		}
 		break;
-	case kPassage:
+	case kPassage: {
+		const uint count = _restoredContent && has(kPaperweight) ? 9 : 8;
 		for (int n = 0; n < 5; ) {
-			const uint i = randomVariant(8);
+			const uint i = randomVariant(count);
 			if (!_topics[i].available) {
 				_topics[i].available = true;
 				++n;
 			}
 		}
 		break;
+	}
 	case kOffice:
 		_crossedPirates = _crossingTime = 0;
 		// Only the introductory conversation starts with Brian choosing a pirate name.
@@ -363,6 +365,11 @@ void RunawayEngine::choosePirateTopic(const Topic &topic) {
 				reply(90, response);
 			else
 				reply(0, 7);
+			const uint retort = randomVariant(3);
+			if (retort < 2)
+				say(80, 10 + retort);
+			else
+				say(0, 8);
 		}
 		setFlag(kGuardReply, topic.slot != 9);
 		animate(9, 40, 55);
