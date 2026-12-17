@@ -73,6 +73,7 @@ NGIArchive::NGIArchive(const Common::Path &filename) : _ngiFile(new Common::File
 	for (uint i = 0; i < count; i++) {
 		memcpy(header.filename, &fat[i * 32], 12);
 		header.filename[12] = 0;
+		header.index = i;
 		header.flags = READ_LE_UINT32(&fat[i * 32 + 16]);
 		header.extVal = READ_LE_UINT32(&fat[i * 32 + 20]);
 		header.pos = READ_LE_UINT32(&fat[i * 32 + 24]);

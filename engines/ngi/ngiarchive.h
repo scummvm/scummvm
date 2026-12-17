@@ -37,6 +37,8 @@ struct NgiHeader {
 	int32 extVal;
 	int32 flags;
 	int32 size;
+	/** the place in the table of files (the .SCR of a movie names its members by it) */
+	int32 index;
 	char  filename[NGI_FILENAME_MAX];
 };
 
