@@ -167,7 +167,10 @@ bool performAction(RunawayEngine &vm, uint action) {
 		break;
 	case 321:
 		if (!vm.flag(kHeardAboutLeg)) {
-			vm.say(18, 1);
+			if (vm.restoredContentEnabled() && vm.randomVariant(2))
+				vm.say(21);
+			else
+				vm.say(18, 1);
 			break;
 		}
 		if (vm.flag(kDugTurtle)) {

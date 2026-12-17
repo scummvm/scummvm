@@ -186,6 +186,8 @@ void RunawayEngine::enterHighway(uint entry) {
 			say(0, 16);
 			say(0, 17);
 			receive(kLittleDemon, 0, 18);
+			if (_restoredContent)
+				say(0, 20);
 			changeFlag(kSawHighway);
 		}
 	}

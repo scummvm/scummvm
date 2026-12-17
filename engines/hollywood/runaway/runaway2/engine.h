@@ -71,6 +71,7 @@ public:
 	void tryYachtDoor(uint chunk, uint last);
 	void checkDive(Item acquired = kNoItem);
 	void checkPirateTests();
+	bool isHoundHumming() const { return !_npcTalking && _audio.humming(); }
 	void requestGrog();
 	void makeChalk();
 	byte breakers() const;

@@ -127,7 +127,7 @@ enum Flag {
 	kMetSaturn, kTookMarker, kAskedHelmet, kAskedSub, kDivePlan, kFirstMessage, kSecondMessage,
 	kSawMug, kAskedPad, kTookPad, kSawStatue, kTookTrident, kMagnetRequest, kTookMagnets, kSawDevice,
 	kMetRutger, kTookHelmet, kAskedBet, kRequestedHelmet,
-	kFirstReply, kSecondReply, kCalledNames, kTookBroom, kTookSand,
+	kFirstReply, kSecondReply, kCalledNames, kSawBroom, kTookBroom, kTookSand,
 	kSawFridge, kSawBong, kSawHelmet, kTriedHelmet, kDeckDoor, kReturnedFromTank,
 	kUsedLift, kOpenedHallDoor, kSawSuit, kSuitVerb, kSawPainting,
 	kMetCamilleOnYacht, kCamilleAway, kSawCase, kSawHose, kAskedPaper, kOfferedWine, kTookWine, kTankDoor, kHallDoor,

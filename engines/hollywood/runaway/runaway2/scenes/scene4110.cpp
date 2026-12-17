@@ -32,7 +32,7 @@ const Hotspot kHotspots[] = {
 	{nullptr, {}, {}, 0, 0, 0, 0, 0, 0, nullptr},
 	{"ROOM", {607, 287}, {820, 280}, 301, 302, 0, 3, 4, 4, "LEAVE DECK"},
 	{"RUTGER", {343, 300}, {230, 230}, 303, 304, 0, 1, 3, 3, nullptr},
-	{"BROOM", {129, 413}, {92, 392}, 305, 306, 1, 0, 1, 2, nullptr},
+	{"BROOM", {129, 413}, {92, 392}, 305, 306, 0, 0, 1, 2, nullptr},
 	{"GARDENING SUPPLIES", {418, 300}, {482, 260}, 307, 308, 1, 1, 1, 2, nullptr},
 	{"DECK", {806, 447}, {1030, 600}, 309, 310, 0, 1, 4, 4, nullptr},
 	{"REFRIGERATOR", {200, 350}, {110, 337}, 311, 312, 1, 1, 1, 2, "OPEN #"},
@@ -64,7 +64,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{305, 5}, {321, 21}, {323, 23}, {325, 25}, {334, 34}, {336, 36}, {338, 38}
+	{321, 21}, {323, 23}, {325, 25}, {334, 34}, {336, 36}, {338, 38}
 };
 
 const Topic kTopics[] = {
@@ -139,6 +139,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.reply(90, 7);
 			vm.converse();
 		}
+		break;
+	case 305:
+		if (!vm.flag(kSawBroom))
+			vm.approach(129, 413, 7);
+		vm.say(5, vm.restoredContentEnabled() && vm.flag(kSawBroom) ? vm.randomVariant(2) : 0);
+		vm.setFlag(kSawBroom);
 		break;
 	case 306:
 		vm.say(6);

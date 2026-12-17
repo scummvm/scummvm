@@ -62,7 +62,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{303, 3}, {305, 5}, {315, 15}, {316, 16}, {317, 17}, {318, 18},
+	{303, 3}, {305, 5}, {315, 15}, {316, 16}, {318, 18},
 	{319, 19}, {320, 20}, {324, 24}, {325, 25}, {329, 29}, {331, 32},
 	{339, 40}
 };
@@ -210,6 +210,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(14);
 		else
 			vm.sayGlobal(32, 1);
+		break;
+	case 317:
+		vm.say(17);
+		if (vm.restoredContentEnabled())
+			vm.say(17, 1);
 		break;
 	case 322: vm.say(22, !vm.flag(kBasementOpen)); break;
 	case 326: sendLittleDemon(vm); break;

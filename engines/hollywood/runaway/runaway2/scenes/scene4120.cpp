@@ -51,7 +51,7 @@ const ItemAction kItems[] = {
 };
 
 const Response kResponses[] = {
-	{321, 21}, {325, 25}, {327, 27}
+	{321, 21}, {322, 22}, {325, 25}, {327, 27}
 };
 
 void listenAtDoor(RunawayEngine &vm) {
@@ -151,8 +151,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(13);
 			vm.approach(1075, 445, 0);
 			vm.say(13, 1);
+			vm.approach(1075, 445, 4);
 			vm.setFlag(kSawPainting);
 			vm.say(13, 2);
+		} else if (vm.restoredContentEnabled() && !vm.randomVariant(3)) {
+			vm.say(13, 3);
 		} else {
 			vm.say(13, vm.randomVariant(2));
 		}
@@ -166,7 +169,6 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kTriedPainting);
 		break;
 	case 319: vm.say(19, vm.flag(kPassword)); break;
-	case 322: vm.sayGlobal(22); break;
 	case 328:
 		if (vm.flag(kJugContents)) {
 			vm.sayGlobal(26);

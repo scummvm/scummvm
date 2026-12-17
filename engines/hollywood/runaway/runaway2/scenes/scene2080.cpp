@@ -166,10 +166,12 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.say(53, 2);
 		vm.hideItem();
 		break;
-	case 305:
-		vm.say(5, !vm.isDemo() && vm.flag(kLookedShelter) ? vm.randomVariant(2) : 0);
+	case 305: {
+		const uint variants = vm.restoredContentEnabled() ? 3 : 2;
+		vm.say(5, !vm.isDemo() && vm.flag(kLookedShelter) ? vm.randomVariant(variants) : 0);
 		vm.setFlag(kLookedShelter);
 		break;
+	}
 	case 306:
 		if (vm.isDemo() || !vm.flag(kLeftLookout)) {
 			vm.say(6);

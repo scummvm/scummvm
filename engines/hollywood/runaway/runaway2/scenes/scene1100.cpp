@@ -31,7 +31,7 @@ const Hotspot kHotspots[] = {
 	{"OUTSIDE OF THE HYDROPLANE", {948, 448}, {949, 447}, 301, 302, 0, 1, 4, 4, "GET OUT OF THE HYDROPLANE"},
 	{"PILOT'S CABIN", {228, 281}, {228, 281}, 303, 304, 0, 1, 4, 4, "ENTER THE PILOT'S CABIN"},
 	{"COMPARTMENT", {514, 482}, {600, 450}, 305, 306, 0, 1, 1, 2, "OPEN #"},
-	{"BOXES", {1113, 523}, {1228, 482}, 307, 308, 0, 1, 1, 2, "GRAB SOMETHING FROM THE BOXES"},
+	{"BOXES", {1113, 523}, {1228, 482}, 307, 308, 0, 0, 1, 2, "GRAB SOMETHING FROM THE BOXES"},
 	{"SHARD OF GLASS", {1046, 497}, {1105, 431}, 309, 310, 1, 1, 1, 2, nullptr},
 	{"ITEMS THROWN ONTO THE FLOOR", {408, 409}, {481, 352}, 311, 312, -1, -1, 1, 2, nullptr},
 	{"TAIL OF THE HYDROPLANE", {1687, 546}, {1687, 590}, 313, 314, 0, 0, 1, 4, nullptr}
@@ -51,10 +51,13 @@ const Response kResponses[] = {
 
 void examineBoxes(RunawayEngine &vm) {
 	if (vm.flag(kSawBoxes)) {
-		vm.say(5, 2);
+		vm.say(5, vm.restoredContentEnabled() && vm.flag(kSearchedBoxes) ? 2 + vm.randomVariant(2) : 2);
 		return;
 	}
+	vm.approach(1113, 523, 1);
+	vm.moveHead(RunawayHeadMovement::kDown, 1);
 	vm.say(5);
+	vm.approach(1113, 523, 3);
 	vm.say(5, 1);
 	vm.setFlag(kSawBoxes);
 }
@@ -134,25 +137,31 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 307:
 		examineBoxes(vm);
 		break;
-	case 308:
+	case 308: {
 		if (vm.has(kPuppy)) {
 			vm.say(6, 3);
 			break;
 		}
 		if (!vm.flag(kSawBoxes))
 			examineBoxes(vm);
-		vm.say(6, vm.flag(kSearchedBoxes) ? 4 : 0);
+		const bool replacement = vm.flag(kSearchedBoxes);
+		if (replacement)
+			vm.say(6, 4);
+		vm.approach(1113, 523, 1);
+		if (!replacement)
+			vm.say(6);
 		vm.reach(5, 5);
 		vm.showItem(kPuppy);
-		if (!vm.flag(kSearchedBoxes)) {
+		if (replacement) {
+			vm.say(6, 5);
+		} else {
 			vm.say(6, 1);
 			vm.say(6, 2);
-		} else {
-			vm.say(6, 5);
+			vm.setFlag(kSearchedBoxes);
 		}
-		vm.setFlag(kSearchedBoxes);
 		vm.hideItem();
 		break;
+	}
 	case 310:
 		vm.say(8);
 		vm.reach(4, 0);

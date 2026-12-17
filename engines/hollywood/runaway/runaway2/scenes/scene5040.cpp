@@ -275,6 +275,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(17, 1);
 			vm.say(17, 2);
 			vm.setFlag(kSawNotice);
+		} else if (vm.restoredContentEnabled() && vm.isHoundHumming() && vm.randomVariant(2)) {
+			vm.say(35, vm.randomVariant(3));
 		} else {
 			vm.say(17, vm.randomVariant(4));
 		}
