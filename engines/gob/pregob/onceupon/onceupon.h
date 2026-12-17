@@ -275,9 +275,7 @@ private:
 	void finishMenu(ScreenBackup &backup, bool fade);
 	void waitInputDelay(uint16 milliseconds);
 
-	Common::String fixString(const Common::String &str) const; ///< Fix a string if necessary.
-	void fixTXTStrings(TXTFile &txt) const override;                    ///< Fix all strings in a TXT.
-
+	void fixTXTStrings(TXTFile &txt) const override;
 
 	// -- Copy protection helpers --
 
