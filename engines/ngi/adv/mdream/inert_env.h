@@ -229,6 +229,13 @@ public:
 
 	void resetScene() override {
 	}
+
+	void soundRewind(Scene *scene, int kind) override {
+	}
+
+	int albumKind(AlbumOverlay *overlay) override {
+		return 0;
+	}
 };
 
 } // End of namespace Mdream

@@ -253,6 +253,10 @@ public:
 	// czech_b.cpp: the calls into the game for the start, the end and the moves
 
 	// czech_c.cpp: the calls into the game for the falls, the clicks and the games
+	/** SetCurrentPosition 0 of the buffer of the sound of the kind in the sound list of the scene */
+	virtual void soundRewind(Scene *scene, int kind) = 0;
+	/** The bit of the game of the album screen (+4 as a word) */
+	virtual int albumKind(AlbumOverlay *overlay) = 0;
 };
 
 /** The timers of game_start that the dispatcher arms, disarms and reads */
@@ -639,6 +643,11 @@ private:
 	void clickHoney();	// MSG_CLICK_OBJECT: HONEY
 
 	// czech_c.cpp: the helpers of the exe of 1999 for the falls, the clicks, the restart and the games
+	void markSolvedGame(int kind);	// MSG_INGAME_STOP: the game of the kind is not drawn again
+	void startRandomGoat();	// MSG_GETOUT_COTTAGE: a goat that is not solved yet starts its game
+	void hideOtherGoats();	// MSG_HIDE_GOATS: every goat but the clicked one
+	void clickBearWithPot();	// MSG_CLICK_OBJECT: the bear is clicked by the boy with the pot
+	void restartAfterLoss(Message *msg);	// MSG_RESTART_GAME_TOTAL
 	void onBoyFallStump(Message *msg);	// 1034 MSG_BOY_FALL_STUMP
 	void onAddShadow(Message *msg);	// 1035 MSG_ADD_SHADOW
 	void onTestHit(Message *msg);	// 1040 MSG_TEST_HIT

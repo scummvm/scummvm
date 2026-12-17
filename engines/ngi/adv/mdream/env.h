@@ -118,6 +118,8 @@ public:
 	// czech_b.cpp: the calls into the game for the start, the end and the moves
 
 	// czech_c.cpp: the calls into the game for the falls, the clicks and the games
+	void soundRewind(Scene *scene, int kind) override;
+	int albumKind(AlbumOverlay *overlay) override;
 
 private:
 	Runtime *_runtime;

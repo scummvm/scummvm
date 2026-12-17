@@ -274,6 +274,10 @@ void Dispatcher::testHitRaven(int parent) {
 			cmdMsg(queue, 115, 1009);	// MSG_BEAT
 			_env->aniSetMessageQueue(raven, queue);
 			post(2, 1051);	// MSG_BOY_FALL
+
+			// the fall of the raven is counted again while the raven has not started to fall
+			if (czechRules() && voronEndCounter() == 0)
+				_env->timerRearm(_timers.voronFall);
 		}
 	} else if (parent == 426) {
 		AniObject *raven = objectById(115);
@@ -522,6 +526,13 @@ void Dispatcher::onBoyFall(Message *msg) {
 
 		first->_messageNum = movement;
 		second->_messageNum = movement;
+
+		// the boy gets the input back when he stands again
+		if (czechRules()) {
+			_inputEnabled = 0;
+			cmdMsg(queue, 2, 1090);	// MSG_REACT
+		}
+
 		_env->aniSetMessageQueue(_hero, queue);
 		heroPose(31, 24, 27);
 
@@ -538,6 +549,10 @@ void Dispatcher::onBoyLoose(Message *msg) {
 		return;
 
 	if (_chapter == 54) {	// STUMP
+		// only the boy loses against the stump
+		if (czechRules() && _hero->_id != 2)
+			return;
+
 		post(54, 1008);	// MSG_END_GAME
 		_env->aniGotoMovementEnd(_hero);
 
@@ -553,6 +568,10 @@ void Dispatcher::onBoyLoose(Message *msg) {
 		_inputEnabled = 0;
 		_walkLeftAllowed = 1;
 		post(115, 1008);	// MSG_END_GAME
+
+		if (czechRules())
+			_inputEnabled = 0;
+
 		heroPose(31, 24, 27);
 		return;
 	}
@@ -571,27 +590,43 @@ void Dispatcher::onBoyLoose(Message *msg) {
 	MessageQueue *queue;
 
 	if (_hero->pivotX() >= 2000) {
-		_env->aniSetMessageQueue(wolf, copyQueue(898));	// WOLF_WIN_LEFT
-		queue = copyQueue(897);	// BOY_LOOSE_WOLF_POT
-		cmdMsg(queue, 0, 1090);	// MSG_REACT
-		queue->addCommandToEnd(newCommand(255, kCmdMessage, 1008, 0, 0, 1));	// MSG_END_GAME
+		MessageQueue *wolfQueue = copyQueue(898);	// WOLF_WIN_LEFT
 
-		// the fifth command shows the boy: the start moves right while the basket is down
-		Command *show = queue->getCommandByIndex(4);
-		AniObject *basket = objectById(188);
+		_env->aniSetMessageQueue(wolf, wolfQueue);
 
-		if (basket && staticsIdOf(basket) == 209) {	// S_BasketLow
-			show->_x = 2000;
-			show->_y = 368;
-			queue->getCommandByIndex(3)->_x = 1600;
+		if (czechRules() && _hero->_id != 2) {
+			// the bear is not shown: the wolf ends the game, as a restart with the loss
+			wolfQueue->addCommandToEnd(newCommand(255, kCmdMessage, 1008, 0, 0, 1));	// MSG_END_GAME
+			queue = nullptr;
+		} else {
+			if (czechRules())
+				_wolfBeatAllowed = 0;
+
+			queue = copyQueue(897);	// BOY_LOOSE_WOLF_POT
+			cmdMsg(queue, 0, 1090);	// MSG_REACT
+			queue->addCommandToEnd(newCommand(255, kCmdMessage, 1008, 0, 0, 1));	// MSG_END_GAME
+
+			// the fifth command shows the boy: the start moves right while the basket is down
+			Command *show = queue->getCommandByIndex(4);
+			AniObject *basket = objectById(188);
+
+			if (basket && staticsIdOf(basket) == 209) {	// S_BasketLow
+				show->_x = 2000;
+				show->_y = 368;
+				queue->getCommandByIndex(3)->_x = 1600;
+			}
+
+			// the solved album games that are needed give the pot, 70 pixels right of the boy
+			if (_albumSolvedCount >= albumGamesNeeded())
+				queue->addCommandToEnd(newCommand(305, kCmdShow, 306, show->_x + 70, 376, 50));	// POT, Expand
 		}
-
-		// the solved album games that are needed give the pot, 70 pixels right of the boy
-		if (_albumSolvedCount >= albumGamesNeeded())
-			queue->addCommandToEnd(newCommand(305, kCmdShow, 306, show->_x + 70, 376, 50));	// POT, Expand
 	} else {
 		queue = copyQueue(270);	// BOY_LOOSE_WOLF
-		cmdMsg(queue, 0, 2010);	// MSG_RESTART_GAME_TOTAL
+
+		if (czechRules())
+			queue->addCommandToEnd(newCommand(0, kCmdMessage, 2010, 0, 0, 1));	// MSG_RESTART_GAME_TOTAL
+		else
+			cmdMsg(queue, 0, 2010);
 	}
 
 	_env->aniGotoMovementEnd(_hero);
@@ -612,14 +647,17 @@ void Dispatcher::onBasketStartFall(Message *msg) {
 	if (_stageBasketDone)
 		return;
 
-	AniObject *squirrel1 = objectById(216);	// SQUIRREL_1
-	AniObject *squirrel2 = objectById(228);	// SQUIRREL_2
+	// the exe of 1999 clears the squirrels when the basket is hit
+	if (!czechRules()) {
+		AniObject *squirrel1 = objectById(216);	// SQUIRREL_1
+		AniObject *squirrel2 = objectById(228);	// SQUIRREL_2
 
-	if (squirrel1)
-		_env->aniSetMessageQueue(squirrel1, nullptr);
+		if (squirrel1)
+			_env->aniSetMessageQueue(squirrel1, nullptr);
 
-	if (squirrel2)
-		_env->aniSetMessageQueue(squirrel2, nullptr);
+		if (squirrel2)
+			_env->aniSetMessageQueue(squirrel2, nullptr);
+	}
 
 	_inputEnabled = 0;
 	_basketEnding = 0;
@@ -681,6 +719,13 @@ void Dispatcher::onEndClimb(Message *msg) {
 
 	if (basket)
 		_env->aniUnloadMovements(basket);
+
+	if (czechRules()) {
+		AniObject *mushman = objectById(649);	// MUSHMAN
+
+		if (mushman)
+			_env->aniUnloadMovements(mushman);
+	}
 
 	if (_hero)
 		_env->aniUnloadMovements(_hero);
@@ -785,6 +830,10 @@ void Dispatcher::onIngameStartPuzzle(Message *msg) {
 void Dispatcher::onIngameStop(Message *msg) {
 	if (!_overlayObject)
 		return;
+
+	// the game that was solved is not drawn by the goats again
+	if (czechRules() && _albumSolvedCount < albumGamesNeeded() && !_finishedOnce)
+		markSolvedGame(_env->albumKind(_overlayObject));
 
 	_env->cdQueueTrack(14);
 
@@ -1067,6 +1116,11 @@ void Dispatcher::onMushUnusedSide(Message *msg) {
 
 // MSG_GETOUT_COTTAGE (42C8C6)
 void Dispatcher::onGetoutCottage(Message *msg) {
+	if (czechRules() && _albumSolvedCount < albumGamesNeeded() && !_finishedOnce) {
+		startRandomGoat();
+		return;
+	}
+
 	post(340, 1008);	// GOAT1, MSG_END_GAME
 }
 
@@ -1092,6 +1146,12 @@ void Dispatcher::onShowFinal(Message *msg) {
 
 // MSG_HIDE_GOATS (42CA4F): the goats that move are hidden
 void Dispatcher::onHideGoats(Message *msg) {
+	// the exe of 1999 hides every goat but the one that was clicked
+	if (czechRules()) {
+		hideOtherGoats();
+		return;
+	}
+
 	for (int i = 0; i < 7; i++) {
 		AniObject *goat = objectById(kGoatIds[i]);
 
@@ -1139,6 +1199,11 @@ void Dispatcher::onChangeState(Message *msg) {
 void Dispatcher::onRestartGameTotal(Message *msg) {
 	if (scene()->_sceneId == 288)	// COTTAGE
 		post(340, 1008);	// GOAT1, MSG_END_GAME
+
+	if (czechRules()) {
+		restartAfterLoss(msg);
+		return;
+	}
 
 	_env->playLoss();
 	_env->resetState(1);
@@ -1279,10 +1344,23 @@ void Dispatcher::clickBear() {
 	} else {
 		if (_stageWolfStarted && _inputEnabled) {
 			if (_heroStateId == 276) {	// S_PotGoPlace
+				if (czechRules()) {
+					clickBearWithPot();
+					return;
+				}
+
 				_bearGivePotWatch = 1;
 				post(0, 1003, 650, 300, 1);	// MSG_MOUSE
 				_inputEnabled = 0;
 			}
+
+			return;
+		}
+
+		if (czechRules()) {
+			// the boy walks to the left edge as a step with a key
+			if (_bearApproachWatch || (_stumpPassed && !_bearPassed && !_chapter))
+				post(2, 1003, 0, 380, 1);
 
 			return;
 		}
@@ -1310,7 +1388,8 @@ void Dispatcher::clickPot() {
 
 		const Common::Rect view = viewport();
 
-		post(2, 1003, pot->pivotX() - view.left, pot->pivotY() + 17 - view.top);	// MSG_MOUSE
+		// the exe of 1999 marks the walk to the pot with the z 21
+		post(2, 1003, pot->pivotX() - view.left, pot->pivotY() + 17 - view.top, czechRules() ? 21 : 0);	// MSG_MOUSE
 		_potPickWatch = 1;
 	}
 }
@@ -1333,8 +1412,15 @@ void Dispatcher::clickGoat(int parent) {
 	MessageQueue *speech = _env->makeGoatSpeechQueue(parent);
 
 	if (speech) {
-		speech->addCommandToEnd(newCommand(parent, kCmdSetAniQueue, 2, 0, 0, 0, 1));
-		cmdMsg(speech, 0, 2999);	// MSG_HIDE_GOATS
+		if (czechRules()) {
+			// the other goats hide when the game of this one is left (MSG_HIDE_GOATS)
+			_clickedGoat = parent;
+			speech->addCommandToEnd(newCommand(parent, kCmdSetAniQueue, 1, 0, 0, 0, 1));
+		} else {
+			speech->addCommandToEnd(newCommand(parent, kCmdSetAniQueue, 2, 0, 0, 0, 1));
+			cmdMsg(speech, 0, 2999);	// MSG_HIDE_GOATS
+		}
+
 		cmdMsg(speech, 340, 1009);	// GOAT1, MSG_BEAT
 		_env->queueNext(speech);
 	}
@@ -1401,6 +1487,10 @@ void Dispatcher::clickMushman() {
 		return;
 	}
 
+	// the exe of 1999 lets him vanish only left of the limit
+	if (czechRules() && mushman->pivotX() >= _mushmanLimitX)
+		return;
+
 	MessageQueue *queue = copyQueue((flags & 8) ? 679 : 678);
 
 	cmdMsg(queue, 649, 695);	// MSG_MUSHMAN_SHOW
@@ -1455,6 +1545,14 @@ void Dispatcher::onChangeStick(Message *msg) {
 
 		default:
 			break;
+		}
+
+		// the exe of 1999 starts the sound again and has no message without a sound list
+		if (czechRules()) {
+			if (!scene()->_soundList)
+				return;
+
+			_env->soundRewind(scene(), 700);
 		}
 
 		post(0, 700);	// MSGWAV_BOY_TAKE_STIC

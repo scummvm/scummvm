@@ -132,7 +132,7 @@ void TimedCommand::disarm() {
 }
 
 // RandomBag_ctor (409C00)
-RandomBag::RandomBag(int size) : _used(size, 0), _remaining(size) {
+RandomBag::RandomBag(int size) : _used(size, 0), _kept(size, 0), _remaining(size) {
 }
 
 // RandomBag_next (409C60): the draw uses the random numbers of the engine
@@ -156,8 +156,12 @@ int RandomBag::next() {
 	if (!_remaining) {
 		_remaining = size;
 
-		for (int i = 0; i < size; i++)
-			_used[i] = 0;
+		for (int i = 0; i < size; i++) {
+			_used[i] = _kept[i];
+
+			if (_used[i])
+				_remaining--;
+		}
 	}
 
 	return draw;

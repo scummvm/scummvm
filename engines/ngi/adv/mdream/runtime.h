@@ -75,9 +75,12 @@ public:
 
 	/** RandomBag_next (409C60) */
 	int next();
+	/** The entry is used up for good: the refill keeps it used (4390A0 of the exe of 1999) */
+	void markUsed(int index);
 
 private:
 	Common::Array<int> _used;
+	Common::Array<int> _kept;
 	int _remaining;
 };
 
