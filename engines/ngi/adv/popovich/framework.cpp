@@ -1120,6 +1120,10 @@ void scene_showPictures(Scene *scene, bool show) {
 // AniObject_hitTestAlpha (4044A0): the alpha of the texture of the animation at the point
 bool AniObject_hitTestAlpha(AniObject *ani, int x, int y) {
 	Texture *texture = ani->currMovement() ? ani->currMovement()->_curPhase->getTexture() : ani->currStatics()->getTexture();
+	// guard: luntik (403450) returns false for an animation without a texture, the others read it
+	if (!texture)
+		return false;
+
 	const Common::Point pos = ani->getPos();
 	const Common::Point someXY = ani->getSomeXY();
 
