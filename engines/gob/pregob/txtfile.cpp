@@ -190,20 +190,13 @@ Common::String TXTFile::getStr(Common::SeekableReadStream &txt) {
 		if ((c == ' ') || (c == '\n') || (c == '\r'))
 			break;
 
-		string += c;
+		if (c == '#')
+			string += ' ';
+		else if ((unsigned char)c >= ' ')
+			string += c;
 	}
 
-	// Replace all '#' with ' ' and throw out non-printables
-	Common::String cleanString;
-
-	for (uint i = 0; i < string.size(); i++) {
-		if      (string[i] == '#')
-			cleanString += ' ';
-		else if ((unsigned char)string[i] >= ' ')
-			cleanString += string[i];
-	}
-
-	return cleanString;
+	return string;
 }
 
 int TXTFile::getInt(Common::SeekableReadStream &txt) {
