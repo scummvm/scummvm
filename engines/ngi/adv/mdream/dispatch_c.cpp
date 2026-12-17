@@ -27,6 +27,8 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/adv/mdream/dispatcher.h"
+#include "ngi/adv/mdream/inert_env.h"
+#include "ngi/adv/mdream/runtime.h"
 
 namespace NGI {
 
@@ -1540,6 +1542,878 @@ void Dispatcher::epilogueMenu(Message *msg) {
 	default:
 		break;
 	}
+}
+
+
+// the self test of the kinds from 1027: the calls into the game are recorded in order
+
+namespace {
+
+class TestOverlay : public AlbumOverlay {
+public:
+	TestOverlay(int *alive, bool result) : _alive(alive), _result(result) {
+		(*_alive)++;
+	}
+	~TestOverlay() override {
+		(*_alive)--;
+	}
+	void render() override {
+	}
+	bool mouseUp(const Common::Point &pos) override {
+		_calls += Common::String::format("up%d,%d ", pos.x, pos.y);
+		return _result;
+	}
+	bool mouseDown(const Common::Point &pos) override {
+		return _result;
+	}
+	bool mouseMove(const Common::Point &pos) override {
+		_calls += Common::String::format("move%d,%d ", pos.x, pos.y);
+		return _result;
+	}
+	void autoCheck() override {
+		_calls += "auto ";
+	}
+
+	Common::String _calls;
+
+private:
+	int *_alive;
+	bool _result;
+};
+
+class RecordEnv : public InertEnv {
+public:
+	Common::String _log;
+	Common::Array<Common::String> _overlaps;	// "a:b" pairs that overlap
+	int _cell = 0;
+	bool _grid = false;
+	int _timer = 0;
+	int _rand = 0;
+	int _frame = 0;
+	int _overlayAlive = 0;
+	bool _overlayAnswer = true;
+	MessageQueue *_speech = nullptr;
+	MessageQueue *_lastQueue = nullptr;
+	int _updates = 0;
+	int _kind = 0;
+
+	void add(const Common::String &text) {
+		if (!_log.empty())
+			_log += " ";
+
+		_log += text;
+	}
+
+	static int idOf(AniObject *ani) {
+		return ani ? ani->_id : 0;
+	}
+
+	// the kinds of the other handlers are noted, not run
+	void tickTimersAndSounds(Message *msg) override {
+		add(Common::String::format("m%d/%d", msg->_cmd, msg->_parentId));
+
+		if (msg->_cmd <= 1026)
+			msg->_cmd = 9999;
+	}
+	int crtRand() override {
+		return _rand;
+	}
+	int timerCounter(TimedCommand *timer) override {
+		return _timer;
+	}
+	void timerRearm(TimedCommand *timer) override {
+		add("rearm");
+	}
+	void timerFire(TimedCommand *timer) override {
+		add("fire");
+		_timer = _timer == 6 ? 0 : _timer + 1;
+	}
+	void releaseIdleSounds(Scene *scene) override {
+		add("release");
+	}
+	void cdQueueTrack(int track) override {
+		add(Common::String::format("cdq%d", track));
+	}
+	void cdQueueRandomTrack() override {
+		add("cdrandom");
+	}
+	void cdPlayTrack(int track) override {
+		add(Common::String::format("cdplay%d", track));
+	}
+	void cdStop() override {
+		add("cdstop");
+	}
+	void postClose() override {
+		add("close");
+	}
+	void saveStage(int stage) override {
+		add(Common::String::format("save%d", stage));
+	}
+	void resetState(int stage) override {
+		add(Common::String::format("reset%d", stage));
+	}
+	void playLoss() override {
+		add("loss");
+	}
+	void playFinale() override {
+		add("finale");
+	}
+	void fadeOut(int step) override {
+		add("fadeout");
+	}
+	void setPalette(int fade) override {
+		add(Common::String::format("palette%d", fade));
+	}
+	void startStoneFall(int dir) override {
+		add(Common::String::format("stone%d", dir));
+	}
+	MessageQueue *makeGoatSpeechQueue(int goatId) override {
+		add(Common::String::format("speech%d", goatId));
+		return _speech;
+	}
+	AlbumOverlay *createAlbumOrder(int index, int picture) override {
+		add(Common::String::format("order%d,%d", index, picture));
+		return new TestOverlay(&_overlayAlive, _overlayAnswer);
+	}
+	AlbumOverlay *createAlbumPuzzle15(int piece, int size) override {
+		add(Common::String::format("puzzle%d,%d", piece, size));
+		return new TestOverlay(&_overlayAlive, _overlayAnswer);
+	}
+	AlbumOverlay *createAlbumPaint(int piece) override {
+		add(Common::String::format("paint%d", piece));
+		return new TestOverlay(&_overlayAlive, _overlayAnswer);
+	}
+	AlbumOverlay *createAlbumJigsaw(int piece) override {
+		add(Common::String::format("jigsaw%d", piece));
+		return new TestOverlay(&_overlayAlive, _overlayAnswer);
+	}
+	void albumSetKind(AlbumOverlay *overlay, int bits) override {
+		add(Common::String::format("kind%d", bits));
+	}
+	void aniGotoMovementEnd(AniObject *ani) override {
+		add(Common::String::format("end%d", idOf(ani)));
+	}
+	void aniMoveToStaticChain(AniObject *ani, int staticId) override {
+		add(Common::String::format("chain%d,%d", idOf(ani), staticId));
+	}
+	void aniMoveToStatic(AniObject *ani, int staticId) override {
+		add(Common::String::format("static%d,%d", idOf(ani), staticId));
+	}
+	void aniSetMessageQueue(AniObject *ani, MessageQueue *queue) override {
+		_lastQueue = queue;
+		add(Common::String::format("setq%d,%d", idOf(ani), queue ? queue->_id : 0));
+	}
+	void queueNext(MessageQueue *queue) override {
+		_lastQueue = queue;
+		add(Common::String::format("next%d", queue ? queue->_id : 0));
+	}
+	void aniStartMovement(AniObject *ani, int movementId, int queueId, int x, int y) override {
+		add(Common::String::format("mov%d,%d", idOf(ani), movementId));
+	}
+	void aniStartAnimEx(AniObject *ani, int movementId, int queueId, int x, int y) override {
+		add(Common::String::format("anim%d,%d", idOf(ani), movementId));
+	}
+	void aniShow2(AniObject *ani, int x, int y, int movementId) override {
+		add(Common::String::format("show%d,%d,%d,%d", idOf(ani), x, y, movementId));
+	}
+	void aniHide(AniObject *ani) override {
+		add(Common::String::format("hide%d", idOf(ani)));
+	}
+	void aniStopMovement(AniObject *ani) override {
+		add(Common::String::format("stop%d", idOf(ani)));
+	}
+	void aniUpdate(AniObject *ani) override {
+		add(Common::String::format("upd%d", idOf(ani)));
+
+		// a moving object stops after two updates
+		if (++_updates % 2 == 0)
+			ani->_flags &= ~1;
+	}
+	void aniSetStepMotion(AniObject *ani, int x, int y, int stepX, int stepY, int flag) override {
+		add(Common::String::format("step%d,%d,%d,%d,%d", idOf(ani), x, y, stepX, stepY));
+	}
+	void aniUnloadMovements(AniObject *ani) override {
+		add(Common::String::format("unload%d", idOf(ani)));
+	}
+	Common::Point aniPivotXY(AniObject *ani) override {
+		return Common::Point(10, 0);
+	}
+	bool aniPixelOverlap(AniObject *ani, AniObject *other) override {
+		const Common::String pair = Common::String::format("%d:%d", idOf(ani), idOf(other));
+
+		for (uint i = 0; i < _overlaps.size(); i++) {
+			if (_overlaps[i] == pair)
+				return true;
+		}
+
+		return false;
+	}
+	bool aniPixelOverlapGrid(AniObject *ani, AniObject *other, int &cell) override {
+		cell = _cell;
+		return _grid;
+	}
+	bool aniHasMovement(AniObject *ani) override {
+		return _frame >= 0;
+	}
+	bool aniGotoNextFrame(AniObject *ani) override {
+		return _frame > 1;
+	}
+	int aniMovementPhaseKind(AniObject *ani) override {
+		return _kind;
+	}
+	int aniStaticsKind(AniObject *ani) override {
+		return 9;
+	}
+	int aniMovementFrame(AniObject *ani) override {
+		return _frame;
+	}
+};
+
+struct Check {
+	int failures = 0;
+	int total = 0;
+};
+
+void expectLog(Check &check, RecordEnv &env, const char *name, const Common::String &expected) {
+	check.total++;
+
+	if (env._log != expected) {
+		warning("DT dispatcher c: %s\n  got      %s\n  expected %s", name, env._log.c_str(), expected.c_str());
+		check.failures++;
+	}
+
+	env._log.clear();
+}
+
+void expectTrue(Check &check, const char *name, bool value) {
+	check.total++;
+
+	if (!value) {
+		warning("DT dispatcher c: %s", name);
+		check.failures++;
+	}
+}
+
+void send(Dispatcher &d, int parent, int kind, int x = 0, int y = 0, int z = 0) {
+	d.handle(new Message(parent, kind, x, y, z, 1, 0, 0, 0), true);
+}
+
+} // End of anonymous namespace
+
+bool selfTestDispatchC() {
+	Check check;
+	RecordEnv env;
+	Dispatcher d(&env);
+	Texture hoverPicture;
+	Scene *scene = g_ngi->_currentScene;
+
+	if (!scene || scene->_sceneId != 1) {
+		warning("DT dispatcher c: the forest is not the scene");
+		return false;
+	}
+
+	AniObject *boy = scene->findAniObjectByCopy(2);
+	AniObject *raven = scene->findAniObjectByCopy(115);
+	AniObject *bear = scene->findAniObjectByCopy(163);
+	AniObject *basket = scene->findAniObjectByCopy(188);
+	AniObject *wolf = scene->findAniObjectByCopy(255);
+	AniObject *stump = scene->findAniObjectByCopy(54);
+	AniObject *mush = scene->findAniObjectByCopy(464);
+
+	if (!boy || !raven || !bear || !basket || !wolf || !stump || !mush) {
+		warning("DT dispatcher c: objects of the forest are missing");
+		return false;
+	}
+
+	d._hero = boy;
+	boy->setPos(2100, 380);
+	wolf->setPos(2100, 380);
+
+	// 1034: the boy falls over the stump
+	d._inputEnabled = 1;
+	d._chapter = 255;
+	d._heroStateId = 11;
+	send(d, 2, 1034);
+	expectLog(check, env, "1034", "m1034/2 setq2,77");
+	expectTrue(check, "1034 state", d._heroStateId == 31 && d._heroStopId == 24 && d._heroGoId == 27 && !d._inputEnabled);
+	{
+		MessageQueue *queue = env._lastQueue;
+		Command *first = queue->getCommandByIndex(0);
+
+		expectTrue(check, "1034 patch", first->_x == 2100 && first->_y == 361 && first->_messageNum == 82 && queue->getCommandByIndex(1)->_messageNum == 82);
+		expectTrue(check, "1034 react", queue->getCommandByIndex(2)->_messageNum == 1090 && queue->getCommandByIndex(2)->_cmd == kCmdMessage);
+	}
+	d._inputEnabled = 0;
+	send(d, 2, 1034);
+	expectLog(check, env, "1034 not reactive", "m1034/2");
+
+	// 1035, 1063, 1090
+	boy->_shadowsOn = 0;
+	send(d, 2, 1035);
+	send(d, 2, 1063, 0, 0, 77);
+	send(d, 0, 1090);
+	expectLog(check, env, "1035 1063 1090", "m1035/2 m1063/2 m1090/0");
+	expectTrue(check, "1035 1063 1090 state", boy->_shadowsOn == 1 && boy->_z == 77 && d._inputEnabled == 1);
+
+	// 1040 block A: the stone hits the stump from the right
+	d._chapter = 0;
+	env._overlaps.push_back("54:426");
+	send(d, 426, 1040);
+	expectLog(check, env, "1040 stone stump", Common::String::format("m1040/426 stone%d m841/0", 2100 <= stump->pivotX() ? -1 : 1));
+	env._overlaps.clear();
+
+	// 1040 block B: the raven
+	d._chapter = 115;
+	send(d, 2, 1040);
+	expectLog(check, env, "1040 boy raven", "m1040/2 m79/115");
+	d._attackDone = 0;
+	env._overlaps.push_back("2:115");
+	send(d, 115, 1040);
+	expectLog(check, env, "1040 raven hits", "m1040/115 setq115,172 m1051/2 setq2,126");
+	d._attackDone = 0;
+	d._inputEnabled = 1;
+	env._grid = true;
+	send(d, 115, 1040);
+	expectLog(check, env, "1040 raven in the protect cell", "m1040/115");
+	env._grid = false;
+	env._overlaps.clear();
+	d._chapter = 0;
+
+	// 1040 block C: the wolf from the right, then from the left
+	d._chapter = 255;
+	d._attackDone = 0;
+	d._inputEnabled = 1;
+	send(d, 255, 1040);
+	expectLog(check, env, "1040 wolf right", "m1040/255 m1034/2 setq2,77 setq255,555");
+	{
+		MessageQueue *queue = env._lastQueue;
+		Command *first = queue->getCommandByIndex(0);
+
+		expectTrue(check, "1040 wolf queue", queue->getCount() == 2 && first->_cmd == kCmdSetAniQueue && first->_messageNum == 12 && first->_wait == 1
+			&& queue->getCommandByIndex(1)->_messageNum == 1009 && queue->getCommandByIndex(1)->_parentId == 255);
+	}
+	boy->setPos(1000, 380);
+	wolf->setPos(1000, 380);
+	d._inputEnabled = 1;
+	send(d, 255, 1040);
+	expectLog(check, env, "1040 wolf left", "m1040/255 m1051/2 setq2,126 setq255,555");
+	expectTrue(check, "1040 wolf left queue", env._lastQueue->getCommandByIndex(0)->_messageNum == 24);
+	d._attackDone = 1;
+	send(d, 255, 1040);
+	expectLog(check, env, "1040 wolf after the attack", "m1040/255");
+	d._attackDone = 0;
+	send(d, 2, 1040);
+	expectLog(check, env, "1040 boy near the wolf", "m1040/2 m79/255");
+	d._wolfHitEnabled = 0;
+	send(d, 163, 1040);
+	expectLog(check, env, "1040 bear near the wolf", "m1040/163");
+	d._wolfHitEnabled = 1;
+	d._stoneMayHitWolf = 1;
+	env._overlaps.push_back("255:426");
+	send(d, 426, 1040);
+	expectLog(check, env, "1040 stone hits the wolf", "m1040/426 stone1 m842/0 m1065/255 chain255,259 setq255,265");
+	expectTrue(check, "1040 stone once", !d._stoneMayHitWolf);
+	env._overlaps.clear();
+	d._chapter = 0;
+
+	// 1040 block D: the bear meets the stump
+	d._chapter = 54;
+	d._hero = bear;
+	send(d, 2, 1040);
+	expectLog(check, env, "1040 bear no stump", "m1040/2");
+	env._overlaps.push_back("54:163");
+	send(d, 2, 1040);
+	expectLog(check, env, "1040 bear meets stump", "m1040/2 m1008/54");
+	env._overlaps.clear();
+	d._hero = boy;
+	d._chapter = 0;
+
+	// 1040 block E: mushrooms
+	d._basketSwingReady = 1;
+	env._grid = true;
+	env._cell = 495;
+	env._timer = 3;
+	send(d, 464, 1040);
+	expectLog(check, env, "1040 mushroom caught late", "m1040/464 setq464,0 hide464 stop464 anim188,462 m1061/188 m2104/464");
+	expectTrue(check, "1040 swing", d._basketSwingReady == 0);
+	env._timer = 0;
+	env._frame = 2;
+	send(d, 464, 1040);
+	{
+		const Common::Point base = Common::Point(1615 + 133, 42 + 244);
+		Statics *swing = mush->getStatic(606);
+		const Common::Point pos = swing ? base + swing->getSomeXY() : base;
+		const Common::String expected = Common::String::format("m1040/464 setq464,0 hide464 stop464 m1061/188 show464,%d,%d,462 anim464,462 upd464 upd464", pos.x, pos.y);
+
+		expectLog(check, env, "1040 mushroom caught first", expected);
+	}
+	env._frame = 0;
+	send(d, 474, 1040);
+	expectLog(check, env, "1040 bad mushroom", "m1040/474 setq474,0 hide474 stop474");
+	expectTrue(check, "1040 bad mushroom id", d._badMushId == 474);
+	d._basketSwingReady = 1;
+	env._cell = 524;
+	send(d, 470, 1040);
+	expectLog(check, env, "1040 mushroom left edge", "m1040/470 mov188,194 end470 setq470,526 m1062/188");
+	{
+		MessageQueue *queue = env._lastQueue;
+		const Command *last = queue->getCommandByIndex(queue->getCount() - 1);
+
+		expectTrue(check, "1040 left edge queue", last->_messageNum == 2104 && last->_parentId == 470 && queue->getCommandByIndex(0)->_parentId == 470);
+	}
+	env._cell = 525;
+	send(d, 476, 1040);
+	expectLog(check, env, "1040 mushroom right edge", "m1040/476 anim188,462 end476 setq476,527 m1062/188");
+	env._cell = 100;
+	send(d, 464, 1040);
+	expectLog(check, env, "1040 mushroom elsewhere", "m1040/464");
+	env._grid = false;
+	send(d, 464, 1040);
+	expectLog(check, env, "1040 mushroom misses", "m1040/464");
+
+	// 1049, 1050, 1051
+	send(d, 115, 1049);
+	expectLog(check, env, "1049", "m1049/115 step115,0,0,0,0 end115 setq115,137");
+	expectTrue(check, "1049 command", env._lastQueue->getCommandByIndex(env._lastQueue->getCount() - 1)->_messageNum == 1009);
+	send(d, 115, 1050);
+	expectLog(check, env, "1050", "m1050/115 end115 step115,0,0,0,0 setq115,125");
+	d._inputEnabled = 1;
+	d._heroStateId = 31;
+	d._chapter = 115;
+	d._walkLeftAllowed = 0;
+	send(d, 2, 1051);
+	expectLog(check, env, "1051", "m1051/2 setq2,126");
+	expectTrue(check, "1051 state", d._attackDone && d._walkLeftAllowed && env._lastQueue->getCommandByIndex(0)->_messageNum == 187);
+	d._inputEnabled = 0;
+	d._heroStateId = 11;
+	send(d, 2, 1051);
+	expectLog(check, env, "1051 not reactive", "m1051/2");
+
+	// 1052: the stump, the raven, the wolf
+	d._chapter = 54;
+	send(d, 2, 1052);
+	expectLog(check, env, "1052 stump", "m1052/2 m1008/54 end2 setq2,345");
+	expectTrue(check, "1052 stump queue", env._lastQueue->getCommandByIndex(4)->_messageNum == 1010 && env._lastQueue->getCommandByIndex(4)->_parentId == 54);
+	d._chapter = 115;
+	d._inputEnabled = 1;
+	send(d, 2, 1052);
+	expectLog(check, env, "1052 raven", "m1052/2 setq2,136 m1008/115");
+	expectTrue(check, "1052 raven state", !d._inputEnabled && d._heroStateId == 31);
+	d._chapter = 255;
+	send(d, 2, 1052);
+	expectLog(check, env, "1052 wrong parent", "m1052/2");
+	boy->setPos(1000, 380);
+	d._attackDone = 0;
+	send(d, 255, 1052);
+	expectLog(check, env, "1052 wolf left", "m1052/255 end255 setq255,0 end2 setq2,270");
+	expectTrue(check, "1052 wolf left queue", env._lastQueue->getCommandByIndex(env._lastQueue->getCount() - 1)->_messageNum == 2010 && d._attackDone);
+	boy->setPos(2100, 380);
+	d._albumSolvedCount = 3;
+	send(d, 255, 1052);
+	expectLog(check, env, "1052 wolf right", "m1052/255 end255 setq255,0 setq255,898 end2 setq2,897");
+	{
+		MessageQueue *queue = env._lastQueue;
+		const uint count = queue->getCount();
+
+		expectTrue(check, "1052 wolf right pot", queue->getCommandByIndex(count - 1)->_cmd == kCmdShow && queue->getCommandByIndex(count - 1)->_parentId == 305
+			&& queue->getCommandByIndex(count - 2)->_z == 1 && queue->getCommandByIndex(count - 3)->_messageNum == 1090);
+	}
+	d._albumSolvedCount = 0;
+	d._chapter = 0;
+
+	// 1060, 1065, 1068, 1069
+	d._stageBasketDone = 0;
+	d._basketSwingReady = 0;
+	send(d, 188, 1060);
+	expectLog(check, env, "1060", "m1060/188 mov188,189 setq216,0 setq228,0");
+	expectTrue(check, "1060 state", !d._inputEnabled && !d._walkLeftAllowed && !d._walkRightAllowed && d._basketSwingReady == 1);
+	d._stageBasketDone = 1;
+	send(d, 188, 1060);
+	expectLog(check, env, "1060 second run", "m1060/188 mov188,189");
+	send(d, 255, 1065);
+	expectLog(check, env, "1065 boy", "m1065/255 chain255,259 setq255,265");
+	expectTrue(check, "1065 command", env._lastQueue->getCommandByIndex(env._lastQueue->getCount() - 1)->_messageNum == 1009 && d._wolfLeaveWatch);
+	d._hero = bear;
+	send(d, 255, 1065);
+	expectLog(check, env, "1065 bear", "m1065/255 chain255,16643 setq255,589");
+	bear->_id = 99;
+	send(d, 255, 1065);
+	expectLog(check, env, "1065 other hero", "m1065/255 setq255,0");
+	bear->_id = 163;
+	d._hero = boy;
+	send(d, 0, 1068);
+	expectLog(check, env, "1068", "m1068/0 save305");
+	expectTrue(check, "1068 state", d._heroStateId == 11 && d._heroStopId == 3 && d._heroGoId == 7 && d._stanceGoDefault == 7 && d._inputEnabled);
+	send(d, 0, 1069);
+	expectLog(check, env, "1069", "m1069/0 unload188 unload2");
+	expectTrue(check, "1069 state", d._hero == bear && d._heroStateId == 318 && d._heroGoId == 320 && d._stanceStateDefault == 318 && d._stumpRound == -1);
+	d._hero = boy;
+
+	// 1070 to 1073, 1079, 1080
+	env._rand = 14;
+	send(d, 0, 1070, 0, 0, 2);
+	expectLog(check, env, "1070", "m1070/0 cdrandom order5,645 kind16 m901/0");
+	expectTrue(check, "1070 overlay", d._overlayObject != nullptr);
+	send(d, 0, 1070, 0, 0, 1);
+	send(d, 0, 1071);
+	send(d, 0, 1072);
+	send(d, 0, 1073);
+	expectLog(check, env, "1070 twice", "m1070/0 m1071/0 m1072/0 m1073/0");
+	send(d, 0, 1079);
+	expectLog(check, env, "1079", "m1079/0 cdq14 release");
+	expectTrue(check, "1079 overlay", !d._overlayObject && env._overlayAlive == 0);
+	d._hoverObject = &hoverPicture;
+	send(d, 0, 1071);
+	send(d, 0, 1079);
+	send(d, 0, 1072);
+	send(d, 0, 1079);
+	send(d, 0, 1073);
+	send(d, 0, 1079);
+	send(d, 0, 1070, 0, 0, 4);
+	send(d, 0, 1079);
+	send(d, 0, 1070, 0, 0, 3);
+	send(d, 0, 1070, 0, 0, 9);
+	expectLog(check, env, "1071 to 1073", "m1071/0 cdrandom puzzle5,3 m1079/0 cdq14 release m1072/0 cdrandom paint5 m1079/0 cdq14 release m1073/0 cdrandom jigsaw5 m1079/0 cdq14 release "
+		"m1070/0 cdrandom order5,0 kind64 m904/0 m1079/0 cdq14 release m1070/0 cdrandom order5,646 kind32 m903/0 m1070/0");
+	expectTrue(check, "1070 hover", d._hoverObject == nullptr);
+	send(d, 0, 1079);
+	env._log.clear();
+	send(d, 0, 1080);
+	expectTrue(check, "1080", d._albumSolvedCount == 3 && d._albumSolvedMask == 127);
+	env._log.clear();
+
+	// 1107, 1112
+	env._timer = 0;
+	send(d, 0, 1107);
+	env._timer = 3;
+	send(d, 0, 1107);
+	send(d, 0, 1112);
+	expectLog(check, env, "1107 1112", "m1107/0 m1107/0 m1105/0 m1112/0 cdplay3");
+
+	// 2020 to 2029: the stage jumps
+	d._stageWolfStarted = 0;
+	send(d, 0, 2020);
+	expectLog(check, env, "2020", "m2020/0 next268 m1004/340");
+	expectTrue(check, "2020 state", d._heroStateId == 276 && d._heroGoId == 272 && d._albumSolvedMask == 127 && d._albumSolvedCount == 3
+		&& d._stageWolfStarted && g_ngi->_sceneRect == Common::Rect(0, 0, 639, 479));
+	send(d, 0, 2021);
+	send(d, 0, 2022);
+	send(d, 0, 2023);
+	send(d, 0, 2024);
+	send(d, 0, 2025);
+	send(d, 0, 2026);
+	expectLog(check, env, "2021 to 2026", "m2021/0 next449 m2022/0 next447 m2023/0 next448 m2024/0 next479 m2025/0 m1069/0 unload188 unload2 next591 m2026/0 m1069/0 unload188 unload163 next480");
+	d._hero = boy;
+	basket->_flags |= 1;
+	send(d, 0, 2027);
+	expectLog(check, env, "2027", "m2027/0 setq188,0 show188,1730,304,210 mov188,210 cdq12 upd188 upd188 setq2,0 next659");
+	expectTrue(check, "2027 state", d._heroStateId == 11 && d._heroStopId == 3 && d._heroGoId == 7 && !d._stageWolfStarted);
+	d._chapter = 188;
+	env._timer = 0;
+	send(d, 0, 2028);
+	expectLog(check, env, "2028", "m2028/0 fire fire fire fire fire fire fire");
+	d._chapter = 255;
+	d._hero = boy;
+	send(d, 0, 2029);
+	expectLog(check, env, "2029", "m2029/0 setq2,0 end255 setq255,0 m1004/340");
+	expectTrue(check, "2029 state", d._chapter == 0 && !d._wolfLeaveWatch && !d._wolfAttackWatch && !d._opponentObject);
+	send(d, 0, 2029);
+	expectLog(check, env, "2029 no wolf", "m2029/0");
+
+	// 2101, 2102, 2104, 2105, 2110, 2111
+	send(d, 0, 2101);
+	expectTrue(check, "2101 command", env._lastQueue->getCommandByIndex(2)->_messageNum == 637);
+	expectLog(check, env, "2101", "m2101/0 next534");
+	env._rand = 1;
+	send(d, 0, 2102);
+	expectTrue(check, "2102 command", env._lastQueue->getCommandByIndex(2)->_messageNum == 636);
+	env._rand = 2;
+	send(d, 0, 2102);
+	expectTrue(check, "2102 command 2", env._lastQueue->getCommandByIndex(2)->_messageNum == 871);
+	env._log.clear();
+	d._mushroomUsed[2] = 1;
+	d._mushroomsDropped = 3;
+	send(d, 474, 2104);
+	send(d, 474, 2104);
+	send(d, 5, 2104);
+	expectTrue(check, "2104", d._mushroomsDropped == 2 && !d._mushroomUsed[2]);
+	d._mushroomLeftOfHero = 1;
+	d._mushroomRightOfHero = 1;
+	d._mushroomSide[0] = 1;
+	send(d, 464, 2105);
+	expectTrue(check, "2105 right", !d._mushroomLeftOfHero && d._mushroomRightOfHero);
+	d._mushroomSide[0] = 0;
+	send(d, 464, 2105);
+	expectTrue(check, "2105 left", !d._mushroomRightOfHero);
+	env._log.clear();
+	send(d, 5, 2110);
+	expectLog(check, env, "2110 other", "m2110/5");
+	bear->_flags |= 1;
+	send(d, 163, 2110);
+	expectLog(check, env, "2110", "m2110/163 setq163,0 upd163 upd163 setq163,180");
+	expectTrue(check, "2110 state", d._bearSleepState == 184);
+	send(d, 0, 2111);
+	expectLog(check, env, "2111", "m2111/0 rearm");
+
+	// 2880, 2003
+	d._stickLatch = 0;
+	send(d, 0, 2880);
+	expectLog(check, env, "2880 latch", "m2880/0");
+	d._stickLatch = 1;
+	d._heroStateId = 71;
+	d._chapter = 0;
+	send(d, 0, 2880);
+	{
+		const int mirror = (boy->currStatics() ? boy->currStatics()->_id : 0) & 0x4000;
+
+		expectLog(check, env, "2880 put away", Common::String::format("m2880/0 chain2,%d static2,%d", 71 | mirror, mirror ? 16395 : 11));
+	}
+	expectTrue(check, "2880 state", d._heroStateId == 11 && d._heroGoId == 7 && d._heroStopId == 3 && !d._stickLatch);
+	d._stickLatch = 1;
+	d._heroStateId = 71;
+	d._chapter = 54;
+	send(d, 0, 2880);
+	{
+		const int mirror = (boy->currStatics() ? boy->currStatics()->_id : 0) & 0x4000;
+
+		expectLog(check, env, "2880 stump", Common::String::format("m2880/0 m2003/2 chain2,%d static2,%d", 71 | mirror, mirror ? 16415 : 31));
+	}
+
+	d._chapter = 0;
+	d._inputEnabled = 1;
+	d._stickLatch = 1;
+	d._heroStateId = 31;
+	send(d, 2, 2003);
+	expectTrue(check, "2003 take the stick", d._heroStateId == 71 && d._heroStopId == 127 && d._heroGoId == 130 && !d._stickLatch);
+	env._log.clear();
+	d._stickLatch = 1;
+	d._heroStateId = 31;
+	d._chapter = 163;
+	d._bearSleepState = 179;
+	send(d, 2, 2003);
+	expectLog(check, env, "2003 bear", "m2003/2 rearm m700/0");
+	expectTrue(check, "2003 bear state", d._bearSleepState == 182 && d._heroStateId == 31 && d._stickLatch);
+	d._chapter = 0;
+	d._heroStateId = 100;
+	send(d, 2, 2003);
+	expectTrue(check, "2003 other state", !d._stickLatch);
+	d._stickLatch = 1;
+	d._inputEnabled = 0;
+	d._heroStateId = 31;
+	env._log.clear();
+	send(d, 2, 2003);
+	expectLog(check, env, "2003 not reactive", "m2003/2");
+
+	// 2900, 2910, 2987, 2999, 3100, 2010
+	send(d, 0, 2900);
+	expectLog(check, env, "2900", "m2900/0 m1008/340");
+	send(d, 0, 2910);
+	expectLog(check, env, "2910", "m2910/0 setq216,534");
+	expectTrue(check, "2910 command", env._lastQueue->getCommandByIndex(2)->_messageNum == 873);
+	send(d, 0, 2987);
+	expectLog(check, env, "2987", "m2987/0 finale fadeout close cdstop");
+	expectTrue(check, "2987 active", !d._appActive);
+	send(d, 0, 2999);
+	expectLog(check, env, "2999 none moves", "m2999/0");
+	send(d, 0, 3100);
+	send(d, 0, 2010);
+	expectLog(check, env, "3100 2010", "m3100/0 m2010/0 loss reset1 palette0 m3000/0");
+
+	// 2000, 2001, 3100 with the overlay
+	env._log.clear();
+	d._hoverObject = &hoverPicture;
+	send(d, 0, 2000, 5, 6);
+	expectTrue(check, "2000 hover", d._hoverObject == nullptr);
+	TestOverlay *overlay = new TestOverlay(&env._overlayAlive, true);
+
+	env._log.clear();
+	d._overlayObject = overlay;
+	send(d, 0, 2000, 5, 6);
+	send(d, 0, 2001, 7, 8);
+	send(d, 0, 3100);
+	check.total++;
+	if (overlay->_calls != Common::String::format("move%d,%d up%d,%d auto ", 5 + g_ngi->_sceneRect.left, 6 + g_ngi->_sceneRect.top, 7 + g_ngi->_sceneRect.left, 8 + g_ngi->_sceneRect.top)) {
+		warning("DT dispatcher c: overlay calls %s", overlay->_calls.c_str());
+		check.failures++;
+	}
+	expectLog(check, env, "2000 2001 3100 overlay", "m2000/0 m2001/0 m3100/0");
+	env._overlayAnswer = false;
+	delete overlay;
+	overlay = new TestOverlay(&env._overlayAlive, false);
+	d._overlayObject = overlay;
+	send(d, 0, 2000);
+	expectLog(check, env, "2000 ends the game", "m2000/0 m1079/0 cdq14 release");
+	expectTrue(check, "2000 overlay gone", !d._overlayObject && env._overlayAlive == 0);
+	overlay = new TestOverlay(&env._overlayAlive, false);
+	d._overlayObject = overlay;
+	send(d, 0, 2001);
+	expectLog(check, env, "2001 ends the game", "m2001/0 m1079/0 cdq14 release");
+
+	// 2002: the click chain
+	d._chapter = 54;
+	send(d, 2, 2002);
+	send(d, 54, 2002);
+	d._chapter = 0;
+	send(d, 2, 2002);
+	send(d, 9, 2002);
+	expectLog(check, env, "2002 boy, stump", "m2002/2 m1007/2 m1007/2 m2002/54 m1007/2 m2002/2 m1007/2 m2002/9");
+	d._chapter = 163;
+	send(d, 163, 2002);
+	d._chapter = 0;
+	d._hero = bear;
+	send(d, 163, 2002);
+	d._hero = boy;
+	d._bearClimbArmed = 1;
+	d._walkRightAllowed = 1;
+	send(d, 163, 2002);
+	d._walkRightAllowed = 0;
+	send(d, 163, 2002);
+	expectLog(check, env, "2002 bear", "m2002/163 m1007/163 m2002/163 m1007/2 m2002/163 m1003/2 m2002/163 m1007/163");
+	expectTrue(check, "2002 bear walk", d._bearClimbWalkStarted == 1);
+	d._bearClimbArmed = 0;
+	d._stageWolfStarted = 1;
+	d._inputEnabled = 1;
+	d._heroStateId = 276;
+	send(d, 163, 2002);
+	expectLog(check, env, "2002 bear pot", "m2002/163 m1003/0");
+	expectTrue(check, "2002 bear pot state", d._bearGivePotWatch == 1 && !d._inputEnabled);
+	d._stageWolfStarted = 0;
+	d._bearApproachWatch = 0;
+	send(d, 163, 2002);
+	d._bearApproachWatch = 1;
+	send(d, 163, 2002);
+	expectLog(check, env, "2002 bear walks left", "m2002/163 m2002/163 m1003/2");
+	d._chapter = 115;
+	send(d, 115, 2002);
+	d._chapter = 0;
+	send(d, 115, 2002);
+	d._chapter = 255;
+	send(d, 255, 2002);
+	d._chapter = 188;
+	send(d, 464, 2002);
+	send(d, 246, 2002);
+	send(d, 476, 2002);
+	d._chapter = 0;
+	send(d, 464, 2002);
+	send(d, 188, 2002);
+	expectLog(check, env, "2002 enemies", "m2002/115 m1007/2 m2002/115 m2002/255 m1007/2 m2002/464 m1007/464 m2002/246 m1007/246 m2002/476 m1007/476 m2002/464 m2002/188 m1007/188");
+	d._inputEnabled = 1;
+	d._chapter = 188;
+	send(d, 305, 2002);
+	d._chapter = 0;
+	d._heroStateId = 11;
+	send(d, 305, 2002);
+	d._heroStateId = 31;
+	send(d, 305, 2002);
+	d._inputEnabled = 0;
+	send(d, 305, 2002);
+	expectLog(check, env, "2002 pot", Common::String::format("m2002/305 m1007/2 m2002/305 m1003/2 m2002/305 m2002/305"));
+	send(d, 650, 2002);
+	send(d, 354, 2002);
+	expectLog(check, env, "2002 nothing", "m2002/650 m2002/354");
+
+	// 2002: the squirrels look out of the hole, the mushman, the honey
+	AniObject *squirrel1 = scene->findAniObjectByCopy(216);
+	AniObject *squirrel2 = scene->findAniObjectByCopy(228);
+
+	if (squirrel1 && squirrel2) {
+		const int basketStatics = basket->currStatics() ? basket->currStatics()->_id : 0;
+
+		squirrel1->_flags &= ~4;
+		squirrel2->_flags &= ~4;
+		env._rand = 0;
+		send(d, 629, 2002);
+		expectLog(check, env, "2002 hole", "m2002/629 next536");
+		expectTrue(check, "2002 hole z", env._lastQueue->getCommandByIndex(0)->_z == (basketStatics == 213 ? 30 : 0));
+		env._rand = 1;
+		send(d, 629, 2002);
+		expectLog(check, env, "2002 hole second squirrel", "m2002/629 next763");
+		squirrel2->_flags |= 5;
+		send(d, 629, 2002);
+		expectLog(check, env, "2002 hole busy", "m2002/629");
+	}
+
+	AniObject *mushman = scene->findAniObjectByCopy(649);
+
+	if (mushman) {
+		mushman->_flags |= 1;
+		send(d, 649, 2002);
+		expectLog(check, env, "2002 mushman", "m2002/649 end649 setq649,697");
+		expectTrue(check, "2002 mushman x", env._lastQueue->getCommandByIndex(0)->_x == mushman->pivotX());
+	}
+
+	AniObject *honey = scene->findAniObjectByCopy(666);
+
+	if (honey) {
+		env._frame = 2;
+		env._kind = 7;
+		send(d, 666, 2002);
+		expectLog(check, env, "2002 honey next frame", "m2002/666 m7/666");
+		env._frame = 1;
+		send(d, 666, 2002);
+		expectLog(check, env, "2002 honey show", "m2002/666 next676 m9/666");
+		env._frame = -1;
+		send(d, 666, 2002);
+		expectLog(check, env, "2002 honey start", "m2002/666 mov666,667 stop666 m7/666");
+		env._kind = 0;
+		send(d, 666, 2002);
+		expectLog(check, env, "2002 honey no kind", "m2002/666 mov666,667 stop666");
+	}
+
+	// the cottage: the door, the goats, the loss of the game
+	Scene *cottage = g_ngi->findScene(288);
+	AniObject *goat = cottage ? cottage->findAniObjectByCopy(340) : nullptr;
+
+	// project_load: the objects of the cottage are known before the scene is visited
+	expectTrue(check, "cottage lookup", goat && rt()->findAniObject(340) == goat);
+
+	if (goat) {
+		g_ngi->_currentScene = cottage;
+		d._overlayObject = nullptr;
+		env._log.clear();
+
+		const Common::Rect view = g_ngi->_sceneRect;
+
+		send(d, 0, 2000, 220 - view.left, 100 - view.top);
+		expectTrue(check, "2000 door", d._doorObject && d._hoverObject == d._doorObject);
+		send(d, 0, 2000, 300 - view.left, 100 - view.top);
+		expectTrue(check, "2000 beside the door", d._hoverObject == nullptr);
+		env._log.clear();
+
+		d._goatsClickable = 0;
+		send(d, 340, 2002);
+		expectLog(check, env, "2002 goat not clickable", "m2002/340");
+		d._goatsClickable = 1;
+		send(d, 340, 2002);
+		expectLog(check, env, "2002 goat without speech", "m2002/340 end340 setq340,349 speech340");
+		expectTrue(check, "2002 goat state", !d._goatsClickable);
+		d._goatsClickable = 1;
+		env._speech = new MessageQueue(900);
+		send(d, 358, 2002);
+		expectLog(check, env, "2002 goat", cottage->findAniObjectByCopy(358) ? "m2002/358 end358 setq358,349 speech358 next900" : "m2002/358 speech358 next900");
+		{
+			MessageQueue *queue = env._speech;
+
+			expectTrue(check, "2002 goat speech", queue->getCount() == 3 && queue->getCommandByIndex(0)->_cmd == kCmdSetAniQueue && queue->getCommandByIndex(0)->_parentId == 358
+				&& queue->getCommandByIndex(1)->_messageNum == 2999 && queue->getCommandByIndex(2)->_messageNum == 1009 && queue->getCommandByIndex(2)->_parentId == 340 && !d._goatsClickable);
+		}
+
+		goat->_flags |= 1;
+		send(d, 0, 2999);
+		expectLog(check, env, "2999", "m2999/0 end340 setq340,0 hide340");
+		send(d, 0, 2010);
+		expectLog(check, env, "2010 in the cottage", "m2010/0 m1008/340 loss reset1 palette0 m3000/0");
+		g_ngi->_currentScene = scene;
+	} else {
+		warning("DT dispatcher c: the cottage has no goat");
+		check.failures++;
+	}
+
+	debug("DT dispatcher c: %d checks, %d failures", check.total, check.failures);
+
+	d._overlayObject = nullptr;
+	d._hero = nullptr;
+	return check.failures == 0;
 }
 
 } // End of namespace Mdream

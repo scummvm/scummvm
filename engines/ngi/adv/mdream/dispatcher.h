@@ -625,6 +625,9 @@ bool selfTestDispatchA();
 /** The self test of the handlers of the kinds 999 to 1026 */
 bool selfTestDispatchB();
 
+/** The self test of the handlers of the kinds from 1027: the calls into the game are recorded */
+bool selfTestDispatchC();
+
 } // End of namespace Mdream
 
 } // End of namespace NGI

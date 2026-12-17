@@ -100,6 +100,8 @@ void updateSelfTest() {
 		Mdream::selfTestDispatchA();
 	if (what == "dispatch_b")
 		Mdream::selfTestDispatchB();
+	if (what == "dispatch_c")
+		Mdream::selfTestDispatchC();
 
 	debug("DT selftest %s done", what.c_str());
 	g_ngi->quitGame();
