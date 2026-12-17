@@ -280,6 +280,12 @@ bool AlbumJigsaw::mouseUp(const Common::Point &pos) {
 		grabbed->_y = snapY;
 	}
 
+	// sub_406A20: the check waits for its timer
+	if (czechRules()) {
+		checkAfterDrop();
+		return true;
+	}
+
 	if (_inputEnabled) {
 		if (showResult())
 			markSolved();
@@ -358,6 +364,9 @@ void AlbumJigsaw::startResult(MessageQueue *queue) {
 
 // AlbumJigsaw_checkSolved (4095E0)
 bool AlbumJigsaw::isSolved() {
+	if (czechRules())
+		disarmCheck();
+
 	if (!joined() || _pieces.empty()) {
 		_inputEnabled = true;
 		return false;

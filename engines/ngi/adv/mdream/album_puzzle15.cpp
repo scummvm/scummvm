@@ -202,6 +202,12 @@ bool AlbumPuzzle15::mouseUp(const Common::Point &pos) {
 
 	_grabbed = nullptr;
 
+	// sub_404950: the check waits for its timer
+	if (czechRules()) {
+		checkAfterDrop();
+		return true;
+	}
+
 	if (_inputEnabled) {
 		if (showResult())
 			markSolved();
@@ -249,6 +255,9 @@ AlbumPiece *AlbumPuzzle15::firstTile() const {
 
 // AlbumPuzzle15_checkSolved (406ED0)
 bool AlbumPuzzle15::isSolved() {
+	if (czechRules())
+		disarmCheck();
+
 	if (!tilesHome()) {
 		_inputEnabled = true;
 		return true;

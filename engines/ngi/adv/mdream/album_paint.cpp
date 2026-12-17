@@ -155,7 +155,7 @@ AlbumPaint::AlbumPaint(Dispatcher *dispatcher, int index) : AlbumGame(dispatcher
 			_pieces[0] = piece;
 		}
 
-		_film->dropThumb(x, y, piece);
+		_film->dropThumb(x, y, piece, this);
 
 		y += kFilmStepY;
 	}
@@ -333,16 +333,30 @@ bool AlbumPaint::mouseMove(const Common::Point &pos) {
 	return AlbumGame::mouseMove(pos);
 }
 
-// sub_408290
+// sub_408290, sub_405D60: the build of 1999 puts the brush picture back here
 bool AlbumPaint::showResult() {
+	if (czechRules()) {
+		resetBrush(true);
+		return true;
+	}
+
 	if (static_cast<int>(_picture->_x) < -100)
 		sceneAni(_taskId)->show2(0, 0, -1, -1);
 
 	return true;
 }
 
-// sub_4082D0
+// sub_4082D0, sub_405E40: the build of 1999 checks the game of the task 322 here
 void AlbumPaint::autoCheck() {
+	if (czechRules()) {
+		if (_taskId == 322)
+			isSolved();
+		else
+			resetBrush(false);
+
+		return;
+	}
+
 	if (static_cast<int>(_picture->_x) >= -100)
 		return;
 
@@ -356,6 +370,34 @@ void AlbumPaint::autoCheck() {
 
 	if (_large) {
 		reloadMovement(_large);
+		_large->gotoFirstFrame();
+
+		Phase *first = _large->getPhase(_large->_curFrame);
+		const Dims size = first->getDimensions();
+
+		first->_x = kPictureCenterX - size.x / 2;
+		first->_y = kPictureCenterY - size.y / 2;
+	}
+}
+
+// the picture that the brush draws comes back, the object of the task is hidden (1999)
+void AlbumPaint::resetBrush(bool stop) {
+	if (static_cast<int>(_picture->_x) >= -100)
+		return;
+
+	_picture->_x += -kHideX;
+	_picture->_y -= 0;
+
+	AniObject *task = sceneAni(_taskId);
+
+	aniSetQueue(task, nullptr);
+
+	if (stop)
+		aniStopMovement(task);
+
+	task->hide();
+
+	if (_large) {
 		_large->gotoFirstFrame();
 
 		Phase *first = _large->getPhase(_large->_curFrame);

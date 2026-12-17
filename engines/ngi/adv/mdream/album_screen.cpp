@@ -87,6 +87,10 @@ uint16 albumTaskId(int index) {
 Common::Point albumGamePos(int index) {
 	const int slot = CLIP(index, 0, 8);
 
+	// the sixth place is 50 pixels further left in the build of 1999
+	if (czechRules() && slot == 5)
+		return Common::Point(456, kGamePos[slot][1]);
+
 	return Common::Point(kGamePos[slot][0], kGamePos[slot][1]);
 }
 
@@ -259,8 +263,8 @@ void FilmStrip::bounce(int direction, bool redraw, AlbumOverlay *overlay) {
 	shift(0, small, redraw, overlay);
 }
 
-// FilmStrip_dropThumb (4033B0)
-void FilmStrip::dropThumb(int x, int y, AlbumPiece *piece) {
+// FilmStrip_dropThumb (4033B0, 4017A0)
+void FilmStrip::dropThumb(int x, int y, AlbumPiece *piece, AlbumGame *game) {
 	if (!_film->isPointInside(x, y))
 		return;
 
@@ -270,7 +274,17 @@ void FilmStrip::dropThumb(int x, int y, AlbumPiece *piece) {
 		if (top + (i + 1) * 85 < y && top + 85 * (i + 2) > y) {
 			const int slot = i + _first;
 
-			if (slot >= 0 && slot < static_cast<int>(_slots.size()) && _slots[slot]) {
+			if (czechRules() && slot >= 0 && slot < static_cast<int>(_slots.size())) {
+				const Dims size = piece->_picture->getDimensions();
+
+				piece->_x = 79 + 41 - size.x / 2;
+				piece->_y = 134 + -85 + i * 85 - size.y / 2;
+
+				if (!_slots[slot])
+					_slots[slot] = piece;
+				else if (game)
+					game->placeBesideFilm(piece);
+			} else if (slot >= 0 && slot < static_cast<int>(_slots.size()) && _slots[slot]) {
 				piece->_x += 150;
 			} else if (slot >= 0 && slot < static_cast<int>(_slots.size())) {
 				const Dims size = piece->_picture->getDimensions();
@@ -373,7 +387,14 @@ AlbumScreen::~AlbumScreen() {
 	g_ngi->_sceneRect = _savedView;
 	g_ngi->_currentScene = _savedScene;
 
-	if (_dispatcher->_albumSolvedCount >= 3 && !_dispatcher->_potGiven && g_ngi->_currentScene->_sceneId == 288) {
+	// the exe of 1999 hides the goats that were not played, with the scene back
+	if (czechRules())
+		_dispatcher->handle(new Message(0, 2999, 0, 0, 0, 0, 0, 0, 0), true);
+
+	// the exe of 1999 does not show the pot again once the game was finished
+	const bool potAllowed = !czechRules() || !_dispatcher->_finishedOnce;
+
+	if (_dispatcher->_albumSolvedCount >= 3 && !_dispatcher->_potGiven && potAllowed && g_ngi->_currentScene->_sceneId == 288) {
 		AniObject *pot = sceneAni(672);
 
 		if (pot)
@@ -438,10 +459,12 @@ void AlbumScreen::render() {
 	if (!_buttons)
 		return;
 
+	const bool overPiece = czechRules() && pieceAt(cursor);
+
 	for (int i = 0; i < _buttonCount; i++) {
 		albumDrawPicture(_buttons[i]);
 
-		if (_closing || !_inputEnabled || !_hovers || !Common::Rect(kButtonRects[i][0], kButtonRects[i][1], kButtonRects[i][2], kButtonRects[i][3]).contains(cursor))
+		if (overPiece || _closing || !_inputEnabled || !_hovers || !Common::Rect(kButtonRects[i][0], kButtonRects[i][1], kButtonRects[i][2], kButtonRects[i][3]).contains(cursor))
 			continue;
 
 		AniObject *buttonsAni = sceneAni(418);
@@ -449,6 +472,10 @@ void AlbumScreen::render() {
 		if (!(buttonsAni->_flags & 1) || !buttonsAni->currMovement() || buttonsAni->currMovement()->_id != kButtonMovements[i])
 			albumDrawPicture(_hovers[i]);
 	}
+}
+
+bool AlbumScreen::pieceAt(const Common::Point &pos) const {
+	return false;
 }
 
 // AlbumScreen_mouseDown (403BC0)

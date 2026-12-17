@@ -36,6 +36,7 @@ namespace NGI {
 namespace Mdream {
 
 class Dispatcher;
+class AlbumGame;
 
 /** A picture of the album games: the pixels are kept in rows as the games change them */
 class AlbumPiece : public PictureObject {
@@ -84,8 +85,8 @@ public:
 	void scrollBy(int steps, bool redraw, AlbumOverlay *overlay);
 	/** FilmStrip_bounce (403300) */
 	void bounce(int direction, bool redraw, AlbumOverlay *overlay);
-	/** FilmStrip_dropThumb (4033B0) */
-	void dropThumb(int x, int y, AlbumPiece *piece);
+	/** FilmStrip_dropThumb (4033B0, 4017A0); game is the running game of the build of 1999 */
+	void dropThumb(int x, int y, AlbumPiece *piece, AlbumGame *game = nullptr);
 	/** FilmStrip_hitTest (4034E0): the phase of the picture under the point */
 	Phase *hitTest(int x, int y);
 
@@ -111,6 +112,8 @@ public:
 
 	/** Vtable slot 1: AlbumScreen_update (403AA0) */
 	void render() override;
+	/** A piece of the game is under the point (the hover pictures of 1999 wait for none) */
+	virtual bool pieceAt(const Common::Point &pos) const;
 	bool mouseUp(const Common::Point &pos) override;
 	bool mouseDown(const Common::Point &pos) override;
 	bool mouseMove(const Common::Point &pos) override;
@@ -180,6 +183,13 @@ public:
 
 	/** AlbumGame_addPiece (404720): the piece of the number from the small picture and the hint */
 	void addPiece(int index, Phase *small, Phase *hint);
+	bool pieceAt(const Common::Point &pos) const override;
+	/** sub_402B40: the piece goes beside the film strip, 10 pixels right of any piece there (1999) */
+	void placeBesideFilm(AlbumPiece *piece);
+	/** The end of a drop in 1999: a solved game counts and the check waits for its timer */
+	void checkAfterDrop();
+	/** sub_4073F0 of the timer of the check: the game is checked now (1999) */
+	void disarmCheck();
 
 	/** +40, +44 */
 	Common::Array<AlbumPiece *> _pieces;
@@ -284,6 +294,9 @@ public:
 	void setup() override;
 
 private:
+	/** sub_405D60, sub_405E40: the picture of the brush comes back (stop: the task object stops) */
+	void resetBrush(bool stop);
+
 	/** +84: brush.dib */
 	AlbumPiece *_brush;
 	/** +88, +92: where the button went down */

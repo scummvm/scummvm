@@ -316,6 +316,55 @@ void AlbumGame::sortPieces() {
 		_pieces[i]->_z = z--;
 }
 
+bool AlbumGame::pieceAt(const Common::Point &pos) const {
+	for (uint i = 0; i < _pieces.size(); i++) {
+		if (_pieces[i]->isPointInside(pos.x, pos.y))
+			return true;
+	}
+
+	return false;
+}
+
+// sub_402B40
+void AlbumGame::placeBesideFilm(AlbumPiece *piece) {
+	const Dims size = piece->_picture->getDimensions();
+	const int y = static_cast<int>(piece->_y);
+
+	piece->_x = 79 + 41 + size.x;
+	piece->_y = y;
+
+	bool moved;
+
+	do {
+		moved = false;
+
+		for (uint i = 0; i < _pieces.size(); i++) {
+			if (_pieces[i] != piece && _pieces[i]->_x == piece->_x && _pieces[i]->_y == piece->_y) {
+				piece->_x += 10;
+				moved = true;
+				break;
+			}
+		}
+	} while (moved);
+}
+
+// sub_402E70, sub_404950, sub_406A20: the solved game counts, the check runs when its timer fires
+void AlbumGame::checkAfterDrop() {
+	if (!_inputEnabled || !showResult())
+		return;
+
+	markSolved();
+
+	if (_kind != 2 && _dispatcher->timers().msg3555)
+		_dispatcher->env()->timerRearm(_dispatcher->timers().msg3555);
+}
+
+// sub_4073F0 (dword_468A98) at the start of the checks of the games
+void AlbumGame::disarmCheck() {
+	if (_dispatcher->timers().msg3555)
+		_dispatcher->env()->timerDisarm(_dispatcher->timers().msg3555);
+}
+
 void AlbumGame::markSolved() {
 	if (!(_dispatcher->_albumSolvedMask & _kind)) {
 		_dispatcher->_albumSolvedCount++;
@@ -376,6 +425,47 @@ bool AlbumGame::mouseDown(const Common::Point &pos) {
 bool AlbumGame::mouseUp(const Common::Point &pos) {
 	if (!_grabbed)
 		return AlbumScreen::mouseUp(pos);
+
+	if (czechRules()) {
+		// AlbumGame_mouseUp (402E70): a click without a move only drops, else the drop stays on the table
+		if (pos.x == _grabMouseX && pos.y == _grabMouseY) {
+			_film->dropThumb(pos.x, pos.y, _grabbed, this);
+		} else {
+			int dropX = pos.x;
+			int dropY = pos.y;
+
+			if (dropX - _grabDx <= kDropLeft)
+				dropX = kDropLeft + _grabDx + 1;
+
+			if (dropY - _grabDy <= -10)
+				dropY = _grabDy - 9;
+
+			if (dropY - _grabDy >= 450)
+				dropY = _grabDy + 449;
+
+			if (dropX - _grabDx >= 600)
+				dropX = _grabDx + 559;
+
+			_grabbed->_x = dropX - _grabDx;
+			_grabbed->_y = dropY - _grabDy;
+			_film->dropThumb(dropX, dropY, _grabbed, this);
+
+			int top = 256;
+
+			for (uint i = 0; i < _pieces.size(); i++) {
+				if (_pieces[i] != _grabbed && dibsOverlap(_grabbed->_dib, _pieces[i]->_dib) && static_cast<int>(_pieces[i]->_z) < top)
+					top = static_cast<int>(_pieces[i]->_z);
+			}
+
+			_grabbed->_z = top - 1;
+			sortPieces();
+		}
+
+		_grabbed = nullptr;
+		checkAfterDrop();
+
+		return true;
+	}
 
 	const int x = pos.x - _grabDx;
 
@@ -502,8 +592,12 @@ bool AlbumOrderGame::mouseUp(const Common::Point &pos) {
 		place = _film->_slots[piece->_index];
 
 	if (piece != place) {
-		piece->_x = x + 150;
-		piece->_y = y;
+		if (czechRules()) {
+			placeBesideFilm(piece);
+		} else {
+			piece->_x = x + 150;
+			piece->_y = y;
+		}
 
 		for (uint i = 0; i < _film->_slots.size(); i++) {
 			if (_film->_slots[i] == piece)
@@ -686,6 +780,9 @@ void AlbumOrderGame::setup() {
 
 // AlbumOrderGame_checkSolved (405D10)
 bool AlbumOrderGame::isSolved() {
+	if (czechRules())
+		disarmCheck();
+
 	const int count = _pieces.size();
 	bool solved = true;
 
@@ -759,10 +856,13 @@ bool AlbumOrderGame::isSolved() {
 
 	queue->addCommandToEnd(newCommand(0, 17, 3100, 0, 0, 0, 0, 0, 0, 0));
 
-	if (_taskId != 950 || _kind == kStumpRise)
-		sceneAni(_taskId)->_initialCounter = 0;
-	else
-		sceneAni(_taskId)->_initialCounter = 12;
+	// the build of 1999 leaves the counter of the object as it is
+	if (!czechRules()) {
+		if (_taskId != 950 || _kind == kStumpRise)
+			sceneAni(_taskId)->_initialCounter = 0;
+		else
+			sceneAni(_taskId)->_initialCounter = 12;
+	}
 
 	queue->next();
 
