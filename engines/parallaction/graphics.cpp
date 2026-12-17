@@ -226,6 +226,11 @@ void Gfx::setPalette(Palette &pal) {
 	byte sysPal[256*3];
 
 	uint n = pal.fillRGB(sysPal);
+	// the pointer doesn't fade with the screen
+	if ((_gameType == GType_BRA) && (_vm->getPlatform() == Common::kPlatformAmiga)) {
+		memcpy(sysPal + kAmigaPointerFirstColor * 3, braAmigaPointerPalette,
+			kAmigaPointerColors * 3);
+	}
 	_vm->_system->getPaletteManager()->setPalette(sysPal, 0, n);
 }
 
