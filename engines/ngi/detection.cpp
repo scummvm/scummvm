@@ -621,7 +621,8 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Лунтик. Подготовка к школе
 	// 2006/11. Pipe Studio
-	NGI_GAME("luntik", "luntik.xml", "61305658f65e0836982ed28bf7619ece", 37621, Common::RU_RUS, 200611, kLineClassic),
+	NGI_GAME_GID("luntik", "luntik.xml", "61305658f65e0836982ed28bf7619ece", 37621,
+				 Common::RU_RUS, GID_LUNTIK, 200611, kLineClassic),
 
 	// Лунтик. Математика для малышей
 	// 2007/03. Pipe Studio
