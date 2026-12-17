@@ -41,6 +41,7 @@
 #include "gob/util.h"
 #include "gob/video.h"
 
+#include "gob/pregob/onceupon/assets.h"
 #include "gob/pregob/onceupon/chargenchild.h"
 #include "gob/pregob/onceupon/palettes.h"
 #include "gob/pregob/onceupon/parents.h"
@@ -175,7 +176,7 @@ OnceUpon::ScreenBackup::~ScreenBackup() {
 }
 
 
-OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _clock(vm), _frameStart(0), _menuFrameStart(g_system->getMillis()), _openedArchives(false),
+OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _assets(new Assets(vm)), _clock(vm), _frameStart(0), _menuFrameStart(g_system->getMillis()), _openedArchives(false),
 	_jeudak(nullptr), _lettre(nullptr), _plettre(nullptr), _glettre(nullptr) {
 
 }
@@ -1817,10 +1818,9 @@ bool OnceUpon::sectionEnd() {
 
 	_vm->_video->drawPackedSprite("cadre.cmp", *_vm->_draw->_backSurface);
 
-	Surface endBackground(320, 200, 1);
-	_vm->_video->drawPackedSprite("fin.cmp", endBackground);
+	Assets::Image endBackground = _assets->image("fin.cmp");
 
-	_vm->_draw->_backSurface->blit(endBackground, 0, 0, 288, 137, 16, 50);
+	_vm->_draw->_backSurface->blit(*endBackground, 0, 0, 288, 137, 16, 50);
 
 	GCTFile *endText = loadGCT(getLocFile("final.gc"));
 	endText->setArea(17, 18, 303, 41);

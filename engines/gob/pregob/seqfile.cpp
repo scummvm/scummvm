@@ -41,9 +41,11 @@ namespace Gob {
 
 SEQFile::SEQFile(GobEngine *vm, const Common::String &fileName) : _vm(vm),
 	_frame(0), _abortPlay(false), _authoredFrameRate(0), _endFrame(0xFFFF), _savedFrameRate(0),
-	_playing(false), _nextBackgroundKey(0), _abortable(true) {
+	_playing(false),
+	_nextBackgroundKey(0), _abortable(true) {
 	for (uint i = 0; i < kObjectCount; i++) {
 		_objects[i].object = nullptr;
+		_objects[i].order = 0;
 		_nextAnimationKey[i] = 0;
 	}
 
@@ -63,11 +65,6 @@ SEQFile::~SEQFile() {
 	for (uint i = 0; i < kObjectCount; i++)
 		delete _objects[i].object;
 
-	for (Backgrounds::iterator b = _backgrounds.begin(); b != _backgrounds.end(); ++b)
-		delete *b;
-
-	for (Animations::iterator a = _animations.begin(); a != _animations.end(); ++a)
-		delete *a;
 }
 
 void SEQFile::load(Common::SeekableReadStream &seq) {
@@ -84,7 +81,7 @@ void SEQFile::load(Common::SeekableReadStream &seq) {
 			return;
 		}
 
-		_backgrounds.push_back(new DECFile(_vm, dec, 320, 200));
+		_backgrounds.push_back(Common::SharedPtr<const DECFile>(new DECFile(_vm, dec, 320, 200, 1)));
 	}
 
 	// Load animations
@@ -97,7 +94,7 @@ void SEQFile::load(Common::SeekableReadStream &seq) {
 			return;
 		}
 
-		_animations.push_back(new ANIFile(_vm, ani));
+		_animations.push_back(Common::SharedPtr<const ANIFile>(new ANIFile(_vm, ani, 320, 1)));
 	}
 
 	_authoredFrameRate = MAX<int16>(0, seq.readSint16LE());
@@ -112,7 +109,7 @@ void SEQFile::load(Common::SeekableReadStream &seq) {
 		const uint16 index = seq.readUint16LE();
 
 		_bgKeys[i].frame      = frame;
-		_bgKeys[i].background = index < _backgrounds.size() ? _backgrounds[index] : nullptr;
+		_bgKeys[i].background = index < _backgrounds.size() ? _backgrounds[index].get() : nullptr;
 	}
 
 	// Keep the four tracks in their original file order.
@@ -142,7 +139,7 @@ const ANIFile *SEQFile::findANI(uint16 index, uint16 &animation) {
 	for (const auto &anim : _animations) {
 		if (index < anim->getAnimationCount()) {
 			animation = index;
-			return anim;
+			return anim.get();
 		}
 
 		index -= anim->getAnimationCount();

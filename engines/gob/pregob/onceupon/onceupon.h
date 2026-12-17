@@ -28,6 +28,7 @@
 #ifndef GOB_PREGOB_ONCEUPON_ONCEUPON_H
 #define GOB_PREGOB_ONCEUPON_ONCEUPON_H
 
+#include "common/ptr.h"
 #include "common/str.h"
 
 #include "gob/pregob/pregob.h"
@@ -42,6 +43,8 @@ class Font;
 class ANIObject;
 
 namespace OnceUpon {
+
+class Assets;
 
 class OnceUpon : public PreGob {
 public:
@@ -125,6 +128,7 @@ protected:
 
 
 private:
+	Common::ScopedPtr<Assets> _assets;
 	RuntimeClock _clock;
 	uint32 _frameStart, _menuFrameStart;
 	struct Activation {

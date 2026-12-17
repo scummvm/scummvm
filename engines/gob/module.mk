@@ -88,6 +88,7 @@ MODULE_OBJS := \
 	pregob/gctfile.o \
 	pregob/seqfile.o \
 	pregob/onceupon/onceupon.o \
+	pregob/onceupon/assets.o \
 	pregob/onceupon/runtime_clock.o \
 	pregob/onceupon/frame.o \
 	pregob/onceupon/input.o \
