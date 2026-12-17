@@ -51,7 +51,6 @@ class Console;
 
 class TesoroEngine : public Engine {
 private:
-	const ADGameDescription *_gameDescription;
 	GameClock _clock;
 	Common::RandomSource _randomSource;
 	Archive _archive;
@@ -98,20 +97,6 @@ public:
 	int32 now() { return gameTime(); }
 
 	int32 randomBetween(int32 min, int32 max) { return max <= min ? min : min + (int32)_randomSource.getRandomNumber((uint32)(max - min)); }
-
-	uint32 getFeatures() const;
-
-	/**
-	 * Returns the game Id
-	 */
-	Common::String getGameId() const;
-
-	/**
-	 * Gets a random number
-	 */
-	uint32 getRandomNumber(uint maxNum) {
-		return _randomSource.getRandomNumber(maxNum);
-	}
 
 	bool hasFeature(EngineFeature f) const override {
 		return

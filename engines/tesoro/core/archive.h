@@ -43,11 +43,6 @@ public:
 	/** Positions the data file at an offset from findEntry() and returns it for reading. */
 	Common::SeekableReadStream *seekEntry(uint32 offset);
 
-	uint32 pos() const;
-
-	/** Seeks to offset keeping the previous position. */
-	uint32 seekSavePos(uint32 offset);
-
 private:
 	static const uint32 kRecordSize = 28;
 	static const uint32 kNameSize = 19;

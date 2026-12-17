@@ -112,14 +112,4 @@ Common::SeekableReadStream *Archive::seekEntry(uint32 offset) {
 	return &_dat;
 }
 
-uint32 Archive::pos() const {
-	return (uint32)_dat.pos();
-}
-
-uint32 Archive::seekSavePos(uint32 offset) {
-	const uint32 previous = pos();
-	_dat.seek(offset, SEEK_SET);
-	return previous;
-}
-
 } // End of namespace Tesoro

@@ -46,8 +46,8 @@ namespace Tesoro {
 
 TesoroEngine *g_engine;
 
-TesoroEngine::TesoroEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engine(syst),
-		_gameDescription(gameDesc), _clock(syst->getMillis()), _randomSource("Tesoro"), _world(*this), _video(*this) {
+TesoroEngine::TesoroEngine(OSystem *syst, const ADGameDescription *) : Engine(syst),
+		_clock(syst->getMillis()), _randomSource("Tesoro"), _world(*this), _video(*this) {
 	g_engine = this;
 	ConfMan.registerDefault("subtitles", true);
 }
@@ -59,14 +59,6 @@ TesoroEngine::~TesoroEngine() {
 	delete _mainMenu;
 	delete _newGameMenu;
 	delete _screen;
-}
-
-uint32 TesoroEngine::getFeatures() const {
-	return _gameDescription->flags;
-}
-
-Common::String TesoroEngine::getGameId() const {
-	return _gameDescription->gameId;
 }
 
 void TesoroEngine::syncSoundSettings() {
