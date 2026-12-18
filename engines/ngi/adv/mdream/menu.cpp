@@ -103,6 +103,14 @@ private:
 	BigPicture *_drag;
 };
 
+// sub_407690 (200404): the pictures of the menu are in the folder of the scene
+static Common::Path menuPicture(int sceneId, const char *name) {
+	if (!looseTree())
+		return Common::Path(name);
+
+	return Common::Path(Common::String::format("%04d\\%s", sceneId, name));
+}
+
 MenuPanel::MenuPanel(Runtime *runtime, bool helpOnly) : _runtime(runtime), _pressed(-1, -1), _savedCdVolume(0), _savedScrollX(0.0f), _savedScrollY(0.0f), _drag(nullptr) {
 	NGI::Scene *scene = g_ngi->_currentScene;
 
@@ -114,7 +122,7 @@ MenuPanel::MenuPanel(Runtime *runtime, bool helpOnly) : _runtime(runtime), _pres
 
 		g_ngi->_currArchive = scene->_libHandle.get();
 
-		_dialog.reset(new BigPicture(Common::Path("dlg.dib")));
+		_dialog.reset(new BigPicture(menuPicture(sceneId, "dlg.dib")));
 
 		const Dims size = _dialog->getDimensions();
 
@@ -125,8 +133,8 @@ MenuPanel::MenuPanel(Runtime *runtime, bool helpOnly) : _runtime(runtime), _pres
 		_dialog->_x = dialogX;
 		_dialog->_y = dialogY;
 
-		_cd.reset(new BigPicture(Common::Path("cd.dib")));
-		_aux.reset(new BigPicture(Common::Path("wav.dib")));
+		_cd.reset(new BigPicture(menuPicture(sceneId, "cd.dib")));
+		_aux.reset(new BigPicture(menuPicture(sceneId, "wav.dib")));
 
 		if (czechRules()) {
 			_cd->_x = dialogX + kSliderStartCz + kSliderLength * static_cast<uint16>(runtime->_cdVolume) / 0xFFFF;
@@ -208,7 +216,7 @@ void MenuPanel::showHelp() {
 
 	g_ngi->_currArchive = scene->_libHandle.get();
 
-	_help.reset(new BigPicture(Common::Path("help.dib")));
+	_help.reset(new BigPicture(menuPicture(sceneId, "help.dib")));
 
 	const Dims size = _help->getDimensions();
 	const Common::Rect &view = g_ngi->_sceneRect;

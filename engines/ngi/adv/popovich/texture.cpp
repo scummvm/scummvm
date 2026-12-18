@@ -30,12 +30,7 @@ namespace NGI {
 // MemoryObject_ctor (429EA0)
 MemoryObject::MemoryObject(const Common::Path &name) : MemoryObject() {
 	// the library is searched by the name after the last backslash (getFileInfo, 43AF70)
-	Common::String fileName = name.toString();
-
-	while (fileName.contains('\\'))
-		fileName.deleteChar(0);
-
-	_memfilename = Common::Path(fileName);
+	_memfilename = Common::Path(g_ngi->_game->memberName(name.toString()));
 
 	if (g_ngi->_currArchive) {
 		_fromFile = 0;
