@@ -503,8 +503,37 @@ bool Sound::startSource(bool loop) {
 	return true;
 }
 
+// sound_loadWave (4394C0) makes the buffer from the whole data chunk; the port drops a half sample
+static void dropHalfSample(byte *data, uint size) {
+	if (size < 12 || READ_BE_UINT32(data) != MKTAG('R', 'I', 'F', 'F'))
+		return;
+
+	uint blockAlign = 0;
+
+	for (uint pos = 12; pos + 8 <= size;) {
+		const uint32 tag = READ_BE_UINT32(data + pos);
+		const uint32 length = READ_LE_UINT32(data + pos + 4);
+
+		if (tag == MKTAG('f', 'm', 't', ' ') && length >= 16 && pos + 24 <= size) {
+			if (READ_LE_UINT16(data + pos + 8) == 1)
+				blockAlign = READ_LE_UINT16(data + pos + 20);
+		} else if (tag == MKTAG('d', 'a', 't', 'a')) {
+			if (blockAlign && length % blockAlign)
+				WRITE_LE_UINT32(data + pos + 4, length - length % blockAlign);
+
+			return;
+		}
+
+		pos += 8 + length + (length & 1);
+	}
+}
+
 void Sound::playWave(int loop, int sceneId) {
 	byte *soundData = loadData();
+
+	if (g_ngi->_gameVersion == 200404)
+		dropHalfSample(soundData, getDataSize());
+
 	Common::MemoryReadStream *data = new Common::MemoryReadStream(soundData, getDataSize());
 	Audio::RewindableAudioStream *stream = Audio::makeWAVStream(data, DisposeAfterUse::YES);
 	if (!stream) {
