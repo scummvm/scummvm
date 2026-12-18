@@ -103,6 +103,7 @@ public:
 	~SkyEngine() override;
 
 	void syncSoundSettings() override;
+	void pauseEngineIntern(bool pause) override;
 
 	static bool isDemo();
 	static bool isCDVersion();
@@ -157,7 +158,9 @@ protected:
 	bool hasFeature(EngineFeature f) const override;
 
 	byte _fastMode;
+	PauseToken _gamePauseToken;
 
+	void setPaused(bool paused);
 	void delay(int32 amount);
 	void handleKey();
 

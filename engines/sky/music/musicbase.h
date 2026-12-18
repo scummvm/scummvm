@@ -32,6 +32,8 @@ namespace Audio {
 class SeekableAudioStream;
 }
 
+class MidiDriver;
+
 namespace Sky {
 
 class Disk;
@@ -59,6 +61,7 @@ public:
 	void loadSection(uint8 pSection);
 	void startMusic(uint16 param);
 	void stopMusic();
+	void pauseMusic(bool pause);
 	bool musicIsPlaying();
 	uint8 giveVolume();
 	uint8 giveCurrentMusic();
@@ -83,10 +86,14 @@ protected:
 	ChannelBase *_channels[10];
 	Common::Mutex _mutex;
 	Audio::SoundHandle _musicHandle;
+	bool _paused;
 
 	virtual void setupPointers() = 0;
 	virtual void setupChannels(uint8 *channelData) = 0;
 	virtual void startDriver() = 0;
+	virtual void onPause() {}
+
+	static void silenceMidi(MidiDriver *midiDrv);
 
 	void updateTempo();
 	void loadNewMusic();
