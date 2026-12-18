@@ -135,7 +135,7 @@ void OnceUpon::commitRestore() {
 	_introStage = intro ? kIntroLoading : kIntroDone;
 	_yield = kNotYielded;
 	_menuInputActive = false;
-	_menuEscapePending = 0;
+	_keyboard.releaseActions();
 	_vm->_rnd.setSeed(intro ? Common::RandomSource::generateNewSeed() : checkpoint.randomSeed);
 	_vm->_util->forceMouseUp();
 	// All presentation is constructed from a canonical blank entry. In

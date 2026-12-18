@@ -35,7 +35,6 @@ namespace Gob {
 namespace OnceUpon {
 
 enum InputContext { kPointerInput, kForestInput, kTextInput };
-const Common::CustomEventType kSkipLevel = 1;
 
 // Keep the forest's directional combinations in the native bit positions.
 enum GameAction {
@@ -58,7 +57,7 @@ enum GameAction {
 
 Common::KeymapArray createKeymaps();
 
-/** Held controls and literal text input for Abracadabra and Baba Yaga. */
+/** Keep short presses until the game reads them, independently of held controls. */
 class KeyboardInput : public Common::EventObserver {
 public:
 	KeyboardInput();
@@ -70,23 +69,16 @@ public:
 	static void moveActionPointer(int16 &x, int16 &y, uint32 heldKeys);
 	void releaseActions();
 	bool notifyEvent(const Common::Event &event) override;
-	uint32 heldKeys() const;
-	bool takeSkipLevel();
-	void clearForestInput();
+	uint32 heldKeys() const { return _held; }
+	uint32 takePresses();
+	void clearPress(GameAction action) { _presses &= ~action; }
+	bool typing() const { return _context == kTextInput; }
 
 private:
-	struct Binding {
-		Common::KeyCode key;
-		uint32 mask;
-		bool control;
-	};
-	enum { kBindingCount = 27 };
-	static const Binding kBindings[kBindingCount];
-	bool _pressed[kBindingCount];
-	uint _mapped[kBindingCount];
+	byte _bindings[19];
+	uint32 _held, _presses;
 	bool _registered;
 	InputContext _context;
-	bool _skipLevel;
 	void applyContext();
 	bool mappedControlsActive() const;
 };

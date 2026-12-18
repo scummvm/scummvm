@@ -63,6 +63,7 @@ public:
 	bool preparedBlocksControls() const { return blocksControls(_prepared); }
 
 	void mouseDown(MouseButtons button);
+	void actions(uint32 presses);
 	void keyDown(int16 key);
 	void clearPress() { _press = kNoPress; }
 	void cancelRightPress() { if (_press == kRightPress) clearPress(); }

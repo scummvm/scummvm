@@ -58,7 +58,7 @@ void Title::begin() {
 }
 
 void Title::handleInput(int16 key, int16 mouseX, int16 mouseY, MouseButtons mouseButtons) {
-	if (_activated)
+	if (_game._keyboard.takePresses() || _activated)
 		mouseButtons = kMouseButtonsLeft;
 	_activated = false;
 	SEQFile::handleInput(key, mouseX, mouseY, mouseButtons);

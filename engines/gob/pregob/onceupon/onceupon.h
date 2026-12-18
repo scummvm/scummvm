@@ -208,11 +208,11 @@ private:
 	struct SceneInput {
 		int16 x, y, key;
 		MouseButtons buttons;
-		uint32 keys;
+		uint32 keys, pressed;
 		bool activation, awaitingRelease;
 
-		bool selected() const { return activation || key == kKeyReturn; }
-		bool menu() const { return key == kKeyEscape || buttons == kMouseButtonsRight; }
+		bool selected() const { return activation || (pressed & kActionConfirm); }
+		bool menu() const { return (pressed & kActionMenu) || buttons == kMouseButtonsRight || key == kKeyEscape; }
 	};
 	enum InputPolicy {
 		kSceneInput = 0,
@@ -221,7 +221,7 @@ private:
 	};
 	SceneInput readSceneInput(uint policy = kSceneInput);
 	ReadingPage _page;
-	void readPagePresses(int16 key = 0);
+	uint32 readPagePresses(int16 key = 0);
 	void openPreparedPage();
 	void publishPreparedPage();
 
@@ -246,8 +246,7 @@ private:
 	RightPress _rightPress;
 	KeyboardInput _keyboard;
 	Common::List<Activation> _activations;
-	bool _menuInputActive, _menuIgnoreEscape;
-	uint _menuEscapePending;
+	bool _menuInputActive;
 	MouseButtons _menuHeld, _menuIgnoredButtons;
 #ifdef USE_TTS
 	Narration _narration;
@@ -335,7 +334,8 @@ private:
 	MenuAction handleIngameMenu();
 	void beginMenuInput();
 	void endMenuInput();
-	int16 checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons);
+	enum MenuInput { kMenuIdle, kMenuBack, kMenuSelect, kMenuOtherKey };
+	MenuInput checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons);
 
 	void drawStartMenu(const MenuButton &animalsButton);
 	void drawMainMenu();

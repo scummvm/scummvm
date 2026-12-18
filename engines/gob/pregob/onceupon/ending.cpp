@@ -126,7 +126,7 @@ void Ending::drawPage() {
 
 bool Ending::menuRequested(uint policy) {
 	const OnceUpon::SceneInput input = _game.readSceneInput(policy);
-	return input.key == kKeyEscape || (input.keys & 0x0040) || input.buttons == kMouseButtonsRight;
+	return input.menu();
 }
 
 SectionOutcome Ending::readPage() {

@@ -25,6 +25,7 @@
  *
  */
 
+#include "gob/pregob/onceupon/input.h"
 #include "gob/pregob/onceupon/reading.h"
 
 #ifdef USE_TTS
@@ -60,12 +61,20 @@ void ReadingPage::requestAdvance() {
 		_press = kAdvancePage;
 }
 
+void ReadingPage::actions(uint32 presses) {
+	if (presses & kActionMenu)
+		requestMenu();
+	else if ((_visible == kReadingAny && (presses & ~(kActionStop | kActionSkipLevel))) ||
+			((_visible == kReadingSpace || _visible == kReadingControls) && (presses & (kActionContinue | kActionCast))) ||
+			(_visible == kReadingControls && (presses & kActionConfirm)))
+		requestAdvance();
+}
+
 void ReadingPage::keyDown(int16 key) {
 	if (key == kKeyEscape)
 		_press = kPageMenu;
-	else if (_press == kNoPress && _visible != kNoReading &&
-			(_visible == kReadingAny || key == kKeySpace || (_visible == kReadingControls && key == kKeyReturn)))
-		_press = kAdvancePage;
+	else if (_visible == kReadingAny)
+		requestAdvance();
 }
 
 void ReadingPage::mouseDown(MouseButtons button) {

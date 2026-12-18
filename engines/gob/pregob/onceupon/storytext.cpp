@@ -316,7 +316,7 @@ Section::Outcome StoryText::step() {
 		}
 	}
 	const OnceUpon::SceneInput input = _game.readSceneInput();
-	const bool menu = input.key == kKeyEscape;
+	const bool menu = input.menu();
 	const bool accepted = _game._page.takeAdvance() || menu;
 	// A skip or menu request can arrive as one part finishes, before the
 	// next part has been submitted.
