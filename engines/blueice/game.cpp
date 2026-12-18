@@ -320,9 +320,12 @@ void BlueIceEngine::clickHandle() {
 		case kActionPointerInfo:
 			actionPointerInfo(hs);
 			break;
+		case kActionPictureGive:
+			actionPictureGive(hs);
+			break;
 		default:
 			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_BOOK, HA_CODE_PUZZLE,
-			// HA_PICTURE_MARKS, HA_PICTURE_GIVE
+			// HA_PICTURE_MARKS
 			warning("clickHandle: hotspot %d, action %d not implemented", i, hs.action);
 			break;
 		}
@@ -444,24 +447,7 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 		_sfxPanSpeed = hs.panSpeed;
 	}
 
-	if (hs.takeItem != kNone) {
-		if (hs.takeItem < 100) {
-			_inventory[hs.takeItem] = 0;
-		} else {
-			// The held item is used up, with a pointer animation (2 timer ticks per frame).
-			// The last frame stays until ptr_selectCurrent is called.
-			_inventory[_curPointer] = 0;
-			const int16 *anim = kPointerAnims[hs.takeItem - 100];
-			int frame = 0;
-			do {
-				ptrShowFrame(anim[frame]);
-				_system->updateScreen();
-				waitTimerTick();
-				waitTimerTick();
-				frame++;
-			} while (frame < 10 && anim[frame] != 0);
-		}
-	}
+	actionTakeItem(hs.takeItem);
 
 	if (hs.giveItem != kNone) {
 		_curPointer = hs.giveItem;
@@ -482,6 +468,30 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 	else
 		roomStateSelect();
 	// TODO: roomAnims_select
+}
+
+// takeItem below 100 removes that item from the inventory. From 100, the held item is used
+// up, with pointer animation takeItem - 100 (2 timer ticks per frame). The last frame stays
+// until ptr_selectCurrent is called.
+void BlueIceEngine::actionTakeItem(int16 takeItem) {
+	if (takeItem == kNone)
+		return;
+
+	if (takeItem < 100) {
+		_inventory[takeItem] = 0;
+		return;
+	}
+
+	_inventory[_curPointer] = 0;
+	const int16 *anim = kPointerAnims[takeItem - 100];
+	int frame = 0;
+	do {
+		ptrShowFrame(anim[frame]);
+		_system->updateScreen();
+		waitTimerTick();
+		waitTimerTick();
+		frame++;
+	} while (frame < 10 && anim[frame] != 0);
 }
 
 // Start of the display actions: the pointer given (if any) goes into the inventory and is held,
@@ -516,6 +526,57 @@ void BlueIceEngine::actionShowPicture(const Hotspot &hs) {
 		warning("actionShowPicture: invalid picture %d", hs.setVarVal);
 		return;
 	}
+	screenShowPictureText(kTextMisc, kPictureNames[hs.setVarVal], hs.setVar, 4, 0, nullptr, 0, 0);
+	textPrintEntry(hs.setVar);
+
+	if (hs.sfx) {
+		sfxPlay(hs.sfx - 1, hs.sfxPan, 100);
+		_sfxPanMotion = hs.panMotion;
+		_sfxPanSpeed = hs.panSpeed;
+	}
+
+	waitForClick();
+	roomDraw();
+
+	// TODO: menu_enableItem (in-game menu)
+}
+
+// Original HA_PICTURE_GIVE: like HA_SHOW_PICTURE, but an item is taken first (with its pointer
+// animation when the held item is used up), and the scrap of paper given selects the marker of
+// the room
+void BlueIceEngine::actionPictureGive(const Hotspot &hs) {
+	// TODO: menu_disableItem (in-game menu)
+
+	actionTakeItem(hs.takeItem);
+
+	if (hs.giveItem != kNone) {
+		_curPointer = hs.giveItem;
+		_inventory[_curPointer] = 1;
+		ptrSelectCurrent();
+		if (_curPointer == kPointerScrap) {
+			for (int i = 0; i < kMarkerCount; i++) {
+				if (kMarkerRoom[i] == _room)
+					_curMarkerSlot = i;
+			}
+		}
+	}
+
+	if (hs.doneFlag != kNone)
+		_flags[hs.doneFlag] = 1;
+
+	if (hs.clearFlag != kNone) {
+		_flags[hs.clearFlag] = 0;
+		if (hs.clearFlag == _timerFrom[0])
+			_timerFrom[0] = 0;
+		if (hs.clearFlag == _timerFrom[1])
+			_timerFrom[1] = 0;
+	}
+
+	if (hs.setVarVal >= kPictureCount) {
+		warning("actionPictureGive: invalid picture %d", hs.setVarVal);
+		return;
+	}
+	// The original calls screen_showPictureText2, which only differs by an unused argument
 	screenShowPictureText(kTextMisc, kPictureNames[hs.setVarVal], hs.setVar, 4, 0, nullptr, 0, 0);
 	textPrintEntry(hs.setVar);
 

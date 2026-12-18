@@ -222,6 +222,8 @@ public:
 	void actionPointerInfo(const Hotspot &hs);
 	void actionGiveAndFlags(const Hotspot &hs);
 	void actionShowPicture(const Hotspot &hs);
+	void actionPictureGive(const Hotspot &hs);
+	void actionTakeItem(int16 takeItem);
 	void waitForClick();
 	void flushMouseClicks();
 	void actionThought(const Hotspot &hs);
