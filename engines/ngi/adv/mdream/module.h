@@ -30,6 +30,7 @@ namespace NGI {
 
 namespace Mdream {
 
+class LooseIndex;
 class Runtime;
 
 // Magic Dream (Volshebny son), 1997: the first NGI game
@@ -64,9 +65,12 @@ public:
 	uint32 frameMs() override;
 	bool hasOwnTiming() override { return true; }
 	void executeQueueCommand(MessageQueue *queue, Command *cmd) override;
+	Common::Archive *createLibrary(const Common::Path &name) override;
+	Common::String memberName(const Common::String &name) override;
 
 private:
 	Common::ScopedPtr<Runtime> _runtime;
+	Common::SharedPtr<LooseIndex> _looseIndex;
 };
 
 GameModule *createModule(NGIEngine *vm);

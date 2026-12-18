@@ -27,6 +27,7 @@
 #include "ngi/ngi32.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/statics.h"
+#include "ngi/adv/mdream/loose.h"
 #include "ngi/adv/mdream/mdream.h"
 #include "ngi/adv/mdream/module.h"
 #include "ngi/adv/mdream/runtime.h"
@@ -279,6 +280,37 @@ uint32 Module::frameMs() {
 // Queue_execCommand (401A20)
 void Module::executeQueueCommand(MessageQueue *queue, Command *cmd) {
 	execQueueCommand(queue, cmd);
+}
+
+// rsOpenLib: the 2004 build has no NL files of scenes and waves, the game folder is the library
+Common::Archive *Module::createLibrary(const Common::Path &name) {
+	if (!looseTree())
+		return GameModule::createLibrary(name);
+
+	if (!_looseIndex)
+		_looseIndex.reset(new LooseIndex(Common::FSNode(ConfMan.getPath("path"))));
+
+	return new LooseArchive(_looseIndex);
+}
+
+// MemoryObject (42C670): a name without a folder is looked for in the folder of the animation
+Common::String Module::memberName(const Common::String &name) {
+	if (!looseTree())
+		return GameModule::memberName(name);
+
+	const uint16 owner = _vm->_loadOwnerId;
+
+	if (!owner || name.contains('\\'))
+		return name;
+
+	Common::String result = Common::String::format("%4d\\%s", owner, name.c_str());
+
+	for (uint i = 0; i < 4; i++) {
+		if (result[i] == ' ')
+			result.setChar('0', i);
+	}
+
+	return result;
 }
 
 Module::Module(NGIEngine *vm) : GameModule(vm) {

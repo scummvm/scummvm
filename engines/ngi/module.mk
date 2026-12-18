@@ -270,6 +270,7 @@ MODULE_OBJS = \
 	adv/mdream/display.o \
 	adv/mdream/env.o \
 	adv/mdream/hero.o \
+	adv/mdream/loose.o \
 	adv/mdream/menu.o \
 	adv/mdream/module.o \
 	adv/mdream/movie.o \

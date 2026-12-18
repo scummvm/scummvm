@@ -33,6 +33,11 @@ inline bool czechRules() {
 	return g_ngi->_gameVersion >= 199907;
 }
 
+/** The 2004 build has no archives of scenes and waves, the exe reads the files of its folder */
+inline bool looseTree() {
+	return g_ngi->_gameVersion >= 200404;
+}
+
 } // End of namespace Mdream
 
 } // End of namespace NGI
