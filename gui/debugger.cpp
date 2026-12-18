@@ -552,9 +552,17 @@ char *Debugger::readlineComplete(const char *input, int state) {
 
 // Variable registration function
 void Debugger::registerVarImpl(const Common::String &varname, void *pointer, VarType type, int arraySize) {
-	// TODO: Filter out duplicates
 	// TODO: Sort this list? Then we can do binary search later on when doing lookups.
 	assert(pointer);
+
+	for (uint i = 0; i < _vars.size(); ++i) {
+		if (_vars[i].name == varname) {
+			_vars[i].type = type;
+			_vars[i].variable = pointer;
+			_vars[i].arraySize = arraySize;
+			return;
+		}
+	}
 
 	Var tmp;
 	tmp.name = varname;
