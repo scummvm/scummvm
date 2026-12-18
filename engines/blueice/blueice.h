@@ -188,6 +188,10 @@ public:
 	void menuButtonOff(int16 button);
 	void menuButtonOn(int16 button);
 	void storyButtonBlink();
+	void menuHint();
+	void menuStory();
+	void menuRules();
+	void screenShowRule(const char *name, int16 n, int16 shape, int16 xOffset, int16 y);
 
 	// Thoughts (original do_thought)
 	void doThought(const Hotspot &hs);

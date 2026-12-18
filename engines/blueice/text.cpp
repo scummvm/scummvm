@@ -284,4 +284,14 @@ void BlueIceEngine::screenShowPointerInfo(const char *name, int16 pointer, int16
 	screenSetPalette(_fi1Palette, 240);
 }
 
+// Original screen_showRule: a full screen picture with entry n of #RULES
+void BlueIceEngine::screenShowRule(const char *name, int16 n, int16 shape, int16 xOffset, int16 y) {
+	fi1LoadScreen(name, 240, 0, 0, false, false);
+	textGetEntry(kTextRules, n);
+	textPrint(_textBuf, 60, y, 0, shape, xOffset);
+
+	screenUpdateAll();
+	screenSetPalette(_fi1Palette, 240);
+}
+
 } // End of namespace BlueIce
