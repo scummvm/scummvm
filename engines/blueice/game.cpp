@@ -98,7 +98,10 @@ void BlueIceEngine::mainLoop() {
 		}
 
 		if (_mouseButtons & 2) {
-			// TODO: right button: x clamped to 50..590, sparkle_update
+			// The original keeps the pointer between 50 and 590
+			_mouseX = CLIP<int16>(_mouseX, 50, 590);
+			_system->warpMouse(_mouseX, _mouseY);
+			inventorySelect();
 			ptrSelectCurrent();
 		}
 
@@ -514,7 +517,10 @@ void BlueIceEngine::waitForClick() {
 		}
 		handleEvents();
 		if (_mouseButtons & 2) {
-			// TODO: right button: x clamped to 50 and up, sparkle_update
+			// Here the original only keeps the pointer at 50 and up
+			_mouseX = MAX<int16>(_mouseX, 50);
+			_system->warpMouse(_mouseX, _mouseY);
+			inventorySelect();
 			ptrSelectCurrent();
 		}
 		waitTimerTick();

@@ -172,6 +172,9 @@ public:
 	// Pointer (original MOUSE.C)
 	void ptrSelectCurrent();
 	void ptrShowFrame(int16 frame);
+	bool inventoryHasItem(int16 item) const;
+	void inventoryDrawRow(const int16 *items, int16 count, int16 sel, int16 originX, int16 originY, byte *saveBuf, bool blink);
+	void inventorySelect();
 
 	// Main loop and its timing
 	void mainLoop();
@@ -292,6 +295,7 @@ private:
 	bool _roomLoading;    // no music between roomLoad and the end of roomDraw
 	bool _musicAllowed;   // no music before the intro
 	bool _keyPressed;     // a key went down since the last keyboardPoll
+	bool _thoughtPointerGiven; // set when a thought gives pointer 9, offers item 50 in the inventory selector
 	int16 _thoughtChar;   // music: -1 room, 0..5 thought of that character, -2 intro
 	uint32 _lastSoundServiceMillis;
 	int16 _sfxPan;

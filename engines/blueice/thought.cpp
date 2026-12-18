@@ -41,6 +41,7 @@ void BlueIceEngine::actionThought(const Hotspot &hs) {
 			if (hs.setVarVal < kThoughtVarFlagCount && !_flags[kThoughtVarFlags[hs.setVarVal]]) {
 				givesPointer = true;
 				_curPointer = 9;
+				_thoughtPointerGiven = true;
 				ptrSelectCurrent();
 				_vars[hs.setVar] = hs.setVarVal;
 			}
@@ -146,7 +147,10 @@ void BlueIceEngine::doThought(const Hotspot &hs) {
 		}
 
 		if (_mouseButtons & 2) {
-			// TODO: right button: x clamped to 50 and up, sparkle_update
+			// Here the original only keeps the pointer at 50 and up
+			_mouseX = MAX<int16>(_mouseX, 50);
+			_system->warpMouse(_mouseX, _mouseY);
+			inventorySelect();
 			ptrSelectCurrent();
 		}
 
