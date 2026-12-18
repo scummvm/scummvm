@@ -23,6 +23,8 @@
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/fs.h"
+#include "common/hashmap.h"
+#include "common/hash-str.h"
 
 #include "ngi/ngi.h"
 #include "ngi/ngi32vrt.h"
@@ -249,6 +251,219 @@ void selfTestNrLoad() {
 	game->_movieDir = movies;
 
 	debug("DT nr fs total files %u failed %u statements %u", totals._files, totals._failed, totals._statements);
+}
+
+// ---- the scenes: dttest=nrscenes, every scene of the game is entered and drawn ----
+
+uint32 hashScreen(const Graphics::ManagedSurface &surface) {
+	uint32 hash = 0x811C9DC5;
+
+	for (int y = 0; y < surface.h; y++)
+		hash = fnv(static_cast<const byte *>(surface.getBasePtr(0, y)), surface.w, hash);
+
+	return hash;
+}
+
+void selfTestNrScenes() {
+	Newrobinson::Game *game = Newrobinson::activeGame();
+
+	if (!game) {
+		debug("DT nr: the game is not New Robinson");
+
+		return;
+	}
+
+	uint failed = 0;
+
+	game->loadBegin();
+
+	for (uint i = 0; i < game->_scenes.size(); i++) {
+		const Common::String name = game->_scenes[i]._name;
+
+		game->sceneGo(name, 0, 0);
+
+		for (int frame = 0; frame < 4; frame++) {
+			game->_now += 100;
+			game->idleStep();
+			game->present();
+		}
+
+		const Newrobinson::Scene &place = game->scene();
+		uint active = 0;
+
+		for (uint j = 0; j < place._objects.size(); j++)
+			active += place._objects[j]._active ? 1 : 0;
+
+		const bool ok = place._started && place._loaded;
+
+		failed += ok ? 0 : 1;
+		debug("DT nr scene %s %s (index %d started %d loaded %d) size=%dx%d objects=%u active=%u hash=%08x", name.c_str(), ok ? "ok" : "FAILED", game->_sceneIndex,
+			place._started ? 1 : 0, place._loaded ? 1 : 0, place._screenWidth, place._screenHeight,
+			place._objects.size(), active, hashScreen(game->_indexed));
+	}
+
+	debug("DT nr scenes %u entered, %u failed", game->_scenes.size(), failed);
+}
+
+// ---- the interpreter: dttest=nrscripts, every statement of every script runs once ----
+
+struct KeywordCount {
+	const char *_name;
+	uint _count;
+};
+
+KeywordCount g_keywords[] = {
+	{ "If", 0 }, { "EndIf", 0 }, { "Set", 0 }, { "Shift", 0 }, { "Aproach", 0 }, { "CreateObject", 0 }, { "DelObject", 0 }, { "GoScene", 0 },
+	{ "AddItem", 0 }, { "DeleteItem", 0 }, { "Text", 0 }, { "Sound", 0 }, { "SetVert", 0 }, { "SetDir", 0 }, { "ShiftScreen", 0 },
+	{ "SetActive", 0 }, { "SetMouse", 0 }, { "SetVar", 0 }, { "AddVar", 0 }, { "SetCharVar", 0 }, { "StartGame", 0 }, { "HideChar", 0 },
+	{ "ShowChar", 0 }, { "SetRest", 0 }, { "SetMusic", 0 }, { "ShowNav", 0 }, { "SetMap", 0 }, { "SetBar", 0 }, { "Interrupt", 0 },
+	{ "LockBar", 0 }, { "ShowCursor", 0 }, { "EndGame", 0 }, { "ClearScreen", 0 }
+};
+
+void runScripts(Newrobinson::Game &game, const Common::Path &path, const Common::String &stem, uint &scripts, uint &statements,
+		uint &unknown, Common::HashMap<Common::String, uint> &unknownNames) {
+	Newrobinson::LibraryPtr lib(new NlLibrary(path));
+
+	if (!lib->isOpen())
+		return;
+
+	for (int i = 0; i < lib->count(); i++) {
+		uint32 size;
+		Common::String member;
+
+		if (!lib->getInfo(i, size, member) || !member.hasSuffixIgnoreCase(".fs"))
+			continue;
+
+		Newrobinson::Script script;
+
+		if (!script.load(game, member.substr(0, member.size() - 3), lib))
+			continue;
+
+		scripts++;
+
+		for (uint f = 0; f < script._frames.size(); f++) {
+			for (uint k = 0; k < script._frames[f]._statements.size(); k++) {
+				const Newrobinson::Statement &statement = script._frames[f]._statements[k];
+				Common::String keyword = statement._keyword;
+				bool known = false;
+
+				if (keyword.lastChar() == ';')
+					keyword.deleteLastChar();
+
+				for (uint w = 0; w < ARRAYSIZE(g_keywords); w++) {
+					const bool caseless = w < 2;
+
+					if (caseless ? keyword.equalsIgnoreCase(g_keywords[w]._name) : keyword == g_keywords[w]._name) {
+						g_keywords[w]._count++;
+						known = true;
+
+						break;
+					}
+				}
+
+				if (!known) {
+					unknown++;
+					unknownNames[keyword]++;
+				}
+
+				statements++;
+				game._scriptAbort = 0;
+				game._endGame = 0;
+				game.runStatement(statement._keyword, statement._args, stem.c_str());
+			}
+		}
+	}
+
+	// the depth of the If of a script that stops in the middle of one is not part of the state
+	game._ifDepth = 0;
+}
+
+void selfTestNrScripts() {
+	Newrobinson::Game *game = Newrobinson::activeGame();
+
+	if (!game) {
+		debug("DT nr: the game is not New Robinson");
+
+		return;
+	}
+
+	uint scripts = 0;
+	uint statements = 0;
+	uint unknown = 0;
+	Common::HashMap<Common::String, uint> unknownNames;
+
+	game->loadBegin();
+
+	const Common::Array<Common::String> scenes = listFolder("SCEN", ".dan");
+	const Common::Array<Common::String> chars = listFolder("CHAR", ".dan");
+
+	for (uint i = 0; i < scenes.size(); i++)
+		runScripts(*game, Common::Path("data/SCEN").appendComponent(scenes[i]), "Roby", scripts, statements, unknown, unknownNames);
+
+	for (uint i = 0; i < chars.size(); i++)
+		runScripts(*game, Common::Path("data/CHAR").appendComponent(chars[i]), "Roby", scripts, statements, unknown, unknownNames);
+
+	for (uint w = 0; w < ARRAYSIZE(g_keywords); w++)
+		debug("DT nr script keyword %s %u", g_keywords[w]._name, g_keywords[w]._count);
+
+	for (Common::HashMap<Common::String, uint>::const_iterator it = unknownNames.begin(); it != unknownNames.end(); ++it)
+		debug("DT nr script unknown keyword \"%s\" %u", it->_key.c_str(), it->_value);
+
+	debug("DT nr scripts %u scripts, %u statements, %u unknown keywords, scene now %d", scripts, statements, unknown, game->_sceneIndex);
+}
+
+// ---- the pathfinding: dttest=nrpath, random grids checked against a model of the original ----
+
+struct PathRandom {
+	uint32 _state;
+
+	explicit PathRandom(uint32 seed) : _state(seed) {}
+
+	uint32 next() {
+		_state = (_state * 1103515245u + 12345u) & 0x7fffffffu;
+
+		return _state >> 8;
+	}
+};
+
+void selfTestNrPath() {
+	PathRandom generator(20261218);
+	uint32 hash = 0x811C9DC5;
+
+	for (int test = 0; test < 400; test++) {
+		Newrobinson::Scene scene;
+		const int columns = 2 + generator.next() % 13;
+		const int rows = 2 + generator.next() % 9;
+		const int moveType = generator.next() % 2;
+
+		scene._gridColumns = columns;
+		scene._gridRows = rows;
+		scene._grid.resize(columns * rows + 1);
+
+		for (int cell = 0; cell < columns * rows; cell++) {
+			scene._grid[cell]._closed = generator.next() % 100 < 25 ? 1 : 0;
+
+			for (int dir = 1; dir < 10; dir++)
+				scene._grid[cell]._dir[dir] = generator.next() % 100 < 8 ? 1 : 0;
+		}
+
+		const int startX = generator.next() % columns;
+		const int startY = generator.next() % rows;
+		const int targetX = generator.next() % columns;
+		const int targetY = generator.next() % rows;
+		int steps[600] = {};
+		int ok = 1;
+		const int count = Newrobinson::findPath(scene, moveType, targetX, targetY, steps, startX, startY, ok);
+		Common::String line = Common::String::format("%d %dx%d t%d s%d,%d g%d,%d ok%d n%d:", test, columns, rows, moveType, startX, startY, targetX, targetY, ok, count);
+
+		for (int i = 0; i < count; i++)
+			line += Common::String::format(" %d", steps[i]);
+
+		debug("DT nr path %s", line.c_str());
+		hash = fnv(reinterpret_cast<const byte *>(line.c_str()), line.size(), hash);
+	}
+
+	debug("DT nr path hash %08x", hash);
 }
 
 // ---- Ngi32: dttest=nrngi32, the lines of a Python transcription of the DLL ----
@@ -557,6 +772,12 @@ void selfTestNrArchives() {
 void selfTestNewrobinson(const Common::String &tool) {
 	if (tool == "nrload")
 		selfTestNrLoad();
+	else if (tool == "nrscenes")
+		selfTestNrScenes();
+	else if (tool == "nrpath")
+		selfTestNrPath();
+	else if (tool == "nrscripts")
+		selfTestNrScripts();
 	else if (tool == "nrngi32")
 		selfTestNrNgi32();
 	else if (tool == "nrarchives")
