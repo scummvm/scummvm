@@ -23,9 +23,14 @@
 #define NGI_GAMEMODULE_H
 
 #include "common/error.h"
+#include "common/path.h"
 #include "common/rect.h"
 #include "graphics/pixelformat.h"
 #include "common/str.h"
+
+namespace Common {
+class Archive;
+}
 
 namespace NGI {
 
@@ -164,6 +169,10 @@ public:
 	virtual int maxSoundVoices() { return 0; }
 	/** The file name on the host of a loose wave (the path is in the encoding of the game) */
 	virtual Common::String waveFileName(const Common::String &path) { return path; }
+	/** rsOpenLib: the library of a scene or of its waves (the .nl file of the name) */
+	virtual Common::Archive *createLibrary(const Common::Path &name);
+	/** The name of a member as the library has it (the directories of the name are dropped) */
+	virtual Common::String memberName(const Common::String &name);
 	/** The waves of a scene are in its .nls library (useSoundLibs 47FFF8), not loose files */
 	virtual bool usesSoundLibs();
 	/** The pan and volume of a sound by its animation are not touched without a current scene */

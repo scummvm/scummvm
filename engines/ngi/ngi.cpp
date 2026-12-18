@@ -117,6 +117,7 @@ NGIEngine::NGIEngine(OSystem *syst, const NGIGameDescription *gameDesc) :
 	_lastButtonUpTicks = 0;
 
 	_currArchive = nullptr;
+	_loadOwnerId = 0;
 
 	_soundEnabled = true;
 	_flgSoundList = true;

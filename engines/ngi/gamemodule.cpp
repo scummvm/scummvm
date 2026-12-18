@@ -25,6 +25,7 @@
 #include "ngi/behavior.h"
 #include "ngi/gameloader.h"
 #include "ngi/input.h"
+#include "ngi/ngiarchive.h"
 #include "ngi/interaction.h"
 #include "ngi/motion.h"
 #include "ngi/scene.h"
@@ -54,6 +55,19 @@ uint32 GameModule::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpd
 
 uint32 GameModule::readProjectVersion(MfcArchive &file) {
 	return file.readUint32LE();
+}
+
+Common::Archive *GameModule::createLibrary(const Common::Path &name) {
+	return makeNGIArchive(name);
+}
+
+Common::String GameModule::memberName(const Common::String &name) {
+	Common::String result(name);
+
+	while (result.contains('\\'))
+		result.deleteChar(0);
+
+	return result;
 }
 
 bool GameModule::canLoadGameState() {

@@ -572,6 +572,8 @@ public:
 	int getSceneFromTag(int tag);
 
 	Common::Archive *_currArchive;
+	/** The id of the animation whose movement is being loaded (dword_45D578 of the 1997 builds) */
+	uint16 _loadOwnerId;
 
 	void openMap();
 	void openHelp();

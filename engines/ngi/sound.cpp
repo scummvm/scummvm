@@ -54,7 +54,7 @@ bool SoundList::load(MfcArchive &file, const Common::Path &fname) {
 	_soundItems.resize(count);
 
 	if (!fname.empty()) {
-		_libHandle.reset(makeNGIArchive(fname));
+		_libHandle.reset(g_ngi->_game->createLibrary(fname));
 	} else {
 		_libHandle.reset();
 	}

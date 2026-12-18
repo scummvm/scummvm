@@ -131,11 +131,7 @@ bool MemoryObject::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "MemoryObject::load()");
 	Common::String filename = file.readPascalString();
 
-	while (filename.contains('\\')) {
-		filename.deleteChar(0);
-	}
-
-	_memfilename = Common::Path(filename);
+	_memfilename = Common::Path(g_ngi->_game->memberName(filename));
 
 	if (g_ngi->_currArchive) {
 		_fromFile = 0;

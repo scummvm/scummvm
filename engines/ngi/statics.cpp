@@ -2929,6 +2929,10 @@ bool Movement::load(MfcArchive &file) {
 }
 
 bool Movement::load(MfcArchive &file, AniObject *ani) {
+	// Movement_load (430790, 200404): the frames are named by the id of the animation
+	if (g_ngi->usesEngine1997())
+		g_ngi->_loadOwnerId = ani->_id;
+
 	loadHead(file);
 	_x = file.readSint32LE();
 	_y = file.readSint32LE();
@@ -3017,6 +3021,8 @@ bool Movement::load(MfcArchive &file, AniObject *ani) {
 
 	_counter = 0;
 	updateCurrDynamicPhase();
+
+	g_ngi->_loadOwnerId = 0;
 
 	return true;
 }

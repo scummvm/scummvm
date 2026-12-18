@@ -514,7 +514,7 @@ bool SceneTag::load(MfcArchive &file) {
 void SceneTag::loadScene() {
 	Common::Path archname = genFileName(0, _sceneId, "nl");
 
-	Common::Archive *arch = makeNGIArchive(archname);
+	Common::Archive *arch = g_ngi->_game->createLibrary(archname);
 
 	Common::Path fname = genFileName(0, _sceneId, "sc");
 

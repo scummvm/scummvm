@@ -1472,8 +1472,15 @@ bool Texture::load(MfcArchive &file) {
 
 	_mflags |= 1;
 
+	// Texture_load (42CDE0, 200404): the second picture is named without the id of the animation
+	const uint16 ownerId = g_ngi->_loadOwnerId;
+
+	g_ngi->_loadOwnerId = 0;
+
 	_memoryObject2.reset(new MemoryObject2);
 	_memoryObject2->load(file);
+
+	g_ngi->_loadOwnerId = ownerId;
 
 	if (_memoryObject2->_data && g_ngi->_gameProjectVersion >= 2)
 		setAOIDs();
