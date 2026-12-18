@@ -321,6 +321,9 @@ void BlueIceEngine::clickHandle() {
 		case kActionPointerInfo:
 			actionPointerInfo(hs);
 			break;
+		case kActionTvSwap:
+			actionTvSwap(hs);
+			break;
 		case kActionBook:
 			actionBook(hs);
 			break;
@@ -331,7 +334,7 @@ void BlueIceEngine::clickHandle() {
 			actionPictureGive(hs);
 			break;
 		default:
-			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_CODE_PUZZLE
+			// TODO: HA_ROOM_TEXT, HA_CODE_PUZZLE
 			warning("clickHandle: hotspot %d, action %d not implemented", i, hs.action);
 			break;
 		}
@@ -631,6 +634,33 @@ void BlueIceEngine::actionPictureMarks(const Hotspot &hs) {
 	roomDraw();
 
 	// TODO: menu_enableItem (in-game menu)
+}
+
+// Original HA_TV_SWAP: screen setVarVal of the room 28 wall. A screen already on swaps its
+// picture with the last selected screen, and the wall is drawn again. Otherwise the screen is
+// switched on (it is drawn by the next room_draw). Either way it becomes the selected screen.
+void BlueIceEngine::actionTvSwap(const Hotspot &hs) {
+	int slot = hs.setVarVal;
+	if (slot < 1 || slot > kTvSlotCount) {
+		warning("actionTvSwap: invalid screen %d", slot);
+		return;
+	}
+
+	if (_tvSlotOn[slot]) {
+		int last = _vars[kVarTvSlot];
+		if (last > kTvSlotCount)
+			last = 0;
+		int16 picture = _tvPicture[slot];
+		_tvPicture[slot] = _tvPicture[last];
+		_tvPicture[last] = picture;
+		tvDraw();
+	} else {
+		_tvSlotOn[slot] = 1;
+	}
+	_vars[kVarTvSlot] = slot;
+	roomStateSelect();
+
+	actionBookSfx(hs);
 }
 
 // First #BOOKS entry of the pages of books 0 to 3 (the books with pages)

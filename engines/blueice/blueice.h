@@ -100,8 +100,14 @@ enum GameVar {
 	kVarThought = 1,       // set by the thoughts that give the thought pointer
 	kVarCombos = 28,       // number of flags 250..254 obtained
 	kVarEyeState = 42,     // room 0 eye sequence state (0..9, then 10..19 once opened)
+	kVarTvSlot = 44,       // room 28: last selected TV screen (1..16)
 	kVarRoom10Seq = 45     // room 10 timer sequence (1 -> 2 -> 0)
 };
+
+// Room 28 TV wall: 4 x 4 screens, numbered 1..16 row by row
+static const int kTvSlotCount = 16;
+static const int16 kTvVideo1 = -1; // screen showing the room's video (sprites 7...)
+static const int16 kTvVideo2 = -2; // screen showing the room's other video (sprites 29...)
 
 // Pointer shown while a room loads
 static const int16 kPointerWait = 42;
@@ -228,6 +234,8 @@ public:
 	void actionPictureMarks(const Hotspot &hs);
 	void actionBook(const Hotspot &hs);
 	void actionBookSfx(const Hotspot &hs);
+	void actionTvSwap(const Hotspot &hs);
+	void tvDraw();
 	void actionTakeItem(int16 takeItem);
 	void waitForClick();
 	void flushMouseClicks();
@@ -313,6 +321,10 @@ private:
 	byte _menuRooms[kRoomCount];          // rooms listed in the menu (menu_build)
 	byte _roomDone8[kRoomCount];          // set by HA_USE_MARK_ROOM, enables the spark
 	int16 _mapMarkers[kMarkerCount];      // marker shown on the map
+	// Room 28 TV wall, indexed by screen 1..16 (0 unused): picture shown (0: none, kTvVideo1/2,
+	// else a picture made by the code puzzle) and whether the screen was switched on
+	int16 _tvPicture[kTvSlotCount + 1];
+	int16 _tvSlotOn[kTvSlotCount + 1];
 	int16 _curMarkerSlot;
 
 	// Room timers, 2 slots

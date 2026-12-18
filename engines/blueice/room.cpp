@@ -62,6 +62,10 @@ void BlueIceEngine::initGameState() {
 	memset(_menuRooms, 0, sizeof(_menuRooms));
 	memset(_roomDone8, 0, sizeof(_roomDone8));
 	memset(_mapMarkers, 0, sizeof(_mapMarkers));
+	memset(_tvPicture, 0, sizeof(_tvPicture));
+	memset(_tvSlotOn, 0, sizeof(_tvSlotOn));
+	_tvPicture[10] = kTvVideo1;
+	_tvPicture[11] = kTvVideo2;
 	_curMarkerSlot = 0;
 
 	roomTimersReset();
@@ -143,13 +147,46 @@ void BlueIceEngine::roomDraw() {
 	roomTimersReset();
 	roomStateSelect();
 
-	// TODO: screen_saveCopy, tv_draw in room 28
+	// TODO: screen_saveCopy
+	if (_room == 28)
+		tvDraw();
 	paletteFade(0, 0x10000, 5, _fi1Palette);
 	_roomLoading = false;
 	flushMouseClicks();
 	screenUpdateAll();
 
 	// TODO: roomAnims_select, room 21 values
+}
+
+// Original tv_draw: the switched on screens of the room 28 wall, at x = 126 + col * 105,
+// y = 104 + row * 65
+void BlueIceEngine::tvDraw() {
+	for (int col = 0; col < 4; col++) {
+		for (int row = 0; row < 4; row++) {
+			int slot = 1 + col + row * 4;
+			int16 picture = _tvPicture[slot];
+			if (!picture || !_tvSlotOn[slot])
+				continue;
+
+			int16 x = 126 + col * 105;
+			int16 y = 104 + row * 65;
+			// TODO: the video frame (video_update), 0 for now
+			int16 frame = 0;
+			uint sprite = (picture == kTvVideo1) ? 7 : 29;
+			if (picture == kTvVideo1 || picture == kTvVideo2) {
+				if (sprite + frame >= _roomSprites.size())
+					warning("tvDraw: no sprite %d", sprite + frame);
+				else
+					imgDraw(_roomSprites[sprite + frame], x, y, true);
+			}
+
+			if (picture > 0) {
+				// TODO: the original loads the 80x40 picture tvNN.rik (NN = picture - 1) made by
+				// the code puzzle (HA_CODE_PUZZLE), and draws it here
+				warning("tvDraw: picture %d not implemented", picture);
+			}
+		}
+	}
 }
 
 // The flic at the start of icxNN (first u32 = its size) is played at kRoomFlicX/Y, directly

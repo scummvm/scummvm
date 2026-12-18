@@ -68,6 +68,8 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_menuRooms, 0, sizeof(_menuRooms));
 	memset(_roomDone8, 0, sizeof(_roomDone8));
 	memset(_mapMarkers, 0, sizeof(_mapMarkers));
+	memset(_tvPicture, 0, sizeof(_tvPicture));
+	memset(_tvSlotOn, 0, sizeof(_tvSlotOn));
 
 	memset(_txtSections, 0, sizeof(_txtSections));
 	memset(_textBuf, 0, sizeof(_textBuf));
