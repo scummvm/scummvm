@@ -301,6 +301,7 @@ MODULE_OBJS = \
 	adv/newrobinson/sound.o \
 	adv/newrobinson/startup.o \
 	adv/newrobinson/state.o \
+	adv/newrobinson/minigames/crypt.o \
 	adv/newrobinson/minigames/minigame.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
@@ -642,6 +643,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-lp.o \
 	debugger/dt-selftest-mdream.o \
 	debugger/dt-selftest-newrobinson.o \
+	debugger/dt-selftest-nrmini.o \
 	debugger/dt-selftest.o \
 	debugger/dt-sounds-data.o \
 	debugger/dt-sounds.o

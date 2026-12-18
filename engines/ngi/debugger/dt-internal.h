@@ -171,6 +171,7 @@ void selfTestMdream(const Common::String &tool);
 /** dt-selftest-newrobinson.cpp: the loaders and the Ngi32 contexts of New Robinson:
  * dttest=nrload, nrngi32 */
 void selfTestNewrobinson(const Common::String &tool);
+void selfTestNrMini(const Common::String &what);
 
 } // namespace DT
 } // namespace NGI

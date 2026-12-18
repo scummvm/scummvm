@@ -40,6 +40,7 @@
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/newrobinson/module.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
+#include "ngi/adv/newrobinson/minigames/minigame.h"
 
 namespace NGI {
 namespace DT {
@@ -385,6 +386,14 @@ void runScripts(Newrobinson::Game &game, const Common::Path &path, const Common:
 	game._ifDepth = 0;
 }
 
+// the StartGame statements of the scripts: the game is cancelled at once
+class CancelProbe : public Newrobinson::MiniGameProbe {
+public:
+	void pass(Newrobinson::MiniGame &game, int count) override {
+		game._state = Newrobinson::MiniGame::kCancelled;
+	}
+};
+
 void selfTestNrScripts() {
 	Newrobinson::Game *game = Newrobinson::activeGame();
 
@@ -401,6 +410,10 @@ void selfTestNrScripts() {
 
 	game->loadBegin();
 
+	CancelProbe cancel;
+
+	game->_miniProbe = &cancel;
+
 	const Common::Array<Common::String> scenes = listFolder("SCEN", ".dan");
 	const Common::Array<Common::String> chars = listFolder("CHAR", ".dan");
 
@@ -409,6 +422,8 @@ void selfTestNrScripts() {
 
 	for (uint i = 0; i < chars.size(); i++)
 		runScripts(*game, Common::Path("data/CHAR").appendComponent(chars[i]), "Roby", scripts, statements, unknown, unknownNames);
+
+	game->_miniProbe = nullptr;
 
 	for (uint w = 0; w < ARRAYSIZE(g_keywords); w++)
 		debug("DT nr script keyword %s %u", g_keywords[w]._name, g_keywords[w]._count);
@@ -1011,6 +1026,8 @@ void selfTestNewrobinson(const Common::String &tool) {
 		selfTestNrNgi32();
 	else if (tool == "nrarchives")
 		selfTestNrArchives();
+	else if (tool.hasPrefix("nrmini"))
+		selfTestNrMini(tool);
 	else
 		debug("DT nr: unknown test %s", tool.c_str());
 }

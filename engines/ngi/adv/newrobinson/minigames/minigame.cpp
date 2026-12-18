@@ -542,6 +542,10 @@ bool Game::startMiniGame(int number, int param) {
 	MiniGame *game = nullptr;
 
 	switch (number) {
+	case 5:
+		game = createCrypt(*this, *_miniMemory, param);
+		break;
+
 	default:
 		break;
 	}
