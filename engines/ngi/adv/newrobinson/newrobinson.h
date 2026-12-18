@@ -95,6 +95,9 @@ struct Frame {
 	NgbPtr _ngb;
 };
 
+/** Char_findPath (4105A0): the steps to the target, or to the nearest cell reached (ok 0) */
+int findPath(Scene &scene, int moveType, int targetX, int targetY, int *out, int startX, int startY, int &ok);
+
 /** One .FS animation script (Script, 108 bytes) */
 class Script {
 public:
@@ -234,9 +237,17 @@ public:
 	/** Char_playScript (4101D0): the script of the action by its name; false when there is none */
 	bool playScript(Game &game, const Common::String &name, int approach);
 	/** Char_endScript (4104F0) */
-	void endScript(Game &game);
+	void endScript();
 	/** Char_walkTo (40F110): the cell of the point of the screen; false when the way is refused */
 	bool walkTo(Game &game, int x, int y);
+	/** The step of the way at an index; the one before the first is the z of the character */
+	int pathAt(int index) const;
+	/** The script that the do table has at an index; null outside the tables */
+	Script *doScript(int index);
+	/** The name of the script of the item in hand */
+	Common::String itemScriptName(const Game &game) const;
+	/** The script of the current step plays */
+	bool currentDoPlaying() const;
 
 	Common::String _name;
 	Common::Array<Script> _doScripts;

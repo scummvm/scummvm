@@ -445,7 +445,9 @@ void Scene::setCellClosed(Game &game, const Common::String &name, int x, int y, 
 		cell = gridIndex(x, y);
 	}
 
-	_grid[cell]._closed = closed;
+	// auto-accepted crash guard: a cell at the lower or right edge is one past the array
+	if (cell < static_cast<int>(_grid.size()))
+		_grid[cell]._closed = closed;
 }
 
 // Scene_setCellDirClosed (4155D0)
@@ -460,8 +462,8 @@ void Scene::setCellDirClosed(Game &game, const Common::String &name, int x, int 
 		cell = gridIndex(x, y);
 	}
 
-	// auto-accepted crash guard: the direction is not tested in the original
-	if (dir >= 0 && dir < 10)
+	// auto-accepted crash guard: the direction and the cell are not tested in the original
+	if (dir >= 0 && dir < 10 && cell < static_cast<int>(_grid.size()))
 		_grid[cell]._dir[dir] = closed;
 }
 

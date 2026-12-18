@@ -48,37 +48,6 @@ void Bar::onClick(Game &game) {
 void Bar::updateHover(Game &game) {
 }
 
-void Character::draw(Game &game) {
-	if (!_draw._pending || !_visible)
-		return;
-
-	if (_draw._ngb)
-		game.scene()._ctx->putNgbWithShadow(*_draw._ngb);
-
-	_draw._ngb.reset();
-	_draw._pending = false;
-}
-
-void Character::update(Game &game) {
-}
-
-void Character::stop() {
-}
-
-void Character::unload() {
-}
-
-bool Character::playScript(Game &game, const Common::String &name, int approach) {
-	return false;
-}
-
-void Character::endScript(Game &game) {
-}
-
-bool Character::walkTo(Game &game, int x, int y) {
-	return false;
-}
-
 void Game::runStatement(const Common::String &keyword, const Common::String &args, const char *owner) {
 }
 

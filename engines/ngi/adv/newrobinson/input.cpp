@@ -85,7 +85,7 @@ void Game::onLButtonUp() {
 
 	if (place.hitTest(*this, _cursorPos.x, _cursorPos.y, object)) {
 		if (person._scriptActive <= 1) {
-			person.endScript(*this);
+			person.endScript();
 			person.playScript(*this, objectActionScriptName(object), 1);
 		}
 	} else if (_walkEnabled) {
@@ -93,7 +93,7 @@ void Game::onLButtonUp() {
 			_hoverCursor = 0;
 
 			if (person._queuedAction != 1)
-				person.endScript(*this);
+				person.endScript();
 
 			if (_activeItem) {
 				person._queuedAction = 1;
@@ -116,7 +116,7 @@ void Game::onLButtonUp() {
 			}
 		} else {
 			_hoverCursor = 0;
-			person.endScript(*this);
+			person.endScript();
 		}
 	}
 }
