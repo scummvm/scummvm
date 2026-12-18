@@ -152,6 +152,7 @@ Common::Error BCBEngine::run() {
 	CursorMan.showMouse(true);
 	_screen->update();
 	_lastCursorRefreshMillis = g_system->getMillis();
+	_lastMouseActivityMillis = _lastCursorRefreshMillis;
 	_sjisFont = Graphics::FontSJIS::createFont();
 	loadFonts();
 	if (!_sjisFont && !_captionTextFont && !_gameOverTextFont && !_ownerDrawUiTextFont)
@@ -246,6 +247,7 @@ bool BCBEngine::dispatchGameStateControlCode(uint32 dispatcherControlCode) {
 
 void BCBEngine::mainLoop() {
 	while (!shouldQuit()) {
+		restoreNavigationFocus();
 		bool screenUpdated = false;
 
 		if (!pollEvents())
@@ -290,7 +292,7 @@ void BCBEngine::mainLoop() {
 
 		updateMenuBackgroundMusic();
 
-		if (_sceneIdleVideo) {
+		if (_sceneIdleVideo && !_sceneIdleVideo->isPaused()) {
 			if (_sceneIdleVideo->endOfVideo()) {
 				_sceneIdleVideo->stop();
 				_sceneIdleVideo->rewind();
@@ -327,7 +329,7 @@ void BCBEngine::mainLoop() {
 				stopGameOverMusic();
 		}
 
-		if (_activeMovieVideo) {
+		if (_activeMovieVideo && !_activeMoviePaused) {
 			bool movieUpdated = false;
 			if (_activeMovieVideo->needsUpdate()) {
 				const Graphics::Surface *frame = _activeMovieVideo->decodeNextFrame();

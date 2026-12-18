@@ -193,6 +193,7 @@ Common::Error BCBEngine::loadGameState(int slot) {
 	if (disc != _activeMediaDiscNumber && !hasMediaDisc(disc))
 		return Common::kReadingFailed;
 
+	clearControlFocus(false);
 	_activeMediaDiscNumber = disc;
 	memcpy(_gameState, state, sizeof(state));
 	setTotalPlayTime(playTime);
@@ -224,6 +225,11 @@ void BCBEngine::resetTransientRuntimeState() {
 	_queuedMoviePlaybackIndex = 0;
 	_previousDisplayStateBeforeSystem = kDisplayTitle;
 	_computerChoiceGroupIndex = 0;
+	_lastComputerChoiceId = -1;
+	_lastConversationId = 0;
+	_lastSystemControl = Common::Rect();
+	_lastSlotControl = Common::Rect();
+	_lastMapLocation = Common::Rect();
 	_computerDetailVariantIndex = 0;
 	_sceneChoiceTerminatorButtonIndex = 0;
 	_sceneChoiceEnabledButtonLimit = 0;
@@ -373,6 +379,15 @@ void BCBEngine::drawSystemWaveVolumeIndicator(bool present) {
 		_screen->update();
 }
 
+void BCBEngine::adjustSystemVolume(int delta) {
+	const int volume = CLIP<int>(_systemWaveVolume + delta * 0x500, 0, 0xffff);
+	if (volume != _systemWaveVolume) {
+		_systemWaveVolume = volume;
+		applySystemWaveVolume();
+		drawSystemWaveVolumeIndicator();
+	}
+}
+
 bool BCBEngine::handleSystemWaveVolumeClick(const Common::Point &mousePosition) {
 	if (kSystemWaveVolumeIndicatorRect.contains(mousePosition)) {
 		const int seekX = CLIP<int>(mousePosition.x - kSystemWaveVolumeIndicatorRect.left, 0, kSystemWaveVolumeIndicatorRect.width());
@@ -388,23 +403,18 @@ bool BCBEngine::handleSystemWaveVolumeClick(const Common::Point &mousePosition) 
 
 	int delta = 0;
 	if (kSystemWaveVolumeUpRect.contains(mousePosition))
-		delta = 0x500;
+		delta = 1;
 	else if (kSystemWaveVolumeDownRect.contains(mousePosition))
-		delta = -0x500;
+		delta = -1;
 	else
 		return false;
 
 	bool done = false;
 	while (!done && !shouldQuit()) {
-		const int volume = CLIP<int>(_systemWaveVolume + delta, 0, 0xffff);
-		if (volume != _systemWaveVolume) {
-			_systemWaveVolume = volume;
-			applySystemWaveVolume();
-			drawSystemWaveVolumeIndicator();
-		}
+		adjustSystemVolume(delta);
 
 		Common::Event event;
-		while (g_system->getEventManager()->pollEvent(event)) {
+		while (pollInputEvent(event)) {
 			if (event.type == Common::EVENT_QUIT) {
 				quitGame();
 				done = true;
@@ -636,13 +646,19 @@ bool BCBEngine::showSystemConfirmationDialog(const Common::U32String &message, b
 		_screen->addDirtyRect(dialogRect);
 	}
 
-	drawDialogButton(okRect, 0x17, false);
-	if (showCancelButton)
-		drawDialogButton(cancelRect, 0x97, false);
-	_screen->update();
-
 	bool result = false;
 	bool done = false;
+	bool cancelSelected = false;
+	bool focused = _navigationActive;
+	auto drawButtons = [&]() {
+		drawDialogButton(okRect, 0x17, false);
+		if (showCancelButton)
+			drawDialogButton(cancelRect, 0x97, false);
+		if (focused)
+			_screen->frameRect(cancelSelected ? cancelRect : okRect, _screen->format.RGBToColor(255, 222, 115));
+		_screen->update();
+	};
+	drawButtons();
 	auto handleDialogClick = [&]() {
 		if (okRect.contains(_mousePosition)) {
 			drawDialogButton(okRect, 0x57, true);
@@ -657,7 +673,7 @@ bool BCBEngine::showSystemConfirmationDialog(const Common::U32String &message, b
 	};
 	while (!done && !shouldQuit()) {
 		Common::Event event;
-		while (g_system->getEventManager()->pollEvent(event)) {
+		while (pollInputEvent(event)) {
 			if (event.type == Common::EVENT_QUIT) {
 				quitGame();
 				done = true;
@@ -665,19 +681,23 @@ bool BCBEngine::showSystemConfirmationDialog(const Common::U32String &message, b
 			}
 			if (event.type == Common::EVENT_MOUSEMOVE) {
 				_mousePosition = event.mouse;
+				if (focused) {
+					focused = cancelSelected = false;
+					drawButtons();
+				}
 			} else if (event.type == Common::EVENT_LBUTTONDOWN) {
 				_mousePosition = event.mouse;
 				handleDialogClick();
-			} else if (event.type == Common::EVENT_KEYDOWN) {
-				if (event.kbd.keycode == Common::KEYCODE_RETURN) {
-					result = true;
-					done = true;
-				} else if (event.kbd.keycode == Common::KEYCODE_ESCAPE) {
-					done = true;
-				}
 			} else if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
 				if (event.customType == kBCBActionEscape) {
 					done = true;
+				} else if (event.customType == kBCBActionSelect) {
+					result = !cancelSelected;
+					done = true;
+				} else if (event.customType >= kBCBActionUp && event.customType <= kBCBActionRight) {
+					cancelSelected = showCancelButton && (event.customType == kBCBActionRight || event.customType == kBCBActionDown);
+					focused = true;
+					drawButtons();
 				} else if (event.customType == kBCBActionInteract) {
 					handleDialogClick();
 				}

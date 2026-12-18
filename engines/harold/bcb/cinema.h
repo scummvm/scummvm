@@ -22,6 +22,7 @@
 #define HAROLD_BCB_CINEMA_H
 
 #include "common/array.h"
+#include "common/events.h"
 #include "common/hashmap.h"
 #include "common/ptr.h"
 #include "common/rect.h"
@@ -91,6 +92,7 @@ private:
 	void updatePlayback(bool preview = false);
 	int playbackPosition() const;
 	void click(Common::Point mouse);
+	void handleAction(Common::CustomEventType action);
 	void release();
 	void back();
 	void togglePause();
@@ -125,6 +127,7 @@ private:
 	int _selectedRow = -1;
 	int _entry = 0;
 	uint _nextCaption = 0;
+	int _focusedBackground = -1;
 	int _pressedButton = -1;
 	int _releaseAction = 0;
 	int _heldScroll = 0;

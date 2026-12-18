@@ -166,6 +166,7 @@ void BCBEngine::stopActiveMovie() {
 	if (!_activeMovieVideo)
 		return;
 
+	clearControlFocus(false);
 	if (!_activeCaptionBackingRect.isEmpty())
 		restoreActiveCaptionBackingRect();
 	_activeMovieVideo->stop();

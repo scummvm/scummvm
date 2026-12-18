@@ -64,6 +64,10 @@ bool BCBEngine::drawMainSceneScreen(bool lineReveal) {
 
 bool BCBEngine::showActiveSceneChoiceControls() {
 	const int sceneChoiceUiSetToShowId = stateDword(kStateSceneChoiceUiSetToShowId);
+	if (_lastConversationId != sceneChoiceUiSetToShowId) {
+		_lastConversationId = sceneChoiceUiSetToShowId;
+		_lastConversationButton = 0;
+	}
 	if (_currentDisplayState != kDisplayScene && _currentDisplayState != kDisplaySceneReplay)
 		showMainSceneScreen();
 	_currentDisplayState = kDisplayScene;
@@ -267,6 +271,7 @@ void BCBEngine::handleSceneChoiceSelection(int buttonIndex) {
 		return;
 
 	const int sceneChoiceUiSetToShowId = stateDword(kStateSceneChoiceUiSetToShowId);
+	_lastConversationButton = buttonIndex;
 	drawSceneChoiceButtons(sceneChoiceUiSetToShowId, true, buttonIndex);
 	delayWithEventPolling(80);
 

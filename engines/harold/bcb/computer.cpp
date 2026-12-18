@@ -95,6 +95,16 @@ bool BCBEngine::showComputerScreen() {
 	return true;
 }
 
+void BCBEngine::drawComputerTabs(int selected) {
+	const Graphics::Surface *computer = getComputerBitmap();
+	if (!computer || selected < 0 || selected >= (int)ARRAYSIZE(kComputerChoiceGroupHitRects))
+		return;
+
+	const int sourceY = selected * 0x16 + 0x2a0;
+	if (sourceY + 0x16 <= computer->h)
+		_screen->copyRectToSurface(*computer, 0x3c, 0x43, Common::Rect(0, sourceY, 0xe8, sourceY + 0x16));
+}
+
 void BCBEngine::drawComputerChoiceGroupControls() {
 	_computerActiveChoiceIds.clear();
 	_computerActiveChoiceRects.clear();
@@ -105,11 +115,7 @@ void BCBEngine::drawComputerChoiceGroupControls() {
 
 	Graphics::Surface *screen = _screen->surfacePtr();
 	if (screen) {
-		if (_computerChoiceGroupIndex >= 0 && _computerChoiceGroupIndex <= 2) {
-			const int sourceY = _computerChoiceGroupIndex * 0x16 + 0x2a0;
-			if (sourceY + 0x16 <= computer->h)
-				_screen->copyRectToSurface(*computer, 0x3c, 0x43, Common::Rect(0, sourceY, 0xe8, sourceY + 0x16));
-		}
+		drawComputerTabs(_computerChoiceGroupIndex);
 
 		for (uint i = 1; i < ARRAYSIZE(kComputerChoiceLayoutSlots); ++i) {
 			const ButtonControlRecord &slot = kComputerChoiceLayoutSlots[i];
@@ -393,7 +399,8 @@ bool BCBEngine::handleComputerClick(const Common::Point &mousePosition) {
 				continue;
 
 			playUiSound();
-			const int compositeIndex = _computerActiveChoiceIds[i] - 700;
+			_lastComputerChoiceId = _computerActiveChoiceIds[i];
+			const int compositeIndex = _lastComputerChoiceId - 700;
 			PreparedComputerCard &prepared = _preparedComputerCard;
 			if (compositeIndex >= 0 && compositeIndex < (int)ARRAYSIZE(kComputerDetailBitmapVariantsBySelectedValue)) {
 				const CompositeBitmapVariantSet &variants = kComputerDetailBitmapVariantsBySelectedValue[compositeIndex];
@@ -445,24 +452,4 @@ bool BCBEngine::handleComputerClick(const Common::Point &mousePosition) {
 	return false;
 }
 
-bool BCBEngine::handleComputerKey(Common::KeyCode keycode) {
-	if (_currentDisplayState == kDisplayComputer && _computerControlsActive && keycode == Common::KEYCODE_ESCAPE) {
-		const ButtonControlRecord &cancelButton = kComputerPrimaryButtonTable[1];
-		return handleComputerClick(Common::Point(cancelButton.x + 1, cancelButton.y + 1));
-	}
-
-	if (_currentDisplayState == kDisplayComputerDetail && _computerDetailControlsActive) {
-		if (keycode == Common::KEYCODE_ESCAPE) {
-			const ButtonControlRecord &continueButton = kComputerDetailButtonTable[1];
-			return handleComputerClick(Common::Point(continueButton.x + 1, continueButton.y + 1));
-		}
-
-		if (keycode == Common::KEYCODE_SPACE && _computerDetailNextVariantEnabled) {
-			const ButtonControlRecord &nextButton = kComputerDetailButtonTable[2];
-			return handleComputerClick(Common::Point(nextButton.x + 1, nextButton.y + 1));
-		}
-	}
-
-	return false;
-}
 } // End of namespace BCB
