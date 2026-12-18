@@ -24,10 +24,13 @@
 #include "common/file.h"
 #include "common/hashmap.h"
 #include "common/md5.h"
+#include "common/memstream.h"
 #include "common/ptr.h"
 #include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
+#include "ngi/ngi32.h"
+#include "ngi/ngiarchive.h"
 #include "ngi/adv/mdream/loose.h"
 #include "ngi/adv/mdream/rules.h"
 
@@ -158,6 +161,47 @@ bool selfTestLoose() {
 	check.expect("the library is gone", true);
 
 	debug("DT loose: %u checks, %u failures", check._checks, check._failures);
+
+	return check._failures == 0;
+}
+
+// FADE.NL holds LOGOVO.FAD packed with raw deflate: it is the file of the folder
+bool selfTestFade() {
+	Check check;
+	NGIArchive fade(Common::Path("fade.nl"));
+	Common::ScopedPtr<Common::SeekableReadStream> stream(fade.createReadStreamForMember(Common::Path("LOGOVO.FAD")));
+	Common::Array<byte> tables;
+
+	if (stream) {
+		tables.resize(stream->size());
+		stream->read(tables.data(), tables.size());
+	}
+
+	check.expect(Common::String::format("LOGOVO.FAD is %u bytes, 16 tables", tables.size()), tables.size() == 4096);
+
+	Common::MemoryReadStream bytes(tables.data(), tables.size());
+	Common::SharedPtr<LooseIndex> index(new LooseIndex(Common::FSNode(ConfMan.getPath("path"))));
+	const Common::FSNode *file = index->find(Common::Path("LOGOVO.FAD"));
+	Common::ScopedPtr<Common::SeekableReadStream> loose(file ? file->createReadStream() : nullptr);
+
+	check.expect("the member is the file LOGOVO.FAD of the folder", loose && Common::computeStreamMD5AsString(*loose) == Common::computeStreamMD5AsString(bytes));
+
+	// the tables of the engine are the member: the level of a ratio is the one of rsLoadFadeTable
+	bool same = tables.size() == 4096;
+
+	for (int level = 0; level < 16 && same; level++)
+		same = !memcmp(ngiGetFadeTable(level / 15.0f), tables.data() + 256 * level, 256);
+
+	check.expect("the 16 shade tables of the engine are the member", same);
+
+	// bytes of the table 1 and the table 15 of the 2004 file
+	check.expect("the tables are those of the 2004 file", tables.size() == 4096 && tables[256 + 3] == 0xED && tables[256 * 15 + 6] == 0x74);
+	// 15 * 0.3f is 4.5000002 as a double (level 5), 4.5 as a float (level 4)
+	const int shadowLevel = g_ngi->_gameVersion >= 199907 ? 5 : 4;
+	check.expect(Common::String::format("the table of the shadows (0.3) is level %d", shadowLevel),
+		!memcmp(ngiGetFadeTable(0.3f), tables.data() + 256 * shadowLevel, 256));
+
+	debug("DT fade: %u checks, %u failures", check._checks, check._failures);
 
 	return check._failures == 0;
 }

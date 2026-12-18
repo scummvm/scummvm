@@ -71,6 +71,8 @@ private:
 
 /** Self test: every file of the folder read through a library, the lookup rule */
 bool selfTestLoose();
+/** Self test: FADE.NL and the shade tables of the engine */
+bool selfTestFade();
 
 } // End of namespace Mdream
 

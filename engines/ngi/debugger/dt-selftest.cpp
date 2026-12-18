@@ -116,6 +116,8 @@ void updateSelfTest() {
 		Mdream::selfTestAlbum();
 	if (what == "loose")
 		Mdream::selfTestLoose();
+	if (what == "fade")
+		Mdream::selfTestFade();
 
 	debug("DT selftest %s done", what.c_str());
 	g_ngi->quitGame();
