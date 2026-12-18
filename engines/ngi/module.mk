@@ -302,6 +302,7 @@ MODULE_OBJS = \
 	adv/newrobinson/startup.o \
 	adv/newrobinson/state.o \
 	adv/newrobinson/minigames/crypt.o \
+	adv/newrobinson/minigames/house.o \
 	adv/newrobinson/minigames/map.o \
 	adv/newrobinson/minigames/minigame.o \
 	adv/popovich/anihandler.o \

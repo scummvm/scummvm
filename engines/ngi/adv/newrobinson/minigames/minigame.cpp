@@ -546,6 +546,10 @@ bool Game::startMiniGame(int number, int param) {
 		game = createMap(*this, *_miniMemory, param);
 		break;
 
+	case 1:
+		game = createHouse(*this, *_miniMemory, param);
+		break;
+
 	case 5:
 		game = createCrypt(*this, *_miniMemory, param);
 		break;

@@ -29,6 +29,7 @@
 #include "ngi/adv/newrobinson/module.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
 #include "ngi/adv/newrobinson/minigames/crypt.h"
+#include "ngi/adv/newrobinson/minigames/house.h"
 #include "ngi/adv/newrobinson/minigames/map.h"
 #include "ngi/adv/newrobinson/minigames/minigame.h"
 
@@ -361,6 +362,124 @@ void testMap(Game &game, int parts, bool solve) {
 	play(game, mini.get(), probe, solve ? "map_solve" : "map_play");
 }
 
+// ---- the house: the parts are built from the floor up ----
+
+class HouseProbe : public ScriptProbe {
+public:
+	bool refill(MiniGame &mini) override {
+		Newrobinson::House &house = static_cast<Newrobinson::House &>(mini);
+		static const int order[Newrobinson::kHousePieces] = { 12, 11, 13, 9, 14, 10, 8, 5, 6, 7, 3, 4, 2, 1, 0, 15, 16 };
+
+		if (_next >= Newrobinson::kHousePieces)
+			return false;
+
+		if (!_drawn) {
+			// the pictures get their places when they are drawn
+			_drawn = true;
+			wait(300);
+
+			return true;
+		}
+
+		if (house._mode == Newrobinson::House::kModeFalling || house._mode == Newrobinson::House::kModeBuilt) {
+			wait(100);
+
+			return true;
+		}
+
+		const int piece = order[_next];
+		Newrobinson::HousePiece &p = house._pieces[piece];
+
+		if (house._mode == Newrobinson::House::kModeFree) {
+			if (p._placed) {
+				_next++;
+				_tries = 0;
+				wait(10);
+
+				return true;
+			}
+
+			if (_tries++ > 4) {
+				debug("DT nrmini house: the part %d does not stay", piece);
+				_next = Newrobinson::kHousePieces;
+
+				return false;
+			}
+
+			// the point of the part nearest to its centre, so that the drop is left of the shelf
+			int best = -1;
+			Common::Point at;
+
+			for (int y = 0; y < 480; y += 2) {
+				for (int x = 324; x < 640; x += 2) {
+					const int distance = ABS(x - p._x) + ABS(y - p._y);
+
+					if ((best < 0 || distance < best) && house.pieceAt(Common::Point(x, y)) == piece) {
+						best = distance;
+						at = Common::Point(x, y);
+					}
+				}
+			}
+
+			if (best >= 0) {
+				click(at.x, at.y);
+				_mouse = at;
+
+				return true;
+			}
+
+			debug("DT nrmini house: the part %d cannot be picked", piece);
+			_next = Newrobinson::kHousePieces;
+
+			return false;
+		}
+
+		if (p._rotation != 0) {
+			rightClick(_mouse.x, _mouse.y);
+
+			return true;
+		}
+
+		const Common::Point goal = house.target(piece);
+
+		_mouse = Common::Point(_mouse.x + goal.x - p._x, _mouse.y + goal.y - 20 - p._y);
+		click(_mouse.x, _mouse.y);
+
+		return true;
+	}
+
+private:
+	uint _next = 0;
+	bool _drawn = false;
+	int _tries = 0;
+	Common::Point _mouse;
+};
+
+void testHouse(Game &game, bool solve) {
+	Common::ScopedPtr<MiniGame> mini(Newrobinson::createHouse(game, *game._miniMemory, 0));
+
+	if (solve) {
+		HouseProbe probe;
+
+		play(game, mini.get(), probe, "house_solve");
+	} else {
+		ScriptProbe probe;
+
+		// a click beside the parts, a part turned and dropped, F1, the exit button
+		probe.click(100, 100);
+		probe.key(Common::KEYCODE_F1, 100);
+		probe.rightClick(400, 100);
+		probe.click(500, 300);
+		probe.rightClick(500, 300);
+		probe.click(600, 300);
+		probe.click(500, 250);
+		probe.click(150, 50);
+		probe.wait(500);
+		probe.click(600, 440);
+		play(game, mini.get(), probe, "house_play");
+	}
+}
+
 } // End of anonymous namespace
 
 // dttest=nrmini: every mini game boots from a new game and plays with scripted mouse input
@@ -397,6 +516,11 @@ void selfTestNrMini(const Common::String &what) {
 	const bool all = what == "nrmini";
 	const int find6 = game->intVarFind("Find6");
 	const int letters = find6 >= 0 ? game->_intVars[find6]._value : 30;
+
+	if (all || what == "nrmini_house") {
+		testHouse(*game, false);
+		testHouse(*game, true);
+	}
 
 	if (all || what == "nrmini_map") {
 		testMap(*game, 12, false);
