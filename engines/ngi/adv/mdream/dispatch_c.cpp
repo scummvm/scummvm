@@ -599,7 +599,8 @@ void Dispatcher::onBoyLoose(Message *msg) {
 			wolfQueue->addCommandToEnd(newCommand(255, kCmdMessage, 1008, 0, 0, 1));	// MSG_END_GAME
 			queue = nullptr;
 		} else {
-			if (czechRules())
+			// the build of 2004 does not stop the wolf here
+			if (czechRules() && !rules2004())
 				_wolfBeatAllowed = 0;
 
 			queue = copyQueue(897);	// BOY_LOOSE_WOLF_POT

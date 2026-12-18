@@ -78,6 +78,9 @@ void Runtime::resetState(bool resetSceneToo) {
 	if (czechRules())
 		d._albumResetsPalette = 1;
 
+	if (rules2004())
+		d._bearPassAllowed = 0;
+
 	d._mushmanLimitX = 1500;
 	d._stickLatch = 1;
 	d._keyReleased = 1;

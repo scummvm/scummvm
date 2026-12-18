@@ -261,7 +261,7 @@ void Dispatcher::stopMoveStartBasket(AniObject *hero) {
 	const int distance = hero->pivotX() - basket->pivotX() - currSize(basket).x / 2;
 
 	if (distance < 200 && distance > 0 && !_basketStartDone && _albumSolvedCount >= albumGamesNeeded()
-			&& staticsIdOf(basket) != 213) {
+			&& staticsIdOf(basket) != 213 && !(rules2004() && _stageBasketDone)) {
 		post(0, 312);
 		post(188, 1004);
 	}

@@ -227,6 +227,9 @@ bool Dispatcher::handle(Message *msg, bool ownsMsg) {
 
 	_click = Common::Point(msg->_x + view.left, msg->_y + view.top);
 
+	if (rules2004() && !_probing)
+		limitWalks();
+
 	const int kind = msg->_cmd;
 	bool handled;
 
@@ -247,6 +250,25 @@ bool Dispatcher::handle(Message *msg, bool ownsMsg) {
 		delete msg;
 
 	return handled;
+}
+
+// msg_dispatch (40E910): the boy past 2550 may not walk on until he has hit the sleeping bear
+void Dispatcher::limitWalks() {
+	_walkLimited = 0;
+
+	if (!_bearApproachWatch || !_bearPassed || _bearPassAllowed)
+		return;
+
+	// crash guard: the exe reads the hero without a test
+	if (!_hero)
+		return;
+
+	if (_hero->pivotX() <= 2550) {
+		_cameraFollowOn = 1;
+	} else {
+		_cameraFollowOn = 0;
+		_walkLimited = 1;
+	}
 }
 
 // the kinds that the exe of 1999 added: the other builds ignore them

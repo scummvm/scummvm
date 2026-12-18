@@ -646,6 +646,12 @@ void Dispatcher::hitPutPot(AniObject *hero, MessageQueue *&queue) {
 		addCommand(queue, 16, newCommand(0, kCmdMessage, 745, 0, 0, 0, 0));
 		addCommand(queue, 13, newCommand(0, kCmdMessage, 744, 0, 0, 0, 0));
 		_inputEnabled = 0;
+
+		// the build of 2004 counts the basket stage as done
+		if (rules2004()) {
+			_bearGivePotWatch = 0;
+			_stageBasketDone = 1;
+		}
 	} else {
 		queue = copyQueue(mirrored ? 601 : 600);
 
@@ -946,6 +952,12 @@ void Dispatcher::hitBear(Message *msg) {
 			_walkRightAllowed = 1;
 			_walkLeftAllowed = 1;
 			_inputEnabled = 0;
+
+			// the build of 2004 lets the boy walk on and the camera follow him
+			if (rules2004()) {
+				_bearPassAllowed = 1;
+				_cameraFollowOn = 1;
+			}
 
 			// the build of 1999 starts the music at the end of the movement
 			if (!czechRules())

@@ -1048,8 +1048,18 @@ void Dispatcher::testDistBearGivePot() {
 		addCmdMsg(queue, 16, 0, 745);
 		addCmdMsg(queue, 13, 0, 744);
 		_env->aniSetMessageQueue(_hero, queue);
+
+		// the build of 2004 forgets the last walk target and counts the basket stage as done
+		if (rules2004())
+			_lastWalkTarget = Common::Point(0, 0);
+
 		_inputEnabled = 0;
 		_bearGivePotWatch = 0;
+
+		if (rules2004()) {
+			_stageBasketDone = 1;
+			_stickLatch = 0;
+		}
 	}
 }
 

@@ -247,6 +247,9 @@ MessageQueue *Runtime::makeWalkQueue(int x, int y) {
 	if (!hero)
 		return nullptr;
 
+	if (d._walkLimited && x > 2550)
+		x = 2550;
+
 	const int heroX = hero->pivotX();
 	const uint16 state = d._heroStateId;
 

@@ -326,6 +326,8 @@ public:
 	int handCursorOver(int id) const;
 	/** The track that the menu quit queues (cd_queueTrack), -1 for none */
 	int quitTrack() const;
+	/** The 2004 build ends the walks of the boy at 2550 until the bear is hit and sets the camera */
+	void limitWalks();
 	/** The counter (+52) of the timer VORON END_GAME (4689E0) */
 	int voronEndCounter();
 
@@ -388,6 +390,8 @@ public:
 	int _basketEndArmed = 0;	// dword_44E90C (44E90C) the stop of the basket ends the basket chapter, armed by the pot or the end
 	int _bearEncounterStarted = 0;	// dword_44E910 (44E910, CZ 468BAC) the boy reached the bear and the bear chapter started
 	int _bearApproachWatch = 0;	// dword_44E914 (44E914, CZ 468BB0) the hero is watched while it comes to the sleeping bear
+	int _bearPassAllowed = 0;	// 45D540 (2004) the bear was hit, no walk limit
+	int _walkLimited = 0;	// 45D53E (2004) the walks of this message end at 2550
 	int _basketApproachWatch = 0;	// dword_44E918 (44E918, CZ 468BB8) the boy walks to the basket, the basket fall starts at x 1875
 	int _wolfLeaveWatch = 0;	// dword_44E91C (44E91C, CZ 468BBC) the fallen wolf is watched until it leaves the stage
 	int _wolfAttackWatch = 0;	// dword_44E920 (44E920, CZ 468BC0) the hero x decides when the wolf attacks: watched while set

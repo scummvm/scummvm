@@ -462,7 +462,7 @@ bool selfTestCzechC() {
 		MessageQueue *queue = env._lastQueue;
 		const int count = queue->getCount();
 
-		expectTrue(check, "1052 wolf flag", !d._wolfBeatAllowed && d._attackDone && !d._inputEnabled);
+		expectTrue(check, "1052 wolf flag", (rules2004() ? d._wolfBeatAllowed : !d._wolfBeatAllowed) && d._attackDone && !d._inputEnabled);
 		expectTrue(check, "1052 wolf boy queue", commandIs(queue, count - 2, 0, kCmdMessage, 1090, 0) && commandIs(queue, count - 1, 255, kCmdMessage, 1008, 1));
 	}
 	d._wolfBeatAllowed = 1;
@@ -719,6 +719,25 @@ bool selfTestCzechC() {
 	expectTrue(check, "2010 loss state", d._afterRealLoss == 1 && d._bearPassed == 1 && d._basketApproachWatch == 1 && d._rectListA.size() == 1 && bear->_z == 60);
 	send(d, 0, 2010, 0, 0, 17);
 	expectLog(check, env, "2010 soft death after a loss", "m2010/0 reset1 show163,2595,356,168 setq163,0 next1127 m3000/0");
+
+	// the walks of the boy past the bear stop at 2550 in the build of 2004 until the bear is hit
+	d._bearApproachWatch = 1;
+	d._bearPassed = 1;
+	d._bearPassAllowed = 0;
+	d._cameraFollowOn = 0;
+	d._walkLimited = 1;
+	boy->setPos(2100, 380);
+	d.limitWalks();
+	expectTrue(check, "walk limit before 2550", d._cameraFollowOn == 1 && !d._walkLimited);
+	boy->setPos(2600, 380);
+	d.limitWalks();
+	expectTrue(check, "walk limit after 2550", !d._cameraFollowOn && d._walkLimited);
+	d._bearPassAllowed = 1;
+	d.limitWalks();
+	expectTrue(check, "walk limit after the hit", !d._walkLimited);
+	d._bearPassAllowed = 0;
+	d._bearApproachWatch = 0;
+	d._bearPassed = 0;
 
 	debug("DT czech c: %d checks, %d failures", check.total, check.failures);
 

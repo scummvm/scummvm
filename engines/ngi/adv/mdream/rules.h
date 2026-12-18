@@ -33,6 +33,11 @@ inline bool czechRules() {
 	return g_ngi->_gameVersion >= 199907;
 }
 
+/** The exe of the 2004 re-release changed some rules of the exe of 1999 */
+inline bool rules2004() {
+	return g_ngi->_gameVersion >= 200404;
+}
+
 /** The 2004 build has no archives of scenes and waves, the exe reads the files of its folder */
 inline bool looseTree() {
 	return g_ngi->_gameVersion >= 200404;
