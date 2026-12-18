@@ -440,6 +440,354 @@ Common::Rect Vrt::rectangle(int color, int x1, int y1, int x2, int y2) {
 	return part;
 }
 
+// sub_10016080 of the 1997 DLL: fistp, the nearest integer with ties to the even one
+static int fistp(double value) {
+	if (value >= 2147483647.5 || value < -2147483648.0)
+		return static_cast<int>(0x80000000u);
+
+	const double whole = floor(value);
+	const double fraction = value - whole;
+	int result = static_cast<int>(whole);
+
+	if (fraction > 0.5 || (fraction == 0.5 && (result & 1)))
+		result++;
+
+	return result;
+}
+
+static const uint32 kDibTypeRB = MKTAG('R', 'B', 0, 0);
+static const uint32 kDibTypeCB = MKTAG('C', 'B', 0, 0);
+static const uint32 kDibTypeFB = MKTAG('F', 'B', 0, 0);
+
+// the row routines of the render modules: slots 9, 17, 112, 113 (shadow), the copy and the key copy
+static void shadowRun(byte *dest, const byte *table, int count) {
+	for (int i = 0; i < count; i++)
+		dest[i] = table[dest[i]];
+}
+
+static void shadowRow(byte *dest, const byte *source, const byte *table, int count, bool keyed) {
+	for (int i = 0; i < count; i++) {
+		if (keyed && source[i] == 0)
+			continue;
+
+		dest[i] = source[i] == 1 ? table[dest[i]] : source[i];
+	}
+}
+
+// vrtPutDib (10011E80), vrtPutDibWithShadow (100129D0): pictures are bottom up, the origin is added
+Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table) {
+	// the type of the picture decides first: a fill goes to vrtRectangle
+	if (dib._type == kDibTypeFB)
+		return rectangle(dib._flags, dib._x, dib._y, dib._x + dib._width - 1, dib._y + dib._height - 1);
+
+	if (dib._type != kDibTypeRB && dib._type != kDibTypeCB) {
+		warning("Vrt::putDib: the picture tag %08x is not known", dib._type);
+
+		return Common::Rect();
+	}
+
+	const int left = _clip.left;
+	const int right = _clip.right - 1;
+	const int x0 = dib._x + _originX;
+	const int x1 = x0 + dib._width - 1;
+	const int y0 = dib._y + _originY;
+	const int y1 = y0 + dib._height - 1;
+
+	if (!(x0 <= right && x1 >= left && y0 <= _clip.bottom - 1 && y1 >= _clip.top))
+		return Common::Rect();
+
+	const int top = MAX<int>(y0, _clip.top);
+	const int bottom = MIN<int>(y1, _clip.bottom - 1);
+	const byte *data = dib._data;
+	const int size = dib._size;
+
+	if (top <= bottom && data) {
+		auto linePtr = [this](int x, int y) {
+			return static_cast<byte *>(_surface.getBasePtr(x - _area.left, y - _area.top));
+		};
+
+		if (dib._type == kDibTypeRB) {
+			int pos = 0;
+			int x = x0;
+			int y = y1;
+
+			// the words: 0 end of row, 0x100 end, 0x200 a delta, low byte a run, high byte a literal
+			while (pos + 2 <= size && y >= top) {
+				const uint32 word = READ_LE_UINT16(data + pos);
+
+				pos += 2;
+
+				if (word == 0) {
+					y--;
+					x = x0;
+				} else if (word == 0x100) {
+					break;
+				} else if (word == 0x200) {
+					if (pos + 2 > size)
+						break;
+
+					x += data[pos];
+					y -= data[pos + 1];
+					pos += 2;
+				} else if (word & 0xFF) {
+					const int colour = word >> 8;
+					int start = x;
+					int count = word & 0xFF;
+					const int end = x + count;
+
+					x = end;
+
+					if (y > bottom)
+						continue;
+
+					if (start < left) {
+						count -= left - start;
+						start = left;
+					}
+
+					if (count > 0 && (end <= right + 1 || (count += right - end + 1) > 0)) {
+						if (table && colour == 1)
+							shadowRun(linePtr(start, y), table, count);
+						else
+							memset(linePtr(start, y), colour, count);
+					}
+				} else {
+					int count = word >> 8;
+					int start = x;
+					int source = pos;
+					const int end = x + count;
+
+					x = end;
+					pos += (count + 1) & ~1;
+
+					if (y > bottom)
+						continue;
+
+					if (start < left) {
+						source += left - start;
+						count -= left - start;
+						start = left;
+					}
+
+					if (count > 0 && (end <= right + 1 || (count += right - end + 1) > 0) && source + count <= size) {
+						if (table)
+							shadowRow(linePtr(start, y), data + source, table, count, false);
+						else
+							memcpy(linePtr(start, y), data + source, count);
+					}
+				}
+			}
+		} else {
+			const int stride = (dib._width + 3) & ~3;
+			const int start = MAX(x0, left);
+			const int count = MIN(x1, right) - start + 1;
+			const bool keyed = (dib._flags & 0x1000000) != 0;
+			const byte key = dib._flags & 0xFF;
+
+			for (int y = top; y <= bottom; y++) {
+				const int source = stride * (y1 - y) + (start - x0);
+
+				// guard: the original reads the rows without a test of the size
+				if (source + count > size)
+					continue;
+
+				byte *dest = linePtr(start, y);
+
+				if (table) {
+					shadowRow(dest, data + source, table, count, keyed);
+				} else if (keyed) {
+					for (int i = 0; i < count; i++) {
+						if (data[source + i] != key)
+							dest[i] = data[source + i];
+					}
+				} else {
+					memcpy(dest, data + source, count);
+				}
+			}
+		}
+	}
+
+	_drawn++;
+
+	if (top > bottom)
+		return Common::Rect();
+
+	return Common::Rect(MAX(x0, left), top, MIN(x1, right) + 1, bottom + 1);
+}
+
+Common::Rect Vrt::putDib(const Dib16 &dib) {
+	return putDibCore(dib, nullptr);
+}
+
+Common::Rect Vrt::putDibWithShadow(const Dib16 &dib) {
+	// without a fade block it is vrtPutDib
+	return putDibCore(dib, _fade ? _fade->tableFor(_ratio) : nullptr);
+}
+
+// the rows of the ellipse: the left and right column of every row of the clip (sub_10013820)
+struct EllipseRow {
+	int _left;
+	int _right;
+};
+
+// sub_100138C0: the scan of the ellipse (integer midpoint) into rows with the texture of every row
+Common::Rect Vrt::rotateImageOld(const byte *texture, uint32 textureSize, int size, int row, int x, int y, const float cs[2], int w, int h) {
+	// the exe passes the height negated first
+	h = -h;
+
+	const float inverseWidth = static_cast<float>(1.0 / static_cast<double>(w));
+	const float inverseHeight = static_cast<float>(1.0 / static_cast<double>(h));
+	const int width = ABS(w);
+	const int height = ABS(h);
+	const double scale = static_cast<double>(size) * 65536.0;
+	const float half = static_cast<float>(scale * 0.5);
+	const uint32 mask = static_cast<uint32>(size - 1) | (static_cast<uint32>(size + 0xFFFFFF) << 8);
+	const float sinFactor = static_cast<float>(cs[1] * scale);
+	const float cosFactor = static_cast<float>(scale * cs[0]);
+	const int stepA = fistp(static_cast<double>(sinFactor) * inverseWidth);
+	const int stepB = fistp(static_cast<double>(cosFactor) * inverseWidth);
+	const byte *table = _fade ? _fade->tableFor(_ratio) : nullptr;
+	const int left = _clip.left;
+	const int top = _clip.top;
+	const int right = _clip.right - 1;
+	const int bottom = _clip.bottom - 1;
+	const int originX = x + _originX;
+	const int originY = y + _originY;
+	Common::Rect changed;
+
+	// the wrapper counts the call whatever the clip says
+	_drawn++;
+
+	if (!(originX <= right && originX + width - 1 >= left && originY <= bottom && originY + height - 1 >= top))
+		return changed;
+
+	int b = height >> 1;
+	const int a = width >> 1;
+	const int centreX = originX + a;
+	const int centreY = b + originY;
+	const int a2 = a * a;
+	const int b2 = b * b;
+	Common::Array<EllipseRow> rows(bottom + 1);
+	Common::Array<bool> seen(bottom + 1, false);
+	int minY = 2147483646;
+	int maxY = -2147483647;
+	int dx = 0;
+	int acc = 0;
+	int t22 = 2 * a2 * b;
+	int d = b2 + a2 / 4 - a2 * b;
+
+	// sub_10013820: the span of both rows, cut to the clip
+	auto plot = [&](int cx, int dy) {
+		const int spanRight = MIN(centreX + cx, right);
+		const int spanLeft = MAX(centreX - cx, left);
+
+		if (spanLeft > spanRight)
+			return;
+
+		const int upper = centreY - dy;
+
+		if (upper > bottom)
+			return;
+
+		if (upper >= top) {
+			minY = MIN(minY, upper);
+			maxY = MAX(maxY, upper);
+			rows[upper]._left = spanLeft;
+			rows[upper]._right = spanRight;
+			seen[upper] = true;
+		}
+
+		const int lower = centreY + dy;
+
+		if (lower <= bottom && lower >= top) {
+			minY = MIN(minY, lower);
+			maxY = MAX(maxY, lower);
+			rows[lower]._left = spanLeft;
+			rows[lower]._right = spanRight;
+			seen[lower] = true;
+		}
+	};
+
+	if (t22 > 0) {
+		do {
+			if (d > 0) {
+				plot(dx, b);
+				b--;
+				t22 -= 2 * a2;
+				d -= t22;
+			}
+
+			dx++;
+			d += 2 * b2 + acc + b2;
+			acc += 2 * b2;
+		} while (acc < t22);
+	}
+
+	int e = (3 * (a2 - b2) / 2 - acc - t22) / 2 + d;
+
+	while (b >= 0) {
+		plot(dx, b);
+
+		if (e < 0) {
+			dx++;
+			acc += 2 * b2;
+			e += acc;
+		}
+
+		t22 -= 2 * a2;
+		b--;
+		e += a2 - t22;
+	}
+
+	if (minY > maxY)
+		return changed;
+
+	// the start of the texture of every row, then the rows
+	for (int line = minY; line <= maxY; line++) {
+		if (!seen[line])
+			continue;
+
+		const double u = static_cast<double>(rows[line]._left - centreX) * inverseWidth;
+		const double v = static_cast<double>(centreY - line) * inverseHeight;
+		const int u0 = fistp(v * cosFactor + u * sinFactor + half);
+		const int v0 = fistp(u * cosFactor + half - v * sinFactor);
+		const int count = rows[line]._right - rows[line]._left + 1;
+		const uint32 base = static_cast<uint32>(size) * row;
+		byte *dest = static_cast<byte *>(_surface.getBasePtr(rows[line]._left - _area.left, line - _area.top));
+
+		// slot 114 of the render modules: two 24 bit positions in one 64 bit number, colour 0 is skipped
+		uint32 high = (static_cast<uint32>(u0) << 8) | ((static_cast<uint32>(v0) >> 16) & 0xFF);
+		uint32 low = static_cast<uint32>(v0) << 16;
+		const uint32 stepHigh = (static_cast<uint32>(stepA) << 8) | ((static_cast<uint32>(stepB) >> 16) & 0xFF);
+		const uint32 stepLow = static_cast<uint32>(stepB) << 16;
+		const uint32 rotated = (mask >> 8) | (mask << 24);
+
+		for (int i = 0; i < count; i++) {
+			uint32 index = rotated & high;
+
+			index = (index << 8) | (index >> 24);
+
+			uint64 sum = static_cast<uint64>(low) + stepLow;
+
+			low = static_cast<uint32>(sum);
+			high = high + stepHigh + static_cast<uint32>(sum >> 32);
+
+			// guard: the original reads the texture without a test of its size
+			if (base + index >= textureSize)
+				continue;
+
+			const byte texel = texture[base + index];
+
+			if (texel)
+				dest[i] = table ? table[texel] : texel;
+		}
+
+		changed.extend(Common::Rect(rows[line]._left, line, rows[line]._right + 1, line + 1));
+	}
+
+	return changed;
+}
+
 // vrtLine (1000BF70, 1000BAE0): the pattern bit of an oblique line counts steps on the long axis
 void Vrt::line(int color, const byte *table, uint32 pattern, int x1, int y1, int x2, int y2) {
 	x1 += _originX;
@@ -736,6 +1084,11 @@ uint32 ngiGetNgbPixel(const Ngb &ngb, int x, int y) {
 void ngiGetSinCos(double angle, float out[2]) {
 	out[0] = static_cast<float>(sin(angle));
 	out[1] = static_cast<float>(cos(angle));
+}
+
+// ngiFixedMemMaxBlock (1000B830): the free physical memory; the host does not tell, so a constant
+uint32 ngiFixedMemMaxBlock() {
+	return 0x10000000;
 }
 
 // ngiStrLength (the import 38): the advance of a glyph is the second dword of its entry at +32

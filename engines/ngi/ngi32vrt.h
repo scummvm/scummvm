@@ -97,6 +97,13 @@ public:
 	Common::Rect stretchNgb(const Ngb &ngb, int x, int y, int w, int h);
 	/** vrtRectangle: inclusive corners relative to the origin; a fade table maps the colour */
 	Common::Rect rectangle(int color, int x1, int y1, int x2, int y2);
+	/** vrtPutDib (1997 DLL, 10011E80): the DIB at its position, the key colour is not drawn */
+	Common::Rect putDib(const Dib16 &dib);
+	/** vrtPutDibWithShadow (100129D0): the colour 1 darkens what is under it; no fade table: putDib */
+	Common::Rect putDibWithShadow(const Dib16 &dib);
+	/** vrtRotateImageOld (10013CE0): a square of size * size pixels (colour 0 is the key) turned into
+	 *  an ellipse w * h at x, y; cs = sin, cos; the rows start at size * row; returns the area */
+	Common::Rect rotateImageOld(const byte *texture, uint32 textureSize, int size, int row, int x, int y, const float cs[2], int w, int h);
 	/** vrtTextOut: NFT glyphs (16 byte head, offset/advance pairs from byte 32) from x, y */
 	Common::Rect textOut(const Common::Array<byte> &font, const char *text, int len, int x, int y);
 	/** vrtLine: colour index, or the table (if not null) maps the pixel; pattern bit (x + y) & 31 */
@@ -128,6 +135,7 @@ private:
 	int32 _drawn;
 
 	Common::Rect putCore(const Ngb &ngb, PutMode mode);
+	Common::Rect putDibCore(const Dib16 &dib, const byte *table);
 	bool pointVisible(int x, int y) const;
 	void put(int x, int y, int color, const byte *table);
 	Common::Rect copyToScreen(const Graphics::ManagedSurface &source, const Common::Rect &part, Graphics::ManagedSurface &screen) const;
@@ -137,6 +145,8 @@ private:
 uint32 ngiGetNgbPixel(const Ngb &ngb, int x, int y);
 /** ngiGetSinCos: out[0] = sin, out[1] = cos, as float32 */
 void ngiGetSinCos(double angle, float out[2]);
+/** ngiFixedMemMaxBlock (1000B830): the free physical memory in bytes (a constant here) */
+uint32 ngiFixedMemMaxBlock();
 /** ngiStrLength: the advances of the first len characters of the NFT font, summed, no NUL test */
 int ngiStrLength(const Common::Array<byte> &font, const char *text, int len);
 /** ngiGetMemSize: the size of a buffer that vrtGetCmp made */
