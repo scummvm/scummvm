@@ -44,7 +44,7 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0),
 		_ptrsImg(nullptr), _curPointer(kPointerInfo),
 		_allText(nullptr), _fontData(nullptr), _textX(0), _textY(0), _quoteToggle(false),
-		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _voiceActive(false), _panelData(nullptr), _menuHover(-1), _loadSlot(0), _saveSlot(0), _storyBlink(200), _sfxPan(64), _sfxPanMotion(0), _sfxPanSpeed(0),
+		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _voiceActive(false), _panelData(nullptr), _menuHover(-1), _loadSlot(0), _saveSlot(0), _storyBlink(200), _menuRoom(0), _menuDragX(0), _ptrLockX(-1), _ptrLockY(-1), _mouseDX(0), _sfxPan(64), _sfxPanMotion(0), _sfxPanSpeed(0),
 		_timerTicks(0), _lastTimerMillis(0), _mouseX(0), _mouseY(0), _mouseButtons(0),
 		_debugRoom(-1), _debugPointer(-1), _waitingPress(false), _clickPending(false), _pressX(0), _pressY(0), _releaseX(0), _releaseY(0) {
 
@@ -59,6 +59,10 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_roomVisited, 0, sizeof(_roomVisited));
 	memset(_panel, 0, sizeof(_panel));
 	memset(_storyRead, 0, sizeof(_storyRead));
+	for (int i = 0; i < 3; i++) {
+		_menuTravel[i] = 32;
+		_menuTravelShown[i] = -1;
+	}
 	memset(_menuRooms, 0, sizeof(_menuRooms));
 	memset(_roomDone8, 0, sizeof(_roomDone8));
 	memset(_mapMarkers, 0, sizeof(_mapMarkers));

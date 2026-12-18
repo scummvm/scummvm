@@ -191,6 +191,11 @@ public:
 	void menuHint();
 	void menuStory();
 	void menuRules();
+	int16 menuTravelRoom(int16 room) const;
+	void menuTravelPrev();
+	void menuTravelNext();
+	void menuTravel();
+	void frameWait();
 	void screenShowRule(const char *name, int16 n, int16 shape, int16 xOffset, int16 y);
 
 	// Thoughts (original do_thought)
@@ -292,6 +297,12 @@ private:
 	int16 _menuHover;      // button under the pointer, -1 = none
 	int16 _loadSlot;       // save slot shown on the load button, 0..11
 	int16 _saveSlot;       // save slot shown on the save button, 0..11
+	int16 _menuRoom;        // room of the menu, rooms 29..31 count as the rooms they are later states of
+	int16 _menuTravel[3];   // previous, current and next room of the travel button, 32 = none
+	int16 _menuTravelShown[3]; // room numbers drawn on the travel button, -1 = to draw
+	int16 _menuDragX;       // horizontal moves summed while the right button is held
+	int16 _ptrLockX, _ptrLockY; // pointer kept in place by frameWait, -1 = not locked
+	int16 _mouseDX;         // horizontal move measured by frameWait
 	int16 _storyBlink;     // room updates left before the story button is erased again
 	byte _storyRead[kRoomCount]; // the story page of the room was shown (not saved)
 	void paletteSetRedTint();

@@ -77,7 +77,8 @@ void BlueIceEngine::menuButtonOff(int16 button) {
 	case 4:
 		imgDraw(_panel[3], 220, 430, true);
 		imgDraw(_panel[3], 320, 430, true);
-		// TODO: travel, the room numbers are drawn again next time
+		for (int i = 0; i < 3; i++)
+			_menuTravelShown[i] = -1;
 		break;
 	case 5:
 		imgDraw(_panel[3], 490, 430, true);
@@ -107,7 +108,14 @@ void BlueIceEngine::menuButtonOn(int16 button) {
 		break;
 	case 4:
 		imgDraw(_panel[5], 288, 430, true);
-		// TODO: travel, numbers of the previous, current and next rooms
+		// Numbers of the previous, current and next rooms, only drawn when they changed
+		for (int i = 0; i < 3; i++) {
+			int16 room = menuTravelRoom(_menuTravel[i]);
+			if (_menuTravelShown[i] != room) {
+				imgDraw(_panel[19 + room], 220 + i * 68, 441, true);
+				_menuTravelShown[i] = room;
+			}
+		}
 		break;
 	case 5:
 		imgDraw(_panel[6], 520, 431, true);
@@ -121,7 +129,30 @@ void BlueIceEngine::menuButtonOn(int16 button) {
 // Original WinMain, in-game menu loop: runs while the pointer stays over the menu area, with
 // pointer 41. The room is not updated meanwhile.
 void BlueIceEngine::menuRun() {
-	// TODO: travel, current room of the menu and previous / next rooms of _menuRooms
+	// Travel: the room of the menu and the unlocked rooms (_menuRooms) before and after it
+	_menuDragX = 0;
+	_menuRoom = _room;
+	if (_menuRoom == 29)
+		_menuRoom = 10;
+	if (_menuRoom == 30)
+		_menuRoom = 14;
+	if (_menuRoom == 31)
+		_menuRoom = 27;
+	_menuTravel[1] = _menuRoom;
+	_menuTravel[0] = 32;
+	for (int i = _menuRoom - 1; i >= 0; i--) {
+		if (_menuRooms[i]) {
+			_menuTravel[0] = i;
+			break;
+		}
+	}
+	_menuTravel[2] = 32;
+	for (int i = _menuRoom + 1; i < 29; i++) {
+		if (_menuRooms[i]) {
+			_menuTravel[2] = i;
+			break;
+		}
+	}
 
 	int16 heldPointer = _curPointer;
 	_curPointer = kPointerMenu;
@@ -130,7 +161,13 @@ void BlueIceEngine::menuRun() {
 
 	do {
 		// TODO: sound_service (music)
-		handleEvents();
+		// With the right button held, the pointer stays in place and the mouse moves are measured
+		if (_mouseButtons & 2) {
+			frameWait();
+		} else {
+			handleEvents();
+			_ptrLockX = -1;
+		}
 
 		int16 prevHover = _menuHover;
 		_menuHover = -1;
@@ -166,15 +203,38 @@ void BlueIceEngine::menuRun() {
 			case 2:
 				menuRules();
 				break;
+			case 4:
+				menuTravel();
+				break;
 			default:
-				// TODO: load, travel, save (bottom)
+				// TODO: load, save (bottom)
 				break;
 			}
 			_clickPending = false;
 		}
 
-		// TODO: right button held over load, travel or save: the mouse moves left and right
-		// change the slot or the room
+		// Right button held over a bottom button: moving the mouse by more than 20 pixels left or
+		// right changes the room (travel)
+		if (_mouseButtons & 2) {
+			switch (_menuHover) {
+			case 4:
+				_menuDragX += _mouseDX;
+				if (_menuDragX < -20) {
+					_menuDragX = 0;
+					menuTravelPrev();
+				}
+				if (_menuDragX > 20) {
+					_menuDragX = 0;
+					menuTravelNext();
+				}
+				break;
+			default:
+				// Like the original, the other buttons wait a second time.
+				// TODO: load (3) and save (5): the slot changes
+				frameWait();
+				break;
+			}
+		}
 
 		_system->updateScreen();
 		_system->delayMillis(5);
@@ -236,6 +296,90 @@ void BlueIceEngine::menuRules() {
 	screenShowRule("text\\scroll.fi1", _room < 31 ? _room : 30, 4, 0, 140);
 	waitForClick();
 	roomDraw();
+}
+
+// Original WinMain, travel: rooms 10, 14 and 27 are shown and entered as their other states
+// (29, 30 and 31) until flag 177, respectively the key (flag 80), is set. 32 (none) stays 32.
+int16 BlueIceEngine::menuTravelRoom(int16 room) const {
+	if (room == 10 && !_flags[177])
+		return 29;
+	if (room == 14 && !_flags[80])
+		return 30;
+	if (room == 27 && !_flags[80])
+		return 31;
+	return room;
+}
+
+// Original WinMain, travel to the left: the previous room becomes the current one
+void BlueIceEngine::menuTravelPrev() {
+	if (_menuTravel[0] == 32)
+		return;
+
+	_menuHover = -1; // the button is drawn again
+	_menuTravel[2] = _menuTravel[1];
+	_menuTravel[1] = _menuTravel[0];
+	_menuTravel[0] = 32;
+	for (int i = _menuTravel[1] - 1; i >= 0; i--) {
+		if (_menuRooms[i]) {
+			_menuTravel[0] = i;
+			break;
+		}
+	}
+}
+
+// Original WinMain, travel to the right: the next room becomes the current one
+void BlueIceEngine::menuTravelNext() {
+	if (_menuTravel[2] == 32)
+		return;
+
+	_menuHover = -1; // the button is drawn again
+	_menuTravel[0] = _menuTravel[1];
+	_menuTravel[1] = _menuTravel[2];
+	_menuTravel[2] = 32;
+	for (int i = _menuTravel[1] + 1; i < 29; i++) {
+		if (_menuRooms[i]) {
+			_menuTravel[2] = i;
+			break;
+		}
+	}
+}
+
+// Original WinMain, menu travel button click: goes to the room shown, its voice is played on the
+// first visit. Unlike HA_GOTO_ROOM, the menu rooms are not changed.
+void BlueIceEngine::menuTravel() {
+	if (_menuTravel[1] == _room)
+		return;
+
+	_menuHover = -1;
+	_room = menuTravelRoom(_menuTravel[1]);
+	roomLoad();
+	roomDraw();
+	// TODO: sound_service (music)
+
+	if (!_roomVisited[_room] && _room < 31)
+		playVoice();
+	_roomVisited[_room] = 1;
+}
+
+// Original frame_wait: waits 6 timer ticks, then measures the horizontal mouse move and puts the
+// pointer back where it was when the wait started
+void BlueIceEngine::frameWait() {
+	if (_ptrLockX == -1) {
+		_ptrLockX = _mouseX;
+		_ptrLockY = _mouseY;
+	}
+
+	_timerTicks = 0;
+	while (_timerTicks < 6 && !shouldQuit()) {
+		handleEvents();
+		_system->updateScreen();
+		_system->delayMillis(5);
+	}
+
+	_mouseDX = _mouseX - _ptrLockX;
+	_system->warpMouse(_ptrLockX, _ptrLockY);
+	_mouseX = _ptrLockX;
+	_mouseY = _ptrLockY;
 }
 
 } // End of namespace BlueIce
