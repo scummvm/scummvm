@@ -23,6 +23,7 @@
 
 #include "comet/comet.h"
 #include "comet/console.h"
+#include "comet/input.h"
 #include "comet/resource.h"
 #include "comet/talktext.h"
 
@@ -56,6 +57,12 @@ CometConsole::CometConsole(CometEngine *vm) : GUI::Debugger(), _vm(vm) {
 	debugShowActorNum = false;
 	debugTestPuzzle = false;
 	debugPuzzleCheat = false;
+}
+
+void CometConsole::postEnter() {
+	GUI::Debugger::postEnter();
+	// The console took the releases of the keys that were down when it opened
+	_vm->_input->releaseAll();
 }
 
 CometConsole::~CometConsole() {

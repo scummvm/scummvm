@@ -206,10 +206,22 @@ void Input::handleEvent(Common::Event &event) {
 			_lastKey = Common::KEYCODE_INVALID;
 		break;
 	}
+	case Common::EVENT_FOCUS_LOST:
+		releaseAll();
+		break;
 	default:
 		handleMouseEvent(event);
 		break;
 	}
+}
+
+void Input::releaseAll() {
+	_keyCode = Common::KEYCODE_INVALID;
+	_lastKey = Common::KEYCODE_INVALID;
+	_keyDirection = 0;
+	_spaceDown = false;
+	_leftButton = false;
+	_rightButton = false;
 }
 
 void Input::handleMouseEvent(Common::Event &event) {

@@ -40,6 +40,9 @@ public:
 	CometConsole(CometEngine *vm);
 	virtual ~CometConsole(void);
 
+protected:
+	void postEnter() override;
+
 private:
 	CometEngine *_vm;
 

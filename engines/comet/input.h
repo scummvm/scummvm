@@ -47,6 +47,8 @@ public:
 	void handleEvent(Common::Event &event);
 	void handleMouseEvent(Common::Event &event);
 	void waitForKeys();
+	// Forgets every key and button held down, for when the window or the console took their releases
+	void releaseAll();
 	void waitForLastKeyRelease();
 	void waitForButtonRelease();
 	void waitForKeyPress();
