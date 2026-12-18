@@ -369,8 +369,8 @@ bool AniObject::load(MfcArchive &file) {
 
 		mov->load(archive, this);
 
-		// AniObject::load (43ADD0): a movement is kept only with both statics, the exe does not free it
-		if (g_ngi->_gameVersion >= 200408 || g_ngi->usesEngine1997() || (mov->_prevStatic && mov->_nextStatic))
+		// AniObject::load (43ADD0): a movement is kept with both statics (1997 and 2000: all)
+		if (g_ngi->_gameVersion >= 200408 || g_ngi->usesEngine1997() || g_ngi->usesEngine2000() || (mov->_prevStatic && mov->_nextStatic))
 			_movements.push_back(mov);
 	}
 

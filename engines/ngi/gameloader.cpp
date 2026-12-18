@@ -467,8 +467,8 @@ bool GameLoader::unloadScene(int sceneId) {
 }
 
 int GameLoader::getSceneTagBySceneId(int sceneId, SceneTag **st) {
-	// the 1997 project has no files with the state of the scenes
-	if (g_ngi->usesEngine1997()) {
+	// the projects of the 1997 and 2000 builds have no files with the state of the scenes
+	if (g_ngi->usesEngine1997() || g_ngi->usesEngine2000()) {
 		int num = 0;
 
 		for (SceneTagList::iterator s = _gameProject->_sceneTagList->begin(); s != _gameProject->_sceneTagList->end(); ++s, num++) {

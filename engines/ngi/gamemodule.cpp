@@ -38,6 +38,7 @@
 #include "ngi/aw/lostpilots/module.h"
 #include "ngi/aw/vladimir/module.h"
 #include "ngi/adv/mdream/module.h"
+#include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newrobinson/module.h"
 
 namespace NGI {
@@ -164,6 +165,9 @@ GameModule *createGameModule(NGIEngine *vm) {
 
 	case GID_NEWROBINSON:
 		return Newrobinson::createModule(vm);
+
+	case GID_NEWBARMALEI:
+		return Newbarmalei::createModule(vm);
 
 	default:
 		return Fullpipe::createModule(vm);

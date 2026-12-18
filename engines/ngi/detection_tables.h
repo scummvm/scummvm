@@ -111,9 +111,9 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Новый Бармалей
 	// 2000/08. Nikita
-	NGI_GAME2("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269,
-			  "bar99.exe", "b7ce04a5ba36e5b59fc035adc3271657", 1064448,
-			  Common::RU_RUS, 200008, kLineClassic),
+	NGI_GAME2_GID("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269,
+				  "bar99.exe", "b7ce04a5ba36e5b59fc035adc3271657", 1064448,
+				  Common::RU_RUS, GID_NEWBARMALEI, 200008, kLineClassic),
 
 	// Бармалей возвращается ("Barmalei-2000"), Polish demo
 	// 2000/10. Nikita
@@ -134,9 +134,9 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// New Barmaley Lithuanian version
 	// 2001/03. Nikita
-	NGI_GAME2("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269,
-			  "bar99.exe", "8513405df6bb60a0457a2163b02909d5", 1065472,
-			  Common::LT_LTU, 200103, kLineClassic),
+	NGI_GAME2_GID("newbarmalei", "new.gam", "468ea0671b745c333958865efb949c77", 269,
+				  "bar99.exe", "8513405df6bb60a0457a2163b02909d5", 1065472,
+				  Common::LT_LTU, GID_NEWBARMALEI, 200103, kLineClassic),
 
 	// Hälge. The languages share Halge.gam, their texts tell them apart
 	// 2001/10. Nikita
