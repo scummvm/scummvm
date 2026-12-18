@@ -29,6 +29,7 @@
 #include "ngi/adv/newrobinson/module.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
 #include "ngi/adv/newrobinson/minigames/crypt.h"
+#include "ngi/adv/newrobinson/minigames/map.h"
 #include "ngi/adv/newrobinson/minigames/minigame.h"
 
 namespace NGI {
@@ -77,10 +78,12 @@ public:
 		add(Common::EVENT_INVALID, 0, 0, Common::KEYCODE_INVALID, ms);
 	}
 
-	bool done() const { return _at >= _steps.size(); }
+	bool done() const { return _at >= _steps.size() && _finished; }
 
 	// a game that is built after its init: the script is made when the first pass comes
 	virtual void build(MiniGame &game) {}
+	// more of the script, made from the state of the game; false when the script is complete
+	virtual bool refill(MiniGame &game) { return false; }
 
 	void pass(MiniGame &game, int count) override {
 		if (count == 0)
@@ -88,7 +91,17 @@ public:
 
 		const uint32 now = g_system->getMillis();
 
-		if (_at >= _steps.size() || now < _due)
+		if (now < _due)
+			return;
+
+		if (_at >= _steps.size() && !_finished) {
+			_steps.clear();
+			_at = 0;
+			_finished = !refill(game);
+			_due = now + 30;
+		}
+
+		if (_at >= _steps.size())
 			return;
 
 		const Step &step = _steps[_at++];
@@ -108,6 +121,7 @@ private:
 	Common::Array<Step> _steps;
 	uint _at = 0;
 	uint32 _due = 0;
+	bool _finished = false;
 
 	void add(Common::EventType type, int x, int y, Common::KeyCode code, uint32 wait) {
 		Step step;
@@ -192,6 +206,161 @@ void testCrypt(Game &game, int size, bool wrong) {
 	play(game, mini.get(), probe, wrong ? "crypt_wrong" : "crypt_solve");
 }
 
+// ---- the map: the pieces are turned and put at their places, from the piece 10 outwards ----
+
+class MapProbe : public ScriptProbe {
+public:
+	explicit MapProbe(bool solve) : _solve(solve) {}
+
+	void build(MiniGame &mini) override {
+		if (!_solve)
+			return;
+
+		bool seen[Newrobinson::kMapPieces] = {};
+
+		_order.push_back(10);
+		seen[10] = true;
+
+		for (uint i = 0; i < _order.size(); i++) {
+			for (int j = 0; j < Newrobinson::kMapPieces; j++) {
+				if (!seen[j] && Newrobinson::Map::kAdjacent[_order[i]][j]) {
+					seen[j] = true;
+					_order.push_back(j);
+				}
+			}
+		}
+	}
+
+	bool refill(MiniGame &mini) override {
+		Newrobinson::Map &map = static_cast<Newrobinson::Map &>(mini);
+
+		if (!_solve || map._solved || _next >= _order.size())
+			return false;
+
+		const int piece = _order[_next];
+		Newrobinson::MapPiece &p = map._pieces[piece];
+
+		if (!map._dragging) {
+			Common::Point at;
+
+			if (!visiblePoint(map, piece, at)) {
+				// the piece is under the pieces that are put together: they move away
+				if (_moves++ > 6) {
+					debug("DT nrmini map: the piece %d cannot be picked", piece);
+					_next = _order.size();
+
+					return false;
+				}
+
+				for (uint k = 0; k < _next; k++) {
+					if (visiblePoint(map, _order[k], at)) {
+						click(at.x, at.y);
+						_mouse = at;
+						_relocate = true;
+
+						return true;
+					}
+				}
+
+				return false;
+			}
+
+			click(at.x, at.y);
+			_mouse = at;
+
+			return true;
+		}
+
+		if (_relocate) {
+			// the group is put down 260 pixels to the right or to the left
+			_relocate = false;
+			_mouse.x += _mouse.x < 320 ? 260 : -260;
+			click(_mouse.x, _mouse.y);
+
+			return true;
+		}
+
+		if (p._rotation != 0) {
+			rightClick(_mouse.x, _mouse.y);
+
+			return true;
+		}
+
+		int dx = 0;
+		int dy = 0;
+
+		if (piece != 10) {
+			for (uint k = 0; k < _next; k++) {
+				const int other = _order[k];
+
+				if (!Newrobinson::Map::kAdjacent[piece][other])
+					continue;
+
+				const Newrobinson::MapPiece &o = map._pieces[other];
+				const int wantX = Newrobinson::Map::kTarget[piece][0] - Newrobinson::Map::kTarget[other][0];
+				const int wantY = Newrobinson::Map::kTarget[piece][1] - Newrobinson::Map::kTarget[other][1];
+				const int haveX = p._x + o._width[0] / 2 - p._width[0] / 2 - o._x;
+				const int haveY = p._y + o._height[0] / 2 - p._height[0] / 2 - o._y;
+
+				dx = wantX - haveX;
+				dy = wantY - haveY;
+
+				break;
+			}
+		}
+
+		_mouse = Common::Point(_mouse.x + dx, _mouse.y + dy);
+		click(_mouse.x, _mouse.y);
+		_next++;
+
+		return true;
+	}
+
+private:
+	bool _solve;
+	Common::Array<int> _order;
+	uint _next = 0;
+	Common::Point _mouse;
+	bool _relocate = false;
+	int _moves = 0;
+
+	// a point where the piece is the top one
+	static bool visiblePoint(const Newrobinson::Map &map, int piece, Common::Point &at) {
+		const Newrobinson::MapPiece &p = map._pieces[piece];
+		const NGI::Ngb &ngb = *p._ngb[p._rotation];
+
+		for (int y = ngb._y0; y <= ngb._y1; y += 2) {
+			for (int x = ngb._x0; x <= ngb._x1; x += 2) {
+				if (map.pieceAt(Common::Point(x, y)) == piece) {
+					at = Common::Point(x, y);
+
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+};
+
+void testMap(Game &game, int parts, bool solve) {
+	Common::ScopedPtr<MiniGame> mini(Newrobinson::createMap(game, *game._miniMemory, parts));
+	MapProbe probe(solve);
+
+	if (!solve) {
+		// a few more messages that the player can send
+		probe.key(Common::KEYCODE_F1, 100);
+		probe.rightClick(200, 200);
+		probe.click(300, 300);
+		probe.rightClick(300, 300);
+		probe.move(310, 320);
+		probe.click(310, 320);
+		probe.key(Common::KEYCODE_ESCAPE, 100);
+	}
+
+	play(game, mini.get(), probe, solve ? "map_solve" : "map_play");
+}
+
 } // End of anonymous namespace
 
 // dttest=nrmini: every mini game boots from a new game and plays with scripted mouse input
@@ -228,6 +397,11 @@ void selfTestNrMini(const Common::String &what) {
 	const bool all = what == "nrmini";
 	const int find6 = game->intVarFind("Find6");
 	const int letters = find6 >= 0 ? game->_intVars[find6]._value : 30;
+
+	if (all || what == "nrmini_map") {
+		testMap(*game, 12, false);
+		testMap(*game, 12, true);
+	}
 
 	if (all || what == "nrmini_crypt") {
 		testCrypt(*game, letters, true);
