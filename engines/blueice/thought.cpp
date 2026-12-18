@@ -34,13 +34,13 @@ void BlueIceEngine::actionThought(const Hotspot &hs) {
 
 	doThought(hs);
 
-	// With setVar 1, the thought gives pointer 9 and sets var 1, until the flag of that value is set
+	// With setVar kVarThought, the thought gives the thought pointer and sets that var, until the flag of that value is set
 	bool givesPointer = false;
 	if (hs.setVar != kNone) {
-		if (hs.setVar == 1) {
+		if (hs.setVar == kVarThought) {
 			if (hs.setVarVal < kThoughtVarFlagCount && !_flags[kThoughtVarFlags[hs.setVarVal]]) {
 				givesPointer = true;
-				_curPointer = 9;
+				_curPointer = kPointerThought;
 				_thoughtPointerGiven = true;
 				ptrSelectCurrent();
 				_vars[hs.setVar] = hs.setVarVal;

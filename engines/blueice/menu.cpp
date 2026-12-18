@@ -244,8 +244,8 @@ void BlueIceEngine::menuRun() {
 }
 
 // Original WinMain, room update: until its story page has been read, the story button of the room
-// shows for 10 room updates out of 200 (not in room 27 before flag 89 is set, nor in rooms 30
-// and 31)
+// shows for 10 room updates out of 200 (not in room 27 before kFlagRooms14And27Open is set, nor
+// in rooms 30 and 31)
 void BlueIceEngine::storyButtonBlink() {
 	_storyBlink--;
 	if (_storyBlink <= 0) {
@@ -253,7 +253,7 @@ void BlueIceEngine::storyButtonBlink() {
 		imgDraw(_panel[3], 280, 0, true);
 	}
 
-	if (_storyBlink < 10 && (_room != 27 || _flags[89]) && _room < 30 && !_storyRead[_room])
+	if (_storyBlink < 10 && (_room != 27 || _flags[kFlagRooms14And27Open]) && _room < 30 && !_storyRead[_room])
 		imgDraw(_panel[1], 280, 1, true);
 }
 
@@ -267,9 +267,10 @@ void BlueIceEngine::menuHint() {
 }
 
 // Original WinMain, menu story button: the story page of the room (text\text00.fi1, its #STORY
-// entry and drop letter). Not in rooms 30 and 31, nor in room 27 before flag 89 is set.
+// entry and drop letter). Not in rooms 30 and 31, nor in room 27 before kFlagRooms14And27Open is
+// set.
 void BlueIceEngine::menuStory() {
-	if (_room >= 30 || (_room == 27 && !_flags[89]))
+	if (_room >= 30 || (_room == 27 && !_flags[kFlagRooms14And27Open]))
 		return;
 
 	// TODO: menu_disableItem / menu_enableItem (in-game menu bar)
@@ -282,10 +283,10 @@ void BlueIceEngine::menuStory() {
 }
 
 // Original WinMain, menu rules button: the #RULES entry of the room on text\scroll.fi1 (room 31
-// shows the one of room 30). Once flag 248 is set, the quotes screen instead.
+// shows the one of room 30). Once kFlagQuotes is set, the quotes screen instead.
 void BlueIceEngine::menuRules() {
 	// TODO: menu_disableItem / menu_enableItem (in-game menu bar)
-	if (_flags[248]) {
+	if (_flags[kFlagQuotes]) {
 		// TODO: show_quote, then room_load
 		warning("menuRules: quotes screen not implemented");
 		roomDraw();
@@ -298,13 +299,14 @@ void BlueIceEngine::menuRules() {
 }
 
 // Original WinMain, travel: rooms 10, 14 and 27 are shown and entered as their other states
-// (29, 30 and 31) until flag 186, respectively flag 89, is set. 32 (none) stays 32.
+// (29, 30 and 31) until kFlagRoom10Open, respectively kFlagRooms14And27Open (the same flag for
+// both rooms), is set. 32 (none) stays 32.
 int16 BlueIceEngine::menuTravelRoom(int16 room) const {
-	if (room == 10 && !_flags[186])
+	if (room == 10 && !_flags[kFlagRoom10Open])
 		return 29;
-	if (room == 14 && !_flags[89])
+	if (room == 14 && !_flags[kFlagRooms14And27Open])
 		return 30;
-	if (room == 27 && !_flags[89])
+	if (room == 27 && !_flags[kFlagRooms14And27Open])
 		return 31;
 	return room;
 }

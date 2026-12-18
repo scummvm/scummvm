@@ -181,8 +181,8 @@ void BlueIceEngine::roomUpdate() {
 				_flags[_timerFrom[i]] = 0;
 				_flags[_timerTo[i]] = 1;
 				_timerFrom[i] = -1;
-				if (_timerTo[i] == 0xFB) {
-					_vars[28]++;
+				if (_timerTo[i] == kFlagRoom11Done) {
+					_vars[kVarCombos]++;
 					sfxPlay(14, 64, 100);
 					_sfxPanMotion = kPanNone;
 					_sfxPanSpeed = 0;
@@ -193,7 +193,7 @@ void BlueIceEngine::roomUpdate() {
 			// Variable timer: the variable goes from 'from' to 'to'
 			_vars[_timerVar[i]] = (byte)_timerTo[i];
 			_timerFrom[i] = -1;
-			if (_timerVar[i] == 45 && _timerTo[i] == 2) {
+			if (_timerVar[i] == kVarRoom10Seq && _timerTo[i] == 2) {
 				sfxPlay(9, 127, 100);
 				_sfxPanMotion = kPanNone;
 				_sfxPanSpeed = 0;

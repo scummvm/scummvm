@@ -59,6 +59,7 @@ static const int16 kPointerWind = 12;
 static const int16 kPointerScrap = 38;
 static const int16 kPointerGrabFlash = 48; // shown briefly when a drag starts
 static const int16 kPointerGrabbing = 49;  // held while dragging
+static const int16 kPointerThought = 9;    // given by some thoughts
 
 // Sections of all.rik, in the order used by the original
 enum TextSection {
@@ -79,6 +80,24 @@ static const int kFlagCount = 255;
 static const int kVarCount = 100;
 static const int kInventoryCount = 50;
 static const int kRoomCount = 32;
+
+// Game flags read or written by the code itself (the tables use plain numbers)
+enum GameFlag {
+	kFlagRooms14And27Open = 89, // set in room 18: until then, the travel menu shows rooms 14 and
+	                            // 27 as 30 and 31; also sets entry 14 of _save20B
+	kFlagRoom10Open = 186, // set in room 29: the travel menu shows room 10 instead of 29
+	kFlagEyeOpen = 247,    // both clocks of room 0 at midnight: starts the eye opening sequence
+	kFlagQuotes = 248,     // set in room 20: the rules button shows the quotes screen
+	kFlagRoom11Done = 251  // set by a room 11 timer, one of the flags counted in kVarCombos
+};
+
+// Game variables read or written by the code itself
+enum GameVar {
+	kVarThought = 1,       // set by the thoughts that give the thought pointer
+	kVarCombos = 28,       // number of flags 250..254 obtained
+	kVarEyeState = 42,     // room 0 eye sequence state (0..9, then 10..19 once opened)
+	kVarRoom10Seq = 45     // room 10 timer sequence (1 -> 2 -> 0)
+};
 
 // Pointer shown while a room loads
 static const int16 kPointerWait = 42;

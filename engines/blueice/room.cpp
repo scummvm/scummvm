@@ -30,16 +30,6 @@
 
 namespace BlueIce {
 
-// Flags and variables used by name in the code (see the IDB)
-enum {
-	kFlagRoom14Open = 89,  // set in room 18: entry 14 of _save20B is set (see also menuTravelRoom)
-	kFlagEyeOpen = 247     // both clocks of room 0 at midnight: starts the eye opening sequence
-};
-
-enum {
-	kVarEyeState = 42      // room 0 eye sequence state
-};
-
 // Initial game state = initial values of the original .data section, used until a game is
 // loaded (WinMain goes straight to room_load / room_draw after the intro).
 void BlueIceEngine::initGameState() {
@@ -206,9 +196,9 @@ void BlueIceEngine::flagsApplyCombos() {
 		_flags[c.clear] = 0;
 		roomStateOnFlag(c.result);
 
-		// Results 0xFA..0xFE are counted in _vars[28]
+		// Results 250..254 are counted
 		if (c.result > 0xF9 && c.result < 0xFF)
-			_vars[28]++;
+			_vars[kVarCombos]++;
 	}
 }
 
@@ -222,7 +212,7 @@ void BlueIceEngine::roomTimersReset() {
 
 // Start of the original roomState_select / roomState_onFlag: a few hard-wired state fixes
 void BlueIceEngine::roomStateFixVars(bool select) {
-	if (_flags[kFlagRoom14Open])
+	if (_flags[kFlagRooms14And27Open])
 		_save20B[14] = 1;
 
 	if (_flags[kFlagEyeOpen]) {
