@@ -27,6 +27,8 @@
 #include "common/stream.h"
 #include "common/system.h"
 #include "common/textconsole.h"
+#include "engines/metaengine.h"
+#include "gui/message.h"
 #include "graphics/font.h"
 #include "graphics/fontman.h"
 #include "graphics/screen.h"
@@ -94,7 +96,21 @@ bool BCBEngine::canLoadGameStateCurrently(Common::U32String *msg) {
 }
 
 bool BCBEngine::canSaveGameStateCurrently(Common::U32String *msg) {
-	return !_cinemaViewer;
+	if (_cinemaViewer || _activeMovieVideo)
+		return false;
+
+	switch (stateDword(kStateDispatcherControlCode)) {
+	case 1:
+		return _sceneChoiceActive || (_currentDisplayState == kDisplaySystem && _previousDisplayStateBeforeSystem == kDisplayScene);
+	case 2:
+		return _mapControlsActive || (_currentDisplayState == kDisplaySystem && _previousDisplayStateBeforeSystem == kDisplayMap);
+	case 3:
+		return _computerControlsActive;
+	case 4:
+		return _computerDetailControlsActive;
+	default:
+		return false;
+	}
 }
 
 bool BCBEngine::canSaveAutosaveCurrently() {
@@ -102,7 +118,7 @@ bool BCBEngine::canSaveAutosaveCurrently() {
 }
 
 Common::Error BCBEngine::saveGameState(int slot, const Common::String &, bool isAutosave) {
-	if (!isValidBCBSaveSlot(slot))
+	if (!isValidBCBSaveSlot(slot) || !canSaveGameStateCurrently())
 		return Common::kWritingFailed;
 
 	Common::OutSaveFile *saveFile = _saveFileMan->openForSaving(getSaveStateName(slot));
@@ -116,53 +132,79 @@ Common::Error BCBEngine::saveGameState(int slot, const Common::String &, bool is
 	for (uint i = 0; i < kNativeGameStateDwordCount; ++i)
 		saveFile->writeUint32LE(_gameState[i]);
 
-	Common::Error result = saveFile->err() ? Common::kWritingFailed : Common::kNoError;
-	if (result.getCode() == Common::kNoError) {
+	if (!saveFile->err()) {
 		const Common::String saveDescription = formatEnglishSaveDescription(stateDword(kStateRequiredDiscIndex), stateDword(kStateGameClockTicks));
 		getMetaEngine()->appendExtendedSave(saveFile, getTotalPlayTime(), saveDescription, isAutosave);
 	}
 
+	const bool failed = saveFile->err();
 	delete saveFile;
-	return result;
+	return failed ? Common::kWritingFailed : Common::kNoError;
+}
+
+bool BCBEngine::readSaveSlot(int slot, uint32 *state, uint32 *playTime) {
+	if (!isValidBCBSaveSlot(slot))
+		return false;
+
+	Common::ScopedPtr<Common::InSaveFile> file(_saveFileMan->openForLoading(getSaveStateName(slot)));
+	if (!file)
+		return false;
+
+	const bool wrapped = file->readUint32BE() == kSavegameMagic;
+	if (wrapped) {
+		if (file->readUint16LE() != kSavegameVersion || file->readUint16LE() != kNativeGameStateByteSize)
+			return false;
+	} else if (file->size() != kNativeGameStateByteSize || !file->seek(0)) {
+		return false;
+	}
+
+	if (file->read(state, kNativeGameStateByteSize) != kNativeGameStateByteSize || file->err())
+		return false;
+	for (uint i = 0; i < kNativeGameStateDwordCount; ++i)
+		state[i] = FROM_LE_32(state[i]);
+
+	const uint32 control = state[kStateDispatcherControlCode / 4];
+	const uint32 choice = state[kStateSceneChoiceUiSetToShowId / 4];
+	const uint32 card = state[kStateSelectedSceneChoiceValue / 4];
+	if (control == 4 && (card >= ARRAYSIZE(kComputerDetailBitmapVariantsBySelectedValue) ||
+			!kComputerDetailBitmapVariantsBySelectedValue[card].pathCount))
+		return false;
+	if (!control || control > 6 || state[kStateRequiredDiscIndex / 4] >= ARRAYSIZE(_discFiles) ||
+			state[kStateMovieHistoryCount / 4] > 15 ||
+			(control == 1 && (!choice || choice >= _sceneChoiceText.size() || _sceneChoiceText[choice].empty())))
+		return false;
+
+	if (playTime) {
+		ExtendedSavegameHeader header;
+		*playTime = 0;
+		if (wrapped && file->pos() < file->size() && MetaEngine::readSavegameHeader(file.get(), &header))
+			*playTime = header.playtime;
+	}
+	return true;
 }
 
 Common::Error BCBEngine::loadGameState(int slot) {
-	if (!isValidBCBSaveSlot(slot))
+	uint32 state[kNativeGameStateDwordCount];
+	uint32 playTime;
+	if (!readSaveSlot(slot, state, &playTime))
 		return Common::kReadingFailed;
 
-	Common::InSaveFile *saveFile = _saveFileMan->openForLoading(getSaveStateName(slot));
-	if (!saveFile)
+	const int disc = state[kStateRequiredDiscIndex / 4] + 1;
+	if (disc != _activeMediaDiscNumber && !hasMediaDisc(disc))
 		return Common::kReadingFailed;
 
-	bool validSave = false;
-	const uint32 magic = saveFile->readUint32BE();
-	if (magic == kSavegameMagic) {
-		const uint16 version = saveFile->readUint16LE();
-		const uint16 stateByteSize = saveFile->readUint16LE();
-		validSave = version == kSavegameVersion && stateByteSize == kNativeGameStateByteSize;
-	} else if (saveFile->size() == kNativeGameStateByteSize) {
-		saveFile->seek(0);
-		validSave = true;
-	}
-
-	if (validSave) {
-		for (uint i = 0; i < kNativeGameStateDwordCount; ++i)
-			_gameState[i] = saveFile->readUint32LE();
-		validSave = !saveFile->err();
-	}
-
-	delete saveFile;
-	if (!validSave)
-		return Common::kReadingFailed;
-
+	_activeMediaDiscNumber = disc;
+	memcpy(_gameState, state, sizeof(state));
+	setTotalPlayTime(playTime);
 	delete _cinemaMenu;
 	_cinemaMenu = nullptr;
-	resetTransientRuntimeStateAfterLoad();
+	resetTransientRuntimeState();
 	processGameStateDispatcher(false);
 	return Common::kNoError;
 }
 
-void BCBEngine::resetTransientRuntimeStateAfterLoad() {
+void BCBEngine::resetTransientRuntimeState() {
+	_gameplayThumbnail.free();
 	stopActiveMovie();
 	stopMenuBackgroundMusic();
 	stopSceneIdleMovie();
@@ -180,7 +222,7 @@ void BCBEngine::resetTransientRuntimeStateAfterLoad() {
 	_timedCaptionTextSjis.clear();
 	_activeCaptionBackingRect = Common::Rect();
 	_queuedMoviePlaybackIndex = 0;
-	_previousDisplayStateBeforeSystem = 0;
+	_previousDisplayStateBeforeSystem = kDisplayTitle;
 	_computerChoiceGroupIndex = 0;
 	_computerDetailVariantIndex = 0;
 	_sceneChoiceTerminatorButtonIndex = 0;
@@ -192,11 +234,8 @@ void BCBEngine::resetTransientRuntimeStateAfterLoad() {
 	_computerActiveChoiceRects.clear();
 	_sceneChoiceActive = false;
 	_mapControlsActive = false;
-	_suppressClickHandling = false;
 	_titleButtonsActive = false;
-	_systemButtonsVisible = false;
 	_titleLoadSlotsActive = false;
-	_activeMovieDispatchOnFinish = false;
 	_activeMovieOnBlankScreen = false;
 	_activeMoviePaused = false;
 	_pendingStillElapsedTimerTicks = 0;
@@ -207,7 +246,7 @@ void BCBEngine::resetTransientRuntimeStateAfterLoad() {
 	_systemSaveLoadSlotActionMode = 0;
 	_lastTimerTick = g_system->getMillis();
 	_lastLoggedGameClockTicks = -1;
-	_currentDisplayState = 0;
+	_currentDisplayState = kDisplayTitle;
 }
 
 void BCBEngine::enterSystemMenu() {
@@ -216,9 +255,9 @@ void BCBEngine::enterSystemMenu() {
 	_sceneChoiceActive = false;
 	_mapControlsActive = false;
 
-	if (_previousDisplayStateBeforeSystem == 1)
+	if (_previousDisplayStateBeforeSystem == kDisplayScene)
 		stopSceneIdleMovie();
-	else if (_previousDisplayStateBeforeSystem == 2)
+	else if (_previousDisplayStateBeforeSystem == kDisplayMap)
 		stopMapMoveMovie();
 
 	stopActiveMovie();
@@ -245,7 +284,7 @@ bool BCBEngine::showSystemScreen() {
 	system->free();
 	delete system;
 
-	_currentDisplayState = 3;
+	_currentDisplayState = kDisplaySystem;
 	drawSystemSubmodeButtons(false);
 	_screen->update();
 	return true;
@@ -389,38 +428,12 @@ bool BCBEngine::handleSystemWaveVolumeClick(const Common::Point &mousePosition) 
 }
 
 bool BCBEngine::readSaveSlotHeader(int slot, int &savedDay, int &savedClockTicks) {
-	Common::InSaveFile *saveFile = _saveFileMan->openForLoading(getSaveStateName(slot));
-	if (!saveFile)
+	uint32 state[kNativeGameStateDwordCount];
+	if (!readSaveSlot(slot, state))
 		return false;
-
-	bool validSave = false;
-	const uint32 magic = saveFile->readUint32BE();
-	if (magic == kSavegameMagic) {
-		const uint16 version = saveFile->readUint16LE();
-		const uint16 stateByteSize = saveFile->readUint16LE();
-		validSave = version == kSavegameVersion && stateByteSize == kNativeGameStateByteSize;
-	} else if (saveFile->size() == kNativeGameStateByteSize) {
-		saveFile->seek(0);
-		validSave = true;
-	}
-
-	if (!validSave) {
-		delete saveFile;
-		return false;
-	}
-
-	saveFile->seek(magic == kSavegameMagic ? 8 + kStateRequiredDiscIndex : kStateRequiredDiscIndex);
-	savedDay = saveFile->readUint32LE();
-	savedClockTicks = saveFile->readUint32LE();
-	validSave = !saveFile->err();
-	delete saveFile;
-	return validSave;
-}
-
-bool BCBEngine::isSaveSlotOccupied(int slot) {
-	int savedDay = 0;
-	int savedClockTicks = 0;
-	return readSaveSlotHeader(slot, savedDay, savedClockTicks);
+	savedDay = state[kStateRequiredDiscIndex / 4];
+	savedClockTicks = state[kStateGameClockTicks / 4];
+	return true;
 }
 
 void BCBEngine::drawSystemSaveLoadSlots(bool present) {
@@ -438,9 +451,9 @@ void BCBEngine::drawSystemSaveLoadSlots(bool present) {
 		int savedClockTicks = 0;
 		Common::U32String slotText;
 		if (readSaveSlotHeader(slot, savedDay, savedClockTicks)) {
-			slotText = formatSystemClockTextForDisplay("save_slot_occupied", _saveSlotOccupiedTextFormatSjis, slot, savedDay, savedClockTicks);
+			slotText = formatSystemClockTextForDisplay("save_slot_occupied", slot, savedDay, savedClockTicks);
 		} else {
-			slotText = formatSystemTextForDisplay("save_slot_empty", _saveSlotEmptyTextFormatSjis, slot);
+			slotText = formatSystemTextForDisplay("save_slot_empty", slot);
 		}
 
 		Graphics::Surface *screen = _screen->surfacePtr();
@@ -458,10 +471,10 @@ void BCBEngine::drawSystemSaveLoadSlots(bool present) {
 }
 
 bool BCBEngine::handleSystemClick(const Common::Point &mousePosition) {
-	if (_currentDisplayState == 0 && _titleLoadSlotsActive)
+	if (_currentDisplayState == kDisplayTitle && _titleLoadSlotsActive)
 		return handleSaveLoadSlotClick(mousePosition);
 
-	if (_currentDisplayState != 3)
+	if (_currentDisplayState != kDisplaySystem)
 		return false;
 
 	const Common::Rect saveRect(kSystemSubmodeButtonTable[1].x, kSystemSubmodeButtonTable[1].y,
@@ -500,7 +513,7 @@ bool BCBEngine::handleSystemClick(const Common::Point &mousePosition) {
 		playUiSound();
 		_systemSaveLoadSlotActionMode = 0;
 		showSystemScreen();
-		if (showSystemConfirmationDialog(translateSystemTextForDisplay("return_to_title_confirm", decodeExecutableTextForDisplay(_returnToTitleConfirmTextSjis)), true)) {
+		if (showSystemConfirmationDialog(displayString("system.return_to_title_confirm").decode(), true)) {
 			stopMenuBackgroundMusic();
 			resetGameState();
 			showTitleScreen();
@@ -542,14 +555,17 @@ bool BCBEngine::handleSaveLoadSlotClick(const Common::Point &mousePosition) {
 			int savedClockTicks = 0;
 			Common::U32String message;
 			if (readSaveSlotHeader(slot, savedDay, savedClockTicks)) {
-				message = formatSystemClockTextForDisplay("save_slot_overwrite_confirm", _saveSlotOverwriteConfirmTextFormatSjis, slot, savedDay, savedClockTicks);
+				message = formatSystemClockTextForDisplay("save_slot_overwrite_confirm", slot, savedDay, savedClockTicks);
 			} else {
-				message = formatSystemTextForDisplay("save_slot_empty_confirm", _saveSlotEmptyConfirmTextFormatSjis, slot);
+				message = formatSystemTextForDisplay("save_slot_empty_confirm", slot);
 			}
 
 			if (showSystemConfirmationDialog(message, true)) {
-				saveGameState(slot, formatEnglishSaveDescription(stateDword(kStateRequiredDiscIndex), stateDword(kStateGameClockTicks)));
-				drawSystemSaveLoadSlots();
+				const Common::Error result = saveGameState(slot, "");
+				if (result.getCode() != Common::kNoError)
+					GUI::MessageDialog(result.getTranslatedDesc()).runModal();
+				else
+					drawSystemSaveLoadSlots();
 			}
 			return true;
 		}
@@ -558,13 +574,14 @@ bool BCBEngine::handleSaveLoadSlotClick(const Common::Point &mousePosition) {
 			int savedDay = 0;
 			int savedClockTicks = 0;
 			if (!readSaveSlotHeader(slot, savedDay, savedClockTicks)) {
-				showSystemConfirmationDialog(translateSystemTextForDisplay("no_save_data", decodeExecutableTextForDisplay(_noSaveDataMessageSjis)), false);
+				showSystemConfirmationDialog(displayString("system.no_save_data").decode(), false);
 				return true;
 			}
-			Common::U32String message = formatSystemClockTextForDisplay("load_slot_confirm", _loadSlotConfirmTextFormatSjis, slot, savedDay, savedClockTicks);
+			Common::U32String message = formatSystemClockTextForDisplay("load_slot_confirm", slot, savedDay, savedClockTicks);
 			if (showSystemConfirmationDialog(message, true)) {
-				_titleLoadSlotsActive = false;
-				loadGameState(slot);
+				const Common::Error result = loadGameState(slot);
+				if (result.getCode() != Common::kNoError)
+					GUI::MessageDialog(result.getTranslatedDesc()).runModal();
 			}
 			return true;
 		}
@@ -576,7 +593,8 @@ bool BCBEngine::handleSaveLoadSlotClick(const Common::Point &mousePosition) {
 }
 
 void BCBEngine::writeContinueState() {
-	saveGameState(0, formatEnglishSaveDescription(stateDword(kStateRequiredDiscIndex), stateDword(kStateGameClockTicks)), true);
+	if (saveGameState(0, "", true).getCode() != Common::kNoError)
+		warning("BCB: Could not write Continue save");
 }
 
 bool BCBEngine::showSystemConfirmationDialog(const Common::U32String &message, bool showCancelButton) {
@@ -681,15 +699,9 @@ void BCBEngine::returnFromSystemMenuToPreviousState() {
 	stopMenuBackgroundMusic();
 	_systemSaveLoadSlotActionMode = 0;
 
-	if (_previousDisplayStateBeforeSystem == 2) {
-		processGameStateDispatcher(false);
-		return;
-	} else {
+	_gameplayThumbnail.free();
+	if (_previousDisplayStateBeforeSystem == kDisplayScene)
 		showMainSceneScreen();
-		if (stateDword(kStateSceneChoiceUiSetToShowId) != 0)
-			showActiveSceneChoiceControls();
-	}
-
 	processGameStateDispatcher(false);
 }
 

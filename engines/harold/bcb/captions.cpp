@@ -101,13 +101,22 @@ public:
 	using Common::SeekableSubReadStream::readLine;
 	Common::String readLine(bool handleCR = true) override {
 		Common::String line = Common::SeekableSubReadStream::readLine(handleCR);
-		if (line.size() >= 29 && line[2] == ':' && line[5] == ':') {
-			const char *separator = strchr(line.c_str(), '>');
-			if (separator) {
-				addBoundary(line.c_str());
-				addBoundary(separator + 1);
-			}
-		}
+		if (line.size() < 27 || line[2] != ':' || line[5] != ':')
+			return line;
+
+		const char *arrow = strstr(line.c_str() + 12, "-->");
+		if (!arrow)
+			return line;
+		const char *end = arrow + 3;
+		while (*end == ' ')
+			++end;
+		if (strlen(end) < 12)
+			return line;
+
+		addBoundary(line.c_str());
+		addBoundary(end);
+		if (line.size() < 29)
+			return line.substr(0, 12) + " --> " + end;
 		return line;
 	}
 
@@ -312,10 +321,10 @@ void BCBEngine::loadNextTimedCaptionText() {
 		_timedCaptionTextSjis += '\n';
 		_timedCaptionTextSjis += secondLine;
 	}
-	_timedCaptionText = Common::U32String(firstLine.c_str(), firstLine.size(), _executableTextEncoding);
+	_timedCaptionText = Common::U32String(firstLine.c_str(), firstLine.size(), _captionEncoding);
 	if (!secondLine.empty()) {
 		_timedCaptionText += U'\n';
-		_timedCaptionText += Common::U32String(secondLine.c_str(), secondLine.size(), _executableTextEncoding);
+		_timedCaptionText += Common::U32String(secondLine.c_str(), secondLine.size(), _captionEncoding);
 	}
 }
 
@@ -329,11 +338,11 @@ void BCBEngine::restoreCaptionBackingRect(const Common::Rect &rect) {
 	}
 
 	const Graphics::Surface *backing = nullptr;
-	if (_currentDisplayState == 0 && _titleBitmap) {
+	if (_currentDisplayState == kDisplayTitle && _titleBitmap) {
 		backing = _titleBitmap;
-	} else if (_currentDisplayState == 1 || _currentDisplayState == 7) {
+	} else if (_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay) {
 		backing = getUiBitmap(stateDword(kStateMainSceneNightFlag) != 0 ? "16mmainn.bmp" : "16mmain.bmp");
-	} else if (_currentDisplayState == 8) {
+	} else if (_currentDisplayState == kDisplayMapReplay) {
 		Common::Rect restoreRect = rect;
 		restoreRect.clip(kMapSubmodeMovieBackdropRect);
 
@@ -440,16 +449,16 @@ bool BCBEngine::drawTimedVideoTextOverlay() {
 	restoreActiveCaptionBackingRect();
 	if (!_timedCaptionText.empty()) {
 		Common::Rect rect;
-		const bool shadow = _currentDisplayState == 1 || _currentDisplayState == 7;
-		if (_currentDisplayState == 0)
+		const bool shadow = _currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay;
+		if (_currentDisplayState == kDisplayTitle)
 			rect = kTitleCaptionTextRect;
 		else if (shadow)
 			rect = kMainSceneCaptionTextRect;
-		else if (_currentDisplayState == 8)
+		else if (_currentDisplayState == kDisplayMapReplay)
 			rect = kMapSubmodeCaptionTextRect;
 		if (!rect.isEmpty()) {
 			_activeCaptionBackingRect = drawCaption(*_screen, _timedCaptionTextSjis, _timedCaptionText, rect, _movieSrtLoaded, shadow);
-			if (_currentDisplayState == 0)
+			if (_currentDisplayState == kDisplayTitle)
 				_activeCaptionBackingRect.extend(kTitleCaptionBackingRect);
 		}
 	}
@@ -466,11 +475,11 @@ void BCBEngine::restoreActiveCaptionBackingRect() {
 		return;
 	}
 
-	if (_currentDisplayState == 0) {
+	if (_currentDisplayState == kDisplayTitle) {
 		restoreCaptionBackingRect(kTitleCaptionBackingRect);
-	} else if (_currentDisplayState == 1 || _currentDisplayState == 7) {
+	} else if (_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay) {
 		restoreCaptionBackingRect(kMainSceneCaptionTextRect);
-	} else if (_currentDisplayState == 8) {
+	} else if (_currentDisplayState == kDisplayMapReplay) {
 		restoreCaptionBackingRect(kMapSubmodeCaptionTextRect);
 	}
 }

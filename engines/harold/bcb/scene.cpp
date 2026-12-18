@@ -55,7 +55,7 @@ bool BCBEngine::drawMainSceneScreen(bool lineReveal) {
 	}
 	mainScene->free();
 	delete mainScene;
-	_currentDisplayState = 1;
+	_currentDisplayState = kDisplayScene;
 	_sceneIdleMovieTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	_screen->update();
@@ -64,9 +64,9 @@ bool BCBEngine::drawMainSceneScreen(bool lineReveal) {
 
 bool BCBEngine::showActiveSceneChoiceControls() {
 	const int sceneChoiceUiSetToShowId = stateDword(kStateSceneChoiceUiSetToShowId);
-	if (_currentDisplayState != 1 && _currentDisplayState != 7)
+	if (_currentDisplayState != kDisplayScene && _currentDisplayState != kDisplaySceneReplay)
 		showMainSceneScreen();
-	_currentDisplayState = 1;
+	_currentDisplayState = kDisplayScene;
 
 	if (sceneChoiceUiSetToShowId == 0)
 		return false;
@@ -236,7 +236,7 @@ void BCBEngine::drawSceneChoiceButtons(int sceneChoiceUiSetToShowId, bool presen
 		stateDword(kStateSceneChoiceExtraButtonFlag) != 0 &&
 		_sceneChoiceTerminatorButtonIndex > 0 &&
 		_sceneChoiceTerminatorButtonIndex < (int)ARRAYSIZE(kSceneChoiceButtonTable)) {
-		drawChoiceLabel(translateTextForDisplay(kTextTranslationSceneChoiceMove, 0, 0, _sceneChoiceMoveText), _sceneChoiceTerminatorButtonIndex);
+		drawChoiceLabel(displayString("system.scene_choice_move").decode(), _sceneChoiceTerminatorButtonIndex);
 	}
 
 	if (present)
@@ -339,7 +339,7 @@ void BCBEngine::renderClockAndChipToSurface(Graphics::Surface &surface, int base
 
 void BCBEngine::drawAnalogClockAndChip(int baseHourOffset, int gameClockTicks, bool present) {
 	const Graphics::Surface *clockBacking = nullptr;
-	if (_currentDisplayState == 2 || _currentDisplayState == 8) {
+	if (_currentDisplayState == kDisplayMap || _currentDisplayState == kDisplayMapReplay) {
 		clockBacking = getUiBitmap("16mmap.bmp");
 	} else {
 		clockBacking = getUiBitmap(stateDword(kStateMainSceneNightFlag) != 0 ? "16mmainn.bmp" : "16mmain.bmp");

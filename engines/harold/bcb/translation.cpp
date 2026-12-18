@@ -60,14 +60,12 @@ Common::String getTranslationPackageDisplayName(const Common::String &code) {
 	return description ? Common::String(description) : code;
 }
 
-bool packageHasStrings(const Common::FSNode &packageNode) {
+Common::Archive *openTranslationArchive(const Common::FSNode &packageNode) {
 	Common::Archive *archive = Common::makeZipArchive(packageNode, false);
-	if (!archive)
-		return false;
-
-	const bool hasStrings = archive->hasFile(Common::Path("strings.yml"));
+	if (archive && archive->hasFile(Common::Path("strings.yml")))
+		return archive;
 	delete archive;
-	return hasStrings;
+	return nullptr;
 }
 
 int parseHexByte(const char *text) {
@@ -77,8 +75,10 @@ int parseHexByte(const char *text) {
 	return value & 0xff;
 }
 
-Common::String unescapeQuotedString(Common::String value) {
-	if (value.hasPrefix("\"") && value.hasSuffix("\"")) {
+bool unescapeQuotedString(Common::String &value) {
+	if (value.hasPrefix("\"")) {
+		if (value.size() < 2 || !value.hasSuffix("\""))
+			return false;
 		value.deleteChar(0);
 		value.deleteLastChar();
 	}
@@ -96,10 +96,12 @@ Common::String unescapeQuotedString(Common::String value) {
 			value.setChar('\t', i);
 		} else if (escaped == '\\' || escaped == '"') {
 			value.deleteChar(i);
-		} else if (escaped == 'x' && i + 3 < value.size()) {
+		} else if (escaped == 'x') {
+			if (i + 3 >= value.size() || !Common::isXDigit(value[i + 2]) || !Common::isXDigit(value[i + 3]))
+				return false;
 			const int byteValue = parseHexByte(value.c_str() + i + 2);
 			if (byteValue < 0)
-				error("BCB translation string has invalid hex escape near \"%s\"", value.c_str() + i);
+				return false;
 			value.deleteChar(i);
 			value.deleteChar(i);
 			value.deleteChar(i);
@@ -107,12 +109,12 @@ Common::String unescapeQuotedString(Common::String value) {
 		}
 	}
 
-	return value;
+	return true;
 }
 
 } // End of anonymous namespace
 
-bool TextStringTable::load(Common::SeekableReadStream *stream) {
+bool TextStringTable::load(Common::SeekableReadStream *stream, const char *filename) {
 	Common::ScopedPtr<Common::SeekableReadStream> textStream(stream);
 	if (!textStream)
 		return false;
@@ -120,8 +122,17 @@ bool TextStringTable::load(Common::SeekableReadStream *stream) {
 	clear();
 
 	Common::Array<Common::String> prefixKeys;
+	uint lineNumber = 0;
+	auto reject = [&](const char *reason) {
+		warning("BCB: %s:%u: %s", filename, lineNumber, reason);
+		clear();
+		return false;
+	};
 	while (!textStream->eos()) {
+		++lineNumber;
 		Common::String line = textStream->readLine();
+		if (textStream->err())
+			return reject("read error");
 		Common::String lineTrimmed = line;
 		lineTrimmed.trim();
 		if (lineTrimmed.empty() || lineTrimmed.hasPrefix("#"))
@@ -135,7 +146,7 @@ bool TextStringTable::load(Common::SeekableReadStream *stream) {
 
 		const size_t separator = line.findFirstOf(":");
 		if (separator == Common::String::npos)
-			error("BCB translation string line encountered without colon");
+			return reject("missing colon");
 
 		Common::String key(line.c_str(), line.c_str() + separator);
 		Common::String value(line.c_str() + separator + 1);
@@ -143,7 +154,7 @@ bool TextStringTable::load(Common::SeekableReadStream *stream) {
 		value.trim();
 
 		if (indent > prefixKeys.size())
-			error("BCB translation string table has incorrect indentation");
+			return reject("incorrect indentation");
 		prefixKeys.resize(indent);
 
 		if (value.empty()) {
@@ -158,7 +169,9 @@ bool TextStringTable::load(Common::SeekableReadStream *stream) {
 		}
 		fullKey += key;
 
-		(*this)[fullKey] = unescapeQuotedString(value);
+		if (!unescapeQuotedString(value))
+			return reject("invalid quoted string or hex escape");
+		(*this)[fullKey] = value;
 	}
 
 	return true;
@@ -205,8 +218,6 @@ Common::String makeTextStringKey(TextTranslationType type, uint primaryId, uint 
 		return Common::String::format("map.%u", primaryId);
 	case kTextTranslationGameOver:
 		return Common::String::format("game_over.%u", primaryId);
-	case kTextTranslationSceneChoiceMove:
-		return "system.scene_choice_move";
 	}
 
 	return "";
@@ -251,10 +262,10 @@ static void findTranslationSources(const Common::FSNode &root, Common::Array<Tra
 	if (root.isDirectory() && root.getChildren(children, Common::FSNode::kListFilesOnly)) {
 		for (const auto &child : children) {
 			Common::String code;
-			if (getTranslationPackageCode(child.getName(), code) && packageHasStrings(child)) {
-				TranslationPackageDefinition &package = findOrAddTranslation(packages, code);
-				if (package.archivePath.empty())
-					package.archivePath = child.getPath();
+			if (getTranslationPackageCode(child.getName(), code)) {
+				Common::ScopedPtr<Common::Archive> archive(openTranslationArchive(child));
+				if (archive)
+					findOrAddTranslation(packages, code);
 			}
 		}
 	}
@@ -273,13 +284,19 @@ void listAvailableTranslationPackages(const Common::FSNode &gameDataDir, Common:
 		findTranslationSources(Common::FSNode(extraPath), packages);
 }
 
-bool isTranslationPackageAvailable(const Common::FSNode &gameDataDir, const Common::String &code) {
-	Common::Array<TranslationPackageDefinition> packages;
-	listAvailableTranslationPackages(gameDataDir, packages);
-	for (const auto &package : packages)
-		if (package.code.equalsIgnoreCase(code))
-			return true;
-	return false;
+static Common::Archive *findTranslationArchive(const Common::FSNode &root, const Common::String &code) {
+	Common::FSList files;
+	if (root.getChildren(files, Common::FSNode::kListFilesOnly)) {
+		for (const auto &file : files) {
+			Common::String language;
+			if (getTranslationPackageCode(file.getName(), language) && language.equalsIgnoreCase(code)) {
+				Common::Archive *archive = openTranslationArchive(file);
+				if (archive)
+					return archive;
+			}
+		}
+	}
+	return nullptr;
 }
 
 void addTranslationDirectories(Common::SearchSet &sources, const Common::FSNode &gameDataDir, const Common::String &code) {
@@ -302,30 +319,19 @@ void addTranslationDirectories(Common::SearchSet &sources, const Common::FSNode 
 bool loadTranslationPackage(const Common::FSNode &gameDataDir, const Common::String &code, TextTranslationData &translation) {
 	translation.clear();
 
-	Common::Array<TranslationPackageDefinition> packages;
-	listAvailableTranslationPackages(gameDataDir, packages);
-	Common::Path archivePath;
-	bool found = false;
-	for (const auto &package : packages) {
-		if (package.code.equalsIgnoreCase(code)) {
-			archivePath = package.archivePath;
-			found = true;
-			break;
-		}
-	}
-	if (!found)
-		return false;
+	Common::Archive *archive = findTranslationArchive(gameDataDir, code);
+	const Common::Path extraPath = ConfMan.getPath("extrapath");
+	if (!archive && !extraPath.empty())
+		archive = findTranslationArchive(Common::FSNode(extraPath), code);
+
 	Common::SearchSet *sources = new Common::SearchSet();
 	translation.packageArchive = sources;
-	if (!archivePath.empty()) {
-		Common::Archive *archive = Common::makeZipArchive(Common::FSNode(archivePath), false);
-		if (archive)
-			sources->add(kTranslationArchive, archive, 0);
-	}
+	if (archive)
+		sources->add(kTranslationArchive, archive, 0);
 	addTranslationDirectories(*sources, gameDataDir, code);
 
 	Common::SeekableReadStream *strings = sources->createReadStreamForMember(Common::Path("strings.yml"));
-	if (!translation.strings.load(strings)) {
+	if (!translation.strings.load(strings, "strings.yml")) {
 		translation.clear();
 		return false;
 	}
@@ -348,15 +354,11 @@ const char *getTextTranslation(const TextTranslationData &translation, TextTrans
 	return translation.strings.getString(makeTextStringKey(type, primaryId, secondaryId));
 }
 
-const char *getSystemTextTranslation(const TextTranslationData &translation, const char *key) {
-	return translation.strings.getString(Common::String::format("system.%s", key));
-}
-
 Common::U32String BCBEngine::translateTextForDisplay(TextTranslationType type, uint primaryId, uint secondaryId, const Common::U32String &originalText, bool *translated) const {
 	if (translated)
 		*translated = false;
 
-	if (!_selectedTextLanguagePackageAvailable)
+	if (!_textTranslation.packageArchive)
 		return originalText;
 
 	const char *translatedText = getTextTranslation(_textTranslation, type, primaryId, secondaryId);
@@ -368,54 +370,31 @@ Common::U32String BCBEngine::translateTextForDisplay(TextTranslationType type, u
 	return Common::U32String(translatedText);
 }
 
-Common::U32String BCBEngine::translateSystemTextForDisplay(const char *key, const Common::U32String &originalText, bool *translated) const {
-	if (translated)
-		*translated = false;
-
-	if (!_selectedTextLanguagePackageAvailable)
-		return originalText;
-
-	const char *translatedText = getSystemTextTranslation(_textTranslation, key);
-	if (!translatedText || !translatedText[0])
-		return originalText;
-
-	if (translated)
-		*translated = true;
-	return Common::U32String(translatedText);
+const Common::String &BCBEngine::displayString(const Common::String &key) const {
+	const Common::String &translated = _textTranslation.strings.getValOrDefault(key);
+	return translated.empty() ? _originalStrings.getValOrDefault(key) : translated;
 }
 
-Common::U32String BCBEngine::formatSystemTextForDisplay(const char *key, const Common::String &originalSjisFormat, int arg1) const {
-	const char *translatedFormat = _selectedTextLanguagePackageAvailable ? getSystemTextTranslation(_textTranslation, key) : nullptr;
-	if (translatedFormat && translatedFormat[0]) {
-		const Common::String formatted = Common::String::format(translatedFormat, arg1);
-		return Common::U32String(formatted.c_str());
-	}
-
-	const Common::String formatted = Common::String::format(originalSjisFormat.c_str(), arg1);
-	return decodeExecutableTextForDisplay(formatted);
+Common::U32String BCBEngine::formatSystemTextForDisplay(const char *key, int slot) const {
+	Common::String formatted = displayString(Common::String("system.") + key);
+	Common::replace(formatted, "%d", Common::String::format("%d", slot));
+	return formatted.decode();
 }
 
-Common::U32String BCBEngine::formatSystemClockTextForDisplay(const char *key, const Common::String &originalSjisFormat, int slot, int savedDay, int savedClockTicks) const {
-	const char *translatedFormat = _selectedTextLanguagePackageAvailable ? getSystemTextTranslation(_textTranslation, key) : nullptr;
-	if (translatedFormat && translatedFormat[0]) {
-		const int clockTicks = savedClockTicks % (24 * 60);
-		const int hour24 = clockTicks / 60;
-		const int minute = clockTicks % 60;
-		const int hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
-		Common::String formatted(translatedFormat);
-		Common::replace(formatted, "{slot}", Common::String::format("%d", slot));
-		Common::replace(formatted, "{day}", Common::String::format("%d", 10 + savedDay));
-		Common::replace(formatted, "{hour24}", Common::String::format("%d", hour24));
-		Common::replace(formatted, "{hour12}", Common::String::format("%d", hour12));
-		Common::replace(formatted, "{min}", Common::String::format("%02d", minute));
-		Common::replace(formatted, "{ampm}", hour24 < 12 ? "AM" : "PM");
-		return Common::U32String(formatted.c_str());
-	}
-
-	const int hour = savedClockTicks / 60;
+Common::U32String BCBEngine::formatSystemClockTextForDisplay(const char *key, int slot, int savedDay, int savedClockTicks) const {
+	Common::String formatted = displayString(Common::String("system.") + key);
 	const int minute = savedClockTicks % 60;
-	const Common::String formatted = Common::String::format(originalSjisFormat.c_str(), slot, savedDay, hour, minute);
-	return decodeExecutableTextForDisplay(formatted);
+	const int hour24 = savedClockTicks / 60 % 24;
+	const int hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+	Common::replace(formatted, "{slot}", Common::String::format("%d", slot));
+	Common::replace(formatted, "{day}", Common::String::format("%d", 10 + savedDay));
+	Common::replace(formatted, "{hour24}", Common::String::format("%d", hour24));
+	Common::replace(formatted, "{hour24:2}", Common::String::format("%2d", hour24));
+	Common::replace(formatted, "{hour12}", Common::String::format("%d", hour12));
+	Common::replace(formatted, "{min}", Common::String::format("%02d", minute));
+	Common::replace(formatted, "{min:2}", Common::String::format("%2d", minute));
+	Common::replace(formatted, "{ampm}", hour24 < 12 ? "AM" : "PM");
+	return formatted.decode();
 }
 
 } // End of namespace BCB

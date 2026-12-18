@@ -20,6 +20,7 @@
  */
 
 #include "common/algorithm.h"
+#include "common/engine_data.h"
 #include "common/file.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
@@ -37,68 +38,32 @@ struct PeSection {
 	uint32 rawSize;
 };
 
-struct ExecutableDataProfile {
+struct ExeStringProfile {
 	Common::Language language;
-	const char *executableName;
+	const char *fileName;
 	Common::CodePage encoding;
-	uint32 sceneChoiceTextTableVa;
-	uint32 sceneChoiceTextTableEndVa;
-	uint32 mapButtonTextPointerTableVa;
-	uint32 gameOverTextPointerTableVa;
-	uint32 saveSlotOccupiedTextFormatVa;
-	uint32 saveSlotEmptyTextFormatVa;
-	uint32 noSaveDataMessageVa;
-	uint32 sceneChoiceMoveTextVa;
-	uint32 loadSlotConfirmTextFormatVa;
-	uint32 saveSlotOverwriteConfirmTextFormatVa;
-	uint32 saveSlotEmptyConfirmTextFormatVa;
-	uint32 returnToTitleConfirmTextVa;
-	uint32 titleExitConfirmTextVa;
+	uint32 choices;
+	uint32 map;
+	uint32 gameOver;
+	uint32 move;
+	uint32 exit;
+	uint32 occupied;
+	uint32 empty;
+	uint32 load;
+	uint32 overwrite;
+	uint32 save;
+	uint32 noData;
+	uint32 returnToTitle;
 };
 
-static const ExecutableDataProfile kJapaneseExecutableDataProfile = {
-	Common::JA_JPN,
-	"bcb.exe",
-	Common::kWindows932,
-	0x00412000,
-	0x00412d20,
-	0x00412cd4,
-	0x00413648,
-	0x00416394,
-	0x004163b4,
-	0x004163bb,
-	0x004163d0,
-	0x004163d8,
-	0x00416418,
-	0x00416444,
-	0x00416460,
-	0x00416474};
+static const ExeStringProfile kExeStringProfiles[] = {
+	{Common::KO_KOR, "bcb.exe", Common::kWindows949,
+		0x00421878, 0x0041e404, 0x0041f2a8, 0x004239dc, 0x004238cc,
+		0x00423a10, 0x004239f4, 0x004239a0, 0x0042394c, 0x00423934,
+		0x00423980, 0x004238fc}
+};
 
-static const ExecutableDataProfile kKoreanExecutableDataProfile = {
-	Common::KO_KOR,
-	"bcb.exe",
-	Common::kWindows949,
-	0x00421878,
-	0x00422598,
-	0x0041e404,
-	0x0041f2a8,
-	0x00423a10,
-	0x004239f4,
-	0x00423980,
-	0x004239dc,
-	0x004239a0,
-	0x0042394c,
-	0x00423934,
-	0x004238fc,
-	0x004238cc};
-
-static const ExecutableDataProfile *getExecutableDataProfile(Common::Language language) {
-	if (language == Common::KO_KOR)
-		return &kKoreanExecutableDataProfile;
-
-	return &kJapaneseExecutableDataProfile;
-}
-
+static const uint kChoiceSetCount = 102;
 static const uint kSceneChoiceTextSlotsPerSet = 8;
 static const uint kMapButtonTextCount = 19;
 static const uint kGameOverTextCount = 10;
@@ -138,52 +103,23 @@ static bool virtualAddressToFileOffset(uint32 virtualAddress, uint32 imageBase, 
 	return false;
 }
 
-static bool readExecutableString(const Common::Array<byte> &executableData, uint32 virtualAddress, uint32 imageBase, const Common::Array<PeSection> &sections, Common::String &sjisText) {
-	uint textOffset = 0;
-	if (!virtualAddressToFileOffset(virtualAddress, imageBase, sections, textOffset))
-		return false;
-
-	uint textEnd = textOffset;
-	while (textEnd < executableData.size() && executableData[textEnd] != 0)
-		++textEnd;
-
-	if (textEnd == textOffset)
-		return false;
-
-	sjisText = Common::String(reinterpret_cast<const char *>(&executableData[textOffset]), textEnd - textOffset);
-	return true;
-}
-
-static bool readExecutableString(const Common::Array<byte> &executableData, uint32 virtualAddress, uint32 imageBase, const Common::Array<PeSection> &sections, Common::CodePage encoding, Common::U32String &text) {
-	Common::String sjisText;
-	if (!readExecutableString(executableData, virtualAddress, imageBase, sections, sjisText))
-		return false;
-
-	text = Common::U32String(sjisText.c_str(), sjisText.size(), encoding);
-	return true;
-}
-
-} // End of anonymous namespace
-
-bool BCBEngine::loadExecutableDataTables() {
-	const ExecutableDataProfile &profile = *getExecutableDataProfile(_gameDescription->desc.language);
-	_executableTextEncoding = profile.encoding;
+static bool loadExeStrings(Common::SeekableReadStream *stream, const ExeStringProfile &profile, TextStringTable &strings) {
 	Common::Array<byte> executableData;
-	if (!readExecutableBytes(createProgramReadStream(profile.executableName), executableData))
+	if (!readExecutableBytes(stream, executableData))
 		return false;
 
 	if (executableData.size() < 0x40 || executableData[0] != 'M' || executableData[1] != 'Z')
 		return false;
 
 	const uint32 peHeaderOffset = readUint32LE(executableData, 0x3c);
-	if (peHeaderOffset + 0x18 >= executableData.size() || executableData[peHeaderOffset] != 'P' || executableData[peHeaderOffset + 1] != 'E')
+	if (peHeaderOffset > executableData.size() - 0x18 || executableData[peHeaderOffset] != 'P' || executableData[peHeaderOffset + 1] != 'E')
 		return false;
 
 	const uint sectionCount = readUint16LE(executableData, peHeaderOffset + 6);
 	const uint optionalHeaderSize = readUint16LE(executableData, peHeaderOffset + 20);
 	const uint optionalHeaderOffset = peHeaderOffset + 24;
 	const uint sectionTableOffset = optionalHeaderOffset + optionalHeaderSize;
-	if (sectionTableOffset + sectionCount * 40 > executableData.size())
+	if (optionalHeaderSize < 32 || sectionTableOffset + sectionCount * 40 > executableData.size())
 		return false;
 
 	const uint32 imageBase = readUint32LE(executableData, optionalHeaderOffset + 28);
@@ -199,113 +135,144 @@ bool BCBEngine::loadExecutableDataTables() {
 		sections.push_back(section);
 	}
 
-	uint tableOffset = 0;
-	uint tableEndOffset = 0;
-	if (!virtualAddressToFileOffset(profile.sceneChoiceTextTableVa, imageBase, sections, tableOffset))
-		return false;
-	if (!virtualAddressToFileOffset(profile.sceneChoiceTextTableEndVa, imageBase, sections, tableEndOffset))
-		return false;
+	auto readString = [&](uint32 address) -> Common::String {
+		uint offset;
+		if (!virtualAddressToFileOffset(address, imageBase, sections, offset) || offset >= executableData.size())
+			return Common::String();
 
-	const uint setCount = (tableEndOffset - tableOffset) / (kSceneChoiceTextSlotsPerSet * 4);
-	_sceneChoiceText.clear();
-	_sceneChoiceText.resize(setCount + 1);
+		const char *start = reinterpret_cast<const char *>(&executableData[offset]);
+		const char *end = static_cast<const char *>(memchr(start, 0, executableData.size() - offset));
+		if (!end || end == start)
+			return Common::String();
+		return Common::U32String(start, end - start, profile.encoding).encode(Common::kUtf8);
+	};
 
-	for (uint setId = 1; setId <= setCount; ++setId) {
+	auto readEntry = [&](uint32 table, uint index) -> Common::String {
+		uint offset;
+		if (!virtualAddressToFileOffset(table + index * 4, imageBase, sections, offset) || offset > executableData.size() - 4)
+			return Common::String();
+		return readString(readUint32LE(executableData, offset));
+	};
+
+	for (uint set = 1; set <= kChoiceSetCount; ++set) {
 		for (uint slot = 0; slot < kSceneChoiceTextSlotsPerSet; ++slot) {
-			const uint pointerOffset = tableOffset + ((setId - 1) * kSceneChoiceTextSlotsPerSet + slot) * 4;
-			const uint32 textVa = readUint32LE(executableData, pointerOffset);
-			uint textOffset = 0;
-			if (textVa == 0 || !virtualAddressToFileOffset(textVa, imageBase, sections, textOffset))
+			const Common::String text = readEntry(profile.choices, (set - 1) * kSceneChoiceTextSlotsPerSet + slot);
+			if (text.empty())
 				break;
-
-			uint textEnd = textOffset;
-			while (textEnd < executableData.size() && executableData[textEnd] != 0)
-				++textEnd;
-			if (textEnd == textOffset)
-				break;
-
-			const char *textStart = reinterpret_cast<const char *>(&executableData[textOffset]);
-			_sceneChoiceText[setId].push_back(Common::U32String(textStart, textEnd - textOffset, profile.encoding));
+			strings[makeTextStringKey(kTextTranslationSceneChoice, set, slot)] = text;
 		}
 	}
+	for (uint i = 0; i < kMapButtonTextCount; ++i)
+		strings[makeTextStringKey(kTextTranslationMapButton, i, 0)] = readEntry(profile.map, i);
+	for (uint i = 1; i < kGameOverTextCount; ++i)
+		strings[makeTextStringKey(kTextTranslationGameOver, i, 0)] = readEntry(profile.gameOver, i);
 
-	if (!readExecutableString(executableData, profile.sceneChoiceMoveTextVa, imageBase, sections, _sceneChoiceMoveTextSjis))
-		return false;
-	_sceneChoiceMoveText = Common::U32String(_sceneChoiceMoveTextSjis.c_str(), _sceneChoiceMoveTextSjis.size(), profile.encoding);
+	auto readClockFormat = [&](uint32 address) {
+		Common::String format = readString(address);
+		Common::replace(format, "1%d", "{day}");
+		Common::replace(format, "%d", "{slot}");
+		const uint hour = format.find("%2d");
+		if (hour != Common::String::npos)
+			format.replace(hour, 3, "{hour24:2}");
+		Common::replace(format, "%2d", "{min:2}");
+		return format;
+	};
 
-	uint mapTextTableOffset = 0;
-	if (!virtualAddressToFileOffset(profile.mapButtonTextPointerTableVa, imageBase, sections, mapTextTableOffset))
-		return false;
-
-	_mapButtonTextSjis.clear();
-	_mapButtonText.clear();
-	_mapButtonTextSjis.resize(kMapButtonTextCount);
-	_mapButtonText.resize(kMapButtonTextCount);
-	for (uint i = 0; i < kMapButtonTextCount; ++i) {
-		const uint pointerOffset = mapTextTableOffset + i * 4;
-		const uint32 textVa = readUint32LE(executableData, pointerOffset);
-		uint textOffset = 0;
-		if (textVa == 0 || !virtualAddressToFileOffset(textVa, imageBase, sections, textOffset))
-			continue;
-
-		uint textEnd = textOffset;
-		while (textEnd < executableData.size() && executableData[textEnd] != 0)
-			++textEnd;
-
-		if (textEnd == textOffset)
-			continue;
-
-		const char *textStart = reinterpret_cast<const char *>(&executableData[textOffset]);
-		_mapButtonTextSjis[i] = Common::String(textStart, textEnd - textOffset);
-		_mapButtonText[i] = Common::U32String(textStart, textEnd - textOffset, profile.encoding);
-	}
-
-	uint gameOverTextTableOffset = 0;
-	if (!virtualAddressToFileOffset(profile.gameOverTextPointerTableVa, imageBase, sections, gameOverTextTableOffset))
-		return false;
-
-	_gameOverText.clear();
-	_gameOverText.resize(kGameOverTextCount);
-	for (uint i = 0; i < kGameOverTextCount; ++i) {
-		const uint pointerOffset = gameOverTextTableOffset + i * 4;
-		const uint32 textVa = readUint32LE(executableData, pointerOffset);
-		uint textOffset = 0;
-		if (textVa == 0 || !virtualAddressToFileOffset(textVa, imageBase, sections, textOffset))
-			continue;
-
-		uint textEnd = textOffset;
-		while (textEnd < executableData.size() && executableData[textEnd] != 0)
-			++textEnd;
-
-		if (textEnd == textOffset)
-			continue;
-
-		const char *textStart = reinterpret_cast<const char *>(&executableData[textOffset]);
-		_gameOverText[i] = Common::U32String(textStart, textEnd - textOffset, profile.encoding);
-	}
-
-	if (!readExecutableString(executableData, profile.titleExitConfirmTextVa, imageBase, sections, profile.encoding, _titleExitConfirmText))
-		return false;
-	if (!readExecutableString(executableData, profile.saveSlotOccupiedTextFormatVa, imageBase, sections, _saveSlotOccupiedTextFormatSjis))
-		return false;
-	if (!readExecutableString(executableData, profile.saveSlotEmptyTextFormatVa, imageBase, sections, _saveSlotEmptyTextFormatSjis))
-		return false;
-	if (!readExecutableString(executableData, profile.loadSlotConfirmTextFormatVa, imageBase, sections, _loadSlotConfirmTextFormatSjis))
-		return false;
-	if (!readExecutableString(executableData, profile.saveSlotOverwriteConfirmTextFormatVa, imageBase, sections, _saveSlotOverwriteConfirmTextFormatSjis))
-		return false;
-	if (!readExecutableString(executableData, profile.saveSlotEmptyConfirmTextFormatVa, imageBase, sections, _saveSlotEmptyConfirmTextFormatSjis))
-		return false;
-	if (!readExecutableString(executableData, profile.noSaveDataMessageVa, imageBase, sections, _noSaveDataMessageSjis))
-		return false;
-	if (!readExecutableString(executableData, profile.returnToTitleConfirmTextVa, imageBase, sections, _returnToTitleConfirmTextSjis))
-		return false;
-
+	strings["system.scene_choice_move"] = readString(profile.move);
+	strings["system.title_exit_confirm"] = readString(profile.exit);
+	strings["system.save_slot_occupied"] = readClockFormat(profile.occupied);
+	strings["system.save_slot_empty"] = readString(profile.empty);
+	strings["system.load_slot_confirm"] = readClockFormat(profile.load);
+	strings["system.save_slot_overwrite_confirm"] = readClockFormat(profile.overwrite);
+	strings["system.save_slot_empty_confirm"] = readString(profile.save);
+	strings["system.no_save_data"] = readString(profile.noData);
+	strings["system.return_to_title_confirm"] = readString(profile.returnToTitle);
 	return true;
 }
 
-Common::U32String BCBEngine::decodeExecutableTextForDisplay(const Common::String &text) const {
-	return Common::U32String(text.c_str(), text.size(), _executableTextEncoding);
+} // End of anonymous namespace
+
+Common::Error BCBEngine::loadOriginalText() {
+	const ExeStringProfile *profile = nullptr;
+	for (const auto &candidate : kExeStringProfiles) {
+		if (candidate.language == _gameDescription->desc.language) {
+			profile = &candidate;
+			break;
+		}
+	}
+
+	Common::U32String error;
+	_engineDataAvailable = Common::load_engine_data("harold.dat", "bcb", 1, 1, error, true);
+	if (!_engineDataAvailable) {
+		if (!profile)
+			return Common::Error(Common::kReadingFailed, error.encode());
+		warning("BCB: Engine data unavailable: %s", error.encode().c_str());
+	}
+
+	const Common::Error invalidText(Common::kReadingFailed, profile ? profile->fileName : "harold.dat: bcb/strings.yml");
+	TextStringTable strings;
+	if (_engineDataAvailable) {
+		if (!strings.load(SearchMan.createReadStreamForMember("data/strings.yml"), "strings.yml") && !profile)
+			return invalidText;
+		for (const auto &entry : strings) {
+			if (entry._key == "system.cinema_title" || entry._key.hasPrefix("cinema."))
+				_originalStrings[entry._key] = entry._value;
+		}
+	}
+
+	if (profile) {
+		_captionEncoding = profile->encoding;
+		strings.clear();
+		if (!loadExeStrings(createProgramReadStream(profile->fileName), *profile, strings))
+			return invalidText;
+	}
+
+	_sceneChoiceText.resize(kChoiceSetCount + 1);
+	for (uint set = 1; set <= kChoiceSetCount; ++set) {
+		for (uint slot = 0; slot < kSceneChoiceTextSlotsPerSet; ++slot) {
+			const char *text = strings.getString(makeTextStringKey(kTextTranslationSceneChoice, set, slot));
+			if (!text || !*text)
+				break;
+			_sceneChoiceText[set].push_back(Common::U32String(text, Common::kUtf8));
+		}
+		if (_sceneChoiceText[set].empty())
+			return invalidText;
+	}
+
+	_mapButtonText.resize(kMapButtonTextCount);
+	_mapButtonTextSjis.resize(kMapButtonTextCount);
+	for (uint i = 0; i < kMapButtonTextCount; ++i) {
+		const char *text = strings.getString(makeTextStringKey(kTextTranslationMapButton, i, 0));
+		if (!text || !*text) {
+			if (i == 0)
+				continue;
+			return invalidText;
+		}
+		_mapButtonText[i] = Common::U32String(text, Common::kUtf8);
+		if (_sjisFont && _gameDescription->desc.language == Common::JA_JPN)
+			_mapButtonTextSjis[i] = _mapButtonText[i].encode(Common::kWindows932);
+	}
+
+	_gameOverText.resize(kGameOverTextCount);
+	for (uint i = 1; i < kGameOverTextCount; ++i) {
+		const char *text = strings.getString(makeTextStringKey(kTextTranslationGameOver, i, 0));
+		if (!text || !*text)
+			return invalidText;
+		_gameOverText[i] = Common::U32String(text, Common::kUtf8);
+	}
+
+	static const char *const keys[] = {
+		"scene_choice_move", "title_exit_confirm", "save_slot_occupied", "save_slot_empty",
+		"load_slot_confirm", "save_slot_overwrite_confirm", "save_slot_empty_confirm",
+		"no_save_data", "return_to_title_confirm"
+	};
+	for (const char *key : keys) {
+		const char *text = strings.getString(Common::String("system.") + key);
+		if (!text || !*text)
+			return invalidText;
+		_originalStrings[Common::String("system.") + key] = text;
+	}
+	return Common::kNoError;
 }
 
 } // End of namespace BCB

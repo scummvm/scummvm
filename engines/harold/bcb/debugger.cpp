@@ -72,8 +72,8 @@ bool Debugger::cmdTime(int argc, const char **argv) {
 		}
 		_vm->stateDword(kStateGameClockTicks) = ticks;
 		_vm->notifyGameClockTicksChanged();
-		if (_vm->_currentDisplayState == 1 || _vm->_currentDisplayState == 2 ||
-			_vm->_currentDisplayState == 7 || _vm->_currentDisplayState == 8)
+		if (_vm->_currentDisplayState == kDisplayScene || _vm->_currentDisplayState == kDisplayMap ||
+			_vm->_currentDisplayState == kDisplaySceneReplay || _vm->_currentDisplayState == kDisplayMapReplay)
 			_vm->drawClockAndChipIndicator();
 	}
 
@@ -224,8 +224,8 @@ bool Debugger::cmdClockChip(int argc, const char **argv) {
 			return true;
 		}
 		_vm->stateDword(kStateRequiredDiscIndex) = chipIndex;
-		if (_vm->_currentDisplayState == 1 || _vm->_currentDisplayState == 2 ||
-			_vm->_currentDisplayState == 7 || _vm->_currentDisplayState == 8)
+		if (_vm->_currentDisplayState == kDisplayScene || _vm->_currentDisplayState == kDisplayMap ||
+			_vm->_currentDisplayState == kDisplaySceneReplay || _vm->_currentDisplayState == kDisplayMapReplay)
 			_vm->drawClockAndChipIndicator();
 	}
 
@@ -277,7 +277,7 @@ void BCBEngine::addCheatTime(int minutes) {
 	stateDword(kStateGameClockTicks) += minutes;
 	notifyGameClockTicksChanged();
 
-	if (_currentDisplayState == 1 || _currentDisplayState == 2 || _currentDisplayState == 7 || _currentDisplayState == 8)
+	if (_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplayMap || _currentDisplayState == kDisplaySceneReplay || _currentDisplayState == kDisplayMapReplay)
 		drawClockAndChipIndicator();
 }
 

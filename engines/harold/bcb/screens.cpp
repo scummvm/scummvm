@@ -43,9 +43,8 @@ bool BCBEngine::showInitialLogoScreen() {
 	logo->free();
 	delete logo;
 
-	_currentDisplayState = 10;
+	_currentDisplayState = kDisplayLogo;
 	_titleButtonsActive = false;
-	_systemButtonsVisible = false;
 	_initialLogoElapsedTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	return true;
@@ -79,19 +78,18 @@ bool BCBEngine::showTitleScreen() {
 	_cinemaAvailable = cinemaAvailable;
 	if (!_titleBitmap) {
 		_titleBitmap = loadBitmap("16mtitle.bmp");
-		if (_titleBitmap && _selectedTextLanguagePackageAvailable)
+		if (_titleBitmap && _textTranslation.packageArchive)
 			applyTranslatedTitleMenu(*_titleBitmap, _textTranslation);
 		if (_titleBitmap && _cinemaAvailable)
-			CinemaViewer::drawTitleButton(*this, *_titleBitmap);
+			_cinemaMenu->drawTitleButton(*_titleBitmap);
 	}
 	if (!_titleBitmap)
 		return false;
 
 	blitScreenWithLineReveal(*_titleBitmap);
 
-	_currentDisplayState = 0;
+	_currentDisplayState = kDisplayTitle;
 	_titleButtonsActive = true;
-	_systemButtonsVisible = false;
 	_titleLoadSlotsActive = false;
 	return true;
 }
@@ -124,7 +122,6 @@ bool BCBEngine::startNewGameFromTitle() {
 	delete _cinemaMenu;
 	_cinemaMenu = nullptr;
 	_titleButtonsActive = false;
-	_systemButtonsVisible = false;
 	stopMenuBackgroundMusic();
 	stopGameOverMusic();
 
@@ -132,7 +129,13 @@ bool BCBEngine::startNewGameFromTitle() {
 	_screen->update();
 
 	stateDword(kStateCurrentScriptSequenceId) = 1;
-	return playNumberedMovie(6, true);
+	setTotalPlayTime(0);
+	if (playNumberedMovie(6, true))
+		return true;
+
+	showTitleScreen();
+	startMenuBackgroundMusic();
+	return false;
 }
 
 bool BCBEngine::showPendingStillImageScreen() {
@@ -148,10 +151,13 @@ bool BCBEngine::showPendingStillImageScreen() {
 	}
 
 	Graphics::Surface *still = loadDiscBitmap(kStillImageHighColorPaths[stillIndex]);
-	if (!still)
+	if (!still) {
+		warning("BCB: Missing still %d", stillImageToShowId);
+		stateDword(kStateStillImageToShowId) = 0;
 		return false;
+	}
 
-	if (_selectedTextLanguagePackageAvailable)
+	if (_textTranslation.packageArchive)
 		applyTranslatedStillImage(*still, stillIndex, _textTranslation);
 
 	_screen->copyRectToSurface(still->getPixels(), still->pitch, 0, 0, MIN<int>(still->w, 640), MIN<int>(still->h, 480));
@@ -172,7 +178,7 @@ bool BCBEngine::showPendingStillImageScreen() {
 		}
 	}
 
-	_currentDisplayState = 6;
+	_currentDisplayState = kDisplayStill;
 	_pendingStillElapsedTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	_pendingStillDurationIndex = stillIndex;
@@ -181,7 +187,7 @@ bool BCBEngine::showPendingStillImageScreen() {
 }
 
 void BCBEngine::completePendingStillImageScreen() {
-	if (_currentDisplayState != 6)
+	if (_currentDisplayState != kDisplayStill)
 		return;
 
 	if (stateDword(kStateClearDisplayBeforeMediaCheckFlag) == 0)
@@ -239,7 +245,7 @@ bool BCBEngine::dispatchGameOverScreen() {
 	gameOver->free();
 	delete gameOver;
 
-	_currentDisplayState = 9;
+	_currentDisplayState = kDisplayGameOver;
 	_gameOverElapsedTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	_screen->update();
@@ -248,7 +254,7 @@ bool BCBEngine::dispatchGameOverScreen() {
 }
 
 bool BCBEngine::dispatchEndingStillDisplayState() {
-	_currentDisplayState = 9;
+	_currentDisplayState = kDisplayGameOver;
 	return true;
 }
 

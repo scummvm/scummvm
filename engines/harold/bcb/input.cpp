@@ -22,6 +22,7 @@
 #include "common/events.h"
 #include "common/system.h"
 #include "graphics/screen.h"
+#include "graphics/scaler.h"
 #include "harold/bcb/bcb.h"
 #include "harold/bcb/cinema.h"
 #include "harold/bcb/script.h"
@@ -51,36 +52,37 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 		if (kMovieQueueControlHitRect.contains(mousePosition)) {
 			drawMovieControlStrip(kMovieControlStripSkipPressedSourceX);
 			delayWithEventPolling(160, false);
-			stopActiveMovieAndDispatch();
+			finishActiveMovie(true);
 			return;
 		}
 	}
 
 	const bool activeMovieHit =
-		(_currentDisplayState == 0 && kTitleMciControlHitRect.contains(mousePosition)) ||
-		((_currentDisplayState == 1 || _currentDisplayState == 7) && kMainSceneMciControlHitRect.contains(mousePosition)) ||
-		(_currentDisplayState == 8 && kMapSubmodeMciControlHitRect.contains(mousePosition));
+		(_currentDisplayState == kDisplayTitle && kTitleMciControlHitRect.contains(mousePosition)) ||
+		((_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay) && kMainSceneMciControlHitRect.contains(mousePosition)) ||
+		(_currentDisplayState == kDisplayMapReplay && kMapSubmodeMciControlHitRect.contains(mousePosition));
 	if (_activeMovieVideo && activeMovieHit) {
 		if (shouldDrawMovieControlStrip())
 			drawMovieControlStrip(kMovieControlStripSkipPressedSourceX);
 		delayWithEventPolling(160, false);
-		stopActiveMovieAndDispatch();
+		finishActiveMovie(true);
 		return;
 	}
 
-	if (_currentDisplayState == 10) {
+	if (_currentDisplayState == kDisplayLogo) {
 		transitionFromLogoToTitle();
 		return;
 	}
 
-	if (_currentDisplayState == 6) {
+	if (_currentDisplayState == kDisplayStill) {
 		playUiSound();
 		completePendingStillImageScreen();
 		return;
 	}
 
-	if ((_currentDisplayState == 1 || _currentDisplayState == 2) && !_activeMovieVideo) {
+	if ((_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplayMap) && !_activeMovieVideo) {
 		if (kSystemMenuControlHitRect.contains(mousePosition)) {
+			createThumbnailFromScreen(&_gameplayThumbnail);
 			drawSceneChoiceControlStrip(kMovieControlStripPausePressedSourceX);
 			enterSystemMenu();
 			return;
@@ -93,13 +95,13 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 			_previousDisplayStateBeforeSystem = _currentDisplayState;
 			_sceneChoiceActive = false;
 			_mapControlsActive = false;
-			if (_currentDisplayState == 1) {
+			if (_currentDisplayState == kDisplayScene) {
 				stopSceneIdleMovie();
-				_currentDisplayState = 7;
+				_currentDisplayState = kDisplaySceneReplay;
 			} else {
 				stopMapMoveMovie();
 				drawMapSubmodeMovieBackdrop();
-				_currentDisplayState = 8;
+				_currentDisplayState = kDisplayMapReplay;
 			}
 			_queuedMoviePlaybackIndex = 0;
 			processQueuedMovieSequence();
@@ -107,7 +109,7 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 		}
 	}
 
-	if (_currentDisplayState == 1 && _sceneChoiceActive) {
+	if (_currentDisplayState == kDisplayScene && _sceneChoiceActive) {
 		handleSceneChoiceClick(mousePosition);
 		return;
 	}
@@ -121,7 +123,7 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 	if (handleSystemClick(mousePosition))
 		return;
 
-	if (_currentDisplayState != 0 || !_titleButtonsActive)
+	if (_currentDisplayState != kDisplayTitle || !_titleButtonsActive)
 		return;
 
 	if (_cinemaAvailable && !_titleLoadSlotsActive && CinemaViewer::titleButtonRect().contains(mousePosition)) {
@@ -152,7 +154,6 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 				_titleButtonsActive = true;
 			break;
 		case 53:
-			_systemButtonsVisible = true;
 			_systemSaveLoadSlotActionMode = 2;
 			_titleLoadSlotsActive = true;
 			drawTitleButton(i, false);
@@ -165,7 +166,7 @@ void BCBEngine::handleLeftButtonDown(const Common::Point &mousePosition) {
 				restoreTitleScreenRegion(Common::Rect(0, 0, 640, 480));
 			}
 			drawTitleButton(i, false);
-			if (showSystemConfirmationDialog(translateSystemTextForDisplay("title_exit_confirm", _titleExitConfirmText), true))
+			if (showSystemConfirmationDialog(displayString("system.title_exit_confirm").decode(), true))
 				quitGame();
 			break;
 		default:
@@ -194,11 +195,11 @@ bool BCBEngine::pollEvents(bool handleClicks) {
 			break;
 		case Common::EVENT_LBUTTONDOWN:
 			_mousePosition = event.mouse;
-			if (handleClicks && !_suppressClickHandling)
+			if (handleClicks)
 				handleLeftButtonDown(_mousePosition);
 			break;
 		case Common::EVENT_KEYDOWN:
-			if (handleClicks && !_suppressClickHandling) {
+			if (handleClicks) {
 				if (event.kbd.keycode == Common::KEYCODE_ESCAPE && handleEscapeAction()) {
 					break;
 				} else if (handleComputerKey(event.kbd.keycode)) {
@@ -217,7 +218,7 @@ bool BCBEngine::pollEvents(bool handleClicks) {
 			}
 			break;
 		case Common::EVENT_CUSTOM_ENGINE_ACTION_START:
-			if (handleClicks && !_suppressClickHandling)
+			if (handleClicks)
 				handleKeymapperAction(event.customType);
 			break;
 		default:
@@ -241,12 +242,12 @@ void BCBEngine::handleKeymapperAction(Common::CustomEventType action) {
 }
 
 bool BCBEngine::handleEscapeAction() {
-	if ((_currentDisplayState == 1 || _currentDisplayState == 2) && !_activeMovieVideo) {
+	if ((_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplayMap) && !_activeMovieVideo) {
 		handleLeftButtonDown(Common::Point(kSystemMenuControlHitRect.left, kSystemMenuControlHitRect.top));
 		return true;
 	}
 
-	if (_currentDisplayState == 3) {
+	if (_currentDisplayState == kDisplaySystem) {
 		activateSystemExitButton();
 		return true;
 	}
@@ -259,16 +260,16 @@ void BCBEngine::handleSkipKey() {
 		if (shouldDrawMovieControlStrip())
 			drawMovieControlStrip(kMovieControlStripSkipPressedSourceX);
 		delayWithEventPolling(160, false);
-		stopActiveMovieAndDispatch();
+		finishActiveMovie(true);
 		return;
 	}
 
-	if (_currentDisplayState == 10) {
+	if (_currentDisplayState == kDisplayLogo) {
 		transitionFromLogoToTitle();
 		return;
 	}
 
-	if (_currentDisplayState == 6) {
+	if (_currentDisplayState == kDisplayStill) {
 		playUiSound();
 		completePendingStillImageScreen();
 	}

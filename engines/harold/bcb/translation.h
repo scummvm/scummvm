@@ -50,19 +50,17 @@ class HighQualityTextRenderer;
 struct TranslationPackageDefinition {
 	Common::String code;
 	Common::String displayName;
-	Common::Path archivePath;
 };
 
 enum TextTranslationType {
 	kTextTranslationSceneChoice,
 	kTextTranslationMapButton,
-	kTextTranslationGameOver,
-	kTextTranslationSceneChoiceMove
+	kTextTranslationGameOver
 };
 
 class TextStringTable : public Common::StringMap {
 public:
-	bool load(Common::SeekableReadStream *stream);
+	bool load(Common::SeekableReadStream *stream, const char *filename);
 	const char *getString(const Common::String &key) const;
 };
 
@@ -82,7 +80,6 @@ public:
 void addTranslationDirectories(Common::SearchSet &sources, const Common::FSNode &gameDataDir, const Common::String &code);
 Common::String makeTextStringKey(TextTranslationType type, uint primaryId, uint secondaryId);
 void listAvailableTranslationPackages(const Common::FSNode &gameDataDir, Common::Array<TranslationPackageDefinition> &packages, const Common::String &target = Common::String());
-bool isTranslationPackageAvailable(const Common::FSNode &gameDataDir, const Common::String &code);
 bool loadTranslationPackage(const Common::FSNode &gameDataDir, const Common::String &code, TextTranslationData &translation);
 bool applyPatchImage(Graphics::Surface &surface, Common::SeekableReadStream *stream, const char *debugName);
 void applyTranslatedStillImage(Graphics::Surface &still, int stillIndex, const TextTranslationData &translation);
@@ -93,7 +90,6 @@ void applyTranslatedComputerButtons(Graphics::Surface &computer, const TextTrans
 void applyTranslatedComputerCard(Graphics::Surface &card, const char *path, const TextTranslationData &translation);
 
 const char *getTextTranslation(const TextTranslationData &translation, TextTranslationType type, uint primaryId, uint secondaryId);
-const char *getSystemTextTranslation(const TextTranslationData &translation, const char *key);
 
 } // End of namespace BCB
 

@@ -52,7 +52,7 @@ public:
 	void run();
 	void pause(bool paused);
 	static Common::Rect titleButtonRect();
-	static void drawTitleButton(BCBEngine &engine, Graphics::Surface &surface);
+	void drawTitleButton(Graphics::Surface &surface) const;
 	static void pressTitleButton(BCBEngine &engine);
 
 private:
@@ -102,7 +102,6 @@ private:
 	void revealBackground();
 	Common::Point dialogOrigin() const;
 	Common::Point movieOrigin() const;
-	Common::U32String translate(const Common::String &key, const Common::U32String &original) const;
 
 	BCBEngine &_engine;
 	Graphics::ManagedSurface _sheets[3];
@@ -111,6 +110,7 @@ private:
 	Common::ScopedPtr<Graphics::Font> _listFont;
 	Common::Rect _captionBackingRect;
 	Common::ScopedPtr<Video::AVIDecoder> _video;
+	Common::U32String _titleLabel;
 	Common::Array<Common::U32String> _labels;
 	Common::Span<const CinemaMovie> _movies;
 	Common::HashMap<uint32, uint32> _movieDurations;

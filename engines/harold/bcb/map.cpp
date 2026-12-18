@@ -47,7 +47,7 @@ bool BCBEngine::showMapScreen() {
 	blitScreenWithLineReveal(*map, false);
 	map->free();
 	delete map;
-	_currentDisplayState = 2;
+	_currentDisplayState = kDisplayMap;
 	_lastTimerTick = g_system->getMillis();
 	_screen->update();
 	return true;
@@ -128,7 +128,7 @@ void BCBEngine::composeMapControlsToSurface(Graphics::Surface &surface, const Gr
 	for (uint i = 1; i < ARRAYSIZE(kMapButtonTable); ++i) {
 		if (!isMapButtonEnabled(i))
 			continue;
-		if (i >= _mapButtonTextSjis.size() || _mapButtonTextSjis[i].empty())
+		if (i >= _mapButtonText.size() || _mapButtonText[i].empty())
 			continue;
 
 		const ButtonControlRecord &button = kMapButtonTable[i];
@@ -159,7 +159,7 @@ void BCBEngine::composeMapControlsToSurface(Graphics::Surface &surface, const Gr
 				_sjisFont->drawChar(surface, sjisChar, x, textY, textColor, 0);
 				x += _sjisFont->getCharWidth(sjisChar);
 			}
-		} else if (_ownerDrawUiTextFont && i < _mapButtonText.size()) {
+		} else if (_ownerDrawUiTextFont) {
 			_ownerDrawUiTextFont->drawString(&surface, _mapButtonText[i], textX + 1, textY + 1, textWidth, shadowColor, Graphics::kTextAlignLeft);
 			_ownerDrawUiTextFont->drawString(&surface, _mapButtonText[i], textX, textY, textWidth, textColor, Graphics::kTextAlignLeft);
 		}
@@ -182,7 +182,7 @@ void BCBEngine::drawMapControls(bool present) {
 }
 
 bool BCBEngine::handleMapControlClick(const Common::Point &mousePosition) {
-	if (_currentDisplayState != 2 || !_mapControlsActive)
+	if (_currentDisplayState != kDisplayMap || !_mapControlsActive)
 		return false;
 
 	for (uint i = 1; i < ARRAYSIZE(kMapButtonTable); ++i) {
@@ -213,13 +213,13 @@ bool BCBEngine::dispatchMapMoveControls() {
 	stopSceneIdleMovie();
 	openMapMoveMovie();
 	_mapControlsActive = true;
-	const bool showNewMapScreen = (_currentDisplayState != 2 && _currentDisplayState != 8);
+	const bool showNewMapScreen = (_currentDisplayState != kDisplayMap && _currentDisplayState != kDisplayMapReplay);
 	if (showNewMapScreen)
 		showMapScreen();
-	_currentDisplayState = 2;
-	writeContinueState();
+	_currentDisplayState = kDisplayMap;
 	if (!showNewMapScreen)
 		drawMapControls();
+	writeContinueState();
 	startMapMoveMovie();
 	return true;
 }

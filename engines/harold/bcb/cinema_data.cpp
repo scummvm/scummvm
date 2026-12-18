@@ -33,15 +33,14 @@
 namespace BCB {
 
 bool CinemaViewer::loadLabels() {
-	TextStringTable labels;
-	if (!labels.load(SearchMan.createReadStreamForMember("data/cinema/cinema.yml")))
+	_titleLabel = _engine.displayString("system.cinema_title").decode();
+	if (_titleLabel.empty())
 		return false;
-	for (uint i = 0; i < ARRAYSIZE(kCinemaPlaylists); ++i) {
-		const Common::String key = Common::String::format("cinema.playlist.%u", i + 1);
-		const char *name = labels.getString(key);
-		if (!name || !*name)
+	for (uint i = 1; i <= ARRAYSIZE(kCinemaPlaylists); ++i) {
+		const Common::String &text = _engine.displayString(Common::String::format("cinema.playlist.%u", i));
+		if (text.empty())
 			return false;
-		_labels.push_back(translate(key, Common::U32String(name, Common::kUtf8)));
+		_labels.push_back(text.decode());
 	}
 	return true;
 }
@@ -80,7 +79,7 @@ bool CinemaViewer::load() {
 	if (!_engine._engineDataAvailable)
 		return false;
 	if (!loadLabels()) {
-		warning("BCB Cinema: Missing or invalid cinema.yml");
+		warning("BCB Cinema: Missing playlist or title in strings.yml");
 		return false;
 	}
 	_canvas.create(640, 480, g_system->getScreenFormat());
@@ -144,15 +143,10 @@ void CinemaViewer::loadCaptions(uint movie, int discNumber) {
 			break;
 		Caption caption;
 		caption.frame = atoi(time.c_str());
-		caption.lines[0] = text.readLine().decode(_engine._executableTextEncoding);
-		caption.lines[1] = text.readLine().decode(_engine._executableTextEncoding);
+		caption.lines[0] = text.readLine().decode(_engine._captionEncoding);
+		caption.lines[1] = text.readLine().decode(_engine._captionEncoding);
 		_captions.push_back(caption);
 	}
-}
-
-Common::U32String CinemaViewer::translate(const Common::String &key, const Common::U32String &original) const {
-	const char *text = _engine._textTranslation.strings.getString(key);
-	return text ? Common::U32String(text, Common::kUtf8) : original;
 }
 
 } // namespace BCB

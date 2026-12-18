@@ -217,16 +217,9 @@ Common::SeekableReadStream *BCBEngine::createMovieReadStream(int movieId) const 
 	return createActiveDiscReadStream(moviePath.c_str());
 }
 
-bool BCBEngine::switchActiveMediaDisc(int discNumber) {
-	if (discNumber < 1 || discNumber > 5)
-		return false;
-
-	Common::ArchiveMemberList discMembers;
-	if (_discFiles[discNumber - 1].listMembers(discMembers) == 0)
-		return false;
-
-	_activeMediaDiscNumber = discNumber;
-	return true;
+bool BCBEngine::hasMediaDisc(int discNumber) const {
+	Common::ArchiveMemberList members;
+	return discNumber >= 1 && discNumber <= ARRAYSIZE(_discFiles) && _discFiles[discNumber - 1].listMembers(members) != 0;
 }
 
 void BCBEngine::checkCurrentMediaPathReady() {
@@ -244,8 +237,7 @@ void BCBEngine::checkCurrentMediaPathReady() {
 		return;
 	}
 
-	Common::ArchiveMemberList requiredDiscMembers;
-	if (_discFiles[requiredDiscNumber - 1].listMembers(requiredDiscMembers) == 0) {
+	if (!hasMediaDisc(requiredDiscNumber)) {
 		warning("BCBEngine::checkCurrentMediaPathReady(): Missing installed media directory bcb%d",
 			requiredDiscNumber);
 		debugC(1, kBCBDebugGeneral,
@@ -255,7 +247,7 @@ void BCBEngine::checkCurrentMediaPathReady() {
 		return;
 	}
 
-	_currentDisplayState = 0;
+	_currentDisplayState = kDisplayTitle;
 	stopSceneIdleMovie();
 	restoreActiveCaptionBackingRect();
 	freeSceneChoiceBacking();
@@ -267,11 +259,7 @@ void BCBEngine::checkCurrentMediaPathReady() {
 	blitScreenWithLineReveal(blackScreen);
 	blackScreen.free();
 
-	if (!switchActiveMediaDisc(requiredDiscNumber)) {
-		warning("BCBEngine::checkCurrentMediaPathReady(): Failed to switch to installed media directory bcb%d", requiredDiscNumber);
-		_scriptStopFlag = true;
-		return;
-	}
+	_activeMediaDiscNumber = requiredDiscNumber;
 
 	stateDword(kStateMovieHistoryCount) = 0;
 }

@@ -32,7 +32,7 @@ static const HaroldGameDescription gameDescriptions[] = {
 				"l_tbl.bin", "dbbba1934727aa42f88754454e05ee09", 204,
 				"l_tim.bin", "497a7a5e13a6bf496f6ab63b694746f3", 816,
 				"all.bin", "49abcc9b900820dc4c0190d29b07cade", 142072,
-				"bcb.exe", "dcb035ac343adc54dfa1ddd5dbd1500a", 92672),
+				"16mtitle.bmp", "515a003a4ab7a353b94ee746e8034d1d", 1766454),
 			Common::JA_JPN,
 			Common::kPlatformWindows,
 			ADGF_UNSTABLE,

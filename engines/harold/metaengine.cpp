@@ -42,6 +42,7 @@ public:
 	int getMaximumSaveSlot() const override { return 8; }
 	bool hasFeature(MetaEngineFeature f) const override;
 #ifdef ENABLE_BCB
+	void getSavegameThumbnail(Graphics::Surface &thumb) override;
 	GUI::OptionsContainerWidget *buildEngineOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &target) const override;
 #endif
 	Common::KeymapArray initKeymaps(const char *target) const override;
@@ -53,6 +54,17 @@ bool HaroldMetaEngine::hasFeature(MetaEngineFeature f) const {
 }
 
 #ifdef ENABLE_BCB
+void HaroldMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
+	if (g_engine) {
+		const Graphics::Surface &gameplay = static_cast<BCB::BCBEngine *>(g_engine)->getGameplayThumbnail();
+		if (gameplay.getPixels()) {
+			thumb.copyFrom(gameplay);
+			return;
+		}
+	}
+	MetaEngine::getSavegameThumbnail(thumb);
+}
+
 GUI::OptionsContainerWidget *HaroldMetaEngine::buildEngineOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &target) const {
 	if (!ConfMan.get("gameid", target).equalsIgnoreCase("bcb"))
 		return nullptr;

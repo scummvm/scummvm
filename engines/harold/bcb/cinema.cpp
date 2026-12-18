@@ -45,7 +45,7 @@ Common::Rect CinemaViewer::titleButtonRect() {
 	return Common::Rect(24, button.y, 24 + button.width, button.y + button.height);
 }
 
-void CinemaViewer::drawTitleButton(BCBEngine &engine, Graphics::Surface &surface) {
+void CinemaViewer::drawTitleButton(Graphics::Surface &surface) const {
 	const Common::Rect rect = titleButtonRect();
 	Graphics::Surface buttons;
 	buttons.create(rect.width(), rect.height() * 2, surface.format);
@@ -57,18 +57,16 @@ void CinemaViewer::drawTitleButton(BCBEngine &engine, Graphics::Surface &surface
 			buttons.fillRect(Common::Rect(3, row, rect.width() - 3, row + 1), buttons.getPixel(3, row));
 		}
 	}
-	if (!applyTranslatedCinemaTitleButton(buttons, engine._textTranslation)) {
-		const Graphics::Font *font = engine._ownerDrawUiTextFont;
+	if (!applyTranslatedCinemaTitleButton(buttons, _engine._textTranslation)) {
+		const Graphics::Font *font = _engine._ownerDrawUiTextFont;
 		if (!font)
 			font = FontMan.getFontByUsage(Graphics::FontManager::kGUIFont);
-		const Common::U32String name = engine.translateSystemTextForDisplay("cinema_title",
-			Common::String("\x83\x56\x83\x6c\x83\x7d" "DISK").decode(Common::kWindows932));
 		for (int state = 0; state < 2; ++state) {
 			const int y = state * rect.height() + (rect.height() - font->getFontHeight()) / 2;
 			const uint32 ink = state ? surface.format.RGBToColor(136, 90, 155) : surface.format.RGBToColor(53, 55, 106);
 			const uint32 highlight = state ? surface.format.RGBToColor(183, 169, 211) : surface.format.RGBToColor(142, 146, 232);
-			font->drawString(&buttons, name, 5, y - 1, rect.width() - 8, highlight, Graphics::kTextAlignCenter);
-			font->drawString(&buttons, name, 4, y, rect.width() - 8, ink, Graphics::kTextAlignCenter);
+			font->drawString(&buttons, _titleLabel, 5, y - 1, rect.width() - 8, highlight, Graphics::kTextAlignCenter);
+			font->drawString(&buttons, _titleLabel, 4, y, rect.width() - 8, ink, Graphics::kTextAlignCenter);
 		}
 	}
 	surface.copyRectToSurface(buttons, rect.left, rect.top, Common::Rect(rect.width(), rect.height()));
