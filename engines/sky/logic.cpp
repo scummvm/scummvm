@@ -2451,23 +2451,23 @@ bool Logic::fnBlankScreen(uint32 a, uint32 b, uint32 c) {
 	return true;
 }
 
-bool Logic::fnPrintCredit(uint32 a, uint32 b, uint32 c) {
-	debug(1, "Credit text id = %d", a);
+bool Logic::fnPrintCredit(uint32 id, uint32 x, uint32 y) {
+	debug(1, "Credit text id = %d", id);
 	if (SkyEngine::isIbass()) {
-		if (a == 82)
+		if (id == 82)
 			_creditLoopCount++;
 		if (_creditLoopCount > 1) {
 			_creditLoopCount = 0;
 			return fnQuitToDos(0, 0, 0);
 		}
 	}
-	DisplayedText creditText = _skyText->lowTextManager(a, 240, 0, 248, Graphics::kTextAlignCenter);
+	DisplayedText creditText = _skyText->lowTextManager(id, 240, 0, 248, Graphics::kTextAlignCenter);
 	Compact *credCompact = _skyCompact->fetchCpt(creditText.compactNum);
 	credCompact->xcood = 168;
-	if ((a == 558) && (c == 215))
+	if ((id == 558) && (y == 215))
 		credCompact->ycood = 211;
 	else
-		credCompact->ycood = (uint16)c;
+		credCompact->ycood = (uint16)y;
 	_scriptVariables[RESULT] = creditText.compactNum;
 	return true;
 }

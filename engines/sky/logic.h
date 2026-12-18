@@ -302,7 +302,7 @@ protected:
 	bool fnWaitSwingEnd(uint32 a, uint32 b, uint32 c);
 	bool fnSkipIntroCode(uint32 a, uint32 b, uint32 c);
 	bool fnBlankScreen(uint32 a, uint32 b, uint32 c);
-	bool fnPrintCredit(uint32 a, uint32 b, uint32 c);
+	bool fnPrintCredit(uint32 id, uint32 x, uint32 y);
 	bool fnLookAt(uint32 a, uint32 b, uint32 c);
 	bool fnLincTextModule(uint32 a, uint32 b, uint32 c);
 	bool fnTextKill2(uint32 a, uint32 b, uint32 c);
