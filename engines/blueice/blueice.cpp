@@ -44,7 +44,7 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0),
 		_ptrsImg(nullptr), _curPointer(kPointerInfo),
 		_allText(nullptr), _fontData(nullptr), _textX(0), _textY(0), _quoteToggle(false),
-		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _soundState(1), _musicVolume(0), _musicFading(false), _roomLoading(false), _musicAllowed(true), _thoughtChar(-1), _lastSoundServiceMillis(0), _panelData(nullptr), _menuHover(-1), _loadSlot(0), _saveSlot(0), _storyBlink(200), _menuRoom(0), _menuDragX(0), _ptrLockX(-1), _ptrLockY(-1), _mouseDX(0), _sfxPan(64), _sfxPanMotion(0), _sfxPanSpeed(0),
+		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _soundState(1), _musicVolume(0), _musicFading(false), _roomLoading(false), _musicAllowed(false), _keyPressed(false), _thoughtChar(-1), _lastSoundServiceMillis(0), _panelData(nullptr), _menuHover(-1), _loadSlot(0), _saveSlot(0), _storyBlink(200), _menuRoom(0), _menuDragX(0), _ptrLockX(-1), _ptrLockY(-1), _mouseDX(0), _sfxPan(64), _sfxPanMotion(0), _sfxPanSpeed(0),
 		_timerTicks(0), _lastTimerMillis(0), _mouseX(0), _mouseY(0), _mouseButtons(0),
 		_debugRoom(-1), _debugPointer(-1), _waitingPress(false), _clickPending(false), _pressX(0), _pressY(0), _releaseX(0), _releaseY(0) {
 
@@ -189,6 +189,9 @@ void BlueIceEngine::handleEvents() {
 		case Common::EVENT_RBUTTONUP:
 			_mouseButtons &= ~2;
 			break;
+		case Common::EVENT_KEYDOWN:
+			_keyPressed = true;
+			break;
 		default:
 			break;
 		}
@@ -257,12 +260,20 @@ Common::Error BlueIceEngine::run() {
 	// Original screen_init: 640x480 8-bit back buffer
 	_screen.create(kScreenWidth, kScreenHeight, Graphics::PixelFormat::createFormatCLUT8());
 
-	// The intro is not implemented yet
+	// The game state starts with the initial values of the original's data
+	initGameState();
+
+	_inIntro = true;
+	playIntro();
 	_inIntro = false;
 
-	// TODO: temporary test, WinMain after the intro: room 0 with the initial game state
-	initGameState();
+	// WinMain after the intro: black screen (palette kept), menu sprites, blue UI colours, then
+	// room 0
+	fi1LoadScreen("screens\\black.fi1", 240, 0, 0, true, false);
+	screenUpdateAll();
 	panelLoad();
+	paletteSetBlueTint();
+	screenSetPalette(_fi1Palette, 256);
 	roomLoad();
 	roomDraw();
 	playVoice();

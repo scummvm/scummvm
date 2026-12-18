@@ -160,6 +160,12 @@ public:
 	void musicFadeOut();
 	void soundStopAll();
 	void setMusicVolume(int16 volume);
+
+	// Intro (original play_intro)
+	void playIntro();
+	bool introWait();
+	void flicPlayFile(const char *name, int16 x, int16 y);
+	bool keyboardPoll();
 	void ambientUpdate();
 	static int8 panToBalance(int16 pan);
 
@@ -284,7 +290,8 @@ private:
 	int16 _musicVolume;   // 0..127, lowered by sfxPlay while a sound effect plays, then raised again
 	bool _musicFading;    // musicFadeOut runs
 	bool _roomLoading;    // no music between roomLoad and the end of roomDraw
-	bool _musicAllowed;   // set by the intro in the original
+	bool _musicAllowed;   // no music before the intro
+	bool _keyPressed;     // a key went down since the last keyboardPoll
 	int16 _thoughtChar;   // music: -1 room, 0..5 thought of that character, -2 intro
 	uint32 _lastSoundServiceMillis;
 	int16 _sfxPan;

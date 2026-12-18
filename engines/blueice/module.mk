@@ -4,6 +4,7 @@ MODULE_OBJS = \
 	blueice.o \
 	console.o \
 	game.o \
+	intro.o \
 	menu.o \
 	metaengine.o \
 	mouse.o \
