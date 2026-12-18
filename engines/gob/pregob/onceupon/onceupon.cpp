@@ -29,6 +29,7 @@
 #include "common/system.h"
 
 #include "gob/anifile.h"
+#include "gob/console.h"
 #include "gob/dataio.h"
 #include "gob/draw.h"
 #include "gob/global.h"
@@ -68,7 +69,7 @@ void OnceUpon::endMovie(SEQFile &movie) {
 		restartFrameTimer();
 }
 
-OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false),
+OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false), _protectionAnswer(-1),
 	_plettre(nullptr), _glettre(nullptr), _palette(vm), _quit(false),
 	_assets(new Assets(vm)), _clock(vm), _frameStart(0), _menuFrameStart(g_system->getMillis()), _sceneKind(kSceneNone), _sceneFrameRate(15),
 	_yield(kNotYielded),
@@ -83,6 +84,7 @@ OnceUpon::OnceUpon(GobEngine *vm) : PreGob(vm), _openedArchives(false),
 	, _menuNarrationPending(false)
 #endif
 {
+	_vm->_console->registerCmd("cpsolve", WRAP_METHOD(OnceUpon, cmd_cpSolve));
 }
 
 void OnceUpon::playSample(SoundDesc &sample, int16 repeats) {
