@@ -42,6 +42,44 @@ void BlueIceEngine::screenSetPalette(const byte *palette, uint16 count) {
 	_system->getPaletteManager()->setPalette(palette, 0, count);
 }
 
+// Original palette_fadeStep: every component of the palette scaled by level / 0x10000
+void BlueIceEngine::paletteFadeStep(const byte *palette, byte *out, int32 level) {
+	for (int i = 0; i < 256 * 3; i++)
+		out[i] = (byte)((palette[i] * level) >> 16);
+}
+
+// Original palette_fadeWait: repaints the window and services the sound, with no delay of its
+// own, so the fade speed depended on the machine. One timer interval (55 ms) is waited here.
+void BlueIceEngine::paletteFadeWait() {
+	waitTimerTick();
+}
+
+// Original palette_fade: fades the palette from level 'from' to level 'to' (0 = black,
+// 0x10000 = the palette itself) in steps / 2 steps, then sets level 'to'.
+// The original only fades in full screen mode (always the case here), in a window it clears
+// the screen when fading out and sets the palette at once when fading in.
+void BlueIceEngine::paletteFade(int32 from, int32 to, int16 steps, const byte *palette) {
+	byte faded[256 * 3];
+
+	steps /= 2;
+	if (steps == 0)
+		steps = 1;
+	int32 delta = (to - from) / steps;
+
+	// The original draws straight into the window, the back buffer is shown before fading
+	_system->copyRectToScreen(_screen.getPixels(), _screen.pitch, 0, 0, kScreenWidth, kScreenHeight);
+
+	for (int16 i = 0; i < steps && !shouldQuit(); i++) {
+		paletteFadeStep(palette, faded, from);
+		screenSetPalette(faded, 256);
+		paletteFadeWait();
+		from += delta;
+	}
+	paletteFadeStep(palette, faded, to);
+	screenSetPalette(faded, 256);
+	paletteFadeWait();
+}
+
 // Original palette_setBlueTint: copies blue.pal into the UI colours 240..255.
 void BlueIceEngine::paletteSetBlueTint() {
 	memcpy(_fi1Palette + 240 * 3, _bluePal, sizeof(_bluePal));

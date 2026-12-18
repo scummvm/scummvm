@@ -159,7 +159,9 @@ void BlueIceEngine::mainLoop() {
 		_system->delayMillis(10);
 	}
 
-	// TODO: palette fade out, clear the screen
+	paletteFade(0x10000, 0, 25, _fi1Palette);
+	_screen.fillRect(Common::Rect(kScreenWidth, kScreenHeight), 0);
+	screenUpdateAll();
 	musicFadeOut();
 	soundStopAll();
 }

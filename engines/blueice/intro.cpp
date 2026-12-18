@@ -73,7 +73,7 @@ void BlueIceEngine::playIntro() {
 	bool skip = introWait();
 
 	if (!skip) {
-		// TODO: palette fade out (50 steps)
+		paletteFade(0x10000, 0, 50, _fi1Palette);
 		fi1LoadScreen("screens\\aom.fi1", 240, 0, 0, false, false);
 		screenSetPalette(_fi1Palette, 256);
 		screenUpdateAll();
@@ -87,7 +87,7 @@ void BlueIceEngine::playIntro() {
 		return;
 	}
 
-	// TODO: palette fade out (50 steps)
+	paletteFade(0x10000, 0, 50, _fi1Palette);
 	fi1LoadScreen("screens\\intro.fi1", 256, 0, 0, false, false);
 	screenSetPalette(_fi1Palette, 256);
 	screenUpdateAll();

@@ -139,6 +139,9 @@ public:
 	// Screen (original Screen.c)
 	void screenUpdateAll();
 	void screenSetPalette(const byte *palette, uint16 count);
+	void paletteFadeStep(const byte *palette, byte *out, int32 level);
+	void paletteFadeWait();
+	void paletteFade(int32 from, int32 to, int16 steps, const byte *palette);
 	void paletteSetBlueTint();
 	void fi1LoadScreen(const char *name, uint16 numColors, int16 x, int16 y, bool keepPalette, bool unused);
 	void screenUpdateRect(int16 x, int16 y, int16 w, int16 h);

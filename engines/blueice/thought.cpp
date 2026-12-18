@@ -63,8 +63,7 @@ void BlueIceEngine::actionThought(const Hotspot &hs) {
 	roomPlayFlic();
 	roomStateSelect();
 
-	// TODO: palette fade in (the palette is set at once here)
-	screenSetPalette(_fi1Palette, 256);
+	paletteFade(0, 0x10000, 5, _fi1Palette);
 	flushMouseClicks();
 
 	// TODO: menu_enableItem (in-game menu)

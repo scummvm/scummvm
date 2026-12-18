@@ -118,7 +118,8 @@ void BlueIceEngine::roomLoad() {
 		pos += READ_LE_UINT32(_icxData + pos + 4) + 8;
 	}
 
-	// TODO: palette fade out, room 28 code buffers
+	paletteFade(0x10000, 0, 5, _fi1Palette);
+	// TODO: room 28 code buffers
 
 	_loadedRoom = _room;
 	_curPointer = savedPointer;
@@ -138,8 +139,8 @@ void BlueIceEngine::roomDraw() {
 	roomTimersReset();
 	roomStateSelect();
 
-	// TODO: screen_saveCopy, tv_draw in room 28, palette fade in (the palette is set at once here)
-	screenSetPalette(_fi1Palette, 256);
+	// TODO: screen_saveCopy, tv_draw in room 28
+	paletteFade(0, 0x10000, 5, _fi1Palette);
 	_roomLoading = false;
 	flushMouseClicks();
 	screenUpdateAll();
