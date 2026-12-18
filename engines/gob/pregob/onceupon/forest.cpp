@@ -50,6 +50,7 @@
 #include "gob/pregob/onceupon/assets.h"
 #include "gob/pregob/onceupon/character_creation.h"
 #include "gob/pregob/onceupon/forest.h"
+#include "gob/pregob/onceupon/input.h"
 #include "gob/pregob/onceupon/onceupon.h"
 
 namespace Gob {
@@ -712,7 +713,8 @@ Section::Outcome Forest::step() {
 		}
 		activateEnemies();
 		_resume = kDamage;
-		if ((player.animation == 18 || player.animation == 19) && player.frame == 4 && (input.keys & 0x60002))
+		if ((player.animation == 18 || player.animation == 19) && player.frame == 4 &&
+				(input.keys & (kActionDown | kActionCrouchLeft | kActionCrouchRight)))
 			--player.frame;
 		if ((!returning() && player.lastDrawnArea.right > 331 && player.direction == 4) ||
 			(returning() && player.lastDrawnArea.right <= 10 && player.direction == 0)) {
