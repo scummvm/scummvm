@@ -27,6 +27,7 @@
 #include "common/array.h"
 #include "common/events.h"
 #include "common/fs.h"
+#include "common/macresman.h"
 #include "common/rect.h"
 #include "common/str-enc.h"
 #include "common/ustr.h"
@@ -113,7 +114,7 @@ private:
 	bool transitionFromLogoToTitle();
 	bool startNewGameFromTitle();
 	bool playNumberedMovie(int movieId, bool blankScreenMovie = false);
-	Common::SeekableReadStream *createMovieReadStream(int movieId) const;
+	Common::SeekableReadStream *createMovieReadStream(int movieId);
 	void stopActiveMovie();
 	void playUiSound();
 	void startMenuBackgroundMusic();
@@ -148,7 +149,7 @@ private:
 	void resetTransientRuntimeState();
 	bool loadScriptData();
 	Common::Error loadOriginalText();
-	bool loadByteFile(const char *fileName, Common::Array<byte> &data) const;
+	bool loadByteFile(const char *fileName, Common::Array<byte> &data);
 	void processGameStateDispatcher(bool runScriptBeforeDispatch);
 	bool dispatchGameStateControlCode(uint32 dispatcherControlCode);
 	bool dispatchMapMoveControls();
@@ -226,15 +227,15 @@ private:
 	void drawAnalogClockAndChip(int baseHourOffset, int gameClockTicks, bool present = true);
 	void renderClockAndChipToSurface(Graphics::Surface &surface, int baseHourOffset, int gameClockTicks);
 	Graphics::Surface *loadBitmap(const char *fileName);
-	Graphics::Surface *loadProgramBitmap(const char *fileName) const;
+	Graphics::Surface *loadProgramBitmap(const char *fileName);
 	const Graphics::Surface *getUiBitmap(const char *fileName);
 	Graphics::Surface *loadImageFromStream(Common::SeekableReadStream *stream, const char *fileName) const;
-	Graphics::Surface *loadDiscBitmap(const char *relativePath) const;
-	Graphics::Surface *loadDiscBitmapFromAnyDisc(const char *relativePath) const;
-	Common::SeekableReadStream *createProgramReadStream(const char *relativePath) const;
-	Common::SeekableReadStream *createDiscReadStream(int discNumber, const char *relativePath) const;
-	Common::SeekableReadStream *createActiveDiscReadStream(const char *relativePath) const;
-	Common::SeekableReadStream *createDiscImageReadStream(int discNumber, const char *relativePath, Common::String &resolvedPath, bool searchAllDiscs = false) const;
+	Graphics::Surface *loadDiscBitmap(const char *relativePath);
+	Graphics::Surface *loadDiscBitmapFromAnyDisc(const char *relativePath);
+	Common::SeekableReadStream *createProgramReadStream(const char *relativePath);
+	Common::SeekableReadStream *createDiscReadStream(int discNumber, const char *relativePath);
+	Common::SeekableReadStream *createActiveDiscReadStream(const char *relativePath);
+	Common::SeekableReadStream *createDiscImageReadStream(int discNumber, const char *relativePath, Common::String &resolvedPath, bool searchAllDiscs = false);
 	void blitScreenWithLineReveal(const Graphics::Surface &surface, bool presentFinalFrame = true);
 	void drawTitleButton(uint buttonIndex, bool pressed);
 	void handleLeftButtonDown(const Common::Point &mousePosition);
@@ -311,6 +312,7 @@ private:
 		Common::ScopedPtr<Graphics::Surface, Graphics::SurfaceDeleter> bitmap;
 	} _preparedComputerCard;
 	Audio::SoundHandle _uiSoundHandle;
+	Common::MacResManager _macApplication;
 	uint32 _gameState[0x100] = {};
 	uint32 _scriptValueStack[0x100] = {};
 	int _scriptStackDepth = 0;

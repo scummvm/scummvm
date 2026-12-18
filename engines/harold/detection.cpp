@@ -43,6 +43,15 @@ public:
 		_directoryGlobs = directoryGlobs;
 	}
 
+	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override {
+		DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);
+		if (game.gameId == "bcb") {
+			game.addExtraEntry("subtitles", "true");
+			game.addExtraEntry("speech_mute", "false");
+		}
+		return game;
+	}
+
 	const char *getName() const override {
 		return "harold";
 	}
@@ -65,7 +74,12 @@ private:
 
 const char *const HaroldMetaEngineDetection::directoryGlobs[] = {
 	"bcb",
+	"bcb2",
+	"movie",
 	"program",
+	"BLUE CHICAGO BLUES",
+	"data",
+	"pict",
 	nullptr};
 
 REGISTER_PLUGIN_STATIC(HAROLD_DETECTION, PLUGIN_TYPE_ENGINE_DETECTION, HaroldMetaEngineDetection);

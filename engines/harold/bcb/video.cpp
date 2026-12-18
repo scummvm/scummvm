@@ -20,6 +20,7 @@
  */
 
 #include "audio/audiostream.h"
+#include "audio/decoders/mac_snd.h"
 #include "audio/decoders/wave.h"
 #include "common/system.h"
 #include "common/textconsole.h"
@@ -211,15 +212,15 @@ bool BCBEngine::processPendingMovieRequest() {
 }
 
 void BCBEngine::playUiSound() {
-	Common::SeekableReadStream *stream = createProgramReadStream("se.wav");
-	if (!stream)
-		return;
-
-	Audio::SeekableAudioStream *wavStream = Audio::makeWAVStream(stream, DisposeAfterUse::YES);
-	if (!wavStream)
-		return;
-
-	_mixer->playStream(Audio::Mixer::kSFXSoundType, &_uiSoundHandle, wavStream, -1, Audio::Mixer::kMaxChannelVolume);
+	Audio::SeekableAudioStream *sound = nullptr;
+	if (Common::SeekableReadStream *wav = createProgramReadStream("se.wav"))
+		sound = Audio::makeWAVStream(wav, DisposeAfterUse::YES);
+	else if (_macApplication.hasResFork()) {
+		if (Common::SeekableReadStream *snd = _macApplication.getResource(MKTAG('s', 'n', 'd', ' '), 128))
+			sound = Audio::makeMacSndStream(snd, DisposeAfterUse::YES);
+	}
+	if (sound)
+		_mixer->playStream(Audio::Mixer::kSFXSoundType, &_uiSoundHandle, sound, -1, Audio::Mixer::kMaxChannelVolume);
 }
 
 void BCBEngine::startMenuBackgroundMusic() {

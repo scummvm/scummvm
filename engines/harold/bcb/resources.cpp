@@ -40,29 +40,36 @@ bool BCBEngine::initializeSearchPaths() {
 	_programFiles.addSubDirectoryMatching(gameDataDir, "program", 0, 1, false);
 	_programFiles.addSubDirectoryMatching(gameDataDir, "bcb/program", 0, 2, false);
 	_programFiles.addSubDirectoryMatching(gameDataDir, "pict", 0, 1, false);
+	_programFiles.addSubDirectoryMatching(gameDataDir, "BLUE CHICAGO BLUES/data", 0, 1, false);
 	_programFiles.addSubDirectoryMatching(gameDataDir, "BLUE CHICAGO BLUES/pict", 0, 1, false);
+	if (!_programFiles.hasFile("se.wav")) {
+		Common::SearchSet applications;
+		applications.addSubDirectoryMatching(gameDataDir, "BLUE CHICAGO BLUES", 0, 1, false);
+		_macApplication.open("BLUE CHICAGO BLUES", applications);
+	}
+
 	for (int i = 0; i < 5; ++i)
 		_discFiles[i].addSubDirectoryMatching(gameDataDir, Common::String::format("bcb%d", i + 1), 0, 8);
 
 	return _programFiles.hasFile("check.bin");
 }
 
-Common::SeekableReadStream *BCBEngine::createProgramReadStream(const char *relativePath) const {
-	return _programFiles.createReadStreamForMember(Common::Path(relativePath, '/'));
+Common::SeekableReadStream *BCBEngine::createProgramReadStream(const char *relativePath) {
+	return Common::MacResManager::openFileOrDataFork(Common::Path(relativePath, '/'), _programFiles);
 }
 
-Common::SeekableReadStream *BCBEngine::createDiscReadStream(int discNumber, const char *relativePath) const {
+Common::SeekableReadStream *BCBEngine::createDiscReadStream(int discNumber, const char *relativePath) {
 	if (discNumber < 1 || discNumber > 5)
 		return nullptr;
 
-	return _discFiles[discNumber - 1].createReadStreamForMember(Common::Path(relativePath, '/'));
+	return Common::MacResManager::openFileOrDataFork(Common::Path(relativePath, '/'), _discFiles[discNumber - 1]);
 }
 
-Common::SeekableReadStream *BCBEngine::createActiveDiscReadStream(const char *relativePath) const {
+Common::SeekableReadStream *BCBEngine::createActiveDiscReadStream(const char *relativePath) {
 	return createDiscReadStream(CLIP<int>(_activeMediaDiscNumber, 1, 5), relativePath);
 }
 
-Common::SeekableReadStream *BCBEngine::createDiscImageReadStream(int discNumber, const char *relativePath, Common::String &resolvedPath, bool searchAllDiscs) const {
+Common::SeekableReadStream *BCBEngine::createDiscImageReadStream(int discNumber, const char *relativePath, Common::String &resolvedPath, bool searchAllDiscs) {
 	resolvedPath = relativePath;
 	if (discNumber < 1 || discNumber > 5)
 		return nullptr;
@@ -130,7 +137,7 @@ Graphics::Surface *BCBEngine::loadImageFromStream(Common::SeekableReadStream *st
 	return source->convertTo(g_system->getScreenFormat(), decoder->getPalette().data(), decoder->getPalette().size());
 }
 
-Graphics::Surface *BCBEngine::loadProgramBitmap(const char *fileName) const {
+Graphics::Surface *BCBEngine::loadProgramBitmap(const char *fileName) {
 	if (Graphics::Surface *bitmap = loadImageFromStream(createProgramReadStream(fileName), fileName))
 		return bitmap;
 
@@ -196,7 +203,7 @@ Graphics::Surface *BCBEngine::loadBitmap(const char *fileName) {
 	return loadProgramBitmap(fileName);
 }
 
-Graphics::Surface *BCBEngine::loadDiscBitmap(const char *relativePath) const {
+Graphics::Surface *BCBEngine::loadDiscBitmap(const char *relativePath) {
 	Common::String resolvedPath;
 	Common::SeekableReadStream *stream = createDiscImageReadStream(CLIP<int>(_activeMediaDiscNumber, 1, 5), relativePath, resolvedPath);
 	Graphics::Surface *bitmap = loadImageFromStream(stream, resolvedPath.c_str());
@@ -205,13 +212,13 @@ Graphics::Surface *BCBEngine::loadDiscBitmap(const char *relativePath) const {
 	return bitmap;
 }
 
-Graphics::Surface *BCBEngine::loadDiscBitmapFromAnyDisc(const char *relativePath) const {
+Graphics::Surface *BCBEngine::loadDiscBitmapFromAnyDisc(const char *relativePath) {
 	Common::String resolvedPath;
 	Common::SeekableReadStream *stream = createDiscImageReadStream(CLIP<int>(_activeMediaDiscNumber, 1, 5), relativePath, resolvedPath, true);
 	return loadImageFromStream(stream, resolvedPath.c_str());
 }
 
-Common::SeekableReadStream *BCBEngine::createMovieReadStream(int movieId) const {
+Common::SeekableReadStream *BCBEngine::createMovieReadStream(int movieId) {
 	const Common::String movieName = Common::String::format("mov%04d.avi", movieId);
 	const Common::String moviePath = Common::String::format("movie/%s", movieName.c_str());
 	return createActiveDiscReadStream(moviePath.c_str());

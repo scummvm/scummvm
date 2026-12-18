@@ -45,13 +45,13 @@ bool BCBEngine::loadScriptData() {
 	if (!loadByteFile("l_tim.bin", _locationTimingData))
 		return false;
 
-	if (!loadByteFile("all.bin", _allBinData))
+	if (!loadByteFile("all.bin", _allBinData) && !loadByteFile("all.txt", _allBinData))
 		return false;
 
 	return true;
 }
 
-bool BCBEngine::loadByteFile(const char *fileName, Common::Array<byte> &data) const {
+bool BCBEngine::loadByteFile(const char *fileName, Common::Array<byte> &data) {
 	Common::ScopedPtr<Common::SeekableReadStream> stream(createProgramReadStream(fileName));
 	if (!stream)
 		return false;
