@@ -43,6 +43,44 @@ enum {
 	kKeyHome = 36
 };
 
+// the arrow of the window class: the DLL sets it again in every idle pass (IDC_ARROW)
+static void setArrowCursor() {
+	static const char *const rows[] = {
+		"B...........",
+		"BB..........",
+		"BWB.........",
+		"BWWB........",
+		"BWWWB.......",
+		"BWWWWB......",
+		"BWWWWWB.....",
+		"BWWWWWWB....",
+		"BWWWWWWWB...",
+		"BWWWWWWWWB..",
+		"BWWWWWWWWWB.",
+		"BWWWWWBBBBBB",
+		"BWWBWWB.....",
+		"BWB.BWWB....",
+		"BB..BWWB....",
+		"B....BWWB...",
+		".....BWWB...",
+		"......BB...."
+	};
+	const int width = 12;
+	const int height = ARRAYSIZE(rows);
+	const Graphics::PixelFormat format(4, 8, 8, 8, 8, 16, 8, 0, 24);
+	uint32 pixels[12 * 18];
+
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			const char c = rows[y][x];
+
+			pixels[y * width + x] = c == 'B' ? 0xFF000000 : (c == 'W' ? 0xFFFFFFFF : 0);
+		}
+	}
+
+	CursorMan.replaceCursor(pixels, width, height, 0, 0, 0, &format);
+}
+
 MiniGame::MiniGame(Game &game, MiniGameMemory &memory, int param) : _game(game), _memory(memory), _param(param) {
 	_volume = game.sfxVolume();
 	_period = frequency() / 100;
@@ -104,6 +142,7 @@ bool MiniGame::run() {
 	_state = kRunning;
 	init();
 	_game.setPalette(_palette);
+	setArrowCursor();
 
 	int passes = 0;
 

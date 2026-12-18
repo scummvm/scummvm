@@ -555,9 +555,30 @@ void selfTestNrMini(const Common::String &what) {
 		if (under > 10)
 			param = atoi(what.c_str() + under + 1);
 
+		// a scene is on the screen before the game, the bar and the picture come back after it
+		game->sceneGo(game->_scenes[game->_scenes.size() > 3 ? 3 : 0]._name, 0, 0);
+
+		for (int frame = 0; frame < 4; frame++) {
+			game->_now += 100;
+			game->idleStep();
+			game->present();
+		}
+
 		const bool won = game->startMiniGame(number, param);
 
 		debug("DT nrmini play %d won=%d", number, won ? 1 : 0);
+
+		// the scene goes on after the game: a few seconds of idle passes for the shots
+		const uint32 end = g_system->getMillis() + 8000;
+
+		while (g_system->getMillis() < end && !g_system->getEventManager()->shouldQuit()) {
+			game->pumpEvents();
+			game->_now += 100;
+			game->idleStep();
+			game->present();
+			g_system->updateScreen();
+			g_system->delayMillis(20);
+		}
 
 		return;
 	}
