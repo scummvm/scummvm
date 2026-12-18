@@ -26,6 +26,7 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/mdream/album.h"
 #include "ngi/adv/mdream/mdream.h"
+#include "ngi/adv/mdream/rules.h"
 
 namespace NGI {
 
@@ -210,15 +211,16 @@ void FilmStrip::shift(int dx, int dy, bool redraw, AlbumOverlay *overlay) {
 	}
 }
 
-// FilmStrip_scrollBy (4031A0)
+// FilmStrip_scrollBy (4031A0, 401640 of 2004): the build of 2004 moves the strip in smaller steps
 void FilmStrip::scrollBy(int steps, bool redraw, AlbumOverlay *overlay) {
-	int step = 17;
+	const int bigStep = rules2004() ? 5 : 17;
+	int step = bigStep;
 	int direction = -1;
 	int stepY = kFilmStepY;
 	int total = steps * kFilmStepY;
 
 	if (total < 0) {
-		step = -17;
+		step = -bigStep;
 		direction = 1;
 		stepY = -kFilmStepY;
 	}
@@ -247,14 +249,16 @@ void FilmStrip::scrollBy(int steps, bool redraw, AlbumOverlay *overlay) {
 	} while (total);
 }
 
-// FilmStrip_bounce (403300)
+// FilmStrip_bounce (403300, 401760 of 2004): the build of 2004 shakes the strip less
 void FilmStrip::bounce(int direction, bool redraw, AlbumOverlay *overlay) {
-	int big = 17;
-	int small = 9;
+	const int bigStep = rules2004() ? 5 : 17;
+	const int smallStep = rules2004() ? 2 : 9;
+	int big = bigStep;
+	int small = smallStep;
 
 	if (direction < 0) {
-		big = -17;
-		small = -9;
+		big = -bigStep;
+		small = -smallStep;
 	}
 
 	shift(0, big, redraw, overlay);
