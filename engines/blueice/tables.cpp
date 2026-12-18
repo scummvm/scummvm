@@ -1317,4 +1317,13 @@ const int16 kThoughtSpriteY[kThoughtCharCount][kThoughtSpriteMax] = {
 
 const int16 kThoughtVarFlags[kThoughtVarFlagCount] = { 5, 4, 7, 8, 6, 2, 3, 87, 10, 11, 98, 9 };
 
+const ScreenRect kMenuRects[kMenuButtonCount] = {
+	{ 100, 0, 200, 50 },
+	{ 220, 0, 420, 50 },
+	{ 440, 0, 540, 50 },
+	{ 0, 430, 200, 480 },
+	{ 220, 430, 420, 480 },
+	{ 440, 430, 640, 480 }
+};
+
 } // End of namespace BlueIce

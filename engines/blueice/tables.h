@@ -57,6 +57,11 @@ struct RoomTimer {
 	int16 var;
 };
 
+// Original struct ScreenRect: x0, y0, x1, y1, bounds included
+struct ScreenRect {
+	int16 x0, y0, x1, y1;
+};
+
 // Original struct Hotspot (36 bytes): the interaction table, scanned by the click handler
 struct Hotspot {
 	int16 pointer;  // pointer needed, 255 = any
@@ -102,6 +107,7 @@ static const int kRoomTimerCount = 112;
 static const int kHotspotCount = 636;
 static const int kPointerAnimCount = 23;
 static const int kPictureCount = 20;
+static const int kMenuButtonCount = 6;
 static const int kThoughtCharCount = 6;
 static const int kThoughtSpriteMax = 4;
 static const int kThoughtVarFlagCount = 12;
@@ -119,6 +125,8 @@ extern const int16 kRoomFlicX[32];
 extern const int16 kRoomFlicY[32];
 // Pictures of the display actions (Hotspot.setVarVal)
 extern const char *const kPictureNames[kPictureCount];
+// In-game menu buttons: hint, story, rules at the top, load, travel, save at the bottom
+extern const ScreenRect kMenuRects[kMenuButtonCount];
 // Thoughts (do_thought), per character (Hotspot.clearFlag): first #THOUGHTS entry, text shape,
 // number of sprites in text\thNN, and per sprite its chance (out of 32768 every timer tick) and position
 extern const int16 kThoughtFirstEntry[kThoughtCharCount];

@@ -82,6 +82,10 @@ static const int kRoomCount = 32;
 
 // Pointer shown while a room loads
 static const int16 kPointerWait = 42;
+static const int16 kPointerMenu = 41;
+
+// sprites\panel: the in-game menu sprites
+static const int kPanelCount = 54;
 
 // Movement of the sound effect pan
 enum PanMotion {
@@ -177,6 +181,14 @@ public:
 	void flushMouseClicks();
 	void actionThought(const Hotspot &hs);
 
+	// In-game menu (original WinMain)
+	void panelLoad();
+	bool menuPointerInArea() const;
+	void menuRun();
+	void menuButtonOff(int16 button);
+	void menuButtonOn(int16 button);
+	void storyButtonBlink();
+
 	// Thoughts (original do_thought)
 	void doThought(const Hotspot &hs);
 	void thoughtShowPage(int16 character, int16 page, int16 shape, int16 xOffset);
@@ -269,6 +281,15 @@ private:
 	int16 _curPointer;
 	// red.pal, 16 RGB entries: the UI colours of the 'wrong action' flash
 	byte _redPal[16 * 3];
+
+	// In-game menu
+	byte *_panelData;
+	const byte *_panel[kPanelCount];
+	int16 _menuHover;      // button under the pointer, -1 = none
+	int16 _loadSlot;       // save slot shown on the load button, 0..11
+	int16 _saveSlot;       // save slot shown on the save button, 0..11
+	int16 _storyBlink;     // room updates left before the story button is erased again
+	byte _storyRead[kRoomCount]; // the story page of the room was shown (not saved)
 	void paletteSetRedTint();
 
 	// _timerTicks: _tickStep (10) is added on each WM_TIMER

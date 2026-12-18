@@ -139,8 +139,10 @@ void BlueIceEngine::mainLoop() {
 			}
 		}
 
-		// TODO: pointer over the top bar (y <= 50, x 100..540) or the bottom of the screen
-		// (y >= 430) with no button down: in-game menu
+		// Pointer over the top bar or the bottom of the screen with no button down: in-game menu
+		// TODO: not in demo mode
+		if (!_waitingPress && !_mouseButtons && menuPointerInArea())
+			menuRun();
 
 		// TODO: demo mode blocks the click handler
 		if (_clickPending) {
@@ -196,7 +198,8 @@ void BlueIceEngine::roomUpdate() {
 		// TODO: roomAnims_select
 	}
 
-	// TODO: video (room 28)
+	// TODO: video (room 28), room animations, sparks
+	storyButtonBlink();
 	ambientUpdate();
 	// TODO: held pointer animation
 
