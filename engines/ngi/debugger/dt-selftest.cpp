@@ -98,6 +98,8 @@ void updateSelfTest() {
 		selfTestEngine2005();
 	if (what.hasPrefix("mdream"))
 		selfTestMdream(what);
+	if (what.hasPrefix("nr"))
+		selfTestNewrobinson(what);
 	if (what == "dispatch")
 		Mdream::selfTestDispatch();
 	if (what == "dispatch_a")

@@ -625,6 +625,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-lp.o \
 	debugger/dt-selftest-mdream.o \
+	debugger/dt-selftest-newrobinson.o \
 	debugger/dt-selftest.o \
 	debugger/dt-sounds-data.o \
 	debugger/dt-sounds.o

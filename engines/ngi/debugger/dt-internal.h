@@ -168,6 +168,10 @@ void selfTestEngine2005();
  * dttest=mdream or one tool: mdream_archives, _graphics, _animations, _sounds, _scenedesign */
 void selfTestMdream(const Common::String &tool);
 
+/** dt-selftest-newrobinson.cpp: the loaders and the Ngi32 contexts of New Robinson:
+ * dttest=nrload, nrngi32 */
+void selfTestNewrobinson(const Common::String &tool);
+
 } // namespace DT
 } // namespace NGI
 
