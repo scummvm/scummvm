@@ -33,19 +33,19 @@
 		//! Assignment from values
 		inline_	HPoint&		Set(float _x, float _y, float _z, float _w )	{ x  = _x;		y  = _y;	z  = _z;	w  = _w;		return *this;	}
 		//! Assignment from array
-		inline_	HPoint&		Set(const float f[4])							{ x  = f[_X];	y  = f[_Y];	z  = f[_Z];	w  = f[_W];		return *this;	}
+		inline_	HPoint&		Set(const float f[4])							{ x  = f[AXIS_X];	y  = f[AXIS_Y];	z  = f[AXIS_Z];	w  = f[AXIS_W];		return *this;	}
 		//! Assignment from another h-point
 		inline_	HPoint&		Set(const HPoint& src)							{ x  = src.x;	y  = src.y;	z  = src.z;	w = src.w;		return *this;	}
 
 		//! Add a vector
 		inline_	HPoint&		Add(float _x, float _y, float _z, float _w )	{ x += _x;		y += _y;	z += _z;	w += _w;		return *this;	}
 		//! Add a vector
-		inline_	HPoint&		Add(const float f[4])							{ x += f[_X];	y += f[_Y];	z += f[_Z];	w += f[_W];		return *this;	}
+		inline_	HPoint&		Add(const float f[4])							{ x += f[AXIS_X];	y += f[AXIS_Y];	z += f[AXIS_Z];	w += f[AXIS_W];		return *this;	}
 
 		//! Subtract a vector
 		inline_	HPoint&		Sub(float _x, float _y, float _z, float _w )	{ x -= _x;		y -= _y;	z -= _z;	w -= _w;		return *this;	}
 		//! Subtract a vector
-		inline_	HPoint&		Sub(const float f[4])							{ x -= f[_X];	y -= f[_Y];	z -= f[_Z];	w -= f[_W];		return *this;	}
+		inline_	HPoint&		Sub(const float f[4])							{ x -= f[AXIS_X];	y -= f[AXIS_Y];	z -= f[AXIS_Z];	w -= f[AXIS_W];		return *this;	}
 		
 		//! Multiplies by a scalar
 		inline_	HPoint&		Mul(float s)									{ x *= s;		y *= s;		z *= s;		w *= s;			return *this;	}

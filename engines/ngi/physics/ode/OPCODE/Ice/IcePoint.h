@@ -34,7 +34,7 @@
 		//! Constructor from floats
 		inline_					Point(float _x, float _y, float _z) : x(_x), y(_y), z(_z)	{}
 		//! Constructor from array
-		inline_					Point(const float f[3]) : x(f[_X]), y(f[_Y]), z(f[_Z])		{}
+		inline_					Point(const float f[3]) : x(f[AXIS_X]), y(f[AXIS_Y]), z(f[AXIS_Z])		{}
 		//! Copy constructor
 		inline_					Point(const Point& p) : x(p.x), y(p.y), z(p.z)				{}
 		//! Copy assignment
@@ -56,7 +56,7 @@
 		//! Assignment from values
 		inline_	Point&			Set(float _x, float _y, float _z)		{ x  = _x;		y  = _y;	z  = _z;			return *this;	}
 		//! Assignment from array
-		inline_	Point&			Set(const float f[3])					{ x  = f[_X];	y  = f[_Y];	z  = f[_Z];			return *this;	}
+		inline_	Point&			Set(const float f[3])					{ x  = f[AXIS_X];	y  = f[AXIS_Y];	z  = f[AXIS_Z];			return *this;	}
 		//! Assignment from another point
 		inline_	Point&			Set(const Point& src)					{ x  = src.x;	y  = src.y;	z  = src.z;			return *this;	}
 
@@ -65,7 +65,7 @@
 		//! Adds a vector
 		inline_	Point&			Add(float _x, float _y, float _z)		{ x += _x;		y += _y;	z += _z;			return *this;	}
 		//! Adds a vector
-		inline_	Point&			Add(const float f[3])					{ x += f[_X];	y += f[_Y];	z += f[_Z];			return *this;	}
+		inline_	Point&			Add(const float f[3])					{ x += f[AXIS_X];	y += f[AXIS_Y];	z += f[AXIS_Z];			return *this;	}
 		//! Adds vectors
 		inline_	Point&			Add(const Point& p, const Point& q)		{ x = p.x+q.x;	y = p.y+q.y;	z = p.z+q.z;	return *this;	}
 
@@ -74,7 +74,7 @@
 		//! Subtracts a vector
 		inline_	Point&			Sub(float _x, float _y, float _z)		{ x -= _x;		y -= _y;	z -= _z;			return *this;	}
 		//! Subtracts a vector
-		inline_	Point&			Sub(const float f[3])					{ x -= f[_X];	y -= f[_Y];	z -= f[_Z];			return *this;	}
+		inline_	Point&			Sub(const float f[3])					{ x -= f[AXIS_X];	y -= f[AXIS_Y];	z -= f[AXIS_Z];			return *this;	}
 		//! Subtracts vectors
 		inline_	Point&			Sub(const Point& p, const Point& q)		{ x = p.x-q.x;	y = p.y-q.y;	z = p.z-q.z;	return *this;	}
 
@@ -344,9 +344,9 @@
 		inline_	PointComponent	LargestAxis()						const
 								{
 									const float* Vals = &x;
-									PointComponent m = _X;
-									if(Vals[_Y] > Vals[m]) m = _Y;
-									if(Vals[_Z] > Vals[m]) m = _Z;
+									PointComponent m = AXIS_X;
+									if(Vals[AXIS_Y] > Vals[m]) m = AXIS_Y;
+									if(Vals[AXIS_Z] > Vals[m]) m = AXIS_Z;
 									return m;
 								}
 
@@ -354,9 +354,9 @@
 		inline_	PointComponent	ClosestAxis()						const
 								{
 									const float* Vals = &x;
-									PointComponent m = _X;
-									if(AIR(Vals[_Y]) > AIR(Vals[m])) m = _Y;
-									if(AIR(Vals[_Z]) > AIR(Vals[m])) m = _Z;
+									PointComponent m = AXIS_X;
+									if(AIR(Vals[AXIS_Y]) > AIR(Vals[m])) m = AXIS_Y;
+									if(AIR(Vals[AXIS_Z]) > AIR(Vals[m])) m = AXIS_Z;
 									return m;
 								}
 
@@ -364,9 +364,9 @@
 		inline_	PointComponent	SmallestAxis()						const
 								{
 									const float* Vals = &x;
-									PointComponent m = _X;
-									if(Vals[_Y] < Vals[m]) m = _Y;
-									if(Vals[_Z] < Vals[m]) m = _Z;
+									PointComponent m = AXIS_X;
+									if(Vals[AXIS_Y] < Vals[m]) m = AXIS_Y;
+									if(Vals[AXIS_Z] < Vals[m]) m = AXIS_Z;
 									return m;
 								}
 

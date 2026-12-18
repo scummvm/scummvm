@@ -258,7 +258,7 @@ static void swapProblem (ATYPE A, dReal *x, dReal *b, dReal *w, dReal *lo,
 
 #ifdef DEBUG_LCP
 
-static void checkFactorization (ATYPE A, dReal *_L, dReal *_d,
+static void checkFactorization (ATYPE A, dReal *_Lfact, dReal *_d,
 				int nC, int *C, int nskip)
 {
   int i,j;
@@ -275,7 +275,7 @@ static void checkFactorization (ATYPE A, dReal *_L, dReal *_d,
   // debugN ("A2=\n"); A2.print(); debugN ("\n");
 
   // compute A3 = L*D*L'
-  dMatrix L (nC,nC,_L,nskip,1);
+  dMatrix L (nC,nC,_Lfact,nskip,1);
   dMatrix D (nC,nC);
   for (i=0; i<nC; i++) D(i,i) = 1/_d[i];
   L.clearUpperTriangle();
@@ -337,9 +337,9 @@ struct dLCP {
   int last_i_for_solve1;		// last i value given to solve1
 
   dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
-	dReal *_lo, dReal *_hi, dReal *_L, dReal *_d,
+	dReal *_lo, dReal *_hi, dReal *_Lfact, dReal *_d,
 	dReal *_Dell, dReal *_ell, dReal *_tmp,
-	int *_state, int *_findex, int *_p, int *_C, dReal **Arows);
+	int *_state, int *_findex, int *_p, int *_Cset, dReal **Arows);
   // the constructor is given an initial problem description (A,x,b,w) and
   // space for other working data (which the caller may allocate on the stack).
   // some of this data is specific to the fast dLCP implementation.
@@ -400,9 +400,9 @@ struct dLCP {
 
 
 dLCP::dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
-	    dReal *_lo, dReal *_hi, dReal *_L, dReal *_d,
+	    dReal *_lo, dReal *_hi, dReal *_Lfact, dReal *_d,
 	    dReal *_Dell, dReal *_ell, dReal *_tmp,
-	    int *_state, int *_findex, int *_p, int *_C, dReal **Arows)
+	    int *_state, int *_findex, int *_p, int *_Cset, dReal **Arows)
 {
   dUASSERT (_findex==0,"slow dLCP object does not support findex array");
 
@@ -442,10 +442,10 @@ dLCP::dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
 
   // if nub>0, put all indexes 0..nub-1 into C and solve for x
   if (nub > 0) {
-    for (i=0; i<nub; i++) memcpy (_L+i*nskip,AROW(i),(i+1)*sizeof(dReal));
-    dFactorLDLT (_L,_d,nub,nskip);
+    for (i=0; i<nub; i++) memcpy (_Lfact+i*nskip,AROW(i),(i+1)*sizeof(dReal));
+    dFactorLDLT (_Lfact,_d,nub,nskip);
     memcpy (x,b,nub*sizeof(dReal));
-    dSolveLDLT (_L,_d,x,nub,nskip);
+    dSolveLDLT (_Lfact,_d,x,nub,nskip);
     dSetZero (_w,nub);
     for (i=0; i<nub; i++) C[i] = 1;
   }
@@ -685,9 +685,9 @@ struct dLCP {
   int nC,nN;				// size of each index set
 
   dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
-	dReal *_lo, dReal *_hi, dReal *_L, dReal *_d,
+	dReal *_lo, dReal *_hi, dReal *_Lfact, dReal *_d,
 	dReal *_Dell, dReal *_ell, dReal *_tmp,
-	int *_state, int *_findex, int *_p, int *_C, dReal **Arows);
+	int *_state, int *_findex, int *_p, int *_Cset, dReal **Arows);
   int getNub() { return nub; }
   void transfer_i_to_C (int i);
   void transfer_i_to_N (int i)
@@ -713,9 +713,9 @@ struct dLCP {
 
 
 dLCP::dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
-	    dReal *_lo, dReal *_hi, dReal *_L, dReal *_d,
+	    dReal *_lo, dReal *_hi, dReal *_Lfact, dReal *_d,
 	    dReal *_Dell, dReal *_ell, dReal *_tmp,
-	    int *_state, int *_findex, int *_p, int *_C, dReal **Arows)
+	    int *_state, int *_findex, int *_p, int *_Cset, dReal **Arows)
 {
   n = _n;
   nub = _nub;
@@ -726,7 +726,7 @@ dLCP::dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
   w = _w;
   lo = _lo;
   hi = _hi;
-  L = _L;
+  L = _Lfact;
   d = _d;
   Dell = _Dell;
   ell = _ell;
@@ -734,7 +734,7 @@ dLCP::dLCP (int _n, int _nub, dReal *_Adata, dReal *_x, dReal *_b, dReal *_w,
   state = _state;
   findex = _findex;
   p = _p;
-  C = _C;
+  C = _Cset;
   nskip = dPAD(n);
   dSetZero (x,n);
 
