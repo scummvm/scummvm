@@ -96,21 +96,18 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// New Robinson Czech version. Script driven, no .gam file
 	// 1999/09. Nikita
-	NGI_GAME2("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
-			  "Roby.exe", "5d1149598a1c8f2970738597acd1a45a", 526336,
-			  Common::CS_CZE, 199909, kLineClassic),
+	NGI_WIN2("newrobinson", nullptr, "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
+			  "Roby.exe", "5d1149598a1c8f2970738597acd1a45a", 526336, Common::CS_CZE, ADGF_UNSTABLE, GID_NEWROBINSON, 199909, kLineClassic),
 
 	// Новый Робинзон
 	// 1999/11. Nikita
-	NGI_GAME2("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
-			  "Roby.exe", "cd1cc1c0a5cadb6ed7acb33572bfbd1a", 525312,
-			  Common::RU_RUS, 199911, kLineClassic),
+	NGI_WIN2("newrobinson", nullptr, "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
+			  "Roby.exe", "cd1cc1c0a5cadb6ed7acb33572bfbd1a", 525312, Common::RU_RUS, ADGF_UNSTABLE, GID_NEWROBINSON, 199911, kLineClassic),
 
 	// New Robinson Italian version, "L'Isola di Robinson"
 	// 2000/07. Nikita
-	NGI_GAME2("newrobinson", "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
-			  "Roby.exe", "7526167d04a22d28170fcbcbbb0111a6", 526336,
-			  Common::IT_ITA, 200007, kLineClassic),
+	NGI_WIN2("newrobinson", nullptr, "MAP.DAT", "6e733283de3e04756432567f1d0620d1", 276685,
+			  "Roby.exe", "7526167d04a22d28170fcbcbbb0111a6", 526336, Common::IT_ITA, ADGF_UNSTABLE, GID_NEWROBINSON, 200007, kLineClassic),
 
 	// Новый Бармалей
 	// 2000/08. Nikita

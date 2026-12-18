@@ -36,7 +36,8 @@ enum NGIGameId {
 	GID_LOSTPILOTS,
 	GID_DOBRYNYA,
 	GID_LUNTIK,
-	GID_VLADIMIR
+	GID_VLADIMIR,
+	GID_NEWROBINSON
 };
 
 /** Engine lines released in parallel: the YYYYMM version only orders builds within one. */
