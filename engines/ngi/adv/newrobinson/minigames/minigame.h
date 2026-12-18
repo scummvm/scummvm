@@ -146,6 +146,8 @@ class MiniGameProbe {
 public:
 	virtual ~MiniGameProbe() {}
 	virtual void pass(MiniGame &game, int count) = 0;
+	/** The wait for the end of a movie that the player would leave with a key */
+	virtual bool skipMovie() { return false; }
 };
 
 /** A game of MiniGame.dll: the eight handlers of the table at 1002A398 and what all games share */

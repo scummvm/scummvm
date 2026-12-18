@@ -902,7 +902,7 @@ void Game::runStatement(const Common::String &keywordIn, const Common::String &a
 		CursorMan.showMouse(false);
 		argsSection(args, 0, section, 100);
 		argsGet(section, 0, first, 500);
-		warning("STUB/untested: ShowNav %s.avi: the movie is not played", first.c_str());
+		showNavMovie(first);
 		scene().clearAndPresent(*this);
 		_barRedrawFlag = 1;
 

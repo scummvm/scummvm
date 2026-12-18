@@ -291,6 +291,7 @@ MODULE_OBJS = \
 	adv/newrobinson/logo.o \
 	adv/newrobinson/menu.o \
 	adv/newrobinson/module.o \
+	adv/newrobinson/navmovie.o \
 	adv/newrobinson/objects.o \
 	adv/newrobinson/pathfind.o \
 	adv/newrobinson/reader.o \

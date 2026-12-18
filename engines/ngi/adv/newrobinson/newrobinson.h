@@ -617,6 +617,8 @@ public:
 	void runOptionsMenu();
 	/** StartGame (419FF0): MiniGame (number, ..., param, volume); true when the game is won */
 	bool startMiniGame(int number, int param);
+	/** avi_play (40AB70) */
+	void showNavMovie(const Common::String &name);
 
 	/** Game_save (41FBA0), Game_load (420600): the state as the original writes it */
 	void saveState(Common::WriteStream &out);

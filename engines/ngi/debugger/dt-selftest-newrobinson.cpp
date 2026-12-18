@@ -392,6 +392,10 @@ public:
 	void pass(Newrobinson::MiniGame &game, int count) override {
 		game._state = Newrobinson::MiniGame::kCancelled;
 	}
+
+	bool skipMovie() override {
+		return true;
+	}
 };
 
 void selfTestNrScripts() {
