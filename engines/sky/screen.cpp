@@ -420,7 +420,12 @@ void Screen::showScreen(uint16 fileNum, bool fullscreen) {
 }
 
 void Screen::showScreen(uint8 *pScreen, bool fullscreen) {
-	renderFinalFrame();
+	if (SkyEngine::isIbass()) {
+		renderFinalFrame();
+		return;
+	}
+	_system->copyRectToScreen(pScreen, GAME_SCREEN_WIDTH, 0, 0, GAME_SCREEN_WIDTH, fullscreen ? FULL_SCREEN_HEIGHT : GAME_SCREEN_HEIGHT);
+	_system->updateScreen();
 }
 
 //convert 3 byte 0..63 rgb to 3 byte 0..255 rgb
