@@ -3,6 +3,7 @@ MODULE := engines/blueice
 MODULE_OBJS = \
 	blueice.o \
 	metaengine.o \
+	mouse.o \
 	screen.o
 
 # This module can be built as a plugin

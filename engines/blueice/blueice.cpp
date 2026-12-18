@@ -29,6 +29,7 @@
 #include "engines/advancedDetector.h"
 #include "engines/util.h"
 
+#include "graphics/cursorman.h"
 #include "graphics/pixelformat.h"
 
 #include "blueice/blueice.h"
@@ -38,7 +39,8 @@ namespace BlueIce {
 
 BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		Engine(syst), _gameDescription(gameDesc), _langDir("eng"), _inIntro(true),
-		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0) {
+		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0),
+		_ptrsImg(nullptr), _curPointer(kPointerInfo) {
 
 	memset(_fi1Palette, 0, sizeof(_fi1Palette));
 	memset(_bluePal, 0, sizeof(_bluePal));
@@ -65,6 +67,7 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 
 BlueIceEngine::~BlueIceEngine() {
 	_screen.free();
+	delete[] _ptrsImg;
 }
 
 Common::Language BlueIceEngine::getLanguage() const {
@@ -138,6 +141,15 @@ Common::Error BlueIceEngine::run() {
 	bluePal->read(_bluePal, sizeof(_bluePal));
 	delete bluePal;
 
+	// Original WinMain: ptrs.img is read whole once at startup
+	Common::SeekableReadStream *ptrs = openEither("ptrs.img");
+	if (!ptrs)
+		error("internal: can't open ptrs.img");
+	_ptrsImg = new byte[kPointerCount * kPointerSize * kPointerSize];
+	memset(_ptrsImg, 0, kPointerCount * kPointerSize * kPointerSize);
+	ptrs->read(_ptrsImg, MIN<int64>(ptrs->size(), kPointerCount * kPointerSize * kPointerSize));
+	delete ptrs;
+
 	// Original screen_init: 640x480 8-bit back buffer
 	_screen.create(kScreenWidth, kScreenHeight, Graphics::PixelFormat::createFormatCLUT8());
 
@@ -148,6 +160,9 @@ Common::Error BlueIceEngine::run() {
 	fi1LoadScreen("screens\\scr00.fi1", 240, 0, 0, false, false);
 	screenUpdateAll();
 	screenSetPalette(_fi1Palette, 256);
+	// TODO: temporary test, the held pointer as mouse cursor
+	ptrSelectCurrent();
+	CursorMan.showMouse(true);
 
 	while (!shouldQuit()) {
 		handleEvents();

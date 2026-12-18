@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/endian.h"
+#include "common/rect.h"
 #include "common/stream.h"
 #include "common/system.h"
 
@@ -218,6 +220,89 @@ void BlueIceEngine::fi1LoadScreen(const char *name, uint16 numColors, int16 x, i
 	delete[] suffix;
 	delete[] prefix;
 	delete file;
+}
+
+// Original screen_updateRect: invalidates one rectangle of the window and repaints it.
+void BlueIceEngine::screenUpdateRect(int16 x, int16 y, int16 w, int16 h) {
+	Common::Rect r(x, y, x + w, y + h);
+	r.clip(Common::Rect(kScreenWidth, kScreenHeight));
+	if (r.isEmpty())
+		return;
+
+	_system->copyRectToScreen(_screen.getBasePtr(r.left, r.top), _screen.pitch, r.left, r.top, r.width(), r.height());
+	_system->updateScreen();
+}
+
+// Original blitRect: rectangle (x0, y0) - (x1, y1) of the screen, clipped at the right and bottom
+// screen edges. Mode 0 saves the screen into buf, mode 1 draws buf with colour 0 transparent,
+// mode 2 copies buf back opaque, other modes do nothing.
+// The original uses the clipped width as the pitch of buf, which skews sprites cut by the right
+// edge. srcPitch is the real width of buf here.
+void BlueIceEngine::blitRect(int16 x0, int16 y0, int16 x1, int16 y1, int16 srcPitch, byte *buf, int mode) {
+	int16 h = MIN<int16>(y1, kScreenHeight) - y0;
+	int16 w = MIN<int16>(x1, kScreenWidth) - x0;
+	// Negative positions are not checked by the original
+	if (w <= 0 || h <= 0 || x0 < 0 || y0 < 0)
+		return;
+
+	for (int16 row = 0; row < h; row++) {
+		byte *scr = (byte *)_screen.getBasePtr(x0, y0 + row);
+		byte *src = buf + row * srcPitch;
+		switch (mode) {
+		case 0:
+			memcpy(src, scr, w);
+			break;
+		case 1:
+			for (int16 col = 0; col < w; col++) {
+				if (src[col])
+					scr[col] = src[col];
+			}
+			break;
+		case 2:
+			memcpy(scr, src, w);
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+// Original sprite_drawSaveBg: saves the background into saveBuf (if any), then draws the sprite
+// with colour 0 transparent.
+void BlueIceEngine::spriteDrawSaveBg(const byte *sprite, int16 x, int16 y, int16 w, int16 h, byte *saveBuf) {
+	if (saveBuf)
+		blitRect(x, y, x + w, y + h, w, saveBuf, 0);
+	blitRect(x, y, x + w, y + h, w, const_cast<byte *>(sprite), 1);
+}
+
+// Original img_draw: an IMG is u16 width, u16 height, u16 0, then width * height pixels.
+void BlueIceEngine::imgDraw(const byte *img, int16 x, int16 y, bool update) {
+	int16 w = READ_LE_INT16(img);
+	int16 h = READ_LE_INT16(img + 2);
+	spriteDrawSaveBg(img + 6, x, y, w, h, nullptr);
+	if (update)
+		screenUpdateRect(x, y, w, h);
+}
+
+// Original img_loadDraw: reads an IMG file (open_either) and draws it.
+void BlueIceEngine::imgLoadDraw(const char *name, int16 x, int16 y, bool update) {
+	Common::SeekableReadStream *file = openEither(name);
+	if (!file)
+		error("Can't open file %s", name);
+
+	int16 w = file->readSint16LE();
+	int16 h = file->readSint16LE();
+	file->readSint16LE(); // always 0
+
+	byte *pixels = new byte[w * h];
+	file->read(pixels, w * h);
+	delete file;
+
+	spriteDrawSaveBg(pixels, x, y, w, h, nullptr);
+	if (update)
+		screenUpdateRect(x, y, w, h);
+
+	delete[] pixels;
 }
 
 } // End of namespace BlueIce

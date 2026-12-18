@@ -41,6 +41,11 @@ namespace BlueIce {
 static const int kScreenWidth = 640;
 static const int kScreenHeight = 480;
 
+// Pointers are 32x32 frames in ptrs.img (original g_curPointer, see enum Pointer in the IDB)
+static const int kPointerSize = 32;
+static const int kPointerCount = 108;
+static const int16 kPointerInfo = 99;
+
 class BlueIceEngine : public Engine {
 public:
 	BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc);
@@ -61,6 +66,14 @@ public:
 	void screenSetPalette(const byte *palette, uint16 count);
 	void paletteSetBlueTint();
 	void fi1LoadScreen(const char *name, uint16 numColors, int16 x, int16 y, bool keepPalette, bool unused);
+	void screenUpdateRect(int16 x, int16 y, int16 w, int16 h);
+	void blitRect(int16 x0, int16 y0, int16 x1, int16 y1, int16 srcPitch, byte *buf, int mode);
+	void spriteDrawSaveBg(const byte *sprite, int16 x, int16 y, int16 w, int16 h, byte *saveBuf);
+	void imgDraw(const byte *img, int16 x, int16 y, bool update);
+	void imgLoadDraw(const char *name, int16 x, int16 y, bool update);
+
+	// Pointer (original MOUSE.C / ptr_*)
+	void ptrSelectCurrent();
 
 private:
 	const ADGameDescription *_gameDescription;
@@ -85,6 +98,11 @@ private:
 	int16 _fi1X;
 	int16 _fi1Y;
 	void fi1PutPixel(byte color);
+
+	// ptrs.img: kPointerCount raw 32x32 frames, no header (original g_ptrsImg)
+	byte *_ptrsImg;
+	// Pointer held by the player = frame in ptrs.img (original g_curPointer, starts as the info pointer)
+	int16 _curPointer;
 
 	void handleEvents();
 };
