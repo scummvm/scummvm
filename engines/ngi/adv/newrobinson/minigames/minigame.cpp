@@ -589,6 +589,10 @@ bool Game::startMiniGame(int number, int param) {
 		game = createHouse(*this, *_miniMemory, param);
 		break;
 
+	case 3:
+		game = createBalloon(*this, *_miniMemory, param);
+		break;
+
 	case 4:
 		game = createPipe(*this, *_miniMemory, param);
 		break;

@@ -28,6 +28,7 @@
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/newrobinson/module.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
+#include "ngi/adv/newrobinson/minigames/balloon.h"
 #include "ngi/adv/newrobinson/minigames/crypt.h"
 #include "ngi/adv/newrobinson/minigames/house.h"
 #include "ngi/adv/newrobinson/minigames/map.h"
@@ -529,6 +530,63 @@ void testPipe(Game &game, bool solve) {
 	play(game, mini.get(), probe, solve ? "pipe_solve" : "pipe_play");
 }
 
+// ---- the balloon: the burner keys, the way over the landing place and the landing ----
+
+class BalloonProbe : public ScriptProbe {
+public:
+	explicit BalloonProbe(bool land) : _land(land) {}
+
+	void build(MiniGame &mini) override {
+		if (!_land) {
+			// the burner up and down with the keys and the buttons of the bar, then the exit button
+			wait(3000);
+			key(Common::KEYCODE_UP, 1500);
+			key(Common::KEYCODE_UP, 1500);
+			click(449, 436, 1500);
+			key(Common::KEYCODE_DOWN, 3000);
+			click(524, 436, 3000);
+			click(599, 436, 100);
+		}
+	}
+
+	bool refill(MiniGame &mini) override {
+		Newrobinson::Balloon &balloon = static_cast<Newrobinson::Balloon &>(mini);
+
+		if (!_land)
+			return false;
+
+		// the balloon is put over the landing place and goes down
+		if (balloon._phase == Newrobinson::Balloon::kPhaseTakeOff) {
+			wait(200);
+
+			return true;
+		}
+
+		if (balloon._phase == Newrobinson::Balloon::kPhaseLanding)
+			return false;
+
+		balloon._craft._x = balloon._landing._x;
+		balloon._craft._y = balloon._landing._y;
+
+		if (balloon._throttle > -2)
+			key(Common::KEYCODE_DOWN, 200);
+		else
+			wait(200);
+
+		return true;
+	}
+
+private:
+	bool _land;
+};
+
+void testBalloon(Game &game, bool land) {
+	Common::ScopedPtr<MiniGame> mini(Newrobinson::createBalloon(game, *game._miniMemory, 0));
+	BalloonProbe probe(land);
+
+	play(game, mini.get(), probe, land ? "balloon_land" : "balloon_play");
+}
+
 } // End of anonymous namespace
 
 // dttest=nrmini: every mini game boots from a new game and plays with scripted mouse input
@@ -586,6 +644,11 @@ void selfTestNrMini(const Common::String &what) {
 	const bool all = what == "nrmini";
 	const int find6 = game->intVarFind("Find6");
 	const int letters = find6 >= 0 ? game->_intVars[find6]._value : 30;
+
+	if (all || what == "nrmini_balloon") {
+		testBalloon(*game, false);
+		testBalloon(*game, true);
+	}
 
 	if (all || what == "nrmini_pipe") {
 		testPipe(*game, false);
