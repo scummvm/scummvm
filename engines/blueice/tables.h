@@ -29,7 +29,7 @@ namespace BlueIce {
 static const byte kNone = 0xFF;
 
 // Original struct FlagCombo (7 bytes): when all required flags are set and the result is not,
-// the result is set and 'clear' is reset (flags_applyCombos)
+// the result is set and 'clear' is reset
 struct FlagCombo {
 	byte result; // kNone: only 'clear' happens
 	byte req[5]; // req[2..4] kNone = unused
@@ -37,7 +37,7 @@ struct FlagCombo {
 };
 
 // Original struct RoomSprite (10 bytes): static sprite of a room, drawn when its flag / var
-// condition holds (roomState_select / roomState_onFlag)
+// condition holds
 struct RoomSpriteDef {
 	byte room;
 	byte reqFlag; // kNone: no flag condition
@@ -57,13 +57,59 @@ struct RoomTimer {
 	int16 var;
 };
 
+// Original struct Hotspot (36 bytes): the interaction table, scanned by the click handler
+struct Hotspot {
+	int16 pointer;  // pointer needed, 255 = any
+	int16 room;
+	int16 x0, y0, x1, y1;         // the press must be in this rect
+	int16 dragX0, dragY0, dragX1, dragY1; // -1: the release must be in the main rect, else in this one
+	int16 action;   // HotspotAction
+	byte reqFlag;   // kNone, else _flags[reqFlag] must be 1
+	byte reqVar;    // kNone, else _vars[reqVar] must equal reqVarVal
+	byte reqVarVal;
+	byte doneFlag;  // must be 0 (unless repeatable), set when the action runs
+	byte clearFlag; // flag reset (HA_BOOK: var holding the page)
+	byte setVar;    // _vars[setVar] = setVarVal; 0xFE: map marker (text index for display actions)
+	byte setVarVal; // (picture index for display actions)
+	byte giveItem;  // pointer given (HA_GOTO_ROOM: target room, HA_CODE_PUZZLE: code number)
+	byte takeItem;  // < 100: item removed, >= 100: held item consumed with pointer anim (takeItem - 100)
+	byte sfx;       // room sfx number, 1-based (0 = none)
+	byte repeatable;
+	byte sfxPan;    // start pan 0..127
+	byte panMotion;
+	byte panSpeed;
+};
+
+enum HotspotAction {
+	kActionGotoRoom = 0,
+	kActionUse = 1,
+	kActionDefaultSfx = 2,
+	kActionRoomText = 3,
+	kActionTvSwap = 4,
+	kActionThought = 5,
+	kActionShowPicture = 6,
+	kActionBook = 7,
+	kActionUseMarkRoom = 8,
+	kActionCodePuzzle = 9,
+	kActionPointerInfo = 10,
+	kActionPictureMarks = 11,
+	kActionPictureGive = 12
+};
+
 static const int kFlagComboCount = 31;
 static const int kRoomSpriteDefCount = 401;
 static const int kRoomTimerCount = 112;
+static const int kHotspotCount = 636;
+static const int kPointerAnimCount = 23;
 
 extern const FlagCombo kFlagCombos[kFlagComboCount];
 extern const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount];
 extern const RoomTimer kRoomTimers[kRoomTimerCount];
+extern const Hotspot kHotspots[kHotspotCount];
+// Pointer animations (frames of ptrs.img, 0 = end): consumed item (Hotspot.takeItem - 100) or held item
+extern const int16 kPointerAnims[kPointerAnimCount][10];
+// Main loop: the room update (timers, anims, effects) runs every kRoomFrameDelay[room] / 2 timer ticks
+extern const byte kRoomFrameDelay[32];
 
 } // End of namespace BlueIce
 

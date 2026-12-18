@@ -34,6 +34,7 @@
 #include "graphics/pixelformat.h"
 
 #include "blueice/blueice.h"
+#include "blueice/console.h"
 #include "blueice/detection.h"
 
 namespace BlueIce {
@@ -43,7 +44,9 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0),
 		_ptrsImg(nullptr), _curPointer(kPointerInfo),
 		_allText(nullptr), _fontData(nullptr), _textX(0), _textY(0), _quoteToggle(false),
-		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false) {
+		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0),
+		_timerTicks(0), _lastTimerMillis(0), _mouseX(0), _mouseY(0), _mouseButtons(0),
+		_debugRoom(-1), _debugPointer(-1), _waitingPress(false), _clickPending(false), _pressX(0), _pressY(0), _releaseX(0), _releaseY(0) {
 
 	memset(_flags, 0, sizeof(_flags));
 	memset(_vars, 0, sizeof(_vars));
@@ -53,6 +56,10 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_timerTo, 0, sizeof(_timerTo));
 	memset(_timerDelay, 0, sizeof(_timerDelay));
 	memset(_timerVar, 0, sizeof(_timerVar));
+	memset(_roomVisited, 0, sizeof(_roomVisited));
+	memset(_menuRooms, 0, sizeof(_menuRooms));
+	memset(_roomDone8, 0, sizeof(_roomDone8));
+	memset(_mapMarkers, 0, sizeof(_mapMarkers));
 
 	memset(_txtSections, 0, sizeof(_txtSections));
 	memset(_textBuf, 0, sizeof(_textBuf));
@@ -60,6 +67,7 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 
 	memset(_fi1Palette, 0, sizeof(_fi1Palette));
 	memset(_bluePal, 0, sizeof(_bluePal));
+	memset(_redPal, 0, sizeof(_redPal));
 
 	// Original WinMain: win.ini [intl] sLanguage, mapped to the data subfolder name
 	switch (getLanguage()) {
@@ -152,12 +160,39 @@ Common::SeekableReadStream *BlueIceEngine::openLang(const char *name) {
 void BlueIceEngine::handleEvents() {
 	Common::Event event;
 	while (_eventMan->pollEvent(event)) {
-		// Nothing handled yet, quit and return to launcher are checked through shouldQuit()
+		// Quit and return to launcher are checked through shouldQuit()
+		switch (event.type) {
+		case Common::EVENT_MOUSEMOVE:
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
+			break;
+		case Common::EVENT_LBUTTONDOWN:
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
+			_mouseButtons |= 1;
+			break;
+		case Common::EVENT_LBUTTONUP:
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
+			_mouseButtons &= ~1;
+			break;
+		case Common::EVENT_RBUTTONDOWN:
+			_mouseButtons |= 2;
+			break;
+		case Common::EVENT_RBUTTONUP:
+			_mouseButtons &= ~2;
+			break;
+		default:
+			break;
+		}
 	}
+
+	updateTimerTicks();
 }
 
 Common::Error BlueIceEngine::run() {
 	initGraphics(kScreenWidth, kScreenHeight);
+	setDebugger(new Console(this));
 
 	// Original WinMain: move.raw is opened from the CD first, and doubles as the CD check
 	Common::SeekableReadStream *move = openEither("move.raw");
@@ -193,6 +228,13 @@ Common::Error BlueIceEngine::run() {
 	bluePal->read(_bluePal, sizeof(_bluePal));
 	delete bluePal;
 
+	// Original WinMain: then red.pal
+	Common::SeekableReadStream *redPal = openEither("red.pal");
+	if (!redPal)
+		error("internal: can't open red.pal");
+	redPal->read(_redPal, sizeof(_redPal));
+	delete redPal;
+
 	// Original WinMain: ptrs.img is read whole once at startup
 	Common::SeekableReadStream *ptrs = openEither("ptrs.img");
 	if (!ptrs)
@@ -212,15 +254,10 @@ Common::Error BlueIceEngine::run() {
 	initGameState();
 	roomLoad();
 	roomDraw();
-	// TODO: temporary test, the held pointer as mouse cursor
 	ptrSelectCurrent();
 	CursorMan.showMouse(true);
 
-	while (!shouldQuit()) {
-		handleEvents();
-		_system->updateScreen();
-		_system->delayMillis(10);
-	}
+	mainLoop();
 
 	return Common::kNoError;
 }

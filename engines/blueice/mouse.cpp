@@ -29,7 +29,13 @@ namespace BlueIce {
 // The original draws it in software (ptr_draw / ptr_erase, colour 0 transparent, hotspot at the
 // top left corner), the ScummVM cursor is used instead.
 void BlueIceEngine::ptrSelectCurrent() {
-	CursorMan.replaceCursor(_ptrsImg + _curPointer * kPointerSize * kPointerSize, kPointerSize, kPointerSize, 0, 0, 0);
+	ptrShowFrame(_curPointer);
+}
+
+// The original sets g_ptrSprites to a frame of ptrs.img without changing g_curPointer
+// (pointer animations, drag start). The frame stays until ptr_selectCurrent is called.
+void BlueIceEngine::ptrShowFrame(int16 frame) {
+	CursorMan.replaceCursor(_ptrsImg + frame * kPointerSize * kPointerSize, kPointerSize, kPointerSize, 0, 0, 0);
 }
 
 } // End of namespace BlueIce

@@ -69,6 +69,12 @@ void BlueIceEngine::initGameState() {
 	for (int i = 0; i < kRoomCount; i++)
 		_save20B[i] = (i == 20 || i >= 29) ? 0 : 1;
 
+	memset(_roomVisited, 0, sizeof(_roomVisited));
+	memset(_menuRooms, 0, sizeof(_menuRooms));
+	memset(_roomDone8, 0, sizeof(_roomDone8));
+	memset(_mapMarkers, 0, sizeof(_mapMarkers));
+	_curMarkerSlot = 0;
+
 	roomTimersReset();
 }
 

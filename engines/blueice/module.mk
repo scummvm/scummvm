@@ -2,6 +2,8 @@ MODULE := engines/blueice
 
 MODULE_OBJS = \
 	blueice.o \
+	console.o \
+	game.o \
 	metaengine.o \
 	mouse.o \
 	room.o \

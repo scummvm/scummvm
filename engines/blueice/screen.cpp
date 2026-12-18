@@ -47,6 +47,11 @@ void BlueIceEngine::paletteSetBlueTint() {
 	memcpy(_fi1Palette + 240 * 3, _bluePal, sizeof(_bluePal));
 }
 
+// Original palette_setRedTint: the UI colours of the 'wrong action' flash
+void BlueIceEngine::paletteSetRedTint() {
+	memcpy(_fi1Palette + 240 * 3, _redPal, sizeof(_redPal));
+}
+
 // Original fi1_putPixel: writes one pixel and wraps to the next row at the end of the image width.
 // The row index is clamped to the last screen line.
 void BlueIceEngine::fi1PutPixel(byte color) {

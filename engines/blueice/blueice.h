@@ -31,6 +31,8 @@
 
 #include "graphics/surface.h"
 
+#include "blueice/tables.h"
+
 struct ADGameDescription;
 
 namespace Common {
@@ -39,7 +41,7 @@ class SeekableReadStream;
 
 namespace BlueIce {
 
-// Original screen: one 8-bit 640x480 buffer (Screen.c)
+// Original screen: one 8-bit 640x480 buffer
 static const int kScreenWidth = 640;
 static const int kScreenHeight = 480;
 
@@ -47,6 +49,13 @@ static const int kScreenHeight = 480;
 static const int kPointerSize = 32;
 static const int kPointerCount = 108;
 static const int16 kPointerInfo = 99;
+// Pointers with a role in the main loop (frames of ptrs.img)
+static const int16 kPointerTravel = 0;
+static const int16 kPointerGrab = 2;
+static const int16 kPointerWind = 12;
+static const int16 kPointerScrap = 38;
+static const int16 kPointerGrabFlash = 48; // shown briefly when a drag starts
+static const int16 kPointerGrabbing = 49;  // held while dragging
 
 // Sections of all.rik, in the order of the original g_txtStory[7] pointers
 enum TextSection {
@@ -62,14 +71,17 @@ enum TextSection {
 
 static const int kTextBufSize = 4000;
 
-// Game state sizes (original SAVEnn.ICE fields)
+// Game state sizes
 static const int kFlagCount = 255;
 static const int kVarCount = 100;
 static const int kInventoryCount = 50;
 static const int kRoomCount = 32;
 
-// Pointer shown while a room loads (original room_load)
+// Pointer shown while a room loads
 static const int16 kPointerWait = 42;
+
+// Map markers (scrap of paper)
+static const int kMarkerCount = 6;
 
 class BlueIceEngine : public Engine {
 public:
@@ -108,7 +120,7 @@ public:
 	void screenShowPictureText(TextSection section, const char *name, int16 entry, int16 shape, int16 xOffset,
 	                           const char *imgName, int16 imgX, int16 imgY);
 
-	// Rooms (original room_load / room_draw / roomState_*)
+	// Rooms
 	void initGameState();
 	void roomLoad();
 	void roomDraw();
@@ -121,9 +133,31 @@ public:
 
 	// Pointer (original MOUSE.C)
 	void ptrSelectCurrent();
+	void ptrShowFrame(int16 frame);
+
+	// Main loop and its timing
+	void mainLoop();
+	void roomUpdate();
+	void updateTimerTicks();
+	void waitTicks(int16 n);
+	void waitTimerTick();
+
+	// Hotspots (original WinMain click handler)
+	bool hotspotConditionsHold(const Hotspot &hs) const;
+	void grabStart();
+	void clickHandle();
+	void actionGotoRoom(const Hotspot &hs);
+	void actionUse(const Hotspot &hs, bool markRoom);
+	void failFlash();
 
 private:
+	friend class Console;
+
 	const ADGameDescription *_gameDescription;
+
+	// Debug console requests, applied by the main loop (-1 = none)
+	int16 _debugRoom;
+	int16 _debugPointer;
 
 	// Language subfolder: "eng", "fre", "ger", "ita" or "spa"
 	const char *_langDir;
@@ -162,30 +196,53 @@ private:
 	bool _quoteToggle;
 
 	// Game state (original SAVEnn.ICE fields)
-	int16 _room;                          // g_room
-	byte _flags[kFlagCount + 1];          // g_flags; one more byte, the original writes g_flags[255] (see flagsApplyCombos)
-	byte _vars[kVarCount];                // g_vars
-	int16 _inventory[kInventoryCount];    // g_inventory
+	int16 _room;
+	byte _flags[kFlagCount + 1];          // one extra byte, the original writes _flags[255]
+	byte _vars[kVarCount];
+	int16 _inventory[kInventoryCount];
 	byte _save20B[kRoomCount];            // save_b20B, role unknown yet (room 0 eye sequence sets entry 0)
+	byte _roomVisited[kRoomCount];        // the room voice was played
+	byte _menuRooms[kRoomCount];          // rooms listed in the menu (menu_build)
+	byte _roomDone8[kRoomCount];          // set by HA_USE_MARK_ROOM, enables the spark
+	int16 _mapMarkers[kMarkerCount];      // marker shown on the map
+	int16 _curMarkerSlot;
 
-	// Room timers, 2 slots (original g_timerFrom / g_timerTo / g_timerDelay / g_timerVar)
+	// Room timers, 2 slots
 	int16 _timerFrom[2];
 	int16 _timerTo[2];
 	int16 _timerDelay[2];
 	int16 _timerVar[2];
 
-	// icxNN of the current room, read whole (original dword_4369D0) and its sprite bank (original g_roomSprites)
+	// icxNN of the current room, read whole and its sprite bank
 	byte *_icxData;
 	Common::Array<const byte *> _roomSprites;
-	// Last room loaded (original word_42D824)
+	// Last room loaded
 	int16 _loadedRoom;
-	// Set when room sprites were drawn (original g_screenDirty)
+	// Set when room sprites were drawn
 	bool _screenDirty;
 
 	// ptrs.img: kPointerCount raw 32x32 frames, no header
 	byte *_ptrsImg;
 	// Pointer held by the player = frame in ptrs.img (starts as the info pointer)
 	int16 _curPointer;
+	// red.pal, 16 RGB entries: the UI colours of the 'wrong action' flash
+	byte _redPal[16 * 3];
+	void paletteSetRedTint();
+
+	// _timerTicks: _tickStep (10) is added on each WM_TIMER
+	int16 _timerTicks;
+	uint32 _lastTimerMillis;
+
+	// Mouse (_mouseButtons: bit 0 left, bit 1 right)
+	int16 _mouseX;
+	int16 _mouseY;
+	byte _mouseButtons;
+
+	// Click being recorded
+	bool _waitingPress;  // the press was recorded, waiting for the release
+	bool _clickPending;  // the release was recorded, the click handler runs
+	int16 _pressX, _pressY;
+	int16 _releaseX, _releaseY;
 
 	void handleEvents();
 };
