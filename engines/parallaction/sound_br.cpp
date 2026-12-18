@@ -430,21 +430,6 @@ Audio::AudioStream *DosSoundMan_br::loadChannelData(const char *filename, Channe
 	return ch->stream;
 }
 
-void DosSoundMan_br::playSfx(const char *filename, uint channel, bool looping, int volume) {
-	// SBEFF.EXE has a single voice: the channel only names the sample
-	stopSfx(0);
-
-	if (!_sfxEnabled) {
-		return;
-	}
-
-	debugC(1, kDebugAudio, "DosSoundMan_br::playSfx(%s, %u, %i, %i)", filename, channel, looping, volume);
-
-	Channel *ch = &_channels[0];
-	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
-	_mixer->playStream(Audio::Mixer::kSFXSoundType, &ch->handle, input, -1, volume);
-}
-
 void DosSoundMan_br::playMusic() {
 	if (_musicFile.empty()) {
 		return;
@@ -538,26 +523,6 @@ Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Chan
 	return input;
 }
 
-void AmigaSoundMan_br::playSfx(const char *filename, uint channel, bool looping, int volume) {
-	// the original has a single voice and ignores the channel (0xa19e)
-	stopSfx(0);
-
-	if (!_sfxEnabled) {
-		return;
-	}
-
-	debugC(1, kDebugAudio, "AmigaSoundMan_ns::playSfx(%s, %i)", filename, channel);
-
-	Channel *ch = &_channels[0];
-	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
-
-	if (volume == -1) {
-		volume = ch->volume;
-	}
-
-	_mixer->playStream(Audio::Mixer::kSFXSoundType, &ch->handle, input, -1, volume);
-}
-
 void AmigaSoundMan_br::playMusic() {
 	stopMusic();
 
@@ -645,6 +610,23 @@ void SoundMan_br::setMusicFile(const char *name) {
 
 	stopMusic();
 	_musicFile = name;
+}
+
+void SoundMan_br::playSfx(const char *filename, uint channel, bool looping, int volume) {
+	// the original has a single voice: the channel only names the sample
+	// (SBEFF.EXE on DOS, bigred at 0xa19e on Amiga)
+	stopSfx(0);
+
+	if (!_sfxEnabled) {
+		return;
+	}
+
+	debugC(1, kDebugAudio, "SoundMan_br::playSfx(%s, %u, %i, %i)", filename, channel, looping,
+		volume);
+
+	Channel *ch = &_channels[0];
+	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
+	_mixer->playStream(Audio::Mixer::kSFXSoundType, &ch->handle, input, -1, volume);
 }
 
 void SoundMan_br::stopSfx(uint channel) {

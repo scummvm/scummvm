@@ -214,12 +214,14 @@ protected:
 	virtual void fadeOutMusic() { stopMusic(); }
 	virtual void setMusicFadeOut(bool /*fadeOut*/) {}
 	virtual void setMusicVolume(int volume) = 0;
+	virtual Audio::AudioStream *loadChannelData(const char *filename, Channel *ch,
+		bool looping) = 0;
 
 public:
 	SoundMan_br(Parallaction_br *vm);
 	~SoundMan_br() override;
 
-	virtual void playSfx(const char *filename, uint channel, bool looping, int volume = -1) { }
+	void playSfx(const char *filename, uint channel, bool looping, int volume);
 	void stopSfx(uint channel);
 	void stopAllSfx();
 
@@ -238,7 +240,7 @@ class DosSoundMan_br : public SoundMan_br {
 	MidiPlayer_MSC	*_midiPlayer;
 
 	int getSfxRate() const;
-	Audio::AudioStream *loadChannelData(const char *filename, Channel *ch, bool looping);
+	Audio::AudioStream *loadChannelData(const char *filename, Channel *ch, bool looping) override;
 
 public:
 	DosSoundMan_br(Parallaction_br *vm);
@@ -252,8 +254,6 @@ public:
 	void fadeOutMusic() override;
 	void setMusicFadeOut(bool fadeOut) override;
 	void setMusicVolume(int volume) override;
-
-	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
 };
 
 class AmigaSoundMan_br : public SoundMan_br {
@@ -263,7 +263,7 @@ class AmigaSoundMan_br : public SoundMan_br {
 	byte	_musicVolume;
 
 	int getSfxRate() const;
-	Audio::AudioStream *loadChannelData(const char *filename, Channel *ch, bool looping);
+	Audio::AudioStream *loadChannelData(const char *filename, Channel *ch, bool looping) override;
 
 public:
 	AmigaSoundMan_br(Parallaction_br *vm);
@@ -275,8 +275,6 @@ public:
 	void pause(bool p) override;
 	void setMusicLooping(bool looping) override;
 	void setMusicVolume(int volume) override;
-
-	void playSfx(const char *filename, uint channel, bool looping, int volume) override;
 };
 
 } // namespace Parallaction
