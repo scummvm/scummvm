@@ -54,6 +54,12 @@ This file contains set of free symbol fonts (or other big ones), used by ImGui w
 some engines. This file is intended to be big, thus, not suitable for ports with
 memory constraints.
 
+gk3.dat:
+This file contains the engine data used by the Gabriel Knight 3 engine (shaders and
+data tables). It is generated from the files in devtools/create_gk3/files with:
+
+  devtools/create_gk3/create_gk3.sh dists/engine-data/gk3.dat
+
 got.gfx:
 This is a set of graphics for the title screen and main menu that were embedded in the executable.
 

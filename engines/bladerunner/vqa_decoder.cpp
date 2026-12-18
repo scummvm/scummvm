@@ -23,7 +23,6 @@
 
 #include "bladerunner/bladerunner.h"
 #include "bladerunner/decompress_lcw.h"
-#include "bladerunner/decompress_lzo.h"
 #include "bladerunner/game_info.h"
 #include "bladerunner/lights.h"
 #include "bladerunner/screen_effects.h"
