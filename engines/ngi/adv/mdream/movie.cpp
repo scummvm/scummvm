@@ -440,6 +440,10 @@ void Runtime::moviePlayBearCatch() {
 	showCursor(false);
 	moviePlay("bear19z.mv", kCallbackSceneAndCues, 0, 22, false, false);
 
+	// the build of 2004 puts the colors of the scene back
+	if (rules2004())
+		sceneShowPalette(scene);
+
 	if (hero) {
 		hero->show2(5080, 377, 260, 0);
 		hero->_shadowsOn = 0;

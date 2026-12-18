@@ -203,6 +203,7 @@ public:
 	void flush();
 	/** Scene_setPalette (40F6D0): the palette of the scene, with the fades when fade is set */
 	void sceneSetPalette(NGI::Scene *scene, int fade);
+	void sceneShowPalette(NGI::Scene *scene);
 	/** The colors that the screen shows */
 	const Palette &screenPalette() const { return _screenPalette; }
 	/** The palette of the game (the block of palette_set), empty after a fade out */

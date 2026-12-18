@@ -380,6 +380,23 @@ void Runtime::sceneSetPalette(NGI::Scene *scene, int fade) {
 	setCursorKind(kCursorPointer);
 }
 
+// the scene palette goes to the game block and the screen at once (2004 movie_playBearCatch)
+void Runtime::sceneShowPalette(NGI::Scene *scene) {
+	if (!scene || !scene->_palette.size) {
+		// crash guard: the exe copies a palette that does not exist
+		warning("Runtime::sceneShowPalette: the scene has no palette");
+		return;
+	}
+
+	byte bytes[0x400];
+
+	for (int i = 0; i < kEntries; i++)
+		WRITE_LE_UINT32(bytes + 4 * i, scene->_palette.pal[i]);
+
+	paletteSet(bytes);
+	showPalette(bytes);
+}
+
 } // End of namespace Mdream
 
 } // End of namespace NGI
