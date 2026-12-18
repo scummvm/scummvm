@@ -1259,4 +1259,62 @@ const int16 kRoomFlicY[32] = {
 	140, 50, 180, 50, 120, 223, 72, 50, 79, 206, 84, 0, 218, 50, 188, 218, 50, 84, 131, 189, 54, 177, 159, 108, 280, 57, 128, 125, 0, 0, 0, 0
 };
 
+const char *const kPictureNames[kPictureCount] = {
+	"text\\thought1.fi1",
+	"text\\thought2.fi1",
+	"text\\thought3.fi1",
+	"text\\thought4.fi1",
+	"text\\thought5.fi1",
+	"text\\thought6.fi1",
+	"menu.fi1",
+	"text\\recipe.fi1",
+	"text\\text00.fi1",
+	"text\\map.fi1",
+	"text\\help.fi1",
+	"text\\scrap00.fi1",
+	"text\\scrap01.fi1",
+	"text\\scrap02.fi1",
+	"text\\scrap03.fi1",
+	"text\\scrap04.fi1",
+	"text\\scrap05.fi1",
+	"text\\scrap06.fi1",
+	"recipe1.fi1",
+	"recipe2.fi1",
+};
+
+const int16 kThoughtFirstEntry[kThoughtCharCount] = { 0, 6, 16, 27, 34, 39 };
+
+const int16 kThoughtShape[kThoughtCharCount] = { 1, 3, 1, 1, 1, 1 };
+
+const int16 kThoughtSpriteCount[kThoughtCharCount] = { 4, 0, 4, 4, 4, 0 };
+
+const int16 kThoughtSpriteChance[kThoughtCharCount][kThoughtSpriteMax] = {
+	{ 400, 800, 1200, 1600 },
+	{ 400, 800, 1200, 1600 },
+	{ 400, 800, 1200, 1600 },
+	{ 400, 800, 1200, 1600 },
+	{ 400, 800, 1200, 1600 },
+	{ 0, 0, 0, 0 }
+};
+
+const int16 kThoughtSpriteX[kThoughtCharCount][kThoughtSpriteMax] = {
+	{ 57, 57, 31, 31 },
+	{ 60, 60, 22, 22 },
+	{ 60, 60, 22, 22 },
+	{ 57, 57, 26, 26 },
+	{ 57, 57, 28, 28 },
+	{ 0, 0, 0, 0 }
+};
+
+const int16 kThoughtSpriteY[kThoughtCharCount][kThoughtSpriteMax] = {
+	{ 279, 279, 375, 375 },
+	{ 278, 278, 358, 358 },
+	{ 278, 278, 358, 358 },
+	{ 281, 281, 339, 339 },
+	{ 291, 291, 358, 358 },
+	{ 0, 0, 0, 0 }
+};
+
+const int16 kThoughtVarFlags[kThoughtVarFlagCount] = { 5, 4, 7, 8, 6, 2, 3, 87, 10, 11, 98, 9 };
+
 } // End of namespace BlueIce

@@ -267,4 +267,21 @@ void BlueIceEngine::screenShowPictureText(TextSection section, const char *name,
 	screenSetPalette(_fi1Palette, 240);
 }
 
+// Original screen_showPointerInfo: a picture and the #INFO entry of a pointer (pointers 0..40
+// have entries 0..40, the info pointer 99 has entry 41, other values give entry 0)
+void BlueIceEngine::screenShowPointerInfo(const char *name, int16 pointer, int16 shape, int16 xOffset, int16 y) {
+	fi1LoadScreen(name, 240, 0, 0, false, false);
+
+	int16 entry = 0;
+	if (pointer >= 0 && pointer <= 40)
+		entry = pointer;
+	else if (pointer == kPointerInfo)
+		entry = 41;
+	textGetEntry(kTextInfo, entry);
+	textPrint(_textBuf, 60, y, 0, shape, xOffset);
+
+	screenUpdateAll();
+	screenSetPalette(_fi1Palette, 240);
+}
+
 } // End of namespace BlueIce

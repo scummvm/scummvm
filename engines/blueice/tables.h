@@ -101,6 +101,10 @@ static const int kRoomSpriteDefCount = 401;
 static const int kRoomTimerCount = 112;
 static const int kHotspotCount = 636;
 static const int kPointerAnimCount = 23;
+static const int kPictureCount = 20;
+static const int kThoughtCharCount = 6;
+static const int kThoughtSpriteMax = 4;
+static const int kThoughtVarFlagCount = 12;
 
 extern const FlagCombo kFlagCombos[kFlagComboCount];
 extern const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount];
@@ -113,6 +117,18 @@ extern const byte kRoomFrameDelay[32];
 // Position of the room flic
 extern const int16 kRoomFlicX[32];
 extern const int16 kRoomFlicY[32];
+// Pictures of the display actions (Hotspot.setVarVal)
+extern const char *const kPictureNames[kPictureCount];
+// Thoughts (do_thought), per character (Hotspot.clearFlag): first #THOUGHTS entry, text shape,
+// number of sprites in text\thNN, and per sprite its chance (out of 32768 every timer tick) and position
+extern const int16 kThoughtFirstEntry[kThoughtCharCount];
+extern const int16 kThoughtShape[kThoughtCharCount];
+extern const int16 kThoughtSpriteCount[kThoughtCharCount];
+extern const int16 kThoughtSpriteChance[kThoughtCharCount][kThoughtSpriteMax];
+extern const int16 kThoughtSpriteX[kThoughtCharCount][kThoughtSpriteMax];
+extern const int16 kThoughtSpriteY[kThoughtCharCount][kThoughtSpriteMax];
+// HA_THOUGHT with Hotspot.setVar == 1: the flag that, once set, stops the thought from giving pointer 9
+extern const int16 kThoughtVarFlags[kThoughtVarFlagCount];
 
 } // End of namespace BlueIce
 

@@ -19,11 +19,14 @@
  *
  */
 
+#include "common/debug.h"
+#include "common/events.h"
 #include "common/system.h"
 
 #include "graphics/cursorman.h"
 
 #include "blueice/blueice.h"
+#include "blueice/detection.h"
 
 namespace BlueIce {
 
@@ -90,6 +93,8 @@ void BlueIceEngine::mainLoop() {
 			_debugRoom = -1;
 			roomLoad();
 			roomDraw();
+			// Like the original debug room key, the voice is played again
+			playVoice();
 		}
 
 		if (_mouseButtons & 2) {
@@ -172,7 +177,8 @@ void BlueIceEngine::roomUpdate() {
 				if (_timerTo[i] == 0xFB) {
 					_vars[28]++;
 					sfxPlay(14, 64, 100);
-					// TODO: no pan motion
+					_sfxPanMotion = kPanNone;
+					_sfxPanSpeed = 0;
 				}
 				flagsApplyCombos();
 			}
@@ -182,14 +188,17 @@ void BlueIceEngine::roomUpdate() {
 			_timerFrom[i] = -1;
 			if (_timerVar[i] == 45 && _timerTo[i] == 2) {
 				sfxPlay(9, 127, 100);
-				// TODO: no pan motion
+				_sfxPanMotion = kPanNone;
+				_sfxPanSpeed = 0;
 			}
 		}
 		roomStateSelect();
 		// TODO: roomAnims_select
 	}
 
-	// TODO: video (room 28), ambient sound, held pointer animation
+	// TODO: video (room 28)
+	ambientUpdate();
+	// TODO: held pointer animation
 
 	_timerTicks = 0;
 
@@ -265,6 +274,7 @@ void BlueIceEngine::clickHandle() {
 			continue;
 		}
 
+		debugC(1, kDebugGeneral, "clickHandle: hotspot %d, action %d", i, hs.action);
 		switch (hs.action) {
 		case kActionGotoRoom:
 			actionGotoRoom(hs);
@@ -274,14 +284,21 @@ void BlueIceEngine::clickHandle() {
 			break;
 		case kActionDefaultSfx:
 			sfxPlay(0, 0, 50);
-			// TODO: pan motion 5, speed 8
+			_sfxPanMotion = kPanPingPongRight;
+			_sfxPanSpeed = 8;
 			break;
 		case kActionUseMarkRoom:
 			actionUse(hs, true);
 			break;
+		case kActionThought:
+			actionThought(hs);
+			break;
+		case kActionPointerInfo:
+			actionPointerInfo(hs);
+			break;
 		default:
-			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_THOUGHT, HA_SHOW_PICTURE, HA_BOOK, HA_CODE_PUZZLE,
-			// HA_POINTER_INFO, HA_PICTURE_MARKS, HA_PICTURE_GIVE
+			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_SHOW_PICTURE, HA_BOOK, HA_CODE_PUZZLE,
+			// HA_PICTURE_MARKS, HA_PICTURE_GIVE
 			warning("clickHandle: hotspot %d, action %d not implemented", i, hs.action);
 			break;
 		}
@@ -333,7 +350,14 @@ void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 	roomDraw();
 
 	if (!_roomVisited[_room]) {
-		// TODO: play_voice, room 31 plays the voice of room 30
+		// Room 31 (a later state of room 27) has no voice of its own, it plays the one of room 30
+		if (_room == 31) {
+			_room = 30;
+			playVoice();
+			_room = 31;
+		} else {
+			playVoice();
+		}
 	}
 	// The original also tests hs.sfx when the room was visited, and does nothing with it
 
@@ -392,7 +416,8 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 
 	if (hs.sfx) {
 		sfxPlay(hs.sfx - 1, hs.sfxPan, 100);
-		// TODO: pan motion hs.panMotion, speed hs.panSpeed
+		_sfxPanMotion = hs.panMotion;
+		_sfxPanSpeed = hs.panSpeed;
 	}
 
 	if (hs.takeItem != kNone) {
@@ -433,6 +458,75 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 	else
 		roomStateSelect();
 	// TODO: roomAnims_select
+}
+
+// Original HA_POINTER_INFO: optional pointer given, flags, then the description of the held
+// pointer over picture setVarVal until a click, and the room is drawn again
+void BlueIceEngine::actionPointerInfo(const Hotspot &hs) {
+	// TODO: menu_disableItem (in-game menu)
+
+	if (hs.giveItem != kNone) {
+		_curPointer = hs.giveItem;
+		_inventory[_curPointer] = 1;
+		ptrSelectCurrent();
+	}
+
+	if (hs.doneFlag != kNone)
+		_flags[hs.doneFlag] = 1;
+
+	if (hs.clearFlag != kNone) {
+		_flags[hs.clearFlag] = 0;
+		if (hs.clearFlag == _timerFrom[0])
+			_timerFrom[0] = 0;
+		if (hs.clearFlag == _timerFrom[1])
+			_timerFrom[1] = 0;
+	}
+
+	// The original also builds the name "text\ptrNN.txt" (NN = held pointer) but never uses it
+	if (hs.setVarVal >= kPictureCount) {
+		warning("actionPointerInfo: invalid picture %d", hs.setVarVal);
+		return;
+	}
+	screenShowPointerInfo(kPictureNames[hs.setVarVal], _curPointer, 4, 0, 110);
+
+	// The original tests hs.sfx here and does nothing with it
+	waitForClick();
+	roomDraw();
+
+	// TODO: menu_enableItem (in-game menu)
+}
+
+// Original waitForClick: shows the screen and waits for a click, the pan of the sound effect
+// keeps moving (every 2 ticks)
+void BlueIceEngine::waitForClick() {
+	screenUpdateAll();
+	flushMouseClicks();
+
+	do {
+		if (_timerTicks >= 2) {
+			ambientUpdate();
+			_timerTicks = 0;
+		}
+		handleEvents();
+		if (_mouseButtons & 2) {
+			// TODO: right button: x clamped to 50 and up, sparkle_update
+			ptrSelectCurrent();
+		}
+		waitTimerTick();
+	} while (!(_mouseButtons & 1) && !shouldQuit());
+}
+
+// Original flushMouseClicks: pending button events are dropped and the buttons are released,
+// a button held down is only seen again at its next press
+void BlueIceEngine::flushMouseClicks() {
+	Common::Event event;
+	while (_eventMan->pollEvent(event)) {
+		if (event.type == Common::EVENT_MOUSEMOVE) {
+			_mouseX = event.mouse.x;
+			_mouseY = event.mouse.y;
+		}
+	}
+	_mouseButtons = 0;
 }
 
 } // End of namespace BlueIce

@@ -40,11 +40,11 @@
 namespace BlueIce {
 
 BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
-		Engine(syst), _gameDescription(gameDesc), _langDir("eng"), _inIntro(true),
+		Engine(syst), _gameDescription(gameDesc), _rnd("blueice"), _langDir("eng"), _inIntro(true),
 		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0),
 		_ptrsImg(nullptr), _curPointer(kPointerInfo),
 		_allText(nullptr), _fontData(nullptr), _textX(0), _textY(0), _quoteToggle(false),
-		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _sfxPan(64),
+		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _voiceActive(false), _sfxPan(64), _sfxPanMotion(0), _sfxPanSpeed(0),
 		_timerTicks(0), _lastTimerMillis(0), _mouseX(0), _mouseY(0), _mouseButtons(0),
 		_debugRoom(-1), _debugPointer(-1), _waitingPress(false), _clickPending(false), _pressX(0), _pressY(0), _releaseX(0), _releaseY(0) {
 
@@ -254,6 +254,7 @@ Common::Error BlueIceEngine::run() {
 	initGameState();
 	roomLoad();
 	roomDraw();
+	playVoice();
 	ptrSelectCurrent();
 	CursorMan.showMouse(true);
 

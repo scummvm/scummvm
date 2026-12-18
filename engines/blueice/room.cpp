@@ -150,6 +150,7 @@ void BlueIceEngine::roomDraw() {
 
 	// TODO: screen_saveCopy, tv_draw in room 28, palette fade in (the palette is set at once here)
 	screenSetPalette(_fi1Palette, 256);
+	flushMouseClicks();
 	screenUpdateAll();
 
 	// TODO: roomAnims_select, room 21 values

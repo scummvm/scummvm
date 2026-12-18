@@ -28,6 +28,7 @@
 #include "engines/engine.h"
 
 #include "common/array.h"
+#include "common/random.h"
 
 #include "audio/mixer.h"
 
@@ -82,6 +83,17 @@ static const int kRoomCount = 32;
 // Pointer shown while a room loads
 static const int16 kPointerWait = 42;
 
+// Movement of the sound effect pan
+enum PanMotion {
+	kPanNone = 0,
+	kPanRightClamp = 1,
+	kPanLeftClamp = 2,
+	kPanRightWrap = 3,
+	kPanLeftWrap = 4,
+	kPanPingPongRight = 5,
+	kPanPingPongLeft = 6
+};
+
 // Map markers (scrap of paper)
 static const int kMarkerCount = 6;
 
@@ -121,6 +133,7 @@ public:
 	void textPrint(const char *text, int16 setX, int16 y, int16 maxChars, int16 shape, int16 xOffset);
 	void screenShowPictureText(TextSection section, const char *name, int16 entry, int16 shape, int16 xOffset,
 	                           const char *imgName, int16 imgX, int16 imgY);
+	void screenShowPointerInfo(const char *name, int16 pointer, int16 shape, int16 xOffset, int16 y);
 
 	// Rooms
 	void initGameState();
@@ -136,6 +149,10 @@ public:
 
 	// Sound (original Sound.c)
 	void sfxPlay(int16 n, int16 pan, int16 volume);
+	void playVoice();
+	bool isVoicePlaying();
+	void ambientUpdate();
+	static int8 panToBalance(int16 pan);
 
 	// Pointer (original MOUSE.C)
 	void ptrSelectCurrent();
@@ -155,11 +172,20 @@ public:
 	void actionGotoRoom(const Hotspot &hs);
 	void actionUse(const Hotspot &hs, bool markRoom);
 	void failFlash();
+	void actionPointerInfo(const Hotspot &hs);
+	void waitForClick();
+	void flushMouseClicks();
+	void actionThought(const Hotspot &hs);
+
+	// Thoughts (original do_thought)
+	void doThought(const Hotspot &hs);
+	void thoughtShowPage(int16 character, int16 page, int16 shape, int16 xOffset);
 
 private:
 	friend class Console;
 
 	const ADGameDescription *_gameDescription;
+	Common::RandomSource _rnd;
 
 	// Debug console requests, applied by the main loop (-1 = none)
 	int16 _debugRoom;
@@ -226,7 +252,12 @@ private:
 	Common::Array<uint32> _sfxRiff;
 	// Single sound effect channel and its pan 0..127
 	Audio::SoundHandle _sfxHandle;
+	Audio::SoundHandle _musicHandle; // music and room voice share one channel, like the original
+	bool _voiceActive;               // the room voice was the last thing started on _musicHandle
 	int16 _sfxPan;
+	// Movement of the pan while the sound effect plays, one step per room update
+	int16 _sfxPanMotion;  // PanMotion
+	int16 _sfxPanSpeed;
 	// Last room loaded
 	int16 _loadedRoom;
 	// Set when room sprites were drawn

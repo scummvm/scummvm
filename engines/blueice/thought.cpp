@@ -1,0 +1,158 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/debug.h"
+#include "common/stream.h"
+#include "common/system.h"
+
+#include "blueice/blueice.h"
+
+namespace BlueIce {
+
+// Original HA_THOUGHT: a character's thought page, then back to the room. Hotspot.clearFlag is the
+// character, Hotspot.giveItem the page.
+void BlueIceEngine::actionThought(const Hotspot &hs) {
+	// TODO: menu_disableItem (in-game menu)
+
+	doThought(hs);
+
+	// With setVar 1, the thought gives pointer 9 and sets var 1, until the flag of that value is set
+	bool givesPointer = false;
+	if (hs.setVar != kNone) {
+		if (hs.setVar == 1) {
+			if (hs.setVarVal < kThoughtVarFlagCount && !_flags[kThoughtVarFlags[hs.setVarVal]]) {
+				givesPointer = true;
+				_curPointer = 9;
+				ptrSelectCurrent();
+				_vars[hs.setVar] = hs.setVarVal;
+			}
+		} else {
+			_vars[hs.setVar] = hs.setVarVal;
+		}
+	}
+
+	// TODO: sound_service (music)
+
+	Common::String name = Common::String::format("screens\\scr%02d.fi1", _room);
+	fi1LoadScreen(name.c_str(), 240, 0, 0, false, false);
+
+	// The sound effect only plays when the pointer was given
+	if (hs.sfx && givesPointer) {
+		sfxPlay(hs.sfx - 1, hs.sfxPan, 100);
+		_sfxPanMotion = kPanNone;
+	}
+
+	roomPlayFlic();
+	roomStateSelect();
+
+	// TODO: palette fade in (the palette is set at once here)
+	screenSetPalette(_fi1Palette, 256);
+	flushMouseClicks();
+
+	// TODO: menu_enableItem (in-game menu)
+	screenUpdateAll();
+}
+
+// Original thought_showPage: the character's picture and the page's #THOUGHTS entry
+void BlueIceEngine::thoughtShowPage(int16 character, int16 page, int16 shape, int16 xOffset) {
+	fi1LoadScreen(kPictureNames[character], 240, 0, 0, false, false);
+	textGetEntry(kTextThoughts, kThoughtFirstEntry[character] + page - 1);
+	textPrint(_textBuf, 60, 35, 0, shape, xOffset);
+}
+
+// Original do_thought: shows the thought page with the character's name, and waits for a click.
+// Meanwhile, every timer tick, one of the character's sprites (text\thNN) may be drawn at random.
+void BlueIceEngine::doThought(const Hotspot &hs) {
+	flushMouseClicks();
+
+	int16 character = hs.clearFlag;
+	if (character >= kThoughtCharCount) {
+		warning("doThought: invalid character %d", character);
+		return;
+	}
+
+	// TODO: spark path of the thought (spark_init with a trail of 6), music fade out
+
+	// The sprites are read as a whole, one IMG after the other
+	Common::Array<const byte *> sprites;
+	Common::Array<byte> spriteData;
+	if (kThoughtSpriteCount[character]) {
+		Common::String name = Common::String::format("text\\th%02d", character);
+		// Not in the original: text\ files are looked for in the language folder first
+		Common::SeekableReadStream *file = openTextInLang(name.c_str());
+		if (!file)
+			file = openEither(name.c_str());
+		if (!file)
+			error("Can't open file %s", name.c_str());
+		spriteData.resize(file->size());
+		file->read(spriteData.data(), spriteData.size());
+		delete file;
+
+		uint32 pos = 0;
+		for (int i = 0; i < kThoughtSpriteCount[character]; i++) {
+			if (pos + 6 > spriteData.size())
+				error("doThought: %s is too short", name.c_str());
+			const byte *img = spriteData.data() + pos;
+			sprites.push_back(img);
+			pos += 6 + READ_LE_INT16(img) * READ_LE_INT16(img + 2);
+		}
+	}
+
+	// The original also builds the name "text\th00_00.txt" (room, page) but never uses it
+
+	thoughtShowPage(character, hs.giveItem, kThoughtShape[character], 0);
+	textGetEntry(kTextCharacters, character);
+	textPrint(_textBuf, 60, 270, 0, 5, 165);
+	screenUpdateAll();
+	screenSetPalette(_fi1Palette, 240);
+
+	screenUpdateAll();
+	flushMouseClicks();
+
+	do {
+		handleEvents();
+
+		if (_timerTicks > 2) {
+			_timerTicks = 0;
+			for (uint i = 0; i < sprites.size(); i++) {
+				if (kThoughtSpriteChance[character][i] > (int16)_rnd.getRandomNumber(32767)) {
+					imgDraw(sprites[i], kThoughtSpriteX[character][i], kThoughtSpriteY[character][i], false);
+					screenUpdateRect(19, 275, 190, 460);
+					break;
+				}
+			}
+			// TODO: spark of character 1 (spark_stepWrap, spark_draw)
+		}
+
+		if (_mouseButtons & 2) {
+			// TODO: right button: x clamped to 50 and up, sparkle_update
+			ptrSelectCurrent();
+		}
+
+		_system->updateScreen();
+		_system->delayMillis(5);
+	} while (!_mouseButtons && !shouldQuit());
+
+	// TODO: spark of character 1 erased, spark path back to normal (trail of 3), music fade out
+	screenUpdateAll();
+}
+
+} // End of namespace BlueIce
