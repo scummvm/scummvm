@@ -322,9 +322,10 @@ void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 		_curPointer = kPointerTravel;
 	}
 
-	if (_room == 21) {
-		// TODO: flic_playMemLoop("rikflic")
-	}
+	// The original plays the whole room flic here when the target is room 21 (flic_playMemLoop),
+	// but flic_openMem starts reading at the FLC header instead of a frame (reserved header
+	// field 0x58 = 0) and the call fails at once: nothing is shown, "READFLIC had troubles 2" is
+	// logged. TODO: check again against the original at the end (TODO file)
 
 	roomLoad();
 	roomDraw();

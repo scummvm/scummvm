@@ -110,6 +110,9 @@ extern const Hotspot kHotspots[kHotspotCount];
 extern const int16 kPointerAnims[kPointerAnimCount][10];
 // Main loop: the room update (timers, anims, effects) runs every kRoomFrameDelay[room] / 2 timer ticks
 extern const byte kRoomFrameDelay[32];
+// Position of the room flic
+extern const int16 kRoomFlicX[32];
+extern const int16 kRoomFlicY[32];
 
 } // End of namespace BlueIce
 

@@ -130,6 +130,7 @@ public:
 	void roomStateOnFlag(byte flag);
 	void roomStateFixVars();
 	void roomTimerArm(int timer);
+	void roomPlayFlic();
 
 	// Pointer (original MOUSE.C)
 	void ptrSelectCurrent();
@@ -195,7 +196,7 @@ private:
 	// '"' is drawn alternately as an opening and a closing quote
 	bool _quoteToggle;
 
-	// Game state (original SAVEnn.ICE fields)
+	// Game state
 	int16 _room;
 	byte _flags[kFlagCount + 1];          // one extra byte, the original writes _flags[255]
 	byte _vars[kVarCount];

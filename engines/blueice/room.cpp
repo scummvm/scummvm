@@ -19,11 +19,14 @@
  *
  */
 
+#include "common/memstream.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
 
 #include "blueice/blueice.h"
 #include "blueice/tables.h"
+
+#include "video/flic_decoder.h"
 
 namespace BlueIce {
 
@@ -127,7 +130,9 @@ void BlueIceEngine::roomLoad() {
 
 // Original room_draw: draws the room screen with its state sprites.
 void BlueIceEngine::roomDraw() {
-	// TODO: room flic (flic_playMemOnce "rikflic")
+	// The original first draws a flic frame (flic_playMemOnce, see roomPlayFlic), but the
+	// screen is cleared by fi1_loadScreen right after, so it has no visible effect.
+	// TODO: check again against the original at the end (TODO file)
 
 	Common::String name = Common::String::format("screens\\scr%02d.fi1", _room);
 	fi1LoadScreen(name.c_str(), 240, 0, 0, false, false);
@@ -141,6 +146,34 @@ void BlueIceEngine::roomDraw() {
 	screenUpdateAll();
 
 	// TODO: roomAnims_select, room 21 values
+}
+
+// Original room_playFlic / flic_playMemOnce: the flic at the start of icxNN (first u32 = its
+// size) is drawn at kRoomFlicX/Y. flic_openMem takes the frame position from the reserved header
+// field at 0x58 (always 0), so the first call reads oframe2 and the frame decoded is the first
+// delta frame, applied over the room background. The flic palette is ignored (the callback of
+// the original is an empty function). Here frames 1 and 2 are decoded and only the areas
+// changed by frame 2 are copied.
+void BlueIceEngine::roomPlayFlic() {
+	uint32 flicSize = READ_LE_UINT32(_icxData);
+	Video::FlicDecoder flic;
+	if (!flic.loadStream(new Common::MemoryReadStream(_icxData, flicSize, DisposeAfterUse::NO))) {
+		warning("roomPlayFlic: room %d has no flic", _room);
+		return;
+	}
+
+	int16 x = kRoomFlicX[_room];
+	int16 y = kRoomFlicY[_room];
+	if (x + flic.getWidth() > kScreenWidth || y + flic.getHeight() > kScreenHeight) {
+		warning("roomPlayFlic: room %d flic is off screen", _room);
+		return;
+	}
+
+	flic.start();
+	flic.decodeNextFrame();
+	flic.clearDirtyRects();
+	flic.decodeNextFrame();
+	flic.copyDirtyRectsToBuffer((byte *)_screen.getBasePtr(x, y), _screen.pitch);
 }
 
 // Original flags_applyCombos. A combo with no result (kNone) sets _flags[255], which is past the
