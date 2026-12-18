@@ -34,8 +34,6 @@ class GameVar;
 
 namespace Pilot7 {
 
-bool load(int boot);
-
 // Scene functions, one set per case of doSetScene (0x406DF0)
 
 void scene01_loadSettings(Scene *sc, GameVar *var);

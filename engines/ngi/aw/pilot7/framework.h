@@ -319,8 +319,6 @@ void InfoPanel_setProgress(InfoPanel *p, int player, int percent);
 int InfoPanel_update(InfoPanel *p);
 int InfoPanel_handleMessage(InfoPanel *p, Command *cmd);
 
-GameVar *project_getSceneVar(int sceneId);
-
 // the dialogs of the framework (menus.cpp)
 void openOptionsMenu();
 void openLevelQuitMenu();
