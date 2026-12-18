@@ -214,10 +214,14 @@ void BlueIceEngine::tvDraw() {
 					imgDraw(_roomSprites[sprite + frame], x, y, true);
 			}
 
+			// The picture made by the code puzzle for room picture - 1 (the original loads it
+			// from tvNN.rik)
 			if (picture > 0) {
-				// TODO: the original loads the 80x40 picture tvNN.rik (NN = picture - 1) made by
-				// the code puzzle (HA_CODE_PUZZLE), and draws it here
-				warning("tvDraw: picture %d not implemented", picture);
+				int16 room = picture - 1;
+				if (room >= kRoomNameCount || !_tvImageMade[room])
+					warning("tvDraw: no picture for room %d", room);
+				else
+					spriteDrawSaveBg(_tvImages[room], x, y, 80, 40, nullptr);
 			}
 		}
 	}

@@ -96,7 +96,7 @@ void BlueIceEngine::playIntro() {
 	_musicAllowed = true;
 	playMusic();
 
-	flicPlayFile("intro.flc", 160, 100);
+	flicPlayFile("intro.flc", 160, 100, true);
 
 	_roomLoading = true;
 	_thoughtChar = -1;
@@ -105,8 +105,9 @@ void BlueIceEngine::playIntro() {
 
 // Original flic_playFile / flic_playLoop: plays a flic file at x, y, one frame every 2 timer
 // intervals, until its end or a left click or a key. Like the original, the last frame (frame
-// count - 1) is not shown. The intro overlays are drawn when their frame is passed.
-void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y) {
+// count - 1) is not shown. The intro overlays are drawn when their frame is passed: the next
+// overlay is kept between calls, so key.fli only shows the ones the intro did not reach.
+void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y, bool setPalette) {
 	Common::SeekableReadStream *file = openEither(name);
 	Video::FlicDecoder flic;
 	if (!file || !flic.loadStream(file)) {
@@ -114,10 +115,10 @@ void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y) {
 		return;
 	}
 
-	screenSetPalette(_fi1Palette, 256);
+	if (setPalette)
+		screenSetPalette(_fi1Palette, 256);
 	flic.start();
 
-	int16 image = 0;
 	int16 framesShown = 0;
 	_timerTicks = 0;
 	for (uint32 i = 1; i < flic.getFrameCount() && !shouldQuit(); i++) {
@@ -129,10 +130,10 @@ void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y) {
 		screenUpdateRect(x, y, frame->w, frame->h);
 
 		framesShown++;
-		if (kIntroImages[image].frame && kIntroImages[image].frame < framesShown) {
-			imgLoadDraw(kIntroImages[image].name, 374, 343, false);
+		if (kIntroImages[_introImage].frame && kIntroImages[_introImage].frame < framesShown) {
+			imgLoadDraw(kIntroImages[_introImage].name, 374, 343, false);
 			screenUpdateRect(374, 343, 627, 395);
-			image++;
+			_introImage++;
 		}
 
 		// The palette of the flic replaces the screen palette

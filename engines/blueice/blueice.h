@@ -211,7 +211,7 @@ public:
 	// Intro (original play_intro)
 	void playIntro();
 	bool introWait();
-	void flicPlayFile(const char *name, int16 x, int16 y);
+	void flicPlayFile(const char *name, int16 x, int16 y, bool setPalette);
 	bool keyboardPoll();
 	void ambientUpdate();
 	static int8 panToBalance(int16 pan);
@@ -263,6 +263,7 @@ public:
 	void gfxPlot(int16 x, int16 y, byte color);
 	void codeKeyboard();
 	void codeKeyboardDraw();
+	void codeTv();
 	void actionTakeItem(int16 takeItem);
 	void waitForClick();
 	void flushMouseClicks();
@@ -360,6 +361,10 @@ private:
 	Common::String _codeScreenName;  // screens\codeNN.fi1, NN = view
 	char _codeText[kCodeTextSize];  // word typed on the keyboard
 	byte _codeBuf[kTvPictureSize];   // the code file (3200 bytes)
+	// The TV pictures made by the code puzzle, by room (the original writes them as tvNN.rik
+	// files into the game folder)
+	byte _tvImages[kRoomNameCount][kTvPictureSize];
+	bool _tvImageMade[kRoomNameCount];
 	int16 _curMarkerSlot;
 
 	// Room timers, 2 slots
@@ -384,6 +389,7 @@ private:
 	bool _musicAllowed;   // no music before the intro
 	bool _keyPressed;     // a key went down since the last keyboardPoll
 	uint16 _lastChar;     // character of the last key, 0 once read
+	int16 _introImage;    // next intro overlay of flicPlayFile
 	bool _thoughtPointerGiven; // set when a thought gives pointer 9, offers item 50 in the inventory selector
 	int16 _thoughtChar;   // music: -1 room, 0..5 thought of that character, -2 intro
 	uint32 _lastSoundServiceMillis;

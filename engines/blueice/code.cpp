@@ -140,8 +140,8 @@ void BlueIceEngine::codeButton(int button, int16 x, int16 y, bool &done) {
 		flushMouseClicks();
 		break;
 	case kCodeButtonDecode:
-		// TODO: key.fli, then the data decoded with the typed word (code_tv)
-		warning("codeButton: decoding not implemented");
+		flicPlayFile("key.fli", 161, 216, false);
+		codeTv();
 		break;
 	case kCodeButtonRooms: {
 		// The code file of a visited room. Unlike the first display, the typed word is not
@@ -225,6 +225,56 @@ void BlueIceEngine::codeKeyboard() {
 	flushMouseClicks();
 	_codeText[len] = 0;
 	codeKeyboardDraw();
+}
+
+// Original code_tv: the typed word becomes the name of the room of the code file, and the data is
+// XORed with it, like rik_decrypt (so decoding twice with the same word restores it). In the
+// picture view, the result becomes a TV picture, shown in screen 1 of the room 28 wall.
+void BlueIceEngine::codeTv() {
+	int len = strlen(_codeText);
+	byte k = 0;
+	for (int i = 0; i < len; i++)
+		k += (byte)_codeText[i];
+
+	if (_codeRoom >= 0 && _codeRoom < kRoomNameCount)
+		memcpy(_roomNames[_codeRoom], _codeText, kRoomNameSize);
+
+	// With no word, the original goes on reading the bytes after it (zeros here)
+	int pos = 0;
+	for (int i = 0; i < kTvPictureSize; i++) {
+		_codeBuf[i] ^= k;
+		pos++;
+		if (pos == len)
+			pos = 0;
+		if (pos < kCodeTextSize)
+			k += (byte)_codeText[pos];
+	}
+
+	fi1LoadScreen(_codeScreenName.c_str(), 240, 0, 0, true, false);
+	codeDumpHex(17, 15);
+	if (_codeView == 0)
+		codeDumpChars(338, 15);
+	if (_codeView == 1)
+		codeDrawLines(0);
+	if (_codeView == 2) {
+		codeDrawPicture();
+		if (_codeRoom >= 0 && _codeRoom < kRoomNameCount) {
+			memcpy(_tvImages[_codeRoom], _codeBuf, kTvPictureSize);
+			_tvImageMade[_codeRoom] = true;
+			_tvPicture[1] = _codeRoom + 1;
+			_vars[kVarTvSlot] = 1;
+			_tvSlotOn[1] = 1;
+		}
+	}
+
+	if (_codeText[0])
+		textPrint(_codeText, 10, 307, 0, 0, 187);
+
+	for (int i = 0; i < kCodeIconCount; i++) {
+		if (_roomVisited[i])
+			imgDraw(_panel[19 + i], (i / 3) * kCodeIconW, kCodeIconY + (i % 3) * kCodeIconH, false);
+	}
+	screenUpdateAll();
 }
 
 // Original font_drawHexByte: two hex digits, 8 pixels apart
