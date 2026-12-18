@@ -100,7 +100,7 @@ public:
 	void lookInCockpit(uint pose);
 	void callLokelani();
 	void moveHead(RunawayHeadMovement::Direction direction, uint16 hold, bool withSpeech = false) {
-		_commands.push({kMoveHead, direction, hold, withSpeech});
+		_commands.push({kMoveHead, (uint32)direction, hold, withSpeech});
 	}
 	void lookAround();
 	void getIdea() { reach(kIdeaBank, 0); }
