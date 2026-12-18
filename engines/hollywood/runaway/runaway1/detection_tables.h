@@ -23,11 +23,15 @@
 #define HOLLYWOOD_RUNAWAY_RUNAWAY1_DETECTION_TABLES_H
 
 // Included in the shared ADGameDescription array in hollywood/detection.cpp.
+
+// Installed Windows releases use the tail of RESOURCE.000 because the original
+// game writes settings and chapter progress to its header (bug #17554).
+
 	// English retail release. Hospital, museum and chapter-three shack.
 	{
 		"runaway",
 		nullptr,
-		AD_ENTRY3s("RESOURCE.000", "f23900dd41f74bfaf71578b66821e228", 110312868,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 110312868,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
 		Common::EN_ANY,
@@ -39,7 +43,7 @@
 	{
 		"runaway",
 		"GOG",
-		AD_ENTRY3s("RESOURCE.000", "22f373594fc346cf2d739b454ca5c789", 110716101,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 110716101,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
 		Common::EN_ANY,
@@ -83,36 +87,12 @@
 		ADGF_TESTING,
 		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
 	},
-	// Spanish DVD release, with Bink movies.
+	// Spanish DVD, FX digital release (bug #17528) and Steam with the Spanish
+	// patch (guide 2859508183) match once the settings header is ignored.
 	{
 		"runaway",
-		"DVD",
-		AD_ENTRY3s("RESOURCE.000", "7484159230d1a921bda9927be4bd54ca", 110312901,
-			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
-			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
-		Common::ES_ESP,
-		Common::kPlatformWindows,
-		ADGF_TESTING,
-		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
-	},
-	// Steam release with the Spanish text/voice restoration patch applied
-	// (Steam Community guide id=2859508183).
-	{
-		"runaway",
-		"Steam (Spanish patch)",
-		AD_ENTRY3s("RESOURCE.000", "0e4b508403afbd5241ff017cc1f7b665", 110312901,
-			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
-			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
-		Common::ES_ESP,
-		Common::kPlatformWindows,
-		ADGF_TESTING,
-		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
-	},
-	// Spanish FX DVD release; the free FX digital release from 2020 has the same files (bug #17528).
-	{
-		"runaway",
-		"DVD",
-		AD_ENTRY3s("RESOURCE.000", "0abe6feb35ca8730ae2b856d250f474e", 110312901,
+		nullptr,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 110312901,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
 		Common::ES_ESP,
@@ -137,7 +117,7 @@
 	{
 		"runaway",
 		"DVD",
-		AD_ENTRY3s("RESOURCE.000", "2ff284d730060b7fe6382394c1bdd07c", 111391301,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 111391301,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
 		Common::FR_FRA,
@@ -161,7 +141,7 @@
 	{
 		"runaway",
 		nullptr,
-		AD_ENTRY3s("RESOURCE.000", "440857f3d74e1c09c0db561c8a34b9e1", 111060677,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 111060677,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
 		Common::PL_POL,
@@ -173,7 +153,7 @@
 	{
 		"runaway",
 		nullptr,
-		AD_ENTRY3s("RESOURCE.000", "edc3a80ac660978228500df9b7edac68", 111063766,
+		AD_ENTRY3s("RESOURCE.000", "t:57a2ce941ab4600fbc8a5da597db44b4", 111063766,
 			"RESOURCE.003", "bf2376caa11471261cd4659ffacc6442", 7332908,
 			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
 		Common::CS_CZE,
@@ -185,7 +165,7 @@
 	{
 		"runaway",
 		"DVD",
-		AD_ENTRY3s("RESOURCE.000", "f9426272522713e5217e91f78814ca61", 110773701,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 110773701,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
 		Common::IT_ITA,
@@ -197,7 +177,7 @@
 	{
 		"runaway",
 		"DVD",
-		AD_ENTRY3s("RESOURCE.000", "dc4a6a449ca6db5d2a43e46143790c48", 110463301,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 110463301,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
 		Common::HU_HUN,
@@ -221,7 +201,7 @@
 	{
 		"runaway",
 		"CD",
-		AD_ENTRY3s("RESOURCE.000", "561611dddd286d8d6c14b3b6d9aaf209", 110900644,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 110900644,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
 		Common::NL_NLD,
@@ -245,7 +225,7 @@
 	{
 		"runaway",
 		"CD",
-		AD_ENTRY3s("RESOURCE.000", "3613f3f93d3f40713bc0afc9fdc6cb13", 111003860,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 111003860,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
 		Common::FR_FRA,
@@ -269,7 +249,7 @@
 	{
 		"runaway",
 		"CD",
-		AD_ENTRY3s("RESOURCE.000", "ebdcd69b15e3bd8c630f7cadfb56b8df", 112512486,
+		AD_ENTRY3s("RESOURCE.000", "t:6bf95a48f366bdf8af3a198c7b723c77", 112512486,
 			"RESOURCE.003", "bf2376caa11471261cd4659ffacc6442", 7332908,
 			"RESOURCE.B02", "088b730c4be3dfb4ac7c38e1fc215ef7", 8161628),
 		Common::DE_DEU,
@@ -293,7 +273,7 @@
 	{
 		"runaway",
 		"Special Edition",
-		AD_ENTRY3s("RESOURCE.000", "1bbc403be1772ecd7ead4e452d033c5a", 112920901,
+		AD_ENTRY3s("RESOURCE.000", "t:3270749094716a63c6d5c85e7ac3e2cc", 112920901,
 			"RESOURCE.003", "8aa07584175fc9d28c1aff5fa5f93a5f", 7340291,
 			"RESOURCE.B02", "486eace90c76d8772d751a879466cc39", 8352653),
 		Common::DE_DEU,
