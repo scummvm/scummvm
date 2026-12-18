@@ -202,7 +202,7 @@ void Runtime::movieShot(const Common::String &name, int frame) {
 // movie_play (419C60, 4370E0): the frames are drawn, the delay of the header is the pace
 void Runtime::moviePlay(const char *name, int callback, int dx, int dy, bool fadeIn, bool interruptible) {
 	MovieFile movie(name);
-	NGIArchive *savedArchive = _vm->_currArchive;
+	Common::Archive *savedArchive = _vm->_currArchive;
 	const Common::Array<byte> header = movie.load(0);
 
 	if (!movie.isOpen() || header.size() < 36) {

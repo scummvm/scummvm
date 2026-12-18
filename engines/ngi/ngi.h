@@ -49,6 +49,7 @@ class SoundHandle;
 }
 
 namespace Common {
+class Archive;
 class Serializer;
 }
 
@@ -570,7 +571,7 @@ public:
 	int getSceneEntrance(int scene);
 	int getSceneFromTag(int tag);
 
-	NGIArchive *_currArchive;
+	Common::Archive *_currArchive;
 
 	void openMap();
 	void openHelp();

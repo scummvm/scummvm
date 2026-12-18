@@ -236,7 +236,7 @@ Common::String describeWav(const WavInfo &info) {
 // own
 namespace {
 struct KeepCurrentArchive {
-	NGIArchive *_saved;
+	Common::Archive *_saved;
 
 	KeepCurrentArchive() : _saved(g_ngi ? g_ngi->_currArchive : nullptr) {}
 	~KeepCurrentArchive() {

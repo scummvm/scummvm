@@ -153,13 +153,13 @@ public:
 	// Scene_initAnisSecond (42DB50): the movements of every animation are loaded
 	void initAnisSecond();
 	// Scene_setLibHandle (42DB70), Scene_restoreLibHandle (42DB90)
-	void setLibHandle(NGIArchive *archive);
+	void setLibHandle(Common::Archive *archive);
 	void restoreLibHandle();
 
 	~PopScene() override;
 
 	GridObjectList _gridList; // +60
-	NGIArchive *_lib; // +224, not owned
+	Common::Archive *_lib; // +224, not owned
 	int _lowDetailId = 0; // +212 (word): the scene of the low detail level, LowDetailId
 	PSoundList *_sounds; // the sounds of the scene (SoundList_ctor), owned
 };

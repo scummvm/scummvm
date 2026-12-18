@@ -43,7 +43,7 @@ PopScene::~PopScene() {
 	SoundList_destroy(_sounds);
 
 	// the library is the scene's; the NGIArchive destructor clears the current library of the engine
-	NGIArchive *current = g_ngi->_currArchive;
+	Common::Archive *current = g_ngi->_currArchive;
 
 	delete _lib;
 	g_ngi->_currArchive = current == _lib ? nullptr : current;
@@ -100,7 +100,7 @@ void PopScene::initAnisSecond() {
 }
 
 // Scene_setLibHandle (42DB70)
-void PopScene::setLibHandle(NGIArchive *archive) {
+void PopScene::setLibHandle(Common::Archive *archive) {
 	_lib = archive;
 	g_ngi->_currArchive = archive;
 }

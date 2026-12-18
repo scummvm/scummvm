@@ -46,7 +46,7 @@ public:
 	Sound(const XmlNode &node, int sceneId);
 	~Sound() override;
 
-	virtual bool load(MfcArchive &file, NGIArchive *archive);
+	virtual bool load(MfcArchive &file, Common::Archive *archive);
 	bool load(MfcArchive &file) override { assert(0); return false; } // Disable base class
 	void updateVolume();
 	int getId() const { return _id; }
@@ -104,7 +104,7 @@ private:
 
 class SoundList : public CObject {
 	Common::Array<Sound *> _soundItems;
-	Common::ScopedPtr<NGIArchive> _libHandle;
+	Common::ScopedPtr<Common::Archive> _libHandle;
 	bool _ownsSounds = false; // archives: the list owns them, XML: the sound manager
 
  public:

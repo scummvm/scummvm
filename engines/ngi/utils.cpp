@@ -152,7 +152,7 @@ void MemoryObject::loadFile(const Common::Path &filename) {
 		return;
 
 	if (!_data) {
-		NGIArchive *arr = g_ngi->_currArchive;
+		Common::Archive *arr = g_ngi->_currArchive;
 
 		if (g_ngi->_currArchive != _libHandle && _libHandle)
 			g_ngi->_currArchive = _libHandle;

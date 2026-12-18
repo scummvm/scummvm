@@ -306,7 +306,7 @@ void SoundManager::stopAllSoundsByFlag(int flags) {
 	}
 }
 
-bool Sound::load(MfcArchive &file, NGIArchive *archive) {
+bool Sound::load(MfcArchive &file, Common::Archive *archive) {
 	debugC(5, kDebugLoading, "Sound::load()");
 
 	MemoryObject::load(file);

@@ -353,7 +353,7 @@ int CRepository::load() {
 	// the pack %08i.nl of the repository (rsOpenLib), the library of the scene
 	Popovich::openArchive(Popovich::genNlFileName(getId()));
 
-	NGIArchive *lib = g_ngi->_currArchive;
+	Common::Archive *lib = g_ngi->_currArchive;
 
 	Popovich::PopScene *scene = Scene_ctorFromXml(_var);
 
@@ -470,7 +470,7 @@ byte *CRepository::loadFile(const char *name, int *size) {
 	Common::String path = Common::String::format("%08i\\%s", getId(), name);
 
 	// the .nl pack of the repository is the library of the scene (getFileInfo, rsLoad)
-	NGIArchive *lib = _scene ? _scene->_lib : nullptr;
+	Common::Archive *lib = _scene ? _scene->_lib : nullptr;
 	Common::SeekableReadStream *stream = nullptr;
 
 	if (lib)

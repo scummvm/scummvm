@@ -32,7 +32,6 @@
 namespace NGI {
 
 class CObject;
-class NGIArchive;
 
 typedef Common::HashMap<void *, int> ObjHash;
 
@@ -153,7 +152,7 @@ class MemoryObject : CObject {
 	byte *_data;
 	int _dataSize;
 	int _mflags;
-	NGIArchive *_libHandle;
+	Common::Archive *_libHandle;
 
  public:
 	MemoryObject();

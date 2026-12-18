@@ -260,7 +260,7 @@ void AnimData::dropPrivate() {
 
 	// ~AniObject detaches every object of the shared handler: a handler of its own takes that
 	AniHandler *game = g_ngi->_aniHandler.release();
-	NGIArchive *current = g_ngi->_currArchive;
+	Common::Archive *current = g_ngi->_currArchive;
 
 	g_ngi->_aniHandler.reset(new AniHandler());
 
@@ -366,7 +366,7 @@ bool AnimData::loadPrivate(int sceneId) {
 		return false;
 	}
 
-	NGIArchive *current = g_ngi->_currArchive;
+	Common::Archive *current = g_ngi->_currArchive;
 	NGIArchive *archive = makeNGIArchive(genFileName(0, sceneId, "nl"));
 	Common::ArchiveMemberList members;
 

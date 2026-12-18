@@ -272,7 +272,7 @@ class Scene : public Background {
 	int16 _sceneId;
 	Common::String _sceneName;
 	int _field_BC;
-	Common::ScopedPtr<NGIArchive> _libHandle;
+	Common::ScopedPtr<Common::Archive> _libHandle;
 
   public:
 	Scene();

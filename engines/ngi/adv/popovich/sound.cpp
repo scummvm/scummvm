@@ -563,7 +563,7 @@ PSoundList::~PSoundList() {
 	free();
 
 	// the NGIArchive constructor and destructor set the current library, rsOpenLib does not
-	NGIArchive *current = g_ngi->_currArchive;
+	Common::Archive *current = g_ngi->_currArchive;
 
 	delete _lib;
 	g_ngi->_currArchive = current;
@@ -612,7 +612,7 @@ bool PSoundList::loadFromVar(int sceneId, GameVar *var) {
 	// useSoundLibs (47FFF8): the waves are in the libraries unless the command line says -sl;
 	// 200601 never sets dword_5152C8, the waves are loose files (SoundList_loadFromXml 41F420)
 	if (g_ngi->_game->usesSoundLibs()) {
-		NGIArchive *current = g_ngi->_currArchive;
+		Common::Archive *current = g_ngi->_currArchive;
 
 		_lib = makeNGIArchive(Common::Path(Common::String::format("%08i.nls", sceneId)));
 		g_ngi->_currArchive = current;
