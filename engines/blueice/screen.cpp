@@ -286,7 +286,10 @@ void BlueIceEngine::imgDraw(const byte *img, int16 x, int16 y, bool update) {
 
 // Original img_loadDraw: reads an IMG file (open_either) and draws it.
 void BlueIceEngine::imgLoadDraw(const char *name, int16 x, int16 y, bool update) {
-	Common::SeekableReadStream *file = openEither(name);
+	// Not in the original: text\ sprites (drop-cap letters) are looked for in the language folder first
+	Common::SeekableReadStream *file = openTextInLang(name);
+	if (!file)
+		file = openEither(name);
 	if (!file)
 		error("Can't open file %s", name);
 

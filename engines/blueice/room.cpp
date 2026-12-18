@@ -1,0 +1,268 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/stream.h"
+#include "common/textconsole.h"
+
+#include "blueice/blueice.h"
+#include "blueice/tables.h"
+
+namespace BlueIce {
+
+// Flags and variables used by name in the code (see the IDB)
+enum {
+	kFlagKey = 80,         // g_flag80: the key (item 9) goes into the inventory
+	kFlagEyeReset = 238    // g_flag238: resets the room 0 eye sequence
+};
+
+enum {
+	kVarEyeState = 42      // g_var42_eyeState: room 0 eye sequence state
+};
+
+enum {
+	kItemKey = 9
+};
+
+// Initial game state = initial values of the original .data section, used until a game is
+// loaded (WinMain goes straight to room_load / room_draw after the intro).
+void BlueIceEngine::initGameState() {
+	static const byte kInitialFlags[] = {
+		1, 12, 19, 23, 25, 28, 30, 43, 53, 55, 64, 70, 79, 82, 92, 100, 117,
+		118, 119, 120, 128, 129, 131, 144, 158, 172, 175, 179, 202, 213, 232, 234, 243
+	};
+
+	_room = 0;
+	memset(_flags, 0, sizeof(_flags));
+	for (uint i = 0; i < ARRAYSIZE(kInitialFlags); i++)
+		_flags[kInitialFlags[i]] = 1;
+
+	memset(_vars, 0, sizeof(_vars));
+	_vars[1] = 10;
+	_vars[22] = 2;
+	_vars[26] = 1;
+	_vars[40] = 3;
+	_vars[41] = 15;
+	_vars[46] = 3;
+
+	memset(_inventory, 0, sizeof(_inventory));
+	_inventory[0] = 1;
+	_inventory[2] = 1;
+
+	for (int i = 0; i < kRoomCount; i++)
+		_save20B[i] = (i == 20 || i >= 29) ? 0 : 1;
+
+	roomTimersReset();
+}
+
+// Original room_load: loads the assets of _room.
+// icxNN layout: u32 offset of a data block; the sprite bank starts after the first 4 zero bytes
+// (2-byte aligned) from there, as IMG sprites until a RIFF header; then the sound effects.
+void BlueIceEngine::roomLoad() {
+	int16 savedPointer = _curPointer;
+	_curPointer = kPointerWait;
+	ptrSelectCurrent();
+	screenUpdateAll();
+
+	// TODO: music fade out / stop, soot / bubbles / snow init, spark reset, room start sound
+
+	Common::String name = Common::String::format("icx%02d", _room);
+	Common::SeekableReadStream *file = openLang(name.c_str());
+	if (!file)
+		file = openLang("icx01");
+	if (!file)
+		error("roomLoad: can't open %s", name.c_str());
+
+	int32 size = file->size();
+	delete[] _icxData;
+	_icxData = new byte[size];
+	file->read(_icxData, size);
+	delete file;
+
+	// TODO: spark paths (sparkNN, sparkxNN in room 21)
+
+	// Sprite bank. Unlike the original, the parsing stops at the end of the data.
+	_roomSprites.clear();
+	uint32 pos = READ_LE_UINT32(_icxData);
+	do {
+		pos += 2;
+	} while (pos <= (uint32)size && READ_LE_UINT32(_icxData + pos - 4) != 0);
+
+	while (pos + 6 <= (uint32)size && memcmp(_icxData + pos, "RIFF", 4)) {
+		_roomSprites.push_back(_icxData + pos);
+		int16 w = READ_LE_INT16(_icxData + pos);
+		int16 h = READ_LE_INT16(_icxData + pos + 2);
+		pos += 6 + w * h;
+	}
+
+	// TODO: sound effects (RIFF chunks after the sprites), palette fade out, room 28 code buffers
+
+	_loadedRoom = _room;
+	_curPointer = savedPointer;
+	ptrSelectCurrent();
+}
+
+// Original room_draw: draws the room screen with its state sprites.
+void BlueIceEngine::roomDraw() {
+	// TODO: room flic (flic_playMemOnce "rikflic")
+
+	Common::String name = Common::String::format("screens\\scr%02d.fi1", _room);
+	fi1LoadScreen(name.c_str(), 240, 0, 0, false, false);
+
+	flagsApplyCombos();
+	roomTimersReset();
+	roomStateSelect();
+
+	// TODO: screen_saveCopy, tv_draw in room 28, palette fade in (the palette is set at once here)
+	screenSetPalette(_fi1Palette, 256);
+	screenUpdateAll();
+
+	// TODO: roomAnims_select, room 21 values
+}
+
+// Original flags_applyCombos. A combo with no result (kNone) sets _flags[255], which is past the
+// 255 flags in the original too, and redraws the sprites without flag condition.
+void BlueIceEngine::flagsApplyCombos() {
+	for (int i = 0; i < kFlagComboCount; i++) {
+		const FlagCombo &c = kFlagCombos[i];
+
+		if (_flags[c.result] && c.result != kNone)
+			continue;
+		if (!_flags[c.req[0]] || !_flags[c.req[1]])
+			continue;
+		if (c.req[2] != kNone && !_flags[c.req[2]])
+			continue;
+		if (c.req[3] != kNone && !_flags[c.req[3]])
+			continue;
+		if (c.req[4] != kNone && !_flags[c.req[4]])
+			continue;
+
+		_flags[c.result] = 1;
+		_flags[c.clear] = 0;
+		roomStateOnFlag(c.result);
+
+		// Results 0xFA..0xFE are counted in g_vars[28]
+		if (c.result > 0xF9 && c.result < 0xFF)
+			_vars[28]++;
+	}
+}
+
+// Original roomTimers_reset: frees both timer slots
+void BlueIceEngine::roomTimersReset() {
+	for (int i = 0; i < 2; i++) {
+		_timerDelay[i] = -1;
+		_timerFrom[i] = -1;
+	}
+}
+
+// Start of the original roomState_select / roomState_onFlag: a few hard-wired state fixes
+void BlueIceEngine::roomStateFixVars() {
+	if (_flags[kFlagKey])
+		_inventory[kItemKey] = 1;
+
+	if (_flags[kFlagEyeReset]) {
+		_vars[kVarEyeState] = 10;
+		_flags[kFlagEyeReset] = 0;
+	}
+
+	if (_vars[kVarEyeState] == 18 || _vars[kVarEyeState] == 0)
+		_save20B[0] = 1;
+	if (_vars[kVarEyeState] == 1)
+		_save20B[0] = 0;
+}
+
+// Puts a timer in slot 0 if it is free, else in slot 1 (overwriting it)
+void BlueIceEngine::roomTimerArm(int timer) {
+	const RoomTimer &t = kRoomTimers[timer];
+	int slot = (_timerDelay[0] == -1) ? 0 : 1;
+	_timerFrom[slot] = t.from;
+	_timerTo[slot] = t.to;
+	_timerDelay[slot] = t.delay;
+	_timerVar[slot] = t.var;
+}
+
+// Original roomState_select: arms the timers whose trigger holds in this room and draws the
+// room sprites whose condition holds.
+void BlueIceEngine::roomStateSelect() {
+	roomStateFixVars();
+
+	for (int i = 0; i < kRoomTimerCount; i++) {
+		const RoomTimer &t = kRoomTimers[i];
+
+		// Flag timers: trigger flag set and not already armed in slot 0
+		for (int f = 0; f < 250; f++) {
+			if (_flags[f] && t.var == kNone && t.from == f && _timerFrom[0] != f && t.room == _room)
+				roomTimerArm(i);
+		}
+
+		// Variable timers (variables 0..49 only)
+		for (int v = 0; v < 50; v++) {
+			if (t.var == v && t.from == _vars[v] && t.room == _room)
+				roomTimerArm(i);
+		}
+	}
+
+	for (int i = 0; i < kRoomSpriteDefCount; i++) {
+		const RoomSpriteDef &d = kRoomSpriteDefs[i];
+
+		if (d.reqFlag != kNone && !_flags[d.reqFlag])
+			continue;
+		if (d.room != _room)
+			continue;
+		if (d.var != kNone && _vars[d.var] != d.value)
+			continue;
+		if (d.sprite >= _roomSprites.size()) {
+			warning("roomStateSelect: room %d has no sprite %d", _room, d.sprite);
+			continue;
+		}
+
+		imgDraw(_roomSprites[d.sprite], d.x, d.y, false);
+		_screenDirty = true;
+	}
+}
+
+// Original roomState_onFlag: roomState_select limited to one flag that was just set
+void BlueIceEngine::roomStateOnFlag(byte flag) {
+	roomStateFixVars();
+
+	for (int i = 0; i < kRoomTimerCount; i++) {
+		const RoomTimer &t = kRoomTimers[i];
+		if (_flags[flag] && t.var == kNone && t.from == flag && t.room == _room)
+			roomTimerArm(i);
+	}
+
+	for (int i = 0; i < kRoomSpriteDefCount; i++) {
+		const RoomSpriteDef &d = kRoomSpriteDefs[i];
+
+		if (d.reqFlag != flag || d.room != _room)
+			continue;
+		if (d.var != kNone && _vars[d.var] != d.value)
+			continue;
+		if (d.sprite >= _roomSprites.size()) {
+			warning("roomStateOnFlag: room %d has no sprite %d", _room, d.sprite);
+			continue;
+		}
+
+		imgDraw(_roomSprites[d.sprite], d.x, d.y, false);
+		_screenDirty = true;
+	}
+}
+
+} // End of namespace BlueIce

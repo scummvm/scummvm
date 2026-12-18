@@ -24,6 +24,7 @@
 #include "common/events.h"
 #include "common/file.h"
 #include "common/path.h"
+#include "common/str.h"
 #include "common/system.h"
 
 #include "engines/advancedDetector.h"
@@ -40,7 +41,22 @@ namespace BlueIce {
 BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		Engine(syst), _gameDescription(gameDesc), _langDir("eng"), _inIntro(true),
 		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0),
-		_ptrsImg(nullptr), _curPointer(kPointerInfo) {
+		_ptrsImg(nullptr), _curPointer(kPointerInfo),
+		_allText(nullptr), _fontData(nullptr), _textX(0), _textY(0), _quoteToggle(false),
+		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false) {
+
+	memset(_flags, 0, sizeof(_flags));
+	memset(_vars, 0, sizeof(_vars));
+	memset(_inventory, 0, sizeof(_inventory));
+	memset(_save20B, 0, sizeof(_save20B));
+	memset(_timerFrom, 0, sizeof(_timerFrom));
+	memset(_timerTo, 0, sizeof(_timerTo));
+	memset(_timerDelay, 0, sizeof(_timerDelay));
+	memset(_timerVar, 0, sizeof(_timerVar));
+
+	memset(_txtSections, 0, sizeof(_txtSections));
+	memset(_textBuf, 0, sizeof(_textBuf));
+	memset(_initLet, 0, sizeof(_initLet));
 
 	memset(_fi1Palette, 0, sizeof(_fi1Palette));
 	memset(_bluePal, 0, sizeof(_bluePal));
@@ -68,6 +84,9 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 BlueIceEngine::~BlueIceEngine() {
 	_screen.free();
 	delete[] _ptrsImg;
+	delete[] _allText;
+	delete[] _fontData;
+	delete[] _icxData;
 }
 
 Common::Language BlueIceEngine::getLanguage() const {
@@ -97,9 +116,24 @@ Common::SeekableReadStream *BlueIceEngine::openEither(const char *name) {
 	return file;
 }
 
+// Not in the original: "text\<name>" files are in every language folder, but the original only
+// finds them in the text folder of the install. Look for them in the language folder first, so the
+// selected language is used. Returns nullptr for other names, or when the file is not there.
+Common::SeekableReadStream *BlueIceEngine::openTextInLang(const char *name) {
+	if (scumm_strnicmp(name, "text\\", 5))
+		return nullptr;
+
+	Common::String langTextName = Common::String::format("%s\\%s", _langDir, name + 5);
+	return openEither(langTextName.c_str());
+}
+
 // Original open_lang: tries "<lang>\<name>", then "<name>".
 Common::SeekableReadStream *BlueIceEngine::openLang(const char *name) {
 	debugC(1, kDebugFile, "openlang %s", name);
+
+	Common::SeekableReadStream *langText = openTextInLang(name);
+	if (langText)
+		return langText;
 
 	Common::String langName = Common::String::format("%s\\%s", _langDir, name);
 	Common::SeekableReadStream *stream = openEither(langName.c_str());
@@ -134,6 +168,24 @@ Common::Error BlueIceEngine::run() {
 	// TODO: the original reads move.raw whole here and keeps it in memory, load it once it is used
 	delete move;
 
+	// Original WinMain: cset2.img, the font, is read once at startup (first 0x8000 bytes = 128 glyphs)
+	Common::SeekableReadStream *font = openEither("cset2.img");
+	if (!font)
+		error("Can't open cset2.img");
+	_fontData = new byte[0x8000];
+	memset(_fontData, 0, 0x8000);
+	font->read(_fontData, 0x8000);
+	delete font;
+
+	// Original WinMain: init.let (language folder), then all.rik
+	Common::SeekableReadStream *initLet = openLang("init.let");
+	if (!initLet)
+		error("Can't open alphabet file");
+	initLet->read(_initLet, sizeof(_initLet));
+	delete initLet;
+
+	loadAllText();
+
 	// Original WinMain: blue.pal is read once at startup
 	Common::SeekableReadStream *bluePal = openEither("blue.pal");
 	if (!bluePal)
@@ -156,10 +208,10 @@ Common::Error BlueIceEngine::run() {
 	// The intro is not implemented yet (original: word_428CDC is 1 until play_intro returns)
 	_inIntro = false;
 
-	// TODO: temporary test, shows the first room screen the way the original draws a picture
-	fi1LoadScreen("screens\\scr00.fi1", 240, 0, 0, false, false);
-	screenUpdateAll();
-	screenSetPalette(_fi1Palette, 256);
+	// TODO: temporary test, WinMain after the intro: room 0 with the initial game state
+	initGameState();
+	roomLoad();
+	roomDraw();
 	// TODO: temporary test, the held pointer as mouse cursor
 	ptrSelectCurrent();
 	CursorMan.showMouse(true);

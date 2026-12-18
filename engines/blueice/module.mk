@@ -4,7 +4,10 @@ MODULE_OBJS = \
 	blueice.o \
 	metaengine.o \
 	mouse.o \
-	screen.o
+	room.o \
+	screen.o \
+	tables.o \
+	text.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_BLUEICE), DYNAMIC_PLUGIN)
