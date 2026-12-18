@@ -60,9 +60,13 @@ public:
 	SceneContext(const Common::String &streamName, const Common::String &sceneName, uint frame, int32 zOffset);
 	~SceneContext();
 
-	// Runs the script of the scene. Returns false when it is missing, or when it
-	// doesn't begin with a summary.
+	// Runs the scripts every scene includes, and compiles the script of the
+	// scene. Returns false when it is missing or doesn't compile.
 	bool load();
+
+	// Runs the script of the scene, once the scene that was there before has
+	// ended. Returns false when it doesn't make a summary.
+	bool activate();
 
 	// Whether the script of the scene is running for the first time, before
 	// the scene belongs to its stream

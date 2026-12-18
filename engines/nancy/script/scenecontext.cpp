@@ -147,12 +147,16 @@ bool SceneContext::load() {
 		}
 	}
 
+	return _lua->loadScript(_sceneName);
+}
+
+// The original runs it after it took down the scene that was there before, so
+// the records of that one have stored their state and died. The master sudoku
+// of Nancy23 (scene 2012) reads what its smaller sudokus stored as it loads.
+bool SceneContext::activate() {
 	_isLoading = true;
-	const bool hasRun = _lua->runScript(_sceneName);
+	_lua->runLoadedScript(_sceneName);
 	_isLoading = false;
-	if (!hasRun) {
-		return false;
-	}
 
 	// Nothing can be made before there is a summary. A scene can go on to make
 	// more of them, and so can the scripts it includes; the last one that names

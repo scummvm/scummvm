@@ -191,7 +191,17 @@ bool SceneStream::loadScriptedScene() {
 		return false;
 	}
 
+	// The outgoing scene goes before the script of the new one runs
 	beginScene();
+
+	NancySceneState.getStreams().beginSceneLoad(scriptScene);
+	const bool isActive = scriptScene->activate();
+	NancySceneState.getStreams().endSceneLoad();
+
+	if (!isActive) {
+		error("Stream %s: scene %s has no summary", _name.c_str(), _sceneName.c_str());
+	}
+
 	_scriptScene = scriptScene;
 
 	Script::SummaryRecord *summary = _scriptScene->getSummary();

@@ -2389,6 +2389,25 @@ void Scene::loadScriptedScene(bool fromSaveFile) {
 	}
 
 	delete _scriptScene;
+	_scriptScene = nullptr;
+
+	debugC(0, kDebugScene, "Loading new scene %s, frame %i", sceneName.c_str(), _sceneState.nextScene.frameID);
+
+	// The name moves along with the description, so the two always describe the
+	// same scene
+	_sceneState.currentScene = _sceneState.nextScene;
+	_scriptSceneName = _nextScriptSceneName;
+	_nextScriptSceneName.clear();
+
+	// The script of the new scene runs once the outgoing one is gone
+	_streams.beginSceneLoad(scriptScene);
+	const bool isActive = scriptScene->activate();
+	_streams.endSceneLoad();
+
+	if (!isActive) {
+		error("Scene %s has no summary", sceneName.c_str());
+	}
+
 	_scriptScene = scriptScene;
 
 	// Nancy26 puts the background at the bottom of the main stream's band
@@ -2399,14 +2418,6 @@ void Scene::loadScriptedScene(bool fromSaveFile) {
 	_viewport.setExactZ(Script::RecordGraphic::getBackgroundExactZ());
 
 	g_nancy->_graphics->suppressNextDraw();
-
-	debugC(0, kDebugScene, "Loading new scene %s, frame %i", sceneName.c_str(), _sceneState.nextScene.frameID);
-
-	// The name moves along with the description, so the two always describe the
-	// same scene
-	_sceneState.currentScene = _sceneState.nextScene;
-	_scriptSceneName = _nextScriptSceneName;
-	_nextScriptSceneName.clear();
 
 	Script::SummaryRecord *summary = _scriptScene->getSummary();
 	_sceneState.summary.description = sceneName;

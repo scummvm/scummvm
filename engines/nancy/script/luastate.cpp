@@ -496,6 +496,10 @@ SceneContext *LuaState::getContext(lua_State *L) {
 }
 
 bool LuaState::runScript(const Common::String &name) {
+	return loadScript(name) && runLoadedScript(name);
+}
+
+bool LuaState::loadScript(const Common::String &name) {
 	Common::SeekableReadStream *stream = g_nancy->_resource->loadScript(Common::Path(name));
 	if (!stream) {
 		warning("Could not find script %s", name.c_str());
@@ -517,6 +521,10 @@ bool LuaState::runScript(const Common::String &name) {
 		return false;
 	}
 
+	return true;
+}
+
+bool LuaState::runLoadedScript(const Common::String &name) {
 	Common::String what = "Failed initial run-through of script " + name;
 	return call(_running, 0, 0, what.c_str());
 }
