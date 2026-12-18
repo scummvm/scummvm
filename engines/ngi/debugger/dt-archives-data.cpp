@@ -88,12 +88,16 @@ FileKind classifyFile(const Common::String &name) {
 	if (ext == "txt" || ext == "xml" || ext == "ini")
 		return kFileText;
 
-	// the members of a script driven game (New Robinson)
-	if (g_ngi && g_ngi->_game->hasScriptMembers()) {
+	// the frames and shade tables of the games of the Ngi32 line
+	if (g_ngi && (g_ngi->_game->hasScriptMembers() || g_ngi->_game->hasNgbMembers())) {
 		if (ext == "ngb")
 			return kFilePicture;
 		if (ext == "fad")
 			return kFilePalette;
+	}
+
+	// the members of a script driven game (New Robinson)
+	if (g_ngi && g_ngi->_game->hasScriptMembers()) {
 		if (ext == "scn")
 			return kFileScene;
 		if (ext == "fs")

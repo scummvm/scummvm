@@ -56,6 +56,7 @@ public:
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }
 	bool isArchiveName(const Common::String &lowerName) override;
+	bool hasNgbMembers() override { return true; }
 
 	Game *game() { return _state.get(); }
 

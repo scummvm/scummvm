@@ -194,6 +194,8 @@ public:
 	virtual bool isArchiveName(const Common::String &lowerName);
 	/** The NL files hold the scripts of a script driven game (.scn .ob .chr .fs .ngb .fad ...) */
 	virtual bool hasScriptMembers() { return false; }
+	/** The archives of the game have .ngb pictures and .fad shade tables (Archives tool) */
+	virtual bool hasNgbMembers() { return false; }
 	/** Scene sound lists a game keeps its own way (Sounds tool); false: the engine lists them */
 	virtual bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) { return false; }
 
