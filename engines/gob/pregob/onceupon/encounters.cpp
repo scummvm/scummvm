@@ -41,6 +41,7 @@
 
 #include "gob/pregob/onceupon/assets.h"
 #include "gob/pregob/onceupon/encounters.h"
+#include "gob/pregob/onceupon/input.h"
 #include "gob/pregob/onceupon/onceupon.h"
 
 namespace Gob {
@@ -103,7 +104,7 @@ void Encounter::readInput(int16 x, int16 y, bool pressed, uint32 heldKeys) {
 	_x = x;
 	_y = y;
 	_pressed = pressed;
-	if (heldKeys & 0x000F)
+	if (heldKeys & kActionDirections)
 		_vm->_util->setMousePos(_x, _y);
 }
 
@@ -281,6 +282,7 @@ CastleEncounter::Event CastleEncounter::next(int16 x, int16 y, bool pressed, uin
 			_animation = -1;
 			_game.setFrameRate(20);
 			_stage = kSearchInput;
+			pressed = false;
 			break;
 		case kFrameEffects:
 			if (_vm->getPlatform() == Common::kPlatformDOS && _animation >= 13 && _animation <= 15 &&
@@ -574,6 +576,7 @@ BossEncounter::Event BossEncounter::next(int16 x, int16 y, bool pressed, uint32 
 		case kEnterSearch:
 			_game.setFrameRate(20);
 			_stage = kSearchInput;
+			pressed = false;
 			break;
 		case kFrameEffects:
 			if (_vm->getPlatform() == Common::kPlatformDOS && _animation == 13 &&
@@ -834,8 +837,8 @@ void Encounter::drawPage() {
 		_game.holdActionCursor();
 }
 
-void CastleEncounter::filterFightTaps() {
-	if (searching() || _game._activations.empty())
+void Encounter::filterFightTaps() {
+	if (_game._activations.empty())
 		return;
 	int16 x, y;
 	MouseButtons buttons;
@@ -874,11 +877,12 @@ Section::Outcome Encounter::step() {
 		_game.endFrame();
 		return kSectionContinue;
 	}
-	if (_phase == kPlaying)
+	const bool fighting = !searching();
+	if (_phase == kPlaying && fighting)
 		filterFightTaps();
 	OnceUpon::SceneInput input = _game.readSceneInput();
 
-	if (input.key == kKeyEscape || input.buttons == kMouseButtonsRight) {
+	if (input.menu()) {
 		bool resumePage = false;
 		const Outcome outcome = _game.sceneMenu(&resumePage);
 		if (outcome != kSectionContinue)
@@ -907,8 +911,9 @@ Section::Outcome Encounter::step() {
 #ifdef USE_TTS
 	const bool caption = _phase == kCaption;
 	const bool playing = _phase == kPlaying;
-	if (!keepIntroduction && ((playing && input.key == kKeySpace) || (caption && _queuedCaption.value >= 0 &&
-			(input.activation || input.key == kKeySpace || input.key == kKeyReturn))))
+	const bool continued = input.key == kKeySpace;
+	if (!keepIntroduction && ((playing && continued) ||
+			(caption && _queuedCaption.value >= 0 && (input.selected() || continued))))
 		_game.cancelNarration();
 	if ((playing || caption) && _queuedCaption.value >= 0 &&
 		!_game._narration.speakingOrStarting(g_system->getMillis())) {
@@ -943,8 +948,10 @@ Section::Outcome Encounter::step() {
 		_game.endFrame();
 		return kSectionContinue;
 	}
-	bool pressed = input.activation || (input.buttons & kMouseButtonsLeft) || (input.keys & 0x0010) || input.key == kKeyReturn;
-	const uint32 keys = input.activation ? input.keys & ~0xFU : input.keys;
+	// Holding Fire recasts in combat. Each object in the search needs a new press.
+	const bool held = (input.buttons & kMouseButtonsLeft) || (input.keys & kActionConfirm);
+	const bool pressed = input.selected() || (fighting && held);
+	const uint32 keys = input.activation ? input.keys & ~kActionDirections : input.keys;
 	for (;;) {
 		if (_game._pendingRestore)
 			return kSectionRestore;
