@@ -38,6 +38,7 @@ MODULE_OBJS = \
 	movieplayer.o \
 	ngi.o \
 	ngi32.o \
+	ngi32vrt.o \
 	ngiarchive.o \
 	objectbuilder.o \
 	pathmanager.o \
