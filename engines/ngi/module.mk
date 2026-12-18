@@ -287,6 +287,7 @@ MODULE_OBJS = \
 	adv/newrobinson/reader.o \
 	adv/newrobinson/scene.o \
 	adv/newrobinson/script.o \
+	adv/newrobinson/sound.o \
 	adv/newrobinson/startup.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
