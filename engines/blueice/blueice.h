@@ -40,6 +40,8 @@ struct ADGameDescription;
 
 namespace Common {
 class SeekableReadStream;
+class Serializer;
+class WriteStream;
 }
 
 namespace Video {
@@ -142,6 +144,27 @@ static const int kMarkerCount = 6;
 // Room of each map marker (scrap of paper)
 static const int16 kMarkerRoom[kMarkerCount] = { 2, 7, 14, 19, 26, 27 };
 
+// Sparks: per room state, saved
+static const int kSparkRoomCount = 30;
+
+// Savegames: SAVEnn.ICE. The first 1321 bytes are the data of the original savegame, followed by
+// the ScummVM header and the data that the original kept in other files
+static const int kOriginalSaveSize = 1321;
+static const int kSavegameVersion = 1;
+static const int kSavegameSignatureSize = 15;
+static const char kSavegameSignature[kSavegameSignatureSize + 1] = "SCUMMVM_BLUEICE";
+static const int kAutosaveSlot = 99;
+static const int kMaxSaveSlot = 99;
+
+struct SavegameHeader {
+	uint8 version;
+	Common::String saveName;
+	Graphics::Surface *thumbnail;
+	int16 saveYear, saveMonth, saveDay;
+	int16 saveHour, saveMinutes;
+	uint32 playTime;
+};
+
 class BlueIceEngine : public Engine {
 public:
 	BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc);
@@ -149,6 +172,21 @@ public:
 
 	Common::Error run() override;
 	bool hasFeature(EngineFeature f) const override;
+
+	// Savegames (original File.c savegame / loadgame)
+	static Common::String getSavegameFilename(int slot);
+	static bool readSavegameHeader(Common::SeekableReadStream *in, SavegameHeader &header, bool skipThumbnail);
+	int getAutosaveSlot() const override { return kAutosaveSlot; }
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	Common::Error loadGameState(int slot) override;
+	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
+	void syncOriginalSave(Common::Serializer &s, int16 &pointer);
+	void syncExtraData(Common::Serializer &s);
+	bool writeSavegame(int slot, const Common::String &desc, int16 pointer);
+	bool readSavegame(int slot, int16 &pointer);
+	void writeSavegameHeader(Common::WriteStream *out, const Common::String &desc);
+	void savegameRoomRefresh();
 
 	Common::Language getLanguage() const;
 	Common::Platform getPlatform() const;
@@ -354,6 +392,15 @@ private:
 	int16 _tvPicture[kTvSlotCount + 1];
 	int16 _tvSlotOn[kTvSlotCount + 1];
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
+	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
+	// whether the spark of the room reached its end (used by the quotes)
+	int16 _sparkLoopStart[kSparkRoomCount];
+	int16 _sparkLoopEnd[kSparkRoomCount];
+	byte _sparkDone[kSparkRoomCount];
+
+	// Savegames
+	bool _saveLoadAllowed; // the main loop is waiting for input: ScummVM can save or load
+	bool _loadPending;     // a savegame was loaded from the ScummVM dialog: the room is shown again
 
 	// Code puzzle
 	int16 _codeView;                 // 0: characters, 1: lines, 2: picture

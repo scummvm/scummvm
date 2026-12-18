@@ -81,7 +81,12 @@ void BlueIceEngine::mainLoop() {
 	_lastTimerMillis = _system->getMillis();
 
 	while (!shouldQuit()) {
+		// Not in the original: ScummVM can save or load while the main loop waits for input
+		_saveLoadAllowed = !_waitingPress;
 		handleEvents();
+		_saveLoadAllowed = false;
+		if (_loadPending)
+			savegameRoomRefresh();
 
 		// Not in the original: debug console requests
 		if (_debugPointer != -1) {

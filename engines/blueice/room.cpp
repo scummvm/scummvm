@@ -67,6 +67,12 @@ void BlueIceEngine::initGameState() {
 	_tvPicture[10] = kTvVideo1;
 	_tvPicture[11] = kTvVideo2;
 
+	for (int i = 0; i < kSparkRoomCount; i++) {
+		_sparkLoopStart[i] = -1;
+		_sparkLoopEnd[i] = -1;
+	}
+	memset(_sparkDone, 0, sizeof(_sparkDone));
+
 	static const char *const initialRoomNames[kRoomNameCount] = {
 		"eye", "house", "pond", "sky", "sun", "hall", "pantry", "library", "drink", "music",
 		"loo", "dining", "mouse", "kitchen", "cellar", "garden1", "garden2", "kiss", "drawing",

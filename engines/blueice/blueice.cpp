@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/debug-channels.h"
 #include "common/error.h"
 #include "common/events.h"
@@ -46,7 +47,7 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 		_fi1Dst(nullptr), _fi1Left(0), _fi1Width(0), _fi1X(0), _fi1Y(0),
 		_ptrsImg(nullptr), _curPointer(kPointerInfo),
 		_allText(nullptr), _fontData(nullptr), _textX(0), _textY(0), _quoteToggle(false),
-		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _soundState(1), _musicVolume(0), _musicFading(false), _roomLoading(false), _musicAllowed(false), _keyPressed(false), _lastChar(0), _introImage(0), _thoughtChar(-1), _thoughtPointerGiven(false), _roomFlic(nullptr), _roomFlicHold(false), _roomFlicDirty(false), _lastSoundServiceMillis(0), _panelData(nullptr), _menuHover(-1), _loadSlot(0), _saveSlot(0), _storyBlink(200), _menuRoom(0), _menuDragX(0), _ptrLockX(-1), _ptrLockY(-1), _mouseDX(0), _sfxPan(64), _sfxPanMotion(0), _sfxPanSpeed(0),
+		_room(0), _icxData(nullptr), _loadedRoom(-1), _screenDirty(false), _curMarkerSlot(0), _soundState(1), _musicVolume(0), _musicFading(false), _roomLoading(false), _musicAllowed(false), _keyPressed(false), _lastChar(0), _introImage(0), _saveLoadAllowed(false), _loadPending(false), _thoughtChar(-1), _thoughtPointerGiven(false), _roomFlic(nullptr), _roomFlicHold(false), _roomFlicDirty(false), _lastSoundServiceMillis(0), _panelData(nullptr), _menuHover(-1), _loadSlot(0), _saveSlot(0), _storyBlink(200), _menuRoom(0), _menuDragX(0), _ptrLockX(-1), _ptrLockY(-1), _mouseDX(0), _sfxPan(64), _sfxPanMotion(0), _sfxPanSpeed(0),
 		_timerTicks(0), _lastTimerMillis(0), _mouseX(0), _mouseY(0), _mouseButtons(0),
 		_debugRoom(-1), _debugPointer(-1), _waitingPress(false), _clickPending(false), _pressX(0), _pressY(0), _releaseX(0), _releaseY(0) {
 
@@ -77,6 +78,9 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_codeText, 0, sizeof(_codeText));
 	memset(_tvImages, 0, sizeof(_tvImages));
 	memset(_tvImageMade, 0, sizeof(_tvImageMade));
+	memset(_sparkLoopStart, 0, sizeof(_sparkLoopStart));
+	memset(_sparkLoopEnd, 0, sizeof(_sparkLoopEnd));
+	memset(_sparkDone, 0, sizeof(_sparkDone));
 
 	memset(_txtSections, 0, sizeof(_txtSections));
 	memset(_textBuf, 0, sizeof(_textBuf));
@@ -125,7 +129,7 @@ Common::Platform BlueIceEngine::getPlatform() const {
 }
 
 bool BlueIceEngine::hasFeature(EngineFeature f) const {
-	return f == kSupportsReturnToLauncher;
+	return f == kSupportsReturnToLauncher || f == kSupportsLoadingDuringRuntime || f == kSupportsSavingDuringRuntime;
 }
 
 // Original open_either: tries the HD data dir, then the CD data dir (open_cd).
@@ -278,9 +282,24 @@ Common::Error BlueIceEngine::run() {
 	// The game state starts with the initial values of the original's data
 	initGameState();
 
-	_inIntro = true;
-	playIntro();
-	_inIntro = false;
+	// Not in the original: a savegame can be loaded from the launcher, the intro is then skipped
+	int loadSlot = -1;
+	int16 loadPointer = _curPointer;
+	if (ConfMan.hasKey("save_slot")) {
+		loadSlot = ConfMan.getInt("save_slot");
+		if (loadSlot < 0 || loadSlot > kMaxSaveSlot || !readSavegame(loadSlot, loadPointer))
+			loadSlot = -1;
+	}
+
+	if (loadSlot == -1) {
+		_inIntro = true;
+		playIntro();
+		_inIntro = false;
+	} else {
+		_curPointer = loadPointer;
+		_musicAllowed = true;
+		_roomLoading = true;
+	}
 
 	// WinMain after the intro: black screen (palette kept), menu sprites, blue UI colours, then
 	// room 0
@@ -291,7 +310,9 @@ Common::Error BlueIceEngine::run() {
 	screenSetPalette(_fi1Palette, 256);
 	roomLoad();
 	roomDraw();
-	playVoice();
+	// The original does not play the room voice after loading a savegame
+	if (loadSlot == -1)
+		playVoice();
 	ptrSelectCurrent();
 	CursorMan.showMouse(true);
 

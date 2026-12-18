@@ -10,6 +10,7 @@ MODULE_OBJS = \
 	metaengine.o \
 	mouse.o \
 	room.o \
+	savegame.o \
 	screen.o \
 	sound.o \
 	tables.o \
