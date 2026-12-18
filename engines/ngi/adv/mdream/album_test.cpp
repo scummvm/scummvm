@@ -150,8 +150,20 @@ bool click(AlbumOverlay *game, const Common::Point &pos) {
 	return drag(game, pos, pos);
 }
 
-// a pixel of the piece that is not white, the nearest to the middle
-bool hitPoint(const AlbumPiece *piece, Common::Point *point) {
+// the piece a press takes (AlbumGame_mouseDown 404990): the last one whose frame holds the point
+const AlbumPiece *pieceAtPress(const AlbumGame *game, int x, int y) {
+	for (int i = game->_pieces.size() - 1; i >= 0; i--) {
+		AlbumPiece *piece = game->_pieces[i];
+
+		if (piece->isPointInside(x, y) && (static_cast<int>(piece->_x) < kScreenWidth || static_cast<int>(piece->_y) < kScreenHeight))
+			return piece;
+	}
+
+	return nullptr;
+}
+
+// a pixel of the piece that is not white, the nearest to the middle, where a press takes this piece
+bool hitPoint(const AlbumGame *game, const AlbumPiece *piece, Common::Point *point) {
 	const int centerX = piece->_dib._width / 2;
 	const int centerY = piece->_dib._height / 2;
 	int best = -1;
@@ -160,11 +172,15 @@ bool hitPoint(const AlbumPiece *piece, Common::Point *point) {
 		for (int x = 0; x < piece->_dib._width; x++) {
 			const int distance = (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY);
 
-			if (piece->_dib.pixel(x, y) != paletteWhite() && (best < 0 || distance < best)) {
-				best = distance;
-				point->x = static_cast<int>(piece->_x) + x;
-				point->y = static_cast<int>(piece->_y) + y;
-			}
+			if (piece->_dib.pixel(x, y) == paletteWhite() || (best >= 0 && distance >= best))
+				continue;
+
+			if (pieceAtPress(game, static_cast<int>(piece->_x) + x, static_cast<int>(piece->_y) + y) != piece)
+				continue;
+
+			best = distance;
+			point->x = static_cast<int>(piece->_x) + x;
+			point->y = static_cast<int>(piece->_y) + y;
 		}
 	}
 
@@ -201,7 +217,7 @@ void testOrderGame() {
 		AlbumPiece *piece = pieceByIndex(game, number);
 		Common::Point from;
 
-		if (!piece || !hitPoint(piece, &from)) {
+		if (!piece || !hitPoint(game, piece, &from)) {
 			check(false, "the order game piece is not there");
 			continue;
 		}
@@ -235,7 +251,25 @@ void testButtons() {
 	AlbumGame *game = static_cast<AlbumGame *>(createAlbumOrderGame(&dispatcher, 1, 233));
 
 	pump(20);
-	check(click(game, Common::Point(300, 440)), "the book does not end the album");
+
+	// a point of the book that no piece covers (other data shuffle the pieces to other places)
+	Common::Point book(300, 440);
+	int nearest = -1;
+
+	for (int y = 0; y < kScreenHeight; y++) {
+		for (int x = 0; x < kScreenWidth; x++) {
+			const int distance = (x - 300) * (x - 300) + (y - 440) * (y - 440);
+
+			if ((nearest >= 0 && distance >= nearest) || !albumPictureHit(game->_buttons[2], x, y) || pieceAtPress(game, x, y))
+				continue;
+
+			nearest = distance;
+			book = Common::Point(x, y);
+		}
+	}
+
+	check(nearest >= 0, "the book has a place that no piece covers");
+	check(click(game, book), "the book does not end the album");
 	pump(20);
 	check(game->_closing != 0, "the book shows the pictures");
 	shot("buttons: the pictures of the games");
@@ -443,7 +477,7 @@ void testPaint() {
 		AlbumPiece *swatch = game->_pieces[i];
 		Common::Point from;
 
-		if (static_cast<int>(swatch->_y) < 0 || static_cast<int>(swatch->_y) > 380 || !hitPoint(swatch, &from))
+		if (static_cast<int>(swatch->_y) < 0 || static_cast<int>(swatch->_y) > 380 || !hitPoint(game, swatch, &from))
 			continue;
 
 		click(game, from);
@@ -486,7 +520,7 @@ void testJigsaw() {
 	Common::Point from;
 	AlbumPiece *corner = pieceByIndex(game, 0);
 
-	if (hitPoint(corner, &from))
+	if (hitPoint(game, corner, &from))
 		drag(game, from, Common::Point(from.x - static_cast<int>(corner->_x) + 250, from.y - static_cast<int>(corner->_y) + 30));
 
 	for (int number = 1; number < 9; number++) {
@@ -495,7 +529,7 @@ void testJigsaw() {
 		int linkY = 0;
 		AlbumPiece *piece = pieceByIndex(game, number);
 
-		if (!JigsawLinks::find(game, number, &firstPiece, &linkX, &linkY) || !hitPoint(piece, &from)) {
+		if (!JigsawLinks::find(game, number, &firstPiece, &linkX, &linkY) || !hitPoint(game, piece, &from)) {
 			check(false, "the jigsaw piece has no link");
 			continue;
 		}
@@ -546,7 +580,7 @@ void planJigsaw(AlbumJigsaw *game) {
 	Common::Point from;
 	AlbumPiece *corner = pieceByIndex(game, 0);
 
-	if (corner && hitPoint(corner, &from)) {
+	if (corner && hitPoint(game, corner, &from)) {
 		debug("PLAN drag %d %d %d %d", from.x, from.y, from.x - x[0] + 250, from.y - y[0] + 30);
 		x[0] = 250;
 		y[0] = 30;
@@ -558,7 +592,7 @@ void planJigsaw(AlbumJigsaw *game) {
 		int linkY = 0;
 		AlbumPiece *piece = pieceByIndex(game, number);
 
-		if (!piece || !JigsawLinks::find(game, number, &firstPiece, &linkX, &linkY) || !hitPoint(piece, &from))
+		if (!piece || !JigsawLinks::find(game, number, &firstPiece, &linkX, &linkY) || !hitPoint(game, piece, &from))
 			continue;
 
 		const int targetX = x[firstPiece] + linkX;
@@ -615,7 +649,7 @@ void planPaint(AlbumGame *game) {
 		AlbumPiece *swatch = game->_pieces[i];
 		Common::Point from;
 
-		if (static_cast<int>(swatch->_y) < 0 || static_cast<int>(swatch->_y) > 380 || !hitPoint(swatch, &from))
+		if (static_cast<int>(swatch->_y) < 0 || static_cast<int>(swatch->_y) > 380 || !hitPoint(game, swatch, &from))
 			continue;
 
 		debug("PLAN click %d %d", from.x, from.y);
