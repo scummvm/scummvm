@@ -156,12 +156,14 @@ void BlueIceEngine::mainLoop() {
 		_system->delayMillis(10);
 	}
 
-	// TODO: palette fade out, clear the screen, music fade out, sound shutdown
+	// TODO: palette fade out, clear the screen
+	musicFadeOut();
+	soundStopAll();
 }
 
 // Original WinMain, room update block
 void BlueIceEngine::roomUpdate() {
-	// TODO: music streaming, bubbles (room 8), demo mode room cycling, snow (room 21), flic palette
+	// TODO: bubbles (room 8), demo mode room cycling, snow (room 21), flic palette
 
 	// Room timers: they count down while no drag is in progress
 	for (int i = 0; i < 2; i++) {

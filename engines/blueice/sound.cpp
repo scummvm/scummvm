@@ -47,9 +47,10 @@ int8 BlueIceEngine::panToBalance(int16 pan) {
 // The sample is the data chunk of the RIFF WAV (RIFF + 0x2C, size in the dword before it), the
 // WAV header is not read. The original also caps the size at 399999 bytes, no sample reaches it.
 void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
-	// Like the original, no sound effect while the room voice plays
-	if (isVoicePlaying()) {
-		debugC(1, kDebugSound, "sfxPlay: sample %d skipped, the room voice plays", n);
+	// Like the original, sound effects only play along with the music, not while the room
+	// voice plays
+	if (_soundState == 1) {
+		debugC(1, kDebugSound, "sfxPlay: sample %d skipped, no music", n);
 		return;
 	}
 
@@ -85,12 +86,13 @@ void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
 	_mixer->stopHandle(_sfxHandle);
 	_mixer->playStream(Audio::Mixer::kSFXSoundType, &_sfxHandle, stream, -1, Audio::Mixer::kMaxChannelVolume, panToBalance(pan));
 
-	// TODO: 'volume' is the music volume while the sample plays (music ducking, with the music)
+	// The music is lowered to 'volume', soundService raises it again once the sample ends
+	setMusicVolume(volume);
 	_sfxPan = pan;
 }
 
 // Original play_voice: streams <lang>\voiceNN.raw (NN = room, voice01.raw if missing), raw 16-bit
-// mono 22050 Hz, on the music channel. When it ends, the original starts the room music.
+// mono 22050 Hz. Until it ends there is no music, so no sound effect either.
 void BlueIceEngine::playVoice() {
 	// TODO: nothing is played when the sound is off
 	Common::String name = Common::String::format("voice%02d.raw", _room);
@@ -102,17 +104,111 @@ void BlueIceEngine::playVoice() {
 
 	debugC(1, kDebugSound, "playVoice: %s, %d bytes", name.c_str(), (int)file->size());
 
+	// The original streams the voice through the music file and buffers, the music stops
 	_mixer->stopHandle(_musicHandle);
+	_mixer->stopHandle(_voiceHandle);
 	Audio::AudioStream *stream = Audio::makeRawStream(file, 22050,
 		Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
-	_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_musicHandle, stream);
-	_voiceActive = true;
-
-	// TODO: the room music starts when the voice ends (music_streamUpdate, with the music)
+	_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_voiceHandle, stream);
+	_soundState = 1;
 }
 
 bool BlueIceEngine::isVoicePlaying() {
-	return _voiceActive && _mixer->isSoundHandleActive(_musicHandle);
+	return _mixer->isSoundHandleActive(_voiceHandle);
+}
+
+// Miles volume 0..127 to mixer volume
+void BlueIceEngine::setMusicVolume(int16 volume) {
+	_musicVolume = volume;
+	_mixer->setChannelVolume(_musicHandle, CLIP<int>(volume * 2, 0, Audio::Mixer::kMaxChannelVolume));
+}
+
+// Original play_music: music\musicNN.raw of the room, music\chNN.raw during a thought, or
+// intro.<lang> for the intro (music\music01.raw if missing). Raw 16-bit stereo 22050 Hz (intro
+// 11025 Hz). Room and thought music loop, the intro plays once. It starts at volume 10, then
+// soundService raises it.
+void BlueIceEngine::playMusic() {
+	// TODO: nothing is played when the sound is off
+	if (_roomLoading || !_musicAllowed)
+		return;
+
+	Common::String name;
+	if (_thoughtChar >= 0)
+		name = Common::String::format("music\\ch%02d.raw", _thoughtChar);
+	else if (_thoughtChar == -1)
+		name = Common::String::format("music\\music%02d.raw", _room);
+	else
+		name = Common::String::format("intro.%s", _langDir);
+
+	Common::SeekableReadStream *file = openEither(name.c_str());
+	if (!file)
+		file = openEither("music\\music01.raw");
+	if (!file)
+		error("Can't load music");
+
+	debugC(1, kDebugSound, "playMusic: %s, %d bytes", name.c_str(), (int)file->size());
+
+	bool intro = (_thoughtChar == -2);
+	Audio::SeekableAudioStream *stream = Audio::makeRawStream(file, intro ? 11025 : 22050,
+		Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN | Audio::FLAG_STEREO, DisposeAfterUse::YES);
+
+	_mixer->stopHandle(_musicHandle);
+	_mixer->playStream(Audio::Mixer::kMusicSoundType, &_musicHandle,
+		Audio::makeLoopingAudioStream(stream, intro ? 1 : 0));
+	_musicVolume = 0;
+	_mixer->setChannelVolume(_musicHandle, 10 * 2);
+	_soundState = intro ? 3 : 2;
+}
+
+// Original sound_service / music_streamUpdate: once the voice has ended, the music starts. While
+// no sound effect and no voice plays, the music volume goes back up by 5 until 125.
+// Not in the original: the volume goes up once per timer interval, the original does it at each
+// call (every loop iteration), and not while musicFadeOut runs.
+void BlueIceEngine::soundService() {
+	if (_soundState == 1) {
+		if (!isVoicePlaying())
+			playMusic();
+		return;
+	}
+
+	uint32 now = _system->getMillis();
+	if (now - _lastSoundServiceMillis < 55)
+		return;
+	_lastSoundServiceMillis = now;
+
+	if (!_musicFading && !_mixer->isSoundHandleActive(_sfxHandle) && !isVoicePlaying() && _musicVolume < 125)
+		setMusicVolume(_musicVolume + 5);
+}
+
+// Original music_fadeOut: music, sound effect and voice go down by 4 every timer interval from the
+// music volume, then the music and the voice are stopped
+void BlueIceEngine::musicFadeOut() {
+	// TODO: nothing happens when the sound is off
+	_musicFading = true;
+	int volume = _musicVolume;
+	do {
+		int v = CLIP<int>(volume * 2, 0, Audio::Mixer::kMaxChannelVolume);
+		_mixer->setChannelVolume(_musicHandle, v);
+		_mixer->setChannelVolume(_sfxHandle, v);
+		_mixer->setChannelVolume(_voiceHandle, v);
+		waitTicks(1);
+		volume -= 4;
+		if (volume < 0)
+			volume = 0;
+	} while (volume > 1 && !shouldQuit());
+
+	_mixer->stopHandle(_musicHandle);
+	_mixer->stopHandle(_voiceHandle);
+	_musicFading = false;
+	_soundState = 1;
+}
+
+// Original sound_stopAll: every sample is stopped
+void BlueIceEngine::soundStopAll() {
+	_mixer->stopHandle(_musicHandle);
+	_mixer->stopHandle(_voiceHandle);
+	_mixer->stopHandle(_sfxHandle);
+	_soundState = 1;
 }
 
 // Original ambient_update, first part: while the sound effect plays, its pan moves by

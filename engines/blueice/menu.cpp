@@ -160,7 +160,6 @@ void BlueIceEngine::menuRun() {
 	_menuHover = -1;
 
 	do {
-		// TODO: sound_service (music)
 		// With the right button held, the pointer stays in place and the mouse moves are measured
 		if (_mouseButtons & 2) {
 			frameWait();
@@ -260,7 +259,7 @@ void BlueIceEngine::storyButtonBlink() {
 
 // Original WinMain, menu hint button: screens\cdNN.fi1 with the first #MISC entry
 void BlueIceEngine::menuHint() {
-	// TODO: menu_disableItem / menu_enableItem (in-game menu bar), sound_service (music)
+	// TODO: menu_disableItem / menu_enableItem (in-game menu bar)
 	Common::String name = Common::String::format("screens\\cd%02d.fi1", _room);
 	screenShowPictureText(kTextMisc, name.c_str(), 0, 4, 0, nullptr, 0, 0);
 	waitForClick();
@@ -273,7 +272,7 @@ void BlueIceEngine::menuStory() {
 	if (_room >= 30 || (_room == 27 && !_flags[80]))
 		return;
 
-	// TODO: menu_disableItem / menu_enableItem (in-game menu bar), sound_service (music)
+	// TODO: menu_disableItem / menu_enableItem (in-game menu bar)
 	// The original also builds the name "text\game00.txt" (room) but never uses it
 	Common::String imgName = Common::String::format("text\\let%02d.img", _initLet[_room] & 0x1F);
 	screenShowPictureText(kTextStory, "text\\text00.fi1", _room, 2, 20, imgName.c_str(), 108, 26);
@@ -285,7 +284,7 @@ void BlueIceEngine::menuStory() {
 // Original WinMain, menu rules button: the #RULES entry of the room on text\scroll.fi1 (room 31
 // shows the one of room 30). Once flag 239 is set, the quotes screen instead.
 void BlueIceEngine::menuRules() {
-	// TODO: menu_disableItem / menu_enableItem (in-game menu bar), sound_service (music)
+	// TODO: menu_disableItem / menu_enableItem (in-game menu bar)
 	if (_flags[239]) {
 		// TODO: show_quote, then room_load
 		warning("menuRules: quotes screen not implemented");
@@ -354,7 +353,6 @@ void BlueIceEngine::menuTravel() {
 	_room = menuTravelRoom(_menuTravel[1]);
 	roomLoad();
 	roomDraw();
-	// TODO: sound_service (music)
 
 	if (!_roomVisited[_room] && _room < 31)
 		playVoice();

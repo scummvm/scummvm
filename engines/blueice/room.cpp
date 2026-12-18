@@ -90,7 +90,11 @@ void BlueIceEngine::roomLoad() {
 	ptrSelectCurrent();
 	screenUpdateAll();
 
-	// TODO: music fade out / stop, soot / bubbles / snow init, spark reset, room start sound
+	musicFadeOut();
+	soundStopAll();
+	_roomLoading = true;
+
+	// TODO: soot / bubbles / snow init, spark reset, room start sound
 
 	Common::String name = Common::String::format("icx%02d", _room);
 	Common::SeekableReadStream *file = openLang(name.c_str());
@@ -150,6 +154,7 @@ void BlueIceEngine::roomDraw() {
 
 	// TODO: screen_saveCopy, tv_draw in room 28, palette fade in (the palette is set at once here)
 	screenSetPalette(_fi1Palette, 256);
+	_roomLoading = false;
 	flushMouseClicks();
 	screenUpdateAll();
 

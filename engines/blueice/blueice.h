@@ -155,6 +155,11 @@ public:
 	void sfxPlay(int16 n, int16 pan, int16 volume);
 	void playVoice();
 	bool isVoicePlaying();
+	void playMusic();
+	void soundService();
+	void musicFadeOut();
+	void soundStopAll();
+	void setMusicVolume(int16 volume);
 	void ambientUpdate();
 	static int8 panToBalance(int16 pan);
 
@@ -273,8 +278,15 @@ private:
 	Common::Array<uint32> _sfxRiff;
 	// Single sound effect channel and its pan 0..127
 	Audio::SoundHandle _sfxHandle;
-	Audio::SoundHandle _musicHandle; // music and room voice share one channel, like the original
-	bool _voiceActive;               // the room voice was the last thing started on _musicHandle
+	Audio::SoundHandle _musicHandle;
+	Audio::SoundHandle _voiceHandle;
+	int16 _soundState;    // 1: no music (voice or nothing), 2: room or thought music (loops), 3: intro music
+	int16 _musicVolume;   // 0..127, lowered by sfxPlay while a sound effect plays, then raised again
+	bool _musicFading;    // musicFadeOut runs
+	bool _roomLoading;    // no music between roomLoad and the end of roomDraw
+	bool _musicAllowed;   // set by the intro in the original
+	int16 _thoughtChar;   // music: -1 room, 0..5 thought of that character, -2 intro
+	uint32 _lastSoundServiceMillis;
 	int16 _sfxPan;
 	// Movement of the pan while the sound effect plays, one step per room update
 	int16 _sfxPanMotion;  // PanMotion

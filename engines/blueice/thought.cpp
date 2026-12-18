@@ -49,7 +49,6 @@ void BlueIceEngine::actionThought(const Hotspot &hs) {
 		}
 	}
 
-	// TODO: sound_service (music)
 
 	Common::String name = Common::String::format("screens\\scr%02d.fi1", _room);
 	fi1LoadScreen(name.c_str(), 240, 0, 0, false, false);
@@ -89,7 +88,11 @@ void BlueIceEngine::doThought(const Hotspot &hs) {
 		return;
 	}
 
-	// TODO: spark path of the thought (spark_init with a trail of 6), music fade out
+	// TODO: spark path of the thought (spark_init with a trail of 6)
+
+	// The music of the character replaces the room music
+	musicFadeOut();
+	_thoughtChar = character;
 
 	// The sprites are read as a whole, one IMG after the other
 	Common::Array<const byte *> sprites;
@@ -151,8 +154,10 @@ void BlueIceEngine::doThought(const Hotspot &hs) {
 		_system->delayMillis(5);
 	} while (!_mouseButtons && !shouldQuit());
 
-	// TODO: spark of character 1 erased, spark path back to normal (trail of 3), music fade out
+	// TODO: spark of character 1 erased, spark path back to normal (trail of 3)
+	musicFadeOut();
 	screenUpdateAll();
+	_thoughtChar = -1;
 }
 
 } // End of namespace BlueIce
