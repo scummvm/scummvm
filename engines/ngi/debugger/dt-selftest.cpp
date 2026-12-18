@@ -100,6 +100,8 @@ void updateSelfTest() {
 		selfTestMdream(what);
 	if (what.hasPrefix("nr"))
 		selfTestNewrobinson(what);
+	if (what.hasPrefix("nb"))
+		selfTestNewbarmalei(what);
 	if (what == "dispatch")
 		Mdream::selfTestDispatch();
 	if (what == "dispatch_a")

@@ -173,6 +173,9 @@ void selfTestMdream(const Common::String &tool);
 void selfTestNewrobinson(const Common::String &tool);
 void selfTestNrMini(const Common::String &what);
 
+/** dt-selftest-newbarmalei.cpp: the Ngi32 of 1997 and the data: nbngi32, nbload */
+void selfTestNewbarmalei(const Common::String &tool);
+
 } // namespace DT
 } // namespace NGI
 

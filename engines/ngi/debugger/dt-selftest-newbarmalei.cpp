@@ -1,0 +1,610 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/array.h"
+#include "common/config-manager.h"
+#include "common/fs.h"
+#include "common/util.h"
+#include "common/debug.h"
+#include "common/ptr.h"
+#include "common/stream.h"
+
+#include "ngi/ngi.h"
+#include "ngi/ngi32vrt.h"
+#include "ngi/ngiarchive.h"
+#include "ngi/debugger/dt-internal.h"
+#include "ngi/messages.h"
+#include "ngi/scene.h"
+#include "ngi/statics.h"
+#include "ngi/adv/newbarmalei/module.h"
+#include "ngi/adv/newbarmalei/newbarmalei.h"
+
+namespace NGI {
+namespace DT {
+
+namespace {
+
+uint32 fnv(const byte *data, uint size, uint32 hash = 0x811C9DC5) {
+	for (uint i = 0; i < size; i++)
+		hash = (hash ^ data[i]) * 0x01000193;
+
+	return hash;
+}
+
+// ---- Ngi32: dttest=nbngi32, the lines of a Python transcription of the DLL ----
+
+Common::Array<byte> readMember(const char *archive, const char *member) {
+	Common::Array<byte> data;
+	NGIArchive lib{Common::Path(archive)};
+	Common::ScopedPtr<Common::SeekableReadStream> stream(lib.createReadStreamForMember(Common::Path(member)));
+
+	if (stream) {
+		data.resize(stream->size());
+		stream->read(data.data(), data.size());
+	}
+
+	return data;
+}
+
+// RLE8 rows: runs, a shadow run of the colour 1, literals, a delta, the end
+Common::Array<byte> makeRb(int w, int h) {
+	Common::Array<byte> out;
+
+	for (int r = 0; r < h; r++) {
+		const int n = 3 + r % 4;
+		const int lit = 3 + r % 3;
+		const int rest = w - n - 2 - lit;
+
+		out.push_back(n);
+		out.push_back(10 + r);
+		out.push_back(2);
+		out.push_back(1);
+		out.push_back(0);
+		out.push_back(lit);
+
+		for (int i = 0; i < lit; i++)
+			out.push_back((r * 17 + i * 5 + 1) & 0xFF);
+
+		if (lit & 1)
+			out.push_back(0);
+
+		if (r % 4 == 1) {
+			out.push_back(0);
+			out.push_back(2);
+			out.push_back(1);
+			out.push_back(0);
+			out.push_back(1);
+			out.push_back(1);
+		} else {
+			out.push_back(rest > 0 ? rest : 1);
+			out.push_back(99);
+		}
+
+		out.push_back(0);
+		out.push_back(0);
+	}
+
+	out.push_back(0);
+	out.push_back(1);
+
+	return out;
+}
+
+Common::Array<byte> makeCb(int w, int h) {
+	const int stride = (w + 3) & ~3;
+	Common::Array<byte> out(stride * h);
+
+	for (int r = 0; r < h; r++) {
+		for (int i = 0; i < w; i++)
+			out[stride * r + i] = (r + i) % 3 ? (r * 31 + i * 7) % 6 : (r * 3 + i) & 0xFF;
+	}
+
+	return out;
+}
+
+Common::Array<byte> makeTexture(int size) {
+	Common::Array<byte> t(size * size);
+
+	for (int y = 0; y < size; y++) {
+		for (int x = 0; x < size; x++) {
+			const int v = ((x * 7 + y * 13) ^ (x >> 2)) & 0xFF;
+
+			t[y * size + x] = (x + y * 3) % 11 == 0 ? 0 : v;
+		}
+	}
+
+	return t;
+}
+
+Dib16 makeDib(uint32 type, const Common::Array<byte> &data, int w, int h, int x, int y, uint32 flags = 0) {
+	Dib16 dib;
+
+	dib._x = x;
+	dib._y = y;
+	dib._width = w;
+	dib._height = h;
+	dib._data = data.data();
+	dib._size = data.size();
+	dib._type = type;
+	dib._flags = flags;
+
+	return dib;
+}
+
+// a picture of a scene archive: the data, then the descriptor x, y, w, h, ptr, tag, size, flags
+bool realDib(const Common::Array<byte> &file, Dib16 &dib) {
+	if (file.size() <= 32)
+		return false;
+
+	const byte *trailer = &file[file.size() - 32];
+	const uint32 tag = READ_LE_UINT32(trailer + 20);
+
+	dib._x = READ_LE_UINT32(trailer);
+	dib._y = READ_LE_UINT32(trailer + 4);
+	dib._width = READ_LE_UINT32(trailer + 8);
+	dib._height = READ_LE_UINT32(trailer + 12);
+	dib._data = file.data();
+	dib._size = file.size() - 32;
+	dib._type = tag;
+	dib._flags = READ_LE_UINT32(trailer + 28);
+
+	return tag == MKTAG('R', 'B', 0, 0) || tag == MKTAG('C', 'B', 0, 0);
+}
+
+uint32 contextHash(Vrt &vrt) {
+	uint32 hash = 0x811C9DC5;
+	const Graphics::ManagedSurface &surface = vrt.surface();
+
+	for (int y = 0; y < surface.h; y++)
+		hash = fnv(static_cast<const byte *>(surface.getBasePtr(0, y)), surface.w, hash);
+
+	return hash;
+}
+
+void background(Vrt &vrt) {
+	Graphics::ManagedSurface &surface = vrt.surface();
+
+	for (int y = 0; y < surface.h; y++) {
+		byte *row = static_cast<byte *>(surface.getBasePtr(0, y));
+
+		for (int x = 0; x < surface.w; x++)
+			row[x] = static_cast<byte>((y * surface.w + x) * 5 + 3);
+	}
+}
+
+void emit(const char *name, Vrt &vrt) {
+	debug("DT nbngi32 %s %08x %u", name, contextHash(vrt), static_cast<uint32>(vrt.drawCount()) - 0x80000000u);
+}
+
+void selfTestNbNgi32() {
+	const Common::Array<byte> fadData = readMember("fade.nl", "TROPIC.FAD");
+	const Common::Array<byte> realData = readMember("0135.nl", "01360112.1");
+	FadeTable fade;
+	Dib16 real;
+
+	if (!fade.load(fadData.data(), fadData.size()) || !realDib(realData, real)) {
+		debug("DT nbngi32: fade.nl does not have TROPIC.FAD or 0135.nl does not have 01360112.1");
+
+		return;
+	}
+
+	const uint32 typeRb = MKTAG('R', 'B', 0, 0);
+	const uint32 typeCb = MKTAG('C', 'B', 0, 0);
+	const uint32 typeFb = MKTAG('F', 'B', 0, 0);
+	const Common::Array<byte> rb = makeRb(24, 10);
+	const Common::Array<byte> cb = makeCb(21, 9);
+	const Common::Array<byte> none;
+
+	struct PlainCase {
+		const char *_name;
+		const Dib16 _dib;
+		bool _origin;
+		bool _big;
+	};
+	Dib16 realPlain = real;
+
+	realPlain._x = 7;
+	realPlain._y = 5;
+
+	const PlainCase plain[] = {
+		{"dib_cb_plain", makeDib(typeCb, cb, 21, 9, 5, 7), false, false},
+		{"dib_cb_key", makeDib(typeCb, cb, 21, 9, 5, 7, 0x1000002), false, false},
+		{"dib_rb_plain", makeDib(typeRb, rb, 24, 10, 10, 10), false, false},
+		{"dib_rb_clip_left_bottom", makeDib(typeRb, rb, 24, 10, -6, 90), false, false},
+		{"dib_rb_clip_right_top", makeDib(typeRb, rb, 24, 10, 120, -4), false, false},
+		{"dib_cb_clip", makeDib(typeCb, cb, 21, 9, -8, 92), false, false},
+		{"dib_origin", makeDib(typeRb, rb, 24, 10, 3, 4), true, false},
+		{"dib_real", realPlain, false, true},
+		{"dib_fill", makeDib(typeFb, none, 20, 8, 4, 4, 77), false, false}
+	};
+
+	for (uint i = 0; i < ARRAYSIZE(plain); i++) {
+		Vrt vrt(plain[i]._origin ? 16 : 0, plain[i]._origin ? 40 : 0, plain[i]._origin ? 64 : plain[i]._big ? 400 : 128,
+			plain[i]._origin ? 48 : plain[i]._big ? 300 : 96, plain[i]._origin ? Vrt::kFlagOrigin : 0);
+
+		background(vrt);
+		vrt.putDib(plain[i]._dib);
+		emit(plain[i]._name, vrt);
+	}
+
+	{
+		Vrt vrt(0, 0, 128, 96, 0);
+
+		background(vrt);
+		vrt.setClipRect(20, 15, 100, 70);
+		vrt.putDib(makeDib(typeRb, rb, 24, 10, 10, 10));
+		vrt.putDib(makeDib(typeCb, cb, 21, 9, 90, 60));
+		emit("dib_cliprect", vrt);
+	}
+
+	struct ShadowCase {
+		const char *_name;
+		float _ratio;
+		const Dib16 _dib;
+		bool _big;
+	};
+	Dib16 realShadow = real;
+
+	realShadow._x = 7;
+	realShadow._y = 5;
+
+	const ShadowCase shadow[] = {
+		{"shadow_rb", 0.3f, makeDib(typeRb, rb, 24, 10, 10, 10), false},
+		{"shadow_rb_full", 1.0f, makeDib(typeRb, rb, 24, 10, 10, 10), false},
+		{"shadow_rb_clip", 0.55f, makeDib(typeRb, rb, 24, 10, -6, 90), false},
+		{"shadow_rb_clip_right", 0.8f, makeDib(typeRb, rb, 24, 10, 120, 80), false},
+		{"shadow_cb", 0.3f, makeDib(typeCb, cb, 21, 9, 5, 7), false},
+		{"shadow_cb_key", 0.3f, makeDib(typeCb, cb, 21, 9, 5, 7, 0x1000000), false},
+		{"shadow_cb_clip", 0.6f, makeDib(typeCb, cb, 21, 9, -8, 92, 0x1000000), false},
+		{"shadow_fill", 0.5f, makeDib(typeFb, none, 20, 8, 4, 4, 77), false},
+		{"shadow_fill_unmapped", 0.5f, makeDib(typeFb, none, 20, 8, 4, 4, 77 | 0x10000), false},
+		{"shadow_real", 0.4f, realShadow, true}
+	};
+
+	for (uint i = 0; i < ARRAYSIZE(shadow); i++) {
+		Vrt vrt(0, 0, shadow[i]._big ? 400 : 128, shadow[i]._big ? 300 : 96, 0);
+
+		vrt.setFadeTable(&fade);
+		vrt.setFadeRatio(shadow[i]._ratio);
+		background(vrt);
+		vrt.putDibWithShadow(shadow[i]._dib);
+		emit(shadow[i]._name, vrt);
+	}
+
+	{
+		Vrt vrt(0, 0, 128, 96, 0);
+
+		background(vrt);
+		vrt.putDibWithShadow(makeDib(typeRb, rb, 24, 10, 10, 10));
+		emit("shadow_nofade", vrt);
+	}
+
+	{
+		Vrt vrt(16, 40, 64, 48, Vrt::kFlagOrigin);
+
+		vrt.setFadeTable(&fade);
+		vrt.setFadeRatio(0.3f);
+		background(vrt);
+		vrt.putDibWithShadow(makeDib(typeCb, cb, 21, 9, 6, 6, 0x1000000));
+		emit("shadow_origin", vrt);
+	}
+
+	const Common::Array<byte> texture = makeTexture(256);
+
+	struct RotateCase {
+		const char *_name;
+		bool _fade;
+		float _ratio;
+		int _x;
+		int _y;
+		int _degrees;
+		int _w;
+		int _h;
+		int _clip[4];
+		bool _origin;
+	};
+	const RotateCase rotate[] = {
+		{"rot_plain", false, 1.0f, 20, 20, 30, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_zero", false, 1.0f, 20, 20, 0, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_90", false, 1.0f, 20, 20, 90, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_200", false, 1.0f, 20, 20, 200, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_fade", true, 0.5f, 20, 20, 77, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_small", false, 1.0f, 30, 40, 123, 100, 60, {0, 0, 0, 0}, false},
+		{"rot_odd", true, 0.25f, 10, 10, 300, 99, 151, {0, 0, 0, 0}, false},
+		{"rot_clip_left_top", false, 1.0f, -40, -30, 45, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_clip_right_bottom", false, 1.0f, 100, 90, 10, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_cliprect", false, 1.0f, 20, 20, 60, 256, 256, {50, 40, 200, 180}, false},
+		{"rot_outside", false, 1.0f, 400, 20, 60, 256, 256, {0, 0, 0, 0}, false},
+		{"rot_origin", true, 0.7f, 5, 5, 33, 120, 120, {0, 0, 0, 0}, true},
+		{"rot_tiny", false, 1.0f, 50, 50, 17, 3, 2, {0, 0, 0, 0}, false}
+	};
+
+	for (uint i = 0; i < ARRAYSIZE(rotate); i++) {
+		const RotateCase &c = rotate[i];
+		Vrt vrt(c._origin ? 16 : 0, c._origin ? 40 : 0, c._origin ? 200 : 300, c._origin ? 160 : 300, c._origin ? Vrt::kFlagOrigin : 0);
+		float cs[2];
+
+		if (c._fade) {
+			vrt.setFadeTable(&fade);
+			vrt.setFadeRatio(c._ratio);
+		}
+
+		background(vrt);
+
+		if (c._clip[2])
+			vrt.setClipRect(c._clip[0], c._clip[1], c._clip[2], c._clip[3]);
+
+		ngiGetSinCos(c._degrees * 0.017453294, cs);
+		vrt.rotateImageOld(texture.data(), texture.size(), 256, 0, c._x, c._y, cs, c._w, c._h);
+		emit(c._name, vrt);
+	}
+
+	debug("DT nbngi32check %s", ngiFixedMemMaxBlock() > 0 ? "memory ok" : "memory FAILED");
+}
+
+// ---- the data: dttest=nbload, every scene of the project is read to its last byte ----
+
+struct LoadTotals {
+	uint _scenes = 0;
+	uint _failed = 0;
+	uint _ani = 0;
+	uint _statics = 0;
+	uint _movements = 0;
+	uint _phases = 0;
+	uint _queues = 0;
+	uint _commands = 0;
+	uint _pictures = 0;
+	uint _leftover = 0;
+	uint _pictureFiles = 0;
+	uint _badPictures = 0;
+	uint _aniFiles = 0;
+	uint _movFiles = 0;
+	uint _quFiles = 0;
+};
+
+void selfTestNbLoad() {
+	Newbarmalei::Game *game = Newbarmalei::activeGame();
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	if (!game || !loader || !loader->_gameProject) {
+		debug("DT nbload FAILED: no game");
+
+		return;
+	}
+
+	LoadTotals totals;
+
+	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		const int id = it->_sceneId;
+
+		totals._scenes++;
+
+		if (!loader->loadScene(id)) {
+			totals._failed++;
+			debug("DT nbload scene %d FAILED", id);
+
+			continue;
+		}
+
+		SceneTag *tag = nullptr;
+		loader->getSceneTagBySceneId(id, &tag);
+		Scene *scene = tag->_scene;
+		uint statics = 0;
+		uint movements = 0;
+		uint phases = 0;
+		uint commands = 0;
+
+		for (uint i = 0; i < scene->_aniObjects.size(); i++) {
+			const AniObject *ani = scene->_aniObjects[i];
+
+			statics += ani->_staticsList.size();
+			movements += ani->_movements.size();
+
+			for (uint j = 0; j < ani->_movements.size(); j++)
+				phases += ani->_movements[j]->_phases.size();
+		}
+
+		for (uint i = 0; i < scene->_messageQueues.size(); i++)
+			commands += scene->_messageQueues[i]->getCount();
+
+		// the members of the library of the scene: the files of the records the scene has read
+		Common::ArchiveMemberList members;
+		uint aniFiles = 0;
+		uint movFiles = 0;
+		uint quFiles = 0;
+
+		scene->_libHandle->listMembers(members);
+
+		for (Common::ArchiveMemberList::const_iterator m = members.begin(); m != members.end(); ++m) {
+			const Common::String name = (*m)->getName();
+
+			aniFiles += name.hasSuffixIgnoreCase(".ani");
+			movFiles += name.hasSuffixIgnoreCase(".mov");
+			quFiles += name.hasSuffixIgnoreCase(".qu");
+		}
+
+		// the pictures: the trailer of 32 bytes tells the kind (RB, CB) and the size of the picture
+		uint pictureFiles = 0;
+		uint badPictures = 0;
+
+		for (Common::ArchiveMemberList::const_iterator m = members.begin(); m != members.end(); ++m) {
+			const Common::String name = (*m)->getName();
+			const uint dot = name.findLastOf('.');
+			const Common::String ext = dot == Common::String::npos ? Common::String() : name.substr(dot + 1);
+
+			if (ext.empty() || !(ext.equalsIgnoreCase("dib") || Common::isDigit(ext[0])))
+				continue;
+
+			Common::ScopedPtr<Common::SeekableReadStream> stream((*m)->createReadStream());
+			Common::Array<byte> bytes(stream->size());
+			Dib16 dib;
+
+			stream->read(bytes.data(), bytes.size());
+			pictureFiles++;
+
+			if (!realDib(bytes, dib) || dib._width <= 0 || dib._height <= 0)
+				badPictures++;
+		}
+
+		// the records are read again from their files: nothing may be left after the last field
+		uint leftover = 0;
+
+		g_ngi->_currArchive = scene->_libHandle.get();
+
+		for (Common::ArchiveMemberList::const_iterator m = members.begin(); m != members.end(); ++m) {
+			const Common::String name = (*m)->getName();
+
+			if (name.hasSuffixIgnoreCase(".ani")) {
+				Common::ScopedPtr<Common::SeekableReadStream> stream((*m)->createReadStream());
+				MfcArchive archive(stream.get());
+				Common::ScopedPtr<AniObject> ani(new AniObject());
+
+				ani->load(archive);
+				leftover += archive.size() != archive.pos();
+			} else if (name.hasSuffixIgnoreCase(".mov") && name.size() == 12) {
+				const int aniId = atoi(name.substr(0, 4).c_str());
+				AniObject *owner = nullptr;
+
+				for (uint i = 0; i < scene->_aniObjects.size(); i++) {
+					if (scene->_aniObjects[i]->_id == aniId)
+						owner = scene->_aniObjects[i];
+				}
+
+				if (!owner) {
+					leftover++;
+
+					continue;
+				}
+
+				Common::ScopedPtr<Common::SeekableReadStream> stream((*m)->createReadStream());
+				MfcArchive archive(stream.get());
+				Common::ScopedPtr<Movement> mov(new Movement());
+
+				mov->load(archive, owner);
+				leftover += archive.size() != archive.pos();
+			} else if (name.hasSuffixIgnoreCase(".qu")) {
+				Common::ScopedPtr<Common::SeekableReadStream> stream((*m)->createReadStream());
+				MfcArchive archive(stream.get());
+				Common::ScopedPtr<MessageQueue> queue(new MessageQueue());
+
+				archive.readUint16LE();
+				queue->load(archive);
+				leftover += archive.size() != archive.pos();
+			}
+		}
+
+		g_ngi->_currArchive = nullptr;
+		totals._leftover += leftover;
+
+		if (leftover)
+			debug("DT nbload scene %d records with bytes left: %u", id, leftover);
+
+		totals._pictureFiles += pictureFiles;
+		totals._badPictures += badPictures;
+
+		if (badPictures)
+			debug("DT nbload scene %d pictures with a bad trailer: %u of %u", id, badPictures, pictureFiles);
+
+		totals._aniFiles += aniFiles;
+		totals._movFiles += movFiles;
+		totals._quFiles += quFiles;
+
+		if (aniFiles != scene->_aniObjects.size() || movFiles != movements || quFiles != scene->_messageQueues.size())
+			debug("DT nbload scene %d files differ: ani %u mov %u qu %u", id, aniFiles, movFiles, quFiles);
+
+		totals._ani += scene->_aniObjects.size();
+		totals._statics += statics;
+		totals._movements += movements;
+		totals._phases += phases;
+		totals._queues += scene->_messageQueues.size();
+		totals._commands += commands;
+		totals._pictures += scene->_pictureObjects.size();
+
+		debug("DT nbload scene %d ani %u statics %u mov %u phases %u qu %u cmd %u pic %u", id, scene->_aniObjects.size(), statics, movements, phases,
+			scene->_messageQueues.size(), commands, scene->_pictureObjects.size());
+	}
+
+	debug("DT nbload total scenes %u failed %u ani %u statics %u mov %u phases %u qu %u cmd %u pic %u", totals._scenes, totals._failed, totals._ani,
+		totals._statics, totals._movements, totals._phases, totals._queues, totals._commands, totals._pictures);
+	debug("DT nbload files ani %u mov %u qu %u pictures %u bad %u leftover %u", totals._aniFiles, totals._movFiles, totals._quFiles,
+		totals._pictureFiles, totals._badPictures, totals._leftover);
+	// the cue lists of the movies (.fls) in the folder
+	Common::FSNode folder(ConfMan.getPath("path"));
+	Common::FSList files;
+	uint cueFiles = 0;
+	uint cues = 0;
+	uint cueBad = 0;
+
+	folder.getChildren(files, Common::FSNode::kListFilesOnly);
+
+	for (uint i = 0; i < files.size(); i++) {
+		if (!files[i].getName().hasSuffixIgnoreCase(".fls"))
+			continue;
+
+		Common::ScopedPtr<Common::SeekableReadStream> stream(files[i].createReadStream());
+		Common::Array<Newbarmalei::FlsCue> list;
+
+		cueFiles++;
+
+		if (!stream || !Newbarmalei::loadFlsCues(*stream, list) || stream->pos() != stream->size())
+			cueBad++;
+
+		cues += list.size();
+	}
+
+	debug("DT nbload fls files %u cues %u bad %u", cueFiles, cues, cueBad);
+
+	// the fade tables and a font: the tables of the library, the glyphs go to a context of the display
+	for (int i = 0; i < 2; i++) {
+		const char *library = i ? "fadel.nl" : "fade.nl";
+
+		debug("DT nbload fade %s %s tables %d", library, game->loadFadeTables(library) ? "ok" : "FAILED", game->_fade.count());
+	}
+
+	{
+		SceneTag *tag = nullptr;
+
+		if (loader->getSceneTagBySceneId(135, &tag) >= 0 && tag->_scene) {
+			Common::Array<byte> font = readMember("0135.nl", "SMALL.NFT");
+			const Common::Rect text = game->_top->textOut(font, "AaBb", 4, 4, 4);
+
+			debug("DT nbload font bytes %u glyphs %d x %d text %d x %d", font.size(), font.size() > 12 ? READ_LE_UINT32(&font[8]) : 0,
+				font.size() > 12 ? READ_LE_UINT32(&font[12]) : 0, text.width(), text.height());
+		}
+	}
+
+	debug("DT nbload texts fixed %u riddles %u base %u heroes %u difficulty %d progress %d", game->_texts.fixedCount(), game->_texts.riddleCount(),
+		game->_texts.riddleBase(), game->_heroes.count(), game->_difficulty, game->_progress);
+}
+
+} // End of anonymous namespace
+
+void selfTestNewbarmalei(const Common::String &tool) {
+	if (tool == "nbngi32")
+		selfTestNbNgi32();
+	else if (tool == "nbload")
+		selfTestNbLoad();
+	else
+		debug("DT nb: unknown test %s", tool.c_str());
+}
+
+} // namespace DT
+} // namespace NGI
