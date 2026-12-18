@@ -209,14 +209,15 @@ private:
 		int16 x, y, key;
 		MouseButtons buttons;
 		uint32 keys;
-		uint8 confirmation;
 		bool activation, awaitingRelease;
+
+		bool selected() const { return activation || key == kKeyReturn; }
+		bool menu() const { return key == kKeyEscape || buttons == kMouseButtonsRight; }
 	};
 	enum InputPolicy {
 		kSceneInput = 0,
-		kNameConfirmation = 1,
-		kWaitNameMouseRelease = 2,
-		kFlushCharacters = 4
+		kWaitNameMouseRelease = 1,
+		kFlushCharacters = 2
 	};
 	SceneInput readSceneInput(uint policy = kSceneInput);
 	ReadingPage _page;
@@ -368,6 +369,7 @@ private:
 	void beginParents();
 	void pollFreshInput();
 	void discardCharacters();
+	void discardTextBeforePrompt();
 	void drawScore(uint8 color = 10);
 	void drawScore(Surface &dest, int32 score, uint8 color = 10) const;
 	void changeScore(int16 amount);

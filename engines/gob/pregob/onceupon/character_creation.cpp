@@ -71,7 +71,7 @@ CharacterCreation::CharacterCreation(OnceUpon &game) : _vm(game._vm),
 	_assets(*game._assets), _game(game), _waitStart(0), _activityStart(0),
 	_childAnimation(kChildWalkLeft), _childFrame(0), _childX(260), _childY(110),
 	_progress(kHead), _head(-1), _hair(12), _jacket(10), _trousers(9), _revealFrame(0),
-	_previousPress(false), _awaitNameRelease(false), _acceptNameRepeat(false) {
+	_clickPending(false), _awaitNameRelease(false), _acceptNameRepeat(false) {
 }
 
 CharacterCreation::~CharacterCreation() {
@@ -367,20 +367,15 @@ void CharacterCreation::drawCaption(uint item) {
 	syncCaption();
 	if (item == 11)
 		_game._page.prepare(ReadingPage::kReadingAny);
-	if (_game._pendingRestore)
+	if (item == 10)
+		_game.discardTextBeforePrompt();
+	if (_game._pendingRestore || _vm->shouldQuit())
 		return;
 	_vm->_draw->blitInvalidated();
 	if (item == 11)
 		_game.publishPreparedPage();
 	else
 		_vm->_video->retrace();
-
-	if (item == 10) {
-		// Name entry still waits for the selection press to be released.
-		_vm->_util->processInput();
-		_game.discardCharacters();
-		_game._activations.clear();
-	}
 }
 
 Section::Outcome CharacterCreation::stepNameReveal() {
@@ -399,6 +394,8 @@ Section::Outcome CharacterCreation::stepNameReveal() {
 	_progress = CharacterCreation::kName;
 	_awaitNameRelease = true;
 	drawCaption(10);
+	if (_game._pendingRestore || _vm->shouldQuit())
+		return _game._pendingRestore ? kSectionRestore : kSectionQuit;
 	_acceptNameRepeat = true;
 	return kSectionContinue;
 }
@@ -409,13 +406,13 @@ bool CharacterCreation::acceptsKeyRepeat(const Common::KeyState &key) const {
 }
 
 Section::Outcome CharacterCreation::step() {
-	// Names and localized Yes/No answers use literal keys, including repeats.
+	// Remapped controls must leave the name and localized Yes/No letters available.
 	_game._keyboard.setContext(_progress >= kNameReveal && _progress <= kConfirmName ? kTextInput : kPointerInput);
 	const bool revealing = _progress == CharacterCreation::kNameReveal;
 	const bool firstNameInput = _awaitNameRelease;
-	OnceUpon::SceneInput input = _game.readSceneInput(OnceUpon::kNameConfirmation | (firstNameInput ? OnceUpon::kWaitNameMouseRelease : 0) |
+	OnceUpon::SceneInput input = _game.readSceneInput((firstNameInput ? OnceUpon::kWaitNameMouseRelease : 0) |
 		(revealing ? OnceUpon::kFlushCharacters : 0));
-	if (input.key == kKeyEscape || (input.keys & 0x0040) || input.buttons == kMouseButtonsRight)
+	if (input.menu())
 		return _game.sceneMenu();
 
 	if (_progress == kFinished) {
@@ -439,7 +436,7 @@ Section::Outcome CharacterCreation::step() {
 	}
 
 	const bool timedOut = _game._clock.now() - _activityStart > 15000;
-	if (_progress < CharacterCreation::kNameReveal && !input.activation && (input.keys & 15)) {
+	if (_progress < CharacterCreation::kNameReveal && !input.activation && (input.keys & kActionDirections)) {
 		KeyboardInput::moveActionPointer(input.x, input.y, input.keys);
 		KeyboardInput::clampActionPointer(input.x, input.y);
 		_vm->_util->setMousePos(input.x, input.y);
@@ -449,8 +446,7 @@ Section::Outcome CharacterCreation::step() {
 	_acceptNameRepeat = false;
 	_awaitNameRelease = false;
 
-	const bool mousePressed = input.buttons & kMouseButtonsLeft;
-	const bool pressed = mousePressed || input.activation || (input.keys & 0x0010) || input.key == kKeyReturn;
+	const bool selected = input.selected() || (_progress >= kName && input.key == kKeyReturn);
 	// Handle the first name input immediately after release, before the
 	// normal child animation and click cue resume.
 	if (!firstNameInput) {
@@ -459,15 +455,17 @@ Section::Outcome CharacterCreation::step() {
 		if (_game._pendingRestore)
 			return kSectionRestore;
 
-		const bool click = input.activation || (pressed && !_previousPress);
-		if (!pressed)
-			_previousPress = false;
+		// A held press can play its click once the channel is free.
+		if (selected)
+			_clickPending = true;
+		else if (!(input.buttons & kMouseButtonsLeft) && !(input.keys & kActionConfirm))
+			_clickPending = false;
 #ifdef USE_TTS
-		if (input.activation || input.key == kKeyReturn)
+		if (selected)
 			_game._narration.cancel();
 #endif
-		if (click && !_vm->_sound->blasterPlayingSound()) {
-			_previousPress = true;
+		if (_clickPending && !_vm->_sound->blasterPlayingSound()) {
+			_clickPending = false;
 			_game.stopSound();
 			_game.playSound(OnceUpon::kSoundClick);
 			if (_game._pendingRestore)
@@ -476,7 +474,7 @@ Section::Outcome CharacterCreation::step() {
 	}
 
 	if (_progress < CharacterCreation::kNameReveal &&
-			chooseAppearance(input.x, input.y, pressed, timedOut)) {
+			chooseAppearance(input.x, input.y, selected, timedOut)) {
 		if (_progress == CharacterCreation::kNameReveal) {
 			_game.removeSelectionCursor();
 #ifdef USE_TTS
@@ -497,7 +495,7 @@ Section::Outcome CharacterCreation::step() {
 	}
 
 	if (_progress == CharacterCreation::kName) {
-		if (timedOut || input.key == kKeyReturn || mousePressed || input.activation) {
+		if (timedOut || selected) {
 			prepareNameConfirmation(timedOut);
 			_game._progress.name = _name;
 			Surface &background = captionBackground();
@@ -505,6 +503,11 @@ Section::Outcome CharacterCreation::step() {
 			_prompt->draw(background, &_game._plettre, 1, -1, _game._page.captionText());
 			_game._page.prepareCaption(true);
 			syncCaption();
+			// A letter from the name must not answer the confirmation.
+			_game.discardTextBeforePrompt();
+			if (_game._pendingRestore || _vm->shouldQuit())
+				return _game._pendingRestore ? kSectionRestore : kSectionQuit;
+			input.key = 0;
 			_vm->_draw->blitInvalidated();
 			_vm->_video->retrace();
 #ifdef USE_TTS
@@ -521,10 +524,20 @@ Section::Outcome CharacterCreation::step() {
 	}
 
 	if (_progress == CharacterCreation::kConfirmName) {
-		if ((input.confirmation & 15) || timedOut || input.key == 'y' || input.key == 'Y' ||
-				input.key == 'j' || input.key == 'J' || input.key == 's' || input.key == 'S' ||
-				input.key == 'o' || input.key == 'O') {
+		bool yes = timedOut, no = false;
+		// A fresh Yes takes priority if both answers arrive in the same poll.
+		do {
+			if (input.key == kKeyEscape)
+				return _game.sceneMenu();
+			if (input.key == 'y' || input.key == 'Y' || input.key == 'j' || input.key == 'J' ||
+					input.key == 's' || input.key == 'S' || input.key == 'o' || input.key == 'O')
+				yes = true;
+			if (input.key == 'n' || input.key == 'N')
+				no = true;
+		} while (_vm->_util->checkKey(input.key));
+		if (yes) {
 			_progress = CharacterCreation::kFinished;
+			_game._keyboard.setContext(kPointerInput);
 			_text->setText(9, _game._progress.name);
 			drawCaption(11);
 			_waitStart = _game._clock.now();
@@ -533,7 +546,7 @@ Section::Outcome CharacterCreation::step() {
 #endif
 			return kSectionContinue;
 		}
-		if ((input.confirmation & 16) || input.key == 'n' || input.key == 'N')
+		if (no)
 			return kSectionRetry;
 	}
 

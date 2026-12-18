@@ -90,7 +90,6 @@ DwellingSearch::DwellingSearch(OnceUpon &game, bool cabin, GCTFile &text) : _vm(
 	_state.activations = 0;
 	_state.x = 160;
 	_state.y = 100;
-	_state.pressed = false;
 	_state.rewardFrame = -1;
 }
 
@@ -140,7 +139,7 @@ void DwellingSearch::draw(Surface &dest) {
 	_game.showActionCursor(*_ani, 34, 0, _state.x, _state.y);
 }
 
-DwellingSearch::Event DwellingSearch::advance(bool down, bool activation) {
+DwellingSearch::Event DwellingSearch::advance(bool activate) {
 	if (_state.rewardFrame >= 0 && ++_state.rewardFrame >= _ani->getAnimationInfo(28).frameCount)
 		return kComplete;
 
@@ -149,8 +148,6 @@ DwellingSearch::Event DwellingSearch::advance(bool down, bool activation) {
 			_frames[i] = _hotspots[i].repeat ? 0 : -1;
 	}
 
-	bool activate = activation || (down && !_state.pressed);
-	_state.pressed = down;
 	if (!activate)
 		return kNone;
 
@@ -218,10 +215,8 @@ void DwellingSearch::begin() {
 SectionOutcome DwellingSearch::step() {
 	OnceUpon::SceneInput input = _game.readSceneInput();
 
-	if (input.key == kKeyEscape || input.buttons == kMouseButtonsRight) {
+	if (input.menu())
 		return _game.sceneMenu();
-	}
-	bool down = (input.buttons & kMouseButtonsLeft) || (input.keys & 0x0010);
 	if (_textItem == 15) {
 		if (_game.captionReady(_captionStart)) {
 			// The last page gets its own reading interval before leaving.
@@ -232,7 +227,7 @@ SectionOutcome DwellingSearch::step() {
 		_game.endFrame();
 		return kSectionContinue;
 	}
-	const uint32 direction = input.activation ? 0 : input.keys & 0x000F;
+	const uint32 direction = input.activation ? 0 : input.keys & kActionDirections;
 	KeyboardInput::moveActionPointer(input.x, input.y, direction);
 	setPosition(input.x, input.y);
 	if (direction)
@@ -241,7 +236,7 @@ SectionOutcome DwellingSearch::step() {
 	_vm->_draw->dirtiedRect(_vm->_draw->_backSurface, 16, 49, 319, 191);
 	_game.drawScore();
 	_vm->_draw->blitInvalidated();
-	DwellingSearch::Event event = advance(down, input.activation);
+	DwellingSearch::Event event = advance(input.selected());
 	if (event == DwellingSearch::kComment) {
 		_text->selectLine(16, _vm->_util->getRandom(4));
 		drawCaption(16);

@@ -86,7 +86,7 @@ private:
 	int16 _positions[18][2], _backgroundFrames[12];
 	int16 _flightAnimation, _flightFrame, _bundleAnimation, _bundleFrame;
 	int16 _selection, _soundCounter;
-	bool _previousPress, _animateScenery;
+	bool _animateScenery;
 
 	Common::Rect frameBounds(int16 animation, int16 frame) const;
 	void drawFrame(int16 animation, int16 frame, bool restore = false);

@@ -57,8 +57,7 @@ const HouseChoice::Drop HouseChoice::kDrops[4] = {
 HouseChoice::HouseChoice(OnceUpon &game) : _vm(game._vm),
 	_assets(*game._assets), _game(game), _ani(nullptr), _background(nullptr), _frame(nullptr),
 	_flightAnimation(9), _flightFrame(0), _bundleAnimation(-1), _bundleFrame(0),
-	_selection(-1), _soundCounter(20),
-	_previousPress(false), _animateScenery(true) {
+	_selection(-1), _soundCounter(20), _animateScenery(true) {
 	memset(_positions, 0, sizeof(_positions));
 	memset(_backgroundFrames, 0, sizeof(_backgroundFrames));
 }
@@ -270,7 +269,7 @@ Section::Outcome HouseChoice::step() {
 	}
 
 	OnceUpon::SceneInput input = _game.readSceneInput();
-	while (input.key == kKeyEscape || input.buttons == kMouseButtonsRight) {
+	while (input.menu()) {
 		const Outcome outcome = _game.sceneMenu();
 		if (outcome != kSectionContinue)
 			return outcome;
@@ -279,16 +278,12 @@ Section::Outcome HouseChoice::step() {
 		input = _game.readSceneInput();
 	}
 
-	if (!input.activation && (input.keys & 15)) {
+	if (!input.activation && (input.keys & kActionDirections)) {
 		KeyboardInput::moveActionPointer(input.x, input.y, input.keys);
 		KeyboardInput::clampActionPointer(input.x, input.y);
 		_vm->_util->setMousePos(input.x, input.y);
 	}
-	const bool pressed = input.activation || (input.buttons & kMouseButtonsLeft) ||
-		(input.keys & 0x0010) || input.key == kKeyReturn;
-	const bool click = input.activation || (pressed && !_previousPress);
-	_previousPress = pressed;
-	if (click) {
+	if (input.selected()) {
 #ifdef USE_TTS
 		_game._narration.cancel();
 #endif
@@ -304,7 +299,7 @@ Section::Outcome HouseChoice::step() {
 		return kSectionComplete;
 	}
 	advance();
-	if (pressed && selectHouse(input.x, input.y)) {
+	if (input.selected() && selectHouse(input.x, input.y)) {
 		const int16 selection = selectedHouse();
 		_game.removeSelectionCursor();
 		_text->selectLine(3, selection);

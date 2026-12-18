@@ -41,6 +41,11 @@ void OnceUpon::discardCharacters() {
 	}
 }
 
+void OnceUpon::discardTextBeforePrompt() {
+	_vm->_util->processInput();
+	readPagePresses();
+}
+
 void OnceUpon::beginMenuInput() {
 	_page.clearPress();
 	_keyboard.setContext(kPointerInput);
@@ -106,7 +111,6 @@ OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
 	if (input.buttons == kMouseButtonsRight && _rightPress == kRightIgnored)
 		input.buttons = kMouseButtonsNone;
 	input.keys = _keyboard.heldKeys();
-	input.confirmation = policy & kNameConfirmation ? _keyboard.confirmationKeys() : 0;
 	input.awaitingRelease = (policy & kWaitNameMouseRelease) && (input.buttons & kMouseButtonsLeft);
 	input.key = input.awaitingRelease ? 0 : _vm->_util->checkKey();
 	if (_page.blocksControls() || _page.menuRequested()) {
@@ -118,7 +122,7 @@ OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
 			_page.clearPress();
 		input.activation = false;
 		input.buttons = kMouseButtonsNone;
-		input.keys = input.confirmation = 0;
+		input.keys = 0;
 		return input;
 	}
 	if (policy & kFlushCharacters) {
@@ -130,11 +134,11 @@ OnceUpon::SceneInput OnceUpon::readSceneInput(uint policy) {
 	}
 	input.activation = false;
 	if (_freshInput) {
-		if (input.buttons == kMouseButtonsNone && input.keys == 0 && input.confirmation == 0)
+		if (input.buttons == kMouseButtonsNone && input.keys == 0)
 			_freshInput = false;
 		_activations.clear();
 		input.buttons = kMouseButtonsNone;
-		input.keys = input.confirmation = 0;
+		input.keys = 0;
 		input.key = 0;
 	} else if (!_activations.empty()) {
 		const Activation &press = _activations.front();

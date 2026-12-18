@@ -73,7 +73,6 @@ public:
 	uint32 heldKeys() const;
 	bool takeSkipLevel();
 	void clearForestInput();
-	uint8 confirmationKeys() const { return _confirmation; }
 
 private:
 	struct Binding {
@@ -85,7 +84,6 @@ private:
 	static const Binding kBindings[kBindingCount];
 	bool _pressed[kBindingCount];
 	uint _mapped[kBindingCount];
-	uint8 _confirmation;
 	bool _registered;
 	InputContext _context;
 	bool _skipLevel;

@@ -122,7 +122,7 @@ const KeyboardInput::Binding KeyboardInput::kBindings[] = {
 	{Common::KEYCODE_F5,       0x00000, true}   // Menu shortcut, no held action.
 };
 
-KeyboardInput::KeyboardInput() : _confirmation(0), _registered(false), _context(kPointerInput) {
+KeyboardInput::KeyboardInput() : _registered(false), _context(kPointerInput) {
 	memset(_pressed, 0, sizeof(_pressed));
 	releaseActions();
 }
@@ -134,7 +134,6 @@ KeyboardInput::~KeyboardInput() {
 void KeyboardInput::begin() {
 	end();
 	memset(_pressed, 0, sizeof(_pressed));
-	_confirmation = 0;
 	releaseActions();
 	_context = kPointerInput;
 	applyContext();
@@ -210,7 +209,6 @@ bool KeyboardInput::notifyEvent(const Common::Event &event) {
 	}
 	if (event.type == Common::EVENT_FOCUS_LOST) {
 		memset(_pressed, 0, sizeof(_pressed));
-		_confirmation = 0;
 		releaseActions();
 	} else if (event.type == Common::EVENT_KEYDOWN || event.type == Common::EVENT_KEYUP) {
 		const bool down = event.type == Common::EVENT_KEYDOWN;
@@ -230,20 +228,6 @@ bool KeyboardInput::notifyEvent(const Common::Event &event) {
 				_pressed[i] = down;
 			}
 			return false;
-		}
-
-		static const Common::KeyCode answers[] = {Common::KEYCODE_y, Common::KEYCODE_j,
-			Common::KEYCODE_s, Common::KEYCODE_o, Common::KEYCODE_n};
-		for (uint i = 0; i < ARRAYSIZE(answers); ++i) {
-			if (answers[i] != event.kbd.keycode)
-				continue;
-			if (event.customType == kMappedInput && mappedControlsActive())
-				break;
-			if (!down)
-				_confirmation &= ~(1 << i);
-			else if (!event.kbdRepeat)
-				_confirmation |= 1 << i;
-			break;
 		}
 	} else if (event.customType != kMappedInput &&
 			(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP ||

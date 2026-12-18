@@ -65,7 +65,6 @@ private:
 		uint16 activations;
 		int16 rewardFrame;
 		int16 x, y;
-		bool pressed;
 	};
 
 	enum Event {
@@ -80,7 +79,7 @@ private:
 	void setPosition(int16 x, int16 y);
 	/** Draw the current poses before advance() changes their frames. */
 	void draw(Surface &dest);
-	Event advance(bool down, bool activation = false);
+	Event advance(bool activate);
 
 	static const Hotspot kCabin[13];
 	static const Hotspot kCastle[11];
