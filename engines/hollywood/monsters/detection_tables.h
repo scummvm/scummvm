@@ -65,6 +65,20 @@
 		GUIO3(GAMEOPTION_RESTORED_CONTENT, GAMEOPTION_POSITIONAL_AUDIO, GUIO_NOMIDI)
 	},
 
+	// Spanish Windows 2002 re-release by FX Interactive and El Mundo (bug #17537).
+	{
+		"hollywood",
+		nullptr,
+		AD_ENTRY4s("MONSTERS.EXE", "61240963ea54df8e02d4d9eb354eb51a", 1171456,
+			"RESOURCE.000", "b16a8300ca1af75a0322e443a8971159", 3662162,
+			"RESOURCE.003", "352126965c51832ce970faece65cc2f8", 9444153,
+			"RESOURCE.004", "a79d937879665b899c255957c7310d42", 265002432),
+		Common::ES_ESP,
+		Common::kPlatformWindows,
+		ADGF_TESTING | kMonstersTranslationFlags,
+		GUIO3(GAMEOPTION_RESTORED_CONTENT, GAMEOPTION_POSITIONAL_AUDIO, GUIO_NOMIDI)
+	},
+
 	// Spanish Windows release bundled with the Hollywood Monsters 2 DVD (bug #17473).
 	{
 		"hollywood",
