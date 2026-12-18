@@ -184,6 +184,94 @@ Common::SeekableReadStream *NGIArchive::createReadStreamForMember(const Common::
 	return new Common::MemoryReadStream(data, hdr->size, DisposeAfterUse::YES);
 }
 
+// rsOpenLib: the engine keeps the archive that is current, the library does not take its place
+NlLibrary::NlLibrary(const Common::Path &path) {
+	Common::Archive *current = g_ngi->_currArchive;
+
+	_archive.reset(new NGIArchive(path));
+
+	if (!_archive->isOpen()) {
+		_archive.reset();
+		g_ngi->_currArchive = current;
+
+		return;
+	}
+
+	const NgiHeadersMap &headers = _archive->getHeaders();
+
+	_members.resize(headers.size());
+
+	for (NgiHeadersMap::const_iterator it = headers.begin(); it != headers.end(); ++it) {
+		const NgiHeader *header = it->_value.get();
+
+		if (header->index >= 0 && static_cast<uint>(header->index) < _members.size())
+			_members[header->index] = header;
+	}
+
+	g_ngi->_currArchive = current;
+}
+
+NlLibrary::~NlLibrary() {
+	Common::Archive *current = g_ngi->_currArchive;
+
+	_archive.reset();
+	g_ngi->_currArchive = current;
+}
+
+// rsFind (the DLL 10023AF0): FAT names are 12 characters, the name is cut at 15
+int NlLibrary::find(const Common::String &name) const {
+	if (!_archive || name.size() > 12)
+		return -1;
+
+	const NgiHeadersMap &headers = _archive->getHeaders();
+	NgiHeadersMap::const_iterator it = headers.find(Common::Path(name));
+
+	return it == headers.end() ? -1 : it->_value->index;
+}
+
+bool NlLibrary::getInfo(int index, uint32 &size, Common::String &name) const {
+	if (index < 0 || static_cast<uint>(index) >= _members.size() || !_members[index])
+		return false;
+
+	size = _members[index]->extVal;
+	name = _members[index]->filename;
+
+	return true;
+}
+
+uint32 NlLibrary::packMethod(int index) const {
+	if (index < 0 || static_cast<uint>(index) >= _members.size() || !_members[index])
+		return 0;
+
+	return _members[index]->flags & kPackedMask;
+}
+
+bool NlLibrary::load(int index, Common::Array<byte> &data) const {
+	data.clear();
+
+	if (index < 0 || static_cast<uint>(index) >= _members.size() || !_members[index])
+		return false;
+
+	Common::Archive *current = g_ngi->_currArchive;
+	Common::ScopedPtr<Common::SeekableReadStream> stream(_archive->createReadStreamForMember(Common::Path(_members[index]->filename)));
+
+	g_ngi->_currArchive = current;
+
+	if (!stream)
+		return false;
+
+	data.resize(stream->size());
+
+	if (!data.empty())
+		stream->read(data.data(), data.size());
+
+	return true;
+}
+
+bool NlLibrary::loadByName(const Common::String &name, Common::Array<byte> &data) const {
+	return load(find(name), data);
+}
+
 // ngiUnpack (Ngi32 #51): LZSS with a ring of 4096 bytes filled with spaces, written from 4078
 void ngiUnpackLzss(const byte *src, uint32 srcSize, byte *dst, uint32 dstSize) {
 	byte ring[4096];
