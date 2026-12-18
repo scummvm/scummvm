@@ -170,7 +170,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 			vm.say(5, 2 + vm.randomVariant(2));
 		} else {
 			// Brian learns about the second hold while the broom props the door open.
-			vm.say(5, vm.restoredContentEnabled() && vm.flag(kBlockedDoor) ? vm.randomVariant(2) : 0);
+			const uint variant = vm.restoredContentEnabled() && vm.flag(kBlockedDoor) ? vm.randomVariant(3) : 0;
+			if (variant == 2)
+				vm.say(2, 2);
+			else
+				vm.say(5, variant);
 		}
 		break;
 	case 306: case 313:

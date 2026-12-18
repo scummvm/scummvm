@@ -256,7 +256,7 @@ bool performAction(RunawayEngine &vm, uint action) {
 			break;
 		}
 		vm.say(29, 1);
-		vm.say(16);
+		vm.say(16, vm.restoredContentEnabled() ? vm.randomVariant(2) : 0);
 		vm.approach(455, 448, 6);
 		vm.say(29, 2);
 		vm.reply(29, 3);

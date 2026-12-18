@@ -199,8 +199,11 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(action == 309 ? 3159 : 3160);
 		break;
 	case 311:
+		// Brian swaps the photo while O'Connor is distracted by Aolani.
 		if (!vm.flag(kReadManual))
 			vm.say(10);
+		else if (vm.restoredContentEnabled() && vm.flag(kRetrievedAolani))
+			vm.say(10, 4);
 		else if (vm.flag(kSawPignon))
 			vm.say(10, vm.flag(kSawPignon) + vm.randomVariant(2));
 		else

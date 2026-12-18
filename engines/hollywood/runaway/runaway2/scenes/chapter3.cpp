@@ -504,8 +504,13 @@ bool RunawayEngine::Cutscene::chapterThreeMovie(uint number) {
 		}
 	}
 	case 41: {
-		static const Cue cues[] = {{2, 4401, 12}, {521, 4402, 12}};
-		return openMovie("G41.001") && play(1, 608, cues, ARRAYSIZE(cues)) &&
+		Cue cues[3];
+		uint count = 0;
+		cues[count++] = {2, 4401, 12};
+		if (_vm.restoredContentEnabled())
+			cues[count++] = {482, 4408, 12}; // The display changes to CARD ACTIVATED.
+		cues[count++] = {521, 4402, 12};
+		return openMovie("G41.001") && play(1, 608, cues, count) &&
 			openMovie("G41.002") && play(1, 240);
 	}
 	case 413: {
