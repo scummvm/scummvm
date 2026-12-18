@@ -184,6 +184,12 @@ public:
 	virtual InventoryLayout inventoryLayout() { return InventoryLayout{ 36, -72, 2, 10, false }; }
 	/** The fade of a scene: the step of the brightness */
 	virtual int sceneFadeStep() { return 20; }
+	/** The debug tools list the NL files of the game folder and its subfolders up to this depth */
+	virtual int archiveFolderDepth() { return 0; }
+	/** The debug tools take a file of that lower case name for an NL file (.nl and .nls by default) */
+	virtual bool isArchiveName(const Common::String &lowerName);
+	/** The NL files hold the scripts of a script driven game (.scn .ob .chr .fs .ngb .fad ...) */
+	virtual bool hasScriptMembers() { return false; }
 
 protected:
 	NGIEngine *_vm;

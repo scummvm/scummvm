@@ -130,6 +130,10 @@ bool GameModule::usesSoundLibs() {
 	return !_vm->usesEngine2006();
 }
 
+bool GameModule::isArchiveName(const Common::String &lowerName) {
+	return lowerName.hasSuffix(".nl") || lowerName.hasSuffix(".nls");
+}
+
 Scene *GameModule::createScene(int sceneId) {
 	return new Scene();
 }
