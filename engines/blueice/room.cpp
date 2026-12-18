@@ -32,16 +32,12 @@ namespace BlueIce {
 
 // Flags and variables used by name in the code (see the IDB)
 enum {
-	kFlagKey = 80,         // the key (item 9) goes into the inventory
-	kFlagEyeReset = 238    // resets the room 0 eye sequence
+	kFlagRoom14Open = 89,  // set in room 18: entry 14 of _save20B is set (see also menuTravelRoom)
+	kFlagEyeOpen = 247     // both clocks of room 0 at midnight: starts the eye opening sequence
 };
 
 enum {
 	kVarEyeState = 42      // room 0 eye sequence state
-};
-
-enum {
-	kItemKey = 9
 };
 
 // Initial game state = initial values of the original .data section, used until a game is
@@ -225,16 +221,17 @@ void BlueIceEngine::roomTimersReset() {
 }
 
 // Start of the original roomState_select / roomState_onFlag: a few hard-wired state fixes
-void BlueIceEngine::roomStateFixVars() {
-	if (_flags[kFlagKey])
-		_inventory[kItemKey] = 1;
+void BlueIceEngine::roomStateFixVars(bool select) {
+	if (_flags[kFlagRoom14Open])
+		_save20B[14] = 1;
 
-	if (_flags[kFlagEyeReset]) {
+	if (_flags[kFlagEyeOpen]) {
 		_vars[kVarEyeState] = 10;
-		_flags[kFlagEyeReset] = 0;
+		_flags[kFlagEyeOpen] = 0;
 	}
 
-	if (_vars[kVarEyeState] == 18 || _vars[kVarEyeState] == 0)
+	// roomState_onFlag only checks state 18, roomState_select also state 0
+	if (_vars[kVarEyeState] == 18 || (select && _vars[kVarEyeState] == 0))
 		_save20B[0] = 1;
 	if (_vars[kVarEyeState] == 1)
 		_save20B[0] = 0;
@@ -253,7 +250,7 @@ void BlueIceEngine::roomTimerArm(int timer) {
 // Original roomState_select: arms the timers whose trigger holds in this room and draws the
 // room sprites whose condition holds.
 void BlueIceEngine::roomStateSelect() {
-	roomStateFixVars();
+	roomStateFixVars(true);
 
 	for (int i = 0; i < kRoomTimerCount; i++) {
 		const RoomTimer &t = kRoomTimers[i];
@@ -292,7 +289,7 @@ void BlueIceEngine::roomStateSelect() {
 
 // Original roomState_onFlag: roomState_select limited to one flag that was just set
 void BlueIceEngine::roomStateOnFlag(byte flag) {
-	roomStateFixVars();
+	roomStateFixVars(false);
 
 	for (int i = 0; i < kRoomTimerCount; i++) {
 		const RoomTimer &t = kRoomTimers[i];

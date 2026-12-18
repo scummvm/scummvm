@@ -147,7 +147,7 @@ public:
 	void roomTimersReset();
 	void roomStateSelect();
 	void roomStateOnFlag(byte flag);
-	void roomStateFixVars();
+	void roomStateFixVars(bool select);
 	void roomTimerArm(int timer);
 	void roomPlayFlic();
 
@@ -267,7 +267,7 @@ private:
 	byte _flags[kFlagCount + 1];          // one extra byte, the original writes _flags[255]
 	byte _vars[kVarCount];
 	int16 _inventory[kInventoryCount];
-	byte _save20B[kRoomCount];            // role unknown yet (room 0 eye sequence sets entry 0)
+	byte _save20B[kRoomCount];            // role unknown yet (the room 0 eye sets entry 0, flag 89 entry 14)
 	byte _roomVisited[kRoomCount];        // the room voice was played
 	byte _menuRooms[kRoomCount];          // rooms listed in the menu (menu_build)
 	byte _roomDone8[kRoomCount];          // set by HA_USE_MARK_ROOM, enables the spark
