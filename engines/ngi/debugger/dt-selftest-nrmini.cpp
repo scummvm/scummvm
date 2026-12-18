@@ -29,6 +29,7 @@
 #include "ngi/adv/newrobinson/module.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
 #include "ngi/adv/newrobinson/minigames/balloon.h"
+#include "ngi/adv/newrobinson/minigames/checkers.h"
 #include "ngi/adv/newrobinson/minigames/crypt.h"
 #include "ngi/adv/newrobinson/minigames/house.h"
 #include "ngi/adv/newrobinson/minigames/map.h"
@@ -587,6 +588,354 @@ void testBalloon(Game &game, bool land) {
 	play(game, mini.get(), probe, land ? "balloon_land" : "balloon_play");
 }
 
+// ---- the checkers: the rules on set positions, a move and the two lost games ----
+
+class CheckersProbe : public ScriptProbe {
+public:
+	enum Mode {
+		kRules,
+		kWin,
+		kLose,
+		kChain,
+		kMidChain,
+		kSideTwo,
+		kKing
+	};
+
+	explicit CheckersProbe(Mode mode) : _mode(mode) {}
+
+	void build(MiniGame &mini) override {
+		Newrobinson::Checkers &c = static_cast<Newrobinson::Checkers &>(mini);
+
+		c._enabled = _mode == kWin || _mode == kLose;
+
+		switch (_mode) {
+		case kRules:
+			rules(c);
+			key(Common::KEYCODE_ESCAPE, 100);
+			break;
+
+		case kWin: {
+			// the last piece of the computer is taken: the game is set again for the same side
+			const char *const rows[6] = { "......", "......", "...b..", "..a...", "......", "......" };
+
+			setBoard(c, rows, 1, true);
+			cellClick(2, 3);
+			cellClick(4, 1);
+
+			break;
+		}
+
+		case kLose: {
+			// the computer takes the last piece of the player
+			const char *const rows[6] = { "......", "......", "..b...", ".a....", "......", "......" };
+
+			setBoard(c, rows, 1, false);
+
+			break;
+		}
+
+		case kChain: {
+			// two hops, the man becomes a king on the last one
+			const char *const rows[6] = { "b.....", "...b..", "......", "...b..", "..a...", "......" };
+
+			setBoard(c, rows, 1, true);
+			cellClick(2, 4);
+			cellClick(4, 2);
+			cellClick(2, 0);
+
+			break;
+		}
+
+		case kMidChain: {
+			// the man is on the far row after the first hop and stays a man
+			const char *const rows[6] = { "b.....", "..b.b.", ".a....", "......", "......", "......" };
+
+			setBoard(c, rows, 1, true);
+			cellClick(1, 2);
+			cellClick(3, 0);
+			cellClick(5, 2);
+
+			break;
+		}
+
+		case kSideTwo: {
+			// the player of the side 2 goes down to the last row
+			const char *const rows[6] = { "......", "......", "......", "......", ".b....", "....a." };
+
+			setBoard(c, rows, 2, true);
+			cellClick(1, 4);
+			cellClick(0, 5);
+
+			break;
+		}
+
+		case kKing: {
+			// a king flies over empty cells
+			const char *const rows[6] = { ".....b", "......", "......", "......", "......", "A....." };
+
+			setBoard(c, rows, 1, true);
+			cellClick(0, 5);
+			cellClick(3, 2);
+
+			break;
+		}
+		}
+	}
+
+	bool refill(MiniGame &mini) override {
+		Newrobinson::Checkers &c = static_cast<Newrobinson::Checkers &>(mini);
+
+		if (_mode == kRules)
+			return false;
+
+		if (++_polls > 400) {
+			debug("DT nrmini checkers %d: no end of the script", static_cast<int>(_mode));
+			key(Common::KEYCODE_ESCAPE, 100);
+
+			return false;
+		}
+
+		switch (_mode) {
+		case kWin:
+			if (c._side == 1 && c._turn && !c._animation && !c._length && pieces(c) == 12) {
+				// the colours on the screen after the fade against the palette of the game
+				int differ = 0;
+				int most = 0;
+
+				for (int i = 0; i < 256; i++) {
+					for (int k = 0; k < 3; k++) {
+						const int delta = ABS(static_cast<int>(c._game._colors[i][k]) - static_cast<int>(c._palette[4 * i + 2 - k]));
+
+						if (delta) {
+							differ++;
+							most = MAX(most, delta);
+						}
+					}
+				}
+
+				debug("DT nrmini checkers win: the pieces are in their places again, side %d, %d colours differ, by %d at most", c._side, differ, most);
+				key(Common::KEYCODE_ESCAPE, 100);
+
+				return false;
+			}
+
+			break;
+
+		case kLose:
+			if (_stage == 0 && c._side == 2 && c._movie == 10 && !c._animation && !c._length && pieces(c) == 12) {
+				debug("DT nrmini checkers lose: the player plays the side 2, the computer moves first");
+
+				const char *const rows[6] = { "......", "......", ".b....", "..a...", "......", "......" };
+
+				setBoard(c, rows, 2, false);
+				_stage = 1;
+			}
+
+			break;
+
+		case kChain:
+		case kMidChain:
+			if (!c._turn && !c._animation) {
+				const int home = _mode == kChain ? 2 : 17;
+				const int expect = _mode == kChain ? 3 : 1;
+
+				debug("DT nrmini checkers %s: cell %d holds %d (expected %d), taken cells %d %d", _mode == kChain ? "chain" : "midchain", home,
+					c._board[home], expect, c._board[21], c._board[9]);
+				key(Common::KEYCODE_ESCAPE, 100);
+
+				return false;
+			}
+
+			break;
+
+		case kSideTwo:
+			if (!c._turn && !c._animation) {
+				debug("DT nrmini checkers sidetwo: cell 30 holds %d (expected 4)", c._board[30]);
+				key(Common::KEYCODE_ESCAPE, 100);
+
+				return false;
+			}
+
+			break;
+
+		case kKing:
+			if (!c._turn && !c._animation && _stage == 0) {
+				debug("DT nrmini checkers king: cell 15 holds %d (expected 3)", c._board[15]);
+
+				const char *const rows[6] = { ".....b", "......", "......", "..b...", "......", "A....." };
+
+				setBoard(c, rows, 1, true);
+				cellClick(0, 5);
+				cellClick(4, 1);
+				_stage = 1;
+			} else if (!c._turn && !c._animation && _stage == 1) {
+				debug("DT nrmini checkers king: cell 10 holds %d (expected 3), cell 20 holds %d (expected 0)", c._board[10], c._board[20]);
+				key(Common::KEYCODE_ESCAPE, 100);
+
+				return false;
+			}
+
+			break;
+
+		default:
+			break;
+		}
+
+		wait(100);
+
+		return true;
+	}
+
+private:
+	Mode _mode;
+	int _stage = 0;
+	int _polls = 0;
+	int _pass = 0;
+	int _fail = 0;
+
+	// the board from six rows: a and b are the men, A and B the kings of the two sides
+	static void setBoard(Newrobinson::Checkers &c, const char *const rows[6], int side, bool turn) {
+		for (int y = 0; y < 6; y++) {
+			for (int x = 0; x < 6; x++) {
+				const char ch = rows[y][x];
+
+				c._board[6 * y + x] = ch == 'a' ? 1 : (ch == 'b' ? 2 : (ch == 'A' ? 3 : (ch == 'B' ? 4 : 0)));
+			}
+		}
+
+		c._side = side;
+		c._turn = turn;
+		c._length = 0;
+		c._captures = 0;
+		c._animation = Newrobinson::Checkers::kAnimationNone;
+		c._dirty = true;
+	}
+
+	static int pieces(const Newrobinson::Checkers &c) {
+		int count = 0;
+
+		for (int i = 0; i < 36; i++) {
+			if (c._board[i])
+				count++;
+		}
+
+		return count;
+	}
+
+	void cellClick(int x, int y) {
+		click(364 + 43 * x + 20, 71 + 43 * y + 20, 150);
+	}
+
+	void expect(const char *name, bool value, bool wanted) {
+		if (value == wanted) {
+			_pass++;
+		} else {
+			_fail++;
+			debug("DT nrmini checkers rules FAIL %s: %d, expected %d", name, value ? 1 : 0, wanted ? 1 : 0);
+		}
+	}
+
+	static void start(Newrobinson::Checkers &c, int x, int y) {
+		c._path[0] = x;
+		c._path[1] = y;
+		c._length = 1;
+	}
+
+	void rules(Newrobinson::Checkers &c) {
+		const char *const men[6] = { "......", "...b..", "......", "......", "..a...", "......" };
+
+		setBoard(c, men, 1, true);
+		start(c, 2, 4);
+		expect("man step left", c.canStep(1, 3), true);
+		expect("man step right", c.canStep(3, 3), true);
+		expect("man step back", c.canStep(1, 5), false);
+		expect("man step straight", c.canStep(2, 3), false);
+		expect("man two cells", c.canStep(4, 2), false);
+		start(c, 3, 1);
+		expect("man of the side 2 down left", c.canStep(2, 2), true);
+		expect("man of the side 2 down right", c.canStep(4, 2), true);
+		expect("man of the side 2 up", c.canStep(2, 0), false);
+
+		const char *const forced[6] = { "......", "......", "......", "...b..", "..a...", "a....." };
+
+		setBoard(c, forced, 1, true);
+		expect("forced: the piece that can take", c.canSelect(2, 4), true);
+		expect("forced: the other piece", c.canSelect(0, 5), false);
+		expect("forced: must capture", c._mustCapture, true);
+		expect("forced: a piece of the other side", c.canSelect(3, 3), false);
+
+		const char *const quiet[6] = { "......", "......", "......", "......", "..a...", "a....." };
+
+		setBoard(c, quiet, 1, true);
+		expect("free: the first piece", c.canSelect(2, 4), true);
+		expect("free: the second piece", c.canSelect(0, 5), true);
+		expect("free: must capture", c._mustCapture, false);
+
+		const char *const back[6] = { "......", "......", "..a...", "...b..", "......", "......" };
+
+		setBoard(c, back, 1, true);
+		expect("man takes forward and back: can capture", c.canCapture(2, 2), true);
+		start(c, 2, 2);
+		expect("man hop down over the other side", c.canJump(4, 4), true);
+		expect("man hop over nothing", c.canJump(0, 0), false);
+
+		const char *const own[6] = { "......", "......", "..a...", "...a..", "......", "......" };
+
+		setBoard(c, own, 1, true);
+		start(c, 2, 2);
+		expect("man hop over an own piece", c.canJump(4, 4), false);
+		expect("man cannot capture own", c.canCapture(2, 2), false);
+
+		const char *const king[6] = { "......", "......", "......", "......", "......", "A....." };
+
+		setBoard(c, king, 1, true);
+		start(c, 0, 5);
+		expect("king flies 3 cells", c.canStep(3, 2), true);
+		expect("king flies to the corner", c.canStep(5, 0), true);
+		expect("king not along a row", c.canStep(3, 5), false);
+
+		const char *const blocked[6] = { "......", "......", "......", "..a...", "......", "A....." };
+
+		setBoard(c, blocked, 1, true);
+		start(c, 0, 5);
+		expect("king blocked by an own piece", c.canStep(3, 2), false);
+		expect("king blocked, before the piece", c.canStep(1, 4), true);
+
+		const char *const take[6] = { "......", "......", "......", "..b...", "......", "A....." };
+
+		setBoard(c, take, 1, true);
+		start(c, 0, 5);
+		expect("king can capture", c.canCapture(0, 5), true);
+		expect("king hop over one piece, next cell", c.canJump(3, 2), true);
+		expect("king hop over one piece, far cell", c.canJump(5, 0), true);
+		expect("king hop without a piece", c.canJump(1, 4), false);
+
+		const char *const two[6] = { "......", "......", "......", "..b...", "......", "A....." };
+
+		setBoard(c, two, 1, true);
+		c._board[15] = 2;
+		start(c, 0, 5);
+		expect("king hop over two pieces", c.canJump(4, 1), false);
+		expect("king hop over the first piece of two", c.canJump(3, 2), false);
+
+		const char *const mixed[6] = { "......", "......", "...a..", "..b...", "......", "A....." };
+
+		setBoard(c, mixed, 1, true);
+		start(c, 0, 5);
+		expect("king hop over a piece and an own piece", c.canJump(4, 1), false);
+
+		debug("DT nrmini checkers rules pass=%d fail=%d", _pass, _fail);
+	}
+};
+
+void testCheckers(Game &game, CheckersProbe::Mode mode, const char *name) {
+	Common::ScopedPtr<MiniGame> mini(Newrobinson::createCheckers(game, *game._miniMemory, 0));
+	CheckersProbe probe(mode);
+
+	play(game, mini.get(), probe, name);
+}
+
 } // End of anonymous namespace
 
 // dttest=nrmini: every mini game boots from a new game and plays with scripted mouse input
@@ -644,6 +993,16 @@ void selfTestNrMini(const Common::String &what) {
 	const bool all = what == "nrmini";
 	const int find6 = game->intVarFind("Find6");
 	const int letters = find6 >= 0 ? game->_intVars[find6]._value : 30;
+
+	if (all || what == "nrmini_checkers") {
+		testCheckers(*game, CheckersProbe::kRules, "checkers_rules");
+		testCheckers(*game, CheckersProbe::kChain, "checkers_chain");
+		testCheckers(*game, CheckersProbe::kMidChain, "checkers_midchain");
+		testCheckers(*game, CheckersProbe::kSideTwo, "checkers_sidetwo");
+		testCheckers(*game, CheckersProbe::kKing, "checkers_king");
+		testCheckers(*game, CheckersProbe::kWin, "checkers_win");
+		testCheckers(*game, CheckersProbe::kLose, "checkers_lose");
+	}
 
 	if (all || what == "nrmini_balloon") {
 		testBalloon(*game, false);
