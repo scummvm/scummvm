@@ -29,6 +29,7 @@ Console::Console(BlueIceEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("pointer", WRAP_METHOD(Console, Cmd_pointer));
 	registerCmd("flag", WRAP_METHOD(Console, Cmd_flag));
 	registerCmd("var", WRAP_METHOD(Console, Cmd_var));
+	registerCmd("marker", WRAP_METHOD(Console, Cmd_marker));
 }
 
 // The room and the pointer change in the main loop, once the console is closed
@@ -92,6 +93,29 @@ bool Console::Cmd_var(int argc, const char **argv) {
 	if (argc == 3)
 		_vm->_vars[var] = atoi(argv[2]);
 	debugPrintf("Var %d = %d\n", var, _vm->_vars[var]);
+	return true;
+}
+
+// Map markers shown by the board of room 21. In the game, marker n is placed by picking up the
+// scrap of paper in its room, then using it in room 18
+bool Console::Cmd_marker(int argc, const char **argv) {
+	if (argc == 1) {
+		for (int i = 0; i < kMarkerCount; i++)
+			debugPrintf("Marker %d (room %d): %s\n", i, kMarkerRoom[i], _vm->_mapMarkers[i] ? "on" : "off");
+		debugPrintf("Usage: %s [<marker 0..%d> <0|1>]\n", argv[0], kMarkerCount - 1);
+		return true;
+	}
+	if (argc != 3) {
+		debugPrintf("Usage: %s [<marker 0..%d> <0|1>]\n", argv[0], kMarkerCount - 1);
+		return true;
+	}
+	int marker = atoi(argv[1]);
+	if (marker < 0 || marker >= kMarkerCount) {
+		debugPrintf("Invalid marker\n");
+		return true;
+	}
+	_vm->_mapMarkers[marker] = atoi(argv[2]) ? 1 : 0;
+	debugPrintf("Marker %d (room %d): %s\n", marker, kMarkerRoom[marker], _vm->_mapMarkers[marker] ? "on" : "off");
 	return true;
 }
 

@@ -123,6 +123,8 @@ enum PanMotion {
 
 // Map markers (scrap of paper)
 static const int kMarkerCount = 6;
+// Room of each map marker (scrap of paper)
+static const int16 kMarkerRoom[kMarkerCount] = { 2, 7, 14, 19, 26, 27 };
 
 class BlueIceEngine : public Engine {
 public:
@@ -223,6 +225,9 @@ public:
 	void actionGiveAndFlags(const Hotspot &hs);
 	void actionShowPicture(const Hotspot &hs);
 	void actionPictureGive(const Hotspot &hs);
+	void actionPictureMarks(const Hotspot &hs);
+	void actionBook(const Hotspot &hs);
+	void actionBookSfx(const Hotspot &hs);
 	void actionTakeItem(int16 takeItem);
 	void waitForClick();
 	void flushMouseClicks();

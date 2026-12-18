@@ -40,8 +40,9 @@ static const int16 kTickStep = 10;
 // Last room number HA_GOTO_ROOM accepts
 static const int16 kLastRoom = 31;
 
-// Room of each map marker (scrap of paper)
-static const int16 kMarkerRoom[kMarkerCount] = { 2, 7, 14, 19, 26, 27 };
+// Position of each marker on the map picture of HA_PICTURE_MARKS
+static const int16 kMarkerX[kMarkerCount] = { 317, 70, 165, 32, 377, 120 };
+static const int16 kMarkerY[kMarkerCount] = { 11, 3, 107, 183, 194, 274 };
 
 // Original WM_TIMER handler
 void BlueIceEngine::updateTimerTicks() {
@@ -320,12 +321,17 @@ void BlueIceEngine::clickHandle() {
 		case kActionPointerInfo:
 			actionPointerInfo(hs);
 			break;
+		case kActionBook:
+			actionBook(hs);
+			break;
+		case kActionPictureMarks:
+			actionPictureMarks(hs);
+			break;
 		case kActionPictureGive:
 			actionPictureGive(hs);
 			break;
 		default:
-			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_BOOK, HA_CODE_PUZZLE,
-			// HA_PICTURE_MARKS
+			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_CODE_PUZZLE
 			warning("clickHandle: hotspot %d, action %d not implemented", i, hs.action);
 			break;
 		}
@@ -590,6 +596,83 @@ void BlueIceEngine::actionPictureGive(const Hotspot &hs) {
 	roomDraw();
 
 	// TODO: menu_enableItem (in-game menu)
+}
+
+// Original HA_PICTURE_MARKS: picture setVarVal with #MISC entry setVar, and the markers found
+// so far drawn on it, until a click, then the room is drawn again. The marker sprites are
+// sprites 1 to 6 of the current room's bank: its only hotspot is in room 21.
+// Unlike the other display actions, no item, flag or extra room text.
+void BlueIceEngine::actionPictureMarks(const Hotspot &hs) {
+	// TODO: menu_disableItem (in-game menu)
+
+	if (hs.setVarVal >= kPictureCount) {
+		warning("actionPictureMarks: invalid picture %d", hs.setVarVal);
+		return;
+	}
+	screenShowPictureText(kTextMisc, kPictureNames[hs.setVarVal], hs.setVar, 4, 0, nullptr, 0, 0);
+
+	if (hs.sfx) {
+		sfxPlay(hs.sfx - 1, hs.sfxPan, 100);
+		_sfxPanMotion = hs.panMotion;
+		_sfxPanSpeed = hs.panSpeed;
+	}
+
+	for (int i = 0; i < kMarkerCount; i++) {
+		if (!_mapMarkers[i])
+			continue;
+		if ((uint)(i + 1) >= _roomSprites.size()) {
+			warning("actionPictureMarks: no sprite for marker %d", i);
+			continue;
+		}
+		imgDraw(_roomSprites[i + 1], kMarkerX[i], kMarkerY[i], true);
+	}
+
+	waitForClick();
+	roomDraw();
+
+	// TODO: menu_enableItem (in-game menu)
+}
+
+// First #BOOKS entry of the pages of books 0 to 3 (the books with pages)
+static const int16 kBookFirstPage[4] = { 0, 5, 14, 19 };
+
+// Original HA_BOOK: book setVar. Its cover bkNN_00.fi1 is shown (with #MISC entry 0) until a
+// click. Books 0 to 3 then show the page opened so far: _vars[clearFlag] (0: none yet), when
+// the item setVarVal (if any) is in the inventory, as #BOOKS entry over bkNN_01.fi1, until a
+// click. Then the room is drawn again.
+void BlueIceEngine::actionBook(const Hotspot &hs) {
+	// TODO: menu_disableItem (in-game menu)
+
+	int16 page = 0;
+	if (hs.clearFlag != kNone && hs.setVar < ARRAYSIZE(kBookFirstPage))
+		page = _vars[hs.clearFlag] + kBookFirstPage[hs.setVar];
+
+	// The original uses screen_showPictureText2 here
+	Common::String name = Common::String::format("bk%02d_00.fi1", hs.setVar);
+	screenShowPictureText(kTextMisc, name.c_str(), 0, 4, 0, nullptr, 0, 0);
+	actionBookSfx(hs);
+	waitForClick();
+
+	if (hs.clearFlag != kNone && _vars[hs.clearFlag] &&
+	    (hs.setVarVal == kNone || _inventory[hs.setVarVal])) {
+		// The original also builds the name bkNN_PP.txt (page PP), but never uses it
+		name = Common::String::format("bk%02d_01.fi1", hs.setVar);
+		screenShowPictureText(kTextBooks, name.c_str(), page - 1, 5, 0, nullptr, 0, 0);
+		actionBookSfx(hs);
+		waitForClick();
+	}
+
+	roomDraw();
+
+	// TODO: menu_enableItem (in-game menu)
+}
+
+void BlueIceEngine::actionBookSfx(const Hotspot &hs) {
+	if (hs.sfx) {
+		sfxPlay(hs.sfx - 1, hs.sfxPan, 100);
+		_sfxPanMotion = hs.panMotion;
+		_sfxPanSpeed = hs.panSpeed;
+	}
 }
 
 // Original HA_POINTER_INFO: optional pointer given, flags, then the description of the held
