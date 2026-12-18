@@ -65,6 +65,7 @@ public:
 	int archiveFolderDepth() override { return 3; }
 	bool isArchiveName(const Common::String &lowerName) override;
 	bool hasScriptMembers() override { return true; }
+	bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) override;
 
 	Game *game() { return _state.get(); }
 

@@ -24,6 +24,7 @@
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
 #include "ngi/adv/newrobinson/module.h"
+#include "ngi/debugger/dt-sounds-data.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
 
 namespace NGI {
@@ -137,6 +138,34 @@ bool Module::isArchiveName(const Common::String &lowerName) {
 
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
+}
+
+// the sound variables of the scenes: the wave of a variable is a member of the wave library
+bool Module::collectSceneSounds(Common::Array<DT::SceneSound> &rows) {
+	if (!_state)
+		return true;
+
+	for (uint i = 0; i < _state->_scenes.size(); i++) {
+		const Scene &place = _state->_scenes[i];
+
+		for (uint j = 0; j < place._soundVars.size(); j++) {
+			const SoundVariable &variable = place._soundVars[j];
+			DT::SceneSound row;
+
+			row._list = i;
+			row._id = j;
+			row._name = place._name + " " + variable._name;
+			row._file = variable._wave.hasSuffixIgnoreCase(".wav") ? variable._wave : variable._wave + ".wav";
+			row._inLibrary = true;
+			row._type = "scene variable";
+			row._playing = variable._sound && variable._sound->isPlaying();
+			row._copies = row._playing ? 1 : 0;
+
+			rows.push_back(row);
+		}
+	}
+
+	return true;
 }
 
 Game *activeGame() {

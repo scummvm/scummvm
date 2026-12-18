@@ -34,10 +34,12 @@
 #include "image/tga.h"
 
 #include "ngi/ngi.h"
+#include "ngi/ngi32vrt.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/gfx.h"
 #include "ngi/scene.h"
 #include "ngi/statics.h"
+#include "ngi/debugger/dt-archives-data.h"
 #include "ngi/debugger/dt-graphics-data.h"
 
 namespace NGI {
@@ -52,6 +54,7 @@ const uint32 kTypeCB565 = MKTAG('C', 'B', 5, 0x65);
 const uint32 kTypeArgbRle = MKTAG('C', 'B', 0x80, 0x08);
 const uint32 kTypeArgbRaw = MKTAG('C', 'B', 0x88, 0x88);
 const uint32 kTypeRgbRaw = MKTAG('C', 'B', 0x08, 0x88);
+const uint32 kTypeNgb = MKTAG(0x4E, 0x47, 0x42, 0);
 
 const uint32 kBitmapKeyFlag = 0x1000000;
 
@@ -465,6 +468,67 @@ bool decodeBitmap(const byte *data, uint size, const GfxPalette &palette, GfxPic
 	return true;
 }
 
+// a frame of New Robinson (NGB): palette index pixels, the key colour and gaps are transparent
+bool decodeNgb(const byte *data, uint size, const GfxPalette &palette, GfxPicture &out, Common::String &error) {
+	Ngb ngb;
+
+	if (!ngb.load(data, size)) {
+		error = "not an NGB frame";
+
+		return false;
+	}
+
+	const int width = ngb.width();
+	const int height = ngb.height();
+
+	if (width <= 0 || height <= 0 || width > 4096 || height > 4096) {
+		error = "the corners of the frame are not a picture";
+
+		return false;
+	}
+
+	out.width = width;
+	out.height = height;
+	out.indexed = true;
+	out.pixels.resize(width * height);
+	out.indices.resize(width * height);
+
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			const uint32 value = ngiGetNgbPixel(ngb, ngb._x0 + x, ngb._y0 + y);
+			const uint at = y * width + x;
+
+			if (value & 0x80000000u) {
+				out.pixels[at] = 0;
+				out.indices[at] = ngb._key;
+			} else {
+				out.pixels[at] = palette.argb(value & 0xff);
+				out.indices[at] = value & 0xff;
+			}
+		}
+	}
+
+	out.palette = palette;
+
+	GfxFacts &facts = out.facts;
+
+	facts.format = "NGB frame";
+	facts.hasHeader = true;
+	facts.bitmapX = ngb._x0;
+	facts.bitmapY = ngb._y0;
+	facts.headerWidth = width;
+	facts.headerHeight = height;
+	facts.type = kTypeNgb;
+	facts.typeName = ngb._raw ? "NGB raw" : "NGB run length";
+	facts.dataSize = size;
+	facts.indexed = true;
+	facts.keyed = ngb._keyed != 0;
+	facts.keyIndex = ngb._key;
+	facts.palette = palette.name;
+
+	return true;
+}
+
 bool decodeTga(const byte *data, uint size, GfxPicture &out, Common::String &error) {
 	Common::MemoryReadStream stream(data, size);
 	Image::TGADecoder decoder;
@@ -574,6 +638,18 @@ Common::Array<Common::String> gfxListArchives() {
 	Common::Array<Common::String> names;
 	Common::ArchiveMemberList list;
 
+	// the games that keep their libraries in folders: the index of the Archives tool knows them
+	if (g_ngi->_game->archiveFolderDepth() > 0) {
+		ArchiveIndex &index = sharedArchiveIndex();
+
+		for (uint i = 0; i < index.size(); i++)
+			names.push_back(index.at(i)._name);
+
+		g_archiveNames = new Common::Array<Common::String>(names);
+
+		return names;
+	}
+
 	SearchMan.listMatchingMembers(list, "*.nl");
 	SearchMan.listMatchingMembers(list, "*.nls");
 
@@ -644,6 +720,27 @@ void gfxClassify(GfxArchive &archive) {
 
 		if (ext == "TGA" || ext == "TG") {
 			member.kind = kGfxTga;
+			archive.pictures.push_back(i);
+
+			continue;
+		}
+
+		// the frames of New Robinson: the head has the corners of the frame
+		if (ext == "NGB" && member.size >= 16) {
+			Common::Array<byte> whole;
+
+			if (!readMemberBytes(archive.name, member, whole) || whole.size() < 16)
+				continue;
+
+			Ngb ngb;
+
+			if (!ngb.load(whole.data(), whole.size()))
+				continue;
+
+			member.kind = kGfxBitmap;
+			member.type = kTypeNgb;
+			member.width = ngb.width();
+			member.height = ngb.height();
 			archive.pictures.push_back(i);
 
 			continue;
@@ -797,7 +894,7 @@ uint32 GfxPalette::argb(uint index) const {
 		return 0;
 
 	// a palette from a TGA or PNG keeps 0xRRGGBB in the word (no 565 there)
-	if (name.hasPrefix("TGA") || name.hasPrefix("PNG"))
+	if (rgb888 || name.hasPrefix("TGA") || name.hasPrefix("PNG"))
 		return 0xff000000u | words[index];
 
 	return rgb565ToArgb(words[index]);
@@ -827,6 +924,9 @@ uint32 GfxPicture::checksum() const {
 }
 
 Common::String gfxTypeName(uint32 type) {
+	if (type == kTypeNgb)
+		return "NGB";
+
 	const byte a = (type >> 24) & 0xff;
 	const byte b = (type >> 16) & 0xff;
 
@@ -877,6 +977,8 @@ bool gfxDecode(const Common::String &archive, const Common::String &member, cons
 	if (ext == "PNG")
 		return decodePng(data, size, out, error);
 
+	const bool frame = ext == "NGB";
+
 	// the palette: the choice of the user, else what the engine would use
 	GfxPalette palette;
 	Common::String source;
@@ -911,6 +1013,13 @@ bool gfxDecode(const Common::String &archive, const Common::String &member, cons
 
 		if (!found)
 			palette.setGray();
+	}
+
+	if (frame) {
+		// the .COL files of this game hold 0x00RRGGBB words
+		palette.rgb888 = true;
+
+		return decodeNgb(data, size, palette, out, error);
 	}
 
 	return decodeBitmap(data, size, palette, out, error);

@@ -408,6 +408,9 @@ SceneFamily sceneDesignFamily() {
 	if (g_ngi->_game->hasRepositoryScenes())
 		return kSdFamilyArcade;
 
+	if (g_ngi->_game->hasScriptMembers())
+		return kSdFamilyScript;
+
 	return kSdFamilyScene;
 }
 
@@ -417,6 +420,8 @@ uint64 sceneDesignKey() {
 		return sceneFamilySceneKey();
 	case kSdFamilyArcade:
 		return sceneFamilyArcadeKey();
+	case kSdFamilyScript:
+		return sceneFamilyScriptKey();
 	default:
 		return 0;
 	}
@@ -434,6 +439,9 @@ bool sceneDesignCollect(SceneDesign &design) {
 	case kSdFamilyArcade:
 		ok = sceneFamilyArcadeCollect(design);
 		break;
+	case kSdFamilyScript:
+		ok = sceneFamilyScriptCollect(design);
+		break;
 	default:
 		break;
 	}
@@ -450,6 +458,8 @@ bool sceneDesignCamera(Common::Rect &screen, Common::Point &toScreen) {
 		return sceneFamilySceneCamera(screen, toScreen);
 	case kSdFamilyArcade:
 		return sceneFamilyArcadeCamera(screen, toScreen);
+	case kSdFamilyScript:
+		return sceneFamilyScriptCamera(screen, toScreen);
 	default:
 		return false;
 	}
@@ -461,6 +471,8 @@ bool sceneDesignRenderBackground(const SceneDesign &design, const SceneBackgroun
 		return sceneFamilySceneBackground(design, options, surface);
 	case kSdFamilyArcade:
 		return sceneFamilyArcadeBackground(design, options, surface);
+	case kSdFamilyScript:
+		return sceneFamilyScriptBackground(design, options, surface);
 	default:
 		return false;
 	}

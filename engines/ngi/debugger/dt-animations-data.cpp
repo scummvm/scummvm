@@ -303,6 +303,14 @@ Scene *AnimData::memoryScene(int sceneId) {
 }
 
 Common::Array<AnimSceneInfo> AnimData::scenes() {
+	Common::Array<AnimSceneInfo> script;
+
+	if (g_ngi->_game->hasScriptMembers()) {
+		nrScenes(script);
+
+		return script;
+	}
+
 	Common::Array<AnimSceneInfo> result;
 
 	if (g_ngi->_game->hasRepositoryScenes()) {
@@ -496,6 +504,12 @@ void AnimData::fillObject(AniObject *ani, AnimObjectInfo &info, int sceneId, boo
 }
 
 bool AnimData::objects(int sceneId, Common::Array<AnimObjectInfo> &result) {
+	if (g_ngi->_game->hasScriptMembers()) {
+		_error.clear();
+
+		return nrObjects(sceneId, result);
+	}
+
 	SceneView view;
 
 	result.clear();
@@ -529,6 +543,12 @@ AniObject *AnimData::find(const AnimRef &ref) {
 }
 
 bool AnimData::statics(const AnimRef &ref, Common::Array<AnimStaticsInfo> &result) {
+	if (g_ngi->_game->hasScriptMembers()) {
+		result.clear();
+
+		return true;
+	}
+
 	AniObject *ani = find(ref);
 
 	result.clear();
@@ -563,6 +583,9 @@ bool AnimData::statics(const AnimRef &ref, Common::Array<AnimStaticsInfo> &resul
 }
 
 bool AnimData::movements(const AnimRef &ref, Common::Array<AnimMovementInfo> &result) {
+	if (g_ngi->_game->hasScriptMembers())
+		return nrMovements(ref, result);
+
 	AniObject *ani = find(ref);
 
 	result.clear();
@@ -616,6 +639,9 @@ bool AnimData::movements(const AnimRef &ref, Common::Array<AnimMovementInfo> &re
 }
 
 bool AnimData::phases(const AnimRef &ref, int movementId, Common::Array<AnimPhaseInfo> &result) {
+	if (g_ngi->_game->hasScriptMembers())
+		return nrPhases(ref, movementId, result);
+
 	AniObject *ani = find(ref);
 
 	result.clear();
@@ -683,6 +709,9 @@ bool AnimData::phases(const AnimRef &ref, int movementId, Common::Array<AnimPhas
 }
 
 AnimLiveState AnimData::live(const AnimRef &ref) {
+	if (g_ngi->_game->hasScriptMembers())
+		return nrLive(ref);
+
 	AnimLiveState state;
 	AniObject *ani = nullptr;
 
@@ -722,6 +751,9 @@ AnimLiveState AnimData::live(const AnimRef &ref) {
 }
 
 bool AnimData::renderStatics(const AnimRef &ref, int staticsId, Graphics::ManagedSurface &out) {
+	if (g_ngi->_game->hasScriptMembers())
+		return false;
+
 	AniObject *ani = find(ref);
 
 	if (!ani)
@@ -736,6 +768,9 @@ bool AnimData::renderStatics(const AnimRef &ref, int staticsId, Graphics::Manage
 }
 
 bool AnimData::renderPhase(const AnimRef &ref, int movementId, int phase, Graphics::ManagedSurface &out) {
+	if (g_ngi->_game->hasScriptMembers())
+		return nrRenderPhase(ref, movementId, phase, out);
+
 	AniObject *ani = find(ref);
 
 	if (!ani)
@@ -769,6 +804,9 @@ uint32 AnimData::checksum(const Graphics::ManagedSurface &surface) {
 }
 
 Common::String AnimData::describeSupport() const {
+	if (g_ngi->_game->hasScriptMembers())
+		return "The objects and the characters play scripts: a script is a movement, its frames are the phases.";
+
 	if (canReadArchive())
 		return "The scenes that are not in memory are read from their archives (a private copy).";
 

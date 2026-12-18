@@ -25,11 +25,18 @@
 #include "common/fs.h"
 #include "common/hashmap.h"
 #include "common/hash-str.h"
+#include "common/ptr.h"
+
+#include "audio/audiostream.h"
 
 #include "ngi/ngi.h"
 #include "ngi/ngi32vrt.h"
 #include "ngi/ngiarchive.h"
+#include "ngi/debugger/dt-animations-data.h"
 #include "ngi/debugger/dt-archives-data.h"
+#include "ngi/debugger/dt-graphics-data.h"
+#include "ngi/debugger/dt-scenedesign-data.h"
+#include "ngi/debugger/dt-sounds-data.h"
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/newrobinson/module.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
@@ -466,6 +473,220 @@ void selfTestNrPath() {
 	debug("DT nr path hash %08x", hash);
 }
 
+// ---- the Graphics tool: dttest=nrgraphics, every NGB frame of every archive decodes ----
+
+void selfTestNrGraphics() {
+	const Common::Array<Common::String> archives = gfxListArchives();
+	uint total = 0;
+	uint failed = 0;
+	uint empty = 0;
+	uint32 hash = 0x811C9DC5;
+
+	for (uint i = 0; i < archives.size(); i++) {
+		GfxArchive *archive = gfxOpenArchive(archives[i]);
+
+		if (!archive || !archive->valid) {
+			debug("DT nr graphics %s does not open", archives[i].c_str());
+			failed++;
+
+			continue;
+		}
+
+		gfxClassify(*archive);
+
+		for (uint j = 0; j < archive->pictures.size(); j++) {
+			const GfxMember &member = archive->members[archive->pictures[j]];
+			GfxPicture picture;
+			Common::String error;
+
+			total++;
+
+			if (!gfxLoadPicture(archives[i], member.name, nullptr, GfxPaletteChoice(), picture, error) || !picture.valid()) {
+				debug("DT nr graphics FAILED %s/%s: %s", archives[i].c_str(), member.name.c_str(), error.c_str());
+				failed++;
+
+				continue;
+			}
+
+			uint opaque = 0;
+
+			for (uint k = 0; k < picture.pixels.size(); k++)
+				opaque += (picture.pixels[k] >> 24) ? 1 : 0;
+
+			empty += opaque ? 0 : 1;
+
+			const uint32 sum = picture.checksum();
+
+			hash = fnv(reinterpret_cast<const byte *>(&sum), sizeof(sum), hash);
+
+			if (member.name.equalsIgnoreCase("INT00.NGB") || member.name.equalsIgnoreCase("BAR.NGB") || (total % 2500) == 1) {
+				debug("DT nr graphics %s/%s %dx%d %s %s checksum=%08x", archives[i].c_str(), member.name.c_str(), picture.width, picture.height,
+					picture.facts.typeName.c_str(), picture.facts.palette.c_str(), sum);
+				gfxSavePng(picture, "nr_" + archives[i] + "_" + member.name + ".png");
+			}
+		}
+	}
+
+	debug("DT nr graphics %u archives, %u pictures, %u failed, %u fully transparent, hash %08x", archives.size(), total, failed, empty, hash);
+}
+
+// ---- the Sounds tool: dttest=nrsounds, the library waves and the scene sound variables ----
+
+void selfTestNrSounds() {
+	ArchiveIndex &index = sharedArchiveIndex();
+	SoundSources sources;
+
+	index.indexAll();
+	sources.build(index);
+
+	uint waves = 0;
+	uint decoded = 0;
+	uint32 milliseconds = 0;
+	uint32 hash = 0x811C9DC5;
+
+	for (uint i = 0; i < sources.archiveCount(); i++) {
+		const SoundSource &source = sources.at(i);
+		Common::Array<byte> data;
+		SoundFormat format;
+
+		waves++;
+
+		if (!readSoundSource(index, source, data))
+			continue;
+
+		Common::ScopedPtr<Audio::SeekableAudioStream> stream(decodeSound(data, format));
+
+		if (!stream)
+			continue;
+
+		decoded++;
+		milliseconds += format._lengthMs;
+		hash = fnv(data.data(), data.size(), hash);
+	}
+
+	debug("DT nr sounds %u waves in archives, %u decoded, %u ms, hash %08x", waves, decoded, milliseconds, hash);
+
+	const Common::Array<SceneSound> rows = collectSceneSounds();
+	uint found = 0;
+
+	for (uint i = 0; i < rows.size(); i++) {
+		const SoundSource source = sourceOfSceneSound(index, rows[i]);
+
+		found += source.isArchive() ? 1 : 0;
+
+		if (!source.isArchive())
+			debug("DT nr sounds no wave for %s: %s", rows[i]._name.c_str(), rows[i]._file.c_str());
+	}
+
+	debug("DT nr sounds %u scene sounds, %u found in a library", rows.size(), found);
+}
+
+// ---- the Animations tool: dttest=nranimations, the scripts of the objects and the characters ----
+
+void selfTestNrAnimations() {
+	AnimData data;
+	const Common::Array<AnimSceneInfo> scenes = data.scenes();
+	uint objects = 0;
+	uint movements = 0;
+	uint phases = 0;
+	uint rendered = 0;
+	uint renderFailed = 0;
+	uint32 hash = 0x811C9DC5;
+
+	for (uint i = 0; i < scenes.size(); i++) {
+		Common::Array<AnimObjectInfo> list;
+
+		if (!data.objects(scenes[i].sceneId, list)) {
+			debug("DT nr animations %s: no objects (%s)", scenes[i].name.c_str(), data.lastError().c_str());
+
+			continue;
+		}
+
+		for (uint j = 0; j < list.size(); j++) {
+			// the characters are the same in every scene: the first scene stands for them
+			if (list[j].hero && i != 0)
+				continue;
+
+			Common::Array<AnimMovementInfo> moves;
+
+			objects++;
+
+			if (!data.movements(list[j].ref, moves))
+				continue;
+
+			for (uint k = 0; k < moves.size(); k++) {
+				Common::Array<AnimPhaseInfo> frames;
+
+				movements++;
+
+				if (!data.phases(list[j].ref, moves[k].id, frames))
+					continue;
+
+				phases += frames.size();
+
+				if (frames.empty())
+					continue;
+
+				Graphics::ManagedSurface surface;
+
+				if (data.renderPhase(list[j].ref, moves[k].id, 0, surface)) {
+					rendered++;
+
+					const uint32 sum = AnimData::checksum(surface);
+
+					hash = fnv(reinterpret_cast<const byte *>(&sum), sizeof(sum), hash);
+				} else {
+					renderFailed++;
+				}
+			}
+		}
+
+		debug("DT nr animations scene %s objects %u", scenes[i].name.c_str(), list.size());
+	}
+
+	debug("DT nr animations %u scenes, %u objects, %u scripts, %u frames, first frames drawn %u, not drawn %u, hash %08x", scenes.size(), objects,
+		movements, phases, rendered, renderFailed, hash);
+}
+
+// ---- the Scene design tool: dttest=nrscenedesign, the design of every scene ----
+
+void selfTestNrSceneDesign() {
+	Newrobinson::Game *game = Newrobinson::activeGame();
+
+	if (!game) {
+		debug("DT nr: the game is not New Robinson");
+
+		return;
+	}
+
+	game->loadBegin();
+
+	uint failed = 0;
+	uint elements = 0;
+	uint32 hash = 0x811C9DC5;
+
+	for (uint i = 0; i < game->_scenes.size(); i++) {
+		game->sceneGo(game->_scenes[i]._name, 0, 0);
+
+		SceneDesign design;
+		const bool ok = sceneDesignCollect(design);
+		Graphics::ManagedSurface background;
+		const bool drawn = ok && sceneDesignRenderBackground(design, SceneBackgroundOptions(), background);
+
+		failed += ok && drawn ? 0 : 1;
+		elements += design._elements.size();
+
+		uint32 sum = ok && drawn ? AnimData::checksum(background) : 0;
+
+		hash = fnv(reinterpret_cast<const byte *>(&sum), sizeof(sum), hash);
+		debug("DT nr scenedesign %s %s %dx%d elements=%u grids=%u (animation %u hit %u grid %u hero %u) background %08x", design._sceneName.c_str(),
+			ok && drawn ? "ok" : "FAILED", design._width, design._height, design._elements.size(), design._grids.size(), design._counts[kSdAnimation],
+			design._counts[kSdHit], design._counts[kSdWalkGrid], design._counts[kSdHero], sum);
+	}
+
+	debug("DT nr scenedesign %u scenes, %u failed, %u elements, hash %08x", game->_scenes.size(), failed, elements, hash);
+}
+
 // ---- Ngi32: dttest=nrngi32, the lines of a Python transcription of the DLL ----
 
 Common::Array<byte> makeRle(int w, int h) {
@@ -774,6 +995,14 @@ void selfTestNewrobinson(const Common::String &tool) {
 		selfTestNrLoad();
 	else if (tool == "nrscenes")
 		selfTestNrScenes();
+	else if (tool == "nrgraphics")
+		selfTestNrGraphics();
+	else if (tool == "nrsounds")
+		selfTestNrSounds();
+	else if (tool == "nranimations")
+		selfTestNrAnimations();
+	else if (tool == "nrscenedesign")
+		selfTestNrSceneDesign();
 	else if (tool == "nrpath")
 		selfTestNrPath();
 	else if (tool == "nrscripts")

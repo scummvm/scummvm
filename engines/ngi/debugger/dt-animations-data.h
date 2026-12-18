@@ -167,6 +167,14 @@ Scene *awRepositoryScene(int repositoryId);
 Common::String awIdName(int id);
 void awRepositories(Common::Array<AnimSceneInfo> &result);
 
+// dt-animations-newrobinson.cpp: the scripts of New Robinson
+void nrScenes(Common::Array<AnimSceneInfo> &result);
+bool nrObjects(int sceneId, Common::Array<AnimObjectInfo> &result);
+bool nrMovements(const AnimRef &ref, Common::Array<AnimMovementInfo> &result);
+bool nrPhases(const AnimRef &ref, int movementId, Common::Array<AnimPhaseInfo> &result);
+AnimLiveState nrLive(const AnimRef &ref);
+bool nrRenderPhase(const AnimRef &ref, int movementId, int phase, Graphics::ManagedSurface &out);
+
 class AnimData {
 public:
 	AnimData();

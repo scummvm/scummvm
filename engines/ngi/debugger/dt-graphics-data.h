@@ -103,6 +103,8 @@ struct GfxPalette {
 	Common::String name;
 	uint count = 0;
 	uint32 words[256];
+	/** The words hold 0x00RRGGBB (the games of the Ngi32 library), not RGB 565 */
+	bool rgb888 = false;
 
 	GfxPalette() {
 		for (int i = 0; i < 256; i++)

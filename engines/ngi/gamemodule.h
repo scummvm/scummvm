@@ -35,6 +35,10 @@ class SeekableReadStream;
 
 namespace NGI {
 
+namespace DT {
+struct SceneSound;
+}
+
 class AniObject;
 class BehaviorController;
 class Command;
@@ -190,6 +194,8 @@ public:
 	virtual bool isArchiveName(const Common::String &lowerName);
 	/** The NL files hold the scripts of a script driven game (.scn .ob .chr .fs .ngb .fad ...) */
 	virtual bool hasScriptMembers() { return false; }
+	/** Scene sound lists a game keeps its own way (Sounds tool); false: the engine lists them */
+	virtual bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) { return false; }
 
 protected:
 	NGIEngine *_vm;

@@ -407,6 +407,9 @@ Common::Array<SceneSound> collectSceneSounds() {
 	if (!g_ngi)
 		return rows;
 
+	if (g_ngi->_game->collectSceneSounds(rows))
+		return rows;
+
 	if (g_ngi->usesEngine1997())
 		collect1997(rows);
 	else if (g_ngi->usesXMLProject())

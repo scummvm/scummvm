@@ -625,6 +625,7 @@ MODULE_OBJS += \
 	debugger/debugtools.o \
 	debugger/dt-animations-aw.o \
 	debugger/dt-animations-data.o \
+	debugger/dt-animations-newrobinson.o \
 	debugger/dt-animations.o \
 	debugger/dt-archives-data.o \
 	debugger/dt-archives.o \
@@ -634,6 +635,7 @@ MODULE_OBJS += \
 	debugger/dt-images.o \
 	debugger/dt-scenedesign-arcade.o \
 	debugger/dt-scenedesign-data.o \
+	debugger/dt-scenedesign-newrobinson.o \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-lp.o \
