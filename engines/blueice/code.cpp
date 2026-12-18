@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/keyboard.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
 
@@ -97,8 +98,8 @@ void BlueIceEngine::codeRun() {
 	bool done = false;
 
 	codeDrawData();
-	if (!_codeText.empty())
-		textPrint(_codeText.c_str(), 10, 307, 0, 0, 187);
+	if (_codeText[0])
+		textPrint(_codeText, 10, 307, 0, 0, 187);
 	screenUpdateAll();
 
 	do {
@@ -135,8 +136,8 @@ void BlueIceEngine::codeRun() {
 void BlueIceEngine::codeButton(int button, int16 x, int16 y, bool &done) {
 	switch (button) {
 	case kCodeButtonKeyboard:
-		// TODO: on-screen keyboard (code_keyboard), then flushMouseClicks
-		warning("codeButton: keyboard not implemented");
+		codeKeyboard();
+		flushMouseClicks();
 		break;
 	case kCodeButtonDecode:
 		// TODO: key.fli, then the data decoded with the typed word (code_tv)
@@ -161,6 +162,69 @@ void BlueIceEngine::codeButton(int button, int16 x, int16 y, bool &done) {
 	default:
 		break;
 	}
+}
+
+// The typed word over a blank keyboard display
+void BlueIceEngine::codeKeyboardDraw() {
+	imgLoadDraw("keyblnk.img", 254, 311, false);
+	if (_codeText[0])
+		textPrint(_codeText, 10, 307, 0, 0, 187);
+	// Like the original, a rect that goes past the screen
+	screenUpdateRect(255, 310, 385, 330);
+}
+
+// Original code_keyboard: a new word is typed with the keyboard (letters, space and '.'),
+// Backspace erases, Return ends it. It ends too at 17 characters or once the text reaches
+// x = 367. A '-' cursor blinks every 11 timer ticks, and the typed characters are only drawn
+// with it.
+void BlueIceEngine::codeKeyboard() {
+	int len = 0;
+	bool cursorOn = false;
+	int ticks = 0;
+	_textX = 0;
+	memset(_codeText, 0, sizeof(_codeText));
+
+	fi1LoadScreen(_codeScreenName.c_str(), 240, 0, 0, true, false);
+	codeDrawData();
+	screenUpdateAll();
+
+	do {
+		handleEvents();
+		if (_lastChar) {
+			uint16 c = _lastChar;
+			_lastChar = 0;
+			if (c == Common::ASCII_RETURN)
+				c = 0;
+			if (c == Common::ASCII_BACKSPACE) {
+				if (len) {
+					len--;
+					_codeText[len] = 0;
+				}
+			} else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == ' ' || c == '.') {
+				_codeText[len++] = (char)c;
+			}
+			if (c == 0)
+				len = kCodeTextMax;
+		} else {
+			waitTimerTick();
+			if (ticks++ >= 10) {
+				ticks = 0;
+				if (cursorOn) {
+					_codeText[len] = '-';
+					codeKeyboardDraw();
+					_codeText[len] = 0;
+					cursorOn = false;
+				} else {
+					cursorOn = true;
+					codeKeyboardDraw();
+				}
+			}
+		}
+	} while (len < kCodeTextMax && _textX < 367 && !shouldQuit());
+
+	flushMouseClicks();
+	_codeText[len] = 0;
+	codeKeyboardDraw();
 }
 
 // Original font_drawHexByte: two hex digits, 8 pixels apart

@@ -115,6 +115,9 @@ static const int kTvPictureSize = 80 * 40;
 // Room names (keys of the code puzzle and of the room 28 videos)
 static const int kRoomNameCount = 30;
 static const int kRoomNameSize = 17;
+// The word typed in the code puzzle: up to 17 characters
+static const int kCodeTextMax = 17;
+static const int kCodeTextSize = kCodeTextMax + 1;
 
 // Pointer shown while a room loads
 static const int16 kPointerWait = 42;
@@ -258,6 +261,8 @@ public:
 	void codeDrawPicture();
 	void gfxDrawLine(int16 x0, int16 y0, int16 x1, int16 y1, byte color);
 	void gfxPlot(int16 x, int16 y, byte color);
+	void codeKeyboard();
+	void codeKeyboardDraw();
 	void actionTakeItem(int16 takeItem);
 	void waitForClick();
 	void flushMouseClicks();
@@ -353,7 +358,7 @@ private:
 	int16 _codeView;                 // 0: characters, 1: lines, 2: picture
 	int16 _codeRoom;                 // room of the code file shown
 	Common::String _codeScreenName;  // screens\codeNN.fi1, NN = view
-	Common::String _codeText;        // word typed on the keyboard
+	char _codeText[kCodeTextSize];  // word typed on the keyboard
 	byte _codeBuf[kTvPictureSize];   // the code file (3200 bytes)
 	int16 _curMarkerSlot;
 
@@ -378,6 +383,7 @@ private:
 	bool _roomLoading;    // no music between roomLoad and the end of roomDraw
 	bool _musicAllowed;   // no music before the intro
 	bool _keyPressed;     // a key went down since the last keyboardPoll
+	uint16 _lastChar;     // character of the last key, 0 once read
 	bool _thoughtPointerGiven; // set when a thought gives pointer 9, offers item 50 in the inventory selector
 	int16 _thoughtChar;   // music: -1 room, 0..5 thought of that character, -2 intro
 	uint32 _lastSoundServiceMillis;
