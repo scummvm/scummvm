@@ -240,9 +240,6 @@ public:
 	void setVolume(int volume) override;
 	void onTimer() override;
 
-	// MidiDriver_BASE interface
-	void send(uint32 b) override;
-
 protected:
 	void sendToChannel(byte channel, uint32 b) override;
 
@@ -381,25 +378,6 @@ void MidiPlayer_MSC::setVolumeInternal(int volume) {
 			_channelsTable[i]->volume(_channelsVolume[i] * volume / 255);
 		}
 	}
-}
-
-void MidiPlayer_MSC::send(uint32 b) {
-	// FIXME/TODO: Unlike Audio::MidiPlayer::send(), this code
-	// does not handle All Note Off. Is this on purpose?
-	// If not, we could simply remove this method, and use the
-	// inherited one.
-	const byte ch = b & 0x0F;
-	byte param2 = (b >> 16) & 0xFF;
-
-	switch (b & 0xFFF0) {
-	case 0x07B0: // volume change
-		_channelsVolume[ch] = param2;
-		break;
-	default:
-		break;
-	}
-
-	sendToChannel(ch, b);
 }
 
 void MidiPlayer_MSC::sendToChannel(byte channel, uint32 b) {
