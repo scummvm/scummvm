@@ -34,6 +34,7 @@
 #include "ngi/debugger/dt-graphics-data.h"
 #include "ngi/debugger/dt-scenedesign-data.h"
 #include "ngi/debugger/dt-sounds-data.h"
+#include "ngi/adv/mdream/rules.h"
 
 namespace NGI {
 namespace DT {
@@ -76,6 +77,43 @@ void checkArchives(Check &check) {
 	check.expect("archives", "the scene pictures are in the archives of their scenes",
 		forest >= 0 && construct >= 0 && cottage >= 0 && index.at(forest)._sceneId == 1 && index.at(construct)._sceneId == 232 && index.at(cottage)._sceneId == 288);
 	check.expect("archives", "the running scene is the forest", currentSceneId() == 1);
+}
+
+// the 2004 folder has FADE.NL as its only archive, the pictures and waves are loose files
+void checkArchivesLoose(Check &check) {
+	ArchiveIndex &index = sharedArchiveIndex();
+
+	check.expect("archives", Common::String::format("%u archives, %u files, FADE.NL only", index.size(), index.totalFiles()),
+		index.size() == 1 && index.totalFiles() == 1 && !index.at(0)._broken);
+	check.expect("archives", "the running scene is the forest", currentSceneId() == 1);
+}
+
+void checkGraphicsLoose(Check &check) {
+	GfxPicture picture;
+	Common::String error;
+
+	check.expect("graphics", "NIKITA.DIB 5682x480", gfxLoadPicture(Common::String(), "NIKITA.DIB", nullptr, GfxPaletteChoice(), picture, error) &&
+		picture.width == 5682 && picture.height == 480);
+	check.expect("graphics", "the picture of a frame in a folder of its animation", gfxLoadPicture(Common::String(), "0002\\Boy01p.5", nullptr, GfxPaletteChoice(), picture, error) &&
+		picture.width == 66 && picture.height == 165);
+
+	GfxSceneInfo info;
+	uint sceneFailed = 0;
+
+	gfxCollectScene(info, 0);
+
+	for (uint i = 0; i < info.entries.size(); i++) {
+		GfxPaletteChoice choice;
+
+		choice.kind = GfxPaletteChoice::kScene;
+		choice.scene = info.palette;
+
+		if (!gfxHasLooseFile(info.entries[i].member) || !gfxLoadPicture(Common::String(), info.entries[i].member, nullptr, choice, picture, error))
+			sceneFailed++;
+	}
+
+	check.expect("graphics", Common::String::format("scene %d: %u pictures, %u not decoded", info.sceneId, info.entries.size(), sceneFailed),
+		info.sceneId == 1 && info.entries.size() == 2853 && sceneFailed == 0);
 }
 
 void checkGraphics(Check &check) {
@@ -166,8 +204,6 @@ void checkSounds(Check &check) {
 	const Common::Array<SceneSound> sounds = collectSceneSounds();
 	uint missing = 0;
 	uint lists[3] = {};
-	// the Czech library lacks 33.wav (id 736) of the 321 waves in the lists
-	const bool czech = Mdream::czechRules();
 
 	for (uint i = 0; i < sounds.size(); i++) {
 		if (!sourceOfSceneSound(index, sounds[i]).valid())
@@ -176,8 +212,12 @@ void checkSounds(Check &check) {
 		lists[sounds[i]._list == 1 ? 0 : (sounds[i]._list == 232 ? 1 : (sounds[i]._list == 288 ? 2 : 0))]++;
 	}
 
+	// the folder of 2004 has 320 of the 321 waves, so has the Czech library (33.wav, id 736)
+	const bool loose = Mdream::looseTree();
+	const bool czech = Mdream::czechRules() && !loose;
+
 	check.expect("sounds", Common::String::format("%u sounds in the lists of the scenes, %u not in a library", sounds.size(), missing),
-		czech ? (sounds.size() == 321 && missing == 1) : (sounds.size() == 319 && missing == 0));
+		loose ? (sounds.size() == 321 && missing <= 1) : czech ? (sounds.size() == 321 && missing == 1) : (sounds.size() == 319 && missing == 0));
 	check.expect("sounds", Common::String::format("lists of the scenes 1, 232, 288: %u, %u, %u", lists[0], lists[1], lists[2]),
 		lists[0] + lists[1] + lists[2] == sounds.size() && lists[1] > 0 && lists[2] > 0);
 
@@ -242,10 +282,20 @@ void selfTestMdream(const Common::String &tool) {
 		return;
 	}
 
-	if (all || tool == "mdream_archives")
-		checkArchives(check);
-	if (all || tool == "mdream_graphics")
-		checkGraphics(check);
+	if (all || tool == "mdream_archives") {
+		if (Mdream::looseTree())
+			checkArchivesLoose(check);
+		else
+			checkArchives(check);
+	}
+
+	if (all || tool == "mdream_graphics") {
+		if (Mdream::looseTree())
+			checkGraphicsLoose(check);
+		else
+			checkGraphics(check);
+	}
+
 	if (all || tool == "mdream_animations")
 		checkAnimations(check);
 	if (all || tool == "mdream_sounds")

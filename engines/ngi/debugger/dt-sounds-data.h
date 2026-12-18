@@ -56,6 +56,8 @@ struct SoundSource {
 	/** the number of the file name 00001768.WAV, -1 when it has none */
 	int _id = -1;
 	bool _ogg = false;
+	/** a file of the game folder that the game module opens as the member of a library */
+	bool _loose = false;
 
 	bool isArchive() const { return _archive >= 0; }
 	bool valid() const;

@@ -1443,7 +1443,8 @@ void testScene(int source, const Common::String &sourceName) {
 			int index;
 			GfxArchive *archive = gfxFindMemberArchive(entry.member, entry.sceneId, index);
 
-			if (!archive) {
+			// the loose build has the pictures as files of the folder, without an archive name
+			if (!archive && !gfxHasLooseFile(entry.member)) {
 				missing++;
 
 				if (missing <= 5)
@@ -1452,7 +1453,8 @@ void testScene(int source, const Common::String &sourceName) {
 				continue;
 			}
 
-			archiveName = archive->name;
+			if (archive)
+				archiveName = archive->name;
 		}
 
 		GfxPicture picture;

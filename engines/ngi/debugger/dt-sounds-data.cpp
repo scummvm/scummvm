@@ -74,7 +74,7 @@ static int numberOfName(const Common::String &name) {
 }
 
 bool SoundSource::valid() const {
-	if (isArchive())
+	if (isArchive() || _loose)
 		return true;
 
 	return _searchPath.empty() ? _node.exists() : SearchMan.hasFile(_searchPath);
@@ -171,7 +171,9 @@ bool readSoundSource(ArchiveIndex &index, const SoundSource &source, Common::Arr
 
 	Common::ScopedPtr<Common::SeekableReadStream> stream;
 
-	if (!source._searchPath.empty())
+	if (source._loose)
+		stream.reset(g_ngi->_game->openLooseFile(Common::Path(source._member)));
+	else if (!source._searchPath.empty())
 		stream.reset(SearchMan.createReadStreamForMember(source._searchPath));
 	else
 		stream.reset(source._node.createReadStream());
@@ -438,6 +440,18 @@ SoundSource sourceOfSceneSound(ArchiveIndex &index, const SceneSound &sound) {
 		source._member = sound._file;
 		source._group = index.at(archive)._name;
 		source._size = index.at(archive)._files[index.findFile(archive, sound._file)]._size;
+
+		return source;
+	}
+
+	// the loose build has the waves as files of the folder
+	Common::ScopedPtr<Common::SeekableReadStream> loose(g_ngi->_game->openLooseFile(Common::Path(sound._file)));
+
+	if (loose) {
+		source._loose = true;
+		source._member = sound._file;
+		source._group = "(game folder)";
+		source._size = loose->size();
 	}
 
 	return source;

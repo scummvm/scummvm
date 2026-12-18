@@ -67,10 +67,13 @@ public:
 	void executeQueueCommand(MessageQueue *queue, Command *cmd) override;
 	Common::Archive *createLibrary(const Common::Path &name) override;
 	Common::String memberName(const Common::String &name) override;
+	Common::SeekableReadStream *openLooseFile(const Common::Path &name) override;
 
 private:
 	Common::ScopedPtr<Runtime> _runtime;
 	Common::SharedPtr<LooseIndex> _looseIndex;
+
+	const Common::SharedPtr<LooseIndex> &looseIndex();
 };
 
 GameModule *createModule(NGIEngine *vm);

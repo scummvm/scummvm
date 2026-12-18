@@ -239,6 +239,8 @@ bool gfxArcadeSignature(uint index, int &sceneId, uint &count);
 
 /** A 1997 picture (199705) is drawn from its file data and has no decoded surface: it is read again
  * from the archive of the scene and decoded with the palette (null: gray) */
+/** The member is a file of the game folder (the loose build, no archive of the scene) */
+bool gfxHasLooseFile(const Common::String &member);
 bool gfxDecodeTexture(Texture *texture, int sceneId, const Palette *palette, GfxPicture &out);
 /** The picture as RGBA (key color and mask: alpha 0), mirrored from left to right if wanted */
 void gfxPictureToSurface(const GfxPicture &picture, bool mirror, Graphics::ManagedSurface &out);

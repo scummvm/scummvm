@@ -30,6 +30,7 @@
 
 namespace Common {
 class Archive;
+class SeekableReadStream;
 }
 
 namespace NGI {
@@ -171,6 +172,8 @@ public:
 	virtual Common::String waveFileName(const Common::String &path) { return path; }
 	/** rsOpenLib: the library of a scene or of its waves (the .nl file of the name) */
 	virtual Common::Archive *createLibrary(const Common::Path &name);
+	/** A member that is a file of the game folder (the loose build); null when there is none */
+	virtual Common::SeekableReadStream *openLooseFile(const Common::Path &name) { return nullptr; }
 	/** The name of a member as the library has it (the directories of the name are dropped) */
 	virtual Common::String memberName(const Common::String &name);
 	/** The waves of a scene are in its .nls library (useSoundLibs 47FFF8), not loose files */

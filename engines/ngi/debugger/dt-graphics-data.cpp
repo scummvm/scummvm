@@ -719,6 +719,12 @@ Common::String gfxSceneArchiveName(int sceneId) {
 	return Common::String();
 }
 
+bool gfxHasLooseFile(const Common::String &member) {
+	Common::ScopedPtr<Common::SeekableReadStream> stream(g_ngi->_game->openLooseFile(Common::Path(member)));
+
+	return stream != nullptr;
+}
+
 GfxArchive *gfxFindMemberArchive(const Common::String &member, int sceneId, int &memberIndex) {
 	const Common::String sceneArchive = gfxSceneArchiveName(sceneId);
 
@@ -918,7 +924,8 @@ bool gfxLoadPicture(const Common::String &archive, const Common::String &member,
 	uint32 extVal = 0;
 
 	if (archive.empty()) {
-		Common::ScopedPtr<Common::SeekableReadStream> stream(SearchMan.createReadStreamForMember(Common::Path(member)));
+		Common::SeekableReadStream *loose = g_ngi->_game->openLooseFile(Common::Path(member));
+		Common::ScopedPtr<Common::SeekableReadStream> stream(loose ? loose : SearchMan.createReadStreamForMember(Common::Path(member)));
 
 		if (!stream) {
 			error = "file not found";
@@ -1123,7 +1130,8 @@ bool gfxDecodeTexture(Texture *texture, int sceneId, const Palette *palette, Gfx
 	int index = -1;
 	GfxArchive *archive = file.empty() ? nullptr : gfxFindMemberArchive(file, sceneId, index);
 
-	if (!archive)
+	// the loose build has the pictures as files of the folder
+	if (!archive && (file.empty() || !gfxHasLooseFile(file)))
 		return false;
 
 	GfxPaletteChoice choice;
@@ -1138,7 +1146,7 @@ bool gfxDecodeTexture(Texture *texture, int sceneId, const Palette *palette, Gfx
 
 	Common::String error;
 
-	return gfxLoadPicture(archive->name, file, nullptr, choice, out, error);
+	return gfxLoadPicture(archive ? archive->name : Common::String(), file, nullptr, choice, out, error);
 }
 
 void gfxPictureToSurface(const GfxPicture &picture, bool mirror, Graphics::ManagedSurface &out) {

@@ -287,10 +287,28 @@ Common::Archive *Module::createLibrary(const Common::Path &name) {
 	if (!looseTree())
 		return GameModule::createLibrary(name);
 
+	return new LooseArchive(looseIndex());
+}
+
+const Common::SharedPtr<LooseIndex> &Module::looseIndex() {
 	if (!_looseIndex)
 		_looseIndex.reset(new LooseIndex(Common::FSNode(ConfMan.getPath("path"))));
 
-	return new LooseArchive(_looseIndex);
+	return _looseIndex;
+}
+
+// the debug tools read a picture of a scene without a library of it
+Common::SeekableReadStream *Module::openLooseFile(const Common::Path &name) {
+	if (!looseTree())
+		return nullptr;
+
+	LooseArchive archive(looseIndex());
+	Common::Archive *current = _vm->_currArchive;
+	Common::SeekableReadStream *stream = archive.createReadStreamForMember(name);
+
+	_vm->_currArchive = current;
+
+	return stream;
 }
 
 // MemoryObject (42C670): a name without a folder is looked for in the folder of the animation
