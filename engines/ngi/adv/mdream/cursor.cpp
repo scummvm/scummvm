@@ -30,7 +30,7 @@ namespace NGI {
 
 namespace Mdream {
 
-// the names of the cursor resources of the exe of 1999 (LoadCursor)
+// the names of the cursor resources of the exe of 1999 and 2004 (LoadCursor)
 static const char *const kCursorNames[Runtime::kCursorCount] = {
 	"IDC_POINTER", "IDC_HAND", "IDC_HIT", "IDC_LEFT", "IDC_RIGHT"
 };
@@ -39,10 +39,13 @@ void Runtime::loadCursors() {
 	if (!czechRules())
 		return;
 
-	_exeResources.reset(Common::WinResources::createFromEXE(Common::Path("mdream.exe")));
+	// the re-release of 2004 has the exe under another name
+	const char *exe = looseTree() ? "ddrun.exe" : "mdream.exe";
+
+	_exeResources.reset(Common::WinResources::createFromEXE(Common::Path(exe)));
 
 	if (!_exeResources) {
-		warning("Runtime::loadCursors: no resources in mdream.exe");
+		warning("Runtime::loadCursors: no resources in %s", exe);
 		return;
 	}
 
