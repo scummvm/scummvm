@@ -66,6 +66,16 @@ void BlueIceEngine::initGameState() {
 	memset(_tvSlotOn, 0, sizeof(_tvSlotOn));
 	_tvPicture[10] = kTvVideo1;
 	_tvPicture[11] = kTvVideo2;
+
+	static const char *const initialRoomNames[kRoomNameCount] = {
+		"eye", "house", "pond", "sky", "sun", "hall", "pantry", "library", "drink", "music",
+		"loo", "dining", "mouse", "kitchen", "cellar", "garden1", "garden2", "kiss", "drawing",
+		"painting", "chimney", "win", "stairs", "bedroom", "bathroom", "mouth", "lab", "Attic",
+		"Video", ""
+	};
+	memset(_roomNames, 0, sizeof(_roomNames));
+	for (int i = 0; i < kRoomNameCount; i++)
+		Common::strlcpy(_roomNames[i], initialRoomNames[i], kRoomNameSize);
 	_curMarkerSlot = 0;
 
 	roomTimersReset();
@@ -118,6 +128,9 @@ void BlueIceEngine::roomLoad() {
 		pos += 6 + w * h;
 	}
 
+	if (_room == 28)
+		codeDecryptBuffers();
+
 	// Sound effects: RIFF WAVs, one after the other
 	_sfxRiff.clear();
 	while (pos + 8 <= (uint32)size && !memcmp(_icxData + pos, "RIFF", 4)) {
@@ -158,6 +171,27 @@ void BlueIceEngine::roomDraw() {
 	// TODO: roomAnims_select, room 21 values
 }
 
+// Room of the name that is the key of each frame of the room 28 videos
+static const int16 kVideoFrameRoom[kVideoFrameCount] = {
+	10, 23, 6, 8, 28, 11, 14, 1, 0, 14, 7, 2, 3, 27, 24, 12, 25, 15, 13, 5, 9, 22
+};
+
+// Original code_decryptBuffers: the frames of the two room 28 videos (80x40 sprites 7... and
+// 29...) are encrypted, each with the name of a room as key
+void BlueIceEngine::codeDecryptBuffers() {
+	for (int i = 0; i < kVideoFrameCount; i++) {
+		const char *key = _roomNames[kVideoFrameRoom[i]];
+		uint sprites[2] = { (uint)(kVideoSprite1 + i), (uint)(kVideoSprite2 + i) };
+		for (int j = 0; j < 2; j++) {
+			if (sprites[j] >= _roomSprites.size()) {
+				warning("codeDecryptBuffers: no sprite %d", sprites[j]);
+				continue;
+			}
+			rikDecrypt(const_cast<byte *>(_roomSprites[sprites[j]]) + 6, key, kTvPictureSize);
+		}
+	}
+}
+
 // Original tv_draw: the switched on screens of the room 28 wall, at x = 126 + col * 105,
 // y = 104 + row * 65
 void BlueIceEngine::tvDraw() {
@@ -172,7 +206,7 @@ void BlueIceEngine::tvDraw() {
 			int16 y = 104 + row * 65;
 			// TODO: the video frame (video_update), 0 for now
 			int16 frame = 0;
-			uint sprite = (picture == kTvVideo1) ? 7 : 29;
+			uint sprite = (picture == kTvVideo1) ? kVideoSprite1 : kVideoSprite2;
 			if (picture == kTvVideo1 || picture == kTvVideo2) {
 				if (sprite + frame >= _roomSprites.size())
 					warning("tvDraw: no sprite %d", sprite + frame);

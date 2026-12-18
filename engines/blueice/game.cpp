@@ -324,6 +324,12 @@ void BlueIceEngine::clickHandle() {
 		case kActionTvSwap:
 			actionTvSwap(hs);
 			break;
+		case kActionCodePuzzle:
+			// TODO: menu_disableItem / menu_enableItem (in-game menu)
+			codeEnter(hs.giveItem);
+			roomLoad();
+			roomDraw();
+			break;
 		case kActionBook:
 			actionBook(hs);
 			break;
@@ -334,7 +340,7 @@ void BlueIceEngine::clickHandle() {
 			actionPictureGive(hs);
 			break;
 		default:
-			// TODO: HA_ROOM_TEXT, HA_CODE_PUZZLE
+			// TODO: HA_ROOM_TEXT
 			warning("clickHandle: hotspot %d, action %d not implemented", i, hs.action);
 			break;
 		}

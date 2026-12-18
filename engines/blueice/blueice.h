@@ -108,6 +108,13 @@ enum GameVar {
 static const int kTvSlotCount = 16;
 static const int16 kTvVideo1 = -1; // screen showing the room's video (sprites 7...)
 static const int16 kTvVideo2 = -2; // screen showing the room's other video (sprites 29...)
+static const int kVideoSprite1 = 7;
+static const int kVideoSprite2 = 29;
+static const int kVideoFrameCount = 22;
+static const int kTvPictureSize = 80 * 40;
+// Room names (keys of the code puzzle and of the room 28 videos)
+static const int kRoomNameCount = 30;
+static const int kRoomNameSize = 17;
 
 // Pointer shown while a room loads
 static const int16 kPointerWait = 42;
@@ -236,6 +243,21 @@ public:
 	void actionBookSfx(const Hotspot &hs);
 	void actionTvSwap(const Hotspot &hs);
 	void tvDraw();
+	void codeDecryptBuffers();
+
+	// code.cpp: the code puzzle
+	void codeEnter(int16 view);
+	bool codeLoad(int16 room);
+	void codeDrawData();
+	void codeRun();
+	void codeButton(int button, int16 x, int16 y, bool &done);
+	void fontDrawHexByte(byte b, int16 x, int16 y);
+	void codeDumpHex(int16 x, int16 y);
+	void codeDumpChars(int16 x, int16 y);
+	void codeDrawLines(int16 count);
+	void codeDrawPicture();
+	void gfxDrawLine(int16 x0, int16 y0, int16 x1, int16 y1, byte color);
+	void gfxPlot(int16 x, int16 y, byte color);
 	void actionTakeItem(int16 takeItem);
 	void waitForClick();
 	void flushMouseClicks();
@@ -325,6 +347,14 @@ private:
 	// else a picture made by the code puzzle) and whether the screen was switched on
 	int16 _tvPicture[kTvSlotCount + 1];
 	int16 _tvSlotOn[kTvSlotCount + 1];
+	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
+
+	// Code puzzle
+	int16 _codeView;                 // 0: characters, 1: lines, 2: picture
+	int16 _codeRoom;                 // room of the code file shown
+	Common::String _codeScreenName;  // screens\codeNN.fi1, NN = view
+	Common::String _codeText;        // word typed on the keyboard
+	byte _codeBuf[kTvPictureSize];   // the code file (3200 bytes)
 	int16 _curMarkerSlot;
 
 	// Room timers, 2 slots
