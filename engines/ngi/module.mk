@@ -286,6 +286,7 @@ MODULE_OBJS = \
 	adv/newrobinson/charrun.o \
 	adv/newrobinson/game.o \
 	adv/newrobinson/input.o \
+	adv/newrobinson/interpreter.o \
 	adv/newrobinson/logo.o \
 	adv/newrobinson/module.o \
 	adv/newrobinson/objects.o \

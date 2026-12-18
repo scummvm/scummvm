@@ -262,6 +262,11 @@ int Game::itemFind(const Common::String &name, int list) const {
 			if (name.equalsIgnoreCase(_bar._items[i]._name))
 				return i;
 		}
+	} else if (list == 0) {
+		for (uint i = 0; i < _bar._shown.size(); i++) {
+			if (name.equalsIgnoreCase(_bar._shown[i]._name))
+				return i;
+		}
 	}
 
 	return -1;

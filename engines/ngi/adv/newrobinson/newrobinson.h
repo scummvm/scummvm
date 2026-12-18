@@ -316,6 +316,12 @@ public:
 	void onClick(Game &game);
 	/** Bar_updateHover (404990) */
 	void updateHover(Game &game);
+	/** Bar_addItem (404F10): the master list item goes to the character; -1 if there is none */
+	int addItem(Game &game, const Common::String &item, const Common::String &owner);
+	/** Bar_removeItem (405040): the item of the shown list leaves the items of the character */
+	void removeItem(Game &game, const Common::String &item, const Common::String &owner);
+	/** Bar_scrollToItem (405540): the first item that the bar shows */
+	void scrollToItem(Game &game, int item);
 
 	Common::SharedPtr<Vrt> _ctx;
 	Common::Array<byte> _palette;
@@ -554,6 +560,13 @@ public:
 	int sfxVolume() const { return Sound::volumeOf(_sfxVolume); }
 	int musicVolume() const { return Sound::volumeOf(_musicVolume); }
 
+	/** scene_go (41ED60): the scene stops and another one starts with the scroll at a cell */
+	void sceneGo(const Common::String &name, int x, int y);
+	/** object_create (41E9A0), object_delete (41EC90) */
+	void objectCreate(const Common::String &scene, const Common::String &object, const Common::String &person, int x, int y);
+	void objectDelete(const Common::String &scene, const Common::String &object);
+	/** The cursor of the resource 247 (the arrow with the hourglass) */
+	void setWaitCursor();
 	/** app_showLogo (40A1D0) */
 	void showLogo();
 	/** OptionsMenu_show (4097A0) */
@@ -599,6 +612,8 @@ public:
 	int _skipPresent = 0;
 	int _windowFix = 1000;
 	int _activeItem = 0;
+	/** The first item that the bar shows */
+	int _barFirstItem = 0;
 	int _otherChar = 0;
 	/** The If statements that are open: the depth and the condition of each */
 	int _ifDepth = 0;

@@ -48,7 +48,17 @@ void Bar::onClick(Game &game) {
 void Bar::updateHover(Game &game) {
 }
 
-void Game::runStatement(const Common::String &keyword, const Common::String &args, const char *owner) {
+int Bar::addItem(Game &game, const Common::String &item, const Common::String &owner) {
+	return -1;
+}
+
+void Bar::removeItem(Game &game, const Common::String &item, const Common::String &owner) {
+}
+
+void Bar::scrollToItem(Game &game, int item) {
+}
+
+void Game::setWaitCursor() {
 }
 
 void Game::updateMouse() {

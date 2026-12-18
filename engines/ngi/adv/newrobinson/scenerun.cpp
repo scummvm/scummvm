@@ -440,6 +440,10 @@ void Scene::setCellClosed(Game &game, const Common::String &name, int x, int y, 
 	if (!name.empty()) {
 		const int person = game.characterFind(name);
 
+		// auto-accepted crash guard: the character is not tested in the original
+		if (person < 0)
+			return;
+
 		cell = gridIndex(x + game._characters[person]._x, y + game._characters[person]._y);
 	} else {
 		cell = gridIndex(x, y);
@@ -456,6 +460,10 @@ void Scene::setCellDirClosed(Game &game, const Common::String &name, int x, int 
 
 	if (!name.empty()) {
 		const int person = game.characterFind(name);
+
+		// auto-accepted crash guard: the character is not tested in the original
+		if (person < 0)
+			return;
 
 		cell = gridIndex(x + game._characters[person]._x, y + game._characters[person]._y);
 	} else {
