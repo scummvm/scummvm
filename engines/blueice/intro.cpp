@@ -104,9 +104,9 @@ void BlueIceEngine::playIntro() {
 }
 
 // Original flic_playFile / flic_playLoop: plays a flic file at x, y, one frame every 2 timer
-// intervals, until its end or a left click or a key. Like the original, the last frame (frame
-// count - 1) is not shown. The intro overlays are drawn when their frame is passed: the next
-// overlay is kept between calls, so key.fli only shows the ones the intro did not reach.
+// intervals, until its end or a left click or a key. Frames 1 to count - 1 are drawn. The intro
+// overlays are drawn when their frame is passed: the next overlay is kept between calls, so
+// key.fli only shows the ones the intro did not reach.
 void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y, bool setPalette) {
 	Common::SeekableReadStream *file = openEither(name);
 	Video::FlicDecoder flic;
@@ -119,6 +119,17 @@ void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y, bool setPal
 		screenSetPalette(_fi1Palette, 256);
 	flic.start();
 
+	// The original starts playing at the second frame: frame 0 (the full first image) is never
+	// drawn, only the changes of the next frames are drawn over the current screen.
+	const Graphics::Surface *first = flic.decodeNextFrame();
+	if (!first)
+		return;
+	flic.clearDirtyRects();
+
+	// The original only sees keys pressed during the flic: forget the ones typed before (for
+	// key.fli, the word typed on the code keyboard)
+	_keyPressed = false;
+
 	int16 framesShown = 0;
 	_timerTicks = 0;
 	for (uint32 i = 1; i < flic.getFrameCount() && !shouldQuit(); i++) {
@@ -126,7 +137,7 @@ void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y, bool setPal
 		if (!frame)
 			break;
 
-		_screen.copyRectToSurface(*frame, x, y, Common::Rect(frame->w, frame->h));
+		flic.copyDirtyRectsToBuffer((byte *)_screen.getBasePtr(x, y), _screen.pitch);
 		screenUpdateRect(x, y, frame->w, frame->h);
 
 		framesShown++;
@@ -136,11 +147,10 @@ void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y, bool setPal
 			_introImage++;
 		}
 
-		// The palette of the flic replaces the screen palette
-		if (flic.hasDirtyPalette()) {
-			memcpy(_fi1Palette, flic.getPalette(), 256 * 3);
-			screenSetPalette(_fi1Palette, 256);
-		}
+		// The palette of the flic is ignored, like in the original (its colour chunk callback
+		// does nothing): the flic is drawn with the current palette.
+		// TODO: the original also cycles the palette here when a cycling range is set (only
+		// room 21 sets one)
 
 		bool abort = false;
 		do {
