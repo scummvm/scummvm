@@ -69,6 +69,9 @@ private:
 	Common::SharedPtr<LooseIndex> _index;
 };
 
+/** Self test: every file of the folder read through a library, the lookup rule */
+bool selfTestLoose();
+
 } // End of namespace Mdream
 
 } // End of namespace NGI

@@ -29,6 +29,7 @@
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/mdream/album.h"
 #include "ngi/adv/mdream/dispatcher.h"
+#include "ngi/adv/mdream/loose.h"
 
 namespace NGI {
 namespace DT {
@@ -113,6 +114,8 @@ void updateSelfTest() {
 		Mdream::selfTestCzechC();
 	if (what == "album")
 		Mdream::selfTestAlbum();
+	if (what == "loose")
+		Mdream::selfTestLoose();
 
 	debug("DT selftest %s done", what.c_str());
 	g_ngi->quitGame();

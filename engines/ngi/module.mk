@@ -271,6 +271,7 @@ MODULE_OBJS = \
 	adv/mdream/env.o \
 	adv/mdream/hero.o \
 	adv/mdream/loose.o \
+	adv/mdream/loose_test.o \
 	adv/mdream/menu.o \
 	adv/mdream/module.o \
 	adv/mdream/movie.o \
