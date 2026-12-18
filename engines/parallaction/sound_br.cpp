@@ -280,6 +280,10 @@ void MidiPlayer_MSC::play(Common::SeekableReadStream *stream) {
 	if (!stream)
 		return;
 
+	// each piece starts at full channel volume (ADLIBMSC.EXE at 0x129e)
+	memset(_channelsVolume, 127, sizeof(_channelsVolume));
+	setVolumeInternal(_paused ? 0 : _masterVolume);
+
 	int size = stream->size();
 	_midiData = (uint8 *)malloc(size);
 	if (_midiData) {
