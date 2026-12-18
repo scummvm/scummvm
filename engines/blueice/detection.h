@@ -27,7 +27,8 @@
 namespace BlueIce {
 
 enum BlueIceDebugChannels {
-	kDebugGeneral = 1
+	kDebugGeneral = 1,
+	kDebugFile
 };
 
 extern const PlainGameDescriptor blueIceGames[];

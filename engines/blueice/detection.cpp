@@ -28,6 +28,7 @@
 
 static const DebugChannelDef debugFlagList[] = {
 	{BlueIce::kDebugGeneral, "general", "General debug level"},
+	{BlueIce::kDebugFile, "file", "File access"},
 	DEBUG_CHANNEL_END
 };
 

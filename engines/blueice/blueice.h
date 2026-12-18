@@ -27,9 +27,19 @@
 
 #include "engines/engine.h"
 
+#include "graphics/surface.h"
+
 struct ADGameDescription;
 
+namespace Common {
+class SeekableReadStream;
+}
+
 namespace BlueIce {
+
+// Original screen: one 8-bit 640x480 buffer (Screen.c)
+static const int kScreenWidth = 640;
+static const int kScreenHeight = 480;
 
 class BlueIceEngine : public Engine {
 public:
@@ -42,8 +52,41 @@ public:
 	Common::Language getLanguage() const;
 	Common::Platform getPlatform() const;
 
+	// File access (original open_either / open_lang)
+	Common::SeekableReadStream *openEither(const char *name);
+	Common::SeekableReadStream *openLang(const char *name);
+
+	// Screen (original Screen.c)
+	void screenUpdateAll();
+	void screenSetPalette(const byte *palette, uint16 count);
+	void paletteSetBlueTint();
+	void fi1LoadScreen(const char *name, uint16 numColors, int16 x, int16 y, bool keepPalette, bool unused);
+
 private:
 	const ADGameDescription *_gameDescription;
+
+	// Language subfolder: "eng", "fre", "ger", "ita" or "spa" (original g_langDir)
+	const char *_langDir;
+
+	// 640x480 8-bit back buffer (original g_screenBuf)
+	Graphics::Surface _screen;
+
+	// FI1 global colour table, entries 240..255 are the UI colours (original fi1_palette / g_uiPalette)
+	byte _fi1Palette[256 * 3];
+	// blue.pal, 16 RGB entries copied into the UI colours (original g_bluePal)
+	byte _bluePal[16 * 3];
+	// Set while the intro plays, prevents the blue tint (original word_428CDC)
+	bool _inIntro;
+
+	// FI1 decoder output position (original fi1_putPixel state)
+	byte *_fi1Dst;
+	int16 _fi1Left;
+	int16 _fi1Width;
+	int16 _fi1X;
+	int16 _fi1Y;
+	void fi1PutPixel(byte color);
+
+	void handleEvents();
 };
 
 } // End of namespace BlueIce

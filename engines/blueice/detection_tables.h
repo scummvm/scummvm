@@ -26,11 +26,13 @@ const PlainGameDescriptor blueIceGames[] = {
 	{nullptr, nullptr}
 };
 
-// The DOS and Windows releases share the same data files and only differ by
-// their executable, which the engine does not use. All five languages ship
-// together (the installer writes the selected one to LANG.TXT), so there is
-// one entry per language, keyed on its own INTRO.xxx file.
+
 const ADGameDescription gameDescriptions[] = {
+	// The DOS and Windows releases share the same data files and only differ by
+	// their executable, which the engine does not use. All five languages ship
+	// together (the installer writes the selected one to LANG.TXT), so there is
+	// one entry per language, keyed on its own INTRO.xxx file.
+
 	// English DOS + Windows
 	{
 		"blueice",

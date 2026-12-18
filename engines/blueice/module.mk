@@ -2,7 +2,8 @@ MODULE := engines/blueice
 
 MODULE_OBJS = \
 	blueice.o \
-	metaengine.o
+	metaengine.o \
+	screen.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_BLUEICE), DYNAMIC_PLUGIN)
