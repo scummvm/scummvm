@@ -178,9 +178,15 @@ void Dispatcher::onCarefull(Message *msg) {
 	}
 
 	if (_heroStateId == 11 && _env->crtRand() % 4 > 1) {
-		MessageQueue *queue = copyQueue((hero->_flags & 8) ? 453 : 452);
+		const int id = (hero->_flags & 8) ? 453 : 452;
 
-		_env->aniSetMessageQueue(hero, queue);
+		// crash guard: the exe copies the queue of the scene without a test
+		if (!queueById(id)) {
+			warning("Dispatcher::onCarefull: the scene has no queue %d", id);
+			return;
+		}
+
+		_env->aniSetMessageQueue(hero, copyQueue(id));
 		return;
 	}
 
