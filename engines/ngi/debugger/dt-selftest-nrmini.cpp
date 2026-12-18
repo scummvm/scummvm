@@ -31,6 +31,7 @@
 #include "ngi/adv/newrobinson/minigames/crypt.h"
 #include "ngi/adv/newrobinson/minigames/house.h"
 #include "ngi/adv/newrobinson/minigames/map.h"
+#include "ngi/adv/newrobinson/minigames/pipe.h"
 #include "ngi/adv/newrobinson/minigames/minigame.h"
 
 namespace NGI {
@@ -480,6 +481,54 @@ void testHouse(Game &game, bool solve) {
 	}
 }
 
+// ---- the organ: the tubes go to their places and the button plays the melody ----
+
+class PipeProbe : public ScriptProbe {
+public:
+	void build(MiniGame &mini) override {
+		Newrobinson::Pipe &pipe = static_cast<Newrobinson::Pipe &>(mini);
+		// the tube of every place: the winning row, or the tubes in their own order
+		static const int winning[8] = { 2, 0, 1, 3, 4, 5, 6, 7 };
+
+		wait(300);
+
+		for (int place = 0; place < 8; place++) {
+			const int tube = _solve ? winning[place] : place;
+			const Newrobinson::PipeTube &t = pipe._tubes[tube];
+
+			if (!t._ngb)
+				continue;
+
+			click(t._x + t._ngb->width() / 2, t._y + t._ngb->height() / 2);
+			click(75 * place + 35, 435);
+			wait(400);
+		}
+
+		wait(1500);
+		// the button of the hero, then the melody plays
+		click(230, 250);
+		wait(500);
+
+		if (!_solve) {
+			// the melody plays for the tubes in their own order and the game goes on, ESC leaves it
+			wait(9000);
+			key(Common::KEYCODE_ESCAPE, 100);
+		}
+	}
+
+	explicit PipeProbe(bool solve) : _solve(solve) {}
+
+private:
+	bool _solve;
+};
+
+void testPipe(Game &game, bool solve) {
+	Common::ScopedPtr<MiniGame> mini(Newrobinson::createPipe(game, *game._miniMemory, 7));
+	PipeProbe probe(solve);
+
+	play(game, mini.get(), probe, solve ? "pipe_solve" : "pipe_play");
+}
+
 } // End of anonymous namespace
 
 // dttest=nrmini: every mini game boots from a new game and plays with scripted mouse input
@@ -516,6 +565,11 @@ void selfTestNrMini(const Common::String &what) {
 	const bool all = what == "nrmini";
 	const int find6 = game->intVarFind("Find6");
 	const int letters = find6 >= 0 ? game->_intVars[find6]._value : 30;
+
+	if (all || what == "nrmini_pipe") {
+		testPipe(*game, false);
+		testPipe(*game, true);
+	}
 
 	if (all || what == "nrmini_house") {
 		testHouse(*game, false);

@@ -74,6 +74,7 @@ public:
 	int frames() const { return _total; }
 	int current() const { return _current; }
 	bool finished() const { return _finished != 0; }
+	int finishedCount() const { return _finished; }
 	void setFinished(int finished) { _finished = finished; }
 	void setCurrent(int frame) { _current = frame; }
 	int originX() const { return _x; }
