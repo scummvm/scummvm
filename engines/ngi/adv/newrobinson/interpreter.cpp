@@ -777,21 +777,15 @@ void Game::runStatement(const Common::String &keywordIn, const Common::String &a
 
 		argsGet(section, 2, first, 500);
 
-		if (intVarFind(first) == -1) {
+		const int param = intVarFind(first);
+
+		if (param == -1) {
 			warning("Error: Can't find int variable \"%s\".", first.c_str());
 
 			return;
 		}
 
-		warning("STUB/untested: StartGame %d: the mini games are not ported, the game counts as not won", number);
-
-		_inMiniGame = 1;
-		_idleEnabled = false;
-		_intVars[result]._value = 0;
-		_idleEnabled = true;
-		_inMiniGame = 0;
-		_barRedrawFlag = 1;
-		_skipPresent = 1;
+		_intVars[result]._value = startMiniGame(number, _intVars[param]._value) ? 1 : 0;
 
 		return;
 	}

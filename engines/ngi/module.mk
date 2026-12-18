@@ -301,6 +301,7 @@ MODULE_OBJS = \
 	adv/newrobinson/sound.o \
 	adv/newrobinson/startup.o \
 	adv/newrobinson/state.o \
+	adv/newrobinson/minigames/minigame.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
 	adv/popovich/behavior.o \

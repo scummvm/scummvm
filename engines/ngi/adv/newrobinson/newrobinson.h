@@ -46,6 +46,8 @@ namespace Newrobinson {
 
 class Game;
 class Scene;
+struct MiniGameMemory;
+class MiniGameProbe;
 
 typedef Common::SharedPtr<NlLibrary> LibraryPtr;
 typedef Common::SharedPtr<Ngb> NgbPtr;
@@ -613,6 +615,8 @@ public:
 	CursorPtr loadCursor(const Common::String &name);
 	/** OptionsMenu_create, OptionsMenu_run, OptionsMenu_destroy (the menu that the bar opens) */
 	void runOptionsMenu();
+	/** StartGame (419FF0): MiniGame (number, ..., param, volume); true when the game is won */
+	bool startMiniGame(int number, int param);
 
 	/** Game_save (41FBA0), Game_load (420600): the state as the original writes it */
 	void saveState(Common::WriteStream &out);
@@ -686,6 +690,10 @@ public:
 	byte _colors[256][3] = {};
 	/** The display in 256 colours: what the flushes of the contexts made */
 	Graphics::ManagedSurface _indexed;
+	/** The variables of MiniGame.dll that stay between two calls */
+	Common::SharedPtr<MiniGameMemory> _miniMemory;
+	/** A script that plays a mini game without a player (the self tests); null in the game */
+	MiniGameProbe *_miniProbe = nullptr;
 
 private:
 	Common::HashMap<Common::String, LibraryPtr, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _movies;
