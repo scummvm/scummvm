@@ -261,7 +261,7 @@ void Script::adjustSoundDelays(Game &game) {
 				if (var < 0)
 					return;
 
-				wave = game._scenes[game._shownScene]._soundVars[var]._wave;
+				wave = game._scenes[game._sceneIndex]._soundVars[var]._wave;
 			}
 
 			if (!game._waveLib || !game._waveLib->isOpen())

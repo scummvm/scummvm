@@ -133,7 +133,7 @@ bool Bar::parse(Game &game, const Common::String &name) {
 		_advancedItems.resize(argsCountSections(args));
 
 		for (uint i = 0; i < _advancedItems.size(); i++)
-			argsSection(args, i, _advancedItems[i], 2000);
+			argsSection(args, i, _advancedItems[i]._name, 2000);
 	}
 
 	if (!readStatement(text, keyword, kKeywordMax, args, 5000))
@@ -192,7 +192,7 @@ bool Bar::parse(Game &game, const Common::String &name) {
 	if (keyword == "TextDelay")
 		_textDelay = argsGetInt(args, 0);
 
-	_state = 2;
+	game._otherChar = 2;
 	_started = false;
 	_loaded = true;
 

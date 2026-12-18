@@ -22,6 +22,8 @@
 #include "common/system.h"
 #include "common/textconsole.h"
 
+#include "graphics/cursorman.h"
+
 #include "ngi/ngi.h"
 #include "ngi/adv/newrobinson/newrobinson.h"
 
@@ -74,7 +76,16 @@ bool Game::init() {
 		return false;
 	}
 
-	_shownScene = _sceneIndex;
+	_exeResources.reset(Common::WinResources::createFromEXE(Common::Path("Roby.exe")));
+
+	if (_exeResources)
+		_waitCursor.reset(Graphics::WinCursorGroup::createCursorGroup(_exeResources.get(), Common::WinResourceID(247)));
+	else
+		warning("Game::init: no resources in Roby.exe");
+
+	CursorMan.showMouse(true);
+	setWaitCursor();
+
 	_bar.create(*this);
 
 	if (!scene().start(*this, Common::String()))

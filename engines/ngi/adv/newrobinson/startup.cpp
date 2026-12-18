@@ -291,10 +291,10 @@ int Game::charVarFind(const Common::String &name) const {
 }
 
 int Game::textVarFind(const Common::String &name) const {
-	if (_shownScene < 0)
+	if (_sceneIndex < 0)
 		return -1;
 
-	const Common::Array<TextVariable> &vars = _scenes[_shownScene]._textVars;
+	const Common::Array<TextVariable> &vars = _scenes[_sceneIndex]._textVars;
 
 	for (uint i = 0; i < vars.size(); i++) {
 		if (name.equalsIgnoreCase(vars[i]._name))
@@ -305,10 +305,10 @@ int Game::textVarFind(const Common::String &name) const {
 }
 
 int Game::soundVarFind(const Common::String &name) const {
-	if (_shownScene < 0)
+	if (_sceneIndex < 0)
 		return -1;
 
-	const Common::Array<SoundVariable> &vars = _scenes[_shownScene]._soundVars;
+	const Common::Array<SoundVariable> &vars = _scenes[_sceneIndex]._soundVars;
 
 	for (uint i = 0; i < vars.size(); i++) {
 		if (name.equalsIgnoreCase(vars[i]._name))

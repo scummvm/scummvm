@@ -27,41 +27,8 @@ namespace NGI {
 
 namespace Newrobinson {
 
-bool Bar::create(Game &game) {
-	warning("STUB/untested: Bar::create");
-
-	return false;
-}
-
-void Bar::layoutInventory(Game &game) {
-}
-
-void Bar::update(Game &game) {
-}
-
-void Bar::setText(Game &game, const Common::String &text, int mode) {
-}
-
-void Bar::onClick(Game &game) {
-}
-
-void Bar::updateHover(Game &game) {
-}
-
-int Bar::addItem(Game &game, const Common::String &item, const Common::String &owner) {
-	return -1;
-}
-
-void Bar::removeItem(Game &game, const Common::String &item, const Common::String &owner) {
-}
-
-void Bar::scrollToItem(Game &game, int item) {
-}
-
-void Game::setWaitCursor() {
-}
-
-void Game::updateMouse() {
+void Game::runOptionsMenu() {
+	warning("STUB/untested: Game::runOptionsMenu");
 }
 
 void Game::showMenu() {

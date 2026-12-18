@@ -30,6 +30,9 @@
 #include "common/path.h"
 #include "common/ptr.h"
 #include "common/str.h"
+#include "common/formats/winexe.h"
+
+#include "graphics/wincursor.h"
 
 #include "ngi/ngiarchive.h"
 #include "ngi/ngi32vrt.h"
@@ -45,6 +48,7 @@ class Scene;
 
 typedef Common::SharedPtr<NlLibrary> LibraryPtr;
 typedef Common::SharedPtr<Ngb> NgbPtr;
+typedef Common::SharedPtr<Graphics::WinCursorGroup> CursorPtr;
 
 /** The picture shown in this pass, left by Script_update (+2668, +3060) */
 struct DrawState {
@@ -297,6 +301,10 @@ struct BarItem {
 	int _x = 0;
 	int _y = 0;
 	int _flag = 0;
+	/** The picture of the item and the one under the cursor, and the cursor of the item */
+	NgbPtr _normal;
+	NgbPtr _highlight;
+	CursorPtr _cursor;
 };
 
 /** The bar of the screen: the boxes and the items of BAR.BAR (Bar, 904 bytes) */
@@ -316,11 +324,11 @@ public:
 	void onClick(Game &game);
 	/** Bar_updateHover (404990) */
 	void updateHover(Game &game);
-	/** Bar_addItem (404F10): the master list item goes to the character; -1 if there is none */
+	/** Bar_addItem (405020): the master list item goes to the character; -1 if there is none */
 	int addItem(Game &game, const Common::String &item, const Common::String &owner);
-	/** Bar_removeItem (405040): the item of the shown list leaves the items of the character */
+	/** Bar_removeItem (405190): the item of the shown list leaves the items of the character */
 	void removeItem(Game &game, const Common::String &item, const Common::String &owner);
-	/** Bar_scrollToItem (405540): the first item that the bar shows */
+	/** Bar_scrollToItem (405D10): the first item that the bar shows */
 	void scrollToItem(Game &game, int item);
 
 	Common::SharedPtr<Vrt> _ctx;
@@ -338,7 +346,8 @@ public:
 	int _invMaskLeft = 0;
 	int _invMaskTop = 0;
 	Common::Array<BarItem> _items;
-	Common::Array<Common::String> _advancedItems;
+	/** The cursors of the objects of the scenes (ADV1 ...); the first one is the cursor of the bar */
+	Common::Array<BarItem> _advancedItems;
 	int _itemWidth = 0;
 	int _itemHeight = 0;
 	int _itemsDisplayed = 0;
@@ -349,9 +358,41 @@ public:
 	int _scrollDescret = 0;
 	int _fontHeight = 0;
 	int _textDelay = 0;
-	int _state = 0;
 	bool _started = false;
 	bool _loaded = false;
+
+	/** The pictures of BAR.DAT: strip, faces of the character, text window, inventory mask */
+	NgbPtr _strip;
+	NgbPtr _faces[3];
+	NgbPtr _textWindow;
+	NgbPtr _invMask;
+	NgbPtr _map[3];
+	NgbPtr _menu[2];
+	NgbPtr _left[3];
+	NgbPtr _right[3];
+	Common::Array<byte> _font;
+	/** The state of the buttons: the arrows, the map, the menu and the face (the pressed one is 1) */
+	int _leftState = 0;
+	int _rightState = 0;
+	int _mapState = 0;
+	int _menuState = 0;
+	int _faceState = 0;
+	/** The inventory scroll: direction (4 left, 6 right), step, steps of a move, item distance */
+	int _scrollDir = 0;
+	int _scrollStep = 0;
+	int _scrollSteps = 0;
+	int _scrollSpacing = 0;
+	uint32 _scrollTime = 0;
+	/** The text window: text, page start, shown flag, end time, page time, pages left */
+	Common::String _text;
+	int _textOffset = 0;
+	int _textActive = 0;
+	uint32 _textEnd = 0;
+	int _textDuration = 0;
+	int _pagesLeft = 0;
+	int _textRedraw = 0;
+	/** Bar_drawText (405560): the page goes to the context; returns where the next page begins */
+	int drawText(Game &game, int advance);
 };
 
 /** A place of the game (Scene, 1296 bytes) */
@@ -480,6 +521,8 @@ public:
 	Common::Path _dataDir;
 	LibraryPtr _startupLib;
 	LibraryPtr _waveLib;
+	Common::ScopedPtr<Common::WinResources> _exeResources;
+	CursorPtr _waitCursor;
 	TextBuffer _text;
 	bool _loaded = false;
 	Common::Array<Scene> _scenes;
@@ -491,8 +534,6 @@ public:
 	Common::Array<TextVariable> _charVars;
 	Bar _bar;
 	int _gridDebug = 0;
-	/** The scene that is shown (g_scene), -1 before the first one starts */
-	int _shownScene = -1;
 	/** The game speed (g_speedIndex, 0 .. 10) and the time of the pass (g_now) */
 	int _speedIndex = 2;
 	uint32 _now = 0;
@@ -565,8 +606,12 @@ public:
 	/** object_create (41E9A0), object_delete (41EC90) */
 	void objectCreate(const Common::String &scene, const Common::String &object, const Common::String &person, int x, int y);
 	void objectDelete(const Common::String &scene, const Common::String &object);
-	/** The cursor of the resource 247 (the arrow with the hourglass) */
+	/** The cursor of resource 247 (the arrow with the hourglass), and a cursor of the exe by name */
 	void setWaitCursor();
+	void setCursor(const CursorPtr &cursor);
+	CursorPtr loadCursor(const Common::String &name);
+	/** OptionsMenu_create, OptionsMenu_run, OptionsMenu_destroy (the menu that the bar opens) */
+	void runOptionsMenu();
 	/** app_showLogo (40A1D0) */
 	void showLogo();
 	/** OptionsMenu_show (4097A0) */

@@ -282,6 +282,7 @@ MODULE_OBJS = \
 	adv/mdream/scene.o \
 	adv/mdream/stage.o \
 	adv/newrobinson/bar.o \
+	adv/newrobinson/barrun.o \
 	adv/newrobinson/character.o \
 	adv/newrobinson/charrun.o \
 	adv/newrobinson/game.o \
