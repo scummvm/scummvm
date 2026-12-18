@@ -251,6 +251,22 @@ void BlueIceEngine::textPrint(const char *text, int16 setX, int16 y, int16 maxCh
 	} while (*p != 0 && maxChars != 0);
 }
 
+// Original text_printEntry: the extra #MISC entries that follow text entry 'entry' of a display
+// action, when their condition holds, printed after it (shape 4)
+void BlueIceEngine::textPrintEntry(int16 entry) {
+	for (int i = 0; i < kRoomTextCount; i++) {
+		const RoomText &t = kRoomTexts[i];
+		if (t.entry != entry)
+			continue;
+		if (t.reqFlag != kNone && !_flags[t.reqFlag])
+			continue;
+		if (t.var != kNone && _vars[t.var] != t.value)
+			continue;
+		textGetEntry(kTextMisc, t.miscText);
+		textPrint(_textBuf, 0, 0, 0, 4, 0);
+	}
+}
+
 // Original screen_showPictureText: a full screen picture with one text entry printed on it,
 // and optionally an IMG sprite.
 void BlueIceEngine::screenShowPictureText(TextSection section, const char *name, int16 entry, int16 shape, int16 xOffset,

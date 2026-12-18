@@ -314,11 +314,14 @@ void BlueIceEngine::clickHandle() {
 		case kActionThought:
 			actionThought(hs);
 			break;
+		case kActionShowPicture:
+			actionShowPicture(hs);
+			break;
 		case kActionPointerInfo:
 			actionPointerInfo(hs);
 			break;
 		default:
-			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_SHOW_PICTURE, HA_BOOK, HA_CODE_PUZZLE,
+			// TODO: HA_ROOM_TEXT, HA_TV_SWAP, HA_BOOK, HA_CODE_PUZZLE,
 			// HA_PICTURE_MARKS, HA_PICTURE_GIVE
 			warning("clickHandle: hotspot %d, action %d not implemented", i, hs.action);
 			break;
@@ -481,11 +484,9 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 	// TODO: roomAnims_select
 }
 
-// Original HA_POINTER_INFO: optional pointer given, flags, then the description of the held
-// pointer over picture setVarVal until a click, and the room is drawn again
-void BlueIceEngine::actionPointerInfo(const Hotspot &hs) {
-	// TODO: menu_disableItem (in-game menu)
-
+// Start of the display actions: the pointer given (if any) goes into the inventory and is held,
+// doneFlag is set, clearFlag is reset and stops a timer waiting on it
+void BlueIceEngine::actionGiveAndFlags(const Hotspot &hs) {
 	if (hs.giveItem != kNone) {
 		_curPointer = hs.giveItem;
 		_inventory[_curPointer] = 1;
@@ -502,6 +503,40 @@ void BlueIceEngine::actionPointerInfo(const Hotspot &hs) {
 		if (hs.clearFlag == _timerFrom[1])
 			_timerFrom[1] = 0;
 	}
+}
+
+// Original HA_SHOW_PICTURE: picture setVarVal with #MISC entry setVar and its extra texts, an
+// optional sound effect, until a click, then the room is drawn again
+void BlueIceEngine::actionShowPicture(const Hotspot &hs) {
+	// TODO: menu_disableItem (in-game menu)
+
+	actionGiveAndFlags(hs);
+
+	if (hs.setVarVal >= kPictureCount) {
+		warning("actionShowPicture: invalid picture %d", hs.setVarVal);
+		return;
+	}
+	screenShowPictureText(kTextMisc, kPictureNames[hs.setVarVal], hs.setVar, 4, 0, nullptr, 0, 0);
+	textPrintEntry(hs.setVar);
+
+	if (hs.sfx) {
+		sfxPlay(hs.sfx - 1, hs.sfxPan, 100);
+		_sfxPanMotion = hs.panMotion;
+		_sfxPanSpeed = hs.panSpeed;
+	}
+
+	waitForClick();
+	roomDraw();
+
+	// TODO: menu_enableItem (in-game menu)
+}
+
+// Original HA_POINTER_INFO: optional pointer given, flags, then the description of the held
+// pointer over picture setVarVal until a click, and the room is drawn again
+void BlueIceEngine::actionPointerInfo(const Hotspot &hs) {
+	// TODO: menu_disableItem (in-game menu)
+
+	actionGiveAndFlags(hs);
 
 	// The original also builds the name "text\ptrNN.txt" (NN = held pointer) but never uses it
 	if (hs.setVarVal >= kPictureCount) {

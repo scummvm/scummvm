@@ -57,6 +57,16 @@ struct RoomTimer {
 	int16 var;
 };
 
+// Original struct RoomText (5 bytes): an extra #MISC entry printed after the text of a display
+// action (text_printEntry), when its flag / var condition holds
+struct RoomText {
+	byte entry;    // text entry of the display action it follows
+	byte reqFlag;  // kNone, else _flags[reqFlag] must be set
+	byte miscText; // #MISC entry printed
+	byte var;      // kNone, else _vars[var] must equal value
+	byte value;
+};
+
 // Original struct ScreenRect: x0, y0, x1, y1, bounds included
 struct ScreenRect {
 	int16 x0, y0, x1, y1;
@@ -111,6 +121,7 @@ static const int kMenuButtonCount = 6;
 static const int kThoughtCharCount = 6;
 static const int kThoughtSpriteMax = 4;
 static const int kThoughtVarFlagCount = 12;
+static const int kRoomTextCount = 19;
 
 extern const FlagCombo kFlagCombos[kFlagComboCount];
 extern const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount];
@@ -125,6 +136,7 @@ extern const int16 kRoomFlicX[32];
 extern const int16 kRoomFlicY[32];
 // Pictures of the display actions (Hotspot.setVarVal)
 extern const char *const kPictureNames[kPictureCount];
+extern const RoomText kRoomTexts[kRoomTextCount];
 // In-game menu buttons: hint, story, rules at the top, load, travel, save at the bottom
 extern const ScreenRect kMenuRects[kMenuButtonCount];
 // Thoughts (do_thought), per character (Hotspot.clearFlag): first #THOUGHTS entry, text shape,

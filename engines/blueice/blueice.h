@@ -158,6 +158,7 @@ public:
 	static void rikDecrypt(byte *buf, const char *key, int32 len);
 	void loadAllText();
 	void textGetEntry(TextSection section, int16 n);
+	void textPrintEntry(int16 entry);
 	static byte textRemapChar(byte c);
 	void fontDrawChar(byte c, int16 x, int16 y);
 	void textPrint(const char *text, int16 setX, int16 y, int16 maxChars, int16 shape, int16 xOffset);
@@ -219,6 +220,8 @@ public:
 	void actionUse(const Hotspot &hs, bool markRoom);
 	void failFlash();
 	void actionPointerInfo(const Hotspot &hs);
+	void actionGiveAndFlags(const Hotspot &hs);
+	void actionShowPicture(const Hotspot &hs);
 	void waitForClick();
 	void flushMouseClicks();
 	void actionThought(const Hotspot &hs);

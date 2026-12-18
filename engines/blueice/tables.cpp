@@ -1282,6 +1282,29 @@ const char *const kPictureNames[kPictureCount] = {
 	"recipe2.fi1",
 };
 
+// Extra #MISC texts of the display actions
+const RoomText kRoomTexts[kRoomTextCount] = {
+	{   1, 255,   2,  12,   1 },
+	{   1, 255,   3,  12,   2 },
+	{   1, 255,   4,  12,   3 },
+	{   1,  57,   5, 255, 255 },
+	{   1, 220,   6, 255, 255 },
+	{   7, 147,   8, 255, 255 },
+	{   7, 148,   9, 255, 255 },
+	{   7, 149,  10, 255, 255 },
+	{  11,  46,  12, 255, 255 },
+	{  11,  47,  13, 255, 255 },
+	{  11,  48,  14, 255, 255 },
+	{  11,  49,  15, 255, 255 },
+	{  11, 255,  16,  10,   4 },
+	{  11, 255,  17,  10,   1 },
+	{  11, 255,  18,  10,   2 },
+	{  11, 255,  19,  10,   3 },
+	{  11, 255,  20,  11,   1 },
+	{  11, 255,  21,  11,   2 },
+	{  11, 255,  22,  11,   3 },
+};
+
 const int16 kThoughtFirstEntry[kThoughtCharCount] = { 0, 6, 16, 27, 34, 39 };
 
 const int16 kThoughtShape[kThoughtCharCount] = { 1, 3, 1, 1, 1, 1 };
