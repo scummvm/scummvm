@@ -171,8 +171,8 @@ static const FastBlitLookup fastBlitFuncs_2to2[] = {
 	{ fastBlit_XRGB1555_RGBA5551, Graphics::PixelFormat(2, 5, 5, 5, 0, 10,  5,  0,  0), Graphics::PixelFormat(2, 5, 5, 5, 1, 11,  6,  1,  0) }, // XRGB1555 -> RGBA5551
 	{ fastBlit_XRGB1555_RGBA5551, Graphics::PixelFormat(2, 5, 5, 5, 0,  0,  5, 10,  0), Graphics::PixelFormat(2, 5, 5, 5, 1,  1,  6, 11,  0) }, // XBGR1555 -> BGRA5551
 
-	{ fastBlit_RGB565_BGR565, Graphics::PixelFormat(2, 5, 5, 5, 0, 11,  5,  0,  0), Graphics::PixelFormat(2, 5, 6, 5, 0,  0,  5, 11,  0) }, // RGB565 -> BGR565
-	{ fastBlit_RGB565_BGR565, Graphics::PixelFormat(2, 5, 5, 5, 0,  0,  5, 11,  0), Graphics::PixelFormat(2, 5, 6, 5, 0, 11,  5,  0,  0) }, // BGR565 -> RGB565
+	{ fastBlit_RGB565_BGR565, Graphics::PixelFormat(2, 5, 6, 5, 0, 11,  5,  0,  0), Graphics::PixelFormat(2, 5, 6, 5, 0,  0,  5, 11,  0) }, // RGB565 -> BGR565
+	{ fastBlit_RGB565_BGR565, Graphics::PixelFormat(2, 5, 6, 5, 0,  0,  5, 11,  0), Graphics::PixelFormat(2, 5, 6, 5, 0, 11,  5,  0,  0) }, // BGR565 -> RGB565
 };
 
 #ifdef SCUMMVM_NEON
