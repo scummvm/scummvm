@@ -42,6 +42,10 @@ namespace Common {
 class SeekableReadStream;
 }
 
+namespace Video {
+class FlicDecoder;
+}
+
 namespace BlueIce {
 
 // Original screen: one 8-bit 640x480 buffer
@@ -172,6 +176,8 @@ public:
 	void roomStateFixVars(bool select);
 	void roomTimerArm(int timer);
 	void roomPlayFlic();
+	void roomFlicOpen();
+	void roomFlicStep();
 
 	// Sound (original Sound.c)
 	void sfxPlay(int16 n, int16 pan, int16 volume);
@@ -289,7 +295,10 @@ private:
 	byte _flags[kFlagCount + 1];          // one extra byte, the original writes _flags[255]
 	byte _vars[kVarCount];
 	int16 _inventory[kInventoryCount];
-	byte _save20B[kRoomCount];            // role unknown yet (the room 0 eye sets entry 0, flag 89 entry 14)
+	byte _save20B[kRoomCount];            // the room flic plays in the room update when set
+	Video::FlicDecoder *_roomFlic;        // the room flic (start of icxNN), nullptr when none
+	bool _roomFlicHold;                   // the next step shows the same frame again
+	bool _roomFlicDirty;                  // the flic rectangle must be shown
 	byte _roomVisited[kRoomCount];        // the room voice was played
 	byte _menuRooms[kRoomCount];          // rooms listed in the menu (menu_build)
 	byte _roomDone8[kRoomCount];          // set by HA_USE_MARK_ROOM, enables the spark

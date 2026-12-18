@@ -90,6 +90,9 @@ void BlueIceEngine::roomLoad() {
 		error("roomLoad: can't open %s", name.c_str());
 
 	int32 size = file->size();
+	// The room flic reads the old icxNN
+	delete _roomFlic;
+	_roomFlic = nullptr;
 	delete[] _icxData;
 	_icxData = new byte[size];
 	file->read(_icxData, size);
@@ -128,9 +131,10 @@ void BlueIceEngine::roomLoad() {
 
 // Original room_draw: draws the room screen with its state sprites.
 void BlueIceEngine::roomDraw() {
-	// The original first draws a flic frame (flic_playMemOnce, see roomPlayFlic), but the
-	// screen is cleared by fi1_loadScreen right after, so it has no visible effect.
-	// TODO: check again against the original at the end (TODO file)
+	// The original first plays the room flic once (flic_playMemOnce): its first delta frame is
+	// drawn, then cleared by fi1_loadScreen, and the flic is left on that frame. The room update
+	// steps it from there.
+	roomFlicOpen();
 
 	Common::String name = Common::String::format("screens\\scr%02d.fi1", _room);
 	fi1LoadScreen(name.c_str(), 240, 0, 0, false, false);
@@ -148,32 +152,59 @@ void BlueIceEngine::roomDraw() {
 	// TODO: roomAnims_select, room 21 values
 }
 
-// Original room_playFlic / flic_playMemOnce: the flic at the start of icxNN (first u32 = its
-// size) is drawn at kRoomFlicX/Y. flic_openMem takes the frame position from the reserved header
-// field at 0x58 (always 0), so the first call reads oframe2 and the frame decoded is the first
-// delta frame, applied over the room background. The flic palette is ignored (the callback of
-// the original is an empty function). Here frames 1 and 2 are decoded and only the areas
-// changed by frame 2 are copied.
-void BlueIceEngine::roomPlayFlic() {
+// The flic at the start of icxNN (first u32 = its size) is played at kRoomFlicX/Y, directly
+// over the room: only the pixels changed by each frame are drawn, and the flic palette is ignored
+// (the callback of the original is an empty function).
+// Original flic_openMem / flic_playMemOnce: the flic is opened and its first frame decoded, the
+// next step decodes the second frame (the first delta).
+void BlueIceEngine::roomFlicOpen() {
+	delete _roomFlic;
+	_roomFlic = nullptr;
+	_roomFlicHold = false;
+
 	uint32 flicSize = READ_LE_UINT32(_icxData);
-	Video::FlicDecoder flic;
-	if (!flic.loadStream(new Common::MemoryReadStream(_icxData, flicSize, DisposeAfterUse::NO))) {
-		warning("roomPlayFlic: room %d has no flic", _room);
+	Video::FlicDecoder *flic = new Video::FlicDecoder();
+	if (!flic->loadStream(new Common::MemoryReadStream(_icxData, flicSize, DisposeAfterUse::NO))) {
+		warning("roomFlicOpen: room %d has no flic", _room);
+		delete flic;
+		return;
+	}
+	if (kRoomFlicX[_room] + flic->getWidth() > kScreenWidth || kRoomFlicY[_room] + flic->getHeight() > kScreenHeight) {
+		warning("roomFlicOpen: room %d flic is off screen", _room);
+		delete flic;
 		return;
 	}
 
-	int16 x = kRoomFlicX[_room];
-	int16 y = kRoomFlicY[_room];
-	if (x + flic.getWidth() > kScreenWidth || y + flic.getHeight() > kScreenHeight) {
-		warning("roomPlayFlic: room %d flic is off screen", _room);
+	flic->start();
+	flic->decodeNextFrame();
+	flic->clearDirtyRects();
+	_roomFlic = flic;
+}
+
+// One frame of the room flic, drawn into the back buffer. The original (the routine IDA had as
+// flic_reportError) loops over the frame count of the header: frames 2 to the last one, then the
+// ring frame, then frame 2 again.
+void BlueIceEngine::roomFlicStep() {
+	if (!_roomFlic)
+		return;
+	if (_roomFlicHold) {
+		_roomFlicHold = false;
 		return;
 	}
 
-	flic.start();
-	flic.decodeNextFrame();
-	flic.clearDirtyRects();
-	flic.decodeNextFrame();
-	flic.copyDirtyRectsToBuffer((byte *)_screen.getBasePtr(x, y), _screen.pitch);
+	if (_roomFlic->endOfVideo())
+		_roomFlic->rewind(); // the next frame decoded is the ring frame, then frame 2
+	_roomFlic->decodeNextFrame();
+	_roomFlic->copyDirtyRectsToBuffer((byte *)_screen.getBasePtr(kRoomFlicX[_room], kRoomFlicY[_room]), _screen.pitch);
+}
+
+// Original room_playFlic (after a thought): the flic is opened again and its first delta frame
+// drawn over the room. Like the original, the next step of the room update shows that frame
+// again before going on.
+void BlueIceEngine::roomPlayFlic() {
+	roomFlicOpen();
+	roomFlicStep();
+	_roomFlicHold = true;
 }
 
 // Original flags_applyCombos. A combo with no result (kNone) sets _flags[255], which is past the

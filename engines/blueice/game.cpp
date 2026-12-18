@@ -25,6 +25,8 @@
 
 #include "graphics/cursorman.h"
 
+#include "video/flic_decoder.h"
+
 #include "blueice/blueice.h"
 #include "blueice/detection.h"
 
@@ -115,7 +117,10 @@ void BlueIceEngine::mainLoop() {
 		if (_screenDirty) {
 			screenUpdateAll();
 			_screenDirty = false;
+		} else if (_roomFlicDirty && _roomFlic) {
+			screenUpdateRect(kRoomFlicX[_room], kRoomFlicY[_room], _roomFlic->getWidth(), _roomFlic->getHeight());
 		}
+		_roomFlicDirty = false;
 
 		// TODO: keyboard: 't' switches between window and full screen, Escape asks to quit
 
@@ -169,6 +174,12 @@ void BlueIceEngine::mainLoop() {
 // Original WinMain, room update block
 void BlueIceEngine::roomUpdate() {
 	// TODO: bubbles (room 8), demo mode room cycling, snow (room 21), flic palette
+
+	// The room flic plays while the entry of the room is set
+	if (_save20B[_room]) {
+		roomFlicStep();
+		_roomFlicDirty = true;
+	}
 
 	// Room timers: they count down while no drag is in progress
 	for (int i = 0; i < 2; i++) {
