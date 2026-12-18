@@ -281,6 +281,12 @@ MODULE_OBJS = \
 	adv/mdream/runtime.o \
 	adv/mdream/scene.o \
 	adv/mdream/stage.o \
+	adv/newrobinson/bar.o \
+	adv/newrobinson/character.o \
+	adv/newrobinson/reader.o \
+	adv/newrobinson/scene.o \
+	adv/newrobinson/script.o \
+	adv/newrobinson/startup.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
 	adv/popovich/behavior.o \
