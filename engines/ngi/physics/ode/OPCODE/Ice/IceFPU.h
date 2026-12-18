@@ -44,20 +44,7 @@
 	//! Fast square root for floating-point values.
 	inline_ float FastSqrt(float square)
 	{
-#ifdef _MSC_VER
-			float retval;
-
-			__asm {
-					mov             eax, square
-					sub             eax, 0x3F800000
-					sar             eax, 1
-					add             eax, 0x3F800000
-					mov             [retval], eax
-			}
-			return retval;
-#else
 			return sqrt(square);
-#endif
 	}
 
 	//! Saturates positive to zero.
@@ -153,7 +140,7 @@
 		// location pointed to by pwOldCW.
 		{
 			uword wTemp, wSave;
- 
+
 			__asm fstcw wSave
 			if (wSave & 0x300 ||            // Not single mode
 				0x3f != (wSave & 0x3f) ||   // Exceptions enabled
