@@ -32,7 +32,7 @@ void BlueIceEngine::ptrSelectCurrent() {
 	ptrShowFrame(_curPointer);
 }
 
-// The original sets g_ptrSprites to a frame of ptrs.img without changing g_curPointer
+// The original shows a frame of ptrs.img without changing the held pointer
 // (pointer animations, drag start). The frame stays until ptr_selectCurrent is called.
 void BlueIceEngine::ptrShowFrame(int16 frame) {
 	CursorMan.replaceCursor(_ptrsImg + frame * kPointerSize * kPointerSize, kPointerSize, kPointerSize, 0, 0, 0);

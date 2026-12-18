@@ -29,6 +29,8 @@
 
 #include "common/array.h"
 
+#include "audio/mixer.h"
+
 #include "graphics/surface.h"
 
 #include "blueice/tables.h"
@@ -57,7 +59,7 @@ static const int16 kPointerScrap = 38;
 static const int16 kPointerGrabFlash = 48; // shown briefly when a drag starts
 static const int16 kPointerGrabbing = 49;  // held while dragging
 
-// Sections of all.rik, in the order of the original g_txtStory[7] pointers
+// Sections of all.rik, in the order used by the original
 enum TextSection {
 	kTextStory = 0,
 	kTextRules = 1,
@@ -132,6 +134,9 @@ public:
 	void roomTimerArm(int timer);
 	void roomPlayFlic();
 
+	// Sound (original Sound.c)
+	void sfxPlay(int16 n, int16 pan, int16 volume);
+
 	// Pointer (original MOUSE.C)
 	void ptrSelectCurrent();
 	void ptrShowFrame(int16 frame);
@@ -201,7 +206,7 @@ private:
 	byte _flags[kFlagCount + 1];          // one extra byte, the original writes _flags[255]
 	byte _vars[kVarCount];
 	int16 _inventory[kInventoryCount];
-	byte _save20B[kRoomCount];            // save_b20B, role unknown yet (room 0 eye sequence sets entry 0)
+	byte _save20B[kRoomCount];            // role unknown yet (room 0 eye sequence sets entry 0)
 	byte _roomVisited[kRoomCount];        // the room voice was played
 	byte _menuRooms[kRoomCount];          // rooms listed in the menu (menu_build)
 	byte _roomDone8[kRoomCount];          // set by HA_USE_MARK_ROOM, enables the spark
@@ -217,6 +222,11 @@ private:
 	// icxNN of the current room, read whole and its sprite bank
 	byte *_icxData;
 	Common::Array<const byte *> _roomSprites;
+	// Offsets in _icxData of the sound effects of the room (RIFF WAV)
+	Common::Array<uint32> _sfxRiff;
+	// Single sound effect channel and its pan 0..127
+	Audio::SoundHandle _sfxHandle;
+	int16 _sfxPan;
 	// Last room loaded
 	int16 _loadedRoom;
 	// Set when room sprites were drawn

@@ -28,14 +28,14 @@
 namespace BlueIce {
 
 // Original SetTimer interval: calibrated at startup between 55 and 155 ms, the fastest
-// machines get 55 ms. Each WM_TIMER adds g_tickStep (10) to g_timerTicks.
+// machines get 55 ms. Each WM_TIMER adds 10 to the tick counter.
 static const uint32 kTimerInterval = 55;
 static const int16 kTickStep = 10;
 
-// Original var_4C of WinMain: last room number HA_GOTO_ROOM accepts
+// Last room number HA_GOTO_ROOM accepts
 static const int16 kLastRoom = 31;
 
-// Original g_markerRoom: room of each map marker (scrap of paper)
+// Room of each map marker (scrap of paper)
 static const int16 kMarkerRoom[kMarkerCount] = { 2, 7, 14, 19, 26, 27 };
 
 // Original WM_TIMER handler
@@ -50,7 +50,7 @@ void BlueIceEngine::updateTimerTicks() {
 	}
 }
 
-// Original waitTicks: waits until g_timerTicks reaches n * 6
+// Original waitTicks: waits until the tick counter reaches n * 6
 void BlueIceEngine::waitTicks(int16 n) {
 	_timerTicks = 0;
 	while (_timerTicks < n * 6 && !shouldQuit()) {
@@ -70,7 +70,7 @@ void BlueIceEngine::waitTimerTick() {
 	}
 }
 
-// Original WinMain main loop, from loc_4075F8 to loc_40B452
+// Original WinMain main loop
 void BlueIceEngine::mainLoop() {
 	_lastTimerMillis = _system->getMillis();
 
@@ -135,15 +135,15 @@ void BlueIceEngine::mainLoop() {
 		}
 
 		// TODO: pointer over the top bar (y <= 50, x 100..540) or the bottom of the screen
-		// (y >= 430) with no button down: in-game menu (g_menuRects)
+		// (y >= 430) with no button down: in-game menu
 
-		// TODO: demo mode (word_428C84) blocks the click handler
+		// TODO: demo mode blocks the click handler
 		if (_clickPending) {
-			// TODO: pointer 3 with byte_426078 set edits the spark loop of the room
+			// TODO: pointer 3 edits the spark loop of the room (developer option)
 			clickHandle();
 		}
-		// The original then gives the held pointer back from a hint (WinMain var_48) when
-		// word_428C80 == 99, but word_428C80 is never written, so that code never runs.
+		// The original then gives the held pointer back from a hint when a variable equals 99,
+		// but that variable is never written, so that code never runs.
 
 		_system->updateScreen();
 		_system->delayMillis(10);
@@ -152,7 +152,7 @@ void BlueIceEngine::mainLoop() {
 	// TODO: palette fade out, clear the screen, music fade out, sound shutdown
 }
 
-// Original WinMain, room update block (loc_407731 to loc_407B1C)
+// Original WinMain, room update block
 void BlueIceEngine::roomUpdate() {
 	// TODO: music streaming, bubbles (room 8), demo mode room cycling, snow (room 21), flic palette
 
@@ -171,7 +171,8 @@ void BlueIceEngine::roomUpdate() {
 				_timerFrom[i] = -1;
 				if (_timerTo[i] == 0xFB) {
 					_vars[28]++;
-					// TODO: sfx_play(14, 64, 100), no pan motion
+					sfxPlay(14, 64, 100);
+					// TODO: no pan motion
 				}
 				flagsApplyCombos();
 			}
@@ -180,7 +181,8 @@ void BlueIceEngine::roomUpdate() {
 			_vars[_timerVar[i]] = (byte)_timerTo[i];
 			_timerFrom[i] = -1;
 			if (_timerVar[i] == 45 && _timerTo[i] == 2) {
-				// TODO: sfx_play(9, 127, 100), no pan motion
+				sfxPlay(9, 127, 100);
+				// TODO: no pan motion
 			}
 		}
 		roomStateSelect();
@@ -191,7 +193,7 @@ void BlueIceEngine::roomUpdate() {
 
 	_timerTicks = 0;
 
-	// TODO: rest of the room update (save_b20B, room animations, effects)
+	// TODO: rest of the room update (room animations, effects)
 }
 
 // Hotspot conditions: required flag set, done flag clear (unless repeatable), variable value
@@ -226,13 +228,13 @@ void BlueIceEngine::grabStart() {
 	}
 }
 
-// Original WinMain click handler (loc_409523): the first hotspot of the room under the press
+// Original WinMain click handler: the first hotspot of the room under the press
 // (and under the release: main rect, or drag rect for draggable ones) that accepts the held
 // pointer runs its action. A refused click flashes the UI colours red.
 void BlueIceEngine::clickHandle() {
 	_clickPending = false;
 
-	// Original var_44: 0 = nothing, 1 = refused (red flash), 2 = already done (no flash)
+	// 0 = nothing, 1 = refused (red flash), 2 = already done (no flash)
 	int refused = 0;
 
 	for (int i = 0; i < kHotspotCount; i++) {
@@ -253,7 +255,6 @@ void BlueIceEngine::clickHandle() {
 		if (hs.pointer != _curPointer && hs.pointer != 255)
 			continue;
 
-		// TODO: g_clickHandled = 0 (demo mode)
 
 		if (hs.doneFlag != kNone && _flags[hs.doneFlag] && !hs.repeatable)
 			refused = 2;
@@ -272,7 +273,8 @@ void BlueIceEngine::clickHandle() {
 			actionUse(hs, false);
 			break;
 		case kActionDefaultSfx:
-			// TODO: sfx_play(0, 0, 50), pan motion 5, speed 8
+			sfxPlay(0, 0, 50);
+			// TODO: pan motion 5, speed 8
 			break;
 		case kActionUseMarkRoom:
 			actionUse(hs, true);
@@ -293,7 +295,7 @@ void BlueIceEngine::clickHandle() {
 		failFlash();
 }
 
-// Original WinMain (loc_40B395): red UI colours for 5 ticks
+// Original WinMain: red UI colours for 5 ticks
 void BlueIceEngine::failFlash() {
 	paletteSetRedTint();
 	screenSetPalette(_fi1Palette, 256);
@@ -303,7 +305,7 @@ void BlueIceEngine::failFlash() {
 	screenSetPalette(_fi1Palette, 256);
 }
 
-// Original HA_GOTO_ROOM (loc_4099B1): room giveItem; the held item is used up
+// Original HA_GOTO_ROOM: room giveItem; the held item is used up
 void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 	_room = hs.giveItem;
 	if (_room > kLastRoom)
@@ -325,7 +327,7 @@ void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 	// The original plays the whole room flic here when the target is room 21 (flic_playMemLoop),
 	// but flic_openMem starts reading at the FLC header instead of a frame (reserved header
 	// field 0x58 = 0) and the call fails at once: nothing is shown, "READFLIC had troubles 2" is
-	// logged. TODO: check again against the original at the end (TODO file)
+	// logged. TODO: check again against the original at the end
 
 	roomLoad();
 	roomDraw();
@@ -349,7 +351,7 @@ void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 	// TODO: menu_build
 }
 
-// Original HA_USE (loc_409BE2) and HA_USE_MARK_ROOM (loc_40A8D7), which only differ by
+// Original HA_USE and HA_USE_MARK_ROOM, which only differ by
 // the lines marked below
 void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 	if (markRoom) {
@@ -383,13 +385,14 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 		} else {
 			_vars[hs.setVar] = hs.setVarVal;
 			if (!markRoom && hs.setVar == 2 && hs.setVarVal == 4) {
-				// TODO: HA_USE only: byte_4260B3 = 0 (no reader found yet)
+				// TODO: HA_USE only: clears a byte that is never read
 			}
 		}
 	}
 
 	if (hs.sfx) {
-		// TODO: sfx_play(hs.sfx - 1, hs.sfxPan, 100), pan motion hs.panMotion, speed hs.panSpeed
+		sfxPlay(hs.sfx - 1, hs.sfxPan, 100);
+		// TODO: pan motion hs.panMotion, speed hs.panSpeed
 	}
 
 	if (hs.takeItem != kNone) {

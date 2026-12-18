@@ -32,12 +32,12 @@ namespace BlueIce {
 
 // Flags and variables used by name in the code (see the IDB)
 enum {
-	kFlagKey = 80,         // g_flag80: the key (item 9) goes into the inventory
-	kFlagEyeReset = 238    // g_flag238: resets the room 0 eye sequence
+	kFlagKey = 80,         // the key (item 9) goes into the inventory
+	kFlagEyeReset = 238    // resets the room 0 eye sequence
 };
 
 enum {
-	kVarEyeState = 42      // g_var42_eyeState: room 0 eye sequence state
+	kVarEyeState = 42      // room 0 eye sequence state
 };
 
 enum {
@@ -121,7 +121,14 @@ void BlueIceEngine::roomLoad() {
 		pos += 6 + w * h;
 	}
 
-	// TODO: sound effects (RIFF chunks after the sprites), palette fade out, room 28 code buffers
+	// Sound effects: RIFF WAVs, one after the other
+	_sfxRiff.clear();
+	while (pos + 8 <= (uint32)size && !memcmp(_icxData + pos, "RIFF", 4)) {
+		_sfxRiff.push_back(pos);
+		pos += READ_LE_UINT32(_icxData + pos + 4) + 8;
+	}
+
+	// TODO: palette fade out, room 28 code buffers
 
 	_loadedRoom = _room;
 	_curPointer = savedPointer;
@@ -197,7 +204,7 @@ void BlueIceEngine::flagsApplyCombos() {
 		_flags[c.clear] = 0;
 		roomStateOnFlag(c.result);
 
-		// Results 0xFA..0xFE are counted in g_vars[28]
+		// Results 0xFA..0xFE are counted in _vars[28]
 		if (c.result > 0xF9 && c.result < 0xFF)
 			_vars[28]++;
 	}

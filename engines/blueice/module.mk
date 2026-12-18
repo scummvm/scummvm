@@ -8,6 +8,7 @@ MODULE_OBJS = \
 	mouse.o \
 	room.o \
 	screen.o \
+	sound.o \
 	tables.o \
 	text.o
 

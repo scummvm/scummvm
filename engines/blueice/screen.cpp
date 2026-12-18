@@ -94,7 +94,7 @@ void BlueIceEngine::fi1LoadScreen(const char *name, uint16 numColors, int16 x, i
 	if (!file)
 		error("Can't open file %s", name);
 
-	// Logical screen descriptor. The original sets word_425F0C for images up to 320x225,
+	// Logical screen descriptor. The original sets a flag for images up to 320x225,
 	// but never reads it.
 	file->readUint16LE(); // width
 	file->readUint16LE(); // height

@@ -25,7 +25,7 @@ namespace BlueIce {
 
 // Tables of the original executable (Windows BLUEICE.EXE .data), see blueice_ida_006.py
 
-// g_flagCombos @0x4235E0
+// Flag combos
 const FlagCombo kFlagCombos[kFlagComboCount] = {
 	{ 255, {  47,  46, 255, 255, 255 },  46 },
 	{ 247, { 114, 115, 255, 255, 255 }, 128 },
@@ -60,7 +60,7 @@ const FlagCombo kFlagCombos[kFlagComboCount] = {
 	{ 206, {  81, 203, 255, 255, 255 },  81 },
 };
 
-// g_roomSpriteDefs @0x4236C0
+// Room sprites
 const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount] = {
 	{  0, 255,  40,   1,  24, 0,   71,  136 },
 	{  0, 255,  40,   2,  25, 0,   71,  136 },
@@ -465,7 +465,7 @@ const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount] = {
 	{ 28, 255,  44,  16,   6, 0,  466,  346 },
 };
 
-// g_roomTimers @0x424790
+// Room timers
 const RoomTimer kRoomTimers[kRoomTimerCount] = {
 	{  244,  243,    50,  0, 255 },
 	{   10,   11,     0,  0,  42 },
