@@ -92,7 +92,7 @@ static const NGIGameDescription gameDescriptions[] = {
 	// Magic Dream re-release, with the archives unpacked into directories
 	// 2004/04. Nikita
 	NGI_WIN2("mdream", "Rerelease", "new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
-			  "ddrun.exe", "294d4d1ca68234c1c8de721f7b0725fe", 393216, Common::RU_RUS, ADGF_UNSUPPORTED, GID_MDREAM, 200404, kLineClassic),
+			  "ddrun.exe", "294d4d1ca68234c1c8de721f7b0725fe", 393216, Common::RU_RUS, ADGF_NO_FLAGS, GID_MDREAM, 200404, kLineClassic),
 
 	// New Robinson Czech version. Script driven, no .gam file
 	// 1999/09. Nikita
