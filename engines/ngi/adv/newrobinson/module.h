@@ -56,7 +56,6 @@ public:
 	bool updateScreen(uint32 elapsed) override;
 	Common::Point screenSize() override { return Common::Point(640, 480); }
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
-	bool presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) override;
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }
 	bool updateDue(uint32 elapsed) override;
@@ -71,8 +70,6 @@ public:
 
 private:
 	Common::ScopedPtr<Game> _state;
-	Palette _palette;
-	bool _shown = false;
 };
 
 GameModule *createModule(NGIEngine *vm);

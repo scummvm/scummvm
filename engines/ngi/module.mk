@@ -283,12 +283,19 @@ MODULE_OBJS = \
 	adv/mdream/stage.o \
 	adv/newrobinson/bar.o \
 	adv/newrobinson/character.o \
+	adv/newrobinson/game.o \
+	adv/newrobinson/input.o \
+	adv/newrobinson/logo.o \
 	adv/newrobinson/module.o \
+	adv/newrobinson/objects.o \
 	adv/newrobinson/reader.o \
 	adv/newrobinson/scene.o \
+	adv/newrobinson/scenerun.o \
 	adv/newrobinson/script.o \
+	adv/newrobinson/scriptrun.o \
 	adv/newrobinson/sound.o \
 	adv/newrobinson/startup.o \
+	adv/newrobinson/stubs.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
 	adv/popovich/behavior.o \

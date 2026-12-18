@@ -423,8 +423,7 @@ bool Object::load(Game &game, const LibraryPtr &lib, const Common::String &name,
 		_text = unquote(args);
 	}
 
-	_drawOwns = 0;
-	_drawPending = 0;
+	_draw = DrawState();
 	_loaded = true;
 	_started = false;
 	_finished = 0;

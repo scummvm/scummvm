@@ -24,21 +24,33 @@
 
 #include "common/array.h"
 #include "common/hash-str.h"
+#include "common/events.h"
 #include "common/hashmap.h"
+#include "common/list.h"
 #include "common/path.h"
 #include "common/ptr.h"
 #include "common/str.h"
 
 #include "ngi/ngiarchive.h"
+#include "ngi/ngi32vrt.h"
 #include "ngi/adv/newrobinson/reader.h"
+#include "ngi/adv/newrobinson/sound.h"
 
 namespace NGI {
 
 namespace Newrobinson {
 
 class Game;
+class Scene;
 
 typedef Common::SharedPtr<NlLibrary> LibraryPtr;
+typedef Common::SharedPtr<Ngb> NgbPtr;
+
+/** The picture shown in this pass, left by Script_update (+2668, +3060) */
+struct DrawState {
+	bool _pending = false;
+	NgbPtr _ngb;
+};
 
 /** A box of the screen, given by the INF and BAR files as ltrb or as x, y, w, h */
 struct IntBox {
@@ -79,6 +91,8 @@ struct Frame {
 	int _delay = 0;
 	Common::Array<Statement> _statements;
 	Common::Array<byte> _picture;
+	/** The picture of a preloaded frame as a frame of the library, made when it is first shown */
+	NgbPtr _ngb;
 };
 
 /** One .FS animation script (Script, 108 bytes) */
@@ -92,6 +106,20 @@ public:
 	void adjustSoundDelays(Game &game);
 	/** Script_hasKeyword (421770) */
 	bool hasKeyword(const Common::String &keyword) const;
+	/** Script_update (4165B0): runs the due frames and leaves the frame picture in draw */
+	void update(Game &game, const int &x, const int &y, int flags, DrawState &draw);
+	/** Script_showFrame (4169A0): the statements and the picture of one frame without waiting */
+	void showFrame(Game &game, const int &x, const int &y, int frame, int flags, DrawState &draw);
+	/** Script_stop (416B80) */
+	void stop();
+	/** Script_unload (416C00) */
+	void unload();
+	/** Script_runFrame (416D20): the statements of the current frame; the owner is Roby or Frid */
+	void runFrame(Game &game, int mode, const char *owner);
+	/** Script_runFrameAt (416E30) */
+	void runFrameAt(Game &game, int frame, int mode, const char *owner);
+	/** Script_play (416F20) */
+	void play(int loop, int frame);
 
 	Common::String _name;
 	Movie _movie;
@@ -108,6 +136,12 @@ public:
 	bool _parsed = false;
 	bool _hasMovie = false;
 	bool _preloaded = false;
+
+private:
+	/** The picture of the frame: the one that was preloaded or the member of the movie */
+	NgbPtr picture(Game &game, int frame, int movieIndex);
+	/** The wait of the frame in milliseconds at the speed of the game */
+	static int frameWait(Game &game, int delay);
 };
 
 /** A variable of the game with a number (IntVar, 36 bytes) */
@@ -127,8 +161,8 @@ struct SoundVariable {
 	Common::String _name;
 	Common::String _wave;
 	int _param = 0;
-	int _handle = 0;
-	int _flag = 0;
+	SoundPtr _sound;
+	bool _loaded = false;
 };
 
 /** A cell of the grid of a scene (44 bytes): closed, and closed for every direction */
@@ -149,6 +183,18 @@ class Object {
 public:
 	/** Object_load (40B550) */
 	bool load(Game &game, const LibraryPtr &lib, const Common::String &name, int y, int zPerGrid);
+	/** Object_start (40C3D0): in the scene with the number */
+	bool start(Game &game, int scene);
+	/** Object_update (40C540) */
+	void update(Game &game);
+	/** Object_draw (40C610) */
+	void draw(Game &game);
+	/** Object_stop (40C6B0) */
+	void stop();
+	/** Object_unload (40C710) */
+	void unload();
+	/** Object_openGrid (40C7F0): the cells the object closed are open again */
+	void openGrid(Scene &scene);
 
 	Common::String _name;
 	Script _script;
@@ -167,8 +213,7 @@ public:
 	Common::Array<CellMark> _closedVert;
 	Common::Array<CellMark> _closedDir;
 	bool _preloadFrames = false;
-	int _drawOwns = 0;
-	int _drawPending = 0;
+	DrawState _draw;
 };
 
 /** A person of the game (Character, 3088 bytes) */
@@ -178,6 +223,20 @@ public:
 	bool load(Game &game, const Common::String &name);
 	/** Char_start (40DAC0) */
 	bool start(Game &game, const Common::String &name);
+	/** Char_draw (40DD10) */
+	void draw(Game &game);
+	/** Char_update (40DDB0) */
+	void update(Game &game);
+	/** Char_stop (40FF50) */
+	void stop();
+	/** Char_unload (410020) */
+	void unload();
+	/** Char_playScript (4101D0): the script of the action by its name; false when there is none */
+	bool playScript(Game &game, const Common::String &name, int approach);
+	/** Char_endScript (4104F0) */
+	void endScript(Game &game);
+	/** Char_walkTo (40F110): the cell of the point of the screen; false when the way is refused */
+	bool walkTo(Game &game, int x, int y);
 
 	Common::String _name;
 	Common::Array<Script> _doScripts;
@@ -198,6 +257,8 @@ public:
 	int _x = 0;
 	int _y = 0;
 	int _z = 0;
+	/** The steps of the walk; the cell before the first one is the z of the character */
+	int _path[200] = {};
 	int _pathLen = 0;
 	int _pathPos = 0;
 	int _lastX = 0;
@@ -215,6 +276,7 @@ public:
 	int _targetX = 0;
 	int _targetY = 0;
 	int _targetObject = -1;
+	DrawState _draw;
 };
 
 /** An item of the bar (260 bytes): the name, the text, the place and a flag */
@@ -231,6 +293,23 @@ class Bar {
 public:
 	/** Bar_parse (401740) */
 	bool parse(Game &game, const Common::String &name);
+	/** Bar_create (402F50): the pictures of BAR.DAT and the context of the bar */
+	bool create(Game &game);
+	/** Bar_layoutInventory (4044E0): the items of the character that is led in the bar */
+	void layoutInventory(Game &game);
+	/** Bar_update (403BC0) */
+	void update(Game &game);
+	/** Bar_setText (405C30): the text window; mode 1 (cursor text) waits for a mouse move */
+	void setText(Game &game, const Common::String &text, int mode);
+	/** Bar_onClick (404DF0) */
+	void onClick(Game &game);
+	/** Bar_updateHover (404990) */
+	void updateHover(Game &game);
+
+	Common::SharedPtr<Vrt> _ctx;
+	Common::Array<byte> _palette;
+	/** The items of the led character in the order of the bar (the list the bar shows) */
+	Common::Array<BarItem> _shown;
 
 	LibraryPtr _lib;
 	bool _drawBar = false;
@@ -265,6 +344,36 @@ public:
 	bool load(Game &game, const Common::String &name);
 	/** Scene_gridIndex (408CD0) */
 	int gridIndex(int x, int y) const;
+	/** Scene_start (4139C0) */
+	bool start(Game &game, const Common::String &name);
+	/** Scene_stop (414B60) */
+	void stop(Game &game);
+	/** Scene_unload (414D40) */
+	void unload(Game &game);
+	/** Scene_update (414230) */
+	void update(Game &game);
+	/** Scene_buildDrawOrder (414860) */
+	void buildDrawOrder(Game &game);
+	/** Scene_drawBackground (414A00) */
+	void drawBackground();
+	/** Scene_clearAndPresent (414AA0) */
+	void clearAndPresent(Game &game);
+	/** Scene_scrollStep (414E90) */
+	void scrollStep();
+	/** Scene_hitTest (4151A0): the object under the point, its number in object */
+	bool hitTest(Game &game, int x, int y, int &object);
+	/** Scene_setCellClosed (415510): the cell of the character in name (empty: absolute) */
+	void setCellClosed(Game &game, const Common::String &name, int x, int y, int closed);
+	/** Scene_setCellDirClosed (4155D0) */
+	void setCellDirClosed(Game &game, const Common::String &name, int x, int y, int dir, int closed);
+	/** Scene_shiftScreen (415690) */
+	void shiftScreen(int x, int y);
+	/** Scene_applyObjectZones (4157C0): the cells of the active objects are closed */
+	void applyObjectZones();
+	/** Scene_adjustObjectScripts (415B20) */
+	void adjustObjectScripts(Game &game);
+	/** Scene_applySoundVolume (415B80) */
+	void applySoundVolume(Game &game);
 
 	bool _started = false;
 	bool _loaded = false;
@@ -295,6 +404,29 @@ public:
 	Common::Array<Object> _objects;
 	Common::String _barName;
 	Common::String _music;
+
+	/** A thing in the order of the drawing: an object or a character */
+	struct DrawEntry {
+		bool _object = false;
+		int _index = 0;
+	};
+
+	/** The pictures and the shade tables of the scene (the .DAT of the scene) */
+	LibraryPtr _dat;
+	FadeTable _fade;
+	Common::Array<byte> _palette;
+	NgbPtr _background;
+	Common::SharedPtr<Vrt> _ctx;
+	/** The scene scrolls in a direction (+88, +92), and the place it scrolls to (+112, +116) */
+	bool _scrollableX = false;
+	bool _scrollableY = false;
+	int _targetX = 0;
+	int _targetY = 0;
+	Common::Array<DrawEntry> _drawOrder;
+	/** The sounds that the Sound statement makes (the 16 slots at +160) */
+	SoundVariable _dynamic[16];
+	int _ambientIndex = 0;
+	int _ambientTime = 0;
 };
 
 /** The game (Game, global 4732C8): the files, scenes, characters and variables */
@@ -351,9 +483,134 @@ public:
 	/** The library of a movie by its name, one for all scripts that name it */
 	LibraryPtr openMovie(const Common::String &name);
 
+	// ---- the program: the display, the clock and the input (App_* and globals) ----
+
+	Game();
+
+	/** app_init (409060): the logo, startup file, bar and first scene; false stops the game */
+	bool init();
+	/** timeGetTime */
+	uint32 timeNow() const;
+	/** ngiSetPalette (0, -256, palette): 256 entries of B, G, R, 0; drawn pictures keep theirs */
+	void setPalette(const Common::Array<byte> &bgr0);
+	void setPalette(const byte *bgr0);
+	/** palette_fadeOut (4097F0): the colours fade to black; -1 when a key or the button was pressed */
+	int fadeOut(Vrt &ctx, byte *palette);
+	/** palette_fadeIn (409A20): the colours come up from black */
+	int fadeIn(Vrt &ctx, const byte *palette);
+	/** A key or the left button was released since the last look (taken from the queue) */
+	bool takeKeyOrButton();
+	/** Sleep: the events of the host are still taken */
+	void sleepMs(uint32 ms);
+	/** vrtFlush: the picture of the context is sent to the screen with the colours of the palette */
+	void flush(Vrt &ctx);
+	/** vrtRedrawRect: sends a part of the last flushed picture again with the current palette */
+	void redraw(Vrt &ctx, int x1, int y1, int x2, int y2);
+	/** The converted part of the screen goes to the host */
+	void show(const Common::Rect &area);
+	/** The events of the host are put in the queue, a quit is seen by shouldQuit */
+	void pumpEvents();
+	/** The messages of the window: the queue is emptied and the handlers run */
+	void handleEvents();
+	/** App_OnIdle (421CA0): one pass of the game */
+	void onIdle();
+	/** app_idleStep (408B60) */
+	bool idleStep();
+	/** app_present (408BC0) */
+	void present();
+	/** app_quit (408D70) */
+	void quit();
+	/** The handlers of the main window */
+	void onLButtonDown();
+	void onLButtonUp();
+	void onRButtonDown();
+	void onKeyDown();
+	void onSetFocus();
+	/** Game_updateMouse (418C90): the cursor and the scrolling at the edge */
+	void updateMouse();
+	/** Game_adjustScriptSoundDelays (419180), Game_applySoundVolume (4191E0) */
+	void adjustScriptSoundDelays();
+	void applySoundVolume();
+	/** script_runStatement (419FF0): a statement of a frame; owner is the character of the script */
+	void runStatement(const Common::String &keyword, const Common::String &args, const char *owner);
+	/** rect_containsPoint (41E2D0): the rectangle includes its right and bottom */
+	static bool containsPoint(int x, int y, int left, int top, int right, int bottom) {
+		return x >= left && x <= right && y >= top && y <= bottom;
+	}
+	/** rand () of the C library: 0 .. 32767 */
+	int rand15() const;
+	/** The volume of the sound effects (an option 0 .. 5000 as DirectSound has it) */
+	int sfxVolume() const { return Sound::volumeOf(_sfxVolume); }
+	int musicVolume() const { return Sound::volumeOf(_musicVolume); }
+
+	/** app_showLogo (40A1D0) */
+	void showLogo();
+	/** OptionsMenu_show (4097A0) */
+	void showMenu();
+	/** Object_actionScriptName (41E320): the script of the item that is chosen on the object */
+	Common::String objectActionScriptName(int object);
+	/** The scene that is shown (g_scene); a game that is not started has none */
+	Scene &scene() { return _scenes[_sceneIndex]; }
+	/** The character that the player leads */
+	Character &current() { return _characters[_currentChar]; }
+
+	// The state of the program (the globals 46D350 .. 473C00)
+	bool _soundOn = true;
+	int _sfxVolume = 4500;
+	int _musicVolume = 5000;
+	int _sliderThird = 2000;
+	SoundPtr _music;
+	Common::String _musicName;
+	/** g_idleEnabled, the menu: g_menuActive, g_menuPending and g_firstRun */
+	bool _idleEnabled = false;
+	int _menuActive = 1;
+	int _menuPending = 1;
+	int _firstRun = 1;
+	int _quit = 0;
+	/** g_mouseOn: SetMouse; g_walkEnabled: the walking */
+	int _mouseOn = 1;
+	int _walkEnabled = 0;
+	int _barLocked = 0;
+	int _interrupt = 0;
+	int _mapEnabled = 0;
+	int _endGame = 0;
+	int _scriptAbort = 0;
+	int _clearScreen = 0;
+	int _inMiniGame = 0;
+	int _clickPending = 0;
+	int _clickWorldX = 0;
+	int _clickWorldY = 0;
+	int _hoverCursor = 0;
+	int _mouseDown = 0;
+	int _mouseMoved = 0;
+	int _mouseInBar = 0;
+	int _barRedrawFlag = 0;
+	int _skipPresent = 0;
+	int _windowFix = 1000;
+	int _activeItem = 0;
+	int _otherChar = 0;
+	/** The If statements that are open: the depth and the condition of each */
+	int _ifDepth = 0;
+	int _ifCond[52] = {};
+	/** The objects that are updated again after the ones of the scene (dword_473800) */
+	Common::Array<int> _redrawObjects;
+	Common::Point _cursorPos;
+	/** The messages of the window that are not handled yet */
+	Common::List<Common::Event> _events;
+
+	/** The colours of the display, red, green and blue of every entry */
+	byte _colors[256][3] = {};
+	/** The display in 256 colours: what the flushes of the contexts made */
+	Graphics::ManagedSurface _indexed;
+
 private:
 	Common::HashMap<Common::String, LibraryPtr, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _movies;
 };
+
+/** rsLoad of a picture of the library: null when it is not a frame */
+NgbPtr loadPicture(const NlLibrary &lib, int index);
+/** The sound of a wave of WAVE.DAN: null when it is not there */
+SoundPtr loadSound(Game &game, const Common::String &name, int copies, Audio::Mixer::SoundType type);
 
 /** g_speedFactor (46DB70) of the speed 0 .. 10 */
 float speedFactor(int speed);

@@ -48,17 +48,11 @@ Common::Error Module::saveGameState(int slot, const Common::String &description,
 	return Common::kWritingFailed;
 }
 
-// App_InitInstance (409100): the game is loaded from STARTUP.INF of the data folder
+// app_init (409060): the game is loaded from STARTUP.INF of the data folder
 bool Module::loadGameData(int scene) {
 	_state.reset(new Game());
 
-	if (!_state->loadStartup("data", "startup.inf")) {
-		warning("Module::loadGameData: STARTUP.INF does not load");
-
-		return false;
-	}
-
-	return true;
+	return _state->init();
 }
 
 void Module::restartGame() {
@@ -72,6 +66,9 @@ void Module::freeGameLoader() {
 }
 
 bool Module::updateEvents() {
+	if (_state)
+		_state->handleEvents();
+
 	return false;
 }
 
@@ -84,17 +81,15 @@ void Module::closeModalObject() {
 void Module::messageQueueCallback1(MessageQueue *queue, int par) {
 }
 
-// the screen is black until a scene is shown
+// App_OnIdle (421CA0)
 bool Module::updateScreen(uint32 elapsed) {
-	if (!_shown) {
-		_shown = true;
-		_vm->presentRect(0, 0, _vm->_backgroundSurface.w, _vm->_backgroundSurface.h);
-	}
+	if (_state)
+		_state->onIdle();
 
 	return true;
 }
 
-// App_OnIdle (4307F0) spins: there is no frame limiter, the script delays set the pace
+// App_OnIdle (421CA0) spins: there is no frame limiter, the script delays set the pace
 bool Module::updateDue(uint32 elapsed) {
 	return true;
 }
@@ -107,36 +102,9 @@ uint32 Module::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates
 	return 1;
 }
 
-// a 256 color screen with a palette, converted to the host format when shown
+// 256 colour pictures are converted by the game when shown; the screen has the host format
 Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
-	return Graphics::PixelFormat::createFormatCLUT8();
-}
-
-bool Module::presentArea(const Common::Rect &area, const Graphics::PixelFormat &host) {
-	const Graphics::ManagedSurface &screen = _vm->_backgroundSurface;
-	Graphics::Surface converted;
-
-	converted.create(area.width(), area.height(), host);
-
-	for (int row = 0; row < area.height(); row++) {
-		const byte *src = static_cast<const byte *>(screen.getBasePtr(area.left, area.top + row));
-		byte *dest = static_cast<byte *>(converted.getBasePtr(0, row));
-
-		for (int column = 0; column < area.width(); column++) {
-			const uint32 color = _palette.pal[src[column]];
-			const uint32 pixel = host.RGBToColor((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
-
-			if (host.bytesPerPixel == 2)
-				WRITE_UINT16(dest + column * 2, pixel);
-			else
-				WRITE_UINT32(dest + column * 4, pixel);
-		}
-	}
-
-	_vm->_system->copyRectToScreen(converted.getPixels(), converted.pitch, area.left, area.top, area.width(), area.height());
-	converted.free();
-
-	return true;
+	return host;
 }
 
 // the files of the game are NL files: .dan, .dat, .mv in the folders, .wdt and .sdt of MiniGame.dll
