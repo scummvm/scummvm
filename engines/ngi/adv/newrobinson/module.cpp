@@ -40,12 +40,34 @@ bool Module::doSetScene(const Entrance &entrance) {
 	return true;
 }
 
+bool Module::canSaveGameState() {
+	return _state && _state->_idleEnabled && !_state->_menuActive && _state->_sceneIndex >= 0;
+}
+
+bool Module::canLoadGameState() {
+	return _state && _state->_loaded && _state->_sceneIndex >= 0;
+}
+
 Common::Error Module::loadGameState(int slot) {
-	return Common::kReadingFailed;
+	if (!_state || !_state->loadSlot(slot))
+		return Common::kReadingFailed;
+
+	_state->_menuActive = 0;
+	_state->_menuPending = 0;
+	_state->_firstRun = 0;
+
+	return Common::kNoError;
 }
 
 Common::Error Module::saveGameState(int slot, const Common::String &description, bool isAutosave) {
-	return Common::kWritingFailed;
+	Common::Array<byte> thumbnail;
+
+	if (!_state)
+		return Common::kWritingFailed;
+
+	_state->makeThumbnail(thumbnail);
+
+	return _state->saveSlot(slot, description, isAutosave, thumbnail) ? Common::kNoError : Common::kWritingFailed;
 }
 
 // app_init (409060): the game is loaded from STARTUP.INF of the data folder

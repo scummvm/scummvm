@@ -30,6 +30,7 @@
 #include "common/path.h"
 #include "common/ptr.h"
 #include "common/str.h"
+#include "common/stream.h"
 #include "common/formats/winexe.h"
 
 #include "graphics/wincursor.h"
@@ -612,6 +613,18 @@ public:
 	CursorPtr loadCursor(const Common::String &name);
 	/** OptionsMenu_create, OptionsMenu_run, OptionsMenu_destroy (the menu that the bar opens) */
 	void runOptionsMenu();
+
+	/** Game_save (41FBA0), Game_load (420600): the state as the original writes it */
+	void saveState(Common::WriteStream &out);
+	bool loadState(Common::ReadStream &in);
+	/** The slot files: a wrapper with the menu preview, the state and the launcher footer */
+	bool saveSlot(int slot, const Common::String &description, bool isAutosave, const Common::Array<byte> &thumbnail);
+	bool loadSlot(int slot);
+	static bool readSlot(Common::SeekableReadStream &in, Common::Array<byte> &thumbnail, uint32 &stateAt);
+	/** The new game: the state in begin.bgi */
+	bool loadBegin();
+	/** The preview that a slot shows: the scene in the size of a slot, a raw NGB frame */
+	void makeThumbnail(Common::Array<byte> &frame);
 	/** app_showLogo (40A1D0) */
 	void showLogo();
 	/** OptionsMenu_show (4097A0) */

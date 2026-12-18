@@ -289,6 +289,7 @@ MODULE_OBJS = \
 	adv/newrobinson/input.o \
 	adv/newrobinson/interpreter.o \
 	adv/newrobinson/logo.o \
+	adv/newrobinson/menu.o \
 	adv/newrobinson/module.o \
 	adv/newrobinson/objects.o \
 	adv/newrobinson/pathfind.o \
@@ -299,7 +300,7 @@ MODULE_OBJS = \
 	adv/newrobinson/scriptrun.o \
 	adv/newrobinson/sound.o \
 	adv/newrobinson/startup.o \
-	adv/newrobinson/stubs.o \
+	adv/newrobinson/state.o \
 	adv/popovich/anihandler.o \
 	adv/popovich/aniobject.o \
 	adv/popovich/behavior.o \

@@ -41,8 +41,8 @@ public:
 
 	uint32 readProjectVersion(MfcArchive &file) override { return 0; }
 	bool doSetScene(const Entrance &entrance) override;
-	bool canSaveGameState() override { return false; }
-	bool canLoadGameState() override { return false; }
+	bool canSaveGameState() override;
+	bool canLoadGameState() override;
 	Common::Error loadGameState(int slot) override;
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave) override;
 	bool loadGameData(int scene) override;
