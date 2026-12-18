@@ -60,6 +60,7 @@ void pluginHack() {
 	f = truncf(f);
 
 	d = nearbyint(d);
+	d = sqrt(d);
 
 	i = strcoll("dummyA", "dummyB");
 
