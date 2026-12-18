@@ -172,118 +172,28 @@
 		return x*x < epsilon;
 	}
 
-	#define FCOMI_ST0	_asm	_emit	0xdb	_asm	_emit	0xf0
-	#define FCOMIP_ST0	_asm	_emit	0xdf	_asm	_emit	0xf0
-	#define FCMOVB_ST0	_asm	_emit	0xda	_asm	_emit	0xc0
-	#define FCMOVNB_ST0	_asm	_emit	0xdb	_asm	_emit	0xc0
-
-	#define FCOMI_ST1	_asm	_emit	0xdb	_asm	_emit	0xf1
-	#define FCOMIP_ST1	_asm	_emit	0xdf	_asm	_emit	0xf1
-	#define FCMOVB_ST1	_asm	_emit	0xda	_asm	_emit	0xc1
-	#define FCMOVNB_ST1	_asm	_emit	0xdb	_asm	_emit	0xc1
-
-	#define FCOMI_ST2	_asm	_emit	0xdb	_asm	_emit	0xf2
-	#define FCOMIP_ST2	_asm	_emit	0xdf	_asm	_emit	0xf2
-	#define FCMOVB_ST2	_asm	_emit	0xda	_asm	_emit	0xc2
-	#define FCMOVNB_ST2	_asm	_emit	0xdb	_asm	_emit	0xc2
-
-	#define FCOMI_ST3	_asm	_emit	0xdb	_asm	_emit	0xf3
-	#define FCOMIP_ST3	_asm	_emit	0xdf	_asm	_emit	0xf3
-	#define FCMOVB_ST3	_asm	_emit	0xda	_asm	_emit	0xc3
-	#define FCMOVNB_ST3	_asm	_emit	0xdb	_asm	_emit	0xc3
-
-	#define FCOMI_ST4	_asm	_emit	0xdb	_asm	_emit	0xf4
-	#define FCOMIP_ST4	_asm	_emit	0xdf	_asm	_emit	0xf4
-	#define FCMOVB_ST4	_asm	_emit	0xda	_asm	_emit	0xc4
-	#define FCMOVNB_ST4	_asm	_emit	0xdb	_asm	_emit	0xc4
-
-	#define FCOMI_ST5	_asm	_emit	0xdb	_asm	_emit	0xf5
-	#define FCOMIP_ST5	_asm	_emit	0xdf	_asm	_emit	0xf5
-	#define FCMOVB_ST5	_asm	_emit	0xda	_asm	_emit	0xc5
-	#define FCMOVNB_ST5	_asm	_emit	0xdb	_asm	_emit	0xc5
-
-	#define FCOMI_ST6	_asm	_emit	0xdb	_asm	_emit	0xf6
-	#define FCOMIP_ST6	_asm	_emit	0xdf	_asm	_emit	0xf6
-	#define FCMOVB_ST6	_asm	_emit	0xda	_asm	_emit	0xc6
-	#define FCMOVNB_ST6	_asm	_emit	0xdb	_asm	_emit	0xc6
-
-	#define FCOMI_ST7	_asm	_emit	0xdb	_asm	_emit	0xf7
-	#define FCOMIP_ST7	_asm	_emit	0xdf	_asm	_emit	0xf7
-	#define FCMOVB_ST7	_asm	_emit	0xda	_asm	_emit	0xc7
-	#define FCMOVNB_ST7	_asm	_emit	0xdb	_asm	_emit	0xc7
-
 	//! A global function to find MAX(a,b) using FCOMI/FCMOV
 	inline_ float FCMax2(float a, float b)
 	{
-#ifdef _MSC_VER
-		float Res;
-		_asm	fld		[a]
-		_asm	fld		[b]
-		FCOMI_ST1
-		FCMOVB_ST1
-		_asm	fstp	[Res]
-		_asm	fcomp
-		return Res;
-#else
 		return (a > b) ? a : b;
-#endif
 	}
 
 	//! A global function to find MIN(a,b) using FCOMI/FCMOV
 	inline_ float FCMin2(float a, float b)
 	{
-#ifdef _MSC_VER
-		float Res;
-		_asm	fld		[a]
-		_asm	fld		[b]
-		FCOMI_ST1
-		FCMOVNB_ST1
-		_asm	fstp	[Res]
-		_asm	fcomp
-		return Res;
-#else
 		return (a < b) ? a : b;
-#endif
 	}
 
 	//! A global function to find MAX(a,b,c) using FCOMI/FCMOV
 	inline_ float FCMax3(float a, float b, float c)
 	{
-#ifdef _MSC_VER
-		float Res;
-		_asm	fld		[a]
-		_asm	fld		[b]
-		_asm	fld		[c]
-		FCOMI_ST1
-		FCMOVB_ST1
-		FCOMI_ST2
-		FCMOVB_ST2
-		_asm	fstp	[Res]
-		_asm	fcompp
-		return Res;
-#else
 		return (a > b) ? ((a > c) ? a : c) : ((b > c) ? b : c);
-#endif
 	}
 
 	//! A global function to find MIN(a,b,c) using FCOMI/FCMOV
 	inline_ float FCMin3(float a, float b, float c)
 	{
-#ifdef _MSC_VER
-		float Res;
-		_asm	fld		[a]
-		_asm	fld		[b]
-		_asm	fld		[c]
-		FCOMI_ST1
-		FCMOVNB_ST1
-		FCOMI_ST2
-		FCMOVNB_ST2
-		_asm	fstp	[Res]
-		_asm	fcompp
-		return Res;
-#else
 		return (a < b) ? ((a < c) ? a : c) : ((b < c) ? b : c);
-#endif
 	}
 
 	inline_ int ConvertToSortable(float f)
