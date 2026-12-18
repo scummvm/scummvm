@@ -176,8 +176,9 @@ bool OnceUpon::doCopyProtection() {
 		clearAnim(clown);
 		const int8 answer = cpSetup(kCopyProtectionColors, shapes, obfuscate, sprites);
 		setAnim(clown, kClownAnimations[kClownAnimationStand]);
-		int16 x = 0, y = 0;
-		MouseButtons buttons = kMouseButtonsNone;
+		// Keep short clicks at their press coordinates only while asking.
+		_freshInput = false;
+		_acceptActivations = true;
 		int8 guess = -1;
 		while (guess < 0) {
 			redrawAnim(clown);
@@ -185,10 +186,12 @@ bool OnceUpon::doCopyProtection() {
 			fadeIn();
 			if (!endFrame())
 				break;
-			checkInput(x, y, buttons);
-			if (buttons & kMouseButtonsLeft)
-				guess = findProtectionShape(x, y);
+			const SceneInput input = readSceneInput();
+			if (input.activation)
+				guess = findProtectionShape(input.x, input.y);
 		}
+		_acceptActivations = false;
+		_activations.clear();
 		if (guess < 0)
 			break;
 
@@ -201,15 +204,13 @@ bool OnceUpon::doCopyProtection() {
 			redrawAnim(clown);
 			if (!endFrame())
 				break;
-			if (clown.isVisible())
-				checkInput(x, y, buttons);
 		}
 		if (_pendingRestore || _vm->shouldQuit())
 			break;
 		waitInputDelay(1000);
 		if (_pendingRestore || _vm->shouldQuit())
 			break;
-		checkInput(x, y, buttons);
+		discardCharacters();
 		if (hasCorrect)
 			break;
 	}
@@ -323,12 +324,13 @@ void OnceUpon::cpWrong() {
 #endif
 
 	_vm->_draw->forceBlit();
-
+	_page.prepare(ReadingPage::kReadingAny);
 	fadeIn();
-
-	do {
-		endFrame();
-	} while (!_pendingRestore && !_vm->shouldQuit() && !hasInput());
+	while (endFrame()) {
+		if (readSceneInput().menu() || _page.takeAdvance())
+			break;
+	}
+	_page.reset();
 
 #ifdef USE_TTS
 	cancelNarration();
