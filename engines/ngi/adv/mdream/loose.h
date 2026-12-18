@@ -71,6 +71,8 @@ private:
 
 /** Self test: every file of the folder read through a library, the lookup rule */
 bool selfTestLoose();
+/** Self test: the files of the folder read with the loaders of the port */
+bool selfTestLoad();
 /** Self test: FADE.NL and the shade tables of the engine */
 bool selfTestFade();
 

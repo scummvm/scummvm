@@ -116,6 +116,8 @@ void updateSelfTest() {
 		Mdream::selfTestAlbum();
 	if (what == "loose")
 		Mdream::selfTestLoose();
+	if (what == "looseload")
+		Mdream::selfTestLoad();
 	if (what == "fade")
 		Mdream::selfTestFade();
 
