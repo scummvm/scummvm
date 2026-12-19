@@ -89,6 +89,7 @@ Logic::Logic(SkyCompact *skyCompact, Screen *skyScreen, Disk *skyDisk, Text *sky
 	for (int i = 0; i < ARRAYSIZE(_moduleList); i++)
 		_moduleList[i] = 0;
 	_stackPtr = 0;
+	_runningScripts = false;
 
 	_currentSection = 0xFF; //force music & sound reload
 	initScriptVariables();
@@ -130,6 +131,8 @@ bool Logic::checkProtection() {
 }
 
 void Logic::engine() {
+	_runningScripts = true;
+
 	do {
 		uint16 *logicList = (uint16 *)_skyCompact->fetchCpt(_scriptVariables[LOGIC_LIST_NO]);
 
@@ -168,6 +171,8 @@ void Logic::engine() {
 		// this is done to prevent the copy protection screen from flashing up.
 		// (otherwise it would be visible for 1/50 second)
 	} while (checkProtection());
+
+	_runningScripts = false;
 }
 
 void Logic::nop() {}

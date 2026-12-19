@@ -147,6 +147,7 @@ public:
 		Intro *skyIntro);
 	~Logic();
 	void engine();
+	bool isRunningScripts() const { return _runningScripts; }
 	void useControlInstance(Control *control) { _skyControl = control; }
 
 	uint16 mouseScript(uint32 scrNum, Compact *scriptComp);
@@ -172,6 +173,7 @@ private:
 	const LogicTable *_logicTable;
 	const McodeTable *_mcodeTable;
 	bool _liveInv;
+	bool _runningScripts;
 
 protected:
 	void push(uint32);
