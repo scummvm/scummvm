@@ -28,6 +28,7 @@ MODULE_OBJS = \
 	input.o \
 	interaction.o \
 	inventory.o \
+	mcicd.o \
 	messagehandlers.o \
 	messagequeuebuilder.o \
 	messages.o \

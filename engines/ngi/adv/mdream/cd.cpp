@@ -20,11 +20,11 @@
  */
 
 #include "audio/mixer.h"
-#include "backends/audiocd/audiocd.h"
 #include "common/debug.h"
 #include "common/str.h"
 #include "common/system.h"
 
+#include "ngi/mcicd.h"
 #include "ngi/ngi.h"
 #include "ngi/adv/mdream/mdream.h"
 #include "ngi/adv/mdream/runtime.h"
@@ -47,8 +47,7 @@ Common::String playCommand(int track) {
 
 } // End of anonymous namespace
 
-// mciSendString "play cddream from N": the track plays once, from its file if there is one;
-// the disc starts with a data track, so MCI track N is the audio track (file) N - 1
+// mciSendString "play cddream from N": the track plays once, from its file if there is one
 void Runtime::cdSend(const Common::String &command) {
 	int track = 0;
 
@@ -57,16 +56,12 @@ void Runtime::cdSend(const Common::String &command) {
 
 	debug(1, "Runtime::cdSend: the track %d", track);
 
-	// MCI track 1 is the data track
-	if (track < 2)
-		return;
-
-	_vm->_system->getAudioCDManager()->play(track - 1, 1, 0, 0);
+	mciCdPlayTrack(track);
 }
 
 // mciSendString "stop cddream"
 void Runtime::cdStop() {
-	_vm->_system->getAudioCDManager()->stop();
+	mciCdStop();
 }
 
 // cd_queueTrack (410630, 4083D0): the build of 1999 also keeps the track and the step of the fade
@@ -132,7 +127,7 @@ void Runtime::cdQueueRandomTrack() {
 
 // cd_applyVolume (401740)
 void Runtime::cdApplyVolume() {
-	_vm->_system->getAudioCDManager()->setVolume(_cdVolume * Audio::Mixer::kMaxChannelVolume / 0xFFFF);
+	mciCdSetVolume(_cdVolume * Audio::Mixer::kMaxChannelVolume / 0xFFFF);
 }
 
 // cd_fadeStep (4015F0, 439800): the queued track starts when the volume is down, or at once
@@ -197,23 +192,21 @@ void Runtime::cdNotify() {
 
 // MM_MCINOTIFY: the track that played is over (it ended, or it was stopped), seen once a frame
 void Runtime::cdPoll() {
-	AudioCDManager *cd = _vm->_system->getAudioCDManager();
-
-	cd->update();
+	mciCdUpdate();
 
 	// the build of 1999 asks for the mode of the device instead (cdStatusPoll)
 	if (czechRules())
 		return;
 
-	if (_cdWasPlaying && !cd->isPlaying())
+	if (_cdWasPlaying && !mciCdIsPlaying())
 		cdNotify();
 
-	_cdWasPlaying = cd->isPlaying();
+	_cdWasPlaying = mciCdIsPlaying();
 }
 
 // app_updateFrame (439B90): the mode of the device is asked every 12th call, a stop notifies
 void Runtime::cdStatusPoll() {
-	if (!(_cdPollCounter % 12) && !_vm->_system->getAudioCDManager()->isPlaying())
+	if (!(_cdPollCounter % 12) && !mciCdIsPlaying())
 		cdNotify();
 
 	_cdPollCounter++;

@@ -25,6 +25,7 @@
 #include "common/tokenizer.h"
 #include "graphics/wincursor.h"
 
+#include "ngi/dsoundmix.h"
 #include "ngi/ngi.h"
 #include "ngi/sound.h"
 
@@ -596,12 +597,8 @@ void Runtime::setSoundVolume(Sound *sound, int volume, int pan) {
 	if (!sound->isPlaying())
 		return;
 
-	const double gain = pow(10.0, volume / 2000.0);
-	const double side = pow(10.0, -ABS(pan) / 2000.0);
-	const int balance = static_cast<int>(127.0 * (1.0 - side) + 0.5);
-
-	_vm->_mixer->setChannelVolume(*sound->getHandle(), CLIP(static_cast<int>(255.0 * gain + 0.5), 0, 255));
-	_vm->_mixer->setChannelBalance(*sound->getHandle(), pan < 0 ? -balance : balance);
+	_vm->_mixer->setChannelVolume(*sound->getHandle(), dsoundMixerVolume(volume));
+	_vm->_mixer->setChannelBalance(*sound->getHandle(), dsoundMixerBalance(pan));
 }
 
 // SoundList_releaseAll (401500)

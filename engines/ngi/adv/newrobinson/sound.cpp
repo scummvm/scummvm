@@ -25,6 +25,7 @@
 #include "common/system.h"
 #include "common/textconsole.h"
 
+#include "ngi/dsoundmix.h"
 #include "ngi/adv/newrobinson/sound.h"
 
 namespace NGI {
@@ -39,27 +40,6 @@ Sound::~Sound() {
 	stop();
 }
 
-// the volume of DirectSound is a gain in hundredths of a decibel, the mixer wants 0 .. 255
-static byte mixerVolume(int volume) {
-	if (volume <= -10000)
-		return 0;
-
-	if (volume >= 0)
-		return Audio::Mixer::kMaxChannelVolume;
-
-	return static_cast<byte>(Audio::Mixer::kMaxChannelVolume * pow(10.0, volume / 2000.0) + 0.5);
-}
-
-// the pan of DirectSound is the attenuation of one side in hundredths of a decibel
-static int8 mixerBalance(int pan) {
-	if (pan == 0)
-		return 0;
-
-	const int amount = static_cast<int>(127.0 * (1.0 - pow(10.0, -ABS(pan) / 2000.0)) + 0.5);
-
-	return pan < 0 ? -amount : amount;
-}
-
 // sound_setParams (4224A0)
 void Sound::setParams(int pan, int volume, int frequency) {
 	for (uint i = 0; i < _buffers.size(); i++) {
@@ -72,8 +52,8 @@ void Sound::setParams(int pan, int volume, int frequency) {
 		Audio::Mixer *mixer = g_system->getMixer();
 
 		if (mixer->isSoundHandleActive(buffer._handle)) {
-			mixer->setChannelVolume(buffer._handle, mixerVolume(volume));
-			mixer->setChannelBalance(buffer._handle, mixerBalance(pan));
+			mixer->setChannelVolume(buffer._handle, dsoundMixerVolume(volume));
+			mixer->setChannelBalance(buffer._handle, dsoundMixerBalance(pan));
 
 			if (frequency)
 				mixer->setChannelRate(buffer._handle, frequency);
@@ -116,7 +96,7 @@ bool Sound::play(int flags) {
 	if (flags & kLoop)
 		audio = Audio::makeLoopingAudioStream(wave, 0);
 
-	mixer->playStream(_type, &buffer->_handle, audio, -1, mixerVolume(buffer->_volume), mixerBalance(buffer->_pan));
+	mixer->playStream(_type, &buffer->_handle, audio, -1, dsoundMixerVolume(buffer->_volume), dsoundMixerBalance(buffer->_pan));
 
 	if (buffer->_frequency)
 		mixer->setChannelRate(buffer->_handle, buffer->_frequency);
