@@ -1137,6 +1137,9 @@ bool Scene::aniPixelAt(AniObject *ani, int x, int y, int &objectId) {
 int Scene::hitTest(int x, int y, int *copyId) {
 	int result = 0;
 	int objectId = 0;
+	int bestZ = 64000;
+	// 200010: a picture in front of the animation wins; before, the animation ends the search
+	const bool picturesOverAnis = g_ngi->_gameVersion == 200010;
 
 	if (copyId)
 		*copyId = 0;
@@ -1147,6 +1150,7 @@ int Scene::hitTest(int x, int y, int *copyId) {
 
 		if ((ani->_flags & 4) && aniPixelAt(ani, x, y, objectId)) {
 			result = ani->_id;
+			bestZ = ani->_z;
 
 			if (copyId)
 				*copyId = static_cast<uint16>(ani->_copyId);
@@ -1155,13 +1159,13 @@ int Scene::hitTest(int x, int y, int *copyId) {
 		}
 	}
 
-	if (result || _pictureObjects.empty())
+	if (_pictureObjects.empty() || (result && !picturesOverAnis))
 		return result;
 
 	for (uint i = _pictureObjects.size(); i > 1; i--) {
 		PictureObject *picture = _pictureObjects[i - 1];
 
-		if (hitPicture(picture, x, y)) {
+		if (hitPicture(picture, x, y) && picture->_z < bestZ) {
 			result = picture->_id;
 
 			const int id = objectIdAt(picture->_picture, x - static_cast<int>(picture->_x), y - static_cast<int>(picture->_y));
@@ -1169,12 +1173,19 @@ int Scene::hitTest(int x, int y, int *copyId) {
 			if (id)
 				result = id;
 
+			if (copyId)
+				*copyId = 0;
+
 			break;
 		}
 	}
 
-	if (!result)
-		result = objectIdAt(_pictureObjects[0]->_picture, x, y);
+	if (!result) {
+		const int id = objectIdAt(_pictureObjects[0]->_picture, x, y);
+
+		if (id)
+			return id;
+	}
 
 	return result;
 }
@@ -1184,7 +1195,10 @@ int Scene::clickHit(int x, int y) {
 	Core *game = activeCore();
 	int result = 0;
 	int objectId = 0;
+	int bestZ = 64000;
 	Message *message = nullptr;
+	// 200010: a picture in front of the animation wins, with its copy; before, it ends it
+	const bool picturesOverAnis = g_ngi->_gameVersion == 200010;
 
 	for (uint i = _renderableAnis.size(); i > 0; i--) {
 		AniObject *ani = _renderableAnis[i - 1];
@@ -1193,36 +1207,51 @@ int Scene::clickHit(int x, int y) {
 			continue;
 
 		result = ani->_id;
+		bestZ = ani->_z;
 		message = new Message(ani->_id, 2103, 0, 0, objectId & 0xFFFF, 1, 0, 0, 0);
 		message->_param = ani->_copyId;
 		break;
 	}
 
-	if (!result && !_pictureObjects.empty()) {
-		PictureObject *best = nullptr;
-
+	if (!_pictureObjects.empty() && (picturesOverAnis || !result)) {
 		for (uint i = _pictureObjects.size(); i > 1; i--) {
 			PictureObject *picture = _pictureObjects[i - 1];
 
-			if (!hitPicture(picture, x, y) || (best && best->_z <= picture->_z))
+			if (!hitPicture(picture, x, y) || (result && bestZ <= picture->_z))
 				continue;
 
 			result = picture->_id;
+			bestZ = picture->_z;
 
 			const int id = objectIdAt(picture->_picture, x - static_cast<int>(picture->_x), y - static_cast<int>(picture->_y));
 
 			if (id)
 				result = id;
 
-			best = picture;
+			if (!picturesOverAnis)
+				continue;
+
+			if (message)
+				message->_parentId = result;
+			else
+				message = new Message(result, 2103, 0, 0, result, 1, 0, 0, 0);
+
+			message->_param = picture->_copyId;
 		}
+
+		if (!picturesOverAnis && result)
+			message = new Message(result, 2103, 0, 0, result, 1, 0, 0, 0);
 
 		if (!result) {
-			result = objectIdAt(_pictureObjects[0]->_picture, x, y);
-		}
+			const int id = objectIdAt(_pictureObjects[0]->_picture, x, y);
 
-		if (result)
-			message = new Message(result, 2103, 0, 0, result, 1, 0, 0, 0);
+			if (id) {
+				result = id;
+
+				if (game)
+					game->post(new Message(id, 2103, 0, 0, id, 1, 0, 0, 0));
+			}
+		}
 	}
 
 	if (message) {

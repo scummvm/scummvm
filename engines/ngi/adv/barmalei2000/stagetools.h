@@ -170,6 +170,8 @@ const Fa *sceneFa(Game &game);
 
 /** Scene2917_setupScene (406E40): the queues and pictures of the scene 2917 by the inventory */
 void setupScene2917(Game &game);
+/** StatusBar_placeSceneItem (401C60): the picture of an item shows at x, y until the hero has it */
+void placeSceneItem(Game &game, int item, int z, int x, int y, int copy);
 /** Parrot_chooseSpeechSet (42F500): the lines of the part of the game the parrot says */
 void chooseSpeechSet(Game &game);
 /** Stage_placeAni2258 (456D40): the flower joins the scene by the animation 1164 */

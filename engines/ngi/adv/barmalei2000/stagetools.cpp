@@ -628,6 +628,34 @@ void setupScene2917(Game &game) {
 	picture->_z = 300;
 }
 
+// StatusBar_placeSceneItem (401C60)
+void placeSceneItem(Game &game, int item, int z, int x, int y, int copy) {
+	Inventory *inventory = game._statusBar->_inventory.get();
+	const int pictureId = inventory->itemPictureId(item, -1);
+	PictureObject *picture = game._scene->pictureById(pictureId, copy);
+
+	if (inventory->itemState(item)) {
+		if (picture)
+			picture->setPos(-1000, -1000);
+
+		return;
+	}
+
+	if (!picture) {
+		PictureObject *source = game.sceneById(kStatusScene)->pictureById(pictureId, 0);
+
+		// crash guard: the original copies the picture without a test
+		if (!source)
+			return;
+
+		picture = new PictureObject(source);
+		game._scene->addPicture(picture);
+	}
+
+	picture->_z = z;
+	picture->setPos(x, y);
+}
+
 // Music_startHouse (402D20)
 void startHouseMusic(Game &game) {
 	if (!game._sound.enabled())
