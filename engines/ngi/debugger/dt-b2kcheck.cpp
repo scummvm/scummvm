@@ -20,6 +20,8 @@
  */
 
 #include "ngi/debugger/dt-b2kcheck.h"
+#include "ngi/adv/barmalei2000/inventory.h"
+#include "ngi/adv/barmalei2000/statusbar.h"
 
 namespace NGI {
 namespace DT {
@@ -174,6 +176,43 @@ bool findHitInScene(Game &game, int id, int &px, int &py) {
 	g_ngi->_sceneRect.right = 799;
 
 	return false;
+}
+
+bool locateObject(Game &game, int id, int minX, int maxX, int &px, int &py) {
+	Common::Rect &view = g_ngi->_sceneRect;
+	const int width = Barmalei::backgroundWidth(game._scene);
+
+	for (int y = 0; y < 480; y += 3) {
+		for (int x = minX; x < maxX; x += 3) {
+			if (static_cast<uint16>(game._scene->hitTest(x, y + view.top, nullptr)) != id)
+				continue;
+
+			const int left = CLIP(x - 400, 0, width - view.width());
+
+			view.moveTo(Common::Point(left, view.top));
+			px = x - left;
+			py = y;
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void holdItemPicture(Game &game, int id) {
+	Barmalei2000::Inventory *inventory = game._statusBar->_inventory.get();
+	PictureObject *source = game.sceneById(965)->pictureById(id, 0);
+
+	if (!source)
+		source = game._scene->pictureById(id, 0);
+
+	inventory->dropHeld(false);
+
+	if (source) {
+		inventory->_held = new PictureObject(source);
+		game._scene->addPicture(inventory->_held);
+	}
 }
 
 void clickAt(Game &game, int x, int y) {

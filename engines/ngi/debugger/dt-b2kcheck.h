@@ -103,6 +103,10 @@ void calmHero(Barmalei2000::Game &game, int x, int y, int staticsId);
 bool findHit(Barmalei2000::Game &game, int id, int &px, int &py);
 /** The same, with the view moved along the scene until the object is hit */
 bool findHitInScene(Barmalei2000::Game &game, int id, int &px, int &py);
+/** The view moves to where the object is hit in the range of x; px, py: its place in the view */
+bool locateObject(Barmalei2000::Game &game, int id, int minX, int maxX, int &px, int &py);
+/** The boy holds the picture of the item (from the scene 965 or the running scene) */
+void holdItemPicture(Barmalei2000::Game &game, int id);
 /** A click of the left button at the point of the view, with the mouse move before it */
 void clickAt(Barmalei2000::Game &game, int x, int y);
 /** A scripted click of a play: at the tick, at the point of the view */
