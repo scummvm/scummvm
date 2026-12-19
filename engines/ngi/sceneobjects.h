@@ -279,9 +279,9 @@ private:
 /** CMotion8Cell: a CELL of the grid (20 bytes) */
 struct Motion8Cell {
 	/** +0, +4, +8: the cell before on the path and the direction of the step into this one */
-	int _field0 = -1;
-	int _field1 = -1;
-	int _field2 = -1;
+	int _fromX = -1;
+	int _fromY = -1;
+	int _dir = -1;
 	/** +12: the search has been here */
 	bool _flag = false;
 	int _pass = 2;

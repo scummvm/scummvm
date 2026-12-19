@@ -664,7 +664,7 @@ void XmlCheck::checkMotion8(Scene &scene) {
 		return;
 	const Motion8Grid &grid = *scene._motion8Controller->_grid;
 	check(grid._sizeX == 10.5f && grid._sizeY == 20.0f && grid._startX == 1.5f && grid._startY == 2.0f && grid._width == 40 && grid._hero == "ANI_BOY" && grid._scene == &scene, "GRID: sizeX sizeY startX startY width hero");
-	check(grid._cells.size() == 2 && grid._cells[0]._pass == 1 && grid._cells[1]._pass == 2 && grid._cells[0]._field0 == -1 && !grid._cells[0]._flag, "GRID: a CELL has the pass (default 2)");
+	check(grid._cells.size() == 2 && grid._cells[0]._pass == 1 && grid._cells[1]._pass == 2 && grid._cells[0]._fromX == -1 && !grid._cells[0]._flag, "GRID: a CELL has the pass (default 2)");
 	check(grid._moveItems.size() == 1 && grid._moveItems.contains(3), "GRID: MOVEITEMs by dir, the first of a dir stays, an unknown statics is skipped");
 	if (grid._moveItems.contains(3)) {
 		const Move8Item &item = grid._moveItems[3];
