@@ -43,7 +43,8 @@ void *forceLinkFunctions[] = {
 	(void *)fgetc,
 	(void *)frexpf,
 	(void *)getc,
-	(void *)hypot,
+	// Select the double version
+	(void *)(double (*)(double, double))hypot,
 	(void *)log2f,
 	(void *)mbstowcs,
 	// Select the double version

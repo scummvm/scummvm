@@ -47,7 +47,8 @@ void *forceLinkFunctions[] = {
 	(void *)(void *(*)(std::size_t, std::nothrow_t const&))operator new [],
 	(void *)expf,
 	(void *)frexpf,
-	(void *)hypot,
+	// Select the double version
+	(void *)(double (*)(double, double))hypot,
 	(void *)ldexpf,
 	(void *)logf,
 	(void *)log2f,
