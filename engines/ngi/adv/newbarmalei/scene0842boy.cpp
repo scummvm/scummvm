@@ -98,6 +98,34 @@ void setStaticsCursor(Game &game, uint16 staticsId) {
 	}
 }
 
+// the view is brought to the hero: the drift that followCursor takes up
+void startDrift(AniObject *hero) {
+	State &st = state();
+	const Common::Rect &view = g_ngi->_sceneRect;
+	const int x = hero->pivotX();
+	const bool flipped = (hero->_flags & 8) != 0;
+
+	st._drift = view.left - x + 400;
+
+	if (ABS(view.right - st._scrollMax) <= 200 && !flipped)
+		st._drift = st._scrollMax - x - 100;
+	else if (ABS(view.left - st._scrollMin) <= 200 && flipped)
+		st._drift = st._scrollMin - x + 100;
+}
+
+// the hero goes on with a movement of the steering: no queue, the drift, the movement again
+void restartMovement(AniObject *hero, int movementId) {
+	Ani::queueMessageQueue(hero, nullptr);
+	startDrift(hero);
+	Ani::startAnimEx(hero, movementId, 0);
+}
+
+// the same without the drift
+void restartWithoutDrift(AniObject *hero, int movementId) {
+	Ani::queueMessageQueue(hero, nullptr);
+	Ani::startAnimEx(hero, movementId, 0);
+}
+
 }
 
 // Scene0842_followCursor (453F20)
@@ -287,6 +315,204 @@ void followCursor(Game &game) {
 
 		st._drift += step;
 	}
+}
+
+// Scene0842_onBoyMovementEnd (455180)
+void onBoyMovementEnd(Game &game, Message *message) {
+	State &st = state();
+	AniObject *hero = game._hero;
+
+	if (st._waitStatics == static_cast<uint16>(hero->currStatics()->_id)) {
+		st._moveLock = 1;
+		st._hit = 0;
+		st._waitStatics = 0;
+	}
+
+	if (!st._moveLock)
+		return;
+
+	switch (message->_z) {
+	case 3:
+	case 16:
+		startDrift(hero);
+		break;
+
+	case 21:
+		st._steering = 0;
+		game.setCursor(kCursorLeft);
+		st._hit = 0;
+		restartMovement(hero, 3);
+		break;
+
+	case 475:
+		restartMovement(hero, 16);
+		break;
+
+	case 546:
+		restartMovement(hero, 3);
+		break;
+
+	case 693:
+	case 799:
+		Ani::moveToStaticOrIdle(hero, 945);
+		st._moveLock = 0;
+		st._waitStatics = 945;
+		break;
+
+	case 845:
+		Ani::startAnim(hero, 847, 0);
+		break;
+
+	case 847:
+		Ani::startAnim(hero, 848, 0);
+		break;
+
+	case 848:
+	case 853:
+	case 856:
+	case 858:
+		restartMovement(hero, 16);
+		break;
+
+	case 849:
+		st._steering = 0;
+		game.setCursor(kCursorRight);
+		st._hit = 0;
+		restartMovement(hero, 16);
+		break;
+
+	case 851:
+		restartWithoutDrift(hero, 859);
+		break;
+
+	case 854:
+		restartWithoutDrift(hero, 861);
+		break;
+
+	case 857:
+	case 869:
+	case 871:
+	case 873:
+		restartMovement(hero, 3);
+		break;
+
+	case 867:
+		Ani::startAnim(hero, 868, 0);
+		break;
+
+	case 868:
+		Ani::startAnim(hero, 869, 0);
+		break;
+
+	case 870:
+		restartWithoutDrift(hero, 860);
+		break;
+
+	case 872:
+		restartWithoutDrift(hero, 862);
+		break;
+
+	case 950:
+		Ani::queueMessageQueue(hero, nullptr);
+		Ani::startAnimEx(hero, 944, 0);
+		Ani::setStepMove(hero, 0, 0, 0, 8);
+		break;
+
+	case 2040:
+	case 2046:
+	case 2052:
+	case 2053:
+		catchBottle(game, static_cast<uint16>(message->_z));
+		break;
+
+	case 2042:
+	case 2044:
+	case 2047:
+	case 2049:
+		restartMovement(hero, 16);
+		break;
+
+	case 2043:
+	case 2045:
+	case 2050:
+	case 2051:
+		restartMovement(hero, 3);
+		break;
+
+	default:
+		break;
+	}
+}
+
+// Scene0842_catchBottle (455810)
+void catchBottle(Game &game, int movementId) {
+	AniObject *hero = game._hero;
+	AniObject *bottle = game._scene->aniById(1994, 0);
+	int bottleX = -10000;
+	int bottleY = -10000;
+
+	if (bottle) {
+		bottleX = bottle->pivotX();
+		bottleY = bottle->pivotY();
+	}
+
+	int x = hero->pivotX();
+	int y = hero->pivotY();
+	const uint16 id = static_cast<uint16>(movementId);
+	uint16 caught = id;
+	uint16 missed = id;
+
+	switch (id) {
+	case 2040:
+		x += 118;
+		y += 37;
+		caught = 2042;
+		missed = 2044;
+		break;
+
+	case 2046:
+		x += 83;
+		y += 97;
+		caught = 2049;
+		missed = 2047;
+		break;
+
+	case 2052:
+		x -= 118;
+		y += 37;
+		caught = 2043;
+		missed = 2045;
+		break;
+
+	case 2053:
+		x -= 83;
+		y += 97;
+		caught = 2050;
+		missed = 2051;
+		break;
+
+	default:
+		break;
+	}
+
+	const int reach = kBottleReach[game._difficulty];
+
+	if (ABS(x - bottleX) > reach || ABS(y - bottleY) > reach || !bottle || !(bottle->_flags & 4)) {
+		Ani::startAnim(hero, missed, 0);
+		return;
+	}
+
+	Ani::startAnim(hero, caught, 0);
+	Ani::hide(bottle);
+
+	if (game._progressState._extraRun)
+		game._progressState._bottleCaught = 1;
+	else
+		game._progressState._levelState[levelIndex(game)] = 1;
+
+	const int markX = 400 * bottleX / game._scene->_pictureObjects[0]->getFullSize().x + 400;
+
+	game.sceneById(965)->pictureById(2718, 0)->setPos(markX, 30);
 }
 
 } // End of namespace Sea
