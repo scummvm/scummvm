@@ -695,6 +695,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-nbcore.o \
 	debugger/dt-selftest-nbscenes2.o \
 	debugger/dt-selftest-nbscenes3.o \
+	debugger/dt-selftest-nbscenes4.o \
 	debugger/dt-selftest-nbscenes5.o \
 	debugger/dt-selftest-nbscenes6.o \
 	debugger/dt-selftest-nbshell.o \
