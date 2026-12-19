@@ -22,6 +22,7 @@
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/scene0842.h"
+#include "ngi/adv/newbarmalei/scene0702.h"
 #include "ngi/adv/newbarmalei/scenetools.h"
 #include "ngi/adv/newbarmalei/sound.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
@@ -301,9 +302,730 @@ bool checkSeaBounds(Game &game) {
 	return s._levelOver;
 }
 
+namespace {
+
+// The step of the messages 1008 and 2001: the map picture moves, or the level goes on
+void stepLevel(Game &game, bool fish) {
+	State &s = state();
+
+	if (s._levelOver) {
+		PictureObject *map = game._scene->pictureById(774, 0);
+
+		// crash guard: the original moves the picture without a test
+		if (map)
+			map->setPos(map->pivotX() - 1, map->pivotY());
+
+		return;
+	}
+
+	if (fish)
+		updateFish(game);
+
+	updateMines(game);
+	scrollLayers(game, 1);
+	applyScrollToHero(game);
+
+	StatusBar *bar = game._statusBar.get();
+
+	int timeLeft = 0;
+
+	if (bar->_icons[0])
+		timeLeft = bar->_timers[0] + static_cast<uint16>(bar->_icons[0]->_copyId) * bar->_ticks;
+
+	if (timeLeft)
+		bar->tick(0);
+}
+
+// The fish at the end of a movement (the end of Scene0842_handleMessageStage15, 1012)
+void fishMovementEnd(Game &game, Message *message, AniObject *fish) {
+	const int id = message->_parentId;
+
+	// crash guard: the original reads the fish without a test
+	if (!fish)
+		return;
+
+	const int fishX = fish->pivotX();
+	const int fishY = fish->pivotY();
+	const int heroX = game._hero->pivotX();
+	const int heroY = game._hero->pivotY();
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	if (fishX < view.left - 100 || fishX > view.right + 100) {
+		Ani::queueMessageQueue(fish, nullptr);
+		Ani::hide(fish);
+
+		if (id == 2083 || id == 2084)
+			state()._largeFish = 1;
+
+		return;
+	}
+
+	if (id == 2083 || id == 2084 || ABS(heroY - fishY) >= 80)
+		return;
+
+	Scene *scene = game._scene;
+	MessageQueue *queue = nullptr;
+	const int movement = message->_z;
+
+	if (movement == 903 || movement == 3) {
+		if (fishX > heroX && fishX < heroX + 300) {
+			int queueId = 913 - (randomNumber() % 2 != 0);
+
+			if (id == 906)
+				queueId = 913;
+
+			queue = new MessageQueue(scene->queueById(queueId), 0, 1);
+
+			if (id == 906)
+				queue->addCommand(0, new Command(0, 19, 17196, 0, 0, 0, 1, 0, 0, 0));
+
+			state()._fishState[5 * fishTypeIndex(id) + message->_param] = 1;
+		}
+	} else if (movement == 902 || movement == 16) {
+		if (fishX < heroX && fishX > heroX - 300) {
+			int queueId = (id == 909 || randomNumber() % 2) ? 910 : 911;
+
+			if (id == 906)
+				queueId = 911;
+
+			queue = new MessageQueue(scene->queueById(queueId), 0, 1);
+
+			if (id == 906)
+				queue->addCommand(0, new Command(0, 19, 812, 0, 0, 0, 1, 0, 0, 0));
+
+			state()._fishState[5 * fishTypeIndex(id) + message->_param] = 1;
+		}
+	}
+
+	if (queue) {
+		Ani::setQueueObject(queue, id, message->_param);
+		Ani::queueMessageQueue(fish, queue);
+	}
+}
+
+// The bottle at the end of a movement (1012, ANI 1994)
+void bottleMovementEnd(Game &game, Message *message, AniObject *bottle) {
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	if (!(bottle->_flags & 4))
+		return;
+
+	if (message->_z == 3) {
+		if (bottle->pivotX() <= view.right + 100) {
+			Ani::startAnim(bottle, 3, 0);
+		} else {
+			const int x = bottle->pivotX();
+			const int y = randomNumber() % 250 + 250;
+
+			Ani::setStaticsAt(bottle, x, y, 16, 0);
+			Ani::startAnim(bottle, 16, 0);
+		}
+	} else if (message->_z == 16) {
+		if (bottle->pivotX() >= view.left - 100) {
+			Ani::startAnim(bottle, 16, 0);
+		} else {
+			const int x = bottle->pivotX();
+			const int y = randomNumber() % 250 + 250;
+
+			Ani::setStaticsAt(bottle, x, y, 3, 0);
+			Ani::startAnim(bottle, 3, 0);
+		}
+	}
+}
+
+// The crab at the end of a movement (1012, ANI 923)
+void crabMovementEnd(Game &game, Message *message, AniObject *crab) {
+	State &s = state();
+	const int movement = message->_z;
+	AniObject *hero = game._hero;
+
+	if (s._crabMode != 1) {
+		if (s._crabMode != 4)
+			return;
+
+		if (movement > 866) {
+			switch (movement) {
+			case 925:
+				Ani::queueMessageQueue(crab, nullptr);
+
+				if (crab->pivotX() >= hero->pivotX() - 100)
+					Ani::startAnim(crab, 927, 0);
+				else
+					Ani::startAnim(crab, 925, 0);
+
+				break;
+			case 926:
+				Ani::startAnim(crab, 1, 0);
+				break;
+			case 927:
+				Ani::startAnim(crab, 928, 0);
+				break;
+			case 928:
+				s._crabDelay = randomNumber() % 24 + 36;
+				break;
+			default:
+				break;
+			}
+		} else if (movement == 866) {
+			Ani::queueMessageQueue(crab, nullptr);
+
+			if (crab->pivotX() <= hero->pivotX() + 100)
+				Ani::startAnim(crab, 926, 0);
+			else
+				Ani::startAnim(crab, 866, 0);
+		} else if (movement == 1) {
+			s._crabDelay = randomNumber() % 24 + 36;
+		}
+
+		return;
+	}
+
+	if (movement == 1) {
+		s._crabReady = 1;
+	} else if (movement != 259) {
+		if (movement == 928)
+			s._crabReady = 1;
+
+		return;
+	}
+
+	if (s._crabReady)
+		Ani::queueMessageQueue(crab, copyQueue(game._scene, 929, 0));
+}
+
+// The fish of the timer at the start of a swim (2102 of ANI 900)
+void startFish(Game &game, AniObject *timerFish) {
+	State &s = state();
+	Scene *scene = game._scene;
+	const Common::Rect &view = g_ngi->_sceneRect;
+	const uint16 type = pickFishType(game);
+
+	if (!type)
+		return;
+
+	bool flipped;
+
+	if (type == 2083 || type == 2084)
+		flipped = randomNumber() % 2;
+	else
+		flipped = game._hero->_flags & 8;
+
+	MessageQueue *queue;
+	uint16 queueId;
+
+	if (flipped) {
+		queueId = (type == 909 || randomNumber() % 2) ? 901 : 921;
+		queue = new MessageQueue(scene->queueById(queueId), 0, 1);
+		queue->getCommandByIndex(0)->_x = view.left - 120;
+
+		if ((type != 2084 && type != 906) || queueId == 921) {
+			Command *first = new Command(0, 1, 131, 0, 0, 0, 1, 0, 0, 0);
+
+			queue->addCommand(randomNumber() % 4 + 5, first);
+
+			if (type == 909 || randomNumber() % 3) {
+				Command *second = new Command(0, 1, 131, 0, 0, 0, 1, 0, 0, 0);
+
+				queue->addCommand(4, second);
+			}
+		}
+	} else {
+		queueId = (type == 909 || randomNumber() % 2) ? 905 : 922;
+		queue = new MessageQueue(scene->queueById(queueId), 0, 1);
+		queue->getCommandByIndex(0)->_x = view.right + 120;
+
+		if ((type != 2084 && type != 906) || queueId == 922) {
+			Command *first = new Command(0, 1, 904, 0, 0, 0, 1, 0, 0, 0);
+
+			queue->addCommand(randomNumber() % 4 + 5, first);
+
+			if (type == 909 || randomNumber() % 3) {
+				Command *second = new Command(0, 1, 904, 0, 0, 0, 1, 0, 0, 0);
+
+				queue->addCommand(4, second);
+			}
+		}
+	}
+
+	queue->getCommandByIndex(0)->_y = randomNumber() % 430 + 100;
+
+	if (type == 900 || type == 916) {
+		queue->getCommandByIndex(0)->_z = 120;
+
+		for (int i = 1; i < 5; i++) {
+			MessageQueue *copy = new MessageQueue(queue, 0, 1);
+			const int moveY = randomNumber() % 40;
+			const int moveX = randomNumber() % 70;
+			Command *start = copy->getCommandByIndex(0);
+
+			start->_x += moveX;
+			start->_y += moveY;
+			copy->addCommand(0, new Command(0, 2, 2 * i, 0, 0, 0, 1, 0, 0, 0));
+			Ani::setQueueObject(copy, type, i);
+			copy->next();
+			s._fishState[5 * fishTypeIndex(type) + i] = 0;
+			s._fishSpeed[5 * fishTypeIndex(type) + i] = 4;
+		}
+	} else {
+		queue->getCommandByIndex(0)->_z = 90;
+	}
+
+	Ani::setQueueObject(queue, type, 0);
+	Ani::queueMessageQueue(timerFish, queue);
+	s._fishState[5 * fishTypeIndex(type)] = 0;
+	s._fishSpeed[5 * fishTypeIndex(type)] = 4;
+}
+
+// The marker picture of the status bar after the boy has moved
+void boyMovementEnd(Game &game, Message *message) {
+	onBoyMovementEnd(game, message);
+
+	if (message->_z == 857)
+		game._statusBar->setMarkerPicture(2127);
+	else if (message->_z == 858)
+		game._statusBar->setMarkerPicture(2096);
+}
+
+} // End of anonymous namespace
+
+// Scene0842_handleMessageStage15 (44DDE0)
+void handleMessageStage15(Game &game, Message *message) {
+	State &s = state();
+	Scene *scene = game._scene;
+
+	Game::globalHandler(game, message);
+
+	switch (message->_cmd) {
+	case 130:
+		if (message->_z == 2) {
+			setSteering(true);
+			game.resumeSound2709();
+		}
+
+		break;
+	case 284:
+		if (message->_parentId == 843)
+			Ani::hide(scene->aniById(1994, 0));
+
+		break;
+	case 1001:
+		onClick(game);
+		break;
+	case 1008:
+		if (!s._levelOver && !checkSeaBounds(game)) {
+			AniObject *rider = s._riding ? scene->aniById(14, 0) : game._hero;
+
+			updateScroll(game, rider->_flags & 8);
+			followCursor(game);
+			updateCrab(game);
+			checkMineHits(game, 938);
+			updateShark(game);
+			game._statusBar->setMarker(360 * game._hero->pivotX() / s._scrollMax + 400, 0);
+		}
+
+		stepLevel(game, true);
+		break;
+	case 2001:
+		stepLevel(game, true);
+		break;
+	case 1011:
+		if (message->_parentId == 843) {
+			int movement = message->_z;
+			AniObject *crab = scene->aniById(923, 0);
+			const int distance = ABS(game._hero->pivotX() - crab->pivotX());
+
+			if (movement == 0x7F8 || movement == 0x804) {
+				if ((crab->_flags & 4) && (s._crabMode == 2 || (s._crabMode == 3 && distance <= 200)))
+					crabStartAttack(game, crab);
+			} else if (movement == 0x7FE || movement == 0x805) {
+				if ((crab->_flags & 4) && s._crabMode == 3 && distance < 200)
+					crabStartAttack(game, crab);
+			}
+		}
+
+		break;
+	case 1012: {
+		const int id = message->_parentId;
+		AniObject *ani = scene->aniById(id, message->_param);
+
+		if (id <= 0x34B) {
+			if (id == 843) {
+				if (!s._levelOver)
+					boyMovementEnd(game, message);
+			} else if (id == 14) {
+				onSharkMovementEnd(game, message);
+			}
+		} else if (id <= 0x38A) {
+			if (id == 906 || id == 900)
+				fishMovementEnd(game, message, ani);
+		} else if (id <= 0x395) {
+			if (id >= 0x394 || id == 909)
+				fishMovementEnd(game, message, ani);
+		} else if (id > 0x7CA) {
+			if (id >= 0x823 && id <= 0x824)
+				fishMovementEnd(game, message, ani);
+		} else if (id == 1994) {
+			bottleMovementEnd(game, message, ani);
+		} else if (id == 923) {
+			crabMovementEnd(game, message, ani);
+		}
+
+		break;
+	}
+	case 2004:
+		if (message->_z == 10)
+			returnFromMap(game, kReturnIcons[game._difficulty], 842);
+
+		break;
+	case 2102: {
+		AniObject *ani = scene->aniById(message->_parentId, message->_param);
+
+		if (message->_parentId == 900 && !s._levelOver)
+			startFish(game, ani);
+
+		break;
+	}
+	case 2103:
+		if (message->_parentId == 151)
+			game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0));
+
+		break;
+	default:
+		break;
+	}
+}
+
+// Scene0842_handleMessageStage4 (456D10)
+void handleMessageStage4(Game &game, Message *message) {
+	State &s = state();
+	Scene *scene = game._scene;
+	Progress &progress = game._progressState;
+
+	Game::globalHandler(game, message);
+
+	switch (message->_cmd) {
+	case 130:
+		if (message->_z == 2) {
+			game.resumeSound2709();
+			setSteering(true);
+		}
+
+		break;
+	case 1001:
+		scene->clickHit(g_ngi->_sceneRect.left + message->_x, g_ngi->_sceneRect.top + message->_y);
+		break;
+	case 2001:
+		stepLevel(game, false);
+		break;
+	case 2004:
+		if (message->_z != 10)
+			break;
+
+		if (s._stage4Flag) {
+			s._stage4Flag = 0;
+		} else if (s._sharkFirst && s._stage4Queue && !(randomNumber() % 3)) {
+			copyQueue(scene, s._stage4Queue, 0)->next();
+			s._sharkFirst = 0;
+			s._stage4Queue = (s._stage4Queue == 2208) + 2208;
+		} else {
+			returnFromMap(game, kReturnIconsStage4[game._difficulty], 842);
+			s._sharkFirst = 1;
+		}
+
+		break;
+	case 2103:
+		if (message->_parentId == 151)
+			game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0));
+
+		break;
+	case 1008: {
+		if (s._levelOver) {
+			stepLevel(game, false);
+			break;
+		}
+
+		AniObject *hero = game._hero;
+		bool over = false;
+
+		if (!s._riding) {
+			const int x = hero->pivotX();
+			const int y = hero->pivotY();
+			Movement *current = hero->currMovement();
+
+			if ((x >= s._scrollMin + 150 || y >= -70) && x >= s._scrollMin - 50) {
+				if (((x <= s._scrollMax - 150 || y >= -70) && x <= s._scrollMax + 50) || !current || current->_id == 21) {
+					if (y < -70) {
+						AniObject *rider = scene->aniById(14, 0);
+						uint16 queueId = 0;
+
+						if (!(rider->_flags & 4) || rider->pivotX() < g_ngi->_sceneRect.left - 100 || rider->pivotX() > g_ngi->_sceneRect.right + 100) {
+							const int value = randomNumber();
+
+							s._stage4Flag = 1;
+							queueId = 2141 - (value & 1);
+						}
+
+						leaveToMap(game, 0);
+						s._stage4Active = 0;
+
+						if (queueId)
+							copyQueue(game._scene, queueId, 0)->next();
+					}
+				} else {
+					progress._exitSide = 1;
+					game.sceneEnd();
+				}
+
+				over = s._levelOver;
+			} else {
+				progress._exitSide = 0;
+				game.showCursor(false);
+				game._status = nullptr;
+				game.drawStatusBar(true);
+
+				if (game._sound.list(scene->_sceneId)) {
+					game.sceneById(429);
+					game._sound._lists.push_back(game._sound.list(429));
+				}
+
+				game.stopSound2709();
+
+				if (!game.playMovie("obr4", false, true, true)) {
+					game._status = game.sceneById(965);
+					game.sceneEnd();
+				}
+
+				over = true;
+			}
+		}
+
+		if (!over) {
+			updateSharkStage4(game);
+
+			AniObject *rider = s._riding ? scene->aniById(14, 0) : hero;
+
+			updateScroll(game, rider->_flags & 8);
+			followCursor(game);
+
+			if (!s._riding)
+				checkMineHits(game, 938);
+
+			const int marker = 350 * (hero->pivotX() - s._scrollMin) / (s._scrollMax - s._scrollMin) + 400;
+
+			game._statusBar->setMarker(marker, 0);
+		}
+
+		stepLevel(game, false);
+		break;
+	}
+	case 1012:
+		if (message->_parentId == 14) {
+			onSharkMovementEnd(game, message);
+		} else if (message->_parentId == 843) {
+			boyMovementEnd(game, message);
+		}
+
+		break;
+	default:
+		break;
+	}
+}
+
+// Scene0842_initStage15 (452560)
+void initStage15(Game &game) {
+	State &s = state();
+	Progress &progress = game._progressState;
+	const int level = levelIndex(game);
+
+	game._hero = game._scene->aniById(843, 0);
+	game._hero->setPos(0, 0);
+	game._hero->setPos(10, 10);
+	game._handler = handleMessageStage15;
+	game._status = game.sceneById(965);
+
+	Scene *sea = game._scene;
+
+	game._scene = game.sceneById(702);
+	game._scene->reset();
+	g_ngi->_sceneRect.translate(0, 240);
+	copyQueue(game._scene, 1977, 0)->next();
+	updateMapPictures(game, 0);
+
+	PictureObject *map = game._scene->pictureById(774, 0);
+
+	setObjectFlags(map, true, false);
+	setObjectFlags2(map, true, false);
+	game._scene = sea;
+
+	PictureObject *picture = sea->pictureById(randomNumber() % 3 + 918, 0);
+
+	picture->setPos(-35, 130);
+
+	for (int i = 0; i < 3; i++)
+		sea->pictureById(i + 24, 0)->setPos(-1000, 0);
+
+	picture = sea->pictureById(randomNumber() % 3 + 24, 0);
+	picture->setPos(3000, 130);
+	s._scrollMin = 0;
+	s._scrollMax = picture->getFullSize().x + 2961;
+	game._startQueue = copyQueue(sea, 874, 0);
+
+	AniObject *bottle = sea->aniById(1994, 0);
+	MessageQueue *start = game._startQueue;
+
+	if ((((!progress._extraRun && progress._levelState[level] == 2) || level == Progress::kLevels - 2) && progress._levelQueue[level]) || (progress._extraRun && !progress._levelQueue[level])) {
+		const int half = (s._scrollMax - s._scrollMin) / 2;
+		const int x = half + randomNumber() % (half - 500);
+		const int y = randomNumber() % 250 + 250;
+
+		Ani::setStaticsAt(bottle, x, y, 16, 0);
+		bottle->_z = 123;
+		Ani::startAnim(bottle, 16, 0);
+		start->getCommandByIndex(2)->_x = bottle->pivotX();
+	} else if (((progress._extraRun && progress._riddleResult) || (!progress._extraRun && !progress._levelState[level])) && progress._levelQueue[level]) {
+		const int half = (s._scrollMax - s._scrollMin) / 2;
+		const int x = half + randomNumber() % (half - 500);
+
+		Ani::setStaticsAt(bottle, x, 540, 866, 0);
+		bottle->_z = 123;
+		start->getCommandByIndex(2)->_x = bottle->pivotX();
+	} else {
+		Ani::hide(bottle);
+		start->getCommandByIndex(2)->_x = randomNumber() % (s._scrollMax - 1000) + 500;
+	}
+
+	if (progress._riddleResult) {
+		game._statusBar->setup(2080, kReturnIcons[game._difficulty], 50, 2097, 2161, 2096, 0, 0, 0);
+		start->getCommandByIndex(1)->_x = s._scrollMin;
+		start->getCommandByIndex(1)->_y = 0;
+		start->getCommandByIndex(3)->_messageNum = 849;
+		start->getCommandByIndex(3)->_x = s._scrollMin + 50;
+		start->getCommandByIndex(3)->_y = 20;
+		start->getCommandByIndex(4)->_messageNum = 849;
+	} else {
+		start->getCommandByIndex(1)->_x = s._scrollMax - 800;
+		start->getCommandByIndex(1)->_y = 0;
+		start->getCommandByIndex(3)->_messageNum = 21;
+		start->getCommandByIndex(3)->_x = s._scrollMax - 50;
+		start->getCommandByIndex(3)->_y = 20;
+		start->getCommandByIndex(4)->_messageNum = 21;
+		game._statusBar->setup(2080, kReturnIcons[game._difficulty], 50, 2097, 2161, 2127, 0, 0, 0);
+	}
+
+	setObjectFlags(sea->_pictureObjects[0], true, false);
+	(new MessageQueue(start, 0, 0))->next();
+
+	for (int i = 0; i < 2; i++)
+		sea->update(1);
+
+	setupLayers(game, 1, 1);
+
+	for (int i = 1; i < 5; i++) {
+		if (!sea->aniById(900, i))
+			sea->enterAni(new AniObject(sea->aniById(900, 0)), true);
+
+		if (!sea->aniById(916, i))
+			sea->enterAni(new AniObject(sea->aniById(916, 0)), true);
+	}
+
+	s._fishTimer = game.addTimedCommand(new Message(900, 2102, 0, 0, 0, 1, 0, 0, 0), 40, 1008, false, 0);
+	s._fishTimer->startAt(-1);
+
+	game._hero->getMovement(2042)->_link = 0;
+	game._hero->getMovement(2043)->_link = 0;
+	game._hero->getMovement(2049)->_link = 0;
+	game._hero->getMovement(2050)->_link = 0;
+	progress._exitSide = 1;
+	progress._creatureCaught = 0;
+	s._sharkActive = 0;
+	s._crabMode = kCrabMode[level];
+
+	if (s._crabMode) {
+		if (s._crabMode == 1)
+			copyQueue(sea, 929, 0)->next();
+	} else {
+		AniObject *crab = sea->aniById(923, 0);
+
+		Ani::queueMessageQueue(crab, nullptr);
+		Ani::hide(crab);
+	}
+
+	s._crabDelay = 0;
+	s._largeFish = 1;
+
+	SoundList *list = game._sound.list(sea->_sceneId);
+
+	if (list)
+		game._sound._music = list->byId(2111);
+}
+
+// Scene0842_initStage4 (457E90)
+void initStage4(Game &game) {
+	State &s = state();
+	Progress &progress = game._progressState;
+
+	game._hero = game._scene->aniById(843, 0);
+	game._handler = handleMessageStage4;
+
+	Scene *sea = game._scene;
+
+	game._scene = game.sceneById(702);
+	game._scene->reset();
+	g_ngi->_sceneRect.translate(0, 240);
+	copyQueue(game._scene, 1977, 0)->next();
+	updateMapPictures(game, 0);
+
+	PictureObject *map = game._scene->pictureById(774, 0);
+
+	setObjectFlags(map, true, false);
+	setObjectFlags2(map, true, false);
+	game._scene = sea;
+	game._startQueue = copyQueue(sea, 15, 0);
+	(new MessageQueue(game._startQueue, 0, 0))->next();
+
+	for (int i = 0; i < 2; i++)
+		sea->update(1);
+
+	progress._levelDone = 2;
+	setupLayers(game, 1, 1);
+
+	for (int i = 918; i <= 920; i++)
+		sea->pictureById(i, 0)->setPos(1000, 130);
+
+	for (int i = 24; i <= 26; i++)
+		sea->pictureById(i, 0)->setPos(1000, 130);
+
+	PictureObject *picture = sea->pictureById(randomNumber() % 3 + 24, 0);
+
+	picture->setPos(802 - picture->getFullSize().x, 130);
+	s._scrollMax = 800;
+	s._scrollMin = -4000;
+	s._firstRunLimit = -1600;
+	sea->pictureById(randomNumber() % 3 + 918, 0)->setPos(s._scrollMin - 20, 130);
+	g_ngi->_scrollSpeed = 4;
+	game._status = game.sceneById(965);
+	game._statusBar->setup(2080, kReturnIconsStage4[game._difficulty], 50, 2097, 2117, 2127, 0, 0, 0);
+	s._stage4Flag = 0;
+	progress._exitSide = 0;
+	progress._creatureCaught = 0;
+	s._mineBudget = kMineBudgetStage4[game._difficulty];
+	s._sharkFirst = 1;
+
+	if (game._sound.list(sea->_sceneId)) {
+		game.sceneById(106);
+
+		SoundList *list = game._sound.list(106);
+
+		if (list)
+			game._sound._music = list->byId(1492);
+	}
+}
+
 } // End of namespace Sea
 
 void registerScene0842(Game &game) {
+	game.registerStage(4, Sea::initStage4);
+	game.registerStage(15, Sea::initStage15);
 }
 
 } // End of namespace Newbarmalei
