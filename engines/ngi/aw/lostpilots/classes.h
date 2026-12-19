@@ -631,7 +631,7 @@ class CVisibleObject : public CGameObject {
 	LP_RUNTIME_CLASS()
 public:
 	int _idVis;             // m_nIdVis (+272)
-	int _field276;          // 1
+	int _shown;             // 1
 
 	CVisibleObject();                                   // VisibleObject_ctorDefault (4520F0)
 	CVisibleObject(const CVisibleObject &src);          // VisibleObject_ctorCopy (452140)

@@ -94,7 +94,7 @@ void describeObject(SceneElement &element, CGameObject *object) {
 		object->_region._data._right, object->_region._data._bottom);
 
 	if (CVisibleObject *visible = dynamic_cast<CVisibleObject *>(object))
-		element.detail("picture id %d, shown %d", visible->_idVis, visible->_field276);
+		element.detail("picture id %d, shown %d", visible->_idVis, visible->_shown);
 
 	if (CAwPicture *picture = dynamic_cast<CAwPicture *>(object)) {
 		// the region of a picture may be empty: the place is then that of its tiles or texture
@@ -309,7 +309,7 @@ void drawPicture(Graphics::ManagedSurface &target, CAwPicture *picture) {
 		return;
 	}
 
-	if (!picture->_texture || !picture->_field276)
+	if (!picture->_texture || !picture->_shown)
 		return;
 
 	const Bitmap *bitmap = picture->_texture->getPixelData();

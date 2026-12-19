@@ -360,14 +360,14 @@ inline int VisibleObject_getIdVis(const CVisibleObject *obj) { // 452380
 }
 
 inline int VisibleObject_getVisible(const CVisibleObject *obj) { // +276
-	return obj->_field276;
+	return obj->_shown;
 }
 
 inline void VisibleObject_setVisibleFlag(CGameObject *obj, int visible) { // +276
 	CVisibleObject *visibleObject = dynamic_cast<CVisibleObject *>(obj);
 
 	if (visibleObject)
-		visibleObject->_field276 = visible;
+		visibleObject->_shown = visible;
 }
 
 inline void StaticGameObject_setName(CStaticGameObject *obj, const Common::String &name) { // 451130

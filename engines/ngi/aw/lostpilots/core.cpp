@@ -647,11 +647,11 @@ int CGameObject::restartSound() {
 // ---- CVisibleObject ----
 
 // VisibleObject_ctorDefault (4520F0)
-CVisibleObject::CVisibleObject() : _idVis(0), _field276(1) {
+CVisibleObject::CVisibleObject() : _idVis(0), _shown(1) {
 }
 
 // VisibleObject_ctorCopy (452140)
-CVisibleObject::CVisibleObject(const CVisibleObject &src) : CGameObject(src), _idVis(src._idVis), _field276(src._field276) {
+CVisibleObject::CVisibleObject(const CVisibleObject &src) : CGameObject(src), _idVis(src._idVis), _shown(src._shown) {
 }
 
 // CVisibleObject_getRect (402060)
