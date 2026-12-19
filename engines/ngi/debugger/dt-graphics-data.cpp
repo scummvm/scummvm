@@ -946,7 +946,7 @@ static void addTexture(GfxSceneInfo &info, const Common::String &group, const Co
 	entry.sceneId = sceneId;
 	entry.textureX = texture->_x;
 	entry.textureY = texture->_y;
-	entry.textureZ = texture->getField44();
+	entry.textureZ = texture->getZ();
 	entry.alpha = texture->getAlpha();
 	entry.info = text;
 

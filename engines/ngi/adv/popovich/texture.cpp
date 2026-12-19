@@ -58,7 +58,7 @@ void MemoryObject::setFlag1(bool on) {
 Texture::Texture(const Common::Path &name, bool archive) : MemoryObject(name),
 	_x(0),
 	_y(0),
-	_field_44(0),
+	_z(0),
 	_hasMirroredBitmap(0),
 	_alpha(-1),
 	_width(0),
@@ -71,7 +71,7 @@ Texture::Texture(const Common::Path &name, bool archive) : MemoryObject(name),
 Texture::Texture(Bitmap *bitmap) :
 	_x(0),
 	_y(0),
-	_field_44(0),
+	_z(0),
 	_hasMirroredBitmap(0),
 	_alpha(-1),
 	_width(bitmap->_width),
@@ -177,7 +177,7 @@ PictureObject::PictureObject(const Common::Path &name, bool archive) {
 	_picture = new Texture(name, archive);
 	_x = _picture->_x;
 	_y = _picture->_y;
-	_z = _picture->getField44();
+	_z = _picture->getZ();
 	_ox2 = _x;
 	_oy2 = _y;
 }

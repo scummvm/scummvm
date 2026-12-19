@@ -1061,7 +1061,7 @@ bool VisibleObject::setPicAniInfo(const PicAniInfo &picAniInfo) {
 Texture::Texture() :
 	_x(0),
 	_y(0),
-	_field_44(0),
+	_z(0),
 	_hasMirroredBitmap(0),
 	_alpha(-1),
 	_width(0),
@@ -1443,7 +1443,7 @@ bool Texture::load(MfcArchive &file) {
 
 	_x = file.readSint32LE();
 	_y = file.readSint32LE();
-	_field_44 = file.readUint16LE();
+	_z = file.readUint16LE();
 
 	assert(g_ngi->_gameProjectVersion >= 2);
 
@@ -1477,7 +1477,7 @@ bool Texture::load(MfcArchive &file) {
 	getData();
 
 	debugC(5, kDebugLoading, "Texture::load: loaded memobject=\"%s\" x=%d y=%d f44=%d width=%d height=%d alpha=%d memobject2=\"%s\"", _memfilename.toString().c_str(),
-				_x, _y, _field_44, _width, _height, _alpha, _memoryObject2->_memfilename.toString().c_str());
+				_x, _y, _z, _width, _height, _alpha, _memoryObject2->_memfilename.toString().c_str());
 
 	return true;
 }
