@@ -73,7 +73,8 @@ bool Module::loadGameData(int scene) {
 		return false;
 
 	// the switches of the command line: switches=... in the start actions, the stage of -sc N is
-	// boot_param; exit=N is the exit code of the stage before (a test action)
+	// boot_param; exit=N is the exit code of the stage before and progress=N the progress flags
+	// (test actions)
 	Common::StringTokenizer actions(ConfMan.hasKey("start_movie") ? ConfMan.get("start_movie") : Common::String(), ";");
 
 	while (!actions.empty()) {
@@ -83,6 +84,8 @@ bool Module::loadGameData(int scene) {
 			_state->parseSwitches(action.substr(9));
 		else if (action.hasPrefix("exit="))
 			_state->_exitCode = atoi(action.c_str() + 5);
+		else if (action.hasPrefix("progress="))
+			_state->_progressFlags = atoi(action.c_str() + 9);
 		else if (action.hasPrefix("dttest="))
 			_state->_playIntro = false;
 	}

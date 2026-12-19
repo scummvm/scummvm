@@ -96,6 +96,7 @@ MODULE_OBJS = \
 	adv/barmalei2000/scene2835.o \
 	adv/barmalei2000/scene2860.o \
 	adv/barmalei2000/scene2917.o \
+	adv/barmalei2000/scene2962.o \
 	adv/barmalei2000/scene3180.o \
 	adv/barmalei2000/scene3229.o \
 	adv/barmalei2000/scene3403.o \
@@ -726,6 +727,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-b2k2835.o \
 	debugger/dt-selftest-b2k2860.o \
 	debugger/dt-selftest-b2k2917.o \
+	debugger/dt-selftest-b2k2962.o \
 	debugger/dt-selftest-b2k3180.o \
 	debugger/dt-selftest-b2k3229.o \
 	debugger/dt-selftest-b2k3403.o \

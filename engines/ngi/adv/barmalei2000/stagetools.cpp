@@ -796,6 +796,42 @@ int rightStagesMusicId(Game &game) {
 	}
 }
 
+// Scene3331_enter (427580)
+void enterWays(Game &game, int number) {
+	if (game._scene->_sceneId != 3331) {
+		game.dropMenu();
+		game._scene = game.sceneById(3331);
+		game._scene->reset();
+		runQueue(copyQueue(game._scene, 4268, 0));
+	}
+
+	AniObject *parrot = game._scene->aniById(560, 0);
+	bool parrotQueue = false;
+
+	if (parrot && (parrot->_flags & 4)) {
+		game._parrot.release();
+		queueOn(parrot, copyQueue(game._scene, (parrot->_flags & 8) ? 4840 : 4841, 0));
+		parrotQueue = true;
+	}
+
+	MessageQueue *queue = libraryQueue(game, 4428, true);
+	Command *command = new Command(0, 17, 130, 0, 0, number, 1, 0, 0, 0);
+
+	command->_wait = 0;
+
+	// crash guard: the original adds the command to the queue without a test
+	if (queue)
+		queue->addCommandToEnd(command);
+	else
+		delete command;
+
+	if (parrotQueue && queue && queue->getCommandByIndex(0))
+		queue->getCommandByIndex(0)->_messageNum += 30;
+
+	aniOrLibrary(game, 593);
+	runQueue(queue);
+}
+
 // Music_startLeftStages (402AD0)
 void startLeftStagesMusic(Game &game) {
 	if (!game._sound.enabled())

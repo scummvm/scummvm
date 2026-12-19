@@ -67,6 +67,13 @@ struct StageVars {
 	bool _bucketSeen = false;
 	/** wellRopeUsed (4F0DC4): the boy has used the rope in the well */
 	bool _wellRopeUsed = false;
+	/** elefReleased (4F0DC8): the elephant has been let go, robberOut (4F0DD4): the robber is out */
+	bool _elefReleased = false;
+	bool _robberOut = false;
+	/** bridgeEntered (4F0E18): the bridge scene has been played inside the stage 12 */
+	bool _bridgeEntered = false;
+	/** helperHintShown (4F0E50): the stage 12 has taken the hero to the scene 3331 once */
+	bool _helperHintShown = false;
 };
 
 /** The variables above, one set for the running game */
@@ -147,6 +154,8 @@ const Fa *sceneFa(Game &game);
 void setupScene2917(Game &game);
 /** Music_startHouse (402D20): the music of the house stages (568, 135, 183) */
 void startHouseMusic(Game &game);
+/** Scene3331_enter (427580): the scene 3331 runs, the queue 4428 ends with the message 130 */
+void enterWays(Game &game, int number);
 /** Music_idLeftStages (402970): the id of the music of the stages on the left of the jungle */
 int leftStagesMusicId(Game &game);
 /** Music_idRightStages (4029F0): the id of the music of the stages on the right */
