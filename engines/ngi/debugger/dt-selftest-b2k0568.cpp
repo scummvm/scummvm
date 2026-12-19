@@ -919,14 +919,47 @@ void playStage(Game &game, Check &check, int ticks) {
 	check.expect(game._scene != nullptr, "the stage runs");
 }
 
+// the parrot of the running stage (0 or 1) takes off and stays in the scene, for a screenshot
+void showParrot(Game &game) {
+	AniObject *parrot = game._scene ? game._scene->aniById(560, 0) : nullptr;
+
+	if (!parrot) {
+		debug("DT b2k0568show FAILED no parrot in the scene");
+
+		return;
+	}
+
+	game._parrotPresent = true;
+	game._parrot.start(static_cast<int>(parrot->_z), 560, g_ngi->_sceneRect.left + 300, g_ngi->_sceneRect.top + 250);
+	game._parrot.leave();
+	debug("DT b2k0568show parrot at %d %d, mode %d activated %d", parrot->pivotX(), parrot->pivotY(), game._parrot.mode(), game._parrot.activated());
+
+	// the parrot flies in the scene: a screenshot every 40 ticks
+	for (int shot = 0; shot < 3; shot++) {
+		for (int i = 0; i < 40; i++)
+			game.tick();
+
+		debug("DT b2k0568show tick %d parrot at %d %d, ani %d", (shot + 1) * 40, parrot->pivotX(), parrot->pivotY(), game._parrot.ani() != nullptr);
+		g_system->updateScreen();
+		testShotNow();
+	}
+}
+
 } // namespace
 
 bool selfTestB2k0568(const Common::String &tool) {
-	if (tool != "b2k0568" && tool != "b2k0568cut" && !tool.hasPrefix("b2k0568play"))
+	if (tool != "b2k0568" && tool != "b2k0568cut" && tool != "b2k0568show" && !tool.hasPrefix("b2k0568play"))
 		return false;
 
 	Game *game = activeGame();
 	Check check(tool.c_str());
+
+	if (tool == "b2k0568show") {
+		if (game)
+			showParrot(*game);
+
+		return true;
+	}
 
 	if (!game || !game->_scene || game->_scene->_sceneId != 568) {
 		debug("DT %s FAILED the stage 1 does not run", tool.c_str());
