@@ -610,8 +610,8 @@ void Game::unloadScene() {
 		_statusBar->_inventory->dropHeld(false);
 	}
 
-	// the notify interface of the music buffer (Music_recreateNotifyEvent 42C7A0) is released
-	_stageSound = nullptr;
+	// movieOrSoundObj: the notify object that Music_recreateNotifyEvent (42C7A0) made is released
+	releaseNotifyObject();
 
 	if (_sound._music) {
 		_sound._music->release();

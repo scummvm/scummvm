@@ -155,6 +155,11 @@ void recreateNotifyEvent(Game &game);
 void parIntroTick(Game &game, int aniId);
 /** ParIntro_clearEvent (42C960): the notification is forgotten */
 void clearNotifyEvent();
+/** movieOrSoundObj: the unload of a stage releases the notify object of the music (not hEvent) */
+void releaseNotifyObject();
+/** movieOrSoundObj and hEvent are set */
+bool hasNotifyObject();
+bool hasNotifyEvent();
 
 /** Parrot_randomIdleMessage (42F580): now and then one of the ambient messages goes out */
 void playAmbientMessage(Game &game);

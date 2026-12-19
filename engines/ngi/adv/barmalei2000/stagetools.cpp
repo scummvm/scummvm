@@ -710,9 +710,11 @@ void startHouseMusic(Game &game) {
 
 namespace {
 
-// the notification of the music: the event (hEvent), the play cursor at the last look
+// the notification of the music: the event (hEvent), the object of the buffer (movieOrSoundObj),
+// the play cursor at the last look
 struct NotifyEvent {
 	bool _exists = false;
+	bool _object = false;
 	bool _signaled = false;
 	uint32 _lastPosition = 0;
 };
@@ -740,7 +742,8 @@ bool passedBeat(uint32 from, uint32 to) {
 void updateNotify(Game &game) {
 	Sound *music = game._sound._music;
 
-	if (!music || !music->buffer())
+	// only a buffer with the object raises the event
+	if (!s_notify._object || !music || !music->buffer())
 		return;
 
 	const uint32 position = music->buffer()->playPosition();
@@ -762,6 +765,7 @@ void recreateNotifyEvent(Game &game) {
 
 	music->buffer()->stop();
 	s_notify._exists = true;
+	s_notify._object = true;
 	s_notify._signaled = false;
 	s_notify._lastPosition = 0;
 	music->play(1);
@@ -806,6 +810,19 @@ void parIntroTick(Game &game, int aniId) {
 // ParIntro_clearEvent (42C960)
 void clearNotifyEvent() {
 	s_notify._exists = false;
+}
+
+// Stage_unloadScene (43C570): the object of the music buffer is released, the event stays
+void releaseNotifyObject() {
+	s_notify._object = false;
+}
+
+bool hasNotifyObject() {
+	return s_notify._object;
+}
+
+bool hasNotifyEvent() {
+	return s_notify._exists;
 }
 
 // Music_idLeftStages (402970)

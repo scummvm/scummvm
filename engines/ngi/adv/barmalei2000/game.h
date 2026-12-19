@@ -266,9 +266,8 @@ public:
 	Common::ScopedPtr<InterfaceMenu> _menu;
 	/** entryQueue (4EFA38): the queue that the init of a scene made, the unload deletes it */
 	MessageQueue *_entryQueue = nullptr;
-	/** secondMusic: the second music of a stage; movieOrSoundObj: the notify object of the music */
+	/** secondMusic: the second music of a stage */
 	Sound *_music2 = nullptr;
-	void *_stageSound = nullptr;
 	/** faList: the .FA objects of the scene, removed when it goes */
 	const Fa *_faList = nullptr;
 	/** What WatchSea_enter (456030) puts aside (dword_4F0D68, 6C, 50, xmmword_4F0D58, dword_4E2EE4) */
