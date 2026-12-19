@@ -137,7 +137,7 @@ private:
 	int32 _drawn;
 
 	Common::Rect putCore(const Ngb &ngb, PutMode mode);
-	Common::Rect putDibCore(const Dib16 &dib, const byte *table, bool shaded = false);
+	Common::Rect putDibCore(const Dib16 &dib, const byte *table, bool shaded = false, const byte *runTable = nullptr);
 	bool pointVisible(int x, int y) const;
 	void put(int x, int y, int color, const byte *table);
 	Common::Rect copyToScreen(const Graphics::ManagedSurface &source, const Common::Rect &part, Graphics::ManagedSurface &screen) const;

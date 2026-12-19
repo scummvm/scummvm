@@ -480,7 +480,7 @@ static void shadowRow(byte *dest, const byte *source, const byte *table, int cou
 }
 
 // vrtPutDib (10011E80), vrtPutDibWithShadow (100129D0): pictures are bottom up, the origin is added
-Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table, bool shaded) {
+Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table, bool shaded, const byte *runTable) {
 	// the type of the picture decides first: a fill goes to vrtRectangle
 	if (dib._type == kDibTypeFB)
 		return rectangle(dib._flags, dib._x, dib._y, dib._x + dib._width - 1, dib._y + dib._height - 1);
@@ -554,7 +554,7 @@ Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table, bool shaded) {
 						if (table && shaded)
 							memset(linePtr(start, y), table[colour], count);
 						else if (table && colour == 1)
-							shadowRun(linePtr(start, y), table, count);
+							shadowRun(linePtr(start, y), runTable ? runTable : table, count);
 						else
 							memset(linePtr(start, y), colour, count);
 					}
@@ -633,14 +633,22 @@ Common::Rect Vrt::putDib(const Dib16 &dib) {
 	return putDibCore(dib, nullptr);
 }
 
-// vrtPutShadedDib (1997 DLL, #111): colours go through the shade table, without one vrtPutDib
+// vrtPutShadedDib (100123E0): colours go through the shade table, without one vrtPutDib
 Common::Rect Vrt::putShadedDib(const Dib16 &dib) {
 	return putDibCore(dib, _fade ? _fade->tableFor(_ratio) : nullptr, true);
 }
 
+// vrtPutDibWithShadow (100129D0)
 Common::Rect Vrt::putDibWithShadow(const Dib16 &dib) {
 	// without a fade block it is vrtPutDib
-	return putDibCore(dib, _fade ? _fade->tableFor(_ratio) : nullptr);
+	if (!_fade || !_fade->count())
+		return putDibCore(dib, nullptr);
+
+	// a run of the colour 1 uses the next table (offset 1 << 8), literals and CB rows this one
+	// crash guard: the last level has no next table, the original reads what follows the block
+	const int level = FadeTable::levelFor(_fade->count(), _ratio);
+
+	return putDibCore(dib, _fade->table(level), false, _fade->table(MIN(level + 1, _fade->count() - 1)));
 }
 
 // the rows of the ellipse: the left and right column of every row of the clip (sub_10013820)
