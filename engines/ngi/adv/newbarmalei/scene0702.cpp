@@ -514,21 +514,13 @@ void parrotPlaced(Game &game) {
 	s._parrotSet = 1;
 }
 
-// the walk of the hero to the compass sector that shows, or the end of the walk at once
-void clickOnCompass(Game &game, Scene *scene) {
-	const int sector = visibleCompass(scene);
-
-	if (sector == -1)
-		return;
-
-	const Common::Point pos = compassPos(scene, sector);
+// the walk of the hero to a compass sector, ending with the message 2000; none when there is no way
+MessageQueue *sectorWalk(Game &game, int sector) {
+	const Common::Point pos = compassPos(game._scene, sector);
 	MessageQueue *queue = buildWalkQueue(game, 0, pos.x, pos.y - 85, -1, -1);
 
-	if (!queue) {
-		game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0));
-
-		return;
-	}
+	if (!queue)
+		return nullptr;
 
 	if (sector == 5 || sector < 2) {
 		int count = 0;
@@ -545,6 +537,25 @@ void clickOnCompass(Game &game, Scene *scene) {
 	}
 
 	queue->addCommandToEnd(walkEnd());
+
+	return queue;
+}
+
+// the walk of the hero to the compass sector that shows, or the end of the walk at once
+void clickOnCompass(Game &game, Scene *scene) {
+	const int sector = visibleCompass(scene);
+
+	if (sector == -1)
+		return;
+
+	MessageQueue *queue = sectorWalk(game, sector);
+
+	if (!queue) {
+		game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0));
+
+		return;
+	}
+
 	runOnObject(game._hero, queue);
 	s._compassWalkPending = 1;
 }
@@ -1414,8 +1425,12 @@ void startLateQueue(Game &game, Scene *scene) {
 			s._stage4Queue = 2208;
 		} else {
 			queue->getCommandByIndex(5)->_messageNum = 1998;
-			queue->getCommandByIndex(5)->_messageNum = 0;
-			queue->getCommandByIndex(6)->_messageNum = 0;
+
+			// the commands of the queue of the scene change, not those of the copy
+			if (MessageQueue *original = scene->queueById(1998)) {
+				original->getCommandByIndex(5)->_messageNum = 0;
+				original->getCommandByIndex(6)->_messageNum = 0;
+			}
 		}
 	} else if (progress._shipSkipIntro) {
 		queue->getCommandByIndex(5)->_messageNum = 2203;
@@ -1521,6 +1536,2173 @@ void init12(Game &game) {
 	game._quiz->setAnswerAni(730);
 }
 
+// the copies of the stones that the tables of the stage keep
+const int kStoneCopies = 32;
+
+// unk_4E1088, word_4E1090, unk_4E10B0, word_4E10D0: what the boy takes over on the cliff
+const uint16 kBoyStatics13[4] = { 317, 16701, 212, 0 };
+const uint16 kBoyMovements13[14] = { 316, 320, 253, 259, 319, 318, 322, 321, 807, 808, 1031, 309, 213, 0 };
+const uint16 kBoyPrev13[13] = { 77, 0, 77, 16461, 0, 16461, 0, 0, 77, 77, 77, 77, 0 };
+const uint16 kBoyNext13[13] = { 0, 77, 16461, 77, 0, 0, 16461, 0, 77, 77, 77, 0, 0 };
+
+// the state of the stage 13, the climb up the cliff (4E8010 to 4E80B0 and the flags of the stage)
+struct Climb {
+	int _inputEnabled;
+	int _climbReady;
+	int _climbMode;
+	int _climbActive;
+	int _birdFlying;
+	int _heroTrack;
+	int _pendingTrack;
+	int _stoneCounter;
+	int _stoneRow;
+	int _stonesEnabled;
+	int _endRequested;
+	int _returnedFromPrecipice;
+	int _enterPrecipice;
+	int _playPrecipiceMovie;
+	// Scene0702_stoneTrack (4E7FC8), indexed by the copy of the stone
+	int _stoneTrack[kStoneCopies];
+	// Scene0702_stoneList (4E8010)
+	AniObject *_stones[kStoneCopies];
+	int _stoneCount;
+	// Scene0702_savedViewRect (4E8038)
+	Common::Rect _savedView;
+	// Scene0702_decoStoneTimer (4E8060), Scene0702_trackStoneTimer (4E8064)
+	TimedCommand *_decoTimer;
+	TimedCommand *_trackTimer;
+};
+
+Climb climb = {};
+
+// Scene0702_stonePattern (4CE8C0): the track of the stones that fall in a row
+const int kStonePattern[4][3] = { { 2, 1, 3 }, { 1, 2, 3 }, { 3, 1, 2 }, { 1, 3, 2 } };
+// Scene0702_stoneTimerPeriod (4CE8AC), by the difficulty
+const int kStonePeriod[4] = { 0, 10, 7, 5 };
+// Scene0702_walkPointAX (4E8078), Scene0702_walkPointBX (4E8070)
+const int kWalkA[2] = { 387, 517 };
+const int kWalkB[2] = { 335, 517 };
+
+// PtrList_Find and PtrList_RemoveAt of Scene0702_stoneList
+void removeStone(AniObject *ani) {
+	for (int i = 0; i < climb._stoneCount; i++) {
+		if (climb._stones[i] == ani) {
+			climb._stones[i] = climb._stones[--climb._stoneCount];
+
+			return;
+		}
+	}
+}
+
+// PtrList_AddTail of Scene0702_stoneList
+void addStone(AniObject *ani) {
+	// crash guard: the original keeps the stones in a list of any length
+	if (climb._stoneCount < kStoneCopies)
+		climb._stones[climb._stoneCount++] = ani;
+}
+
+// the stone track of the copy of a stone
+int &trackOf(AniObject *ani) {
+	static int none = 0;
+
+	// crash guard: the original writes the track of any copy into its table
+	if (ani->_copyId < 0 || ani->_copyId >= kStoneCopies)
+		return none;
+
+	return climb._stoneTrack[ani->_copyId];
+}
+
+// Scene0702_cryPicker (4E8048)
+RandomPicker &cryPicker() {
+	static RandomPicker picker(7);
+
+	return picker;
+}
+
+// the height of the picture of the cliff, from its top to the bottom
+int cliffBottom(Scene *scene) {
+	PictureObject *cliff = picture(scene, 776);
+
+	return cliff->pivotY() + cliff->getFullSize().y;
+}
+
+// Scene0702_moveParrot_stage13 (43C2D0)
+void moveParrot13(Game &game) {
+	Scene *scene = game._scene;
+	AniObject *parrot = scene->aniById(560, 0);
+
+	if (!parrot || !parrot->currMovement() || parrot->currMovement()->_id != 23)
+		return;
+
+	int x = parrot->pivotX();
+	int y = parrot->pivotY();
+
+	if (abs(x - 200) > 30)
+		x += x <= 200 ? 6 : -6;
+
+	const int heroY = game._hero->pivotY();
+	int target = heroY + Ani::currentSize(game._hero).y / 2;
+	PictureObject *ground = picture(scene, 775);
+
+	if (target > ground->pivotY() - 50)
+		target = ground->pivotY() - 50;
+
+	if (abs(y - target) > 30)
+		y += y <= target ? 6 : -6;
+
+	parrot->setPos(x, y);
+}
+
+// Scene0702_updateScrollSpeed_stage13 (43BD00)
+void updateScrollSpeed13(Game &game) {
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+	Movement *movement = hero->currMovement();
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	if (movement) {
+		const int id = static_cast<uint16>(movement->_id);
+
+		if (hero->pivotY() >= view.top + 300) {
+			if (hero->pivotY() > view.bottom - 150) {
+				bool down;
+
+				if (id > 0x30F)
+					down = id == 0x311 || (id >= 0x314 && id <= 0x317) || id == 0x31C || id == 0x3E8;
+				else
+					down = id >= 0x30E || id == 116;
+
+				scene->_y = down ? 40 : 0;
+			}
+		} else {
+			switch (id) {
+			case 0x30D:
+			case 0x30F:
+			case 0x311:
+			case 0x312:
+			case 0x313:
+			case 0x316:
+			case 0x317:
+			case 0x31F:
+			case 0x321:
+				scene->_y = -40;
+
+				if (!climb._birdFlying) {
+					// crash guard: the original starts the bird without a test
+					if (AniObject *bird = scene->aniById(703, 0))
+						Ani::startAnim(bird, 705, 0);
+
+					climb._birdFlying = 1;
+				}
+
+				break;
+
+			default:
+				scene->_y = 0;
+
+				break;
+			}
+		}
+	}
+
+	PictureObject *cliff = picture(scene, 776);
+
+	if (cliff->pivotY() <= -600 && scene->_y > 0) {
+		scene->_x = 0;
+		scene->_y = 0;
+	} else if (cliff->pivotY() >= -3 && scene->_y < 0) {
+		scene->_x = 0;
+		scene->_y = 0;
+	}
+}
+
+// Scene0702_checkLevelEnd_stage13 (43C070)
+void checkLevelEnd13(Game &game) {
+	Scene *scene = game._scene;
+
+	if (climb._heroTrack && game._hero->pivotY() - picture(scene, 776)->pivotY() < 400) {
+		climb._stonesEnabled = 0;
+		climb._heroTrack = 0;
+		climb._inputEnabled = 0;
+		climb._climbActive = 0;
+
+		// crash guard: the original stops the bird without a test
+		if (AniObject *bird = scene->aniById(703, 0))
+			Ani::queueMessageQueue(bird, nullptr);
+
+		Ani::queueMessageQueue(game._hero, copyQueue(scene, 795));
+		game.showCursor(false);
+	} else if (climb._endRequested) {
+		climb._endRequested = 0;
+		game.showCursor(false);
+
+		if (!game.playMovie("isl1", false, true, true)) {
+			g_system->delayMillis(2000);
+
+			if (Sound *sea = sceneSound(game, scene, 4223))
+				sea->setAniId(792);
+
+			game.sceneEnd();
+		}
+	}
+}
+
+// the hero stops on the track and the stone that hit him goes away (the 1008 loop of the stones)
+void stoneHitsHero(Game &game, AniObject *stone) {
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+	int movement = 0;
+
+	climb._climbActive = 0;
+	Ani::queueMessageQueue(hero, nullptr);
+
+	switch (climb._heroTrack) {
+	case 1:
+		Ani::moveToStaticWait(hero, 780);
+		movement = 782;
+		Ani::startAnim(stone, 2062, 0);
+
+		break;
+
+	case 2:
+		Ani::moveToStaticWait(hero, 784);
+		movement = 788;
+		Ani::startAnim(stone, 2062, 0);
+
+		break;
+
+	case 3:
+		Ani::moveToStaticWait(hero, 17168);
+		movement = 789;
+		Ani::startAnim(stone, 2081, 0);
+
+		break;
+
+	default:
+		break;
+	}
+
+	// crash guard: the original starts a movement that it did not choose when no track is set
+	if (hero->pivotY() - cliffBottom(scene) <= -260 && movement) {
+		Ani::startAnim(hero, movement, 0);
+		climb._climbActive = 1;
+		climb._pendingTrack = 0;
+		climb._inputEnabled = 0;
+	} else {
+		Ani::gotoMovementEnd(hero);
+		Ani::queueMessageQueue(hero, copyQueue(scene, 798));
+		climb._heroTrack = 0;
+		climb._climbActive = 0;
+		climb._pendingTrack = 0;
+		climb._inputEnabled = 0;
+	}
+}
+
+// the stones of the climb fall, hit the hero or reach the ground (1008)
+void checkStones(Game &game) {
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+	PictureObject *cliff = picture(scene, 776);
+	const int ground = cliff->pivotY() + cliff->getFullSize().y - 20;
+	AniObject *stones[kStoneCopies];
+	const int count = climb._stoneCount;
+
+	memcpy(stones, climb._stones, sizeof(stones));
+
+	for (int i = 0; i < count; i++) {
+		AniObject *stone = stones[i];
+
+		if (climb._heroTrack != trackOf(stone) || !Ani::pixelOverlap(stone, hero)) {
+			if (stone->pivotY() > ground) {
+				Ani::queueMessageQueue(stone, nullptr);
+
+				// crash guard: the original moves the first stone without a test
+				if (AniObject *first = scene->aniById(792, 0))
+					first->setPos(stone->pivotX(), stone->pivotY());
+
+				if (stone->pivotX() <= 180 || stone->pivotX() >= 620)
+					Ani::startAnim(stone, 2093, 0);
+				else
+					Ani::startAnim(stone, 796, 0);
+			}
+
+			continue;
+		}
+
+		Ani::queueMessageQueue(stone, nullptr);
+
+		if (hero->pivotY() - cliffBottom(scene) < -150)
+			stoneHitsHero(game, stone);
+	}
+}
+
+// the sea and the cliff slide with the scrolling of the view (2001 and the end of 1008)
+void parallax13(Game &game) {
+	Scene *scene = game._scene;
+
+	if (scene->_sceneId != 702)
+		return;
+
+	PictureObject *sea = picture(scene, 774);
+
+	sea->setPos(sea->pivotX() - 1, sea->pivotY());
+
+	if (!static_cast<int>(scene->_y))
+		return;
+
+	const int dy = 3 * g_ngi->_scrollSpeed * (scene->_y <= 0 ? 1 : -1);
+	static const int kMoved[5] = { 775, 776, 797, 2094, 4109 };
+
+	for (int i = 0; i < 5; i++) {
+		PictureObject *pic = picture(scene, kMoved[i]);
+
+		// crash guard: the original moves the picture without a test
+		if (pic)
+			pic->setPos(pic->pivotX(), pic->pivotY() + dy);
+	}
+
+	for (int i = 0; i < climb._stoneCount; i++) {
+		AniObject *stone = climb._stones[i];
+
+		if (stone->currMovement() && stone->currMovement()->_id == 796)
+			stone->setPos(stone->pivotX(), stone->pivotY() + dy);
+	}
+
+	game._hero->setPos(game._hero->pivotX(), game._hero->pivotY() + dy);
+
+	static const int kMovedAnis[2] = { 4018, 4107 };
+
+	for (int i = 0; i < 2; i++) {
+		AniObject *ani = scene->aniById(kMovedAnis[i], 0);
+
+		// crash guard: the original moves the animation without a test
+		if (ani)
+			ani->setPos(ani->pivotX(), ani->pivotY() + dy);
+	}
+
+	AniObject *bird = scene->aniById(703, 0);
+
+	// crash guard: the original moves the bird without a test
+	if (!bird)
+		return;
+
+	const int x = bird->pivotX();
+	const int y = bird->pivotY();
+	const int offset = bird->getSomeXY().y;
+	const int edge = picture(scene, 776)->pivotX() + 100;
+	const int top = g_ngi->_sceneRect.top - 5;
+
+	if (!climb._birdFlying || y - offset >= edge) {
+		const int limit = MAX(top, edge);
+
+		if (y - offset <= limit)
+			return;
+
+		bird->setPos(x, offset + limit);
+	} else {
+		bird->setPos(x, edge + offset);
+	}
+}
+
+// the music of the precipice scene: the scenes 2060 and 702 take turns (1008)
+void enterPrecipice(Game &game) {
+	game.dropMenu();
+	climb._enterPrecipice = 0;
+
+	Scene *scene = game.sceneById(2060);
+
+	climb._savedView = g_ngi->_sceneRect;
+	game._scene = scene;
+	scene->reset();
+
+	Scene *library = game.sceneById(429);
+	MessageQueue *queue = copyQueue(library, 4201);
+	Command *end = new Command(0, 17, 2004, 0, 0, 4, 1, 0, 0, 0);
+
+	end->_wait = 0;
+
+	// crash guard: the original adds the command to a queue that it may not have made
+	if (queue)
+		queue->addCommandToEnd(end);
+	else
+		delete end;
+
+	static const int kShown[3] = { 593, 4209, 1163 };
+
+	for (int i = 0; i < 3; i++) {
+		// crash guard: the original adds the animation without a test
+		if (AniObject *ani = library->aniById(kShown[i], 0))
+			scene->enterAni(ani, true);
+	}
+
+	if (queue)
+		queue->next();
+
+	scene->update(1);
+	game.setScenePalette(scene, false, true);
+}
+
+// the movie of the precipice and the return to the cliff (1008)
+void playPrecipice(Game &game) {
+	game.dropMenu();
+	climb._playPrecipiceMovie = 0;
+
+	if (game.playMovie("obr1", false, true, true))
+		return;
+
+	climb._returnedFromPrecipice = 1;
+	game._scene = game.sceneById(702);
+	g_ngi->_sceneRect = climb._savedView;
+	game._parrot.setRightLimit(500);
+	game._parrot.setLeftLimit(300);
+	game._parrot.place(40, 250, 580);
+	game._parrot.setLeftEdgeFree(0);
+	game._parrot.setFollowDistance(200);
+	climb._inputEnabled = 1;
+	game.showCursor(true);
+}
+
+// the mouse pointer: the hand over the cliff and the bird, the arrows on the cliff
+void updatePointer13(Game &game, Scene *scene) {
+	if (!game._active)
+		return;
+
+	const Common::Rect &view = g_ngi->_sceneRect;
+	const int x = game._mouse.x + view.left;
+	const int y = game._mouse.y + view.top;
+	int copy = 0;
+	const int id = static_cast<uint16>(scene->hitTest(x, y, &copy));
+
+	if (id == 776 || id == 817)
+		game.setCursor(kCursorHand);
+	else if (climb._climbMode == 2)
+		game.setCursor(x <= 400 ? kCursorLeft : kCursorRight);
+	else
+		game.setCursor(kCursorPointer);
+}
+
+// the message 1008 of the stage 13
+void step13(Game &game) {
+	if (climb._returnedFromPrecipice) {
+		Scene *scene = game.sceneById(2060);
+		static const int kRemoved[3] = { 4209, 593, 1163 };
+
+		for (int i = 0; i < 3; i++) {
+			// crash guard: the original removes the animation without a test
+			if (AniObject *ani = scene->aniById(kRemoved[i], 0))
+				scene->removeAni(ani);
+		}
+
+		climb._returnedFromPrecipice = 0;
+	}
+
+	if (climb._enterPrecipice)
+		enterPrecipice(game);
+	else if (climb._playPrecipiceMovie)
+		playPrecipice(game);
+
+	game.clearTempList();
+	updatePointer13(game, game._scene);
+
+	Scene *scene = game._scene;
+
+	if (scene->_sceneId != 702)
+		return;
+
+	moveParrot13(game);
+	checkStones(game);
+	updateScrollSpeed13(game);
+	checkLevelEnd13(game);
+	parallax13(game);
+}
+
+// the hero walks away from the track to the place; the queue ends with the message
+MessageQueue *walkTo(Game &game, const int *place) {
+	MessageQueue *queue = buildWalkQueue(game, 0, place[0], place[1], -1, -1);
+
+	if (!queue)
+		queue = new MessageQueue(1717);
+
+	return queue;
+}
+
+// the hero goes to the track that was asked for: the next movement ends where it stands
+void changeTrack(Game &game, int staticsId, int pending) {
+	AniObject *hero = game._hero;
+
+	if (climb._heroTrack) {
+		climb._climbActive = 0;
+
+		// crash guard: the original reads the statics at the end of the movement without a test
+		if (hero->currMovement() && hero->currMovement()->_nextStatic) {
+			const int y = hero->pivotY();
+
+			Ani::moveToStaticWait(hero, hero->currMovement()->_nextStatic->_id);
+			hero->setPos(hero->pivotX(), y);
+		}
+
+		climb._climbActive = 1;
+	}
+
+	dropIdleQueue(Ani::moveToStaticOrIdle(hero, staticsId));
+	climb._pendingTrack = pending;
+}
+
+// the click 1001 of the stage 13
+void click13(Game &game, Message *message) {
+	if (!climb._inputEnabled)
+		return;
+
+	Scene *scene = game._scene;
+	const int x = message->_x + g_ngi->_sceneRect.left;
+	const int y = message->_y + g_ngi->_sceneRect.top;
+
+	if (scene->clickHit(x, y) == 775) {
+		MessageQueue *queue = buildWalkQueue(game, 0, x, y - 85, -1, -1);
+
+		if (queue)
+			runOnObject(game._hero, queue);
+
+		return;
+	}
+
+	if (climb._climbMode != 2)
+		return;
+
+	if (x <= 400 || climb._heroTrack == 3 || climb._pendingTrack == 3) {
+		if (x >= 400 || climb._heroTrack == 2 || climb._pendingTrack == 2)
+			return;
+
+		changeTrack(game, 784, 2);
+	} else {
+		changeTrack(game, 17168, 3);
+	}
+
+	climb._heroTrack = 0;
+}
+
+// the click of the hero on the ground of the stage 13 (2103 of the cliff picture)
+void clickGround(Game &game) {
+	AniObject *hero = game._hero;
+
+	if (climb._climbMode == 1) {
+		Ani::startAnim(hero, 804, 0);
+
+		return;
+	}
+
+	if (climb._climbMode == 2 && climb._heroTrack != 1 && climb._pendingTrack != 1) {
+		changeTrack(game, 780, 1);
+		climb._heroTrack = 0;
+
+		return;
+	}
+
+	if (climb._climbMode)
+		return;
+
+	MessageQueue *queue = walkTo(game, kWalkA);
+
+	g_ngi->_globalMessageQueueList->addMessageQueue(queue);
+
+	if (climb._climbReady) {
+		queue->addCommandToEnd(new Command(0, 18, 819, 0, 0, 0, 1, 0, 0, 0));
+	} else {
+		queue->addCommandToEnd(new Command(0, 18, 2090, 0, 0, 0, 1, 0, 0, 0));
+		game._parrot.release();
+
+		// crash guard: the original moves the parrot without a test
+		if (AniObject *parrot = game._scene->aniById(560, 0))
+			dropIdleQueue(Ani::moveToStaticOrIdle(parrot, 40));
+
+		game.showCursor(false);
+	}
+
+	Ani::queueMessageQueue(hero, queue);
+	climb._inputEnabled = 0;
+}
+
+// the message 2103 of an object that was clicked
+void messageClick13(Game &game, Message *message) {
+	if (!climb._inputEnabled)
+		return;
+
+	const int parent = static_cast<uint16>(message->_parentId);
+
+	if (parent > 731) {
+		if (parent == 776 || parent == 797) {
+			clickGround(game);
+		} else if (parent == 817 && !climb._climbMode) {
+			MessageQueue *queue = walkTo(game, kWalkB);
+
+			queue->addCommandToEnd(new Command(0, 18, 820, 0, 0, 0, 1, 0, 0, 0));
+			runOnObject(game._hero, queue);
+		}
+
+		return;
+	}
+
+	if (parent == 731) {
+		if (climb._climbMode == 1)
+			Ani::startAnim(game._hero, 804, 0);
+	} else if (parent == 151) {
+		MessageQueue *queue = buildWalkQueue(game, 0, message->_x, message->_y, -1, -1);
+
+		if (queue)
+			runOnObject(game._hero, queue);
+	}
+}
+
+// a stone falls: a copy of the stone starts at the top of the view
+AniObject *newStone(Game &game, MessageQueue *&queue) {
+	Scene *scene = game._scene;
+	AniObject *first = scene->aniById(792, 0);
+
+	// crash guard: the original copies the stone without a test
+	if (!first)
+		return nullptr;
+
+	AniObject *stone = new AniObject(first);
+
+	scene->enterAni(stone, true);
+	queue = copyQueue(scene, 794, 1);
+
+	// crash guard: the original sets the place of a queue that it may not have made
+	if (!queue)
+		return stone;
+
+	queue->getCommandByIndex(0)->_y = g_ngi->_sceneRect.top;
+
+	return stone;
+}
+
+// the stone starts to fall: the end of its queue is the message 2021
+void startStone(AniObject *stone, MessageQueue *queue) {
+	Command *end = new Command(0, 17, 2021, 0, 0, 0, 1, 0, 0, 0);
+
+	end->_wait = 0;
+
+	if (queue) {
+		queue->addCommandToEnd(end);
+		Ani::setQueueObject(queue, 792, stone->_copyId);
+		Ani::queueMessageQueue(stone, queue);
+	} else {
+		delete end;
+	}
+
+	addStone(stone);
+}
+
+// the message 2102 of the timer of the stones and of the bird
+void timerTick13(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+
+	if (parent == 703) {
+		AniObject *bird = scene->aniById(703, message->_param);
+		MessageQueue *queue = copyQueue(scene, 805);
+
+		// crash guard: the original changes the commands of a queue that it may not have made
+		if (!queue || !bird)
+			return;
+
+		queue->getCommandByIndex(1)->_z = cryPicker().pick() + 2637;
+		queue->getCommandByIndex(5)->_z = cryPicker().pick() + 2637;
+		Ani::queueMessageQueue(bird, queue);
+
+		return;
+	}
+
+	if (parent == 792) {
+		AniObject *hero = game._hero;
+
+		if (!climb._stonesEnabled || climb._climbMode != 2 || climb._heroTrack <= -1 || hero->pivotY() >= 520)
+			return;
+
+		MessageQueue *queue = nullptr;
+		AniObject *stone = newStone(game, queue);
+
+		if (!stone)
+			return;
+
+		int x = 0;
+
+		if (queue) {
+			const int track = kStonePattern[climb._stoneRow][climb._stoneCounter % 3];
+
+			climb._stoneCounter++;
+			trackOf(stone) = track;
+
+			switch (track) {
+			case 1:
+				x = 400;
+
+				break;
+
+			case 2:
+				x = 342;
+
+				break;
+
+			case 3:
+				x = 458;
+
+				break;
+
+			default:
+				break;
+			}
+
+			queue->getCommandByIndex(0)->_x = x;
+		}
+
+		startStone(stone, queue);
+
+		return;
+	}
+
+	if (parent != 1994)
+		return;
+
+	MessageQueue *queue = nullptr;
+	AniObject *stone = newStone(game, queue);
+
+	if (!stone)
+		return;
+
+	trackOf(stone) = -1;
+
+	if (queue) {
+		int x;
+
+		switch (randomNumber() % 4) {
+		case 0:
+			x = randomNumber() % 100;
+
+			break;
+
+		case 1:
+			x = 800 - randomNumber() % 100;
+
+			break;
+
+		case 2:
+			x = randomNumber() % 100 + 190;
+
+			break;
+
+		default:
+			x = 610 - randomNumber() % 100;
+
+			break;
+		}
+
+		queue->getCommandByIndex(0)->_x = x;
+	}
+
+	startStone(stone, queue);
+}
+
+// the bird and the parrot of the cliff start to fly (1011 of the hero)
+void movementStarted13(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+
+	if (static_cast<uint16>(message->_parentId) != 731)
+		return;
+
+	switch (message->_z) {
+	case 116:
+	case 796: {
+		const int bottom = cliffBottom(scene);
+		AniObject *bird = scene->aniById(703, 0);
+
+		hero->setPos(hero->pivotX(), bottom - (message->_z == 116 ? 230 : 110));
+
+		// crash guard: the original starts the queue on the bird without a test
+		if (bird && (message->_z == 796 || climb._climbReady))
+			Ani::queueMessageQueue(bird, copyQueue(scene, 816));
+
+		climb._birdFlying = 0;
+
+		break;
+	}
+
+	case 801:
+		// crash guard: the original starts the movement of the parrot without a test
+		if (AniObject *parrot = scene->aniById(560, 0))
+			Ani::startAnim(parrot, 1042, 0);
+
+		break;
+
+	default:
+		break;
+	}
+}
+
+// the end of a movement of the hero on the cliff (1012 of the hero)
+void heroMovementEnd(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+	const int z = message->_z;
+	int track = climb._climbActive;
+	int movement = z;
+
+	if (z == 782 || (z > 787 && z <= 789)) {
+		if (climb._climbActive && hero->pivotY() - cliffBottom(scene) > -260) {
+			Ani::queueMessageQueue(hero, copyQueue(scene, 798));
+			track = 0;
+			movement = 0;
+			climb._pendingTrack = 0;
+			climb._heroTrack = 0;
+			climb._climbActive = 0;
+
+			return;
+		}
+
+		climb._inputEnabled = 1;
+	}
+
+	if (movement > 777) {
+		switch (movement) {
+		case 779:
+		case 782:
+		case 785:
+		case 791:
+			if (track) {
+				Ani::queueMessageQueue(hero, nullptr);
+				Ani::startAnimEx(hero, 781, 0);
+
+				if (climb._climbMode == 2)
+					climb._inputEnabled = 1;
+
+				climb._pendingTrack = 1;
+				climb._heroTrack = 1;
+			}
+
+			break;
+
+		case 783:
+		case 788:
+			if (track) {
+				Ani::queueMessageQueue(hero, nullptr);
+				Ani::startAnimEx(hero, 786, 0);
+				climb._heroTrack = 2;
+			}
+
+			break;
+
+		case 789:
+		case 790:
+			if (track) {
+				Ani::queueMessageQueue(hero, nullptr);
+				Ani::startAnimEx(hero, 787, 0);
+				climb._heroTrack = 3;
+			}
+
+			break;
+
+		case 796:
+		case 1000:
+			climb._heroTrack = 0;
+			climb._pendingTrack = 0;
+
+			if (climb._climbReady) {
+				climb._inputEnabled = 1;
+				climb._decoTimer->startAt(-1);
+				climb._stoneCounter = 0;
+				climb._climbMode = 0;
+			} else {
+				climb._climbReady = 1;
+				climb._stoneCounter = 0;
+				climb._climbMode = 0;
+			}
+
+			break;
+
+		case 804:
+			if (MessageQueue *queue = copyQueue(scene, 818))
+				queue->next();
+
+			break;
+
+		case 806:
+			climb._climbMode = 0;
+
+			break;
+
+		case 807:
+		case 808:
+			updateFloor(game);
+
+			break;
+
+		default:
+			break;
+		}
+	} else if (movement == 777) {
+		if (!(hero->_flags & 0x40)) {
+			if (climb._climbReady) {
+				climb._climbMode = 2;
+				climb._climbActive = 1;
+				climb._stoneRow = randomNumber() % 4;
+			} else {
+				climb._climbMode = 3;
+			}
+		}
+	} else if (movement == 362) {
+		climb._climbMode = 1;
+	}
+}
+
+// the message 1012 of the stage 13
+void movementEnd13(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parent, message->_param);
+
+	if (parent <= 703) {
+		if (parent == 703) {
+			if (climb._climbMode == 2 && message->_z == 705 && climb._birdFlying) {
+				game.post(new Message(703, 2102, 0, 0, 0, 1, 0, 0, 0));
+			}
+		} else if (parent == 560) {
+			game._parrot.onMovementEnd(message);
+
+			// crash guard: the original restarts the parrot without a test
+			if (ani && (message->_z == 564 || message->_z == 1037)) {
+				Ani::queueMessageQueue(ani, nullptr);
+				Ani::startAnimEx(ani, 23, 0);
+			}
+		}
+
+		return;
+	}
+
+	if (parent == 731) {
+		heroMovementEnd(game, message);
+	} else if (parent == 792) {
+		const int z = message->_z;
+
+		if (ani && (z == 2062 || z == 796 || z == 2081 || z == 2093)) {
+			removeStone(ani);
+			game._tempAnis.push_back(ani);
+			Ani::hide(ani);
+		}
+	} else if (parent == 4107 && ani) {
+		Ani::queueMessageQueue(ani, nullptr);
+		Ani::startAnimEx(ani, 4107, 0);
+	}
+}
+
+// the music of the stage goes to the sound of a scene and starts when it is loud enough
+void changeMusic(Game &game, int sceneId, int soundId, bool volumeFirst) {
+	Sound *music = sceneSound(game, game.sceneById(sceneId), soundId);
+
+	game._sound._music = music;
+
+	// crash guard: the original starts the music without a test
+	if (!music)
+		return;
+
+	music->load();
+
+	if (volumeFirst && music->buffer())
+		music->buffer()->setVolume(game._sound._musicVolume);
+
+	if (game._sound._musicVolume > game._sound._minVolume)
+		music->play(1);
+
+	if (!volumeFirst && music->buffer())
+		music->buffer()->setVolume(game._sound._musicVolume);
+}
+
+// the message 2004 of the stage 13
+void messageEnd13(Game &game, Message *message) {
+	Scene *scene = game._scene;
+
+	switch (message->_z) {
+	case 3:
+		if (game._sound._music) {
+			game._sound._music->release();
+			changeMusic(game, 429, 1507, true);
+		}
+
+		climb._enterPrecipice = 1;
+
+		break;
+
+	case 4:
+		climb._playPrecipiceMovie = 1;
+
+		break;
+
+	case 5:
+		climb._endRequested = 1;
+
+		break;
+
+	case 10:
+		// crash guard: the original stops the parrot without a test
+		if (AniObject *parrot = scene->aniById(560, 0))
+			Ani::stopAnimPlain(parrot);
+
+		break;
+
+	case 11:
+		// crash guard: the original starts the parrot without a test
+		if (AniObject *parrot = scene->aniById(560, 0))
+			Ani::startAnimEx(parrot, 23, 0);
+
+		break;
+
+	default:
+		break;
+	}
+}
+
+// the message 2100 of the stage 13: the mouse is on or off
+void messageFlag13(Game &game, Message *message) {
+	climb._inputEnabled = message->_z;
+
+	if (static_cast<uint16>(message->_parentId) == 731 && game._sound._music) {
+		if (game._sound._music->buffer())
+			game._sound._music->buffer()->stop();
+
+		changeMusic(game, 9, 1500, false);
+	}
+
+	game.showCursor(climb._inputEnabled != 0);
+}
+
+// Scene0702_handleMessage_stage13 (43C400)
+void handleMessage13(Game &game, Message *message) {
+	Game::globalHandler(game, message);
+
+	switch (message->_cmd) {
+	case 284:
+		// crash guard: the original hides the animation without a test
+		if (AniObject *ani = game._scene->aniById(4018, 0))
+			Ani::hide(ani);
+
+		break;
+
+	case 1001:
+		click13(game, message);
+
+		break;
+
+	case 1005:
+		climb._climbReady = 1;
+
+		break;
+
+	case 1008:
+		step13(game);
+
+		break;
+
+	case 1011:
+		movementStarted13(game, message);
+
+		break;
+
+	case 1012:
+		movementEnd13(game, message);
+
+		break;
+
+	case 2001:
+		parallax13(game);
+
+		break;
+
+	case 2004:
+		messageEnd13(game, message);
+
+		break;
+
+	case 2021:
+		if (message->_param) {
+			AniObject *ani = game._scene->aniById(static_cast<uint16>(message->_parentId), message->_param);
+
+			// crash guard: the original frees the animation without a test
+			if (ani) {
+				game._tempAnis.push_back(ani);
+				removeStone(ani);
+			}
+		}
+
+		break;
+
+	case 2100:
+		messageFlag13(game, message);
+
+		break;
+
+	case 2102:
+		timerTick13(game, message);
+
+		break;
+
+	case 2103:
+		messageClick13(game, message);
+
+		break;
+
+	case 3340:
+		if (climb._climbMode == 1)
+			Ani::startAnim(game._hero, 806, 0);
+
+		break;
+
+	default:
+		break;
+	}
+}
+
+// Scene0702_init_stage13 (43EBF0)
+void init13(Game &game) {
+	Scene *scene = game._scene;
+
+	game._hero = scene->aniById(731, 0);
+	game._handler = handleMessage13;
+	game._borrow.borrowMovements(kBoyStatics13, kBoyMovements13, kBoyPrev13, kBoyNext13);
+
+	AniObject *parrot = game.sceneById(429)->aniById(560, 0);
+
+	if (!scene->aniById(560, 0))
+		scene->enterAni(parrot, true);
+
+	climb._decoTimer = timerFor(game, 1994, 17);
+	climb._trackTimer = game.addTimedCommand(new Message(792, 2102, 0, 0, 0, 1, 0, 0, 0), kStonePeriod[game._difficulty], 1008, false, 0);
+	climb._trackTimer->startAt(-1);
+	g_ngi->_scrollSpeed = 2;
+	setObjectFlags(scene->_pictureObjects[0], false, true);
+
+	if (PictureObject *sea = picture(scene, 774)) {
+		setObjectFlags(sea, true, false);
+		setObjectFlags2(sea, true, false);
+	}
+
+	game._startQueue = copyQueue(scene, 793);
+
+	MessageQueue *queue = game._startQueue ? new MessageQueue(game._startQueue, 0, 0) : nullptr;
+
+	if (queue)
+		queue->next();
+
+	scene->update(1);
+	scene->update(1);
+	updateMapPictures(game, 1);
+	climb._climbReady = 0;
+	climb._inputEnabled = 0;
+
+	if (game._sound.list(scene->_sceneId)) {
+		game._sound._music = sceneSound(game, game.sceneById(842), 2111);
+
+		// crash guard: the original sets the sound of the sea without a test
+		if (Sound *sea = sceneSound(game, scene, 4223))
+			sea->setAniId(792);
+	}
+
+	game._status = nullptr;
+	climb._returnedFromPrecipice = 0;
+	climb._enterPrecipice = 0;
+	climb._playPrecipiceMovie = 0;
+	climb._climbMode = 0;
+	climb._birdFlying = 0;
+	climb._heroTrack = 0;
+	climb._pendingTrack = 0;
+	climb._endRequested = 0;
+	climb._stonesEnabled = 1;
+}
+
+// Movement_setPhaseDelays (471E10): the same delay for every phase of a plain movement
+void setPhaseDelays(Movement *movement, int delay) {
+	if (movement->_currMovement)
+		return;
+
+	for (uint i = 0; i < movement->_phases.size(); i++)
+		movement->_phases[i]->_delay = delay;
+}
+
+// the places of the markers of the answers (dword_4E8378 to dword_4E839C)
+const int kMarkerPlaces[5][2] = { { 145, 574 }, { 614, 574 }, { 659, 459 }, { 614, 347 }, { 145, 347 } };
+// word_4CEA28: the movements of the markers
+const int kMarkerMovements[5] = { 595, 233, 233, 233, 595 };
+// word_4CEA18: the queues of the answers
+const int kAnswerQueues[5] = { 2151, 2149, 2149, 2149, 2151 };
+// word_4CEA08: the pictures of the levels
+const int kLevelPictures[5] = { 2156, 2155, 2154, 2153, 2152 };
+// dword_4CEA38: the frame of the bottle where the riddle is asked, by the hero of the level
+const int kBottleFrames[5] = { 56, 58, 62, 67, 70 };
+// word_4CEA50: the movement of the hero that is the right answer, by the hero of the level
+const int kRightMovements[5] = { 813, 811, 2054, 2056, 815 };
+// word_4CEA60, word_4CEA70: the queues to the precipice, of the extra run and of the level
+const int kExtraPrecipice[5] = { 4183, 4186, 4187, 4189, 4190 };
+const int kLevelPrecipice[6] = { 4191, 4194, 4195, 4197, 4198, 0 };
+// word_4CEA80: the answers of the marker
+const int kMarkerAnswers[7] = { 2625, 2626, 2627, 2628, 2629, 2630, 2631 };
+// dword_4E125C: the markers of the difficulties
+const int kMarkerCounts[4] = { 0, 5, 5, 5 };
+// asc_4E1270, unk_4E1280: what the parrot says
+const uint16 kParrotSpeech21[7] = { 2601, 2602, 2603, 2604, 2605, 2606, 2607 };
+const int kParrotGate21[7] = { 1, 1, 1, 1, 1, 1, 1 };
+// unk_4E12A0 to unk_4E12D8: what the boy takes over; unk_4E12F0 to unk_4E1300: the robber
+const uint16 kBoyStatics21[3] = { 317, 16701, 0 };
+const uint16 kBoyMovements21[12] = { 316, 320, 253, 259, 319, 318, 322, 321, 807, 808, 1031, 0 };
+const uint16 kBoyPrev21[12] = { 77, 0, 77, 16461, 0, 16461, 0, 0, 77, 77, 77, 0 };
+const uint16 kBoyNext21[12] = { 0, 77, 16461, 77, 0, 0, 16461, 0, 77, 77, 77, 0 };
+const uint16 kRobberStatics21[1] = { 0 };
+const uint16 kRobberMovements21[4] = { 213, 579, 210, 0 };
+const uint16 kRobberPrev21[4] = { 278, 278, 278, 0 };
+const uint16 kRobberNext21[4] = { 278, 278, 278, 0 };
+
+// the state of the stage 21, the riddle of the robber (4E8338 to 4E83D0)
+struct Riddle {
+	int _markerCount;
+	int _markerMax;
+	int _markerSel;
+	int _riddleHero;
+	int _robberIdle;
+	int _walkQueued;
+	int _python;
+	int _bottleTaken;
+	int _toPrecipice;
+	int _backFromPrecipice;
+	int _inputEnabled;
+	int _endCountdown;
+	int _robberReady;
+	AniObject *_robber;
+	Sound *_bottleSound;
+	// g_savedRect (4E8348): the view while the scene 2060 shows
+	// dword_4E8358, dword_4E835C: the place of the picture 4087
+	Common::Rect _savedView;
+	Common::Point _savedPicture;
+};
+
+Riddle riddle = {};
+
+// Scene0702_startAnswerQueue (44D430)
+void startAnswerQueue(Game &game, int copy) {
+	if (copy <= -1)
+		return;
+
+	Scene *scene = game._scene;
+	AniObject *marker = scene->aniById(2145, copy);
+	MessageQueue *queue = copyQueue(scene, kAnswerQueues[copy]);
+
+	// crash guard: the original sets the commands of a queue that it may not have made
+	if (!queue || !marker)
+		return;
+
+	queue->getCommandByIndex(0)->_z = static_cast<uint16>(game._quiz->optionQueue(copy));
+	Ani::setQueueObject(queue, 2145, copy);
+	Ani::queueMessageQueue(marker, queue);
+}
+
+// the hand over the bottle and the turtle, the arrows of the riddle over the answers
+void updatePointer21(Game &game, Scene *scene) {
+	if (!game._active)
+		return;
+
+	const Common::Rect &view = g_ngi->_sceneRect;
+	const int x = game._mouse.x + view.left;
+	const int y = game._mouse.y + view.top;
+	int copy = 0;
+	const int id = static_cast<uint16>(scene->hitTest(x, y, &copy));
+
+	if (id == 2018 || id == 730) {
+		game.setCursor(kCursorHand);
+
+		return;
+	}
+
+	if ((!id || id == 775 || id == 4107) && riddle._inputEnabled)
+		updateCompass(scene, x, y);
+
+	const int kind = cursorOfQuiz(game._quiz->cursorOf(id));
+
+	if (kind != game._cursors.current() && kind == kCursorExcl) {
+		AniObject *marker = scene->aniById(2145, copy);
+		const int movement = marker && marker->currMovement() ? marker->currMovement()->_id : 0;
+
+		if (movement != 233 && movement != 595 && riddle._robberReady)
+			startAnswerQueue(game, copy);
+	}
+
+	game.setCursor(kind);
+}
+
+// the bottle keeps its phase while the mouse is on the scene (the end of 1008 and of 2001)
+void keepBottlePhase(Game &game) {
+	AniObject *bottle = game._scene->aniById(2018, 0);
+	Movement *movement = bottle ? bottle->currMovement() : nullptr;
+	Phase *phase = movement ? movement->getPhase(movement->_curFrame) : nullptr;
+
+	if (phase && phase->_delay)
+		phase->_countdown = 100;
+}
+
+// the pointer, the compass and the sea of the scene 702 (2001 and the end of 1008)
+void sceneStep21(Game &game) {
+	Scene *scene = game._scene;
+
+	if (scene->_sceneId != 702)
+		return;
+
+	PictureObject *sea = picture(scene, 774);
+
+	sea->setPos(sea->pivotX() - 1, sea->pivotY());
+	hideCompass(scene);
+	updatePointer21(game, scene);
+	keepBottlePhase(game);
+}
+
+// the boy returns from the precipice (1008)
+void returnFromPrecipice(Game &game) {
+	Progress &progress = game._progressState;
+	const int level = progress._levelDone;
+
+	riddle._backFromPrecipice = 0;
+
+	if (game._scene->_sceneId == 2060) {
+		// crash guard: the original removes the animation without a test
+		if (AniObject *ani = game._scene->aniById(593, 0))
+			game._scene->removeAni(ani);
+
+		game.dropMenu();
+		game._scene = game.sceneById(702);
+		g_ngi->_sceneRect = riddle._savedView;
+	}
+
+	riddle._inputEnabled = 1;
+
+	const bool start = progress._extraRun ? progress._bottleCaught != 0 : (progress._levelState[level] == 1 && !progress._levelScroll[level]);
+
+	if (start) {
+		Ani::queueMessageQueue(game._hero, nullptr);
+		Ani::startAnim(game._hero, 1988, 0);
+
+		if (!progress._extraRun)
+			progress._levelScroll[level] = 1;
+	}
+
+	if (!progress._scrollLevel) {
+		AniObject *parrot = game._scene->aniById(560, 0);
+
+		// crash guard: the original starts the queue on the parrot without a test
+		if (parrot) {
+			Ani::queueMessageQueue(parrot, copyQueue(game._scene, 2099));
+			Ani::setStepMove(parrot, 0, 0, 2, 12);
+		}
+
+		progress._scrollLevel = 0;
+		game._parrot.setSpeechList(0, kParrotSpeech21, kParrotGate21);
+	}
+
+	game.showCursor(true);
+}
+
+// the boy goes to the precipice scene (1008)
+void goToPrecipice(Game &game) {
+	Progress &progress = game._progressState;
+	int queueId = kLevelPrecipice[progress._levelDone];
+
+	riddle._toPrecipice = 0;
+
+	if (progress._extraRun)
+		queueId = kExtraPrecipice[randomNumber() % 5];
+
+	game.dropMenu();
+
+	Scene *scene = game.sceneById(2060);
+
+	riddle._savedView = g_ngi->_sceneRect;
+	game._scene = scene;
+	scene->reset();
+
+	Scene *library = game.sceneById(429);
+	MessageQueue *queue = copyQueue(library, queueId);
+	Command *end = new Command(0, 17, 2004, 0, 0, 13, 1, 0, 0, 0);
+
+	end->_wait = 0;
+
+	// crash guard: the original adds the command to a queue that it may not have made
+	if (queue)
+		queue->addCommandToEnd(end);
+	else
+		delete end;
+
+	// crash guard: the original adds the animation without a test
+	if (AniObject *robber = library->aniById(593, 0))
+		scene->enterAni(robber, true);
+
+	if (queue)
+		queue->next();
+
+	game.setScenePalette(scene, false, true);
+	game._status = nullptr;
+}
+
+// the message 1008 of the stage 21
+void step21(Game &game) {
+	if (riddle._endCountdown && !--riddle._endCountdown)
+		game.sceneEnd();
+
+	if (riddle._toPrecipice) {
+		goToPrecipice(game);
+	} else {
+		if (riddle._backFromPrecipice)
+			returnFromPrecipice(game);
+
+		game._status = nullptr;
+	}
+
+	sceneStep21(game);
+}
+
+// the click 1001 of the stage 21
+void click21(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int x = message->_x + g_ngi->_sceneRect.left;
+	const int y = message->_y + g_ngi->_sceneRect.top;
+	const int id = static_cast<uint16>(scene->clickHit(x, y));
+
+	if (id <= 775) {
+		if (id != 775 && id)
+			return;
+	} else if (id == 4107) {
+		// the compass
+	} else if (id == 34846 || (id >= 1959 && id <= 1976 && id != 1961 && id != 1964 && id != 1969 && id != 1972 && id != 1974 && id != 1975)) {
+		if (riddle._inputEnabled) {
+			MessageQueue *queue = buildWalkQueue(game, 0, x, y - 85, -1, -1);
+
+			if (queue)
+				runOnObject(game._hero, queue);
+		}
+
+		return;
+	} else {
+		return;
+	}
+
+	if (scene->_sceneId != 702)
+		return;
+
+	const int sector = visibleCompass(scene);
+
+	if (sector == -1)
+		return;
+
+	MessageQueue *queue = sectorWalk(game, sector);
+
+	if (!queue) {
+		game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0));
+
+		return;
+	}
+
+	runOnObject(game._hero, queue);
+	riddle._walkQueued = 1;
+}
+
+// the movement of the bottle or of the sea that goes on after the boy took the bottle (1011)
+void movementStarted21(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parent, message->_param);
+
+	if (parent == 560) {
+		// crash guard: the original sets the step of the parrot without a test
+		if (message->_z == 1039 && ani)
+			Ani::setStepMove(ani, 0, 0, 0, 0);
+	} else if (parent == 2018 && message->_z == 2019) {
+		if (!game._progressState._scrollLevel) {
+			AniObject *parrot = scene->aniById(560, 0);
+
+			game._parrot.release();
+
+			// crash guard: the original moves the parrot without a test
+			if (parrot)
+				dropIdleQueue(Ani::moveToStaticOrIdle(parrot, 16461));
+		}
+
+		if (riddle._bottleSound)
+			riddle._bottleSound->play(1);
+	}
+}
+
+// the riddle starts: the markers and the robber are put on the scene (1012 of the asker, 2024)
+void startRiddle(Game &game) {
+	Scene *scene = game._scene;
+	AniObject *first = scene->aniById(2145, 0);
+
+	Ani::setStaticsAt(riddle._robber, 405, 377, 2142, 0);
+	riddle._robber->_z = 30;
+	Ani::setStaticsAt(first, kMarkerPlaces[0][0], kMarkerPlaces[0][1], 595, 0);
+	first->_z = 30;
+
+	for (int k = 1; k < riddle._markerCount; k++) {
+		AniObject *marker = scene->aniById(2145, k);
+
+		if (!marker) {
+			marker = new AniObject(first);
+			scene->enterAni(marker, true);
+		}
+
+		Ani::setStaticsAt(marker, kMarkerPlaces[k][0], kMarkerPlaces[k][1], kMarkerMovements[k], 0);
+		marker->_z = 30;
+	}
+
+	game._quiz->_needsOptions = 1;
+
+	MessageQueue *queue = copyQueue(scene, 2029);
+	const int question = static_cast<uint16>(game._quiz->start());
+
+	// crash guard: the original sets the commands of a queue that it may not have made
+	if (queue) {
+		queue->getCommandByIndex(1)->_messageNum = 2142;
+		queue->getCommandByIndex(1)->_z = question;
+		Ani::queueMessageQueue(riddle._robber, queue);
+	}
+
+	riddle._robberReady = 0;
+
+	// crash guard: the original hides the animation without a test
+	if (AniObject *hidden = scene->aniById(4107, 0))
+		Ani::hide(hidden);
+
+	PictureObject *sea = picture(scene, 774);
+
+	sea->setPos(sea->pivotX(), sea->pivotY() - 1000);
+	game._parrot.setSpeechList(0, kParrotSpeech21, kParrotGate21);
+
+	PictureObject *board = picture(scene, 4087);
+
+	riddle._savedPicture = Common::Point(board->pivotX(), board->pivotY());
+	board->setPos(346, 542);
+	board->_z = 3;
+}
+
+// the bottle is taken or the riddle ends: the sea comes back (the end of 1012 of the bottle)
+void endRiddle(Game &game) {
+	Scene *scene = game._scene;
+
+	// crash guard: the original sets the flags of the animation without a test
+	if (AniObject *hidden = scene->aniById(4107, 0))
+		Ani::setStaticsAt(hidden, 0, 0, -1, 0);
+
+	PictureObject *sea = picture(scene, 774);
+
+	setObjectFlags(sea, true, false);
+	setObjectFlags2(sea, true, false);
+	sea->setPos(sea->pivotX(), sea->pivotY() + 1000);
+	game._parrot.setSpeechList(7, kParrotSpeech21, kParrotGate21);
+}
+
+// the end of a movement of the hero after the answer (1012 of the hero)
+void heroMovementEnd21(Game &game, Message *message) {
+	Progress &progress = game._progressState;
+	const int z = message->_z;
+
+	if (z > 811) {
+		if (z > 2054) {
+			if (z == 2055) {
+				progress._riddleResult = 0;
+				riddle._inputEnabled = 0;
+				riddle._endCountdown = 6;
+				Ani::hide(game._hero);
+
+				return;
+			}
+
+			if (z != 2056)
+				return;
+		} else if (z != 2054 && z != 813 && z != 815) {
+			return;
+		}
+	} else if (z != 811) {
+		if (z >= 807 && z <= 808)
+			updateFloor(game);
+
+		return;
+	}
+
+	if (z == kRightMovements[riddle._riddleHero]) {
+		progress._riddleResult = 1;
+		progress._extraCount = 0;
+	} else {
+		progress._riddleResult = 2;
+	}
+
+	riddle._inputEnabled = 0;
+	riddle._endCountdown = 6;
+	Ani::hide(game._hero);
+}
+
+// the message 1012 of the stage 21
+void movementEnd21(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parent, message->_param);
+
+	if (parent > 731) {
+		if (parent == 2023) {
+			if (message->_z == 2024) {
+				// crash guard: the original reads the flags of the animation without a test
+				if (ani && !(ani->_flags & 0x40)) {
+					startRiddle(game);
+
+					return;
+				}
+
+				game._progressState._levelState[game._progressState._levelDone] = 2;
+				game._progressState._levelScroll[game._progressState._levelDone] = 0;
+			} else if (message->_z != 2025) {
+				return;
+			}
+
+			endRiddle(game);
+
+			return;
+		}
+
+		if (parent == 4014) {
+			const int z = message->_z;
+
+			// crash guard: the original starts the robber without a test
+			if (ani && (z == 210 || z == 2006 || z == 2144) && ++riddle._robberIdle <= 1 && randomNumber() % 2)
+				Ani::startAnim(ani, z, 0);
+		} else if (parent == 4107 && ani) {
+			Ani::queueMessageQueue(ani, nullptr);
+			Ani::startAnimEx(ani, 4107, 0);
+		}
+
+		return;
+	}
+
+	if (parent == 731) {
+		heroMovementEnd21(game, message);
+	} else if (parent == 560) {
+		game._parrot.onMovementEnd(message);
+
+		if (message->_z == 1039) {
+			// crash guard: the original restarts the parrot without a test
+			if (ani)
+				Ani::queueMessageQueue(ani, nullptr);
+
+			game._parrot.setRightLimit(500);
+			game._parrot.setLeftLimit(460);
+			game._parrot.place(50, 410, 580);
+			game._parrot.setLeftEdgeFree(0);
+			game._parrot.setFollowDistance(200);
+			game._parrot.setTopLimit(600);
+			game._parrot.setSpeechList(7, kParrotSpeech21, kParrotGate21);
+		}
+	}
+}
+
+// the message 484 of the stage 21: an object appears
+void appear21(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parent, 0);
+
+	if (parent == 4014) {
+		if (message->_z == 2) {
+			riddle._robberReady = 1;
+		} else if (message->_z == 17) {
+			static const int kHidden[5] = { 2143, 2146, 2148, 2147, 2150 };
+
+			for (int k = 0; k < riddle._markerCount; k++) {
+				// crash guard: the original stops and hides the marker without a test
+				if (AniObject *marker = scene->aniById(2145, k)) {
+					Ani::queueMessageQueue(marker, nullptr);
+					Ani::hide(marker);
+				}
+			}
+
+			for (int i = 0; i < 5; i++)
+				placePicture(scene, kHidden[i], -100, 100);
+
+			placePicture(scene, 4087, riddle._savedPicture.x, riddle._savedPicture.y);
+
+			if (PictureObject *board = picture(scene, 4087))
+				board->_z = 300;
+		}
+	} else if (parent == 2018) {
+		Movement *movement = ani ? ani->currMovement() : nullptr;
+
+		if (movement && kBottleFrames[riddle._riddleHero] == movement->_curFrame) {
+			Progress &progress = game._progressState;
+			Phase *phase = movement->getPhase(movement->_curFrame);
+
+			// crash guard: the original sets the delay of a phase that may not exist
+			if (phase)
+				phase->_delay = 10;
+
+			movement->gotoPrevFrame();
+
+			if (riddle._bottleSound && riddle._bottleSound->buffer())
+				riddle._bottleSound->buffer()->stop();
+
+			game.post(new Message(0, 4160, 0, 0, 0, 1, 0, 0, 0));
+			riddle._inputEnabled = 1;
+			game._parrot.attach();
+			game._parrot.activate();
+
+			switch (riddle._riddleHero) {
+			case 0:
+			case 1:
+			case 4:
+				game._parrot.setRightLimit(1000);
+				game._parrot.setLeftLimit(1000);
+				game._parrot.setRightEdgeFree(1);
+				game._parrot.setLeftEdgeFree(0);
+
+				break;
+
+			case 2:
+			case 3:
+				game._parrot.setRightLimit(-800);
+				game._parrot.setLeftLimit(-800);
+				game._parrot.setRightEdgeFree(0);
+				game._parrot.setLeftEdgeFree(1);
+
+				break;
+
+			default:
+				break;
+			}
+
+			game._parrot.setFollowDistance(1000);
+			progress._scrollLevel = progress._levelDone + 1;
+		}
+	} else if (parent == 731) {
+		riddle._toPrecipice = 1;
+	}
+}
+
+// the message 285 of the stage 21
+void placed21(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+
+	if (parent == 731) {
+		AniObject *bottle = scene->aniById(2018, 0);
+
+		// crash guard: the original places the animation without a test
+		if (bottle) {
+			Ani::setStaticsAt(bottle, game._hero->pivotX() + 32, game._hero->pivotY() + 52, 2020, 0);
+			bottle->_z = 55;
+		}
+	} else if (parent == 2018) {
+		AniObject *bottle = scene->aniById(2018, 0);
+		AniObject *target = scene->aniById(2023, 0);
+		MessageQueue *queue = copyQueue(scene, 2092);
+
+		// crash guard: the original sets the place of a queue that it may not have made
+		if (!queue || !bottle || !target)
+			return;
+
+		queue->getCommandByIndex(0)->_x = bottle->pivotX() - 4;
+		queue->getCommandByIndex(0)->_y = bottle->pivotY() - 60;
+		Ani::queueMessageQueue(target, queue);
+	}
+}
+
+// the message 2004 of the stage 21
+void messageEnd21(Game &game, Message *message) {
+	switch (message->_z) {
+	case 10: {
+		MessageQueue *queue = sectorWalk(game, message->_y + 1);
+
+		if (queue) {
+			runOnObject(game._hero, queue);
+			riddle._walkQueued = 1;
+			game.showCursor(false);
+		}
+
+		break;
+	}
+
+	case 11:
+		riddle._toPrecipice = 1;
+
+		break;
+
+	case 13:
+		riddle._backFromPrecipice = 1;
+
+		break;
+
+	default:
+		break;
+	}
+}
+
+// the message 2102 of the timers of the stage 21
+void timerTick21(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parent, message->_param);
+
+	if (parent == 2069) {
+		if (!riddle._python && !riddle._bottleTaken && scene->_sceneId == 702 && !(randomNumber() % 5)) {
+			const int pick = randomNumber() % 3 + 2122;
+			MessageQueue *queue = copyQueue(scene, pick, 1);
+
+			// crash guard: the original changes the commands of a queue that it may not have made
+			if (queue && ani) {
+				queue->getCommandByIndex(0)->_x += randomNumber() % 60 - 30;
+				Ani::queueMessageQueue(ani, queue);
+			}
+
+			riddle._python = 1;
+		}
+	} else if (parent == 4014 && ani) {
+		if ((ani->_flags & 4) && !(ani->_flags & 1) && !(randomNumber() % 5)) {
+			Ani::startAnim(ani, 2144, 0);
+			riddle._robberIdle = 0;
+		}
+	}
+}
+
+// the bottle is clicked (2103 of 2018)
+void clickBottle(Game &game, AniObject *bottle) {
+	if (riddle._bottleTaken || (bottle->_flags & 1))
+		return;
+
+	Scene *scene = game._scene;
+	const int statics = bottle->currStatics() ? bottle->currStatics()->_id : 0;
+	const int queueId = game._hero->pivotX() >= bottle->pivotX() ? 2157 : 2039;
+
+	if (statics != 77) {
+		if (statics != 2022)
+			return;
+
+		Ani::startAnim(bottle, 116, 0);
+		Ani::queueMessageQueue(game._hero, copyQueue(scene, queueId));
+		riddle._bottleTaken = 1;
+
+		return;
+	}
+
+	Ani::startAnim(bottle, 2020, 0);
+	Ani::queueMessageQueue(game._hero, copyQueue(scene, queueId));
+	riddle._inputEnabled = 0;
+}
+
+// the message 2103 of the stage 21
+void messageClick21(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parent = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parent, message->_param);
+
+	if (parent <= 730) {
+		if (parent == 730) {
+			// crash guard: the original reads the flags of the animation without a test
+			if (ani && !(ani->_flags & 1)) {
+				MessageQueue *queue = copyQueue(scene, 750);
+
+				// crash guard: the original sets the commands of a queue that it may not have made
+				if (!queue)
+					return;
+
+				queue->getCommandByIndex(3)->_z = kMarkerAnswers[riddle._markerSel];
+				riddle._markerSel = riddle._markerSel == riddle._markerMax ? riddle._markerSel - 2 : riddle._markerSel + 1;
+				Ani::setQueueObject(queue, 730, 0);
+				Ani::queueMessageQueue(ani, queue);
+			}
+		} else if (parent == 151) {
+			MessageQueue *queue = buildWalkQueue(game, 0, message->_x, message->_y, -1, -1);
+
+			if (queue) {
+				if (riddle._walkQueued)
+					queue->addCommandToEnd(walkEnd());
+
+				runOnObject(game._hero, queue);
+			}
+		}
+
+		return;
+	}
+
+	if (parent == 2018) {
+		// crash guard: the original reads the bottle without a test
+		if (ani)
+			clickBottle(game, ani);
+	} else if (parent == 2145) {
+		game._quiz->onOptionClicked(message);
+	} else if (parent == 4014) {
+		if (game._quiz->playQuestion())
+			riddle._robberReady = 0;
+	}
+}
+
+// the message 2100 of the stage 21: the mouse is on or off
+void messageFlag21(Game &game, Message *message) {
+	riddle._inputEnabled = message->_z;
+	game.showCursor(riddle._inputEnabled != 0);
+}
+
+// the message 608 of the stage 21: the robber asks
+void askRiddle(Game &game) {
+	Scene *scene = game._scene;
+
+	game._quiz->_needsOptions = 1;
+
+	MessageQueue *queue = copyQueue(scene, 2029);
+	const int question = static_cast<uint16>(game._quiz->start());
+
+	// crash guard: the original sets the commands of a queue that it may not have made
+	if (queue) {
+		queue->getCommandByIndex(1)->_messageNum = 2142;
+		queue->getCommandByIndex(1)->_z = question;
+		Ani::queueMessageQueue(riddle._robber, queue);
+	}
+
+	riddle._robberReady = 0;
+}
+
+// Scene0702_handleMessage_stage21 (44B390)
+void handleMessage21(Game &game, Message *message) {
+	Game::globalHandler(game, message);
+
+	switch (message->_cmd) {
+	case 285:
+		placed21(game, message);
+
+		break;
+
+	case 484:
+		appear21(game, message);
+
+		break;
+
+	case 608:
+		askRiddle(game);
+
+		break;
+
+	case 1001:
+		click21(game, message);
+
+		break;
+
+	case 1008:
+		step21(game);
+
+		break;
+
+	case 1011:
+		movementStarted21(game, message);
+
+		break;
+
+	case 1012:
+		movementEnd21(game, message);
+
+		break;
+
+	case 2000: {
+		if (static_cast<uint16>(message->_parentId) == 730) {
+			AniObject *marker = game._scene->aniById(730, 0);
+
+			// crash guard: the original moves the animation without a test
+			if (marker)
+				dropIdleQueue(Ani::moveToStaticOrIdle(marker, 393));
+		} else {
+			floorEdge(game);
+		}
+
+		break;
+	}
+
+	case 2001:
+		sceneStep21(game);
+
+		break;
+
+	case 2004:
+		messageEnd21(game, message);
+
+		break;
+
+	case 2100:
+		messageFlag21(game, message);
+
+		break;
+
+	case 2102:
+		timerTick21(game, message);
+
+		break;
+
+	case 2103:
+		messageClick21(game, message);
+
+		break;
+
+	default:
+		break;
+	}
+}
+
+// Scene0702_init_stage21 (44D540)
+void init21(Game &game) {
+	Scene *scene = game._scene;
+	Progress &progress = game._progressState;
+	const int level = progress._levelDone;
+
+	game._hero = scene->aniById(731, 0);
+	game._handler = handleMessage21;
+	game._borrow.borrowMovements(kBoyStatics21, kBoyMovements21, kBoyPrev21, kBoyNext21);
+	riddle._robber = scene->aniById(4014, 0);
+	game._borrow.borrowMovementsFor(kRobberStatics21, kRobberMovements21, kRobberPrev21, kRobberNext21, riddle._robber);
+	g_ngi->_scrollSpeed = 2;
+	setObjectFlags(scene->_pictureObjects[0], false, true);
+
+	if (PictureObject *sea = picture(scene, 774)) {
+		setObjectFlags(sea, true, false);
+		setObjectFlags2(sea, true, false);
+	}
+
+	int queueId = progress._levelQueue[level];
+
+	if (progress._extraRun && progress._exitSide)
+		queueId = progress._extraQueue;
+
+	game._startQueue = copyQueue(scene, queueId);
+
+	MessageQueue *start = game._startQueue;
+
+	// crash guard: the original changes the commands of a queue that it may not have made
+	if (start) {
+		int count = 0;
+
+		while (start->getCommandByIndex(count))
+			count++;
+
+		const int last = count - 1;
+
+		if (progress._creatureCaught) {
+			start->getCommandByIndex(last)->_messageNum = 2074;
+		} else if (progress._exitSide) {
+			start->getCommandByIndex(last)->_messageNum = 1998;
+
+			// the commands of the queue of the scene change, not those of the copy
+			if (MessageQueue *original = scene->queueById(1998)) {
+				original->getCommandByIndex(5)->_messageNum = progress._extraRun ? 12 : 0;
+				original->getCommandByIndex(6)->_messageNum = progress._extraRun ? 0 : 1031;
+			}
+		} else {
+			start->getCommandByIndex(last)->_messageNum = 2058;
+		}
+	}
+
+	MessageQueue *queue = start ? new MessageQueue(start, 0, 0) : nullptr;
+
+	if (queue)
+		queue->next();
+
+	scene->update(1);
+
+	if (progress._extraRun && progress._exitSide) {
+		progress._extraCount++;
+	} else {
+		progress._extraRun = 0;
+		progress._extraCount = 0;
+
+		if (PictureObject *board = picture(scene, kLevelPictures[level]))
+			board->setPos(435, board->pivotY());
+
+		if (progress._levelScroll[level]) {
+			// crash guard: the original places the animation without a test
+			if (AniObject *bottle = scene->aniById(2018, 0)) {
+				Ani::setStaticsAt(bottle, 292, 574, 2020, 0);
+				bottle->_z = 55;
+			}
+		}
+	}
+
+	game._status = nullptr;
+	updateMapPictures(game, 1);
+	riddle._markerCount = kMarkerCounts[game._difficulty];
+	riddle._riddleHero = progress._levelHero[level];
+	game._quiz->init(0, riddle._markerCount, 77, 4014, 2038, 2038, 146, 2029, (riddle._riddleHero + 2) % 5);
+	timerFor(game, 4014, 12);
+
+	if (!progress._creatureCaught && !(randomNumber() % 3))
+		timerFor(game, 2069, 24);
+
+	// crash guard: the original reads the movement of the animation without a test
+	if (AniObject *bottle = scene->aniById(2018, 0)) {
+		if (Movement *movement = bottle->getMovement(2019))
+			setPhaseDelays(movement, 0);
+	}
+
+	progress._riddleResult = 1;
+	riddle._bottleTaken = 0;
+
+	if ((progress._extraRun && !(randomNumber() % 3)) || !level) {
+		AniObject *marker = scene->aniById(730, 0);
+
+		// crash guard: the original places the animation without a test
+		if (marker) {
+			Ani::setStaticsAt(marker, progress._markers[level].x, progress._markers[level].y, 705, 0);
+			marker->_z = 198;
+		}
+	}
+
+	riddle._endCountdown = 0;
+	setCompassCenter(scene, nullptr);
+	riddle._walkQueued = 0;
+
+	AniObject *parrot = game.sceneById(429)->aniById(560, 0);
+
+	if (!scene->aniById(560, 0))
+		scene->enterAni(parrot, true);
+
+	if (progress._scrollLevel) {
+		if (progress._scrollLevel == level && !progress._extraRun) {
+			game._parrot.setRightLimit(500);
+			game._parrot.setLeftLimit(460);
+			game._parrot.place(50, 410, 580);
+			game._parrot.setLeftEdgeFree(0);
+			game._parrot.setFollowDistance(200);
+			progress._scrollLevel = 0;
+			game._parrot.setSpeechList(7, kParrotSpeech21, kParrotGate21);
+		}
+	} else {
+		game._parrot.release();
+	}
+
+	game._parrot.setTopLimit(600);
+
+	if (level) {
+		riddle._markerSel = 4;
+		riddle._markerMax = 6;
+	} else {
+		riddle._markerMax = 3;
+		riddle._markerSel = progress._levelState[0] == 1;
+	}
+
+	game._parrot.setSpeed(15);
+
+	if (game._sound.list(scene->_sceneId)) {
+		riddle._bottleSound = sceneSound(game, scene, 2118);
+		game._sound._music = sceneSound(game, game.sceneById(842), 2111);
+	} else {
+		riddle._bottleSound = nullptr;
+	}
+
+	riddle._python = 0;
+	riddle._toPrecipice = 0;
+	game._quiz->setAnswerAni(2145);
+}
 } // End of anonymous namespace
 
 // g_stage4Queue (4E7744)
@@ -1530,6 +3712,8 @@ int &stage4Queue() {
 
 void registerScene0702(Game &game) {
 	game.registerStage(12, init12);
+	game.registerStage(13, init13);
+	game.registerStage(21, init21);
 }
 
 } // End of namespace Newbarmalei
