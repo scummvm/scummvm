@@ -239,8 +239,6 @@ void catchBottle(Game &game, int movementId);
 
 /** GetCursorPos: the mouse pointer in the window (the play area starts at y 40) */
 Common::Point cursorPosition(Game &game);
-/** AniObject_pixelOverlap (474BE0): the pictures of the two objects touch */
-bool pixelOverlap(AniObject *first, AniObject *second);
 
 /** Scene0842_handleMessageStage15 (44DDE0), Scene0842_handleMessageStage4 (456D10) */
 void handleMessageStage15(Game &game, Message *message);

@@ -293,7 +293,7 @@ void updateFish(Game &game) {
 			if (!fish || !(fish->_flags & 4))
 				continue;
 
-			if (pixelOverlap(fish, hero)) {
+			if (Ani::pixelOverlap(fish, hero)) {
 				switch (type) {
 				case 0:
 				case 3:
@@ -628,7 +628,7 @@ void onSharkMovementEnd(Game &game, Message *message) {
 		else
 			mouthX = shark->getSomeXY().x + x;
 
-		if (s._riding || ABS(mouthX - hero->pivotX()) >= 100 || ABS(y - hero->pivotY()) >= 100 || !pixelOverlap(shark, hero)) {
+		if (s._riding || ABS(mouthX - hero->pivotX()) >= 100 || ABS(y - hero->pivotY()) >= 100 || !Ani::pixelOverlap(shark, hero)) {
 			if (shark->_flags & 8)
 				Ani::startAnim(shark, 696, 0);
 			else

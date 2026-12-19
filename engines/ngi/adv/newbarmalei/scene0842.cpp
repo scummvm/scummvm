@@ -71,13 +71,6 @@ Common::Point cursorPosition(Game &game) {
 	return Common::Point(game._mouse.x, game._mouse.y + 40);
 }
 
-// AniObject_pixelOverlap (474BE0)
-bool pixelOverlap(AniObject *first, AniObject *second) {
-	warning("STUB/untested: the pictures of the objects %d and %d are compared by their rectangles", first->_id, second->_id);
-
-	return first->getBounds().intersects(second->getBounds());
-}
-
 namespace {
 
 } // End of anonymous namespace
