@@ -398,6 +398,26 @@ void setFlags40(AniObject *ani, bool state) {
 		ani->_flags &= ~0x40;
 }
 
+// AniObject_enableStaticsPhases (472FD0): the statics of the movement goes in front of its phases
+void enableStaticsPhases(AniObject *ani) {
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		Movement *movement = ani->_movements[i];
+
+		if (!movement->_updateFlag1) {
+			if (!movement->_currMovement) {
+				movement->_phases.insert_at(0, movement->_prevStatic);
+
+				if (!movement->_framePosOffsets.empty())
+					movement->_framePosOffsets.insert_at(0, movement->_framePosOffsets[0]);
+			}
+
+			movement->_curFrame++;
+		}
+
+		movement->_updateFlag1 = 1;
+	}
+}
+
 // AniObject_disableStaticsPhases (473040): the first phase of the flagged movements goes
 void disableStaticsPhases(AniObject *ani) {
 	for (uint i = 0; i < ani->_movements.size(); i++) {
@@ -406,6 +426,51 @@ void disableStaticsPhases(AniObject *ani) {
 		if (movement->_updateFlag1)
 			movement->removeFirstPhase();
 	}
+}
+
+// AniObject_getMirrorMovementId (4752A0)
+int mirrorMovementId(AniObject *ani, int movementId) {
+	const uint16 id = movementId;
+
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		Movement *movement = ani->_movements[i];
+		Movement *mirror = movement->_currMovement;
+
+		if (!mirror)
+			continue;
+
+		if (static_cast<uint16>(movement->_id) == id)
+			return static_cast<uint16>(mirror->_id);
+
+		if (static_cast<uint16>(mirror->_id) == id)
+			return static_cast<uint16>(movement->_id);
+	}
+
+	return 0;
+}
+
+// AniObject_getMovementIdByEndStatics (4770A0)
+int movementIdByEndStatics(AniObject *ani, int staticsId) {
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		Movement *movement = ani->_movements[i];
+
+		if (movement->_nextStatic && static_cast<uint16>(movement->_nextStatic->_id) == static_cast<uint16>(staticsId))
+			return static_cast<uint16>(movement->_id);
+	}
+
+	return 0;
+}
+
+// AniObject_getMovementIdByStartStatics (4770E0)
+int movementIdByStartStatics(AniObject *ani, int staticsId) {
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		Movement *movement = ani->_movements[i];
+
+		if (movement->_prevStatic && static_cast<uint16>(movement->_prevStatic->_id) == static_cast<uint16>(staticsId))
+			return static_cast<uint16>(movement->_id);
+	}
+
+	return 0;
 }
 
 // AniObject_gotoMovementEnd (474920)

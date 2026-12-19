@@ -149,8 +149,14 @@ public:
 
 	/** RandomPicker_pick (44B010) */
 	int pick();
-	/** The numbers that stay out of the next round (the array at +12), marked before the pick */
-	void keepOut(int number, bool out);
+	/** FlagSet_getSize (44AFF0): the count of numbers */
+	int size() const { return _count; }
+	/** FlagSet_mark (44B0A0): the number is taken now and in every later round */
+	void mark(int number);
+	/** FlagSet_reset (44B120): nothing is taken, nothing stays out */
+	void reset();
+	/** FlagSet_refill (44B160): a new round when none is left, without the numbers that stay out */
+	void refill();
 
 private:
 	int _count;
@@ -200,6 +206,11 @@ struct Progress {
 			_markers[i] = Common::Point(480, 570);
 	}
 };
+
+/** array_hasDuplicateAt (464760): another of the first elements equals the one at index */
+bool hasDuplicateAt(const int *array, int index, int count);
+/** rand() of the exe: 0 to 32767 */
+int randomNumber();
 
 /** staticANIObjectCallback (47C370): the frame goes back instead of forward */
 void staticAniCallback(int *frame);
@@ -396,6 +407,11 @@ public:
 	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
 	/** Sound length in ticks, -1 for none (sound_findById 47C800, Sound_getDurationMs 47BBE0) */
 	int soundDurationMs(int soundId);
+	/** dword_4E832C, dword_4E8328: the messages that play now and then in a scene, and their count */
+	const uint16 *_ambientList = nullptr;
+	int _ambientCount = 0;
+	/** Scene_playRandomAmbientMessage (44B1B0): one tick in thirty sends an ambient message */
+	void playRandomAmbientMessage();
 	/** The handler of the game itself (globalMessageHandler 47D240) */
 	static void globalHandler(Game &game, Message *message);
 	/** The events of the window (WndProc 461B20) become the messages of the handler */

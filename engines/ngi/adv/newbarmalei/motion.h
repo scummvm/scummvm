@@ -58,8 +58,16 @@ bool startMovementAt(AniObject *ani, int x, int y, int movementId, int queueId);
 void hide(AniObject *ani);
 void setReflection(AniObject *ani, bool state);
 void setFlags40(AniObject *ani, bool state);
+/** AniObject_enableStaticsPhases (472FD0): the movements get the phase of their statics */
+void enableStaticsPhases(AniObject *ani);
 /** AniObject_disableStaticsPhases (473040) */
 void disableStaticsPhases(AniObject *ani);
+/** AniObject_getMirrorMovementId (4752A0): the id of the one that runs back, or 0 */
+int mirrorMovementId(AniObject *ani, int movementId);
+/** AniObject_getMovementIdByEndStatics (4770A0): the first one that ends there, or 0 */
+int movementIdByEndStatics(AniObject *ani, int staticsId);
+/** AniObject_getMovementIdByStartStatics (4770E0): the first one that starts there, or 0 */
+int movementIdByStartStatics(AniObject *ani, int staticsId);
 /** AniObject_gotoMovementEnd (474920) */
 void gotoMovementEnd(AniObject *ani);
 /** AniObject_trySetMessageQueue (4749C0) */

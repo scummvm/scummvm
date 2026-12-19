@@ -50,20 +50,6 @@ const int kAskerWithExclamation = 703;
 const int kMouseX = 400;
 const int kMouseY = 300;
 
-// array_hasDuplicateAt (464760)
-bool hasDuplicateAt(const int *array, int index, int count) {
-	for (int i = 0; i < count; i++) {
-		if (i != index && array[i] == array[index])
-			return true;
-	}
-
-	return false;
-}
-
-int randomNumber() {
-	return g_ngi->_rnd.getRandomNumber(32767);
-}
-
 }
 
 Quiz::Quiz(Game &game) : _game(game) {

@@ -305,9 +305,70 @@ RandomPicker::RandomPicker(int count) : _count(count), _left(count), _taken(coun
 	}
 }
 
-void RandomPicker::keepOut(int number, bool out) {
-	if (number >= 0 && number < _count)
-		_out[number] = out;
+// Scene_playRandomAmbientMessage (44B1B0)
+void Game::playRandomAmbientMessage() {
+	if (!_ambientList || randomNumber() % 30)
+		return;
+
+	const int kind = _ambientList[randomNumber() % _ambientCount];
+	Message *message = new Message(0, kind, 0, 0, 0, 1, 0, 0, 0);
+
+	globalHandler(*this, message);
+	delete message;
+}
+
+// FlagSet_mark (44B0A0)
+void RandomPicker::mark(int number) {
+	if (number < 0 || number >= _count)
+		return;
+
+	if (!_taken[number])
+		_left--;
+
+	_out[number] = 1;
+	_taken[number] = 1;
+
+	if (!_left)
+		refill();
+}
+
+// FlagSet_reset (44B120)
+void RandomPicker::reset() {
+	for (int i = 0; i < _count; i++) {
+		_out[i] = 0;
+		_taken[i] = 0;
+	}
+
+	_left = _count;
+}
+
+// FlagSet_refill (44B160)
+void RandomPicker::refill() {
+	if (_left)
+		return;
+
+	_left = _count;
+
+	for (int i = 0; i < _count; i++) {
+		_taken[i] = _out[i];
+
+		if (_taken[i])
+			_left--;
+	}
+}
+
+// array_hasDuplicateAt (464760)
+bool hasDuplicateAt(const int *array, int index, int count) {
+	for (int i = 0; i < count; i++) {
+		if (i != index && array[i] == array[index])
+			return true;
+	}
+
+	return false;
+}
+
+int randomNumber() {
+	return g_ngi->_rnd.getRandomNumber(32767);
 }
 
 // RandomPicker_pick (44B010): rand() of the exe is the random generator of the engine

@@ -1095,6 +1095,12 @@ MessageQueue *Scene::queueById(int id) {
 	return nullptr;
 }
 
+// ScrollList_shift (42EBE0)
+void shiftObjects(const Common::Array<VisibleObject *> &objects, int dx, int dy) {
+	for (uint i = 0; i < objects.size(); i++)
+		objects[i]->setPos(objects[i]->pivotX() - dx, objects[i]->pivotY() - dy);
+}
+
 // Scene_clearAniMovements (46B910)
 void Scene::clearAniMovements() {
 	for (uint i = 0; i < _aniObjects.size(); i++)

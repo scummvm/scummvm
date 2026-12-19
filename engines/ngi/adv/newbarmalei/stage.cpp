@@ -125,21 +125,6 @@ bool Game::start(int stage) {
 	return true;
 }
 
-// array_hasDuplicateAt (464760): another of the first count elements has the same value
-static bool hasDuplicateAt(const int *array, int index, int count) {
-	for (int i = 0; i < count; i++) {
-		if (i != index && array[i] == array[index])
-			return true;
-	}
-
-	return false;
-}
-
-// the random generator of the program
-static int randomNumber() {
-	return g_ngi->_rnd.getRandomNumber(32767);
-}
-
 // Game_initLevels (459E80)
 void Game::initLevels() {
 	Progress &progress = _progressState;

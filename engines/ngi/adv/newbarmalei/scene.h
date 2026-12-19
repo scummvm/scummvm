@@ -61,6 +61,9 @@ Common::Point phaseCentre(Movement *movement);
 /** Movement_draw (471460): the picture of the current phase; reflect draws it turned over */
 void drawMovement(Game &game, Movement *movement, bool reflect, int angle);
 
+/** ScrollList_shift (42EBE0): every object of the list moves by -dx, -dy */
+void shiftObjects(const Common::Array<VisibleObject *> &objects, int dx, int dy);
+
 /** The scene of New Barmaley (Scene, 196 bytes) */
 class Scene : public NGI::Scene {
 public:
