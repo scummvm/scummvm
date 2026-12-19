@@ -210,13 +210,6 @@ void Game::updateCursorVisibility() {
 	}
 }
 
-// Sound_getDurationMs (47BBE0) of the sound with the id, -1 for none
-int Game::soundDurationMs(int soundId) {
-	Sound *sound = _sound.findSound(soundId);
-
-	return sound ? sound->durationTicks() : -1;
-}
-
 // Game_updateFps (460A20): the speed of the animation follows the frames a second
 void Game::updateFps() {
 	_fpsFrames++;

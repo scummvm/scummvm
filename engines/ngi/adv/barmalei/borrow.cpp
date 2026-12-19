@@ -21,14 +21,14 @@
 
 #include "ngi/ngi.h"
 #include "ngi/statics.h"
-#include "ngi/adv/newbarmalei/borrow.h"
+#include "ngi/adv/barmalei/borrow.h"
 #include "ngi/adv/barmalei/motion.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace {
 
@@ -37,7 +37,7 @@ const int kLibraryScene = 429;
 const int kHeroSource = 430;
 const int kObjectSource = 593;
 
-AniObject *libraryAni(Game &game, int id) {
+AniObject *libraryAni(Core &game, int id) {
 	Scene *scene = game.sceneById(kLibraryScene);
 
 	return scene ? scene->aniById(id, 0) : nullptr;
@@ -82,7 +82,7 @@ void giveMovementsBack(AniObject *object, AniObject *source, const uint16 *movem
 
 }
 
-Borrow::Borrow(Game &game) : _game(game) {
+Borrow::Borrow(Core &game) : _game(game) {
 }
 
 // Hero_borrowMovements (45BAF0)
@@ -172,6 +172,6 @@ void Borrow::restoreObject() {
 	_movementsB = nullptr;
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

@@ -37,10 +37,7 @@
 #include "ngi/ngi32vrt.h"
 #include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/data.h"
-#include "ngi/adv/newbarmalei/borrow.h"
 #include "ngi/adv/barmalei/cursor.h"
-#include "ngi/adv/newbarmalei/flock.h"
-#include "ngi/adv/newbarmalei/parrot.h"
 #include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
@@ -182,15 +179,11 @@ public:
 	bool loadFadeTables(const Common::String &library, bool apply = false);
 
 	ProjectTexts _texts;
-	Heroes _heroes;
 	/** difficulty (4E1404): 1 to 3, the first line of game.lvl */
 	int _difficulty = 1;
 	/** dword_4E1400: -1 or more, the second line of game.lvl */
 	int _progress = -1;
 
-	/** currentScene and statusScene (dword_4E9BAC) */
-	Scene *_scene = nullptr;
-	Scene *_status = nullptr;
 	/** dword_4E89B4: the step of the story, dword_4E8988: the stage that is loaded, g_prevStep */
 	int _step = 0;
 	int _stage = 0;
@@ -241,8 +234,6 @@ public:
 	Common::ScopedPtr<Quiz> _quiz;
 	Common::ScopedPtr<RandomPicker> _pool9;
 	Common::ScopedPtr<RandomPicker> _pool10;
-	/** Project_getSceneById (477290): the scene, read when it is not there */
-	Scene *sceneById(int sceneId);
 	/** The scene a stage is played in (Stage_change) */
 	int sceneOfStage(int stage) const;
 	/** Stage_getMusicTrack (45B..): the number of the CD track of the stage */
@@ -289,10 +280,6 @@ public:
 	void saveProgress();
 	/** Game_drawStatusBar (460BE0): without the scene of the bar the area is cleared if set */
 	void drawStatusBar(bool clear = true);
-	/** ShowCursor: the mouse pointer of the window */
-	void showCursor(bool shown);
-	/** SetCursor: one of the CursorKind */
-	void setCursor(int kind);
 	/** Stage_drawLoadingScreen (459FF0): the screen goes dark and the picture of the waiting shows */
 	void drawLoadingScreen(bool fade, bool fadeToBlack);
 	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
@@ -315,8 +302,6 @@ public:
 	bool handleCommand(Command *cmd, MessageQueue *queue);
 	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
 	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
-	/** Sound length in ticks, -1 for none (sound_findById 47C800, Sound_getDurationMs 47BBE0) */
-	int soundDurationMs(int soundId);
 	/** dword_4E832C, dword_4E8328: the messages that play now and then in a scene, and their count */
 	const uint16 *_ambientList = nullptr;
 	int _ambientCount = 0;
@@ -329,8 +314,6 @@ public:
 	void handleEvent(const Common::Event &event);
 	/** Messages the scenes post to the window: 0x464, 0x484 (click), 0x4A8, 0x4A9 (mouse moves) */
 	void postWindowMessage(int message, int value);
-	/** SoundHost: Scene_getAniById (4771F0) */
-	bool aniPosition(uint16 aniId, int &x, int &y) override;
 	/** PeekMessage of the movie key messages: the virtual key of the first one, and its removal */
 	bool peekKey(int &key);
 	void removeKey();
@@ -375,16 +358,6 @@ public:
 	MessageQueue *_startQueue = nullptr;
 	/** engineSound (4E7530): the sound of the engine in the scenes 9 and 83 */
 	Sound *_engineSound = nullptr;
-	/** The groups of the heroes */
-	Common::ScopedPtr<HeroGroups> _groups;
-	/** heroAni (4E74D4) */
-	AniObject *_hero = nullptr;
-	/** the cursors of the exe */
-	Cursors _cursors;
-	/** the parrot of the library scene, the statics and movements taken over from it */
-	Parrot _parrot;
-	Flock _flock;
-	Borrow _borrow;
 	/** g_windowActive (4E91F8): the window is active; the end of the game turns it off */
 	bool _active = true;
 	/** g_playIntro: the movies and the sounds of the start */

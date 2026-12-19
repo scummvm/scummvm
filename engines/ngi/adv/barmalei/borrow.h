@@ -19,21 +19,21 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_BORROW_H
-#define NGI_NEWBARMALEI_BORROW_H
+#ifndef NGI_BARMALEI_BORROW_H
+#define NGI_BARMALEI_BORROW_H
 
 #include "ngi/ngi.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
-class Game;
+class Core;
 
 /** The statics and movements that a scene takes over from the animations of the library scene */
 class Borrow {
 public:
-	explicit Borrow(Game &game);
+	explicit Borrow(Core &game);
 
 	/** Hero_borrowMovements (45BAF0): the hero takes statics and movements of the animation 430;
 	 *  prev and next give the statics at the ends of the movements, 0 keeps them */
@@ -49,7 +49,7 @@ public:
 	bool object() const { return _movementsB || _staticsB; }
 
 private:
-	Game &_game;
+	Core &_game;
 
 	/** g_savedStatA, g_savedMovA */
 	const uint16 *_staticsA = nullptr;
@@ -60,7 +60,7 @@ private:
 	AniObject *_objectB = nullptr;
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

@@ -22,14 +22,14 @@
 #include "ngi/messages.h"
 #include "ngi/statics.h"
 #include "ngi/adv/barmalei/cursor.h"
-#include "ngi/adv/newbarmalei/flock.h"
+#include "ngi/adv/barmalei/flock.h"
 #include "ngi/adv/barmalei/motion.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace {
 
@@ -65,7 +65,7 @@ int randomBelow(int limit) {
 
 }
 
-Flock::Flock(Game &game) : _game(game) {
+Flock::Flock(Core &game) : _game(game) {
 	for (int i = 0; i < 10; i++)
 		_taken[i] = false;
 
@@ -353,6 +353,6 @@ void Flock::startQueue(const Message *message) {
 	Ani::queueMessageQueue(ani, queue);
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

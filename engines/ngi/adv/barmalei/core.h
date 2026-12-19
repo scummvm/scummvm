@@ -29,6 +29,11 @@
 
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
+#include "ngi/adv/barmalei/borrow.h"
+#include "ngi/adv/barmalei/cursor.h"
+#include "ngi/adv/barmalei/data.h"
+#include "ngi/adv/barmalei/flock.h"
+#include "ngi/adv/barmalei/parrot.h"
 #include "ngi/adv/barmalei/scroll.h"
 #include "ngi/adv/barmalei/sound.h"
 
@@ -102,8 +107,34 @@ public:
 	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */
 	virtual void post(Message *message, bool owned = true) = 0;
 
+	/** ShowCursor: the mouse pointer of the window */
+	void showCursor(bool shown);
+	/** SetCursor: one of the CursorKind */
+	void setCursor(int kind);
+
+	/** Project_getSceneById (477290): the scene, read when it is not there */
+	Scene *sceneById(int sceneId);
+	/** Sound length in ticks, -1 for none (sound_findById 47C800, Sound_getDurationMs 47BBE0) */
+	int soundDurationMs(int soundId);
+	/** SoundHost: Scene_getAniById (4771F0) */
+	bool aniPosition(uint16 aniId, int &x, int &y) override;
+
+	/** currentScene and statusScene (dword_4E9BAC) */
+	Scene *_scene = nullptr;
+	Scene *_status = nullptr;
+	/** heroAni (4E74D4) */
+	AniObject *_hero = nullptr;
 	/** The sounds of the game and the music of the stage (dword_4E96EC) */
 	SoundSystem _sound;
+	/** The groups of hero.000 and the sounds of the heroes */
+	Heroes _heroes;
+	Common::ScopedPtr<HeroGroups> _groups;
+	/** the cursors of the exe */
+	Cursors _cursors;
+	/** the parrot of the library scene, the statics and movements taken over from it */
+	Parrot _parrot;
+	Flock _flock;
+	Borrow _borrow;
 
 protected:
 	byte _current[1024] = {};

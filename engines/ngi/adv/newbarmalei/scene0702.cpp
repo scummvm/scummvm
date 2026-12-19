@@ -20,17 +20,17 @@
  */
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
-#include "ngi/adv/newbarmalei/borrow.h"
+#include "ngi/adv/barmalei/borrow.h"
 #include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/parrot.h"
+#include "ngi/adv/barmalei/parrot.h"
 #include "ngi/adv/newbarmalei/quiz.h"
 #include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/newbarmalei/scene0702.h"
 #include "ngi/adv/newbarmalei/scene0842.h"
 #include "ngi/adv/newbarmalei/scenes.h"
-#include "ngi/adv/newbarmalei/scenetools.h"
+#include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {

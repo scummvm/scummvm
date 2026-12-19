@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_PARROT_H
-#define NGI_NEWBARMALEI_PARROT_H
+#ifndef NGI_BARMALEI_PARROT_H
+#define NGI_BARMALEI_PARROT_H
 
 #include "common/array.h"
 #include "common/rect.h"
@@ -29,14 +29,14 @@
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
-class Game;
+class Core;
 
 /** The parrot of scene 429 that follows the hero (448980..44AF00) */
 class Parrot {
 public:
-	explicit Parrot(Game &game);
+	explicit Parrot(Core &game);
 
 	/** Parrot_place (4487D0): the parrot stands at the point, the draw depth is the argument */
 	int place(int depth, int x, int y);
@@ -105,7 +105,7 @@ private:
 	bool nearPerch(int x) const;
 	Common::Rect view() const;
 
-	Game &_game;
+	Core &_game;
 
 	AniObject *_ani = nullptr;
 	int _activated = 0;
@@ -136,7 +136,7 @@ private:
 	uint16 _fallbackSpeech[2] = { 1318, 1319 };
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

@@ -37,17 +37,7 @@ namespace NGI {
 
 namespace Newbarmalei {
 
-// ShowCursor
-void Game::showCursor(bool shown) {
-	CursorMan.showMouse(shown);
-}
-
-// SetCursor
-void Game::setCursor(int kind) {
-	_cursors.set(kind);
-}
-
-Game::Game() : _parrot(*this), _flock(*this), _borrow(*this) {
+Game::Game() {
 }
 
 // App_ExitInstance (464550): the progress is written to game.lvl
@@ -414,18 +404,6 @@ void Game::globalHandler(Game &game, Message *message) {
 // the messages that the scene code posts to the window (WndProc 461B20)
 void Game::postWindowMessage(int message, int value) {
 	_posted.push_back(Common::Pair<int, int>(message, value));
-}
-
-bool Game::aniPosition(uint16 aniId, int &x, int &y) {
-	AniObject *ani = _scene ? _scene->aniById(aniId, 0) : nullptr;
-
-	if (!ani)
-		return false;
-
-	x = ani->pivotX();
-	y = ani->pivotY();
-
-	return true;
 }
 
 void Game::pumpEvents() {

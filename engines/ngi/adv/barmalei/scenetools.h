@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_SCENETOOLS_H
-#define NGI_NEWBARMALEI_SCENETOOLS_H
+#ifndef NGI_BARMALEI_SCENETOOLS_H
+#define NGI_BARMALEI_SCENETOOLS_H
 
 #include "common/rect.h"
 
@@ -28,12 +28,12 @@
 #include "ngi/messages.h"
 #include "ngi/statics.h"
 #include "ngi/adv/barmalei/motion.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 /** The degrees to radians factor of the exe (a double of 3.1415926535 / 180) */
 const double kDegrees = 0.017453292519444445;
@@ -79,14 +79,14 @@ inline void queueCopy(Scene *scene, AniObject *ani, int queueId) {
 }
 
 /** SoundList_getSoundById (47C020) on the list of the scene; none when there is no such sound */
-inline Sound *sceneSound(Game &game, Scene *scene, int id) {
+inline Sound *sceneSound(Core &game, Scene *scene, int id) {
 	SoundList *list = scene ? game._sound.list(scene->_sceneId) : nullptr;
 
 	return list ? list->byId(id) : nullptr;
 }
 
 /** The sound of the scene stops when it has a buffer */
-inline void stopSceneSound(Game &game, Scene *scene, int id) {
+inline void stopSceneSound(Core &game, Scene *scene, int id) {
 	Sound *sound = sceneSound(game, scene, id);
 
 	if (sound && sound->buffer())
@@ -148,7 +148,7 @@ inline void runOnObject(AniObject *ani, MessageQueue *queue) {
 }
 
 /** The animation of another scene joins this scene when it is not there; none without it */
-inline AniObject *takeFromScene(Game &game, int sceneId, int aniId) {
+inline AniObject *takeFromScene(Core &game, int sceneId, int aniId) {
 	AniObject *ani = game.sceneById(sceneId)->aniById(aniId, 0);
 
 	// crash guard: the original takes the animation without a test
@@ -208,11 +208,11 @@ inline int backgroundWidth(Scene *scene) {
 }
 
 /** The message that the scene code sends to the handler of the game */
-inline void postMessage(Game &game, int pid, int kind, int x = 0, int y = 0, int z = 0) {
+inline void postMessage(Core &game, int pid, int kind, int x = 0, int y = 0, int z = 0) {
 	game.post(new Message(pid, kind, x, y, z, 1, 0, 0, 0));
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

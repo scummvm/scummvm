@@ -64,13 +64,16 @@ MODULE_OBJS = \
 	xmlproject.o \
 	xmlwriter.o \
 	zcontroller.o \
+	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \
 	adv/barmalei/core.o \
 	adv/barmalei/cursor.o \
 	adv/barmalei/data.o \
+	adv/barmalei/flock.o \
 	adv/barmalei/fls.o \
 	adv/barmalei/motion.o \
 	adv/barmalei/movie.o \
+	adv/barmalei/parrot.o \
 	adv/barmalei/scene.o \
 	adv/barmalei/scroll.o \
 	adv/barmalei/sound.o \
@@ -295,13 +298,10 @@ MODULE_OBJS = \
 	adv/mdream/runtime.o \
 	adv/mdream/scene.o \
 	adv/mdream/stage.o \
-	adv/newbarmalei/borrow.o \
-	adv/newbarmalei/flock.o \
 	adv/newbarmalei/game.o \
 	adv/newbarmalei/menu.o \
 	adv/newbarmalei/module.o \
 	adv/newbarmalei/newbarmalei.o \
-	adv/newbarmalei/parrot.o \
 	adv/newbarmalei/queue.o \
 	adv/newbarmalei/quiz.o \
 	adv/newbarmalei/scene0009.o \

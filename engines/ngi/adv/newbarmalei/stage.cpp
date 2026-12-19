@@ -78,20 +78,6 @@ const int kStepLoadScreen[Game::kTable] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 
 
 }
 
-// Project_getSceneById (477290)
-Scene *Game::sceneById(int sceneId) {
-	GameLoader *loader = g_ngi->_gameLoader.get();
-	SceneTag *tag = nullptr;
-
-	if (!loader || loader->getSceneTagBySceneId(sceneId, &tag) < 0)
-		return nullptr;
-
-	if (!tag->_scene)
-		tag->loadScene();
-
-	return static_cast<Scene *>(tag->_scene);
-}
-
 // Game_start (45B3A0): the step of the story that runs the stage
 int Game::stepOfStage(int stage) const {
 	for (int i = 1; stage != 1 && i < kSteps; i++) {

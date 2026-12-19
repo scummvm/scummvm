@@ -21,16 +21,62 @@
 
 #include "common/system.h"
 
+#include "graphics/cursorman.h"
+
 #include "ngi/determinism.h"
 #include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
+#include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/barmalei/core.h"
 
 namespace NGI {
 
 namespace Barmalei {
 
-Core::Core() : _sound(this) {
+Core::Core() : _sound(this), _parrot(*this), _flock(*this), _borrow(*this) {
+}
+
+// ShowCursor
+void Core::showCursor(bool shown) {
+	CursorMan.showMouse(shown);
+}
+
+// SetCursor
+void Core::setCursor(int kind) {
+	_cursors.set(kind);
+}
+
+// Project_getSceneById (477290)
+Scene *Core::sceneById(int sceneId) {
+	GameLoader *loader = g_ngi->_gameLoader.get();
+	SceneTag *tag = nullptr;
+
+	if (!loader || loader->getSceneTagBySceneId(sceneId, &tag) < 0)
+		return nullptr;
+
+	if (!tag->_scene)
+		tag->loadScene();
+
+	return static_cast<Scene *>(tag->_scene);
+}
+
+// Sound_getDurationMs (47BBE0) of the sound with the id, -1 for none
+int Core::soundDurationMs(int soundId) {
+	Sound *sound = _sound.findSound(soundId);
+
+	return sound ? sound->durationTicks() : -1;
+}
+
+bool Core::aniPosition(uint16 aniId, int &x, int &y) {
+	AniObject *ani = _scene ? _scene->aniById(aniId, 0) : nullptr;
+
+	if (!ani)
+		return false;
+
+	x = ani->pivotX();
+	y = ani->pivotY();
+
+	return true;
 }
 
 // App_createWindowAndInit (462E70): the three areas of the display, all with the origin

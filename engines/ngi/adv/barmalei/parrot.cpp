@@ -25,13 +25,13 @@
 #include "ngi/messages.h"
 #include "ngi/statics.h"
 #include "ngi/adv/barmalei/motion.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/parrot.h"
+#include "ngi/adv/barmalei/core.h"
+#include "ngi/adv/barmalei/parrot.h"
 #include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace {
 
@@ -50,7 +50,7 @@ int randomValue() {
 
 }
 
-Parrot::Parrot(Game &game) : _game(game) {
+Parrot::Parrot(Core &game) : _game(game) {
 }
 
 Common::Rect Parrot::view() const {
@@ -795,6 +795,6 @@ bool Parrot::onMovementEnd(Message *message) {
 	}
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

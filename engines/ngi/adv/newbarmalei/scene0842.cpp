@@ -23,7 +23,7 @@
 #include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/newbarmalei/scene0842.h"
 #include "ngi/adv/newbarmalei/scene0702.h"
-#include "ngi/adv/newbarmalei/scenetools.h"
+#include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/barmalei/sound.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 #include "ngi/adv/newbarmalei/scenes.h"

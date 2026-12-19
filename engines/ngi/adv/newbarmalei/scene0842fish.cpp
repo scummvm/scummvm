@@ -26,7 +26,7 @@
 #include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene0842.h"
-#include "ngi/adv/newbarmalei/scenetools.h"
+#include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {

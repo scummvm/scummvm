@@ -18,8 +18,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
-#ifndef NGI_NEWBARMALEI_FLOCK_H
-#define NGI_NEWBARMALEI_FLOCK_H
+#ifndef NGI_BARMALEI_FLOCK_H
+#define NGI_BARMALEI_FLOCK_H
 
 #include "common/array.h"
 #include "common/rect.h"
@@ -28,14 +28,14 @@
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
-class Game;
+class Core;
 
 /** The birds of the library scene 429 that fly through a scene (402860..4030F0) */
 class Flock {
 public:
-	explicit Flock(Game &game);
+	explicit Flock(Core &game);
 	~Flock();
 
 	/** Flock_offsetAll (402860): the birds of the spawned list move by the difference */
@@ -60,7 +60,7 @@ private:
 	static void moveCallback(int frame, Common::Point *point, int x, int y);
 	AniObject *findBird(const Common::Array<AniObject *> &list, int id) const;
 
-	Game &_game;
+	Core &_game;
 
 	/** flockSlots (4E7188): the birds that are taken; unk_4E7148 and unk_4E7168: the lists */
 	bool _taken[10];
@@ -75,7 +75,7 @@ private:
 	bool _busy = false;
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 
