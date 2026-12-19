@@ -702,6 +702,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-nbshell.o \
 	debugger/dt-selftest-nbstate.o \
 	debugger/dt-selftest-nbtools.o \
+	debugger/dt-selftest-nbvrt.o \
 	debugger/dt-selftest-newbarmalei.o \
 	debugger/dt-selftest-newrobinson.o \
 	debugger/dt-selftest-nrmini.o \

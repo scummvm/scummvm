@@ -1183,7 +1183,7 @@ void selfTestNewbarmalei(const Common::String &tool) {
 	} else if (tool == "nbload")
 		selfTestNbLoad();
 	else if (!selfTestNbAudio(tool) && !selfTestNbShell(tool) && !selfTestNbState(tool) && !selfTestNbCore(tool) &&
-			!selfTestNbTools(tool) && !selfTestNbScenes6(tool) && !selfTestNbScenes5(tool) && !selfTestNbScenes3(tool) && !selfTestNbScenes2(tool) && !selfTestNbScenes4(tool) && !selfTestNbScenes1(tool))
+			!selfTestNbTools(tool) && !selfTestNbVrt(tool) && !selfTestNbScenes6(tool) && !selfTestNbScenes5(tool) && !selfTestNbScenes3(tool) && !selfTestNbScenes2(tool) && !selfTestNbScenes4(tool) && !selfTestNbScenes1(tool))
 		debug("DT nb: unknown test %s", tool.c_str());
 }
 
