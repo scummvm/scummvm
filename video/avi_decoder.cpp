@@ -224,6 +224,7 @@ bool AVIDecoder::parseNextChunk() {
 	case ID_BEST: // block in Origin Systems Xxan videos
 	case ID_INDX2: // block in Origin Systems Xxan videos
 	case MKTAG('F', 'X', 'T', 'C'): // Metadata in Runaway museum demo movies
+	case MKTAG('P', 'r', 'm', 'A'): // Metadata in Dobrynya movies
 	case MKTAG('A', 'L', 'F', 'A'):
 		skipChunk(size);
 		break;
