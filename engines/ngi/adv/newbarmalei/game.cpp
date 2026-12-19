@@ -307,7 +307,8 @@ RandomPicker::RandomPicker(int count) : _count(count), _left(count), _taken(coun
 
 // Scene_playRandomAmbientMessage (44B1B0)
 void Game::playRandomAmbientMessage() {
-	if (!_ambientList || randomNumber() % 30)
+	// crash guard: a list without entries sends nothing
+	if (!_ambientList || !_ambientCount || randomNumber() % 30)
 		return;
 
 	const int kind = _ambientList[randomNumber() % _ambientCount];
