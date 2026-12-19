@@ -161,6 +161,36 @@ void setCommandZ(MessageQueue *queue, int index, int z) {
 		command->_z = z;
 }
 
+void setCommandX(MessageQueue *queue, int index, int x) {
+	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
+
+	// crash guard: the original takes the command without a test
+	if (command)
+		command->_x = x;
+}
+
+void addCommandY(MessageQueue *queue, int index, int dy) {
+	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
+
+	// crash guard: the original takes the command without a test
+	if (command)
+		command->_y += dy;
+}
+
+void setQueueObject(MessageQueue *queue, int id, int copy) {
+	// crash guard: the original takes the queue without a test
+	if (queue)
+		Ani::setQueueObject(queue, id, copy);
+}
+
+void setCommandNumber(MessageQueue *queue, int index, int number) {
+	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
+
+	// crash guard: the original takes the command without a test
+	if (command)
+		command->_messageNum = number;
+}
+
 void sendGlobal(Game &game, int parentId, int kind, int x, int y, int z) {
 	Message *message = new Message(parentId, kind, x, y, z, 1, 0, 0, 0);
 

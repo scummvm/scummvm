@@ -72,6 +72,13 @@ MessageQueue *libraryQueue(Game &game, int queueId, bool deep = false);
 void setCommandPos(MessageQueue *queue, int index, int x, int y);
 /** The z of the command (the number that the command carries) */
 void setCommandZ(MessageQueue *queue, int index, int z);
+/** The x of the command, and a step of its y */
+void setCommandX(MessageQueue *queue, int index, int x);
+void addCommandY(MessageQueue *queue, int index, int dy);
+/** MessageQueue_setObjectCopyForId (46E0B0): every command is for the object */
+void setQueueObject(MessageQueue *queue, int id, int copy);
+/** The message number of the command (+52 of the command) */
+void setCommandNumber(MessageQueue *queue, int index, int number);
 /** The message goes to globalMessageHandler (47D240) and is deleted after it */
 void sendGlobal(Game &game, int parentId, int kind, int x = 0, int y = 0, int z = 0);
 

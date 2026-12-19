@@ -119,29 +119,6 @@ struct State {
 
 State s_state;
 
-// the command of the queue; crash guard: the original takes it without a test
-void setCommandX(MessageQueue *queue, int index, int x) {
-	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
-
-	if (command)
-		command->_x = x;
-}
-
-// the same for a step of the y
-void addCommandY(MessageQueue *queue, int index, int dy) {
-	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
-
-	if (command)
-		command->_y += dy;
-}
-
-// MessageQueue_setObjectCopyForId (46E0B0)
-void setQueueObject(MessageQueue *queue, int id, int copy) {
-	// crash guard: the original takes the queue without a test
-	if (queue)
-		Ani::setQueueObject(queue, id, copy);
-}
-
 // ExCommand_ctor and the append at the end of the queue (sub_4A331B)
 void appendCommand(MessageQueue *queue, int kind, int number, int z, int wait) {
 	queue->addCommandToEnd(new Command(kHeroId, kind, number, 0, 0, z, wait, 0, 0, 0));
