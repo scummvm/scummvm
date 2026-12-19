@@ -39,7 +39,7 @@ int CPassage::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CPassage::serialize save, not part of a scene tree");
+		warning("CPassage::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -65,7 +65,7 @@ int CKeyToMessage::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CKeyToMessage::serialize save, not part of a scene tree");
+		warning("CKeyToMessage::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}

@@ -198,13 +198,15 @@ bool load(int boot) {
 	return true;
 }
 
+// the original has no GameLoader: only the Full Pipe code asks the module for a scene change
 bool doSetScene(const Entrance &entrance) {
-	warning("STUB/untested: Lostpilots::doSetScene");
+	warning("Lostpilots::doSetScene: the original has no scene change of the loader");
 	return false;
 }
 
+// the loop asks for a restart only after the Full Pipe scenes set the flag
 bool restartGame() {
-	warning("STUB/untested: Lostpilots::restartGame");
+	warning("Lostpilots::restartGame: the original has no restart of the loader");
 	return false;
 }
 
@@ -232,17 +234,17 @@ void storeVolumeToRegistry() {
 	ConfMan.setInt("music_volume", Popovich::getMusicVolume());
 }
 
+// Scene_ctorDefault (424CF0): the scene of a repository is an NGI scene
 Scene *createSceneObject(int sceneId) {
-	warning("STUB/untested: Lostpilots::createSceneObject");
-	return new Scene();
+	return new Popovich::PopScene();
 }
 
+// the cursor is drawn by the project, no cursor callback is set
 void updateCursorCommon() {
-	warning("STUB/untested: Lostpilots::updateCursorCommon");
 }
 
+// MessageQueue_next (417AE0): the callback pointer (dword_515708) is never set, nothing is called
 void messageQueueCallback1(MessageQueue *queue, int par) {
-	warning("STUB/untested: Lostpilots::messageQueueCallback1");
 }
 
 // the modals are in the project (CProject::_modals), the engine has none

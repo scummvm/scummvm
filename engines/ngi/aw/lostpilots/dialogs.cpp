@@ -268,7 +268,7 @@ int CAwDlgItem::serialize(GameVar *node, int save, int flag) {
 	CAwPicture::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CAwDlgItem::serialize save, not part of a scene tree");
+		warning("CAwDlgItem::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -306,7 +306,7 @@ int CAwDlgButton::serialize(GameVar *node, int save, int flag) {
 	CAwDlgItem::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CAwDlgButton::serialize save, not part of a scene tree");
+		warning("CAwDlgButton::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -482,7 +482,7 @@ int CAwDlgYesNoParams::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CAwDlgYesNoParams::serialize save, not part of a scene tree");
+		warning("CAwDlgYesNoParams::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -597,7 +597,7 @@ int CAwDlgSlider::serialize(GameVar *node, int save, int flag) {
 	CAwDlgButton::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CAwDlgSlider::serialize save, not part of a scene tree");
+		warning("CAwDlgSlider::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -727,7 +727,7 @@ int CAwDialog::serialize(GameVar *node, int save, int flag) {
 	CGameObject::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CAwDialog::serialize save, not part of a scene tree");
+		warning("CAwDialog::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -1118,7 +1118,7 @@ int CCredits::serialize(GameVar *node, int save, int flag) {
 	CAwDlgItem::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CCredits::serialize save, not part of a scene tree");
+		warning("CCredits::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}

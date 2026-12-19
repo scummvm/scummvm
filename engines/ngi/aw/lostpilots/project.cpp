@@ -48,7 +48,7 @@ int CPlayerData::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CPlayerData::serialize save, the project tree is the authoring path");
+		warning("CPlayerData::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -89,7 +89,7 @@ int CHelperGraphicIds::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CHelperGraphicIds::serialize save, the project tree is the authoring path");
+		warning("CHelperGraphicIds::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -119,7 +119,7 @@ int CSceneContainer::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CSceneContainer::serialize save, the project tree is the authoring path");
+		warning("CSceneContainer::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -190,7 +190,7 @@ int CRepository::serialize(GameVar *node, int save, int flag) {
 	CStaticGameObject::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CRepository::serialize save, the project tree is the authoring path");
+		warning("CRepository::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
@@ -311,7 +311,7 @@ int CProject::serialize(GameVar *node, int save, int flag) {
 	CSerializable::serialize(node, save, flag);
 
 	if (save) {
-		warning("STUB/untested: CProject::serialize save, the project tree is the authoring path");
+		warning("CProject::serialize: the save direction is the project writer, not part of the game");
 
 		return 0;
 	}
