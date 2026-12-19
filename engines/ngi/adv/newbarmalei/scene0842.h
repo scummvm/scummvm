@@ -119,8 +119,6 @@ struct State {
 	int _stage4Flag = 0;
 	int _stage4Active = 0;
 	uint16 _stage4Queue = 0;
-	int _clickDebugStage4 = 0;
-	int _clickDebugStage15 = 0;
 	/** dword_4E8758: read in the scene 470, never written */
 	int _shipGate = 0;
 	/** dword_4E848C (timer of the fish 900), g_timer2212 (timer of the crab fish of the ship) */
@@ -142,29 +140,29 @@ State &state();
 // dword_4CEAA4: the icons of the status bar and the stage code of the map of the stage 15
 extern const int kReturnIcons[5];
 // dword_4CEAB8, dword_4CEACC: the mode of the crab and its delay
-extern const int kCrabMode[5];
+extern const int kCrabMode[6];
 extern const int kCrabDelay[5];
 // dword_4CEAE4: the mines that a layer brings back
 extern const int kMineBudget[5];
 // dword_4CEAF8: the speed of a pushed mine
 extern const int kMinePush[12];
 // dword_4CEB28: the knock back of the boy
-extern const int kKnockback[12];
+extern const int kKnockback[13];
 // dword_4CEB5C: how near the hand of the boy must be to the bottle
-extern const int kBottleReach[4];
+extern const int kBottleReach[5];
 // dword_4CEB70: the levels with mines
-extern const int kMinesAtLevel[12];
+extern const int kMinesAtLevel[13];
 // dword_4CEBA4, dword_4CEBB4: the distances of the creature of the stage 4
 extern const int kRespawnDistance[4];
 extern const int kMessageDistance[4];
 // dword_4CEBC4, dword_4CEBD4: the icons of the status bar and the mines of the stage 4
 extern const int kReturnIconsStage4[4];
-extern const int kMineBudgetStage4[4];
+extern const int kMineBudgetStage4[6];
 // dword_4CEBEC: the icons for the ship; dword_4CEC00, dword_4CEC38, dword_4CEC68: its pushes
-extern const int kReturnIconsShip[4];
-extern const int kShipBoyPush[12];
+extern const int kReturnIconsShip[5];
+extern const int kShipBoyPush[14];
 extern const int kShipObstaclePushX[12];
-extern const int kShipObstaclePushY[12];
+extern const int kShipObstaclePushY[16];
 // g_fishTypes (4E1330), g_fishMinLevel (4E1340), g_fishLevelLimit (4E1460)
 extern const uint16 kFishIds[8];
 extern const int kFishMinLevel[8];
