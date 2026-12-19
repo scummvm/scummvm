@@ -896,6 +896,25 @@ void startRightStagesMusic(Game &game) {
 	game._sound._music = sceneSound(game, game.sceneById(id == 4761 ? 4747 : 3330), id);
 }
 
+// Stage_placeAni2258 (456D40)
+void placeFlower(Game &game) {
+	AniObject *helper = aniOf(game, 1164);
+
+	// crash guard: the original takes the animation without a test
+	if (!helper || aniOf(game, 2258))
+		return;
+
+	AniObject *flower = libraryAni(game, 2258);
+
+	// crash guard: the original takes the animation without a test
+	if (!flower)
+		return;
+
+	game._scene->enterAni(flower, true);
+	Ani::setStaticsAt(flower, helper->pivotX() + 14, helper->pivotY() + 84, 23, 0);
+	flower->_z = 70;
+}
+
 // Stage_boyAtAni2258 (456BE0)
 void boyAtFlower(Game &game) {
 	AniObject *flower = aniOf(game, 2258);

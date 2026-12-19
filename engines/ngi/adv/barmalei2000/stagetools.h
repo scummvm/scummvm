@@ -69,6 +69,8 @@ struct StageVars {
 	bool _wellRopeUsed = false;
 	/** leftToWays1 (4F0DC0): the hero came out of the well to the ways */
 	bool _leftToWays1 = false;
+	/** dogChained (4F0DF0): the dog of the ways is on its chain */
+	bool _dogChained = false;
 	/** elefReleased (4F0DC8): the elephant has been let go, robberOut (4F0DD4): the robber is out */
 	bool _elefReleased = false;
 	bool _robberOut = false;
@@ -170,6 +172,8 @@ const Fa *sceneFa(Game &game);
 void setupScene2917(Game &game);
 /** Parrot_chooseSpeechSet (42F500): the lines of the part of the game the parrot says */
 void chooseSpeechSet(Game &game);
+/** Stage_placeAni2258 (456D40): the flower joins the scene by the animation 1164 */
+void placeFlower(Game &game);
 /** Stage_boyAtAni2258 (456BE0): the hero at the flower plays the queue for its side */
 void boyAtFlower(Game &game);
 /** Stage_walkToAni2258 (456A30): the hero walks to the flower, then the message 2004 of it */
