@@ -786,6 +786,95 @@ void update(AniObject *ani) {
 	}
 }
 
+// AniObject_addStatics (472C00): the picture stays, the name of its file is not made again
+void addStatics(AniObject *ani, Statics *statics) {
+	ani->_staticsList.push_back(statics);
+}
+
+// sub_472D30
+void removeStatics(AniObject *ani, Statics *statics) {
+	for (uint i = 0; i < ani->_staticsList.size(); i++) {
+		if (ani->_staticsList[i] == statics) {
+			ani->_staticsList.remove_at(i);
+
+			return;
+		}
+	}
+}
+
+// AniObject_addMovement (472B60): dword_4E1A98 stays -1, nothing calls its setter
+void addMovement(AniObject *ani, Movement *movement) {
+	Common::Array<Movement *> &list = ani->_movements;
+
+	if (list.empty() || movement->_currMovement) {
+		list.push_back(movement);
+
+		return;
+	}
+
+	// after the last plain movement; the reversed ones that end the list stay behind it
+	int index = list.size() - 1;
+
+	while (index >= 0 && list[index]->_currMovement)
+		index--;
+
+	list.insert_at(index + 1, movement);
+}
+
+// AniObject_removeMovement (472C90)
+void removeMovement(AniObject *ani, Movement *movement) {
+	Common::Array<Movement *> &list = ani->_movements;
+	uint index = 0;
+
+	while (index < list.size() && list[index] != movement)
+		index++;
+
+	if (index == list.size())
+		return;
+
+	if (!movement->_currMovement) {
+		const uint16 id = static_cast<uint16>(movement->_id);
+		int counterpart = 0;
+
+		for (uint i = 0; i < list.size(); i++) {
+			Movement *item = list[i];
+
+			if (!item->_currMovement)
+				continue;
+
+			if (static_cast<uint16>(item->_id) == id) {
+				counterpart = static_cast<uint16>(item->_currMovement->_id);
+				break;
+			}
+
+			if (static_cast<uint16>(item->_currMovement->_id) == id) {
+				counterpart = static_cast<uint16>(item->_id);
+				break;
+			}
+		}
+
+		if (counterpart) {
+			Movement *other = nullptr;
+
+			for (uint i = 0; i < list.size() && !other; i++) {
+				if (static_cast<uint16>(list[i]->_id) == counterpart)
+					other = list[i];
+			}
+
+			if (other && other != movement)
+				removeMovement(ani, other);
+		}
+	}
+
+	for (index = 0; index < list.size(); index++) {
+		if (list[index] == movement) {
+			list.remove_at(index);
+
+			return;
+		}
+	}
+}
+
 }
 
 }

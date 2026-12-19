@@ -42,7 +42,7 @@ void Game::showCursor(bool shown) {
 	CursorMan.showMouse(shown);
 }
 
-Game::Game() : _sound(this) {
+Game::Game() : _sound(this), _borrow(*this) {
 }
 
 Game::~Game() {

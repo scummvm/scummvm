@@ -282,6 +282,7 @@ MODULE_OBJS = \
 	adv/mdream/runtime.o \
 	adv/mdream/scene.o \
 	adv/mdream/stage.o \
+	adv/newbarmalei/borrow.o \
 	adv/newbarmalei/cdmusic.o \
 	adv/newbarmalei/fls.o \
 	adv/newbarmalei/game.o \

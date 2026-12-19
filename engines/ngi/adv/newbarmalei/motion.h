@@ -26,6 +26,9 @@
 
 namespace NGI {
 
+class Statics;
+class Movement;
+
 namespace Newbarmalei {
 
 /** The animations of New Barmaley: the movements, the statics and the queue that waits for them */
@@ -87,6 +90,15 @@ bool isWalkNoTurn(AniObject *ani);
 
 /** AniObject_update (4740B0): a step of the object */
 void update(AniObject *ani);
+
+/** AniObject_addStatics (472C00): the statics of another object joins the list of this one */
+void addStatics(AniObject *ani, Statics *statics);
+/** sub_472D30: the statics leaves the list (the object does not free it) */
+void removeStatics(AniObject *ani, Statics *statics);
+/** AniObject_addMovement (472B60): a plain movement goes before the trailing reversed ones */
+void addMovement(AniObject *ani, Movement *movement);
+/** AniObject_removeMovement (472C90): the movement and its reversed one leave the list */
+void removeMovement(AniObject *ani, Movement *movement);
 
 }
 
