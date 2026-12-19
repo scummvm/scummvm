@@ -376,7 +376,8 @@ void testParrotHelpers(Game &game, Check &check) {
 	Ani::queueMessageQueue(parrot, nullptr);
 	parrotPickup(game);
 	check.expect(aniOf(game, 4310) != nullptr, "the animation 4310 joins the scene");
-	check.expect(game._statusBar->_inventory->itemState(5) == 0, "item 5 state after the pickup", game._statusBar->_inventory->itemState(5));
+	// the item 5 is taken: state 0, then added (owned)
+	check.expect(game._statusBar->_inventory->itemState(5) == 1, "item 5 state after the pickup", game._statusBar->_inventory->itemState(5));
 
 	// the queue 4312 (4313) plays only when 2018 stands in the statics 77 and is not moving
 	Barmalei::Scene *library = game.sceneById(429);

@@ -186,6 +186,8 @@ bool realDib(const Common::Array<byte> &file, Dib16 &dib);
 /** dt-selftest-barmalei2000.cpp: dttest=b2kload, b2kngi32, b2ktools (Barmaley Returns) */
 void selfTestBarmalei2000(const Common::String &tool);
 bool selfTestB2kGame(const Common::String &tool);
+/** dt-selftest-b2kinv.cpp: dttest=b2kinv, the inventory strip (start with -sc0) */
+void selfTestB2kInventory();
 /** dt-selftest-b2ktools.cpp: dttest=b2kstagetools, the helpers of the stage handlers */
 void selfTestB2kStageTools();
 /** dt-selftest-b2kunload.cpp: dttest=b2kunload, Stage_unloadScene */

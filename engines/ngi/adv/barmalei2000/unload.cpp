@@ -444,16 +444,6 @@ bool appendScenes(const int *stages, int count, bool keep, int id, uint16 *out, 
 	return absent;
 }
 
-// word_4E0936: the picture of the slot 15 on the first page of the strip is the default again
-void resetItemPicture() {
-	static bool warned = false;
-
-	if (!warned)
-		warning("STUB/untested: word_4E0936 = 3272 (the picture table of the inventory has no setter)");
-
-	warned = true;
-}
-
 }
 
 // Sound2709_stop (402360)
@@ -517,7 +507,9 @@ void Game::unloadScene() {
 		_faList = nullptr;
 	}
 
-	resetItemPicture();
+	// word_4E0936: the picture of the item 15 in the hand is the default again
+	if (_statusBar)
+		_statusBar->_inventory->setHeldPicture(0, 15, 3272);
 
 	if (_scene->_sceneId == 2917 && _prevStage == 1) {
 		Scene *first = sceneById(568);

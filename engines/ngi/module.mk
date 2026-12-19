@@ -703,6 +703,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-b2kgame.o \
+	debugger/dt-selftest-b2kinv.o \
 	debugger/dt-selftest-b2ktools.o \
 	debugger/dt-selftest-b2kunload.o \
 	debugger/dt-selftest-barmalei2000.o \

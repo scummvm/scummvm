@@ -104,6 +104,8 @@ void updateSelfTest() {
 		selfTestNewbarmalei(what);
 	if (what.hasPrefix("b2k") && !selfTestB2kGame(what))
 		selfTestBarmalei2000(what);
+	if (what == "b2kinv")
+		selfTestB2kInventory();
 	if (what == "b2kstagetools")
 		selfTestB2kStageTools();
 	if (what == "b2kunload")
