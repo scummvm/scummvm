@@ -177,6 +177,8 @@ void selfTestNrMini(const Common::String &what);
 void selfTestNewbarmalei(const Common::String &tool);
 /** nbsound and nbmovie: the sounds and the movies of New Barmalei; false for another name */
 bool selfTestNbAudio(const Common::String &tool);
+/** nbtools (nbarchives, nbgfx, nbanim, nbsnd, nbdesign): the debug tools; false for another name */
+bool selfTestNbTools(const Common::String &tool);
 /** nbfade, nbstack, nbmenu ...: the shell of New Barmalei; false for another name */
 bool selfTestNbShell(const Common::String &tool);
 /** nbstatus, nbquiz, nbinit: the status bar, the riddles and the levels; false for another name */
