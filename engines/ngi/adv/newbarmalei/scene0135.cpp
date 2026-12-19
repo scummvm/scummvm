@@ -414,9 +414,9 @@ void monkeyTalk(Game &game, int copyId) {
 
 // AniObject_makeRunQueue (4752F0) for the walk of the boy
 MessageQueue *makeWalkQueue(AniObject *hero, int x, int y, int movementId, int staticsId, int fromX, int fromY, bool flag) {
-	warning("STUB/untested: the queue of the walk of the boy to %d, %d is not made", x, y);
+	uint16 cycle[2] = {static_cast<uint16>(movementId), 0};
 
-	return nullptr;
+	return Ani::makeRunQueue(hero, x, y, 1, cycle, staticsId, false, 0, fromX, fromY, flag);
 }
 
 // Scene0135_makeHeroWalkQueue (43AE00)
