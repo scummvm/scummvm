@@ -31,6 +31,7 @@ namespace Barmalei2000 {
 /** The init of a stage registers itself and sets the handler of its messages (per scene file) */
 void registerScene1673(Game &game);
 void registerScene0568(Game &game);
+void registerScene0135(Game &game);
 
 } // End of namespace Barmalei2000
 

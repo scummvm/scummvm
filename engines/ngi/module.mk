@@ -88,6 +88,7 @@ MODULE_OBJS = \
 	adv/barmalei2000/inventory.o \
 	adv/barmalei2000/module.o \
 	adv/barmalei2000/parrot.o \
+	adv/barmalei2000/scene0135.o \
 	adv/barmalei2000/scene0568.o \
 	adv/barmalei2000/scene1673.o \
 	adv/barmalei2000/scenes.o \
@@ -696,6 +697,7 @@ MODULE_OBJS += \
 	debugger/dt-animations.o \
 	debugger/dt-archives-data.o \
 	debugger/dt-archives.o \
+	debugger/dt-b2kcheck.o \
 	debugger/dt-graphics-arcade.o \
 	debugger/dt-graphics-data.o \
 	debugger/dt-graphics-project.o \
@@ -706,6 +708,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-newrobinson.o \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
+	debugger/dt-selftest-b2k0135.o \
 	debugger/dt-selftest-b2k0568.o \
 	debugger/dt-selftest-b2k1673.o \
 	debugger/dt-selftest-b2kboy.o \
