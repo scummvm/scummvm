@@ -282,12 +282,16 @@ MODULE_OBJS = \
 	adv/mdream/runtime.o \
 	adv/mdream/scene.o \
 	adv/mdream/stage.o \
+	adv/newbarmalei/cdmusic.o \
 	adv/newbarmalei/game.o \
 	adv/newbarmalei/module.o \
 	adv/newbarmalei/motion.o \
 	adv/newbarmalei/newbarmalei.o \
 	adv/newbarmalei/queue.o \
 	adv/newbarmalei/scene.o \
+	adv/newbarmalei/sound.o \
+	adv/newbarmalei/soundheroes.o \
+	adv/newbarmalei/soundlist.o \
 	adv/newbarmalei/stage.o \
 	adv/newrobinson/bar.o \
 	adv/newrobinson/barrun.o \
