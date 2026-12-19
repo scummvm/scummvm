@@ -146,19 +146,23 @@ void Game::parseSwitches(const Common::String &switches) {
 	while (!tokens.empty()) {
 		const Common::String token = tokens.nextToken();
 
-		if (token == "t")
+		if (token == "-f")
+			_showFps = true;
+		else if (token == "t")
 			_frameLimiter = false;
+		else if (token == "-x")
+			_useMmx = false;
 		else if (token == "s")
 			_soundWanted = false;
 		else if (token == "i")
 			_playIntro = !_playIntro;
+		else if (token == "a")
+			_fullGame = !_fullGame;
 		else if (token.hasPrefix("sc"))
 			_startStage = atoi(token.c_str() + 2);
-		else if (token == "a" || token == "-a")
-			_fullGame = !_fullGame;
-		else if (token == "-l" || token == "m" || token == "-f" || token == "-x" || token == "d" || token == "b" || token == "j" ||
-				token.hasPrefix("r"))
-			warning("STUB/untested: the switch %s of the command line has no effect", token.c_str());
+		// -l (the files of the library, not its archive), m (the pictures of the movements are read at
+		// the start of a scene), d (DirectDraw tuning), b (a log file), j, r (set and not used) and the
+		// name of the project file do not change the game here
 	}
 }
 
@@ -218,18 +222,29 @@ void Game::updateFps() {
 	const uint32 now = g_system->getMillis();
 
 	// a recorded run keeps the speed of the start, its frame time is not the machine time
-	if (determinismActive() || now - _fpsStart < 2000)
-		return;
+	if (!determinismActive() && now - _fpsStart >= 2000) {
+		const int sceneId = _scene ? _scene->_sceneId : 0;
 
-	const int sceneId = _scene ? _scene->_sceneId : 0;
+		_fps = static_cast<int>(static_cast<double>(_fpsFrames) * 1000.0 / (now - _fpsStart));
+		_fpsStart = now;
+		_fpsFrames = 0;
+		_sound._ticksPerSecond = _fps + 1;
 
-	_fps = static_cast<int>(static_cast<double>(_fpsFrames) * 1000.0 / (now - _fpsStart));
-	_fpsStart = now;
-	_fpsFrames = 0;
-	_sound._ticksPerSecond = _fps + 1;
+		if (sceneId != 9 && sceneId != 135 && _step != 19 && sceneId != 702)
+			_sound._ticksPerSecond = (_fps + 1) / 2;
+	}
 
-	if (sceneId != 9 && sceneId != 135 && _step != 19 && sceneId != 702)
-		_sound._ticksPerSecond = (_fps + 1) / 2;
+	if (_showFps)
+		drawFps();
+}
+
+// the switch -f: the frames a second and the queues of the global list show at the top
+void Game::drawFps() {
+	const int queues = g_ngi->_globalMessageQueueList->compact();
+	const Common::String text = Common::String::format("%s %d queues %d", _useMmx ? "MMX present fps = " : "not using MMX fps = ", _fps, queues);
+
+	_play->rectangle(0, 0, 0, 800, 50);
+	_play->textOut(_font, text.c_str(), text.size(), 300, 10);
 }
 
 // Game_drawHintText (460D60): the text is cut into lines of 53 characters at a blank

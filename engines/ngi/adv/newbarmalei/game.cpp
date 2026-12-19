@@ -50,7 +50,10 @@ void Game::setCursor(int kind) {
 Game::Game() : _sound(this), _parrot(*this), _flock(*this), _borrow(*this) {
 }
 
+// App_ExitInstance (464550): the progress is written to game.lvl
 Game::~Game() {
+	if (_play)
+		saveProgress();
 }
 
 // palette_fade (4799C0): the palette that the fades work on is the one of palette_set
@@ -568,6 +571,20 @@ void Game::handleEvent(const Common::Event &event) {
 		sendWindowInput(1007, _mouse.x, _mouse.y);
 		break;
 
+	// WM_ACTIVATEAPP (28) and WM_PALETTECHANGED (0x311)
+	case Common::EVENT_FOCUS_GAINED:
+		_active = true;
+		_redrawCount += 5;
+		break;
+
+	case Common::EVENT_FOCUS_LOST:
+		_active = false;
+		break;
+
+	case Common::EVENT_SCREEN_CHANGED:
+		_redrawCount += 5;
+		break;
+
 	case Common::EVENT_RBUTTONDOWN:
 		if (_idleTimer)
 			_idleTimer->start();
@@ -679,7 +696,7 @@ void Game::handleEvent(const Common::Event &event) {
 
 // App_onIdle (464690): 1/24 s, 1/12 s in the scene 702; a recorded run ticks at every call
 void Game::onIdle(uint32 now) {
-	if (_paused || !_scene)
+	if (!_active || _paused || !_scene)
 		return;
 
 	const uint32 limit = _scene->_sceneId != 702 ? 41 : 83;

@@ -474,6 +474,10 @@ public:
 	int _startStage = 1;
 	/** App_InitInstance (463AE0): the switches of the command line, separated by blanks */
 	void parseSwitches(const Common::String &switches);
+	/** dword_4E9398 (-f): the frames a second are shown; g_useMmx (-x): the text of them */
+	bool _showFps = false;
+	bool _useMmx = true;
+	void drawFps();
 	/** g_mouseX, g_mouseY: the point in the play area; dword_4E931C: mouse moves are sent */
 	Common::Point _mouse;
 	bool _mouseEnabled = true;
