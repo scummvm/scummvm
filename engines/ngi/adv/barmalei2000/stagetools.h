@@ -79,6 +79,8 @@ void addCommandY(MessageQueue *queue, int index, int dy);
 void setQueueObject(MessageQueue *queue, int id, int copy);
 /** The message number of the command (+52 of the command) */
 void setCommandNumber(MessageQueue *queue, int index, int number);
+/** The hero takes the statics and the movements of the animation 731 of the scene 702 */
+void borrowTripMovements(Game &game);
 /** ExCommand_ctor and the append at the end of the queue (sub_4A331B on the commands of a queue) */
 void appendCommand(MessageQueue *queue, int parentId, int kind, int number, int x, int y, int z, int wait);
 /** The message goes to globalMessageHandler (47D240) and is deleted after it */

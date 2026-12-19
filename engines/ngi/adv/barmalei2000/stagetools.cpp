@@ -191,6 +191,35 @@ void setCommandNumber(MessageQueue *queue, int index, int number) {
 		command->_messageNum = number;
 }
 
+// the statics and movements of the animation 731 of the scene 702 that the hero takes
+void borrowTripMovements(Game &game) {
+	AniObject *hero = game._hero;
+	AniObject *source = game.sceneById(702)->aniById(731, 0);
+
+	// crash guard: the original takes the animation without a test
+	if (!source || !hero)
+		return;
+
+	Statics *statics = source->getStatic(814);
+	Movement *movement = source->getMovement(813);
+
+	movement->_prevStatic = hero->getStatic(77);
+	Ani::addStatics(hero, statics);
+	Ani::addMovement(hero, movement);
+
+	statics = source->getStatic(182);
+	movement = source->getMovement(1000);
+	movement->_nextStatic = hero->getStatic(77);
+	Ani::addStatics(hero, statics);
+	Ani::addMovement(hero, movement);
+
+	movement = source->getMovement(2057);
+	movement->_nextStatic = hero->getStatic(16461);
+	statics = source->getStatic(17194);
+	Ani::addMovement(hero, movement);
+	Ani::addStatics(hero, statics);
+}
+
 // ExCommand_ctor and sub_4A331B
 void appendCommand(MessageQueue *queue, int parentId, int kind, int number, int x, int y, int z, int wait) {
 	// crash guard: the original appends to the queue without a test

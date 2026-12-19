@@ -1288,35 +1288,6 @@ void handler(Game &game, Message *message) {
 	}
 }
 
-// the hero takes the statics and the movements of the animation 731 of the scene 702 (the sea trip)
-void borrowFromTrip(Game &game) {
-	AniObject *hero = game._hero;
-	AniObject *source = game.sceneById(702)->aniById(731, 0);
-
-	// crash guard: the original takes the animation without a test
-	if (!source)
-		return;
-
-	Statics *statics = source->getStatic(814);
-	Movement *movement = source->getMovement(813);
-
-	movement->_prevStatic = hero->getStatic(77);
-	Ani::addStatics(hero, statics);
-	Ani::addMovement(hero, movement);
-
-	statics = source->getStatic(182);
-	movement = source->getMovement(1000);
-	movement->_nextStatic = hero->getStatic(77);
-	Ani::addStatics(hero, statics);
-	Ani::addMovement(hero, movement);
-
-	movement = source->getMovement(2057);
-	movement->_nextStatic = hero->getStatic(16461);
-	statics = source->getStatic(17194);
-	Ani::addMovement(hero, movement);
-	Ani::addStatics(hero, statics);
-}
-
 // Scene0183_init (423880): the entry of the hero by the exit that was taken
 void enterByExit(Game &game) {
 	Scene *scene = game._scene;
@@ -1407,7 +1378,7 @@ void init(Game &game) {
 
 	game._hero = scene->aniById(kHeroId, 0);
 	game._borrow.borrowMovements(kHeroStatics, kHeroMovements, kHeroPrev, kHeroNext);
-	borrowFromTrip(game);
+	borrowTripMovements(game);
 	game._borrow.borrowMovementsFor(kBoatStatics, kBoatMovements, kBoatPrev, kBoatNext, scene->aniById(185, 0));
 
 	AniObject *parrot = aniOf(game, kParrotId);
