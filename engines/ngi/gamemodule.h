@@ -198,6 +198,12 @@ public:
 	virtual bool hasNgbMembers() { return false; }
 	/** Scene sound lists a game keeps its own way (Sounds tool); false: the engine lists them */
 	virtual bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) { return false; }
+	/** The running scene for the debug tools (_currentScene unless the game keeps its own) */
+	virtual Scene *runningScene();
+	/** The game keeps several scenes of its project in memory at once */
+	virtual bool keepsLoadedScenes() { return false; }
+	/** The debug tools may read the animations of a scene from its NL file (.ani members) */
+	virtual bool readsSceneArchives() { return false; }
 
 protected:
 	NGIEngine *_vm;

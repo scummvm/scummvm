@@ -606,7 +606,7 @@ void selfTestSounds() {
 	// the sound lists of the engine now
 	const Common::Array<SceneSound> scene = collectSceneSounds();
 	debug("DT sounds scene %d: %u sounds in the lists (%s)", currentSceneId(), scene.size(),
-		g_ngi->usesXMLProject() ? "sound manager" : ((g_ngi->usesEngine2005() || g_ngi->usesEngine1997()) ? "sound lists of the scenes" : "sound lists of the scene"));
+		g_ngi->usesXMLProject() ? "sound manager" : ((g_ngi->usesEngine2005() || g_ngi->usesEngine1997() || g_ngi->usesEngine2000()) ? "sound lists of the scenes" : "sound lists of the scene"));
 
 	for (uint i = 0; i < scene.size() && i < 40; i++) {
 		const SceneSound &sound = scene[i];

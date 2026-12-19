@@ -653,6 +653,10 @@ Common::Array<Common::String> gfxListArchives() {
 	SearchMan.listMatchingMembers(list, "*.nl");
 	SearchMan.listMatchingMembers(list, "*.nls");
 
+	// the movies of New Barmalei are NL files too
+	if (g_ngi->_game->isArchiveName("x.mv"))
+		SearchMan.listMatchingMembers(list, "*.mv");
+
 	for (Common::ArchiveMemberList::const_iterator it = list.begin(); it != list.end(); ++it) {
 		const Common::String name = (*it)->getName();
 
@@ -1133,19 +1137,29 @@ Common::Array<Common::String> gfxSceneSources() {
 	sources.push_back("Current scene");
 
 	gfxArcadeRepositories(sources);
+	gfxProjectScenes(sources);
 
 	return sources;
 }
 
-bool gfxSceneSignature(int &sceneId, uint &count, int source) {
-	if (source > 0)
-		return gfxArcadeSignature(source - 1, sceneId, count);
+static uint gfxArcadeCount() {
+	Common::Array<Common::String> labels;
 
-	if (!g_ngi || !g_ngi->_currentScene)
+	return gfxArcadeRepositories(labels);
+}
+
+bool gfxSceneSignature(int &sceneId, uint &count, int source) {
+	if (source > 0) {
+		const uint arcade = gfxArcadeCount();
+
+		return (uint)source - 1 < arcade ? gfxArcadeSignature(source - 1, sceneId, count) : gfxProjectSignature(source - 1 - arcade, sceneId, count);
+	}
+
+	if (!g_ngi || !g_ngi->_game->runningScene())
 		return false;
 
-	sceneId = g_ngi->_currentScene->_sceneId;
-	count = gfxSceneCount(g_ngi->_currentScene);
+	sceneId = g_ngi->_game->runningScene()->_sceneId;
+	count = gfxSceneCount(g_ngi->_game->runningScene());
 
 	return true;
 }
@@ -1212,13 +1226,16 @@ void gfxCollectSceneObjects(Scene *scene, int archiveId, GfxSceneInfo &info) {
 bool gfxCollectScene(GfxSceneInfo &info, int source) {
 	info = GfxSceneInfo();
 
-	if (source > 0)
-		return gfxArcadeCollect(info, source - 1);
+	if (source > 0) {
+		const uint arcade = gfxArcadeCount();
 
-	if (!g_ngi || !g_ngi->_currentScene)
+		return (uint)source - 1 < arcade ? gfxArcadeCollect(info, source - 1) : gfxProjectCollect(info, source - 1 - arcade);
+	}
+
+	if (!g_ngi || !g_ngi->_game->runningScene())
 		return false;
 
-	Scene *scene = g_ngi->_currentScene;
+	Scene *scene = g_ngi->_game->runningScene();
 
 	gfxCollectSceneObjects(scene, scene->_sceneId, info);
 

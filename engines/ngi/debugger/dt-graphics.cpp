@@ -198,7 +198,7 @@ void refreshArchives(GraphicsState *state) {
 	selectArchiveIndex(state, state->archives.empty() ? -1 : 0);
 
 	// a running game shows its scene first: the first archive is rarely the one to look at
-	if (g_ngi && (g_ngi->_currentScene || g_ngi->_game->hasRepositoryScenes()))
+	if (g_ngi && (g_ngi->_game->runningScene() || g_ngi->_game->hasRepositoryScenes()))
 		state->source = kFromScene;
 }
 

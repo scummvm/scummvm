@@ -162,7 +162,9 @@ void frameTimesBeginImpl() {
 	for (uint i = 0; i < kFrameParts; i++)
 		s.current.part[i] = 0;
 	s.current.updated = false;
-	s.current.sceneId = g_ngi->_currentScene ? g_ngi->_currentScene->_sceneId : -1;
+	const Scene *running = g_ngi->_game->runningScene();
+
+	s.current.sceneId = running ? running->_sceneId : -1;
 	if (s.quitMs && now - s.base >= static_cast<uint64>(s.quitMs) * 1000)
 		g_ngi->quitGame();
 }

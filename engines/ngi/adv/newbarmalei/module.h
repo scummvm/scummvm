@@ -63,6 +63,10 @@ public:
 	InteractionController *createInteractionController() override { return nullptr; }
 	bool isArchiveName(const Common::String &lowerName) override;
 	bool hasNgbMembers() override { return true; }
+	NGI::Scene *runningScene() override;
+	bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) override;
+	bool keepsLoadedScenes() override { return true; }
+	bool readsSceneArchives() override { return true; }
 
 	Game *game() { return _state.get(); }
 

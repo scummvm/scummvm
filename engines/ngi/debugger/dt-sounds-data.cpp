@@ -436,7 +436,8 @@ SoundSource sourceOfSceneSound(ArchiveIndex &index, const SceneSound &sound) {
 		return source;
 	}
 
-	const int archive = index.findMember(sound._file, currentSceneId());
+	// the 2000 lists are those of every scene in memory: the library of the scene of the list
+	const int archive = index.findMember(sound._file, g_ngi->usesEngine2000() && sound._list >= 0 ? sound._list : currentSceneId());
 
 	if (archive >= 0) {
 		source._archive = archive;

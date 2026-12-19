@@ -709,6 +709,8 @@ void showPhaseTable(AnimationsState *state, float height) {
 
 		if (info.commandKind >= 0)
 			ImGui::Text("cmd %d msg %d", info.commandKind, info.commandMessage);
+		else if (info.message || info.secondMessage)
+			ImGui::Text("msg %d, then %d", info.message, info.secondMessage);
 		else if (info.soundId)
 			ImGui::Text("sound %d", info.soundId);
 		else
@@ -925,8 +927,8 @@ void selfTestAnimations() {
 			current = scene.sceneId;
 	}
 
-	if (!current && g_ngi->_currentScene)
-		current = g_ngi->_currentScene->_sceneId;
+	if (!current && g_ngi->_game->runningScene())
+		current = g_ngi->_game->runningScene()->_sceneId;
 
 	selfTestScene(data, current, 6, 3);
 

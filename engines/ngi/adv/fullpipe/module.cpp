@@ -72,6 +72,7 @@ public:
 	void updateCursorCommon() override;
 	void closeModalObject() override;
 	void messageQueueCallback1(MessageQueue *queue, int par) override;
+	bool readsSceneArchives() override { return true; }
 };
 
 bool Module::doSetScene(const Entrance &entrance) {

@@ -135,6 +135,9 @@ struct AnimPhaseInfo {
 	int field7C = 0;
 	int commandKind = -1;
 	int commandMessage = 0;
+	/** the message of the phase and the second one (builds of 2000), 0 for none */
+	int message = 0;
+	int secondMessage = 0;
 	int soundId = 0;
 	bool end = false;
 	bool loaded = false;

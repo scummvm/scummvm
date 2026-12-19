@@ -221,7 +221,7 @@ struct GfxSceneInfo {
 
 /** The places that the scene pictures come from: 0 is the current scene, then the loaded
  * repositories of lostpilots and vladimir (their scenes are not the current scene of the
- * engine) */
+ * engine), then the scenes of the project of a game that keeps several of them */
 Common::Array<Common::String> gfxSceneSources();
 /** Reads a source: its pictures, big pictures and the statics and movement phases of every
  * animation. Returns false when there is nothing (no scene, repository gone). Nothing of the
@@ -238,6 +238,10 @@ void gfxAddSceneEntry(GfxSceneInfo &info, const GfxSceneEntry &entry);
 uint gfxArcadeRepositories(Common::Array<Common::String> &labels);
 bool gfxArcadeCollect(GfxSceneInfo &info, uint index);
 bool gfxArcadeSignature(uint index, int &sceneId, uint &count);
+/** dt-graphics-project.cpp: the scenes the game keeps in memory (keepsLoadedScenes) */
+uint gfxProjectScenes(Common::Array<Common::String> &labels);
+bool gfxProjectCollect(GfxSceneInfo &info, uint index);
+bool gfxProjectSignature(uint index, int &sceneId, uint &count);
 
 /** A 1997 picture (199705) is drawn from its file data and has no decoded surface: it is read again
  * from the archive of the scene and decoded with the palette (null: gray) */

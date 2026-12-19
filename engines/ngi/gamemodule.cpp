@@ -136,6 +136,10 @@ bool GameModule::isArchiveName(const Common::String &lowerName) {
 	return lowerName.hasSuffix(".nl") || lowerName.hasSuffix(".nls");
 }
 
+Scene *GameModule::runningScene() {
+	return _vm->_currentScene;
+}
+
 Scene *GameModule::createScene(int sceneId) {
 	return new Scene();
 }

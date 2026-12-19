@@ -56,6 +56,7 @@ public:
 	bool hasOwnTiming() override { return true; }
 	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override;
 	void renderWithoutScene() override;
+	bool readsSceneArchives() override { return true; }
 };
 
 GameModule *createModule(NGIEngine *vm);

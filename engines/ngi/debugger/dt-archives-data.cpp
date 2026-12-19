@@ -38,7 +38,7 @@ namespace DT {
 
 const char *fileKindName(FileKind kind) {
 	static const char *const names[kFileKindCount] = {
-		"other", "picture", "bitmap", "movement", "statics", "animation", "queue", "scene", "font", "palette", "sound", "text"
+		"other", "picture", "bitmap", "movement", "statics", "animation", "queue", "scene", "font", "palette", "sound", "text", "hit grid"
 	};
 
 	return names[kind];
@@ -96,6 +96,10 @@ FileKind classifyFile(const Common::String &name) {
 			return kFilePalette;
 	}
 
+	// the hit tables of the pictures (the second file of a texture): .GGG and a letter b to j
+	if (g_ngi && g_ngi->_game->hasNgbMembers() && (ext == "ggg" || (ext.size() == 1 && ext[0] >= 'b' && ext[0] <= 'j')))
+		return kFileHitGrid;
+
 	// the members of a script driven game (New Robinson)
 	if (g_ngi && g_ngi->_game->hasScriptMembers()) {
 		if (ext == "scn")
@@ -118,7 +122,10 @@ void describeArchiveName(const Common::String &name, Common::String &group, int 
 	soundLib = false;
 	sceneId = isDigits(stem) ? atoi(stem.c_str()) : -1;
 
-	if (ext == "nls") {
+	if (ext == "mv") {
+		group = "Movies (NAME.mv)";
+		sceneId = -1;
+	} else if (ext == "nls") {
 		group = "Sound libraries (NNNNNNNN.nls)";
 		soundLib = true;
 	} else if (isDigits(stem) && stem.size() == 8 && stem.hasPrefix("0017")) {
@@ -154,7 +161,7 @@ int currentSceneId() {
 		return -1;
 
 	// lostpilots and vladimir: the pack %08i.nl belongs to the repository of the scene, not to
-	// g_ngi->_currentScene
+	// the running scene
 	if (g_ngi->_game->hasRepositoryScenes()) {
 		Lostpilots::CProject *project = Lostpilots::getProject();
 		const int id = project && project->_currentRepo ? project->_currentRepo->getId() : 0;
@@ -162,7 +169,9 @@ int currentSceneId() {
 		return id ? id : -1;
 	}
 
-	return g_ngi->_currentScene ? g_ngi->_currentScene->_sceneId : -1;
+	const Scene *scene = g_ngi->_game->runningScene();
+
+	return scene ? scene->_sceneId : -1;
 }
 
 bool looksLikeText(const byte *data, uint size) {

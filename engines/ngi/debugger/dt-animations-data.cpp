@@ -49,9 +49,9 @@ struct AnimData::PrivateScene {
 
 namespace {
 
-// The animations of the Windows archives (200311, 200408) live in <scene>.nl as <n>.ani files
+// The animations of these games live in <scene>.nl as <n>.ani files
 bool canReadArchive() {
-	return !g_ngi->usesXMLProject() && (g_ngi->getGameGID() == GID_FULLPIPE || g_ngi->getGameGID() == GID_PILOT7);
+	return !g_ngi->usesXMLProject() && g_ngi->_game->readsSceneArchives();
 }
 
 Common::Point phaseAnchor(Phase *phase) {
@@ -179,17 +179,21 @@ bool bitmapToRgba(const Bitmap *bitmap, bool mirror, Graphics::ManagedSurface &o
 }
 
 // The picture of a phase in a surface of its own (XML projects: loaded for it and released)
-bool phaseToRgba(Phase *phase, bool mirror, Graphics::ManagedSurface &out, const Scene *scene) {
+bool phaseToRgba(Phase *phase, bool mirror, Graphics::ManagedSurface &out, const Scene *scene, int sceneId) {
 	Texture *texture = phase->getTexture();
 
 	if (!texture)
 		return false;
 
-	// the 1997 pictures are drawn from the file data: the decoder of the Graphics tool reads them
-	if (g_ngi->usesEngine1997()) {
+	// the 1997 and 2000 pictures are drawn from the file data: the decoder of the Graphics tool
+	// reads them (the 2000 scenes read from their archive have no palette: the .COL of it)
+	if (g_ngi->usesEngine1997() || g_ngi->usesEngine2000()) {
 		GfxPicture picture;
 
-		if (!scene || !gfxDecodeTexture(texture, scene->_sceneId, &scene->_palette, picture) || !picture.valid())
+		if (!scene && g_ngi->usesEngine1997())
+			return false;
+
+		if (!gfxDecodeTexture(texture, sceneId, scene ? &scene->_palette : nullptr, picture) || !picture.valid())
 			return false;
 
 		gfxPictureToSurface(picture, mirror, out);
@@ -279,8 +283,10 @@ Scene *AnimData::memoryScene(int sceneId) {
 	if (g_ngi->_game->hasRepositoryScenes())
 		return awRepositoryScene(sceneId);
 
-	if (g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == sceneId)
-		return g_ngi->_currentScene;
+	Scene *running = g_ngi->_game->runningScene();
+
+	if (running && running->_sceneId == sceneId)
+		return running;
 
 	if (!g_ngi->_gameProject)
 		return nullptr;
@@ -322,6 +328,8 @@ Common::Array<AnimSceneInfo> AnimData::scenes() {
 	if (!g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
 		return result;
 
+	Scene *running = g_ngi->_game->runningScene();
+
 	for (SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
 		AnimSceneInfo info;
 
@@ -331,7 +339,7 @@ Common::Array<AnimSceneInfo> AnimData::scenes() {
 		if (info.name.empty())
 			info.name = idName(tag._sceneId);
 
-		info.current = g_ngi->_currentScene && g_ngi->_currentScene->_sceneId == tag._sceneId;
+		info.current = running && running->_sceneId == tag._sceneId;
 
 		if (memoryScene(tag._sceneId))
 			info.source = kAnimSceneMemory;
@@ -342,7 +350,7 @@ Common::Array<AnimSceneInfo> AnimData::scenes() {
 	}
 
 	// the running scene may not be in the list (the common scene, the loader scene)
-	if (g_ngi->_currentScene) {
+	if (running) {
 		bool found = false;
 
 		for (const AnimSceneInfo &info : result)
@@ -351,8 +359,8 @@ Common::Array<AnimSceneInfo> AnimData::scenes() {
 		if (!found) {
 			AnimSceneInfo info;
 
-			info.sceneId = g_ngi->_currentScene->_sceneId;
-			info.name = gameText(g_ngi->_currentScene->_sceneName);
+			info.sceneId = running->_sceneId;
+			info.name = gameText(running->_sceneName);
 			info.current = true;
 			info.source = kAnimSceneMemory;
 			result.push_back(info);
@@ -444,7 +452,7 @@ bool AnimData::resolve(int sceneId, SceneView &view, bool allowLoad) {
 				view.anis.push_back(ani);
 		}
 
-		if (g_ngi->_currentScene == scene) {
+		if (g_ngi->_game->runningScene() == scene) {
 			// the hero is taken out of the list of the scene
 			AniObject *hero = g_ngi->_aniMan;
 			bool known = false;
@@ -683,6 +691,12 @@ bool AnimData::phases(const AnimRef &ref, int movementId, Common::Array<AnimPhas
 		info.loaded = phase->isTextureLoaded();
 		commandText(phase, info.commandKind, info.commandMessage);
 
+		// the 2000 phases carry a message (and the scene code adds a second one) instead of a command
+		if (g_ngi->usesEngine2000()) {
+			info.message = phase->_messageNum;
+			info.secondMessage = phase->_secondMessage;
+		}
+
 		if (g_ngi->usesXMLProject())
 			info.durationMs = base->_loopDelay + phase->_delayMs + base->_loopDelay * phase->_delayRelative;
 		else
@@ -764,7 +778,7 @@ bool AnimData::renderStatics(const AnimRef &ref, int staticsId, Graphics::Manage
 	if (!statics)
 		return false;
 
-	return phaseToRgba(statics, false, out, memoryScene(ref.sceneId));
+	return phaseToRgba(statics, false, out, memoryScene(ref.sceneId), ref.sceneId);
 }
 
 bool AnimData::renderPhase(const AnimRef &ref, int movementId, int phase, Graphics::ManagedSurface &out) {
@@ -787,7 +801,7 @@ bool AnimData::renderPhase(const AnimRef &ref, int movementId, int phase, Graphi
 		return false;
 
 	// Movement::draw: the phases of a mirrored movement are the ones of the other, reversed
-	return phaseToRgba(item, movement->_currMovement != nullptr, out, memoryScene(ref.sceneId));
+	return phaseToRgba(item, movement->_currMovement != nullptr, out, memoryScene(ref.sceneId), ref.sceneId);
 }
 
 uint32 AnimData::checksum(const Graphics::ManagedSurface &surface) {

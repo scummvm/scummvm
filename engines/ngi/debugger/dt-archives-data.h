@@ -53,6 +53,7 @@ enum FileKind {
 	kFilePalette,		// .COL
 	kFileSound,			// .WAV, .OGG
 	kFileText,			// .TXT, .XML
+	kFileHitGrid,		// .GGG and .B to .J: the object ids of the pixels of a picture (the second file of a texture)
 	kFileKindCount
 };
 

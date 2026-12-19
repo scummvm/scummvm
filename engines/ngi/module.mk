@@ -663,6 +663,7 @@ MODULE_OBJS += \
 	debugger/dt-archives.o \
 	debugger/dt-graphics-arcade.o \
 	debugger/dt-graphics-data.o \
+	debugger/dt-graphics-project.o \
 	debugger/dt-graphics.o \
 	debugger/dt-images.o \
 	debugger/dt-scenedesign-arcade.o \
