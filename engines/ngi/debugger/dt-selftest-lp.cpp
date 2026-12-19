@@ -155,7 +155,49 @@ void testGridName() {
 	delete node;
 }
 
+// a picture that counts how often it is drawn
+class CountingPicture : public PictureObject {
+public:
+	int _drawn = 0;
+
+	void render(Common::Point) override {
+		_drawn++;
+	}
+};
+
+// Scene_draw (426070, 42DA20): after an ani of the priority -1 the last layer is drawn up to -2
+void testAniPriority() {
+	Scene scene;
+	CountingPicture *picture = new CountingPicture;
+
+	picture->_picture = new Texture(new Bitmap);
+	picture->_flags = 4;
+	picture->_z = 5;
+	scene._pictureObjects.push_back(picture);
+
+	AniObject *ani = new AniObject;
+
+	ani->_flags = 0;
+	ani->_z = -1;
+	scene._renderableAnis.push_back(ani);
+	scene._aniObjects.push_back(ani);
+
+	scene.drawObjects();
+
+	debug("DT engine2005 priority picture drawn %d %s", picture->_drawn, picture->_drawn == 1 ? "ok" : "FAIL");
+}
+
 } // End of anonymous namespace
+
+// the 200502 and 200601 engine pieces (popovich, lostpilots)
+void selfTestEngine2005() {
+	if (!g_ngi->usesEngine2005())
+		return;
+
+	testAniPriority();
+
+	debug("DT engine2005 done");
+}
 
 void selfTestLostpilots() {
 	if (!g_ngi->_game->hasRepositoryScenes() || !g_ngi->usesEngine2006())

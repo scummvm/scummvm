@@ -1676,6 +1676,9 @@ void Scene::drawObjects() {
 		_renderableAnis[i]->render();
 
 		priority = _renderableAnis[i]->_z;
+		// Scene_draw (426070, 42DA20)
+		if (g_ngi->usesEngine2005() && priority == -1)
+			priority = -2;
 	}
 
 	drawContent(-1, priority, false);
