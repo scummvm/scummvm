@@ -304,6 +304,7 @@ MODULE_OBJS = \
 	adv/newbarmalei/stage.o \
 	adv/newbarmalei/start.o \
 	adv/newbarmalei/statusbar.o \
+	adv/newbarmalei/unload.o \
 	adv/newrobinson/bar.o \
 	adv/newrobinson/barrun.o \
 	adv/newrobinson/character.o \

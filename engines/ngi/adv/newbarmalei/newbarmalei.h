@@ -349,13 +349,17 @@ public:
 	/** Scene0568_resetScene (45BF60): the animations of the scene 568 that the stage added go */
 	void resetScene568();
 	void unloadUnused();
+	/** the part of Stage_unloadScene that depends on the scene, and the scenes 568 and 702 in it */
+	void cleanScene();
+	void clean568();
+	void clean702();
+	/** the animations of the scene 568 go when the step came from 8 */
+	void cleanRobbers();
 	/** Stage sound lists (Stage_loadSceneThread 45A1A0) and music (Stage_change 45AC20) */
 	void buildSoundStack();
 	void startStageMusic(bool silent);
 	/** cursorHookOn (4E91F8): the scenes choose the cursor; the end of the game turns it off */
 	bool _cursorHookOn = false;
-	/** startQueue (4E8998): the queue that the code of a scene starts with, deleted on unload */
-	MessageQueue *_startQueue = nullptr;
 	/** word_4E89C0: the id of the picture of the stage that stays at the top of the view */
 	int _stagePictureId = 0;
 	/** Game_saveProgress (4609D0) */
@@ -444,6 +448,10 @@ public:
 	void sendWindowInput(int kind, int x, int y, int z = 0);
 	/** g_music2: the second music of a stage */
 	Sound *_music2 = nullptr;
+	/** startQueue (4E8998): the queue that the init of a scene made, the unload deletes it */
+	MessageQueue *_startQueue = nullptr;
+	/** engineSound (4E7530): the sound of the engine in the scenes 9 and 83 */
+	Sound *_engineSound = nullptr;
 	/** The sounds of the game, the groups of the heroes and the music of the stage (dword_4E96EC) */
 	SoundSystem _sound;
 	Common::ScopedPtr<HeroGroups> _groups;
