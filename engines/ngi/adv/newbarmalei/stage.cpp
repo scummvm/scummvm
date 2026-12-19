@@ -430,7 +430,7 @@ void Game::loadStageScenes() {
 
 	if (_stages[_stage]._init)
 		_stages[_stage]._init(*this);
-	else if (_stage)
+	else if (_stage != 0 && _stage != 7 && _stage != 10) // Stage_loadSceneThread (45A1A0): these have no code
 		warning("STUB/untested: stage %d has no code (scene %d)", _stage, _sceneOfStage);
 
 	for (uint i = 0; i < _sound._lists.size() && i < stack.size(); i++)
