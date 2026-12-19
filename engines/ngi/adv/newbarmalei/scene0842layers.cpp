@@ -30,6 +30,170 @@ namespace Newbarmalei {
 
 namespace Sea {
 
+// Scene0842_updateMines (4536B0)
+void updateMines(Game &game) {
+	State &s = state();
+	Scene *scene = game._scene;
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	if (!kMinesAtLevel[levelIndex(game)])
+		return;
+
+	for (int id = 938; id <= 941; id++) {
+		for (int copy = 0; copy < 4; copy++) {
+			const int index = 4 * (id - 938) + copy;
+			AniObject *ani = scene->aniById(id, copy);
+			int x = ani->pivotX();
+			const int y = ani->pivotY();
+			const int scrollX = static_cast<int>(scene->_x);
+
+			if ((ani->_flags & 4) && s._mineActive[index]
+					&& (y < view.top - 50 || (x < view.left - 50 && scrollX > 0) || (x > view.right + 50 && scrollX < 0))) {
+				Ani::queueMessageQueue(ani, nullptr);
+				Ani::hide(ani);
+				s._minePush[index] = 0;
+			}
+
+			const int flags = ani->_flags;
+
+			if ((flags & 4) && !(flags & 1) && y > 350) {
+				if (s._riding || (flags & 2) || ABS(game._hero->pivotX() - x) >= 150) {
+					if (s._mineActive[index]) {
+						const int step = static_cast<int>(scene->_x);
+
+						if (step > 0)
+							ani->setPos(x - 1, y);
+						else if (step < 0)
+							ani->setPos(x + 1, y);
+					}
+				} else {
+					MessageQueue *queue = new MessageQueue(scene->queueById(942), 0, true);
+
+					Ani::setQueueObject(queue, id, copy);
+					queue->getCommandByIndex(0)->_messageNum = s._mineParam[index];
+					queue->next();
+				}
+			}
+
+			int push = s._minePush[index];
+
+			if (push) {
+				if (push >= 0) {
+					x += kMinePush[push];
+					push--;
+				} else {
+					x -= kMinePush[-push];
+					push++;
+				}
+
+				s._minePush[index] = push;
+				ani->setPos(x, y);
+			}
+		}
+	}
+}
+
+// Scene0842_scrollLayers (4539B0)
+void scrollLayers(Game &game, int mines) {
+	State &s = state();
+	Scene *scene = game._scene;
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	for (uint i = 0; i < s._layerA.size(); i++) {
+		AniObject *ani = s._layerA[i];
+		const int x = ani->pivotX();
+		const int y = ani->pivotY();
+		const int span = 250 * s._layerCountD - 800;
+		const int scrollX = static_cast<int>(scene->_x);
+		int target;
+
+		if (scrollX > 0 && x + ani->getSomeXY().x < view.left && view.right + span < s._layerLimit) {
+			target = x + (view.right - view.left + span);
+		} else if (scrollX < 0 && x - ani->getSomeXY().x > view.right) {
+			target = x + (view.left - view.right - span);
+
+			if (target >= 0 && target <= 500)
+				continue;
+		} else {
+			continue;
+		}
+
+		ani->setPos(target, y);
+	}
+
+	for (uint i = 0; i < s._layerD.size(); i++) {
+		PictureObject *picture = s._layerD[i];
+		const int scrollX = static_cast<int>(scene->_x);
+
+		if (scrollX > 0)
+			picture->setPos(picture->pivotX() - 1, picture->pivotY());
+		else if (scrollX < 0)
+			picture->setPos(picture->pivotX() + 1, picture->pivotY());
+	}
+
+	wrapLayer(game, s._layerB, 700 * s._layerCountA - 800, 0);
+	wrapLayer(game, s._layerC, 350 * s._layerCountB - 800, 0);
+	wrapLayer(game, s._layerD, 600 * s._layerCountC - 800, mines);
+}
+
+// Scene0842_wrapLayer (453BB0)
+void wrapLayer(Game &game, Common::Array<PictureObject *> &layer, int span, int mines) {
+	State &s = state();
+	Scene *scene = game._scene;
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	for (uint i = 0; i < layer.size(); i++) {
+		PictureObject *picture = layer[i];
+		int x = picture->pivotX();
+		const int y = picture->pivotY();
+		bool moved = false;
+		const int scrollX = static_cast<int>(scene->_x);
+
+		if (scrollX > 0 && x + picture->getFullSize().x < view.left && view.right + span < s._layerLimit) {
+			x += view.right + span - view.left;
+
+			if (x < view.left - picture->getFullSize().x || x > view.right)
+				picture->setPos(x, y);
+
+			moved = true;
+		} else if (scrollX < 0 && x > view.right) {
+			x += view.left - span - view.right;
+
+			if (x < view.left - picture->getFullSize().x || x > view.right)
+				picture->setPos(x, y);
+
+			moved = true;
+		}
+
+		if (!moved || !mines || !kMinesAtLevel[levelIndex(game)])
+			continue;
+
+		int count = randomNumber() % 3 + 1;
+
+		if (s._mineBudget > -1 && count > s._mineBudget)
+			count = s._mineBudget;
+
+		int param = 0;
+
+		while (count > 0) {
+			const int id = randomNumber() % 4 + 938;
+			AniObject *ani = scene->aniById(id, randomNumber() % 4);
+
+			if (ani->_flags & 4)
+				continue;
+
+			Ani::setStaticsAt(ani, picture->pivotX() + 100, picture->pivotY() + 40, 16, 0);
+
+			const int index = static_cast<uint16>(ani->_copyId) + 4 * static_cast<uint16>(ani->_id) - 3752;
+
+			s._mineParam[index] = param;
+			s._mineActive[index] = 1;
+			param += 30;
+			count--;
+		}
+	}
+}
+
 // scene_pickIdleAni (453630)
 AniObject *pickIdleAni(Game &game) {
 	AniObject *ani;
