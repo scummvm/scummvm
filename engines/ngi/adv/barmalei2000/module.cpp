@@ -22,6 +22,7 @@
 #include "ngi/ngi.h"
 #include "ngi/debugger/dt-sounds-data.h"
 #include "ngi/adv/barmalei2000/module.h"
+#include "ngi/adv/barmalei/data.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/scene.h"
 
@@ -44,7 +45,7 @@ Common::Error Module::saveGameState(int slot, const Common::String &description,
 }
 
 GameLoader *Module::createGameLoader() {
-	return new Newbarmalei::Loader();
+	return new Barmalei::Loader();
 }
 
 // the sound list of the scene is read before the scene

@@ -30,6 +30,7 @@
 #include "common/str.h"
 #include "common/stream.h"
 
+#include "ngi/adv/barmalei/data.h"
 #include "ngi/adv/newbarmalei/cdmusic.h"
 
 namespace NGI {
@@ -39,7 +40,6 @@ class NlLibrary;
 
 namespace Newbarmalei {
 
-class Heroes;
 class Sound;
 class SoundList;
 class SoundSystem;
@@ -288,7 +288,7 @@ private:
 /** The groups of heroes of hero.000 and a flag each (heroGroup_*, 47DBA0 .. 47E220) */
 class HeroGroups {
 public:
-	HeroGroups(const Heroes &heroes, SoundSystem &sound);
+	HeroGroups(const Barmalei::Heroes &heroes, SoundSystem &sound);
 
 	/** heroGroup_contains (47DD20): the group that starts with `first` has the object */
 	bool contains(int16 aniId, int16 first) const;
@@ -310,7 +310,7 @@ public:
 	void fadeIn(int16 aniId);
 
 private:
-	const Heroes &_heroes;
+	const Barmalei::Heroes &_heroes;
 	SoundSystem &_sound;
 	Common::Array<bool> _flags;
 
