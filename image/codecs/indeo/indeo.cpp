@@ -667,7 +667,6 @@ int IndeoDecoderBase::decode_band(IVIBandDesc *band) {
 				(_ctx._planes[0]._bands[0]._mbSize >> 3) - (band->_mbSize >> 3));
 			if (result < 0)
 				break;
-			warning("Empty tile encountered!");
 		} else {
 			tile->_dataSize = decodeTileDataSize(_ctx._gb);
 			if (!tile->_dataSize) {
