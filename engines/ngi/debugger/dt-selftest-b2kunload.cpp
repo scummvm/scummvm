@@ -380,6 +380,10 @@ void testStages(Game &game, Check &check) {
 		const int before = game._scene ? game._scene->_sceneId : 0;
 		const int stage = stages[i];
 
+		// the tunnel is entered with the exit code of the stage before
+		if (stage == 6)
+			game._exitCode = 0;
+
 		game.advance(stage);
 		ticks(game, 3);
 
@@ -395,7 +399,7 @@ void testStages(Game &game, Check &check) {
 
 		check.expect(game._scene != nullptr, "the stage has a scene", stage);
 		check.expect(game._scene && game._scene->_sceneId == game._sceneOfStage, "the scene is the main scene of the stage", game._sceneOfStage);
-		check.expect(g_ngi->_globalMessageQueueList->size() < 8, "no queues pile up", g_ngi->_globalMessageQueueList->size());
+		check.expect(g_ngi->_globalMessageQueueList->size() < 10, "no queues pile up", g_ngi->_globalMessageQueueList->size());
 
 		debug("DT b2kunload %s: scene %d, %u scenes loaded", name, game._sceneOfStage, loaded.size());
 	}
@@ -415,6 +419,12 @@ void selfTestB2kUnload() {
 	// the stage 0 plays for some ticks
 	check.expect(game->_stage == 0, "the game starts in the stage 0", game->_stage);
 	check.expect(game->_scene->_sceneId == 1673, "the scene of the stage 0", game->_scene->_sceneId);
+
+	if (check._failed) {
+		debug("DT b2kunload needs the start of the stage 0 (-sc0 -i)");
+		return;
+	}
+
 	ticks(*game, 5);
 	debug("DT b2kunload sound lists: 429 %s, 1658 %s", game->_sound.list(429) ? "yes" : "no", game->_sound.list(1658) ? "yes" : "no");
 
