@@ -252,6 +252,8 @@ bool selfTestB2k2887(const Common::String &tool);
 bool selfTestB2kEnd(const Common::String &tool);
 /** dt-selftest-b2kinv.cpp: dttest=b2kinv, the inventory strip (start with -sc0) */
 void selfTestB2kInventory();
+/** dt-selftest-b2kmenu.cpp: dttest=b2kmenu, the interface menu and the saved games (-sc0) */
+void selfTestB2kMenu();
 /** dt-selftest-b2ktools.cpp: dttest=b2kstagetools, the helpers of the stage handlers */
 void selfTestB2kStageTools();
 void selfTestB2kBoy();
