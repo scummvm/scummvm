@@ -24,6 +24,8 @@
 
 #include "backends/timer/default/default-timer.h"
 
+#include "common/mutex.h"
+
 #include "backends/platform/sdl/sdl-sys.h"
 
 /**
@@ -35,8 +37,18 @@ public:
 	SdlTimerManager();
 	virtual ~SdlTimerManager();
 
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+	/** The body of the timer thread: calls the timers every 10 ms until the manager is deleted. */
+	void timerThread();
+
+protected:
+	SDL_Thread *_thread;
+	Common::Mutex _stopMutex;
+	bool _stopRequested;
+#else
 protected:
 	SDL_TimerID _timerID;
+#endif
 };
 
 

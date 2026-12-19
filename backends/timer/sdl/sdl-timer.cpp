@@ -28,28 +28,19 @@
 
 #include "common/textconsole.h"
 
-#if SDL_VERSION_ATLEAST(3, 0, 0)
-static Uint32 timer_handler(void *userdata, SDL_TimerID timerID, Uint32 interval) {
-	((DefaultTimerManager *)userdata)->handler();
-	return interval;
-}
-#else
-static Uint32 timer_handler(Uint32 interval, void *param) {
-	((DefaultTimerManager *)param)->handler();
-	return interval;
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+
+// The timer runs on a thread of its own, not on SDL_AddTimer: sdl2-compat keeps the callback and its
+// parameter in a property set that can be gone when the timer thread reads it (the callback then gets
+// a null parameter, or the thread locks a freed property set), at the start and at the end of a run.
+static int SDLCALL timer_thread(void *data) {
+	((SdlTimerManager *)data)->timerThread();
+	return 0;
 }
 
-#if !SDL_VERSION_ATLEAST(2, 0, 0)
-static DefaultTimerManager *s_singleTimerManager = nullptr;
+static const Uint32 kTimerInterval = 10;
 
-static Uint32 single_timer_handler(Uint32 interval) {
-	s_singleTimerManager->handler();
-	return interval;
-}
-#endif
-#endif
-
-SdlTimerManager::SdlTimerManager() {
+SdlTimerManager::SdlTimerManager() : _thread(nullptr), _stopRequested(false) {
 #if !SDL_VERSION_ATLEAST(3, 0, 0)
 	// Initializes the SDL timer subsystem
 	if (SDL_InitSubSystem(SDL_INIT_TIMER) == -1) {
@@ -57,10 +48,67 @@ SdlTimerManager::SdlTimerManager() {
 	}
 #endif
 
+	_thread = SDL_CreateThread(timer_thread, "ScummVMTimer", this);
+	if (!_thread)
+		error("Could not create the timer thread: %s", SDL_GetError());
+}
+
+SdlTimerManager::~SdlTimerManager() {
+	{
+		Common::StackLock lock(_stopMutex);
+		_stopRequested = true;
+	}
+	SDL_WaitThread(_thread, nullptr);
+
+#if !SDL_VERSION_ATLEAST(3, 0, 0)
+	SDL_QuitSubSystem(SDL_INIT_TIMER);
+#endif
+}
+
+void SdlTimerManager::timerThread() {
+	Uint32 next = SDL_GetTicks() + kTimerInterval;
+	for (;;) {
+		{
+			Common::StackLock lock(_stopMutex);
+			if (_stopRequested)
+				return;
+		}
+		const Uint32 now = SDL_GetTicks();
+		if ((int32)(next - now) > 0) {
+			SDL_Delay(MIN<Uint32>(next - now, kTimerInterval));
+			continue;
+		}
+		handler();
+		next += kTimerInterval;
+		// a long handler: do not run the missed ticks one after the other
+		if ((int32)(next - SDL_GetTicks()) < 0)
+			next = SDL_GetTicks() + kTimerInterval;
+	}
+}
+
+#else
+
+static Uint32 timer_handler(Uint32 interval, void *param) {
+	((DefaultTimerManager *)param)->handler();
+	return interval;
+}
+
+static DefaultTimerManager *s_singleTimerManager = nullptr;
+
+static Uint32 single_timer_handler(Uint32 interval) {
+	s_singleTimerManager->handler();
+	return interval;
+}
+
+SdlTimerManager::SdlTimerManager() {
+	// Initializes the SDL timer subsystem
+	if (SDL_InitSubSystem(SDL_INIT_TIMER) == -1) {
+		error("Could not initialize SDL: %s", SDL_GetError());
+	}
+
 	// Creates the timer callback
 	_timerID = SDL_AddTimer(10, &timer_handler, this);
 
-#if !SDL_VERSION_ATLEAST(2, 0, 0)
 	// SDL 1.2 built without thread support cannot create multiple
 	// timers but still provides the single legacy timer.
 	if (!_timerID) {
@@ -68,22 +116,20 @@ SdlTimerManager::SdlTimerManager() {
 		if (SDL_SetTimer(10, &single_timer_handler) == -1)
 			error("Could not create SDL timer: %s", SDL_GetError());
 	}
-#endif
 }
 
 SdlTimerManager::~SdlTimerManager() {
 	// Removes the timer callback
-#if !SDL_VERSION_ATLEAST(2, 0, 0)
 	if (!_timerID) {
 		SDL_SetTimer(0, nullptr);
 		s_singleTimerManager = nullptr;
-	} else
-#endif
-	SDL_RemoveTimer(_timerID);
+	} else {
+		SDL_RemoveTimer(_timerID);
+	}
 
-#if !SDL_VERSION_ATLEAST(3, 0, 0)
 	SDL_QuitSubSystem(SDL_INIT_TIMER);
-#endif
 }
+
+#endif
 
 #endif
