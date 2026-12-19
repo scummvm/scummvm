@@ -74,6 +74,7 @@ MODULE_OBJS = \
 	adv/barmalei/motion.o \
 	adv/barmalei/movie.o \
 	adv/barmalei/parrot.o \
+	adv/barmalei/picker.o \
 	adv/barmalei/queue.o \
 	adv/barmalei/scene.o \
 	adv/barmalei/scroll.o \

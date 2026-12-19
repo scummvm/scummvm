@@ -39,6 +39,7 @@
 #include "ngi/adv/barmalei/data.h"
 #include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/barmalei/sound.h"
+#include "ngi/adv/barmalei/picker.h"
 #include "ngi/adv/barmalei/statusbar.h"
 
 namespace NGI {
@@ -63,30 +64,6 @@ typedef void (*StageCode)(Game &game);
 /** What a stage does that is not the load of its scenes; empty slots warn when they are used */
 struct StageHandler {
 	StageCode _init = nullptr;
-};
-
-/** RandomPicker (44AF20): the numbers 0 to count - 1 in random order, each once, then again */
-class RandomPicker {
-public:
-	explicit RandomPicker(int count);
-
-	/** RandomPicker_pick (44B010) */
-	int pick();
-	/** FlagSet_getSize (44AFF0): the count of numbers */
-	int size() const { return _count; }
-	/** FlagSet_mark (44B0A0): the number is taken now and in every later round */
-	void mark(int number);
-	/** FlagSet_reset (44B120): nothing is taken, nothing stays out */
-	void reset();
-	/** FlagSet_refill (44B160): a new round when none is left, without the numbers that stay out */
-	void refill();
-
-private:
-	int _count;
-	int _left;
-	/** +8: taken in this round; +12: out of every round */
-	Common::Array<int> _taken;
-	Common::Array<int> _out;
 };
 
 /** The variables of the run through the stages and the levels (Stage_advance, Game_initLevels) */
@@ -129,11 +106,6 @@ struct Progress {
 			_markers[i] = Common::Point(480, 570);
 	}
 };
-
-/** array_hasDuplicateAt (464760): another of the first elements equals the one at index */
-bool hasDuplicateAt(const int *array, int index, int count);
-/** rand() of the exe: 0 to 32767 */
-int randomNumber();
 
 /** The state of the game that the files of the folder keep */
 class Game : public Core {
