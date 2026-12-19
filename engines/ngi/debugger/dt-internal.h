@@ -188,6 +188,8 @@ void selfTestBarmalei2000(const Common::String &tool);
 bool selfTestB2kGame(const Common::String &tool);
 /** dt-selftest-b2k0135.cpp: dttest=b2k0135, the stage 2 (scene 135, the monkeys) */
 bool selfTestB2k0135(const Common::String &tool);
+/** dt-selftest-b2k0183.cpp: dttest=b2k0183, the stage 3 (scene 183, the cliff) */
+bool selfTestB2k0183(const Common::String &tool);
 /** dt-selftest-b2k0568.cpp: dttest=b2k0568, the stage 1 (scene 568, the house) */
 bool selfTestB2k0568(const Common::String &tool);
 /** dt-selftest-b2k1673.cpp: dttest=b2k1673, the stage 0 (scene 1673, the jungle) */
