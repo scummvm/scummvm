@@ -2347,11 +2347,1436 @@ void initStage14(Game &game) {
 	s_throwOdds = 1;
 }
 
+// the data of the village (the data section of the exe)
+const uint16 kVillageStatics[9] = { 317, 16701, 212, 16596, 215, 312, 111, 16495, 0 };
+const uint16 kVillageMovements[22] = {
+	318, 322, 309, 314, 315, 253, 259, 316, 320, 319, 321, 213, 216, 313, 254, 109, 255, 1257, 1141, 625, 596, 0
+};
+const uint16 kVillagePrev[21] = { 16461, 0, 77, 77, 77, 77, 16461, 77, 0, 0, 0, 0, 0, 0, 16461, 0, 0, 77, 16461, 0, 16461 };
+const uint16 kVillageNext[21] = { 0, 16461, 0, 0, 0, 16461, 77, 0, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+const uint16 kVillageAmbient[21] = {
+	1654, 1639, 1640, 1641, 1642, 1643, 1644, 1648, 1649, 1809, 1811, 1812, 1813, 1814, 1815, 1816, 1817, 1818, 1882, 1883, 1819
+};
+// dword_4CE694, dword_4CE6A4: the odds of the visits of Tush by the difficulty
+const int kTushVisitOdds[4] = { 0, 7, 5, 4 };
+const int kTushHideOdds[4] = { 0, 8, 5, 2 };
+const int kTushSideLeft[2] = { 250, 1100 };
+const int kTushSideRight[2] = { 650, 1500 };
+// dword_4CE6C8: the places of the hero where Tush waits
+const int kTushPlaces[5] = { 60, 320, 700, 1350, 1526 };
+// dword_4E7A38: the places of the pictures 1734 to 1737
+const Common::Point kVillagePictures[4] = { Common::Point(954, 27), Common::Point(1379, 58), Common::Point(1655, 56), Common::Point(1104, 0) };
+// the speech of the parrot: 4E09D4 .. 4E09F8
+const uint16 kParrotSpeech1[1] = { 2549 };
+const int kParrotGate1[1] = { 1 };
+const uint16 kParrotSpeechTush[1] = { 2541 };
+const int kParrotGateTush[1] = { 1 };
+const uint16 kParrotSpeech5[5] = { 2536, 2537, 2538, 2539, 2540 };
+const int kParrotGate5[5] = { 1, 1, 1, 1, 1 };
+const uint16 kParrotSpeech6[6] = { 2543, 2544, 2545, 2546, 2547, 2548 };
+const int kParrotGate6[6] = { 1, 1, 1, 1, 1, 1 };
+
+// dword_4E7A30, dword_4E7A34: the place where the hero goes to the plane
+int s_planeX = 880;
+int s_planeY = 300;
+int s_heroMode = 0;
+int s_tushMode = 0;
+int s_tushHidden = 1;
+int s_critterState = 0;
+int s_critterOdds = 7;
+int s_inputEnabled = 1;
+int s_ripple = 0;
+int s_leaveStep = 0;
+int s_tushCalled = 0;
+int s_tushSeen = 0;
+int s_holdingItem = 0;
+int s_scrollEnabled = 1;
+int s_musicState = 0;
+int s_wanderSide = 0;
+int s_villageDebugClick = 0;
+VisibleObject *s_villageScroll[2] = { nullptr, nullptr };
+TimedCommand *s_timerRipple = nullptr;
+TimedCommand *s_timerBird = nullptr;
+TimedCommand *s_timerCritter = nullptr;
+
+void handlerVillage(Game &game, Message *message);
+
+// the object takes statics of another object; crash guard: the statics may be missing
+void takeStatics(AniObject *to, AniObject *from, int id) {
+	Statics *statics = from->getStatic(id);
+
+	if (statics)
+		Ani::addStatics(to, statics);
+}
+
+// the object takes a movement of another object; crash guard: the movement may be missing
+void takeMovement(AniObject *to, AniObject *from, int id) {
+	Movement *movement = from->getMovement(id);
+
+	if (movement)
+		Ani::addMovement(to, movement);
+}
+
+// the hero takes a movement of another object that begins and ends in statics of the hero
+void takeHeroMovement(AniObject *hero, AniObject *from, int id, int prevId, int nextId) {
+	Movement *movement = from->getMovement(id);
+
+	// crash guard: the movement may be missing
+	if (!movement)
+		return;
+
+	movement->_prevStatic = hero->getStatic(prevId);
+	movement->_nextStatic = hero->getStatic(nextId);
+	Ani::addMovement(hero, movement);
+}
+
+// nearestTableValue (41F860)
+int nearestTableValue(int x, int upward) {
+	int i;
+
+	if (upward) {
+		for (i = 0; i < 5 && kTushPlaces[i] <= x; i++) {
+		}
+	} else {
+		for (i = 4; i >= 0 && kTushPlaces[i] >= x; i--) {
+		}
+	}
+
+	if (i >= 5)
+		i = 4;
+
+	if (i < 0)
+		i = 0;
+
+	return kTushPlaces[i];
+}
+
+// Scene0568_moveHeroTo (424D80)
+MessageQueue *moveHeroTo(Game &game, int startStatics, int x, int y, int startX, int startY) {
+	AniObject *hero = game._hero;
+	MessageQueue *queue = nullptr;
+	int fromX;
+
+	if (startX == -1 && startY == -1)
+		fromX = hero->pivotX();
+	else
+		fromX = startX;
+
+	uint16 list[2] = { 0, 0 };
+	int endStatics = 0;
+	bool fit = false;
+
+	if (x > 1700)
+		x = 1700;
+
+	if (s_heroMode == 1 && x == s_planeX && y == s_planeY)
+		fit = true;
+
+	if (!s_heroMode && (x == 850 || x == 1100))
+		fit = true;
+
+	if (x < 50)
+		x = 80;
+
+	if (ABS(x - fromX) > 60 || hero->currMovement() || (fit && ABS(x - fromX) > 5)) {
+		if (s_heroMode == 0) {
+			if (x > fromX) {
+				list[0] = 319;
+				endStatics = 77;
+			} else {
+				list[0] = 321;
+				endStatics = 16461;
+			}
+		} else if (s_heroMode == 1) {
+			if (x > fromX) {
+				list[0] = 1739;
+				endStatics = 800;
+			} else {
+				list[0] = 1740;
+				endStatics = 17184;
+			}
+		}
+
+		if (x == 850 && !s_heroMode)
+			endStatics = 77;
+
+		if (x == 1100 && !s_heroMode)
+			endStatics = 16461;
+
+		queue = makeRunQueue(hero, x, y, 1, list, endStatics, false, startStatics, startX, startY, fit);
+
+		Scene *scene = game._scene;
+
+		if (s_scrollEnabled) {
+			if (x > fromX && scene->_x < 0)
+				scene->_x = 0;
+			else if (x < fromX && scene->_x > 0)
+				scene->_x = 0;
+		}
+	}
+
+	return queue;
+}
+
+// Scene0568_moveTushTo (425060)
+MessageQueue *moveTushTo(Game &game, bool fit, int x, int y) {
+	AniObject *tush = game._scene->aniById(1163, 0);
+	const int tushX = tush->pivotX();
+
+	if (ABS(x - tushX) > 60 || tush->currMovement() || (fit && ABS(x - tushX) > 5)) {
+		uint16 list[2] = { 0, 0 };
+		int endStatics;
+
+		if (s_tushMode) {
+			if (x > tushX) {
+				list[0] = 1724;
+				endStatics = 1721;
+			} else {
+				list[0] = 1725;
+				endStatics = 18105;
+			}
+		} else if (x > tushX) {
+			list[0] = 109;
+			endStatics = 77;
+		} else {
+			list[0] = 255;
+			endStatics = 16461;
+		}
+
+		return makeRunQueue(tush, x, y, 1, list, endStatics, false, 0, -1, -1, fit);
+	}
+
+	return nullptr;
+}
+
+// Scene0568_findNearbyTush (4254B0)
+AniObject *findNearbyTush(Game &game, bool facing) {
+	AniObject *tush = game._scene->aniById(1163, 0);
+	AniObject *hero = game._hero;
+
+	if (static_cast<int>(tush->_z) < 170) {
+		if (facing) {
+			if ((tush->_flags & 4) && tush->pivotX() > hero->pivotX() && tush->pivotX() - hero->pivotX() < 140)
+				return tush;
+		} else if ((tush->_flags & 4) && tush->pivotX() < hero->pivotX() && hero->pivotX() - tush->pivotX() < 140) {
+			return tush;
+		}
+	}
+
+	return nullptr;
+}
+
+// Scene0568_setLeaveMovements (425B50)
+void setLeaveMovements(Game &game, MessageQueue *queue) {
+	if (game._hero->pivotX() <= 975) {
+		setMessageNum(queue, 5, 212);
+		setMessageNum(queue, 6, 213);
+		setMessageNum(queue, 8, 309);
+	} else {
+		setMessageNum(queue, 5, 16596);
+		setMessageNum(queue, 6, 625);
+		setMessageNum(queue, 8, 596);
+	}
+}
+
+// Scene0568_updateScroll (425300); the check of the facing is Scene0568_isHeroFacingRight (4251D0)
+void updateScroll(Game &game) {
+	Scene *scene = game._scene;
+	const Common::Rect &view = g_ngi->_sceneRect;
+	const int step = g_ngi->_scrollSpeed;
+
+	if (s_scrollEnabled) {
+		const int heroX = game._hero->pivotX();
+
+		if (facesRight(game._hero)) {
+			if (heroX <= view.right - 400 || view.right >= scene->_pictureObjects[0]->getFullSize().x - step) {
+				if (scene->_x < 0)
+					scene->_x = 0;
+			} else {
+				scene->_x = step;
+			}
+		} else if (heroX >= view.left + 400) {
+			if (scene->_x > 0)
+				scene->_x = 0;
+		} else {
+			scene->_x = -8;
+		}
+	} else {
+		scene->_x = 800 - view.left;
+	}
+
+	int dx = 0;
+
+	if (static_cast<int>(scene->_x) >= step)
+		dx = step / 2;
+	else if (static_cast<int>(scene->_x) <= -step && view.left > 0)
+		dx = -step / 2;
+
+	Common::Array<VisibleObject *> objects;
+
+	for (int i = 0; i < 2; i++) {
+		if (s_villageScroll[i])
+			objects.push_back(s_villageScroll[i]);
+	}
+
+	shiftObjects(objects, dx, 0);
+	game._flock.offsetAll(dx, 0);
+}
+
+// Scene0568_getCursor (4256C0)
+void getCursor(Game &game) {
+	if (!game._active)
+		return;
+
+	const Common::Point point = mouseInScene(game);
+	int copyId = 0;
+	const int id = static_cast<uint16>(game._scene->hitTest(point.x, point.y, &copyId));
+	int cursor = kCursorPointer;
+
+	if (id > 1163) {
+		switch (id) {
+		case 1733:
+		case 1734:
+		case 1735:
+		case 1736:
+		case 1737:
+		case 1745:
+		case 1753:
+			cursor = kCursorHand;
+			break;
+
+		case 1775:
+		case 1776:
+		case 1777:
+			cursor = s_leaveStep && s_inputEnabled ? kCursorHand : kCursorPointer;
+			break;
+
+		default:
+			cursor = game._flock.cursorAt(id);
+
+			if (cursor == kCursorPointer)
+				cursor = game._scrollLimits.cursorAt(point.x);
+			break;
+		}
+	} else if (id == 1163 || id == 586) {
+		if (s_tushMode == 1)
+			cursor = kCursorHand;
+	} else {
+		cursor = game._flock.cursorAt(id);
+
+		if (cursor == kCursorPointer)
+			cursor = game._scrollLimits.cursorAt(point.x);
+	}
+
+	game.setCursor(cursor);
+}
+
+// Scene0568_updateMusic (425960)
+void updateMusic(Game &game) {
+	if (!s_musicState)
+		return;
+
+	Sound *music = game._sound._music;
+
+	if (!music) {
+		game._sound.disc().volumeTick(s_musicState == 2);
+		return;
+	}
+
+	const int volume = music->buffer() ? music->buffer()->volume() : -1000;
+
+	if (volume > -1000) {
+		music->buffer()->setVolume(volume - 40);
+		return;
+	}
+
+	bool keep = false;
+
+	if (music->buffer()) {
+		music->buffer()->setVolume(-1000);
+		music->release();
+	}
+
+	switch (s_musicState) {
+	case 1:
+		game._sound._music = game._sound.list(game._scene->_sceneId) ? game._sound.list(game._scene->_sceneId)->byId(1894) : nullptr;
+		break;
+
+	case 2:
+		game._sound._music = sceneSound(game, game.sceneById(1673), 1712);
+		break;
+
+	case 3:
+		keep = true;
+		break;
+
+	default:
+		break;
+	}
+
+	if (!keep) {
+		music = game._sound._music;
+
+		if (game._sound._musicVolume > game._sound._minVolume)
+			music->play(1);
+
+		music->buffer()->setVolume(game._sound._musicVolume);
+		s_musicState = 0;
+	}
+}
+
+// Scene0568_reset (4270B0)
+void resetVillage(Game &game) {
+	Scene *scene = game._scene;
+
+	s_musicState = 0;
+
+	for (int i = 0; i < 4; i++)
+		scene->pictureById(i + 1734, 0)->setPos(-1000, 0);
+
+	const int pick = randomNumber() % 4;
+
+	scene->pictureById(pick + 1734, 0)->setPos(kVillagePictures[pick].x, kVillagePictures[pick].y);
+	s_critterState = 0;
+	s_critterOdds = 7;
+	s_inputEnabled = 1;
+	s_ripple = 0;
+	s_leaveStep = 0;
+	s_tushMode = 0;
+	s_tushCalled = 0;
+	s_tushSeen = 0;
+	s_tushHidden = 1;
+	s_holdingItem = 0;
+	s_scrollEnabled = 1;
+	s_heroMode = 0;
+	game._statusBar->refresh(6, true);
+}
+
+// a copy of an animation of another scene is added to the scene when the scene has none of it
+AniObject *enterCopy(Scene *scene, AniObject *source, int copyId) {
+	AniObject *ani = scene->aniById(source->_id, copyId);
+
+	if (!ani) {
+		ani = copyId ? new AniObject(source) : source;
+		scene->enterAni(ani, true);
+	}
+
+	return ani;
+}
+
+// Scene0568_init (425C10)
+void initVillage(Game &game) {
+	Scene *scene = game._scene;
+
+	game._hero = scene->aniById(586, 0);
+	game._borrow.borrowMovements(kVillageStatics, kVillageMovements, kVillagePrev, kVillageNext);
+	game._statusBar->setup(1030, 6, 100, 1822, 1029, 1023, 0, 0, 0);
+	game._handler = handlerVillage;
+
+	AniObject *hero = game._hero;
+	AniObject *parrot = game.sceneById(kGlobalScene)->aniById(560, 0);
+
+	enterCopy(scene, parrot, 0);
+
+	AniObject *source = game.sceneById(441)->aniById(463, 0);
+
+	takeHeroMovement(hero, source, 497, 77, 498);
+	takeHeroMovement(hero, source, 499, 16461, 16882);
+	takeHeroMovement(hero, source, 488, 498, 77);
+	takeHeroMovement(hero, source, 480, 16882, 16461);
+
+	enterCopy(scene, game.sceneById(kGlobalScene)->aniById(1163, 0), 0);
+
+	AniObject *library = game.sceneById(kGlobalScene)->aniById(593, 0);
+	AniObject *robber = scene->aniById(570, 0);
+
+	takeStatics(robber, library, 699);
+	takeStatics(robber, library, 17083);
+	takeStatics(robber, library, 312);
+	takeStatics(robber, library, 16696);
+	takeMovement(robber, library, 315);
+	takeMovement(robber, library, 1063);
+	takeMovement(robber, library, 313);
+	takeMovement(robber, library, 1064);
+
+	const Common::Point birds[3] = { Common::Point(450, 390), Common::Point(1150, 350), Common::Point(1450, 390) };
+
+	game._flock.spawn(3, birds);
+	game._flock.spawnArea(randomNumber() % 2 + 3, -10, 0, 2000, 300, true, 0, 140);
+	g_ngi->_scrollSpeed = 4;
+	resetVillage(game);
+
+	AniObject *monkey = game.sceneById(kRobberScene)->aniById(136, 0);
+
+	enterCopy(scene, monkey, 0);
+	monkey->_shadowsOn = 0;
+
+	AniObject *arm = game.sceneById(kRobberScene)->aniById(388, 0);
+
+	enterCopy(scene, arm, 0);
+	arm->_shadowsOn = 0;
+
+	MessageQueue *queue = copyQueue(scene, 1825, 1);
+
+	if (queue) {
+		Ani::setQueueObject(queue, 388, 0);
+		queue->getCommandByIndex(0)->_x += 3;
+		queue->getCommandByIndex(0)->_y += 62;
+		queue->getCommandByIndex(0)->_z = 110;
+		queue->getCommandByIndex(1)->_messageNum += 3;
+	}
+
+	Ani::queueMessageQueue(arm, queue);
+
+	AniObject *monkeyCopy = enterCopy(scene, monkey, 1);
+
+	monkeyCopy->_shadowsOn = 0;
+	queue = copyQueue(scene, 1825, 1);
+
+	if (queue) {
+		queue->getCommandByIndex(0)->_x += 90;
+		queue->getCommandByIndex(0)->_y += 17;
+		queue->getCommandByIndex(1)->_messageNum = 32;
+		Ani::setQueueObject(queue, 136, 1);
+	}
+
+	Ani::queueMessageQueue(monkeyCopy, queue);
+
+	AniObject *armCopy = enterCopy(scene, arm, 1);
+
+	armCopy->_shadowsOn = 0;
+	queue = copyQueue(scene, 1825, 1);
+
+	if (queue) {
+		queue->getCommandByIndex(0)->_x += 93;
+		queue->getCommandByIndex(0)->_y += 79;
+		queue->getCommandByIndex(0)->_z = 110;
+		queue->getCommandByIndex(1)->_messageNum = 32;
+		Ani::setQueueObject(queue, 388, 1);
+	}
+
+	Ani::queueMessageQueue(armCopy, queue);
+
+	queue = copyQueue(scene, 1743, 0);
+	game._startQueue = queue;
+
+	if (queue)
+		(new MessageQueue(queue, 0, 0))->next();
+
+	for (int i = 0; i < 5; i++)
+		scene->update(0);
+
+	AniObject *ripple = scene->aniById(1747, 0);
+
+	ripple->_shadowsOn = 0;
+
+	for (int i = 1; i < 3; i++)
+		enterCopy(scene, ripple, i)->_shadowsOn = 0;
+
+	s_villageScroll[0] = scene->pictureById(567, 0);
+	s_villageScroll[1] = scene->pictureById(569, 0);
+	scene->aniById(1749, 0)->_shadowsOn = 0;
+	scene->pictureById(1824, 0)->setPos(-250, 360);
+	game._parrot.setRightLimit(1800);
+	game._parrot.setHoverOffset(60);
+
+	if (game._sound.list(scene->_sceneId)) {
+		game._sound._music = sceneSound(game, game.sceneById(kRobberScene), 1497);
+		game._sound._music = sceneSound(game, game.sceneById(1673), 1712);
+		game._sound._music = sceneSound(game, game.sceneById(kGlobalScene), 1507);
+	}
+
+	s_timerRipple = game.addTimedCommand(new Message(1747, 2102, 0, 0, 0, 1, 0, 0, 0), 10, 1008, false, 0);
+	s_timerRipple->startAt(-1);
+	s_timerBird = game.addTimedCommand(new Message(1749, 2102, 0, 0, 0, 1, 0, 0, 0), 150, 1008, false, 0);
+	s_timerBird->startAt(-1);
+	s_timerCritter = game.addTimedCommand(new Message(1776, 2102, 0, 0, 0, 1, 0, 0, 0), 6, 1008, false, 0);
+	s_timerCritter->startAt(-1);
+	game._ambientCount = 21;
+	game._ambientList = kVillageAmbient;
+	game._scrollLimits.init(scene, false, false);
+	s_inputEnabled = 0;
+}
+
+// the queue goes on the list of the queues that run
+void addToRunning(MessageQueue *queue) {
+	if (queue)
+		g_ngi->_globalMessageQueueList->addMessageQueue(queue);
+}
+
+// the command goes to the end of the queue; crash guard: the queue may be missing
+void appendCommand(MessageQueue *queue, int parentId, int kind, int number, bool wait) {
+	if (!queue)
+		return;
+
+	Command *command = new Command(parentId, kind, number, 0, 0, 0, 1, 0, 0, 0);
+
+	if (!wait)
+		command->_wait = 0;
+
+	queue->addCommandToEnd(command);
+}
+
+// the message 2102 of Tush: he is called, comes and goes by the table of the visits
+void handleTushStep(Game &game, Message *message, AniObject *tush) {
+	Scene *scene = game._scene;
+	const int z = message->_z;
+
+	if (z == 17) {
+		if (game._sound.list(scene->_sceneId)) {
+			if (game._sound._music)
+				game._sound._music->release();
+
+			Sound *music = sceneSound(game, game.sceneById(kRobberScene), 1497);
+
+			game._sound._music = music;
+
+			if (game._sound._musicVolume > game._sound._minVolume)
+				music->play(1);
+
+			music->buffer()->setVolume(game._sound._musicVolume);
+		}
+	} else if (z) {
+		s_tushCalled = 1;
+	}
+
+	bool move = false;
+	int low = 0;
+	int high = 0;
+
+	if (s_tushMode) {
+		if (s_tushMode == 1) {
+			if (randomNumber() % kTushVisitOdds[game._difficulty]) {
+				if (!s_tushHidden && randomNumber() % kTushHideOdds[game._difficulty]) {
+					s_tushHidden = 1;
+					move = false;
+				} else {
+					if (!(randomNumber() % 8))
+						s_wanderSide = s_wanderSide == 0;
+
+					low = kTushSideLeft[s_wanderSide] - 100;
+					high = kTushSideRight[s_wanderSide] + 100;
+					move = true;
+					s_tushHidden = 0;
+				}
+			} else {
+				if (tush->pivotX() <= 900) {
+					high = -100;
+					low = -100;
+				} else {
+					high = 1850;
+					low = 1850;
+				}
+
+				move = true;
+				s_tushHidden = 1;
+			}
+		}
+	} else {
+		low = nearestTableValue(game._hero->pivotX(), 0);
+		high = nearestTableValue(game._hero->pivotX(), 1);
+		move = (game._hero->_flags & 1) != 0 || z;
+	}
+
+	MessageQueue *queue = nullptr;
+
+	if (move) {
+		int target;
+
+		if (facesRight(game._hero))
+			target = tush->pivotX() >= high ? low : high;
+		else
+			target = tush->pivotX() <= low ? high : low;
+
+		queue = moveTushTo(game, s_tushMode == 0, target, 0);
+
+		if (queue) {
+			if (low == -100 && high == -100)
+				appendCommand(queue, 0, 18, 1805, true);
+			else if (low == 1850 && high == 1850)
+				appendCommand(queue, 0, 18, 1806, true);
+			else
+				appendCommand(queue, 1163, 17, 2102, false);
+
+			addToRunning(queue);
+		}
+	}
+
+	if (!queue) {
+		if (s_tushMode) {
+			if (s_tushMode == 1)
+				queue = copyQueue(scene, randomNumber() % 2 + 1771, 0);
+		} else {
+			queue = copyQueue(scene, randomNumber() % 3 + 1757, 0);
+		}
+	}
+
+	Ani::queueMessageQueue(tush, queue);
+}
+
+// the messages 2102 of the village
+void handleVillageTimer(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parentId, message->_param);
+
+	if (parentId > 1228) {
+		switch (parentId) {
+		case 1747:
+			if (randomNumber() % 3) {
+				MessageQueue *queue = copyQueue(scene, 1748, 1);
+
+				if (queue) {
+					queue->getCommandByIndex(0)->_x += randomNumber() % 50;
+					Ani::setQueueObject(queue, 1747, s_ripple);
+					s_ripple = (s_ripple + 1) % 3;
+					queue->next();
+				}
+			}
+			break;
+
+		case 1749: {
+			MessageQueue *queue = nullptr;
+
+			if (randomNumber() % 2) {
+				if (game._hero->pivotX() > 130 && facesRight(game._hero))
+					queue = copyQueue(scene, 1751, 0);
+			} else if ((facesRight(game._hero) && game._hero->pivotX() > 287) || (!facesRight(game._hero) && game._hero->pivotX() < 227)) {
+				queue = copyQueue(scene, 1750, 0);
+			}
+
+			if (queue)
+				queue->next();
+			break;
+		}
+
+		case 1775:
+			for (int id = 1775; id <= 1777; id++) {
+				MessageQueue *queue = copyQueue(scene, 1791, 1);
+
+				if (queue) {
+					Ani::setQueueObject(queue, id, 0);
+					queue->next();
+				}
+			}
+			break;
+
+		case 1776: {
+			AniObject *critter = nullptr;
+			int queueId = 0;
+
+			if (s_critterState) {
+				if (s_critterState == 2) {
+					critter = scene->aniById(2 * (randomNumber() % 2) + 1775, 0);
+					queueId = 1799;
+				} else if (s_critterState == 3) {
+					critter = scene->aniById(randomNumber() % 3 + 1775, 0);
+
+					// crash guard: the object is read before the test
+					if (critter && static_cast<uint16>(critter->_id) == 1776)
+						queueId = 1792;
+					else
+						queueId = 1800 - (randomNumber() % s_critterOdds != 0);
+				}
+			} else {
+				critter = scene->aniById(randomNumber() % 3 + 1775, 0);
+				queueId = (randomNumber() % 5 != 0) + 1791;
+
+				if (critter && static_cast<uint16>(critter->_id) == 1776 && queueId == 1792)
+					queueId = 0;
+			}
+
+			if (queueId && critter && !(critter->_flags & 1)) {
+				MessageQueue *queue = copyQueue(scene, queueId, 1);
+
+				if (queue) {
+					Ani::setQueueObject(queue, static_cast<uint16>(critter->_id), 0);
+
+					if (queueId == 1792 || queueId == 1799) {
+						const int count = randomNumber() % 2;
+
+						for (int i = 0; i < count; i++)
+							queue->removeCommand(1, true);
+					}
+				}
+
+				Ani::queueMessageQueue(critter, queue);
+			}
+			break;
+		}
+
+		default:
+			break;
+		}
+	} else if (parentId == 1228) {
+		game._flock.startQueue(message);
+	} else {
+		switch (parentId) {
+		case 1163:
+			// crash guard: the animation of Tush may be missing
+			if (ani)
+				handleTushStep(game, message, ani);
+			break;
+
+		case 1165:
+		case 1167:
+		case 1169:
+		case 1171:
+			game._flock.startQueue(message);
+			break;
+
+		default:
+			break;
+		}
+	}
+}
+
+// the messages 2103 of the village: the click on an object
+void handleVillageClick(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	AniObject *hero = game._hero;
+
+	if (parentId > 1163) {
+		if (parentId > 1228) {
+			switch (parentId) {
+			case 1734:
+			case 1735:
+			case 1736:
+			case 1737:
+				if (s_inputEnabled) {
+					game._statusBar->setMarker(500, 0);
+					s_holdingItem = 1;
+
+					MessageQueue *queue = copyQueue(scene, 1752, 0);
+					PictureObject *picture = scene->pictureById(parentId, 0);
+					const int x = picture->getFullSize().x / 2 + static_cast<int>(picture->_x);
+
+					if (queue) {
+						queue->getCommandByIndex(0)->_x = x;
+						queue->next();
+					}
+
+					picture->setPos(-1000, 0);
+
+					AniObject *tush = scene->aniById(1163, 0);
+
+					if (static_cast<int>(tush->_z) == 170) {
+						queue = moveTushTo(game, false, 1300, 0);
+
+						if (queue) {
+							addToRunning(queue);
+							appendCommand(queue, 0, 18, 1781, true);
+						} else {
+							queue = copyQueue(scene, 1781, 0);
+						}
+
+						s_tushCalled = 1;
+						s_tushSeen = 1;
+						Ani::queueMessageQueue(tush, queue);
+					}
+				}
+				break;
+
+			case 1745: {
+				AniObject *ani = scene->aniById(1745, 0);
+
+				if (!(ani->_flags & 1)) {
+					Ani::startAnim(ani, 142, 0);
+
+					if (game._sound.list(scene->_sceneId)) {
+						if (sceneSound(game, game.sceneById(kGlobalScene), 1507) == game._sound._music)
+							s_musicState = 2;
+					}
+				}
+				break;
+			}
+
+			case 1753: {
+				AniObject *ani = scene->aniById(1753, 0);
+
+				if (s_heroMode) {
+					if (s_heroMode == 1 && s_inputEnabled) {
+						s_scrollEnabled = 0;
+
+						MessageQueue *queue = moveHeroTo(game, 0, s_planeX, s_planeY, -1, -1);
+
+						if (queue) {
+							appendCommand(queue, 0, 18, 1754, true);
+							addToRunning(queue);
+							s_critterState = 1;
+						} else {
+							queue = copyQueue(scene, 1754, 0);
+							Ani::queueMessageQueue(scene->aniById(1775, 0), nullptr);
+							Ani::queueMessageQueue(scene->aniById(1777, 0), nullptr);
+						}
+
+						Ani::queueMessageQueue(hero, queue);
+						game._parrot.setFallStep(28);
+						game._parrot.setPerch(1000, 50);
+						game._parrot.setMode(2);
+						s_inputEnabled = 0;
+						game.showCursor(false);
+
+						Message *speech = new Message(0, 2525, 0, 0, 0, 1, 0, 0, 0);
+
+						Game::globalHandler(game, speech);
+						delete speech;
+						Ani::queueMessageQueue(scene->aniById(560, 0), nullptr);
+					}
+				} else if (!(ani->_flags & 1)) {
+					Ani::startAnim(ani, 291, 0);
+				}
+				break;
+			}
+
+			case 1775:
+			case 1776:
+			case 1777:
+				if (s_leaveStep && s_inputEnabled) {
+					const int x = hero->pivotX() <= 975 ? 850 : 1100;
+					MessageQueue *queue = moveHeroTo(game, 0, x, 0, -1, -1);
+
+					if (queue) {
+						if (!s_tushMode && !s_heroMode)
+							appendCommand(queue, 1776, 17, 2000, false);
+
+						addToRunning(queue);
+						Ani::queueMessageQueue(hero, queue);
+					} else if (!s_tushMode && !s_heroMode) {
+						game.post(new Message(1776, 2000, 0, 0, 0, 1, 0, 0, 0), true);
+					}
+				}
+				break;
+
+			default:
+				break;
+			}
+		} else if (parentId == 1228) {
+			game._flock.goStatics(message);
+		} else {
+			switch (parentId) {
+			case 1165:
+			case 1167:
+			case 1169:
+			case 1171:
+				game._flock.goStatics(message);
+				break;
+
+			default:
+				break;
+			}
+		}
+	} else if (parentId == 1163) {
+		if (s_tushMode == 1 && !s_heroMode && s_inputEnabled) {
+			AniObject *tush = scene->aniById(parentId, 0);
+
+			Ani::queueMessageQueue(hero, nullptr);
+
+			if (tush->pivotX() <= hero->pivotX())
+				Ani::setStatic(hero, 16461);
+			else
+				Ani::setStatic(hero, 77);
+
+			game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0), true);
+		}
+	} else if (parentId == 586 && s_tushMode == 1) {
+		game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0), true);
+	}
+}
+
+// the messages 2000 of the village
+void handleVillageTick(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	AniObject *hero = game._hero;
+
+	if (parentId > 1163) {
+		if (parentId == 1747) {
+			game.post(new Message(0, randomNumber() % 7 + 1868, 0, 0, 0, 1, 0, 0, 0), true);
+		} else if (parentId == 1776) {
+			AniObject *flyer = scene->aniById(1777, 0);
+			MessageQueue *queue = nullptr;
+
+			if (s_leaveStep) {
+				if (s_leaveStep == 1) {
+					Ani::queueMessageQueue(flyer, nullptr);
+					queue = copyQueue(scene, 1796, 0);
+					setLeaveMovements(game, queue);
+				} else if (s_leaveStep == 2) {
+					Ani::queueMessageQueue(flyer, nullptr);
+					queue = copyQueue(scene, 1847, 0);
+				} else {
+					Ani::queueMessageQueue(flyer, nullptr);
+					queue = copyQueue(scene, 1796, 0);
+					setLeaveMovements(game, queue);
+
+					if (queue) {
+						queue->getCommandByIndex(6)->_z = 2534;
+						queue->getCommandByIndex(12)->_z = 2535;
+					}
+				}
+			} else {
+				Ani::queueMessageQueue(flyer, nullptr);
+				queue = copyQueue(scene, 1793, 0);
+			}
+
+			Ani::queueMessageQueue(scene->aniById(1775, 0), queue);
+			s_leaveStep++;
+		}
+	} else if (parentId == 1163) {
+		AniObject *tush = scene->aniById(1163, 0);
+		AniObject *target = scene->aniById(1733, 0);
+		const Common::Rect &view = g_ngi->_sceneRect;
+		MessageQueue *queue;
+
+		if (tush->pivotX() >= view.left - 20 && tush->pivotX() <= view.right + 20) {
+			queue = moveTushTo(game, true, target->pivotX(), target->pivotY());
+		} else {
+			tush->setPos(view.left - 50, tush->pivotY());
+			queue = moveTushTo(game, true, target->pivotX(), target->pivotY());
+		}
+
+		if (!queue)
+			queue = new MessageQueue(7777);
+
+		addToRunning(queue);
+		appendCommand(queue, 1163, 1, 1730, true);
+		appendCommand(queue, 1163, 1, 1720, true);
+
+		for (int i = 0; i < 7; i++)
+			appendCommand(queue, 1163, 1, 1724, true);
+
+		Command *walk = new Command(1163, 5, 1723, 1800, 350, 80, 1, 0, 0, 0);
+
+		queue->addCommandToEnd(walk);
+
+		Command *end = new Command(1163, 17, 2102, 0, 0, 17, 1, 0, 0, 0);
+
+		end->_wait = 0;
+		queue->addCommandToEnd(end);
+		Ani::queueMessageQueue(tush, queue);
+
+		if (!s_critterState)
+			s_critterState = 3;
+	} else if (!parentId && s_inputEnabled && s_tushMode == 1 && !s_heroMode) {
+		MessageQueue *queue = nullptr;
+
+		Ani::queueMessageQueue(hero, nullptr);
+
+		if (facesRight(game._hero)) {
+			if (hero->pivotX() < 1520) {
+				queue = copyQueue(game.sceneById(441), 493, 0);
+				Ani::setStatic(hero, 77);
+				setMessageNum(queue, 2, 799);
+				appendCommand(queue, 0, 1, 1774, true);
+			}
+		} else if (hero->pivotX() > 100) {
+			queue = copyQueue(game.sceneById(441), 494, 0);
+			Ani::setStatic(hero, 16461);
+			setMessageNum(queue, 2, 693);
+			appendCommand(queue, 0, 1, 1783, true);
+		}
+
+		if (queue) {
+			Ani::setQueueObject(queue, 586, 0);
+			Ani::queueMessageQueue(hero, queue);
+			s_inputEnabled = 0;
+		}
+	}
+}
+
+// the messages 1011 of the village
+void handleVillageMovementStart(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	const int z = message->_z;
+
+	if (parentId > 1163) {
+		if (parentId == 1775) {
+			if (z == 1779)
+				stopSceneSound(game, scene, 2707);
+		} else if (parentId == 1776) {
+			if (z == 1779)
+				stopSceneSound(game, scene, 2733);
+		} else if (parentId == 1777 && z == 1779) {
+			stopSceneSound(game, scene, 2706);
+		}
+	} else if (parentId == 1163) {
+		if (z == 1730) {
+			Ani::hide(scene->aniById(1733, 0));
+			game._parrot.release();
+			Ani::queueMessageQueue(scene->aniById(560, 0), copyQueue(scene, 1850, 0));
+		}
+	} else if (parentId == 586) {
+		if (z == 480 || z == 488)
+			s_inputEnabled = 1;
+		else if (z == 1741)
+			game._statusBar->setMarker(770, 0);
+	}
+}
+
+// the message 1012 of the hero in the village
+void handleHeroMovementEnd(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+	const int z = message->_z;
+
+	if (z <= 497) {
+		if (z != 497) {
+			if ((z == 316 || z == 318) && s_tushCalled && !s_tushMode && !s_holdingItem)
+				game.post(new Message(1163, 2102, 0, 0, 2, 1, 0, 0, 0), true);
+
+			return;
+		}
+	} else if (z > 693) {
+		if (z != 799) {
+			if (z == 1774 || z == 1783) {
+				if (s_scrollEnabled) {
+					s_inputEnabled = 1;
+					Ani::queueMessageQueue(scene->aniById(1777, 0), nullptr);
+					Ani::queueMessageQueue(scene->aniById(1775, 0), nullptr);
+
+					MessageQueue *queue = copyQueue(scene, 1801, 0);
+
+					if (queue)
+						queue->next();
+				} else {
+					AniObject *parrot = scene->aniById(560, 0);
+
+					if (g_ngi->_sceneRect.right == 800 && ABS(parrot->pivotX() - 1000) < 50)
+						Ani::queueMessageQueue(hero, copyQueue(scene, 1754, 0));
+					else
+						Ani::queueMessageQueue(hero, copyQueue(scene, 1851, 0));
+				}
+			}
+
+			return;
+		}
+
+		s_musicState = 1;
+		s_critterOdds = 1;
+		game._parrot.setFollowDistance(30);
+		game._statusBar->setMarker(700, 0);
+		return;
+	} else if (z != 693) {
+		if (z != 499)
+			return;
+	} else {
+		s_musicState = 1;
+		s_critterOdds = 1;
+		game._parrot.setFollowDistance(30);
+		game._statusBar->setMarker(700, 0);
+		return;
+	}
+
+	const bool facing = facesRight(game._hero);
+
+	if (!findNearbyTush(game, facing)) {
+		MessageQueue *queue;
+
+		if (facesRight(game._hero))
+			queue = copyQueue(game.sceneById(441), 495, 0);
+		else
+			queue = copyQueue(game.sceneById(441), 496, 0);
+
+		if (queue)
+			Ani::setQueueObject(queue, 586, 0);
+
+		Ani::queueMessageQueue(hero, queue);
+	}
+}
+
+// the messages 1012 of the village
+void handleVillageMovementEnd(Game &game, Message *message) {
+	if (game._flock.rebounce(message))
+		return;
+
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	const int z = message->_z;
+
+	if (parentId > 586) {
+		if (parentId > 1733) {
+			if (parentId == 1775) {
+				if (z == 1778)
+					playSoundOf(game, scene, 2707);
+			} else if (parentId == 1776) {
+				if (z == 1778)
+					playSoundOf(game, scene, 2733);
+			} else if (parentId == 1777 && z == 1778) {
+				playSoundOf(game, scene, 2706);
+			}
+		} else if (parentId == 1733) {
+			if (z == 116) {
+				AniObject *tush = scene->aniById(1163, 0);
+
+				if (static_cast<int>(tush->_z) == 170) {
+					MessageQueue *queue = moveTushTo(game, true, 1300, 0);
+
+					appendCommand(queue, 0, 18, 1781, true);
+					appendCommand(queue, 1163, 17, 2000, false);
+					addToRunning(queue);
+					Ani::queueMessageQueue(tush, queue);
+				} else {
+					game.post(new Message(1163, 2000, 0, 0, 0, 1, 0, 0, 0), true);
+				}
+
+				game._parrot.setSpeechList(1, kParrotSpeechTush, kParrotGateTush);
+			}
+		} else if (parentId == 1163 && z == 1730) {
+			s_tushMode = 1;
+		}
+
+		return;
+	}
+
+	if (parentId != 586) {
+		if (parentId == 560)
+			game._parrot.onMovementEnd(message);
+
+		return;
+	}
+
+	handleHeroMovementEnd(game, message);
+}
+
+// the messages 2004 of the village
+void handleVillageStep(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+
+	if (parentId > 560) {
+		if (parentId == 586) {
+			s_musicState = 3;
+		} else if (parentId == 1163 && !s_tushSeen) {
+			MessageQueue *queue = copyQueue(scene, 1756, 0);
+
+			if (queue)
+				queue->next();
+
+			s_tushSeen = 1;
+		}
+	} else if (parentId == 560) {
+		AniObject *parrot;
+
+		switch (message->_z) {
+		case 0:
+			parrot = scene->aniById(560, 0);
+			game._parrot.place(static_cast<int>(parrot->_z), parrot->pivotX(), parrot->pivotY());
+			break;
+
+		case 1:
+			game._parrot.attach();
+			game._parrot.activate();
+
+			if (s_tushMode)
+				game._parrot.setSpeechList(6, kParrotSpeech6, kParrotGate6);
+			else
+				game._parrot.setSpeechList(1, kParrotSpeech1, kParrotGate1);
+			break;
+
+		case 3:
+		case 5:
+			game._parrot.attach();
+			game.post(new Message(560, 1012, 0, 0, 1048, 1, 0, 0, 0), true);
+
+			if (s_leaveStep < 3)
+				game._parrot.setSpeechList(5, kParrotSpeech5, kParrotGate5);
+			break;
+
+		case 4:
+			game._parrot.release();
+			Ani::setStepMove(scene->aniById(560, 0), 0, 0, 2, 0);
+			break;
+
+		case 6:
+			game._parrot.release();
+			break;
+
+		default:
+			break;
+		}
+	} else if (parentId == 151) {
+		game.sceneEnd();
+	}
+}
+
+// the messages 2100 of the village
+void handleVillageState(Game &game, Message *message) {
+	if (static_cast<uint16>(message->_parentId) == 1776) {
+		switch (message->_z) {
+		case 0:
+			s_critterState = 1;
+			break;
+
+		case 1:
+			s_critterState = s_tushMode ? 3 : 0;
+			break;
+
+		case 2:
+			s_critterState = 2;
+			break;
+
+		case 3:
+			s_critterState = 3;
+			break;
+
+		default:
+			break;
+		}
+	} else {
+		s_inputEnabled = message->_z;
+
+		if (s_inputEnabled) {
+			game.showCursor(true);
+
+			if (game._menu)
+				game.showCursor(true);
+		} else {
+			game.showCursor(false);
+		}
+
+		game._parrot.setSpeechEnabled(s_inputEnabled);
+	}
+}
+
+// the message 1001 of the village: a click
+void handleVillageMouse(Game &game, Message *message) {
+	const int x = g_ngi->_sceneRect.left + message->_x;
+	const int y = g_ngi->_sceneRect.top + message->_y;
+
+	if (s_villageDebugClick)
+		warning("Click x %d y %d", x, y);
+
+	const int id = static_cast<uint16>(game._scene->clickHit(x, y));
+
+	if (!s_inputEnabled)
+		return;
+
+	if (id > 567) {
+		if (id > 1719) {
+			if (id != 1733 && id != 1755)
+				return;
+		} else if (id < 1716 && id != 569) {
+			return;
+		}
+	} else if (id < 566 && id) {
+		return;
+	}
+
+	MessageQueue *queue = moveHeroTo(game, 0, x, y, -1, -1);
+
+	if (queue) {
+		addToRunning(queue);
+		Ani::queueMessageQueue(game._hero, queue);
+	}
+}
+
+// the message 1008 of the village: every tick
+void handleVillageTickMessage(Game &game) {
+	AniObject *hero = game._hero;
+
+	getCursor(game);
+	updateMusic(game);
+
+	if (!s_leaveStep && hero->pivotX() > 750 && (hero->_flags & 4)) {
+		dropIdleQueue(Ani::moveToStaticOrIdle(hero, 77));
+		game.post(new Message(1776, 2000, 0, 0, 0, 1, 0, 0, 0), true);
+	}
+
+	game._statusBar->tick(0);
+	updateScroll(game);
+	game.playRandomAmbientMessage();
+}
+
+// Scene0568_handleMessage (41F920)
+void handlerVillage(Game &game, Message *message) {
+	Game::globalHandler(game, message);
+
+	Scene *scene = game._scene;
+
+	switch (message->_cmd) {
+	case 130:
+		game._statusBar->refresh(6, false);
+		break;
+
+	case 284: {
+		AniObject *tush = scene->aniById(1163, 0);
+
+		Ani::queueMessageQueue(tush, nullptr);
+		Ani::setStaticsAt(tush, tush->pivotX(), tush->pivotY(), 76, 0);
+		s_heroMode = 1;
+		s_tushMode = 0;
+
+		MessageQueue *queue = moveTushTo(game, false, 2000, 0);
+
+		addToRunning(queue);
+		Ani::queueMessageQueue(tush, queue);
+		game._parrot.setSpeechList(1, kParrotSpeech1, kParrotGate1);
+		break;
+	}
+
+	case 285: {
+		AniObject *robber = scene->aniById(570, 0);
+
+		Ani::queueMessageQueue(robber, nullptr);
+		Ani::setStaticsAt(robber, 1260, 293, 1063, 0);
+		break;
+	}
+
+	case 1001:
+		handleVillageMouse(game, message);
+		break;
+
+	case 1008:
+		handleVillageTickMessage(game);
+		break;
+
+	case 1011:
+		handleVillageMovementStart(game, message);
+		break;
+
+	case 1012:
+		handleVillageMovementEnd(game, message);
+		break;
+
+	case 2000:
+		handleVillageTick(game, message);
+		break;
+
+	case 2001:
+		updateScroll(game);
+		game.playRandomAmbientMessage();
+		break;
+
+	case 2004:
+		handleVillageStep(game, message);
+		break;
+
+	case 2100:
+		handleVillageState(game, message);
+		break;
+
+	case 2102:
+		handleVillageTimer(game, message);
+		break;
+
+	case 2103:
+		handleVillageClick(game, message);
+		break;
+
+	default:
+		break;
+	}
+}
+
 } // End of anonymous namespace
 
 void registerScene0568(Game &game) {
 	game.registerStage(11, initStage11);
 	game.registerStage(14, initStage14);
+	game.registerStage(20, initVillage);
 	game.registerStage(22, initStage22);
 	game.registerStage(23, initStage23);
 }
