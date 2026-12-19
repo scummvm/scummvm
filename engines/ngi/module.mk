@@ -83,6 +83,7 @@ MODULE_OBJS = \
 	adv/barmalei/soundlist.o \
 	adv/barmalei/statusbar.o \
 	adv/barmalei2000/game.o \
+	adv/barmalei2000/hero.o \
 	adv/barmalei2000/inventory.o \
 	adv/barmalei2000/module.o \
 	adv/barmalei2000/scene0568.o \
