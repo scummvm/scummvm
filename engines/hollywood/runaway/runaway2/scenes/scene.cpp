@@ -506,9 +506,10 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_feltonPaused = false;
 		_flagFrames[0] = 2;
 		_flagFrames[1] = _flagFrames[2] = _gunFrames[0] = _gunFrames[1] = 0;
-	} else if (_room->id == kMonkShack)
+	} else if (_room->id == kMonkShack) {
 		_npcFrame = 9;
-	else if (_room->id == kBeachBar) {
+		_overlayFrame = 1;
+	} else if (_room->id == kBeachBar) {
 		_npcFrame = entry == 3033 ? 651 : entry == 3032 || entry == 3034 ? 190 : 0;
 		_barPhoto = 0;
 		_barLoops = 0;
@@ -567,6 +568,8 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 	_audio.setRoom(chapter, *_room, entry, restore);
 	if (((entry != 2061 || !_demo) && entry != 1103 && entry != 3020) || restore)
 		_audio.roomSound();
+	if (_room->id == kBeach)
+		initBeach();
 	if (_room->id == kBronco && (flag(kKnifeRiding) || flag(kJoshuaHelping)))
 		_audio.playMusic(flag(kKnifeRiding) ? 13 : 20);
 	if (!restore)
@@ -1410,6 +1413,8 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 		return _strings.translate(flag(kIdentifiedMonk) ? "JOSHUA" : "MONK-LIKE INDIVIDUAL");
 	if (_room->id == kBeachHummer && id == 6 && flag(kReadManual))
 		return _strings.translate("WEAPONRY MANUAL");
+	if (_room->id == kBeach && (id == 5 || id == 10) && flag(kVisitedStand))
+		return _strings.translate("BEACHSIDE PHOTO STAND");
 	if (_room->id == kPhotoStand && id == 5 && flag(kSawPhotographer))
 		return _strings.translate("ABORIGINAL PHOTOGRAPHER");
 	if (_room->id == kBasement && id == 5 && flag(kSawStore))

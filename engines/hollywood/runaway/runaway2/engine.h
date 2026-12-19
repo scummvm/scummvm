@@ -165,7 +165,9 @@ private:
 	void enterColonel();
 	void drawColonel();
 	bool playChapterTwoMovie(uint number);
+	void initBeach();
 	void enterBeach(uint entry);
+	void advanceBeach();
 	void drawBeach();
 	void enterBeachBar(uint entry);
 	void advanceLokelani();
@@ -213,7 +215,7 @@ private:
 	void combineChapterTwo(Item first, Item second);
 	byte chapterTwoHotspot(byte id) const;
 	const char *chapterTwoItem(byte id) const;
-	const char *chapterTwoCaption(byte id) const;
+	const char *chapterTwoCaption(byte id, bool use) const;
 	void drawIslandMap();
 	bool chapterThree() const { return _room && _room->id >= kColiseum && _room->id <= kEscape; }
 	void enterChapterThree(uint entry);

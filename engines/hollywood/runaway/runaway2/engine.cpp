@@ -726,7 +726,7 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 	_roomAnimTick += elapsed;
 	const bool reading = _room->id == kOffice && !_npcTalking && _npcFrame < 41;
 	const bool slow = _room->id == kPlane || _room->id == kHighway || _room->id == kBeachBar ||
-			_room->id == kBeachHummer || _room->id == kRitualHut;
+			_room->id == kBeachHummer || _room->id == kBeach || _room->id == kRitualHut;
 	const uint interval = chapterThree() || reading || slow ? 80 : 60;
 	while (_roomAnimTick >= interval) {
 		_roomAnimTick -= interval;

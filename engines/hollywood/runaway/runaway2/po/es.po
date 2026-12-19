@@ -316,6 +316,9 @@ msgstr "SALIDA DEL SÓTANO"
 msgid "BEACH"
 msgstr "PLAYA"
 
+msgid "BEACHSIDE PHOTO STAND"
+msgstr "FOTOMATÓN PLAYERO"
+
 msgid "BEAR"
 msgstr "OSO"
 
@@ -1003,6 +1006,12 @@ msgstr "GUANTE"
 msgid "GLOVE COMPARTMENT"
 msgstr "GUANTERA"
 
+msgid "GO AND SEE O'CONNOR"
+msgstr "IR A VER A O'CONNOR"
+
+msgid "GO AND SEE THE SOLDIER"
+msgstr "IR A VER AL MILITAR"
+
 msgid "GO BACK"
 msgstr "VOLVER"
 
@@ -1372,6 +1381,9 @@ msgstr "MIRAR OBJETO FLOTANDO EN LAS ARENAS MOVEDIZAS"
 msgid "LOOK AT GLOVES"
 msgstr "MIRAR GUANTES"
 
+msgid "LOOK AT O'CONNOR"
+msgstr "MIRAR A O'CONNOR"
+
 msgid "LOOK AT OTTO'S GOGGLES"
 msgstr "MIRAR GAFAS DE OTTO"
 
@@ -1392,6 +1404,9 @@ msgstr "MIRAR ARAÑAS"
 
 msgid "LOOK AT THE JUNGLE"
 msgstr "MIRAR HACIA LA JUNGLA"
+
+msgid "LOOK AT THE SOLDIER"
+msgstr "MIRAR AL MILITAR"
 
 msgid "LOOK AT UNIFORM"
 msgstr "MIRAR UNIFORME"

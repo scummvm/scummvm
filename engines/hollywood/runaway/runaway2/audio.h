@@ -59,6 +59,7 @@ public:
 	uint32 playAt(uint sample, int x, int y, int z, byte volume);
 	void updateTraffic(uint index, uint frame);
 	void updateRepairs(bool tools, bool interrupted);
+	uint32 surfPosition() const;
 	void playHumming(uint sample);
 	bool humming() const { return _humming.channel.isPlaying(); }
 	uint32 hummingPosition() const { return _humming.channel.elapsed(); }
@@ -89,6 +90,7 @@ private:
 	struct Ambience {
 		SoundChannel channel;
 		int sample = -1;
+		uint32 start = 0, duration = 0;
 	};
 	struct Music {
 		SoundChannel channel;

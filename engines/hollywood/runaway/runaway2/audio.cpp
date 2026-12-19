@@ -240,13 +240,23 @@ void RunawayAudio::stopEffects() {
 
 void RunawayAudio::ambience(uint channel, int sample, byte volume, uint startMs) {
 	Ambience &ambient = _ambience[channel];
-	if (sample < 0)
+	if (sample < 0) {
 		ambient.channel.stop();
-	else if (sample != ambient.sample || !ambient.channel.isPlaying())
-		play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), sample, Audio::Mixer::kSFXSoundType, ambient.channel, volume, true, startMs);
-	else
+	} else if (sample != ambient.sample || !ambient.channel.isPlaying()) {
+		if (_room->id == kBeach && channel == 1)
+			startMs = _random.getRandomNumber(121) * 80;
+		ambient.start = startMs;
+		ambient.duration = play(Common::String::format("RESOURCE.S%02u", _chapter).c_str(), sample,
+				Audio::Mixer::kSFXSoundType, ambient.channel, volume, true, startMs);
+	} else {
 		ambient.channel.setVolume(volume);
+	}
 	ambient.sample = sample;
+}
+
+uint32 RunawayAudio::surfPosition() const {
+	const Ambience &surf = _ambience[1];
+	return surf.duration ? (surf.start + surf.channel.elapsed()) % surf.duration : 0;
 }
 
 void RunawayAudio::stopRoomSound() {

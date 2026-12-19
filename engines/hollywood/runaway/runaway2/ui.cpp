@@ -518,7 +518,8 @@ void RunawayEngine::useHotspot(byte id, bool skip) {
 	const uint action = _selected ? itemAction(id).action : use ? spot->use : spot->look;
 	const int approach = _selected ? 0 : use ? spot->approachUse : spot->approachLook;
 	// Mode 3 continues through the exit without turning or stopping.
-	const bool walkThrough = approach == 3 && atBeach();
+	const bool walkThrough = (approach == 3 && atBeach()) ||
+			(_room->id == kBeach && action == 321 && flag(kLeftBeachByHighway));
 	_selected = 0;
 	_alternate = false;
 	if (skip) {
@@ -587,10 +588,10 @@ Common::U32String RunawayEngine::caption(byte id) const {
 	const char *pattern = !use ? "LOOK AT #" : spot->useCaption;
 	if (_room->id == kOutside && id == 2 && use && flag(kHoodOpen))
 		pattern = "CLOSE #";
-	if (chapterTwo() && use) {
-		if (const char *caption = chapterTwoCaption(id))
+	if (chapterTwo()) {
+		if (const char *caption = chapterTwoCaption(id, use))
 			pattern = caption;
-	} else if (!chapterTwo() && !chapterFour()) {
+	} else if (!chapterFour()) {
 		if (const char *caption = chapterThree() ? chapterThreeCaption(id, use) : chapterSix() ? chapterSixCaption(id, use) : chapterFive() ? chapterFiveCaption(id, use) : chapterOneCaption(id, use))
 			pattern = caption;
 	}

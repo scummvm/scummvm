@@ -145,6 +145,7 @@ void RunawayEngine::enterChapterTwo(uint entry) {
 	case kBeach: enterBeach(entry); break;
 	case kIslandMap:
 		_position = Common::Point(512, 300);
+		setFlag(kBeachEvents, flag(kBeachEvents) & ~kTriedHydroplane);
 		if (entry == 3161) {
 			sayGlobal(172, 3);
 			goTo(3200);
@@ -284,7 +285,7 @@ byte RunawayEngine::chapterTwoHotspot(byte id) const {
 			return 3;
 		break;
 	case kIslandMap:
-		if ((id == 4 && !flag(kVisitedGraves)) || (id == 3 && !flag(kAskedSurfers) && !flag(kVisitedSurfers)))
+		if ((id == 3 && !flag(kVisitedSurfers)) || (id == 4 && !flag(kVisitedGraves)))
 			return 0;
 		break;
 	default:
@@ -447,7 +448,14 @@ void RunawayEngine::chooseChapterTwoTopic(const Topic &topic) {
 		converse(255);
 }
 
-const char *RunawayEngine::chapterTwoCaption(byte id) const {
+const char *RunawayEngine::chapterTwoCaption(byte id, bool use) const {
+	if (_room->id == kBeach && id == 11) {
+		if (flag(kSawBeachCar))
+			return use ? "GO AND SEE O'CONNOR" : "LOOK AT O'CONNOR";
+		return use ? "GO AND SEE THE SOLDIER" : "LOOK AT THE SOLDIER";
+	}
+	if (!use)
+		return nullptr;
 	switch (_room->id) {
 	case kBeachHummer:
 		if (id == 6 && flag(kSawPignon) == 1)
@@ -516,6 +524,10 @@ void RunawayEngine::finishChapterTwoAnimation() {
 		if (_animation == 4)
 			_npcFrame = _animationLast;
 		break;
+	case kMonkShack:
+		if (_animation == 13)
+			_overlayFrame = 2;
+		break;
 	case kMilitaryCamp:
 		if (_animation == 6) {
 			switch (_animationLast) {
@@ -562,6 +574,9 @@ void RunawayEngine::finishChapterTwoAnimation() {
 
 void RunawayEngine::advanceChapterTwo() {
 	switch (_room->id) {
+	case kBeach:
+		advanceBeach();
+		break;
 	case kBreakers:
 		advanceBreakers();
 		break;
@@ -593,6 +608,8 @@ void RunawayEngine::advanceChapterTwo() {
 		advanceLokelani();
 		break;
 	case kMonkShack:
+		if (_overlayFrame > 1 && ++_overlayFrame == _graphics[15].frameCount())
+			_overlayFrame = 1;
 		if (_npcFrame >= 44)
 			_npcFrame = 9;
 		else

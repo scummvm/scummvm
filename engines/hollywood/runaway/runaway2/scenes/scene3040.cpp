@@ -364,8 +364,9 @@ void RunawayEngine::drawMonkShack() {
 		drawGraphic(9, monk);
 	if (!cable && bank != 13)
 		drawGraphic(4);
-	if (!flag(kTookCable))
-		drawGraphic(15, bank == 13 ? MIN<uint>(27, frame / 4) : 0);
+	// Brian's pull includes the cable. It swings separately after he lets go.
+	if (bank != 13 && !flag(kTookCable))
+		drawGraphic(15, _overlayFrame);
 	if (cable)
 		drawGraphic(bank, frame);
 }
