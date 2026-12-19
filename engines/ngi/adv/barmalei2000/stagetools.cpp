@@ -796,6 +796,43 @@ int rightStagesMusicId(Game &game) {
 	}
 }
 
+// Stage_startHelperTimer (455140)
+void startHelperTimer(Game &game) {
+	if (!(game._progressFlags & 4))
+		return;
+
+	StageVars &vars = stageVars();
+
+	aniOrLibrary(game, 1163);
+	vars._helperTimer = game.addTimedCommand(new Message(1163, 2102, 0, 0, 0, 1, 0, 0, 0), 360, 1008, false, 0);
+	vars._helperTimer->startAt(-1);
+
+	for (int i = 0; i < 330; i++)
+		game.tickTimed(vars._helperTimer);
+}
+
+// Stage_randomBird (4552C0)
+void randomBird(Game &game) {
+	if (randomNumber() % 3)
+		return;
+
+	int queueId;
+	int x;
+
+	if (randomNumber() % 2) {
+		queueId = 4267;
+		x = g_ngi->_sceneRect.left - 30;
+	} else {
+		queueId = 4266;
+		x = g_ngi->_sceneRect.right + 30;
+	}
+
+	MessageQueue *queue = libraryQueue(game, queueId, false);
+
+	setCommandX(queue, 0, x);
+	runQueue(queue);
+}
+
 // Scene3331_enter (427580)
 void enterWays(Game &game, int number) {
 	if (game._scene->_sceneId != 3331) {

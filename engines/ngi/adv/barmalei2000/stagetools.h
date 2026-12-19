@@ -74,6 +74,10 @@ struct StageVars {
 	bool _bridgeEntered = false;
 	/** helperHintShown (4F0E50): the stage 12 has taken the hero to the scene 3331 once */
 	bool _helperHintShown = false;
+	/** dogReleased (4E2EE8): the dog has been let go */
+	bool _dogReleased = true;
+	/** dword_4F0D48: the timer of the animation 1163 that startHelperTimer makes */
+	TimedCommand *_helperTimer = nullptr;
 };
 
 /** The variables above, one set for the running game */
@@ -154,6 +158,10 @@ const Fa *sceneFa(Game &game);
 void setupScene2917(Game &game);
 /** Music_startHouse (402D20): the music of the house stages (568, 135, 183) */
 void startHouseMusic(Game &game);
+/** Stage_startHelperTimer (455140): with the flag 4 the animation 1163 and its timer start */
+void startHelperTimer(Game &game);
+/** Stage_randomBird (4552C0): now and then a bird flies in from the left or the right */
+void randomBird(Game &game);
 /** Scene3331_enter (427580): the scene 3331 runs, the queue 4428 ends with the message 130 */
 void enterWays(Game &game, int number);
 /** Music_idLeftStages (402970): the id of the music of the stages on the left of the jungle */

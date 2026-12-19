@@ -41,6 +41,7 @@ void Game::registerScenes() {
 	registerScene4747(*this);
 	registerScene3403(*this);
 	registerScene2962(*this);
+	registerScene3331(*this);
 }
 
 } // End of namespace Barmalei2000
