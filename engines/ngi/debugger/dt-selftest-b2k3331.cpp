@@ -138,6 +138,7 @@ void testMessages(Game &game, Check &check) {
 	game._exitCode = -1;
 	sendRecorded(game, 0, 130, 0, 0, 11);
 	check.expect(vars._helperHintShown && !game._advancePending, "130/11 enters the scene once", game._exitCode);
+	check.expect(game._scene->queueById(4428) != nullptr && game.sceneById(429)->queueById(4428) == nullptr, "the queue 4428 is a queue of the scene 3331");
 	game._advancePending = false;
 
 	// the hint is shown now: 11 ends by exit 3 (the music stays unless the robbers came), 12 by exit 2

@@ -927,7 +927,7 @@ void enterWays(Game &game, int number) {
 		parrotQueue = true;
 	}
 
-	MessageQueue *queue = libraryQueue(game, 4428, true);
+	MessageQueue *queue = copyQueue(game._scene, 4428, 1);
 	Command *command = new Command(0, 17, 130, 0, 0, number, 1, 0, 0, 0);
 
 	command->_wait = 0;
