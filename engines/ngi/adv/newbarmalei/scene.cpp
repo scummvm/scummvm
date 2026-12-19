@@ -44,6 +44,8 @@ const float kShadowRatio = 0.3f;
 
 // the square that dib_putRotated turns; the cells outside the picture are 0, the key
 const int kRotateSize = 256;
+// degrees to radians, the float at 4CF774
+const float kRadiansPerDegree = 0.017453294f;
 
 // dib_makeRotateSource (478040): the picture is in the middle; a run of one colour fills a row of
 // 256, a run of single pixels a row of the width of the picture
@@ -113,26 +115,6 @@ void makeRotateSource(const Dib16 &dib, Common::Array<byte> &square) {
 				pos++;
 		}
 	}
-}
-
-// dib_putRotated (478950): the picture turned by the angle (degrees) around the middle
-void putRotated(Game &game, const Dib16 &dib, int angle) {
-	if (!dib._width || !dib._height)
-		return;
-
-	if (dib._type != MKTAG('R', 'B', 0, 0)) {
-		warning("STUB/untested: a rotation of a picture that is not an RB picture");
-
-		return;
-	}
-
-	Common::Array<byte> square;
-	const double radians = angle * 0.017453294;
-	const float cs[2] = { static_cast<float>(sin(radians)), static_cast<float>(cos(radians)) };
-
-	makeRotateSource(dib, square);
-	game._ctx->rotateImageOld(square.data(), square.size(), kRotateSize, 0, dib._x - (kRotateSize - dib._width) / 2,
-		dib._y - (kRotateSize - dib._height) / 2, cs, kRotateSize, kRotateSize);
 }
 
 // dib_decodeRle (4782B0): the rows of an RB picture as a raw picture, gaps are the key
@@ -224,6 +206,20 @@ void decodeRle(const Dib16 &dib, int key, Common::Array<byte> &raw) {
 	}
 }
 
+}
+
+// dib_putRotated (478950): the picture turned by the angle (degrees) in a square of 256
+void putRotated(Vrt &ctx, const Dib16 &dib, int angle) {
+	if (!dib._width || !dib._height || !dib._data)
+		return;
+
+	Common::Array<byte> square;
+	const double radians = angle * static_cast<double>(kRadiansPerDegree);
+	const float cs[2] = { static_cast<float>(sin(radians)), static_cast<float>(cos(radians)) };
+
+	makeRotateSource(dib, square);
+	ctx.rotateImageOld(square.data(), square.size(), kRotateSize, 0, dib._x - (kRotateSize - dib._width) / 2,
+		dib._y - (kRotateSize - dib._height) / 2, cs, kRotateSize, kRotateSize);
 }
 
 bool makeDib(const Bitmap *bitmap, Dib16 &dib) {
@@ -359,7 +355,7 @@ void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, boo
 
 	if (mode == kPutPlain) {
 		if (angle)
-			putRotated(game, dib, angle);
+			putRotated(*game._ctx, dib, angle);
 		else
 			game._ctx->putDib(dib);
 

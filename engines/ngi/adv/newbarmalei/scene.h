@@ -31,6 +31,8 @@
 
 namespace NGI {
 
+class Vrt;
+
 namespace Newbarmalei {
 
 class Game;
@@ -44,6 +46,9 @@ enum PutMode {
 
 /** dib_put, dib_putShadedOrShadow (477F50, 4788A0): a bitmap picture in the current area */
 void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle = 0);
+
+/** dib_putRotated (478950): the picture turned by the angle (degrees), any picture format */
+void putRotated(Vrt &ctx, const Dib16 &dib, int angle);
 
 /** The picture of a bitmap as the DIB of the library; false for one that has no pixels */
 bool makeDib(const Bitmap *bitmap, Dib16 &dib);
