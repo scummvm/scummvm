@@ -254,6 +254,8 @@ bool selfTestB2kEnd(const Common::String &tool);
 void selfTestB2kInventory();
 /** dt-selftest-b2kmenu.cpp: dttest=b2kmenu, the interface menu and the saved games (-sc0) */
 void selfTestB2kMenu();
+/** dt-selftest-b2kpl.cpp: dttest=b2kpl, the Polish demo (start with -sc5 or -sc26 on the demo) */
+void selfTestB2kPl();
 /** dt-selftest-b2ktools.cpp: dttest=b2kstagetools, the helpers of the stage handlers */
 void selfTestB2kStageTools();
 void selfTestB2kBoy();
