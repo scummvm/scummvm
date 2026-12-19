@@ -85,8 +85,8 @@ public:
 	 * Inventory_clickItemSlot7 (456120): the item 7 of the first page is clicked and used up
 	 */
 	void clickSlot7();
-	/** Inventory_load (4188E0), Inventory_save (418A20): 27 little endian dwords */
-	void load(const Common::String &fileName);
+	/** Inventory_load (4188E0), Inventory_save (418A20): 27 dwords, load also reads the game folder */
+	void load(const Common::String &fileName, const Common::String &gameFileName = Common::String());
 	void save(const Common::String &fileName);
 	/** Inventory_getItemPicId (418B40): the picture of an item on a page (-1: the current page) */
 	int itemPictureId(int item, int page = -1) const;

@@ -811,13 +811,13 @@ void Inventory::clickSlot7() {
 }
 
 // Inventory_load (4188E0)
-void Inventory::load(const Common::String &fileName) {
+void Inventory::load(const Common::String &fileName, const Common::String &gameFileName) {
 	Common::ScopedPtr<Common::SeekableReadStream> saved(g_system->getSavefileManager()->openForLoading(fileName));
 	Common::File file;
 	Common::SeekableReadStream *stream = saved.get();
 
 	// an empty saved file is none (a recorded run answers so for a file that it does not hold)
-	if ((!stream || !stream->size()) && file.open(Common::Path(fileName)))
+	if ((!stream || !stream->size()) && file.open(Common::Path(gameFileName.empty() ? fileName : gameFileName)))
 		stream = &file;
 
 	if (!stream)

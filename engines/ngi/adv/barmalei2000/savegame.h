@@ -69,12 +69,14 @@ private:
 /** The saved variables of the stages for the game that runs */
 SavedSlots &savedSlots();
 
-/** The name of the file of a slot in the save folder: sN.var, sN.inv (the files of SAVED\) */
+/** The name of the file of a slot in the save folder: <target>.sN.var, <target>.sN.inv */
 Common::String slotFileName(int slot, bool variables);
+/** The same file in the folder of the game (the saves that came with it): sN.var, sN.inv */
+Common::String slotGameFileName(int slot, bool variables);
 
 /** Game_saveVariables (456FF0) and Game_loadVariables (457530) */
 void saveVariables(Game &game, const Common::String &fileName);
-void loadVariables(Game &game, const Common::String &fileName);
+void loadVariables(Game &game, const Common::String &fileName, const Common::String &gameFileName = Common::String());
 
 /** SaveSlot_write (40E270): the inventory and the variables into the files of the slot */
 void writeSlot(Game &game, int slot);

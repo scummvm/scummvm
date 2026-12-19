@@ -20,6 +20,7 @@
  */
 
 #include "common/array.h"
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/file.h"
 #include "common/ptr.h"
@@ -348,8 +349,8 @@ void testRealFiles(Game &game, Check &check) {
 
 	for (uint i = 0; i < ARRAYSIZE(kSlots); i++) {
 		const int slot = kSlots[i];
-		const Bytes realVar = gameBytes(slotFileName(slot, true));
-		const Bytes realInv = gameBytes(slotFileName(slot, false));
+		const Bytes realVar = gameBytes(slotGameFileName(slot, true));
+		const Bytes realInv = gameBytes(slotGameFileName(slot, false));
 
 		if (realVar.empty() || realInv.empty()) {
 			debug("DT b2kmenu no real files for the slot %d", slot);
@@ -360,8 +361,8 @@ void testRealFiles(Game &game, Check &check) {
 
 		const int stage = game._stage;
 
-		loadVariables(game, slotFileName(slot, true));
-		game._statusBar->_inventory->load(slotFileName(slot, false));
+		loadVariables(game, slotFileName(slot, true), slotGameFileName(slot, true));
+		game._statusBar->_inventory->load(slotFileName(slot, false), slotGameFileName(slot, false));
 		saveVariables(game, "dttest_copy.var");
 		game._statusBar->_inventory->save("dttest_copy.inv");
 
@@ -379,10 +380,13 @@ void testRealFiles(Game &game, Check &check) {
 		writeSlot(game, slot);
 		check.expect(sameBytes(realVar, bytesOf(slotFileName(slot, true))) && sameBytes(realInv, bytesOf(slotFileName(slot, false))), "the slot written by the game", slot);
 		check.expect(slotExists(slot), "the slot exists", slot);
+		check.expect(g_system->getSavefileManager()->exists(slotFileName(slot, true)) && g_system->getSavefileManager()->exists(slotFileName(slot, false)), "the files of the slot are in the save folder", slot);
 
 		game._stage = stage;
 	}
 
+	check.expect(slotFileName(3, true) == ConfMan.getActiveDomainName() + ".s3.var" && slotFileName(19, false) == ConfMan.getActiveDomainName() + ".s19.inv", "the files of the slots carry the target");
+	check.expect(slotGameFileName(3, true) == "s3.var" && slotGameFileName(19, false) == "s19.inv", "the files of the game folder keep the original names");
 	check.expect(!slotExists(7) || !gameBytes("s7.var").empty(), "a slot without files is not shown", 7);
 }
 

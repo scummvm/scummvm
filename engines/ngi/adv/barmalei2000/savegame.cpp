@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/file.h"
 #include "common/ptr.h"
 #include "common/savefile.h"
@@ -170,7 +171,7 @@ void transfer(Game &game, Archive &file) {
 }
 
 // CFile::Open for reading: the save folder, else the folder of the game
-Common::SeekableReadStream *openSaved(const Common::String &fileName) {
+Common::SeekableReadStream *openSaved(const Common::String &fileName, const Common::String &gameFileName) {
 	Common::SeekableReadStream *stream = g_system->getSavefileManager()->openForLoading(fileName);
 
 	// an empty saved file is none (a recorded run answers so for a file that it does not hold)
@@ -181,7 +182,7 @@ Common::SeekableReadStream *openSaved(const Common::String &fileName) {
 
 	Common::File *file = new Common::File();
 
-	if (file->open(Common::Path(fileName)))
+	if (file->open(Common::Path(gameFileName)))
 		return file;
 
 	delete file;
@@ -191,12 +192,12 @@ Common::SeekableReadStream *openSaved(const Common::String &fileName) {
 
 // the first dword of a saved game: its stage
 bool savedStage(int slot, int &stage) {
-	Common::ScopedPtr<Common::SeekableReadStream> inventory(openSaved(slotFileName(slot, false)));
+	Common::ScopedPtr<Common::SeekableReadStream> inventory(openSaved(slotFileName(slot, false), slotGameFileName(slot, false)));
 
 	if (!inventory)
 		return false;
 
-	Common::ScopedPtr<Common::SeekableReadStream> variables(openSaved(slotFileName(slot, true)));
+	Common::ScopedPtr<Common::SeekableReadStream> variables(openSaved(slotFileName(slot, true), slotGameFileName(slot, true)));
 
 	if (!variables)
 		return false;
@@ -340,6 +341,10 @@ SavedSlots &savedSlots() {
 }
 
 Common::String slotFileName(int slot, bool variables) {
+	return Common::String::format("%s.s%d.%s", ConfMan.getActiveDomainName().c_str(), slot, variables ? "var" : "inv");
+}
+
+Common::String slotGameFileName(int slot, bool variables) {
 	return Common::String::format("s%d.%s", slot, variables ? "var" : "inv");
 }
 
@@ -356,8 +361,8 @@ void saveVariables(Game &game, const Common::String &fileName) {
 }
 
 // Game_loadVariables (457530)
-void loadVariables(Game &game, const Common::String &fileName) {
-	Common::ScopedPtr<Common::SeekableReadStream> in(openSaved(fileName));
+void loadVariables(Game &game, const Common::String &fileName, const Common::String &gameFileName) {
+	Common::ScopedPtr<Common::SeekableReadStream> in(openSaved(fileName, gameFileName.empty() ? fileName : gameFileName));
 
 	if (!in)
 		return;
@@ -375,11 +380,11 @@ void writeSlot(Game &game, int slot) {
 
 // SaveSlot_load (40C500)
 void loadSlot(Game &game, int slot) {
-	game._statusBar->_inventory->load(slotFileName(slot, false));
+	game._statusBar->_inventory->load(slotFileName(slot, false), slotGameFileName(slot, false));
 
 	const int old = game._stage;
 
-	loadVariables(game, slotFileName(slot, true));
+	loadVariables(game, slotFileName(slot, true), slotGameFileName(slot, true));
 
 	const int next = game._stage;
 
