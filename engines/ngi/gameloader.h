@@ -133,7 +133,7 @@ class GameLoader : public CObject {
 	void *_sceneSwitcher;
 	bool (*_preloadCallback)(WinPreloadItem &pre, int flag);
 	void (*_savegameCallback)(MfcArchive *archive, bool mode);
-	int16 _field_F8;
+	int16 _heroSceneId;
 	int16 _heroId;
 	PreloadItems _preloadItems;
 	GameVar *_gameVar;

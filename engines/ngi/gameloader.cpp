@@ -86,7 +86,7 @@ GameLoader::GameLoader() {
 	}
 
 	_heroId = 0;
-	_field_F8 = 0;
+	_heroSceneId = 0;
 	_sceneSwitcher = nullptr;
 	_preloadCallback = nullptr;
 	_savegameCallback = nullptr;
@@ -149,9 +149,9 @@ bool GameLoader::load(MfcArchive &file) {
 	_preloadItems.load(file);
 
 	_heroId = file.readUint16LE();
-	_field_F8 = file.readUint16LE();
+	_heroSceneId = file.readUint16LE();
 
-	debugC(1, kDebugLoading, "_heroId: %d\n_field_F8: %d", _heroId, _field_F8);
+	debugC(1, kDebugLoading, "_heroId: %d\n_heroSceneId: %d", _heroId, _heroSceneId);
 
 	_gameVar = file.readClass<GameVar>();
 

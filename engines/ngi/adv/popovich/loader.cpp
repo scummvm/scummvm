@@ -253,7 +253,7 @@ bool GameLoader_loadXml(GameLoader *loader, const Common::Path &fileName) {
 	}
 
 	loader->_heroId = loaderState()._projectVar->getAttrAsInt("nIdHero");
-	loader->_field_F8 = loaderState()._projectVar->getAttrAsInt("nIdHeroscene");
+	loader->_heroSceneId = loaderState()._projectVar->getAttrAsInt("nIdHeroscene");
 
 	BehaviorController_resetSceneVars(loaderState()._projectVar);
 

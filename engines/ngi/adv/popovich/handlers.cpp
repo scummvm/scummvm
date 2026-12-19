@@ -150,7 +150,7 @@ AniObject *getGameLoaderFieldFAAni() {
 	if (!loader)
 		return nullptr;
 
-	Scene *scene = g_ngi->findSceneEnsureLoaded(loader->_field_F8);
+	Scene *scene = g_ngi->findSceneEnsureLoaded(loader->_heroSceneId);
 
 	if (!scene)
 		return GameLoader_findGlobalAniById(loader, loader->_heroId);
