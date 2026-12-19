@@ -187,11 +187,137 @@ void testRunQueue() {
 	debug("DT nbrunqueue queues %u", queues);
 }
 
+// the tables of the scene 441 as they are in the data of the exe (unk_4E0C08 and the others)
+const uint16 kBorrowStatics[9] = { 317, 16701, 212, 16596, 215, 312, 111, 16495, 0 };
+const uint16 kBorrowMovements[23] = {
+	318, 322, 309, 314, 315, 253, 259, 316, 320, 319, 321, 213, 216, 313, 1031, 254, 109, 255, 1257, 1141, 625, 596, 0
+};
+const uint16 kBorrowPrev[22] = { 16461, 0, 77, 77, 77, 77, 16461, 77, 0, 0, 0, 0, 0, 0, 77, 16461, 0, 0, 77, 16461, 0, 16461 };
+const uint16 kBorrowNext[22] = { 0, 16461, 0, 0, 0, 16461, 77, 0, 77, 0, 0, 0, 0, 0, 77, 0, 0, 0, 0, 0, 0, 0 };
+
+// the count of the cases and of the failed ones
+struct Check {
+	uint _cases = 0;
+	uint _failed = 0;
+
+	void expect(bool ok, const char *what, int a = 0, int b = 0) {
+		_cases++;
+
+		if (!ok) {
+			_failed++;
+			debug("DT nb441 FAILED %s %d %d", what, a, b);
+		}
+	}
+};
+
+// dttest=nb441: the state that Scene0441_init (42AAF0) leaves, checked against the original
+void testScene441() {
+	Newbarmalei::Game *game = Newbarmalei::activeGame();
+	Check check;
+
+	if (!game || !game->_scene || game->_scene->_sceneId != 441) {
+		debug("DT nb441 FAILED: the scene 441 is not running");
+
+		return;
+	}
+
+	Newbarmalei::Scene *scene = game->_scene;
+
+	AniObject *hero = scene->aniById(463, 0);
+
+	check.expect(hero && hero == game->_hero, "hero is the animation 463");
+
+	for (int i = 0; i < 5; i++) {
+		AniObject *kitten = scene->aniById(444, i);
+
+		check.expect(kitten != nullptr, "kitten exists", i);
+
+		if (!kitten)
+			continue;
+
+		check.expect(kitten->_copyId == i, "copy number", i, kitten->_copyId);
+
+		if (i)
+			check.expect(static_cast<int>(kitten->_z) == 50, "kitten z", i, static_cast<int>(kitten->_z));
+	}
+
+	check.expect(scene->aniById(442, 0) && scene->aniById(442, 0)->_shadowsOn == 0, "Pan shadow");
+	check.expect(scene->aniById(443, 0) && scene->aniById(443, 0)->_shadowsOn == 0, "tail shadow");
+	check.expect(scene->aniById(444, 0) && scene->aniById(444, 0)->_shadowsOn == 470, "kitten shadow");
+
+	const int libraryIds[4] = { 560, 593, 1163, 282 };
+
+	for (int i = 0; i < 4; i++)
+		check.expect(scene->aniById(libraryIds[i], 0) != nullptr, "animation of the library scene", libraryIds[i]);
+
+	for (int i = 0; i < 3; i++) {
+		AniObject *ani = scene->aniById(libraryIds[i], 0);
+
+		check.expect(ani && ani->_callback1 == nullptr, "callback of the library animation", libraryIds[i]);
+	}
+
+	if (hero) {
+		for (int i = 0; kBorrowStatics[i]; i++)
+			check.expect(hero->getStatic(kBorrowStatics[i]) != nullptr, "borrowed statics", kBorrowStatics[i]);
+
+		for (int i = 0; kBorrowMovements[i]; i++) {
+			Movement *movement = hero->getMovement(kBorrowMovements[i]);
+
+			check.expect(movement != nullptr, "borrowed movement", kBorrowMovements[i]);
+
+			if (!movement)
+				continue;
+
+			if (kBorrowPrev[i])
+				check.expect(movement->_prevStatic && static_cast<uint16>(movement->_prevStatic->_id) == kBorrowPrev[i], "previous statics", kBorrowMovements[i]);
+
+			if (kBorrowNext[i])
+				check.expect(movement->_nextStatic && static_cast<uint16>(movement->_nextStatic->_id) == kBorrowNext[i], "next statics", kBorrowMovements[i]);
+		}
+
+		check.expect(hero->getMovement(500) && hero->getMovement(500)->_link == 0, "link of the movement 500");
+		check.expect(hero->getMovement(501) && hero->getMovement(501)->_link == 0, "link of the movement 501");
+	}
+
+	check.expect(game->_handler != nullptr, "handler is set");
+	check.expect(game->_ambientCount == 10 && game->_ambientList && game->_ambientList[0] == 1654 && game->_ambientList[9] == 1819, "ambient list");
+	check.expect(game->_scrollStep == 4, "scroll step", game->_scrollStep);
+	check.expect(game->_scrollLimits._left == 50 && game->_scrollLimits._right == 1300, "scroll limits", game->_scrollLimits._left, game->_scrollLimits._right);
+	check.expect(game->_status == nullptr, "status scene is cleared after the setup");
+
+	// the timers 2102 of the kittens, Pan and the flower: 45, 45 and 100 ticks of 1008
+	const int parents[3] = { 444, 442, 1163 };
+	const int limits[3] = { 45, 45, 100 };
+	int found = 0;
+
+	for (uint i = 0; i < game->_timedCommands.size(); i++) {
+		TimedCommand *command = game->_timedCommands[i];
+
+		if (!command->_message || command->_message->_cmd != 2102)
+			continue;
+
+		check.expect(command->_trigger == 1008, "timer trigger", command->_trigger);
+
+		for (int j = 0; j < 3; j++) {
+			if ((command->_message->_parentId & 0xFFFF) == parents[j]) {
+				check.expect(command->_limit == limits[j], "timer limit", parents[j], command->_limit);
+				found++;
+			}
+		}
+	}
+
+	check.expect(found == 3, "three timers", found);
+
+	debug("DT nb441 cases %u failed %u", check._cases, check._failed);
+}
+
 } // End of anonymous namespace
 
 bool selfTestNbScenes6(const Common::String &tool) {
 	if (tool == "nbrunqueue")
 		testRunQueue();
+	else if (tool == "nb441")
+		testScene441();
 	else
 		return false;
 
