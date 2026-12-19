@@ -39,6 +39,10 @@ namespace DT {
 struct SceneSound;
 }
 
+namespace Barmalei {
+class Core;
+}
+
 class AniObject;
 class BehaviorController;
 class Command;
@@ -200,6 +204,8 @@ public:
 	virtual bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) { return false; }
 	/** The running scene for the debug tools (_currentScene unless the game keeps its own) */
 	virtual Scene *runningScene();
+	/** The game of the Barmaley family that runs (the shared code asks for it), null for the others */
+	virtual Barmalei::Core *activeGame() { return nullptr; }
 	/** The game keeps several scenes of its project in memory at once */
 	virtual bool keepsLoadedScenes() { return false; }
 	/** The debug tools may read the animations of a scene from its NL file (.ani members) */

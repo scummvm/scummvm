@@ -97,6 +97,9 @@ protected:
 	bool _hasCurrent = false;
 };
 
+/** The game of the family that runs (GameModule::activeGame), null when another game runs */
+Core *activeCore();
+
 } // End of namespace Barmalei
 
 } // End of namespace NGI

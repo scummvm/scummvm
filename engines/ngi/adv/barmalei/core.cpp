@@ -22,6 +22,7 @@
 #include "common/system.h"
 
 #include "ngi/determinism.h"
+#include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/core.h"
 
@@ -244,6 +245,10 @@ void Core::fadeInPalette(const byte *bgr0, int mode) {
 	}
 
 	setCurrentPalette(bgr0);
+}
+
+Core *activeCore() {
+	return g_ngi && g_ngi->_game ? g_ngi->_game->activeGame() : nullptr;
 }
 
 } // End of namespace Barmalei

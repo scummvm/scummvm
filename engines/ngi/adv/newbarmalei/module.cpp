@@ -141,10 +141,7 @@ GameModule *createModule(NGIEngine *vm) {
 }
 
 Game *activeGame() {
-	if (!g_ngi || g_ngi->getGameGID() != GID_NEWBARMALEI)
-		return nullptr;
-
-	return static_cast<Module *>(g_ngi->_game.get())->game();
+	return dynamic_cast<Game *>(Barmalei::activeCore());
 }
 
 } // End of namespace Newbarmalei

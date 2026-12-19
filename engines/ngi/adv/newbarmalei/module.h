@@ -69,6 +69,7 @@ public:
 	bool readsSceneArchives() override { return true; }
 
 	Game *game() { return _state.get(); }
+	Barmalei::Core *activeGame() override { return _state.get(); }
 
 private:
 	Common::ScopedPtr<Game> _state;
@@ -76,7 +77,7 @@ private:
 
 GameModule *createModule(NGIEngine *vm);
 
-/** The game that runs, null when the module is not the one of New Barmaley */
+/** The game that runs, null when the running game is not New Barmaley */
 Game *activeGame();
 
 } // End of namespace Newbarmalei
