@@ -875,6 +875,102 @@ void removeMovement(AniObject *ani, Movement *movement) {
 	}
 }
 
+// Movement_getOriginOffset (472010)
+Common::Point originOffset(Movement *movement, bool keepFrame, bool toStart) {
+	const float x = movement->_x;
+	const float y = movement->_y;
+	const int frame = movement->_curFrame;
+
+	movement->setPos(0, 0);
+
+	if (!keepFrame) {
+		movement->_curFrame = 0;
+
+		// the original takes the phase of the frame each time, the port keeps a pointer to it
+		if (Phase *phase = movement->getPhase(0))
+			movement->_curPhase = phase;
+	}
+
+	const Common::Point first = currentAnchor(movement);
+
+	movement->setPos(first.x, first.y);
+
+	if (toStart) {
+		while (movement->gotoPrevFrame())
+			;
+
+		while (movement->_curFrame)
+			movement->gotoPrevFrame();
+	} else {
+		while (movement->setNext(nullptr, nullptr))
+			;
+	}
+
+	const Common::Point last = currentAnchor(movement);
+	const Common::Point result(movement->pivotX() - last.x, movement->pivotY() - last.y);
+
+	movement->_curFrame = frame;
+	movement->_curPhase = movement->getPhase(frame);
+	movement->_x = x;
+	movement->_y = y;
+
+	return result;
+}
+
+// AniObject_getQueueDisplacement (476E40)
+Common::Point queueDisplacement(AniObject *ani, MessageQueue *queue) {
+	Common::Point sum;
+	Movement *previous = nullptr;
+
+	for (uint i = 0; i < queue->getCount(); i++) {
+		Command *command = queue->getCommandByIndex(i);
+
+		if (command->_cmd != 1 || static_cast<uint16>(command->_parentId) != static_cast<uint16>(ani->_id))
+			continue;
+
+		Movement *movement = ani->getMovement(static_cast<uint16>(command->_messageNum));
+		Movement *before = previous;
+
+		previous = movement;
+
+		if (!movement)
+			continue;
+
+		const Common::Point offset = originOffset(movement, false, false);
+
+		sum.x += offset.x;
+		sum.y += offset.y;
+
+		if (before && movement->_prevStatic == before->_nextStatic) {
+			sum.x += movement->_prevStepX;
+			sum.y += movement->_prevStepY;
+		}
+	}
+
+	return sum;
+}
+
+// AniObject_getChainOffset (476F10)
+Common::Point chainOffset(AniObject *ani, MessageQueue *first, MessageQueue *second) {
+	if (!first || !second || !first->getCount() || !second->getCount())
+		return Common::Point();
+
+	Command *last = first->getCommandByIndex(first->getCount() - 1);
+	Command *head = second->getCommandByIndex(0);
+	const uint16 id = static_cast<uint16>(ani->_id);
+
+	if (last->_cmd != 1 && head->_cmd != 1 && static_cast<uint16>(last->_parentId) != id && static_cast<uint16>(head->_parentId) != id)
+		return Common::Point();
+
+	Movement *before = ani->getMovement(static_cast<uint16>(last->_messageNum));
+	Movement *after = ani->getMovement(static_cast<uint16>(head->_messageNum));
+
+	if (before && after && before->_nextStatic == after->_prevStatic)
+		return Common::Point(after->_prevStepX, after->_prevStepY);
+
+	return Common::Point();
+}
+
 }
 
 }

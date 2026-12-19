@@ -100,6 +100,15 @@ void addMovement(AniObject *ani, Movement *movement);
 /** AniObject_removeMovement (472C90): the movement and its reversed one leave the list */
 void removeMovement(AniObject *ani, Movement *movement);
 
+/** Movement_getOriginOffset (472010): the offset from the first frame to the last, from the current
+ *  frame with keepFrame; toStart walks back to the first frame instead */
+Common::Point originOffset(Movement *movement, bool keepFrame, bool toStart);
+/** AniObject_getQueueDisplacement (476E40): the offsets of the movements of an object in a queue */
+Common::Point queueDisplacement(AniObject *ani, MessageQueue *queue);
+/** AniObject_getChainOffset (476F10): the step at the start of the second queue, when the last
+ *  movement of the first queue ends where it starts */
+Common::Point chainOffset(AniObject *ani, MessageQueue *first, MessageQueue *second);
+
 }
 
 }
