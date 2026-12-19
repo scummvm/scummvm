@@ -139,7 +139,7 @@ void LoadDump::dumpCommand(const Command *cmd, int index) {
 	}
 	line(Common::String::format("\t\tCMD %d kind %d parent %s xyz %d,%d,%d click %d,%d inv %d wait %d param %d aux %d oneShot %d armed %d name %s mirror %d reverse %d msgNum %d f3c %d exc %d parId %d args {%s}",
 		index, cmd->_cmd, idName(cmd->_parentId).c_str(), cmd->_x, cmd->_y, cmd->_z, cmd->_sceneClickX, cmd->_sceneClickY, cmd->_invId, cmd->_wait, cmd->_param, cmd->_auxParam,
-		cmd->_oneShot, cmd->_armed, quoted(cmd->_messageName).c_str(), cmd->_mirror, cmd->_reverse, cmd->_messageNum, cmd->_field_3C, cmd->_excFlags, cmd->_parId, args.c_str()));
+		cmd->_oneShot, cmd->_armed, quoted(cmd->_messageName).c_str(), cmd->_mirror, cmd->_reverse, cmd->_messageNum, cmd->_freeWithQueue, cmd->_excFlags, cmd->_parId, args.c_str()));
 }
 
 void LoadDump::dumpQueue(const char *kind, MessageQueue *queue) {

@@ -56,7 +56,7 @@ static Scene *commandScene(Scene *queueScene, const Command *cmd) {
 }
 
 Command::Command() {
-	_field_3C = 1;
+	_freeWithQueue = 1;
 	_messageNum = 0;
 	_excFlags = 0;
 	_parId = 0;
@@ -67,7 +67,7 @@ Command::Command(Command *src) : Message(*src) {
 	_args = src->_args;
 	_mirror = src->_mirror;
 	_reverse = src->_reverse;
-	_field_3C = 1;
+	_freeWithQueue = 1;
 	_messageNum = src->_messageNum;
 	_excFlags = src->_excFlags;
 	_parId = src->_parId;
@@ -77,7 +77,7 @@ Command::Command(Command *src) : Message(*src) {
 Command::Command(int kind, bool wait) {
 	_cmd = kind;
 	_wait = wait;
-	_field_3C = 1;
+	_freeWithQueue = 1;
 	_messageNum = 0;
 	_excFlags = 2;
 	_parId = 0;
@@ -87,7 +87,7 @@ Command::Command(int kind, bool wait) {
 Command::Command(int kind) {
 	_cmd = kind;
 	_wait = false;
-	_field_3C = 1;
+	_freeWithQueue = 1;
 	_messageNum = 0;
 	_excFlags = 2;
 	_parId = 0;
@@ -103,7 +103,7 @@ static const char *const kCommandNames[] = {
 
 // CCommand::CCommand(CXmlNode &) (10EDBC): "cmd" number or name, "wait", the rest are parameters
 Command::Command(const XmlNode &node) {
-	_field_3C = 1;
+	_freeWithQueue = 1;
 	_messageNum = 0;
 	_excFlags = 2;
 	_parId = 0;
@@ -133,7 +133,7 @@ Command *Command::createClone() {
 
 Command::Command(int parentId, int messageKind, int messageNum, int x, int y, int a7, int a8, int sceneClickX, int sceneClickY, int a11) :
 	Message(parentId, messageKind, x, y, a7, a8, sceneClickX, sceneClickY, a11) {
-	_field_3C = 1;
+	_freeWithQueue = 1;
 	_messageNum = messageNum;
 	_excFlags = 0;
 	_parId = 0;
@@ -208,7 +208,7 @@ bool Command::load(MfcArchive &file) {
 
 	_messageNum = file.readUint32LE();
 
-	_field_3C = 0;
+	_freeWithQueue = 0;
 
 	if (g_ngi->_gameProjectVersion >= 12) {
 		_excFlags = file.readUint32LE();
@@ -401,14 +401,14 @@ void Command::handle() {
 
 void Command::setf3c(int val) {
 	if (val != -1)
-		_field_3C = val;
+		_freeWithQueue = val;
 
 	_armed = 1;
 }
 
 void Command::firef34() {
 	if (_armed) {
-		if (_field_3C >= _param) {
+		if (_freeWithQueue >= _param) {
 			_armed = 0;
 
 			sendMessage();
@@ -853,7 +853,7 @@ void MessageQueue::next() {
 
 		_counter++;
 		ex->_parId = _listId;
-		ex->_excFlags |= (ex->_wait == 0 ? 1 : 0) | (ex->_field_3C != 0 ? 2 : 0);
+		ex->_excFlags |= (ex->_wait == 0 ? 1 : 0) | (ex->_freeWithQueue != 0 ? 2 : 0);
 
 		_objectFlags |= 4;
 		ex->sendMessage();

@@ -135,7 +135,7 @@ Command *Command_createFromXml(GameVar *node) {
 	command->_excFlags = varInt(node, "dwFlags");
 	command->_parId = varInt(node, "dwParent");
 	command->_wait = varInt(node, "bWait");
-	command->_field_3C = varInt(node, "bFree");
+	command->_freeWithQueue = varInt(node, "bFree");
 
 	return command;
 }

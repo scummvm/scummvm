@@ -39,7 +39,7 @@ void StaticPhase::setCommand(Command *command) {
 	_command.reset(command);
 
 	if (command)
-		command->_field_3C = 0;
+		command->_freeWithQueue = 0;
 }
 
 // Phase_ctor (432180)

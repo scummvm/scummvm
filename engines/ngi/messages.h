@@ -147,7 +147,8 @@ class Command : public Message {
 	/** START_MOVEMENT "reverse": the movement plays backwards (CAniObject::StartMovement a6) */
 	bool _reverse = false;
 	int _messageNum;
-	int _field_3C;
+	/** bFree: 1 = the queue frees the command */
+	int _freeWithQueue;
 	int _excFlags;
 	int _parId;
 

@@ -1332,13 +1332,13 @@ MessageQueue *MovGraph::startMove(AniObject *ani, float x, float y, int fuzzyMat
 
 			ex = new Command(ani->_id, kCmdPlayIdle, 0, 0, 0, 0, 1, 0, 0, 0);
 			ex->_param = ani->_copyId;
-			ex->_field_3C = 1;
+			ex->_freeWithQueue = 1;
 			ex->_wait = 0;
 			mq->addCommandToEnd(ex);
 
 			ex = new Command(ani->_id, kCmdStartWalkTo, 0, xpos, ypos, 0, 1, 0, 0, 0);
 			ex->_param = ani->_copyId;
-			ex->_field_3C = 1;
+			ex->_freeWithQueue = 1;
 			ex->_wait = 0;
 			ex->_invId = fuzzyMatch;
 			mq->addCommandToEnd(ex);
@@ -1505,7 +1505,7 @@ MessageQueue *MovGraph::makeQueue(AniObject *subj, float x, float y, int fuzzyMa
 				ex->_cmd = kCmdMessage;
 				ex->_messageNum = 54;
 				ex->_parentId = subj->_id;
-				ex->_field_3C = 1;
+				ex->_freeWithQueue = 1;
 				mq->addCommandToEnd(ex);
 			}
 			subj->setPicAniInfo(picAniInfo);
@@ -1703,7 +1703,7 @@ MessageQueue *MovGraph::startMove(AniObject *ani, GrPathDesc *movarr, int static
 	ex->_cmd = kCmdMessage;
 	ex->_messageNum = 54;
 	ex->_parentId = ani->_id;
-	ex->_field_3C = 1;
+	ex->_freeWithQueue = 1;
 	mq->addCommandToEnd(ex);
 
 	if (!mq->run(ani)) {
