@@ -29,6 +29,7 @@ namespace Barmalei2000 {
 // the code of every stage registers itself: one line for each scene file
 void Game::registerScenes() {
 	registerScene1673(*this);
+	registerScene0106(*this);
 	registerScene0568(*this);
 	registerScene0135(*this);
 	registerScene0183(*this);
