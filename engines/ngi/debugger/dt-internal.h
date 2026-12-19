@@ -196,6 +196,7 @@ void selfTestB2kInventory();
 void selfTestB2kStageTools();
 /** dt-selftest-b2kunload.cpp: dttest=b2kunload, Stage_unloadScene */
 void selfTestB2kUnload();
+void selfTestBarmalei2000Parrot(const Common::String &tool);
 
 /** dt-selftest-newbarmalei.cpp: the Ngi32 of 1997 and the data: nbngi32, nbload */
 void selfTestNewbarmalei(const Common::String &tool);

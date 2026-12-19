@@ -712,6 +712,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-b2ktools.o \
 	debugger/dt-selftest-b2kunload.o \
 	debugger/dt-selftest-barmalei2000.o \
+	debugger/dt-selftest-barmalei2000p.o \
 	debugger/dt-selftest-load.o \
 	debugger/dt-selftest-lp.o \
 	debugger/dt-selftest-mdream.o \
