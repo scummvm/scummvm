@@ -74,6 +74,8 @@ struct StageVars {
 	bool _bridgeEntered = false;
 	/** helperHintShown (4F0E50): the stage 12 has taken the hero to the scene 3331 once */
 	bool _helperHintShown = false;
+	/** itemPictureDropped (4F0DCC): the picture of the item of the stage 14 lies on the ground */
+	bool _itemPictureDropped = false;
 	/** dogReleased (4E2EE8): the dog has been let go */
 	bool _dogReleased = true;
 	/** dword_4F0D48: the timer of the animation 1163 that startHelperTimer makes */
