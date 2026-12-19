@@ -1037,6 +1037,88 @@ void selfTestNbMotion() {
 	debug("DT nbmotion total %u failed %u", total, failed);
 }
 
+// ---- the hit test: dttest=nbhit, the points of the animations and pictures of the scene ----
+
+void selfTestNbHit() {
+	Newbarmalei::Game *game = Newbarmalei::activeGame();
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	if (!game || !loader || !loader->_gameProject) {
+		debug("DT nbhit FAILED: no game");
+
+		return;
+	}
+
+	uint totalHits = 0;
+	uint totalWrong = 0;
+
+	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		const int id = it->_sceneId;
+
+		if (!loader->loadScene(id))
+			continue;
+
+		SceneTag *tag = nullptr;
+		loader->getSceneTagBySceneId(id, &tag);
+
+		if (tag->_scene == game->_scene || tag->_scene == game->_status)
+			continue;
+
+		Newbarmalei::Scene *scene = static_cast<Newbarmalei::Scene *>(tag->_scene);
+		uint anis = 0;
+		uint hits = 0;
+		uint wrong = 0;
+
+		g_ngi->_sceneRect = Common::Rect(0, 0, 799, 479);
+		scene->reset();
+
+		// the animations stand at one point with their first statics, each is hit at its first solid spot
+		for (uint i = 0; i < scene->_aniObjects.size(); i++) {
+			AniObject *ani = static_cast<AniObject *>(scene->_aniObjects[i]);
+
+			if (ani->_staticsList.empty())
+				continue;
+
+			Statics *statics = ani->_staticsList[0];
+
+			ani->setCurStatics(statics);
+			ani->setPos(300, 300);
+			ani->_flags |= 4;
+			anis++;
+
+			const Dims size = statics->getTexture()->getDimensions();
+			bool found = false;
+
+			for (int y = 0; y < size.y && !found; y += 4) {
+				for (int x = 0; x < size.x && !found; x += 4) {
+					int objectId = 0;
+					const int px = ani->pivotX() - statics->_someX + x;
+					const int py = ani->pivotY() - statics->_someY + y;
+
+					if (!scene->aniPixelAt(ani, px, py, objectId))
+						continue;
+
+					found = true;
+					hits++;
+
+					if (!scene->hitTest(px, py, nullptr))
+						wrong++;
+				}
+			}
+		}
+
+		debug("DT nbhit scene %d anis %u hits %u wrong %u", id, anis, hits, wrong);
+
+		totalHits += hits;
+		totalWrong += wrong;
+		delete tag->_scene;
+		tag->_scene = nullptr;
+		tag->_initialized = false;
+	}
+
+	debug("DT nbhit total hits %u wrong %u", totalHits, totalWrong);
+}
+
 } // End of anonymous namespace
 
 void selfTestNewbarmalei(const Common::String &tool) {
@@ -1048,6 +1130,8 @@ void selfTestNewbarmalei(const Common::String &tool) {
 		selfTestNbQueues();
 	else if (tool == "nbmotion")
 		selfTestNbMotion();
+	else if (tool == "nbhit")
+		selfTestNbHit();
 	else if (tool.hasPrefix("nbscenes")) {
 		selfTestNbScenes(tool.size() > 9 ? Common::String(tool.c_str() + 9) : Common::String());
 	} else if (tool == "nbload")

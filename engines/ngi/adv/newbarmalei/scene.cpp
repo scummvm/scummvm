@@ -752,28 +752,204 @@ void Scene::draw() {
 	render();
 }
 
+namespace {
+
+// PictureObject_hitTest: the picture at the position of its object
+bool hitPicture(PictureObject *picture, int x, int y) {
+	const int savedX = picture->_picture->_x;
+	const int savedY = picture->_picture->_y;
+
+	picture->_picture->_x = static_cast<int>(picture->_x);
+	picture->_picture->_y = static_cast<int>(picture->_y);
+
+	const bool hit = hitTexture(picture->_picture, x, y);
+
+	picture->_picture->_x = savedX;
+	picture->_picture->_y = savedY;
+
+	return hit;
+}
+
+}
+
+// Texture_getAOIdAtPixel (465F80)
+int objectIdAt(Texture *texture, int x, int y) {
+	const int tile = g_ngi->_pictureScale;
+	const int column = x / tile;
+	const int row = y / tile;
+	const Dims size = texture->getDimensions();
+
+	if (x < 0 || y < 0 || column >= (tile + size.x - 1) / tile || row >= (tile + size.y - 1) / tile)
+		return 0;
+
+	return static_cast<uint16>(texture->getPixelAtPosEx(column, row));
+}
+
 // Scene_getPictureObjectIdAtPos (469D70): the picture with the smallest priority wins
 int Scene::pictureIdAt(int x, int y) {
 	PictureObject *found = nullptr;
 
 	for (uint i = 1; i < _pictureObjects.size(); i++) {
 		PictureObject *picture = _pictureObjects[i];
-		const int savedX = picture->_picture->_x;
-		const int savedY = picture->_picture->_y;
 
-		picture->_picture->_x = static_cast<int>(picture->_x);
-		picture->_picture->_y = static_cast<int>(picture->_y);
-
-		const bool hit = hitTexture(picture->_picture, x, y);
-
-		picture->_picture->_x = savedX;
-		picture->_picture->_y = savedY;
-
-		if (hit && (!found || found->_z >= picture->_z))
+		if (hitPicture(picture, x, y) && (!found || found->_z >= picture->_z))
 			found = picture;
 	}
 
 	return found ? found->_id : 0;
+}
+
+// AniObject_getPixelAtPos (474AC0)
+bool Scene::aniPixelAt(AniObject *ani, int x, int y, int &objectId) {
+	Movement *movement = ani->currMovement();
+	Statics *statics = ani->currStatics();
+	Texture *texture = nullptr;
+	Phase *phase = movement ? movement->getPhase(movement->_curFrame) : nullptr;
+
+	if (movement)
+		texture = phase ? phase->getTexture() : nullptr;
+	else if (statics)
+		texture = statics->getTexture();
+
+	if (!texture)
+		return false;
+
+	const bool mirror = movement ? movement->_currMovement != nullptr : (statics->_id & 0x4000) != 0;
+	int originX;
+	int originY;
+
+	if (movement) {
+		originX = movement->pivotX() - (phase ? phase->_someX : 0);
+		originY = movement->pivotY() - (phase ? phase->_someY : 0);
+	} else {
+		originX = ani->pivotX() - statics->_someX;
+		originY = ani->pivotY() - statics->_someY;
+	}
+
+	int px = x - originX;
+	const int py = y - originY;
+
+	if (mirror && movement)
+		px = texture->getDimensions().x - px;
+
+	const int savedX = texture->_x;
+	const int savedY = texture->_y;
+	bool hit = false;
+
+	texture->_x = 0;
+	texture->_y = 0;
+
+	if (hitTexture(texture, px, py)) {
+		objectId = objectIdAt(texture, px, py);
+		hit = true;
+	}
+
+	texture->_x = savedX;
+	texture->_y = savedY;
+
+	return hit;
+}
+
+// Scene_hitTest (45B910)
+int Scene::hitTest(int x, int y, int *copyId) {
+	int result = 0;
+	int objectId = 0;
+
+	if (copyId)
+		*copyId = 0;
+
+	// the animations from the one in front
+	for (uint i = _renderableAnis.size(); i > 0; i--) {
+		AniObject *ani = _renderableAnis[i - 1];
+
+		if ((ani->_flags & 4) && aniPixelAt(ani, x, y, objectId)) {
+			result = ani->_id;
+
+			if (copyId)
+				*copyId = static_cast<uint16>(ani->_copyId);
+
+			break;
+		}
+	}
+
+	if (result || _pictureObjects.empty())
+		return result;
+
+	for (uint i = _pictureObjects.size(); i > 1; i--) {
+		PictureObject *picture = _pictureObjects[i - 1];
+
+		if (hitPicture(picture, x, y)) {
+			result = picture->_id;
+
+			const int id = objectIdAt(picture->_picture, x - static_cast<int>(picture->_x), y - static_cast<int>(picture->_y));
+
+			if (id)
+				result = id;
+
+			break;
+		}
+	}
+
+	if (!result)
+		result = objectIdAt(_pictureObjects[0]->_picture, x, y);
+
+	return result;
+}
+
+// Scene_clickHit (45B650)
+int Scene::clickHit(int x, int y) {
+	Game *game = activeGame();
+	int result = 0;
+	int objectId = 0;
+	Message *message = nullptr;
+
+	for (uint i = _renderableAnis.size(); i > 0; i--) {
+		AniObject *ani = _renderableAnis[i - 1];
+
+		if (!(ani->_flags & 4) || !aniPixelAt(ani, x, y, objectId))
+			continue;
+
+		result = ani->_id;
+		message = new Message(ani->_id, 2103, 0, 0, objectId & 0xFFFF, 1, 0, 0, 0);
+		message->_param = ani->_copyId;
+		break;
+	}
+
+	if (!result && !_pictureObjects.empty()) {
+		PictureObject *best = nullptr;
+
+		for (uint i = _pictureObjects.size(); i > 1; i--) {
+			PictureObject *picture = _pictureObjects[i - 1];
+
+			if (!hitPicture(picture, x, y) || (best && best->_z <= picture->_z))
+				continue;
+
+			result = picture->_id;
+
+			const int id = objectIdAt(picture->_picture, x - static_cast<int>(picture->_x), y - static_cast<int>(picture->_y));
+
+			if (id)
+				result = id;
+
+			best = picture;
+		}
+
+		if (!result) {
+			result = objectIdAt(_pictureObjects[0]->_picture, x, y);
+		}
+
+		if (result)
+			message = new Message(result, 2103, 0, 0, result, 1, 0, 0, 0);
+	}
+
+	if (message) {
+		if (game)
+			game->post(message);
+		else
+			delete message;
+	}
+
+	return result;
 }
 
 // Scene_findPictureObjectById (469E00)

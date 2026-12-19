@@ -50,6 +50,8 @@ void drawTexture(Game &game, Texture *texture, int x, int y, int style, int angl
 
 /** Texture_hit (4666F0): the pixel at the point is not transparent */
 bool hitTexture(Texture *texture, int x, int y);
+/** Texture_getAOIdAtPixel (465F80): the id of the object in the grid of the picture, 0 outside */
+int objectIdAt(Texture *texture, int x, int y);
 
 /** Movement_getCurrPhaseCentre (470A10) */
 Common::Point phaseCentre(Movement *movement);
@@ -85,6 +87,12 @@ public:
 	/** AniObject_draw2 (4748B0): the turned over picture of an object with the flag 0x10 */
 	bool drawAniReflection(AniObject *ani);
 
+	/** AniObject_getPixelAtPos (474AC0): the picture has a pixel at the point; its grid id */
+	bool aniPixelAt(AniObject *ani, int x, int y, int &objectId);
+	/** Scene_hitTest (45B910): the id of what is at the point, the copy of the animation in copyId */
+	int hitTest(int x, int y, int *copyId);
+	/** Scene_clickHit (45B650): the same, and the message 2103 for the one that was hit */
+	int clickHit(int x, int y);
 	/** Scene_getPictureObjectIdAtPos (469D70): the id of the picture at the point, 0 for none */
 	int pictureIdAt(int x, int y);
 	/** Scene_findPictureObjectById (469E00) */

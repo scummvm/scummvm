@@ -278,6 +278,8 @@ public:
 	Common::Array<TimedCommand *> _timedCommands;
 	/** dword_4E9FC0: the hint line shows the text of the message */
 	bool _hintsOn = false;
+	/** dword_4E9280: the hint line may be switched on (F3) */
+	bool _hintLineAllowed = false;
 	/** ExCommand_handle (47C840): the command of a queue; false for a kind that is not known */
 	bool handleCommand(Command *cmd, MessageQueue *queue);
 	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
@@ -289,11 +291,15 @@ public:
 	void heroGroupSetFlag(int groupId, bool flag);
 	/** The handler of the game itself (globalMessageHandler 47D240) */
 	static void globalHandler(Game &game, Message *message);
-	/** The events of the window (WndProc 461B20) are kept for the handlers of the stages */
+	/** The events of the window (WndProc 461B20) become the messages of the handler */
 	void pumpEvents();
-	Common::Queue<Common::Event> _events;
+	void handleEvent(const Common::Event &event);
+	/** g_mouseX, g_mouseY: the point in the play area; dword_4E931C: mouse moves are sent */
 	Common::Point _mouse;
-	int _mouseButtons = 0;
+	bool _mouseEnabled = true;
+	/** dword_4E92B8: time of the last arrow key; dword_4E92BC: the hint timer, restarted by keys */
+	uint32 _lastKeyTime = 0;
+	TimedCommand *_idleTimer = nullptr;
 	/** A stage and its code: the stage handlers are entered through this */
 	void registerStage(int stage, StageCode enter, StageCode unload);
 

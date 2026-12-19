@@ -318,7 +318,6 @@ void Game::changeStage(int stage) {
 	loadStageScenes();
 
 	// the keys that were pressed while the scenes were read are forgotten
-	_events.clear();
 
 	_prevStep = _step;
 

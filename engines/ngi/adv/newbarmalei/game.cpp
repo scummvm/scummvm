@@ -304,37 +304,131 @@ void Game::pumpEvents() {
 	Common::Event event;
 	Common::EventManager *manager = g_system->getEventManager();
 
-	while (manager->pollEvent(event)) {
-		switch (event.type) {
-		case Common::EVENT_MOUSEMOVE:
-			_mouse = event.mouse;
+	while (manager->pollEvent(event))
+		handleEvent(event);
+}
+
+// the message of a key or of the mouse for the handler
+static void sendInput(Game &game, int kind, int x, int y, int z) {
+	game.post(new Message(0, kind, x, y, z, 1, 0, 0, 0));
+}
+
+// WndProc (461B20): the keys, the mouse
+void Game::handleEvent(const Common::Event &event) {
+	switch (event.type) {
+	case Common::EVENT_MOUSEMOVE:
+		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
+
+		if (_mouseEnabled)
+			sendInput(*this, 1006, _mouse.x, _mouse.y, 0);
+
+		break;
+
+	case Common::EVENT_LBUTTONDOWN:
+		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
+
+		if (_idleTimer)
+			_idleTimer->start();
+
+		sendInput(*this, 1001, _mouse.x, _mouse.y, 0);
+		break;
+
+	case Common::EVENT_LBUTTONUP:
+		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
+		sendInput(*this, 1007, _mouse.x, _mouse.y, 0);
+		break;
+
+	case Common::EVENT_RBUTTONDOWN:
+		if (_idleTimer)
+			_idleTimer->start();
+
+		sendInput(*this, 3340, 0, 0, 0);
+		break;
+
+	case Common::EVENT_KEYDOWN:
+		if (_idleTimer)
+			_idleTimer->start();
+
+		switch (event.kbd.keycode) {
+		case Common::KEYCODE_RETURN:
+			sendInput(*this, 2000, 0, 0, 1);
 			break;
 
-		case Common::EVENT_LBUTTONDOWN:
-			_mouse = event.mouse;
-			_mouseButtons |= 1;
+		case Common::KEYCODE_SPACE:
+			post(new Message(1717, 2004, 0, 0, 0, 1, 0, 0, 0));
 			break;
 
-		case Common::EVENT_LBUTTONUP:
-			_mouse = event.mouse;
-			_mouseButtons &= ~1;
+		case Common::KEYCODE_LEFT:
+			_lastKeyTime = g_system->getMillis();
+			sendInput(*this, 1004, 0, 0, 0);
 			break;
 
-		case Common::EVENT_RBUTTONDOWN:
-			_mouse = event.mouse;
-			_mouseButtons |= 2;
+		case Common::KEYCODE_UP:
+			_lastKeyTime = g_system->getMillis();
+			sendInput(*this, 1002, 0, 0, 0);
 			break;
 
-		case Common::EVENT_RBUTTONUP:
-			_mouse = event.mouse;
-			_mouseButtons &= ~2;
+		case Common::KEYCODE_RIGHT:
+			_lastKeyTime = g_system->getMillis();
+			sendInput(*this, 1005, 0, 0, 0);
+			break;
+
+		case Common::KEYCODE_DOWN:
+			_lastKeyTime = g_system->getMillis();
+			sendInput(*this, 1003, 0, 0, 0);
+			break;
+
+		case Common::KEYCODE_ESCAPE:
+		case Common::KEYCODE_F12:
+			warning("STUB/untested: the menu of the game (the key %d)", event.kbd.keycode);
+			break;
+
+		case Common::KEYCODE_F1:
+			if (_menuAllowed)
+				warning("STUB/untested: the menu of the game with the music (F1)");
+
+			break;
+
+		case Common::KEYCODE_F3:
+			if (_hintLineAllowed)
+				_hintsOn = !_hintsOn;
+
 			break;
 
 		default:
 			break;
 		}
+		break;
 
-		_events.push(event);
+	case Common::EVENT_KEYUP:
+		switch (event.kbd.keycode) {
+		case Common::KEYCODE_RETURN:
+			sendInput(*this, 2004, 0, 0, 1);
+			break;
+
+		case Common::KEYCODE_UP:
+			sendInput(*this, 3012, 0, 0, 0);
+			break;
+
+		case Common::KEYCODE_DOWN:
+			sendInput(*this, 3013, 0, 0, 0);
+			break;
+
+		case Common::KEYCODE_LEFT:
+			sendInput(*this, 3014, 0, 0, 0);
+			break;
+
+		case Common::KEYCODE_RIGHT:
+			sendInput(*this, 3015, 0, 0, 0);
+			break;
+
+		default:
+			break;
+		}
+		break;
+
+	default:
+		break;
 	}
 }
 
