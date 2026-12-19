@@ -35,6 +35,33 @@ namespace NGI {
 
 namespace Newbarmalei {
 
+/** The degrees to radians factor of the exe (a double of 3.1415926535 / 180) */
+const double kDegrees = 0.017453292519444445;
+
+/** (int)(__int64)(v + 0.5) for v >= 0 and (v - 0.5) for v < 0: the compiler pattern for rounding */
+inline int roundAway(double value) {
+	return static_cast<int>(static_cast<int64>(value + (value < 0.0 ? -0.5 : 0.5)));
+}
+
+/** IntersectRect: true when the common part is not empty */
+inline bool intersectRect(const Common::Rect &a, const Common::Rect &b) {
+	const int left = MAX(a.left, b.left);
+	const int right = MIN(a.right, b.right);
+	const int top = MAX(a.top, b.top);
+	const int bottom = MIN(a.bottom, b.bottom);
+
+	return left < right && top < bottom;
+}
+
+/** Movement_setPhaseDelays (471E10): the same delay for every phase of a plain movement */
+inline void setPhaseDelays(Movement *movement, int delay) {
+	if (movement->_currMovement)
+		return;
+
+	for (uint i = 0; i < movement->_phases.size(); i++)
+		movement->_phases[i]->_delay = delay;
+}
+
 /** MessageQueue_ctorCopy (46D300) of a scene queue; flag 1 gives the copy its own commands */
 inline MessageQueue *copyQueue(Scene *scene, int queueId, int copyFlag = 0) {
 	MessageQueue *source = scene ? scene->queueById(queueId) : nullptr;

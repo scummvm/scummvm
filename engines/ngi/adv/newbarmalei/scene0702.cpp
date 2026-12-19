@@ -2717,15 +2717,6 @@ void init13(Game &game) {
 	climb._stonesEnabled = 1;
 }
 
-// Movement_setPhaseDelays (471E10): the same delay for every phase of a plain movement
-void setPhaseDelays(Movement *movement, int delay) {
-	if (movement->_currMovement)
-		return;
-
-	for (uint i = 0; i < movement->_phases.size(); i++)
-		movement->_phases[i]->_delay = delay;
-}
-
 // the places of the markers of the answers (dword_4E8378 to dword_4E839C)
 const int kMarkerPlaces[5][2] = { { 145, 574 }, { 614, 574 }, { 659, 459 }, { 614, 347 }, { 145, 347 } };
 // word_4CEA28: the movements of the markers
