@@ -886,6 +886,25 @@ void selfTestNbQueues() {
 		list->deleteQueueById(childId);
 	}
 
+	{
+		// the picker gives each number once in a round
+		Newbarmalei::RandomPicker picker(10);
+		bool good = true;
+
+		for (int round = 0; round < 3; round++) {
+			int seen[10] = {};
+
+			for (int i = 0; i < 10; i++) {
+				const int number = picker.pick();
+
+				if (number < 0 || number > 9 || seen[number]++)
+					good = false;
+			}
+		}
+
+		debug("DT nbpicker rounds 3 permutations %d", good);
+	}
+
 	queueTrace = nullptr;
 	game->_handler = saved;
 	debug("DT nbqueues done");

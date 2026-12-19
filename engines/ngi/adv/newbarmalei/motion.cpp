@@ -578,6 +578,56 @@ MessageQueue *startMovementQueue(AniObject *ani, int movementId) {
 	return queue;
 }
 
+// Hero_isWalkMovement (436820)
+bool isWalk(AniObject *ani) {
+	Movement *movement = ani->currMovement();
+
+	if (!movement) {
+		Statics *statics = ani->currStatics();
+
+		return statics && (static_cast<uint16>(statics->_id) == 113 || static_cast<uint16>(statics->_id) == 138);
+	}
+
+	const uint16 id = movement->_id;
+
+	if (id <= 0x7A)
+		return id == 122 || id == 112;
+
+	if (id > 0x187) {
+		switch (id) {
+		case 0x194:
+		case 0x196:
+		case 0x197:
+		case 0x199:
+		case 0x1B7:
+		case 0x1B8:
+			return true;
+
+		default:
+			return false;
+		}
+	}
+
+	return id >= 0x185 || (id >= 0x8C && id <= 0x8D);
+}
+
+// Hero_isWalkMovementNoTurn (436910)
+bool isWalkNoTurn(AniObject *ani) {
+	Movement *movement = ani->currMovement();
+
+	if (!isWalk(ani))
+		return false;
+
+	if (movement) {
+		const uint16 id = movement->_id;
+
+		if (id == 140 || (id > 0x184 && id <= 0x187))
+			return false;
+	}
+
+	return true;
+}
+
 // AniObject_update (4740B0)
 void update(AniObject *ani) {
 	if (ani->_flags & 2) {

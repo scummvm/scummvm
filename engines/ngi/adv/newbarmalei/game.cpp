@@ -189,6 +189,55 @@ void Game::post(Message *message, bool owned) {
 		delete message;
 }
 
+// RandomPicker_ctor (44AF20)
+RandomPicker::RandomPicker(int count) : _count(count), _left(count), _taken(count), _out(count) {
+	for (int i = 0; i < count; i++) {
+		_taken[i] = 0;
+		_out[i] = 0;
+	}
+}
+
+void RandomPicker::keepOut(int number, bool out) {
+	if (number >= 0 && number < _count)
+		_out[number] = out;
+}
+
+// RandomPicker_pick (44B010): rand() of the exe is the random generator of the engine
+int RandomPicker::pick() {
+	if (_count <= 0 || _left <= 0)
+		return 0;
+
+	int skip = g_ngi->_rnd.getRandomNumber(32767) % _left;
+	int number = skip;
+
+	for (int i = 0; i < _count; i++) {
+		if (_taken[i])
+			continue;
+
+		if (!skip) {
+			number = i;
+			_taken[i] = 1;
+			_left--;
+			break;
+		}
+
+		skip--;
+	}
+
+	if (!_left) {
+		_left = _count;
+
+		for (int i = 0; i < _count; i++) {
+			_taken[i] = _out[i];
+
+			if (_taken[i])
+				_left--;
+		}
+	}
+
+	return number;
+}
+
 // TimedCommand_start (47D6C0)
 void TimedCommand::start() {
 	_running = true;

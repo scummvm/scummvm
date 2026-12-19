@@ -133,6 +133,24 @@ struct TimedCommand {
 	void stop();
 };
 
+/** RandomPicker (44AF20): the numbers 0 to count - 1 in random order, each once, then again */
+class RandomPicker {
+public:
+	explicit RandomPicker(int count);
+
+	/** RandomPicker_pick (44B010) */
+	int pick();
+	/** The numbers that stay out of the next round (the array at +12), marked before the pick */
+	void keepOut(int number, bool out);
+
+private:
+	int _count;
+	int _left;
+	/** +8: taken in this round; +12: out of every round */
+	Common::Array<int> _taken;
+	Common::Array<int> _out;
+};
+
 /** The variables of the run through the stages (g_exitSide and the others of Stage_advance) */
 struct Progress {
 	int _exitSide = 1;
