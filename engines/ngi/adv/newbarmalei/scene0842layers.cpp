@@ -30,6 +30,60 @@ namespace Newbarmalei {
 
 namespace Sea {
 
+namespace {
+
+// the animations of the near layer, a row for every variant of the level
+const uint16 kLayerAnimations[6][6] = {
+	{863, 1943, 1949, 1941, 1947, 1953},
+	{863, 1943, 1949, 1941, 1947, 1953},
+	{864, 1944, 1950, 865, 1945, 1951},
+	{863, 1943, 1949, 1941, 1947, 1953},
+	{1892, 1946, 1952, 1942, 1948, 1954},
+	{1892, 1946, 1952, 1942, 1948, 1954}
+};
+
+// the pictures of the layers, a row of nine for every variant; the read of a row goes one word on
+const uint16 kNearPictures[55] = {
+	1915, 1917, 1925, 1930, 1931, 0, 0, 0, 0,
+	915, 1903, 1924, 1904, 1912, 1917, 1932, 0, 0,
+	1919, 1920, 1905, 1906, 1907, 1908, 1926, 1935, 1933,
+	1914, 1916, 1917, 1921, 1925, 1910, 1936, 1937, 0,
+	1903, 1904, 1923, 1927, 1909, 1920, 1939, 0, 0,
+	1916, 1915, 1917, 1921, 1938, 1933, 1935, 0, 0,
+	// the word after the table is a slot of the stack in the original
+	0
+};
+
+// the pictures of the far layer, a row of six for every variant; the read of a row goes one word on
+const uint16 kFarPictures[36] = {
+	884, 885, 886, 887, 894, 0,
+	875, 882, 883, 888, 897, 0,
+	889, 877, 878, 879, 914, 0,
+	890, 892, 893, 876, 898, 0,
+	891, 880, 881, 896, 882, 0,
+	895, 888, 891, 876, 882, 899
+};
+
+// the pictures of the middle layer; the eleventh is the first word of kNearPictures
+const uint16 kMiddlePictures[11] = {1911, 1913, 1918, 1922, 1928, 1929, 1910, 1906, 1940, 1934, 1915};
+
+// the pictures of the front layer
+const uint16 kFrontPictures[2] = {1956, 1957};
+
+// a picture of the layers is moved by the places of the layers when it is above them
+void liftPicture(Scene *scene, int id) {
+	State &s = state();
+	PictureObject *picture = scene->pictureById(id, 0);
+
+	if (!picture)
+		return;
+
+	if (picture->pivotY() < s._layerOffsetY)
+		picture->setPos(picture->pivotX() + s._layerOffsetX, s._layerOffsetY + picture->pivotY());
+}
+
+}
+
 // Scene0842_updateMines (4536B0)
 void updateMines(Game &game) {
 	State &s = state();
@@ -192,6 +246,207 @@ void wrapLayer(Game &game, Common::Array<PictureObject *> &layer, int span, int 
 			count--;
 		}
 	}
+}
+
+// Scene0842_setupLayers (455E60)
+void setupLayers(Game &game, int first, int second) {
+	State &s = state();
+	Scene *scene = game._scene;
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	if (first) {
+		if (!scene->_pictureObjects.empty()) { // crash guard: the scene has no picture
+			GameObject *background = scene->_pictureObjects[0];
+
+			background->_flags |= 2;
+			background->_flags &= ~4;
+		}
+
+		g_ngi->_scrollSpeed = 2;
+	}
+
+	const int variant = game._progressState._levelVariant[levelIndex(game)];
+
+	for (int row = 0; row < 6; row++) {
+		for (int col = 0; col < 6; col++)
+			Ani::hide(scene->aniById(kLayerAnimations[row][col], 0));
+	}
+
+	s._layerCountD = 0;
+	s._layerA.clear();
+
+	int offset = 0;
+
+	for (int col = 0; offset < 1500; col++) {
+		AniObject *ani = scene->aniById(kLayerAnimations[variant][col], 0);
+
+		Ani::setStaticsAt(ani, s._layerStartX, s._layerStartY, -1, 0);
+		ani->setPos(view.left + offset + 100, ani->pivotY());
+		s._layerCountD++;
+		Ani::startAnimEx(ani, 866, 0);
+		ani->_z = 2;
+		s._layerA.push_back(ani);
+		offset += 250;
+	}
+
+	if (second) {
+		// the words of the table of the far layer and the one after it: the variant, later a position
+		uint16 far[37];
+
+		for (int i = 0; i < 36; i++)
+			far[i] = kFarPictures[i];
+
+		far[36] = static_cast<uint16>(variant);
+
+		for (int row = 0; row < 6; row++) {
+			for (int i = 0; i < 9; i++)
+				liftPicture(scene, kNearPictures[row * 9 + i]);
+
+			for (int i = 0; i < 7; i++)
+				liftPicture(scene, far[row * 6 + i]);
+		}
+
+		if (first) {
+			s._layerCountA = 0;
+			s._layerCountB = 0;
+			s._layerB.clear();
+			s._layerC.clear();
+		}
+
+		offset = 0;
+
+		for (int i = 0; i < 10; i++) {
+			const int id = kNearPictures[9 * variant + i];
+			PictureObject *picture = scene->pictureById(id, 0);
+
+			if (picture) {
+				const int x = view.left + offset + 500;
+
+				far[36] = static_cast<uint16>(x);
+
+				if (first)
+					s._layerC.push_back(picture);
+
+				int y = 530 - picture->getFullSize().y + randomNumber() % 40;
+
+				if (id == 1925) {
+					y = picture->pivotY();
+
+					if (y > s._layerOffsetY)
+						y -= s._layerOffsetY;
+				}
+
+				picture->setPos(x, y);
+				s._layerCountB++;
+			}
+
+			offset += 350;
+		}
+
+		offset = 350 * s._layerCountB;
+
+		for (int i = 0; i < 11; i++) {
+			PictureObject *picture = scene->pictureById(kMiddlePictures[i], 0);
+
+			if (picture) {
+				const int x = view.left + offset + 500;
+
+				if (first)
+					s._layerC.push_back(picture);
+
+				picture->setPos(x, 530 - picture->getFullSize().y + randomNumber() % 40);
+
+				if (first)
+					s._layerCountB++;
+			}
+
+			offset += 350;
+		}
+
+		int x = 550;
+
+		for (int i = 0; i < 7; i++) {
+			PictureObject *picture = scene->pictureById(far[6 * variant + i], 0);
+
+			if (picture) {
+				if (first)
+					s._layerB.push_back(picture);
+
+				randomNumber();
+
+				int y = picture->pivotY();
+
+				if (y > s._layerOffsetY)
+					y -= s._layerOffsetY;
+
+				picture->setPos(x, y);
+
+				if (first)
+					s._layerCountA++;
+			}
+
+			x += 700;
+		}
+	} else {
+		s._layerCountA = 0;
+		s._layerCountB = 0;
+		s._layerB.clear();
+		s._layerC.clear();
+	}
+
+	const bool front = first || !second;
+
+	if (front) {
+		s._layerCountC = 0;
+		s._layerD.clear();
+	}
+
+	offset = 0;
+
+	for (int i = 0; i < 2; i++) {
+		PictureObject *picture = scene->pictureById(kFrontPictures[i], 0);
+
+		if (picture) {
+			const int x = view.left + offset + 500;
+
+			if (front)
+				s._layerD.push_back(picture);
+
+			randomNumber();
+
+			int y = picture->pivotY();
+
+			if (y > s._layerOffsetY)
+				y -= s._layerOffsetY;
+
+			picture->setPos(x, y);
+
+			if (front)
+				s._layerCountC++;
+		}
+
+		offset += 600;
+	}
+
+	if (first && kMinesAtLevel[levelIndex(game)]) {
+		for (int id = 938; id <= 941; id++) {
+			scene->aniById(id, 0)->_z = 95;
+
+			for (int copy = 1; copy <= 3; copy++) {
+				if (!scene->aniById(id, copy))
+					scene->enterAni(new AniObject(scene->aniById(id, 0)), true);
+			}
+		}
+	}
+
+	s._riding = 0;
+	game._progressState._bottleCaught = 0;
+	s._levelOver = 0;
+	s._knockback = 0;
+	s._moveLock = 1;
+	s._steerMode = 1;
+	s._mineBudget = kMineBudget[game._difficulty];
+	s._layerLimit = 16000;
 }
 
 // scene_pickIdleAni (453630)
