@@ -288,7 +288,7 @@ void Game::parseSwitches(const Common::String &switches) {
 		else if (token.hasPrefix("-r"))
 			_progressFlags = atoi(token.c_str() + 2);
 		else if (token.hasPrefix("-f"))
-			continue;
+			_shadeRatio = static_cast<float>(atof(token.c_str() + 2));
 		else
 			_projectName = token;
 	}

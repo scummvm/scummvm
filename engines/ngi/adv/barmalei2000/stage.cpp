@@ -415,7 +415,7 @@ void Game::loadStageScenes() {
 		buildSoundStack();
 
 	if (_switchM)
-		warning("STUB/untested: Scene_initStaticANIObjects of the switch -m");
+		initStaticAnis(_scene);
 
 	_status = sceneById(965);
 
