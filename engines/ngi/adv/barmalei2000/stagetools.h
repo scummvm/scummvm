@@ -67,6 +67,8 @@ struct StageVars {
 	bool _bucketSeen = false;
 	/** wellRopeUsed (4F0DC4): the boy has used the rope in the well */
 	bool _wellRopeUsed = false;
+	/** leftToWays1 (4F0DC0): the hero came out of the well to the ways */
+	bool _leftToWays1 = false;
 	/** elefReleased (4F0DC8): the elephant has been let go, robberOut (4F0DD4): the robber is out */
 	bool _elefReleased = false;
 	bool _robberOut = false;

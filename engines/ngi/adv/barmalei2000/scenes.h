@@ -46,6 +46,7 @@ void registerScene3331(Game &game);
 void registerScene2950(Game &game);
 void registerScene3418(Game &game);
 void registerScene2937(Game &game);
+void registerScene3404(Game &game);
 
 } // End of namespace Barmalei2000
 
