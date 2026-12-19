@@ -119,6 +119,10 @@ public:
 	void stopSound2709();
 	/** WatchSea_leave (455CD0): the scene, handler and view put aside by the sea view come back */
 	void leaveSea();
+	/** WatchSea_enter (456030): scene, handler and view are put aside for the sea view (scene 3486) */
+	void enterSea();
+	/** WatchSea_handleMessage (455E60): the sea picture follows the mouse, the click goes back */
+	static void seaHandler(Game &game, Message *message);
 	/**
 	 * Stage_advance (43E420): the stage after the exit code, or the stage that is asked for (-1:
 	 * by exit)

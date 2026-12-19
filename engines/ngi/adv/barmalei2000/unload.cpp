@@ -459,6 +459,75 @@ void Game::stopSound2709() {
 		sound->buffer()->stop();
 }
 
+// WatchSea_enter (456030)
+void Game::enterSea() {
+	_seaScene = _scene;
+	dropMenu();
+	_scene = sceneById(3486);
+	_seaHandler = _handler;
+	_seaView = g_ngi->_sceneRect;
+	_handler = seaHandler;
+	_seaStatus = _status;
+	_status = nullptr;
+	showCursor(false);
+	_seaMenuAllowed = _menuAllowed;
+	_menuAllowed = false;
+	_stageLoaded = false;
+}
+
+// WatchSea_handleMessage (455E60)
+void Game::seaHandler(Game &game, Message *message) {
+	globalHandler(game, message);
+
+	if (message->_cmd == 1001) {
+		game.leaveSea();
+
+		return;
+	}
+
+	if (message->_cmd != 1008 && message->_cmd != 2001)
+		return;
+
+	// GetCursorPos is the position of the window, the stages keep it without the bar of 40
+	int x = game._mouse.x;
+	int y = game._mouse.y + 40;
+
+	if (x < 165)
+		x = 165;
+	else if (x > 635)
+		x = 635;
+
+	game.setCursorPos(x, y);
+
+	const int mouseX = x;
+	int pictureX = static_cast<int>((x - 400) * 4.404255319149 + 565.0);
+
+	y -= 40;
+
+	PictureObject *picture = game._scene->findPictureObjectById(3487, 0);
+
+	// crash guard: the original takes the picture without a test
+	if (!picture)
+		return;
+
+	y -= picture->getFullSize().y / 2;
+
+	if (y < -150)
+		y = -150;
+	else if (y > 0)
+		y = 0;
+
+	Common::Rect &view = g_ngi->_sceneRect;
+
+	view.left = static_cast<int>((mouseX - 165) * 3.404255319149);
+	view.right = view.left + 800;
+
+	if (pictureX > view.left - 3)
+		pictureX = view.left - 3;
+
+	picture->setPos(pictureX, y);
+}
+
 // WatchSea_leave (455CD0)
 void Game::leaveSea() {
 	if (!_seaScene)
