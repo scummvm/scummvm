@@ -530,6 +530,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-arcade.o \
 	debugger/dt-scenedesign-data.o \
 	debugger/dt-scenedesign-scene.o \
+	debugger/dt-selftest-lp.o \
 	debugger/dt-selftest.o \
 	debugger/dt-sounds-data.o \
 	debugger/dt-sounds.o
