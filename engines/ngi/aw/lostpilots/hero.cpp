@@ -422,7 +422,7 @@ int CHero::getStateMovementId(int state) {
 int CHero::resetState() {
 	_heroFlags = 6;
 	_flags |= 1;
-	_field980 = 0;
+	_jumpTime = 0;
 	_curHitpoints = _maxHitpoints;
 
 	for (int i = 0; i < 4; i++) {

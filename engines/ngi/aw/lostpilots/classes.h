@@ -996,7 +996,7 @@ public:
 	int _curSlot = 0;		// +644
 	CAnimatedObject _hud;		// +648: the HUD object
 	int _heroFlags = 6;		// +976: the state flags
-	int _field980 = 0;		// +980
+	int _jumpTime = 0;		// +980
 	int _idIconLive = 0;		// +984: m_nIdIconLive
 	int _idIconDead = 0;		// +988: m_nIdIconDead
 	Texture *_iconLive = nullptr;	// +992

@@ -401,7 +401,7 @@ void CHeroKollega::endAction() {
 // CHeroKollega_vf36 (405170)
 int CHeroKollega::onAction1Up() {
 	if (_heroFlags & 0x10)
-		_field980 = 200;
+		_jumpTime = 200;
 
 	return _heroFlags & 0x10;
 }
@@ -537,12 +537,12 @@ int CHeroKollega::update(int ms) {
 // CHeroKollega_vf23 (4048D0)
 int CHeroKollega::afterMove(int ms) {
 	if (_heroFlags & 0x100) {
-		if (_field980 >= 200 || (_flags & 0x20)) {
+		if (_jumpTime >= 200 || (_flags & 0x20)) {
 			_heroFlags &= ~0x100;
-			_field980 = 0;
+			_jumpTime = 0;
 		} else {
 			odeBodyAddForce(_body, 0.0, -(double)_jumpForce, 0.0);
-			_field980 += ms;
+			_jumpTime += ms;
 		}
 	}
 
@@ -602,7 +602,7 @@ void CHeroKollega::onAction1() {
 	const double v = (double)(boost ? _jumpVel + _extraVelJump : _jumpVel);
 
 	odeBodySetGravityMode(_body, 1);
-	_field980 = 0;
+	_jumpTime = 0;
 	resetToStatics();
 
 	LPPoint force = getForce();
