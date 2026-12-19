@@ -760,8 +760,6 @@ void Scene::draw() {
 	render();
 }
 
-namespace {
-
 // PictureObject_hitTest: the picture at the position of its object
 bool hitPicture(PictureObject *picture, int x, int y) {
 	const int savedX = picture->_picture->_x;
@@ -776,8 +774,6 @@ bool hitPicture(PictureObject *picture, int x, int y) {
 	picture->_picture->_y = savedY;
 
 	return hit;
-}
-
 }
 
 // Texture_getAOIdAtPixel (465F80)

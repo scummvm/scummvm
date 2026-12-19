@@ -50,6 +50,8 @@ void drawTexture(Game &game, Texture *texture, int x, int y, int style, int angl
 
 /** Texture_hit (4666F0): the pixel at the point is not transparent */
 bool hitTexture(Texture *texture, int x, int y);
+/** PictureObject_hitTest: the picture at the position of its object has a pixel at the point */
+bool hitPicture(PictureObject *picture, int x, int y);
 /** Texture_getAOIdAtPixel (465F80): the id of the object in the grid of the picture, 0 outside */
 int objectIdAt(Texture *texture, int x, int y);
 

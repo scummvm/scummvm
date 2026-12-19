@@ -285,6 +285,7 @@ MODULE_OBJS = \
 	adv/newbarmalei/cdmusic.o \
 	adv/newbarmalei/fls.o \
 	adv/newbarmalei/game.o \
+	adv/newbarmalei/menu.o \
 	adv/newbarmalei/module.o \
 	adv/newbarmalei/motion.o \
 	adv/newbarmalei/movie.o \

@@ -104,6 +104,7 @@ bool loadFlsCues(Common::SeekableReadStream &stream, Common::Array<FlsCue> &cues
 
 class Scene;
 class Game;
+class InterfaceMenu;
 
 /** A handler of the messages of a scene (off_4E1D98): the message stays the caller's */
 typedef void (*MessageHandler)(Game &game, Message *message);
@@ -172,6 +173,9 @@ struct Progress {
 	Common::Array<int> _levelState;
 	Common::Array<int> _levelQueue;
 };
+
+/** staticANIObjectCallback (47C370): the frame goes back instead of forward */
+void staticAniCallback(int *frame);
 
 /** palette_fadeIn (479C30): the colours without the darkest component; one step (level 255 to 0) */
 void fadeInLower(const byte *bgr0, byte *lower);
@@ -254,8 +258,9 @@ public:
 	bool _loadingScreenShown = false;
 	/** dword_4E93A8: the menu may be called; dword_4E92E8: its state (1 to 4), 0 without */
 	bool _menuAllowed = true;
-	bool _menu = false;
-	int _menuState = 0;
+	/** dword_4E92E8: the open menu, none without; g_menuKind (4E7DE0): the panel of the scene 106 */
+	Common::ScopedPtr<InterfaceMenu> _menu;
+	int _menuKind = 0;
 	/** g_hintText: the text that waits for the hint line, g_hintLines: the two lines that show */
 	Common::String _hintLine;
 	Common::String _hintLines[2];
@@ -342,6 +347,21 @@ public:
 	void removeKey();
 	/** InterfaceMenu_run (4064B0): the menu of the key ESC in a movie, not 0 ends it */
 	int runMenu();
+	/** The panel of the scene for the menu and the menu states of Game_tick (461460) */
+	int menuKindOfScene() const;
+	void tickMenu();
+	/** Game_wipeOut (4611E0) */
+	void wipeOut();
+	/** The next key message (down or up), removed, and the next mouse message (0x200 to 0x205) */
+	bool takeKey(bool &down, int &key);
+	bool takeMouse(int &kind, int &x, int &y);
+	/** The level choice (InterfaceMenu_handleMessage 403A80): the slot 0 to 19, -1 for none */
+	int pickLevel();
+	/** LevelPick_isSlotAvailable (404F60), LevelPick_hitTest (404E90),
+	    LevelPick_moveCursor (404DC0) */
+	bool levelAvailable(int slot);
+	int levelHitTest(Scene *scene, int x, int y);
+	void levelMoveCursor(int id, int x, int y);
 	/** Movie_play (4074C0): the result of the menu, 3 ends the game */
 	int playMovie(const Common::String &name, bool fadeIn, bool menuOnEscape, bool skipOnSpace);
 	/** Game_drawHintText (460D60) */

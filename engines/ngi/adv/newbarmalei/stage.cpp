@@ -574,7 +574,7 @@ void Game::advance(int start) {
 		}
 
 		if (step == _step && (step > 0 || _altStart == (altStart != 0))) {
-			_menuState = 0;
+			dropMenu();
 			setScenePalette(false, true);
 
 			return;

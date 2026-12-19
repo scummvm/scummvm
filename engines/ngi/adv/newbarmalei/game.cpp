@@ -25,6 +25,7 @@
 
 #include "ngi/determinism.h"
 #include "ngi/ngi.h"
+#include "ngi/adv/newbarmalei/menu.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
@@ -369,13 +370,9 @@ TimedCommand *Game::addTimedCommand(Message *message, int limit, int trigger, bo
 	return command;
 }
 
-namespace {
-
 // staticANIObjectCallback (47C370): the frame goes back instead of forward
-void backStep(int *frame) {
+void staticAniCallback(int *frame) {
 	--*frame;
-}
-
 }
 
 // globalMessageHandler (47D240)
@@ -399,7 +396,7 @@ void Game::globalHandler(Game &game, Message *message) {
 		// the object steps back by the frame, or not
 		if (ani) {
 			Ani::setFlags40(ani, message->_z != 0);
-			ani->_callback2 = message->_z ? backStep : nullptr;
+			ani->_callback2 = message->_z ? staticAniCallback : nullptr;
 		}
 
 		return;
@@ -694,10 +691,13 @@ void Game::tick() {
 		_redrawCount--;
 	}
 
-	if (_menuState) {
-		warning("STUB/untested: the menu of the game (state %d)", _menuState);
-		_menuState = 0;
+	if (_menu && (_menu->_state == 2)) {
+		tickMenu();
+
+		return;
 	}
+
+	tickMenu();
 
 	_frameCount++;
 
@@ -710,6 +710,12 @@ void Game::tick() {
 	flush(*_play);
 
 	const int sceneId = _scene ? _scene->_sceneId : 0;
+
+	if (_menu && (_step == 0 || _step == 2 || _step == 9 || (_step >= 13 && _step <= 15) || (_step >= 17 && _step <= 19))) {
+		_menu->drawShadow();
+
+		return;
+	}
 
 	if (_scene && (!(_frameCount % 2) || sceneId == 9 || sceneId == 135 || _step == 19 || sceneId == 702)) {
 		tickTimed(_idleTimer);
@@ -728,6 +734,9 @@ void Game::tick() {
 		if (_advancePending)
 			advance(-1);
 	} else {
+		if (_menu)
+			_menu->drawShadow();
+
 		post(new Message(0, 2001, 0, 0, 0, 1, 0, 0, 0));
 	}
 }

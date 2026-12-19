@@ -139,23 +139,6 @@ void Game::removeKey() {
 	}
 }
 
-void Game::openMenu(int track) {
-	warning("STUB/untested: the menu of the game (the track %d)", track);
-}
-
-void Game::closeMenu() {
-}
-
-void Game::dropMenu() {
-	_menu = false;
-}
-
-int Game::runMenu() {
-	warning("STUB/untested: the menu of the game in a movie");
-
-	return g_ngi->shouldQuit() ? 3 : 0;
-}
-
 // App_InitInstance (463AE0): the switches that the original reads from the command line
 void Game::parseSwitches(const Common::String &switches) {
 	Common::StringTokenizer tokens(switches, " ");
