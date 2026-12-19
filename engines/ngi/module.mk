@@ -82,6 +82,7 @@ MODULE_OBJS = \
 	adv/barmalei/soundheroes.o \
 	adv/barmalei/soundlist.o \
 	adv/barmalei/statusbar.o \
+	adv/barmalei2000/boy.o \
 	adv/barmalei2000/game.o \
 	adv/barmalei2000/hero.o \
 	adv/barmalei2000/inventory.o \
@@ -707,6 +708,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-b2k0568.o \
 	debugger/dt-selftest-b2k1673.o \
+	debugger/dt-selftest-b2kboy.o \
 	debugger/dt-selftest-b2kgame.o \
 	debugger/dt-selftest-b2kinv.o \
 	debugger/dt-selftest-b2ktools.o \

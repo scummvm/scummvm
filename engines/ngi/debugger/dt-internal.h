@@ -194,6 +194,7 @@ bool selfTestB2k1673(const Common::String &tool);
 void selfTestB2kInventory();
 /** dt-selftest-b2ktools.cpp: dttest=b2kstagetools, the helpers of the stage handlers */
 void selfTestB2kStageTools();
+void selfTestB2kBoy();
 /** dt-selftest-b2kunload.cpp: dttest=b2kunload, Stage_unloadScene */
 void selfTestB2kUnload();
 void selfTestBarmalei2000Parrot(const Common::String &tool);

@@ -108,6 +108,8 @@ void updateSelfTest() {
 		selfTestB2kInventory();
 	if (what == "b2kstagetools")
 		selfTestB2kStageTools();
+	if (what == "b2kboy")
+		selfTestB2kBoy();
 	if (what == "b2kunload")
 		selfTestB2kUnload();
 	if (what == "b2kparrot")
