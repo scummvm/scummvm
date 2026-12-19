@@ -679,11 +679,72 @@ void selfTestNbScenes(const Common::String &shotList) {
 	debug("DT nbscenes total %u failed %u hash %08x", count, failed, all);
 }
 
+// ---- the stages: dttest=nbstages, the table of the steps, every stage entered, game.lvl ----
+
+void selfTestNbStages() {
+	Newbarmalei::Game *game = Newbarmalei::activeGame();
+
+	if (!game) {
+		debug("DT nbstages FAILED: no game");
+
+		return;
+	}
+
+	uint failed = 0;
+
+	// the story from the start to the last step
+	game->_step = -1;
+	game->advance(1);
+
+	for (int i = 0; i < Newbarmalei::Game::kSteps; i++) {
+		const int scene = game->_scene ? game->_scene->_sceneId : 0;
+
+		debug("DT nbstages walk step %d stage %d scene %d music %d prev %d load %d", game->_step, game->_stage, scene, game->musicTrack(), game->_prevStep,
+			game->_loadScreen ? 1 : 0);
+
+		if (!game->_scene)
+			failed++;
+
+		game->advance(-1);
+	}
+
+	// every start of a run through the first steps of the story
+	for (int start = 1; start <= 23; start++) {
+		game->_step = -1;
+		game->advance(start);
+
+		const int scene = game->_scene ? game->_scene->_sceneId : 0;
+
+		debug("DT nbstages start %d step %d stage %d scene %d music %d prev %d pace %d", start, game->_step, game->_stage, scene, game->musicTrack(),
+			game->_prevStep, game->_pace);
+
+		if (!game->_scene)
+			failed++;
+	}
+
+	// game.lvl: written by the progress, read by a new game
+	game->_difficulty = 2;
+	game->_progress = 11;
+	game->saveProgress();
+
+	Newbarmalei::Game other;
+
+	other.init();
+	debug("DT nbstages game.lvl difficulty %d progress %d (written 2 11)", other._difficulty, other._progress);
+
+	if (other._difficulty != 2 || other._progress != 11)
+		failed++;
+
+	debug("DT nbstages failed %u", failed);
+}
+
 } // End of anonymous namespace
 
 void selfTestNewbarmalei(const Common::String &tool) {
 	if (tool == "nbngi32")
 		selfTestNbNgi32();
+	else if (tool == "nbstages")
+		selfTestNbStages();
 	else if (tool.hasPrefix("nbscenes")) {
 		selfTestNbScenes(tool.size() > 9 ? Common::String(tool.c_str() + 9) : Common::String());
 	} else if (tool == "nbload")

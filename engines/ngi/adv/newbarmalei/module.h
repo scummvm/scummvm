@@ -50,7 +50,11 @@ public:
 	void updateCursorCommon() override {}
 	void closeModalObject() override {}
 	void messageQueueCallback1(MessageQueue *queue, int par) override {}
-	bool updateScreen(uint32 elapsed) override { return true; }
+	bool updateScreen(uint32 elapsed) override;
+	bool updateDue(uint32 elapsed) override { return true; }
+	uint32 frameMs() override { return 1; }
+	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override { return 1; }
+	bool hasOwnTiming() override { return true; }
 	GameLoader *createGameLoader() override;
 	NGI::Scene *createScene(int sceneId) override;
 	Common::Point screenSize() override { return Common::Point(kScreenWidth, kScreenHeight); }

@@ -26,11 +26,14 @@
 #include "common/ptr.h"
 #include "common/rect.h"
 #include "common/str.h"
+#include "common/events.h"
+#include "common/queue.h"
 #include "common/stream.h"
 
 #include "graphics/managed_surface.h"
 
 #include "ngi/gameloader.h"
+#include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
 
 namespace NGI {
@@ -98,9 +101,48 @@ struct FlsCue {
 /** FlsList_load: the count, then 10 bytes for every cue; false when the stream ends early */
 bool loadFlsCues(Common::SeekableReadStream &stream, Common::Array<FlsCue> &cues);
 
+class Scene;
+class Game;
+
+/** A handler of the messages of a scene (off_4E1D98): the message is the handler's to delete */
+typedef void (*MessageHandler)(Game &game, Message *message);
+/** The code of a stage: enters it (Scene0009_init ...) and leaves it (Stage_unloadScene) */
+typedef void (*StageCode)(Game &game);
+
+/** What a stage does that is not the load of its scenes; empty slots warn when they are used */
+struct StageHandler {
+	StageCode _init = nullptr;
+	StageCode _unload = nullptr;
+};
+
+/** The variables of the run through the stages (g_exitSide and the others of Stage_advance) */
+struct Progress {
+	int _exitSide = 1;
+	int _riddleResult = 1;
+	int _extraRun = 0;
+	int _extraCount = 0;
+	int _creatureCaught = 0;
+	int _bottleCaught = 0;
+	int _levelDone = 0;
+	int _ship = 1;
+	int _shipSkipIntro = 0;
+	int _shipReturn = 0;
+	int _scrollLevel = 0;
+	bool _lateGame = false;
+	Common::Array<int> _levelScroll;
+	Common::Array<int> _levelState;
+	Common::Array<int> _levelQueue;
+};
+
 /** The state of the game that the files of the folder keep */
 class Game {
 public:
+	enum {
+		kStages = 24,
+		kSteps = 22,
+		kTable = 24
+	};
+
 	/** App_createWindowAndInit (462E70), Game_start (45B3A0): display, texts, heroes, game.lvl */
 	bool init();
 
@@ -114,7 +156,7 @@ public:
 	void setPalette(const byte *bgr0);
 
 	/** Game_loadFadeTables (461A30): the first member of a library of tables */
-	bool loadFadeTables(const Common::String &library);
+	bool loadFadeTables(const Common::String &library, bool apply = false);
 
 	/** The picture of the display as the palette indices */
 	Graphics::ManagedSurface _indexed;
@@ -144,9 +186,90 @@ public:
 	void setCurrentPalette(const byte *bgr0);
 	const byte *currentPalette() const { return _hasCurrent ? _current : nullptr; }
 
+	/** currentScene and statusScene (dword_4E9BAC) */
+	Scene *_scene = nullptr;
+	Scene *_status = nullptr;
+	/** dword_4E89B4: the step of the story, dword_4E8988: the stage that is loaded, g_prevStep */
+	int _step = 0;
+	int _stage = 0;
+	int _prevStep = 0;
+	/** g_sceneIdOfStage */
+	int _sceneOfStage = 0;
+	/** g_altStart, g_firstStage, g_loadScreenEnabled, g_advancePending, g_paused */
+	bool _altStart = false;
+	bool _firstStage = true;
+	bool _loadScreen = true;
+	bool _advancePending = false;
+	bool _paused = false;
+	/** dword_4E1D84: the animation speed of the frame, 12 or 24 */
+	int _pace = 24;
+	/** The loading screen was shown by the change of the stage that runs (dword_4E8808) */
+	bool _loadingScreenShown = false;
+	/** dword_4E93A8: the menu may be called; dword_4E92E8: its state (1 to 4), 0 without */
+	bool _menuAllowed = true;
+	int _menuState = 0;
+	/** g_hintText of the hint line (dword_4E9FCC) */
+	Common::String _hintLine;
+	/** g_frameCount, g_redrawCount */
+	uint32 _frameCount = 0;
+	int _redrawCount = 0;
+	Progress _progressState;
+	/** off_4E1D98: the handler of the messages, the global one until a stage sets its own */
+	MessageHandler _handler = nullptr;
+	/** the font of the texts (small.nft), read from the library of the scene */
+	Common::Array<byte> _font;
+	StageHandler _stages[kStages];
+
+	/** Game_start (45B3A0) after the files: the status bar, its scene, the first stage */
+	bool start(int stage);
+	/** Project_getSceneById (477290): the scene, read when it is not there */
+	Scene *sceneById(int sceneId);
+	/** The scene a stage is played in (Stage_change) */
+	int sceneOfStage(int stage) const;
+	/** Stage_getMusicTrack (45B..): the number of the CD track of the stage */
+	int musicTrack() const;
+	/** Stage_change (45AC20) and Stage_loadSceneThread (45A1A0) */
+	void changeStage(int stage);
+	/** Stage_advance (45E130): a step of the story, start 1 begins a run, -1 goes to the next */
+	void advance(int start);
+	void enterStep();
+	/** The part of Stage_unloadScene (45C130) that frees the scenes that the step does not need */
+	void unloadUnused();
+	/** Game_saveProgress (4609D0) */
+	void saveProgress();
+	/** Game_drawStatusBar (460BE0) */
+	void drawStatusBar();
+	/** ShowCursor: the mouse pointer of the window */
+	void showCursor(bool shown);
+	/** Stage_drawLoadingScreen (459FF0): the screen goes dark and the picture of the waiting shows */
+	void drawLoadingScreen(bool fade, bool fadeToBlack);
+	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
+	void setScenePalette(bool fade, bool render);
+	/** palette_fade (4799C0): steps of delta on the colours that are not 0; the fades start at 0 */
+	void fadePalette(int steps, int delta);
+	/** palette_fadeIn (479C30): the palette grows to the one of the scene */
+	void fadeInPalette(const byte *bgr0);
+	/** App_onIdle (464690): a tick when it is due */
+	void onIdle(uint32 now);
+	/** Game_tick (461460) */
+	void tick();
+	/** off_4E1D98: the message goes to the handler, which deletes it */
+	void post(Message *message);
+	/** The handler of the game itself (globalMessageHandler 47D240) */
+	static void globalHandler(Game &game, Message *message);
+	/** The events of the window (WndProc 461B20) are kept for the handlers of the stages */
+	void pumpEvents();
+	Common::Queue<Common::Event> _events;
+	Common::Point _mouse;
+	int _mouseButtons = 0;
+	/** A stage and its code: the stage handlers are entered through this */
+	void registerStage(int stage, StageCode enter, StageCode unload);
+
 private:
 	byte _current[1024] = {};
 	bool _hasCurrent = false;
+	uint32 _lastTick = 0;
+	void loadStageScenes();
 	void loadLevels();
 };
 

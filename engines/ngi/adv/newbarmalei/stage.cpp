@@ -1,0 +1,584 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/system.h"
+#include "common/savefile.h"
+
+#include "ngi/determinism.h"
+#include "ngi/ngi.h"
+#include "ngi/adv/newbarmalei/module.h"
+#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scene.h"
+
+namespace NGI {
+
+namespace Newbarmalei {
+
+namespace {
+
+// dword_4CED10: the CD track of a step
+const int kStepMusic[Game::kTable] = { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 14, 13, 16, 17, 18, 9, 19, 1, 1 };
+// dword_4CECB8: the stage a step is played in
+const int kStepStage[Game::kTable] = { 1, 8, 2, 3, 19, 9, 5, 20, 11, 15, 21, 13, 12, 17, 16, 17, 12, 4, 6, 14, 22, 23, 0, 2 };
+// aS: the scenes that stay in memory in a step and the one after it
+const int kStepScenes[Game::kSteps][9] = {
+	{ 9, 83, 0, 0, 0, 0, 0, 0, 0 },
+	{ 208, 429, 0, 0, 0, 0, 0, 0, 0 },
+	{ 106, 429, 0, 0, 0, 0, 0, 0, 0 },
+	{ 135, 429, 0, 0, 0, 0, 0, 0, 0 },
+	{ 1673, 135, 429, 441, 0, 0, 0, 0, 0 },
+	{ 441, 429, 0, 0, 0, 0, 0, 0, 0 },
+	{ 159, 429, 208, 0, 0, 0, 0, 0, 0 },
+	{ 568, 429, 1673, 441, 135, 0, 0, 0, 0 },
+	{ 568, 429, 135, 1828, 702, 1673, 106, 208, 159 },
+	{ 842, 702, 429, 0, 0, 0, 0, 0, 0 },
+	{ 702, 429, 842, 2060, 1828, 822, 0, 0, 0 },
+	{ 9, 702, 2060, 429, 1673, 842, 0, 0, 0 },
+	{ 2177, 702, 429, 1828, 1637, 0, 0, 0, 0 },
+	{ 470, 702, 933, 842, 0, 0, 0, 0, 0 },
+	{ 933, 702, 429, 842, 0, 0, 0, 0, 0 },
+	{ 470, 702, 933, 842, 0, 0, 0, 0, 0 },
+	{ 702, 429, 0, 0, 0, 0, 0, 0, 0 },
+	{ 842, 702, 106, 0, 0, 0, 0, 0, 0 },
+	{ 183, 9, 0, 0, 0, 0, 0, 0, 0 },
+	{ 568, 429, 9, 135, 0, 0, 0, 0, 0 },
+	{ 429, 568, 135, 0, 0, 0, 0, 0, 0 },
+	{ 429, 568, 135, 9, 0, 0, 0, 0, 0 }
+};
+// dword_4CED68: the loading screen of a step
+// (the two entries after the steps are other data in the original, not zero)
+const int kStepLoadScreen[Game::kTable] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1 };
+
+}
+
+// Project_getSceneById (477290)
+Scene *Game::sceneById(int sceneId) {
+	GameLoader *loader = g_ngi->_gameLoader.get();
+	SceneTag *tag = nullptr;
+
+	if (!loader || loader->getSceneTagBySceneId(sceneId, &tag) < 0)
+		return nullptr;
+
+	if (!tag->_scene)
+		tag->loadScene();
+
+	return static_cast<Scene *>(tag->_scene);
+}
+
+// Game_start (45B3A0)
+bool Game::start(int stage) {
+	if (stage < 1 || stage > 23)
+		stage = 1;
+
+	_step = 0;
+
+	for (int i = 1; stage != 1 && i < kSteps; i++) {
+		if (kStepStage[i] == stage) {
+			_step = i;
+			break;
+		}
+	}
+
+	_progressState._lateGame = _step >= 13;
+	_handler = globalHandler;
+	_ctx = _play.get();
+	_status = sceneById(965);
+
+	if (!_status)
+		return false;
+
+	_status->reset();
+	warning("STUB/untested: the status bar object, the riddle pickers and Game_initLevels");
+	changeStage(stage);
+
+	return true;
+}
+
+// Stage_change (45AC20): the scene of the stage
+int Game::sceneOfStage(int stage) const {
+	switch (stage) {
+	case 0:
+		return 1637;
+
+	case 1:
+	case 7:
+		return 9;
+
+	case 2:
+		return 106;
+
+	case 3:
+		return 135;
+
+	case 4:
+	case 15:
+		return 842;
+
+	case 5:
+		return 159;
+
+	case 6:
+		return 183;
+
+	case 8:
+		return 208;
+
+	case 9:
+		return 441;
+
+	case 10:
+		return 524;
+
+	case 11:
+	case 14:
+	case 20:
+	case 22:
+	case 23:
+		return 568;
+
+	case 12:
+	case 13:
+	case 21:
+		return 702;
+
+	case 16:
+		return 933;
+
+	case 17:
+		return 470;
+
+	case 18:
+		return 83;
+
+	case 19:
+		return 1673;
+
+	default:
+		return _sceneOfStage;
+	}
+}
+
+// Stage_getMusicTrack (459E50)
+int Game::musicTrack() const {
+	const int track = kStepMusic[CLIP(_step, 0, kTable - 1)];
+
+	return (!_step && _altStart) ? track + 1 : track;
+}
+
+void Game::registerStage(int stage, StageCode enter, StageCode unload) {
+	if (stage < 0 || stage >= kStages)
+		return;
+
+	_stages[stage]._init = enter;
+	_stages[stage]._unload = unload;
+}
+
+// Game_saveProgress (4609D0): the file of the game folder is written to the save folder
+void Game::saveProgress() {
+	Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving("game.lvl"));
+
+	if (!file)
+		return;
+
+	const Common::String text = Common::String::format("%d\n%d\n", _difficulty, _progress);
+
+	file->write(text.c_str(), text.size());
+}
+
+// Stage_loadSceneThread (45A1A0): the scenes of the stage, the fade tables, the code of the stage
+void Game::loadStageScenes() {
+	switch (_stage) {
+	case 0:
+	case 4:
+		loadFadeTables(Common::String(), _loadingScreenShown);
+		_scene = sceneById(_sceneOfStage);
+		break;
+
+	case 1:
+		_scene = sceneById(9);
+		sceneById(83);
+		break;
+
+	case 2:
+		loadFadeTables("fadel.nl", _loadingScreenShown);
+		_scene = sceneById(106);
+		break;
+
+	case 3:
+		loadFadeTables("fade.nl", _loadingScreenShown);
+		_scene = sceneById(135);
+		break;
+
+	case 7:
+		_scene = sceneById(9);
+		sceneById(204);
+		break;
+
+	case 8:
+		loadFadeTables("fade.nl", _loadingScreenShown);
+		_scene = sceneById(208);
+		break;
+
+	case 9:
+		loadFadeTables("fade.nl", _loadingScreenShown);
+		_scene = sceneById(441);
+		break;
+
+	case 11:
+		loadFadeTables("fade.nl", _loadingScreenShown);
+		sceneById(702);
+		_scene = sceneById(_sceneOfStage);
+		break;
+
+	case 14:
+	case 19:
+	case 20:
+	case 22:
+	case 23:
+		loadFadeTables("fade.nl", _loadingScreenShown);
+		_scene = sceneById(_sceneOfStage);
+		break;
+
+	case 15:
+		loadFadeTables("fadel.nl", _loadingScreenShown);
+		_scene = sceneById(_sceneOfStage);
+		break;
+
+	default:
+		_scene = sceneById(_sceneOfStage);
+		break;
+	}
+
+	if (!_scene)
+		return;
+
+	_scene->reset();
+
+	// Scene_selectLibHandle (46B9B0), the font of the texts
+	_font.clear();
+
+	if (_scene->_libHandle) {
+		Common::ScopedPtr<Common::SeekableReadStream> stream(_scene->_libHandle->createReadStreamForMember(Common::Path("small.nft")));
+
+		if (stream) {
+			_font.resize(stream->size());
+			stream->read(_font.data(), _font.size());
+		}
+	}
+
+	if (_stages[_stage]._init)
+		_stages[_stage]._init(*this);
+	else if (_stage)
+		warning("STUB/untested: stage %d has no code (scene %d)", _stage, _sceneOfStage);
+
+	// the pictures of the scene 1658 wait above the view, the stage picture (word_4E89C0) is at 5
+	Scene *waiting = sceneById(1658);
+
+	if (waiting) {
+		for (uint i = 0; i < waiting->_pictureObjects.size(); i++)
+			waiting->_pictureObjects[i]->_y = -100;
+	}
+
+	_pace = 12;
+
+	if (!_step || _step == 3 || _step == 19)
+		_pace = 24;
+}
+
+// Stage_change (45AC20)
+void Game::changeStage(int stage) {
+	_sceneOfStage = sceneOfStage(stage);
+	_loadingScreenShown = false;
+
+	if (_scene && _loadScreen) {
+		showCursor(false);
+		drawLoadingScreen(stage && !_firstStage, _scene->_sceneId != 183);
+		_loadingScreenShown = true;
+	}
+
+	_stage = stage;
+	loadStageScenes();
+
+	// the keys that were pressed while the scenes were read are forgotten
+	_events.clear();
+
+	_prevStep = _step;
+
+	if (_step > 0 && _step > _progress)
+		_progress = _step;
+
+	saveProgress();
+
+	if (_loadingScreenShown) {
+		if (_step == 12 && !_progressState._lateGame && _play) {
+			warning("STUB/untested: the movie isl2 of the step 12");
+			setScenePalette(true, true);
+		} else {
+			setScenePalette(true, true);
+		}
+
+		drawStatusBar();
+	} else if (stage) {
+		setScenePalette(false, true);
+
+		if (stage == 13 || stage == 21)
+			_status = nullptr;
+
+		drawStatusBar();
+	}
+
+	switch (_step) {
+	case 0:
+	case 1:
+	case 2:
+	case 5:
+	case 6:
+	case 7:
+	case 8:
+	case 10:
+	case 11:
+	case 12:
+	case 16:
+	case 18:
+	case 19:
+	case 21:
+		showCursor(false);
+		break;
+
+	default:
+		showCursor(true);
+		break;
+	}
+
+	_hintLine.clear();
+	_firstStage = false;
+	_menuAllowed = true;
+
+	if (_step >= 21 || _step == 15 || _step == 16)
+		_menuAllowed = false;
+}
+
+// Stage_advance (45E130) after the part for the end of the game
+void Game::advance(int start) {
+	_advancePending = false;
+	_loadScreen = kStepLoadScreen[CLIP(_step, 0, kTable - 1)] != 0;
+	_prevStep = _step;
+	_handler = globalHandler;
+
+	int step;
+
+	if (start > -1) {
+		int altStart = 0;
+
+		step = start - 1;
+
+		if (start == 1)
+			altStart = 1;
+		else if (step >= 0) {
+			if (step > 14)
+				step += 2;
+		} else {
+			step = 0;
+		}
+
+		if (step == _step && (step > 0 || _altStart == (altStart != 0))) {
+			_menuState = 0;
+			setScenePalette(false, true);
+
+			return;
+		}
+
+		_altStart = altStart != 0;
+		_step = step;
+
+		for (uint i = 0; i < _progressState._levelScroll.size(); i++) {
+			_progressState._levelScroll[i] = 0;
+			_progressState._levelState[i] = 0;
+		}
+
+		_progressState._riddleResult = 1;
+		_progressState._exitSide = 1;
+		_progressState._extraRun = 0;
+		_progressState._extraCount = 0;
+		_progressState._creatureCaught = 0;
+		_progressState._levelDone = 0;
+		_progressState._bottleCaught = 0;
+		_progressState._lateGame = false;
+		_progressState._shipSkipIntro = 0;
+		_progressState._ship = 1;
+		_progressState._shipReturn = 0;
+		_progressState._scrollLevel = 0;
+
+		if (step >= 11) {
+			const int count = _progressState._levelState.size();
+
+			_progressState._levelDone = count - 1;
+
+			for (int i = 0; i < count; i++)
+				_progressState._levelState[i] = 2;
+		}
+
+		if (step >= 13)
+			_progressState._lateGame = true;
+
+		if (step >= 14)
+			_progressState._shipReturn = 1;
+
+		_loadScreen = true;
+		_firstStage = true;
+		enterStep();
+
+		return;
+	}
+
+	if (_step == 9 || _step == 17)
+		_loadScreen = _progressState._creatureCaught != 0;
+
+	switch (_step) {
+	case 10:
+		_step = 9;
+
+		if (_progressState._riddleResult) {
+			if (!_progressState._extraRun)
+				_progressState._levelDone++;
+
+			if (_progressState._riddleResult == 2)
+				_progressState._extraRun = 1;
+			else if (_progressState._riddleResult == 1)
+				_progressState._extraRun = 0;
+		}
+
+		break;
+
+	case 13:
+		_step = _progressState._exitSide != 0 ? 14 : 12;
+		break;
+
+	case 17:
+		_step = _progressState._exitSide != 0 ? 16 : 18;
+		break;
+
+	case 20:
+		_step = 19;
+		break;
+
+	default:
+		if (_step == 19 && _progressState._ship) {
+			_step = 21;
+			_loadScreen = false;
+		} else {
+			_step++;
+		}
+
+		break;
+	}
+
+	if (_step == 10) {
+		if (!_progressState._exitSide)
+			_progressState._levelDone--;
+
+		if ((_progressState._extraCount < 1 || !_progressState._exitSide) && _progressState._levelDone >= 0) {
+			// the next riddle
+		} else {
+			_status = nullptr;
+			drawStatusBar();
+			showCursor(false);
+			warning("STUB/untested: the movie obr2 at the end of the riddles");
+			_status = sceneById(965);
+			_step--;
+			_progressState._levelDone = 0;
+			_progressState._riddleResult = 1;
+			_progressState._extraRun = 0;
+			_progressState._extraCount = 0;
+		}
+
+		const int done = _progressState._levelDone;
+
+		if (done >= 0 && (done >= static_cast<int>(_progressState._levelQueue.size()) || !_progressState._levelQueue[done]) &&
+				!_progressState._extraRun) {
+			_step++;
+
+			if (_progressState._lateGame)
+				_step++;
+		}
+	}
+
+	enterStep();
+}
+
+// LABEL_63 of Stage_advance: the stage of the step
+void Game::enterStep() {
+	changeStage(kStepStage[CLIP(_step, 0, kTable - 1)]);
+
+	if (kStepStage[CLIP(_step, 0, kTable - 1)] == 13 || kStepStage[CLIP(_step, 0, kTable - 1)] == 21)
+		_status = nullptr;
+}
+
+// the part of Stage_unloadScene (45C130) that keeps what the step and the next one need
+void Game::unloadUnused() {
+	Common::Array<int> keep;
+
+	for (int j = 0; j < 2; j++) {
+		if (_step + j >= kSteps)
+			continue;
+
+		for (int i = 0; i < 9 && kStepScenes[_step + j][i]; i++)
+			keep.push_back(kStepScenes[_step + j][i]);
+	}
+
+	keep.push_back(2322);
+	keep.push_back(2316);
+	keep.push_back(1658);
+	keep.push_back(965);
+
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	if (!loader || !loader->_gameProject)
+		return;
+
+	bool currentKept = false;
+
+	for (SceneTagList::iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		bool kept = false;
+
+		for (uint i = 0; i < keep.size(); i++)
+			kept = kept || keep[i] == it->_sceneId;
+
+		if (_scene && it->_scene == _scene)
+			currentKept = kept;
+
+		if (!kept && it->_scene) {
+			if (it->_scene == _status)
+				_status = nullptr;
+
+			delete it->_scene;
+			it->_scene = nullptr;
+			it->_initialized = false;
+		}
+	}
+
+	if (!currentKept)
+		_scene = nullptr;
+}
+
+} // End of namespace Newbarmalei
+
+} // End of namespace NGI

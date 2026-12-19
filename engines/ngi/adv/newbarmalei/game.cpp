@@ -1,0 +1,301 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/system.h"
+
+#include "graphics/cursorman.h"
+
+#include "ngi/determinism.h"
+#include "ngi/ngi.h"
+#include "ngi/adv/newbarmalei/module.h"
+#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scene.h"
+
+namespace NGI {
+
+namespace Newbarmalei {
+
+// ShowCursor
+void Game::showCursor(bool shown) {
+	CursorMan.showMouse(shown);
+}
+
+// palette_fade (4799C0): the palette that the fades work on is the one of palette_set
+void Game::fadePalette(int steps, int delta) {
+	byte zero[1024] = {};
+
+	if (!_hasCurrent) {
+		setPalette(zero);
+
+		return;
+	}
+
+	for (int step = 0; step < steps; step++) {
+		for (int i = 0; i < 256; i++) {
+			for (int c = 0; c < 3; c++) {
+				if (_current[4 * i + c])
+					_current[4 * i + c] += delta;
+			}
+		}
+
+		setPalette(_current);
+		show(_indexed.getBounds());
+	}
+
+	if (steps == 256 && delta == -1)
+		_hasCurrent = false;
+}
+
+// palette_fadeIn (479C30): the colours light up from the brightest, one step per component
+void Game::fadeInPalette(const byte *bgr0) {
+	byte shown[1024] = {};
+
+	for (int n = 0; n < 256; n++) {
+		for (int i = 0; i < 256; i++) {
+			const byte *target = bgr0 + 4 * i;
+			const int brightest = MAX(MAX(target[0], target[1]), target[2]);
+			const int level = n - (255 - brightest) + 1;
+
+			for (int c = 0; c < 3; c++)
+				shown[4 * i + c] = CLIP<int>(level, 0, target[c]);
+		}
+
+		setPalette(shown);
+		show(_indexed.getBounds());
+	}
+
+	setCurrentPalette(bgr0);
+}
+
+// Scene_setPalette (46B9C0)
+void Game::setScenePalette(bool fade, bool render) {
+	if (!_scene)
+		return;
+
+	const byte *colors = _scene->colors();
+
+	if (!colors)
+		return;
+
+	if (fade) {
+		if (_ctx && render)
+			_scene->render();
+
+		fadePalette(256, -1);
+
+		if (_ctx && render)
+			flush(*_ctx);
+
+		fadeInPalette(colors);
+	} else {
+		if (_ctx && render) {
+			_scene->render();
+			flush(*_ctx);
+		}
+
+		setPalette(colors);
+	}
+
+	setCurrentPalette(colors);
+}
+
+// Stage_drawLoadingScreen (459FF0)
+void Game::drawLoadingScreen(bool fade, bool fadeToBlack) {
+	byte zero[1024] = {};
+
+	if (fade)
+		fadePalette(256, -1);
+	else if (fadeToBlack)
+		fadePalette(256, -1);
+	else
+		setPalette(zero);
+
+	_play->rectangle(0, 0, 0, 800, 600);
+	_top->rectangle(0, 0, 0, 800, 40);
+	_bottom->rectangle(0, 0, 0, 800, 600);
+	flush(*_top);
+	flush(*_bottom);
+
+	Scene *waiting = sceneById(2316);
+
+	if (waiting) {
+		PictureObject *picture = waiting->pictureById(2454, 0);
+
+		if (picture) {
+			picture->_x = g_ngi->_sceneRect.left + 380;
+			picture->_y = g_ngi->_sceneRect.top + 220;
+			picture->_picture->_x = picture->_x;
+			picture->_picture->_y = picture->_y;
+			drawTexture(*this, picture->_picture, picture->_x, picture->_y, 0, 0);
+		}
+
+		flush(*_play);
+		_hasCurrent = false;
+		setScenePalette(false, false);
+	}
+}
+
+// Game_drawStatusBar (460BE0)
+void Game::drawStatusBar() {
+	if (_status && _play && _bottom) {
+		const bool tables = _fade.count() > 0;
+
+		if (tables)
+			_play->setFadeTable(nullptr);
+
+		_ctx = _bottom.get();
+
+		const Common::Rect saved = g_ngi->_sceneRect;
+
+		g_ngi->_sceneRect = Common::Rect(0, 0, saved.width() - 1, 59);
+		_status->render();
+		flush(*_bottom);
+		_ctx = _play.get();
+		g_ngi->_sceneRect = saved;
+
+		if (tables)
+			_play->setFadeTable(&_fade);
+	} else if (_bottom) {
+		_bottom->rectangle(0, 0, 0, 800, 80);
+		flush(*_bottom);
+	}
+}
+
+// off_4E1D98
+void Game::post(Message *message) {
+	if (_handler)
+		_handler(*this, message);
+	else
+		delete message;
+}
+
+// globalMessageHandler (47D240)
+void Game::globalHandler(Game &game, Message *message) {
+	const int kind = message->_cmd;
+
+	switch (kind) {
+	case 359: {
+		// the priority of an object
+		Scene *scene = game._scene;
+		AniObject *ani = scene ? scene->aniById(message->_parentId & 0xFFFF, message->_param) : nullptr;
+
+		if (ani)
+			ani->_z = message->_x;
+
+		break;
+	}
+
+	default:
+		break;
+	}
+
+	delete message;
+}
+
+void Game::pumpEvents() {
+	Common::Event event;
+	Common::EventManager *manager = g_system->getEventManager();
+
+	while (manager->pollEvent(event)) {
+		switch (event.type) {
+		case Common::EVENT_MOUSEMOVE:
+			_mouse = event.mouse;
+			break;
+
+		case Common::EVENT_LBUTTONDOWN:
+			_mouse = event.mouse;
+			_mouseButtons |= 1;
+			break;
+
+		case Common::EVENT_LBUTTONUP:
+			_mouse = event.mouse;
+			_mouseButtons &= ~1;
+			break;
+
+		case Common::EVENT_RBUTTONDOWN:
+			_mouse = event.mouse;
+			_mouseButtons |= 2;
+			break;
+
+		case Common::EVENT_RBUTTONUP:
+			_mouse = event.mouse;
+			_mouseButtons &= ~2;
+			break;
+
+		default:
+			break;
+		}
+
+		_events.push(event);
+	}
+}
+
+// App_onIdle (464690): 1/24 s, 1/12 s in the scene 702; a recorded run ticks at every call
+void Game::onIdle(uint32 now) {
+	if (_paused || !_scene)
+		return;
+
+	const uint32 limit = _scene->_sceneId != 702 ? 41 : 83;
+
+	if (!determinismActive() && now - _lastTick < limit)
+		return;
+
+	_lastTick = now;
+	tick();
+}
+
+// Game_tick (461460)
+void Game::tick() {
+	if (_redrawCount) {
+		setScenePalette(false, true);
+		_redrawCount--;
+	}
+
+	if (_menuState) {
+		warning("STUB/untested: the menu of the game (state %d)", _menuState);
+		_menuState = 0;
+	}
+
+	_frameCount++;
+	_ctx = _play.get();
+
+	if (_scene)
+		_scene->render();
+
+	drawStatusBar();
+	flush(*_play);
+
+	if (_scene && (!(_frameCount % 2) || _scene->_sceneId == 9 || _scene->_sceneId == 135 || _step == 19 || _scene->_sceneId == 702)) {
+		post(new Message(0, 1008, 0, 0, 0, 1, 0, 0, 0));
+
+		if (_scene)
+			_scene->update(1);
+
+		if (_advancePending)
+			advance(-1);
+	} else {
+		post(new Message(0, 2001, 0, 0, 0, 1, 0, 0, 0));
+	}
+}
+
+} // End of namespace Newbarmalei
+
+} // End of namespace NGI

@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/system.h"
+
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
 #include "ngi/adv/newbarmalei/module.h"
@@ -60,7 +62,10 @@ bool Module::loadGameData(int scene) {
 
 	_state.reset(new Game());
 
-	return _state->init();
+	if (!_state->init())
+		return false;
+
+	return _state->start(1);
 }
 
 void Module::freeGameLoader() {
@@ -69,7 +74,18 @@ void Module::freeGameLoader() {
 }
 
 bool Module::updateEvents() {
+	if (_state)
+		_state->pumpEvents();
+
 	return false;
+}
+
+// App_onIdle (464690)
+bool Module::updateScreen(uint32 elapsed) {
+	if (_state)
+		_state->onIdle(g_system->getMillis());
+
+	return true;
 }
 
 // the files of the game are NL libraries: the scenes, their sounds and the fade tables

@@ -20,6 +20,8 @@
  */
 
 #include "common/file.h"
+#include "common/savefile.h"
+#include "common/system.h"
 #include "common/textconsole.h"
 
 #include "ngi/ngi.h"
@@ -197,16 +199,22 @@ bool loadFlsCues(Common::SeekableReadStream &stream, Common::Array<FlsCue> &cues
 
 // Game_start (45B3A0): game.lvl is the difficulty (1 to 3), then the progress (-1 or more)
 void Game::loadLevels() {
+	// the file that Game_saveProgress wrote comes first, then the one of the game folder
+	Common::ScopedPtr<Common::SeekableReadStream> saved(g_system->getSavefileManager()->openForLoading("game.lvl"));
 	Common::File file;
+	Common::SeekableReadStream *stream = saved.get();
 	Common::String line;
 
-	if (!file.open(Common::Path("game.lvl")))
+	if (!stream && file.open(Common::Path("game.lvl")))
+		stream = &file;
+
+	if (!stream)
 		return;
 
-	if (readLine(file, line)) {
+	if (readLine(*stream, line)) {
 		_difficulty = CLIP(atoi(line.c_str()), 1, 3);
 
-		if (readLine(file, line))
+		if (readLine(*stream, line))
 			_progress = MAX(atoi(line.c_str()), -1);
 	}
 }
@@ -299,11 +307,15 @@ void Game::present() {
 }
 
 // Game_loadFadeTables (461A30): rsLoadFadeTable of the first member of the library
-bool Game::loadFadeTables(const Common::String &library) {
+bool Game::loadFadeTables(const Common::String &library, bool apply) {
 	_fade.clear();
 
-	if (library.empty())
+	if (library.empty()) {
+		if (apply && _play)
+			_play->setFadeTable(nullptr);
+
 		return true;
+	}
 
 	NlLibrary lib{Common::Path(library)};
 	Common::Array<byte> data;
@@ -311,7 +323,13 @@ bool Game::loadFadeTables(const Common::String &library) {
 	if (!lib.isOpen() || !lib.load(0, data))
 		return false;
 
-	return _fade.load(data.data(), data.size());
+	if (!_fade.load(data.data(), data.size()))
+		return false;
+
+	if (apply && _play)
+		_play->setFadeTable(&_fade);
+
+	return true;
 }
 
 } // End of namespace Newbarmalei
