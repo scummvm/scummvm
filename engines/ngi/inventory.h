@@ -60,7 +60,7 @@ struct InventoryPoolItem {
 	int16 pictureObjectId1;
 	int16 pictureObjectHover;
 	int16 pictureObjectSelected;
-	int16 field_A;
+	int16 max;
 	int state;
 	int obj;
 	int flags;

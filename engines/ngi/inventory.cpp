@@ -57,7 +57,7 @@ bool InventoryData::load(MfcArchive &file) {
 		t.pictureObjectSelected = file.readUint16LE();
 		t.flags = file.readUint32LE();
 		t.state = 0;
-		t.field_A = -536;
+		t.max = -536;
 	}
 
 	return true;
