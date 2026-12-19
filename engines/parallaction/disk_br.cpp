@@ -151,10 +151,22 @@ Common::String DosDisk_br::selectArchive(const Common::String& name) {
 	return oldPath;
 }
 
+static const char * const langs[4] = { "it/", "fr/", "en/", "ge/" };
+
 void DosDisk_br::setLanguage(uint16 language) {
 	debugC(5, kDebugDisk, "DosDisk_br::setLanguage");
 	assert(language < 4);
 	_language = language;
+}
+
+bool DosDisk_br::hasLanguage(uint16 language) {
+	assert(language < 4);
+	// the location scripts of each part are in a folder per language
+	static const int kLocationFolderDepth = 3;
+	Common::FSDirectory gameDir(ConfMan.getPath("path"), kLocationFolderDepth);
+	Common::ArchiveMemberList locations;
+	Common::Path pattern(Common::String::format("*/%s*.loc", langs[language]));
+	return gameDir.listMatchingMembers(locations, pattern) > 0;
 }
 
 DosDisk_br::DosDisk_br(Parallaction* vm) : Disk_br(vm) {
@@ -186,8 +198,6 @@ GfxObj* DosDisk_br::loadTalk(const char *name) {
 
 Script* DosDisk_br::loadLocation(const char *name) {
 	debugC(5, kDebugDisk, "DosDisk_br::loadLocation");
-
-	static const char * const langs[4] = { "it/", "fr/", "en/", "ge/" };
 
 	Common::String fullName(name);
 	if (!fullName.hasSuffix(".slf")) {
@@ -577,7 +587,13 @@ GfxObj* AmigaDisk_br::loadStatic(const char* name) {
 	debugC(1, kDebugDisk, "AmigaDisk_br::loadStatic '%s'", name);
 
 	Common::String sName = name;
-	Common::SeekableReadStream *stream = openFile("ras/" + sName, ".ras");
+	// Some French and German locations name pictures missing from the CD
+	Common::SeekableReadStream *stream = tryOpenFile("ras/" + sName, ".ras");
+	if (!stream) {
+		warning("AmigaDisk_br::loadStatic: picture '%s' not found", name);
+		return nullptr;
+	}
+
 	Image::IFFDecoder decoder;
 	decoder.loadStream(*stream);
 

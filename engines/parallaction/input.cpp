@@ -59,6 +59,11 @@ MouseComboProperties	_mouseComboProps_BR = {
 	68	// combo (arrow + icon) height
 };
 
+// position of the item in hand in the Amiga version (bigred at 0xeb7c)
+static const int kAmigaComboOffset = 6;
+// transparent color of our arrow + item cursor, not from the original
+static const byte kAmigaComboKeyColor = 0xFF;
+
 Input::Input(Parallaction *vm) : _vm(vm) {
 	_gameType = _vm->getGameType();
 	_transCurrentHoverItem = 0;
@@ -75,6 +80,7 @@ Input::Input(Parallaction *vm) : _vm(vm) {
 	_dinoCursor = nullptr;
 	_dougCursor = nullptr;
 	_donnaCursor = nullptr;
+	_menuCursor = nullptr;
 	_comboArrow = nullptr;
 	_mouseArrow = nullptr;
 
@@ -90,6 +96,7 @@ Input::~Input() {
 	delete _dinoCursor;
 	delete _dougCursor;
 	delete _donnaCursor;
+	delete _menuCursor;
 }
 
 // FIXME: the engine has 3 event loops. The following routine hosts the main one,
@@ -396,6 +403,7 @@ void Input::exitInventoryMode() {
 			_vm->dropItem(z->u._mergeObj1);
 			_vm->dropItem(z->u._mergeObj2);
 			_vm->addInventoryItem(z->u._mergeObj3);
+			pos = _vm->_inventory->findItem(z->u._mergeObj3);	// the result goes in hand
 			_vm->_cmdExec->run(z->_commands);	// commands might set a new _inputMode
 		}
 
@@ -493,16 +501,15 @@ void Input::initCursors() {
 			surf->create(_mouseComboProps_BR._width, _mouseComboProps_BR._height, Graphics::PixelFormat::createFormatCLUT8());
 			_comboArrow = new SurfaceToFrames(surf);
 		} else {
-			// TODO: Where are the Amiga cursors?
 			Graphics::Surface *surf1 = new Graphics::Surface;
 			surf1->create(_mouseComboProps_BR._width, _mouseComboProps_BR._height, Graphics::PixelFormat::createFormatCLUT8());
 			_comboArrow = new SurfaceToFrames(surf1);
 
-			// TODO: scale mouse cursor (see staticres.cpp)
-			Graphics::Surface *surf2 = new Graphics::Surface;
-			surf2->create(32, 16, Graphics::PixelFormat::createFormatCLUT8());
-			memcpy(surf2->getPixels(), _resMouseArrow_BR_Amiga, 32*16);
-			_mouseArrow = new SurfaceToFrames(surf2);
+			_menuCursor = createAmigaPointer(0);
+			_dinoCursor = createAmigaPointer(1);
+			_dougCursor = createAmigaPointer(2);
+			_donnaCursor = createAmigaPointer(3);
+			_mouseArrow = _menuCursor;
 		}
 		break;
 
@@ -510,6 +517,22 @@ void Input::initCursors() {
 		warning("Input::initCursors: unknown gametype");
 	}
 
+}
+
+// the same arrow with the three colors of each pointer (see braAmigaPointerPalette)
+Frames *Input::createAmigaPointer(uint index) {
+	const int size = 32;
+	Graphics::Surface *surf = new Graphics::Surface;
+	surf->create(size, size, Graphics::PixelFormat::createFormatCLUT8());
+	for (int y = 0; y < size; y++) {
+		const byte *src = _resMouseArrow_BR_Amiga + y / 2 * size;
+		byte *dst = (byte *)surf->getBasePtr(0, y);
+		for (int x = 0; x < size; x++) {
+			if (src[x])
+				dst[x] = kAmigaPointerFirstColor + index * 3 + src[x] - 1;
+		}
+	}
+	return new SurfaceToFrames(surf);
 }
 
 void Input::setArrowCursor() {
@@ -557,6 +580,23 @@ void Input::setInventoryCursor(ItemName name) {
 		Common::Rect srcRect, dstRect;
 		_mouseArrow->getRect(0, srcRect);
 		_comboArrow->getRect(0, dstRect);
+
+		if (_vm->getPlatform() == Common::kPlatformAmiga) {
+			// the item is opaque and under the arrow, as in the original (bigred at 0xeb7c)
+			const int itemOffset = kAmigaComboOffset * dstRect.width() + kAmigaComboOffset;
+			memset(dst, kAmigaComboKeyColor, dstRect.width() * dstRect.height());
+			_vm->_inventoryRenderer->drawItem(name, dst + itemOffset, dstRect.width());
+			for (int y = 0; y < srcRect.height(); y++) {
+				for (int x = 0; x < srcRect.width(); x++) {
+					if (src[y * srcRect.width() + x])
+						dst[y * dstRect.width() + x] = src[y * srcRect.width() + x];
+				}
+			}
+			CursorMan.replaceCursor(dst, dstRect.width(), dstRect.height(), 0, 0,
+				kAmigaComboKeyColor);
+			break;
+		}
+
 		for (uint y = 0; y < (uint)srcRect.height(); y++)
 			memcpy(dst + y * dstRect.width(), src + y * srcRect.width(), srcRect.width());
 		_vm->_inventoryRenderer->drawItem(name, dst + _mouseComboProps_BR._yOffset * _mouseComboProps_BR._width + _mouseComboProps_BR._xOffset, _mouseComboProps_BR._width);
@@ -577,14 +617,11 @@ void Input::setMenuPointer() {
 	}
 
 	case GType_BRA: {
-		if (_vm->getPlatform() == Common::kPlatformDOS) {
-			// Donna's cursor doubles as the cursor used
-			// in the startup menu.
+		// Donna's cursor doubles as the cursor used in the startup menu;
+		// the Amiga version keeps the current one
+		if (_vm->getPlatform() == Common::kPlatformDOS)
 			_mouseArrow = _donnaCursor;
-			setArrowCursor();
-		} else {
-			warning("Input::setMenuPointer not yet implemented for Amiga");
-		}
+		setArrowCursor();
 		break;
 	}
 
@@ -600,18 +637,20 @@ void Input::setCharacterPointer(const char *name) {
 	}
 
 	case GType_BRA: {
-		if (_vm->getPlatform() == Common::kPlatformDOS) {
-			if (!scumm_stricmp(name, "dino")) {
-				_mouseArrow = _dinoCursor;
-			} else if (!scumm_stricmp(name, "donna")) {
-				_mouseArrow = _donnaCursor;
-			} else if (!scumm_stricmp(name, "doug")) {
-				_mouseArrow = _dougCursor;
-			}
-			setArrowCursor();
-		} else {
-			warning("Input::setCharacterPointer not yet implemented for Amiga");
+		if (!scumm_stricmp(name, "dino") || !scumm_stricmp(name, "gigadino")) {
+			_mouseArrow = _dinoCursor;
+		} else if (!scumm_stricmp(name, "donna") || !scumm_stricmp(name, "gigdonna")) {
+			_mouseArrow = _donnaCursor;
+		} else if (!scumm_stricmp(name, "doug") || !scumm_stricmp(name, "gigadoug")) {
+			_mouseArrow = _dougCursor;
 		}
+
+		// on the Amiga only ONMOUSE shows the pointer again after OFFMOUSE (bigred at 0xe5ba)
+		const bool keepHidden = (_vm->getPlatform() == Common::kPlatformAmiga) &&
+			!isMouseEnabled() && !CursorMan.isVisible();
+		setArrowCursor();
+		if (keepHidden)
+			CursorMan.showMouse(false);
 		break;
 	}
 

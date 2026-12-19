@@ -513,8 +513,9 @@ Common::Error Parallaction_br::loadGameStream(Common::SeekableReadStream *stream
 		return Common::kReadingFailed;
 
 	_soundMan->execute(SC_SETMUSICFILE, "");
-	_soundManI->stopAllSfx();
 	loadPart(savedPart);
+	// restoregame_ disables the fade out until mainloop_ is entered again (0x121aa)
+	_soundMan->execute(SC_SETMUSICFADEOUT, 0);
 
 	_location._startPosition = savedStartPosition;
 	_location._startFrame = savedStartFrame;
@@ -549,8 +550,6 @@ Common::Error Parallaction_br::loadGameStream(Common::SeekableReadStream *stream
 	_inventoryRenderer->setInventory(_inventory);
 
 	changeCharacter(savedCharacter.c_str());
-	// changeLocation() sets the foot with the current frame
-	_char._ani->setF(savedStartFrame);
 
 	// the zones of common.slf stay loaded
 	ZoneList::iterator zit = _location._zones.begin();

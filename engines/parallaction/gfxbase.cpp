@@ -23,7 +23,6 @@
 #include "graphics.h"
 #include "disk.h"
 
-#include "common/algorithm.h"
 #include "common/textconsole.h"
 #include "parallaction/parallaction.h"
 
@@ -115,7 +114,8 @@ GfxObj* Gfx::loadCharacterAnim(const char *name) {
 
 GfxObj* Gfx::loadGet(const char *name) {
 	GfxObj *obj = _disk->loadStatic(name);
-	assert(obj);
+	if (!obj)
+		return nullptr;
 
 	obj->z = kGfxObjGetZ;	// this preset Z value ensures that get zones are drawn after doors but before animations
 	obj->type = kGfxObjTypeGet;
@@ -193,10 +193,14 @@ bool compareZ(const GfxObj* a1, const GfxObj* a2) {
 
 void Gfx::sortScene() {
 	debugC(3, kDebugGraphics, "Gfx::sortScene()");
-	GfxObjArray::iterator first = _sceneObjects.begin();
-	GfxObjArray::iterator last = _sceneObjects.end();
-
-	Common::sort(first, last, compareZ);
+	// insertion sort: objects with the same Z keep their order, as in the original
+	for (uint i = 1; i < _sceneObjects.size(); i++) {
+		GfxObj *obj = _sceneObjects[i];
+		uint j = i;
+		for (; j > 0 && compareZ(obj, _sceneObjects[j - 1]); j--)
+			_sceneObjects[j] = _sceneObjects[j - 1];
+		_sceneObjects[j] = obj;
+	}
 }
 
 void Gfx::drawGfxObject(GfxObj *obj, Graphics::Surface &surf) {

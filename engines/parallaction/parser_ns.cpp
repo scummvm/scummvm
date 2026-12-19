@@ -1381,6 +1381,7 @@ void LocationParser_ns::parseDoorData(ZonePtr z) {
 		obj->frame = z->_flags & kFlagsClosed ? 0 : 1;
 		obj->x = z->getX();
 		obj->y = z->getY();
+		obj->_prog = _zoneProg;
 		_vm->_gfx->showGfxObj(obj, true);
 		data->_gfxobj = obj;
 	} else

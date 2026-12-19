@@ -26,6 +26,7 @@
 #include "audio/mixer.h"
 #include "audio/midiparser.h"
 #include "audio/midiplayer.h"
+#include "audio/mods/paula.h"
 #include "audio/mods/protracker.h"
 #include "audio/decoders/raw.h"
 
@@ -66,6 +67,19 @@ namespace Parallaction {
  * 23 get version??
  * 24 get busy flag (dsp has pending data)
  */
+
+// ADLIBMSC.EXE replaces a bad PPQN (POTIOMKY.MSC) with the default
+static const uint16 kMaxPpqn = 255;
+static const uint16 kDefaultPpqn = 192;
+
+// ADLIBMSC.EXE fades out over eight beats
+static const uint32 kFadeOutBeats = 8;
+
+// full volume for ADLIBMSC.EXE
+static const int kMaxVolumeDos = 127;
+
+// full volume for destracker.library
+static const int kMaxVolumeAmiga = 64;
 
 class MidiParser_MSC : public MidiParser {
 protected:
@@ -185,6 +199,8 @@ bool MidiParser_MSC::loadMusic(const byte *data, uint32 size) {
 
 	_beats = read1(pos);
 	_ppqn = read2low(pos);
+	if (_ppqn > kMaxPpqn)
+		_ppqn = kDefaultPpqn;
 
 	if (byte_11C5A) {
 		// do something with byte_11C4D
@@ -214,24 +230,33 @@ public:
 	MidiPlayer_MSC();
 
 	void play(Common::SeekableReadStream *stream);
+	void setLooping(bool looping);
+	void stop() override;
+	void fadeOut();
+	void setFadeOut(bool enable);
+	bool isFadingOut() const { return _fadeOutLength != 0; }
 	virtual void pause(bool p);
 	void pause() override { assert(0); } // overridden
 	void setVolume(int volume) override;
 	void onTimer() override;
 
-	// MidiDriver_BASE interface
-	void send(uint32 b) override;
-
+protected:
+	void sendToChannel(byte channel, uint32 b) override;
 
 private:
 	void setVolumeInternal(int volume);
+	void updateFadeOut();
 	bool _paused;
+	bool _fadeOut;
+	uint32 _fadeOutLength;
+	uint32 _fadeOutTicks;
+	uint32 _fadeOutLastTick;
 };
 
 
 
 MidiPlayer_MSC::MidiPlayer_MSC()
-	: _paused(false) {
+	: _paused(false), _fadeOut(true), _fadeOutLength(0), _fadeOutTicks(0), _fadeOutLastTick(0) {
 
 	MidiDriver::DeviceHandle dev = MidiDriver::detectDevice(MDT_MIDI | MDT_ADLIB | MDT_PREFER_GM);
 	const MusicType musicType = MidiDriver::getMusicType(dev);
@@ -255,6 +280,10 @@ void MidiPlayer_MSC::play(Common::SeekableReadStream *stream) {
 	if (!stream)
 		return;
 
+	// each piece starts at full channel volume (ADLIBMSC.EXE at 0x129e)
+	memset(_channelsVolume, 127, sizeof(_channelsVolume));
+	setVolumeInternal(_paused ? 0 : _masterVolume);
+
 	int size = stream->size();
 	_midiData = (uint8 *)malloc(size);
 	if (_midiData) {
@@ -266,9 +295,64 @@ void MidiPlayer_MSC::play(Common::SeekableReadStream *stream) {
 		_parser->setTrack(0);
 		_parser->setMidiDriver(this);
 		_parser->setTimerRate(_driver->getBaseTempo());
+		// as in the Amiga version, each piece starts looping
 		_isLooping = true;
 		_isPlaying = true;
 	}
+}
+
+void MidiPlayer_MSC::setLooping(bool looping) {
+	Common::StackLock lock(_mutex);
+
+	// a piece playing without loop stops at its end
+	_isLooping = looping;
+}
+
+void MidiPlayer_MSC::stop() {
+	Common::StackLock lock(_mutex);
+
+	Audio::MidiPlayer::stop();
+	if (_fadeOutLength) {
+		_fadeOutLength = 0;
+		setVolumeInternal(_masterVolume);
+	}
+}
+
+void MidiPlayer_MSC::fadeOut() {
+	Common::StackLock lock(_mutex);
+
+	// a second STOP during the fade out stops at once
+	uint32 fadeOutLength = 0;
+	if (_fadeOut && !_fadeOutLength && _parser)
+		fadeOutLength = _parser->getPPQN() * kFadeOutBeats;
+	if (!fadeOutLength) {
+		stop();
+		return;
+	}
+
+	_fadeOutLength = fadeOutLength;
+	_fadeOutTicks = 0;
+	_fadeOutLastTick = _parser->getTick();
+}
+
+void MidiPlayer_MSC::setFadeOut(bool enable) {
+	_fadeOut = enable;
+}
+
+void MidiPlayer_MSC::updateFadeOut() {
+	uint32 tick = _parser->getTick();
+	// the tick goes back to 0 when the piece loops
+	_fadeOutTicks += (tick >= _fadeOutLastTick) ? tick - _fadeOutLastTick : tick;
+	_fadeOutLastTick = tick;
+
+	if (_fadeOutTicks < _fadeOutLength) {
+		setVolumeInternal(_masterVolume * (_fadeOutLength - _fadeOutTicks) / _fadeOutLength);
+		return;
+	}
+
+	// as the driver, the end of the fade out enables it again
+	stop();
+	_fadeOut = true;
 }
 
 void MidiPlayer_MSC::pause(bool p) {
@@ -281,6 +365,8 @@ void MidiPlayer_MSC::onTimer() {
 
 	if (!_paused && _isPlaying && _parser) {
 		_parser->onTimer();
+		if (_fadeOutLength && _parser)
+			updateFadeOut();
 	}
 }
 
@@ -298,32 +384,34 @@ void MidiPlayer_MSC::setVolumeInternal(int volume) {
 	}
 }
 
-void MidiPlayer_MSC::send(uint32 b) {
-	// FIXME/TODO: Unlike Audio::MidiPlayer::send(), this code
-	// does not handle All Note Off. Is this on purpose?
-	// If not, we could simply remove this method, and use the
-	// inherited one.
-	const byte ch = b & 0x0F;
-	byte param2 = (b >> 16) & 0xFF;
-
-	switch (b & 0xFFF0) {
-	case 0x07B0: // volume change
-		_channelsVolume[ch] = param2;
-		break;
-	default:
-		break;
+void MidiPlayer_MSC::sendToChannel(byte channel, uint32 b) {
+	// the volume can be set before the first note of a piece
+	if (!_channelsTable[channel]) {
+		const uint32 volume = _channelsVolume[channel] * _masterVolume / 255;
+		Audio::MidiPlayer::sendToChannel(channel, 0x07B0 | (volume << 16));
 	}
-
-	sendToChannel(ch, b);
+	Audio::MidiPlayer::sendToChannel(channel, b);
 }
 
 DosSoundMan_br::DosSoundMan_br(Parallaction_br *vm) : SoundMan_br(vm) {
 	_midiPlayer = new MidiPlayer_MSC();
 	assert(_midiPlayer);
+	_midiPlayer->setVolume(255);
 }
 
 DosSoundMan_br::~DosSoundMan_br() {
 	delete _midiPlayer;
+}
+
+// Sound Blaster time constants: rate = 1000000 / (256 - constant)
+static const int kSoundBlasterClock = 1000000;
+static const int kSoundBlasterTimeConstants = 256;
+
+int DosSoundMan_br::getSfxRate() const {
+	// SBEFF.EXE turns the FREQ of the HEAR zone into a time constant
+	// and keeps only its low byte (0x256-0x275)
+	uint8 timeConstant = kSoundBlasterTimeConstants - kSoundBlasterClock / _sfxRate;
+	return kSoundBlasterClock / (kSoundBlasterTimeConstants - timeConstant);
 }
 
 Audio::AudioStream *DosSoundMan_br::loadChannelData(const char *filename, Channel *ch, bool looping) {
@@ -336,28 +424,14 @@ Audio::AudioStream *DosSoundMan_br::loadChannelData(const char *filename, Channe
 
 	delete stream;
 
-	// TODO: Confirm sound rate
 	int rate = 11025;
+	if (_sfxRate > 0)
+		rate = getSfxRate();
 
 	ch->stream = Audio::makeLoopingAudioStream(
 			Audio::makeRawStream(data, dataSize, rate, Audio::FLAG_UNSIGNED),
 			looping ? 0 : 1);
 	return ch->stream;
-}
-
-void DosSoundMan_br::playSfx(const char *filename, uint channel, bool looping, int volume) {
-	// SBEFF.EXE has a single voice: the channel only names the sample
-	stopSfx(0);
-
-	if (!_sfxEnabled) {
-		return;
-	}
-
-	debugC(1, kDebugAudio, "DosSoundMan_br::playSfx(%s, %u, %i, %i)", filename, channel, looping, volume);
-
-	Channel *ch = &_channels[0];
-	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
-	_mixer->playStream(Audio::Mixer::kSFXSoundType, &ch->handle, input, -1, volume);
 }
 
 void DosSoundMan_br::playMusic() {
@@ -371,11 +445,36 @@ void DosSoundMan_br::playMusic() {
 
 	Common::SeekableReadStream *s = _vm->_disk->loadMusic(_musicFile.c_str());
 	assert(s);
+	// as midicommand_ in the original, each piece starts at full volume
+	setMusicVolume(kMaxVolumeDos);
 	_midiPlayer->play(s);
 }
 
 void DosSoundMan_br::stopMusic() {
 	_midiPlayer->stop();
+}
+
+void DosSoundMan_br::fadeOutMusic() {
+	_midiPlayer->fadeOut();
+}
+
+void DosSoundMan_br::setMusicFadeOut(bool fadeOut) {
+	_midiPlayer->setFadeOut(fadeOut);
+}
+
+void DosSoundMan_br::setMusicVolume(int volume) {
+	// midicommand_ sends nothing while the music is disabled
+	if (_musicEnabled)
+		_midiPlayer->setVolume(volume * 255 / kMaxVolumeDos);
+}
+
+bool DosSoundMan_br::isMusicPlaying() const {
+	// as midicommand_ in the original, a piece fading out is stopped
+	return _midiPlayer->isPlaying() && !_midiPlayer->isFadingOut();
+}
+
+void DosSoundMan_br::setMusicLooping(bool looping) {
+	_midiPlayer->setLooping(looping);
 }
 
 void DosSoundMan_br::pause(bool p) {
@@ -384,10 +483,21 @@ void DosSoundMan_br::pause(bool p) {
 
 AmigaSoundMan_br::AmigaSoundMan_br(Parallaction_br *vm) : SoundMan_br(vm)  {
 	_musicStream = nullptr;
+	_musicVolume = Audio::Mixer::kMaxChannelVolume;
 }
 
 AmigaSoundMan_br::~AmigaSoundMan_br() {
 	stopMusic();
+}
+
+// the demo loads its sounds at this rate (0x77de)
+static const int kAmigaDemoSfxRate = 4000;
+
+int AmigaSoundMan_br::getSfxRate() const {
+	// the demo turns the FREQ of the HEAR zone into a Paula period,
+	// truncated (0x774a)
+	int period = Audio::Paula::kPalPaulaClock / _sfxRate;
+	return Audio::Paula::kPalPaulaClock / period;
 }
 
 Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Channel *ch, bool looping) {
@@ -400,10 +510,14 @@ Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Chan
 		if (stream->read(data, dataSize) != dataSize)
 			error("DosSoundMan_br::loadChannelData: Read failed");
 
-		// TODO: Confirm sound rate
-		int rate = 11025;
+		// the original has no guard and divides by zero on FREQ 0;
+		// a FREQ out of range keeps the default rate here
+		int rate = kAmigaDemoSfxRate;
+		if (_sfxRate > 0 && _sfxRate <= Audio::Paula::kPalPaulaClock)
+			rate = getSfxRate();
 		input = Audio::makeRawStream((byte *)data, dataSize, rate, 0);
 	} else {
+		// the game ignores FREQ (0x84e6) and plays at the rate in VHDR
 		input = Audio::make8SVXStream(*stream, looping);
 	}
 
@@ -411,30 +525,6 @@ Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Chan
 
 	ch->stream = input;
 	return input;
-}
-
-void AmigaSoundMan_br::playSfx(const char *filename, uint channel, bool looping, int volume) {
-	if (channel >= NUM_SFX_CHANNELS) {
-		warning("unknown sfx channel");
-		return;
-	}
-
-	stopSfx(channel);
-
-	if (!_sfxEnabled) {
-		return;
-	}
-
-	debugC(1, kDebugAudio, "AmigaSoundMan_ns::playSfx(%s, %i)", filename, channel);
-
-	Channel *ch = &_channels[channel];
-	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
-
-	if (volume == -1) {
-		volume = ch->volume;
-	}
-
-	_mixer->playStream(Audio::Mixer::kSFXSoundType, &ch->handle, input, -1, volume);
 }
 
 void AmigaSoundMan_br::playMusic() {
@@ -456,7 +546,7 @@ void AmigaSoundMan_br::playMusic() {
 
 	debugC(3, kDebugAudio, "AmigaSoundMan_ns::playMusic(): created new music stream");
 
-	_mixer->playStream(Audio::Mixer::kMusicSoundType, &_musicHandle, _musicStream, -1, Audio::Mixer::kMaxChannelVolume, 0, DisposeAfterUse::NO, false);
+	_mixer->playStream(Audio::Mixer::kMusicSoundType, &_musicHandle, _musicStream, -1, _musicVolume, 0, DisposeAfterUse::NO, false);
 }
 
 void AmigaSoundMan_br::stopMusic() {
@@ -469,8 +559,26 @@ void AmigaSoundMan_br::stopMusic() {
 	}
 }
 
+bool AmigaSoundMan_br::isMusicPlaying() const {
+	return _mixer->isSoundHandleActive(_musicHandle);
+}
+
 void AmigaSoundMan_br::pause(bool p) {
 	_mixer->pauseHandle(_musicHandle, p);
+}
+
+void AmigaSoundMan_br::setMusicLooping(bool /*looping*/) {
+	// the Protracker module always loops, so LOOP 0 does nothing
+}
+
+void AmigaSoundMan_br::setMusicVolume(int volume) {
+	// as in the original, ignored without a piece playing, then kept for the next ones
+	volume /= 4;	// bigred at 0x8698
+	if (!isMusicPlaying() || volume > kMaxVolumeAmiga)
+		return;
+
+	_musicVolume = volume * Audio::Mixer::kMaxChannelVolume / kMaxVolumeAmiga;
+	_mixer->setChannelVolume(_musicHandle, _musicVolume);
 }
 
 SoundMan_br::SoundMan_br(Parallaction_br *vm) : _vm(vm) {
@@ -478,6 +586,9 @@ SoundMan_br::SoundMan_br(Parallaction_br *vm) : _vm(vm) {
 
 	_musicEnabled = true;
 	_sfxEnabled = true;
+
+	_musicLooping = false;
+	_musicRestart = false;
 
 	_sfxLooping = false;
 	_sfxVolume = 0;
@@ -497,8 +608,29 @@ void SoundMan_br::stopAllSfx() {
 }
 
 void SoundMan_br::setMusicFile(const char *name) {
+	// the same piece keeps playing, as in the original
+	if (_musicFile.equalsIgnoreCase(name))
+		return;
+
 	stopMusic();
 	_musicFile = name;
+}
+
+void SoundMan_br::playSfx(const char *filename, uint channel, bool looping, int volume) {
+	// the original has a single voice: the channel only names the sample
+	// (SBEFF.EXE on DOS, bigred at 0xa19e on Amiga)
+	stopSfx(0);
+
+	if (!_sfxEnabled) {
+		return;
+	}
+
+	debugC(1, kDebugAudio, "SoundMan_br::playSfx(%s, %u, %i, %i)", filename, channel, looping,
+		volume);
+
+	Channel *ch = &_channels[0];
+	Audio::AudioStream *input = loadChannelData(filename, ch, looping);
+	_mixer->playStream(Audio::Mixer::kSFXSoundType, &ch->handle, input, -1, volume);
 }
 
 void SoundMan_br::stopSfx(uint channel) {
@@ -518,10 +650,31 @@ void SoundMan_br::execute(int command, const char *parm) {
 
 	switch (command) {
 	case SC_PLAYMUSIC:
-		playMusic();
+		// as midicommand_ in the original: a piece already playing goes on;
+		// a piece that ended without loop starts again, as on Amiga (DOS
+		// stays silent until a STOP)
+		if (!isMusicPlaying())
+			playMusic();
 		break;
 	case SC_STOPMUSIC:
-		stopMusic();
+		fadeOutMusic();
+		break;
+	case SC_SETMUSICFADEOUT:
+		setMusicFadeOut(n != 0);
+		break;
+	case SC_SETMUSICVOLUME:
+		setMusicVolume(n);
+		break;
+	case SC_SETMUSICLOOPING:
+		_musicLooping = (n != 0);
+		setMusicLooping(_musicLooping);
+		break;
+	case SC_SETMUSICRESTART:
+		// as processcommand_ in the original, PLAY sets it only for a looping piece
+		if (!n)
+			_musicRestart = false;
+		else if (_musicLooping)
+			_musicRestart = true;
 		break;
 	case SC_SETMUSICFILE:
 		if (!parm)
@@ -547,6 +700,9 @@ void SoundMan_br::execute(int command, const char *parm) {
 	case SC_SETSFXVOLUME:
 		_sfxVolume = n;
 		break;
+	case SC_SETSFXRATE:
+		_sfxRate = n;
+		break;
 
 	case SC_PAUSE:
 		pause(b);
@@ -565,12 +721,17 @@ void SoundMan_br::enableSfx(bool enable) {
 }
 
 void SoundMan_br::enableMusic(bool enable) {
-	if (enable) {
-		playMusic();
-	} else {
-		stopMusic();
-	}
+	// playMusic() does nothing while the music is disabled
 	_musicEnabled = enable;
+	if (!enable) {
+		stopMusic();
+	} else if (_musicRestart) {
+		// restarts on both platforms, as musiconoff_ on DOS (0x130f7);
+		// the Amiga original only turns the player back on (0x1844)
+		playMusic();
+	}
+	// as musiconoff_ in the original
+	setMusicFadeOut(enable);
 }
 
 bool SoundMan_br::isSfxEnabled() const {
@@ -579,6 +740,11 @@ bool SoundMan_br::isSfxEnabled() const {
 
 bool SoundMan_br::isMusicEnabled() const {
 	return _musicEnabled;
+}
+
+bool SoundMan_br::isSfxPlaying() const {
+	// the single voice of playSfx
+	return _mixer->isSoundHandleActive(_channels[0].handle);
 }
 
 } // namespace Parallaction

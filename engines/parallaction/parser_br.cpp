@@ -325,7 +325,7 @@ DECLARE_LOCATION_PARSER(location)  {
 	}
 
 	debugC(7, kDebugParser, "flip: %d", flip);
-	// TODO: handle background horizontal flip (via a context parameter)
+	_out->_flip = flip;
 
 	if (_tokens[nextToken][0] != '\0') {
 		_vm->_char._ani->setX(atoi(_tokens[nextToken]));
@@ -765,10 +765,13 @@ void LocationParser_br::parseGetData(ZonePtr z) {
 	TypeData *data = &z->u;
 	if (!scumm_stricmp(_tokens[0], "file")) {
 		GfxObj *obj = _vm->_gfx->loadGet(_tokens[1]);
+		if (!obj)
+			return;
 		obj->frame = 0;
 		obj->x = z->getX();
 		obj->y = z->getY();
-		obj->_prog = _zoneProg;
+		// zones declared first are drawn on top, as in the original
+		obj->_prog = ~_zoneProg;
 		data->_gfxobj = obj;
 	} else
 	if (!scumm_stricmp(_tokens[0], "mask")) {
@@ -829,10 +832,12 @@ void LocationParser_br::parseHearData(ZonePtr z) {
 }
 
 void LocationParser_br::parseNoneData(ZonePtr z) {
-	/* the only case we have to handle here is that of "scende2", which is the only Animation with
-	   a command list following the type marker.
-	*/
-	if (!scumm_stricmp(_tokens[0], "commands")) {
+	// an Animation goes on with its own statements after TYPE NONE
+	if (ctxt.a && ctxt.a.get() == z.get()) {
+		if (scumm_stricmp(_tokens[0], "type")) {
+			_parser->parseStatement();
+		}
+	} else if (!scumm_stricmp(_tokens[0], "commands")) {
 		parseCommands(z->_commands);
 	}
 }
