@@ -885,7 +885,9 @@ void ConsoleDialog::scrollToCurrent() {
 	int line = _promptEndPos / kCharsPerLine;
 
 	if (line + _linesPerPage <= _scrollLine) {
-		// TODO - this should only occur for loong edit lines, though
+		_scrollLine = MAX(0, line - _linesPerPage + 1);
+		updateScrollBuffer();
+		g_gui.scheduleTopDialogRedraw();
 	} else if (line > _scrollLine) {
 		_scrollLine = line;
 		updateScrollBuffer();
