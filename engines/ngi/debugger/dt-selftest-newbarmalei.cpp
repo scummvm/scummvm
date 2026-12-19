@@ -1155,7 +1155,7 @@ void selfTestNewbarmalei(const Common::String &tool) {
 		selfTestNbScenes(tool.size() > 9 ? Common::String(tool.c_str() + 9) : Common::String());
 	} else if (tool == "nbload")
 		selfTestNbLoad();
-	else
+	else if (!selfTestNbAudio(tool))
 		debug("DT nb: unknown test %s", tool.c_str());
 }
 

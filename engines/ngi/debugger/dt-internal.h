@@ -175,6 +175,8 @@ void selfTestNrMini(const Common::String &what);
 
 /** dt-selftest-newbarmalei.cpp: the Ngi32 of 1997 and the data: nbngi32, nbload */
 void selfTestNewbarmalei(const Common::String &tool);
+/** nbsound and nbmovie: the sounds and the movies of New Barmalei; false for another name */
+bool selfTestNbAudio(const Common::String &tool);
 
 } // namespace DT
 } // namespace NGI
