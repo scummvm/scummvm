@@ -52,6 +52,27 @@ enum {
 	kStageCursors = ((1 << kCursorCount) - 1) & ~((1 << kCursorExcl) | (1 << kCursorQst))
 };
 
+// the scenes go: what a scene took from another one is deleted by the scene that owns it
+void forgetForeignAnis() {
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	if (!loader || !loader->_gameProject || !loader->_gameProject->_sceneTagList)
+		return;
+
+	SceneTagList *tags = loader->_gameProject->_sceneTagList.get();
+
+	for (SceneTagList::iterator it = tags->begin(); it != tags->end(); ++it) {
+		NGI::Scene *scene = it->_scene;
+
+		for (uint i = scene ? scene->_aniObjects.size() : 0; i > 0; i--) {
+			AniObject *ani = scene->_aniObjects[i - 1];
+
+			if (ani->_sceneId != scene->_sceneId && !ani->_copyId)
+				scene->removeAni(ani);
+		}
+	}
+}
+
 // what the movies ask of the game
 class MovieBridge : public MovieHost {
 public:
@@ -130,6 +151,7 @@ Game::~Game() {
 			_scene->reset();
 	}
 
+	forgetForeignAnis();
 	g_ngi->_globalMessageQueueList->compact();
 
 	// GlobalMessageQueueList_dtor_ (46D1E0) does not delete the queues that are left
