@@ -30,6 +30,11 @@ namespace Barmalei {
 
 class Core;
 
+/** The movements of the source go to the target, with the statics of the target at their ends */
+void takeMovements(AniObject *source, AniObject *target, const uint16 *movements, const uint16 *prev, const uint16 *next);
+/** The movements go back to the source, the reversed ones first; their ends are its statics */
+void giveMovementsBack(AniObject *object, AniObject *source, const uint16 *movements);
+
 /** The statics and movements that a scene takes over from the animations of the library scene */
 class Borrow {
 public:

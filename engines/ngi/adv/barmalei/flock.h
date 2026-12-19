@@ -36,7 +36,7 @@ class Core;
 class Flock {
 public:
 	explicit Flock(Core &game);
-	~Flock();
+	virtual ~Flock();
 
 	/** Flock_offsetAll (402860): the birds of the spawned list move by the difference */
 	void offsetAll(int dx, int dy);
@@ -54,6 +54,10 @@ public:
 	void goStatics(const Message *message);
 	/** Flock_startQueue (4030F0): a spawned bird gets a queue of the library scene */
 	void startQueue(const Message *message);
+
+protected:
+	/** Flock_spawn (4028B0): the field at +24 of a bird that takes off */
+	virtual int birdDepth() const { return 0; }
 
 private:
 	/** Flock_moveCallback (402CD0) */

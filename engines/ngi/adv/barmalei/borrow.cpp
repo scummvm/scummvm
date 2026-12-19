@@ -43,6 +43,8 @@ AniObject *libraryAni(Core &game, int id) {
 	return scene ? scene->aniById(id, 0) : nullptr;
 }
 
+}
+
 // the movements go to the target, with the statics of the target at their ends
 void takeMovements(AniObject *source, AniObject *target, const uint16 *movements, const uint16 *prev, const uint16 *next) {
 	for (int i = 0; movements[i]; i++) {
@@ -78,8 +80,6 @@ void giveMovementsBack(AniObject *object, AniObject *source, const uint16 *movem
 			Ani::removeMovement(object, movement);
 		}
 	}
-}
-
 }
 
 Borrow::Borrow(Core &game) : _game(game) {

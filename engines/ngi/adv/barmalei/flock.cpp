@@ -120,7 +120,7 @@ void Flock::spawn(int count, const Common::Point *points) {
 
 		_game._scene->enterAni(ani, true);
 		Ani::setStaticsAt(ani, points[n].x, points[n].y, randomValue() % 2 ? kStartRight : kStartLeft, 0);
-		ani->_z = 0;
+		ani->_z = birdDepth();
 		_spawned.push_back(ani);
 		ani->_shadowsOn = 0;
 		_game.post(new Message(ani->_id, kBirdMessage, 0, 0, 0, 1, 0, 0, 0));
