@@ -119,18 +119,29 @@ Game::Game() : _parrot(*this), _flock(*this), _borrow(*this) {
 	registerScenes();
 }
 
-// App_exitInstance (444BD0) and App_shutdown (442A10): game.lvl and inv.000 are written
+// WM_DESTROY (Stage_unloadScene), App_shutdown (442A10) and App_exitInstance (444BD0)
 Game::~Game() {
-	if (_play) {
-		saveProgress();
+	// the scene gives back what it took from the library scene and the item in the hand
+	if (_scene) {
+		unloadScene();
 
-		if (_statusBar)
-			_statusBar->_inventory->save("inv.000");
+		// the scene starts over before the project goes
+		if (_scene)
+			_scene->reset();
 	}
 
-	// the scene gives back what it took from the library scene before the scenes go
-	if (_scene)
-		unloadScene();
+	g_ngi->_globalMessageQueueList->compact();
+
+	// GlobalMessageQueueList_dtor_ (46D1E0) does not delete the queues that are left
+	g_ngi->_globalMessageQueueList->Common::Array<MessageQueue *>::clear();
+
+	// game.lvl and inv.000 are written
+	if (_play) {
+		if (_statusBar)
+			_statusBar->_inventory->save("inv.000");
+
+		saveProgress();
+	}
 }
 
 // App_createGame (4432D0) up to Game_start: the display, the sounds, the files of the folder
