@@ -177,8 +177,25 @@ bool Game::handleCommand(Command *cmd, MessageQueue *queue) {
 		return false;
 	}
 
-	if (!cmd->_wait)
+	if (cmd->_wait)
+		return true;
+
+	// byte_47CFC0 of ExCommand_handle: these kinds start the next command, the others finish this one
+	switch (cmd->_cmd) {
+	case 3:
+	case 4:
+	case 5:
+	case 10:
+	case 11:
+	case 18:
+	case 19:
+		queue->next();
+		break;
+
+	default:
 		queue->update();
+		break;
+	}
 
 	return true;
 }
