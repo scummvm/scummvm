@@ -260,7 +260,7 @@ public:
 	Sound *_music2 = nullptr;
 	void *_stageSound = nullptr;
 	/** faList: the .FA objects of the scene, removed when it goes */
-	void *_faList = nullptr;
+	const Fa *_faList = nullptr;
 	/** What WatchSea_enter (456030) puts aside (dword_4F0D68, 6C, 50, xmmword_4F0D58, dword_4E2EE4) */
 	Scene *_seaScene = nullptr;
 	Scene *_seaStatus = nullptr;

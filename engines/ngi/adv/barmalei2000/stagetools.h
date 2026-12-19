@@ -47,8 +47,8 @@ namespace Barmalei2000 {
  *   InterfaceMenu_dtor + delete                -> game.dropMenu()
  *   Hero_borrowMovements (43BF10, no source)   -> game._borrow.borrowMovements
  *   sub_401370, sub_40146F, sub_4011BD, sub_401041 (thunks of the parrot setters 42EF50, 42EF70,
- *   42EF90, 42F330)                            -> game._parrot.setFollowDistance, setTalkChance,
- *                                                 setHoverOffset, setSpeechEnabled
+ *   42EF90, 42F330)                            -> game._parrot.setRightEdgeFree, setLeftEdgeFree,
+ *                                                 setFollowDistance, setAltPose
  *   Parrot_setSpeechFlags (42F290)             -> game._parrot.setFallStep
  *   Parrot_setFlightHeight (42F2D0)            -> game._parrot.setTopLimit
  */
@@ -62,6 +62,11 @@ struct StageVars {
 	bool _boyBusy = false;
 	/** dword_4F0DB8: the house stages play the music of the scene 135 and not that of 568 */
 	int _houseVariant = 0;
+	/** dword_4F0D78, dword_4F0D7C: where the parrot stands when the stage is left, -1 with the hero */
+	int _parrotX = -1;
+	int _parrotY = -1;
+	/** dword_4F0DF8: the hero and the parrot have crossed the right edge of the jungle */
+	bool _jungleLeft = false;
 	/** dword_4F0DE4, dword_4F0DE8: the state of the axe and of the knife of the scene 2917 */
 	int _axeState = 0;
 	int _knifeState = 0;
@@ -121,6 +126,8 @@ void resetAmbientMessages();
 
 /** Fa_addAnisToScene (47C460): the animations that the .FA file names join the scene */
 void addFaAnis(Game &game, const Fa *fa);
+/** Fa_removeAnisFromScene (47C4D0): the animations that the .FA file added leave the scene again */
+void removeFaAnis(Game &game, const Fa *fa);
 /** The first .FA file of the scene that runs (the faList of the original), none without one */
 const Fa *sceneFa(Game &game);
 

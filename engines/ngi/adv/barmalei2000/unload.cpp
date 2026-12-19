@@ -30,6 +30,7 @@
 #include "ngi/adv/barmalei/picker.h"
 #include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/barmalei2000/game.h"
+#include "ngi/adv/barmalei2000/stagetools.h"
 #include "ngi/adv/barmalei2000/statusbar.h"
 
 namespace NGI {
@@ -503,7 +504,7 @@ void Game::unloadScene() {
 	leaveSea();
 
 	if (_faList) {
-		warning("STUB/untested: Fa_removeAnisFromScene");
+		removeFaAnis(*this, _faList);
 		_faList = nullptr;
 	}
 

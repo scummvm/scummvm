@@ -450,6 +450,25 @@ void addFaAnis(Game &game, const Fa *fa) {
 	}
 }
 
+// Fa_removeAnisFromScene (47C4D0)
+void removeFaAnis(Game &game, const Fa *fa) {
+	if (!game._scene || !fa)
+		return;
+
+	g_ngi->_globalMessageQueueList->_deleteParent = true;
+
+	for (uint i = 0; i < fa->_entries.size(); i++) {
+		AniObject *ani = game._scene->aniById(fa->_entries[i]._aniId, 0);
+
+		if (ani) {
+			Ani::reset(ani);
+			game._scene->removeAni(ani);
+		}
+	}
+
+	g_ngi->_globalMessageQueueList->_deleteParent = false;
+}
+
 const Fa *sceneFa(Game &game) {
 	if (!game._scene || game._scene->_faObjects.empty())
 		return nullptr;
