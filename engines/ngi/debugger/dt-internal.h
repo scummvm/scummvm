@@ -200,6 +200,8 @@ bool selfTestB2k3180(const Common::String &tool);
 bool selfTestB2k0842(const Common::String &tool);
 /** dt-selftest-b2k2835.cpp: dttest=b2k2835, the stage 6 (scene 2835, the tunnel under water) */
 bool selfTestB2k2835(const Common::String &tool);
+/** dt-selftest-b2k3106.cpp: dttest=b2k3106, the stage 21 (scene 3106, the jeep tied) */
+bool selfTestB2k3106(const Common::String &tool);
 /** dt-selftest-b2k2805.cpp: dttest=b2k2805, the stage 23 (scene 2805, the wall) */
 bool selfTestB2k2805(const Common::String &tool);
 /** dt-selftest-b2k3105.cpp: dttest=b2k3105, the stage 20 (scene 3105, the lion tied) */
