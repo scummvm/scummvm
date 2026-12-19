@@ -230,9 +230,6 @@ public:
 	Common::Point getCellSizePair() const { return Common::Point(_cellWidth, _cellHeight); }
 };
 
-// round_float (4504C0)
-int round_float(float value);
-
 // perspective.cpp: CMctlPerspectiveGrid (vtable 483FB8), scene 25
 struct PerspectiveParams {
 	int _startRow; // +0
