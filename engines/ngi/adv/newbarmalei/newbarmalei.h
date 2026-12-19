@@ -104,7 +104,7 @@ bool loadFlsCues(Common::SeekableReadStream &stream, Common::Array<FlsCue> &cues
 class Scene;
 class Game;
 
-/** A handler of the messages of a scene (off_4E1D98): the message is the handler's to delete */
+/** A handler of the messages of a scene (off_4E1D98): the message stays the caller's */
 typedef void (*MessageHandler)(Game &game, Message *message);
 /** The code of a stage: enters it (Scene0009_init ...) and leaves it (Stage_unloadScene) */
 typedef void (*StageCode)(Game &game);
@@ -113,6 +113,24 @@ typedef void (*StageCode)(Game &game);
 struct StageHandler {
 	StageCode _init = nullptr;
 	StageCode _unload = nullptr;
+};
+
+/** TimedCommand (47D5D0): a message that is sent after a number of ticks of another message */
+struct TimedCommand {
+	/** The kind of message that counts the ticks (+32) and the number of ticks (+36) */
+	int _trigger = 0;
+	int _limit = 0;
+	/** +44: sent once; +40: the counter at the start; +48: counting; +56: the counter */
+	bool _once = false;
+	int _start = 0;
+	bool _running = false;
+	int _counter = 0;
+	/** +52: the message that is sent, kept by the command */
+	Message *_message = nullptr;
+
+	/** TimedCommand_start (47D6C0), TimedCommand_stop (47D720) */
+	void start();
+	void stop();
 };
 
 /** The variables of the run through the stages (g_exitSide and the others of Stage_advance) */
@@ -253,8 +271,22 @@ public:
 	void onIdle(uint32 now);
 	/** Game_tick (461460) */
 	void tick();
-	/** off_4E1D98: the message goes to the handler, which deletes it */
-	void post(Message *message);
+	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */
+	void post(Message *message, bool owned = true);
+	/** TimedCommand_ctor (47D5D0): the command is kept in the list the game handler counts */
+	TimedCommand *addTimedCommand(Message *message, int limit, int trigger, bool once, int start);
+	Common::Array<TimedCommand *> _timedCommands;
+	/** dword_4E9FC0: the hint line shows the text of the message */
+	bool _hintsOn = false;
+	/** ExCommand_handle (47C840): the command of a queue; false for a kind that is not known */
+	bool handleCommand(Command *cmd, MessageQueue *queue);
+	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
+	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
+	/** Sound length in ms, -1 for none (SoundList_getSoundById 47C020, Sound_getDurationMs 47BBE0) */
+	int soundDurationMs(int soundId);
+	/** heroGroup_fadeOut (47DE40) and heroGroup_setFlag (47E170) */
+	void heroGroupFadeOut(int groupId);
+	void heroGroupSetFlag(int groupId, bool flag);
 	/** The handler of the game itself (globalMessageHandler 47D240) */
 	static void globalHandler(Game &game, Message *message);
 	/** The events of the window (WndProc 461B20) are kept for the handlers of the stages */

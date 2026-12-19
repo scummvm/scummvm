@@ -26,6 +26,7 @@
 #include "ngi/determinism.h"
 #include "ngi/ngi.h"
 #include "ngi/adv/newbarmalei/module.h"
+#include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
 
@@ -180,34 +181,123 @@ void Game::drawStatusBar() {
 }
 
 // off_4E1D98
-void Game::post(Message *message) {
+void Game::post(Message *message, bool owned) {
 	if (_handler)
 		_handler(*this, message);
-	else
+
+	if (owned)
 		delete message;
+}
+
+// TimedCommand_start (47D6C0)
+void TimedCommand::start() {
+	_running = true;
+	_counter = _start;
+}
+
+// TimedCommand_stop (47D720)
+void TimedCommand::stop() {
+	_running = false;
+}
+
+// TimedCommand_ctor (47D5D0)
+TimedCommand *Game::addTimedCommand(Message *message, int limit, int trigger, bool once, int start) {
+	TimedCommand *command = new TimedCommand();
+
+	command->_message = message;
+	command->_limit = limit;
+	command->_trigger = trigger;
+	command->_once = once;
+	command->_start = start;
+	command->_counter = start;
+	_timedCommands.push_back(command);
+
+	return command;
+}
+
+namespace {
+
+// staticANIObjectCallback (47C370): the frame goes back instead of forward
+void backStep(int *frame) {
+	--*frame;
+}
+
 }
 
 // globalMessageHandler (47D240)
 void Game::globalHandler(Game &game, Message *message) {
 	const int kind = message->_cmd;
+	Scene *scene = game._scene;
+	AniObject *ani = nullptr;
+
+	if (scene && (kind == 359 || kind == 1017 || kind == 1018))
+		ani = scene->aniById(message->_parentId & 0xFFFF, message->_param);
 
 	switch (kind) {
-	case 359: {
+	case 359:
 		// the priority of an object
-		Scene *scene = game._scene;
-		AniObject *ani = scene ? scene->aniById(message->_parentId & 0xFFFF, message->_param) : nullptr;
-
 		if (ani)
-			ani->_z = message->_x;
+			ani->_z = message->_z;
 
-		break;
-	}
+		return;
+
+	case 1017:
+		// the object steps back by the frame, or not
+		if (ani) {
+			Ani::setFlags40(ani, message->_z != 0);
+			ani->_callback2 = message->_z ? backStep : nullptr;
+		}
+
+		return;
+
+	case 1018:
+		if (ani)
+			Ani::setStepMove(ani, 0, 0, message->_x, message->_y);
+
+		return;
+
+	case 17608:
+		game.heroGroupSetFlag(message->_parentId & 0xFFFF, message->_z != 0);
+
+		return;
 
 	default:
 		break;
 	}
 
-	delete message;
+	for (uint i = 0; i < game._timedCommands.size(); i++) {
+		TimedCommand *command = game._timedCommands[i];
+
+		if (command->_trigger != kind || !command->_running)
+			continue;
+
+		command->_counter++;
+
+		if (command->_counter < command->_limit)
+			continue;
+
+		command->_running = false;
+		game.post(command->_message, false);
+
+		if (!command->_once) {
+			if (command->_start != -1)
+				command->_counter = command->_start;
+
+			command->_running = true;
+		}
+	}
+
+	// the hint line gets the text of the message while the hints are on
+	if (game._hintsOn) {
+		const Common::Array<TextEntry> &texts = game._texts.entries();
+
+		for (uint i = 0; i < game._texts.fixedCount() && i < texts.size(); i++) {
+			if (texts[i]._id == (kind & 0xFFFF)) {
+				game._hintLine += texts[i]._text;
+				break;
+			}
+		}
+	}
 }
 
 void Game::pumpEvents() {

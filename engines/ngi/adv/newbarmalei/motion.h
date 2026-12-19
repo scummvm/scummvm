@@ -1,0 +1,87 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_NEWBARMALEI_MOTION_H
+#define NGI_NEWBARMALEI_MOTION_H
+
+#include "ngi/ngi.h"
+
+namespace NGI {
+
+namespace Newbarmalei {
+
+/** The animations of New Barmaley: the movements, the statics and the queue that waits for them */
+namespace Ani {
+
+/** updateGlobalMessageQueue (4733E0): the queue goes on */
+void updateQueue(int queueId, int aniId);
+/** AniObject_deleteQueue (473FE0): the queue of the object goes */
+void deleteQueue(AniObject *ani);
+/** AniObject_reset (476FE0) */
+void reset(AniObject *ani);
+
+/** AniObject_startAnim (473470): false when the object is busy or has no such movement */
+bool startAnim(AniObject *ani, int movementId, int queueId);
+/** AniObject_startAnimEx (473760): the movement starts again when it is over */
+bool startAnimEx(AniObject *ani, int movementId, int queueId);
+/** AniObject_setStepMove (473790) */
+void setStepMove(AniObject *ani, int limitX, int limitY, int stepX, int stepY);
+/** AniObject_stopAnim (4737C0) and AniObject_stopAnimPlain (473AC0) */
+void stopAnim(AniObject *ani);
+void stopAnimPlain(AniObject *ani);
+/** AniObject_setStaticsAt (4730B0): the object stands at the start of the movement */
+bool setStaticsAt(AniObject *ani, int x, int y, int movementId, int queueId);
+/** AniObject_startMovementAt (4731D0) */
+bool startMovementAt(AniObject *ani, int x, int y, int movementId, int queueId);
+/** AniObject_hide (473360), AniObject_setDraw2 (473380), AniObject_setFlags40 (4733B0) */
+void hide(AniObject *ani);
+void setReflection(AniObject *ani, bool state);
+void setFlags40(AniObject *ani, bool state);
+/** AniObject_disableStaticsPhases (473040) */
+void disableStaticsPhases(AniObject *ani);
+/** AniObject_gotoMovementEnd (474920) */
+void gotoMovementEnd(AniObject *ani);
+/** AniObject_trySetMessageQueue (4749C0) */
+bool trySetMessageQueue(AniObject *ani, int messageNum, int queueId);
+/** AniObject_queueMessageQueue (474020) */
+void queueMessageQueue(AniObject *ani, MessageQueue *queue);
+
+/** AniObject_moveToStatic (473AD0): the queue of the walk, none when the object stands there */
+MessageQueue *moveToStatic(AniObject *ani, int staticsId);
+/** AniObject_moveToStaticOrIdle (473BB0) */
+MessageQueue *moveToStaticOrIdle(AniObject *ani, int staticsId);
+/** AniObject_moveToStaticWait (473E20) */
+void moveToStaticWait(AniObject *ani, int staticsId);
+/** AniObject_setStatic (473C40): the object is at the statics at once */
+void setStatic(AniObject *ani, int staticsId);
+/** sub_473EB0: the queue that brings the object to the start of the movement and plays it */
+MessageQueue *startMovementQueue(AniObject *ani, int movementId);
+
+/** AniObject_update (4740B0): a step of the object */
+void update(AniObject *ani);
+
+}
+
+}
+
+}
+
+#endif

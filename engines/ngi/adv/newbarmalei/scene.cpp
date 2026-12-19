@@ -26,6 +26,7 @@
 #include "ngi/ngi32vrt.h"
 #include "ngi/utils.h"
 #include "ngi/adv/newbarmalei/module.h"
+#include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
 
@@ -402,6 +403,14 @@ void Scene::clampView() {
 		dy = size.y - view.bottom - 1;
 
 	view.translate(dx, dy);
+}
+
+// Scene_update (46B7E0)
+bool Scene::update(int counterdiff) {
+	for (uint i = 0; i < _renderableAnis.size(); i++)
+		Ani::update(_renderableAnis[i]);
+
+	return true;
 }
 
 // Scene_updateScrolling (469720)

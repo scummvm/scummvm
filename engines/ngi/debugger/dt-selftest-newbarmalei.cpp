@@ -38,6 +38,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/adv/newbarmalei/module.h"
+#include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
 
@@ -738,6 +739,304 @@ void selfTestNbStages() {
 	debug("DT nbstages failed %u", failed);
 }
 
+// ---- the queues: dttest=nbqueues, the commands run and the parents go on ----
+
+Common::Array<int> *queueTrace = nullptr;
+
+void recordMessage(Newbarmalei::Game &game, Message *message) {
+	if (queueTrace)
+		queueTrace->push_back(message->_cmd);
+}
+
+Common::String traceText(const Common::Array<int> &trace) {
+	Common::String text;
+
+	for (uint i = 0; i < trace.size(); i++) {
+		if (i)
+			text += ",";
+
+		text += Common::String::format("%d", trace[i]);
+	}
+
+	return text.empty() ? Common::String("-") : text;
+}
+
+// a queue of messages: the kinds with their wait flag
+MessageQueue *makeQueue(int dataId, const int *kinds, const int *waits, uint count) {
+	MessageQueue *queue = new MessageQueue(dataId);
+
+	for (uint i = 0; i < count; i++) {
+		Command *command = new Command(0, 17, kinds[i], 0, 0, 0, waits[i], 0, 0, 0);
+
+		queue->addCommandToEnd(command);
+	}
+
+	g_ngi->_globalMessageQueueList->addMessageQueue(queue);
+
+	return queue;
+}
+
+void reportQueue(const char *scenario, const char *step, const Common::Array<int> &trace, int id, const char *name) {
+	MessageQueue *queue = g_ngi->_globalMessageQueueList->getMessageQueueById(id);
+
+	if (queue)
+		debug("DT nbqueues %s %s %s trace=%s counter=%d finished=%d parent=%d commands=%u", scenario, step, name, traceText(trace).c_str(), queue->_counter,
+			queue->_isFinished, queue->_parId, queue->getCount());
+	else
+		debug("DT nbqueues %s %s %s trace=%s gone", scenario, step, name, traceText(trace).c_str());
+}
+
+void selfTestNbQueues() {
+	Newbarmalei::Game *game = Newbarmalei::activeGame();
+
+	if (!game) {
+		debug("DT nbqueues FAILED: no game");
+
+		return;
+	}
+
+	Common::Array<int> trace;
+	GlobalMessageQueueList *list = g_ngi->_globalMessageQueueList.get();
+	Newbarmalei::MessageHandler saved = game->_handler;
+
+	queueTrace = &trace;
+	game->_handler = recordMessage;
+
+	{
+		// the commands do not wait: all of them run, then the queue is finished
+		const int kinds[] = { 11, 12, 13 };
+		const int waits[] = { 0, 0, 0 };
+		MessageQueue *queue = makeQueue(1001, kinds, waits, 3);
+		const int id = queue->_listId;
+
+		queue->next();
+		reportQueue("S1", "run", trace, id, "A");
+		list->deleteQueueById(id);
+	}
+
+	trace.clear();
+
+	{
+		// the commands wait for update
+		const int kinds[] = { 21, 22, 23 };
+		const int waits[] = { 1, 1, 0 };
+		MessageQueue *queue = makeQueue(1002, kinds, waits, 3);
+		const int id = queue->_listId;
+
+		queue->next();
+		reportQueue("S2", "step0", trace, id, "A");
+		queue->update();
+		reportQueue("S2", "step1", trace, id, "A");
+		queue->update();
+		reportQueue("S2", "step2", trace, id, "A");
+		list->deleteQueueById(id);
+	}
+
+	for (int flag = 0; flag < 2; flag++) {
+		// a parent queue goes on when the child is finished (flag 0) or has no waiting children (flag 1)
+		trace.clear();
+
+		const int parentKinds[] = { 31 + 20 * flag, 32 + 20 * flag };
+		const int parentWaits[] = { 1, 0 };
+		const int childKinds[] = { 41 + 20 * flag };
+		const int childWaits[] = { 0 };
+		MessageQueue *parent = makeQueue(1003, parentKinds, parentWaits, 2);
+		const int parentId = parent->_listId;
+		MessageQueue *child = makeQueue(1004, childKinds, childWaits, 1);
+		const int childId = child->_listId;
+		const char *scenario = flag ? "S4" : "S3";
+
+		child->_parId = parentId;
+		child->_flag1 = flag;
+		parent->next();
+		reportQueue(scenario, "parent", trace, parentId, "P");
+		child->next();
+		reportQueue(scenario, "child", trace, parentId, "P");
+		reportQueue(scenario, "child", trace, childId, "C");
+
+		if (flag) {
+			parent->update();
+			reportQueue(scenario, "parent2", trace, parentId, "P");
+		}
+
+		list->deleteQueueById(childId);
+		list->deleteQueueById(parentId);
+	}
+
+	{
+		// the list that deletes the parents
+		trace.clear();
+
+		const int parentKinds[] = { 71 };
+		const int parentWaits[] = { 1 };
+		const int childKinds[] = { 81 };
+		const int childWaits[] = { 0 };
+		MessageQueue *parent = makeQueue(1005, parentKinds, parentWaits, 1);
+		const int parentId = parent->_listId;
+		MessageQueue *child = makeQueue(1006, childKinds, childWaits, 1);
+		const int childId = child->_listId;
+
+		child->_parId = parentId;
+		list->_deleteParent = true;
+		parent->next();
+		child->next();
+		reportQueue("S5", "child", trace, parentId, "P");
+		reportQueue("S5", "child", trace, childId, "C");
+		list->_deleteParent = false;
+		list->deleteQueueById(childId);
+	}
+
+	queueTrace = nullptr;
+	game->_handler = saved;
+	debug("DT nbqueues done");
+}
+
+// ---- the motion: dttest=nbmotion, every movement of every animation runs end to end ----
+
+Common::Array<int> *motionKinds = nullptr;
+
+void recordKind(Newbarmalei::Game &game, Message *message) {
+	if (motionKinds)
+		motionKinds->push_back(message->_cmd);
+}
+
+void selfTestNbMotion() {
+	Newbarmalei::Game *game = Newbarmalei::activeGame();
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	if (!game || !loader || !loader->_gameProject) {
+		debug("DT nbmotion FAILED: no game");
+
+		return;
+	}
+
+	Common::Array<int> kinds;
+	Newbarmalei::MessageHandler saved = game->_handler;
+	uint total = 0;
+	uint failed = 0;
+
+	motionKinds = &kinds;
+	game->_handler = recordKind;
+
+	// a queue that starts a movement and waits for its end: the next message comes when it stops
+	if (game->_scene) {
+		for (uint a = 0; a < game->_scene->_aniObjects.size(); a++) {
+			AniObject *ani = static_cast<AniObject *>(game->_scene->_aniObjects[a]);
+			Movement *movement = nullptr;
+
+			for (uint m = 0; m < ani->_movements.size() && !movement; m++) {
+				if (ani->_movements[m]->_prevStatic && ani->_movements[m]->_nextStatic)
+					movement = ani->_movements[m];
+			}
+
+			if (!movement)
+				continue;
+
+			Newbarmalei::Ani::reset(ani);
+			ani->setCurStatics(movement->_prevStatic);
+			kinds.clear();
+
+			MessageQueue *queue = new MessageQueue(1010);
+			Command *start = new Command(ani->_id, 1, movement->_id, 0, 0, 0, 1, 0, 0, 0);
+			Command *after = new Command(0, 17, 99, 0, 0, 0, 0, 0, 0, 0);
+
+			start->_param = ani->_copyId;
+			queue->addCommandToEnd(start);
+			queue->addCommandToEnd(after);
+			g_ngi->_globalMessageQueueList->addMessageQueue(queue);
+
+			const int queueId = queue->_listId;
+
+			queue->next();
+
+			const bool waits = kinds.size() == 1 && kinds[0] == 1011 && g_ngi->_globalMessageQueueList->getMessageQueueById(queueId);
+
+			for (uint turns = 0; (ani->_flags & 1) && turns < 5000; turns++)
+				Newbarmalei::Ani::update(ani);
+
+			debug("DT nbmotion queue scene %d ani %d movement %d waits %d messages %s", game->_scene->_sceneId, ani->_id, movement->_id, waits, traceText(kinds).c_str());
+
+			if (!waits || kinds.size() != 3 || kinds[1] != 1012 || kinds[2] != 99)
+				failed++;
+
+			Newbarmalei::Ani::reset(ani);
+			break;
+		}
+	}
+
+	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		const int id = it->_sceneId;
+
+		if (!loader->loadScene(id))
+			continue;
+
+		SceneTag *tag = nullptr;
+		loader->getSceneTagBySceneId(id, &tag);
+		Scene *scene = tag->_scene;
+		uint sceneRuns = 0;
+		uint sceneFailed = 0;
+		uint frames = 0;
+
+		for (uint a = 0; a < scene->_aniObjects.size(); a++) {
+			AniObject *ani = static_cast<AniObject *>(scene->_aniObjects[a]);
+
+			for (uint m = 0; m < ani->_movements.size(); m++) {
+				Movement *movement = ani->_movements[m];
+
+				if (!movement->_prevStatic || !movement->_nextStatic)
+					continue;
+
+				Newbarmalei::Ani::reset(ani);
+				ani->setCurStatics(movement->_prevStatic);
+				ani->setPos(300, 300);
+				ani->_flags |= 4;
+				kinds.clear();
+				sceneRuns++;
+
+				if (!Newbarmalei::Ani::startAnim(ani, movement->_id, 0)) {
+					sceneFailed++;
+					debug("DT nbmotion scene %d ani %d movement %d FAILED: does not start", id, ani->_id, movement->_id);
+
+					continue;
+				}
+
+				uint turns = 0;
+
+				while ((ani->_flags & 1) && turns < 5000) {
+					Newbarmalei::Ani::update(ani);
+					turns++;
+				}
+
+				frames += turns;
+
+				const bool stopped = !(ani->_flags & 1);
+				const bool ends = ani->currStatics() == movement->_nextStatic;
+				const bool messages = kinds.size() >= 2 && kinds.front() == 1011 && kinds.back() == 1012;
+
+				if (!stopped || !ends || !messages || ani->currMovement()) {
+					sceneFailed++;
+					debug("DT nbmotion scene %d ani %d movement %d FAILED: stopped %d statics %d messages %d turns %u", id, ani->_id, movement->_id,
+						stopped, ends, messages, turns);
+				}
+
+				Newbarmalei::Ani::reset(ani);
+			}
+		}
+
+		debug("DT nbmotion scene %d runs %u failed %u turns %u", id, sceneRuns, sceneFailed, frames);
+
+		total += sceneRuns;
+		failed += sceneFailed;
+		delete tag->_scene;
+		tag->_scene = nullptr;
+		tag->_initialized = false;
+	}
+
+	motionKinds = nullptr;
+	game->_handler = saved;
+	debug("DT nbmotion total %u failed %u", total, failed);
+}
+
 } // End of anonymous namespace
 
 void selfTestNewbarmalei(const Common::String &tool) {
@@ -745,6 +1044,10 @@ void selfTestNewbarmalei(const Common::String &tool) {
 		selfTestNbNgi32();
 	else if (tool == "nbstages")
 		selfTestNbStages();
+	else if (tool == "nbqueues")
+		selfTestNbQueues();
+	else if (tool == "nbmotion")
+		selfTestNbMotion();
 	else if (tool.hasPrefix("nbscenes")) {
 		selfTestNbScenes(tool.size() > 9 ? Common::String(tool.c_str() + 9) : Common::String());
 	} else if (tool == "nbload")

@@ -50,6 +50,7 @@ public:
 	void updateCursorCommon() override {}
 	void closeModalObject() override {}
 	void messageQueueCallback1(MessageQueue *queue, int par) override {}
+	void executeQueueCommand(MessageQueue *queue, Command *cmd) override;
 	bool updateScreen(uint32 elapsed) override;
 	bool updateDue(uint32 elapsed) override { return true; }
 	uint32 frameMs() override { return 1; }

@@ -63,6 +63,8 @@ public:
 	/** Scene_render (46B800): the scrolling, the pictures and the animations by priority */
 	void render(bool clear = true) override;
 	void draw() override;
+	/** Scene_update (46B7E0): a step of every animation */
+	bool update(int counterdiff) override;
 	/** Scene_load (46B9C0 reads the palette): the shadow frames of the .shd file */
 	void loadShadows() override;
 

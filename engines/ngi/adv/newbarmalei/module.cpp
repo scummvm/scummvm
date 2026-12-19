@@ -73,6 +73,12 @@ void Module::freeGameLoader() {
 	_vm->_gameLoader.reset();
 }
 
+// MessageQueue_next (46DAE0): the command goes to ExCommand_handle
+void Module::executeQueueCommand(MessageQueue *queue, Command *cmd) {
+	if (_state)
+		_state->handleCommand(cmd, queue);
+}
+
 bool Module::updateEvents() {
 	if (_state)
 		_state->pumpEvents();
