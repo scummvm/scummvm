@@ -148,6 +148,19 @@ void testClicks(Game &game, Check &check) {
 	send(game, 0, 1001, 450, 100, 0);
 	check.expect(game._hero->_messageQueueId == 0, "no walk without input", game._hero->_messageQueueId);
 	send(game, 0, 2100, 0, 0, 1);
+
+	// the click on the niche of the level 2 walks to its point and leaves by the exit 2
+	enter(game, 0, 0);
+	calmHero(game, 910, 1164, 77);
+	game._scene->_x = 0;
+	g_ngi->_sceneRect.left = 0;
+	g_ngi->_sceneRect.top = 0;
+	game._exitCode = -1;
+	send(game, 0, 2100, 0, 0, 1);
+	send(game, 0, 1001, 930, 1164, 0);
+	check.expect(game._hero->_messageQueueId != 0, "a click on the niche starts the queue", game._hero->_messageQueueId);
+	runTicks(game, 300, "b2k2805");
+	check.expect(game._exitCode == 2 && game._scene && game._scene->_sceneId == 2887, "a click on the niche leaves by the exit 2", game._exitCode);
 }
 
 } // namespace

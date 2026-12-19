@@ -248,11 +248,12 @@ void handleTick(Game &game) {
 		scene->_y = shift;
 }
 
-// Scene2805_handleMessage (457CC0): the click on the point of the wall that has no object
+// Scene2805_handleMessage (457CC0): the click on the niche, the hero walks to its level point
 void clickWall(Game &game) {
-	// wall_pointLow and wall_pointHigh are never set
-	const int x = 0;
-	const int y = 0;
+	// wall_pointLow, wall_pointHigh (Scene2805_initIds 457A00)
+	const bool low = s_state._level < 4;
+	const int x = low ? 915 : 295;
+	const int y = low ? 1164 : 249;
 	MessageQueue *queue = buildClimbQueue(game, x, y);
 	const int direction = climbDirection(game, x, y);
 
