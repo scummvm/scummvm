@@ -61,7 +61,7 @@ struct InventoryPoolItem {
 	int16 pictureObjectHover;
 	int16 pictureObjectSelected;
 	int16 field_A;
-	int field_C;
+	int state;
 	int obj;
 	int flags;
 	/** popovich +24: the fourth picture, drawn at the cursor while hovered (0 without one) */
@@ -151,7 +151,7 @@ class Inventory2 : public InventoryData {
 
 	int getInventoryItemIndexById(int itemId);
 	int getInventoryPoolItemIdAtIndex(int itemId);
-	int getInventoryPoolItemFieldCById(int itemId);
+	int getInventoryPoolItemStateById(int itemId);
 	int getCountItemsWithId(int itemId);
 	int getItemFlags(int itemId);
 

@@ -222,8 +222,8 @@ void Inventory_loadXml(GameVar *node, Inventory2 *inventory) {
 		item.pictureObjectHover = static_cast<int16>(varInt(child, "wImgInPlaceHot"));
 		item.pictureObjectSelected = static_cast<int16>(varInt(child, "wImgInPlaceSelected"));
 		item.pictureObjectExtra = static_cast<int16>(varInt(child, "wImgDescription"));
-		item.field_A = static_cast<int16>(varInt(child, "wMax"));
-		item.field_C = varInt(child, "nState");
+		item.max = static_cast<int16>(varInt(child, "wMax"));
+		item.state = varInt(child, "nState");
 		item.flags = varInt(child, "dwFlags");
 
 		for (GameVar *recipeNode = child->_subVars; recipeNode; recipeNode = recipeNode->_nextVarObj) {

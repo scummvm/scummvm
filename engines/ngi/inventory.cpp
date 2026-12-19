@@ -56,7 +56,7 @@ bool InventoryData::load(MfcArchive &file) {
 		t.pictureObjectHover = file.readUint16LE();
 		t.pictureObjectSelected = file.readUint16LE();
 		t.flags = file.readUint32LE();
-		t.field_C = 0;
+		t.state = 0;
 		t.field_A = -536;
 	}
 
@@ -134,7 +134,7 @@ void Inventory2::addItem(int itemId, int count) {
 }
 
 void Inventory2::addItem2(AniObject *obj) {
-	if (getInventoryPoolItemIndexById(obj->_id) >= 0 && getInventoryPoolItemFieldCById(obj->_id) != 2) {
+	if (getInventoryPoolItemIndexById(obj->_id) >= 0 && getInventoryPoolItemStateById(obj->_id) != 2) {
 		addItem(obj->_id, 1);
 		obj->hide();
 	}
@@ -160,7 +160,7 @@ void Inventory2::removeItem(int itemId, int count) {
 				}
 
 				if (getCountItemsWithId(itemId) < 0)
-					getInventoryPoolItemFieldCById(itemId);
+					getInventoryPoolItemStateById(itemId);
 
 				break;
 			}
@@ -218,10 +218,10 @@ int Inventory2::getInventoryPoolItemIdAtIndex(int itemId) {
 	return _itemsPool[itemId].id;
 }
 
-int Inventory2::getInventoryPoolItemFieldCById(int itemId) {
+int Inventory2::getInventoryPoolItemStateById(int itemId) {
 	for (uint i = 0; i < _itemsPool.size(); i++) {
 		if (_itemsPool[i].id == itemId)
-			return _itemsPool[i].field_C;
+			return _itemsPool[i].state;
 	}
 
 	return 0;
@@ -572,7 +572,7 @@ void Inventory2::removeAllItems() {
 	unselectItem(0);
 
 	for (uint i = 0; i < _inventoryItems.size(); i++)
-		getInventoryPoolItemFieldCById(_inventoryItems[i].itemId);
+		getInventoryPoolItemStateById(_inventoryItems[i].itemId);
 
 	_inventoryItems.clear();
 }
