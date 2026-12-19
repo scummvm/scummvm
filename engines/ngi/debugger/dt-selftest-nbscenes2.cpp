@@ -30,6 +30,7 @@
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
 #include "ngi/adv/newbarmalei/scene0842.h"
+#include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {
 namespace DT {
@@ -228,6 +229,46 @@ void testShipData(Game &game) {
 	debug("DT nb470 data checks %u failed %u", checks._checks, checks._failed);
 }
 
+// The stage runs 1200 ticks with the mouse on the four sides of the view in turn
+void playStage(Game &game, int stage, const char *name) {
+	const Common::Point places[4] = {Common::Point(700, 300), Common::Point(100, 300), Common::Point(400, 80), Common::Point(400, 430)};
+	uint failed = 0;
+	int overs = 0;
+
+	game.changeStage(stage);
+
+	for (int frame = 0; frame < 1200; frame++) {
+		game._mouse = places[(frame / 150) % 4];
+		game.tick();
+
+		if (!game._scene || !game._hero) {
+			failed++;
+
+			break;
+		}
+
+		if (game._stage != stage) {
+			debug("DT %s play frame %d the stage ended: stage %d exit side %d", name, frame + 1, game._stage, game._progressState._exitSide);
+
+			break;
+		}
+
+		if (Sea::state()._levelOver)
+			overs++;
+
+		if (frame % 100 == 99 || (stage == 4 && frame > 700 && frame < 800 && frame % 4 == 0)) {
+			const Common::Rect &view = g_ngi->_sceneRect;
+			const int movement = game._hero->currMovement() ? game._hero->currMovement()->_id : 0;
+
+			debug("DT %s play frame %d stage %d scene %d hero %d,%d movement %d view %d,%d over %d drift %d", name, frame + 1, game._stage,
+				game._scene->_sceneId, game._hero->pivotX(), game._hero->pivotY(), movement, view.left, view.top, Sea::state()._levelOver,
+				Sea::state()._drift);
+		}
+	}
+
+	debug("DT %s play stage %d ticks done failed %u over %d", name, stage, failed, overs);
+}
+
 void selfTestNb842() {
 	Game *game = activeGame();
 
@@ -240,6 +281,46 @@ void selfTestNb842() {
 	testSeaData(*game);
 	testSeaScroll(*game);
 	debug("DT nb842 done");
+}
+
+void selfTestNb842Play(int stage) {
+	Game *game = activeGame();
+
+	if (!game) {
+		debug("DT nb842play FAILED: no game");
+
+		return;
+	}
+
+	playStage(*game, stage, "nb842");
+}
+
+// The swim goes on after the status bar has no clock left (the handler reads the clocks of the bar)
+void selfTestNb842Clocks() {
+	Game *game = activeGame();
+
+	if (!game) {
+		debug("DT nb842clocks FAILED: no game");
+
+		return;
+	}
+
+	game->changeStage(15);
+
+	for (int frame = 0; frame < 100; frame++)
+		game->tick();
+
+	StatusBar *bar = game->_statusBar.get();
+
+	for (int i = 0; i < 40 && bar && bar->_icons[0]; i++)
+		bar->stepIcon(100, 0);
+
+	debug("DT nb842clocks clocks left %d", bar && bar->_icons[0] ? 1 : 0);
+
+	for (int frame = 0; frame < 600; frame++)
+		game->tick();
+
+	debug("DT nb842clocks done stage %d scene %d", game->_stage, game->_scene ? game->_scene->_sceneId : 0);
 }
 
 void selfTestNb470() {
@@ -260,6 +341,14 @@ void selfTestNb470() {
 bool selfTestNbScenes2(const Common::String &tool) {
 	if (tool == "nb842")
 		selfTestNb842();
+	else if (tool == "nb842play15")
+		selfTestNb842Play(15);
+	else if (tool == "nb842clocks")
+		selfTestNb842Clocks();
+	else if (tool == "nb842play4")
+		selfTestNb842Play(4);
+	else if (tool == "nb470play")
+		selfTestNb842Play(17);
 	else if (tool == "nb470")
 		selfTestNb470();
 	else
