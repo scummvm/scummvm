@@ -74,6 +74,7 @@ MODULE_OBJS = \
 	adv/barmalei/motion.o \
 	adv/barmalei/movie.o \
 	adv/barmalei/parrot.o \
+	adv/barmalei/queue.o \
 	adv/barmalei/scene.o \
 	adv/barmalei/scroll.o \
 	adv/barmalei/sound.o \
@@ -302,7 +303,6 @@ MODULE_OBJS = \
 	adv/newbarmalei/menu.o \
 	adv/newbarmalei/module.o \
 	adv/newbarmalei/newbarmalei.o \
-	adv/newbarmalei/queue.o \
 	adv/newbarmalei/quiz.o \
 	adv/newbarmalei/scene0009.o \
 	adv/newbarmalei/scene0083.o \

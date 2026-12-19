@@ -22,6 +22,8 @@
 #ifndef NGI_BARMALEI_CORE_H
 #define NGI_BARMALEI_CORE_H
 
+#include "common/array.h"
+#include "common/list.h"
 #include "common/ptr.h"
 #include "common/rect.h"
 
@@ -49,6 +51,29 @@ enum {
 /** palette_fadeIn (479C30): the colours without the darkest component; one step (level 255 to 0) */
 void fadeInLower(const byte *bgr0, byte *lower);
 void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level);
+
+/** TimedCommand (47D5D0): a message that is sent after a number of ticks of another message */
+struct TimedCommand {
+	/** The kind of message that counts the ticks (+32) and the number of ticks (+36) */
+	int _trigger = 0;
+	int _limit = 0;
+	/** +44: sent once; +40: the counter at the start; +48: counting; +56: the counter */
+	bool _once = false;
+	int _start = 0;
+	bool _running = false;
+	int _counter = 0;
+	/** +52: the message that is sent, kept by the command */
+	Message *_message = nullptr;
+
+	/** TimedCommand_start (47D6C0), TimedCommand_stop (47D720) */
+	void start();
+	void stop();
+	/** sub_47D6A0: the command runs; a counter other than -1 is set */
+	void startAt(int counter);
+};
+
+/** staticANIObjectCallback (47C370): the frame goes back instead of forward */
+void staticAniCallback(int *frame);
 
 class Scene;
 
@@ -101,6 +126,31 @@ public:
 	void fadePalette(int mode, int steps, int delta, bool tick);
 	/** palette_fadeIn (479C30): the palette grows to the one of the scene */
 	void fadeInPalette(const byte *bgr0, int mode);
+
+	/** ExCommand_handle (47C840): the command of a queue; false for a kind that is not known */
+	bool handleCommand(Command *cmd, MessageQueue *queue);
+	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
+	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
+
+	/** TimedCommand_ctor (47D5D0): the command is kept in the list the game handler counts */
+	TimedCommand *addTimedCommand(Message *message, int limit, int trigger, bool once, int start);
+	/** TimedCommand_tick (47D6D0) */
+	void tickTimed(TimedCommand *command);
+	Common::Array<TimedCommand *> _timedCommands;
+	/** The handler of the game itself (globalMessageHandler 47D240) */
+	static void globalHandler(Core &game, Message *message);
+	/** dword_4E9FC0: the hint line shows the text of the message */
+	bool _hintsOn = false;
+	/** g_hintText: the text that waits for the hint line */
+	Common::String _hintLine;
+	/** dword_4E9FCC: the ticks before the next text */
+	int _hintCountdown = 0;
+	ProjectTexts _texts;
+
+	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
+	void clearTempList();
+	/** g_tempAniList (4E8938) */
+	Common::List<AniObject *> _tempAnis;
 
 	/** Game_tick (461460): a step of the game, the fades call it */
 	virtual void tick() = 0;

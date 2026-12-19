@@ -65,26 +65,6 @@ struct StageHandler {
 	StageCode _init = nullptr;
 };
 
-/** TimedCommand (47D5D0): a message that is sent after a number of ticks of another message */
-struct TimedCommand {
-	/** The kind of message that counts the ticks (+32) and the number of ticks (+36) */
-	int _trigger = 0;
-	int _limit = 0;
-	/** +44: sent once; +40: the counter at the start; +48: counting; +56: the counter */
-	bool _once = false;
-	int _start = 0;
-	bool _running = false;
-	int _counter = 0;
-	/** +52: the message that is sent, kept by the command */
-	Message *_message = nullptr;
-
-	/** TimedCommand_start (47D6C0), TimedCommand_stop (47D720) */
-	void start();
-	void stop();
-	/** sub_47D6A0: the command runs; a counter other than -1 is set */
-	void startAt(int counter);
-};
-
 /** RandomPicker (44AF20): the numbers 0 to count - 1 in random order, each once, then again */
 class RandomPicker {
 public:
@@ -155,9 +135,6 @@ bool hasDuplicateAt(const int *array, int index, int count);
 /** rand() of the exe: 0 to 32767 */
 int randomNumber();
 
-/** staticANIObjectCallback (47C370): the frame goes back instead of forward */
-void staticAniCallback(int *frame);
-
 /** The state of the game that the files of the folder keep */
 class Game : public Core {
 public:
@@ -178,7 +155,6 @@ public:
 	/** Game_loadFadeTables (461A30): the first member of a library of tables */
 	bool loadFadeTables(const Common::String &library, bool apply = false);
 
-	ProjectTexts _texts;
 	/** difficulty (4E1404): 1 to 3, the first line of game.lvl */
 	int _difficulty = 1;
 	/** dword_4E1400: -1 or more, the second line of game.lvl */
@@ -204,11 +180,8 @@ public:
 	/** dword_4E92E8: the open menu, none without; g_menuKind (4E7DE0): the panel of the scene 106 */
 	Common::ScopedPtr<InterfaceMenu> _menu;
 	int _menuKind = 0;
-	/** g_hintText: the text that waits for the hint line, g_hintLines: the two lines that show */
-	Common::String _hintLine;
+	/** g_hintLines: the two lines that show, g_hintShown: a rest of the text waits */
 	Common::String _hintLines[2];
-	/** dword_4E9FCC: the ticks before the next text, g_hintShown: a rest of the text waits */
-	int _hintCountdown = 0;
 	bool _hintShown = false;
 	/** g_frameCount, g_redrawCount */
 	uint32 _frameCount = 0;
@@ -256,10 +229,6 @@ public:
 	/** Stage_unloadScene (45C130): what the scene holds is freed */
 	void unloadScene();
 
-	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
-	void clearTempList();
-	/** g_tempAniList (4E8938) */
-	Common::List<AniObject *> _tempAnis;
 	/** Scene_removeAniById (45BEF0): the animation of the current scene goes out of it and is reset */
 	void removeAniById(int id);
 	/** Scene0568_resetScene (45BF60): the animations of the scene 568 that the stage added go */
@@ -291,17 +260,8 @@ public:
 	void tick() override;
 	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */
 	void post(Message *message, bool owned = true) override;
-	/** TimedCommand_ctor (47D5D0): the command is kept in the list the game handler counts */
-	TimedCommand *addTimedCommand(Message *message, int limit, int trigger, bool once, int start);
-	Common::Array<TimedCommand *> _timedCommands;
-	/** dword_4E9FC0: the hint line shows the text of the message */
-	bool _hintsOn = false;
 	/** dword_4E9280: the hint line may be switched on (F3) */
 	bool _hintLineAllowed = false;
-	/** ExCommand_handle (47C840): the command of a queue; false for a kind that is not known */
-	bool handleCommand(Command *cmd, MessageQueue *queue);
-	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
-	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
 	/** dword_4E832C, dword_4E8328: the messages that play now and then in a scene, and their count */
 	const uint16 *_ambientList = nullptr;
 	int _ambientCount = 0;
@@ -348,8 +308,6 @@ public:
 	void openMenu(int track);
 	void closeMenu();
 	void dropMenu();
-	/** TimedCommand_tick (47D6D0) */
-	void tickTimed(TimedCommand *command);
 	/** A message of the mouse or of a key for the handler */
 	void sendWindowInput(int kind, int x, int y, int z = 0);
 	/** g_music2: the second music of a stage */

@@ -923,18 +923,6 @@ void Game::enterStep() {
 		_status = nullptr;
 }
 
-// Scene_clearTempList (45BA80)
-void Game::clearTempList() {
-	while (!_tempAnis.empty()) {
-		AniObject *ani = _tempAnis.front();
-
-		_scene->removeAni(ani);
-		Ani::queueMessageQueue(ani, nullptr);
-		delete ani;
-		_tempAnis.pop_front();
-	}
-}
-
 // Scene_removeAniById (45BEF0)
 void Game::removeAniById(int id) {
 	AniObject *ani = _scene ? _scene->aniById(id, 0) : nullptr;

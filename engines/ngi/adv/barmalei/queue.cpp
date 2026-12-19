@@ -23,18 +23,18 @@
 #include "ngi/messages.h"
 #include "ngi/statics.h"
 #include "ngi/adv/barmalei/motion.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 // the moves of the queue of the sound animation
 static const int kSoundQueueId = 0xF115;
 
 // ExCommand_handle (47C840)
-bool Game::handleCommand(Command *cmd, MessageQueue *queue) {
+bool Core::handleCommand(Command *cmd, MessageQueue *queue) {
 	const int id = cmd->_parentId & 0xFFFF;
 	AniObject *ani = _scene ? _scene->aniById(id, cmd->_param) : nullptr;
 	const int step = g_ngi->_scrollSpeed;
@@ -145,7 +145,7 @@ bool Game::handleCommand(Command *cmd, MessageQueue *queue) {
 		MessageQueue *source = _scene ? _scene->queueById(cmd->_messageNum) : nullptr;
 
 		if (!source) {
-			warning("Newbarmalei::Game::handleCommand: the queue %d is not in the scene", cmd->_messageNum);
+			warning("Barmalei::Core::handleCommand: the queue %d is not in the scene", cmd->_messageNum);
 			break;
 		}
 
@@ -201,7 +201,7 @@ bool Game::handleCommand(Command *cmd, MessageQueue *queue) {
 }
 
 // the part of ExCommand_handle (47C840) that plays an animation as long as a sound
-void Game::startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani) {
+void Core::startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani) {
 	const int id = cmd->_parentId & 0xFFFF;
 	int count = 1;
 	const int duration = soundDurationMs(cmd->_z);
