@@ -180,7 +180,7 @@ public:
 	/** SetCursorPos: the mouse pointer goes to a place of the screen */
 	void setCursorPos(int x, int y);
 	/**
-	 * App_initInstance (4444F0, tail 444558): the switches of the command line, separated by
+	 * App_parseCommandLine (444558): the switches of the command line, separated by
 	 * blanks
 	 */
 	void parseSwitches(const Common::String &switches);

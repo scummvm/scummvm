@@ -102,7 +102,7 @@ void updateSelfTest() {
 		selfTestNewrobinson(what);
 	if (what.hasPrefix("nb"))
 		selfTestNewbarmalei(what);
-	if (what.hasPrefix("b2k"))
+	if (what.hasPrefix("b2k") && !selfTestB2kGame(what))
 		selfTestBarmalei2000(what);
 	if (what == "dispatch")
 		Mdream::selfTestDispatch();

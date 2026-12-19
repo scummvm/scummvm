@@ -141,8 +141,9 @@ bool Game::init() {
 	g_ngi->_sceneRect.right = g_ngi->_sceneRect.left + 799;
 	g_ngi->_sceneRect.bottom = g_ngi->_sceneRect.top + 479;
 
-	// the exe has the cursors but IDC_CURSOR_EXCL and IDC_CURSOR_QST
-	_cursors.load("B2000.exe", kStageCursors);
+	// the cursors are in the exe of the game (the demo has its own), all but IDC_CURSOR_EXCL and
+	// IDC_CURSOR_QST
+	_cursors.load(Common::File::exists(Common::Path("B2000.exe")) ? "B2000.exe" : "PLDEMO.EXE", kStageCursors);
 	_texts.load();
 	_heroes.load();
 	_groups.reset(new HeroGroups(_heroes, _sound));
@@ -210,10 +211,15 @@ bool Game::begin() {
 		music->updatePanVolume();
 	}
 
+	// App_parseCommandLine (444558) after App_createGame: the cursor is the hourglass
+	_paused = false;
+	_mouseEnabled = true;
+	setWaitCursor();
+
 	return true;
 }
 
-// App_initInstance (4444F0, 444558): the switches that the original reads from the command line
+// App_parseCommandLine (444558): the switches of the command line
 void Game::parseSwitches(const Common::String &switches) {
 	Common::StringTokenizer tokens(switches, " ");
 
