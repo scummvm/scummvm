@@ -515,7 +515,7 @@ Common::Error Parallaction_br::loadGameStream(Common::SeekableReadStream *stream
 	_soundMan->execute(SC_SETMUSICFILE, "");
 	loadPart(savedPart);
 	// restoregame_ disables the fade out until mainloop_ is entered again (0x121aa)
-	_soundMan->execute(SC_SETMUSICFADEOUT, 0);
+	_soundMan->execute(SC_SETMUSICFADEOUT, (int32)0);
 
 	_location._startPosition = savedStartPosition;
 	_location._startFrame = savedStartFrame;

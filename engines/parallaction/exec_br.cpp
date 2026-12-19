@@ -259,7 +259,7 @@ DECLARE_COMMAND_OPCODE(music) {
 		break;
 	case kMusicStop:
 		_vm->_soundMan->execute(SC_STOPMUSIC);
-		_vm->_soundMan->execute(SC_SETMUSICRESTART, 0);
+		_vm->_soundMan->execute(SC_SETMUSICRESTART, (int32)0);
 		break;
 	case kMusicFadeOut:
 		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, ctxt._cmd->_musicParm);

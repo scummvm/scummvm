@@ -634,7 +634,7 @@ void Parallaction::playHearSound(ZonePtr z) {
 		_soundMan->execute(SC_PLAYMUSIC);
 	} else {
 		_soundMan->execute(SC_SETSFXCHANNEL, z->u._hearChannel);
-		_soundMan->execute(SC_SETSFXLOOPING, (int)((z->_flags & kFlagsLooping) == kFlagsLooping));
+		_soundMan->execute(SC_SETSFXLOOPING, (int32)((z->_flags & kFlagsLooping) == kFlagsLooping));
 		_soundMan->execute(SC_SETSFXVOLUME, 60);
 		_soundMan->execute(SC_PLAYSFX, z->u._filename.c_str());
 	}

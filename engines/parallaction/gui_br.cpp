@@ -245,7 +245,7 @@ public:
 
 	void enter() override {
 		// the main menu runs with the fade out disabled (main_ 0x102c9)
-		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, 0);
+		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, (int32)0);
 
 		_vm->_gfx->clearScreen();
 		int x = 0, y = 0, i = 0;
