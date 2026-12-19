@@ -114,7 +114,7 @@ inline void setTemplateQueue(Scene *scene, int queueId, int aniId, int copyId) {
 
 /** The queue that AniObject_moveToStaticOrIdle made goes when it holds nothing */
 inline void dropIdleQueue(MessageQueue *queue) {
-	if (queue->_id == 3333 && !queue->getCommandByIndex(0))
+	if (queue && queue->_id == 3333 && !queue->getCommandByIndex(0))
 		delete queue;
 }
 
