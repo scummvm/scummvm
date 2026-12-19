@@ -358,8 +358,8 @@ void CHeroShef::melee() {
 
 // CHeroKollega_ctor (4043A0)
 CHeroKollega::CHeroKollega() {
-	_field1000 = 0;
-	_field1004 = -2;
+	_ladderOffX = 0;
+	_ladderOffY = -2;
 	_field1008 = 38;
 }
 
@@ -723,8 +723,8 @@ int CHeroKollega::startAirMove(int direction) {
 // CHeroSluga_ctor (403410)
 CHeroSluga::CHeroSluga() {
 	_heroFlags |= 0x20000000;
-	_field1000 = 9;
-	_field1004 = 4;
+	_ladderOffX = 9;
+	_ladderOffY = 4;
 	_field1008 = 38;
 	_boxes[0] = CFloatRect(-42.0, -48.0, 45.0, 46.0);
 	_boxes[1] = CFloatRect(-42.0, -33.0, 45.0, 46.0);

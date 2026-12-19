@@ -1143,8 +1143,8 @@ int CHero::update(int ms) {
 					moveBodyTo(ladderPos[0], (int)(int64)(world._top - (double)dy));
 				}
 
-				_offX = _field1000;
-				_offY = _field1004;
+				_offX = _ladderOffX;
+				_offY = _ladderOffY;
 				setIdleStatics(0);
 				_collideBits |= 8;
 				odeBodySetLinearVel(_body, 0.0, 0.0, 0.0);

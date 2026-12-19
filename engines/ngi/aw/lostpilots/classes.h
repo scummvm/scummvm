@@ -1001,8 +1001,8 @@ public:
 	int _idIconDead = 0;		// +988: m_nIdIconDead
 	Texture *_iconLive = nullptr;	// +992
 	Texture *_iconDead = nullptr;	// +996
-	int _field1000 = 0;		// +1000
-	int _field1004 = 0;		// +1004
+	int _ladderOffX = 0;		// +1000
+	int _ladderOffY = 0;		// +1004
 	int _field1008 = 0;		// +1008
 	int _idEndJumpSnd = 0;		// +1012: m_nIdEndJumpSnd
 	int _idEndFastJumpSnd = 0;	// +1016: m_nIdEndFastJumpSnd
