@@ -230,7 +230,7 @@ static void paletteWindow(TwinEEngine *engine) {
 		}
 
 		ImGui::SeparatorText("Front buffer palette");
-		const Graphics::Palette &frontBufferPalette = engine->_frontVideoBuffer.getPalette();
+		const Graphics::Palette &frontBufferPalette = engine->_directPresentation ? Graphics::Palette(engine->_gamePalette, 256) : engine->_frontVideoBuffer.getPalette();
 		ImGui::PushID("frontBufferPalette");
 		ImGuiEx::Palette(frontBufferPalette);
 		ImGui::PopID();

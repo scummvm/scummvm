@@ -27,18 +27,21 @@
 
 namespace TwinE {
 
+class BodyData;
+
 class Wagon {
-private:
-	//TwinEEngine *_engine;
+	TwinEEngine *_engine;
+
+	int railAt(int x, int y, int z) const;
+	int axleHeight(const ActorStruct &actor, bool front) const;
 
 public:
-	Wagon(TwinEEngine *engine) /* : _engine(engine) */ {}
+	Wagon(TwinEEngine *engine) : _engine(engine) {}
 
-	void DoAnimWagon();
-	void DoDirWagon(ActorStruct *ptrobj);
-	int32 GetNumBrickWagon(int32 brick);
-	void AdjustEssieuWagonAvant(int32 brickw);
-	void AdjustEssieuWagonArriere(int32 brickw);
+	void updateDirection(ActorStruct &actor) const;
+	void move(ActorStruct &actor, IVec3 &position) const;
+	void updateAxles(ActorStruct &actor) const;
+	void applyBodyPose(const ActorStruct &actor, BodyData &body) const;
 };
 
 } // namespace TwinE

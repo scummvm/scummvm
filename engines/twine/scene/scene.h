@@ -52,6 +52,17 @@ enum class ScenePositionType {
  * Special actions, like change scene, climbing a ladder, ...
  */
 struct ZoneStruct {
+	struct GenericInfo {
+		int32 info0;
+		int32 info1;
+		int32 info2;
+		int32 info3;
+		int32 info4;
+		int32 info5;
+		int32 info6;
+		int32 info7;
+	};
+
 	IVec3 mins;
 	IVec3 maxs;
 	ZoneType type = ZoneType::kCube;
@@ -79,16 +90,7 @@ struct ZoneStruct {
 			 */
 			int32 used;
 		} Bonus;
-		struct {
-			int32 info0;
-			int32 info1;
-			int32 info2;
-			int32 info3;
-			int32 info4;
-			int32 info5;
-			int32 info6;
-			int32 info7;
-		} generic;
+		GenericInfo generic;
 	} infoData;
 };
 
@@ -113,6 +115,7 @@ class TwinEEngine;
  * actor 13 - ??
  */
 class Scene {
+	friend class GameState;
 private:
 	TwinEEngine *_engine;
 
@@ -120,6 +123,9 @@ private:
 
 	/** Process zone extra bonus */
 	void processZoneExtraBonus(ZoneStruct *zone);
+	void setZoneCamera(const ZoneStruct &zone);
+	void processZoneText(int32 actorIdx, const ZoneStruct &zone);
+	void processLba2Ladder(ActorStruct &hero, const ZoneStruct &zone);
 	void setActorStaticFlags(ActorStruct *act, uint32 staticFlags);
 	void setBonusParameterFlags(ActorStruct *act, uint16 bonusFlags);
 	bool loadSceneLBA1();
@@ -134,6 +140,13 @@ private:
 	ActorStruct _sceneActors[NUM_MAX_ACTORS]; // ListObjet
 	int32 _currentSceneSize = 0;
 	bool _isOutsideScene = false; // lba2
+	bool _reajustLba2Hero = true;
+	uint32 _checksum = 0;
+	struct ScenePatch {
+		uint16 size;
+		uint16 offset;
+	};
+	Common::Array<ScenePatch> _patches;
 
 	/** Timer for the next sample ambience in scene */
 	int32 _timerNextAmbiance = 0;
@@ -152,6 +165,10 @@ public:
 private:
 	IVec3 _sceneHeroPos; // CubeStartX, CubeStartY, CubeStartZ
 	IVec3 _zoneHeroPos; // NewPosX, NewPosY, NewPosZ
+	IVec2 _phantomOffset;
+	IVec3 _seaReturnPos;
+	int32 _seaReturnCube = -1;
+	void checkSeaCrossing(const ActorStruct &hero);
 
 	int32 _currentGameOverScene = 0;
 
@@ -175,11 +192,21 @@ public:
 	int32 _betaLight = 0;
 
 	uint8 _island = 0;
+	bool isOutsideScene() const { return _isOutsideScene; }
+	bool _heroOutX = false;
+	bool _heroOutZ = false;
 	uint8 _shadowLevel = 0; // lba2
 	uint8 _modeLabyrinthe = 0; // lba2
 	uint8 _cinemaMode = 0; // lba2
-	uint8 _currentCubeX = 0; // lba2
-	uint8 _currentCubeY = 0; // lba2
+	int32 _cinemaStartTime = 0;
+	int32 _cinemaDuration = 1;
+	int32 _cinemaStartHeight = 0;
+	int32 _cinemaHeight = 0;
+	void setCinemaMode(uint8 mode);
+	bool skipCinema();
+	bool playAcf(const char *movie);
+	int16 _currentCubeX = 0; // lba2
+	int16 _currentCubeY = 0; // lba2
 
 	IVec3 _sceneStart;
 
@@ -240,6 +267,8 @@ public:
 	 * @param actorIdx Process actor index
 	 */
 	void checkZoneSce(int32 actorIdx);
+	void prepareCloverRespawn();
+	void checkBuggyZoneGiver();
 };
 
 inline bool Scene::isGameRunning() const {

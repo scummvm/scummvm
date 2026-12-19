@@ -21,10 +21,12 @@
 
 #include "twine/audio/music.h"
 #include "audio/audiostream.h"
+#include "audio/decoders/wave.h"
 #include "audio/midiparser.h"
 #include "audio/midiplayer.h"
 #include "backends/audiocd/audiocd.h"
 #include "common/debug.h"
+#include "common/file.h"
 #include "common/system.h"
 #include "common/textconsole.h"
 #include "twine/resources/hqr.h"
@@ -146,14 +148,13 @@ bool Music::playMidi(int32 midiIdx) {
 bool Music::playTrackCDR(int32 track) {
 	if (_engine->isLBA2()) {
 		static const char *musicTracksLba2[] = {
-			"",
 			"TADPCM1",
 			"TADPCM2",
 			"TADPCM3",
 			"TADPCM4",
 			"TADPCM5",
 			"JADPCM01",
-			"", // Track6.wav
+			"TADPCM6",
 			"JADPCM02",
 			"JADPCM03",
 			"JADPCM04",
@@ -173,12 +174,21 @@ bool Music::playTrackCDR(int32 track) {
 			"JADPCM18",
 			"LOGADPCM"};
 
+		if (track < 0 || track >= ARRAYSIZE(musicTracksLba2)) {
+			return false;
+		}
 		const char *basename = musicTracksLba2[track];
-		Audio::SeekableAudioStream *stream = Audio::SeekableAudioStream::openStreamFile(basename);
+		Common::File *file = new Common::File();
+		Audio::SeekableAudioStream *stream;
+		if (file->open(Common::Path(Common::String::format("%s.wav", basename)))) {
+			stream = Audio::makeWAVStream(file, DisposeAfterUse::YES);
+		} else {
+			delete file;
+			stream = Audio::SeekableAudioStream::openStreamFile(basename);
+		}
 		if (stream != nullptr) {
-			const int volume = _engine->_system->getMixer()->getVolumeForSoundType(Audio::Mixer::kMusicSoundType);
 			_engine->_system->getMixer()->playStream(Audio::Mixer::kMusicSoundType, &_midiHandle,
-													 Audio::makeLoopingAudioStream(stream, 1), volume);
+													stream);
 			debug(3, "Play audio track %s for track id %i", basename, track);
 			return true;
 		}
@@ -233,7 +243,35 @@ void Music::stopMusicMidi() {
 	numXmi = -1;
 }
 
-bool Music::playMusic(int32 track) {
+bool Music::playMusic(int32 track, bool immediate) {
+	if (_engine->isLBA2Demo1996() && track != -1) {
+		return playMidiFile(track);
+	}
+	if (_engine->isLBA2()) {
+		_nextMusic = -1;
+		_nextMusicTimer = _engine->timerRef + 2000;
+		const bool replace = immediate || _stopLastMusic;
+		_stopLastMusic = immediate;
+		if (track == -1) {
+			stopMusic();
+			return true;
+		}
+		if (!_engine->_cfgfile.Sound) {
+			return false;
+		}
+		if (isMidiPlaying()) {
+			if (currentMusicCD == track) {
+				return true;
+			}
+			if (!replace) {
+				_nextMusic = track;
+				return true;
+			}
+		}
+		stopMusic();
+		currentMusicCD = track;
+		return playTrackCDR(track);
+	}
 	if (track == -1) {
 		stopMusic();
 		return true;
@@ -259,6 +297,12 @@ bool Music::playMusic(int32 track) {
 	}
 	warning("Failed to play track %i", track);
 	return false;
+}
+
+void Music::checkNextMusic() {
+	if (_nextMusic != -1 && _engine->timerRef > _nextMusicTimer && !isMidiPlaying()) {
+		playMusic(_nextMusic);
+	}
 }
 
 bool Music::playMidiFile(int32 midiIdx) {
@@ -325,7 +369,7 @@ void Music::playAllMusic(int num) {
 }
 
 bool Music::isMidiPlaying() const {
-	if (_engine->isDotEmuEnhanced() || _engine->isLba1Classic()) {
+	if (_engine->isDotEmuEnhanced() || _engine->isLba1Classic() || (_engine->isLBA2() && !_engine->isLBA2Demo1996())) {
 		return _engine->_system->getMixer()->isSoundHandleActive(_midiHandle);
 	}
 

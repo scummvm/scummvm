@@ -46,6 +46,7 @@ private:
 	void loadPolygons(Common::SeekableReadStream &stream);
 	void loadLines(Common::SeekableReadStream &stream);
 	void loadSpheres(Common::SeekableReadStream &stream);
+	bool loadEarlyLBA2(Common::SeekableReadStream &stream);
 
 	Common::Array<BodyPolygon> _polygons;
 	Common::Array<BodyVertex> _vertices;
@@ -53,6 +54,9 @@ private:
 	Common::Array<BodyNormal> _normals;
 	Common::Array<BodyLine> _lines;
 	Common::Array<BodyBone> _bones;
+	Common::Array<uint32> _textures;
+	uint32 _numVertexNormals = 0;
+	bool _earlyLBA2 = false;
 
 	BoneFrame _boneStates[560];
 
@@ -68,6 +72,10 @@ public:
 
 	inline bool isAnimated() const {
 		return animated;
+	}
+
+	bool isEarlyLBA2() const {
+		return _earlyLBA2;
 	}
 
 	inline uint getNumBones() const {
@@ -117,6 +125,16 @@ public:
 	const BodyBone &getBone(int16 boneIdx) const {
 		return _bones[boneIdx];
 	}
+
+	const Common::Array<uint32> &getTextures() const {
+		return _textures;
+	}
+
+	uint32 getNumVertexNormals() const {
+		return _numVertexNormals;
+	}
+
+	void scaleForHolomap(int factor, bool rotate);
 
 	bool loadFromStream(Common::SeekableReadStream &stream, bool lba1) override;
 };

@@ -239,6 +239,7 @@ void HolomapV1::computeGlobeProj() {
 #define SURFACE_POS_OFFSET ((LBAAngles::ANGLE_360 / LBAAngles::ANGLE_11_25) + 1)
 void HolomapV1::drawHoloMap(uint8 *holomapImage, uint32 holomapImageSize) {
 	computeGlobeProj();
+	_engine->_renderer->beginHolomap(holomapImage, holomapImageSize);
 	for (int32 i = 0; i < ARRAYSIZE(_holomapSort); ++i) {
 		assert(_holomapSort[i].projectedPosIdx + 34 < _projectedSurfaceIndex);
 		const HolomapProjectedPos &pos1 = _projectedSurfacePositions[_holomapSort[i].projectedPosIdx + 0];
@@ -259,7 +260,7 @@ void HolomapV1::drawHoloMap(uint8 *holomapImage, uint32 holomapImageSize) {
 			textureCoordinates[1].y = (int16)pos2.y2;
 			textureCoordinates[2].x = (int16)pos3.x2;
 			textureCoordinates[2].y = (int16)pos3.y2;
-			_engine->_renderer->asmTexturedTriangleNoClip(vertexCoordinates, textureCoordinates, holomapImage, holomapImageSize);
+			_engine->_renderer->drawHolomapTriangle(vertexCoordinates, textureCoordinates);
 		}
 		const HolomapProjectedPos &pos4 = _projectedSurfacePositions[_holomapSort[i].projectedPosIdx + 0 + SURFACE_POS_OFFSET];
 		const HolomapProjectedPos &pos5 = _projectedSurfacePositions[_holomapSort[i].projectedPosIdx + 1 + SURFACE_POS_OFFSET];
@@ -278,9 +279,10 @@ void HolomapV1::drawHoloMap(uint8 *holomapImage, uint32 holomapImageSize) {
 			textureCoordinates[1].y = (int16)pos5.y2;
 			textureCoordinates[2].x = (int16)pos6.x2;
 			textureCoordinates[2].y = (int16)pos6.y2;
-			_engine->_renderer->asmTexturedTriangleNoClip(vertexCoordinates, textureCoordinates, holomapImage, holomapImageSize);
+			_engine->_renderer->drawHolomapTriangle(vertexCoordinates, textureCoordinates);
 		}
 	}
+	_engine->_renderer->endHolomap();
 }
 
 void HolomapV1::drawTitle(int32 x, int32 y, const char *title) {
