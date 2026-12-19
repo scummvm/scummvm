@@ -191,6 +191,18 @@ bool Game::start(int stage) {
 	if (static_cast<uint>(stage) >= 0x7C)
 		stage = 0;
 
+	// the Polish demo (43B200) plays the stages 5, 22, 23, 25 and 26 only
+	if (g_ngi->isDemo()) {
+		static const int kDemoStages[5] = { 5, 22, 23, 25, 26 };
+		bool found = false;
+
+		for (int i = 0; i < 5; i++)
+			found |= kDemoStages[i] == stage;
+
+		if (!found)
+			stage = kDemoStages[0];
+	}
+
 	_statusBar.reset(new StatusBar(*this));
 
 	// the inventory of the stage is the file "<stage>.inv" when the folder has it
@@ -611,6 +623,12 @@ void Game::advance(int stage) {
 
 		if (stage <= -1) {
 			_stage = next;
+
+			// the Polish demo (43DFA0): two items of the inventory are spent after a stage
+			if (g_ngi->isDemo()) {
+				_statusBar->_inventory->setItemState(7, 2);
+				_statusBar->_inventory->setItemState(1, 2);
+			}
 		} else {
 			_stage = stage;
 			_loadScreen = true;

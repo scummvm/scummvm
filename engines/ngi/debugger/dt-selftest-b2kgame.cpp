@@ -274,6 +274,13 @@ bool selfTestB2kGame(const Common::String &tool) {
 
 	check.expect(game->_scene != nullptr, "a scene runs");
 	check.expect(game->_status && game->_status->_sceneId == 965, "the status scene is 965");
+	// the Polish demo has five stages only
+	if (g_ngi->isDemo()) {
+		const int stage = game->_stage;
+
+		check.expect(stage == 5 || stage == 22 || stage == 23 || stage == 25 || stage == 26, "the demo stage", stage);
+	}
+
 	check.expect(game->_stage == game->_prevStage, "previous stage is the stage after the start");
 	testDisplay(*game, check);
 	testSoundStack(*game, check);
