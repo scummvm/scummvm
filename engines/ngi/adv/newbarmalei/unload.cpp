@@ -121,6 +121,15 @@ void giveBackStatics(AniObject *owner, int staticsId) {
 
 }
 
+// the global list forgets its queues: a queue may share the commands of a scene that is gone
+void Game::dropQueues() {
+	delete _startQueue;
+	_startQueue = nullptr;
+
+	// crash guard: the queues are not deleted, their commands may be freed with the scene already
+	g_ngi->_globalMessageQueueList->Common::Array<MessageQueue *>::clear();
+}
+
 // Stage_unloadScene (45C130): what the scene took from the library goes back, then the scenes go
 void Game::unloadScene() {
 	dropMenu();

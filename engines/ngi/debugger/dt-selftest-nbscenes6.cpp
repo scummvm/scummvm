@@ -76,6 +76,8 @@ void testRunQueue() {
 
 	uint queues = 0;
 
+	game->dropQueues();
+
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
 

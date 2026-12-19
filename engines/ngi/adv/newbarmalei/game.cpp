@@ -54,6 +54,12 @@ Game::Game() : _sound(this), _parrot(*this), _flock(*this), _borrow(*this) {
 Game::~Game() {
 	if (_play)
 		saveProgress();
+
+	// the scene gives back what it took from the library scene before the scenes go
+	if (_scene) {
+		dropQueues();
+		unloadScene();
+	}
 }
 
 // palette_fade (4799C0): the palette that the fades work on is the one of palette_set

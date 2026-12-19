@@ -628,12 +628,14 @@ const Ngb *Scene::findShadow(int width) const {
 	return found;
 }
 
-// Scene_dtor_ (46B410): the sounds of the scene go with it
+// Scene_dtor_ (46B410): the sounds go with the scene; the animations stay, scenes share them
 Scene::~Scene() {
 	Game *game = activeGame();
 
 	if (game)
 		game->_sound.releaseList(_sceneId);
+
+	_aniObjects.clear();
 }
 
 // Scene_init (46B880)

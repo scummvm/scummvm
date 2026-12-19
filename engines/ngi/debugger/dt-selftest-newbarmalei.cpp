@@ -397,6 +397,8 @@ void selfTestNbLoad() {
 
 	LoadTotals totals;
 
+	game->dropQueues();
+
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
 
@@ -635,6 +637,8 @@ void selfTestNbScenes(const Common::String &shotList) {
 	uint failed = 0;
 	uint32 all = 0x811C9DC5;
 
+	game->dropQueues();
+
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
 
@@ -676,6 +680,10 @@ void selfTestNbScenes(const Common::String &shotList) {
 		tag->_scene = nullptr;
 		tag->_initialized = false;
 	}
+
+	// the loop freed the scenes of the game too
+	game->_scene = nullptr;
+	game->_status = nullptr;
 
 	debug("DT nbscenes total %u failed %u hash %08x", count, failed, all);
 }
@@ -983,6 +991,8 @@ void selfTestNbMotion() {
 		}
 	}
 
+	game->dropQueues();
+
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
 
@@ -1051,6 +1061,10 @@ void selfTestNbMotion() {
 		tag->_initialized = false;
 	}
 
+	// the loop freed the scenes of the game too
+	game->_scene = nullptr;
+	game->_status = nullptr;
+
 	motionKinds = nullptr;
 	game->_handler = saved;
 	debug("DT nbmotion total %u failed %u", total, failed);
@@ -1070,6 +1084,8 @@ void selfTestNbHit() {
 
 	uint totalHits = 0;
 	uint totalWrong = 0;
+
+	game->dropQueues();
 
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
@@ -1134,6 +1150,10 @@ void selfTestNbHit() {
 		tag->_scene = nullptr;
 		tag->_initialized = false;
 	}
+
+	// the loop freed the scenes of the game too
+	game->_scene = nullptr;
+	game->_status = nullptr;
 
 	debug("DT nbhit total hits %u wrong %u", totalHits, totalWrong);
 }

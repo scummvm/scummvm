@@ -39,6 +39,7 @@
 #include "ngi/adv/newbarmalei/cursor.h"
 #include "ngi/adv/newbarmalei/flock.h"
 #include "ngi/adv/newbarmalei/parrot.h"
+#include "ngi/adv/newbarmalei/scroll.h"
 #include "ngi/adv/newbarmalei/sound.h"
 
 namespace NGI {
@@ -270,6 +271,10 @@ public:
 	/** g_scrollX, g_scrollY: added to every picture */
 	int _scrollX = 0;
 	int _scrollY = 0;
+	/** scrollStep (4E17A8): the pixels the view scrolls by in a tick, set by the scenes that scroll */
+	int _scrollStep = 4;
+	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
+	ScrollLimits _scrollLimits;
 	/** The colour of the key in the 256 entries (palette_findColor of white), 0 without one */
 	int keyColor() const;
 	/** palette_set (479990): the start palette of the fades, 256 entries of four bytes, blue first */
@@ -348,6 +353,9 @@ public:
 	void enterStep();
 	/** Stage_unloadScene (45C130): what the scene holds is freed */
 	void unloadScene();
+
+	/** The start queue goes and the global list forgets its queues, before the scenes go */
+	void dropQueues();
 	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
 	void clearTempList();
 	/** g_tempAniList (4E8938) */

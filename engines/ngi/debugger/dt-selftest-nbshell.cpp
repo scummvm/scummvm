@@ -123,6 +123,9 @@ void testFade() {
 
 	GameLoader *loader = g_ngi->_gameLoader.get();
 
+	if (Newbarmalei::Game *game = Newbarmalei::activeGame())
+		game->dropQueues();
+
 	for (SceneTagList::iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		if (!loader->loadScene(it->_sceneId))
 			continue;
@@ -147,6 +150,12 @@ void testFade() {
 		delete it->_scene;
 		it->_scene = nullptr;
 		it->_initialized = false;
+	}
+
+	// the loop freed the scenes of the game too
+	if (Newbarmalei::Game *game = Newbarmalei::activeGame()) {
+		game->_scene = nullptr;
+		game->_status = nullptr;
 	}
 
 	debug("DT nbfade palettes %u ended at the target %u", total, equal);
