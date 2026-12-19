@@ -139,7 +139,7 @@ void checkRow(Game &game, StatusBar &bar, int row, const Common::Point &place, S
 
 // every picture of the status scene and where the marker mode puts it
 void checkPictures(Game &game, StatusBar &bar, int goal, int left, int marker, int extra, StatusCheck &check) {
-	Newbarmalei::Scene *scene = game._status;
+	Barmalei::Scene *scene = game._status;
 	const int ids[4] = {goal, left, marker, extra};
 
 	for (uint i = 0; i < scene->_pictureObjects.size(); i++) {

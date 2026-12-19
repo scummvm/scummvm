@@ -102,7 +102,7 @@ void testRunQueue() {
 
 			for (uint m = 0; m < ani->_movements.size(); m++) {
 				Movement *movement = ani->_movements[m];
-				const Common::Point offset = Newbarmalei::Ani::originOffset(movement, false, false);
+				const Common::Point offset = Barmalei::Ani::originOffset(movement, false, false);
 				int mirror = 0;
 
 				if (movement->_currMovement)
@@ -121,11 +121,11 @@ void testRunQueue() {
 					if (s == e)
 						continue;
 
-					Newbarmalei::Ani::reset(ani);
+					Barmalei::Ani::reset(ani);
 					ani->setCurStatics(ani->_staticsList[s]);
 
 					uint16 cycle[1] = { 0 };
-					MessageQueue *queue = Newbarmalei::Ani::makeRunQueue(ani, 100, 100, 1, cycle, static_cast<int16>(ani->_staticsList[e]->_id), false,
+					MessageQueue *queue = Barmalei::Ani::makeRunQueue(ani, 100, 100, 1, cycle, static_cast<int16>(ani->_staticsList[e]->_id), false,
 						static_cast<int16>(ani->_staticsList[s]->_id), 100, 100, false);
 
 					debug("DT rq run %d %d none %d %d : %s", id, ani->_id, s, e, queue ? pathText(queue).c_str() : "null");
@@ -152,11 +152,11 @@ void testRunQueue() {
 					for (int side = -1; side <= 1; side += 2) {
 						for (int distance = 300; distance <= 900; distance += 600) {
 							for (int vertical = 0; vertical < 2; vertical++) {
-								Newbarmalei::Ani::reset(ani);
+								Barmalei::Ani::reset(ani);
 								ani->setCurStatics(ani->_staticsList[cycleIndex]);
 
 								uint16 cycle[1] = { static_cast<uint16>(movement->_id) };
-								MessageQueue *queue = Newbarmalei::Ani::makeRunQueue(ani, 500 + side * distance, 500 + side * distance, 1, cycle,
+								MessageQueue *queue = Barmalei::Ani::makeRunQueue(ani, 500 + side * distance, 500 + side * distance, 1, cycle,
 									static_cast<int16>(ani->_staticsList[e]->_id), vertical != 0, static_cast<int16>(ani->_staticsList[cycleIndex]->_id), 500, 500, false);
 
 								debug("DT rq run %d %d cycle %d %d %d %d %d : %s", id, ani->_id, movement->_id, cycleIndex, e, side * distance, vertical,
@@ -170,7 +170,7 @@ void testRunQueue() {
 				}
 			}
 
-			Newbarmalei::Ani::reset(ani);
+			Barmalei::Ani::reset(ani);
 		}
 
 		delete tag->_scene;
@@ -219,7 +219,7 @@ void testScene441() {
 		return;
 	}
 
-	Newbarmalei::Scene *scene = game->_scene;
+	Barmalei::Scene *scene = game->_scene;
 
 	AniObject *hero = scene->aniById(463, 0);
 

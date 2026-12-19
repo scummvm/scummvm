@@ -30,7 +30,7 @@
 #include "ngi/ngiarchive.h"
 #include "ngi/gameloader.h"
 #include "ngi/debugger/dt-internal.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/data.h"
 
 namespace NGI {
 namespace DT {
@@ -124,8 +124,8 @@ void testFadeTables(uint &done, uint &failed) {
 
 // 0000.st and tasks.000 of the project folder, hero.000
 void testProjectFiles(uint &done, uint &failed) {
-	Newbarmalei::ProjectTexts texts;
-	Newbarmalei::Heroes heroes;
+	Barmalei::ProjectTexts texts;
+	Barmalei::Heroes heroes;
 
 	texts.load();
 	heroes.load();

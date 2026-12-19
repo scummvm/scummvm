@@ -337,7 +337,7 @@ void testLists(SoundSystem &sounds) {
 
 	for (uint n = 0; n < names.size(); n++) {
 		const int sceneId = atoi(names[n].c_str());
-		Newbarmalei::SoundList *list = sounds.loadList(sceneId);
+		Barmalei::SoundList *list = sounds.loadList(sceneId);
 
 		if (!list) {
 			debug("DT nbsound list %04d FAILED", sceneId);
@@ -356,7 +356,7 @@ void testLists(SoundSystem &sounds) {
 		list->loadAll();
 
 		for (int i = 0; i < list->count(); i++) {
-			Newbarmalei::Sound *sound = list->at(i);
+			Barmalei::Sound *sound = list->at(i);
 
 			hash = fnvAdd(hash, reinterpret_cast<const byte *>(sound->fileName().c_str()), sound->fileName().size());
 			hash = fnvAddInt(hash, sound->id());
@@ -375,7 +375,7 @@ void testLists(SoundSystem &sounds) {
 				ticks24 += sound->durationTicks();
 			}
 
-			Newbarmalei::Sound *found = list->byId(sound->id());
+			Barmalei::Sound *found = list->byId(sound->id());
 
 			if (found && found->id() == sound->id())
 				idsOk++;
@@ -389,10 +389,10 @@ void testLists(SoundSystem &sounds) {
 	}
 }
 
-uint countDuplicates(const Newbarmalei::Sound *sound) {
+uint countDuplicates(const Barmalei::Sound *sound) {
 	uint count = 0;
 
-	for (int i = 0; i < Newbarmalei::Sound::kDuplicates; i++) {
+	for (int i = 0; i < Barmalei::Sound::kDuplicates; i++) {
 		if (sound->duplicate(i))
 			count++;
 	}
@@ -433,7 +433,7 @@ void testPan(SoundSystem &sounds, TestHost &host) {
 
 	// the entry: id 7, an empty description, the object 1
 	Common::MemoryReadStream stream(entry.data(), entry.size());
-	Newbarmalei::SoundList list(sounds);
+	Barmalei::SoundList list(sounds);
 
 	if (!list.load(stream, "00170822.nl") || list.count() != 1) {
 		debug("DT nbsound pan FAILED: the entry does not load");
@@ -441,7 +441,7 @@ void testPan(SoundSystem &sounds, TestHost &host) {
 		return;
 	}
 
-	Newbarmalei::Sound *sound = list.at(0);
+	Barmalei::Sound *sound = list.at(0);
 
 	sounds._fullVolume = -100;
 	sounds._minVolume = -3500;
@@ -474,7 +474,7 @@ void testPan(SoundSystem &sounds, TestHost &host) {
 		debug("DT nbsound play %d status %u duplicates %u", i, sound->buffer()->status(), countDuplicates(sound));
 	}
 
-	for (int i = 0; i < Newbarmalei::Sound::kDuplicates; i++) {
+	for (int i = 0; i < Barmalei::Sound::kDuplicates; i++) {
 		if (sound->duplicate(i) && sound->duplicate(i)->status())
 			playing++;
 	}
@@ -663,7 +663,7 @@ void testMovies(uint &moviesTotal, uint &framesTotal) {
 
 			Vrt vrt(0, 40, 800, 480, 256);
 			MovieTestHost host(vrt);
-			Newbarmalei::MoviePlayer player(host, vrt);
+			Barmalei::MoviePlayer player(host, vrt);
 
 			host._name = stem;
 			host._menuResult = scenario._menuResult;

@@ -38,7 +38,7 @@ namespace DT {
 namespace {
 
 using namespace Newbarmalei;
-using Newbarmalei::Scene;
+using Barmalei::Scene;
 
 struct Checks {
 	const char *_test;

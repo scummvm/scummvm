@@ -433,7 +433,7 @@ void selfTestNbScenes(const Common::String &shotList) {
 
 		SceneTag *tag = nullptr;
 		loader->getSceneTagBySceneId(id, &tag);
-		Newbarmalei::Scene *scene = static_cast<Newbarmalei::Scene *>(tag->_scene);
+		Barmalei::Scene *scene = static_cast<Barmalei::Scene *>(tag->_scene);
 
 		g_ngi->_sceneRect = Common::Rect(0, 0, 799, 479);
 		scene->reset();
@@ -738,7 +738,7 @@ void selfTestNbMotion() {
 			if (!movement)
 				continue;
 
-			Newbarmalei::Ani::reset(ani);
+			Barmalei::Ani::reset(ani);
 			ani->setCurStatics(movement->_prevStatic);
 			kinds.clear();
 
@@ -758,14 +758,14 @@ void selfTestNbMotion() {
 			const bool waits = kinds.size() == 1 && kinds[0] == 1011 && g_ngi->_globalMessageQueueList->getMessageQueueById(queueId);
 
 			for (uint turns = 0; (ani->_flags & 1) && turns < 5000; turns++)
-				Newbarmalei::Ani::update(ani);
+				Barmalei::Ani::update(ani);
 
 			debug("DT nbmotion queue scene %d ani %d movement %d waits %d messages %s", game->_scene->_sceneId, ani->_id, movement->_id, waits, traceText(kinds).c_str());
 
 			if (!waits || kinds.size() != 3 || kinds[1] != 1012 || kinds[2] != 99)
 				failed++;
 
-			Newbarmalei::Ani::reset(ani);
+			Barmalei::Ani::reset(ani);
 			break;
 		}
 	}
@@ -792,14 +792,14 @@ void selfTestNbMotion() {
 				if (!movement->_prevStatic || !movement->_nextStatic)
 					continue;
 
-				Newbarmalei::Ani::reset(ani);
+				Barmalei::Ani::reset(ani);
 				ani->setCurStatics(movement->_prevStatic);
 				ani->setPos(300, 300);
 				ani->_flags |= 4;
 				kinds.clear();
 				sceneRuns++;
 
-				if (!Newbarmalei::Ani::startAnim(ani, movement->_id, 0)) {
+				if (!Barmalei::Ani::startAnim(ani, movement->_id, 0)) {
 					sceneFailed++;
 					debug("DT nbmotion scene %d ani %d movement %d FAILED: does not start", id, ani->_id, movement->_id);
 
@@ -809,7 +809,7 @@ void selfTestNbMotion() {
 				uint turns = 0;
 
 				while ((ani->_flags & 1) && turns < 5000) {
-					Newbarmalei::Ani::update(ani);
+					Barmalei::Ani::update(ani);
 					turns++;
 				}
 
@@ -825,7 +825,7 @@ void selfTestNbMotion() {
 						stopped, ends, messages, turns);
 				}
 
-				Newbarmalei::Ani::reset(ani);
+				Barmalei::Ani::reset(ani);
 			}
 		}
 
@@ -874,7 +874,7 @@ void selfTestNbHit() {
 		if (tag->_scene == game->_scene || tag->_scene == game->_status)
 			continue;
 
-		Newbarmalei::Scene *scene = static_cast<Newbarmalei::Scene *>(tag->_scene);
+		Barmalei::Scene *scene = static_cast<Barmalei::Scene *>(tag->_scene);
 		uint anis = 0;
 		uint hits = 0;
 		uint wrong = 0;

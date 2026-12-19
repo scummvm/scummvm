@@ -127,7 +127,7 @@ void testFade() {
 		if (!loader->loadScene(it->_sceneId))
 			continue;
 
-		Newbarmalei::Scene *scene = static_cast<Newbarmalei::Scene *>(it->_scene);
+		Barmalei::Scene *scene = static_cast<Barmalei::Scene *>(it->_scene);
 		const byte *colors = scene ? scene->colors() : nullptr;
 
 		if (colors) {
@@ -159,7 +159,7 @@ void testFade() {
 }
 
 // the scene that a sound list belongs to, 0 for none
-int listOwner(Game &game, const Newbarmalei::SoundList *list) {
+int listOwner(Game &game, const Barmalei::SoundList *list) {
 	if (!list)
 		return 0;
 
@@ -214,7 +214,7 @@ void testMenu() {
 
 	for (int kind = 0; kind < 4; kind++) {
 		for (int t = 0; t < 3; t++) {
-			Newbarmalei::Scene *scene = game->_scene;
+			Barmalei::Scene *scene = game->_scene;
 			const uint anis = scene->_aniObjects.size();
 			const uint pictures = scene->_pictureObjects.size();
 			const float x = scene->_x;

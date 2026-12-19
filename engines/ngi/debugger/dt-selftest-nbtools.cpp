@@ -522,7 +522,7 @@ void testSceneDesign(Checks &checks) {
 		Scene *scene = sceneOfTag(*it);
 		SceneDesign design;
 
-		game->_scene = static_cast<Newbarmalei::Scene *>(scene);
+		game->_scene = static_cast<Barmalei::Scene *>(scene);
 
 		if (!sceneDesignCollect(design)) {
 			debug("DT nbdesign scene %d FAILED", it->_sceneId);
@@ -584,7 +584,7 @@ void testSceneDesign(Checks &checks) {
 		}
 	}
 
-	game->_scene = static_cast<Newbarmalei::Scene *>(running);
+	game->_scene = static_cast<Barmalei::Scene *>(running);
 	debug("DT nbdesign picks %u missed %u scenes without a background %u", picks, pickMisses, noBackground);
 	checks.check("nbdesign", "an object is found at its middle", !pickMisses);
 }

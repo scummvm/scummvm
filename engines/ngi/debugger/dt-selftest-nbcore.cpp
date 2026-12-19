@@ -154,7 +154,7 @@ void testBorrow() {
 	delete rc;
 
 	Game *game = activeGame();
-	Newbarmalei::Scene *library = game ? game->sceneById(429) : nullptr;
+	Barmalei::Scene *library = game ? game->sceneById(429) : nullptr;
 	AniObject *source = library ? library->aniById(430, 0) : nullptr;
 	// an object of its own, so that no id of its movements or statics is the one of a borrowed
 	Common::ScopedPtr<AniObject> own(new AniObject());

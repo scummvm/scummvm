@@ -34,7 +34,7 @@
 #include "ngi/scene.h"
 #include "ngi/statics.h"
 #include "ngi/debugger/dt-internal.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/data.h"
 
 namespace NGI {
 namespace DT {
@@ -284,11 +284,11 @@ void selfTestFlsFiles(const char *prefix) {
 			continue;
 
 		Common::ScopedPtr<Common::SeekableReadStream> stream(files[i].createReadStream());
-		Common::Array<Newbarmalei::FlsCue> list;
+		Common::Array<Barmalei::FlsCue> list;
 
 		cueFiles++;
 
-		if (!stream || !Newbarmalei::loadFlsCues(*stream, list) || stream->pos() != stream->size())
+		if (!stream || !Barmalei::loadFlsCues(*stream, list) || stream->pos() != stream->size())
 			cueBad++;
 
 		cues += list.size();

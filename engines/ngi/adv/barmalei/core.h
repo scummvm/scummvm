@@ -77,7 +77,7 @@ void staticAniCallback(int *frame);
 
 class Scene;
 
-/** What the games of the family share: the display, the palette and the sounds */
+/** What the games of the family share: display, palette, scenes, sounds and commands */
 class Core : public SoundHost {
 public:
 	Core();
@@ -93,34 +93,11 @@ public:
 	void present();
 	/** ngiSetPalette: 256 entries of four bytes, blue first */
 	void setPalette(const byte *bgr0);
-
-	/** The picture of the display as the palette indices */
-	Graphics::ManagedSurface _indexed;
-	/** The area above the scenes (0, 0, 800, 40) */
-	Common::SharedPtr<Vrt> _top;
-	/** The area of the scenes (0, 40, 800, 480) */
-	Common::SharedPtr<Vrt> _play;
-	/** The status bar (0, 520, 800, 80) */
-	Common::SharedPtr<Vrt> _bottom;
-	FadeTable _fade;
-	byte _colors[256][3] = {};
-
-	/** setVrtContext (477A30): the area the drawing goes to (dword_4E9714) */
-	Vrt *_ctx = nullptr;
 	/** The colour of the key in the 256 entries (palette_findColor of white), 0 without one */
 	int keyColor() const;
 	/** palette_set (479990): the start palette of the fades, 256 entries of four bytes, blue first */
 	void setCurrentPalette(const byte *bgr0);
 	const byte *currentPalette() const { return _hasCurrent ? _current : nullptr; }
-
-	/** g_scrollX, g_scrollY: added to every picture */
-	int _scrollX = 0;
-	int _scrollY = 0;
-	/** scrollStep (4E17A8): the pixels the view scrolls by in a tick, set by the scenes that scroll */
-	int _scrollStep = 4;
-	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
-	ScrollLimits _scrollLimits;
-
 	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
 	void setScenePalette(bool fade, bool render);
 	void setScenePalette(Scene *scene, bool fade, bool render);
@@ -129,36 +106,6 @@ public:
 	void fadePalette(int mode, int steps, int delta, bool tick);
 	/** palette_fadeIn (479C30): the palette grows to the one of the scene */
 	void fadeInPalette(const byte *bgr0, int mode);
-
-	/** ExCommand_handle (47C840): the command of a queue; false for a kind that is not known */
-	bool handleCommand(Command *cmd, MessageQueue *queue);
-	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
-	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
-
-	/** TimedCommand_ctor (47D5D0): the command is kept in the list the game handler counts */
-	TimedCommand *addTimedCommand(Message *message, int limit, int trigger, bool once, int start);
-	/** TimedCommand_tick (47D6D0) */
-	void tickTimed(TimedCommand *command);
-	Common::Array<TimedCommand *> _timedCommands;
-	/** The handler of the game itself (globalMessageHandler 47D240) */
-	static void globalHandler(Core &game, Message *message);
-	/** dword_4E9FC0: the hint line shows the text of the message */
-	bool _hintsOn = false;
-	/** g_hintText: the text that waits for the hint line */
-	Common::String _hintLine;
-	/** dword_4E9FCC: the ticks before the next text */
-	int _hintCountdown = 0;
-	ProjectTexts _texts;
-
-	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
-	void clearTempList();
-	/** g_tempAniList (4E8938) */
-	Common::List<AniObject *> _tempAnis;
-
-	/** Game_tick (461460): a step of the game, the fades call it */
-	virtual void tick() = 0;
-	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */
-	virtual void post(Message *message, bool owned = true) = 0;
 
 	/** ShowCursor: the mouse pointer of the window */
 	void showCursor(bool shown);
@@ -171,12 +118,54 @@ public:
 	int soundDurationMs(int soundId);
 	/** SoundHost: Scene_getAniById (4771F0) */
 	bool aniPosition(uint16 aniId, int &x, int &y) override;
+	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
+	void clearTempList();
+
+	/** ExCommand_handle (47C840): the command of a queue; false for a kind that is not known */
+	bool handleCommand(Command *cmd, MessageQueue *queue);
+	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
+	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
+	/** TimedCommand_ctor (47D5D0): the command is kept in the list the game handler counts */
+	TimedCommand *addTimedCommand(Message *message, int limit, int trigger, bool once, int start);
+	/** TimedCommand_tick (47D6D0) */
+	void tickTimed(TimedCommand *command);
+	/** The handler of the game itself (globalMessageHandler 47D240) */
+	static void globalHandler(Core &game, Message *message);
+
+	/** Game_tick (461460): a step of the game, the fades call it */
+	virtual void tick() = 0;
+	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */
+	virtual void post(Message *message, bool owned = true) = 0;
+
+	/** The picture of the display as the palette indices */
+	Graphics::ManagedSurface _indexed;
+	/** The area above the scenes (0, 0, 800, 40) */
+	Common::SharedPtr<Vrt> _top;
+	/** The area of the scenes (0, 40, 800, 480) */
+	Common::SharedPtr<Vrt> _play;
+	/** The status bar (0, 520, 800, 80) */
+	Common::SharedPtr<Vrt> _bottom;
+	FadeTable _fade;
+	byte _colors[256][3] = {};
+	/** setVrtContext (477A30): the area the drawing goes to (dword_4E9714) */
+	Vrt *_ctx = nullptr;
+
+	/** g_scrollX, g_scrollY: added to every picture */
+	int _scrollX = 0;
+	int _scrollY = 0;
+	/** scrollStep (4E17A8): the pixels the view scrolls by in a tick, set by the scenes that scroll */
+	int _scrollStep = 4;
+	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
+	ScrollLimits _scrollLimits;
 
 	/** currentScene and statusScene (dword_4E9BAC) */
 	Scene *_scene = nullptr;
 	Scene *_status = nullptr;
 	/** heroAni (4E74D4) */
 	AniObject *_hero = nullptr;
+	/** g_tempAniList (4E8938) */
+	Common::List<AniObject *> _tempAnis;
+
 	/** The sounds of the game and the music of the stage (dword_4E96EC) */
 	SoundSystem _sound;
 	/** The groups of hero.000 and the sounds of the heroes */
@@ -188,6 +177,15 @@ public:
 	Parrot _parrot;
 	Flock _flock;
 	Borrow _borrow;
+
+	/** The texts of the project; dword_4E9FC0: the hint line shows the text of a message */
+	ProjectTexts _texts;
+	bool _hintsOn = false;
+	/** g_hintText: the text that waits for the hint line */
+	Common::String _hintLine;
+	/** dword_4E9FCC: the ticks before the next text */
+	int _hintCountdown = 0;
+	Common::Array<TimedCommand *> _timedCommands;
 
 protected:
 	byte _current[1024] = {};

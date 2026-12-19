@@ -26,16 +26,12 @@
 
 #include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
+#include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
 
 namespace Barmalei2000 {
-
-enum {
-	kScreenWidth = 800,
-	kScreenHeight = 600
-};
 
 // Barmaley Returns (2000): a project of scenes in NL libraries, the stages of the game are code
 class Module : public GameModule {
@@ -62,7 +58,7 @@ public:
 	bool hasOwnTiming() override { return true; }
 	GameLoader *createGameLoader() override;
 	NGI::Scene *createScene(int sceneId) override;
-	Common::Point screenSize() override { return Common::Point(kScreenWidth, kScreenHeight); }
+	Common::Point screenSize() override { return Common::Point(Barmalei::kScreenWidth, Barmalei::kScreenHeight); }
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }
 	bool isArchiveName(const Common::String &lowerName) override;

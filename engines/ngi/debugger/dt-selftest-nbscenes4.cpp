@@ -102,7 +102,7 @@ void testScene208() {
 		return;
 	}
 
-	Newbarmalei::Scene *scene = game->_scene;
+	Barmalei::Scene *scene = game->_scene;
 	AniObject *hero = game->_hero;
 	const Common::Rect &view = g_ngi->_sceneRect;
 
@@ -140,31 +140,31 @@ void testScene208() {
 	// the input is on and the animals are active: a click far to the right and one near a hiding place
 	post(*game, 0, 360, 0, 0, 1);
 	post(*game, 0, 376, 0, 0, 1);
-	Newbarmalei::Ani::queueMessageQueue(hero, nullptr);
+	Barmalei::Ani::queueMessageQueue(hero, nullptr);
 
 	const int clicks[3] = {700, 1000, 1300};
 
 	for (int i = 0; i < 3; i++) {
 		post(*game, 0, 1001, clicks[i] - view.left, 250);
 		debug("DT nb208 click %d hero %s queue %s", clicks[i], aniText(hero).c_str(), hero->_messageQueueId ? queueText(hero->_messageQueueId).c_str() : "none");
-		Newbarmalei::Ani::queueMessageQueue(hero, nullptr);
+		Barmalei::Ani::queueMessageQueue(hero, nullptr);
 	}
 
 	// the parrot is asked to fly in from the right and from the left
 	for (int z = 1; z <= 2; z++) {
-		Newbarmalei::Ani::queueMessageQueue(parrot, nullptr);
+		Barmalei::Ani::queueMessageQueue(parrot, nullptr);
 		post(*game, 560, 2102, 0, 0, z);
 		debug("DT nb208 parrot %d %s queue %s", z, aniText(parrot).c_str(), parrot->_messageQueueId ? queueText(parrot->_messageQueueId).c_str() : "none");
 		check.expect(parrot->_messageQueueId != 0, "2102 gives the parrot a queue");
 	}
 
 	// the timer of the lion starts its reaction when it stands
-	Newbarmalei::Ani::queueMessageQueue(lion, nullptr);
+	Barmalei::Ani::queueMessageQueue(lion, nullptr);
 	post(*game, 209, 2102);
 	debug("DT nb208 lion %s", aniText(lion).c_str());
 
 	// the pursuer reacts to 520 and to 608
-	Newbarmalei::Ani::queueMessageQueue(pursuer, nullptr);
+	Barmalei::Ani::queueMessageQueue(pursuer, nullptr);
 	post(*game, 0, 520);
 	check.expect(pursuer->_messageQueueId != 0, "520 gives the pursuer a queue");
 	debug("DT nb208 520 pursuer %s queue %s", aniText(pursuer).c_str(), pursuer->_messageQueueId ? queueText(pursuer->_messageQueueId).c_str() : "none");
@@ -188,7 +188,7 @@ void testScene9() {
 		return;
 	}
 
-	Newbarmalei::Scene *scene = game->_scene;
+	Barmalei::Scene *scene = game->_scene;
 	AniObject *plane = game->_hero;
 
 	check.expect(scene->_sceneId == 9, "the scene is 9");
@@ -220,7 +220,7 @@ void testScene83() {
 		return;
 	}
 
-	Newbarmalei::Scene *scene = game->_scene;
+	Barmalei::Scene *scene = game->_scene;
 	AniObject *boy = game->_hero;
 
 	check.expect(scene->_sceneId == 83, "the scene is 83");
