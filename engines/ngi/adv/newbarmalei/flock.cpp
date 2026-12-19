@@ -21,7 +21,7 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/statics.h"
-#include "ngi/adv/newbarmalei/cursor.h"
+#include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/newbarmalei/flock.h"
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"

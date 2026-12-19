@@ -23,7 +23,6 @@
 #include "ngi/debugger/dt-sounds-data.h"
 #include "ngi/adv/barmalei2000/module.h"
 #include "ngi/adv/barmalei/data.h"
-#include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/scene.h"
 
 namespace NGI {
@@ -63,7 +62,7 @@ bool Module::loadGameData(int scene) {
 	if (!_vm->_gameLoader->loadFile(_vm->getGameFile()))
 		return false;
 
-	_sound.reset(new Newbarmalei::SoundSystem(nullptr));
+	_sound.reset(new Barmalei::SoundSystem(nullptr));
 	_sound->init(true);
 
 	return true;
@@ -84,7 +83,7 @@ bool Module::collectSceneSounds(Common::Array<DT::SceneSound> &rows) {
 	if (!_sound)
 		return true;
 
-	return Newbarmalei::collectSoundRows(*_sound, rows);
+	return Barmalei::collectSoundRows(*_sound, rows);
 }
 
 GameModule *createModule(NGIEngine *vm) {

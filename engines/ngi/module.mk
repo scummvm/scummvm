@@ -64,7 +64,14 @@ MODULE_OBJS = \
 	xmlproject.o \
 	xmlwriter.o \
 	zcontroller.o \
+	adv/barmalei/cdmusic.o \
+	adv/barmalei/cursor.o \
 	adv/barmalei/data.o \
+	adv/barmalei/fls.o \
+	adv/barmalei/movie.o \
+	adv/barmalei/sound.o \
+	adv/barmalei/soundheroes.o \
+	adv/barmalei/soundlist.o \
 	adv/barmalei2000/module.o \
 	adv/dobrynya/behavior.o \
 	adv/dobrynya/debugmenu.o \
@@ -285,15 +292,11 @@ MODULE_OBJS = \
 	adv/mdream/scene.o \
 	adv/mdream/stage.o \
 	adv/newbarmalei/borrow.o \
-	adv/newbarmalei/cdmusic.o \
-	adv/newbarmalei/cursor.o \
 	adv/newbarmalei/flock.o \
-	adv/newbarmalei/fls.o \
 	adv/newbarmalei/game.o \
 	adv/newbarmalei/menu.o \
 	adv/newbarmalei/module.o \
 	adv/newbarmalei/motion.o \
-	adv/newbarmalei/movie.o \
 	adv/newbarmalei/newbarmalei.o \
 	adv/newbarmalei/parrot.o \
 	adv/newbarmalei/queue.o \
@@ -318,9 +321,6 @@ MODULE_OBJS = \
 	adv/newbarmalei/scene1673.o \
 	adv/newbarmalei/scenes.o \
 	adv/newbarmalei/scroll.o \
-	adv/newbarmalei/sound.o \
-	adv/newbarmalei/soundheroes.o \
-	adv/newbarmalei/soundlist.o \
 	adv/newbarmalei/stage.o \
 	adv/newbarmalei/start.o \
 	adv/newbarmalei/statusbar.o \

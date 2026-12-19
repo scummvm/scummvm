@@ -19,17 +19,17 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_MOVIE_H
-#define NGI_NEWBARMALEI_MOVIE_H
+#ifndef NGI_BARMALEI_MOVIE_H
+#define NGI_BARMALEI_MOVIE_H
 
 #include "common/str.h"
 
 #include "ngi/ngi32vrt.h"
-#include "ngi/adv/newbarmalei/fls.h"
+#include "ngi/adv/barmalei/fls.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 /** What the movie player needs from the game: the messages, the palette, the screen and the keys */
 class MovieHost {
@@ -81,7 +81,7 @@ private:
 	bool _useCues = false;
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

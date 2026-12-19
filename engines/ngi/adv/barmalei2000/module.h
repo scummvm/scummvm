@@ -26,8 +26,7 @@
 
 #include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/sound.h"
+#include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
 
@@ -73,7 +72,7 @@ public:
 	bool readsSceneArchives() override { return true; }
 
 private:
-	Common::ScopedPtr<Newbarmalei::SoundSystem> _sound;
+	Common::ScopedPtr<Barmalei::SoundSystem> _sound;
 };
 
 GameModule *createModule(NGIEngine *vm);

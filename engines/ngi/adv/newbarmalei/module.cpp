@@ -136,54 +136,6 @@ bool Module::collectSceneSounds(Common::Array<DT::SceneSound> &rows) {
 	return collectSoundRows(_state->_sound, rows);
 }
 
-// A row per sound of the lists of the scenes of the project
-bool collectSoundRows(const SoundSystem &system, Common::Array<DT::SceneSound> &rows) {
-	if (!g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
-		return true;
-
-	for (SceneTagList::const_iterator tag = g_ngi->_gameProject->_sceneTagList->begin(); tag != g_ngi->_gameProject->_sceneTagList->end(); ++tag) {
-		const SoundList *list = system.list(tag->_sceneId);
-
-		for (int i = 0; list && i < list->count(); i++) {
-			const Sound *sound = list->at(i);
-			DT::SceneSound row;
-			const SoundBuffer *buffer = sound->buffer();
-
-			row._list = tag->_sceneId;
-			row._id = sound->id();
-			row._file = sound->fileName();
-
-			// the name of the wave in the library: the list names it with its folder
-			const uint slash = row._file.findLastOf('\\');
-
-			if (slash != Common::String::npos)
-				row._file = row._file.substr(slash + 1);
-
-			row._inLibrary = true;
-			row._name = sound->aniId() ? Common::String::format("object %d", sound->aniId()) : Common::String();
-			row._type = system.typeOf(*sound) == Audio::Mixer::kSpeechSoundType ? "speech" :
-				(system.typeOf(*sound) == Audio::Mixer::kMusicSoundType ? "music" : "effect");
-
-			if (buffer) {
-				row._playing = (buffer->status() & SoundBuffer::kStatusPlaying) != 0;
-				row._looped = (buffer->status() & SoundBuffer::kStatusLooping) != 0;
-				row._volume = row._playing ? g_system->getMixer()->getChannelVolume(buffer->handle()) : -1;
-			}
-
-			row._copies = row._playing ? 1 : 0;
-
-			for (int d = 0; d < Sound::kDuplicates; d++) {
-				if (sound->duplicate(d) && (sound->duplicate(d)->status() & SoundBuffer::kStatusPlaying))
-					row._copies++;
-			}
-
-			rows.push_back(row);
-		}
-	}
-
-	return true;
-}
-
 GameModule *createModule(NGIEngine *vm) {
 	return new Module(vm);
 }

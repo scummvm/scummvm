@@ -21,11 +21,11 @@
 #include "graphics/cursorman.h"
 
 #include "ngi/ngi.h"
-#include "ngi/adv/newbarmalei/cursor.h"
+#include "ngi/adv/barmalei/cursor.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 // the names of the cursor resources of bar99.exe
 static const char *const kCursorNames[kCursorCount] = {
@@ -71,6 +71,6 @@ void Cursors::set(int kind) {
 	CursorMan.replaceCursor(_groups[kind]->cursors[0].cursor);
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

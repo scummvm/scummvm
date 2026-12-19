@@ -26,13 +26,15 @@
 
 #include "ngi/determinism.h"
 #include "ngi/ngi.h"
-#include "ngi/adv/newbarmalei/movie.h"
+#include "ngi/adv/barmalei/movie.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
 
 namespace NGI {
 
 namespace Newbarmalei {
+
+using Barmalei::MoviePlayer;
 
 namespace {
 

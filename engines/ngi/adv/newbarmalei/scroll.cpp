@@ -19,13 +19,15 @@
  *
  */
 #include "ngi/ngi.h"
-#include "ngi/adv/newbarmalei/cursor.h"
+#include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/newbarmalei/scene.h"
 #include "ngi/adv/newbarmalei/scroll.h"
 
 namespace NGI {
 
 namespace Newbarmalei {
+
+using namespace Barmalei;
 
 namespace {
 

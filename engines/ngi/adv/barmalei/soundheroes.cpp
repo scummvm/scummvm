@@ -20,12 +20,12 @@
  */
 
 #include "ngi/ngi.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/sound.h"
+#include "ngi/adv/barmalei/data.h"
+#include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 enum {
 	// the group that gets the sounds of the others when its hero acts
@@ -195,6 +195,6 @@ void HeroGroups::fadeIn(int16 aniId) {
 	clearFlagOf(aniId);
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

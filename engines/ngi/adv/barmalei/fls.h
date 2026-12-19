@@ -19,17 +19,17 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_FLS_H
-#define NGI_NEWBARMALEI_FLS_H
+#ifndef NGI_BARMALEI_FLS_H
+#define NGI_BARMALEI_FLS_H
 
 #include "common/array.h"
 #include "common/stream.h"
 
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/data.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 /** The cues of a movie from FlsList_load, with the frame counter of Movie_onFrame */
 class FlsCues {
@@ -56,7 +56,7 @@ private:
 	int _frame = 0;
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

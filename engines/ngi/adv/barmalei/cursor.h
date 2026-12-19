@@ -18,8 +18,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
-#ifndef NGI_NEWBARMALEI_CURSOR_H
-#define NGI_NEWBARMALEI_CURSOR_H
+#ifndef NGI_BARMALEI_CURSOR_H
+#define NGI_BARMALEI_CURSOR_H
 
 #include "common/ptr.h"
 #include "common/formats/winexe.h"
@@ -28,7 +28,7 @@
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 /** The cursors of the exe (LoadCursor of the names IDC_POINTER, IDC_CURSOR_HAND ...) */
 enum CursorKind {
@@ -63,7 +63,7 @@ private:
 	int _current = kCursorPointer;
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

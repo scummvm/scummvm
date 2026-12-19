@@ -23,7 +23,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/borrow.h"
-#include "ngi/adv/newbarmalei/cursor.h"
+#include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/newbarmalei/flock.h"
 #include "ngi/adv/newbarmalei/menu.h"
 #include "ngi/adv/newbarmalei/motion.h"
@@ -31,7 +31,7 @@
 #include "ngi/adv/newbarmalei/scenes.h"
 #include "ngi/adv/newbarmalei/scenetools.h"
 #include "ngi/adv/newbarmalei/scroll.h"
-#include "ngi/adv/newbarmalei/sound.h"
+#include "ngi/adv/barmalei/sound.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {

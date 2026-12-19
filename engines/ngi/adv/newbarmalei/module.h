@@ -76,9 +76,6 @@ private:
 
 GameModule *createModule(NGIEngine *vm);
 
-/** The rows of the sound lists of the scenes of the project for the Sounds tool */
-bool collectSoundRows(const SoundSystem &system, Common::Array<DT::SceneSound> &rows);
-
 /** The game that runs, null when the module is not the one of New Barmaley */
 Game *activeGame();
 

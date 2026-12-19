@@ -37,10 +37,10 @@
 #include "ngi/ngi32vrt.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/debugger/dt-internal.h"
-#include "ngi/adv/newbarmalei/cdmusic.h"
-#include "ngi/adv/newbarmalei/movie.h"
+#include "ngi/adv/barmalei/cdmusic.h"
+#include "ngi/adv/barmalei/movie.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/sound.h"
+#include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
 namespace DT {

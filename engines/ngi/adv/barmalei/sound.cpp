@@ -29,11 +29,11 @@
 #include "ngi/dsoundmix.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/utils.h"
-#include "ngi/adv/newbarmalei/sound.h"
+#include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace {
 
@@ -397,6 +397,6 @@ void Sound::updatePanVolume() {
 	_buffer->setPan(0);
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

@@ -23,11 +23,11 @@
 #include "common/textconsole.h"
 
 #include "ngi/mcicd.h"
-#include "ngi/adv/newbarmalei/cdmusic.h"
+#include "ngi/adv/barmalei/cdmusic.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace {
 
@@ -207,6 +207,6 @@ void CdMusic::applyVolume() {
 	mciCdSetVolume(_volume * 255 / 0xFFFF);
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

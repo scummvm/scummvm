@@ -23,11 +23,11 @@
 
 #include "ngi/ngi.h"
 
-#include "ngi/adv/newbarmalei/fls.h"
+#include "ngi/adv/barmalei/fls.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 bool FlsCues::load(Common::SeekableReadStream &stream) {
 	return loadFlsCues(stream, _cues);
@@ -74,6 +74,6 @@ bool FlsCues::onFrame(uint16 &message) {
 	return send;
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

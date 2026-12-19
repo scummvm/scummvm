@@ -25,7 +25,7 @@
 #include "ngi/ngi.h"
 #include "ngi/statics.h"
 #include "ngi/debugger/dt-internal.h"
-#include "ngi/adv/newbarmalei/cursor.h"
+#include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"

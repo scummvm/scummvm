@@ -19,15 +19,15 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_CDMUSIC_H
-#define NGI_NEWBARMALEI_CDMUSIC_H
+#ifndef NGI_BARMALEI_CDMUSIC_H
+#define NGI_BARMALEI_CDMUSIC_H
 
 #include "common/scummsys.h"
 #include "common/str.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 /** The disc through MCI ("cddream") and its volume; the tracks are optional files, else silent */
 class CdMusic {
@@ -86,7 +86,7 @@ private:
 	void startTrack(int track, int endTrack);
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_SOUND_H
-#define NGI_NEWBARMALEI_SOUND_H
+#ifndef NGI_BARMALEI_SOUND_H
+#define NGI_BARMALEI_SOUND_H
 
 #include "audio/mixer.h"
 #include "common/array.h"
@@ -31,14 +31,18 @@
 #include "common/stream.h"
 
 #include "ngi/adv/barmalei/data.h"
-#include "ngi/adv/newbarmalei/cdmusic.h"
+#include "ngi/adv/barmalei/cdmusic.h"
 
 namespace NGI {
+
+namespace DT {
+struct SceneSound;
+}
 
 class MfcArchive;
 class NlLibrary;
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 class Sound;
 class SoundList;
@@ -288,7 +292,7 @@ private:
 /** The groups of heroes of hero.000 and a flag each (heroGroup_*, 47DBA0 .. 47E220) */
 class HeroGroups {
 public:
-	HeroGroups(const Barmalei::Heroes &heroes, SoundSystem &sound);
+	HeroGroups(const Heroes &heroes, SoundSystem &sound);
 
 	/** heroGroup_contains (47DD20): the group that starts with `first` has the object */
 	bool contains(int16 aniId, int16 first) const;
@@ -310,7 +314,7 @@ public:
 	void fadeIn(int16 aniId);
 
 private:
-	const Barmalei::Heroes &_heroes;
+	const Heroes &_heroes;
 	SoundSystem &_sound;
 	Common::Array<bool> _flags;
 
@@ -319,7 +323,10 @@ private:
 	bool groupHas(uint group, int16 aniId) const;
 };
 
-} // End of namespace Newbarmalei
+/** The rows of the sound lists of the scenes of the project for the Sounds tool */
+bool collectSoundRows(const SoundSystem &system, Common::Array<DT::SceneSound> &rows);
+
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

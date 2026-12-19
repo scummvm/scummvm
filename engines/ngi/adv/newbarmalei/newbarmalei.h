@@ -37,17 +37,20 @@
 #include "ngi/ngi32vrt.h"
 #include "ngi/adv/barmalei/data.h"
 #include "ngi/adv/newbarmalei/borrow.h"
-#include "ngi/adv/newbarmalei/cursor.h"
+#include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/newbarmalei/flock.h"
 #include "ngi/adv/newbarmalei/parrot.h"
 #include "ngi/adv/newbarmalei/scroll.h"
-#include "ngi/adv/newbarmalei/sound.h"
+#include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
 
 namespace Newbarmalei {
 
 using namespace Barmalei;
+// names that the engine has too
+using Barmalei::Sound;
+using Barmalei::SoundList;
 
 enum {
 	kScreenWidth = 800,

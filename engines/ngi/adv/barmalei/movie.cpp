@@ -26,11 +26,11 @@
 #include "ngi/ngi.h"
 #include "ngi/ngi32.h"
 #include "ngi/ngiarchive.h"
-#include "ngi/adv/newbarmalei/movie.h"
+#include "ngi/adv/barmalei/movie.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 MoviePlayer::MoviePlayer(MovieHost &host, Vrt &context) : _host(host), _context(context) {
 }
@@ -165,6 +165,6 @@ int MoviePlayer::playFrames(const Common::String &fileName, int dx, int dy, bool
 	return result;
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
