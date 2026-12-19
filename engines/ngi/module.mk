@@ -673,6 +673,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-lp.o \
 	debugger/dt-selftest-mdream.o \
 	debugger/dt-selftest-nbaudio.o \
+	debugger/dt-selftest-nbcore.o \
 	debugger/dt-selftest-nbshell.o \
 	debugger/dt-selftest-nbstate.o \
 	debugger/dt-selftest-newbarmalei.o \

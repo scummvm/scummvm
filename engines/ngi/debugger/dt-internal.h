@@ -181,6 +181,8 @@ bool selfTestNbAudio(const Common::String &tool);
 bool selfTestNbShell(const Common::String &tool);
 /** nbstatus, nbquiz, nbinit: the status bar, the riddles and the levels; false for another name */
 bool selfTestNbState(const Common::String &tool);
+/** nbscroll, nbborrow, nbparrot: scroll limits, borrow, parrot and flock; false for another name */
+bool selfTestNbCore(const Common::String &tool);
 
 } // namespace DT
 } // namespace NGI
