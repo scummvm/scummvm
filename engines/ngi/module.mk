@@ -64,6 +64,7 @@ MODULE_OBJS = \
 	xmlproject.o \
 	xmlwriter.o \
 	zcontroller.o \
+	adv/barmalei2000/module.o \
 	adv/dobrynya/behavior.o \
 	adv/dobrynya/debugmenu.o \
 	adv/dobrynya/depthlist.o \
