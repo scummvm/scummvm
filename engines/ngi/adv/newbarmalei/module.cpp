@@ -28,7 +28,7 @@
 #include "ngi/debugger/dt-sounds-data.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 

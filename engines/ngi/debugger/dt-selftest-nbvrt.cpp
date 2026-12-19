@@ -31,7 +31,7 @@
 #include "ngi/ngi32vrt.h"
 #include "ngi/statics.h"
 #include "ngi/debugger/dt-internal.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 namespace DT {
@@ -223,7 +223,7 @@ void runCases(const Common::String &label) {
 		case kRotate:
 			dib._x = scrollX + argX - viewLeft;
 			dib._y = scrollY + argY - viewTop;
-			Newbarmalei::putRotated(vrt, dib, angle);
+			Barmalei::putRotated(vrt, dib, angle);
 			break;
 		case kShaded:
 			vrt.putShadedDib(dib);

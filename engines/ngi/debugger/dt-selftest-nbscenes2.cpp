@@ -26,9 +26,9 @@
 #include "ngi/statics.h"
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/newbarmalei/module.h"
-#include "ngi/adv/newbarmalei/motion.h"
+#include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/newbarmalei/scene0842.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 

@@ -20,14 +20,12 @@
  */
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/cursor.h"
-#include "ngi/adv/newbarmalei/scene.h"
-#include "ngi/adv/newbarmalei/scroll.h"
+#include "ngi/adv/barmalei/scene.h"
+#include "ngi/adv/barmalei/scroll.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
-
-using namespace Barmalei;
+namespace Barmalei {
 
 namespace {
 
@@ -70,6 +68,6 @@ int ScrollLimits::cursorAt(int x) const {
 	return kCursorLeft;
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

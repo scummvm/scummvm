@@ -32,7 +32,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/scene.h"
 #include "ngi/debugger/dt-animations-data.h"
 #include "ngi/debugger/dt-archives-data.h"
 #include "ngi/debugger/dt-graphics-data.h"

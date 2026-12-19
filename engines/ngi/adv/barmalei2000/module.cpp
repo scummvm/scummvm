@@ -23,7 +23,7 @@
 #include "ngi/debugger/dt-sounds-data.h"
 #include "ngi/adv/barmalei2000/module.h"
 #include "ngi/adv/barmalei/data.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
@@ -52,7 +52,7 @@ NGI::Scene *Module::createScene(int sceneId) {
 	if (_sound)
 		_sound->loadList(sceneId);
 
-	return new Newbarmalei::Scene();
+	return new Barmalei::Scene();
 }
 
 // project_load (46D4B0): the project names the scenes, their data is read when a scene is asked for

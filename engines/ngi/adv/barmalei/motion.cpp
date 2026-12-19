@@ -22,15 +22,14 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/statics.h"
-#include "ngi/adv/newbarmalei/module.h"
-#include "ngi/adv/newbarmalei/motion.h"
+#include "ngi/adv/barmalei/motion.h"
 #include "ngi/ngi32.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/core.h"
+#include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace Ani {
 
@@ -49,7 +48,7 @@ Common::Point currentAnchor(Movement *movement) {
 }
 
 void send(Message *message) {
-	Game *game = activeGame();
+	Core *game = activeCore();
 
 	if (game)
 		game->post(message);

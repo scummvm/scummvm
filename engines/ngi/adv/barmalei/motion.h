@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_MOTION_H
-#define NGI_NEWBARMALEI_MOTION_H
+#ifndef NGI_BARMALEI_MOTION_H
+#define NGI_BARMALEI_MOTION_H
 
 #include "ngi/ngi.h"
 
@@ -29,7 +29,7 @@ namespace NGI {
 class Statics;
 class Movement;
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 /** The animations of New Barmaley: the movements, the statics and the queue that waits for them */
 namespace Ani {

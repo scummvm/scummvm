@@ -69,7 +69,10 @@ MODULE_OBJS = \
 	adv/barmalei/cursor.o \
 	adv/barmalei/data.o \
 	adv/barmalei/fls.o \
+	adv/barmalei/motion.o \
 	adv/barmalei/movie.o \
+	adv/barmalei/scene.o \
+	adv/barmalei/scroll.o \
 	adv/barmalei/sound.o \
 	adv/barmalei/soundheroes.o \
 	adv/barmalei/soundlist.o \
@@ -297,12 +300,10 @@ MODULE_OBJS = \
 	adv/newbarmalei/game.o \
 	adv/newbarmalei/menu.o \
 	adv/newbarmalei/module.o \
-	adv/newbarmalei/motion.o \
 	adv/newbarmalei/newbarmalei.o \
 	adv/newbarmalei/parrot.o \
 	adv/newbarmalei/queue.o \
 	adv/newbarmalei/quiz.o \
-	adv/newbarmalei/scene.o \
 	adv/newbarmalei/scene0009.o \
 	adv/newbarmalei/scene0083.o \
 	adv/newbarmalei/scene0106.o \
@@ -321,7 +322,6 @@ MODULE_OBJS = \
 	adv/newbarmalei/scene0933.o \
 	adv/newbarmalei/scene1673.o \
 	adv/newbarmalei/scenes.o \
-	adv/newbarmalei/scroll.o \
 	adv/newbarmalei/stage.o \
 	adv/newbarmalei/start.o \
 	adv/newbarmalei/statusbar.o \

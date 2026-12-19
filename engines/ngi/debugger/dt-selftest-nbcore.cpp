@@ -27,10 +27,10 @@
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/newbarmalei/module.h"
-#include "ngi/adv/newbarmalei/motion.h"
+#include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/scene.h"
-#include "ngi/adv/newbarmalei/scroll.h"
+#include "ngi/adv/barmalei/scene.h"
+#include "ngi/adv/barmalei/scroll.h"
 
 namespace NGI {
 namespace DT {

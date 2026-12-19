@@ -21,10 +21,10 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/statics.h"
-#include "ngi/adv/newbarmalei/motion.h"
+#include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/quiz.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {

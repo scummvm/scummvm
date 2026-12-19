@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef NGI_NEWBARMALEI_SCENE_H
-#define NGI_NEWBARMALEI_SCENE_H
+#ifndef NGI_BARMALEI_SCENE_H
+#define NGI_BARMALEI_SCENE_H
 
 #include "common/array.h"
 
@@ -33,9 +33,9 @@ namespace NGI {
 
 class Vrt;
 
-namespace Newbarmalei {
+namespace Barmalei {
 
-class Game;
+class Core;
 
 /** How a picture goes to the display (dib_put, dib_putShadedOrShadow) */
 enum PutMode {
@@ -45,7 +45,7 @@ enum PutMode {
 };
 
 /** dib_put, dib_putShadedOrShadow (477F50, 4788A0): a bitmap picture in the current area */
-void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle = 0);
+void putBitmap(Core &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle = 0);
 
 /** dib_putRotated (478950): the picture turned by the angle (degrees), any picture format */
 void putRotated(Vrt &ctx, const Dib16 &dib, int angle);
@@ -58,7 +58,7 @@ bool makeDib(const Bitmap *bitmap, Dib16 &dib);
 bool dibOverlap(const Dib16 &first, const Dib16 &second, int firstX, int firstY, int secondX, int secondY, const Common::Rect *part);
 
 /** Texture_render (465D70): style 0 plain, 1 turned over and shaded, 2 with the fade table */
-void drawTexture(Game &game, Texture *texture, int x, int y, int style, int angle);
+void drawTexture(Core &game, Texture *texture, int x, int y, int style, int angle);
 
 /** Texture_hit (4666F0): the pixel at the point is not transparent */
 bool hitTexture(Texture *texture, int x, int y);
@@ -71,7 +71,7 @@ int objectIdAt(Texture *texture, int x, int y);
 Common::Point phaseCentre(Movement *movement);
 
 /** Movement_draw (471460): the picture of the current phase; reflect draws it turned over */
-void drawMovement(Game &game, Movement *movement, bool reflect, int angle);
+void drawMovement(Core &game, Movement *movement, bool reflect, int angle);
 
 /** ScrollList_shift (42EBE0): every object of the list moves by -dx, -dy */
 void shiftObjects(const Common::Array<VisibleObject *> &objects, int dx, int dy);
@@ -134,7 +134,7 @@ private:
 	bool _colorsRead = false;
 };
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI
 

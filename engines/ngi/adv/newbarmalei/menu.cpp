@@ -24,8 +24,8 @@
 #include "ngi/ngi.h"
 #include "ngi/determinism.h"
 #include "ngi/adv/newbarmalei/menu.h"
-#include "ngi/adv/newbarmalei/motion.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/motion.h"
+#include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 

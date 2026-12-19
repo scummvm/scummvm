@@ -25,14 +25,13 @@
 #include "ngi/ngi.h"
 #include "ngi/ngi32vrt.h"
 #include "ngi/utils.h"
-#include "ngi/adv/newbarmalei/module.h"
-#include "ngi/adv/newbarmalei/motion.h"
-#include "ngi/adv/newbarmalei/newbarmalei.h"
-#include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/barmalei/motion.h"
+#include "ngi/adv/barmalei/core.h"
+#include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace {
 
@@ -261,7 +260,7 @@ bool dibOverlap(const Dib16 &first, const Dib16 &second, int firstX, int firstY,
 	if (left >= right || top >= bottom)
 		return false;
 
-	Game *game = activeGame();
+	Core *game = activeCore();
 	byte firstKey = game ? game->keyColor() : 0;
 	byte secondKey = firstKey;
 	const Dib16 *firstDib = &first;
@@ -326,7 +325,7 @@ bool dibOverlap(const Dib16 &first, const Dib16 &second, int firstX, int firstY,
 }
 
 // dib_put (477F50), dib_putShadedOrShadow (4788A0)
-void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle) {
+void putBitmap(Core &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle) {
 	Dib16 dib;
 
 	if (!game._ctx || !makeDib(bitmap, dib))
@@ -373,7 +372,7 @@ void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, boo
 }
 
 // Texture_render (465D70)
-void drawTexture(Game &game, Texture *texture, int x, int y, int style, int angle) {
+void drawTexture(Core &game, Texture *texture, int x, int y, int style, int angle) {
 	const Common::Rect &view = g_ngi->_sceneRect;
 	const Dims size = texture->getDimensions();
 
@@ -417,7 +416,7 @@ bool hitTexture(Texture *texture, int x, int y) {
 	const int column = x - texture->_x;
 	const int row = y - texture->_y;
 	const byte key = dib._flags & 0xFF;
-	Game *game = activeGame();
+	Core *game = activeCore();
 	const int white = game ? game->keyColor() : 0;
 	const byte *data = dib._data;
 
@@ -525,7 +524,7 @@ Common::Point phaseCentre(Movement *movement) {
 }
 
 // Movement_draw (471460)
-void drawMovement(Game &game, Movement *movement, bool reflect, int angle) {
+void drawMovement(Core &game, Movement *movement, bool reflect, int angle) {
 	Phase *phase = movement->getPhase(movement->_curFrame);
 
 	if (!phase)
@@ -626,7 +625,7 @@ const Ngb *Scene::findShadow(int width) const {
 
 // Scene_dtor_ (46B410): the sounds go with the scene, the base deletes its animations and queues
 Scene::~Scene() {
-	Game *game = activeGame();
+	Core *game = activeCore();
 
 	if (game)
 		game->_sound.releaseList(_sceneId);
@@ -784,7 +783,7 @@ void Scene::sortAnimations() {
 
 // Scene_drawContent (4697F0)
 void Scene::drawContent(int minPriority, int maxPriority, bool grid) {
-	Game *game = activeGame();
+	Core *game = activeCore();
 
 	if (!game || (_pictureObjects.empty() && !_bigPictureXDim))
 		return;
@@ -939,7 +938,7 @@ void Scene::drawContent(int minPriority, int maxPriority, bool grid) {
 
 // AniObject_draw2 (4748B0)
 bool Scene::drawAniReflection(AniObject *ani) {
-	Game *game = activeGame();
+	Core *game = activeCore();
 
 	if (!game || !(ani->_flags & 4) || !(ani->_flags & 0x10))
 		return false;
@@ -957,7 +956,7 @@ bool Scene::drawAniReflection(AniObject *ani) {
 
 // AniObject_draw (4745C0)
 void Scene::drawAni(AniObject *ani) {
-	Game *game = activeGame();
+	Core *game = activeCore();
 
 	if (!game || !(ani->_flags & 4))
 		return;
@@ -1185,7 +1184,7 @@ int Scene::hitTest(int x, int y, int *copyId) {
 
 // Scene_clickHit (45B650)
 int Scene::clickHit(int x, int y) {
-	Game *game = activeGame();
+	Core *game = activeCore();
 	int result = 0;
 	int objectId = 0;
 	Message *message = nullptr;
@@ -1281,6 +1280,6 @@ void Scene::clearAniMovements() {
 		_aniObjects[i]->setCurMovement(nullptr);
 }
 
-} // End of namespace Newbarmalei
+} // End of namespace Barmalei
 
 } // End of namespace NGI

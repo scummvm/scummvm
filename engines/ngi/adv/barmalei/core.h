@@ -29,6 +29,7 @@
 
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
+#include "ngi/adv/barmalei/scroll.h"
 #include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
@@ -43,6 +44,8 @@ enum {
 /** palette_fadeIn (479C30): the colours without the darkest component; one step (level 255 to 0) */
 void fadeInLower(const byte *bgr0, byte *lower);
 void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level);
+
+class Scene;
 
 /** What the games of the family share: the display, the palette and the sounds */
 class Core : public SoundHost {
@@ -79,11 +82,21 @@ public:
 	/** palette_set (479990): the start palette of the fades, 256 entries of four bytes, blue first */
 	void setCurrentPalette(const byte *bgr0);
 	const byte *currentPalette() const { return _hasCurrent ? _current : nullptr; }
+
+	/** g_scrollX, g_scrollY: added to every picture */
+	int _scrollX = 0;
+	int _scrollY = 0;
+	/** scrollStep (4E17A8): the pixels the view scrolls by in a tick, set by the scenes that scroll */
+	int _scrollStep = 4;
+	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
+	ScrollLimits _scrollLimits;
+
 	/** palette_fade (4799C0): steps of delta on the colours that are not 0; the fades start at 0,
 	    mode is the one of the volume, tick runs the game every fifth step */
 	void fadePalette(int mode, int steps, int delta, bool tick);
 	/** palette_fadeIn (479C30): the palette grows to the one of the scene */
 	void fadeInPalette(const byte *bgr0, int mode);
+
 	/** Game_tick (461460): a step of the game, the fades call it */
 	virtual void tick() = 0;
 	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */

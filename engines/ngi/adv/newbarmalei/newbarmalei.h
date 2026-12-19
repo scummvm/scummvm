@@ -41,7 +41,6 @@
 #include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/newbarmalei/flock.h"
 #include "ngi/adv/newbarmalei/parrot.h"
-#include "ngi/adv/newbarmalei/scroll.h"
 #include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
@@ -50,10 +49,10 @@ namespace Newbarmalei {
 
 using namespace Barmalei;
 // names that the engine has too
+using Barmalei::Scene;
 using Barmalei::Sound;
 using Barmalei::SoundList;
 
-class Scene;
 class Game;
 class InterfaceMenu;
 class Quiz;
@@ -188,14 +187,6 @@ public:
 	int _difficulty = 1;
 	/** dword_4E1400: -1 or more, the second line of game.lvl */
 	int _progress = -1;
-
-	/** g_scrollX, g_scrollY: added to every picture */
-	int _scrollX = 0;
-	int _scrollY = 0;
-	/** scrollStep (4E17A8): the pixels the view scrolls by in a tick, set by the scenes that scroll */
-	int _scrollStep = 4;
-	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
-	ScrollLimits _scrollLimits;
 
 	/** currentScene and statusScene (dword_4E9BAC) */
 	Scene *_scene = nullptr;
