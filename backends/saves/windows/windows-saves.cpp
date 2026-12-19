@@ -47,9 +47,11 @@ WindowsSaveFileManager::WindowsSaveFileManager(bool isPortable) {
 	}
 
 	_tcscat(defaultSavepath, TEXT("\\Saved games"));
-	if (!CreateDirectory(defaultSavepath, nullptr)) {
-		if (GetLastError() != ERROR_ALREADY_EXISTS)
-			error("Cannot create ScummVM Saved games folder");
+	if (!ConfMan.hasKey("savepath")) {
+		if (!CreateDirectory(defaultSavepath, nullptr)) {
+			if (GetLastError() != ERROR_ALREADY_EXISTS)
+				error("Cannot create ScummVM Saved games folder");
+		}
 	}
 
 	ConfMan.registerDefault("savepath", Common::Path(Win32::tcharToString(defaultSavepath), Common::Path::kNativeSeparator));
