@@ -117,6 +117,7 @@ protected:
 
 	int caretVisualPos(int logicalPos) const;
 	int caretLogicalPos() const;
+	uint findCaretPosAt(int x, int areaWidth) const;
 
 	void clearSelection();
 };

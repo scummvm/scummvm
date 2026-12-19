@@ -117,6 +117,27 @@ int EditableWidget::caretLogicalPos() const {
 	return Common::convertBiDiU32String(_editString + " ").getLogicalPosition(_caretPos);
 }
 
+uint EditableWidget::findCaretPosAt(int x, int areaWidth) const {
+	if (g_gui.useRTL()) {
+		x = areaWidth - x;
+	}
+
+	x += _editScrollOffset;
+	int width = 0;
+	if (_drawAlign == Graphics::kTextAlignRight)
+		width = _editScrollOffset + getEditRect().width() - g_gui.getStringWidth(_editString, _font);
+
+	uint i, last = 0;
+	for (i = 0; i < _editString.size(); ++i) {
+		const uint cur = _editString[i];
+		width += g_gui.getCharWidth(cur, _font) + g_gui.getKerningOffset(last, cur, _font);
+		if (width >= x && width > _editScrollOffset)
+			break;
+		last = cur;
+	}
+	return i;
+}
+
 void EditableWidget::handleTickle() {
 	uint32 time = g_system->getMillis();
 	if (_caretTime < time && isEnabled()) {
@@ -145,23 +166,7 @@ void EditableWidget::handleMouseDown(int x, int y, int button, int clickCount) {
 	else if (_shiftPressed && _selCaretPos < 0 && !_disableSelection)
 		_selCaretPos = _caretPos;
 
-	if (g_gui.useRTL()) {
-		x = _w - x;
-	}
-
-	x += _editScrollOffset;
-	int width = 0;
-	if (_drawAlign == Graphics::kTextAlignRight)
-		width = _editScrollOffset + getEditRect().width() - g_gui.getStringWidth(_editString, _font);
-
-	uint i, last = 0;
-	for (i = 0; i < _editString.size(); ++i) {
-		const uint cur = _editString[i];
-		width += g_gui.getCharWidth(cur, _font) + g_gui.getKerningOffset(last, cur, _font);
-		if (width >= x && width > _editScrollOffset)
-			break;
-		last = cur;
-	}
+	uint i = findCaretPosAt(x, _w);
 	setCaretPos(i);
 	if (_selCaretPos >= 0 && !_disableSelection)
 		setSelectionOffset(i - _selCaretPos);
@@ -178,28 +183,13 @@ void EditableWidget::handleMouseMoved(int x, int y, int button) {
 		if (_selCaretPos < 0)
 			_selCaretPos = _caretPos;
 
-		if (g_gui.useRTL()) {
-			x = _w - x;
-		}
-
 		if (x < 0 && _editScrollOffset > 0) {
 			_editScrollOffset += x;
 			if(_editScrollOffset < 0)
 				_editScrollOffset = 0;
 		}
 
-		x += _editScrollOffset;
-		int width = 0;
-		if (_drawAlign == Graphics::kTextAlignRight)
-			width = _editScrollOffset + getEditRect().width() - g_gui.getStringWidth(_editString, _font);
-		uint i, last = 0;
-		for (i = 0; i < _editString.size(); ++i) {
-			const uint cur = _editString[i];
-			width += g_gui.getCharWidth(cur, _font) + g_gui.getKerningOffset(last, cur, _font);
-			if (width >= x && width > _editScrollOffset)
-				break;
-			last = cur;
-		}
+		uint i = findCaretPosAt(x, _w);
 
 		setCaretPos(i);
 		if(_selCaretPos >= 0)
