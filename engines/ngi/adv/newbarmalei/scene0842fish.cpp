@@ -239,6 +239,91 @@ bool crabCatchesBoy(Game &game, AniObject *crab) {
 	return caught;
 }
 
+// Scene0842_updateFish (450FA0)
+void updateFish(Game &game) {
+	State &s = state();
+	AniObject *hero = game._hero;
+
+	for (int type = 0; type < kFishTypes; type++) {
+		for (int copy = 0; copy < kFishCopies; copy++) {
+			AniObject *fish = game._scene->aniById(kFishIds[type], copy);
+			const int slot = kFishCopies * type + copy;
+
+			if (!fish || !(fish->_flags & 4))
+				continue;
+
+			if (pixelOverlap(fish, hero)) {
+				switch (type) {
+				case 0:
+				case 3:
+					if (s._fishSpeed[slot] < 12)
+						postMessage(game, 0, 2742);
+
+					s._fishSpeed[slot] = 12;
+					break;
+
+				case 1:
+				case 4:
+					if (s._fishSpeed[slot] < 12)
+						postMessage(game, 0, 2743);
+
+					s._fishSpeed[slot] = 12;
+					break;
+
+				case 2:
+				case 5:
+				case 6:
+					if (hero->currMovement() && hero->currMovement()->_id != kHitRight && hero->currMovement()->_id != kHitLeft) {
+						hitBoy(game, fish, hero->_flags & 8, (hero->pivotX() > fish->pivotX()) + 1);
+
+						if (type != 2) {
+							MessageQueue *queue;
+
+							if (fish->_flags & 8) {
+								queue = copyQueue(game._scene, 2087, 1);
+
+								if (type == 6)
+									queue->addCommand(0, new Command(0, 19, 17196, 0, 0, 0, 1, 0, 0, 0));
+							} else {
+								queue = copyQueue(game._scene, 2086, 1);
+
+								if (type == 6)
+									queue->addCommand(0, new Command(0, 19, 812, 0, 0, 0, 1, 0, 0, 0));
+							}
+
+							Ani::setQueueObject(queue, (int16)fish->_id, (uint16)fish->_copyId);
+							s._fishState[slot] = 1;
+							Ani::gotoMovementEnd(fish);
+							Ani::queueMessageQueue(fish, queue);
+						}
+					}
+					break;
+
+				default:
+					break;
+				}
+			}
+
+			int direction = 1;
+
+			if (fish->_flags & 8)
+				direction = -1;
+
+			if (fish->currMovement()) {
+				const uint16 id = fish->currMovement()->_id;
+
+				if (id == 253 || id == 259) {
+					direction = 0;
+				} else if ((id == 131 || id == 904) && s._fishState[slot]) {
+					direction = 0;
+				}
+			}
+
+			fish->setPos(direction * s._fishSpeed[slot] + fish->pivotX(), fish->pivotY());
+		}
+	}
+}
+
 } // End of namespace Sea
 
 } // End of namespace Newbarmalei
