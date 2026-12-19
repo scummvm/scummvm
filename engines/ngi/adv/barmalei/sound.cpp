@@ -164,6 +164,18 @@ uint32 SoundBuffer::status() const {
 void SoundBuffer::setPosition(uint32 position) {
 }
 
+// IDirectSoundBuffer::GetCurrentPosition: the time that the mixer has played, in bytes of the wave
+uint32 SoundBuffer::playPosition() const {
+	Audio::Mixer *mixer = g_system->getMixer();
+
+	if (!mixer->isSoundHandleActive(_handle) || !_info._dataSize)
+		return 0;
+
+	const uint64 elapsed = mixer->getSoundElapsedTime(_handle);
+
+	return static_cast<uint32>(elapsed * _info._bytesPerSecond / 1000 % _info._dataSize);
+}
+
 // IDirectSoundBuffer::Play
 void SoundBuffer::play(uint32 flags) {
 	Audio::Mixer *mixer = g_system->getMixer();

@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/textconsole.h"
+
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/picker.h"
 #include "ngi/adv/barmalei2000/statusbar.h"
@@ -645,6 +647,106 @@ void startHouseMusic(Game &game) {
 		sceneId = 568;
 
 	game._sound._music = sceneSound(game, game.sceneById(sceneId), id);
+}
+
+namespace {
+
+// the notification of the music: the event (hEvent), the play cursor at the last look
+struct NotifyEvent {
+	bool _exists = false;
+	bool _signaled = false;
+	uint32 _lastPosition = 0;
+};
+
+NotifyEvent s_notify;
+
+// the positions of the notification (dword_4E16EC, dword_4E16E8, dword_4E16F0)
+const uint32 kBeatFirst = 26460;
+const uint32 kBeatStep = 33075;
+const int kBeatCount = 127;
+
+// a notification position lies between the two play cursors (a smaller one: the music looped)
+bool passedBeat(uint32 from, uint32 to) {
+	for (int i = 0; i < kBeatCount; i++) {
+		const uint32 position = kBeatFirst + i * kBeatStep;
+
+		if (from <= to ? (position > from && position <= to) : (position > from || position <= to))
+			return true;
+	}
+
+	return false;
+}
+
+// the event is set when the play cursor has passed a position since the last look
+void updateNotify(Game &game) {
+	Sound *music = game._sound._music;
+
+	if (!music || !music->buffer())
+		return;
+
+	const uint32 position = music->buffer()->playPosition();
+
+	if (passedBeat(s_notify._lastPosition, position))
+		s_notify._signaled = true;
+
+	s_notify._lastPosition = position;
+}
+
+}
+
+// Music_recreateNotifyEvent (42C7A0)
+void recreateNotifyEvent(Game &game) {
+	Sound *music = game._sound._music;
+
+	if (s_notify._exists || !music || !music->buffer())
+		return;
+
+	music->buffer()->stop();
+	s_notify._exists = true;
+	s_notify._signaled = false;
+	s_notify._lastPosition = 0;
+	music->play(1);
+}
+
+// ParIntro_tick (42C880)
+void parIntroTick(Game &game, int aniId) {
+	AniObject *ani = aniOf(game, aniId);
+
+	// crash guard: the original takes the animation without a test
+	if (!ani)
+		return;
+
+	if (!(ani->_flags & 4) || (ani->_flags & 1)) {
+		s_notify._signaled = false;
+		s_notify._lastPosition = game._sound._music && game._sound._music->buffer() ? game._sound._music->buffer()->playPosition() : 0;
+
+		return;
+	}
+
+	if (!s_notify._exists)
+		return;
+
+	updateNotify(game);
+
+	if (!s_notify._signaled)
+		return;
+
+	// the event is reset by the wait that took it
+	s_notify._signaled = false;
+
+	const int statics = staticsIdOf(ani);
+
+	if (statics == 317)
+		Ani::startAnim(ani, 291, 0);
+	else if (statics == 324)
+		Ani::startAnim(ani, 319, 0);
+	else
+		error("Illegal ParIntro statics");
+}
+
+// ParIntro_clearEvent (42C960)
+void clearNotifyEvent() {
+	s_notify._exists = false;
 }
 
 // Music_idLeftStages (402970)

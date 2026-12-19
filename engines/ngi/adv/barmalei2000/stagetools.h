@@ -118,6 +118,13 @@ void boyMovementEnd(Game &game);
 /** Stage_spawnHelperAni (4567F0): the library queue runs for the ani at the hero + dx, dy */
 void spawnHelperAni(Game &game, int aniId, int queueId, int dx, int dy);
 
+/** Music_recreateNotifyEvent (42C7A0): the music gets the notification positions of the intro */
+void recreateNotifyEvent(Game &game);
+/** ParIntro_tick (42C880): the animation of the intro moves on when the music has passed a beat */
+void parIntroTick(Game &game, int aniId);
+/** ParIntro_clearEvent (42C960): the notification is forgotten */
+void clearNotifyEvent();
+
 /** Parrot_randomIdleMessage (42F580): now and then one of the ambient messages goes out */
 void playAmbientMessage(Game &game);
 /** dword_4EF720, dword_4EF71C: the ambient messages of the stage (none: count 0) */

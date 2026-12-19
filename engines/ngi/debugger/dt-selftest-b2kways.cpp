@@ -28,7 +28,7 @@ namespace DT {
 
 // the self tests of the stages 9 to 16, one file for each scene
 bool selfTestB2kWays(const Common::String &tool) {
-	return selfTestB2k3229(tool);
+	return selfTestB2k3229(tool) || selfTestB2k4747(tool);
 }
 
 } // namespace DT

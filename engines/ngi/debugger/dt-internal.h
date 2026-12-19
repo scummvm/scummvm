@@ -206,6 +206,8 @@ bool selfTestB2k0568(const Common::String &tool);
 bool selfTestB2k1673(const Common::String &tool);
 /** dt-selftest-b2k3229.cpp: dttest=b2k3229, the stage 9 (scene 3229, the bridge) */
 bool selfTestB2k3229(const Common::String &tool);
+/** dt-selftest-b2k4747.cpp: dttest=b2k4747, the stage 10 (scene 4747, the intro) */
+bool selfTestB2k4747(const Common::String &tool);
 /** dt-selftest-b2kways.cpp: the self tests of the stages 9 to 16 */
 bool selfTestB2kWays(const Common::String &tool);
 /** dt-selftest-b2kinv.cpp: dttest=b2kinv, the inventory strip (start with -sc0) */

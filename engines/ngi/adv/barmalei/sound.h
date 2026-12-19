@@ -100,6 +100,8 @@ public:
 	uint32 status() const;
 	/** SetCurrentPosition: a buffer that is not playing starts at its beginning */
 	void setPosition(uint32 position);
+	/** GetCurrentPosition: the play cursor in bytes of the data, 0 for a buffer that is not playing */
+	uint32 playPosition() const;
 	/** Play: a buffer that plays goes on */
 	void play(uint32 flags);
 	/** Stop */
