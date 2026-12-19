@@ -32,6 +32,7 @@
 #include "ngi/adv/barmalei2000/scene0106.h"
 #include "ngi/adv/barmalei2000/scenes.h"
 #include "ngi/adv/barmalei2000/stagetools.h"
+#include "ngi/adv/barmalei/sound.h"
 #include "ngi/adv/barmalei2000/statusbar.h"
 
 namespace NGI {
@@ -1220,8 +1221,1678 @@ SavannaState &savannaState() {
 	return state;
 }
 
+namespace {
+
+enum {
+	kStageFlight = 24,
+	kPlane = 2799,
+	kPursuer = 2849,
+	kBird = 2796,
+	kPickup = 2797,
+	kShot = 2802,
+	kMovementLevel = 54,
+	kMovementDive = 131,
+	kBottomMargin = 50
+};
+
+// dword_4CD24C, dword_4CD25C, dword_4CD26C, dword_4CD27C: by the level, the number that the pickup
+// gives, the icons that a hit takes, the icons of the bar and the ticks of one
+const int kPickupNumber[4] = { 0, 48, 48, 12 };
+const int kHitCost[4] = { 0, 1, 2, 3 };
+const int kFlightIcons[4] = { 0, 8, 7, 6 };
+const int kFlightTicks[4] = { 0, 200, 200, 200 };
+// dword_4CD23C: how many birds a level has and how many ticks a bird takes of the counter
+const int kBirdCount[4] = { 0, 1, 1, 2 };
+// word_4CD234: the movements of the birds
+const int kBirdMovements[4] = { 64, 65, 23, 0 };
+// dbl_4CD290: the share of the push back after a hit that each step takes
+const double kRecoilShare[8] = { 7.0 / 24.0, 5.0 / 24.0, 1.0 / 12.0, 1.0 / 12.0, 1.0 / 12.0, 1.0 / 12.0, 1.0 / 24.0, 1.0 / 24.0 };
+
+// dword_4CD2D0: the steps of the plane while it flies into the view
+const int kEntrySteps[132] = {
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4,
+	4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8,
+	8, 8, 8, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 12, 12,
+	12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+	12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+	12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 0
+};
+
+// unk_4CD4E0: the pictures that the layers of the flight put out of the view
+const int kLayerPictures[23] = { 29, 30, 31, 32, 33, 35, 34, 36, 37, 49, 50, 51, 52, 53, 60, 61, 63, 66, 69, 70, 71, 72, 73 };
+
+// the obstacles that stand at the start and where (id, x, y)
+const int kFlightObstacles[4][3] = { { 38, 0, 755 }, { 39, 50, 755 }, { 42, 170, 765 }, { 43, 220, 755 } };
+
+FlightState &flight() {
+	return flightState();
+}
+
+// Scene0106_startLoopSound1107 (411B30): the sound of the engine starts with the scene
+void startLoopSound(Game &game) {
+	FlightState &state = flight();
+
+	if (state._loop)
+		return;
+
+	SoundList *list = game._sound.list(game._scene->_sceneId);
+
+	if (!list)
+		return;
+
+	state._loop = list->byId(1107);
+
+	if (state._loop && !state._loop->buffer()) {
+		state._loop->load();
+
+		// crash guard: the sound has a buffer after it is loaded
+		if (state._loop->buffer()) {
+			state._loop->buffer()->play(SoundBuffer::kPlayLooping);
+			state._pitchBase = state._loop->buffer()->frequency();
+		}
+	}
+}
+
+// Scene0009_getPlaneAngle (415650): the angle of the plane in degrees
+int planeAngle(Game &game) {
+	AniObject *hero = game._hero;
+	Movement *movement = hero->currMovement();
+
+	// crash guard: the original takes the movement without a test
+	if (!movement || static_cast<uint16>(movement->_id) != kMovementLevel)
+		return 0;
+
+	const uint16 rotation = static_cast<uint16>(hero->_encodedRotation);
+
+	if (rotation & 0x8000)
+		return (-static_cast<int>(rotation)) ^ 0x8000;
+
+	if (rotation & 0x4000)
+		return rotation ^ 0x4000;
+
+	return 0;
+}
+
+}
+
+// Scene0009_steerPlane (414B40): the plane flies at the angle, in degrees
+void flightSteerPlane(Game &game, int angle) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+
+	if (!hero->currMovement())
+		return;
+
+	// crash guard: the original takes the buffer of the sound without a test
+	if (state._loop && state._loop->buffer())
+		state._loop->buffer()->setFrequency(state._pitchBase + 150 * angle);
+
+	int degrees = angle % 360;
+
+	if (degrees < -35)
+		degrees = -35;
+
+	if (degrees > 35)
+		degrees = 35;
+
+	if (degrees >= 0)
+		hero->_encodedRotation = degrees | 0x4000;
+	else
+		hero->_encodedRotation = (-degrees) | 0x8000;
+
+	double speed;
+
+	if (state._atTop)
+		speed = 4.0;
+	else
+		speed = degrees * static_cast<double>(0.09f) + static_cast<double>(2 * state._speedBase);
+
+	if (degrees > 0)
+		speed = speed + static_cast<double>(degrees / 3);
+
+	const double radians = degrees * kDegrees;
+	const double cosine = cos(radians);
+	const double sine = sin(radians);
+
+	state._planeVx = roundAway(speed * cosine);
+
+	const int rise = roundAway(speed * sine);
+
+	state._planeVy = rise;
+	state._goalY = -rise;
+	state._goalX = -state._groundSpeed;
+
+	int stepX = state._planeVx;
+
+	if (!state._crashing) {
+		stepX = g_ngi->_scrollSpeed;
+		state._planeVx = stepX;
+	}
+
+	const double length = sqrt(static_cast<double>(state._driftY * state._driftY + state._driftX * state._driftX));
+
+	state._driftX = -roundAway(length * cosine);
+	state._driftY = -roundAway(sine * length);
+
+	int stepY = rise;
+
+	if (degrees && !state._crashing) {
+		if (degrees <= 0)
+			stepY = roundAway(-2.0 - (degrees - 7.0) * -0.14285714285714285) - g_ngi->_scrollSpeed;
+		else
+			stepY = (degrees + 18) / 6;
+
+		state._planeVy = stepY;
+	}
+
+	Ani::setStepMove(hero, 0, 0, stepX, stepY);
+
+	if (degrees <= 0)
+		state._lean = degrees >= 0 ? 0 : -10;
+	else
+		state._lean = 10;
+}
+
+namespace {
+
+// Scene0009_hitTest30 (4156A0): the box of the obstacle, scaled, meets the plane below the top
+bool hitTest30(Game &game, AniObject *obstacle, AniObject *hero, float scale) {
+	Common::Point size = Ani::currentSize(obstacle);
+
+	size.x = roundAway(size.x * static_cast<double>(scale));
+	size.y = roundAway(size.y * static_cast<double>(scale));
+
+	Common::Rect obstacleRect(obstacle->pivotX(), obstacle->pivotY(), size.x + obstacle->pivotX(), size.y + obstacle->pivotY());
+
+	obstacleRect.translate(size.x / -2, size.y / -2);
+
+	const Common::Point heroSize = Ani::currentSize(hero);
+	Common::Rect heroRect(hero->pivotX(), hero->pivotY(), heroSize.x + hero->pivotX(), heroSize.y + hero->pivotY());
+
+	heroRect.translate(heroSize.x / -2, heroSize.y / -2);
+
+	Movement *movement = game._hero->currMovement();
+
+	if (movement && static_cast<uint16>(movement->_id) == kMovementDive)
+		heroRect.top += heroSize.y / 3;
+	else
+		heroRect.top += heroSize.y / 5;
+
+	heroRect.bottom += heroSize.y / -4;
+
+	return intersectRect(obstacleRect, heroRect);
+}
+
+}
+
+// Scene0106_flightVector (415CC0): the push back after a hit, along the angle of the plane
+void flightVector(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	state._recoilOn = true;
+	state._pursuerRecoil = true;
+
+	int angle = planeAngle(game);
+
+	if (angle == 36)
+		angle = 60;
+	else if (angle == -36)
+		angle = -60;
+
+	const double tangent = tan(angle * kDegrees);
+	double distance;
+
+	if (state._planeVy >= 0) {
+		const int x = hero->pivotX();
+
+		if (state._planeVy <= 0)
+			distance = x - view.left;
+		else if ((hero->pivotY() - view.top) / tangent <= static_cast<double>(x - view.left))
+			distance = (hero->pivotY() - view.top) / tangent;
+		else
+			distance = x - view.left;
+	} else if ((hero->pivotY() - view.bottom) / tangent <= static_cast<double>(hero->pivotX() - view.left)) {
+		distance = (hero->pivotY() - view.bottom) / tangent;
+	} else {
+		distance = hero->pivotX() - view.left;
+	}
+
+	if (distance <= 150.0) {
+		if (distance < 0.0)
+			distance = -distance;
+	} else {
+		distance = 150.0;
+	}
+
+	for (int i = 0; i < 8; i++)
+		state._recoil[i][0] = static_cast<int>(static_cast<int64>(kRecoilShare[i] * distance));
+
+	for (int i = 0; i < 8; i++)
+		state._recoil[i][1] = roundAway(state._recoil[i][0] * tangent);
+
+	state._recoilIndex = 0;
+	state._pursuerRecoilTicks = 0;
+}
+
+namespace {
+
+// Scene0106_spawnObstacle (414A10): an obstacle of the waiting ones goes far to the right
+AniObject *spawnObstacle(Game &game) {
+	FlightState &state = flight();
+	int steps = randomNumber() % 2 + 1;
+
+	// crash guard: the original takes an obstacle of an empty list
+	if (state._pool.empty())
+		return nullptr;
+
+	uint index = 0;
+
+	while (index + 1 < state._pool.size() && steps > 1) {
+		index++;
+		steps--;
+	}
+
+	AniObject *obstacle = state._pool[index];
+
+	state._pool.remove_at(index);
+
+	const int y = obstacle->pivotY();
+	int x = randomNumber() % 300 + g_ngi->_sceneRect.right + 700;
+	AniObject *last = state._lastObstacle;
+
+	if (last) {
+		const int lastX = last->pivotX();
+		const int lastWidth = Ani::currentSize(last).x;
+
+		if (x - lastX - lastWidth < 340 && x - lastX + Ani::currentSize(obstacle).x > 100)
+			x = lastWidth + lastX + 340;
+	}
+
+	obstacle->setPos(x, y);
+	state._lastObstacle = obstacle;
+
+	return obstacle;
+}
+
+// Scene0009_spawnEnemy (415880): the bird blows up, a pickup falls out of one that carries it
+void spawnEnemy(Game &game, AniObject *bird) {
+	Scene *scene = game._scene;
+	MessageQueue *explosion = copyQueue(scene, 2800, 1);
+	AniObject *spark = new AniObject(scene->aniById(2798, 0));
+
+	scene->enterAni(spark, true);
+	spark->_shadowsOn = 0;
+	setQueueObject(explosion, 2798, spark->_copyId);
+	setCommandPos(explosion, 0, bird->pivotX(), bird->pivotY());
+	runQueue(explosion);
+
+	Movement *movement = bird->currMovement();
+	bool carries;
+
+	if (movement) {
+		carries = static_cast<uint16>(movement->_id) == 959;
+	} else {
+		// crash guard: a bird that stands has a statics
+		carries = bird->currStatics() && static_cast<uint16>(bird->currStatics()->_id) == 960;
+	}
+
+	if (carries) {
+		AniObject *pickup = scene->aniById(kPickup, 0);
+
+		if (pickup->_flags & 4) {
+			pickup = new AniObject(pickup);
+			scene->enterAni(pickup, true);
+		}
+
+		pickup->_shadowsOn = 0;
+
+		MessageQueue *fall = copyQueue(scene, 2801, 1);
+
+		setQueueObject(fall, kPickup, pickup->_copyId);
+		setCommandPos(fall, 0, bird->pivotX(), bird->pivotY());
+		setCommandNumber(fall, 1, kPickupNumber[level(game)]);
+
+		// crash guard: the original takes the queue without a test
+		if (fall && !pickup->_copyId)
+			fall->removeCommand(4, true);
+
+		runQueue(fall);
+	}
+
+	bird->setPos(bird->pivotX() - 1000, bird->pivotY());
+}
+
+// Scene0009_pickupCollision (415B50): the pickups are taken by the plane or drift
+void pickupCollision(Game &game) {
+	FlightState &state = flight();
+
+	if (state._crashing || state._leaving)
+		return;
+
+	for (int i = 0; i < 10; i++) {
+		AniObject *pickup = aniOf(game, kPickup, i);
+
+		if (!pickup || !(pickup->_flags & 4))
+			continue;
+
+		if (Ani::pixelOverlap(pickup, game._hero)) {
+			Ani::queueMessageQueue(pickup, nullptr);
+			Ani::hide(pickup);
+
+			if (pickup->_copyId)
+				game._tempAnis.push_back(pickup);
+
+			game._statusBar->placeIcon(0);
+			sendGlobal(game, 0, 1502, 0, 0, 0);
+		} else {
+			pickup->setPos(state._driftX + pickup->pivotX(), pickup->pivotY());
+		}
+	}
+}
+
+// Scene0106_setupFlightLayers (415260): the lists, the layers and the variables of a flight
+void setupFlightLayers(Game &game) {
+	FlightState &state = flight();
+	Scene *scene = game._scene;
+
+	state._hit.clear();
+	state._active.clear();
+	state._pool.clear();
+	state._lastObstacle = nullptr;
+
+	for (int i = 0; i < 4; i++)
+		Ani::setStaticsAt(aniOf(game, kFlightObstacles[i][0]), kFlightObstacles[i][1], kFlightObstacles[i][2], 866, 0);
+
+	for (int i = 0; i < 2; i++) {
+		state._active.push_back(aniOf(game, kFlightObstacles[i][0]));
+		state._hit.push_back(aniOf(game, kFlightObstacles[i][0]));
+	}
+
+	for (int i = 2; i < 4; i++)
+		state._pool.push_back(aniOf(game, kFlightObstacles[i][0]));
+
+	AniObject *first = state._hit[0];
+	AniObject *second = state._hit[1];
+
+	first->setPos(first->pivotX() - 3500, first->pivotY());
+	first->_z = 40;
+	second->setPos(second->pivotX() - 5100, second->pivotY());
+	second->_z = 40;
+
+	for (uint i = 0; i < state._pool.size(); i++) {
+		AniObject *obstacle = state._pool[i];
+
+		obstacle->setPos(obstacle->pivotX() - 1000, obstacle->pivotY());
+		obstacle->_z = 40;
+	}
+
+	for (int i = 0; i < 23; i++) {
+		PictureObject *picture = scene->pictureById(kLayerPictures[i], 0);
+
+		// crash guard: the original takes the picture without a test
+		if (picture)
+			picture->setPos(picture->pivotX() - 2000, picture->pivotY());
+	}
+
+	state._inputEnabled = true;
+	state._collisions = true;
+	state._loop = nullptr;
+	state._frame = 0;
+	state._atTop = false;
+	state._canisterBird = false;
+	state._canisterNext = false;
+	state._crashing = false;
+	state._birdPhase = 0;
+	state._recoilOn = false;
+	state._pursuerRecoil = false;
+	state._recoilIndex = 0;
+	state._pursuerRecoilTicks = 0;
+	state._entered = false;
+	state._leaving = false;
+	state._atTopWait = 0;
+	state._steerBias = 0;
+	state._atBottom = false;
+	state._steerKey = 0;
+	state._mouseMoved = false;
+	state._entryStep = 0;
+	state._leaveY = 0;
+	state._leaveX = 0;
+	state._left = false;
+	state._mouseX = 0;
+	state._mouseY = 0;
+}
+
+// Scene0106_resetFlight (414F40): the plane starts again
+void resetFlight(Game &game);
+
+}
+
+namespace {
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 130, the end of a part of the flight
+void flightEnd(Game &game, Message *message) {
+	FlightState &state = flight();
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+
+	switch (message->_z) {
+	case 0:
+		game._exitCode = 4;
+		game.sceneEnd();
+		state._lean = 0;
+		scene->_y = 0;
+		break;
+
+	case 2:
+	case 3:
+		if (static_cast<uint16>(hero->_id) == kPlane) {
+			state._inputEnabled = false;
+			state._collisions = false;
+			state._recoilOn = false;
+			state._pursuerRecoil = false;
+			state._leaving = true;
+			state._planeVy = 0;
+			state._lean = 0;
+			flightSteerPlane(game, 0);
+
+			if (message->_z == 2) {
+				sendGlobal(game, 0, 4740, 0, 0, 0);
+				state._leaveX = -3;
+			} else {
+				sendGlobal(game, 0, 4741, 0, 0, 0);
+				state._leaveY = -2;
+				state._leaveX = -2;
+			}
+		}
+		break;
+
+	case 4:
+		state._crashing = true;
+		Ani::setStepMove(hero, 0, 0, 0, -state._verticalStep);
+		scene->_y = -g_ngi->_sceneRect.top;
+		state._lean = -8;
+		scene->_x = 0;
+		break;
+
+	case 6:
+		game._status = nullptr;
+		game.renderStatusPanel(true);
+
+		// crash guard: the original takes the buffer of the sound without a test
+		if (state._loop && state._loop->buffer())
+			state._loop->buffer()->stop();
+
+		if (!game.playMovie("island9", false, true) && !game.playMovie("shipfo39", false, true)) {
+			game.dropMenu();
+			game._scene = game.sceneById(3242);
+			game._scene->reset();
+
+			AniObject *ani = game.sceneById(429)->aniById(593, 0);
+
+			// crash guard: the original takes the animation without a test
+			if (ani)
+				game._scene->enterAni(ani, true);
+
+			runQueue(copyQueue(game._scene, 3969, 0));
+		}
+		break;
+
+	case 107:
+		game._exitCode = 4;
+		game.sceneEnd();
+		break;
+
+	default:
+		break;
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 2000, the plane shoots
+void shoot(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	AniObject *shot = aniOf(game, kShot);
+
+	if (!state._inputEnabled || !state._entered || static_cast<uint16>(hero->_id) != kPlane || !state._mouseY || !state._mouseX)
+		return;
+
+	// crash guard: the original takes the shot without a test
+	if (!shot || (shot->_flags & 4) || state._crashing || state._leaving)
+		return;
+
+	const int x = hero->pivotX();
+	const int y = hero->pivotY();
+	const int angle = planeAngle(game);
+	const double radians = angle * kDegrees;
+	const double cosine = cos(radians);
+	const double sine = sin(radians);
+
+	Ani::setStaticsAt(shot, static_cast<int>(static_cast<int64>(x - cosine * -80.0)), static_cast<int>(static_cast<int64>(y - sine * -80.0)), 866, 0);
+	Ani::update(shot);
+	postMessage(game, 0, 1514, 0, 0, 0);
+	Ani::startAnimEx(shot, 866, 0);
+	Ani::setStepMove(shot, 0, 0, static_cast<int>(static_cast<int64>(cosine * 30.0)), static_cast<int>(static_cast<int64>(sine * 30.0)));
+
+	if (angle >= 0)
+		shot->_encodedRotation = angle | 0x4000;
+	else
+		shot->_encodedRotation = -angle | 0x8000;
+
+	game._statusBar->stepIcon(1, 0);
+}
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 1006, the mouse moves
+void mouseMoved(Game &game, Message *message) {
+	FlightState &state = flight();
+
+	if (!state._entered)
+		return;
+
+	if (message->_y >= state._mouseY) {
+		if (state._mouseMoved && message->_y > state._mouseY)
+			state._steerBias = 1;
+	} else {
+		state._steerBias = -1;
+		state._mouseMoved = true;
+	}
+
+	state._mouseX = message->_x;
+	state._mouseY = message->_y;
+}
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 1012 of a bird, the next movement
+void birdMovementEnd(Game &game, AniObject *bird) {
+	FlightState &state = flight();
+
+	if (state._canisterNext && staticsIdOf(bird) == 960) {
+		Ani::startAnim(bird, 959, 0);
+		return;
+	}
+
+	// crash guard: the table has four entries
+	Ani::startAnim(bird, state._birdPhase < 4 ? kBirdMovements[state._birdPhase] : 0, 0);
+
+	if (--state._distance[0] <= 0) {
+		state._distance[0] = 15 * kBirdCount[level(game)];
+		state._birdPhase++;
+
+		if (state._birdPhase == 2)
+			state._birdPhase = 1;
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 1012
+void flightMovementEnd(Game &game, Message *message) {
+	FlightState &state = flight();
+	const int id = static_cast<uint16>(message->_parentId);
+	AniObject *ani = aniOf(game, id, message->_param);
+
+	// crash guard: the original takes the animation without a test
+	if (!ani)
+		return;
+
+	if (id == kBird) {
+		birdMovementEnd(game, ani);
+	} else if (id == kPlane) {
+		if (message->_z == 1037)
+			Ani::startAnimEx(ani, kMovementLevel, 0);
+	} else if (id == kPursuer) {
+		if (message->_z == 116) {
+			state._driftX = 0;
+			state._birdsFall = true;
+			state._driftY = -10;
+
+			// crash guard: the original takes the first bird without a test
+			if (!state._birds.empty())
+				state._birds[0]->setPos(g_ngi->_sceneRect.left + 300, g_ngi->_sceneRect.bottom - 100);
+
+			state._birdPhase = 2;
+		} else if (message->_z == 2856) {
+			Ani::startAnimEx(ani, 23, 0);
+			game._hero = ani;
+
+			if (state._loop)
+				state._loop->setAniId(kPursuer);
+
+			state._topMargin = 150;
+			state._crashing = false;
+			g_ngi->_scrollSpeed = 4;
+			state._collisions = true;
+
+			// crash guard: the original takes the timer without a test
+			if (state._crashTimer)
+				state._crashTimer->startAt(-1);
+		}
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 2102, the birds come in
+void flightBirds(Game &game, Message *message) {
+	FlightState &state = flight();
+	Scene *scene = game._scene;
+
+	if (static_cast<uint16>(message->_parentId) != kBird || state._crashing)
+		return;
+
+	const int count = kBirdCount[level(game)];
+
+	state._distance[0] = 15 * count;
+
+	int x = 0;
+	int y = 30;
+
+	for (int i = 0; i < count; i++) {
+		AniObject *bird = scene->aniById(kBird, i + 1);
+
+		if (!bird) {
+			bird = new AniObject(scene->aniById(kBird, 0));
+			scene->enterAni(bird, true);
+			bird->_shadowsOn = 0;
+		}
+
+		bird->_z = 10;
+		Ani::setStaticsAt(bird, x + g_ngi->_sceneRect.right, y, 64, 0);
+		Ani::update(bird);
+		Ani::startAnim(bird, 64, 0);
+
+		for (int n = randomNumber() % 4; n > 0; n--)
+			Ani::update(bird);
+
+		state._birds.push_back(bird);
+		x += 370;
+		y += 200;
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 2004, the flight starts or starts again
+void flightCommand(Game &game, Message *message) {
+	FlightState &state = flight();
+
+	if (message->_z == 7) {
+		resetFlight(game);
+		return;
+	}
+
+	if (message->_z != 1)
+		return;
+
+	AniObject *hero = game._hero;
+
+	g_ngi->_scrollSpeed = 1;
+	state._running = true;
+	Ani::startAnim(hero, 1037, 0);
+	Ani::setStepMove(hero, 0, 0, state._planeVx, state._planeVy);
+	flightSteerPlane(game, -9);
+	state._planeVx = g_ngi->_scrollSpeed;
+	state._planeVy = 0;
+	Ani::setStepMove(hero, 0, 0, 0, 0);
+	state._lean = 0;
+	state._scrollX = 20;
+	state._pursuer = aniOf(game, kPursuer);
+
+	// crash guard: the original takes the animation without a test
+	if (!state._pursuer)
+		return;
+
+	state._pursuer->_initialCounter = 1;
+	Ani::startAnimEx(state._pursuer, 109, 0);
+	Ani::setStepMove(state._pursuer, 0, 0, 2, 0);
+}
+
+}
+
+namespace {
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the ground and the obstacles move with the plane
+void moveGround(Game &game) {
+	FlightState &state = flight();
+	const int step = state._groundSpeed + g_ngi->_scrollSpeed;
+	PictureObject *ground = game._scene->pictureById(28, 0);
+
+	// crash guard: the original takes the picture without a test
+	if (ground)
+		ground->setPos(ground->pivotX() - step, ground->pivotY());
+
+	for (uint i = 0; i < state._active.size(); i++)
+		state._active[i]->setPos(state._active[i]->pivotX() - step, state._active[i]->pivotY());
+
+	AniObject *ani = aniOf(game, 2851);
+
+	// crash guard: the original takes the animation without a test
+	if (ani && (ani->_flags & 4) && !(ani->_flags & 1))
+		ani->setPos(ani->pivotX() - step, ani->pivotY());
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the birds fall with the crash; the test of y
+// against the right edge is the one of the original
+void fallBirds(Game &game) {
+	FlightState &state = flight();
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	for (uint i = 0; i < state._birds.size(); i++) {
+		AniObject *bird = state._birds[i];
+
+		if (bird->currMovement() && movementIdOf(bird) != 23)
+			Ani::startAnim(bird, 23, 0);
+
+		bird->setPos(state._driftX + bird->pivotX(), state._driftY + bird->pivotY());
+
+		const int y = bird->pivotY();
+
+		if (bird->pivotX() < view.left - 100 || y > view.right + 100 || y < view.top - 100 || y > view.bottom + 120)
+			bird->setPos(randomNumber() % 600 + view.left + 100, view.bottom + 100);
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the shot flies on with the view
+void moveShot(Game &game) {
+	AniObject *shot = aniOf(game, kShot);
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	if (shot && (shot->_flags & 4)) {
+		const int scrollY = static_cast<int>(game._scene->_y);
+
+		if (scrollY > 0)
+			shot->setPos(shot->pivotX(), shot->pivotY() + g_ngi->_scrollSpeed);
+		else if (scrollY < 0)
+			shot->setPos(shot->pivotX(), shot->pivotY() - g_ngi->_scrollSpeed);
+
+		if (shot->pivotX() > view.right + 20 || shot->pivotY() > view.bottom + 20 || shot->pivotY() < view.top - 20) {
+			Ani::hide(shot);
+			Ani::stopAnimPlain(shot);
+		}
+	}
+
+	game._statusBar->tick(0);
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: a passed obstacle goes far to the right
+void recycleObstacles(Game &game) {
+	FlightState &state = flight();
+
+	if (!state._mouseMoved)
+		return;
+
+	for (uint i = 0; i < state._active.size();) {
+		AniObject *obstacle = state._active[i];
+
+		if (obstacle->pivotX() >= g_ngi->_sceneRect.left - state._distance[level(game)]) {
+			i++;
+			continue;
+		}
+
+		AniObject *fresh = spawnObstacle(game);
+
+		// crash guard: the original takes the obstacle of an empty list
+		if (!fresh) {
+			i++;
+			continue;
+		}
+
+		state._active.remove_at(i);
+		state._active.push_back(fresh);
+		state._pool.push_back(obstacle);
+
+		if (!contains(state._hit, fresh))
+			state._hit.insert_at(0, fresh);
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the animation in front lands the plane
+void landPlane(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	AniObject *pursuer = state._pursuer;
+
+	// crash guard: the original takes the animation without a test
+	if (!pursuer)
+		return;
+
+	const Common::Point anchor = anchorOf(pursuer);
+	const int dx = anchor.x + pursuer->pivotX() - hero->pivotX() - 50;
+	const int dy = anchor.y + pursuer->pivotY() - hero->pivotY() - 380;
+
+	if (ABS(dx) >= 50 || planeAngle(game) >= 17 || dy >= 100)
+		return;
+
+	flightSteerPlane(game, 0);
+	state._crashing = true;
+	Ani::moveToStaticWait(pursuer, 111);
+
+	AniObject *carried = aniOf(game, 2851);
+
+	// crash guard: the original takes the animation without a test
+	if (!carried)
+		return;
+
+	carried->_initialCounter = 1;
+	Ani::setStaticsAt(carried, pursuer->pivotX(), pursuer->pivotY() + 50, 109, 0);
+	carried->_z = 18;
+	Ani::startAnimEx(carried, 109, 0);
+	Ani::setStepMove(carried, 0, 0, -2, 0);
+	Ani::startAnim(pursuer, 2856, 0);
+	pursuer->_shadowsOn = 0;
+	pursuer->_z = 19;
+	state._collisions = false;
+	state._lean = 800 - g_ngi->_sceneRect.bottom;
+	state._fall = dy / 15;
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the shot and the plane meet the birds
+bool hitBirds(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	AniObject *shot = aniOf(game, kShot);
+
+	pickupCollision(game);
+
+	if (static_cast<uint16>(game._hero->_id) != kPlane)
+		return false;
+
+	for (uint i = 0; i < state._birds.size(); i++) {
+		AniObject *bird = state._birds[i];
+
+		if (!bird->currMovement())
+			continue;
+
+		if (shot && shot->currMovement() && Ani::pixelOverlap(shot, bird)) {
+			Ani::stopAnimPlain(shot);
+			Ani::hide(shot);
+			spawnEnemy(game, bird);
+		} else if (hitTest30(game, bird, hero, 0.3f)) {
+			if (game._statusBar->stepIcon(kHitCost[level(game)], 0))
+				return true;
+
+			flightVector(game);
+			spawnEnemy(game, bird);
+			break;
+		}
+	}
+
+	return false;
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the plane meets the obstacles, the push back ends
+bool hitObstacles(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	const bool plane = static_cast<uint16>(hero->_id) == kPlane;
+
+	for (uint i = 0; i < state._hit.size(); i++) {
+		AniObject *obstacle = state._hit[i];
+
+		if (!(plane ? hitTest30(game, obstacle, hero, 0.9f) : Ani::pixelOverlap(obstacle, hero)))
+			continue;
+
+		if (game._statusBar->stepIcon(kHitCost[level(game)], 0))
+			return true;
+
+		if (plane)
+			flightVector(game);
+
+		Ani::startAnim(obstacle, 866, 0);
+		state._hit.remove_at(i);
+		break;
+	}
+
+	if (state._recoilOn) {
+		if (state._recoilIndex >= 8) {
+			state._planeVx = g_ngi->_scrollSpeed;
+			Ani::setStepMove(hero, 0, 0, g_ngi->_scrollSpeed, state._planeVy);
+			state._recoilOn = false;
+		}
+	} else if (state._pursuerRecoil && state._pursuerRecoilTicks > 12) {
+		state._pursuerRecoil = false;
+
+		// crash guard: the original takes the animation without a test
+		if (state._pursuer)
+			Ani::setStepMove(state._pursuer, 0, 0, 2, 0);
+	}
+
+	return false;
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the view and the steering of the plane
+void steerFlight(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	Common::Rect &view = g_ngi->_sceneRect;
+
+	if (static_cast<uint16>(hero->_id) != kPlane) {
+		if (state._steerBias == -1) {
+			hero->setPos(hero->pivotX(), hero->pivotY() - state._verticalStep);
+			state._lean = -20;
+		} else if (state._steerBias == 1) {
+			hero->setPos(hero->pivotX(), hero->pivotY() + state._verticalStep);
+			state._lean = 20;
+		}
+
+		return;
+	}
+
+	const int angle = planeAngle(game);
+
+	if (angle <= 0 || hero->pivotY() <= view.top + 150) {
+		if (hero->pivotY() < view.bottom - 110) {
+			if (angle < -15)
+				view.translate(0, -2);
+			else if (angle < 0)
+				view.translate(0, -1);
+		}
+	} else if (angle <= 15) {
+		view.translate(0, 2);
+	} else {
+		view.translate(0, 4);
+	}
+
+	if (state._atTop) {
+		if (state._atTopWait) {
+			state._atTopWait--;
+			return;
+		}
+
+		state._atTopWait = 1;
+	}
+
+	int bias;
+
+	if (state._atBottom && angle <= -6) {
+		bias = 0;
+		state._atBottom = false;
+		state._steerBias = 0;
+	} else {
+		bias = state._steerBias;
+	}
+
+	if (hero->pivotY() >= 110) {
+		if (hero->pivotY() > 650 && angle > 0) {
+			state._atBottom = true;
+			bias = -1;
+			state._steerBias = -1;
+			state._mouseY -= 10;
+		}
+	} else {
+		bias = 1;
+		state._atTop = true;
+		state._steerBias = 1;
+	}
+
+	if (bias > 0) {
+		flightSteerPlane(game, angle + 1);
+	} else if (bias < 0) {
+		int next;
+
+		if (angle <= 0) {
+			next = angle - 1;
+		} else {
+			double share = (static_cast<double>(ABS(state._driftY)) + static_cast<double>(ABS(state._driftX))
+				+ static_cast<double>(ABS(state._planeVy)) - 17.0) * 0.125;
+
+			if (share < 1.0)
+				share = 1.0;
+
+			if (share > 4.0)
+				share = 4.0;
+
+			if (share <= static_cast<double>(angle))
+				next = static_cast<int>(static_cast<int64>(angle - share));
+			else
+				next = 0;
+		}
+
+		flightSteerPlane(game, next);
+	}
+
+	if (angle > 0)
+		state._atTop = false;
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the plane in the view, hits, steering, obstacles
+void flyPlane(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+
+	landPlane(game);
+
+	if (!state._crashing) {
+		if (state._collisions && (hero->pivotX() >= g_ngi->_sceneRect.left || state._recoilOn)) {
+			// a hit that empties the tank leaves the rest of the checks out
+			if (!hitBirds(game))
+				hitObstacles(game);
+		}
+
+		steerFlight(game);
+	}
+
+	recycleObstacles(game);
+}
+
+}
+
+namespace {
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the plane flies in and stays in the view
+void limitPlane(Game &game) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	Common::Rect &view = g_ngi->_sceneRect;
+	int x = hero->pivotX();
+	int y = hero->pivotY();
+
+	if (!state._entered) {
+		if (static_cast<uint16>(hero->_id) == kPlane) {
+			if (x > 400) {
+				state._mouseY = 1800;
+				state._entered = true;
+			} else {
+				// crash guard: the table has 132 steps
+				x += state._entryStep < 132 ? kEntrySteps[state._entryStep] : 0;
+				state._entryStep++;
+				hero->setPos(x, y);
+			}
+		}
+	} else if (!state._pursuerRecoil && !state._leaving) {
+		const int limit = view.bottom - kBottomMargin;
+
+		if (y > limit) {
+			y -= 8;
+
+			if (y <= limit)
+				y = limit;
+
+			hero->setPos(x, y);
+		} else if (!state._crashing) {
+			const int top = view.top + state._topMargin;
+
+			if (y < top) {
+				y += 6;
+
+				if (y >= top)
+					y = top;
+
+				hero->setPos(x, y);
+			}
+		}
+	}
+
+	if (x < view.left - 20 && !state._crashing && !state._leaving) {
+		x = view.left - 20;
+		hero->setPos(x, y);
+	}
+
+	if (y <= view.bottom || state._leaving || !state._entered) {
+		if (y < view.top && !state._crashing && !state._leaving) {
+			y = view.top;
+			hero->setPos(x, y);
+		}
+	} else {
+		y = view.bottom;
+		hero->setPos(x, y);
+	}
+
+	hero = game._hero;
+
+	if (static_cast<uint16>(hero->_id) != kPursuer)
+		return;
+
+	if (state._crashing && y < 170) {
+		Ani::stopAnimPlain(hero);
+
+		MessageQueue *queue = copyQueue(game._scene, 3967, 0);
+
+		setCommandPos(queue, 0, hero->pivotX() + 80, hero->pivotY() - 110);
+		queueOn(hero, queue);
+		state._running = false;
+	} else if (y > 620) {
+		hero->setPos(x, 620);
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: a bird that left the view comes back
+void returnBird(Game &game, AniObject *bird) {
+	FlightState &state = flight();
+	AniObject *hero = game._hero;
+	const Common::Rect &view = g_ngi->_sceneRect;
+	int stepX = state._planeVx - state._driftX;
+	int stepY = state._planeVy - state._driftY;
+	const int spanX = view.right - hero->pivotX() + 100;
+	const int spanY = stepY <= 0 ? view.top - hero->pivotY() - 100 : view.bottom - hero->pivotY() + 100;
+	int times;
+
+	if (stepY) {
+		if (stepX) {
+			const int byX = spanX / stepX;
+			const int byY = spanY / stepY;
+
+			times = byX < byY ? byX + 1 : byY + 1;
+		} else {
+			times = spanY / stepY + 1;
+		}
+	} else if (stepX) {
+		times = spanX / stepX + 1;
+	} else {
+		times = 0;
+	}
+
+	stepX *= times;
+	stepY *= times;
+
+	int newX = hero->pivotX() + stepX;
+	int newY = hero->pivotY() + stepY;
+
+	if (newX < view.left + 300)
+		newX = view.left + 300;
+
+	if (newY > 550) {
+		newY = 550;
+		newX = view.right + 200;
+	}
+
+	for (uint i = 0; i < state._birds.size(); i++) {
+		AniObject *other = state._birds[i];
+
+		if (other == bird)
+			continue;
+
+		const int otherY = other->pivotY();
+
+		if (ABS(otherY - newY) + ABS(other->pivotX() - newX) < 200) {
+			if (newX <= view.right)
+				newX += 150;
+			else if (otherY >= 240)
+				newY = otherY - 240;
+			else
+				newY = otherY + 240;
+		}
+	}
+
+	bird->setPos(newX, newY);
+
+	if (randomNumber() % 3 || state._canisterBird || state._crashing) {
+		// crash guard: the original takes the movement without a test
+		if (bird->currMovement() && movementIdOf(bird) == 959) {
+			state._canisterNext = false;
+			Ani::stopAnim(bird);
+			state._canisterBird = false;
+		}
+	} else {
+		state._canisterBird = true;
+		state._canisterNext = true;
+		Ani::startAnim(bird, 959, 0);
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the birds drift with the view and come back
+void moveBirds(Game &game) {
+	FlightState &state = flight();
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	for (uint i = 0; i < state._birds.size(); i++) {
+		AniObject *bird = state._birds[i];
+
+		bird->setPos(state._driftX + bird->pivotX(), state._driftY + bird->pivotY());
+
+		const int y = bird->pivotY();
+
+		if (bird->pivotX() >= view.left - 100 && y >= view.top - 100 && y <= view.bottom + 100)
+			continue;
+
+		if (!state._crashing && !state._leaving && static_cast<uint16>(game._hero->_id) == kPlane)
+			returnBird(game, bird);
+		else
+			bird->setPos(-1000, -1000);
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the drift goes to its goal
+void easeDrift(Game &game) {
+	FlightState &state = flight();
+
+	if (state._leaving || state._crashing
+		|| ((state._pursuerRecoil || state._frame % 3) && state._frame % 6)
+		|| (state._driftX == state._goalX && state._driftY == state._goalY)
+		|| state._recoilOn)
+		return;
+
+	if (state._driftX > state._goalX)
+		state._driftX--;
+	else if (state._driftX < state._goalX)
+		state._driftX++;
+
+	if (state._driftY > state._goalY)
+		state._driftY--;
+	else if (state._driftY < state._goalY)
+		state._driftY++;
+
+	if (state._planeVy < 0) {
+		const double value = -1.0 - sqrt(static_cast<double>(state._driftY * state._driftY + state._driftX * state._driftX))
+			* static_cast<double>(0.05f);
+
+		state._planeVy = roundAway(value);
+
+		if (g_ngi->_sceneRect.top > 0)
+			state._planeVy -= g_ngi->_scrollSpeed;
+
+		Ani::setStepMove(game._hero, 0, 0, state._planeVx, state._planeVy);
+	}
+}
+
+// Scene0106_handleMessage_stage24 (411BC0), 1008: the end of the tick, the bar and the marker
+void endTick(Game &game) {
+	FlightState &state = flight();
+	Common::Rect &view = g_ngi->_sceneRect;
+	AniObject *pursuer = state._pursuer;
+
+	state._frame++;
+
+	// crash guard: the original takes the animation without a test
+	if (!pursuer)
+		return;
+
+	if (!state._recoilOn && !state._pursuerRecoil) {
+		if (pursuer->pivotX() > view.left + 240)
+			pursuer->setPos(pursuer->pivotX() - 1, pursuer->pivotY());
+	}
+
+	if (view.top > 436)
+		view.translate(0, 436 - view.top);
+	else if (view.top < 2)
+		view.translate(0, 2 - view.top);
+
+	AniObject *hero = game._hero;
+
+	game._statusBar->setMarker(hero->pivotX() / 10 + 400, 0);
+
+	const Common::Point anchor = anchorOf(pursuer);
+
+	if (game._statusBar->setMarker((anchor.x + pursuer->pivotX()) / 10 + 400, 1) && !state._leaving)
+		postMessage(game, 0, 130, 0, 0, 3);
+
+	if (state._leaving) {
+		if (pursuer->pivotX() < view.right + 200)
+			pursuer->setPos(pursuer->pivotX() + 10, pursuer->pivotY());
+
+		hero->setPos(state._leaveX + hero->pivotX(), state._leaveY + hero->pivotY());
+
+		if (state._leaveX >= 0 || hero->pivotX() >= view.left - 150) {
+			if (!state._left && state._leaveY < 0 && hero->pivotY() < view.top - 100) {
+				queueOn(aniOf(game, kPursuer), copyQueue(game._scene, 4751, 0));
+				state._left = true;
+				g_ngi->_scrollSpeed = 1;
+			}
+		} else {
+			resetFlight(game);
+		}
+	} else if (state._crashing && static_cast<uint16>(hero->_id) == kPlane) {
+		hero->setPos(hero->pivotX(), state._fall + hero->pivotY());
+	}
+}
+
+}
+
+namespace {
+
+// Scene0106_handleMessage_stage24 (411BC0): the message 1008
+void flightTick(Game &game) {
+	FlightState &state = flight();
+	Scene *scene = game._scene;
+	Common::Rect &view = g_ngi->_sceneRect;
+
+	if (state._mouseY == 1800 && !state._mouseMoved)
+		postMessage(game, 0, 1006, 400, 400, 0);
+
+	if (!state._left && (state._entered || (!state._running && !state._crashing)) && scene->_sceneId == 106)
+		moveGround(game);
+
+	if (!state._running) {
+		if (state._crashing && state._birdsFall)
+			fallBirds(game);
+
+		return;
+	}
+
+	game.setCursor(game._statusBar->_inventory->cursor());
+	startLoopSound(game);
+	game.clearTempList();
+
+	if (!state._crashing && !state._leaving)
+		moveShot(game);
+
+	AniObject *hero = game._hero;
+
+	if (!state._recoilOn && !state._crashing && state._entered && hero->pivotX() < view.left + 300)
+		hero->setPos(hero->pivotX() + g_ngi->_scrollSpeed, hero->pivotY());
+
+	if (state._recoilOn) {
+		// the push back has eight steps; the ninth is the speed of the view that follows the table
+		const int index = state._recoilIndex;
+		const int dx = index < 8 ? state._recoil[index][0] : (index == 8 ? state._scrollX : 0);
+		const int dy = index < 8 ? state._recoil[index][1] : (index == 8 ? state._lean : 0);
+
+		hero->setPos(hero->pivotX() - dx, hero->pivotY() - dy);
+
+		if (state._driftX < 0)
+			state._driftX += 3;
+
+		if (state._planeVy > 0 && state._driftY < -2)
+			state._driftY += 3;
+		else if (state._planeVy < 0 && state._driftY > 2)
+			state._driftY -= 3;
+
+		state._recoilIndex++;
+	}
+
+	if (state._pursuerRecoil)
+		state._pursuerRecoilTicks++;
+
+	if (state._entered && !state._crashing) {
+		scene->_x = state._scrollX;
+		scene->_y = state._lean;
+
+		if (!state._leaving)
+			flyPlane(game);
+	}
+
+	if (!state._crashing && state._entered && !state._leaving && state._steerKey && static_cast<uint16>(game._hero->_id) == kPlane) {
+		const int angle = planeAngle(game);
+
+		flightSteerPlane(game, state._steerKey == 1 ? angle - 1 : angle + 1);
+	}
+
+	limitPlane(game);
+	moveBirds(game);
+	easeDrift(game);
+	endTick(game);
+}
+
+// Scene0106_handleMessage_stage24 (411BC0)
+void flightHandler(Game &game, Message *message) {
+	FlightState &state = flight();
+
+	if (message->_cmd != 1875)
+		Game::globalHandler(game, message);
+
+	const bool taken = game._statusBar->_inventory->handleMessage(message);
+
+	switch (message->_cmd) {
+	case 130:
+		flightEnd(game, message);
+		break;
+
+	case 284: {
+		AniObject *ani = aniOf(game, 2851);
+
+		Ani::hide(game._hero);
+
+		// crash guard: the original takes the animations without a test
+		if (ani)
+			Ani::setStepMove(ani, 0, 0, -28, 0);
+
+		if (state._pursuer)
+			Ani::setStepMove(state._pursuer, 0, 0, 4 * g_ngi->_scrollSpeed, -2);
+		break;
+	}
+
+	case 285: {
+		const int id = static_cast<uint16>(message->_parentId);
+		AniObject *ani = aniOf(game, 2851);
+
+		// crash guard: the original takes the animation without a test
+		if (id == 2851) {
+			if (ani)
+				Ani::startAnimEx(ani, 1182, 0);
+		} else if (id == 3953) {
+			if (ani) {
+				Ani::stopAnimPlain(ani);
+				Ani::queueMessageQueue(ani, copyQueue(game._scene, 3963, 0));
+			}
+		} else {
+			state._speedBase = 2;
+		}
+		break;
+	}
+
+	case 1001:
+		if (!taken) {
+			if (heldItemId(game))
+				game._statusBar->_inventory->dropHeld(false);
+
+			// Hook_returnZero (45B630) answers no
+			if (state._inputEnabled)
+				postMessage(game, 0, 2000);
+		}
+		break;
+
+	case 1002:
+		if (state._planeVy <= 0)
+			Ani::setStepMove(game._hero, 0, 0, state._planeVx, state._planeVy - 3);
+		break;
+
+	case 1003:
+		if (state._planeVy >= 0)
+			Ani::setStepMove(game._hero, 0, 0, state._planeVx, state._planeVy + 3);
+		break;
+
+	case 1004:
+		state._steerKey = 1;
+		break;
+
+	case 1005:
+		state._steerKey = -1;
+		break;
+
+	case 1006:
+		mouseMoved(game, message);
+		break;
+
+	case 1008:
+		flightTick(game);
+		break;
+
+	case 1012:
+		flightMovementEnd(game, message);
+		break;
+
+	case 2000:
+		if (!static_cast<uint16>(message->_parentId))
+			shoot(game);
+		break;
+
+	case 2004:
+		flightCommand(game, message);
+		break;
+
+	case 2021:
+		if (message->_param) {
+			AniObject *ani = aniOf(game, static_cast<uint16>(message->_parentId), message->_param);
+
+			// crash guard: the original takes the animation without a test
+			if (ani)
+				game._tempAnis.push_back(ani);
+		}
+		break;
+
+	case 2100:
+		state._inputEnabled = message->_z != 0;
+		break;
+
+	case 2102:
+		flightBirds(game, message);
+		break;
+
+	case 3012:
+	case 3013:
+		Ani::setStepMove(game._hero, 0, 0, state._planeVx, state._planeVy);
+		break;
+
+	case 3014:
+	case 3015:
+		state._steerKey = 0;
+		break;
+
+	default:
+		break;
+	}
+}
+
+// Scene0106_resetFlight (414F40): the plane starts again from the left
+void resetFlight(Game &game) {
+	FlightState &state = flight();
+	Sound *music = game._sound._music;
+
+	game._sound._music = nullptr;
+	game.fadePalette(0, 256, -1, false);
+	game.dropMenu();
+	game._scene->reset();
+	setupFlightLayers(game);
+
+	AniObject *hero = game._hero;
+
+	hero->_z = 30;
+	Ani::setStaticsAt(hero, 100, 740, 1037, 0);
+	g_ngi->_sceneRect.translate(0, 440);
+	Ani::update(hero);
+	state._planeVy = 0;
+	state._planeVx = g_ngi->_scrollSpeed;
+	state._driftY = 0;
+	state._goalY = 0;
+	state._driftX = g_ngi->_scrollSpeed - 2 * state._speedBase;
+	state._goalX = state._driftX;
+	state._birds.clear();
+	Ani::startAnim(hero, 1037, 0);
+	Ani::setStepMove(hero, 0, 0, state._planeVx, state._planeVy);
+	flightSteerPlane(game, -9);
+	state._planeVy = 0;
+	state._planeVx = g_ngi->_scrollSpeed;
+	Ani::setStepMove(hero, 0, 0, g_ngi->_scrollSpeed, 0);
+	state._lean = 0;
+	postMessage(game, 0, 2004, 0, 0, 1);
+
+	// crash guard: the original takes the animation without a test
+	if (state._pursuer) {
+		Ani::setStaticsAt(state._pursuer, 2000, 740, 109, 0);
+		state._pursuer->_z = 20;
+		Ani::startAnimEx(state._pursuer, 109, 0);
+		Ani::setStepMove(state._pursuer, 0, 0, 2, 0);
+	}
+
+	state._birdTimer->startAt(-1);
+
+	for (int i = 0; i < kFlightIcons[level(game)]; i++)
+		game._statusBar->placeIcon(0);
+
+	game._statusBar->setMarker(400, 0);
+	game.renderStatusPanel(false);
+	state._birdTimer->start();
+	game.setScenePalette(game._scene, true, true);
+	game._sound._music = music;
+}
+
+}
+
+// Scene0106_init_stage24 (415FF0)
+void flightInit(Game &game) {
+	FlightState &state = flight();
+	Common::File file;
+	Common::String line;
+
+	// the speeds are in lion.000, a line each
+	if (file.open(Common::Path("lion.000"))) {
+		if (Barmalei::readLine(file, line))
+			state._groundSpeed = -atoi(line.c_str());
+
+		// the second line is read and not used
+		Barmalei::readLine(file, line);
+		Barmalei::readLine(file, line);
+
+		if (Barmalei::readLine(file, line))
+			state._verticalStep = atoi(line.c_str());
+	}
+
+	Scene *scene = game._scene;
+
+	scene->reset();
+	setupFlightLayers(game);
+
+	for (int i = 0; i < 4; i++)
+		aniOf(game, kFlightObstacles[i][0])->_shadowsOn = 0;
+
+	g_ngi->_scrollSpeed = 1;
+	state._birds.clear();
+	game._handler = flightHandler;
+	setObjectFlags(scene->_pictureObjects[0], true, true);
+
+	AniObject *hero = aniOf(game, kPlane);
+
+	game._hero = hero;
+	hero->_shadowsOn = 0;
+	state._pursuer = nullptr;
+	state._planeVx = g_ngi->_scrollSpeed;
+	state._speedBase = 8;
+	state._planeVy = 0;
+	state._driftX = g_ngi->_scrollSpeed - 16;
+	state._driftY = 0;
+	state._goalX = g_ngi->_scrollSpeed - 16;
+	state._goalY = 0;
+	aniOf(game, kShot)->_shadowsOn = 0;
+
+	state._birdTimer = game.addTimedCommand(new Message(kBird, 2102, 0, 0, 0, 1, 0, 0, 0), 230, 1008, true, 0);
+	state._birdTimer->startAt(-1);
+	state._crashTimer = game.addTimedCommand(new Message(0, 130, 0, 0, 4, 1, 0, 0, 0), 500, 1008, true, 0);
+	game.addTimedCommand(new Message(0, 130, 0, 0, 5, 1, 0, 0, 0), 100, 1008, true, 0);
+
+	SoundList *list = game._sound.list(scene->_sceneId);
+
+	if (list) {
+		// crash guard: the original takes the sounds without a test
+		if (Sound *sound = list->byId(1107))
+			sound->setAniId(kPlane);
+
+		if (Sound *sound = list->byId(1519))
+			sound->setAniId(kPickup);
+	}
+
+	game._statusBar->setup(969, kFlightIcons[level(game)], kFlightTicks[level(game)], 968, 1035, 2850, 2827, 0, 0);
+	game._statusBar->_inventory->hideAll();
+	state._inputEnabled = true;
+
+	if (list)
+		game._sound._music = list->byId(1492);
+
+	// crash guard: the original takes the picture without a test
+	if (PictureObject *ground = scene->pictureById(28, 0)) {
+		setObjectFlags(ground, true, false);
+		setObjectFlags2(ground, true, false);
+	}
+
+	aniOf(game, 3953)->_initialCounter = 1;
+	aniOf(game, 2851)->_initialCounter = 1;
+	game.showCursor(false);
+	state._running = false;
+	state._topMargin = 100;
+	state._birdsFall = false;
+	game._entryQueue = copyQueue(scene, 2803, 0);
+	runQueue(game._entryQueue ? new MessageQueue(game._entryQueue, 0, 0) : nullptr);
+	scene->update(0);
+	scene->update(0);
+	state._leaveY = 0;
+	state._leaveX = 0;
+	state._left = false;
+}
+
+FlightState &flightState() {
+	static FlightState state;
+
+	return state;
+}
+
+
 void registerScene0106(Game &game) {
 	game.registerStage(kStageSavanna, savannaInit);
+	game.registerStage(kStageFlight, flightInit);
 }
 
 } // End of namespace Barmalei2000
