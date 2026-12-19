@@ -100,6 +100,7 @@ MODULE_OBJS = \
 	adv/barmalei2000/scene2950.o \
 	adv/barmalei2000/scene2962.o \
 	adv/barmalei2000/scene3104.o \
+	adv/barmalei2000/scene3105.o \
 	adv/barmalei2000/scene3180.o \
 	adv/barmalei2000/scene3229.o \
 	adv/barmalei2000/scene3330.o \
