@@ -170,11 +170,6 @@ void placeAni(Game &game, int id, int x, int y, int movement) {
 		Ani::setStaticsAt(ani, x, y, movement, 0);
 }
 
-// ExCommand_ctor and the append at the end of the queue (sub_4A331B)
-void appendCommand(MessageQueue *queue, int parentId, int kind, int number, int x, int y, int z, int wait) {
-	queue->addCommandToEnd(new Command(parentId, kind, number, x, y, z, wait, 0, 0, 0));
-}
-
 // Scene0183_isRopeUsable (422290): the second rope can be used, the animation 2763 shows
 bool isRopeUsable(Game &game, int x) {
 	if (s_state._inputEnabled && x > kRopeBx + 50) {

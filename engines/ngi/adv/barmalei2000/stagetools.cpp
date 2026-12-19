@@ -191,6 +191,13 @@ void setCommandNumber(MessageQueue *queue, int index, int number) {
 		command->_messageNum = number;
 }
 
+// ExCommand_ctor and sub_4A331B
+void appendCommand(MessageQueue *queue, int parentId, int kind, int number, int x, int y, int z, int wait) {
+	// crash guard: the original appends to the queue without a test
+	if (queue)
+		queue->addCommandToEnd(new Command(parentId, kind, number, x, y, z, wait, 0, 0, 0));
+}
+
 void sendGlobal(Game &game, int parentId, int kind, int x, int y, int z) {
 	Message *message = new Message(parentId, kind, x, y, z, 1, 0, 0, 0);
 
