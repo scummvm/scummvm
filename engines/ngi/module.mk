@@ -690,6 +690,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-mdream.o \
 	debugger/dt-selftest-nbaudio.o \
 	debugger/dt-selftest-nbcore.o \
+	debugger/dt-selftest-nbscenes6.o \
 	debugger/dt-selftest-nbshell.o \
 	debugger/dt-selftest-nbstate.o \
 	debugger/dt-selftest-nbtools.o \

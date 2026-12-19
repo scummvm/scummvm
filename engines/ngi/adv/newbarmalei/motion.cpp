@@ -65,13 +65,6 @@ void sendMovementMessage(AniObject *ani, int kind, int movementId) {
 	send(message);
 }
 
-// AniObject_makeRunQueue (4752F0)
-MessageQueue *makeRunQueue(AniObject *ani, int staticsId) {
-	warning("STUB/untested: the queue of the walk of object %d to the statics %d is not made", ani->_id, staticsId);
-
-	return nullptr;
-}
-
 // the movement runs to its last frame and stands where the run ends
 void runToEnd(Movement *movement, int x) {
 	movement->setLast();
@@ -576,6 +569,664 @@ void queueMessageQueue(AniObject *ani, MessageQueue *queue) {
 		queue->next();
 }
 
+namespace {
+
+// the movement that holds the phases of a mirrored one
+Movement *twin(Movement *movement) {
+	return movement->_currMovement ? movement->_currMovement : movement;
+}
+
+Statics *findStatics(AniObject *ani, int id) {
+	for (uint i = 0; i < ani->_staticsList.size(); i++) {
+		if (static_cast<int16>(ani->_staticsList[i]->_id) == static_cast<int16>(id))
+			return ani->_staticsList[i];
+	}
+
+	return nullptr;
+}
+
+Movement *findMovement(AniObject *ani, int id) {
+	for (uint i = 0; i < ani->_movements.size(); i++) {
+		if (static_cast<uint16>(ani->_movements[i]->_id) == static_cast<uint16>(id))
+			return ani->_movements[i];
+	}
+
+	return nullptr;
+}
+
+Command *movementCommand(AniObject *ani, int movementId) {
+	Command *command = new Command(ani->_id, 1, static_cast<uint16>(movementId), 0, 0, 0, 1, 0, 0, 0);
+
+	command->_param = ani->_copyId;
+
+	return command;
+}
+
+// a command of the run queue that sends a message (1017, 1018)
+Command *runCommand(AniObject *ani, int message, int x, int y, int z, bool wait) {
+	Command *command = new Command(ani->_id, 17, message, x, y, z, wait ? 1 : 0, 0, 0, 0);
+
+	command->_param = ani->_copyId;
+
+	return command;
+}
+
+// the second message of every phase of the movement goes
+void clearSecondMessages(Movement *movement) {
+	Movement *source = twin(movement);
+
+	for (uint i = 0; i < source->_phases.size(); i++)
+		source->_phases[i]->_secondMessage = 0;
+}
+
+// the second message 1018 of a phase; the last phase takes the one before
+void markPhase(Movement *movement, int phase) {
+	Movement *source = twin(movement);
+
+	if (phase == static_cast<int>(source->_phases.size()) - 1)
+		phase--;
+
+	// crash guard: the original reads the list without a test
+	if (phase >= 0 && phase < static_cast<int>(source->_phases.size()))
+		source->_phases[phase]->_secondMessage = 1018;
+}
+
+void appendCopies(MessageQueue *to, MessageQueue *from, bool front) {
+	for (uint i = 0; i < from->getCount(); i++) {
+		Command *copy = new Command(from->getCommandByIndex(i));
+
+		if (front)
+			to->addCommand(0, copy);
+		else
+			to->addCommandToEnd(copy);
+	}
+}
+
+}
+
+// AniObject_makeRunQueue (4752F0)
+MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCount, uint16 *cycle, int endStatics, bool vertical, int startStatics, int startX, int startY, bool fit) {
+	Common::Array<Movement *> &movements = ani->_movements;
+	const int count = movements.size();
+	int startId = startStatics;
+
+	if (!startId) {
+		Statics *statics = ani->currStatics();
+
+		startId = statics ? static_cast<int16>(statics->_id) : 0;
+
+		if ((ani->_flags & 1) && ani->currMovement()) {
+			Movement *movement = ani->currMovement();
+			Statics *end = (ani->_flags & 0x40) ? movement->_prevStatic : movement->_nextStatic;
+
+			startId = end ? static_cast<int16>(end->_id) : 0;
+		}
+
+		startStatics = startId;
+	}
+
+	bool reversed = false;
+	int fromX = startX;
+	int fromY = startY;
+
+	if (startX == -1 && startY == -1) {
+		fromX = ani->pivotX();
+		fromY = ani->pivotY();
+	}
+
+	if (startX == -1 && startY == -1 && (ani->_flags & 1)) {
+		Movement *movement = ani->currMovement();
+
+		// crash guard: a moving object has a movement
+		if (!movement)
+			return nullptr;
+
+		const Common::Point anchorPoint = currentAnchor(movement);
+		const Common::Point offset = originOffset(movement, true, (ani->_flags & 0x40) != 0);
+		const int baseX = fromX - anchorPoint.x + offset.x;
+		const int baseY = fromY - anchorPoint.y + offset.y;
+		Statics *statics = findStatics(ani, startId);
+
+		if (!statics)
+			return nullptr;
+
+		fromX = statics->getSomeXY().x + baseX;
+		fromY = statics->getSomeXY().y + baseY;
+	}
+
+	if (ABS(fromX - targetX) < 3 && ABS(fromY - targetY) < 3 && startId == static_cast<int16>(endStatics))
+		return new MessageQueue(0x22B);
+
+	if (!cycle[0]) {
+		if (ani->_flags & 0x40)
+			reversed = true;
+	} else {
+		MessageQueue *probe = new MessageQueue(0);
+
+		for (int i = 0; i < cycleCount; i++)
+			probe->addCommandToEnd(movementCommand(ani, cycle[i]));
+
+		Common::Point step = queueDisplacement(ani, probe);
+
+		delete probe;
+
+		Movement *first = findMovement(ani, cycle[0]);
+
+		if (first) {
+			step.x += first->_prevStepX;
+			step.y += first->_prevStepY;
+		}
+
+		if (vertical) {
+			if (step.y * (targetY - fromY) < 0)
+				reversed = true;
+		} else if (step.x * (targetX - fromX) < 0) {
+			reversed = true;
+		}
+	}
+
+	Statics *startStat = findStatics(ani, startStatics);
+
+	if (!startStat)
+		return nullptr;
+
+	fromX -= startStat->getSomeXY().x;
+	fromY -= startStat->getSomeXY().y;
+
+	Statics *endStat = findStatics(ani, endStatics);
+
+	if (!endStat)
+		return nullptr;
+
+	int toX = targetX - endStat->getSomeXY().x;
+	int toY = targetY - endStat->getSomeXY().y;
+
+	if (reversed) {
+		SWAP(fromX, toX);
+		SWAP(fromY, toY);
+		SWAP(startStatics, endStatics);
+	}
+
+	// forward: from the start statics to the cycle; backward: from the cycle to the end statics
+	Common::Array<int> predecessor[2];
+	Common::Array<int> distance(count);
+	Common::Array<uint16> reachedCycle(count);
+	Common::Array<uint16> path(count);
+	int candidate[2][3];
+	int cycleIndex[2][3];
+	MessageQueue *wayQueue[2][3];
+	int levels[2] = { 0, 0 };
+	bool noCycle = false;
+
+	predecessor[0].resize(count);
+	predecessor[1].resize(count);
+
+	for (int d = 0; d < 2; d++) {
+		for (int c = 0; c < 3; c++) {
+			candidate[d][c] = -1;
+			cycleIndex[d][c] = -1;
+			wayQueue[d][c] = nullptr;
+		}
+	}
+
+	if (!cycle[0]) {
+		int id = 0;
+
+		for (int i = 0; i < count; i++) {
+			Statics *previous = movements[i]->_prevStatic;
+
+			if (previous && static_cast<int16>(previous->_id) == static_cast<int16>(endStatics)) {
+				id = movements[i]->_id;
+				break;
+			}
+		}
+
+		cycle[0] = id;
+		noCycle = true;
+	}
+
+	// crash guard: the original leaves the root index unset when no movement starts the search
+	int rootIndex = 0;
+
+	for (int direction = 1; direction >= 0; direction--) {
+		bool found = false;
+		const int d = direction == 0;
+
+		if (noCycle && !direction)
+			continue;
+
+		int rootId = 0;
+
+		for (int i = 0; i < count; i++) {
+			Statics *side = direction ? movements[i]->_nextStatic : movements[i]->_prevStatic;
+
+			if (side && static_cast<int16>(side->_id) == static_cast<int16>(direction ? startStatics : endStatics)) {
+				rootId = movements[i]->_id;
+				break;
+			}
+		}
+
+		for (int i = 0; i < count; i++) {
+			distance[i] = -1;
+			predecessor[d][i] = -1;
+			reachedCycle[i] = 0;
+		}
+
+		for (int i = 0; i < count; i++) {
+			if (static_cast<uint16>(movements[i]->_id) == static_cast<uint16>(rootId))
+				rootIndex = i;
+		}
+
+		if (rootIndex < count)
+			distance[rootIndex] = 0;
+
+		levels[d] = 0;
+
+		int discovered;
+
+		do {
+			if (found)
+				break;
+
+			discovered = 0;
+
+			for (int j = 0; j < count; j++) {
+				if (distance[j] != levels[d])
+					continue;
+
+				Movement *from = movements[j];
+
+				for (int k = 0; k < count; k++) {
+					Movement *to = movements[k];
+					bool inCycle = false;
+
+					for (int c = 0; c < cycleCount; c++) {
+						if (static_cast<uint16>(to->_id) == cycle[c])
+							inCycle = true;
+					}
+
+					if (!inCycle && !to->_link)
+						continue;
+
+					if (predecessor[d][k] != -1)
+						continue;
+
+					if (direction) {
+						if (from->_nextStatic != to->_prevStatic)
+							continue;
+					} else if (from->_prevStatic != to->_nextStatic) {
+						continue;
+					}
+
+					predecessor[d][k] = j;
+					distance[k] = levels[d] + 1;
+					discovered++;
+
+					for (int c = 0; c < cycleCount; c++) {
+						if (static_cast<uint16>(to->_id) == cycle[c]) {
+							found = true;
+							reachedCycle[j] = to->_id;
+							break;
+						}
+					}
+				}
+			}
+
+			levels[d]++;
+		} while (discovered);
+
+		if (!found)
+			continue;
+
+		// the candidates: the ways with the most movements of the side of the cycle
+		Movement *firstCycle = findMovement(ani, cycle[0]);
+		const bool mirrored = firstCycle && firstCycle->_currMovement;
+		int best = -1;
+
+		for (int k = 0; k < count; k++) {
+			if (!reachedCycle[k])
+				continue;
+
+			int same = 0;
+			int index = k;
+			const int rounds = levels[d] - 2;
+
+			for (int r = 0; r < rounds + 1 && index >= 0 && index < count; r++) {
+				if ((movements[index]->_currMovement != nullptr) == mirrored)
+					same++;
+
+				index = predecessor[d][index];
+			}
+
+			int slot = -1;
+
+			if (same > best) {
+				best = same;
+				slot = 0;
+				candidate[d][0] = k;
+				cycleIndex[d][1] = -1;
+				cycleIndex[d][2] = -1;
+			} else if (same == best) {
+				slot = cycleIndex[d][1] != -1 ? 2 : 1;
+				candidate[d][slot] = k;
+			}
+
+			if (slot >= 0) {
+				for (int c = 0; c < cycleCount; c++) {
+					if (cycle[c] == reachedCycle[k])
+						cycleIndex[d][slot] = c;
+				}
+			}
+		}
+	}
+
+	// the ways as queues
+	for (int e = 1; e >= 0; e--) {
+		const int d = e == 0;
+		int movement = candidate[d][0];
+
+		for (int c = 0; c < 3 && movement != -1; c++) {
+			MessageQueue *queue = new MessageQueue(e + 556);
+
+			wayQueue[d][c] = queue;
+
+			if (e) {
+				const int rounds = levels[d] - 2;
+
+				for (int r = rounds; r >= 0 && movement >= 0 && movement < count; r--) {
+					path[r] = movements[movement]->_id;
+					movement = predecessor[d][movement];
+				}
+			} else if (levels[d] > 1) {
+				for (int r = 1; r < levels[d] && movement >= 0 && movement < count; r++) {
+					path[r] = movements[movement]->_id;
+					movement = predecessor[d][movement];
+				}
+			}
+
+			for (int r = d; r < levels[d] - e; r++)
+				queue->addCommandToEnd(movementCommand(ani, path[r]));
+
+			// crash guard: the original goes on into the next array after 3 ways
+			movement = c + 1 < 3 ? candidate[d][c + 1] : -1;
+		}
+	}
+
+	// the combination whose turns of the cycle end nearest to the target
+	int bestForward = 0;
+	int bestBackward = 0;
+	int bestRemainder = 10000;
+	int bestTimes = 0;
+	bool bestOver = false;
+	MessageQueue *bestCycle = nullptr;
+	MessageQueue *bestWithin = nullptr;
+
+	for (int f = 0; f < 3; f++) {
+		MessageQueue *forwardQueue = wayQueue[0][f];
+
+		if (!forwardQueue && f)
+			break;
+
+		for (int b = 0; b < 3 && wayQueue[1][b]; b++) {
+			int start = cycleIndex[0][f];
+			MessageQueue *copy = nullptr;
+
+			if (forwardQueue) {
+				copy = new MessageQueue(forwardQueue, 0, 1);
+				g_ngi->_globalMessageQueueList->removeQueueById(copy->_listId);
+
+				const int after = (cycleIndex[1][b] + 1) % cycleCount;
+
+				if (start != after && start != -1 && cycleIndex[1][b] != -1) {
+					do {
+						copy->addCommandToEnd(movementCommand(ani, cycle[start]));
+						start = (start + 1) % cycleCount;
+					} while (start != after);
+				}
+			}
+
+			Common::Point turn;
+			MessageQueue *turnQueue = new MessageQueue(0);
+
+			if (!noCycle) {
+				if (start == -1)
+					start = 0;
+
+				int index = start;
+
+				for (int r = 0; r < cycleCount; r++) {
+					turnQueue->addCommandToEnd(movementCommand(ani, cycle[index]));
+					index = (index + 1) % cycleCount;
+				}
+
+				const Common::Point moved = queueDisplacement(ani, turnQueue);
+				Movement *first = findMovement(ani, cycle[start]);
+
+				turn.x = moved.x;
+				turn.y = moved.y;
+
+				// crash guard: the original reads the step of a movement it does not test
+				if (first) {
+					turn.x += first->_prevStepX;
+					turn.y += first->_prevStepY;
+				}
+			}
+
+			int reachX = fromX;
+			int reachY = fromY;
+					if (forwardQueue) {
+				const Common::Point moved = queueDisplacement(ani, copy);
+
+				reachX += moved.x;
+				reachY += moved.y;
+
+				Command *head = copy->getCommandByIndex(0);
+				Movement *first = head ? findMovement(ani, static_cast<uint16>(head->_messageNum)) : nullptr;
+
+				if (first) {
+					reachX += first->_prevStepX;
+					reachY += first->_prevStepY;
+				}
+			}
+
+			MessageQueue *backwardQueue = wayQueue[1][b];
+			const Common::Point moved = queueDisplacement(ani, backwardQueue);
+			const Common::Point chain = chainOffset(ani, turnQueue, backwardQueue);
+
+			const int endX = toX - moved.x - chain.x;
+			const int endY = toY - moved.y - chain.y;
+
+			const int span = vertical ? endY - reachY : endX - reachX;
+			const int step = vertical ? turn.y : turn.x;
+
+			// crash guard: the original divides by the step without a test
+			if (!step) {
+				delete copy;
+				delete turnQueue;
+				continue;
+			}
+
+			int times = span / step;
+			int remainder = span % step;
+
+			if (ABS((times + 1) * step - span) < ABS(remainder)) {
+				remainder = (times + 1) * step - span;
+				times++;
+			}
+
+			if (ABS(remainder) >= ABS(bestRemainder)) {
+				delete copy;
+				delete turnQueue;
+				continue;
+			}
+
+			const int product = step * times;
+
+			bestForward = f;
+			bestBackward = b;
+			bestRemainder = remainder;
+
+			if (product > span)
+				bestOver = span <= 0;
+			else if (product == span)
+				bestOver = true;
+			else
+				bestOver = span >= 0;
+
+			delete bestCycle;
+			bestCycle = turnQueue;
+			bestTimes = times;
+			delete bestWithin;
+			bestWithin = copy;
+		}
+	}
+
+	MessageQueue *result = new MessageQueue(0x22B);
+
+	if (bestWithin) {
+		delete wayQueue[0][bestForward];
+		wayQueue[0][bestForward] = bestWithin;
+	}
+
+	if (wayQueue[0][bestForward])
+		appendCopies(result, wayQueue[0][bestForward], reversed);
+
+	if (bestCycle && !noCycle) {
+		for (int r = 0; r < bestTimes; r++)
+			appendCopies(result, bestCycle, reversed);
+	}
+
+	if (wayQueue[1][bestBackward])
+		appendCopies(result, wayQueue[1][bestBackward], reversed);
+
+	if (ani->currMovement())
+		clearSecondMessages(twin(ani->currMovement()));
+
+	if (fit && bestRemainder) {
+		Common::Array<uint16> used;
+		int frames = 0;
+		bool stop = false;
+
+		for (uint i = 0; i < result->getCount() && !stop; i++) {
+			Movement *movement = findMovement(ani, static_cast<uint16>(result->getCommandByIndex(i)->_messageNum));
+
+			if (!movement || !(vertical || !movement->_flipFlag))
+				continue;
+
+			if (movement == ani->currMovement()) {
+				const int phases = twin(movement)->_phases.size();
+
+				if (movement->_curFrame < phases - 1) {
+					if (used.empty())
+						frames = phases - movement->_curFrame - 1;
+
+					break;
+				}
+			}
+
+			for (uint u = 0; u < used.size(); u++) {
+				if (used[u] == static_cast<uint16>(movement->_id))
+					stop = true;
+			}
+
+			if (!stop) {
+				frames += twin(twin(movement))->_phases.size();
+				used.push_back(movement->_id);
+			}
+		}
+
+		int stepX = 0;
+		int stepY = 0;
+		int perFrame = frames ? (ABS(bestRemainder) + frames - 1) / frames : 1;
+		const int limit = ABS(bestRemainder) / perFrame;
+
+		if (bestRemainder < 0)
+			perFrame = -perFrame;
+
+		if (reversed == bestOver)
+			perFrame = -perFrame;
+
+		if (vertical)
+			stepY = perFrame;
+		else
+			stepX = perFrame;
+
+		Movement *current = ani->currMovement();
+
+		if (!used.empty() || !current) {
+			int total = 0;
+
+			for (uint u = 0; u < used.size(); u++) {
+				Movement *movement = findMovement(ani, used[u]);
+
+				// crash guard: the ids were taken from the movements
+				if (!movement)
+					break;
+
+				if (movement->_currMovement)
+					movement = movement->_currMovement;
+
+				clearSecondMessages(movement);
+
+				if (vertical || !movement->_flipFlag)
+					total += twin(movement)->_phases.size();
+
+				if (total > limit) {
+					markPhase(movement, twin(movement)->_phases.size() + limit - total);
+					break;
+				}
+
+				if (total == limit) {
+					Command *command = runCommand(ani, 1018, 0, 0, 0, false);
+
+					result->addCommand(u + 1, command);
+					break;
+				}
+			}
+
+			result->addCommand(0, runCommand(ani, 1018, stepX, stepY, 0, false));
+			ani->_stepX = 0;
+			ani->_stepY = 0;
+		} else {
+			Movement *movement = twin(current);
+
+			clearSecondMessages(movement);
+
+			const int phases = twin(movement)->_phases.size();
+			const int remaining = phases - current->_curFrame - 1;
+
+			if (remaining <= limit)
+				result->addCommand(0, runCommand(ani, 1018, 0, 0, 0, false));
+			else
+				markPhase(movement, phases + limit - remaining);
+
+			ani->_stepX = stepX;
+			ani->_stepY = stepY;
+		}
+	} else {
+		ani->_stepX = 0;
+		ani->_stepY = 0;
+	}
+
+	if (reversed) {
+		result->addCommand(0, runCommand(ani, 1017, 0, 0, 1, false));
+		result->addCommandToEnd(runCommand(ani, 1017, 0, 0, 0, false));
+	} else {
+		result->addCommand(0, runCommand(ani, 1017, 0, 0, 0, false));
+	}
+
+	delete bestCycle;
+
+	for (int d = 0; d < 2; d++) {
+		for (int c = 0; c < 3 && wayQueue[d][c]; c++)
+			delete wayQueue[d][c];
+	}
+
+	setQueueObject(result, ani->_id, ani->_copyId);
+
+	return result;
+}
+
 // AniObject_moveToStatic (473AD0)
 MessageQueue *moveToStatic(AniObject *ani, int staticsId) {
 	ani->_animExFlag = 0;
@@ -590,8 +1241,11 @@ MessageQueue *moveToStatic(AniObject *ani, int staticsId) {
 	Statics *statics = ani->currStatics();
 	MessageQueue *queue = nullptr;
 
-	if (!statics || static_cast<uint16>(statics->_id) != static_cast<uint16>(staticsId))
-		queue = makeRunQueue(ani, staticsId);
+	if (!statics || static_cast<uint16>(statics->_id) != static_cast<uint16>(staticsId)) {
+		uint16 cycle[1] = { 0 };
+
+		queue = makeRunQueue(ani, 0, 0, 1, cycle, staticsId, false, 0, -1, -1, false);
+	}
 
 	if (!queue)
 		return nullptr;

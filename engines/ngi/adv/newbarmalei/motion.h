@@ -75,6 +75,9 @@ bool trySetMessageQueue(AniObject *ani, int messageNum, int queueId);
 /** AniObject_queueMessageQueue (474020) */
 void queueMessageQueue(AniObject *ani, MessageQueue *queue);
 
+/** AniObject_makeRunQueue (4752F0): the queue that brings the object to the target statics */
+MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCount, uint16 *cycle, int endStatics, bool vertical, int startStatics, int startX, int startY, bool fit);
+
 /** AniObject_moveToStatic (473AD0): the queue of the walk, none when the object stands there */
 MessageQueue *moveToStatic(AniObject *ani, int staticsId);
 /** AniObject_moveToStaticOrIdle (473BB0) */
