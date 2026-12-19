@@ -252,6 +252,24 @@ void testClicks(Game &game, Check &check) {
 	}
 }
 
+// the music that the stage keeps comes from a scene that the unload deletes
+void testKeptMusic(Game &game, Check &check) {
+	Barmalei::SoundList *list = game._sound.enabled() ? game._sound.loadList(3290) : nullptr;
+
+	if (list && list->count()) {
+		const Barmalei::Sound *sound = list->at(0);
+
+		check.expect(game._sound.owns(sound), "a loaded sound is owned");
+		game._sound.releaseList(3290);
+		check.expect(!game._sound.owns(sound), "a sound of a released list is not owned");
+	}
+
+	game._keepMusic = true;
+	enter(game, 0, false);
+
+	check.expect(!game._sound.enabled() || !game._sound._music || game._sound.owns(game._sound._music), "the kept music is alive");
+}
+
 } // namespace
 
 bool selfTestB2k2937(const Common::String &tool) {
@@ -274,6 +292,7 @@ bool selfTestB2k2937(const Common::String &tool) {
 	testMessages(*game, check);
 	testTick(*game, check);
 	testClicks(*game, check);
+	testKeptMusic(*game, check);
 	check.report();
 
 	return true;

@@ -248,6 +248,8 @@ public:
 	SoundList *list(int sceneId) const;
 	/** The scene is deleted: its list goes away (and out of the stack of lists) */
 	void releaseList(int sceneId);
+	/** True while the sound belongs to a list that is loaded (a pointer kept over a scene unload) */
+	bool owns(const Sound *sound) const;
 	/** sound_findById (47C800): the first list of the stack that has the sound */
 	Sound *findSound(int id) const;
 	/** sound_resetAllVolumes (47D520): every sound but the music goes to the full volume */

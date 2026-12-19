@@ -226,6 +226,17 @@ void SoundSystem::releaseList(int sceneId) {
 	_sceneLists.erase(sceneId);
 }
 
+bool SoundSystem::owns(const Sound *sound) const {
+	for (Common::HashMap<int, Common::SharedPtr<SoundList> >::const_iterator it = _sceneLists.begin(); it != _sceneLists.end(); ++it) {
+		for (int i = 0; i < it->_value->count(); i++) {
+			if (it->_value->at(i) == sound)
+				return true;
+		}
+	}
+
+	return false;
+}
+
 // sound_findById (47C800)
 Sound *SoundSystem::findSound(int id) const {
 	for (uint i = 0; i < _lists.size(); i++) {

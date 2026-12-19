@@ -511,7 +511,8 @@ void Game::startStage() {
 
 	dropKeys();
 
-	if (_keepMusic)
+	// crash guard: the original restores the music even when its scene went with the unload
+	if (_keepMusic && (!kept || _sound.owns(kept)))
 		_sound._music = kept;
 
 	Sound *music = _sound._music;
