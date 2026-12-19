@@ -188,6 +188,7 @@ _readline=auto
 _freetype2=auto
 _libmikmod=auto
 _libopenmpt=auto
+_libemusc=auto
 _libmpcdec=auto
 _taskbar=auto
 _updates=no
@@ -1147,6 +1148,8 @@ Optional Libraries:
   --enable-openmpt         enable openmpt module for playing various sound
                            formats like impulsetracker [autodetect]
 
+  --enable-emusc           enable emusc for emulating the SC-55 [autodetect]
+
   --with-mpcdec-prefix=DIR prefix where libmpcdec is installed (optional)
   --enable-mpcdec          enable libmpcdec for playing musepack format audio
                            [autodetect]
@@ -1364,6 +1367,8 @@ for ac_option in $@; do
 	--disable-mikmod)             _libmikmod=no          ;;
 	--enable-openmpt)             _libopenmpt=yes        ;;
 	--disable-openmpt)            _libopenmpt=no         ;;
+	--enable-emusc)               _libemusc=yes          ;;
+	--disable-emusc)              _libemusc=no           ;;
 	--enable-mpcdec)              _libmpcdec=yes         ;;
 	--disable-mpcdec)             _libmpcdec=no          ;;
 	--enable-a52)                 _a52=yes               ;;
@@ -4306,6 +4311,7 @@ case $_backend in
 		_freetype2=no
 		_libmikmod=no
 		_libopenmpt=no
+		_libemusc=no
 		_libmpcdec=no
 		_build_scalers=no
 		_build_aspect=no
@@ -6312,6 +6318,37 @@ fi
 
 define_in_config_if_yes "$_libopenmpt" "USE_OPENMPT"
 echo "$_libopenmpt"
+
+#
+# Check for libemusc to be present
+#
+echocheck "libemusc"
+
+if test "$_libemusc" != "no"; then
+	if test "$_pkg_config" = "yes" && $_pkgconfig --exists emusc; then
+		append_var LIBEMUSC_LIBS "`$_pkgconfig --libs emusc`"
+		append_var LIBEMUSC_CFLAGS "`$_pkgconfig --cflags emusc`"
+	else
+		append_var LIBEMUSC_LIBS "-lemusc"
+	fi
+
+	if test "$_libemusc" = "auto"; then
+		_libemusc=no
+		cat > $TMPC << EOF
+		#include <emusc/synth.h>
+		int main() { return EmuSC::Synth::version().empty(); }
+EOF
+		cc_check $LIBEMUSC_CFLAGS $LIBEMUSC_LIBS && _libemusc=yes
+	fi
+
+	if test "$_libemusc" = "yes"; then
+		append_var LIBS "$LIBEMUSC_LIBS"
+		append_var INCLUDES "$LIBEMUSC_CFLAGS"
+	fi
+fi
+
+define_in_config_if_yes "$_libemusc" "USE_EMUSC"
+echo "$_libemusc"
 
 #
 # Check for libmikmod to be present
