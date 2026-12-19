@@ -55,43 +55,6 @@ Game::~Game() {
 	g_ngi->_globalMessageQueueList->Common::Array<MessageQueue *>::clear();
 }
 
-// Scene_setPalette (46B9C0)
-void Game::setScenePalette(bool fade, bool render) {
-	setScenePalette(_scene, fade, render);
-}
-
-void Game::setScenePalette(Scene *scene, bool fade, bool render) {
-	if (!scene)
-		return;
-
-	const byte *colors = scene->colors();
-
-	if (!colors)
-		return;
-
-	if (fade) {
-		if (_ctx && render)
-			scene->render();
-
-		fadePalette(-1, 256, -1, true);
-
-		if (_ctx && render)
-			flush(*_ctx);
-
-		_sound.disc().volumeTick(1);
-		fadeInPalette(colors, 1);
-	} else {
-		if (_ctx && render) {
-			scene->render();
-			flush(*_ctx);
-		}
-
-		setPalette(colors);
-	}
-
-	setCurrentPalette(colors);
-}
-
 // Stage_drawLoadingScreen (459FF0)
 void Game::drawLoadingScreen(bool fade, bool fadeToBlack) {
 	byte zero[1024] = {};

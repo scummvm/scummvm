@@ -251,9 +251,6 @@ public:
 	void drawStatusBar(bool clear = true);
 	/** Stage_drawLoadingScreen (459FF0): the screen goes dark and the picture of the waiting shows */
 	void drawLoadingScreen(bool fade, bool fadeToBlack);
-	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
-	void setScenePalette(bool fade, bool render);
-	void setScenePalette(Scene *scene, bool fade, bool render);
 	/** App_onIdle (464690): a tick when it is due */
 	void onIdle(uint32 now);
 	/** Game_tick (461460) */

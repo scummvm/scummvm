@@ -121,6 +121,9 @@ public:
 	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
 	ScrollLimits _scrollLimits;
 
+	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
+	void setScenePalette(bool fade, bool render);
+	void setScenePalette(Scene *scene, bool fade, bool render);
 	/** palette_fade (4799C0): steps of delta on the colours that are not 0; the fades start at 0,
 	    mode is the one of the volume, tick runs the game every fifth step */
 	void fadePalette(int mode, int steps, int delta, bool tick);

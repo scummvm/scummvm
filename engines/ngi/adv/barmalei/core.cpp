@@ -454,6 +454,43 @@ void Core::fadeInPalette(const byte *bgr0, int mode) {
 	setCurrentPalette(bgr0);
 }
 
+// Scene_setPalette (46B9C0)
+void Core::setScenePalette(bool fade, bool render) {
+	setScenePalette(_scene, fade, render);
+}
+
+void Core::setScenePalette(Scene *scene, bool fade, bool render) {
+	if (!scene)
+		return;
+
+	const byte *colors = scene->colors();
+
+	if (!colors)
+		return;
+
+	if (fade) {
+		if (_ctx && render)
+			scene->render();
+
+		fadePalette(-1, 256, -1, true);
+
+		if (_ctx && render)
+			flush(*_ctx);
+
+		_sound.disc().volumeTick(1);
+		fadeInPalette(colors, 1);
+	} else {
+		if (_ctx && render) {
+			scene->render();
+			flush(*_ctx);
+		}
+
+		setPalette(colors);
+	}
+
+	setCurrentPalette(colors);
+}
+
 Core *activeCore() {
 	return g_ngi && g_ngi->_game ? g_ngi->_game->activeGame() : nullptr;
 }
