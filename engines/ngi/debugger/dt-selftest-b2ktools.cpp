@@ -636,6 +636,15 @@ void testStages(Game &game, Check &check) {
 
 	game._scene = stage0;
 	game._hero = hero;
+
+	// what the helpers took from the other scenes goes back: the scene 1673 does not give it back
+	// when the game ends, and the scene that owns it deletes it
+	for (uint i = stage0->_aniObjects.size(); i > 0; i--) {
+		AniObject *ani = stage0->_aniObjects[i - 1];
+
+		if (ani->_sceneId != stage0->_sceneId)
+			stage0->removeAni(ani);
+	}
 }
 
 } // End of anonymous namespace

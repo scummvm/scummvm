@@ -205,6 +205,10 @@ void testSections(Game &game, Check &check) {
 		{ 842, 4, 0 }
 	};
 
+	// the scene that plays gives back what it took (the flock, the parrot): the sections take other
+	// scenes as the current one
+	game.unloadScene();
+
 	for (uint i = 0; i < ARRAYSIZE(sections); i++) {
 		const Section &section = sections[i];
 
