@@ -55,11 +55,14 @@ Game::~Game() {
 	if (_play)
 		saveProgress();
 
-	// the scene gives back what it took from the library scene before the scenes go
-	if (_scene) {
-		dropQueues();
+	// WM_DESTROY (461B20): Stage_unloadScene, then Game_shutdown (462A50)
+	if (_scene)
 		unloadScene();
-	}
+
+	g_ngi->_globalMessageQueueList->compact();
+
+	// GlobalMessageQueueList_dtor_ (46E120) does not delete the queues that are left
+	g_ngi->_globalMessageQueueList->Common::Array<MessageQueue *>::clear();
 }
 
 // palette_fade (4799C0): the palette that the fades work on is the one of palette_set

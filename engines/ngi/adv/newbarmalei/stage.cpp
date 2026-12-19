@@ -90,21 +90,23 @@ Scene *Game::sceneById(int sceneId) {
 	return static_cast<Scene *>(tag->_scene);
 }
 
+// Game_start (45B3A0): the step of the story that runs the stage
+int Game::stepOfStage(int stage) const {
+	for (int i = 1; stage != 1 && i < kSteps; i++) {
+		if (kStepStage[i] == stage)
+			return i;
+	}
+
+	return 0;
+}
+
 // Game_start (45B3A0)
 bool Game::start(int stage) {
 	if (stage < 1 || stage > 23)
 		stage = 1;
 
 	_sound._music = nullptr;
-	_step = 0;
-
-	for (int i = 1; stage != 1 && i < kSteps; i++) {
-		if (kStepStage[i] == stage) {
-			_step = i;
-			break;
-		}
-	}
-
+	_step = stepOfStage(stage);
 	_progressState._lateGame = _step >= 13;
 	_handler = globalHandler;
 	_ctx = _play.get();

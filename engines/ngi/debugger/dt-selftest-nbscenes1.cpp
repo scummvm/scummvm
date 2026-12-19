@@ -69,6 +69,9 @@ void playStage(Game &game, int stage, int ticks) {
 
 	game.changeStage(stage);
 
+	// the unload at the end gives back what the stage took, by the step that runs the stage
+	game._prevStep = game.stepOfStage(stage);
+
 	for (int frame = 0; frame < ticks; frame++) {
 		game._mouse = places[(frame / 60) % 6];
 

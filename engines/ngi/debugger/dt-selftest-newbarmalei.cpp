@@ -397,8 +397,6 @@ void selfTestNbLoad() {
 
 	LoadTotals totals;
 
-	game->dropQueues();
-
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
 
@@ -637,8 +635,6 @@ void selfTestNbScenes(const Common::String &shotList) {
 	uint failed = 0;
 	uint32 all = 0x811C9DC5;
 
-	game->dropQueues();
-
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
 
@@ -719,7 +715,6 @@ void selfTestNbStages() {
 
 	// every start of a run through the first steps of the story
 	for (int start = 1; start <= 23; start++) {
-		game->_step = -1;
 		game->advance(start);
 
 		const int scene = game->_scene ? game->_scene->_sceneId : 0;
@@ -991,8 +986,6 @@ void selfTestNbMotion() {
 		}
 	}
 
-	game->dropQueues();
-
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;
 
@@ -1084,8 +1077,6 @@ void selfTestNbHit() {
 
 	uint totalHits = 0;
 	uint totalWrong = 0;
-
-	game->dropQueues();
 
 	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		const int id = it->_sceneId;

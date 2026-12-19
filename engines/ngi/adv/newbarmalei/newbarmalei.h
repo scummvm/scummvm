@@ -322,6 +322,8 @@ public:
 
 	/** Game_start (45B3A0) after the files: the status bar, pickers, levels, the first stage */
 	bool start(int stage);
+	/** The step of the story that runs the stage; 0 for the first one */
+	int stepOfStage(int stage) const;
 	/** Game_initLevels (459E80): the variant, the queue and the hero of the levels, the riddles */
 	void initLevels();
 	/** dword_4E1540: the whole game; the switch -a turns it off, then the game ends after a run */
@@ -356,8 +358,6 @@ public:
 	/** Stage_unloadScene (45C130): what the scene holds is freed */
 	void unloadScene();
 
-	/** The start queue goes and the global list forgets its queues, before the scenes go */
-	void dropQueues();
 	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
 	void clearTempList();
 	/** g_tempAniList (4E8938) */

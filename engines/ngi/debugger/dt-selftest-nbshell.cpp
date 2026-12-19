@@ -123,9 +123,6 @@ void testFade() {
 
 	GameLoader *loader = g_ngi->_gameLoader.get();
 
-	if (Newbarmalei::Game *game = Newbarmalei::activeGame())
-		game->dropQueues();
-
 	for (SceneTagList::iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
 		if (!loader->loadScene(it->_sceneId))
 			continue;
@@ -187,7 +184,6 @@ void testStack() {
 	}
 
 	for (int start = 1; start <= 23; start++) {
-		game->_step = -1;
 		game->advance(start);
 
 		Common::String stack;
