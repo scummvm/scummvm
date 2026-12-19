@@ -136,6 +136,11 @@ public:
 int runInterfaceMenu(Game &game);
 /** The screen of the saved games: the slot that is picked, -1 for none (a save is written) */
 int pickSlot(Game &game, bool saving);
+/** PeekMessage of the key messages and of the mouse messages, with the removal */
+bool takeKey(Game &game, bool &down, int &key);
+bool takeMouse(Game &game, int &kind, int &x, int &y);
+/** The loops that wait for input read the clock as often as the main loop does (recorded runs) */
+void settleClock();
 /** The load screen (button 0): the picked game is loaded; the save screen (button 1) */
 bool loadScreen(Game &game);
 void saveScreen(Game &game);

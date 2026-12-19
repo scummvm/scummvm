@@ -45,6 +45,9 @@ enum {
 	kBarGreen = 65776
 };
 
+// dword_4E1BC0 of the Polish demo: the stages that it plays
+const int kDemoStages[5] = { 5, 22, 23, 25, 26 };
+
 // word_4CDE50, unk_4CE0A8, dword_4CDB28 and dword_4CDDD0 of every stage
 const StageTable kStageTables[Game::kStages] = {
 	// 0
@@ -169,7 +172,37 @@ bool isPlaying(Sound *music) {
 }
 
 const StageTable &Game::table(int stage) {
-	return kStageTables[(stage >= 0 && stage < kStages) ? stage : 0];
+	const int index = (stage >= 0 && stage < kStages) ? stage : 0;
+
+	if (!g_ngi->isDemo())
+		return kStageTables[index];
+
+	// the table of the exits in the Polish demo (dword_4CDB28): the stage 5 goes to 22, the stage
+	// 26 to 23, the stages 22, 23 and 25 as in the full game, all others have no exit
+	static StageTable demoTables[kStages];
+	static bool ready = false;
+
+	if (!ready) {
+		for (int i = 0; i < kStages; i++) {
+			demoTables[i] = kStageTables[i];
+
+			for (int e = 0; e < StageTable::kExits; e++)
+				demoTables[i]._next[e] = -1;
+		}
+
+		for (int i = 0; i < 5; i++) {
+			const int s = kDemoStages[i];
+
+			for (int e = 0; e < StageTable::kExits; e++)
+				demoTables[s]._next[e] = kStageTables[s]._next[e];
+		}
+
+		demoTables[5]._next[2] = 22;
+		demoTables[26]._next[1] = -1;
+		ready = true;
+	}
+
+	return demoTables[index];
 }
 
 void Game::registerStage(int stage, StageCode code) {
@@ -189,12 +222,8 @@ bool Game::start(int stage) {
 
 	loadDifficulty();
 
-	if (static_cast<uint>(stage) >= 0x7C)
-		stage = 0;
-
 	// the Polish demo (43B200) plays the stages 5, 22, 23, 25 and 26 only
 	if (g_ngi->isDemo()) {
-		static const int kDemoStages[5] = { 5, 22, 23, 25, 26 };
 		bool found = false;
 
 		for (int i = 0; i < 5; i++)
@@ -202,6 +231,8 @@ bool Game::start(int stage) {
 
 		if (!found)
 			stage = kDemoStages[0];
+	} else if (static_cast<uint>(stage) >= 0x7C) {
+		stage = 0;
 	}
 
 	_statusBar.reset(new StatusBar(*this));
@@ -645,8 +676,7 @@ void Game::advance(int stage) {
 		if (_autoAdvance)
 			fadePalette(0, 256, -1, false);
 
-		g_ngi->quitGame();
-		_active = false;
+		postClose();
 	}
 }
 
@@ -654,7 +684,7 @@ void Game::advance(int stage) {
 void Game::sceneEnd() {
 	if (_menu && _menu->_state == InterfaceMenu::kQuit) {
 		_menu.reset();
-		g_ngi->quitGame();
+		postWindowMessage(0x10, 0);
 	} else {
 		_advancePending = true;
 	}

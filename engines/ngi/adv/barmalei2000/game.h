@@ -178,8 +178,14 @@ public:
 	/** The events of the window become the messages of the handler (App_windowProc 441050) */
 	void pumpEvents();
 	void handleEvent(const Common::Event &event);
-	/** Messages the scenes post to the window: 0x464, 0x484 (click), 0x4A8, 0x4A9 (mouse moves) */
+	/** Messages of the scenes to the window: 0x464, 0x484 (click), 0x4A8/9 (moves), 0x10 (close) */
 	void postWindowMessage(int message, int value);
+	/** The game asks the window to close (PostMessage WM_CLOSE, windowActive = 0) */
+	void postClose();
+	/** App_windowProc (441050) WM_CLOSE: the Polish demo shows its end screen, then the game ends */
+	void closeWindow();
+	/** The end screen of the Polish demo (442D20): the logo, then a key or a click */
+	void showDemoEnd();
 	/** PeekMessage of the key messages: the virtual key of the first one, and its removal */
 	bool peekKey(int &key);
 	void removeKey();
@@ -293,6 +299,8 @@ public:
 	int _redrawCount = 0;
 	bool _active = true;
 	bool _mouseEnabled = true;
+	/** The window is closing: a second close message does nothing */
+	bool _closing = false;
 	/** tickCounter, the frames of the fps display */
 	uint32 _frameCount = 0;
 	/** lastKeyTime (4F07F0): the time of the last arrow key */

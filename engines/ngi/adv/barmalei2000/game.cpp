@@ -198,7 +198,19 @@ bool Game::begin() {
 	_lastKeyTime = g_system->getMillis();
 	_menuAllowed = true;
 
-	if (_playIntro) {
+	// the Polish demo (442FE0) plays the logo only; the stage starts without the message 2004
+	if (_playIntro && g_ngi->isDemo()) {
+		_menuAllowed = false;
+		_stageLoaded = false;
+		showCursor(false);
+		_top->rectangle(kColorBlack, 0, 0, 800, 100);
+		_bottom->rectangle(kColorBlack, 0, 0, 800, 100);
+		playMovie("logo", true, false);
+		fadePalette(0, 256, -1, false);
+		_menuAllowed = true;
+		_stageLoaded = true;
+		showCursor(true);
+	} else if (_playIntro) {
 		_menuAllowed = false;
 		_stageLoaded = false;
 		showCursor(false);
@@ -317,6 +329,12 @@ void Game::postWindowMessage(int message, int value) {
 	_posted.push_back(Common::Pair<int, int>(message, value));
 }
 
+// PostMessage(hwndCallback, WM_CLOSE, 0, 0) and windowActive = 0
+void Game::postClose() {
+	_active = false;
+	postWindowMessage(0x10, 0);
+}
+
 void Game::pumpEvents() {
 	Common::Event event;
 	Common::EventManager *manager = g_system->getEventManager();
@@ -354,6 +372,10 @@ void Game::pumpEvents() {
 			if (_mouseEnabled)
 				sendWindowInput(1006, _mouse.x, _mouse.y);
 
+			break;
+
+		case 0x10:
+			closeWindow();
 			break;
 
 		default:
@@ -465,10 +487,8 @@ void Game::handleEvent(const Common::Event &event) {
 			break;
 
 		case Common::KEYCODE_q:
-			if (_menu) {
-				_active = false;
-				g_ngi->quitGame();
-			}
+			if (_menu)
+				postClose();
 
 			break;
 
@@ -618,8 +638,7 @@ void Game::tick() {
 			_menu.reset();
 			showCursor(false);
 			wipeScreen();
-			g_ngi->quitGame();
-			_active = false;
+			postClose();
 
 			return;
 

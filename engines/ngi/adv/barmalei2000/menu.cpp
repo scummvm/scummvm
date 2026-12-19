@@ -188,6 +188,8 @@ void placeLevel(Game &game, int type, AniObject *ani, int level) {
 	Ani::setStaticsAt(ani, top.x + place.x, top.y + place.y, kMovementOpen, 0);
 }
 
+} // End of anonymous namespace
+
 // A recorded run hands out its input after the clock reads that were recorded before it: the loops
 // of the menu read the clock as often as the main loop does
 void settleClock() {
@@ -262,6 +264,8 @@ bool takeMouse(Game &game, int &kind, int &x, int &y) {
 
 	return false;
 }
+
+namespace {
 
 // the message that moves the panel back to the middle of the view when the view has moved
 bool viewOffset(AniObject *panel, int &dx, int &dy) {
@@ -851,8 +855,11 @@ void InterfaceMenu::handleMessage(Game &game, Message *message) {
 				break;
 
 			case 1:
-				saveScreen(game);
-				menu = game._menu.get();
+				// the Polish demo (40C470) has no save screen: the menu closes
+				if (!g_ngi->isDemo()) {
+					saveScreen(game);
+					menu = game._menu.get();
+				}
 
 				if (menu)
 					menu->_state = kClosed;
@@ -1228,10 +1235,13 @@ int pickSlot(Game &game, bool saving) {
 				}
 			}
 		} else if (kind == 0x201) {
-			slot = slotAt(x, y);
+			// the Polish demo (40C470) looks at the slot and does not keep it: no game is loaded
+			if (saving || !g_ngi->isDemo()) {
+				slot = slotAt(x, y);
 
-			if (!saving && static_cast<uint>(slot) >= static_cast<uint>(InterfaceMenu::kSlots))
-				slot = -1;
+				if (!saving && static_cast<uint>(slot) >= static_cast<uint>(InterfaceMenu::kSlots))
+					slot = -1;
+			}
 		} else if (kind == 0x202) {
 			if (saving) {
 				if (slot > -1 && slot == slotAt(x, y))

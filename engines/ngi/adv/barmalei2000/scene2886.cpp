@@ -176,8 +176,13 @@ void handleTick(Game &game) {
 		runQueue(copyQueue(scene, 4469, 0));
 	}
 
-	if (room()._switchPending)
-		switchToWall(game);
+	if (room()._switchPending) {
+		// the Polish demo (4086B0) ends here
+		if (g_ngi->isDemo())
+			game.postClose();
+		else
+			switchToWall(game);
+	}
 }
 
 // Scene2886_handleMessage (4086B0): the click on the scene
