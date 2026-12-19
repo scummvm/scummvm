@@ -98,12 +98,6 @@ void setHeadingCursor(Game &game, int heading) {
 	}
 }
 
-// the idle queue of AniObject_moveToStaticOrIdle goes when it holds nothing
-void dropIdleQueue(MessageQueue *queue) {
-	if (queue->_id == 3333 && !queue->getCommandByIndex(0))
-		delete queue;
-}
-
 // Scene0933_isHeroFacingRight (434CE0)
 bool isHeroFacingRight(Game &game) {
 	switch (movementIdOf(game._hero)) {

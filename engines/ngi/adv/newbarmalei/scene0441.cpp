@@ -115,11 +115,6 @@ int sumCaught() {
 	return sum;
 }
 
-// the width of the first picture of the scene
-int backgroundWidth(Scene *scene) {
-	return scene->_pictureObjects[0]->getFullSize().x;
-}
-
 void setQueueObject(MessageQueue *queue, int id, int copy) {
 	// crash guard: the queue is in the scene
 	if (queue)

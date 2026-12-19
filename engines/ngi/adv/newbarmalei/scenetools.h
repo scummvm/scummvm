@@ -27,6 +27,7 @@
 #include "ngi/ngi.h"
 #include "ngi/messages.h"
 #include "ngi/statics.h"
+#include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
 
@@ -43,6 +44,38 @@ inline MessageQueue *copyQueue(Scene *scene, int queueId, bool deep) {
 		return nullptr;
 
 	return new MessageQueue(source, 0, deep ? 1 : 0);
+}
+
+/** A copy of a queue of the scene that is for one object (MessageQueue_setObjectCopyForId) */
+inline MessageQueue *copyQueueFor(Scene *scene, int queueId, bool deep, int aniId, int copyId) {
+	MessageQueue *queue = copyQueue(scene, queueId, deep);
+
+	if (queue)
+		Ani::setQueueObject(queue, aniId, copyId);
+
+	return queue;
+}
+
+/** The queue of the scene itself (not a copy) is for one object from now on */
+inline void setTemplateQueue(Scene *scene, int queueId, int aniId, int copyId) {
+	MessageQueue *queue = scene ? scene->queueById(queueId) : nullptr;
+
+	// crash guard: the original takes the queue without a test
+	if (queue)
+		Ani::setQueueObject(queue, aniId, copyId);
+}
+
+/** The queue that AniObject_moveToStaticOrIdle made goes when it holds nothing */
+inline void dropIdleQueue(MessageQueue *queue) {
+	if (queue->_id == 3333 && !queue->getCommandByIndex(0))
+		delete queue;
+}
+
+/** AniObject_queueMessageQueue with a queue; nothing without the object or the queue */
+inline void queueOn(AniObject *ani, MessageQueue *queue) {
+	// crash guard: the original takes both without a test
+	if (ani && queue)
+		Ani::queueMessageQueue(ani, queue);
 }
 
 /** MessageQueue_next of a copy; a missing queue is crash guarded */
@@ -102,6 +135,14 @@ inline void setObjectFlags(GameObject *object, bool flag2, bool flag4) {
 inline void setObjectFlags2(GameObject *object, bool flag8, bool flag10) {
 	object->_flags = flag8 ? (object->_flags | 8) : (object->_flags & ~8);
 	object->_flags = flag10 ? (object->_flags | 0x10) : (object->_flags & ~0x10);
+}
+
+/** The width of the first picture of the scene (PictureObject_getFullSize of the background) */
+inline int backgroundWidth(Scene *scene) {
+	if (!scene || scene->_pictureObjects.empty())
+		return 0;
+
+	return scene->_pictureObjects[0]->getFullSize().x;
 }
 
 /** The message that the scene code sends to the handler of the game */
