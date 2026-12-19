@@ -32,6 +32,7 @@ void Game::registerScenes() {
 	registerScene0568(*this);
 	registerScene0135(*this);
 	registerScene0183(*this);
+	registerScene2860(*this);
 	registerScene2917(*this);
 }
 
