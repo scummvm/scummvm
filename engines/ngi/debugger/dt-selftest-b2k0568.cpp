@@ -178,9 +178,11 @@ void testInit(Game &game, Check &check) {
 	check.expect(bar->_mode == Barmalei::StatusBar::kModeNone, "status bar mode", bar->_mode);
 	check.expect(game._status && game._status->_sceneId == 965, "the status scene");
 
-	// the parrot is in the scene, its flight height is 60
+	// the parrot is in the scene; Scene0568_init: limits 2000 and -200, both edges free, hover 60
 	check.expect(scene->aniById(560, 0) != nullptr, "the parrot 560 is in the scene");
-	check.expect(game._parrot.ceilingY() == 60, "flight height of the parrot", game._parrot.ceilingY());
+	check.expect(game._parrot.hoverOffset() == 60 && game._parrot.ceilingY() == 120, "hover offset of the parrot", game._parrot.hoverOffset(), game._parrot.ceilingY());
+	check.expect(game._parrot.rightLimit() == 2000 && game._parrot.leftLimit() == -200, "limits of the parrot", game._parrot.rightLimit(), game._parrot.leftLimit());
+	check.expect(game._parrot.rightEdgeFree() == 1 && game._parrot.leftEdgeFree() == 1 && game._parrot.followDistance() == 120, "edges of the parrot");
 	check.expect(g_ngi->_scrollSpeed == 4, "scroll step", g_ngi->_scrollSpeed);
 
 	// the flock: three birds at the points and three or four in the area
@@ -581,7 +583,7 @@ void testMessages(Game &game, Check &check) {
 
 	// 2000 of the parrot with 177 sets the five lines of the entrance
 	sendRecorded(game, 560, 2000, 0, 0, 177);
-	check.expect(game._parrot.speechCount() == 5, "2000 177 of the parrot: five lines", game._parrot.speechCount());
+	check.expect(game._parrot.speechCount() == 5 && game._parrot.speechFlags() == 2, "2000 177 of the parrot: five lines, flags 2", game._parrot.speechCount(), game._parrot.speechFlags());
 	game._parrot.setSpeechList(0, nullptr, nullptr);
 	sendRecorded(game, 560, 2000, 0, 0, 176);
 	check.expect(game._parrot.speechCount() == 0, "2000 with another number does nothing", game._parrot.speechCount());
@@ -602,6 +604,7 @@ void testMessages(Game &game, Check &check) {
 	sendRecorded(game, 560, 2004, 0, 0, 3);
 	check.expect(g_postedCount == 1 && g_posted[0]._cmd == 1012 && g_posted[0]._parent == 560 && g_posted[0]._z == 1048, "2004 3 posts 1012 with 1048", g_postedCount);
 	check.expect(game._parrot.speechCount() == 4 && game._parrot.ani() == parrot, "2004 3: four lines of the outside", game._parrot.speechCount());
+	check.expect(game._parrot.speechFlags() == 0, "2004 3 leaves the flags 0", game._parrot.speechFlags());
 	game._parrot.setSpeechList(0, nullptr, nullptr);
 	sendRecorded(game, 560, 2004, 0, 0, 5);
 	check.expect(g_postedCount == 1 && g_posted[0]._z == 1048 && game._parrot.speechCount() == 4, "2004 5 as 3", g_postedCount);
@@ -647,7 +650,7 @@ void testEntries(Game &game, Check &check) {
 
 		parrot->setPos(321, 222);
 		sendRecorded(game, 560, 2004, 0, 0, 0);
-		check.expect(game._parrot.speechCount() == 5, "five lines of the entrance after the exit", codes[i], game._parrot.speechCount());
+		check.expect(game._parrot.speechCount() == 5 && game._parrot.speechFlags() == 2, "five lines of the entrance after the exit", codes[i], game._parrot.speechCount());
 		check.expect(game._hero->pivotX() > 0, "the hero is in the view", game._hero->pivotX());
 	}
 }

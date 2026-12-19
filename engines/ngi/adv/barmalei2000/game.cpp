@@ -111,7 +111,7 @@ private:
 
 }
 
-Game::Game() {
+Game::Game() : _parrot(*this), _flock(*this), _borrow(*this) {
 	for (int i = 0; i < kStages; i++)
 		_stageInits[i] = nullptr;
 

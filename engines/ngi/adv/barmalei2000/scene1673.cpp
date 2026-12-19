@@ -145,7 +145,7 @@ void boyMovementEnded(Game &game) {
 	Ani::setStaticsAt(parrot, hero->pivotX() + 29, hero->pivotY() + 32, 2958, 0);
 
 	if (state._parrotFollows) {
-		game._parrot.place(100, parrot->pivotX(), parrot->pivotY());
+		game._parrot.start(100, kParrotId, parrot->pivotX(), parrot->pivotY());
 		game._parrot.setSpeechList(5, kSpeech, kSpeechGate);
 		game._parrot.setRightLimit(2300);
 		stageVars()._parrotX = -1;

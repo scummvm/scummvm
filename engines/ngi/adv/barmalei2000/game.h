@@ -35,6 +35,8 @@
 #include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/picker.h"
 #include "ngi/adv/barmalei/scene.h"
+#include "ngi/adv/barmalei2000/hero.h"
+#include "ngi/adv/barmalei2000/parrot.h"
 
 namespace NGI {
 
@@ -250,6 +252,10 @@ public:
 	MessageHandler _handler = nullptr;
 	/** The font of the texts (small.nft of the scene 1658) */
 	Common::Array<byte> _font;
+	/** The parrot, the birds and the borrowed movements of the hero (the library scene 429) */
+	Parrot _parrot;
+	Flock _flock;
+	Borrow _borrow;
 	/** statusBar (4F07F4): the status bar and, in it, the inventory */
 	Common::ScopedPtr<StatusBar> _statusBar;
 	/** menu (4F07E0): the open menu, none without */

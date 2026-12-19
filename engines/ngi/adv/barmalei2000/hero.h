@@ -60,7 +60,7 @@ private:
 	/** The part for another object is the one of the family layer */
 	Barmalei::Borrow _object;
 
-	/** heroMovementsList (the statics), heroStaticsList (the movements), heroSourceBoy */
+	/** The statics (IDB: heroMovementsList), the movements (heroStaticsList), the source */
 	const uint16 *_statics = nullptr;
 	const uint16 *_movements = nullptr;
 	AniObject *_source = nullptr;

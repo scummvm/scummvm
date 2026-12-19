@@ -432,7 +432,7 @@ void handleHeroMovementEnd(Game &game, Message *message) {
 	if (movement <= 799) {
 		if (movement == 799 || movement == 693) {
 			s_state._boyState = 1;
-			game._parrot.setHoverOffset(30);
+			game._parrot.setFollowDistance(30);
 			game._statusBar->setMarker(700, 0);
 		}
 
@@ -501,13 +501,13 @@ void handleMovementEnd(Game &game, Message *message) {
 void setParrotSpeech(Game &game, int mode) {
 	if (mode == 2) {
 		game._parrot.setSpeechList(5, kSpeechEntrance, s_state._gateEntrance);
-		game._parrot.setFallStep(2);
+		game._parrot.setSpeechFlags(2);
 	} else if (mode) {
 		game._parrot.setSpeechList(4, kSpeechOutside, kGateOutside);
-		game._parrot.setFallStep(1);
+		game._parrot.setSpeechFlags(1);
 	} else {
 		game._parrot.setSpeechList(7, kSpeechInside, kGateInside);
-		game._parrot.setFallStep(2);
+		game._parrot.setSpeechFlags(2);
 	}
 }
 
@@ -517,14 +517,14 @@ void handleParrotCommand(Game &game, Message *message) {
 	case 0: {
 		AniObject *parrot = aniOf(game, kParrotId);
 
-		game._parrot.place(static_cast<int>(parrot->_z), parrot->pivotX(), parrot->pivotY());
+		game._parrot.start(static_cast<int>(parrot->_z), kParrotId, parrot->pivotX(), parrot->pivotY());
 		setParrotSpeech(game, s_state._exitMode);
 		break;
 	}
 
 	case 1:
 		game._parrot.attach();
-		game._parrot.activate();
+		game._parrot.leave();
 		break;
 
 	case 3:
@@ -1042,9 +1042,9 @@ void init(Game &game) {
 	scene->pictureById(1824, 0)->setPos(-250, 360);
 	game._parrot.setRightLimit(2000);
 	game._parrot.setLeftLimit(-200);
-	game._parrot.setTalkChance(1);
-	game._parrot.setFollowDistance(1);
-	game._parrot.setTopLimit(60);
+	game._parrot.setLeftEdgeFree(1);
+	game._parrot.setRightEdgeFree(1);
+	game._parrot.setHoverOffset(60);
 
 	if (game._sound.list(scene->_sceneId))
 		startHouseMusic(game);

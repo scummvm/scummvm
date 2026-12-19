@@ -29,29 +29,7 @@ namespace NGI {
 
 namespace Barmalei2000 {
 
-/*
- * What the original writes as
- *   Message_ctor + stageHandler(message)       -> postMessage(game, parent, kind, x, y, z)
- *                                                 (scenetools.h)
- *   Message_ctor + globalMessageHandler(m, 1)  -> sendGlobal(game, parent, kind, x, y, z)
- *   ExCommand_ctor + MessageQueue_addCommand   -> queue->addCommandToEnd(new Command(...))
- *   MessageQueue_getCommandByIndex(n)->x, y    -> setCommandPos(queue, n, x, y)
- *   Project_getSceneById(429) + Scene_findMessageQueue + MessageQueue_ctorCopy
- *                                              -> libraryQueue(game, queueId, deep)
- *   Scene_getAniById(currentScene, id, copy)   -> aniOf(game, id, copy)
- *   Scene_hitTest, Scene_clickHit              -> game._scene->hitTest, clickHit (the click posts
- *                                                 its message 2103 to the handler itself)
- *   ScrollList_shift (428F00, as in New Barmalei) -> shiftObjects(list, dx, dy) (barmalei/scene.h)
- *   Hero_isFacingRight (455590)                -> heroFacesRight(game)
- *   Cursor_setWait (456F20), Scene_end (43E3B0) -> game.setWaitCursor(), game.sceneEnd()
- *   InterfaceMenu_dtor + delete                -> game.dropMenu()
- *   Hero_borrowMovements (43BF10, no source)   -> game._borrow.borrowMovements
- *   sub_401370, sub_40146F, sub_4011BD, sub_401041 (thunks of the parrot setters 42EF50, 42EF70,
- *   42EF90, 42F330)                            -> game._parrot.setRightEdgeFree, setLeftEdgeFree,
- *                                                 setFollowDistance, setAltPose
- *   Parrot_setSpeechFlags (42F290)             -> game._parrot.setFallStep
- *   Parrot_setFlightHeight (42F2D0)            -> game._parrot.setTopLimit
- */
+/* One call for what the original writes as Message_ctor + handler, queue and Parrot_* calls */
 
 /** The saved variables of the helpers (Game_saveVariables 456FF0, Game_loadVariables 457530) */
 struct StageVars {

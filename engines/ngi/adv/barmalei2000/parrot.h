@@ -95,6 +95,14 @@ public:
 	int speechCount() const { return _speechCount; }
 	int ceilingY() const { return _ceilingY; }
 	int fallLimitY() const { return _fallLimitY; }
+	int hoverOffset() const { return _hoverOffset; }
+	int followDistance() const { return _followDist; }
+	int leftLimit() const { return _leftLimit; }
+	int rightLimit() const { return _rightLimit; }
+	int leftEdgeFree() const { return _leftEdgeFree; }
+	int rightEdgeFree() const { return _rightEdgeFree; }
+	int speechFlags() const { return _speechFlags; }
+	int altPose() const { return _altPose; }
 
 protected:
 	enum {
