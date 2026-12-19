@@ -106,6 +106,8 @@ void updateSelfTest() {
 		selfTestBarmalei2000(what);
 	if (what == "b2kstagetools")
 		selfTestB2kStageTools();
+	if (what == "b2kunload")
+		selfTestB2kUnload();
 	if (what == "dispatch")
 		Mdream::selfTestDispatch();
 	if (what == "dispatch_a")

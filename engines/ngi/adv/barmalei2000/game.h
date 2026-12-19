@@ -113,6 +113,10 @@ public:
 	void loadStageScenes();
 	/** Stage_unloadScene (43C570): what the scene holds goes back, the scenes not needed go */
 	void unloadScene();
+	/** Sound2709_stop (402360): the sound 2709 of the scene 842 stops */
+	void stopSound2709();
+	/** WatchSea_leave (455CD0): the scene, handler and view put aside by the sea view come back */
+	void leaveSea();
 	/**
 	 * Stage_advance (43E420): the stage after the exit code, or the stage that is asked for (-1:
 	 * by exit)
@@ -252,11 +256,17 @@ public:
 	Common::ScopedPtr<InterfaceMenu> _menu;
 	/** entryQueue (4EFA38): the queue that the init of a scene made, the unload deletes it */
 	MessageQueue *_entryQueue = nullptr;
-	/** secondMusic: the second music of a stage; movieOrSoundObj: the sound that the stage plays */
+	/** secondMusic: the second music of a stage; movieOrSoundObj: the notify object of the music */
 	Sound *_music2 = nullptr;
-	Sound *_stageSound = nullptr;
+	void *_stageSound = nullptr;
 	/** faList: the .FA objects of the scene, removed when it goes */
 	void *_faList = nullptr;
+	/** What WatchSea_enter (456030) puts aside (dword_4F0D68, 6C, 50, xmmword_4F0D58, dword_4E2EE4) */
+	Scene *_seaScene = nullptr;
+	Scene *_seaStatus = nullptr;
+	MessageHandler _seaHandler = nullptr;
+	Common::Rect _seaView;
+	bool _seaMenuAllowed = false;
 
 	/** The switches of the command line */
 	bool _showFps = false;
