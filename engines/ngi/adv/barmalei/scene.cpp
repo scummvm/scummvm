@@ -35,9 +35,6 @@ namespace Barmalei {
 
 namespace {
 
-// shadeRatio (4E1CB8) and g_reflectionOffset (4E17A0)
-const float kShadeRatio = 0.15f;
-const int kReflectionOffset = 30;
 // the ratio of the shadow under an object (AniObject_draw)
 const float kShadowRatio = 0.3f;
 
@@ -361,7 +358,7 @@ void putBitmap(Core &game, const Bitmap *bitmap, int x, int y, PutMode mode, boo
 		return;
 	}
 
-	game._ctx->setFadeRatio(kShadeRatio);
+	game._ctx->setFadeRatio(game._shadeRatio);
 
 	if (mode == kPutShaded)
 		game._ctx->putShadedDib(dib);
@@ -391,7 +388,7 @@ void drawTexture(Core &game, Texture *texture, int x, int y, int style, int angl
 		return;
 
 	if (style == 1) {
-		putBitmap(game, bitmap, x, y + kReflectionOffset + size.y, kPutShaded, false, true);
+		putBitmap(game, bitmap, x, y + game._reflectionOffset + size.y, kPutShaded, false, true);
 	} else if (style == 2) {
 		game._ctx->setFadeTable(&game._fade);
 		putBitmap(game, bitmap, x, y, kPutShadow, false, false);
@@ -541,7 +538,7 @@ void drawMovement(Core &game, Movement *movement, bool reflect, int angle) {
 	const Bitmap *bitmap = phase->getPixelData();
 
 	if (reflect) {
-		putBitmap(game, bitmap, x, y + kReflectionOffset + phase->_rect.bottom, kPutShaded, movement->_currMovement != nullptr, true);
+		putBitmap(game, bitmap, x, y + game._reflectionOffset + phase->_rect.bottom, kPutShaded, movement->_currMovement != nullptr, true);
 	} else {
 		putBitmap(game, bitmap, x, y, kPutPlain, movement->_currMovement != nullptr, false, angle);
 	}

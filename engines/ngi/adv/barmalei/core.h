@@ -152,6 +152,9 @@ public:
 	int _scrollY = 0;
 	/** scrollStep (4E17A8): the pixels the view scrolls by in a tick, set by the scenes that scroll */
 	int _scrollStep = 4;
+	/** The shade ratio and the distance of the reflections (floatParam 4E4154, scrollParamA 4E3BF4) */
+	float _shadeRatio = 0.15f;
+	int _reflectionOffset = 30;
 	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
 	ScrollLimits _scrollLimits;
 

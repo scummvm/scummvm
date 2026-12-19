@@ -639,6 +639,79 @@ void startHouseMusic(Game &game) {
 	game._sound._music = sceneSound(game, game.sceneById(sceneId), id);
 }
 
+// Music_idLeftStages (402970)
+int leftStagesMusicId(Game &game) {
+	switch (game._progressFlags & 7) {
+	case 0:
+		return stageVars()._firstWalkDone ? 4767 : 4766;
+
+	case 1:
+	case 2:
+	case 4:
+		return 4769;
+
+	case 3:
+	case 5:
+	case 6:
+		return 4770;
+
+	case 7:
+		return 4761;
+
+	default:
+		return 4766;
+	}
+}
+
+// Music_idRightStages (4029F0)
+int rightStagesMusicId(Game &game) {
+	switch (game._progressFlags & 0x38) {
+	case 0:
+		return stageVars()._rightMusicFlag ? 4776 : 4761;
+
+	case 8:
+		return 4777;
+
+	case 0x18:
+		return 4769;
+
+	case 0x38:
+		if (!(game._progressFlags & 4) || stageVars()._helperHint)
+			return 4767;
+
+		return 4761;
+
+	default:
+		return 4761;
+	}
+}
+
+// Music_startLeftStages (402AD0)
+void startLeftStagesMusic(Game &game) {
+	if (!game._sound.enabled())
+		return;
+
+	const int id = leftStagesMusicId(game);
+	int sceneId = 3331;
+
+	if (id == 4761)
+		sceneId = 4747;
+	else if (id == 4766)
+		sceneId = 3229;
+
+	game._sound._music = sceneSound(game, game.sceneById(sceneId), id);
+}
+
+// Music_startRightStages (402BB0)
+void startRightStagesMusic(Game &game) {
+	if (!game._sound.enabled())
+		return;
+
+	const int id = rightStagesMusicId(game);
+
+	game._sound._music = sceneSound(game, game.sceneById(id == 4761 ? 4747 : 3330), id);
+}
+
 } // End of namespace Barmalei2000
 
 } // End of namespace NGI

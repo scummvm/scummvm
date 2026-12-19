@@ -57,6 +57,12 @@ struct StageVars {
 	const uint16 *_ambientIds = nullptr;
 	int _ambientCount = 0;
 	int _ambientChance = 90;
+	/** firstWalkDone (4F0E40): the first click of a walk in the stage 12 has been made */
+	bool _firstWalkDone = false;
+	/** dword_4F0E68: the music of the right stages is the one of the scene 3106 */
+	bool _rightMusicFlag = false;
+	/** helperHintEnabled (4E2EF0) */
+	bool _helperHint = true;
 };
 
 /** The variables above, one set for the running game */
@@ -129,6 +135,13 @@ const Fa *sceneFa(Game &game);
 void setupScene2917(Game &game);
 /** Music_startHouse (402D20): the music of the house stages (568, 135, 183) */
 void startHouseMusic(Game &game);
+/** Music_idLeftStages (402970): the id of the music of the stages on the left of the jungle */
+int leftStagesMusicId(Game &game);
+/** Music_idRightStages (4029F0): the id of the music of the stages on the right */
+int rightStagesMusicId(Game &game);
+/** Music_startLeftStages (402AD0), Music_startRightStages (402BB0): the music of the stage */
+void startLeftStagesMusic(Game &game);
+void startRightStagesMusic(Game &game);
 
 } // End of namespace Barmalei2000
 
