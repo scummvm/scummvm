@@ -1502,10 +1502,856 @@ void handlerStages1122(Game &game, Message *message) {
 	}
 }
 
+// the data of the stage 14 (the data section of the exe)
+const uint16 kRobberStatics14[7] = { 77, 16461, 2306, 18690, 261, 317, 0 };
+const uint16 kRobberMovements14[11] = { 2309, 2311, 257, 1766, 260, 280, 455, 291, 458, 1763, 0 };
+const uint16 kRobberPrev14[10] = { 0, 0, 0, 16635, 251, 251, 251, 0, 0, 251 };
+const uint16 kRobberNext14[10] = { 0, 0, 16635, 251, 0, 278, 0, 0, 251, 251 };
+const uint16 kHeroStatics14[3] = { 111, 16495, 0 };
+const uint16 kHeroMovements14[3] = { 255, 256, 0 };
+const uint16 kHeroPrev14[2] = { 0, 0 };
+const uint16 kHeroNext14[2] = { 0, 16461 };
+// dword_4CE2F4, dword_4CE304: the slots of the fruits by the difficulty and their width
+const int kSlotCount14[4] = { 0, 12, 10, 8 };
+const int kSlotWidth14[4] = { 0, 140, 168, 210 };
+const uint16 kFruitAnis[3] = { 825, 826, 2258 };
+// word_4CE320, word_4CE328, word_4CE330
+const uint16 kFruitHeroStatics[4] = { 17208, 18654, 18651, 16461 };
+const uint16 kFruitHeroMovements[4] = { 2237, 2275, 2261, 2263 };
+const uint16 kFruitRobberMovements[4] = { 2265, 2237, 2261, 2263 };
+
+int s_robberActive = 0;
+AniObject *s_heroFruit = nullptr;
+AniObject *s_robberFruit = nullptr;
+AniObject *s_robberHeld = nullptr;
+AniObject *s_heroHeld = nullptr;
+int s_throwOdds = 1;
+int s_moviePlayed = 0;
+int s_fruitHideOn = 1;
+int s_houseDebugClick = 0;
+int s_slotCount[12] = {};
+int s_freeSlots[12] = {};
+TimedCommand *s_timerFruit = nullptr;
+TimedCommand *s_timerRobber = nullptr;
+TimedCommand *s_timerRobberAct = nullptr;
+TimedCommand *s_timerFruitLost = nullptr;
+TimedCommand *s_timerAnimals = nullptr;
+
+// the number of the command is for the queue; crash guard: the queue may be missing
+void setMessageNum(MessageQueue *queue, int index, int value) {
+	if (!queue)
+		return;
+
+	Command *command = queue->getCommandByIndex(index);
+
+	if (command)
+		command->_messageNum = value;
+}
+
+// the index of the object in the table of the fruits, 3 for none (scene_findAniInTable, 4079B0)
+int fruitIndex(AniObject *ani) {
+	int result = 0;
+
+	for (; result < 3; result++) {
+		if (ani && static_cast<uint16>(ani->_id) == kFruitAnis[result])
+			break;
+	}
+
+	return result;
+}
+
+// the slot of a position of a fruit gets one fruit less; crash guard: the slot must exist
+void releaseSlot(Game &game, int x) {
+	const int slot = (x - 100) / kSlotWidth14[game._difficulty];
+
+	if (slot >= 0 && slot < 12)
+		s_slotCount[slot]--;
+}
+
+// the slot of a position of a fruit gets one fruit more
+void occupySlot(Game &game, int x) {
+	const int slot = (x - 100) / kSlotWidth14[game._difficulty];
+
+	if (slot >= 0 && slot < 12)
+		s_slotCount[slot]++;
+}
+
+// the animation of a thrown fruit leaves the scene with the next clearing
+void dropFruit(Game &game, AniObject *ani) {
+	if (ani->_copyId)
+		game._tempAnis.push_back(ani);
+}
+
+// Scene0568_findNearestThrown (4079F0)
+AniObject *findNearestThrown(Game &game, int x, int radius, int flag) {
+	AniObject *result = nullptr;
+	Scene *scene = game._scene;
+
+	for (uint i = 0; i < scene->_aniObjects.size(); i++) {
+		AniObject *ani = scene->_aniObjects[i];
+		const int id = static_cast<uint16>(ani->_id);
+
+		if (id >= 825 && (id <= 826 || id == 2258) && ABS(ani->pivotX() - x) < radius) {
+			Movement *movement = ani->currMovement();
+
+			if ((!movement || (flag && static_cast<uint16>(movement->_id) == 116)) && (ani->_flags & 4) && ani != s_robberHeld && ani != s_heroHeld) {
+				result = ani;
+				radius = ABS(ani->pivotX() - x);
+			}
+		}
+	}
+
+	return result;
+}
+
+// Scene0568_robberThrow (407AD0)
+void robberThrow(Game &game) {
+	Scene *scene = game._scene;
+	AniObject *robber = scene->aniById(570, 0);
+
+	if (!s_robberActive || !s_heroFruit)
+		return;
+
+	if (movementIdOf(s_heroFruit) != 23)
+		return;
+
+	if (s_heroFruit->pivotX() >= robber->pivotX() + 300)
+		return;
+
+	bool throws = !(robber->_flags & 1) && staticsIdOf(robber) == 17208;
+
+	if (!throws) {
+		const int id = movementIdOf(robber);
+
+		if ((robber->pivotX() < g_ngi->_sceneRect.left + 200 || (game._difficulty == 3 && randomNumber() % 4 != 0))
+				&& (!robber->currMovement() || (id != 711 && id != 2372)))
+			throws = true;
+	}
+
+	if (throws && game._hero->pivotX() > robber->pivotX() + 350) {
+		Ani::setStatic(robber, 17208);
+		Ani::queueMessageQueue(robber, copyQueue(scene, 829, 0));
+
+		if (s_robberHeld) {
+			if (!(s_robberHeld->_flags & 4))
+				dropFruit(game, s_robberHeld);
+
+			s_robberHeld = nullptr;
+		}
+	}
+}
+
+// Scene0568_pickSpawnSlot (409B90)
+int pickSpawnSlot(Game &game) {
+	const int count = kSlotCount14[game._difficulty];
+	int free = 0;
+
+	for (int slot = 0; slot < count; slot++) {
+		const int room = 1 - s_slotCount[slot];
+
+		if (room > 0) {
+			// crash guard: the list of the free slots has 12 places
+			for (int i = 0; i < room && free + i < 12; i++)
+				s_freeSlots[free + i] = slot;
+
+			free += room;
+		}
+	}
+
+	if (!free)
+		return -1;
+
+	const int result = s_freeSlots[randomNumber() % MIN(free, 12)];
+
+	s_slotCount[result]++;
+
+	return result;
+}
+
+// scene_getAniOffset (407940)
+Common::Point fruitOffset(AniObject *ani) {
+	switch (static_cast<uint16>(ani->_id)) {
+	case 826:
+		return Common::Point(130, -40);
+
+	case 825:
+	case 2258:
+		return Common::Point(100, -40);
+
+	default:
+		return Common::Point(0, 0);
+	}
+}
+
+// the message 2000 of the fruits: the robber picks one up, or a new one falls
+void handleFruitTimer14(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+
+	if (parentId == 570) {
+		AniObject *robber = scene->aniById(570, 0);
+
+		if (s_robberActive && !(robber->_flags & 1) && staticsIdOf(robber) == 17208 && randomNumber() % s_throwOdds) {
+			const int x = robber->pivotX() + 100;
+
+			s_throwOdds = 3;
+
+			AniObject *fruit = findNearestThrown(game, x, 60, 0);
+
+			if (fruit)
+				releaseSlot(game, x);
+
+			const int index = fruitIndex(fruit);
+			MessageQueue *queue = copyQueue(scene, 836, 1);
+
+			setMessageNum(queue, 0, kFruitRobberMovements[index]);
+			Ani::queueMessageQueue(robber, queue);
+			s_robberHeld = fruit;
+		} else {
+			s_throwOdds++;
+		}
+	} else if (parentId == 825 && !(randomNumber() % 3)) {
+		int x = -1;
+		AniObject *robber = scene->aniById(570, 0);
+
+		if (s_robberActive && game._hero->pivotX() - robber->pivotX() < 350) {
+			const int near = robber->pivotX() + 100;
+
+			if (!findNearestThrown(game, near, 60, 1))
+				x = near;
+		}
+
+		if (x == -1) {
+			const int slot = pickSpawnSlot(game);
+
+			if (slot > -1) {
+				const int width = kSlotWidth14[game._difficulty];
+
+				x = randomNumber() % width + slot * width + 100;
+			}
+		}
+
+		if (x != -1) {
+			AniObject *source = scene->aniById(kFruitAnis[randomNumber() % 3], 0);
+			AniObject *fruit = new AniObject(source);
+
+			scene->enterAni(fruit, true);
+
+			MessageQueue *queue = copyQueue(scene, 838, 1);
+
+			if (queue) {
+				queue->getCommandByIndex(0)->_x = x;
+				Ani::setQueueObject(queue, static_cast<uint16>(fruit->_id), fruit->_copyId);
+			}
+
+			Ani::queueMessageQueue(fruit, queue);
+			occupySlot(game, x);
+		}
+	} else if (parentId == 0) {
+		Movement *movement = game._hero->currMovement();
+
+		if (movement) {
+			const int id = static_cast<uint16>(movement->_id);
+
+			if (id == 2238 || id == 467 || id == 2268 || id == 2271 || id == 2237 || id == 2261 || id == 2275)
+				return;
+		} else if (staticsIdOf(game._hero) == 18643) {
+			return;
+		}
+
+		if (!s_robberActive)
+			return;
+
+		AniObject *held = s_heroHeld;
+
+		if (!held) {
+			const int x = game._hero->pivotX() - 50;
+
+			held = findNearestThrown(game, x, 40, 0);
+
+			if (held)
+				releaseSlot(game, x);
+		}
+
+		const int index = fruitIndex(held);
+		MessageQueue *queue = copyQueue(scene, 832, 1);
+
+		setMessageNum(queue, 0, kFruitHeroStatics[index]);
+		setMessageNum(queue, 1, kFruitHeroMovements[index]);
+
+		AniObject *robber = scene->aniById(570, 0);
+
+		if (index == 3 && game._hero->pivotX() - robber->pivotX() < 350)
+			setMessageNum(queue, 1, 2273);
+
+		Ani::queueMessageQueue(game._hero, queue);
+		s_heroHeld = held;
+	}
+}
+
+// the end of the flight of a fruit: the hero or the robber has it
+void endFlight(AniObject *fruit) {
+	s_fruitHideOn = 0;
+	Ani::setStatic(fruit, static_cast<uint16>(fruit->currMovement()->_nextStatic->_id));
+	Ani::queueMessageQueue(fruit, nullptr);
+	Ani::startAnim(fruit, 711, 0);
+	s_fruitHideOn = 1;
+}
+
+// the part of the message 1008 for the stage 14 that moves the fruits (the label of robberThrow)
+void handleFruitTick14(Game &game) {
+	Scene *scene = game._scene;
+	AniObject *hero = game._hero;
+
+	if (!s_robberActive) {
+		AniObject *fruit = s_robberFruit;
+
+		if (fruit && movementIdOf(fruit) == 562) {
+			const int width = Ani::currentSize(hero).x;
+			const int x = fruit->pivotX();
+
+			if ((x > hero->pivotX() - 3 * width / 2 && x < hero->pivotX() + 3 * width / 2) || Ani::pixelOverlap(fruit, hero)) {
+				endFlight(fruit);
+				s_robberFruit = nullptr;
+				game.post(new Message(0, 2367, 0, 0, 0, 1, 0, 0, 0), true);
+			}
+		}
+
+		robberThrow(game);
+		return;
+	}
+
+	AniObject *robber = scene->aniById(570, 0);
+	Movement *heroMovement = hero->currMovement();
+	int heroMovementId = 0;
+	bool catching = false;
+
+	if (heroMovement) {
+		heroMovementId = static_cast<uint16>(heroMovement->_id);
+
+		if (heroMovementId == 2287 || heroMovementId == 2285 || heroMovementId == 2283 || heroMovementId == 2281)
+			catching = true;
+	}
+
+	AniObject *fruit = s_robberFruit;
+
+	if (fruit && movementIdOf(fruit) == 562) {
+		bool hit = false;
+		bool direct = true;
+
+		if (heroMovement && (heroMovementId == 2238 || heroMovementId == 333 || heroMovementId == 711 || heroMovementId == 2279
+				|| heroMovementId == 2277 || heroMovementId == 2239 || catching))
+			direct = false;
+
+		if (direct) {
+			const int width = Ani::currentSize(hero).x;
+			const int x = fruit->pivotX();
+
+			hit = x > hero->pivotX() - 3 * width / 2 && x < hero->pivotX() + 3 * width / 2;
+		}
+
+		if (!hit)
+			hit = Ani::pixelOverlap(fruit, hero) || (hero->pivotX() - robber->pivotX() < 350 && !catching);
+
+		if (hit) {
+			Ani::queueMessageQueue(hero, nullptr);
+			Ani::setStatic(hero, 16461);
+
+			MessageQueue *queue = copyQueue(scene, 833, 0);
+
+			if (static_cast<uint16>(fruit->_id) == 2258) {
+				setMessageNum(queue, 1, 24);
+				game.post(new Message(0, 2366, 0, 0, 0, 1, 0, 0, 0), true);
+			} else {
+				setMessageNum(queue, 1, 0);
+				game.post(new Message(0, 2367, 0, 0, 0, 1, 0, 0, 0), true);
+			}
+
+			Ani::queueMessageQueue(hero, queue);
+			endFlight(fruit);
+			s_robberFruit = nullptr;
+
+			if (s_heroHeld) {
+				dropFruit(game, s_heroHeld);
+				s_heroHeld = nullptr;
+			}
+
+			game.tickTimed(s_timerFruitLost);
+			game._statusBar->stepIcon(2, 1);
+		}
+	}
+
+	AniObject *thrown = s_heroFruit;
+
+	if (thrown && movementIdOf(thrown) == 23) {
+		const int robberMovementId = movementIdOf(robber);
+		bool hit = false;
+
+		if (robber->currMovement() && robberMovementId == 2372) {
+			robberThrow(game);
+			return;
+		}
+
+		bool range;
+
+		if (robber->currMovement())
+			range = robberMovementId != 2238 && robberMovementId != 333 && robberMovementId != 2372 && robberMovementId != 711;
+		else
+			range = staticsIdOf(robber) == 17208;
+
+		if (range)
+			hit = thrown->pivotX() < robber->pivotX() + 70 && thrown->pivotX() > robber->pivotX() - 70;
+
+		if (!hit)
+			hit = Ani::pixelOverlap(thrown, robber) || hero->pivotX() - robber->pivotX() < 350;
+
+		if (hit) {
+			Ani::queueMessageQueue(robber, nullptr);
+			Ani::setStatic(robber, 17208);
+
+			MessageQueue *queue = copyQueue(scene, 835, 0);
+
+			if (static_cast<uint16>(thrown->_id) == 2258) {
+				game.post(new Message(0, 2365, 0, 0, 0, 1, 0, 0, 0), true);
+				setMessageNum(queue, 1, 24);
+			} else {
+				game.post(new Message(0, 2364, 0, 0, 0, 1, 0, 0, 0), true);
+				setMessageNum(queue, 1, 0);
+			}
+
+			Ani::queueMessageQueue(robber, queue);
+			s_fruitHideOn = 0;
+			Ani::setStatic(thrown, static_cast<uint16>(thrown->currMovement()->_nextStatic->_id));
+			Ani::queueMessageQueue(thrown, nullptr);
+			Ani::startAnim(thrown, 710, 0);
+			thrown->setPos(thrown->pivotX(), thrown->pivotY() - 50);
+			s_fruitHideOn = 1;
+			game._statusBar->stepIcon(2, 0);
+			s_heroFruit = nullptr;
+
+			if (s_robberHeld) {
+				dropFruit(game, s_robberHeld);
+				s_robberHeld = nullptr;
+			}
+		}
+	}
+
+	robberThrow(game);
+}
+
+// the tick of the stage 14: the temporary animations go, the robber side scrolls
+void tickScene14(Game &game) {
+	game.clearTempList();
+
+	if (!s_robberActive)
+		return;
+
+	Scene *scene = game._scene;
+	AniObject *robber = scene->aniById(570, 0);
+	const Common::Rect &view = g_ngi->_sceneRect;
+	const int heroX = game._hero->pivotX();
+
+	if (heroX <= view.right - 100) {
+		if (robber->pivotX() < view.left + 200 && heroX < view.right - 120)
+			scene->_x = -20;
+	} else {
+		scene->_x = 20;
+	}
+}
+
+// the messages 2102 of the stage 14
+void handleTimer14(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parentId, message->_param);
+
+	if (parentId == 570) {
+		if (!s_robberActive || (game._hero->_flags & 1) || !ani || (ani->_flags & 1) || staticsIdOf(ani) != 17208)
+			return;
+
+		Ani::queueMessageQueue(ani, copyQueue(scene, 2297, 0));
+	} else if (parentId == 594) {
+		Ani::queueMessageQueue(scene->aniById(570, 0), copyQueue(scene, 2304, 0));
+	} else if (parentId == 1776) {
+		AniObject *animal = scene->aniById(randomNumber() % 3 + 1775, 0);
+
+		// crash guard: the animal is read before the test
+		if (!animal)
+			return;
+
+		const int id = static_cast<uint16>(animal->_id);
+		const int queueId = id == 1776 ? 1792 : 1800 - (randomNumber() % 3 != 0);
+
+		if (!(animal->_flags & 1)) {
+			MessageQueue *queue = copyQueue(scene, queueId, 1);
+
+			if (queue) {
+				Ani::setQueueObject(queue, id, 0);
+
+				if (queueId == 1792 || queueId == 1799) {
+					const int count = randomNumber() % 2;
+
+					for (int i = 0; i < count; i++)
+						queue->removeCommand(1, true);
+				}
+			}
+
+			Ani::queueMessageQueue(animal, queue);
+		}
+	}
+}
+
+// the message 3340: the hero stops and takes the fruit
+void handleHeroCatch14(Game &game) {
+	AniObject *hero = game._hero;
+	Scene *scene = game._scene;
+
+	if (!s_robberActive)
+		return;
+
+	Movement *movement = hero->currMovement();
+
+	if (movement) {
+		const int id = static_cast<uint16>(movement->_id);
+
+		if (id == 2238 || id == 711 || id == 2239)
+			return;
+	} else if (staticsIdOf(hero) != 16461) {
+		return;
+	}
+
+	Ani::queueMessageQueue(hero, nullptr);
+
+	if (hero->currMovement())
+		Ani::moveToStaticWait(hero, static_cast<uint16>(hero->currMovement()->_nextStatic->_id));
+
+	MessageQueue *queue = copyQueue(scene, 834, 0);
+	const int x = hero->pivotX();
+	bool close = false;
+
+	if (x < 1500 && x - scene->aniById(570, 0)->pivotX() < 500)
+		close = true;
+
+	const int id = staticsIdOf(hero);
+	int movementId = 0;
+
+	if (id > 17208) {
+		if (id == 18651)
+			movementId = close ? 2281 : 2277;
+		else if (id == 18654)
+			movementId = close ? 2283 : 2279;
+	} else if (id == 17208) {
+		movementId = close ? 2285 : 711;
+	} else if (id == 16461) {
+		movementId = close ? 2287 : 2239;
+	}
+
+	if (movementId)
+		setMessageNum(queue, 0, movementId);
+
+	Ani::queueMessageQueue(hero, queue);
+}
+
+// the messages 130 of the stage 14
+void handleExit14(Game &game, Message *message) {
+	Scene *scene = game._scene;
+
+	switch (message->_z) {
+	case 2: {
+		AniObject *robber = scene->aniById(570, 0);
+		MessageQueue *queue = copyQueue(scene, 2373, 0);
+
+		// crash guard: the fruit of the hero may be missing
+		if (s_heroFruit && static_cast<uint16>(s_heroFruit->_id) == 2258)
+			setMessageNum(queue, 1, 24);
+		else
+			setMessageNum(queue, 1, 0);
+
+		Ani::queueMessageQueue(robber, queue);
+		break;
+	}
+
+	case 3: {
+		s_robberActive = 0;
+
+		AniObject *robber = scene->aniById(570, 0);
+		MessageQueue *queue = copyQueue(scene, 2381, 1);
+
+		if (queue && game._hero->pivotX() - robber->pivotX() < 200) {
+			queue->removeCommand(1, true);
+			queue->removeCommand(1, true);
+			queue->removeCommand(1, true);
+		}
+
+		Ani::queueMessageQueue(robber, queue);
+		Ani::queueMessageQueue(game._hero, nullptr);
+		break;
+	}
+
+	case 17:
+		game._progressState._ship = 0;
+		game.sceneEnd();
+		break;
+
+	default:
+		break;
+	}
+}
+
+// the messages 1012 of the stage 14: a movement of an object ends
+void handleMovementEnd14(Game &game, Message *message) {
+	Scene *scene = game._scene;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	AniObject *ani = scene->aniById(parentId, message->_param);
+
+	if (parentId > 586) {
+		if (parentId >= 825 && (parentId <= 826 || parentId == 2258)) {
+			const int z = message->_z;
+
+			if ((z == 23 || z == 562) && s_fruitHideOn && ani) {
+				if (z == 562)
+					s_timerFruitLost->start();
+
+				Ani::hide(ani);
+
+				if (ani == s_heroFruit)
+					s_heroFruit = nullptr;
+
+				if (ani == s_robberFruit)
+					s_robberFruit = nullptr;
+
+				dropFruit(game, ani);
+			}
+		}
+	} else if (parentId == 570) {
+		const int z = message->_z;
+
+		if (z == 711) {
+			game.post(new Message(570, 2000, 0, 0, 0, 1, 0, 0, 0), true);
+		} else if (z == 2372) {
+			for (int i = 0; i < 7; i++)
+				game._statusBar->placeIcon(0);
+		} else {
+			s_timerRobberAct->start();
+		}
+	}
+}
+
+// Scene0568_handleMessage_stage14 (407CF0)
+void handlerStage14(Game &game, Message *message) {
+	Game::globalHandler(game, message);
+
+	Scene *scene = game._scene;
+	const int kind = message->_cmd;
+	const int parentId = static_cast<uint16>(message->_parentId);
+	AniObject *ani = nullptr;
+
+	switch (kind) {
+	case 130:
+		handleExit14(game, message);
+		break;
+
+	case 284:
+		if (parentId == 570) {
+			if (s_robberHeld)
+				Ani::hide(s_robberHeld);
+		} else if (parentId == 586) {
+			if (s_heroHeld) {
+				Ani::hide(s_heroHeld);
+			} else if (movementIdOf(game._hero) == 2451) {
+				scene->pictureById(2452, 0)->setPos(-1000, 0);
+			}
+		}
+		break;
+
+	case 285:
+		if (parentId == 570) {
+			ani = scene->aniById(570, 0);
+
+			AniObject *fruit = s_robberHeld;
+
+			if (!fruit)
+				fruit = scene->aniById(826, 0);
+
+			s_robberFruit = fruit;
+			s_robberHeld = nullptr;
+
+			MessageQueue *queue = copyQueue(scene, 830, 1);
+			const Common::Point offset = fruitOffset(fruit);
+
+			if (queue) {
+				queue->getCommandByIndex(0)->_x = ani->pivotX() + offset.x;
+				queue->getCommandByIndex(0)->_y = ani->pivotY() + offset.y;
+				Ani::setQueueObject(queue, static_cast<uint16>(fruit->_id), fruit->_copyId);
+				Ani::queueMessageQueue(fruit, queue);
+			}
+		} else if (parentId == 586) {
+			MessageQueue *queue = copyQueue(scene, 831, 1);
+			AniObject *fruit = s_heroHeld;
+
+			s_heroFruit = s_heroHeld;
+			s_heroHeld = nullptr;
+
+			// crash guard: the hero had no fruit in the hand
+			if (queue && fruit) {
+				queue->getCommandByIndex(0)->_x = game._hero->pivotX() - 100;
+				queue->getCommandByIndex(0)->_y = game._hero->pivotY() - 50;
+				Ani::setQueueObject(queue, static_cast<uint16>(fruit->_id), fruit->_copyId);
+				Ani::queueMessageQueue(fruit, queue);
+			}
+		}
+		break;
+
+	case 1001:
+		if (s_houseDebugClick)
+			warning("Click x %d y %d", g_ngi->_sceneRect.left + message->_x, g_ngi->_sceneRect.top + message->_y);
+
+		game.post(new Message(0, 2000, 0, 0, 0, 1, 0, 0, 0), true);
+		break;
+
+	case 1008:
+		handleFruitTick14(game);
+		tickScene14(game);
+		break;
+
+	case 1011:
+		if (parentId == 586 && (message->_z == 467 || message->_z == 2268 || message->_z == 2271) && s_heroHeld)
+			Ani::hide(s_heroHeld);
+		break;
+
+	case 1012:
+		handleMovementEnd14(game, message);
+		break;
+
+	case 2000:
+		handleFruitTimer14(game, message);
+		break;
+
+	case 2001:
+		tickScene14(game);
+		break;
+
+	case 2004:
+		if (parentId == 570) {
+			ani = scene->aniById(570, 0);
+
+			if (!s_moviePlayed && ani->pivotX() < 100) {
+				game._status = nullptr;
+				game.drawStatusBar();
+
+				if (!game.playMovie("win14", false, true, true)) {
+					s_moviePlayed = 1;
+					g_ngi->_sceneRect.translate(700, 0);
+				}
+
+				game.sceneEnd();
+			}
+		}
+		break;
+
+	case 2100:
+		s_robberActive = message->_z;
+
+		if (s_robberActive && !game._status)
+			game._statusBar->setup(2355, 7, 1, 0, 0, 0, 0, 2354, 7);
+		break;
+
+	case 2102:
+		handleTimer14(game, message);
+		break;
+
+	case 3340:
+		handleHeroCatch14(game);
+		break;
+
+	default:
+		break;
+	}
+}
+
+// Scene0568_init_stage14 (409C20)
+void initStage14(Game &game) {
+	Scene *scene = game._scene;
+
+	s_robberActive = 0;
+	game._borrow.borrowMovementsFor(kRobberStatics14, kRobberMovements14, kRobberPrev14, kRobberNext14, scene->aniById(570, 0));
+	game._hero = scene->aniById(586, 0);
+	game._borrow.borrowMovements(kHeroStatics14, kHeroMovements14, kHeroPrev14, kHeroNext14);
+
+	game._hero->_initialCounter = 1;
+	scene->aniById(570, 0)->_initialCounter = 1;
+	scene->aniById(1776, 0)->_initialCounter = 1;
+	scene->aniById(1775, 0)->_initialCounter = 1;
+	scene->aniById(1777, 0)->_initialCounter = 1;
+
+	game._handler = handlerStage14;
+
+	s_timerFruit = game.addTimedCommand(new Message(825, 2000, 0, 0, 0, 1, 0, 0, 0), 7, 1008, false, 0);
+	s_timerFruit->startAt(-1);
+
+	g_ngi->_scrollSpeed = 2;
+
+	scene->aniById(825, 0)->_shadowsOn = 0;
+	scene->aniById(826, 0)->_shadowsOn = 0;
+	scene->aniById(2258, 0)->_shadowsOn = 0;
+
+	for (int i = 0; i < 12; i++)
+		s_slotCount[i] = 0;
+
+	s_robberFruit = nullptr;
+	s_heroFruit = nullptr;
+	s_robberHeld = nullptr;
+	s_heroHeld = nullptr;
+
+	for (int i = 0; i < 1000; i++) {
+		game.tickTimed(s_timerFruit);
+		scene->update(0);
+	}
+
+	for (int i = 0; i < 4; i++)
+		scene->pictureById(i + 1734, 0)->setPos(-1000, 0);
+
+	MessageQueue *queue = copyQueue(scene, game._progressState._ship ? 827 : 2383, 0);
+
+	game._startQueue = queue;
+
+	if (queue)
+		(new MessageQueue(queue, 0, 0))->next();
+
+	scene->update(0);
+	scene->update(0);
+
+	s_timerRobber = game.addTimedCommand(new Message(570, 2000, 0, 0, 0, 1, 0, 0, 0), 25, 1008, false, 0);
+	s_timerRobber->startAt(-1);
+
+	s_timerRobberAct = game.addTimedCommand(new Message(570, 2102, 0, 0, 0, 1, 0, 0, 0), 36, 1008, false, 0);
+	s_timerRobberAct->startAt(-1);
+
+	s_timerFruitLost = game.addTimedCommand(new Message(594, 2102, 0, 0, 0, 1, 0, 0, 0), 2, 233, false, 0);
+	s_timerFruitLost->startAt(-1);
+
+	s_timerAnimals = game.addTimedCommand(new Message(1776, 2102, 0, 0, 0, 1, 0, 0, 0), 6, 1008, false, 0);
+	s_timerAnimals->startAt(-1);
+
+	s_robberHeld = scene->aniById(826, 0);
+	scene->pictureById(567, 0)->setPos(0, -1000);
+	scene->pictureById(569, 0)->setPos(0, -1000);
+	game._status = nullptr;
+
+	if (game._sound.list(scene->_sceneId))
+		game._sound._music = sceneSound(game, game.sceneById(kMusicScene), 1500);
+
+	s_moviePlayed = 0;
+	game._progressState._ship = 1;
+	s_fruitHideOn = 1;
+	s_throwOdds = 1;
+}
+
 } // End of anonymous namespace
 
 void registerScene0568(Game &game) {
 	game.registerStage(11, initStage11);
+	game.registerStage(14, initStage14);
 	game.registerStage(22, initStage22);
 	game.registerStage(23, initStage23);
 }
