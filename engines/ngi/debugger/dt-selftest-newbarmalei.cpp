@@ -26,6 +26,9 @@
 #include "common/debug.h"
 #include "common/ptr.h"
 #include "common/stream.h"
+#include "common/system.h"
+
+#include "image/png.h"
 
 #include "ngi/ngi.h"
 #include "ngi/ngi32vrt.h"
@@ -36,6 +39,7 @@
 #include "ngi/statics.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scene.h"
 
 namespace NGI {
 namespace DT {
@@ -595,12 +599,94 @@ void selfTestNbLoad() {
 		game->_texts.riddleBase(), game->_heroes.count(), game->_difficulty, game->_progress);
 }
 
+// ---- the scenes: dttest=nbscenes, every scene is entered and drawn once ----
+
+// dttest=nbscenes:12,15 writes PNG files of those scenes, nbscenes:all of every scene
+bool wantsShot(const Common::String &shotList, int id) {
+	if (shotList.empty())
+		return false;
+
+	const Common::String text = Common::String::format(",%s,", shotList.c_str());
+
+	return text.contains(Common::String::format(",%d,", id)) || text.contains(",all,");
+}
+
+void saveShot(Newbarmalei::Game &game, int id) {
+	Common::String name = Common::String::format("nb_scene_%d.png", id);
+	Common::FSNode dir(ConfMan.getPath("savepath"));
+	Common::ScopedPtr<Common::WriteStream> out(dir.getChild(name).createWriteStream());
+
+	if (out)
+		Image::writePNG(*out, game._play->surface().rawSurface(), &game._colors[0][0], 256);
+}
+
+void selfTestNbScenes(const Common::String &shotList) {
+	Newbarmalei::Game *game = Newbarmalei::activeGame();
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	if (!game || !loader || !loader->_gameProject) {
+		debug("DT nbscenes FAILED: no game");
+
+		return;
+	}
+
+	uint count = 0;
+	uint failed = 0;
+	uint32 all = 0x811C9DC5;
+
+	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		const int id = it->_sceneId;
+
+		count++;
+
+		if (!loader->loadScene(id)) {
+			failed++;
+			debug("DT nbscenes scene %d FAILED", id);
+
+			continue;
+		}
+
+		SceneTag *tag = nullptr;
+		loader->getSceneTagBySceneId(id, &tag);
+		Newbarmalei::Scene *scene = static_cast<Newbarmalei::Scene *>(tag->_scene);
+
+		g_ngi->_sceneRect = Common::Rect(0, 0, 799, 479);
+		scene->reset();
+		game->_ctx = game->_play.get();
+		game->_ctx->rectangle(0, 0, 0, 799, 479);
+
+		const byte *colors = scene->colors();
+
+		if (colors)
+			game->setPalette(colors);
+
+		scene->render();
+
+		const uint32 hash = contextHash(*game->_play);
+
+		all = (all ^ hash) * 0x01000193;
+		debug("DT nbscenes scene %d pictures %u ani %u shadows %d palette %d hash %08x", id, scene->_pictureObjects.size(), scene->_aniObjects.size(),
+			scene->findShadow(100) ? 1 : 0, colors ? 1 : 0, hash);
+
+		if (wantsShot(shotList, id))
+			saveShot(*game, id);
+
+		delete tag->_scene;
+		tag->_scene = nullptr;
+		tag->_initialized = false;
+	}
+
+	debug("DT nbscenes total %u failed %u hash %08x", count, failed, all);
+}
+
 } // End of anonymous namespace
 
 void selfTestNewbarmalei(const Common::String &tool) {
 	if (tool == "nbngi32")
 		selfTestNbNgi32();
-	else if (tool == "nbload")
+	else if (tool.hasPrefix("nbscenes")) {
+		selfTestNbScenes(tool.size() > 9 ? Common::String(tool.c_str() + 9) : Common::String());
+	} else if (tool == "nbload")
 		selfTestNbLoad();
 	else
 		debug("DT nb: unknown test %s", tool.c_str());

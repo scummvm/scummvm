@@ -237,6 +237,22 @@ bool Game::init() {
 	return true;
 }
 
+// palette_findColor (477A40): the entry that is white, 0 when there is none
+int Game::keyColor() const {
+	for (int i = 0; i < 256; i++) {
+		if (_colors[i][0] == 0xFF && _colors[i][1] == 0xFF && _colors[i][2] == 0xFF)
+			return i;
+	}
+
+	return 0;
+}
+
+// palette_set (479990)
+void Game::setCurrentPalette(const byte *bgr0) {
+	memcpy(_current, bgr0, sizeof(_current));
+	_hasCurrent = true;
+}
+
 // ngiSetPalette (10001340)
 void Game::setPalette(const byte *bgr0) {
 	for (int i = 0; i < 256; i++) {

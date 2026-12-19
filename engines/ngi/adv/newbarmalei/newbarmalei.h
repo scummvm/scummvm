@@ -133,7 +133,20 @@ public:
 	int _progress = -1;
 	byte _colors[256][3] = {};
 
+	/** setVrtContext (477A30): the area the drawing goes to (dword_4E9714) */
+	Vrt *_ctx = nullptr;
+	/** g_scrollX, g_scrollY: added to every picture */
+	int _scrollX = 0;
+	int _scrollY = 0;
+	/** The colour of the key in the 256 entries (palette_findColor of white), 0 without one */
+	int keyColor() const;
+	/** palette_set (479990): the start palette of the fades, 256 entries of four bytes, blue first */
+	void setCurrentPalette(const byte *bgr0);
+	const byte *currentPalette() const { return _hasCurrent ? _current : nullptr; }
+
 private:
+	byte _current[1024] = {};
+	bool _hasCurrent = false;
 	void loadLevels();
 };
 

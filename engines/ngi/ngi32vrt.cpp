@@ -465,6 +465,11 @@ static void shadowRun(byte *dest, const byte *table, int count) {
 		dest[i] = table[dest[i]];
 }
 
+static void tableRow(byte *dest, const byte *source, const byte *table, int count) {
+	for (int i = 0; i < count; i++)
+		dest[i] = table[source[i]];
+}
+
 static void shadowRow(byte *dest, const byte *source, const byte *table, int count, bool keyed) {
 	for (int i = 0; i < count; i++) {
 		if (keyed && source[i] == 0)
@@ -475,7 +480,7 @@ static void shadowRow(byte *dest, const byte *source, const byte *table, int cou
 }
 
 // vrtPutDib (10011E80), vrtPutDibWithShadow (100129D0): pictures are bottom up, the origin is added
-Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table) {
+Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table, bool shaded) {
 	// the type of the picture decides first: a fill goes to vrtRectangle
 	if (dib._type == kDibTypeFB)
 		return rectangle(dib._flags, dib._x, dib._y, dib._x + dib._width - 1, dib._y + dib._height - 1);
@@ -546,7 +551,9 @@ Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table) {
 					}
 
 					if (count > 0 && (end <= right + 1 || (count += right - end + 1) > 0)) {
-						if (table && colour == 1)
+						if (table && shaded)
+							memset(linePtr(start, y), table[colour], count);
+						else if (table && colour == 1)
 							shadowRun(linePtr(start, y), table, count);
 						else
 							memset(linePtr(start, y), colour, count);
@@ -570,7 +577,9 @@ Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table) {
 					}
 
 					if (count > 0 && (end <= right + 1 || (count += right - end + 1) > 0) && source + count <= size) {
-						if (table)
+						if (table && shaded)
+							tableRow(linePtr(start, y), data + source, table, count);
+						else if (table)
 							shadowRow(linePtr(start, y), data + source, table, count, false);
 						else
 							memcpy(linePtr(start, y), data + source, count);
@@ -593,7 +602,12 @@ Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table) {
 
 				byte *dest = linePtr(start, y);
 
-				if (table) {
+				if (table && shaded) {
+					for (int i = 0; i < count; i++) {
+						if (!keyed || data[source + i] != key)
+							dest[i] = table[data[source + i]];
+					}
+				} else if (table) {
 					shadowRow(dest, data + source, table, count, keyed);
 				} else if (keyed) {
 					for (int i = 0; i < count; i++) {
@@ -617,6 +631,11 @@ Common::Rect Vrt::putDibCore(const Dib16 &dib, const byte *table) {
 
 Common::Rect Vrt::putDib(const Dib16 &dib) {
 	return putDibCore(dib, nullptr);
+}
+
+// vrtPutShadedDib (1997 DLL, #111): colours go through the shade table, without one vrtPutDib
+Common::Rect Vrt::putShadedDib(const Dib16 &dib) {
+	return putDibCore(dib, _fade ? _fade->tableFor(_ratio) : nullptr, true);
 }
 
 Common::Rect Vrt::putDibWithShadow(const Dib16 &dib) {

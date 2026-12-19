@@ -99,6 +99,8 @@ public:
 	Common::Rect rectangle(int color, int x1, int y1, int x2, int y2);
 	/** vrtPutDib (1997 DLL, 10011E80): the DIB at its position, the key colour is not drawn */
 	Common::Rect putDib(const Dib16 &dib);
+	/** vrtPutShadedDib (#111): the colours go through the shade table of the ratio */
+	Common::Rect putShadedDib(const Dib16 &dib);
 	/** vrtPutDibWithShadow (100129D0): the colour 1 darkens what is under it; no fade table: putDib */
 	Common::Rect putDibWithShadow(const Dib16 &dib);
 	/** vrtRotateImageOld (10013CE0): a square of size * size pixels (colour 0 is the key) turned into
@@ -135,7 +137,7 @@ private:
 	int32 _drawn;
 
 	Common::Rect putCore(const Ngb &ngb, PutMode mode);
-	Common::Rect putDibCore(const Dib16 &dib, const byte *table);
+	Common::Rect putDibCore(const Dib16 &dib, const byte *table, bool shaded = false);
 	bool pointVisible(int x, int y) const;
 	void put(int x, int y, int color, const byte *table);
 	Common::Rect copyToScreen(const Graphics::ManagedSurface &source, const Common::Rect &part, Graphics::ManagedSurface &screen) const;

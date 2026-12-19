@@ -52,6 +52,7 @@ public:
 	void messageQueueCallback1(MessageQueue *queue, int par) override {}
 	bool updateScreen(uint32 elapsed) override { return true; }
 	GameLoader *createGameLoader() override;
+	NGI::Scene *createScene(int sceneId) override;
 	Common::Point screenSize() override { return Common::Point(kScreenWidth, kScreenHeight); }
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }

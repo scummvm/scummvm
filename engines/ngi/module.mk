@@ -283,6 +283,7 @@ MODULE_OBJS = \
 	adv/mdream/stage.o \
 	adv/newbarmalei/module.o \
 	adv/newbarmalei/newbarmalei.o \
+	adv/newbarmalei/scene.o \
 	adv/newrobinson/bar.o \
 	adv/newrobinson/barrun.o \
 	adv/newrobinson/character.o \

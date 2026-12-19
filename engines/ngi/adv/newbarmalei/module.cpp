@@ -23,6 +23,7 @@
 #include "ngi/detection.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scene.h"
 
 namespace NGI {
 
@@ -44,6 +45,10 @@ Common::Error Module::saveGameState(int slot, const Common::String &description,
 
 GameLoader *Module::createGameLoader() {
 	return new Loader();
+}
+
+NGI::Scene *Module::createScene(int sceneId) {
+	return new Scene();
 }
 
 // project_load (47C380) and Game_start (45B3A0)

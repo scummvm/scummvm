@@ -1546,7 +1546,7 @@ void Texture::init() {
 	getDibInfo();
 
 	// the picture of the 8 bit screen keeps the key of its own header (vrtPutDib 10007AE0)
-	if (!g_ngi->usesScreen8())
+	if (!g_ngi->usesScreen8() && !g_ngi->usesEngine2000())
 		_bitmap->_flags |= 0x1000000;
 
 	// Texture_init (42AD20, 200502): the size of the picture
@@ -1562,7 +1562,7 @@ void Texture::init() {
 
 void Texture::getDibInfo() {
 	// the header of the 1997 pictures is at the very end of the file
-	int off = g_ngi->usesEngine1997() ? _dataSize : _dataSize & ~0xf;
+	int off = (g_ngi->usesEngine1997() || g_ngi->usesEngine2000()) ? _dataSize : _dataSize & ~0xf;
 
 	debugC(9, kDebugLoading, "Texture::getDibInfo: _dataSize: %d", _dataSize);
 
@@ -1589,10 +1589,10 @@ void Texture::getDibInfo() {
 	delete s;
 
 	// the pictures of the 8 bit screen are copied from the file data
-	if (!g_ngi->usesScreen8())
+	if (!g_ngi->usesScreen8() && !g_ngi->usesEngine2000())
 		_bitmap->decode(_data, _paletteData.size ? _paletteData : *g_ngi->_globalPalette);
 
-	if (g_ngi->usesScreen16() || g_ngi->usesScreen8())
+	if (g_ngi->usesScreen16() || g_ngi->usesScreen8() || g_ngi->usesEngine2000())
 		_bitmap->setDib(_data, off - 32);
 }
 
