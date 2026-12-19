@@ -149,6 +149,8 @@ public:
 	const Common::String &fileName() const { return _fileName; }
 	/** +48: the object of the scene that the sound belongs to, 0 for none */
 	uint16 aniId() const { return _aniId; }
+	/** +48 set to 0: the sound is not tied to an object any more */
+	void setAniId(uint16 id) { _aniId = id; }
 	/** +52: the buffer of DirectSound, null until the sound is loaded */
 	SoundBuffer *buffer() const { return _buffer.get(); }
 	/** +56 .. +80 */

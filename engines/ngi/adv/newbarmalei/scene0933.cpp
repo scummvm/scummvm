@@ -21,6 +21,7 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scene0702.h"
 #include "ngi/adv/newbarmalei/scenes.h"
 #include "ngi/adv/newbarmalei/scenetools.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
@@ -387,11 +388,6 @@ void updateHero(Game &game) {
 	}
 }
 
-// Scene0702_updateMapPictures (419F80)
-void updateMapPictures(Game &game, bool keepFlag) {
-	warning("STUB/untested: the map pictures of scene 702 are not placed (%d)", keepFlag);
-}
-
 // Scene0933_handleMessage (432270)
 void handleMessage(Game &game, Message *msg) {
 	Game::globalHandler(game, msg);
@@ -672,7 +668,7 @@ void init(Game &game) {
 	game._scene->reset();
 	g_ngi->_sceneRect.translate(0, 240);
 	runQueue(copyQueue(game._scene, 1977, false));
-	updateMapPictures(game, false);
+	updateMapPictures(game, 0);
 
 	PictureObject *picture = game._scene->pictureById(774, 0);
 
