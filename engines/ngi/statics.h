@@ -335,7 +335,8 @@ class AniObject : public VisibleObject {
 	int _shadowsOn;
 	int16 _encodedRotation;
 	int16 _field_32;
-	int _field_34;
+	/** 1: the end of a movement releases the queue that waited for it */
+	int _queueReleaseMode;
 	int _initialCounter;
 	void (*_callback1)(int, Common::Point *point, int, int);
 	void (*_callback2)(int *);

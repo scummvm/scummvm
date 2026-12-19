@@ -112,7 +112,7 @@ AniObject::AniObject() {
 void AniObject::initAni() {
 	_shadowsOn = 1;
 	_encodedRotation = 0;
-	_field_34 = 1;
+	_queueReleaseMode = 1;
 	_initialCounter = 0;
 	_messageQueueId = 0;
 	_animExFlag = 0;
@@ -288,7 +288,7 @@ AniObject::AniObject(AniObject *src) : VisibleObject(src) {
 	_scaleMode = src->_scaleMode;
 	_shadowsOn = src->_shadowsOn;
 	_encodedRotation = src->_encodedRotation;
-	_field_34 = 1;
+	_queueReleaseMode = 1;
 	_initialCounter = 0;
 
 	_field_32 = 0;
@@ -1587,7 +1587,7 @@ L12:
 	} else {
 		if (_messageQueueId == oldmqid) {
 			_messageQueueId = 0;
-			if (_field_34 == 1)
+			if (_queueReleaseMode == 1)
 				updateGlobalMessageQueue(mqid, _id);
 		}
 	}
@@ -1733,7 +1733,7 @@ void AniObject::adjustSomeXY() {
 		if (g_ngi->usesEngine2004()) {
 			_messageQueueId = 0;
 
-			if (_field_34 == 1)
+			if (_queueReleaseMode == 1)
 				updateGlobalMessageQueue(queueId, _id);
 		}
 	}
