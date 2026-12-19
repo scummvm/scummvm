@@ -45,6 +45,13 @@ enum PutMode {
 /** dib_put, dib_putShadedOrShadow (477F50, 4788A0): a bitmap picture in the current area */
 void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle = 0);
 
+/** The picture of a bitmap as the DIB of the library; false for one that has no pixels */
+bool makeDib(const Bitmap *bitmap, Dib16 &dib);
+
+/** dib_overlap (47A370): a pixel that is not the key in both pictures; the pictures sit at the two
+ *  points, part is the piece of the first that counts, none for all of it */
+bool dibOverlap(const Dib16 &first, const Dib16 &second, int firstX, int firstY, int secondX, int secondY, const Common::Rect *part);
+
 /** Texture_render (465D70): style 0 plain, 1 turned over and shaded, 2 with the fade table */
 void drawTexture(Game &game, Texture *texture, int x, int y, int style, int angle);
 

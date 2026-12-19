@@ -24,7 +24,9 @@
 #include "ngi/statics.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/motion.h"
+#include "ngi/ngi32.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scene.h"
 
 namespace NGI {
 
@@ -85,6 +87,43 @@ void followMovement(AniObject *ani) {
 
 	runToEnd(movement, movement->pivotX());
 	ani->setPos(movement->pivotX(), movement->pivotY());
+}
+
+// the picture of the object as it shows now (turned over when reversed) and where its corner is
+bool objectPicture(AniObject *ani, Dib16 &dib, Common::Array<byte> &turned, Common::Point &corner) {
+	Movement *movement = ani->currMovement();
+	Statics *statics = ani->currStatics();
+	Texture *texture = nullptr;
+	bool reversed = false;
+	Common::Point anchorPoint;
+	Common::Point pivot(ani->pivotX(), ani->pivotY());
+
+	if (movement) {
+		Phase *phase = movement->getPhase(movement->_curFrame);
+
+		texture = phase ? phase->getTexture() : nullptr;
+		reversed = movement->_currMovement != nullptr;
+		anchorPoint = anchor(phase);
+		pivot = Common::Point(movement->pivotX(), movement->pivotY());
+	} else if (statics) {
+		texture = statics->getTexture();
+		reversed = static_cast<uint16>(statics->_id) & 0x4000;
+		anchorPoint = statics->getSomeXY();
+	}
+
+	// crash guard: an object without a picture does not meet any
+	if (!texture || !makeDib(texture->getPixelData(), dib))
+		return false;
+
+	if (reversed) {
+		ngiReverseDib(dib, dib._size, turned);
+		dib._data = turned.data();
+		dib._size = turned.size();
+	}
+
+	corner = Common::Point(pivot.x - anchorPoint.x, pivot.y - anchorPoint.y);
+
+	return true;
 }
 
 bool hasCommands(MessageQueue *queue) {
@@ -426,6 +465,24 @@ void disableStaticsPhases(AniObject *ani) {
 		if (movement->_updateFlag1)
 			movement->removeFirstPhase();
 	}
+}
+
+// AniObject_pixelOverlap (474BE0)
+bool pixelOverlap(AniObject *ani, AniObject *other) {
+	if (!(ani->_flags & 4) || !(other->_flags & 4))
+		return false;
+
+	Dib16 dib;
+	Dib16 otherDib;
+	Common::Array<byte> turned;
+	Common::Array<byte> otherTurned;
+	Common::Point corner;
+	Common::Point otherCorner;
+
+	if (!objectPicture(ani, dib, turned, corner) || !objectPicture(other, otherDib, otherTurned, otherCorner))
+		return false;
+
+	return dibOverlap(dib, otherDib, corner.x, corner.y, otherCorner.x, otherCorner.y, nullptr);
 }
 
 // AniObject_getMirrorMovementId (4752A0)

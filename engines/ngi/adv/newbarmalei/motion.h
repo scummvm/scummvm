@@ -91,6 +91,9 @@ Common::Point currentSize(AniObject *ani);
 /** MessageQueue_setObjectCopyForId (46E0B0): every command is for the object */
 void setQueueObject(MessageQueue *queue, int id, int copy);
 
+/** AniObject_pixelOverlap (474BE0): both shown, a pixel of the pictures overlaps */
+bool pixelOverlap(AniObject *ani, AniObject *other);
+
 /** Hero_isWalkMovement (436820): the movement is a walk of the hero, or the statics a stand */
 bool isWalk(AniObject *ani);
 /** Hero_isWalkMovementNoTurn (436910): a walk that is not a turn */

@@ -135,6 +135,97 @@ void putRotated(Game &game, const Dib16 &dib, int angle) {
 		dib._y - (kRotateSize - dib._height) / 2, cs, kRotateSize, kRotateSize);
 }
 
+// dib_decodeRle (4782B0): the rows of an RB picture as a raw picture, gaps are the key
+void decodeRle(const Dib16 &dib, int key, Common::Array<byte> &raw) {
+	const int stride = 4 * ((dib._width + 3) / 4);
+	const int rows = 4 * ((dib._height + 3) / 4);
+	const byte *data = dib._data;
+	const int size = dib._size;
+	int pos = 0;
+	int x = 0;
+	int row = 0;
+
+	raw.clear();
+	raw.resize(stride * rows);
+
+	// crash guard: the original writes where the stream says, a bad stream is clipped here
+	auto fill = [&](int count, byte value) {
+		for (int i = 0; i < count; i++) {
+			const int offset = x + stride * row + i;
+
+			if (offset >= 0 && offset < static_cast<int>(raw.size()))
+				raw[offset] = value;
+		}
+	};
+
+	while (pos + 1 < size) {
+		const int count = data[pos++];
+
+		if (count) {
+			fill(count, data[pos++]);
+			x += count;
+			continue;
+		}
+
+		const int code = data[pos++];
+
+		if (code == 0) {
+			if (x < stride)
+				fill(stride - x, key);
+
+			x = 0;
+			row++;
+		} else if (code == 1) {
+			break;
+		} else if (code == 2) {
+			if (pos + 1 >= size)
+				break;
+
+			const int dx = data[pos];
+			const int dy = data[pos + 1];
+
+			pos += 2;
+
+			if (dy) {
+				for (int i = 0; i < dy; i++) {
+					if (x < stride)
+						fill(stride - x, key);
+
+					x = 0;
+					row++;
+				}
+			}
+
+			if (dx) {
+				fill(dx, key);
+				x += dx;
+			}
+		} else {
+			for (int i = 0; i < code && pos + i < size; i++) {
+				const int offset = x + stride * row + i;
+
+				if (offset >= 0 && offset < static_cast<int>(raw.size()))
+					raw[offset] = data[pos + i];
+			}
+
+			x += code;
+			pos += code;
+
+			if (pos & 1)
+				pos++;
+		}
+	}
+
+	for (; row < dib._height; row++) {
+		if (x < stride)
+			fill(stride - x, key);
+
+		x = 0;
+	}
+}
+
+}
+
 bool makeDib(const Bitmap *bitmap, Dib16 &dib) {
 	if (!bitmap || !bitmap->_dib || !bitmap->_width || !bitmap->_height)
 		return false;
@@ -149,6 +240,93 @@ bool makeDib(const Bitmap *bitmap, Dib16 &dib) {
 	return true;
 }
 
+// dib_overlap (47A370)
+bool dibOverlap(const Dib16 &first, const Dib16 &second, int firstX, int firstY, int secondX, int secondY, const Common::Rect *part) {
+	// the rectangles are Windows ones: the corner is inside, an empty one does not meet any
+	Common::Rect a;
+	Common::Rect b;
+
+	if (part) {
+		a = Common::Rect(part->left + firstX, part->top + firstY, part->right + firstX, part->bottom + firstY);
+	} else {
+		a = Common::Rect(firstX, firstY, firstX + first._width - 1, firstY + first._height - 1);
+	}
+
+	b = Common::Rect(secondX, secondY, secondX + second._width - 1, secondY + second._height - 1);
+
+	const int left = MAX(a.left, b.left);
+	const int top = MAX(a.top, b.top);
+	const int right = MIN(a.right, b.right);
+	const int bottom = MIN(a.bottom, b.bottom);
+
+	if (a.left >= a.right || a.top >= a.bottom || b.left >= b.right || b.top >= b.bottom)
+		return false;
+
+	if (left >= right || top >= bottom)
+		return false;
+
+	Game *game = activeGame();
+	byte firstKey = game ? game->keyColor() : 0;
+	byte secondKey = firstKey;
+	const Dib16 *firstDib = &first;
+	const Dib16 *secondDib = &second;
+	Dib16 firstRaw;
+	Dib16 secondRaw;
+	Common::Array<byte> firstData;
+	Common::Array<byte> secondData;
+
+	if (first._type == MKTAG('R', 'B', 0, 0)) {
+		decodeRle(first, firstKey, firstData);
+		firstRaw = first;
+		firstRaw._data = firstData.data();
+		firstRaw._size = firstData.size();
+		firstDib = &firstRaw;
+	} else if (first._flags & 0x1000000) {
+		firstKey = first._flags & 0xFF;
+	}
+
+	if (second._type == MKTAG('R', 'B', 0, 0)) {
+		decodeRle(second, secondKey, secondData);
+		secondRaw = second;
+		secondRaw._data = secondData.data();
+		secondRaw._size = secondData.size();
+		secondDib = &secondRaw;
+	} else if (second._flags & 0x1000000) {
+		secondKey = second._flags & 0xFF;
+	}
+
+	int offsetX = left - a.left;
+	int offsetY = top - a.top;
+
+	if (part) {
+		offsetX += part->left;
+		offsetY += part->top;
+	}
+
+	const int secondOffsetX = left - b.left;
+	const int secondOffsetY = top - b.top;
+	const int firstStride = 4 * ((firstDib->_width + 3) / 4);
+	const int secondStride = 4 * ((secondDib->_width + 3) / 4);
+
+	for (int y = 0; y < bottom - top; y++) {
+		for (int x = 0; x < right - left; x++) {
+			// crash guard: a pixel that is not in the data does not count
+			const int secondAt = secondOffsetX + x + secondStride * (secondDib->_height - y - secondOffsetY - 1);
+
+			if (secondAt < 0 || secondAt >= secondDib->_size || secondDib->_data[secondAt] == secondKey)
+				continue;
+
+			const int firstAt = x + firstStride * (firstDib->_height - offsetY - y - 1) + offsetX;
+
+			if (firstAt < 0 || firstAt >= firstDib->_size)
+				continue;
+
+			if (firstDib->_data[firstAt] != firstKey)
+				return true;
+		}
+	}
+
+	return false;
 }
 
 // dib_put (477F50), dib_putShadedOrShadow (4788A0)
