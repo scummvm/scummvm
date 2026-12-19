@@ -1596,6 +1596,10 @@ void Texture::render(int x, int y, int style, int angle) {
 
 	switch (style) {
 	case 1: {
+		// Texture_render (42AA20, 422C20): the flipped copy is made and dropped, nothing is drawn
+		if (g_ngi->usesEngine2005())
+			break;
+
 		//flip
 		const Dims dims = getDimensions();
 		Bitmap *flipped = _bitmap->flipVertical();

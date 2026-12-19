@@ -187,6 +187,46 @@ void testAniPriority() {
 	debug("DT engine2005 priority picture drawn %d %s", picture->_drawn, picture->_drawn == 1 ? "ok" : "FAIL");
 }
 
+// Texture_render (42AA20, 422C20): the style 1 (flip) draws nothing
+void testFlipStyle(Scene *scene) {
+	Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
+	Texture *texture = nullptr;
+
+	for (uint i = 0; i < scene->_pictureObjects.size() && !texture; i++) {
+		PictureObject *picture = scene->_pictureObjects[i];
+
+		if (picture->_picture && picture->_picture->getDimensions().x > 0 && picture->_picture->getDimensions().y > 0 && picture->_picture->getDimensions().y < 200)
+			texture = picture->_picture;
+	}
+
+	if (!texture) {
+		debug("DT engine2005 flip no texture");
+
+		return;
+	}
+
+	const int x = g_ngi->_sceneRect.left;
+	const int y = g_ngi->_sceneRect.top;
+
+	screen.fillRect(Common::Rect(0, 0, screen.w, screen.h), 0);
+
+	const uint32 blank = AnimData::checksum(screen);
+
+	texture->render(x, y + 30 + texture->getDimensions().y, 0, 0);
+
+	const uint32 plain = AnimData::checksum(screen);
+
+	screen.fillRect(Common::Rect(0, 0, screen.w, screen.h), 0);
+
+	texture->render(x, y, 1, 0);
+
+	const uint32 flipped = AnimData::checksum(screen);
+
+	debug("DT engine2005 flip picture drawn %s style 1 %s", plain != blank ? "yes" : "no", flipped == blank ? "ok" : "FAIL");
+
+	screen.fillRect(Common::Rect(0, 0, screen.w, screen.h), 0);
+}
+
 } // End of anonymous namespace
 
 // the 200502 and 200601 engine pieces (popovich, lostpilots)
@@ -195,6 +235,16 @@ void selfTestEngine2005() {
 		return;
 
 	testAniPriority();
+
+	Scene *scene = g_ngi->_currentScene;
+
+	if (!scene) {
+		debug("DT engine2005 no scene");
+
+		return;
+	}
+
+	testFlipStyle(scene);
 
 	debug("DT engine2005 done");
 }
