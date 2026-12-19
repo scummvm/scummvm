@@ -119,11 +119,9 @@ public:
 		_game.removeKey();
 	}
 
-	// InterfaceMenu_run (40E5E0): the menu of the escape key in a movie
+	// InterfaceMenu_run (40F6D0): the menu of the escape key in a movie
 	int runMenu() override {
-		warning("STUB/untested: the interface menu of a movie");
-
-		return 0;
+		return runInterfaceMenu(_game);
 	}
 
 private:
@@ -583,11 +581,9 @@ void Game::onIdle(uint32 now) {
 	tick();
 }
 
-// the menu of the interface is not ported: the seam returns none
+// InterfaceMenu_ctor (40E8C0)
 InterfaceMenu *Game::createMenu(int type, int topic) {
-	warning("STUB/untested: the interface menu (type %d, topic %d)", type, topic);
-
-	return nullptr;
+	return new InterfaceMenu(*this, type, topic);
 }
 
 void Game::openMenu(int topic) {
@@ -614,7 +610,7 @@ void Game::tick() {
 
 	if (_menu) {
 		switch (_menu->_state) {
-		case InterfaceMenu::kOpen:
+		case InterfaceMenu::kClosed:
 			_menu.reset();
 			break;
 
@@ -873,6 +869,12 @@ void Game::wipeScreen() {
 // lines
 void Game::loadDialogTexts() {
 	Common::File file;
+
+	// aExitGame, aYes, aNo, aLoadGame, aSaveGame: the texts that the exe has
+	static const char *const kDefaults[5] = { "Exit game?", "Yes", "No", "                        Load game", "                        Save game" };
+
+	for (int i = 0; i < 5; i++)
+		_dialogTexts[i] = kDefaults[i];
 
 	if (!file.open(Common::Path("dlg.st")))
 		return;

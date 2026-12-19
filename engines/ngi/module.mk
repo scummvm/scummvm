@@ -86,8 +86,10 @@ MODULE_OBJS = \
 	adv/barmalei2000/game.o \
 	adv/barmalei2000/hero.o \
 	adv/barmalei2000/inventory.o \
+	adv/barmalei2000/menu.o \
 	adv/barmalei2000/module.o \
 	adv/barmalei2000/parrot.o \
+	adv/barmalei2000/savegame.o \
 	adv/barmalei2000/scene0106.o \
 	adv/barmalei2000/scene0135.o \
 	adv/barmalei2000/scene0183.o \

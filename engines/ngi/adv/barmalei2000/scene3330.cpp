@@ -29,6 +29,7 @@
 #include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/barmalei2000/boy.h"
 #include "ngi/adv/barmalei2000/inventory.h"
+#include "ngi/adv/barmalei2000/savegame.h"
 #include "ngi/adv/barmalei2000/scenes.h"
 #include "ngi/adv/barmalei2000/stagetools.h"
 #include "ngi/adv/barmalei2000/statusbar.h"
@@ -698,6 +699,11 @@ void init(Game &game) {
 
 void registerScene3330(Game &game) {
 	game.registerStage(18, init);
+	savedSlots().bind(0x4F0E24, s_state._visitRight);
+	savedSlots().bind(0x4F0E28, s_state._visitLeft);
+	savedSlots().bind(0x4F0E54, s_state._shamanShown);
+	savedSlots().bind(0x4F0E58, s_state._lionShown);
+	savedSlots().bind(0x4F0E5C, s_state._lion2Shown);
 }
 
 } // End of namespace Barmalei2000

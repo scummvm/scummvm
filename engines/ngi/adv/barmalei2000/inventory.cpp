@@ -816,7 +816,8 @@ void Inventory::load(const Common::String &fileName) {
 	Common::File file;
 	Common::SeekableReadStream *stream = saved.get();
 
-	if (!stream && file.open(Common::Path(fileName)))
+	// an empty saved file is none (a recorded run answers so for a file that it does not hold)
+	if ((!stream || !stream->size()) && file.open(Common::Path(fileName)))
 		stream = &file;
 
 	if (!stream)
