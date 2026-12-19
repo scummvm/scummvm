@@ -62,6 +62,9 @@ void setFlags40(AniObject *ani, bool state);
 void enableStaticsPhases(AniObject *ani);
 /** AniObject_disableStaticsPhases (473040) */
 void disableStaticsPhases(AniObject *ani);
+/** AniObject_overlapsTiled (475150): a cell of the grid that has an id meets the other object */
+bool overlapsTiled(AniObject *ani, AniObject *other, int &objectId);
+
 /** AniObject_getMirrorMovementId (4752A0): the id of the one that runs back, or 0 */
 int mirrorMovementId(AniObject *ani, int movementId);
 /** AniObject_getMovementIdByEndStatics (4770A0): the first one that ends there, or 0 */

@@ -81,8 +81,9 @@ void followMovement(AniObject *ani) {
 	ani->setPos(movement->pivotX(), movement->pivotY());
 }
 
-// the picture of the object as it shows now (turned over when reversed) and where its corner is
-bool objectPicture(AniObject *ani, Dib16 &dib, Common::Array<byte> &turned, Common::Point &corner) {
+// the picture of the object as it shows now (turned over when reversed) and where its corner is;
+// by the flag, the picture is turned over by the flag 8 of the object and its place is the object's
+bool objectPicture(AniObject *ani, Dib16 &dib, Common::Array<byte> &turned, Common::Point &corner, bool byFlag = false) {
 	Movement *movement = ani->currMovement();
 	Statics *statics = ani->currStatics();
 	Texture *texture = nullptr;
@@ -96,7 +97,9 @@ bool objectPicture(AniObject *ani, Dib16 &dib, Common::Array<byte> &turned, Comm
 		texture = phase ? phase->getTexture() : nullptr;
 		reversed = movement->_currMovement != nullptr;
 		anchorPoint = anchor(phase);
-		pivot = Common::Point(movement->pivotX(), movement->pivotY());
+
+		if (!byFlag)
+			pivot = Common::Point(movement->pivotX(), movement->pivotY());
 	} else if (statics) {
 		texture = statics->getTexture();
 		reversed = static_cast<uint16>(statics->_id) & 0x4000;
@@ -106,6 +109,9 @@ bool objectPicture(AniObject *ani, Dib16 &dib, Common::Array<byte> &turned, Comm
 	// crash guard: an object without a picture does not meet any
 	if (!texture || !makeDib(texture->getPixelData(), dib))
 		return false;
+
+	if (byFlag)
+		reversed = (ani->_flags & 8) != 0;
 
 	if (reversed) {
 		ngiReverseDib(dib, dib._size, turned);
@@ -475,6 +481,64 @@ bool pixelOverlap(AniObject *ani, AniObject *other) {
 		return false;
 
 	return dibOverlap(dib, otherDib, corner.x, corner.y, otherCorner.x, otherCorner.y, nullptr);
+}
+
+// AniObject_overlapsTiled (475150): a cell of the grid of the first object that has an id and
+// whose part of the picture meets the second object; the id of the cell is in objectId
+bool overlapsTiled(AniObject *ani, AniObject *other, int &objectId) {
+	Movement *movement = ani->currMovement();
+	Texture *texture = nullptr;
+
+	if (movement) {
+		Phase *phase = movement->getPhase(movement->_curFrame);
+
+		texture = phase ? phase->getTexture() : nullptr;
+	} else if (ani->currStatics()) {
+		texture = ani->currStatics()->getTexture();
+	}
+
+	Dib16 dib;
+	Dib16 otherDib;
+	Common::Array<byte> turned;
+	Common::Array<byte> otherTurned;
+	Common::Point corner;
+	Common::Point otherCorner;
+
+	// crash guard: an object without a picture does not meet any
+	if (!texture || !objectPicture(ani, dib, turned, corner, true) || !objectPicture(other, otherDib, otherTurned, otherCorner, true))
+		return false;
+
+	const int tile = g_ngi->_pictureScale;
+	const Dims size = texture->getDimensions();
+	const int columns = size.x / tile;
+	const int rows = size.y / tile;
+
+	for (int column = 0; column < columns; column++) {
+		for (int row = 0; row < rows; row++) {
+			objectId = static_cast<uint16>(texture->getPixelAtPosEx(column, row));
+
+			if (!objectId)
+				continue;
+
+			Common::Rect part;
+
+			if (ani->_flags & 8) {
+				part.left = tile * (columns - column - 1);
+				part.right = (columns - column) * tile - 1;
+			} else {
+				part.left = tile * column;
+				part.right = tile * (column + 1) - 1;
+			}
+
+			part.top = tile * row;
+			part.bottom = tile * (row + 1) - 1;
+
+			if (dibOverlap(dib, otherDib, corner.x, corner.y, otherCorner.x, otherCorner.y, &part))
+				return true;
+		}
+	}
+
+	return false;
 }
 
 // AniObject_getMirrorMovementId (4752A0)
