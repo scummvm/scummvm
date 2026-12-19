@@ -82,7 +82,15 @@ MODULE_OBJS = \
 	adv/barmalei/soundheroes.o \
 	adv/barmalei/soundlist.o \
 	adv/barmalei/statusbar.o \
+	adv/barmalei2000/game.o \
+	adv/barmalei2000/inventory.o \
 	adv/barmalei2000/module.o \
+	adv/barmalei2000/scene0568.o \
+	adv/barmalei2000/scene1673.o \
+	adv/barmalei2000/scenes.o \
+	adv/barmalei2000/stage.o \
+	adv/barmalei2000/statusbar.o \
+	adv/barmalei2000/unload.o \
 	adv/dobrynya/behavior.o \
 	adv/dobrynya/debugmenu.o \
 	adv/dobrynya/depthlist.o \

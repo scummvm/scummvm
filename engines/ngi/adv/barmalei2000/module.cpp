@@ -19,6 +19,10 @@
  *
  */
 
+#include "common/config-manager.h"
+#include "common/system.h"
+#include "common/tokenizer.h"
+
 #include "ngi/ngi.h"
 #include "ngi/debugger/dt-sounds-data.h"
 #include "ngi/adv/barmalei2000/module.h"
@@ -49,28 +53,73 @@ GameLoader *Module::createGameLoader() {
 
 // the sound list of the scene is read before the scene
 NGI::Scene *Module::createScene(int sceneId) {
-	if (_sound)
-		_sound->loadList(sceneId);
+	if (_state)
+		_state->_sound.loadList(sceneId);
 
 	return new Barmalei::Scene();
 }
 
-// project_load (46D4B0): the project names the scenes, their data is read when a scene is asked for
+// project_load and App_createGame (4432D0): the project names the scenes, their data is read when
+// a scene is asked for
 bool Module::loadGameData(int scene) {
 	_vm->_gameLoader.reset(createGameLoader());
 
 	if (!_vm->_gameLoader->loadFile(_vm->getGameFile()))
 		return false;
 
-	_sound.reset(new Barmalei::SoundSystem(nullptr));
-	_sound->init(true);
+	_state.reset(new Game());
+
+	if (!_state->init())
+		return false;
+
+	// the switches of the command line: switches=... in the start actions, the stage of -sc N is
+	// boot_param
+	Common::StringTokenizer actions(ConfMan.hasKey("start_movie") ? ConfMan.get("start_movie") : Common::String(), ";");
+
+	while (!actions.empty()) {
+		const Common::String action = actions.nextToken();
+
+		if (action.hasPrefix("switches="))
+			_state->parseSwitches(action.substr(9));
+		else if (action.hasPrefix("dttest="))
+			_state->_playIntro = false;
+	}
+
+	if (ConfMan.hasKey("boot_param") && ConfMan.getInt("boot_param"))
+		_state->_startStage = ConfMan.getInt("boot_param");
+
+	return _state->start(_state->_startStage) && _state->begin();
+}
+
+void Module::freeGameLoader() {
+	_state.reset();
+	_vm->_gameLoader.reset();
+}
+
+// MessageQueue_next (46DAE0): the command goes to ExCommand_handle
+void Module::executeQueueCommand(MessageQueue *queue, Command *cmd) {
+	if (_state)
+		_state->handleCommand(cmd, queue);
+}
+
+bool Module::updateEvents() {
+	if (_state)
+		_state->pumpEvents();
+
+	return false;
+}
+
+// App_onIdle (444D60)
+bool Module::updateScreen(uint32 elapsed) {
+	if (_state)
+		_state->onIdle(g_system->getMillis());
 
 	return true;
 }
 
-void Module::freeGameLoader() {
-	_sound.reset();
-	_vm->_gameLoader.reset();
+// the scene of the stage that plays (currentScene)
+NGI::Scene *Module::runningScene() {
+	return _state ? _state->_scene : nullptr;
 }
 
 // the files of the game are NL libraries: the scenes, their sounds, the fade tables and the movies
@@ -80,10 +129,10 @@ bool Module::isArchiveName(const Common::String &lowerName) {
 
 // The sound lists of the scenes that are in memory
 bool Module::collectSceneSounds(Common::Array<DT::SceneSound> &rows) {
-	if (!_sound)
+	if (!_state)
 		return true;
 
-	return Barmalei::collectSoundRows(*_sound, rows);
+	return Barmalei::collectSoundRows(_state->_sound, rows);
 }
 
 GameModule *createModule(NGIEngine *vm) {

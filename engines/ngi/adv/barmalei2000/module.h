@@ -28,6 +28,7 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/sound.h"
+#include "ngi/adv/barmalei2000/game.h"
 
 namespace NGI {
 
@@ -47,11 +48,12 @@ public:
 	void restartGame() override {}
 	void restartFromLoop() override {}
 	void freeGameLoader() override;
-	bool updateEvents() override { return false; }
+	bool updateEvents() override;
 	void updateCursorCommon() override {}
 	void closeModalObject() override {}
 	void messageQueueCallback1(MessageQueue *queue, int par) override {}
-	bool updateScreen(uint32 elapsed) override { return true; }
+	bool updateScreen(uint32 elapsed) override;
+	void executeQueueCommand(MessageQueue *queue, Command *cmd) override;
 	bool updateDue(uint32 elapsed) override { return true; }
 	uint32 frameMs() override { return 1; }
 	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override { return 1; }
@@ -66,9 +68,13 @@ public:
 	bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) override;
 	bool keepsLoadedScenes() override { return true; }
 	bool readsSceneArchives() override { return true; }
+	NGI::Scene *runningScene() override;
+
+	Game *game() { return _state.get(); }
+	Barmalei::Core *activeGame() override { return _state.get(); }
 
 private:
-	Common::ScopedPtr<Barmalei::SoundSystem> _sound;
+	Common::ScopedPtr<Game> _state;
 };
 
 GameModule *createModule(NGIEngine *vm);
