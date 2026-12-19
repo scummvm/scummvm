@@ -74,6 +74,14 @@ struct StageVars {
 	bool _bridgeEntered = false;
 	/** helperHintShown (4F0E50): the stage 12 has taken the hero to the scene 3331 once */
 	bool _helperHintShown = false;
+	/** dword_4F0DDC: the parrot says the lines of the middle set */
+	bool _parrotMiddleSet = false;
+	/** wayVisited (4F0E38): the stage 15 has been entered once from the right */
+	bool _wayVisited = false;
+	/** flowerTriggered (4F0E4C): the flower of the stage 15 has been shown */
+	bool _flowerTriggered = false;
+	/** flowerPictureDropped (4F0DD0): the picture of the flower lies on the ground */
+	bool _flowerPictureDropped = false;
 	/** itemPictureDropped (4F0DCC): the picture of the item of the stage 14 lies on the ground */
 	bool _itemPictureDropped = false;
 	/** dogReleased (4E2EE8): the dog has been let go */
@@ -158,6 +166,12 @@ const Fa *sceneFa(Game &game);
 
 /** Scene2917_setupScene (406E40): the queues and pictures of the scene 2917 by the inventory */
 void setupScene2917(Game &game);
+/** Parrot_chooseSpeechSet (42F500): the lines of the part of the game the parrot says */
+void chooseSpeechSet(Game &game);
+/** Stage_boyAtAni2258 (456BE0): the hero at the flower plays the queue for its side */
+void boyAtFlower(Game &game);
+/** Stage_walkToAni2258 (456A30): the hero walks to the flower, then the message 2004 of it */
+void walkToFlower(Game &game, int commandY);
 /** Music_startHouse (402D20): the music of the house stages (568, 135, 183) */
 void startHouseMusic(Game &game);
 /** Stage_startHelperTimer (455140): with the flag 4 the animation 1163 and its timer start */

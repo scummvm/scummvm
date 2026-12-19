@@ -23,6 +23,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/picker.h"
+#include "ngi/adv/barmalei2000/boy.h"
 #include "ngi/adv/barmalei2000/statusbar.h"
 #include "ngi/adv/barmalei2000/stagetools.h"
 
@@ -893,6 +894,51 @@ void startRightStagesMusic(Game &game) {
 	const int id = rightStagesMusicId(game);
 
 	game._sound._music = sceneSound(game, game.sceneById(id == 4761 ? 4747 : 3330), id);
+}
+
+// Stage_boyAtAni2258 (456BE0)
+void boyAtFlower(Game &game) {
+	AniObject *flower = aniOf(game, 2258);
+
+	// crash guard: the original takes the animation without a test
+	if (!flower)
+		return;
+
+	MessageQueue *queue = libraryQueue(game, game._hero->pivotX() >= flower->pivotX() ? 4476 : 4388);
+
+	// crash guard: the original takes the queue without a test
+	if (queue)
+		Ani::setQueueObject(queue, game._hero->_id & 0xFFFF, 0);
+
+	Ani::queueMessageQueue(game._hero, queue);
+}
+
+// Stage_walkToAni2258 (456A30)
+void walkToFlower(Game &game, int commandY) {
+	AniObject *flower = aniOf(game, 2258);
+
+	// crash guard: the original takes the animation without a test
+	if (!flower)
+		return;
+
+	const int x = flower->pivotX();
+	const int y = flower->pivotY();
+	MessageQueue *queue = buildWalkQueueLimited(game, true, commandY, game._hero->pivotX() >= x ? x + 51 : x - 23, y - 84, 50);
+
+	if (queue) {
+		Command *command = new Command(2258, 17, 2004, 0, 0, 0, 1, 0, 0, 0);
+
+		command->_wait = 0;
+		queue->addCommandToEnd(command);
+		runOnObject(game._hero, queue);
+	} else {
+		game.post(new Message(2258, 2004, 0, 0, 0, 1, 0, 0, 0));
+	}
+}
+
+// Parrot_chooseSpeechSet (42F500)
+void chooseSpeechSet(Game &game) {
+	game._parrot.chooseSpeechSet((game._progressFlags & 8) != 0, stageVars()._parrotMiddleSet);
 }
 
 } // End of namespace Barmalei2000
