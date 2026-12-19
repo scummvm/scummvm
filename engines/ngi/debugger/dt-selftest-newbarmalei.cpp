@@ -1165,6 +1165,7 @@ bool selfTestNbScenes5(const Common::String &tool);
 bool selfTestNbScenes3(const Common::String &tool);
 bool selfTestNbScenes2(const Common::String &tool);
 bool selfTestNbScenes4(const Common::String &tool);
+bool selfTestNbScenes1(const Common::String &tool);
 
 void selfTestNewbarmalei(const Common::String &tool) {
 	if (tool == "nbngi32")
@@ -1182,7 +1183,7 @@ void selfTestNewbarmalei(const Common::String &tool) {
 	} else if (tool == "nbload")
 		selfTestNbLoad();
 	else if (!selfTestNbAudio(tool) && !selfTestNbShell(tool) && !selfTestNbState(tool) && !selfTestNbCore(tool) &&
-			!selfTestNbTools(tool) && !selfTestNbScenes6(tool) && !selfTestNbScenes5(tool) && !selfTestNbScenes3(tool) && !selfTestNbScenes2(tool) && !selfTestNbScenes4(tool))
+			!selfTestNbTools(tool) && !selfTestNbScenes6(tool) && !selfTestNbScenes5(tool) && !selfTestNbScenes3(tool) && !selfTestNbScenes2(tool) && !selfTestNbScenes4(tool) && !selfTestNbScenes1(tool))
 		debug("DT nb: unknown test %s", tool.c_str());
 }
 
