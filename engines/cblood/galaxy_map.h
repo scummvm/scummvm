@@ -75,20 +75,48 @@ struct GalaxyMap {
 		WRITE_BE_UINT16(dest + 6, READ_BE_UINT16(dest + 6) | bits);
 	}
 
-	void vertical(byte *screen, const byte *backing, byte x) {
-		for (uint y = 0; y < 127; ++y)
-			memcpy(screen + 0xb50 + column + y * 160, backing + 16 + column + y * 160, 8);
-		paint(screen + 0xb50 + column + row, 0xffff);
-		column = (x & 0xf0) >> 1;
-		mask = 0x8000 >> (x & 15);
-		for (uint y = 0; y < 127; ++y) paint(screen + 0xb50 + column + y * 160, mask);
+	static uint16 markerMask(uint mapRow, uint group, bool protectPanels) {
+		if (!protectPanels || mapRow < 3 || mapRow > 18)
+			return 0xffff;
+		if (group == 0) return 0xf000;
+		if (group == 5) return 0x01ff;
+		if (group == 14) return 0xfff0;
+		return group > 5 && group < 14 ? 0xffff : 0;
 	}
 
-	void horizontal(byte *screen, const byte *backing, byte y) {
-		memcpy(screen + 0xb40 + row, backing + row, 160);
-		paint(screen + 0xb50 + row + column, mask);
+	static void restoreGroup(byte *dest, const byte *source, uint16 bits) {
+		if (bits == 0xffff) {
+			memcpy(dest, source, 8);
+		} else if (bits) {
+			for (int i = 0; i < 8; i += 2)
+				WRITE_BE_UINT16(dest + i, (READ_BE_UINT16(dest + i) & ~bits) | (READ_BE_UINT16(source + i) & bits));
+		}
+	}
+
+	void vertical(byte *screen, const byte *backing, byte x, bool protectPanels = false) {
+		const uint oldGroup = 2 + column / 8;
+		for (uint y = 0; y < 127; ++y) {
+			const uint offset = 16 + column + y * 160;
+			restoreGroup(screen + 0xb40 + offset, backing + offset, markerMask(y, oldGroup, protectPanels));
+		}
+		paint(screen + 0xb50 + column + row, markerMask(row / 160, oldGroup, protectPanels));
+		column = (x & 0xf0) >> 1;
+		mask = 0x8000 >> (x & 15);
+		const uint group = 2 + column / 8;
+		for (uint y = 0; y < 127; ++y)
+			paint(screen + 0xb50 + column + y * 160, mask & markerMask(y, group, protectPanels));
+	}
+
+	void horizontal(byte *screen, const byte *backing, byte y, bool protectPanels = false) {
+		const uint oldRow = row / 160;
+		for (uint group = 0; group < 20; ++group) {
+			const uint offset = row + group * 8;
+			restoreGroup(screen + 0xb40 + offset, backing + offset, markerMask(oldRow, group, protectPanels));
+		}
+		paint(screen + 0xb50 + row + column, mask & markerMask(oldRow, 2 + column / 8, protectPanels));
 		row = (127 - y) * 160;
-		for (uint group = 0; group < 20; ++group) paint(screen + 0xb40 + row + group * 8, 0xffff);
+		for (uint group = 0; group < 20; ++group)
+			paint(screen + 0xb40 + row + group * 8, markerMask(row / 160, group, protectPanels));
 	}
 };
 

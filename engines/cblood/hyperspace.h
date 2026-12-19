@@ -21,9 +21,12 @@ struct Hyperspace {
 
 	static void circle(byte *screen, byte *state) {
 		uint16 radius = READ_BE_UINT16(state), minor = 0, major = radius - 1;
-		if (!major) return;
+		if (radius <= 1) return;
+		const uint16 left = READ_BE_UINT16(state + 4), right = READ_BE_UINT16(state + 6);
+		const uint16 top = READ_BE_UINT16(state + 8), bottom = READ_BE_UINT16(state + 10);
 		auto pixel = [=](uint16 x, uint16 y) {
 			int offset = int16(uint16(y * 160)) + ((x & 0xfff0) >> 1);
+			if (offset < 0 || offset + 8 > 32000) return;
 			uint16 mask = 0x8000 >> (x & 15);
 			for (uint plane = 0; plane < 4; ++plane) {
 				byte *word = screen + offset + plane * 2;
@@ -33,8 +36,6 @@ struct Hyperspace {
 			}
 		};
 		auto mirror = [=](uint16 x, uint16 y) {
-			uint16 left = READ_BE_UINT16(state + 4), right = READ_BE_UINT16(state + 6);
-			uint16 top = READ_BE_UINT16(state + 8), bottom = READ_BE_UINT16(state + 10);
 			y >>= 1;
 			pixel(left + x, top + y);
 			pixel(right - x, top + y);

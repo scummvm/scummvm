@@ -21,6 +21,7 @@
 #include "cblood/game_state.h"
 #include "cblood/native_clock.h"
 #include "cblood/planet.h"
+#include "cblood/upcom_gate.h"
 #include "common/str.h"
 namespace CBlood {
 GameState::GameState() : protectionFailure(false), forceHandTremor(0),
@@ -100,7 +101,7 @@ NativeSave::LoadResult GameState::restoreNativeSave(const byte *workspace, uint3
 bool GameState::disintegrateAlien() {
 	bloodDeadline = uint16(bloodDeadline + disintegrationCredit);
 	if (int16(carriedAlienOffset) < 0) return false;
-	const uint bit = 100 + (carriedAlienOffset >> 2) * 5;
+	const uint bit = UpcomGate::alienBit(carriedAlienOffset);
 	const uint index = 0x1730 + bit / 8;
 	if (index >= dialogue.size()) error("CBlood: invalid disintegration target");
 	carriedAlienOffset = 0xffff;
@@ -127,7 +128,7 @@ bool GameState::resolvePlanet() {
 	if (int16(alienOffset) < 0) {
 		search |= 0x8000;
 		for (uint offset = 0; offset < 512; offset += 2) {
-			const byte *word = offset < 256 ? alienPlanets + offset : destroyedCoords + offset - 256;
+			const byte *word = offset < 256 ? alienPlanets + offset : destroyedCoords + (offset - 256);
 			if (READ_BE_UINT16(word) == search) return true;
 		}
 		if (int16(alienRewrite) >= 0) {
@@ -140,10 +141,7 @@ bool GameState::resolvePlanet() {
 	}
 	if (int16(alienOffset) >= 0) {
 		if (dialogue.size() < 0x1770) error("CBlood: missing alien state");
-		const byte *bits = &dialogue[0x1730];
-		uint first = 100 + (alienOffset / 4) * 5;
-		for (uint bit = 0; bit < 5; ++bit)
-			alienState |= ((bits[(first + bit) / 8] >> ((first + bit) & 7)) & 1) << bit;
+		alienState = UpcomGate::readAlienFlags(&dialogue[0x1730], UpcomGate::alienBit(alienOffset));
 	}
 	for (uint i = 0; i < 128; ++i) {
 		if (READ_BE_UINT16(visitedPlanets + i * 2) == search) {
@@ -169,12 +167,8 @@ bool GameState::destroyPlanet() {
 		WRITE_BE_UINT16(destroyedCoords + 128, next);
 	} else {
 		alienPlanets[alienOffset] |= 0x80;
-		uint firstBit = 100 + (alienOffset / 4) * 5;
-		alienState = 0;
-		for (uint field = 0; field < 5; ++field) {
-			uint bit = firstBit + field;
-			alienState |= ((bits[bit / 8] >> (bit & 7)) & 1) << field;
-		}
+		const uint16 firstBit = UpcomGate::alienBit(alienOffset);
+		alienState = UpcomGate::readAlienFlags(bits, firstBit);
 		clearBit(firstBit);
 		clearBit(firstBit + 1);
 		clearBit(firstBit + 4);

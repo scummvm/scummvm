@@ -19,6 +19,7 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/input.h"
 #include "common/debug.h"
 #include "common/system.h"
 
@@ -59,50 +60,26 @@ void CockpitScreen::handleInput() {
 		return;
 	}
 	_panel.pointerButtonLatch = 0;
-	uint x = ((_panel.cursorX + 4) >> 1) & 255, y = _panel.cursorY & 255;
-	uint32 rectangle = 0x18806;
-	const uint32 disintegrate = 0x187f6;
-	if ((_panel.buttonMask & 2) && x >= _resources.readU8(disintegrate) &&
-	    x <= _resources.readU8(disintegrate + 1) && y >= _resources.readU8(disintegrate + 2) &&
-	    y <= _resources.readU8(disintegrate + 3)) {
+	auto hit = [&](uint button, uint32 address) {
+		if (!(_panel.buttonMask & button)) return false;
+		byte bounds[4];
+		_resources.readResource(address, bounds, sizeof(bounds));
+		return hitControl(bounds, _panel.cursorX, _panel.cursorY);
+	};
+	if (hit(2, 0x187f6))
 		disintegrateAlien();
-		return;
-	}
-	const uint32 save = 0x187fe;
-	if ((_panel.buttonMask & 4) && x >= _resources.readU8(save) &&
-	    x <= _resources.readU8(save + 1) && y >= _resources.readU8(save + 2) &&
-	    y <= _resources.readU8(save + 3)) {
+	else if (hit(4, 0x187fe))
 		_host.saveLoad();
-		return;
-	}
-	if ((_panel.buttonMask & 8) && x >= _resources.readU8(rectangle) &&
-	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
-	    y <= _resources.readU8(rectangle + 3)) {
+	else if (hit(8, 0x18806))
 		_host.showPlanet();
-		return;
-	}
-	rectangle = 0x1880e;
-	if ((_panel.buttonMask & 0x10) && x >= _resources.readU8(rectangle) &&
-	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
-	    y <= _resources.readU8(rectangle + 3)) {
+	else if (hit(0x10, 0x1880e))
 		_host.requestMap();
-		return;
-	}
-	rectangle = 0x18816;
-	if ((_panel.buttonMask & 0x20) && x >= _resources.readU8(rectangle) &&
-	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
-	    y <= _resources.readU8(rectangle + 3)) {
+	else if (hit(0x20, 0x18816))
 		_host.requestHyperspace(false);
-		return;
-	}
-	rectangle = 0x18836;
-	if ((_panel.buttonMask & 0x200) && x >= _resources.readU8(rectangle) &&
-	    x <= _resources.readU8(rectangle + 1) && y >= _resources.readU8(rectangle + 2) &&
-	    y <= _resources.readU8(rectangle + 3)) {
+	else if (hit(0x200, 0x18836))
 		_host.requestReactivation();
-		return;
-	}
-	_panel.pollGameClock();
+	else
+		_panel.pollGameClock();
 }
 
 } // namespace CBlood

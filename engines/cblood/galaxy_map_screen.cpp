@@ -19,6 +19,7 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/planar.h"
 #include "common/debug.h"
 #include "common/translation.h"
 #include "gui/message.h"
@@ -130,38 +131,23 @@ void GalaxyMapScreen::drawMap(MapDraw job, uint value) {
 	byte *screen = _renderer.screen;
 	const byte *backing = &_resource[0x22];
 	switch (job) {
-	case kStrip:
-		for (uint row = 0; row < 5; ++row)
-			for (uint column = 0; column < _stripColumns; ++column)
-				_resources.readResource(0x18174 + value * 40 + row * 8,
-					screen + _stripOffset + row * 160 + column * 8, 8);
+	case kStrip: {
+		byte pattern[40];
+		_resources.readResource(0x18174 + value * 40, pattern, sizeof(pattern));
+		if (!Planar::drawStrip(screen, _stripOffset, _stripColumns, pattern))
+			error("CBlood: invalid map strip");
 		break;
+	}
 	case kBackground:
 		memcpy(screen + 0xb40, backing, 20480);
 		if (!_host.atariDrawTiming()) setMapPalette();
 		break;
 	case kVertical:
 	case kHorizontal: {
-		byte panels[16 * 160];
-		memcpy(panels, screen + 21 * 160, sizeof(panels));
 		if (job == kVertical)
-			_markers.vertical(screen, backing, value);
+			_markers.vertical(screen, backing, value, true);
 		else
-			_markers.horizontal(screen, backing, value);
-		// Keep crosshairs behind the readout panels.
-		for (uint y = 21; y <= 36; ++y) {
-			for (uint x = 0; x < 320; x += 16) {
-				uint16 mask = 0;
-				for (uint bit = 0; bit < 16; ++bit)
-					if ((x + bit >= 4 && x + bit <= 86) || x + bit >= 236)
-						mask |= 0x8000 >> bit;
-				for (uint plane = 0; plane < 4; ++plane) {
-					byte *dest = screen + y * 160 + x / 2 + plane * 2;
-					const byte *saved = panels + (y - 21) * 160 + x / 2 + plane * 2;
-					WRITE_BE_UINT16(dest, (READ_BE_UINT16(dest) & ~mask) | (READ_BE_UINT16(saved) & mask));
-				}
-			}
-		}
+			_markers.horizontal(screen, backing, value, true);
 		Planet::drawDigits(screen, _resources.digitGlyphs, _panel.digits + 24);
 		Planet::drawDigits(screen, _resources.digitGlyphs, _panel.digits + 30);
 		break;
@@ -224,15 +210,12 @@ void GalaxyMapScreen::requestTravel() {
 
 void GalaxyMapScreen::handleInput() {
 	if (!_foreground || _host.shouldQuit()) return;
-	const uint x = ((_panel.cursorX + 4) >> 1) & 255;
-	const uint y = _panel.cursorY & 255;
+	byte controls[4][8];
+	_resources.readResource(0x188b4, &controls[0][0], sizeof(controls));
 	int hit = -1;
-	for (uint i = 0; i < 4; ++i) {
-		const uint address = 0x188b4 + i * 8;
+	for (uint i = 0; i < ARRAYSIZE(controls); ++i) {
 		const uint extraRows = i == 1 && !_host.atariDrawTiming() ? 4 : 0;
-		const uint maxY = _resources.readU8(address + 3) + extraRows;
-		if (x >= _resources.readU8(address) && x <= _resources.readU8(address + 1) &&
-		    y >= _resources.readU8(address + 2) && y <= maxY) {
+		if (hitControl(controls[i], _panel.cursorX, _panel.cursorY, extraRows)) {
 			hit = i;
 			break;
 		}
@@ -245,7 +228,7 @@ void GalaxyMapScreen::handleInput() {
 		if (_keyboardReadout)
 			sync();
 		else
-			change(GalaxyMap::pointer(_state.mapPlanet, _panel.cursorX, y, _panel.pointerButton));
+			change(GalaxyMap::pointer(_state.mapPlanet, _panel.cursorX, _panel.cursorY & 255, _panel.pointerButton));
 	} else if (hit == 1) {
 		byte buttons = _panel.pointerButtonLatch;
 		_panel.pointerButtonLatch &= ~1;

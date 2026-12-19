@@ -24,6 +24,7 @@
 
 #include "common/scummsys.h"
 #include "common/endian.h"
+#include "cblood/planar.h"
 
 namespace CBlood {
 namespace Startup {
@@ -186,34 +187,12 @@ inline void revealOorxx(byte *screen, const byte *source, uint16 &frame) {
 }
 
 // Screen buffers need 32768 bytes because the hand extends below the visible rows.
-inline void mergeRows(byte *screen, byte *saved, const byte *source,
-		int destination, int rows, int shift) {
-	for (int row = 0; row < rows; ++row, destination += 160, saved += 24) {
-		memcpy(saved, screen + destination, 24);
-		const byte *src = source + row * 16;
-		const uint32 mask = READ_BE_UINT32(src);
-		const uint16 masks[3] = { uint16((mask >> shift) >> 16), uint16(mask >> shift),
-			uint16(mask << (16 - shift)) };
-		for (int group = 0; group < 3; ++group) {
-			byte *dst = screen + destination + group * 8;
-			WRITE_BE_UINT16(dst + 6, READ_BE_UINT16(dst + 6) | masks[group]);
-			for (int plane = 0; plane < 3; ++plane) {
-				const uint32 bits = READ_BE_UINT32(src + 4 + plane * 4);
-				const uint16 color = group == 0 ? uint16((bits >> shift) >> 16) :
-					group == 1 ? uint16(bits >> shift) : uint16(bits << (16 - shift));
-				byte *word = dst + plane * 2;
-				WRITE_BE_UINT16(word, (READ_BE_UINT16(word) & ~masks[group]) | color);
-			}
-		}
-	}
-}
-
 inline void mergeHand(byte *screen, byte *saved, const byte *bloodM,
 		int destination, int height, int shift, int topOffset) {
 	int topRows = height <= 15 ? height + 1 : 16;
-	mergeRows(screen, saved, bloodM + topOffset, destination, topRows, shift);
+	Planar::mergeRows(screen, saved, bloodM + topOffset, destination, topRows, shift);
 	if (height > 15)
-		mergeRows(screen, saved + 16 * 24, bloodM + 0x500,
+		Planar::mergeRows(screen, saved + 16 * 24, bloodM + 0x500,
 			destination + 16 * 160, height - 14, shift);
 }
 

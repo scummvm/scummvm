@@ -91,7 +91,6 @@ bool PlanetScreen::checkLoadVisual(const byte *workspace) {
 	const uint16 carried = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0xa2);
 	const bool ending = int16(carried) < 0;
 	if (ending && !READ_BE_UINT16(workspace + NativeSave::kPackedOffset + 0xfe)) return true;
-	if (!ending && (carried > 252 || (carried & 3))) return false;
 
 	Common::Array<byte> file;
 	if (_upcomVisualFile.empty() && (!_resources.loadFile("BLOOD_P", file, _host) || file.empty()))
@@ -123,14 +122,18 @@ bool PlanetScreen::checkLoadVisual(const byte *workspace) {
 
 bool PlanetScreen::checkSave(const byte *workspace, bool upcom) {
 	if (_state.dialogue.size() < 0x1830) return false;
+	const byte *runtime = workspace + NativeSave::kRuntimeOffset;
 	uint32 milliseconds;
-	if (!NativeClock::decodeTime(workspace + NativeSave::kRuntimeOffset + NativeSave::kClockOffset + 3,
-		milliseconds)) return false;
-	const uint16 rewrite = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0x3aa);
-	if (int16(rewrite) >= 0 && (rewrite > 252 || (rewrite & 3))) return false;
+	if (!NativeClock::decodeTime(runtime + NativeSave::kClockOffset + 3, milliseconds)) return false;
+	const int16 alien = READ_BE_INT16(runtime + 0x9e);
+	const int16 carried = READ_BE_INT16(runtime + 0xa2);
+	const int16 rewrite = READ_BE_INT16(runtime + 0x3aa);
+	auto validAlien = [](int16 offset) { return offset < 0 || (offset <= 252 && !(offset & 3)); };
+	if (!validAlien(alien) || !validAlien(carried) || !validAlien(rewrite)) return false;
+	if (READ_BE_UINT16(runtime + 0x2a4) > sizeof(_state.destroyedCoords) - 2 ||
+	    READ_BE_UINT16(runtime + 0x2a8) > sizeof(_state.visitedPlanets) - 2) return false;
 	if (!upcom) return checkLoadVisual(workspace);
-	const uint16 alien = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0x9e);
-	if (alien > 252 || (alien & 3)) return false;
+	if (alien < 0) return false;
 	if (_upcomVisualFile.empty()) {
 		Common::Array<byte> file;
 		if (!_resources.loadFile("BLOOD_P", file, _host) || file.empty()) return false;
@@ -250,15 +253,10 @@ void PlanetScreen::update(uint32 now) {
 				_planetActive = false;
 				finishPlanetView();
 			} else {
-				const uint x = ((_panel.cursorX + 4) >> 1) & 255;
-				const uint y = _panel.cursorY & 255;
-				const uint32 control = 0x18826;
 				if ((_panel.buttonMask & 0x40) && scanHit(0x1881e)) {
 					_planetActive = false;
 					_flightQueued = true;
-				} else if ((_panel.buttonMask & 0x80) && x >= _resources.readU8(control) &&
-				    x <= _resources.readU8(control + 1) && y >= _resources.readU8(control + 2) &&
-				    y <= _resources.readU8(control + 3)) {
+				} else if ((_panel.buttonMask & 0x80) && scanHit(0x18826)) {
 					_planetActive = false;
 					_destroyQueued = true;
 				} else if ((_panel.buttonMask & 0x100) && scanHit(0x1882e)) {

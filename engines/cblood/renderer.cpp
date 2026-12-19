@@ -24,8 +24,16 @@
 #include "graphics/paletteman.h"
 #include "graphics/scaler/aspect.h"
 #include "common/textconsole.h"
+
 namespace CBlood {
-Renderer::Renderer(OSystem &system) : showBorder(true), shownImage(0), splitPalette(false), rasterActive(false), _system(&system) {
+
+static void decodeColor(uint16 color, byte *rgb) {
+	rgb[0] = ((color >> 8) & 7) * 0x22;
+	rgb[1] = ((color >> 4) & 7) * 0x22;
+	rgb[2] = (color & 7) * 0x22;
+}
+
+Renderer::Renderer(OSystem &system) : showBorder(false), shownImage(0), splitPalette(false), rasterActive(false), _system(&system) {
 	memset(rasterRows, 0, sizeof(rasterRows));
 	memset(screen, 0, sizeof(screen));
 	memset(creature, 0, sizeof(creature));
@@ -34,29 +42,29 @@ Renderer::Renderer(OSystem &system) : showBorder(true), shownImage(0), splitPale
 	memset(palettes, 0, sizeof(palettes));
 	memset(currentPalette, 0, sizeof(currentPalette));
 }
+
 void Renderer::present() {
-	byte pixels[64000];
-	decodeScreen(shownImage == 1 ? creature : screen, pixels);
-	for (int y = 0; y < 200; ++y)
-		_borderRows[y] = splitPalette && y >= splitFirstRow && y < splitEndRow ? 16 : 0;
-	if (rasterActive)
-		presentRaster(pixels);
-	else if (splitPalette)
-		for (int i = splitFirstRow * 320; i < splitEndRow * 320; ++i) pixels[i] |= 16;
-	if (showBorder) {
-		byte *output = _borderPixels;
-		for (int y = 0; y < kOutputHeight; ++y) {
-			int sourceY = y - kBorderTop;
-			int paletteY = sourceY < 0 ? 0 : sourceY > 199 ? 199 : sourceY;
-			byte *row = output + y * kOutputWidth;
-			memset(row, _borderRows[paletteY], kOutputWidth);
-			if (sourceY >= 0 && sourceY < 200)
-				memcpy(row + kBorderX, pixels + sourceY * 320, 320);
-		}
-		presentBorder();
+	const int pitch = showBorder ? kOutputWidth : 320;
+	byte *pixels = _pixels + (showBorder ? kBorderTop * pitch + kBorderX : 0);
+	decodeScreen(shownImage == 1 ? creature : screen, pixels, pitch);
+	if (rasterActive) {
+		presentRaster(pixels, pitch);
 	} else {
-		_system->copyRectToScreen(pixels, 320, 0, 0, 320, 200);
+		memset(_borderRows, 0, sizeof(_borderRows));
+		if (splitPalette) {
+			for (int y = splitFirstRow; y < splitEndRow; ++y) {
+				_borderRows[y] = 16;
+				byte *row = pixels + y * pitch;
+				for (int x = 0; x < 320; ++x)
+					row[x] |= 16;
+			}
+		}
 	}
+
+	if (showBorder)
+		presentBorder();
+	else
+		_system->copyRectToScreen(pixels, pitch, 0, 0, 320, 200);
 	_system->updateScreen();
 }
 
@@ -67,15 +75,23 @@ void Renderer::publishPalette(const byte *rgb, uint start, uint count) {
 }
 
 void Renderer::presentBorder() {
+	memset(_pixels, _borderRows[0], kBorderTop * kOutputWidth);
+	for (int y = 0; y < 200; ++y) {
+		byte *row = _pixels + (y + kBorderTop) * kOutputWidth;
+		memset(row, _borderRows[y], kBorderX);
+		memset(row + kBorderX + 320, _borderRows[y], kBorderX);
+	}
+	memset(_pixels + (kBorderTop + 200) * kOutputWidth, _borderRows[199], kBorderTop * kOutputWidth);
+
 	const Graphics::PixelFormat format = _system->getScreenFormat();
-	byte *output = _borderPixels;
+	byte *output = _pixels;
 	int pitch = kOutputWidth;
 	if (format.bytesPerPixel == 2) {
 		uint16 colors[256];
 		for (uint i = 0; i < 256; ++i)
 			colors[i] = format.RGBToColor(_rgbPalette[i * 3], _rgbPalette[i * 3 + 1], _rgbPalette[i * 3 + 2]);
 		for (uint i = 0; i < kOutputWidth * kOutputHeight; ++i)
-			_rgbPixels[i] = colors[_borderPixels[i]];
+			_rgbPixels[i] = colors[_pixels[i]];
 		output = reinterpret_cast<byte *>(_rgbPixels);
 		pitch *= 2;
 	}
@@ -92,52 +108,55 @@ void Renderer::clearRasterPalette() {
 	setPalette(currentPalette);
 }
 
-void Renderer::presentRaster(byte *pixels) {
-	static const byte levels[8] = {0, 0x22, 0x44, 0x66, 0x88, 0xaa, 0xcc, 0xee};
-	int16 indices[4096];
+void Renderer::presentRaster(byte *pixels, int pitch) {
+	int16 indices[512];
 	memset(indices, -1, sizeof(indices));
 	byte rgb[256 * 3];
 	uint count = 0;
 	for (int row = 0; row < 200; ++row) {
 		byte mapping[16];
 		for (int entry = 0; entry < 16; ++entry) {
-			uint16 color = rasterRows[row][entry] & 0x777;
-			if (indices[color] < 0) {
+			const uint16 color = rasterRows[row][entry] & 0x777;
+			const uint index = ((color & 0x700) >> 2) | ((color & 0x70) >> 1) | (color & 7);
+			if (indices[index] < 0) {
 				if (count == 256) error("CBlood: raster palette exceeds 256 colors");
-				indices[color] = count;
-				rgb[count * 3] = levels[(color >> 8) & 7];
-				rgb[count * 3 + 1] = levels[(color >> 4) & 7];
-				rgb[count * 3 + 2] = levels[color & 7];
+				indices[index] = count;
+				decodeColor(color, rgb + count * 3);
 				++count;
 			}
-			mapping[entry] = byte(indices[color]);
+			mapping[entry] = byte(indices[index]);
 		}
 		_borderRows[row] = mapping[0];
-		for (int x = 0; x < 320; ++x) pixels[row * 320 + x] = mapping[pixels[row * 320 + x]];
+		for (int x = 0; x < 320; ++x)
+			pixels[x] = mapping[pixels[x]];
+		pixels += pitch;
 	}
 	publishPalette(rgb, 0, count);
 }
 
 void Renderer::setPalette(const uint16 *colors) {
-	static const byte levels[8] = {0, 0x22, 0x44, 0x66, 0x88, 0xaa, 0xcc, 0xee};
 	byte rgb[48];
 	for (int i = 0; i < 16; ++i) {
 		currentPalette[i] = colors[i];
-		rgb[i * 3] = levels[(colors[i] >> 8) & 7];
-		rgb[i * 3 + 1] = levels[(colors[i] >> 4) & 7];
-		rgb[i * 3 + 2] = levels[colors[i] & 7];
+		decodeColor(colors[i], rgb + i * 3);
 	}
 	publishPalette(rgb, 0, 16);
 }
 
-void Renderer::decodeScreen(const byte *src, byte *dst) const {
-	for (int group = 0; group < 4000; ++group) {
-		for (int bit = 15; bit >= 0; --bit) {
-			byte color = 0;
-			for (int plane = 0; plane < 4; ++plane)
-				color |= ((READ_BE_UINT16(src + group * 8 + plane * 2) >> bit) & 1) << plane;
-			*dst++ = color;
+void Renderer::decodeScreen(const byte *src, byte *dst, int pitch) const {
+	for (int y = 0; y < 200; ++y) {
+		for (int x = 0; x < 320; x += 16, src += 8) {
+			const uint16 p0 = READ_BE_UINT16(src);
+			const uint16 p1 = READ_BE_UINT16(src + 2);
+			const uint16 p2 = READ_BE_UINT16(src + 4);
+			const uint16 p3 = READ_BE_UINT16(src + 6);
+			for (int i = 0; i < 16; ++i) {
+				const int bit = 15 - i;
+				dst[x + i] = ((p0 >> bit) & 1) | (((p1 >> bit) & 1) << 1) |
+				             (((p2 >> bit) & 1) << 2) | (((p3 >> bit) & 1) << 3);
+			}
 		}
+		dst += pitch;
 	}
 }
 
@@ -149,14 +168,9 @@ void Renderer::setAlternatePalette(const byte *colors, int firstRow, int endRow)
 	if (firstRow < 0 || endRow < firstRow || endRow > 200) error("CBlood: invalid split palette range");
 	splitFirstRow = firstRow;
 	splitEndRow = endRow;
-	static const byte levels[8] = {0, 0x22, 0x44, 0x66, 0x88, 0xaa, 0xcc, 0xee};
 	byte rgb[48];
-	for (int i = 0; i < 16; ++i) {
-		uint16 color = READ_BE_UINT16(colors + i * 2);
-		rgb[i * 3] = levels[(color >> 8) & 7];
-		rgb[i * 3 + 1] = levels[(color >> 4) & 7];
-		rgb[i * 3 + 2] = levels[color & 7];
-	}
+	for (int i = 0; i < 16; ++i)
+		decodeColor(READ_BE_UINT16(colors + i * 2), rgb + i * 3);
 	publishPalette(rgb, 16, 16);
 }
 

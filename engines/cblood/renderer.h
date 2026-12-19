@@ -47,8 +47,6 @@ public:
 	void setPlanetPalette(const byte *colors);
 	void setAlternatePalette(const byte *colors, int firstRow, int endRow);
 	void clearRasterPalette();
-	void presentRaster(byte *pixels);
-	void decodeScreen(const byte *src, byte *dst) const;
 	byte screen[32768], creature[32000], cockpit[32000], backup[32000];
 	uint16 palettes[4][16], currentPalette[16];
 	int shownImage;
@@ -59,10 +57,12 @@ public:
 private:
 	OSystem *_system;
 	byte _borderRows[200];
-	byte _borderPixels[kOutputWidth * kAspectHeight];
+	byte _pixels[kOutputWidth * kAspectHeight];
 	byte _rgbPalette[256 * 3] = {};
 	uint16 _rgbPixels[kOutputWidth * kAspectHeight];
 	void publishPalette(const byte *rgb, uint start, uint count);
+	void presentRaster(byte *pixels, int pitch);
+	void decodeScreen(const byte *src, byte *dst, int pitch) const;
 	void presentBorder();
 };
 } // namespace CBlood

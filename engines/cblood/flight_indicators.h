@@ -25,6 +25,31 @@
 namespace CBlood {
 namespace FlightIndicators {
 
+inline void clearViewport(byte *screen, byte *overlay) {
+	for (int row = 0; row < 127; ++row)
+		memset(screen + 0xb50 + row * 160, 0, 128);
+	memset(overlay, 0, 127 * 64);
+}
+
+inline bool applyEdgeMask(byte *screen, const byte *descriptor) {
+	const uint32 offset = READ_BE_UINT32(descriptor) - 0x78000u;
+	const uint lastRow = READ_BE_UINT16(descriptor + 14);
+	if (offset > 32000 - 8 || lastRow > (32000 - 8 - offset) / 160)
+		return false;
+
+	const uint16 mask = READ_BE_UINT16(descriptor + 4);
+	uint16 planes[4];
+	for (int i = 0; i < 4; ++i)
+		planes[i] = READ_BE_UINT16(descriptor + 6 + i * 2);
+
+	for (uint row = 0; row <= lastRow; ++row) {
+		byte *word = screen + offset + row * 160;
+		for (int i = 0; i < 4; ++i, word += 2)
+			WRITE_BE_UINT16(word, (READ_BE_UINT16(word) & mask) | planes[i]);
+	}
+	return true;
+}
+
 struct State {
 	uint16 altitude, speed, heading, mouseX, mouseY;
 	uint16 phase, warning, progress, damage;

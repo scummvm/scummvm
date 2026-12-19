@@ -19,21 +19,19 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/input.h"
 #include "common/debug.h"
 
 namespace CBlood {
 
 bool PlanetScreen::scanHit(uint32 address) const {
-	const uint x = ((_panel.cursorX + 4) >> 1) & 255;
-	const uint y = _panel.cursorY & 255;
-	return x >= _resources.readU8(address) && x <= _resources.readU8(address + 1) &&
-		y >= _resources.readU8(address + 2) && y <= _resources.readU8(address + 3);
+	byte bounds[4];
+	_resources.readResource(address, bounds, sizeof(bounds));
+	return hitControl(bounds, _panel.cursorX, _panel.cursorY);
 }
 
 void PlanetScreen::showGeophotoPalette() {
-	byte palette[64] = {};
-	memcpy(palette + 32, _planetColors, 32);
-	_renderer.setPlanetPalette(palette);
+	_renderer.setAlternatePalette(_planetColors, 18, 144);
 }
 
 void PlanetScreen::drawScanPass() {
@@ -75,19 +73,25 @@ void PlanetScreen::startGeophoto() {
 
 void PlanetScreen::updateGeophoto(uint32 now) {
 	// Mean strip costs measured in Hatari, with and without Timer-A speech.
-	static const uint32 cycles[2][2] = {{393174, 577611}, {411773, 604133}};
-	static const uint32 sampleCycles[2][2] = {{79122, 120153}, {97171, 144534}};
-	const uint64 unit = uint64(1) << 32;
+	constexpr uint64 unit = uint64(1) << 32;
+	struct StripTiming {
+		uint64 rate, sampleCost;
+		constexpr StripTiming(uint32 cycles, uint32 sampleCycles)
+			: rate(8021247 * unit / (uint64(cycles) * 1000)), sampleCost(unit * sampleCycles / cycles) {}
+	};
+	static constexpr StripTiming timing[2][2] = {
+		{{393174, 79122}, {577611, 120153}},
+		{{411773, 97171}, {604133, 144534}}
+	};
 	uint32 elapsed = now - _scanTime;
 	// Scheduled frames may precede the last wall-clock update.
 	if (int32(elapsed) < 0) return;
 	_scanTime = now;
 	const uint speech = _sound.isPlaying();
-	const uint64 rate = uint64(8021247) * unit / (uint64(cycles[_scan.mode != 0][speech]) * 1000);
-	_scanWork += uint64(elapsed) * rate;
+	_scanWork += elapsed * timing[_scan.mode != 0][speech].rate;
 	if (!_atariDrawTiming && (_panel.pointerButtonLatch & 2)) _scanWork = unit;
 	while (_scanActive) {
-		const uint64 sampleCost = unit * sampleCycles[_scan.mode != 0][speech] / cycles[_scan.mode != 0][speech];
+		const uint64 sampleCost = timing[_scan.mode != 0][speech].sampleCost;
 		if (_scanWork < sampleCost) return;
 		if (!_scanSampled) {
 			_scan.sample(_terrain + 4);

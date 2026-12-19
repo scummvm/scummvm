@@ -16,13 +16,21 @@ namespace UpcomGate {
 enum Result { kRestore, kLanding, kRejected, kCommunicate };
 enum AboardResult { kAboardNoClick, kAboardRejected, kAboardAccepted, kAboardInvalid };
 
+inline uint16 alienBit(uint16 offset) {
+	return uint16(100 + (offset / 4) * 5);
+}
+
+inline uint16 readAlienFlags(const byte *bits, uint16 firstBit) {
+	return (READ_LE_UINT16(bits + firstBit / 8) >> (firstBit & 7)) & 0x1f;
+}
+
 inline AboardResult teleportAboard(byte &latch, uint16 current, uint16 target, uint16 &carried,
 		byte *bits, uint bitsSize, uint16 &credit) {
 	const bool clicked = (latch & 2) != 0;
 	latch &= ~2;
 	if (!clicked) return kAboardNoClick;
 	if (int16(target) < 0 || int16(current) < 0 || int16(carried) >= 0) return kAboardRejected;
-	const uint bit = 100 + (current >> 2) * 5 + 2;
+	const uint bit = alienBit(current) + 2;
 	if (!bitsSize || bit / 8 >= bitsSize) return kAboardInvalid;
 	carried = current;
 	bits[bit / 8] &= ~byte(1u << (bit & 7));
@@ -35,8 +43,7 @@ inline bool teleportDown(uint16 planet, uint16 &alienOffset, uint16 &carriedOffs
 	transferred = false;
 	if (int16(carriedOffset) < 0 || int16(alienOffset) >= 0) return true;
 	if ((carriedOffset & 3) || uint(carriedOffset) + 4 > planetsSize) return false;
-	const uint index = carriedOffset >> 2;
-	const uint bit = 100 + index * 5 + 2;
+	const uint bit = alienBit(carriedOffset) + 2;
 	if (bit / 8 >= bitsSize) return false;
 	const bool atTarget = READ_BE_UINT16(planets + carriedOffset + 2) == planet;
 	WRITE_BE_UINT16(planets + carriedOffset, planet);
@@ -71,11 +78,8 @@ inline Result evaluate(uint16 progress, uint16 &alienOffset, uint16 carriedOffse
 	bits[3] &= 0xc0;
 	bits[0x7c] &= 0x7f;
 	const uint index = alienOffset >> 2;
-	const uint first = 100 + index * 5;
-	uint16 value = 0;
-	for (uint i = 0; i < 5; ++i) value |= ((bits[(first + i) / 8] >> ((first + i) & 7)) & 1) << i;
-	alienState = value;
-	if ((value & 9) != 9) return kRejected;
+	alienState = readAlienFlags(bits, alienBit(alienOffset));
+	if ((alienState & 9) != 9) return kRejected;
 	bits[0] |= 1 << ((index & 3) + 1);
 	race = index >> 2;
 	return kCommunicate;

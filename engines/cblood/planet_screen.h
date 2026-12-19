@@ -114,6 +114,7 @@ private:
 	uint16 _upcomPrimaryPalette[16] = {};
 	byte _upcomAlternatePalette[32] = {};
 	void applyUpcomPalettes();
+	bool runAlienFrame();
 	void beginTorkaEnding();
 	void showTorkaEnding();
 	bool checkLoadVisual(const byte *workspace);

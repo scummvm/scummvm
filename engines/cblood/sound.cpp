@@ -232,6 +232,7 @@ bool CBloodMusicStream::startAlienWord(byte token, byte timerData) {
 	const uint32 second = 0x4b400 + ((~index) & 31) * 1437;
 	if (!_resources.hasSpeechRange(first, 1024) || !_resources.hasSpeechRange(second, 1024)) return false;
 	Common::StackLock lock(_markerMutex);
+	startStream(0x1cfe2);
 	_syllableMode = true;
 	_syllableWords[0] = 0x8000 | (timerData < 32 ? 50 : timerData);
 	_syllableWords[1] = 0xff70 | (syllable & 1);
@@ -239,33 +240,34 @@ bool CBloodMusicStream::startAlienWord(byte token, byte timerData) {
 	_syllableWords[3] = 0;
 	_syllableStarts[0] = first;
 	_syllableStarts[1] = second;
-	_controlStart = _controlPtr = 0x1cfe2;
-	_segmentTable = 0x1cf1a;
-	_activePtr = _endPtr = 0;
-	_byteModeForward = true;
-	_loop = false;
-	_enabled = true;
-	_delayStack.clear();
-	_oneShotDelay = -1;
-	_timerData = _resources.readU8(0x1d1ec);
-	_timerControl = 1;
 	writeInitSequence(kInitSequence);
-	_samplesUntilTimerStep = (double)kSampleRate / timerFrequency();
 	return true;
 }
 
 int CBloodMusicStream::readBuffer(int16 *buffer, const int numSamples) {
 	Common::StackLock lock(_markerMutex);
-	for (int i = 0; i < numSamples; ++i) {
+	int i = 0;
+	while (i < numSamples) {
+		const int start = i;
+		if (_enabled) {
+			do {
+				++i;
+				_samplesUntilTimerStep -= 1.0;
+			} while (i < numSamples && _samplesUntilTimerStep > 0.0);
+		} else {
+			i = numSamples;
+		}
 #ifndef ATARI
-		if (_ym)
-			_ym->generateSamples(&buffer[i], 1);
-		else
+		if (_ym) {
+			for (int j = start; j < i; ++j)
+				_ym->generateSamples(&buffer[j], 1);
+		} else
 #endif
-			buffer[i] = _enabled ? currentSample() : 0;
-		if (!_enabled)
-			continue;
-		_samplesUntilTimerStep -= 1.0;
+		{
+			const int16 sample = _enabled ? currentSample() : 0;
+			for (int j = start; j < i; ++j)
+				buffer[j] = sample;
+		}
 		while (_samplesUntilTimerStep <= 0.0 && _enabled) {
 			timerStep();
 			if (_controlPtr == 0x1dfcc)
@@ -319,9 +321,9 @@ void CBloodMusicStream::timerStep() {
 		else
 			streamByte = _resources.readU8(--_activePtr);
 
-		const uint32 entry = 0x17658 + (streamByte & 0xfc);
-		writePsg(_resources.readU8(entry), _resources.readU8(entry + 1));
-		writePsg(_resources.readU8(entry + 2), _resources.readU8(entry + 3));
+		const uint32 pair = _resources.readU32(0x17658 + (streamByte & 0xfc));
+		writePsg(byte(pair >> 24), byte(pair >> 16));
+		writePsg(byte(pair >> 8), byte(pair));
 		return;
 	}
 

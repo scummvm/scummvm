@@ -141,6 +141,25 @@ inline bool expandReply(const byte *compact, uint32 compactSize, const byte *map
 	}
 }
 
+inline void advanceMask(uint32 &group, uint32 &bitIndex) {
+	if (uint16(bitIndex) == 0) {
+		bitIndex = 7;
+		group += 3;
+	} else {
+		--bitIndex;
+	}
+}
+
+inline bool advanceSentence(const byte *resource, uint32 pos, uint32 end, uint32 &group, uint32 &bitIndex) {
+	while (pos < end) {
+		const uint tokenLength = resource[pos] < 4 ? 3 : 1;
+		if (tokenLength > end - pos) return false;
+		advanceMask(group, bitIndex);
+		pos += tokenLength;
+	}
+	return true;
+}
+
 inline bool emitReply(byte *resource, uint32 size, uint32 record, uint32 group,
 		uint32 bitIndex, byte *reply, uint32 replySize, EmitResult &result) {
 	if (record >= size || size - record < 2) return false;
@@ -156,8 +175,7 @@ inline bool emitReply(byte *resource, uint32 size, uint32 record, uint32 group,
 			if (written >= replySize || tokenLength > replySize - written - 1) return false;
 			for (uint i = 0; i < tokenLength; ++i) reply[written++] = resource[pos + i];
 		}
-		if (uint16(bitIndex) == 0) { bitIndex = 7; group += 3; }
-		else bitIndex = (bitIndex & 0xffff0000) | uint16(bitIndex - 1);
+		advanceMask(group, bitIndex);
 		pos += tokenLength;
 	}
 	if (written >= replySize) return false;
@@ -220,18 +238,12 @@ inline bool matchSentence(const byte *resource, uint32 size, uint32 record,
 				matchFlags &= 0xfe;
 				if (!tokenMatched && (resource[testGroup] & mask)) rejected = true;
 			}
-			if (testBit-- == 0) { testBit = 7; testGroup += 3; }
+			advanceMask(testGroup, testBit);
 			pos += tokenLength;
 		}
 	}
 	if (rejected) matchFlags &= 0x7f;
-	for (uint32 pos = record + 2; pos < end;) {
-		const uint tokenLength = resource[pos] < 4 ? 3 : 1;
-		if (tokenLength > end - pos) return false;
-		if (uint16(bitIndex) == 0) { bitIndex = 7; group += 3; }
-		else bitIndex = (bitIndex & 0xffff0000) | uint16(bitIndex - 1);
-		pos += tokenLength;
-	}
+	if (!advanceSentence(resource, record + 2, end, group, bitIndex)) return false;
 	result = {end, group, bitIndex, randomUsed};
 	return true;
 }
@@ -320,13 +332,7 @@ inline bool skipSentence(const byte *resource, uint32 size, uint32 &record, uint
 	const uint length = resource[record] & 0x1f;
 	if (!length || length > size - record - 2) return false;
 	const uint32 end = record + 2 + length;
-	for (uint32 pos = record + 2; pos < end;) {
-		const uint tokenLength = resource[pos] < 4 ? 3 : 1;
-		if (tokenLength > end - pos) return false;
-		if (uint16(bitIndex) == 0) { bitIndex = 7; group += 3; }
-		else bitIndex = (bitIndex & 0xffff0000) | uint16(bitIndex - 1);
-		pos += tokenLength;
-	}
+	if (!advanceSentence(resource, record + 2, end, group, bitIndex)) return false;
 	record = end;
 	return true;
 }
@@ -343,14 +349,16 @@ inline bool scan(byte *resource, uint32 size, byte *context, byte *saved,
 		const uint32 groupAddress = READ_BE_UINT32(saved + 8), recordAddress = READ_BE_UINT32(saved + 12);
 		if (groupAddress < base || recordAddress < base) return false;
 		group = groupAddress - base; record = recordAddress - base;
+		if (record >= size || group > size) return false;
 	}
 	for (;;) {
 		if (fresh) {
-			if (uint16(randomSource(randomContext)) < 0x800) { resource[state + 1] ^= 2; screen[24502] ^= 1; }
-			if (uint16(randomSource(randomContext)) >= 0xe800) { resource[state] |= 0x80; screen[23862] |= 1; }
 			const uint32 scriptAddress = READ_BE_UINT32(context), groupAddress = READ_BE_UINT32(context + 4);
 			if (scriptAddress < base || groupAddress < base) return false;
 			record = scriptAddress - base; group = groupAddress - base; bitIndex = 7;
+			if (record >= size || group >= size) return false;
+			if (uint16(randomSource(randomContext)) < 0x800) { resource[state + 1] ^= 2; screen[24502] ^= 1; }
+			if (uint16(randomSource(randomContext)) >= 0xe800) { resource[state] |= 0x80; screen[23862] |= 1; }
 			context[20] = context[21] = 0; WRITE_BE_UINT16(context + 24, 0); WRITE_BE_UINT16(context + 18, 7);
 			AssignmentResult initial = {};
 			if (!applyAssignments(resource, size, record, context[21], context[28], initial)) return false;

@@ -19,6 +19,7 @@
  */
 #include "cblood/screen_controller.h"
 #include "cblood/input.h"
+#include "cblood/planar.h"
 #include "cblood/flight_crash_timing.h"
 #include "cblood/flight_noise.h"
 #include "cblood/upcom_gate.h"
@@ -63,21 +64,12 @@ void PlanetScreen::startFlight(bool reactivation) {
 	if (_panel.handActive) _panel.restoreHand();
 	_panel.handActive = false;
 	_panel.handCountersEnabled = false;
-	for (int row = 0; row < 127; ++row) {
-		memset(_renderer.screen + 0xb50 + row * 160, 0, 128);
-		memset(_flight.overlay + row * 64, 0, 64);
-	}
+	FlightIndicators::clearViewport(_renderer.screen, _flight.overlay);
 	for (int index = 0; index < 2; ++index) {
-		const uint32 descriptor = 0x18154 + index * 16;
-		const uint32 address = _resources.readU32(descriptor);
-		if (address < 0x78000 || address - 0x78000 + 130 * 160 + 8 > 32000)
+		byte descriptor[16];
+		if (!_resources.readResourceChecked(0x18154 + index * 16, descriptor, sizeof(descriptor)) ||
+				!FlightIndicators::applyEdgeMask(_renderer.screen, descriptor))
 			error("CBlood: invalid OORXX row mask");
-		const uint16 clearMask = _resources.readU16(descriptor + 4);
-		for (int row = 0; row <= _resources.readU16(descriptor + 14); ++row)
-			for (int plane = 0; plane < 4; ++plane) {
-				byte *word = _renderer.screen + address - 0x78000 + row * 160 + plane * 2;
-				WRITE_BE_UINT16(word, (READ_BE_UINT16(word) & clearMask) | _resources.readU16(descriptor + 6 + plane * 2));
-			}
 	}
 	uint16 palette[16];
 	for (int i = 0; i < 16; ++i) palette[i] = _resources.readU16(0x18042 + i * 2);
@@ -285,10 +277,7 @@ void PlanetScreen::updateFlight(uint32 now) {
 			debug(1, "cblood: OORXX scenery wipe complete");
 		} else if (_sceneryResume) {
 			if (!_host.keyAction()) return;
-			for (int row = 0; row < 127; ++row) {
-				memset(_renderer.screen + 0xb50 + row * 160, 0, 128);
-				memset(_flight.overlay + row * 64, 0, 64);
-			}
+			FlightIndicators::clearViewport(_renderer.screen, _flight.overlay);
 			_host.clearKey();
 			_flightStage = kPilotFlight;
 			_flightNextFrame = now + 76;
@@ -565,7 +554,7 @@ int PlanetScreen::dispatchUpcomInput(uint16 &x, uint16 &y) {
 				_upcomDictionaryBase, _upcomDictionaryPhase, _upcomSession.text, sizeof(_upcomSession.text), symbol))
 			error("CBlood: invalid UPCOM dictionary selection");
 		_panel.pointerButtonLatch &= ~2;
-		const uint32 header = 0x100 + uint32(symbol) * 38;
+		const uint32 header = UpcomPanel::iconOffset(symbol);
 		if (header + 2 > sizeof(_upcomIconWork)) error("CBlood: invalid UPCOM dictionary symbol");
 		if (UpcomPanel::insertWord(_upcomSession.text, sizeof(_upcomSession.text), _upcomSession.cursor,
 				READ_BE_UINT16(_upcomSession.context + 28), READ_BE_UINT16(_upcomIconWork + header), symbol)) {
@@ -631,10 +620,17 @@ void PlanetScreen::scrollUpcomDictionary(bool forward) {
 	if (_atariDrawTiming) _host.waitForDraw();
 	if (_host.shouldQuit()) return;
 	_upcomScrollPhase = sourcePhase;
-	_upcomScrollOffset = 0x100 + uint32(sourceBase) * 38;
+	_upcomScrollOffset = UpcomPanel::iconOffset(sourceBase);
 	_upcomScrollForward = forward;
 	if (_atariDrawTiming) _host.queueDraw(kUpcomScroll);
 	else drawUpcomScroll();
+}
+
+bool PlanetScreen::runAlienFrame() {
+	return UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
+		_renderer.screen, sizeof(_renderer.screen), [](void *source) -> uint32 {
+			return static_cast<Common::RandomSource *>(source)->getRandomNumber(0xffffff);
+		}, &_state.planetRandom);
 }
 
 void PlanetScreen::teleportUpcomAlien() {
@@ -657,10 +653,7 @@ void PlanetScreen::teleportUpcomAlien() {
 	for (uint i = 0; i < 8; ++i) _renderer.palettes[2][i] = READ_BE_UINT16(_upcomVisualChunk + i * 2);
 	_renderer.setPalette(_renderer.palettes[2]);
 	WRITE_BE_UINT32(_upcomVisualChunk + 0x10, READ_BE_UINT32(_upcomVisualChunk + 0x1c));
-	if (!UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
-			_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
-				return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
-			}, &_state.planetRandom)) error("CBlood: invalid UPCOM teleport visual stream");
+	if (!runAlienFrame()) error("CBlood: invalid UPCOM teleport visual stream");
 	sweepUpcomChamber();
 	if (bits[0x7c] & 0x80) {
 		_flightStage = kFlightBoundary;
@@ -698,10 +691,7 @@ bool PlanetScreen::finishLoadedGame() {
 	}
 	if (_atariDrawTiming) applyUpcomPalettes();
 	bool success = UpcomVisual::prepareCarried(_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual,
-		_renderer.palettes[2]) && UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
-		_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
-			return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
-		}, &_state.planetRandom);
+		_renderer.palettes[2]) && runAlienFrame();
 	if (!_atariDrawTiming) {
 		_renderer.splitPalette = false;
 		_renderer.setPalette(_renderer.palettes[2]);
@@ -733,10 +723,7 @@ void PlanetScreen::showTorkaEnding() {
 		_renderer.palettes[2][i] = _upcomPrimaryPalette[i] = READ_BE_UINT16(_upcomVisualChunk + i * 2);
 	_renderer.splitPalette = false;
 	_renderer.setPalette(_renderer.palettes[2]);
-	if (!UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
-			_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
-				return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
-			}, &_state.planetRandom)) error("CBlood: invalid ending visual stream");
+	if (!runAlienFrame()) error("CBlood: invalid ending visual stream");
 	_panel.cursorYClamp = 109;
 	_state.handMotion.gate = 0;
 	_state.bloodDeadline = 0;
@@ -816,9 +803,11 @@ void PlanetScreen::drawWindowStrips(uint32 table) {
 	if (!_atariDrawTiming) _resources.readResource(0x181ec, pattern, sizeof(pattern));
 	for (uint i = 0; i < placements && !_host.shouldQuit(); ++i) {
 		const uint16 offset = _resources.readU16(table + 2 + i * 4);
-		const uint16 columns = _resources.readU16(table + 4 + i * 4) + 1;
+		const uint columns = _resources.readU16(table + 4 + i * 4) + 1;
+		if (columns > 20 || offset + 4 * 160 + columns * 8 > 32000)
+			error("CBlood: invalid window strip");
 		if (!_atariDrawTiming) {
-			UpcomPanel::drawStrip(_renderer.screen, offset, columns, pattern);
+			Planar::drawStrip(_renderer.screen, offset, columns, pattern);
 			continue;
 		}
 		for (uint frame = 0; frame < 6 && !_host.shouldQuit(); ++frame) {
@@ -850,10 +839,7 @@ void PlanetScreen::startUpcomPanel() {
 		if (_host.shouldQuit()) return;
 	}
 	if (!UpcomVisual::initializeCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk), _upcomVisual) ||
-			!UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
-				_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
-					return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
-				}, &_state.planetRandom)) error("CBlood: invalid UPCOM initial visual stream");
+			!runAlienFrame()) error("CBlood: invalid UPCOM initial visual stream");
 	_flightStage = kUpcomEntrySpeech;
 }
 
@@ -905,10 +891,7 @@ void PlanetScreen::updateUpcomOwner(uint16 &frameWait) {
 	}
 	if (mode >= 0 && int16(frameWait) < 0) {
 		frameWait = (_state.planetRandom.getRandomNumber(0xffffff) & 15) + 5;
-		if (!UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
-				_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
-					return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
-				}, &_state.planetRandom)) error("CBlood: invalid UPCOM idle visual stream");
+		if (!runAlienFrame()) error("CBlood: invalid UPCOM idle visual stream");
 	}
 	uint16 x = 0, y = 0;
 	_upcomDispatching = true;
@@ -1049,10 +1032,7 @@ bool PlanetScreen::advanceUpcomReply() {
 			_host.queueDraw(kUpcomReplyRow);
 			break;
 		case UpcomPresenter::kRunVisual:
-			if (!UpcomVisual::runCommands(_upcomVisualChunk, sizeof(_upcomVisualChunk),
-				_renderer.screen, sizeof(_renderer.screen), [](void *randomSource) -> uint32 {
-					return static_cast<Common::RandomSource *>(randomSource)->getRandomNumber(0xffffff);
-				}, &_state.planetRandom)) error("CBlood: invalid UPCOM visual stream");
+			if (!runAlienFrame()) error("CBlood: invalid UPCOM visual stream");
 			break;
 		case UpcomPresenter::kSpeak:
 			if (!_sound.startAlienWord(_upcomPresenter.token, _upcomPresenter.timerData))
@@ -1103,11 +1083,9 @@ void PlanetScreen::restoreFlightBackground() {
 
 void PlanetScreen::restoreContact(bool refreshAlien) {
 	if (refreshAlien) {
-		const uint16 bitOffset = uint16((_state.alienOffset >> 2) * 5 + 100);
-		const uint byteOffset = 0x1730 + (bitOffset >> 3);
-		if (byteOffset + 1 >= _state.dialogue.size()) error("CBlood: invalid contact alien state");
-		const uint16 packed = uint16(_state.dialogue[byteOffset]) | (uint16(_state.dialogue[byteOffset + 1]) << 8);
-		_state.alienState = (packed >> (bitOffset & 7)) & 0x1f;
+		const uint16 bit = UpcomGate::alienBit(_state.alienOffset);
+		if (0x1730u + bit / 8 + 1 >= _state.dialogue.size()) error("CBlood: invalid contact alien state");
+		_state.alienState = UpcomGate::readAlienFlags(&_state.dialogue[0x1730], bit);
 	}
 	if (_replyShowsOorxx) {
 		_panel.revealFrame = 59;
@@ -1139,17 +1117,10 @@ void PlanetScreen::handleEvent(const Common::Event &event) {
 
 void PlanetScreen::flightEvent(const Common::Event &event) {
 	switch (event.type) {
-	case Common::EVENT_MOUSEMOVE: {
+	case Common::EVENT_MOUSEMOVE:
 		_flightMousePendingX += event.relMouse.x;
-		int dy = event.relMouse.y;
-		if (_renderer.stretchBorder()) {
-			const int scaled = dy * 5 + _flightMouseFraction;
-			dy = scaled / 6;
-			_flightMouseFraction = scaled % 6;
-		} else _flightMouseFraction = 0;
-		_flightMousePendingY += dy;
+		_flightMousePendingY += scaleMouseY(event.relMouse.y, _renderer.stretchBorder(), _flightMouseFraction);
 		break;
-	}
 	case Common::EVENT_RBUTTONDOWN: _flightButtons |= 1; break;
 	case Common::EVENT_RBUTTONUP: _flightButtons |= 2; break;
 	case Common::EVENT_LBUTTONDOWN: _flightButtons |= 4; break;

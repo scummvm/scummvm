@@ -20,6 +20,7 @@
 #ifndef CBLOOD_PLANET_H
 #define CBLOOD_PLANET_H
 #include "common/endian.h"
+#include "common/util.h"
 
 namespace CBlood {
 namespace Planet {
@@ -303,14 +304,25 @@ void renderRange(byte *packed, const byte *field, const byte *state,
 			WRITE_BE_UINT16(pixel, word);
 		}
 	};
-	for (uint index = first; index < end; ++index) {
-		uint band = index / (4 * (span + 1));
-		uint row = (index / 4) % (span + 1), quadrant = index & 3;
-		int scale = 0xfaca - band * 0x556;
-		int x = (state[9 + row] * scale) >> 16, y = span - row;
-		uint16 column = (phase & 0xff00) | (quadrant < 2 ?
-			byte(phase - state[48 + band]) : byte(phase + state[48 + band]));
-		point(quadrant < 2 ? -x : x, quadrant == 1 || quadrant == 2 ? -y : y, column);
+	const uint bandSize = 4 * (span + 1);
+	while (first < end) {
+		const uint band = first / bandSize;
+		const uint bandEnd = MIN(end, (band + 1) * bandSize);
+		const int scale = 0xfaca - band * 0x556;
+		const uint16 left = (phase & 0xff00) | byte(phase - state[48 + band]);
+		const uint16 right = (phase & 0xff00) | byte(phase + state[48 + band]);
+		uint row = (first - band * bandSize) / 4;
+		while (first < bandEnd) {
+			const int x = (state[9 + row] * scale) >> 16;
+			const int y = span - row;
+			do {
+				const uint quadrant = first & 3;
+				point(quadrant < 2 ? -x : x, quadrant == 1 || quadrant == 2 ? -y : y,
+				      quadrant < 2 ? left : right);
+				++first;
+			} while ((first & 3) && first < bandEnd);
+			++row;
+		}
 	}
 }
 

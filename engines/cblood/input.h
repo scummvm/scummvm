@@ -23,6 +23,22 @@
 
 namespace CBlood {
 enum InputAction { kMapUp = 1, kMapDown, kMapLeft, kMapRight, kFlightExit, kFlightPause };
+
+inline bool hitControl(const unsigned char *bounds, int cursorX, int cursorY, int extraRows = 0) {
+	const int x = ((cursorX + 4) >> 1) & 255;
+	const int y = cursorY & 255;
+	return x >= bounds[0] && x <= bounds[1] && y >= bounds[2] && y <= bounds[3] + extraRows;
+}
+
+inline int scaleMouseY(int delta, bool stretched, int &fraction) {
+	if (!stretched) {
+		fraction = 0;
+		return delta;
+	}
+	const int scaled = delta * 5 + fraction;
+	fraction = scaled % 6;
+	return scaled / 6;
+}
 }
 
 #endif

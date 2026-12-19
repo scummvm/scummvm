@@ -69,12 +69,14 @@ bool PlanetScreen::runHyperspace() {
 		uint circle = 0;
 		uint32 start = _host.millis(), elapsed = 0;
 		for (uint record = 32; record < sizeof(table) && !(table[record] & 0x80) && !_host.shouldQuit(); record += 5) {
+			if (record + 5 > sizeof(table) || table[record] >= 4 || !table[record + 2] ||
+			    table[record + 2] > table[record + 1] || circle + table[record + 2] > ARRAYSIZE(kTravelRingCycles))
+				error("CBlood: invalid hyperspace pattern");
 			advancePalette();
 			_raster.step = Hyperspace::beginPattern(_depthState, table, table + record);
 			bool more;
 			do {
 				Hyperspace::circle(_renderer.screen, _depthState);
-				if (circle >= ARRAYSIZE(kTravelRingCycles)) error("CBlood: invalid hyperspace circle count");
 				elapsed += kTravelRingCycles[circle++];
 				waitDestruct(start, elapsed);
 				more = Hyperspace::nextCircle(_depthState);

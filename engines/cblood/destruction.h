@@ -60,6 +60,25 @@ struct PaletteRaster {
 			pendingDelay = delay;
 		}
 	}
+
+	void fillRows(const byte *delays, const byte *colors, const uint16 *base, uint16 (&rows)[200][16]) const {
+		int y = 0;
+		uint16 palette[16];
+		memcpy(palette, base, sizeof(palette));
+		bands(delays, [&](int row, int bank) {
+			while (y < row && y < 200)
+				memcpy(rows[y++], palette, sizeof(palette));
+			if (y == 200)
+				return;
+			if (bank < 0)
+				memcpy(palette, base, sizeof(palette));
+			else
+				for (int i = 0; i < 16; ++i)
+					palette[i] = READ_BE_UINT16(colors + bank + i * 2);
+		});
+		while (y < 200)
+			memcpy(rows[y++], palette, sizeof(palette));
+	}
 };
 
 struct PaletteSequence {

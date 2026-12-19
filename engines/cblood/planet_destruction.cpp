@@ -66,14 +66,7 @@ void PlanetScreen::handleInput() {
 bool PlanetScreen::paletteFrame() {
 	if (!_paletteActive) return false;
 	advancePalette();
-	for (int y = 0; y < 200; ++y)
-		memcpy(_renderer.rasterRows[y], _renderer.currentPalette, sizeof(_renderer.currentPalette));
-	_raster.bands(_rasterDelays, [this](int row, int offset) {
-		for (int y = row; y < 200; ++y)
-			for (int color = 0; color < 16; ++color)
-				_renderer.rasterRows[y][color] = offset < 0 ? _renderer.currentPalette[color] :
-					READ_BE_UINT16(_rasterColors + offset + color * 2);
-	});
+	_raster.fillRows(_rasterDelays, _rasterColors, _renderer.currentPalette, _renderer.rasterRows);
 	_renderer.rasterActive = true;
 	return true;
 }
@@ -160,7 +153,7 @@ void PlanetScreen::runDestruction() {
 	const uint32 start = _host.millis();
 	uint16 last = 0;
 	bool skipped = false;
-	for (uint pass = 0; pass < 512 && !_host.shouldQuit(); ++pass) {
+	for (uint pass = 0; pass < ARRAYSIZE(kDestructOpening) && !_host.shouldQuit(); ++pass) {
 		if (_panel.pointerButtonLatch & 1) {
 			_panel.pointerButtonLatch &= ~1;
 			skipped = true;
@@ -176,7 +169,7 @@ void PlanetScreen::runDestruction() {
 	if (!skipped && !_host.shouldQuit()) {
 		byte field[DestructImage::kFieldBytes] = {};
 		byte pattern[DestructImage::kPatternBytes];
-		byte image[DestructImage::kImageBytes];
+		Common::Array<byte> image(DestructImage::kImageBytes);
 		_resources.readResource(0x1b9a2, pattern, sizeof(pattern));
 		_raster.step = 2;
 		_raster.offset = 0;
@@ -186,12 +179,12 @@ void PlanetScreen::runDestruction() {
 		for (uint phase = 0; phase < 2 && !_host.shouldQuit(); ++phase) {
 			advancePalette();
 			_raster.offset = 0;
-			makeDestructImage(image, field, pattern, last, phase);
+			makeDestructImage(image.data(), field, pattern, last, phase);
 			last = waitPoints(phase);
 			if (_host.shouldQuit()) break;
 			uint32 copyStart = _host.millis();
 			waitDestruct(copyStart, kDestructCopy[phase]);
-			memcpy(_renderer.screen + 20 * 160, image, 123 * 160);
+			memcpy(_renderer.screen + 20 * 160, image.data(), 123 * 160);
 			debug(1, "cblood: destruction image %u published", phase + 1);
 		}
 		if (!_host.shouldQuit()) {
@@ -223,17 +216,21 @@ void PlanetScreen::finishPlanetView() {
 	if (_emptyView) _panel.revealFrame = 0;
 	_panel.pointerButtonLatch = 0;
 	if (!_panel.revealFrame) {
-		const uint32 descriptor = 0x17ec0;
-		uint source = _resources.readU32(descriptor) - 0x58000;
-		uint destination = _resources.readU32(descriptor + 4) - 0x68000 + 0x960;
-		uint bytes = (_resources.readU16(descriptor + 8) + 1) * 8;
-		uint rows = _resources.readU16(descriptor + 10) + 1;
+		byte descriptor[16];
+		_resources.readResource(0x17ec0, descriptor, sizeof(descriptor));
+		uint32 source = READ_BE_UINT32(descriptor) - 0x58000;
+		uint32 destination = READ_BE_UINT32(descriptor + 4) - 0x68000 + 0x960;
+		const uint bytes = (READ_BE_UINT16(descriptor + 8) + 1) * 8;
+		const uint rows = READ_BE_UINT16(descriptor + 10) + 1;
+		const int sourceStride = int(bytes) + int16(READ_BE_UINT16(descriptor + 12));
+		const int destStride = int(bytes) + int16(READ_BE_UINT16(descriptor + 14));
 		for (uint row = 0; row < rows; ++row) {
-			if (source + bytes > _resources.bloodM.size() || destination + bytes > sizeof(_renderer.backup))
+			if (source > _resources.bloodM.size() || bytes > _resources.bloodM.size() - source ||
+			    destination > sizeof(_renderer.backup) || bytes > sizeof(_renderer.backup) - destination)
 				error("CBlood: invalid cockpit return patch");
 			memcpy(_renderer.backup + destination, &_resources.bloodM[source], bytes);
-			source += bytes + _resources.readS16(descriptor + 12);
-			destination += bytes + _resources.readS16(descriptor + 14);
+			source += sourceStride;
+			destination += destStride;
 		}
 	}
 	_emptyView = false;

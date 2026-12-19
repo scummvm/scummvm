@@ -49,7 +49,7 @@ Common::Error CBloodEngine::loadGameStream(Common::SeekableReadStream *stream) {
 Common::Error CBloodEngine::run() {
 	ConfMan.registerDefault("simulate_protection_failure", false);
 	_state.setProtectionFailure(ConfMan.getBool("simulate_protection_failure"));
-	ConfMan.registerDefault("show_border", true);
+	ConfMan.registerDefault("show_border", false);
 	_renderer.showBorder = ConfMan.getBool("show_border");
 	_renderer.correctAspect = ConfMan.getBool("aspect_ratio");
 	Common::List<Graphics::PixelFormat> formats;

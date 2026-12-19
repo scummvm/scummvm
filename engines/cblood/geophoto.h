@@ -92,6 +92,7 @@ struct Geophoto {
 	void mask(byte *screen, int end, uint phase, uint window) const {
 		int offset = bands[window + ((phase >> 5) & 15)];
 		if (!offset) return;
+		const uint maskSize = mode ? 160 : sizeof(masks) - 160;
 		const byte *descriptor = masks + (mode ? 0 : 160);
 		end += offset - int16(READ_BE_UINT16(descriptor));
 		if (mode) {
@@ -100,7 +101,9 @@ struct Geophoto {
 			if (((phase >> 4) & 1) == ((phase >> 5) & 1)) return;
 		}
 		bool high = mode ? !(phase & 32) : !(phase & 16);
-		uint count = READ_BE_UINT16(descriptor + 2) + 1;
+		const uint count = READ_BE_UINT16(descriptor + 2) + 1;
+		if (count > (maskSize - 4) / 12 || end < 0 || end + (count - 1) * 160 + 8 > 32000)
+			return;
 		for (uint row = 0; row < count; ++row, end += 160) {
 			const byte *data = descriptor + 4 + row * 12;
 			uint32 clear = rotate(READ_BE_UINT32(data), phase & 15);

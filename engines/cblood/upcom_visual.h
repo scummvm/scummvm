@@ -138,19 +138,23 @@ inline bool runCommands(byte *chunk, uint32 chunkSize, byte *screen, uint32 scre
 				WRITE_BE_UINT16(chunk + data + 6, READ_BE_UINT16(chunk + index + 6));
 				WRITE_BE_UINT16(chunk + data + 8, uint16(160 - (READ_BE_UINT16(chunk + index + 6) + 1) * 8));
 			}
-			uint32 screenAddress = READ_BE_UINT32(chunk + data);
+			const uint32 screenAddress = READ_BE_UINT32(chunk + data);
 			const uint32 rows = uint32(READ_BE_UINT16(chunk + data + 4)) + 1;
 			const uint32 width = (uint32(READ_BE_UINT16(chunk + data + 6)) + 1) * 8;
-			const int16 skip = int16(READ_BE_UINT16(chunk + data + 8));
+			const int32 stride = int32(width) + READ_BE_INT16(chunk + data + 8);
 			uint32 dataPos = data + 10;
+			uint32 dest;
+			if (rows > (chunkSize - dataPos) / width ||
+			    !range(screenAddress, width, screenBase, screenSize, dest)) return false;
+			const int64 last = int64(dest) + int64(rows - 1) * stride;
+			if (last < 0 || last + width > screenSize) return false;
 			for (uint32 row = 0; row < rows; ++row) {
-				uint32 dest = 0;
-				if (!range(screenAddress, width, screenBase, screenSize, dest) || dataPos > chunkSize || width > chunkSize - dataPos) return false;
-				for (uint32 i = 0; i < width; ++i) {
-					if (handler == 2) screen[dest + i] = chunk[dataPos + i];
-					else chunk[dataPos + i] = screen[dest + i];
-				}
-				dataPos += width; screenAddress = uint32(int64(screenAddress) + width + skip);
+				if (handler == 2)
+					memcpy(screen + dest, chunk + dataPos, width);
+				else
+					memcpy(chunk + dataPos, screen + dest, width);
+				dataPos += width;
+				dest += stride;
 			}
 			pc += handler == 2 ? 2 : 8;
 		} else if (handler == 4) {

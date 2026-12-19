@@ -19,6 +19,8 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/input.h"
+#include "cblood/planar.h"
 #include "cblood/native_clock.h"
 #include "common/debug.h"
 #include "common/system.h"
@@ -106,14 +108,7 @@ void CockpitPanel::handleEvent(const Common::Event &event) {
 	switch (event.type) {
 	case Common::EVENT_MOUSEMOVE:
 		dx = event.relMouse.x;
-		dy = -event.relMouse.y;
-		if (_renderer.stretchBorder()) {
-			int scaled = dy * 5 + _mouseYFraction;
-			dy = scaled / 6;
-			_mouseYFraction = scaled % 6;
-		} else {
-			_mouseYFraction = 0;
-		}
+		dy = scaleMouseY(-event.relMouse.y, _renderer.stretchBorder(), _mouseYFraction);
 		break;
 	case Common::EVENT_LBUTTONDOWN: buttons |= 2; break;
 	case Common::EVENT_LBUTTONUP: buttons &= ~2; break;
@@ -188,10 +183,12 @@ void CockpitPanel::draw(DrawJob job, int button) {
 	} else if (job == kCover || job == kReveal) {
 		uint32 descriptor = 0x17dfe + button * 8;
 		int destination = _resources.readU16(descriptor + 2);
+		if (destination + 19 * 160 + 24 > 32000)
+			error("CBlood: invalid cockpit button destination");
 		if (job == kCover) {
-			byte saved[20 * 24];
-			Startup::mergeRows(_renderer.screen, saved, &_resources.bloodM[0xbc0], destination,
-				_resources.readU16(descriptor + 6) + 1, 0);
+			const uint rows = _resources.readU16(descriptor + 6) + 1;
+			if (rows > 20) error("CBlood: invalid cockpit button height");
+			Planar::mergeRows(_renderer.screen, nullptr, &_resources.bloodM[0xbc0], destination, rows, 0);
 		} else {
 			for (int row = 0; row < 20; ++row)
 				memcpy(_renderer.screen + destination + row * 160, _renderer.cockpit + destination + row * 160, 16);
@@ -209,10 +206,10 @@ void CockpitPanel::draw(DrawJob job, int button) {
 		uint16 frame = revealFrame;
 		Startup::revealOorxx(_renderer.screen, &_resources.bloodM[0x10a0], frame);
 	} else if (job == kFlightStrip) {
-		for (uint row = 0; row < 5; ++row)
-			for (uint column = 0; column < _stripColumns; ++column)
-				_resources.readResource(0x18174 + _stripFrame * 40 + row * 8,
-					_renderer.screen + _stripOffset + row * 160 + column * 8, 8);
+		byte pattern[40];
+		_resources.readResource(0x18174 + _stripFrame * sizeof(pattern), pattern, sizeof(pattern));
+		if (!Planar::drawStrip(_renderer.screen, _stripOffset, _stripColumns, pattern))
+			error("CBlood: invalid cockpit strip");
 	} else if (job == kDigits) {
 		Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, digits);
 		Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, digits + 6);

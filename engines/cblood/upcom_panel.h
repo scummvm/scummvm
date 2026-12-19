@@ -11,10 +11,22 @@
 #include "common/scummsys.h"
 #include "common/endian.h"
 #include "cblood/atari_font.h"
-#include "cblood/startup.h"
+#include "cblood/planar.h"
 
 namespace CBlood {
 namespace UpcomPanel {
+
+enum {
+	kIconRows = 18,
+	kIconSize = 2 + kIconRows * 2,
+	kDictionaryColumns = 14,
+	kBandStride = (kIconRows + 1) * 160,
+	kDictionaryStart = 0x55b8
+};
+
+inline uint32 iconOffset(uint16 symbol) {
+	return 0x100 + uint32(symbol) * kIconSize;
+}
 
 struct ChamberBand {
 	int32 source = 0;
@@ -57,25 +69,34 @@ inline bool drawChamberBand(byte *screen, uint screenSize, const byte *cache, ui
 	return true;
 }
 
+inline void scrollPlane(byte *line, uint16 carry, bool forward) {
+	if (forward) {
+		for (int column = kDictionaryColumns - 1; column >= 0; --column) {
+			byte *word = line + column * 8;
+			const uint16 previous = READ_BE_UINT16(word);
+			WRITE_BE_UINT16(word, (previous << 1) | carry);
+			carry = previous >> 15;
+		}
+	} else {
+		for (int column = 0; column < kDictionaryColumns; ++column) {
+			byte *word = line + column * 8;
+			const uint16 previous = READ_BE_UINT16(word);
+			WRITE_BE_UINT16(word, (previous >> 1) | (carry << 15));
+			carry = previous & 1;
+		}
+	}
+}
+
 inline bool scrollBand(byte *screen, uint screenSize, const byte *record, uint recordSize,
 		uint16 shift, bool forward, uint band) {
-	if (screenSize < 32000 || recordSize < 38 || shift < 1 || shift > 16 || band > 1) return false;
+	if (screenSize < 32000 || recordSize < kIconSize || shift < 1 || shift > 16 || band > 1) return false;
 	const uint16 header = READ_BE_UINT16(record);
-	const uint base = (forward ? 0x5620 : 0x55b8) + band * 3040;
-	for (uint row = 0; row < 18; ++row) {
-		const uint16 glyph = READ_BE_UINT16(record + 2 + row * 2);
-		for (int plane = 3; plane >= 0; plane -= 3) {
-			uint carry = (header >> 4) & 1;
-			if (!(header & 4) && (plane == 0 || (header & 1)))
-				carry = (glyph >> (16 - shift)) & 1;
-			for (uint group = 0; group < 14; ++group) {
-				const uint offset = base + row * 160 + plane * 2 + (forward ? -int(group * 8) : int(group * 8));
-				const uint16 previous = READ_BE_UINT16(screen + offset);
-				WRITE_BE_UINT16(screen + offset, forward ? uint16((previous << 1) | carry) :
-					uint16((previous >> 1) | (carry << 15)));
-				carry = forward ? previous >> 15 : previous & 1;
-			}
-		}
+	const uint16 fill = (header >> 4) & 1;
+	byte *line = screen + kDictionaryStart + band * kBandStride;
+	for (uint row = 0; row < kIconRows; ++row, line += 160) {
+		const uint16 pixel = (header & 4) ? fill : (READ_BE_UINT16(record + 2 + row * 2) >> (16 - shift)) & 1;
+		scrollPlane(line + 6, (header & 1) ? pixel : fill, forward);
+		scrollPlane(line, pixel, forward);
 	}
 	return true;
 }
@@ -100,7 +121,7 @@ inline bool drawTranslation(byte *screen, uint screenSize, const byte *font, uin
 inline bool translateWord(const byte *icons, uint iconSize, const byte *dialogue, uint dialogueSize,
 		uint16 symbol, byte &lastText, byte *text, bool &changed) {
 	changed = false;
-	const uint64 headerOffset = 0x100 + uint64(symbol) * 38;
+	const uint32 headerOffset = iconOffset(symbol);
 	if (headerOffset + 2 > iconSize) return false;
 	const uint16 header = READ_BE_UINT16(icons + headerOffset);
 	const byte textIndex = header >> 8;
@@ -209,19 +230,19 @@ inline bool drawMouth(byte *screen, uint screenSize, byte *saved, uint savedSize
 	const uint destination = 0x4328;
 	if (!rows || uint64(destination) + uint64(rows - 1) * 160 + 24 > screenSize ||
 		uint64(rows) * 24 > savedSize || uint64(rows) * 16 > sourceSize) return false;
-	Startup::mergeRows(screen, saved, source, destination, rows, 0);
+	Planar::mergeRows(screen, saved, source, destination, rows, 0);
 	return true;
 }
 
 inline bool scrollDictionary(byte *screen, uint screenSize, byte *initialRows, uint initialSize,
 		const byte *records, uint recordSize, uint16 markerBase, uint16 phase, bool forward,
 		int32 &oldDestination, uint16 &oldShift) {
-	const uint offset = forward ? 28 * 38 : 0;
-	if (phase >= 16 || recordSize < offset + 2 * 38 || screenSize < 32000) return false;
+	const uint offset = forward ? kDictionaryColumns * 2 * kIconSize : 0;
+	if (phase >= 16 || recordSize < offset + 2 * kIconSize || screenSize < 32000) return false;
 	if (!updateDictionaryMarker(screen, screenSize, initialRows, initialSize, markerBase, oldDestination, oldShift))
 		return false;
 	return scrollBand(screen, screenSize, records + offset, recordSize - offset, phase + 1, forward, 0) &&
-		scrollBand(screen, screenSize, records + offset + 38, recordSize - offset - 38, phase + 1, forward, 1);
+		scrollBand(screen, screenSize, records + offset + kIconSize, recordSize - offset - kIconSize, phase + 1, forward, 1);
 }
 
 inline bool insertWord(byte *entered, uint size, uint16 &cursor, uint16 panelMode,
@@ -255,28 +276,28 @@ inline bool drawSentenceCursor(byte *screen, uint screenSize, byte *saved, const
 		for (uint row = 0; row < 7; ++row)
 			memcpy(screen + oldDestination + row * 160, saved + row * 24, 24);
 	oldDestination = destination;
-	Startup::mergeRows(screen, saved, cursorRows, destination, 7, 0);
+	Planar::mergeRows(screen, saved, cursorRows, destination, 7, 0);
 	return true;
 }
 
 inline bool drawSymbol(byte *screen, uint screenSize, uint destination,
 		const byte *icons, uint iconSize, byte symbol) {
-	const uint source = 0x102 + uint(symbol) * 38;
-	if (destination < 160 || uint64(destination) + 18 * 160 + 8 > screenSize ||
-		source > iconSize || iconSize - source < 36) return false;
+	const uint source = iconOffset(symbol) + 2;
+	if (destination < 160 || uint64(destination) + kIconRows * 160 + 8 > screenSize ||
+		source + kIconRows * 2 > iconSize) return false;
 	memset(screen + destination - 160, 0, 8);
-	for (uint row = 0; row < 18; ++row) {
+	for (uint row = 0; row < kIconRows; ++row) {
 		byte *line = screen + destination + row * 160;
-		memset(line, 0, 8);
-		WRITE_BE_UINT16(line, READ_BE_UINT16(icons + source + row * 2));
+		memcpy(line, icons + source + row * 2, 2);
+		memset(line + 2, 0, 6);
 	}
-	memset(screen + destination + 18 * 160, 0, 8);
+	memset(screen + destination + kIconRows * 160, 0, 8);
 	return true;
 }
 
 inline bool drawSymbols(byte *screen, uint screenSize, uint destination,
 		const byte *icons, uint iconSize, const byte *symbols) {
-	if (destination < 160 || uint64(destination) + 18 * 160 + 64 > screenSize) return false;
+	if (destination < 160 || uint64(destination) + kIconRows * 160 + 64 > screenSize) return false;
 	for (uint column = 0; column < 8; ++column)
 		if (!drawSymbol(screen, screenSize, destination + column * 8, icons, iconSize, symbols[column])) return false;
 	return true;
@@ -284,17 +305,18 @@ inline bool drawSymbols(byte *screen, uint screenSize, uint destination,
 
 inline bool redrawDictionary(byte *screen, uint screenSize, const byte *icons, uint iconSize,
 		uint16 base, uint16 &phase, byte &clickLatch) {
-	const uint64 first = uint64(0x100) + uint64(base) * 38;
-	if (first + 28 * 38 > iconSize || screenSize < 0x55b8 + 13 * 8 + 37 * 160 + 8) return false;
+	const uint32 first = iconOffset(base);
+	const uint last = kDictionaryStart + (kDictionaryColumns - 1) * 8 + kBandStride + kIconRows * 160;
+	if (first + kDictionaryColumns * 2 * kIconSize > iconSize || screenSize < last + 8) return false;
 	phase = 0;
-	for (uint column = 0; column < 14; ++column) {
-		const uint destination = 0x55b8 + column * 8;
+	for (uint column = 0; column < kDictionaryColumns; ++column) {
+		const uint destination = kDictionaryStart + column * 8;
 		memset(screen + destination - 160, 0, 8);
 		for (uint band = 0; band < 2; ++band) {
-			const byte *record = icons + first + (column * 2 + band) * 38;
+			const byte *record = icons + first + (column * 2 + band) * kIconSize;
 			const uint16 flags = READ_BE_UINT16(record);
-			const uint start = destination + band * 19 * 160;
-			for (uint row = 0; row < 18; ++row) {
+			const uint start = destination + band * kBandStride;
+			for (uint row = 0; row < kIconRows; ++row) {
 				byte *target = screen + start + row * 160;
 				const uint16 glyph = (flags & 4) ? 0 : READ_BE_UINT16(record + 2 + row * 2);
 				WRITE_BE_UINT16(target, glyph);
@@ -302,10 +324,10 @@ inline bool redrawDictionary(byte *screen, uint screenSize, const byte *icons, u
 				WRITE_BE_UINT16(target + 4, 0);
 				WRITE_BE_UINT16(target + 6, flags & 1 ? glyph : 0);
 			}
-			if (!band) memset(screen + start + 18 * 160, 0, 8);
+			if (!band) memset(screen + start + kIconRows * 160, 0, 8);
 		}
 	}
-	memset(screen + 0x55b8 + 13 * 8 + 37 * 160, 0, 8);
+	memset(screen + last, 0, 8);
 	clickLatch = 0;
 	return true;
 }
@@ -341,12 +363,6 @@ inline bool restoreEntry(byte *screen, uint screenSize, const byte *backing, uin
 	restore(screen, backing, destination, source, 19, rows);
 	memcpy(screen + destination + rows * 160, tail, width);
 	return true;
-}
-
-inline void drawStrip(byte *screen, uint destination, uint columns, const byte *pattern) {
-	for (uint row = 0; row < 5; ++row)
-		for (uint column = 0; column < columns; ++column)
-			memcpy(screen + destination + row * 160 + column * 8, pattern + row * 8, 8);
 }
 
 } // namespace UpcomPanel

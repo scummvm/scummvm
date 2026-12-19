@@ -19,6 +19,7 @@
  *
  */
 #include "cblood/screen_controller.h"
+#include "cblood/upcom_gate.h"
 #include "common/debug.h"
 #include "common/system.h"
 
@@ -52,7 +53,7 @@ bool StartupScreen::runStartup() {
 		_renderer.palettes[2][i] = _resources.readU16(0x17fc2 + i * 2);
 	}
 	_renderer.palettes[0][1] = 0;
-	for (int i = 0; i < 1920; ++i) _resources.flags[i] = _resources.readU8(0x1d7be + i);
+	_resources.readResource(0x1d7be, _resources.flags, sizeof(_resources.flags));
 	_renderer.setPalette(_renderer.palettes[0]);
 	_renderer.present();
 	_renderer.palettes[0][1] = READ_BE_UINT16(&images[64034]);
@@ -68,7 +69,7 @@ bool StartupScreen::runStartup() {
 	debug(1, "cblood: creature hold started");
 	for (int tick = 0; tick < 338 && !_host.shouldQuit(); ++tick) _host.waitFrame();
 	if (!loadFile("BLOOD_M", _resources.bloodM) || _resources.bloodM.size() < 0x1922 ||
-	    !loadFile("BLOOD.DIK", _state.dialogue) || _state.dialogue.size() < 0x16c4)
+	    !loadFile("BLOOD.DIK", _state.dialogue) || _state.dialogue.size() < 0x1830)
 		return false;
 	Common::Array<byte> arche;
 	if (!loadFile("ARCHE", arche) || arche.size() < 32000) return false;
@@ -229,10 +230,9 @@ bool StartupScreen::initPlanets() {
 	_state.currentPlanet = READ_BE_UINT16(_state.alienPlanets + _state.alienOffset);
 	_planet.setPlanet(_state.currentPlanet);
 	_state.alienRewrite = _state.alienOffset;
-	uint bit = 100 + (_state.alienOffset / 4) * 5;
-	uint offset = 0x1730 + bit / 8;
-	if (offset + 1 >= _state.dialogue.size()) return false;
-	_state.alienState = ((_state.dialogue[offset] | (_state.dialogue[offset + 1] << 8)) >> (bit & 7)) & 31;
+	const uint16 bit = UpcomGate::alienBit(_state.alienOffset);
+	if (0x1730u + bit / 8 + 1 >= _state.dialogue.size()) return false;
+	_state.alienState = UpcomGate::readAlienFlags(&_state.dialogue[0x1730], bit);
 	_host.waitForDraw();
 	Planet::formatDigits(_panel.digits, byte(_state.currentPlanet));
 	Planet::formatDigits(_panel.digits + 6, byte(_state.currentPlanet >> 8) & 127);

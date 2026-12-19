@@ -37,12 +37,16 @@ bool Resources::loadFile(const char *name, Common::Array<byte> &data, LoadObserv
 }
 
 void Resources::readResource(uint32 address, byte *data, uint size) const {
-	for (uint i = 0; i < size; ++i) data[i] = readU8(address + i);
+	if (readResourceChecked(address, data, size))
+		return;
+
+	for (uint i = 0; i < size; ++i)
+		data[i] = readU8(address + i);
 }
 
 bool Resources::loadMusic() {
 	Common::File file;
-	if (!file.open("BLOOD_H"))
+	if (!file.open("BLOOD_H") || file.size() <= 0)
 		return false;
 	Common::Array<byte> encodedBloodH;
 	encodedBloodH.resize(file.size());
@@ -52,7 +56,7 @@ bool Resources::loadMusic() {
 	if (!decodeBloodH(encodedBloodH))
 		return false;
 
-	if (!file.open("ETHNICOL.JAR"))
+	if (!file.open("ETHNICOL.JAR") || file.size() <= 0)
 		return false;
 	_ethnicol.resize(file.size());
 	if (file.read(&_ethnicol[0], _ethnicol.size()) != _ethnicol.size())
@@ -67,7 +71,7 @@ bool Resources::loadSpeech() {
 	data.resize(file.size());
 	if (file.read(&data[0], data.size()) != data.size()) return false;
 	Common::StackLock lock(_dataMutex);
-	_speech = data;
+	_speech.swap(data);
 	return true;
 }
 
@@ -75,11 +79,13 @@ bool Resources::hasSpeech() const {
 	Common::StackLock lock(_dataMutex);
 	return !_speech.empty();
 }
+
 bool Resources::hasSpeechRange(uint32 address, uint32 size) const {
 	Common::StackLock lock(_dataMutex);
 	return address >= 0x4b400 && address - 0x4b400 <= _speech.size() &&
 		size <= _speech.size() - (address - 0x4b400);
 }
+
 bool Resources::decodeBloodH(const Common::Array<byte> &encoded) {
 	static const byte key1[] = {
 		0x49, 0x4e, 0x53, 0x45, 0x52, 0x54, 0x82, 0x44, 0x49, 0x53, 0x4b, 0x87,
@@ -110,11 +116,13 @@ bool Resources::bytesAt(uint32 address, uint32 size, const byte **ptr) const {
 		*ptr = &_speech[address - 0x4b400];
 		return true;
 	}
-	if (address >= kBloodHBase && address + size <= kBloodHBase + _bloodH.size()) {
+	if (address >= kBloodHBase && address - kBloodHBase <= _bloodH.size() &&
+	    size <= _bloodH.size() - (address - kBloodHBase)) {
 		*ptr = &_bloodH[address - kBloodHBase];
 		return true;
 	}
-	if (address >= kEthnicolBase && address + size <= kEthnicolBase + _ethnicol.size()) {
+	if (address >= kEthnicolBase && address - kEthnicolBase <= _ethnicol.size() &&
+	    size <= _ethnicol.size() - (address - kEthnicolBase)) {
 		*ptr = &_ethnicol[address - kEthnicolBase];
 		return true;
 	}
@@ -122,6 +130,8 @@ bool Resources::bytesAt(uint32 address, uint32 size, const byte **ptr) const {
 }
 
 bool Resources::readResourceChecked(uint32 address, byte *data, uint size) const {
+	if (!size)
+		return true;
 	Common::StackLock lock(_dataMutex);
 	const byte *ptr = nullptr;
 	if (!bytesAt(address, size, &ptr)) return false;
