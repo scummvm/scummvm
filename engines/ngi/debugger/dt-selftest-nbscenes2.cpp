@@ -40,15 +40,18 @@ using namespace Newbarmalei;
 using Newbarmalei::Scene;
 
 struct Checks {
+	const char *_test;
 	uint _checks = 0;
 	uint _failed = 0;
+
+	explicit Checks(const char *test) : _test(test) {}
 
 	void check(bool ok, const char *what, int id) {
 		_checks++;
 
 		if (!ok) {
 			_failed++;
-			debug("DT nb842 missing %s %d", what, id);
+			debug("DT %s missing %s %d", _test, what, id);
 		}
 	}
 };
@@ -71,7 +74,7 @@ void needQueue(Checks &checks, Scene *scene, int id, uint commands) {
 
 // The objects of the scenes that the code of the sea reads without a test
 void testSeaData(Game &game) {
-	Checks checks;
+	Checks checks("nb842");
 	Scene *sea = game.sceneById(842);
 	Scene *map = game.sceneById(702);
 	Scene *parrot = game.sceneById(429);
@@ -89,7 +92,7 @@ void testSeaData(Game &game) {
 		1915, 1917, 1925, 1930, 1931, 915, 1903, 1924, 1904, 1912, 1932, 1919, 1920, 1905, 1906, 1907, 1908,
 		1926, 1935, 1933, 1914, 1916, 1921, 1910, 1936, 1937, 1923, 1927, 1909, 1939, 1938, 1911, 1913, 1918, 1922, 1928, 1929, 1940, 1934
 	};
-	static const int kQueues[] = {874, 15, 929, 901, 921, 905, 922, 910, 911, 2208, 2209};
+	static const int kQueues[] = {874, 15, 929, 901, 921, 905, 922, 910, 911};
 
 	needAnis(checks, sea, kSeaAnis, ARRAYSIZE(kSeaAnis));
 	needPictures(checks, sea, kSeaPictures, ARRAYSIZE(kSeaPictures));
@@ -105,6 +108,8 @@ void testSeaData(Game &game) {
 	needQueue(checks, map, 2747, 2);
 	needQueue(checks, map, 2140, 1);
 	needQueue(checks, map, 2141, 1);
+	needQueue(checks, map, 2208, 1);
+	needQueue(checks, map, 2209, 1);
 	checks.check(map->pictureById(774, 0) != nullptr, "picture", 774);
 	checks.check(parrot->aniById(560, 0) != nullptr, "ani", 560);
 
@@ -186,6 +191,43 @@ void testSeaScroll(Game &game) {
 	s._scrollMax = savedMax;
 }
 
+// The objects of the scene 470 that its init and handler read without a test
+void testShipData(Game &game) {
+	Checks checks("nb470");
+	Scene *ship = game.sceneById(470);
+	Scene *tower = game.sceneById(933);
+	Scene *sea = game.sceneById(842);
+	Scene *map = game.sceneById(702);
+
+	static const int kShipAnis[] = {471, 472, 473, 474, 588};
+
+	needAnis(checks, ship, kShipAnis, ARRAYSIZE(kShipAnis));
+	needQueue(checks, ship, 821, 1);
+	needQueue(checks, ship, 2171, 1);
+	needQueue(checks, tower, 2213, 1);
+	needQueue(checks, map, 1977, 1);
+	checks.check(map->pictureById(774, 0) != nullptr, "picture", 774);
+	checks.check(sea->aniById(843, 0) != nullptr, "ani", 843);
+
+	AniObject *source = tower->aniById(932, 0);
+
+	checks.check(source != nullptr, "ani", 932);
+	checks.check(tower->aniById(2212, 0) != nullptr, "ani", 2212);
+
+	if (source) {
+		static const int kMovements[] = {799, 693, 944, 946, 950};
+		static const int kStatics[] = {945, 17329};
+
+		for (uint i = 0; i < ARRAYSIZE(kMovements); i++)
+			checks.check(source->getMovement(kMovements[i]) != nullptr, "movement", kMovements[i]);
+
+		for (uint i = 0; i < ARRAYSIZE(kStatics); i++)
+			checks.check(source->getStatic(kStatics[i]) != nullptr, "statics", kStatics[i]);
+	}
+
+	debug("DT nb470 data checks %u failed %u", checks._checks, checks._failed);
+}
+
 void selfTestNb842() {
 	Game *game = activeGame();
 
@@ -200,11 +242,26 @@ void selfTestNb842() {
 	debug("DT nb842 done");
 }
 
+void selfTestNb470() {
+	Game *game = activeGame();
+
+	if (!game) {
+		debug("DT nb470 FAILED: no game");
+
+		return;
+	}
+
+	testShipData(*game);
+	debug("DT nb470 done");
+}
+
 } // End of anonymous namespace
 
 bool selfTestNbScenes2(const Common::String &tool) {
 	if (tool == "nb842")
 		selfTestNb842();
+	else if (tool == "nb470")
+		selfTestNb470();
 	else
 		return false;
 
