@@ -699,6 +699,20 @@ void update(AniObject *ani) {
 	if (!movement)
 		return;
 
+	// the second message of the phase (the word at +76)
+	current = movement->getPhase(movement->_curFrame);
+
+	if (current && current->_delay == current->_countdown && current->_secondMessage) {
+		Message *message = new Message(ani->_id, current->_secondMessage, 0, 0, 0, 1, 0, 0, 0);
+
+		message->_param = ani->_copyId;
+		send(message);
+		movement = ani->currMovement();
+	}
+
+	if (!movement)
+		return;
+
 	if (movement->setNext(ani->_callback1, ani->_callback2)) {
 		ani->setPos(movement->pivotX(), movement->pivotY());
 		ani->_counter = ani->_initialCounter;

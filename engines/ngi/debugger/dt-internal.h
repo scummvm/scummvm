@@ -177,6 +177,8 @@ void selfTestNrMini(const Common::String &what);
 void selfTestNewbarmalei(const Common::String &tool);
 /** nbsound and nbmovie: the sounds and the movies of New Barmalei; false for another name */
 bool selfTestNbAudio(const Common::String &tool);
+/** nbfade, nbmenu, nbstatus, nbquiz ...: the shell of New Barmalei; false for another name */
+bool selfTestNbShell(const Common::String &tool);
 
 } // namespace DT
 } // namespace NGI

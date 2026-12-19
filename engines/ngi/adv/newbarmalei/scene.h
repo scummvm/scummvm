@@ -62,6 +62,8 @@ void drawMovement(Game &game, Movement *movement, bool reflect, int angle);
 /** The scene of New Barmaley (Scene, 196 bytes) */
 class Scene : public NGI::Scene {
 public:
+	~Scene() override;
+
 	/** Scene_render (46B800): the scrolling, the pictures and the animations by priority */
 	void render(bool clear = true) override;
 	void draw() override;

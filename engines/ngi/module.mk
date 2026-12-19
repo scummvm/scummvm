@@ -295,6 +295,7 @@ MODULE_OBJS = \
 	adv/newbarmalei/soundheroes.o \
 	adv/newbarmalei/soundlist.o \
 	adv/newbarmalei/stage.o \
+	adv/newbarmalei/start.o \
 	adv/newrobinson/bar.o \
 	adv/newrobinson/barrun.o \
 	adv/newrobinson/character.o \
@@ -663,6 +664,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-lp.o \
 	debugger/dt-selftest-mdream.o \
 	debugger/dt-selftest-nbaudio.o \
+	debugger/dt-selftest-nbshell.o \
 	debugger/dt-selftest-newbarmalei.o \
 	debugger/dt-selftest-newrobinson.o \
 	debugger/dt-selftest-nrmini.o \

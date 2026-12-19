@@ -19,7 +19,9 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/system.h"
+#include "common/tokenizer.h"
 
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
@@ -49,7 +51,11 @@ GameLoader *Module::createGameLoader() {
 	return new Loader();
 }
 
+// Scene_ctorFromArchive (46A6E0): the sounds of the scene
 NGI::Scene *Module::createScene(int sceneId) {
+	if (_state)
+		_state->_sound.loadList(sceneId);
+
 	return new Scene();
 }
 
@@ -65,7 +71,24 @@ bool Module::loadGameData(int scene) {
 	if (!_state->init())
 		return false;
 
-	return _state->start(1);
+	// the switches of the command line: switches=... in the start actions, stage sc N is boot_param
+	Common::StringTokenizer actions(ConfMan.hasKey("start_movie") ? ConfMan.get("start_movie") : Common::String(), ";");
+
+	while (!actions.empty()) {
+		const Common::String action = actions.nextToken();
+
+		if (action.hasPrefix("switches="))
+			_state->parseSwitches(action.substr(9));
+		else if (action.hasPrefix("dttest="))
+			_state->_playIntro = false;
+	}
+
+	if (ConfMan.hasKey("boot_param") && ConfMan.getInt("boot_param"))
+		_state->_startStage = ConfMan.getInt("boot_param");
+
+	const int stage = _state->_startStage;
+
+	return _state->start(stage) && _state->begin();
 }
 
 void Module::freeGameLoader() {

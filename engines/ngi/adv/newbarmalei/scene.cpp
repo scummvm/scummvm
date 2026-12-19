@@ -359,6 +359,14 @@ const Ngb *Scene::findShadow(int width) const {
 	return found;
 }
 
+// Scene_dtor_ (46B410): the sounds of the scene go with it
+Scene::~Scene() {
+	Game *game = activeGame();
+
+	if (game)
+		game->_sound.releaseList(_sceneId);
+}
+
 // Scene_init (46B880)
 void Scene::reset() {
 	_x = 0;

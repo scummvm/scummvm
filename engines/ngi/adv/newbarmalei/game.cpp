@@ -39,8 +39,14 @@ void Game::showCursor(bool shown) {
 	CursorMan.showMouse(shown);
 }
 
+Game::Game() : _sound(this) {
+}
+
+Game::~Game() {
+}
+
 // palette_fade (4799C0): the palette that the fades work on is the one of palette_set
-void Game::fadePalette(int steps, int delta) {
+void Game::fadePalette(int mode, int steps, int delta, bool tick) {
 	byte zero[1024] = {};
 
 	if (!_hasCurrent) {
@@ -59,28 +65,114 @@ void Game::fadePalette(int steps, int delta) {
 
 		setPalette(_current);
 		show(_indexed.getBounds());
+
+		if (!(step % 5)) {
+			_sound.fadeOutStep(mode);
+
+			if (tick)
+				this->tick();
+		}
+
+		if (!determinismActive())
+			g_system->delayMillis(5);
 	}
 
 	if (steps == 256 && delta == -1)
 		_hasCurrent = false;
 }
 
-// palette_fadeIn (479C30): the colours light up from the brightest, one step per component
-void Game::fadeInPalette(const byte *bgr0) {
-	byte shown[1024] = {};
+// palette_fadeIn (479C30): the colours without their darkest component
+void fadeInLower(const byte *bgr0, byte *lower) {
+	for (int e = 0; e < 256; e++) {
+		const byte *target = bgr0 + 4 * e;
+		const byte low = MIN(MIN(target[0], target[1]), target[2]);
 
-	for (int n = 0; n < 256; n++) {
-		for (int i = 0; i < 256; i++) {
-			const byte *target = bgr0 + 4 * i;
-			const int brightest = MAX(MAX(target[0], target[1]), target[2]);
-			const int level = n - (255 - brightest) + 1;
+		for (int c = 0; c < 3; c++)
+			lower[4 * e + c] = target[c] - low;
+	}
+}
 
-			for (int c = 0; c < 3; c++)
-				shown[4 * i + c] = CLIP<int>(level, 0, target[c]);
+// palette_fadeIn (479C30): one step; level counts from 255 down, bright enough colours grow by one
+void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level) {
+	for (int e = 0; e < 256; e++) {
+		const byte *target = bgr0 + 4 * e;
+		const byte *part = lower + 4 * e;
+		byte *now = shown + 4 * e;
+
+		if (MAX(MAX(target[0], target[1]), target[2]) < level)
+			continue;
+
+		bool changed = false;
+		// the labels of the original: 21, 24 and 26
+		int entry = 21;
+
+		if (!part[0] && now[2] - now[1] == part[2] - part[1])
+			entry = 26;
+
+		if (entry == 21) {
+			if (part[1] || now[2] - now[0] != part[2] - part[0])
+				entry = 24;
+			else
+				entry = 26;
 		}
 
+		if (entry == 24) {
+			if (!part[2] && now[1] - now[0] == part[1] - part[0]) {
+				entry = 26;
+			} else if (now[2] < part[2] || now[1] < part[1] || now[0] < part[0]) {
+				if (part[2] <= part[1] || part[2] <= part[0]) {
+					if (part[1] <= part[0])
+						now[0]++;
+					else
+						now[1]++;
+				} else {
+					now[2]++;
+				}
+
+				changed = true;
+			}
+		}
+
+		if (entry == 26) {
+			if (now[2] < part[2]) {
+				changed = true;
+				now[2]++;
+			}
+
+			if (now[1] < part[1]) {
+				changed = true;
+				now[1]++;
+			}
+
+			if (now[0] < part[0]) {
+				now[0]++;
+				changed = true;
+			}
+		}
+
+		if (!changed && now[2] < target[2]) {
+			now[2]++;
+			now[1]++;
+			now[0]++;
+		}
+	}
+}
+
+// palette_fadeIn (479C30): every colour grows by one on a step, the brightest ones first
+void Game::fadeInPalette(const byte *bgr0, int mode) {
+	byte lower[1024] = {};
+	byte shown[1024] = {};
+
+	fadeInLower(bgr0, lower);
+
+	for (int i = 255; i >= 0; i--) {
+		fadeInStepOf(bgr0, lower, shown, i);
 		setPalette(shown);
 		show(_indexed.getBounds());
+		_sound.fadeInStep(mode);
+
+		if (!determinismActive())
+			g_system->delayMillis(3);
 	}
 
 	setCurrentPalette(bgr0);
@@ -88,27 +180,32 @@ void Game::fadeInPalette(const byte *bgr0) {
 
 // Scene_setPalette (46B9C0)
 void Game::setScenePalette(bool fade, bool render) {
-	if (!_scene)
+	setScenePalette(_scene, fade, render);
+}
+
+void Game::setScenePalette(Scene *scene, bool fade, bool render) {
+	if (!scene)
 		return;
 
-	const byte *colors = _scene->colors();
+	const byte *colors = scene->colors();
 
 	if (!colors)
 		return;
 
 	if (fade) {
 		if (_ctx && render)
-			_scene->render();
+			scene->render();
 
-		fadePalette(256, -1);
+		fadePalette(-1, 256, -1, true);
 
 		if (_ctx && render)
 			flush(*_ctx);
 
-		fadeInPalette(colors);
+		_sound.disc().volumeTick(1);
+		fadeInPalette(colors, 1);
 	} else {
 		if (_ctx && render) {
-			_scene->render();
+			scene->render();
 			flush(*_ctx);
 		}
 
@@ -123,9 +220,9 @@ void Game::drawLoadingScreen(bool fade, bool fadeToBlack) {
 	byte zero[1024] = {};
 
 	if (fade)
-		fadePalette(256, -1);
+		fadePalette(0, 256, -1, true);
 	else if (fadeToBlack)
-		fadePalette(256, -1);
+		fadePalette(0, 256, -1, false);
 	else
 		setPalette(zero);
 
@@ -149,8 +246,8 @@ void Game::drawLoadingScreen(bool fade, bool fadeToBlack) {
 		}
 
 		flush(*_play);
+		setScenePalette(waiting, false, false);
 		_hasCurrent = false;
-		setScenePalette(false, false);
 	}
 }
 
@@ -244,6 +341,14 @@ void TimedCommand::start() {
 	_counter = _start;
 }
 
+// sub_47D6A0
+void TimedCommand::startAt(int counter) {
+	if (counter != -1)
+		_counter = counter;
+
+	_running = true;
+}
+
 // TimedCommand_stop (47D720)
 void TimedCommand::stop() {
 	_running = false;
@@ -300,13 +405,22 @@ void Game::globalHandler(Game &game, Message *message) {
 		return;
 
 	case 1018:
-		if (ani)
+		if (ani) {
 			Ani::setStepMove(ani, 0, 0, message->_x, message->_y);
+
+			if (ani->currMovement()) {
+				Phase *phase = ani->currMovement()->getPhase(ani->currMovement()->_curFrame);
+
+				if (phase)
+					phase->_secondMessage = 0;
+			}
+		}
 
 		return;
 
 	case 17608:
-		game.heroGroupSetFlag(message->_parentId & 0xFFFF, message->_z != 0);
+		if (game._groups)
+			game._groups->setFlag(message->_parentId & 0xFFFF, message->_z != 0);
 
 		return;
 
@@ -342,11 +456,31 @@ void Game::globalHandler(Game &game, Message *message) {
 
 		for (uint i = 0; i < game._texts.fixedCount() && i < texts.size(); i++) {
 			if (texts[i]._id == (kind & 0xFFFF)) {
+				game._hintCountdown = 0;
 				game._hintLine += texts[i]._text;
 				break;
 			}
 		}
 	}
+
+	game._sound.onMessage(kind);
+}
+
+// the messages that the scene code posts to the window (WndProc 461B20)
+void Game::postWindowMessage(int message, int value) {
+	_posted.push_back(Common::Pair<int, int>(message, value));
+}
+
+bool Game::aniPosition(uint16 aniId, int &x, int &y) {
+	AniObject *ani = _scene ? _scene->aniById(aniId, 0) : nullptr;
+
+	if (!ani)
+		return false;
+
+	x = ani->pivotX();
+	y = ani->pivotY();
+
+	return true;
 }
 
 void Game::pumpEvents() {
@@ -354,12 +488,55 @@ void Game::pumpEvents() {
 	Common::EventManager *manager = g_system->getEventManager();
 
 	while (manager->pollEvent(event))
+		_events.push_back(event);
+
+	while (!_posted.empty()) {
+		const Common::Pair<int, int> posted = _posted.front();
+
+		_posted.remove_at(0);
+
+		switch (posted.first) {
+		case 0x464:
+			sendWindowInput(1001, _mouse.x, _mouse.y);
+			break;
+
+		case 0x484:
+			sendWindowInput(1007, _mouse.x, _mouse.y);
+			break;
+
+		case 0x4A8:
+			_mouse.x = posted.second;
+			g_system->warpMouse(_mouse.x, _mouse.y + 40);
+
+			if (_mouseEnabled)
+				sendWindowInput(1006, _mouse.x, _mouse.y);
+
+			break;
+
+		case 0x4A9:
+			_mouse.y = posted.second - 40;
+			g_system->warpMouse(_mouse.x, posted.second);
+
+			if (_mouseEnabled)
+				sendWindowInput(1006, _mouse.x, _mouse.y);
+
+			break;
+
+		default:
+			break;
+		}
+	}
+
+	while (!_events.empty()) {
+		event = _events.front();
+		_events.pop_front();
 		handleEvent(event);
+	}
 }
 
 // the message of a key or of the mouse for the handler
-static void sendInput(Game &game, int kind, int x, int y, int z) {
-	game.post(new Message(0, kind, x, y, z, 1, 0, 0, 0));
+void Game::sendWindowInput(int kind, int x, int y, int z) {
+	post(new Message(0, kind, x, y, z, 1, 0, 0, 0));
 }
 
 // WndProc (461B20): the keys, the mouse
@@ -369,7 +546,7 @@ void Game::handleEvent(const Common::Event &event) {
 		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
 
 		if (_mouseEnabled)
-			sendInput(*this, 1006, _mouse.x, _mouse.y, 0);
+			sendWindowInput(1006, _mouse.x, _mouse.y);
 
 		break;
 
@@ -379,19 +556,19 @@ void Game::handleEvent(const Common::Event &event) {
 		if (_idleTimer)
 			_idleTimer->start();
 
-		sendInput(*this, 1001, _mouse.x, _mouse.y, 0);
+		sendWindowInput(1001, _mouse.x, _mouse.y);
 		break;
 
 	case Common::EVENT_LBUTTONUP:
 		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
-		sendInput(*this, 1007, _mouse.x, _mouse.y, 0);
+		sendWindowInput(1007, _mouse.x, _mouse.y);
 		break;
 
 	case Common::EVENT_RBUTTONDOWN:
 		if (_idleTimer)
 			_idleTimer->start();
 
-		sendInput(*this, 3340, 0, 0, 0);
+		sendWindowInput(3340, 0, 0);
 		break;
 
 	case Common::EVENT_KEYDOWN:
@@ -400,7 +577,7 @@ void Game::handleEvent(const Common::Event &event) {
 
 		switch (event.kbd.keycode) {
 		case Common::KEYCODE_RETURN:
-			sendInput(*this, 2000, 0, 0, 1);
+			sendWindowInput(2000, 0, 0, 1);
 			break;
 
 		case Common::KEYCODE_SPACE:
@@ -409,32 +586,47 @@ void Game::handleEvent(const Common::Event &event) {
 
 		case Common::KEYCODE_LEFT:
 			_lastKeyTime = g_system->getMillis();
-			sendInput(*this, 1004, 0, 0, 0);
+			sendWindowInput(1004, 0, 0);
 			break;
 
 		case Common::KEYCODE_UP:
 			_lastKeyTime = g_system->getMillis();
-			sendInput(*this, 1002, 0, 0, 0);
+			sendWindowInput(1002, 0, 0);
 			break;
 
 		case Common::KEYCODE_RIGHT:
 			_lastKeyTime = g_system->getMillis();
-			sendInput(*this, 1005, 0, 0, 0);
+			sendWindowInput(1005, 0, 0);
 			break;
 
 		case Common::KEYCODE_DOWN:
 			_lastKeyTime = g_system->getMillis();
-			sendInput(*this, 1003, 0, 0, 0);
+			sendWindowInput(1003, 0, 0);
 			break;
 
 		case Common::KEYCODE_ESCAPE:
 		case Common::KEYCODE_F12:
-			warning("STUB/untested: the menu of the game (the key %d)", event.kbd.keycode);
+			// the menu is there: it closes, else it opens
+			if (_menu)
+				closeMenu();
+			else
+				openMenu(-1);
+
+			break;
+
+		case Common::KEYCODE_q:
+			if (_menu) {
+				_active = false;
+				g_ngi->quitGame();
+			}
+
 			break;
 
 		case Common::KEYCODE_F1:
-			if (_menuAllowed)
-				warning("STUB/untested: the menu of the game with the music (F1)");
+			if (_menu)
+				closeMenu();
+			else if (_menuAllowed)
+				openMenu(musicTrack());
 
 			break;
 
@@ -452,23 +644,23 @@ void Game::handleEvent(const Common::Event &event) {
 	case Common::EVENT_KEYUP:
 		switch (event.kbd.keycode) {
 		case Common::KEYCODE_RETURN:
-			sendInput(*this, 2004, 0, 0, 1);
+			sendWindowInput(2004, 0, 0, 1);
 			break;
 
 		case Common::KEYCODE_UP:
-			sendInput(*this, 3012, 0, 0, 0);
+			sendWindowInput(3012, 0, 0);
 			break;
 
 		case Common::KEYCODE_DOWN:
-			sendInput(*this, 3013, 0, 0, 0);
+			sendWindowInput(3013, 0, 0);
 			break;
 
 		case Common::KEYCODE_LEFT:
-			sendInput(*this, 3014, 0, 0, 0);
+			sendWindowInput(3014, 0, 0);
 			break;
 
 		case Common::KEYCODE_RIGHT:
-			sendInput(*this, 3015, 0, 0, 0);
+			sendWindowInput(3015, 0, 0);
 			break;
 
 		default:
@@ -488,7 +680,7 @@ void Game::onIdle(uint32 now) {
 
 	const uint32 limit = _scene->_sceneId != 702 ? 41 : 83;
 
-	if (!determinismActive() && now - _lastTick < limit)
+	if (!determinismActive() && _frameLimiter && now - _lastTick < limit)
 		return;
 
 	_lastTick = now;
@@ -497,7 +689,7 @@ void Game::onIdle(uint32 now) {
 
 // Game_tick (461460)
 void Game::tick() {
-	if (_redrawCount) {
+	if (_redrawCount && _active) {
 		setScenePalette(false, true);
 		_redrawCount--;
 	}
@@ -508,24 +700,56 @@ void Game::tick() {
 	}
 
 	_frameCount++;
-	_ctx = _play.get();
 
 	if (_scene)
 		_scene->render();
 
 	drawStatusBar();
+	drawHintText();
+	updateFps();
 	flush(*_play);
 
-	if (_scene && (!(_frameCount % 2) || _scene->_sceneId == 9 || _scene->_sceneId == 135 || _step == 19 || _scene->_sceneId == 702)) {
+	const int sceneId = _scene ? _scene->_sceneId : 0;
+
+	if (_scene && (!(_frameCount % 2) || sceneId == 9 || sceneId == 135 || _step == 19 || sceneId == 702)) {
+		tickTimed(_idleTimer);
 		post(new Message(0, 1008, 0, 0, 0, 1, 0, 0, 0));
 
 		if (_scene)
 			_scene->update(1);
 
+		if (_hero && (_hero->_flags & 1) && _hero->currMovement()) {
+			const int id = _hero->currMovement()->_id;
+
+			if (id != 295 && id != 523 && _idleTimer)
+				_idleTimer->start();
+		}
+
 		if (_advancePending)
 			advance(-1);
 	} else {
 		post(new Message(0, 2001, 0, 0, 0, 1, 0, 0, 0));
+	}
+}
+
+// TimedCommand_tick (47D6D0)
+void Game::tickTimed(TimedCommand *command) {
+	if (!command || !command->_running)
+		return;
+
+	command->_counter++;
+
+	if (command->_counter < command->_limit)
+		return;
+
+	command->_running = false;
+	post(command->_message, false);
+
+	if (!command->_once) {
+		if (command->_start != -1)
+			command->_counter = command->_start;
+
+		command->_running = true;
 	}
 }
 

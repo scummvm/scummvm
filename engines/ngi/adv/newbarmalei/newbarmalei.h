@@ -35,6 +35,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
+#include "ngi/adv/newbarmalei/sound.h"
 
 namespace NGI {
 
@@ -131,6 +132,8 @@ struct TimedCommand {
 	/** TimedCommand_start (47D6C0), TimedCommand_stop (47D720) */
 	void start();
 	void stop();
+	/** sub_47D6A0: the command runs; a counter other than -1 is set */
+	void startAt(int counter);
 };
 
 /** RandomPicker (44AF20): the numbers 0 to count - 1 in random order, each once, then again */
@@ -170,8 +173,12 @@ struct Progress {
 	Common::Array<int> _levelQueue;
 };
 
+/** palette_fadeIn (479C30): the colours without the darkest component; one step (level 255 to 0) */
+void fadeInLower(const byte *bgr0, byte *lower);
+void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level);
+
 /** The state of the game that the files of the folder keep */
-class Game {
+class Game : public SoundHost {
 public:
 	enum {
 		kStages = 24,
@@ -179,8 +186,13 @@ public:
 		kTable = 24
 	};
 
+	Game();
+	~Game() override;
+
 	/** App_createWindowAndInit (462E70), Game_start (45B3A0): display, texts, heroes, game.lvl */
 	bool init();
+	/** App_createWindowAndInit after Game_start: the disc, idle timer, start movies, the palette */
+	bool begin();
 
 	/** The part of the display goes to the screen in the colours that are set now */
 	void show(const Common::Rect &area);
@@ -237,15 +249,19 @@ public:
 	bool _loadScreen = true;
 	bool _advancePending = false;
 	bool _paused = false;
-	/** dword_4E1D84: the animation speed of the frame, 12 or 24 */
-	int _pace = 24;
+	/** dword_4E1D84 is SoundSystem::_ticksPerSecond: the animation speed of the frame, 12 or 24 */
 	/** The loading screen was shown by the change of the stage that runs (dword_4E8808) */
 	bool _loadingScreenShown = false;
 	/** dword_4E93A8: the menu may be called; dword_4E92E8: its state (1 to 4), 0 without */
 	bool _menuAllowed = true;
+	bool _menu = false;
 	int _menuState = 0;
-	/** g_hintText of the hint line (dword_4E9FCC) */
+	/** g_hintText: the text that waits for the hint line, g_hintLines: the two lines that show */
 	Common::String _hintLine;
+	Common::String _hintLines[2];
+	/** dword_4E9FCC: the ticks before the next text, g_hintShown: a rest of the text waits */
+	int _hintCountdown = 0;
+	bool _hintShown = false;
 	/** g_frameCount, g_redrawCount */
 	uint32 _frameCount = 0;
 	int _redrawCount = 0;
@@ -269,8 +285,14 @@ public:
 	/** Stage_advance (45E130): a step of the story, start 1 begins a run, -1 goes to the next */
 	void advance(int start);
 	void enterStep();
-	/** The part of Stage_unloadScene (45C130) that frees the scenes that the step does not need */
+	/** Stage_unloadScene (45C130) and its part that frees the scenes that the step does not need */
+	void unloadScene();
 	void unloadUnused();
+	/** Stage sound lists (Stage_loadSceneThread 45A1A0) and music (Stage_change 45AC20) */
+	void buildSoundStack();
+	void startStageMusic(bool silent);
+	/** word_4E89C0: the id of the picture of the stage that stays at the top of the view */
+	int _stagePictureId = 0;
 	/** Game_saveProgress (4609D0) */
 	void saveProgress();
 	/** Game_drawStatusBar (460BE0) */
@@ -281,10 +303,12 @@ public:
 	void drawLoadingScreen(bool fade, bool fadeToBlack);
 	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
 	void setScenePalette(bool fade, bool render);
-	/** palette_fade (4799C0): steps of delta on the colours that are not 0; the fades start at 0 */
-	void fadePalette(int steps, int delta);
+	void setScenePalette(Scene *scene, bool fade, bool render);
+	/** palette_fade (4799C0): steps of delta on the colours that are not 0; the fades start at 0,
+	    mode is the one of the volume, tick runs the game every fifth step */
+	void fadePalette(int mode, int steps, int delta, bool tick);
 	/** palette_fadeIn (479C30): the palette grows to the one of the scene */
-	void fadeInPalette(const byte *bgr0);
+	void fadeInPalette(const byte *bgr0, int mode);
 	/** App_onIdle (464690): a tick when it is due */
 	void onIdle(uint32 now);
 	/** Game_tick (461460) */
@@ -302,21 +326,70 @@ public:
 	bool handleCommand(Command *cmd, MessageQueue *queue);
 	/** The part of ExCommand_handle that plays an animation as many times as a sound lasts */
 	void startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani);
-	/** Sound length in ms, -1 for none (SoundList_getSoundById 47C020, Sound_getDurationMs 47BBE0) */
+	/** Sound length in ticks, -1 for none (sound_findById 47C800, Sound_getDurationMs 47BBE0) */
 	int soundDurationMs(int soundId);
-	/** heroGroup_fadeOut (47DE40) and heroGroup_setFlag (47E170) */
-	void heroGroupFadeOut(int groupId);
-	void heroGroupSetFlag(int groupId, bool flag);
 	/** The handler of the game itself (globalMessageHandler 47D240) */
 	static void globalHandler(Game &game, Message *message);
 	/** The events of the window (WndProc 461B20) become the messages of the handler */
 	void pumpEvents();
 	void handleEvent(const Common::Event &event);
+	/** Messages the scenes post to the window: 0x464, 0x484 (click), 0x4A8, 0x4A9 (mouse moves) */
+	void postWindowMessage(int message, int value);
+	/** SoundHost: Scene_getAniById (4771F0) */
+	bool aniPosition(uint16 aniId, int &x, int &y) override;
+	/** PeekMessage of the movie key messages: the virtual key of the first one, and its removal */
+	bool peekKey(int &key);
+	void removeKey();
+	/** InterfaceMenu_run (4064B0): the menu of the key ESC in a movie, not 0 ends it */
+	int runMenu();
+	/** Movie_play (4074C0): the result of the menu, 3 ends the game */
+	int playMovie(const Common::String &name, bool fadeIn, bool menuOnEscape, bool skipOnSpace);
+	/** Game_drawHintText (460D60) */
+	void drawHintText();
+	/** Game_updateFps (460A20) */
+	void updateFps();
+	/** Stage_updateCursorVisibility: the mouse pointer for the step */
+	void updateCursorVisibility();
+	/** The keys that were pressed while the scenes were read are dropped */
+	void dropKeys();
+	/** The menu: ESC and F12 open it with -1, F1 with the track; the menu object is dword_4E92E8 */
+	void openMenu(int track);
+	void closeMenu();
+	void dropMenu();
+	/** TimedCommand_tick (47D6D0) */
+	void tickTimed(TimedCommand *command);
+	/** A message of the mouse or of a key for the handler */
+	void sendWindowInput(int kind, int x, int y, int z = 0);
+	/** g_music2: the second music of a stage */
+	Sound *_music2 = nullptr;
+	/** The sounds of the game, the groups of the heroes and the music of the stage (dword_4E96EC) */
+	SoundSystem _sound;
+	Common::ScopedPtr<HeroGroups> _groups;
+	/** heroAni (4E74D4) */
+	AniObject *_hero = nullptr;
+	/** dword_4E91F8: the window is active */
+	bool _active = true;
+	/** g_playIntro: the movies and the sounds of the start */
+	bool _playIntro = true;
+	/** The sounds are wanted (dword_4E1B40 before DirectSoundCreate) */
+	bool _soundWanted = true;
+	/** g_frameLimiter: the frames are 1/24 s apart; the stage of the switch sc N (1 without it) */
+	bool _frameLimiter = true;
+	int _startStage = 1;
+	/** App_InitInstance (463AE0): the switches of the command line, separated by blanks */
+	void parseSwitches(const Common::String &switches);
 	/** g_mouseX, g_mouseY: the point in the play area; dword_4E931C: mouse moves are sent */
 	Common::Point _mouse;
 	bool _mouseEnabled = true;
 	/** dword_4E92B8: time of the last arrow key; dword_4E92BC: the hint timer, restarted by keys */
 	uint32 _lastKeyTime = 0;
+	/** The waiting events of the window: the movies look at the keys before the main loop does */
+	Common::List<Common::Event> _events;
+	Common::Array<Common::Pair<int, int> > _posted;
+	/** The clock of Game_updateFps: qword_4E9200, dword_4E9FC... in milliseconds */
+	uint32 _fpsStart = 0;
+	int _fpsFrames = 0;
+	int _fps = 0;
 	TimedCommand *_idleTimer = nullptr;
 	/** A stage and its code: the stage handlers are entered through this */
 	void registerStage(int stage, StageCode enter, StageCode unload);

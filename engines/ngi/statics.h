@@ -56,6 +56,8 @@ class StaticPhase : protected Texture {
 	int16 _countdown;
 	int16 _messageNum;
 	int16 _field_6A;
+	/** 2000 builds: a second message of the phase (+76), set by the scene code */
+	int16 _secondMessage = 0;
 	Common::ScopedPtr<Command> _command;
 
   public:

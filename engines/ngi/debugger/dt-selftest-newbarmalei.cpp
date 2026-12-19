@@ -717,7 +717,7 @@ void selfTestNbStages() {
 		const int scene = game->_scene ? game->_scene->_sceneId : 0;
 
 		debug("DT nbstages start %d step %d stage %d scene %d music %d prev %d pace %d", start, game->_step, game->_stage, scene, game->musicTrack(),
-			game->_prevStep, game->_pace);
+			game->_prevStep, game->_sound._ticksPerSecond);
 
 		if (!game->_scene)
 			failed++;
@@ -1155,7 +1155,7 @@ void selfTestNewbarmalei(const Common::String &tool) {
 		selfTestNbScenes(tool.size() > 9 ? Common::String(tool.c_str() + 9) : Common::String());
 	} else if (tool == "nbload")
 		selfTestNbLoad();
-	else if (!selfTestNbAudio(tool))
+	else if (!selfTestNbAudio(tool) && !selfTestNbShell(tool))
 		debug("DT nb: unknown test %s", tool.c_str());
 }
 

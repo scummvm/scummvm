@@ -203,8 +203,103 @@ void Game::saveProgress() {
 	file->write(text.c_str(), text.size());
 }
 
+// the sounds of the stage scenes, the own list first (Stage_loadSceneThread 45A1A0)
+void Game::buildSoundStack() {
+	const int sceneId = _scene->_sceneId;
+	SoundList *own = _sound.list(sceneId);
+
+	_sound._lists.clear();
+
+	if (own)
+		_sound._lists.push_back(own);
+
+	// the scene is loaded when it is asked for, a list that is not there stays out
+	struct Pusher {
+		Game &_game;
+
+		void add(int id, bool always) {
+			_game.sceneById(id);
+
+			SoundList *list = _game._sound.list(id);
+
+			if (list || always)
+				_game._sound._lists.push_back(list);
+		}
+	} push = {*this};
+
+	bool common = false;
+
+	switch (sceneId) {
+	case 135:
+	case 106:
+	case 183:
+	case 159:
+	case 441:
+	case 208:
+	case 1673:
+		common = true;
+		break;
+
+	case 842:
+		push.add(702, true);
+		break;
+
+	case 702:
+		push.add(429, false);
+
+		if (_step == 10 || _step == 12)
+			push.add(1828, false);
+
+		if (_step == 10 && (sceneById(822), _sound.list(822))) {
+			push.add(822, false);
+			_sound._heroLists[1] = _sound.list(822);
+		} else if (_step == 12 && (sceneById(1637), _sound.list(1637))) {
+			push.add(1637, false);
+			_sound._heroLists[1] = _sound.list(1637);
+		}
+
+		break;
+
+	case 568:
+		if (_step == 8) {
+			push.add(159, false);
+			push.add(702, false);
+		}
+
+		if ((_step == 8 || _step == 20) && (sceneById(822), _sound.list(822))) {
+			push.add(822, false);
+			_sound._heroLists[1] = _sound.list(822);
+		}
+
+		common = true;
+		break;
+
+	case 470:
+		push.add(933, true);
+		push.add(842, true);
+		push.add(702, true);
+		break;
+
+	case 933:
+		push.add(842, true);
+		push.add(702, true);
+		break;
+
+	default:
+		break;
+	}
+
+	if (common)
+		push.add(429, false);
+
+	push.add(1658, true);
+}
+
 // Stage_loadSceneThread (45A1A0): the scenes of the stage, the fade tables, the code of the stage
 void Game::loadStageScenes() {
+	if (_scene)
+		unloadScene();
+
 	switch (_stage) {
 	case 0:
 	case 4:
@@ -272,6 +367,9 @@ void Game::loadStageScenes() {
 
 	_scene->reset();
 
+	if (_sound.enabled())
+		buildSoundStack();
+
 	// Scene_selectLibHandle (46B9B0), the font of the texts
 	_font.clear();
 
@@ -284,12 +382,23 @@ void Game::loadStageScenes() {
 		}
 	}
 
+	// the stage code counts its sounds from the start of the stack: they take the first places
+	// and the count that the scenes made is back after it
+	Common::Array<SoundList *> stack = _sound._lists;
+
+	_sound._lists.clear();
+
 	if (_stages[_stage]._init)
 		_stages[_stage]._init(*this);
 	else if (_stage)
 		warning("STUB/untested: stage %d has no code (scene %d)", _stage, _sceneOfStage);
 
-	// the pictures of the scene 1658 wait above the view, the stage picture (word_4E89C0) is at 5
+	for (uint i = 0; i < _sound._lists.size() && i < stack.size(); i++)
+		stack[i] = _sound._lists[i];
+
+	_sound._lists = stack;
+
+	// the pictures of the scene 1658 wait above the view, the picture of the stage is at 5
 	Scene *waiting = sceneById(1658);
 
 	if (waiting) {
@@ -297,27 +406,106 @@ void Game::loadStageScenes() {
 			waiting->_pictureObjects[i]->_y = -100;
 	}
 
-	_pace = 12;
+	PictureObject *picture = _stagePictureId ? _scene->pictureById(_stagePictureId, 0) : nullptr;
+
+	if (picture)
+		picture->_y = 5;
+
+	if (_sound.directSound()) {
+		Sound *music = _sound._music;
+
+		if (music) {
+			if (!music->buffer() || !(music->buffer()->status() & SoundBuffer::kStatusPlaying))
+				music->load();
+		}
+
+		if (_music2)
+			_music2->load();
+	}
+
+	_sound._ticksPerSecond = 12;
 
 	if (!_step || _step == 3 || _step == 19)
-		_pace = 24;
+		_sound._ticksPerSecond = 24;
+}
+
+// The music of a stage starts when its scenes are in (Stage_change 45AC20): quiet or at volume
+void Game::startStageMusic(bool silent) {
+	Sound *music = _sound._music;
+	int volume = _sound._musicVolume;
+	bool play = true;
+
+	if (!silent) {
+		if (music) {
+			const uint32 status = music->buffer() ? music->buffer()->status() : 0;
+
+			if (status & SoundBuffer::kStatusPlaying)
+				play = false;
+		}
+	}
+
+	if (silent) {
+		if (music) {
+			music->load();
+
+			if (music->buffer())
+				music->buffer()->setVolume(SoundBuffer::kVolumeMin);
+		}
+
+		if (_music2) {
+			_music2->load();
+
+			if (_music2->buffer())
+				_music2->buffer()->setVolume(volume);
+
+			if (volume > _sound._minVolume)
+				_music2->play(1);
+		}
+
+		if (music && volume > _sound._minVolume)
+			music->play(1);
+
+		return;
+	}
+
+	if (music && play) {
+		music->load();
+
+		if (music->buffer())
+			music->buffer()->setVolume(volume);
+
+		if (volume > _sound._minVolume)
+			music->play(1);
+	}
+
+	if (_music2) {
+		_music2->load();
+
+		if (_music2->buffer())
+			_music2->buffer()->setVolume(volume);
+
+		if (volume > _sound._minVolume)
+			_music2->play(1);
+	}
 }
 
 // Stage_change (45AC20)
 void Game::changeStage(int stage) {
+	_sound._minVolume = -3000;
 	_sceneOfStage = sceneOfStage(stage);
-	_loadingScreenShown = false;
+
+	bool loadingScreen = false;
 
 	if (_scene && _loadScreen) {
 		showCursor(false);
 		drawLoadingScreen(stage && !_firstStage, _scene->_sceneId != 183);
-		_loadingScreenShown = true;
+		loadingScreen = true;
 	}
 
+	_loadingScreenShown = loadingScreen;
 	_stage = stage;
 	loadStageScenes();
-
-	// the keys that were pressed while the scenes were read are forgotten
+	dropKeys();
 
 	_prevStep = _step;
 
@@ -326,16 +514,25 @@ void Game::changeStage(int stage) {
 
 	saveProgress();
 
-	if (_loadingScreenShown) {
+	if (loadingScreen) {
+		startStageMusic(true);
+
 		if (_step == 12 && !_progressState._lateGame && _play) {
-			warning("STUB/untested: the movie isl2 of the step 12");
-			setScenePalette(true, true);
+			byte zero[1024] = {};
+
+			setPalette(zero);
+
+			if (playMovie("isl2", true, true, true))
+				return;
 		} else {
 			setScenePalette(true, true);
 		}
 
 		drawStatusBar();
 	} else if (stage) {
+		if (_sound.directSound())
+			startStageMusic(false);
+
 		setScenePalette(false, true);
 
 		if (stage == 13 || stage == 21)
@@ -344,30 +541,8 @@ void Game::changeStage(int stage) {
 		drawStatusBar();
 	}
 
-	switch (_step) {
-	case 0:
-	case 1:
-	case 2:
-	case 5:
-	case 6:
-	case 7:
-	case 8:
-	case 10:
-	case 11:
-	case 12:
-	case 16:
-	case 18:
-	case 19:
-	case 21:
-		showCursor(false);
-		break;
-
-	default:
-		showCursor(true);
-		break;
-	}
-
-	_hintLine.clear();
+	updateCursorVisibility();
+	_hintCountdown = 0;
 	_firstStage = false;
 	_menuAllowed = true;
 
@@ -531,18 +706,43 @@ void Game::enterStep() {
 		_status = nullptr;
 }
 
-// the part of Stage_unloadScene (45C130) that keeps what the step and the next one need
+// Stage_unloadScene (45C130): the scenes the step and the next do not use go, the rest stay loaded
+void Game::unloadScene() {
+	dropMenu();
+
+	if (!_scene)
+		return;
+
+	loadFadeTables(Common::String(), true);
+
+	// the font of the texts
+	_font.clear();
+	_scene->reset();
+
+	_sound._lists.clear();
+	_sound._heroLists[1] = nullptr;
+	unloadUnused();
+}
+
+// SceneTagList_unloadUnused (46C810) with the lists of Stage_unloadScene
 void Game::unloadUnused() {
 	Common::Array<int> keep;
+	Common::Array<int> steps;
+	bool current = true;
 
 	for (int j = 0; j < 2; j++) {
 		if (_step + j >= kSteps)
 			continue;
 
-		for (int i = 0; i < 9 && kStepScenes[_step + j][i]; i++)
-			keep.push_back(kStepScenes[_step + j][i]);
+		for (int i = 0; i < 9 && kStepScenes[_step + j][i]; i++) {
+			steps.push_back(kStepScenes[_step + j][i]);
+
+			if (kStepScenes[_step + j][i] == _scene->_sceneId)
+				current = false;
+		}
 	}
 
+	keep = steps;
 	keep.push_back(2322);
 	keep.push_back(2316);
 	keep.push_back(1658);
@@ -553,28 +753,36 @@ void Game::unloadUnused() {
 	if (!loader || !loader->_gameProject)
 		return;
 
-	bool currentKept = false;
-
 	for (SceneTagList::iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		if (!it->_scene)
+			continue;
+
 		bool kept = false;
 
 		for (uint i = 0; i < keep.size(); i++)
 			kept = kept || keep[i] == it->_sceneId;
 
-		if (_scene && it->_scene == _scene)
-			currentKept = kept;
-
-		if (!kept && it->_scene) {
+		if (!kept) {
 			if (it->_scene == _status)
 				_status = nullptr;
 
 			delete it->_scene;
 			it->_scene = nullptr;
 			it->_initialized = false;
+		} else {
+			bool playing = false;
+
+			for (uint i = 0; i < steps.size(); i++)
+				playing = playing || steps[i] == it->_sceneId;
+
+			SoundList *list = _sound.list(it->_sceneId);
+
+			if (list && !playing)
+				list->releaseAll();
 		}
 	}
 
-	if (!currentKept)
+	if (current)
 		_scene = nullptr;
 }
 

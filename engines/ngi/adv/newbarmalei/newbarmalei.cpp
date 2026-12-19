@@ -241,6 +241,9 @@ bool Game::init() {
 	_texts.load();
 	_heroes.load();
 	loadLevels();
+	_groups.reset(new HeroGroups(_heroes, _sound));
+	_sound._musicVolume = -500;
+	_sound.init(_soundWanted);
 
 	return true;
 }

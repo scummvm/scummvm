@@ -33,23 +33,6 @@ namespace Newbarmalei {
 // the moves of the queue of the sound animation
 static const int kSoundQueueId = 0xF115;
 
-// the length of a sound in ms, -1 without such a sound
-int Game::soundDurationMs(int soundId) {
-	warning("STUB/untested: the length of the sound %d (the sound lists are not there)", soundId);
-
-	return -1;
-}
-
-// heroGroup_fadeOut (47DE40)
-void Game::heroGroupFadeOut(int groupId) {
-	warning("STUB/untested: the sounds of the group %d fade out", groupId);
-}
-
-// heroGroup_setFlag (47E170)
-void Game::heroGroupSetFlag(int groupId, bool flag) {
-	warning("STUB/untested: the flag of the group %d is %d", groupId, flag);
-}
-
 // ExCommand_handle (47C840)
 bool Game::handleCommand(Command *cmd, MessageQueue *queue) {
 	const int id = cmd->_parentId & 0xFFFF;
@@ -218,7 +201,8 @@ void Game::startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani
 	if (count < 1)
 		count = 1;
 
-	heroGroupFadeOut(id);
+	if (_groups)
+		_groups->fadeOut(id);
 	post(new Message(0, cmd->_z, 0, 0, 0, 1, 0, 0, 0));
 
 	MessageQueue *sounds = new MessageQueue(kSoundQueueId);
@@ -238,7 +222,8 @@ void Game::startSoundAnimation(Command *cmd, MessageQueue *queue, AniObject *ani
 	sounds->_flag1 = cmd->_wait == 0;
 	g_ngi->_globalMessageQueueList->addMessageQueue(sounds);
 	sounds->next();
-	heroGroupSetFlag(id, true);
+	if (_groups)
+		_groups->setFlag(id, true);
 }
 
 }
