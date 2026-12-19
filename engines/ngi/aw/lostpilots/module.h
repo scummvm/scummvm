@@ -37,6 +37,8 @@ public:
 	void messageQueueCallback1(MessageQueue *queue, int par) override;
 	Scene *createScene(int sceneId) override;
 	bool usesVrtPutDib() override { return true; }
+	// AniObject_render (41C8E0), Movement_draw (41AE60): drawn at their size
+	bool scalesAnimations() override { return false; }
 	bool canSaveGameState() override;
 	bool canLoadGameState() override { return false; }
 	Common::Error loadGameState(int slot) override;
