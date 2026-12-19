@@ -67,6 +67,11 @@ struct StageVars {
 	int _parrotY = -1;
 	/** dword_4F0DF8: the hero and the parrot have crossed the right edge of the jungle */
 	bool _jungleLeft = false;
+	/** dword_4F0D80, dword_4F0D84: where the key of the stage 1 fell, -1 before it fell */
+	int _keyX = -1;
+	int _keyY = -1;
+	/** dword_4F0DFC: the cutscene of the scene 2917 played inside the stage 1 */
+	bool _cutsceneSeen = false;
 	/** dword_4F0DE4, dword_4F0DE8: the state of the axe and of the knife of the scene 2917 */
 	int _axeState = 0;
 	int _knifeState = 0;
