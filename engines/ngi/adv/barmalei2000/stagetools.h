@@ -78,8 +78,9 @@ MessageQueue *libraryQueue(Game &game, int queueId, bool deep = false);
 void setCommandPos(MessageQueue *queue, int index, int x, int y);
 /** The z of the command (the number that the command carries) */
 void setCommandZ(MessageQueue *queue, int index, int z);
-/** The x of the command, and a step of its y */
+/** The x of the command, the y of the command, and a step of its y */
 void setCommandX(MessageQueue *queue, int index, int x);
+void setCommandY(MessageQueue *queue, int index, int y);
 void addCommandY(MessageQueue *queue, int index, int dy);
 /** MessageQueue_setObjectCopyForId (46E0B0): every command is for the object */
 void setQueueObject(MessageQueue *queue, int id, int copy);

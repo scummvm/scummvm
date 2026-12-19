@@ -34,6 +34,7 @@
 #include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/barmalei2000/game.h"
+#include "ngi/adv/barmalei2000/stagetools.h"
 
 namespace NGI {
 namespace DT {
@@ -56,12 +57,18 @@ struct Check {
 			debug("DT %s FAILED %s %d %d", _name, what, a, b);
 		}
 	}
+
+	void report() const {
+		debug("DT %s checks %u failed %u", _name, _cases, _failed);
+	}
 };
 
 /** A message that the code under test posted to the handler of the stage */
 struct Posted {
 	int _cmd;
 	int _parent;
+	int _x;
+	int _y;
 	int _z;
 };
 
@@ -73,13 +80,17 @@ extern Posted g_posted[kPostedMax];
 extern uint g_postedCount;
 
 /** A message goes to the handler of the stage, the messages that it posts are recorded */
-void sendRecorded(Barmalei2000::Game &game, int parent, int kind, int x, int y, int z, int param = 0);
+void sendRecorded(Barmalei2000::Game &game, int parent, int kind, int x = 0, int y = 0, int z = 0, int param = 0);
 /** A message goes to the handler of the stage and stays the caller's */
-void send(Barmalei2000::Game &game, int parent, int kind, int x, int y, int z, int param = 0);
+void send(Barmalei2000::Game &game, int parent, int kind, int x = 0, int y = 0, int z = 0, int param = 0);
 /** The hero stands at the point and looks the way of the statics (77 right, 16461 left) */
 void placeHero(AniObject *hero, int x, int y, int staticsId);
 /** The queue of the global list that the hero runs, none without one */
 MessageQueue *heroQueue(Barmalei2000::Game &game);
+/** The queue of the global list that the object runs: the one with the number that it keeps */
+MessageQueue *queueOfAni(AniObject *ani);
+/** The timer of the game that sends the message 2102 of the object every limit ticks */
+Barmalei::TimedCommand *findTimer(Barmalei2000::Game &game, int parent, int limit);
 /** The newest queue of the global list with the id of the data */
 MessageQueue *newestWithId(int id);
 /** The number of the queues of the global list with the id */

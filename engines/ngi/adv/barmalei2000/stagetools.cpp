@@ -169,6 +169,14 @@ void setCommandX(MessageQueue *queue, int index, int x) {
 		command->_x = x;
 }
 
+void setCommandY(MessageQueue *queue, int index, int y) {
+	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
+
+	// crash guard: the original takes the command without a test
+	if (command)
+		command->_y = y;
+}
+
 void addCommandY(MessageQueue *queue, int index, int dy) {
 	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
 

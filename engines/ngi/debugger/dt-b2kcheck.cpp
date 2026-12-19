@@ -35,7 +35,7 @@ namespace {
 // the timers post their own message 2102 on the ticks
 void recorder(Game &game, Message *message) {
 	if (message->_cmd != 2102 && g_postedCount < kPostedMax) {
-		Posted posted = { message->_cmd, message->_parentId & 0xFFFF, message->_z };
+		Posted posted = { message->_cmd, message->_parentId & 0xFFFF, message->_x, message->_y, message->_z };
 
 		g_posted[g_postedCount++] = posted;
 	}
@@ -76,11 +76,26 @@ void placeHero(AniObject *hero, int x, int y, int staticsId) {
 }
 
 MessageQueue *heroQueue(Game &game) {
-	const int id = game._hero->_messageQueueId;
+	return queueOfAni(game._hero);
+}
+
+MessageQueue *queueOfAni(AniObject *ani) {
+	const int id = ani->_messageQueueId;
 
 	for (uint i = 0; id && i < g_ngi->_globalMessageQueueList->size(); i++) {
 		if ((*g_ngi->_globalMessageQueueList)[i]->_listId == id)
 			return (*g_ngi->_globalMessageQueueList)[i];
+	}
+
+	return nullptr;
+}
+
+Barmalei::TimedCommand *findTimer(Game &game, int parent, int limit) {
+	for (uint i = 0; i < game._timedCommands.size(); i++) {
+		Barmalei::TimedCommand *timer = game._timedCommands[i];
+
+		if (timer->_message && timer->_message->_cmd == 2102 && timer->_trigger == 1008 && (timer->_message->_parentId & 0xFFFF) == parent && timer->_limit == limit)
+			return timer;
 	}
 
 	return nullptr;
