@@ -690,6 +690,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-newrobinson.o \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
+	debugger/dt-selftest-barmalei2000.o \
 	debugger/dt-selftest-load.o \
 	debugger/dt-selftest-lp.o \
 	debugger/dt-selftest-mdream.o \
