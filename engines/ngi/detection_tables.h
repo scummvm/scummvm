@@ -117,20 +117,20 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Бармалей возвращается ("Barmalei-2000"), Polish demo
 	// 2000/10. Nikita
-	NGI_WIN1("barmalei2000", "Demo", "b2000.gam", "c18d646b86035a5f5be1e123b81e7fb4", 160, Common::PL_POL, ADGF_UNSUPPORTED | ADGF_DEMO,
-			  0, 200010, kLineClassic),
+	NGI_WIN1("barmalei2000", "Demo", "b2000.gam", "c18d646b86035a5f5be1e123b81e7fb4", 160, Common::PL_POL, ADGF_UNSTABLE | ADGF_DEMO,
+			  GID_BARMALEI2000, 200010, kLineClassic),
 
 	// Бармалей возвращается
 	// 2000/10. Nikita
-	NGI_GAME2("barmalei2000", "b2000.gam", "4e0d838f34fced1dc7a3412ca77a8729", 430,
-			  "dlg.st", "0a30405e540cce520e2ec9a3b54db3dd", 746,
-			  Common::RU_RUS, 200010, kLineClassic),
+	NGI_GAME2_GID("barmalei2000", "b2000.gam", "4e0d838f34fced1dc7a3412ca77a8729", 430,
+				  "dlg.st", "0a30405e540cce520e2ec9a3b54db3dd", 746,
+				  Common::RU_RUS, GID_BARMALEI2000, 200010, kLineClassic),
 
 	// Бармалей возвращается, Lithuanian version
 	// 2000/10. Nikita
-	NGI_GAME2("barmalei2000", "b2000.gam", "4e0d838f34fced1dc7a3412ca77a8729", 430,
-			  "dlg.st", "975cf08235ff68ffa64da6f96603a7f6", 849,
-			  Common::LT_LTU, 200010, kLineClassic),
+	NGI_GAME2_GID("barmalei2000", "b2000.gam", "4e0d838f34fced1dc7a3412ca77a8729", 430,
+				  "dlg.st", "975cf08235ff68ffa64da6f96603a7f6", 849,
+				  Common::LT_LTU, GID_BARMALEI2000, 200010, kLineClassic),
 
 	// New Barmaley Lithuanian version
 	// 2001/03. Nikita
