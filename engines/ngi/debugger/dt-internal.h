@@ -39,6 +39,9 @@ class ManagedSurface;
 }
 
 namespace NGI {
+
+struct Dib16;
+
 namespace DT {
 
 /** A picture that lives as a texture of the ImGui backend */
@@ -172,6 +175,13 @@ void selfTestMdream(const Common::String &tool);
  * dttest=nrload, nrngi32 */
 void selfTestNewrobinson(const Common::String &tool);
 void selfTestNrMini(const Common::String &what);
+
+/** dt-selftest-load.cpp: every scene is read and counted ("DT <prefix> ..."); true if all read */
+bool selfTestProjectScenes(const char *prefix, uint *sceneCount = nullptr, uint *faLists = nullptr);
+/** The .fls cue lists of the game folder are read to their last byte */
+void selfTestFlsFiles(const char *prefix);
+/** A picture file of a scene archive as a Dib16 (descriptor at the end), false if not RB, CB */
+bool realDib(const Common::Array<byte> &file, Dib16 &dib);
 
 /** dt-selftest-newbarmalei.cpp: the Ngi32 of 1997 and the data: nbngi32, nbload */
 void selfTestNewbarmalei(const Common::String &tool);
