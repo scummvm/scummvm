@@ -376,8 +376,6 @@ public:
 	/** Stage sound lists (Stage_loadSceneThread 45A1A0) and music (Stage_change 45AC20) */
 	void buildSoundStack();
 	void startStageMusic(bool silent);
-	/** cursorHookOn (4E91F8): the scenes choose the cursor; the end of the game turns it off */
-	bool _cursorHookOn = false;
 	/** word_4E89C0: the id of the picture of the stage that stays at the top of the view */
 	int _stagePictureId = 0;
 	/** Game_saveProgress (4609D0) */
@@ -486,7 +484,7 @@ public:
 	Parrot _parrot;
 	Flock _flock;
 	Borrow _borrow;
-	/** dword_4E91F8: the window is active */
+	/** g_windowActive (4E91F8): the window is active; the end of the game turns it off */
 	bool _active = true;
 	/** g_playIntro: the movies and the sounds of the start */
 	bool _playIntro = true;

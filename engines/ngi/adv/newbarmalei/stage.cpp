@@ -600,7 +600,6 @@ void Game::advance(int start) {
 		} else {
 			g_ngi->quitGame();
 			_active = false;
-			_cursorHookOn = false;
 		}
 
 		return;
