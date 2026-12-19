@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.6.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-17 00:44+0000\n"
+"POT-Creation-Date: 2026-12-19 07:08+0000\n"
 "PO-Revision-Date: 2026-12-09 17:39+0000\n"
 "Last-Translator: Xaviu <xaviu@xaviu.com>\n"
 "Language-Team: Catalan <https://translations.scummvm.org/projects/scummvm/"
@@ -1101,7 +1101,7 @@ msgid "GUI"
 msgstr "interfície gràfica d'usuari"
 
 #. I18N: Action in In Cold Blood
-#: gui/gui-manager.cpp:174 engines/harold/metaengine.cpp:70
+#: gui/gui-manager.cpp:174 engines/harold/metaengine.cpp:82
 #: engines/hpl1/metaengine.cpp:91 engines/icb/icb.cpp:95
 #: engines/icb/icb.cpp:173 engines/lab/metaengine.cpp:160
 #: engines/macs2/metaengine.cpp:46 engines/mohawk/myst.cpp:572
@@ -1118,7 +1118,8 @@ msgstr "Interaccionar"
 #: engines/dragons/metaengine.cpp:158 engines/fool/metaengine.cpp:159
 #: engines/freescape/movement.cpp:36 engines/got/metaengine.cpp:70
 #: engines/griffon/metaengine.cpp:121 engines/grim/grim.cpp:504
-#: engines/grim/grim.cpp:586 engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
+#: engines/grim/grim.cpp:586 engines/harold/metaengine.cpp:136
+#: engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
 #: engines/igor/metaengine.cpp:122 engines/scumm/metaengine.cpp:1249
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:273 engines/twine/metaengine.cpp:430
@@ -1146,7 +1147,8 @@ msgstr "Amunt"
 #: engines/dragons/metaengine.cpp:164 engines/fool/metaengine.cpp:165
 #: engines/freescape/movement.cpp:45 engines/got/metaengine.cpp:71
 #: engines/griffon/metaengine.cpp:127 engines/grim/grim.cpp:509
-#: engines/grim/grim.cpp:591 engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
+#: engines/grim/grim.cpp:591 engines/harold/metaengine.cpp:137
+#: engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
 #: engines/igor/metaengine.cpp:123 engines/scumm/metaengine.cpp:1216
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:279 engines/twine/metaengine.cpp:437
@@ -1174,7 +1176,8 @@ msgstr "Avall"
 #: engines/dragons/metaengine.cpp:170 engines/fool/metaengine.cpp:171
 #: engines/glk/dialogs.cpp:371 engines/got/metaengine.cpp:72
 #: engines/griffon/metaengine.cpp:133 engines/grim/grim.cpp:514
-#: engines/grim/grim.cpp:596 engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
+#: engines/grim/grim.cpp:596 engines/harold/metaengine.cpp:138
+#: engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
 #: engines/igor/metaengine.cpp:124 engines/scumm/metaengine.cpp:1229
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:452 engines/twine/metaengine.cpp:520
@@ -1201,7 +1204,8 @@ msgstr "Esquerra"
 #: engines/dragons/metaengine.cpp:176 engines/fool/metaengine.cpp:177
 #: engines/glk/dialogs.cpp:373 engines/got/metaengine.cpp:73
 #: engines/griffon/metaengine.cpp:139 engines/grim/grim.cpp:519
-#: engines/grim/grim.cpp:601 engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
+#: engines/grim/grim.cpp:601 engines/harold/metaengine.cpp:139
+#: engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
 #: engines/igor/metaengine.cpp:125 engines/scumm/metaengine.cpp:1236
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:444 engines/twine/metaengine.cpp:513
@@ -2710,7 +2714,7 @@ msgstr ""
 
 #: gui/options.cpp:2977 engines/engine.cpp:677
 #: engines/access/metaengine.cpp:325 engines/drascula/metaengine.cpp:255
-#: engines/harold/metaengine.cpp:89 engines/queen/metaengine.cpp:269
+#: engines/harold/metaengine.cpp:106 engines/queen/metaengine.cpp:269
 #: engines/sherlock/metaengine.cpp:410 engines/ultima/nuvie/metaengine.cpp:71
 msgid "Move"
 msgstr "Mou"
@@ -5043,12 +5047,12 @@ msgstr "Y"
 #: backends/platform/sdl/opendingux/opendingux.cpp:57
 #: backends/platform/sdl/ps3/ps3.cpp:50 backends/platform/sdl/psp2/psp2.cpp:52
 #: engines/bagel/metaengine.cpp:64 engines/efh/metaengine.cpp:397
-#: engines/got/metaengine.cpp:76 engines/hypno/metaengine.cpp:449
-#: engines/mm/mm1/metaengine.cpp:50 engines/mm/mm1/metaengine.cpp:72
-#: engines/mm/mm1/metaengine.cpp:129 engines/sherlock/metaengine.cpp:660
-#: engines/sherlock/metaengine.cpp:672 engines/sherlock/metaengine.cpp:1014
-#: engines/supernova/metaengine.cpp:303 engines/titanic/metaengine.cpp:233
-#: engines/ultima/ultima0/metaengine.cpp:51
+#: engines/got/metaengine.cpp:76 engines/harold/metaengine.cpp:140
+#: engines/hypno/metaengine.cpp:449 engines/mm/mm1/metaengine.cpp:50
+#: engines/mm/mm1/metaengine.cpp:72 engines/mm/mm1/metaengine.cpp:129
+#: engines/sherlock/metaengine.cpp:660 engines/sherlock/metaengine.cpp:672
+#: engines/sherlock/metaengine.cpp:1014 engines/supernova/metaengine.cpp:303
+#: engines/titanic/metaengine.cpp:233 engines/ultima/ultima0/metaengine.cpp:51
 msgid "Select"
 msgstr "Select"
 
@@ -7334,14 +7338,14 @@ msgstr "Truc de l'ull del soldat 714"
 #: engines/bagel/metaengine.cpp:59 engines/bagel/metaengine.cpp:65
 #: engines/bbvs/metaengine.cpp:111 engines/cruise/metaengine.cpp:223
 #: engines/freescape/movement.cpp:117 engines/got/metaengine.cpp:78
-#: engines/harold/metaengine.cpp:76 engines/hugo/metaengine.cpp:197
-#: engines/igor/metaengine.cpp:116 engines/lure/metaengine.cpp:209
-#: engines/mads/metaengine.cpp:282 engines/mm/mm1/metaengine.cpp:42
-#: engines/mm/mm1/metaengine.cpp:48 engines/mm/mm1/metaengine.cpp:70
-#: engines/saga/metaengine.cpp:328 engines/tinsel/metaengine.cpp:258
-#: engines/tsage/metaengine.cpp:190 engines/tucker/metaengine.cpp:221
-#: engines/twine/metaengine.cpp:388 engines/ultima/ultima0/metaengine.cpp:44
-#: engines/vcruise/metaengine.cpp:164 engines/wintermute/keymapper_tables.h:63
+#: engines/hugo/metaengine.cpp:197 engines/igor/metaengine.cpp:116
+#: engines/lure/metaengine.cpp:209 engines/mads/metaengine.cpp:282
+#: engines/mm/mm1/metaengine.cpp:42 engines/mm/mm1/metaengine.cpp:48
+#: engines/mm/mm1/metaengine.cpp:70 engines/saga/metaengine.cpp:328
+#: engines/tinsel/metaengine.cpp:258 engines/tsage/metaengine.cpp:190
+#: engines/tucker/metaengine.cpp:221 engines/twine/metaengine.cpp:388
+#: engines/ultima/ultima0/metaengine.cpp:44 engines/vcruise/metaengine.cpp:164
+#: engines/wintermute/keymapper_tables.h:63
 msgid "Escape"
 msgstr "Tecla Escapa"
 
@@ -10326,45 +10330,63 @@ msgstr ""
 msgid "Original"
 msgstr "Original"
 
-#: engines/harold/metaengine.cpp:67
+#: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"
 msgstr "J.B. Harold: Blue Chicago Blues"
 
-#: engines/harold/metaengine.cpp:83
+#: engines/harold/metaengine.cpp:87
+#, fuzzy
+#| msgid "System menu"
+msgid "Back / System menu"
+msgstr "Menú del sistema"
+
+#: engines/harold/metaengine.cpp:94
 msgid "Skip / Advance"
 msgstr "Omet / Avança"
 
-#: engines/harold/metaengine.cpp:99
+#: engines/harold/metaengine.cpp:100
+#, fuzzy
+#| msgid "Pause game"
+msgid "Pause / Resume"
+msgstr "Pausa la partida"
+
+#: engines/harold/metaengine.cpp:116
 msgid "Choice 1"
 msgstr "Opció 1"
 
-#: engines/harold/metaengine.cpp:99
+#: engines/harold/metaengine.cpp:116
 msgid "Choice 2"
 msgstr "Opció 2"
 
-#: engines/harold/metaengine.cpp:99
+#: engines/harold/metaengine.cpp:116
 msgid "Choice 3"
 msgstr "Opció 3"
 
-#: engines/harold/metaengine.cpp:100
+#: engines/harold/metaengine.cpp:117
 msgid "Choice 4"
 msgstr "Opció 4"
 
-#: engines/harold/metaengine.cpp:100
+#: engines/harold/metaengine.cpp:117
 msgid "Choice 5"
 msgstr "Opció 5"
 
-#: engines/harold/metaengine.cpp:100
+#: engines/harold/metaengine.cpp:117
 msgid "Choice 6"
 msgstr "Opció 6"
 
-#: engines/harold/metaengine.cpp:101
+#: engines/harold/metaengine.cpp:118
 msgid "Choice 7"
 msgstr "Opció 7"
 
-#: engines/harold/metaengine.cpp:101
+#: engines/harold/metaengine.cpp:118
 msgid "Choice 8"
 msgstr "Opció 8"
+
+#: engines/harold/metaengine.cpp:128
+#, fuzzy
+#| msgid "Behavior action"
+msgid "Navigation"
+msgstr "Acció de comportament"
 
 #: engines/harvester/metaengine.cpp:37
 msgid "Enable gore"
