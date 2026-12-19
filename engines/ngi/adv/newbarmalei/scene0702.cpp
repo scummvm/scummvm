@@ -28,6 +28,7 @@
 #include "ngi/adv/newbarmalei/quiz.h"
 #include "ngi/adv/newbarmalei/scene.h"
 #include "ngi/adv/newbarmalei/scene0702.h"
+#include "ngi/adv/newbarmalei/scene0842.h"
 #include "ngi/adv/newbarmalei/scenes.h"
 #include "ngi/adv/newbarmalei/scenetools.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
@@ -127,14 +128,12 @@ struct State {
 	int _toSeashorePending;
 	int _firstVisit;
 	int _quizDone;
-	// g_stage4Queue (4E7744)
-	int _stage4Queue;
 	// dword_4E76F4, 4E76F8, 4E76FC, 4E7700: the timers of the scene
 	TimedCommand *_timers[4];
 };
 
 State s = {
-	{ 1, 1, 1, 1, 1, 1 }, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, { 1, 1, 1 }, 1, 1, 1, 1, 0, 0, { nullptr, nullptr, nullptr, nullptr }
+	{ 1, 1, 1, 1, 1, 1 }, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, { 1, 1, 1 }, 1, 1, 1, 1, 0, { nullptr, nullptr, nullptr, nullptr }
 };
 
 PictureObject *picture(Scene *scene, int id) {
@@ -1138,7 +1137,7 @@ void leaveIsland(Game &game, bool west) {
 	s._cursorOn = 0;
 
 	if (progress._lateGame) {
-		if (s._stage4Queue && (s._firstVisit || !(randomNumber() % 3))) {
+		if (Sea::state()._stage4Queue && (s._firstVisit || !(randomNumber() % 3))) {
 			MessageQueue *queue = copyQueue(scene, 2207);
 			AniObject *creature = scene->aniById(4014, 0);
 
@@ -1422,7 +1421,7 @@ void startLateQueue(Game &game, Scene *scene) {
 	if (progress._exitSide) {
 		if (progress._creatureCaught) {
 			queue->getCommandByIndex(5)->_messageNum = 2204;
-			s._stage4Queue = 2208;
+			Sea::state()._stage4Queue = 2208;
 		} else {
 			queue->getCommandByIndex(5)->_messageNum = 1998;
 
@@ -3704,11 +3703,6 @@ void init21(Game &game) {
 	game._quiz->setAnswerAni(2145);
 }
 } // End of anonymous namespace
-
-// g_stage4Queue (4E7744)
-int &stage4Queue() {
-	return s._stage4Queue;
-}
 
 void registerScene0702(Game &game) {
 	game.registerStage(12, init12);

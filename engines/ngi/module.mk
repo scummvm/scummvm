@@ -309,6 +309,9 @@ MODULE_OBJS = \
 	adv/newbarmalei/scene0568.o \
 	adv/newbarmalei/scene0702.o \
 	adv/newbarmalei/scene0842.o \
+	adv/newbarmalei/scene0842boy.o \
+	adv/newbarmalei/scene0842fish.o \
+	adv/newbarmalei/scene0842layers.o \
 	adv/newbarmalei/scene0933.o \
 	adv/newbarmalei/scene1673.o \
 	adv/newbarmalei/scenes.o \

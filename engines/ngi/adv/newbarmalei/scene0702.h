@@ -30,9 +30,6 @@ class Game;
 /** Scene0702_updateMapPictures (419F80): level 0 hides the map and the compass */
 void updateMapPictures(Game &game, int level);
 
-/** g_stage4Queue (4E7744): the queue of the later visit that the sea runs, 0 for none */
-int &stage4Queue();
-
 } // End of namespace Newbarmalei
 
 } // End of namespace NGI
