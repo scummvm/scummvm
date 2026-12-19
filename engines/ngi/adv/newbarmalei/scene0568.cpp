@@ -26,6 +26,7 @@
 #include "ngi/adv/newbarmalei/parrot.h"
 #include "ngi/adv/newbarmalei/quiz.h"
 #include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/newbarmalei/scene0568.h"
 #include "ngi/adv/newbarmalei/scene0702.h"
 #include "ngi/adv/newbarmalei/scenes.h"
 #include "ngi/adv/newbarmalei/scenetools.h"
@@ -295,13 +296,6 @@ void bindQueue(AniObject *ani, MessageQueue *queue, int id, int copy) {
 	Ani::queueMessageQueue(ani, queue);
 }
 
-// AniObject_makeRunQueue (4752F0): the walk of an object, then its statics
-MessageQueue *makeRunQueue(AniObject *ani, int x, int y, int flag, const uint16 *movements, int endStatics, int unused,
-		int parentId, int startX, int startY, int startFlag) {
-	warning("STUB/untested: AniObject_makeRunQueue");
-	return nullptr;
-}
-
 // the cursor of Quiz_getCursor as the kind of the cursors of the exe
 int quizCursor(Game &game, int id) {
 	switch (game._quiz->cursorOf(id)) {
@@ -360,7 +354,7 @@ MessageQueue *walkTo(Game &game, int x, int y, int startX, int startY) {
 			break;
 		}
 
-		queue = makeRunQueue(hero, x, y, 1, movements, endStatics, 0, 0, startX, startY, 0);
+		queue = Ani::makeRunQueue(hero, x, y, 1, movements, endStatics, 0, 0, startX, startY, 0);
 
 		Scene *scene = game._scene;
 
@@ -2503,7 +2497,7 @@ MessageQueue *moveHeroTo(Game &game, int startStatics, int x, int y, int startX,
 		if (x == 1100 && !s_heroMode)
 			endStatics = 16461;
 
-		queue = makeRunQueue(hero, x, y, 1, list, endStatics, false, startStatics, startX, startY, fit);
+		queue = Ani::makeRunQueue(hero, x, y, 1, list, endStatics, false, startStatics, startX, startY, fit);
 
 		Scene *scene = game._scene;
 
@@ -2543,7 +2537,7 @@ MessageQueue *moveTushTo(Game &game, bool fit, int x, int y) {
 			endStatics = 16461;
 		}
 
-		return makeRunQueue(tush, x, y, 1, list, endStatics, false, 0, -1, -1, fit);
+		return Ani::makeRunQueue(tush, x, y, 1, list, endStatics, false, 0, -1, -1, fit);
 	}
 
 	return nullptr;
@@ -3772,6 +3766,30 @@ void handlerVillage(Game &game, Message *message) {
 }
 
 } // End of anonymous namespace
+
+namespace Scene568 {
+
+Snapshot snapshot() {
+	Snapshot result;
+
+	result._tushMode = s_tushMode;
+	result._heroMode = s_heroMode;
+	result._critterState = s_critterState;
+	result._leaveStep = s_leaveStep;
+	result._inputEnabled = s_inputEnabled;
+	result._robberActive = s_robberActive;
+
+	for (int i = 0; i < 12; i++)
+		result._slots[i] = s_slotCount[i];
+
+	return result;
+}
+
+int placeNextTo(int x, int upward) {
+	return nearestTableValue(x, upward);
+}
+
+} // End of namespace Scene568
 
 void registerScene0568(Game &game) {
 	game.registerStage(11, initStage11);
