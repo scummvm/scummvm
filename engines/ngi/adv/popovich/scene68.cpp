@@ -19,8 +19,6 @@
  *
  */
 
-#include <math.h>
-
 #include "ngi/ngi.h"
 #include "ngi/debugchannels.h"
 #include "ngi/gameloader.h"

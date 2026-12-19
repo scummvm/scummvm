@@ -19,8 +19,6 @@
  *
  */
 
-#include <math.h>
-
 #include "common/debug.h"
 
 #include "ngi/ngi.h"

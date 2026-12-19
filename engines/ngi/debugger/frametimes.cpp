@@ -19,9 +19,6 @@
  *
  */
 
-// The microsecond clock needs clock_gettime, which common/forbidden.h hides
-#define FORBIDDEN_SYMBOL_ALLOW_ALL
-
 #include "common/algorithm.h"
 #include "common/array.h"
 #include "common/config-manager.h"
@@ -33,8 +30,6 @@
 #include "ngi/ngi.h"
 #include "ngi/scene.h"
 #include "ngi/debugger/frametimes.h"
-
-#include <time.h>
 
 namespace NGI {
 
@@ -73,15 +68,9 @@ FrameState &state() {
 	return s;
 }
 
+// the clock of the system has milliseconds only
 uint64 nowUs() {
-#if !(defined(__APPLE__) || defined(__linux__)) || !defined(CLOCK_MONOTONIC)
-	// clock_gettime does not link into plugins on RISC OS and PS3: the ms clock without the recorder
 	return static_cast<uint64>(g_system->getMillis(true)) * 1000;
-#else
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return static_cast<uint64>(ts.tv_sec) * 1000000 + static_cast<uint64>(ts.tv_nsec) / 1000;
-#endif
 }
 
 uint32 median(const Common::Array<uint32> &values) {

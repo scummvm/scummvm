@@ -19,8 +19,6 @@
  *
  */
 
-#include <math.h>
-
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
