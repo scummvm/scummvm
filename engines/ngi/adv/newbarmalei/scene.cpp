@@ -504,6 +504,24 @@ void Scene::clampView() {
 	view.translate(dx, dy);
 }
 
+// Scene_addAni (46B5F0)
+void Scene::enterAni(AniObject *ani, bool listed) {
+	ani->_cnum = _renderableAnis.size() + 1;
+
+	if (ani->_copyId)
+		ani->assignCopyId(&_aniObjects);
+
+	_aniObjects.push_back(ani);
+	renderableAdded(ani);
+
+	if (listed) {
+		if (!ani->_copyId)
+			Ani::reset(ani);
+
+		_renderableAnis.push_back(ani);
+	}
+}
+
 // Scene_update (46B7E0)
 bool Scene::update(int counterdiff) {
 	for (uint i = 0; i < _renderableAnis.size(); i++)

@@ -105,6 +105,8 @@ public:
 	AniObject *aniById(int id, int copyId = 0);
 	/** Scene_findMessageQueue (477230) */
 	MessageQueue *queueById(int id);
+	/** Scene_addAni (46B5F0): listed puts the object in the drawn list; a first copy starts over */
+	void enterAni(AniObject *ani, bool listed);
 	/** Scene_clearAniMovements (46B910): no animation has a movement */
 	void clearAniMovements();
 

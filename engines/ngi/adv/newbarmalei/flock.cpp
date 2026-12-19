@@ -118,7 +118,7 @@ void Flock::spawn(int count, const Common::Point *points) {
 		if (!ani)
 			continue;
 
-		_game._scene->addStaticAni(ani, true);
+		_game._scene->enterAni(ani, true);
 		Ani::setStaticsAt(ani, points[n].x, points[n].y, randomValue() % 2 ? kStartRight : kStartLeft, 0);
 		ani->_z = 0;
 		_spawned.push_back(ani);
@@ -156,7 +156,7 @@ void Flock::spawnArea(int count, int left, int top, int right, int bottom, bool 
 			continue;
 
 		ani->_initialCounter = _game._scene->_sceneId == 135;
-		_game._scene->addStaticAni(ani, true);
+		_game._scene->enterAni(ani, true);
 
 		const int x = spread ? left + randomBelow(right - left) : left - randomBelow((right - left) / 3);
 		const int y = top + randomBelow(bottom - top);
