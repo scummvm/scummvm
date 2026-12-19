@@ -37,6 +37,7 @@
 #include "ngi/ngi32vrt.h"
 #include "ngi/adv/newbarmalei/borrow.h"
 #include "ngi/adv/newbarmalei/cursor.h"
+#include "ngi/adv/newbarmalei/flock.h"
 #include "ngi/adv/newbarmalei/parrot.h"
 #include "ngi/adv/newbarmalei/sound.h"
 
@@ -452,6 +453,7 @@ public:
 	Cursors _cursors;
 	/** the parrot of the library scene, the statics and movements taken over from it */
 	Parrot _parrot;
+	Flock _flock;
 	Borrow _borrow;
 	/** dword_4E91F8: the window is active */
 	bool _active = true;

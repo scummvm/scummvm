@@ -285,6 +285,7 @@ MODULE_OBJS = \
 	adv/newbarmalei/borrow.o \
 	adv/newbarmalei/cdmusic.o \
 	adv/newbarmalei/cursor.o \
+	adv/newbarmalei/flock.o \
 	adv/newbarmalei/fls.o \
 	adv/newbarmalei/game.o \
 	adv/newbarmalei/menu.o \
