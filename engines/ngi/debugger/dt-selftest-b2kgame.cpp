@@ -254,6 +254,31 @@ void testWipe(Game &game, Check &check) {
 	check.expect(black == 11 * 20, "the area above the last row is black", black);
 }
 
+// Stage_advance (43E420): the exit code of the scene takes the next stage of the table
+void testAdvance(Game &game, Check &check) {
+	if (game._stage != 0 || game.table(0)._next[1] != 1)
+		return;
+
+	game._exitCode = 1;
+	game.sceneEnd();
+	check.expect(game._advancePending, "Scene_end asks for the advance");
+
+	for (int i = 0; i < 4 && game._stage == 0; i++)
+		game.tick();
+
+	check.expect(game._stage == 1 && game._prevStage == 1, "the stage 1 follows the exit 1 of the stage 0", game._stage, game._prevStage);
+	check.expect(game._scene && game._scene->_sceneId == 568, "the scene of the stage 1");
+	check.expect(!game._advancePending && game._stageLoaded && !game._forced && !game._loadingPicture, "the state after the switch");
+	check.expect(game._sound._lists.size() >= 2, "sound lists of the new stage", game._sound._lists.size());
+
+	// a forced switch to the stage 2 shows the loading screen as well
+	game.advance(2);
+	check.expect(game._stage == 2 && game._scene && game._scene->_sceneId == 135, "forced switch to the stage 2", game._stage);
+	game.advance(0);
+	check.expect(game._stage == 0 && game._scene && game._scene->_sceneId == 1673, "forced switch back to the stage 0", game._stage);
+	game._exitCode = -1;
+}
+
 } // namespace
 
 bool selfTestB2kGame(const Common::String &tool) {
@@ -295,6 +320,7 @@ bool selfTestB2kGame(const Common::String &tool) {
 		game->tick();
 
 	check.expect(game->_frameCount == frames + 40, "ticks", game->_frameCount);
+	testAdvance(*game, check);
 	debug("DT b2kgame stage %d scene %d frames %u", game->_stage, game->_scene ? game->_scene->_sceneId : -1, game->_frameCount);
 	debug("DT b2kgame checks %u failed %u", check._checks, check._failed);
 
