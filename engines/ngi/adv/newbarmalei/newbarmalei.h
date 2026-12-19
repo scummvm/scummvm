@@ -39,6 +39,7 @@
 #include "ngi/adv/barmalei/data.h"
 #include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/barmalei/sound.h"
+#include "ngi/adv/barmalei/statusbar.h"
 
 namespace NGI {
 
@@ -53,7 +54,6 @@ using Barmalei::SoundList;
 class Game;
 class InterfaceMenu;
 class Quiz;
-class StatusBar;
 
 /** A handler of the messages of a scene (off_4E1D98): the message stays the caller's */
 typedef void (*MessageHandler)(Game &game, Message *message);

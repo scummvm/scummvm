@@ -42,17 +42,26 @@ enum CursorKind {
 	kCursorRightUp,
 	kCursorLeftDown,
 	kCursorRightDown,
+	kCursorUp,
+	kCursorDown,
+	kCursorTime,
 	kCursorCount
 };
 
-/** The cursor resources of bar99.exe; SetCursor shows one of them */
+/** The kinds that bar99.exe has (the bit of a kind in the mask of Cursors::load) */
+enum {
+	kNbCursors = (1 << kCursorRightDown) * 2 - 1
+};
+
+/** The cursor resources of the exe; SetCursor shows one of them */
 class Cursors {
 public:
 	Cursors();
 	~Cursors();
 
-	/** The resources are read from the exe, the pointer is the cursor at the start */
-	void load();
+	/** The resources are read from the exe, the pointer is the cursor at the start; a kind of the
+	    mask that the exe lacks is reported */
+	void load(const char *exeName = "bar99.exe", uint32 wanted = kNbCursors);
 	/** SetCursor */
 	void set(int kind);
 	int current() const { return _current; }

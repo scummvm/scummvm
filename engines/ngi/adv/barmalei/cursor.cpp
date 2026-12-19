@@ -27,11 +27,11 @@ namespace NGI {
 
 namespace Barmalei {
 
-// the names of the cursor resources of bar99.exe
+// the names of the cursor resources of the exes
 static const char *const kCursorNames[kCursorCount] = {
 	"IDC_POINTER", "IDC_CURSOR_HAND", "IDC_CURSOR_EXCL", "IDC_CURSOR_QST", "IDC_CURSOR_LEFT",
 	"IDC_CURSOR_RIGHT", "IDC_CURSOR_LEFT_UP", "IDC_CURSOR_RIGHT_UP", "IDC_CURSOR_LEFT_DOWN",
-	"IDC_CURSOR_RIGHT_DOWN"
+	"IDC_CURSOR_RIGHT_DOWN", "IDC_CURSOR_UP", "IDC_CURSOR_DOWN", "IDC_CURSOR_TIME"
 };
 
 Cursors::Cursors() {
@@ -44,11 +44,11 @@ Cursors::~Cursors() {
 		delete _groups[i];
 }
 
-void Cursors::load() {
-	_resources.reset(Common::WinResources::createFromEXE(Common::Path("bar99.exe")));
+void Cursors::load(const char *exeName, uint32 wanted) {
+	_resources.reset(Common::WinResources::createFromEXE(Common::Path(exeName)));
 
 	if (!_resources) {
-		warning("Cursors::load: no resources in bar99.exe");
+		warning("Cursors::load: no resources in %s", exeName);
 
 		return;
 	}
@@ -56,7 +56,7 @@ void Cursors::load() {
 	for (int i = 0; i < kCursorCount; i++) {
 		_groups[i] = Graphics::WinCursorGroup::createCursorGroup(_resources.get(), Common::WinResourceID(kCursorNames[i]));
 
-		if (!_groups[i] || _groups[i]->cursors.empty())
+		if ((!_groups[i] || _groups[i]->cursors.empty()) && (wanted & (1 << i)))
 			warning("Cursors::load: no cursor %s", kCursorNames[i]);
 	}
 

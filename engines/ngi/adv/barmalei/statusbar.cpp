@@ -22,11 +22,11 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/barmalei/scene.h"
-#include "ngi/adv/newbarmalei/statusbar.h"
+#include "ngi/adv/barmalei/statusbar.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 namespace {
 
@@ -58,7 +58,7 @@ AniObject *makeCopy(Scene *scene, AniObject *source) {
 }
 
 // StatusBar_ctor (45E9E0)
-StatusBar::StatusBar(Game &game) : _game(game) {
+StatusBar::StatusBar(Core &game) : _game(game) {
 }
 
 // StatusBar_clear (45EA50)
@@ -176,8 +176,10 @@ void StatusBar::setup(int icon0, int count0, int ticks, int goal, int left, int 
 	}
 
 	// the pictures wait above the bar
-	for (uint i = 0; i < scene->_pictureObjects.size(); i++)
-		scene->_pictureObjects[i]->setPos(static_cast<int>(scene->_pictureObjects[i]->_x), kHidden);
+	for (uint i = 0; i < scene->_pictureObjects.size(); i++) {
+		if (!keepsPicture(scene->_pictureObjects[i]))
+			scene->_pictureObjects[i]->setPos(static_cast<int>(scene->_pictureObjects[i]->_x), kHidden);
+	}
 
 	if (_mode != kModeMarker)
 		return;

@@ -80,6 +80,7 @@ MODULE_OBJS = \
 	adv/barmalei/sound.o \
 	adv/barmalei/soundheroes.o \
 	adv/barmalei/soundlist.o \
+	adv/barmalei/statusbar.o \
 	adv/barmalei2000/module.o \
 	adv/dobrynya/behavior.o \
 	adv/dobrynya/debugmenu.o \
@@ -324,7 +325,6 @@ MODULE_OBJS = \
 	adv/newbarmalei/scenes.o \
 	adv/newbarmalei/stage.o \
 	adv/newbarmalei/start.o \
-	adv/newbarmalei/statusbar.o \
 	adv/newbarmalei/unload.o \
 	adv/newrobinson/bar.o \
 	adv/newrobinson/barrun.o \

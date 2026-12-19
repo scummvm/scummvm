@@ -19,16 +19,16 @@
  *
  */
 
-#ifndef NGI_ADV_NEWBARMALEI_STATUSBAR_H
-#define NGI_ADV_NEWBARMALEI_STATUSBAR_H
+#ifndef NGI_BARMALEI_STATUSBAR_H
+#define NGI_BARMALEI_STATUSBAR_H
 
 #include "common/rect.h"
 
-#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/barmalei/core.h"
 
 namespace NGI {
 
-namespace Newbarmalei {
+namespace Barmalei {
 
 /** The status bar (0x58 bytes, ctor 45E9E0): two rows of icons, cells or markers of scene 965 */
 class StatusBar {
@@ -45,7 +45,12 @@ public:
 		kModeCells = 1
 	};
 
-	explicit StatusBar(Game &game);
+	explicit StatusBar(Core &game);
+	virtual ~StatusBar() {}
+
+	/** A picture of the bar that the setup leaves where it is (the picture of the game that
+	    needs it); the others wait above the bar */
+	virtual bool keepsPicture(const PictureObject *picture) const { return false; }
 
 	/** StatusBar_clear (45EA50): the copies of the icons and of the cells leave the scene */
 	void clear();
@@ -91,7 +96,7 @@ public:
 	int _mode = kModeNone;
 
 private:
-	Game &_game;
+	Core &_game;
 };
 
 }
