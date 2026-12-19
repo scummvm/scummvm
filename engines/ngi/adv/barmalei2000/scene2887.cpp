@@ -29,6 +29,7 @@
 #include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/barmalei2000/boy.h"
 #include "ngi/adv/barmalei2000/inventory.h"
+#include "ngi/adv/barmalei2000/savegame.h"
 #include "ngi/adv/barmalei2000/scene2887.h"
 #include "ngi/adv/barmalei2000/scenes.h"
 #include "ngi/adv/barmalei2000/stagetools.h"
@@ -597,7 +598,17 @@ void init(Game &game) {
 }
 
 void registerScene2887(Game &game) {
+	CaveState &cave = caveState();
+
 	game.registerStage(kStage, init);
+	savedSlots().bind(0x4F0DF4, cave._keyIndex);
+	savedSlots().bind(0x4F0DE0, cave._visited);
+
+	// dword_4F0D88 to dword_4F0D9C: x and y of the three items
+	for (int i = 0; i < CaveState::kItems; i++) {
+		savedSlots().bind(0x4F0D88 + 8 * i, cave._places[i][0]);
+		savedSlots().bind(0x4F0D8C + 8 * i, cave._places[i][1]);
+	}
 }
 
 CaveState &caveState() {

@@ -34,6 +34,8 @@
 #include "ngi/adv/barmalei2000/inventory.h"
 #include "ngi/adv/barmalei2000/menu.h"
 #include "ngi/adv/barmalei2000/savegame.h"
+#include "ngi/adv/barmalei2000/scene2887.h"
+#include "ngi/adv/barmalei2000/scene3290.h"
 #include "ngi/adv/barmalei2000/stagetools.h"
 #include "ngi/adv/barmalei2000/statusbar.h"
 
@@ -194,7 +196,8 @@ void testFileLayout(Game &game, Check &check) {
 	savedSlots().set(0x4F0E1C, 1);
 	savedSlots().set(0x4F0DB0, 1);
 	check.expect(savedSlots().isBound(0x4F0E24) && savedSlots().isBound(0x4F0E1C) && savedSlots().isBound(0x4F0DB0) && savedSlots().isBound(0x4F0E44) && savedSlots().isBound(0x4F0E00) && savedSlots().isBound(0x4F0DF8), "stage variables are bound");
-	check.expect(!savedSlots().isBound(0x4F0DB4) && !savedSlots().isBound(0x4F0DF4), "unowned variables are not bound");
+	check.expect(savedSlots().isBound(0x4F0DF4) && savedSlots().isBound(0x4F0DE0) && savedSlots().isBound(0x4F0E6C) && savedSlots().isBound(0x4F0D88) && savedSlots().isBound(0x4F0D9C), "variables of the caves and of the end are bound");
+	check.expect(!savedSlots().isBound(0x4F0DB4) && !savedSlots().isBound(0x4F0E2C) && !savedSlots().isBound(0x4F0E70) && !savedSlots().isBound(0x4F0E84), "unowned variables are not bound");
 
 	saveVariables(game, "dttest_layout.var");
 
@@ -232,6 +235,111 @@ void testFileLayout(Game &game, Check &check) {
 	game._exitCode = exitCode;
 	game._parrotPresent = parrot;
 	game._progressFlags = flags;
+}
+
+// where the dword of a saved variable sits in the file of the variables
+int fileOffset(uint32 address) {
+	if (address == 0x4F0DB0)
+		return 32;
+
+	if (address == 0x4F0DB4)
+		return 36;
+
+	if (address == 0x4F0DD8)
+		return 94;
+
+	if (address == 0x4F0DF4)
+		return 106;
+
+	if (address >= 0x4F0D88 && address <= 0x4F0D9C)
+		return 110 + (address - 0x4F0D88);
+
+	if (address == 0x4F0DE0)
+		return 134;
+
+	return 142 + (address - SavedSlots::kBlockFirst);
+}
+
+// every bound variable goes through a save and a load: the value of the stage is written, the
+// stage changes, the load brings the value back
+void testBoundRoundTrip(Game &game, Check &check) {
+	Common::Array<uint32> addresses;
+	Common::Array<int> before;
+
+	addresses.push_back(0x4F0DB0);
+	addresses.push_back(0x4F0DB4);
+	addresses.push_back(0x4F0DD8);
+	addresses.push_back(0x4F0DE0);
+	addresses.push_back(0x4F0DF4);
+
+	for (int i = 0; i < 6; i++)
+		addresses.push_back(0x4F0D88 + 4 * i);
+
+	for (int i = 0; i < SavedSlots::kBlockCount; i++)
+		addresses.push_back(SavedSlots::kBlockFirst + 4 * i);
+
+	for (uint i = 0; i < addresses.size(); i++)
+		before.push_back(savedSlots().get(addresses[i]));
+
+	CaveState &cave = caveState();
+	EndState &end = endState();
+	uint bound = 0;
+
+	// the saved variables are given values (a flag keeps 1)
+	for (uint i = 0; i < addresses.size(); i++)
+		savedSlots().set(addresses[i], 100 + i);
+
+	// the variables of the stages that the cave and the end own are set through the stage itself
+	cave._keyIndex = 2;
+	cave._visited = true;
+	cave._places[0][0] = 41;
+	cave._places[0][1] = 42;
+	cave._places[1][0] = 43;
+	cave._places[1][1] = 44;
+	cave._places[2][0] = 45;
+	cave._places[2][1] = 46;
+	end._visited = true;
+
+	Common::Array<int> values;
+
+	for (uint i = 0; i < addresses.size(); i++)
+		values.push_back(savedSlots().get(addresses[i]));
+
+	saveVariables(game, "dttest_bound.var");
+
+	Bytes bytes = bytesOf("dttest_bound.var");
+
+	check.expect(bytes.size() == 286, "size of the file of the bound variables", bytes.size());
+
+	for (uint i = 0; i < addresses.size(); i++)
+		check.expect(dwordAt(bytes, fileOffset(addresses[i])) == values[i], "file value of the saved variable", addresses[i], values[i]);
+
+	check.expect(dwordAt(bytes, 106) == 2 && dwordAt(bytes, 134) == 1 && dwordAt(bytes, 110) == 41 && dwordAt(bytes, 114) == 42 && dwordAt(bytes, 118) == 43 && dwordAt(bytes, 130) == 46, "cave variables in the file", dwordAt(bytes, 106), dwordAt(bytes, 110));
+	check.expect(dwordAt(bytes, 142 + (0x4F0E6C - SavedSlots::kBlockFirst)) == 1, "the end variable in the file");
+
+	// the stages change
+	for (uint i = 0; i < addresses.size(); i++) {
+		if (savedSlots().isBound(addresses[i]))
+			savedSlots().set(addresses[i], 0);
+	}
+
+	check.expect(cave._keyIndex == 0 && !cave._visited && cave._places[1][0] == 0 && cave._places[2][1] == 0 && !end._visited, "the stages changed");
+
+	loadVariables(game, "dttest_bound.var");
+
+	for (uint i = 0; i < addresses.size(); i++) {
+		if (savedSlots().isBound(addresses[i])) {
+			bound++;
+			check.expect(savedSlots().get(addresses[i]) == values[i], "bound variable after the load", addresses[i], values[i]);
+		}
+	}
+
+	check.expect(cave._keyIndex == 2 && cave._visited && cave._places[0][0] == 41 && cave._places[0][1] == 42 && cave._places[1][0] == 43 && cave._places[1][1] == 44 && cave._places[2][0] == 45 && cave._places[2][1] == 46 && end._visited, "cave and end variables after the load");
+	// 47 saved addresses, 8 without a stage: dword_4F0DB4, dword_4F0E2C, dword_4F0E70 to dword_4F0E84
+	check.expect(bound == 39, "number of bound variables", bound);
+
+	for (uint i = 0; i < addresses.size(); i++)
+		savedSlots().set(addresses[i], before[i]);
 }
 
 // the saves of the original: the file is read and written again, the bytes stay
@@ -463,6 +571,7 @@ void selfTestB2kMenu() {
 	testTables(check);
 	testSlots(check);
 	testFileLayout(*game, check);
+	testBoundRoundTrip(*game, check);
 	testRealFiles(*game, check);
 	testMenu(*game, check);
 	testHelp(*game, check);

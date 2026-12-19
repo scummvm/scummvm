@@ -26,6 +26,7 @@
 #include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/barmalei2000/boy.h"
 #include "ngi/adv/barmalei2000/inventory.h"
+#include "ngi/adv/barmalei2000/savegame.h"
 #include "ngi/adv/barmalei2000/scene3290.h"
 #include "ngi/adv/barmalei2000/scenes.h"
 #include "ngi/adv/barmalei2000/stagetools.h"
@@ -856,6 +857,7 @@ void init(Game &game) {
 
 void registerScene3290(Game &game) {
 	game.registerStage(kStage, init);
+	savedSlots().bind(0x4F0E6C, endState()._visited);
 }
 
 EndState &endState() {
