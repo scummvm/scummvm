@@ -338,12 +338,49 @@ void DefaultEventManager::purgeKeyboardEvents() {
 			_modifierState = event.kbd.flags;
 			break;
 
+		case Common::EVENT_IME_COMPOSITION:
+			// A pending preedit belongs to the GUI text field that owned it.
+			break;
+
 		default:
 			filteredQueue.push(event);
 			break;
 		}
 	}
 	_eventQueue = filteredQueue;
+}
+
+void DefaultEventManager::purgeImeCompositionEvents(Common::ImeComposition::EventPurge purge) {
+	// While IME composition is enabled, even ordinary typings are delivered as committed text. 
+	// Preserve these commits unless the input target changes.
+	const auto keepEvent = [purge](const Common::Event &event) {
+		if (event.type != Common::EVENT_IME_COMPOSITION)
+			return true;
+
+		// An empty completion only marks the end of a preedit.
+		return purge == Common::ImeComposition::kKeepCommits &&
+			   event.imeComposition.state == Common::ImeComposition::kComplete && !event.imeComposition.text.empty();
+	};
+
+	// Filter events already dispatched but not yet consumed by the client.
+	Common::Queue<Common::Event> filteredQueue;
+	while (!_eventQueue.empty()) {
+		Common::Event event = _eventQueue.pop();
+		if (keepEvent(event))
+			filteredQueue.push(event);
+	}
+	_eventQueue = filteredQueue;
+
+	// Filter events injected through pushEvent() but not yet dispatched.
+	// Do not run the dispatcher here: cancellation must not dispatch new events.
+	filteredQueue.clear();
+	Common::Event event;
+	while (_artificialEventSource.pollEvent(event)) {
+		if (keepEvent(event))
+			filteredQueue.push(event);
+	}
+	while (!filteredQueue.empty())
+		_artificialEventSource.addEvent(filteredQueue.pop());
 }
 
 Common::Keymap *DefaultEventManager::getGlobalKeymap() {
