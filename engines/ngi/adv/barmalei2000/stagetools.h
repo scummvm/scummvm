@@ -111,6 +111,8 @@ void setCommandZ(MessageQueue *queue, int index, int z);
 void setCommandX(MessageQueue *queue, int index, int x);
 void setCommandY(MessageQueue *queue, int index, int y);
 void addCommandY(MessageQueue *queue, int index, int dy);
+/** The param of the command (+36 of the command) */
+void setCommandParam(MessageQueue *queue, int index, int param);
 /** MessageQueue_setObjectCopyForId (46E0B0): every command is for the object */
 void setQueueObject(MessageQueue *queue, int id, int copy);
 /** The message number of the command (+52 of the command) */

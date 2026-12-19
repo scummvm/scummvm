@@ -234,6 +234,8 @@ bool selfTestB2k3403(const Common::String &tool);
 bool selfTestB2k4747(const Common::String &tool);
 /** dt-selftest-b2kways.cpp: the self tests of the stages 9 to 16 */
 bool selfTestB2kWays(const Common::String &tool);
+/** dt-selftest-b2k3242.cpp: dttest=b2k3242, the stage 28 (scene 3242, the ship) */
+bool selfTestB2k3242(const Common::String &tool);
 /** dt-selftest-b2k2886.cpp: dttest=b2k2886, the stage 26 (scene 2886, the treasure cave) */
 bool selfTestB2k2886(const Common::String &tool);
 /** dt-selftest-b2k2887.cpp: dttest=b2k2887, the stage 25 (scene 2887, the empty cave) */

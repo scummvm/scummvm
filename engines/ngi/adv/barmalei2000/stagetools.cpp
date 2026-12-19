@@ -188,6 +188,14 @@ void addCommandY(MessageQueue *queue, int index, int dy) {
 		command->_y += dy;
 }
 
+void setCommandParam(MessageQueue *queue, int index, int param) {
+	Command *command = queue ? queue->getCommandByIndex(index) : nullptr;
+
+	// crash guard: the original takes the command without a test
+	if (command)
+		command->_param = param;
+}
+
 void setQueueObject(MessageQueue *queue, int id, int copy) {
 	// crash guard: the original takes the queue without a test
 	if (queue)
