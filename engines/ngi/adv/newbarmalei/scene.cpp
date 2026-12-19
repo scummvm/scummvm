@@ -42,6 +42,99 @@ const int kReflectionOffset = 30;
 // the ratio of the shadow under an object (AniObject_draw)
 const float kShadowRatio = 0.3f;
 
+// the square that dib_putRotated turns; the cells outside the picture are 0, the key
+const int kRotateSize = 256;
+
+// dib_makeRotateSource (478040): the picture is in the middle; a run of one colour fills a row of
+// 256, a run of single pixels a row of the width of the picture
+void makeRotateSource(const Dib16 &dib, Common::Array<byte> &square) {
+	const byte *data = dib._data;
+	const int size = dib._size;
+	const int stride = 4 * ((dib._width + 3) / 4);
+	const int offsetX = (kRotateSize - dib._width) / 2;
+	const int offsetY = (kRotateSize - dib._height) / 2;
+	int pos = 0;
+	int x = 0;
+	int row = 0;
+
+	square.clear();
+	square.resize(kRotateSize * kRotateSize, 0);
+
+	while (pos + 1 < size) {
+		const int count = data[pos++];
+
+		if (count) {
+			const byte value = data[pos++];
+			const int start = offsetX + x + ((row + offsetY) << 8);
+
+			for (int i = 0; i < count; i++) {
+				if (start + i >= 0 && start + i < kRotateSize * kRotateSize)
+					square[start + i] = value;
+			}
+
+			x += count;
+			continue;
+		}
+
+		const int code = data[pos++];
+
+		if (code == 0) {
+			x = 0;
+			row++;
+		} else if (code == 1) {
+			break;
+		} else if (code == 2) {
+			if (pos + 1 >= size)
+				break;
+
+			const int dx = data[pos];
+			const int dy = data[pos + 1];
+
+			pos += 2;
+
+			if (dy) {
+				row += dy;
+				x = 0;
+			}
+
+			x += dx;
+		} else {
+			const int start = x + stride * (row + offsetY) + offsetX;
+
+			for (int i = 0; i < code && pos + i < size; i++) {
+				if (start + i >= 0 && start + i < kRotateSize * kRotateSize)
+					square[start + i] = data[pos + i];
+			}
+
+			x += code;
+			pos += code;
+
+			if (pos & 1)
+				pos++;
+		}
+	}
+}
+
+// dib_putRotated (478950): the picture turned by the angle (degrees) around the middle
+void putRotated(Game &game, const Dib16 &dib, int angle) {
+	if (!dib._width || !dib._height)
+		return;
+
+	if (dib._type != MKTAG('R', 'B', 0, 0)) {
+		warning("STUB/untested: a rotation of a picture that is not an RB picture");
+
+		return;
+	}
+
+	Common::Array<byte> square;
+	const double radians = angle * 0.017453294;
+	const float cs[2] = { static_cast<float>(sin(radians)), static_cast<float>(cos(radians)) };
+
+	makeRotateSource(dib, square);
+	game._ctx->rotateImageOld(square.data(), square.size(), kRotateSize, 0, dib._x - (kRotateSize - dib._width) / 2,
+		dib._y - (kRotateSize - dib._height) / 2, cs, kRotateSize, kRotateSize);
+}
+
 bool makeDib(const Bitmap *bitmap, Dib16 &dib) {
 	if (!bitmap || !bitmap->_dib || !bitmap->_width || !bitmap->_height)
 		return false;
@@ -59,7 +152,7 @@ bool makeDib(const Bitmap *bitmap, Dib16 &dib) {
 }
 
 // dib_put (477F50), dib_putShadedOrShadow (4788A0)
-void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip) {
+void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle) {
 	Dib16 dib;
 
 	if (!game._ctx || !makeDib(bitmap, dib))
@@ -87,7 +180,11 @@ void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, boo
 	dib._y = game._scrollY + y - view.top;
 
 	if (mode == kPutPlain) {
-		game._ctx->putDib(dib);
+		if (angle)
+			putRotated(game, dib, angle);
+		else
+			game._ctx->putDib(dib);
+
 		return;
 	}
 
@@ -127,10 +224,7 @@ void drawTexture(Game &game, Texture *texture, int x, int y, int style, int angl
 		putBitmap(game, bitmap, x, y, kPutShadow, false, false);
 		game._ctx->setFadeTable(&game._fade);
 	} else {
-		if (angle)
-			warning("STUB/untested: Texture_render with a rotation (dib_putRotated)");
-
-		putBitmap(game, bitmap, x, y, kPutPlain, false, false);
+		putBitmap(game, bitmap, x, y, kPutPlain, false, false, angle);
 	}
 }
 
@@ -276,10 +370,7 @@ void drawMovement(Game &game, Movement *movement, bool reflect, int angle) {
 	if (reflect) {
 		putBitmap(game, bitmap, x, y + kReflectionOffset + phase->_rect.bottom, kPutShaded, movement->_currMovement != nullptr, true);
 	} else {
-		if (angle)
-			warning("STUB/untested: Movement_draw with a rotation (dib_putRotated)");
-
-		putBitmap(game, bitmap, x, y, kPutPlain, movement->_currMovement != nullptr, false);
+		putBitmap(game, bitmap, x, y, kPutPlain, movement->_currMovement != nullptr, false, angle);
 	}
 }
 

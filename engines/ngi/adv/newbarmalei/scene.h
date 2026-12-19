@@ -43,7 +43,7 @@ enum PutMode {
 };
 
 /** dib_put, dib_putShadedOrShadow (477F50, 4788A0): a bitmap picture in the current area */
-void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip);
+void putBitmap(Game &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle = 0);
 
 /** Texture_render (465D70): style 0 plain, 1 turned over and shaded, 2 with the fade table */
 void drawTexture(Game &game, Texture *texture, int x, int y, int style, int angle);
