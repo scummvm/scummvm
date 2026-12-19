@@ -739,6 +739,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-b2k3229.o \
 	debugger/dt-selftest-b2k3331.o \
 	debugger/dt-selftest-b2k3403.o \
+	debugger/dt-selftest-b2k3404.o \
 	debugger/dt-selftest-b2k3418.o \
 	debugger/dt-selftest-b2k4747.o \
 	debugger/dt-selftest-b2kboy.o \
