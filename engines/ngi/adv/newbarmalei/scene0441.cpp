@@ -129,26 +129,6 @@ Message *plainMessage(int parent, int kind) {
 	return new Message(parent, kind, 0, 0, 0, 1, 0, 0, 0);
 }
 
-// Scene0441_isHeroFacingRight (42AA80)
-bool isHeroFacingRight(Game &game) {
-	AniObject *hero = game._hero;
-	Movement *movement = hero->currMovement();
-
-	if (movement) {
-		if (movement->_currMovement)
-			return movement->_flipFlag != 0;
-
-		return !movement->_flipFlag;
-	}
-
-	Statics *statics = hero->currStatics();
-
-	if (statics)
-		return !(static_cast<uint16>(statics->_id) & 0x4000);
-
-	return true;
-}
-
 // the movements 500 and 501 of the hero are linked while he carries a kitten
 void linkCarryMovements(Game &game, int link) {
 	Movement *first = game._hero->getMovement(500);
@@ -208,7 +188,7 @@ void updateDoor(Game &game) {
 
 	bool open = false;
 
-	if (game._hero->pivotX() - s441._exitX > -50 && staticsIdOf(pan) == 138 && isHeroFacingRight(game) && view.right > right)
+	if (game._hero->pivotX() - s441._exitX > -50 && staticsIdOf(pan) == 138 && facesRight(game._hero) && view.right > right)
 		open = true;
 	else if (s441._ending)
 		open = true;
@@ -505,14 +485,14 @@ void carryObject(Game &game, int parent) {
 	if (!s441._grabbed)
 		return;
 
-	const bool facingRight = isHeroFacingRight(game);
+	const bool facingRight = facesRight(game._hero);
 
 	if (facingRight)
 		Ani::setStaticsAt(s441._grabbed, hero->pivotX() + 25, hero->pivotY() + 50, 132, 0);
 	else
 		Ani::setStaticsAt(s441._grabbed, hero->pivotX() - 25, hero->pivotY() + 50, 333, 0);
 
-	if (hero->pivotX() >= s441._exitX && isHeroFacingRight(game)) {
+	if (hero->pivotX() >= s441._exitX && facesRight(game._hero)) {
 		AniObject *pan = scene->aniById(kPan, 0);
 
 		Ani::queueMessageQueue(pan, nullptr);
@@ -591,7 +571,7 @@ void scrollView(Game &game) {
 
 	const int heroX = hero->pivotX();
 
-	if (isHeroFacingRight(game)) {
+	if (facesRight(game._hero)) {
 		if (heroX > s441._exitX - 100 && view.left < 948) {
 			scene->_x = static_cast<int16>(948 - view.left);
 			scene->_y = static_cast<uint32>(948 - view.left) >> 16;
@@ -795,7 +775,7 @@ void movementEnd(Game &game, Message *message) {
 
 		case 497:
 		case 499: {
-			const bool right = isHeroFacingRight(game);
+			const bool right = facesRight(game._hero);
 			AniObject *best = nullptr;
 
 			for (int i = 0; i < kKittens; i++) {
@@ -822,7 +802,7 @@ void movementEnd(Game &game, Message *message) {
 			if (best) {
 				s441._grabbed = best;
 			} else if (!s441._ending) {
-				Ani::queueMessageQueue(hero, copyQueue(scene, isHeroFacingRight(game) ? 495 : 496, 0));
+				Ani::queueMessageQueue(hero, copyQueue(scene, facesRight(game._hero) ? 495 : 496, 0));
 				s441._grabbed = nullptr;
 			}
 
@@ -915,12 +895,12 @@ void script(Game &game, Message *message) {
 		return;
 	}
 
-	if (hero->pivotX() < 980 && s441._started && !s441._carry && (hero->pivotX() > 120 || isHeroFacingRight(game))) {
+	if (hero->pivotX() < 980 && s441._started && !s441._carry && (hero->pivotX() > 120 || facesRight(game._hero))) {
 		Ani::queueMessageQueue(hero, nullptr);
 
 		MessageQueue *queue;
 
-		if (isHeroFacingRight(game)) {
+		if (facesRight(game._hero)) {
 			queue = copyQueue(scene, 493, 0);
 			Ani::setStatic(hero, 77);
 		} else {
@@ -936,7 +916,7 @@ void script(Game &game, Message *message) {
 	if (s441._carry == 1) {
 		Ani::queueMessageQueue(hero, nullptr);
 
-		if (isHeroFacingRight(game))
+		if (facesRight(game._hero))
 			Ani::moveToStatic(hero, 77);
 		else
 			Ani::moveToStatic(hero, 16461);

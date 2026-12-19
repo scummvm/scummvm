@@ -125,6 +125,21 @@ inline int staticsIdOf(const AniObject *ani) {
 	return statics ? (statics->_id & 0xFFFF) : 0;
 }
 
+/** Scene1673_isHeroFacingRight (41CDE0): the movement or statics is not turned over */
+inline bool facesRight(const AniObject *ani) {
+	Movement *movement = ani->currMovement();
+
+	if (movement)
+		return (movement->_currMovement != nullptr) == (movement->_flipFlag != 0);
+
+	Statics *statics = ani->currStatics();
+
+	if (statics)
+		return !(statics->_id & 0x4000);
+
+	return true;
+}
+
 /** GameObject_setFlags (468630): the flags 2 and 4 of the object are set or cleared */
 inline void setObjectFlags(GameObject *object, bool flag2, bool flag4) {
 	object->_flags = flag2 ? (object->_flags | 2) : (object->_flags & ~2);

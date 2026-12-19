@@ -116,21 +116,6 @@ int &throwSourceOf(int copyId) {
 	return g_monkeys._throwSource[copyId];
 }
 
-// the test that the original makes in seven places: the boy looks the way of statics 77
-bool faceUnmirrored(AniObject *ani) {
-	Movement *movement = ani->currMovement();
-
-	if (movement)
-		return (movement->_currMovement != nullptr) == (movement->_flipFlag != 0);
-
-	Statics *statics = ani->currStatics();
-
-	if (statics)
-		return !(statics->_id & 0x4000);
-
-	return true;
-}
-
 // phaseOffset_byGlobals (436650)
 void phaseOffsetByGlobals(int frame, Common::Point *delta, int, int) {
 	delta->x += g_monkeys._phaseX;
@@ -823,7 +808,7 @@ void handleMessage(Game &game, Message *msg) {
 		if (!object)
 			break;
 
-		if (!g_monkeys._monkeysAngry && faceUnmirrored(hero) && !g_monkeys._heroClimbing
+		if (!g_monkeys._monkeysAngry && facesRight(hero) && !g_monkeys._heroClimbing
 			&& ABS(hero->pivotX() - object->pivotX()) < 50) {
 			Movement *movement = hero->currMovement();
 
@@ -895,12 +880,12 @@ void handleMessage(Game &game, Message *msg) {
 
 		bool walk = false;
 
-		if (mouseX < hero->pivotX() && faceUnmirrored(hero) && !g_monkeys._monkeysAngry) {
+		if (mouseX < hero->pivotX() && facesRight(hero) && !g_monkeys._monkeysAngry) {
 			Ani::setStatic(hero, 77);
 			walk = true;
 		}
 
-		if (!walk && mouseX > hero->pivotX() && !faceUnmirrored(hero))
+		if (!walk && mouseX > hero->pivotX() && !facesRight(hero))
 			Ani::setStatic(hero, 16461);
 
 		MessageQueue *queue = makeHeroWalkQueue(game, mouseX, mouseY, -1, -1);
@@ -990,7 +975,7 @@ void handleMessage(Game &game, Message *msg) {
 			int shiftX = 0;
 			Scene *scene = game._scene;
 
-			if (faceUnmirrored(hero)) {
+			if (facesRight(hero)) {
 				if (hero->pivotX() > 948 && view.left < 948) {
 					scene->_x = 948 - view.left;
 					scene->_y = 0;
