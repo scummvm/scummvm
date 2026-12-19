@@ -130,11 +130,19 @@ NGI::Scene *Module::runningScene() {
 
 // The sound lists of the scenes that are in memory: a row per sound, the list is the scene
 bool Module::collectSceneSounds(Common::Array<DT::SceneSound> &rows) {
-	if (!_state || !_vm->_gameProject || !_vm->_gameProject->_sceneTagList)
+	if (!_state)
 		return true;
 
-	for (SceneTagList::const_iterator tag = _vm->_gameProject->_sceneTagList->begin(); tag != _vm->_gameProject->_sceneTagList->end(); ++tag) {
-		const SoundList *list = _state->_sound.list(tag->_sceneId);
+	return collectSoundRows(_state->_sound, rows);
+}
+
+// A row per sound of the lists of the scenes of the project
+bool collectSoundRows(const SoundSystem &system, Common::Array<DT::SceneSound> &rows) {
+	if (!g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList)
+		return true;
+
+	for (SceneTagList::const_iterator tag = g_ngi->_gameProject->_sceneTagList->begin(); tag != g_ngi->_gameProject->_sceneTagList->end(); ++tag) {
+		const SoundList *list = system.list(tag->_sceneId);
 
 		for (int i = 0; list && i < list->count(); i++) {
 			const Sound *sound = list->at(i);
@@ -153,8 +161,8 @@ bool Module::collectSceneSounds(Common::Array<DT::SceneSound> &rows) {
 
 			row._inLibrary = true;
 			row._name = sound->aniId() ? Common::String::format("object %d", sound->aniId()) : Common::String();
-			row._type = _state->_sound.typeOf(*sound) == Audio::Mixer::kSpeechSoundType ? "speech" :
-				(_state->_sound.typeOf(*sound) == Audio::Mixer::kMusicSoundType ? "music" : "effect");
+			row._type = system.typeOf(*sound) == Audio::Mixer::kSpeechSoundType ? "speech" :
+				(system.typeOf(*sound) == Audio::Mixer::kMusicSoundType ? "music" : "effect");
 
 			if (buffer) {
 				row._playing = (buffer->status() & SoundBuffer::kStatusPlaying) != 0;
