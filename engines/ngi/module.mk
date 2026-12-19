@@ -93,6 +93,7 @@ MODULE_OBJS = \
 	adv/barmalei2000/stage.o \
 	adv/barmalei2000/stagetools.o \
 	adv/barmalei2000/statusbar.o \
+	adv/barmalei2000/tools.o \
 	adv/barmalei2000/unload.o \
 	adv/dobrynya/behavior.o \
 	adv/dobrynya/debugmenu.o \
