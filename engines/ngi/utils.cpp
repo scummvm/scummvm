@@ -111,7 +111,7 @@ MemoryObject::MemoryObject() {
 	_mfield_8 = 0;
 	_mfield_C = 0;
 	_mfield_10 = -1;
-	_mfield_14 = 1;
+	_fromFile = 1;
 	_dataSize = 0;
 	_mflags = 0;
 	_libHandle = nullptr;
@@ -133,7 +133,7 @@ bool MemoryObject::load(MfcArchive &file) {
 	_memfilename = Common::Path(filename);
 
 	if (g_ngi->_currArchive) {
-		_mfield_14 = 0;
+		_fromFile = 0;
 		_libHandle = g_ngi->_currArchive;
 	}
 
@@ -174,7 +174,7 @@ void MemoryObject::loadFile(const Common::Path &filename) {
 byte *MemoryObject::getData() {
 	load();
 
-	if (_mfield_14 || _mflags & 1) {
+	if (_fromFile || _mflags & 1) {
 		return _data;
 	} else {
 		error("Unhandled packed data");

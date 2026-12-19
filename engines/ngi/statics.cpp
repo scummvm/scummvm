@@ -3899,7 +3899,7 @@ Phase::Phase(Phase *src, bool reverse) {
 		_dataSize = src->_dataSize;
 
 		if (g_ngi->_currArchive) {
-			_mfield_14 = 0;
+			_fromFile = 0;
 			_libHandle = g_ngi->_currArchive;
 		}
 
@@ -3908,7 +3908,7 @@ Phase::Phase(Phase *src, bool reverse) {
 		_someX = src->_someX;
 		_someY = src->_someY;
 	} else {
-		_mfield_14 = src->_mfield_14;
+		_fromFile = src->_fromFile;
 		_mfield_8 = src->_mfield_8;
 		_mflags = src->_mflags;
 

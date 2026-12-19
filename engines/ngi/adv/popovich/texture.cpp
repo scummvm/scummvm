@@ -38,7 +38,7 @@ MemoryObject::MemoryObject(const Common::Path &name) : MemoryObject() {
 	_memfilename = Common::Path(fileName);
 
 	if (g_ngi->_currArchive) {
-		_mfield_14 = 0;
+		_fromFile = 0;
 		_mflags = 1;
 		_libHandle = g_ngi->_currArchive;
 	} else {
