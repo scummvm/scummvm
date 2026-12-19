@@ -567,7 +567,11 @@ Scene::~Scene() {
 	_motion8Controller.reset();
 	_objectBuilder.reset();
 
-	// _faObjlist is not used
+	for (uint i = 0; i < _faObjects.size(); i++)
+		delete _faObjects[i];
+
+	_faObjects.clear();
+
 	for (uint i = 0; i < _messageQueues.size(); i++)
 		delete _messageQueues[i];
 
@@ -662,8 +666,25 @@ bool Scene::load(MfcArchive &file) {
 		debugC(7, kDebugLoading, "scene.fa: %d", count);
 
 		for (int i = 0; i < count; i++) {
-			// There are no .FA files
-			assert(0);
+			const int faNum = file.readUint16LE();
+			Common::Path faname = genFileName(0, faNum, "fa");
+
+			Common::SeekableReadStream *f = g_ngi->_currArchive->createReadStreamForMember(faname);
+
+			if (!f) {
+				// Scene_ctorFromArchive (468F80): "Can't open file" and the list goes on
+				warning("Scene::load: can't open %s", faname.toString().c_str());
+
+				continue;
+			}
+
+			MfcArchive archive(f);
+			Fa *fa = new Fa();
+
+			fa->load(archive);
+			_faObjects.push_back(fa);
+
+			delete f;
 		}
 	}
 
@@ -711,6 +732,24 @@ bool Scene::load(MfcArchive &file) {
 
 	if (file.size() - file.pos() > 0)
 		error("Scene::load  (%d bytes left)", (int)(file.size() - file.pos()));
+
+	return true;
+}
+
+// Fa_ctorFromArchive (47C220): id, title, then the count and the pairs of scene and animation
+bool Fa::load(MfcArchive &file) {
+	_id = file.readUint16LE();
+	_title = file.readPascalString();
+
+	const int count = file.readSint32LE();
+
+	for (int i = 0; i < count; i++) {
+		Entry entry;
+
+		entry._sceneId = file.readUint16LE();
+		entry._aniId = file.readUint16LE();
+		_entries.push_back(entry);
+	}
 
 	return true;
 }
