@@ -24,6 +24,7 @@
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
 #include "ngi/adv/newbarmalei/scenes.h"
+#include "ngi/adv/newbarmalei/scenetools.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {
@@ -119,17 +120,6 @@ int backgroundWidth(Scene *scene) {
 	return scene->_pictureObjects[0]->getFullSize().x;
 }
 
-// a copy of a queue of the scene
-MessageQueue *copyQueue(Scene *scene, int id, int flag) {
-	MessageQueue *source = scene->queueById(id);
-
-	// crash guard: the queue is in the scene
-	if (!source)
-		return nullptr;
-
-	return new MessageQueue(source, 0, flag);
-}
-
 void setQueueObject(MessageQueue *queue, int id, int copy) {
 	// crash guard: the queue is in the scene
 	if (queue)
@@ -142,24 +132,6 @@ AniObject *kitten(Game &game, int copy) {
 
 Message *plainMessage(int parent, int kind) {
 	return new Message(parent, kind, 0, 0, 0, 1, 0, 0, 0);
-}
-
-// the queue goes to the global list and the hero runs it
-void runHero(Game &game, MessageQueue *queue) {
-	// crash guard: the hero has a way to go
-	if (!queue)
-		return;
-
-	g_ngi->_globalMessageQueueList->addMessageQueue(queue);
-	Ani::queueMessageQueue(game._hero, queue);
-}
-
-// the id of the current statics of an object, 0 without one
-int staticsIdOf(AniObject *ani) {
-	Statics *statics = ani->currStatics();
-
-	// crash guard: an object that stands has statics
-	return statics ? static_cast<uint16>(statics->_id) : 0;
 }
 
 // Scene0441_isHeroFacingRight (42AA80)
@@ -670,7 +642,7 @@ void tick(Game &game) {
 
 	if (s441._ending || hero->pivotX() <= width + 50 || parrot->pivotX() <= width + 50) {
 		if (s441._clicks && hero->pivotX() > width - 250) {
-			runHero(game, moveHeroTo(game, 0, width + 100, 0, -1, -1));
+			runOnObject(game._hero, moveHeroTo(game, 0, width + 100, 0, -1, -1));
 			s441._clicks = 0;
 			game.showCursor(false);
 			game._parrot.setRightEdgeFree(1);
@@ -1071,7 +1043,7 @@ void clickObject(Game &game, Message *message) {
 		AniObject *pan = scene->aniById(kPan, message->_param);
 
 		if ((pan->_flags & 1) || staticsIdOf(pan) != 445)
-			runHero(game, moveHeroTo(game, 0, pan->pivotX(), pan->pivotY(), -1, -1));
+			runOnObject(game._hero, moveHeroTo(game, 0, pan->pivotX(), pan->pivotY(), -1, -1));
 		else
 			game.post(plainMessage(0, 484));
 
@@ -1155,7 +1127,7 @@ void handleMessage(Game &game, Message *message) {
 			const int id = static_cast<uint16>(scene->clickHit(x, y));
 
 			if ((!id || id == 565 || id == 561) && !hitTestKittens(game, x, y))
-				runHero(game, moveHeroTo(game, 0, x, y, -1, -1));
+				runOnObject(game._hero, moveHeroTo(game, 0, x, y, -1, -1));
 		}
 
 		break;
@@ -1211,20 +1183,6 @@ void handleMessage(Game &game, Message *message) {
 	}
 }
 
-// the animation of the library scene joins the scene when it is not in it yet
-AniObject *takeLibraryAni(Game &game, int id) {
-	AniObject *ani = game.sceneById(429)->aniById(id, 0);
-
-	// crash guard: the library scene has the animation
-	if (!ani)
-		return nullptr;
-
-	if (!game._scene->aniById(ani->_id, 0))
-		game._scene->enterAni(ani, true);
-
-	return ani;
-}
-
 TimedCommand *startTimer(Game &game, int parent, int limit) {
 	TimedCommand *command = game.addTimedCommand(new Message(parent, 2102, 0, 0, 0, 1, 0, 0, 0), limit, 1008, false, 0);
 
@@ -1259,7 +1217,7 @@ void init(Game &game) {
 	game._hero->getMovement(500)->_link = 0;
 	game._hero->getMovement(501)->_link = 0;
 
-	AniObject *parrot = takeLibraryAni(game, kParrotAni);
+	AniObject *parrot = takeFromScene(game, 429, kParrotAni);
 
 	Ani::reset(parrot);
 	game._parrot.release();
@@ -1287,9 +1245,9 @@ void init(Game &game) {
 		Ani::update(ani);
 	}
 
-	takeLibraryAni(game, 593)->_callback1 = nullptr;
-	takeLibraryAni(game, 1163)->_callback1 = nullptr;
-	takeLibraryAni(game, 282);
+	takeFromScene(game, 429, 593)->_callback1 = nullptr;
+	takeFromScene(game, 429, 1163)->_callback1 = nullptr;
+	takeFromScene(game, 429, 282);
 
 	s441._scrolled[0] = scene->pictureById(561, 0);
 	s441._scrolled[1] = scene->pictureById(565, 0);

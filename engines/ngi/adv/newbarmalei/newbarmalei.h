@@ -348,6 +348,8 @@ public:
 	void sceneEnd();
 	/** Sound2709_stop (402190): the sound of the sea of the scene 842 */
 	void stopSound2709();
+	/** Sound2709_resume (4021E0): the sound of the sea plays again when it does not loop */
+	void resumeSound2709();
 	/** SetCursorPos: the mouse pointer goes to a place of the screen */
 	void setCursorPos(int x, int y);
 	void enterStep();

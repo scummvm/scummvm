@@ -1,0 +1,116 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_NEWBARMALEI_SCENETOOLS_H
+#define NGI_NEWBARMALEI_SCENETOOLS_H
+
+#include "common/rect.h"
+
+#include "ngi/ngi.h"
+#include "ngi/messages.h"
+#include "ngi/statics.h"
+#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scene.h"
+
+namespace NGI {
+
+namespace Newbarmalei {
+
+/** MessageQueue_ctorCopy of a queue of the scene; deep gives the copy its own commands */
+inline MessageQueue *copyQueue(Scene *scene, int queueId, bool deep) {
+	MessageQueue *source = scene ? scene->queueById(queueId) : nullptr;
+
+	// crash guard: the original copies the queue without a test
+	if (!source)
+		return nullptr;
+
+	return new MessageQueue(source, 0, deep ? 1 : 0);
+}
+
+/** MessageQueue_next of a copy; a missing queue is crash guarded */
+inline void runQueue(MessageQueue *queue) {
+	if (queue)
+		queue->next();
+}
+
+/** A copy of the queue of the scene runs */
+inline void startQueue(Scene *scene, int queueId, int copyFlag = 0) {
+	if (MessageQueue *queue = copyQueue(scene, queueId, copyFlag))
+		queue->next();
+}
+
+/** The queue goes to the global list and the object runs it (AniObject_queueMessageQueue) */
+inline void runOnObject(AniObject *ani, MessageQueue *queue) {
+	// crash guard: the original takes the queue without a test
+	if (!queue)
+		return;
+
+	g_ngi->_globalMessageQueueList->addMessageQueue(queue);
+	Ani::queueMessageQueue(ani, queue);
+}
+
+/** The animation of another scene joins this scene when it is not there; none without it */
+inline AniObject *takeFromScene(Game &game, int sceneId, int aniId) {
+	AniObject *ani = game.sceneById(sceneId)->aniById(aniId, 0);
+
+	// crash guard: the original takes the animation without a test
+	if (ani && !game._scene->aniById(aniId, 0))
+		game._scene->enterAni(ani, true);
+
+	return ani;
+}
+
+/** The id of the movement that runs, 0 without one */
+inline int movementIdOf(const AniObject *ani) {
+	Movement *movement = ani->currMovement();
+
+	return movement ? (movement->_id & 0xFFFF) : 0;
+}
+
+/** The id of the statics the object stands in, 0 without one */
+inline int staticsIdOf(const AniObject *ani) {
+	Statics *statics = ani->currStatics();
+
+	return statics ? (statics->_id & 0xFFFF) : 0;
+}
+
+/** GameObject_setFlags (468630): the flags 2 and 4 of the object are set or cleared */
+inline void setObjectFlags(GameObject *object, bool flag2, bool flag4) {
+	object->_flags = flag2 ? (object->_flags | 2) : (object->_flags & ~2);
+	object->_flags = flag4 ? (object->_flags | 4) : (object->_flags & ~4);
+}
+
+/** GameObject_setFlags2 (468670): the flags 8 and 0x10 of the object are set or cleared */
+inline void setObjectFlags2(GameObject *object, bool flag8, bool flag10) {
+	object->_flags = flag8 ? (object->_flags | 8) : (object->_flags & ~8);
+	object->_flags = flag10 ? (object->_flags | 0x10) : (object->_flags & ~0x10);
+}
+
+/** The message that the scene code sends to the handler of the game */
+inline void postMessage(Game &game, int pid, int kind, int x = 0, int y = 0, int z = 0) {
+	game.post(new Message(pid, kind, x, y, z, 1, 0, 0, 0));
+}
+
+}
+
+}
+
+#endif

@@ -893,6 +893,33 @@ void Game::stopSound2709() {
 		sound->buffer()->stop();
 }
 
+// Sound2709_resume (4021E0)
+void Game::resumeSound2709() {
+	sceneById(842);
+
+	SoundList *list = _sound.list(842);
+
+	if (!list || _sound._fullVolume <= _sound._minVolume)
+		return;
+
+	Sound *sound = list->byId(2709);
+
+	if (!sound)
+		return;
+
+	if (sound->buffer() && (sound->buffer()->status() & SoundBuffer::kStatusLooping))
+		return;
+
+	sound->load();
+
+	// crash guard: the original takes the buffer without a test
+	if (!sound->buffer())
+		return;
+
+	sound->buffer()->setVolume(_sound._fullVolume);
+	sound->play(1);
+}
+
 // SetCursorPos: the place of the screen, the mouse of the game is the one of the play area
 void Game::setCursorPos(int x, int y) {
 	_mouse = Common::Point(x, y - 40);
