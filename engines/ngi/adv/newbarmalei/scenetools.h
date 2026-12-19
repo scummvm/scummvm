@@ -35,15 +35,35 @@ namespace NGI {
 
 namespace Newbarmalei {
 
-/** MessageQueue_ctorCopy of a queue of the scene; deep gives the copy its own commands */
-inline MessageQueue *copyQueue(Scene *scene, int queueId, bool deep) {
+/** MessageQueue_ctorCopy (46D300) of a scene queue; flag 1 gives the copy its own commands */
+inline MessageQueue *copyQueue(Scene *scene, int queueId, int copyFlag = 0) {
 	MessageQueue *source = scene ? scene->queueById(queueId) : nullptr;
 
 	// crash guard: the original copies the queue without a test
 	if (!source)
 		return nullptr;
 
-	return new MessageQueue(source, 0, deep ? 1 : 0);
+	return new MessageQueue(source, 0, copyFlag);
+}
+
+/** A copy of a queue of the scene runs on the object (AniObject_queueMessageQueue) */
+inline void queueCopy(Scene *scene, AniObject *ani, int queueId) {
+	Ani::queueMessageQueue(ani, copyQueue(scene, queueId));
+}
+
+/** SoundList_getSoundById (47C020) on the list of the scene; none when there is no such sound */
+inline Sound *sceneSound(Game &game, Scene *scene, int id) {
+	SoundList *list = scene ? game._sound.list(scene->_sceneId) : nullptr;
+
+	return list ? list->byId(id) : nullptr;
+}
+
+/** The sound of the scene stops when it has a buffer */
+inline void stopSceneSound(Game &game, Scene *scene, int id) {
+	Sound *sound = sceneSound(game, scene, id);
+
+	if (sound && sound->buffer())
+		sound->buffer()->stop();
 }
 
 /** A copy of a queue of the scene that is for one object (MessageQueue_setObjectCopyForId) */
@@ -165,8 +185,8 @@ inline void postMessage(Game &game, int pid, int kind, int x = 0, int y = 0, int
 	game.post(new Message(pid, kind, x, y, z, 1, 0, 0, 0));
 }
 
-}
+} // End of namespace Newbarmalei
 
-}
+} // End of namespace NGI
 
 #endif
