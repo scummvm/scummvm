@@ -101,6 +101,8 @@ bool sameQueues(MessageQueue *running, MessageQueue *expected);
 void calmHero(Barmalei2000::Game &game, int x, int y, int staticsId);
 /** The first point of the view where the object with the id is hit, false for none */
 bool findHit(Barmalei2000::Game &game, int id, int &px, int &py);
+/** The same, with the view moved along the scene until the object is hit */
+bool findHitInScene(Barmalei2000::Game &game, int id, int &px, int &py);
 /** A click of the left button at the point of the view, with the mouse move before it */
 void clickAt(Barmalei2000::Game &game, int x, int y);
 /** A scripted click of a play: at the tick, at the point of the view */

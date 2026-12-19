@@ -303,24 +303,6 @@ void testTimers(Game &game, Check &check) {
 	stageVars()._helperHint = true;
 }
 
-// the view moves along the scene until the object is hit
-bool findHitInScene(Game &game, int id, int &px, int &py) {
-	const int width = Barmalei::backgroundWidth(game._scene);
-
-	for (int left = 0; left + 800 <= width; left += 200) {
-		g_ngi->_sceneRect.left = left;
-		g_ngi->_sceneRect.right = left + 799;
-
-		if (findHit(game, id, px, py))
-			return true;
-	}
-
-	g_ngi->_sceneRect.left = 0;
-	g_ngi->_sceneRect.right = 799;
-
-	return false;
-}
-
 // the clicks of the stage
 void testClicks(Game &game, Check &check) {
 	int px = 0;
