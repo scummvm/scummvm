@@ -268,6 +268,8 @@ public:
 	/** dword_4E89B4: the step of the story, dword_4E8988: the stage that is loaded, g_prevStep */
 	int _step = 0;
 	int _stage = 0;
+	/** The stage that is left while the scenes of the next one load */
+	int _leftStage = 0;
 	int _prevStep = 0;
 	/** g_sceneIdOfStage */
 	int _sceneOfStage = 0;
@@ -332,12 +334,24 @@ public:
 	/** SetCursorPos: the mouse pointer goes to a place of the screen */
 	void setCursorPos(int x, int y);
 	void enterStep();
-	/** Stage_unloadScene (45C130) and its part that frees the scenes that the step does not need */
+	/** Stage_unloadScene (45C130): what the scene holds is freed, then the code of the left stage */
 	void unloadScene();
+	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
+	void clearTempList();
+	/** g_tempAniList (4E8938) */
+	Common::List<AniObject *> _tempAnis;
+	/** Scene_removeAniById (45BEF0): the animation of the current scene goes out of it and is reset */
+	void removeAniById(int id);
+	/** Scene0568_resetScene (45BF60): the animations of the scene 568 that the stage added go */
+	void resetScene568();
 	void unloadUnused();
 	/** Stage sound lists (Stage_loadSceneThread 45A1A0) and music (Stage_change 45AC20) */
 	void buildSoundStack();
 	void startStageMusic(bool silent);
+	/** cursorHookOn (4E91F8): the scenes choose the cursor; the end of the game turns it off */
+	bool _cursorHookOn = false;
+	/** startQueue (4E8998): the queue that the code of a scene starts with, deleted on unload */
+	MessageQueue *_startQueue = nullptr;
 	/** word_4E89C0: the id of the picture of the stage that stays at the top of the view */
 	int _stagePictureId = 0;
 	/** Game_saveProgress (4609D0) */

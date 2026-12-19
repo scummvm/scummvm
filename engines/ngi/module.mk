@@ -668,6 +668,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-mdream.o \
 	debugger/dt-selftest-nbaudio.o \
 	debugger/dt-selftest-nbshell.o \
+	debugger/dt-selftest-nbstate.o \
 	debugger/dt-selftest-newbarmalei.o \
 	debugger/dt-selftest-newrobinson.o \
 	debugger/dt-selftest-nrmini.o \

@@ -558,6 +558,7 @@ void Game::changeStage(int stage) {
 	}
 
 	_loadingScreenShown = loadingScreen;
+	_leftStage = _stage;
 	_stage = stage;
 	loadStageScenes();
 	dropKeys();
@@ -615,6 +616,7 @@ void Game::advance(int start) {
 		} else {
 			g_ngi->quitGame();
 			_active = false;
+			_cursorHookOn = false;
 		}
 
 		return;
@@ -768,6 +770,8 @@ void Game::advance(int start) {
 
 // the last part of Stage_advance: the picture of the end, ten seconds or a key, the menu
 void Game::playEnding() {
+	warning("STUB/untested: the end of the game (the movie e_intro and its picture) has no test");
+
 	Scene *credits = sceneById(2316);
 	AniObject *ani = credits ? credits->aniById(2319, 0) : nullptr;
 	PictureObject *source = credits ? credits->pictureById(2679, 0) : nullptr;
@@ -919,7 +923,11 @@ void Game::enterStep() {
 		_status = nullptr;
 }
 
-// Stage_unloadScene (45C130): the scenes the step and the next do not use go, the rest stay loaded
+// the sound of the music of a step (word_4CEDC0)
+const int kStepMusicSound[Game::kTable] = { 1500, 1498, 1492, 1497, 1712, 1499, 0, 1507, 1498, 2111, 2111, 2111, 1712, 2111, 2111, 2111,
+	2111, 1492, 1500, 1500, 1712, 1500, 0, 0 };
+
+// Stage_unloadScene (45C130)
 void Game::unloadScene() {
 	dropMenu();
 
@@ -928,13 +936,126 @@ void Game::unloadScene() {
 
 	loadFadeTables(Common::String(), true);
 
-	// the font of the texts
+	delete _startQueue;
+	_startQueue = nullptr;
 	_font.clear();
+	warning("STUB/untested: Flock_clear, Parrot_release and the movements of the hero are left as they are");
+
+	if (_quiz)
+		_quiz->cancel();
+
+	AniObject *ani = _scene->aniById(560, 0);
+
+	if (ani)
+		ani->_shadowsOn = 1;
+
+	if (_statusBar)
+		_statusBar->clear();
+
+	const int step = CLIP(_step, 0, kTable - 1);
+
+	if (_sound._music && _sound._music->id() != kStepMusicSound[step] && (_step != 16 || _prevStep != 17)) {
+		_sound._music->release();
+		_sound._music = nullptr;
+	}
+
+	if (_music2) {
+		if (_music2->buffer())
+			_music2->release();
+
+		_music2 = nullptr;
+	}
+
+	// the command of the idle timer stays
+	for (uint i = 0; i < _timedCommands.size();) {
+		TimedCommand *command = _timedCommands[i];
+
+		if (command == _idleTimer) {
+			i++;
+
+			continue;
+		}
+
+		delete command;
+		_timedCommands.remove_at(i);
+	}
+
+	GlobalMessageQueueList *queues = g_ngi->_globalMessageQueueList.get();
+
+	queues->_deleteParent = true;
 	_scene->reset();
+	queues->compact();
+	queues->_deleteParent = false;
+
+	if (_status)
+		_status->reset();
+
+	// the scene of the left stage frees its own animations and movements
+	if (_leftStage >= 0 && _leftStage < kStages && _stages[_leftStage]._unload)
+		_stages[_leftStage]._unload(*this);
 
 	_sound._lists.clear();
 	_sound._heroLists[1] = nullptr;
 	unloadUnused();
+}
+
+// Scene_clearTempList (45BA80)
+void Game::clearTempList() {
+	while (!_tempAnis.empty()) {
+		AniObject *ani = _tempAnis.front();
+
+		_scene->removeAni(ani);
+		Ani::queueMessageQueue(ani, nullptr);
+		delete ani;
+		_tempAnis.pop_front();
+	}
+}
+
+// Scene_removeAniById (45BEF0)
+void Game::removeAniById(int id) {
+	AniObject *ani = _scene ? _scene->aniById(id, 0) : nullptr;
+
+	if (ani) {
+		_scene->removeAni(ani);
+		Ani::reset(ani);
+		ani->_initialCounter = 0;
+	}
+}
+
+// Scene0568_resetScene (45BF60)
+void Game::resetScene568() {
+	Scene *saved = _scene;
+	Scene *scene = sceneById(568);
+
+	// crash guard: the original takes the scene without a test
+	if (!scene)
+		return;
+
+	_scene = scene;
+
+	static const int kRemoved[3] = {560, 1164, 1163};
+
+	for (int i = 0; i < 3; i++) {
+		AniObject *ani = scene->aniById(kRemoved[i], 0);
+
+		if (ani) {
+			scene->removeAni(ani);
+			Ani::reset(ani);
+			ani->_initialCounter = 0;
+		}
+	}
+
+	static const int kOnlyRemoved[2] = {388, 136};
+
+	for (int i = 0; i < 2; i++) {
+		AniObject *ani = scene->aniById(kOnlyRemoved[i], 0);
+
+		if (ani)
+			scene->removeAni(ani);
+	}
+
+	scene->reset();
+	_scene = saved;
 }
 
 // SceneTagList_unloadUnused (46C810) with the lists of Stage_unloadScene
