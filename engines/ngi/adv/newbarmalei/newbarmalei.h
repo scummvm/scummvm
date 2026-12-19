@@ -114,13 +114,12 @@ class StatusBar;
 
 /** A handler of the messages of a scene (off_4E1D98): the message stays the caller's */
 typedef void (*MessageHandler)(Game &game, Message *message);
-/** The code of a stage: enters it (Scene0009_init ...) and leaves it (Stage_unloadScene) */
+/** The code of a stage: enters it (Scene0009_init and the others) */
 typedef void (*StageCode)(Game &game);
 
 /** What a stage does that is not the load of its scenes; empty slots warn when they are used */
 struct StageHandler {
 	StageCode _init = nullptr;
-	StageCode _unload = nullptr;
 };
 
 /** TimedCommand (47D5D0): a message that is sent after a number of ticks of another message */
@@ -272,8 +271,6 @@ public:
 	/** dword_4E89B4: the step of the story, dword_4E8988: the stage that is loaded, g_prevStep */
 	int _step = 0;
 	int _stage = 0;
-	/** The stage that is left while the scenes of the next one load */
-	int _leftStage = 0;
 	int _prevStep = 0;
 	/** g_sceneIdOfStage */
 	int _sceneOfStage = 0;
@@ -338,7 +335,7 @@ public:
 	/** SetCursorPos: the mouse pointer goes to a place of the screen */
 	void setCursorPos(int x, int y);
 	void enterStep();
-	/** Stage_unloadScene (45C130): what the scene holds is freed, then the code of the left stage */
+	/** Stage_unloadScene (45C130): what the scene holds is freed */
 	void unloadScene();
 	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
 	void clearTempList();
@@ -492,7 +489,9 @@ public:
 	int _fps = 0;
 	TimedCommand *_idleTimer = nullptr;
 	/** A stage and its code: the stage handlers are entered through this */
-	void registerStage(int stage, StageCode enter, StageCode unload);
+	void registerStage(int stage, StageCode enter);
+	/** The code of every scene registers itself for its stages */
+	void registerScenes();
 
 private:
 	byte _current[1024] = {};

@@ -113,6 +113,7 @@ bool Game::start(int stage) {
 	_pool9.reset(new RandomPicker(9));
 	_pool10.reset(new RandomPicker(10));
 	initLevels();
+	registerScenes();
 	_status = sceneById(965);
 
 	if (!_status)
@@ -238,12 +239,11 @@ int Game::musicTrack() const {
 	return (!_step && _altStart) ? track + 1 : track;
 }
 
-void Game::registerStage(int stage, StageCode enter, StageCode unload) {
+void Game::registerStage(int stage, StageCode enter) {
 	if (stage < 0 || stage >= kStages)
 		return;
 
 	_stages[stage]._init = enter;
-	_stages[stage]._unload = unload;
 }
 
 // Game_saveProgress (4609D0): the file of the game folder is written to the save folder
@@ -558,7 +558,6 @@ void Game::changeStage(int stage) {
 	}
 
 	_loadingScreenShown = loadingScreen;
-	_leftStage = _stage;
 	_stage = stage;
 	loadStageScenes();
 	dropKeys();

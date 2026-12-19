@@ -1,0 +1,49 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+#include "ngi/ngi.h"
+#include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/scenes.h"
+
+namespace NGI {
+
+namespace Newbarmalei {
+
+// the code of every scene registers itself for its stages
+void Game::registerScenes() {
+	registerScene0009(*this);
+	registerScene0083(*this);
+	registerScene0106(*this);
+	registerScene0135(*this);
+	registerScene0159(*this);
+	registerScene0183(*this);
+	registerScene0208(*this);
+	registerScene0441(*this);
+	registerScene0470(*this);
+	registerScene0568(*this);
+	registerScene0702(*this);
+	registerScene0842(*this);
+	registerScene0933(*this);
+	registerScene1673(*this);
+}
+
+} // End of namespace Newbarmalei
+
+} // End of namespace NGI

@@ -297,6 +297,21 @@ MODULE_OBJS = \
 	adv/newbarmalei/queue.o \
 	adv/newbarmalei/quiz.o \
 	adv/newbarmalei/scene.o \
+	adv/newbarmalei/scene0009.o \
+	adv/newbarmalei/scene0083.o \
+	adv/newbarmalei/scene0106.o \
+	adv/newbarmalei/scene0135.o \
+	adv/newbarmalei/scene0159.o \
+	adv/newbarmalei/scene0183.o \
+	adv/newbarmalei/scene0208.o \
+	adv/newbarmalei/scene0441.o \
+	adv/newbarmalei/scene0470.o \
+	adv/newbarmalei/scene0568.o \
+	adv/newbarmalei/scene0702.o \
+	adv/newbarmalei/scene0842.o \
+	adv/newbarmalei/scene0933.o \
+	adv/newbarmalei/scene1673.o \
+	adv/newbarmalei/scenes.o \
 	adv/newbarmalei/scroll.o \
 	adv/newbarmalei/sound.o \
 	adv/newbarmalei/soundheroes.o \
