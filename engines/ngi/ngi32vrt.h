@@ -151,6 +151,10 @@ void ngiGetSinCos(double angle, float out[2]);
 uint32 ngiFixedMemMaxBlock();
 /** ngiStrLength: the advances of the first len characters of the NFT font, summed, no NUL test */
 int ngiStrLength(const Common::Array<byte> &font, const char *text, int len);
+/** ngiProcessError (ordinal 31), text: the text of the message box, at most 511 characters */
+Common::String ngiProcessErrorText(const char *text);
+/** ngiProcessError (ordinal 31), text: the message box and the exit of the DLL become error() */
+NORETURN_PRE void ngiProcessError(const char *text) NORETURN_POST;
 /** ngiGetMemSize: the size of a buffer that vrtGetCmp made */
 inline uint32 ngiGetMemSize(const Common::Array<byte> &buffer) {
 	return buffer.size();

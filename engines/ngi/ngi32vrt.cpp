@@ -1135,4 +1135,19 @@ int ngiStrLength(const Common::Array<byte> &font, const char *text, int len) {
 	return sum;
 }
 
+// ngiProcessError (100035F0), text path: strcpy into 512 bytes (auto-accepted crash guard: clipped)
+Common::String ngiProcessErrorText(const char *text) {
+	Common::String result(text ? text : "");
+
+	if (result.size() > 511)
+		result = result.substr(0, 511);
+
+	return result;
+}
+
+// ngiProcessError (100035F0): the message box and exit(4) of the DLL end in error()
+void ngiProcessError(const char *text) {
+	error("Nikita Game Interface Error: %s", ngiProcessErrorText(text).c_str());
+}
+
 } // End of namespace NGI
