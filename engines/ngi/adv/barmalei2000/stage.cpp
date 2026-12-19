@@ -31,6 +31,7 @@
 #include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/barmalei2000/game.h"
 #include "ngi/adv/barmalei2000/menu.h"
+#include "ngi/adv/barmalei2000/stagetools.h"
 #include "ngi/adv/barmalei2000/statusbar.h"
 
 namespace NGI {
@@ -419,6 +420,7 @@ void Game::loadStageScenes() {
 	_status = sceneById(965);
 
 	// dword_4E1924 and dword_4EF71C are set before the code of the stage
+	resetAmbientMessages();
 	if (_stageInits[_stage])
 		_stageInits[_stage](*this);
 	else if (_stage != 10 && _stage != 27)

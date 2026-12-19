@@ -186,6 +186,8 @@ bool realDib(const Common::Array<byte> &file, Dib16 &dib);
 /** dt-selftest-barmalei2000.cpp: dttest=b2kload, b2kngi32, b2ktools (Barmaley Returns) */
 void selfTestBarmalei2000(const Common::String &tool);
 bool selfTestB2kGame(const Common::String &tool);
+/** dt-selftest-b2ktools.cpp: dttest=b2kstagetools, the helpers of the stage handlers */
+void selfTestB2kStageTools();
 
 /** dt-selftest-newbarmalei.cpp: the Ngi32 of 1997 and the data: nbngi32, nbload */
 void selfTestNewbarmalei(const Common::String &tool);

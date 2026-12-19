@@ -89,6 +89,7 @@ MODULE_OBJS = \
 	adv/barmalei2000/scene1673.o \
 	adv/barmalei2000/scenes.o \
 	adv/barmalei2000/stage.o \
+	adv/barmalei2000/stagetools.o \
 	adv/barmalei2000/statusbar.o \
 	adv/barmalei2000/unload.o \
 	adv/dobrynya/behavior.o \
@@ -702,6 +703,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-b2kgame.o \
+	debugger/dt-selftest-b2ktools.o \
 	debugger/dt-selftest-barmalei2000.o \
 	debugger/dt-selftest-load.o \
 	debugger/dt-selftest-lp.o \
