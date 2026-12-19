@@ -25,7 +25,7 @@
 
 namespace Hollywood {
 
-bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *name, byte *header) {
+bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *name, byte *header, bool checkReplacement) {
 	byte entry[2048];
 	// Each named Bink header is XOR chained with the previous byte.
 	const byte key = codebook.readUint32LE();
@@ -46,7 +46,7 @@ bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *
 		if (!Common::String(decodedName).equalsIgnoreCase(name))
 			continue;
 		codebook.seek(8 + count * 15 + i * sizeof(entry));
-		if (codebook.read(entry, sizeof(entry)) != sizeof(entry) || memcmp(entry + 1024, header, 1024))
+		if (codebook.read(entry, sizeof(entry)) != sizeof(entry) || (checkReplacement && memcmp(entry + 1024, header, 1024)))
 			return false;
 		previous = key;
 		for (uint j = 0; j < 1024; ++j) {

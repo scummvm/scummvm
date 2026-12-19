@@ -191,8 +191,14 @@ Common::U32String RunawayStrings::itemName(byte chapter, byte item) const {
 	return lookup(Common::String::format("item.%u.%u", chapter, item));
 }
 
-Common::U32String RunawayStrings::hotspotName(uint16 scene, byte hotspot) const {
-	return lookup(Common::String::format("hotspot.%u.%u", scene, hotspot));
+Common::U32String RunawayStrings::hotspotName(uint16 scene, byte hotspot, bool demo) const {
+	const Common::String key = Common::String::format("hotspot.%u.%u", scene, hotspot);
+	if (demo) {
+		const Common::U32String name = lookup("demo." + key);
+		if (!name.empty())
+			return name;
+	}
+	return lookup(key);
 }
 
 Common::U32String RunawayStrings::sceneActionCaption(uint16 scene, byte hotspot, byte item, bool look, const char *variant) const {

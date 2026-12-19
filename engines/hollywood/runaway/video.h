@@ -30,7 +30,7 @@ class SeekableReadStream;
 
 namespace Hollywood {
 
-bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *name, byte *header);
+bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *name, byte *header, bool checkReplacement = true);
 
 } // End of namespace Hollywood
 

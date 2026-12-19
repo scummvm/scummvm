@@ -29,7 +29,7 @@ namespace Hollywood {
 namespace Runaway2 {
 
 bool RunawayEngine::Cutscene::logos() {
-	// The FX DVD has a shorter publisher logo and ends with the studio animation.
+	// The FX DVD has a shorter publisher logo.
 	const bool spanish = _vm._strings.language() == Common::ES_ESP;
 	if (!openMovie("I02.001") || !play(1, spanish ? 123 : 170))
 		return false;
@@ -72,7 +72,8 @@ bool RunawayEngine::Cutscene::logos() {
 	_audio.playMenuSample(146, Audio::Mixer::kSFXSoundType, _effect, 153);
 	wait(750);
 	_ambient.stop();
-	return spanish || playMovie("I03.001");
+	// Only the English release has a third logo.
+	return _vm._strings.language() != Common::EN_ANY || playMovie("I03.001");
 }
 
 bool RunawayEngine::Cutscene::intro(uint entry) {

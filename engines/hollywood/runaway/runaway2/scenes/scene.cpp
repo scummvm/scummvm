@@ -1521,7 +1521,7 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 		return Common::U32String();
 	if (_strings.language() == Common::EN_ANY)
 		return Common::U32String(spot->name);
-	const Common::U32String name = _strings.hotspotName(_room->id, id);
+	const Common::U32String name = _strings.hotspotName(_room->id, id, _demo);
 	return name.empty() ? _strings.translate(spot->name) : name;
 }
 

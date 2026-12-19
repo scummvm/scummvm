@@ -230,7 +230,7 @@ RunawayEngine::Combination RunawayEngine::chapterSixCombination(Item first, Item
 	// Keep the original action numbers together with the cursor text for each pair.
 	const Item a = MIN(first, second), b = MAX(first, second);
 	if (a == kDemonDog && b == kSoap)
-		return {70, first == kSoap || _strings.language() == Common::ES_ESP ? "LATHER UP DEMON DOG" : "UNLEASH RAGE ON DEMON DOG"};
+		return {70, first == kDemonDog && _strings.language() == Common::EN_ANY ? "UNLEASH RAGE ON DEMON DOG" : "LATHER UP DEMON DOG"};
 	if (b == kDemonDog && (a == kPaperweight || a == kNail || a == kLetterOpener || a == kBoard))
 		return {68, "UNLEASH RAGE ON DEMON DOG"};
 	if (a == kDemonDog || b == kDemonDog)
