@@ -813,7 +813,7 @@ void selfTestNbQueues() {
 		const int id = queue->_listId;
 
 		queue->next();
-		reportQueue("S1", "run", trace, id, "A");
+		reportQueue("noWait", "run", trace, id, "A");
 		list->deleteQueueById(id);
 	}
 
@@ -827,11 +827,11 @@ void selfTestNbQueues() {
 		const int id = queue->_listId;
 
 		queue->next();
-		reportQueue("S2", "step0", trace, id, "A");
+		reportQueue("waits", "step0", trace, id, "A");
 		queue->update();
-		reportQueue("S2", "step1", trace, id, "A");
+		reportQueue("waits", "step1", trace, id, "A");
 		queue->update();
-		reportQueue("S2", "step2", trace, id, "A");
+		reportQueue("waits", "step2", trace, id, "A");
 		list->deleteQueueById(id);
 	}
 
@@ -847,7 +847,7 @@ void selfTestNbQueues() {
 		const int parentId = parent->_listId;
 		MessageQueue *child = makeQueue(1004, childKinds, childWaits, 1);
 		const int childId = child->_listId;
-		const char *scenario = flag ? "S4" : "S3";
+		const char *scenario = flag ? "noWaitingChild" : "childFinished";
 
 		child->_parId = parentId;
 		child->_flag1 = flag;
@@ -883,8 +883,8 @@ void selfTestNbQueues() {
 		list->_deleteParent = true;
 		parent->next();
 		child->next();
-		reportQueue("S5", "child", trace, parentId, "P");
-		reportQueue("S5", "child", trace, childId, "C");
+		reportQueue("deleteParent", "child", trace, parentId, "P");
+		reportQueue("deleteParent", "child", trace, childId, "C");
 		list->_deleteParent = false;
 		list->deleteQueueById(childId);
 	}
