@@ -105,6 +105,7 @@ bool loadFlsCues(Common::SeekableReadStream &stream, Common::Array<FlsCue> &cues
 class Scene;
 class Game;
 class InterfaceMenu;
+class Quiz;
 class StatusBar;
 
 /** A handler of the messages of a scene (off_4E1D98): the message stays the caller's */
@@ -308,6 +309,8 @@ public:
 	bool _fullGame = true;
 	/** statusBar (4E938C), g_pool9, g_pool10 */
 	Common::ScopedPtr<StatusBar> _statusBar;
+	/** The riddle of the scene (Quiz_*) */
+	Common::ScopedPtr<Quiz> _quiz;
 	Common::ScopedPtr<RandomPicker> _pool9;
 	Common::ScopedPtr<RandomPicker> _pool10;
 	/** Project_getSceneById (477290): the scene, read when it is not there */

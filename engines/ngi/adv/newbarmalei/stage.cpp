@@ -31,6 +31,7 @@
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/movie.h"
+#include "ngi/adv/newbarmalei/quiz.h"
 #include "ngi/adv/newbarmalei/scene.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 
@@ -108,6 +109,7 @@ bool Game::start(int stage) {
 	_handler = globalHandler;
 	_ctx = _play.get();
 	_statusBar.reset(new StatusBar(*this));
+	_quiz.reset(new Quiz(*this));
 	_pool9.reset(new RandomPicker(9));
 	_pool10.reset(new RandomPicker(10));
 	initLevels();

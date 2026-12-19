@@ -29,6 +29,7 @@
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/quiz.h"
 #include "ngi/adv/newbarmalei/scene.h"
 #include "ngi/adv/newbarmalei/statusbar.h"
 
