@@ -284,6 +284,7 @@ MODULE_OBJS = \
 	adv/mdream/stage.o \
 	adv/newbarmalei/borrow.o \
 	adv/newbarmalei/cdmusic.o \
+	adv/newbarmalei/cursor.o \
 	adv/newbarmalei/fls.o \
 	adv/newbarmalei/game.o \
 	adv/newbarmalei/menu.o \
@@ -295,6 +296,7 @@ MODULE_OBJS = \
 	adv/newbarmalei/queue.o \
 	adv/newbarmalei/quiz.o \
 	adv/newbarmalei/scene.o \
+	adv/newbarmalei/scroll.o \
 	adv/newbarmalei/sound.o \
 	adv/newbarmalei/soundheroes.o \
 	adv/newbarmalei/soundlist.o \

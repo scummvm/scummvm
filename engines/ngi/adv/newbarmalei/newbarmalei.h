@@ -36,6 +36,7 @@
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
 #include "ngi/adv/newbarmalei/borrow.h"
+#include "ngi/adv/newbarmalei/cursor.h"
 #include "ngi/adv/newbarmalei/parrot.h"
 #include "ngi/adv/newbarmalei/sound.h"
 
@@ -362,6 +363,8 @@ public:
 	void drawStatusBar(bool clear = true);
 	/** ShowCursor: the mouse pointer of the window */
 	void showCursor(bool shown);
+	/** SetCursor: one of the CursorKind */
+	void setCursor(int kind);
 	/** Stage_drawLoadingScreen (459FF0): the screen goes dark and the picture of the waiting shows */
 	void drawLoadingScreen(bool fade, bool fadeToBlack);
 	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
@@ -445,6 +448,8 @@ public:
 	Common::ScopedPtr<HeroGroups> _groups;
 	/** heroAni (4E74D4) */
 	AniObject *_hero = nullptr;
+	/** the cursors of the exe */
+	Cursors _cursors;
 	/** the parrot of the library scene, the statics and movements taken over from it */
 	Parrot _parrot;
 	Borrow _borrow;

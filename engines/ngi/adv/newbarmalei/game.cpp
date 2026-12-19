@@ -42,6 +42,11 @@ void Game::showCursor(bool shown) {
 	CursorMan.showMouse(shown);
 }
 
+// SetCursor
+void Game::setCursor(int kind) {
+	_cursors.set(kind);
+}
+
 Game::Game() : _sound(this), _parrot(*this), _borrow(*this) {
 }
 

@@ -238,6 +238,7 @@ bool Game::init() {
 	_bottom->setBuffer(1);
 	_top->setBuffer(1);
 
+	_cursors.load();
 	_texts.load();
 	_heroes.load();
 	loadLevels();
