@@ -36,6 +36,7 @@
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
 #include "ngi/adv/newbarmalei/borrow.h"
+#include "ngi/adv/newbarmalei/parrot.h"
 #include "ngi/adv/newbarmalei/sound.h"
 
 namespace NGI {
@@ -444,7 +445,8 @@ public:
 	Common::ScopedPtr<HeroGroups> _groups;
 	/** heroAni (4E74D4) */
 	AniObject *_hero = nullptr;
-	/** the statics and movements taken over from the library scene */
+	/** the parrot of the library scene, the statics and movements taken over from it */
+	Parrot _parrot;
 	Borrow _borrow;
 	/** dword_4E91F8: the window is active */
 	bool _active = true;

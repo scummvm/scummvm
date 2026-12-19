@@ -291,6 +291,7 @@ MODULE_OBJS = \
 	adv/newbarmalei/motion.o \
 	adv/newbarmalei/movie.o \
 	adv/newbarmalei/newbarmalei.o \
+	adv/newbarmalei/parrot.o \
 	adv/newbarmalei/queue.o \
 	adv/newbarmalei/quiz.o \
 	adv/newbarmalei/scene.o \
