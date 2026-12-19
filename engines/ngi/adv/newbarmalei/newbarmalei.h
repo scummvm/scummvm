@@ -35,9 +35,12 @@
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
+#include "ngi/adv/barmalei/borrow.h"
 #include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/data.h"
 #include "ngi/adv/barmalei/cursor.h"
+#include "ngi/adv/barmalei/flock.h"
+#include "ngi/adv/barmalei/parrot.h"
 #include "ngi/adv/barmalei/sound.h"
 #include "ngi/adv/barmalei/picker.h"
 #include "ngi/adv/barmalei/statusbar.h"
@@ -126,6 +129,11 @@ public:
 
 	/** Game_loadFadeTables (461A30): the first member of a library of tables */
 	bool loadFadeTables(const Common::String &library, bool apply = false);
+
+	/** The parrot of the library scene, the birds and the statics and movements taken over from it */
+	Parrot _parrot;
+	Flock _flock;
+	Borrow _borrow;
 
 	/** difficulty (4E1404): 1 to 3, the first line of game.lvl */
 	int _difficulty = 1;

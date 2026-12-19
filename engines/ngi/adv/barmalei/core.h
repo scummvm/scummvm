@@ -31,11 +31,8 @@
 
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
-#include "ngi/adv/barmalei/borrow.h"
 #include "ngi/adv/barmalei/cursor.h"
 #include "ngi/adv/barmalei/data.h"
-#include "ngi/adv/barmalei/flock.h"
-#include "ngi/adv/barmalei/parrot.h"
 #include "ngi/adv/barmalei/scroll.h"
 #include "ngi/adv/barmalei/sound.h"
 
@@ -173,10 +170,6 @@ public:
 	Common::ScopedPtr<HeroGroups> _groups;
 	/** the cursors of the exe */
 	Cursors _cursors;
-	/** the parrot of the library scene, the statics and movements taken over from it */
-	Parrot _parrot;
-	Flock _flock;
-	Borrow _borrow;
 
 	/** The texts of the project; dword_4E9FC0: the hint line shows the text of a message */
 	ProjectTexts _texts;

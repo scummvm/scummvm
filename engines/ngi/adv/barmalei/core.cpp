@@ -34,7 +34,7 @@ namespace NGI {
 
 namespace Barmalei {
 
-Core::Core() : _sound(this), _parrot(*this), _flock(*this), _borrow(*this) {
+Core::Core() : _sound(this) {
 }
 
 // ShowCursor

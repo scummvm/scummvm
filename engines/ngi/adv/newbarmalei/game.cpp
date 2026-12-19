@@ -37,7 +37,7 @@ namespace NGI {
 
 namespace Newbarmalei {
 
-Game::Game() {
+Game::Game() : _parrot(*this), _flock(*this), _borrow(*this) {
 }
 
 // App_ExitInstance (464550): the progress is written to game.lvl
