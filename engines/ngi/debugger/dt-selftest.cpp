@@ -102,7 +102,7 @@ void updateSelfTest() {
 		selfTestNewrobinson(what);
 	if (what.hasPrefix("nb"))
 		selfTestNewbarmalei(what);
-	if (what.hasPrefix("b2k") && !selfTestB2kGame(what) && !selfTestB2k1673(what) && !selfTestB2k0568(what) && !selfTestB2k0135(what) && !selfTestB2k0183(what))
+	if (what.hasPrefix("b2k") && !selfTestB2kGame(what) && !selfTestB2k1673(what) && !selfTestB2k0568(what) && !selfTestB2k0135(what) && !selfTestB2k0183(what) && !selfTestB2k2917(what))
 		selfTestBarmalei2000(what);
 	if (what == "b2kinv")
 		selfTestB2kInventory();

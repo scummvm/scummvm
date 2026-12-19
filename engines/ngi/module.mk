@@ -92,6 +92,7 @@ MODULE_OBJS = \
 	adv/barmalei2000/scene0183.o \
 	adv/barmalei2000/scene0568.o \
 	adv/barmalei2000/scene1673.o \
+	adv/barmalei2000/scene2917.o \
 	adv/barmalei2000/scenes.o \
 	adv/barmalei2000/stage.o \
 	adv/barmalei2000/stagetools.o \
@@ -713,6 +714,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-b2k0183.o \
 	debugger/dt-selftest-b2k0568.o \
 	debugger/dt-selftest-b2k1673.o \
+	debugger/dt-selftest-b2k2917.o \
 	debugger/dt-selftest-b2kboy.o \
 	debugger/dt-selftest-b2kgame.o \
 	debugger/dt-selftest-b2kinv.o \
