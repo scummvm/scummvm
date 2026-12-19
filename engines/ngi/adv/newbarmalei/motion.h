@@ -75,6 +75,11 @@ void setStatic(AniObject *ani, int staticsId);
 /** sub_473EB0: the queue that brings the object to the start of the movement and plays it */
 MessageQueue *startMovementQueue(AniObject *ani, int movementId);
 
+/** AniObject_getCurrDimensions (474A00): the picture size of the current movement or statics */
+Common::Point currentSize(AniObject *ani);
+/** MessageQueue_setObjectCopyForId (46E0B0): every command is for the object */
+void setQueueObject(MessageQueue *queue, int id, int copy);
+
 /** Hero_isWalkMovement (436820): the movement is a walk of the hero, or the statics a stand */
 bool isWalk(AniObject *ani);
 /** Hero_isWalkMovementNoTurn (436910): a walk that is not a turn */

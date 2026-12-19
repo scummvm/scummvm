@@ -63,28 +63,12 @@ const int kDifficultyPlaces[3][2] = {{70, 141}, {192, 141}, {304, 141}};
 const int kMainPlaces[3][2] = {{104, 208}, {227, 208}, {340, 208}};
 const int kQuestionPlaces[2][2] = {{120, 178}, {304, 178}};
 
-// AniObject_getCurrDimensions (474A00): the size of the picture of the current movement or statics
-Common::Point currentSize(AniObject *ani) {
-	Texture *texture = nullptr;
-	Movement *movement = ani->currMovement();
-
-	if (movement) {
-		Phase *phase = movement->getPhase(movement->_curFrame);
-
-		texture = phase ? phase->getTexture() : nullptr;
-	} else if (ani->currStatics()) {
-		texture = ani->currStatics()->getTexture();
-	}
-
-	return texture ? texture->getDimensions() : Common::Point(0, 0);
-}
-
 // the top left of the panel: the position of the object minus half of its size
 Common::Point panelOrigin(AniObject *ani) {
 	if (!ani)
 		return Common::Point(0, 0);
 
-	const Common::Point size = currentSize(ani);
+	const Common::Point size = Ani::currentSize(ani);
 
 	return Common::Point(ani->pivotX() - size.x / 2, ani->pivotY() - size.y / 2);
 }
@@ -108,16 +92,6 @@ int sliderVolume(Game &game, int offset) {
 	const int minimum = game._sound._minVolume;
 
 	return minimum - minimum * offset / kSliderRange;
-}
-
-// MessageQueue_setObjectCopyForId (46E0B0): every command is for the object
-void setQueueObject(MessageQueue *queue, int id, int copy) {
-	for (uint i = 0; i < queue->getCount(); i++) {
-		Command *command = queue->getCommandByIndex(i);
-
-		command->_parentId = id;
-		command->_param = copy;
-	}
 }
 
 }
@@ -181,7 +155,7 @@ InterfaceMenu::InterfaceMenu(Game &game, int kind, int track) : _game(game), _tr
 	_rects[6] = Common::Rect(204, 116, 244, 165);
 	_rects[7] = Common::Rect(316, 115, 354, 164);
 
-	setQueueObject(queue, kPanelIds[kind], 0);
+	Ani::setQueueObject(queue, kPanelIds[kind], 0);
 
 	Command *first = queue->getCommandByIndex(0);
 

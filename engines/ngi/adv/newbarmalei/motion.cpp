@@ -628,6 +628,32 @@ bool isWalkNoTurn(AniObject *ani) {
 	return true;
 }
 
+// AniObject_getCurrDimensions (474A00)
+Common::Point currentSize(AniObject *ani) {
+	Texture *texture = nullptr;
+	Movement *movement = ani->currMovement();
+
+	if (movement) {
+		Phase *phase = movement->getPhase(movement->_curFrame);
+
+		texture = phase ? phase->getTexture() : nullptr;
+	} else if (ani->currStatics()) {
+		texture = ani->currStatics()->getTexture();
+	}
+
+	return texture ? texture->getDimensions() : Common::Point(0, 0);
+}
+
+// MessageQueue_setObjectCopyForId (46E0B0)
+void setQueueObject(MessageQueue *queue, int id, int copy) {
+	for (uint i = 0; i < queue->getCount(); i++) {
+		Command *command = queue->getCommandByIndex(i);
+
+		command->_parentId = id;
+		command->_param = copy;
+	}
+}
+
 // AniObject_update (4740B0)
 void update(AniObject *ani) {
 	if (ani->_flags & 2) {
