@@ -30,6 +30,7 @@
 #include "ngi/adv/newbarmalei/motion.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
 #include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {
 
@@ -253,7 +254,7 @@ void Game::drawLoadingScreen(bool fade, bool fadeToBlack) {
 }
 
 // Game_drawStatusBar (460BE0)
-void Game::drawStatusBar() {
+void Game::drawStatusBar(bool clear) {
 	if (_status && _play && _bottom) {
 		const bool tables = _fade.count() > 0;
 
@@ -272,7 +273,7 @@ void Game::drawStatusBar() {
 
 		if (tables)
 			_play->setFadeTable(&_fade);
-	} else if (_bottom) {
+	} else if (clear && _bottom) {
 		_bottom->rectangle(0, 0, 0, 800, 80);
 		flush(*_bottom);
 	}

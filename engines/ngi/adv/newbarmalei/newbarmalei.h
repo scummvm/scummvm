@@ -105,6 +105,7 @@ bool loadFlsCues(Common::SeekableReadStream &stream, Common::Array<FlsCue> &cues
 class Scene;
 class Game;
 class InterfaceMenu;
+class StatusBar;
 
 /** A handler of the messages of a scene (off_4E1D98): the message stays the caller's */
 typedef void (*MessageHandler)(Game &game, Message *message);
@@ -155,8 +156,17 @@ private:
 	Common::Array<int> _out;
 };
 
-/** The variables of the run through the stages (g_exitSide and the others of Stage_advance) */
+/** The variables of the run through the stages and the levels (Stage_advance, Game_initLevels) */
 struct Progress {
+	enum {
+		/** g_levelCount: the levels of the run */
+		kLevels = 6,
+		/** the arrays of the original are a little longer than the levels */
+		kSlots = 18,
+		/** the places of the marker of the status bar (g_markerX) */
+		kMarkers = 6
+	};
+
 	int _exitSide = 1;
 	int _riddleResult = 1;
 	int _extraRun = 0;
@@ -169,9 +179,22 @@ struct Progress {
 	int _shipReturn = 0;
 	int _scrollLevel = 0;
 	bool _lateGame = false;
-	Common::Array<int> _levelScroll;
-	Common::Array<int> _levelState;
-	Common::Array<int> _levelQueue;
+	/** g_levelVariant, g_levelHero, dword_4E88A8 (the riddle), g_levelScroll, g_levelState */
+	int _levelVariant[kSlots] = {};
+	int _levelHero[kSlots] = {};
+	int _levelRiddle[kSlots] = {};
+	int _levelScroll[kSlots] = {};
+	int _levelState[kSlots] = {};
+	/** g_levelQueue: the words of the queues of the levels; g_extraQueue the one of the extra run */
+	uint16 _levelQueue[kSlots] = {};
+	uint16 _extraQueue = 0;
+	/** g_markerX and g_markerY of every level (initStatic_markerPositions) */
+	Common::Point _markers[kMarkers];
+
+	Progress() {
+		for (int i = 0; i < kMarkers; i++)
+			_markers[i] = Common::Point(480, 570);
+	}
 };
 
 /** staticANIObjectCallback (47C370): the frame goes back instead of forward */
@@ -277,8 +300,16 @@ public:
 	Common::Array<byte> _font;
 	StageHandler _stages[kStages];
 
-	/** Game_start (45B3A0) after the files: the status bar, its scene, the first stage */
+	/** Game_start (45B3A0) after the files: the status bar, pickers, levels, the first stage */
 	bool start(int stage);
+	/** Game_initLevels (459E80): the variant, the queue and the hero of the levels, the riddles */
+	void initLevels();
+	/** dword_4E1540: the whole game; the switch -a turns it off, then the game ends after a run */
+	bool _fullGame = true;
+	/** statusBar (4E938C), g_pool9, g_pool10 */
+	Common::ScopedPtr<StatusBar> _statusBar;
+	Common::ScopedPtr<RandomPicker> _pool9;
+	Common::ScopedPtr<RandomPicker> _pool10;
 	/** Project_getSceneById (477290): the scene, read when it is not there */
 	Scene *sceneById(int sceneId);
 	/** The scene a stage is played in (Stage_change) */
@@ -289,6 +320,14 @@ public:
 	void changeStage(int stage);
 	/** Stage_advance (45E130): a step of the story, start 1 begins a run, -1 goes to the next */
 	void advance(int start);
+	/** The end of the whole game in Stage_advance: the picture, the wait for a key, the menu */
+	void playEnding();
+	/** Scene_end (45E0C0): the scene is over, the next step follows; the menu of the end quits */
+	void sceneEnd();
+	/** Sound2709_stop (402190): the sound of the sea of the scene 842 */
+	void stopSound2709();
+	/** SetCursorPos: the mouse pointer goes to a place of the screen */
+	void setCursorPos(int x, int y);
 	void enterStep();
 	/** Stage_unloadScene (45C130) and its part that frees the scenes that the step does not need */
 	void unloadScene();
@@ -300,8 +339,8 @@ public:
 	int _stagePictureId = 0;
 	/** Game_saveProgress (4609D0) */
 	void saveProgress();
-	/** Game_drawStatusBar (460BE0) */
-	void drawStatusBar();
+	/** Game_drawStatusBar (460BE0): without the scene of the bar the area is cleared if set */
+	void drawStatusBar(bool clear = true);
 	/** ShowCursor: the mouse pointer of the window */
 	void showCursor(bool shown);
 	/** Stage_drawLoadingScreen (459FF0): the screen goes dark and the picture of the waiting shows */

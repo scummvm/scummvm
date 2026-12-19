@@ -24,9 +24,15 @@
 
 #include "ngi/determinism.h"
 #include "ngi/ngi.h"
+#include "ngi/ngi32.h"
+#include "ngi/ngiarchive.h"
+#include "ngi/adv/newbarmalei/menu.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newbarmalei/newbarmalei.h"
+#include "ngi/adv/newbarmalei/motion.h"
+#include "ngi/adv/newbarmalei/movie.h"
 #include "ngi/adv/newbarmalei/scene.h"
+#include "ngi/adv/newbarmalei/statusbar.h"
 
 namespace NGI {
 
@@ -88,6 +94,7 @@ bool Game::start(int stage) {
 	if (stage < 1 || stage > 23)
 		stage = 1;
 
+	_sound._music = nullptr;
 	_step = 0;
 
 	for (int i = 1; stage != 1 && i < kSteps; i++) {
@@ -100,16 +107,62 @@ bool Game::start(int stage) {
 	_progressState._lateGame = _step >= 13;
 	_handler = globalHandler;
 	_ctx = _play.get();
+	_statusBar.reset(new StatusBar(*this));
+	_pool9.reset(new RandomPicker(9));
+	_pool10.reset(new RandomPicker(10));
+	initLevels();
 	_status = sceneById(965);
 
 	if (!_status)
 		return false;
 
 	_status->reset();
-	warning("STUB/untested: the status bar object, the riddle pickers and Game_initLevels");
 	changeStage(stage);
 
 	return true;
+}
+
+// array_hasDuplicateAt (464760): another of the first count elements has the same value
+static bool hasDuplicateAt(const int *array, int index, int count) {
+	for (int i = 0; i < count; i++) {
+		if (i != index && array[i] == array[index])
+			return true;
+	}
+
+	return false;
+}
+
+// the random generator of the program
+static int randomNumber() {
+	return g_ngi->_rnd.getRandomNumber(32767);
+}
+
+// Game_initLevels (459E80)
+void Game::initLevels() {
+	Progress &progress = _progressState;
+
+	for (int i = 0; i < Progress::kLevels; i++) {
+		// the entries that are not set are 0 in the original: the first five variants are never 0
+		do {
+			progress._levelVariant[i] = randomNumber() % 6;
+		} while (hasDuplicateAt(progress._levelVariant, i, Progress::kLevels));
+
+		progress._levelQueue[i] = _pool10->pick() + 1978;
+		progress._levelScroll[i] = 0;
+		progress._levelState[i] = 0;
+		progress._levelHero[i] = randomNumber() % 5;
+	}
+
+	for (int i = 0; i < Progress::kLevels; i++)
+		progress._levelRiddle[i] = _pool10->pick();
+
+	progress._extraQueue = progress._levelQueue[Progress::kLevels - 1];
+	progress._levelQueue[Progress::kLevels - 1] = 0;
+	progress._levelState[0] = !_fullGame;
+
+	const int marker = randomNumber() % (Progress::kLevels - 1);
+
+	progress._markers[marker + 1] = Common::Point(480, 570);
 }
 
 // Stage_change (45AC20): the scene of the stage
@@ -550,9 +603,21 @@ void Game::changeStage(int stage) {
 		_menuAllowed = false;
 }
 
-// Stage_advance (45E130) after the part for the end of the game
+// Stage_advance (45E130)
 void Game::advance(int start) {
 	_advancePending = false;
+
+	if ((!_fullGame || _step == 21) && start <= -1) {
+		if (_fullGame) {
+			playEnding();
+		} else {
+			g_ngi->quitGame();
+			_active = false;
+		}
+
+		return;
+	}
+
 	_loadScreen = kStepLoadScreen[CLIP(_step, 0, kTable - 1)] != 0;
 	_prevStep = _step;
 	_handler = globalHandler;
@@ -583,7 +648,7 @@ void Game::advance(int start) {
 		_altStart = altStart != 0;
 		_step = step;
 
-		for (uint i = 0; i < _progressState._levelScroll.size(); i++) {
+		for (int i = 0; i < Progress::kLevels; i++) {
 			_progressState._levelScroll[i] = 0;
 			_progressState._levelState[i] = 0;
 		}
@@ -602,11 +667,9 @@ void Game::advance(int start) {
 		_progressState._scrollLevel = 0;
 
 		if (step >= 11) {
-			const int count = _progressState._levelState.size();
+			_progressState._levelDone = Progress::kLevels - 1;
 
-			_progressState._levelDone = count - 1;
-
-			for (int i = 0; i < count; i++)
+			for (int i = 0; i < Progress::kLevels; i++)
 				_progressState._levelState[i] = 2;
 		}
 
@@ -669,13 +732,16 @@ void Game::advance(int start) {
 		if (!_progressState._exitSide)
 			_progressState._levelDone--;
 
-		if ((_progressState._extraCount < 1 || !_progressState._exitSide) && _progressState._levelDone >= 0) {
-			// the next riddle
-		} else {
+		if (!((_progressState._extraCount < 1 || !_progressState._exitSide) && _progressState._levelDone >= 0)) {
+			// the riddles are over: the movie, then the first one again
 			_status = nullptr;
 			drawStatusBar();
 			showCursor(false);
-			warning("STUB/untested: the movie obr2 at the end of the riddles");
+			stopSound2709();
+
+			if (playMovie("obr2", false, true, true))
+				return;
+
 			_status = sceneById(965);
 			_step--;
 			_progressState._levelDone = 0;
@@ -686,8 +752,8 @@ void Game::advance(int start) {
 
 		const int done = _progressState._levelDone;
 
-		if (done >= 0 && (done >= static_cast<int>(_progressState._levelQueue.size()) || !_progressState._levelQueue[done]) &&
-				!_progressState._extraRun) {
+		// crash guard: the original reads the queue of the level without a test of the index
+		if (done >= 0 && (done >= Progress::kSlots || !_progressState._levelQueue[done]) && !_progressState._extraRun) {
 			_step++;
 
 			if (_progressState._lateGame)
@@ -696,6 +762,151 @@ void Game::advance(int start) {
 	}
 
 	enterStep();
+}
+
+// the last part of Stage_advance: the picture of the end, ten seconds or a key, the menu
+void Game::playEnding() {
+	Scene *credits = sceneById(2316);
+	AniObject *ani = credits ? credits->aniById(2319, 0) : nullptr;
+	PictureObject *source = credits ? credits->pictureById(2679, 0) : nullptr;
+
+	// crash guard: the original takes the objects of the scene without a test
+	if (!_scene || !ani || !source)
+		return;
+
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	_scene->addStaticAni(ani, true);
+	Ani::setStaticsAt(ani, view.left + 400, view.top + 240, 2678, 0);
+	Ani::startAnim(ani, 2678, 0);
+	ani->_shadowsOn = 0;
+
+	// crash guard: the original waits as long as the animation runs, the window can close meanwhile
+	while ((ani->_flags & 1) && !g_ngi->shouldQuit()) {
+		tick();
+		present();
+	}
+
+	PictureObject *picture = new PictureObject(source);
+	const Common::Point place = ani->getSomeXY();
+
+	_scene->addPicture(picture);
+	picture->setPos(ani->pivotX() - place.x, ani->pivotY() - place.y);
+	Ani::hide(ani);
+	tick();
+	tick();
+	present();
+
+	const uint32 time = g_system->getMillis();
+	NlLibrary library{Common::Path("e_intro.mv")};
+	Common::Array<byte> header;
+	Common::Array<byte> data;
+	Ngb frame;
+	bool haveFrame = false;
+
+	// crash guard: the original takes the first frame of a library that did not open
+	if (library.isOpen() && library.load(0, header) && header.size() >= 8) {
+		_play->setFadeRatio(0.0f);
+
+		const uint32 table = READ_LE_UINT32(&header[0]);
+
+		if (table + 8 <= header.size()) {
+			const uint32 index = READ_LE_UINT32(&header[table + 4]);
+
+			if (index && library.load(index, data))
+				haveFrame = !data.empty() && frame.load(data.data(), data.size());
+		}
+	}
+
+	int key = 0;
+
+	while (g_system->getMillis() - time < 10000) {
+		if (peekKey(key)) {
+			removeKey();
+
+			break;
+		}
+
+		present();
+		g_system->delayMillis(10);
+	}
+
+	fadePalette(0, 256, -1, false);
+	_scene->removeAni(ani);
+	_scene->removePicture(picture);
+	delete picture;
+
+	SoundList *list = _sound.list(_scene->_sceneId);
+
+	if (list) {
+		list->releaseAll();
+
+		if (_sound._music)
+			_sound._music->play(1);
+	}
+
+	if (haveFrame) {
+		_play->putNgb(frame);
+		flush(*_play);
+	}
+
+	setScenePalette(credits, false, false);
+
+	const uint32 wait = g_system->getMillis();
+
+	while (g_system->getMillis() - wait < 2000) {
+		if (peekKey(key)) {
+			removeKey();
+
+			if (key == MoviePlayer::kKeyEscape)
+				break;
+		}
+
+		present();
+		g_system->delayMillis(10);
+	}
+
+	while (!runMenu()) {
+		bool escape = false;
+
+		while (!escape) {
+			while (!peekKey(key)) {
+				present();
+				g_system->delayMillis(10);
+			}
+
+			removeKey();
+			escape = key == MoviePlayer::kKeyEscape;
+		}
+	}
+}
+
+// Scene_end (45E0C0)
+void Game::sceneEnd() {
+	if (_menu && _menu->_state == 2) {
+		_menu.reset();
+		g_ngi->quitGame();
+	} else {
+		_advancePending = true;
+	}
+}
+
+// Sound2709_stop (402190)
+void Game::stopSound2709() {
+	sceneById(842);
+
+	SoundList *list = _sound.list(842);
+	Sound *sound = list ? list->byId(2709) : nullptr;
+
+	// crash guard: the original takes the buffer of the sound without a test
+	if (sound && sound->buffer())
+		sound->buffer()->stop();
+}
+
+// SetCursorPos: the place of the screen, the mouse of the game is the one of the play area
+void Game::setCursorPos(int x, int y) {
+	_mouse = Common::Point(x, y - 40);
+	g_system->warpMouse(x, y);
 }
 
 // LABEL_63 of Stage_advance: the stage of the step

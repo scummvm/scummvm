@@ -154,7 +154,9 @@ void Game::parseSwitches(const Common::String &switches) {
 			_playIntro = !_playIntro;
 		else if (token.hasPrefix("sc"))
 			_startStage = atoi(token.c_str() + 2);
-		else if (token == "-l" || token == "m" || token == "-f" || token == "-x" || token == "d" || token == "b" || token == "j" || token == "a" ||
+		else if (token == "a" || token == "-a")
+			_fullGame = !_fullGame;
+		else if (token == "-l" || token == "m" || token == "-f" || token == "-x" || token == "d" || token == "b" || token == "j" ||
 				token.hasPrefix("r"))
 			warning("STUB/untested: the switch %s of the command line has no effect", token.c_str());
 	}

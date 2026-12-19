@@ -297,6 +297,7 @@ MODULE_OBJS = \
 	adv/newbarmalei/soundlist.o \
 	adv/newbarmalei/stage.o \
 	adv/newbarmalei/start.o \
+	adv/newbarmalei/statusbar.o \
 	adv/newrobinson/bar.o \
 	adv/newrobinson/barrun.o \
 	adv/newrobinson/character.o \
