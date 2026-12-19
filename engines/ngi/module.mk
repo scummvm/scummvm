@@ -65,6 +65,7 @@ MODULE_OBJS = \
 	xmlwriter.o \
 	zcontroller.o \
 	adv/barmalei/cdmusic.o \
+	adv/barmalei/core.o \
 	adv/barmalei/cursor.o \
 	adv/barmalei/data.o \
 	adv/barmalei/fls.o \

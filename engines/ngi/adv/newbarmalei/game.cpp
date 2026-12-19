@@ -47,7 +47,7 @@ void Game::setCursor(int kind) {
 	_cursors.set(kind);
 }
 
-Game::Game() : _sound(this), _parrot(*this), _flock(*this), _borrow(*this) {
+Game::Game() : _parrot(*this), _flock(*this), _borrow(*this) {
 }
 
 // App_ExitInstance (464550): the progress is written to game.lvl
@@ -63,139 +63,6 @@ Game::~Game() {
 
 	// GlobalMessageQueueList_dtor_ (46E120) does not delete the queues that are left
 	g_ngi->_globalMessageQueueList->Common::Array<MessageQueue *>::clear();
-}
-
-// palette_fade (4799C0): the palette that the fades work on is the one of palette_set
-void Game::fadePalette(int mode, int steps, int delta, bool tick) {
-	byte zero[1024] = {};
-
-	if (!_hasCurrent) {
-		setPalette(zero);
-
-		return;
-	}
-
-	for (int step = 0; step < steps; step++) {
-		for (int i = 0; i < 256; i++) {
-			for (int c = 0; c < 3; c++) {
-				if (_current[4 * i + c])
-					_current[4 * i + c] += delta;
-			}
-		}
-
-		setPalette(_current);
-		show(_indexed.getBounds());
-
-		if (!(step % 5)) {
-			_sound.fadeOutStep(mode);
-
-			if (tick)
-				this->tick();
-		}
-
-		if (!determinismActive())
-			g_system->delayMillis(5);
-	}
-
-	if (steps == 256 && delta == -1)
-		_hasCurrent = false;
-}
-
-// palette_fadeIn (479C30): the colours without their darkest component
-void fadeInLower(const byte *bgr0, byte *lower) {
-	for (int e = 0; e < 256; e++) {
-		const byte *target = bgr0 + 4 * e;
-		const byte low = MIN(MIN(target[0], target[1]), target[2]);
-
-		for (int c = 0; c < 3; c++)
-			lower[4 * e + c] = target[c] - low;
-	}
-}
-
-// palette_fadeIn (479C30): one step; level counts from 255 down, bright enough colours grow by one
-void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level) {
-	for (int e = 0; e < 256; e++) {
-		const byte *target = bgr0 + 4 * e;
-		const byte *part = lower + 4 * e;
-		byte *now = shown + 4 * e;
-
-		if (MAX(MAX(target[0], target[1]), target[2]) < level)
-			continue;
-
-		bool changed = false;
-		// the labels of the original: 21, 24 and 26
-		int entry = 21;
-
-		if (!part[0] && now[2] - now[1] == part[2] - part[1])
-			entry = 26;
-
-		if (entry == 21) {
-			if (part[1] || now[2] - now[0] != part[2] - part[0])
-				entry = 24;
-			else
-				entry = 26;
-		}
-
-		if (entry == 24) {
-			if (!part[2] && now[1] - now[0] == part[1] - part[0]) {
-				entry = 26;
-			} else if (now[2] < part[2] || now[1] < part[1] || now[0] < part[0]) {
-				if (part[2] <= part[1] || part[2] <= part[0]) {
-					if (part[1] <= part[0])
-						now[0]++;
-					else
-						now[1]++;
-				} else {
-					now[2]++;
-				}
-
-				changed = true;
-			}
-		}
-
-		if (entry == 26) {
-			if (now[2] < part[2]) {
-				changed = true;
-				now[2]++;
-			}
-
-			if (now[1] < part[1]) {
-				changed = true;
-				now[1]++;
-			}
-
-			if (now[0] < part[0]) {
-				now[0]++;
-				changed = true;
-			}
-		}
-
-		if (!changed && now[2] < target[2]) {
-			now[2]++;
-			now[1]++;
-			now[0]++;
-		}
-	}
-}
-
-// palette_fadeIn (479C30): every colour grows by one on a step, the brightest ones first
-void Game::fadeInPalette(const byte *bgr0, int mode) {
-	byte lower[1024] = {};
-	byte shown[1024] = {};
-
-	fadeInLower(bgr0, lower);
-
-	for (int i = 255; i >= 0; i--) {
-		fadeInStepOf(bgr0, lower, shown, i);
-		setPalette(shown);
-		show(_indexed.getBounds());
-		_sound.fadeInStep(mode);
-
-		if (!determinismActive())
-			g_system->delayMillis(3);
-	}
-
-	setCurrentPalette(bgr0);
 }
 
 // Scene_setPalette (46B9C0)

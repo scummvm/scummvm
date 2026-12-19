@@ -35,6 +35,7 @@
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
 #include "ngi/ngi32vrt.h"
+#include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/barmalei/data.h"
 #include "ngi/adv/newbarmalei/borrow.h"
 #include "ngi/adv/barmalei/cursor.h"
@@ -51,11 +52,6 @@ using namespace Barmalei;
 // names that the engine has too
 using Barmalei::Sound;
 using Barmalei::SoundList;
-
-enum {
-	kScreenWidth = 800,
-	kScreenHeight = 600
-};
 
 class Scene;
 class Game;
@@ -166,12 +162,8 @@ int randomNumber();
 /** staticANIObjectCallback (47C370): the frame goes back instead of forward */
 void staticAniCallback(int *frame);
 
-/** palette_fadeIn (479C30): the colours without the darkest component; one step (level 255 to 0) */
-void fadeInLower(const byte *bgr0, byte *lower);
-void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level);
-
 /** The state of the game that the files of the folder keep */
-class Game : public SoundHost {
+class Game : public Core {
 public:
 	enum {
 		kStages = 24,
@@ -187,37 +179,16 @@ public:
 	/** App_createWindowAndInit after Game_start: the disc, idle timer, start movies, the palette */
 	bool begin();
 
-	/** The part of the display goes to the screen in the colours that are set now */
-	void show(const Common::Rect &area);
-	/** vrtFlush */
-	void flush(Vrt &ctx);
-	/** The host shows what the loops of the original that wait for a key have drawn */
-	void present();
-	/** ngiSetPalette: 256 entries of four bytes, blue first */
-	void setPalette(const byte *bgr0);
-
 	/** Game_loadFadeTables (461A30): the first member of a library of tables */
 	bool loadFadeTables(const Common::String &library, bool apply = false);
 
-	/** The picture of the display as the palette indices */
-	Graphics::ManagedSurface _indexed;
-	/** The area above the scenes (0, 0, 800, 40) */
-	Common::SharedPtr<Vrt> _top;
-	/** The area of the scenes (0, 40, 800, 480) */
-	Common::SharedPtr<Vrt> _play;
-	/** The status bar (0, 520, 800, 80) */
-	Common::SharedPtr<Vrt> _bottom;
-	FadeTable _fade;
 	ProjectTexts _texts;
 	Heroes _heroes;
 	/** difficulty (4E1404): 1 to 3, the first line of game.lvl */
 	int _difficulty = 1;
 	/** dword_4E1400: -1 or more, the second line of game.lvl */
 	int _progress = -1;
-	byte _colors[256][3] = {};
 
-	/** setVrtContext (477A30): the area the drawing goes to (dword_4E9714) */
-	Vrt *_ctx = nullptr;
 	/** g_scrollX, g_scrollY: added to every picture */
 	int _scrollX = 0;
 	int _scrollY = 0;
@@ -225,11 +196,6 @@ public:
 	int _scrollStep = 4;
 	/** the edges the view may scroll to (the object of ScrollLimits_ctor 42B3E0) */
 	ScrollLimits _scrollLimits;
-	/** The colour of the key in the 256 entries (palette_findColor of white), 0 without one */
-	int keyColor() const;
-	/** palette_set (479990): the start palette of the fades, 256 entries of four bytes, blue first */
-	void setCurrentPalette(const byte *bgr0);
-	const byte *currentPalette() const { return _hasCurrent ? _current : nullptr; }
 
 	/** currentScene and statusScene (dword_4E9BAC) */
 	Scene *_scene = nullptr;
@@ -341,17 +307,12 @@ public:
 	/** Scene_setPalette (46B9C0): the colours of the scene, faded in when fade is set */
 	void setScenePalette(bool fade, bool render);
 	void setScenePalette(Scene *scene, bool fade, bool render);
-	/** palette_fade (4799C0): steps of delta on the colours that are not 0; the fades start at 0,
-	    mode is the one of the volume, tick runs the game every fifth step */
-	void fadePalette(int mode, int steps, int delta, bool tick);
-	/** palette_fadeIn (479C30): the palette grows to the one of the scene */
-	void fadeInPalette(const byte *bgr0, int mode);
 	/** App_onIdle (464690): a tick when it is due */
 	void onIdle(uint32 now);
 	/** Game_tick (461460) */
-	void tick();
+	void tick() override;
 	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */
-	void post(Message *message, bool owned = true);
+	void post(Message *message, bool owned = true) override;
 	/** TimedCommand_ctor (47D5D0): the command is kept in the list the game handler counts */
 	TimedCommand *addTimedCommand(Message *message, int limit, int trigger, bool once, int start);
 	Common::Array<TimedCommand *> _timedCommands;
@@ -423,8 +384,7 @@ public:
 	MessageQueue *_startQueue = nullptr;
 	/** engineSound (4E7530): the sound of the engine in the scenes 9 and 83 */
 	Sound *_engineSound = nullptr;
-	/** The sounds of the game, the groups of the heroes and the music of the stage (dword_4E96EC) */
-	SoundSystem _sound;
+	/** The groups of the heroes */
 	Common::ScopedPtr<HeroGroups> _groups;
 	/** heroAni (4E74D4) */
 	AniObject *_hero = nullptr;
@@ -468,8 +428,6 @@ public:
 	void registerScenes();
 
 private:
-	byte _current[1024] = {};
-	bool _hasCurrent = false;
 	uint32 _lastTick = 0;
 	void loadStageScenes();
 	void loadLevels();

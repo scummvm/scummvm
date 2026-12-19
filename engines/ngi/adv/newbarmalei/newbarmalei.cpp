@@ -55,24 +55,9 @@ void Game::loadLevels() {
 	}
 }
 
-// App_createWindowAndInit (462E70): the three areas of the display, all with the origin
+// App_createWindowAndInit (462E70)
 bool Game::init() {
-	// the view is 800 by 480 (viewRect, set before Game_start)
-	Common::Rect &view = g_ngi->_sceneRect;
-
-	view.right = view.left + 799;
-	view.bottom = view.top + 479;
-
-	_indexed.create(kScreenWidth, kScreenHeight, Graphics::PixelFormat::createFormatCLUT8());
-	_indexed.clear(0);
-
-	_play.reset(new Vrt(0, 40, 800, 480, 256));
-	_bottom.reset(new Vrt(0, 520, 800, 80, 256));
-	_top.reset(new Vrt(0, 0, 800, 40, 256));
-
-	_play->setBuffer(1);
-	_bottom->setBuffer(1);
-	_top->setBuffer(1);
+	initDisplay();
 
 	_cursors.load();
 	_texts.load();
@@ -83,67 +68,6 @@ bool Game::init() {
 	_sound.init(_soundWanted);
 
 	return true;
-}
-
-// palette_findColor (477A40): the entry that is white, 0 when there is none
-int Game::keyColor() const {
-	for (int i = 0; i < 256; i++) {
-		if (_colors[i][0] == 0xFF && _colors[i][1] == 0xFF && _colors[i][2] == 0xFF)
-			return i;
-	}
-
-	return 0;
-}
-
-// palette_set (479990)
-void Game::setCurrentPalette(const byte *bgr0) {
-	memcpy(_current, bgr0, sizeof(_current));
-	_hasCurrent = true;
-}
-
-// ngiSetPalette (10001340)
-void Game::setPalette(const byte *bgr0) {
-	for (int i = 0; i < 256; i++) {
-		_colors[i][0] = bgr0[4 * i + 2];
-		_colors[i][1] = bgr0[4 * i + 1];
-		_colors[i][2] = bgr0[4 * i];
-	}
-}
-
-void Game::show(const Common::Rect &area) {
-	const Common::Rect part = area.findIntersectingRect(_indexed.getBounds());
-
-	if (part.isEmpty())
-		return;
-
-	Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
-	const Graphics::PixelFormat &format = screen.format;
-
-	for (int y = part.top; y < part.bottom; y++) {
-		const byte *src = static_cast<const byte *>(_indexed.getBasePtr(part.left, y));
-		byte *dest = static_cast<byte *>(screen.getBasePtr(part.left, y));
-
-		for (int x = 0; x < part.width(); x++) {
-			const byte *color = _colors[src[x]];
-			const uint32 pixel = format.RGBToColor(color[0], color[1], color[2]);
-
-			if (format.bytesPerPixel == 2)
-				WRITE_UINT16(dest + x * 2, pixel);
-			else
-				WRITE_UINT32(dest + x * 4, pixel);
-		}
-	}
-
-	g_ngi->presentRect(part.left, part.top, part.width(), part.height());
-}
-
-// vrtFlush
-void Game::flush(Vrt &ctx) {
-	show(ctx.flush(_indexed));
-}
-
-void Game::present() {
-	g_system->updateScreen();
 }
 
 // Game_loadFadeTables (461A30): rsLoadFadeTable of the first member of the library

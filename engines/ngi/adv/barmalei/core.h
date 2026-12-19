@@ -1,0 +1,104 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_BARMALEI_CORE_H
+#define NGI_BARMALEI_CORE_H
+
+#include "common/ptr.h"
+#include "common/rect.h"
+
+#include "graphics/managed_surface.h"
+
+#include "ngi/messages.h"
+#include "ngi/ngi32vrt.h"
+#include "ngi/adv/barmalei/sound.h"
+
+namespace NGI {
+
+namespace Barmalei {
+
+enum {
+	kScreenWidth = 800,
+	kScreenHeight = 600
+};
+
+/** palette_fadeIn (479C30): the colours without the darkest component; one step (level 255 to 0) */
+void fadeInLower(const byte *bgr0, byte *lower);
+void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level);
+
+/** What the games of the family share: the display, the palette and the sounds */
+class Core : public SoundHost {
+public:
+	Core();
+
+	/** App_createWindowAndInit (462E70): the three areas of the display, all with the origin */
+	void initDisplay();
+
+	/** The part of the display goes to the screen in the colours that are set now */
+	void show(const Common::Rect &area);
+	/** vrtFlush */
+	void flush(Vrt &ctx);
+	/** The host shows what the loops of the original that wait for a key have drawn */
+	void present();
+	/** ngiSetPalette: 256 entries of four bytes, blue first */
+	void setPalette(const byte *bgr0);
+
+	/** The picture of the display as the palette indices */
+	Graphics::ManagedSurface _indexed;
+	/** The area above the scenes (0, 0, 800, 40) */
+	Common::SharedPtr<Vrt> _top;
+	/** The area of the scenes (0, 40, 800, 480) */
+	Common::SharedPtr<Vrt> _play;
+	/** The status bar (0, 520, 800, 80) */
+	Common::SharedPtr<Vrt> _bottom;
+	FadeTable _fade;
+	byte _colors[256][3] = {};
+
+	/** setVrtContext (477A30): the area the drawing goes to (dword_4E9714) */
+	Vrt *_ctx = nullptr;
+	/** The colour of the key in the 256 entries (palette_findColor of white), 0 without one */
+	int keyColor() const;
+	/** palette_set (479990): the start palette of the fades, 256 entries of four bytes, blue first */
+	void setCurrentPalette(const byte *bgr0);
+	const byte *currentPalette() const { return _hasCurrent ? _current : nullptr; }
+	/** palette_fade (4799C0): steps of delta on the colours that are not 0; the fades start at 0,
+	    mode is the one of the volume, tick runs the game every fifth step */
+	void fadePalette(int mode, int steps, int delta, bool tick);
+	/** palette_fadeIn (479C30): the palette grows to the one of the scene */
+	void fadeInPalette(const byte *bgr0, int mode);
+	/** Game_tick (461460): a step of the game, the fades call it */
+	virtual void tick() = 0;
+	/** off_4E1D98: the message goes to the handler; it is deleted after it when the game owns it */
+	virtual void post(Message *message, bool owned = true) = 0;
+
+	/** The sounds of the game and the music of the stage (dword_4E96EC) */
+	SoundSystem _sound;
+
+protected:
+	byte _current[1024] = {};
+	bool _hasCurrent = false;
+};
+
+} // End of namespace Barmalei
+
+} // End of namespace NGI
+
+#endif
