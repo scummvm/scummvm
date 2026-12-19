@@ -212,6 +212,8 @@ bool selfTestB2k3104(const Common::String &tool);
 bool selfTestB2k3330(const Common::String &tool);
 /** dt-selftest-b2k3404.cpp: dttest=b2k3404, the stage 17 (scene 3404, the well from the outside) */
 bool selfTestB2k3404(const Common::String &tool);
+/** dt-selftest-b2kfa.cpp: dttest=b2kfa, b2ksea, b2kswitch, b2knotify, b2ktexts, b2kstages */
+bool selfTestB2kFa(const Common::String &tool);
 /** dt-selftest-b2k0568.cpp: dttest=b2k0568, the stage 1 (scene 568, the house) */
 bool selfTestB2k0568(const Common::String &tool);
 /** dt-selftest-b2k1673.cpp: dttest=b2k1673, the stage 0 (scene 1673, the jungle) */
