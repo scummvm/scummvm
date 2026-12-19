@@ -63,6 +63,10 @@ struct StageVars {
 	bool _rightMusicFlag = false;
 	/** helperHintEnabled (4E2EF0) */
 	bool _helperHint = true;
+	/** bucketSeen (4F0DBC): the bucket of the stage 11 has been looked at */
+	bool _bucketSeen = false;
+	/** wellRopeUsed (4F0DC4): the boy has used the rope in the well */
+	bool _wellRopeUsed = false;
 };
 
 /** The variables above, one set for the running game */
