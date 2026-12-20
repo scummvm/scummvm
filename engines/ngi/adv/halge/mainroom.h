@@ -153,6 +153,60 @@ public:
 	bool _hintLock = false;
 
 private:
+	/** MainRoom_buildWalkQueue (412570): the queue of the walk to a point, none when it is blocked */
+	MessageQueue *buildWalkQueue(Walker &walker, int x, int y);
+	/** MainRoom_isSegmentBlocked (412B10) */
+	bool isSegmentBlocked(const Walker &walker, int x, int y);
+	/** MainRoom_isBlockedPoint (415B30) */
+	bool isBlockedPoint(int x, int y);
+	/** MainRoom_startRoomExit (415BE0) */
+	void startRoomExit();
+	/** MainRoom_sortDepth (4129D0) */
+	void sortDepth();
+	/** MainRoom_setCursor (412390) */
+	void setCursor();
+	/** MainRoom_updatePlayerIdle (412FA0) */
+	void updateBoyIdle();
+	/** MainRoom_enter (416300) */
+	void enter();
+	/** MainRoom_enterRoom (412C90) */
+	void enterRoom();
+	/** MainRoom_placeDoors (416D00) */
+	void placeDoors();
+	/** MainRoom_setupTowerState (4181D0), MainRoom_placeHintPictures (418020) */
+	void setupTowerState();
+	void placeHintPictures();
+	/** MainRoom_resetItems (417BA0), _createItemPictures (417C80), _removeRoomPictures (417E10) */
+	void resetItems();
+	void createItemPictures();
+	void removeRoomPictures();
+	/** MainRoom_pickUpItem (417E60), _handleItemClick (4157E0), _checkItemPickup (415F10) */
+	void pickUpItem(int itemId);
+	bool handleItemClick(int id);
+	void checkItemPickup();
+	/** MainRoom_useDoorOrExit (416E60) */
+	bool useDoorOrExit(int id);
+	/** MainRoom_checkTowerProximity (418270), MainRoom_enterTower (418310) */
+	void checkTowerProximity();
+	void enterTower(int tower);
+	/** MainRoom_updateSoundHints (417460) */
+	void updateSoundHints();
+	/** MainRoom_updateDogChase (413E20), MainRoom_updateDogCatchUp (413B10) */
+	void updateDogChase();
+	void updateDogCatchUp();
+	/** MainRoom_startDogEvent (413820), MainRoom_updateDogEvent (4138F0) */
+	void startDogEvent();
+	void updateDogEvent();
+	/** MainRoom_updateChase (416550) */
+	void updateChase();
+	/** MainRoom_updateMouseHole (413350), MainRoom_updateAni1049 (413440) */
+	void updateMouseHole();
+	void updateCritter();
+	/** MainRoom_updateBee (4175A0) */
+	void updateBee();
+	/** MainRoom_cancelAniQueue (413D60) */
+	static void cancelAniQueue(int aniId);
+
 	Game &_game;
 };
 
