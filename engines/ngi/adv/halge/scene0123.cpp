@@ -27,6 +27,7 @@
 #include "ngi/adv/halge/inventory.h"
 #include "ngi/adv/halge/scenes.h"
 #include "ngi/adv/halge/statusbar.h"
+#include "ngi/adv/halge/tools.h"
 
 namespace NGI {
 
@@ -408,18 +409,7 @@ void handleClick(Game &game, Message *message) {
 
 	game._scene->clickHit(x, y);
 
-	PictureObject *held = game._statusBar->_inventory->held();
-
-	if (held) {
-		globals._heldPicture = held->_id & 0xFFFF;
-
-		if (!globals._heldPicture)
-			return;
-
-		game._statusBar->_inventory->dropHeld(false);
-	}
-
-	globals._heldPicture = 0;
+	dropHeldAfterClick(game);
 }
 
 void handleHover(Game &game, Message *message) {
@@ -586,7 +576,6 @@ void init(Game &game) {
 		Ani::startAnimEx(plus, kPlusMovement, 0);
 	}
 
-	globals._heldPicture = 0;
 	game._hero = nullptr;
 	game.readLink();
 }

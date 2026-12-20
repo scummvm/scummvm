@@ -29,6 +29,13 @@ namespace Halge {
 // the table of the stages: the code of every scene registers its init here
 void Game::registerScenes() {
 	registerScene0123(*this);
+	registerScene0266(*this);
+	registerScene0809(*this);
+}
+
+// MainRoom_ctor (4183A0): the state of the main rooms goes back to the start
+void Game::resetMainRoom() {
+	warning("STUB/untested: the state of the main rooms is not reset");
 }
 
 } // End of namespace Halge

@@ -320,9 +320,12 @@ MODULE_OBJS = \
 	adv/halge/module.o \
 	adv/halge/savedata.o \
 	adv/halge/scene0123.o \
+	adv/halge/scene0266.o \
+	adv/halge/scene0809.o \
 	adv/halge/scenes.o \
 	adv/halge/stage.o \
 	adv/halge/statusbar.o \
+	adv/halge/tools.o \
 	adv/mdream/album_game.o \
 	adv/mdream/album_gfx.o \
 	adv/mdream/album_jigsaw.o \

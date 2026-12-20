@@ -101,8 +101,6 @@ struct Globals {
 	/** +3508: the towers that are open (save.dat); +3524: the state of every tower */
 	int _opened = 0;
 	int _towerState[kTowers] = {0, 0, 0, 0, 0, 0, 0};
-	/** +3512: the picture that was held at the last click */
-	int _heldPicture = 0;
 	/** +3556: the line of link.txt */
 	Common::String _link;
 	/** +3568: the scene takes the clicks (the message 2100) */
@@ -138,6 +136,8 @@ public:
 	void registerStage(int stage, StageCode code);
 	/** The code of every stage registers itself (scenes.cpp) */
 	void registerScenes();
+	/** MainRoom_ctor (4183A0) on the state of the main rooms */
+	void resetMainRoom();
 
 	/** Stage_change (409830): the loading screen, the scenes of the stage, the music */
 	void startStage();
