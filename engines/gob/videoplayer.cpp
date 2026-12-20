@@ -1169,6 +1169,41 @@ int32 VideoPlayer::getSubtitleIndex(int slot) const {
 void VideoPlayer::writeVideoInfo(const Common::String &file, uint16 varX, uint16 varY,
 		uint16 varFrames, uint16 varWidth, uint16 varHeight) {
 
+	if (file.empty() && (_vm->getGameType() == kGameTypeAdi4)) { // This feature is only known in ADI4 so far.
+		const Video *video = getVideoBySlot(kPrimaryVideoSlot);
+		if (video) {
+			Common::Rect rect;
+			for (const Common::Rect &dirty : video->decoder->getDirtyRects()) {
+				if (rect.isEmpty())
+					rect = dirty;
+				else
+					rect.extend(dirty);
+			}
+
+			if (!rect.isEmpty()) {
+				WRITE_VAR_OFFSET(varX     , rect.left);
+				WRITE_VAR_OFFSET(varY     , rect.top);
+				WRITE_VAR_OFFSET(varFrames, video->decoder->getCurFrame());
+				WRITE_VAR_OFFSET(varWidth , rect.width());
+				WRITE_VAR_OFFSET(varHeight, rect.height());
+			} else {
+				WRITE_VAR_OFFSET(varX     , (uint32) -1);
+				WRITE_VAR_OFFSET(varY     , (uint32) -1);
+				WRITE_VAR_OFFSET(varFrames, video->decoder->getCurFrame());
+				WRITE_VAR_OFFSET(varWidth , (uint32) -1);
+				WRITE_VAR_OFFSET(varHeight, (uint32) -1);
+			}
+			return;
+		}
+
+		WRITE_VAR_OFFSET(varX     , (uint32) -1);
+		WRITE_VAR_OFFSET(varY     , (uint32) -1);
+		WRITE_VAR_OFFSET(varFrames, (uint32) -1);
+		WRITE_VAR_OFFSET(varWidth , (uint32) -1);
+		WRITE_VAR_OFFSET(varHeight, (uint32) -1);
+		return;
+	}
+
 	Properties properties;
 
 	int slot = openVideo(false, file, properties);
