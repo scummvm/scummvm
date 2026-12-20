@@ -35,6 +35,11 @@ namespace Barmalei {
 
 namespace {
 
+// Barmaley Returns and Halge: a picture in front of an animation wins the hit (Scene_hitTest)
+bool picturesOverAnimations() {
+	return g_ngi->_gameVersion == 200010 || g_ngi->_gameVersion == 200110;
+}
+
 // the ratio of the shadow under an object (AniObject_draw)
 const float kShadowRatio = 0.3f;
 
@@ -1160,8 +1165,7 @@ int Scene::hitTest(int x, int y, int *copyId) {
 	int result = 0;
 	int objectId = 0;
 	int bestZ = 64000;
-	// 200010: a picture in front of the animation wins; before, the animation ends the search
-	const bool picturesOverAnis = g_ngi->_gameVersion == 200010;
+	const bool picturesOverAnis = picturesOverAnimations();
 
 	if (copyId)
 		*copyId = 0;
@@ -1219,8 +1223,7 @@ int Scene::clickHit(int x, int y) {
 	int objectId = 0;
 	int bestZ = 64000;
 	Message *message = nullptr;
-	// 200010: a picture in front of the animation wins, with its copy; before, it ends it
-	const bool picturesOverAnis = g_ngi->_gameVersion == 200010;
+	const bool picturesOverAnis = picturesOverAnimations();
 
 	for (uint i = _renderableAnis.size(); i > 0; i--) {
 		AniObject *ani = _renderableAnis[i - 1];
