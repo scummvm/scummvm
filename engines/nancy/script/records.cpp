@@ -906,7 +906,9 @@ void NavLogicRecord::readCursor(int valueIndex) {
 void NavLogicRecord::readRef(int valueIndex) {
 	lua_State *L = getLua();
 
-	_ref = lua_isnil(L, valueIndex) ? nullptr : getContext().loadRef(luaL_checkstring(L, valueIndex));
+	// Recycled hotspots set an empty name to drop their Ref
+	const char *name = lua_isnil(L, valueIndex) ? "" : luaL_checkstring(L, valueIndex);
+	_ref = *name ? getContext().loadRef(name) : nullptr;
 }
 
 void NavLogicRecord::readTable(int tableIndex) {
