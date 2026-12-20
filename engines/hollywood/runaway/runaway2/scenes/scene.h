@@ -181,7 +181,7 @@ enum Flag {
 	kMetLokelani, kAolaniDialogue, kAskedSurfers, kAskedAboutKai, kLostAolani, kRetrievedAolani,
 	kAskedAboutMonk, kAskedAboutCharlie, kAskedAboutBrian, kAskedAboutMikhail,
 	kHeardMakeup, kAskedAboutFilms, kAskedAboutSoftware,
-	kTookChalkboard, kSawAshtray, kSawMonk, kMetMonk, kShowedChalkboard, kOutOfChalk, kGaveChalk,
+	kTookChalkboard, kSawAshtray, kSawMonk, kMetMonk, kMonkChalkboard, kOutOfChalk, kGaveChalk,
 	kIdentifiedMonk, kSawCable, kTriedCable, kTookCable, kVisitedSurfers, kMetKnife, kMetKai,
 	kAskedKai, kAskedKnife, kAskedMotorboat, kAskedHut, kSawMotorboat, kSawPlasticBottle,
 	kSawRope, kTookRope, kTookTalc, kDugTurtle, kSawSandTurtle, kHeardAboutLeg, kAskedAboutGrandpa, kTriedHammock,

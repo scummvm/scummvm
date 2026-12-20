@@ -429,6 +429,8 @@ void RunawayEngine::nextCommand() {
 			return;
 		if (_commands.front().type == kReply && !turnToSpeak())
 			return;
+		if (_commands.front().type == kAnimate && chapterTwo() && !readyForChapterTwoAnimation())
+			return;
 		const Command cmd = _commands.pop();
 		switch (cmd.type) {
 		case kSay:
@@ -717,7 +719,8 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 	_roomAnimTick += elapsed;
 	const bool reading = _room->id == kOffice && !_npcTalking && _npcFrame < 41;
 	const bool slow = _room->id == kPlane || _room->id == kHighway || _room->id == kBeachBar ||
-			_room->id == kBeachHummer || _room->id == kBeach || _room->id == kRitualHut;
+			_room->id == kBeachHummer || _room->id == kBeach || _room->id == kRitualHut ||
+			_room->id == kMonkShack || _room->id == kKoala || _room->id == kBronco;
 	const uint interval = chapterThree() || reading || slow ? 80 : 60;
 	while (_roomAnimTick >= interval) {
 		_roomAnimTick -= interval;
@@ -725,6 +728,12 @@ void RunawayEngine::updateRoomAnimations(uint elapsed) {
 			_npcTalking = false;
 		if (chapterTwo()) {
 			advanceChapterTwo();
+			// A slow update can include several ticks. Don't step past a
+			// pose that a queued animation is waiting for.
+			if (_roomAnimTick >= interval && !_animation && _speechIndex < 0 && !_commands.empty() &&
+					_commands.front().type == kAnimate && (_room->id == kMonkShack || _room->id == kKoala) &&
+					readyForChapterTwoAnimation())
+				_roomAnimTick %= interval;
 			continue;
 		}
 		if (chapterThree()) {
@@ -786,6 +795,14 @@ uint RunawayEngine::animationFrameTime() const {
 		break;
 	case kBeachBar:
 		if (_animation == 18 || _animation == 26)
+			return 80;
+		break;
+	case kMonkShack:
+		if (_animation == 9 || _animation == 11 || _animation == 22 || _animation == 24)
+			return 80;
+		break;
+	case kKoala:
+		if (_animation == 6 && _animationLast < 132)
 			return 80;
 		break;
 	case kBeachHummer:

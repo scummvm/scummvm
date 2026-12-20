@@ -77,7 +77,7 @@ void useConsole(RunawayEngine &vm) {
 		vm.say(11, 1);
 	const uint line = attempt < 2 ? 1 : attempt == 2 ? 3 : 5;
 	vm.say(12, line);
-	vm.animate(4, 109, 120);
+	vm.animate(4, 109, 121);
 	vm.animate(6, 132, 160);
 	vm.setPosition(555, 469, 1);
 	vm.say(12, line + 1);
@@ -204,24 +204,32 @@ void RunawayEngine::enterKoala() {
 	if (!flag(kVisitedKoala)) {
 		animate(4, 109, 120);
 		say(0, 1);
-		effect(109);
-		delay(500);
-		say(0, 2);
-		effect(108);
-		delay(500);
-		say(0, 3);
+		koalaResponse(1, 0, 2, true);
+		koalaResponse(0, 0, 3, false);
 		animate(4, 120, 109);
-		setPosition(555, 469, 4);
+		approach(555, 469, 4);
 		say(0, 4);
-		say(0, 5);
+		if (!flag(kConsole))
+			say(0, 5);
 		setFlag(kVisitedKoala);
 	}
+}
+
+void RunawayEngine::koalaResponse(uint sound, uint row, uint line, bool first) {
+	// Koala looks up from the console once, then turns back for each answer.
+	if (first)
+		animate(6, 61, 70);
+	else
+		animate(6, 86, 80);
+	animate(6, 71, 80, true);
+	effect(108 + sound, true);
+	animate(6, 80, 87, true);
+	say(row, line);
 }
 
 void RunawayEngine::talkToKoala(const Topic &topic) {
 	say(80, topic.question);
 	if (topic.question == 17) {
-		_npcFrame = 122;
 		animate(4, 120, 109);
 		setPosition(555, 469, 1);
 		return;
@@ -238,22 +246,19 @@ void RunawayEngine::talkToKoala(const Topic &topic) {
 	case 14: sound = 2 + randomVariant(2); break;
 	default: break;
 	}
-	delay(500);
-	effect(108 + sound);
-	delay(500);
-	say(80, topic.question == 14 ? 13 + sound : topic.answer);
+	koalaResponse(sound, 80, topic.question == 14 ? 13 + sound : topic.answer, _npcFrame < 80 || _npcFrame >= 122);
 }
 
 void RunawayEngine::advanceKoala() {
 	if (_animation == 6)
 		return;
 
-	// Koala keeps playing while Brian considers a dialogue choice.
-	if (_dialogue && _npcFrame < 80)
-		_npcFrame = 80;
+	_npcBlink = !_npcBlink && (_npcFrame == 80 || _npcFrame == 87) && !randomVariant(15);
+	if (_npcFrame == 80 && _commandDelay)
+		return;
 	if (_npcFrame >= 80 && _npcFrame <= 97) {
 		if (_npcFrame == 87) {
-			if (!randomVariant(50)) {
+			if (!_npcBlink && !randomVariant(50)) {
 				_npcFrame = 88;
 				_npcHold = _audio.playAt(112 + randomVariant(3), 679, 0, 346, 153);
 			}
@@ -263,7 +268,7 @@ void RunawayEngine::advanceKoala() {
 		} else {
 			_npcFrame = _npcFrame == 97 ? 87 : _npcFrame + 1;
 		}
-		_npcHold -= MIN<uint>(_npcHold, 60);
+		_npcHold -= MIN<uint>(_npcHold, 80);
 		return;
 	}
 
@@ -289,7 +294,7 @@ void RunawayEngine::advanceKoala() {
 void RunawayEngine::drawKoala() {
 	const uint bank = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
-	if (bank == 6) {
+	if (bank == 6 && frame >= 132) {
 		drawGraphic(6, frame);
 		if (frame < 155 || frame >= 161)
 			drawGraphic(4, MIN<uint>(205, frame));
@@ -298,10 +303,13 @@ void RunawayEngine::drawKoala() {
 		return;
 	}
 
-	drawGraphic(6, _npcFrame);
-	if (bank == 4 || _dialogue) {
+	const uint koala = _animation == 6 ? frame : _npcFrame;
+	drawGraphic(6, koala);
+	if (!_animation && _npcBlink)
+		drawGraphic(6, koala == 87 ? 260 : 261);
+	if (bank == 4 || _npcTalking) {
 		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-		drawGraphic(4, _animation ? frame : 121 + mouth);
+		drawGraphic(4, _animation == 4 ? frame : 121 + mouth);
 	} else {
 		drawBrian();
 	}

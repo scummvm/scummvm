@@ -160,8 +160,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		} else {
 			vm.approach(169, 854, 3);
 			vm.say(13);
-			vm.animate(14, 0, 24);
-			vm.animate(14, 25, 43, true);
+			vm.animate(14, 0, 23);
+			vm.animate(14, 24, 43, true);
 			vm.reply(13, 1, 29);
 			vm.animate(20, 29, 55);
 			vm.setPosition(169, 854, 3);
@@ -180,8 +180,8 @@ bool performAction(RunawayEngine &vm, uint action) {
 		}
 		vm.approach(169, 854, 3);
 		vm.say(14);
-		vm.animate(16, 0, 18);
-		vm.animate(16, 19, 44, true);
+		vm.animate(16, 0, 17);
+		vm.animate(16, 18, 44, true);
 		vm.reply(14, 1, 29);
 		vm.animate(22, 28, 55);
 		vm.setPosition(169, 854, 3);
@@ -217,11 +217,11 @@ void RunawayEngine::enterBronco(uint entry) {
 		_facing = 3;
 		setFlag(kJoshuaHelping);
 		_audio.playMusic(20);
-		animate(26, 0, 0);
+		animate(26, 0, 0, true);
 		reply(0, 1, 29);
 		say(0, 2);
 		reply(0, 3, 29);
-		animate(26, 11, 83);
+		animate(26, 12, 82);
 		setPosition(169, 854, 3);
 		animate(18, 0, 17);
 		for (uint i = 4; i <= 8; i += 2) {
@@ -229,7 +229,7 @@ void RunawayEngine::enterBronco(uint entry) {
 			reply(0, i + 1, 29);
 		}
 		animate(18, 50, 70);
-		setPosition(169, 854, 4);
+		approach(169, 854, 4);
 		say(0, 10);
 		return;
 	}
@@ -260,27 +260,34 @@ void RunawayEngine::enterBronco(uint entry) {
 			_facing = 0;
 			setFlag(kJoshuaHelping, 0);
 			setFlag(kBroncoFixed);
-			effect(56);
+			effect(56, true);
+			startWalk(88, 973, 1);
+			animate(30, 0, 0, true);
 			reply(0, 22, 29);
-			approach(88, 973, 1);
+			waitForWalk();
 			say(0, 23);
 			reply(0, 24, 29);
 			say(0, 25);
 			reply(0, 26, 29);
-			animate(30, 0, 37, true);
+			animate(30, 10, 19);
+			startWalk(88, 973, 7);
+			animate(30, 20, 27);
+			animate(30, 28, 37, true);
 			say(0, 35);
+			waitForWalk();
 			reply(0, 36, 29);
 			say(0, 37);
 			reply(0, 38, 29);
-			setPosition(88, 973, 4);
+			approach(88, 973, 4);
 			say(0, 27);
+			approach(88, 973, 1);
 			say(0, 34);
 			animate(32, 0, 19);
 			animate(32, 20, 53, true);
 			say(0, 28);
 			say(0, 29);
-			animate(32, 64, 79, true);
 			reply(0, flag(kLostAolani) ? 31 : 30, 24);
+			animate(32, 64, 79);
 			animate(32, 80, 105, true);
 			say(0, 32);
 			movie(30);
@@ -309,8 +316,11 @@ void RunawayEngine::advanceBronco() {
 		const bool busy = bank == 14 || bank == 16 || bank == 18 || bank == 20 || bank == 22 || bank == 26;
 		_audio.updateRepairs(flag(kGaveTools), busy || (_npcSpeaking && _speechIndex >= 0 && _speechColor == 29));
 	}
-	if (!flag(kKnifeRiding))
+	if (!flag(kKnifeRiding)) {
+		if (_npcFrame >= 79 && _npcFrame < 92)
+			++_npcFrame;
 		return;
+	}
 
 	_npcFrame = _npcFrame % 78 + 1;
 	static const byte creaks[] = {2, 8, 24, 33, 46, 70};
@@ -339,21 +349,32 @@ void RunawayEngine::advanceBronco() {
 }
 
 void RunawayEngine::drawBronco() {
+	// The sound of the final repair plays over black before Brian walks in.
+	if (flag(kBroncoFixed) && _commandDelay) {
+		_screen.clear(0);
+		return;
+	}
 	const uint bank = _animation ? _animation : _heldAnimation;
 	const uint frame = _animation ? _animationFrame : _heldFrame;
+	const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
+	const bool behindBull = _position.y < 895;
 	drawGraphic(flag(kBroncoFixed) ? 8 : 7);
 	if (!flag(kDroppedButter))
 		drawGraphic(11);
+	if (bank == 30)
+		drawGraphic(30, frame == 0 && _npcSpeaking ? mouth : frame);
 	if (!bank || bank == 18 || bank == 30 || bank == kReachAnimation) {
 		drawBrian();
-		if (_position.y < 895)
+		if (behindBull)
 			drawGraphic(flag(kBroncoFixed) ? 35 : 4);
 	}
 	drawGraphic(9, bank == 26 && frame > 25 && frame < 52 ? frame - 25 : 0);
-	if (bank == 12 || bank == 32)
+	uint prop = 0;
+	if (bank == 12)
 		drawGraphic(bank, frame);
+	else if (bank == 32)
+		drawGraphic(32, frame == 53 && !_npcSpeaking ? 53 + mouth : frame);
 	else if (bank == 26) {
-		const uint mouth = _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
 		drawGraphic(26, !frame && !_npcSpeaking ? mouth : frame);
 		drawGraphic(28, !frame && _npcSpeaking ? mouth : MIN<uint>(55, frame));
 		drawGraphic(34);
@@ -361,24 +382,18 @@ void RunawayEngine::drawBronco() {
 		// Hold Joshua's speaking pose until his reply ends, then finish the handoff.
 		const bool butter = bank == 14 || bank == 20;
 		const uint brian = bank < 20 ? frame : butter ? 43 : 44;
-		const uint mouth = _npcSpeaking && _speechIndex >= 0 ? _audio.mouth(_system->getMillis() - _speechStart) : 0;
-		const uint joshua = bank >= 20 ? frame : brian < 18 ? brian : 18 + mouth;
+		const uint joshua = bank >= 20 ? frame : brian < 18 ? brian : 18 + (_npcSpeaking ? mouth : 0);
 		drawGraphic(butter ? 14 : 16, brian);
 		drawGraphic(butter ? 20 : 22, joshua);
 		if (brian >= (butter ? 26 : 30) && joshua < (butter ? 37 : 36))
-			drawGraphic(24, butter ? 2 : 1);
+			prop = butter ? 2 : 1;
 		drawGraphic(34);
-	} else if (bank == 18 && !_animation && frame == 17 && _npcSpeaking && _speechIndex >= 0) {
-		drawGraphic(18, 18 + _audio.mouth(_system->getMillis() - _speechStart));
-	} else if (bank == 18 || bank == 30) {
-		drawGraphic(bank, frame);
+	} else if (bank == 18) {
+		drawGraphic(18, !_animation && frame == 17 ? 18 + (_npcSpeaking ? mouth : 0) : frame);
 	}
-	if (bank == 32)
-		drawGraphic(5, frame < 84 ? 0 : MIN<uint>(92, 79 + frame - 84));
-	else if (flag(kKnifeRiding))
-		drawGraphic(5, _npcFrame);
-	else
-		drawGraphic(5, flag(kBroncoFixed) ? 92 : 0);
+	drawGraphic(5, _npcFrame);
+	if (prop)
+		drawGraphic(24, prop);
 }
 
 } // End of namespace Runaway2

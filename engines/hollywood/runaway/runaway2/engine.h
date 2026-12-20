@@ -74,6 +74,7 @@ public:
 	bool isHoundHumming() const { return !_npcTalking && _audio.humming(); }
 	void requestGrog();
 	void makeChalk();
+	void writeOnChalkboard(uint line, bool first = false);
 	byte breakers() const;
 	struct GraveActions {
 		bool lever = false;
@@ -149,6 +150,7 @@ private:
 	void drawChapterTwo();
 	void advanceChapterTwo();
 	bool turnToSpeakInChapterTwo();
+	bool readyForChapterTwoAnimation() const;
 	void finishChapterTwoAnimation();
 	void chapterTwoCues(uint first, uint last);
 	void beginChapterTwoDialogue(uint page);
@@ -173,6 +175,8 @@ private:
 	void advanceAolani();
 	void drawBeachBar();
 	void enterMonkShack();
+	void advanceMonk();
+	void finishMonkAnimation();
 	void drawMonkShack();
 	void enterSurferCove(uint entry);
 	void drawSurferCove();
@@ -201,6 +205,7 @@ private:
 	void enterGraves(uint entry);
 	void drawGraves();
 	void enterKoala();
+	void koalaResponse(uint sound, uint row, uint line, bool first);
 	void advanceKoala();
 	void drawKoala();
 	void talkToKoala(const Topic &topic);
