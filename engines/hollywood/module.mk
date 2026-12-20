@@ -325,6 +325,7 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene7130.o \
 	runaway/runaway3/engine.o \
 	runaway/runaway3/graphics.o \
+	runaway/runaway3/menu.o \
 	runaway/runaway3/ui.o \
 	runaway/runaway3/video.o \
 	runaway/runaway3/scenes/intro.o \

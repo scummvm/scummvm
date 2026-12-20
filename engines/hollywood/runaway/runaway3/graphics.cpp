@@ -82,9 +82,59 @@ uint RunawayEngine::mouthFrame() const {
 	return mouth <= 16 ? mouth + ((_time - _speechStart) % 3100 >= 2950) : 0;
 }
 
+void RunawayEngine::advancePlayerIdle() {
+	// Brian shifts his weight between two standing poses. Only the six
+	// standing directions have these cels in the chapter's sprite bank.
+	if (_state.facing == 2 || _state.facing == 6)
+		return;
+	if (_idleWait) {
+		--_idleWait;
+		return;
+	}
+	// Return through the neutral pose before shifting to the other side.
+	if (_idleReverse) {
+		if (_idleFrame == 144 || _idleFrame == 196) {
+			_idleFrame = _idleFrame == 144 ? 196 : 144;
+			_idleReverse = false;
+		} else {
+			--_idleFrame;
+		}
+		return;
+	}
+	switch (_idleFrame) {
+	case 0:
+		_idleFrame = _random.getRandomBit() ? 144 : 196;
+		break;
+	case 147:
+	case 200:
+		if (_choices.empty() && _random.getRandomBit())
+			_idleFrame = _idleFrame == 147 ? 178 : 231;
+		else
+			_idleReverse = true;
+		break;
+	case 146:
+	case 199:
+		++_idleFrame;
+		_idleWait = _random.getRandomNumberRng(30, 39);
+		break;
+	case 184:
+	case 242:
+		++_idleFrame;
+		_idleWait = _random.getRandomNumberRng(20, 29);
+		break;
+	case 194:
+	case 251:
+		_idleFrame = _idleFrame == 194 ? 147 : 200;
+		_idleWait = _random.getRandomNumberRng(30, 39);
+		break;
+	default:
+		++_idleFrame;
+	}
+}
+
 void RunawayEngine::drawPlayer() {
 	const uint facing = _state.facing;
-	const uint frame = _walk.active() ? _walk.frame() : _playerFrame;
+	const uint frame = _walk.active() ? _walk.frame() : _playerFrame ? _playerFrame : _idleFrame;
 	if (!loadPlayerFrame(facing, frame)) {
 		fail("Cannot load a Runaway 3 walking sprite");
 		return;

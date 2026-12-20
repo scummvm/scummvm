@@ -56,7 +56,31 @@ void RunawayEngine::take(byte item, uint32 speech) {
 }
 
 void RunawayEngine::refuse() {
-	speak(1011000 + _random.getRandomNumber(3) * 10);
+	const uint roll = _random.getRandomNumber(31);
+	if (roll < 10)
+		speak(1010000 + _random.getRandomBit() * 10);
+	else if (roll < 20)
+		speak(1013000 + _random.getRandomNumber(2) * 10);
+	else if (roll < 25)
+		speak(1012000 + _random.getRandomNumber(3) * 10);
+	else if (roll < 28)
+		speak(1015000 + _random.getRandomBit() * 10);
+	else
+		speak(1011000 + _random.getRandomNumber(3) * 10);
+}
+
+void RunawayEngine::radiatorAction(bool look) {
+	const Flag flag = look ? kSeenRadiator : kTriedRadiator;
+	if (!_state.flags[flag]) {
+		speak(look ? 270000 : 271000);
+		_state.flags[flag] = 1;
+	} else if (look) {
+		static const uint32 lines[] = {270000, 270020, 270030, 270040, 270050, 270060, 1004000};
+		speak(lines[_random.getRandomNumber(ARRAYSIZE(lines) - 1)]);
+	} else {
+		const uint variant = _random.getRandomNumber(10);
+		speak(271000 + 10 * (variant ? variant + 1 : 0));
+	}
 }
 
 void RunawayEngine::combine(byte item) {
@@ -115,6 +139,10 @@ void RunawayEngine::doAction(byte spot, Verb verb, byte item) {
 
 void RunawayEngine::finishDemo(uint row) {
 	performAct(row);
+	for (uint i = _state.items.size(); i > 0; --i) {
+		if (_state.items[i - 1] == kBox || _state.items[i - 1] == kElastics)
+			_state.items.remove_at(i - 1);
+	}
 	enter(kCorridor, Common::Point(798, 496), 5);
 	take(kKey, lineId(0, 90));
 	animate(8, 0, 47, 9);

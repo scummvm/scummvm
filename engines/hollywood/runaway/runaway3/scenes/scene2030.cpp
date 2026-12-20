@@ -27,8 +27,8 @@ namespace Runaway3 {
 const Room kScene2030 = {kCasino, 1280, 720, 20, "RESOURCE.B03", 0, 1, 3};
 
 void RunawayEngine::drawCasino() {
-	drawAnimation(8, _animation == 12 ? _frame : 0);
-	drawAnimation(9, 0);
+	drawAnimation(8, _animation == 12 ? (_frame + 34) % 47 : 0);
+	drawAnimation(9, _animation == 13 && _frame > 29 ? MIN<uint>(10, _frame - 29) : 0);
 	drawActor();
 	drawAnimation(5, 0, true);
 }

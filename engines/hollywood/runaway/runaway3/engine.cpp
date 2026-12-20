@@ -30,7 +30,7 @@ namespace Hollywood {
 namespace Runaway3 {
 
 RunawayEngine::RunawayEngine(OSystem *system) : RunawayMenuEngine(system, "runaway3", 0),
-		_random("runaway3"), _audio(_mixer, _random) {
+		_random("runaway3"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio) {
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {
@@ -54,7 +54,7 @@ Common::Error RunawayEngine::run() {
 		return Common::kUnsupportedColorMode;
 	_screen.create(kWidth, kHeight, format);
 	_actor.create(720, 640, Graphics::PixelFormat::createFormatRGBA32());
-	if (!_audio.load(8) || !loadCaptions() || !loadInterface() || !loadPlayer())
+	if (!_audio.load(8) || !_strings.loadCaptions() || !loadInterface() || !loadPlayer())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 3 demo interface or dialogue");
 	syncSoundSettings();
 	CursorMan.pushCursor(nullptr, 0, 0, 0, 0, 0);
@@ -116,11 +116,12 @@ bool RunawayEngine::poll(bool interactive) {
 					else if (_state.room == kEnd)
 						_done = true;
 					else
-						openMainMenuDialog();
+						showMenu();
 				}
 				break;
 			case kPauseMenu:
-				openMainMenuDialog();
+				if (interactive)
+					showMenu();
 				break;
 			case kToggleHotspots:
 				if (interactive)
@@ -156,7 +157,7 @@ void RunawayEngine::tick() {
 	_time = now;
 	if (_walk.active()) {
 		if (_walk.advance(elapsed, _state.position, _state.facing))
-			_audio.play("RESOURCE.S00", 20 + _random.getRandomNumber(3), Audio::Mixer::kSFXSoundType, _footstep, 155);
+			playFootstep();
 		updateCamera();
 	} else if (!_busy && !_inventory && _state.room == kCorridor) {
 		const int dx = (_scrollRight || _mouse.x >= kWidth - 8) - (_scrollLeft || _mouse.x < 8);
@@ -168,6 +169,24 @@ void RunawayEngine::tick() {
 		_toolbarTime = MIN<uint>(200, _toolbarTime + elapsed);
 	} else {
 		_toolbarTime -= MIN(_toolbarTime, elapsed);
+	}
+	if (!_inventory) {
+		if (_busy && _choices.empty()) {
+			_idleFrame = _idleWait = 0;
+			_idleReverse = false;
+		}
+		_actorTime += elapsed;
+		while (_actorTime >= kFrameTime) {
+			_actorTime -= kFrameTime;
+			if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom))
+				advancePlayerIdle();
+			if (_state.room == kCorridor)
+				advanceErnie();
+			else if (_state.room == kBedroom)
+				advanceMarcelo();
+			else if (_state.room == kGabbo && _npcFrame < 33)
+				++_npcFrame;
+		}
 	}
 	updateMusic();
 	updatePointer();

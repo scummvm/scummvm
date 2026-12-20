@@ -43,8 +43,12 @@ enum Verb { kLook = 1, kUse, kTalk, kGo };
 enum Flag {
 	kEnteredBedroom, kMetGabbo, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
 	kMetMarcelo, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
-	kAskedFlower, kMetErnie, kAskedGame, kSeenPoster, kSeenWindow,
-	kSeenPhotos, kBrianPortrait, kSeenSuitcase, kSeenHatch, kOpenedWindow, kTriedKeypad, kFlagCount
+	kAskedGame, kAskedDoctors, kSeenPoster, kSeenWindow,
+	kSeenPhotos, kBrianPortrait, kSeenSuitcase, kSeenHatch, kOpenedWindow, kTriedKeypad,
+	kSeenRoom303, kSeenRoom301, kSeenRoom302, kSeenCasino, kTriedCasino, kSeenKeypad,
+	kTriedLeftRadiator, kSeenRadiator, kTriedRadiator, kSeenMarcelo, kSeenPillow, kTriedPillow,
+	kTriedTable, kTriedOtherTable, kTriedTableAfterHatch, kTriedOtherTableAfterHatch,
+	kSeenWardrobe, kTriedWardrobe, kTriedOtherWardrobe, kPutDownItem, kFlagCount
 };
 
 struct Room {

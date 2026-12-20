@@ -92,6 +92,8 @@ protected:
 	virtual Common::Rect saveRect(uint index) const;
 	virtual Common::Rect saveArrowRect(bool previous) const;
 	virtual void drawSaveArrow(Graphics::ManagedSurface &screen, bool previous);
+	virtual int savePageSize() const { return 12; }
+	int lastSavePage() const;
 	virtual uint saveColumns() const { return 3; }
 	virtual void drawSaveFrame(Graphics::ManagedSurface &screen, const Common::Rect &rect, bool selected) {}
 	virtual void drawSaveNumber(Graphics::ManagedSurface &screen, const Common::Rect &rect, uint number, bool selected);

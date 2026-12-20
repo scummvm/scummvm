@@ -27,16 +27,25 @@ namespace Runaway3 {
 const Room kScene2070 = {kGabbo, 1280, 720, 9, "RESOURCE.B07", 2, 0, 0};
 
 void RunawayEngine::drawGabbo() {
-	const uint mouth = _speaking && _npc ? mouthFrame() : 0;
-	drawAnimation(7, _speaking && !_npc ? mouthFrame() : 0);
-	drawAnimation(8, mouth);
+	// Each camera angle has its own pair of actor tracks.
+	if (_animation == 3 || _animation == 5) {
+		drawAnimation(_animation, _frame);
+		drawAnimation(_animation + 1, _animation == 3 ? 33 : 0);
+	} else {
+		drawAnimation(7, _animation == 7 ? _frame : 0);
+		drawAnimation(8, _npcFrame + (_npcFrame == 33 && _speaking && _npc ? mouthFrame() : 0));
+	}
 }
 
 void RunawayEngine::talkToGabbo() {
 	walkTo(127, 587, 7);
 	animate(15, 0, 29, 16);
 	enter(kGabbo, Common::Point(), 0);
+	animate(7, 117, 124);
 	say(50, 0);
+	while (running() && _npcFrame < 33 && !poll(false))
+		tick();
+	_npcFrame = 33;
 	if (!_state.flags[kMetGabbo] || !_random.getRandomNumber(3)) {
 		say(50, 1, true);
 		say(50, 2);
@@ -46,6 +55,12 @@ void RunawayEngine::talkToGabbo() {
 	} else {
 		say(50, 7, true);
 	}
+	const uint angle = _random.getRandomNumber(1);
+	if (running() && !loadBackground(kScene2070, angle)) {
+		fail("Cannot load Gabbo's room");
+		return;
+	}
+	animate(3 + 2 * angle, 91, 116);
 	enter(kCorridor, Common::Point(127, 587), 3);
 	animate(17, 0, 13, 18);
 	if (!_state.flags[kMetGabbo])

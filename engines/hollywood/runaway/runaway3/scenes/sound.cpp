@@ -25,12 +25,20 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+void RunawayEngine::playFootstep() {
+	_audio.play("RESOURCE.S00", 20 + _random.getRandomNumber(3), Audio::Mixer::kSFXSoundType, _footstep, 155);
+}
+
 void RunawayEngine::playEffect(uint sample) {
 	_audio.play("RESOURCE.S02", sample, Audio::Mixer::kSFXSoundType, _effect, 190);
 }
 
+void RunawayEngine::playMusicCue(uint sample) {
+	_audio.play("RESOURCE.S02", sample, Audio::Mixer::kMusicSoundType, _musicCue, 190);
+}
+
 void RunawayEngine::updateMusic() {
-	if (_music.isPlaying())
+	if (_musicCue.isPlaying() || _music.isPlaying() || (_state.room == kBedroom && _animation == 16))
 		return;
 	uint sample;
 	if (_state.room == kCorridor) {
@@ -49,17 +57,37 @@ void RunawayEngine::animationSound(uint chunk, uint frame) {
 		SceneId room;
 		byte animation, frame, sound;
 	};
+	// A zero sample selects one of the walking sounds from the common bank.
 	static const SoundCue sounds[] = {
-		{kCorridor, 4, 7, 77}, {kCorridor, 6, 4, 78}, {kCorridor, 8, 9, 79},
-		{kCorridor, 8, 20, 77}, {kCorridor, 8, 28, 78}, {kCorridor, 15, 7, 77},
-		{kCorridor, 17, 4, 78}, {kCasino, 12, 6, 78}, {kBedroom, 7, 7, 77},
-		{kBedroom, 8, 4, 78}, {kBedroom, 13, 20, 95}, {kBedroom, 14, 9, 96},
+		{kCorridor, 4, 7, 77}, {kCorridor, 4, 13, 0}, {kCorridor, 4, 19, 0},
+		{kCorridor, 6, 4, 78}, {kCorridor, 6, 6, 0},
+		{kCorridor, 8, 3, 0}, {kCorridor, 8, 8, 0}, {kCorridor, 8, 9, 79},
+		{kCorridor, 8, 13, 0}, {kCorridor, 8, 18, 0}, {kCorridor, 8, 20, 77},
+		{kCorridor, 8, 26, 0}, {kCorridor, 8, 28, 78}, {kCorridor, 8, 37, 0},
+		{kCorridor, 8, 42, 0}, {kCorridor, 8, 47, 0},
+		{kCorridor, 15, 7, 77}, {kCorridor, 15, 13, 0}, {kCorridor, 15, 20, 0},
+		{kCorridor, 15, 25, 0}, {kCorridor, 17, 4, 78}, {kCorridor, 17, 6, 0},
+		{kCasino, 12, 6, 78}, {kCasino, 12, 8, 0}, {kCasino, 13, 11, 96},
+		{kCasino, 13, 17, 97}, {kCasino, 13, 22, 96}, {kCasino, 13, 32, 100},
+		{kCasino, 13, 39, 0},
+		{kGabbo, 3, 97, 0}, {kGabbo, 3, 107, 0}, {kGabbo, 3, 114, 0},
+		{kGabbo, 5, 104, 0}, {kGabbo, 5, 109, 0}, {kGabbo, 5, 115, 0}, {kGabbo, 7, 122, 0},
+		{kBedroom, 7, 7, 77}, {kBedroom, 7, 11, 0}, {kBedroom, 7, 19, 0},
+		{kBedroom, 7, 22, 0}, {kBedroom, 8, 4, 78}, {kBedroom, 8, 5, 0},
+		{kBedroom, 8, 11, 0}, {kBedroom, 8, 15, 0}, {kBedroom, 12, 5, 0},
+		{kBedroom, 13, 10, 0}, {kBedroom, 13, 20, 95}, {kBedroom, 14, 9, 96},
 		{kBedroom, 14, 16, 97}, {kBedroom, 14, 25, 98}, {kBedroom, 14, 54, 97},
-		{kBedroom, 14, 55, 96}, {kBedroom, 14, 82, 96}, {kBedroom, 14, 85, 97}
+		{kBedroom, 14, 55, 96}, {kBedroom, 14, 82, 96}, {kBedroom, 14, 85, 97},
+		{kBedroom, 15, 1, 0}, {kBedroom, 15, 2, 0}
 	};
 	for (const SoundCue &cue : sounds) {
-		if (_state.room == cue.room && chunk == cue.animation && frame == cue.frame)
+		if (_state.room != cue.room || chunk != cue.animation || frame != cue.frame)
+			continue;
+		if (cue.sound)
 			playEffect(cue.sound);
+		else
+			playFootstep();
+		return;
 	}
 	if (_state.room == kCorridor && chunk == 45 && (frame == 9 || frame == 14 || frame == 19 || frame == 25))
 		playEffect(70 + _random.getRandomNumber(3));

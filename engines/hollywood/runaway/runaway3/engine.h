@@ -31,6 +31,7 @@
 #include "hollywood/runaway/runaway1/navigation.h"
 #include "hollywood/runaway/runaway2/audio.h"
 #include "hollywood/runaway/runaway2/graphics.h"
+#include "hollywood/runaway/runaway3/menu.h"
 #include "hollywood/runaway/runaway3/scenes/scene.h"
 
 namespace Hollywood {
@@ -60,10 +61,6 @@ private:
 		byte flags[kFlagCount] = {};
 		Common::Array<byte> items;
 	};
-	struct Caption {
-		uint room, object, verb, type;
-		Common::U32String text;
-	};
 	struct Choice {
 		uint row, variant;
 	};
@@ -77,12 +74,13 @@ private:
 	void finishDemo(uint row);
 
 	bool loadRoom(const Room &room);
+	bool loadBackground(const Room &room, uint chunk);
 	void enter(SceneId id, Common::Point position, byte facing);
 	void updateCamera();
 	float playerScale(Common::Point position) const;
 	void walkTo(int x, int y, byte facing = 0xff);
 	void walkInView(Common::Point target, byte facing);
-	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1);
+	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1, uint32 speech = 0);
 	void drawRoom();
 	void drawActor();
 
@@ -91,10 +89,14 @@ private:
 	bool hasItem(byte item) const;
 	void take(byte item, uint32 speech);
 	void refuse();
+	void radiatorAction(bool look);
 	void combine(byte item);
 	void showItem(byte item, uint32 speech);
 	void examine(byte item);
 
+	void faceCorridorSpot(byte spot);
+	void advanceErnie();
+	void turnErnie(bool facingBrian);
 	void drawCorridor();
 	void corridorAction(byte spot, Verb verb, byte item);
 	void talkToErnie();
@@ -105,9 +107,11 @@ private:
 	void drawGabbo();
 	void talkToGabbo();
 
+	void advanceMarcelo();
 	void drawBedroom();
-	void switchView();
+	void switchView(Common::Point target = Common::Point());
 	void bedroomAction(byte spot, Verb verb, byte item);
+	void useInBedroom(byte spot, byte item);
 	void reachForClips(bool returning);
 	void tryHatch();
 	void talkToMarcelo();
@@ -126,11 +130,11 @@ private:
 	bool loadPlayerFrame(uint facing, uint frame);
 	uint mouthFrame() const;
 	void drawAnimation(uint chunk, uint frame, bool patch = false);
+	void advancePlayerIdle();
 	void drawPlayer();
 
 	bool loadInterface();
-	bool loadCaptions();
-	Common::U32String caption(uint type, uint room, uint object, uint verb = 0) const;
+	void showMenu();
 	byte hotspotAt(Common::Point position) const override;
 	Common::U32String hotspotName(byte id) const override;
 	Common::U32String command() const;
@@ -140,6 +144,7 @@ private:
 	bool menuInventoryOpen() const override { return _inventory; }
 	void toggleMenuInventory() override;
 	void toggleHotspots();
+	uint cursorTile(byte spot) const;
 	void updatePointer();
 	void click(bool right);
 	int choose(const Common::Array<Choice> &options);
@@ -147,6 +152,8 @@ private:
 	void drawSubtitle();
 	void draw();
 
+	void playFootstep();
+	void playMusicCue(uint sample);
 	void playEffect(uint sample);
 	void updateMusic();
 	void animationSound(uint chunk, uint frame);
@@ -159,11 +166,12 @@ private:
 
 	Common::RandomSource _random;
 	Runaway2::RunawayAudio _audio;
-	SoundChannel _music, _effect, _footstep;
+	SoundChannel _music, _effect, _footstep, _ambientVoice, _musicCue;
 	Graphics::ManagedSurface _screen, _background, _actor, _bag, _cursors, _itemCursors;
 	RunawayFont _font;
 	RunawayDialogueChoices _choices;
-	Common::Array<Caption> _captions;
+	FateStrings _strings;
+	FateMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes, _descriptors;
 	ChunkArchive _archive, _sprites;
 	Common::HashMap<uint, Runaway2::RoomGraphic> _frames;
@@ -178,7 +186,10 @@ private:
 	Verb _verb = kLook;
 	int _cursor = -1, _animation = -1, _companion = -1;
 	uint _frame = 0, _toolbarTime = 0;
-	uint32 _time = 0, _speechStart = 0;
+	uint _npcFrame = 0, _actorTime = 0, _ernieDelay = 0;
+	byte _idleFrame = 0, _idleWait = 0;
+	bool _npcReverse = false, _idleReverse = false;
+	uint32 _time = 0, _speechStart = 0, _cursorStart = 0;
 	bool _blackout = false, _inventory = false, _busy = false, _done = false, _speaking = false, _npc = false;
 	bool _scrollLeft = false, _scrollRight = false;
 };

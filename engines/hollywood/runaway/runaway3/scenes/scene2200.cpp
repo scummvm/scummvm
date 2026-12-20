@@ -76,8 +76,38 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 		say(2 * spot, variant);
 		_animation = -1;
 	} else {
-		static const byte rows[] = {0, 3, 5, 7, 9, 11, 13, 15, 17, 19, 19, 23, 25, 27, 29};
-		say(rows[spot], 0);
+		// The same response can apply to several portraits. Row zero
+		// selects one of Brian's standard refusals.
+		struct Response {
+			byte threshold, row, variant;
+		};
+		static const Response responses[14][4] = {
+			{{35, 3, 0}, {60, 0, 0}, {100, 3, 1}},
+			{{15, 3, 0}, {35, 0, 0}, {65, 3, 1}, {100, 5, 0}},
+			{{40, 7, 0}, {75, 5, 0}, {90, 3, 0}, {100, 0, 0}},
+			{{25, 3, 0}, {50, 0, 0}, {100, 9, 0}},
+			{{25, 3, 0}, {50, 0, 0}, {100, 11, 0}},
+			{{20, 3, 0}, {40, 0, 0}, {60, 9, 0}, {100, 13, 0}},
+			{{35, 15, 0}, {55, 11, 0}, {100, 9, 0}},
+			{{35, 17, 0}, {70, 17, 1}, {85, 3, 0}, {100, 0, 0}},
+			{{25, 3, 0}, {50, 0, 0}, {100, 19, 0}},
+			{{25, 3, 0}, {50, 0, 0}, {100, 19, 0}},
+			{{50, 23, 0}, {75, 11, 0}, {100, 0, 0}},
+			{{33, 25, 0}, {100, 0, 0}},
+			// Junior's second reply (27, 1) is absent from the demo.
+			{{75, 27, 0}, {100, 0, 0}},
+			{{50, 29, 0}, {75, 3, 0}, {100, 0, 0}}
+		};
+		const uint roll = _random.getRandomNumber(99);
+		for (const Response &response : responses[spot - 1]) {
+			if (roll >= response.threshold)
+				continue;
+			if (response.row)
+				say(response.row, response.variant);
+			else
+				speak(1011000 + _random.getRandomNumber(3) * 10);
+			break;
+		}
 	}
 }
 

@@ -20,6 +20,7 @@
  */
 
 #include "common/stream.h"
+#include "graphics/scaler.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -33,8 +34,11 @@ bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {
 	return !_busy && !_done;
 }
 
-bool RunawayEngine::copySaveThumbnail(Graphics::Surface &) {
-	return false;
+bool RunawayEngine::copySaveThumbnail(Graphics::Surface &thumbnail) {
+	if (!canSaveGameStateCurrently())
+		return false;
+	drawRoom();
+	return createThumbnail(&thumbnail, &_screen);
 }
 
 Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
@@ -68,7 +72,22 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	if (stream->read(state.flags, kFlagCount) != kFlagCount || state.facing > 7)
 		return Common::kReadingFailed;
 	for (uint i = 0; i < kFlagCount; ++i) {
-		if (state.flags[i] > (i == kBrianPortrait ? 3 : 1))
+		byte limit = 1;
+		switch (i) {
+		case kBrianPortrait:
+		case kTriedPillow:
+		case kAskedHatch:
+			limit = 3;
+			break;
+		case kSeenMarcelo:
+		case kSeenPillow:
+		case kAskedDoctors:
+		case kOfferedBox:
+		case kOfferedBraces:
+			limit = 2;
+			break;
+		}
+		if (state.flags[i] > limit)
 			return Common::kReadingFailed;
 	}
 	const uint count = stream->readByte();
@@ -92,6 +111,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	_scrollLeft = _scrollRight = false;
 	_cursor = -1;
 	_state = state;
+	_loadedGame = true;
 	enter(state.room, state.position, state.facing);
 	_camera.x = CLIP<int>(camera, 0, MAX(0, _background.w - kWidth));
 	return _error;

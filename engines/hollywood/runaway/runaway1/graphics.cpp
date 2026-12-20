@@ -82,9 +82,12 @@ bool loadRunawaySurface(ChunkArchive &archive, uint chunk, int width, int height
 
 bool loadRunawayMask(ChunkArchive &archive, int width, int height, Common::Array<byte> &mask, Common::Array<byte> &maps, uint chunk) {
 	Common::Array<byte> packed;
-	if (width <= 0 || height <= 0 || (uint64)width * height > 16 * 1024 * 1024 ||
-			!archive.readVariableChunk(chunk, packed) || packed.size() % 3 ||
-			!archive.readVariableChunk(chunk + 1, maps) || maps.size() != 1536)
+	return archive.readVariableChunk(chunk, packed) && archive.readVariableChunk(chunk + 1, maps) &&
+		maps.size() == 1536 && decodeRunawayMask(packed, width, height, mask);
+}
+
+bool decodeRunawayMask(const Common::Array<byte> &packed, int width, int height, Common::Array<byte> &mask) {
+	if (width <= 0 || height <= 0 || (uint64)width * height > 16 * 1024 * 1024 || packed.size() % 3)
 		return false;
 	mask.resize(width * height);
 	// Each run is (byte value, uint16 length). The first four 256-byte tables

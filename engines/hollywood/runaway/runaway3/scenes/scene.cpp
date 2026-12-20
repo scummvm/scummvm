@@ -37,16 +37,18 @@ const Room *findRoom(uint id) {
 	return nullptr;
 }
 
+bool RunawayEngine::loadBackground(const Room &room, uint chunk) {
+	Common::Array<byte> pixels;
+	return _archive.readVariableChunk(chunk, pixels) && decodeRunawaySurface(pixels, room.width, room.height, _background);
+}
+
 bool RunawayEngine::loadRoom(const Room &room) {
 	_graphics.clear();
 	_mask.clear();
 	_maps.clear();
 	_routes.clear();
 	_archive.close();
-	Common::Array<byte> pixels;
-	if (!_archive.open(Common::Path(room.archive), room.chunkCount, true) ||
-			!_archive.readVariableChunk(room.backgroundChunk, pixels) ||
-			!decodeRunawaySurface(pixels, room.width, room.height, _background))
+	if (!_archive.open(Common::Path(room.archive), room.chunkCount, true) || !loadBackground(room, room.backgroundChunk))
 		return false;
 	if (room.maskChunk && !loadRunawayMask(_archive, room.width, room.height, _mask, _maps, room.maskChunk))
 		return false;
@@ -65,6 +67,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	debugC(1, kDebugScene, "Runaway 3 demo: room %d, position (%d, %d)", id, position.x, position.y);
 	if (id == kBedroom || _state.room == kBedroom || id == kCasino)
 		_music.stop();
+	_ambientVoice.stop();
+	_musicCue.stop();
 	_state.room = id;
 	_state.position = position;
 	_state.facing = facing;
@@ -72,6 +76,11 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_camera = Common::Point(0, position.y >= kHeight ? kHeight : 0);
 	if (id == kCorridor)
 		_camera.x = CLIP<int>(position.x - kWidth / 2, 0, _background.w - kWidth);
+	_idleFrame = _idleWait = 0;
+	_npcFrame = _actorTime = 0;
+	if (id == kCorridor)
+		_ernieDelay = _random.getRandomNumberRng(36, 74) * 3;
+	_npcReverse = _idleReverse = false;
 	_inventory = false;
 	_toolbarTime = 0;
 	_held = _spot = 0;
@@ -144,15 +153,17 @@ byte RunawayEngine::hotspotAt(Common::Point pos) const {
 		// Walking into either foreground strip reverses the camera.
 		if (_maps[color] == (_camera.y ? 5 : 4) || pos.y - _camera.y >= kHeight - 38)
 			return kTurnAround;
+		// Marcelo uncovers parts of the poster and the wardrobe as he sits.
+		const bool seated = _npcFrame >= 116 && _npcFrame <= 121;
 		switch (spot) {
-		case 10:
-		case 25: return 18;
-		case 13: return 11;
+		case 10: return 18;
+		case 13: return seated ? 11 : 1;
 		case 14:
 		case 21: return 1;
-		case 23:
+		case 23: return seated ? 0 : 22;
 		case 24: return 22;
-		case 29: return 0;
+		case 25: return seated ? 18 : 22;
+		case 29: return 19;
 		default: break;
 		}
 	}
@@ -163,20 +174,20 @@ byte RunawayEngine::hotspotAt(Common::Point pos) const {
 
 Common::U32String RunawayEngine::hotspotName(byte id) const {
 	if (id == kTurnAround)
-		return caption(2, roomNumber(kBedroom), 0);
+		return _strings.caption(2, roomNumber(kBedroom), 0);
 	if (id >= kHelpButton && id <= kMenuButton) {
 		static const uint labels[] = {189, 155, 156, 190, 158};
-		return caption(7, 0, labels[id - kHelpButton]);
+		return _strings.caption(7, 0, labels[id - kHelpButton]);
 	}
-	return caption(1, roomNumber(_state.room), id);
+	return _strings.caption(1, roomNumber(_state.room), id);
 }
 
 void RunawayEngine::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) {
-	if (!_busy && !_inventory && _state.room != kEnd)
+	if (!_busy && !_inventory && !_menu.isOpen() && _state.room != kEnd)
 		HotspotSource::getHotspotPositions(hotspots, _screen.getBounds());
 }
 
-void RunawayEngine::animate(uint chunk, uint first, int last, int companion) {
+void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uint32 speech) {
 	if (!running())
 		return;
 	if (!loadGraphic(chunk) || (companion >= 0 && !loadGraphic(companion))) {
@@ -186,15 +197,31 @@ void RunawayEngine::animate(uint chunk, uint first, int last, int companion) {
 	const int end = last < 0 ? (int)_graphics[chunk].frameCount() - 1 : last;
 	_animation = chunk;
 	_companion = companion;
+	// A short voice cue can accompany the action without stopping its playback.
+	if (speech) {
+		const int index = _audio.findLine(speech);
+		_npc = false;
+		_speaking = index >= 0 && _audio.playLine(index, _subtitle);
+		_speechStart = _system->getMillis();
+	}
 	uint nextCue = first;
 	const uint32 start = _system->getMillis();
 	while (running()) {
 		_frame = first + (_system->getMillis() - start) / kFrameTime;
 		if ((int)_frame > end || poll(false))
 			break;
+		if (speech && _speaking && _system->getMillis() - _speechStart >= _audio.lineDuration()) {
+			_speaking = false;
+			_subtitle.clear();
+		}
 		while (nextCue <= _frame)
 			animationSound(chunk, nextCue++);
 		tick();
+	}
+	if (speech) {
+		_audio.stopSpeech();
+		_speaking = false;
+		_subtitle.clear();
 	}
 	_animation = _companion = -1;
 }
@@ -213,7 +240,7 @@ void RunawayEngine::drawRoom() {
 }
 
 void RunawayEngine::drawActor() {
-	if (_companion >= 0 && _companion != 18)
+	if (_companion >= 0 && !(_state.room == kBedroom && _companion == 18))
 		drawAnimation(_companion, _frame);
 	if (_animation >= 0) {
 		const bool talking = _speaking && !_npc && _state.room == kBedroom &&
