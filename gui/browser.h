@@ -35,7 +35,16 @@ class CommandSender;
 
 class BrowserDialog : public Dialog {
 public:
-	BrowserDialog(const Common::U32String &title, bool dirBrowser);
+	/**
+	 * Create a file or directory browser.
+	 *
+	 * @param title       The title of the browser dialog.
+	 * @param dirBrowser  True to select a directory, false to select a file.
+	 * @param initialPath The starting directory for the built-in browser.
+	 *                    If empty or invalid, fall back to the last visited
+	 *                    directory or the current directory.
+	 */
+	BrowserDialog(const Common::U32String &title, bool dirBrowser, const Common::Path &initialPath = Common::Path());
 
 	int runModal() override;
 	void open() override;
@@ -55,6 +64,7 @@ protected:
 	Common::FSNode		_choice;
 	Common::U32String	_title;
 	bool				_isDirBrowser;
+	Common::Path 		_initialPath;
 
 	void updateListing();
 };
