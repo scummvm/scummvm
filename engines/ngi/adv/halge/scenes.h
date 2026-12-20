@@ -31,6 +31,7 @@ namespace Halge {
 /** The init of a stage registers itself and sets its message handler (one function per scene) */
 void registerScene0046(Game &game);
 void registerScene0108(Game &game);
+void registerScene0164(Game &game);
 void registerScene0123(Game &game);
 void registerScene0202(Game &game);
 void registerScene0266(Game &game);

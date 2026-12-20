@@ -30,6 +30,7 @@ namespace Halge {
 void Game::registerScenes() {
 	registerScene0046(*this);
 	registerScene0108(*this);
+	registerScene0164(*this);
 	registerScene0123(*this);
 	registerScene0202(*this);
 	registerScene0266(*this);
