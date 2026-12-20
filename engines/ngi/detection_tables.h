@@ -27,32 +27,36 @@
 
 namespace NGI {
 
+// The common entry; flags are ADGF_*, gid is 0 for a game without code
+#define NGI_ENTRY(id, extra, files, lang, platform, flags, guio, gid, version, line) { \
+	{ id, extra, files, lang, platform, flags, guio }, gid, version, line \
+}
+
+// A Windows build with one file or with two
+#define NGI_WIN1(id, extra, file, md5, size, lang, flags, gid, version, line) \
+	NGI_ENTRY(id, extra, AD_ENTRY1s(file, md5, size), lang, Common::kPlatformWindows, \
+			  (flags) | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI), gid, version, line)
+#define NGI_WIN2(id, extra, file, md5, size, file2, md52, size2, lang, flags, gid, version, line) \
+	NGI_ENTRY(id, extra, AD_ENTRY2s(file, md5, size, file2, md52, size2), lang, Common::kPlatformWindows, \
+			  (flags) | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI), gid, version, line)
+
 // Games that can be detected but are not supported yet
-#define NGI_GAME(id, file, md5, size, lang, version, line) { \
-	{ id, nullptr, AD_ENTRY1s(file, md5, size), \
-	  lang, Common::kPlatformWindows, ADGF_UNSUPPORTED | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
-	0, version, line \
-}
+#define NGI_GAME(id, file, md5, size, lang, version, line) \
+	NGI_WIN1(id, nullptr, file, md5, size, lang, ADGF_UNSUPPORTED, 0, version, line)
 // The same with a second file, for the variants that share the first one
-#define NGI_GAME2(id, file, md5, size, file2, md52, size2, lang, version, line) { \
-	{ id, nullptr, AD_ENTRY2s(file, md5, size, file2, md52, size2), \
-	  lang, Common::kPlatformWindows, ADGF_UNSUPPORTED | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
-	0, version, line \
-}
+#define NGI_GAME2(id, file, md5, size, file2, md52, size2, lang, version, line) \
+	NGI_WIN2(id, nullptr, file, md5, size, file2, md52, size2, lang, ADGF_UNSUPPORTED, 0, version, line)
 
-// The same with a second file and a game id
-#define NGI_GAME2_GID(id, file, md5, size, file2, md52, size2, lang, gid, version, line) { \
-	{ id, nullptr, AD_ENTRY2s(file, md5, size, file2, md52, size2), \
-	  lang, Common::kPlatformWindows, ADGF_UNSTABLE | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
-	gid, version, line \
-}
+// The same with a game id, for the games that run
+#define NGI_GAME_GID(id, file, md5, size, lang, gid, version, line) \
+	NGI_WIN1(id, nullptr, file, md5, size, lang, ADGF_UNSTABLE, gid, version, line)
+#define NGI_GAME2_GID(id, file, md5, size, file2, md52, size2, lang, gid, version, line) \
+	NGI_WIN2(id, nullptr, file, md5, size, file2, md52, size2, lang, ADGF_UNSTABLE, gid, version, line)
 
-// The same with a game id, for the games that run (one file)
-#define NGI_GAME_GID(id, file, md5, size, lang, gid, version, line) { \
-	{ id, nullptr, AD_ENTRY1s(file, md5, size), \
-	  lang, Common::kPlatformWindows, ADGF_UNSTABLE | ADGF_DROPPLATFORM, GUIO1(GUIO_NOMIDI) }, \
-	gid, version, line \
-}
+// A build for the phones (platform: Android or IOS) has the widescreen option
+#define NGI_MOBILE2(id, file, md5, size, file2, md52, size2, platform, flags, gid, version) \
+	NGI_ENTRY(id, nullptr, AD_ENTRY2s(file, md5, size, file2, md52, size2), Common::UNK_LANG, \
+			  Common::kPlatform##platform, flags, GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN), gid, version, kLineMobile)
 
 static const NGIGameDescription gameDescriptions[] = {
 
@@ -77,50 +81,18 @@ static const NGIGameDescription gameDescriptions[] = {
 	// Magic Dream Russian version
 	// Волшебный сон
 	// 1997/05. Nikita
-	{
-		{
-			"mdream",
-			nullptr,
-			AD_ENTRY1s("new.gam", "62ea12ab209b78fbd62ec3afd560489a", 53),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_MDREAM, 199705, kLineClassic
-	},
+	NGI_WIN1("mdream", nullptr, "new.gam", "62ea12ab209b78fbd62ec3afd560489a", 53, Common::RU_RUS, ADGF_NO_FLAGS,
+			  GID_MDREAM, 199705, kLineClassic),
 
 	// Magic Dream Czech version
 	// 1999/07. Nikita
-	{
-		{
-			"mdream",
-			nullptr,
-			AD_ENTRY2s("new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
-						"mdream.exe", "52a4e27089f0c142695691a5b8f595b3", 423936),
-			Common::CS_CZE,
-			Common::kPlatformWindows,
-			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_MDREAM, 199907, kLineClassic
-	},
+	NGI_WIN2("mdream", nullptr, "new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
+			  "mdream.exe", "52a4e27089f0c142695691a5b8f595b3", 423936, Common::CS_CZE, ADGF_UNSUPPORTED, GID_MDREAM, 199907, kLineClassic),
 
 	// Magic Dream re-release, with the archives unpacked into directories
 	// 2004/04. Nikita
-	{
-		{
-			"mdream",
-			"Rerelease",
-			AD_ENTRY2s("new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
-						"ddrun.exe", "294d4d1ca68234c1c8de721f7b0725fe", 393216),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_MDREAM, 200404, kLineClassic
-	},
+	NGI_WIN2("mdream", "Rerelease", "new.gam", "3d79cd451a46d277dba58825c3ba1e79", 53,
+			  "ddrun.exe", "294d4d1ca68234c1c8de721f7b0725fe", 393216, Common::RU_RUS, ADGF_UNSUPPORTED, GID_MDREAM, 200404, kLineClassic),
 
 	// New Robinson Czech version. Script driven, no .gam file
 	// 1999/09. Nikita
@@ -148,18 +120,8 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Бармалей возвращается ("Barmalei-2000"), Polish demo
 	// 2000/10. Nikita
-	{
-		{
-			"barmalei2000",
-			"Demo",
-			AD_ENTRY1s("b2000.gam", "c18d646b86035a5f5be1e123b81e7fb4", 160),
-			Common::PL_POL,
-			Common::kPlatformWindows,
-			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM | ADGF_DEMO,
-			GUIO1(GUIO_NOMIDI)
-		},
-		0, 200010, kLineClassic
-	},
+	NGI_WIN1("barmalei2000", "Demo", "b2000.gam", "c18d646b86035a5f5be1e123b81e7fb4", 160, Common::PL_POL, ADGF_UNSUPPORTED | ADGF_DEMO,
+			  0, 200010, kLineClassic),
 
 	// Бармалей возвращается
 	// 2000/10. Nikita
@@ -207,272 +169,77 @@ static const NGIGameDescription gameDescriptions[] = {
 	// Full Pipe Russian version, 1.1.12 (2003) and 1.1.15 Special Edition (2004)
 	// Полная труба
 	// 2003/11. Pipe Studio
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251206,
-					   "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", nullptr, "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251206,
+			  "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554, Common::RU_RUS, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe Russian version patched to 1.1.14 or 1.1.15 (2004)
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("fullpipe.gam", "fe01a22e735a4baf62de16c173baaee7", 251245,
-					   "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", nullptr, "fullpipe.gam", "fe01a22e735a4baf62de16c173baaee7", 251245,
+			  "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554, Common::RU_RUS, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe Russian version, 1.2.23 (2007)
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
-					   "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", nullptr, "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+			  "4620.sc2", "a1a8f3ed731b0dfea43beaa3016fdc71", 554, Common::RU_RUS, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe German version, 1.2.23 (2007)
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
-					   "4620.sc2", "e4f24ffe4dc84cafc648b951e66c1fb3", 554),
-			Common::DE_DEU,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", nullptr, "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+			  "4620.sc2", "e4f24ffe4dc84cafc648b951e66c1fb3", 554, Common::DE_DEU, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe Estonian version, 1.1.15 (2004)
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("fullpipe.gam", "fe01a22e735a4baf62de16c173baaee7", 251245,
-					   "4620.sc2", "571f6b4b68b02003e35bc12c1a1d3fe3", 466),
-			Common::ET_EST,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", nullptr, "fullpipe.gam", "fe01a22e735a4baf62de16c173baaee7", 251245,
+			  "4620.sc2", "571f6b4b68b02003e35bc12c1a1d3fe3", 466, Common::ET_EST, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe Lithuanian version, 1.1.9 (2003)
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251206,
-					   "4620.sc2", "599bb585a1863733d0010cb37d838d51", 510),
-			Common::LT_LTU,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", nullptr, "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251206,
+			  "4620.sc2", "599bb585a1863733d0010cb37d838d51", 510, Common::LT_LTU, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe English version, 1.2.23 (2007)
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
-					   "4620.sc2", "bffea807345fece14089768fc141af83", 510),
-			Common::EN_ANY,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", nullptr, "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+			  "4620.sc2", "bffea807345fece14089768fc141af83", 510, Common::EN_ANY, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe English Steam version, 1.2.x (2007)
-	{
-		{
-			"fullpipe",
-			"Steam",
-			AD_ENTRY2s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
-					   "4620.sc2", "66ef399644434e88f3951acd882742b6", 510),
-			Common::EN_ANY,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN2("fullpipe", "Steam", "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 257651,
+			  "4620.sc2", "66ef399644434e88f3951acd882742b6", 510, Common::EN_ANY, ADGF_NO_FLAGS, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe Russian Demo version, 1.0 (2003)
-	{
-		{
-			"fullpipe",
-			"Demo",
-			AD_ENTRY1s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251782),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM | ADGF_DEMO,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN1("fullpipe", "Demo", "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 251782, Common::RU_RUS, ADGF_DEMO,
+			  GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe Russian 1997 Demo version (0.0)
 	// Contains General MIDI file
-	{
-		{
-			"fullpipe",
-			"Demo",
-			AD_ENTRY1s("iv.gam", "1d055d0b532b406d97966fce6bf0d5ca", 44),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM | ADGF_DEMO,
-			nullptr
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_ENTRY("fullpipe", "Demo", AD_ENTRY1s("iv.gam", "1d055d0b532b406d97966fce6bf0d5ca", 44),
+			  Common::RU_RUS, Common::kPlatformWindows, ADGF_DROPPLATFORM | ADGF_DEMO, nullptr, GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe German Demo version, 1.2.22 (2007)
-	{
-		{
-			"fullpipe",
-			"Demo",
-			AD_ENTRY1s("fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 246839),
-			Common::DE_DEU,
-			Common::kPlatformWindows,
-			ADGF_DROPPLATFORM | ADGF_DEMO,
-			GUIO1(GUIO_NOMIDI)
-		},
-		GID_FULLPIPE, 200311, kLineClassic
-	},
+	NGI_WIN1("fullpipe", "Demo", "fullpipe.gam", "34fa714ee44f1e60f4fe40caebfcf1d3", 246839, Common::DE_DEU, ADGF_DEMO,
+			  GID_FULLPIPE, 200311, kLineClassic),
 
 	// Full Pipe Android version
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("com.absolutist.fullpipe.apk", "71f99c6d83f68169695aa30f055d2bab", 48598381,
-					   "main.7.com.absolutist.fullpipepremium.obb", "e5570f4162cd1bbbe457eadc5875bcf2", 162825463),
-			Common::UNK_LANG,
-			Common::kPlatformAndroid,
-			ADGF_NO_FLAGS,
-			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
-		},
-		GID_FULLPIPE, 201509, kLineMobile
-	},
+	NGI_MOBILE2("fullpipe", "com.absolutist.fullpipe.apk", "71f99c6d83f68169695aa30f055d2bab", 48598381,
+			  "main.7.com.absolutist.fullpipepremium.obb", "e5570f4162cd1bbbe457eadc5875bcf2", 162825463, Android, ADGF_NO_FLAGS, GID_FULLPIPE, 201509),
 
 	// Full Pipe Android version, 1.0.0 build 8
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("com.absolutist.fullpipe.apk", "2cbc931146cc64b3645d23496c53853d", 48568331,
-					   "main.8.com.absolutist.fullpipepremium.obb", "bcf5076bd5c3f8c1cf3fc0516104d3fd", 162853071),
-			Common::UNK_LANG,
-			Common::kPlatformAndroid,
-			ADGF_NO_FLAGS,
-			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
-		},
-		GID_FULLPIPE, 201509, kLineMobile
-	},
+	NGI_MOBILE2("fullpipe", "com.absolutist.fullpipe.apk", "2cbc931146cc64b3645d23496c53853d", 48568331,
+			  "main.8.com.absolutist.fullpipepremium.obb", "bcf5076bd5c3f8c1cf3fc0516104d3fd", 162853071, Android, ADGF_NO_FLAGS, GID_FULLPIPE, 201509),
 
 	// Full Pipe Android version, 1.0.3
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("com.absolutist.fullpipe.apk", "e70f5203387488c9b82a1c218a1f271a", 51048301,
-					   "main.17.com.absolutist.fullpipepremium.obb", "fd31a13a0a3196dd6b676c7cc49976f8", 164850531),
-			Common::UNK_LANG,
-			Common::kPlatformAndroid,
-			ADGF_UNSTABLE,
-			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
-		},
-		GID_FULLPIPE, 201611, kLineMobile
-	},
+	NGI_MOBILE2("fullpipe", "com.absolutist.fullpipe.apk", "e70f5203387488c9b82a1c218a1f271a", 51048301,
+			  "main.17.com.absolutist.fullpipepremium.obb", "fd31a13a0a3196dd6b676c7cc49976f8", 164850531, Android, ADGF_UNSTABLE, GID_FULLPIPE, 201611),
 
 	// Full Pipe Android version, 1.0.4
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("com.absolutist.fullpipe.apk", "b0c9c959c86eeceb4e462e2acafeb673", 48670566,
-					   "main.20.com.absolutist.fullpipe.obb", "37dd44dca6cbfba5f6ae516befa43b3f", 164850531),
-			Common::UNK_LANG,
-			Common::kPlatformAndroid,
-			ADGF_NO_FLAGS,
-			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
-		},
-		GID_FULLPIPE, 201611, kLineMobile
-	},
+	NGI_MOBILE2("fullpipe", "com.absolutist.fullpipe.apk", "b0c9c959c86eeceb4e462e2acafeb673", 48670566,
+			  "main.20.com.absolutist.fullpipe.obb", "37dd44dca6cbfba5f6ae516befa43b3f", 164850531, Android, ADGF_NO_FLAGS, GID_FULLPIPE, 201611),
 
 	// Full Pipe Android version, 1.0.5
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("com.absolutist.fullpipe.apk", "f891ac374fc34f582e461f6eebd9ad4a", 49416908,
-					   "main.33.com.absolutist.fullpipe.obb", "2ea5eb439c3fd9459e1f785bfab28e08", 165264090),
-			Common::UNK_LANG,
-			Common::kPlatformAndroid,
-			ADGF_NO_FLAGS,
-			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
-		},
-		GID_FULLPIPE, 201908, kLineMobile
-	},
+	NGI_MOBILE2("fullpipe", "com.absolutist.fullpipe.apk", "f891ac374fc34f582e461f6eebd9ad4a", 49416908,
+			  "main.33.com.absolutist.fullpipe.obb", "2ea5eb439c3fd9459e1f785bfab28e08", 165264090, Android, ADGF_NO_FLAGS, GID_FULLPIPE, 201908),
 
 	// Full Pipe Android version, 1.0.11
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("com.absolutist.fullpipe.apk", "aa7ca15cda8eb20b798cc2ae17483529", 49458683,
-					   "main.42.com.absolutist.fullpipe.obb", "8f1e95baf11b1f1e446db47f40b87255", 165445688),
-			Common::UNK_LANG,
-			Common::kPlatformAndroid,
-			ADGF_NO_FLAGS,
-			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
-		},
-		GID_FULLPIPE, 202104, kLineMobile
-	},
+	NGI_MOBILE2("fullpipe", "com.absolutist.fullpipe.apk", "aa7ca15cda8eb20b798cc2ae17483529", 49458683,
+			  "main.42.com.absolutist.fullpipe.obb", "8f1e95baf11b1f1e446db47f40b87255", 165445688, Android, ADGF_NO_FLAGS, GID_FULLPIPE, 202104),
 
 	// Full Pipe iOS version, 1.5: the Mach-O binary and data/ of the unpacked .app
-	{
-		{
-			"fullpipe",
-			nullptr,
-			AD_ENTRY2s("FullPipe", "b6ee9208cf7d3b30e1374c79e1efa9a8", 3039408,
-					   "data/FullPipe.xml", "e1c1cf8b31128276bb8758e0044d46ee", 5321),
-			Common::UNK_LANG,
-			Common::kPlatformIOS,
-			ADGF_NO_FLAGS,
-			GUIO2(GUIO_NOMIDI, GAMEOPTION_WIDESCREEN)
-		},
-		GID_FULLPIPE, 201503, kLineMobile
-	},
+	NGI_MOBILE2("fullpipe", "FullPipe", "b6ee9208cf7d3b30e1374c79e1efa9a8", 3039408,
+			  "data/FullPipe.xml", "e1c1cf8b31128276bb8758e0044d46ee", 5321, IOS, ADGF_NO_FLAGS, GID_FULLPIPE, 201503),
 
 	// Братья Пилоты. Обратная сторона Земли
 	// 2004/06. Pipe Studio
@@ -501,18 +268,8 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Братья Пилоты. Загадка атлантической сельди, demo (2006 cover disc, build month unknown)
 	// 2006/01. Pipe Studio
-	{
-		{
-			"lostpilots",
-			"Demo",
-			AD_ENTRY1s("repocmn.xml", "4fa95bbaa991777ee8823c9098cafe99", 152636),
-			Common::RU_RUS,
-			Common::kPlatformWindows,
-			ADGF_UNSUPPORTED | ADGF_DROPPLATFORM | ADGF_DEMO,
-			GUIO1(GUIO_NOMIDI)
-		},
-		0, 200601, kLineClassic
-	},
+	NGI_WIN1("lostpilots", "Demo", "repocmn.xml", "4fa95bbaa991777ee8823c9098cafe99", 152636, Common::RU_RUS, ADGF_UNSUPPORTED | ADGF_DEMO,
+			  0, 200601, kLineClassic),
 
 	// 3 богатыря. Добрыня Никитич и Змей Горыныч
 	// 2006/03. Pipe Studio
@@ -676,8 +433,14 @@ static const NGIGameDescription gameDescriptions[] = {
 	{ AD_TABLE_END_MARKER, 0, 0, kLineClassic }
 };
 
+#undef NGI_ENTRY
+#undef NGI_WIN1
+#undef NGI_WIN2
 #undef NGI_GAME
 #undef NGI_GAME2
+#undef NGI_GAME_GID
+#undef NGI_GAME2_GID
+#undef NGI_MOBILE2
 
 } // End of namespace NGI
 
