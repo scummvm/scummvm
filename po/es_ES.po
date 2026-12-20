@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.4.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-19 07:08+0000\n"
-"PO-Revision-Date: 2026-12-17 12:48+0000\n"
+"PO-Revision-Date: 2026-12-20 20:49+0000\n"
 "Last-Translator: IlDucci <pajaroloco_2@hotmail.com>\n"
 "Language-Team: Spanish <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/es/>\n"
@@ -10843,20 +10843,16 @@ msgid "J.B. Harold: Blue Chicago Blues"
 msgstr "J.B. Harold: Blue Chicago Blues"
 
 #: engines/harold/metaengine.cpp:87
-#, fuzzy
-#| msgid "System menu"
 msgid "Back / System menu"
-msgstr "Menú del sistema"
+msgstr "Volver/Menú del sistema"
 
 #: engines/harold/metaengine.cpp:94
 msgid "Skip / Advance"
 msgstr "Omitir/Avanzar"
 
 #: engines/harold/metaengine.cpp:100
-#, fuzzy
-#| msgid "Pause game"
 msgid "Pause / Resume"
-msgstr "Pausar el juego"
+msgstr "Pausar/Reanudar"
 
 #: engines/harold/metaengine.cpp:116
 msgid "Choice 1"
@@ -10891,10 +10887,8 @@ msgid "Choice 8"
 msgstr "Opción 8"
 
 #: engines/harold/metaengine.cpp:128
-#, fuzzy
-#| msgid "Behavior action"
 msgid "Navigation"
-msgstr "Acción de comportamiento"
+msgstr "Navegación"
 
 #: engines/harvester/metaengine.cpp:37
 msgid "Enable gore"
