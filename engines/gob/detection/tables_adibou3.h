@@ -258,6 +258,20 @@
 	kFeatures800x600,
 	"b3_common.stk", "b3_storyboard.obc", 0
 },
+{
+	{
+
+		"adibou3",
+		MetaEngineDetection::GAME_NOT_IMPLEMENTED, // Adibou 3 3.00 (Engine: DEV7 version 1.20)
+		AD_ENTRY1s("b3_common.stk", "4702fa53c03a8eb57e0c9b12c610a161", 536096),
+		EN_USA,
+		kPlatformWindows,
+		ADGF_UNSUPPORTED | ADGF_DEMO,
+		GUIO0()
+	},
+	kFeatures800x600,
+	"b3_common.stk", "b3_storyboard.obc", 0
+},
 
 // -- Add-ons : Read/Count 4-5 years --
 
