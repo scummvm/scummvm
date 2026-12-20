@@ -57,7 +57,7 @@ TransferLogic::LoadResult TransferLogic::load() {
 	const int strength = f.readUint16LE();
 	const int dexterity = f.readUint16LE();
 	const int intellect = f.readUint16LE();
-	f.readUint16LE();
+	(void)f.readUint16LE();
 	f.skip(6);
 
 	byte name[NAME_FIELD];
