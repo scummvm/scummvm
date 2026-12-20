@@ -233,7 +233,7 @@ bool MUSPlayer::readSNDHeader(Common::SeekableReadStream &snd, int &timbreCount,
 	const uint8 versionMajor = snd.readByte();
 	const uint8 versionMinor = snd.readByte();
 
-	if ((versionMajor != 1) && (versionMinor != 0)) {
+	if ((versionMajor != 1) || (versionMinor != 0)) {
 		warning("MUSPlayer::readSNDHeader(): Unsupported version %d.%d", versionMajor, versionMinor);
 		return false;
 	}
