@@ -50,11 +50,12 @@ enum {
  * - others???
  */
 
-BrowserDialog::BrowserDialog(const Common::U32String &title, bool dirBrowser)
+BrowserDialog::BrowserDialog(const Common::U32String &title, bool dirBrowser, const Common::Path &initialPath)
 	: Dialog("Browser") {
 
 	_title = title;
 	_isDirBrowser = dirBrowser;
+	_initialPath = initialPath;
 	_fileList = nullptr;
 	_currentPath = nullptr;
 	_showHidden = false;
@@ -106,7 +107,14 @@ void BrowserDialog::open() {
 	// Call super implementation
 	Dialog::open();
 
-	if (ConfMan.hasKey("browser_lastpath"))
+	Common::FSNode initialDir;
+
+	if (!_initialPath.empty())
+		initialDir = Common::FSNode(_initialPath);
+
+	if (initialDir.isDirectory() && initialDir.isReadable())
+		_node = initialDir;
+	else if (ConfMan.hasKey("browser_lastpath"))
 		_node = Common::FSNode(ConfMan.getPath("browser_lastpath"));
 
 	if (!_node.isDirectory())

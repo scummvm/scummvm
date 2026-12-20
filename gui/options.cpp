@@ -3273,7 +3273,7 @@ void GlobalOptionsDialog::close() {
 void GlobalOptionsDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 data) {
 	switch (cmd) {
 	case kChooseSaveDirCmd: {
-		BrowserDialog browser(_("Select directory for saved games"), true);
+		BrowserDialog browser(_("Select directory for saved games"), true, _savePath->getLabel());
 		if (browser.runModal() > 0) {
 			// User made his choice...
 			Common::FSNode dir(browser.getResult());
@@ -3289,7 +3289,7 @@ void GlobalOptionsDialog::handleCommand(CommandSender *sender, uint32 cmd, uint3
 		break;
 	}
 	case kChooseThemeDirCmd: {
-		BrowserDialog browser(_("Select directory for GUI themes"), true);
+		BrowserDialog browser(_("Select directory for GUI themes"), true, _themePath->getLabel());
 		if (browser.runModal() > 0) {
 			// User made his choice...
 			Common::FSNode dir(browser.getResult());
@@ -3299,7 +3299,7 @@ void GlobalOptionsDialog::handleCommand(CommandSender *sender, uint32 cmd, uint3
 		break;
 	}
 	case kChooseIconDirCmd: {
-		BrowserDialog browser(_("Select directory for GUI launcher thumbnails"), true);
+		BrowserDialog browser(_("Select directory for GUI launcher thumbnails"), true, _iconPath->getLabel());
 		if (browser.runModal() > 0) {
 			// User made his choice...
 			Common::FSNode dir(browser.getResult());
@@ -3321,7 +3321,7 @@ void GlobalOptionsDialog::handleCommand(CommandSender *sender, uint32 cmd, uint3
 	}
 #endif
 	case kChooseExtraDirCmd: {
-		BrowserDialog browser(_("Select directory for extra files"), true);
+		BrowserDialog browser(_("Select directory for extra files"), true, _extraPath->getLabel());
 		if (browser.runModal() > 0) {
 			// User made his choice...
 			Common::FSNode dir(browser.getResult());
