@@ -273,19 +273,19 @@ bool GameDarkHalf::walkTo(int destX, int destY) {
 	const int lastPoint = walkCalcPath(_thadX, _thadY, 8, 0);
 	_thadX = _walkPoints[lastPoint].x;
 	_thadY = _walkPoints[lastPoint].y;
-	// The original sets guess_isWalking to 1 during the walk, but nothing reads it
 
+	// The original sets guess_isWalking to 1 during the walk, but nothing reads it
+	WWSurface *roomSurface = new WWSurface(320, 132);
 	for (int i = 0; i <= lastPoint; ++i) {
 		const WalkPoint &walkPoint = _walkPoints[i];
-		WWSurface *roomSurface = new WWSurface(320, 132);
 		roomSurface->drawSurface(_backgroundSurface, 0, 0);
 		drawThadSprite(roomSurface, _walkingSprites[walkPoint.direction][i % 4], walkPoint.x, walkPoint.y);
 		if (walkPoint.isBehindStaticObjects)
 			drawStaticRoomObjects(roomSurface);
 		_vm->_screen->drawSurface(roomSurface, 0, 0);
-		delete roomSurface;
 		_vm->waitMillis(kWalkStepDelay);
 	}
+	delete roomSurface;
 
 	_thadDirection = _walkPoints[lastPoint].direction;
 	if (_hotspotTextId == -1)
