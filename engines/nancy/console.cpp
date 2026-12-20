@@ -543,6 +543,7 @@ bool NancyConsole::Cmd_loadScene(int argc, const char **argv) {
 	if (argc != 2) {
 		debugPrintf("Loads a scene\n");
 		debugPrintf("Usage: %s <sceneID>\n", argv[0]);
+		debugPrintf("From Nancy19 on, scenes can also go by name, e.g. %s s1112a_SC\n", argv[0]);
 		return true;
 	}
 
@@ -550,6 +551,15 @@ bool NancyConsole::Cmd_loadScene(int argc, const char **argv) {
 		debugPrintf("Not in the kScene state\n");
 		return true;
 	}
+
+#ifdef ENABLE_NANCY_V4
+	// Nancy19 and later scenes are scripts, which can have a name instead of a
+	// number. One that can't be loaded leaves the player where they are.
+	if (g_nancy->getGameType() >= kGameTypeNancy19 && !Common::isDigit(argv[1][0])) {
+		NancySceneState.changeScene(Common::String(argv[1]), 0);
+		return cmdExit(0, nullptr);
+	}
+#endif
 
 	// Nancy19 and later scenes are scripts, and one that can't be loaded leaves
 	// the player where they are
