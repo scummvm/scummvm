@@ -53,6 +53,7 @@ enum {
 
 class Game;
 class HelpManager;
+class MainRoom;
 class ScreenFrame;
 class MusicShuffler;
 class StatusBar;
@@ -267,6 +268,8 @@ public:
 	Common::ScopedPtr<StatusBar> _statusBar;
 	/** dword_501908 */
 	Common::ScopedPtr<HelpManager> _help;
+	/** gameGlobals+164: the room object of the main rooms */
+	Common::ScopedPtr<MainRoom> _mainRoom;
 	/** gameGlobals+1652: the frame of the tower scenes */
 	Common::ScopedPtr<ScreenFrame> _frame;
 	/** The random music of the tower scene that plays */

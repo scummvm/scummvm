@@ -31,6 +31,7 @@
 #include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/halge/game.h"
 #include "ngi/adv/halge/help.h"
+#include "ngi/adv/halge/mainroom.h"
 #include "ngi/adv/halge/statusbar.h"
 #include "ngi/adv/halge/towertools.h"
 
@@ -130,7 +131,7 @@ int helpAnswerOf(Common::KeyCode key) {
 
 }
 
-Game::Game() : _help(new HelpManager(*this)), _frame(new ScreenFrame(*this)) {
+Game::Game() : _help(new HelpManager(*this)), _frame(new ScreenFrame(*this)), _mainRoom(new MainRoom(*this)) {
 	for (int i = 0; i < kStages; i++)
 		_stageInits[i] = nullptr;
 
@@ -141,6 +142,7 @@ Game::Game() : _help(new HelpManager(*this)), _frame(new ScreenFrame(*this)) {
 // WM_DESTROY (Stage_unload, Game_shutdown) and App_ExitInstance (40F3C0)
 Game::~Game() {
 	_shuffler.reset();
+	_mainRoom.reset();
 	_frame.reset();
 	_help.reset();
 

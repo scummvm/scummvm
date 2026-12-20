@@ -20,6 +20,7 @@
  */
 
 #include "ngi/adv/halge/game.h"
+#include "ngi/adv/halge/mainroom.h"
 #include "ngi/adv/halge/scenes.h"
 
 namespace NGI {
@@ -51,8 +52,10 @@ void Game::registerScenes() {
 
 // MainRoom_ctor (4183A0): the state of the main rooms goes back to the start
 void Game::resetMainRoom() {
-	_globals._rounds = 0;
-	warning("STUB/untested: the room object of the main rooms is not reset");
+	if (_mainRoom)
+		_mainRoom->reset();
+	else
+		_mainRoom.reset(new MainRoom(*this));
 }
 
 } // End of namespace Halge

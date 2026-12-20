@@ -317,6 +317,7 @@ MODULE_OBJS = \
 	adv/halge/game.o \
 	adv/halge/help.o \
 	adv/halge/inventory.o \
+	adv/halge/mainroom.o \
 	adv/halge/module.o \
 	adv/halge/savedata.o \
 	adv/halge/scene0001.o \
