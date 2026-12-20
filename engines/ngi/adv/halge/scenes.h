@@ -37,6 +37,7 @@ void registerScene0286(Game &game);
 void registerScene0337(Game &game);
 void registerScene0345(Game &game);
 void registerScene0427(Game &game);
+void registerScene0529(Game &game);
 void registerScene0809(Game &game);
 
 } // End of namespace Halge
