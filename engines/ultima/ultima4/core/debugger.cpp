@@ -1831,8 +1831,6 @@ bool Debugger::cmdTransport(int argc, const char **argv) {
 			ok = ground->getTileType()->isSailable();
 			break;
 		case 'h':
-			ok = ground->getTileType()->isWalkable();
-			break;
 		case 'b':
 			ok = ground->getTileType()->isWalkable();
 			break;

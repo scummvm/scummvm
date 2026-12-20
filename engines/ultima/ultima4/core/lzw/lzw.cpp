@@ -304,7 +304,7 @@ byte hashPosFound(int hashCode, byte root, int codeword, lzwDictionaryEntry *dic
 			c1 = 0;
 		}
 
-		return (!c1) || (c1 && c2 && c3);
+		return !c1 || (c2 && c3);
 	} else {
 		return 0;
 	}
