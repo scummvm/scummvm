@@ -33,6 +33,7 @@ void registerScene0046(Game &game);
 void registerScene0055(Game &game);
 void registerScene0108(Game &game);
 void registerScene0164(Game &game);
+void registerScene0179(Game &game);
 void registerScene0381(Game &game);
 void registerScene0123(Game &game);
 void registerScene0202(Game &game);
