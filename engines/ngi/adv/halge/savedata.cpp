@@ -130,9 +130,20 @@ void Game::readLink() {
 		return;
 	}
 
+	// fgets (Buffer, 100): the first line, 99 characters at most
 	const uint end = text.findFirstOf('\n');
 
-	_globals._link = end == Common::String::npos ? text : text.substr(0, end);
+	_globals._link = text.substr(0, MIN<uint>(end == Common::String::npos ? text.size() : end, 99));
+
+	while (_globals._link.lastChar() == '\r')
+		_globals._link.deleteLastChar();
+}
+
+// Scene0123_handleMessage (41BAB0): ShellExecute (hWnd, Operation, link, 0, 0, SW_SHOWMAXIMIZED)
+void Game::openLink() {
+	// crash guard: the original passes the text without a test
+	if (!_globals._link.empty())
+		g_system->openUrl(_globals._link);
 }
 
 } // End of namespace Halge

@@ -126,6 +126,8 @@ public:
 	void readProgress();
 	void writeProgress();
 	void readLink();
+	/** The web button of the owl opens the address of link.txt */
+	void openLink();
 	/** The escape key and the help button of the strip open the page 37 */
 	void openHelp();
 	void openHelpFromBar();

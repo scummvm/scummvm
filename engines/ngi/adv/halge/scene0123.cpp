@@ -395,8 +395,7 @@ void handleClick(Game &game, Message *message) {
 		} else if (id == kQuitAni) {
 			confirmDialog(game, kQuestionQuit, 0);
 		} else if (id == kWebAni) {
-			// ShellExecute of the address of link.txt
-			warning("STUB/untested: Halge: the web button does not open \"%s\"", globals._link.c_str());
+			game.openLink();
 		} else {
 			handleVolume(game, id);
 		}
