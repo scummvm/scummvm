@@ -142,13 +142,16 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 		fail("Cannot seek to a Runaway 3 movie frame");
 		return;
 	}
+	Common::Rect bounds(decoder.getWidth(), decoder.getHeight());
+	bounds.clip(_screen.w, _screen.h);
 	CursorMan.showMouse(false);
 	_npc = false;
-	decoder.start();
 	int voice = speech ? _audio.findLine(speech) : -1;
 	uint32 voiceStart = 0;
 	if (!first && voice >= 0 && _audio.playLine(voice, _subtitle))
 		voiceStart = _system->getMillis();
+	const bool canSkipFrames = !first && !speech && decoder.getAudioTrackCount() > 0;
+	bool skippedFrame = false;
 	const Graphics::Surface *still = nullptr;
 	while (running() && !decoder.endOfVideo()) {
 		if (poll(false))
@@ -159,7 +162,7 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 				++voice;
 				voiceStart = _system->getMillis();
 				if (still) {
-					_screen.blitFrom(*still);
+					_screen.copyRectToSurface(*still, 0, 0, bounds);
 					drawSubtitle();
 					present(_screen);
 				}
@@ -173,9 +176,11 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 		}
 		if (!still && decoder.needsUpdate()) {
 			const Graphics::Surface *image = decoder.decodeNextFrame();
+			// Queue the first packet of every audio track before starting the mixer.
+			if (!decoder.isPlaying())
+				decoder.start();
 			const uint frame = decoder.getCurFrame() + 1;
 			if (image) {
-				_screen.blitFrom(*image);
 				if (!first || !speech) {
 					movieCue(file, frame);
 				} else if (frame == first) {
@@ -187,6 +192,11 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 					decoder.pauseVideo(true);
 					still = image;
 				}
+				// If another frame is due, keep feeding the mixer. Never skip two in a row.
+				skippedFrame = canSkipFrames && !skippedFrame && frame > 1 && decoder.needsUpdate();
+				if (skippedFrame)
+					continue;
+				_screen.copyRectToSurface(*image, 0, 0, bounds);
 				drawSubtitle();
 				present(_screen);
 				if (first && frame >= first + last)
@@ -195,8 +205,9 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 				if (!first && voiceStart && frame == decoder.getFrameCount() && !decoder.seekToFrame(0))
 					break;
 			}
+		} else {
+			_system->delayMillis(5);
 		}
-		_system->delayMillis(5);
 	}
 	decoder.stop();
 	if (speech)
