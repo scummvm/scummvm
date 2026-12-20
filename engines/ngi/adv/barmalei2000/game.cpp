@@ -42,14 +42,9 @@ namespace Barmalei2000 {
 namespace {
 
 enum {
-	kKeyEscape = 27,
 	kKeySpace = 32,
-	kIdleLimit = 36,
-	kTickMs = 41,
 	kTopBarScene = 1658,
-	kHintWidth = 800,
-	// the cursors of the exe: all but IDC_CURSOR_EXCL and IDC_CURSOR_QST
-	kStageCursors = ((1 << kCursorCount) - 1) & ~((1 << kCursorExcl) | (1 << kCursorQst))
+	kHintWidth = 800
 };
 
 // the scenes go: what a scene took from another one is deleted by the scene that owns it
@@ -73,64 +68,11 @@ void forgetForeignAnis() {
 	}
 }
 
-// what the movies ask of the game
-class MovieBridge : public MovieHost {
-public:
-	explicit MovieBridge(Game &game) : _game(game) {}
-
-	// Movie_play (411320): the menu object goes, the stage is forced
-	void movieStart() override {
-		_game.dropMenu();
-		_game._forced = true;
-	}
-
-	bool setPaused(bool paused) override {
-		const bool old = _game._paused;
-
-		_game._paused = paused;
-
-		return old;
-	}
-
-	// Movie_onFrame (411690)
-	void sendCue(uint16 message) override {
-		_game.post(new Message(0, message, 0, 0, 0, 1, 0, 0, 0));
-		_game.drawSubtitles();
-	}
-
-	void setPalette(const byte *bgr0) override {
-		_game.setCurrentPalette(bgr0);
-		_game.Game::setPalette(bgr0);
-	}
-
-	void fadeIn(const byte *bgr0) override {
-		_game.fadeInPalette(bgr0, 0);
-	}
-
-	void flush() override {
-		_game.flush(*_game._play);
-	}
-
-	bool peekKey(int &key) override {
-		return _game.peekKey(key);
-	}
-
-	void removeKey() override {
-		_game.removeKey();
-	}
-
-	// InterfaceMenu_run (40F6D0): the menu of the escape key in a movie
-	int runMenu() override {
-		return runInterfaceMenu(_game);
-	}
-
-private:
-	Game &_game;
-};
+const App::Layout kLayout = { 965, 1658, 2316, 2454, 40, 80, 10, "b2000.gam" };
 
 }
 
-Game::Game() : _parrot(*this), _flock(*this), _borrow(*this) {
+Game::Game() : App(kLayout), _parrot(*this), _flock(*this), _borrow(*this) {
 	for (int i = 0; i < kStages; i++)
 		_stageInits[i] = nullptr;
 
@@ -164,42 +106,45 @@ Game::~Game() {
 	}
 }
 
-// App_createGame (4432D0) up to Game_start: the display, the sounds, the files of the folder
-bool Game::init() {
+// off_4E4070 (stageHandler)
+void Game::dispatch(Message *message) {
+	if (_handler)
+		_handler(*this, message);
+}
+
+void Game::resetHandler() {
+	_handler = globalHandler;
+}
+
+// App_createGame (4432D0) up to Game_start: the area above the scenes and the one below
+void Game::openDisplay() {
 	initDisplay();
 
 	// rc.right = rc.left + 799, rc.bottom = rc.top + 479
 	g_ngi->_sceneRect.right = g_ngi->_sceneRect.left + 799;
 	g_ngi->_sceneRect.bottom = g_ngi->_sceneRect.top + 479;
-
-	// the cursors are in the exe of the game (the demo has its own), all but IDC_CURSOR_EXCL and
-	// IDC_CURSOR_QST
-	_cursors.load(Common::File::exists(Common::Path("B2000.exe")) ? "B2000.exe" : "PLDEMO.EXE", kStageCursors);
-	_texts.load();
-	_heroes.load();
-	_groups.reset(new HeroGroups(_heroes, _sound));
-	_sound._musicVolume = -500;
-	_sound.init(_soundWanted);
-	_ctx = _play.get();
-
-	return true;
 }
 
-// App_createGame (4432D0) after Game_start: the idle timer, the clocks, the intro movies, the
-// palette
-bool Game::begin() {
-	_sound.disc().start();
+// the cursors are in the exe of the game (the demo has its own)
+const char *Game::cursorFile() const {
+	return Common::File::exists(Common::Path("B2000.exe")) ? "B2000.exe" : "PLDEMO.EXE";
+}
 
-	Message *idle = new Message(151, 2102, 0, 0, 0, 1, 0, 0, 0);
+// Game_start (43B690): the status bar and the inventory file
+void Game::createStatusBar(const Common::String &inventory) {
+	_statusBar.reset(new StatusBar(*this));
+	_statusBar->_inventory->load(inventory);
+}
 
-	_idleTimer = addTimedCommand(idle, kIdleLimit, 1008, false, 0);
-	_idleTimer->startAt(-1);
-	_fpsStart = g_system->getMillis();
-	_lastKeyTime = g_system->getMillis();
-	_menuAllowed = true;
+// Game_start (43B690)
+void Game::loadTexts() {
+	loadDialogTexts();
+}
 
+// App_createGame (4432D0) after Game_start: the intro movies
+bool Game::showIntro() {
 	// the Polish demo (442FE0) plays the logo only; the stage starts without the message 2004
-	if (_playIntro && g_ngi->isDemo()) {
+	if (g_ngi->isDemo()) {
 		_menuAllowed = false;
 		_stageLoaded = false;
 		showCursor(false);
@@ -210,325 +155,82 @@ bool Game::begin() {
 		_menuAllowed = true;
 		_stageLoaded = true;
 		showCursor(true);
-	} else if (_playIntro) {
-		_menuAllowed = false;
-		_stageLoaded = false;
-		showCursor(false);
-		_top->rectangle(kColorBlack, 0, 0, 800, 100);
-		_bottom->rectangle(kColorBlack, 0, 0, 800, 100);
 
-		int result = playMovie("logo", true, false);
+		return true;
+	}
+
+	_menuAllowed = false;
+	_stageLoaded = false;
+	showCursor(false);
+	_top->rectangle(kColorBlack, 0, 0, 800, 100);
+	_bottom->rectangle(kColorBlack, 0, 0, 800, 100);
+
+	int result = playMovie("logo", true, false);
+
+	if (!result) {
+		int key = 0;
+
+		fadePalette(0, 256, -1, false);
+
+		if (!(peekKey(key) && key == kKeySpace))
+			result = playMovie("a99", true, false);
 
 		if (!result) {
-			int key = 0;
-
-			fadePalette(0, 256, -1, false);
-
-			if (!(peekKey(key) && key == kKeySpace))
-				result = playMovie("a99", true, false);
-
-			if (!result) {
-				post(new Message(0, 2004, 0, 0, 0, 1, 0, 0, 0));
-				_menuAllowed = false;
-				showCursor(true);
-			}
-
-			_stageLoaded = true;
+			post(new Message(0, 2004, 0, 0, 0, 1, 0, 0, 0));
+			_menuAllowed = false;
+			showCursor(true);
 		}
 
-		if (result == 3)
-			return false;
+		_stageLoaded = true;
 	}
 
-	setScenePalette(false, true);
+	return result != 3;
+}
 
-	Sound *music = _sound._music;
-
-	if (music && !music->buffer()) {
-		if (_sound._musicVolume > _sound._minVolume)
-			music->play(1);
-
-		if (music->buffer())
-			music->buffer()->setVolume(_sound._musicVolume);
-
-		music->updatePanVolume();
-	}
-
-	// App_parseCommandLine (444558) after App_createGame: the cursor is the hourglass
+// App_parseCommandLine (444558) after App_createGame: the cursor is the hourglass
+void Game::begun() {
 	_paused = false;
 	_mouseEnabled = true;
 	setWaitCursor();
-
-	return true;
 }
 
-// App_parseCommandLine (444558): the switches of the command line
-void Game::parseSwitches(const Common::String &switches) {
-	Common::StringTokenizer tokens(switches, " ");
+// App_windowProc (441050): the right button
+void Game::rightButton(const Common::Event &event) {
+	if (_idleTimer)
+		_idleTimer->start();
 
-	while (!tokens.empty()) {
-		const Common::String token = tokens.nextToken();
-
-		if (token == "-l")
-			continue;
-		else if (token == "-m")
-			_switchM = true;
-		else if (token == "-f")
-			_showFps = true;
-		else if (token == "-t")
-			_frameLimiter = false;
-		else if (token == "-x")
-			_useMmx = false;
-		else if (token == "-d")
-			_tuneDirectDraw = false;
-		else if (token == "-b")
-			continue;
-		else if (token == "-s")
-			_soundWanted = false;
-		else if (token == "-i")
-			_playIntro = !_playIntro;
-		else if (token == "-j")
-			continue;
-		else if (token == "-a")
-			_autoAdvance = !_autoAdvance;
-		else if (token.hasPrefix("-inv"))
-			_inventoryFile = token.substr(4);
-		else if (token.hasPrefix("-sc"))
-			_startStage = atoi(token.c_str() + 3);
-		else if (token.hasPrefix("-r"))
-			_progressFlags = atoi(token.c_str() + 2);
-		else if (token.hasPrefix("-f"))
-			_shadeRatio = static_cast<float>(atof(token.c_str() + 2));
-		else
-			_projectName = token;
-	}
+	sendWindowInput(3340, 0, 0);
 }
 
-// off_4E4070 (stageHandler)
-void Game::post(Message *message, bool owned) {
-	if (_handler)
-		_handler(*this, message);
-
-	if (owned)
-		delete message;
-}
-
-// globalMessageHandler (47D240)
-void Game::globalHandler(Game &game, Message *message) {
-	Core::globalHandler(game, message);
-}
-
-// SetCursorPos: the place of the screen, the mouse of the game is the one of the play area
-void Game::setCursorPos(int x, int y) {
-	_mouse = Common::Point(x, y - 40);
-	g_system->warpMouse(x, y);
-}
-
-// the messages that the scene code posts to the window (App_windowProc 441050)
-void Game::postWindowMessage(int message, int value) {
-	_posted.push_back(Common::Pair<int, int>(message, value));
-}
-
-// PostMessage(hwndCallback, WM_CLOSE, 0, 0) and windowActive = 0
-void Game::postClose() {
-	_active = false;
-	postWindowMessage(0x10, 0);
-}
-
-void Game::pumpEvents() {
-	Common::Event event;
-	Common::EventManager *manager = g_system->getEventManager();
-
-	while (manager->pollEvent(event))
-		_events.push_back(event);
-
-	while (!_posted.empty()) {
-		const Common::Pair<int, int> posted = _posted.front();
-
-		_posted.remove_at(0);
-
-		switch (posted.first) {
-		case 0x464:
-			sendWindowInput(1001, _mouse.x, _mouse.y);
-			break;
-
-		case 0x484:
-			sendWindowInput(1007, _mouse.x, _mouse.y);
-			break;
-
-		case 0x4A8:
-			_mouse.x = posted.second;
-			g_system->warpMouse(_mouse.x, _mouse.y + 40);
-
-			if (_mouseEnabled)
-				sendWindowInput(1006, _mouse.x, _mouse.y);
-
-			break;
-
-		case 0x4A9:
-			_mouse.y = posted.second - 40;
-			g_system->warpMouse(_mouse.x, posted.second);
-
-			if (_mouseEnabled)
-				sendWindowInput(1006, _mouse.x, _mouse.y);
-
-			break;
-
-		case 0x10:
-			closeWindow();
-			break;
-
-		default:
-			break;
+// App_windowProc (441050): the keys of the menu and of the help
+void Game::keyDown(const Common::Event &event) {
+	switch (event.kbd.keycode) {
+	case Common::KEYCODE_ESCAPE:
+	case Common::KEYCODE_F12:
+		// the menu is there: it closes, else it opens
+		if (_menu) {
+			closeMenu();
+		} else if (_stageLoaded) {
+			openMenu(-1);
+			_statusBar->_inventory->dropHeld(false);
 		}
-	}
-
-	while (!_events.empty()) {
-		event = _events.front();
-		_events.pop_front();
-		handleEvent(event);
-	}
-}
-
-// the message of a key or of the mouse for the handler
-void Game::sendWindowInput(int kind, int x, int y, int z) {
-	post(new Message(0, kind, x, y, z, 1, 0, 0, 0));
-}
-
-// App_windowProc (441050): the keys, the mouse
-void Game::handleEvent(const Common::Event &event) {
-	switch (event.type) {
-	case Common::EVENT_MOUSEMOVE:
-		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
-
-		if (_mouseEnabled)
-			sendWindowInput(1006, _mouse.x, _mouse.y);
 
 		break;
 
-	case Common::EVENT_LBUTTONDOWN:
-		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
+	case Common::KEYCODE_q:
+		if (_menu)
+			postClose();
 
-		if (_idleTimer)
-			_idleTimer->start();
-
-		sendWindowInput(1001, _mouse.x, _mouse.y);
 		break;
 
-	case Common::EVENT_LBUTTONUP:
-		_mouse = Common::Point(event.mouse.x, event.mouse.y - 40);
-		sendWindowInput(1007, _mouse.x, _mouse.y);
-		break;
-
-	// WM_ACTIVATEAPP (28) and WM_PALETTECHANGED (0x311)
-	case Common::EVENT_FOCUS_GAINED:
-		_active = true;
-		_redrawCount += 5;
-		break;
-
-	case Common::EVENT_FOCUS_LOST:
-		_active = false;
-		break;
-
-	case Common::EVENT_SCREEN_CHANGED:
-		_redrawCount += 5;
-		break;
-
-	case Common::EVENT_RBUTTONDOWN:
-		if (_idleTimer)
-			_idleTimer->start();
-
-		sendWindowInput(3340, 0, 0);
-		break;
-
-	case Common::EVENT_KEYDOWN:
-		if (_idleTimer)
-			_idleTimer->start();
-
-		switch (event.kbd.keycode) {
-		case Common::KEYCODE_RETURN:
-			sendWindowInput(2000, 0, 0, 1);
-			break;
-
-		case Common::KEYCODE_SPACE:
-			post(new Message(1717, 2004, 0, 0, 0, 1, 0, 0, 0));
-			break;
-
-		case Common::KEYCODE_LEFT:
-			_lastKeyTime = g_system->getMillis();
-			sendWindowInput(1004, 0, 0);
-			break;
-
-		case Common::KEYCODE_UP:
-			_lastKeyTime = g_system->getMillis();
-			sendWindowInput(1002, 0, 0);
-			break;
-
-		case Common::KEYCODE_RIGHT:
-			_lastKeyTime = g_system->getMillis();
-			sendWindowInput(1005, 0, 0);
-			break;
-
-		case Common::KEYCODE_DOWN:
-			_lastKeyTime = g_system->getMillis();
-			sendWindowInput(1003, 0, 0);
-			break;
-
-		case Common::KEYCODE_ESCAPE:
-		case Common::KEYCODE_F12:
-			// the menu is there: it closes, else it opens
-			if (_menu) {
-				closeMenu();
-			} else if (_stageLoaded) {
-				openMenu(-1);
-				_statusBar->_inventory->dropHeld(false);
-			}
-
-			break;
-
-		case Common::KEYCODE_q:
-			if (_menu)
-				postClose();
-
-			break;
-
-		case Common::KEYCODE_F1:
-			if (_menu) {
-				closeMenu();
-			} else if (_menuAllowed) {
-				openMenu(helpTopic());
-				_statusBar->_inventory->dropHeld(false);
-			}
-
-			break;
-
-		default:
-			break;
+	case Common::KEYCODE_F1:
+		if (_menu) {
+			closeMenu();
+		} else if (_menuAllowed) {
+			openMenu(helpTopic());
+			_statusBar->_inventory->dropHeld(false);
 		}
-		break;
 
-	// the message of the key Enter is made and not sent
-	case Common::EVENT_KEYUP:
-		switch (event.kbd.keycode) {
-		case Common::KEYCODE_UP:
-			sendWindowInput(3012, 0, 0);
-			break;
-
-		case Common::KEYCODE_DOWN:
-			sendWindowInput(3013, 0, 0);
-			break;
-
-		case Common::KEYCODE_LEFT:
-			sendWindowInput(3014, 0, 0);
-			break;
-
-		case Common::KEYCODE_RIGHT:
-			sendWindowInput(3015, 0, 0);
-			break;
-
-		default:
-			break;
-		}
 		break;
 
 	default:
@@ -536,69 +238,30 @@ void Game::handleEvent(const Common::Event &event) {
 	}
 }
 
-// the virtual key of the first key message
-bool Game::peekKey(int &key) {
-	Common::Event event;
-	Common::EventManager *manager = g_system->getEventManager();
-
-	while (manager->pollEvent(event))
-		_events.push_back(event);
-
-	if (g_ngi->shouldQuit()) {
-		key = kKeyEscape;
-
-		return true;
-	}
-
-	for (Common::List<Common::Event>::iterator it = _events.begin(); it != _events.end(); ++it) {
-		if (it->type == Common::EVENT_KEYDOWN || it->type == Common::EVENT_KEYUP) {
-			key = it->kbd.keycode;
-
-			return true;
-		}
-	}
-
-	return false;
+// App_windowProc (441050) WM_CLOSE: the Polish demo shows its end screen first
+void Game::windowClosing() {
+	if (g_ngi->isDemo())
+		showDemoEnd();
 }
 
-void Game::removeKey() {
-	for (Common::List<Common::Event>::iterator it = _events.begin(); it != _events.end(); ++it) {
-		if (it->type == Common::EVENT_KEYDOWN || it->type == Common::EVENT_KEYUP) {
-			_events.erase(it);
-
-			return;
-		}
-	}
+// Movie_play (411320): the menu object goes
+void Game::movieStarted() {
+	dropMenu();
 }
 
-// the keys that were pressed while the scenes were read are dropped (Stage_start)
-void Game::dropKeys() {
-	int key = 0;
-
-	while (peekKey(key) && !g_ngi->shouldQuit())
-		removeKey();
+// Movie_onFrame (411690)
+void Game::movieCue() {
+	drawSubtitles();
 }
 
-// Movie_play (411320)
-int Game::playMovie(const Common::String &name, bool fadeIn, bool menuOnEscape) {
-	MovieBridge bridge(*this);
-	Barmalei::MoviePlayer player(bridge, *_play);
-
-	setWaitCursor();
-
-	return player.play(name, fadeIn, menuOnEscape, true);
+// InterfaceMenu_run (40F6D0): the menu of the escape key in a movie
+int Game::movieEscape() {
+	return runInterfaceMenu(*this);
 }
 
-// App_onIdle (444D60): 1/24 s, a recorded run ticks at every call
-void Game::onIdle(uint32 now) {
-	if (!_active || _paused)
-		return;
-
-	if (!determinismActive() && _frameLimiter && now - _lastTick < kTickMs)
-		return;
-
-	_lastTick = now;
-	tick();
+// globalMessageHandler (47D240)
+void Game::globalHandler(Game &game, Message *message) {
+	Core::globalHandler(game, message);
 }
 
 // InterfaceMenu_ctor (40E8C0)
@@ -623,10 +286,7 @@ void Game::dropMenu() {
 
 // Game_tick (440630)
 void Game::tick() {
-	if (_redrawCount && _active) {
-		setScenePalette(false, true);
-		_redrawCount--;
-	}
+	refreshPalette();
 
 	if (_menu) {
 		switch (_menu->_state) {
@@ -683,12 +343,7 @@ void Game::tick() {
 		_scene->update(1);
 		post(new Message(0, 1008, 0, 0, 0, 1, 0, 0, 0));
 
-		if (_hero && (_hero->_flags & 1) && _hero->currMovement()) {
-			const int id = _hero->currMovement()->_id;
-
-			if (id != 295 && id != 523 && _idleTimer)
-				_idleTimer->start();
-		}
+		watchHero();
 
 		if (_advancePending)
 			advance(-1);
@@ -697,32 +352,6 @@ void Game::tick() {
 			_menu->updateFrame();
 
 		post(new Message(0, 2001, 0, 0, 0, 1, 0, 0, 0));
-	}
-}
-
-// Status_renderPanel (43F870): the status bar in its area, or the area is cleared
-void Game::renderStatusPanel(bool clear) {
-	if (_status && _play && _bottom) {
-		const bool tables = _fade.count() > 0;
-
-		if (tables)
-			_play->setFadeTable(nullptr);
-
-		_ctx = _bottom.get();
-
-		const Common::Rect saved = g_ngi->_sceneRect;
-
-		g_ngi->_sceneRect = Common::Rect(0, 0, saved.width() - 1, 59);
-		_status->render();
-		flush(*_bottom);
-		_ctx = _play.get();
-		g_ngi->_sceneRect = saved;
-
-		if (tables)
-			_play->setFadeTable(&_fade);
-	} else if (clear && _bottom) {
-		_bottom->rectangle(0, 0, 0, 800, 80);
-		flush(*_bottom);
 	}
 }
 
@@ -813,28 +442,6 @@ void Game::drawSubtitles() {
 		for (uint i = 0; i < _creditLines.size(); i++)
 			_play->textOut(_font, _creditLines[i].c_str(), _creditLines[i].size(), 70, 16 * i + 70);
 	}
-}
-
-// Debug_drawFps (43F6B0): the frames a second and the queues of the global list show at the top
-void Game::drawFps() {
-	if (!_showFps)
-		return;
-
-	_fpsFrames++;
-
-	const uint32 now = g_system->getMillis();
-
-	if (!determinismActive() && now - _fpsStart >= 1000) {
-		_fps = static_cast<int>(static_cast<double>(_fpsFrames) * 1000.0 / (now - _fpsStart));
-		_fpsStart = now;
-		_fpsFrames = 0;
-	}
-
-	const int queues = g_ngi->_globalMessageQueueList->compact();
-	const Common::String text = Common::String::format("%s %d queues %d", _useMmx ? "MMX present fps = " : "not using MMX fps = ", _fps, queues);
-
-	_play->rectangle(0, 0, 0, 800, 50);
-	_play->textOut(_font, text.c_str(), text.size(), 300, 10);
 }
 
 // Screen_wipe (4401A0): the picture of the scene goes away in blocks

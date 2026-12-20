@@ -514,28 +514,6 @@ void resetAmbientMessages() {
 	stageVars()._ambientCount = 0;
 }
 
-// Scene_initStaticANIObjects (46A1F0), AniObject_loadMovementsPixelData (475580)
-void initStaticAnis(Scene *scene) {
-	for (uint i = 0; i < scene->_aniObjects.size(); i++) {
-		AniObject *ani = scene->_aniObjects[i];
-
-		for (uint j = 0; j < ani->_movements.size(); j++) {
-			// Movement_load (472670): the pixels of the movement at the end of the chain
-			Movement *movement = ani->_movements[j];
-
-			while (movement->_currMovement)
-				movement = movement->_currMovement;
-
-			for (uint k = 0; k < movement->_phases.size(); k++)
-				movement->_phases[k]->getPixelData();
-
-			// crash guard: the original takes the statics without a test
-			if (movement->_prevStatic)
-				movement->_prevStatic->getPixelData();
-		}
-	}
-}
-
 // Fa_addAnisToScene (47C460)
 void addFaAnis(Game &game, const Fa *fa) {
 	if (!game._scene || !fa)

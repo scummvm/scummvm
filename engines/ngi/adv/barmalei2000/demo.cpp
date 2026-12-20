@@ -98,20 +98,6 @@ char waitForEnd(Game &game) {
 	}
 }
 
-// App_windowProc (441050, in the demo 440C10) WM_CLOSE: the Polish demo shows its end screen
-// first, the default procedure then destroys the window and the game ends
-void Game::closeWindow() {
-	if (_closing)
-		return;
-
-	_closing = true;
-
-	if (g_ngi->isDemo())
-		showDemoEnd();
-
-	g_ngi->quitGame();
-}
-
 // The end screen of the Polish demo (442D20): the logo plays again, a key or a click ends the game
 void Game::showDemoEnd() {
 	fadePalette(0, 256, -1, false);

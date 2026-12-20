@@ -648,6 +648,28 @@ void Scene::reset() {
 	}
 }
 
+// Scene_initStaticANIObjects (46A1F0), AniObject_loadMovementsPixelData (475580)
+void Scene::initStaticAnis() {
+	for (uint i = 0; i < _aniObjects.size(); i++) {
+		AniObject *ani = _aniObjects[i];
+
+		for (uint j = 0; j < ani->_movements.size(); j++) {
+			// Movement_load (472670): the pixels of the movement at the end of the chain
+			Movement *movement = ani->_movements[j];
+
+			while (movement->_currMovement)
+				movement = movement->_currMovement;
+
+			for (uint k = 0; k < movement->_phases.size(); k++)
+				movement->_phases[k]->getPixelData();
+
+			// crash guard: the original takes the statics without a test
+			if (movement->_prevStatic)
+				movement->_prevStatic->getPixelData();
+		}
+	}
+}
+
 // Scene_updateScrolling2 (469670)
 void Scene::clampView() {
 	if (_pictureObjects.empty())

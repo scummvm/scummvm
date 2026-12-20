@@ -97,6 +97,8 @@ public:
 	void clampView();
 	/** Scene_init (46B880) */
 	void reset();
+	/** Scene_initStaticANIObjects (46A1F0): the pixels of all movements are read (switch -m) */
+	void initStaticAnis();
 	/** StaticANIObjectList_sortByPriority (46B750): the largest priority first */
 	void sortAnimations();
 	/** MemoryObjectList_findNearestWidth (46A120) */

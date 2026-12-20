@@ -168,8 +168,6 @@ void setAmbientMessages(const uint16 *ids, int count);
 /** Stage_loadScenes (43A4B0) before the code of a stage: dword_4E1924 = 90, dword_4EF71C = 0 */
 void resetAmbientMessages();
 
-/** Scene_initStaticANIObjects (46A1F0): the pixels of all movements are read (switch -m) */
-void initStaticAnis(Scene *scene);
 /** Fa_addAnisToScene (47C460): the animations that the .FA file names join the scene */
 void addFaAnis(Game &game, const Fa *fa);
 /** Fa_removeAnisFromScene (47C4D0): the animations that the .FA file added leave the scene again */

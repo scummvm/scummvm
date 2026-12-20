@@ -315,7 +315,7 @@ void testStaticAnis(Game &game, Check &check) {
 		if (!scene)
 			continue;
 
-		initStaticAnis(scene);
+		scene->initStaticAnis();
 
 		for (uint i = 0; i < scene->_aniObjects.size(); i++) {
 			AniObject *ani = scene->_aniObjects[i];
