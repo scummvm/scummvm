@@ -142,7 +142,7 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 		wait(80);
 	};
 	uint key = 133;
-	auto typing = [&](uint chunk, uint first, uint last, uint limit = 0) {
+	auto typing = [&](uint chunk, uint first, uint last, uint limit) {
 		const uint32 start = _system->getMillis();
 		uint frame = first;
 		while (playing() && _vm._speechIndex >= 0 && (!limit || _system->getMillis() - start < limit)) {
@@ -164,10 +164,10 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 			if (line % 2 == (scene == 9022 ? 1U : 0U)) {
 				effect(128, 204);
 				startLine(line, 30);
-				typing(7, 73, 107);
+				typing(7, 73, 107, 0);
 			} else {
 				startLine(line);
-				typing(7, 0, 29);
+				typing(7, 0, 29, 0);
 				effect(134 + _vm.randomVariant(2), 153);
 			}
 		}
@@ -179,7 +179,7 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 	effect(133, 153);
 	if (interlude) {
 		startLine(0);
-		typing(1, 0, 20);
+		typing(1, 0, 20, 0);
 	} else {
 		background();
 		layer(1);
@@ -196,12 +196,12 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 			return false;
 		effect(128, 204);
 		startLine(1, 30);
-		uint frame = typing(4, 0, 32);
+		uint frame = typing(4, 0, 32, 0);
 		for (; frame <= 47 && playing(); ++frame)
 			draw(4, frame);
 		for (uint line = 2; line <= 5 && playing(); ++line) {
 			startLine(line);
-			typing(4, 48, 70);
+			typing(4, 48, 70, 0);
 			effect(134 + _vm.randomVariant(2), 153);
 			wait(200);
 		}
@@ -228,7 +228,7 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 		return false;
 	startLine(0);
 	effect(129, 153);
-	uint frame = typing(7, 0, 29);
+	uint frame = typing(7, 0, 29, 0);
 	for (; frame <= 28 && playing(); ++frame)
 		draw(7, frame);
 	effect(134 + _vm.randomVariant(2), 153);
@@ -238,7 +238,7 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 		return false;
 	effect(128, 204);
 	startLine(100, 30);
-	typing(7, 73, 107);
+	typing(7, 73, 107, 0);
 	for (uint i = 72; i >= 65 && playing(); --i)
 		draw(7, i);
 
@@ -246,7 +246,7 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 	static const Cue conversation[] = {{6, 1, 12}, {358, 101, 30}, {416, 2, 12}, {753, 102, 30}};
 	if (!openMovie("I18.001") || !play(1, 800, conversation, ARRAYSIZE(conversation)) || !loadBackground(3))
 		return false;
-	frame = typing(4, 0, 32);
+	frame = typing(4, 0, 32, 0);
 	for (; frame <= 47 && playing(); ++frame)
 		draw(4, frame);
 	static const Cue answer[] = {{817, 3, 12}};
@@ -257,10 +257,10 @@ bool RunawayEngine::Cutscene::chat(uint scene) {
 	typing(1, 0, 20, _audio.lineDuration() / 2);
 	if (!playing() || !loadBackground(6))
 		return false;
-	typing(7, 0, 29);
+	typing(7, 0, 29, 0);
 	effect(129, 153);
 	startLine(301);
-	typing(7, 0, 29);
+	typing(7, 0, 29, 0);
 	if (!playing() || !loadBackground(3))
 		return false;
 	startLine(302);
@@ -326,7 +326,7 @@ bool RunawayEngine::Cutscene::airport() {
 			bird2 = (bird2 + 1) % 320;
 		wait(80);
 	};
-	auto talk = [&](uint line, uint speaker, uint pose, int turn = 0) {
+	auto talk = [&](uint line, uint speaker, uint pose, int turn) {
 		if (!playing())
 			return;
 		startLine(line, speaker == 4 ? 12 : speaker == 6 ? 14 : 19);
@@ -351,13 +351,13 @@ bool RunawayEngine::Cutscene::airport() {
 	brian = 17;
 	gina = 25;
 	otto = 11;
-	talk(203, 8, 0);
+	talk(203, 8, 0, 0);
 	for (uint i = 0; i <= 4 && playing(); ++i) {
 		otto = 11 + i;
 		gina = i;
 		draw(0, 0);
 	}
-	talk(204, 8, 15);
+	talk(204, 8, 15, 0);
 	if (!closeUp(32, 403, 4))
 		return false;
 	for (uint i = 0; i <= 4 && playing(); ++i) {
@@ -365,14 +365,14 @@ bool RunawayEngine::Cutscene::airport() {
 		gina = 25 + i;
 		draw(0, 0);
 	}
-	talk(404, 6, 29);
-	talk(302, 4, 21);
+	talk(404, 6, 29, 0);
+	talk(302, 4, 21, 0);
 	while (brian > 17 && playing()) {
 		--brian;
 		draw(0, 0);
 	}
 	otto = 11;
-	talk(303, 4, 32);
+	talk(303, 4, 32, 0);
 	talk(205, 8, 0, -1);
 	while (otto < 15 && playing()) {
 		++otto;
