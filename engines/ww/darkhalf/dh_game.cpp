@@ -102,7 +102,15 @@ void GameDarkHalf::gameLoop() {
 	// A savegame was loaded with the ScummVM dialog
 	if (_isRoomRefreshPending) {
 		_isRoomRefreshPending = false;
-		refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
+		// The close-ups (rooms 30 to 32) aren't rooms: they are displayed again as when Thad enters them
+		if (_roomNumber == 30)
+			drawCloseup_shedInterior(0);
+		else if (_roomNumber == 31)
+			r31_displayTruckCloseup(0);
+		else if (_roomNumber == 32)
+			r32_displayDrawerCloseup(0);
+		else
+			refreshBackground(_roomNumber, _thadX, _thadY, _thadDirection, true);
 		return;
 	}
 
@@ -205,7 +213,7 @@ void GameDarkHalf::initMouseCursor() {
 		0x0000, 0x0100, 0x0100, 0x0100, 0x0000, 0x0000, 0x0000, 0x0000
 	};
 	const byte kTransparent = 0;
-	const byte kCursorColor = 15; // CHECKME: color set by setMouseCursorColors
+	const byte kCursorColor = 15;
 
 	byte cursor[16 * 16];
 	for (int y = 0; y < 16; ++y) {
