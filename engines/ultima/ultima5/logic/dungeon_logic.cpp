@@ -130,7 +130,7 @@ bool DungeonLogic::enter(const char *kind) {
 	sg.storeWorldObjects(sg._mapLevel != 0);
 	sg.clearObjects();
 
-	const bool fromBelow = sg._mapLevel != 0 && location + 1 != DOOM_LOCATION + 1;
+	const bool fromBelow = sg._mapLevel != 0 && location != DOOM_LOCATION;
 	sg._mapId = location + 1;
 	hideClearedRooms();
 

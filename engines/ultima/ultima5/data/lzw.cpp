@@ -87,7 +87,7 @@ bool decompressLzw(const byte *src, size_t srcSize, Common::Array<byte> &dest) {
 			break;
 
 		int sp = 0;
-		byte first;
+		byte first = 0;
 		if (code < nextCode) {
 			first = expandCode(code, prefix, suffix, stack, sp);
 			while (sp > 0 && dest.size() < outLen)
