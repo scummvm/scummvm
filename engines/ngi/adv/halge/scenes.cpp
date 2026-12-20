@@ -51,7 +51,8 @@ void Game::registerScenes() {
 
 // MainRoom_ctor (4183A0): the state of the main rooms goes back to the start
 void Game::resetMainRoom() {
-	warning("STUB/untested: the state of the main rooms is not reset");
+	_globals._rounds = 0;
+	warning("STUB/untested: the room object of the main rooms is not reset");
 }
 
 } // End of namespace Halge
