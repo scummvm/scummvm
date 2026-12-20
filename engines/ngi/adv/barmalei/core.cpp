@@ -260,6 +260,24 @@ void Core::initDisplay() {
 	_top->setBuffer(1);
 }
 
+// App_createWindowAndInit (40E480) of a game with two areas: the view is the play area
+void Core::initDisplay(const Common::Rect &play, const Common::Rect &bottom) {
+	Common::Rect &view = g_ngi->_sceneRect;
+
+	view.right = view.left + play.width() - 1;
+	view.bottom = view.top + play.height() - 1;
+
+	_indexed.create(kScreenWidth, kScreenHeight, Graphics::PixelFormat::createFormatCLUT8());
+	_indexed.clear(0);
+
+	_play.reset(new Vrt(play.left, play.top, play.width(), play.height(), 256));
+	_bottom.reset(new Vrt(bottom.left, bottom.top, bottom.width(), bottom.height(), 256));
+	_top.reset();
+
+	_play->setBuffer(1);
+	_bottom->setBuffer(1);
+}
+
 // palette_findColor (477A40): the entry that is white, 0 when there is none
 int Core::keyColor() const {
 	for (int i = 0; i < 256; i++) {

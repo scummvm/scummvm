@@ -81,6 +81,8 @@ public:
 
 	/** App_createWindowAndInit (462E70): the three areas of the display, all with the origin */
 	void initDisplay();
+	/** The same with two areas (the play area and the bottom one) and no top one */
+	void initDisplay(const Common::Rect &play, const Common::Rect &bottom);
 
 	/** The part of the display goes to the screen in the colours that are set now */
 	void show(const Common::Rect &area);
@@ -136,7 +138,7 @@ public:
 
 	/** The picture of the display as the palette indices */
 	Graphics::ManagedSurface _indexed;
-	/** The area above the scenes (0, 0, 800, 40) */
+	/** The area above the scenes (0, 0, 800, 40), none in a game with two areas */
 	Common::SharedPtr<Vrt> _top;
 	/** The area of the scenes (0, 40, 800, 480) */
 	Common::SharedPtr<Vrt> _play;
