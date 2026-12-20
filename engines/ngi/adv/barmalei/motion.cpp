@@ -694,6 +694,83 @@ void markPhase(Movement *movement, int phase) {
 		source->_phases[phase]->_secondMessage = 1018;
 }
 
+// the fit of AniObject_makeRunQueueTo (487DA0): both axes, a timed message stops each
+void fitBoth(AniObject *ani, MessageQueue *result, int remainderX, int remainderY, bool reversed, bool over) {
+	int frames = 0;
+
+	for (uint i = 0; i < result->getCount(); i++) {
+		Movement *movement = findMovement(ani, static_cast<uint16>(result->getCommandByIndex(i)->_messageNum));
+
+		if (movement)
+			frames += twin(twin(movement))->_phases.size();
+	}
+
+	const int last = frames - 1;
+	int stepX = 1;
+	int stepY = 1;
+
+	if (last) {
+		stepX = (ABS(remainderX) + last - 1) / last;
+		stepY = (ABS(remainderY) + last - 1) / last;
+	}
+
+	const int limitX = stepX ? ABS(remainderX) / stepX : 1;
+	const int limitY = stepY ? ABS(remainderY) / stepY : 1;
+
+	if (remainderX < 0)
+		stepX = -stepX;
+
+	if (remainderY < 0)
+		stepY = -stepY;
+
+	if (reversed == over)
+		stepX = -stepX;
+
+	if (reversed)
+		stepY = -stepY;
+
+	if (ani->currMovement()) {
+		clearSecondMessages(twin(ani->currMovement()));
+		ani->_stepX = stepX;
+		ani->_stepY = stepY;
+	}
+
+	Message *first;
+	Message *second = nullptr;
+
+	if (limitX < limitY) {
+		first = new Message(ani->_id, 1018, 0, stepY, 0, 1, 0, 0, 0);
+		second = new Message(ani->_id, 1018, 0, 0, 0, 1, 0, 0, 0);
+	} else if (limitX <= limitY) {
+		first = new Message(ani->_id, 1018, 0, 0, 0, 1, 0, 0, 0);
+	} else {
+		first = new Message(ani->_id, 1018, 0, 0, 0, 1, 0, 0, 0);
+		second = new Message(ani->_id, 1018, stepX, 0, 0, 1, 0, 0, 0);
+	}
+
+	first->_param = ani->_copyId;
+
+	if (second)
+		second->_param = ani->_copyId;
+
+	Core *game = activeCore();
+
+	// crash guard: the original takes the game without a test
+	if (game) {
+		game->addTimedCommand(first, limitX, 1008, true, 0)->startAt(-1);
+
+		if (second)
+			game->addTimedCommand(second, limitY, 1008, true, 0)->startAt(-1);
+	} else {
+		delete first;
+		delete second;
+	}
+
+	result->addCommand(0, runCommand(ani, 1018, stepX, stepY, 0, false));
+	ani->_stepX = 0;
+	ani->_stepY = 0;
+}
+
 void appendCopies(MessageQueue *to, MessageQueue *from, bool front) {
 	for (uint i = 0; i < from->getCount(); i++) {
 		Command *copy = new Command(from->getCommandByIndex(i));
@@ -707,8 +784,8 @@ void appendCopies(MessageQueue *to, MessageQueue *from, bool front) {
 
 }
 
-// AniObject_makeRunQueue (4752F0)
-MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCount, uint16 *cycle, int endStatics, bool vertical, int startStatics, int startX, int startY, bool fit) {
+// AniObject_makeRunQueue (4752F0); both: AniObject_makeRunQueueTo (487DA0)
+static MessageQueue *makeRunQueueCore(AniObject *ani, int targetX, int targetY, int cycleCount, uint16 *cycle, int endStatics, bool vertical, int startStatics, int startX, int startY, bool fit, bool both) {
 	Common::Array<Movement *> &movements = ani->_movements;
 	const int count = movements.size();
 	int startId = startStatics;
@@ -1019,6 +1096,7 @@ MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCo
 	int bestForward = 0;
 	int bestBackward = 0;
 	int bestRemainder = 10000;
+	int bestRemainderY = 0;
 	int bestTimes = 0;
 	bool bestOver = false;
 	MessageQueue *bestCycle = nullptr;
@@ -1128,6 +1206,7 @@ MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCo
 			bestForward = f;
 			bestBackward = b;
 			bestRemainder = remainder;
+			bestRemainderY = endY - times * turn.y - reachY;
 
 			if (product > span)
 				bestOver = span <= 0;
@@ -1165,7 +1244,10 @@ MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCo
 	if (ani->currMovement())
 		clearSecondMessages(twin(ani->currMovement()));
 
-	if (fit && bestRemainder) {
+	if (both) {
+		if (bestRemainder || bestRemainderY)
+			fitBoth(ani, result, bestRemainder, bestRemainderY, reversed, bestOver);
+	} else if (fit && bestRemainder) {
 		Common::Array<uint16> used;
 		int frames = 0;
 		bool stop = false;
@@ -1288,6 +1370,18 @@ MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCo
 	setQueueObject(result, ani->_id, ani->_copyId);
 
 	return result;
+}
+
+// AniObject_makeRunQueue (4752F0)
+MessageQueue *makeRunQueue(AniObject *ani, int targetX, int targetY, int cycleCount, uint16 *cycle, int endStatics, bool vertical, int startStatics, int startX, int startY, bool fit) {
+	return makeRunQueueCore(ani, targetX, targetY, cycleCount, cycle, endStatics, vertical, startStatics, startX, startY, fit, false);
+}
+
+// AniObject_makeRunQueueTo (487DA0): one run movement, the start is where the object stands
+MessageQueue *makeRunQueueTo(AniObject *ani, int targetX, int targetY, int movementId, int endStatics) {
+	uint16 cycle[2] = { static_cast<uint16>(movementId), 0 };
+
+	return makeRunQueueCore(ani, targetX, targetY, 1, cycle, endStatics, false, 0, -1, -1, false, true);
 }
 
 // AniObject_moveToStatic (473AD0)
