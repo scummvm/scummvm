@@ -269,6 +269,44 @@ const int kHunterSpots2[3][2] = {
 	{ 310, 914 }
 };
 
+// where the bee enters
+const int kBeeSpots[6][2] = {
+	{ 19, 657 },
+	{ 480, 914 },
+	{ 259, 422 },
+	{ 556, 638 },
+	{ 1306, 9 },
+	{ 1658, 133 }
+};
+// where the second flier enters
+const int kSecondSpots[3][2] = {
+	{ 1624, -3 },
+	{ 48, 886 },
+	{ 1624, 6 }
+};
+// the waits of the bee at its six spots (dword_4FA2C0)
+const int kBeeWait[6] = { 3, 5, 3, 2, 2, 2 };
+// the second animals and their movements (word_4FA2D8, word_4FA2E0)
+const uint16 kSecondId[3] = { 866, 870, 872 };
+const uint16 kSecondMove[3] = { 964, 968, 971 };
+
+// the picture of the current phase or statics of an animation is hit at the point
+bool hitAni(AniObject *ani, int x, int y) {
+	Texture *texture = nullptr;
+
+	if (ani->_flags & 1) {
+		Movement *movement = ani->currMovement();
+		// crash guard: the original takes the phase of the movement without a test
+		Phase *phase = movement ? movement->getPhase(movement->_curFrame) : nullptr;
+
+		texture = phase ? phase->getTexture() : nullptr;
+	} else if (ani->currStatics()) {
+		texture = ani->currStatics()->getTexture();
+	}
+
+	return texture && hitTexture(texture, x, y);
+}
+
 } // End of anonymous namespace
 
 MainRoom::MainRoom(Game &game) : _game(game) {
@@ -1957,6 +1995,797 @@ void MainRoom::updateChase() {
 	}
 
 	_catch = 2;
+}
+
+
+// MainRoom_updateDogChase (413E20)
+void MainRoom::updateDogChase() {
+	Inventory *inventory = _game._statusBar->_inventory.get();
+	AniObject *boy = aniOf(_game, kBoy);
+	AniObject *dog = aniOf(_game, kDog);
+	int movement = 0;
+	int segment = 0;
+
+	if (!_dogState)
+		return;
+
+	// crash guard: the original takes the animations without a test
+	if (!boy || !dog)
+		return;
+
+	if (_dogState == 4)
+		_dogTicks++;
+
+	if (_dogState == 1) {
+		inventory->moveCompassNeedle(-1000, -1000);
+
+		if (randomNumber() % 70)
+			return;
+
+		const double range = sqrt(5760000.0);
+		const double diagonal = sqrt(2.0);
+
+		_dogTargetX = static_cast<int>((1 - 2 * (randomNumber() % 2)) * range * 0.9 / diagonal);
+		_dogTargetY = static_cast<int>((1 - 2 * (randomNumber() % 2)) * range * 0.9 / diagonal);
+		_dogTargetX += _boyX;
+		_dogTargetY += _boyY;
+		_dogState = 2;
+		sendGlobal(_game, 1101);
+	}
+
+	if (_dogState == 2) {
+		const int jitterX = randomNumber() % 81 - 40;
+		const int jitterY = randomNumber() % 81 - 40;
+		const int offsetX = _boyX - _dogTargetX;
+		const int offsetY = _boyY - _dogTargetY;
+		const int stepX = offsetX ? static_cast<int>(offsetX / fabs(static_cast<double>(offsetX)) * 10.0) : 0;
+		const int stepY = offsetY ? static_cast<int>(offsetY / fabs(static_cast<double>(offsetY)) * 10.0) : 0;
+
+		_dogTargetX += stepX + jitterX;
+		_dogTargetY += stepY + jitterY;
+
+		const uint distance = (_boyY - _dogTargetY) * (_boyY - _dogTargetY) + (_boyX - _dogTargetX) * (_boyX - _dogTargetX);
+
+		if (distance > 0x57E400) {
+			_dogState = 1;
+			sendGlobal(_game, 1102);
+			return;
+		}
+
+		if (distance < 0xC5C10) {
+			const Common::Rect &view = g_ngi->_sceneRect;
+
+			_dogState = 3;
+			sendGlobal(_game, 1097);
+
+			if (_dogTargetX >= _boyX && _dogTargetY >= _boyY) {
+				_dogEdgeX = view.right - 10;
+				movement = 794;
+				_dogEdgeY = view.bottom - 10;
+			}
+
+			if (_dogTargetX <= _boyX && _dogTargetY <= _boyY) {
+				_dogEdgeX = view.left + 10;
+				movement = 768;
+				_dogEdgeY = view.top + 10;
+			}
+
+			if (_dogTargetX >= _boyX && _dogTargetY <= _boyY) {
+				movement = 793;
+				_dogEdgeX = view.right - 10;
+				_dogEdgeY = view.top + 10;
+			}
+
+			if (_dogTargetX <= _boyX && _dogTargetY >= _boyY) {
+				movement = 769;
+				_dogEdgeX = view.left + 10;
+				_dogEdgeY = view.bottom - 10;
+			}
+
+			int best = 100000000;
+			bool found = false;
+			Common::Point place;
+
+			for (int k = 0; k < kSegments; k++) {
+				const Common::Point corner = sharedCorner(k, _zone);
+
+				if (!corner.x && !corner.y)
+					continue;
+
+				const int *wall = kWalls[k];
+				Common::Point other;
+
+				if (corner.x == wall[0] && corner.y == wall[1])
+					other = Common::Point(wall[2], wall[3]);
+				else
+					other = Common::Point(wall[0], wall[1]);
+
+				const int distanceToEdge = (_dogEdgeY - other.y) * (_dogEdgeY - other.y) + (_dogEdgeX - other.x) * (_dogEdgeX - other.x);
+
+				if (distanceToEdge < best && !view.contains(other.x, other.y)) {
+					best = distanceToEdge;
+					segment = k;
+					place = other;
+					found = true;
+				}
+			}
+
+			// crash guard: the original places the dog with leftovers when no wall end is outside
+			if (found) {
+				_dogEdgeX = place.x;
+				_dogEdgeY = place.y;
+				Ani::setStaticsAt(dog, place.x, place.y, movement, 0);
+				dog->_z = 150;
+				_dogWalker._segment = segment;
+
+				MessageQueue *queue = buildWalkQueue(_dogWalker, _boyX, Ani::currentSize(boy).y / 2 + _boyY);
+
+				if (queue)
+					runOnObject(dog, queue);
+			}
+		}
+	}
+
+	if (_dogState == 3 || _dogState == 10) {
+		const int state = _dogState;
+
+		if (!dog->currMovement() || state == 10) {
+			if (_dogFollow) {
+				_boyX = boy->pivotX();
+				_boyY = boy->pivotY();
+
+				MessageQueue *queue = buildWalkQueue(_dogWalker, _boyX, Ani::currentSize(boy).y / 2 + _boyY);
+
+				if (queue) {
+					runOnObject(dog, queue);
+					_dogState = 3;
+				}
+
+				_dogFollow = false;
+			} else {
+				_dogFollow = true;
+			}
+		} else {
+			_dogFollow = false;
+		}
+
+		const int dy = _boyY - dog->pivotY();
+		const int dx = _boyX - dog->pivotX();
+
+		if (dy * dy + dx * dx > 1440000)
+			_dogState = 2;
+	}
+
+	const int state = _dogState;
+
+	switch (state) {
+	case 6:
+	case 7:
+		if (!_dogClock && state == 6) {
+			switch (_dogWalker._movement) {
+			case 768:
+				movement = 889;
+				break;
+
+			case 769:
+				movement = 868;
+				break;
+
+			case 793:
+				movement = 945;
+				break;
+
+			case 794:
+				movement = 869;
+				break;
+
+			default:
+				break;
+			}
+
+			Ani::gotoMovementEnd(dog);
+			Ani::queueMessageQueue(dog, nullptr);
+			Ani::stopAnim(dog);
+			Ani::stopAnimPlain(dog);
+			Ani::startAnim(dog, movement, 0);
+			_dogClock = phaseCount(dog, movement);
+		}
+
+		if (_dogClock == 1) {
+			if (state == 6) {
+				_dogState = 7;
+
+				switch (_dogWalker._movement) {
+				case 768:
+					movement = 890;
+					break;
+
+				case 769:
+					movement = 903;
+					break;
+
+				case 793:
+					movement = 946;
+					break;
+
+				case 794:
+					movement = 948;
+					break;
+
+				default:
+					break;
+				}
+
+				Ani::gotoMovementEnd(dog);
+				Ani::queueMessageQueue(dog, nullptr);
+				Ani::startAnimEx(dog, movement, 0);
+				_dogClock = 10 * phases(dog, movement) + 1;
+			}
+
+			if (_dogClock == 1 && _dogState == 7) {
+				Ani::queueMessageQueue(dog, nullptr);
+				Ani::stopAnimPlain(dog);
+				_dogClock = 0;
+				_dogState = 10;
+			}
+		}
+
+		if (_dogClock)
+			_dogClock--;
+		break;
+
+	case 8:
+	case 9:
+		if (!_dogClock && state == 8) {
+			switch (_dogWalker._movement) {
+			case 768:
+				movement = 931;
+				break;
+
+			case 769:
+				movement = 935;
+				break;
+
+			case 793:
+				movement = 939;
+				break;
+
+			case 794:
+				movement = 942;
+				break;
+
+			default:
+				break;
+			}
+
+			Ani::gotoMovementEnd(dog);
+			Ani::queueMessageQueue(dog, nullptr);
+			Ani::stopAnim(dog);
+			Ani::stopAnimPlain(dog);
+			Ani::startAnim(dog, movement, 0);
+			_dogClock = phaseCount(dog, movement);
+		}
+
+		if (_dogClock == 1 && state == 8) {
+			_dogState = 9;
+
+			switch (_dogWalker._movement) {
+			case 768:
+				movement = 932;
+				break;
+
+			case 769:
+				movement = 937;
+				break;
+
+			case 793:
+				movement = 940;
+				break;
+
+			case 794:
+				movement = 943;
+				break;
+
+			default:
+				break;
+			}
+
+			Ani::gotoMovementEnd(dog);
+			Ani::queueMessageQueue(dog, nullptr);
+			Ani::startAnimEx(dog, movement, 0);
+			_dogClock = 10 * phases(dog, movement) + 1;
+		}
+
+		if (_dogState == 9 && !(_dogClock % 14))
+			sendGlobal(_game, 1371);
+
+		if (_dogClock == 1 && _dogState == 9) {
+			Ani::queueMessageQueue(dog, nullptr);
+			Ani::stopAnimPlain(dog);
+			_dogClock = 0;
+			_dogState = 10;
+		}
+
+		if (_dogClock)
+			_dogClock--;
+		break;
+
+	case 2: {
+		const int offsetX = _boyX - _dogTargetX;
+		const int offsetY = _boyY - _dogTargetY;
+		const double length = sqrt(static_cast<double>(offsetX * offsetX + offsetY * offsetY));
+		const double inner = sqrt(810000.0);
+		const int innerX = offsetX - static_cast<int>(offsetX / length * inner);
+		const int innerY = offsetY - static_cast<int>(offsetY / length * inner);
+		const double span = sqrt(5760000.0) - inner;
+
+		inventory->moveCompassNeedle(148 - static_cast<int>(innerX / span * 33.0) - 8, 44 - static_cast<int>(innerY / span * 33.0) - 10);
+		break;
+	}
+
+	default:
+		inventory->moveCompassNeedle(141, 34);
+		break;
+	}
+}
+
+// MainRoom_updateBee (4175A0)
+void MainRoom::updateBee() {
+	if (_room != 3)
+		return;
+
+	AniObject *bee = aniOf(_game, kBee);
+	AniObject *boy = aniOf(_game, kBoy);
+
+	if (!bee || !boy)
+		return;
+
+	if (!_beeState && !(randomNumber() % 50) && _beeSting == 1) {
+		const int side = randomNumber() % 2;
+		const int movement = side ? 874 : 876;
+		const int spot = side + 2 * (randomNumber() % 3);
+
+		Ani::setStaticsAt(bee, kBeeSpots[spot][0], kBeeSpots[spot][1], movement, 0);
+		bee->_z = 110;
+		Ani::startAnimEx(bee, movement, 0);
+		_beeState = 1;
+		_beeClock = phases(bee, movement) * kBeeWait[spot];
+	}
+
+	if (_beeState == 1) {
+		if (_beeClock)
+			_beeClock--;
+
+		if (!_beeClock) {
+			_beeState = 2;
+
+			const int k = randomNumber() % 3;
+
+			_beeTarget = aniOf(_game, kSecondId[k]);
+
+			if (!_beeTarget)
+				return;
+
+			const int movement = kSecondMove[k];
+
+			Ani::setStaticsAt(_beeTarget, kSecondSpots[k][0], kSecondSpots[k][1], movement, 0);
+			_beeTarget->_z = 150;
+			Ani::startAnim(_beeTarget, movement, 0);
+
+			const int count = phases(_beeTarget, movement);
+
+			for (int i = 0; !g_ngi->_sceneRect.contains(_beeTarget->pivotX(), _beeTarget->pivotY()) && i < count; i++)
+				Ani::update(_beeTarget);
+
+			sendGlobal(_game, 1135);
+			_beeClock = 50;
+		}
+	}
+
+	if (_beeState == 2 && _beeTarget) {
+		if (Ani::pixelOverlap(bee, _beeTarget)) {
+			_beeClock = 50;
+			Ani::hide(bee);
+		}
+
+		if (_beeSting == 1) {
+			const Common::Point size = Ani::currentSize(_beeTarget);
+			const int x = boy->pivotX() - (_beeTarget->pivotX() - size.x / 2);
+			const int y = boy->pivotY() + 78 - (_beeTarget->pivotY() - size.y / 2);
+
+			if (hitAni(_beeTarget, x, y)) {
+				const int movement = _boyWalker._movement != 706 ? 878 : 880;
+
+				if (boy->_flags & 1) {
+					Ani::queueMessageQueue(boy, nullptr);
+					Ani::stopAnimPlain(boy);
+					Ani::stopAnim(boy);
+					Ani::gotoMovementEnd(boy);
+					cancelAniQueue(kBoy);
+				}
+
+				Ani::startAnim(boy, movement, 0);
+				_state = 6;
+				_stingClock = phaseCount(boy, movement);
+				_beeSting = 2;
+			}
+		}
+	}
+
+	if (_beeSting == 2) {
+		if (_stingClock)
+			_stingClock--;
+
+		if (!_stingClock) {
+			const int movement = (_boyWalker._movement == 706) + 882;
+
+			Ani::stopAnim(boy);
+			Ani::gotoMovementEnd(boy);
+			Ani::startAnimEx(boy, movement, 0);
+			_beeSting = 3;
+			_stingClock = 10 * phases(boy, movement);
+		}
+	}
+
+	if (_beeSting == 3) {
+		if (_stingClock)
+			_stingClock--;
+
+		if (!_stingClock) {
+			const int movement = (_boyWalker._movement == 706) + 884;
+
+			Ani::gotoMovementEnd(boy);
+			Ani::stopAnimPlain(boy);
+			cancelAniQueue(kBoy);
+			Ani::startAnim(boy, movement, 0);
+			_stingClock = phases(boy, movement);
+			_beeSting = 4;
+		}
+	}
+
+	if (_beeSting == 4) {
+		if (_stingClock)
+			_stingClock--;
+
+		if (!_stingClock) {
+			_beeState = 0;
+			_beeSting = 1;
+			_state = 1;
+		}
+	}
+
+	if (_beeState == 2) {
+		if (_beeClock)
+			_beeClock--;
+
+		if (!_beeClock) {
+			_beeState = 0;
+			Ani::hide(bee);
+		}
+	}
+}
+
+// MainRoom_handleMessage (414B20)
+void MainRoom::handleMessage(Message *message) {
+	const int kind = message->_cmd;
+
+	if (_hintLock && kind != 111118 && kind != 111119 && kind != 111120 && kind != 2001 && kind != 111112)
+		return;
+
+	if (_entering && kind != 111121 && kind != 2001 && kind != 111112)
+		return;
+
+	Inventory *inventory = _game._statusBar->_inventory.get();
+	const bool taken = inventory->handleMessage(message);
+	const int parent = static_cast<uint16>(message->_parentId);
+
+	switch (kind) {
+	case 111114: {
+		MessageQueue *queue = nullptr;
+		AniObject *ani = nullptr;
+
+		if (parent == kBoy) {
+			queue = buildWalkQueue(_boyWalker, _boyWalker._targetX, _boyWalker._targetY);
+			ani = aniOf(_game, kBoy);
+		} else if (parent == kDog) {
+			queue = buildWalkQueue(_dogWalker, _dogWalker._targetX, _dogWalker._targetY);
+			ani = aniOf(_game, kDog);
+		} else if (parent == kThird) {
+			queue = buildWalkQueue(_thirdWalker, _thirdWalker._targetX, _thirdWalker._targetY);
+			ani = aniOf(_game, kThird);
+		}
+
+		// crash guard: the original queues the message itself for any other animation
+		if (queue && ani)
+			runOnObject(ani, queue);
+		break;
+	}
+
+	case 111115:
+		if (parent == kDog && _dogState == 3) {
+			AniObject *dog = aniOf(_game, kDog);
+			AniObject *boy = aniOf(_game, kBoy);
+
+			// crash guard: the original takes the animations without a test
+			if (dog && boy) {
+				MessageQueue *queue = buildWalkQueue(_dogWalker, boy->pivotX(), boy->pivotY() + Ani::currentSize(boy).y / 2);
+
+				if (queue) {
+					runOnObject(dog, queue);
+				} else {
+					Ani::startAnimEx(dog, 776, 0);
+					_dogState = 10;
+				}
+			}
+		}
+
+		if (parent == kBoy && _state == 8)
+			_state = 9;
+		break;
+
+	case 111116:
+		if (_state == 6)
+			return;
+
+		if (_exitRoom == _room) {
+			AniObject *boy = aniOf(_game, kBoy);
+
+			// crash guard: the original takes the animation and the queue without a test
+			if (!boy || _exitSegment < 0 || _exitSegment >= kSegments)
+				return;
+
+			_zone = _exitSegment;
+
+			const int *wall = kWalls[_exitSegment];
+			const int dy = wall[1] - wall[3];
+			const int dx = wall[0] - wall[2];
+			const double length = sqrt(static_cast<double>(dy * dy + dx * dx));
+			const float lowY = wall[3];
+			const float lowX = wall[2];
+			const double shiftY = dy / length * 200.0;
+			const double shiftX = dx / length * 200.0;
+
+			boy->setPos(static_cast<int>(lowX - shiftX), static_cast<int>(lowY - shiftY) - 88);
+			boy->_z = 100;
+			_zone = _exitSegment;
+			_leaving = false;
+
+			MessageQueue *queue = buildWalkQueue(_boyWalker, static_cast<int>(shiftX + lowX), static_cast<int>(shiftY + lowY));
+
+			_state = 8;
+
+			if (queue) {
+				queue->addCommandToEnd(new Command(2, 17, 111125, 0, 0, 0, 1, 0, 0, 0));
+				runOnObject(boy, queue);
+			}
+
+			_game._frame->scrollUpdate(0, 0);
+			return;
+		}
+
+		switch (_exitRoom) {
+		case 0:
+			_game._globals._nextStage = 50;
+			break;
+
+		case 1:
+			_game._globals._nextStage = 51;
+			break;
+
+		case 2:
+			_game._globals._nextStage = 52;
+			break;
+
+		case 3:
+			_game._globals._nextStage = 53;
+			break;
+
+		default:
+			break;
+		}
+
+		_room = _exitRoom;
+		_zone = _exitSegment;
+		_game._loadScreenOverride = 1;
+		_game._keepMusic = true;
+
+		for (int i = 0; i < kSlots; i++) {
+			if (_itemId[i] && _itemRoom[i] == _room)
+				_game._scene->removePicture(_itemPicture[i]);
+		}
+
+		_game._help->removeAll();
+		_game.sceneEnd();
+		break;
+
+	case 111118:
+	case 111119:
+	case 111120:
+		_hintLock = false;
+		checkTowerProximity();
+		break;
+
+	case 111121: {
+		AniObject *door = aniOf(_game, kDoorHero);
+		AniObject *boy = aniOf(_game, kBoy);
+
+		// crash guard: the original takes the animations without a test
+		if (door)
+			Ani::setStaticsAt(door, 1602, 118, 1039, 0);
+
+		if (boy)
+			Ani::setStaticsAt(boy, 1462, 115, 716, 0);
+
+		_entering = false;
+		break;
+	}
+
+	case 111125:
+		if (_state == 8)
+			_state = 9;
+		break;
+
+	case 111126:
+		showHelpPage(_game, 2, 2);
+		break;
+
+	case 111142:
+		if (PictureObject *held = inventory->held()) {
+			inventory->dropHeld(false);
+			_game._scene->removePicture(held);
+		}
+		break;
+
+	case 111112:
+		_fresh = true;
+		_entering = false;
+
+		for (int i = 0; i < kSlots; i++) {
+			if (_itemId[i] && _itemRoom[i] == _room)
+				_game._scene->removePicture(_itemPicture[i]);
+		}
+
+		_game._help->removeAll();
+		_game._globals._nextStage = 55;
+		_game._loadScreenOverride = 1;
+		_game._globals._returnStage = 52;
+		_game.sceneEnd();
+		break;
+
+	case 2004:
+		if (parent == 630 || parent == 732 || parent == 737) {
+			for (int i = 0; i < kDoors; i++) {
+				if (kDoorAni[i] != parent)
+					continue;
+
+				if (_door[i] == 3)
+					_door[i] = 2;
+
+				if (_door[i] == 4)
+					_door[i] = 0;
+			}
+		} else if (parent == kThird) {
+			AniObject *third = aniOf(_game, kThird);
+
+			// crash guard: the original takes the animation without a test
+			if (third)
+				Ani::startAnim(third, _catchMovement, 0);
+
+			_fresh = true;
+			_idleClock = 30;
+		}
+		break;
+
+	case 2103:
+		if (parent == 1329)
+			showHelpPage(_game, 2, 2);
+		else if (parent == 1332)
+			showHelpPage(_game, 17, 3);
+		break;
+
+	case 111111:
+		if (PictureObject *held = inventory->held()) {
+			const int heldId = static_cast<uint16>(held->_id);
+
+			inventory->dropHeld(false);
+			_game._scene->removePicture(held);
+
+			if (heldId == 898)
+				inventory->addItem(84, true);
+			else if (heldId == 927)
+				inventory->addItem(83, true);
+			else if (heldId == 928)
+				inventory->addItem(82, true);
+		}
+		break;
+
+	case 2001:
+		_game._frame->scrollUpdate(0, 0);
+		setCursor();
+		break;
+
+	case 1006:
+		_mouseX = message->_x + g_ngi->_sceneRect.left;
+		_mouseY = message->_y + g_ngi->_sceneRect.top;
+		break;
+
+	case 1001: {
+		const int hit = _game._scene->clickHit(_mouseX, _mouseY);
+		const int id = static_cast<uint16>(hit);
+
+		if (id != 909 && id != 1329 && id != 1332 && _state != 8 && !taken && !handleItemClick(hit)) {
+			if (_state != 6 && _state != 7)
+				_state = 9;
+
+			if (!isBlockedPoint(_mouseX, _mouseY)) {
+				MessageQueue *queue = buildWalkQueue(_boyWalker, _mouseX, _mouseY);
+
+				if (queue)
+					runOnObject(_boy, queue);
+			}
+		}
+		break;
+	}
+
+	case 1008:
+		if (_idleClock)
+			_idleClock++;
+
+		if (_idleClock == 50) {
+			_game._globals._returnStage = 52;
+			_game._globals._nextStage = 54;
+			_fresh = true;
+			_game._globals._selector = 13;
+			_game._loadScreenOverride = 1;
+			_game._keepMusic = true;
+			removeRoomPictures();
+			_game._help->removeAll();
+			_game.sceneEnd();
+		}
+
+		startRoomExit();
+		checkTowerProximity();
+		updateDogChase();
+		updateBoyIdle();
+		updateChase();
+		updateBee();
+		updateDogEvent();
+		updateDogCatchUp();
+		checkItemPickup();
+		updateCritter();
+		sortDepth();
+		updateSoundHints();
+
+		// crash guard: the original takes the hero without a test
+		if (_game._hero) {
+			_boyX = _game._hero->pivotX();
+			_boyY = _game._hero->pivotY();
+		}
+
+		_game._frame->scrollUpdate(0, 0);
+		setCursor();
+		break;
+
+	case 2000:
+		if (parent == 1043) {
+			AniObject *dog = aniOf(_game, kDog);
+
+			// crash guard: the original takes the animation without a test
+			if (dog) {
+				Ani::queueMessageQueue(dog, nullptr);
+				Ani::stopAnimPlain(dog);
+				dog->setPos(-1000, -1000);
+				Ani::hide(dog);
+			}
+
+			_dogState = 0;
+			_game._statusBar->_inventory->moveCompassNeedle(-1000, -1000);
+		}
+		break;
+
+	default:
+		break;
+	}
 }
 
 } // End of namespace Halge

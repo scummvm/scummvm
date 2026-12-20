@@ -142,6 +142,9 @@ public:
 	int _beeState = 0;
 	int _beeClock = 0;
 	int _beeSting = 0;
+	/** The animal that the bee flies at and the dog that follows the hero in every second tick */
+	AniObject *_beeTarget = nullptr;
+	bool _dogFollow = false;
 	/** The state of the three doors (+832): 0, 1 shut, 2 open, 3 opening, 4 closing */
 	int _door[kDoors] = {0, 0, 0};
 	/** The hint of every tower (+844): 1 far, 2 the next one, 3 done */
