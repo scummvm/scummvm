@@ -45,7 +45,9 @@ enum CursorKind {
 	kCursorUp,
 	kCursorDown,
 	kCursorTime,
-	kCursorCount
+	kCursorCount,
+	/** SetCursor (0): no image */
+	kCursorNone = -1
 };
 
 /** The kinds that bar99.exe has (the bit of a kind in the mask of Cursors::load) */
@@ -70,6 +72,8 @@ private:
 	Common::ScopedPtr<Common::WinResources> _resources;
 	Graphics::WinCursorGroup *_groups[kCursorCount];
 	int _current = kCursorPointer;
+	/** SetCursor (0) was the last call */
+	bool _imageHidden = false;
 };
 
 } // End of namespace Barmalei

@@ -35,7 +35,7 @@ class StatusBar {
 public:
 	enum {
 		kRows = 2,
-		kMovementPlace = 866
+		kDefaultMovementPlace = 866
 	};
 
 	/** What the bar shows besides the icons: pictures with a marker, a row of cells, nothing (+84) */
@@ -94,8 +94,10 @@ public:
 	Common::Point _cellPlace;
 	/** +84 */
 	int _mode = kModeNone;
+	/** The movement of an icon and of a cell that places it (866 here, 262 in Halge) */
+	int _movementPlace = kDefaultMovementPlace;
 
-private:
+protected:
 	Core &_game;
 };
 

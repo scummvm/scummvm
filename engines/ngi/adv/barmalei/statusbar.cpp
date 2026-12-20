@@ -128,7 +128,7 @@ void StatusBar::setup(int icon0, int count0, int ticks, int goal, int left, int 
 		AniObject *ani = scene->aniById(static_cast<uint16>(goal), 0);
 
 		if (ani) {
-			Ani::setStaticsAt(ani, 0, 0, kMovementPlace, 0);
+			Ani::setStaticsAt(ani, 0, 0, _movementPlace, 0);
 			_cellSpacing = Ani::currentSize(ani).x + 10;
 
 			int x = kBarRight - _cellCount * _cellSpacing;
@@ -136,13 +136,13 @@ void StatusBar::setup(int icon0, int count0, int ticks, int goal, int left, int 
 
 			_cellPlace = Common::Point(x, y);
 			Ani::update(ani);
-			Ani::setStaticsAt(ani, x, y, kMovementPlace, 0);
+			Ani::setStaticsAt(ani, x, y, _movementPlace, 0);
 
 			for (int i = 1; i < _cellCount; i++) {
 				AniObject *copy = makeCopy(scene, ani);
 
 				x += _cellSpacing;
-				Ani::setStaticsAt(copy, x, y, kMovementPlace, 0);
+				Ani::setStaticsAt(copy, x, y, _movementPlace, 0);
 			}
 		}
 	} else {
@@ -159,7 +159,7 @@ void StatusBar::setup(int icon0, int count0, int ticks, int goal, int left, int 
 
 		ani->_shadowsOn = 0;
 		_places[row] = Common::Point(kIconPlaces[row][0], kIconPlaces[row][1]);
-		Ani::setStaticsAt(ani, _places[row].x, _places[row].y, kMovementPlace, 0);
+		Ani::setStaticsAt(ani, _places[row].x, _places[row].y, _movementPlace, 0);
 		_spacing[row] = (Ani::currentSize(ani).x + 10) * kIconDirections[row];
 
 		AniObject *last = ani;
@@ -168,7 +168,7 @@ void StatusBar::setup(int icon0, int count0, int ticks, int goal, int left, int 
 		for (int i = 1; i < _counts[row]; i++) {
 			last = makeCopy(scene, ani);
 			x += _spacing[row];
-			Ani::setStaticsAt(last, x, _places[row].y, kMovementPlace, 0);
+			Ani::setStaticsAt(last, x, _places[row].y, _movementPlace, 0);
 		}
 
 		_icons[row] = last;
@@ -258,7 +258,7 @@ bool StatusBar::stepIcon(int count, int row) {
 				_icons[row] = scene ? scene->aniById(_iconIds[row], static_cast<uint16>(ani->_copyId) - 1) : nullptr;
 			}
 		} else {
-			Ani::startAnim(ani, kMovementPlace, 0);
+			Ani::startAnim(ani, _movementPlace, 0);
 		}
 	}
 
@@ -281,7 +281,7 @@ void StatusBar::placeIcon(int row) {
 			const int product = static_cast<uint16>(ani->_copyId) * _spacing[row];
 
 			Ani::setStaticsAt(ani, _places[row].x + static_cast<int16>(product), _places[row].y + static_cast<int16>(static_cast<uint32>(product) >> 16),
-				kMovementPlace, 0);
+				_movementPlace, 0);
 		}
 
 		return;
@@ -292,7 +292,7 @@ void StatusBar::placeIcon(int row) {
 	int product = static_cast<uint16>(ani->_copyId) * _spacing[row];
 
 	Ani::setStaticsAt(ani, _places[row].x + static_cast<int16>(product), _places[row].y + static_cast<int16>(static_cast<uint32>(product) >> 16),
-		kMovementPlace, 0);
+		_movementPlace, 0);
 
 	if (static_cast<uint16>(ani->_copyId) >= _counts[row] - 1)
 		return;
@@ -305,12 +305,12 @@ void StatusBar::placeIcon(int row) {
 
 	product = static_cast<uint16>(ani->_copyId) * _spacing[row];
 	Ani::setStaticsAt(ani, _places[row].x + static_cast<int16>(product), _places[row].y + static_cast<int16>(static_cast<uint32>(product) >> 16),
-		kMovementPlace, 0);
+		_movementPlace, 0);
 
 	if (frame <= -1)
 		return;
 
-	Ani::startAnim(ani, kMovementPlace, 0);
+	Ani::startAnim(ani, _movementPlace, 0);
 
 	movement = ani->currMovement();
 
@@ -342,7 +342,7 @@ bool StatusBar::addCells(int count) {
 
 		// crash guard: the original takes the animation without a test
 		if (ani)
-			Ani::startAnim(ani, kMovementPlace, 0);
+			Ani::startAnim(ani, _movementPlace, 0);
 	}
 
 	_cells = end;
@@ -363,7 +363,7 @@ bool StatusBar::removeCells(int count) {
 
 		// crash guard: the original takes the animation without a test
 		if (ani)
-			Ani::setStaticsAt(ani, _cellPlace.x + i * _cellSpacing, _cellPlace.y, kMovementPlace, 0);
+			Ani::setStaticsAt(ani, _cellPlace.x + i * _cellSpacing, _cellPlace.y, _movementPlace, 0);
 	}
 
 	_cells = left;

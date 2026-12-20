@@ -64,8 +64,20 @@ void Cursors::load(const char *exeName, uint32 wanted) {
 }
 
 void Cursors::set(int kind) {
+	if (kind == kCursorNone) {
+		_imageHidden = true;
+		CursorMan.showMouse(false);
+
+		return;
+	}
+
 	if (kind < 0 || kind >= kCursorCount || !_groups[kind] || _groups[kind]->cursors.empty())
 		return;
+
+	if (_imageHidden) {
+		_imageHidden = false;
+		CursorMan.showMouse(true);
+	}
 
 	_current = kind;
 	CursorMan.replaceCursor(_groups[kind]->cursors[0].cursor);
