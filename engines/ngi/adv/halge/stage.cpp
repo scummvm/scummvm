@@ -40,8 +40,6 @@ namespace Halge {
 namespace {
 
 enum {
-	kBarBlue = 65687,
-	kBarGreen = 65776,
 	kOwlMusicId = 484,
 	kCommonScene = 867,
 	kStatusScene = 117,
@@ -165,10 +163,6 @@ const StageTable kStageTables[Game::kStages] = {
 	{ { 123, 0, 0, 0, 0, 0, 0, 0, 0 }, { 78, 273, 0, 0, 0, 57664, 0, 57664, 0 }, { 1, 1, 1, 1, 1 }, true }
 };
 
-bool isPlaying(Sound *music) {
-	return music && music->buffer() && (music->buffer()->status() & SoundBuffer::kStatusPlaying);
-}
-
 // the scenes (or the scenes to keep) of the stages are appended while fewer than eight are there;
 // true when the scene with the id is not one of them
 bool appendScenes(const int *stages, int count, bool keep, int id, uint16 *out, int &outCount) {
@@ -210,59 +204,55 @@ void Game::registerStage(int stage, StageCode code) {
 	_stageInits[stage] = code;
 }
 
-// Stage_start (409FF0): the files of the game folder, the inventory, the first stage
-bool Game::start(int stage) {
-	_sound._music = nullptr;
-	_volumeSaved = _sound._musicVolume;
-
-	loadDifficulty();
-
-	if (static_cast<uint>(stage) >= 0x7C)
-		stage = 0;
-
-	_statusBar.reset(new StatusBar(*this));
-
-	// the inventory of the stage is the file "<stage>.inv" when the folder has it
-	Common::String file = _inventoryFile;
-
-	if (file == "0000.inv") {
-		const Common::String own = Common::String::format("%d.inv", stage);
-
-		if (Common::File::exists(Common::Path(own)))
-			file = own;
-	}
-
-	_statusBar->_inventory->load(file);
-	_picker.reset(new RandomPicker(9));
-
-	_status = sceneById(kStatusScene);
-
-	if (_status)
-		_status->reset();
-
-	// Scene_selectLibHandle of the scene 123, then small.nft
-	loadFont();
-	_stage = stage;
-	startStage();
-
-	return true;
+const StageTable &Game::stageTable(int stage) const {
+	return table(stage);
 }
 
-// the font of the texts: small.nft of the library of the scene 123
-void Game::loadFont() {
-	Scene *owl = sceneById(kOwlScene);
+// the scene of the stage (Stage_loadSceneThread 409290)
+void Game::selectScene() {
+	if (_stage >= kFirstStage && _stage < kStages)
+		_scene = sceneById(_sceneOfStage);
+	else
+		warning("STUB/untested: the stage %d is a scene of Barmaley Returns", _stage);
+}
 
-	_font.clear();
+// Scene_initStaticANIObjects (490600)
+void Game::initStaticScene() {
+	_scene->initStaticAnis();
+}
 
-	if (!owl || !owl->_libHandle)
-		return;
+// the code of the stage (Stage_loadSceneThread 409290)
+void Game::runStageInit() {
+	if (_stageInits[_stage])
+		_stageInits[_stage](*this);
+	else
+		warning("STUB/untested: stage %d has no code (scene %d)", _stage, _sceneOfStage);
+}
 
-	Common::ScopedPtr<Common::SeekableReadStream> stream(owl->_libHandle->createReadStreamForMember(Common::Path("small.nft")));
+// Stage_advance (40AFA0)
+void Game::changeStage(int stage, int next) {
+	const int requested = _loadScreenOverride;
 
-	if (stream) {
-		_font.resize(stream->size());
-		stream->read(_font.data(), _font.size());
+	if (requested) {
+		_loadScreen = requested != 1;
+		_loadScreenOverride = 0;
+	} else {
+		_loadScreen = table(_stage)._loadScreen;
 	}
+
+	_prevStage = _stage;
+	_handler = globalHandler;
+	_stage = (stage <= -1) ? next : stage;
+}
+
+// Stage_change (409830): the music volume follows the setting of the owl
+void Game::stageEntered() {
+	_sound._musicVolume = _sound._minVolume + 7 * (_volumeSetting - _sound._minVolume) / 10;
+
+	if (_sound._music && _sound._music->buffer())
+		_sound._music->buffer()->setVolume(_sound._musicVolume);
+
+	_sound.resetAllVolumes();
 }
 
 // the sounds of the scene and of the scenes that share theirs (Stage_loadSceneThread 409290)
@@ -283,241 +273,6 @@ void Game::buildSoundStack() {
 		// the music of the owl is the sound 484 of its list
 		_sound._music = own ? own->byId(kOwlMusicId) : nullptr;
 	}
-}
-
-// Stage_loadSceneThread (409290): the scenes of the stage, the sound lists, the code of the stage
-void Game::loadStageScenes() {
-	if (_scene)
-		unloadScene();
-
-	if (!_sceneOfStage)
-		_sceneOfStage = table(_stage)._scenes[0];
-
-	if (_stage >= kFirstStage && _stage < kStages)
-		_scene = sceneById(_sceneOfStage);
-	else
-		warning("STUB/untested: the stage %d is a scene of Barmaley Returns", _stage);
-
-	if (!_scene)
-		return;
-
-	_scene->reset();
-
-	if (_sound.enabled())
-		buildSoundStack();
-
-	if (_switchM)
-		warning("STUB/untested: switch -m (Scene_initStaticANIObjects)");
-
-	_status = sceneById(kStatusScene);
-
-	if (_stageInits[_stage])
-		_stageInits[_stage](*this);
-	else
-		warning("STUB/untested: stage %d has no code (scene %d)", _stage, _sceneOfStage);
-
-	if (_sound.directSound()) {
-		if (_sound._music && !isPlaying(_sound._music))
-			_sound._music->load();
-
-		if (_music2)
-			_music2->load();
-	}
-
-	_sound._ticksPerSecond = 12;
-}
-
-// Stage_change (409830)
-void Game::startStage() {
-	_sound._minVolume = -3000;
-	_sceneOfStage = 0;
-
-	bool loadingScreen = false;
-	Sound *kept = nullptr;
-
-	if (_keepMusic) {
-		kept = _sound._music;
-		_sound._music = nullptr;
-	}
-
-	if (_scene && _loadScreen) {
-		showCursor(false);
-		drawLoadingScreen(!_forced, true);
-		loadingScreen = true;
-	}
-
-	_loadingActive = loadingScreen;
-
-	// the loader of the original is a thread: here it runs to its end and the bar is drawn once
-	loadStageScenes();
-
-	if (loadingScreen && _loadingPicture)
-		drawLoadingBar(790);
-
-	dropKeys();
-
-	// crash guard: the original restores the music even when its scene went with the unload
-	if (_keepMusic && (!kept || _sound.owns(kept)))
-		_sound._music = kept;
-
-	Sound *music = _sound._music;
-
-	if (loadingScreen) {
-		if (music)
-			music->load();
-
-		if (_music2) {
-			_music2->load();
-
-			if (_music2->buffer()) {
-				_music2->buffer()->setVolume(_sound._musicVolume);
-
-				if (_sound._musicVolume > _sound._minVolume && !isPlaying(_music2))
-					_music2->play(1);
-			}
-		}
-
-		music = _sound._music;
-
-		if (music && _sound._musicVolume > _sound._minVolume && !isPlaying(music))
-			music->play(1);
-
-		setScenePalette(_scene, true, true);
-		renderStatusPanel();
-		setWaitCursor();
-	} else {
-		if (_sound.directSound()) {
-			if (music) {
-				if (isPlaying(music)) {
-					music->buffer()->setVolume(_sound._musicVolume);
-				} else {
-					music->load();
-
-					if (music->buffer()) {
-						music->buffer()->setVolume(_sound._musicVolume);
-
-						if (_sound._musicVolume > _sound._minVolume)
-							music->play(1);
-					}
-				}
-			}
-
-			if (_music2) {
-				_music2->load();
-
-				if (_music2->buffer()) {
-					_music2->buffer()->setVolume(_sound._musicVolume);
-
-					if (_sound._musicVolume > _sound._minVolume)
-						_music2->play(1);
-				}
-			}
-		}
-
-		setScenePalette(_scene, false, true);
-		renderStatusPanel();
-	}
-
-	showCursor(true);
-	_prevStage = _stage;
-	_menuAllowed = _stage < 121;
-	_hintCountdown = 0;
-	_forced = false;
-	_loadingPicture = nullptr;
-	_stageLoaded = true;
-	_keepMusic = false;
-	_sound._musicVolume = _sound._minVolume + 7 * (_volumeSetting - _sound._minVolume) / 10;
-
-	if (_sound._music && _sound._music->buffer())
-		_sound._music->buffer()->setVolume(_sound._musicVolume);
-
-	_sound.resetAllVolumes();
-}
-
-// the bar of the loading screen: the frame, the bar up to the position, the picture on it
-void Game::drawLoadingBar(int position) {
-	_play->rectangle(kColorBlack, 0, 0, 800, 600);
-	_play->rectangle(kBarBlue, 7, 463, 793, 479);
-	_play->rectangle(kColorBlack, 8, 464, 792, 478);
-	_play->rectangle(kBarGreen, 10, 466, position, 476);
-
-	if (_loadingPicture)
-		drawTexture(*this, _loadingPicture->_picture, _loadingPicture->_x, _loadingPicture->_y, 0, 0);
-
-	flush(*_play);
-}
-
-// Stage_drawLoadingScreen (409160)
-void Game::drawLoadingScreen(bool fade, bool fadeToBlack) {
-	byte zero[1024] = {};
-
-	if (fade)
-		fadePalette(0, 256, -1, true);
-	else if (fadeToBlack)
-		fadePalette(0, 256, -1, false);
-	else
-		setPalette(zero);
-
-	_play->rectangle(kColorBlack, 0, 0, 800, 600);
-	_bottom->rectangle(kColorBlack, 0, 0, 800, 600);
-	flush(*_bottom);
-
-	Scene *waiting = sceneById(284);
-	PictureObject *picture = waiting ? waiting->pictureById(285, 0) : nullptr;
-
-	// crash guard: the original takes the picture without a test
-	if (picture) {
-		picture->setPos(g_ngi->_sceneRect.left + 380, g_ngi->_sceneRect.top + 220);
-		drawTexture(*this, picture->_picture, picture->_x, picture->_y, 0, 0);
-	}
-
-	flush(*_play);
-
-	if (waiting)
-		setScenePalette(waiting, false, false);
-
-	_loadingPicture = picture;
-}
-
-// Cursor_setWait: IDC_CURSOR_TIME
-void Game::setWaitCursor() {
-	setCursor(kCursorTime);
-}
-
-// Stage_advance (40AFA0)
-void Game::advance(int stage) {
-	_advancePending = false;
-
-	const int next = (_exitCode > -1) ? table(_stage)._next[_exitCode] : -1;
-
-	if ((_autoAdvance && next > -1) || stage > -1) {
-		const int requested = _loadScreenOverride;
-
-		if (requested) {
-			_loadScreen = requested != 1;
-			_loadScreenOverride = 0;
-		} else {
-			_loadScreen = table(_stage)._loadScreen;
-		}
-
-		_prevStage = _stage;
-		_handler = globalHandler;
-		_stage = (stage <= -1) ? next : stage;
-		startStage();
-
-		if (_stage == 113 || _stage == 121)
-			_status = nullptr;
-	} else {
-		if (_autoAdvance)
-			fadePalette(0, 256, -1, false);
-
-		postClose();
-	}
-}
-
-// Scene_end (40AF50)
-void Game::sceneEnd() {
-	_advancePending = true;
 }
 
 // Stage_unload (40AB60): what the scene holds goes back, the scenes the next stages do not need go
@@ -684,32 +439,6 @@ void Game::unloadScene() {
 
 	if (absent)
 		_scene = nullptr;
-}
-
-// game.lvl is written when the application ends (App_ExitInstance 40F3C0)
-void Game::saveProgress() {
-	Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving("game.lvl"));
-
-	if (!file)
-		return;
-
-	const Common::String text = Common::String::format("%d\n\n", _difficulty);
-
-	file->write(text.c_str(), text.size());
-}
-
-// the first line of game.lvl: 1 to 3 (Stage_start)
-void Game::loadDifficulty() {
-	Common::ScopedPtr<Common::SeekableReadStream> saved(g_system->getSavefileManager()->openForLoading("game.lvl"));
-	Common::File file;
-	Common::SeekableReadStream *stream = saved.get();
-	Common::String line;
-
-	if (!stream && file.open(Common::Path("game.lvl")))
-		stream = &file;
-
-	if (stream && readLine(*stream, line))
-		_difficulty = CLIP(atoi(line.c_str()), 1, 3);
 }
 
 } // End of namespace Halge
