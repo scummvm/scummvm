@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/cursor.h"
+#include "ngi/adv/halge/help.h"
 #include "ngi/adv/halge/inventory.h"
 #include "ngi/adv/halge/statusbar.h"
 #include "ngi/adv/halge/tools.h"
@@ -31,6 +32,26 @@ namespace Halge {
 
 AniObject *aniOf(Game &game, int id, int copy) {
 	return game._scene ? game._scene->aniById(id, copy) : nullptr;
+}
+
+void showHelpPage(Game &game, int page, int type) {
+	game._help->openPage(page, type);
+	game._help->open(new Message(0, 0, 0, 0, 0, 1, 0, 0, 0), new Message(0, 0, 0, 0, 0, 1, 0, 0, 0));
+}
+
+void sendGlobal(Game &game, int kind) {
+	Message message(0, kind, 0, 0, 0, 1, 0, 0, 0);
+
+	Game::globalHandler(game, &message);
+}
+
+Common::Point backgroundSize(Scene *scene) {
+	if (!scene || scene->_pictureObjects.empty())
+		return Common::Point(0, 0);
+
+	const Common::Point size = scene->_pictureObjects[0]->getFullSize();
+
+	return Common::Point(size.x, size.y);
 }
 
 int heldItemId(Game &game) {

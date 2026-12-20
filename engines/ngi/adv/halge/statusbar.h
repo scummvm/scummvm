@@ -37,6 +37,9 @@ class StatusBar : public Barmalei::StatusBar {
 public:
 	explicit StatusBar(Game &game);
 
+	/** StatusBar_setup (40BA80): as the family one, with the strip of the status scene 117 */
+	void setup(int icon0, int count0, int ticks, int goal, int left, int marker, int extra, int icon1, int count1);
+
 	Common::ScopedPtr<Inventory> _inventory;
 };
 

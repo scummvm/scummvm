@@ -31,6 +31,7 @@
 #include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/halge/game.h"
 #include "ngi/adv/halge/statusbar.h"
+#include "ngi/adv/halge/towertools.h"
 
 namespace NGI {
 
@@ -612,7 +613,11 @@ void Game::unloadScene() {
 	if (_globals._selector == 13)
 		unload = false;
 
-	// ScreenFrame_removePictures and ScreenFrame_removeAnis (432820, 432890) are not ported yet
+	// the frame is gone when the game itself is deleted
+	if (_frame && sceneId != 123 && sceneId != 809 && sceneId != 117 && sceneId != 266) {
+		_frame->removePictures();
+		_frame->removeAnis();
+	}
 
 	if (!unload)
 		return;

@@ -30,6 +30,12 @@ namespace Halge {
 
 /** The id of the animation in the scene, none for a missing one */
 AniObject *aniOf(Game &game, int id, int copy = 0);
+/** A help page that waits for an answer (HelpManager_openPage, HelpManager_open: no messages) */
+void showHelpPage(Game &game, int page, int type);
+/** A message that goes to the handlers of the game (globalMessageHandler) */
+void sendGlobal(Game &game, int kind);
+/** The size of the first picture of the scene (PictureObject_getFullSize of the background) */
+Common::Point backgroundSize(Scene *scene);
 /** The picture that the strip holds in the hand, 0 for none */
 int heldItemId(Game &game);
 /** After a click on the scene: the item in the hand goes back into the strip */

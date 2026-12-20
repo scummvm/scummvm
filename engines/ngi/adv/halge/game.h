@@ -53,6 +53,8 @@ enum {
 
 class Game;
 class HelpManager;
+class ScreenFrame;
+class MusicShuffler;
 class StatusBar;
 
 /** stageHandler (4FE5AC): the handler of the messages of a stage; the message stays the caller's */
@@ -246,7 +248,7 @@ public:
 	bool _ticksOn = true;
 	/** a0000Inv: the file of the inventory; byte_502518: the project */
 	/** dword_4FA084: the number of towers that are done, the picture of the progress in the strip */
-	int _progress = 0;
+	int _progress = 6;
 	Common::String _inventoryFile = "0000.inv";
 	Common::String _projectName = "Halge.gam";
 	/** The stage of the switch -sc (default 55, the owl) */
@@ -261,6 +263,10 @@ public:
 	Common::ScopedPtr<StatusBar> _statusBar;
 	/** dword_501908 */
 	Common::ScopedPtr<HelpManager> _help;
+	/** gameGlobals+1652: the frame of the tower scenes */
+	Common::ScopedPtr<ScreenFrame> _frame;
+	/** The random music of the tower scene that plays */
+	Common::ScopedPtr<MusicShuffler> _shuffler;
 	/** entryQueue: the queue that the init of a scene made, the unload deletes it */
 	MessageQueue *_entryQueue = nullptr;
 	/** dword_50175C: the second music of a stage */
