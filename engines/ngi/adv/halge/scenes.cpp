@@ -29,6 +29,7 @@ namespace Halge {
 // the table of the stages: the code of every scene registers its init here
 void Game::registerScenes() {
 	registerScene0046(*this);
+	registerScene0055(*this);
 	registerScene0108(*this);
 	registerScene0164(*this);
 	registerScene0381(*this);
