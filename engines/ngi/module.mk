@@ -323,6 +323,7 @@ MODULE_OBJS = \
 	adv/halge/scene0123.o \
 	adv/halge/scene0202.o \
 	adv/halge/scene0266.o \
+	adv/halge/scene0286.o \
 	adv/halge/scene0809.o \
 	adv/halge/scenes.o \
 	adv/halge/stage.o \
