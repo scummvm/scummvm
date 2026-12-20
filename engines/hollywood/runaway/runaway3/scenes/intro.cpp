@@ -24,6 +24,33 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+void RunawayEngine::showChapterTitle(uint chapter) {
+	// The chapter number and its localized title fade in separately.
+	ChunkArchive titles;
+	Runaway2::RoomGraphic part;
+	if (!titles.open(Common::Path("RESOURCE.002"), 14, true)) {
+		fail("Cannot open the Runaway 3 chapter titles");
+		return;
+	}
+	_screen.clear(0);
+	for (uint i = 0; i < 2; ++i) {
+		if (!part.load(titles, (chapter - 1) * 2 + i, Runaway2::RoomGraphic::kWideAnimation)) {
+			fail("Cannot load a Runaway 3 chapter title");
+			return;
+		}
+		const uint32 start = _system->getMillis();
+		for (uint frame = 0; frame < part.frameCount(); ++frame) {
+			part.draw(_screen, Common::Point(), frame);
+			present(_screen);
+			while (_system->getMillis() - start < (frame + 1) * kFrameTime) {
+				if (!running() || poll(false))
+					return;
+				_system->delayMillis(5);
+			}
+		}
+	}
+}
+
 void RunawayEngine::startDemo() {
 	playMovie("DATAVZ01.000");
 	playMovie("DATAVZ02.000");

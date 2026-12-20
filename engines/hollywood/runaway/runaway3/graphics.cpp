@@ -27,11 +27,14 @@ namespace Runaway3 {
 
 static const uint kPlayerFrames = 253;
 static const uint kDescriptorSize = 44;
-static const uint kSpriteBank = 9;
 
-bool RunawayEngine::loadPlayer() {
-	return _sprites.open("RESOURCE.SP2", 36, true) &&
-		_sprites.readVariableChunk(kSpriteBank, _descriptors) &&
+bool RunawayEngine::loadPlayer(uint group) {
+	_frames.clear();
+	_spriteBank = group == 5 || group == 7 ? 18 : group == 6 ? 27 : 9;
+	const char *archive = group == 5 ? "RESOURCE.SP7" : group == 6 ? "RESOURCE.SP6" :
+		group == 7 ? "RESOURCE.SP5" : "RESOURCE.SP2";
+	return _sprites.open(archive, 36, true) &&
+		_sprites.readVariableChunk(_spriteBank, _descriptors) &&
 		_descriptors.size() == 8 * kPlayerFrames * kDescriptorSize;
 }
 
@@ -63,7 +66,7 @@ bool RunawayEngine::loadPlayerFrame(uint facing, uint frame) {
 	// One descriptor per cel, followed by a separate chunk per direction.
 	// East and west have walking cels only. The unused descriptors are zero.
 	const byte *entry = _descriptors.data() + key * kDescriptorSize;
-	const uint chunk = kSpriteBank + 1 + facing;
+	const uint chunk = _spriteBank + 1 + facing;
 	const uint32 start = READ_LE_UINT32(entry);
 	uint32 end = frame + 1 < kPlayerFrames ? READ_LE_UINT32(entry + kDescriptorSize) : 0;
 	if (!end)

@@ -24,51 +24,6 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-uint RunawayEngine::itemFrame(byte item) const {
-	switch (item) {
-	case kFlower: return 0;
-	case kBox: return 6;
-	case kMachete: return 18;
-	case kElastics: return _state.flags[kMadeBraces] ? 66 : 60;
-	case kClips: return 72;
-	case kFunnel: return 204;
-	case kKey: return 210;
-	default: return 0;
-	}
-}
-
-bool RunawayEngine::hasItem(byte item) const {
-	for (byte id : _state.items)
-		if (id == item)
-			return true;
-	return false;
-}
-
-void RunawayEngine::take(byte item, uint32 speech) {
-	if (!hasItem(item))
-		_state.items.push_back(item);
-	_inventory = true;
-	_spot = item;
-	_audio.play("RESOURCE.S00", 1, Audio::Mixer::kSFXSoundType, _effect, 190);
-	speak(speech);
-	_inventory = false;
-	_spot = 0;
-}
-
-void RunawayEngine::refuse() {
-	const uint roll = _random.getRandomNumber(31);
-	if (roll < 10)
-		speak(1010000 + _random.getRandomBit() * 10);
-	else if (roll < 20)
-		speak(1013000 + _random.getRandomNumber(2) * 10);
-	else if (roll < 25)
-		speak(1012000 + _random.getRandomNumber(3) * 10);
-	else if (roll < 28)
-		speak(1015000 + _random.getRandomBit() * 10);
-	else
-		speak(1011000 + _random.getRandomNumber(3) * 10);
-}
-
 void RunawayEngine::radiatorAction(bool look) {
 	const Flag flag = look ? kSeenRadiator : kTriedRadiator;
 	if (!_state.flags[flag]) {
@@ -83,7 +38,7 @@ void RunawayEngine::radiatorAction(bool look) {
 	}
 }
 
-void RunawayEngine::combine(byte item) {
+void RunawayEngine::combineChapter2(byte item) {
 	if ((_held == kElastics && item == kClips) || (_held == kClips && item == kElastics)) {
 		if (_state.flags[kMadeBraces]) {
 			speak(226000);
@@ -116,7 +71,7 @@ void RunawayEngine::showItem(byte item, uint32 speech) {
 	playMovie("DATAVB00.000", first, speech);
 }
 
-void RunawayEngine::examine(byte item) {
+void RunawayEngine::examineChapter2(byte item) {
 	switch (item) {
 	case kFlower: showItem(item, 200000 + 10 * _random.getRandomNumber(2)); break;
 	case kBox: showItem(item, _state.flags[kOfferedBox] ? 201010 : 201000); break;
@@ -124,15 +79,6 @@ void RunawayEngine::examine(byte item) {
 	case kClips: showItem(item, _state.flags[kMadeBraces] ? 208010 : 208000); break;
 	case kElastics: showItem(item, _state.flags[kMadeBraces] ? 207020 : 207000 + 10 * _random.getRandomNumber(1)); break;
 	case kFunnel: showItem(item, 229000 + 10 * _random.getRandomNumber(2)); break;
-	default: break;
-	}
-}
-
-void RunawayEngine::doAction(byte spot, Verb verb, byte item) {
-	switch (_state.room) {
-	case kCorridor: corridorAction(spot, verb, item); break;
-	case kBedroom: bedroomAction(spot, verb, item); break;
-	case kPhotos: photoAction(spot, verb, item); break;
 	default: break;
 	}
 }

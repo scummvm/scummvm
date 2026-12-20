@@ -25,16 +25,44 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+const char *RunawayEngine::soundBank() const {
+	switch (_bank) {
+	case 5: return "RESOURCE.S05";
+	case 6: return "RESOURCE.S06";
+	case 7: return "RESOURCE.S07";
+	default: return "RESOURCE.S02";
+	}
+}
+
 void RunawayEngine::playFootstep() {
 	_audio.play("RESOURCE.S00", 20 + _random.getRandomNumber(3), Audio::Mixer::kSFXSoundType, _footstep, 155);
 }
 
 void RunawayEngine::playEffect(uint sample) {
-	_audio.play("RESOURCE.S02", sample, Audio::Mixer::kSFXSoundType, _effect, 190);
+	_audio.play(soundBank(), sample, Audio::Mixer::kSFXSoundType, _effect, 190);
 }
 
 void RunawayEngine::playMusicCue(uint sample) {
-	_audio.play("RESOURCE.S02", sample, Audio::Mixer::kMusicSoundType, _musicCue, 190);
+	_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _musicCue, 190);
+}
+
+void RunawayEngine::updateAmbience() {
+	// The same two loops continue on either side of the tent entrance.
+	if (_state.room == kCamp || _state.room == kTent) {
+		const byte volume = _state.room == kCamp ? 128 : 89;
+		for (uint i = 0; i < ARRAYSIZE(_ambience); ++i) {
+			if (_ambience[i].isPlaying()) {
+				_ambience[i].setVolume(volume);
+			} else {
+				const Common::Point pan(i ? 1 : -1, 0);
+				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], volume, true, UINT32_MAX, &pan);
+			}
+		}
+	} else if ((_state.room == kAlley || _state.room == kLadder) && !_ambience[0].isPlaying()) {
+		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[0], 128, true);
+	} else if (_state.room == kIroningRoom && _state.flags[kWindowOpen]) {
+		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[0], 51, true);
+	}
 }
 
 void RunawayEngine::updateMusic() {
@@ -46,13 +74,38 @@ void RunawayEngine::updateMusic() {
 		sample = tracks[_random.getRandomNumber(ARRAYSIZE(tracks) - 1)];
 	} else if (_state.room == kBedroom) {
 		sample = 8 + _random.getRandomNumber(1);
+	} else if (_state.room == kAlley) {
+		sample = 5;
+	} else if (_state.room == kLadder) {
+		sample = 6;
+	} else if (_state.room == kTent || _state.room == kCamp) {
+		sample = 10;
+	} else if (_state.room == kIroningRoom) {
+		sample = 5;
 	} else {
 		return;
 	}
-	_audio.play("RESOURCE.S02", sample, Audio::Mixer::kMusicSoundType, _music, 100);
+	_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _music, 100, !_demo);
 }
 
-void RunawayEngine::animationSound(uint chunk, uint frame) {
+void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
+	if (_state.room == kAlley && chunk == 13 && frame == 9)
+		playEffect(reverse ? 46 : 45);
+	if (_state.room == kLadder && chunk == 6 &&
+			(frame == 7 || frame == 10 || frame == 13 || frame == 16 || frame == 21 ||
+			 frame == 24 || frame == 29 || frame == 32 || frame == 36 || frame == 43))
+		_audio.play("RESOURCE.S00", 44 + _random.getRandomNumber(3), Audio::Mixer::kSFXSoundType, _footstep, 155);
+	if (_state.room == kTent && chunk == 9 && frame == 15)
+		playEffect(reverse ? 31 : 30);
+	if (reverse) {
+		if (_state.room == kTent && chunk == 9 && frame == 7)
+			playEffect(32);
+		if (_state.room == kTent && chunk == 12 && (frame == 10 || frame == 39))
+			playEffect(frame == 10 ? 35 : 37);
+		if (_state.room == kIroningRoom && chunk == 19 && frame == 9)
+			playEffect(18);
+		return;
+	}
 	struct SoundCue {
 		SceneId room;
 		byte animation, frame, sound;
@@ -78,7 +131,16 @@ void RunawayEngine::animationSound(uint chunk, uint frame) {
 		{kBedroom, 13, 10, 0}, {kBedroom, 13, 20, 95}, {kBedroom, 14, 9, 96},
 		{kBedroom, 14, 16, 97}, {kBedroom, 14, 25, 98}, {kBedroom, 14, 54, 97},
 		{kBedroom, 14, 55, 96}, {kBedroom, 14, 82, 96}, {kBedroom, 14, 85, 97},
-		{kBedroom, 15, 1, 0}, {kBedroom, 15, 2, 0}
+		{kBedroom, 15, 1, 0}, {kBedroom, 15, 2, 0},
+		{kAlley, 9, 8, 52}, {kAlley, 9, 13, 53}, {kAlley, 11, 8, 47},
+		{kAlley, 17, 4, 0}, {kAlley, 17, 35, 0}, {kAlley, 17, 44, 0},
+		{kAlley, 17, 49, 0}, {kAlley, 17, 54, 0}, {kAlley, 17, 58, 0},
+		{kAlley, 17, 81, 0}, {kAlley, 17, 84, 0},
+		{kTent, 12, 11, 34}, {kTent, 12, 38, 36}, {kTent, 12, 99, 38}, {kTent, 12, 115, 39},
+		{kIroningRoom, 10, 19, 0}, {kIroningRoom, 10, 27, 0}, {kIroningRoom, 10, 32, 0},
+		{kIroningRoom, 11, 6, 10}, {kIroningRoom, 12, 1, 16}, {kIroningRoom, 12, 29, 17},
+		{kIroningRoom, 14, 7, 14}, {kIroningRoom, 21, 8, 11},
+		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 29, 15}, {kIroningRoom, 27, 32, 13}
 	};
 	for (const SoundCue &cue : sounds) {
 		if (_state.room != cue.room || chunk != cue.animation || frame != cue.frame)
@@ -94,7 +156,23 @@ void RunawayEngine::animationSound(uint chunk, uint frame) {
 }
 
 uint32 RunawayEngine::lineId(uint row, uint variant) const {
-	return _state.room * 10000 + row * 1000 + variant * 10;
+	return (dialogueBank(_state.room) * 100 + roomNumber(_state.room)) * 100000 + row * 1000 + variant * 10;
+}
+
+void RunawayEngine::refuse() {
+	// Gina and Brian have matching sets of generic replies in different banks.
+	const uint32 base = _state.room == kIroningRoom ? 0 : 1000000;
+	const uint roll = _random.getRandomNumber(31);
+	if (roll < 10)
+		speak(base + 10000 + _random.getRandomBit() * 10);
+	else if (roll < 20)
+		speak(base + 13000 + _random.getRandomNumber(2) * 10);
+	else if (roll < 25)
+		speak(base + 12000 + _random.getRandomNumber(3) * 10);
+	else if (roll < 28)
+		speak(base + 15000 + _random.getRandomBit() * 10);
+	else
+		speak(base + 11000 + _random.getRandomNumber(3) * 10);
 }
 
 void RunawayEngine::say(uint row, uint variant, bool npc) {
@@ -102,6 +180,8 @@ void RunawayEngine::say(uint row, uint variant, bool npc) {
 }
 
 void RunawayEngine::speak(uint32 id, bool npc) {
+	if (!running())
+		return;
 	int index = _audio.findLine(id);
 	if (index < 0) {
 		warning("Runaway 3: Missing dialogue line %u", id);

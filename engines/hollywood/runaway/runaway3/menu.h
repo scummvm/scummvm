@@ -29,12 +29,13 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+bool loadInterfaceMask(Common::File &file, uint chunk, uint map, Common::Array<byte> &buttons);
 bool loadInterfaceBitmap(Common::File &file, uint chunk, int width, int height, Graphics::ManagedSurface &sheet);
 
 class FateStrings : public RunawayStrings {
 public:
 	FateStrings() : RunawayStrings(Common::ES_ESP) {}
-	bool loadCaptions();
+	bool loadCaptions(uint group);
 	Common::U32String caption(uint type, uint room, uint object, uint verb = 0) const;
 	Common::U32String label(uint id) const { return caption(7, 0, id); }
 

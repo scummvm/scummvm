@@ -29,8 +29,8 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-RunawayEngine::RunawayEngine(OSystem *system) : RunawayMenuEngine(system, "runaway3", 0),
-		_random("runaway3"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio) {
+RunawayEngine::RunawayEngine(OSystem *system, bool demo) : RunawayMenuEngine(system, "runaway3", 0),
+		_demo(demo), _random("runaway3"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio) {
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {
@@ -54,8 +54,8 @@ Common::Error RunawayEngine::run() {
 		return Common::kUnsupportedColorMode;
 	_screen.create(kWidth, kHeight, format);
 	_actor.create(720, 640, Graphics::PixelFormat::createFormatRGBA32());
-	if (!_audio.load(8) || !_strings.loadCaptions() || !loadInterface() || !loadPlayer())
-		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 3 demo interface or dialogue");
+	if (!_audio.load(8) || !loadInterface())
+		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 3 interface or dialogue");
 	syncSoundSettings();
 	CursorMan.pushCursor(nullptr, 0, 0, 0, 0, 0);
 	_mouse = _eventMan->getMousePos();
@@ -64,7 +64,10 @@ Common::Error RunawayEngine::run() {
 		_error = loadGameState(slot);
 	} else {
 		_busy = true;
-		startDemo();
+		if (_demo)
+			startDemo();
+		else
+			startChapter5();
 		_busy = false;
 	}
 	while (running()) {
@@ -74,6 +77,33 @@ Common::Error RunawayEngine::run() {
 	}
 	CursorMan.popCursor();
 	return _error;
+}
+
+bool RunawayEngine::hasItem(byte item) const {
+	for (byte id : _state.items)
+		if (id == item)
+			return true;
+	return false;
+}
+
+void RunawayEngine::take(byte item, uint32 speech) {
+	if (!hasItem(item))
+		_state.items.push_back(item);
+	_inventory = true;
+	_spot = item;
+	_audio.play("RESOURCE.S00", 1, Audio::Mixer::kSFXSoundType, _effect, 190);
+	speak(speech);
+	_inventory = false;
+	_spot = 0;
+}
+
+void RunawayEngine::removeItem(byte item) {
+	for (uint i = 0; i < _state.items.size(); ++i) {
+		if (_state.items[i] == item) {
+			_state.items.remove_at(i);
+			return;
+		}
+	}
 }
 
 bool RunawayEngine::poll(bool interactive) {
@@ -137,7 +167,7 @@ bool RunawayEngine::poll(bool interactive) {
 				break;
 			case kScrollStart:
 			case kScrollEnd:
-				if (interactive && _state.room == kCorridor)
+				if (interactive && _background.w > kWidth)
 					_camera.x = event.customType == kScrollStart ? 0 : _background.w - kWidth;
 				break;
 			}
@@ -159,11 +189,11 @@ void RunawayEngine::tick() {
 		if (_walk.advance(elapsed, _state.position, _state.facing))
 			playFootstep();
 		updateCamera();
-	} else if (!_busy && !_inventory && _state.room == kCorridor) {
+	} else if (!_busy && !_inventory && _background.w > kWidth) {
 		const int dx = (_scrollRight || _mouse.x >= kWidth - 8) - (_scrollLeft || _mouse.x < 8);
 		_camera.x = CLIP<int>(_camera.x + dx * (int)(elapsed + 1), 0, _background.w - kWidth);
 	}
-	if (_busy || _inventory || (_state.room != kBedroom && _state.room != kCorridor)) {
+	if (_busy || _inventory || (_demo && _state.room != kBedroom && _state.room != kCorridor)) {
 		_toolbarTime = 0;
 	} else if (_mouse.x >= 386 && _mouse.x < 894 && _mouse.y < (_toolbarTime ? 132 : 24)) {
 		_toolbarTime = MIN<uint>(200, _toolbarTime + elapsed);
@@ -178,7 +208,7 @@ void RunawayEngine::tick() {
 		_actorTime += elapsed;
 		while (_actorTime >= kFrameTime) {
 			_actorTime -= kFrameTime;
-			if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom))
+			if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
 			if (_state.room == kCorridor)
 				advanceErnie();

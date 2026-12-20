@@ -44,19 +44,26 @@ static Common::Rect noButtonRect() {
 	return Common::Rect(886, 294, 1076, 483);
 }
 
+bool loadInterfaceMask(Common::File &file, uint chunk, uint map, Common::Array<byte> &buttons) {
+	Common::Array<byte> data, maps;
+	if (!readRunawayIndexedChunk(file, 24, 319, chunk, data) ||
+			!decodeRunawayMask(data, 1280, 720, buttons) ||
+			!readRunawayIndexedChunk(file, 24, 319, chunk + 1, maps) || maps.size() != 1536)
+		return false;
+	for (byte &button : buttons)
+		button = maps[map * 256 + button];
+	return true;
+}
+
 bool FateMenu::load(const Graphics::ManagedSurface &cursors, const RunawayFont &font) {
 	if (!_cursor.empty())
 		return true;
 
 	Common::File file;
-	Common::Array<byte> data, maps;
-	if (!file.open("RESOURCE.000") || !readRunawayIndexedChunk(file, 24, 319, 11, data) ||
-			!decodeRunawayMask(data, 1280, 720, _buttons) ||
-			!readRunawayIndexedChunk(file, 24, 319, 12, maps) || maps.size() != 1536 ||
+	Common::Array<byte> data;
+	if (!file.open("RESOURCE.000") || !loadInterfaceMask(file, 11, 0, _buttons) ||
 			!loadInterfaceBitmap(file, 14, 600, 100, _logo))
 		return false;
-	for (byte &button : _buttons)
-		button = maps[button];
 
 	for (uint i = 0; i < ARRAYSIZE(_sprites); ++i) {
 		if (!readRunawayIndexedChunk(file, 24, 319, 15 + i, data) ||
@@ -316,7 +323,7 @@ void FateMenu::draw(Graphics::ManagedSurface &screen) {
 
 void RunawayEngine::showMenu() {
 	if (!_menu.load(_cursors, _font)) {
-		fail("Cannot load the Runaway 3 demo menu");
+		fail("Cannot load the Runaway 3 menu");
 		return;
 	}
 	_loadedGame = false;

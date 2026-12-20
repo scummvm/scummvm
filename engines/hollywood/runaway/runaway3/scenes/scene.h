@@ -28,15 +28,40 @@ namespace Hollywood {
 namespace Runaway3 {
 
 enum SceneId {
-	kCorridor = 2020, kCasino = 2030, kGabbo = 2070, kBedroom = 2100, kPhotos = 2200, kEnd = 2990
+	kCorridor = 2020, kCasino = 2030, kGabbo = 2070, kBedroom = 2100, kPhotos = 2200, kEnd = 2990,
+	kSession = 5010, kTent = 5030, kCamp = 5040,
+	kAlley = 6020, kLadder = 6030, kIroningRoom = 7010, kHelpRoom = 8010
 };
 
-// Captions and savegames use the room number within the chapter.
+// Scene numbers, speech banks and caption banks have different orders.
+inline uint dialogueBank(SceneId id) {
+	switch (id / 1000) {
+	case 5: return 6;
+	case 6: return 4;
+	case 7: return 5;
+	default: return 2;
+	}
+}
+
+inline bool isChapter5(SceneId id) {
+	return id == kAlley || id == kLadder || id == kSession || id == kTent || id == kCamp || id == kIroningRoom;
+}
+
 inline uint roomNumber(SceneId id) {
 	return id / 10 % 100;
 }
 
 enum Item { kNone, kFlower, kBox, kMachete, kElastics = 7, kClips, kFunnel = 25, kKey };
+
+// Inventory numbers are local to the currently loaded resource bank.
+enum AlleyItem { kAlleyFunnel = 1, kSpray = 5 };
+
+enum CampItem {
+	kTrantonite = 1, kCoconut, kArmyMachete, kGlue, kGrenade, kKnife, kBeltGun, kBootGun, kCigar
+};
+enum LaundryItem {
+	kJuice = 1, kCans, kBucket, kCord, kCommunicator, kLaundryFunnel, kScarf, kIron, kCuffs, kTiePin
+};
 
 enum Verb { kLook = 1, kUse, kTalk, kGo };
 
@@ -48,7 +73,17 @@ enum Flag {
 	kSeenRoom303, kSeenRoom301, kSeenRoom302, kSeenCasino, kTriedCasino, kSeenKeypad,
 	kTriedLeftRadiator, kSeenRadiator, kTriedRadiator, kSeenMarcelo, kSeenPillow, kTriedPillow,
 	kTriedTable, kTriedOtherTable, kTriedTableAfterHatch, kTriedOtherTableAfterHatch,
-	kSeenWardrobe, kTriedWardrobe, kTriedOtherWardrobe, kPutDownItem, kFlagCount
+	kSeenWardrobe, kTriedWardrobe, kTriedOtherWardrobe, kPutDownItem,
+	kTriedDoors, kSeenDoors, kSewer, kDumpster, kPosters, kAlleyWindow, kTriedAlleyWindow, kTriedAvenue,
+	kSeenTentExit, kSeenGina, kTalkGina, kSeenTarantula, kTalkTarantula, kTalkBrian, kOpenedCapsule,
+	kGrenadeUSB, kEvidence, kUsedLaptop, kUsedPhone, kAskedPresident, kAskedChapman, kPhoneTopic,
+	kSeenCamp, kSeenHummer, kSeenCoconuts, kSeenCigars, kTakenCigar, kSeenRuins, kCoconutState,
+	kGaveCoconut, kTriedCoconut, kTriedGrenade, kOfferedStone, kAskedOrders, kAskedGlue,
+	kMissionTopic, kAskedMission, kAskedSupplies, kAskedIntelligence,
+	kExaminedKnife, kExaminedEvidence, kExaminedSpray, kExaminedMessage,
+	kBucketOnWindow, kTriedScarf, kWindowOpen, kSeenStreet, kMarkedScarf, kFullBucket,
+	kListened, kTriedSwitch, kSeenBasket, kSeenChute, kLastHint, kHintImage, kHintGreeting,
+	kFlagCount
 };
 
 struct Room {
@@ -59,6 +94,8 @@ struct Room {
 };
 
 extern const Room kScene2020, kScene2030, kScene2070, kScene2100, kScene2200, kScene2990;
+
+extern const Room kScene5010, kScene5030, kScene5040, kScene6020, kScene6030, kScene7010;
 
 const Room *findRoom(uint id);
 

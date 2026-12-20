@@ -34,4 +34,16 @@
 		GUIO1(GUIO_NOMIDI)
 	},
 
+	{
+		"runaway3",
+		"GOG",
+		AD_ENTRY3s("RESOURCE.000", "5d117efce903941b5339d51f1340dd71", 137352160,
+			"RESOURCE.D02", "dee514b346f47cc9dbf7052189c14287", 55708821,
+			"RESOURCE.F03", "723a880ce4a422fb4dc73f4903f1a1b7", 28475687),
+		Common::ES_ESP,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO1(GUIO_NOMIDI)
+	},
+
 #endif

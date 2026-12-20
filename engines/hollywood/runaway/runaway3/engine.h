@@ -39,7 +39,7 @@ namespace Runaway3 {
 
 class RunawayEngine : public RunawayMenuEngine, private HotspotSource {
 public:
-	explicit RunawayEngine(OSystem *system);
+	RunawayEngine(OSystem *system, bool demo);
 	Common::Error run() override;
 	bool hasFeature(EngineFeature feature) const override;
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
@@ -52,7 +52,7 @@ public:
 
 private:
 	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kSaveVersion = 1 };
-	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kProgressButton, kMenuButton };
+	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton };
 
 	struct State {
 		SceneId room = kCorridor;
@@ -86,11 +86,15 @@ private:
 
 	void doAction(byte spot, Verb verb, byte item);
 	uint itemFrame(byte item) const;
+	uint itemLabel(byte item) const;
+	void removeItem(byte item);
 	bool hasItem(byte item) const;
 	void take(byte item, uint32 speech);
 	void refuse();
 	void radiatorAction(bool look);
 	void combine(byte item);
+	void combineChapter2(byte item);
+	void examineChapter2(byte item);
 	void showItem(byte item, uint32 speech);
 	void examine(byte item);
 
@@ -125,7 +129,46 @@ private:
 	void drawEnd();
 	void endAction(byte spot);
 
-	bool loadPlayer();
+	void showChapterTitle(uint chapter);
+	void showAlmanac();
+	uint almanacEntries(uint page) const;
+	void startChapter5();
+	void showHelp();
+	uint32 chapter5Hint(int &image);
+	bool loadBank(SceneId id);
+	void drawAlley();
+	void drawLadder();
+	void combineChapter5(byte item);
+	void examineChapter5(byte item);
+	uint chapter5ItemFrame(byte item) const;
+	void inventoryLine(uint row, uint variant);
+	void showChapter5Item(byte item, uint row, uint variant);
+	void alleyAction(byte spot, Verb verb, byte item);
+	void ladderAction(byte spot, Verb verb, byte item);
+	void startSession();
+	void finishSession();
+	void drawSession();
+	void recallEvents();
+	void tentAction(byte spot, Verb verb, byte item);
+	void drawTent();
+	void turnInTent();
+	void usePhone();
+	void useLaptop(bool grenade);
+	void enterCamp();
+	void drawCamp();
+	void campAction(byte spot, Verb verb, byte item);
+	void talkToOConnor();
+	void askOConnor(uint topic);
+	void giveCoconut();
+	void enterIroningRoom();
+	void drawIroningRoom();
+	void ironingAction(byte spot, Verb verb, byte item);
+	void lookOutside();
+	void tryWindow(byte item);
+	void finishChapter5();
+	const char *soundBank() const;
+
+	bool loadPlayer(uint group);
 	bool loadGraphic(uint index, bool patch = false);
 	bool loadPlayerFrame(uint facing, uint frame);
 	uint mouthFrame() const;
@@ -147,7 +190,7 @@ private:
 	uint cursorTile(byte spot) const;
 	void updatePointer();
 	void click(bool right);
-	int choose(const Common::Array<Choice> &options);
+	int choose(const Common::Array<Choice> &options, bool npc = false);
 	void drawInventory();
 	void drawSubtitle();
 	void draw();
@@ -156,17 +199,21 @@ private:
 	void playMusicCue(uint sample);
 	void playEffect(uint sample);
 	void updateMusic();
-	void animationSound(uint chunk, uint frame);
+	void updateAmbience();
+	void animationSound(uint chunk, uint frame, bool reverse);
 	uint32 lineId(uint row, uint variant) const;
 	void say(uint row, uint variant, bool npc = false);
 	void speak(uint32 id, bool npc = false);
 
-	void playMovie(const char *file, uint first = 0, uint32 speech = 0);
+	void playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
 	void movieCue(const char *file, uint frame);
 
+	const bool _demo;
+	uint _bank = 0, _spriteBank = 0;
 	Common::RandomSource _random;
 	Runaway2::RunawayAudio _audio;
 	SoundChannel _music, _effect, _footstep, _ambientVoice, _musicCue;
+	SoundChannel _ambience[2];
 	Graphics::ManagedSurface _screen, _background, _actor, _bag, _cursors, _itemCursors;
 	RunawayFont _font;
 	RunawayDialogueChoices _choices;
