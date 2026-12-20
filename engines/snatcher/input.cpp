@@ -345,9 +345,6 @@ template<bool swp> int16 MouseHandler::getStepDistance(int16 x, int16 y, int16 r
 
 	int16 t2 = 0;
 	for (const TraceRegion &r : _traceRegions) {
-		if (r.tracker && r.tracker->tid != r1->tracker->tid)
-			t1 = t1;
-
 		if (r.startPosY == -1 || &r == r1 || (r.tracker && r.tracker->tid != r1->tracker->tid))
 			continue;
 
