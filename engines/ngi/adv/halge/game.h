@@ -109,6 +109,8 @@ struct Globals {
 	bool _inputEnabled = true;
 	/** +4824: the rounds that were won in the games of the stages 48 and 43 */
 	int _rounds = 0;
+	/** +5992: the lever of the stage 49 was pulled right; the stage 47 reads it */
+	bool _leverWon = false;
 	/** +3616: the stage that the scene asks for, 0 for none */
 	int _nextStage = 0;
 };
