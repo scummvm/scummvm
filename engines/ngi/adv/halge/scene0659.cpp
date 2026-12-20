@@ -256,7 +256,8 @@ void handler(Game &game, Message *message) {
 		break;
 
 	case 1001:
-	
+		game._scene->clickHit(g_ngi->_sceneRect.left + message->_x, g_ngi->_sceneRect.top + message->_y);
+
 		if (!taken)
 			dropHeldAfterClick(game);
 		break;
