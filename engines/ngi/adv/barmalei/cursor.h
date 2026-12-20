@@ -67,6 +67,8 @@ public:
 	/** SetCursor */
 	void set(int kind);
 	int current() const { return _current; }
+	/** GetCursor is null: SetCursor (0) was the last call */
+	bool hidden() const { return _imageHidden; }
 
 private:
 	Common::ScopedPtr<Common::WinResources> _resources;
