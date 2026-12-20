@@ -52,6 +52,7 @@ enum {
 };
 
 class Game;
+class HelpManager;
 class StatusBar;
 
 /** stageHandler (4FE5AC): the handler of the messages of a stage; the message stays the caller's */
@@ -78,12 +79,36 @@ struct StageTable {
 
 /** The variables of the scenes that survive from one stage to the next (gameGlobals 502874) */
 struct Globals {
-	/** +3616: the stage that the scene asks for, 0 for none */
-	int _nextStage = 0;
-	/** +60: the stage that follows a cut scene */
-	int _returnStage = 0;
+	enum {
+		kTowers = 7
+	};
+
 	/** +28: the kind of the cut scene of the stage 54 */
 	int _selector = 0;
+	/** +60: the stage that follows a cut scene */
+	int _returnStage = 0;
+	/** +64: the tower that is played, 0 to 6 */
+	int _tower = 0;
+	/** +3436: the tower the owl shows, -1 for none; +3440: 1 the owl waits, 2 a tower, 3 speaks */
+	int _selectedTower = -1;
+	int _owlState = 1;
+	/** +3448: the page of the hint that shows; +3516: the question (3 quit, 4 load a tower) */
+	int _hintPage = 0;
+	int _question = 0;
+	/** +3520: the ticks that the owl speaks; +3560: the tower of the question */
+	int _owlTicks = 0;
+	int _questionTower = 0;
+	/** +3508: the towers that are open (save.dat); +3524: the state of every tower */
+	int _opened = 0;
+	int _towerState[kTowers] = {0, 0, 0, 0, 0, 0, 0};
+	/** +3512: the picture that was held at the last click */
+	int _heldPicture = 0;
+	/** +3556: the line of link.txt */
+	Common::String _link;
+	/** +3568: the scene takes the clicks (the message 2100) */
+	bool _inputEnabled = true;
+	/** +3616: the stage that the scene asks for, 0 for none */
+	int _nextStage = 0;
 };
 
 /** The game of Halge: the application, the stage machinery, the status bar and the inventory */
@@ -142,6 +167,13 @@ public:
 	/** The fps overlay of Game_tick */
 	void drawFps();
 
+	/** save.dat (the towers that are open and their state), link.txt */
+	void readProgress();
+	void writeProgress();
+	void readLink();
+	/** The escape key and the help button of the strip open the page 37 */
+	void openHelp();
+	void openHelpFromBar();
 	/** The message goes to the handler of the stage; the game deletes it when it owns it */
 	void post(Message *message, bool owned = true) override;
 	/** Game_tick (40CDB0) */
@@ -208,9 +240,13 @@ public:
 	int _volumeSaved = 0;
 	/** dword_50B0B8: the volume that the owl sets, 0 is the loudest */
 	int _volumeSetting = 0;
+	/** dword_4FA624: the level of the volume that the owl shows, 0 to 22 */
+	int _volumeLevel = 22;
 	/** dword_4F9DC4: the scenes tick; the help pages stop it */
 	bool _ticksOn = true;
 	/** a0000Inv: the file of the inventory; byte_502518: the project */
+	/** dword_4FA084: the number of towers that are done, the picture of the progress in the strip */
+	int _progress = 0;
 	Common::String _inventoryFile = "0000.inv";
 	Common::String _projectName = "Halge.gam";
 	/** The stage of the switch -sc (default 55, the owl) */
@@ -223,6 +259,8 @@ public:
 	Common::Array<byte> _font;
 	/** statusBar (50257C): the status bar and, in it, the inventory */
 	Common::ScopedPtr<StatusBar> _statusBar;
+	/** dword_501908 */
+	Common::ScopedPtr<HelpManager> _help;
 	/** entryQueue: the queue that the init of a scene made, the unload deletes it */
 	MessageQueue *_entryQueue = nullptr;
 	/** dword_50175C: the second music of a stage */

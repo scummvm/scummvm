@@ -30,6 +30,7 @@
 #include "ngi/adv/barmalei/movie.h"
 #include "ngi/adv/barmalei/scene.h"
 #include "ngi/adv/halge/game.h"
+#include "ngi/adv/halge/help.h"
 #include "ngi/adv/halge/statusbar.h"
 
 namespace NGI {
@@ -106,9 +107,29 @@ private:
 	Game &_game;
 };
 
+// App_WndProc (40D520): the message that the key a, b, c, n or y sends to the stage
+int helpAnswerOf(Common::KeyCode key) {
+	switch (key) {
+	case Common::KEYCODE_a:
+		return 111118;
+
+	case Common::KEYCODE_b:
+		return 111119;
+
+	case Common::KEYCODE_c:
+		return 111120;
+
+	case Common::KEYCODE_n:
+		return 111123;
+
+	default:
+		return 111122;
+	}
 }
 
-Game::Game() {
+}
+
+Game::Game() : _help(new HelpManager(*this)) {
 	for (int i = 0; i < kStages; i++)
 		_stageInits[i] = nullptr;
 
@@ -118,6 +139,8 @@ Game::Game() {
 
 // WM_DESTROY (Stage_unload, Game_shutdown) and App_ExitInstance (40F3C0)
 Game::~Game() {
+	_help.reset();
+
 	// the scene gives back what it took
 	if (_scene) {
 		unloadScene();
@@ -430,7 +453,7 @@ void Game::handleEvent(const Common::Event &event) {
 				break;
 
 			if (_ticksOn)
-				warning("STUB/untested: the help page 37 opens on the escape key (HelpManager_openPage, HelpManager_open)");
+				openHelp();
 			else
 				sendWindowInput(111127, 0, 0);
 
@@ -466,7 +489,7 @@ void Game::handleEvent(const Common::Event &event) {
 		case Common::KEYCODE_c:
 		case Common::KEYCODE_n:
 		case Common::KEYCODE_y:
-			warning("STUB/untested: the key %d answers a help page (HelpManager_closeWithMessage)", event.kbd.keycode);
+			_help->closeWithMessage(helpAnswerOf(event.kbd.keycode));
 			break;
 
 		case Common::KEYCODE_F1:
@@ -608,6 +631,7 @@ void Game::tick() {
 	renderStatusPanel();
 	drawFps();
 	post(new Message(0, 111117, 0, 0, 0, 1, 0, 0, 0));
+	_help->update();
 	flush(*_play);
 
 	if (_scene && !(_frameCount % 2)) {

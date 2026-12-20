@@ -315,6 +315,7 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/upsell.o \
 	adv/fullpipe/mobile/waitscreen.o \
 	adv/halge/game.o \
+	adv/halge/help.o \
 	adv/halge/inventory.o \
 	adv/halge/module.o \
 	adv/halge/scenes.o \

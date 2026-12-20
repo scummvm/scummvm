@@ -26,7 +26,7 @@ namespace NGI {
 namespace Halge {
 
 // StatusBar_ctor (40B8B0)
-StatusBar::StatusBar(Game &game) : Barmalei::StatusBar(game), _inventory(new Inventory()) {
+StatusBar::StatusBar(Game &game) : Barmalei::StatusBar(game), _inventory(new Inventory(game)) {
 }
 
 } // End of namespace Halge
