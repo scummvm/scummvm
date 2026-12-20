@@ -416,7 +416,7 @@ void XMLNode::parseNodeText(const Common::String &nodeText) {
 		while (equalsPos < attr.size() && Common::isSpace(attr[equalsPos]))
 			++equalsPos;
 
-		if (attr[equalsPos] == '\'' && attr[equalsPos] != '"')
+		if (attr[equalsPos] != '\'' && attr[equalsPos] != '"')
 			return;
 
 		// Find the end of the attribute
