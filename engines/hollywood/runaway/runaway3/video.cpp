@@ -30,16 +30,38 @@ namespace Hollywood {
 namespace Runaway3 {
 
 void RunawayEngine::movieCue(const char *file, uint frame) {
-	struct Cue {
-		uint frame, row, variant;
-	};
-	// Chapter 5 movies carry the voices in the Bink soundtrack. The
-	// corresponding text comes from the current room, except for D13.
+	// Movie subtitles use the current room's dialogue bank, except for D13.
 	struct MovieLine {
 		byte movie;
 		uint16 frame;
 		int8 row;
 		byte variant;
+	};
+	static const MovieLine chapter2[] = {
+		{2, 34, 31, 50}, {2, 220, -1, 0},
+		{4, 52, 90, 0}, {4, 100, -1, 0}, {4, 392, 90, 1}, {4, 449, -1, 0}, {4, 524, 90, 2},
+		{4, 640, 90, 3}, {4, 660, -1, 0},
+		{5, 27, 5, 26}, {5, 87, 5, 27}, {5, 110, -1, 0}, {5, 204, 5, 30}, {5, 356, -1, 0},
+		{5, 767, 5, 32}, {5, 882, 5, 31}, {5, 908, -1, 0}, {5, 983, 5, 33}, {5, 1024, -1, 0},
+		{5, 1104, 56, 34}, {5, 1258, 56, 35}, {5, 1342, 56, 36}, {5, 1431, 56, 37}, {5, 1466, -1, 0},
+		{5, 1528, 56, 38}, {5, 1570, 56, 39}, {5, 1644, 56, 40}, {5, 1696, 56, 41}, {5, 1848, -1, 0},
+		{9, 29, 0, 30}, {9, 80, 0, 31}, {9, 159, 0, 32}, {9, 168, -1, 0}, {9, 201, 0, 33},
+		{9, 331, 0, 34}, {9, 384, 0, 35}, {9, 448, 0, 36}, {9, 520, -1, 0}, {9, 536, 0, 37},
+		{9, 635, 0, 38}, {9, 758, 0, 39}, {9, 800, -1, 0},
+		{10, 107, 0, 0}, {10, 155, 0, 1}, {10, 279, -1, 0}, {10, 644, 0, 2}, {10, 800, -1, 0},
+		{12, 2, 0, 3}, {12, 75, 0, 4}, {12, 92, 0, 5}, {12, 104, -1, 0}, {12, 140, 0, 6},
+		{12, 175, -1, 0},
+		{15, 159, 3, 10}, {15, 290, -1, 0},
+		{16, 9, 0, 30}, {16, 86, 0, 31}, {16, 130, 0, 32}, {16, 140, -1, 0}, {16, 334, 0, 40},
+		{19, 60, 10, 2}, {19, 100, -1, 0}, {19, 152, 10, 3}, {19, 180, -1, 0},
+		{28, 574, 0, 6}, {28, 645, -1, 0}, {28, 700, 0, 10}, {28, 728, -1, 0}, {28, 736, 0, 11},
+		{28, 808, 0, 12}, {28, 862, 0, 13}, {28, 900, -1, 0}, {28, 937, 0, 7}, {28, 997, 0, 8},
+		{28, 1107, 0, 9}, {28, 1264, 0, 20}, {28, 1441, 0, 26}, {28, 1537, 0, 21}, {28, 1681, 0, 22},
+		{28, 1771, 0, 23}, {28, 1903, 0, 24}, {28, 2001, 0, 27}, {28, 2130, 0, 25}, {28, 2265, -1, 0},
+		{29, 2, 80, 5}, {29, 70, 80, 6}, {29, 110, 80, 8}, {29, 235, 80, 9}, {29, 340, 80, 10},
+		{31, 38, 0, 50}, {31, 66, 0, 51}, {31, 178, 0, 52}, {31, 299, 0, 53}, {31, 343, 0, 54},
+		{31, 454, 0, 55}, {31, 551, 0, 56}, {31, 686, 0, 59}, {31, 747, 0, 60}, {31, 779, -1, 0},
+		{31, 859, 0, 71}, {31, 907, 0, 72}, {31, 945, -1, 0}
 	};
 	static const MovieLine chapter5[] = {
 		{1, 97, 50, 0}, {1, 198, 50, 1}, {1, 284, 50, 2}, {1, 367, 50, 3}, {1, 462, 50, 4},
@@ -73,55 +95,36 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		{63, 70, 15, 11},
 		{64, 16, 16, 12}, {64, 190, -1, 0}
 	};
-	if (!strncmp(file, "DATAVD", 6)) {
-		const uint movie = (file[6] - '0') * 10 + file[7] - '0';
-		for (const MovieLine &cue : chapter5) {
-			if (cue.movie != movie || cue.frame != frame)
-				continue;
-			_subtitle.clear();
-			if (cue.row >= 0) {
-				const uint32 id = movie == 13 ? 60200000 + cue.variant * 10 : lineId(cue.row, cue.variant);
-				const int index = _audio.findLine(id);
-				if (index >= 0)
-					_audio.readLine(index, _subtitle);
-			}
-			break;
-		}
-		return;
-	}
-
-	static const Cue flower[] = {{52, 90, 0}, {100, 0, 0}, {392, 90, 1}, {449, 0, 0}, {524, 90, 2}, {640, 90, 3}, {660, 0, 0}};
-	static const Cue act[] = {
-		{27, 5, 26}, {87, 5, 27}, {110, 0, 0}, {204, 5, 30}, {356, 0, 0},
-		{767, 5, 32}, {882, 5, 31}, {908, 0, 0}, {983, 5, 33}, {1024, 0, 0},
-		{1104, 56, 34}, {1258, 56, 35}, {1342, 56, 36}, {1431, 56, 37}, {1466, 0, 0},
-		{1528, 56, 38}, {1570, 56, 39}, {1644, 56, 40}, {1696, 56, 41}, {1848, 0, 0}
-	};
-	static const Cue casino[] = {{159, 3, 70}, {290, 0, 0}};
-	const Cue *cues = nullptr;
-	uint count = 0;
 	if (!strcmp(file, "DATAVZ03.000") && frame == 160)
 		_audio.play("RESOURCE.S02", 5, Audio::Mixer::kMusicSoundType, _music, 100);
-	if (!strcmp(file, "DATAVB04.000")) {
-		cues = flower;
-		count = ARRAYSIZE(flower);
-	} else if (!strcmp(file, "DATAVB05.000")) {
-		cues = act;
-		count = ARRAYSIZE(act);
-	} else if (!strcmp(file, "DATAVB15.000")) {
-		cues = casino;
-		count = ARRAYSIZE(casino);
-	}
+	const bool hospital = !strncmp(file, "DATAVB", 6);
+	if (!hospital && strncmp(file, "DATAVD", 6))
+		return;
+
+	const uint movie = (file[6] - '0') * 10 + file[7] - '0';
+	const MovieLine *cues = hospital ? chapter2 : chapter5;
+	const uint count = hospital ? ARRAYSIZE(chapter2) : ARRAYSIZE(chapter5);
 	for (uint i = 0; i < count; ++i) {
-		if (cues[i].frame != frame)
+		const MovieLine &cue = cues[i];
+		if (cue.movie != movie || cue.frame != frame)
 			continue;
 		_subtitle.clear();
-		if (!cues[i].row)
-			break;
-		const int index = _audio.findLine(lineId(cues[i].row, cues[i].variant));
-		if (index >= 0)
-			_audio.readLine(index, _subtitle);
+		if (cue.row >= 0) {
+			uint32 id = lineId(cue.row, cue.variant);
+			if (!hospital && movie == 13)
+				id = 60200000 + cue.variant * 10;
+			else if (hospital && movie == 15 && _demo)
+				id = lineId(3, 70);
+			const int index = _audio.findLine(id);
+			if (index >= 0)
+				_audio.readLine(index, _subtitle);
+		}
+		break;
 	}
+}
+
+void RunawayEngine::playMovieRange(const char *file, uint first, uint last) {
+	playMovie(file, first, 0, 0, last - first);
 }
 
 void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint hold, uint last) {
@@ -136,7 +139,7 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 	for (uint i = 1; i < decoder.getAudioTrackCount(); ++i)
 		decoder.setAudioTrackMute(i, false);
 	if (first && !decoder.seekToFrame(first - 1)) {
-		fail("Cannot seek to a Runaway 3 inventory movie");
+		fail("Cannot seek to a Runaway 3 movie frame");
 		return;
 	}
 	CursorMan.showMouse(false);
@@ -173,7 +176,7 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 			const uint frame = decoder.getCurFrame() + 1;
 			if (image) {
 				_screen.blitFrom(*image);
-				if (!first) {
+				if (!first || !speech) {
 					movieCue(file, frame);
 				} else if (frame == first) {
 					if (voice >= 0)

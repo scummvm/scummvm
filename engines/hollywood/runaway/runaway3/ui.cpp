@@ -144,8 +144,18 @@ uint RunawayEngine::itemFrame(byte item) const {
 	case kFlower: return 0;
 	case kBox: return 6;
 	case kMachete: return 18;
+	case kMints: return _state.flags[kGaveMint] ? 30 : 24;
+	case kBoard: return _state.flags[kBoardState] == 3 ? 42 : _state.flags[kBoardState] == 2 ? 48 : 36;
+	case kMarker: return 54;
 	case kElastics: return _state.flags[kMadeBraces] ? 66 : 60;
-	case kClips: return 72;
+	case kClips: return _state.flags[kMadeBraces] && !_demo ? 78 : 72;
+	case kWeight: return 84;
+	case kPlans: return 90;
+	case kFlashlight: return 96;
+	case kCandles: return 138;
+	case kTube: return 162;
+	case kChips: return 186;
+	case kPill: return 192;
 	case kFunnel: return 204;
 	case kKey: return 210;
 	default: return 0;
@@ -191,7 +201,7 @@ void RunawayEngine::showHelp() {
 	const SceneId scene = _state.room;
 	const Common::Point camera = _camera;
 	int image = -1;
-	const uint32 line = chapter5Hint(image);
+	const uint32 line = _bank == 2 ? chapter2Hint(image) : chapter5Hint(image);
 	const Room help = {kHelpRoom, kWidth, kHeight, 12, "RESOURCE.H01", 0, 0, 0};
 	if (!loadRoom(help)) {
 		fail("Cannot load the Runaway 3 help screen");
@@ -216,7 +226,7 @@ void RunawayEngine::showHelp() {
 	if (image >= 0) {
 		if (!loadBackground(help, 1))
 			fail("Cannot load the Runaway 3 hint display");
-		_animation = 10;
+		_animation = _bank == 2 ? 7 : 10;
 		_frame = image;
 	}
 	speak(line, true);
@@ -248,7 +258,11 @@ Verb RunawayEngine::defaultVerb(byte spot) const {
 			(_state.room == kCorridor && ((spot >= 1 && spot <= 4) || spot >= 14)) ||
 			(_state.room == kPhotos && spot == 15))
 		return kGo;
-	if (_state.room == kCorridor && spot == 5)
+	if (((_state.room == kCasino || _state.room == kTelevision) && spot == 1) ||
+			(_state.room == kRecreation && (spot == 1 || spot == 2 || spot == 31)))
+		return kGo;
+	if ((_state.room == kCorridor && (spot == 5 || spot == 6 || spot == 9)) ||
+			(_state.room == kRecreation && (spot == 3 || spot == 4)))
 		return kTalk;
 	return kLook;
 }
@@ -256,6 +270,10 @@ Verb RunawayEngine::defaultVerb(byte spot) const {
 Verb RunawayEngine::alternateVerb(byte spot) const {
 	if (!_inventory && _state.room == kIroningRoom && spot == 1 && _state.flags[kWindowOpen])
 		return kGo;
+	if (!_inventory && ((_state.room == kCasino && spot == 2) || (_state.room == kRecreation && spot == 10)))
+		return kGo;
+	if (!_inventory && _state.room == kRecreation && (spot == 16 || spot == 17 || spot == 18 || spot == 26))
+		return kTalk;
 	if (!_inventory && _state.room == kLadder && spot == 6)
 		return kGo;
 	if (!_inventory && _state.room == kCamp && spot == 6)
@@ -263,7 +281,7 @@ Verb RunawayEngine::alternateVerb(byte spot) const {
 	if (!_inventory && ((_state.room == kCamp && spot == 2) ||
 			(_state.room == kTent && ((spot >= 2 && spot <= 4) || spot == 6))))
 		return kTalk;
-	if (!_inventory && _state.room == kBedroom && (spot == 1 || spot == 22))
+	if (!_inventory && _state.room == kBedroom && (spot == 1 || spot == 22 || spot == 27))
 		return kTalk;
 	return defaultVerb(spot) == kLook ? kUse : kLook;
 }
@@ -452,12 +470,14 @@ void RunawayEngine::click(bool right) {
 	} else if (_spot == kTurnAround) {
 		if (_state.room == kTent)
 			turnInTent();
+		else if (_state.room == kRecreation)
+			turnInRecreation();
 		else
 			switchView(_mouse + _camera);
 	} else if (_spot) {
 		_held = 0;
 		doAction(_spot, _verb, item);
-	} else if (!item && _state.room != kPhotos) {
+	} else if (!item && _state.room != kPhotos && _state.room != kTelevision) {
 		Common::Point target = _mouse + _camera;
 		const RunawayWalkMap map(_background.w, _mask.size() / _background.w, _mask, _maps, &_routes, 51);
 		if (map.projectToFloor(target) && target.y >= _camera.y && target.y < _camera.y + kHeight)
@@ -517,10 +537,11 @@ void RunawayEngine::drawInventory() {
 }
 
 void RunawayEngine::drawSubtitle() {
-	if (_subtitle.empty() || (!ConfMan.getBool("subtitles") && !ConfMan.getBool("speech_mute")))
+	const Common::U32String &subtitle = _subtitle.empty() ? _quickleText : _subtitle;
+	if (subtitle.empty() || (!ConfMan.getBool("subtitles") && !ConfMan.getBool("speech_mute")))
 		return;
 	Common::Array<Common::U32String> lines;
-	_font.wordWrapText(_subtitle, kWidth - 80, lines);
+	_font.wordWrapText(subtitle, kWidth - 80, lines);
 	int y = kHeight - 12 - (int)lines.size() * 30;
 	_screen.fillRect(Common::Rect(0, MAX(0, y - 4), kWidth, kHeight), 0);
 	for (const Common::U32String &line : lines) {
@@ -545,7 +566,7 @@ void RunawayEngine::draw() {
 	}
 	if (!_choices.empty())
 		_choices.draw(_screen, _font, _mouse);
-	else if (_speaking)
+	else if (_speaking || (!_inventory && _quickleLine >= 0))
 		drawSubtitle();
 	else if (!_busy && _state.room != kEnd) {
 		const Common::U32String text = command();
@@ -573,7 +594,9 @@ uint RunawayEngine::cursorTile(byte spot) const {
 		return 8 + frame % 30;
 	case kUse: {
 		const bool take = _inventory || (_state.room == kBedroom && (spot == 7 || spot == 8 || spot == 11 || spot == 36)) ||
-			(_state.room == kCorridor && spot == 10) || _state.room == kPhotos ||
+			(_state.room == kCorridor && (spot == 7 || spot == 10)) || _state.room == kPhotos ||
+			(_state.room == kCasino && (spot == 5 || spot == 9)) || (_state.room == kTelevision && spot == 2) ||
+			(_state.room == kRecreation && (spot == 5 || spot == 6 || spot == 7 || spot == 22 || spot == 32)) ||
 			(_state.room == kLadder && spot == 3) || (_state.room == kCamp && (spot == 4 || spot == 5)) ||
 			(_state.room == kIroningRoom && ((spot >= 3 && spot <= 7) || spot == 12 || spot == 13));
 		if (take) {
@@ -591,6 +614,9 @@ uint RunawayEngine::cursorTile(byte spot) const {
 		if (spot == kTurnAround) {
 			direction = _state.room == kTent ? (_camera.y ? 6 : 2) : 4;
 			turn = true;
+		} else if (_state.room == kTelevision) {
+			direction = _mouse.x < kWidth / 2 ? 6 : 2;
+			turn = _mouse.x < kWidth / 2;
 		} else if (_state.room == kPhotos) {
 			direction = 1;
 			turn = true;

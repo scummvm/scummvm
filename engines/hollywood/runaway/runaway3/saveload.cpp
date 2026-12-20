@@ -26,9 +26,14 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+static bool isSaveRoom(SceneId id, bool demo) {
+	if (id == kCorridor || id == kBedroom || id == kPhotos)
+		return true;
+	return !demo && (id == kCasino || id == kRecreation || id == kTelevision || (isChapter5(id) && id != kSession));
+}
+
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
-	return !_busy && !_inventory && !_held && !_done && (_state.room == kCorridor ||
-		_state.room == kBedroom || _state.room == kPhotos || (isChapter5(_state.room) && _state.room != kSession));
+	return !_busy && !_inventory && !_held && !_done && isSaveRoom(_state.room, _demo);
 }
 
 bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {
@@ -63,8 +68,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		return Common::kReadingFailed;
 	State state;
 	const Room *room = findRoom(stream->readUint16LE());
-	if (!room || (_demo ? (room->id != kBedroom && room->id != kCorridor && room->id != kPhotos) :
-			(!isChapter5(room->id) || room->id == kSession)))
+	if (!room || !isSaveRoom(room->id, _demo))
 		return Common::kReadingFailed;
 	state.room = room->id;
 	state.position.x = stream->readSint16LE();
@@ -77,24 +81,33 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		byte limit = 1;
 		switch (i) {
 		case kLastHint:
-			limit = 18;
+			limit = 20;
 			break;
+		case kTVChannel:
+			limit = 8;
+			break;
+		case kTVDocumentary:
 		case kHintGreeting:
 			limit = 7;
 			break;
 		case kMissionTopic:
 			limit = 6;
 			break;
+		case kBoardState:
+		case kCasinoHatch:
 		case kCoconutState:
 		case kBrianPortrait:
 		case kTriedPillow:
 		case kAskedHatch:
 			limit = 3;
 			break;
+		case kChuckState:
 		case kExaminedSpray:
 		case kPhoneTopic:
 		case kAskedPresident:
 		case kSeenMarcelo:
+		case kSeenSleepingMarcelo:
+		case kTalkedToSleepingMarcelo:
 		case kSeenPillow:
 		case kAskedDoctors:
 		case kOfferedBox:
@@ -106,7 +119,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			return Common::kReadingFailed;
 	}
 	const uint count = stream->readByte();
-	if (count > (_demo ? 6 : 10))
+	if (count > (_demo ? 6 : isChapter5(state.room) ? 10 : 17))
 		return Common::kReadingFailed;
 	bool seen[kKey + 1] = {};
 	for (uint i = 0; i < count; ++i) {
@@ -115,6 +128,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			return Common::kReadingFailed;
 		if (_demo && item != kFlower && item != kBox && item != kMachete && item != kElastics &&
 				item != kClips && item != kFunnel)
+			return Common::kReadingFailed;
+		if (!isChapter5(state.room) && item > kFlashlight && item != kCandles && item != kTube &&
+				item != kChips && item != kPill && item != kFunnel && item != kKey)
 			return Common::kReadingFailed;
 		if ((state.room == kAlley || state.room == kLadder) && item != kAlleyFunnel && item != kSpray)
 			return Common::kReadingFailed;

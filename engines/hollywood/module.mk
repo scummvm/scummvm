@@ -337,8 +337,14 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/chapter5.o \
 	runaway/runaway3/scenes/scene2020.o \
 	runaway/runaway3/scenes/scene2030.o \
+	runaway/runaway3/scenes/scene2040.o \
+	runaway/runaway3/scenes/scene2050.o \
 	runaway/runaway3/scenes/scene2070.o \
+	runaway/runaway3/scenes/scene2080.o \
 	runaway/runaway3/scenes/scene2100.o \
+	runaway/runaway3/scenes/scene2150.o \
+	runaway/runaway3/scenes/scene2160.o \
+	runaway/runaway3/scenes/scene2190.o \
 	runaway/runaway3/scenes/scene2200.o \
 	runaway/runaway3/scenes/scene2990.o \
 	runaway/runaway3/scenes/scene5010.o \

@@ -38,16 +38,40 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 	}
 	if (!spot || spot > 14)
 		return;
+	if (item == kMarker) {
+		if (spot == 4) {
+			if (_state.flags[kChuckState] == 1) {
+				say(30, 10);
+				markPortrait();
+			} else {
+				say(30, _state.flags[kChuckState] ? 30 : _random.getRandomBit());
+			}
+		} else {
+			static const byte rows[] = {0, 33, 34, 35, 30, 36, 40, 0, 43, 45, 0, 42, 39, 41, 38};
+			if (rows[spot])
+				say(rows[spot], 0);
+			else
+				refuse();
+		}
+		return;
+	}
+	if (item) {
+		refuse();
+		return;
+	}
 	if (verb == kLook) {
 		// The close-ups are stored in board order.
 		static const byte portraits[] = {0, 0, 1, 6, 2, 7, 10, 9, 11, 12, 5, 4, 3, 8, 13};
 		_animation = 5;
 		_frame = portraits[spot];
+		uint row = 2 * spot;
 		uint variant = 0;
 		switch (spot) {
 		case 1:
+			variant = _random.getRandomBit() * (_demo ? 2 : 1);
+			break;
 		case 2:
-			variant = _random.getRandomNumber(1) * 2;
+			variant = _demo ? _random.getRandomBit() * 2 : _random.getRandomNumber(2);
 			break;
 		case 6:
 			if (_state.flags[kBrianPortrait] < 3)
@@ -56,24 +80,32 @@ void RunawayEngine::photoAction(byte spot, Verb verb, byte item) {
 				variant = _random.getRandomNumber(5);
 			break;
 		case 7:
-			variant = _random.getRandomNumber(2);
-			if (variant)
+			variant = _random.getRandomNumber(_demo ? 2 : 3);
+			if (_demo && variant)
 				++variant;
 			break;
 		case 9:
 		case 10:
-			variant = _random.getRandomNumber(1);
+			variant = _random.getRandomBit();
+			if (!_demo && _random.getRandomNumber(99) < 40) {
+				if (spot == 9 ? _state.flags[kGaveMint] : _state.flags[kBoardState] == 3) {
+					row = 18;
+					variant = 3;
+				} else {
+					variant = 2;
+				}
+			}
 			break;
 		case 12:
-			variant = 10 + _random.getRandomNumber(1);
+			variant = (_demo ? 10 : 0) + _random.getRandomBit();
 			break;
 		case 14:
-			variant = _random.getRandomNumber(1) ? 2 : 10;
+			variant = _demo ? (_random.getRandomBit() ? 2 : 10) : _random.getRandomNumber(2);
 			break;
 		default:
 			variant = _random.getRandomNumber(2);
 		}
-		say(2 * spot, variant);
+		say(row, variant);
 		_animation = -1;
 	} else {
 		// The same response can apply to several portraits. Row zero

@@ -31,6 +31,19 @@ namespace Runaway3 {
 uint RunawayEngine::almanacEntries(uint page) const {
 	// Each bit unlocks one of the twelve narrated panels on this page.
 	const byte *flags = _state.flags;
+	if (_bank == 2) {
+		if (page == 0)
+			return 0xf87;
+		if (page < 3)
+			return 0xfff;
+		if (page != 3)
+			return 0;
+		return 1 | (flags[kTriedHatch] << 1) | ((hasItem(kBox) || flags[kCasinoUnlocked]) << 2) |
+			((flags[kBoardState] && (hasItem(kMarker) || flags[kChuckState] == 2)) << 3) |
+			(flags[kGaveMint] << 4) | ((flags[kBoardState] == 3) << 5) | ((flags[kOfferedBraces] != 0) << 6) |
+			(flags[kCasinoUnlocked] << 7) | ((flags[kCasinoHatch] != 0) << 8) | ((flags[kChuckState] != 0) << 9) |
+			((flags[kChuckState] == 2) << 10);
+	}
 	switch (page) {
 	case 0:
 		// The prologue fills in as Brian recovers his memories.
@@ -86,7 +99,7 @@ void RunawayEngine::showAlmanac() {
 	CursorMan.replaceCursor(_cursors.getSubArea(Common::Rect(64, 64)), 32, 32, 0);
 	CursorMan.showMouse(true);
 	Graphics::ManagedSurface background;
-	uint page = _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
+	uint page = _bank == 2 ? 3 : _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
 	uint loaded = ARRAYSIZE(pages);
 	uint panel = 0;
 	int voice = -1;

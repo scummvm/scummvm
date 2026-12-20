@@ -66,8 +66,10 @@ Common::Error RunawayEngine::run() {
 		_busy = true;
 		if (_demo)
 			startDemo();
-		else
+		else if (ConfMan.hasKey("boot_param") && ConfMan.getInt("boot_param") == 5)
 			startChapter5();
+		else
+			startChapter2();
 		_busy = false;
 	}
 	while (running()) {
@@ -185,6 +187,8 @@ void RunawayEngine::tick() {
 	const uint32 now = _system->getMillis();
 	const uint elapsed = MIN<uint32>(now - _time, 100);
 	_time = now;
+	if (_quickleLine >= 0)
+		advanceQuickle(elapsed);
 	if (_walk.active()) {
 		if (_walk.advance(elapsed, _state.position, _state.facing))
 			playFootstep();
@@ -214,8 +218,10 @@ void RunawayEngine::tick() {
 				advanceErnie();
 			else if (_state.room == kBedroom)
 				advanceMarcelo();
-			else if (_state.room == kGabbo && _npcFrame < 33)
-				++_npcFrame;
+			else if (_state.room == kGabbo)
+				advanceGabbo();
+			else if (_state.room == kRecreation)
+				advanceNice();
 		}
 	}
 	updateMusic();

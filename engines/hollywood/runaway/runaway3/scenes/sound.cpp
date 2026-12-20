@@ -47,6 +47,18 @@ void RunawayEngine::playMusicCue(uint sample) {
 }
 
 void RunawayEngine::updateAmbience() {
+	if (!_demo && _state.room == kBedroom) {
+		_audio.play(soundBank(), 1, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
+		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[1], 70, true);
+	} else if (_state.room == kKurgan || _state.room == kIncinerator) {
+		_audio.play(soundBank(), 2, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
+		if (_state.room == kKurgan)
+			_audio.play(soundBank(), 3, Audio::Mixer::kSFXSoundType, _ambience[1], 110, true);
+	} else if (_state.room == kCorridor && _state.flags[kChuckState] == 1) {
+		_audio.play(soundBank(), 49, Audio::Mixer::kSFXSoundType, _ambience[0], 85, true);
+	} else if (_state.room == kRecreation && _state.flags[kGaveMint]) {
+		_audio.play(soundBank(), 129, Audio::Mixer::kSFXSoundType, _ambience[0], 80, true);
+	}
 	// The same two loops continue on either side of the tent entrance.
 	if (_state.room == kCamp || _state.room == kTent) {
 		const byte volume = _state.room == kCamp ? 128 : 89;
@@ -69,9 +81,13 @@ void RunawayEngine::updateMusic() {
 	if (_musicCue.isPlaying() || _music.isPlaying() || (_state.room == kBedroom && _animation == 16))
 		return;
 	uint sample;
-	if (_state.room == kCorridor) {
+	if (_state.room == kCorridor || _state.room == kRecreation || _state.room == kTelevision) {
 		static const byte tracks[] = {5, 6, 19};
 		sample = tracks[_random.getRandomNumber(ARRAYSIZE(tracks) - 1)];
+	} else if (_state.room == kCasino && !_demo) {
+		sample = 11;
+	} else if (_state.room == kPalmer) {
+		sample = 50;
 	} else if (_state.room == kBedroom) {
 		sample = 8 + _random.getRandomNumber(1);
 	} else if (_state.room == kAlley) {
@@ -120,11 +136,29 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kCorridor, 8, 42, 0}, {kCorridor, 8, 47, 0},
 		{kCorridor, 15, 7, 77}, {kCorridor, 15, 13, 0}, {kCorridor, 15, 20, 0},
 		{kCorridor, 15, 25, 0}, {kCorridor, 17, 4, 78}, {kCorridor, 17, 6, 0},
+		{kCorridor, 10, 4, 78}, {kCorridor, 10, 6, 0},
+		{kCorridor, 23, 41, 79}, {kCorridor, 23, 52, 77}, {kCorridor, 41, 8, 89},
+		{kCorridor, 43, 12, 83}, {kCorridor, 43, 23, 80}, {kCorridor, 43, 93, 84},
+		{kCorridor, 43, 101, 81}, {kCorridor, 43, 118, 82},
+		{kCorridor, 46, 7, 87}, {kCorridor, 46, 37, 88},
+		{kCasino, 11, 7, 0}, {kCasino, 11, 9, 79}, {kCasino, 11, 20, 0}, {kCasino, 11, 25, 0}, {kCasino, 11, 30, 0},
 		{kCasino, 12, 6, 78}, {kCasino, 12, 8, 0}, {kCasino, 13, 11, 96},
 		{kCasino, 13, 17, 97}, {kCasino, 13, 22, 96}, {kCasino, 13, 32, 100},
-		{kCasino, 13, 39, 0},
+		{kCasino, 13, 39, 0}, {kCasino, 14, 1, 96}, {kCasino, 14, 4, 101}, {kCasino, 14, 10, 97},
+		{kCasino, 14, 18, 0},
+		{kKurgan, 11, 1, 0}, {kKurgan, 11, 5, 0}, {kKurgan, 11, 8, 0}, {kKurgan, 11, 11, 0},
+		{kIncinerator, 14, 5, 0}, {kIncinerator, 14, 11, 0}, {kIncinerator, 14, 30, 0},
+		{kIncinerator, 14, 41, 0}, {kIncinerator, 14, 100, 0}, {kIncinerator, 14, 107, 0},
+		{kIncinerator, 14, 114, 0}, {kIncinerator, 14, 120, 0}, {kIncinerator, 14, 127, 0},
+		{kIncinerator, 14, 133, 0}, {kIncinerator, 14, 138, 0}, {kIncinerator, 14, 145, 0},
+		{kIncinerator, 14, 151, 0}, {kIncinerator, 15, 1, 0}, {kIncinerator, 15, 5, 0},
+		{kIncinerator, 15, 8, 0}, {kIncinerator, 15, 11, 0}, {kIncinerator, 16, 1, 0}, {kIncinerator, 16, 5, 0},
 		{kGabbo, 3, 97, 0}, {kGabbo, 3, 107, 0}, {kGabbo, 3, 114, 0},
 		{kGabbo, 5, 104, 0}, {kGabbo, 5, 109, 0}, {kGabbo, 5, 115, 0}, {kGabbo, 7, 122, 0},
+		{kRecreation, 11, 44, 125}, {kRecreation, 11, 45, 126}, {kRecreation, 11, 71, 127},
+		{kRecreation, 23, 9, 0}, {kRecreation, 23, 15, 125}, {kRecreation, 23, 23, 0},
+		{kRecreation, 20, 7, 112}, {kRecreation, 20, 17, 113}, {kRecreation, 20, 40, 114},
+		{kTelevision, 5, 4, 38}, {kTelevision, 5, 124, 39},
 		{kBedroom, 7, 7, 77}, {kBedroom, 7, 11, 0}, {kBedroom, 7, 19, 0},
 		{kBedroom, 7, 22, 0}, {kBedroom, 8, 4, 78}, {kBedroom, 8, 5, 0},
 		{kBedroom, 8, 11, 0}, {kBedroom, 8, 15, 0}, {kBedroom, 12, 5, 0},
@@ -150,6 +184,11 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		else
 			playFootstep();
 		return;
+	}
+	if (_state.room == kCorridor && chunk == 22 && (frame == 20 || frame == 29 || frame == 38 || frame == 49)) {
+		playEffect(47 + _random.getRandomBit());
+		if (frame == 49)
+			_audio.play(soundBank(), 49, Audio::Mixer::kSFXSoundType, _ambience[0], 85, true);
 	}
 	if (_state.room == kCorridor && chunk == 45 && (frame == 9 || frame == 14 || frame == 19 || frame == 25))
 		playEffect(70 + _random.getRandomNumber(3));

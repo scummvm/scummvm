@@ -28,7 +28,9 @@ namespace Hollywood {
 namespace Runaway3 {
 
 enum SceneId {
-	kCorridor = 2020, kCasino = 2030, kGabbo = 2070, kBedroom = 2100, kPhotos = 2200, kEnd = 2990,
+	kCorridor = 2020, kCasino = 2030, kKurgan = 2040, kIncinerator = 2050, kGabbo = 2070,
+	kRecreation = 2080, kBedroom = 2100, kPalmer = 2150, kTelevision = 2160,
+	kBlackboard = 2190, kPhotos = 2200, kEnd = 2990,
 	kSession = 5010, kTent = 5030, kCamp = 5040,
 	kAlley = 6020, kLadder = 6030, kIroningRoom = 7010, kHelpRoom = 8010
 };
@@ -51,7 +53,10 @@ inline uint roomNumber(SceneId id) {
 	return id / 10 % 100;
 }
 
-enum Item { kNone, kFlower, kBox, kMachete, kElastics = 7, kClips, kFunnel = 25, kKey };
+enum Item {
+	kNone, kFlower, kBox, kMachete, kMints, kBoard, kMarker, kElastics, kClips,
+	kWeight, kPlans, kFlashlight, kCandles = 16, kTube = 18, kChips = 22, kPill, kFunnel = 25, kKey
+};
 
 // Inventory numbers are local to the currently loaded resource bank.
 enum AlleyItem { kAlleyFunnel = 1, kSpray = 5 };
@@ -66,7 +71,7 @@ enum LaundryItem {
 enum Verb { kLook = 1, kUse, kTalk, kGo };
 
 enum Flag {
-	kEnteredBedroom, kMetGabbo, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
+	kCheckedPillow, kEnteredBedroom, kMetGabbo, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
 	kMetMarcelo, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
 	kAskedGame, kAskedDoctors, kSeenPoster, kSeenWindow,
 	kSeenPhotos, kBrianPortrait, kSeenSuitcase, kSeenHatch, kOpenedWindow, kTriedKeypad,
@@ -74,6 +79,12 @@ enum Flag {
 	kTriedLeftRadiator, kSeenRadiator, kTriedRadiator, kSeenMarcelo, kSeenPillow, kTriedPillow,
 	kTriedTable, kTriedOtherTable, kTriedTableAfterHatch, kTriedOtherTableAfterHatch,
 	kSeenWardrobe, kTriedWardrobe, kTriedOtherWardrobe, kPutDownItem,
+	kSeenSleepingMarcelo, kTalkedToSleepingMarcelo,
+	kSeenRecreation, kSeenHollister, kTalkedToHollister, kTalkedToDriver, kGaveMint,
+	kBoardState, kTalkedToNice, kSeenNiceBoard,
+	kSeenMarker, kSeenBoards, kTriedSuitcase, kSeenTV, kTVChannel, kTVDocumentary, kTVFilm, kMetPalmer,
+	kCasinoUnlocked, kCasinoHatch, kSeenScales,
+	kMetQuickle, kTriedWeight, kTriedUnmaskedHit, kChuckState, kTalkedToChuck, kSeenTools,
 	kTriedDoors, kSeenDoors, kSewer, kDumpster, kPosters, kAlleyWindow, kTriedAlleyWindow, kTriedAvenue,
 	kSeenTentExit, kSeenGina, kTalkGina, kSeenTarantula, kTalkTarantula, kTalkBrian, kOpenedCapsule,
 	kGrenadeUSB, kEvidence, kUsedLaptop, kUsedPhone, kAskedPresident, kAskedChapman, kPhoneTopic,
@@ -93,7 +104,8 @@ struct Room {
 	uint backgroundChunk, maskChunk, routeChunk;
 };
 
-extern const Room kScene2020, kScene2030, kScene2070, kScene2100, kScene2200, kScene2990;
+extern const Room kScene2020, kScene2030, kScene2040, kScene2050, kScene2070, kScene2080;
+extern const Room kScene2100, kDemoBedroom, kScene2150, kScene2160, kScene2190, kScene2200, kScene2990;
 
 extern const Room kScene5010, kScene5030, kScene5040, kScene6020, kScene6030, kScene7010;
 

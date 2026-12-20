@@ -26,9 +26,23 @@ namespace Hollywood {
 namespace Runaway3 {
 
 // The demo loads B90 for Marcelo's room, but its captions and dialogue still use room 10.
-const Room kScene2100 = {kBedroom, 1280, 1440, 20, "RESOURCE.B90", 0, 1, 3};
+const Room kScene2100 = {kBedroom, 1280, 1440, 31, "RESOURCE.B10", 0, 1, 3};
+const Room kDemoBedroom = {kBedroom, 1280, 1440, 20, "RESOURCE.B90", 0, 1, 3};
 
 void RunawayEngine::advanceMarcelo() {
+	if (!_demo && _state.flags[kCasinoUnlocked]) {
+		if (_npcFrame == 0 && _random.getRandomNumber(24))
+			return;
+		if (_npcFrame == 20 && _ambientVoice.isPlaying())
+			return;
+		if (_npcFrame == 12)
+			_audio.play(soundBank(), 190 + _random.getRandomNumber(4), Audio::Mixer::kSFXSoundType, _ambientVoice, _camera.y ? 80 : 160);
+		if (_npcFrame == 21)
+			playEffect(195 + _random.getRandomNumber(3));
+		_npcFrame = (_npcFrame + 1) % 35;
+		return;
+	}
+
 	// Both views use the same timeline. End each gesture at a pose from
 	// which Marcelo can start another gesture or return to the poster.
 	switch (_npcFrame) {
@@ -157,12 +171,20 @@ void RunawayEngine::drawBedroom() {
 		const uint mouth = mouthFrame();
 		frame = mouth == 0 ? 0 : mouth == 1 ? 286 : 136 + mouth;
 	}
-	drawAnimation(_camera.y ? 10 : 9, frame);
-	if (!_camera.y && hasItem(kClips))
+	const bool asleep = !_demo && _state.flags[kCasinoUnlocked];
+	if (asleep) {
+		if (!_camera.y)
+			drawAnimation(29, frame);
+	} else {
+		drawAnimation(_camera.y ? 10 : 9, frame);
+	}
+	if (_demo && !_camera.y && hasItem(kClips))
 		drawAnimation(17, 0);
 	drawActor();
 	drawAnimation(_camera.y ? 4 : 5, 0, true);
-	if (!_camera.y)
+	if (asleep && _camera.y)
+		drawAnimation(30, 0);
+	if (_demo && !_camera.y)
 		drawAnimation(18, _companion == 18 ? _frame : _state.flags[kCutElastics] ? 45 : 0);
 }
 
@@ -241,6 +263,12 @@ void RunawayEngine::useInBedroom(byte spot, byte item) {
 		else
 			speak(277040);
 		break;
+	case 27:
+		if (item == kMachete)
+			speak(274000);
+		else
+			refuse();
+		break;
 	case 36:
 		if (item != kMachete) {
 			refuse();
@@ -268,6 +296,13 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
 	const uint roll = _random.getRandomNumber(99);
 	switch (spot) {
+	case 27: {
+		byte &count = flags[look ? kSeenSleepingMarcelo : kTalkedToSleepingMarcelo];
+		say(look ? 58 : 59, count < 2 ? count : _random.getRandomBit());
+		if (count < 2)
+			++count;
+		break;
+	}
 	case 1:
 	case 22:
 		if (look) {
@@ -284,15 +319,30 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 		break;
 	case 2:
 		if (look) {
-			say(13, hasItem(kMachete) ? 11 : 10);
+			if (_demo)
+				say(13, hasItem(kMachete) ? 11 : 10);
+			else
+				say(13, (hasItem(kMachete) ? 1 : 0) + (flags[kSeenRecreation] ? 2 : 0));
+			flags[kCheckedPillow] = 1;
 		} else if (!hasItem(kMachete)) {
+			if (!_demo) {
+				if (!flags[kCheckedPillow])
+					say(13, flags[kSeenRecreation] ? 2 : 0);
+				say(14, flags[kCheckedPillow] ? 1 : flags[kSeenRecreation] ? 5 : 0);
+			}
 			walkTo(963, 410, 1);
 			_music.pause(true);
 			playMusicCue(12);
 			animate(13, 0, 30);
-			take(kMachete, lineId(13, 11));
+			if (!_demo) {
+				say(14, 2);
+				animate(13, 31);
+			}
+			take(kMachete, _demo ? lineId(13, 11) : lineId(14, flags[kSeenRecreation] ? 6 : 3));
 			_musicCue.stop();
 			_music.pause(false);
+			if (!_demo)
+				take(kMints, lineId(14, flags[kSeenRecreation] ? 7 : 4));
 		} else {
 			say(14, 11 + _random.getRandomNumber(1));
 		}
@@ -340,12 +390,14 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 	case 7:
 		if (look) {
 			say(21, 1 + _random.getRandomNumber(1));
+		} else if (!_demo) {
+			say(22, _random.getRandomNumber(3));
 		} else if (!hasItem(kClips)) {
 			say(22, 20);
 			walkTo(963, 410, 1);
-			reachForClips(false);
+			reachForItem(false);
 			take(kClips, lineId(22, 21));
-			reachForClips(true);
+			reachForItem(true);
 		} else {
 			say(22, 3);
 		}
@@ -453,7 +505,7 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 	}
 }
 
-void RunawayEngine::reachForClips(bool returning) {
+void RunawayEngine::reachForItem(bool returning) {
 	// This pickup uses the first three cels of the regular reach action.
 	const uint32 start = _system->getMillis();
 	while (running()) {
@@ -546,7 +598,7 @@ void RunawayEngine::askAboutAct() {
 		Common::Array<Choice> options;
 		if (explain)
 			options.push_back({94, 0});
-		if (_state.flags[kTriedHatch] && !hasItem(kBox))
+		if (_state.flags[kTriedHatch] && !hasItem(kBox) && !_state.flags[kCasinoUnlocked])
 			options.push_back({94, 2});
 		if (!next && retirement)
 			options.push_back({94, _state.flags[kAskedRetirement] ? 11u : 10u});
@@ -611,7 +663,7 @@ void RunawayEngine::useOnMarcelo(byte item) {
 		const bool box = item == kBox;
 		const Flag offered = box ? kOfferedBox : kOfferedBraces;
 		if (flags[box ? kOfferedBraces : kOfferedBox]) {
-			finishDemo(box ? 5 : 6);
+			openCasino(box ? 5 : 6);
 		} else if (flags[offered]) {
 			say(box ? 5 : 6, flags[offered] == 1 || !_random.getRandomNumber(3) ? 10 : 11);
 			flags[offered] = 2;

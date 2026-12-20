@@ -71,15 +71,19 @@ private:
 	void tick();
 
 	void startDemo();
-	void finishDemo(uint row);
+	void startChapter2();
+	uint32 chapter2Hint(int &image);
+	void openCasino(uint row);
+	void finishChapter2();
 
 	bool loadRoom(const Room &room);
+	bool loadWalkMap(const Room &room);
 	bool loadBackground(const Room &room, uint chunk);
 	void enter(SceneId id, Common::Point position, byte facing);
 	void updateCamera();
 	float playerScale(Common::Point position) const;
 	void walkTo(int x, int y, byte facing = 0xff);
-	void walkInView(Common::Point target, byte facing);
+	void walkInView(Common::Point target, byte facing, uint32 speech = 0);
 	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1, uint32 speech = 0);
 	void drawRoom();
 	void drawActor();
@@ -106,17 +110,46 @@ private:
 	void talkToErnie();
 	void askAboutPatients();
 
+	void talkToQuickle();
+	void advanceQuickle(uint elapsed);
+	void watchRepairs();
+	void talkToChuck();
+	void damageRadiator();
+	void markPortrait();
+	void takeTools();
 	void drawCasino();
+	void casinoAction(byte spot, Verb verb, byte item);
+	void tryCasinoHatch();
+	void drawKurgan();
+	void drawIncinerator();
+	void findKurgan();
 	void playCasinoSequence();
+	void advanceGabbo();
 	void drawGabbo();
 	void talkToGabbo();
+
+	void gabboIntroduction();
+	void gabboDialogue();
+	void enterRecreation(bool left);
+	void drawRecreation();
+	void advanceNice();
+	void guardSuitcase(bool machete);
+	void turnInRecreation();
+	void recreationAction(byte spot, Verb verb, byte item);
+	void moveNice();
+	void talkToPalmer();
+	void drawPalmer();
+	void drawTelevision();
+	void televisionAction(byte spot, Verb verb, byte item);
+	void changeChannels();
+	void writeBoard();
 
 	void advanceMarcelo();
 	void drawBedroom();
 	void switchView(Common::Point target = Common::Point());
 	void bedroomAction(byte spot, Verb verb, byte item);
 	void useInBedroom(byte spot, byte item);
-	void reachForClips(bool returning);
+	void reachForItem(bool returning);
 	void tryHatch();
 	void talkToMarcelo();
 	void askAboutAct();
@@ -206,6 +239,7 @@ private:
 	void speak(uint32 id, bool npc = false);
 
 	void playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
+	void playMovieRange(const char *file, uint first, uint last);
 	void movieCue(const char *file, uint frame);
 
 	const bool _demo;
@@ -233,7 +267,11 @@ private:
 	Verb _verb = kLook;
 	int _cursor = -1, _animation = -1, _companion = -1;
 	uint _frame = 0, _toolbarTime = 0;
+	int _quickleLine = -1;
+	uint32 _quickleTime = 0;
+	Common::U32String _quickleText;
 	uint _npcFrame = 0, _actorTime = 0, _ernieDelay = 0;
+	byte _gabboView = 2, _gabboDelay = 0;
 	byte _idleFrame = 0, _idleWait = 0;
 	bool _npcReverse = false, _idleReverse = false;
 	uint32 _time = 0, _speechStart = 0, _cursorStart = 0;
