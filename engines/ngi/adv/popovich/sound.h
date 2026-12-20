@@ -39,6 +39,8 @@ enum {
 	kSlotCountMax = 30,
 	kSlotCount = 7,
 	kPlayLooping = 1,
+	// the flags of IDirectSoundBuffer::Play that exist; any other bit fails the call
+	kPlayKnownFlags = 0xEF,
 	// Sound +212 dwFlags: the sound is positional by the ani that plays it
 	kFlagByAni = 1
 };

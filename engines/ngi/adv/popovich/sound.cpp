@@ -256,6 +256,10 @@ void PSound::startSlot(SoundSlot &slot, int flags) {
 	slot._playFlags = flags;
 	slot._startTime = soundNow();
 
+	// Play fails with DSERR_INVALIDPARAM for a flag it does not know: the sound stays silent
+	if (flags & ~kPlayKnownFlags)
+		return;
+
 	// a silent buffer starts without a channel
 	if (cullsSilent() && slot._volume <= -10000) {
 		slot._culled = true;
