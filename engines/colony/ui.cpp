@@ -1268,7 +1268,7 @@ void ColonyEngine::drawAutomap() {
 	const int forkR = scaleR(isMac ? 6 : 4, 3);
 	const int queenR = scaleR(isMac ? 5 : 3, 2);
 	const int snoopR = scaleR(isMac ? 4 : 3, 2);
-	const int objR = scaleR(isMac ? 2 : 2, 1);
+	const int objR = scaleR(/*isMac ? 2 :*/ 2, 1);
 
 	for (int dy = -radius; dy <= radius; dy++) {
 		for (int dx = -radius; dx <= radius; dx++) {
