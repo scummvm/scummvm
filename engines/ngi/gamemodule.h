@@ -155,6 +155,8 @@ public:
 	virtual Common::String soundDirName(int sceneId);
 	/** The sounds with the volume at the minimum hold no mixer channel (the mixer has 32 of them) */
 	virtual bool cullsSilentSounds() { return false; }
+	/** The most sounds that play at once, a start above it is dropped (32 mixer channels); 0 = none */
+	virtual int maxSoundVoices() { return 0; }
 	/** The file name on the host of a loose wave (the path is in the encoding of the game) */
 	virtual Common::String waveFileName(const Common::String &path) { return path; }
 	/** The waves of a scene are in its .nls library (useSoundLibs 47FFF8), not loose files */

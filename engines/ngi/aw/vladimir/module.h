@@ -34,6 +34,8 @@ public:
 	explicit Module(NGIEngine *vm) : Lostpilots::Module(vm) {}
 
 	bool loadGameData(int scene) override;
+	// Sound_play (41EF30) has no limit, this is a host mixer limit (32 channels)
+	int maxSoundVoices() override { return 26; }
 };
 
 GameModule *createModule(NGIEngine *vm);

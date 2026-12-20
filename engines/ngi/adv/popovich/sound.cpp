@@ -329,8 +329,43 @@ void PSound::playSlot(SoundSlot &slot, int flags, int aniId, int aniCopyId, int 
 	setPanAndVolumeByStaticAni(slot);
 }
 
+// the buffers that hold a mixer channel now
+static int activeVoices() {
+	int count = 0;
+
+	if (!g_soundLists)
+		return 0;
+
+	for (uint i = 0; i < g_soundLists->size(); i++) {
+		const Common::Array<PSound *> &sounds = (*g_soundLists)[i]->_sounds;
+
+		for (uint j = 0; j < sounds.size(); j++) {
+			PSound *sound = sounds[j];
+
+			if (!sound)
+				continue;
+
+			if (PSound::isPlaying(sound->_main) && !sound->_main._culled)
+				count++;
+
+			for (int k = 0; k < kSlotCountMax; k++) {
+				if (PSound::isPlaying(sound->_dups[k]) && !sound->_dups[k]._culled)
+					count++;
+			}
+		}
+	}
+
+	return count;
+}
+
 // Sound_play (4289C0), 41EE20: the buffer that plays (null on the first play in 4289C0)
 SoundSlot *PSound::play(int flags, int aniId, int aniCopyId, int volume, int pan) {
+	// Sound_play (41EF30) has no limit, a start above the host mixer limit is dropped
+	const int voices = g_ngi->_game->maxSoundVoices();
+
+	if (voices && !(flags & kPlayLooping) && activeVoices() >= voices)
+		return nullptr;
+
 	if (!_main._buffer) {
 		updateVolume();
 
