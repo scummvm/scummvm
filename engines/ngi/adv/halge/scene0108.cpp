@@ -408,7 +408,7 @@ void init(Game &game) {
 	inventory->resetPage();
 	inventory->setCarryFlag(false);
 	inventory->setScrollFlag(false);
-	g_ngi->_scrollSpeed = 6;
+	game._scrollStep = 6;
 	game._frame->init(true);
 	game._frame->setMargins(200, 200, 300, 300);
 	game._frame->setLocked(false);

@@ -473,7 +473,7 @@ void init(Game &game) {
 	inventory->resetPage();
 	s_state._walkEnabled = 1;
 	s_state._section = 0;
-	g_ngi->_scrollSpeed = 6;
+	game._scrollStep = 6;
 	s_state._phase = -1;
 	s_state._figure = 0;
 	s_state._picked = 0;
