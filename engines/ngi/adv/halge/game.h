@@ -107,6 +107,8 @@ struct Globals {
 	Common::String _link;
 	/** +3568: the scene takes the clicks (the message 2100) */
 	bool _inputEnabled = true;
+	/** +4824: the rounds that were won in the games of the stages 48 and 43 */
+	int _rounds = 0;
 	/** +3616: the stage that the scene asks for, 0 for none */
 	int _nextStage = 0;
 };
