@@ -190,6 +190,7 @@ byte RunawayEngine::inventoryAt(Common::Point pos) const {
 }
 
 void RunawayEngine::toggleMenuInventory() {
+	stopFightDialogue();
 	if (_demo && _state.room != kBedroom && _state.room != kCorridor)
 		return;
 	_inventory = !_inventory;
@@ -418,6 +419,8 @@ Common::U32String RunawayEngine::command() const {
 
 void RunawayEngine::click(bool right) {
 	updatePointer();
+	if (!right && _spot)
+		stopFightDialogue();
 	if (right && _held) {
 		_held = 0;
 		return;
@@ -478,10 +481,7 @@ void RunawayEngine::click(bool right) {
 		_held = 0;
 		doAction(_spot, _verb, item);
 	} else if (!item && _state.room != kPhotos && _state.room != kTelevision) {
-		Common::Point target = _mouse + _camera;
-		const RunawayWalkMap map(_background.w, _mask.size() / _background.w, _mask, _maps, &_routes, 51);
-		if (map.projectToFloor(target) && target.y >= _camera.y && target.y < _camera.y + kHeight)
-			walkInView(target, 0xff);
+		walkInView(_mouse + _camera, 0xff, 0, true);
 	}
 	_busy = false;
 	_spot = 0;

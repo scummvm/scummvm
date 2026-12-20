@@ -27,7 +27,7 @@ namespace Runaway3 {
 const Room kScene2040 = {kKurgan, 1280, 960, 15, "RESOURCE.B04", 0, 0, 0};
 
 void RunawayEngine::drawKurgan() {
-	drawAnimation(4, (_time / kFrameTime) % 94);
+	drawAnimation(4, (_time / kChapter2FrameTime) % 94);
 	drawAnimation(7, 0);
 	if (_animation >= 0)
 		drawAnimation(_animation, _frame + (_speaking && _frame == 23 ? mouthFrame() : 0));

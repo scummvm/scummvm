@@ -93,6 +93,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kMissionTopic:
 			limit = 6;
 			break;
+		case kTriedSuitcase:
+			limit = 5;
+			break;
+		case kTalkedToNice:
+		case kSeenSecurityDoor:
+			limit = 4;
+			break;
+		case kToolboxState:
 		case kBoardState:
 		case kCasinoHatch:
 		case kCoconutState:
@@ -101,6 +109,12 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kAskedHatch:
 			limit = 3;
 			break;
+		case kNiceApproaches:
+		case kSeenCasino:
+		case kErnieState:
+		case kUsedPhotoBoard:
+		case kQuickleState:
+		case kTalkedToChuck:
 		case kChuckState:
 		case kExaminedSpray:
 		case kPhoneTopic:

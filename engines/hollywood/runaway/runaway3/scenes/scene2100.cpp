@@ -332,11 +332,13 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 			}
 			walkTo(963, 410, 1);
 			_music.pause(true);
-			playMusicCue(12);
-			animate(13, 0, 30);
-			if (!_demo) {
-				say(14, 2);
-				animate(13, 31);
+			if (_demo) {
+				playMusicCue(12);
+				animate(13, 0, 30);
+			} else {
+				animate(13, 0, 40);
+				playMusicCue(12);
+				animate(13, 41, -1, -1, lineId(14, 2));
 			}
 			take(kMachete, _demo ? lineId(13, 11) : lineId(14, flags[kSeenRecreation] ? 6 : 3));
 			_musicCue.stop();
@@ -509,7 +511,7 @@ void RunawayEngine::reachForItem(bool returning) {
 	// This pickup uses the first three cels of the regular reach action.
 	const uint32 start = _system->getMillis();
 	while (running()) {
-		const uint frame = (_system->getMillis() - start) / kFrameTime;
+		const uint frame = (_system->getMillis() - start) / kChapter2FrameTime;
 		if (frame >= 3 || poll(false))
 			break;
 		_playerFrame = returning ? 96 - frame : 94 + frame;

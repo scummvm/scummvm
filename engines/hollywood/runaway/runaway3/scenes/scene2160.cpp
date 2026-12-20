@@ -34,7 +34,7 @@ void RunawayEngine::drawTelevision() {
 	} else if (_speaking) {
 		frame += mouthFrame();
 	} else if (!_busy) {
-		const uint idle = (_time / kFrameTime) % 310;
+		const uint idle = (_time / kChapter2FrameTime) % 310;
 		if (idle < 20)
 			frame = 30 + idle;
 		else if (idle >= 155 && idle < 174)

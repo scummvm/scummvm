@@ -210,18 +210,24 @@ void RunawayEngine::tick() {
 			_idleReverse = false;
 		}
 		_actorTime += elapsed;
-		while (_actorTime >= kFrameTime) {
-			_actorTime -= kFrameTime;
+		const uint frameTime = animationFrameTime();
+		while (_actorTime >= frameTime) {
+			_actorTime -= frameTime;
 			if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
 			if (_state.room == kCorridor)
-				advanceErnie();
+				advanceCorridor();
+			else if (_state.room == kCasino && _animation == 15 && _speaking && _npc && !_blackout)
+				advanceRepairs();
 			else if (_state.room == kBedroom)
 				advanceMarcelo();
 			else if (_state.room == kGabbo)
 				advanceGabbo();
-			else if (_state.room == kRecreation)
+			else if (_state.room == kRecreation) {
+				advancePalmer();
 				advanceNice();
+				advanceHollister();
+			}
 		}
 	}
 	updateMusic();

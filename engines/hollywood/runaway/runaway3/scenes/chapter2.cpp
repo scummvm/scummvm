@@ -179,7 +179,7 @@ void RunawayEngine::openCasino(uint row) {
 	removeItem(kElastics);
 	enter(kCorridor, Common::Point(798, 496), 5);
 	take(kKey, lineId(0, _demo ? 90 : 99));
-	animate(8, 0, 47, 9);
+	animate(8);
 	playCasinoSequence();
 	if (_demo) {
 		playMovie("DATAVZ04.000");

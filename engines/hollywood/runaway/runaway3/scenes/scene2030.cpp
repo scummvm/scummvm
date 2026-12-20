@@ -31,14 +31,24 @@ void RunawayEngine::drawCasino() {
 		drawAnimation(6, 0);
 	if (hasItem(kWeight))
 		drawAnimation(7, 0);
-	drawAnimation(8, _animation == 12 ? (_frame + 34) % 47 : _animation == 11 ? _frame : 0);
-	uint hatch = _state.flags[kCasinoHatch] ? 10 : 0;
+	uint door = 0;
+	if (_animation == 11)
+		door = _frame;
+	else if (_animation == 12)
+		door = _frame + 34;
+	else if (_animation == 15 && _frame < 10)
+		door = 47 + CLIP<int>((int)_frame - 4, 0, 4);
+	drawAnimation(8, door);
+	uint hatch = 0;
 	if (_animation == 13)
 		hatch = _frame > 29 ? MIN<uint>(10, _frame - 29) : 0;
-	else if (_animation == 14)
-		hatch = 10;
+	else if (_animation == 14 && _frame < 5)
+		hatch = 5 - _frame;
 	drawAnimation(9, hatch);
-	drawActor();
+	if (_animation == 15 && _frame == 42 && _speaking && !_npc)
+		drawAnimation(15, 42 + mouthFrame());
+	else
+		drawActor();
 	drawAnimation(5, 0, true);
 }
 
@@ -58,22 +68,46 @@ void RunawayEngine::playCasinoSequence() {
 	_blackout = false;
 }
 
+void RunawayEngine::advanceRepairs() {
+	// Brian closes the door and then listens to the voices in the corridor.
+	if (_frame < 42) {
+		++_frame;
+		animationSound(15, _frame, false);
+	} else if (_frame >= 71) {
+		_frame = _frame == 101 ? 77 : _frame + 1;
+	}
+}
+
 void RunawayEngine::watchRepairs() {
 	enter(kCasino, Common::Point(199, 581), 3);
+	_animation = 15;
+	_frame = 0;
 	_blackout = true;
 	say(22, 50, true);
-	say(22, 51);
 	_blackout = false;
-	animate(15, 0, 42);
+	say(22, 51);
+	say(22, 52, true);
+	if (_frame < 42)
+		animate(15, _frame + 1, 42);
 	_animation = 15;
 	_frame = 42;
-	say(22, 52, true);
 	say(22, 53);
 	say(22, 54, true);
-	for (uint i = 60; i <= 66; ++i)
+	for (uint i = 60; i <= 66; ++i) {
+		if (i == 63)
+			_frame = 71;
 		say(22, i, true);
+	}
+	if (_frame > 75) {
+		animate(15, _frame, 101);
+		_frame = 75;
+	}
+	animate(15, _frame, 71);
+	_animation = 15;
+	_frame = 42;
 	say(22, 67);
-	animate(15, 42, 6);
+	animate(15, 42, 16);
+	animate(15, 61, 70);
 }
 
 void RunawayEngine::tryCasinoHatch() {
@@ -114,7 +148,7 @@ void RunawayEngine::casinoAction(byte spot, Verb verb, byte item) {
 			walkTo(199, 581, 7);
 			animate(11);
 			enter(kCorridor, Common::Point(798, 496), 5);
-			animate(10, 0, 14, 11);
+			animate(10, 0, 13, 11);
 		}
 		break;
 	case 2:

@@ -94,6 +94,8 @@ void RunawayEngine::talkToPalmer() {
 			break;
 	}
 	enter(kRecreation, Common::Point(922, 505), 1);
+	_palmerWindow = 48;
+	_palmerFrame = 45;
 }
 
 } // End of namespace Runaway3

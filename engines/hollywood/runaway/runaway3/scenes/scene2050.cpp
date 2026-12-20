@@ -29,8 +29,8 @@ namespace Runaway3 {
 const Room kScene2050 = {kIncinerator, 1280, 720, 20, "RESOURCE.B05", 0, 1, 3};
 
 void RunawayEngine::drawIncinerator() {
-	drawAnimation(8, (_time / kFrameTime) % 94);
-	drawAnimation(9, (_time / kFrameTime) % 94);
+	drawAnimation(8, (_time / kChapter2FrameTime) % 94);
+	drawAnimation(9, (_time / kChapter2FrameTime) % 94);
 	if (_animation == 14)
 		drawAnimation(14, _frame + (_speaking && _frame == 67 ? mouthFrame() : 0));
 	else if (_animation >= 0 || _state.position.y)

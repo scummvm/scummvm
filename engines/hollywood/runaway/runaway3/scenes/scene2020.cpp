@@ -26,20 +26,29 @@ namespace Runaway3 {
 
 const Room kScene2020 = {kCorridor, 2048, 720, 50, "RESOURCE.B02", 0, 1, 3};
 
-void RunawayEngine::advanceErnie() {
-	if (_state.flags[kChuckState] == 2)
-		return;
+void RunawayEngine::advanceCorridor() {
+	if (_steamFrame && ++_steamFrame > 48)
+		_steamFrame = 25;
+	if (_state.flags[kChuckState] == 2) {
+		advanceFight();
+	} else {
+		advanceErnie();
+		if (_state.flags[kChuckState] == 1)
+			advanceChuck();
+	}
+}
 
+void RunawayEngine::advanceErnie() {
 	// Ernie alternates between playing Elvis Braining and looking up at Brian.
-	if (!_busy && _ernieDelay)
-		--_ernieDelay;
+	if (!_busy && _corridorDelay)
+		--_corridorDelay;
 	switch (_npcFrame) {
 	case 0:
 		if (_busy)
 			return;
-		if (!_ernieDelay) {
+		if (!_corridorDelay) {
 			_npcFrame = 63;
-			_ernieDelay = _random.getRandomNumberRng(36, 74) * 3;
+			_corridorDelay = _random.getRandomNumberRng(36, 74) * 3;
 			break;
 		}
 		if (_random.getRandomNumber(9))
@@ -125,42 +134,157 @@ void RunawayEngine::turnErnie(bool facingBrian) {
 	_npcReverse = false;
 }
 
-void RunawayEngine::drawCorridor() {
-	if (_companion != 5 && _companion != 7)
-		drawAnimation(5, 0);
-	if (_companion != 9)
-		drawAnimation(9, 0);
-	drawAnimation(19, 0);
-	drawAnimation(48, _quickleLine >= 0 ? 1 : 0);
-	const byte chuck = _state.flags[kChuckState];
-	if (chuck) {
-		if (_companion != 47)
-			drawAnimation(47, 37);
-		if (chuck == 1)
-			drawAnimation(38, (_time / kFrameTime) % 26);
-		else {
-			drawAnimation(25, 1);
-			drawAnimation(42, 0);
+void RunawayEngine::advanceChuck() {
+	// Two short hammering loops and a longer gesture with two resting poses.
+	switch (_chuckFrame) {
+	case 0:
+		if (!_random.getRandomNumber(14)) {
+			_chuckFrame = 1 + 8 * _random.getRandomNumber(2);
+			_gestureRepeats = _random.getRandomNumber(4);
+		}
+		break;
+	case 8:
+	case 16:
+		if (_gestureRepeats) {
+			--_gestureRepeats;
+			_chuckFrame -= 7;
+		} else {
+			_chuckFrame = 0;
+		}
+		break;
+	case 21:
+	case 25:
+		if (!_chuckReverse) {
+			if (_random.getRandomNumber(14))
+				return;
+			_chuckReverse = _chuckFrame == 25 || _random.getRandomBit();
+		}
+		_chuckFrame += _chuckReverse ? -1 : 1;
+		break;
+	default:
+		if (_chuckReverse && _chuckFrame == 17) {
+			_chuckFrame = 0;
+			_chuckReverse = false;
+		} else {
+			_chuckFrame += _chuckReverse ? -1 : 1;
 		}
 	}
-	uint frame = _npcFrame;
-	if (_speaking && _npc && _state.position.x > 1300 && frame < 189)
-		frame = (frame == 170 ? 170 : 145) + mouthFrame();
-	if (chuck != 2)
+	if (_chuckFrame == 2 || _chuckFrame == 10)
+		playEffect(85 + _random.getRandomBit());
+}
+
+void RunawayEngine::stopFightDialogue() {
+	if (!_fightLine)
+		return;
+	_audio.stopSpeech();
+	_subtitle.clear();
+	_speaking = false;
+	_fightLine = 0;
+	_corridorDelay = _random.getRandomNumberRng(40, 59) * 1000 / kChapter2FrameTime;
+}
+
+void RunawayEngine::advanceFight() {
+	// The argument continues in the background while Brian is free to move.
+	if (_corridorDelay)
+		--_corridorDelay;
+	if (_fightLine && _time - _speechStart < _audio.lineDuration())
+		return;
+	if (_fightLine == 3) {
+		stopFightDialogue();
+		return;
+	}
+	if (!_corridorDelay && !_npcFrame && (!_busy || _fightLine) && _quickleLine < 0) {
+		const int index = _audio.findLine(lineId(56, _fightLine * 10 + _random.getRandomNumber(3)));
+		++_fightLine;
+		if (index < 0 || !_audio.playLine(index, _subtitle)) {
+			stopFightDialogue();
+			return;
+		}
+		_speaking = _npc = true;
+		_speechStart = _time;
+		return;
+	}
+	switch (_npcFrame) {
+	case 0:
+		if (!_random.getRandomNumber(14)) {
+			static const byte gestures[] = {1, 48, 15, 0};
+			_npcFrame = gestures[_random.getRandomNumber(3)];
+			_gestureRepeats = _random.getRandomNumber(4);
+		}
+		break;
+	case 14:
+	case 47:
+	case 52:
+		_npcFrame = 0;
+		break;
+	case 39:
+		if (_gestureRepeats && _corridorDelay) {
+			--_gestureRepeats;
+			_npcFrame = 20;
+		} else {
+			_npcFrame = 40;
+		}
+		break;
+	default:
+		++_npcFrame;
+	}
+}
+
+void RunawayEngine::drawCorridor() {
+	// The background has open doorways. Each entrance has its own door track.
+	if (_companion != 16 && _companion != 18)
+		drawAnimation(16, 0);
+	if (_companion != 5 && _companion != 7)
+		drawAnimation(5, 0);
+	if (_animation == 8)
+		drawAnimation(9, _frame == 16 ? 17 : MAX<uint>(14, _frame));
+	else if (_companion != 11 && _companion != 24)
+		drawAnimation(11, 14);
+	drawAnimation(19, 0);
+	static const byte shaking[] = {0, 1, 1, 0, 1, 0, 1, 0};
+	drawAnimation(48, _quickleLine >= 0 ? shaking[(_time / kChapter2FrameTime) % ARRAYSIZE(shaking)] : 0);
+	const uint blink = (_time % 3000) / kChapter2FrameTime;
+	drawAnimation(13, blink < 3 ? blink : 0);
+	drawAnimation(14, blink < 3 ? blink : 0);
+
+	if (_steamFrame)
+		drawAnimation(27, _steamFrame);
+	const byte chuck = _state.flags[kChuckState];
+	drawAnimation(25, chuck && !hasItem(kMarker) ? 1 : 0);
+	if (chuck == 2) {
+		drawAnimation(42, 0);
+	} else {
+		uint frame = _npcFrame;
+		if (_speaking && _npc && (_state.position.x > 1300 || _animation == 23 || frame == 170) && frame < 189)
+			frame = (frame == 170 ? 170 : 145) + mouthFrame();
 		drawAnimation(12, frame);
-	drawActor();
+	}
+
+	const bool inFront = _state.position.y >= (chuck == 2 ? 562 : 534);
+	if (!inFront)
+		drawActor();
+	if (chuck) {
+		if (chuck == 1)
+			drawAnimation(38, _chuckFrame);
+		else
+			drawAnimation(39, _fightLine ? (_fightLine == 2 ? 71 : 53) + mouthFrame() : _npcFrame);
+		const uint toolbox = _animation == 46 && _frame >= 9 && _frame <= 37 ? _frame : 36;
+		drawAnimation(47, toolbox);
+	}
+	if (inFront)
+		drawActor();
 }
 
 void RunawayEngine::faceCorridorSpot(byte spot) {
 	// Brian must approach the middle of the hall to see objects at the
 	// far end. Otherwise he just turns to look at the selected object.
-	const bool left = spot == 3 || spot == 16 || spot == 10;
+	const bool left = spot == 3 || spot == 16 || spot == 4 || spot == 10;
 	const Common::Point pos = _state.position;
 	if (left && pos.x >= 1335) {
 		walkTo(1280, 612, 7);
 		return;
 	}
-	if (!left && _maps[_mask[pos.y * _background.w + pos.x]] == 1) {
+	if (!left && spot != 7 && _maps[_mask[pos.y * _background.w + pos.x]] == 1) {
 		walkTo(1280, 592, 1);
 		return;
 	}
@@ -168,7 +292,9 @@ void RunawayEngine::faceCorridorSpot(byte spot) {
 	switch (spot) {
 	case 3:
 	case 16: target = Common::Point(590, 475); break;
+	case 4: target = Common::Point(800, 300); break;
 	case 5: target = Common::Point(1485, 500); break;
+	case 7: target = Common::Point(445, 365); break;
 	case 10: target = Common::Point(1120, 520); break;
 	case 11: target = Common::Point(1365, 520); break;
 	case 12: target = Common::Point(1648, 470); break;
@@ -183,6 +309,9 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 	if (item) {
 		if (item == kWeight && spot == 8) {
 			damageRadiator();
+		} else if (item == kWeight && spot == 11) {
+			faceCorridorSpot(spot);
+			speak(flags[kChuckState] ? 272010 : 272000);
 		} else if (item == kMarker && spot == 10) {
 			if (flags[kChuckState] == 1) {
 				walkTo(1081, 546, 1);
@@ -220,7 +349,12 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		break;
 	case 2:
 		if (look) {
-			say(4, _random.getRandomNumber(1));
+			if (flags[kCasinoUnlocked]) {
+				const uint roll = _random.getRandomNumber(9);
+				say(4, roll < 4 ? roll / 2 : roll < 7 ? 2 : 3);
+			} else {
+				say(4, _random.getRandomBit());
+			}
 			break;
 		}
 		walkTo(324, 520, 7);
@@ -253,10 +387,9 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 4: {
-		if (!look)
-			walkTo(798, 496, 1);
 		if (!look && flags[kCasinoUnlocked]) {
-			animate(8, 0, 47, 9);
+			walkTo(798, 496, 1);
+			animate(8);
 			enter(kCasino, Common::Point(199, 581), 3);
 			animate(12);
 			break;
@@ -267,10 +400,15 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		} else if (look) {
 			walkTo(798, 496, 1);
 			animate(40);
-			playMovie("DATAVB13.000");
-			say(8, flags[flag] ? 1 + _random.getRandomNumber(2) : 0);
+			const uint variant = flags[flag] < 2 ? flags[flag] : _random.getRandomNumber(3);
+			if (flags[flag] < 2)
+				++flags[flag];
+			playMovie("DATAVB13.000", 0, lineId(8, variant));
+			animate(40, 7, 0);
+			break;
 		} else {
-			say(7, flags[flag] ? 1 + _random.getRandomBit() : 0);
+			faceCorridorSpot(spot);
+			say(7, flags[flag] ? _random.getRandomNumber(2) : 0);
 		}
 		flags[flag] = 1;
 		break;
@@ -278,7 +416,7 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 	case 5:
 		if (look) {
 			faceCorridorSpot(spot);
-			say(9, 1 + _random.getRandomNumber(2));
+			say(9, _random.getRandomNumber(3));
 		} else {
 			talkToErnie();
 		}
@@ -291,8 +429,9 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		break;
 	case 7:
 		if (look) {
-			say(26, flags[kSeenTools]);
-			flags[kSeenTools] = 1;
+			say(26, flags[kToolboxState] ? _random.getRandomBit() : 0);
+			if (!flags[kToolboxState])
+				flags[kToolboxState] = 1;
 		} else {
 			takeTools();
 		}
@@ -305,12 +444,15 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		break;
 	case 8:
 		if (look) {
-			speak(270000);
+			speak(flags[kChuckState] ? 270010 : 270000);
+		} else if (flags[kChuckState]) {
+			say(21, 2);
+		} else if (flags[kTriedRadiator]) {
+			radiatorAction(false);
 		} else {
-			if (flags[kTriedLeftRadiator])
+			if (_quickleLine >= 0)
 				say(21, 1);
 			say(21, 0);
-			flags[kTriedLeftRadiator] = 1;
 		}
 		break;
 	case 11:
@@ -327,12 +469,30 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 			}
 		} else {
 			faceCorridorSpot(spot);
-			say(24, 2 + _random.getRandomNumber(1));
+			if (_demo) {
+				say(24, 2 + _random.getRandomBit());
+			} else if (!flags[kCasinoUnlocked] && flags[kUsedPhotoBoard] < 2) {
+				say(24, flags[kUsedPhotoBoard]);
+				++flags[kUsedPhotoBoard];
+			} else if (_random.getRandomBit()) {
+				say(24, flags[kCasinoUnlocked] ? 3 : 0);
+			} else {
+				say(24, _random.getRandomNumber(3) ? 2 : 1);
+			}
 		}
 		break;
 	case 12:
 		faceCorridorSpot(spot);
-		say(look ? 28 : 29, look ? 2 + _random.getRandomNumber(1) : _random.getRandomNumber(2));
+		if (!look) {
+			say(29, _random.getRandomNumber(2));
+		} else if (_demo) {
+			say(28, 2 + _random.getRandomBit());
+		} else if (flags[kSeenSecurityDoor] < 4) {
+			say(28, flags[kSeenSecurityDoor]);
+			++flags[kSeenSecurityDoor];
+		} else {
+			say(28, MIN<uint>(3, _random.getRandomNumber(4)));
+		}
 		break;
 	case 13:
 		if (look) {
@@ -379,7 +539,14 @@ void RunawayEngine::corridorAction(byte spot, Verb verb, byte item) {
 		}
 		break;
 	case 17:
-		say(look ? 17 : 18, look ? 10 + _random.getRandomNumber(1) : 10);
+		if (_demo) {
+			say(look ? 17 : 18, look ? 10 + _random.getRandomBit() : 10);
+		} else if (look) {
+			say(17, _random.getRandomNumber(2));
+		} else {
+			say(18, 0);
+			flags[kQuickleState] = 1;
+		}
 		break;
 	default:
 		refuse();
@@ -392,11 +559,11 @@ void RunawayEngine::talkToQuickle() {
 		return;
 	}
 	walkTo(459, 488, 7);
-	const bool first = !_state.flags[kMetQuickle];
+	const bool first = _state.flags[kQuickleState] == 1;
 	if (first) {
 		say(90, 0);
 		say(91, 0, true);
-		_state.flags[kMetQuickle] = 1;
+		_state.flags[kQuickleState] = 2;
 		const int choice = choose({{90, 1}, {92, 0}, {92, 1}});
 		if (choice < 0)
 			return;
@@ -456,8 +623,11 @@ void RunawayEngine::damageRadiator() {
 	const bool shouting = _quickleLine >= 0;
 	walkTo(248, 543, 7);
 	if (!flags[kCasinoHatch]) {
-		say(22, flags[kTriedWeight]);
-		flags[kTriedWeight] = 1;
+		// The original shares this counter with examining Chuck's toolbox.
+		byte &tools = flags[kToolboxState];
+		say(22, tools < 2 ? tools : _random.getRandomNumber(3) != 0);
+		if (tools < 2)
+			++tools;
 		return;
 	}
 	if (_quickleLine < 0) {
@@ -465,10 +635,14 @@ void RunawayEngine::damageRadiator() {
 			say(22, 10 + _random.getRandomBit());
 		} else if (!flags[kTriedUnmaskedHit]) {
 			say(22, 2);
-			animate(22, 65, 43);
-			playEffect(47 + _random.getRandomBit());
-			animate(22, 43, 65, -1, lineId(22, 3));
+			animate(22, 65, 46);
+			animate(22, 47, 53);
+			_animation = 22;
+			_frame = 53;
+			say(22, 3, true);
+			animate(22, 54, 65);
 			say(22, 4, true);
+			walkInView(_state.position, 4);
 			say(22, 5);
 			flags[kTriedUnmaskedHit] = 1;
 		} else {
@@ -477,36 +651,50 @@ void RunawayEngine::damageRadiator() {
 		return;
 	}
 
-	animate(22);
+	animate(22, 0, 48);
+	_steamFrame = 1;
+	animate(22, 49);
 	_ambientVoice.stop();
 	_quickleLine = -1;
 	_quickleText.clear();
 	say(22, 30);
-	say(22, 31);
-	say(22, 32, true);
 	walkTo(798, 496, 1);
-	animate(23, 0, 69, 24);
+	animate(23, 0, 13, 24);
+	_animation = 23;
+	_companion = 24;
+	_frame = 13;
+	say(22, 31);
+	turnErnie(true);
+	say(22, 32, true);
+	animate(23, 14, 69, 24);
 	flags[kChuckState] = 1;
 	watchRepairs();
 }
 
 void RunawayEngine::talkToChuck() {
+	byte &talked = _state.flags[kTalkedToChuck];
+	const uint variant = 2 * (talked < 2 ? talked : MIN<uint>(2, _random.getRandomNumber(4)));
+	if (talked < 2)
+		++talked;
+	if (variant == 4) {
+		walkInView(_state.position, 4);
+		say(14, 4);
+		return;
+	}
 	walkTo(353, 527, 5);
-	const uint variant = _state.flags[kTalkedToChuck] ? 2 : 0;
 	say(14, variant);
 	say(14, variant + 1, true);
-	_state.flags[kTalkedToChuck] = 1;
 }
 
 void RunawayEngine::markPortrait() {
 	enter(kCorridor, Common::Point(1081, 547), 1);
-	removeItem(kMarker);
-	animate(43, 0, 45);
+	animate(43, 0, 48);
 	_animation = 43;
-	_frame = 45;
+	_frame = 48;
 	say(30, 20);
 	say(30, 21);
-	animate(43, 46);
+	removeItem(kMarker);
+	animate(43, 52);
 	playMovie("DATAVB08.000");
 	walkTo(1581, 522, 7);
 	say(0, 20);
@@ -515,6 +703,8 @@ void RunawayEngine::markPortrait() {
 	say(0, 24);
 	playMovie("DATAVB09.000");
 	_state.flags[kChuckState] = 2;
+	_npcFrame = _gestureRepeats = 0;
+	_corridorDelay = _random.getRandomNumberRng(1, 30) * 1000 / kChapter2FrameTime;
 	if (!loadWalkMap(kScene2020))
 		fail("Cannot load the corridor map after the fight");
 	_state.position = Common::Point(1493, 496);
@@ -525,30 +715,49 @@ void RunawayEngine::markPortrait() {
 }
 
 void RunawayEngine::takeTools() {
-	walkTo(288, 588, 7);
-	if (!_state.flags[kSeenTools]) {
-		say(26, 0);
-		_state.flags[kSeenTools] = 1;
-	}
+	byte &tools = _state.flags[kToolboxState];
 	if (_state.flags[kChuckState] != 2) {
-		say(27, 0);
+		faceCorridorSpot(7);
+		if (!tools)
+			say(26, 0);
+		if (tools < 3)
+			walkInView(_state.position, 4);
+		say(27, tools < 3 ? 0 : 10);
+		tools = 3;
 		return;
 	}
-	animate(46, 0, 32, 47);
+	walkTo(288, 588, 7);
+	if (!tools)
+		say(26, 0);
+	animate(46, 0, 30);
 	take(kPlans, lineId(27, 20));
 	take(kFlashlight, lineId(27, 21));
-	animate(46, 33);
+	animate(46, 33, 64);
 	finishChapter2();
 }
 
 void RunawayEngine::talkToErnie() {
 	walkTo(1581, 522, 7);
 	_ambientVoice.stop();
+	byte &ernie = _state.flags[kErnieState];
+	_npcFrame = 0;
+	_npcReverse = false;
 	say(80, 0);
-	turnErnie(true);
-	say(81, _random.getRandomBit() ? 5 : 3, true);
+	if (!_demo && !ernie) {
+		say(81, 0, true);
+		turnErnie(true);
+		say(81, 1, true);
+		say(80, 2);
+		turnErnie(false);
+		say(81, 2, true);
+		say(81, 3, true);
+	} else {
+		say(81, _random.getRandomBit() ? 5 : 3, true);
+	}
+	if (!ernie)
+		ernie = 1;
 	Common::Array<Choice> options = {
-		{82, 0}, {82, _state.flags[kAskedGame] ? 12u : 10u},
+		{82, 0}, {82, ernie == 2 ? 12u : 10u},
 		{82, _random.getRandomBit() ? 32u : 30u}, {82, 40 + _random.getRandomBit()}
 	};
 	while (running()) {
@@ -571,7 +780,7 @@ void RunawayEngine::talkToErnie() {
 		case 10:
 			turnErnie(false);
 			say(83, 11, true);
-			_state.flags[kAskedGame] = 1;
+			ernie = 2;
 			break;
 		case 12: {
 			const uint roll = _random.getRandomNumber(6);

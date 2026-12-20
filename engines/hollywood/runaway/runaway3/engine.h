@@ -51,7 +51,7 @@ public:
 	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
 
 private:
-	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kSaveVersion = 1 };
+	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 1 };
 	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton };
 
 	struct State {
@@ -68,6 +68,8 @@ private:
 	bool running() const;
 	void fail(const char *message);
 	bool poll(bool interactive);
+	// Chapter 2 advances the scene animations every eight 10 ms timer ticks.
+	uint animationFrameTime() const { return _state.room / 1000 == 2 ? kChapter2FrameTime : kFrameTime; }
 	void tick();
 
 	void startDemo();
@@ -83,7 +85,7 @@ private:
 	void updateCamera();
 	float playerScale(Common::Point position) const;
 	void walkTo(int x, int y, byte facing = 0xff);
-	void walkInView(Common::Point target, byte facing, uint32 speech = 0);
+	void walkInView(Common::Point target, byte facing, uint32 speech = 0, bool projectToFloor = false);
 	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1, uint32 speech = 0);
 	void drawRoom();
 	void drawActor();
@@ -103,7 +105,11 @@ private:
 	void examine(byte item);
 
 	void faceCorridorSpot(byte spot);
+	void advanceCorridor();
 	void advanceErnie();
+	void advanceChuck();
+	void advanceFight();
+	void stopFightDialogue();
 	void turnErnie(bool facingBrian);
 	void drawCorridor();
 	void corridorAction(byte spot, Verb verb, byte item);
@@ -113,6 +119,7 @@ private:
 	void talkToQuickle();
 	void advanceQuickle(uint elapsed);
 	void watchRepairs();
+	void advanceRepairs();
 	void talkToChuck();
 	void damageRadiator();
 	void markPortrait();
@@ -132,7 +139,13 @@ private:
 	void gabboDialogue();
 	void enterRecreation(bool left);
 	void drawRecreation();
+	void initRecreation();
+	byte suitcaseSpot(byte spot) const;
 	void advanceNice();
+	void advanceHollister();
+	void advancePalmer();
+	void waitForPalmer();
+	void approachNice();
 	void guardSuitcase(bool machete);
 	void turnInRecreation();
 	void recreationAction(byte spot, Verb verb, byte item);
@@ -270,7 +283,15 @@ private:
 	int _quickleLine = -1;
 	uint32 _quickleTime = 0;
 	Common::U32String _quickleText;
-	uint _npcFrame = 0, _actorTime = 0, _ernieDelay = 0;
+	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
+	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
+	bool _chuckReverse = false;
+	uint _niceDelay = 0, _hollisterFrame = 0, _hollisterDelay = 0;
+	byte _hollisterWait = 0, _steeringStep = 0;
+	bool _hollisterReverse = false, _hollisterGesture = false;
+	uint _palmerDelay = 0, _palmerLookDelay = 0;
+	byte _palmerFrame = 0, _palmerWindow = 7, _palmerWait = 0;
+	bool _palmerTalking = false, _palmerReverse = false;
 	byte _gabboView = 2, _gabboDelay = 0;
 	byte _idleFrame = 0, _idleWait = 0;
 	bool _npcReverse = false, _idleReverse = false;

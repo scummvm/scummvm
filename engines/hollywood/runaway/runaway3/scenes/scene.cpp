@@ -86,6 +86,7 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	if (id == kBedroom || _state.room == kBedroom || id == kCasino || _state.room == kCasino ||
 			id == kPalmer || _state.room == kPalmer || id == kSession || id == kAlley || id == kLadder)
 		_music.stop();
+	stopFightDialogue();
 	_ambientVoice.stop();
 	_quickleLine = -1;
 	_quickleText.clear();
@@ -105,8 +106,14 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		_camera.x = CLIP<int>(position.x - kWidth / 2, 0, _background.w - kWidth);
 	_idleFrame = _idleWait = 0;
 	_npcFrame = _actorTime = 0;
-	if (id == kCorridor)
-		_ernieDelay = _random.getRandomNumberRng(36, 74) * 3;
+	if (id == kCorridor) {
+		_steamFrame = _chuckFrame = _gestureRepeats = 0;
+		_chuckReverse = false;
+		_corridorDelay = _state.flags[kChuckState] == 2 ? _random.getRandomNumberRng(1, 30) * 1000 / kChapter2FrameTime :
+			_random.getRandomNumberRng(36, 74) * 3;
+	}
+	if (id == kRecreation)
+		initRecreation();
 	_npcReverse = _idleReverse = false;
 	_inventory = false;
 	_toolbarTime = 0;
@@ -189,10 +196,21 @@ float RunawayEngine::playerScale(Common::Point pos) const {
 	return CLIP(scale, 280.0f, 1100.0f) / 1000;
 }
 
-void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech) {
+void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech, bool projectToFloor) {
 	if (!running())
 		return;
-	const RunawayWalkMap map(_background.w, _mask.size() / _background.w, _mask, _maps, &_routes, 51);
+	Common::Array<byte> floor;
+	if (projectToFloor && _state.room == kCorridor) {
+		// Only scripted walks may enter the recess leading to the recreation room.
+		floor = _maps;
+		for (uint i = 0; i < 256; ++i) {
+			if (floor[i] >= 4 && floor[i] <= 6)
+				floor[i] = 0;
+		}
+	}
+	const RunawayWalkMap map(_background.w, _mask.size() / _background.w, _mask, floor.empty() ? _maps : floor, &_routes, 51);
+	if (projectToFloor && (!map.projectToFloor(target) || target.y < _camera.y || target.y >= _camera.y + kHeight))
+		return;
 	_walk.reset(_state.position);
 	_walk.findPath(map, target);
 	for (RunawayWalkWaypoint &waypoint : _walk.waypoints())
@@ -239,7 +257,9 @@ byte RunawayEngine::hotspotAt(Common::Point pos) const {
 		case 7:
 		case 22: return hasItem(kClips) ? 0 : spot;
 		case 34: return 17;
-		case 35: return 19;
+		case 19:
+		case 21:
+		case 35: return suitcaseSpot(spot);
 		case 36: return 18;
 		case 37: return 0;
 		default: return spot;
@@ -315,7 +335,7 @@ byte RunawayEngine::hotspotAt(Common::Point pos) const {
 		default: break;
 		}
 	}
-	if (_demo && _state.room == kCorridor && spot == 9)
+	if (_state.room == kCorridor && spot == 9 && !_state.flags[kQuickleState])
 		return 17;
 	return spot;
 }
@@ -361,9 +381,11 @@ void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uin
 	uint nextCue = 0;
 	const uint32 start = _system->getMillis();
 	while (running()) {
-		const uint elapsed = (_system->getMillis() - start) / kFrameTime;
-		if (elapsed > length || poll(false))
+		uint elapsed = (_system->getMillis() - start) / animationFrameTime();
+		if (poll(false) || (elapsed > length && !(speech && _speaking)))
 			break;
+		// Hold the last pose if the accompanying line outlasts the action.
+		elapsed = MIN(elapsed, length);
 		_frame = reverse ? first - elapsed : first + elapsed;
 		if (speech && _speaking && _system->getMillis() - _speechStart >= _audio.lineDuration()) {
 			_speaking = false;
