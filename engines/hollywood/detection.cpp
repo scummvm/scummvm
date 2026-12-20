@@ -67,8 +67,22 @@ public:
 		_directoryGlobs = directoryGlobs;
 	}
 
+#ifdef USE_TRANSLATION
+	ADDetectedGames detectGame(const Common::FSNode &parent, const FileMap &allFiles, Common::Language language,
+			Common::Platform platform, const Common::String &extra, uint32 skipADFlags, bool skipIncomplete) override {
+		// The German catalog uses the Spanish game files and speech.
+		if (language == Common::DE_DEU && allFiles.contains("MONSTERS.EXE")) {
+			language = Common::ES_ESP;
+			skipADFlags |= ADGF_DEMO;
+		}
+		return AdvancedMetaEngineDetection::detectGame(parent, allFiles, language, platform, extra, skipADFlags, skipIncomplete);
+	}
+#endif
+
 	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override {
 		DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);
+		if (game.gameId == "hollywood" && (adGame.desc->flags & kMonstersTranslationFlags))
+			game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(Common::DE_DEU));
 		if (game.gameId == "runaway" && !(adGame.desc->flags & ADGF_DEMO))
 			game.appendGUIOptions(Common::getGameGUIOptionsDescription(GAMEOPTION_ACHIEVEMENT_NOTIFICATIONS));
 		if (adGame.desc->platform == Common::kPlatformIOS) {

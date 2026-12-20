@@ -19,7 +19,6 @@
  *
  */
 
-#include "common/file.h"
 #include "common/md5.h"
 #include "common/memstream.h"
 #include "common/textconsole.h"
@@ -33,20 +32,20 @@ namespace Hollywood {
 ImageTranslationArchive::ImageTranslationArchive(Common::Archive *archive) : _archive(archive) {
 }
 
-bool ImageTranslationArchive::load(const Common::Path &originalTextArchive) {
+bool ImageTranslationArchive::load(const Common::String &language, const Common::String &textMD5) {
 	_sources.clear();
 	_overlays.clear();
-	Common::ScopedPtr<Common::SeekableReadStream> file(_archive->createReadStreamForMember("monsters.en.idx"));
+	const Common::Path index("monsters." + language + ".idx");
+	Common::ScopedPtr<Common::SeekableReadStream> file(_archive->createReadStreamForMember(index));
 	if (!file || file->readUint32BE() != MKTAG('H', 'M', 'T', 'I') || file->readUint16LE() != 1)
 		return false;
 	const uint sourceCount = file->readUint16LE();
-	const Common::String sourceMD5 = file->readString(0, 32);
-	Common::File original;
-	if (!original.open(originalTextArchive) || Common::computeStreamMD5AsString(original) != sourceMD5) {
-		warning("Text translation does not match %s", originalTextArchive.toString().c_str());
+	if (file->readString(0, 32) != textMD5) {
+		warning("Text translation does not match %s", index.toString().c_str());
 		return false;
 	}
 
+	const Common::String directory = language == "en" ? "images/" : "images/" + language + "/";
 	for (uint i = 0; i < sourceCount; ++i) {
 		const Common::String extension = file->readString(0, 3);
 		const Common::String md5 = file->readString(0, 32);
@@ -68,7 +67,7 @@ bool ImageTranslationArchive::load(const Common::Path &originalTextArchive) {
 					layout > kPalette || (overlay.paletteChunk != 255 && overlay.paletteChunk >= kResourceChunkCount))
 				return false;
 			overlay.layout = (Layout)layout;
-			overlay.baseName = Common::String::format("images/%s-%u", extension.c_str(), bitmapChunk);
+			overlay.baseName = directory + Common::String::format("%s-%u", extension.c_str(), bitmapChunk);
 			overlay.baseName.toLowercase();
 			if (!_archive->hasFile(Common::Path(overlay.baseName + ".bmp")) ||
 					(overlay.layout != kPalette && !_archive->hasFile(Common::Path(overlay.baseName + ".mask"))))

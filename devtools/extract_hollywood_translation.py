@@ -40,6 +40,9 @@ STAGE_CUE_SIZE = 100000
 STATIC_CUE_SIZE = 20000
 SCENE_WIDTH = 1024
 SCENE_HEIGHT = 480
+IMAGE_HEADER = struct.Struct("<4sHH32s")
+IMAGE_SOURCE = struct.Struct("<3s32sB")
+IMAGE_OVERLAY = struct.Struct("<BBBBHH")
 
 # Archive fingerprints and image chunks: (layout, width, height, palette chunk).
 # Block-list dimensions and placement are read from the image itself.
@@ -271,8 +274,7 @@ def encode_bitmap(pixels, width, height, palette):
 
 
 def extract_images(patch_directory, original_directory):
-    image_index = bytearray(struct.pack("<4sHH", b"HMTI", 1, len(GRAPHICS)))
-    image_index += SOURCE_MD5.encode("ascii")
+    image_index = bytearray(IMAGE_HEADER.pack(b"HMTI", 1, len(GRAPHICS), SOURCE_MD5.encode("ascii")))
     files = {}
     for extension, (source_md5, patch_md5, images) in GRAPHICS.items():
         name = f"RESOURCE.{extension}"
@@ -310,7 +312,7 @@ def extract_images(patch_directory, original_directory):
                     raise ValueError("Palette remapping is only supported for full pixel images")
                 before = remap_palette(before, original[palette], translated[palette])
                 palette_chunk = palette
-                entries.append(struct.pack("<BBBBHH", palette, index, 2, 255, 0, 0))
+                entries.append(IMAGE_OVERLAY.pack(palette, index, 2, 255, 0, 0))
 
             # Keep unchanged pixels in the original game, including palette-only remaps.
             mask = bytes(old != new for old, new in zip(before, after))
@@ -320,10 +322,10 @@ def extract_images(patch_directory, original_directory):
             files[file_name] = encode_bitmap(pixels, width, height, translated[palette])
             files[mask_name] = mask
             # Target chunk, bitmap chunk, layout, palette chunk, x, y.
-            entries.append(struct.pack("<BBBBHH", index, index, 0 if layout == "blocks" else 1,
-                                       palette_chunk, x, y))
-        image_index += extension.encode("ascii") + source_md5.encode("ascii")
-        image_index += struct.pack("<B", len(entries)) + b"".join(entries)
+            entries.append(IMAGE_OVERLAY.pack(index, index, 0 if layout == "blocks" else 1,
+                                              palette_chunk, x, y))
+        image_index += IMAGE_SOURCE.pack(extension.encode("ascii"), source_md5.encode("ascii"), len(entries))
+        image_index += b"".join(entries)
     return bytes(image_index), files
 
 
@@ -368,17 +370,39 @@ def extract_translation(patch_directory, original_text_archive, output):
     print(f"Extracted {len(image_files) // 2} image overlays, including the diary palette")
 
 
+def pack_images(source, language):
+    path = source / f"monsters.{language}.idx"
+    directory = "images" if language == "en" else f"images/{language}"
+    if not path.exists() and not (source / directory).exists():
+        # Text-only translations still need the Spanish RESOURCE.003 fingerprint.
+        return {path.name: IMAGE_HEADER.pack(b"HMTI", 1, 0, SOURCE_MD5.encode("ascii"))}
+
+    index = path.read_bytes()
+    magic, version, sources, _ = IMAGE_HEADER.unpack_from(index)
+    if magic != b"HMTI" or version != 1:
+        raise ValueError(f"Unsupported image index: {path}")
+    files = {path.name: index}
+    position = IMAGE_HEADER.size
+    for _ in range(sources):
+        extension, _, count = IMAGE_SOURCE.unpack_from(index, position)
+        position += IMAGE_SOURCE.size
+        for _ in range(count):
+            _, bitmap, layout, _, _, _ = IMAGE_OVERLAY.unpack_from(index, position)
+            position += IMAGE_OVERLAY.size
+            if layout == 2:  # The palette is part of the corresponding bitmap.
+                continue
+            for suffix in ("bmp", "mask"):
+                name = f"{directory}/{extension.decode('ascii').lower()}-{bitmap}.{suffix}"
+                files[name] = (source / name).read_bytes()
+    if position != len(index):
+        raise ValueError(f"Unexpected data in image index: {path}")
+    return files
+
+
 def pack_translation(source, output, compiler, po=None, runaway_po=None, runaway_compiler=None, runaway2_po=None):
     if not runaway_po or not any(path.stem == "en" for path in runaway_po):
         raise ValueError("Runaway's English fallback catalog is required")
-    files = {name: (source / name).read_bytes() for name in ("monsters.en.idx", "credits.txt")}
-    if files["monsters.en.idx"][:6] != b"HMTI\x01\x00":
-        raise ValueError("Unsupported image index")
-    for extension, (_, _, images) in GRAPHICS.items():
-        for index in images:
-            for suffix in ("bmp", "mask"):
-                name = f"images/{extension.lower()}-{index}.{suffix}"
-                files[name] = (source / name).read_bytes()
+    files = {"credits.txt": (source / "credits.txt").read_bytes()}
 
     name = "runaway/f24-can.patch"
     files[name] = (source / name).read_bytes()
@@ -388,6 +412,7 @@ def pack_translation(source, output, compiler, po=None, runaway_po=None, runaway
         catalogs = []
         # Avoid TranslationManager's development override from ScummVM's GUI po/ directory.
         for path in sorted(po or source.glob("*.po")):
+            files.update(pack_images(source, path.stem))
             catalog_source = directory / f"monsters-{path.stem}.po"
             catalog_source.write_bytes(path.read_bytes())
             catalogs.append(str(catalog_source))

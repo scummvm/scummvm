@@ -34,7 +34,7 @@ namespace Hollywood {
 class ImageTranslationArchive : public Common::MemcachingCaseInsensitiveArchive {
 public:
 	ImageTranslationArchive(Common::Archive *archive);
-	bool load(const Common::Path &originalTextArchive);
+	bool load(const Common::String &language, const Common::String &textMD5);
 
 	bool hasFile(const Common::Path &path) const override;
 	int listMembers(Common::ArchiveMemberList &list) const override;

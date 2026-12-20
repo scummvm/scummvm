@@ -21,6 +21,8 @@
 
 #include "common/archive.h"
 #include "common/compression/unzip.h"
+#include "common/file.h"
+#include "common/md5.h"
 #include "common/ptr.h"
 #include "common/textconsole.h"
 #include "common/translation.h"
@@ -45,7 +47,7 @@ bool TextTranslation::load(const Common::Path &fileName, const Common::Path &ori
 	SearchMan.remove("monsters-translated-graphics");
 #ifdef USE_TRANSLATION
 	_catalog.reset();
-	_graphics.reset();
+	_graphics.clear();
 	_archive.reset();
 	Common::ScopedPtr<Common::Archive> archive(Common::makeZipArchive(fileName));
 	if (!archive || !archive->hasFile("monsters.dat")) {
@@ -56,11 +58,10 @@ bool TextTranslation::load(const Common::Path &fileName, const Common::Path &ori
 	SearchMan.add("monsters-translated-text", archive.get(), 1, false);
 	Common::ScopedPtr<Common::TranslationManager> catalog(new Common::TranslationManager("monsters.dat"));
 	SearchMan.remove("monsters-translated-text");
-	Common::ScopedPtr<ImageTranslationArchive> graphics(new ImageTranslationArchive(archive.get()));
-	if (!graphics->load(originalArchive)) {
-		warning("Invalid image translation in %s", fileName.toString().c_str());
+	Common::File original;
+	if (!original.open(originalArchive))
 		return false;
-	}
+	const Common::String textMD5 = Common::computeStreamMD5AsString(original);
 
 	const Common::TLangArray languages = catalog->getSupportedLanguageNames();
 	for (uint i = 0; i < languages.size(); ++i) {
@@ -71,12 +72,17 @@ bool TextTranslation::load(const Common::Path &fileName, const Common::Path &ori
 		language.code = code.substr(9);
 		if (!decodeText(languages[i].name, language.name))
 			language.name = language.code;
+		Common::SharedPtr<ImageTranslationArchive> graphics(new ImageTranslationArchive(archive.get()));
+		if (!graphics->load(language.code, textMD5)) {
+			warning("Invalid image translation for %s in %s", language.code.c_str(), fileName.toString().c_str());
+			continue;
+		}
+		_graphics[language.code] = graphics;
 		_languages.push_back(language);
 	}
 	if (_languages.empty())
 		return false;
 	_archive.reset(archive.release());
-	_graphics.reset(graphics.release());
 	_catalog.reset(catalog.release());
 	return true;
 #else
@@ -90,7 +96,7 @@ bool TextTranslation::setLanguage(const Common::String &language) {
 		return true;
 #ifdef USE_TRANSLATION
 	if (!language.empty()) {
-		if (!_catalog || _catalog->parseLanguage("monsters-" + language) == Common::kTranslationBuiltinId)
+		if (!_graphics.contains(language))
 			return false;
 		SearchMan.add("monsters-translated-text", _archive.get(), 1, false);
 		Common::ScopedPtr<Common::TranslationManager> catalog(new Common::TranslationManager("monsters.dat"));
@@ -103,8 +109,8 @@ bool TextTranslation::setLanguage(const Common::String &language) {
 		_catalog.reset(catalog.release());
 	}
 	SearchMan.remove("monsters-translated-graphics");
-	if (language == "en")
-		SearchMan.add("monsters-translated-graphics", _graphics.get(), 1, false);
+	if (!language.empty())
+		SearchMan.add("monsters-translated-graphics", _graphics[language].get(), 1, false);
 	_text.clear();
 	_language = language;
 	_loaded = !language.empty();

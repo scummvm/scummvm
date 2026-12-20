@@ -74,6 +74,8 @@ All Runaway releases require this ZIP archive. It contains Runaway's interface
 and object names compiled from engines/hollywood/runaway/runaway1/po/*.po.
 It also contains the Hollywood Monsters English fan translation and
 translated image overlays by Nikos Daskos (ShinjiGR), used with permission.
+The German translation by Alexander Klaus (Mustrum) is based on the English
+translation and includes a German version of Frankenstein's diary.
 The Monsters text catalog is compiled from engines/hollywood/monsters/po/*.po.
 Retain this attribution in derivative works. Rebuild it with 'make hollywood.dat'.
 For Hollywood Monsters, select the text language in ScummVM's Edit Game dialog,

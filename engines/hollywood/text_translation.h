@@ -61,7 +61,7 @@ private:
 
 #ifdef USE_TRANSLATION
 	Common::ScopedPtr<Common::Archive> _archive;
-	Common::ScopedPtr<ImageTranslationArchive> _graphics;
+	Common::HashMap<Common::String, Common::SharedPtr<ImageTranslationArchive> > _graphics;
 	Common::ScopedPtr<Common::TranslationManager> _catalog;
 #endif
 	Common::String _language;
