@@ -145,6 +145,8 @@ public:
 	virtual bool isInventoryDrawn();
 	/** The size of the game screen (800 x 600 unless the game says otherwise) */
 	virtual Common::Point screenSize() { return Common::Point(800, 600); }
+	/** Where the area of the scene starts on the game screen (games of the 2000 engine) */
+	virtual Common::Point playOrigin() { return Common::Point(); }
 	/** The format of the virtual screen (the format of the host is the default) */
 	virtual Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host);
 	/** The virtual screen is created */

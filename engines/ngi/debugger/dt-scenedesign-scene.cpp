@@ -1069,11 +1069,11 @@ bool sceneFamilySceneCamera(Common::Rect &screen, Common::Point &toScreen) {
 		toScreen = Common::Point(wide, 0);
 		screen = Common::Rect(scroll.x, scroll.y, scroll.x + g_ngi->_backgroundSurface.w - 2 * wide, scroll.y + g_ngi->_backgroundSurface.h);
 	} else if (g_ngi->usesEngine2000()) {
-		// the scenes play in the area of 800 x 480 below the top bar of the display
+		// the scenes play in the area of the display that the game gives (_sceneRect is inclusive)
 		const Common::Rect &view = g_ngi->_sceneRect;
 
-		toScreen = Common::Point(0, 40);
-		screen = Common::Rect(view.left, view.top, view.left + 800, view.top + 480);
+		toScreen = g_ngi->_game->playOrigin();
+		screen = Common::Rect(view.left, view.top, view.right + 1, view.bottom + 1);
 	} else {
 		toScreen = Common::Point();
 		screen = g_ngi->_sceneRect;

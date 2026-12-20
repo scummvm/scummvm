@@ -58,6 +58,7 @@ public:
 	bool hasOwnTiming() override { return true; }
 	GameLoader *createGameLoader() override;
 	NGI::Scene *createScene(int sceneId) override;
+	Common::Point playOrigin() override { return Common::Point(0, 40); }
 	Common::Point screenSize() override { return Common::Point(kScreenWidth, kScreenHeight); }
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }
