@@ -721,7 +721,7 @@ int BalloonManager_br::setLocationBalloon(const Common::String &text, bool endGa
 	int id = createBalloon(_se.width() + 20, _se.height() + 30, 2);
 	Balloon *balloon = &_intBalloons[id];
 
-	_sw.write(text, 240, kNormalColor, balloon->surface);
+	_sw.write(text, 240, _textColors[kNormalColor], balloon->surface);
 
 	balloon->obj = _vm->_gfx->registerBalloon(new SurfaceToFrames(balloon->surface), nullptr);
 	balloon->obj->x = 5;
