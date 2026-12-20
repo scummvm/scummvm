@@ -314,6 +314,12 @@ MODULE_OBJS = \
 	adv/fullpipe/mobile/tutorialmanager.o \
 	adv/fullpipe/mobile/upsell.o \
 	adv/fullpipe/mobile/waitscreen.o \
+	adv/halge/game.o \
+	adv/halge/inventory.o \
+	adv/halge/module.o \
+	adv/halge/scenes.o \
+	adv/halge/stage.o \
+	adv/halge/statusbar.o \
 	adv/mdream/album_game.o \
 	adv/mdream/album_gfx.o \
 	adv/mdream/album_jigsaw.o \

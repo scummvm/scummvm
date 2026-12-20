@@ -38,6 +38,7 @@
 #include "ngi/aw/lostpilots/module.h"
 #include "ngi/aw/vladimir/module.h"
 #include "ngi/adv/barmalei2000/module.h"
+#include "ngi/adv/halge/module.h"
 #include "ngi/adv/mdream/module.h"
 #include "ngi/adv/newbarmalei/module.h"
 #include "ngi/adv/newrobinson/module.h"
@@ -176,6 +177,9 @@ GameModule *createGameModule(NGIEngine *vm) {
 
 	case GID_BARMALEI2000:
 		return Barmalei2000::createModule(vm);
+
+	case GID_HALGE:
+		return Halge::createModule(vm);
 
 	default:
 		return Fullpipe::createModule(vm);
