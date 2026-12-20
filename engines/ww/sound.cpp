@@ -165,7 +165,7 @@ byte *SoundManager::abtDecomp(Common::File *fd, int *size, int *freq) {
 		}
 	}
 
-	delete ptrHead;
+	delete[] ptrHead;
 	return headPtr;
 }
 
