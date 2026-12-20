@@ -28,10 +28,23 @@ namespace Runaway3 {
 static const uint kPlayerFrames = 253;
 static const uint kDescriptorSize = 44;
 
-bool RunawayEngine::loadPlayer(uint group) {
+bool RunawayEngine::loadPlayer(SceneId id) {
+	const uint group = id / 1000;
+	// Gina has separate sprite sets for the grave, grounds, crypt and vault.
+	uint bank = group == 5 || group == 7 ? 18 : group == 6 ? 27 : 9;
+	if (isChapter1(id)) {
+		if (id == kGrave)
+			bank = 0;
+		else if (id == kUrnChamber)
+			bank = 27;
+		else if (id != kCemeteryPath && id != kCryptExterior)
+			bank = 18;
+	}
+	if (_bank == group && _spriteBank == bank && !_descriptors.empty())
+		return true;
 	_frames.clear();
-	_spriteBank = group == 5 || group == 7 ? 18 : group == 6 ? 27 : 9;
-	const char *archive = group == 5 ? "RESOURCE.SP7" : group == 6 ? "RESOURCE.SP6" :
+	_spriteBank = bank;
+	const char *archive = group == 1 ? "RESOURCE.SP1" : group == 5 ? "RESOURCE.SP7" : group == 6 ? "RESOURCE.SP6" :
 		group == 7 ? "RESOURCE.SP5" : "RESOURCE.SP2";
 	return _sprites.open(archive, 36, true) &&
 		_sprites.readVariableChunk(_spriteBank, _descriptors) &&
@@ -48,12 +61,12 @@ bool RunawayEngine::loadGraphic(uint index, bool patch) {
 	return true;
 }
 
-void RunawayEngine::drawAnimation(uint chunk, uint frame, bool patch) {
+void RunawayEngine::drawAnimation(uint chunk, uint frame, bool patch, int offsetX) {
 	if (!loadGraphic(chunk, patch)) {
 		fail("Cannot read a Runaway 3 scene graphic");
 		return;
 	}
-	_graphics[chunk].draw(_screen, Common::Point(-_camera.x, -_camera.y), frame, &_background);
+	_graphics[chunk].draw(_screen, Common::Point(offsetX - _camera.x, -_camera.y), frame, &_background);
 }
 
 bool RunawayEngine::loadPlayerFrame(uint facing, uint frame) {

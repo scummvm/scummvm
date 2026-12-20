@@ -29,7 +29,7 @@ namespace Runaway3 {
 static bool isSaveRoom(SceneId id, bool demo) {
 	if (id == kCorridor || id == kBedroom || id == kPhotos)
 		return true;
-	return !demo && (id == kCasino || id == kRecreation || id == kTelevision || (isChapter5(id) && id != kSession));
+	return !demo && (isChapter1(id) || id == kCasino || id == kRecreation || id == kTelevision || (isChapter5(id) && id != kSession));
 }
 
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
@@ -80,6 +80,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	for (uint i = 0; i < kFlagCount; ++i) {
 		byte limit = 1;
 		switch (i) {
+		case kRavenFrame:
+			limit = 237;
+			break;
 		case kLastHint:
 			limit = 20;
 			break;
@@ -96,10 +99,23 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTriedSuitcase:
 			limit = 5;
 			break;
+		case kSeenSteel:
+		case kSeenRearSteel:
+		case kTriedRaven:
+		case kTriedSlab:
+		case kTriedGraves:
 		case kTalkedToNice:
 		case kSeenSecurityDoor:
 			limit = 4;
 			break;
+		case kOutsideResults:
+		case kPhoneDescription:
+		case kRibbonDescription:
+		case kSeenAgatha:
+		case kSeenGrave:
+		case kReadSlab:
+		case kSeenRaven:
+		case kUrnState:
 		case kToolboxState:
 		case kBoardState:
 		case kCasinoHatch:
@@ -109,6 +125,16 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kAskedHatch:
 			limit = 3;
 			break;
+		case kTriedUnfiledStone:
+		case kTriedRiggedStone:
+		case kTriedRingStrap:
+		case kSeenInscription:
+		case kAskedResults:
+		case kSeenWreath:
+		case kSeenGraves:
+		case kTalkRaven:
+		case kSeenCryptFromGrave:
+		case kBoxState:
 		case kNiceApproaches:
 		case kSeenCasino:
 		case kErnieState:
@@ -133,7 +159,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			return Common::kReadingFailed;
 	}
 	const uint count = stream->readByte();
-	if (count > (_demo ? 6 : isChapter5(state.room) ? 10 : 17))
+	if (count > (_demo ? 6 : isChapter1(state.room) ? 19 : isChapter5(state.room) ? 10 : 17))
 		return Common::kReadingFailed;
 	bool seen[kKey + 1] = {};
 	for (uint i = 0; i < count; ++i) {
@@ -143,7 +169,9 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		if (_demo && item != kFlower && item != kBox && item != kMachete && item != kElastics &&
 				item != kClips && item != kFunnel)
 			return Common::kReadingFailed;
-		if (!isChapter5(state.room) && item > kFlashlight && item != kCandles && item != kTube &&
+		if (isChapter1(state.room) && item > kSunglasses)
+			return Common::kReadingFailed;
+		if (state.room / 1000 == 2 && item > kFlashlight && item != kCandles && item != kTube &&
 				item != kChips && item != kPill && item != kFunnel && item != kKey)
 			return Common::kReadingFailed;
 		if ((state.room == kAlley || state.room == kLadder) && item != kAlleyFunnel && item != kSpray)
@@ -158,17 +186,13 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 			(uint)state.position.x >= room->width || (uint)state.position.y >= room->height ||
 			(state.room == kIroningRoom && state.position.y >= kHeight) || (state.room == kLadder && state.position.y < 632))
 		return Common::kReadingFailed;
-	_music.stop();
-	for (SoundChannel &channel : _ambience)
-		channel.stop();
-	_footstep.stop();
-	_effect.stop();
+	stopRoomAudio();
 	_scrollLeft = _scrollRight = false;
 	_cursor = -1;
 	_state = state;
 	_loadedGame = true;
 	enter(state.room, state.position, state.facing);
-	_camera.x = CLIP<int>(camera, 0, MAX(0, _background.w - kWidth));
+	setCameraX(camera);
 	return _error;
 }
 

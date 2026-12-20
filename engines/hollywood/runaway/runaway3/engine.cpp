@@ -64,12 +64,15 @@ Common::Error RunawayEngine::run() {
 		_error = loadGameState(slot);
 	} else {
 		_busy = true;
+		const int boot = ConfMan.hasKey("boot_param") ? ConfMan.getInt("boot_param") : 0;
 		if (_demo)
 			startDemo();
-		else if (ConfMan.hasKey("boot_param") && ConfMan.getInt("boot_param") == 5)
+		else if (boot == 5)
 			startChapter5();
-		else
+		else if (boot == 2)
 			startChapter2();
+		else
+			startChapter1(boot);
 		_busy = false;
 	}
 	while (running()) {
@@ -170,7 +173,7 @@ bool RunawayEngine::poll(bool interactive) {
 			case kScrollStart:
 			case kScrollEnd:
 				if (interactive && _background.w > kWidth)
-					_camera.x = event.customType == kScrollStart ? 0 : _background.w - kWidth;
+					setCameraX(event.customType == kScrollStart ? 0 : _background.w - kWidth);
 				break;
 			}
 			break;
@@ -195,7 +198,7 @@ void RunawayEngine::tick() {
 		updateCamera();
 	} else if (!_busy && !_inventory && _background.w > kWidth) {
 		const int dx = (_scrollRight || _mouse.x >= kWidth - 8) - (_scrollLeft || _mouse.x < 8);
-		_camera.x = CLIP<int>(_camera.x + dx * (int)(elapsed + 1), 0, _background.w - kWidth);
+		setCameraX(_camera.x + dx * (int)(elapsed + 1));
 	}
 	if (_busy || _inventory || (_demo && _state.room != kBedroom && _state.room != kCorridor)) {
 		_toolbarTime = 0;
@@ -215,7 +218,15 @@ void RunawayEngine::tick() {
 			_actorTime -= frameTime;
 			if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
-			if (_state.room == kCorridor)
+			if (_state.room == kGrave && !_busy)
+				advanceRaven();
+			else if (!_busy && (_state.room == kCrypt || _state.room == kCryptExterior))
+				advanceAgatha();
+			else if (_state.room == kCemeteryPath && _state.flags[kRavenFrame])
+				advanceCemeteryPath();
+			else if (_state.room == kAngel && _animation < 0 && !_speaking)
+				advanceAngel();
+			else if (_state.room == kCorridor)
 				advanceCorridor();
 			else if (_state.room == kCasino && _animation == 15 && _speaking && _npc && !_blackout)
 				advanceRepairs();

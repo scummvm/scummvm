@@ -28,6 +28,8 @@ namespace Hollywood {
 namespace Runaway3 {
 
 enum SceneId {
+	kCemeteryPath = 1010, kCryptExterior = 1020, kCrypt = 1030, kAngel = 1040,
+	kBasement = 1050, kUrnChamber = 1060, kGrave = 1100,
 	kCorridor = 2020, kCasino = 2030, kKurgan = 2040, kIncinerator = 2050, kGabbo = 2070,
 	kRecreation = 2080, kBedroom = 2100, kPalmer = 2150, kTelevision = 2160,
 	kBlackboard = 2190, kPhotos = 2200, kEnd = 2990,
@@ -38,11 +40,20 @@ enum SceneId {
 // Scene numbers, speech banks and caption banks have different orders.
 inline uint dialogueBank(SceneId id) {
 	switch (id / 1000) {
+	case 1: return 1;
 	case 5: return 6;
 	case 6: return 4;
 	case 7: return 5;
 	default: return 2;
 	}
+}
+
+inline bool isChapter1(SceneId id) {
+	return id / 1000 == 1;
+}
+
+inline bool isCemeteryExterior(SceneId id) {
+	return id == kGrave || id == kCemeteryPath || id == kCryptExterior;
 }
 
 inline bool isChapter5(SceneId id) {
@@ -59,6 +70,11 @@ enum Item {
 };
 
 // Inventory numbers are local to the currently loaded resource bank.
+enum CemeteryItem {
+	kUrn = 1, kGlove, kTorch, kBasket, kCryptKey, kManual, kGrinder, kRibbon, kLongGrinder, kFile,
+	kBollard, kStrap, kOtherStrap, kProp, kPhone, kWoodenBox, kCarKey, kPhoto, kSunglasses
+};
+
 enum AlleyItem { kAlleyFunnel = 1, kSpray = 5 };
 
 enum CampItem {
@@ -94,6 +110,21 @@ enum Flag {
 	kExaminedKnife, kExaminedEvidence, kExaminedSpray, kExaminedMessage,
 	kBucketOnWindow, kTriedScarf, kWindowOpen, kSeenStreet, kMarkedScarf, kFullBucket,
 	kListened, kTriedSwitch, kSeenBasket, kSeenChute, kLastHint, kHintImage, kHintGreeting,
+	kSeenPath, kSeenCrypt, kSeenGrave, kSeenFarCemetery, kKnowsHolmgren, kReadHolmgren,
+	kTookRibbon, kSeenWreath, kSeenBareWreath, kReadSlab, kTriedSlab, kSeenGraves, kTriedGraves,
+	kSeenRaven, kTalkRaven, kTriedRaven, kRavenFrame, kCalledBrian, kSeenCryptFromGrave,
+	kMetAgatha, kAgathaOutside, kAgathaLeft, kSeenMachine,
+	kPhoneDescription, kRibbonDescription, kCarKeyDescription, kAtlasPropped, kTriedStrap, kSeenAtlas,
+	kOutsideResults, kAskedOutside, kSeenStrap, kSeenGravestone, kTalkedOutside, kSeenAgatha, kAskedResults, kAskedHistory,
+	kAskedBrothers, kAskedManual, kAskedSpirits, kSeenPainting, kSeenStatue, kSeenBook, kTriedBrickWall, kSeenBrickWall,
+	kSeenVase, kSeenFragment, kSeenSteel, kSeenRearSteel, kTriedFrontSteel, kHeardHistory, kHeardMurder,
+	kVisitedCrypt, kTalkedAgatha, kAskedAgatha, kAskedMachine, kAskedCable, kAskedGhost,
+	kTakenTorch, kSeenInscription,
+	kVisitedBasement, kVisitedChamber, kTakenUrn, kMovedPainting, kFiledStone,
+	kExaminedWall, kTriedStone, kTriedUnfiledStone, kTriedRiggedStone, kTriedRingStrap, kTriedRing,
+	kPulledStrap, kSeenRigging, kTriedRigging,
+	kSeenAngel, kRiggedAngel, kRiggedStone, kAngelFell,
+	kUrnState, kFullGlove, kTranslatedManual, kBoxState,
 	kFlagCount
 };
 
@@ -104,6 +135,7 @@ struct Room {
 	uint backgroundChunk, maskChunk, routeChunk;
 };
 
+extern const Room kScene1010, kScene1020, kScene1030, kScene1040, kScene1050, kScene1060, kScene1100;
 extern const Room kScene2020, kScene2030, kScene2040, kScene2050, kScene2070, kScene2080;
 extern const Room kScene2100, kDemoBedroom, kScene2150, kScene2160, kScene2190, kScene2200, kScene2990;
 

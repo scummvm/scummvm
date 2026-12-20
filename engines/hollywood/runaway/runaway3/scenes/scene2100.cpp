@@ -507,19 +507,6 @@ void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
 	}
 }
 
-void RunawayEngine::reachForItem(bool returning) {
-	// This pickup uses the first three cels of the regular reach action.
-	const uint32 start = _system->getMillis();
-	while (running()) {
-		const uint frame = (_system->getMillis() - start) / kChapter2FrameTime;
-		if (frame >= 3 || poll(false))
-			break;
-		_playerFrame = returning ? 96 - frame : 94 + frame;
-		tick();
-	}
-	_playerFrame = 0;
-}
-
 void RunawayEngine::tryHatch() {
 	if (_state.flags[kTriedHatch]) {
 		say(12, 4 + _random.getRandomNumber(1));

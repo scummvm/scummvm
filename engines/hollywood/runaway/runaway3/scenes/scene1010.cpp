@@ -1,0 +1,169 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/translation.h"
+#include "gui/message.h"
+#include "hollywood/runaway/runaway3/engine.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+const Room kScene1010 = {kCemeteryPath, 1650, 720, 17, "RESOURCE.A01", 0, 1, 3};
+
+void RunawayEngine::enterPath() {
+	const bool grave = _state.room == kGrave;
+	enter(kCemeteryPath, grave ? Common::Point(1285, 339) : Common::Point(1390, 353), 3);
+	walkTo(grave ? 1326 : 1393, grave ? 370 : 350, 3);
+	if (!_state.flags[kSeenPath]) {
+		say(0, 0);
+		_state.flags[kSeenPath] = 1;
+	}
+}
+
+void RunawayEngine::advanceCemeteryPath() {
+	// In the distance the raven has separate poses on the headstone and slab.
+	switch (_npcFrame) {
+	case 0:
+	case 75: {
+		static const byte headstone[] = {1, 20, 51, 38, 58};
+		static const byte slab[] = {76, 108, 96, 114};
+		const uint pose = _random.getRandomNumber(99);
+		if (_npcFrame == 0 && pose < ARRAYSIZE(headstone))
+			_npcFrame = headstone[pose];
+		else if (_npcFrame == 75 && pose < ARRAYSIZE(slab))
+			_npcFrame = slab[pose];
+		break;
+	}
+	case 18:
+	case 36:
+	case 49:
+	case 56:
+	case 137:
+		_npcFrame = 0;
+		break;
+	case 94:
+	case 106:
+	case 112:
+		_npcFrame = 75;
+		break;
+	default:
+		++_npcFrame;
+		break;
+	}
+}
+
+void RunawayEngine::drawCemeteryPath() {
+	if (_animation == 15) {
+		drawAnimation(15, 0, false, _camera.x);
+		return;
+	}
+	if (_state.flags[kTookRibbon])
+		drawAnimation(13, 0);
+	if (_state.flags[kRavenFrame])
+		drawAnimation(14, _npcFrame);
+	drawActor();
+	const byte zone = walkZone();
+	if (zone == 6 || zone == 7 || zone == 9 || zone == 10)
+		drawAnimation(4, 0, true);
+	if (zone == 12 || zone == 14 || zone == 15)
+		drawAnimation(5, 0, true);
+	if (zone == 16)
+		drawAnimation(6, 0, true);
+	drawAnimation(7, 0, true);
+	// The three foreground trees scroll independently of the graves.
+	drawAnimation(9, 0, false, (20 - _camera.x) * 2);
+	drawAnimation(8, 0, false, (60 - _camera.x) * 4);
+	drawAnimation(10, 0, false, (461 - _camera.x) * 3);
+}
+
+void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
+	byte *flags = _state.flags;
+	const bool look = verb == kLook;
+	if (item) {
+		if (item == kManual && spot == 6)
+			say(15, 0);
+		else
+			refuse();
+		return;
+	}
+	switch (spot) {
+	case 1:
+		if (look)
+			say(2, !flags[kMetAgatha] ? 0 : flags[kAgathaOutside] ? 1 : 2);
+		else {
+			walkTo(1330, 296);
+			enterExterior();
+		}
+		break;
+	case 2:
+		if (look || !flags[kSeenCrypt]) {
+			say(4, !flags[kVisitedCrypt] ? 0 : 1 + _random.getRandomBit());
+			flags[kSeenCrypt] = 1;
+		}
+		if (!look) {
+			walkTo(1224, 266, 7);
+			enterCrypt();
+		}
+		break;
+	case 3:
+		if (look)
+			repeatLine(kSeenGrave, 6, 3);
+		else {
+			walkTo(1169, 315);
+			enterGrave(false);
+		}
+		break;
+	case 4:
+	case 5:
+	case 8:
+		if (look) {
+			say(spot == 5 ? 10 : 8, 0);
+		} else {
+			if (spot == 5)
+				say(9, 0);
+			GUI::MessageDialog dialog(_("This location is not yet supported."));
+			dialog.runModal();
+		}
+		break;
+	case 6:
+		walkTo(1313, 421, 1);
+		_animation = 15;
+		say(look ? 11 : 12, flags[kReadHolmgren] ? 1 : 0);
+		flags[kReadHolmgren] = 1;
+		_animation = -1;
+		break;
+	case 7:
+		if (look) {
+			say(17, flags[kSeenFarCemetery] ? _random.getRandomNumber(2) : 0);
+		} else {
+			speak(flags[kSeenFarCemetery] ? 9000 : 5000);
+			walkTo(1649, 301, 1);
+			say(16, flags[kSeenFarCemetery] ? 3 : 0);
+			walkTo(1579, 317, 5);
+			say(16, flags[kSeenFarCemetery] ? 2 : 1);
+			flags[kSeenFarCemetery] = 1;
+		}
+		break;
+	}
+}
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood

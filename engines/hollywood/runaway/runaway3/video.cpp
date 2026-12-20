@@ -37,6 +37,34 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		int8 row;
 		byte variant;
 	};
+	static const MovieLine chapter1[] = {
+		{2, 1, 0, 5}, {2, 170, 0, 11}, {2, 350, 0, 6}, {2, 450, 0, 7},
+		{2, 520, -1, 0},
+		{10, 548, 22, 13}, {10, 681, 22, 14}, {10, 742, 22, 15}, {10, 954, 22, 16},
+		{10, 1030, -1, 0},
+		{12, 376, 0, 50}, {12, 419, 0, 51}, {12, 567, 0, 52}, {12, 631, 0, 53},
+		{12, 783, 0, 54}, {12, 841, 0, 55}, {12, 900, -1, 0},
+		{15, 170, 42, 1}, {15, 250, -1, 0},
+		{16, 206, 90, 0}, {16, 258, 90, 1}, {16, 310, 90, 2}, {16, 348, 90, 3},
+		{16, 412, 90, 4}, {16, 516, 90, 5}, {16, 547, 90, 10}, {16, 608, 90, 11},
+		{16, 690, 90, 12}, {16, 772, 90, 13}, {16, 812, 90, 14}, {16, 857, 90, 15},
+		{16, 900, 90, 16}, {16, 920, 90, 17}, {16, 980, 90, 20}, {16, 1040, 90, 21},
+		{16, 1100, 90, 22}, {16, 1125, 90, 23}, {16, 1190, 90, 24}, {16, 1230, -1, 0},
+		{16, 1490, 90, 30}, {16, 1616, -1, 0}, {16, 1702, 90, 32}, {16, 1725, 90, 33},
+		{16, 1760, 90, 34}, {16, 1805, -1, 0}, {16, 2057, 90, 36}, {16, 2163, 90, 37},
+		{16, 2220, -1, 0},
+		{20, 100, -1, 0}, {20, 503, 60, 10}, {20, 577, 60, 11}, {20, 676, 60, 12},
+		{20, 760, -1, 0}, {20, 1009, 60, 19}, {20, 1070, -1, 0}, {20, 1097, 60, 20},
+		{20, 1259, 60, 21}, {20, 1313, 60, 22}, {20, 1359, 60, 23}, {20, 1417, 60, 24},
+		{20, 1524, 60, 19}, {20, 1545, -1, 0}, {20, 1889, 60, 30}, {20, 1995, 60, 31},
+		{20, 2125, 60, 32}, {20, 2166, 60, 33}, {20, 2204, 60, 34}, {20, 2237, 60, 35},
+		{20, 2306, -1, 0},
+		{21, 150, 60, 40}, {21, 194, 60, 41}, {21, 226, 60, 42}, {21, 261, 60, 43},
+		{21, 336, 60, 44}, {21, 383, 60, 45}, {21, 413, 60, 46}, {21, 471, 60, 47},
+		{21, 542, 60, 48}, {21, 600, -1, 0}, {21, 976, 60, 50}, {21, 1052, 60, 51},
+		{21, 1080, -1, 0}, {21, 1158, 60, 52}, {21, 1216, 60, 53}, {21, 1266, 60, 54},
+		{21, 1340, 60, 55}, {21, 1366, -1, 0}
+	};
 	static const MovieLine chapter2[] = {
 		{2, 34, 31, 50}, {2, 220, -1, 0},
 		{4, 52, 90, 0}, {4, 100, -1, 0}, {4, 392, 90, 1}, {4, 449, -1, 0}, {4, 524, 90, 2},
@@ -97,13 +125,14 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 	};
 	if (!strcmp(file, "DATAVZ03.000") && frame == 160)
 		_audio.play("RESOURCE.S02", 5, Audio::Mixer::kMusicSoundType, _music, 100);
+	const bool cemetery = !strncmp(file, "DATAVA", 6);
 	const bool hospital = !strncmp(file, "DATAVB", 6);
-	if (!hospital && strncmp(file, "DATAVD", 6))
+	if (!cemetery && !hospital && strncmp(file, "DATAVD", 6))
 		return;
 
 	const uint movie = (file[6] - '0') * 10 + file[7] - '0';
-	const MovieLine *cues = hospital ? chapter2 : chapter5;
-	const uint count = hospital ? ARRAYSIZE(chapter2) : ARRAYSIZE(chapter5);
+	const MovieLine *cues = cemetery ? chapter1 : hospital ? chapter2 : chapter5;
+	const uint count = cemetery ? ARRAYSIZE(chapter1) : hospital ? ARRAYSIZE(chapter2) : ARRAYSIZE(chapter5);
 	for (uint i = 0; i < count; ++i) {
 		const MovieLine &cue = cues[i];
 		if (cue.movie != movie || cue.frame != frame)
@@ -111,7 +140,7 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		_subtitle.clear();
 		if (cue.row >= 0) {
 			uint32 id = lineId(cue.row, cue.variant);
-			if (!hospital && movie == 13)
+			if (!cemetery && !hospital && movie == 13)
 				id = 60200000 + cue.variant * 10;
 			else if (hospital && movie == 15 && _demo)
 				id = lineId(3, 70);

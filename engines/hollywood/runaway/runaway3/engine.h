@@ -63,6 +63,10 @@ private:
 	};
 	struct Choice {
 		uint row, variant;
+		bool inventory;
+
+		Choice() : row(0), variant(0), inventory(false) {}
+		Choice(uint r, uint v, bool inv = false) : row(r), variant(v), inventory(inv) {}
 	};
 
 	bool running() const;
@@ -73,6 +77,51 @@ private:
 	void tick();
 
 	void startDemo();
+	void startChapter1(int boot);
+	void enterGrave(bool opening);
+	void enterPath();
+	void enterExterior();
+	void enterCrypt();
+	void enterBasement();
+	void enterChamber();
+	void panToRoof(bool up);
+	void talkToAgatha();
+	void examineChapter1(byte item);
+	void combineChapter1(byte item);
+	uint32 chapter1Hint(int &image);
+	byte chapter1Spot(byte spot) const;
+	uint chapter1Label(byte spot) const;
+	byte walkZone() const;
+	void cableAction(Verb verb);
+	void advanceAgatha();
+	void turnAgatha(bool talking);
+	void drawAgatha();
+	void askAboutManual(bool usingItem);
+	void talkAboutCrypt();
+	void talkAboutCable();
+	void talkAboutGhosts();
+	void talkOutside();
+	void endRigging();
+	void describeKilgore(bool painting);
+	void repeatLine(Flag flag, uint row, uint count, uint first = 0);
+	void advanceCemeteryPath();
+	void drawCemeteryPath();
+	void cemeteryPathAction(byte spot, Verb verb, byte item);
+	void drawCryptExterior();
+	void cryptExteriorAction(byte spot, Verb verb, byte item);
+	void drawCrypt();
+	void cryptAction(byte spot, Verb verb, byte item);
+	void advanceAngel();
+	void drawAngel();
+	void angelAction(byte spot, Verb verb, byte item);
+	void drawBasement();
+	void basementAction(byte spot, Verb verb, byte item);
+	void drawUrnChamber();
+	void urnChamberAction(byte spot, Verb verb, byte item);
+	void advanceRaven();
+	void drawGrave();
+	void graveAction(byte spot, Verb verb, byte item);
+
 	void startChapter2();
 	uint32 chapter2Hint(int &image);
 	void openCasino(uint row);
@@ -82,6 +131,7 @@ private:
 	bool loadWalkMap(const Room &room);
 	bool loadBackground(const Room &room, uint chunk);
 	void enter(SceneId id, Common::Point position, byte facing);
+	void setCameraX(int x);
 	void updateCamera();
 	float playerScale(Common::Point position) const;
 	void walkTo(int x, int y, byte facing = 0xff);
@@ -163,6 +213,7 @@ private:
 	void bedroomAction(byte spot, Verb verb, byte item);
 	void useInBedroom(byte spot, byte item);
 	void reachForItem(bool returning);
+	void playPlayerFrames(uint first, uint last);
 	void tryHatch();
 	void talkToMarcelo();
 	void askAboutAct();
@@ -187,7 +238,6 @@ private:
 	void combineChapter5(byte item);
 	void examineChapter5(byte item);
 	uint chapter5ItemFrame(byte item) const;
-	void inventoryLine(uint row, uint variant);
 	void showChapter5Item(byte item, uint row, uint variant);
 	void alleyAction(byte spot, Verb verb, byte item);
 	void ladderAction(byte spot, Verb verb, byte item);
@@ -214,11 +264,11 @@ private:
 	void finishChapter5();
 	const char *soundBank() const;
 
-	bool loadPlayer(uint group);
+	bool loadPlayer(SceneId id);
 	bool loadGraphic(uint index, bool patch = false);
 	bool loadPlayerFrame(uint facing, uint frame);
 	uint mouthFrame() const;
-	void drawAnimation(uint chunk, uint frame, bool patch = false);
+	void drawAnimation(uint chunk, uint frame, bool patch = false, int offsetX = 0);
 	void advancePlayerIdle();
 	void drawPlayer();
 
@@ -245,9 +295,11 @@ private:
 	void playMusicCue(uint sample);
 	void playEffect(uint sample);
 	void updateMusic();
+	void stopRoomAudio();
 	void updateAmbience();
 	void animationSound(uint chunk, uint frame, bool reverse);
-	uint32 lineId(uint row, uint variant) const;
+	uint32 lineId(uint row, uint variant, bool inventory = false) const;
+	void inventoryLine(uint row, uint variant, bool npc = false);
 	void say(uint row, uint variant, bool npc = false);
 	void speak(uint32 id, bool npc = false);
 
@@ -286,6 +338,7 @@ private:
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	bool _chuckReverse = false;
+	uint _ravenDelay = 0;
 	uint _niceDelay = 0, _hollisterFrame = 0, _hollisterDelay = 0;
 	byte _hollisterWait = 0, _steeringStep = 0;
 	bool _hollisterReverse = false, _hollisterGesture = false;

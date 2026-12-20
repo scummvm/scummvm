@@ -125,10 +125,6 @@ uint RunawayEngine::chapter5ItemFrame(byte item) const {
 	return frames[item] * 6;
 }
 
-void RunawayEngine::inventoryLine(uint row, uint variant) {
-	speak(dialogueBank(_state.room) * 100000 + row * 1000 + variant * 10);
-}
-
 void RunawayEngine::showChapter5Item(byte item, uint row, uint variant) {
 	const uint32 line = dialogueBank(_state.room) * 100000 + row * 1000 + variant * 10;
 	if (_bank == 6) {

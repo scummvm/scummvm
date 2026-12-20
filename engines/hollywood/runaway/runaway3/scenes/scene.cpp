@@ -29,7 +29,9 @@ namespace Hollywood {
 namespace Runaway3 {
 
 const Room *findRoom(uint id) {
-	static const Room *const rooms[] = {&kScene2020, &kScene2030, &kScene2040, &kScene2050, &kScene2070,
+	static const Room *const rooms[] = {
+		&kScene1010, &kScene1020, &kScene1030, &kScene1040, &kScene1050, &kScene1060, &kScene1100,
+		&kScene2020, &kScene2030, &kScene2040, &kScene2050, &kScene2070,
 		&kScene2080, &kScene2100, &kScene2150, &kScene2160, &kScene2190, &kScene2200, &kScene2990,
 		&kScene5010, &kScene5030, &kScene5040, &kScene6020, &kScene6030, &kScene7010};
 	for (const Room *room : rooms) {
@@ -50,7 +52,10 @@ bool RunawayEngine::loadRoom(const Room &room) {
 	_maps.clear();
 	_routes.clear();
 	_archive.close();
-	if (!_archive.open(Common::Path(room.archive), room.chunkCount, true) || !loadBackground(room, room.backgroundChunk))
+	uint background = room.backgroundChunk;
+	if (room.id == kBasement)
+		background = _state.flags[kAngelFell] ? 3 : _state.flags[kRiggedAngel] ? (_state.flags[kRiggedStone] ? 2 : 1) : 0;
+	if (!_archive.open(Common::Path(room.archive), room.chunkCount, true) || !loadBackground(room, background))
 		return false;
 	return loadWalkMap(room);
 }
@@ -59,7 +64,13 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 	uint mask = room.maskChunk;
 	uint routes = room.routeChunk;
 	// These archives supply a new mask, colour tables and routes as a set.
-	if (room.id == kCorridor && _state.flags[kChuckState]) {
+	if (room.id == kBasement && _state.flags[kAngelFell]) {
+		mask = 7;
+		routes = 9;
+	} else if (room.id == kCryptExterior && _state.flags[kAgathaOutside]) {
+		mask = 4;
+		routes = 6;
+	} else if (room.id == kCorridor && _state.flags[kChuckState]) {
 		mask = _state.flags[kChuckState] == 1 ? 29 : 32;
 		routes = mask + 2;
 	} else if (room.id == kRecreation && _state.flags[kBoardState] == 3 && _state.flags[kGaveMint]) {
@@ -83,7 +94,10 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		return;
 	}
 	debugC(1, kDebugScene, "Runaway 3: room %d, position (%d, %d)", id, position.x, position.y);
-	if (id == kBedroom || _state.room == kBedroom || id == kCasino || _state.room == kCasino ||
+	const bool stayOutside = isCemeteryExterior(id) && isCemeteryExterior(_state.room);
+	const bool stayInCrypt = (id == kCrypt && _state.room == kAngel) || (id == kAngel && _state.room == kCrypt);
+	const bool changeScore = isChapter1(id) && !stayOutside && !stayInCrypt;
+	if (changeScore || id == kBedroom || _state.room == kBedroom || id == kCasino || _state.room == kCasino ||
 			id == kPalmer || _state.room == kPalmer || id == kSession || id == kAlley || id == kLadder)
 		_music.stop();
 	stopFightDialogue();
@@ -91,21 +105,27 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_quickleLine = -1;
 	_quickleText.clear();
 	_quickleTime = 0;
-	_musicCue.stop();
-	if (id / 1000 != _state.room / 1000 || id == kSession || (!_demo && id / 1000 == 2)) {
+	if (!stayOutside && !stayInCrypt)
+		_musicCue.stop();
+	if (changeScore || id / 1000 != _state.room / 1000 || id == kSession || (!_demo && id / 1000 == 2)) {
 		for (SoundChannel &channel : _ambience)
 			channel.stop();
 	}
 	_state.room = id;
-	updateAmbience();
+	if (!stayInCrypt)
+		updateAmbience();
 	_state.position = position;
 	_state.facing = facing;
 	_walk.reset(position);
 	_camera = Common::Point(0, position.y >= kHeight ? _background.h - kHeight : 0);
-	if (_background.w > kWidth)
-		_camera.x = CLIP<int>(position.x - kWidth / 2, 0, _background.w - kWidth);
+	if (id == kCemeteryPath)
+		updateCamera();
+	else
+		setCameraX(position.x - kWidth / 2);
 	_idleFrame = _idleWait = 0;
 	_npcFrame = _actorTime = 0;
+	if (id == kGrave)
+		_ravenDelay = _random.getRandomNumberRng(16, 34) * 12;
 	if (id == kCorridor) {
 		_steamFrame = _chuckFrame = _gestureRepeats = 0;
 		_chuckReverse = false;
@@ -123,17 +143,59 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_time = _system->getMillis();
 }
 
+void RunawayEngine::setCameraX(int x) {
+	// Both cemetery backgrounds extend past the edges of the visible scene.
+	if (_state.room == kGrave)
+		_camera.x = 0;
+	else if (_state.room == kCemeteryPath)
+		_camera.x = CLIP(x, 60, 310);
+	else
+		_camera.x = CLIP<int>(x, 0, MAX(0, _background.w - kWidth));
+}
+
 void RunawayEngine::updateCamera() {
-	if (_background.w > kWidth) {
-		const int x = _state.position.x;
-		_camera.x = CLIP<int>(CLIP<int>(_camera.x, x - kWidth + 320, x - 320), 0, _background.w - kWidth);
+	const int x = _state.position.x;
+	if (_state.room == kCemeteryPath) {
+		// Gina's walk between x=200 and x=1390 spans the entire camera range.
+		setCameraX(60 + ((x - 200) * 250 + 595) / 1190);
+	} else if (_background.w > kWidth) {
+		setCameraX(CLIP<int>(_camera.x, x - kWidth + 320, x - 320));
 	}
+}
+
+byte RunawayEngine::walkZone() const {
+	const Common::Point &pos = _state.position;
+	const uint pixel = pos.y * _background.w + pos.x;
+	return pixel < _mask.size() ? _maps[_mask[pixel]] : 0;
 }
 
 float RunawayEngine::playerScale(Common::Point pos) const {
 	// Perspective planes from the room's reference points, in thousandths.
 	float scale = 800;
 	switch (_state.room) {
+	case kGrave:
+		scale = 1.69082f * pos.y - 215.70049f;
+		break;
+	case kCemeteryPath:
+		scale = pos.y < 355 ? 0.25974f * pos.y + 47.79221f : 0.36364f * pos.y + 10.90909f;
+		return CLIP(scale, 100.0f, 200.0f) / 1000;
+	case kCryptExterior:
+		scale = pos.y > 1050 ? 1.53846f * pos.y - 1275.38464f : 0.8f * pos.y - 500;
+		break;
+	case kCrypt:
+		if (pos.y < 451)
+			scale = 2.89474f * pos.y - 697.63159f;
+		else if (pos.y < 629)
+			scale = 2.13483f * pos.y - 355.67416f;
+		else
+			scale = 1.875f * pos.y - 192.5f;
+		break;
+	case kBasement:
+		scale = MIN(1000.0f, -0.159667f * pos.x + 1.34144f * pos.y - 208.563f);
+		break;
+	case kUrnChamber:
+		scale = 0.91743f * pos.y + 340.367f;
+		break;
 	case kAlley:
 		if (pos.y < 436)
 			scale = 4.84127f * pos.y - 1690.794f;
@@ -250,6 +312,8 @@ byte RunawayEngine::hotspotAt(Common::Point pos) const {
 		return 0;
 	const byte color = _mask[pixel];
 	const byte spot = _maps[256 + color];
+	if (isChapter1(_state.room))
+		return chapter1Spot(spot);
 	if (_state.room == kRecreation) {
 		if (_maps[color] == (_camera.y ? 12 : 8))
 			return kTurnAround;
@@ -351,12 +415,34 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 		static const uint labels[] = {189, 155, 156, 190, 158};
 		return _strings.caption(7, 0, labels[id - kHelpButton]);
 	}
+	if (isChapter1(_state.room))
+		id = chapter1Label(id);
 	return _strings.caption(1, roomNumber(_state.room), id);
 }
 
 void RunawayEngine::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) {
 	if (!_busy && !_inventory && !_menu.isOpen() && _state.room != kEnd)
 		HotspotSource::getHotspotPositions(hotspots, _screen.getBounds());
+}
+
+void RunawayEngine::playPlayerFrames(uint first, uint last) {
+	const uint32 start = _system->getMillis();
+	const uint length = first > last ? first - last : last - first;
+	while (running()) {
+		const uint frame = (_system->getMillis() - start) / animationFrameTime();
+		if (frame > length || poll(false))
+			break;
+		_playerFrame = first > last ? first - frame : first + frame;
+		tick();
+	}
+	_playerFrame = 0;
+}
+
+void RunawayEngine::reachForItem(bool returning) {
+	// Gina bends down, Brian uses the first three cels of the standing reach.
+	const uint first = isChapter1(_state.room) ? 84 : 94;
+	const uint last = isChapter1(_state.room) ? 93 : 96;
+	playPlayerFrames(returning ? last : first, returning ? first : last);
 }
 
 void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uint32 speech) {
@@ -407,6 +493,13 @@ void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uin
 
 void RunawayEngine::doAction(byte spot, Verb verb, byte item) {
 	switch (_state.room) {
+	case kCemeteryPath: cemeteryPathAction(spot, verb, item); break;
+	case kCryptExterior: cryptExteriorAction(spot, verb, item); break;
+	case kCrypt: cryptAction(spot, verb, item); break;
+	case kAngel: angelAction(spot, verb, item); break;
+	case kBasement: basementAction(spot, verb, item); break;
+	case kUrnChamber: urnChamberAction(spot, verb, item); break;
+	case kGrave: graveAction(spot, verb, item); break;
 	case kCorridor: corridorAction(spot, verb, item); break;
 	case kCasino: casinoAction(spot, verb, item); break;
 	case kRecreation: recreationAction(spot, verb, item); break;
@@ -426,6 +519,13 @@ void RunawayEngine::drawRoom() {
 	const Common::Rect view(_camera.x, _camera.y, _camera.x + kWidth, _camera.y + kHeight);
 	_screen.blitFrom(_background, view, Common::Point());
 	switch (_state.room) {
+	case kCemeteryPath: drawCemeteryPath(); break;
+	case kCryptExterior: drawCryptExterior(); break;
+	case kCrypt: drawCrypt(); break;
+	case kAngel: drawAngel(); break;
+	case kBasement: drawBasement(); break;
+	case kUrnChamber: drawUrnChamber(); break;
+	case kGrave: drawGrave(); break;
 	case kCorridor: drawCorridor(); break;
 	case kCasino: drawCasino(); break;
 	case kGabbo: drawGabbo(); break;
@@ -454,11 +554,17 @@ void RunawayEngine::drawRoom() {
 }
 
 void RunawayEngine::drawActor() {
+	// Agatha's turns run independently of Gina's pose.
+	if ((_state.room == kCrypt && _animation == 11) || (_state.room == kCryptExterior && _animation == 18)) {
+		drawPlayer();
+		return;
+	}
 	if (_companion >= 0 && !(_state.room == kBedroom && _companion == 18))
 		drawAnimation(_companion, _frame);
 	if (_animation >= 0) {
 		const bool talking = _speaking && !_npc &&
-			((_state.room == kBedroom && ((_animation == 14 && _frame == 59) || _animation == 16)) ||
+			((_state.room == kGrave && ((_animation == 17 && (_frame == 19 || _frame == 59)) || (_animation == 6 && _frame == 9))) ||
+			 (_state.room == kBedroom && ((_animation == 14 && _frame == 59) || _animation == 16)) ||
 			 (_state.room == kAlley && ((_animation == 17 && _frame == 9) || (_animation == 13 && _frame == 14))) ||
 			 (_state.room == kTent && _animation == 9 && _frame == 16));
 		drawAnimation(_animation, _frame + (talking ? mouthFrame() : 0));

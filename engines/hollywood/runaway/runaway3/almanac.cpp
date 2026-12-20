@@ -31,6 +31,15 @@ namespace Runaway3 {
 uint RunawayEngine::almanacEntries(uint page) const {
 	// Each bit unlocks one of the twelve narrated panels on this page.
 	const byte *flags = _state.flags;
+	if (_bank == 1) {
+		if (page == 0)
+			return 0xf87;
+		if (page != 1)
+			return 0;
+		return 1 | (flags[kVisitedChamber] << 1) | (flags[kAgathaOutside] << 5) |
+			(flags[kTranslatedManual] << 6) | (flags[kAtlasPropped] << 7) | (flags[kFiledStone] << 8) |
+			((flags[kRiggedStone] && flags[kRiggedAngel]) << 9) | (flags[kAngelFell] << 10);
+	}
 	if (_bank == 2) {
 		if (page == 0)
 			return 0xf87;
@@ -99,7 +108,7 @@ void RunawayEngine::showAlmanac() {
 	CursorMan.replaceCursor(_cursors.getSubArea(Common::Rect(64, 64)), 32, 32, 0);
 	CursorMan.showMouse(true);
 	Graphics::ManagedSurface background;
-	uint page = _bank == 2 ? 3 : _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
+	uint page = _bank == 1 ? 1 : _bank == 2 ? 3 : _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
 	uint loaded = ARRAYSIZE(pages);
 	uint panel = 0;
 	int voice = -1;

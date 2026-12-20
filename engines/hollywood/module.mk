@@ -333,8 +333,16 @@ MODULE_OBJS = \
 	runaway/runaway3/saveload.o \
 	runaway/runaway3/scenes/scene.o \
 	runaway/runaway3/scenes/sound.o \
+	runaway/runaway3/scenes/chapter1.o \
 	runaway/runaway3/scenes/chapter2.o \
 	runaway/runaway3/scenes/chapter5.o \
+	runaway/runaway3/scenes/scene1010.o \
+	runaway/runaway3/scenes/scene1020.o \
+	runaway/runaway3/scenes/scene1030.o \
+	runaway/runaway3/scenes/scene1040.o \
+	runaway/runaway3/scenes/scene1050.o \
+	runaway/runaway3/scenes/scene1060.o \
+	runaway/runaway3/scenes/scene1100.o \
 	runaway/runaway3/scenes/scene2020.o \
 	runaway/runaway3/scenes/scene2030.o \
 	runaway/runaway3/scenes/scene2040.o \

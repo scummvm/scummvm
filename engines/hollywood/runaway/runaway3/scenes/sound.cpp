@@ -27,6 +27,7 @@ namespace Runaway3 {
 
 const char *RunawayEngine::soundBank() const {
 	switch (_bank) {
+	case 1: return "RESOURCE.S01";
 	case 5: return "RESOURCE.S05";
 	case 6: return "RESOURCE.S06";
 	case 7: return "RESOURCE.S07";
@@ -46,7 +47,38 @@ void RunawayEngine::playMusicCue(uint sample) {
 	_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _musicCue, 190);
 }
 
+void RunawayEngine::stopRoomAudio() {
+	_music.stop();
+	for (SoundChannel &channel : _ambience)
+		channel.stop();
+	_footstep.stop();
+	_effect.stop();
+	_musicCue.stop();
+	_ambientVoice.stop();
+}
+
 void RunawayEngine::updateAmbience() {
+	if (isCemeteryExterior(_state.room)) {
+		for (uint i = 0; i < ARRAYSIZE(_ambience); ++i) {
+			if (!_ambience[i].isPlaying()) {
+				const Common::Point pan(i ? 1 : -1, 0);
+				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], 95, true, 0, &pan);
+			}
+		}
+		if (_state.room == kCryptExterior)
+			_audio.play(soundBank(), 70, Audio::Mixer::kSFXSoundType, _ambientVoice, 75, true);
+		return;
+	}
+	if (isChapter1(_state.room)) {
+		// The vault and crypt share the same two looping instrumental tracks.
+		const bool chamber = _state.room == kUrnChamber;
+		const uint sample = chamber ? 8 : _state.room == kBasement ? 10 : 6;
+		_audio.play(soundBank(), 4, Audio::Mixer::kMusicSoundType, _ambience[0], chamber ? 45 : 85, true);
+		_audio.play(soundBank(), 5, Audio::Mixer::kMusicSoundType, _ambience[1], chamber ? 40 : 70, true);
+		_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _music, 90, chamber);
+		_audio.play(soundBank(), sample + 1, Audio::Mixer::kMusicSoundType, _musicCue, 75);
+		return;
+	}
 	if (!_demo && _state.room == kBedroom) {
 		_audio.play(soundBank(), 1, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
 		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[1], 70, true);
@@ -81,6 +113,23 @@ void RunawayEngine::updateMusic() {
 	if (_musicCue.isPlaying() || _music.isPlaying() || (_state.room == kBedroom && _animation == 16))
 		return;
 	uint sample;
+	if (isCemeteryExterior(_state.room)) {
+		const bool exterior = _state.room == kCryptExterior;
+		if (_bank != 1 || (exterior && !_state.flags[kMetAgatha]))
+			return;
+		static const byte tracks[] = {2, 14, 15, 16};
+		static const byte atlasTracks[] = {2, 14, 15, 17, 17};
+		sample = exterior ? atlasTracks[_random.getRandomNumber(4)] : tracks[_random.getRandomNumber(3)];
+		// The first theme is stored as a pair of mono streams.
+		if (sample == 2) {
+			const Common::Point left(-1, 0), right(1, 0);
+			_audio.play(soundBank(), 2, Audio::Mixer::kMusicSoundType, _music, 100, false, 0, &left);
+			_audio.play(soundBank(), 3, Audio::Mixer::kMusicSoundType, _musicCue, 100, false, 0, &right);
+		} else {
+			_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _music, 100);
+		}
+		return;
+	}
 	if (_state.room == kCorridor || _state.room == kRecreation || _state.room == kTelevision) {
 		static const byte tracks[] = {5, 6, 19};
 		sample = tracks[_random.getRandomNumber(ARRAYSIZE(tracks) - 1)];
@@ -105,6 +154,13 @@ void RunawayEngine::updateMusic() {
 }
 
 void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
+	if (_state.room == kBasement) {
+		if ((chunk == 15 || chunk == 16) && (frame == 6 || frame == 13 || frame == 21 || frame == 27 || frame == 33 || frame == 36))
+			playFootstep();
+		if ((chunk == 17 || chunk == 18) && (frame == 6 || frame == 11 || frame == 17 || frame == 23 || frame == 30))
+			playFootstep();
+		return;
+	}
 	if (_state.room == kAlley && chunk == 13 && frame == 9)
 		playEffect(reverse ? 46 : 45);
 	if (_state.room == kLadder && chunk == 6 &&
@@ -130,6 +186,18 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 	};
 	// A zero sample selects one of the walking sounds from the common bank.
 	static const SoundCue sounds[] = {
+		{kCryptExterior, 12, 55, 0}, {kCryptExterior, 12, 64, 72}, {kCryptExterior, 12, 71, 73},
+		{kCryptExterior, 12, 79, 74}, {kCryptExterior, 12, 92, 74}, {kCryptExterior, 12, 112, 75},
+		{kCryptExterior, 12, 117, 77}, {kCryptExterior, 12, 157, 76}, {kCryptExterior, 12, 162, 78},
+		{kCryptExterior, 12, 179, 79},
+		{kCrypt, 8, 6, 0}, {kCrypt, 8, 12, 0}, {kCrypt, 8, 17, 0},
+		{kCrypt, 9, 2, 0}, {kCrypt, 9, 10, 0}, {kCrypt, 9, 16, 0}, {kCrypt, 9, 21, 0},
+		{kUrnChamber, 6, 3, 0}, {kUrnChamber, 6, 14, 120}, {kUrnChamber, 6, 20, 0},
+		{kUrnChamber, 6, 33, 0}, {kUrnChamber, 6, 43, 0}, {kUrnChamber, 6, 50, 0},
+		{kUrnChamber, 6, 54, 0}, {kUrnChamber, 6, 55, 121}, {kUrnChamber, 6, 65, 0},
+		{kUrnChamber, 6, 75, 0}, {kUrnChamber, 6, 81, 0}, {kUrnChamber, 6, 84, 0},
+		{kUrnChamber, 7, 5, 0}, {kUrnChamber, 7, 12, 124}, {kUrnChamber, 7, 15, 122},
+		{kUrnChamber, 7, 31, 123},
 		{kCorridor, 4, 7, 77}, {kCorridor, 4, 13, 0}, {kCorridor, 4, 19, 0},
 		{kCorridor, 6, 4, 78}, {kCorridor, 6, 6, 0},
 		{kCorridor, 8, 3, 0}, {kCorridor, 8, 8, 0}, {kCorridor, 8, 9, 79},
@@ -204,13 +272,19 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		playEffect(70 + _random.getRandomNumber(3));
 }
 
-uint32 RunawayEngine::lineId(uint row, uint variant) const {
-	return (dialogueBank(_state.room) * 100 + roomNumber(_state.room)) * 100000 + row * 1000 + variant * 10;
+uint32 RunawayEngine::lineId(uint row, uint variant, bool inventory) const {
+	const uint bank = dialogueBank(_state.room);
+	const uint group = inventory ? bank : bank * 100 + roomNumber(_state.room);
+	return group * 100000 + row * 1000 + variant * 10;
+}
+
+void RunawayEngine::inventoryLine(uint row, uint variant, bool npc) {
+	speak(lineId(row, variant, true), npc);
 }
 
 void RunawayEngine::refuse() {
 	// Gina and Brian have matching sets of generic replies in different banks.
-	const uint32 base = _state.room == kIroningRoom ? 0 : 1000000;
+	const uint32 base = isChapter1(_state.room) || _state.room == kIroningRoom ? 0 : 1000000;
 	const uint roll = _random.getRandomNumber(31);
 	if (roll < 10)
 		speak(base + 10000 + _random.getRandomBit() * 10);
