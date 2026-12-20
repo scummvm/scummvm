@@ -54,7 +54,7 @@ constexpr byte TILE_SAND_TRAP = 0xE0;
 constexpr byte TILE_CASTER_LORD = 0xF8;
 constexpr byte TILE_MOONGATE = 0xDC;
 constexpr byte TILE_DAEMON = 0xD8;
-constexpr byte TILE_FRIGATE_FIRST = 0x20;
+//constexpr byte TILE_FRIGATE_FIRST = 0x20;
 
 // The monsters turned up on each kind of ground, with the chance of each
 static const byte LAND_MONSTERS[] = { 0xC0, 0xC8, 0x90, 0x98, 0xBC, 0xC4, 0xD0, 0xE4, 0xCC, 0xD4, 0xDC, 0xD8 };

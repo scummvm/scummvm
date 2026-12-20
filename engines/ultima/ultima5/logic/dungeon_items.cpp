@@ -69,7 +69,7 @@ constexpr int LOOT_ENTRIES = 7;
 constexpr int KEY_UP = 3;
 constexpr int KEY_DOWN = 4;
 constexpr int KEY_RIGHT = 2;
-constexpr int KEY_LEFT = 1;
+//constexpr int KEY_LEFT = 1;
 
 static const char *const POTION_COLORS[8] = { "blue", "yellow", "red", "green", "orange", "purple", "black", "white" };
 static const char *const SCROLL_RUNES[8] = { "VL", "RH", "IS", "IA", "IQW", "KXC", "IMC", "AT" };

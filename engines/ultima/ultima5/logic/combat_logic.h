@@ -305,7 +305,6 @@ public:
 	 * @param lastX,lastY	Where it got to, going in as where the last one got to
 	 * @returns				False if something was in the way
 	 */
-	struct Shot;
 	static bool traceProjectile(int fromX, int fromY, int toX, int toY, int kind, const byte *tiles, int &lastX, int &lastY,
 		Shot *shot = nullptr);
 
