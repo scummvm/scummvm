@@ -21,6 +21,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/adv/barmalei/cursor.h"
+#include "ngi/adv/barmalei/scenetools.h"
 #include "ngi/adv/halge/help.h"
 #include "ngi/adv/halge/inventory.h"
 #include "ngi/adv/halge/statusbar.h"
@@ -73,6 +74,41 @@ int heldItemId(Game &game) {
 void dropHeldAfterClick(Game &game) {
 	if (heldItemId(game))
 		game._statusBar->_inventory->dropHeld(false);
+}
+
+// Scene0108_walkTo (42BE50) after its gate: the same walk as Scene0046_walkTo (42AA00)
+MessageQueue *wayWalk(Game &game, bool exact, int startStatics, int x, int y, int startX, int startY) {
+	AniObject *boy = game._hero;
+	Scene *scene = game._scene;
+	int fromX = startX;
+
+	if (startX == -1 && startY == -1)
+		fromX = boy->pivotX();
+
+	int target = x;
+
+	if (target < 50)
+		target = 80;
+
+	const int distance = ABS(target - fromX);
+
+	if (distance <= 60 && !boy->currMovement() && (!exact || distance <= 5))
+		return nullptr;
+
+	uint16 cycle[2] = { 7, 0 };
+	int endStatics = 6;
+
+	if (target <= fromX) {
+		cycle[0] = 13;
+		endStatics = exact ? 6 : 16390;
+	}
+
+	MessageQueue *queue = Ani::makeRunQueue(boy, target, y, 1, cycle, endStatics, false, startStatics, startX, startY, exact);
+
+	if ((target > fromX && scene->_x < 0) || (target < fromX && scene->_x > 0))
+		scene->_x = 0;
+
+	return queue;
 }
 
 // ScrollLimits_chooseEdgeCursor (4504B0)

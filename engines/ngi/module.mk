@@ -320,6 +320,7 @@ MODULE_OBJS = \
 	adv/halge/module.o \
 	adv/halge/savedata.o \
 	adv/halge/scene0046.o \
+	adv/halge/scene0108.o \
 	adv/halge/scene0123.o \
 	adv/halge/scene0202.o \
 	adv/halge/scene0266.o \

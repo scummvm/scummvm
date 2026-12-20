@@ -42,6 +42,8 @@ Common::Point backgroundSize(Scene *scene);
 int heldItemId(Game &game);
 /** After a click on the scene: the item in the hand goes back into the strip */
 void dropHeldAfterClick(Game &game);
+/** The walk of the hero in a way tower (as Scene0046_walkTo, 42AA00): none when he stands there */
+MessageQueue *wayWalk(Game &game, bool exact, int startStatics, int x, int y, int startX, int startY);
 /** Scene_chooseEdgeCursor (4504B0): the arrows at the edges of the view that can scroll further */
 int edgeCursor(Game &game, int x, int y);
 
