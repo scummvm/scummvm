@@ -20,6 +20,7 @@
  */
 
 #include "ngi/adv/halge/game.h"
+#include "ngi/adv/halge/scenes.h"
 
 namespace NGI {
 
@@ -27,6 +28,7 @@ namespace Halge {
 
 // the table of the stages: the code of every scene registers its init here
 void Game::registerScenes() {
+	registerScene0123(*this);
 }
 
 } // End of namespace Halge
