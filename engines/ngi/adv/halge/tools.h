@@ -30,6 +30,8 @@ namespace Halge {
 
 /** The id of the animation in the scene, none for a missing one */
 AniObject *aniOf(Game &game, int id, int copy = 0);
+/** The count of the phases of a movement that the timers use; 1 for a missing movement */
+int phaseCount(AniObject *ani, int movementId);
 /** A help page that waits for an answer (HelpManager_openPage, HelpManager_open: no messages) */
 void showHelpPage(Game &game, int page, int type);
 /** A message that goes to the handlers of the game (globalMessageHandler) */

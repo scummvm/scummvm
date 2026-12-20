@@ -77,15 +77,6 @@ AniObject *copyAni(Game &game, int id, int x, int y, int movementId) {
 	return ani;
 }
 
-int phaseCount(AniObject *ani, int movementId) {
-	Movement *movement = ani ? ani->getMovement(movementId) : nullptr;
-
-	if (!movement)
-		return 1;
-
-	return (movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size()) + 1;
-}
-
 }
 
 MusicShuffler::MusicShuffler(Game &game) : _game(game) {

@@ -34,6 +34,16 @@ AniObject *aniOf(Game &game, int id, int copy) {
 	return game._scene ? game._scene->aniById(id, copy) : nullptr;
 }
 
+// the field +84 of the movement (the phases of its own movement or of the one it mirrors, and one)
+int phaseCount(AniObject *ani, int movementId) {
+	Movement *movement = ani ? ani->getMovement(movementId) : nullptr;
+
+	if (!movement)
+		return 1;
+
+	return (movement->_currMovement ? movement->_currMovement->_phases.size() : movement->_phases.size()) + 1;
+}
+
 void showHelpPage(Game &game, int page, int type) {
 	game._help->openPage(page, type);
 	game._help->open(new Message(0, 0, 0, 0, 0, 1, 0, 0, 0), new Message(0, 0, 0, 0, 0, 1, 0, 0, 0));
