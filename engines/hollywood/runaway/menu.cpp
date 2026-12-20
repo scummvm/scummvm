@@ -19,10 +19,13 @@
  *
  */
 
+#include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
 #include "backends/keymapper/keymapper.h"
+#include "backends/keymapper/standard-actions.h"
 #include "common/config-manager.h"
 #include "common/events.h"
+#include "common/fs.h"
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/translation.h"
@@ -30,6 +33,14 @@
 #include "hollywood/runaway/menu.h"
 
 namespace Hollywood {
+
+void RunawayMenuEngine::initializePath(const Common::FSNode &path) {
+	const Common::FSNode root = path.getName().equalsIgnoreCase("Resource") ? path.getParent() : path;
+	Engine::initializePath(root);
+	SearchMan.addSubDirectoryMatching(root, "Resource");
+	SearchMan.addSubDirectoryMatching(root, "Dataa");
+	SearchMan.addSubDirectoryMatching(root, "Datav");
+}
 
 void RunawayMenuEngine::syncSoundSettings() {
 	Engine::syncSoundSettings();
@@ -218,6 +229,87 @@ int RunawayMenuEngine::pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &sc
 	if (changed)
 		ConfMan.flushToDisk();
 	return chapter;
+}
+
+Common::Array<Common::Keymap *> RunawayMenuEngine::initKeymaps(const Common::String &id) {
+	using namespace Common;
+	const char *title = id == "runaway3" ? "Runaway 3: A Twist of Fate" :
+		id == "runaway2" ? "Runaway 2: The Dream of the Turtle" : "Runaway: A Road Adventure";
+	Keymap *keymap = new Keymap(Keymap::kKeymapTypeGame, id.c_str(), title);
+	keymap->setPartialMatchAllowed(false);
+
+	Action *action = new Action(kStandardActionLeftClick, _("Perform action"));
+	action->setLeftClickEvent();
+	action->addDefaultInputMapping("MOUSE_LEFT");
+	action->addDefaultInputMapping("JOY_A");
+	keymap->addAction(action);
+
+	action = new Action(kStandardActionRightClick, _("Next action / Cancel"));
+	action->setRightClickEvent();
+	action->addDefaultInputMapping("MOUSE_RIGHT");
+	action->addDefaultInputMapping("JOY_B");
+	keymap->addAction(action);
+
+	action = new Action("SCROLL_LEFT", _("Scroll left"));
+	action->setCustomEngineActionEvent(kScrollLeft);
+	action->addDefaultInputMapping("LEFT");
+	keymap->addAction(action);
+
+	action = new Action("SCROLL_RIGHT", _("Scroll right"));
+	action->setCustomEngineActionEvent(kScrollRight);
+	action->addDefaultInputMapping("RIGHT");
+	keymap->addAction(action);
+
+	action = new Action("SCROLL_START", _("Scroll to the left edge"));
+	action->setCustomEngineActionEvent(kScrollStart);
+	action->addDefaultInputMapping("HOME");
+	keymap->addAction(action);
+
+	action = new Action("SCROLL_END", _("Scroll to the right edge"));
+	action->setCustomEngineActionEvent(kScrollEnd);
+	action->addDefaultInputMapping("END");
+	keymap->addAction(action);
+
+	action = new Action(kStandardActionOpenMainMenu, _("Game menu"));
+	action->setCustomEngineActionEvent(kPauseMenu);
+	action->addDefaultInputMapping("F5");
+	if (id == "runaway3")
+		action->addDefaultInputMapping("F4");
+	action->addDefaultInputMapping("JOY_START");
+	keymap->addAction(action);
+
+	action = new Action("CANCEL_ACTION", _("Skip cutscene / Cancel action / Menu"));
+	action->setCustomEngineActionEvent(kCancelAction);
+	action->addDefaultInputMapping("ESCAPE");
+	keymap->addAction(action);
+
+	action = new Action("INVENTORY", _("Inventory"));
+	action->setCustomEngineActionEvent(kToggleInventory);
+	action->addDefaultInputMapping("i");
+	if (id == "runaway3")
+		action->addDefaultInputMapping("TAB");
+	action->addDefaultInputMapping("JOY_Y");
+	keymap->addAction(action);
+
+	if (id == "runaway3") {
+		action = new Action("LOCATE", _("Show/hide hotspots"));
+		action->setCustomEngineActionEvent(kToggleHotspots);
+		action->addDefaultInputMapping("F2");
+	} else {
+		action = new Action("CYCLE_ACTION", _("Next action / Cancel"));
+		action->setCustomEngineActionEvent(kCycleAction);
+		action->addDefaultInputMapping("TAB");
+	}
+	keymap->addAction(action);
+
+	action = new Action(kStandardActionSkip, _("Skip line"));
+	action->setCustomEngineActionEvent(kSkip);
+	action->addDefaultInputMapping("SPACE");
+	action->addDefaultInputMapping("RETURN");
+	action->addDefaultInputMapping("JOY_X");
+	keymap->addAction(action);
+
+	return Keymap::arrayOf(keymap);
 }
 
 } // End of namespace Hollywood

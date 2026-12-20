@@ -76,6 +76,7 @@ public:
 	bool readFixedChunk(uint index, byte *destination, uint destinationSize,
 		uint fixedSize, const char *debugName);
 	bool readVariableChunk(uint index, Common::Array<byte> &destination);
+	bool readChunkRange(uint index, uint32 start, uint32 size, Common::Array<byte> &destination);
 	bool readChunkTo(uint index, Common::Array<byte> &destination, uint32 destinationOffset);
 
 private:

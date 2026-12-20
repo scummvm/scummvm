@@ -29,6 +29,9 @@
 #include "hollywood/sound.h"
 
 namespace Hollywood {
+
+Common::U32String decodeRunawayText(byte *record, uint size, byte key);
+
 namespace Runaway2 {
 
 struct Room;
@@ -36,7 +39,7 @@ struct Room;
 class RunawayAudio {
 public:
 	RunawayAudio(Audio::Mixer *mixer, Common::RandomSource &random) : _mixer(mixer), _random(random) {}
-	bool load();
+	bool load(uint lipRecordSize = 7);
 	void setRoom(uint chapter, const Room &room, uint entry, bool restore);
 	void setListenerPosition(Common::Point listener);
 	void update(uint elapsed);
@@ -127,6 +130,7 @@ private:
 	uint _musicChannel = 0, _fadeTime = 0, _fadeDuration = 0, _fadeInDuration = 0;
 	uint32 _lineDuration = 0;
 	Common::File _text, _lipSync;
+	uint _lipRecordSize = 7;
 	Common::Array<uint32> _ids;
 	Common::Array<byte> _mouth, _eyes;
 	Effect _speech, _backgroundSpeech;

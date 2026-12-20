@@ -68,7 +68,6 @@ public:
 	Graphics::HotspotRenderer *createHotspotRenderer() override;
 	bool hideCursorForHotspots() const override { return false; }
 
-	static Common::Array<Common::Keymap *> initKeymaps(bool sequel = false);
 	static void registerDefaultSettings();
 	static const RunawayIOSResources *getIOSResources();
 

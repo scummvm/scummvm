@@ -214,6 +214,15 @@ bool ChunkArchive::readVariableChunk(uint index, Common::Array<byte> &destinatio
 	return true;
 }
 
+bool ChunkArchive::readChunkRange(uint index, uint32 start, uint32 size, Common::Array<byte> &destination) {
+	uint32 offset, length;
+	if (!chunkBounds(index, offset, length) || start > length || size > length - start ||
+			!_file.seek((int64)offset + start))
+		return false;
+	destination.resize(size);
+	return _file.read(destination.data(), size) == size;
+}
+
 bool ChunkArchive::readChunkTo(uint index, Common::Array<byte> &destination, uint32 destinationOffset) {
 	uint32 chunkOffset = 0;
 	uint32 byteCount = 0;

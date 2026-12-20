@@ -33,24 +33,23 @@ const int kTextMargin = 20;
 const int kTextTop = kRunawayViewportTop + kRunawayViewportHeight;
 const int kChoicePadding = 8;
 const int kChoiceLeft = kTextMargin + kChoicePadding;
-const int kChoiceWidth = kRunawayScreenWidth - 2 * kChoiceLeft;
 const int kCursorSize = 60;
 
 } // End of anonymous namespace
 
-void RunawayDialogueChoices::set(const RunawayFont &font, const Common::Array<Common::U32String> &texts, int lineHeight) {
+void RunawayDialogueChoices::set(const RunawayFont &font, const Common::Array<Common::U32String> &texts, int lineHeight, int width, int height) {
 	_lineHeight = lineHeight;
 	_choices.resize(texts.size());
 	// The original font stores the dialogue bullet in the '~' glyph.
-	const int textWidth = kChoiceWidth - font.getCharWidth('~');
-	int bottom = kRunawayScreenHeight - 12;
+	const int textWidth = width - 2 * kChoiceLeft - font.getCharWidth('~');
+	int bottom = height - 12;
 	for (uint i = texts.size(); i > 0; --i) {
 		Choice &choice = _choices[i - 1];
 		choice.lines.clear();
 		font.wordWrapText(texts[i - 1], textWidth, choice.lines);
-		const int height = MAX<uint>(1, choice.lines.size()) * lineHeight + kChoicePadding;
-		choice.rect = Common::Rect(kTextMargin, bottom - height, kRunawayScreenWidth - kTextMargin, bottom);
-		bottom -= height;
+		const int choiceHeight = MAX<uint>(1, choice.lines.size()) * lineHeight + kChoicePadding;
+		choice.rect = Common::Rect(kTextMargin, bottom - choiceHeight, width - kTextMargin, bottom);
+		bottom -= choiceHeight;
 	}
 }
 
@@ -72,7 +71,7 @@ void RunawayDialogueChoices::draw(Graphics::ManagedSurface &screen, const Runawa
 		font.drawChar(screen.surfacePtr(), '~', kChoiceLeft, choice.rect.top, color);
 		int y = choice.rect.top;
 		for (const Common::U32String &line : choice.lines) {
-			font.drawString(screen.surfacePtr(), line, kChoiceLeft + markerWidth, y, kChoiceWidth - markerWidth, color);
+			font.drawString(screen.surfacePtr(), line, kChoiceLeft + markerWidth, y, screen.w - 2 * kChoiceLeft - markerWidth, color);
 			y += _lineHeight;
 		}
 	}

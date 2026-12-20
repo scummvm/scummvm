@@ -32,6 +32,7 @@
 #include "hollywood/runaway/runaway1/detection.h"
 #include "hollywood/runaway/runaway1/engine.h"
 #include "hollywood/runaway/runaway2/engine.h"
+#include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
 
@@ -76,11 +77,20 @@ protected:
 	void getSavegameThumbnail(Graphics::Surface &thumb) override;
 
 private:
-	enum Game { kMonsters, kRunaway, kRunaway2 };
+	enum Game { kMonsters, kRunaway, kRunaway2, kRunaway3 };
 	mutable Game _game = kMonsters;
 };
 
 Common::Error HollywoodMetaEngine::createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const {
+	if (!strcmp(desc->gameId, "runaway3")) {
+#if defined(USE_BINK) && defined(USE_MAD)
+		_game = kRunaway3;
+		*engine = new Runaway3::RunawayEngine(syst);
+		return Common::kNoError;
+#else
+		return Common::Error(Common::kUnsupportedGameidError, _s("Runaway 3 requires Bink video and MP3 audio support."));
+#endif
+	}
 	if (!strcmp(desc->gameId, "runaway2")) {
 #if defined(USE_BINK) && defined(USE_MAD)
 		_game = kRunaway2;
@@ -145,7 +155,7 @@ void HollywoodMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
 		getMonstersSavegameThumbnail(thumb);
 		return;
 	}
-	if (g_engine && (_game == kRunaway || _game == kRunaway2) && static_cast<RunawayMenuEngine *>(g_engine)->copySaveThumbnail(thumb)) {
+	if (g_engine && (_game == kRunaway || _game == kRunaway2 || _game == kRunaway3) && static_cast<RunawayMenuEngine *>(g_engine)->copySaveThumbnail(thumb)) {
 		return;
 	}
 
@@ -154,8 +164,8 @@ void HollywoodMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
 
 Common::Array<Common::Keymap *> HollywoodMetaEngine::initKeymaps(const char *target) const {
 	const Common::String id = getGameId(target);
-	Common::KeymapArray keymaps = (id == "runaway" || id == "runaway2") ?
-		RunawayEngine::initKeymaps(id == "runaway2") : MetaEngine::initKeymaps(target);
+	Common::KeymapArray keymaps = (id == "runaway" || id == "runaway2" || id == "runaway3") ?
+		RunawayMenuEngine::initKeymaps(id) : MetaEngine::initKeymaps(target);
 	if (hotspotsEnabled(target)) {
 		keymaps[0]->addAction(createHotspotAction());
 	}

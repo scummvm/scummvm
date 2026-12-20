@@ -322,7 +322,22 @@ MODULE_OBJS = \
 	runaway/runaway2/scenes/scene7080.o \
 	runaway/runaway2/scenes/scene7100.o \
 	runaway/runaway2/scenes/scene7120.o \
-	runaway/runaway2/scenes/scene7130.o
+	runaway/runaway2/scenes/scene7130.o \
+	runaway/runaway3/engine.o \
+	runaway/runaway3/graphics.o \
+	runaway/runaway3/ui.o \
+	runaway/runaway3/video.o \
+	runaway/runaway3/scenes/intro.o \
+	runaway/runaway3/saveload.o \
+	runaway/runaway3/scenes/scene.o \
+	runaway/runaway3/scenes/sound.o \
+	runaway/runaway3/scenes/chapter2.o \
+	runaway/runaway3/scenes/scene2020.o \
+	runaway/runaway3/scenes/scene2030.o \
+	runaway/runaway3/scenes/scene2070.o \
+	runaway/runaway3/scenes/scene2100.o \
+	runaway/runaway3/scenes/scene2200.o \
+	runaway/runaway3/scenes/scene2990.o
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_HOLLYWOOD), DYNAMIC_PLUGIN)

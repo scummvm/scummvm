@@ -1,0 +1,189 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY3_ENGINE_H
+#define HOLLYWOOD_RUNAWAY_RUNAWAY3_ENGINE_H
+
+#include "common/hashmap.h"
+#include "common/random.h"
+#include "hollywood/hotspots.h"
+#include "hollywood/runaway/menu.h"
+#include "hollywood/runaway/ui.h"
+#include "hollywood/runaway/runaway1/font.h"
+#include "hollywood/runaway/runaway1/navigation.h"
+#include "hollywood/runaway/runaway2/audio.h"
+#include "hollywood/runaway/runaway2/graphics.h"
+#include "hollywood/runaway/runaway3/scenes/scene.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+class RunawayEngine : public RunawayMenuEngine, private HotspotSource {
+public:
+	explicit RunawayEngine(OSystem *system);
+	Common::Error run() override;
+	bool hasFeature(EngineFeature feature) const override;
+	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
+	Graphics::HotspotRenderer *createHotspotRenderer() override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
+
+private:
+	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kSaveVersion = 1 };
+	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kProgressButton, kMenuButton };
+
+	struct State {
+		SceneId room = kCorridor;
+		Common::Point position;
+		byte facing = 3;
+		byte flags[kFlagCount] = {};
+		Common::Array<byte> items;
+	};
+	struct Caption {
+		uint room, object, verb, type;
+		Common::U32String text;
+	};
+	struct Choice {
+		uint row, variant;
+	};
+
+	bool running() const;
+	void fail(const char *message);
+	bool poll(bool interactive);
+	void tick();
+
+	void startDemo();
+	void finishDemo(uint row);
+
+	bool loadRoom(const Room &room);
+	void enter(SceneId id, Common::Point position, byte facing);
+	void updateCamera();
+	float playerScale(Common::Point position) const;
+	void walkTo(int x, int y, byte facing = 0xff);
+	void walkInView(Common::Point target, byte facing);
+	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1);
+	void drawRoom();
+	void drawActor();
+
+	void doAction(byte spot, Verb verb, byte item);
+	uint itemFrame(byte item) const;
+	bool hasItem(byte item) const;
+	void take(byte item, uint32 speech);
+	void refuse();
+	void combine(byte item);
+	void showItem(byte item, uint32 speech);
+	void examine(byte item);
+
+	void drawCorridor();
+	void corridorAction(byte spot, Verb verb, byte item);
+	void talkToErnie();
+	void askAboutPatients();
+
+	void drawCasino();
+	void playCasinoSequence();
+	void drawGabbo();
+	void talkToGabbo();
+
+	void drawBedroom();
+	void switchView();
+	void bedroomAction(byte spot, Verb verb, byte item);
+	void reachForClips(bool returning);
+	void tryHatch();
+	void talkToMarcelo();
+	void askAboutAct();
+	void askAboutFlower();
+	void useOnMarcelo(byte item);
+	void performAct(uint row);
+
+	void drawPhotos();
+	void photoAction(byte spot, Verb verb, byte item);
+	void drawEnd();
+	void endAction(byte spot);
+
+	bool loadPlayer();
+	bool loadGraphic(uint index, bool patch = false);
+	bool loadPlayerFrame(uint facing, uint frame);
+	uint mouthFrame() const;
+	void drawAnimation(uint chunk, uint frame, bool patch = false);
+	void drawPlayer();
+
+	bool loadInterface();
+	bool loadCaptions();
+	Common::U32String caption(uint type, uint room, uint object, uint verb = 0) const;
+	byte hotspotAt(Common::Point position) const override;
+	Common::U32String hotspotName(byte id) const override;
+	Common::U32String command() const;
+	Verb defaultVerb(byte spot) const;
+	Verb alternateVerb(byte spot) const;
+	byte inventoryAt(Common::Point pos) const;
+	bool menuInventoryOpen() const override { return _inventory; }
+	void toggleMenuInventory() override;
+	void toggleHotspots();
+	void updatePointer();
+	void click(bool right);
+	int choose(const Common::Array<Choice> &options);
+	void drawInventory();
+	void drawSubtitle();
+	void draw();
+
+	void playEffect(uint sample);
+	void updateMusic();
+	void animationSound(uint chunk, uint frame);
+	uint32 lineId(uint row, uint variant) const;
+	void say(uint row, uint variant, bool npc = false);
+	void speak(uint32 id, bool npc = false);
+
+	void playMovie(const char *file, uint first = 0, uint32 speech = 0);
+	void movieCue(const char *file, uint frame);
+
+	Common::RandomSource _random;
+	Runaway2::RunawayAudio _audio;
+	SoundChannel _music, _effect, _footstep;
+	Graphics::ManagedSurface _screen, _background, _actor, _bag, _cursors, _itemCursors;
+	RunawayFont _font;
+	RunawayDialogueChoices _choices;
+	Common::Array<Caption> _captions;
+	Common::Array<byte> _mask, _maps, _routes, _descriptors;
+	ChunkArchive _archive, _sprites;
+	Common::HashMap<uint, Runaway2::RoomGraphic> _frames;
+	Common::HashMap<uint, Runaway2::RoomGraphic> _graphics;
+	Runaway2::RoomGraphic _icons, _toolbar[6];
+	State _state;
+	RunawayWalkPath _walk;
+	Common::Point _camera, _mouse;
+	Common::U32String _subtitle;
+	Common::Error _error = Common::kNoError;
+	byte _spot = 0, _held = 0, _playerFrame = 0;
+	Verb _verb = kLook;
+	int _cursor = -1, _animation = -1, _companion = -1;
+	uint _frame = 0, _toolbarTime = 0;
+	uint32 _time = 0, _speechStart = 0;
+	bool _blackout = false, _inventory = false, _busy = false, _done = false, _speaking = false, _npc = false;
+	bool _scrollLeft = false, _scrollRight = false;
+};
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood
+
+#endif

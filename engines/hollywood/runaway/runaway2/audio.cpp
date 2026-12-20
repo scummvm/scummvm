@@ -29,9 +29,24 @@
 #include "hollywood/runaway/runaway2/scenes/scene.h"
 
 namespace Hollywood {
+
+Common::U32String decodeRunawayText(byte *record, uint size, byte key) {
+	byte previous = key;
+	uint len = 0;
+	for (; len < size; ++len) {
+		const byte encoded = record[len];
+		record[len] ^= previous;
+		previous = encoded;
+		if (!record[len])
+			break;
+	}
+	return Common::U32String((const char *)record, len, Common::kWindows1252);
+}
+
 namespace Runaway2 {
 
-bool RunawayAudio::load() {
+bool RunawayAudio::load(uint lipRecordSize) {
+	_lipRecordSize = lipRecordSize;
 	if (!_text.open("RESOURCE.003") || !_lipSync.open("RESOURCE.004"))
 		return false;
 	const uint32 count = _text.readUint32LE();
@@ -58,16 +73,7 @@ bool RunawayAudio::readLine(uint index, Common::U32String &subtitle) {
 	if (index >= _ids.size() || !_text.seek(4 + _ids.size() * 4 + index * sizeof(record)) ||
 			_text.read(record, sizeof(record)) != sizeof(record))
 		return false;
-	byte previous = index;
-	uint len = 0;
-	for (; len < sizeof(record); ++len) {
-		const byte encoded = record[len];
-		record[len] ^= previous;
-		previous = encoded;
-		if (!record[len])
-			break;
-	}
-	subtitle = Common::U32String((const char *)record, len, Common::kWindows1252);
+	subtitle = decodeRunawayText(record, sizeof(record), index);
 	return true;
 }
 
@@ -82,7 +88,7 @@ bool RunawayAudio::playLine(uint index, Common::U32String &subtitle) {
 void RunawayAudio::loadLipSync(uint index) {
 	_mouth.clear();
 	_eyes.clear();
-	if (_lipSync.seek(7 * index)) {
+	if (_lipSync.seek(_lipRecordSize * index)) {
 		const uint32 offset = _lipSync.readUint32LE();
 		const uint16 count = _lipSync.readUint16LE();
 		const bool eyes = _lipSync.readByte() != 0;

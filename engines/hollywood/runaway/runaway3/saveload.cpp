@@ -1,0 +1,101 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/stream.h"
+#include "hollywood/runaway/runaway3/engine.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
+	return !_busy && !_inventory && !_held && !_done && (_state.room == kCorridor || _state.room == kBedroom || _state.room == kPhotos);
+}
+
+bool RunawayEngine::canLoadGameStateCurrently(Common::U32String *) {
+	return !_busy && !_done;
+}
+
+bool RunawayEngine::copySaveThumbnail(Graphics::Surface &) {
+	return false;
+}
+
+Common::Error RunawayEngine::saveGameStream(Common::WriteStream *stream, bool) {
+	if (!canSaveGameStateCurrently())
+		return Common::kWritingFailed;
+	stream->writeByte(kSaveVersion);
+	stream->writeByte(roomNumber(_state.room));
+	stream->writeSint16LE(_state.position.x);
+	stream->writeSint16LE(_state.position.y);
+	stream->writeByte(_state.facing);
+	stream->writeSint16LE(_camera.x);
+	stream->write(_state.flags, kFlagCount);
+	stream->writeByte(_state.items.size());
+	for (byte item : _state.items)
+		stream->writeByte(item);
+	return stream->err() ? Common::kWritingFailed : Common::kNoError;
+}
+
+Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) {
+	if (stream->readByte() != kSaveVersion)
+		return Common::kReadingFailed;
+	State state;
+	const Room *room = findRoom(2000 + stream->readByte() * 10);
+	if (!room || (room->id != kBedroom && room->id != kCorridor && room->id != kPhotos))
+		return Common::kReadingFailed;
+	state.room = room->id;
+	state.position.x = stream->readSint16LE();
+	state.position.y = stream->readSint16LE();
+	state.facing = stream->readByte();
+	const int camera = stream->readSint16LE();
+	if (stream->read(state.flags, kFlagCount) != kFlagCount || state.facing > 7)
+		return Common::kReadingFailed;
+	for (uint i = 0; i < kFlagCount; ++i) {
+		if (state.flags[i] > (i == kBrianPortrait ? 3 : 1))
+			return Common::kReadingFailed;
+	}
+	const uint count = stream->readByte();
+	if (count > 6)
+		return Common::kReadingFailed;
+	bool seen[kKey + 1] = {};
+	for (uint i = 0; i < count; ++i) {
+		const byte item = stream->readByte();
+		if ((item != kFlower && item != kBox && item != kMachete && item != kElastics &&
+				item != kClips && item != kFunnel) || seen[item])
+			return Common::kReadingFailed;
+		seen[item] = true;
+		state.items.push_back(item);
+	}
+	if (stream->err() || stream->eos() || state.position.x < 0 || state.position.y < 0 ||
+			(uint)state.position.x >= room->width || (uint)state.position.y >= room->height)
+		return Common::kReadingFailed;
+	_music.stop();
+	_footstep.stop();
+	_effect.stop();
+	_scrollLeft = _scrollRight = false;
+	_cursor = -1;
+	_state = state;
+	enter(state.room, state.position, state.facing);
+	_camera.x = CLIP<int>(camera, 0, MAX(0, _background.w - kWidth));
+	return _error;
+}
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood

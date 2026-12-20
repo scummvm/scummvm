@@ -29,6 +29,8 @@ namespace Hollywood {
 
 class RunawayMenuEngine : public Engine {
 public:
+	static Common::Array<Common::Keymap *> initKeymaps(const Common::String &id);
+	void initializePath(const Common::FSNode &path) override;
 	void syncSoundSettings() override;
 	virtual bool copySaveThumbnail(Graphics::Surface &thumbnail) = 0;
 	enum RunawayAction {
@@ -40,7 +42,8 @@ public:
 		kSkip,
 		kToggleInventory,
 		kCycleAction,
-		kPauseMenu
+		kPauseMenu,
+		kToggleHotspots
 	};
 
 protected:

@@ -22,7 +22,6 @@
 #include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/events.h"
-#include "common/fs.h"
 #include "common/system.h"
 #include "engines/util.h"
 #include "graphics/cursorman.h"
@@ -37,14 +36,6 @@ static const int kAnimationFrameTime = 60;
 RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2", demo ? 0 : kEpilogue),
 		_demo(demo), _restoredContent(!demo && ConfMan.getBool("restored_content")),
 		_strings(language), _random("runaway2"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio, _buttons, _random) {
-}
-
-void RunawayEngine::initializePath(const Common::FSNode &path) {
-	const Common::FSNode root = path.getName().equalsIgnoreCase("Resource") ? path.getParent() : path;
-	Engine::initializePath(root);
-	SearchMan.addSubDirectoryMatching(root, "Resource");
-	SearchMan.addSubDirectoryMatching(root, "Dataa");
-	SearchMan.addSubDirectoryMatching(root, "Datav");
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {

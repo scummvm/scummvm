@@ -176,13 +176,13 @@ bool RoomGraphic::load(ChunkArchive &archive, uint chunk, Format format) {
 		Common::Array<byte> pixels;
 		return archive.readVariableChunk(chunk + 1, pixels) && loadAnimation(data, Common::move(pixels));
 	}
-	if (format == kPackedAnimation)
-		return loadPackedAnimation(Common::move(data));
+	if (format == kPackedAnimation || format == kWideAnimation)
+		return loadPackedAnimation(Common::move(data), format == kWideAnimation);
 	return loadPatch(Common::move(data), format);
 }
 
 bool RoomGraphic::loadPatch(Common::Array<byte> data, Format format) {
-	assert(format == kPatch || format == kMask || format == kGlass);
+	assert(format == kPatch || format == kMask || format == kGlass || format == kWidePatch);
 	if (data.size() < 2)
 		return false;
 	_format = format;
@@ -211,16 +211,39 @@ bool RoomGraphic::loadAnimation(const Common::Array<byte> &descriptors, Common::
 	return readFrames(descriptors.data() + 2, frames, 0);
 }
 
-bool RoomGraphic::loadPackedAnimation(Common::Array<byte> data) {
+bool RoomGraphic::loadPackedAnimation(Common::Array<byte> data, bool wide) {
 	if (data.size() < 2)
 		return false;
 	const uint frames = READ_LE_UINT16(data.data());
 	const uint start = 2 + 14 * frames;
 	if (!frames || start > data.size())
 		return false;
-	_format = kAnimation;
+	_format = wide ? kWideAnimation : kAnimation;
 	_data = Common::move(data);
-	return readFrames(_data.data() + 2, frames, start);
+	// The wide format counts offsets from the chunk, including the frame table.
+	if (wide && READ_LE_UINT32(_data.data() + 2) != start)
+		return false;
+	return readFrames(_data.data() + 2, frames, wide ? 0 : start);
+}
+
+bool RoomGraphic::loadWideFrame(Common::Array<byte> data, uint runs) {
+	if (runs > 0xffff)
+		return false;
+	_format = kWideAnimation;
+	_data = Common::move(data);
+	_offsets.resize(1);
+	_runs.resize(1);
+	_offsets[0] = 0;
+	_runs[0] = runs;
+	return validate();
+}
+
+int RoomGraphic::spanStride(byte mode) const {
+	if (_format == kWideAnimation || _format == kWidePatch) {
+		static const int sizes[] = {2, 3, 0, 0, 1, 4};
+		return mode < ARRAYSIZE(sizes) ? sizes[mode] : -1;
+	}
+	return mode < 2 ? (_format == kMask ? 0 : 2) + mode : -1;
 }
 
 bool RoomGraphic::readFrames(const byte *descriptors, uint frames, uint start) {
@@ -249,11 +272,11 @@ bool RoomGraphic::validate() const {
 				return false;
 			const byte *span = &_data[at];
 			const uint count = _format == kAnimation ? span[5] : READ_LE_UINT16(span + 5);
-			const uint size = count * ((_format == kMask ? 0 : 2) + span[4]);
+			const int stride = spanStride(span[4]);
 			at += header;
-			if (span[4] > 1 || size > end - at)
+			if (stride < 0 || count * stride > end - at)
 				return false;
-			at += size;
+			at += count * stride;
 		}
 		if (at != end)
 			return false;
@@ -292,6 +315,26 @@ bool RoomGraphic::covers(uint frame, int x, int y) const {
 	return false;
 }
 
+// Player frames are composed before scaling. Keep the edges and the
+// projected shadow translucent until the finished actor is drawn.
+static void drawSpriteSpan(uint32 *dst, const Graphics::PixelFormat &format, const byte *src, uint count, byte mode) {
+	const Graphics::PixelFormat rgb565(2, 5, 6, 5, 0, 11, 5, 0, 0);
+	for (uint i = 0; i < count; ++i, ++dst) {
+		if (mode == 3 || mode == 4) {
+			const byte alpha = mode == 3 ? 127 : *src++;
+			if (!*dst)
+				*dst = format.ARGBToColor(alpha, 0, 0, 0);
+		} else if (mode == 0 || mode == 1) {
+			byte r, g, b;
+			rgb565.colorToRGB(READ_LE_UINT16(src), r, g, b);
+			src += 2;
+			const byte alpha = mode == 0 ? 255 : *src++;
+			if (alpha)
+				*dst = format.ARGBToColor(alpha, r, g, b);
+		}
+	}
+}
+
 void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, uint frame, const Graphics::ManagedSurface *background) const {
 	if (frame >= frameCount() || ((_format == kMask || _format == kGlass) && !background))
 		return;
@@ -300,23 +343,43 @@ void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, 
 		const byte *span = &_data[at];
 		const int roomX = READ_LE_UINT16(span), roomY = READ_LE_UINT16(span + 2);
 		const int x = origin.x + roomX, y = origin.y + roomY;
-		const bool alpha = span[4] != 0;
+		const byte mode = span[4];
+		const bool alpha = mode == 1 || mode == 4;
 		const int count = _format == kAnimation ? span[5] : READ_LE_UINT16(span + 5);
-		const int stride = (_format == kMask ? 0 : 2) + (alpha ? 1 : 0);
+		const int stride = spanStride(mode);
 		at += _format == kAnimation ? 6 : 7;
 		const byte *pixels = _data.data() + at;
 		at += count * stride;
 		const int first = MAX(0, -x), last = MIN<int>(count, surface.w - x);
 		if (y < 0 || y >= surface.h || first >= last)
 			continue;
+		if (surface.format.bytesPerPixel == 4) {
+			assert(_format == kWideAnimation);
+			drawSpriteSpan((uint32 *)surface.getBasePtr(x + first, y), surface.format, pixels + first * stride, last - first, mode);
+			continue;
+		}
 		const uint16 *room = nullptr;
 		const bool glass = _format == kGlass && alpha;
-		if (_format == kMask || glass) {
-			if (roomY >= background->h || roomX + last > background->w)
+		const bool mask = _format == kMask || mode == 2 || mode == 4;
+		if (mask || glass) {
+			if (!background || roomY >= background->h || roomX + last > background->w)
 				continue;
 			room = (const uint16 *)background->getBasePtr(roomX, roomY);
 		}
 		uint16 *out = (uint16 *)surface.getBasePtr(x + first, y);
+		if (mode == 3) {
+			// Projected shadows have no pixel payload.
+			for (int k = first; k < last; ++k, ++out)
+				*out = blendRunaway565(0, *out, 80);
+			continue;
+		}
+		if (mode == 5) {
+			for (int k = first; k < last; ++k, ++out) {
+				const byte *src = pixels + 4 * k;
+				*out = blendRunaway565(surface.format.RGBToColor(src[2], src[1], src[0]), *out, src[3]);
+			}
+			continue;
+		}
 		if (!alpha) {
 			if (room) {
 				memcpy(out, room + first, (last - first) * sizeof(uint16));
@@ -331,7 +394,7 @@ void RoomGraphic::draw(Graphics::ManagedSurface &surface, Common::Point origin, 
 			// The background already includes the glass. Only tint pixels drawn over it.
 			if (glass && *out == room[k])
 				continue;
-			const uint16 color = _format == kMask ? room[k] : READ_LE_UINT16(pixels + k * stride);
+			const uint16 color = mask ? room[k] : READ_LE_UINT16(pixels + k * stride);
 			*out = alpha ? blendRunaway565(color, *out, pixels[k * stride + stride - 1]) : color;
 		}
 	}

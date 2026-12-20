@@ -48,7 +48,6 @@ public:
 	RunawayEngine(OSystem *system, Common::Language language, bool demo);
 	Common::Error run() override;
 	bool copySaveThumbnail(Graphics::Surface &thumbnail) override;
-	void initializePath(const Common::FSNode &path) override;
 	bool hasFeature(EngineFeature feature) const override;
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
 	Graphics::HotspotRenderer *createHotspotRenderer() override;

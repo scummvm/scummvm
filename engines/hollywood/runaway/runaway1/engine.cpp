@@ -19,10 +19,8 @@
  *
  */
 
-#include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
 #include "backends/keymapper/keymapper.h"
-#include "backends/keymapper/standard-actions.h"
 #include "common/archive.h"
 #include "common/config-manager.h"
 #include "common/events.h"
@@ -744,76 +742,6 @@ bool RunawayEngine::menuInventoryOpen() const {
 
 void RunawayEngine::toggleMenuInventory() {
 	_ui->toggleInventory();
-}
-
-Common::Array<Common::Keymap *> RunawayEngine::initKeymaps(bool sequel) {
-	using namespace Common;
-	Keymap *keymap = new Keymap(Keymap::kKeymapTypeGame, sequel ? "runaway2" : "runaway",
-		sequel ? "Runaway 2: The Dream of the Turtle" : "Runaway: A Road Adventure");
-	keymap->setPartialMatchAllowed(false);
-
-	Action *action = new Action(kStandardActionLeftClick, _("Perform action"));
-	action->setLeftClickEvent();
-	action->addDefaultInputMapping("MOUSE_LEFT");
-	action->addDefaultInputMapping("JOY_A");
-	keymap->addAction(action);
-
-	action = new Action(kStandardActionRightClick, _("Next action / Cancel"));
-	action->setRightClickEvent();
-	action->addDefaultInputMapping("MOUSE_RIGHT");
-	action->addDefaultInputMapping("JOY_B");
-	keymap->addAction(action);
-
-	action = new Action("SCROLL_LEFT", _("Scroll left"));
-	action->setCustomEngineActionEvent(kScrollLeft);
-	action->addDefaultInputMapping("LEFT");
-	keymap->addAction(action);
-
-	action = new Action("SCROLL_RIGHT", _("Scroll right"));
-	action->setCustomEngineActionEvent(kScrollRight);
-	action->addDefaultInputMapping("RIGHT");
-	keymap->addAction(action);
-
-	action = new Action("SCROLL_START", _("Scroll to the left edge"));
-	action->setCustomEngineActionEvent(kScrollStart);
-	action->addDefaultInputMapping("HOME");
-	keymap->addAction(action);
-
-	action = new Action("SCROLL_END", _("Scroll to the right edge"));
-	action->setCustomEngineActionEvent(kScrollEnd);
-	action->addDefaultInputMapping("END");
-	keymap->addAction(action);
-
-	action = new Action(kStandardActionOpenMainMenu, _("Game menu"));
-	action->setCustomEngineActionEvent(kPauseMenu);
-	action->addDefaultInputMapping("F5");
-	action->addDefaultInputMapping("JOY_START");
-	keymap->addAction(action);
-
-	action = new Action("CANCEL_ACTION", _("Skip cutscene / Cancel action / Menu"));
-	action->setCustomEngineActionEvent(kCancelAction);
-	action->addDefaultInputMapping("ESCAPE");
-	keymap->addAction(action);
-
-	action = new Action("INVENTORY", _("Inventory"));
-	action->setCustomEngineActionEvent(kToggleInventory);
-	action->addDefaultInputMapping("i");
-	action->addDefaultInputMapping("JOY_Y");
-	keymap->addAction(action);
-
-	action = new Action("CYCLE_ACTION", _("Next action / Cancel"));
-	action->setCustomEngineActionEvent(kCycleAction);
-	action->addDefaultInputMapping("TAB");
-	keymap->addAction(action);
-
-	action = new Action(kStandardActionSkip, _("Skip line"));
-	action->setCustomEngineActionEvent(kSkip);
-	action->addDefaultInputMapping("SPACE");
-	action->addDefaultInputMapping("RETURN");
-	action->addDefaultInputMapping("JOY_X");
-	keymap->addAction(action);
-
-	return Keymap::arrayOf(keymap);
 }
 
 } // End of namespace Hollywood
