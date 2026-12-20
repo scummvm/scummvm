@@ -319,6 +319,7 @@ MODULE_OBJS = \
 	adv/halge/inventory.o \
 	adv/halge/module.o \
 	adv/halge/savedata.o \
+	adv/halge/scene0001.o \
 	adv/halge/scene0046.o \
 	adv/halge/scene0055.o \
 	adv/halge/scene0108.o \

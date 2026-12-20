@@ -29,6 +29,7 @@ namespace NGI {
 namespace Halge {
 
 /** The init of a stage registers itself and sets its message handler (one function per scene) */
+void registerScene0001(Game &game);
 void registerScene0046(Game &game);
 void registerScene0055(Game &game);
 void registerScene0108(Game &game);
