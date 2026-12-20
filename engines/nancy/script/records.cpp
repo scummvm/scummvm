@@ -305,6 +305,47 @@ Common::Rect getTransformedDest(const ScriptRect &dest, const ScriptMatrix &tran
 
 static const uint32 kNoModColor = 0xFFFFFFFF;
 
+// Samples an image between its four nearest pixels, at a position where pixel
+// centers are at .5, like a Direct3D sampler with linear filtering. Pixels in
+// the color that stands for see-through count as see-through black, as in the
+// textures the original makes from such images.
+static void sampleBilinear(const Graphics::ManagedSurface &image, double x, double y, bool hasAlpha, uint32 transColor, byte &a, byte &r, byte &g, byte &b) {
+	x -= 0.5;
+	y -= 0.5;
+	const int x0 = (int)floor(x);
+	const int y0 = (int)floor(y);
+	const double fx = x - x0;
+	const double fy = y - y0;
+	const uint32 colorMask = ~(uint32)(image.format.aMax() << image.format.aShift);
+
+	double channels[4] = { 0.0, 0.0, 0.0, 0.0 };
+	for (int i = 0; i < 4; ++i) {
+		const int px = CLIP<int>(x0 + (i & 1), 0, image.w - 1);
+		const int py = CLIP<int>(y0 + (i >> 1), 0, image.h - 1);
+		const uint32 pixel = image.getPixel(px, py);
+		if (!hasAlpha && (pixel & colorMask) == transColor) {
+			continue;
+		}
+
+		byte pa, pr, pg, pb;
+		image.format.colorToARGB(pixel, pa, pr, pg, pb);
+		if (!hasAlpha) {
+			pa = 0xFF;
+		}
+
+		const double weight = ((i & 1) ? fx : 1.0 - fx) * ((i >> 1) ? fy : 1.0 - fy);
+		channels[0] += pa * weight;
+		channels[1] += pr * weight;
+		channels[2] += pg * weight;
+		channels[3] += pb * weight;
+	}
+
+	a = (byte)CLIP<int>((int)(channels[0] + 0.5), 0, 255);
+	r = (byte)CLIP<int>((int)(channels[1] + 0.5), 0, 255);
+	g = (byte)CLIP<int>((int)(channels[2] + 0.5), 0, 255);
+	b = (byte)CLIP<int>((int)(channels[3] + 0.5), 0, 255);
+}
+
 // Shows a part of an image where the transform of its record puts it. A transform
 // that turns or resizes the picture has it drawn anew, into the area its corners
 // end up around, and so does a color the picture gets multiplied with, which
@@ -401,9 +442,14 @@ void placePicture(RecordGraphic &graphic, Graphics::ManagedSurface &image, const
 
 	// A picture in the format drawn into, which keeps its colors, gets copied
 	// as it is
-	const bool isCopied = image.format == out.format && modColor == kNoModColor;
 	const uint32 colorMask = ~(uint32)(image.format.aMax() << image.format.aShift);
 	const uint32 transColor = g_nancy->_graphics->getTransColor() & colorMask;
+
+	// The games set linear filtering after beginning their D3DX sprite, so a
+	// picture that is resized or turned is smoothed. The cards of the Raid game
+	// in Nancy24 are unreadable without it.
+	const bool isFiltered = !isMovedOnly;
+	const bool isCopied = image.format == out.format && modColor == kNoModColor && !isFiltered;
 
 	// A picture that is only moved gets copied with its tint by a faster way,
 	// when its pixel format allows: the intro of Resorting to Danger fades many
@@ -447,6 +493,16 @@ void placePicture(RecordGraphic &graphic, Graphics::ManagedSurface &image, const
 			}
 
 			if (sourceX < 0 || sourceX >= source.width() || sourceY < 0 || sourceY >= source.height()) {
+				continue;
+			}
+
+			if (isFiltered) {
+				byte alpha, red, green, blue;
+				sampleBilinear(image, source.left + pictureX, source.top + pictureY, hasAlpha, transColor, alpha, red, green, blue);
+				if (alpha != 0) {
+					outRow[x] = out.format.ARGBToColor(alpha * modA / 255, red * modR / 255, green * modG / 255, blue * modB / 255);
+				}
+
 				continue;
 			}
 
