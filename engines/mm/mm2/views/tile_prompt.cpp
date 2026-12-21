@@ -99,14 +99,14 @@ void TilePrompt::startInput() {
 		_effect.start(_tile.prompt.sound, _nextPollMillis);
 	if (_tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
 		_delayStartTime = g_engine->getTotalPlayTime();
-		_delayStartTick = uint32(millisToTimerTicks(_nextPollMillis - g_engine->_timerOrigin));
+		_delayStartTick = (uint32)(millisToTimerTicks(_nextPollMillis - g_engine->_timerOrigin));
 	}
 }
 
 uint32 TilePrompt::delayClock() const {
 	const uint32 elapsed = g_engine->getTotalPlayTime() - _delayStartTime;
-	const uint64 originMillis = uint32(_nextPollMillis - g_engine->_timerOrigin);
-	return uint32(millisToTimerTicks(originMillis + elapsed)) - _delayStartTick;
+	const uint64 originMillis = _nextPollMillis - g_engine->_timerOrigin;
+	return (uint32)(millisToTimerTicks(originMillis + elapsed)) - _delayStartTick;
 }
 
 bool TilePrompt::nextInputPoll(uint32 &deadline) const {
@@ -185,7 +185,7 @@ bool TilePrompt::advance() {
 						return false;
 					if (!key)
 						return true;
-					if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+					if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 					if (key != 'Y' && key != 'N') {
 						_sceneKey.start(g_system->getMillis());
 						continue;

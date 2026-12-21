@@ -57,17 +57,17 @@ void Windows::setCachedFile(int16 index, const byte *data) {
 }
 
 GraphicsWindowRecord &Windows::graphicsWindow(uint16 window) {
-	const uint index = uint16(window - kGraphicsWindowBase) / kWindowRecordSize;
+	const uint index = (uint16)(window - kGraphicsWindowBase) / kWindowRecordSize;
 	if (window < kGraphicsWindowBase || index >= kWindowCount ||
-			uint16(window - kGraphicsWindowBase) % kWindowRecordSize)
+			(uint16)(window - kGraphicsWindowBase) % kWindowRecordSize)
 		error("MM2: Invalid graphics window %04x", window);
 	return _graphicsWindows[index];
 }
 
 TextWindowRecord &Windows::textWindow(uint16 window) {
-	const uint index = uint16(window - kTextWindowBase) / kWindowRecordSize;
+	const uint index = (uint16)(window - kTextWindowBase) / kWindowRecordSize;
 	if (window < kTextWindowBase || index >= kWindowCount ||
-			uint16(window - kTextWindowBase) % kWindowRecordSize)
+			(uint16)(window - kTextWindowBase) % kWindowRecordSize)
 		error("MM2: Invalid text window %04x", window);
 	return _textWindows[index];
 }
@@ -126,12 +126,12 @@ uint16 Windows::createGraphicsWindow(int16 left, int16 top, int16 right, int16 b
 }
 
 void Windows::clampTextCellToScreen(byte &column, byte &row) const {
-	const uint columns = uint16(_screenWidth / 8);
-	if ((columns & 0xff) - 1 < uint(column))
-		column = byte(columns - 1);
-	const uint rows = uint16(_screenHeight / 8);
-	if ((rows & 0xff) - 1 < uint(row))
-		row = byte(rows - 1);
+	const uint columns = (uint16)(_screenWidth / 8);
+	if ((columns & 0xff) - 1 < (uint)column)
+		column = (byte)(columns - 1);
+	const uint rows = (uint16)(_screenHeight / 8);
+	if ((rows & 0xff) - 1 < (uint)row)
+		row = (byte)(rows - 1);
 }
 
 void Windows::normalizeTextRectangle(byte &left, byte &top, byte &right, byte &bottom) const {
@@ -224,16 +224,16 @@ void Windows::writeCharacter(uint16 characterCode) {
 			if (characterCode == 10)
 				++window.cursorRow;
 		} else {
-			_driver.drawGlyph(byte(characterCode), window.flags, byte(window.cursorColumn + window.left),
-				byte(window.cursorRow + window.top), window.foreground, window.background, window.font,
+			_driver.drawGlyph((byte)characterCode, window.flags, (byte)(window.cursorColumn + window.left),
+				(byte)(window.cursorRow + window.top), window.foreground, window.background, window.font,
 				window.xorRequested != 0);
-			if (_cursorAdvance && uint(++window.cursorColumn) > uint(window.right) - uint(window.left)) {
+			if (_cursorAdvance && (uint)(++window.cursorColumn) > (uint)window.right - (uint)window.left) {
 				window.cursorColumn = 0;
 				++window.cursorRow;
 			}
 		}
 	}
-	if (uint(window.bottom) - uint(window.top) < uint(window.cursorRow)) {
+	if ((uint)window.bottom - (uint)window.top < (uint)window.cursorRow) {
 		scrollActiveTextWindow();
 		--window.cursorRow;
 	}
@@ -357,13 +357,13 @@ void Windows::scrollWindowVertically(int16 left, int16 top, int16 right, int16 b
 	normalizePixelRectangle(left, top, right, bottom);
 	_driver.scrollRectangle(left, top, right, bottom, displacement);
 	if (displacement < 1)
-		fillWindowRectangle(left, int16(bottom + displacement + 1), right, bottom);
+		fillWindowRectangle(left, (int16)(bottom + displacement + 1), right, bottom);
 	else
-		fillWindowRectangle(left, top, right, int16(top + displacement - 1));
+		fillWindowRectangle(left, top, right, (int16)(top + displacement - 1));
 }
 
 void Windows::scrollWindowNegated(int16 left, int16 top, int16 right, int16 bottom, int16 displacement) {
-	scrollWindowVertically(left, top, right, bottom, int16(-uint16(displacement)));
+	scrollWindowVertically(left, top, right, bottom, (int16)(-(uint16)displacement));
 }
 
 void Windows::setTextWindowCachedFile(int16 index) {
@@ -396,7 +396,7 @@ void Windows::setTextHighlight(int16 enabled) {
 void Windows::setTextAlignment(int16 alignment) {
 	if (alignment < 3) {
 		activeText().flags &= 0xfd;
-		activeText().flags |= byte(alignment);
+		activeText().flags |= (byte)alignment;
 	}
 }
 
@@ -428,7 +428,7 @@ void Windows::writeWrappedString(const char *text) {
 	if (!*text)
 		return;
 	const uint alignment = activeText().flags & kTextAlignmentMask;
-	const int columnDelta = int(activeText().right) - int(activeText().left);
+	const int columnDelta = activeText().right - activeText().left;
 	int source = 0;
 	bool reachedTerminator = false, pendingLineBreak = false;
 	byte line[40];
@@ -438,17 +438,17 @@ void Windows::writeWrappedString(const char *text) {
 		int outputStart = 0;
 		bool skipLeadingSpaces = false;
 		pendingLineBreak = false;
-		const int remaining = columnDelta - int(textCursorX());
+		const int remaining = columnDelta - textCursorX();
 		int scan = source, buffered = 0;
 		while (text[scan] != '\n' && text[scan] != '\r' && text[scan] && buffered <= remaining)
-			line[buffered++] = byte(text[scan++]);
+			line[buffered++] = (byte)text[scan++];
 		source = scan;
 		int last = buffered;
 		if (!buffered) {
 			if (!text[scan])
 				reachedTerminator = true;
 			else
-				writeCharacter(byte(text[source++]));
+				writeCharacter((byte)text[source++]);
 			continue;
 		}
 		if (remaining < buffered) {
@@ -485,7 +485,7 @@ void Windows::writeWrappedString(const char *text) {
 		if (alignment == 2) {
 			if (columnDelta < last)
 				writeCharacter(10);
-			setTextCursor(byte(byte(remaining) - byte(last)) >> 1, byte(textCursorY()));
+			setTextCursor((byte)(remaining - last) >> 1, textCursorY());
 		}
 		if (skipLeadingSpaces) {
 			while (line[outputStart] == ' ')
@@ -494,7 +494,7 @@ void Windows::writeWrappedString(const char *text) {
 		if (alignment == 1) {
 			if (columnDelta < last)
 				writeCharacter(10);
-			setTextCursor(byte(byte(remaining) - byte(last)), byte(textCursorY()));
+			setTextCursor((byte)(remaining - last), textCursorY());
 		}
 		for (int i = outputStart; i <= last; ++i)
 			writeCharacter(line[i]);
@@ -502,14 +502,14 @@ void Windows::writeWrappedString(const char *text) {
 }
 
 void Windows::writePaddedDecimal(uint32 value, uint16 width, uint16 padCharacter) {
-	writeWrappedString(formatNativeDecimal(value, int16(width), char(padCharacter)).c_str());
+	writeWrappedString(formatNativeDecimal(value, (int16)width, (char)padCharacter).c_str());
 }
 
 void Windows::drawHorizontalBorder(byte left, byte right, byte row) {
 	setTextCursor(left, row);
 	writeCharacter(6);
-	if (byte(left + 1) < right) {
-		for (int remaining = int8(right - (left + 1)); remaining; --remaining)
+	if ((byte)(left + 1) < right) {
+		for (int remaining = (int8)(right - (left + 1)); remaining; --remaining)
 			writeCharacter(5);
 	}
 	writeCharacter(7);
@@ -534,7 +534,7 @@ void Windows::drawBorderWithChars(byte topLeft, byte topRight, byte bottomLeft, 
 	setTextCursor(0, 0);
 	writeCharacter(topLeft);
 	if (1 < column) {
-		for (int remaining = int8(column - 1); remaining; --remaining)
+		for (int remaining = (int8)(column - 1); remaining; --remaining)
 			writeCharacter(topFill);
 	}
 	writeCharacter(topRight);
@@ -546,7 +546,7 @@ void Windows::drawBorderWithChars(byte topLeft, byte topRight, byte bottomLeft, 
 	}
 	writeCharacter(bottomLeft);
 	if (1 < column) {
-		for (int remaining = int8(column - 1); remaining; --remaining)
+		for (int remaining = (int8)(column - 1); remaining; --remaining)
 			writeCharacter(bottomFill);
 	}
 	const uint16 savedAdvance = _cursorAdvance;

@@ -133,7 +133,7 @@ bool Caves::startDialog() {
 
 bool Caves::visitQuest(ScriptServices &services, byte lord) {
 	byte *state = services.engine.playResidentState().data();
-	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
 	if (count < 0 || count > 8 || lord > 1 || !g_engine->resources().loadItemRecords(state, services.engine.playResidentState().size())) return false;
 	if (!Resources::loadMonsterRecords(_monsters)) return false;
 	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation; state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap); services.drawServiceJunctions(); services.clearTrainingRegion(2);
@@ -208,7 +208,7 @@ void Caves::drawQuestResult() {
 bool Caves::questChoice(uint16 key) {
 	byte *state = g_engine->playResidentState().data();
 	const byte lord = state[kQuestLord];
-	if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+	if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 	if ((_phase == kQuestOffer && key == 'N') || (_phase == kQuestChoice && key == 0x1b)) {
 		_phase = kDecline;
 		present();
@@ -250,11 +250,11 @@ bool Caves::visitJoke(ScriptServices &services) {
 	}
 	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
 	state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
-	const int16 century = int16(READ_LE_UINT16(state + Data::kCalendarIndex));
-	const uint16 dayAddress = uint16(Data::kCalendarDays + century * 2);
+	const int16 century = READ_LE_INT16(state + Data::kCalendarIndex);
+	const uint16 dayAddress = (uint16)(Data::kCalendarDays + century * 2);
 	if (dayAddress == 0xffff) return false;
-	const int16 day = int16(READ_LE_UINT16(state + dayAddress));
-	_joke = uint16(kCaveMessagePointers + (day % 22) * 8);
+	const int16 day = READ_LE_INT16(state + dayAddress);
+	_joke = (uint16)(kCaveMessagePointers + (day % 22) * 8);
 	_phase = kSpace;
 	present();
 	waitMonster();
@@ -263,7 +263,7 @@ bool Caves::visitJoke(ScriptServices &services) {
 
 bool Caves::visitCircus(ScriptServices &services) {
 	byte *state = services.engine.playResidentState().data();
-	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
 	if (count > 8) return false;
 	state[Data::kDirtyRegions] |= Data::kRedrawParty;
 	state[Data::kActionResult] = 0;
@@ -307,8 +307,8 @@ bool Caves::selectEra(uint16 key) {
 	byte *state = g_engine->playResidentState().data();
 	if (key != 0x1b && (key < '1' || key > '8')) return waitKey();
 	services.drawPlayStatusSeparator();
-	if (byte(key) == 0x1b) return endDialog();
-	const byte index = byte(key) - '1';
+	if ((byte)key == 0x1b) return endDialog();
+	const byte index = (byte)key - '1';
 	const byte map = Game::selectCaveEra(state, index);
 	if (!services.transitionPlayMap(map, state[Data::kPlayX], state[Data::kPlayY],
 			state, services.engine.playResidentState().size())) return false;
@@ -363,7 +363,7 @@ bool Caves::visitItem(ScriptServices &services, byte rack) {
 
 bool Caves::visitTrade(byte command) {
 	byte *resident = g_engine->playResidentState().data();
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 count = READ_LE_INT16(resident + Data::kPartyCount);
 	if (count < 0 || count > 8) return false;
 	resident[Data::kDirtyRegions] |= Data::kRedrawParty;
 	if (command == Maps::kServiceTradePartyGold) {
@@ -379,10 +379,10 @@ bool Caves::visitTrade(byte command) {
 
 bool Caves::tradeMember(uint16 key) {
 	byte *resident = g_engine->playResidentState().data();
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 count = READ_LE_INT16(resident + Data::kPartyCount);
 	if (key < '1' || key > '0' + count) return waitKey();
 	uint message;
-	if (!Game::tradeCaveMember(resident, _service, byte(key) - '1', message)) return false;
+	if (!Game::tradeCaveMember(resident, _service, (byte)key - '1', message)) return false;
 	if (_service == Maps::kServiceRaiseMaxHp) return endDialog();
 	return tradeMessage(message);
 }
@@ -425,11 +425,11 @@ void Caves::draw() {
 		}
 		services.clearTrainingRegion(0);
 		for (uint i = 0; i < 4; ++i) {
-			const uint16 pointerAddress = uint16(_joke + i * 2);
+			const uint16 pointerAddress = (uint16)(_joke + i * 2);
 			if (pointerAddress == 0xffff) error("MM2: Invalid joke line");
 			const uint16 line = READ_LE_UINT16(state + pointerAddress);
 			if (!services.engine.getScreen()->drawPlayWrappedText(reinterpret_cast<const char *>(state + line), 0, 0, 39, 24,
-					1, byte(19 + i), 0, services.textColor, 0)) error("MM2: Invalid joke line");
+					1, (byte)(19 + i), 0, services.textColor, 0)) error("MM2: Invalid joke line");
 		}
 		services.drawPressSpacePrompt();
 		return;
@@ -506,7 +506,7 @@ bool Caves::handleInput(uint16 key) {
 		services.drawPlayStatusSeparator();
 		return leave();
 	case kCircus:
-		if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 		if (key == 'N') return leave();
 		if (key != 'Y') return state[Data::kOutdoors] ? waitKey() : waitIndoor();
 		state[Data::kActionResult] = 1;
@@ -533,7 +533,7 @@ bool Caves::handleInput(uint16 key) {
 			_coordinate = Gfx::TextWindowState{0, 0, 39, 24, 25, 22, true};
 			return waitNumber(_coordinate, 2);
 		}
-		Game::setCavePosition(state, _x, byte(key));
+		Game::setCavePosition(state, _x, (byte)key);
 		if (!Game::finishCaveArrival(state, services.refreshBoundary, [&]() {
 			return services.redrawRegions(state, g_engine->playResidentState().size());
 		})) return false;

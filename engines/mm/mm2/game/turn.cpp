@@ -127,7 +127,7 @@ bool runPlayCommand(byte *resident, uint residentSize, PlayLoopServices &loop,
 	if (!resident || residentSize < 0x10000)
 		return false;
 	if (key) {
-		if (resident[uint16(Data::kCharacterClassification + key)] & 2)
+		if (resident[(uint16)(Data::kCharacterClassification + key)] & 2)
 			key -= 0x20;
 		if (resident[Data::kDirtyRegions] && !loop.performPlayLoopAction(kLoopDirtyRegions))
 			return false;

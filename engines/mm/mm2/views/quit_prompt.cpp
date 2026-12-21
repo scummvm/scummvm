@@ -52,7 +52,7 @@ bool QuitPrompt::tick() {
 			error("MM2: Could not update the quit prompt cursor");
 		if (!key)
 			return true;
-		byte answer = byte(key);
+		byte answer = (byte)key;
 		if (answer != 0x1b && (answer < 'N' || answer > 'y'))
 			continue;
 		if (resident[Data::kCharacterClassification + answer] & 2)

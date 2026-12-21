@@ -119,8 +119,8 @@ public:
 	void setTextHighlight(int16 enabled);
 	void setTextAlignment(int16 alignment);
 	void setTextCursor(byte column, byte row);
-	uint16 textCursorX() const { return activeText().cursorColumn; }
-	uint16 textCursorY() const { return activeText().cursorRow; }
+	byte textCursorX() const { return activeText().cursorColumn; }
+	byte textCursorY() const { return activeText().cursorRow; }
 	void writeSpaces(int16 count);
 	void writeWrappedString(const char *text);
 	void writePaddedDecimal(uint32 value, uint16 width, uint16 padCharacter);

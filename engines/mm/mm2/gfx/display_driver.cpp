@@ -74,17 +74,17 @@ void DisplayDriver::drawPoint(int16 x, int16 y, bool xorMode) {
 
 DisplayDriver::Span DisplayDriver::span(int16 left, int16 right) const {
 	const int unit = pixelsPerByte();
-	const byte full = byte((1 << unit) - 1);
+	const byte full = (byte)((1 << unit) - 1);
 	const int leftCount = (unit - (left & (unit - 1))) & (unit - 1);
 	const int rightCount = ((right & (unit - 1)) + 1) & (unit - 1);
 	Span result;
-	result.firstByte = int16(uint16(left) / unit);
-	result.leftMask = byte((1 << leftCount) - 1);
-	result.rightMask = rightCount ? byte((full << (unit - rightCount)) & full) : 0;
-	result.middleBytes = uint16(uint16(right - left + 1 - leftCount - rightCount) / unit);
-	if (uint16(left) / unit == uint16(right) / unit) {
+	result.firstByte = (int16)((uint16)left / unit);
+	result.leftMask = (byte)((1 << leftCount) - 1);
+	result.rightMask = rightCount ? (byte)((full << (unit - rightCount)) & full) : 0;
+	result.middleBytes = (uint16)((uint16)(right - left + 1 - leftCount - rightCount) / unit);
+	if ((uint16)left / unit == (uint16)right / unit) {
 		result.middleBytes = 0;
-		result.leftMask = _cga ? 0 : byte(result.leftMask & result.rightMask);
+		result.leftMask = _cga ? 0 : (byte)(result.leftMask & result.rightMask);
 		result.rightMask = 0;
 	}
 	return result;
@@ -103,7 +103,7 @@ void DisplayDriver::writeByte(int16 byteX, int y, byte mask, byte color, bool xo
 void DisplayDriver::drawHorizontalLine(int16 left, int16 y, int16 right, bool xorMode) {
 	const Span s = span(left, right);
 	const byte color = _color & colorMask();
-	const byte full = byte((1 << pixelsPerByte()) - 1);
+	const byte full = (byte)((1 << pixelsPerByte()) - 1);
 	int16 byteX = s.firstByte;
 	if (s.leftMask)
 		writeByte(byteX++, y, s.leftMask, color, xorMode && !_cga);
@@ -136,10 +136,10 @@ void DisplayDriver::drawVerticalLine(int16 x, int16 top, int16 bottom, bool xorM
 uint16 DisplayDriver::captureRectangle(int16 left, int16 top, int16 right, int16 bottom) {
 	const int unit = pixelsPerByte();
 	Capture capture;
-	capture.left = int16(uint16(left) / unit * unit);
+	capture.left = (int16)((uint16)left / unit * unit);
 	capture.top = top;
-	capture.width = uint16((uint16(right) / unit - uint16(left) / unit + 1) * unit);
-	capture.height = uint16(bottom - top + 1);
+	capture.width = (uint16)(((uint16)right / unit - (uint16)left / unit + 1) * unit);
+	capture.height = (uint16)(bottom - top + 1);
 	capture.pixels.resize(capture.width * capture.height);
 	for (uint y = 0; y < capture.height; ++y)
 		for (uint x = 0; x < capture.width; ++x)
@@ -164,7 +164,7 @@ void DisplayDriver::restoreRectangle(uint16 handle) {
 void DisplayDriver::scrollRectangle(int16 left, int16 top, int16 right, int16 bottom, int16 displacement) {
 	const Span s = span(left, right);
 	const int unit = pixelsPerByte();
-	const byte full = byte((1 << unit) - 1);
+	const byte full = (byte)((1 << unit) - 1);
 	const int distance = displacement < 0 ? -displacement : displacement;
 	const int rows = bottom - top + 1 - distance;
 	for (int i = 0; i < rows; ++i) {
@@ -194,7 +194,7 @@ void DisplayDriver::copyRectangle(const Graphics::ManagedSurface &source,
 		Graphics::ManagedSurface &destination, int16 left, int16 top, int16 right, int16 bottom) const {
 	const Span s = span(left, right);
 	const int unit = pixelsPerByte();
-	const byte full = byte((1 << unit) - 1);
+	const byte full = (byte)((1 << unit) - 1);
 	for (int y = top; y <= bottom; ++y) {
 		if (y < 0 || y >= source.h || y >= destination.h)
 			continue;
@@ -218,7 +218,7 @@ void DisplayDriver::copyRectangle(const Graphics::ManagedSurface &source,
 }
 
 void DisplayDriver::writeEgaGlyphByte(uint address, byte bits, byte foreground, byte background, bool xorMode) {
-	const int x0 = int(address % 40) * 8, y = int(address / 40);
+	const int x0 = (int)(address % 40) * 8, y = (int)(address / 40);
 	if (y >= 200)
 		return;
 	for (int i = 0; i < 8; ++i) {
@@ -242,7 +242,7 @@ void DisplayDriver::writeCgaGlyphByte(uint address, byte bits, byte foreground, 
 	else
 		return;
 	const uint offset = address - bank * 0x2000;
-	const int x0 = int(offset % 80) * 4, y = int(offset / 80) * 2 + bank;
+	const int x0 = (int)(offset % 80) * 4, y = (int)(offset / 80) * 2 + bank;
 	for (int i = 0; i < 4; ++i) {
 		const int x = x0 + i;
 		if (bits & (0x08 >> i))
@@ -271,7 +271,7 @@ void DisplayDriver::drawGlyph(byte glyph, byte style, byte column, byte row, byt
 		_cgaGlyphPatterns[6] = background;
 		const byte backgroundPattern = _cgaGlyphPatterns[background];
 		for (int k = 0; k < 8; ++k) {
-			const uint line = uint(row) * 8 + k;
+			const uint line = (uint)row * 8 + k;
 			if (line >= 200)
 				continue;
 			const uint address = (line & 1) * 0x2000 + (line >> 1) * 80 + column * 2;
@@ -280,7 +280,7 @@ void DisplayDriver::drawGlyph(byte glyph, byte style, byte column, byte row, byt
 		}
 	} else {
 		for (int k = 0; k < 8; ++k) {
-			const uint line = uint(row) * 8 + k;
+			const uint line = (uint)row * 8 + k;
 			if (line >= 200)
 				continue;
 			writeEgaGlyphByte(line * 40 + column, rows[k], foreground, background, xorMode);

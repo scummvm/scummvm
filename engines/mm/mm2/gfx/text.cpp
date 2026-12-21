@@ -48,7 +48,7 @@ Common::String formatNativeDecimal(uint32 value, int minimumWidth, char padding)
 	for (int i = digits; i > 0; --i) {
 		const uint32 divisor = kDecimalPowers[i - 1];
 		const uint32 digit = value / divisor;
-		text += char('0' + byte(digit));
+		text += (char)('0' + (byte)digit);
 		value -= divisor * digit;
 	}
 	return text;

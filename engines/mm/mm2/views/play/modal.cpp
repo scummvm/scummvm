@@ -45,7 +45,7 @@ void EffectPlayback::start(const SoundEffectCursor &cursor, uint32 now) {
 }
 
 bool EffectPlayback::advance(uint32 now) {
-	if (int32(now - deadline()) < 0)
+	if ((int32)(now - deadline()) < 0)
 		return false;
 	if (_playing) {
 		_playing = false;
@@ -132,11 +132,11 @@ void CommandDialog::SceneKeyWait::start(uint32 now) {
 bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bool pollBacklog) {
 	key = 0;
 	const uint32 pollTicks = 5, indoorPolls = 17, monsterPolls = 3;
-	if (int32(now - nextPoll) < 0)
+	if ((int32)(now - nextPoll) < 0)
 		return true;
 	if (now - nextPoll >= timerTicksToMillis(indoorPolls * pollTicks))
 		nextPoll = now;
-	while (int32(now - nextPoll) >= 0) {
+	while ((int32)(now - nextPoll) >= 0) {
 		if (!pollsLeft) {
 			if (monster) {
 				const Gfx::AnimationResult result = g_engine->playView().monsterAnimation().advance(animation, key);
@@ -152,7 +152,7 @@ bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bo
 		const uint32 poll = nextPoll;
 		nextPoll = g_engine->_timerOrigin + timerWaitEnd(poll - g_engine->_timerOrigin, pollTicks);
 		--pollsLeft;
-		if (pollBacklog || int32(now - nextPoll) < 0) {
+		if (pollBacklog || (int32)(now - nextPoll) < 0) {
 			key = g_engine->playView().pollKey();
 			if (key) {
 				if (pollBacklog)
@@ -169,7 +169,7 @@ bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bo
 bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 	key = 0;
 	const uint32 now = g_system->getMillis();
-	if (int32(now - nextPoll) < 0)
+	if ((int32)(now - nextPoll) < 0)
 		return true;
 	ScriptServices &service = scripts();
 	byte *resident = g_engine->playResidentState().data();
@@ -183,7 +183,7 @@ bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 		return false;
 	WRITE_LE_UINT16(resident + Data::kPromptFrameIndex, frame);
 	nextPoll += timerTicksToMillis(50);
-	if (int32(now - nextPoll) >= 0)
+	if ((int32)(now - nextPoll) >= 0)
 		nextPoll = now + timerTicksToMillis(50);
 	return true;
 }
@@ -294,7 +294,7 @@ bool ServiceDialog::waitNumber(Gfx::TextWindowState &window, byte maxDigits) {
 
 bool ServiceDialog::waitKeyboard(uint16 count) {
 	_input = kTimer;
-	_polls = uint16(count * 2) + 1U;
+	_polls = (uint16)(count * 2) + 1U;
 	_deadline = _time;
 	return true;
 }
@@ -335,7 +335,7 @@ bool ServiceDialog::advance(uint32 now) {
 			_time = now;
 			break;
 		case kWindowCursor: {
-			if (int32(now - _deadline) < 0) return true;
+			if ((int32)(now - _deadline) < 0) return true;
 			_time = _deadline;
 			Gfx::Windows &window = g_engine->getScreen()->windows();
 			const uint16 saved = window.cursorAdvance();
@@ -346,7 +346,7 @@ bool ServiceDialog::advance(uint32 now) {
 				window.writeCharacter(' ');
 			} else {
 				const uint16 frame = READ_LE_UINT16(state + Data::kPromptFrameIndex);
-				window.writeCharacter(state[uint16(Data::kPromptFrames + frame)]);
+				window.writeCharacter(state[(uint16)(Data::kPromptFrames + frame)]);
 				WRITE_LE_UINT16(state + Data::kPromptFrameIndex, frame == 7 ? 0 : frame + 1);
 				_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, 50);
 			}
@@ -358,7 +358,7 @@ bool ServiceDialog::advance(uint32 now) {
 		}
 		case kCursor:
 		case kNumber: {
-			if (int32(now - _deadline) < 0)
+			if ((int32)(now - _deadline) < 0)
 				return true;
 			ScriptServices &service = scripts();
 			Gfx::TextWindowState window{0, 0, 39, 24, _column, _row, false};
@@ -374,7 +374,7 @@ bool ServiceDialog::advance(uint32 now) {
 					return false;
 				WRITE_LE_UINT16(state + Data::kPromptFrameIndex, frame);
 				_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, 50);
-				if (int32(now - _deadline) >= 0)
+				if ((int32)(now - _deadline) >= 0)
 					_deadline = g_engine->_timerOrigin + timerWaitEnd(now - g_engine->_timerOrigin, 50);
 				return true;
 			}
@@ -384,7 +384,7 @@ bool ServiceDialog::advance(uint32 now) {
 				uint16 number = 0;
 				flags = READ_LE_UINT16(&g_engine->playResidentState()[Data::kTextCursorAdvanceEnabled]);
 				const TextInputAction action = processNumericInput(key, _digits, _maxDigits, _length, number);
-				if (action == kTextAppend && !input.writeCharacter(byte(key)))
+				if (action == kTextAppend && !input.writeCharacter((byte)key))
 					return false;
 				if (action == kTextErase && !target.eraseCharacters(1, input))
 					return false;
@@ -395,7 +395,7 @@ bool ServiceDialog::advance(uint32 now) {
 			break;
 		}
 		case kTimer:
-			if (int32(now - _deadline) < 0)
+			if ((int32)(now - _deadline) < 0)
 				return true;
 			_time = _deadline;
 			if (_polls) {
@@ -408,7 +408,7 @@ bool ServiceDialog::advance(uint32 now) {
 			}
 			break;
 		case kDelay:
-			if (int32(now - _deadline) < 0)
+			if ((int32)(now - _deadline) < 0)
 				return true;
 			_time = _deadline;
 			break;

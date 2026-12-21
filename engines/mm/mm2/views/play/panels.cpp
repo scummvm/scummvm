@@ -197,12 +197,12 @@ void PlayPanelsView::drawPlayPartyList() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	byte column = 1;
 	for (uint16 index = 0; index < 8; ++index) {
-		const byte row = byte(index / 2 + 0x13);
+		const byte row = (byte)(index / 2 + 0x13);
 		const uint16 slot = Data::partyRosterSlot(g_engine->_playState.resident.data(), index);
 		if (slot == 0xffff) {
 			w.clearTextCells(column, row, column + 0x12, row, g_engine->getScreen()->mainGraphicsWindow());
 		} else {
-			const Data::CharacterRecord member(&g_engine->_playState.resident[uint16(Data::kRoster + slot * Data::kCharacterRecordSize)]);
+			const Data::CharacterRecord member(&g_engine->_playState.resident[(uint16)(Data::kRoster + slot * Data::kCharacterRecordSize)]);
 			w.setTextCursor(column, row);
 			w.writeCharacter(' ');
 			w.writeCharacter(index + '1');
@@ -238,7 +238,7 @@ void PlayPanelsView::drawOptionsPanel() {
 	w.writeCharacter(0x0b);
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 	for (uint i = 0; i < ARRAYSIZE(kOptionLabels); ++i) {
-		w.setTextCursor(0x1c, byte(i + 1));
+		w.setTextCursor(0x1c, (byte)(i + 1));
 		w.writeWrappedString(kOptionLabels[i]);
 	}
 }
@@ -259,12 +259,12 @@ void PlayPanelsView::drawProtectionPanel() {
 	const byte light = state[Data::kLightRemaining];
 	const byte magic = state[Data::kProtectionFromMagic];
 	const byte forces = state[Data::kProtectionFromElements];
-	w.setTextCursor(byte(0x24 - (light > 9) - (light > 99)), 10);
+	w.setTextCursor((byte)(0x24 - (light > 9) - (light > 99)), 10);
 	w.writeCharacter('(');
 	w.writePaddedNumber(light, 1, ' ');
-	w.setTextCursor(byte(0x25 - (magic > 9) - (magic > 99)), 11);
+	w.setTextCursor((byte)(0x25 - (magic > 9) - (magic > 99)), 11);
 	w.writePaddedNumber(magic, 1, ' ');
-	w.setTextCursor(byte(0x25 - (forces > 9) - (forces > 99)), 12);
+	w.setTextCursor((byte)(0x25 - (forces > 9) - (forces > 99)), 12);
 	w.writePaddedNumber(forces, 1, ' ');
 	if (state[Data::kLevitation]) {
 		w.setTextCursor(0x1c, 13);
@@ -333,8 +333,8 @@ void PlayPanelsView::drawQuickReference() {
 	w.setTextCursor(1, 0x0c);
 	w.writeWrappedString("# Lvl SL AC Age Gems  Food Condition  ");
 	for (uint16 index = 0; index < 8 && Data::partyRosterSlot(g_engine->_playState.resident.data(), index) != 0xffff; ++index) {
-		const byte *character = &g_engine->_playState.resident[uint16(Data::kRoster + Data::partyRosterSlot(g_engine->_playState.resident.data(), index) * Data::kCharacterRecordSize)];
-		const byte row = byte(index + 3);
+		const byte *character = &g_engine->_playState.resident[(uint16)(Data::kRoster + Data::partyRosterSlot(g_engine->_playState.resident.data(), index) * Data::kCharacterRecordSize)];
+		const byte row = (byte)(index + 3);
 		w.setTextCursor(1, row);
 		w.writeCharacter(index + '1');
 		w.writeCharacter(')');
@@ -350,7 +350,7 @@ void PlayPanelsView::drawQuickReference() {
 		w.setTextCursor(0x20, row);
 		w.writeCharacter('/');
 		w.writePaddedNumber(READ_LE_UINT16(character + Data::kMaxSpellPoints), 1, ' ');
-		const byte statRow = byte(index + 0x0e);
+		const byte statRow = (byte)(index + 0x0e);
 		w.setTextCursor(1, statRow);
 		w.writeCharacter(index + '1');
 		w.writeCharacter(')');
@@ -376,7 +376,7 @@ void PlayPanelsView::drawSpellCastError(byte index) {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	const byte row = g_engine->_playState.resident[Data::kPanelMode] == Data::kCombatPanel ? 0x0f : 0x14;
 	w.clearTextCells(1, row, 0x26, row + 2, g_engine->getScreen()->mainGraphicsWindow());
-	w.setTextCursor(byte(0x10 - (strlen(kSpellErrors[index]) >> 1)), row + 1);
+	w.setTextCursor((byte)(0x10 - (strlen(kSpellErrors[index]) >> 1)), row + 1);
 	w.writeWrappedString("*** ");
 	w.writeWrappedString(kSpellErrors[index]);
 	w.writeWrappedString(" ***");
@@ -410,14 +410,14 @@ void PlayPanelsView::drawDateAndFacing() {
 		w.writeWrappedString("'O' Options");
 	else if (g_engine->_playState.resident[Data::kPanelMode] == Data::kOptionsPanel)
 		w.writeWrappedString("'P' Protect");
-	const uint16 calendar = uint16(READ_LE_UINT16(&g_engine->_playState.resident[Data::kCalendarIndex]) * 2);
+	const uint16 calendar = (uint16)(READ_LE_UINT16(&g_engine->_playState.resident[Data::kCalendarIndex]) * 2);
 	w.setTextCursor(0x0d, 0x11);
 	w.writeWrappedString("Day=");
-	w.writePaddedNumber(READ_LE_UINT16(&g_engine->_playState.resident[uint16(Data::kCalendarDays + calendar)]), 3, ' ');
+	w.writePaddedNumber(READ_LE_UINT16(&g_engine->_playState.resident[(uint16)(Data::kCalendarDays + calendar)]), 3, ' ');
 	w.writeCharacter(' ');
 	w.setTextCursor(0x16, 0x11);
 	w.writeWrappedString("Year=");
-	w.writePaddedNumber(READ_LE_UINT16(&g_engine->_playState.resident[uint16(Data::kCalendarYears + calendar)]), 4, ' ');
+	w.writePaddedNumber(READ_LE_UINT16(&g_engine->_playState.resident[(uint16)(Data::kCalendarYears + calendar)]), 4, ' ');
 	w.setTextCursor(0x20, 0x11);
 	w.writeWrappedString("Face= ");
 	w.writeCharacter(g_engine->_playState.resident[Data::kPlayFacing]);

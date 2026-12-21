@@ -92,7 +92,7 @@ bool GameOptions::drawSetting(byte key) {
 			writeOption("OFF", 18, 4, (resident[Data::kWalkBeepEnabled] ^ 1) != 0);
 	case '3': {
 		for (uint i = 0; i < ARRAYSIZE(kDispositions); ++i)
-			if (!writeOption(kDispositions[i], 6, byte(i + 7), i == resident[Data::kDisposition]))
+			if (!writeOption(kDispositions[i], 6, (byte)(i + 7), i == resident[Data::kDisposition]))
 				return false;
 		break;
 	}
@@ -109,7 +109,7 @@ bool GameOptions::drawSetting(byte key) {
 
 bool GameOptions::tick() {
 	byte *resident = g_engine->playResidentState().data();
-	while (const byte key = byte(pollKey())) {
+	while (const byte key = (byte)(pollKey())) {
 		switch (key) {
 		case 0x1b:
 			g_engine->getScreen()->copyRectToSurface(_background.data(), 176, 72, 24, 176, 144);

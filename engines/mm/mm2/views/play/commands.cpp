@@ -114,7 +114,7 @@ bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		engine.getScreen()->copyPage(1, 0);
 		engine.updateScreen();
 		engine.getScreen()->selectPage(1);
-		WRITE_LE_UINT16(&residentState[Data::kDrawFullPlayFrame], uint16(READ_LE_UINT16(&residentState[Data::kDrawFullPlayFrame]) + 1));
+		WRITE_LE_UINT16(&residentState[Data::kDrawFullPlayFrame], (uint16)(READ_LE_UINT16(&residentState[Data::kDrawFullPlayFrame]) + 1));
 		return true;
 	}
 	case Game::kPlayTurn:
@@ -133,7 +133,7 @@ bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		Game::WorldTimeChanges changes;
 		if (!Game::advanceTime(argument, residentState.data(), residentState.size(),
 				residentState.data() + Data::kRoster, 0x1860, slots, ARRAYSIZE(slots),
-				int16(READ_LE_UINT16(&residentState[Data::kPartyCount])), changes,
+				Data::partyMemberCount(residentState.data()), changes,
 				[&services]() { return services.redrawLightEffectPanel(); }))
 			return false;
 		if (changes.redrawDate) {

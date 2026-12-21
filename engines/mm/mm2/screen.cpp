@@ -358,7 +358,7 @@ void DisplayPages::openBackPage() {
 
 void DisplayPages::selectPage(int16 index) {
 	if (index == 0 || index == 1)
-		_selected = byte(index);
+		_selected = (byte)index;
 }
 
 void DisplayPages::copyPage(int16 from, int16 to) {
@@ -430,7 +430,7 @@ bool DisplayPages::writePages(Common::WriteStream &out) {
 	for (uint i = 0; i < 2; ++i) {
 		const Graphics::ManagedSurface &surface = page(i);
 		for (int y = 0; y < h; ++y)
-			if (out.write(surface.getBasePtr(0, y), w) != uint(w))
+			if (out.write(surface.getBasePtr(0, y), w) != (uint)w)
 				return false;
 	}
 	return !out.err();

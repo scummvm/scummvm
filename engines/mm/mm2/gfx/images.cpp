@@ -75,14 +75,14 @@ bool ImageResource::loadMonsterData(const byte *src, uint32 size, uint16 picture
 
 static bool compositeMonsterFrame(const byte *src, uint32 size, uint16 frame, ImageFormat format,
 		const byte *background, Common::Array<byte> &pixels) {
-	const uint table = 2 + uint(frame) * 2;
+	const uint table = 2 + (uint)frame * 2;
 	if (table + 2 > size)
 		return false;
 	uint pos = READ_LE_UINT16(src + table);
 	if (pos + 4 > size)
 		return false;
-	const uint x = format == kImageFormatCGA4 ? uint(src[pos]) + 3 : (uint(src[pos]) & ~1U) + 4 + (src[pos + 2] & 1);
-	const uint y = uint(src[pos + 1]) + 7;
+	const uint x = format == kImageFormatCGA4 ? (uint)src[pos] + 3 : ((uint)src[pos] & ~1U) + 4 + (src[pos + 2] & 1);
+	const uint y = (uint)src[pos + 1] + 7;
 	const uint width = src[pos + 2], height = src[pos + 3];
 	pos += 4;
 	if (!width || !height || height > 128 || x + width > 96 || y + height > 96)
@@ -113,7 +113,7 @@ bool ImageResource::decodeMonsterFrame(const byte *src, uint32 size, uint16 fram
 			(format != kImageFormatCGA4 && format != kImageFormatEGA16))
 		return false;
 	const uint16 frameCount = READ_LE_UINT16(src);
-	if (!frameCount || uint(frameCount) * 2 + 2 > size || frame >= frameCount)
+	if (!frameCount || (uint)frameCount * 2 + 2 > size || frame >= frameCount)
 		return false;
 	pixels.resize(96 * 96);
 	for (uint i = 0; i < pixels.size(); ++i)
@@ -132,7 +132,7 @@ bool ImageResource::prepareMonsterMetadata(const byte *src, uint32 size, uint16 
 			(format != kImageFormatCGA4 && format != kImageFormatEGA16))
 		return false;
 	const uint16 count = READ_LE_UINT16(src);
-	const uint tableEnd = (uint(count) + 1) * 2;
+	const uint tableEnd = ((uint)count + 1) * 2;
 	const uint firstFrame = READ_LE_UINT16(src + 2);
 	const uint adjustment = format == kImageFormatEGA16 ? 1 : 0;
 	if (!count || tableEnd > size || firstFrame > size || firstFrame < tableEnd + adjustment)

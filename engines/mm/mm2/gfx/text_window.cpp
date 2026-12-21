@@ -75,9 +75,9 @@ bool scrollTextWindow(byte *pixels, uint pitch, uint width, uint height,
 		byte left, byte top, byte right, byte bottom, byte background) {
 	if (!pixels || right < left || bottom < top || pitch < width)
 		return false;
-	const uint x = uint(left) * 8, y = uint(top) * 8;
-	const uint windowWidth = uint(right - left + 1) * 8;
-	const uint windowHeight = uint(bottom - top + 1) * 8;
+	const uint x = (uint)left * 8, y = (uint)top * 8;
+	const uint windowWidth = (uint)(right - left + 1) * 8;
+	const uint windowHeight = (uint)(bottom - top + 1) * 8;
 	if (x + windowWidth > width || y + windowHeight > height)
 		return false;
 	for (uint row = 0; row + 8 < windowHeight; ++row) {
@@ -104,7 +104,7 @@ bool writeWrappedText(const char *text, uint size, byte columnDelta, byte alignm
 		if (pendingLineBreak && !services.writeCharacter(10))
 			return false;
 		pendingLineBreak = false;
-		const int remaining = int(columnDelta) - services.cursorColumn();
+		const int remaining = (int)columnDelta - services.cursorColumn();
 		if (remaining < 0)
 			return false;
 		char line[40];
@@ -120,7 +120,7 @@ bool writeWrappedText(const char *text, uint size, byte columnDelta, byte alignm
 		if (!buffered) {
 			if (!text[source])
 				break;
-			if (!services.writeCharacter(byte(text[source++])))
+			if (!services.writeCharacter((byte)text[source++]))
 				return false;
 			continue;
 		}
@@ -159,7 +159,7 @@ bool writeWrappedText(const char *text, uint size, byte columnDelta, byte alignm
 		if (alignment == 2 || alignment == 1) {
 			if (columnDelta < last && !services.writeCharacter(10))
 				return false;
-			const byte offset = byte(remaining - last);
+			const byte offset = (byte)(remaining - last);
 			if (!services.setCursor(alignment == 2 ? offset >> 1 : offset, services.cursorRow()))
 				return false;
 		}
@@ -169,7 +169,7 @@ bool writeWrappedText(const char *text, uint size, byte columnDelta, byte alignm
 				++first;
 		}
 		for (int i = first; i <= last; ++i) {
-			if (!services.writeCharacter(byte(line[i])))
+			if (!services.writeCharacter((byte)line[i]))
 				return false;
 		}
 	}

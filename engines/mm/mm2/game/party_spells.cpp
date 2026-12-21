@@ -90,7 +90,7 @@ bool canActFromSheet(const byte *state, const byte *member, bool casting) {
 bool beginPartyCast(byte *state, uint size, byte *member, uint16 spell, bool item, PartySpellKind &kind, uint16 &healing) {
 	kind = partySpellKind(spell);
 	state[Data::kCastingSpell] = 1;
-	WRITE_LE_UINT16(state + Data::kCurrentSpellCasterOffset, uint16(member - state));
+	WRITE_LE_UINT16(state + Data::kCurrentSpellCasterOffset, (uint16)(member - state));
 	if (item) state[Data::kCastingFromItem] = 1;
 	if (kind == kUnsupportedPartySpell || kind == kPartyItemSpell) return true;
 	healing = spell == kFirstAid ? 8 : 15;
@@ -134,10 +134,10 @@ bool castMapExit(byte *state, uint16 spellId) {
 			state[Data::kCurrentMapId] = state[Data::kSurfaceExitMapId]; state[Data::kViewRefreshMode] = 1; state[Data::kPlayExitState] = 1; return true;
 		}
 	} else if (spellId == Game::kNaturesGate) {
-		if (int16(READ_LE_UINT16(state + Data::kCalendarIndex)) == 9) {
+		if (READ_LE_INT16(state + Data::kCalendarIndex) == 9) {
 			const uint16 day = READ_LE_UINT16(state + Data::kCalendarDays + 9 * 2); uint destination = 12;
-			if (day & 1) { destination = 0; while (destination < 13 && int16(day) >= kGateDays[destination]) ++destination; }
-			if (int16(day) > 149) { WRITE_LE_UINT16(state + Data::kCalendarIndex, 8); destination = 11; }
+			if (day & 1) { destination = 0; while (destination < 13 && (int16)day >= kGateDays[destination]) ++destination; }
+			if ((int16)day > 149) { WRITE_LE_UINT16(state + Data::kCalendarIndex, 8); destination = 11; }
 			state[Data::kCurrentMapId] = kGateMaps[destination]; state[Data::kPlayX] = kGatePositions[destination] & 15;
 			state[Data::kPlayY] = kGatePositions[destination] >> 4; state[Data::kDirtyRegions] = Data::kRedrawStatus; state[Data::kPlayExitState] = 1; return true;
 		}
@@ -154,7 +154,7 @@ TravelResult castDirectionalSpell(byte *state, uint16 spellId, int &dx, int &dy,
 	}
 	if (spellId == Game::kEtherealize) {
 		if (!(state[Data::kMapSpellRestrictions] & 0x20)) {
-			state[Data::kPlayX] = byte((state[Data::kPlayX] + dx) & 15); state[Data::kPlayY] = byte((state[Data::kPlayY] + dy) & 15);
+			state[Data::kPlayX] = (byte)((state[Data::kPlayX] + dx) & 15); state[Data::kPlayY] = (byte)((state[Data::kPlayY] + dy) & 15);
 			state[Data::kPlayExitState] = 1; state[Data::kViewRefreshMode] = 0; return kTravelApplied;
 		}
 	} else if (spellId == Game::kJump) {
@@ -162,10 +162,10 @@ TravelResult castDirectionalSpell(byte *state, uint16 spellId, int &dx, int &dy,
 		if (cell >= 256) return kInvalidTile;
 		if (state[Data::kOutdoors] != 1 && !(state[Data::kFacingWallMask] & state[Data::kMapWalls + cell]) &&
 				!(state[Data::kCurrentCellFlags] & state[Data::kFacingWallMask] & 0x55)) {
-			const byte middleX = byte((state[Data::kPlayX] + dx) & 15), middleY = byte((state[Data::kPlayY] + dy) & 15);
+			const byte middleX = (byte)((state[Data::kPlayX] + dx) & 15), middleY = (byte)((state[Data::kPlayY] + dy) & 15);
 			const uint middle = middleX + middleY * 16;
 			if (!(state[Data::kFacingWallMask] & state[Data::kMapWalls + middle]) && !(state[Data::kMapTileFlags + middle] & state[Data::kFacingWallMask] & 0x55)) {
-				jumpX = byte((middleX + dx) & 15); jumpY = byte((middleY + dy) & 15);
+				jumpX = (byte)((middleX + dx) & 15); jumpY = (byte)((middleY + dy) & 15);
 				state[Data::kViewRefreshMode] = 1; state[Data::kPlayExitState] = 1; return kJumpPrepared;
 			}
 		}
@@ -176,7 +176,7 @@ TravelResult castDirectionalSpell(byte *state, uint16 spellId, int &dx, int &dy,
 }
 
 void useTravelBeacon(byte *state, bool set) {
-	if (set) { state[Data::kBeaconMapId] = state[Data::kCurrentMapId]; state[Data::kBeaconPosition] = byte(state[Data::kPlayY] * 16 + state[Data::kPlayX]); }
+	if (set) { state[Data::kBeaconMapId] = state[Data::kCurrentMapId]; state[Data::kBeaconPosition] = (byte)(state[Data::kPlayY] * 16 + state[Data::kPlayX]); }
 	else {
 		state[Data::kCurrentMapId] = state[Data::kBeaconMapId]; state[Data::kPlayX] = state[Data::kBeaconPosition] & 15; state[Data::kPlayY] = state[Data::kBeaconPosition] >> 4;
 		state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
@@ -194,7 +194,7 @@ void flyToRegion(byte *state, byte column, byte row) {
 
 void travelSquares(byte *state, int dx, int dy, uint distance) {
 	for (uint i = 0; i < distance; ++i) {
-		state[Data::kPlayX] = byte((state[Data::kPlayX] + dx) & 15); state[Data::kPlayY] = byte((state[Data::kPlayY] + dy) & 15);
+		state[Data::kPlayX] = (byte)((state[Data::kPlayX] + dx) & 15); state[Data::kPlayY] = (byte)((state[Data::kPlayY] + dy) & 15);
 	}
 	state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
 }
@@ -218,12 +218,12 @@ bool castPartyTarget(byte *state, uint size, byte *member, byte targetIndex, uin
 		ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed)); uint16 years, outcome;
 		if (!rng.range(1, 10, years) || !rng.range(1, 100, outcome)) return false;
 		WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
-		if (int16(outcome) < 50 && target[Data::kAgeYears] > 17) { target[Data::kAgeYears] -= byte(years); succeeded = true; }
-		else { target[Data::kAgeYears] = byte(target[Data::kAgeYears] + years); if (target[Data::kAgeYears] > 200) target[Data::kAgeYears] = 200; }
+		if ((int16)outcome < 50 && target[Data::kAgeYears] > 17) { target[Data::kAgeYears] -= (byte)years; succeeded = true; }
+		else { target[Data::kAgeYears] = (byte)(target[Data::kAgeYears] + years); if (target[Data::kAgeYears] > 200) target[Data::kAgeYears] = 200; }
 	} else {
 		if (target[Data::kCondition] >= Data::kTerminalCondition) {
-			member[Data::kAgeYears] = byte(member[Data::kAgeYears] + 1); if (member[Data::kAgeYears] > 200) member[Data::kAgeYears] = 200;
-			target[Data::kAgeYears] = byte(target[Data::kAgeYears] + 5); if (target[Data::kAgeYears] > 200) target[Data::kAgeYears] = 200;
+			member[Data::kAgeYears] = (byte)(member[Data::kAgeYears] + 1); if (member[Data::kAgeYears] > 200) member[Data::kAgeYears] = 200;
+			target[Data::kAgeYears] = (byte)(target[Data::kAgeYears] + 5); if (target[Data::kAgeYears] > 200) target[Data::kAgeYears] = 200;
 			if (target[Data::kBaseEndurance]) { --target[Data::kBaseEndurance]; target[Data::kCurrentEndurance] = target[Data::kBaseEndurance]; target[Data::kCondition] = Data::kHealthy; succeeded = true; }
 		}
 	}
@@ -252,7 +252,7 @@ InventoryCast castInventorySpell(byte *state, byte *member, uint16 spell, int it
 			if (!rng.range(1, 6, added))
 				return InventoryCast::invalid;
 			WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
-			charges = byte(MIN<uint32>(uint32(charges) + added, 0xff));
+			charges = (byte)(MIN<uint32>((uint32)charges + added, 0xff));
 			success = true;
 		}
 	} else if (spell == Game::kUncurseItem) {
@@ -293,7 +293,7 @@ bool awakenSpellParty(byte *resident, uint size) {
 bool setSpellProtection(byte *resident, uint size, const byte *character, uint characterSize, uint16 spellId) {
 	if (!resident || size < 0x10000 || !character || characterSize < 0x72 || (spellId != kProtectionFromMagic && spellId != kProtectionFromElements))
 		return false;
-	resident[spellId == kProtectionFromMagic ? Data::kProtectionFromMagic : Data::kProtectionFromElements] = byte(character[Data::kCurrentLevel] + (spellId == kProtectionFromMagic ? 10 : 20));
+	resident[spellId == kProtectionFromMagic ? Data::kProtectionFromMagic : Data::kProtectionFromElements] = (byte)(character[Data::kCurrentLevel] + (spellId == kProtectionFromMagic ? 10 : 20));
 	resident[Data::kPlayExitState] = 1;
 	resident[Data::kViewRefreshMode] = 0;
 	return true;
@@ -311,7 +311,7 @@ bool applyCast1Status(byte *resident, uint size, byte *character, uint character
 		if (resident[Data::kLightRemaining] < 254) ++resident[Data::kLightRemaining];
 		resident[Data::kViewRefreshMode] = 1; resident[Data::kPlayExitState] = 1; return true;
 	case kLastingLight:
-		resident[Data::kLightRemaining] = resident[Data::kLightRemaining] < 236 ? byte(resident[Data::kLightRemaining] + 20) : 255;
+		resident[Data::kLightRemaining] = resident[Data::kLightRemaining] < 236 ? (byte)(resident[Data::kLightRemaining] + 20) : 255;
 		resident[Data::kViewRefreshMode] = 1; resident[Data::kPlayExitState] = 1; return true;
 	case kLevitate: offset = Data::kLevitation; break;
 	case kGuardDog: offset = Data::kGuardDog; break;
@@ -350,7 +350,7 @@ bool healSpellTarget(byte *resident, uint size, byte target, uint16 amount, bool
 	if (!healed)
 		return true;
 	character[Data::kCondition] &= 0x2f;
-	uint16 hp = uint16(READ_LE_UINT16(character + Data::kHitPoints) + amount);
+	uint16 hp = (uint16)(READ_LE_UINT16(character + Data::kHitPoints) + amount);
 	const uint16 maximum = READ_LE_UINT16(character + Data::kCurrentMaxHitPoints);
 	if (hp > maximum)
 		hp = maximum;
@@ -368,7 +368,7 @@ bool rollSpellHealing(byte *resident, uint size, byte levels, uint16 &amount) {
 	while (levels--) {
 		uint16 roll;
 		if (!rng.range(1, 10, roll)) return false;
-		amount = uint16(amount + roll);
+		amount = (uint16)(amount + roll);
 	}
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	return true;
@@ -386,9 +386,9 @@ bool raiseSpellTarget(byte *resident, uint size, byte target, bool &raised) {
 	if (character[Data::kCondition] != Data::kDead)
 		return true;
 	byte &casterAge = resident[caster + Data::kAgeYears];
-	casterAge = byte(casterAge + 1);
+	casterAge = (byte)(casterAge + 1);
 	if (casterAge > 200) casterAge = 200;
-	character[Data::kAgeYears] = byte(character[Data::kAgeYears] + 1);
+	character[Data::kAgeYears] = (byte)(character[Data::kAgeYears] + 1);
 	if (character[Data::kAgeYears] > 200) character[Data::kAgeYears] = 200;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 roll;

@@ -94,7 +94,7 @@ void ScriptServices::drawCenteredMessage(const char *message) {
 	engine.panelsView().drawCenteredPlayMessage(message);
 	textColor = engine._playState.resident[Data::kNormalTextColor];
 	Gfx::Windows &w = engine.getScreen()->windows();
-	centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, byte(w.textCursorX()), byte(w.textCursorY()), true};
+	centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, w.textCursorX(), w.textCursorY(), true};
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
@@ -118,8 +118,8 @@ void ScriptServices::clearScreenRegion(byte region) {
 }
 
 void ScriptServices::drawOverlayMessage(const char *message) {
-	const int difference = 28 - int(Common::String(message).size());
-	const byte column = byte(difference >= 0 ? difference / 2 : -((1 - difference) / 2));
+	const int difference = 28 - (int)(Common::String(message).size());
+	const byte column = (byte)(difference >= 0 ? difference / 2 : -((1 - difference) / 2));
 	if (!engine.getScreen()->drawPlayWrappedText(message, 0, 0, 39, 24, column, 3, 0, textColor, 0xff))
 		error("MM2: Could not draw overlay message in its text window");
 	if (engine.getScreen()->visibleSelected())
@@ -189,10 +189,10 @@ bool ScriptServices::editScriptText(uint16 key, byte *buffer, uint maxLength, ui
 	uint16 flags = READ_LE_UINT16(&engine._playState.resident[Data::kTextCursorAdvanceEnabled]);
 	WindowInput input(*this, flags, centeredWindow, textColor, 0);
 	const uint previousLength = length;
-	const Views::TextInputAction action = Views::processTextInputKey(byte(key), buffer, maxLength, length);
+	const Views::TextInputAction action = Views::processTextInputKey((byte)key, buffer, maxLength, length);
 	ended = action == Views::kTextComplete || action == Views::kTextCancel;
 	if (action == Views::kTextAppend)
-		return input.writeCharacter(byte(key));
+		return input.writeCharacter((byte)key);
 	if (action == Views::kTextErase || action == Views::kTextCancel)
 		return centeredWindow.eraseCharacters(action == Views::kTextErase ? 1 : previousLength, input);
 	return true;
@@ -285,33 +285,33 @@ void ScriptServices::drawEscapePrompt() {
 	w.setTextHighlight(trainingHighlight);
 	engine.panelsView().drawEscToGoBackPrompt();
 	w.setTextHighlight(0);
-	trainingColumn = byte(w.textCursorX());
-	trainingRow = byte(w.textCursorY());
+	trainingColumn = w.textCursorX();
+	trainingRow = w.textCursorY();
 }
 
 void ScriptServices::drawMemberPrompt() {
 	byte *resident = engine._playState.resident.data();
-	const Common::String prompt = Common::String::format("Who Will Try (1 - %c) ", int(byte(resident[Data::kPartyCount] + '0')));
+	const Common::String prompt = Common::String::format("Who Will Try (1 - %c) ", resident[Data::kPartyCount] + '0');
 	drawEscapePrompt();
 	drawCenteredMessage(prompt.c_str());
 }
 
 bool ScriptServices::gatherTrainingGold(uint16 selected) {
 	byte *resident = engine._playState.resident.data();
-	if (int16(Data::partyRosterSlot(resident, selected)) >= 24)
+	if (Data::signedPartyRosterSlot(resident, selected) >= 24)
 		return true;
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 count = Data::partyMemberCount(resident);
 	uint32 total = 0;
 	for (int16 i = 0; i < count; ++i) {
-		const int16 slot = int16(Data::partyRosterSlot(resident, i));
+		const int16 slot = Data::signedPartyRosterSlot(resident, i);
 		if (slot < 24) {
-			byte *gold = resident + uint16(Data::kRoster + slot * Data::kCharacterRecordSize + Data::kGold);
+			byte *gold = resident + (uint16)(Data::kRoster + slot * Data::kCharacterRecordSize + Data::kGold);
 			total += READ_LE_UINT32(gold);
 			WRITE_LE_UINT32(gold, 0);
 		}
 	}
 	const uint16 recipient = Data::partyRosterSlot(resident, selected);
-	WRITE_LE_UINT32(resident + uint16(Data::kRoster + recipient * Data::kCharacterRecordSize + Data::kGold), total);
+	WRITE_LE_UINT32(resident + (uint16)(Data::kRoster + recipient * Data::kCharacterRecordSize + Data::kGold), total);
 	return true;
 }
 
@@ -397,7 +397,7 @@ ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &output
 	owner(service), flags(outputFlags), window(state), foreground(fg), background(bg) {}
 
 bool ScriptServices::WindowInput::readFrame(uint16 index, byte &frame) {
-	frame = owner.engine._playState.resident[uint16(Data::kPromptFrames + index)];
+	frame = owner.engine._playState.resident[(uint16)(Data::kPromptFrames + index)];
 	return true;
 }
 
@@ -425,7 +425,7 @@ Maps::EventBlockServices &ScriptServices::eventBlocks() { return engine._playEve
 
 bool ScriptServices::startPlayEncounter() { return beginEncounter(); }
 
-void ScriptServices::clearTrainingRegion(uint16 region) { clearScreenRegion(byte(region)); }
+void ScriptServices::clearTrainingRegion(uint16 region) { clearScreenRegion((byte)region); }
 
 void ScriptServices::setTrainingCursor(byte x, byte y) { trainingColumn = x; trainingRow = y; }
 

@@ -130,7 +130,7 @@ bool Views::PlayView::redrawPartyLost() {
 
 bool Views::PlayView::advanceRest(int16 ticks) {
 	RuntimeServices &services = *_playServices;
-	return services.performPlayCommandAction(Game::kPlayAdvanceTime, uint16(ticks));
+	return services.performPlayCommandAction(Game::kPlayAdvanceTime, (uint16)ticks);
 }
 
 bool Views::PlayView::processPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {

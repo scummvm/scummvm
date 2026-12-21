@@ -106,8 +106,8 @@ bool decodeCharacterField(byte *resident, uint residentSize, uint rosterIndex,
 	if (!resident || residentSize <= Data::kScriptFieldAddress + 1 || rosterIndex >= 48 ||
 			!getCharacterScriptField(selector, field, rosterIndex))
 		return false;
-	const uint16 address = field.isScratch ? uint(Data::kScriptFieldByte) : Data::kRoster + rosterIndex * Data::kCharacterRecordSize + field.offset;
-	if (uint(address) + field.width > residentSize)
+	const uint16 address = field.isScratch ? (uint)Data::kScriptFieldByte : Data::kRoster + rosterIndex * Data::kCharacterRecordSize + field.offset;
+	if ((uint)address + field.width > residentSize)
 		return false;
 	WRITE_LE_UINT16(resident + Data::kScriptFieldAddress, address);
 	resident[Data::kScriptFieldWidth] = field.width;

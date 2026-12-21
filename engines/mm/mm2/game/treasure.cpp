@@ -42,7 +42,7 @@ SearchReward searchReward(const byte *resident) {
 bool rollTrapVariant(byte *resident, uint16 &variant) {
 	uint16 roll;
 	if (!residentRandomRange(resident, 1, 100, roll)) return false;
-	variant = byte(roll) % 4;
+	variant = (byte)roll % 4;
 	return true;
 }
 
@@ -51,12 +51,12 @@ bool canHandleTrap(const byte *member) {
 }
 
 DoorAction bashDoor(byte *resident) {
-	const uint16 cell = uint16(Data::kMapWalls + resident[Data::kPlayX] + resident[Data::kPlayY] * 16);
+	const uint16 cell = (uint16)(Data::kMapWalls + resident[Data::kPlayX] + resident[Data::kPlayY] * 16);
 	const byte terrain = (resident[cell] >> (resident[Data::kFacingWallShift] & 31)) & 3;
 	if (resident[Data::kOutdoors] == 1 || !terrain || !(resident[Data::kCurrentCellFlags] & resident[Data::kFacingWallMask] & 0x55))
 		return DoorAction::move;
 	if (terrain != 2) return DoorAction::wall;
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 count = Data::partyMemberCount(resident);
 	if (count <= 0) return DoorAction::invalid;
 	const uint16 first = READ_LE_UINT16(resident + Data::kPartyRosterIndices);
 	if (first >= 48) return DoorAction::invalid;
@@ -69,13 +69,13 @@ DoorAction bashDoor(byte *resident) {
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 value;
 	if (!rng.range(10, 109, value)) return DoorAction::invalid;
-	const byte roll = byte(value) / 10;
+	const byte roll = (byte)value / 10;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	if (roll != 5 && resident[Data::kDoorBashDifficulty] > might + roll) return DoorAction::tooStrong;
 	if (!rng.range(1, 100, value)) return DoorAction::invalid;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-	if (byte(value) < 51) return DoorAction::trap;
-	const uint16 tile = uint16(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
+	if ((byte)value < 51) return DoorAction::trap;
+	const uint16 tile = (uint16)(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
 	resident[Data::kCurrentCellFlags] = ((resident[Data::kMapWalls + tile] & resident[Data::kFacingWallMask]) >> 1) ^ resident[Data::kCurrentCellFlags];
 	resident[Data::kMapTileFlags + tile] = resident[Data::kCurrentCellFlags];
 	return DoorAction::move;
@@ -83,7 +83,7 @@ DoorAction bashDoor(byte *resident) {
 
 LockState inspectDoor(const byte *resident) {
 	if (resident[Data::kOutdoors]) return LockState::noDoor;
-	const uint16 cell = uint16(Data::kMapWalls + resident[Data::kPlayX] + resident[Data::kPlayY] * 16);
+	const uint16 cell = (uint16)(Data::kMapWalls + resident[Data::kPlayX] + resident[Data::kPlayY] * 16);
 	const byte facingBits = resident[cell] & resident[Data::kFacingWallMask];
 	if ((facingBits >> (resident[Data::kFacingWallShift] & 31)) != 2) return LockState::noDoor;
 	return resident[Data::kCurrentCellFlags] & (facingBits >> 1) ? LockState::locked : LockState::unlocked;
@@ -96,16 +96,16 @@ bool tryDoorLock(byte *resident, uint16 selected, LockResult &result) {
 	uint16 random;
 	if (!rng.range(1, 100, random)) return false;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-	const byte roll = byte(random);
+	const byte roll = (byte)random;
 	if (roll < 96 && roll <= resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kThievery]) {
-		const uint16 tile = uint16(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
+		const uint16 tile = (uint16)(resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
 		resident[Data::kCurrentCellFlags] = ((resident[Data::kMapWalls + tile] & resident[Data::kFacingWallMask]) >> 1) ^ resident[Data::kCurrentCellFlags];
 		resident[Data::kMapTileFlags + tile] = resident[Data::kCurrentCellFlags];
 		result = kLockOpened;
 	} else {
 		if (!rng.range(1, 100, random)) return false;
 		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-		if (resident[Data::kDoorTrapThreshold] < byte(random)) {
+		if (resident[Data::kDoorTrapThreshold] < (byte)random) {
 			result = kTriggeredTrap;
 			return true;
 		}
@@ -125,14 +125,14 @@ bool rollChestTrap(byte *resident, byte &quality, byte &trap) {
 	for (uint16 i = 0; i < 3; ++i)
 		highestBonus = MAX<byte>(highestBonus, resident[Data::kPendingItemAttributes + i] & 0x3f);
 	if (highestBonus > 1) ++quality;
-	quality = MIN<byte>(byte(quality + (highestBonus >> 2)), 8);
+	quality = MIN<byte>((byte)(quality + (highestBonus >> 2)), 8);
 	trap = quality;
 	if (quality < 4) {
 		ResidentRandom rng(READ_LE_UINT16(&resident[Data::kRandomSeed]));
 		uint16 value;
 		if (!rng.range(1, 100, value)) return false;
 		WRITE_LE_UINT16(&resident[Data::kRandomSeed], rng.seed());
-		trap = byte(value);
+		trap = (byte)value;
 		if (trap < 30) trap = 0;
 	}
 	return true;
@@ -141,7 +141,7 @@ bool rollChestTrap(byte *resident, byte &quality, byte &trap) {
 bool tryChestTrap(byte *resident, uint16 record, byte trap, bool &safe) {
 	uint16 roll;
 	if (!residentRandomRange(resident, 1, 100, roll)) return false;
-	safe = !trap || (byte(roll) <= 96 && resident[record + Data::kThievery] >= byte(roll));
+	safe = !trap || ((byte)roll <= 96 && resident[record + Data::kThievery] >= (byte)roll);
 	return true;
 }
 
@@ -168,10 +168,10 @@ bool shareRewardMoney(byte *resident, uint residentSize, TrainingServices &servi
 	uint16 eligible = 0;
 	for (int16 i = 0; i < count; ++i) {
 		uint16 record; int16 roster;
-		if (!Data::getPartyRecordOffset(resident, uint16(i), record, roster)) return false;
-		if (roster < int(Roster::kSlotCount)) ++eligible;
+		if (!Data::getPartyRecordOffset(resident, (uint16)i, record, roster)) return false;
+		if (roster < (int)Roster::kSlotCount) ++eligible;
 	}
-	const uint16 divisor = uint16(count);
+	const uint16 divisor = (uint16)count;
 	if (!divisor) return false;
 	const uint32 goldShare = eligible ? READ_LE_UINT32(resident + Data::kPendingGold) / eligible : 0;
 	const uint16 gemShare = READ_LE_UINT16(resident + Data::kPendingGems) / divisor;
@@ -183,13 +183,13 @@ bool shareRewardMoney(byte *resident, uint residentSize, TrainingServices &servi
 	if (gemShare) {
 		services.writeText(" + "); services.writeTrainingNumber(gemShare); services.writeText(" Gems");
 	}
-	for (uint16 i = 0; int16(i) < Data::partyMemberCount(resident); ++i) {
+	for (int16 i = 0; i < Data::partyMemberCount(resident); ++i) {
 		uint16 record; int16 roster;
 		if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
 		byte *gems = resident + record + Data::kGems;
-		const uint32 total = uint32(READ_LE_UINT16(gems)) + gemShare;
+		const uint32 total = (uint32)(READ_LE_UINT16(gems)) + gemShare;
 		WRITE_LE_UINT16(gems, MIN<uint32>(total, 0xffff));
-		if (roster < int(Roster::kSlotCount)) WRITE_LE_UINT32(resident + record + Data::kGold, READ_LE_UINT32(resident + record + Data::kGold) + goldShare);
+		if (roster < (int)Roster::kSlotCount) WRITE_LE_UINT32(resident + record + Data::kGold, READ_LE_UINT32(resident + record + Data::kGold) + goldShare);
 	}
 	return true;
 }
@@ -197,13 +197,13 @@ bool shareRewardMoney(byte *resident, uint residentSize, TrainingServices &servi
 bool giveRewardItem(byte *resident, uint16 pending, TrainingServices &services) {
 	if (!resident || pending >= 3)
 		return false;
-	services.setTrainingCursor(1, byte(pending + 20));
+	services.setTrainingCursor(1, (byte)(pending + 20));
 	const byte item = resident[Data::kPendingItems + pending];
 	byte attributes = resident[Data::kPendingItemAttributes + pending];
 	const byte charges = resident[Data::kPendingItemCharges + pending];
 	if (item) {
 		bool given = false; uint16 recipient = 0;
-		for (uint16 i = 0; int16(i) < Data::partyMemberCount(resident); ++i) {
+		for (int16 i = 0; i < Data::partyMemberCount(resident); ++i) {
 			int16 roster;
 			if (!Data::getPartyRecordOffset(resident, i, recipient, roster)) return false;
 			uint16 slot = 0;
@@ -222,13 +222,13 @@ bool giveRewardItem(byte *resident, uint16 pending, TrainingServices &services) 
 		} else {
 			uint16 cursor = recipient, scan = 16;
 			while (scan) { --scan; if (!resident[cursor++]) break; }
-			uint16 length = uint16(cursor - recipient - 1);
+			uint16 length = (uint16)(cursor - recipient - 1);
 			if (length) {
-				cursor = uint16(cursor - 2);
+				cursor = (uint16)(cursor - 2);
 				do { const byte value = resident[cursor--]; --length; if (value != ' ') break; } while (length);
 				++length;
 			}
-			for (uint16 i = 0; i < length; ++i) services.writeTrainingCharacter(resident[uint16(recipient + i)]);
+			for (uint16 i = 0; i < length; ++i) services.writeTrainingCharacter(resident[(uint16)(recipient + i)]);
 			services.writeText(" found "); services.writeItemName(item);
 			attributes &= 0x3f;
 			if (attributes) { services.writeTrainingCharacter('+'); services.writeTrainingNumber(attributes); }

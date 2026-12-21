@@ -66,7 +66,7 @@ bool getResidentTerrainImage(const byte *resident, uint residentSize, byte code,
 	const byte type = resident[Data::kMapType];
 	if (type >= ARRAYSIZE(kTerrainImageTables))
 		return false;
-	const uint address = kTerrainImageTables[type] + byte(code - 1);
+	const uint address = kTerrainImageTables[type] + (byte)(code - 1);
 	if (address >= residentSize)
 		return false;
 	image = resident[address];
@@ -85,7 +85,7 @@ MapBoundaryResult resolveMapBoundary(byte x, byte y, const byte neighbors[4]) {
 		target = neighbors[2];
 	if (target == 0xff)
 		return {false, target, x, y};
-	return {true, target, byte(x & 0x0f), byte(y & 0x0f)};
+	return {true, target, (byte)(x & 0x0f), (byte)(y & 0x0f)};
 }
 
 int16 getMovementBlockReason(byte currentFlags, byte facingMask, byte facingShift,
@@ -126,7 +126,7 @@ bool getResidentBlockReason(const byte *resident, uint residentSize, int16 &reas
 				break;
 		}
 		if (skill) {
-			const int16 partyCount = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+			const int16 partyCount = READ_LE_INT16(resident + Data::kPartyCount);
 			if (partyCount > 8)
 				return false;
 			int16 count = 0;
@@ -402,8 +402,8 @@ bool calculateVisibleSprites(byte facing, const byte lookahead[3][4], byte selec
 	if (!lookahead || !selectors)
 		return false;
 	Common::fill(selectors, selectors + 20, 0);
-	const byte leftMask = mask == 0xc0 ? 3 : byte(mask << 2);
-	const byte rightMask = mask == 3 ? 0xc0 : byte(mask >> 2);
+	const byte leftMask = mask == 0xc0 ? 3 : (byte)(mask << 2);
+	const byte rightMask = mask == 3 ? 0xc0 : (byte)(mask >> 2);
 	const byte leftShift = (shift + 2) & 7;
 	const byte rightShift = shift ? shift - 2 : 6;
 	for (uint depth = 0; depth < 4; ++depth) {
@@ -491,7 +491,7 @@ MapRefreshResult refreshResidentBoundary(byte *resident, uint residentSize,
 	if (!samplePlayLookahead(resident[Data::kPlayX], resident[Data::kPlayY], resident[Data::kPlayFacing], resident + Data::kMapWalls,
 			adjacent, lookahead))
 		return kMapRefreshUnsupported;
-	const uint16 eventAddress = uint16(Data::kMapTileFlags + uint(resident[Data::kPlayY]) * 16 + resident[Data::kPlayX]);
+	const uint16 eventAddress = (uint16)(Data::kMapTileFlags + (uint)resident[Data::kPlayY] * 16 + resident[Data::kPlayX]);
 	if (eventAddress >= residentSize)
 		return kMapRefreshUnsupported;
 	resident[Data::kCurrentCellFlags] = resident[eventAddress];

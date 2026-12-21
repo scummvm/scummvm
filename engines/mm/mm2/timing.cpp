@@ -31,7 +31,7 @@ uint64 timerTicksToMicros(uint64 ticks) {
 }
 
 uint32 timerTicksToMillis(uint32 ticks) {
-	return uint32((uint64(ticks) * kTimerDivisor * 1000 + kPitFrequency - 1) / kPitFrequency);
+	return (uint32)(((uint64)ticks * kTimerDivisor * 1000 + kPitFrequency - 1) / kPitFrequency);
 }
 
 uint64 millisToTimerTicks(uint64 millis) {
@@ -40,11 +40,11 @@ uint64 millisToTimerTicks(uint64 millis) {
 
 uint32 timerWaitEnd(uint32 elapsedMillis, uint16 ticks) {
 	const uint64 deadline = timerTicksToMicros(millisToTimerTicks(elapsedMillis) + ticks);
-	return uint32((deadline + 999) / 1000);
+	return (uint32)((deadline + 999) / 1000);
 }
 
 uint16 speakerPitDivisor(uint16 frequency) {
-	return uint16(kPitFrequency / frequency);
+	return (uint16)(kPitFrequency / frequency);
 }
 
 } // namespace MM2

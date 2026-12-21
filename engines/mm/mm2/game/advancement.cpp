@@ -75,9 +75,9 @@ static const struct { byte afterLevel; uint32 perLevel; } kExperienceBands[] = {
 
 bool calculateTrainingCost(const byte *resident, uint residentSize, uint16 record,
 		int16 partyIndex, uint32 &cost) {
-	if (!resident || residentSize < 0x10000 || uint(record) + Roster::kRecordSize > residentSize)
+	if (!resident || residentSize < 0x10000 || (uint)record + Roster::kRecordSize > residentSize)
 		return false;
-	if (int16(Data::partyRosterSlot(resident, partyIndex)) >= int(Roster::kSlotCount)) {
+	if (Data::signedPartyRosterSlot(resident, partyIndex) >= (int)Roster::kSlotCount) {
 		cost = 0;
 		return true;
 	}
@@ -87,13 +87,13 @@ bool calculateTrainingCost(const byte *resident, uint residentSize, uint16 recor
 	const byte town = resident[Data::kCurrentMapId];
 	if (town >= ARRAYSIZE(kTownRates))
 		return false;
-	cost = uint16(kTownRates[town].multiplier * level * 50);
+	cost = (uint16)(kTownRates[town].multiplier * level * 50);
 	return true;
 }
 
 bool getTrainingExperience(const byte *resident, uint residentSize, uint16 record,
 		uint32 &experience) {
-	if (!resident || residentSize < 0x10000 || uint(record) + Roster::kRecordSize > residentSize)
+	if (!resident || residentSize < 0x10000 || (uint)record + Roster::kRecordSize > residentSize)
 		return false;
 	byte level = resident[record + Data::kBaseLevel];
 	if (level != 255)
@@ -111,7 +111,7 @@ bool getTrainingExperience(const byte *resident, uint residentSize, uint16 recor
 
 bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 		uint16 &gained) {
-	if (!resident || residentSize < 0x10000 || uint(record) + Roster::kRecordSize > residentSize)
+	if (!resident || residentSize < 0x10000 || (uint)record + Roster::kRecordSize > residentSize)
 		return false;
 	const byte classId = resident[record + Data::kClass];
 	const byte oldSpellLevel = resident[record + Data::kBaseSpellLevel];
@@ -119,13 +119,13 @@ bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 	const bool halfCaster = classId == Data::kPaladin || classId == Data::kArcher;
 	gained = 1;
 	if (halfCaster) {
-		adjustedLevel = byte(adjustedLevel - 6);
+		adjustedLevel = (byte)(adjustedLevel - 6);
 		if (adjustedLevel > 0xef) adjustedLevel = 0;
 		if (resident[record + Data::kBaseLevel] < 6) gained = 0;
 	}
 	byte factor = oldSpellLevel;
 	if (gained) {
-		factor = byte((uint16(adjustedLevel) + 1) >> 1);
+		factor = (byte)(((uint16)adjustedLevel + 1) >> 1);
 		if (factor <= oldSpellLevel || factor > 9) { --gained; factor = oldSpellLevel; }
 		if (gained && halfCaster && factor > 7) --gained;
 	}
@@ -139,7 +139,7 @@ bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 			for (byte spell : spells[factor - 1]) {
 				if (spell == kNoSpell) continue;
 				if (spell >= kSpellsPerSchool) spell -= kSpellsPerSchool;
-				resident[uint16(record + Data::kKnownSpells + (spell >> 3))] |= byte(1 << (spell & 7));
+				resident[(uint16)(record + Data::kKnownSpells + (spell >> 3))] |= (byte)(1 << (spell & 7));
 			}
 		}
 	}
@@ -147,7 +147,7 @@ bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 	byte modifier;
 	if (!Data::getAttributeModifier(resident, attribute, modifier)) return false;
 	if (modifier > 0xf1) modifier = 0;
-	const uint16 points = uint16(factor * (uint16(modifier) + 3));
+	const uint16 points = (uint16)(factor * ((uint16)modifier + 3));
 	WRITE_LE_UINT16(resident + record + Data::kMaxSpellPoints, points);
 	WRITE_LE_UINT16(resident + record + Data::kSpellPoints, points);
 	return true;
@@ -155,7 +155,7 @@ bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 
 bool trainCharacter(byte *resident, uint residentSize, uint16 record, uint32 cost,
 		TrainingResult &result) {
-	if (!resident || residentSize < 0x10000 || uint(record) + Roster::kRecordSize > residentSize)
+	if (!resident || residentSize < 0x10000 || (uint)record + Roster::kRecordSize > residentSize)
 		return false;
 
 	result = TrainingResult();
@@ -187,10 +187,10 @@ bool trainCharacter(byte *resident, uint residentSize, uint16 record, uint32 cos
 	byte modifier;
 	if (!Data::getAttributeModifier(resident, resident[record + Data::kBaseEndurance], modifier)) return false;
 	if (modifier > 0xef) modifier = 0;
-	hitPoints = uint16(hitPoints + modifier);
-	WRITE_LE_UINT16(resident + record + Data::kBaseMaxHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kBaseMaxHitPoints) + hitPoints));
-	WRITE_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints) + hitPoints));
-	WRITE_LE_UINT16(resident + record + Data::kHitPoints, uint16(READ_LE_UINT16(resident + record + Data::kHitPoints) + hitPoints));
+	hitPoints = (uint16)(hitPoints + modifier);
+	WRITE_LE_UINT16(resident + record + Data::kBaseMaxHitPoints, (uint16)(READ_LE_UINT16(resident + record + Data::kBaseMaxHitPoints) + hitPoints));
+	WRITE_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints, (uint16)(READ_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints) + hitPoints));
+	WRITE_LE_UINT16(resident + record + Data::kHitPoints, (uint16)(READ_LE_UINT16(resident + record + Data::kHitPoints) + hitPoints));
 	if ((classId == Data::kPaladin || classId == Data::kArcher || classId == Data::kCleric || classId == Data::kSorcerer) &&
 		!applyTrainingSpellGain(resident, residentSize, record, result.spellLevels)) return false;
 	result.hitPoints = hitPoints;

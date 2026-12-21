@@ -94,7 +94,7 @@ bool Encounter::prepareEncounter() {
 		if (length == 16) --length;
 		while (length > 1 && name[length - 1] == ' ') --length;
 		Common::String text;
-		for (uint i = 0; i < length; ++i) text += char(name[i]);
+		for (uint i = 0; i < length; ++i) text += (char)name[i];
 		if (plural) {
 			if (!length) return false;
 			const byte last = name[length - 1];
@@ -210,7 +210,7 @@ bool Encounter::handleInput(uint16 key) {
 	case kSurprise:
 		return key ? afterSurprise() : waitMonster();
 	case kOptions:
-		if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 		if (!Game::rollEncounterReaction(state.data(), _roll)) return false;
 		if (key != 'B')
 			return chooseAction(key == 'S' ? 'X' : key);
@@ -229,7 +229,7 @@ bool Encounter::handleInput(uint16 key) {
 		return waitNumber(service.centeredWindow, 4);
 	case kAmount:
 		service.drawPlayStatusSeparator();
-		if (!Game::resolveBribe(state.data(), state.size(), key, _threshold, byte(_roll), _choice))
+		if (!Game::resolveBribe(state.data(), state.size(), key, _threshold, (byte)_roll, _choice))
 			return false;
 		return key ? chooseAction(_choice) : showOptions();
 	case kBattle:

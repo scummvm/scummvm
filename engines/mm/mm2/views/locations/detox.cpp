@@ -75,7 +75,7 @@ void Detox::draw() {
 	if (_phase == kGreeting) {
 		services.clearTrainingRegion(0);
 		for (uint i = 0; i < ARRAYSIZE(Data::kDetoxGreeting); ++i) {
-			services.setTrainingCursor(1, byte(i + 19));
+			services.setTrainingCursor(1, (byte)(i + 19));
 			services.writeText(Data::kDetoxGreeting[i]);
 		}
 	} else if (_phase == kDetox) {
@@ -85,7 +85,7 @@ void Detox::draw() {
 	} else if (resident[Data::kCurrentMapId]) {
 		services.clearTrainingRegion(0);
 		for (uint i = 0; i < ARRAYSIZE(kResistanceChoices); ++i) {
-			services.setTrainingCursor(i & 1 ? 22 : 2, byte(19 + i / 2));
+			services.setTrainingCursor(i & 1 ? 22 : 2, (byte)(19 + i / 2));
 			services.writeText(kResistanceChoices[i].label);
 			services.writeTrainingNumber(resident[_record + kResistanceChoices[i].field]);
 		}
@@ -101,7 +101,7 @@ bool Detox::handleInput(uint16 key) {
 	ScriptServices &services = scripts();
 	byte *resident = services.engine.playResidentState().data();
 	if (_phase == kGreeting) {
-		if (resident[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (resident[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 		if (key != 'Y' && key != 'N')
 			return waitIndoor();
 		if (key == 'Y') {
@@ -111,8 +111,8 @@ bool Detox::handleInput(uint16 key) {
 		}
 	} else if (_phase != kResult) {
 		const bool resistance = _phase == kResistance;
-		key = byte(key);
-		if (key != 0x1b && (key < '1' || key > byte(resident[Data::kPartyCount] + '0')))
+		key = (byte)key;
+		if (key != 0x1b && (key < '1' || key > (byte)(resident[Data::kPartyCount] + '0')))
 			return resistance ? waitCursor(services.centeredWindow.column, services.centeredWindow.row) :
 				waitCursor(services.trainingColumn, services.trainingRow);
 		if (key != 0x1b) {
@@ -123,12 +123,12 @@ bool Detox::handleInput(uint16 key) {
 				if (member >= 8) return false;
 				const uint16 slot = Data::partyRosterSlot(resident, member);
 				if (slot >= 48) return false;
-				_record = uint16(Data::kRoster + slot * Data::kCharacterRecordSize);
+				_record = (uint16)(Data::kRoster + slot * Data::kCharacterRecordSize);
 				resident[Data::kDirtyRegions] |= Data::kRedrawParty;
 			} else {
 				const uint16 index = key - '1';
 				if (index >= 8) return false;
-				const int16 slot = int16(Data::partyRosterSlot(resident, index));
+				const int16 slot = Data::signedPartyRosterSlot(resident, index);
 				if (slot < 0 || slot >= 48) return false;
 				const Game::CleanseResult result = Game::cleanseSkills(resident, services.engine.playResidentState().size(), slot);
 				if (result == Game::kInvalidSkills) return false;

@@ -52,21 +52,21 @@ bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint
 		byte &reductionFlag, byte &magicFlag, byte &resistanceKind) {
 	if (!resident || residentSize < 0x10000)
 		return false;
-	if (resident[uint16(record + Data::kCondition)] >= Data::kTerminalCondition)
+	if (resident[(uint16)(record + Data::kCondition)] >= Data::kTerminalCondition)
 		return true;
 	uint16 roll;
 	if (magicFlag) {
 		if (!residentRandomRange(resident, 1, 100, roll)) return false;
-		if (byte(resident[uint16(record + Data::kMagicResistance)] + resident[Data::kProtectionFromMagic]) >= byte(roll)) return true;
+		if ((byte)(resident[(uint16)(record + Data::kMagicResistance)] + resident[Data::kProtectionFromMagic]) >= (byte)roll) return true;
 	}
 	magicFlag = 0;
 	if (reductionFlag) {
 		if (!residentRandomRange(resident, 1, 100, roll)) return false;
-		bool reduce = byte(roll) >= 95;
-		if (byte(roll) > 5 && byte(roll) < 95) {
-			const byte level = resident[uint16(record + Data::kBaseLevel)];
-			if (!residentRandomRange(resident, 1, uint16(level + 20), roll)) return false;
-			const byte luck = resident[uint16(record + Data::kBaseLuck)];
+		bool reduce = (byte)roll >= 95;
+		if ((byte)roll > 5 && (byte)roll < 95) {
+			const byte level = resident[(uint16)(record + Data::kBaseLevel)];
+			if (!residentRandomRange(resident, 1, (uint16)(level + 20), roll)) return false;
+			const byte luck = resident[(uint16)(record + Data::kBaseLuck)];
 			uint16 offset = Data::kAttributeModifierThresholds;
 			byte modifier = 0xfd;
 			uint count = 0;
@@ -74,9 +74,9 @@ bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint
 				++offset; ++modifier;
 				if (++count == 0x10000) return false;
 			}
-			byte adjusted = byte(level + modifier);
+			byte adjusted = (byte)(level + modifier);
 			if (adjusted < level) adjusted = 2;
-			reduce = byte(roll) <= adjusted;
+			reduce = (byte)roll <= adjusted;
 		}
 		if (reduce) damage >>= 1;
 	}
@@ -86,26 +86,26 @@ bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint
 		if (kind == 0) resistanceOffset = Data::kElectricResistance;
 		else if (kind == 1) resistanceOffset = Data::kFireResistance;
 		else if (kind == 2) resistanceOffset = Data::kPoisonResistance;
-		const byte resistance = byte(resident[Data::kProtectionFromElements] + resident[uint16(record + resistanceOffset)]);
+		const byte resistance = (byte)(resident[Data::kProtectionFromElements] + resident[(uint16)(record + resistanceOffset)]);
 		if (!residentRandomRange(resident, 1, 100, roll)) return false;
-		if (resistance >= byte(roll)) damage >>= 2;
+		if (resistance >= (byte)roll) damage >>= 2;
 		else resistanceKind = 0;
 	}
-	const uint16 condition = uint16(record + Data::kCondition);
-	const uint16 health = uint16(record + Data::kHitPoints);
-	const uint16 hp = resident[health] | (uint16(resident[uint16(health + 1)]) << 8);
+	const uint16 condition = (uint16)(record + Data::kCondition);
+	const uint16 health = (uint16)(record + Data::kHitPoints);
+	const uint16 hp = resident[health] | ((uint16)resident[(uint16)(health + 1)] << 8);
 	if (damage) {
 		resident[condition] &= ~Data::kAsleep;
 		if (resident[condition] & Data::kUnconscious) {
 			resident[condition] = Data::kDead;
-			resident[health] = resident[uint16(health + 1)] = 0;
+			resident[health] = resident[(uint16)(health + 1)] = 0;
 		} else if (hp <= damage) {
 			resident[condition] |= Data::kUnconscious;
-			resident[health] = resident[uint16(health + 1)] = 0;
+			resident[health] = resident[(uint16)(health + 1)] = 0;
 		} else {
 			const uint16 remaining = hp - damage;
-			resident[health] = byte(remaining);
-			resident[uint16(health + 1)] = byte(remaining >> 8);
+			resident[health] = (byte)remaining;
+			resident[(uint16)(health + 1)] = (byte)(remaining >> 8);
 		}
 	}
 	WRITE_LE_UINT16(resident + Data::kAttackDamage, damage);
@@ -116,7 +116,7 @@ static bool applyTrapDamage(byte *resident, uint residentSize, uint16 member, by
 	if (!resident || residentSize < 0x10000) return false;
 	uint16 damage = kBaseTrapDamage[getMapRewardIndex(resident)];
 	byte shifts = resident[Data::kTrapDamageShift];
-	while (shifts--) damage = uint16(damage << 1);
+	while (shifts--) damage = (uint16)(damage << 1);
 	uint16 record; int16 roster;
 	if (!Data::getPartyRecordOffset(resident, member, record, roster)) return false;
 	byte reduction = 1, magicResistance = 1;
@@ -127,9 +127,9 @@ bool applyPartyTrapDamage(byte *resident, uint residentSize, byte variant, uint1
 	uint16 record; int16 roster;
 	if (!Data::getPartyRecordOffset(resident, triggeringMember, record, roster)) return false;
 	if ((resident[record + Data::kClass] == Data::kNinja || resident[record + Data::kClass] == Data::kRobber) &&
-			!applyTrapDamage(resident, residentSize, triggeringMember, byte(variant - 1))) return false;
-	for (uint16 i = 0; int16(i) < int16(READ_LE_UINT16(resident + Data::kPartyCount)); ++i)
-		if (!applyTrapDamage(resident, residentSize, i, byte(variant - 1))) return false;
+			!applyTrapDamage(resident, residentSize, triggeringMember, (byte)(variant - 1))) return false;
+	for (int16 i = 0; i < Data::partyMemberCount(resident); ++i)
+		if (!applyTrapDamage(resident, residentSize, i, (byte)(variant - 1))) return false;
 	return true;
 }
 

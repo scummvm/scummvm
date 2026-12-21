@@ -55,7 +55,7 @@ bool Resources::readFile(const Common::Path &name, Common::Array<byte> &data, ui
 	const int64 size = file.size();
 	if (size < 0 || (size > 0xffffffffU && limit == 0xffffffffU))
 		return false;
-	data.resize(uint32(MIN<int64>(size, limit)));
+	data.resize((uint32)(MIN<int64>(size, limit)));
 	if (!data.empty() && (file.read(data.data(), data.size()) != data.size() || file.err())) {
 		data.clear();
 		return false;
@@ -146,7 +146,7 @@ bool Resources::decodeStringBank(byte *resident, uint residentSize, byte bank,
 		if (terminators < 72) return false;
 	}
 	for (uint i = 0; i < length; ++i) {
-		const byte value = byte(data[kStringBankOffsets[bank] + i] + 0x1c);
+		const byte value = (byte)(data[kStringBankOffsets[bank] + i] + 0x1c);
 		resident[Data::kDecodedStringBank + i] = value == 0x1d ? 0 : value;
 	}
 	WRITE_LE_UINT16(resident + Data::kDecodedStringCursor, 0);
@@ -231,7 +231,7 @@ void Resources::readReplaySeeds(const Common::Path &path, Common::Array<uint16> 
 	while (!stream->eos() && !stream->err()) {
 		const Common::String line = stream->readLine();
 		if (!line.empty())
-			seeds.push_back(uint16(strtol(line.c_str(), nullptr, 16)));
+			seeds.push_back((uint16)(strtol(line.c_str(), nullptr, 16)));
 	}
 }
 

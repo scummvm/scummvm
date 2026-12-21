@@ -65,7 +65,7 @@ bool MapData::loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &ev
 }
 
 const byte *MapData::attributesForMap(byte mapIndex) const {
-	const uint offset = uint(mapIndex) * 0x40;
+	const uint offset = (uint)mapIndex * 0x40;
 	return offset + 0x40 <= _attributes.size() ? &_attributes[offset] : nullptr;
 }
 
