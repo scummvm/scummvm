@@ -134,6 +134,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/dialog.o \
 	adv/anigames/ui/dialogs.o \
 	adv/anigames/ui/equipdialog.o \
+	adv/anigames/ui/finaldialog.o \
 	adv/anigames/ui/fundsdialog.o \
 	adv/anigames/ui/goalscreens.o \
 	adv/anigames/ui/label.o \
@@ -144,6 +145,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/mapscreen.o \
 	adv/anigames/ui/mapwidgets.o \
 	adv/anigames/ui/messagedialog.o \
+	adv/anigames/ui/report.o \
 	adv/anigames/ui/screen.o \
 	adv/anigames/ui/statscreen.o \
 	adv/anigames/ui/tabbar.o \
@@ -151,6 +153,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/textinput.o \
 	adv/anigames/ui/tooltip.o \
 	adv/anigames/ui/ui.o \
+	adv/anigames/ui/userform.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \

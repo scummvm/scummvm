@@ -39,14 +39,17 @@
 #include "ngi/adv/anigames/ui/dealdialog.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/equipdialog.h"
+#include "ngi/adv/anigames/ui/finaldialog.h"
 #include "ngi/adv/anigames/ui/fundsdialog.h"
 #include "ngi/adv/anigames/ui/messagedialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/mapscreen.h"
+#include "ngi/adv/anigames/ui/report.h"
 #include "ngi/adv/anigames/ui/statscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
+#include "ngi/adv/anigames/ui/userform.h"
 
 namespace NGI {
 namespace DT {
@@ -75,6 +78,7 @@ public:
 	Common::String _calls;
 	Common::String _applied;
 	Common::String _selected;
+	Common::HashMap<Common::String, Common::Array<byte> > _files;
 	LeoGame *_game = nullptr;
 	// the dialogs are made as the program makes them
 	bool _real = false;
@@ -98,6 +102,29 @@ public:
 			MessageDialog2::show(event);
 	}
 	void endGame(int kind) override {}
+	void showOutro(int kind) override {
+		_calls += Common::String::format("outro%d ", kind);
+
+		if (_real)
+			FinalDialog::show(kind);
+	}
+	// the files of the save area are kept in memory
+	bool readFile(const Common::String &name, Common::String &text) override {
+		if (!_files.contains(name))
+			return false;
+
+		const Common::Array<byte> &data = _files[name];
+
+		text = Common::String((const char *)data.data(), data.size());
+
+		return true;
+	}
+	bool writeFile(const Common::String &name, const Common::Array<byte> &data) override {
+		_files[name] = data;
+		_calls += "file:" + name + " ";
+
+		return true;
+	}
 	void computeCosts(int deal) override {
 		if (_real && _game)
 			_game->_goals->computeCosts(deal);
@@ -1999,7 +2026,304 @@ bool selfTestStats() {
 	return true;
 }
 
+// the bytes of a file or of a text as hex digits
+Common::String hexOf(const byte *data, uint size) {
+	Common::String text;
+
+	for (uint i = 0; i < size; i++)
+		text += Common::String::format("%02x", data[i]);
+
+	return text;
+}
+
+// the file of the host that stands for a file of the original
+Common::String fileHex(Fixture &f, const char *name) {
+	if (!f._host._files.contains(name))
+		return "none";
+
+	const Common::Array<byte> &data = f._host._files[name];
+
+	return data.empty() ? Common::String("empty") : hexOf(data.data(), data.size());
+}
+
+void dumpTable(Fixture &f, const char *tag) {
+	Common::String line;
+
+	for (int i = 0; i < HighScores::kEntries; i++) {
+		const ScoreEntry &entry = highScores().entry(i);
+
+		line += Common::String::format(" %d:%d:%s", entry._busy ? 1 : 0, entry._score, hexOf((const byte *)entry._name.c_str(), entry._name.size()).c_str());
+	}
+
+	debug("DT agscreen_final table %s%s file %s", tag, line.c_str(), fileHex(f, "score.ini").c_str());
+}
+
+// what the screen draws for the rows of the table
+class ScoreTrace : public Screen::Trace {
+public:
+	Common::String _tag;
+
+	void line(const Common::String &text) override {
+		debug("DT agscreen_final trace %s %s", _tag.c_str(), text.c_str());
+	}
+};
+
+// the model that the report reads, as lines of the log
+void dumpReportModel(Fixture &f) {
+	LeoGame &game = *f._game;
+	const YearData &year = *game._year;
+
+	for (int i = 0; i < YearData::kYears; i++) {
+		if (year.yearStart(i) == -1)
+			break;
+
+		const YearData::Record &record = year.getRecord(year.yearStart(i));
+		Common::String values;
+
+		for (int j = 0; j < 12; j++) {
+			const float value = record.field(j);
+			uint32 bits;
+
+			memcpy(&bits, &value, 4);
+			values += Common::String::format(" %08x", bits);
+		}
+
+		debug("DT agscreen_final year %d start %d%s", i, year.yearStart(i), values.c_str());
+	}
+
+	for (uint i = 0; i < year.log().size(); i++) {
+		const YearData::LogEntry &e = year.log()[i];
+		const DealInfo *deal = game._table.find(e._scenario);
+		const Common::String text = deal ? f._res.getText(Common::String("desc_") + deal->_name) : Common::String();
+		Common::String name, title, description;
+
+		fundTexts(e._answer28, name, title, description);
+		debug("DT agscreen_final log %u %d %d %d %d %d %d %d text %s fund %s", i, e._day, e._month, e._year, e._scenario, e._once, e._unit, e._answer28,
+			hexOf((const byte *)text.c_str(), text.size()).c_str(), hexOf((const byte *)name.c_str(), name.size()).c_str());
+	}
+}
+
+void dumpScore(Fixture &f, const char *tag) {
+	LeoGame &game = *f._game;
+
+	debug("DT agscreen_final score %s mode %d days %d leo %.17g region %.17g rate %.9g result %d", tag, game.mode(), game._clock->totalDays(), game._leo.total(), game._leo.regionTotal(game._grid), game._misc._rate, currentScore());
+}
+
+// the game has run for years, the log has deals
+void makeFinalWorld(Fixture &f) {
+	LeoGame &game = *f._game;
+
+	f.begin("final");
+	game._clock->setSpeed(4);
+
+	for (int i = 0; i < 4; i++) {
+		for (int day = 0; day < 220; day++) {
+			f.days(1);
+
+			while (MessageDialog::instance() || MessageDialog2::instance())
+				f.key(27);
+		}
+
+		game._funds.add(Funds::kPendingOnce, 5000 + 111 * i);
+		game._funds.add(Funds::kPendingUnit, 700 * i);
+		game._state.begin(game._table.get(i * 3)._id);
+		game._state._value28 = i + 3;
+		game._year->logPeriodEvent(game._state, &game._funds);
+		game._state.end();
+	}
+
+	game._state.begin(34);
+	game._state._value28 = 5;
+	game._funds.add(Funds::kPendingOnce, 777);
+	game._year->logPeriodEvent(game._state, &game._funds);
+	game._state.end();
+}
+
+// the keys of a text input as the player types them
+void typeText(Fixture &f, TextInput *input, const char *text) {
+	click(f, (input->area()._left + input->area()._right) / 2, (input->area()._top + input->area()._bottom) / 2);
+
+	for (uint i = 0; text[i]; i++)
+		f.send(kChar, 0, 0, (byte)text[i]);
+}
+
+// the final dialog of the three ends, the table of the best players, the form and the report
+void testFinal(Fixture &f, Counter &count) {
+	makeFinalWorld(f);
+	dumpReportModel(f);
+	dumpScore(f, "end");
+
+	for (int kind = 9; kind <= 11; kind++) {
+		const Common::String name = Common::String::format("k%d", kind);
+
+		f._host.showOutro(kind);
+
+		FinalDialog *dialog = FinalDialog::instance();
+
+		check(count, dialog != nullptr, "the final dialog opens");
+
+		if (!dialog)
+			return;
+
+		debug("DT agscreen_final state %d input %d ok %d list %d rate %s", kind, dialog->input()->enabled() ? 1 : 0, dialog->okButton()->enabled() ? 1 : 0, dialog->list()->enabled() ? 1 : 0, dialog->rate()->text().c_str());
+		dumpPath("agscreen_final", dialog, name.c_str());
+
+		ScoreTrace trace;
+
+		trace._tag = name;
+		f._ui.screen().setTrace(&trace);
+		f.shot();
+		f._ui.screen().setTrace(nullptr);
+		dumpTable(f, (name + ".empty").c_str());
+
+		if (kind == 9) {
+			// the name, Return: the score goes to the table and to the file
+			typeText(f, dialog->input(), "Ivan");
+			check(count, dialog->input()->editing() && dialog->input()->text() == "Ivan", "the name is typed");
+			f.key(13);
+			dumpTable(f, "typed");
+			check(count, !dialog->input()->enabled(), "the name cannot be typed again");
+			trace._tag = "k9.typed";
+			f._ui.screen().setTrace(&trace);
+			f.shot();
+			f._ui.screen().setTrace(nullptr);
+		}
+
+		f.key(27);
+		check(count, FinalDialog::instance() == nullptr, "Escape closes the final dialog");
+	}
+
+	check(count, f._host._calls.contains("system "), "the system menu follows the final dialog");
+
+	// the table: inserts, ties, a score below the table, a table that is full
+	const struct {
+		const char *_name;
+		int _score;
+	} adds[] = { { "A", 500 }, { "B", 900 }, { "C", 500 }, { "D", 100 }, { "E", 700 }, { "F", 50 }, { "G", 5000 }, { "H", 0 }, { "I", 700 } };
+
+	for (uint i = 0; i < ARRAYSIZE(adds); i++) {
+		highScores().add(adds[i]._name, adds[i]._score);
+		saveHighScores();
+		debug("DT agscreen_final add %s %d", adds[i]._name, adds[i]._score);
+		dumpTable(f, Common::String::format("add%u", i).c_str());
+	}
+
+	// the file is read again by the next dialog
+	f._host.showOutro(11);
+	dumpTable(f, "reloaded");
+	check(count, highScores().entry(1)._score == 5000 && highScores().entry(1)._name == "G" && highScores().entry(0)._name == "Ivan", "the table is read from its file");
+	f.shot();
+	f.key(27);
+
+	// the form
+	f._host.showOutro(9);
+	FinalDialog *dialog = FinalDialog::instance();
+
+	if (!dialog)
+		return;
+
+	dialog->onOk();
+
+	UserFormDialog *form = UserFormDialog::instance();
+
+	check(count, form != nullptr, "the form opens from the final dialog");
+
+	if (!form)
+		return;
+
+	dumpPath("agscreen_final", form, "form");
+	f.shot();
+
+	// the fields in turn: Return goes to the next one
+	typeText(f, form->input(0), "\xC8\xE2\xE0\xED");
+	f.key(13);
+	f.send(kChar, 0, 0, '\xCF');
+	f.send(kChar, 0, 0, '\xE5');
+	f.send(kChar, 0, 0, '\xF2');
+	f.key(13);
+	f.send(kChar, 0, 0, 'Q');
+	f.key(13);
+	check(count, form->input(4)->editing(), "Return of the third name goes to the year of birth");
+
+	f.send(kChar, 0, 0, '1');
+	f.send(kChar, 0, 0, 'x');
+	f.send(kChar, 0, 0, '9');
+	f.send(kChar, 0, 0, '8');
+	f.send(kChar, 0, 0, '0');
+	f.send(kChar, 0, 0, '7');
+	f.key(13);
+	check(count, form->input(4)->text() == "1980", "the year takes digits and four of them");
+
+	for (int i = 5; i < 12; i++) {
+		check(count, form->input(i)->editing(), "Return goes to the next field");
+
+		const Common::String text = Common::String::format("f%d  ", i);
+
+		for (uint c = 0; c < text.size(); c++)
+			f.send(kChar, 0, 0, (byte)text[c]);
+
+		f.key(13);
+	}
+
+	click(f, (form->female()->area()._left + form->female()->area()._right) / 2, (form->female()->area()._top + form->female()->area()._bottom) / 2);
+	debug("DT agscreen_final sex female %d male %d value %s", form->female()->on() ? 1 : 0, form->male()->on() ? 1 : 0, UserFormData::instance().get("sex").c_str());
+	check(count, form->female()->on() && !form->male()->on() && UserFormData::instance().get("sex") == "0", "the female box");
+	click(f, (form->female()->area()._left + form->female()->area()._right) / 2, (form->female()->area()._top + form->female()->area()._bottom) / 2);
+	debug("DT agscreen_final sex2 female %d male %d value %s", form->female()->on() ? 1 : 0, form->male()->on() ? 1 : 0, UserFormData::instance().get("sex").c_str());
+	check(count, form->female()->on() && !form->male()->on(), "a box that is on stays on");
+	click(f, (form->male()->area()._left + form->male()->area()._right) / 2, (form->male()->area()._top + form->male()->area()._bottom) / 2);
+	check(count, form->male()->on() && !form->female()->on() && UserFormData::instance().get("sex") == "1", "the male box");
+
+	// the first & of a text is a blank in the report, a field that is empty is left out
+	UserFormData::instance().set("name2", "a&b&c");
+	UserFormData::instance().set("city", "");
+
+	for (int i = 0; i < UserFormData::kFields; i++) {
+		const Common::String value = UserFormData::instance().get(UserFormData::key(i));
+
+		debug("DT agscreen_final form %s %s", UserFormData::key(i), hexOf((const byte *)value.c_str(), value.size()).c_str());
+	}
+
+	f.shot();
+
+	// the ok button writes the report, the mail link is not opened
+	f._host._calls.clear();
+	click(f, (form->okButton()->area()._left + form->okButton()->area()._right) / 2, (form->okButton()->area()._top + form->okButton()->area()._bottom) / 2);
+	debug("DT agscreen_final calls %s", f._host._calls.c_str());
+	debug("DT agscreen_final file wwf.dat %s", fileHex(f, f._ini.getString("urls", "dat_file").c_str()).c_str());
+	debug("DT agscreen_final datname %s", f._ini.getString("urls", "dat_file").c_str());
+	check(count, !f._host._calls.contains("mailto:"), "the mail is not started");
+	check(count, UserFormDialog::instance() != nullptr, "the form stays open");
+
+	f.key(27);
+	check(count, UserFormDialog::instance() == nullptr, "Escape closes the form");
+	f.key(27);
+	check(count, FinalDialog::instance() == nullptr, "Escape closes the final dialog");
+}
+
+bool selfTestFinal() {
+	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+
+	Counter count;
+	Fixture f;
+
+	check(count, f.init(), "the game starts");
+
+	if (f._main) {
+		f._game->_flags.set(ViewFlags::kOverview, false);
+		f._host._real = true;
+		testFinal(f, count);
+	}
+
+	debug("DT agscreen_final checks %u failed %u", count._done, count._failed);
+
+	return true;
+}
+
 bool selfTestAnigamesScreens(const Common::String &what) {
+	if (what == "agscreen_final")
+		return selfTestFinal();
+
 	if (what == "agscreen_stats")
 		return selfTestStats();
 

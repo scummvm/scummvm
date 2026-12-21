@@ -72,6 +72,9 @@ public:
 	virtual void openUrl(const Common::String &url);
 	// the system menu (StateMachine_set 3)
 	virtual void showSystemMenu();
+	// the score table and the report: files of the save area, named as in the original
+	virtual bool readFile(const Common::String &name, Common::String &text);
+	virtual bool writeFile(const Common::String &name, const Common::Array<byte> &data);
 };
 
 // What the screens of the map reach: the objects behind the singletons 482CA4 to 482CD8

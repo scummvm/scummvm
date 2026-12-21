@@ -19,8 +19,10 @@
  *
  */
 
+#include "common/savefile.h"
 #include "common/system.h"
 
+#include "ngi/ngi.h"
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
@@ -95,6 +97,40 @@ void MapHost::openUrl(const Common::String &url) {
 
 void MapHost::showSystemMenu() {
 	warning("STUB/untested: the system menu");
+}
+
+// the file of the save area that stands for a file of the original
+bool MapHost::readFile(const Common::String &name, Common::String &text) {
+	Common::ScopedPtr<Common::InSaveFile> file(g_system->getSavefileManager()->openForLoading(g_ngi->getSaveStateName(0) + "." + name));
+
+	if (!file)
+		return false;
+
+	text.clear();
+
+	while (!file->eos()) {
+		char buffer[256];
+		const uint32 size = file->read(buffer, sizeof(buffer));
+
+		if (!size)
+			break;
+
+		text += Common::String(buffer, size);
+	}
+
+	return true;
+}
+
+bool MapHost::writeFile(const Common::String &name, const Common::Array<byte> &data) {
+	Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving(g_ngi->getSaveStateName(0) + "." + name));
+
+	if (!file)
+		return false;
+
+	file->write(data.data(), data.size());
+	file->finalize();
+
+	return !file->err();
 }
 
 } // End of namespace AniGames

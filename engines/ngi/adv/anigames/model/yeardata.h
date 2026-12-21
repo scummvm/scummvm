@@ -47,6 +47,14 @@ public:
 		float _leopards = 0;
 		float _prey[3] = { 0, 0, 0 };
 		float _accounts[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
+		// the numbers in the order of the record: the leopards, the three prey, the eight accounts
+		float field(int index) const {
+			if (index == 0)
+				return _leopards;
+
+			return index < 4 ? _prey[index - 1] : _accounts[index - 4];
+		}
 	};
 
 	// an event that changed the budget (24 bytes, YearData_logPeriodEvent 420790)
