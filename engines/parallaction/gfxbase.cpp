@@ -138,6 +138,9 @@ GfxObj* Gfx::loadDoor(const char *name) {
 void Gfx::freeLocationObjects() {
 	freeDialogueObjects();
 	freeLabels();
+	// the main menu draws the scene too
+	if (_gameType == GType_BRA)
+		resetSceneDrawList();
 }
 
 void Gfx::freeCharacterObjects() {
