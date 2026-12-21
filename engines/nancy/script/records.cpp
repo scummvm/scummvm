@@ -265,10 +265,11 @@ Common::Rect RecordGraphic::getDrawArea() {
 	return Common::Rect(viewport->screenPosition.width(), viewport->screenPosition.height());
 }
 
-void RecordGraphic::setScriptZ(double z, const SceneContext &context, uint32 recordOrder) {
+void RecordGraphic::setScriptZ(double z, const SceneContext &context, uint32 recordOrder, uint8 partOrder) {
 	const uint32 tieOrder = g_nancy->getGameType() < kGameTypeNancy26 ? recordOrder : 0;
-	if (tieOrder != getTieOrder()) {
+	if (tieOrder != getTieOrder() || partOrder != getPartOrder()) {
 		setTieOrder(tieOrder);
+		setPartOrder(partOrder);
 		g_nancy->_graphics->reorderObject(this);
 	}
 

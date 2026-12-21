@@ -74,7 +74,7 @@ public:
 	// Scripts order what they draw with numbers of their own. The scene also
 	// tells which stream it is in, which can zoom into what it draws.
 	// Before Nancy26, records of the same z draw in the order they were made
-	void setScriptZ(double z, const SceneContext &context, uint32 recordOrder = 0);
+	void setScriptZ(double z, const SceneContext &context, uint32 recordOrder = 0, uint8 partOrder = 0);
 
 	// Draws something that isn't a record at a script z, in a stream that is the
 	// given steps in front

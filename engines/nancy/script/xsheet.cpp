@@ -200,7 +200,7 @@ void XSheet::setVisible(bool isVisible) {
 
 void XSheet::setZ(double z, const SceneContext &context, uint32 recordOrder) {
 	for (uint i = 0; i < _trees.size(); ++i) {
-		_trees[i]->graphic.setScriptZ(z + (i == 0 ? 1 : 0), context, recordOrder);
+		_trees[i]->graphic.setScriptZ(z, context, recordOrder, (uint8)i);
 	}
 }
 
