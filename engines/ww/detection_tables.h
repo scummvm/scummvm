@@ -25,11 +25,11 @@ namespace WW {
 
 static const WWGameDescription gameDescriptions[] = {
 	{
-			{
+		{
 			"waynesworld",
 			"",
 			AD_ENTRY2s("R00.GXL", "197ae9fb74a79a6dad4e3336f94c7545", 36272,
-					"e00.txt", "78769d60d48aea314ed6be2f725c8c2f", 1293),
+						"e00.txt", "78769d60d48aea314ed6be2f725c8c2f", 1293),
 			Common::EN_ANY,
 			Common::kPlatformDOS,
 			ADGF_UNSTABLE,
@@ -68,7 +68,7 @@ static const WWGameDescription gameDescriptions[] = {
 	},
 
 	{
-	{
+		{
 			"waynesworld",
 			"Selectware Demo",
 			AD_ENTRY2s("R00.GXL", "6a05df806dedb69f1333cb9d81b6821c", 34392,
@@ -78,7 +78,7 @@ static const WWGameDescription gameDescriptions[] = {
 			ADGF_DEMO | ADGF_UNSTABLE,
 			GUIO1(GUIO_NOASPECT)
 		},
-	 GType_Waynesworld
+		GType_Waynesworld
 	},
 
 	{
@@ -91,10 +91,13 @@ static const WWGameDescription gameDescriptions[] = {
 			ADGF_UNSTABLE,
 			GUIO2(GUIO_NOASPECT, GAMEOPTION_ORIGINAL_SAVELOAD)
 		},
-	 GType_DarkHalf
+		GType_DarkHalf
 	},
 
-	AD_TABLE_END_MARKER
+	{
+		AD_TABLE_END_MARKER,
+		0
+	}
 };
 
 } // End of namespace WW
