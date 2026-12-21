@@ -25,7 +25,10 @@
 
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/anigames/inifile.h"
+#include "ngi/adv/anigames/model/funds.h"
 #include "ngi/adv/anigames/model/grid.h"
+#include "ngi/adv/anigames/model/status.h"
+#include "ngi/adv/anigames/model/yeardata.h"
 #include "ngi/adv/anigames/model/mathconst.h"
 #include "ngi/adv/anigames/resources.h"
 
@@ -302,6 +305,359 @@ void testGrid(Counter &count, const char *test) {
 	debug("DT %s saved %u", test, (uint)out.size());
 }
 
+
+struct Sink : public EventSink {
+	Common::Array<int> _ids;
+
+	void pushEvent(int id) override {
+		_ids.push_back(id);
+	}
+};
+
+void printBalances(const char *test, const char *label, const Funds &funds) {
+	Common::String line;
+
+	for (int i = 1; i < Funds::kAccounts; i++)
+		line += Common::String::format(" %d", funds.get(i));
+
+	debug("DT %s %s%s spent %d once %d unit %d", test, label, line.c_str(), funds.spent(), funds.lastOnce(), funds.lastUnit());
+}
+
+void testFunds(Counter &count, const char *test) {
+	Game game;
+	IniFile finance;
+	IniFile fundsCod;
+	IniFile dealsCod;
+
+	check(count, game.load(), "math.cod loads");
+	check(count, loadCod(game._res, "finance.cod", finance) && loadCod(game._res, "funds.cod", fundsCod) && loadCod(game._res, "deals.cod", dealsCod), "the .cod files load");
+
+	for (int d = 0; d < 3; d++) {
+		Funds funds;
+		const Common::String label = Common::String::format("init%d", d);
+
+		funds.loadInitial(finance, d);
+		printBalances(test, label.c_str(), funds);
+	}
+
+	Funds funds;
+
+	funds.loadInitial(finance, 1);
+	funds.add(Funds::kPendingOnce, 5000);
+	funds.add(Funds::kPendingUnit, 2000);
+	funds.add(Funds::kPendingYear, 700);
+	printBalances(test, "pending", funds);
+
+	const int accounts[3] = { 2, 3, 6 };
+	const int kinds[3] = { 0, 1, 4 };
+
+	for (int a = 0; a < 3; a++) {
+		for (int k = 0; k < 3; k++) {
+			for (int c = 0; c < 2; c++) {
+				for (int round = 0; round < 3; round++) {
+					Funds g = funds;
+					Funds::PayRequest request;
+
+					request._account = accounts[a];
+					request._kind = kinds[k];
+					request._fromCommon = c != 0;
+
+					// the poor account and the poor common account
+					if (round == 1)
+						g.subtract(accounts[a], g.get(accounts[a]) - 1000);
+					else if (round == 2)
+						g.subtract(Funds::kCommon, g.get(Funds::kCommon) - 3000);
+
+					const bool ok = g.canPay(request);
+
+					debug("DT %s pay %d %d %d %d ok %d %d %d %d %d", test, accounts[a], kinds[k], c, round, ok, request._common, request._commonShort, request._own, request._ownShort);
+					g.pay(request);
+					printBalances(test, "paid", g);
+				}
+			}
+		}
+	}
+
+	FundRecords records(&funds, nullptr, nullptr);
+
+	records.load(fundsCod);
+
+	// the acceptance of every fund for amounts around the limits
+	for (int i = 0; i < FundRecords::kCount; i++) {
+		FundRecord &r = records.record(i);
+		const double factors[12] = { 0.5, 0.79, 0.81, 0.9, 1.0, 0.0, 0.9, 1.0, 1.1, 1.19, 1.21, 1.5 };
+		Common::String line;
+
+		for (int kind = 2; kind <= 6; kind++) {
+			r._kind = kind;
+
+			for (int f = 0; f < 12; f++) {
+				int amount = (int)(r._amountMin * factors[f]);
+
+				if (f == 5)
+					amount = (r._amountMin + r._amountMax) / 2;
+				else if (f >= 6)
+					amount = (int)(r._amountMax * factors[f]);
+
+				line += Common::String::format(" %.12f", records.acceptProbability(i, amount));
+			}
+		}
+
+		debug("DT %s accept %d type %d min %d max %d%s", test, i, r._type, r._amountMin, r._amountMax, line.c_str());
+		debug("DT %s cost %d %d", test, i, records.installmentCost(i, r._amountMin));
+	}
+
+	// the funds run for eleven years
+	LcgRandom rng(12345);
+	Sink sink;
+	Funds money;
+	FundRecords run(&money, &rng, &sink);
+
+	money.loadInitial(finance, 1);
+	run.load(fundsCod);
+
+	for (int i = 0; i < FundRecords::kCount; i++)
+		run.setState(FundRecord::kWaiting, i, run.record(i)._amountMin + i * 1000, 2 + i % 5, 0);
+
+	for (int day = 1; day <= 4000; day++) {
+		run.onDay(day);
+
+		if (day == 100 || day == 400 || day == 1200 || day == 4000) {
+			Common::String line;
+
+			for (int i = 0; i < FundRecords::kCount; i++) {
+				const FundRecord &r = run.record(i);
+
+				line += Common::String::format(" %d,%d,%d,%d", r._state, r._installments, r._paidSum, r._nextDate);
+			}
+
+			debug("DT %s run %d%s", test, day, line.c_str());
+			printBalances(test, "runmoney", money);
+		}
+	}
+
+	Common::String ids;
+
+	for (uint i = 0; i < sink._ids.size(); i++)
+		ids += Common::String::format(" %d", sink._ids[i]);
+
+	debug("DT %s events %u%s", test, sink._ids.size(), ids.c_str());
+
+	Common::MemoryWriteStreamDynamic out(DisposeAfterUse::YES);
+
+	run.save(out);
+	money.save(out);
+	check(count, out.size() == 23 * 40 + 4 + 44, "the size of the saved funds");
+
+	// the membership campaigns
+	LcgRandom rng2(777);
+	Funds members;
+	Deals deals(&members, &rng2);
+
+	members.loadInitial(finance, 1);
+	deals.load(dealsCod);
+	deals.setCount(Deals::kPrivate, 600);
+	deals.setCount(Deals::kCorporate, 40);
+	check(count, deals.isActive(Deals::kPrivate) && deals.cost(Deals::kCorporate, 3) == 3 * deals.find(Deals::kCorporate)->_unitCost, "campaigns");
+	debug("DT %s dues %d %d", test, deals.dues(Deals::kPrivate), deals.dues(Deals::kCorporate));
+
+	for (int month = 0; month < 120; month++) {
+		deals.onDay(30 * month);
+		deals.onDay(30 * month + 1);
+
+		if (month % 6 == 5) {
+			const Deal &p = *deals.find(Deals::kPrivate);
+			const Deal &c = *deals.find(Deals::kCorporate);
+
+			debug("DT %s deals %d count %d %d paid %d %d month %d %d year %d %d", test, month, p._count, c._count, p._paid, c._paid, p._month, c._month, p._year, c._year);
+			printBalances(test, "dealmoney", members);
+		}
+
+		if (month == 59) {
+			deals.setCount(Deals::kPrivate, 900);
+			deals.setCount(Deals::kCorporate, 25);
+		}
+	}
+
+	Common::MemoryWriteStreamDynamic out2(DisposeAfterUse::YES);
+
+	deals.save(out2);
+	check(count, out2.size() == 32, "the size of the saved deals");
+}
+
+// the end of the game, the leopards of the region and the score
+struct EndHost : public EndCheck::Host {
+	Common::Array<int> _kinds;
+	Common::Array<int> _days;
+	const GameClock *_clock = nullptr;
+
+	void endGame(int kind) override {
+		_kinds.push_back(kind);
+		_days.push_back(_clock->totalDays());
+	}
+};
+
+// a day of the calendar at the fastest speed
+void stepDay(HiResTimer &timer, GameClock &calendar) {
+	timer.advanceManual(20);
+	timer.update();
+	calendar.tick();
+}
+
+// the end check on a calendar that runs for 30 years
+void runEnd(const char *test, const char *label, Game &game, Grid &grid, LeoStatus &leo, const MiscConstants &misc) {
+	HiResTimer timer;
+	GameClock::Host clockHost;
+	GameClock calendar(&timer, &game._res, &clockHost);
+	EndHost host;
+	EndCheck end(&host);
+
+	host._clock = &calendar;
+	timer.setManual(true);
+	calendar.reset();
+	calendar.setSpeed(4);
+
+	for (int day = 0; day < 11000 && !end.done(); day++) {
+		stepDay(timer, calendar);
+		end.onDay(calendar, leo, grid, misc);
+	}
+
+	debug("DT %s %s %u %d %d", test, label, host._kinds.size(), host._kinds.empty() ? 0 : host._kinds[0], host._days.empty() ? 0 : host._days[0]);
+}
+
+void testEnd(Counter &count, const char *test) {
+	Game game;
+	IniFile scenario;
+
+	check(count, game.load(), "math.cod loads");
+	check(count, loadCod(game._res, "scenario.cod", scenario), "scenario.cod loads");
+
+	MiscConstants misc;
+
+	misc.load(scenario);
+	debug("DT %s misc %d %d %d %d %d %08x %08x %08x %08x %08x", test, misc._eviAliveDays, misc._reiCloseDays, misc._payDealsDays, misc._ecoWaitDays, misc._bonusWaitDays,
+		bitsOf(misc._leoSuccess), bitsOf(misc._leoLoss), bitsOf(misc._leoUssuri), bitsOf(misc._leoCritical), bitsOf(misc._rate));
+
+	ResourceMaps maps(&game._res);
+	Grid grid(&game._math);
+
+	check(count, grid.init(maps), "the maps load");
+
+	LeoStatus leo;
+
+	grid.addObserver(&leo);
+	leo.reset(grid);
+	debug("DT %s leo %08x %08x %08x", test, bitsOf((float)leo.total()), bitsOf(leo.base()), bitsOf((float)leo.regionTotal(grid)));
+
+	for (int d = 0; d < 3; d++)
+		debug("DT %s score %d %d %d", test, d, calcScore(d, 3650, leo.total(), leo.regionTotal(grid), misc._rate), calcScore(d, 0, 1, 1, misc._rate));
+
+	leo.add(3);
+	debug("DT %s add %08x", test, bitsOf(leo.base()));
+	leo.add(-100);
+	debug("DT %s add %08x", test, bitsOf(leo.base()));
+	leo.add(9);
+
+	for (int i = 0; i < 4; i++)
+		grid.removeOneLeopard();
+
+	debug("DT %s total %08x %08x", test, bitsOf((float)leo.total()), bitsOf((float)leo.regionTotal(grid)));
+
+	// the years run out
+	runEnd(test, "end-years", game, grid, leo, misc);
+
+	// the leopards are saved
+	leo.add(1000);
+	runEnd(test, "end-saved", game, grid, leo, misc);
+	leo.add(-1000);
+
+	// the leopards are lost
+	leo.add(-100);
+
+	for (int i = 0; i < Grid::kCells; i++)
+		grid.cell(i % Grid::kSize, i / Grid::kSize)->_leo[0] = 0;
+
+	grid.recount();
+	grid.notify();
+	runEnd(test, "end-lost", game, grid, leo, misc);
+
+	// the bonus ends: a leopard goes after the days of the bonus
+	leo.reset(grid);
+
+	for (int day = 0; day < 400; day += 7) {
+		leo.ageTick(day, misc);
+
+		if (day % 56 == 0)
+			debug("DT %s age %d %08x", test, day, bitsOf(leo.base()));
+	}
+
+	Common::MemoryWriteStreamDynamic out(DisposeAfterUse::YES);
+	ScenarioState state;
+	HiResTimer timer;
+	GameClock::Host clockHost;
+	GameClock calendar(&timer, &game._res, &clockHost);
+	EndHost host;
+	EndCheck end(&host);
+
+	state.begin(5);
+	state.save(out);
+	leo.save(out);
+	end.save(out);
+	check(count, out.size() == 22 + 8 + 5, "the size of the saved state");
+
+	// the records of the years
+	Funds money;
+	IniFile finance;
+
+	check(count, loadCod(game._res, "finance.cod", finance), "finance.cod loads");
+	money.loadInitial(finance, 0);
+
+	Grid world(&game._math);
+
+	check(count, world.init(maps), "the maps load again");
+	leo.reset(world);
+	world.addObserver(&leo);
+	timer.setManual(true);
+	calendar.reset();
+	calendar.setSpeed(4);
+
+	YearData years(&calendar, &world, &leo, &money);
+
+	calendar.addListener(&world);
+	calendar.addListener(&years);
+	years.reset();
+
+	for (int day = 0; day < 730; day++) {
+		stepDay(timer, calendar);
+
+		if (day % 100 == 50)
+			money.add(Funds::kCommon, 1000 * day);
+
+		if (day == 400)
+			years.logPeriodEvent(state, &money);
+	}
+
+	for (int d = 0; d < 72; d += 9) {
+		const YearData::Record &r = years.getRecord(d);
+
+		debug("DT %s record %d %08x %08x %08x %08x %08x %08x %08x", test, d, bitsOf(r._leopards), bitsOf(r._prey[0]), bitsOf(r._prey[1]), bitsOf(r._prey[2]),
+			bitsOf(r._accounts[0]), bitsOf(r._accounts[1]), bitsOf(r._accounts[7]));
+	}
+
+	debug("DT %s years %d %d %d sum %d %d log %u", test, years.yearStart(0), years.yearStart(1), years.yearStart(2), years.sumDecades(0, 1), years.sumDecades(0, 5), years.log().size());
+
+	Common::MemoryWriteStreamDynamic out2(DisposeAfterUse::YES);
+
+	years.save(out2);
+	check(count, out2.size() == 1096 * 48 + 128 + 4 + 24, "the size of the saved years");
+
+	Common::MemoryReadStream in(out2.getData(), out2.size());
+	YearData again(&calendar, &world, &leo, &money);
+
+	again.load(in);
+	check(count, again.log().size() == 1 && again.yearStart(1) == years.yearStart(1) && in.pos() == in.size(), "the years load");
+}
+
 } // namespace
 
 bool selfTestAnigamesModel(const Common::String &what) {
@@ -311,6 +667,10 @@ bool selfTestAnigamesModel(const Common::String &what) {
 		testMath(count, "agmodel_math");
 	else if (what == "agmodel_grid")
 		testGrid(count, "agmodel_grid");
+	else if (what == "agmodel_funds")
+		testFunds(count, "agmodel_funds");
+	else if (what == "agmodel_end")
+		testEnd(count, "agmodel_end");
 	else
 		return false;
 

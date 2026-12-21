@@ -103,9 +103,12 @@ MODULE_OBJS = \
 	adv/anigames/client/tables.o \
 	adv/anigames/client/talks.o \
 	adv/anigames/client/targetframe.o \
+	adv/anigames/model/funds.o \
 	adv/anigames/model/gameclock.o \
 	adv/anigames/model/grid.o \
 	adv/anigames/model/mathconst.o \
+	adv/anigames/model/status.o \
+	adv/anigames/model/yeardata.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \
