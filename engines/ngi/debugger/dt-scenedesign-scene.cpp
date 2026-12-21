@@ -118,6 +118,19 @@ Common::String nameOf(GameObject *object) {
 	return toUtf8(object->getName());
 }
 
+// the name of the scene; a scene without one has the tag of the project (SceneTag_load)
+Common::String sceneNameOf(Scene *scene) {
+	if (!scene->_sceneName.empty() || !g_ngi->_gameProject || !g_ngi->_gameProject->_sceneTagList || g_ngi->usesXMLProject())
+		return toUtf8(scene->_sceneName);
+
+	for (const SceneTag &tag : *g_ngi->_gameProject->_sceneTagList) {
+		if (tag._sceneId == scene->_sceneId)
+			return toUtf8(tag._tag);
+	}
+
+	return Common::String();
+}
+
 // the motion controller of the scene: Sc2 of the loader before the XML games, the scene
 // itself after
 MotionController *sceneMotion(Scene *scene) {
@@ -1091,7 +1104,7 @@ bool sceneFamilySceneCollect(SceneDesign &design) {
 	design._key = sceneFamilySceneKey();
 	design._gid = g_ngi->getGameGID();
 	design._sceneId = scene->_sceneId;
-	design._sceneName = toUtf8(scene->_sceneName);
+	design._sceneName = sceneNameOf(scene);
 	design._family = "Scene";
 
 	sceneFamilySceneCamera(design._screen, design._toScreen);

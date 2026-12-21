@@ -198,6 +198,10 @@ public:
 	virtual int archiveFolderDepth() { return 0; }
 	/** The debug tools take a file of that lower case name for an NL file (.nl and .nls by default) */
 	virtual bool isArchiveName(const Common::String &lowerName);
+	/** Group and scene of an archive in a subfolder (lower case path), false: named by its folder */
+	virtual bool describeArchive(const Common::String &lowerPath, Common::String &group, int &sceneId) { return false; }
+	/** The member of the same archive that holds the palette of a picture; empty: the first palette */
+	virtual Common::String picturePalette(const Common::String &member) { return Common::String(); }
 	/** The NL files hold the scripts of a script driven game (.scn .ob .chr .fs .ngb .fad ...) */
 	virtual bool hasScriptMembers() { return false; }
 	/** The archives of the game have .ngb pictures and .fad shade tables (Archives tool) */

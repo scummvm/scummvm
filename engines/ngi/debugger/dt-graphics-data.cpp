@@ -436,6 +436,13 @@ bool decodeBitmap(const byte *data, uint size, const GfxPalette &palette, GfxPic
 		rgbCount = 256;
 
 		surface.grabPalette(rgb, 0, rgbCount);
+
+		// the engine reads the words as RGB 565: a 0x00RRGGBB palette gives its colors itself
+		for (uint i = 0; palette.rgb888 && i < rgbCount; i++) {
+			rgb[i * 3] = (palette.words[i] >> 16) & 0xff;
+			rgb[i * 3 + 1] = (palette.words[i] >> 8) & 0xff;
+			rgb[i * 3 + 2] = palette.words[i] & 0xff;
+		}
 	}
 
 	int64 transparent = -1;
@@ -489,26 +496,40 @@ bool decodeNgb(const byte *data, uint size, const GfxPalette &palette, GfxPictur
 
 	out.width = width;
 	out.height = height;
-	out.indexed = true;
-	out.pixels.resize(width * height);
-	out.indices.resize(width * height);
 
-	for (int y = 0; y < height; y++) {
-		for (int x = 0; x < width; x++) {
-			const uint32 value = ngiGetNgbPixel(ngb, ngb._x0 + x, ngb._y0 + y);
-			const uint at = y * width + x;
+	if (ngb._is565) {
+		// the frames of the 2002 DLL may hold the words of an RGB 565 picture
+		out.pixels.resize(width * height);
 
-			if (value & 0x80000000u) {
-				out.pixels[at] = 0;
-				out.indices[at] = ngb._key;
-			} else {
-				out.pixels[at] = palette.argb(value & 0xff);
-				out.indices[at] = value & 0xff;
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				const uint32 value = ngiGetNgbPixel(ngb, ngb._x0 + x, ngb._y0 + y);
+
+				out.pixels[y * width + x] = (value & 0x80000000u) ? 0 : rgb565ToArgb(value);
 			}
 		}
-	}
+	} else {
+		out.indexed = true;
+		out.pixels.resize(width * height);
+		out.indices.resize(width * height);
 
-	out.palette = palette;
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				const uint32 value = ngiGetNgbPixel(ngb, ngb._x0 + x, ngb._y0 + y);
+				const uint at = y * width + x;
+
+				if (value & 0x80000000u) {
+					out.pixels[at] = 0;
+					out.indices[at] = ngb._key;
+				} else {
+					out.pixels[at] = palette.argb(value & 0xff);
+					out.indices[at] = value & 0xff;
+				}
+			}
+		}
+
+		out.palette = palette;
+	}
 
 	GfxFacts &facts = out.facts;
 
@@ -519,12 +540,12 @@ bool decodeNgb(const byte *data, uint size, const GfxPalette &palette, GfxPictur
 	facts.headerWidth = width;
 	facts.headerHeight = height;
 	facts.type = kTypeNgb;
-	facts.typeName = ngb._raw ? "NGB raw" : "NGB run length";
+	facts.typeName = ngb._is565 ? "NGB 565" : (ngb._raw ? "NGB raw" : "NGB run length");
 	facts.dataSize = size;
-	facts.indexed = true;
+	facts.indexed = !ngb._is565;
 	facts.keyed = ngb._keyed != 0;
 	facts.keyIndex = ngb._key;
-	facts.palette = palette.name;
+	facts.palette = ngb._is565 ? "none (the picture has its own colors)" : palette.name;
 
 	return true;
 }
@@ -715,7 +736,7 @@ void gfxClassify(GfxArchive &archive) {
 		if (member.pos > archive.fileSize || member.size > archive.fileSize - member.pos)
 			continue;
 
-		if (ext == "COL" && member.size == 1024) {
+		if ((ext == "COL" || (ext == "PAL" && g_ngi->usesEngine2002())) && member.size == 1024) {
 			member.kind = kGfxPalette;
 			archive.palettes.push_back(i);
 
@@ -812,7 +833,8 @@ Common::String gfxSceneArchiveName(int sceneId) {
 
 	for (int c = 0; c < 2; c++) {
 		for (uint i = 0; i < names.size(); i++) {
-			if (names[i].equalsIgnoreCase(candidates[c]))
+			// the archives of a subfolder are listed with it
+			if (names[i].equalsIgnoreCase(candidates[c]) || names[i].hasSuffixIgnoreCase("/" + candidates[c]))
 				return names[i];
 		}
 	}
@@ -963,6 +985,9 @@ bool gfxLoadPalette(const Common::String &archiveName, const Common::String &mem
 	for (uint i = 0; i < 256; i++)
 		out.words[i] = READ_LE_UINT32(data.data() + i * 4);
 
+	// the .COL and .PAL files of the 2002 build hold 0x00RRGGBB words
+	out.rgb888 = g_ngi->usesEngine2002();
+
 	return true;
 }
 
@@ -1007,7 +1032,17 @@ bool gfxDecode(const Common::String &archive, const Common::String &member, cons
 		if (arch) {
 			gfxClassify(*arch);
 
-			if (!arch->palettes.empty()) {
+			// the palette that the game gives the picture, else the first one of the archive
+			const int wanted = arch->findMember(g_ngi->_game->picturePalette(member));
+
+			if (wanted >= 0) {
+				found = gfxLoadPalette(archive, arch->members[wanted].name, palette);
+
+				if (found)
+					palette.name = archive + "/" + arch->members[wanted].name;
+			}
+
+			if (!found && !arch->palettes.empty()) {
 				found = gfxLoadPalette(archive, arch->members[arch->palettes[0]].name, palette);
 
 				if (found)

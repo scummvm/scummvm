@@ -96,6 +96,14 @@ FileKind classifyFile(const Common::String &name) {
 			return kFilePalette;
 	}
 
+	// the libraries of the 2002 build: fonts in fnt.pak, palettes in gfx.pak
+	if (g_ngi && g_ngi->usesEngine2002()) {
+		if (ext == "eft")
+			return kFileFont;
+		if (ext == "pal")
+			return kFilePalette;
+	}
+
 	// the hit tables of the pictures (the second file of a texture): .GGG and a letter b to j
 	if (g_ngi && g_ngi->_game->hasNgbMembers() && (ext == "ggg" || (ext.size() == 1 && ext[0] >= 'b' && ext[0] <= 'j')))
 		return kFileHitGrid;
@@ -327,9 +335,13 @@ static void scanFolder(const Common::FSNode &dir, const Common::Path &prefix, in
 				continue;
 		}
 
+		Common::String lowerPath = info._name;
+
+		lowerPath.toLowercase();
+
 		if (prefix.empty())
 			describeArchiveName(name, info._group, info._sceneId, info._soundLib);
-		else
+		else if (!g_ngi->_game->describeArchive(lowerPath, info._group, info._sceneId))
 			info._group = Common::String("Archives in ") + prefix.toString('/');
 
 		archives.push_back(info);
