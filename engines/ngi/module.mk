@@ -133,6 +133,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/dialog.o \
 	adv/anigames/ui/dialogs.o \
 	adv/anigames/ui/equipdialog.o \
+	adv/anigames/ui/fundsdialog.o \
 	adv/anigames/ui/goalscreens.o \
 	adv/anigames/ui/label.o \
 	adv/anigames/ui/list.o \

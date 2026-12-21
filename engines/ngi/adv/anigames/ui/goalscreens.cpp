@@ -29,6 +29,7 @@
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/dealdialog.h"
 #include "ngi/adv/anigames/ui/equipdialog.h"
+#include "ngi/adv/anigames/ui/fundsdialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/text.h"
@@ -308,6 +309,10 @@ void ScenarioDialog::select(int kind) {
 		case Deals::kPrivate:
 		case Deals::kCorporate:
 			DealDialog::show(kind);
+			return;
+
+		case Goals::kFunds:
+			FundsDialog::show();
 			return;
 
 		default:

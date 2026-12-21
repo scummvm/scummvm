@@ -39,6 +39,7 @@
 #include "ngi/adv/anigames/ui/dealdialog.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/equipdialog.h"
+#include "ngi/adv/anigames/ui/fundsdialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
@@ -1380,6 +1381,71 @@ void testScenarioDialogs(Fixture &f, Counter &count) {
 	f.key(27);
 }
 
+// the dialog of the funds: the list of the funds, a row, the amount and the request
+void testFundsDialog(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+
+	f.begin("fundsdialog");
+	game._state.end();
+	ScenarioDialog::select(34);
+	check(count, FundsDialog::instance() != nullptr, "the funds dialog opens");
+
+	FundsDialog *dialog = FundsDialog::instance();
+
+	if (!dialog)
+		return;
+
+	dumpTree("funds", dialog, 0);
+
+	for (int i = 0; i < FundRecords::kCount; i++) {
+		Common::String name, title, text;
+
+		fundTexts(i, name, title, text);
+		debug("DT agscreen_goals fundtext %d type %d state %d %s | %s | %s", i, game._records->record(i)._type, game._records->record(i)._state, name.c_str(), title.c_str(), text.c_str());
+	}
+
+	debug("DT agscreen_goals fundsdlg running %d id %d row %d amount %d list %d selected %d top %d", game._state._running ? 1 : 0, game._state._id, FundsDialog::row(), FundsDialog::amount(), dialog->list()->childCount(), dialog->list()->selected(), dialog->list()->top());
+	f.shot();
+
+	// a click on the third row of the list selects the fund
+	const Area &list = dialog->list()->area();
+
+	click(f, (list._left + list._right) / 2, list._top + 40 * 2 + 20);
+	debug("DT agscreen_goals fundsdlg picked row %d selected %d probability %s input %s", FundsDialog::row(), dialog->list()->selected(), dialog->probability()->text().c_str(), dialog->input()->text().c_str());
+	f.shot();
+
+	// the amount: a click on the line, the digits and Return
+	const Area &line = dialog->input()->area();
+
+	click(f, (line._left + line._right) / 2, (line._top + line._bottom) / 2);
+	check(count, dialog->input()->editing(), "a click on the line starts the edit");
+
+	for (int i = 0; i < 10; i++)
+		f.key(8);
+
+	f.send(kChar, 0, 0, '4');
+	f.send(kChar, 0, 0, '0');
+	f.send(kChar, 0, 0, '0');
+	f.send(kChar, 0, 0, '0');
+	f.key(13);
+	debug("DT agscreen_goals fundsdlg typed amount %d probability %s once %d year %d unit %d value32 %d value28 %d", FundsDialog::amount(), dialog->probability()->text().c_str(), game._funds.get(Funds::kPendingOnce), game._funds.get(Funds::kPendingYear), game._funds.get(Funds::kPendingUnit), game._state._value32, game._state._value28);
+	f.shot();
+
+	// the group tab of the families
+	click(f, dialog->groups()->child(1)->area()._left + 5, dialog->groups()->child(1)->area()._top + 5);
+	debug("DT agscreen_goals fundsdlg tab group %d on %d %d", game._state._value40, ((ToggleButton *)dialog->groups()->child(0))->on() ? 1 : 0, ((ToggleButton *)dialog->groups()->child(1))->on() ? 1 : 0);
+
+	// the accept button asks the fund
+	const Control *accept = dialog->accounts()->firstChild();
+	const int row = FundsDialog::row();
+
+	click(f, (accept->area()._left + accept->area()._right) / 2, (accept->area()._top + accept->area()._bottom) / 2);
+	debug("DT agscreen_goals fundsdlg accept row %d state %d amount %d kind %d input enabled %d open %d", row, game._records->record(row)._state, game._records->record(row)._amount, game._records->record(row)._kind, dialog->input()->enabled() ? 1 : 0, FundsDialog::instance() ? 1 : 0);
+	f.shot();
+	f.key(27);
+	check(count, !FundsDialog::instance() && !game._state._running, "the cancel ends the funds dialog");
+}
+
 // the campaign dialogs of the members: the number in the line and the costs
 void testDealDialogs(Fixture &f, Counter &count) {
 	LeoGame &game = *f._game;
@@ -1500,6 +1566,7 @@ bool selfTestGoals() {
 		testMenus(f, count);
 		testScenarioDialogs(f, count);
 		testEquipDialog(f, count);
+		testFundsDialog(f, count);
 		testDealDialogs(f, count);
 	}
 
