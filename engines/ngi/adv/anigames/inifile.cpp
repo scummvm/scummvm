@@ -187,8 +187,8 @@ bool FolderList::find(const Common::String &name, Common::Path &path) const {
 	return false;
 }
 
-const Common::Array<Common::String> &TextPaks::get(const Common::String &key) {
-	Common::HashMap<Common::String, Common::Array<Common::String> >::iterator cached = _cache.find(key);
+const Common::String &TextPaks::get(const Common::String &key) {
+	Common::HashMap<Common::String, Common::String>::iterator cached = _cache.find(key);
 
 	if (cached != _cache.end())
 		return cached->_value;
@@ -209,7 +209,7 @@ const Common::Array<Common::String> &TextPaks::get(const Common::String &key) {
 		_paks[i].getSection(key.c_str(), section);
 	}
 
-	Common::Array<Common::String> &lines = _cache[key];
+	Common::String &result = _cache[key];
 
 	for (uint i = 0; i < section.size(); i++) {
 		const Common::String &line = section[i];
@@ -223,10 +223,10 @@ const Common::Array<Common::String> &TextPaks::get(const Common::String &key) {
 		for (int at = text.find("<br>"); at >= 0; at = text.find("<br>"))
 			text.replace(at, 4, "\n");
 
-		lines.push_back(text);
+		result += text;
 	}
 
-	return lines;
+	return result;
 }
 
 } // End of namespace AniGames

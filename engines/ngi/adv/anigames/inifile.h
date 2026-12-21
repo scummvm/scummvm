@@ -93,8 +93,8 @@ class TextPaks {
 public:
 	explicit TextPaks(const FolderList *folders) : _folders(folders) {}
 
-	// the lines of the section of the first pak that has it, without quotes, <br> is a line feed
-	const Common::Array<Common::String> &get(const Common::String &key);
+	// the lines of the first pak with the section, unquoted and joined, <br> is a line feed
+	const Common::String &get(const Common::String &key);
 	// Resources_eraseText (404E00)
 	void erase(const Common::String &key) { _cache.erase(key); }
 
@@ -106,7 +106,7 @@ private:
 	const FolderList *_folders;
 	IniFile _paks[kPaks];
 	bool _opened[kPaks] = { false, false, false, false };
-	Common::HashMap<Common::String, Common::Array<Common::String> > _cache;
+	Common::HashMap<Common::String, Common::String> _cache;
 };
 
 } // End of namespace AniGames

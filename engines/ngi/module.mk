@@ -69,6 +69,8 @@ MODULE_OBJS = \
 	adv/anigames/module.o \
 	adv/anigames/palettes.o \
 	adv/anigames/profile.o \
+	adv/anigames/resources.o \
+	adv/anigames/resources_tables.o \
 	adv/anigames/scene.o \
 	adv/anigames/sound.o \
 	adv/anigames/text.o \

@@ -24,8 +24,10 @@
 
 #include "ngi/ngi.h"
 #include "ngi/adv/anigames/module.h"
+#include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/scene.h"
 #include "ngi/adv/barmalei/data.h"
+#include "ngi/debugger/dt-sounds-data.h"
 
 namespace NGI {
 
@@ -121,6 +123,24 @@ Common::String Module::picturePalette(const Common::String &member) {
 	}
 
 	return Common::String();
+}
+
+// the sound table of Leo.exe (46C960): the id of a sound, its wave in snd.pak, looped or not
+bool Module::collectSceneSounds(Common::Array<DT::SceneSound> &rows) {
+	for (uint i = 0; i < kSoundTableSize; i++) {
+		DT::SceneSound row;
+
+		row._id = kSoundTable[i]._id;
+		row._name = kSoundTable[i]._name;
+		row._file = kSoundTable[i]._name;
+		row._inLibrary = true;
+		row._type = "wave";
+		row._looped = kSoundTable[i]._loop;
+
+		rows.push_back(row);
+	}
+
+	return true;
 }
 
 // ngiTuneDirectDraw 0x2004 of Leo.exe: the virtual screen is RGB565 whatever the host has

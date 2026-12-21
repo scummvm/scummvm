@@ -71,6 +71,7 @@ public:
 	bool hasNgbMembers() override { return true; }
 	bool keepsLoadedScenes() override { return true; }
 	bool readsSceneArchives() override { return true; }
+	bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) override;
 	Barmalei::Core *activeGame() override { return _core.get(); }
 
 private:

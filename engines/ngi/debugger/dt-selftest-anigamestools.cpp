@@ -360,7 +360,24 @@ void checkSounds(ToolCheck &check) {
 
 	check.expect("sounds", Common::String::format("%u of %u sources decode (%u loose)", decodable, waves, sources.fileCount()),
 		waves == 96 && decodable == 96 && sources.archiveCount() == 96 && sources.fileCount() == 0);
-	check.expect("sounds", Common::String::format("%u sound lists of the scenes", (uint)collectSceneSounds().size()), collectSceneSounds().empty());
+
+	// the table of Leo.exe (46C960): 25 ids with the wave of snd.pak, the backgrounds loop
+	const Common::Array<SceneSound> list = collectSceneSounds();
+	uint looped = 0;
+	uint missing = 0;
+
+	for (uint i = 0; i < list.size(); i++) {
+		const SoundSource source = sourceOfSceneSound(index, list[i]);
+
+		looped += list[i]._looped ? 1 : 0;
+		missing += source.isArchive() && source._group == "data/snd.pak" && source.valid() ? 0 : 1;
+	}
+
+	check.expect("sounds", Common::String::format("%u sounds of the table, %u looped, %u not in snd.pak", (uint)list.size(), looped, missing),
+		list.size() == 25 && looped == 4 && missing == 0);
+	check.expect("sounds", "ids and names of the table", list.size() == 25 && list[0]._id == 0 && list[0]._name == "checkvol.wav" && !list[0]._looped &&
+		list[1]._id == 1 && list[1]._name == "map3_sbk.wav" && list[1]._looped && list[7]._id == 7 && list[7]._name == "map3_f1.wav" &&
+		list[19]._id == 19 && list[19]._name == "msg.wav" && list[24]._id == 24 && list[24]._name == "vp_gov.wav");
 }
 
 void checkSceneDesign(ToolCheck &check) {

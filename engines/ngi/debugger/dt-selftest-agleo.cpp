@@ -26,6 +26,7 @@
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/anigames/client/lists.h"
 #include "ngi/adv/anigames/inifile.h"
+#include "ngi/adv/anigames/resources.h"
 
 namespace NGI {
 namespace DT {
@@ -119,24 +120,20 @@ void testTextPaks(uint &done, uint &failed) {
 		Common::Path path;
 		IniFile ini;
 		uint32 hash = 2166136261u;
-		uint lines = 0;
+		uint length = 0;
 		Common::Array<Common::String> sections;
 
 		check(done, failed, folders.find(Common::String::format("txt%d.pak", p), path) && ini.load(path), "a text pak");
 		ini.getSectionNames(sections);
 
 		for (uint s = 0; s < sections.size(); s++) {
-			const Common::Array<Common::String> &text = texts.get(sections[s]);
+			const Common::String &text = texts.get(sections[s]);
 
-			hash = hashBytes(hash, sections[s] + "\n");
-
-			for (uint l = 0; l < text.size(); l++) {
-				hash = hashBytes(hash, text[l] + "\n");
-				lines++;
-			}
+			hash = hashBytes(hash, sections[s] + "\n" + text + "\n");
+			length += text.size();
 		}
 
-		debug("DT agcod txt%u.pak sections %u lines %u crc %08x", p, sections.size(), lines, hash);
+		debug("DT agcod txt%u.pak sections %u chars %u crc %08x", p, sections.size(), length, hash);
 	}
 }
 
@@ -240,6 +237,134 @@ void testIniFile(uint &done, uint &failed) {
 	check(done, failed, tokens.size() == 3 && tokens[2] == "c", "splitTokens");
 }
 
+
+void checkRes(uint &done, uint &failed, bool ok, const char *what) {
+	done++;
+
+	if (!ok) {
+		failed++;
+		debug("DT agres FAILED %s", what);
+	}
+}
+
+// every id of the four tables loads, with its numbers hashed
+void testResourceTables(Resources &res, uint &done, uint &failed) {
+	uint32 hash = 2166136261u;
+	uint dibs = 0;
+	uint ngbs = 0;
+
+	for (uint i = 0; i < kImageTableSize; i++) {
+		const ImageRow &row = kImageTable[i];
+		Picture *picture = res.getImage(row._id);
+
+		checkRes(done, failed, picture != nullptr, row._file);
+
+		if (!picture)
+			continue;
+
+		checkRes(done, failed, !row._palette || (picture->_palette && picture->_palette->size() == 1024), row._file);
+
+		if (picture->_isDib) {
+			dibs++;
+			checkRes(done, failed, picture->_dib._width > 0 && picture->_dib._height > 0 && picture->_dib._size > 0, "a DIB has pixels");
+			hash = hashBytes(hash, Common::String::format("%d %s %d %d %d\n", row._id, row._file, picture->_dib._width, picture->_dib._height, (int)picture->_dib._type));
+		} else {
+			ngbs++;
+			hash = hashBytes(hash, Common::String::format("%d %s %d %d 0\n", row._id, row._file, picture->width(), picture->height()));
+		}
+
+		res.releaseImage(row._id);
+	}
+
+	debug("DT agres images %u dib %u ngb %u palettes %u crc %08x", kImageTableSize, dibs, ngbs, res.palettes(), hash);
+
+	hash = 2166136261u;
+
+	for (uint i = 0; i < kFontTableSize; i++) {
+		const FontData *font = res.getFont(kFontTable[i]._id);
+
+		checkRes(done, failed, font != nullptr, kFontTable[i]._name);
+
+		if (font)
+			hash = hashBytes(hash, Common::String::format("%d %s %u %d %d\n", kFontTable[i]._id, kFontTable[i]._name, font->_file.size(), font->_info._height, font->_info._spacing));
+	}
+
+	debug("DT agres fonts %u crc %08x", kFontTableSize, hash);
+
+	hash = 2166136261u;
+
+	uint loops = 0;
+
+	for (uint i = 0; i < kSoundTableSize; i++) {
+		const SoundData *sound = res.getSound(kSoundTable[i]._id);
+
+		checkRes(done, failed, sound && sound->_wave.size() > 12 && !memcmp(sound->_wave.data(), "RIFF", 4) && !memcmp(sound->_wave.data() + 8, "WAVE", 4), kSoundTable[i]._name);
+
+		if (sound) {
+			hash = hashBytes(hash, Common::String::format("%d %s %u %d\n", kSoundTable[i]._id, kSoundTable[i]._name, sound->_wave.size(), sound->_loop));
+			loops += sound->_loop;
+		}
+	}
+
+	debug("DT agres sounds %u loops %u crc %08x", kSoundTableSize, loops, hash);
+
+	hash = 2166136261u;
+
+	for (uint i = 0; i < kCursorTableSize; i++) {
+		const CursorImage *cursor = res.getCursor(kCursorTable[i]._id);
+
+		checkRes(done, failed, cursor && cursor->_width == 32 && cursor->_height == 32, kCursorTable[i]._file);
+
+		if (!cursor)
+			continue;
+
+		uint transparent = 0;
+
+		for (uint p = 0; p < cursor->_pixels.size(); p++)
+			transparent += cursor->_pixels[p] == CursorImage::kKey;
+
+		hash = hashBytes(hash, Common::String::format("%d %s %d %d %06x %06x %u\n", kCursorTable[i]._id, kCursorTable[i]._file, cursor->_hotX, cursor->_hotY, cursor->_colors[0], cursor->_colors[1], transparent));
+	}
+
+	debug("DT agres cursors %u crc %08x", kCursorTableSize, hash);
+}
+
+// the users of a cached object, the names, the texts and Leo.ini
+void testResourceCaches(Resources &res, uint &done, uint &failed) {
+	Picture *first = res.getImage(3);
+	Picture *second = res.getImage(3);
+
+	checkRes(done, failed, first && first == second && res.imageUsers(3) == 2, "a second user gets the same picture");
+	res.releaseImage(3);
+	checkRes(done, failed, res.imageUsers(3) == 1, "one user left");
+	res.releaseImage(3);
+	checkRes(done, failed, res.imageUsers(3) == 0, "no user, no picture");
+	checkRes(done, failed, res.getImage(3) != nullptr && res.imageUsers(3) == 1, "the picture loads again");
+	res.releaseImage(3);
+	checkRes(done, failed, res.getImage(1000) == nullptr, "an unknown id");
+
+	checkRes(done, failed, res.getFontByName("TINY.eft") == res.getFont(4) && res.getFontByName("comic.eft") == res.getFont(0), "a font by name");
+	checkRes(done, failed, !res.getFontByName("none.eft"), "an unknown font name");
+
+	Common::SharedPtr<SoundData> sound = res.loadSound("btn_cmn.wav", false);
+
+	checkRes(done, failed, sound && sound->_wave.size() == 602, "a sound by name");
+
+	const Common::String greet = res.getText("greet_letter");
+
+	checkRes(done, failed, greet.hasPrefix("\xCF\xEE\xEF\xF0\xEE\xE1\xF3\xE9\xF2\xE5") && greet.contains("\n_\n_"), "the lines of the greeting are joined");
+	checkRes(done, failed, res.getText("no_such_key").empty(), "an unknown key");
+	res.eraseText("greet_letter");
+	checkRes(done, failed, res.getText("greet_letter") == greet, "a text loads again");
+	checkRes(done, failed, res.getText("date_format") == "\xC3\xEE\xE4 %d, %s", "date_format");
+
+	IniFile ini;
+
+	checkRes(done, failed, ini.load("Leo.ini"), "Leo.ini is in the game folder");
+	checkRes(done, failed, ini.getInt("startup", "intro") == 1 && ini.getInt("settings", "wave_vol") == 100, "Leo.ini settings");
+	checkRes(done, failed, ini.getString("urls", "leo_on_www") == "http://www.wwf.ru/leogame/", "Leo.ini urls");
+}
+
 } // namespace
 
 bool selfTestAnigamesLeo(const Common::String &what) {
@@ -252,6 +377,20 @@ bool selfTestAnigamesLeo(const Common::String &what) {
 		testTextPaks(done, failed);
 		testProfileFiles(done, failed);
 		debug("DT agcod checks %u failed %u", done, failed);
+
+		return true;
+	}
+
+	if (what == "agres") {
+		Resources res;
+		IniFile ini;
+
+		check(done, failed, ini.load("Leo.ini"), "Leo.ini");
+		res.loadFolders(ini);
+		check(done, failed, !res.folders().empty(), "the folders");
+		testResourceTables(res, done, failed);
+		testResourceCaches(res, done, failed);
+		debug("DT agres checks %u failed %u", done, failed);
 
 		return true;
 	}
