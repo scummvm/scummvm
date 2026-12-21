@@ -120,6 +120,11 @@ public:
 
 	// HSlider_paint (40B530)
 	void paint() override;
+	// the dialog of the options sets the volume without telling its parent
+	void setValue(int value) {
+		_value = value;
+		_dirty = true;
+	}
 	// HSlider_onMouseMove (40B720), HSlider_onLButtonDown (40B630)
 	bool onMouseMove(const MouseEvent &event) override;
 	bool onLeftDown(const MouseEvent &event) override;

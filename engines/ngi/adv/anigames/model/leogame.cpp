@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/config-manager.h"
+
 #include "ngi/ngi32.h"
 #include "ngi/adv/anigames/model/leogame.h"
 
@@ -46,16 +48,31 @@ int textWidth(const FontData *font, const char *text) {
 
 }
 
+// MapView_ctor (422460): a key that is not in the file keeps the default
+bool readSetting(const IniFile &ini, const char *key, bool missing) {
+	if (ConfMan.hasKey(key))
+		return ConfMan.getBool(key);
+
+	return ini.hasKey("settings", key) ? ini.getInt("settings", key) != 0 : missing;
+}
+
+// IniFile_writeInt (45A2E0) of the options
+void writeSetting(const char *key, bool value) {
+	ConfMan.setBool(key, value);
+	ConfMan.flushToDisk();
+}
+
 LeoGame::LeoGame(Resources *resources, HiResTimer *timer, Host *host, const IniFile &leo)
-	: _resources(resources), _ini(leo), _maps(resources), _grid(&_math), _view(timer, &_flags, leo.getInt("settings", "smooth_nav") != 0, leo.getInt("settings", "smooth_lay") != 0),
+	: _resources(resources), _ini(leo), _maps(resources), _grid(&_math), _view(timer, &_flags, readSetting(leo, "smooth_nav", true), readSetting(leo, "smooth_lay", true)),
 	_host(host), _clockHost(this), _modelHost(this) {
 	_clock.reset(new GameClock(timer, resources, &_clockHost));
 	_year.reset(new YearData(_clock.get(), &_grid, &_leo, &_funds));
 	_records.reset(new FundRecords(&_funds, &_random, nullptr));
 	_deals.reset(new Deals(&_funds, &_random));
 	_end.reset(new EndCheck(host));
-	_safeCursor = leo.getInt("settings", "safe_cur") != 0;
-	_messages = leo.getInt("settings", "messages") != 0;
+	// Display_init (416010) and Messages_loadOption (43E390)
+	_safeCursor = readSetting(leo, "safe_cur", false);
+	_messages = readSetting(leo, "messages", false);
 	_random = LcgRandom(timer->ticks());
 }
 
@@ -169,6 +186,9 @@ bool LeoGame::initNew() {
 	_cursor.reset(new CellCursor(&_view, &_flags, &_grid, _host));
 	_view.addObserver(_cursor.get());
 	_flags.addObserver(_cursor.get());
+
+	if (!_book.load(*_resources))
+		warning("AniGames: book.ini did not load");
 
 	return startNew(_mode);
 }

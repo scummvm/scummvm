@@ -104,6 +104,7 @@ MODULE_OBJS = \
 	adv/anigames/client/tables.o \
 	adv/anigames/client/talks.o \
 	adv/anigames/client/targetframe.o \
+	adv/anigames/model/book.o \
 	adv/anigames/model/dealtable.o \
 	adv/anigames/model/equipment.o \
 	adv/anigames/model/events.o \

@@ -87,6 +87,8 @@ public:
 	virtual void onChildRemoved() {}
 
 	void move(int x, int y);
+	// the field at +8 alone: the viewer of an article sets the left edge of its text
+	void setLeft(int left) { _area._left = left; }
 	void resize(int width, int height);
 	// Control_setVisible (40ECB0): the +25 flag and its slots 9 and 10
 	void setEnabled(bool enabled);
@@ -96,6 +98,7 @@ public:
 	void show();
 	void hide();
 	void setText(const char *text);
+	void setTooltipText(const Common::String &text) { _tooltipText = text; }
 	int addChild(Control *child);
 	int removeChild(Control *child);
 	Control *child(int index) const;
@@ -113,6 +116,9 @@ public:
 	const Common::String &tooltipText() const { return _tooltipText; }
 	int childCount() const { return _childCount; }
 	int index() const { return _index; }
+	// the field at +72 of a control: a list keeps the number of its row there
+	int data() const { return _data; }
+	void setData(int data) { _data = data; }
 	FontData *font() const { return _font; }
 
 protected:
@@ -130,6 +136,7 @@ protected:
 	Common::String _tooltipText;
 	int _childCount = 0;
 	int _index = -1;
+	int _data = 0;
 	FontData *_font = nullptr;
 };
 

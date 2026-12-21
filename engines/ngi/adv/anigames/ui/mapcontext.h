@@ -40,7 +40,9 @@ namespace NGI {
 namespace AniGames {
 
 // The screens that the map opens (the objects 482E38 to 482E6C) and the rest of the program
+class BookArticles;
 class IniFile;
+class LeoGame;
 
 class MapHost {
 public:
@@ -91,6 +93,8 @@ struct MapContext {
 	MapQuery *_query = nullptr;
 	MapHost *_host = nullptr;
 	const IniFile *_ini = nullptr;
+	LeoGame *_game = nullptr;
+	BookArticles *_book = nullptr;
 };
 
 } // End of namespace AniGames

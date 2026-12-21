@@ -196,6 +196,8 @@ public:
 	explicit MapObjects(const Env &env);
 
 	const Env &env() const { return _env; }
+	// the option of the messages (byte_482F54)
+	void setMessages(bool on) { _env._messages = on; }
 	void addObserver(Observer *observer) { _observers.push_back(observer); }
 
 	// MapObjects_load (4358A0), MapObjects_loadGeoIni (435550)

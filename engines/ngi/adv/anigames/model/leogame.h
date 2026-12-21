@@ -25,6 +25,7 @@
 #include "common/ptr.h"
 
 #include "ngi/adv/anigames/inifile.h"
+#include "ngi/adv/anigames/model/book.h"
 #include "ngi/adv/anigames/model/dealtable.h"
 #include "ngi/adv/anigames/model/equipment.h"
 #include "ngi/adv/anigames/model/events.h"
@@ -69,6 +70,12 @@ public:
 	bool _messages = true;
 
 	int mode() const { return _mode; }
+	// the option of the messages is read by the objects and the office
+	void setMessages(bool on) {
+		_messages = on;
+		_objects->setMessages(on);
+		_office->setMessages(on);
+	}
 
 	Resources *_resources;
 	const IniFile &_ini;
@@ -80,6 +87,7 @@ public:
 	DealTable _table;
 	Equipment _equipment;
 	MiscConstants _misc;
+	BookArticles _book;
 	LeoStatus _leo;
 	ScenarioState _state;
 	ViewFlags _flags;
@@ -146,6 +154,10 @@ private:
 	IniFile _scenarioCod;
 	IniFile _mathCod;
 };
+
+// The options are keys of the target; Leo.ini [settings] and then the original give the defaults
+bool readSetting(const IniFile &ini, const char *key, bool missing);
+void writeSetting(const char *key, bool value);
 
 } // End of namespace AniGames
 

@@ -119,6 +119,9 @@ public:
 	int y() const { return _y; }
 	bool scrolling() const { return _scrolling; }
 	bool smoothLayers() const { return _smoothLayers; }
+	bool smoothNav() const { return _smoothNav; }
+	void setSmoothNav(bool on) { _smoothNav = on; }
+	void setSmoothLayers(bool on) { _smoothLayers = on; }
 	const Common::Point &target() const { return _to; }
 
 	// MapView_scrollBy (4226F0), MapView_scrollByPoint (422800)

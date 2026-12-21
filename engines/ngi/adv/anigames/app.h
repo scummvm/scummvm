@@ -62,6 +62,16 @@ public:
 	virtual void showOutro(int kind) {}
 	// Sound_play (411C30): the sound of the table of Resources, stopped first when asked
 	virtual void playSound(int id, bool restart) {}
+	// Nas_getVolume, Nas_setVolume: the volume 0 to 100 of the sounds
+	virtual int volume() const { return 100; }
+	// dword_482CDC: the sound works
+	virtual bool volumeAvailable() const { return true; }
+	virtual void setVolume(int volume) {}
+	// AmbientMusic_hide (413EF0), _refresh (414000): the screens fade the map music out and in
+	virtual void hideAmbient(bool stop) {}
+	virtual void refreshAmbient() {}
+	// IniFile_writeInt (45A2E0): a value of the [settings] of Leo.ini
+	virtual void writeSetting(const char *key, int value) {}
 };
 
 // StateMachine_set (412980): the screen the game is on

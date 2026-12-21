@@ -284,6 +284,8 @@ public:
 	void load(Common::ReadStream &stream);
 
 	const Env &env() const { return _env; }
+	// the option of the messages (byte_482F54)
+	void setMessages(bool on) { _env._messages = on; }
 	// dword_483EC4: the days between two reminders
 	int noticeDays() const { return _noticeDays; }
 
