@@ -29,6 +29,7 @@
 #include "ngi/adv/anigames/app.h"
 #include "ngi/adv/anigames/core.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/ui.h"
 #include "ngi/adv/anigames/winevents.h"
 
 namespace NGI {
@@ -87,6 +88,8 @@ private:
 	Common::ScopedPtr<Resources> _resources;
 	Common::ScopedPtr<Host> _host;
 	Common::ScopedPtr<App> _app;
+	Common::ScopedPtr<Screen> _screen;
+	Common::ScopedPtr<Ui> _ui;
 	Common::ScopedPtr<WindowEvents> _events;
 	bool _shown = false;
 };

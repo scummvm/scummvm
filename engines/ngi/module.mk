@@ -119,6 +119,12 @@ MODULE_OBJS = \
 	adv/anigames/model/score.o \
 	adv/anigames/model/status.o \
 	adv/anigames/model/yeardata.o \
+	adv/anigames/ui/control.o \
+	adv/anigames/ui/label.o \
+	adv/anigames/ui/screen.o \
+	adv/anigames/ui/text.o \
+	adv/anigames/ui/tooltip.o \
+	adv/anigames/ui/ui.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \

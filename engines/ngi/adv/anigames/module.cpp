@@ -28,6 +28,7 @@
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/module.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/tooltip.h"
 #include "ngi/adv/anigames/scene.h"
 #include "ngi/adv/barmalei/data.h"
 #include "ngi/debugger/dt-sounds-data.h"
@@ -52,7 +53,8 @@ public:
 
 	// FrameList_present (410600)
 	void present() override {
-		_module->_core->presentDrawn();
+		_module->_ui->tooltip()->tick();
+		_module->_ui->screen().present();
 	}
 
 	void newGame() override {
@@ -233,6 +235,9 @@ bool Module::startApp() {
 	_host.reset(new Host(this));
 	_app.reset(new App(_resources.get(), _host.get()));
 	_events.reset(new WindowEvents(_app.get()));
+	_screen.reset(new Screen(&_vm->_backgroundSurface));
+	_ui.reset(new Ui(_app.get(), _resources.get(), _screen.get()));
+	setUi(_ui.get());
 
 	// WM_ACTIVATEAPP arrives before the start
 	_app->setActive(true);
@@ -242,6 +247,9 @@ bool Module::startApp() {
 }
 
 void Module::freeGameLoader() {
+	_ui.reset();
+	setUi(nullptr);
+	_screen.reset();
 	_events.reset();
 	_app.reset();
 	_host.reset();
