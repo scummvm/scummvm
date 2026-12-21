@@ -137,6 +137,24 @@ void Core::putScaled(const Bitmap *bitmap, int x, int y, bool mirror, float scal
 	addDrawn(area);
 }
 
+// dib_put (1002DE90)
+void Core::putDib(Dib16 dib, int x, int y) {
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	dib._x = x - view.left;
+	dib._y = y - view.top;
+	addDrawn(vrtPutDib16(g_ngi->_backgroundSurface, dib, _blendMode, _blendAlpha));
+}
+
+// dib_putScaled (1002DF00)
+void Core::putDibScaled(Dib16 dib, int x, int y, float scale) {
+	const Common::Rect &view = g_ngi->_sceneRect;
+
+	dib._x = x - view.left;
+	dib._y = y - view.top;
+	addDrawn(vrtStretchDib16(g_ngi->_backgroundSurface, dib, scaled(dib._width, scale), scaled(dib._height, scale)));
+}
+
 void Core::addDrawn(const Common::Rect &area) {
 	if (area.isEmpty())
 		return;

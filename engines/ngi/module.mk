@@ -71,11 +71,14 @@ MODULE_OBJS = \
 	adv/anigames/scene.o \
 	adv/anigames/sound.o \
 	adv/anigames/text.o \
+	adv/anigames/client/activezone.o \
 	adv/anigames/client/ambient.o \
+	adv/anigames/client/animal.o \
 	adv/anigames/client/aniwin.o \
 	adv/anigames/client/automove.o \
 	adv/anigames/client/client.o \
 	adv/anigames/client/cutscenes.o \
+	adv/anigames/client/foto.o \
 	adv/anigames/client/gamesystem.o \
 	adv/anigames/client/lists.o \
 	adv/anigames/client/office.o \

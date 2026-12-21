@@ -63,6 +63,9 @@ public:
 	void flatten(Phase *phase);
 	/** The picture is put at its place with the scale (dib_put 1002DE90, dib_putScaled 1002DF00) */
 	void putScaled(const Bitmap *bitmap, int x, int y, bool mirror, float scale);
+	/** dib_put (1002DE90), dib_putScaled (1002DF00): a DIB of the client at x, y of the view */
+	void putDib(Dib16 dib, int x, int y);
+	void putDibScaled(Dib16 dib, int x, int y, float scale);
 	/** The part of the screen that was drawn since the last present goes to the host */
 	void presentDrawn();
 	/** vrtSetAlphaBlendMode (NGI32_308): the mode and alpha of what is drawn next */

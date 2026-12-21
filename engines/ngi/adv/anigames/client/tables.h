@@ -73,10 +73,58 @@ struct TalkRow {
 	uint16 _speechPicture;
 };
 
+enum {
+	kAnimalRowCount = 63,
+	kActiveZoneCount = 17,
+	kZoneObjectCount = 91
+};
+
+/** A row of the animal table (10097EE8): the moves of an animal, where it starts and ends */
+struct AnimalRow {
+	uint16 _scene;
+	uint16 _ani;
+	/** The three moves, 0 for none */
+	uint16 _move[3];
+	/** The word the original keeps beside the moves, nothing reads it */
+	uint16 _extra;
+	int _startX;
+	int _startY;
+	int _endX;
+	/** The depth of the animal */
+	int _z;
+};
+
+/** An ActiveZone of the panorama (10098CF8): the walk of its animals, the chance, the exit */
+struct ActiveZoneRow {
+	int _x1;
+	int _y1;
+	int _x2;
+	int _y2;
+	float _scale;
+	/** One in so many frames an animal of the zone starts */
+	int _chance;
+	/** The depth of the animals */
+	int _speed;
+	/** The process code of the zone scene */
+	int _exitCode;
+};
+
+/** A ZoneObject of the panorama (10098748): an animal and its move in a zone */
+struct ZoneObjectRow {
+	uint16 _ani;
+	uint16 _move;
+	int _weight;
+	int _zone;
+	uint16 _scene;
+};
+
 extern const EmployeeRow kEmployeeRows[kEmployeeCount];
 extern const AutoMoveRow kOfficeMoves[kEmployeeCount][kOfficeMoveCount];
 extern const TalkRow kTalkRows[kTalkCount];
 extern const AutoMoveRow kTalkMoves[kTalkCount][kTalkMoveCount];
+extern const AnimalRow kAnimalRows[kAnimalRowCount];
+extern const ActiveZoneRow kActiveZoneRows[kActiveZoneCount];
+extern const ZoneObjectRow kZoneObjectRows[kZoneObjectCount];
 
 } // End of namespace AniGames
 

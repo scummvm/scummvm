@@ -23,6 +23,7 @@
 #ifndef NGI_ANIGAMES_CLIENT_GAMESYSTEM_H
 #define NGI_ANIGAMES_CLIENT_GAMESYSTEM_H
 
+#include "common/array.h"
 #include "common/rect.h"
 
 #include "ngi/ngi.h"
@@ -45,6 +46,16 @@ enum FontKind {
 	kFontThin,
 	kFontSmall,
 	kFontCount
+};
+
+/** The DIB of GameSystem_grabScreenRect (0x43420565): 565 words, the bottom row first */
+struct Photo {
+	int _width = 0;
+	int _height = 0;
+	Common::Array<byte> _data;
+
+	/** The DIB of the pixels for the drawing functions of the core */
+	Dib16 dib() const;
 };
 
 /** GameSystem ("GSYS BASE", 0x28 bytes, 100037C0): the scene that runs, the view, the fonts */
@@ -73,6 +84,8 @@ public:
 	const Common::Rect &sceneRect() const;
 	/** GameSystem_shiftSceneRect (100046F0) */
 	void shiftSceneRect(int dx, int dy);
+	/** The view of the running scene, stru_10099EEC */
+	void setSceneRect(const Common::Rect &rect);
 	/** GameSystem_getAniObject (10004040): the animation of a scene, the running one for 0 */
 	AniObject *aniObject(int id, uint16 sceneId = 0);
 	/** GameSystem_getPictureObject (10003FF0) */
@@ -87,6 +100,11 @@ public:
 	void addPicture(PictureObject *picture);
 	/** Scene_removePicture (10029530): the picture leaves the scene and is freed */
 	void removePicture(PictureObject *picture);
+	/** GameSystem_grabScreenRect (10004330): the pixels of the screen, the corner x2, y2 is outside */
+	Photo *grabScreenRect(int x1, int y1, int x2, int y2);
+	/** GameSystem_putDib (100046C0), GameSystem_putDibScaled (10004790) */
+	void putDib(const Photo &photo, int x, int y);
+	void putDibScaled(const Photo &photo, int x, int y, float scale);
 	/** GameSystem_hideCursor (10004490), GameSystem_restoreCursor (100044D0) */
 	void hideCursor();
 	void restoreCursor();

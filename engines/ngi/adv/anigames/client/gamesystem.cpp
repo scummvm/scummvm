@@ -28,6 +28,29 @@ namespace NGI {
 
 namespace AniGames {
 
+namespace {
+
+const uint32 kTypePhoto = MKTAG('C', 'B', 5, 'e');
+
+// the rows and columns of the grab are a multiple of four
+int roundUp4(int value) {
+	return 4 * ((value + 3) / 4);
+}
+
+} // End of anonymous namespace
+
+Dib16 Photo::dib() const {
+	Dib16 dib;
+
+	dib._width = _width;
+	dib._height = _height;
+	dib._data = _data.data();
+	dib._size = 2 * roundUp4(_width) * roundUp4(_height);
+	dib._type = kTypePhoto;
+
+	return dib;
+}
+
 // GameSystem_ctor (100037C0), GameSystem_linkGame (10003D50)
 GameSystem::GameSystem(IGameServer *server, Core *core) : _server(server), _core(core) {
 	static const char *const names[kFontCount] = { "comic.eft", "compact.eft", "thin.eft", "small.eft" };
@@ -153,6 +176,54 @@ int GameSystem::objectAtPoint(int x, int y) {
 		return result;
 
 	return Barmalei::objectIdAt(_scene->_pictureObjects[0]->_picture, x, y);
+}
+
+void GameSystem::setSceneRect(const Common::Rect &rect) {
+	g_ngi->_sceneRect = rect;
+}
+
+// GameSystem_grabScreenRect (10004330)
+Photo *GameSystem::grabScreenRect(int x1, int y1, int x2, int y2) {
+	Ngb screen;
+
+	vrtGetCmp16(g_ngi->_backgroundSurface, screen);
+
+	const int width = x2 - x1;
+	const int columns = roundUp4(width);
+	const int rows = roundUp4(y2 - y1);
+	const int pitch = screen.width();
+	const int pixels = static_cast<int>(screen._data.size()) - 16;
+	Photo *photo = new Photo;
+
+	photo->_width = width;
+	photo->_height = y2 - y1;
+	photo->_data.resize(2 * columns * rows + 32);
+	memset(photo->_data.data(), 0, photo->_data.size());
+
+	byte *dest = photo->_data.data();
+	int row = y1 + rows - 1;
+
+	for (int i = 0; i < rows; i++, row--, dest += 2 * width) {
+		// the original reads the rows below the screen, the port copies nothing for them
+		const int start = 2 * (x1 + pitch * row);
+
+		if (start < 0 || start >= pixels)
+			continue;
+
+		memcpy(dest, screen._data.data() + 16 + start, MIN(2 * columns, pixels - start));
+	}
+
+	return photo;
+}
+
+// GameSystem_putDib (100046C0)
+void GameSystem::putDib(const Photo &photo, int x, int y) {
+	_core->putDib(photo.dib(), x, y);
+}
+
+// GameSystem_putDibScaled (10004790)
+void GameSystem::putDibScaled(const Photo &photo, int x, int y, float scale) {
+	_core->putDibScaled(photo.dib(), x, y, scale);
 }
 
 void GameSystem::addAni(AniObject *ani) {

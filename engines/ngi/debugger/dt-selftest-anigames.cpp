@@ -25,6 +25,7 @@
 #include "common/file.h"
 #include "common/hashmap.h"
 #include "common/random.h"
+#include "common/savefile.h"
 #include "common/str.h"
 
 #include "graphics/managed_surface.h"
@@ -40,7 +41,9 @@
 #include "ngi/ngi32.h"
 #include "ngi/ngi32vrt.h"
 #include "ngi/adv/anigames/core.h"
+#include "ngi/adv/barmalei/motion.h"
 #include "ngi/adv/anigames/client/client.h"
+#include "ngi/adv/anigames/client/foto.h"
 #include "ngi/adv/anigames/client/lists.h"
 #include "ngi/adv/anigames/client/office.h"
 #include "ngi/adv/anigames/client/talks.h"
@@ -1197,6 +1200,13 @@ void agClientBase(uint &failed) {
 		}
 
 		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+
+		// the panorama leaves for the photos, the second escape gives the control back
+		if (kind == 3) {
+			check(server._finished.empty() && client.processor().activeScene() == client.processor().scene(AniGames::kSlotFotoResult), failed, "escape in the panorama");
+			client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+		}
+
 		check(server._finished.size() == 1 && server._finished[0] == Common::String::format("%d,%d", kind, kind <= 2 ? -1 : 0), failed, "finish after escape");
 		check(!client.processor().hasActiveScene() && !client.processor().gameKind(), failed, "processor idle after finish");
 	}
@@ -2222,6 +2232,551 @@ void agText(uint &failed) {
 	agTextSpeech(client, failed);
 }
 
+
+// ---- the photo hunt: dttest=agfoto, the lines of the log ----
+
+uint32 floatBits(float value) {
+	uint32 bits;
+
+	memcpy(&bits, &value, sizeof(bits));
+
+	return bits;
+}
+
+AniGames::Foto *fotoPanorama(AniGames::Client &client) {
+	return static_cast<AniGames::Foto *>(client.processor().scene(AniGames::kSlotFotoPanorama));
+}
+
+AniGames::FotoZone *fotoZone(AniGames::Client &client) {
+	return static_cast<AniGames::FotoZone *>(client.processor().scene(AniGames::kSlotFotoZone));
+}
+
+AniGames::FotoResult *fotoResult(AniGames::Client &client) {
+	return static_cast<AniGames::FotoResult *>(client.processor().scene(AniGames::kSlotFotoResult));
+}
+
+void agFotoTables() {
+	for (int i = 0; i < AniGames::kAnimalRowCount; i++) {
+		const AniGames::AnimalRow &row = AniGames::kAnimalRows[i];
+
+		debug("DT agfoto animal %d scene %u ani %u moves %u,%u,%u extra %u start %d,%d end %d z %d", i, row._scene, row._ani, row._move[0], row._move[1], row._move[2],
+		      row._extra, row._startX, row._startY, row._endX, row._z);
+	}
+
+	for (int i = 0; i < AniGames::kActiveZoneCount; i++) {
+		const AniGames::ActiveZoneRow &row = AniGames::kActiveZoneRows[i];
+
+		debug("DT agfoto zone %d rect %d,%d,%d,%d scale %08x chance %d speed %d exit %d", i, row._x1, row._y1, row._x2, row._y2, floatBits(row._scale), row._chance,
+		      row._speed, row._exitCode);
+	}
+
+	for (int i = 0; i < AniGames::kZoneObjectCount; i++) {
+		const AniGames::ZoneObjectRow &row = AniGames::kZoneObjectRows[i];
+
+		debug("DT agfoto object %d ani %u move %u weight %d zone %d scene %u", i, row._ani, row._move, row._weight, row._zone, row._scene);
+	}
+}
+
+int fotoActiveIndex(AniGames::ActiveZone *zone) {
+	AniGames::ZoneObject *active = zone->active();
+
+	for (uint k = 0; active && k < zone->objectCount(); k++) {
+		if (zone->object(k) == active)
+			return k;
+	}
+
+	return -1;
+}
+
+// the zones of the panorama over some ticks: a line for every animal that starts or ends
+void agFotoRun(FakeServer &server, const char *name, uint32 seed, int ticks, bool lock, uint &failed) {
+	AniGames::Client client(&server, AniGames::core(), nullptr);
+	uint32 clock = 0;
+	int state[AniGames::Foto::kZoneCount];
+	int most = 0;
+	int starts = 0;
+
+	client.pulser().useClock(&clock);
+	server._finished.clear();
+	client.start(3);
+
+	AniGames::Foto *foto = fotoPanorama(client);
+
+	check2(foto && client.processor().activeScene() == foto, failed, "agfoto", "the panorama runs");
+
+	if (!foto)
+		return;
+
+	foto->ambient().enable(false);
+	AniGames::ActiveZone::enableLock(lock);
+
+	for (int i = 0; i < AniGames::Foto::kZoneCount; i++)
+		state[i] = -1;
+
+	const Common::Rect view = client.gameSystem().sceneRect();
+
+	debug("DT agfoto %s start seed %u ticks %d lock %d view %d,%d,%d,%d bg %d", name, seed, ticks, lock, view.left, view.top, view.right, view.bottom,
+	      client.gameSystem().scene()->_pictureObjects[0]->getFullSize().x);
+	agTick(client, clock, 2);
+	g_ngi->_rnd.setSeed(seed);
+	agStream("agfoto", seed, ticks * 18);
+
+	for (int t = 1; t <= ticks; t++) {
+		int shown = 0;
+
+		agTick(client, clock, 1);
+
+		for (int z = 0; z < AniGames::Foto::kZoneCount; z++) {
+			AniGames::ActiveZone *zone = foto->zone(z);
+			const int now = fotoActiveIndex(zone);
+
+			if (now >= 0)
+				shown++;
+
+			if (now == state[z])
+				continue;
+
+			if (now >= 0) {
+				AniObject *ani = zone->active()->ani();
+				const Common::Rect &rect = client.gameSystem().sceneRect();
+
+				starts++;
+				debug("DT agfoto %s tick %d zone %d start obj %d ani %d at %d,%d view %d,%d", name, t, z, now, ani->_id, ani->pivotX(), ani->pivotY(), rect.left, rect.right);
+			} else {
+				debug("DT agfoto %s tick %d zone %d end", name, t, z);
+			}
+
+			state[z] = now;
+		}
+
+		most = MAX(most, shown);
+	}
+
+	debug("DT agfoto %s summary starts %d most %d", name, starts, most);
+	AniGames::ActiveZone::enableLock(false);
+	check2(starts > 0 && (!lock || most <= 1), failed, "agfoto", "animals start, one at a time with the lock");
+	agShot();
+}
+
+// the places around the shown animal where the lens counts as a hit
+void agFotoPress(AniGames::ActiveZone *zone) {
+	static const int offsets[][2] = {
+		{ 0, 0 }, { 49, 0 }, { 50, 0 }, { -49, 0 }, { -50, 0 }, { 0, 49 }, { 0, 50 }, { 0, -49 }, { 0, -50 },
+		{ 35, 35 }, { 36, 36 }, { -35, -35 }, { 35, -36 }, { 100, 100 }
+	};
+	AniObject *ani = zone->active()->ani();
+
+	for (uint i = 0; i < ARRAYSIZE(offsets); i++) {
+		const int x = ani->pivotX() + offsets[i][0];
+		const int y = ani->pivotY() + offsets[i][1];
+
+		debug("DT agfoto press ani %d at %d,%d offset %d,%d hit %d", ani->_id, ani->pivotX(), ani->pivotY(), offsets[i][0], offsets[i][1], zone->checkPress(x, y));
+	}
+}
+
+// the panorama until an animal of the species is shown
+AniGames::ActiveZone *agFotoWait(AniGames::Client &client, uint32 &clock, int species, int limit) {
+	AniGames::Foto *foto = fotoPanorama(client);
+
+	for (int t = 0; t < limit; t++) {
+		agTick(client, clock, 1);
+
+		for (int z = 0; z < AniGames::Foto::kZoneCount; z++) {
+			AniGames::ActiveZone *zone = foto->zone(z);
+
+			if (zone->active() && zone->active()->ani()->_id == species) {
+				debug("DT agfoto wait species %d zone %d after %d ticks", species, z, t + 1);
+
+				return zone;
+			}
+		}
+	}
+
+	return nullptr;
+}
+
+// the view is moved under the lens, the lens is put on the animal and the left button pressed
+int agFotoClick(AniGames::Client &client, uint32 &clock, AniGames::ActiveZone *zone, int offsetX, int offsetY) {
+	AniGames::Foto *foto = fotoPanorama(client);
+	AniGames::GameSystem &system = client.gameSystem();
+	AniObject *ani = zone->active()->ani();
+	Common::Rect view = system.sceneRect();
+
+	view.translate(ani->pivotX() + offsetX - 512 - view.left, 0);
+	system.setSceneRect(view);
+
+	const int mouseY = 384 + (ani->pivotY() + offsetY - 384) / 4;
+
+	client.processMessage(AniGames::kWmMouseMove, 0, point(512, mouseY));
+	agTick(client, clock, 1);
+
+	const Common::Point lens = foto->pointer()->center();
+	int index = -1;
+
+	for (int z = 0; z < AniGames::Foto::kZoneCount; z++) {
+		if (foto->zone(z) == zone)
+			index = z;
+	}
+
+	debug("DT agfoto click zone %d lens %d,%d ani %d at %d,%d view %d offset %d,%d hit %d", index, lens.x, lens.y, ani->_id, ani->pivotX(), ani->pivotY(), system.sceneRect().left,
+	      offsetX, offsetY, zone->checkPress(lens.x, lens.y));
+	agShot();
+
+	const int shown = ani->_id;
+
+	client.processMessage(AniGames::kWmLeftDown, 1, point(512, mouseY));
+
+	return shown;
+}
+
+// the scene that runs after a click, as the lines say it
+void agFotoWhere(const char *what, AniGames::Client &client) {
+	AniGames::ClientScene *scene = client.processor().activeScene();
+
+	debug("DT agfoto %s -> scene %d data %d status %d", what, scene ? scene->kind() : -1, scene ? scene->dataScene() : -1, scene ? scene->status() : -1);
+}
+
+// the animal stays in the middle of its way
+void agFotoKeep(AniGames::FotoZone *zone) {
+	const AniGames::AnimalRow &row = AniGames::kAnimalRows[zone->animal()->row()];
+
+	zone->animal()->ani()->setPos((row._startX + row._endX) / 2, row._startY);
+}
+
+// the four probes of the viewfinder for the animal and the answer of the port
+void agFotoFrame(AniGames::Client &client, AniGames::FotoZone *zone, const char *what) {
+	AniGames::GameSystem &system = client.gameSystem();
+	AniObject *ani = zone->animal()->ani();
+	const Common::Point corner = zone->look()->corner();
+	const Common::Point frame = Common::Point(system.pictureObject(270, 77)->getFullSize());
+	const Common::Rect view = system.sceneRect();
+	const Common::Point size = Barmalei::Ani::currentSize(ani);
+	const int ax = ani->pivotX();
+	const int ay = ani->pivotY();
+	const int farX = ax + size.x / 2 - view.left;
+	const int farY = ay + size.y / 2;
+	const int nearX = ax - size.x / 2 - view.left;
+	const int nearY = ay - size.y / 2;
+	const int halfX = (farX - nearX) / 2;
+	const int halfY = (farY - nearY) / 2;
+	const int probes[4][2] = { { nearX + halfX, nearY }, { nearX, nearY + halfY }, { farX - halfX, farY }, { farX, farY - halfY } };
+	Common::String line;
+
+	for (int i = 0; i < 4; i++) {
+		const int id = system.objectAtPoint(probes[i][0] + view.left, probes[i][1] + view.top);
+
+		line += Common::String::format(" %d,%d:%d:%d", probes[i][0], probes[i][1], id, id && id != 236 ? (int)system.pictureObject(id)->_z : 0);
+	}
+
+	debug("DT agfoto frame %s species %u corner %d,%d size %d,%d view %d,%d ani %d,%d z %d size %d,%d probes%s verdict %d", what, zone->data().species(), corner.x, corner.y,
+	      frame.x, frame.y, view.left, view.top, ax, ay, (int)ani->_z, size.x, size.y, line.c_str(), zone->look()->isAnimalInFrame(ani));
+}
+
+// the mouse that puts the middle of the viewfinder at the scene x
+Common::Point agFotoAim(AniGames::GameSystem &system, int sceneX, int top) {
+	const Common::Point frame = Common::Point(system.pictureObject(270, 77)->getFullSize());
+	const double ratio = 1.0 + (double)(system.scene()->_pictureObjects[0]->getFullSize().x - 1024) / (1024 - frame.x);
+	const int x = CLIP((int)((sceneX - frame.x / 2) / ratio), 0, 1024 - frame.x);
+
+	return Common::Point(CLIP((int)((x - 512) / 1.5) + 512, 0, 1023), CLIP((int)((top - 384) / 1.5) + 384, 0, 767));
+}
+
+// the viewfinder on the mouse, the animal on the pivot, the probes of the original and the answer
+void agFotoCase(AniGames::Client &client, AniGames::FotoZone *zone, int ax, int ay, int z, const char *what) {
+	AniGames::GameSystem &system = client.gameSystem();
+	AniObject *ani = zone->animal()->ani();
+	const Common::Point shape = Barmalei::Ani::currentSize(ani);
+	const Common::Point mouse = agFotoAim(system, ax, (ay - shape.y / 2 + 160) / 2 - 80);
+
+	zone->look()->update(mouse.x, mouse.y);
+	ani->setPos(ax, ay);
+	ani->_z = z;
+	agFotoFrame(client, zone, what);
+}
+
+// the viewfinder follows the mouse, a photo is taken, the photos run out at 24
+void agFotoZone(AniGames::Client &client, uint32 &clock, int shots, uint &failed) {
+	AniGames::GameSystem &system = client.gameSystem();
+	AniGames::FotoZone *zone = fotoZone(client);
+
+	if (!zone || client.processor().activeScene() != zone) {
+		debug("DT agfoto FAILED no zone scene");
+		failed++;
+
+		return;
+	}
+
+	zone->ambient().enable(false);
+	agTick(client, clock, 3);
+
+	const Common::Point frame = Common::Point(system.pictureObject(270, 77)->getFullSize());
+	const Common::Rect view = system.sceneRect();
+	const AniGames::AnimalRow &row = AniGames::kAnimalRows[zone->animal()->row()];
+	const int middle = (row._startX + row._endX) / 2;
+
+	debug("DT agfoto zone scene %d species %u row %d status %d bg %d,%d frame %d,%d look %d,%d view %d,%d,%d,%d", zone->dataScene(), zone->data().species(), zone->animal()->row(),
+	      zone->animal()->status(), system.scene()->_pictureObjects[0]->getFullSize().x, system.scene()->_pictureObjects[0]->getFullSize().y, frame.x, frame.y, zone->look()->corner().x,
+	      zone->look()->corner().y, view.left, view.top, view.right, view.bottom);
+	agShot();
+
+	static const int mouse[][2] = { { 512, 384 }, { 100, 100 }, { 900, 700 }, { 0, 0 }, { 1023, 767 }, { 300, 500 }, { 700, 100 } };
+
+	for (uint i = 0; i < ARRAYSIZE(mouse); i++) {
+		agFotoKeep(zone);
+		client.processMessage(AniGames::kWmMouseMove, 0, point(mouse[i][0], mouse[i][1]));
+		agTick(client, clock, 1);
+
+		const Common::Rect &now = system.sceneRect();
+
+		debug("DT agfoto look mouse %d,%d corner %d,%d view %d,%d,%d,%d", mouse[i][0], mouse[i][1], zone->look()->corner().x, zone->look()->corner().y, now.left, now.top, now.right,
+		      now.bottom);
+
+		if (i == 2)
+			agShot();
+	}
+
+	// the animal around the middle of the frame and away from it
+	const Common::Point aim = agFotoAim(system, middle, 384);
+	const int places[][2] = { { 0, 0 }, { frame.x / 4, 0 }, { frame.x / 2, 0 }, { frame.x, 0 }, { 0, frame.y / 2 }, { 0, frame.y }, { -frame.x, -frame.y / 2 } };
+
+	for (uint i = 0; i < ARRAYSIZE(places); i++) {
+		agFotoKeep(zone);
+		client.processMessage(AniGames::kWmMouseMove, 0, point(aim.x, aim.y));
+		agTick(client, clock, 1);
+
+		const Common::Point corner = zone->look()->corner();
+
+		zone->animal()->ani()->setPos(system.sceneRect().left + corner.x + frame.x / 2 + places[i][0], corner.y + frame.y / 2 + places[i][1]);
+		agFotoFrame(client, zone, Common::String::format("place %u", i).c_str());
+	}
+
+	// a point of a picture in front on each of the four edges, the animal behind it or before it
+	Barmalei::Scene *scene = system.scene();
+	const Common::Point shape = Barmalei::Ani::currentSize(zone->animal()->ani());
+	int hitX = -1;
+	int hitY = -1;
+
+	for (uint k = 1; k < scene->_pictureObjects.size() && hitX < 0; k++) {
+		PictureObject *picture = scene->_pictureObjects[k];
+		const Common::Point size = Common::Point(picture->getFullSize());
+
+		for (int y = picture->_y + size.y / 2; y < picture->_y + size.y && hitX < 0; y += 6) {
+			for (int x = picture->_x + size.x / 2; x < picture->_x + size.x && hitX < 0; x += 6) {
+				if (system.objectAtPoint(x, y) == picture->_id) {
+					hitX = x;
+					hitY = y;
+				}
+			}
+		}
+	}
+
+	if (hitX >= 0) {
+		static const int edges[4][2] = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
+
+		for (int e = 0; e < 4; e++) {
+			for (int z = 200; z >= 50; z -= 150) {
+				const int top = (hitY - frame.y / 2) / 2;
+
+				agFotoCase(client, zone, hitX + edges[e][0] * shape.x / 2, hitY - top + edges[e][1] * shape.y / 2, z, Common::String::format("edge %d z %d", e, z).c_str());
+			}
+		}
+	}
+
+	agFotoKeep(zone);
+	zone->animal()->ani()->_z = AniGames::kAnimalRows[zone->animal()->row()]._z;
+
+	for (int shot = 1; shot <= shots; shot++) {
+		agFotoKeep(zone);
+		client.processMessage(AniGames::kWmMouseMove, 0, point(aim.x, aim.y));
+		agTick(client, clock, 1);
+
+		const Common::Point corner = zone->look()->corner();
+
+		// the animal in the frame for most of the photos and under it for some
+		const bool away = shot % 5 == 0;
+
+		zone->animal()->ani()->setPos(system.sceneRect().left + corner.x + frame.x / 2, corner.y + frame.y / 2 + (away ? frame.y : 0));
+		client.processMessage(AniGames::kWmLeftDown, 1, point(aim.x, aim.y));
+
+		const uint before = zone->data().count();
+
+		agTick(client, clock, 1);
+
+		AniGames::ClientScene *now = client.processor().activeScene();
+
+		// the photo is taken by the loop that follows the press
+		if (now == zone)
+			debug("DT agfoto shot %d away %d count %u good %d scene %d", shot, away, zone->data().count(), zone->data().good(zone->data().count() - 1), now->dataScene());
+		else
+			debug("DT agfoto shot %d away %d count %u of %u good %d scene %d,%d", shot, away, before + 1, before, zone->data().good(before), now ? now->kind() : -1,
+			      now ? now->dataScene() : -1);
+
+		if (shot == 1)
+			agShot();
+
+		if (now != zone)
+			break;
+	}
+}
+
+// the thumbnails of the photos, the choice of one and its file, the way out
+void agFotoResult(FakeServer &server, AniGames::Client &client, uint32 &clock, uint &failed) {
+	AniGames::FotoResult *result = fotoResult(client);
+
+	if (!result || client.processor().activeScene() != result) {
+		debug("DT agfoto FAILED no result scene");
+		failed++;
+
+		return;
+	}
+
+	agTick(client, clock, 4);
+
+	Common::String flags;
+	Common::String grabs;
+	uint thumbs = 0;
+
+	for (uint i = 0; i < 24; i++) {
+		flags += result->data().good(i) ? '1' : '0';
+		grabs += result->thumbnail(i) ? '1' : '0';
+		thumbs += result->thumbnail(i) ? 1 : 0;
+	}
+
+	debug("DT agfoto result scene %d count %u good %s thumbs %s", result->dataScene(), result->data().count(), flags.c_str(), grabs.c_str());
+	agShot();
+
+	// the second photo of the first row, the click inside its place
+	const Common::Point place = AniGames::FotoResult::thumbPlace(1);
+
+	agClick(client, clock, place.x + 60, place.y + 40);
+	debug("DT agfoto result pick at %d,%d selected %d index %u export %d", place.x + 60, place.y + 40, result->hasSelection(), result->selection(), result->exportEnabled());
+	agShot();
+
+	// the button of the file: the file of the save area, the header of the picture
+	agClick(client, clock, 500, 583);
+
+	const Common::String name = ConfMan.getActiveDomainName() + "-wwf_wallpaper.bmp";
+	Common::InSaveFile *file = g_system->getSavefileManager()->openForLoading(name);
+
+	if (file) {
+		const int size = file->size();
+
+		file->seek(2);
+
+		const uint32 total = file->readUint32LE();
+
+		file->seek(18);
+
+		const uint32 width = file->readUint32LE();
+		const uint32 height = file->readUint32LE();
+
+		file->readUint16LE();
+
+		const uint16 bits = file->readUint16LE();
+
+		debug("DT agfoto result bitmap bytes %d total %u width %u height %u bits %u", size, total, width, height, bits);
+		delete file;
+	} else {
+		debug("DT agfoto result bitmap missing");
+	}
+
+	debug("DT agfoto result export selected %d export %d", result->hasSelection(), result->exportEnabled());
+	agClick(client, clock, 40, 500);
+	debug("DT agfoto result off click selected %d export %d finished %u", result->hasSelection(), result->exportEnabled(), server._finished.size());
+	agClick(client, clock, place.x + 60, place.y + 40);
+	agClick(client, clock, 40, 500);
+	agClick(client, clock, 960, 720);
+	debug("DT agfoto result exit finished %s scene %d", server._finished.empty() ? "-" : server._finished.back().c_str(), client.processor().hasActiveScene());
+
+	// thumbs counted
+	debug("DT agfoto result thumbs %u", thumbs);
+}
+
+void agFoto(uint &failed) {
+	FakeServer server;
+
+	agFotoTables();
+	agFotoRun(server, "free", 20211, 700, false, failed);
+	agFotoRun(server, "lock", 20212, 400, true, failed);
+
+	// escape in the panorama goes to the photos, escape there gives the control back
+	{
+		AniGames::Client client(&server, AniGames::core(), nullptr);
+		uint32 clock = 0;
+
+		client.pulser().useClock(&clock);
+		server._finished.clear();
+		client.start(3);
+		agTick(client, clock, 4);
+		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+		agFotoWhere("escape in the panorama", client);
+		agTick(client, clock, 4);
+		agShot();
+		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+		debug("DT agfoto escape in the photos finished %s", server._finished.empty() ? "-" : server._finished[0].c_str());
+	}
+
+	// the hunt for the animal that counts: 24 photos
+	{
+		AniGames::Client client(&server, AniGames::core(), nullptr);
+		uint32 clock = 0;
+
+		client.pulser().useClock(&clock);
+		server._finished.clear();
+		client.start(3);
+		fotoPanorama(client)->ambient().enable(false);
+		agTick(client, clock, 2);
+		g_ngi->_rnd.setSeed(777);
+
+		AniGames::ActiveZone *zone = agFotoWait(client, clock, 236, 4000);
+
+		check2(zone != nullptr, failed, "agfoto", "an animal of the species is shown");
+
+		if (zone) {
+			agFotoPress(zone);
+			agShot();
+
+			// off the animal first, then on it
+			agFotoClick(client, clock, zone, 80, 0);
+			agFotoWhere("click off the animal", client);
+			agFotoClick(client, clock, zone, 0, 0);
+			agFotoWhere("click on the animal", client);
+			agFotoZone(client, clock, 30, failed);
+			agFotoWhere("after the photos", client);
+			agFotoResult(server, client, clock, failed);
+		}
+	}
+
+	// a few photos of the other animal, back to the panorama and out
+	{
+		AniGames::Client client(&server, AniGames::core(), nullptr);
+		uint32 clock = 0;
+
+		client.pulser().useClock(&clock);
+		server._finished.clear();
+		client.start(3);
+		fotoPanorama(client)->ambient().enable(false);
+		agTick(client, clock, 2);
+		g_ngi->_rnd.setSeed(4242);
+
+		AniGames::ActiveZone *zone = agFotoWait(client, clock, 411, 4000);
+
+		check2(zone != nullptr, failed, "agfoto", "an animal of the other species is shown");
+
+		if (zone) {
+			agFotoClick(client, clock, zone, 0, 0);
+			agFotoWhere("click on the animal", client);
+			agFotoZone(client, clock, 3, failed);
+			client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+			agFotoWhere("escape in the zone", client);
+			agTick(client, clock, 4);
+			client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+			agFotoWhere("escape in the panorama", client);
+			agFotoResult(server, client, clock, failed);
+		}
+	}
+}
+
 } // End of anonymous namespace
 
 void selfTestAniGames(const Common::String &tool) {
@@ -2293,6 +2848,13 @@ void selfTestAniGames(const Common::String &tool) {
 
 		agCut(failed);
 		debug("DT agcut checks failed %u", failed);
+	}
+
+	if (tool == "agfoto") {
+		uint failed = 0;
+
+		agFoto(failed);
+		debug("DT agfoto checks failed %u", failed);
 	}
 
 	if (tool == "agtext") {

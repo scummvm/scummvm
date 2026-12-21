@@ -22,6 +22,7 @@
 
 #include "ngi/adv/anigames/client/client.h"
 #include "ngi/adv/anigames/client/cutscenes.h"
+#include "ngi/adv/anigames/client/foto.h"
 #include "ngi/adv/anigames/client/office.h"
 #include "ngi/adv/anigames/client/talks.h"
 
@@ -42,18 +43,10 @@ public:
 	}
 };
 
-class UnportedMScene : public MScene {
-public:
-	UnportedMScene(GameSystem *system, const uint16 *dataScenes) : MScene(system, dataScenes) {}
-
-	void handleMessage(const Message *message) override {
-		if (message->_cmd == kMsgSceneStart)
-			warning("STUB/untested: the scene %d is not ported", _dataScene);
-	}
-};
-
 class DefaultFactory : public SceneFactory {
 public:
+	DefaultFactory() : _foto(new FotoData) {}
+
 	ClientScene *create(SceneSlot slot, GameSystem *system) override {
 		const uint16 *scenes = sceneDataScenes(slot);
 
@@ -68,13 +61,22 @@ public:
 			return new Talks(system);
 
 		case kSlotFotoPanorama:
+			return new Foto(system, scenes, _foto);
+
 		case kSlotFotoZone:
-			return new UnportedMScene(system, scenes);
+			return new FotoZone(system, scenes, _foto);
+
+		case kSlotFotoResult:
+			return new FotoResult(system, _foto);
 
 		default:
 			return new UnportedScene(system, scenes[0]);
 		}
 	}
+
+private:
+	// the photos of the hunt are shared by the three scenes
+	Common::SharedPtr<FotoData> _foto;
 };
 
 } // End of anonymous namespace
