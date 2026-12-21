@@ -155,6 +155,10 @@ void MainMenuDialog::handleCommand(GUI::CommandSender *sender, uint32 cmd, uint3
 	}
 }
 
+Common::U32String MainMenuDialog::getSpokenDescription() const {
+	return _("Global Main Menu");
+}
+
 void MainMenuDialog::reflowLayout() {
 	// Overlay size might have changed since the construction of the dialog.
 	// Update labels when it might be needed
@@ -291,6 +295,11 @@ namespace GUI {
 // These changes will achieve two things at once: Allow us to get rid of using
 //  "" as value for the domain, and in fact provide a somewhat better user
 // experience at the same time.
+Common::U32String ConfigDialog::getSpokenDescription() const {
+	// I18N: Spoken by text-to-speech when the options dialog opens during a game
+	return _c("Options", "text-to-speech");
+}
+
 ConfigDialog::ConfigDialog() :
 		GUI::OptionsDialog("", "GlobalConfig"),
 		_engineOptions(nullptr) {
