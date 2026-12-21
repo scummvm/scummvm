@@ -886,7 +886,12 @@ void drawFlc(
 
 	TotFlicDecoder *flic = new TotFlicDecoder();
 
-	flic->loadStream(thisFlic);
+	if (!flic->loadStream(thisFlic)) {
+		// skip the animation instead of running a decoder with no tracks.
+		delete flic;
+		animationsFile.close();
+		return;
+	}
 	flic->start();
 	bool skipFrame = false;
 	do {

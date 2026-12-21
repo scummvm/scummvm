@@ -292,7 +292,7 @@ void TotEngine::saveObjectsData(ScreenObject *object, Common::SeekableWriteStrea
 	out->writeByte(object->depth);
 	out->writeUint32LE(object->bitmapPointer);
 	out->writeUint16LE(object->bitmapSize);
-	out->writeUint16LE(object->rotatingObjectAnimation);
+	out->writeUint32LE(object->rotatingObjectAnimation);
 	out->writeUint16LE(object->rotatingObjectPalette);
 	out->writeUint16LE(object->dropOverlayX);
 	out->writeUint16LE(object->dropOverlayY);

@@ -2467,9 +2467,7 @@ void TotEngine::useScreenObject() {
 					usedObjectIndex += 1;
 				}
 
-				_sceneObjectsData->seek(_curObject->code);
-
-				saveObjectsData(_curObject, _sceneObjectsData);
+				saveObject(_curObject, _sceneObjectsData);
 				readObject(_sceneObjectsData, 221, _curObject);
 				_inventory[usedObjectIndex].bitmapIndex = _curObject->objectIconBitmap;
 				_inventory[usedObjectIndex].code = _curObject->code;
