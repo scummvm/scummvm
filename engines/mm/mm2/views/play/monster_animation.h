@@ -33,10 +33,10 @@ class MonsterAnimationServices {
 	Gfx::MonsterAnimationResource _frames;
 
 public:
-	bool prepare(byte image, ScriptServices &scripts);
-	void release();
 	Gfx::AnimationResult advance(Gfx::AnimationPlayback &playback, uint16 &key);
 	bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y);
+	bool prepare(byte image, ScriptServices &scripts);
+	void release();
 };
 
 } // namespace MM2

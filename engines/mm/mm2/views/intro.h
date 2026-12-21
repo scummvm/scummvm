@@ -49,10 +49,10 @@ private:
 public:
 	Intro() : Graphics::Views::UIElement("Intro") {}
 
+	void draw() override;
+	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
-	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	void draw() override;
 	bool tick() override;
 };
 

@@ -18,16 +18,16 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/textconsole.h"
 #include "mm/mm2/data/characters.h"
-#include "mm/mm2/maps/navigation.h"
-#include "mm/mm2/data/resident.h"
-#include "common/algorithm.h"
-#include "mm/mm2/data/play_state.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/play_state.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/roster.h"
 #include "mm/mm2/maps/map_data.h"
+#include "mm/mm2/maps/navigation.h"
 
 namespace MM {
 namespace MM2 {
@@ -39,6 +39,41 @@ static const uint kNeighborWallFields[] = {
 static const byte kTownEntryX[] = {7, 9, 7, 7, 3};
 static const byte kTownEntryY[] = {3, 13, 11, 0, 10};
 static const byte kTownEntryFacing[] = {'N', 'N', 'E', 'N', 'W'};
+
+bool PlayState::loadMapLayers(Maps::MapData &mapData) {
+	if (resident.size() < Data::kWestMapWalls + 256)
+		return false;
+	const byte currentMap = resident[Data::kCurrentMapId];
+	if (currentMap == resident[Data::kLoadedMapId])
+		return true;
+	resident[Data::kLoadedMapId] = currentMap;
+	if (!mapData.loadMapLayer(currentMap, 0x100, collisionLayer))
+		return false;
+	Common::copy(collisionLayer, collisionLayer + 0x100, resident.begin() + Data::kMapTileFlags);
+	if (!mapData.loadMapLayer(currentMap, 0, visualLayer))
+		return false;
+	Common::copy(visualLayer, visualLayer + 0x100, resident.begin() + Data::kMapWalls);
+	for (uint i = 0; i < ARRAYSIZE(kNeighborMapIndices); ++i) {
+		if (!mapData.loadMapLayer(resident[Data::kAdjacentMapIds + kNeighborMapIndices[i]], 0, adjacentLayers[i]))
+			return false;
+		Common::copy(adjacentLayers[i], adjacentLayers[i] + 0x100, resident.begin() + kNeighborWallFields[i]);
+	}
+	return true;
+}
+
+bool PlayState::prepareInnReturn(byte previousMode) {
+	byte *state = resident.data();
+	state[Data::kReturnMapId] = mapId; state[Data::kPlayX] = x; state[Data::kPlayY] = y; state[Data::kPlayFacing] = facing;
+	switch (facing) {
+	case 'N': state[Data::kFacingWallMask] = 0xc0; state[Data::kFacingWallShift] = 6; break;
+	case 'E': state[Data::kFacingWallMask] = 0x30; state[Data::kFacingWallShift] = 4; break;
+	case 'S': state[Data::kFacingWallMask] = 0x0c; state[Data::kFacingWallShift] = 2; break;
+	case 'W': state[Data::kFacingWallMask] = 0x03; state[Data::kFacingWallShift] = 0; break;
+	default: return false;
+	}
+	state[Data::kCurrentMapId] = 0xff; state[Data::kPanelMode] = previousMode; state[Data::kLoadedMapId] = 0xff; state[Data::kMapType] = 7;
+	return true;
+}
 
 void PlayState::refreshViewState() {
 	x = resident[Data::kPlayX];
@@ -76,27 +111,6 @@ void PlayState::refreshViewState() {
 		error("MM2: Invalid facing for visible sprites");
 }
 
-bool PlayState::loadMapLayers(Maps::MapData &mapData) {
-	if (resident.size() < Data::kWestMapWalls + 256)
-		return false;
-	const byte currentMap = resident[Data::kCurrentMapId];
-	if (currentMap == resident[Data::kLoadedMapId])
-		return true;
-	resident[Data::kLoadedMapId] = currentMap;
-	if (!mapData.loadMapLayer(currentMap, 0x100, collisionLayer))
-		return false;
-	Common::copy(collisionLayer, collisionLayer + 0x100, resident.begin() + Data::kMapTileFlags);
-	if (!mapData.loadMapLayer(currentMap, 0, visualLayer))
-		return false;
-	Common::copy(visualLayer, visualLayer + 0x100, resident.begin() + Data::kMapWalls);
-	for (uint i = 0; i < ARRAYSIZE(kNeighborMapIndices); ++i) {
-		if (!mapData.loadMapLayer(resident[Data::kAdjacentMapIds + kNeighborMapIndices[i]], 0, adjacentLayers[i]))
-			return false;
-		Common::copy(adjacentLayers[i], adjacentLayers[i] + 0x100, resident.begin() + kNeighborWallFields[i]);
-	}
-	return true;
-}
-
 bool PlayState::restoreInnParty(Roster &roster) {
 	Data::recountPartySlots(resident.data());
 	if (!roster.readParty(resident))
@@ -104,20 +118,6 @@ bool PlayState::restoreInnParty(Roster &roster) {
 	resident[Data::kCheckTileEvent] = 1;
 	resident[Data::kViewRefreshMode] = 0;
 	resident[Data::kDirtyRegions] = 0;
-	return true;
-}
-
-bool PlayState::prepareInnReturn(byte previousMode) {
-	byte *state = resident.data();
-	state[Data::kReturnMapId] = mapId; state[Data::kPlayX] = x; state[Data::kPlayY] = y; state[Data::kPlayFacing] = facing;
-	switch (facing) {
-	case 'N': state[Data::kFacingWallMask] = 0xc0; state[Data::kFacingWallShift] = 6; break;
-	case 'E': state[Data::kFacingWallMask] = 0x30; state[Data::kFacingWallShift] = 4; break;
-	case 'S': state[Data::kFacingWallMask] = 0x0c; state[Data::kFacingWallShift] = 2; break;
-	case 'W': state[Data::kFacingWallMask] = 0x03; state[Data::kFacingWallShift] = 0; break;
-	default: return false;
-	}
-	state[Data::kCurrentMapId] = 0xff; state[Data::kPanelMode] = previousMode; state[Data::kLoadedMapId] = 0xff; state[Data::kMapType] = 7;
 	return true;
 }
 

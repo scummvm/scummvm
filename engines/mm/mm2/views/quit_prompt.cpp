@@ -19,8 +19,8 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/system.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/script_services.h"
@@ -30,17 +30,17 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-bool QuitPrompt::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	g_engine->drawElements();
-	_nextPoll = g_system->getMillis();
-	return tick();
-}
-
 void QuitPrompt::draw() {
 	ScriptServices &service = scripts();
 	g_engine->getScreen()->selectPage(0);
 	service.drawEscapePrompt();
 	service.drawCenteredMessage("Quit to DOS without game save (y/n)?");
+}
+
+bool QuitPrompt::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	g_engine->drawElements();
+	_nextPoll = g_system->getMillis();
+	return tick();
 }
 
 bool QuitPrompt::tick() {

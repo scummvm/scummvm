@@ -20,9 +20,9 @@
 
 #include "common/endian.h"
 #include "common/util.h"
-#include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/damage.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/utils/random.h"

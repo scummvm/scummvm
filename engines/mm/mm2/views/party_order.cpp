@@ -19,10 +19,10 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/party_order.h"

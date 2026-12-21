@@ -19,16 +19,15 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/game/control_puzzle.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/gfx/text.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/str.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/control_puzzle.h"
 #include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/text.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
@@ -36,6 +35,7 @@
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {
@@ -170,6 +170,46 @@ void ControlRoom::drawScore() {
 	g_engine->getScreen()->selectPage(0);
 }
 
+bool ControlRoom::beginCipher() {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
+	if (!Game::shuffleCipher(state))
+		return false;
+	services.clearTrainingRegion(4);
+	services.engine.getScreen()->drawCharacterFrame(state[Data::kMenuTextColor]);
+	for (uint i = 0; i < 14; ++i) {
+		services.setTrainingCursor(1, (byte)(i + 2));
+		services.writeResidentText(READ_LE_UINT16(state + kCipherInstructions + i * 2));
+	}
+	for (uint i = 0; i < 4; ++i) {
+		uint16 text = READ_LE_UINT16(state + kCipherMessageLines + i * 2);
+		services.setTrainingCursor(1, (byte)(i + 17));
+		while (state[text]) { services.writeTrainingCharacter(Game::encodeCipherLetter(state, state[text])); ++text; }
+	}
+	services.engine.getScreen()->drawText(1, 22, "Answer= Preamble     Code=", state[Data::kNormalTextColor], false);
+	Game::startCipherClock(state);
+	_length = 0;
+	_phase = kCode;
+	_cursor = ' ';
+	_timeLeft = READ_LE_UINT32(state + kCipherTimeRemaining);
+	present();
+	return waitTicks(0);
+}
+
+bool ControlRoom::checkPassword() {
+	byte *state = g_engine->playResidentState().data();
+	const Game::GuardReply reply = Game::checkGuardPassword(state, _answer, _length);
+	if (reply == Game::GuardReply::invalid) return false;
+	if (reply == Game::GuardReply::accepted) {
+		_phase = kAccepted;
+		present();
+		return waitKeyboard(300);
+	}
+	_phase = kRejected;
+	present();
+	return waitKeyboard(200);
+}
+
 bool ControlRoom::handleInput(uint16 key) {
 	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
@@ -225,65 +265,9 @@ bool ControlRoom::handleInput(uint16 key) {
 	return false;
 }
 
-bool ControlRoom::visit(ScriptServices &services) {
-	byte *state = services.engine.playResidentState().data();
-	g_engine->getScreen()->selectPage(0);
-	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), Resources::kControlRoomStrings)) return false;
-	uint16 cursor = 0;
-	for (uint group = 0; group < ARRAYSIZE(kMessageTables); ++group) {
-		for (uint i = 0; i < kMessageCounts[group]; ++i) {
-			if (cursor >= Data::kStringBankSize) return false;
-			WRITE_LE_UINT16(state + kMessageTables[group] + i * 2, Data::kDecodedStringBank + cursor);
-			while (cursor < Data::kStringBankSize && state[Data::kDecodedStringBank + cursor++]) {}
-		}
-	}
-	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
-	if (!services.engine.resources().loadImage("endgame", _image)) return false;
-	if (!_image.find(0))
-		return false;
-	_phase = kArrive;
-	present();
-	return waitKeyboard(300);
-}
-
-bool ControlRoom::checkPassword() {
-	byte *state = g_engine->playResidentState().data();
-	const Game::GuardReply reply = Game::checkGuardPassword(state, _answer, _length);
-	if (reply == Game::GuardReply::invalid) return false;
-	if (reply == Game::GuardReply::accepted) {
-		_phase = kAccepted;
-		present();
-		return waitKeyboard(300);
-	}
-	_phase = kRejected;
-	present();
-	return waitKeyboard(200);
-}
-
-bool ControlRoom::beginCipher() {
-	ScriptServices &services = scripts();
-	byte *state = g_engine->playResidentState().data();
-	if (!Game::shuffleCipher(state))
-		return false;
-	services.clearTrainingRegion(4);
-	services.engine.getScreen()->drawCharacterFrame(state[Data::kMenuTextColor]);
-	for (uint i = 0; i < 14; ++i) {
-		services.setTrainingCursor(1, (byte)(i + 2));
-		services.writeResidentText(READ_LE_UINT16(state + kCipherInstructions + i * 2));
-	}
-	for (uint i = 0; i < 4; ++i) {
-		uint16 text = READ_LE_UINT16(state + kCipherMessageLines + i * 2);
-		services.setTrainingCursor(1, (byte)(i + 17));
-		while (state[text]) { services.writeTrainingCharacter(Game::encodeCipherLetter(state, state[text])); ++text; }
-	}
-	services.engine.getScreen()->drawText(1, 22, "Answer= Preamble     Code=", state[Data::kNormalTextColor], false);
-	Game::startCipherClock(state);
-	_length = 0;
-	_phase = kCode;
-	_cursor = ' ';
-	_timeLeft = READ_LE_UINT32(state + kCipherTimeRemaining);
-	present();
-	return waitTicks(0);
+bool ControlRoom::leave() {
+	_image.clear();
+	return endDialog();
 }
 
 bool ControlRoom::pollCipher() {
@@ -324,6 +308,13 @@ bool ControlRoom::pollCipher() {
 	return waitTicks(0);
 }
 
+bool ControlRoom::showFrame() {
+	if (!_image.find(_frame))
+		return false;
+	present();
+	return waitTicks(75);
+}
+
 bool ControlRoom::showScore() {
 	byte *state = g_engine->playResidentState().data();
 	if (!Game::awardEndingScore(state, _score))
@@ -334,16 +325,25 @@ bool ControlRoom::showScore() {
 	return showFrame();
 }
 
-bool ControlRoom::showFrame() {
-	if (!_image.find(_frame))
+bool ControlRoom::visit(ScriptServices &services) {
+	byte *state = services.engine.playResidentState().data();
+	g_engine->getScreen()->selectPage(0);
+	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), Resources::kControlRoomStrings)) return false;
+	uint16 cursor = 0;
+	for (uint group = 0; group < ARRAYSIZE(kMessageTables); ++group) {
+		for (uint i = 0; i < kMessageCounts[group]; ++i) {
+			if (cursor >= Data::kStringBankSize) return false;
+			WRITE_LE_UINT16(state + kMessageTables[group] + i * 2, Data::kDecodedStringBank + cursor);
+			while (cursor < Data::kStringBankSize && state[Data::kDecodedStringBank + cursor++]) {}
+		}
+	}
+	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
+	if (!services.engine.resources().loadImage("endgame", _image)) return false;
+	if (!_image.find(0))
 		return false;
+	_phase = kArrive;
 	present();
-	return waitTicks(75);
-}
-
-bool ControlRoom::leave() {
-	_image.clear();
-	return endDialog();
+	return waitKeyboard(300);
 }
 
 } // namespace Views

@@ -46,21 +46,21 @@ class TilePrompt : public CommandDialog {
 	bool _innChoosing = false;                 ///< Awaiting party selection at the inn.
 	bool _resumingDeath = false;               ///< Returning from Control Room death recovery.
 
-	void startInput();
-	uint32 delayClock() const;
+	bool advance();
 	bool advanceDelay(uint32 elapsedTicks);
+	uint32 delayClock() const;
 	void queueInput(const Common::Event &event) override;
 	bool readAnswer(uint16 &key);
-	bool advance();
+	void startInput();
 
 public:
 	TilePrompt() : CommandDialog("TilePrompt") {}
-	bool startTileEvent();
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
-	bool nextInputPoll(uint32 &deadline) const override;
-	bool isWaiting() const { return _tile.phase != Maps::TileEventState::kStart; }
 	bool isAnimating() const { return _sceneKey.animation.isWaiting(); }
+	bool isWaiting() const { return _tile.phase != Maps::TileEventState::kStart; }
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+	bool nextInputPoll(uint32 &deadline) const override;
+	bool startTileEvent();
 	bool tick() override;
 };
 

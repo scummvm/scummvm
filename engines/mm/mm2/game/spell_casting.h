@@ -75,8 +75,8 @@ bool checkSpellRequirements(byte *resident, uint residentSize, const byte *chara
 		const byte *metadata, uint16 spellId, bool ceiling, byte &error);
 
 bool allowsSpellHere(const byte *metadata, bool combat, bool indoorsWithCeiling, byte &error);
-void clearSpellCosts(byte *resident);
 bool applySpellCosts(byte *resident, uint residentSize, byte *character, uint characterSize);
+void clearSpellCosts(byte *resident);
 bool settlePartySpell(byte *resident, uint size, byte *caster, bool fromItem);
 
 } // namespace Game

@@ -18,12 +18,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "common/ptr.h"
 #include "common/stream.h"
 #include "common/system.h"
 #include "engines/metaengine.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/savegame.h"
 #include "mm/mm2/views/views.h"
@@ -31,12 +31,12 @@
 namespace MM {
 namespace MM2 {
 
-bool MM2Engine::canSaveGameStateCurrently(Common::U32String *msg) {
-	return _playSessionActive && _views->_play.isWaitingForKey() && !hasPendingRestore();
-}
-
 bool MM2Engine::canLoadGameStateCurrently(Common::U32String *msg) {
 	return _views && (!_playSessionActive || _views->_play.isWaitingForKey()) && !hasPendingRestore();
+}
+
+bool MM2Engine::canSaveGameStateCurrently(Common::U32String *msg) {
+	return _playSessionActive && _views->_play.isWaitingForKey() && !hasPendingRestore();
 }
 
 Common::Error MM2Engine::loadGameState(int slot) {
@@ -54,20 +54,6 @@ Common::Error MM2Engine::loadGameState(int slot) {
 			setTotalPlayTime(header.playtime);
 	}
 	return result;
-}
-
-Common::Error MM2Engine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
-	if (!stream || !canSaveGameStateCurrently() || _playState.resident.size() != SavePayload::kResidentSize)
-		return Common::kWritingFailed;
-	stream->writeUint32BE(SavePayload::kMagic);
-	stream->writeByte(SavePayload::kVersion);
-	stream->writeByte(_playState.animationFrame);
-	if (stream->write(_playState.resident.data(), SavePayload::kResidentSize) != SavePayload::kResidentSize || stream->err())
-		return Common::kWritingFailed;
-	stream->writeByte(renderMode() == Common::kRenderCGA ? 1 : 0);
-	if (!getScreen() || !getScreen()->writePages(*stream))
-		return Common::kWritingFailed;
-	return Common::kNoError;
 }
 
 Common::Error MM2Engine::loadGameStream(Common::SeekableReadStream *stream) {
@@ -92,6 +78,20 @@ Common::Error MM2Engine::loadGameStream(Common::SeekableReadStream *stream) {
 	_pendingRestore = Common::move(save);
 	if (!_playSessionActive && focusedView() && !alreadyPending)
 		_menuLoadInterrupt = true;
+	return Common::kNoError;
+}
+
+Common::Error MM2Engine::saveGameStream(Common::WriteStream *stream, bool isAutosave) {
+	if (!stream || !canSaveGameStateCurrently() || _playState.resident.size() != SavePayload::kResidentSize)
+		return Common::kWritingFailed;
+	stream->writeUint32BE(SavePayload::kMagic);
+	stream->writeByte(SavePayload::kVersion);
+	stream->writeByte(_playState.animationFrame);
+	if (stream->write(_playState.resident.data(), SavePayload::kResidentSize) != SavePayload::kResidentSize || stream->err())
+		return Common::kWritingFailed;
+	stream->writeByte(renderMode() == Common::kRenderCGA ? 1 : 0);
+	if (!getScreen() || !getScreen()->writePages(*stream))
+		return Common::kWritingFailed;
 	return Common::kNoError;
 }
 

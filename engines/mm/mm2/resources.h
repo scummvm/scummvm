@@ -46,36 +46,36 @@ class Resources {
 	Common::Array<byte> _items;
 	Data::ItemPrices _itemPrices = {};
 
+	bool loadItems();
 	static bool readFile(const Common::Path &name, Common::Array<byte> &data, uint32 limit = 0xffffffffU);
 	static bool readPackedFile(const Common::Path &name, Common::Array<byte> &data);
-	bool loadItems();
 
 public:
 	enum StringBank { kCaveStrings, kTavernStrings, kBlacksmithStrings, kControlRoomStrings, kTempleStrings };
 
-	void setRenderMode(Common::RenderMode mode);
-	Common::RenderMode renderMode() const { return _mode; }
-	bool readImage(const char *name, Common::Array<byte> &data) const;
-	bool loadImage(const char *name, Gfx::ImageResource &image) const;
-	bool loadFont();
-	const byte *font() const { return _font.data(); }
-	void loadSpells();
-	const Common::Array<byte> &spellMetadata() const { return _spells; }
-	Common::String itemName(byte item);
-	const Data::ItemPrices &itemPrices() const { return _itemPrices; }
-	bool loadItemRecords(byte *resident, uint size);
-	static bool loadMonsterRecords(Common::Array<byte> &records);
 	static bool decodeStringBank(byte *resident, uint residentSize, byte bank,
 			const byte *data, uint dataSize);
+	const byte *font() const { return _font.data(); }
+	Common::String itemName(byte item);
+	const Data::ItemPrices &itemPrices() const { return _itemPrices; }
+	bool loadFont();
+	bool loadImage(const char *name, Gfx::ImageResource &image) const;
+	bool loadItemRecords(byte *resident, uint size);
+	static bool loadMonsterRecords(Common::Array<byte> &records);
+	void loadSpells();
 	static bool loadStringBank(byte *resident, uint size, byte bank);
-	static bool readMapFiles(Common::Array<byte> &attributes, Common::Array<byte> &maps);
-	static bool readMapEvents(bool outdoor, Common::Array<byte> &data);
-	static bool readIntroMelody(Common::Array<byte> &data);
-	static bool readTransferRoster(const Common::Path &name, Common::Array<byte> &roster, Common::Array<byte> &defaults);
-	static void readRoster(const Common::String &saveName, Common::Array<byte> &roster, Common::Array<byte> &state);
 	static Common::SeekableReadStream *openSave(const Common::String &name);
-	static bool readSave(Common::SeekableReadStream &stream, SavePayload &save);
+	bool readImage(const char *name, Common::Array<byte> &data) const;
+	static bool readIntroMelody(Common::Array<byte> &data);
+	static bool readMapEvents(bool outdoor, Common::Array<byte> &data);
+	static bool readMapFiles(Common::Array<byte> &attributes, Common::Array<byte> &maps);
 	static void readReplaySeeds(const Common::Path &path, Common::Array<uint16> &seeds);
+	static void readRoster(const Common::String &saveName, Common::Array<byte> &roster, Common::Array<byte> &state);
+	static bool readSave(Common::SeekableReadStream &stream, SavePayload &save);
+	static bool readTransferRoster(const Common::Path &name, Common::Array<byte> &roster, Common::Array<byte> &defaults);
+	Common::RenderMode renderMode() const { return _mode; }
+	void setRenderMode(Common::RenderMode mode);
+	const Common::Array<byte> &spellMetadata() const { return _spells; }
 };
 
 } // namespace MM2

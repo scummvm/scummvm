@@ -43,26 +43,26 @@ class Search : public ServiceDialog {
 	uint _frame = 0;
 	Common::Array<byte> _savedPixels;
 
-	bool drawChest();
-	bool startDoorTrap();
-	bool showRandomTrap();
-	bool tryLock(uint16 selected);
-	bool collectTreasure();
-	bool startRewards(bool loose);
-	bool rewardItem(uint slot, bool loose);
-	bool trapSounds(uint remaining, std::function<bool()> resume);
-	bool drawTrapFrame();
 	bool closeChest();
-	bool inspectChest();
-	bool startDialog() override;
+	bool collectTreasure();
+	bool drawChest();
+	bool drawTrapFrame();
 	bool handleInput(uint16 key) override;
+	bool inspectChest();
+	bool rewardItem(uint slot, bool loose);
+	bool showRandomTrap();
+	bool startDialog() override;
+	bool startDoorTrap();
+	bool startRewards(bool loose);
+	bool trapSounds(uint remaining, std::function<bool()> resume);
+	bool tryLock(uint16 selected);
 
 public:
 	void draw() override;
 	Search() : ServiceDialog("Search") {}
-	bool run();
 	bool doorTrap();
 	bool pickLock();
+	bool run();
 };
 
 } // namespace Views

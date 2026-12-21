@@ -42,15 +42,15 @@ private:
 	int _blinkWidth = 0;
 	Roster _candidate;
 
-	void stepAnimation();
-	void showPathPrompt();
 	void finishPath(const Common::String &typed);
 	void saveKey(int key);
+	void showPathPrompt();
+	void stepAnimation();
 public:
 	Transfer() : RosterMenu("Transfer") {}
 
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool tick() override;
 };
 

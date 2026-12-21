@@ -41,25 +41,25 @@ class MapView : public Graphics::Views::UIElement {
 	Gfx::ImageResource _outdoorImages[3];
 	const Gfx::ImageFrame *_floorFrame = nullptr;
 
+	void drawDirection();
 	void drawFrame(const Gfx::ImageResource &resource, int image, int x, int y);
 	bool drawOutdoorScene();
-	void drawDirection();
 
 public:
 	MapView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("MapView", parent) {}
 
-	bool loadStartingScene(byte type);
-	void clearSceneResources();
-	bool loadSceneResources(byte type);
-	bool loadOutdoorTerrain();
-	bool reloadResources();
-	void drawAutomapTile(int image, int x, int y);
 	void advanceSprites();
+	void clearSceneResources();
+	void draw() override;
 	void drawAutomapPanel();
+	void drawAutomapTile(int image, int x, int y);
+	bool drawTerrainImage(byte image, byte frame);
+	bool loadOutdoorTerrain();
+	bool loadSceneResources(byte type);
+	bool loadStartingScene(byte type);
 	void prepareScene();
 	void redrawView();
-	bool drawTerrainImage(byte image, byte frame);
-	void draw() override;
+	bool reloadResources();
 };
 
 } // namespace Views

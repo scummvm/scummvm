@@ -36,8 +36,8 @@ class Detox : public ServiceDialog {
 	uint16 _record = 0;
 	bool _insufficientGold = false;
 	Phase _phase = kGreeting;
-	bool startDialog() override;
 	bool handleInput(uint16 key) override;
+	bool startDialog() override;
 public:
 	void draw() override;
 	Detox() : ServiceDialog("Detox") {}

@@ -19,12 +19,12 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/game/monster_touch.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/monster_touch.h"
 #include "mm/mm2/utils/random.h"
 
 namespace MM {

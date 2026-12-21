@@ -42,8 +42,8 @@ public:
 	virtual bool performPlayCommandAction(PlayCommandAction action, uint16 argument) = 0;
 };
 
-bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services);
 bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services);
+bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services);
 
 } // namespace Game
 } // namespace MM2

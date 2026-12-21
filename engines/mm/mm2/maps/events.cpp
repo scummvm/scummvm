@@ -94,20 +94,20 @@ bool locateEventScript(const byte *events, uint size, byte selector, EventScript
 	return true;
 }
 
+bool PlayEventBlocks::getPlayEventBlock(const byte *&data, uint &size) {
+	if (!_loaded)
+		return false;
+	data = _buffers[_current].data();
+	size = _buffers[_current].size();
+	return true;
+}
+
 bool PlayEventBlocks::loadPlayEventBlock(byte mapIndex, bool outdoor) {
 	const uint next = _loaded ? 1 - _current : _current;
 	if (!_world.loadMapEvents(mapIndex, outdoor, _buffers[next]))
 		return false;
 	_current = next;
 	_loaded = true;
-	return true;
-}
-
-bool PlayEventBlocks::getPlayEventBlock(const byte *&data, uint &size) {
-	if (!_loaded)
-		return false;
-	data = _buffers[_current].data();
-	size = _buffers[_current].size();
 	return true;
 }
 

@@ -18,11 +18,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/equipment.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 
 namespace MM {
 namespace MM2 {

@@ -19,15 +19,15 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "mm/mm2/data/messages.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/encounter_rules.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/game_options.h"
 #include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/game/encounter_rules.h"
 
 namespace MM {
 namespace MM2 {
@@ -43,14 +43,6 @@ bool GameOptions::writeOption(const char *text, byte column, byte row, bool high
 	const byte background = resident[Data::kBackgroundColor], color = resident[Data::kMenuTextColor];
 	return g_engine->getScreen()->drawPlayWrappedText(text, 9, 3, 30, 20,
 		column, row, 0, highlight ? background : color, highlight ? color : background);
-}
-
-bool GameOptions::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	g_engine->getScreen()->selectPage(0);
-	if (!g_engine->getScreen()->captureRegion(Common::Rect(72, 24, 248, 168), _background, true))
-		error("MM2: Could not capture the controls background");
-	g_engine->drawElements();
-	return tick();
 }
 
 void GameOptions::draw() {
@@ -79,6 +71,14 @@ void GameOptions::draw() {
 		if (!drawSetting(key))
 			error("MM2: Could not draw setting %c", key);
 	g_engine->updateScreen();
+}
+
+bool GameOptions::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	g_engine->getScreen()->selectPage(0);
+	if (!g_engine->getScreen()->captureRegion(Common::Rect(72, 24, 248, 168), _background, true))
+		error("MM2: Could not capture the controls background");
+	g_engine->drawElements();
+	return tick();
 }
 
 bool GameOptions::drawSetting(byte key) {

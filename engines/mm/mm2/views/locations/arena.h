@@ -39,10 +39,10 @@ class Arena : public ServiceDialog {
 	uint32 _reward = 0;
 	byte _ticket = 0;
 	bool finishBattle();
-	bool showResult();
-	bool leave();
-	bool startDialog() override;
 	bool handleInput(uint16 key) override;
+	bool leave();
+	bool showResult();
+	bool startDialog() override;
 
 public:
 	void draw() override;

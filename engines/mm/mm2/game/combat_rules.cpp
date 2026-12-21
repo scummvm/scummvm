@@ -19,17 +19,17 @@
  *
  */
 
+#include "common/algorithm.h"
+#include "common/endian.h"
+#include "common/util.h"
 #include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/equipment.h"
+#include "mm/mm2/data/monsters.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/combat_rules.h"
 #include "mm/mm2/game/damage.h"
 #include "mm/mm2/game/encounter_rules.h"
 #include "mm/mm2/game/monster_touch.h"
-#include "common/algorithm.h"
-#include "common/endian.h"
-#include "common/util.h"
-#include "mm/mm2/data/monsters.h"
 #include "mm/mm2/utils/random.h"
 
 namespace MM {
@@ -944,11 +944,20 @@ bool beginVictory(byte *state) {
 	return state[Data::kLootItemTier] || state[Data::kLootMonsterTier];
 }
 
+void advanceMeleeRank(byte *state) {
+	if (state[Data::kMembersInMelee] < state[Data::kEncounterMonsterCount]) ++state[Data::kMembersInMelee];
+}
+
 BattleEnd finishCombat(byte *state, uint size) {
 	if (!state[Data::kEncounterMonsterCount]) return BattleEnd::victory;
 	if ((state[Data::kPartyMemberEscaped] || state[Data::kTimeDistortionCounter]) &&
 			!Game::applyPartyRetreat(state, size)) return BattleEnd::invalid;
 	return BattleEnd::leave;
+}
+
+bool isWeaponImmune(const byte *state, const byte *character) {
+	const byte restriction = state[Data::kMonsterSexRestriction];
+	return (restriction && character[Data::kSex] == (byte)(restriction - 1)) || state[Data::kMonsterWeaponImmunity];
 }
 
 bool rollAttackVerb(byte *state, uint16 &verbIndex) {
@@ -958,25 +967,9 @@ bool rollAttackVerb(byte *state, uint16 &verbIndex) {
 	return validVerb;
 }
 
-bool isWeaponImmune(const byte *state, const byte *character) {
-	const byte restriction = state[Data::kMonsterSexRestriction];
-	return (restriction && character[Data::kSex] == (byte)(restriction - 1)) || state[Data::kMonsterWeaponImmunity];
-}
-
-void advanceMeleeRank(byte *state) {
-	if (state[Data::kMembersInMelee] < state[Data::kEncounterMonsterCount]) ++state[Data::kMembersInMelee];
-}
-
 byte selectWeaponMode(byte *state, bool ranged) {
 	state[Data::kRangedAttack] = ranged;
 	return MIN<byte>(ranged ? state[Data::kEncounterMonsterCount] : state[Data::kMonstersInMelee], 10);
-}
-
-TouchKind monsterTouchKind(byte effect) {
-	const bool theft = effect == Game::kTouchStealGold || effect == Game::kTouchStealGems || (effect >= Game::kTouchStealFood && effect <= Game::kTouchStealValuables);
-	const bool drain = effect >= Game::kTouchAgeOneYear && effect <= Game::kTouchDrainExperience;
-	const bool item = effect == Game::kTouchDestroyItem || effect == Game::kTouchDestroyBackpack || effect == Game::kTouchScrambleItems;
-	return theft ? TouchKind::theft : drain ? TouchKind::drain : item ? TouchKind::item : TouchKind::status;
 }
 
 bool applyMonsterTouch(byte *state, uint size, uint16 record, TouchKind kind, bool &applied) {
@@ -985,6 +978,13 @@ bool applyMonsterTouch(byte *state, uint size, uint16 record, TouchKind kind, bo
 		kind == TouchKind::drain ? Game::resolveDrainTouch(state, size, record, applied) :
 		kind == TouchKind::item ? Game::resolveItemTouch(state, size, record, applied) :
 		Game::resolveStatusTouch(state, size, record, applied);
+}
+
+TouchKind monsterTouchKind(byte effect) {
+	const bool theft = effect == Game::kTouchStealGold || effect == Game::kTouchStealGems || (effect >= Game::kTouchStealFood && effect <= Game::kTouchStealValuables);
+	const bool drain = effect >= Game::kTouchAgeOneYear && effect <= Game::kTouchDrainExperience;
+	const bool item = effect == Game::kTouchDestroyItem || effect == Game::kTouchDestroyBackpack || effect == Game::kTouchScrambleItems;
+	return theft ? TouchKind::theft : drain ? TouchKind::drain : item ? TouchKind::item : TouchKind::status;
 }
 
 MonsterSpecialKind monsterSpecialKind(byte effect) {
@@ -997,9 +997,16 @@ MonsterSpecialKind monsterSpecialKind(byte effect) {
 	return effect < 32 ? MonsterSpecialKind::condition : MonsterSpecialKind::invalid;
 }
 
-void resetBattleFlags(byte *state) {
-	state[Data::kMonsterFled] = 0;
+bool finishAreaDamage(byte *state, uint16 record) {
+	state[Data::kSuppressMonsterTouch] = 1;
+	return state[record + Data::kCondition] >= Data::kUnconscious;
+}
+
+bool finishMonsterAction(byte *state) {
+	state[Data::kRangedAttack] = 0;
+	const bool highlighted = state[Data::kMonsterRemovalPending] != 0;
 	state[Data::kMonsterRemovalPending] = 0;
+	return highlighted;
 }
 
 void finishMonsterFlight(byte *state) {
@@ -1012,16 +1019,20 @@ bool loadAdvancedMonster(byte *state, uint size, const byte *monsters, uint mons
 	return (id + 1) * 26 <= monsterSize && Data::decodeEncounterMonster(monsters + id * 26, 26, state, size);
 }
 
-bool finishMonsterAction(byte *state) {
-	state[Data::kRangedAttack] = 0;
-	const bool highlighted = state[Data::kMonsterRemovalPending] != 0;
+void resetBattleFlags(byte *state) {
+	state[Data::kMonsterFled] = 0;
 	state[Data::kMonsterRemovalPending] = 0;
-	return highlighted;
 }
 
-bool finishAreaDamage(byte *state, uint16 record) {
-	state[Data::kSuppressMonsterTouch] = 1;
-	return state[record + Data::kCondition] >= Data::kUnconscious;
+bool applyMonsterAttack(byte *state, uint size, uint16 record, uint16 damage, bool rangedAttack) {
+	state[Data::kSuppressMonsterTouch] = 0;
+	if (state[Data::kPowerShieldCounter]) damage >>= 1;
+	if (!rangedAttack && state[Data::kShieldCounter]) damage >>= 1;
+	WRITE_LE_UINT16(&state[Data::kAttackDamage], damage);
+	byte reduction = 0, magic = 0, resistance = 0xff;
+	if (!Game::applyCharacterDamage(state, size,
+			record, damage, reduction, magic, resistance)) return false;
+	return true;
 }
 
 bool beginMonsterAttack(byte *state, uint size, bool rangedAttack, uint16 &record, uint16 &verb) {
@@ -1041,17 +1052,6 @@ bool beginMonsterAttack(byte *state, uint size, bool rangedAttack, uint16 &recor
 	while (length < Data::kCharacterRecordSize && state[record + length]) ++length;
 	if (length == Data::kCharacterRecordSize) return false;
 	return rangedAttack || rollAttackVerb(state, verb);
-}
-
-bool applyMonsterAttack(byte *state, uint size, uint16 record, uint16 damage, bool rangedAttack) {
-	state[Data::kSuppressMonsterTouch] = 0;
-	if (state[Data::kPowerShieldCounter]) damage >>= 1;
-	if (!rangedAttack && state[Data::kShieldCounter]) damage >>= 1;
-	WRITE_LE_UINT16(&state[Data::kAttackDamage], damage);
-	byte reduction = 0, magic = 0, resistance = 0xff;
-	if (!Game::applyCharacterDamage(state, size,
-			record, damage, reduction, magic, resistance)) return false;
-	return true;
 }
 
 bool loadLastVisibleMonster(byte *state, uint size, const byte *monsters, uint monsterSize) {

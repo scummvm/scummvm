@@ -25,15 +25,15 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
+bool Views::isAnimating() const {
+	return _tilePrompt.isAnimating() || _tavern.isAnimating();
+}
+
 void Views::openStartingView(bool resume) {
 	if (resume)
 		_play.addView();
 	else
 		_intro.addView();
-}
-
-bool Views::isAnimating() const {
-	return _tilePrompt.isAnimating() || _tavern.isAnimating();
 }
 
 } // namespace Views

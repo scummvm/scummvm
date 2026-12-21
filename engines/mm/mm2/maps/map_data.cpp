@@ -29,8 +29,34 @@ namespace MM {
 namespace MM2 {
 namespace Maps {
 
+const byte *MapData::attributesForMap(byte mapIndex) const {
+	const uint offset = (uint)mapIndex * 0x40;
+	return offset + 0x40 <= _attributes.size() ? &_attributes[offset] : nullptr;
+}
+
+bool MapData::getCellCeiling(byte mapIndex, byte x, byte y, bool &ceiling) const {
+	const byte *attributes = attributesForMap(mapIndex);
+	if (!attributes || x > 15 || y > 15)
+		return false;
+	ceiling = (attributes[0x20 + y * 2 + x / 8] & (1 << (x & 7))) != 0;
+	return true;
+}
+
 bool MapData::load() {
 	return Resources::readMapFiles(_attributes, _mapFile);
+}
+
+bool MapData::loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const {
+	Common::Array<byte> file;
+	events.clear();
+	if (!Resources::readMapEvents(outdoor, file) || file.size() < 0x11c || mapIndex >= 71)
+		return false;
+	const uint32 offset = READ_LE_UINT32(&file[mapIndex * 4]);
+	if (offset > file.size() || file.size() - offset < 4)
+		return false;
+	const uint expectedSize = READ_LE_UINT16(&file[offset]);
+	events = decompressLzw(&file[offset + 4], file.size() - offset - 4);
+	return events.size() == expectedSize;
 }
 
 bool MapData::loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const {
@@ -48,32 +74,6 @@ bool MapData::loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) c
 	if (decoded.size() != 0x200)
 		return false;
 	Common::copy(decoded.begin() + layerOffset, decoded.begin() + layerOffset + 0x100, destination);
-	return true;
-}
-
-bool MapData::loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const {
-	Common::Array<byte> file;
-	events.clear();
-	if (!Resources::readMapEvents(outdoor, file) || file.size() < 0x11c || mapIndex >= 71)
-		return false;
-	const uint32 offset = READ_LE_UINT32(&file[mapIndex * 4]);
-	if (offset > file.size() || file.size() - offset < 4)
-		return false;
-	const uint expectedSize = READ_LE_UINT16(&file[offset]);
-	events = decompressLzw(&file[offset + 4], file.size() - offset - 4);
-	return events.size() == expectedSize;
-}
-
-const byte *MapData::attributesForMap(byte mapIndex) const {
-	const uint offset = (uint)mapIndex * 0x40;
-	return offset + 0x40 <= _attributes.size() ? &_attributes[offset] : nullptr;
-}
-
-bool MapData::getCellCeiling(byte mapIndex, byte x, byte y, bool &ceiling) const {
-	const byte *attributes = attributesForMap(mapIndex);
-	if (!attributes || x > 15 || y > 15)
-		return false;
-	ceiling = (attributes[0x20 + y * 2 + x / 8] & (1 << (x & 7))) != 0;
 	return true;
 }
 

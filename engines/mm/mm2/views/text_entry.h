@@ -38,9 +38,9 @@ public:
 
 class BlockingKeyServices : public AnimatedKeyServices {
 public:
+	virtual bool mixEscapeTime() = 0;
 	virtual bool pollKey(uint16 &key) = 0;
 	virtual bool waitTicks(uint16 ticks) = 0;
-	virtual bool mixEscapeTime() = 0;
 };
 
 bool drawInputCursorFrame(uint16 &frameIndex, AnimatedKeyServices &services);

@@ -47,24 +47,24 @@ private:
 	Common::Array<ImageFrame> _frames;
 	ImageFormat _format = kImageFormatEGA16;
 
-	static Common::Array<Common::Array<byte> > decompressChunks(const byte *src, uint32 size);
 	void decodeChunk(const Common::Array<byte> &decoded, uint chunkIndex);
+	static Common::Array<Common::Array<byte> > decompressChunks(const byte *src, uint32 size);
 
 public:
-	static bool loadMonsterData(const byte *src, uint32 size, uint16 pictureIndex,
-			Common::Array<byte> &decoded, uint16 &resolvedIndex);
+	void clear() { _frames.clear(); }
 	static bool decodeMonsterFrame(const byte *src, uint32 size, uint16 frame, ImageFormat format,
 			const byte *background, uint backgroundSize, Common::Array<byte> &pixels);
+	bool loadData(const byte *src, uint32 size, ImageFormat format);
+	static bool loadMonsterData(const byte *src, uint32 size, uint16 pictureIndex,
+			Common::Array<byte> &decoded, uint16 &resolvedIndex);
 	static bool prepareMonsterMetadata(const byte *src, uint32 size, uint16 pictureId,
 			ImageFormat format, byte *metadata, uint metadataSize, uint16 &frameCount, uint16 &metadataLength);
-	bool loadData(const byte *src, uint32 size, ImageFormat format);
-	void clear() { _frames.clear(); }
 
-	uint size() const { return _frames.size(); }
 	bool empty() const { return _frames.empty(); }
 	const ImageFrame *find(uint index, uint chunk = 0) const;
-	const Common::Array<ImageFrame> &frames() const { return _frames; }
 	ImageFormat format() const { return _format; }
+	const Common::Array<ImageFrame> &frames() const { return _frames; }
+	uint size() const { return _frames.size(); }
 };
 
 class MonsterAnimationResource {
@@ -77,14 +77,14 @@ private:
 	ImageFormat _format = kImageFormatEGA16;
 
 public:
-	bool prepare(const byte *archive, uint32 archiveSize, uint16 pictureId, ImageFormat format,
-			const byte *background, uint backgroundSize);
+	ImageFormat format() const { return _format; }
 	const Common::Array<byte> *frame(uint16 index) const;
 	uint16 frameCount() const { return _frames.size(); }
 	const byte *metadata() const { return _metadata; }
 	uint16 metadataLength() const { return _metadataLength; }
-	ImageFormat format() const { return _format; }
 	uint16 pictureId() const { return _pictureId; }
+	bool prepare(const byte *archive, uint32 archiveSize, uint16 pictureId, ImageFormat format,
+			const byte *background, uint backgroundSize);
 	uint16 resolvedIndex() const { return _resolvedIndex; }
 };
 

@@ -19,9 +19,9 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "common/system.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
 #include "mm/mm2/views/full_map.h"

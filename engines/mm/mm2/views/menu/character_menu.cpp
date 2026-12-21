@@ -31,6 +31,13 @@ namespace Views {
 
 static const uint16 kBookFrameTicks = 0x64;
 
+void CharacterMenu::draw() {
+	if (!_enterPlay) {
+		drawStatic();
+		drawBooks();
+	}
+}
+
 bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	MetaEngine::setKeybindingMode(KBMODE_MENU2);
 	clearInput();
@@ -55,10 +62,18 @@ bool CharacterMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	return true;
 }
 
-void CharacterMenu::draw() {
-	if (!_enterPlay) {
-		drawStatic();
-		drawBooks();
+void CharacterMenu::drawBooks() {
+	const byte color = textColor();
+	g_engine->getScreen()->fillRect(Common::Rect(0x08, 0x08, 0x138, 0x4f), 0);
+	g_engine->getScreen()->drawText(0x10, 0x01, "MIGHT", color, false);
+	g_engine->getScreen()->drawText(0x12, 0x03, "and", color, false);
+	g_engine->getScreen()->drawText(0x13, 0x05, "MAGIC", color, false);
+	g_engine->getScreen()->drawText(0x10, 0x07, "Book Two", color, false);
+	g_engine->getScreen()->drawText(0x0a, 0x09, "Gates To Another World!", color, false);
+	const Gfx::ImageFrame *frame = _book.find(_bookFrame);
+	if (frame) {
+		g_engine->getScreen()->drawImageFrame(*frame, 0x08, 0x08);
+		g_engine->getScreen()->drawImageFrame(*frame, 0xd8, 0x08);
 	}
 }
 
@@ -80,19 +95,10 @@ void CharacterMenu::drawStatic() {
 	g_engine->getScreen()->drawCenteredText(0x16, "All Rights Reserved", color, false);
 }
 
-void CharacterMenu::drawBooks() {
-	const byte color = textColor();
-	g_engine->getScreen()->fillRect(Common::Rect(0x08, 0x08, 0x138, 0x4f), 0);
-	g_engine->getScreen()->drawText(0x10, 0x01, "MIGHT", color, false);
-	g_engine->getScreen()->drawText(0x12, 0x03, "and", color, false);
-	g_engine->getScreen()->drawText(0x13, 0x05, "MAGIC", color, false);
-	g_engine->getScreen()->drawText(0x10, 0x07, "Book Two", color, false);
-	g_engine->getScreen()->drawText(0x0a, 0x09, "Gates To Another World!", color, false);
-	const Gfx::ImageFrame *frame = _book.find(_bookFrame);
-	if (frame) {
-		g_engine->getScreen()->drawImageFrame(*frame, 0x08, 0x08);
-		g_engine->getScreen()->drawImageFrame(*frame, 0xd8, 0x08);
-	}
+void CharacterMenu::goToTown() {
+	static_cast<Inn *>(g_engine->findView("Inn"))->setup(false, 0);
+	_townPending = true;
+	openChild("Inn");
 }
 
 void CharacterMenu::nextFrame() {
@@ -104,12 +110,6 @@ void CharacterMenu::nextFrame() {
 void CharacterMenu::openChild(const char *name) {
 	_returning = true;
 	addView(name);
-}
-
-void CharacterMenu::goToTown() {
-	static_cast<Inn *>(g_engine->findView("Inn"))->setup(false, 0);
-	_townPending = true;
-	openChild("Inn");
 }
 
 bool CharacterMenu::tick() {

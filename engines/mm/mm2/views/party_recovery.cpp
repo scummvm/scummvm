@@ -23,9 +23,9 @@
 #include "mm/mm2/game/turn.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {

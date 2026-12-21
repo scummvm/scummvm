@@ -33,11 +33,11 @@ class MapData {
 	Common::Array<byte> _mapFile;
 
 public:
-	bool load();
-	bool loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const;
-	bool loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const;
 	const byte *attributesForMap(byte mapIndex) const;
 	bool getCellCeiling(byte mapIndex, byte x, byte y, bool &ceiling) const;
+	bool load();
+	bool loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const;
+	bool loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const;
 };
 
 } // namespace Maps

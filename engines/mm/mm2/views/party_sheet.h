@@ -22,8 +22,8 @@
 #ifndef MM_MM2_VIEWS_PARTY_SHEET_H
 #define MM_MM2_VIEWS_PARTY_SHEET_H
 
-#include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/game/party_spells.h"
+#include "mm/mm2/views/play/modal.h"
 
 namespace MM {
 namespace MM2 {
@@ -51,27 +51,27 @@ class PartySheet : public ServiceDialog {
 	Game::PartySpellKind _spellKind = Game::kUnsupportedPartySpell;
 	bool _accepted = false, _itemCast = false, _jump = false, _success = false;
 	Game::PartyCastReply _reply = Game::kApplyPartyCast;
-	bool selectMember(uint16 key);
-	bool leave();
-	bool showMember();
-	bool message(const char *label, bool decorated);
-	bool chooseAction(uint16 key);
-	bool changeItem(uint16 key);
-	bool useItem(uint16 key);
-	bool pool(uint16 key);
-	bool showTrade();
-	bool trade(uint16 key);
-	bool startDialog() override;
-	bool handleInput(uint16 key) override;
-	bool beginCast(uint16 itemSpell);
-	bool prepareCast(uint16 spellId);
-	bool confirmSpell(uint16 key);
-	bool spellMessage(bool success);
-	bool paySpellCosts();
-	bool finishCast();
-	bool castOnItem(uint16 itemKey);
 	bool applySpell();
+	bool beginCast(uint16 itemSpell);
 	bool castInput(uint16 key);
+	bool castOnItem(uint16 itemKey);
+	bool changeItem(uint16 key);
+	bool chooseAction(uint16 key);
+	bool confirmSpell(uint16 key);
+	bool finishCast();
+	bool handleInput(uint16 key) override;
+	bool leave();
+	bool message(const char *label, bool decorated);
+	bool paySpellCosts();
+	bool pool(uint16 key);
+	bool prepareCast(uint16 spellId);
+	bool selectMember(uint16 key);
+	bool showMember();
+	bool showTrade();
+	bool spellMessage(bool success);
+	bool startDialog() override;
+	bool trade(uint16 key);
+	bool useItem(uint16 key);
 
 public:
 	void draw() override;

@@ -19,17 +19,17 @@
  *
  */
 
-#include "mm/mm2/data/party.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/views/locations/tavern.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/town_services.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
+#include "mm/mm2/views/locations/tavern.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/game/town_services.h"
 
 namespace MM {
 namespace MM2 {
@@ -131,14 +131,33 @@ void Tavern::draw() {
 	g_engine->updateScreen();
 }
 
-void Tavern::clearDrinks() {
-	Game::resetTavernDrinks(g_engine->playResidentState().data());
+bool Tavern::buyItem(uint index) {
+	byte *state = g_engine->playResidentState().data();
+	byte *record = member();
+	const bool drinks = _phase == kDrinks;
+	if (record[Data::kCondition]) {
+		showResult(4);
+		return true;
+	}
+	const uint16 offset = drinks ? kDrinkPrices + index * 2 : kSpecialtyPrices + state[Data::kCurrentMapId] * 6 + index * 2;
+	const uint32 price = (uint32)READ_LE_INT16(state + offset);
+	if (!spendGold(price)) {
+		showResult(2);
+		return true;
+	}
+	Game::TavernEffect effect;
+	if (!Game::applyTavernItem(state, record, drinks, index, effect)) return false;
+	switch (effect) {
+	case Game::kDrinkServed: showResult(6); break;
+	case Game::kDrinkPoisoned: showResult(8); break;
+	case Game::kFoodDiseased: showResult(10); break;
+	case Game::kSpecialtyServed: showResult(12); break;
+	}
+	return true;
 }
 
-byte *Tavern::member() const {
-	byte *state = g_engine->playResidentState().data();
-	const uint16 slot = Data::partyRosterSlot(state, _selected);
-	return state + (uint16)(Data::kRoster + slot * Data::kCharacterRecordSize);
+void Tavern::clearDrinks() {
+	Game::resetTavernDrinks(g_engine->playResidentState().data());
 }
 
 void Tavern::drawCharacter() {
@@ -151,28 +170,6 @@ void Tavern::drawCharacter() {
 	g_engine->getScreen()->drawText(2, 19, "Gold=         ", service.textColor, false);
 	service.setTrainingCursor(7, 19);
 	service.writeTrainingGold(READ_LE_UINT32(record + Data::kGold));
-}
-
-void Tavern::selectMember(uint16 key) {
-	const byte *state = g_engine->playResidentState().data();
-	const int16 next = (int16)(key - '1');
-	if (next < 0 || next >= Data::partyMemberCount(state) || (uint)next == _selected ||
-			Data::signedPartyRosterSlot(state, next) >= 24)
-		return;
-	if (_phase != kSpecialties)
-		clearDrinks();
-	_selected = next;
-}
-
-bool Tavern::spendGold(uint32 cost) {
-	ScriptServices &service = scripts();
-	byte *record = member();
-	uint32 remaining;
-	if (!Game::payTownCost(record, cost, remaining)) return false;
-	g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
-	service.setTrainingCursor(7, 19);
-	service.writeTrainingGold(remaining);
-	return true;
 }
 
 void Tavern::drawChoices() {
@@ -207,17 +204,6 @@ void Tavern::drawChoices() {
 	}
 }
 
-void Tavern::showPair(uint16 address, byte column) {
-	_messageAddress = address;
-	_messageColumn = column;
-	_returnMenu = _phase;
-	_phase = kMessage;
-}
-
-void Tavern::showResult(uint index) {
-	showPair(kTavernResultLines + index * 2, 18);
-}
-
 bool Tavern::feedParty() {
 	byte *state = g_engine->playResidentState().data();
 	const uint32 price = (uint32)READ_LE_INT16(state + kMealPrices + state[Data::kCurrentMapId] * 2);
@@ -230,60 +216,14 @@ bool Tavern::feedParty() {
 	return true;
 }
 
-bool Tavern::buyItem(uint index) {
-	byte *state = g_engine->playResidentState().data();
-	byte *record = member();
-	const bool drinks = _phase == kDrinks;
-	if (record[Data::kCondition]) {
-		showResult(4);
-		return true;
-	}
-	const uint16 offset = drinks ? kDrinkPrices + index * 2 : kSpecialtyPrices + state[Data::kCurrentMapId] * 6 + index * 2;
-	const uint32 price = (uint32)READ_LE_INT16(state + offset);
-	if (!spendGold(price)) {
-		showResult(2);
-		return true;
-	}
-	Game::TavernEffect effect;
-	if (!Game::applyTavernItem(state, record, drinks, index, effect)) return false;
-	switch (effect) {
-	case Game::kDrinkServed: showResult(6); break;
-	case Game::kDrinkPoisoned: showResult(8); break;
-	case Game::kFoodDiseased: showResult(10); break;
-	case Game::kSpecialtyServed: showResult(12); break;
-	}
-	return true;
-}
-
-bool Tavern::showNews(bool rumor) {
-	byte *state = g_engine->playResidentState().data();
-	byte *record = member();
-	Game::NewsResult result;
-	int16 pair = 0;
-	uint32 gold;
-	if (!Game::askTavernNews(state, record, rumor, result, pair, gold)) return false;
-	if (result == Game::kListenerUnfit) showResult(4);
-	else if (result == Game::kTipTooCostly) showResult(2);
-	else {
-		if (!rumor) {
-			g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
-			scripts().setTrainingCursor(7, 19);
-			scripts().writeTrainingGold(gold);
-		}
-		if (result == Game::kNoTip) showResult(0);
-		else showPair((uint16)((rumor ? kTownRumors : kTownTips) + state[Data::kCurrentMapId] * 16 + pair * 4), rumor ? 17 : 18);
-	}
-	return true;
-}
-
-bool Tavern::leave() {
-	if (_phase == kMenu)
-		scripts().drawPlayStatusSeparator();
-	Common::Array<byte> &resident = g_engine->playResidentState();
-	if (!scripts().redrawRegions(resident.data(), resident.size()))
+bool Tavern::handleInput(uint16 key) {
+	if (!handleKey(key))
 		return false;
-	_phase = kClosed;
-	return true;
+	if (_phase == kClosed)
+		return endDialog();
+	if (_phase != kGreeting)
+		present();
+	return waitMonster();
 }
 
 bool Tavern::handleKey(uint16 key) {
@@ -338,14 +278,74 @@ bool Tavern::handleKey(uint16 key) {
 	return true;
 }
 
-bool Tavern::handleInput(uint16 key) {
-	if (!handleKey(key))
+bool Tavern::leave() {
+	if (_phase == kMenu)
+		scripts().drawPlayStatusSeparator();
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	if (!scripts().redrawRegions(resident.data(), resident.size()))
 		return false;
-	if (_phase == kClosed)
-		return endDialog();
-	if (_phase != kGreeting)
-		present();
-	return waitMonster();
+	_phase = kClosed;
+	return true;
+}
+
+byte *Tavern::member() const {
+	byte *state = g_engine->playResidentState().data();
+	const uint16 slot = Data::partyRosterSlot(state, _selected);
+	return state + (uint16)(Data::kRoster + slot * Data::kCharacterRecordSize);
+}
+
+void Tavern::selectMember(uint16 key) {
+	const byte *state = g_engine->playResidentState().data();
+	const int16 next = (int16)(key - '1');
+	if (next < 0 || next >= Data::partyMemberCount(state) || (uint)next == _selected ||
+			Data::signedPartyRosterSlot(state, next) >= 24)
+		return;
+	if (_phase != kSpecialties)
+		clearDrinks();
+	_selected = next;
+}
+
+bool Tavern::showNews(bool rumor) {
+	byte *state = g_engine->playResidentState().data();
+	byte *record = member();
+	Game::NewsResult result;
+	int16 pair = 0;
+	uint32 gold;
+	if (!Game::askTavernNews(state, record, rumor, result, pair, gold)) return false;
+	if (result == Game::kListenerUnfit) showResult(4);
+	else if (result == Game::kTipTooCostly) showResult(2);
+	else {
+		if (!rumor) {
+			g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
+			scripts().setTrainingCursor(7, 19);
+			scripts().writeTrainingGold(gold);
+		}
+		if (result == Game::kNoTip) showResult(0);
+		else showPair((uint16)((rumor ? kTownRumors : kTownTips) + state[Data::kCurrentMapId] * 16 + pair * 4), rumor ? 17 : 18);
+	}
+	return true;
+}
+
+void Tavern::showPair(uint16 address, byte column) {
+	_messageAddress = address;
+	_messageColumn = column;
+	_returnMenu = _phase;
+	_phase = kMessage;
+}
+
+void Tavern::showResult(uint index) {
+	showPair(kTavernResultLines + index * 2, 18);
+}
+
+bool Tavern::spendGold(uint32 cost) {
+	ScriptServices &service = scripts();
+	byte *record = member();
+	uint32 remaining;
+	if (!Game::payTownCost(record, cost, remaining)) return false;
+	g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
+	service.setTrainingCursor(7, 19);
+	service.writeTrainingGold(remaining);
+	return true;
 }
 
 } // namespace Views

@@ -32,13 +32,13 @@ class CharacterSheet {
 	uint16 _spellWindow = 0;
 	void drawItems(const byte *record, uint firstItemOffset, uint firstChargeOffset, uint col);
 public:
-	void drawSpellGrid(const byte *record);
-	void drawRoster(uint bank);
+	void closeSpellBook(bool inPlay);
 	void drawDetail(uint key, uint slot, const byte *record);
+	void drawRoster(uint bank);
+	void drawSpellGrid(const byte *record);
+	void openSpellBook(const byte *record);
 	void openSpellTextWindow(const byte *record);
 	void restoreSpellTextWindow();
-	void openSpellBook(const byte *record);
-	void closeSpellBook(bool inPlay);
 };
 
 }

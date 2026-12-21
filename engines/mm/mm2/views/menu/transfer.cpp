@@ -50,17 +50,6 @@ static byte bottomColor() {
 	return 2;
 }
 
-bool Transfer::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	clearInput();
-	if (_xfer.empty())
-		g_engine->resources().loadImage("xfer", _xfer);
-	_state = kWalk;
-	_step = 0;
-	_x = 0x18;
-	stepAnimation();
-	return true;
-}
-
 void Transfer::draw() {
 	const byte color = textColor();
 	const byte frameColor = g_engine->renderMode() == Common::kRenderCGA ? 2 : 4;
@@ -91,6 +80,50 @@ void Transfer::draw() {
 	} else if (_state == kSaveRoster) {
 		g_engine->getScreen()->drawText(9, 20, "Save new roster (y/n)? ", color, true);
 	}
+}
+
+bool Transfer::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	clearInput();
+	if (_xfer.empty())
+		g_engine->resources().loadImage("xfer", _xfer);
+	_state = kWalk;
+	_step = 0;
+	_x = 0x18;
+	stepAnimation();
+	return true;
+}
+
+void Transfer::finishPath(const Common::String &typed) {
+	if (typed.empty()) {
+		close();
+		return;
+	}
+	Common::String baseName = typed;
+	for (uint i = 0; i < typed.size(); ++i)
+		if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
+			baseName = typed.substr(i + 1);
+	const Common::Path path(baseName);
+	_candidate = g_engine->roster();
+	_state = !baseName.empty() && _candidate.importMM1Roster(path) ? kSaveRoster : kNotFound;
+	redraw();
+}
+
+void Transfer::saveKey(int key) {
+	if (key == 'Y') {
+		_candidate.resetImportedParty();
+		if (saveRoster(_candidate))
+			close();
+		else
+			redraw();
+	} else if (key == 'N') {
+		showPathPrompt();
+	}
+}
+
+void Transfer::showPathPrompt() {
+	startTextLine(8, 20, 0x22);
+	_state = kPath;
+	redraw();
 }
 
 void Transfer::stepAnimation() {
@@ -125,39 +158,6 @@ void Transfer::stepAnimation() {
 		showPathPrompt();
 	}
 	redraw();
-}
-
-void Transfer::showPathPrompt() {
-	startTextLine(8, 20, 0x22);
-	_state = kPath;
-	redraw();
-}
-
-void Transfer::finishPath(const Common::String &typed) {
-	if (typed.empty()) {
-		close();
-		return;
-	}
-	Common::String baseName = typed;
-	for (uint i = 0; i < typed.size(); ++i)
-		if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
-			baseName = typed.substr(i + 1);
-	const Common::Path path(baseName);
-	_candidate = g_engine->roster();
-	_state = !baseName.empty() && _candidate.importMM1Roster(path) ? kSaveRoster : kNotFound;
-	redraw();
-}
-
-void Transfer::saveKey(int key) {
-	if (key == 'Y') {
-		_candidate.resetImportedParty();
-		if (saveRoster(_candidate))
-			close();
-		else
-			redraw();
-	} else if (key == 'N') {
-		showPathPrompt();
-	}
 }
 
 bool Transfer::tick() {

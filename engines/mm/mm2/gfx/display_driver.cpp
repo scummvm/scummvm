@@ -48,12 +48,12 @@ DisplayDriver::DisplayDriver(bool cga) : _cga(cga) {
 	memcpy(_cgaGlyphPatterns, kCgaGlyphPatterns, sizeof(_cgaGlyphPatterns));
 }
 
-bool DisplayDriver::inside(int x, int y) const {
-	return _target && x >= 0 && y >= 0 && x < _target->w && y < _target->h;
-}
-
 byte DisplayDriver::getPixel(int x, int y) const {
 	return inside(x, y) ? *(const byte *)_target->getBasePtr(x, y) : 0;
+}
+
+bool DisplayDriver::inside(int x, int y) const {
+	return _target && x >= 0 && y >= 0 && x < _target->w && y < _target->h;
 }
 
 void DisplayDriver::setPixel(int x, int y, byte color) {
@@ -61,15 +61,15 @@ void DisplayDriver::setPixel(int x, int y, byte color) {
 		*(byte *)_target->getBasePtr(x, y) = color;
 }
 
-void DisplayDriver::setDrawColor(byte color) {
-	_color = color;
-}
-
 void DisplayDriver::drawPoint(int16 x, int16 y, bool xorMode) {
 	const byte color = _color & colorMask();
 	setPixel(x, y, xorMode ? getPixel(x, y) ^ color : color);
 	if (_target)
 		_target->markAllDirty();
+}
+
+void DisplayDriver::setDrawColor(byte color) {
+	_color = color;
 }
 
 DisplayDriver::Span DisplayDriver::span(int16 left, int16 right) const {
@@ -98,6 +98,22 @@ void DisplayDriver::writeByte(int16 byteX, int y, byte mask, byte color, bool xo
 		const int x = byteX * unit + i;
 		setPixel(x, y, xorMode ? getPixel(x, y) ^ color : color);
 	}
+}
+
+uint16 DisplayDriver::captureRectangle(int16 left, int16 top, int16 right, int16 bottom) {
+	const int unit = pixelsPerByte();
+	Capture capture;
+	capture.left = (int16)((uint16)left / unit * unit);
+	capture.top = top;
+	capture.width = (uint16)(((uint16)right / unit - (uint16)left / unit + 1) * unit);
+	capture.height = (uint16)(bottom - top + 1);
+	capture.pixels.resize(capture.width * capture.height);
+	for (uint y = 0; y < capture.height; ++y)
+		for (uint x = 0; x < capture.width; ++x)
+			capture.pixels[y * capture.width + x] = getPixel(capture.left + x, capture.top + y);
+	const uint16 handle = _nextCapture++;
+	_captures[handle] = capture;
+	return handle;
 }
 
 void DisplayDriver::drawHorizontalLine(int16 left, int16 y, int16 right, bool xorMode) {
@@ -131,22 +147,6 @@ void DisplayDriver::drawVerticalLine(int16 x, int16 top, int16 bottom, bool xorM
 		setPixel(x, y, useXor ? getPixel(x, y) ^ color : color);
 	if (_target)
 		_target->markAllDirty();
-}
-
-uint16 DisplayDriver::captureRectangle(int16 left, int16 top, int16 right, int16 bottom) {
-	const int unit = pixelsPerByte();
-	Capture capture;
-	capture.left = (int16)((uint16)left / unit * unit);
-	capture.top = top;
-	capture.width = (uint16)(((uint16)right / unit - (uint16)left / unit + 1) * unit);
-	capture.height = (uint16)(bottom - top + 1);
-	capture.pixels.resize(capture.width * capture.height);
-	for (uint y = 0; y < capture.height; ++y)
-		for (uint x = 0; x < capture.width; ++x)
-			capture.pixels[y * capture.width + x] = getPixel(capture.left + x, capture.top + y);
-	const uint16 handle = _nextCapture++;
-	_captures[handle] = capture;
-	return handle;
 }
 
 void DisplayDriver::restoreRectangle(uint16 handle) {
@@ -217,22 +217,6 @@ void DisplayDriver::copyRectangle(const Graphics::ManagedSurface &source,
 	destination.markAllDirty();
 }
 
-void DisplayDriver::writeEgaGlyphByte(uint address, byte bits, byte foreground, byte background, bool xorMode) {
-	const int x0 = (int)(address % 40) * 8, y = (int)(address / 40);
-	if (y >= 200)
-		return;
-	for (int i = 0; i < 8; ++i) {
-		const int x = x0 + i;
-		if (bits & (0x80 >> i)) {
-			const byte color = foreground & 15;
-			setPixel(x, y, xorMode ? getPixel(x, y) ^ color : color);
-		} else if (background != 0xff) {
-			const byte color = background & 15;
-			setPixel(x, y, xorMode ? getPixel(x, y) ^ color : color);
-		}
-	}
-}
-
 void DisplayDriver::writeCgaGlyphByte(uint address, byte bits, byte foreground, byte backgroundPattern) {
 	int bank;
 	if (address < 0x1f40)
@@ -249,6 +233,22 @@ void DisplayDriver::writeCgaGlyphByte(uint address, byte bits, byte foreground, 
 			setPixel(x, y, foreground & 3);
 		else if (backgroundPattern != 0xff)
 			setPixel(x, y, (backgroundPattern >> (6 - 2 * i)) & 3);
+	}
+}
+
+void DisplayDriver::writeEgaGlyphByte(uint address, byte bits, byte foreground, byte background, bool xorMode) {
+	const int x0 = (int)(address % 40) * 8, y = (int)(address / 40);
+	if (y >= 200)
+		return;
+	for (int i = 0; i < 8; ++i) {
+		const int x = x0 + i;
+		if (bits & (0x80 >> i)) {
+			const byte color = foreground & 15;
+			setPixel(x, y, xorMode ? getPixel(x, y) ^ color : color);
+		} else if (background != 0xff) {
+			const byte color = background & 15;
+			setPixel(x, y, xorMode ? getPixel(x, y) ^ color : color);
+		}
 	}
 }
 

@@ -20,9 +20,9 @@
  */
 
 #include "mm/mm2/data/resident.h"
-#include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/views.h"
 
 namespace MM {
@@ -34,8 +34,28 @@ static const char *const kBlockedMessages[] = {
 
 RuntimeServices::RuntimeServices(MM2Engine &owner) : engine(owner) {}
 
-bool RuntimeServices::performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
-	return engine.playView().processPlayLoopAction(action, argument);
+void RuntimeServices::drawBlockedMessage(int16 reason) {
+	if (reason < 0 || (uint)reason >= ARRAYSIZE(kBlockedMessages))
+		error("MM2: Unsupported movement block reason %d", reason);
+	engine.getScreen()->selectPage(0);
+	engine.panelsView().drawCenteredPlayMessage(kBlockedMessages[reason]);
+	g_engine->updateScreen();
+	engine._playState.resident[Data::kStatusMessageVisible] = 1;
+}
+
+void RuntimeServices::finishPartyTurn(byte *resident) {
+	engine.playView().movementEffect(0, [this, resident]() {
+		refreshMapBoundary();
+		resident[Data::kViewRefreshMode] = 1;
+	});
+}
+
+int16 RuntimeServices::getBlockReason() {
+	int16 reason;
+	if (!Maps::getResidentBlockReason(engine._playState.resident.data(),
+			engine._playState.resident.size(), reason))
+		error("MM2: Could not determine movement block reason");
+	return reason;
 }
 
 bool RuntimeServices::isTurnSuspended() const {
@@ -46,36 +66,12 @@ bool RuntimeServices::performPlayCommandAction(Game::PlayCommandAction action, u
 	return command(action, argument);
 }
 
-bool RuntimeServices::startEncounter() {
-	if (beginEncounter()) return true;
-	if (!missing) missing = "combat encounter display and round loop";
-	return false;
+bool RuntimeServices::performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
+	return engine.playView().processPlayLoopAction(action, argument);
 }
 
-bool RuntimeServices::showLostMessageAndWait() { return engine._views->_partyRecovery.lost(); }
-
-bool RuntimeServices::refreshBoundary() { refreshMapBoundary(); return true; }
-
-bool RuntimeServices::redrawScreen() { return redrawLost(); }
-
-void RuntimeServices::refreshMapBoundary() {
-	Maps::MapBoundaryResult boundary;
-	const Maps::MapRefreshResult result = Maps::prepareBoundaryMove(
-		engine._playState.resident.data(), engine._playState.resident.size(), boundary);
-	if (result == Maps::kMapTransitionRequired) {
-		if (!transition(boundary))
-			error("MM2: Play map transition is not implemented");
-	} else if (result != Maps::kMapRefreshed) {
-		error("MM2: Could not update play map boundary");
-	}
-}
-
-int16 RuntimeServices::getBlockReason() {
-	int16 reason;
-	if (!Maps::getResidentBlockReason(engine._playState.resident.data(),
-			engine._playState.resident.size(), reason))
-		error("MM2: Could not determine movement block reason");
-	return reason;
+void RuntimeServices::playMovementSound() {
+	engine.playView().movementEffect(0, []() {});
 }
 
 void RuntimeServices::redrawEffectPanel() {
@@ -92,13 +88,20 @@ bool RuntimeServices::redrawLightEffectPanel() {
 	return true;
 }
 
-void RuntimeServices::drawBlockedMessage(int16 reason) {
-	if (reason < 0 || (uint)reason >= ARRAYSIZE(kBlockedMessages))
-		error("MM2: Unsupported movement block reason %d", reason);
-	engine.getScreen()->selectPage(0);
-	engine.panelsView().drawCenteredPlayMessage(kBlockedMessages[reason]);
-	g_engine->updateScreen();
-	engine._playState.resident[Data::kStatusMessageVisible] = 1;
+bool RuntimeServices::redrawScreen() { return redrawLost(); }
+
+bool RuntimeServices::refreshBoundary() { refreshMapBoundary(); return true; }
+
+void RuntimeServices::refreshMapBoundary() {
+	Maps::MapBoundaryResult boundary;
+	const Maps::MapRefreshResult result = Maps::prepareBoundaryMove(
+		engine._playState.resident.data(), engine._playState.resident.size(), boundary);
+	if (result == Maps::kMapTransitionRequired) {
+		if (!transition(boundary))
+			error("MM2: Play map transition is not implemented");
+	} else if (result != Maps::kMapRefreshed) {
+		error("MM2: Could not update play map boundary");
+	}
 }
 
 void RuntimeServices::showBlockedMessage(int16 reason) {
@@ -106,15 +109,12 @@ void RuntimeServices::showBlockedMessage(int16 reason) {
 	engine.playView().movementEffect(1, [this]() { engine.getScreen()->selectPage(1); });
 }
 
-void RuntimeServices::playMovementSound() {
-	engine.playView().movementEffect(0, []() {});
-}
+bool RuntimeServices::showLostMessageAndWait() { return engine._views->_partyRecovery.lost(); }
 
-void RuntimeServices::finishPartyTurn(byte *resident) {
-	engine.playView().movementEffect(0, [this, resident]() {
-		refreshMapBoundary();
-		resident[Data::kViewRefreshMode] = 1;
-	});
+bool RuntimeServices::startEncounter() {
+	if (beginEncounter()) return true;
+	if (!missing) missing = "combat encounter display and round loop";
+	return false;
 }
 
 } // namespace MM2

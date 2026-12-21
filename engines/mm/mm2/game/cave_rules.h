@@ -33,14 +33,14 @@ namespace Game {
 bool prepareCaveEncounter(byte *state);
 
 enum { kQuestLord = 0x55c4 };
-bool checkEraTravel(const byte *state, bool &permitted);
-byte selectCaveEra(byte *state, byte index);
-bool enterCaveSlide(byte *state);
 bool checkCircusBooth(const byte *state, bool &eligible);
-bool exchangePartyGold(byte *resident);
-void setCavePosition(byte *state, byte x, byte y);
+bool checkEraTravel(const byte *state, bool &permitted);
 void clearCaveEvent(byte *state);
+bool enterCaveSlide(byte *state);
+bool exchangePartyGold(byte *resident);
 void leaveQuestLord(byte *state);
+byte selectCaveEra(byte *state, byte index);
+void setCavePosition(byte *state, byte x, byte y);
 
 struct QuestVisit {
 	struct Reward { byte target; uint32 experience; };
@@ -50,15 +50,15 @@ struct QuestVisit {
 	bool reminder = false;
 	byte flags = 0, target = 0;
 };
+bool finishCaveArrival(byte *state, const std::function<void()> &refresh, const std::function<bool()> &redraw = {});
 bool loadQuestMonster(byte *state, uint size, const byte *monsters, uint monsterSize, byte id);
 bool prepareQuestTargets(byte *state, uint size, const byte *monsters, uint monsterSize, byte lord, const QuestVisit &visit);
-bool finishCaveArrival(byte *state, const std::function<void()> &refresh, const std::function<bool()> &redraw = {});
 
-bool visitQuestLord(byte *state, byte lord, const Data::ItemPrices &basePrices, QuestVisit &visit);
 bool acceptCaveQuest(byte *state, byte lord, uint choice, byte &target, bool &changed);
+bool visitQuestLord(byte *state, byte lord, const Data::ItemPrices &basePrices, QuestVisit &visit);
 
-bool playCircusBooth(byte *state, byte booth, bool eligible, uint &message);
 bool applySlidePenalty(byte *state);
+bool playCircusBooth(byte *state, byte booth, bool eligible, uint &message);
 bool takeRackItem(byte *state, byte rack, byte &item, bool &found);
 bool tradeCaveMember(byte *resident, byte trade, uint index, uint &message);
 

@@ -22,34 +22,34 @@
 #ifndef MM_MM2_VIEWS_VIEWS_H
 #define MM_MM2_VIEWS_VIEWS_H
 
-#include "mm/mm2/views/intro.h"
-#include "mm/mm2/views/main_menu.h"
 #include "mm/mm2/views/combat.h"
 #include "mm/mm2/views/encounter.h"
 #include "mm/mm2/views/full_map.h"
 #include "mm/mm2/views/game_options.h"
-#include "mm/mm2/views/quit_prompt.h"
-#include "mm/mm2/views/tile_prompt.h"
-#include "mm/mm2/views/search.h"
-#include "mm/mm2/views/party_sheet.h"
-#include "mm/mm2/views/party_order.h"
-#include "mm/mm2/views/party_recovery.h"
-#include "mm/mm2/views/locations/tavern.h"
-#include "mm/mm2/views/locations/blacksmith.h"
-#include "mm/mm2/views/locations/arena.h"
-#include "mm/mm2/views/locations/detox.h"
-#include "mm/mm2/views/locations/temple.h"
-#include "mm/mm2/views/interactions/control_room.h"
 #include "mm/mm2/views/interactions/caves.h"
-#include "mm/mm2/views/rest.h"
+#include "mm/mm2/views/interactions/control_room.h"
+#include "mm/mm2/views/intro.h"
+#include "mm/mm2/views/locations/arena.h"
+#include "mm/mm2/views/locations/blacksmith.h"
+#include "mm/mm2/views/locations/detox.h"
+#include "mm/mm2/views/locations/tavern.h"
+#include "mm/mm2/views/locations/temple.h"
 #include "mm/mm2/views/locations/training.h"
-#include "mm/mm2/views/play.h"
+#include "mm/mm2/views/main_menu.h"
 #include "mm/mm2/views/menu/character_creation.h"
 #include "mm/mm2/views/menu/character_menu.h"
 #include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/menu/inn.h"
 #include "mm/mm2/views/menu/transfer.h"
 #include "mm/mm2/views/menu/view_characters.h"
+#include "mm/mm2/views/party_order.h"
+#include "mm/mm2/views/party_recovery.h"
+#include "mm/mm2/views/party_sheet.h"
+#include "mm/mm2/views/play.h"
+#include "mm/mm2/views/quit_prompt.h"
+#include "mm/mm2/views/rest.h"
+#include "mm/mm2/views/search.h"
+#include "mm/mm2/views/tile_prompt.h"
 
 namespace MM {
 namespace MM2 {
@@ -57,8 +57,8 @@ namespace Views {
 
 /** Persistent MM2 screens registered with the shared Views event manager. */
 struct Views {
-	void openStartingView(bool resume);
 	bool isAnimating() const;
+	void openStartingView(bool resume);
 
 	Training _training;
 	Rest _rest;

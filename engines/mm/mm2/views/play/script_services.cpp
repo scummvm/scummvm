@@ -19,22 +19,20 @@
  *
  */
 
-#include "mm/mm2/data/party.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/game/cave_rules.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/equipment.h"
-#include "mm/mm2/gfx/text.h"
-#include "mm/mm2/views/play/runtime_services.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/equipment.h"
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/play_state.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/cave_rules.h"
 #include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/text.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/maps/event_script.h"
@@ -55,6 +53,8 @@
 #include "mm/mm2/views/locations/training.h"
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/text_entry.h"
 #include "mm/mm2/views/views.h"
 
@@ -66,23 +66,10 @@ static const byte kRegionTop[] = {19, 20, 17, 1, 0, 11, 1, 17, 1};
 static const byte kRegionRight[] = {38, 38, 38, 38, 39, 38, 38, 38, 26};
 static const byte kRegionBottom[] = {22, 22, 22, 22, 24, 22, 9, 22, 15};
 
-bool ScriptServices::mixDosClock() {
-	engine._residentSeed = READ_LE_UINT16(&engine._playState.resident[Data::kRandomSeed]);
-	engine.mixResidentSeedWithClock();
-	WRITE_LE_UINT16(&engine._playState.resident[Data::kRandomSeed], engine._residentSeed);
-	return true;
-}
-
-void ScriptServices::resetViewport() {
-	engine.playView().monsterAnimation().release();
-	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceOffset], 0);
-	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceSegment], 0);
-}
-
-void ScriptServices::reloadMapResources() {
-	if (engine._playState.resident[Data::kMapResourcesReleased] && !engine.mapView().reloadResources())
-		error("MM2: Reloading released play resources is not implemented");
-	engine._playState.resident[Data::kMapResourcesReleased] = 0;
+void ScriptServices::clearScreenRegion(byte region) {
+	if (region >= ARRAYSIZE(kRegionLeft))
+		error("MM2: Script screen region %u is not implemented", region);
+	engine.getScreen()->clearMenu2Cells(kRegionLeft[region], kRegionTop[region], kRegionRight[region], kRegionBottom[region]);
 }
 
 void ScriptServices::copyPlayView() {
@@ -95,43 +82,6 @@ void ScriptServices::drawCenteredMessage(const char *message) {
 	textColor = engine._playState.resident[Data::kNormalTextColor];
 	Gfx::Windows &w = engine.getScreen()->windows();
 	centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, w.textCursorX(), w.textCursorY(), true};
-	if (engine.getScreen()->visibleSelected())
-		g_engine->updateScreen();
-}
-
-void ScriptServices::drawMessageAtRow(byte row, const char *message) {
-	engine.getScreen()->clearMenu2Cells(1, row, 0x26, 0x16);
-	engine.getScreen()->drawText(1, row, message, textColor, false);
-	if (engine.getScreen()->visibleSelected())
-		g_engine->updateScreen();
-}
-
-void ScriptServices::drawServiceJunctions() {
-	engine.panelsView().drawPlayBorderJunctions();
-	textColor = engine._playState.resident[Data::kNormalTextColor];
-}
-
-void ScriptServices::clearScreenRegion(byte region) {
-	if (region >= ARRAYSIZE(kRegionLeft))
-		error("MM2: Script screen region %u is not implemented", region);
-	engine.getScreen()->clearMenu2Cells(kRegionLeft[region], kRegionTop[region], kRegionRight[region], kRegionBottom[region]);
-}
-
-void ScriptServices::drawOverlayMessage(const char *message) {
-	const int difference = 28 - (int)(Common::String(message).size());
-	const byte column = (byte)(difference >= 0 ? difference / 2 : -((1 - difference) / 2));
-	if (!engine.getScreen()->drawPlayWrappedText(message, 0, 0, 39, 24, column, 3, 0, textColor, 0xff))
-		error("MM2: Could not draw overlay message in its text window");
-	if (engine.getScreen()->visibleSelected())
-		g_engine->updateScreen();
-}
-
-void ScriptServices::drawMessageBox(const char *message, byte lineCount) {
-	const byte half = lineCount >> 1;
-	const byte row = half < 5 ? 4 - half : 0;
-	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
-	if (!engine.getScreen()->drawPlayWrappedText(message, 4, 3, 0x18, 0x0d, 0, row, 2, color, 0xff))
-		error("MM2: Could not draw message box text");
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
@@ -165,9 +115,28 @@ void ScriptServices::drawFramedMessage(const char *message) {
 		g_engine->updateScreen();
 }
 
-void ScriptServices::drawPressSpacePrompt() {
-	engine.getScreen()->windows().setTextColor(textColor);
-	engine.panelsView().drawPressSpacePrompt();
+void ScriptServices::drawMessageAtRow(byte row, const char *message) {
+	engine.getScreen()->clearMenu2Cells(1, row, 0x26, 0x16);
+	engine.getScreen()->drawText(1, row, message, textColor, false);
+	if (engine.getScreen()->visibleSelected())
+		g_engine->updateScreen();
+}
+
+void ScriptServices::drawMessageBox(const char *message, byte lineCount) {
+	const byte half = lineCount >> 1;
+	const byte row = half < 5 ? 4 - half : 0;
+	const byte color = engine.renderMode() == Common::kRenderCGA ? 3 : 15;
+	if (!engine.getScreen()->drawPlayWrappedText(message, 4, 3, 0x18, 0x0d, 0, row, 2, color, 0xff))
+		error("MM2: Could not draw message box text");
+	if (engine.getScreen()->visibleSelected())
+		g_engine->updateScreen();
+}
+
+void ScriptServices::drawOverlayMessage(const char *message) {
+	const int difference = 28 - (int)(Common::String(message).size());
+	const byte column = (byte)(difference >= 0 ? difference / 2 : -((1 - difference) / 2));
+	if (!engine.getScreen()->drawPlayWrappedText(message, 0, 0, 39, 24, column, 3, 0, textColor, 0xff))
+		error("MM2: Could not draw overlay message in its text window");
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
@@ -177,6 +146,37 @@ void ScriptServices::drawPlayStatusSeparator() {
 	textColor = engine._playState.resident[Data::kNormalTextColor];
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
+}
+
+void ScriptServices::drawPressSpacePrompt() {
+	engine.getScreen()->windows().setTextColor(textColor);
+	engine.panelsView().drawPressSpacePrompt();
+	if (engine.getScreen()->visibleSelected())
+		g_engine->updateScreen();
+}
+
+void ScriptServices::drawServiceJunctions() {
+	engine.panelsView().drawPlayBorderJunctions();
+	textColor = engine._playState.resident[Data::kNormalTextColor];
+}
+
+bool ScriptServices::mixDosClock() {
+	engine._residentSeed = READ_LE_UINT16(&engine._playState.resident[Data::kRandomSeed]);
+	engine.mixResidentSeedWithClock();
+	WRITE_LE_UINT16(&engine._playState.resident[Data::kRandomSeed], engine._residentSeed);
+	return true;
+}
+
+void ScriptServices::reloadMapResources() {
+	if (engine._playState.resident[Data::kMapResourcesReleased] && !engine.mapView().reloadResources())
+		error("MM2: Reloading released play resources is not implemented");
+	engine._playState.resident[Data::kMapResourcesReleased] = 0;
+}
+
+void ScriptServices::resetViewport() {
+	engine.playView().monsterAnimation().release();
+	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceOffset], 0);
+	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceSegment], 0);
 }
 
 bool ScriptServices::writeScriptTextSpace() {
@@ -241,6 +241,10 @@ bool ScriptServices::runScriptOverlay(byte command) {
 	}
 }
 
+void ScriptServices::clearTrainingCells(byte left, byte top, byte right, byte bottom) {
+	engine.getScreen()->clearMenu2Cells(left, top, right, bottom);
+}
+
 void ScriptServices::writeItemName(byte item) {
 	writeResidentText(Data::itemRecordOffset(item));
 }
@@ -273,10 +277,6 @@ void ScriptServices::writeTrainingCharacter(byte value) {
 
 void ScriptServices::writeTrainingDecimal(uint32 value) {
 	writeText(Gfx::formatNativeDecimal(value).c_str());
-}
-
-void ScriptServices::clearTrainingCells(byte left, byte top, byte right, byte bottom) {
-	engine.getScreen()->clearMenu2Cells(left, top, right, bottom);
 }
 
 void ScriptServices::drawEscapePrompt() {
@@ -315,14 +315,14 @@ bool ScriptServices::gatherTrainingGold(uint16 selected) {
 	return true;
 }
 
-bool ScriptServices::restMapTransition(byte map, byte x, byte y) {
-	return transitionPlayMap(map, x, y, engine._playState.resident.data(),
-		engine._playState.resident.size());
-}
-
 void ScriptServices::finishTrainingRegions() {
 	if (!redrawRegions(engine._playState.resident.data(), engine._playState.resident.size()))
 		error("MM2: Could not redraw training hall changes");
+}
+
+bool ScriptServices::restMapTransition(byte map, byte x, byte y) {
+	return transitionPlayMap(map, x, y, engine._playState.resident.data(),
+		engine._playState.resident.size());
 }
 
 bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint16 argument, uint32 &result) {
@@ -377,34 +377,24 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 ScriptServices::ScriptServices(MM2Engine &owner) : engine(owner),
 	textColor(owner.renderMode() == Common::kRenderCGA ? 3 : 15) {}
 
-bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
-	return redrawRegions(resident, size);
-}
-
-void ScriptServices::setTextColor(byte color) { textColor = color; }
-
-void ScriptServices::drawStatusSeparator() { engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
-
-void ScriptServices::drawStatusBar() { engine.panelsView().redrawStatus(); }
-
 void ScriptServices::drawPartyList() { engine.panelsView().drawPlayPartyList(); }
 
 void ScriptServices::drawPlayView() { engine.mapView().redrawView(); }
 
+void ScriptServices::drawStatusBar() { engine.panelsView().redrawStatus(); }
+
+void ScriptServices::drawStatusSeparator() { engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
+
+bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
+	return redrawRegions(resident, size);
+}
+
 void ScriptServices::setDisplayPageZero() { engine.getScreen()->selectPage(0); }
+
+void ScriptServices::setTextColor(byte color) { textColor = color; }
 
 ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &outputFlags, Gfx::TextWindowState &state, byte fg, byte bg) :
 	owner(service), flags(outputFlags), window(state), foreground(fg), background(bg) {}
-
-bool ScriptServices::WindowInput::readFrame(uint16 index, byte &frame) {
-	frame = owner.engine._playState.resident[(uint16)(Data::kPromptFrames + index)];
-	return true;
-}
-
-bool ScriptServices::WindowInput::writeCharacter(byte character) {
-	window.advance = flags != 0;
-	return window.writeCharacter(character, *this);
-}
 
 bool ScriptServices::WindowInput::drawCharacter(byte column, byte row, byte character) {
 	owner.engine.getScreen()->drawText(window.left + column, window.top + row,
@@ -413,8 +403,18 @@ bool ScriptServices::WindowInput::drawCharacter(byte column, byte row, byte char
 	return true;
 }
 
+bool ScriptServices::WindowInput::readFrame(uint16 index, byte &frame) {
+	frame = owner.engine._playState.resident[(uint16)(Data::kPromptFrames + index)];
+	return true;
+}
+
 bool ScriptServices::WindowInput::scrollWindow() {
 	return owner.engine.getScreen()->scrollPlayTextWindow(window.left, window.top, window.right, window.bottom, background);
+}
+
+bool ScriptServices::WindowInput::writeCharacter(byte character) {
+	window.advance = flags != 0;
+	return window.writeCharacter(character, *this);
 }
 
 bool ScriptServices::WindowInput::mixEscapeTime() { return owner.mixDosClock(); }
@@ -429,25 +429,25 @@ void ScriptServices::clearTrainingRegion(uint16 region) { clearScreenRegion((byt
 
 void ScriptServices::setTrainingCursor(byte x, byte y) { trainingColumn = x; trainingRow = y; }
 
-void ScriptServices::writeTrainingNumber(uint16 value) { writeTrainingDecimal(value); }
-
 void ScriptServices::writeTrainingGold(uint32 value) { writeTrainingDecimal(value); }
+
+void ScriptServices::writeTrainingNumber(uint16 value) { writeTrainingDecimal(value); }
 
 void ScriptServices::setTrainingHighlight(bool enabled) { trainingHighlight = enabled; }
 
 void ScriptServices::drawTrainingJunctions() { drawServiceJunctions(); }
 
-void ScriptServices::redrawTrapStatus() { drawStatusBar(); }
-
 void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
 
-bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.playView().monsterAnimation().drawAnimationFrame(frame, x, y); }
-
-bool ScriptServices::startRestEncounter() { return beginEncounter(); }
+void ScriptServices::redrawTrapStatus() { drawStatusBar(); }
 
 bool ScriptServices::advanceRestTime(int16 ticks) { return restAdvance(ticks); }
 
+bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.playView().monsterAnimation().drawAnimationFrame(frame, x, y); }
+
 void ScriptServices::redrawRestParty() { drawPartyList(); }
+
+bool ScriptServices::startRestEncounter() { return beginEncounter(); }
 
 } // namespace MM2
 } // namespace MM

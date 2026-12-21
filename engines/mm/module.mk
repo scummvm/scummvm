@@ -305,9 +305,11 @@ MODULE_OBJS += \
 	mm2/data/resident.o \
 	mm2/data/roster.o \
 	mm2/game/advancement.o \
+	mm2/game/cave_rules.o \
 	mm2/game/combat_rules.o \
 	mm2/game/combat_spells.o \
 	mm2/game/command_dispatch.o \
+	mm2/game/control_puzzle.o \
 	mm2/game/damage.o \
 	mm2/game/encounter_rules.o \
 	mm2/game/monster_touch.o \
@@ -315,8 +317,6 @@ MODULE_OBJS += \
 	mm2/game/party_spells.o \
 	mm2/game/spell_casting.o \
 	mm2/game/time.o \
-	mm2/game/cave_rules.o \
-	mm2/game/control_puzzle.o \
 	mm2/game/town_services.o \
 	mm2/game/treasure.o \
 	mm2/game/turn.o \
@@ -343,7 +343,6 @@ MODULE_OBJS += \
 	mm2/utils/lzw.o \
 	mm2/utils/random.o \
 	mm2/views/combat.o \
-	mm2/views/views.o \
 	mm2/views/encounter.o \
 	mm2/views/full_map.o \
 	mm2/views/game_options.o \
@@ -364,6 +363,9 @@ MODULE_OBJS += \
 	mm2/views/menu/roster_menu.o \
 	mm2/views/menu/transfer.o \
 	mm2/views/menu/view_characters.o \
+	mm2/views/party_order.o \
+	mm2/views/party_recovery.o \
+	mm2/views/party_sheet.o \
 	mm2/views/play.o \
 	mm2/views/play/commands.o \
 	mm2/views/play/keyboard.o \
@@ -377,12 +379,10 @@ MODULE_OBJS += \
 	mm2/views/play/turn_actions.o \
 	mm2/views/quit_prompt.o \
 	mm2/views/rest.o \
-	mm2/views/party_order.o \
-	mm2/views/party_recovery.o \
-	mm2/views/party_sheet.o \
 	mm2/views/search.o \
 	mm2/views/text_entry.o \
-	mm2/views/tile_prompt.o
+	mm2/views/tile_prompt.o \
+	mm2/views/views.o
 endif
 
 ifdef ENABLE_XEEN

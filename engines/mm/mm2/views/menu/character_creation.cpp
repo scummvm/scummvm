@@ -20,9 +20,9 @@
  */
 
 #include "common/algorithm.h"
-#include "mm/mm2/data/messages.h"
-#include "mm/mm2/data/characters.h"
 #include "common/system.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
@@ -51,10 +51,6 @@ static const byte kMenu2ThrowY[] = {
 	0, 0, 0, 0, 0, 0, 41, 44, 41, 44, 42
 };
 
-void CharacterCreation::rollAttributes() {
-	g_engine->setResidentSeed(_roll.roll(g_engine->residentSeed()));
-}
-
 void CharacterCreation::drawOptions() {
 	const byte color = textColor();
 	if (g_engine->roster().findFreeSlot() < 0)
@@ -75,12 +71,8 @@ void CharacterCreation::drawRolled() {
 		g_engine->getScreen()->drawText(0x19, 12 + i, _roll.eligible[i] ? Common::String::format("%u", i + 1) : " ", color, false);
 }
 
-bool CharacterCreation::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	clearInput();
-	g_engine->resources().loadImage("throw", _throw);
-	_rolled = false;
-	startThrow();
-	return true;
+void CharacterCreation::rollAttributes() {
+	g_engine->setResidentSeed(_roll.roll(g_engine->residentSeed()));
 }
 
 void CharacterCreation::draw() {
@@ -132,37 +124,12 @@ void CharacterCreation::draw() {
 	drawTextLine();
 }
 
-void CharacterCreation::drawThrow(uint imageIndex) {
-	const Gfx::ImageFrame *frame = _throw.find(imageIndex);
-	if (!frame)
-		return;
-	const byte background = g_engine->renderMode() == Common::kRenderCGA ? 1 : 14;
-	const Common::Rect visibleRect(8, 8, 0x138, 0x4f);
-	const bool leftSide = imageIndex < 5;
-	g_engine->getScreen()->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 8, 0x137, 0x33, 0);
-	g_engine->getScreen()->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 0x34, 0x137, 0x4e, background);
-	g_engine->getScreen()->drawSurfaceClipped(frame->_surface, kMenu2ThrowX[imageIndex] + 8, kMenu2ThrowY[imageIndex] + 8,
-		visibleRect, &frame->_mask, false);
-}
-
-void CharacterCreation::startThrow() {
-	_throwFrame = 0;
-	_state = kThrowing;
-	stepThrow();
-}
-
-void CharacterCreation::stepThrow() {
-	redraw();
-	while (_throwFrame < ARRAYSIZE(kMenu2ThrowX) && !_throw.empty()) {
-		const uint index = _throwFrame++;
-		if (!_throw.find(index))
-			continue;
-		startWait(kThrowFrameTicks);
-		return;
-	}
-	rollAttributes();
-	_rolled = true;
-	_state = kChoose;
+bool CharacterCreation::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	clearInput();
+	g_engine->resources().loadImage("throw", _throw);
+	_rolled = false;
+	startThrow();
+	return true;
 }
 
 void CharacterCreation::choose(int key) {
@@ -184,17 +151,6 @@ void CharacterCreation::choose(int key) {
 	redraw();
 }
 
-void CharacterCreation::chooseRace(int key) {
-	if (key == 27) {
-		_state = kChoose;
-	} else {
-		_race = key - '1';
-		_roll.selectRace(_race);
-		_state = kAlignment;
-	}
-	redraw();
-}
-
 void CharacterCreation::chooseAlignment(int key) {
 	if (key == 27) {
 		_roll.resetRace();
@@ -202,6 +158,17 @@ void CharacterCreation::chooseAlignment(int key) {
 	} else {
 		_alignment = key - '1';
 		_state = kSex;
+	}
+	redraw();
+}
+
+void CharacterCreation::chooseRace(int key) {
+	if (key == 27) {
+		_state = kChoose;
+	} else {
+		_race = key - '1';
+		_roll.selectRace(_race);
+		_state = kAlignment;
 	}
 	redraw();
 }
@@ -218,6 +185,19 @@ void CharacterCreation::chooseSex(int key) {
 	redraw();
 }
 
+void CharacterCreation::drawThrow(uint imageIndex) {
+	const Gfx::ImageFrame *frame = _throw.find(imageIndex);
+	if (!frame)
+		return;
+	const byte background = g_engine->renderMode() == Common::kRenderCGA ? 1 : 14;
+	const Common::Rect visibleRect(8, 8, 0x138, 0x4f);
+	const bool leftSide = imageIndex < 5;
+	g_engine->getScreen()->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 8, 0x137, 0x33, 0);
+	g_engine->getScreen()->fillPixelRectInclusive(leftSide ? 8 : 0xd8, 0x34, 0x137, 0x4e, background);
+	g_engine->getScreen()->drawSurfaceClipped(frame->_surface, kMenu2ThrowX[imageIndex] + 8, kMenu2ThrowY[imageIndex] + 8,
+		visibleRect, &frame->_mask, false);
+}
+
 void CharacterCreation::finishName(const Common::String &name) {
 	if (name.empty()) {
 		_roll.resetRace();
@@ -232,6 +212,26 @@ void CharacterCreation::finishName(const Common::String &name) {
 		}
 	}
 	redraw();
+}
+
+void CharacterCreation::startThrow() {
+	_throwFrame = 0;
+	_state = kThrowing;
+	stepThrow();
+}
+
+void CharacterCreation::stepThrow() {
+	redraw();
+	while (_throwFrame < ARRAYSIZE(kMenu2ThrowX) && !_throw.empty()) {
+		const uint index = _throwFrame++;
+		if (!_throw.find(index))
+			continue;
+		startWait(kThrowFrameTicks);
+		return;
+	}
+	rollAttributes();
+	_rolled = true;
+	_state = kChoose;
 }
 
 bool CharacterCreation::tick() {

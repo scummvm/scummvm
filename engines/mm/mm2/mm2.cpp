@@ -22,29 +22,29 @@
 #include "common/archive.h"
 #include "common/config-manager.h"
 #include "common/debug.h"
+#include "common/endian.h"
 #include "common/events.h"
+#include "common/random.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "common/translation.h"
 #include "engines/util.h"
-#include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
 #include "mm/mm2/console.h"
-#include "mm/mm2/gfx/animation.h"
-#include "mm/mm2/utils/random.h"
-#include "mm/mm2/gfx/palette.h"
 #include "mm/mm2/data/resident.h"
+#include "mm/mm2/gfx/animation.h"
+#include "mm/mm2/gfx/palette.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/timing.h"
-#include "mm/mm2/views/views.h"
+#include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/views/views.h"
 #include <functional>
-#include "common/endian.h"
-#include "common/random.h"
 
 namespace MM {
 namespace MM2 {
@@ -76,6 +76,14 @@ void MM2Engine::initRenderMode() {
 	_resources.setRenderMode(Common::parseRenderMode(ConfMan.get("render_mode")));
 }
 
+Views::CharacterSheet &MM2Engine::characterSheet() {
+	return _views->_characterSheet;
+}
+
+Views::MapView &MM2Engine::mapView() {
+	return _views->_play._mapView;
+}
+
 void MM2Engine::mixResidentSeedWithClock() {
 	TimeDate time;
 	g_system->getTimeAndDate(time);
@@ -84,10 +92,6 @@ void MM2Engine::mixResidentSeedWithClock() {
 	ResidentRandom seedMixer(_residentSeed);
 	seedMixer.mixDosTime(dx, cx);
 	_residentSeed = seedMixer.seed();
-}
-
-Common::String MM2Engine::rosterSaveName() const {
-	return Common::String::format("%s-roster.dat", _targetName.c_str());
 }
 
 void MM2Engine::noteInputConsumed(const Common::Event &event) {
@@ -122,28 +126,27 @@ void MM2Engine::noteInputConsumed(const Common::Event &event) {
 	}
 }
 
-Views::CharacterSheet &MM2Engine::characterSheet() {
-	return _views->_characterSheet;
-}
-
-Views::MapView &MM2Engine::mapView() {
-	return _views->_play._mapView;
+Views::PlayPanelsView &MM2Engine::panelsView() {
+	return _views->_play._panels;
 }
 
 Views::PlayView &MM2Engine::playView() {
 	return _views->_play;
 }
 
-Views::PlayPanelsView &MM2Engine::panelsView() {
-	return _views->_play._panels;
+Common::String MM2Engine::rosterSaveName() const {
+	return Common::String::format("%s-roster.dat", _targetName.c_str());
 }
 
 uint64 MM2Engine::timerTicks() const {
 	return millisToTimerTicks(g_system->getMillis() - _timerOrigin);
 }
 
-uint32 MM2Engine::timerTickDeadline(uint16 ticks) const {
-	return _timerOrigin + timerWaitEnd(g_system->getMillis() - _timerOrigin, ticks);
+void MM2Engine::noteActionConsumed(int action) {
+	Common::Event event;
+	event.type = Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+	event.customType = action;
+	noteInputConsumed(event);
 }
 
 void MM2Engine::noteKeyConsumed(const Common::KeyState &key) {
@@ -153,11 +156,8 @@ void MM2Engine::noteKeyConsumed(const Common::KeyState &key) {
 	noteInputConsumed(event);
 }
 
-void MM2Engine::noteActionConsumed(int action) {
-	Common::Event event;
-	event.type = Common::EVENT_CUSTOM_ENGINE_ACTION_START;
-	event.customType = action;
-	noteInputConsumed(event);
+uint32 MM2Engine::timerTickDeadline(uint16 ticks) const {
+	return _timerOrigin + timerWaitEnd(g_system->getMillis() - _timerOrigin, ticks);
 }
 
 MM2Engine::PollResult MM2Engine::pollViewEvents() {
@@ -264,6 +264,11 @@ void MM2Engine::applyPlayColors() {
 		Common::copy(kCgaColors, kCgaColors + sizeof(kCgaColors), _playState.resident.begin() + Data::kFrameColor);
 }
 
+void MM2Engine::applyResidentTable(const char *name) {
+	if (!Data::setupResidentData(name, _playState.resident.data(), _playState.resident.size()))
+		error("MM2: Could not set up resident data %s", name);
+}
+
 void MM2Engine::initializePlayState() {
 	if (hasPendingRestore())
 		prepareRestore();
@@ -272,19 +277,6 @@ void MM2Engine::initializePlayState() {
 	syncPlayRoster();
 	preparePlayMap();
 	_playSessionActive = true;
-}
-
-void MM2Engine::prepareRestore() {
-	// Load the saved map and party instead of using the inn's entry point.
-	// PlayView restores the full payload after the map resources are ready.
-	Common::Array<byte> &resident = _pendingRestore.resident;
-	const byte *saved = resident.data();
-	_playState.mapId = saved[Data::kCurrentMapId];
-	_playState.x = saved[Data::kPlayX];
-	_playState.y = saved[Data::kPlayY];
-	_playState.facing = saved[Data::kPlayFacing];
-	if (!roster().readResident(resident, true))
-		error("MM2: Could not initialize saved state");
 }
 
 void MM2Engine::initializeResident() {
@@ -305,16 +297,6 @@ void MM2Engine::initializeResident() {
 		applyResidentTable(table);
 }
 
-void MM2Engine::syncPlayRoster() {
-	if (!roster().writeState(_playState.resident))
-		error("MM2: Could not initialize play state");
-	applyResidentTable("terrain_classes");
-	applyResidentTable("outdoor_terrain");
-	if (!roster().writeRecords(_playState.resident) ||
-			!roster().writeParty(_playState.resident))
-		error("MM2: Could not initialize play roster");
-}
-
 void MM2Engine::preparePlayMap() {
 	_playState.resident[Data::kCurrentMapId] = _playState.mapId;
 	_playState.resident[Data::kPlayX] = _playState.x;
@@ -328,9 +310,27 @@ void MM2Engine::preparePlayMap() {
 		error("MM2: Could not load map data for screen %u", _playState.mapId);
 }
 
-void MM2Engine::applyResidentTable(const char *name) {
-	if (!Data::setupResidentData(name, _playState.resident.data(), _playState.resident.size()))
-		error("MM2: Could not set up resident data %s", name);
+void MM2Engine::prepareRestore() {
+	// Load the saved map and party instead of using the inn's entry point.
+	// PlayView restores the full payload after the map resources are ready.
+	Common::Array<byte> &resident = _pendingRestore.resident;
+	const byte *saved = resident.data();
+	_playState.mapId = saved[Data::kCurrentMapId];
+	_playState.x = saved[Data::kPlayX];
+	_playState.y = saved[Data::kPlayY];
+	_playState.facing = saved[Data::kPlayFacing];
+	if (!roster().readResident(resident, true))
+		error("MM2: Could not initialize saved state");
+}
+
+void MM2Engine::syncPlayRoster() {
+	if (!roster().writeState(_playState.resident))
+		error("MM2: Could not initialize play state");
+	applyResidentTable("terrain_classes");
+	applyResidentTable("outdoor_terrain");
+	if (!roster().writeRecords(_playState.resident) ||
+			!roster().writeParty(_playState.resident))
+		error("MM2: Could not initialize play roster");
 }
 
 void MM2Engine::initializePath(const Common::FSNode &gamePath) {

@@ -23,8 +23,8 @@
 #ifndef MM_MM2_VIEWS_INTERACTIONS_CONTROL_ROOM_H
 #define MM_MM2_VIEWS_INTERACTIONS_CONTROL_ROOM_H
 
-#include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/gfx/images.h"
+#include "mm/mm2/views/play/modal.h"
 
 namespace MM {
 namespace MM2 {
@@ -40,18 +40,18 @@ class ControlRoom : public ServiceDialog {
 	uint32 _score = 0;
 	uint32 _timeLeft = 0;
 	byte _cursor = ' ';
-	void drawScore();
 	void drawCipher();
+	void drawScore();
 	uint _length = 0, _frame = 0;
-	bool startDialog() override;
-	bool handleInput(uint16 key) override;
-	bool visit(ScriptServices &services);
-	bool checkPassword();
 	bool beginCipher();
-	bool pollCipher();
-	bool showScore();
-	bool showFrame();
+	bool checkPassword();
+	bool handleInput(uint16 key) override;
 	bool leave();
+	bool pollCipher();
+	bool showFrame();
+	bool showScore();
+	bool startDialog() override;
+	bool visit(ScriptServices &services);
 
 public:
 	void draw() override;

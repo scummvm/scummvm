@@ -36,17 +36,17 @@ private:
 	const byte *_next = nullptr;
 
 public:
-	bool start(int16 effect, byte effectsEnabled, byte walkingEnabled);
 	bool next(SoundEffectNote &note);
+	bool start(int16 effect, byte effectsEnabled, byte walkingEnabled);
 };
 
 class SoundEffectServices {
 public:
 	virtual ~SoundEffectServices() {}
-	virtual void playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) = 0;
-	virtual bool isKeyPending() = 0;
-	virtual byte getDisplayMode() = 0;
 	virtual void consumeKey() = 0;
+	virtual byte getDisplayMode() = 0;
+	virtual bool isKeyPending() = 0;
+	virtual void playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) = 0;
 };
 
 bool playSoundEffect(int16 effect, byte effectsEnabled, byte walkingEnabled,

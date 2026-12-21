@@ -153,6 +153,10 @@ bool ImageResource::prepareMonsterMetadata(const byte *src, uint32 size, uint16 
 	return true;
 }
 
+const Common::Array<byte> *MonsterAnimationResource::frame(uint16 index) const {
+	return index < _frames.size() ? &_frames[index] : nullptr;
+}
+
 bool MonsterAnimationResource::prepare(const byte *archive, uint32 archiveSize, uint16 pictureId,
 		ImageFormat format, const byte *background, uint backgroundSize) {
 	_frames.clear();
@@ -186,10 +190,6 @@ bool MonsterAnimationResource::prepare(const byte *archive, uint32 archiveSize, 
 	_pictureId = pictureId;
 	_format = format;
 	return true;
-}
-
-const Common::Array<byte> *MonsterAnimationResource::frame(uint16 index) const {
-	return index < _frames.size() ? &_frames[index] : nullptr;
 }
 
 Common::Array<Common::Array<byte> > ImageResource::decompressChunks(const byte *src, uint32 size) {

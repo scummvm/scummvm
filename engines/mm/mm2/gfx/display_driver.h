@@ -50,32 +50,32 @@ class DisplayDriver : public GraphicsDriver {
 	Common::HashMap<uint16, Capture> _captures;
 	uint16 _nextCapture = 1;
 
-	uint pixelsPerByte() const { return _cga ? 4 : 8; }
 	byte colorMask() const { return _cga ? 3 : 15; }
-	bool inside(int x, int y) const;
 	byte getPixel(int x, int y) const;
+	bool inside(int x, int y) const;
+	uint pixelsPerByte() const { return _cga ? 4 : 8; }
 	void setPixel(int x, int y, byte color);
-	void writeByte(int16 byteX, int y, byte mask, byte color, bool xorMode);
 	Span span(int16 left, int16 right) const;
+	void writeByte(int16 byteX, int y, byte mask, byte color, bool xorMode);
 	void writeCgaGlyphByte(uint address, byte bits, byte foreground, byte backgroundPattern);
 	void writeEgaGlyphByte(uint address, byte bits, byte foreground, byte background, bool xorMode);
 
 public:
 	explicit DisplayDriver(bool cga);
 
-	void setTarget(Graphics::ManagedSurface *target) { _target = target; }
 	void copyRectangle(const Graphics::ManagedSurface &source, Graphics::ManagedSurface &destination,
 		int16 left, int16 top, int16 right, int16 bottom) const;
+	void setTarget(Graphics::ManagedSurface *target) { _target = target; }
 
-	void setDrawColor(byte color) override;
-	void drawPoint(int16 x, int16 y, bool xorMode) override;
-	void drawHorizontalLine(int16 left, int16 y, int16 right, bool xorMode) override;
-	void drawVerticalLine(int16 x, int16 top, int16 bottom, bool xorMode) override;
 	uint16 captureRectangle(int16 left, int16 top, int16 right, int16 bottom) override;
-	void restoreRectangle(uint16 capture) override;
-	void scrollRectangle(int16 left, int16 top, int16 right, int16 bottom, int16 displacement) override;
 	void drawGlyph(byte glyph, byte style, byte column, byte row, byte foreground,
 		byte background, const byte *font, bool xorMode) override;
+	void drawHorizontalLine(int16 left, int16 y, int16 right, bool xorMode) override;
+	void drawPoint(int16 x, int16 y, bool xorMode) override;
+	void drawVerticalLine(int16 x, int16 top, int16 bottom, bool xorMode) override;
+	void restoreRectangle(uint16 capture) override;
+	void scrollRectangle(int16 left, int16 top, int16 right, int16 bottom, int16 displacement) override;
+	void setDrawColor(byte color) override;
 };
 
 } // namespace Gfx

@@ -37,18 +37,18 @@ class Blacksmith : public ServiceDialog {
 	uint _selected = 0;
 	int _saleSlot = -1;
 
-	bool startDialog() override;
-	bool handleInput(uint16 key) override;
 	bool drawMember();
 	void drawPanel();
+	bool handleInput(uint16 key) override;
+	bool startDialog() override;
 	uint _message = 0, _identified = 0;
-	bool show(Phase phase);
+	bool drawIdentity(uint itemIndex);
 	void drawMenu();
 	void drawStock();
-	bool drawIdentity(uint itemIndex);
-	bool trade(uint itemIndex);
-	bool showResult(uint result);
 	bool leave();
+	bool show(Phase phase);
+	bool showResult(uint result);
+	bool trade(uint itemIndex);
 public:
 	void draw() override;
 	Blacksmith() : ServiceDialog("Blacksmith") {}

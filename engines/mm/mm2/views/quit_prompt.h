@@ -34,8 +34,8 @@ class QuitPrompt : public CommandDialog {
 
 public:
 	QuitPrompt() : CommandDialog("QuitPrompt") {}
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool tick() override;
 };
 

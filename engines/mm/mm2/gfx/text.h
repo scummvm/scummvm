@@ -42,8 +42,8 @@ enum BorderGlyph {
 constexpr uint kTextCellWidth = 8;
 constexpr uint kTextCellHeight = 8;
 
-Common::String glyphString(byte glyph);
 Common::String formatNativeDecimal(uint32 value, int minimumWidth = 1, char padding = ' ');
+Common::String glyphString(byte glyph);
 
 } // namespace Gfx
 } // namespace MM2

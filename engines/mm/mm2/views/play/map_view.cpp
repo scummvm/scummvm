@@ -19,27 +19,27 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
-#include "common/endian.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "common/config-manager.h"
+#include "common/endian.h"
 #include "common/events.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "engines/util.h"
 #include "graphics/fonts/dosfont.h"
-#include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
 #include "mm/mm2/console.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play/map_view.h"
+#include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/views/views.h"
 #include <functional>
 
 namespace MM {
@@ -66,10 +66,6 @@ static const byte kRightInnerSelectors[] = {1, 2, 3, 4}, kRightOuterSelectors[] 
 static const byte kDirectionX[] = {3, 9, 13, 13, 2, 4, 9, 12, 2, 4, 9, 13, 3, 5, 7, 10};
 static const byte kDirectionY[] = {30, 53, 11, 12, 23, 54, 56, 20, 55, 22, 50, 10, 37, 18, 25, 45};
 
-bool MapView::loadStartingScene(byte type) {
-	return g_engine->resources().loadImage("sky", _sky) && loadSceneResources(type);
-}
-
 void MapView::clearSceneResources() {
 	_automap.clear();
 	_floor.clear();
@@ -84,6 +80,20 @@ void MapView::clearSceneResources() {
 
 void MapView::drawAutomapTile(int image, int x, int y) {
 	drawFrame(_automap, image, x, y);
+}
+
+bool MapView::loadOutdoorTerrain() {
+	Gfx::ImageResource &terrain = _terrain;
+	byte kind = g_engine->_playState.resident[Data::kMapTerrainKind] & 15;
+	if (kind == g_engine->_playState.resident[Data::kLoadedTerrainId]) return true;
+	terrain.clear();
+	const byte map = g_engine->_playState.resident[Data::kCurrentMapId];
+	if (map >= 0x29 && map <= 0x2c) kind = g_engine->_playState.resident[Data::kOutdoorTerrainKinds + map - 0x29];
+	const char *name = kind == 9 ? "desert" : kind == 10 ? "ocean" : kind == 11 ? "swamp" : kind == 12 ? "tundra" : nullptr;
+	g_engine->_playState.resident[Data::kLoadedTerrainId] = kind;
+	if (name && !g_engine->resources().loadImage(name, terrain)) return false;
+	WRITE_LE_UINT32(&g_engine->_playState.resident[Data::kOutdoorTerrainHandle], name ? 1 : 0);
+	return true;
 }
 
 bool MapView::loadSceneResources(byte type) {
@@ -121,18 +131,8 @@ bool MapView::loadSceneResources(byte type) {
 	return floorFrame != nullptr;
 }
 
-bool MapView::loadOutdoorTerrain() {
-	Gfx::ImageResource &terrain = _terrain;
-	byte kind = g_engine->_playState.resident[Data::kMapTerrainKind] & 15;
-	if (kind == g_engine->_playState.resident[Data::kLoadedTerrainId]) return true;
-	terrain.clear();
-	const byte map = g_engine->_playState.resident[Data::kCurrentMapId];
-	if (map >= 0x29 && map <= 0x2c) kind = g_engine->_playState.resident[Data::kOutdoorTerrainKinds + map - 0x29];
-	const char *name = kind == 9 ? "desert" : kind == 10 ? "ocean" : kind == 11 ? "swamp" : kind == 12 ? "tundra" : nullptr;
-	g_engine->_playState.resident[Data::kLoadedTerrainId] = kind;
-	if (name && !g_engine->resources().loadImage(name, terrain)) return false;
-	WRITE_LE_UINT32(&g_engine->_playState.resident[Data::kOutdoorTerrainHandle], name ? 1 : 0);
-	return true;
+bool MapView::loadStartingScene(byte type) {
+	return g_engine->resources().loadImage("sky", _sky) && loadSceneResources(type);
 }
 
 void MapView::drawFrame(const Gfx::ImageResource &resource, int image, int x, int y) {
@@ -289,17 +289,6 @@ bool MapView::drawOutdoorScene() {
 	return true;
 }
 
-void MapView::prepareScene() {
-	g_engine->_playState.refreshViewState();
-	g_engine->getScreen()->selectPage(1);
-	_paint = Paint::scene;
-}
-
-void MapView::redrawView() {
-	prepareScene();
-	draw();
-}
-
 void MapView::draw() {
 	const Paint paint = _paint;
 	_paint = Paint::none;
@@ -392,6 +381,17 @@ void MapView::draw() {
 	}
 	for (const QueuedSprite &entry : queue)
 		drawFrame(animation, entry.image, entry.x, entry.y);
+}
+
+void MapView::prepareScene() {
+	g_engine->_playState.refreshViewState();
+	g_engine->getScreen()->selectPage(1);
+	_paint = Paint::scene;
+}
+
+void MapView::redrawView() {
+	prepareScene();
+	draw();
 }
 
 void MapView::drawDirection() {

@@ -96,9 +96,9 @@ enum KeybindingMode {
 
 class MetaEngine {
 public:
+	static KeybindingMode getKeybindingMode();
 	static Common::KeymapArray initKeymaps();
 	static void setKeybindingMode(KeybindingMode mode);
-	static KeybindingMode getKeybindingMode();
 
 	static Common::KeyState getActionKeyState(KeybindingAction action);
 	static int getActionNativeKey(KeybindingAction action);

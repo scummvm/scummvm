@@ -37,16 +37,16 @@ class PartyOrder : public ServiceDialog {
 	byte _last = 0;          ///< Highest accepted party digit.
 	uint16 _window = 0;      ///< Exchange window whose background is restored on close.
 	bool _inCombat = false;  ///< Combat supplies the source slot and performs the exchange.
-	bool startDialog() override;
 	bool handleInput(uint16 key) override;
+	bool startDialog() override;
 
 public:
 	PartyOrder() : ServiceDialog("PartyOrder") {}
-	void draw() override;
 	bool dismiss();
-	bool reorder(byte first = 0xff);
+	void draw() override;
 	bool exchanged() const { return _first != 0x1b && _second != 0x1b; }
 	byte first() const { return _first; }
+	bool reorder(byte first = 0xff);
 	byte second() const { return _second; }
 };
 

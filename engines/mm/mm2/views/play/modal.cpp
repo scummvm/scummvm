@@ -20,29 +20,23 @@
  */
 
 
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "common/system.h"
-#include "mm/mm2/metaengine.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/gfx/windows.h"
+#include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/timing.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/views.h"
+#include "mm/mm2/timing.h"
 #include "mm/mm2/views/play/modal.h"
-#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/monster_animation.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
-
-void EffectPlayback::start(const SoundEffectCursor &cursor, uint32 now) {
-	_cursor = cursor;
-	_noteEnd = now;
-	_playing = _ready = false;
-}
 
 bool EffectPlayback::advance(uint32 now) {
 	if ((int32)(now - deadline()) < 0)
@@ -69,6 +63,20 @@ bool EffectPlayback::advance(uint32 now) {
 	return false;
 }
 
+void EffectPlayback::start(const SoundEffectCursor &cursor, uint32 now) {
+	_cursor = cursor;
+	_noteEnd = now;
+	_playing = _ready = false;
+}
+
+bool PlayInput::advanceEffect(uint32 now) {
+	if (!_afterEffect || !_effect.advance(now))
+		return true;
+	std::function<bool()> resume;
+	resume.swap(_afterEffect);
+	return resume();
+}
+
 bool PlayInput::playEffect(int16 effect, std::function<bool()> resume) {
 	assert(!effectPending());
 	const auto &state = g_engine->playResidentState();
@@ -83,25 +91,9 @@ bool PlayInput::playEffect(int16 effect, std::function<bool()> resume) {
 	return true;
 }
 
-bool PlayInput::advanceEffect(uint32 now) {
-	if (!_afterEffect || !_effect.advance(now))
-		return true;
-	std::function<bool()> resume;
-	resume.swap(_afterEffect);
-	return resume();
-}
-
 void PlayInput::queueInput(const Common::Event &event) {
 	g_engine->_views->_play.bufferEvent(event);
 	inputReady();
-}
-
-bool PlayInput::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
-	Common::Event event;
-	event.type = Common::EVENT_KEYDOWN;
-	event.kbd = msg;
-	queueInput(event);
-	return true;
 }
 
 bool PlayInput::msgAction(const Graphics::Views::ActionMessage &msg) {
@@ -118,15 +110,16 @@ bool PlayInput::msgAction(const Graphics::Views::ActionMessage &msg) {
 	return true;
 }
 
-uint16 CommandDialog::pollKey() const {
-	return g_engine->playView().pollKey();
+bool PlayInput::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	Common::Event event;
+	event.type = Common::EVENT_KEYDOWN;
+	event.kbd = msg;
+	queueInput(event);
+	return true;
 }
 
-void CommandDialog::SceneKeyWait::start(uint32 now) {
-	animation = Gfx::AnimationPlayback();
-	nextPoll = now;
-	pollsLeft = 0;
-	completed = false;
+uint16 CommandDialog::pollKey() const {
+	return g_engine->playView().pollKey();
 }
 
 bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bool pollBacklog) {
@@ -166,6 +159,13 @@ bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bo
 	return true;
 }
 
+void CommandDialog::SceneKeyWait::start(uint32 now) {
+	animation = Gfx::AnimationPlayback();
+	nextPoll = now;
+	pollsLeft = 0;
+	completed = false;
+}
+
 bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 	key = 0;
 	const uint32 now = g_system->getMillis();
@@ -188,14 +188,14 @@ bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 	return true;
 }
 
-ScriptServices &CommandDialog::scripts() const {
-	return *g_engine->playView()._scriptServices;
-}
-
 void CommandDialog::returnToPlay() {
 	close();
 	if (g_engine->focusedView())
 		g_engine->focusedView()->tick();
+}
+
+ScriptServices &CommandDialog::scripts() const {
+	return *g_engine->playView()._scriptServices;
 }
 
 bool ServiceDialog::beginDialog() {
@@ -217,9 +217,24 @@ bool ServiceDialog::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	return _started;
 }
 
-void ServiceDialog::present() {
-	redraw();
-	g_engine->drawElements();
+void ServiceDialog::drawNumberPrompt(const char *prompt) {
+	ScriptServices &service = scripts();
+	if (_input != kNumber) {
+		service.drawCenteredMessage(prompt);
+		return;
+	}
+
+	g_engine->panelsView().drawCenteredPlayMessage(prompt);
+	Gfx::Windows &windows = g_engine->getScreen()->windows();
+	for (uint i = 0; i < _length; ++i)
+		windows.writeCharacter(_digits[i]);
+}
+
+bool ServiceDialog::endDialog() {
+	assert(g_engine->focusedView() == this);
+	_input = kNone;
+	close();
+	return true;
 }
 
 bool ServiceDialog::playSound(int16 effect, std::function<bool()> resume) {
@@ -232,16 +247,21 @@ bool ServiceDialog::playSound(int16 effect, std::function<bool()> resume) {
 	});
 }
 
-bool ServiceDialog::endDialog() {
-	assert(g_engine->focusedView() == this);
-	_input = kNone;
-	close();
+void ServiceDialog::present() {
+	redraw();
+	g_engine->drawElements();
+}
+
+bool ServiceDialog::waitChild() {
+	_input = kChild;
 	return true;
 }
 
-bool ServiceDialog::waitMonster() {
-	_input = kMonster;
-	_scene.start(_time);
+bool ServiceDialog::waitCursor(byte column, byte row) {
+	_input = kCursor;
+	_column = column;
+	_row = row;
+	_deadline = _time;
 	return true;
 }
 
@@ -256,31 +276,17 @@ bool ServiceDialog::waitKey() {
 	return true;
 }
 
-bool ServiceDialog::waitCursor(byte column, byte row) {
-	_input = kCursor;
-	_column = column;
-	_row = row;
+bool ServiceDialog::waitKeyboard(uint16 count) {
+	_input = kTimer;
+	_polls = (uint16)(count * 2) + 1U;
 	_deadline = _time;
 	return true;
 }
 
-bool ServiceDialog::waitWindowCursor() {
-	_input = kWindowCursor;
-	_deadline = _time;
+bool ServiceDialog::waitMonster() {
+	_input = kMonster;
+	_scene.start(_time);
 	return true;
-}
-
-void ServiceDialog::drawNumberPrompt(const char *prompt) {
-	ScriptServices &service = scripts();
-	if (_input != kNumber) {
-		service.drawCenteredMessage(prompt);
-		return;
-	}
-
-	g_engine->panelsView().drawCenteredPlayMessage(prompt);
-	Gfx::Windows &windows = g_engine->getScreen()->windows();
-	for (uint i = 0; i < _length; ++i)
-		windows.writeCharacter(_digits[i]);
 }
 
 bool ServiceDialog::waitNumber(Gfx::TextWindowState &window, byte maxDigits) {
@@ -292,21 +298,15 @@ bool ServiceDialog::waitNumber(Gfx::TextWindowState &window, byte maxDigits) {
 	return true;
 }
 
-bool ServiceDialog::waitKeyboard(uint16 count) {
-	_input = kTimer;
-	_polls = (uint16)(count * 2) + 1U;
-	_deadline = _time;
-	return true;
-}
-
 bool ServiceDialog::waitTicks(uint16 ticks) {
 	_input = kDelay;
 	_deadline = g_engine->_timerOrigin + timerWaitEnd(_time - g_engine->_timerOrigin, ticks);
 	return true;
 }
 
-bool ServiceDialog::waitChild() {
-	_input = kChild;
+bool ServiceDialog::waitWindowCursor() {
+	_input = kWindowCursor;
+	_deadline = _time;
 	return true;
 }
 
@@ -436,6 +436,16 @@ void ServiceDialog::queueInput(const Common::Event &event) {
 	PlayInput::queueInput(event);
 }
 
+bool ServiceDialog::nextInputPoll(uint32 &deadline) const {
+	if (_input == kMonster || _input == kIndoor)
+		deadline = _scene.nextPoll;
+	else if (_input == kTimer)
+		deadline = _deadline;
+	else
+		return false;
+	return true;
+}
+
 bool ServiceDialog::tick() {
 	if (_dispatching || g_engine->focusedView() != this)
 		return true;
@@ -446,16 +456,6 @@ bool ServiceDialog::tick() {
 		error("MM2: Failed to advance %s", getName().c_str());
 	if (!g_engine->shouldQuit() && _input == kNone && g_engine->focusedView() && g_engine->focusedView() != this)
 		g_engine->focusedView()->tick();
-	return true;
-}
-
-bool ServiceDialog::nextInputPoll(uint32 &deadline) const {
-	if (_input == kMonster || _input == kIndoor)
-		deadline = _scene.nextPoll;
-	else if (_input == kTimer)
-		deadline = _deadline;
-	else
-		return false;
 	return true;
 }
 

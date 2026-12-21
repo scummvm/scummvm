@@ -19,16 +19,16 @@
  *
  */
 
-#include "common/endian.h"
 #include "audio/softsynth/pcspk.h"
 #include "common/array.h"
-#include "mm/mm2/resources.h"
+#include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/views/play.h"
+#include "mm/mm2/resources.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/sound_effect.h"
 #include "mm/mm2/timing.h"
+#include "mm/mm2/views/play.h"
 
 namespace MM {
 namespace MM2 {
@@ -60,6 +60,10 @@ bool Sound::init() {
 	return _ready;
 }
 
+bool Sound::isPlaying() const {
+	return _ready && (_speaker->isPlaying() || (_musicStream && _musicStream->isPlaying()));
+}
+
 void Sound::stop() {
 	if (_ready)
 		_speaker->stop();
@@ -67,18 +71,9 @@ void Sound::stop() {
 		_musicStream->stop();
 }
 
-bool Sound::isPlaying() const {
-	return _ready && (_speaker->isPlaying() || (_musicStream && _musicStream->isPlaying()));
-}
-
 void Sound::playTone(int frequency, int32 lengthMs) {
 	if (_ready)
 		_speaker->play(Audio::PCSpeaker::kWaveFormSquare, frequency, lengthMs);
-}
-
-void Sound::queueTone(float frequency, uint32 lengthUs) {
-	if (_ready)
-		_speaker->playQueue(Audio::PCSpeaker::kWaveFormSquare, frequency, lengthUs);
 }
 
 void Sound::queueSilence(uint32 lengthUs) {
@@ -86,13 +81,13 @@ void Sound::queueSilence(uint32 lengthUs) {
 		_speaker->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, lengthUs);
 }
 
-bool Sound::isEffectPlaying() const {
-	return _ready && _speaker->isPlaying();
+void Sound::queueTone(float frequency, uint32 lengthUs) {
+	if (_ready)
+		_speaker->playQueue(Audio::PCSpeaker::kWaveFormSquare, frequency, lengthUs);
 }
 
-void Sound::queueEffectTone(uint16 frequency, uint16 ticks) {
-	const uint16 divisor = speakerPitDivisor(frequency);
-	queueTone((float)kPitFrequency / (divisor ? divisor : 0x10000), timerTicksToMicros(ticks));
+bool Sound::isEffectPlaying() const {
+	return _ready && _speaker->isPlaying();
 }
 
 bool Sound::playTimerDriverMelody() {
@@ -131,6 +126,11 @@ bool Sound::playTimerDriverMelody() {
 	}
 
 	return true;
+}
+
+void Sound::queueEffectTone(uint16 frequency, uint16 ticks) {
+	const uint16 divisor = speakerPitDivisor(frequency);
+	queueTone((float)kPitFrequency / (divisor ? divisor : 0x10000), timerTicksToMicros(ticks));
 }
 
 } // namespace MM2

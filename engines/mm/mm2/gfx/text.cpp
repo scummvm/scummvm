@@ -29,12 +29,6 @@ static const uint32 kDecimalPowers[] = {
 	1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 0x540be400
 };
 
-Common::String glyphString(byte glyph) {
-	Common::String text;
-	text += (char)glyph;
-	return text;
-}
-
 Common::String formatNativeDecimal(uint32 value, int minimumWidth, char padding) {
 	if (minimumWidth > 24)
 		minimumWidth = 24;
@@ -51,6 +45,12 @@ Common::String formatNativeDecimal(uint32 value, int minimumWidth, char padding)
 		text += (char)('0' + (byte)digit);
 		value -= divisor * digit;
 	}
+	return text;
+}
+
+Common::String glyphString(byte glyph) {
+	Common::String text;
+	text += (char)glyph;
 	return text;
 }
 

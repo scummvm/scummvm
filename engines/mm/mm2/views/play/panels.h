@@ -33,15 +33,15 @@ namespace Views {
 class DirtyRegionServices {
 public:
 	virtual ~DirtyRegionServices() {}
-	bool redrawRegions(byte *resident, uint residentSize);
-	virtual void resetViewport() = 0;
-	virtual void reloadMapResources() = 0;
-	virtual void setTextColor(byte color) = 0;
-	virtual void drawStatusSeparator() = 0;
-	virtual void drawStatusBar() = 0;
+	virtual void copyPlayView() = 0;
 	virtual void drawPartyList() = 0;
 	virtual void drawPlayView() = 0;
-	virtual void copyPlayView() = 0;
+	virtual void drawStatusBar() = 0;
+	virtual void drawStatusSeparator() = 0;
+	bool redrawRegions(byte *resident, uint residentSize);
+	virtual void reloadMapResources() = 0;
+	virtual void resetViewport() = 0;
+	virtual void setTextColor(byte color) = 0;
 };
 
 class PlayPanelsView : public Graphics::Views::UIElement {
@@ -53,32 +53,32 @@ private:
 	Frame _frame = Frame::initial;
 	Paint _paint = Paint::none;
 
+	void drawDateAndFacing();
 	void drawOptionsPanel();
 	void drawProtectionPanel();
 	void drawStatusBar();
-	void drawDateAndFacing();
 
 public:
 	PlayPanelsView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}
 
-	void drawPlayScreenFrame();
+	void draw() override;
+	void drawCenteredPlayMessage(const char *text);
+	void drawEscToGoBackPrompt();
 	void drawPlayBorderJunctions();
+	void drawPlayPartyList();
+	void drawPlayScreenFrame();
 	void drawPlayStatusSeparator();
 	void drawPlayStatusSeparators();
-	void drawPlayPartyList();
-	void selectPanel(Data::PlayPanelMode mode, bool refreshStatus = false);
+	void drawPressSpacePrompt();
+	void drawQuickReference();
+	void drawSpellCastError(byte index);
+	void prepareFrame(Frame frame);
+	void redrawDate();
 	void redrawSidePanel();
 	void redrawStatus();
 	void refreshStatus();
-	void redrawDate();
-	void drawQuickReference();
-	void drawCenteredPlayMessage(const char *text);
-	void drawPressSpacePrompt();
-	void drawEscToGoBackPrompt();
+	void selectPanel(Data::PlayPanelMode mode, bool refreshStatus = false);
 	void writeConditionName(byte condition);
-	void drawSpellCastError(byte index);
-	void prepareFrame(Frame frame);
-	void draw() override;
 };
 
 } // namespace Views

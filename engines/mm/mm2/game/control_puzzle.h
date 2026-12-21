@@ -29,23 +29,23 @@ namespace MM2 {
 namespace Game {
 
 enum { kCipherTimeRemaining = 0x436 };
-void setupControlGuards(byte *state);
 void enterControlRoom(byte *state);
+void setupControlGuards(byte *state);
 enum class GuardReply { accepted, rejected, invalid };
 GuardReply checkGuardPassword(const byte *state, const byte *answer, uint length);
 void ejectControlParty(byte *state);
-void stopCipherClock(byte *state);
-bool shuffleCipher(byte *state);
 byte encodeCipherLetter(const byte *state, byte character);
+bool shuffleCipher(byte *state);
+void stopCipherClock(byte *state);
 enum class ControlReturn { play, inn, death };
 ControlReturn resumeControlRoom(byte *state);
 
 enum ControlExit { kGuardDefeat = 1, kGameCompleted, kCipherTimeout };
-bool tickCipherClock(byte *state);
-void leaveControlRoom(byte *state, ControlExit reason);
-void startCipherClock(byte *state);
-bool matchesCipher(const byte *state, const byte *answer, uint length);
 bool awardEndingScore(byte *state, uint32 &score);
+void leaveControlRoom(byte *state, ControlExit reason);
+bool matchesCipher(const byte *state, const byte *answer, uint length);
+void startCipherClock(byte *state);
+bool tickCipherClock(byte *state);
 
 } // namespace Game
 } // namespace MM2

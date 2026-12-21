@@ -19,14 +19,14 @@
  */
 
 #include "common/endian.h"
-#include "mm/mm2/data/messages.h"
-#include "mm/mm2/mm2.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/roster.h"
+#include "mm/mm2/mm2.h"
 #include "mm/mm2/views/locations/training.h"
+#include "mm/mm2/views/play/script_services.h"
 
 namespace MM {
 namespace MM2 {
@@ -64,22 +64,6 @@ static void drawTrainingResult(ScriptServices &services, const Game::TrainingRes
 	}
 }
 
-bool Training::startDialog() {
-	byte *resident = g_engine->playResidentState().data();
-	const byte town = resident[Data::kCurrentMapId];
-	if (town >= ARRAYSIZE(Data::kTrainingGreetings))
-		return false;
-	_selected = 0;
-	_cost = 0;
-	resident[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
-	resident[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
-	resident[Data::kActionResult] = 0;
-	_phase = kGreeting;
-	present();
-	waitMonster();
-	return tick();
-}
-
 bool Training::showMember() {
 	const byte *resident = g_engine->playResidentState().data();
 	const uint size = g_engine->playResidentState().size();
@@ -98,6 +82,22 @@ bool Training::showMember() {
 	_phase = kMember;
 	present();
 	return waitMonster();
+}
+
+bool Training::startDialog() {
+	byte *resident = g_engine->playResidentState().data();
+	const byte town = resident[Data::kCurrentMapId];
+	if (town >= ARRAYSIZE(Data::kTrainingGreetings))
+		return false;
+	_selected = 0;
+	_cost = 0;
+	resident[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
+	resident[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
+	resident[Data::kActionResult] = 0;
+	_phase = kGreeting;
+	present();
+	waitMonster();
+	return tick();
 }
 
 void Training::draw() {

@@ -22,8 +22,8 @@
 #ifndef MM_MM2_SOUND_H
 #define MM_MM2_SOUND_H
 
-#include "common/scummsys.h"
 #include "audio/mixer.h"
+#include "common/scummsys.h"
 
 namespace Audio {
 class PCSpeaker;
@@ -45,16 +45,16 @@ public:
 	~Sound();
 
 	bool init();
-	void stop();
 	bool isPlaying() const;
+	void stop();
 
 	void playTone(int frequency, int32 lengthMs);
-	void queueTone(float frequency, uint32 lengthUs);
 	void queueSilence(uint32 lengthUs);
+	void queueTone(float frequency, uint32 lengthUs);
 
-	void queueEffectTone(uint16 frequency, uint16 ticks);
 	bool isEffectPlaying() const;
 	bool playTimerDriverMelody();
+	void queueEffectTone(uint16 frequency, uint16 ticks);
 };
 
 } // namespace MM2

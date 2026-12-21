@@ -35,17 +35,17 @@ private:
 	uint _bank = 0;
 	uint _slot = 0;
 
-	void drawList();
-	void showDetailPrompts();
-	void listKey(int key);
-	void detailKey(int key);
-	void finishRename(const Common::String &name);
 	void deleteKey(int key);
+	void detailKey(int key);
+	void drawList();
+	void finishRename(const Common::String &name);
+	void listKey(int key);
+	void showDetailPrompts();
 public:
 	ViewCharacters() : RosterMenu("ViewCharacters") {}
 
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool tick() override;
 };
 

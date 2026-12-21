@@ -18,27 +18,13 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/command_dispatch.h"
 
 namespace MM {
 namespace MM2 {
 namespace Game {
-
-bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services) {
-	if (key == 'R') {
-		if (!services.performPlayCommandAction(kPlayScreenReset, 0))
-			return false;
-		resident[Data::kCheckTileEvent] = 1;
-		resident[Data::kStatusMessageVisible] = 1;
-	} else if (key >= '1' && key <= '8') {
-		return services.performPlayCommandAction(kPlaySetPageZero, 0) &&
-			services.performPlayCommandAction(kPlayDrawPartyList, 0) &&
-			services.performPlayCommandAction(kPlaySetPageOne, 0);
-	}
-	return true;
-}
 
 bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services) {
 	if (!resident || residentSize <= Data::kCheckTileEvent)
@@ -107,6 +93,20 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 			return services.isCommandPending() || finishPlayCommand(key, resident, services);
 		}
 		break;
+	}
+	return true;
+}
+
+bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services) {
+	if (key == 'R') {
+		if (!services.performPlayCommandAction(kPlayScreenReset, 0))
+			return false;
+		resident[Data::kCheckTileEvent] = 1;
+		resident[Data::kStatusMessageVisible] = 1;
+	} else if (key >= '1' && key <= '8') {
+		return services.performPlayCommandAction(kPlaySetPageZero, 0) &&
+			services.performPlayCommandAction(kPlayDrawPartyList, 0) &&
+			services.performPlayCommandAction(kPlaySetPageOne, 0);
 	}
 	return true;
 }

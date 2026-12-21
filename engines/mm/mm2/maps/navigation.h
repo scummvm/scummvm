@@ -21,8 +21,8 @@
 #ifndef MM_MM2_MAPS_NAVIGATION_H
 #define MM_MM2_MAPS_NAVIGATION_H
 
-#include "mm/mm2/data/resident.h"
 #include "common/scummsys.h"
+#include "mm/mm2/data/resident.h"
 
 namespace MM {
 namespace MM2 {
@@ -50,12 +50,12 @@ struct OutdoorTerrainSelection {
 class MovementServices {
 public:
 	virtual ~MovementServices() {}
-	virtual void refreshMapBoundary() = 0;
-	virtual int16 getBlockReason() = 0;
-	virtual void redrawEffectPanel() = 0;
-	virtual void showBlockedMessage(int16 reason) = 0;
-	virtual void playMovementSound() = 0;
 	virtual void finishPartyTurn(byte *resident);
+	virtual int16 getBlockReason() = 0;
+	virtual void playMovementSound() = 0;
+	virtual void redrawEffectPanel() = 0;
+	virtual void refreshMapBoundary() = 0;
+	virtual void showBlockedMessage(int16 reason) = 0;
 };
 
 enum MapTransitionAction {
@@ -71,9 +71,9 @@ enum MapTransitionAction {
 class MapTransitionServices {
 public:
 	virtual ~MapTransitionServices() {}
-	bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize);
 	bool finishPartyTravel(byte *resident, uint size, byte oldMap, byte oldX, byte oldY, MovementServices &movement);
 	virtual bool performMapTransition(MapTransitionAction action, uint16 argument, uint32 &result) = 0;
+	bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize);
 };
 
 bool getResidentTerrainImage(const byte *resident, uint residentSize, byte code, byte &image);

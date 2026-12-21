@@ -19,22 +19,33 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "common/endian.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/town_services.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
 #include "mm/mm2/views/locations/arena.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
 
+
+bool Arena::finishBattle() {
+	ScriptServices &services = scripts();
+	byte *resident = g_engine->playResidentState().data();
+	bool won;
+	if (!Game::settleArenaBattle(resident, services.engine.playResidentState().size(), _ticket, won, _reward))
+		return false;
+	_notice = won ? kWinner : kNone;
+	present();
+	return showResult();
+}
 
 bool Arena::startDialog() {
 	ScriptServices &services = scripts();
@@ -57,17 +68,6 @@ bool Arena::startDialog() {
 	return showResult();
 }
 
-bool Arena::finishBattle() {
-	ScriptServices &services = scripts();
-	byte *resident = g_engine->playResidentState().data();
-	bool won;
-	if (!Game::settleArenaBattle(resident, services.engine.playResidentState().size(), _ticket, won, _reward))
-		return false;
-	_notice = won ? kWinner : kNone;
-	present();
-	return showResult();
-}
-
 void Arena::draw() {
 	ScriptServices &services = scripts();
 	if (_notice == kNone)
@@ -86,14 +86,6 @@ void Arena::draw() {
 	}
 }
 
-bool Arena::showResult() {
-	if (g_engine->playResidentState()[Data::kPlayExitState])
-		return leave();
-	g_engine->updateScreen();
-	_phase = kMessage;
-	return waitKey();
-}
-
 bool Arena::handleInput(uint16) {
 	if (_phase == kBattle)
 		return finishBattle();
@@ -105,6 +97,14 @@ bool Arena::leave() {
 	byte *resident = g_engine->playResidentState().data();
 	Game::leaveArenaCell(resident);
 	return endDialog();
+}
+
+bool Arena::showResult() {
+	if (g_engine->playResidentState()[Data::kPlayExitState])
+		return leave();
+	g_engine->updateScreen();
+	_phase = kMessage;
+	return waitKey();
 }
 
 } // namespace Views

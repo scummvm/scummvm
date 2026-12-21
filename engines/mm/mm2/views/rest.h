@@ -32,9 +32,9 @@ namespace Views {
 class Rest : public ServiceDialog {
 	bool _allowed = false;
 	bool _inEncounter = false;
-	bool waitAnswer();
-	bool startDialog() override;
 	bool handleInput(uint16 key) override;
+	bool startDialog() override;
+	bool waitAnswer();
 public:
 	void draw() override;
 	Rest() : ServiceDialog("Rest") {}

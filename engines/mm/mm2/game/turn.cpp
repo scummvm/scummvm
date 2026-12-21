@@ -18,9 +18,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/turn.h"
 
 namespace MM {
@@ -41,25 +41,6 @@ static bool checkTurnInput(byte *resident, uint residentSize, bool &needsInput) 
 	if (needsInput)
 		resident[Data::kViewRefreshMode] = 0;
 	return true;
-}
-
-bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
-		PlayEncounterServices &encounters, bool resumeAtInput, bool &needsInput) {
-	if (!resident || residentSize < 0x10000)
-		return false;
-	bool active;
-	if (!resumeAtInput) {
-		if (!Data::hasActivePartyMember(resident, residentSize, active))
-			return false;
-		if (!active && !loop.performPlayLoopAction(kLoopResumeAfterDeath))
-			return false;
-		if (!active && loop.isTurnSuspended()) {
-			needsInput = false;
-			return true;
-		}
-		return beginLivingTurn(resident, residentSize, loop, encounters, needsInput);
-	}
-	return checkTurnInput(resident, residentSize, needsInput);
 }
 
 bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
@@ -92,6 +73,25 @@ bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 	return continueTileEvents(resident, residentSize, loop, needsInput);
 }
 
+bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
+		PlayEncounterServices &encounters, bool resumeAtInput, bool &needsInput) {
+	if (!resident || residentSize < 0x10000)
+		return false;
+	bool active;
+	if (!resumeAtInput) {
+		if (!Data::hasActivePartyMember(resident, residentSize, active))
+			return false;
+		if (!active && !loop.performPlayLoopAction(kLoopResumeAfterDeath))
+			return false;
+		if (!active && loop.isTurnSuspended()) {
+			needsInput = false;
+			return true;
+		}
+		return beginLivingTurn(resident, residentSize, loop, encounters, needsInput);
+	}
+	return checkTurnInput(resident, residentSize, needsInput);
+}
+
 bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loop, bool &needsInput) {
 	if (!resident || residentSize < 0x10000)
 		return false;
@@ -122,6 +122,19 @@ bool endTileEvents(byte *resident, uint residentSize, bool &needsInput) {
 	return checkTurnInput(resident, residentSize, needsInput);
 }
 
+bool finishPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop) {
+	if (!resident || residentSize < 0x10000)
+		return false;
+	bool active;
+	if (!Data::hasActivePartyMember(resident, residentSize, active))
+		return false;
+	if (active && READ_LE_UINT16(resident + 0x6050)) {
+		resident[Data::kCheckTileEvent] = 1;
+		return loop.performPlayLoopAction(kLoopRefreshStatus);
+	}
+	return true;
+}
+
 bool runPlayCommand(byte *resident, uint residentSize, PlayLoopServices &loop,
 		PlayCommandServices &commands, uint16 key) {
 	if (!resident || residentSize < 0x10000)
@@ -133,19 +146,6 @@ bool runPlayCommand(byte *resident, uint residentSize, PlayLoopServices &loop,
 			return false;
 		if (!loop.performPlayLoopAction(kLoopPageOne) || !dispatchPlayCommand(key, resident, residentSize, commands))
 			return false;
-	}
-	return true;
-}
-
-bool finishPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop) {
-	if (!resident || residentSize < 0x10000)
-		return false;
-	bool active;
-	if (!Data::hasActivePartyMember(resident, residentSize, active))
-		return false;
-	if (active && READ_LE_UINT16(resident + 0x6050)) {
-		resident[Data::kCheckTileEvent] = 1;
-		return loop.performPlayLoopAction(kLoopRefreshStatus);
 	}
 	return true;
 }

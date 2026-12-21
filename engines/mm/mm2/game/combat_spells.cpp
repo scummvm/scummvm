@@ -19,17 +19,17 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/monsters.h"
-#include "mm/mm2/maps/map_data.h"
-#include "mm/mm2/game/damage.h"
-#include "mm/mm2/game/combat_spells.h"
-#include "mm/mm2/game/party_spells.h"
-#include "mm/mm2/game/spell_casting.h"
 #include "common/endian.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/monsters.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/combat_rules.h"
+#include "mm/mm2/game/combat_spells.h"
+#include "mm/mm2/game/damage.h"
+#include "mm/mm2/game/party_spells.h"
+#include "mm/mm2/game/spell_casting.h"
+#include "mm/mm2/maps/map_data.h"
 #include "mm/mm2/utils/random.h"
 
 namespace MM {
@@ -40,6 +40,26 @@ static const uint16 kEncaseDamage[] = {10, 20, 40, 80};
 static const byte kEncaseDamageKinds[] = {6, 5, 4, 5};
 
 static const byte kSpellConditionMasks[] = {2, 4, 8, 16, 32, 64, 128};
+
+void cancelCombatItem(const CombatCast &cast, byte *state) {
+	discardBlockedCosts(cast, state);
+	state[Data::kCastingFromItem] = 0;
+	state[Data::kCastingSpell] = 0;
+}
+
+bool completeCombatCast(const CombatCast &cast, byte *state) {
+	if (cast.item)
+		return cast.kind != CombatSpellKind::banish && consumeItemTurn(state);
+	state[Data::kCastingSpell] = 0;
+	return state[Data::kSpellActed] != 0;
+}
+
+bool consumeItemTurn(byte *state) {
+	if (!state[Data::kCastingFromItem])
+		return false;
+	state[Data::kCastingFromItem] = 0;
+	return true;
+}
 
 CastPreparation prepareCombatCast(CombatCast &cast, byte *state, uint size, byte *caster, uint16 spellId, bool item) {
 	cast = CombatCast();
@@ -143,26 +163,6 @@ bool settleCombatCast(const CombatCast &cast, byte *state, uint size, byte *cast
 	return !state[Data::kSpellActed] || applySpellCosts(state, size, caster, Data::kCharacterRecordSize);
 }
 
-bool consumeItemTurn(byte *state) {
-	if (!state[Data::kCastingFromItem])
-		return false;
-	state[Data::kCastingFromItem] = 0;
-	return true;
-}
-
-bool completeCombatCast(const CombatCast &cast, byte *state) {
-	if (cast.item)
-		return cast.kind != CombatSpellKind::banish && consumeItemTurn(state);
-	state[Data::kCastingSpell] = 0;
-	return state[Data::kSpellActed] != 0;
-}
-
-void cancelCombatItem(const CombatCast &cast, byte *state) {
-	discardBlockedCosts(cast, state);
-	state[Data::kCastingFromItem] = 0;
-	state[Data::kCastingSpell] = 0;
-}
-
 PartyBoost castCombatBoost(byte *state, byte target, uint16 spellId) {
 	const uint16 targetSlot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + target * 2]);
 	if (targetSlot >= 48) return kInvalidBoost;
@@ -185,6 +185,28 @@ PartyBoost castCombatBoost(byte *state, byte target, uint16 spellId) {
 		}
 	}
 	return kBoostFailed;
+}
+
+bool healMoonRayParty(byte *state) {
+	const int16 count = READ_LE_INT16(&state[Data::kPartyCount]);
+	if (count > 8) return false;
+	ResidentRandom healingRng(READ_LE_UINT16(&state[Data::kRandomSeed]));
+	for (int i = 0; i < count; ++i) {
+		const uint16 memberSlot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + i * 2]);
+		if (memberSlot >= 48) return false;
+		byte *member = state + Data::kRoster + memberSlot * Data::kCharacterRecordSize;
+		uint16 healing;
+		if (!healingRng.range(1, 91, healing)) return false;
+		healing += 9;
+		WRITE_LE_UINT16(&state[Data::kSpellDamage], healing);
+		if (member[Data::kCondition] < Data::kTerminalCondition) {
+			member[Data::kCondition] &= 0x2f;
+			const uint16 hp = (uint16)(READ_LE_UINT16(member + Data::kHitPoints) + healing);
+			WRITE_LE_UINT16(member + Data::kHitPoints, MIN<uint16>(hp, READ_LE_UINT16(member + Data::kCurrentMaxHitPoints)));
+		}
+	}
+	WRITE_LE_UINT16(&state[Data::kRandomSeed], healingRng.seed());
+	return true;
 }
 
 bool prepareEncasement(byte *state, byte &kind) {
@@ -239,28 +261,6 @@ bool rollOffensiveSpell(byte *state, const byte *character, uint16 spellId, byte
 	}
 	if (effect.areaReserve) { ++state[Data::kSpellIncludesReserves]; spellCount = state[Data::kEncounterMonsterCount]; }
 	WRITE_LE_UINT16(&state[Data::kSpellDamage], rolled);
-	return true;
-}
-
-bool healMoonRayParty(byte *state) {
-	const int16 count = READ_LE_INT16(&state[Data::kPartyCount]);
-	if (count > 8) return false;
-	ResidentRandom healingRng(READ_LE_UINT16(&state[Data::kRandomSeed]));
-	for (int i = 0; i < count; ++i) {
-		const uint16 memberSlot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + i * 2]);
-		if (memberSlot >= 48) return false;
-		byte *member = state + Data::kRoster + memberSlot * Data::kCharacterRecordSize;
-		uint16 healing;
-		if (!healingRng.range(1, 91, healing)) return false;
-		healing += 9;
-		WRITE_LE_UINT16(&state[Data::kSpellDamage], healing);
-		if (member[Data::kCondition] < Data::kTerminalCondition) {
-			member[Data::kCondition] &= 0x2f;
-			const uint16 hp = (uint16)(READ_LE_UINT16(member + Data::kHitPoints) + healing);
-			WRITE_LE_UINT16(member + Data::kHitPoints, MIN<uint16>(hp, READ_LE_UINT16(member + Data::kCurrentMaxHitPoints)));
-		}
-	}
-	WRITE_LE_UINT16(&state[Data::kRandomSeed], healingRng.seed());
 	return true;
 }
 
@@ -408,31 +408,11 @@ bool applyCombatSpell(byte *resident, uint size, const byte *character, uint cha
 	return true;
 }
 
-bool beginSpellHits(SpellHits &hits, byte *state, byte count, byte first, byte kind, bool monster) {
-	const bool announce = state[Data::kSpellStatusMode] != 2;
-	if (!announce) state[Data::kSpellStatusMode] = 0;
-	hits.count = MIN<byte>(count, state[Data::kEncounterMonsterCount]);
-	hits.first = first;
-	hits.kind = kind;
-	hits.end = state[Data::kSpellIncludesReserves] ? 11 : 10;
-	hits.monster = monster;
-	hits.damage = READ_LE_UINT16(state + Data::kSpellDamage);
-	hits.mode = state[Data::kSpellStatusMode];
-	return announce;
-}
-
 void advanceSpellHit(SpellHits &hits, byte *state) {
 	WRITE_LE_UINT16(state + Data::kSpellDamage, hits.damage);
 	state[Data::kSpellStatusMode] = hits.mode;
 	--hits.count;
 	++hits.first;
-}
-
-bool hasNextSpellHit(const SpellHits &hits, byte *state) {
-	if (hits.count && hits.first != hits.end && hits.first < state[Data::kEncounterMonsterCount]) return true;
-	state[Data::kSpellIncludesReserves] = 0;
-	state[Data::kTargetMonster] = 0;
-	return false;
 }
 
 bool beginBanish(UndeadTargets &undead, byte *state, const byte *character, uint16 spell) {
@@ -447,6 +427,26 @@ bool beginBanish(UndeadTargets &undead, byte *state, const byte *character, uint
 	undead.remaining = state[Data::kEncounterMonsterCount];
 	if (undead.strength && undead.remaining > 10) undead.remaining = 10;
 	return true;
+}
+
+bool beginSpellHits(SpellHits &hits, byte *state, byte count, byte first, byte kind, bool monster) {
+	const bool announce = state[Data::kSpellStatusMode] != 2;
+	if (!announce) state[Data::kSpellStatusMode] = 0;
+	hits.count = MIN<byte>(count, state[Data::kEncounterMonsterCount]);
+	hits.first = first;
+	hits.kind = kind;
+	hits.end = state[Data::kSpellIncludesReserves] ? 11 : 10;
+	hits.monster = monster;
+	hits.damage = READ_LE_UINT16(state + Data::kSpellDamage);
+	hits.mode = state[Data::kSpellStatusMode];
+	return announce;
+}
+
+bool hasNextSpellHit(const SpellHits &hits, byte *state) {
+	if (hits.count && hits.first != hits.end && hits.first < state[Data::kEncounterMonsterCount]) return true;
+	state[Data::kSpellIncludesReserves] = 0;
+	state[Data::kTargetMonster] = 0;
+	return false;
 }
 
 BanishStep nextBanish(UndeadTargets &undead, byte *state, uint size, const byte *monsters, uint monsterSize) {
@@ -473,18 +473,6 @@ BanishStep nextBanish(UndeadTargets &undead, byte *state, uint size, const byte 
 		if (++undead.target == 11) break;
 	}
 	return undead.removed ? BanishStep::done : BanishStep::failed;
-}
-
-void restoreAreaHit(PartyTargets &targets, byte *state) {
-	if (targets.restore) {
-		WRITE_LE_UINT16(&state[Data::kAttackDamage], targets.damage);
-		if (targets.area) {
-			state[Data::kCheckDamageReduction] = targets.reduction;
-			state[Data::kCheckMagicResistance] = targets.magic;
-			state[Data::kDamageResistance] = targets.resistance;
-		}
-		targets.restore = false;
-	}
 }
 
 bool prepareAreaHits(PartyTargets &targets, byte *state, uint size, byte effect, byte index, bool area) {
@@ -525,6 +513,30 @@ bool prepareConditionHits(PartyTargets &targets, byte *state, uint size, byte ef
 	return true;
 }
 
+void restoreAreaHit(PartyTargets &targets, byte *state) {
+	if (targets.restore) {
+		WRITE_LE_UINT16(&state[Data::kAttackDamage], targets.damage);
+		if (targets.area) {
+			state[Data::kCheckDamageReduction] = targets.reduction;
+			state[Data::kCheckMagicResistance] = targets.magic;
+			state[Data::kDamageResistance] = targets.resistance;
+		}
+		targets.restore = false;
+	}
+}
+
+bool castCombatHealing(const CombatCast &cast, byte *state, uint size, byte target, bool &applied) {
+	const uint16 spellId = cast.id;
+	if (spellId == Game::kFirstAid || spellId == Game::kPowerCure || spellId == Game::kCureWounds) {
+		if (!Game::healSpellTarget(state, size,
+				target, cast.healing, applied)) return false;
+	} else if (spellId == Game::kRaiseDead) {
+		if (!Game::raiseSpellTarget(state, size, target, applied)) return false;
+	} else if (!Game::cureSpellTarget(state, size,
+			target, spellId, applied)) return false;
+	return true;
+}
+
 PartyCastResult castCombatParty(const CombatCast &cast, byte *state, uint size, byte *character) {
 	if (state[Data::kCurrentCellFlags] & 2) return PartyCastResult::blocked;
 	const uint16 spellId = cast.id;
@@ -541,18 +553,6 @@ PartyCastResult castCombatParty(const CombatCast &cast, byte *state, uint size, 
 	if (cast.item) state[Data::kSpellActed] = 1;
 	if (!succeeded) return PartyCastResult::failed;
 	return spellId == Game::kDivineIntervention ? PartyCastResult::silent : PartyCastResult::applied;
-}
-
-bool castCombatHealing(const CombatCast &cast, byte *state, uint size, byte target, bool &applied) {
-	const uint16 spellId = cast.id;
-	if (spellId == Game::kFirstAid || spellId == Game::kPowerCure || spellId == Game::kCureWounds) {
-		if (!Game::healSpellTarget(state, size,
-				target, cast.healing, applied)) return false;
-	} else if (spellId == Game::kRaiseDead) {
-		if (!Game::raiseSpellTarget(state, size, target, applied)) return false;
-	} else if (!Game::cureSpellTarget(state, size,
-			target, spellId, applied)) return false;
-	return true;
 }
 
 bool finishOffensiveSpell(const CombatCast &cast, byte *state) {
@@ -598,6 +598,18 @@ AreaEnd endAreaHits(const PartyTargets &targets, byte *state, uint size, const b
 	return AreaEnd::removeAttacker;
 }
 
+void beginCastSelection(byte *state, bool item) {
+	if (item) state[Data::kCastingFromItem] = 0;
+	state[Data::kSpellActed] = 0;
+}
+
+bool finishSpellRemoval(byte *state, uint size, SpellHits *hits) {
+	if (!finishCombatReserveDeath(state, size, hits && !state[Data::kSpellStatusMode])) return false;
+	state[Data::kMonsterRemovalPending] = 0;
+	if (hits) --hits->first;
+	return true;
+}
+
 bool loadSpellTarget(byte *state, uint size, byte first, const byte *monsters, uint monsterSize) {
 	state[Data::kTargetMonster] = first;
 	const uint id = state[Data::kEncounterMonsterIds + first];
@@ -610,18 +622,6 @@ bool removeBanishedMonster(byte *state, uint size, byte target) {
 	state[Data::kMonsterRemovalPending] = 1;
 	state[Data::kTargetMonster] = target;
 	return addCombatMonsterRewards(state, size) && removeCombatMonsterSlot(state, size);
-}
-
-bool finishSpellRemoval(byte *state, uint size, SpellHits *hits) {
-	if (!finishCombatReserveDeath(state, size, hits && !state[Data::kSpellStatusMode])) return false;
-	state[Data::kMonsterRemovalPending] = 0;
-	if (hits) --hits->first;
-	return true;
-}
-
-void beginCastSelection(byte *state, bool item) {
-	if (item) state[Data::kCastingFromItem] = 0;
-	state[Data::kSpellActed] = 0;
 }
 
 ItemSpellCheck checkCombatItemSpell(const byte *state, byte itemSpell, const Maps::MapData &map, byte &spellError) {
@@ -649,6 +649,13 @@ AreaHit nextAreaTarget(PartyTargets &targets, byte *state, uint size, uint16 &re
 	return hitPartyTarget(state, size, target, targets.area, targets.damage, record);
 }
 
+bool completeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, const SpellHit &hit) {
+	if (hit.lethal && !finishSpellRemoval(state, size, &hits)) return false;
+	if (!hit.resisted && !loadLastVisibleMonster(state, size, monsters, monsterSize)) return false;
+	advanceSpellHit(hits, state);
+	return true;
+}
+
 bool strikeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, MonsterSpellResult &result) {
 	if (hits.first > 10 || !loadSpellTarget(state, size, hits.first, monsters, monsterSize)) return false;
 	const Common::String name = Data::monsterName(state);
@@ -659,13 +666,6 @@ bool strikeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *mons
 	result.showRemoval = !state[Data::kMonsterRemovalPending];
 	result.fled = state[Data::kMonsterFled];
 	return removeCombatMonsterSlot(state, size) && loadLastVisibleMonster(state, size, monsters, monsterSize);
-}
-
-bool completeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, const SpellHit &hit) {
-	if (hit.lethal && !finishSpellRemoval(state, size, &hits)) return false;
-	if (!hit.resisted && !loadLastVisibleMonster(state, size, monsters, monsterSize)) return false;
-	advanceSpellHit(hits, state);
-	return true;
 }
 
 } // namespace Game
