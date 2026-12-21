@@ -78,7 +78,7 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 		routes = 6;
 	}
 	// The incinerator walk starts below the visible room.
-	const uint maskHeight = room.id == kIncinerator ? 820 : room.id == kIroningRoom ? kHeight : room.height;
+	const uint maskHeight = room.id == kIncinerator ? 820U : room.id == kIroningRoom ? (uint)kHeight : room.height;
 	if (mask && !loadRunawayMask(_archive, room.width, maskHeight, _mask, _maps, mask))
 		return false;
 	return !routes || (_archive.chunkSize(routes) == 51 * 51 * (80 + 49) &&

@@ -391,12 +391,12 @@ bool RunawayEngine::loadBackground(uint chunk) {
 	Common::Array<byte> pixels;
 	_backgroundChunk = chunk;
 	const bool closeup = (_room->id == kCabin && chunk == 31) || (_room->id == kLaunch && chunk == 20);
-	const uint width = closeup ? kRunawayScreenWidth : _room->width;
+	const uint width = closeup ? (uint)kRunawayScreenWidth : _room->width;
 	return _archive.readVariableChunk(chunk, pixels) && decodeRunawaySurface(pixels, width, _room->height, _background);
 }
 
 bool RunawayEngine::loadRoom(uint entry, bool restore) {
-	const uint previousGroup = _room ? _room->id / 1000 : 0;
+	const int previousGroup = _room ? _room->id / 1000 : 0;
 	_room = findRoom(entry, _demo);
 	if (!_room)
 		return false;

@@ -103,10 +103,6 @@ void Scene3080::initializeCustomPreviewState() {
 		_activeActorWorldX = 0x1c0;
 		_activeActorWorldY = 0x17e;
 		_activeActorFacing = 4;
-	} else if (stateId == kScene3080EntryFromForestState) {
-		_activeActorWorldX = 0x150;
-		_activeActorWorldY = 0x1bf;
-		_activeActorFacing = 1;
 	} else {
 		_activeActorWorldX = 0x150;
 		_activeActorWorldY = 0x1bf;

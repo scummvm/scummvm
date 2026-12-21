@@ -493,7 +493,7 @@ void RunawayEngine::advancePassage() {
 		if (_npcFrame == last[i]) {
 			_npcDirection = -1;
 			_npcFrame = first[i] + 2;
-		} else if (_npcDirection < 0 && _npcFrame == first[i] + 1) {
+		} else if (_npcDirection < 0 && _npcFrame == first[i] + 1U) {
 			--_npcHold;
 			_npcFrame = 0;
 			return;
