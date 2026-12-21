@@ -26,6 +26,10 @@
 #include "graphics/managed_surface.h"
 
 #include "ngi/ngi.h"
+#include "ngi/gameloader.h"
+#include "ngi/messages.h"
+#include "ngi/scene.h"
+#include "ngi/statics.h"
 #include "ngi/ngi32.h"
 #include "ngi/ngi32vrt.h"
 #include "ngi/debugger/dt-internal.h"
@@ -668,9 +672,207 @@ private:
 	}
 };
 
+// ---- the scenes of the project: dttest=anigamesload ----
+
+// file counts of a scene: animations, queues, fa lists, movements, phases, commands, statics
+struct SceneCounts {
+	int _scene;
+	uint _anis;
+	uint _queues;
+	uint _faLists;
+	uint _movements;
+	uint _phases;
+	uint _commands;
+	uint _statics;
+};
+
+const SceneCounts kSceneCounts[] = {
+	{1, 4, 0, 0, 29, 221, 0, 15},
+	{55, 4, 0, 0, 28, 232, 0, 15},
+	{77, 8, 0, 0, 59, 617, 0, 25},
+	{168, 1, 0, 0, 27, 93, 0, 11},
+	{205, 1, 1, 0, 2, 21, 6, 3},
+	{241, 0, 0, 0, 0, 0, 0, 0},
+	{243, 0, 0, 0, 0, 0, 0, 0},
+	{247, 0, 0, 0, 0, 0, 0, 0},
+	{251, 0, 0, 0, 0, 0, 0, 0},
+	{272, 0, 0, 0, 0, 0, 0, 0},
+	{273, 0, 0, 0, 0, 0, 0, 0},
+	{277, 0, 0, 0, 0, 0, 0, 0},
+	{288, 0, 0, 0, 0, 0, 0, 0},
+	{294, 3, 0, 0, 19, 130, 0, 14},
+	{324, 0, 0, 0, 0, 0, 0, 0},
+	{325, 0, 0, 0, 0, 0, 0, 0},
+	{328, 2, 0, 0, 2, 6, 0, 4},
+	{334, 5, 0, 0, 8, 412, 0, 9},
+	{335, 5, 0, 0, 11, 467, 0, 10},
+	{336, 1, 0, 0, 1, 80, 0, 1},
+	{337, 1, 0, 0, 3, 121, 0, 2},
+	{338, 1, 0, 0, 1, 89, 0, 2},
+	{339, 1, 0, 0, 2, 46, 0, 4},
+	{448, 1, 0, 0, 25, 167, 0, 11},
+	{468, 1, 0, 0, 16, 114, 0, 7},
+	{572, 0, 0, 0, 0, 0, 0, 0},
+	{575, 0, 0, 0, 0, 0, 0, 0}
+};
+
+// the counts of the files: the load adds the phase that ends a movement and the mirrored statics
+void checkSceneCounts(uint &failed) {
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	for (uint i = 0; i < ARRAYSIZE(kSceneCounts); i++) {
+		const SceneCounts &expected = kSceneCounts[i];
+		SceneTag *tag = nullptr;
+
+		if (loader->getSceneTagBySceneId(expected._scene, &tag) && !tag->_scene)
+			loader->loadScene(expected._scene);
+
+		if (!tag || !tag->_scene) {
+			failed++;
+			debug("DT anigamesload FAILED scene %d is not loaded", expected._scene);
+
+			continue;
+		}
+
+		const Scene *scene = tag->_scene;
+		SceneCounts got = {expected._scene, scene->_aniObjects.size(), scene->_messageQueues.size(), scene->_faObjects.size(), 0, 0, 0, 0};
+
+		for (uint a = 0; a < scene->_aniObjects.size(); a++) {
+			const AniObject *ani = scene->_aniObjects[a];
+
+			for (uint s = 0; s < ani->_staticsList.size(); s++)
+				got._statics += (ani->_staticsList[s]->_id & 0x4000) == 0;
+
+			got._movements += ani->_movements.size();
+
+			for (uint m = 0; m < ani->_movements.size(); m++) {
+				const Movement *mov = ani->_movements[m];
+
+				got._phases += mov->_phases.size() - (!mov->_currMovement && mov->_nextStatic != nullptr);
+			}
+		}
+
+		for (uint q = 0; q < scene->_messageQueues.size(); q++)
+			got._commands += scene->_messageQueues[q]->getCount();
+
+		if (got._anis != expected._anis || got._queues != expected._queues || got._faLists != expected._faLists || got._movements != expected._movements ||
+				got._phases != expected._phases || got._commands != expected._commands || got._statics != expected._statics) {
+			failed++;
+			debug("DT anigamesload FAILED scene %d ani %u/%u qu %u/%u fa %u/%u mov %u/%u phases %u/%u cmd %u/%u statics %u/%u", expected._scene, got._anis,
+				expected._anis, got._queues, expected._queues, got._faLists, expected._faLists, got._movements, expected._movements, got._phases, expected._phases,
+				got._commands, expected._commands, got._statics, expected._statics);
+		}
+	}
+}
+
+// the 2002 step at the scale 1.0 is the step of the other builds; a scaled step runs
+void checkMovementSteps(uint &checked, uint &failed, uint &hash) {
+	GameLoader *loader = g_ngi->_gameLoader.get();
+
+	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		SceneTag *tag = nullptr;
+
+		loader->getSceneTagBySceneId(it->_sceneId, &tag);
+
+		if (!tag->_scene)
+			continue;
+
+		for (uint a = 0; a < tag->_scene->_aniObjects.size(); a++) {
+			AniObject *ani = tag->_scene->_aniObjects[a];
+
+			for (uint m = 0; m < ani->_movements.size(); m++) {
+				Movement *mov = ani->_movements[m];
+
+				if (mov->_curFrame != 0 || !mov->_curPhase)
+					continue;
+
+				const uint count = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
+				Common::Array<int> countdowns;
+				const PointList offsets = mov->_framePosOffsets;
+
+				for (uint i = 0; i < count; i++)
+					countdowns.push_back((mov->_currMovement ? mov->_currMovement->_phases[i] : mov->_phases[i])->_countdown);
+
+				Common::Array<Common::Point> path[3];
+
+				for (int pass = 0; pass < 3; pass++) {
+					for (uint i = 0; i < count; i++)
+						(mov->_currMovement ? mov->_currMovement->_phases[i] : mov->_phases[i])->_countdown = countdowns[i];
+
+					mov->_curFrame = 0;
+					mov->updateCurrDynamicPhase();
+					mov->_x = 1000;
+					mov->_y = 1000;
+					mov->_scale = pass == 2 ? 0.5f : 1.0f;
+
+					if (pass == 2 && !mov->_currMovement)
+						mov->scaleOffsets();
+
+					for (uint guard = 0; guard < 10000 && mov->_curFrame != static_cast<int>(count) - 1; guard++) {
+						if (pass == 0)
+							mov->setNextUnscaled(nullptr, nullptr);
+						else
+							mov->setNextScaled(nullptr, nullptr);
+
+						path[pass].push_back(Common::Point(mov->_x, mov->_y));
+					}
+				}
+
+				// back to the loaded state
+				mov->_scale = 1.0f;
+				mov->_framePosOffsets = offsets;
+				mov->_cumulative.clear();
+				mov->_scaledCenters.clear();
+				mov->_curFrame = 0;
+				mov->updateCurrDynamicPhase();
+
+				for (uint i = 0; i < count; i++)
+					(mov->_currMovement ? mov->_currMovement->_phases[i] : mov->_phases[i])->_countdown = countdowns[i];
+
+				checked++;
+
+				if (path[0] != path[1]) {
+					failed++;
+					debug("DT anigamesload FAILED movement %d of the animation %d: the step at the scale 1.0 differs", mov->_id, ani->_id);
+				}
+
+				for (uint i = 0; i < path[2].size(); i++)
+					hash = (hash ^ static_cast<uint>(path[2][i].x * 31 + path[2][i].y)) * 0x01000193;
+			}
+		}
+	}
+}
+
 } // End of anonymous namespace
 
 void selfTestAniGames(const Common::String &tool) {
+	if (tool == "anigamesload") {
+		GameLoader *loader = g_ngi->_gameLoader.get();
+
+		if (!loader || !loader->_gameProject || !loader->_gameProject->_sceneTagList) {
+			debug("DT anigamesload FAILED: no project");
+
+			return;
+		}
+
+		uint scenes = 0;
+		uint faLists = 0;
+		const bool ok = selfTestProjectScenes("anigamesload", &scenes, &faLists);
+		const uint expected = loader->_gameProject->_sceneTagList->size();
+
+		uint failed = scenes != expected ? 1 : 0;
+
+		checkSceneCounts(failed);
+
+		uint steps = 0;
+		uint stepHash = 0x811C9DC5;
+
+		checkMovementSteps(steps, failed, stepHash);
+		debug("DT anigamesload movements checked %u scaled steps %08x", steps, stepHash);
+		debug("DT anigamesload version %d scenes %u of %u fa lists %u checks failed %u (%s)", g_ngi->_gameVersion, scenes, expected, faLists, failed,
+			ok ? "all pictures and records read" : "see the lines above");
+	}
+
 	if (tool == "agngi32") {
 		AgNgi32 test;
 

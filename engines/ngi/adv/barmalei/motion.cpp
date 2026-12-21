@@ -47,6 +47,16 @@ Common::Point currentAnchor(Movement *movement) {
 	return anchor(movement->getPhase(movement->_curFrame));
 }
 
+// the 2002 core scales the offsets of a picture by the scale of the object, truncating
+Common::Point scaledAnchor(const AniObject *ani, const Common::Point &point) {
+	if (!g_ngi->usesEngine2002())
+		return point;
+
+	const float scale = static_cast<float>(ani->_scale);
+
+	return Common::Point(static_cast<int>(point.x * static_cast<double>(scale)), static_cast<int>(point.y * static_cast<double>(scale)));
+}
+
 void send(Message *message) {
 	Core *game = activeCore();
 
@@ -189,7 +199,7 @@ bool startAnim(AniObject *ani, int movementId, int queueId) {
 		x -= point.x;
 		y -= point.y;
 	} else if (Statics *statics = ani->currStatics()) {
-		const Common::Point point = statics->getSomeXY();
+		const Common::Point point = scaledAnchor(ani, statics->getSomeXY());
 
 		x -= point.x;
 		y -= point.y;
@@ -208,7 +218,7 @@ bool startAnim(AniObject *ani, int movementId, int queueId) {
 	}
 
 	Phase *phase = movement->getPhase(movement->_curFrame);
-	const Common::Point point = anchor(phase);
+	const Common::Point point = scaledAnchor(ani, anchor(phase));
 
 	ani->setPos(point.x + x, point.y + y);
 
@@ -341,7 +351,7 @@ bool setStaticsAt(AniObject *ani, int x, int y, int movementId, int queueId) {
 	ani->setPos(x, y);
 
 	Statics *statics = movement->_prevStatic;
-	const Common::Point point = statics->getSomeXY();
+	const Common::Point point = scaledAnchor(ani, statics->getSomeXY());
 
 	ani->setCurStatics(statics);
 	statics->_x = x - point.x;

@@ -690,7 +690,8 @@ bool Scene::load(MfcArchive &file) {
 
 	_libHandle.reset(g_ngi->_currArchive);
 
-	if (_pictureObjects.size() > 0 && !_bgname.empty()) {
+	// Scene_ctorFromArchive (1002A560) has no scene palette in the 2002 core
+	if (!g_ngi->usesEngine2002() && _pictureObjects.size() > 0 && !_bgname.empty()) {
 		char fname[260];
 
 		Common::strlcpy(fname, _bgname.c_str(), 260);

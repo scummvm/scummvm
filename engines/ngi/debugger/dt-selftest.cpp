@@ -102,7 +102,7 @@ void updateSelfTest() {
 		selfTestNewrobinson(what);
 	if (what.hasPrefix("nb"))
 		selfTestNewbarmalei(what);
-	if (what.hasPrefix("ag"))
+	if (what.hasPrefix("ag") || what.hasPrefix("anigames"))
 		selfTestAniGames(what);
 	if (what.hasPrefix("halge"))
 		selfTestHalge(what);
