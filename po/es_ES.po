@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.4.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-19 07:08+0000\n"
+"POT-Creation-Date: 2026-12-21 00:49+0000\n"
 "PO-Revision-Date: 2026-12-20 20:49+0000\n"
 "Last-Translator: IlDucci <pajaroloco_2@hotmail.com>\n"
 "Language-Team: Spanish <https://translations.scummvm.org/projects/scummvm/"
@@ -4009,7 +4009,7 @@ msgstr "ERROR: No se ha podido copiar la partida guardada a un espacio nuevo."
 
 #: engines/engine.cpp:715 engines/savestate.cpp:103
 #: backends/platform/ios7/ios7_osys_main.cpp:269 engines/mm/xeen/saves.cpp:293
-#: engines/sky/metaengine.cpp:222
+#: engines/sky/metaengine.cpp:223
 msgid "Autosave"
 msgstr "Autoguardado"
 
@@ -4227,7 +4227,7 @@ msgstr "Clic derecho"
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
 #: engines/ngi/metaengine.cpp:196 engines/scumm/insane/mortimer/mortimer.cpp:75
-#: engines/sky/metaengine.cpp:130 engines/sludge/keymapper_tables.h:55
+#: engines/sky/metaengine.cpp:131 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
 #: engines/sludge/keymapper_tables.h:462 engines/sludge/keymapper_tables.h:493
@@ -4238,7 +4238,6 @@ msgid "Pause"
 msgstr "Pausar"
 
 #: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/runaway1/engine.cpp:787
 #: engines/igor/metaengine.cpp:98 engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
@@ -4264,8 +4263,8 @@ msgstr "Menú del juego"
 msgid "Skip"
 msgstr "Omitir"
 
-#: engines/metaengine.cpp:134 engines/hollywood/runaway/runaway1/engine.cpp:809
-#: engines/sky/metaengine.cpp:125 engines/supernova/metaengine.cpp:315
+#: engines/metaengine.cpp:134 engines/sky/metaengine.cpp:126
+#: engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "Omitir frase"
 
@@ -4279,7 +4278,7 @@ msgstr "Ventana de escritura predictiva"
 #: engines/metaengine.cpp:146 engines/bladerunner/metaengine.cpp:273
 #: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:562
 #: engines/grim/grim.cpp:662 engines/igor/metaengine.cpp:117
-#: engines/sky/metaengine.cpp:105 engines/wintermute/keymapper_tables.h:57
+#: engines/sky/metaengine.cpp:106 engines/wintermute/keymapper_tables.h:57
 msgid "Confirm"
 msgstr "Confirmar"
 
@@ -6872,7 +6871,7 @@ msgstr "Coger"
 #: engines/scumm/help.cpp:201 engines/scumm/help.cpp:216
 #: engines/scumm/help.cpp:227 engines/scumm/help.cpp:253
 #: engines/sherlock/metaengine.cpp:440 engines/sherlock/metaengine.cpp:561
-#: engines/sky/metaengine.cpp:99 engines/sludge/keymapper_tables.h:336
+#: engines/sky/metaengine.cpp:100 engines/sludge/keymapper_tables.h:336
 #: engines/supernova/metaengine.cpp:356 engines/tot/metaengine.cpp:139
 #: engines/tsage/metaengine.cpp:211 engines/twp/metaengine.cpp:185
 #: engines/ultima/ultima4/metaengine.cpp:74
@@ -6914,20 +6913,18 @@ msgstr "Tomar"
 #: engines/dragons/metaengine.cpp:147 engines/drascula/metaengine.cpp:218
 #: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
 #: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
-#: engines/hdb/metaengine.cpp:251
-#: engines/hollywood/runaway/runaway1/engine.cpp:798
-#: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
-#: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
-#: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
-#: engines/scumm/help.cpp:228 engines/scumm/help.cpp:237
-#: engines/scumm/help.cpp:244 engines/scumm/help.cpp:252
-#: engines/sherlock/metaengine.cpp:435 engines/sludge/keymapper_tables.h:61
-#: engines/sludge/keymapper_tables.h:122 engines/sludge/keymapper_tables.h:171
-#: engines/sludge/keymapper_tables.h:184 engines/sludge/keymapper_tables.h:220
-#: engines/sludge/keymapper_tables.h:259 engines/stark/metaengine.cpp:267
-#: engines/tinsel/metaengine.cpp:313 engines/titanic/metaengine.cpp:244
-#: engines/titanic/metaengine.cpp:297 engines/twine/metaengine.cpp:370
-#: engines/zvision/metaengine.cpp:252
+#: engines/hdb/metaengine.cpp:251 engines/hpl1/metaengine.cpp:94
+#: engines/icb/icb.cpp:101 engines/icb/icb.cpp:179
+#: engines/macs2/metaengine.cpp:64 engines/petka/metaengine.cpp:173
+#: engines/phoenixvr/metaengine.cpp:82 engines/scumm/help.cpp:228
+#: engines/scumm/help.cpp:237 engines/scumm/help.cpp:244
+#: engines/scumm/help.cpp:252 engines/sherlock/metaengine.cpp:435
+#: engines/sludge/keymapper_tables.h:61 engines/sludge/keymapper_tables.h:122
+#: engines/sludge/keymapper_tables.h:171 engines/sludge/keymapper_tables.h:184
+#: engines/sludge/keymapper_tables.h:220 engines/sludge/keymapper_tables.h:259
+#: engines/stark/metaengine.cpp:267 engines/tinsel/metaengine.cpp:313
+#: engines/titanic/metaengine.cpp:244 engines/titanic/metaengine.cpp:297
+#: engines/twine/metaengine.cpp:370 engines/zvision/metaengine.cpp:252
 msgid "Inventory"
 msgstr "Inventario"
 
@@ -7076,7 +7073,7 @@ msgstr ""
 #: engines/phoenixvr/metaengine.cpp:47 engines/sci/detection_options.h:118
 #: engines/sherlock/metaengine.cpp:47 engines/toltecs/metaengine.cpp:44
 #: engines/trecision/metaengine.cpp:41 engines/ultima/metaengine.cpp:74
-#: engines/waynesworld/metaengine.cpp:37 engines/zvision/metaengine.cpp:42
+#: engines/ww/metaengine.cpp:37 engines/zvision/metaengine.cpp:42
 msgid "Use original save/load screens"
 msgstr "Usar pantallas de guardado/carga originales"
 
@@ -7092,7 +7089,7 @@ msgstr "Usar pantallas de guardado/carga originales"
 #: engines/phoenixvr/metaengine.cpp:48 engines/sci/detection_options.h:119
 #: engines/sherlock/metaengine.cpp:48 engines/toltecs/metaengine.cpp:45
 #: engines/trecision/metaengine.cpp:42 engines/ultima/metaengine.cpp:75
-#: engines/waynesworld/metaengine.cpp:38 engines/zvision/metaengine.cpp:43
+#: engines/ww/metaengine.cpp:38 engines/zvision/metaengine.cpp:43
 msgid "Use the original save/load screens instead of the ScummVM ones"
 msgstr "Usa los menús originales para guardar/cargar en vez de los de ScummVM"
 
@@ -7351,7 +7348,7 @@ msgstr "Activar/Desactivar efectos de sonido"
 
 #. I18N: Speeds up the game to twice its normal speed
 #: engines/agos/metaengine.cpp:204 engines/igor/metaengine.cpp:120
-#: engines/queen/metaengine.cpp:192 engines/sky/metaengine.cpp:135
+#: engines/queen/metaengine.cpp:192 engines/sky/metaengine.cpp:136
 #: engines/teenagent/metaengine.cpp:239 engines/touche/metaengine.cpp:171
 msgid "Toggle fast mode"
 msgstr "Activar/Desactivar modo rápido"
@@ -10984,40 +10981,9 @@ msgstr ""
 "Cambia la orientación espacial de las voces y los efectos de pisadas según "
 "su posición en pantalla"
 
-#: engines/hollywood/runaway/runaway1/engine.cpp:391
+#: engines/hollywood/runaway/runaway1/engine.cpp:389
 msgid "Cannot load the Runaway iOS speech cues."
 msgstr "No se han podido cargar las indicaciones de voces de Runaway para iOS."
-
-#: engines/hollywood/runaway/runaway1/engine.cpp:755
-msgid "Perform action"
-msgstr "Realizar acción"
-
-#: engines/hollywood/runaway/runaway1/engine.cpp:761
-#: engines/hollywood/runaway/runaway1/engine.cpp:804
-msgid "Next action / Cancel"
-msgstr "Siguiente acción/Cancelar"
-
-#: engines/hollywood/runaway/runaway1/engine.cpp:767
-#: engines/sherlock/metaengine.cpp:578
-msgid "Scroll left"
-msgstr "Desplazar hacia la izquierda"
-
-#: engines/hollywood/runaway/runaway1/engine.cpp:772
-#: engines/sherlock/metaengine.cpp:584
-msgid "Scroll right"
-msgstr "Desplazar hacia la derecha"
-
-#: engines/hollywood/runaway/runaway1/engine.cpp:777
-msgid "Scroll to the left edge"
-msgstr "Desplazar hacia el extremo izquierdo"
-
-#: engines/hollywood/runaway/runaway1/engine.cpp:782
-msgid "Scroll to the right edge"
-msgstr "Desplazar hacia el extremo derecho"
-
-#: engines/hollywood/runaway/runaway1/engine.cpp:793
-msgid "Skip cutscene / Cancel action / Menu"
-msgstr "Omitir escena/Cancelar acción/Menú"
 
 #: engines/hopkins/base_enhancements.cpp:313
 msgid "Player"
@@ -13088,20 +13054,32 @@ msgstr ""
 "Da algo más de tiempo para resolver el acertijo final. Es una corrección "
 "oficial de HeR Interactive."
 
-#: engines/nancy/metaengine.cpp:168
+#: engines/nancy/metaengine.cpp:116
+#, fuzzy
+#| msgid "Enable restored content"
+msgid "Enable bonus edition content"
+msgstr "Activar contenidos restaurados"
+
+#: engines/nancy/metaengine.cpp:117
+msgid ""
+"Enable the extra content of the Bonus Editions, such as the charms to "
+"collect and the cellphone games"
+msgstr ""
+
+#: engines/nancy/metaengine.cpp:179
 msgid "Game description is null"
 msgstr "La descripción del juego está en blanco"
 
-#: engines/nancy/metaengine.cpp:175
+#: engines/nancy/metaengine.cpp:186
 msgid "Support for Nancy Drew 18 is not compiled in"
 msgstr "No se ha incluido el soporte para Nancy Drew 18."
 
-#: engines/nancy/metaengine.cpp:181
+#: engines/nancy/metaengine.cpp:192
 msgid "Support for Nancy Drew 19 and newer is not compiled in"
 msgstr ""
 "No se ha incluido el soporte para Nancy Drew 19 y los juegos posteriores."
 
-#: engines/nancy/metaengine.cpp:188
+#: engines/nancy/metaengine.cpp:199
 msgid "Support for Nancy Drew 26 and newer is not compiled in"
 msgstr ""
 "No se ha incluido el soporte para Nancy Drew 26 y los juegos posteriores."
@@ -15823,6 +15801,14 @@ msgstr "Primera página"
 msgid "Last page"
 msgstr "Última página"
 
+#: engines/sherlock/metaengine.cpp:578
+msgid "Scroll left"
+msgstr "Desplazar hacia la izquierda"
+
+#: engines/sherlock/metaengine.cpp:584
+msgid "Scroll right"
+msgstr "Desplazar hacia la derecha"
+
 #: engines/sherlock/metaengine.cpp:649 engines/sherlock/metaengine.cpp:938
 msgid "Select option"
 msgstr "Seleccionar opción"
@@ -15987,32 +15973,32 @@ msgstr "Opción de conversación anterior"
 msgid "The \"sky.cpt\" engine data file has an incorrect size."
 msgstr "El archivo de datos del motor \"sky.cpt\" tiene un tamaño incorrecto."
 
-#: engines/sky/metaengine.cpp:93
+#: engines/sky/metaengine.cpp:94
 msgid "Walk / Look / Talk"
 msgstr "Andar/Mirar/Hablar"
 
-#: engines/sky/metaengine.cpp:111
+#: engines/sky/metaengine.cpp:112
 msgid "Skip / Close"
 msgstr "Omitir/Cerrar"
 
-#: engines/sky/metaengine.cpp:119
+#: engines/sky/metaengine.cpp:120
 msgid "Open control panel"
 msgstr "Abrir panel de control"
 
-#: engines/sky/metaengine.cpp:140
+#: engines/sky/metaengine.cpp:141
 msgid "Toggle really fast mode"
 msgstr "Alternar modo muy rápido"
 
-#: engines/sky/metaengine.cpp:160
+#: engines/sky/metaengine.cpp:161
 msgid "Floppy intro"
 msgstr "Intro de disquete"
 
-#: engines/sky/metaengine.cpp:161
+#: engines/sky/metaengine.cpp:162
 msgid "Use the floppy version's intro (CD version only)"
 msgstr ""
 "Usa la introducción de la versión en disquete (solo para la versión CD)"
 
-#: engines/sky/metaengine.cpp:241
+#: engines/sky/metaengine.cpp:242
 msgid "WARNING: Deleting the autosave slot is not supported by this engine"
 msgstr "AVISO: Este motor no permite borrar el espacio de autoguardado."
 
@@ -19399,6 +19385,21 @@ msgstr ""
 "que es imprescindible tener audio en MIDI para poder resolverlos.  También "
 "se podrían resolver estos acertijos con subtítulos, si están disponibles. "
 "¿Quieres seguir ejecutando el juego?"
+
+#~ msgid "Perform action"
+#~ msgstr "Realizar acción"
+
+#~ msgid "Next action / Cancel"
+#~ msgstr "Siguiente acción/Cancelar"
+
+#~ msgid "Scroll to the left edge"
+#~ msgstr "Desplazar hacia el extremo izquierdo"
+
+#~ msgid "Scroll to the right edge"
+#~ msgstr "Desplazar hacia el extremo derecho"
+
+#~ msgid "Skip cutscene / Cancel action / Menu"
+#~ msgstr "Omitir escena/Cancelar acción/Menú"
 
 #~ msgid "Cancel action / Menu"
 #~ msgstr "Cancelar acción/Menú"
