@@ -1,0 +1,88 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+
+#ifndef NGI_ANIGAMES_CLIENT_GAMESYSTEM_H
+#define NGI_ANIGAMES_CLIENT_GAMESYSTEM_H
+
+#include "common/rect.h"
+
+#include "ngi/ngi.h"
+#include "ngi/adv/anigames/interface.h"
+#include "ngi/adv/barmalei/scene.h"
+
+namespace NGI {
+
+namespace AniGames {
+
+class Core;
+
+/** The fonts the client takes from the server (GameSystem +16 .. +28) */
+enum FontKind {
+	kFontComic,
+	kFontCompact,
+	kFontThin,
+	kFontSmall,
+	kFontCount
+};
+
+/** GameSystem ("GSYS BASE", 0x28 bytes, 100037C0): the scene that runs, the view, the fonts */
+class GameSystem {
+public:
+	GameSystem(IGameServer *server, Core *core);
+
+	IGameServer *server() const { return _server; }
+	Core *core() const { return _core; }
+
+	/** GameSystem_getFont: comic.eft, compact.eft, thin.eft and small.eft (10003D50) */
+	const FontData *font(FontKind kind) const { return _fonts[kind]; }
+
+	/** GameSystem_getScene (100040E0): the scene of the id, the running one for 0 */
+	Barmalei::Scene *scene(uint16 id = 0);
+	/** The id of the running scene (+4), 0 for none */
+	uint16 sceneId() const { return _sceneId; }
+	/** GameSystem_startScene (10003B70) */
+	void startScene(uint16 id);
+	/** GameSystem_stopScene (10003C10) */
+	void stopScene();
+	/** GameSystem_pulseScene (10003C50): a step of the animations, the scene on the screen */
+	void pulseScene();
+	/** GameSystem_getSceneRect (100040B0) */
+	const Common::Rect &sceneRect() const;
+	/** GameSystem_hideCursor (10004490), GameSystem_restoreCursor (100044D0) */
+	void hideCursor();
+	void restoreCursor();
+	/** GameSystem_setScrollSpeed (100042B0) */
+	void setScrollSpeed(int speed);
+
+private:
+	IGameServer *_server;
+	Core *_core;
+	const FontData *_fonts[kFontCount];
+	uint16 _sceneId = 0;
+	Barmalei::Scene *_scene = nullptr;
+};
+
+} // End of namespace AniGames
+
+} // End of namespace NGI
+
+#endif

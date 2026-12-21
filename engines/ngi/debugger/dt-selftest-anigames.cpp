@@ -38,6 +38,8 @@
 #include "ngi/ngi32.h"
 #include "ngi/ngi32vrt.h"
 #include "ngi/adv/anigames/core.h"
+#include "ngi/adv/anigames/client/client.h"
+#include "ngi/adv/anigames/client/lists.h"
 #include "ngi/adv/anigames/scene.h"
 #include "ngi/debugger/dt-internal.h"
 
@@ -1001,6 +1003,210 @@ void drawScaled(uint &failed) {
 	}
 }
 
+// ---- the client without the server: dttest=agclient_base ----
+
+class FakeSound : public AniGames::ISound {
+public:
+	FakeSound(const Common::String &name, Common::Array<Common::String> &log) : _name(name), _log(log) {}
+
+	void play(bool loop) override {
+		_log.push_back(Common::String::format("%s%s", _name.c_str(), loop ? " loop" : ""));
+	}
+
+private:
+	Common::String _name;
+	Common::Array<Common::String> &_log;
+};
+
+class FakeServer : public AniGames::IGameServer {
+public:
+	AniGames::SoundManager *soundManager() override { return nullptr; }
+	Common::String rootFolder() override { return Common::String(); }
+	Common::String text(const Common::String &key) override { return key; }
+	const AniGames::FontData *font(const Common::String &name) override {
+		_fonts.push_back(name);
+
+		return nullptr;
+	}
+
+	AniGames::ISound *loadWave(const Common::String &name, bool flag) override {
+		_waves.push_back(name);
+
+		return new FakeSound(name, _played);
+	}
+
+	AniGames::Adviser *adviser(int index) override { return nullptr; }
+	void finish(int kind, int result) override {
+		_finished.push_back(Common::String::format("%d,%d", kind, result));
+	}
+
+	Common::Array<Common::String> _fonts;
+	Common::Array<Common::String> _waves;
+	Common::Array<Common::String> _played;
+	Common::Array<Common::String> _finished;
+};
+
+// scenes that write down the messages they get
+class RecordingScene : public AniGames::MScene {
+public:
+	RecordingScene(AniGames::GameSystem *system, const uint16 *scenes, Common::Array<int> &log) : MScene(system, scenes), _log(log) {}
+
+	void handleMessage(const Message *message) override {
+		_log.push_back(message->_cmd);
+	}
+
+private:
+	Common::Array<int> &_log;
+};
+
+class RecordingFactory : public AniGames::SceneFactory {
+public:
+	AniGames::ClientScene *create(AniGames::SceneSlot slot, AniGames::GameSystem *system) override {
+		return new RecordingScene(system, AniGames::sceneDataScenes(slot), _log);
+	}
+
+	Common::Array<int> _log;
+};
+
+void check(bool condition, uint &failed, const char *what) {
+	if (condition)
+		return;
+
+	debug("DT agclient_base FAILED %s", what);
+	failed++;
+}
+
+Common::String listLine(int kind, FakeServer &server) {
+	AniGames::ParamList params(&server);
+	AniGames::PlayList plays(&server);
+
+	server._waves.clear();
+	params.reload(kind);
+	plays.reload(kind);
+
+	Common::String line = Common::String::format("list %d %s sets", kind, AniGames::ListBase::sectionName(kind));
+
+	for (uint i = 0; i < params.size(); i++)
+		line += Common::String::format(" %s=%d", params.at(i)._name.c_str(), params.at(i)._value);
+
+	line += " plays";
+
+	for (uint i = 0; i < plays.size(); i++)
+		line += Common::String::format(" %s@%d", server._waves[i].c_str(), plays.at(i)._frame);
+
+	return line;
+}
+
+void agClientBase(uint &failed) {
+	AniGames::Core *core = AniGames::core();
+	FakeServer server;
+
+	// the processor maps the kinds of the server to the codes and starts the scene of the table
+	static const int codes[] = { 2, 3, 4, 9, 10, 11, 12, 17, 30, 31, 32 };
+	static const AniGames::SceneSlot slots[] = {
+		AniGames::kSlotOffice, AniGames::kSlotOffice, AniGames::kSlotFotoPanorama, AniGames::kSlotSea, AniGames::kSlotTalks,
+		AniGames::kSlotTalks, AniGames::kSlotTalks, AniGames::kSlotRussia, AniGames::kSlotOutroWin, AniGames::kSlotOutroLose,
+		AniGames::kSlotSummer
+	};
+	static const int dataScenes[] = { 1, 55, 205, 294, 168, 448, 468, 324, 572, 575, 336 };
+
+	for (int kind = 1; kind <= 11; kind++) {
+		AniGames::Client client(&server, core, nullptr);
+
+		server._finished.clear();
+		check(AniGames::Processor::processCode(kind) == codes[kind - 1], failed, "process code of a kind");
+		client.start(kind);
+
+		AniGames::ClientScene *active = client.processor().activeScene();
+
+		check(active && active == client.processor().scene(slots[kind - 1]), failed, "scene of a kind");
+		check(active && active->kind() == codes[kind - 1] && active->dataScene() == dataScenes[kind - 1], failed, "code and data scene of a kind");
+		check(active && active->status() == AniGames::ClientScene::kActive && client.processor().gameKind() == kind, failed, "kind is running");
+		debug("DT agclient_base start %d code %d scene %d status %d", kind, active ? active->kind() : -1, active ? active->dataScene() : -1,
+		      active ? active->status() : -1);
+
+		// escape gives the control to the server with the result of the scene
+		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+		check(server._finished.size() == 1 && server._finished[0] == Common::String::format("%d,0", kind), failed, "finish after escape");
+		check(!client.processor().hasActiveScene() && !client.processor().gameKind(), failed, "processor idle after finish");
+	}
+
+	check(AniGames::Processor::processCode(0) == 0 && AniGames::Processor::processCode(12) == 0, failed, "unknown kinds");
+
+	// the pulser: 83 ms, the clock is ours
+	{
+		AniGames::Pulser pulser(83);
+		uint32 clock = 0;
+		Common::String pattern;
+
+		pulser.useClock(&clock);
+
+		static const uint32 times[] = { 0, 82, 83, 84, 165, 166, 200, 249, 250 };
+
+		for (uint i = 0; i < ARRAYSIZE(times); i++) {
+			clock = times[i];
+			pattern += pulser.pulse() ? '1' : '0';
+		}
+
+		debug("DT agclient_base pulser %s", pattern.c_str());
+		check(pattern == "001001010", failed, "pulser pattern");
+	}
+
+	// the first three frames swallow what is sent, the loop comes with 5014 before it
+	{
+		RecordingFactory factory;
+		AniGames::Client client(&server, core, &factory);
+		uint32 clock = 0;
+
+		client.pulser().useClock(&clock);
+		server._played.clear();
+		client.start(8);
+
+		for (int i = 1; i <= 8; i++) {
+			clock = i * 83;
+			client.tick();
+		}
+
+		client.processMessage(AniGames::kWmMouseMove, 0, 100 | (200 << 16));
+		client.processMessage(AniGames::kWmKeyDown, AniGames::kVkLeft, 0);
+		client.processMessage(AniGames::kWmKeyDown, AniGames::kVkUp, 0);
+		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkSpace, 0);
+		client.processMessage(AniGames::kWmLeftDown, 1, 5 | (6 << 16));
+		client.processMessage(AniGames::kWmLeftUp, 0, 5 | (6 << 16));
+
+		Common::String sequence;
+
+		for (uint i = 0; i < factory._log.size(); i++)
+			sequence += Common::String::format(i ? " %d" : "%d", factory._log[i]);
+
+		debug("DT agclient_base messages %s", sequence.c_str());
+		debug("DT agclient_base frames %u mouse %d,%d played %s", client.frames(), client.processor().activeScene()->mouseX(),
+		      client.processor().activeScene()->mouseY(), server._played.empty() ? "-" : server._played[0].c_str());
+		check(client.frames() == 8, failed, "frames");
+		check(client.processor().activeScene()->mouseX() == 100 && client.processor().activeScene()->mouseY() == 200, failed, "mouse position");
+		check(!client.processMessage(AniGames::kWmMouseMove, 0, 0) && client.processMessage(AniGames::kWmLeftDown, 0, 0), failed, "message results");
+		check(!client.processMessage(AniGames::kWmChar, 65, 0) && !client.processMessage(AniGames::kWmRightDown, 0, 0), failed, "unknown messages");
+		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkF10, 0);
+		check(!client.processor().hasActiveScene(), failed, "F10 ends the game");
+	}
+
+	// ani_moves.ini: the 16 sections, the lines of the log
+	{
+		uint found = 0;
+
+		for (int kind = 1; kind <= 40; kind++) {
+			if (!AniGames::ListBase::sectionName(kind))
+				continue;
+
+			found++;
+			debug("DT agclient_base %s", listLine(kind, server).c_str());
+		}
+
+		debug("DT agclient_base sections %u fonts %u", found, server._fonts.size());
+		check(found == 16, failed, "sections");
+	}
+}
+
 } // End of anonymous namespace
 
 void selfTestAniGames(const Common::String &tool) {
@@ -1037,6 +1243,13 @@ void selfTestAniGames(const Common::String &tool) {
 		drawScenes(failed);
 		drawScaled(failed);
 		debug("DT agdraw checks failed %u", failed);
+	}
+
+	if (tool == "agclient_base") {
+		uint failed = 0;
+
+		agClientBase(failed);
+		debug("DT agclient_base checks failed %u", failed);
 	}
 
 	if (tool == "agngi32") {
