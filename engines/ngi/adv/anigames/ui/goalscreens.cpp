@@ -22,7 +22,9 @@
 #include "ngi/adv/anigames/model/dealtable.h"
 #include "ngi/adv/anigames/model/funds.h"
 #include "ngi/adv/anigames/model/goals.h"
+#include "ngi/adv/anigames/model/equipeditor.h"
 #include "ngi/adv/anigames/model/leogame.h"
+#include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/mapview.h"
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
@@ -44,11 +46,18 @@ enum {
 	kIdApply = 0,
 	kIdStop = 1,
 	kIdAccounts = 3,
-	kIdDeals = 6
+	kIdDeals = 6,
+	kIdList = 5,
+	kIdSlider = 6,
+	kBar = 4210752
 };
 
 MapContext &map() {
 	return *ui()->map();
+}
+
+void openEquipDialog() {
+	warning("STUB/untested: EquipDialog (431670)");
 }
 
 }
@@ -269,6 +278,18 @@ void ScenarioDialog::select(int kind) {
 			_instances[kind] = new EvidenceDialog();
 			break;
 
+		case Goals::kPatrol:
+			_instances[kind] = new PatrolDialog();
+			break;
+
+		case Goals::kNursery:
+			_instances[kind] = new NurseryDialog();
+			break;
+
+		case Goals::kReserve:
+			_instances[kind] = new ReserveDialog();
+			break;
+
 		case Goals::kParkRestore:
 		case Goals::kParkGrant:
 		case Goals::kEvidence:
@@ -372,6 +393,12 @@ void ScenarioDialog::updateNext() {
 		_minimize->disable();
 }
 
+// ScenarioDialog_firstStep (42CD20)
+void ScenarioDialog::firstStep() {
+	goals().computeCosts(_kind);
+	_accounts->refresh();
+}
+
 // ProblemDialog_ctor (42F3C0)
 ProblemDialog::ProblemDialog(int kind) : ScenarioDialog(kind) {
 }
@@ -456,6 +483,366 @@ void GoalScreenWide::onCommand(Control *child, int code) {
 		updateNext();
 	} else {
 		ScenarioDialog::onCommand(child, code);
+	}
+}
+
+int PatrolDialog::_selected = 0;
+int NurseryDialog::_selected = 0;
+
+// the strip of the state: the frame is drawn at the left edge and clipped to its height
+void ObjectRow::drawStrip(int top, int frame) {
+	Screen &screen = ui()->screen();
+
+	_strip->setOriginX(_area._left + 8);
+	_stripTop = top;
+	screen.pushClipY(top, top + _frameHeight - 1);
+	_strip->setOriginY(top - frame * _frameHeight);
+	screen.putPicture(_strip);
+	screen.popClipY();
+}
+
+ObjectRow::ObjectRow(Control *parent, int index, int image) : Label(parent, nullptr), _object(map()._objects->at(index)) {
+	_data = index;
+	_font = ui()->resources().getFont(1);
+	_strip = ui()->resources().getImage(image);
+}
+
+// EquipItemView_ctor (42FAB0)
+EquipItemView::EquipItemView(Control *parent, int index) : ObjectRow(parent, index, 106) {
+	Resources &res = ui()->resources();
+
+	_effect = res.getText("poa_lbi_eff");
+	_cost = res.getText("poa_lbi_cost");
+	_none = res.getText("poa_lbi_none");
+	_button = new ImageButton(this, Area(0, 0, 37, 35), "tt_poa_equip", nullptr);
+	_button->setPicture(105, 31);
+}
+
+EquipItemView::~EquipItemView() {
+	delete _button;
+}
+
+// EquipItemView_draw (42FE50)
+void EquipItemView::paint() {
+	const bool running = (_object->_flags & MapObject::kRunning) != 0;
+
+	drawStrip(_area._top + 8, running ? 0 : 1);
+
+	if (running)
+		drawInfo();
+	else
+		drawText();
+
+	Control::paint();
+}
+
+// the code at 4301C0
+void EquipItemView::onShow() {
+	if (_object->_flags & MapObject::kRunning) {
+		_button->enable();
+		_button->show();
+	}
+}
+
+// the code at 4301F0
+void EquipItemView::onHide() {
+	_button->disable();
+	_button->hide();
+}
+
+// GoalScreen_onSelect (430170)
+void EquipItemView::onCommand(Control *child, int code) {
+	if (child->index() != 0)
+		return;
+
+	map()._game->_editor->reset(_data);
+	openEquipDialog();
+	static_cast<PickerDialog *>(_parent->parent())->setChanged();
+}
+
+// GoalScreen28_drawInfo (42FF00)
+void EquipItemView::drawInfo() {
+	Screen &screen = ui()->screen();
+	const int fontH = _font->_info._height;
+	const int left = _area._left + 31;
+
+	_font->_info._color = _color;
+	screen.text(_font, _object->_name.c_str(), left, _area._top + 8);
+
+	const int bottom = _area._bottom - fontH - 10;
+	const int top = _area._bottom - fontH - 18;
+	const int right = _area._right - 94;
+	const int start = _area._right - 278;
+	const double width = _object->efficiency() * 180.0;
+
+	screen.line(kBar, start, top, right, top);
+	screen.line(kBar, start, bottom, right, bottom);
+	screen.line(kBar, start, top, start, bottom);
+	screen.line(kBar, right, top, right, bottom);
+	screen.rectangle(kBar, start + 2, top + 2, (int)(width + 0.5) + start + 2, bottom - 2);
+
+	const Common::String cost = formatGrouped(_object->_equip->yearCost());
+	const int y = _area._bottom - fontH - 3;
+
+	_font->_info._color = kLabelColor;
+	_font->_shadowColor = kShadow;
+
+	const uint color = _font->_info._color;
+
+	_font->_info._color = _font->_shadowColor;
+	screen.text(_font, cost.c_str(), start + _font->_shadowOffset, y + _font->_shadowOffset);
+	_font->_info._color = color;
+	screen.text(_font, cost.c_str(), start, y);
+	_font->_info._color = kLabelColor;
+	screen.text(_font, _effect.c_str(), left, y - fontH - 6);
+	screen.text(_font, _cost.c_str(), left, y);
+	_button->move(_area._right - 46, _area._top + 8);
+	_button->enable();
+	_button->show();
+}
+
+// GoalScreen28_drawText (4300F0)
+void EquipItemView::drawText() {
+	Screen &screen = ui()->screen();
+
+	_font->_info._color = _color;
+	screen.text(_font, _object->_name.c_str(), _area._left + 31, _area._top + 8);
+	_font->_info._color = kLabelColor;
+	screen.text(_font, _none.c_str(), _area._left + 31, _area._bottom - 2 * _font->_info._height - 9);
+	_button->disable();
+	_button->hide();
+}
+
+// ObjectPicker_ctor (430910)
+ObjectPicker::ObjectPicker(Control *parent, int index) : ObjectRow(parent, index, 106) {
+}
+
+// ObjectPicker_drawReserve (430A90)
+void ObjectPicker::paint() {
+	Screen &screen = ui()->screen();
+	const bool running = (_object->_flags & MapObject::kRunning) != 0;
+	const int span = _area._bottom + _area._top - _frameHeight;
+
+	drawStrip(span / 2 + 1, running ? 0 : 1);
+
+	const int y = (_area._bottom + _area._top - _font->_info._height) / 2;
+
+	_font->_info._color = _color;
+	screen.text(_font, _object->_name.c_str(), _area._left + 31, y + 1);
+
+	const Common::String state = ui()->resources().getText(running ? "rsv_on" : "rsv_off");
+
+	screen.text(_font, state.c_str(), _area._right - screen.textWidth(_font, state.c_str()) - 31, y);
+	Control::paint();
+}
+
+// ObjectPicker2_ctor (430E70)
+ReservePicker::ReservePicker(Control *parent, int index) : ObjectRow(parent, index, 113) {
+}
+
+// ObjectPicker2_drawReserve (430FF0)
+void ReservePicker::paint() {
+	Screen &screen = ui()->screen();
+	const uint32 flags = _object->_flags;
+	int frame = 0;
+
+	if (!(flags & MapObject::kRunning))
+		frame = 2 - ((flags & MapObject::kSelected) != 0);
+
+	drawStrip((_area._bottom + _area._top - 16) / 2 + 2, frame);
+
+	const int y = (_area._top + _area._bottom - _font->_info._height) / 2 + 2;
+
+	_font->_info._color = 0;
+	screen.text(_font, _object->_name.c_str(), _area._left + 30, y);
+
+	const char *key = "rsv_off";
+
+	if (flags & MapObject::kRunning)
+		key = "rsv_on";
+	else if (flags & MapObject::kSelected)
+		key = "rsv_sel";
+
+	const Common::String state = ui()->resources().getText(key);
+
+	screen.text(_font, state.c_str(), _area._right - screen.textWidth(_font, state.c_str()) - 8, y);
+
+	if (!(flags & MapObject::kRunning)) {
+		const Common::String price = formatGrouped(_object->_cost);
+		const int x = _area._right - screen.textWidth(_font, price.c_str()) - 186;
+
+		_font->_info._color = kLabelColor;
+		_font->_shadowColor = kShadow;
+		_font->_info._color = _font->_shadowColor;
+		screen.text(_font, price.c_str(), x + _font->_shadowOffset, y + 1 + _font->_shadowOffset);
+		_font->_info._color = kLabelColor;
+		screen.text(_font, price.c_str(), x, y + 1);
+	}
+
+	Control::paint();
+}
+
+PickerDialog::PickerDialog(int kind) : ScenarioDialog(kind) {
+}
+
+PickerDialog::~PickerDialog() {
+	delete _list;
+	_list = nullptr;
+	delete _slider;
+	_slider = nullptr;
+}
+
+// the list, the slider and the rows of the objects of a type
+void PickerDialog::createList(int rowSize, int type, int selected) {
+	_list = new StripedList(this, Area(_area._left + 30, _area._top + 170, _area._right - 48, _area._top + 412), nullptr);
+	_list->setRowSize(rowSize);
+	_list->setKeys(true);
+	_list->setWheel(true);
+	_slider = new VSlider(this, Area(_area._right - 49, _area._top + 170, 0, _area._top + 413), nullptr);
+
+	MapObjects &objects = *map()._objects;
+
+	for (uint i = 0; i < objects.size(); i++) {
+		if (objects.at(i)->_type == type)
+			addRow(i);
+	}
+
+	const int rest = _list->childCount() - _list->visibleCount();
+
+	_slider->setRange(0, MAX(rest, 0));
+	_slider->setDirty(true);
+	_list->select(selected);
+}
+
+// GoalScreen_confirmSelection (430840)
+void PickerDialog::tick() {
+	if (_changed) {
+		MapContext &m = map();
+		Control *row = _list->child(_list->selected());
+
+		m._query->clearSelection();
+
+		// crash guard: no row is selected
+		if (row) {
+			MapObject *object = m._objects->at(row->data());
+			const bool running = (object->_flags & MapObject::kRunning) != 0;
+
+			object->setFlags(MapObject::kSelected);
+			m._state->_flag24 = !running;
+
+			if (running) {
+				m._grid->clearMarks();
+				object->setCellFlags(kCellMarked);
+			}
+		}
+
+		firstStep();
+		refreshText();
+		updateNext();
+		_changed = false;
+		ui()->app().redrawMain();
+	}
+
+	ScenarioDialog::tick();
+}
+
+// GoalScreen1_onEvent (42FA10), GoalScreen27_onEvent (4307C0)
+void PickerDialog::onCommand(Control *child, int code) {
+	switch (child->index()) {
+	case kIdAccounts:
+		ScenarioDialog::onCommand(child, code);
+		_changed = true;
+		break;
+
+	case kIdList:
+		selectedRow() = code;
+		_slider->setValue(_list->top());
+		_changed = true;
+		break;
+
+	case kIdSlider:
+		_list->setTop(code);
+		break;
+
+	default:
+		ScenarioDialog::onCommand(child, code);
+		break;
+	}
+}
+
+// GoalScreen1_ctor (42F680)
+PatrolDialog::PatrolDialog() : PickerDialog(Goals::kPatrol) {
+	if (map()._state->_running) {
+		MapObjects &objects = *map()._objects;
+		int count = 0;
+		int found = -1;
+
+		for (uint i = 0; i < objects.size() && found < 0; i++) {
+			const MapObject *object = objects.at(i);
+
+			if (object->_type != MapObject::kPatrol)
+				continue;
+
+			if (object->_flags & MapObject::kSelected)
+				found = count;
+			else
+				count++;
+		}
+
+		if (found != -1)
+			_selected = found;
+	}
+}
+
+// GoalScreen1_layout (42F7F0)
+void PatrolDialog::createButtons() {
+	ScenarioDialog::createButtons();
+	createList(60, MapObject::kPatrol, _selected);
+	_accounts->setRow(2);
+}
+
+void PatrolDialog::addRow(int index) {
+	new EquipItemView(_list, index);
+	map()._objects->at(index)->_equip->recalc();
+}
+
+// GoalScreen27_ctor (4304D0)
+NurseryDialog::NurseryDialog() : PickerDialog(Goals::kNursery) {
+}
+
+// GoalScreen27_layout (4305B0)
+void NurseryDialog::createButtons() {
+	ScenarioDialog::createButtons();
+	createList(48, MapObject::kNursery, _selected);
+}
+
+void NurseryDialog::addRow(int index) {
+	new ObjectPicker(_list, index);
+}
+
+// GoalScreen28_ctor (430BD0)
+ReserveDialog::ReserveDialog() : ScenarioDialog(Goals::kReserve) {
+}
+
+// GoalScreen28_dtor (430C10)
+ReserveDialog::~ReserveDialog() {
+	delete _list;
+	_list = nullptr;
+}
+
+// GoalScreen28_layout (430C80)
+void ReserveDialog::createButtons() {
+	ScenarioDialog::createButtons();
+	_list = new ItemList(this, Area(_area._left + 27, _area._top + 185, _area._right - 28, _area._top + 400), nullptr);
+	_list->setStriped(true);
+	_list->setRowSize(30);
+	_list->disable();
+
+	MapObjects &objects = *map()._objects;
+
+	for (uint i = 0; i < objects.size(); i++) {
+		if (objects.at(i)->_type == MapObject::kReserve)
+			new ReservePicker(_list, i);
 	}
 }
 

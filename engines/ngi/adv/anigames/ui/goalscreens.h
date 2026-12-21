@@ -22,8 +22,10 @@
 #ifndef NGI_ANIGAMES_UI_GOALSCREENS_H
 #define NGI_ANIGAMES_UI_GOALSCREENS_H
 
+#include "ngi/adv/anigames/ui/bars.h"
 #include "ngi/adv/anigames/ui/box.h"
 #include "ngi/adv/anigames/ui/dialog.h"
+#include "ngi/adv/anigames/ui/label.h"
 #include "ngi/adv/anigames/ui/list.h"
 
 namespace NGI {
@@ -31,6 +33,8 @@ namespace NGI {
 namespace AniGames {
 
 class Goals;
+class MapObject;
+struct Picture;
 
 // The button of the accounts view: a picture strip of 31 pixels a frame (FundsView_ctor 43BD10)
 class FundsView : public FramedButton {
@@ -111,6 +115,8 @@ protected:
 	void setTitle();
 	void refreshText();
 	void updateNext();
+	// ScenarioDialog_firstStep (42CD20)
+	void firstStep();
 
 	Goals &goals() const;
 
@@ -153,6 +159,137 @@ private:
 
 	ItemList *_list = nullptr;
 	int _listTop;
+};
+
+// A row of an object: the strip of its state and the name (EquipItemView_ctor 42FAB0)
+class ObjectRow : public Label {
+public:
+	ObjectRow(Control *parent, int index, int image);
+
+	int object() const { return _data; }
+
+protected:
+	// the strip of the state: the frame is drawn at the left edge and clipped to its height
+	void drawStrip(int top, int frame);
+
+	MapObject *_object;
+	Picture *_strip;
+	int _frameHeight = 16;
+	int _stripTop = 0;
+};
+
+// A patrol with its equipment and the button of the equipment dialog (EquipItemView_ctor 42FAB0)
+class EquipItemView : public ObjectRow {
+public:
+	EquipItemView(Control *parent, int index);
+	// the code at 42FD60: the button goes
+	~EquipItemView() override;
+
+	// EquipItemView_draw (42FE50)
+	void paint() override;
+	// the code at 4301C0 and 4301F0: the button follows the row
+	void onShow() override;
+	void onHide() override;
+	// GoalScreen_onSelect (430170): the button opens the equipment of the patrol
+	void onCommand(Control *child, int code) override;
+
+private:
+	// GoalScreen28_drawInfo (42FF00), GoalScreen28_drawText (4300F0)
+	void drawInfo();
+	void drawText();
+
+	Common::String _effect;
+	Common::String _cost;
+	Common::String _none;
+	ImageButton *_button;
+};
+
+// A nursery with its state (ObjectPicker_ctor 430910)
+class ObjectPicker : public ObjectRow {
+public:
+	ObjectPicker(Control *parent, int index);
+
+	// ObjectPicker_drawReserve (430A90)
+	void paint() override;
+};
+
+// A reserve with its state and its price (ObjectPicker2_ctor 430E70)
+class ReservePicker : public ObjectRow {
+public:
+	ReservePicker(Control *parent, int index);
+
+	// ObjectPicker2_drawReserve (430FF0)
+	void paint() override;
+};
+
+// The dialogs of a list of objects and a slider: the selected row is the object of the goal
+class PickerDialog : public ScenarioDialog {
+public:
+	explicit PickerDialog(int kind);
+	~PickerDialog() override;
+
+	// GoalScreen_confirmSelection (430840): the selected row becomes the selection of the map
+	void tick() override;
+	// GoalScreen1_onEvent (42FA10), GoalScreen27_onEvent (4307C0)
+	void onCommand(Control *child, int code) override;
+
+	void setChanged() { _changed = true; }
+
+protected:
+	// the list, the slider and the rows of the objects of a type
+	void createList(int rowSize, int type, int selected);
+
+	virtual void addRow(int index) = 0;
+	virtual int &selectedRow() = 0;
+
+	StripedList *_list = nullptr;
+	VSlider *_slider = nullptr;
+	bool _changed = false;
+};
+
+// The patrols and their equipment (GoalScreen1_ctor 42F680)
+class PatrolDialog : public PickerDialog {
+public:
+	PatrolDialog();
+
+	// GoalScreen1_layout (42F7F0)
+	void createButtons() override;
+
+protected:
+	void addRow(int index) override;
+	int &selectedRow() override { return _selected; }
+
+private:
+	static int _selected;
+};
+
+// The nurseries (GoalScreen27_ctor 4304D0)
+class NurseryDialog : public PickerDialog {
+public:
+	NurseryDialog();
+
+	// GoalScreen27_layout (4305B0)
+	void createButtons() override;
+
+protected:
+	void addRow(int index) override;
+	int &selectedRow() override { return _selected; }
+
+private:
+	static int _selected;
+};
+
+// The reserves, a list that only shows them (GoalScreen28_ctor 430BD0)
+class ReserveDialog : public ScenarioDialog {
+public:
+	ReserveDialog();
+	~ReserveDialog() override;
+
+	// GoalScreen28_layout (430C80)
+	void createButtons() override;
+
+private:
+	ItemList *_list = nullptr;
 };
 
 // The nursery of the evidence (GoalScreen16_openEquip 430470)

@@ -1315,7 +1315,7 @@ void dumpTree(const char *tag, const Control *c, int depth) {
 
 // the dialogs of the goals that have no more than the accounts and a text
 void testScenarioDialogs(Fixture &f, Counter &count) {
-	static const int kKinds[] = { 2, 8, 13, 14, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26, 31 };
+	static const int kKinds[] = { 1, 27, 28, 2, 8, 13, 14, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26, 31 };
 	LeoGame &game = *f._game;
 
 	f.begin("goaldialogs");
@@ -1341,6 +1341,27 @@ void testScenarioDialogs(Fixture &f, Counter &count) {
 		f.key(27);
 		check(count, !ScenarioDialog::instance(kind) && !game._state._running, "the cancel ends the goal");
 	}
+
+	// the patrols: a click on the second row selects its object, the slider moves the list
+	game._state.end();
+	ScenarioDialog::select(1);
+
+	Control *list = ScenarioDialog::instance(1)->child(5);
+	const int rowX = (list->area()._left + list->area()._right) / 2;
+
+	click(f, rowX, list->area()._top + 60 + 30);
+	f.shot();
+
+	int selectedObjects = 0;
+
+	for (uint i = 0; i < game._objects->size(); i++) {
+		if (game._objects->at(i)->_type == MapObject::kPatrol && (game._objects->at(i)->_flags & MapObject::kSelected))
+			selectedObjects++;
+	}
+
+	debug("DT agscreen_goals patrol selected %d row %d id %d flag24 %d", selectedObjects, static_cast<ScrollList *>(list)->selected(), game._state._id, game._state._flag24 ? 1 : 0);
+	check(count, selectedObjects == 1 && static_cast<ScrollList *>(list)->selected() == 1, "a patrol row selects its object");
+	f.key(27);
 
 	// the accept button of the genetics pays the cost and starts the goal
 	ScenarioDialog::select(26);
