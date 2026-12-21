@@ -623,16 +623,16 @@ bool OpenGLSdlGraphicsManager::loadVideoMode(uint requestedWidth, uint requested
 
 void OpenGLSdlGraphicsManager::refreshScreen() {
 	// Swap OpenGL buffers
-#ifdef EMSCRIPTEN
+#if defined(USE_IMGUI) && SDL_VERSION_ATLEAST(2, 0, 0)
+	renderImGui();
+#endif
+
+	// The frame can only be read reliably before the buffers are swapped
+	// (on WebGL, only in the same function that renders it)
 	if (_queuedScreenshot) {
 		SdlGraphicsManager::saveScreenshot();
 		_queuedScreenshot = false;
 	}
-#endif
-
-#if defined(USE_IMGUI) && SDL_VERSION_ATLEAST(2, 0, 0)
-	renderImGui();
-#endif
 
 #if SDL_VERSION_ATLEAST(2, 0, 0)
 	SDL_GL_SwapWindow(_window->getSDLWindow());
@@ -646,11 +646,12 @@ void OpenGLSdlGraphicsManager::handleResizeImpl(const int width, const int heigh
 	SdlGraphicsManager::handleResizeImpl(width, height);
 }
 
-#ifdef EMSCRIPTEN
 void OpenGLSdlGraphicsManager::saveScreenshot() {
+	// refreshScreen() writes the file
 	_queuedScreenshot = true;
+	_forceRedraw = true;
+	updateScreen();
 }
-#endif
 
 bool OpenGLSdlGraphicsManager::saveScreenshot(const Common::Path &filename) const {
 	return OpenGLGraphicsManager::saveScreenshot(filename);

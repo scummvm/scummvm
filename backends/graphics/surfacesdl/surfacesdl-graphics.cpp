@@ -164,7 +164,7 @@ SurfaceSdlGraphicsManager::SurfaceSdlGraphicsManager(SdlEventSource *sdlEventSou
 	SdlGraphicsManager(sdlEventSource, window),
 #ifdef USE_OSD
 	_osdMessageSurface(nullptr), _osdMessageAlpha(SDL_ALPHA_TRANSPARENT), _osdMessageFadeStartTime(0),
-	_osdIconSurface(nullptr),
+	_osdIconSurface(nullptr), _queuedScreenshot(false),
 #endif
 #if SDL_VERSION_ATLEAST(2, 0, 0)
 	_renderer(nullptr), _screenTexture(nullptr),
@@ -1586,6 +1586,14 @@ void SurfaceSdlGraphicsManager::internUpdateScreen() {
 	_forceRedraw = false;
 	_cursorNeedsRedraw = false;
 
+#ifdef USE_OSD
+	// Before SDL1 flips the buffers
+	if (_queuedScreenshot) {
+		SdlGraphicsManager::saveScreenshot();
+		_queuedScreenshot = false;
+	}
+#endif
+
 #if SDL_VERSION_ATLEAST(2, 0, 0)
 
 #if defined(USE_IMGUI) && (defined(USE_IMGUI_SDLRENDERER2) || defined(USE_IMGUI_SDLRENDERER3))
@@ -2853,6 +2861,9 @@ void SurfaceSdlGraphicsManager::updateOSD() {
 }
 
 void SurfaceSdlGraphicsManager::drawOSD() {
+	if (_queuedScreenshot)
+		return;
+
 	if (_osdMessageSurface) {
 		SDL_Rect dstRect = getOSDMessageRect();
 		SDL_BlitSurface(_osdMessageSurface, nullptr, _hwScreen, &dstRect);
@@ -2862,6 +2873,15 @@ void SurfaceSdlGraphicsManager::drawOSD() {
 		SDL_Rect dstRect = getOSDIconRect();
 		SDL_BlitSurface(_osdIconSurface, nullptr, _hwScreen, &dstRect);
 	}
+}
+
+void SurfaceSdlGraphicsManager::saveScreenshot() {
+	// internUpdateScreen() writes the file, from a frame drawn without the OSD
+	_queuedScreenshot = true;
+	_forceRedraw = true;
+	updateScreen();
+	// Bring the OSD back
+	_forceRedraw = true;
 }
 
 #endif

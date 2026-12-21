@@ -80,7 +80,7 @@ OpenGLGraphicsManager::OpenGLGraphicsManager()
 	  _cursor(nullptr), _cursorMask(nullptr),
 	  _cursorHotspotX(0), _cursorHotspotY(0), _cursorScaleX(0), _cursorScaleY(0),
 	  _cursorHotspotXScaled(0), _cursorHotspotYScaled(0), _cursorWidthScaled(0), _cursorHeightScaled(0),
-	  _cursorKeyColor(0), _cursorUseKey(true), _cursorPaletteEnabled(false), _shakeOffsetScaled()
+	  _cursorKeyColor(0), _cursorUseKey(true), _cursorPaletteEnabled(false), _shakeOffsetScaled(), _queuedScreenshot(false)
 #if !USE_FORCED_GLES
 	  , _libretroPipeline(nullptr)
 #endif
@@ -863,11 +863,11 @@ void OpenGLGraphicsManager::updateScreen() {
 
 #ifdef USE_OSD
 	// Fourth step: Draw the OSD.
-	if (_osdMessageSurface || _osdIconSurface) {
+	if (!_queuedScreenshot && (_osdMessageSurface || _osdIconSurface)) {
 		_targetBuffer->enableBlend(Framebuffer::kBlendModeTraditionalTransparency);
 	}
 
-	if (_osdMessageSurface) {
+	if (!_queuedScreenshot && _osdMessageSurface) {
 		// Update alpha value.
 		const int diff = g_system->getMillis(false) - _osdMessageFadeStartTime;
 		if (diff > 0) {
@@ -909,7 +909,7 @@ void OpenGLGraphicsManager::updateScreen() {
 		}
 	}
 
-	if (_osdIconSurface) {
+	if (!_queuedScreenshot && _osdIconSurface) {
 		int osdWidth = _osdIconSurface->getWidth(),
 		    osdHeight = _osdIconSurface->getHeight();
 		int dstX, dstY;

@@ -163,6 +163,8 @@ protected:
 
 	void updateOSD();
 	void drawOSD();
+	/** Save the frame being drawn to a file, and leave the OSD off it */
+	bool _queuedScreenshot;
 #endif
 
 	class AspectRatio {
@@ -426,6 +428,9 @@ protected:
 	void setVSync(bool enable);
 
 	bool saveScreenshot(const Common::Path &filename) const override;
+#ifdef USE_OSD
+	void saveScreenshot() override;
+#endif
 	virtual void setGraphicsModeIntern();
 	virtual void getDefaultResolution(uint &w, uint &h);
 

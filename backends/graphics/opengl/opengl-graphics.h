@@ -476,6 +476,10 @@ protected:
 	const PluginList &_scalerPlugins;
 #endif
 
+protected:
+	/** Save the frame being drawn to a file, and leave the OSD off it */
+	bool _queuedScreenshot;
+
 #ifdef USE_OSD
 	//
 	// OSD
