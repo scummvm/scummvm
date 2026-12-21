@@ -1010,9 +1010,10 @@ void SceneStreamManager::handleScriptInput(NancyInput &input) {
 		sendScriptMouseEvent(entries, Script::kEventLeftDown, point, inViewport, _running);
 	}
 
+	// A click goes out before the release of the button, as in the original
 	if (input.input & NancyInput::kLeftMouseButtonUp) {
-		sendScriptMouseEvent(entries, Script::kEventLeftUp, point, inViewport, _running);
 		sendScriptMouseEvent(entries, Script::kEventLeftClick, point, inViewport, _running);
+		sendScriptMouseEvent(entries, Script::kEventLeftUp, point, inViewport, _running);
 	}
 
 	if (input.input & NancyInput::kRightMouseButtonDown) {
@@ -1020,8 +1021,8 @@ void SceneStreamManager::handleScriptInput(NancyInput &input) {
 	}
 
 	if (input.input & NancyInput::kRightMouseButtonUp) {
-		sendScriptMouseEvent(entries, Script::kEventRightUp, point, inViewport, _running);
 		sendScriptMouseEvent(entries, Script::kEventRightClick, point, inViewport, _running);
+		sendScriptMouseEvent(entries, Script::kEventRightUp, point, inViewport, _running);
 	}
 
 	// Every record tracks mouse wheel events, one notch at a time; up is 1

@@ -738,9 +738,12 @@ void SceneContext::handleInput(NancyInput &input) {
 		sendMouseEvent(kEventLeftDown, point, inViewport);
 	}
 
+	// A click goes out before the release of the button, as in the original:
+	// the button logic of Nancy24's master lock puzzle (scene
+	// MasterLockScript_SC) forgets that its button was pressed on the release
 	if (input.input & NancyInput::kLeftMouseButtonUp) {
-		sendMouseEvent(kEventLeftUp, point, inViewport);
 		sendMouseEvent(kEventLeftClick, point, inViewport);
+		sendMouseEvent(kEventLeftUp, point, inViewport);
 	}
 
 	if (input.input & NancyInput::kRightMouseButtonDown) {
@@ -748,8 +751,8 @@ void SceneContext::handleInput(NancyInput &input) {
 	}
 
 	if (input.input & NancyInput::kRightMouseButtonUp) {
-		sendMouseEvent(kEventRightUp, point, inViewport);
 		sendMouseEvent(kEventRightClick, point, inViewport);
+		sendMouseEvent(kEventRightUp, point, inViewport);
 	}
 
 	// Every record tracks mouse wheel events, one notch at a time; up is 1
