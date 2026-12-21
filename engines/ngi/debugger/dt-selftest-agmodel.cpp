@@ -32,9 +32,11 @@
 #include "ngi/adv/anigames/model/grid.h"
 #include "ngi/adv/anigames/model/status.h"
 #include "ngi/adv/anigames/model/yeardata.h"
+#include "ngi/adv/anigames/model/gamemodel.h"
 #include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/office.h"
 #include "ngi/adv/anigames/model/scenario.h"
+#include "ngi/adv/anigames/model/score.h"
 #include "ngi/adv/anigames/model/mathconst.h"
 #include "ngi/adv/anigames/resources.h"
 
@@ -1239,6 +1241,241 @@ void testOffice(Counter &count, const char *test) {
 	check(count, true, "the office runs");
 }
 
+void testScore(Counter &count, const char *test) {
+	static const double kDays[4] = { 0.0, 365.0, 3650.0, 10950.0 };
+	static const double kLeopards[3] = { 0.0, 10.0, 500.0 };
+	static const double kRegions[3] = { 0.0, 12.5, 300.0 };
+	static const float kRates[3] = { 0.5f, 1.0f, 2.5f };
+
+	for (int difficulty = 0; difficulty < 4; difficulty++) {
+		for (int d = 0; d < 4; d++) {
+			for (int l = 0; l < 3; l++) {
+				for (int r = 0; r < 3; r++) {
+					for (int k = 0; k < 3; k++)
+						debug("DT %s calc %d %d %d %d %d %d", test, difficulty, d, l, r, k, calcScore(difficulty, kDays[d], kLeopards[l], kRegions[r], kRates[k]));
+				}
+			}
+		}
+	}
+
+	static const struct {
+		const char *_name;
+		int _score;
+	} adds[] = {
+		{ "Anna", 100 }, { "Boris", 50 }, { "Vera", 300 }, { "Gleb", 50 }, { "Dina", 400 }, { "Egor", 20 }, { "Zoya", 500 }, { "Ivan", 500 }, { "Kate", 0 }, { "Lev", 450 },
+		{ "Mila", 100 }, { "Nina", 1 }
+	};
+
+	HighScores scores;
+	IniFile ini;
+	Common::String saved;
+
+	for (uint i = 0; i < ARRAYSIZE(adds); i++) {
+		scores.add(adds[i]._name, adds[i]._score);
+
+		Common::String line;
+
+		for (int j = 0; j < HighScores::kEntries; j++)
+			line += Common::String::format(" %d:%s:%d", scores.entry(j)._busy ? 1 : 0, scores.entry(j)._name.c_str(), scores.entry(j)._score);
+
+		debug("DT %s add %d%s", test, i, line.c_str());
+		saved = scores.text();
+	}
+
+	debug("DT %s text %u", test, saved.size());
+
+	ini.setText(saved);
+
+	HighScores again;
+
+	again.load(ini);
+	check(count, again.text() == saved, "the table loads back");
+	check(count, saved.size() > 0, "the table has a text");
+}
+
+// the screens of the model show nothing, the saved game keeps a marker for each part
+struct ModelHost : public GameModel::Host, public EndCheck::Host, public AdviserHost {
+	int _ended = 0;
+	int _shown = 0;
+
+	bool adviserActive(int adviser) override {
+		return true;
+	}
+
+	void showMessage(const Event &event, const EventInfo &info) override {
+		_shown++;
+
+		if (event._answer)
+			*event._answer = _shown % 3 != 0 ? 1 : 0;
+	}
+
+	void showScreen(const Event &event, const EventInfo &info) override {
+		_shown++;
+	}
+
+	void startClient(int game) override {
+		_shown++;
+	}
+
+	void endGame(int kind) override {
+		_ended = kind;
+	}
+
+	void updateMapView() override {
+	}
+
+	void savePart(Part part, Common::WriteStream &stream) override {
+		stream.writeSint32LE(100 + part);
+	}
+
+	void loadPart(Part part, Common::ReadStream &stream) override {
+		if (stream.readSint32LE() != 100 + part)
+			warning("agmodel_game: the part %d of the saved game is wrong", part);
+	}
+
+	void computeCosts(int deal) override {
+	}
+
+	void applyDeal(int deal) override {
+	}
+
+	void selectDeal(int deal) override {
+	}
+};
+
+uint32 runGame(Counter &count, const char *test, uint &size) {
+	World world(11);
+	IniFile fundsCod;
+	IniFile dealsCod;
+	IniFile officeCod;
+	IniFile scenarioCod;
+
+	check(count, world.init(false), "the game data loads");
+	check(count, loadCod(world._game._res, "funds.cod", fundsCod) && loadCod(world._game._res, "deals.cod", dealsCod) && loadCod(world._game._res, "office.cod", officeCod) &&
+		loadCod(world._game._res, "scenario.cod", scenarioCod), "the cod files load");
+
+	ModelHost host;
+	LeoStatus leo;
+	YearData year(&world._calendar, &world._grid, &leo, &world._funds);
+	FundRecords records(&world._funds, &world._rng, nullptr);
+	Deals deals(&world._funds, &world._rng);
+	ScenarioState state;
+	EndCheck end(&host);
+
+	world._grid.addObserver(&leo);
+	world._calendar.addListener(&year);
+	leo.reset(world._grid);
+	records.load(fundsCod);
+	deals.load(dealsCod);
+	state.setEnv(&world._funds, world._objects.get(), &world._grid);
+
+	AdviserOffice::Env officeEnv;
+
+	officeEnv._clock = &world._calendar;
+	officeEnv._funds = &world._funds;
+	officeEnv._records = &records;
+	officeEnv._deals = &deals;
+	officeEnv._table = &world._table;
+	officeEnv._events = &world._events;
+	officeEnv._objects = world._objects.get();
+	officeEnv._grid = &world._grid;
+	officeEnv._scenario = &state;
+	officeEnv._random = &world._rng;
+	officeEnv._host = &host;
+	officeEnv._messages = true;
+
+	AdviserOffice office(officeEnv);
+
+	office.load(officeCod, 1);
+
+	Fire fire(world._objects.get(), &world._rng);
+	ScenarioEvents::Env scenarioEnv;
+
+	scenarioEnv._clock = &world._calendar;
+	scenarioEnv._objects = world._objects.get();
+	scenarioEnv._funds = &world._funds;
+	scenarioEnv._events = &world._events;
+	scenarioEnv._fire = &fire;
+	scenarioEnv._leo = &leo;
+	scenarioEnv._math = &world._game._math;
+	scenarioEnv._grid = &world._grid;
+	scenarioEnv._deals = &world._table;
+	scenarioEnv._random = &world._rng;
+
+	ScenarioEvents scenario(scenarioEnv);
+
+	scenario.load(scenarioCod);
+
+	GameModel::Parts parts;
+
+	parts._clock = &world._calendar;
+	parts._grid = &world._grid;
+	parts._leo = &leo;
+	parts._objects = world._objects.get();
+	parts._funds = &world._funds;
+	parts._year = &year;
+	parts._office = &office;
+	parts._state = &state;
+	parts._scenario = &scenario;
+	parts._records = &records;
+	parts._deals = &deals;
+	parts._end = &end;
+	parts._events = &world._events;
+	parts._misc = &world._misc;
+
+	GameModel model(parts, &host);
+
+	world._funds.add(Funds::kCommon, 100000);
+
+	for (int day = 0; day < 2000; day++) {
+		world._timer.advanceManual(20);
+		world._timer.update();
+		model.update();
+	}
+
+	Common::MemoryWriteStreamDynamic out(DisposeAfterUse::YES);
+
+	model.save(out);
+
+	Common::MemoryReadStream in(out.getData(), out.size());
+
+	model.load(in);
+	check(count, in.pos() == (int64)in.size(), "the saved game is read to its end");
+
+	// loading sets the clock speed and the days of the advisers: a second round changes nothing
+	Common::MemoryWriteStreamDynamic again(DisposeAfterUse::YES);
+
+	model.save(again);
+
+	Common::MemoryReadStream in2(again.getData(), again.size());
+
+	model.load(in2);
+
+	Common::MemoryWriteStreamDynamic third(DisposeAfterUse::YES);
+
+	model.save(third);
+	check(count, again.size() == out.size(), "the saved game keeps its size");
+	check(count, third.size() == again.size() && !memcmp(third.getData(), again.getData(), again.size()), "the saved game loads back");
+
+	uint32 hash = 5381;
+
+	for (uint i = 0; i < out.size(); i++)
+		hash = hash * 33 + out.getData()[i];
+
+	size = out.size();
+	debug("DT %s saved %u hash %08x events %d ended %d", test, size, hash, host._shown, host._ended);
+	return hash;
+}
+
+void testGame(Counter &count, const char *test) {
+	uint first = 0;
+	uint second = 0;
+	const uint32 a = runGame(count, test, first);
+	const uint32 b = runGame(count, test, second);
+
+	check(count, a == b && first == second, "the game is repeatable");
+}
+
 void testObjects(Counter &count, const char *test) {
 	runObjects(count, test, false);
 	runObjects(count, test, true);
@@ -1261,6 +1498,10 @@ bool selfTestAnigamesModel(const Common::String &what) {
 		testScenario(count, "agmodel_scenario");
 	else if (what == "agmodel_office")
 		testOffice(count, "agmodel_office");
+	else if (what == "agmodel_score")
+		testScore(count, "agmodel_score");
+	else if (what == "agmodel_game")
+		testGame(count, "agmodel_game");
 	else if (what == "agmodel_fire")
 		testFire(count, "agmodel_fire");
 	else if (what == "agmodel_objects")

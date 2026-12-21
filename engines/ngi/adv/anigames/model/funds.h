@@ -196,6 +196,9 @@ public:
 	int sumPaying(int kind) const;
 	int findIdleByType(int type, int kind) const;
 	int findByType(int type) const;
+	// the day of the tick, saved by itself (Account_serialize 43BF10)
+	void saveDay(Common::WriteStream &stream) const { stream.writeSint32LE(_lastDay); }
+	void loadDay(Common::ReadStream &stream) { _lastDay = stream.readSint32LE(); }
 	// FundRecords_serialize (44B860)
 	void save(Common::WriteStream &stream) const;
 	void load(Common::ReadStream &stream);
@@ -252,6 +255,9 @@ public:
 	// Deals_monthlyTick (44C8C0), DealsTick_onDay (44C840)
 	void monthlyTick(int index);
 	void onDay(int day);
+	// the day of the tick, saved by itself (Account_serialize 43BF10)
+	void saveDay(Common::WriteStream &stream) const { stream.writeSint32LE(_nextDay); }
+	void loadDay(Common::ReadStream &stream) { _nextDay = stream.readSint32LE(); }
 	// Deals_serialize (44CE70)
 	void save(Common::WriteStream &stream) const;
 	void load(Common::ReadStream &stream);

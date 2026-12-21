@@ -109,11 +109,13 @@ MODULE_OBJS = \
 	adv/anigames/model/fire.o \
 	adv/anigames/model/funds.o \
 	adv/anigames/model/gameclock.o \
+	adv/anigames/model/gamemodel.o \
 	adv/anigames/model/grid.o \
 	adv/anigames/model/mapobjects.o \
 	adv/anigames/model/mathconst.o \
 	adv/anigames/model/office.o \
 	adv/anigames/model/scenario.o \
+	adv/anigames/model/score.o \
 	adv/anigames/model/status.o \
 	adv/anigames/model/yeardata.o \
 	adv/barmalei/app.o \
