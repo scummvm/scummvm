@@ -64,8 +64,13 @@ public:
 	bool initNew();
 	// Game_startNew (4219D0), Game_resetForLoad (4213B0): the state of a new game of the difficulty
 	bool startNew(int difficulty);
+	// Game_resetForLoad (4213B0): the state of a new game of the difficulty that the game has
+	bool resetForLoad() { return startNew(_mode); }
 	// Game_update (421720)
 	void update() { _model->update(); }
+	// Game_serialize (4215B0)
+	void save(Common::WriteStream &stream) { _model->save(stream); }
+	void load(Common::ReadStream &stream) { _model->load(stream); }
 
 	// the options of Leo.ini [settings]
 	bool _safeCursor = false;

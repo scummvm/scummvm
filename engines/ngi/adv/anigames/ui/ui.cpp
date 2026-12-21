@@ -20,6 +20,7 @@
  */
 
 
+#include "ngi/adv/anigames/ui/saveload.h"
 #include "ngi/adv/anigames/ui/tooltip.h"
 #include "ngi/adv/anigames/ui/ui.h"
 
@@ -45,6 +46,14 @@ Ui::Ui(App *app, Resources *resources, Screen *screen) : _app(app), _resources(r
 }
 
 Ui::~Ui() {
+}
+
+// SaveArchive_get (429C30)
+SaveArchive &Ui::saves() {
+	if (!_saves)
+		_saves.reset(new SaveArchive());
+
+	return *_saves;
 }
 
 // Tooltip_create (40DED0)

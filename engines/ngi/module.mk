@@ -122,6 +122,7 @@ MODULE_OBJS = \
 	adv/anigames/model/mapview.o \
 	adv/anigames/model/mathconst.o \
 	adv/anigames/model/office.o \
+	adv/anigames/model/savegame.o \
 	adv/anigames/model/scenario.o \
 	adv/anigames/model/score.o \
 	adv/anigames/model/status.o \
@@ -141,12 +142,14 @@ MODULE_OBJS = \
 	adv/anigames/ui/label.o \
 	adv/anigames/ui/list.o \
 	adv/anigames/ui/listmenu.o \
+	adv/anigames/ui/mainmenu.o \
 	adv/anigames/ui/mapcontext.o \
 	adv/anigames/ui/mappainter.o \
 	adv/anigames/ui/mapscreen.o \
 	adv/anigames/ui/mapwidgets.o \
 	adv/anigames/ui/messagedialog.o \
 	adv/anigames/ui/report.o \
+	adv/anigames/ui/saveload.o \
 	adv/anigames/ui/screen.o \
 	adv/anigames/ui/statscreen.o \
 	adv/anigames/ui/tabbar.o \

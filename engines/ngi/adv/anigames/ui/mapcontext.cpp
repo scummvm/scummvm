@@ -23,11 +23,15 @@
 #include "common/system.h"
 
 #include "ngi/ngi.h"
+#include "ngi/adv/anigames/model/leogame.h"
+#include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
+#include "ngi/adv/anigames/ui/mainmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
+#include "ngi/adv/anigames/ui/saveload.h"
 #include "ngi/adv/anigames/ui/statscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
 
@@ -68,6 +72,14 @@ void MapHost::showScreen(int screen) {
 		OptionsDialog::show();
 		break;
 
+	case kSave:
+		SaveDialog::show();
+		break;
+
+	case kLoad:
+		LoadDialog::show();
+		break;
+
 	default:
 		warning("STUB/untested: Screen_show of the screen %d", screen);
 		break;
@@ -96,7 +108,41 @@ void MapHost::openUrl(const Common::String &url) {
 }
 
 void MapHost::showSystemMenu() {
-	warning("STUB/untested: the system menu");
+	MainMenu::show();
+}
+
+bool MapHost::readSlotHeader(int row, SaveHeader &header) {
+	return slotHeader(row + 1, header);
+}
+
+// Game_saveLoad (4217F0) of a save
+void MapHost::saveSlot(int row) {
+	MapContext &map = *ui()->map();
+
+	ui()->cursors().push(CursorStack::kWait, true);
+
+	if (saveToSlot(*map._game, row + 1, describeGame(*map._game), false))
+		map._status->set(ui()->resources().getText("txt_saved"));
+	else
+		warning("AniGames: the game cannot be saved in the place %d", row);
+
+	ui()->cursors().pop();
+}
+
+// Game_saveLoad (4217F0) of a load
+void MapHost::loadSlot(int row) {
+	MapContext &map = *ui()->map();
+
+	ui()->cursors().push(CursorStack::kWait, true);
+
+	if (loadFromSlot(*map._game, row + 1)) {
+		ui()->app().state().reset();
+		map._status->set(ui()->resources().getText("txt_loaded"));
+	} else {
+		warning("AniGames: the game cannot be loaded from the place %d", row);
+	}
+
+	ui()->cursors().pop();
 }
 
 // the file of the save area that stands for a file of the original

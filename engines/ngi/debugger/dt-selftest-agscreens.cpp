@@ -21,6 +21,7 @@
 
 #include "common/config-manager.h"
 #include "common/debug.h"
+#include "common/memstream.h"
 #include "common/str.h"
 #include "common/savefile.h"
 #include "common/system.h"
@@ -45,9 +46,11 @@
 #include "ngi/adv/anigames/ui/messagedialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
+#include "ngi/adv/anigames/ui/mainmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/mapscreen.h"
 #include "ngi/adv/anigames/ui/report.h"
+#include "ngi/adv/anigames/ui/saveload.h"
 #include "ngi/adv/anigames/ui/statscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
 #include "ngi/adv/anigames/ui/userform.h"
@@ -85,9 +88,16 @@ public:
 	Common::String _endInfo;
 	// the dialogs are made as the program makes them
 	bool _real = false;
+	// the system menu is made as the program makes it
+	bool _menus = false;
 	int _volume = 77;
 
-	void showSystemMenu() override { _calls += "system "; }
+	void showSystemMenu() override {
+		_calls += "system ";
+
+		if (_menus)
+			MapHost::showSystemMenu();
+	}
 	void showMainMenu() override {
 		_calls += "mainmenu ";
 
@@ -209,6 +219,15 @@ struct Fixture {
 	}
 
 	~Fixture() {
+		if (LoadDialog::instance())
+			LoadDialog::instance()->close();
+
+		if (SaveDialog::instance())
+			SaveDialog::instance()->close();
+
+		if (MainMenu::instance())
+			MainMenu::instance()->close();
+
 		_main.reset();
 		setUi(_old);
 	}
@@ -2431,7 +2450,533 @@ bool selfTestFinal() {
 	return true;
 }
 
+// what the screen draws, as the lines of the trace
+class MenuTrace : public Screen::Trace {
+public:
+	Common::String _prefix = "agscreen_menu";
+	Common::String _tag;
+
+	void line(const Common::String &text) override {
+		debug("DT %s trace %s %s", _prefix.c_str(), _tag.c_str(), text.c_str());
+	}
+};
+
+Control *buttonOf(MainMenu *menu, int index) {
+	return menu->button(index);
+}
+
+void clickControl(Fixture &f, const Control *control) {
+	const Area &a = control->area();
+
+	click(f, (a._left + a._right) / 2, (a._top + a._bottom) / 2);
+}
+
+void dumpMenuState(Fixture &f, const char *tag) {
+	MainMenu *menu = MainMenu::instance();
+
+	if (!menu) {
+		debug("DT agscreen_menu open %s 0", tag);
+
+		return;
+	}
+
+	debug("DT agscreen_menu open %s 1 state %d credits %d page %d", tag, menu->state(), menu->credits() ? 1 : 0, menu->page());
+	dumpPath(Common::String::format("agscreen_menu_%s", tag).c_str(), menu, "m");
+}
+
+// the system menu from the letter, from the map, the buttons, the credits, the exit
+bool selfTestMenu() {
+	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+
+	Counter count;
+	Fixture f;
+
+	check(count, f.init(), "the game starts");
+
+	if (!f._main)
+		return true;
+
+	LeoGame &game = *f._game;
+	StateMachine &state = f._app.state();
+	uint seen = 1 << state.state();
+
+	game._flags.set(ViewFlags::kOverview, false);
+	f._host._real = true;
+	f._host._menus = true;
+	f.begin("menu");
+
+	// the intro client and the letter
+	state.set(StateMachine::kIntro, 0);
+	seen |= 1 << state.state();
+	check(count, f._host._calls.contains("client8 "), "the intro starts the client 8");
+	state.set(StateMachine::kMainMenu, 0);
+	seen |= 1 << state.state();
+	check(count, f._host._calls.contains("mainmenu "), "the letter is shown");
+	f.key(27);
+	seen |= 1 << state.state();
+	check(count, state.state() == StateMachine::kSystemMenu && MainMenu::instance() != nullptr, "the letter closes into the system menu");
+
+	MainMenu *menu = MainMenu::instance();
+
+	if (!menu)
+		return true;
+
+	check(count, menu->state() == StateMachine::kMainMenu, "the menu of the letter has the state 1");
+	check(count, !buttonOf(menu, 0)->enabled() && !buttonOf(menu, 3)->enabled(), "continue and save are off without a game");
+	check(count, buttonOf(menu, 1)->enabled() && buttonOf(menu, 2)->enabled() && buttonOf(menu, 4)->enabled() && buttonOf(menu, 5)->enabled() && buttonOf(menu, 6)->enabled(), "the other buttons are on");
+	check(count, f._host._calls.contains("ambienthide "), "the menu hides the ambient music");
+	dumpMenuState(f, "letter");
+	f.shot();
+
+	// a new game: the difficulty menu opens right of the button, the menu closes when the game runs
+	clickControl(f, buttonOf(menu, 1));
+	check(count, DifficultyMenu::instance() != nullptr, "the new game asks for the difficulty");
+
+	if (DifficultyMenu::instance()) {
+		debug("DT agscreen_menu difficulty %d %d %d %d button %d %d %d %d", DifficultyMenu::instance()->area()._left, DifficultyMenu::instance()->area()._top, DifficultyMenu::instance()->area()._right,
+			DifficultyMenu::instance()->area()._bottom, buttonOf(menu, 1)->area()._left, buttonOf(menu, 1)->area()._top, buttonOf(menu, 1)->area()._right, buttonOf(menu, 1)->area()._bottom);
+		f.shot();
+
+		const Area level = DifficultyMenu::instance()->area();
+
+		click(f, level._left + 20, level._top + 45);
+	}
+
+	seen |= 1 << state.state();
+	f.shot();
+	check(count, state.state() == StateMachine::kPlay && game.mode() == 1, "the medium level starts the game on the map");
+	check(count, MainMenu::instance() == nullptr, "the menu is gone with the new game");
+	check(count, f._host._calls.contains("ambientrefresh "), "the ambient music is back");
+
+	// the map: the escape key opens the menu without a change of the state
+	f._host._calls.clear();
+	f.key(27);
+	check(count, f._host._calls.contains("system ") && MainMenu::instance() != nullptr, "escape on the map opens the system menu");
+	menu = MainMenu::instance();
+
+	if (!menu)
+		return true;
+
+	check(count, state.state() == StateMachine::kPlay && menu->state() == StateMachine::kPlay, "the state stays 4");
+
+	for (int i = 0; i < MainMenu::kButtons; i++)
+		check(count, buttonOf(menu, i)->enabled(), "a button of the menu of a game that runs is on");
+
+	dumpMenuState(f, "play");
+	f.shot();
+
+	// the link
+	f._host._calls.clear();
+	clickControl(f, buttonOf(menu, 4));
+	debug("DT agscreen_menu calls link %s", f._host._calls.c_str());
+	check(count, f._host._calls.contains("url:http://www.wwf.ru/leogame/ "), "the games button opens the page");
+
+	// the credits: the pages, the timer, a click ends
+	clickControl(f, buttonOf(menu, 5));
+	check(count, menu->credits() && menu->page() == 0, "the credits start on the first page");
+
+	for (int i = 0; i < MainMenu::kButtons; i++)
+		check(count, !buttonOf(menu, i)->enabled(), "the buttons are off in the credits");
+
+	MenuTrace trace;
+	const Common::String authors = f._res.getText("authors");
+
+	debug("DT agscreen_menu font0 height %d", f._res.getFont(0)->_info._height);
+	debug("DT agscreen_menu authors %s pages %u", hexOf((const byte *)authors.c_str(), authors.size()).c_str(), menu->pageCount());
+	trace._tag = "page0";
+	f._screen.setTrace(&trace);
+	f.shot();
+	f._screen.setTrace(nullptr);
+
+	const int pages = 8;
+
+	for (int i = 1; i <= pages; i++) {
+		f.tick(5900);
+		f.shot();
+		check(count, menu->page() == (uint)(i - 1) % menu->pageCount(), "the page stays before 6 seconds");
+		f.tick(200);
+		trace._tag = Common::String::format("page%d", i);
+		f._screen.setTrace(&trace);
+		f.shot();
+		f._screen.setTrace(nullptr);
+		debug("DT agscreen_menu page %d now %u of %u", i, menu->page(), menu->pageCount());
+		check(count, menu->page() == (uint)i % menu->pageCount(), "the page turns after 6 seconds");
+
+		if (i == 1 || i == 2)
+			f.shot();
+	}
+
+	click(f, 500, 300);
+	check(count, !menu->credits(), "a click ends the credits");
+
+	for (int i = 0; i < MainMenu::kButtons; i++)
+		check(count, buttonOf(menu, i)->enabled(), "the buttons are back after the credits");
+
+	// a key ends the credits too
+	clickControl(f, buttonOf(menu, 5));
+	f.key(32);
+	check(count, !menu->credits() && MainMenu::instance() == menu, "a key ends the credits and the menu stays");
+
+	// escape closes the menu, continue too
+	f.key(27);
+	check(count, MainMenu::instance() == nullptr, "escape closes the menu");
+	f.key(27);
+	menu = MainMenu::instance();
+	clickControl(f, buttonOf(menu, 0));
+	check(count, MainMenu::instance() == nullptr, "continue closes the menu");
+
+	// a mini game and the end: the menu of the outro has the state 6
+	state.set(StateMachine::kMiniGame, 9);
+	seen |= 1 << state.state();
+	check(count, f._host._calls.contains("client9 "), "the mini game starts a client");
+	state.set(StateMachine::kOutro, 9);
+	seen |= 1 << state.state();
+	check(count, FinalDialog::instance() != nullptr, "the outro shows the final dialog");
+	f.key(27);
+	menu = MainMenu::instance();
+	check(count, menu != nullptr && menu->state() == StateMachine::kOutro, "the menu after the final dialog has the state 6");
+
+	if (menu) {
+		check(count, !buttonOf(menu, 0)->enabled() && !buttonOf(menu, 3)->enabled(), "continue and save are off after the end");
+		dumpMenuState(f, "outro");
+		f.shot();
+		f.key(27);
+		check(count, MainMenu::instance() == menu, "escape does not close the menu of the end");
+		clickControl(f, buttonOf(menu, 2));
+		check(count, LoadDialog::instance() != nullptr, "the load button opens the load window after the end");
+		f.key(27);
+		check(count, LoadDialog::instance() == nullptr && MainMenu::instance() == menu, "escape closes the load window");
+
+		// the game that is going closes the menu of the end
+		state.set(StateMachine::kPlay, 0);
+		state.setFlag(true);
+		f.shot();
+		check(count, MainMenu::instance() == nullptr, "a game that runs closes the menu of the end");
+	}
+
+	state.set(StateMachine::kSystemMenu, 0);
+	seen |= 1 << state.state();
+	menu = MainMenu::instance();
+
+	// the exit
+	if (menu) {
+		check(count, f._app.isRunning(), "the application runs");
+		clickControl(f, buttonOf(menu, 6));
+		check(count, !f._app.isRunning() && MainMenu::instance() == nullptr, "the exit button stops the application");
+	}
+
+	debug("DT agscreen_menu states seen %x", seen);
+	check(count, seen == 0x7F, "every state of the machine was reached");
+	debug("DT agscreen_menu checks %u failed %u", count._done, count._failed);
+
+	return true;
+}
+
+// the engine files of the target, the lister of the engine sees these
+Common::String listedSaves() {
+	const SaveStateList list = g_ngi->getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
+	Common::String text;
+
+	for (uint i = 0; i < list.size(); i++)
+		text += Common::String::format(" %d:%s", list[i].getSaveSlot(), list[i].getDescription().c_str());
+
+	return text;
+}
+
+uint32 computeHash(const Common::Array<byte> &data) {
+	uint32 hash = 5381;
+
+	for (uint i = 0; i < data.size(); i++)
+		hash = hash * 33 + data[i];
+
+	return hash;
+}
+
+Common::Array<byte> modelBytes(LeoGame &game) {
+	Common::MemoryWriteStreamDynamic stream(DisposeAfterUse::YES);
+
+	game.save(stream);
+
+	return Common::Array<byte>(stream.getData(), stream.size());
+}
+
+// days of the game with the messages closed, the clock stops
+void runDays(Fixture &f, int count) {
+	for (int i = 0; i < count; i++) {
+		f.days(1);
+
+		while (MessageDialog::instance() || MessageDialog2::instance())
+			f.key(27);
+	}
+
+	f._game->_clock->setSpeed(0);
+}
+
+// the screens of the saved games on the save area of the engine, the round trip of the model
+bool selfTestSave() {
+	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+
+	Counter count;
+	Fixture f;
+
+	check(count, f.init(), "the game starts");
+
+	if (!f._main)
+		return true;
+
+	LeoGame &game = *f._game;
+	StateMachine &state = f._app.state();
+
+	game._flags.set(ViewFlags::kOverview, false);
+	f._host._real = true;
+	f._host._menus = true;
+	f.begin("save");
+
+	// the files of the save area are no saved games for the lister
+	f._host.MapHost::writeFile("score.ini", Common::Array<byte>(1, 'x'));
+	f._host.MapHost::writeFile("wwf.dat", Common::Array<byte>(1, 'y'));
+	debug("DT agscreen_save lister before %s", listedSaves().c_str());
+	check(count, listedSaves().empty(), "the files of the settings are not in the list of the saves");
+
+	for (int i = 0; i < SaveArchive::kSlots; i++) {
+		SaveHeader header;
+
+		check(count, !f._host.readSlotHeader(i, header), "the places are empty at the start");
+	}
+
+	// a new game of the medium level, some days
+	DifficultyMenu::show(Area(300, 300, 400, 330));
+	click(f, DifficultyMenu::instance()->area()._left + 20, DifficultyMenu::instance()->area()._top + 45);
+	game._clock->setSpeed(4);
+	runDays(f, 40);
+	game._funds.add(Funds::kCommon, 12345);
+
+	const Common::Array<byte> saved = modelBytes(game);
+	const int month = game._clock->month();
+	const int year = game._clock->year();
+	const int leopards = (int)(game._leo.total() + 0.5);
+
+	debug("DT agscreen_save font1 height %d icon %d date %s", f._res.getFont(1)->_info._height, f._res.getImage(69)->width(), hexOf((const byte *)game._clock->dateText().c_str(), game._clock->dateText().size()).c_str());
+	debug("DT agscreen_save model saved %u hash %08x month %d year %d leopards %d", saved.size(), computeHash(saved), month, year, leopards);
+
+	// the save screen: six empty rows, the third place
+	f.key(27);
+	clickControl(f, MainMenu::instance()->button(3));
+	check(count, SaveDialog::instance() != nullptr, "the save button opens the save window");
+
+	if (!SaveDialog::instance())
+		return true;
+
+	MenuTrace trace;
+
+	trace._prefix = "agscreen_save";
+	trace._tag = "save-empty";
+	f._screen.setTrace(&trace);
+	f.shot();
+	f._screen.setTrace(nullptr);
+	dumpPath("agscreen_save_dialog", SaveDialog::instance(), "s");
+
+	ScrollList *list = SaveDialog::instance()->list();
+
+	check(count, list->childCount() == 6, "six rows");
+	debug("DT agscreen_save list %d %d %d %d rows %d current %d", list->area()._left, list->area()._top, list->area()._right, list->area()._bottom, list->childCount(), f._ui.saves().current());
+	clickControl(f, list->child(2));
+	check(count, f._ui.saves().current() == 2, "a click on a row chooses the place");
+	check(count, SaveDialog::instance()->okButton()->enabled(), "an empty place can be saved on");
+	f.shot();
+	clickControl(f, SaveDialog::instance()->okButton());
+	check(count, SaveDialog::instance() == nullptr || f._app.state().flag(), "the ok button saves");
+	f.shot();
+
+	SaveHeader header;
+
+	check(count, f._host.readSlotHeader(2, header), "the file of the place has the header");
+	debug("DT agscreen_save header %08x %08x %d %d %d %d", header._magic0, header._magic1, header._reserved, header._leopards, header._month, header._year);
+	check(count, header._leopards == leopards && header._month == month && header._year == year, "the header has the numbers of the game");
+	debug("DT agscreen_save lister after %s", listedSaves().c_str());
+	check(count, listedSaves().contains(" 3:"), "the lister of the engine finds the place 3");
+
+	const SaveStateDescriptor desc = g_ngi->getMetaEngine()->querySaveMetaInfos(ConfMan.getActiveDomainName().c_str(), 3);
+
+	debug("DT agscreen_save meta valid %d desc %s thumb %d", desc.isValid() ? 1 : 0, desc.getDescription().c_str(), desc.getThumbnail() ? 1 : 0);
+	check(count, desc.isValid() && desc.getThumbnail() != nullptr, "the engine reads the footer and the thumbnail");
+
+	// close what is left, change the game
+	while (state.flag() && (MainMenu::instance() || SaveDialog::instance()))
+		f.shot();
+
+	if (SaveDialog::instance())
+		f.key(27);
+
+	if (MainMenu::instance())
+		f.key(27);
+
+	game._clock->setSpeed(4);
+	runDays(f, 60);
+	game._funds.add(Funds::kCommon, 777);
+	debug("DT agscreen_save changed month %d year %d", game._clock->month(), game._clock->year());
+	check(count, modelBytes(game) != saved, "the game has changed");
+
+	// the model of the saved bytes: Adviser_serialize sets the mode of each adviser after the load
+	Common::Array<byte> expected;
+
+	{
+		Common::MemoryReadStream bytes(saved.data(), saved.size());
+
+		game.resetForLoad();
+		game.load(bytes);
+		expected = modelBytes(game);
+		debug("DT agscreen_save model expected %u hash %08x", expected.size(), computeHash(expected));
+	}
+
+	game._clock->setSpeed(4);
+	runDays(f, 20);
+	check(count, modelBytes(game) != saved, "the game has changed again");
+
+	// the load screen: the third row has the header, the others are empty
+	f.key(27);
+	clickControl(f, MainMenu::instance()->button(2));
+	check(count, LoadDialog::instance() != nullptr, "the load button opens the load window");
+
+	if (!LoadDialog::instance())
+		return true;
+
+	trace._tag = "load";
+	f._screen.setTrace(&trace);
+	f.shot();
+	f._screen.setTrace(nullptr);
+	dumpPath("agscreen_save_dialog", LoadDialog::instance(), "l");
+
+	list = LoadDialog::instance()->list();
+	clickControl(f, list->child(0));
+	check(count, !LoadDialog::instance()->okButton()->enabled(), "an empty place cannot be loaded");
+	clickControl(f, list->child(2));
+	check(count, LoadDialog::instance()->okButton()->enabled() && f._ui.saves().current() == 2, "a place with a game can be loaded");
+	f.shot();
+	clickControl(f, LoadDialog::instance()->okButton());
+
+	const Common::Array<byte> loaded = modelBytes(game);
+
+	debug("DT agscreen_save model loaded %u hash %08x state %d", loaded.size(), computeHash(loaded), state.state());
+	{
+		uint differ = 0;
+		uint first = 0;
+
+		for (uint i = 0; i < saved.size() && i < loaded.size(); i++) {
+			if (saved[i] != loaded[i]) {
+				if (!differ)
+					first = i;
+
+				debug("DT agscreen_save compare at %u end-%u saved %02x loaded %02x", i, saved.size() - i, saved[i], loaded[i]);
+
+				differ++;
+			}
+		}
+
+		debug("DT agscreen_save compare differ %u first %u", differ, first);
+		check(count, differ <= 8 && loaded.size() == saved.size(), "the loaded model differs from the saved model only in the reset modes of the advisers");
+	}
+
+	check(count, loaded == expected, "the model after the load is the model of the saved bytes, byte by byte");
+	check(count, state.state() == StateMachine::kPlay, "the state is the map");
+	check(count, game._clock->month() == month && game._clock->year() == year, "the date is the saved date");
+
+	for (int i = 0; i < 4 && (MainMenu::instance() || LoadDialog::instance()); i++)
+		f.shot();
+
+	check(count, MainMenu::instance() == nullptr && LoadDialog::instance() == nullptr, "the windows are gone after the load");
+	debug("DT agscreen_save status %s", game._status.lines().empty() ? "" : game._status.lines()[0].c_str());
+	f.shot();
+
+	// a file that is not a saved game, a file that is cut: the game stays as it is
+	const Common::Array<byte> kept = modelBytes(game);
+
+	{
+		Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving(g_ngi->getSaveStateName(5)));
+
+		file->writeString("not a saved game of anything");
+		file->finalize();
+	}
+
+	check(count, !f._host.readSlotHeader(4, header), "a foreign file is an empty place");
+	check(count, !loadFromSlot(game, 5), "a foreign file is not loaded");
+	check(count, modelBytes(game) == kept, "a foreign file leaves the game as it was");
+
+	{
+		Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving(g_ngi->getSaveStateName(6)));
+
+		writeSaveHeader(*file, makeSaveHeader(game));
+		file->writeUint32LE(1);
+		file->finalize();
+	}
+
+	check(count, f._host.readSlotHeader(5, header), "a cut file has the header");
+	check(count, !loadFromSlot(game, 6), "a cut file is not loaded");
+	check(count, modelBytes(game) == kept, "a cut file leaves the game as it was");
+
+	// a longer cut, inside the model
+	{
+		Common::Array<byte> whole;
+
+		{
+			Common::ScopedPtr<Common::InSaveFile> in(g_system->getSavefileManager()->openForLoading(g_ngi->getSaveStateName(3)));
+
+			whole.resize(in->size());
+			in->read(whole.data(), whole.size());
+		}
+
+		Common::ScopedPtr<Common::OutSaveFile> file(g_system->getSavefileManager()->openForSaving(g_ngi->getSaveStateName(6)));
+
+		file->write(whole.data(), whole.size() / 2);
+		file->finalize();
+	}
+
+	check(count, !loadFromSlot(game, 6), "a file cut inside the model is not loaded");
+	check(count, modelBytes(game) == kept, "a file cut inside the model leaves the game as it was");
+
+	// the game after a load goes on to the end
+	check(count, f._host.readSlotHeader(2, header) && loadFromSlot(game, 3), "the saved game loads again");
+	state.reset();
+	state.set(StateMachine::kPlay, 0);
+	f._host._calls.clear();
+	game._clock->setSpeed(4);
+	game._misc._leoSuccess = 0;
+
+	int day = 0;
+
+	while (day < 12000 && !f._host._calls.contains("endgame")) {
+		f.days(1);
+		day++;
+
+		while (MessageDialog::instance() || MessageDialog2::instance())
+			f.key(27);
+	}
+
+	check(count, f._host._calls.contains("endgame9 client9 "), "the end check works after a load");
+	Server(&f._app, &game).finish(9, 0);
+	check(count, FinalDialog::instance() != nullptr && state.state() == StateMachine::kOutro, "the final dialog opens after a load");
+	f.shot();
+	f.key(27);
+	check(count, MainMenu::instance() != nullptr, "the main menu is back after the end");
+
+	// the places are deleted so that the next run starts clean
+	for (int i = 1; i <= 6; i++)
+		g_system->getSavefileManager()->removeSavefile(g_ngi->getSaveStateName(i));
+
+	g_system->getSavefileManager()->removeSavefile(g_ngi->getSaveStateName(0) + ".score.ini");
+	g_system->getSavefileManager()->removeSavefile(g_ngi->getSaveStateName(0) + ".wwf.dat");
+	debug("DT agscreen_save checks %u failed %u", count._done, count._failed);
+
+	return true;
+}
+
 bool selfTestAnigamesScreens(const Common::String &what) {
+	if (what == "agscreen_menu")
+		return selfTestMenu();
+
+	if (what == "agsave")
+		return selfTestSave();
+
 	if (what == "agscreen_final")
 		return selfTestFinal();
 

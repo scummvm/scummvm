@@ -29,8 +29,10 @@
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/module.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
+#include "ngi/adv/anigames/model/savegame.h"
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/finaldialog.h"
+#include "ngi/adv/anigames/ui/mainmenu.h"
 #include "ngi/adv/anigames/ui/messagedialog.h"
 #include "ngi/adv/anigames/ui/tooltip.h"
 #include "ngi/adv/anigames/scene.h"
@@ -158,8 +160,9 @@ public:
 		GreetDialog::show();
 	}
 
+	// StateMachine_set 3 (412980) and the map screen
 	void showSystemMenu() override {
-		warning("STUB/untested: the system menu");
+		MapHost::showSystemMenu();
 	}
 
 	void startClient(int kind) override {
@@ -252,12 +255,40 @@ AmbientMusic *Module::ambient() const {
 	return _host ? _host->ambient() : nullptr;
 }
 
-Common::Error Module::loadGameState(int slot) {
-	return Common::kReadingFailed;
+bool Module::playing() const {
+	return _app && _game && _ui && _app->state().state() == StateMachine::kPlay && !_app->frames().modals();
 }
 
+bool Module::canSaveGameState() {
+	return playing();
+}
+
+bool Module::canLoadGameState() {
+	return playing();
+}
+
+// Game_saveLoad (4217F0) of a load: the game stands as after the load screen
+Common::Error Module::loadGameState(int slot) {
+	if (!_app || !_game || !loadFromSlot(*_game, slot))
+		return Common::kReadingFailed;
+
+	_app->state().reset();
+	_app->state().set(StateMachine::kPlay, 0);
+	_game->_status.set(_resources->getText("txt_loaded"));
+	_app->redrawMain();
+
+	return Common::kNoError;
+}
+
+// Game_saveLoad (4217F0) of a save
 Common::Error Module::saveGameState(int slot, const Common::String &description, bool isAutosave) {
-	return Common::kWritingFailed;
+	if (!_game || !saveToSlot(*_game, slot, description, isAutosave))
+		return Common::kWritingFailed;
+
+	if (!isAutosave)
+		_game->_status.set(_resources->getText("txt_saved"));
+
+	return Common::kNoError;
 }
 
 GameLoader *Module::createGameLoader() {
@@ -438,6 +469,10 @@ bool Module::updateScreen(uint32 elapsed) {
 
 	if (_app && _app->isActive())
 		_app->frame();
+
+	// the exit of the system menu
+	if (_app && !_app->isRunning())
+		_vm->quitGame();
 
 	return true;
 }

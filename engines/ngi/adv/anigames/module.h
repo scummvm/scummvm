@@ -48,7 +48,8 @@ public:
 	~Module() override;
 
 	bool doSetScene(const Entrance &entrance) override { return true; }
-	bool canSaveGameState() override { return false; }
+	bool canSaveGameState() override;
+	bool canLoadGameState() override;
 	Common::Error loadGameState(int slot) override;
 	Common::Error saveGameState(int slot, const Common::String &description, bool isAutosave) override;
 	bool loadGameData(int scene) override;
@@ -89,6 +90,8 @@ public:
 private:
 	class Host;
 
+	// the game runs on the map: the saved games of the engine need this
+	bool playing() const;
 	// the application starts when the data of the game are loaded (WinMain 410D90)
 	bool startApp();
 

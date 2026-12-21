@@ -32,6 +32,7 @@
 #include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/mapview.h"
 #include "ngi/adv/anigames/model/mathconst.h"
+#include "ngi/adv/anigames/model/savegame.h"
 #include "ngi/adv/anigames/model/status.h"
 #include "ngi/adv/anigames/model/yeardata.h"
 
@@ -72,6 +73,10 @@ public:
 	virtual void openUrl(const Common::String &url);
 	// the system menu (StateMachine_set 3)
 	virtual void showSystemMenu();
+	// Game_saveLoad (4217F0): the six places of the screens are the slots 1 to 6 of the engine
+	virtual bool readSlotHeader(int row, SaveHeader &header);
+	virtual void saveSlot(int row);
+	virtual void loadSlot(int row);
 	// the score table and the report: files of the save area, named as in the original
 	virtual bool readFile(const Common::String &name, Common::String &text);
 	virtual bool writeFile(const Common::String &name, const Common::Array<byte> &data);

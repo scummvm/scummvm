@@ -100,6 +100,8 @@ public:
 
 	// GameClock_getDateText (41F5A0)
 	const Common::String &dateText() const { return _dateText; }
+	// formatDate (41F490): the text of a month and a year, the rows of the saved games show it
+	Common::String formatDate(int month, int year) const;
 	int speed() const { return _speed; }
 	int year() const { return _year; }
 	int month() const { return _month; }
@@ -115,8 +117,6 @@ private:
 	void update(int speed);
 	// GameClock_advanceDay (41F100)
 	void advanceDay();
-	// formatDate (41F490)
-	Common::String formatDate(int month, int year) const;
 	void notify(int events);
 
 	HiResTimer *_timer;

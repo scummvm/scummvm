@@ -35,6 +35,7 @@ namespace AniGames {
 class Control;
 class GameClock;
 class Resources;
+class SaveArchive;
 class Tooltip;
 struct MapContext;
 
@@ -55,6 +56,9 @@ public:
 	// Tooltip_create (40DED0): the tooltip exists once a widget needs it
 	Tooltip *tooltip();
 	Tooltip *existingTooltip() const { return _tooltip.get(); }
+
+	// the six places of the saved games (SaveArchive 482CA8)
+	SaveArchive &saves();
 
 	// the object at App+152 (41CF30) that the dialogs are children of
 	Control *mainScreen() const { return _mainScreen; }
@@ -78,6 +82,7 @@ private:
 	Resources *_resources;
 	Screen *_screen;
 	Common::ScopedPtr<Tooltip> _tooltip;
+	Common::ScopedPtr<SaveArchive> _saves;
 	Control *_mainScreen = nullptr;
 	GameClock *_clock = nullptr;
 	MapContext *_map = nullptr;
