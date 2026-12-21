@@ -21,14 +21,18 @@
 
 #include "common/debug.h"
 #include "common/memstream.h"
+#include "common/ptr.h"
+#include "common/path.h"
 #include "common/str.h"
 
 #include "ngi/debugger/dt-internal.h"
 #include "ngi/adv/anigames/inifile.h"
+#include "ngi/adv/anigames/model/fire.h"
 #include "ngi/adv/anigames/model/funds.h"
 #include "ngi/adv/anigames/model/grid.h"
 #include "ngi/adv/anigames/model/status.h"
 #include "ngi/adv/anigames/model/yeardata.h"
+#include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/mathconst.h"
 #include "ngi/adv/anigames/resources.h"
 
@@ -658,6 +662,328 @@ void testEnd(Counter &count, const char *test) {
 	check(count, again.log().size() == 1 && again.yearStart(1) == years.yearStart(1) && in.pos() == in.size(), "the years load");
 }
 
+// the screens of the events: the answer is odd on every second message
+struct EventHost : public EventQueue::Host {
+	const char *_test = nullptr;
+	const GameClock *_clock = nullptr;
+	int _messages = 0;
+
+	bool adviserActive(int adviser) override {
+		return adviser != 5;
+	}
+
+	void showMessage(const Event &event, const EventInfo &info) override {
+		debug("DT %s event %d %d %d %d %d '%s'", _test, _clock->totalDays(), event._id, event._param, event._deal, event._answer ? 1 : 0, event._name.c_str());
+
+		if (event._answer)
+			*event._answer = _messages++ & 1;
+	}
+
+	void showScreen(const Event &event, const EventInfo &info) override {
+		debug("DT %s screen %d %d", _test, _clock->totalDays(), event._id);
+	}
+
+	void startClient(int game) override {
+		debug("DT %s client %d", _test, game);
+	}
+};
+
+uint32 cellsHash(const MapObject &object) {
+	uint32 hash = 0;
+
+	for (uint i = 0; i < object._cells.size(); i++)
+		hash += (uint32)(object._cells[i]._x * 64 + object._cells[i]._y + 1) * (uint32)(i + 1);
+
+	return hash;
+}
+
+void printObject(const char *test, const char *stage, int index, const MapObject &object) {
+	debug("DT %s %s %d %d %08x %u %08x %d %d %d %d %d", test, stage, index, object._type, object._flags, object._cells.size(), cellsHash(object), object._upkeep,
+		object._defaulted ? 1 : 0, object._warned, object._answer, object._dirty ? 1 : 0);
+}
+
+void blockCells(MapObject &object, Grid &grid, int x0, int y0, int size) {
+	object._cells.clear();
+
+	for (int y = y0; y < y0 + size; y++) {
+		for (int x = x0; x < x0 + size; x++) {
+			if (grid.cell(x, y)->_flags & kCellValid) {
+				CellPos pos;
+
+				pos._x = x;
+				pos._y = y;
+				object._cells.push_back(pos);
+			}
+		}
+	}
+}
+
+void printFunds(const char *test, int day, const Funds &funds) {
+	debug("DT %s funds %d %d %d %d %d %d %d %d %d", test, day, funds.get(1), funds.get(2), funds.get(3), funds.get(4), funds.get(5), funds.get(6), funds.get(7), funds.get(8));
+}
+
+// the game of the map objects: the data, the grid, the funds and the clock
+struct World {
+	Game _game;
+	IniFile _geo;
+	ResourceMaps _maps;
+	Grid _grid;
+	Funds _funds;
+	DealTable _table;
+	Equipment _equipment;
+	MiscConstants _misc;
+	HiResTimer _timer;
+	GameClock::Host _clockHost;
+	GameClock _calendar;
+	EventQueue _events;
+	LcgRandom _rng;
+	Common::ScopedPtr<MapObjects> _objects;
+
+	World(uint32 seed) : _maps(&_game._res), _grid(&_game._math), _calendar(&_timer, &_game._res, &_clockHost), _rng(seed) {
+	}
+
+	bool init(bool messages) {
+		IniFile finance;
+		IniFile dealsCod;
+		IniFile equipCod;
+		IniFile scenario;
+		Common::Path geoPath;
+
+		if (!_game.load() || !loadCod(_game._res, "finance.cod", finance) || !loadCod(_game._res, "deals.cod", dealsCod) || !loadCod(_game._res, "equip.cod", equipCod) ||
+			!loadCod(_game._res, "scenario.cod", scenario) || !_game._res.folders().find("geo.ini", geoPath) || !_geo.load(geoPath))
+			return false;
+
+		if (!_grid.init(_maps))
+			return false;
+
+		_funds.loadInitial(finance, 1);
+		_table.load(dealsCod);
+		_equipment.load(equipCod, 1);
+		_misc.load(scenario);
+		_timer.setManual(true);
+		_calendar.reset();
+		_calendar.setSpeed(4);
+		_calendar.addListener(&_grid);
+
+		MapObjects::Env env;
+
+		env._grid = &_grid;
+		env._math = &_game._math;
+		env._funds = &_funds;
+		env._deals = &_table;
+		env._equipment = &_equipment;
+		env._clock = &_calendar;
+		env._events = &_events;
+		env._misc = &_misc;
+		env._random = &_rng;
+		env._maps = &_maps;
+		env._messages = messages;
+		_objects.reset(new MapObjects(env));
+		_objects->load(_geo);
+
+		return true;
+	}
+
+	// a day: the calendar, the grid on the decades, the objects
+	void day() {
+		_timer.advanceManual(20);
+		_timer.update();
+		_calendar.tick();
+		_objects->tick();
+	}
+};
+
+void runObjects(Counter &count, const char *test, bool messages) {
+	World world(5);
+
+	check(count, world.init(messages), "the game data loads");
+
+	Grid &grid = world._grid;
+	Funds &funds = world._funds;
+	GameClock &calendar = world._calendar;
+	EventQueue &events = world._events;
+	MapObjects &objects = *world._objects;
+	EventHost host;
+
+	host._test = test;
+	host._clock = &calendar;
+	debug("DT %s count %u", test, objects.size());
+
+	for (uint i = 0; i < objects.size(); i++)
+		printObject(test, "obj", i, *objects.at(i));
+
+	objects.tick();
+
+	for (uint i = 0; i < objects.size(); i++)
+		printObject(test, "t0", i, *objects.at(i));
+
+	dumpStage(test, "t0", grid);
+
+	objects.at(0)->setFlags(0x100000 | 0x2000000);
+	objects.at(1)->setFlags(0x80000 | 0x200000 | 0x800);
+	objects.at(2)->setFlags(0x10000000);
+	objects.at(3)->setFlags(0x400000 | 0x4000000);
+	objects.at(22)->setFlags(0x10000);
+	objects.at(32)->setFlags(0x10000);
+	objects.at(62)->setFlags(0x10000);
+	blockCells(*objects.at(32), grid, 20, 10, 10);
+	blockCells(*objects.at(62), grid, 30, 30, 5);
+	objects.at(62)->setCellFlags(0x40);
+	objects.at(62)->recalcUpkeep();
+
+	for (int day = 1; day <= 1500; day++) {
+		world.day();
+
+		while (!events.empty())
+			events.process(host);
+
+		if (day % 250 == 0) {
+			printFunds(test, day, funds);
+
+			for (int i = 0; i < 4; i++)
+				printObject(test, "v", i, *objects.at(i));
+
+			printObject(test, "r", 22, *objects.at(22));
+			printObject(test, "p", 32, *objects.at(32));
+			printObject(test, "f", 62, *objects.at(62));
+		}
+
+		if (day == 700) {
+			objects.at(1)->setFlags(0x10000);
+			objects.at(1)->_profitDate = calendar.totalDays() - 400;
+			objects.at(2)->setFlags(0x10000000);
+			objects.at(2)->snapshotAliveDate();
+			funds.subtract(Funds::kPoachers, funds.get(Funds::kPoachers) - 50);
+			funds.subtract(Funds::kFodder, funds.get(Funds::kFodder) - 30);
+			funds.subtract(Funds::kCommon, funds.get(Funds::kCommon) - 40);
+		}
+	}
+
+	dumpStage(test, "end", grid);
+
+	Common::MemoryWriteStreamDynamic out(DisposeAfterUse::YES);
+
+	objects.save(out);
+	debug("DT %s saved %u", test, (uint)out.size());
+}
+
+void printStart(const char *test, const char *label, bool result, const Fire::Start &event) {
+	debug("DT %s %s %d %d %d %d %d %d", test, label, result ? 1 : 0, event._mode, event._x, event._y, event._chosen, event._stay);
+}
+
+void testFire(Counter &count, const char *test) {
+	World world(11);
+
+	check(count, world.init(false), "the game data loads");
+
+	Grid &grid = world._grid;
+	MapObjects &objects = *world._objects;
+	Fire fire(&objects, &world._rng);
+
+	world.day();
+
+	for (int i = 0; i < Grid::kCells; i++) {
+		Cell *c = grid.cell(i % Grid::kSize, i / Grid::kSize);
+
+		if ((c->_flags & kCellValid) && (i % Grid::kSize + i / Grid::kSize) % 2 == 0)
+			c->_flags |= kCellStatusA;
+	}
+
+	// the cells of the overflow zones
+	for (int y = 20; y < 36; y++) {
+		for (int x = 30; x < 46; x++) {
+			Cell *c = grid.cell(x, y);
+
+			if (!(c->_flags & kCellValid))
+				continue;
+
+			if ((x + y) % 3 == 0)
+				c->_flags |= kCellOverflowMusk;
+
+			if ((x * y) % 5 == 0)
+				c->_flags |= kCellOverflowRoe;
+
+			if ((x + 2 * y) % 7 == 0)
+				c->_flags |= kCellOverflowDeer;
+		}
+	}
+
+	debug("DT %s target %d", test, fire.hasTarget() ? 1 : 0);
+	fire.findTarget();
+	printObject(test, "e", 60, *objects.at(60));
+	debug("DT %s param %08x", test, (uint32)objects.at(60)->_param);
+
+	Fire::Start first;
+
+	first._mode = 1;
+	printStart(test, "s1", fire.start(first), first);
+	fire.spread(first);
+	printObject(test, "f", 52, *objects.at(52));
+
+	for (int day = 1; day <= 320; day++) {
+		world.day();
+
+		if (day == 100) {
+			fire.applyEpizootic();
+			dumpStage(test, "ea", grid);
+		}
+
+		if (day == 1 || day == 151 || day == 301) {
+			const Common::String stage = Common::String::format("d%d", day);
+
+			printObject(test, "e", 60, *objects.at(60));
+			printObject(test, "f", 52, *objects.at(52));
+			dumpStage(test, stage.c_str(), grid);
+		}
+	}
+
+	// a fire team stops the spread after a cell, a third fire stays on its cell
+	objects.at(29)->setFlags(MapObject::kRunning);
+
+	Fire::Start second;
+
+	second._mode = 2;
+	printStart(test, "s2", fire.start(second), second);
+	printStart(test, "s2", fire.start(second), second);
+	fire.spread(second);
+	printObject(test, "f", 53, *objects.at(53));
+
+	objects.at(29)->clearFlags(MapObject::kRunning);
+
+	Fire::Start third;
+
+	third._mode = 1;
+	third._stay = 1;
+	printStart(test, "s3", fire.start(third), third);
+	fire.spread(third);
+	printObject(test, "f", 54, *objects.at(54));
+
+	Fire::Start fourth;
+
+	fourth._mode = 2;
+	printStart(test, "s4", fire.start(fourth), fourth);
+	fire.spread(fourth);
+	printObject(test, "f", 55, *objects.at(55));
+
+	for (int day = 321; day <= 700; day++) {
+		world.day();
+
+		if (day == 322 || day == 475 || day == 640) {
+			const Common::String stage = Common::String::format("d%d", day);
+
+			for (int i = 52; i < 56; i++)
+				printObject(test, "f", i, *objects.at(i));
+
+			dumpStage(test, stage.c_str(), grid);
+		}
+	}
+}
+
+void testObjects(Counter &count, const char *test) {
+	runObjects(count, test, false);
+	runObjects(count, test, true);
+}
+
 } // namespace
 
 bool selfTestAnigamesModel(const Common::String &what) {
@@ -671,6 +997,10 @@ bool selfTestAnigamesModel(const Common::String &what) {
 		testFunds(count, "agmodel_funds");
 	else if (what == "agmodel_end")
 		testEnd(count, "agmodel_end");
+	else if (what == "agmodel_fire")
+		testFire(count, "agmodel_fire");
+	else if (what == "agmodel_objects")
+		testObjects(count, "agmodel_objects");
 	else
 		return false;
 
