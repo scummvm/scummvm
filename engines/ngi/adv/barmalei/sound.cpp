@@ -264,7 +264,7 @@ void Sound::makeBuffer() {
 		return;
 
 	if (!parseWave(_wave->data(), _wave->size(), info)) {
-		warning("Sound::load: the wave %s does not parse", _fileName.c_str());
+		warning("Sound::load: the wave %s does not parse", transCyrillic(_fileName));
 
 		return;
 	}

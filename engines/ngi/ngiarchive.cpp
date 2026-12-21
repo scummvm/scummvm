@@ -174,7 +174,7 @@ Common::SeekableReadStream *NGIArchive::createReadStreamForMember(const Common::
 		memset(unpacked, 0, hdr->extVal);
 
 		if (!Common::inflateZlibHeaderless(unpacked, hdr->extVal, data, hdr->size))
-			warning("NGIArchive: cannot inflate %s", hdr->filename);
+			warning("NGIArchive: cannot inflate %s", transCyrillic(hdr->filename));
 
 		free(data);
 

@@ -92,7 +92,7 @@ void Runtime::loadCues(const char *name) {
 	_cueCurrent = 0;
 
 	if (!file.open(Common::Path(name))) {
-		warning("Runtime::loadCues: no file %s", name);
+		warning("Runtime::loadCues: no file %s", transCyrillic(name));
 		return;
 	}
 
@@ -206,7 +206,7 @@ void Runtime::moviePlay(const char *name, int callback, int dx, int dy, bool fad
 	const Common::Array<byte> header = movie.load(0);
 
 	if (!movie.isOpen() || header.size() < 36) {
-		warning("Runtime::moviePlay: cannot read %s", name);
+		warning("Runtime::moviePlay: cannot read %s", transCyrillic(name));
 		return;
 	}
 

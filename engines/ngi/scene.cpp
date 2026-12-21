@@ -673,7 +673,7 @@ bool Scene::load(MfcArchive &file) {
 
 			if (!f) {
 				// Scene_ctorFromArchive (468F80): "Can't open file" and the list goes on
-				warning("Scene::load: can't open %s", faname.toString().c_str());
+				warning("Scene::load: can't open %s", transCyrillic(faname.toString()));
 
 				continue;
 			}

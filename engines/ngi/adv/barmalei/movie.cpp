@@ -63,7 +63,7 @@ int MoviePlayer::playFrames(const Common::String &fileName, int dx, int dy, bool
 
 	// crash guard: the original takes the header of a library that did not open
 	if (!library.isOpen() || !library.load(0, header) || header.size() < 16) {
-		warning("MoviePlayer::playFrames: cannot read %s", fileName.c_str());
+		warning("MoviePlayer::playFrames: cannot read %s", transCyrillic(fileName));
 
 		return 0;
 	}
