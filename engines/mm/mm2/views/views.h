@@ -89,7 +89,7 @@ struct Views {
 	ViewCharacters _viewCharacters;
 	Transfer _transfer;
 	Inn _inn;
-	Play _play;
+	PlayView _play;
 };
 
 } // namespace Views

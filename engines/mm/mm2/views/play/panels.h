@@ -44,7 +44,7 @@ public:
 	virtual void copyPlayView() = 0;
 };
 
-class PlayPanels : public Graphics::Views::UIElement {
+class PlayPanelsView : public Graphics::Views::UIElement {
 public:
 	enum class Frame { initial, full, partial };
 
@@ -59,7 +59,7 @@ private:
 	void drawDateAndFacing();
 
 public:
-	PlayPanels(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}
+	PlayPanelsView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}
 
 	void drawPlayScreenFrame();
 	void drawPlayBorderJunctions();

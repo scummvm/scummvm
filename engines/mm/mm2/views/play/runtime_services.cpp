@@ -35,7 +35,7 @@ static const char *const kBlockedMessages[] = {
 RuntimeServices::RuntimeServices(MM2Engine &owner) : engine(owner) {}
 
 bool RuntimeServices::performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
-	return engine.play().processPlayLoopAction(action, argument);
+	return engine.playView().processPlayLoopAction(action, argument);
 }
 
 bool RuntimeServices::isTurnSuspended() const {
@@ -80,14 +80,14 @@ int16 RuntimeServices::getBlockReason() {
 
 void RuntimeServices::redrawEffectPanel() {
 	engine.getScreen()->selectPage(0);
-	engine.panels().selectPanel(Data::kProtectionPanel);
+	engine.panelsView().selectPanel(Data::kProtectionPanel);
 	g_engine->updateScreen();
 	engine.getScreen()->selectPage(1);
 }
 
 bool RuntimeServices::redrawLightEffectPanel() {
 	engine.getScreen()->selectPage(0);
-	engine.panels().selectPanel(Data::kProtectionPanel);
+	engine.panelsView().selectPanel(Data::kProtectionPanel);
 	g_engine->updateScreen();
 	return true;
 }
@@ -96,22 +96,22 @@ void RuntimeServices::drawBlockedMessage(int16 reason) {
 	if (reason < 0 || uint(reason) >= ARRAYSIZE(kBlockedMessages))
 		error("MM2: Unsupported movement block reason %d", reason);
 	engine.getScreen()->selectPage(0);
-	engine.panels().drawCenteredPlayMessage(kBlockedMessages[reason]);
+	engine.panelsView().drawCenteredPlayMessage(kBlockedMessages[reason]);
 	g_engine->updateScreen();
 	engine._playState.resident[Data::kStatusMessageVisible] = 1;
 }
 
 void RuntimeServices::showBlockedMessage(int16 reason) {
 	drawBlockedMessage(reason);
-	engine.play().movementEffect(1, [this]() { engine.getScreen()->selectPage(1); });
+	engine.playView().movementEffect(1, [this]() { engine.getScreen()->selectPage(1); });
 }
 
 void RuntimeServices::playMovementSound() {
-	engine.play().movementEffect(0, []() {});
+	engine.playView().movementEffect(0, []() {});
 }
 
 void RuntimeServices::finishPartyTurn(byte *resident) {
-	engine.play().movementEffect(0, [this, resident]() {
+	engine.playView().movementEffect(0, [this, resident]() {
 		refreshMapBoundary();
 		resident[Data::kViewRefreshMode] = 1;
 	});

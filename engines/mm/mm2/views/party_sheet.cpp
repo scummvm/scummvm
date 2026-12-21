@@ -93,7 +93,7 @@ bool PartySheet::selectMember(uint16 key) {
 
 bool PartySheet::leave() {
 	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine.play()._playServices;
+	RuntimeServices &services = *engine.playView()._playServices;
 	ScriptServices &scriptServices = scripts();
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
@@ -103,7 +103,7 @@ bool PartySheet::leave() {
 	if (state[Data::kPanelMode] != Data::kCombatPanel) {
 		const uint16 timer = state[Data::kOutdoors] == 1 ? Data::kEagleEye : Data::kWizardEye;
 		if (state[timer] || state[Data::kGuardDog] || state[Data::kLevitation] || state[Data::kWalkOnWater] || state[Data::kLightRemaining] || state[Data::kProtectionFromMagic] || state[Data::kProtectionFromElements]) {
-			engine.panels().selectPanel(Data::kProtectionPanel, true);
+			engine.panelsView().selectPanel(Data::kProtectionPanel, true);
 		}
 		if (state[Data::kViewRefreshMode] && state[Data::kCurrentCellFlags] >= 0x80) state[Data::kCheckTileEvent] = 1;
 	}
@@ -134,7 +134,7 @@ void PartySheet::draw() {
 	const byte color = state[Data::kNormalTextColor];
 	switch (_phase) {
 	case kQuick:
-		engine.panels().drawQuickReference();
+		engine.panelsView().drawQuickReference();
 		break;
 	case kMember: {
 		if (_refreshDetail) {
@@ -380,7 +380,7 @@ bool PartySheet::handleInput(uint16 key) {
 			engine.getScreen()->clearMenu2Cells(0x1c, 10, 0x26, 10);
 			engine.getScreen()->windows().setTextColor(state[Data::kNormalTextColor]);
 			engine.getScreen()->windows().setTextCursor(0x1c, 10);
-			engine.panels().writeConditionName(member[Data::kCondition]);
+			engine.panelsView().writeConditionName(member[Data::kCondition]);
 		}
 		return showMember();
 	default: return castInput(key);
@@ -436,7 +436,7 @@ void PartySheet::drawCast() {
 		break;
 	case kCastError:
 		screen->windows().setTextColor(color);
-		g_engine->panels().drawSpellCastError(_spellError);
+		g_engine->panelsView().drawSpellCastError(_spellError);
 		return;
 	case kSpellResult:
 		screen->clearMenu2Cells(1, 20, 38, 22);
@@ -553,7 +553,7 @@ bool PartySheet::paySpellCosts() {
 
 bool PartySheet::finishCast() {
 	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine.play()._playServices;
+	RuntimeServices &services = *engine.playView()._playServices;
 	ScriptServices &scriptServices = scripts();
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
@@ -583,7 +583,7 @@ bool PartySheet::castOnItem(uint16 itemKey) {
 
 bool PartySheet::applySpell() {
 	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine.play()._playServices;
+	RuntimeServices &services = *engine.playView()._playServices;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;

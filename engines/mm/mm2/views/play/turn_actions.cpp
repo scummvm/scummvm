@@ -51,18 +51,18 @@
 namespace MM {
 namespace MM2 {
 
-bool Views::Play::processBoundaryTransition(const Maps::MapBoundaryResult &boundary) {
+bool Views::PlayView::processBoundaryTransition(const Maps::MapBoundaryResult &boundary) {
 	ScriptServices &scriptServices = *_scriptServices;
 	return scriptServices.transitionPlayMap(boundary.mapId, boundary.x, boundary.y,
 		g_engine->_playState.resident.data(), g_engine->_playState.resident.size());
 }
 
-void Views::Play::refreshPlayBoundary() {
+void Views::PlayView::refreshPlayBoundary() {
 	RuntimeServices &services = *_playServices;
 	services.refreshMapBoundary();
 }
 
-bool Views::Play::syncControlRoster() {
+bool Views::PlayView::syncControlRoster() {
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	Roster &roster = g_engine->roster();
 	if (!READ_LE_UINT16(&resident[Data::kRosterDiskReady])) {
@@ -72,7 +72,7 @@ bool Views::Play::syncControlRoster() {
 	return roster.readResident(resident) && roster.save(g_engine->rosterSaveName(), false);
 }
 
-bool Views::Play::openInnSelection(byte mode) {
+bool Views::PlayView::openInnSelection(byte mode) {
 	ScriptServices &scriptServices = *_scriptServices;
 	byte *state = g_engine->_playState.resident.data();
 	if (mode == 1) {
@@ -89,7 +89,7 @@ bool Views::Play::openInnSelection(byte mode) {
 	return g_engine->_views->_inn.openParty(town);
 }
 
-bool Views::Play::finishInnSelection(bool selected) {
+bool Views::PlayView::finishInnSelection(bool selected) {
 	ScriptServices &scriptServices = *_scriptServices;
 	byte *state = g_engine->_playState.resident.data();
 	const byte previousMode = g_engine->_views->_inn.displayMode();
@@ -111,7 +111,7 @@ bool Views::Play::finishInnSelection(bool selected) {
 	return g_engine->_playState.restoreInnParty(g_engine->roster());
 }
 
-bool Views::Play::redrawPartyLost() {
+bool Views::PlayView::redrawPartyLost() {
 	ScriptServices &scriptServices = *_scriptServices;
 	g_engine->getScreen()->selectPage(1);
 	const bool fullFrame = READ_LE_UINT16(&g_engine->_playState.resident[Data::kDrawFullPlayFrame]) != 0;
@@ -121,19 +121,19 @@ bool Views::Play::redrawPartyLost() {
 	} else {
 		scriptServices.clearScreenRegion(4);
 	}
-	rebuildScreen(fullFrame ? PlayPanels::Frame::full : PlayPanels::Frame::partial);
+	rebuildScreen(fullFrame ? PlayPanelsView::Frame::full : PlayPanelsView::Frame::partial);
 	g_engine->getScreen()->copyPage(1, 0);
 	g_engine->getScreen()->selectPage(1);
 	g_engine->updateScreen();
 	return !g_engine->shouldQuit();
 }
 
-bool Views::Play::advanceRest(int16 ticks) {
+bool Views::PlayView::advanceRest(int16 ticks) {
 	RuntimeServices &services = *_playServices;
 	return services.performPlayCommandAction(Game::kPlayAdvanceTime, uint16(ticks));
 }
 
-bool Views::Play::processPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
+bool Views::PlayView::processPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
@@ -164,7 +164,7 @@ bool Views::Play::processPlayLoopAction(Game::PlayLoopAction action, uint16 argu
 	}
 }
 
-bool Views::Play::resumeControlDeath() {
+bool Views::PlayView::resumeControlDeath() {
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	if (services.performPlayLoopAction(Game::kLoopResumeAfterDeath, 0)) return true;

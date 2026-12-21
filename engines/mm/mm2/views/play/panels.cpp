@@ -87,7 +87,7 @@ bool DirtyRegionServices::redrawRegions(byte *resident, uint residentSize) {
 	return true;
 }
 
-void PlayPanels::drawPlayBorderJunctions() {
+void PlayPanelsView::drawPlayBorderJunctions() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.setTextCursor(0, 0x12);
@@ -103,7 +103,7 @@ void PlayPanels::drawPlayBorderJunctions() {
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 }
 
-void PlayPanels::drawPlayStatusSeparator() {
+void PlayPanelsView::drawPlayStatusSeparator() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.setTextCursor(2, 0x17);
@@ -112,21 +112,21 @@ void PlayPanels::drawPlayStatusSeparator() {
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 }
 
-void PlayPanels::drawPlayStatusSeparators() {
+void PlayPanelsView::drawPlayStatusSeparators() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.drawVerticalBorder(0x10, 0x12, 0x0c);
 	w.drawVerticalBorder(0x10, 0x12, 0x15);
 	w.drawVerticalBorder(0x10, 0x12, 0x1f);
 }
 
-void PlayPanels::prepareFrame(Frame frame) {
+void PlayPanelsView::prepareFrame(Frame frame) {
 	if (frame != Frame::partial)
 		g_engine->playResidentState()[Data::kStatusMessageVisible] = 0;
 	_frame = frame;
 	_paint = Paint::frame;
 }
 
-void PlayPanels::selectPanel(Data::PlayPanelMode mode, bool refreshStatus) {
+void PlayPanelsView::selectPanel(Data::PlayPanelMode mode, bool refreshStatus) {
 	byte &selected = g_engine->playResidentState()[Data::kPanelMode];
 	const bool changed = selected != mode;
 	selected = mode;
@@ -135,24 +135,24 @@ void PlayPanels::selectPanel(Data::PlayPanelMode mode, bool refreshStatus) {
 		redrawStatus();
 }
 
-void PlayPanels::redrawSidePanel() {
+void PlayPanelsView::redrawSidePanel() {
 	_paint = Paint::side;
 	draw();
 }
 
-void PlayPanels::redrawStatus() {
+void PlayPanelsView::redrawStatus() {
 	g_engine->playResidentState()[Data::kStatusMessageVisible] = 0;
 	_paint = Paint::status;
 	draw();
 }
 
-void PlayPanels::redrawDate() {
+void PlayPanelsView::redrawDate() {
 	g_engine->playResidentState()[Data::kStatusMessageVisible] = 0;
 	_paint = Paint::date;
 	draw();
 }
 
-void PlayPanels::draw() {
+void PlayPanelsView::draw() {
 	const Paint paint = _paint;
 	_paint = Paint::none;
 	switch (paint) {
@@ -182,7 +182,7 @@ void PlayPanels::draw() {
 	}
 }
 
-void PlayPanels::drawPlayScreenFrame() {
+void PlayPanelsView::drawPlayScreenFrame() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.drawCharacterFrame();
@@ -193,7 +193,7 @@ void PlayPanels::drawPlayScreenFrame() {
 	w.setTextColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 }
 
-void PlayPanels::drawPlayPartyList() {
+void PlayPanelsView::drawPlayPartyList() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	byte column = 1;
 	for (uint16 index = 0; index < 8; ++index) {
@@ -228,7 +228,7 @@ void PlayPanels::drawPlayPartyList() {
 	}
 }
 
-void PlayPanels::drawOptionsPanel() {
+void PlayPanelsView::drawOptionsPanel() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->getScreen()->mainGraphicsWindow());
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
@@ -243,7 +243,7 @@ void PlayPanels::drawOptionsPanel() {
 	}
 }
 
-void PlayPanels::drawProtectionPanel() {
+void PlayPanelsView::drawProtectionPanel() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.clearTextCells(0x1c, 1, 0x26, 0x0f, g_engine->getScreen()->mainGraphicsWindow());
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
@@ -281,7 +281,7 @@ void PlayPanels::drawProtectionPanel() {
 	g_engine->mapView().drawAutomapPanel();
 }
 
-void PlayPanels::drawCenteredPlayMessage(const char *text) {
+void PlayPanelsView::drawCenteredPlayMessage(const char *text) {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	w.drawHorizontalBorder(0, 0x27, 0x12);
@@ -302,7 +302,7 @@ void PlayPanels::drawCenteredPlayMessage(const char *text) {
 	w.setTextAlignment(0);
 }
 
-void PlayPanels::writeConditionName(byte condition) {
+void PlayPanelsView::writeConditionName(byte condition) {
 	byte index = 0;
 	if (condition && condition < Data::kTerminalCondition) {
 		bool more;
@@ -321,7 +321,7 @@ void PlayPanels::writeConditionName(byte condition) {
 	g_engine->getScreen()->windows().writeWrappedString(kConditionNames[index]);
 }
 
-void PlayPanels::drawQuickReference() {
+void PlayPanelsView::drawQuickReference() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	g_engine->getScreen()->clearMenu2Cells(0, 0, 0x27, 0x18);
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
@@ -372,7 +372,7 @@ void PlayPanels::drawQuickReference() {
 	drawEscToGoBackPrompt();
 }
 
-void PlayPanels::drawSpellCastError(byte index) {
+void PlayPanelsView::drawSpellCastError(byte index) {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	const byte row = g_engine->_playState.resident[Data::kPanelMode] == Data::kCombatPanel ? 0x0f : 0x14;
 	w.clearTextCells(1, row, 0x26, row + 2, g_engine->getScreen()->mainGraphicsWindow());
@@ -383,19 +383,19 @@ void PlayPanels::drawSpellCastError(byte index) {
 	g_engine->updateScreen();
 }
 
-void PlayPanels::drawPressSpacePrompt() {
+void PlayPanelsView::drawPressSpacePrompt() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextCursor(9, 0x17);
 	w.writeWrappedString(Data::kContinuePrompt);
 }
 
-void PlayPanels::drawEscToGoBackPrompt() {
+void PlayPanelsView::drawEscToGoBackPrompt() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextCursor(0x0b, 0x17);
 	w.writeWrappedString(Data::kEscapePrompt);
 }
 
-void PlayPanels::drawStatusBar() {
+void PlayPanelsView::drawStatusBar() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextColor(g_engine->_playState.resident[Data::kFrameColor]);
 	drawPlayStatusSeparators();
@@ -403,7 +403,7 @@ void PlayPanels::drawStatusBar() {
 	drawDateAndFacing();
 }
 
-void PlayPanels::drawDateAndFacing() {
+void PlayPanelsView::drawDateAndFacing() {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	w.setTextCursor(1, 0x11);
 	if (g_engine->_playState.resident[Data::kPanelMode] == Data::kProtectionPanel)
@@ -423,7 +423,7 @@ void PlayPanels::drawDateAndFacing() {
 	w.writeCharacter(g_engine->_playState.resident[Data::kPlayFacing]);
 }
 
-void PlayPanels::refreshStatus() {
+void PlayPanelsView::refreshStatus() {
 	if (g_engine->playResidentState()[Data::kStatusMessageVisible]) {
 		g_engine->getScreen()->selectPage(0);
 		redrawStatus();

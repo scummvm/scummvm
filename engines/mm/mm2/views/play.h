@@ -35,7 +35,7 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-class Play : public PlayInput {
+class PlayView : public PlayInput {
 	enum Phase { kStartSession, kBeginTurn, kAfterDeath, kAfterTileEvent, kAfterSearch, kWaitForKey, kAfterCommand, kFinishTurn };
 	uint16 _commandKey = 0;
 	Phase _phase = kStartSession;
@@ -72,9 +72,9 @@ public:
 	MapView _mapView;
 	Common::ScopedPtr<RuntimeServices> _playServices;
 	Common::ScopedPtr<ScriptServices> _scriptServices;
-	PlayPanels _panels;
+	PlayPanelsView _panels;
 
-	Play() : PlayInput("Play"), _mapView(this), _panels(this) {}
+	PlayView() : PlayInput("Play"), _mapView(this), _panels(this) {}
 	MonsterAnimationServices &monsterAnimation() { return _monsterAnimation; }
 	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
 	bool openInnSelection(byte mode);
@@ -82,7 +82,7 @@ public:
 	void movementEffect(int16 effect, std::function<void()> resume);
 	bool processCommand(Game::PlayCommandAction action, uint16 argument);
 	bool isWaitingForKey() const { return _phase == kWaitForKey; }
-	void rebuildScreen(PlayPanels::Frame frame);
+	void rebuildScreen(PlayPanelsView::Frame frame);
 	void draw() override;
 	bool tick() override;
 };

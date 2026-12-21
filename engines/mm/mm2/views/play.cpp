@@ -32,7 +32,7 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-void Play::rebuildScreen(PlayPanels::Frame frame) {
+void PlayView::rebuildScreen(PlayPanelsView::Frame frame) {
 	_panels.prepareFrame(frame);
 	_mapView.prepareScene();
 	_framePending = true;
@@ -44,7 +44,7 @@ void Play::rebuildScreen(PlayPanels::Frame frame) {
 	}
 }
 
-void Play::draw() {
+void PlayView::draw() {
 	if (!_framePending)
 		return;
 	_framePending = false;
@@ -53,12 +53,12 @@ void Play::draw() {
 	_panels.redrawSidePanel();
 }
 
-void Play::inputReady() {
+void PlayView::inputReady() {
 	if (!_stepping && _phase == kWaitForKey)
 		tick();
 }
 
-bool Play::nextInputPoll(uint32 &deadline) const {
+bool PlayView::nextInputPoll(uint32 &deadline) const {
 	if (_phase != kWaitForKey || g_engine->_playState.resident[Data::kOutdoors])
 		return false;
 	const uint32 elapsed = g_system->getMillis() - g_engine->_timerOrigin;
@@ -67,7 +67,7 @@ bool Play::nextInputPoll(uint32 &deadline) const {
 	return true;
 }
 
-uint16 Play::pollCommand(bool firstPoll) {
+uint16 PlayView::pollCommand(bool firstPoll) {
 	MM2Engine &engine = *g_engine;
 	if (engine._playState.resident[Data::kOutdoors]) {
 		engine.handleAutoSave();
@@ -99,7 +99,7 @@ uint16 Play::pollCommand(bool firstPoll) {
 	return 0;
 }
 
-bool Play::advance() {
+bool PlayView::advance() {
 	MM2Engine &engine = *g_engine;
 	if (_phase == kStartSession) {
 		startPlaySession();
@@ -171,14 +171,14 @@ bool Play::advance() {
 	return true;
 }
 
-bool Play::tick() {
+bool PlayView::tick() {
 	if (_stepping)
 		return false;
 	_stepping = true;
 	const bool ok = advance();
 	_stepping = false;
 	if (!ok && !g_engine->shouldQuit()) {
-		const char *missing = g_engine->play()._playServices->missing;
+		const char *missing = g_engine->playView()._playServices->missing;
 		error("MM2: %s is not implemented", missing ? missing : "play loop operation");
 	}
 	return true;

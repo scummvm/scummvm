@@ -164,7 +164,7 @@ void Inn::draw() {
 	refresh();
 	if (_state == kExitPrompt) {
 		const Common::Array<byte> &state = g_engine->playResidentState();
-		g_engine->panels().drawPlayStatusSeparator();
+		g_engine->panelsView().drawPlayStatusSeparator();
 		g_engine->getScreen()->drawText(9, 23, "[", state[Data::kFrameColor], false);
 		g_engine->getScreen()->drawText(10, 23, " Exit to DOS (Y/N)?  ", state[Data::kNormalTextColor], false);
 		g_engine->getScreen()->drawText(31, 23, "]", state[Data::kFrameColor], false);

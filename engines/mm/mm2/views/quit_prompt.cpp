@@ -63,7 +63,7 @@ bool QuitPrompt::tick() {
 		}
 		if (answer == 'N' || answer == 0x1b) {
 			service.drawPlayStatusSeparator();
-			g_engine->panels().redrawStatus();
+			g_engine->panelsView().redrawStatus();
 			returnToPlay();
 			return true;
 		}

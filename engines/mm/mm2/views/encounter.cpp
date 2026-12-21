@@ -62,7 +62,7 @@ bool Encounter::prepareEncounter() {
 	Common::Array<byte> &residentState = engine.playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	byte &encounterDisplayMode = _displayMode;
-	ScriptServices &scriptServices = *engine.play()._scriptServices;
+	ScriptServices &scriptServices = *engine.playView()._scriptServices;
 	if (!Game::saveEncounterParty(residentState.data(), residentState.size())) return false;
 	engine.applyResidentTable("combat_tables");
 	if (!Game::setupEncounterState(residentState.data(), residentState.size(), encounterDisplayMode) ||
@@ -78,7 +78,7 @@ bool Encounter::prepareEncounter() {
 	const byte picture = residentState[Data::kMonsterPictureId];
 	if (picture != residentState[Data::kDisplayedMonsterPicture]) {
 		scriptServices.resetViewport();
-		if (!engine.play().monsterAnimation().prepare(picture, scriptServices))
+		if (!engine.playView().monsterAnimation().prepare(picture, scriptServices))
 			return false;
 	}
 	const byte count = residentState[Data::kEncounterMonsterCount];
@@ -262,8 +262,8 @@ bool Encounter::finish() {
 	Common::Array<byte> &residentState = engine.playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	byte &encounterDisplayMode = _displayMode;
-	RuntimeServices &services = *engine.play()._playServices;
-	ScriptServices &scriptServices = *engine.play()._scriptServices;
+	RuntimeServices &services = *engine.playView()._playServices;
+	ScriptServices &scriptServices = *engine.playView()._scriptServices;
 	residentState[Data::kPanelMode] = encounterDisplayMode;
 	encounterMonsters.clear();
 	scriptServices.resetViewport();
@@ -273,7 +273,7 @@ bool Encounter::finish() {
 	services.refreshMapBoundary();
 	engine.getScreen()->selectPage(1);
 	engine.getScreen()->clearMenu2Cells(0, 0, 39, 24);
-	engine.play().rebuildScreen(PlayPanels::Frame::full);
+	engine.playView().rebuildScreen(PlayPanelsView::Frame::full);
 	engine.getScreen()->copyPage(1, 0);
 	engine.getScreen()->selectPage(0);
 	g_engine->updateScreen();

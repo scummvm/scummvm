@@ -49,9 +49,9 @@ bool EffectPlayback::advance(uint32 now) {
 		return false;
 	if (_playing) {
 		_playing = false;
-		if (g_engine->play().hasPendingKey()) {
+		if (g_engine->playView().hasPendingKey()) {
 			if (g_engine->playResidentState()[Data::kPanelMode] == Data::kCombatPanel)
-				g_engine->play().pollKey();
+				g_engine->playView().pollKey();
 			return true;
 		}
 	}
@@ -119,7 +119,7 @@ bool PlayInput::msgAction(const Graphics::Views::ActionMessage &msg) {
 }
 
 uint16 CommandDialog::pollKey() const {
-	return g_engine->play().pollKey();
+	return g_engine->playView().pollKey();
 }
 
 void CommandDialog::SceneKeyWait::start(uint32 now) {
@@ -139,7 +139,7 @@ bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bo
 	while (int32(now - nextPoll) >= 0) {
 		if (!pollsLeft) {
 			if (monster) {
-				const Gfx::AnimationResult result = g_engine->play().monsterAnimation().advance(animation, key);
+				const Gfx::AnimationResult result = g_engine->playView().monsterAnimation().advance(animation, key);
 				if (result != Gfx::kAnimationWait) {
 					completed = result == Gfx::kAnimationDone;
 					return completed;
@@ -153,13 +153,13 @@ bool CommandDialog::SceneKeyWait::poll(bool monster, uint16 &key, uint32 now, bo
 		nextPoll = g_engine->_timerOrigin + timerWaitEnd(poll - g_engine->_timerOrigin, pollTicks);
 		--pollsLeft;
 		if (pollBacklog || int32(now - nextPoll) < 0) {
-			key = g_engine->play().pollKey();
+			key = g_engine->playView().pollKey();
 			if (key) {
 				if (pollBacklog)
 					nextPoll = poll;
 				if (!monster)
 					return true;
-				return g_engine->play().monsterAnimation().advance(animation, key) == Gfx::kAnimationDone;
+				return g_engine->playView().monsterAnimation().advance(animation, key) == Gfx::kAnimationDone;
 			}
 		}
 	}
@@ -189,7 +189,7 @@ bool CommandDialog::pollCursorKey(uint32 &nextPoll, uint16 &key) const {
 }
 
 ScriptServices &CommandDialog::scripts() const {
-	return *g_engine->play()._scriptServices;
+	return *g_engine->playView()._scriptServices;
 }
 
 void CommandDialog::returnToPlay() {
@@ -277,7 +277,7 @@ void ServiceDialog::drawNumberPrompt(const char *prompt) {
 		return;
 	}
 
-	g_engine->panels().drawCenteredPlayMessage(prompt);
+	g_engine->panelsView().drawCenteredPlayMessage(prompt);
 	Gfx::Windows &windows = g_engine->getScreen()->windows();
 	for (uint i = 0; i < _length; ++i)
 		windows.writeCharacter(_digits[i]);

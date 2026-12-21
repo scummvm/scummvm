@@ -130,11 +130,11 @@ Views::MapView &MM2Engine::mapView() {
 	return _views->_play._mapView;
 }
 
-Views::Play &MM2Engine::play() {
+Views::PlayView &MM2Engine::playView() {
 	return _views->_play;
 }
 
-Views::PlayPanels &MM2Engine::panels() {
+Views::PlayPanelsView &MM2Engine::panelsView() {
 	return _views->_play._panels;
 }
 
@@ -237,7 +237,7 @@ void MM2Engine::runViewLoop() {
 				_menuLoadInterrupt = false;
 				_sound->stop();
 				replaceView(&_views->_play, true);
-				view = &play();
+				view = &playView();
 			}
 			if (view && view->nextInputPoll(deadline) && int32(g_system->getMillis() - deadline) >= 0) {
 				view->tick();
@@ -276,7 +276,7 @@ void MM2Engine::initializePlayState() {
 
 void MM2Engine::prepareRestore() {
 	// Load the saved map and party instead of using the inn's entry point.
-	// Play restores the full payload after the map resources are ready.
+	// PlayView restores the full payload after the map resources are ready.
 	Common::Array<byte> &resident = _pendingRestore.resident;
 	const byte *saved = resident.data();
 	_playState.mapId = saved[Data::kCurrentMapId];

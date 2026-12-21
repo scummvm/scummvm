@@ -67,9 +67,9 @@ class PartyRecovery;
 class CommandDialog;
 class ServiceDialog;
 class TilePrompt;
-class Play;
+class PlayView;
 class MapView;
-class PlayPanels;
+class PlayPanelsView;
 class CharacterSheet;
 struct Views;
 }
@@ -89,11 +89,11 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::CommandDialog;
 	friend class Views::ServiceDialog;
 	friend class Views::TilePrompt;
-	friend class Views::Play;
+	friend class Views::PlayView;
 	friend class RuntimeServices;
 	friend class ScriptServices;
 	friend class Views::MapView;
-	friend class Views::PlayPanels;
+	friend class Views::PlayPanelsView;
 private:
 	Views::Views *_views = nullptr;
 	Resources _resources;
@@ -154,8 +154,8 @@ public:
 	Views::CharacterSheet &characterSheet();
 	Roster &roster() { return _roster; }
 	Views::MapView &mapView();
-	Views::Play &play();
-	Views::PlayPanels &panels();
+	Views::PlayView &playView();
+	Views::PlayPanelsView &panelsView();
 	Common::Array<byte> &playResidentState() { return _playState.resident; }
 	void setTownEntry(uint town) { _playState.setTownEntry(town); }
 	uint16 residentSeed() const { return _residentSeed; }
