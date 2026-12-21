@@ -21,6 +21,7 @@
 
 #include "common/savefile.h"
 #include "common/config-manager.h"
+#include "common/file.h"
 #include "common/textconsole.h"
 #include "common/translation.h"
 
@@ -568,11 +569,13 @@ Common::Error Parallaction_br::loadGameStream(Common::SeekableReadStream *stream
 void SaveLoad_br::getGamePartProgress(bool *complete, int size) {
 	assert(complete && size >= 3);
 
-	// TODO: implement progress loading
-
-	complete[0] = true;
-	complete[1] = true;
-	complete[2] = true;
+	// Amiga lists all the parts, DOS up to the last one with a file named
+	// after it in the game folder (introscreen_, ADV.EXE at 0x1358a)
+	bool listed = (_vm->getPlatform() == Common::kPlatformAmiga);
+	for (int i = 2; i >= 0; i--) {
+		listed = listed || Common::File::exists(Common::Path(Common::String::format("%d", i + 2)));
+		complete[i] = listed;
+	}
 }
 
 void SaveLoad_br::setPartComplete(const char *part) {
