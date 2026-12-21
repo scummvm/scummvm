@@ -56,6 +56,7 @@ public:
 	InfoDialog(MohawkEngine *vm, const Common::U32String &message);
 
 	void setInfoText(const Common::U32String &message);
+	Common::U32String getSpokenDescription() const override { return _message; }
 
 	void handleMouseDown(int x, int y, int button, int clickCount) override {
 		setResult(0);
