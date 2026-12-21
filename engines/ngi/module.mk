@@ -803,6 +803,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-anigames.o \
+	debugger/dt-selftest-anigamestools.o \
 	debugger/dt-selftest-b2k0106.o \
 	debugger/dt-selftest-b2k0106f.o \
 	debugger/dt-selftest-b2k0135.o \

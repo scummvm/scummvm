@@ -185,6 +185,8 @@ bool realDib(const Common::Array<byte> &file, Dib16 &dib);
 
 /** dt-selftest-anigames.cpp: dttest=agngi32 (the 2002 Ngi32.dll against the original) */
 void selfTestAniGames(const Common::String &tool);
+/** dt-selftest-anigamestools.cpp: dttest=anigames, anigames_<tool>, agtools (the five tools) */
+void selfTestAniGamesTools(const Common::String &what);
 /** dt-selftest-halge.cpp: dttest=halgeload, halgegame, halgetools (Halge) */
 void selfTestHalge(const Common::String &tool);
 /** dt-selftest-barmalei2000.cpp: dttest=b2kload, b2kngi32, b2ktools (Barmaley Returns) */

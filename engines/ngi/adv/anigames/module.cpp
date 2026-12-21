@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/system.h"
 
 #include "ngi/ngi.h"
@@ -63,6 +64,65 @@ NGI::Scene *Module::runningScene() {
 	return _core ? _core->_scene : nullptr;
 }
 
+// the scenes are AniGames/NNNN.nl, the libraries of pictures, fonts and sounds the .pak of data/
+bool Module::isArchiveName(const Common::String &lowerName) {
+	return lowerName.hasSuffix(".nl") || lowerName.hasSuffix(".pak");
+}
+
+bool Module::describeArchive(const Common::String &lowerPath, Common::String &group, int &sceneId) {
+	const Common::String file = lowerPath.substr(lowerPath.findLastOf('/') + 1);
+
+	if (lowerPath.hasPrefix("anigames/") && file.size() == 7 && file.hasSuffix(".nl")) {
+		group = "Scene archives (AniGames/NNNN.nl)";
+		sceneId = atoi(file.c_str());
+	} else if (lowerPath.hasPrefix("data/") && file.hasSuffix(".pak")) {
+		group = "Libraries (data/*.pak)";
+	} else {
+		return false;
+	}
+
+	return true;
+}
+
+// the .pal of a picture of gfx.pak (image table 46C2B0; five groups by file name)
+struct PicturePalette {
+	const char *_prefix;
+	const char *_palette;
+};
+
+static const PicturePalette kPicturePalettes[] = {
+	{ "lpan", "lpan.pal" }, { "yearx", "lpan.pal" }, { "rpan", "rpan.pal" }, { "tsb", "tsbtn.pal" },
+	{ "lpbtn", "lpbtn.pal" }, { "rpbtn", "rpbtn.pal" }, { "dlg", "dlg.pal" }, { "sld", "dlg.pal" },
+	{ "scrl", "dlg.pal" }, { "tab_", "dlg.pal" }, { "leg_sc", "dlg.pal" }, { "msg", "msg.pal" },
+	{ "rsvstat", "msg.pal" }, { "funstat", "msg.pal" }, { "apt", "apt.pal" }, { "acc_mon", "apt.pal" },
+	{ "acc_stp", "apt.pal" }, { "x1_", "xx_tiles.pal" }, { "x3_", "xx_tiles.pal" }, { "e_", "equip.pal" },
+	{ "title", "title.pal" }, { "pan0", "panda.pal" }, { "wlogo", "wlogo.pal" }, { "nlogo", "nlogo.pal" }
+};
+
+// a picture of a scene archive has the .col of its animation (AniObject_loadPalette 1002F500)
+Common::String Module::picturePalette(const Common::String &member) {
+	Common::String name = member;
+
+	name.toLowercase();
+
+	if (name.size() > 9 && name[8] == '.') {
+		bool digits = true;
+
+		for (uint i = 0; i < 8; i++)
+			digits = digits && name[i] >= '0' && name[i] <= '9';
+
+		if (digits)
+			return Palettes::fileName(atoi(name.substr(0, 4).c_str()));
+	}
+
+	for (uint i = 0; i < ARRAYSIZE(kPicturePalettes); i++) {
+		if (name.hasPrefix(kPicturePalettes[i]._prefix))
+			return kPicturePalettes[i]._palette;
+	}
+
+	return Common::String();
+}
+
 // ngiTuneDirectDraw 0x2004 of Leo.exe: the virtual screen is RGB565 whatever the host has
 Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
 	return Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0);
@@ -75,7 +135,14 @@ bool Module::loadGameData(int scene) {
 	_vm->_sceneRect = Common::Rect(0, 0, 1023, 767);
 	_core.reset(new Core());
 
-	return _vm->_gameLoader->loadFile(_vm->getGameFile());
+	if (!_vm->_gameLoader->loadFile(_vm->getGameFile()))
+		return false;
+
+	// -sc N (boot_param): the scene that the debug tools show, the id is the one of the project
+	if (ConfMan.hasKey("boot_param") && ConfMan.getInt("boot_param"))
+		_core->_scene = _core->sceneById(ConfMan.getInt("boot_param"));
+
+	return true;
 }
 
 void Module::freeGameLoader() {

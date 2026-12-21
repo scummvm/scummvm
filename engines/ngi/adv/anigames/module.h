@@ -63,6 +63,14 @@ public:
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }
 	NGI::Scene *runningScene() override;
+	Common::Point playOrigin() override { return Common::Point(0, 0); }
+	int archiveFolderDepth() override { return 1; }
+	bool isArchiveName(const Common::String &lowerName) override;
+	bool describeArchive(const Common::String &lowerPath, Common::String &group, int &sceneId) override;
+	Common::String picturePalette(const Common::String &member) override;
+	bool hasNgbMembers() override { return true; }
+	bool keepsLoadedScenes() override { return true; }
+	bool readsSceneArchives() override { return true; }
 	Barmalei::Core *activeGame() override { return _core.get(); }
 
 private:
