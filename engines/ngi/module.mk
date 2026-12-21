@@ -142,6 +142,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/mappainter.o \
 	adv/anigames/ui/mapscreen.o \
 	adv/anigames/ui/mapwidgets.o \
+	adv/anigames/ui/messagedialog.o \
 	adv/anigames/ui/screen.o \
 	adv/anigames/ui/tabbar.o \
 	adv/anigames/ui/text.o \

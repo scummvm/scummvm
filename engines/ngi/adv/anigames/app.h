@@ -62,6 +62,9 @@ public:
 	virtual void showOutro(int kind) {}
 	// Sound_play (411C30): the sound of the table of Resources, stopped first when asked
 	virtual void playSound(int id, bool restart) {}
+	// Sound_isPlaying (411D20), Sound_stop (411CA0)
+	virtual bool soundPlaying(int id) { return false; }
+	virtual void stopSound(int id) {}
 	// Nas_getVolume, Nas_setVolume: the volume 0 to 100 of the sounds
 	virtual int volume() const { return 100; }
 	// dword_482CDC: the sound works

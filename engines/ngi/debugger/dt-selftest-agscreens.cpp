@@ -40,6 +40,7 @@
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/equipdialog.h"
 #include "ngi/adv/anigames/ui/fundsdialog.h"
+#include "ngi/adv/anigames/ui/messagedialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
@@ -84,9 +85,15 @@ public:
 			GreetDialog::show();
 	}
 	void startClient(int kind) override { _calls += Common::String::format("client%d ", kind); }
-	bool adviserActive(int adviser) override { return true; }
-	void showMessage(const Event &event, const EventInfo &info) override {}
-	void showScreen(const Event &event, const EventInfo &info) override {}
+	bool adviserActive(int adviser) override { return _real ? MessageDialog::adviserActive(adviser) : true; }
+	void showMessage(const Event &event, const EventInfo &info) override {
+		if (_real)
+			MessageDialog::show(event);
+	}
+	void showScreen(const Event &event, const EventInfo &info) override {
+		if (_real)
+			MessageDialog2::show(event);
+	}
 	void endGame(int kind) override {}
 	void computeCosts(int deal) override {
 		if (_real && _game)
@@ -1446,6 +1453,82 @@ void testFundsDialog(Fixture &f, Counter &count) {
 	check(count, !FundsDialog::instance() && !game._state._running, "the cancel ends the funds dialog");
 }
 
+// the message of an adviser with a question, and the panda with a sound
+void testMessageDialogs(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+	int answer = -1;
+
+	f.begin("messages");
+
+	// the tags of the texts
+	for (int id = 1; id <= 78; id++) {
+		const EventInfo *info = EventQueue::findInfo(id);
+
+		if (info && info->_kind == EventInfo::kMessage && info->_sound && strchr(ui()->resources().getText(info->_sound).c_str(), '<'))
+			debug("DT agscreen_goals tags %d adviser %d %s", id, info->_param, ui()->resources().getText(info->_sound).c_str());
+	}
+
+	// an adviser at rest does not speak
+	game._office->adviser(3)->setMode(AdviserState::kIdle);
+
+	Event *event = game._events.push(1);
+
+	event->_answer = &answer;
+	event->_price = 123456;
+	event->_mems = 7;
+	game.update();
+	check(count, !MessageDialog::instance() && game._events.empty(), "an adviser at rest shows no message");
+
+	for (int round = 0; round < 3; round++) {
+		static const int kIds[] = { 1, 25, 17 };
+
+		game._office->adviser(kIds[round] == 25 ? 4 : (kIds[round] == 17 ? 0 : 3))->setMode(AdviserState::kAdvise);
+		answer = -1;
+		event = game._events.push(kIds[round]);
+		event->_answer = round == 2 ? nullptr : &answer;
+		event->_price = 123456;
+		event->_mems = 7;
+		event->_members = 3000;
+		event->_goal = 10;
+		event->_deal = round == 2 ? 20 : 0;
+		event->_param = round == 2 ? 0 : event->_param;
+		event->_name = "Alpha";
+		game.update();
+		check(count, MessageDialog::instance() != nullptr, "the message opens");
+
+		if (!MessageDialog::instance())
+			continue;
+
+		Common::String tag = Common::String::format("m%d", kIds[round]);
+
+		dumpTree(tag.c_str(), MessageDialog::instance(), 0);
+		debug("DT agscreen_goals message %d area %d %d %d %d text %s", kIds[round], MessageDialog::instance()->area()._left, MessageDialog::instance()->area()._top, MessageDialog::instance()->area()._right, MessageDialog::instance()->area()._bottom, MessageDialog::instance()->box()->text().c_str());
+		f.shot();
+
+		// the first button answers yes when the message asks, the cancel is the last child
+		if (round == 0) {
+			Control *ok = MessageDialog::instance()->okButton();
+
+			click(f, (ok->area()._left + ok->area()._right) / 2, (ok->area()._top + ok->area()._bottom) / 2);
+			check(count, answer == 1 && !MessageDialog::instance(), "the ok answers yes");
+		} else {
+			Control *cancel = MessageDialog::instance()->cancelButton();
+
+			click(f, (cancel->area()._left + cancel->area()._right) / 2, (cancel->area()._top + cancel->area()._bottom) / 2);
+			check(count, answer != 1 && !MessageDialog::instance(), "the cancel answers no");
+		}
+	}
+
+	// the panda: the sound is not playing, the dialog closes with its first tick after the delay
+	game._events.push(74);
+	game.update();
+	check(count, MessageDialog2::instance() != nullptr, "the panda opens");
+	f.shot();
+	f.tick(1000);
+	f.shot();
+	check(count, !MessageDialog2::instance(), "the panda closes when no sound plays");
+}
+
 // the campaign dialogs of the members: the number in the line and the costs
 void testDealDialogs(Fixture &f, Counter &count) {
 	LeoGame &game = *f._game;
@@ -1567,6 +1650,7 @@ bool selfTestGoals() {
 		testScenarioDialogs(f, count);
 		testEquipDialog(f, count);
 		testFundsDialog(f, count);
+		testMessageDialogs(f, count);
 		testDealDialogs(f, count);
 	}
 

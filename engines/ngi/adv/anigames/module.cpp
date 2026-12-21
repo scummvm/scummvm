@@ -29,6 +29,7 @@
 #include "ngi/adv/anigames/module.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/messagedialog.h"
 #include "ngi/adv/anigames/ui/tooltip.h"
 #include "ngi/adv/anigames/scene.h"
 #include "ngi/adv/barmalei/data.h"
@@ -123,20 +124,18 @@ public:
 		warning("STUB/untested: GameServer_startClient (%d)", kind);
 	}
 
-	// the events of the game and its advisers: the screens of the deals are ported with them
 	bool adviserActive(int adviser) override {
-		return true;
+		return MessageDialog::adviserActive(adviser);
 	}
 
+	// the getter of 43E240 and Screen_show
 	void showMessage(const Event &event, const EventInfo &info) override {
-		warning("STUB/untested: the message screen (482F4C) of the event %d", event._id);
-
-		if (event._answer)
-			*event._answer = 0;
+		MessageDialog::show(event);
 	}
 
+	// the getter of 43E2C0 and Screen_show
 	void showScreen(const Event &event, const EventInfo &info) override {
-		warning("STUB/untested: the screen (482F50) of the event %d", event._id);
+		MessageDialog2::show(event);
 	}
 
 	void showScreen(int screen) override {

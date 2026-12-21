@@ -70,6 +70,8 @@ public:
 
 	// Sound_play (411C30)
 	void playSound(int id, bool restart) { _app->host()->playSound(id, restart); }
+	bool soundPlaying(int id) { return _app->host()->soundPlaying(id); }
+	void stopSound(int id) { _app->host()->stopSound(id); }
 
 private:
 	App *_app;
