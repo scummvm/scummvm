@@ -1595,7 +1595,7 @@ void Texture::getDibInfo() {
 	// FlipVerticalRle (418080) goes by biSizeImage: the padding before the header is left out
 	int size = off - 32;
 
-	if (g_ngi->usesScreen8() && _bitmap->_dataSize > 0 && _bitmap->_dataSize < size)
+	if ((g_ngi->usesScreen8() || g_ngi->usesEngine2000()) && _bitmap->_dataSize > 0 && _bitmap->_dataSize < size)
 		size = _bitmap->_dataSize;
 
 	if (g_ngi->usesScreen16() || g_ngi->usesScreen8() || g_ngi->usesEngine2000())
