@@ -37,6 +37,7 @@
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
+#include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/mapscreen.h"
@@ -1304,6 +1305,58 @@ bool selfTestBook() {
 	return true;
 }
 
+// the tree of controls under a dialog: depth, index, rectangle, state, text
+void dumpTree(const char *tag, const Control *c, int depth) {
+	debug("DT agscreen_goals node %s %d %d %d %d %d %d %d %d %s", tag, depth, c->index(), c->area()._left, c->area()._top, c->area()._right, c->area()._bottom, c->enabled() ? 1 : 0, c->data(), c->text().c_str());
+
+	for (const Control *child = c->firstChild(); child; child = child->nextSibling())
+		dumpTree(tag, child, depth + 1);
+}
+
+// the dialogs of the goals that have no more than the accounts and a text
+void testScenarioDialogs(Fixture &f, Counter &count) {
+	static const int kKinds[] = { 2, 8, 13, 14, 15, 16, 18, 19, 20, 21, 23, 24, 25, 26, 31 };
+	LeoGame &game = *f._game;
+
+	f.begin("goaldialogs");
+
+	for (uint i = 0; i < ARRAYSIZE(kKinds); i++) {
+		const int kind = kKinds[i];
+		Common::String tag = Common::String::format("k%d", kind);
+
+		game._state.end();
+		ScenarioDialog::select(kind);
+
+		ScenarioDialog *dialog = ScenarioDialog::instance(kind);
+
+		check(count, dialog != nullptr, "the dialog opens");
+
+		if (!dialog)
+			continue;
+
+		debug("DT agscreen_goals dialog %d running %d id %d pause %d", kind, game._state._running ? 1 : 0, game._state._id, game._clock->pauseCount());
+		dumpTree(tag.c_str(), dialog, 0);
+		debug("DT agscreen_goals funds %d %d %d %d %d", game._funds.get(1), game._funds.get(10), game._funds.get(9), game._funds.get(11), game._funds.get(dialog->accounts() ? game._table.find(kind)->_account : 1));
+		f.shot();
+		f.key(27);
+		check(count, !ScenarioDialog::instance(kind) && !game._state._running, "the cancel ends the goal");
+	}
+
+	// the accept button of the genetics pays the cost and starts the goal
+	ScenarioDialog::select(26);
+
+	ScenarioDialog *dialog = ScenarioDialog::instance(26);
+	const Control *accept = dialog->accounts()->firstChild();
+	const int centerX = (accept->area()._left + accept->area()._right) / 2;
+	const int centerY = (accept->area()._top + accept->area()._bottom) / 2;
+
+	debug("DT agscreen_goals accept before funds %d %d leo %.4f log %u", game._funds.get(1), game._funds.get(10), game._leo.total(), (uint)game._year->log().size());
+	click(f, centerX, centerY);
+	debug("DT agscreen_goals accept after funds %d %d leo %.4f log %u open %d", game._funds.get(1), game._funds.get(10), game._leo.total(), (uint)game._year->log().size(), ScenarioDialog::instance(26) ? 1 : 0);
+	f.shot();
+	f.key(27);
+}
+
 bool selfTestGoals() {
 	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
 
@@ -1317,6 +1370,7 @@ bool selfTestGoals() {
 		f._host._real = true;
 		testGoalsModel(f, count);
 		testMenus(f, count);
+		testScenarioDialogs(f, count);
 	}
 
 	debug("DT agscreen_goals checks %u failed %u", count._done, count._failed);

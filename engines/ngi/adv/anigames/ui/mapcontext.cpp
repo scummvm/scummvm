@@ -23,15 +23,20 @@
 
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
+#include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
+#include "ngi/adv/anigames/ui/ui.h"
 
 namespace NGI {
 
 namespace AniGames {
 
 void MapHost::selectGoal(int goal) {
-	warning("STUB/untested: Goal_select (42D080) %d", goal);
+	ScenarioDialog::select(goal);
+
+	if (ui()->map()->_status)
+		ui()->map()->_status->clear();
 }
 
 void MapHost::showScreen(int screen) {
