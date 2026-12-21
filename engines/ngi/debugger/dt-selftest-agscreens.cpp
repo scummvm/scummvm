@@ -66,6 +66,7 @@ void check(Counter &count, bool ok, const char *what) {
 class GameHost : public AppHost, public LeoGame::Host, public MapHost {
 public:
 	Common::String _calls;
+	LeoGame *_game = nullptr;
 	// the dialogs are made as the program makes them
 	bool _real = false;
 	int _volume = 77;
@@ -82,8 +83,14 @@ public:
 	void showMessage(const Event &event, const EventInfo &info) override {}
 	void showScreen(const Event &event, const EventInfo &info) override {}
 	void endGame(int kind) override {}
-	void computeCosts(int deal) override {}
-	void applyDeal(int deal) override {}
+	void computeCosts(int deal) override {
+		if (_real && _game)
+			_game->_goals->computeCosts(deal);
+	}
+	void applyDeal(int deal) override {
+		if (_real && _game)
+			_game->_goals->apply(deal);
+	}
 	void selectDeal(int deal) override {}
 	void selectGoal(int goal) override { _calls += Common::String::format("goal%d ", goal); }
 	void showScreen(int screen) override {
@@ -158,6 +165,7 @@ struct Fixture {
 
 		LeoGame &game = *_game;
 
+		_host._game = _game.get();
 		_map._clock = game._clock.get();
 		_map._grid = &game._grid;
 		_map._leo = &game._leo;
@@ -883,6 +891,274 @@ void testTooltip(Fixture &f, Counter &count) {
 	f._host._real = false;
 }
 
+
+// the world of the goals: the objects with the numbers that the goals look at
+void dumpWorld(const char *tag, LeoGame &game) {
+	MapObjects &objects = *game._objects;
+
+	debug("DT agscreen_goals world %s %u", tag, objects.size());
+
+	for (uint i = 0; i < objects.size(); i++) {
+		MapObject *o = objects.at(i);
+		int value = 0;
+		int year = 0;
+
+		if (o->_type == MapObject::kPatrol) {
+			value = o->_equip->value();
+			year = o->_equip->yearCost();
+		}
+
+		debug("DT agscreen_goals obj %s %u %d %u %d %d %d %u %d %d", tag, i, o->_type, o->_flags, o->_houses, o->_cost, o->_bonus, (uint)o->_cells.size(), value, year);
+	}
+}
+
+// a case of the goals: the state, the costs, the text and the conditions of the goal
+void dumpGoal(Fixture &f, const char *tag, int kind) {
+	LeoGame &game = *f._game;
+	int number = 0;
+	const char *key = game._goals->tipKey(kind, number);
+	const Common::String text = game._goals->tipText(kind);
+	int marked = 0;
+	int markedPlain = 0;
+	int markedSel = 0;
+
+	for (int y = 0; y < Grid::kSize; y++) {
+		for (int x = 0; x < Grid::kSize; x++) {
+			const uint32 flags = game._grid.cell(x, y)->_flags;
+
+			marked += (flags & kCellMarked) ? 1 : 0;
+			markedPlain += (flags & kCellMarked) && !(flags & kCellFlood) ? 1 : 0;
+			markedSel += (flags & kCellMarked) && !(flags & kCellSelected) ? 1 : 0;
+		}
+	}
+
+	ScenarioState &state = game._state;
+
+	dumpWorld(tag, game);
+	game._goals->computeCosts(kind);
+	debug("DT agscreen_goals case %s %d flag24 %d v20 %u v28 %d v32 %d v36 %d v40 %d marked %d %d %d editor %d", tag, kind, state._flag24 ? 1 : 0, (uint)state._value20, state._value28, state._value32, state._value36,
+		state._value40, marked, markedPlain, markedSel, game._editor->object() ? 1 : 0);
+	debug("DT agscreen_goals cost %s %d %d %d", tag, game._funds.get(Funds::kPendingOnce), game._funds.get(Funds::kPendingUnit), game._funds.get(Funds::kPendingYear));
+	debug("DT agscreen_goals tip %s %s %d %d %d %d %u", tag, *key ? key : "-", number, game._goals->isAvailable(kind) ? 1 : 0, game._goals->canStart(kind) ? 1 : 0, game._goals->isRunning(kind) ? 1 : 0, (uint)text.size());
+}
+
+// apply or cancel with the world before and after
+void doGoal(Fixture &f, const char *tag, int kind, bool apply) {
+	LeoGame &game = *f._game;
+	const Common::String in = Common::String(tag) + "_in";
+	const Common::String out = Common::String(tag) + "_out";
+	int marked = 0;
+	int markedPlain = 0;
+	int markedSel = 0;
+
+	for (int y = 0; y < Grid::kSize; y++) {
+		for (int x = 0; x < Grid::kSize; x++) {
+			const uint32 flags = game._grid.cell(x, y)->_flags;
+
+			marked += (flags & kCellMarked) ? 1 : 0;
+			markedPlain += (flags & kCellMarked) && !(flags & kCellFlood) ? 1 : 0;
+			markedSel += (flags & kCellMarked) && !(flags & kCellSelected) ? 1 : 0;
+		}
+	}
+
+	dumpWorld(in.c_str(), game);
+
+	const double before = game._leo.total();
+
+	if (apply)
+		game._goals->apply(kind);
+	else
+		game._goals->cancel(kind);
+
+	debug("DT agscreen_goals op %s %s %d id %d v20 %u marked %d %d %d leo %.4f %.4f log %u", tag, apply ? "apply" : "cancel", kind, game._state._id, (uint)game._state._value20, marked, markedPlain, markedSel, before, game._leo.total(),
+		(uint)game._year->log().size());
+	dumpWorld(out.c_str(), game);
+}
+
+MapObject *nth(MapObjects &objects, int type, int index) {
+	for (uint i = 0; i < objects.size(); i++) {
+		if (objects.at(i)->_type == type && index-- == 0)
+			return objects.at(i);
+	}
+
+	return nullptr;
+}
+
+void markCells(LeoGame &game, int x0, int y0, int x1, int y1) {
+	for (int y = y0; y <= y1; y++) {
+		for (int x = x0; x <= x1; x++)
+			game._grid.cell(x, y)->_flags |= kCellMarked;
+	}
+}
+
+// the goals: the costs, the texts and what a goal does to the objects, case by case
+void testGoalsModel(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+	MapObjects &objects = *game._objects;
+	ScenarioState &state = game._state;
+
+	f.begin("goals");
+
+	for (int i = 0; i < DealTable::kCount; i++) {
+		const DealInfo &d = game._table.get(i);
+
+		debug("DT agscreen_goals deal %d %d %u %u %d %d %d", d._id, d._object, d._objectFlag, d._cellFlag, d._onceCost, d._yearCost, d._perUnit);
+	}
+
+	debug("DT agscreen_goals area %.9g", (double)game._math._cellArea100);
+	debug("DT agscreen_goals funds %d", game._funds.get(Funds::kCommon));
+	dumpWorld("start", game);
+
+	// the patrol: nothing marked, then an area, the equipment of the object
+	state.begin(Goals::kPatrol);
+	dumpGoal(f, "patrol0", Goals::kPatrol);
+	nth(objects, MapObject::kPatrol, 0)->setFlags(MapObject::kSelected);
+	markCells(game, 20, 20, 24, 23);
+	dumpGoal(f, "patrol1", Goals::kPatrol);
+	doGoal(f, "patrol1", Goals::kPatrol, true);
+	state.end();
+	state.reset();
+	dumpGoal(f, "patrol2", Goals::kPatrol);
+	state.begin(Goals::kPatrol);
+	nth(objects, MapObject::kPatrol, 1)->setFlags(MapObject::kSelected);
+	markCells(game, 30, 30, 31, 31);
+	doGoal(f, "patrol3", Goals::kPatrol, false);
+	state.end();
+
+	// education and employment of two villages
+	state.begin(Goals::kEducation);
+	state._value20 = 0x300000;
+	dumpGoal(f, "edu0", Goals::kEducation);
+	nth(objects, MapObject::kVillage, 0)->setFlags(MapObject::kSelected);
+	nth(objects, MapObject::kVillage, 1)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "edu1", Goals::kEducation);
+	doGoal(f, "edu1", Goals::kEducation, true);
+	state.end();
+	state.begin(Goals::kEmployment);
+	state._value20 = 0x6000000;
+	nth(objects, MapObject::kVillage, 2)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "emp1", Goals::kEmployment);
+	doGoal(f, "emp1", Goals::kEmployment, true);
+	state.end();
+	state.begin(Goals::kEducation);
+	state._value20 = 0x1F00000;
+	nth(objects, MapObject::kVillage, 0)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "edu2", Goals::kEducation);
+	doGoal(f, "edu2", Goals::kEducation, false);
+	state.end();
+
+	// the park of a village, the grant, the evidence
+	state.begin(Goals::kParkRestore);
+	dumpGoal(f, "prk0", Goals::kParkRestore);
+	doGoal(f, "prk0", Goals::kParkRestore, true);
+	dumpGoal(f, "prk1", Goals::kParkRestore);
+	state.end();
+	state.begin(Goals::kParkGrant);
+	dumpGoal(f, "grt0", Goals::kParkGrant);
+	nth(objects, MapObject::kVillage, 3)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "grt1", Goals::kParkGrant);
+	doGoal(f, "grt1", Goals::kParkGrant, true);
+	dumpGoal(f, "grt2", Goals::kParkGrant);
+	doGoal(f, "grt2", Goals::kParkGrant, false);
+	state.end();
+	state.begin(Goals::kEvidence);
+	dumpGoal(f, "evi0", Goals::kEvidence);
+	nth(objects, MapObject::kVillage, 4)->setFlags(MapObject::kSelected);
+	nth(objects, MapObject::kVillage, 5)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "evi1", Goals::kEvidence);
+	doGoal(f, "evi1", Goals::kEvidence, true);
+	state.end();
+	state.begin(Goals::kEvidenceClose);
+	dumpGoal(f, "rcl0", Goals::kEvidenceClose);
+	nth(objects, MapObject::kVillage, 4)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "rcl1", Goals::kEvidenceClose);
+	doGoal(f, "rcl1", Goals::kEvidenceClose, true);
+	dumpGoal(f, "rcl2", Goals::kEvidenceClose);
+	state.end();
+
+	// the cells of the food, the fire and the nursery
+	static const int kCells[6] = { Goals::kFeedSoy, Goals::kFeedSalt, Goals::kFeedRoe, Goals::kFeedMusk, Goals::kFirePrepare, Goals::kFireBreak };
+
+	for (int i = 0; i < 6; i++) {
+		const Common::String tag = Common::String::format("cells%d", kCells[i]);
+
+		state.begin(kCells[i]);
+		dumpGoal(f, (tag + "a").c_str(), kCells[i]);
+		markCells(game, 10 + i * 4, 40, 12 + i * 4, 41);
+		dumpGoal(f, (tag + "b").c_str(), kCells[i]);
+		doGoal(f, (tag + "b").c_str(), kCells[i], true);
+		state.end();
+		state.begin(kCells[i]);
+		markCells(game, 10 + i * 4, 44, 11 + i * 4, 44);
+		doGoal(f, (tag + "c").c_str(), kCells[i], false);
+		state.end();
+	}
+
+	state.begin(Goals::kFireTeam);
+	dumpGoal(f, "tea0", Goals::kFireTeam);
+	doGoal(f, "tea0", Goals::kFireTeam, true);
+	dumpGoal(f, "tea1", Goals::kFireTeam);
+	doGoal(f, "tea1", Goals::kFireTeam, false);
+	state.end();
+	state.begin(Goals::kGeneral);
+	dumpGoal(f, "gen0", Goals::kGeneral);
+	doGoal(f, "gen0", Goals::kGeneral, true);
+	dumpGoal(f, "gen1", Goals::kGeneral);
+	state.end();
+	state.begin(Goals::kNursery);
+	dumpGoal(f, "rei0", Goals::kNursery);
+	nth(objects, MapObject::kNursery, 0)->setFlags(MapObject::kSelected);
+	markCells(game, 50, 50, 50, 50);
+	dumpGoal(f, "rei1", Goals::kNursery);
+	doGoal(f, "rei1", Goals::kNursery, true);
+	state.end();
+	state.begin(Goals::kNursery);
+	nth(objects, MapObject::kNursery, 0)->setFlags(MapObject::kSelected);
+	doGoal(f, "rei2", Goals::kNursery, false);
+	state.end();
+
+	// the reserves, the village of the ecology, the deals of the members and the funds
+	state.begin(Goals::kReserve);
+	dumpGoal(f, "rsv0", Goals::kReserve);
+	nth(objects, MapObject::kReserve, 0)->setFlags(MapObject::kSelected);
+	nth(objects, MapObject::kReserve, 2)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "rsv1", Goals::kReserve);
+	doGoal(f, "rsv1", Goals::kReserve, true);
+	dumpGoal(f, "rsv2", Goals::kReserve);
+	state.end();
+	state.begin(Goals::kEcoVillage);
+	dumpGoal(f, "eco0", Goals::kEcoVillage);
+	nth(objects, MapObject::kVillage, 6)->setFlags(MapObject::kSelected);
+	dumpGoal(f, "eco1", Goals::kEcoVillage);
+	doGoal(f, "eco1", Goals::kEcoVillage, true);
+	dumpGoal(f, "eco2", Goals::kEcoVillage);
+	state.end();
+
+	for (int kind = Goals::kPrivate; kind <= Goals::kCorporate; kind++) {
+		const Common::String tag = Common::String::format("mem%d", kind);
+
+		state.begin(kind);
+		state._value36 = 7;
+		dumpGoal(f, tag.c_str(), kind);
+		game._goals->apply(kind);
+		debug("DT agscreen_goals members %d count %d active %d", kind, game._deals->find(kind)->_count, game._goals->isRunning(kind) ? 1 : 0);
+		game._goals->cancel(kind);
+		debug("DT agscreen_goals members %d count %d active %d", kind, game._deals->find(kind)->_count, game._goals->isRunning(kind) ? 1 : 0);
+		state.end();
+	}
+
+	state.begin(Goals::kFunds);
+	state._value28 = 2;
+	state._value32 = 5000;
+	state._value40 = 3;
+	dumpGoal(f, "fnd", Goals::kFunds);
+	game._goals->apply(Goals::kFunds);
+	debug("DT agscreen_goals record state %d kind %d amount %d", game._records->record(2)._state, game._records->record(2)._kind, game._records->record(2)._amount);
+	state.end();
+	debug("DT agscreen_goals log %u", (uint)game._year->log().size());
+
+	check(count, game._year->log().size() > 10, "every deal is logged");
+}
 }
 
 bool selfTestBook() {
@@ -911,9 +1187,31 @@ bool selfTestBook() {
 	return true;
 }
 
+bool selfTestGoals() {
+	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+
+	Counter count;
+	Fixture f;
+
+	check(count, f.init(), "the game starts");
+
+	if (f._main) {
+		f._game->_flags.set(ViewFlags::kOverview, false);
+		f._host._real = true;
+		testGoalsModel(f, count);
+	}
+
+	debug("DT agscreen_goals checks %u failed %u", count._done, count._failed);
+
+	return true;
+}
+
 bool selfTestAnigamesScreens(const Common::String &what) {
 	if (what == "agscreen_book")
 		return selfTestBook();
+
+	if (what == "agscreen_goals")
+		return selfTestGoals();
 
 	if (what != "agscreen_map")
 		return false;

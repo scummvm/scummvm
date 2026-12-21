@@ -27,12 +27,14 @@
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/model/book.h"
 #include "ngi/adv/anigames/model/dealtable.h"
+#include "ngi/adv/anigames/model/equipeditor.h"
 #include "ngi/adv/anigames/model/equipment.h"
 #include "ngi/adv/anigames/model/events.h"
 #include "ngi/adv/anigames/model/fire.h"
 #include "ngi/adv/anigames/model/funds.h"
 #include "ngi/adv/anigames/model/gameclock.h"
 #include "ngi/adv/anigames/model/gamemodel.h"
+#include "ngi/adv/anigames/model/goals.h"
 #include "ngi/adv/anigames/model/grid.h"
 #include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/mapview.h"
@@ -104,6 +106,8 @@ public:
 	Common::ScopedPtr<AdviserOffice> _office;
 	Common::ScopedPtr<Fire> _fire;
 	Common::ScopedPtr<ScenarioEvents> _scenario;
+	Common::ScopedPtr<EquipEditor> _editor;
+	Common::ScopedPtr<Goals> _goals;
 	Common::ScopedPtr<GameModel> _model;
 	Common::ScopedPtr<Selection> _selection;
 	Common::ScopedPtr<CellCursor> _cursor;

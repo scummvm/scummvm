@@ -106,12 +106,14 @@ MODULE_OBJS = \
 	adv/anigames/client/targetframe.o \
 	adv/anigames/model/book.o \
 	adv/anigames/model/dealtable.o \
+	adv/anigames/model/equipeditor.o \
 	adv/anigames/model/equipment.o \
 	adv/anigames/model/events.o \
 	adv/anigames/model/fire.o \
 	adv/anigames/model/funds.o \
 	adv/anigames/model/gameclock.o \
 	adv/anigames/model/gamemodel.o \
+	adv/anigames/model/goals.o \
 	adv/anigames/model/grid.o \
 	adv/anigames/model/leogame.o \
 	adv/anigames/model/mapobjects.o \

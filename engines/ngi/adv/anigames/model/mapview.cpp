@@ -233,6 +233,14 @@ void StatusText::set(const Common::String &text) {
 		_observers[i]->onStatusChanged(this);
 }
 
+// StatusText_clear (423030)
+void StatusText::clear() {
+	_lines.clear();
+
+	for (uint i = 0; i < _observers.size(); i++)
+		_observers[i]->onStatusChanged(this);
+}
+
 // CellCursor_update (416240), CellCursor_update2 (416320)
 void CellCursor::update() {
 	int environment = 3;

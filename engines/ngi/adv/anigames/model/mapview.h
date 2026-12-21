@@ -176,6 +176,8 @@ public:
 
 	// StatusText_set (422FC0)
 	void set(const Common::String &text);
+	// StatusText_clear (423030)
+	void clear();
 
 	const Common::Array<Common::String> &lines() const { return _lines; }
 

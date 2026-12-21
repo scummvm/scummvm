@@ -124,8 +124,13 @@ public:
 
 	// MapObject1_poacherEffect (43AB30)
 	void poacherEffect();
-	// MapObject_snapshotDate31 (43BB80)
+	// MapObject_snapshotDate31 (43BB80), 29 (43AF20), 28 (43B240), 32 (43BBB0)
 	void snapshotAliveDate();
+	void snapshotStamp();
+	void snapshotStart();
+	void snapshotProfitDate();
+	// MapObject_efficiency (43AE10)
+	double efficiency() const;
 
 	int _type;
 	// the object has changed and the observers want to know

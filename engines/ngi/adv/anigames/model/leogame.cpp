@@ -111,6 +111,7 @@ bool LeoGame::initNew() {
 	mapEnv._messages = _messages;
 	_objects.reset(new MapObjects(mapEnv));
 	_state.setEnv(&_funds, _objects.get(), &_grid);
+	_editor.reset(new EquipEditor(&_equipment, &_math, _clock.get(), &_funds, _objects.get()));
 
 	AdviserOffice::Env officeEnv;
 
@@ -142,6 +143,24 @@ bool LeoGame::initNew() {
 	scenarioEnv._deals = &_table;
 	scenarioEnv._random = &_random;
 	_scenario.reset(new ScenarioEvents(scenarioEnv));
+
+	Goals::Env goalsEnv;
+
+	goalsEnv._objects = _objects.get();
+	goalsEnv._grid = &_grid;
+	goalsEnv._state = &_state;
+	goalsEnv._funds = &_funds;
+	goalsEnv._table = &_table;
+	goalsEnv._deals = _deals.get();
+	goalsEnv._records = _records.get();
+	goalsEnv._year = _year.get();
+	goalsEnv._leo = &_leo;
+	goalsEnv._status = &_status;
+	goalsEnv._editor = _editor.get();
+	goalsEnv._math = &_math;
+	goalsEnv._clock = _clock.get();
+	goalsEnv._resources = _resources;
+	_goals.reset(new Goals(goalsEnv));
 
 	GameModel::Parts parts;
 

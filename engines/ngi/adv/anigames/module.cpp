@@ -162,11 +162,11 @@ public:
 	}
 
 	void computeCosts(int deal) override {
-		warning("STUB/untested: Goal_computeCosts (42D860) %d", deal);
+		_module->_game->_goals->computeCosts(deal);
 	}
 
 	void applyDeal(int deal) override {
-		warning("STUB/untested: Goal_apply (42D6E0) %d", deal);
+		_module->_game->_goals->apply(deal);
 	}
 
 	void selectDeal(int deal) override {

@@ -198,6 +198,26 @@ void MapObject::snapshotAliveDate() {
 	_aliveDate = _owner->env()._clock->totalDays();
 }
 
+// MapObject_snapshotDate29 (43AF20)
+void MapObject::snapshotStamp() {
+	_stamp = _owner->env()._clock->totalDays();
+}
+
+// MapObject_snapshotDate28 (43B240)
+void MapObject::snapshotStart() {
+	_start = _owner->env()._clock->totalDays();
+}
+
+// MapObject_snapshotDate32 (43BBB0)
+void MapObject::snapshotProfitDate() {
+	_profitDate = _owner->env()._clock->totalDays();
+}
+
+// MapObject_efficiency (43AE10)
+double MapObject::efficiency() const {
+	return _owner->env()._math->curveEfficiency((int)_cells.size()) * _equip->effect() * 5.0;
+}
+
 // the slot 20 of the classes
 bool MapObject::needsApply() {
 	const MapObjects::Env &env = _owner->env();

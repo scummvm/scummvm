@@ -30,16 +30,21 @@ namespace AniGames {
 static const struct {
 	const char *_name;
 	int _row;
+	bool _renewable;
+	int _tier;
 } kEquipNames[Equipment::kItems] = {
-	{ "track", 0 }, { "jeep1", 0 }, { "jeep2", 1 }, { "snowm", 0 }, { "cross", 0 }, { "helic", 0 },
-	{ "hedge", 0 }, { "pistl", 0 }, { "rifle", 0 }, { "carab", 8 }, { "autog", 8 }, { "rdio1", 0 },
-	{ "rdio2", 11 }, { "fmbas", 0 }, { "ntvis", 0 }, { "suits", 0 }, { "study", 0 }, { "persn", 0 }
+	{ "track", 0, true, 0 }, { "jeep1", 0, true, 1 }, { "jeep2", 1, true, 3 }, { "snowm", 0, true, 0 }, { "cross", 0, true, 0 },
+	{ "helic", 0, false, 0 }, { "hedge", 0, true, 0 }, { "pistl", 0, true, 0 }, { "rifle", 0, true, 1 }, { "carab", 8, true, 2 },
+	{ "autog", 8, true, 3 }, { "rdio1", 0, true, 1 }, { "rdio2", 11, true, 3 }, { "fmbas", 0, true, 0 }, { "ntvis", 0, true, 0 },
+	{ "suits", 0, false, 0 }, { "study", 0, false, 0 }, { "persn", 0, false, 0 }
 };
 
 Equipment::Equipment() {
 	for (int i = 0; i < kItems; i++) {
 		_items[i]._name = kEquipNames[i]._name;
 		_items[i]._row = kEquipNames[i]._row;
+		_items[i]._renewable = kEquipNames[i]._renewable;
+		_items[i]._tier = kEquipNames[i]._tier;
 	}
 }
 
@@ -93,6 +98,14 @@ bool EquipGrid::isNearlyExpired(const Slot &slot) const {
 	const int life = 365 * _equipment->get(slot._item)._lifeYears;
 
 	return life - age <= 0 || (double)(life - age) / (double)life < 0.2;
+}
+
+// EquipGrid_recalcAndNotify (4338C0)
+void EquipGrid::copyFrom(const EquipGrid &other) {
+	for (int i = 0; i < kRows * kColumns; i++)
+		_slots[i] = other._slots[i];
+
+	recalc();
 }
 
 // EquipGrid_recalc (4337E0)

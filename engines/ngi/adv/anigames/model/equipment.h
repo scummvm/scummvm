@@ -37,6 +37,9 @@ struct EquipInfo {
 	const char *_name;
 	// the row of the grid that holds it, 0 for its own one
 	int _row;
+	// the item can be bought again while it is in the grid, the place of it in a series of three
+	bool _renewable = false;
+	int _tier = 0;
 
 	int _max = 0;
 	// how many of it a patrol starts with, by the difficulty
@@ -99,6 +102,8 @@ public:
 	// EquipGrid_findFreeSlot (433A80): the items that are nearly expired are new today
 	void renewNearlyExpired();
 
+	// EquipGrid_recalcAndNotify (4338C0): the places of the other grid, then the sums
+	void copyFrom(const EquipGrid &other);
 	// EquipGrid_recalc (4337E0)
 	void recalc();
 	// MapObject1_equipTick (43AC60): the places of the start equipment
