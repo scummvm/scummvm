@@ -94,6 +94,8 @@ public:
 	/** The movement of the animation that is on now (+0) */
 	AutoMove *current() const { return _current; }
 	AutoMove *first() const { return _moves[0]; }
+	int count() const { return _count; }
+	AutoMove *move(int index) const { return _moves[index]; }
 	/** The movement and the statics of the exception (+28, +30) */
 	void setException(uint16 movementId, uint16 staticsId);
 
@@ -109,14 +111,14 @@ public:
 	void stopException();
 	/** AutoObject_setPosition (10012580) */
 	void setPosition(int x, int y, int z);
+	/** AutoObject_pickNext (10012670): the index of the movement that follows by the weights */
+	int pickNext(const AutoMove *from) const;
 
 	enum {
 		kMaxMoves = 100
 	};
 
 private:
-	/** AutoObject_pickNext (10012670): the index of the movement that follows by the weights */
-	int pickNext(const AutoMove *from) const;
 	/** AutoObject_processException (10012790): true in the exception states */
 	bool processException();
 	/** AutoObject_find (100124A0) of the check in the starts */

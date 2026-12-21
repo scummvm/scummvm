@@ -78,6 +78,7 @@ MODULE_OBJS = \
 	adv/anigames/client/cutscenes.o \
 	adv/anigames/client/gamesystem.o \
 	adv/anigames/client/lists.o \
+	adv/anigames/client/office.o \
 	adv/anigames/client/outros.o \
 	adv/anigames/client/panda.o \
 	adv/anigames/client/processor.o \
@@ -87,6 +88,7 @@ MODULE_OBJS = \
 	adv/anigames/client/scheme.o \
 	adv/anigames/client/speechwin.o \
 	adv/anigames/client/stepsounds.o \
+	adv/anigames/client/tables.o \
 	adv/anigames/client/targetframe.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \

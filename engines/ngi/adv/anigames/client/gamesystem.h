@@ -77,6 +77,8 @@ public:
 	AniObject *aniObject(int id, uint16 sceneId = 0);
 	/** GameSystem_getPictureObject (10003FF0) */
 	PictureObject *pictureObject(int id, uint16 sceneId = 0);
+	/** GameSystem_getObjectAtPoint (10004120): the id at the point of the scene, 0 if none */
+	int objectAtPoint(int x, int y);
 	/** Scene_addAni (1002B1D0) of the running scene: the copy is drawn and updated */
 	void addAni(AniObject *ani);
 	/** Scene_removeAni (1002B220): the object leaves the lists, the scene does not free it */

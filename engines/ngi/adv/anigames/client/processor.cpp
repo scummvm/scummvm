@@ -30,7 +30,7 @@ namespace AniGames {
 namespace {
 
 // the lists of the constructors (unk_1008EF68, unk_1008EF70, unk_1008EF74) or the id of the scene
-const uint16 kOfficeScenes[] = { 1, 55, 0 };
+const uint16 kOfficeScenes[] = { 55, 1, 0 };
 const uint16 kTalksScenes[] = { 168, 448, 468, 0 };
 const uint16 kPanoramaScenes[] = { 205, 0 };
 const uint16 kZoneScenes[] = { 243, 251, 247, 241, 0 };

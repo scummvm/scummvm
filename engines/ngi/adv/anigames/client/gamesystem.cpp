@@ -111,6 +111,50 @@ PictureObject *GameSystem::pictureObject(int id, uint16 sceneId) {
 	return picture;
 }
 
+// GameSystem_getObjectAtPoint (10004120): the first animation hit, then the pictures in front of it
+int GameSystem::objectAtPoint(int x, int y) {
+	if (!_scene)
+		return 0;
+
+	int result = 0;
+	int bestZ = 1000000;
+	int objectId = 0;
+
+	for (uint i = _scene->_renderableAnis.size(); i > 0; i--) {
+		AniObject *ani = _scene->_renderableAnis[i - 1];
+
+		if ((ani->_flags & 4) && _scene->aniPixelAt(ani, x, y, objectId)) {
+			result = ani->_id;
+			bestZ = static_cast<int>(ani->_z);
+
+			break;
+		}
+	}
+
+	if (_scene->_pictureObjects.empty())
+		return result;
+
+	for (uint i = _scene->_pictureObjects.size(); i > 1; i--) {
+		PictureObject *picture = _scene->_pictureObjects[i - 1];
+
+		if (!Barmalei::hitPicture(picture, x, y) || bestZ <= static_cast<int>(picture->_z))
+			continue;
+
+		bestZ = static_cast<int>(picture->_z);
+		result = picture->_id;
+
+		const int id = Barmalei::objectIdAt(picture->_picture, x - static_cast<int>(picture->_x), y - static_cast<int>(picture->_y));
+
+		if (id)
+			result = id;
+	}
+
+	if (result)
+		return result;
+
+	return Barmalei::objectIdAt(_scene->_pictureObjects[0]->_picture, x, y);
+}
+
 void GameSystem::addAni(AniObject *ani) {
 	scene()->enterAni(ani, true);
 }

@@ -30,7 +30,6 @@ namespace NGI {
 
 namespace AniGames {
 
-class Adviser;
 class SoundManager;
 
 /** A sound of nas.dll (the object of CreateSound): releasing it (slot 1) is destroying it */
@@ -46,6 +45,29 @@ public:
 	virtual void setVolume(float volume) = 0;
 	/** Slot 8 (100035A0): the status bit of playing */
 	virtual bool isPlaying() = 0;
+};
+
+/** An adviser of Leo.exe as the client calls it (vtable at 471DB8: slots 0, 2, 3, 4, 5, 6, 7, 8) */
+class IAdviser {
+public:
+	virtual ~IAdviser() {}
+
+	/** Slot 0 (456ED0): the adviser works the way 0 (off), 1 (solver), 2 (adviser), 3 (informer) */
+	virtual void setMode(int mode) = 0;
+	/** Slot 2 (456EC0): the way he works now */
+	virtual int mode() = 0;
+	/** Slot 3 (454630): the salary of a month */
+	virtual int salary() = 0;
+	/** Slot 4 (454640): the description, the name of the window */
+	virtual Common::String description() = 0;
+	/** Slot 5 (454650): the greeting when the card of the employee is clicked */
+	virtual Common::String greeting() = 0;
+	/** Slot 6 (456F40): the text of the way he works now */
+	virtual Common::String text() = 0;
+	/** Slot 7 (456F50): the answer 0 .. 4 is there */
+	virtual bool isAnswerAvailable(int index) = 0;
+	/** Slot 8 (456FA0): the text of the answer */
+	virtual Common::String answerText(int index) = 0;
 };
 
 /** What Leo.exe gives the client: vtable off_46D7C0 without the screen and null slots */
@@ -64,7 +86,7 @@ public:
 	/** Slot 5: a wave by its file name; null when there is none */
 	virtual ISound *loadWave(const Common::String &name, bool flag) = 0;
 	/** Slot 6 (456800): the adviser of the index */
-	virtual Adviser *adviser(int index) = 0;
+	virtual IAdviser *adviser(int index) = 0;
 	/** Slot 8 (412E70): the mini game of the kind ended with the result of its scene */
 	virtual void finish(int kind, int result) = 0;
 };

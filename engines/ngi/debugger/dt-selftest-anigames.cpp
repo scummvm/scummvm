@@ -24,6 +24,7 @@
 #include "common/config-manager.h"
 #include "common/file.h"
 #include "common/hashmap.h"
+#include "common/random.h"
 #include "common/str.h"
 
 #include "graphics/managed_surface.h"
@@ -41,6 +42,7 @@
 #include "ngi/adv/anigames/core.h"
 #include "ngi/adv/anigames/client/client.h"
 #include "ngi/adv/anigames/client/lists.h"
+#include "ngi/adv/anigames/client/office.h"
 #include "ngi/adv/anigames/client/speechwin.h"
 #include "ngi/adv/anigames/sound.h"
 #include "ngi/ngiarchive.h"
@@ -1026,6 +1028,28 @@ private:
 	Common::Array<Common::String> &_log;
 };
 
+// the advisers of the office: every one works as a solver and has the answers 0, 2 and 3
+class FakeAdviser : public AniGames::IAdviser {
+public:
+	explicit FakeAdviser(int index) : _index(index) {}
+
+	void setMode(int mode) override {
+		_mode = mode;
+		_modes.push_back(mode);
+	}
+	int mode() override { return _mode; }
+	int salary() override { return 100 + _index; }
+	Common::String description() override { return Common::String::format("description %d", _index); }
+	Common::String greeting() override { return Common::String::format("greeting %d", _index); }
+	Common::String text() override { return Common::String::format("text %d", _index); }
+	bool isAnswerAvailable(int index) override { return index == 0 || index == 2 || index == 3; }
+	Common::String answerText(int index) override { return Common::String::format("answer %d.%d", _index, index); }
+
+	int _index;
+	int _mode = 1;
+	Common::Array<int> _modes;
+};
+
 class FakeServer : public AniGames::IGameServer {
 public:
 	AniGames::SoundManager *soundManager() override { return nullptr; }
@@ -1051,11 +1075,26 @@ public:
 		return new FakeSound(name, _played);
 	}
 
-	AniGames::Adviser *adviser(int index) override { return nullptr; }
+	AniGames::IAdviser *adviser(int index) override {
+		if (index < 0 || index >= 8)
+			return nullptr;
+
+		while (_advisers.size() <= (uint)index)
+			_advisers.push_back(new FakeAdviser(_advisers.size()));
+
+		return _advisers[index];
+	}
+
 	void finish(int kind, int result) override {
 		_finished.push_back(Common::String::format("%d,%d", kind, result));
 	}
 
+	~FakeServer() override {
+		for (uint i = 0; i < _advisers.size(); i++)
+			delete _advisers[i];
+	}
+
+	Common::Array<FakeAdviser *> _advisers;
 	Common::Array<Common::String> _fonts;
 	Common::HashMap<Common::String, Common::Array<byte> > _fontFiles;
 	Common::Array<Common::String> _waves;
@@ -1146,9 +1185,18 @@ void agClientBase(uint &failed) {
 		debug("DT agclient_base start %d code %d scene %d status %d", kind, active ? active->kind() : -1, active ? active->dataScene() : -1,
 		      active ? active->status() : -1);
 
-		// escape gives the control to the server with the result of the scene
+		// escape gives the control to the server with the scene result; the office after 3 frames
+		uint32 clock = 0;
+
+		client.pulser().useClock(&clock);
+
+		for (int frame = 1; kind <= 2 && frame <= 4; frame++) {
+			clock = frame * 83;
+			client.tick();
+		}
+
 		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
-		check(server._finished.size() == 1 && server._finished[0] == Common::String::format("%d,0", kind), failed, "finish after escape");
+		check(server._finished.size() == 1 && server._finished[0] == Common::String::format("%d,%d", kind, kind <= 2 ? -1 : 0), failed, "finish after escape");
 		check(!client.processor().hasActiveScene() && !client.processor().gameKind(), failed, "processor idle after finish");
 	}
 
@@ -1226,6 +1274,313 @@ void agClientBase(uint &failed) {
 		debug("DT agclient_base sections %u fonts %u", found, server._fonts.size());
 		check(found == 16, failed, "sections");
 	}
+}
+
+// ---- the office and the talks: dttest=agoffice, dttest=agtalks ----
+// the lines of the log
+
+uint32 point(int x, int y) {
+	return static_cast<uint32>(x) | (static_cast<uint32>(y) << 16);
+}
+
+void agShot() {
+	g_system->updateScreen();
+	testShotNow();
+}
+
+void agTick(AniGames::Client &client, uint32 &clock, int count) {
+	for (int i = 0; i < count; i++) {
+		clock += 83;
+		client.tick();
+	}
+}
+
+void agClick(AniGames::Client &client, uint32 &clock, int x, int y) {
+	client.processMessage(AniGames::kWmMouseMove, 0, point(x, y));
+	client.processMessage(AniGames::kWmLeftDown, 1, point(x, y));
+
+	if (client.processor().hasActiveScene())
+		client.processMessage(AniGames::kWmLeftUp, 0, point(x, y));
+
+	// the blank is drawn again in the loop
+	if (client.processor().hasActiveScene())
+		agTick(client, clock, 1);
+}
+
+// the frames until the window of the speaker is drawn
+void agWaitWindow(AniGames::Client &client, uint32 &clock, AniGames::SpeechWin *window) {
+	for (int i = 0; i < 80 && client.processor().hasActiveScene() && !window->isShown(); i++)
+		agTick(client, clock, 1);
+}
+
+// the first point of the rectangle that shows the object
+bool agFind(AniGames::Client &client, int id, int left, int top, int right, int bottom, int &x, int &y) {
+	for (y = top; y < bottom; y += 2) {
+		for (x = left; x < right; x += 2) {
+			if (client.gameSystem().objectAtPoint(x, y) == id)
+				return true;
+		}
+	}
+
+	return false;
+}
+
+// the rows of the tables that are not empty, as the replays of the original read them
+void agTableLines(const char *test, const char *kind, int count, int perObject, const AniGames::AutoMoveRow *rows) {
+	for (int e = 0; e < count; e++) {
+		for (int i = 0; i < perObject; i++) {
+			const AniGames::AutoMoveRow &row = rows[e * perObject + i];
+
+			if (row._id)
+				debug("DT %s %s %d move %d from %d id %d min %d max %d w %d", test, kind, e, i, row._from, row._id, row._minDelay, row._maxDelay, row._weight);
+		}
+	}
+}
+
+// the weighted pick of the next movement on the sequence of the generator
+void agPicks(const char *test, const char *kind, int count, int perObject, const AniGames::AutoMoveRow *rows, uint32 seed) {
+	g_ngi->_rnd.setSeed(seed);
+
+	for (int e = 0; e < count; e++) {
+		AniGames::AutoObject object(nullptr);
+		int first = -1;
+
+		for (int i = 0; i < perObject; i++) {
+			const AniGames::AutoMoveRow &row = rows[e * perObject + i];
+
+			if (!row._id)
+				continue;
+
+			object.add(new AniGames::AutoMove(nullptr, row._from, row._id, row._minDelay, row._maxDelay, row._weight));
+
+			if (first < 0)
+				first = i;
+		}
+
+		if (first < 0)
+			continue;
+
+		Common::String picks;
+		AniGames::AutoMove *from = object.move(0);
+
+		for (int i = 0; i < 40; i++) {
+			const int next = object.pickNext(from);
+
+			picks += Common::String::format(" %d", next);
+			from = object.move(next);
+		}
+
+		debug("DT %s %s %d picks%s", test, kind, e, picks.c_str());
+	}
+}
+
+void agStream(const char *test, uint32 seed, int count) {
+	Common::RandomSource clone("agstream");
+	Common::String line;
+
+	clone.setSeed(seed);
+
+	for (int i = 0; i < count; i++) {
+		line += Common::String::format(" %u", clone.getRandomNumber(32767));
+
+		if (i % 30 == 29) {
+			debug("DT %s stream%s", test, line.c_str());
+			line.clear();
+		}
+	}
+}
+
+Common::String officeLine(AniGames::Office *office) {
+	AniGames::OfficeBlank *blank = office->blank();
+	Common::String line = Common::String::format("sel %u open %d speaker %u modes", blank->selected(), blank->isOpen(), office->speaker());
+
+	for (uint i = 0; i < 4; i++)
+		line += Common::String::format(" %d", office->current(i)->workMode());
+
+	line += " bg";
+
+	for (uint i = 0; i < 6; i++)
+		line += Common::String::format(" %d,%d,%d", (int)blank->background(i)->_x, (int)blank->background(i)->_y, (int)blank->background(i)->_z);
+
+	line += " cards";
+
+	for (uint i = 0; i < blank->pictureCount(); i++) {
+		if ((int)blank->picture(i)->_x != -10000)
+			line += Common::String::format(" %u:%d,%d,%d", i, (int)blank->picture(i)->_x, (int)blank->picture(i)->_y, (int)blank->picture(i)->_z);
+	}
+
+	return line + Common::String::format(" marker %d,%d", (int)blank->marker()->_x, (int)blank->marker()->_y);
+}
+
+void agOfficeScene(FakeServer &server, int kind, uint &failed) {
+	AniGames::Client client(&server, AniGames::core(), nullptr);
+	uint32 clock = 0;
+
+	client.pulser().useClock(&clock);
+	server._finished.clear();
+	client.start(kind);
+	agTick(client, clock, 6);
+
+	AniGames::Office *office = static_cast<AniGames::Office *>(client.processor().activeScene());
+
+	check2(office && office->kind() == (kind == 1 ? 2 : 3), failed, "agoffice", "the scene of the office");
+
+	if (!office)
+		return;
+
+	debug("DT agoffice kind %d advisers %d %d %d %d", kind, office->current(0)->adviserIndex(), office->current(1)->adviserIndex(), office->current(2)->adviserIndex(),
+	      office->current(3)->adviserIndex());
+	debug("DT agoffice kind %d start %s", kind, officeLine(office).c_str());
+
+	// the buttons of the ways to work, the card of another employee, the fold card and the open card
+	agClick(client, clock, 145, 695);
+	debug("DT agoffice kind %d button 0 %s", kind, officeLine(office).c_str());
+	agClick(client, clock, 246, 695);
+	debug("DT agoffice kind %d button 2 %s", kind, officeLine(office).c_str());
+	agClick(client, clock, 296, 695);
+	debug("DT agoffice kind %d button 3 %s", kind, officeLine(office).c_str());
+	int x;
+	int y;
+
+	// a point where nothing is
+	check2(agFind(client, 0, 700, 0, 1024, 100, x, y), failed, "agoffice", "a free point");
+	agClick(client, clock, x, y);
+	debug("DT agoffice kind %d far click %s", kind, officeLine(office).c_str());
+
+	if (agFind(client, office->current(2)->blank(2), 330, 580, 700, 768, x, y)) {
+		agClick(client, clock, x, y);
+		debug("DT agoffice kind %d card of 2 at %d,%d %s", kind, x, y, officeLine(office).c_str());
+	} else {
+		debug("DT agoffice FAILED no card of 2");
+		failed++;
+	}
+
+	if (agFind(client, 113, 300, 570, 420, 700, x, y)) {
+		agClick(client, clock, x, y);
+		debug("DT agoffice kind %d fold at %d,%d %s", kind, x, y, officeLine(office).c_str());
+		agTick(client, clock, 2);
+	} else {
+		debug("DT agoffice FAILED no fold card");
+		failed++;
+	}
+
+	if (agFind(client, 111, 0, 700, 400, 768, x, y)) {
+		agClick(client, clock, x, y);
+		debug("DT agoffice kind %d open at %d,%d %s", kind, x, y, officeLine(office).c_str());
+	} else {
+		debug("DT agoffice FAILED no open card");
+		failed++;
+	}
+
+	// the greeting: the card of the selected employee
+	agTick(client, clock, 1);
+	agClick(client, clock, 40, 620);
+	agWaitWindow(client, clock, office->window());
+	debug("DT agoffice kind %d greeting %s variants %u shown %d", kind, officeLine(office).c_str(), office->window()->variantCount(), office->window()->isShown());
+	agShot();
+	client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+	debug("DT agoffice kind %d escape closes %s shown %d finished %u", kind, officeLine(office).c_str(), office->window()->isShown(), server._finished.size());
+
+	// an employee asks for the answers
+	for (int pick = 0; pick < 4; pick++) {
+		AniGames::Employee *employee = office->current(pick);
+		const int id = employee->ani()->_id;
+
+		if (!agFind(client, id, 0, 0, 1024, 680, x, y)) {
+			debug("DT agoffice kind %d employee %d is not on the screen", kind, pick);
+			continue;
+		}
+
+		agClick(client, clock, x, y);
+		agWaitWindow(client, clock, office->window());
+		debug("DT agoffice kind %d employee %d at %d,%d %s variants %u shown %d", kind, pick, x, y, officeLine(office).c_str(),
+		      office->window()->variantCount(), office->window()->isShown());
+
+		if (pick == 0)
+			agShot();
+
+		// a click on the answer that is under the cursor ends the scene
+		const uint place = pick % 3;
+
+		if (office->window()->variantCount() > place) {
+			const Common::Rect &rect = office->window()->variantRect(place);
+
+			client.processMessage(AniGames::kWmMouseMove, 0, point(rect.left + rect.width() / 2, rect.top + rect.height() / 2));
+			agClick(client, clock, rect.left + rect.width() / 2, rect.top + rect.height() / 2);
+			debug("DT agoffice kind %d employee %d adviser %d place %u hovered result %s", kind, pick, employee->adviserIndex(), place,
+			      server._finished.empty() ? "-" : server._finished.back().c_str());
+		}
+
+		if (!server._finished.empty())
+			break;
+
+		client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+	}
+
+}
+
+void agOfficeExit(FakeServer &server, int kind, uint &failed) {
+	AniGames::Client client(&server, AniGames::core(), nullptr);
+	uint32 clock = 0;
+
+	client.pulser().useClock(&clock);
+	server._finished.clear();
+	client.start(kind);
+	agTick(client, clock, 6);
+
+	const int left = kind == 1 ? 332 : 5;
+	const int top = kind == 1 ? 102 : 91;
+	const int right = kind == 1 ? 452 : 81;
+	const int bottom = kind == 1 ? 384 : 416;
+	int x = 0;
+	int y = 0;
+	bool found = false;
+
+	for (y = top; y < bottom && !found; y += 3) {
+		for (x = left; x < right && !found; x += 3)
+			found = client.gameSystem().objectAtPoint(x, y) == 0;
+	}
+
+	check2(found, failed, "agoffice", "a free point in the exit rectangle");
+
+	// the picture 561 follows the mouse there
+	client.processMessage(AniGames::kWmMouseMove, 0, point(x, y));
+	agTick(client, clock, 2);
+	agShot();
+	agClick(client, clock, x, y);
+	debug("DT agoffice kind %d exit at %d,%d finished %u result %s", kind, x, y, server._finished.size(), server._finished.empty() ? "-" : server._finished[0].c_str());
+	check2(server._finished.size() == 1 && server._finished[0] == Common::String::format("%d,-1", kind), failed, "agoffice", "the exit rectangle ends the office");
+
+	// escape without a window ends it the same way
+	AniGames::Client second(&server, AniGames::core(), nullptr);
+
+	second.pulser().useClock(&clock);
+	server._finished.clear();
+	second.start(kind);
+	agTick(second, clock, 6);
+	second.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+	debug("DT agoffice kind %d escape finished %u result %s", kind, server._finished.size(), server._finished.empty() ? "-" : server._finished[0].c_str());
+	check2(server._finished.size() == 1 && server._finished[0] == Common::String::format("%d,-1", kind), failed, "agoffice", "escape ends the office");
+}
+
+void agOffice(uint &failed) {
+	FakeServer server;
+
+	for (int i = 0; i < AniGames::kEmployeeCount; i++) {
+		const AniGames::EmployeeRow &row = AniGames::kEmployeeRows[i];
+
+		debug("DT agoffice employee %d scene %d ani %d z %d exception %d,%d speech %d blank %d,%d,%d,%d adviser %d name %s", i, row._scene, row._ani, row._z,
+		      row._exceptionMovement, row._exceptionStatics, row._speechPicture, row._blank[0], row._blank[1], row._blank[2], row._blank[3], row._adviser, row._name);
+	}
+
+	agTableLines("agoffice", "employee", AniGames::kEmployeeCount, AniGames::kOfficeMoveCount, &AniGames::kOfficeMoves[0][0]);
+	agStream("agoffice", 4711, 1500);
+	agPicks("agoffice", "employee", AniGames::kEmployeeCount, AniGames::kOfficeMoveCount, &AniGames::kOfficeMoves[0][0], 4711);
+
+	agOfficeScene(server, 1, failed);
+	agOfficeScene(server, 2, failed);
+	agOfficeExit(server, 1, failed);
+	agOfficeExit(server, 2, failed);
 }
 
 // ---- the sound manager and the step sounds: dttest=agsound ----
@@ -1681,6 +2036,13 @@ void selfTestAniGames(const Common::String &tool) {
 
 		agClientBase(failed);
 		debug("DT agclient_base checks failed %u", failed);
+	}
+
+	if (tool == "agoffice") {
+		uint failed = 0;
+
+		agOffice(failed);
+		debug("DT agoffice checks failed %u", failed);
 	}
 
 	if (tool == "agsound") {

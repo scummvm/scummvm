@@ -22,6 +22,7 @@
 
 #include "ngi/adv/anigames/client/client.h"
 #include "ngi/adv/anigames/client/cutscenes.h"
+#include "ngi/adv/anigames/client/office.h"
 
 namespace NGI {
 
@@ -60,6 +61,8 @@ public:
 
 		switch (slot) {
 		case kSlotOffice:
+			return new Office(system);
+
 		case kSlotTalks:
 		case kSlotFotoPanorama:
 		case kSlotFotoZone:
