@@ -194,6 +194,8 @@ bool selfTestAnigamesApp(const Common::String &what);
 bool selfTestAnigamesWidgets(const Common::String &what);
 /** dt-selftest-agmodel.cpp: agmodel_math, agmodel_grid, ... (the model of the strategy game) */
 bool selfTestAnigamesModel(const Common::String &what);
+/** dt-selftest-agscreens.cpp: agscreen_map (the screens of the strategy game) */
+bool selfTestAnigamesScreens(const Common::String &what);
 /** dt-selftest-halge.cpp: dttest=halgeload, halgegame, halgetools (Halge) */
 void selfTestHalge(const Common::String &tool);
 /** dt-selftest-barmalei2000.cpp: dttest=b2kload, b2kngi32, b2ktools (Barmaley Returns) */

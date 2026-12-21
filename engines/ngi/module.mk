@@ -846,6 +846,7 @@ MODULE_OBJS += \
 	debugger/dt-selftest-agapp.o \
 	debugger/dt-selftest-agleo.o \
 	debugger/dt-selftest-agmodel.o \
+	debugger/dt-selftest-agscreens.o \
 	debugger/dt-selftest-agwidgets.o \
 	debugger/dt-selftest-anigames.o \
 	debugger/dt-selftest-anigamestools.o \
