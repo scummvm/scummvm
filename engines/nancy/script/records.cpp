@@ -305,45 +305,66 @@ Common::Rect getTransformedDest(const ScriptRect &dest, const ScriptMatrix &tran
 
 static const uint32 kNoModColor = 0xFFFFFFFF;
 
-// Samples an image between its four nearest pixels, at a position where pixel
-// centers are at .5, like a Direct3D sampler with linear filtering. Pixels in
-// the color that stands for see-through count as see-through black, as in the
-// textures the original makes from such images.
-static void sampleBilinear(const Graphics::ManagedSurface &image, double x, double y, bool hasAlpha, uint32 transColor, byte &a, byte &r, byte &g, byte &b) {
-	x -= 0.5;
-	y -= 0.5;
-	const int x0 = (int)floor(x);
-	const int y0 = (int)floor(y);
-	const double fx = x - x0;
-	const double fy = y - y0;
+// Turns a part of an image into 32-bit ARGB texels. Pixels in the color that
+// stands for see-through become see-through black, as in the textures the
+// original makes from such images.
+static void makeTexels(const Graphics::ManagedSurface &image, const Common::Rect &region, bool hasAlpha, uint32 transColor, Common::Array<uint32> &texels) {
 	const uint32 colorMask = ~(uint32)(image.format.aMax() << image.format.aShift);
 
-	double channels[4] = { 0.0, 0.0, 0.0, 0.0 };
-	for (int i = 0; i < 4; ++i) {
-		const int px = CLIP<int>(x0 + (i & 1), 0, image.w - 1);
-		const int py = CLIP<int>(y0 + (i >> 1), 0, image.h - 1);
-		const uint32 pixel = image.getPixel(px, py);
-		if (!hasAlpha && (pixel & colorMask) == transColor) {
-			continue;
-		}
+	texels.resize(region.width() * region.height());
+	uint32 *texel = texels.data();
+	for (int y = region.top; y < region.bottom; ++y) {
+		for (int x = region.left; x < region.right; ++x, ++texel) {
+			const uint32 pixel = image.getPixel(x, y);
+			if (!hasAlpha && (pixel & colorMask) == transColor) {
+				*texel = 0;
+				continue;
+			}
 
-		byte pa, pr, pg, pb;
-		image.format.colorToARGB(pixel, pa, pr, pg, pb);
-		if (!hasAlpha) {
-			pa = 0xFF;
-		}
+			byte a, r, g, b;
+			image.format.colorToARGB(pixel, a, r, g, b);
+			if (!hasAlpha) {
+				a = 0xFF;
+			}
 
-		const double weight = ((i & 1) ? fx : 1.0 - fx) * ((i >> 1) ? fy : 1.0 - fy);
-		channels[0] += pa * weight;
-		channels[1] += pr * weight;
-		channels[2] += pg * weight;
-		channels[3] += pb * weight;
+			*texel = ((uint32)a << 24) | ((uint32)r << 16) | ((uint32)g << 8) | b;
+		}
+	}
+}
+
+// Mixes the four texels nearest to a position where texel centers are at .5,
+// like a Direct3D sampler with linear filtering. The position is never left
+// of or above the first texel center by more than half a texel.
+static uint32 sampleBilinear(const uint32 *texels, int width, int height, double x, double y) {
+	// In 1/256 of a texel, and one texel further, so that the values stay positive
+	const int fixedX = (int)((x + 0.5) * 256.0);
+	const int fixedY = (int)((y + 0.5) * 256.0);
+	const int x0 = (fixedX >> 8) - 1;
+	const int y0 = (fixedY >> 8) - 1;
+	const uint32 fx = fixedX & 0xFF;
+	const uint32 fy = fixedY & 0xFF;
+
+	const int left = CLIP<int>(x0, 0, width - 1);
+	const int right = CLIP<int>(x0 + 1, 0, width - 1);
+	const uint32 *top = texels + CLIP<int>(y0, 0, height - 1) * width;
+	const uint32 *bottom = texels + CLIP<int>(y0 + 1, 0, height - 1) * width;
+
+	// The weights add up to 65536
+	const uint32 weightTopLeft = (256 - fx) * (256 - fy);
+	const uint32 weightTopRight = fx * (256 - fy);
+	const uint32 weightBottomLeft = (256 - fx) * fy;
+	const uint32 weightBottomRight = fx * fy;
+
+	uint32 result = 0;
+	for (int shift = 0; shift < 32; shift += 8) {
+		const uint32 sum = ((top[left] >> shift) & 0xFF) * weightTopLeft +
+			((top[right] >> shift) & 0xFF) * weightTopRight +
+			((bottom[left] >> shift) & 0xFF) * weightBottomLeft +
+			((bottom[right] >> shift) & 0xFF) * weightBottomRight;
+		result |= ((sum + 32768) >> 16) << shift;
 	}
 
-	a = (byte)CLIP<int>((int)(channels[0] + 0.5), 0, 255);
-	r = (byte)CLIP<int>((int)(channels[1] + 0.5), 0, 255);
-	g = (byte)CLIP<int>((int)(channels[2] + 0.5), 0, 255);
-	b = (byte)CLIP<int>((int)(channels[3] + 0.5), 0, 255);
+	return result;
 }
 
 // Shows a part of an image where the transform of its record puts it. A transform
@@ -451,6 +472,17 @@ void placePicture(RecordGraphic &graphic, Graphics::ManagedSurface &image, const
 	const bool isFiltered = !isMovedOnly;
 	const bool isCopied = image.format == out.format && modColor == kNoModColor && !isFiltered;
 
+	// Filtering mixes in the pixels around the part shown, like a texture of the
+	// whole image would
+	Common::Rect texelArea(source.left - 1, source.top - 1, source.right + 1, source.bottom + 1);
+	texelArea.clip(Common::Rect(image.w, image.h));
+	const double texelOffsetX = source.left - texelArea.left;
+	const double texelOffsetY = source.top - texelArea.top;
+	Common::Array<uint32> texels;
+	if (canDraw && isFiltered) {
+		makeTexels(image, texelArea, hasAlpha, transColor, texels);
+	}
+
 	// A picture that is only moved gets copied with its tint by a faster way,
 	// when its pixel format allows: the intro of Resorting to Danger fades many
 	// large ones at once
@@ -497,10 +529,10 @@ void placePicture(RecordGraphic &graphic, Graphics::ManagedSurface &image, const
 			}
 
 			if (isFiltered) {
-				byte alpha, red, green, blue;
-				sampleBilinear(image, source.left + pictureX, source.top + pictureY, hasAlpha, transColor, alpha, red, green, blue);
+				const uint32 texel = sampleBilinear(texels.data(), texelArea.width(), texelArea.height(), texelOffsetX + pictureX, texelOffsetY + pictureY);
+				const uint alpha = texel >> 24;
 				if (alpha != 0) {
-					outRow[x] = out.format.ARGBToColor(alpha * modA / 255, red * modR / 255, green * modG / 255, blue * modB / 255);
+					outRow[x] = out.format.ARGBToColor(alpha * modA / 255, ((texel >> 16) & 0xFF) * modR / 255, ((texel >> 8) & 0xFF) * modG / 255, (texel & 0xFF) * modB / 255);
 				}
 
 				continue;
