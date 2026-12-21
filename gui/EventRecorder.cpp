@@ -734,6 +734,12 @@ void EventRecorder::notifyPoll() {
 		_nextEvent = _playbackFile->getNextEvent();
 	}
 
+	// A loop may only poll and sleep, as video players do: time has to pass there too
+	if (_recordMode == kRecorderRecord) {
+		updateFakeTimer(SDL_GetTicks());
+		updateSubsystems();
+	}
+
 	if (_recordMode == kRecorderRecord || _recordMode == kRecorderUpdate) {
 		Common::RecorderEvent event;
 		event.recordedtype = Common::kRecorderEventTypePoll;
