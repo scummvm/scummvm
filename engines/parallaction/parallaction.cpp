@@ -164,6 +164,8 @@ static const uint32 kDosFrameMillis = 3 * 1000 / 70;
 // Amiga: 85 ms rounded up to 50 Hz PAL fields (WaitTOF() loop, bigred
 // at 0x4cc4); 60 Hz NTSC fields also give 100 ms
 static const uint32 kAmigaFrameMillis = 5 * 1000 / 50;
+// DOS with the timing enhancement: 85 ms rounded up to VGA retraces
+static const uint32 kDosSlowFrameMillis = 6 * 1000 / 70;
 
 void Parallaction::updateView() {
 
@@ -181,6 +183,8 @@ void Parallaction::updateView() {
 	uint32 frameMillis = kDosFrameMillis;
 	if (getPlatform() == Common::kPlatformAmiga)
 		frameMillis = kAmigaFrameMillis;
+	else if (enhancementEnabled(kEnhTimingChanges))
+		frameMillis = kDosSlowFrameMillis;
 
 	uint32 elapsed = _system->getMillis() - _frameStartTime;
 	if (elapsed < frameMillis)
