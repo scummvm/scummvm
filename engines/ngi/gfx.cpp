@@ -1592,8 +1592,14 @@ void Texture::getDibInfo() {
 	if (!g_ngi->usesScreen8() && !g_ngi->usesEngine2000())
 		_bitmap->decode(_data, _paletteData.size ? _paletteData : *g_ngi->_globalPalette);
 
+	// FlipVerticalRle (418080) goes by biSizeImage: the padding before the header is left out
+	int size = off - 32;
+
+	if (g_ngi->usesScreen8() && _bitmap->_dataSize > 0 && _bitmap->_dataSize < size)
+		size = _bitmap->_dataSize;
+
 	if (g_ngi->usesScreen16() || g_ngi->usesScreen8() || g_ngi->usesEngine2000())
-		_bitmap->setDib(_data, off - 32);
+		_bitmap->setDib(_data, size);
 }
 
 const Bitmap *Texture::getPixelData() {
