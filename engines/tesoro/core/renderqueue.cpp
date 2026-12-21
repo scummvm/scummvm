@@ -490,7 +490,7 @@ void RenderQueue::queueRows(const byte *image, uint firstRow, uint count, uint y
 
 void RenderQueue::rasterScaledImage(uint16 *frame, int32 x, int32 y, uint16 depth, const AnimImage &image, int32 scaleX, int32 scaleY, uint32 extra) {
 	const byte *data = image.data();
-	if (!data)
+	if (!data || !scaleY)
 		return;
 
 	const uint32 width = READ_LE_UINT16(data + 8);
