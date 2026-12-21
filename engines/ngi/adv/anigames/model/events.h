@@ -54,6 +54,12 @@ struct Event {
 	// the deal of the text and the name of the object that the text speaks of
 	int _deal = 0;
 	Common::String _name;
+	// the numbers of the message: <price>, <mems>, <count>, <members>, <goal>
+	int _price = 0;
+	int _mems = 0;
+	int _count = 0;
+	int _members = 0;
+	int _goal = 0;
 	// the answer of the dialog is written here (the dwords +12 of the event)
 	int *_answer = nullptr;
 };

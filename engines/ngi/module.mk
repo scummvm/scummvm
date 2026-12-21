@@ -112,6 +112,7 @@ MODULE_OBJS = \
 	adv/anigames/model/grid.o \
 	adv/anigames/model/mapobjects.o \
 	adv/anigames/model/mathconst.o \
+	adv/anigames/model/scenario.o \
 	adv/anigames/model/status.o \
 	adv/anigames/model/yeardata.o \
 	adv/barmalei/app.o \

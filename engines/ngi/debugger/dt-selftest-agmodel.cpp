@@ -33,6 +33,7 @@
 #include "ngi/adv/anigames/model/status.h"
 #include "ngi/adv/anigames/model/yeardata.h"
 #include "ngi/adv/anigames/model/mapobjects.h"
+#include "ngi/adv/anigames/model/scenario.h"
 #include "ngi/adv/anigames/model/mathconst.h"
 #include "ngi/adv/anigames/resources.h"
 
@@ -979,6 +980,131 @@ void testFire(Counter &count, const char *test) {
 	}
 }
 
+// the screens of the scenario events: every third answer is no
+struct ScenarioHost : public EventQueue::Host {
+	const char *_test = nullptr;
+	const GameClock *_clock = nullptr;
+	int _shown = 0;
+
+	bool adviserActive(int adviser) override {
+		return true;
+	}
+
+	void showMessage(const Event &event, const EventInfo &info) override {
+		debug("DT %s event %d %d %d %d %d %d %d %d %d %d", _test, _clock->totalDays(), event._id, event._param, event._answer ? 1 : 0, event._price, event._mems,
+			event._count, event._members, event._goal, event._deal);
+
+		if (event._answer)
+			*event._answer = _shown++ % 3 != 0 ? 1 : 0;
+	}
+
+	void showScreen(const Event &event, const EventInfo &info) override {
+		debug("DT %s screen %d %d", _test, _clock->totalDays(), event._id);
+	}
+
+	void startClient(int game) override {
+		debug("DT %s client %d %d", _test, _clock->totalDays(), game);
+	}
+};
+
+void printScenario(const char *test, int day, const ScenarioEvents &scenario) {
+	Common::MemoryWriteStreamDynamic out(DisposeAfterUse::YES);
+	Common::String line;
+
+	scenario.save(out);
+
+	for (uint i = 0; i + 4 <= out.size(); i += 4)
+		line += Common::String::format(" %d", (int32)READ_LE_UINT32(out.getData() + i));
+
+	debug("DT %s state %d%s", test, day, line.c_str());
+}
+
+void testScenario(Counter &count, const char *test) {
+	World world(3);
+	IniFile scenarioCod;
+
+	check(count, world.init(false), "the game data loads");
+	check(count, loadCod(world._game._res, "scenario.cod", scenarioCod), "scenario.cod loads");
+
+	Fire fire(world._objects.get(), &world._rng);
+	LeoStatus leo;
+
+	world._grid.addObserver(&leo);
+	leo.reset(world._grid);
+
+	ScenarioEvents::Env env;
+
+	env._clock = &world._calendar;
+	env._objects = world._objects.get();
+	env._funds = &world._funds;
+	env._events = &world._events;
+	env._fire = &fire;
+	env._leo = &leo;
+	env._math = &world._game._math;
+	env._grid = &world._grid;
+	env._deals = &world._table;
+	env._random = &world._rng;
+
+	ScenarioEvents scenario(env);
+	ScenarioHost host;
+
+	scenario.load(scenarioCod);
+	host._test = test;
+	host._clock = &world._calendar;
+	world._funds.add(Funds::kMembers, 50000);
+	printScenario(test, 0, scenario);
+
+	for (int day = 1; day <= 10950; day++) {
+		world.day();
+		scenario.tick();
+
+		while (!world._events.empty())
+			world._events.process(host);
+
+		if (day == 2000)
+			world._funds.subtract(Funds::kMembers, world._funds.get(Funds::kMembers) - 20000);
+
+		if (day == 5000)
+			world._funds.add(Funds::kMembers, 80000);
+
+		if (day == 7000)
+			world._funds.subtract(Funds::kMembers, world._funds.get(Funds::kMembers) - 10);
+
+		if (day % 1000 == 0 || day == 10950) {
+			printScenario(test, day, scenario);
+			debug("DT %s funds %d %d %d", test, day, world._funds.get(Funds::kMembers), world._funds.get(Funds::kCommon));
+		}
+	}
+
+	Common::MemoryWriteStreamDynamic saved(DisposeAfterUse::YES);
+	Common::MemoryWriteStreamDynamic again(DisposeAfterUse::YES);
+
+	scenario.save(saved);
+	check(count, saved.size() == 140, "the scenario state is 140 bytes");
+
+	Common::MemoryReadStream in(saved.getData(), saved.size());
+	ScenarioEvents copy(env);
+
+	copy.load(in);
+	copy.save(again);
+	check(count, again.size() == saved.size() && !memcmp(again.getData(), saved.getData(), saved.size()), "the scenario state loads back");
+
+	dumpStage(test, "end", world._grid);
+	debug("DT %s leo %08x", test, bitsOf(leo.base()));
+
+	for (int i = 52; i < 60; i++)
+		printObject(test, "f", i, *world._objects->at(i));
+
+	for (int i = 60; i < 62; i++)
+		printObject(test, "o", i, *world._objects->at(i));
+
+	for (int i = 0; i < 13; i++)
+		printObject(test, "v", i, *world._objects->at(i));
+
+	printObject(test, "g", 30, *world._objects->at(30));
+	printObject(test, "g", 31, *world._objects->at(31));
+}
+
 void testObjects(Counter &count, const char *test) {
 	runObjects(count, test, false);
 	runObjects(count, test, true);
@@ -997,6 +1123,8 @@ bool selfTestAnigamesModel(const Common::String &what) {
 		testFunds(count, "agmodel_funds");
 	else if (what == "agmodel_end")
 		testEnd(count, "agmodel_end");
+	else if (what == "agmodel_scenario")
+		testScenario(count, "agmodel_scenario");
 	else if (what == "agmodel_fire")
 		testFire(count, "agmodel_fire");
 	else if (what == "agmodel_objects")
