@@ -72,6 +72,8 @@ void check(Counter &count, bool ok, const char *what) {
 class GameHost : public AppHost, public LeoGame::Host, public MapHost {
 public:
 	Common::String _calls;
+	Common::String _applied;
+	Common::String _selected;
 	LeoGame *_game = nullptr;
 	// the dialogs are made as the program makes them
 	bool _real = false;
@@ -100,10 +102,12 @@ public:
 			_game->_goals->computeCosts(deal);
 	}
 	void applyDeal(int deal) override {
+		_applied += Common::String::format(" %d", deal);
+
 		if (_real && _game)
 			_game->_goals->apply(deal);
 	}
-	void selectDeal(int deal) override {}
+	void selectDeal(int deal) override { _selected += Common::String::format(" %d", deal); }
 	void selectGoal(int goal) override { _calls += Common::String::format("goal%d ", goal); }
 	void showScreen(int screen) override {
 		_calls += Common::String::format("screen%d ", screen);
@@ -1529,6 +1533,66 @@ void testMessageDialogs(Fixture &f, Counter &count) {
 	check(count, !MessageDialog2::instance(), "the panda closes when no sound plays");
 }
 
+// the advisers work with the real dialogs of the deals: they solve problems and open the dialogs
+void testAdvisers(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+
+	f.begin("advisers");
+	game._state.end();
+	game._funds.add(Funds::kCommon, 400000);
+	f._host._applied.clear();
+	f._host._selected.clear();
+
+	for (int i = 0; i < AdviserOffice::kAdvisers; i++)
+		game._office->adviser(i)->setMode(AdviserState::kSolver);
+
+	const int before = game._funds.get(Funds::kCommon);
+	const int startDay = game._clock->totalDays();
+
+	game._clock->setSpeed(4);
+
+	for (int day = 0; day < 1200; day++) {
+		f.days(1);
+
+		// the message screens open when an adviser has a question, the player closes them
+		while (MessageDialog::instance() || MessageDialog2::instance())
+			f.key(27);
+	}
+
+	debug("DT agscreen_goals advisers solver pause %d days %d -> %d common %d -> %d applied%s", game._clock->pauseCount(), startDay, game._clock->totalDays(), before, game._funds.get(Funds::kCommon), f._host._applied.c_str());
+	check(count, !f._host._applied.empty(), "the advisers solve problems with the real deals");
+	game._state.end();
+
+	for (int i = 0; i < AdviserOffice::kAdvisers; i++)
+		game._office->adviser(i)->setMode(AdviserState::kInform);
+
+	for (int day = 0; day < 1200; day++) {
+		f.days(1);
+
+		while (MessageDialog::instance() || MessageDialog2::instance())
+			f.key(27);
+	}
+
+	// an informer opens the dialog of the fund
+	int answered = 0;
+
+	for (int i = 0; i < AdviserOffice::kAdvisers; i++) {
+		Adviser *adviser = game._office->adviser(i);
+
+		for (uint j = 0; j < adviser->problemCount(); j++) {
+			if (adviser->isAnswerAvailable(j) && !answered) {
+				adviser->answer(j);
+				answered++;
+			}
+		}
+	}
+
+	debug("DT agscreen_goals advisers inform answered %d selected%s funds dialog %d state %d %d", answered, f._host._selected.c_str(), FundsDialog::instance() ? 1 : 0, game._state._id, game._state._running ? 1 : 0);
+	f.shot();
+	f.key(27);
+	game._state.end();
+}
+
 // the campaign dialogs of the members: the number in the line and the costs
 void testDealDialogs(Fixture &f, Counter &count) {
 	LeoGame &game = *f._game;
@@ -1651,6 +1715,7 @@ bool selfTestGoals() {
 		testEquipDialog(f, count);
 		testFundsDialog(f, count);
 		testMessageDialogs(f, count);
+		testAdvisers(f, count);
 		testDealDialogs(f, count);
 	}
 

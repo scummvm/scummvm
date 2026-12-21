@@ -114,6 +114,17 @@ public:
 	Common::ScopedPtr<MapQuery> _query;
 
 private:
+	// the queue of the game for the records of the funds (EventQueue_push 43DF90)
+	class QueueSink : public EventSink {
+	public:
+		explicit QueueSink(EventQueue *queue) : _queue(queue) {}
+
+		void pushEvent(int id) override { _queue->push(id); }
+
+	private:
+		EventQueue *_queue;
+	};
+
 	// the parts of the saved game that the screens keep, and the frame of the map view
 	class ModelHost : public GameModel::Host {
 	public:
@@ -148,6 +159,7 @@ private:
 	Host *_host;
 	ClockHost _clockHost;
 	ModelHost _modelHost;
+	QueueSink _sink;
 	// the difficulty, 0 to 2 (the dword +8 of the game)
 	int _mode = 2;
 	IniFile _finance;

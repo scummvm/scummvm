@@ -64,10 +64,10 @@ void writeSetting(const char *key, bool value) {
 
 LeoGame::LeoGame(Resources *resources, HiResTimer *timer, Host *host, const IniFile &leo)
 	: _resources(resources), _ini(leo), _maps(resources), _grid(&_math), _view(timer, &_flags, readSetting(leo, "smooth_nav", true), readSetting(leo, "smooth_lay", true)),
-	_host(host), _clockHost(this), _modelHost(this) {
+	_host(host), _clockHost(this), _modelHost(this), _sink(&_events) {
 	_clock.reset(new GameClock(timer, resources, &_clockHost));
 	_year.reset(new YearData(_clock.get(), &_grid, &_leo, &_funds));
-	_records.reset(new FundRecords(&_funds, &_random, nullptr));
+	_records.reset(new FundRecords(&_funds, &_random, &_sink));
 	_deals.reset(new Deals(&_funds, &_random));
 	_end.reset(new EndCheck(host));
 	// Display_init (416010) and Messages_loadOption (43E390)
