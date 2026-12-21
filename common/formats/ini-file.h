@@ -127,7 +127,7 @@ public:
 	void	removeKey(const String &key, const String &section); /*!< Remove a @p key from this @p section. */
 
 	const SectionList getSections() const { return _sections; } /*!< Get a list of sections in this INI file. */
-	const SectionKeyList getKeys(const String &section) const; /*!< Get a list of keys in a @p section. */
+	const SectionKeyList getKeys(const String &section) const; /*!< Get a list of keys in a @p section, empty when there is no such section. */
 
 	void listKeyValues(StringMap &kv); /*!< Get a list of all key/value pairs in this INI file. */
 

@@ -123,6 +123,16 @@ class IniFileTestSuite : public CxxTest::TestSuite {
 		}
 	}
 
+	void test_keys_of_missing_section() {
+		Common::INIFile inifile;
+
+		TS_ASSERT_EQUALS(inifile.getKeys("missing").size(), 0U);
+
+		inifile.setKey("a", "s", "1");
+		TS_ASSERT_EQUALS(inifile.getKeys("s").size(), 1U);
+		TS_ASSERT_EQUALS(inifile.getKeys("t").size(), 0U);
+	}
+
 	void test_write_simple_ini_file() {
 		byte buf[1024];
 		Common::INIFile inifile;

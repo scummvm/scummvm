@@ -427,6 +427,9 @@ void INIFile::setKey(const String &key, const String &section, const String &val
 const INIFile::SectionKeyList INIFile::getKeys(const String &section) const {
 	const Section *s = getSection(section);
 
+	if (!s)
+		return SectionKeyList();
+
 	return s->getKeys();
 }
 
