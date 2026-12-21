@@ -26,6 +26,23 @@ namespace NGI {
 
 namespace AniGames {
 
+double MathConstants::curveEfficiency(int cells) const {
+	const float area = (float)((double)cells * (double)_cellArea100);
+
+	if ((double)area == 0.0)
+		return 0.0;
+
+	if ((double)area <= (double)_patrolFull)
+		return 1.0;
+
+	if ((double)area >= (double)_patrolNone)
+		return 0.0;
+
+	const double curve = ((double)_patrolFull - (double)area) / ((double)_patrolNone - (double)_patrolFull) + 1.0;
+
+	return curve > 1.0 ? 1.0 : curve;
+}
+
 MathConstants::MathConstants() {
 	_cellArea = (float)(2.8125 * 2.8125);
 	_cellArea100 = (float)((double)_cellArea * 100.0);

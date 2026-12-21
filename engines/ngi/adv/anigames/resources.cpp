@@ -60,6 +60,14 @@ void Picture::setOrigin(int x, int y) {
 	setOriginY(y);
 }
 
+int Picture::originX() const {
+	return _isDib ? _dib._x : _ngb._x0;
+}
+
+int Picture::originY() const {
+	return _isDib ? _dib._y : _ngb._y0;
+}
+
 bool CursorImage::load(const byte *file, uint size) {
 	// ICONDIR (type 2 is a cursor), one ICONDIRENTRY, then the BITMAPINFOHEADER of the 1 bit image
 	if (size < 22 || READ_LE_UINT16(file + 2) != 2 || !READ_LE_UINT16(file + 4))

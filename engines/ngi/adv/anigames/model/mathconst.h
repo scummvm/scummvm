@@ -96,6 +96,9 @@ struct MathConstants {
 
 	MathConstants();
 
+	// Curve_efficiency (43AD80): the share of the patrol that the cells of the area give
+	double curveEfficiency(int cells) const;
+
 	// Math_loadCod (440520)
 	void load(const IniFile &ini);
 	// Math_deriveConstants (440750)

@@ -82,6 +82,9 @@ struct Picture {
 	void setOriginX(int x);
 	void setOriginY(int y);
 	void setOrigin(int x, int y);
+	// the slots 8 and 12 of the wrappers: the origin of the picture
+	int originX() const;
+	int originY() const;
 	// the id of the image table
 	int _id = -1;
 	// an NGB of 565 pixels (magic 01 F0 CD 16): the file stays for the 16 bit blit

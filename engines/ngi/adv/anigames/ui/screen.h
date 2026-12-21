@@ -59,6 +59,16 @@ public:
 	void rectangle(uint32 color, int left, int top, int right, int bottom);
 	// vrtLine (NGI32_17) with the pattern -1
 	void line(uint32 color, int x1, int y1, int x2, int y2);
+	// vrtLine with a pattern of 32 bits
+	void line(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2);
+	// vrtPutPixel (NGI32_15)
+	void pixel(uint32 color, int x, int y);
+	// vrtSetClipRect (NGI32_13), vrtPushClipRect, vrtPopClipRect (NGI32_319, NGI32_320)
+	void setClipRect(int left, int top, int right, int bottom);
+	void pushClipRect(int left, int top, int right, int bottom);
+	void popClipRect();
+	// vrtSetAlphaBlendMode (NGI32_308): the mode 1 blends the next rectangles and pictures
+	void setAlphaBlend(int mode, int alpha);
 	// vrtPutText (NGI32_316); the colour of the font is the word that is drawn
 	void text(const FontData *font, const char *text, int x, int y);
 	// ngiGetTextWidth (NGI32_317)
@@ -83,6 +93,8 @@ private:
 	Graphics::ManagedSurface *_surface;
 	Trace *_trace = nullptr;
 	Common::Rect _drawn;
+	int _blendMode = 0;
+	byte _alpha = 0xFF;
 };
 
 } // End of namespace AniGames

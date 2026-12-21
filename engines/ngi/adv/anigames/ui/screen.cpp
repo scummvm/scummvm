@@ -49,13 +49,48 @@ void Screen::log(const Common::String &text) {
 // vrtRectangle (NGI32_18)
 void Screen::rectangle(uint32 color, int left, int top, int right, int bottom) {
 	log(Common::String::format("rect %06x %d %d %d %d", color, left, top, right, bottom));
-	add(vrtRectangle16(*_surface, color, left, top, right, bottom, 0, 0xFF));
+	add(vrtRectangle16(*_surface, color, left, top, right, bottom, _blendMode, _alpha));
 }
 
 // vrtLine (NGI32_17)
 void Screen::line(uint32 color, int x1, int y1, int x2, int y2) {
+	line(color, 0xFFFFFFFF, x1, y1, x2, y2);
+}
+
+void Screen::line(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2) {
 	log(Common::String::format("line %06x %d %d %d %d", color, x1, y1, x2, y2));
-	add(vrtLine16(*_surface, color, 0xFFFFFFFF, x1, y1, x2, y2));
+	add(vrtLine16(*_surface, color, pattern, x1, y1, x2, y2));
+}
+
+// vrtPutPixel (NGI32_15)
+void Screen::pixel(uint32 color, int x, int y) {
+	log(Common::String::format("pixel %06x %d %d", color, x, y));
+	add(vrtPutPixel16(*_surface, color, x, y));
+}
+
+// vrtSetClipRect (NGI32_13)
+void Screen::setClipRect(int left, int top, int right, int bottom) {
+	log(Common::String::format("setclip %d %d %d %d", left, top, right, bottom));
+	vrtSetClipRect(left, top, right, bottom);
+}
+
+// vrtPushClipRect (NGI32_319)
+void Screen::pushClipRect(int left, int top, int right, int bottom) {
+	log(Common::String::format("pushclip %d %d %d %d", left, top, right, bottom));
+	vrtPushClipRect(left, top, right, bottom);
+}
+
+// vrtPopClipRect (NGI32_320)
+void Screen::popClipRect() {
+	log("popclip");
+	vrtPopClipRect();
+}
+
+// vrtSetAlphaBlendMode (NGI32_308)
+void Screen::setAlphaBlend(int mode, int alpha) {
+	log(Common::String::format("blend %d %d", mode, alpha));
+	_blendMode = mode;
+	_alpha = alpha;
 }
 
 // vrtPutText (NGI32_316)
@@ -110,10 +145,10 @@ void Screen::putPicture(Picture *picture) {
 
 	if (picture->_isDib) {
 		log(Common::String::format("dib %d %d %d", picture->_id, picture->_dib._x, picture->_dib._y));
-		add(vrtPutDib16(*_surface, picture->_dib, 0, 0xFF));
+		add(vrtPutDib16(*_surface, picture->_dib, _blendMode, _alpha));
 	} else {
 		log(Common::String::format("ngb %d %d %d", picture->_id, picture->_ngb._x0, picture->_ngb._y0));
-		add(vrtPutNgb16(*_surface, picture->_ngb, 0, 0xFF));
+		add(vrtPutNgb16(*_surface, picture->_ngb, _blendMode, _alpha));
 	}
 }
 

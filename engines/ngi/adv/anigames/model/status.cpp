@@ -182,12 +182,14 @@ void ScenarioState::begin(int id) {
 	_id = id;
 	_running = true;
 	_flag24 = true;
+	notify();
 	clearSelection();
 }
 
 // ScenarioState_end (42CF30)
 void ScenarioState::end() {
 	_running = false;
+	notify();
 
 	if (_funds)
 		_funds->resetPending();
@@ -225,6 +227,12 @@ void ScenarioState::load(Common::ReadStream &stream) {
 	_value28 = stream.readSint32LE();
 	_value32 = stream.readSint32LE();
 	_value36 = stream.readSint32LE();
+	notify();
+}
+
+void ScenarioState::notify() {
+	for (uint i = 0; i < _observers.size(); i++)
+		_observers[i]->onScenarioChanged(this);
 }
 
 } // End of namespace AniGames

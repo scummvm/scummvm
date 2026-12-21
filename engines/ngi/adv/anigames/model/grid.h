@@ -194,6 +194,10 @@ public:
 	int markRegion(int x0, int y0, int x1, int y1, uint32 mask, uint32 none);
 	// Grid_unmarkRegion (437440)
 	void unmarkRegion(int x0, int y0, int x1, int y1);
+	// Grid_markObjectCells (4372C0): a marked cell loses the mark, a cell that qualifies gets it
+	void toggleMarks(int x0, int y0, int x1, int y1, uint32 mask, uint32 none);
+	// Grid_countCells (4374A0): the cells of the rectangle with all flags of mask and no other
+	int countCells(uint32 mask, uint32 none, int x0, int y0, int x1, int y1) const;
 	const GridTotals &totals() const { return _totals; }
 	// flt_483094: the leopards of all cells
 	float leopards() const { return _totals._sum[3]; }

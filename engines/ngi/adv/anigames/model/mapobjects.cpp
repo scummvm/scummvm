@@ -383,23 +383,7 @@ void MapObject::poacherEffect() {
 
 	if (_flags & kRunning) {
 		const float effect = _equip->effect();
-		const double scaled = (double)(int)_cells.size() * (double)math._cellArea100;
-		const float area = (float)scaled;
-
-		if (scaled == 0.0) {
-			value = (float)(0.0 * effect);
-		} else if ((double)area <= (double)math._patrolFull) {
-			value = (float)(1.0 * effect);
-		} else if (!((double)area < (double)math._patrolNone)) {
-			value = (float)(0.0 * effect);
-		} else {
-			double curve = ((double)math._patrolFull - (double)area) / ((double)math._patrolNone - (double)math._patrolFull) + 1.0;
-
-			if (curve > 1.0)
-				curve = 1.0;
-
-			value = (float)(curve * effect);
-		}
+		value = (float)(math.curveEfficiency((int)_cells.size()) * effect);
 	}
 
 	for (uint i = 0; i < _cells.size(); i++)

@@ -877,6 +877,43 @@ void Grid::unmarkRegion(int x0, int y0, int x1, int y1) {
 	}
 }
 
+// Grid_markObjectCells (4372C0)
+void Grid::toggleMarks(int x0, int y0, int x1, int y1, uint32 mask, uint32 none) {
+	for (int y = y0; y <= y1; y++) {
+		for (int x = x0; x <= x1; x++) {
+			Cell *c = cell(x, y);
+
+			if (c->_flags & kCellMarked) {
+				c->_flags &= ~kCellMarked;
+			} else if ((c->_flags & mask) && !(c->_flags & none)) {
+				c->_flags |= kCellMarked;
+			}
+		}
+	}
+}
+
+// Grid_countCells (4374A0)
+int Grid::countCells(uint32 mask, uint32 none, int x0, int y0, int x1, int y1) const {
+	if (x0 > x1)
+		SWAP(x0, x1);
+
+	if (y0 > y1)
+		SWAP(y0, y1);
+
+	int count = 0;
+
+	for (int y = y0; y <= y1; y++) {
+		for (int x = x0; x <= x1; x++) {
+			const uint32 flags = cell(x, y)->_flags;
+
+			if (mask == (mask & flags) && !(flags & none))
+				count++;
+		}
+	}
+
+	return count;
+}
+
 } // End of namespace AniGames
 
 } // End of namespace NGI

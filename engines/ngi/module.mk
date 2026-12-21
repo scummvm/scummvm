@@ -113,6 +113,7 @@ MODULE_OBJS = \
 	adv/anigames/model/gamemodel.o \
 	adv/anigames/model/grid.o \
 	adv/anigames/model/mapobjects.o \
+	adv/anigames/model/mapview.o \
 	adv/anigames/model/mathconst.o \
 	adv/anigames/model/office.o \
 	adv/anigames/model/scenario.o \

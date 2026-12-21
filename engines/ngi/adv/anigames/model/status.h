@@ -137,6 +137,15 @@ int calcScore(int difficulty, double days, double leopards, double region, float
 // The state of the scenario that runs (ScenarioState 482CA4, ctor 42CDA0)
 class ScenarioState {
 public:
+	class Observer {
+	public:
+		virtual ~Observer() {}
+
+		virtual void onScenarioChanged(const ScenarioState *state) = 0;
+	};
+
+	void addObserver(Observer *observer) { _observers.push_back(observer); }
+
 	// begin and end clear the selection, the marks and the pending costs
 	void setEnv(Funds *funds, MapObjects *objects, Grid *grid) {
 		_funds = funds;
@@ -166,7 +175,9 @@ public:
 
 private:
 	void clearSelection();
+	void notify();
 
+	Common::Array<Observer *> _observers;
 	Funds *_funds = nullptr;
 	MapObjects *_objects = nullptr;
 	Grid *_grid = nullptr;
