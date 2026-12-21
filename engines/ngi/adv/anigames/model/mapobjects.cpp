@@ -424,29 +424,9 @@ void MapObject::recalcUpkeep() {
 		_upkeep = (_flags & kRunning) ? _equip->yearCost() : 0;
 		break;
 
-	case kVillage: {
-		int base = 0;
-		int sum = 0;
-
-		if (_flags & kParkGrant)
-			base = deals->find(14)->_yearCost;
-
-		for (int i = 0; i < 5; i++) {
-			if (!(kVillageDeals[i]._flag & _flags))
-				continue;
-
-			const DealInfo *deal = deals->find(kVillageDeals[i]._deal);
-			int cost = deal->_yearCost;
-
-			if (deal->_perUnit)
-				cost *= _houses;
-
-			sum += cost;
-		}
-
-		_upkeep = base + sum;
+	case kVillage:
+		_upkeep = parkUpkeep() + dealUpkeep();
 		break;
-	}
 
 	case kFireTeam:
 	case kNursery:
@@ -469,6 +449,28 @@ void MapObject::recalcUpkeep() {
 	default:
 		break;
 	}
+}
+
+// MapObject_upkeepA (43A6F0): the deals of the village, a deal per house is paid for every house
+int MapObject::dealUpkeep() const {
+	DealTable *deals = _owner->env()._deals;
+	int sum = 0;
+
+	for (int i = 0; i < 5; i++) {
+		if (!(kVillageDeals[i]._flag & _flags))
+			continue;
+
+		const DealInfo *deal = deals->find(kVillageDeals[i]._deal);
+
+		sum += deal->_perUnit ? deal->_yearCost * _houses : deal->_yearCost;
+	}
+
+	return sum;
+}
+
+// MapObject_upkeepB (43A740)
+int MapObject::parkUpkeep() const {
+	return (_flags & kParkGrant) ? _owner->env()._deals->find(14)->_yearCost : 0;
 }
 
 // MapObject_clearByType (43A760)

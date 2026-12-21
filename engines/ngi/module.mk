@@ -145,6 +145,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/mapwidgets.o \
 	adv/anigames/ui/messagedialog.o \
 	adv/anigames/ui/screen.o \
+	adv/anigames/ui/statscreen.o \
 	adv/anigames/ui/tabbar.o \
 	adv/anigames/ui/text.o \
 	adv/anigames/ui/textinput.o \

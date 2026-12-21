@@ -26,6 +26,7 @@
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
+#include "ngi/adv/anigames/ui/statscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
 
 namespace NGI {
@@ -51,6 +52,10 @@ void MapHost::showScreen(int screen) {
 
 	case kDeals:
 		DealsScreen::show();
+		break;
+
+	case kStats:
+		StatScreen::show();
 		break;
 
 	case kPause:

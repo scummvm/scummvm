@@ -76,6 +76,7 @@ public:
 		kSelected = 0x1000,
 		kRunning = 0x10000,
 		kDeerPark = 0x20000,
+		kRestored = 0x40000,
 		kParkGrant = 0x80000,
 		kEcoVillage = 0x800,
 		kVillageEvent = 0x10000000,
@@ -103,6 +104,9 @@ public:
 	void stop();
 	// MapObject_recalcUpkeep (43A5A0), MapObject_clearByType (43A760)
 	void recalcUpkeep();
+	// MapObject_upkeepA (43A6F0), MapObject_upkeepB (43A740): the deals of a village and its park
+	int dealUpkeep() const;
+	int parkUpkeep() const;
 	void clearByType();
 	// Goal_closeObject (438E10), Goal_closeObjectB (439120), Goal_clearCells (437710)
 	void closePatrol();

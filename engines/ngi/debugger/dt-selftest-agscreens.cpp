@@ -45,6 +45,7 @@
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/mapscreen.h"
+#include "ngi/adv/anigames/ui/statscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
 
 namespace NGI {
@@ -1724,7 +1725,284 @@ bool selfTestGoals() {
 	return true;
 }
 
+
+// the controls of a window with the paths as the names, as lines of the log
+void dumpPath(const char *tag, const Control *control, const Common::String &path) {
+	const Area &a = control->area();
+
+	debug("DT %s node %s %d %d %d %d %d %d", tag, path.c_str(), a._left, a._top, a._right, a._bottom, control->visible() ? 1 : 0, control->enabled() ? 1 : 0);
+
+	int index = 0;
+
+	for (const Control *c = control->firstChild(); c; c = c->nextSibling(), index++)
+		dumpPath(tag, c, path + Common::String::format(".%d", index));
+}
+
+// what the screen was asked to draw
+class StatTrace : public Screen::Trace {
+public:
+	Common::String _tag;
+
+	void line(const Common::String &text) override {
+		debug("DT agscreen_stats trace %s %s", _tag.c_str(), text.c_str());
+	}
+};
+
+// the numbers of the model that the pages show
+void dumpStatsModel(Fixture &f) {
+	LeoGame &game = *f._game;
+	const YearData &year = *game._year;
+
+	debug("DT agscreen_stats clock decade %d year %d", game._clock->decade(), game._clock->year());
+
+	for (int y = 0; y < YearData::kYears; y++)
+		debug("DT agscreen_stats yearstart %d %d", y, year.yearStart(y));
+
+	for (int d = 0; d <= game._clock->decade(); d++) {
+		const YearData::Record &r = year.getRecord(d);
+
+		debug("DT agscreen_stats record %d %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g", d, r._leopards, r._prey[0], r._prey[1], r._prey[2],
+			r._accounts[0], r._accounts[1], r._accounts[2], r._accounts[3], r._accounts[4], r._accounts[5], r._accounts[6], r._accounts[7]);
+	}
+}
+
+// the plot of a page after a choice: what it holds and what it draws
+void dumpSeriesPage(Fixture &f, const char *name, StatsSeriesPage *page) {
+	const StatsChartPlot *plot = page->plot();
+	StatTrace trace;
+
+	debug("DT agscreen_stats series %s mode %d index %d mask %u count %d points %d max %.9g label %s", name, page->timeline()->mode(), page->timeline()->index(),
+		plot->visibleMask(), plot->count(), plot->points(), plot->maximum(), plot->maxLabel()->text().c_str());
+
+	for (int s = 0; s < 6; s++) {
+		Common::String values;
+
+		for (int i = 0; plot->points() > 0 && s < page->series() && i < plot->points() && i < 400; i++)
+			values += Common::String::format(" %.9g", plot->value(s, i));
+
+		if (!values.empty())
+			debug("DT agscreen_stats values %s %d colour %06x%s", name, s, plot->color(s), values.c_str());
+	}
+
+	trace._tag = name;
+	f._screen.setTrace(&trace);
+	page->paint();
+	f._screen.setTrace(nullptr);
+}
+
+// the timeline is clicked in the cell of every kind and the toggles of the series
+void testStatsSeries(Fixture &f, StatsSeriesPage *page, const char *name) {
+	const Area &line = page->timeline()->area();
+	const int width = line._right - line._left - 2;
+	const int rowHeight = (line._bottom - line._top - 2) / 3;
+	const int cells[][2] = { { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 29 }, { 1, 0 }, { 1, 10 }, { 2, 0 }, { 0, 1 } };
+
+	for (uint i = 0; i < ARRAYSIZE(cells); i++) {
+		int x = line._left + 1 + (cells[i][1] * 2 + 1) * width / 60;
+		int y = line._top + rowHeight / 2;
+
+		if (cells[i][0] == 1) {
+			x = line._left + 1 + (cells[i][1] / 10 * 2 + 1) * width / 6;
+			y = line._top + rowHeight + rowHeight / 2 + 1;
+		} else if (cells[i][0] == 2) {
+			x = line._left + width / 2;
+			y = line._bottom - 6;
+		}
+
+		click(f, x, y);
+		debug("DT agscreen_stats click %s.%d %d %d", name, i, x, y);
+		dumpSeriesPage(f, Common::String::format("%s.%d", name, i).c_str(), page);
+
+		if (i == 4 || i == 6) {
+			const Control *button = page->plot()->parent()->child(3 + 1);
+
+			click(f, (button->area()._left + button->area()._right) / 2, (button->area()._top + button->area()._bottom) / 2);
+			debug("DT agscreen_stats toggle %s.%dt 1", name, i);
+			dumpSeriesPage(f, Common::String::format("%s.%dt", name, i).c_str(), page);
+		}
+	}
+}
+
+// the funds, the objects and the records that the pages of the lists show
+void makeStatsWorld(Fixture &f) {
+	LeoGame &game = *f._game;
+	MapObjects &objects = *game._objects;
+	int running = 0;
+
+	f.begin("stats");
+	game._clock->setSpeed(4);
+
+	for (int i = 0; i < 12; i++) {
+		for (int day = 0; day < 220; day++) {
+			f.days(1);
+
+			while (MessageDialog::instance() || MessageDialog2::instance())
+				f.key(27);
+		}
+
+		game._funds.add(1 + i % 6, 1000 * (i + 1));
+		game._funds.subtract(1 + (i + 2) % 6, 300 * i);
+	}
+
+	for (uint i = 0; i < objects.size(); i++) {
+		MapObject *object = objects.at(i);
+
+		debug("DT agscreen_stats object %u type %d flags %u upkeep %d defaulted %d account %d deal %d name %s", i, object->_type, object->_flags, object->_upkeep, object->_defaulted ? 1 : 0, object->account(), object->dealId(), object->_name.c_str());
+	}
+
+	const uint32 villageFlags[4] = { 0x40000 | 0x100000 | 0x800000 | 0x10000000 | 0x800 | 0x2000000, 0x80000 | 0x400000, 0x40000 | 0x4000000, 0x800 | 0x200000 | 0x10000 };
+	bool seen[17] = {};
+
+	for (uint i = 0; i < objects.size(); i++) {
+		MapObject *object = objects.at(i);
+
+		if (object->_type == MapObject::kVillage && running < 4) {
+			object->_flags |= villageFlags[running];
+			object->_upkeep = 1500 + i;
+			running++;
+		} else if (object->_type != MapObject::kDecor && object->_type != MapObject::kVillage && !seen[object->_type]) {
+			seen[object->_type] = true;
+			object->_flags |= MapObject::kRunning;
+			object->_upkeep = 700 + 10 * i;
+			object->_defaulted = object->_type == MapObject::kFirePrepare;
+		}
+	}
+
+	for (uint i = 0; i < objects.size(); i++) {
+		MapObject *object = objects.at(i);
+
+		debug("DT agscreen_stats object2 %u type %d flags %u upkeep %d defaulted %d account %d deal %d name %s villagedeals %d park %d", i, object->_type, object->_flags, object->_upkeep, object->_defaulted ? 1 : 0, object->account(), object->dealId(), object->_name.c_str(),
+			object->dealUpkeep(), object->parkUpkeep());
+	}
+
+	for (int i = 0; i < FundRecords::kCount; i += 3) {
+		FundRecord &record = game._records->record(i);
+
+		record._state = 1 + (i / 3) % 3;
+		record._kind = 2 + (i / 3) % 5;
+		record._amount = 12345 * (i + 1);
+	}
+
+	for (int i = 0; i < FundRecords::kCount; i++) {
+		const FundRecord &record = game._records->record(i);
+		Common::String name, title, text;
+
+		fundTexts(i, name, title, text);
+		debug("DT agscreen_stats fund %d state %d kind %d amount %d probability %.9g name %s", i, record._state, record._kind, record._amount, game._records->acceptProbability(i, record._amount), name.c_str());
+	}
+
+	for (int d = 0; d < DealTable::kCount; d++) {
+		const DealInfo &deal = game._table.get(d);
+
+		if (deal._name)
+			debug("DT agscreen_stats deal %d id %d name %s text %s", d, deal._id, deal._name, f._res.getText(Common::String("desc_") + deal._name).c_str());
+	}
+
+	for (int k = 1; k <= 8; k++) {
+		if (accountKind(k))
+			debug("DT agscreen_stats account %d text %s", k, f._res.getText(accountKind(k)->_textKey).c_str());
+	}
+
+	debug("DT agscreen_stats fundstates %s | %s | %s", f._res.getText("txt_fund_wait").c_str(), f._res.getText("txt_fund_pay").c_str(), f._res.getText("txt_fund_brk").c_str());
+
+	debug("DT agscreen_stats model dues32 %d dues33 %d eco %d salary %d paying2 %d paying3 %d paying4 %d paying5 %d paying6 %d", game._deals->dues(32), game._deals->dues(33), game._table.ecoMinProfit(), game._office->yearlySalary(),
+		game._records->sumPaying(2), game._records->sumPaying(3), game._records->sumPaying(4), game._records->sumPaying(5), game._records->sumPaying(6));
+	debug("DT agscreen_stats funds %d %d %d %d %d %d %d %d", game._funds.get(1), game._funds.get(2), game._funds.get(3), game._funds.get(4), game._funds.get(5), game._funds.get(6), game._funds.get(7), game._funds.get(8));
+	debug("DT agscreen_stats totals leo %.9g musk %.9g roe %.9g deer %.9g date %s", game._leo.total(), game._grid.totals()._sum[0], game._grid.totals()._sum[1], game._grid.totals()._sum[2], game._clock->dateText().c_str());
+	dumpStatsModel(f);
+}
+
+// the window of the statistics: every page with its layout, the plots and the rows
+void testStats(Fixture &f, Counter &count) {
+	makeStatsWorld(f);
+	f._host.showScreen(MapHost::kStats);
+	check(count, StatScreen::instance() != nullptr, "the statistics open");
+
+	StatScreen *dialog = StatScreen::instance();
+
+	if (!dialog)
+		return;
+
+	for (int tab = 0; tab < 5; tab++) {
+		if (tab)
+			dialog->tabs()->setCurrent(tab);
+
+		const Common::String name = Common::String::format("page%d", tab);
+
+		debug("DT agscreen_stats case %s", name.c_str());
+		dumpPath("agscreen_stats", dialog, Common::String::format("p%d", tab));
+		check(count, dialog->page() != nullptr, "the tab makes its page");
+
+		if (tab < 2)
+			testStatsSeries(f, static_cast<StatsSeriesPage *>(dialog->page()), name.c_str());
+
+		if (tab == 1) {
+			// the plot of the accounts has more than one line
+			StatsSeriesPage *page = static_cast<StatsSeriesPage *>(dialog->page());
+			const Control *button = page->plot()->parent()->child(3 + 5);
+
+			click(f, (button->area()._left + button->area()._right) / 2, (button->area()._top + button->area()._bottom) / 2);
+			debug("DT agscreen_stats toggle page1.last 5");
+			dumpSeriesPage(f, "page1.last", page);
+		}
+
+		if (tab >= 2) {
+			// the rows of the list are placed by the paint of the list
+			StatTrace trace;
+			ScrollList *list = tab == 2 ? static_cast<StatsTotalsPage *>(dialog->page())->list() : static_cast<StatsListPage *>(dialog->page())->list();
+
+			f.shot();
+			dumpPath("agscreen_stats", dialog, Common::String::format("q%d", tab));
+			trace._tag = name;
+			f._screen.setTrace(&trace);
+
+			for (Control *row = list->firstChild(); row; row = row->nextSibling()) {
+				debug("DT agscreen_stats row %s %d text %s", name.c_str(), row->index(), row->text().c_str());
+				row->paint();
+			}
+
+			f._screen.setTrace(nullptr);
+
+			if (tab == 2) {
+				const StatsTotalsPage *totals = static_cast<StatsTotalsPage *>(dialog->page());
+
+				for (int i = 0; i < 6; i++)
+					debug("DT agscreen_stats totalbox %d %s | %s", i, totals->label(i)->text().c_str(), totals->value(i)->text().c_str());
+			}
+		}
+
+		if (tab < 2)
+			f.shot();
+	}
+
+	// the cancel button closes the window
+	f.key(27);
+	check(count, !StatScreen::instance(), "the cancel closes the statistics");
+}
+
+bool selfTestStats() {
+	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+
+	Counter count;
+	Fixture f;
+
+	check(count, f.init(), "the game starts");
+
+	if (f._main) {
+		f._game->_flags.set(ViewFlags::kOverview, false);
+		f._host._real = true;
+		testStats(f, count);
+	}
+
+	debug("DT agscreen_stats checks %u failed %u", count._done, count._failed);
+
+	return true;
+}
+
 bool selfTestAnigamesScreens(const Common::String &what) {
+	if (what == "agscreen_stats")
+		return selfTestStats();
+
 	if (what == "agscreen_book")
 		return selfTestBook();
 
