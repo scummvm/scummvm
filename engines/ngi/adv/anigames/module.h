@@ -39,6 +39,8 @@ namespace NGI {
 
 namespace AniGames {
 
+class AmbientMusic;
+
 // AniGames (2002): the strategy program Leo.exe and the client AniGames.dll behind one interface
 class Module : public GameModule {
 public:
@@ -80,6 +82,9 @@ public:
 	bool readsSceneArchives() override { return true; }
 	bool collectSceneSounds(Common::Array<DT::SceneSound> &rows) override;
 	Barmalei::Core *activeGame() override { return _core.get(); }
+
+	// the parts of the program that is running, for the self tests
+	AmbientMusic *ambient() const;
 
 private:
 	class Host;

@@ -64,6 +64,7 @@ MODULE_OBJS = \
 	xmlproject.o \
 	xmlwriter.o \
 	zcontroller.o \
+	adv/anigames/ambient.o \
 	adv/anigames/app.o \
 	adv/anigames/core.o \
 	adv/anigames/inifile.o \

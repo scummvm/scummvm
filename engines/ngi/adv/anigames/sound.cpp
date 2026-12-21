@@ -23,6 +23,9 @@
 #include "common/scummsys.h"
 
 #include "ngi/ngi.h"
+#include "ngi/adv/anigames/inifile.h"
+#include "ngi/adv/anigames/model/fpu.h"
+#include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/sound.h"
 
 namespace NGI {
@@ -70,6 +73,85 @@ ISound *SoundManager::create(const Common::Array<byte> &wave, uint flags) {
 void SoundManager::setMixerVolume(float volume) {
 	ConfMan.setInt("sfx_volume", static_cast<int>(CLIP(volume, 0.0f, 1.0f) * Audio::Mixer::kMaxMixerVolume + 0.5f));
 	g_ngi->syncSoundSettings();
+}
+
+// the slot 2 of the mixer
+float SoundManager::mixerVolume() const {
+	return ConfMan.getInt("sfx_volume") / static_cast<float>(Audio::Mixer::kMaxMixerVolume);
+}
+
+SoundBank::SoundBank(Resources *resources) : _resources(resources) {
+}
+
+// Nas_init (411AE0)
+void SoundBank::init(const IniFile &ini) {
+	// the volume of the effects is sfx_volume, Leo.ini gives it only when the target has none
+	if (!ConfMan.hasKey("sfx_volume") && ini.hasKey("settings", "wave_vol"))
+		setVolume(ini.getInt("settings", "wave_vol"));
+}
+
+ISound *SoundBank::wave(int id) {
+	if (!_waves.contains(id)) {
+		const SoundData *data = _resources->getSound(id);
+
+		_waves[id] = Common::SharedPtr<ISound>(data ? _manager.create(data->_wave, data->_loop ? SoundManager::kControlVolume : 0) : nullptr);
+	}
+
+	return _waves[id].get();
+}
+
+// Sound_play (411C30)
+void SoundBank::play(int id, bool restart) {
+	ISound *sound = wave(id);
+
+	if (!sound)
+		return;
+
+	if (restart)
+		sound->stop();
+
+	sound->play(false);
+}
+
+// Sound_isPlaying (411D20)
+bool SoundBank::isPlaying(int id) {
+	ISound *sound = wave(id);
+
+	return sound && sound->isPlaying();
+}
+
+// Sound_stop (411CA0)
+void SoundBank::stop(int id) {
+	ISound *sound = wave(id);
+
+	if (sound)
+		sound->stop();
+}
+
+// Sound_loop (411C70)
+void SoundBank::loop(int id) {
+	ISound *sound = wave(id);
+
+	if (sound)
+		sound->play(true);
+}
+
+// Sound_setVolume (411CD0)
+void SoundBank::setSoundVolume(int id, float volume) {
+	ISound *sound = wave(id);
+
+	if (sound)
+		sound->setVolume(volume);
+}
+
+// Nas_getVolume (411BF0)
+int SoundBank::volume() const {
+	return roundToInt(_manager.mixerVolume() * 100.0f);
+}
+
+// Nas_setVolume (411BA0)
+void SoundBank::setVolume(int volume) {
+	_manager.setMixerVolume(CLIP(volume, 0, 100) * 0.0099999998f);
 }
 
 } // End of namespace AniGames

@@ -25,12 +25,16 @@
 #include "common/array.h"
 #include "common/ptr.h"
 
+#include "common/hashmap.h"
+
 #include "ngi/adv/anigames/interface.h"
 #include "ngi/adv/barmalei/sound.h"
 
 namespace NGI {
 
 namespace AniGames {
+
+class IniFile;
 
 /** The volume 0.0 .. 1.0 of nas.dll as the hundredths of a decibel of the buffer (10003B40) */
 int volumeToDecibels(float volume);
@@ -71,6 +75,39 @@ public:
 	ISound *create(const Common::Array<byte> &wave, uint flags);
 	/** The mixer of the system (nsGetSysAudioMixer, slot 3): the volume of every sound */
 	void setMixerVolume(float volume);
+	/** The slot 2 of the mixer: the volume of every sound */
+	float mixerVolume() const;
+};
+
+class Resources;
+
+/** The sound functions of Leo.exe over the table of Resources: a sound is made at its first use */
+class SoundBank {
+public:
+	explicit SoundBank(Resources *resources);
+
+	/** Nas_init (411AE0): the volume of the settings, none when the key is missing */
+	void init(const IniFile &ini);
+	/** Sound_play (411C30): stopped first when asked */
+	void play(int id, bool restart);
+	/** Sound_isPlaying (411D20), Sound_stop (411CA0) */
+	bool isPlaying(int id);
+	void stop(int id);
+	/** Sound_loop (411C70): the sound plays again and again */
+	void loop(int id);
+	/** Sound_setVolume (411CD0): the volume 0.0 .. 1.0 of one sound */
+	void setSoundVolume(int id, float volume);
+	/** Nas_getVolume (411BF0), Nas_setVolume (411BA0): 0 to 100 */
+	int volume() const;
+	void setVolume(int volume);
+
+	// Resources_getSound (404330): a loop of the table has a volume control
+	ISound *wave(int id);
+
+private:
+	Resources *_resources;
+	SoundManager _manager;
+	Common::HashMap<int, Common::SharedPtr<ISound> > _waves;
 };
 
 } // End of namespace AniGames

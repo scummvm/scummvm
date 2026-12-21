@@ -25,6 +25,7 @@
 #include "common/events.h"
 
 #include "ngi/ngi.h"
+#include "ngi/adv/anigames/ambient.h"
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/module.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
@@ -32,6 +33,7 @@
 #include "ngi/adv/anigames/ui/messagedialog.h"
 #include "ngi/adv/anigames/ui/tooltip.h"
 #include "ngi/adv/anigames/scene.h"
+#include "ngi/adv/anigames/sound.h"
 #include "ngi/adv/barmalei/data.h"
 #include "ngi/debugger/dt-sounds-data.h"
 
@@ -49,6 +51,41 @@ public:
 		g_system->setWindowCaption(Common::U32String(title, Common::kWindows1251));
 	}
 
+	// Nas_init (411AE0)
+	void initSound() override {
+		_ambient.reset();
+		_sounds.reset(new SoundBank(_module->_resources.get()));
+		_sounds->init(_module->_ini);
+	}
+
+	void playSound(int id, bool restart) override {
+		if (_sounds)
+			_sounds->play(id, restart);
+	}
+
+	bool soundPlaying(int id) override {
+		return _sounds && _sounds->isPlaying(id);
+	}
+
+	void stopSound(int id) override {
+		if (_sounds)
+			_sounds->stop(id);
+	}
+
+	int volume() const override {
+		return _sounds ? _sounds->volume() : 0;
+	}
+
+	// dword_482CDC: the sound works
+	bool volumeAvailable() const override {
+		return _sounds != nullptr;
+	}
+
+	void setVolume(int volume) override {
+		if (_sounds)
+			_sounds->setVolume(volume);
+	}
+
 	// the virtual screen is bound by the engine (Display_init 416010 binds the 1024 x 768 screen)
 	void initDisplay() override {
 	}
@@ -56,6 +93,10 @@ public:
 	// FrameList_present (410600)
 	void present() override {
 		_module->_ui->tooltip()->tick();
+
+		if (AmbientMusic *ambient = this->ambient())
+			ambient->tick();
+
 		_module->_ui->screen().present();
 	}
 
@@ -143,11 +184,13 @@ public:
 	}
 
 	void hideAmbient(bool stop) override {
-		warning("STUB/untested: AmbientMusic_hide (413EA0)");
+		if (AmbientMusic *ambient = this->ambient())
+			ambient->hide(stop);
 	}
 
 	void refreshAmbient() override {
-		warning("STUB/untested: AmbientMusic_refresh");
+		if (AmbientMusic *ambient = this->ambient())
+			ambient->refresh();
 	}
 
 	// IniFile_writeInt (45A2E0): keys of the target; wave_vol is sfx_volume, the slider has set it
@@ -174,21 +217,36 @@ public:
 
 	// AmbientMusic_switch (413DF0)
 	void switchEnvironment(int environment) override {
-		warning("STUB/untested: AmbientMusic_switch (413DF0) %d", environment);
+		if (AmbientMusic *ambient = this->ambient())
+			ambient->switchTo(environment, false);
 	}
 
 	void showOutro(int kind) override {
 		warning("STUB/untested: the outro %d", kind);
 	}
 
+	// AmbientMusic_instance (410980): made at the first use, none while the sound does not work
+	AmbientMusic *ambient() {
+		if (!_ambient && _sounds)
+			_ambient.reset(new AmbientMusic(_sounds.get(), &_module->_app->timer()));
+
+		return _ambient.get();
+	}
+
 private:
 	Module *_module;
+	Common::ScopedPtr<SoundBank> _sounds;
+	Common::ScopedPtr<AmbientMusic> _ambient;
 };
 
 Module::Module(NGIEngine *vm) : GameModule(vm) {
 }
 
 Module::~Module() {
+}
+
+AmbientMusic *Module::ambient() const {
+	return _host ? _host->ambient() : nullptr;
 }
 
 Common::Error Module::loadGameState(int slot) {

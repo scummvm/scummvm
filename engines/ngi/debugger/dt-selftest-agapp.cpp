@@ -26,10 +26,12 @@
 
 #include "ngi/ngi.h"
 #include "ngi/debugger/dt-internal.h"
+#include "ngi/adv/anigames/ambient.h"
 #include "ngi/adv/anigames/app.h"
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/model/gameclock.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/sound.h"
 
 namespace NGI {
 namespace DT {
@@ -543,10 +545,175 @@ void testClock(Resources &res, Counter &count) {
 	      loaded.dayOfYear() == mid.dayOfYear() && loaded.dateText() == mid.dateText() && mid.totalDays() == 40, "a calendar loaded");
 }
 
+
+// ---- the music of the map: dttest=agambient, the lines of the log ----
+
+enum AmbientAction {
+	kAmbientTick,
+	kAmbientSwitch,
+	kAmbientHide,
+	kAmbientStop,
+	kAmbientRefresh,
+	kAmbientPause,
+	kAmbientResume
+};
+
+// the music of the four environments and the sounds that play at random
+const int kAmbientMusic[AmbientMusic::kEnvironmentCount] = { 6, 1, 11, 15 };
+const int kAmbientSounds[] = { 2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14 };
+
+struct AmbientRun {
+	AmbientRun(Resources *res) : _bank(res), _music(&_bank, &_timer), _step(0) {
+		_timer.setManual(true);
+		_timer.update();
+	}
+
+	// the time goes on, the action is done, the frame ticks, the state is written
+	void step(int advance, int action, int arg) {
+		_timer.advanceManual(advance);
+
+		if (action == kAmbientPause)
+			_timer.pause();
+		else if (action == kAmbientResume)
+			_timer.resume();
+
+		_timer.update();
+
+		for (uint i = 0; i < ARRAYSIZE(kAmbientSounds); i++)
+			_bank.stop(kAmbientSounds[i]);
+
+		switch (action) {
+		case kAmbientSwitch:
+			_music.switchTo(arg, false);
+			break;
+
+		case kAmbientHide:
+			_music.hide(false);
+			break;
+
+		case kAmbientStop:
+			_music.hide(true);
+			break;
+
+		case kAmbientRefresh:
+			_music.refresh();
+			break;
+
+		default:
+			break;
+		}
+
+		_music.tick();
+
+		Common::String states, delays, volumes, playing, sounds;
+
+		for (int i = 0; i < AmbientMusic::kEnvironmentCount; i++) {
+			uint32 bits;
+			const float delay = _music.panel(i)->soundDelay();
+
+			memcpy(&bits, &delay, sizeof(bits));
+			states += Common::String::format(" %d", _music.panel(i)->state());
+			delays += Common::String::format(" %08x", bits);
+			volumes += Common::String::format(" %d", static_cast<Wave *>(_bank.wave(kAmbientMusic[i]))->buffer().volume());
+			playing += _bank.isPlaying(kAmbientMusic[i]) ? "1" : "0";
+		}
+
+		for (uint i = 0; i < ARRAYSIZE(kAmbientSounds); i++) {
+			if (_bank.isPlaying(kAmbientSounds[i]))
+				sounds += Common::String::format("%s%d", sounds.empty() ? "" : ",", kAmbientSounds[i]);
+		}
+
+		debug("DT agambient step %d at %u action %d arg %d env %d states%s delays%s volumes%s playing %s sounds %s", ++_step, static_cast<uint>(_timer.ticks()), action, arg,
+		      _music.environment(), states.c_str(), delays.c_str(), volumes.c_str(), playing.c_str(), sounds.empty() ? "-" : sounds.c_str());
+	}
+
+	// frames of 100 milliseconds
+	void run(int frames) {
+		for (int i = 0; i < frames; i++)
+			step(100, kAmbientTick, 0);
+	}
+
+	HiResTimer _timer;
+	SoundBank _bank;
+	AmbientMusic _music;
+	int _step;
+};
+
+void testAmbient(Resources &res, Counter &count) {
+	const uint32 seed = 77;
+	Common::RandomSource clone("agstream");
+	Common::String line;
+
+	clone.setSeed(seed);
+
+	for (int i = 0; i < 400; i++) {
+		line += Common::String::format(" %u", clone.getRandomNumber(32767));
+
+		if (i % 30 == 29 || i == 399) {
+			debug("DT agambient stream%s", line.c_str());
+			line.clear();
+		}
+	}
+
+	g_ngi->_rnd.setSeed(seed);
+
+	AmbientRun run(&res);
+
+	debug("DT agambient start");
+
+	// the panels exist for the four environments and are quiet
+	check(count, run._music.environment() == AmbientMusic::kNoEnvironment && run._music.panel(4) == nullptr && run._music.panel(-1) == nullptr, "ambient: no environment");
+	run.step(0, kAmbientTick, 0);
+
+	// the first music fades in for a second, plays, and plays the sounds in turns
+	run.step(0, kAmbientSwitch, 0);
+	run.run(250);
+
+	// the next environment: the music that was fades out, the new one fades in
+	run.step(0, kAmbientSwitch, 1);
+	run.run(14);
+
+	// hidden, shown again from the stop, hidden in a fade, shown again in the fade out
+	run.step(0, kAmbientHide, 0);
+	run.run(14);
+	run.step(0, kAmbientRefresh, 0);
+	run.run(4);
+	run.step(0, kAmbientHide, 0);
+	run.run(5);
+	run.step(0, kAmbientRefresh, 0);
+	run.run(30);
+
+	// the clock stands still: the fade does not go on
+	run.step(0, kAmbientHide, 0);
+	run.run(3);
+	run.step(0, kAmbientPause, 0);
+	run.step(5000, kAmbientTick, 0);
+	run.step(0, kAmbientResume, 0);
+	run.run(10);
+
+	// stopped at once, then the overview that has no sounds, then the environment with three sounds
+	run.step(0, kAmbientRefresh, 0);
+	run.run(3);
+	run.step(0, kAmbientStop, 0);
+	run.run(3);
+	run.step(0, kAmbientSwitch, 3);
+	run.run(120);
+	run.step(0, kAmbientSwitch, 2);
+	run.run(200);
+
+	// no environment keeps the music of the last one, an environment that is not there is ignored
+	run.step(0, kAmbientSwitch, 5);
+	run.run(12);
+	run.step(0, kAmbientSwitch, 9);
+	run.step(0, kAmbientRefresh, 0);
+	run.run(12);
+	check(count, run._music.environment() == 2, "ambient: the last environment stays");
+}
+
 } // namespace
 
 bool selfTestAnigamesApp(const Common::String &what) {
-	if (what != "agapp")
+	if (what != "agapp" && what != "agambient")
 		return false;
 
 	Counter count;
@@ -555,6 +722,13 @@ bool selfTestAnigamesApp(const Common::String &what) {
 
 	check(count, ini.load("Leo.ini"), "Leo.ini");
 	res.loadFolders(ini);
+
+	if (what == "agambient") {
+		testAmbient(res, count);
+		debug("DT agambient checks %u failed %u", count._done, count._failed);
+
+		return true;
+	}
 
 	testTimer(count);
 	testDispatcher(count);
