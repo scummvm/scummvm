@@ -723,6 +723,7 @@ protected:
 	void o7_moveFile();
 	void o7_copyFile();
 	void o7_deleteFile();
+	void o7_getImdInfo();
 	void o7_playVmdOrMusic();
 	void o7_openItk();
 	void o7_initScreen();

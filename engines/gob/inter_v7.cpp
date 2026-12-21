@@ -82,6 +82,7 @@ void Inter_v7::setupOpcodesDraw() {
 	OPCODEDRAW(0x62, o7_moveFile);
 	OPCODEDRAW(0x80, o7_initScreen);
 	OPCODEDRAW(0x83, o7_playVmdOrMusic);
+	OPCODEDRAW(0x84, o7_getImdInfo);
 	OPCODEDRAW(0x85, o7_openItk);
 	OPCODEDRAW(0x89, o7_setActiveCD);
 	OPCODEDRAW(0x8A, o7_findFile);
@@ -718,6 +719,55 @@ void Inter_v7::o7_initScreen() {
 	_vm->_draw->initScreen();
 
 	_vm->_util->setScrollOffset();
+}
+
+void Inter_v7::o7_getImdInfo() {
+	Common::String filename = _vm->_game->_script->evalString();
+
+	uint16 varX      = _vm->_game->_script->readVarIndex();
+	uint16 varY      = _vm->_game->_script->readVarIndex();
+	uint16 varFrames = _vm->_game->_script->readVarIndex();
+	uint16 varWidth  = _vm->_game->_script->readVarIndex();
+	uint16 varHeight = _vm->_game->_script->readVarIndex();
+
+	if (filename.empty()) {
+		// Query the dirty rects of the current frame of slot 0 instead
+		int16 x = -1;
+		int16 y = -1;
+		int16 width = -1;
+		int16 height = -1;
+		uint32 frameCount = -1;
+
+		if (_vm->_vidPlayer->slotIsOpen(0)) {
+			frameCount = _vm->_vidPlayer->getCurrentFrame(0);
+			Common::Rect rect;
+			const Common::List<Common::Rect> *dirtyRects = _vm->_vidPlayer->getDirtyRects(0);
+			if (dirtyRects) {
+				for (const Common::Rect &dirtyRect : *dirtyRects) {
+					if (rect.isEmpty())
+						rect = dirtyRect;
+					else
+						rect.extend(dirtyRect);
+				}
+			}
+
+			if (!rect.isEmpty()) {
+				x = rect.left;
+				y = rect.top;
+				width = rect.width();
+				height = rect.height();
+			}
+		}
+
+		WRITE_VAR_OFFSET(varX     , x);
+		WRITE_VAR_OFFSET(varY     , y);
+		WRITE_VAR_OFFSET(varFrames, frameCount);
+		WRITE_VAR_OFFSET(varWidth , width);
+		WRITE_VAR_OFFSET(varHeight, height);
+		return;
+	}
+
+	_vm->_vidPlayer->writeVideoInfo(filename, varX, varY, varFrames, varWidth, varHeight);
 }
 
 void Inter_v7::o7_playVmdOrMusic() {
