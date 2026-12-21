@@ -269,6 +269,8 @@ public:
 		clipStack();
 		lines();
 		ngbs();
+		stretches();
+		fades();
 	}
 
 private:
@@ -519,6 +521,122 @@ private:
 		vrtSetClipRect(4, 3, 40, 30);
 		cmp.setOrigin(2, 1);
 		emit("getcmp_back", vrtPutNgb16(_surface, cmp, 1, 128));
+	}
+
+	void stretches() {
+		struct Stretch {
+			const char *_name;
+			const Bytes *_data;
+			uint32 _type;
+			int _w;
+			int _h;
+			uint32 _flags;
+			int _width;
+			int _height;
+			int _x;
+			int _y;
+			int _clip[4];
+		};
+		const Bytes unknown = _cb;
+		const Stretch cases[] = {
+			{"stretch_cb_up", &_cb, kTypeCb, 21, 9, 0, 38, 17, 4, 3, {-1, 0, 0, 0}},
+			{"stretch_cb_down", &_cb, kTypeCb, 21, 9, 0, 10, 4, 20, 20, {-1, 0, 0, 0}},
+			{"stretch_cb_key", &_cb, kTypeCb, 21, 9, 0x1000002, 30, 14, 9, 10, {-1, 0, 0, 0}},
+			{"stretch_cb_clip", &_cb, kTypeCb, 21, 9, 0, 38, 17, -6, -4, {3, 2, 20, 11}},
+			{"stretch_565_up", &_565, kTypeCb565, 13, 7, 0, 26, 14, 10, 5, {-1, 0, 0, 0}},
+			{"stretch_565_down", &_565, kTypeCb565, 13, 7, 0, 6, 3, 30, 30, {-1, 0, 0, 0}},
+			{"stretch_565_key", &_565, kTypeCb565, 13, 7, 0x1000000, 30, 20, 12, 14, {-1, 0, 0, 0}},
+			{"stretch_565_clip", &_565, kTypeCb565, 13, 7, 0, 26, 14, 30, 28, {32, 30, 40, 34}},
+			{"stretch_out", &_cb, kTypeCb, 21, 9, 0, 10, 4, 70, 2, {-1, 0, 0, 0}},
+			{"stretch_unk", &unknown, 0x58420000, 21, 9, 0, 24, 12, 3, 20, {-1, 0, 0, 0}}
+		};
+
+		for (uint i = 0; i < ARRAYSIZE(cases); i++) {
+			const Stretch &c = cases[i];
+
+			reset();
+
+			if (c._clip[0] >= 0)
+				vrtSetClipRect(c._clip[0], c._clip[1], c._clip[2], c._clip[3]);
+
+			emit(c._name, vrtStretchDib16(_surface, makeDib(c._type, *c._data, c._w, c._h, c._x, c._y, c._flags), c._width, c._height));
+		}
+
+		reset();
+		vrtSetOrigin(3, 4);
+		emit("stretch_origin", vrtStretchDib16(_surface, makeDib(kTypeCb565, _565, 13, 7, 2, 2), 20, 11));
+
+		reset();
+		emit("fx_0", vrtApplyFX16(_surface, 0, 4, 4, 30, 20));
+		reset();
+		emit("fx_1", vrtApplyFX16(_surface, 1, 4, 4, 30, 20));
+		reset();
+		vrtSetClipRect(6, 7, 22, 25);
+		emit("fx_0_clip", vrtApplyFX16(_surface, 0, -5, -5, 60, 60));
+		reset();
+		emit("fx_out", vrtApplyFX16(_surface, 1, 60, 60, 70, 70));
+
+		for (int fx = 1; fx >= 0; fx--) {
+			reset();
+
+			for (int y = 0; y < kHeight; y++) {
+				uint16 *row = reinterpret_cast<uint16 *>(_surface.getBasePtr(0, y));
+
+				for (int x = 0; x < kWidth; x++)
+					row[x] = (((x * 5) & 0x1F) << 11) | (((x * 3 + y * 5) & 0x3F) << 5) | ((y * 3) & 0x1F);
+			}
+
+			emit(fx ? "fx_1_gradient" : "fx_0_gradient", vrtApplyFX16(_surface, fx, 0, 0, kWidth - 1, kHeight - 1));
+		}
+	}
+
+	static uint32 floatBits(float value) {
+		uint32 bits;
+
+		memcpy(&bits, &value, sizeof(bits));
+
+		return bits;
+	}
+
+	void fades() {
+		const int modes[] = {1, 2, 0, 3};
+		const float seconds[] = {1.5f, 0.25f, 0.0f};
+		const uint32 times[] = {0, 1, 100, 749, 1000, 1499, 1500, 1501, 4000};
+
+		for (uint m = 0; m < ARRAYSIZE(modes); m++) {
+			for (uint s = 0; s < ARRAYSIZE(seconds); s++) {
+				Common::String line = Common::String::format("fade_%d_%s", modes[m], seconds[s] == 1.5f ? "1.5" : seconds[s] == 0.25f ? "0.25" : "0.0");
+
+				for (uint t = 0; t < ARRAYSIZE(times); t++) {
+					bool last;
+					const float factor = vrtFadeFactor(modes[m], times[t], seconds[s], &last);
+
+					if (factor < 0.0f)
+						line += " -";
+					else
+						line += Common::String::format(" %08x:%d", floatBits(factor), last ? 1 : 0);
+				}
+
+				debug("DT agngi32 %s", line.c_str());
+			}
+		}
+
+		const float factors[] = {1.0f, 0.5f, 0.3333333f, 0.0f};
+		const char *names[] = {"1.0", "0.5", "0.3333333", "0.0"};
+		const uint16 values[] = {0, 1, 257, 32768, 65535};
+
+		for (uint f = 0; f < ARRAYSIZE(factors); f++) {
+			Bytes table;
+			Common::String line = Common::String::format("ramp_%s [", names[f]);
+
+			for (uint v = 0; v < ARRAYSIZE(values); v++)
+				line += Common::String::format(v ? ", %u" : "%u", vrtFadeRamp(values[v], factors[f]));
+
+			for (int i = 0; i < 256; i++)
+				table.push_back(vrtFadeRamp(i * 257, factors[f]) >> 8);
+
+			debug("DT agngi32 %s] %08x", line.c_str(), fnv(table.data(), table.size()));
+		}
 	}
 
 	void lines() {

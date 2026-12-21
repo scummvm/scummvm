@@ -502,6 +502,19 @@ void NGIEngine::presentRect(int x, int y, int width, int height) {
 			const uint16 *src = reinterpret_cast<const uint16 *>(_backgroundSurface.getBasePtr(area.left, area.top + row));
 			uint32 *dest = reinterpret_cast<uint32 *>(converted.getBasePtr(0, row));
 
+			if (vrtGetFade() != 1.0f) {
+				// the gamma ramp of vrtFade (10006880)
+				for (int column = 0; column < area.width(); column++) {
+					const byte r = vrtGammaChannel((src[column] & 0xF800) >> 8);
+					const byte g = vrtGammaChannel((src[column] & 0x7E0) >> 3);
+					const byte b = vrtGammaChannel((src[column] & 0x1F) << 3);
+
+					dest[column] = hostFormat.RGBToColor(r, g, b);
+				}
+
+				continue;
+			}
+
 			for (int column = 0; column < area.width(); column++)
 				dest[column] = hostFormat.RGBToColor((src[column] & 0xF800) >> 8, (src[column] & 0x7E0) >> 3, (src[column] & 0x1F) << 3);
 		}

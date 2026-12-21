@@ -543,6 +543,8 @@ struct Screen16 {
 	int _clipSp = 32;
 	int _clipStack[32][4] = {};
 	uint32 _palette[256] = {};
+	// the gamma ramp factor of vrtFade
+	float _fade = 1.0f;
 };
 
 Screen16 g_screen16;
@@ -687,6 +689,7 @@ void vrtBind16(int width, int height) {
 	g_screen16._clipRight = width - 1;
 	g_screen16._clipBottom = height - 1;
 	g_screen16._clipSp = 32;
+	g_screen16._fade = 1.0f;
 	memset(g_screen16._clipStack, 0, sizeof(g_screen16._clipStack));
 }
 
@@ -1423,6 +1426,229 @@ void vrtGetCmp16(const Graphics::ManagedSurface &surface, Ngb &frame) {
 // vrtPutNgbWithShadow (10004E80)
 void vrtPutNgbWithShadow16() {
 	error("vrtPutNgbWithShadow is not implemented");
+}
+
+// vrtPutShadedDib (10005A00), vrtPutDibWithShadow (10005A10)
+void vrtPutShadedDib16() {
+	error("vrtPutShadedDib is not implemented");
+}
+
+void vrtPutDibWithShadow16() {
+	error("vrtPutDibWithShadow is not implemented");
+}
+
+namespace {
+
+// sub_100033B0, sub_10003400, sub_10003450, sub_10003490: the pixel is at position >> 16
+void stretchRow(uint16 *dest, const byte *src, int count, uint32 position, uint32 step, bool is565, bool key, byte keyIndex) {
+	for (int i = 0; i < count; i++, position += step) {
+		const uint index = position >> 16;
+
+		if (is565) {
+			const uint16 pixel = READ_LE_UINT16(src + 2 * index);
+
+			if (!key || pixel)
+				dest[i] = pixel;
+		} else if (!key || src[index] != keyIndex) {
+			dest[i] = g_screen16._palette[src[index]];
+		}
+	}
+}
+
+} // End of anonymous namespace
+
+// vrtStretchDib (10005D60): the nearest pixel in 16.16 steps; the RLE pictures are not drawn
+Common::Rect vrtStretchDib16(Graphics::ManagedSurface &surface, const Dib16 &dib, int width, int height) {
+	const Screen16 &screen = g_screen16;
+
+	if (!dib._data || !isScreen16(surface))
+		return Common::Rect();
+
+	int left = dib._x + screen._originX;
+	int right = left + width - 1;
+	int top = dib._y + screen._originY;
+	int bottom = top + height - 1;
+
+	if (left > screen._clipRight)
+		return Common::Rect();
+
+	if (right < screen._clipLeft || top > screen._clipBottom || bottom < screen._clipTop || top > bottom)
+		return Common::Rect();
+
+	// guard: the DLL divides by zero
+	if (width <= 0)
+		return Common::Rect();
+
+	int count = width;
+	uint32 position = 0;
+	const int stepX = (dib._width << 16) / width;
+
+	if (screen._clipLeft - left > 0) {
+		count = width - (screen._clipLeft - left);
+		position = stepX * (screen._clipLeft - left);
+		left = screen._clipLeft;
+	}
+
+	if (right - screen._clipRight > 0) {
+		count -= right - screen._clipRight;
+		right = screen._clipRight;
+	}
+
+	bottom = MIN(bottom, screen._clipBottom);
+
+	const int stepY = (dib._height << 16) / height;
+	int source = stepY >> 1;
+
+	if (screen._clipTop - top > 0) {
+		source += (screen._clipTop - top) * stepY;
+		top = screen._clipTop;
+	}
+
+	if (dib._type == kTypeRB)
+		error("vrtStretchDib: DIB_RLE is not implemented");
+
+	const bool is565 = dib._type == kTypeCB565;
+	const bool key = (dib._flags & kColorKey) != 0;
+	const int pitch = ((is565 ? 2 : 1) * dib._width + 3) & ~3;
+	const byte *last = dib._data + pitch * (dib._height - 1);
+
+	if (count <= 0)
+		return Common::Rect();
+
+	for (int y = top; y <= bottom; y++, source += stepY) {
+		const byte *row = last - pitch * (source >> 16);
+
+		// guard: the rows are read from the data of the picture
+		if (row < dib._data || row + (is565 ? 2 : 1) * dib._width > dib._data + dib._size)
+			continue;
+
+		stretchRow(screenLine(surface, y) + left, row, count, position, stepX, is565, key, dib._flags & 0xFF);
+	}
+
+	return Common::Rect(left, top, right + 1, bottom + 1);
+}
+
+// vrtApplyFX (10006770): sub_10003530 and sub_100035A0 on the pixels of the rectangle
+Common::Rect vrtApplyFX16(Graphics::ManagedSurface &surface, int fx, int x1, int y1, int x2, int y2) {
+	const Screen16 &screen = g_screen16;
+	int left = screen._originX + x1;
+	int right = screen._originX + x2;
+	int top = screen._originY + y1;
+	int bottom = screen._originY + y2;
+
+	if (!isScreen16(surface) || left > screen._clipRight || right < screen._clipLeft || top > screen._clipBottom || bottom < screen._clipTop)
+		return Common::Rect();
+
+	left = MAX(left, screen._clipLeft);
+	right = MIN(right, screen._clipRight);
+	top = MAX(top, screen._clipTop);
+	bottom = MIN(bottom, screen._clipBottom);
+
+	if (right - left + 1 <= 0)
+		return Common::Rect();
+
+	// the DLL calls a null row function
+	if (fx != 0 && fx != 1)
+		error("vrtApplyFX: unknown fx %d", fx);
+
+	for (int y = top; y <= bottom; y++) {
+		uint16 *row = screenLine(surface, y);
+
+		for (int x = left; x <= right; x++) {
+			const uint pixel = row[x];
+
+			if (fx == 0) {
+				const uint sum = 2 * ((pixel & 0x1F) << 3) + 4 * ((pixel & 0x7E0) >> 3) + 2 * ((pixel & 0xF800) >> 8);
+				const uint level = sum >> 4;
+
+				row[x] = ((level << 8) & 0xF800) | ((level << 3) & 0x7E0) | (level >> 3);
+			} else if (static_cast<int>((pixel & 0x7E0) >> 2) - 8 * static_cast<int>(pixel & 0x1F) - static_cast<int>((pixel & 0xF800) >> 8) >= 80) {
+				const uint level = MIN<uint>(((pixel & 0x7E0) >> 3) + 80, 255);
+
+				row[x] = ((level << 8) & 0xF800) | ((level << 3) & 0x7E0) | (level >> 3);
+			}
+		}
+	}
+
+	return Common::Rect(left, top, right + 1, bottom + 1);
+}
+
+// vrtFade (10006880): the factor of the gamma ramp at the time, < 0 when there is nothing to do
+float vrtFadeFactor(int mode, uint32 elapsed, float seconds, bool *last) {
+	double start;
+	double span;
+
+	*last = false;
+
+	if (!(seconds > 0.0f))
+		return -1.0f;
+
+	if (mode == 2) {
+		start = 1.0;
+		span = -1.0;
+	} else if (mode == 1) {
+		start = 0.0;
+		span = 1.0;
+	} else {
+		return -1.0f;
+	}
+
+	const float rate = 1.0f / seconds;
+	const double time = static_cast<double>(elapsed) * 0.001 * rate;
+	float step = static_cast<float>(time);
+
+	if (!(time < 1.0))
+		step = 1.0f;
+
+	*last = !(step < 1.0f);
+
+	return static_cast<float>(step * span + start);
+}
+
+// the entry of the ramp scaled by the factor
+uint16 vrtFadeRamp(uint16 value, float factor) {
+	return static_cast<uint16>(static_cast<int>(static_cast<double>(value) * factor));
+}
+
+float vrtGetFade() {
+	return g_screen16._fade;
+}
+
+void vrtSetFade(float factor) {
+	g_screen16._fade = factor;
+}
+
+// the channel after the ramp: it starts as value * 257, the display takes the high byte
+byte vrtGammaChannel(byte value) {
+	return vrtFadeRamp(value * 257, g_screen16._fade) >> 8;
+}
+
+void vrtFade(int mode, float seconds) {
+	const uint32 start = g_system->getMillis();
+
+	for (;;) {
+		bool last;
+		const float factor = vrtFadeFactor(mode, g_system->getMillis() - start, seconds, &last);
+
+		if (factor < 0.0f)
+			return;
+
+		g_screen16._fade = factor;
+		g_ngi->presentRect(0, 0, g_screen16._width, g_screen16._height);
+		g_system->updateScreen();
+
+		if (last)
+			return;
+
+		Common::Event event;
+
+		while (g_system->getEventManager()->pollEvent(event)) {
+			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+				return;
+		}
+
+		g_system->delayMillis(10);
+	}
 }
 
 // The 8 bit virtual screen of the 1997 builds (Ngi32 of 199705)

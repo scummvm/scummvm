@@ -169,6 +169,23 @@ Common::Rect vrtPutNgb16(Graphics::ManagedSurface &surface, const Ngb &ngb, int 
 void vrtGetCmp16(const Graphics::ManagedSurface &surface, Ngb &frame);
 /** vrtPutNgbWithShadow (10004E80): the DLL stops with an error */
 void vrtPutNgbWithShadow16();
+/** vrtPutShadedDib (10005A00), vrtPutDibWithShadow (10005A10): the DLL stops with an error */
+void vrtPutShadedDib16();
+void vrtPutDibWithShadow16();
+/** vrtStretchDib (10005D60): the picture scaled to width x height; RLE stops with an error */
+Common::Rect vrtStretchDib16(Graphics::ManagedSurface &surface, const Dib16 &dib, int width, int height);
+/** vrtApplyFX (10006770): fx 0 grays and darkens, fx 1 brightens the green; returns the area */
+Common::Rect vrtApplyFX16(Graphics::ManagedSurface &surface, int fx, int x1, int y1, int x2, int y2);
+/** The gamma factor of vrtFade at the time in ms, < 0: nothing to do; last: the fade ends */
+float vrtFadeFactor(int mode, uint32 elapsed, float seconds, bool *last);
+/** The entry of the gamma ramp (starts as value * 257) scaled by the factor */
+uint16 vrtFadeRamp(uint16 value, float factor);
+/** vrtFade (10006880): mode 1 fades in, mode 2 out, over the seconds; the factor stays after it */
+void vrtFade(int mode, float seconds);
+/** The factor of the last fade (1.0: none) and the colour channel as the display shows it */
+float vrtGetFade();
+void vrtSetFade(float factor);
+byte vrtGammaChannel(byte value);
 
 /** vrtPutNgb and vrtPutNgbWithShadow (a table: the colour 1 shades the screen); returns the area */
 Common::Rect vrtPutNgb8(Graphics::ManagedSurface &surface, const Ngb &ngb, const byte *shadowTable);
