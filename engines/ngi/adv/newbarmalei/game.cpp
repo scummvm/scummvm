@@ -82,7 +82,7 @@ void Game::drawLoadingScreen(bool fade, bool fadeToBlack) {
 			picture->_y = g_ngi->_sceneRect.top + 220;
 			picture->_picture->_x = picture->_x;
 			picture->_picture->_y = picture->_y;
-			drawTexture(*this, picture->_picture, picture->_x, picture->_y, 0, 0);
+			drawTexture(picture->_picture, picture->_x, picture->_y, 0, 0);
 		}
 
 		flush(*_play);

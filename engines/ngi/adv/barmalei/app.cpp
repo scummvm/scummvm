@@ -748,7 +748,7 @@ void App::drawLoadingBar(int position) {
 	_play->rectangle(kBarGreen, 10, 466, position, 476);
 
 	if (_loadingPicture)
-		drawTexture(*this, _loadingPicture->_picture, _loadingPicture->_x, _loadingPicture->_y, 0, 0);
+		drawTexture(_loadingPicture->_picture, _loadingPicture->_x, _loadingPicture->_y, 0, 0);
 
 	flush(*_play);
 }
@@ -782,7 +782,7 @@ void App::drawLoadingScreen(bool fade, bool fadeToBlack) {
 	// crash guard: the original takes the picture without a test
 	if (picture) {
 		picture->setPos(g_ngi->_sceneRect.left + 380, g_ngi->_sceneRect.top + 220);
-		drawTexture(*this, picture->_picture, picture->_x, picture->_y, 0, 0);
+		drawTexture(picture->_picture, picture->_x, picture->_y, 0, 0);
 	}
 
 	flush(*_play);

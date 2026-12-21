@@ -45,6 +45,13 @@ enum {
 	kScreenHeight = 600
 };
 
+/** How a picture goes to the display (dib_put, dib_putShadedOrShadow) */
+enum PutMode {
+	kPutPlain = 0,
+	kPutShaded = 1,
+	kPutShadow = 2
+};
+
 /** palette_fadeIn (479C30): the colours without the darkest component; one step (level 255 to 0) */
 void fadeInLower(const byte *bgr0, byte *lower);
 void fadeInStepOf(const byte *bgr0, const byte *lower, byte *shown, int level);
@@ -119,6 +126,13 @@ public:
 	bool aniPosition(uint16 aniId, int &x, int &y) override;
 	/** Scene_clearTempList (45BA80): the animations of the temporary list are removed and freed */
 	void clearTempList();
+
+	/** dib_put, dib_putShadedOrShadow (477F50, 4788A0): a bitmap picture in the current area */
+	virtual void putBitmap(const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle = 0);
+	/** Texture_render (465D70): style 0 plain, 1 turned over and shaded, 2 with the fade table */
+	virtual void drawTexture(Texture *texture, int x, int y, int style, int angle);
+	/** Movement_draw (471460): the picture of the current phase; reflect draws it turned over */
+	virtual void drawMovement(Movement *movement, bool reflect, int angle);
 
 	/** ExCommand_handle (47C840): the command of a queue; false for a kind that is not known */
 	bool handleCommand(Command *cmd, MessageQueue *queue);

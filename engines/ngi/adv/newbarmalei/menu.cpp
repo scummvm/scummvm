@@ -357,10 +357,10 @@ void InterfaceMenu::drawSliders() {
 		scene->drawAni(panel);
 
 	if (_music)
-		drawTexture(_game, _music->_picture, _music->_x, _music->_y, (_music->_flags & 1) ? 2 : 0, 0);
+		_game.drawTexture(_music->_picture, _music->_x, _music->_y, (_music->_flags & 1) ? 2 : 0, 0);
 
 	if (_sounds)
-		drawTexture(_game, _sounds->_picture, _sounds->_x, _sounds->_y, (_sounds->_flags & 1) ? 2 : 0, 0);
+		_game.drawTexture(_sounds->_picture, _sounds->_x, _sounds->_y, (_sounds->_flags & 1) ? 2 : 0, 0);
 
 	for (int i = 0; i < 3; i++) {
 		AniObject *slider = aniOf(_game, kSliderIds[_kind], i);

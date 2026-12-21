@@ -327,10 +327,10 @@ bool dibOverlap(const Dib16 &first, const Dib16 &second, int firstX, int firstY,
 }
 
 // dib_put (477F50), dib_putShadedOrShadow (4788A0)
-void putBitmap(Core &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle) {
+void Core::putBitmap(const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle) {
 	Dib16 dib;
 
-	if (!game._ctx || !makeDib(bitmap, dib))
+	if (!_ctx || !makeDib(bitmap, dib))
 		return;
 
 	Common::Array<byte> mirrored;
@@ -351,30 +351,30 @@ void putBitmap(Core &game, const Bitmap *bitmap, int x, int y, PutMode mode, boo
 
 	const Common::Rect &view = g_ngi->_sceneRect;
 
-	dib._x = game._scrollX + x - view.left;
-	dib._y = game._scrollY + y - view.top;
+	dib._x = _scrollX + x - view.left;
+	dib._y = _scrollY + y - view.top;
 
 	if (mode == kPutPlain) {
 		if (angle)
-			putRotated(*game._ctx, dib, angle);
+			putRotated(*_ctx, dib, angle);
 		else
-			game._ctx->putDib(dib);
+			_ctx->putDib(dib);
 
 		return;
 	}
 
-	game._ctx->setFadeRatio(game._shadeRatio);
+	_ctx->setFadeRatio(_shadeRatio);
 
 	if (mode == kPutShaded)
-		game._ctx->putShadedDib(dib);
+		_ctx->putShadedDib(dib);
 	else
-		game._ctx->putDibWithShadow(dib);
+		_ctx->putDibWithShadow(dib);
 
-	game._ctx->setFadeRatio(0.0f);
+	_ctx->setFadeRatio(0.0f);
 }
 
 // Texture_render (465D70)
-void drawTexture(Core &game, Texture *texture, int x, int y, int style, int angle) {
+void Core::drawTexture(Texture *texture, int x, int y, int style, int angle) {
 	const Common::Rect &view = g_ngi->_sceneRect;
 	const Dims size = texture->getDimensions();
 
@@ -393,13 +393,13 @@ void drawTexture(Core &game, Texture *texture, int x, int y, int style, int angl
 		return;
 
 	if (style == 1) {
-		putBitmap(game, bitmap, x, y + game._reflectionOffset + size.y, kPutShaded, false, true);
+		putBitmap(bitmap, x, y + _reflectionOffset + size.y, kPutShaded, false, true);
 	} else if (style == 2) {
-		game._ctx->setFadeTable(&game._fade);
-		putBitmap(game, bitmap, x, y, kPutShadow, false, false);
-		game._ctx->setFadeTable(&game._fade);
+		_ctx->setFadeTable(&_fade);
+		putBitmap(bitmap, x, y, kPutShadow, false, false);
+		_ctx->setFadeTable(&_fade);
 	} else {
-		putBitmap(game, bitmap, x, y, kPutPlain, false, false, angle);
+		putBitmap(bitmap, x, y, kPutPlain, false, false, angle);
 	}
 }
 
@@ -526,7 +526,7 @@ Common::Point phaseCentre(Movement *movement) {
 }
 
 // Movement_draw (471460)
-void drawMovement(Core &game, Movement *movement, bool reflect, int angle) {
+void Core::drawMovement(Movement *movement, bool reflect, int angle) {
 	Phase *phase = movement->getPhase(movement->_curFrame);
 
 	if (!phase)
@@ -543,9 +543,9 @@ void drawMovement(Core &game, Movement *movement, bool reflect, int angle) {
 	const Bitmap *bitmap = phase->getPixelData();
 
 	if (reflect) {
-		putBitmap(game, bitmap, x, y + game._reflectionOffset + phase->_rect.bottom, kPutShaded, movement->_currMovement != nullptr, true);
+		putBitmap(bitmap, x, y + _reflectionOffset + phase->_rect.bottom, kPutShaded, movement->_currMovement != nullptr, true);
 	} else {
-		putBitmap(game, bitmap, x, y, kPutPlain, movement->_currMovement != nullptr, false, angle);
+		putBitmap(bitmap, x, y, kPutPlain, movement->_currMovement != nullptr, false, angle);
 	}
 }
 
@@ -864,7 +864,7 @@ void Scene::drawContent(int minPriority, int maxPriority, bool grid) {
 			while (y < view.bottom - 1) {
 				BigPicture *picture = getBigPicture(column, row);
 
-				drawTexture(*game, picture, x, y, 0, 0);
+				game->drawTexture(picture, x, y, 0, 0);
 				y += picture->getDimensions().y;
 
 				if (++row >= static_cast<int>(_bigPictureYDim)) {
@@ -925,19 +925,19 @@ void Scene::drawContent(int minPriority, int maxPriority, bool grid) {
 
 		picture->_picture->_x = x;
 		picture->_picture->_y = y;
-		drawTexture(*game, picture->_picture, x, y, style, 0);
+		game->drawTexture(picture->_picture, x, y, style, 0);
 
 		if (picture->_flags & 2) {
 			if (x > view.left) {
 				picture->_picture->_x = x - size.x;
 				picture->_picture->_y = y;
-				drawTexture(*game, picture->_picture, x - size.x, y, style, 0);
+				game->drawTexture(picture->_picture, x - size.x, y, style, 0);
 			}
 
 			if (x + size.x < view.right) {
 				picture->_picture->_x = x + size.x;
 				picture->_picture->_y = y;
-				drawTexture(*game, picture->_picture, x + size.x, y, style, 0);
+				game->drawTexture(picture->_picture, x + size.x, y, style, 0);
 			}
 		}
 
@@ -945,13 +945,13 @@ void Scene::drawContent(int minPriority, int maxPriority, bool grid) {
 			if (y > view.top) {
 				picture->_picture->_x = x;
 				picture->_picture->_y = y - size.y;
-				drawTexture(*game, picture->_picture, x, y - size.y, style, 0);
+				game->drawTexture(picture->_picture, x, y - size.y, style, 0);
 			}
 
 			if (y + size.y < view.bottom) {
 				picture->_picture->_x = x;
 				picture->_picture->_y = y + size.y;
-				drawTexture(*game, picture->_picture, x, y + size.y, style, 0);
+				game->drawTexture(picture->_picture, x, y + size.y, style, 0);
 			}
 		}
 
@@ -968,11 +968,11 @@ bool Scene::drawAniReflection(AniObject *ani) {
 		return false;
 
 	if (ani->currMovement() && !(ani->_flags & 0x20)) {
-		drawMovement(*game, ani->currMovement(), true, 0);
+		game->drawMovement(ani->currMovement(), true, 0);
 	} else if (ani->currStatics()) {
 		Statics *statics = ani->currStatics();
 
-		drawTexture(*game, statics->getTexture(), ani->pivotX() - statics->_someX, ani->pivotY() - statics->_someY, 1, 0);
+		game->drawTexture(statics->getTexture(), ani->pivotX() - statics->_someX, ani->pivotY() - statics->_someY, 1, 0);
 	}
 
 	return true;
@@ -1029,14 +1029,14 @@ void Scene::drawAni(AniObject *ani) {
 		angle = encoded >= 0 ? (encoded ^ 0x4000) & 0xFFFF : -((encoded & 0xFFFF) ^ 0x8000);
 
 	if (moving) {
-		drawMovement(*game, movement, false, angle);
+		game->drawMovement(movement, false, angle);
 	} else if (statics) {
 		const int x = ani->pivotX() - statics->_someX;
 		const int y = ani->pivotY() - statics->_someY;
 
 		statics->getTexture()->_x = x;
 		statics->getTexture()->_y = y;
-		drawTexture(*game, statics->getTexture(), x, y, 0, angle);
+		game->drawTexture(statics->getTexture(), x, y, 0, angle);
 	}
 }
 

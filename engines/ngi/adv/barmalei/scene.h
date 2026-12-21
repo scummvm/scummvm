@@ -37,16 +37,6 @@ namespace Barmalei {
 
 class Core;
 
-/** How a picture goes to the display (dib_put, dib_putShadedOrShadow) */
-enum PutMode {
-	kPutPlain = 0,
-	kPutShaded = 1,
-	kPutShadow = 2
-};
-
-/** dib_put, dib_putShadedOrShadow (477F50, 4788A0): a bitmap picture in the current area */
-void putBitmap(Core &game, const Bitmap *bitmap, int x, int y, PutMode mode, bool mirror, bool flip, int angle = 0);
-
 /** dib_putRotated (478950): the picture turned by the angle (degrees), any picture format */
 void putRotated(Vrt &ctx, const Dib16 &dib, int angle);
 
@@ -57,9 +47,6 @@ bool makeDib(const Bitmap *bitmap, Dib16 &dib);
  *  points, part is the piece of the first that counts, none for all of it */
 bool dibOverlap(const Dib16 &first, const Dib16 &second, int firstX, int firstY, int secondX, int secondY, const Common::Rect *part);
 
-/** Texture_render (465D70): style 0 plain, 1 turned over and shaded, 2 with the fade table */
-void drawTexture(Core &game, Texture *texture, int x, int y, int style, int angle);
-
 /** Texture_hit (4666F0): the pixel at the point is not transparent */
 bool hitTexture(Texture *texture, int x, int y);
 /** PictureObject_hitTest: the picture at the position of its object has a pixel at the point */
@@ -69,9 +56,6 @@ int objectIdAt(Texture *texture, int x, int y);
 
 /** Movement_getCurrPhaseCentre (470A10) */
 Common::Point phaseCentre(Movement *movement);
-
-/** Movement_draw (471460): the picture of the current phase; reflect draws it turned over */
-void drawMovement(Core &game, Movement *movement, bool reflect, int angle);
 
 /** ScrollList_shift (42EBE0): every object of the list moves by -dx, -dy */
 void shiftObjects(const Common::Array<VisibleObject *> &objects, int dx, int dy);
@@ -90,7 +74,7 @@ public:
 	void loadShadows() override;
 
 	/** Scene_drawContent (4697F0): the pictures from minPriority up to the one before maxPriority */
-	void drawContent(int minPriority, int maxPriority, bool grid);
+	virtual void drawContent(int minPriority, int maxPriority, bool grid);
 	/** Scene_updateScrolling (469720) */
 	void updateScrolling();
 	/** Scene_updateScrolling2 (469670): the view stays inside the first picture */
@@ -104,9 +88,9 @@ public:
 	/** MemoryObjectList_findNearestWidth (46A120) */
 	const Ngb *findShadow(int width) const;
 	/** AniObject_draw (4745C0): the shadow, then the picture */
-	void drawAni(AniObject *ani);
+	virtual void drawAni(AniObject *ani);
 	/** AniObject_draw2 (4748B0): the turned over picture of an object with the flag 0x10 */
-	bool drawAniReflection(AniObject *ani);
+	virtual bool drawAniReflection(AniObject *ani);
 
 	/** AniObject_getPixelAtPos (474AC0): the picture has a pixel at the point; its grid id */
 	bool aniPixelAt(AniObject *ani, int x, int y, int &objectId);
