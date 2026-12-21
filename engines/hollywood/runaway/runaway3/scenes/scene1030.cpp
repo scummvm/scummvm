@@ -143,6 +143,17 @@ void RunawayEngine::turnAgatha(bool talking) {
 	_npcFrame = talking ? 174 : (_npcReverse ? 16 : 0);
 }
 
+uint RunawayEngine::manualQuestion() const {
+	const byte *flags = _state.flags;
+	if (!flags[kAskedManual] && !flags[kAskedManualOutside])
+		return 16;
+	if (!flags[kKnowsHolmgren])
+		return 30;
+	if (flags[kAgathaOutside])
+		return flags[kAskedManual] ? 40 : 25;
+	return flags[kDiscussedHolmgren] ? 30 : 25;
+}
+
 void RunawayEngine::askAboutManual(bool usingItem) {
 	byte *flags = _state.flags;
 	const bool outside = _state.room == kCryptExterior;
@@ -156,9 +167,16 @@ void RunawayEngine::askAboutManual(bool usingItem) {
 		else
 			walkTo(477, 592, 7);
 		turnAgatha(true);
-		inventoryLine(92, flags[kAskedManual] ? 30 : 16);
+		inventoryLine(92, manualQuestion());
 	}
-	if (!flags[kAskedManual]) {
+	const uint question = manualQuestion();
+	if (!outside && flags[kDiscussedHolmgren]) {
+		inventoryLine(93, 20, true);
+		if (usingItem)
+			turnAgatha(false);
+		return;
+	}
+	if (question == 16) {
 		const uint chunk = outside ? 20 : 12;
 		animate(chunk, 0, 14);
 		_animation = chunk;
@@ -167,9 +185,20 @@ void RunawayEngine::askAboutManual(bool usingItem) {
 		inventoryLine(92, 17);
 		inventoryLine(93, 17, true);
 		animate(chunk, 14, 0);
-		flags[kAskedManual] = 1;
+		flags[outside ? kAskedManualOutside : kAskedManual] = 1;
 	}
-	inventoryLine(93, 18, true);
+	if (question == 16 || question == 30)
+		inventoryLine(93, 18, true);
+	if (flags[kKnowsHolmgren]) {
+		if (question == 16)
+			inventoryLine(92, 25);
+		inventoryLine(93, question == 40 ? 40 : 25, true);
+		if (outside) {
+			translateManual();
+			return;
+		}
+		flags[kDiscussedHolmgren] = 1;
+	}
 	if (!outside) {
 		inventoryLine(93, 19, true);
 		inventoryLine(93, 20, true);
@@ -304,7 +333,7 @@ void RunawayEngine::talkToAgatha() {
 		if (flags[kTalkedAgatha])
 			options.push_back({92, flags[kAskedResults] ? 5U : 3U});
 		if (hasItem(kManual) && !flags[kTranslatedManual])
-			options.push_back({92, flags[kAskedManual] ? 30U : 16U, true});
+			options.push_back({92, manualQuestion(), true});
 		options.push_back({92, 35});
 		const int selected = choose(options);
 		if (selected < 0)

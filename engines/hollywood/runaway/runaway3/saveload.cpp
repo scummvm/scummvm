@@ -80,11 +80,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	for (uint i = 0; i < kFlagCount; ++i) {
 		byte limit = 1;
 		switch (i) {
+		case kReadNotices:
+			limit = 255;
+			break;
 		case kRavenFrame:
 			limit = 237;
 			break;
 		case kLastHint:
-			limit = 20;
+			limit = 37;
 			break;
 		case kTVChannel:
 			limit = 8;
@@ -99,6 +102,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTriedSuitcase:
 			limit = 5;
 			break;
+		case kErnieTopic:
 		case kSeenSteel:
 		case kSeenRearSteel:
 		case kTriedRaven:
@@ -108,6 +112,18 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kSeenSecurityDoor:
 			limit = 4;
 			break;
+		case kGloveState:
+		case kSeenChapel:
+		case kSeenFountain:
+		case kSeenCrack:
+		case kTriedBox:
+		case kReadRegister:
+		case kTriedLock:
+		case kSeenRose:
+		case kAskedGateTopic:
+		case kCheckedTools:
+		case kTriedTools:
+		case kTriedExit:
 		case kOutsideResults:
 		case kPhoneDescription:
 		case kRibbonDescription:
@@ -125,6 +141,24 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kAskedHatch:
 			limit = 3;
 			break;
+		case kSeenGallery:
+		case kSeenGalleryStairs:
+		case kSearchedStorage:
+		case kTriedLattice:
+		case kSeenLattice:
+		case kTriedLatticeKey:
+		case kSeenRegister:
+		case kSeenNames:
+		case kTriedRose:
+		case kTriedPoster:
+		case kTriedNotices:
+		case kErnieGreeting:
+		case kOfferedLuanneItem:
+		case kLuanneGoodbye:
+		case kTriedFridge:
+		case kSeenStove:
+		case kSeenFire:
+		case kTriedAnvil:
 		case kTriedUnfiledStone:
 		case kTriedRiggedStone:
 		case kTriedRingStrap:

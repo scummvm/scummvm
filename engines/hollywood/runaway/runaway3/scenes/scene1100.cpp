@@ -26,6 +26,21 @@ namespace Runaway3 {
 
 const Room kScene1100 = {kGrave, 1380, 720, 18, "RESOURCE.A10", 0, 1, 3};
 
+void RunawayEngine::translateManual() {
+	enter(kGrave, Common::Point(960, 431), 7);
+	// The second half has separate shots with and without the wreath ribbon.
+	if (_state.flags[kTookRibbon]) {
+		playMovieRange("DATAVA14.000", 1, 1172);
+		playMovieRange("DATAVA14.000", 1406, 1635);
+	} else {
+		playMovieRange("DATAVA14.000", 1, 1405);
+	}
+	_state.flags[kTranslatedManual] = 1;
+	removeItem(kManual);
+	take(kManual, lineId(50, 21));
+	animate(16);
+}
+
 void RunawayEngine::enterGrave(bool opening) {
 	if (_state.room == kCryptExterior) {
 		enter(kGrave, Common::Point(990, 375), 4);

@@ -30,7 +30,8 @@ namespace Runaway3 {
 
 const Room *findRoom(uint id) {
 	static const Room *const rooms[] = {
-		&kScene1010, &kScene1020, &kScene1030, &kScene1040, &kScene1050, &kScene1060, &kScene1100,
+		&kScene1010, &kScene1020, &kScene1030, &kScene1040, &kScene1050, &kScene1060,
+		&kScene1070, &kScene1080, &kScene1090, &kScene1100, &kScene1110, &kScene1120,
 		&kScene2020, &kScene2030, &kScene2040, &kScene2050, &kScene2070,
 		&kScene2080, &kScene2100, &kScene2150, &kScene2160, &kScene2190, &kScene2200, &kScene2990,
 		&kScene5010, &kScene5030, &kScene5040, &kScene6020, &kScene6030, &kScene7010};
@@ -67,7 +68,8 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 	if (room.id == kBasement && _state.flags[kAngelFell]) {
 		mask = 7;
 		routes = 9;
-	} else if (room.id == kCryptExterior && _state.flags[kAgathaOutside]) {
+	} else if ((room.id == kCryptExterior && _state.flags[kAgathaOutside]) ||
+			(room.id == kCemeteryEntrance && _state.flags[kLuanneLeft])) {
 		mask = 4;
 		routes = 6;
 	} else if (room.id == kCorridor && _state.flags[kChuckState]) {
@@ -77,8 +79,14 @@ bool RunawayEngine::loadWalkMap(const Room &room) {
 		mask = 4;
 		routes = 6;
 	}
-	// The incinerator walk starts below the visible room.
-	const uint maskHeight = room.id == kIncinerator ? 820U : room.id == kIroningRoom ? (uint)kHeight : room.height;
+	// The chapel and incinerator entrances extend below the background.
+	uint maskHeight = room.height;
+	if (room.id == kChapel)
+		maskHeight = 900;
+	else if (room.id == kIncinerator)
+		maskHeight = 820;
+	else if (room.id == kIroningRoom)
+		maskHeight = kHeight;
 	if (mask && !loadRunawayMask(_archive, room.width, maskHeight, _mask, _maps, mask))
 		return false;
 	return !routes || (_archive.chunkSize(routes) == 51 * 51 * (80 + 49) &&
@@ -96,6 +104,11 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	debugC(1, kDebugScene, "Runaway 3: room %d, position (%d, %d)", id, position.x, position.y);
 	const bool stayOutside = isCemeteryExterior(id) && isCemeteryExterior(_state.room);
 	const bool stayInCrypt = (id == kCrypt && _state.room == kAngel) || (id == kAngel && _state.room == kCrypt);
+	// Ernie's two music channels play only at the cemetery entrance.
+	if (_state.room == kCemeteryEntrance && !_state.flags[kLuanneLeft]) {
+		_music.stop();
+		_musicCue.stop();
+	}
 	const bool changeScore = isChapter1(id) && !stayOutside && !stayInCrypt;
 	if (changeScore || id == kBedroom || _state.room == kBedroom || id == kCasino || _state.room == kCasino ||
 			id == kPalmer || _state.room == kPalmer || id == kSession || id == kAlley || id == kLadder)
@@ -118,7 +131,7 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_state.facing = facing;
 	_walk.reset(position);
 	_camera = Common::Point(0, position.y >= kHeight ? _background.h - kHeight : 0);
-	if (id == kCemeteryPath)
+	if (id == kCemeteryPath || id == kGallery || id == kCemeteryEntrance)
 		updateCamera();
 	else
 		setCameraX(position.x - kWidth / 2);
@@ -126,6 +139,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_npcFrame = _actorTime = 0;
 	if (id == kGrave)
 		_ravenDelay = _random.getRandomNumberRng(16, 34) * 12;
+	if (id == kWorkshop)
+		_stoveFrame = _state.flags[kStoveLit] ? 40 : 0;
 	if (id == kCorridor) {
 		_steamFrame = _chuckFrame = _gestureRepeats = 0;
 		_chuckReverse = false;
@@ -139,14 +154,17 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_toolbarTime = 0;
 	_held = _spot = 0;
 	_verb = kLook;
-	_subtitle.clear();
+	if (!_speaking)
+		_subtitle.clear();
 	_time = _system->getMillis();
 }
 
 void RunawayEngine::setCameraX(int x) {
-	// Both cemetery backgrounds extend past the edges of the visible scene.
+	// Some cemetery backgrounds extend past the edges of the visible scene.
 	if (_state.room == kGrave)
 		_camera.x = 0;
+	else if (_state.room == kCemeteryEntrance)
+		_camera.x = CLIP(x, 0, 608);
 	else if (_state.room == kCemeteryPath)
 		_camera.x = CLIP(x, 60, 310);
 	else
@@ -158,6 +176,11 @@ void RunawayEngine::updateCamera() {
 	if (_state.room == kCemeteryPath) {
 		// Gina's walk between x=200 and x=1390 spans the entire camera range.
 		setCameraX(60 + ((x - 200) * 250 + 595) / 1190);
+	} else if (_state.room == kGallery) {
+		setCameraX(((x - 100) * 344 + 712) / 1424);
+		_camera.y = CLIP(((_state.position.y - 70) * 160 + 362) / 725, 0, 160);
+	} else if (_state.room == kCemeteryEntrance) {
+		setCameraX(((x - 600) * 608 + 400) / 800);
 	} else if (_background.w > kWidth) {
 		setCameraX(CLIP<int>(_camera.x, x - kWidth + 320, x - 320));
 	}
@@ -179,6 +202,18 @@ float RunawayEngine::playerScale(Common::Point pos) const {
 	case kCemeteryPath:
 		scale = pos.y < 355 ? 0.25974f * pos.y + 47.79221f : 0.36364f * pos.y + 10.90909f;
 		return CLIP(scale, 100.0f, 200.0f) / 1000;
+	case kGallery:
+		scale = -0.055559f * pos.x + 1.507713f * pos.y - 528.82846f;
+		return CLIP(scale, 100.0f, 1000.0f) / 1000;
+	case kChapel:
+		scale = -0.00161f * pos.x + 0.824997f * pos.y + 130.26346f;
+		break;
+	case kWorkshop:
+		scale = 1.41414f * pos.y + 176.9697f;
+		break;
+	case kCemeteryEntrance:
+		scale = -0.042816f * pos.x + 1.873796f * pos.y - 173.2444f;
+		return CLIP(scale, 100.0f, 1000.0f) / 1000;
 	case kCryptExterior:
 		scale = pos.y > 1050 ? 1.53846f * pos.y - 1275.38464f : 0.8f * pos.y - 500;
 		break;
@@ -271,6 +306,16 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 		}
 	}
 	const RunawayWalkMap map(_background.w, _mask.size() / _background.w, _mask, floor.empty() ? _maps : floor, &_routes, 51);
+	if (projectToFloor) {
+		if (_state.room == kGallery)
+			target.x = CLIP<int>(target.x, 386, 1238);
+		else if (_state.room == kChapel)
+			target.x = CLIP<int>(target.x, 350, _state.flags[kTrapdoorOpen] ? 912 : 1005);
+		else if (_state.room == kCemeteryEntrance)
+			target.x = MAX<int>(target.x, _state.flags[kLuanneLeft] ? 175 : 506);
+		else if (_state.room == kWorkshop)
+			target.x = CLIP<int>(target.x, 298, 794);
+	}
 	if (projectToFloor && (!map.projectToFloor(target) || target.y < _camera.y || target.y >= _camera.y + kHeight))
 		return;
 	_walk.reset(_state.position);
@@ -499,6 +544,11 @@ void RunawayEngine::doAction(byte spot, Verb verb, byte item) {
 	case kAngel: angelAction(spot, verb, item); break;
 	case kBasement: basementAction(spot, verb, item); break;
 	case kUrnChamber: urnChamberAction(spot, verb, item); break;
+	case kGallery: galleryAction(spot, verb, item); break;
+	case kChapel: chapelAction(spot, verb, item); break;
+	case kWorkshop: workshopAction(spot, verb, item); break;
+	case kCemeteryEntrance: cemeteryEntranceAction(spot, verb, item); break;
+	case kCrack: crackAction(spot, verb, item); break;
 	case kGrave: graveAction(spot, verb, item); break;
 	case kCorridor: corridorAction(spot, verb, item); break;
 	case kCasino: casinoAction(spot, verb, item); break;
@@ -525,6 +575,11 @@ void RunawayEngine::drawRoom() {
 	case kAngel: drawAngel(); break;
 	case kBasement: drawBasement(); break;
 	case kUrnChamber: drawUrnChamber(); break;
+	case kGallery: drawGallery(); break;
+	case kChapel: drawChapel(); break;
+	case kWorkshop: drawWorkshop(); break;
+	case kCemeteryEntrance: drawCemeteryEntrance(); break;
+	case kCrack: break;
 	case kGrave: drawGrave(); break;
 	case kCorridor: drawCorridor(); break;
 	case kCasino: drawCasino(); break;
@@ -564,6 +619,10 @@ void RunawayEngine::drawActor() {
 	if (_animation >= 0) {
 		const bool talking = _speaking && !_npc &&
 			((_state.room == kGrave && ((_animation == 17 && (_frame == 19 || _frame == 59)) || (_animation == 6 && _frame == 9))) ||
+			 (_state.room == kGallery && _animation == 15 && _frame == 13) ||
+			 (_state.room == kChapel && ((_animation == 10 && _frame == 12) ||
+			  (_animation == 14 && (_frame == 11 || _frame == 35 || _frame == 59)))) ||
+			 (_state.room == kWorkshop && _animation == 16 && _frame == 14) ||
 			 (_state.room == kBedroom && ((_animation == 14 && _frame == 59) || _animation == 16)) ||
 			 (_state.room == kAlley && ((_animation == 17 && _frame == 9) || (_animation == 13 && _frame == 14))) ||
 			 (_state.room == kTent && _animation == 9 && _frame == 16));

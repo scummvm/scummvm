@@ -29,7 +29,8 @@ namespace Runaway3 {
 
 enum SceneId {
 	kCemeteryPath = 1010, kCryptExterior = 1020, kCrypt = 1030, kAngel = 1040,
-	kBasement = 1050, kUrnChamber = 1060, kGrave = 1100,
+	kBasement = 1050, kUrnChamber = 1060, kGallery = 1070, kChapel = 1080,
+	kWorkshop = 1090, kGrave = 1100, kCemeteryEntrance = 1110, kCrack = 1120,
 	kCorridor = 2020, kCasino = 2030, kKurgan = 2040, kIncinerator = 2050, kGabbo = 2070,
 	kRecreation = 2080, kBedroom = 2100, kPalmer = 2150, kTelevision = 2160,
 	kBlackboard = 2190, kPhotos = 2200, kEnd = 2990,
@@ -53,7 +54,8 @@ inline bool isChapter1(SceneId id) {
 }
 
 inline bool isCemeteryExterior(SceneId id) {
-	return id == kGrave || id == kCemeteryPath || id == kCryptExterior;
+	return id == kGrave || id == kCemeteryPath || id == kCryptExterior ||
+		id == kGallery || id == kCrack || id == kCemeteryEntrance;
 }
 
 inline bool isChapter5(SceneId id) {
@@ -110,13 +112,14 @@ enum Flag {
 	kExaminedKnife, kExaminedEvidence, kExaminedSpray, kExaminedMessage,
 	kBucketOnWindow, kTriedScarf, kWindowOpen, kSeenStreet, kMarkedScarf, kFullBucket,
 	kListened, kTriedSwitch, kSeenBasket, kSeenChute, kLastHint, kHintImage, kHintGreeting,
-	kSeenPath, kSeenCrypt, kSeenGrave, kSeenFarCemetery, kKnowsHolmgren, kReadHolmgren,
+	kSeenPath, kSeenCrypt, kSeenGrave, kSeenFarCemetery, kSeenGallery, kKnowsHolmgren, kReadHolmgren,
 	kTookRibbon, kSeenWreath, kSeenBareWreath, kReadSlab, kTriedSlab, kSeenGraves, kTriedGraves,
 	kSeenRaven, kTalkRaven, kTriedRaven, kRavenFrame, kCalledBrian, kSeenCryptFromGrave,
 	kMetAgatha, kAgathaOutside, kAgathaLeft, kSeenMachine,
 	kPhoneDescription, kRibbonDescription, kCarKeyDescription, kAtlasPropped, kTriedStrap, kSeenAtlas,
 	kOutsideResults, kAskedOutside, kSeenStrap, kSeenGravestone, kTalkedOutside, kSeenAgatha, kAskedResults, kAskedHistory,
-	kAskedBrothers, kAskedManual, kAskedSpirits, kSeenPainting, kSeenStatue, kSeenBook, kTriedBrickWall, kSeenBrickWall,
+	kAskedBrothers, kAskedManual, kAskedManualOutside, kDiscussedHolmgren, kAskedSpirits,
+	kSeenPainting, kSeenStatue, kSeenBook, kTriedBrickWall, kSeenBrickWall,
 	kSeenVase, kSeenFragment, kSeenSteel, kSeenRearSteel, kTriedFrontSteel, kHeardHistory, kHeardMurder,
 	kVisitedCrypt, kTalkedAgatha, kAskedAgatha, kAskedMachine, kAskedCable, kAskedGhost,
 	kTakenTorch, kSeenInscription,
@@ -124,7 +127,21 @@ enum Flag {
 	kExaminedWall, kTriedStone, kTriedUnfiledStone, kTriedRiggedStone, kTriedRingStrap, kTriedRing,
 	kPulledStrap, kSeenRigging, kTriedRigging,
 	kSeenAngel, kRiggedAngel, kRiggedStone, kAngelFell,
-	kUrnState, kFullGlove, kTranslatedManual, kBoxState,
+	kUrnState, kGloveState, kTranslatedManual, kBoxState,
+	kVisitedGallery, kSeenGalleryStairs, kSeenChapel, kTriedWorkshop, kTriedDoorKey, kSeenFountain, kSearchedStorage,
+	kTookHearseStrap, kCheckedHearse, kSeenCrack, kReadNote,
+	kVisitedChapel, kMatLifted, kOpenedTrapdoor, kTrapdoorOpen, kClosedTrapdoor, kTakenGlove, kSeenEmptyTrapdoor,
+	kSeenBox, kTriedBox, kTakenBox, kLatticeOpen, kTriedLattice, kSeenLattice, kTriedLatticeKey, kTriedClosingLattice,
+	kRangBell, kTriedBell, kTakenBasket, kSeenRegister, kReadRegister, kSeenNames, kSeenMailbox,
+	kSeenLock, kTriedLock, kTriedDoor, kTriedKey, kSeenRose, kTriedRose, kTriedLamp, kSeenPosterInChapel,
+	kTriedPoster, kReadNotices, kTriedNotices,
+	kVisitedWorkshop, kLuanneLeft, kOfferedLuanneItem, kGateOpen, kAskedGate, kAskedTools, kTriedGate, kTookGrinder, kSeenGrinder,
+	kAskedCoffins, kAskedInstructions, kGotManual, kAskedErnie, kTalkedLuanne, kAskedJob, kLuanneGoodbye,
+	kAskedToLeave, kAskedGateTopic, kAskedCareer, kSeenFridge, kTriedFridge, kTookFile, kSeenTools, kCheckedTools,
+	kTriedTools, kStoveLit, kSeenStove, kSeenFire, kTriedAnvil,
+	kVisitedEntrance, kTakenProp, kSeenExit, kTriedExit, kSearchedLeaves, kSearchedBin, kMetErnie,
+	kAskedLuanne, kAskedBrian, kSeenBin, kAskedFuneral, kErnieTopic, kAskedPhoto, kGotPhoto, kErnieGreeting,
+	kAskedBowling, kErnieGoodbye, kAskedLuanneAgain,
 	kFlagCount
 };
 
@@ -135,7 +152,8 @@ struct Room {
 	uint backgroundChunk, maskChunk, routeChunk;
 };
 
-extern const Room kScene1010, kScene1020, kScene1030, kScene1040, kScene1050, kScene1060, kScene1100;
+extern const Room kScene1010, kScene1020, kScene1030, kScene1040, kScene1050, kScene1060;
+extern const Room kScene1070, kScene1080, kScene1090, kScene1100, kScene1110, kScene1120;
 extern const Room kScene2020, kScene2030, kScene2040, kScene2050, kScene2070, kScene2080;
 extern const Room kScene2100, kDemoBedroom, kScene2150, kScene2160, kScene2190, kScene2200, kScene2990;
 

@@ -118,6 +118,31 @@ private:
 	void basementAction(byte spot, Verb verb, byte item);
 	void drawUrnChamber();
 	void urnChamberAction(byte spot, Verb verb, byte item);
+	int chooseTopic(Common::Array<Choice> &topics);
+	uint manualQuestion() const;
+	void enterGallery(bool bell = false);
+	void enterChapel();
+	void closeTrapdoor();
+	void readNotices();
+	void enterWorkshop();
+	void advanceWorkshop();
+	void talkToLuanne();
+	void giveManual();
+	void takeManual();
+	void lookAtFridge();
+	void enterCemeteryEntrance();
+	void advanceBiker();
+	void talkToBiker();
+	void translateManual();
+	void drawGallery();
+	void galleryAction(byte spot, Verb verb, byte item);
+	void drawChapel();
+	void chapelAction(byte spot, Verb verb, byte item);
+	void drawWorkshop();
+	void workshopAction(byte spot, Verb verb, byte item);
+	void drawCemeteryEntrance();
+	void cemeteryEntranceAction(byte spot, Verb verb, byte item);
+	void crackAction(byte spot, Verb verb, byte item);
 	void advanceRaven();
 	void drawGrave();
 	void graveAction(byte spot, Verb verb, byte item);
@@ -302,6 +327,7 @@ private:
 	void inventoryLine(uint row, uint variant, bool npc = false);
 	void say(uint row, uint variant, bool npc = false);
 	void speak(uint32 id, bool npc = false);
+	void finishSpeech();
 
 	void playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
 	void playMovieRange(const char *file, uint first, uint last);
@@ -338,7 +364,7 @@ private:
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	bool _chuckReverse = false;
-	uint _ravenDelay = 0;
+	uint _ravenDelay = 0, _stoveFrame = 0;
 	uint _niceDelay = 0, _hollisterFrame = 0, _hollisterDelay = 0;
 	byte _hollisterWait = 0, _steeringStep = 0;
 	bool _hollisterReverse = false, _hollisterGesture = false;

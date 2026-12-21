@@ -226,6 +226,10 @@ void RunawayEngine::tick() {
 				advanceCemeteryPath();
 			else if (_state.room == kAngel && _animation < 0 && !_speaking)
 				advanceAngel();
+			else if (_state.room == kWorkshop)
+				advanceWorkshop();
+			else if (_state.room == kCemeteryEntrance && !_state.flags[kLuanneLeft])
+				advanceBiker();
 			else if (_state.room == kCorridor)
 				advanceCorridor();
 			else if (_state.room == kCasino && _animation == 15 && _speaking && _npc && !_blackout)

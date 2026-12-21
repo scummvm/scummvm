@@ -38,12 +38,28 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		byte variant;
 	};
 	static const MovieLine chapter1[] = {
+		{1, 1, 90, 0}, {1, 50, 91, 0}, {1, 131, 90, 1}, {1, 322, 91, 1},
+		{1, 451, 91, 4}, {1, 626, 91, 5}, {1, 730, 93, 99},
 		{2, 1, 0, 5}, {2, 170, 0, 11}, {2, 350, 0, 6}, {2, 450, 0, 7},
 		{2, 520, -1, 0},
+		{3, 177, 37, 2}, {3, 456, 37, 3}, {3, 600, 37, 4}, {6, 4, 95, 21},
+		{6, 89, 94, 21}, {6, 156, 95, 22}, {6, 357, -1, 0}, {7, 153, 18, 5},
+		{7, 372, 18, 7}, {7, 414, -1, 0}, {8, 127, 93, 7}, {8, 386, 93, 8},
+		{8, 501, 92, 9}, {8, 547, 93, 10}, {8, 654, 93, 11}, {8, 740, 93, 12},
+		{8, 798, -1, 0},
 		{10, 548, 22, 13}, {10, 681, 22, 14}, {10, 742, 22, 15}, {10, 954, 22, 16},
 		{10, 1030, -1, 0},
+		{11, 48, 8, 2}, {11, 96, 8, 4}, {11, 271, 8, 5}, {11, 470, 8, 11},
+		{11, 596, 8, 10}, {11, 655, -1, 0},
 		{12, 376, 0, 50}, {12, 419, 0, 51}, {12, 567, 0, 52}, {12, 631, 0, 53},
 		{12, 783, 0, 54}, {12, 841, 0, 55}, {12, 900, -1, 0},
+		{13, 48, 91, 0}, {13, 196, 90, 1}, {13, 222, 91, 1}, {13, 420, 90, 2},
+		{13, 499, 91, 2}, {13, 593, -1, 0}, {13, 626, 91, 4}, {13, 758, -1, 0},
+		{14, 69, 50, 40}, {14, 163, 50, 31}, {14, 225, 50, 30}, {14, 258, 50, 37},
+		{14, 422, 50, 32}, {14, 815, 50, 33}, {14, 908, 50, 34}, {14, 992, 50, 35},
+		{14, 1029, 50, 36}, {14, 1187, 50, 20}, {14, 1262, 50, 22}, {14, 1331, 50, 23},
+		{14, 1405, -1, 0}, {14, 1415, 50, 20}, {14, 1487, 50, 22}, {14, 1557, 50, 23},
+		{14, 1634, -1, 0},
 		{15, 170, 42, 1}, {15, 250, -1, 0},
 		{16, 206, 90, 0}, {16, 258, 90, 1}, {16, 310, 90, 2}, {16, 348, 90, 3},
 		{16, 412, 90, 4}, {16, 516, 90, 5}, {16, 547, 90, 10}, {16, 608, 90, 11},
@@ -131,6 +147,14 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		return;
 
 	const uint movie = (file[6] - '0') * 10 + file[7] - '0';
+	if (cemetery && movie == 7) {
+		if (frame == 100)
+			_audio.play(soundBank(), 19, Audio::Mixer::kMusicSoundType, _music, 90, true);
+		if (frame == 211)
+			playEffect(60);
+	} else if (cemetery && movie == 8 && frame == 380) {
+		_audio.play(soundBank(), 40, Audio::Mixer::kSFXSoundType, _ambientVoice, 75, true);
+	}
 	const MovieLine *cues = cemetery ? chapter1 : hospital ? chapter2 : chapter5;
 	const uint count = cemetery ? ARRAYSIZE(chapter1) : hospital ? ARRAYSIZE(chapter2) : ARRAYSIZE(chapter5);
 	for (uint i = 0; i < count; ++i) {
@@ -145,8 +169,17 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 			else if (hospital && movie == 15 && _demo)
 				id = lineId(3, 70);
 			const int index = _audio.findLine(id);
-			if (index >= 0)
+			if (index < 0)
+				break;
+			// Ernie's laugh and Gina's last line at the register continue
+			// into the next scene. Their voices are in the speech archive.
+			if (cemetery && ((movie == 1 && frame == 730) || (movie == 3 && frame == 600))) {
+				_npc = movie == 1;
+				_speaking = _audio.playLine(index, _subtitle);
+				_speechStart = _system->getMillis();
+			} else {
 				_audio.readLine(index, _subtitle);
+			}
 		}
 		break;
 	}
@@ -183,8 +216,13 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 	bool skippedFrame = false;
 	const Graphics::Surface *still = nullptr;
 	while (running() && !decoder.endOfVideo()) {
-		if (poll(false))
+		if (poll(false)) {
+			if (_speaking) {
+				_audio.stopSpeech();
+				_speaking = false;
+			}
 			break;
+		}
 		if ((still || (!first && voiceStart)) && _system->getMillis() - voiceStart >= _audio.lineDuration()) {
 			// A description may span several consecutive speech records.
 			if (voice >= 0 && _audio.lineId(voice + 1) / 10 == speech / 10 && _audio.playLine(voice + 1, _subtitle)) {
@@ -241,7 +279,8 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 	decoder.stop();
 	if (speech)
 		_audio.stopSpeech();
-	_subtitle.clear();
+	if (!_speaking)
+		_subtitle.clear();
 #endif
 }
 
