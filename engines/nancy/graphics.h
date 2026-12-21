@@ -144,6 +144,15 @@ public:
 	// ARGB color. Returns false for the pixel formats it doesn't handle.
 	static bool copyTinted(Graphics::ManagedSurface &dst, const Common::Point &dstPos, const Graphics::ManagedSurface &src, const Common::Rect &srcRect, uint32 argb, uint32 keyColor);
 
+	// How much of what is behind a 32 bit picture with alpha it covers
+	enum AlphaCoverage {
+		kCoversNothing,
+		kCoversPart,
+		kCoversAll
+	};
+
+	static AlphaCoverage getAlphaCoverage(const Graphics::ManagedSurface &surface);
+
 	static void rotateBlit(const Graphics::ManagedSurface &src, Graphics::ManagedSurface &dest, byte rotation);
 	static void crossDissolve(const Graphics::ManagedSurface &from, const Graphics::ManagedSurface &to, byte alpha, const Common::Rect &rect, Graphics::ManagedSurface &inResult);
 

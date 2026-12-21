@@ -279,6 +279,7 @@ private:
 	// what it shows
 	Graphics::ManagedSurface _renderSurface;
 	RecordGraphic *_canvas = nullptr;
+	bool _isCanvasClear = true;	// whether none of what the canvas shows can be seen
 
 	Common::String _messagingName;	// Nancy22, from SetMessagingName
 };

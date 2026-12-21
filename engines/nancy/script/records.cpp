@@ -1441,9 +1441,15 @@ void OverrideRecord::updateGraphics() {
 		memcpy(shown.getPixels(), _renderSurface.getPixels(), shown.pitch * shown.h);
 		_canvas->addChangedArea(changed);
 		_canvas->setNeedsRedraw(true);
+
+		const GraphicsManager::AlphaCoverage coverage = GraphicsManager::getAlphaCoverage(shown);
+		_isCanvasClear = coverage == GraphicsManager::kCoversNothing;
+		_canvas->setOpaque(coverage == GraphicsManager::kCoversAll);
 	}
 
-	_canvas->setVisible(true, false);
+	// The faders of Nancy24 stay up when they are done, the ones that fade in
+	// with nothing to see
+	_canvas->setVisible(!_isCanvasClear, false);
 }
 
 // this:Done()
@@ -3477,6 +3483,10 @@ void MovieRecord::applyPosition() {
 			surface.clear(0);
 			_player.drawFrame(surface, source, Common::Point(0, 0));
 			_isFrameDrawn = true;
+
+			// The cinematics of Nancy24 come with alpha, and cover what is behind
+			// them: blending them over it every frame made them choppy
+			_graphic.setOpaque(GraphicsManager::getAlphaCoverage(surface) == GraphicsManager::kCoversAll);
 		}
 
 		_graphic.setTransparent(false);
@@ -3500,6 +3510,7 @@ void MovieRecord::applyPosition() {
 	Common::Rect clipped = source;
 	clipped.clip(Common::Rect(_frame.w, _frame.h));
 	placePicture(_graphic, _frame, clipped, _dest, transform, modColor);
+	_graphic.setOpaque(false);
 }
 
 void MovieRecord::runOnce() {

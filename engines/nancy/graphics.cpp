@@ -299,7 +299,7 @@ void GraphicsManager::drawObjects(Graphics::ManagedSurface &target, const Common
 		}
 
 		// What a stencil leaves out of a masked object shows what is behind it
-		entry.isOpaque = !object->_drawSurface.hasTransparentColor() && object->_drawSurface.format != _transparentPixelFormat &&
+		entry.isOpaque = !object->_drawSurface.hasTransparentColor() && (object->_drawSurface.format != _transparentPixelFormat || object->isOpaque()) &&
 			!object->isStencil() && !object->isMasked();
 		if (!entry.position.isEmpty()) {
 			drawn.push_back(entry);
@@ -992,6 +992,36 @@ bool GraphicsManager::copyTinted(Graphics::ManagedSurface &dst, const Common::Po
 	return true;
 }
 
+GraphicsManager::AlphaCoverage GraphicsManager::getAlphaCoverage(const Graphics::ManagedSurface &surface) {
+	const Graphics::PixelFormat &format = surface.format;
+	if (format.bytesPerPixel != 4 || format.aBits() != 8 || surface.hasTransparentColor()) {
+		return kCoversPart;
+	}
+
+	const uint32 alphaMask = 0xFFu << format.aShift;
+	bool hasOpaque = false;
+	bool hasClear = false;
+	for (int y = 0; y < surface.h; ++y) {
+		const uint32 *row = (const uint32 *)surface.getBasePtr(0, y);
+		for (int x = 0; x < surface.w; ++x) {
+			const uint32 alpha = row[x] & alphaMask;
+			if (alpha == alphaMask) {
+				hasOpaque = true;
+			} else if (alpha == 0) {
+				hasClear = true;
+			} else {
+				return kCoversPart;
+			}
+		}
+
+		if (hasOpaque && hasClear) {
+			return kCoversPart;
+		}
+	}
+
+	return hasOpaque ? kCoversAll : kCoversNothing;
+}
+
 // Draw a given screen-space rectangle of an object
 void GraphicsManager::blitObject(Graphics::ManagedSurface &target, const RenderObject &src, Common::Rect screenRect) {
 	// An object whose image is missing has nothing to draw
@@ -1001,6 +1031,13 @@ void GraphicsManager::blitObject(Graphics::ManagedSurface &target, const RenderO
 
 	if (!src.isZoomed()) {
 		const Common::Rect source = src._drawSurface.getBounds().findIntersectingRect(src.convertToLocal(screenRect));
+
+		// Blending a picture without see-through pixels would leave it as it is
+		if (src.isOpaque() && src._drawSurface.format == target.format && source.width() == screenRect.width() && source.height() == screenRect.height()) {
+			target.copyRectToSurface(src._drawSurface, screenRect.left, screenRect.top, source);
+			return;
+		}
+
 		target.blitFrom(src._drawSurface, source, screenRect);
 		return;
 	}
