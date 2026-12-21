@@ -21,6 +21,7 @@
 
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/model/fpu.h"
+#include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/status.h"
 
 namespace NGI {
@@ -181,11 +182,28 @@ void ScenarioState::begin(int id) {
 	_id = id;
 	_running = true;
 	_flag24 = true;
+	clearSelection();
 }
 
 // ScenarioState_end (42CF30)
 void ScenarioState::end() {
 	_running = false;
+
+	if (_funds)
+		_funds->resetPending();
+
+	clearSelection();
+}
+
+// MapObjects_clearSelection (4392F0), Grid_clearMarks (437290)
+void ScenarioState::clearSelection() {
+	if (_objects) {
+		for (uint i = 0; i < _objects->size(); i++)
+			_objects->at(i)->clearFlags(MapObject::kSelected);
+	}
+
+	if (_grid)
+		_grid->clearMarks();
 }
 
 // ScenarioState_serialize (42CF80)

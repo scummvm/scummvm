@@ -188,6 +188,12 @@ public:
 	Cell *cell(int x, int y) { return &_cells[y * kSize + x]; }
 	const Cell *cell(int x, int y) const { return &_cells[y * kSize + x]; }
 	Cell *first() { return &_cells[0]; }
+	// Grid_clearMarks (437290)
+	void clearMarks();
+	// Grid_markFloodRegion (4373A0): marks the cells with the mask and not the others
+	int markRegion(int x0, int y0, int x1, int y1, uint32 mask, uint32 none);
+	// Grid_unmarkRegion (437440)
+	void unmarkRegion(int x0, int y0, int x1, int y1);
 	const GridTotals &totals() const { return _totals; }
 	// flt_483094: the leopards of all cells
 	float leopards() const { return _totals._sum[3]; }

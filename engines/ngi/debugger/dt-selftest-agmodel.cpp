@@ -33,6 +33,7 @@
 #include "ngi/adv/anigames/model/status.h"
 #include "ngi/adv/anigames/model/yeardata.h"
 #include "ngi/adv/anigames/model/mapobjects.h"
+#include "ngi/adv/anigames/model/office.h"
 #include "ngi/adv/anigames/model/scenario.h"
 #include "ngi/adv/anigames/model/mathconst.h"
 #include "ngi/adv/anigames/resources.h"
@@ -1105,6 +1106,139 @@ void testScenario(Counter &count, const char *test) {
 	printObject(test, "g", 31, *world._objects->at(31));
 }
 
+// the dialogs of the deals: the costs are the ones of the table, the deal is only written down
+struct OfficeHost : public AdviserHost {
+	const char *_test = nullptr;
+	const GameClock *_clock = nullptr;
+	Funds *_funds = nullptr;
+	DealTable *_table = nullptr;
+
+	void computeCosts(int deal) override {
+		const DealInfo *info = _table->find(deal);
+
+		_funds->add(Funds::kPendingOnce, info->_onceCost);
+		_funds->add(Funds::kPendingUnit, 0);
+		_funds->add(Funds::kPendingYear, info->_yearCost);
+	}
+
+	void applyDeal(int deal) override {
+		debug("DT %s apply %d %d", _test, _clock->totalDays(), deal);
+	}
+
+	void selectDeal(int deal) override {
+		debug("DT %s select %d %d", _test, _clock->totalDays(), deal);
+	}
+};
+
+void printOffice(const char *test, int day, const AdviserOffice &office, const Funds &funds) {
+	Common::MemoryWriteStreamDynamic out(DisposeAfterUse::YES);
+	Common::String line;
+
+	office.save(out);
+
+	for (uint i = 0; i + 4 <= out.size(); i += 4)
+		line += Common::String::format(" %d", (int32)READ_LE_UINT32(out.getData() + i));
+
+	debug("DT %s state %d%s", test, day, line.c_str());
+	debug("DT %s funds %d %d %d %d %d %d %d", test, day, funds.get(1), funds.get(2), funds.get(3), funds.get(4), funds.get(5), funds.get(6));
+}
+
+void testOffice(Counter &count, const char *test) {
+	World world(7);
+	IniFile fundsCod;
+	IniFile dealsCod;
+	IniFile officeCod;
+
+	check(count, world.init(false), "the game data loads");
+	check(count, loadCod(world._game._res, "funds.cod", fundsCod) && loadCod(world._game._res, "deals.cod", dealsCod) && loadCod(world._game._res, "office.cod", officeCod),
+		"the cod files load");
+
+	Sink sink;
+	FundRecords records(&world._funds, &world._rng, &sink);
+	Deals deals(&world._funds, &world._rng);
+	ScenarioState scenario;
+
+	records.load(fundsCod);
+	deals.load(dealsCod);
+	scenario.setEnv(&world._funds, world._objects.get(), &world._grid);
+
+	OfficeHost host;
+	AdviserOffice::Env env;
+
+	host._test = test;
+	host._clock = &world._calendar;
+	host._funds = &world._funds;
+	host._table = &world._table;
+	env._clock = &world._calendar;
+	env._funds = &world._funds;
+	env._records = &records;
+	env._deals = &deals;
+	env._table = &world._table;
+	env._events = &world._events;
+	env._objects = world._objects.get();
+	env._grid = &world._grid;
+	env._scenario = &scenario;
+	env._random = &world._rng;
+	env._host = &host;
+	env._messages = true;
+
+	AdviserOffice office(env);
+	ScenarioHost events;
+
+	office.load(officeCod, 1);
+	events._test = test;
+	events._clock = &world._calendar;
+	world._funds.add(Funds::kCommon, 300000);
+	printOffice(test, 0, office, world._funds);
+
+	for (int day = 1; day <= 10950; day++) {
+		world.day();
+		office.onDay();
+
+		while (!world._events.empty())
+			world._events.process(events);
+
+		const int phase = day == 3650 ? AdviserState::kSolver : (day == 5000 ? AdviserState::kAdvise : (day == 7300 ? AdviserState::kInform : (day == 9000 ? AdviserState::kIdle : -1)));
+
+		if (phase >= 0) {
+			for (int i = 0; i < AdviserOffice::kAdvisers; i++)
+				office.adviser(i)->setMode((AdviserState::Mode)phase);
+		}
+
+		if (day == 5200 || day == 7500) {
+			for (int i = 0; i < AdviserOffice::kAdvisers; i++) {
+				Adviser *adviser = office.adviser(i);
+
+				adviser->textKey();
+
+				for (uint j = 0; j < adviser->problemCount(); j++) {
+					if (adviser->isAnswerAvailable(j)) {
+						adviser->answer(j);
+						debug("DT %s scenario %d %d %d %d %d %d %d", test, day, i, scenario._id, scenario._value28, scenario._value32, scenario._value36, scenario._value40);
+					}
+				}
+			}
+		}
+
+		if (day % 500 == 0 || day == 10950)
+			printOffice(test, day, office, world._funds);
+	}
+
+	debug("DT %s salary %d", test, office.yearlySalary());
+
+	for (int i = 0; i < AdviserOffice::kAdvisers; i++) {
+		Adviser *adviser = office.adviser(i);
+		Common::String line = Common::String::format("DT %s adviser %d %d %d %d", test, i, adviser->mode(), adviser->salary(), adviser->problemCount());
+
+		for (uint j = 0; j < adviser->problemCount(); j++)
+			line += Common::String::format(" %s", adviser->problem(j)._key.c_str());
+
+		debug("%s", line.c_str());
+	}
+
+	check(count, true, "the office runs");
+}
+
 void testObjects(Counter &count, const char *test) {
 	runObjects(count, test, false);
 	runObjects(count, test, true);
@@ -1125,6 +1259,8 @@ bool selfTestAnigamesModel(const Common::String &what) {
 		testEnd(count, "agmodel_end");
 	else if (what == "agmodel_scenario")
 		testScenario(count, "agmodel_scenario");
+	else if (what == "agmodel_office")
+		testOffice(count, "agmodel_office");
 	else if (what == "agmodel_fire")
 		testFire(count, "agmodel_fire");
 	else if (what == "agmodel_objects")

@@ -92,6 +92,13 @@ public:
 	bool isExpired(const Slot &slot) const;
 	bool isNearlyExpired(const Slot &slot) const;
 
+	// EquipGrid_hasNearlyExpired (433970)
+	bool hasNearlyExpired() const;
+	// EquipGrid_countLive (4339E0): the price of the items that are nearly expired
+	int priceNearlyExpired() const;
+	// EquipGrid_findFreeSlot (433A80): the items that are nearly expired are new today
+	void renewNearlyExpired();
+
 	// EquipGrid_recalc (4337E0)
 	void recalc();
 	// MapObject1_equipTick (43AC60): the places of the start equipment

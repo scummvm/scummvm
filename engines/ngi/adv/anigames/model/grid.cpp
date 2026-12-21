@@ -845,6 +845,38 @@ void Grid::load(Common::ReadStream &stream) {
 	notify();
 }
 
+// Grid_clearMarks (437290)
+void Grid::clearMarks() {
+	for (Cell *cell = first(); cell; cell = cell->_next)
+		cell->_flags &= ~kCellMarked;
+}
+
+// Grid_markFloodRegion (4373A0)
+int Grid::markRegion(int x0, int y0, int x1, int y1, uint32 mask, uint32 none) {
+	int count = 0;
+
+	for (int y = y0; y <= y1; y++) {
+		for (int x = x0; x <= x1; x++) {
+			Cell *c = cell(x, y);
+
+			if ((c->_flags & mask) && !(c->_flags & none)) {
+				c->_flags |= kCellMarked;
+				count++;
+			}
+		}
+	}
+
+	return count;
+}
+
+// Grid_unmarkRegion (437440)
+void Grid::unmarkRegion(int x0, int y0, int x1, int y1) {
+	for (int y = y0; y <= y1; y++) {
+		for (int x = x0; x <= x1; x++)
+			cell(x, y)->_flags &= ~kCellMarked;
+	}
+}
+
 } // End of namespace AniGames
 
 } // End of namespace NGI

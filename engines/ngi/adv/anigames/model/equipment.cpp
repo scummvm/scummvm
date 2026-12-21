@@ -151,6 +151,36 @@ void EquipGrid::load(Common::ReadStream &stream) {
 	}
 }
 
+// EquipGrid_hasNearlyExpired (433970)
+bool EquipGrid::hasNearlyExpired() const {
+	for (int i = 0; i < kRows * kColumns; i++) {
+		if (_slots[i]._item != -1 && isNearlyExpired(_slots[i]))
+			return true;
+	}
+
+	return false;
+}
+
+// EquipGrid_countLive (4339E0)
+int EquipGrid::priceNearlyExpired() const {
+	int price = 0;
+
+	for (int i = 0; i < kRows * kColumns; i++) {
+		if (_slots[i]._item != -1 && isNearlyExpired(_slots[i]))
+			price += _equipment->get(_slots[i]._item)._onceCost;
+	}
+
+	return price;
+}
+
+// EquipGrid_findFreeSlot (433A80)
+void EquipGrid::renewNearlyExpired() {
+	for (int i = 0; i < kRows * kColumns; i++) {
+		if (_slots[i]._item != -1 && isNearlyExpired(_slots[i]))
+			renew(_slots[i], _slots[i]._item);
+	}
+}
+
 } // End of namespace AniGames
 
 } // End of namespace NGI

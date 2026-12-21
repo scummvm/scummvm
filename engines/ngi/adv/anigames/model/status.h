@@ -34,6 +34,7 @@ namespace NGI {
 namespace AniGames {
 
 class IniFile;
+class MapObjects;
 
 // The numbers of scenario.cod [misc] (Scenario_loadCod 4351A0, table off_46FD9C)
 struct MiscConstants {
@@ -136,6 +137,13 @@ int calcScore(int difficulty, double days, double leopards, double region, float
 // The state of the scenario that runs (ScenarioState 482CA4, ctor 42CDA0)
 class ScenarioState {
 public:
+	// begin and end clear the selection, the marks and the pending costs
+	void setEnv(Funds *funds, MapObjects *objects, Grid *grid) {
+		_funds = funds;
+		_objects = objects;
+		_grid = grid;
+	}
+
 	// ScenarioState_begin (42CEF0), ScenarioState_end (42CF30)
 	void begin(int id);
 	void end();
@@ -153,6 +161,15 @@ public:
 	int _value28 = 0;
 	int _value32 = 0;
 	int _value36 = 0;
+	// +40: the account of the fund that a deal of the funds uses, it is not saved
+	int _value40 = 0;
+
+private:
+	void clearSelection();
+
+	Funds *_funds = nullptr;
+	MapObjects *_objects = nullptr;
+	Grid *_grid = nullptr;
 };
 
 } // End of namespace AniGames
