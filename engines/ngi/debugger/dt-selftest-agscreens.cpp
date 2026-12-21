@@ -19,8 +19,10 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/str.h"
+#include "common/savefile.h"
 #include "common/system.h"
 
 #include "graphics/managed_surface.h"
@@ -33,6 +35,8 @@
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/model/leogame.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/book.h"
+#include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/mapscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
@@ -62,8 +66,17 @@ void check(Counter &count, bool ok, const char *what) {
 class GameHost : public AppHost, public LeoGame::Host, public MapHost {
 public:
 	Common::String _calls;
+	// the dialogs are made as the program makes them
+	bool _real = false;
+	int _volume = 77;
 
 	void showSystemMenu() override { _calls += "system "; }
+	void showMainMenu() override {
+		_calls += "mainmenu ";
+
+		if (_real)
+			GreetDialog::show();
+	}
 	void startClient(int kind) override { _calls += Common::String::format("client%d ", kind); }
 	bool adviserActive(int adviser) override { return true; }
 	void showMessage(const Event &event, const EventInfo &info) override {}
@@ -73,11 +86,39 @@ public:
 	void applyDeal(int deal) override {}
 	void selectDeal(int deal) override {}
 	void selectGoal(int goal) override { _calls += Common::String::format("goal%d ", goal); }
-	void showScreen(int screen) override { _calls += Common::String::format("screen%d ", screen); }
-	void showHelp(const char *name) override { _calls += Common::String::format("help%s ", name ? name : ""); }
-	void showTerra() override { _calls += "terra "; }
-	void showVillage(MapObject *village) override { _calls += "village "; }
+	void showScreen(int screen) override {
+		_calls += Common::String::format("screen%d ", screen);
+
+		if (_real)
+			MapHost::showScreen(screen);
+	}
+	void showHelp(const char *name) override {
+		_calls += Common::String::format("help%s ", name ? name : "");
+
+		if (_real)
+			MapHost::showHelp(name);
+	}
+	void showTerra() override {
+		_calls += "terra ";
+
+		if (_real)
+			MapHost::showTerra();
+	}
+	void showVillage(MapObject *village) override {
+		_calls += "village ";
+
+		if (_real)
+			MapHost::showVillage(village);
+	}
 	void openUrl(const Common::String &url) override { _calls += "url:" + url + " "; }
+	int volume() const override { return _volume; }
+	void setVolume(int volume) override {
+		_volume = volume;
+		_calls += Common::String::format("volume%d ", volume);
+	}
+	void writeSetting(const char *key, int value) override { _calls += Common::String::format("write:%s=%d ", key, value); }
+	void hideAmbient(bool stop) override { _calls += "ambienthide "; }
+	void refreshAmbient() override { _calls += "ambientrefresh "; }
 };
 
 struct Fixture {
@@ -91,6 +132,8 @@ struct Fixture {
 	Common::ScopedPtr<LeoGame> _game;
 	MapContext _map;
 	Common::ScopedPtr<StrategyScreen> _main;
+	// the last child of the main screen before a window is opened
+	Control *_base = nullptr;
 
 	Fixture() : _app(&_res, &_host), _screen(&g_ngi->_backgroundSurface), _ui(&_app, &_res, &_screen), _old(ui()) {
 		_ini.load("Leo.ini");
@@ -99,6 +142,7 @@ struct Fixture {
 		_app.timer().advanceManual(1000);
 		_app.timer().update();
 		setUi(&_ui);
+		_app.cursors().init();
 	}
 
 	~Fixture() {
@@ -131,8 +175,15 @@ struct Fixture {
 		_map._query = game._query.get();
 		_map._host = &_host;
 		_map._ini = &_ini;
+		_map._game = &game;
+		_map._book = &game._book;
 		_ui.setMap(&_map);
 		_main.reset(new StrategyScreen());
+		_ui.setMainScreen(_main.get());
+		_ui.setGameClock(game._clock.get());
+
+		for (Control *c = _main->firstChild(); c; c = c->nextSibling())
+			_base = c;
 
 		return true;
 	}
@@ -175,21 +226,21 @@ struct Fixture {
 };
 
 // the layout of the tree of controls, as lines of the log
-void dumpTree(const Control *control, const Common::String &path) {
+void dumpTree(const char *tag, const Control *control, const Common::String &path) {
 	const Area &a = control->area();
 
-	debug("DT agscreen_map node %s %d %d %d %d %d %d %s", path.c_str(), a._left, a._top, a._right, a._bottom, control->visible() ? 1 : 0, control->enabled() ? 1 : 0, control->tooltipText().c_str());
+	debug("DT %s node %s %d %d %d %d %d %d %s", tag, path.c_str(), a._left, a._top, a._right, a._bottom, control->visible() ? 1 : 0, control->enabled() ? 1 : 0, control->tooltipText().c_str());
 
 	int index = 0;
 
 	for (const Control *c = control->firstChild(); c; c = c->nextSibling(), index++)
-		dumpTree(c, path + Common::String::format(".%d", index));
+		dumpTree(tag, c, path + Common::String::format(".%d", index));
 }
 
 void testLayout(Fixture &f, Counter &count) {
 	f.begin("overview");
 	check(count, f._game->_flags.flags() == 47779553 && f._game->_flags.overview(), "the new game starts in the overview with the default layers");
-	dumpTree(f._main.get(), "0");
+	dumpTree("agscreen_map", f._main.get(), "0");
 	debug("DT agscreen_map view %d %d flags %u", f._game->_view.x(), f._game->_view.y(), f._game->_flags.flags());
 	debug("DT agscreen_map game %d %d %d %d %s", f._game->_clock->year(), f._game->_funds.get(Funds::kCommon), f._game->_funds.get(Funds::kMembers), (int)(f._game->_leo.total() + 0.5), f._game->_clock->dateText().c_str());
 	f.shot();
@@ -427,9 +478,443 @@ void testDays(Fixture &f, Counter &count) {
 	f.shot();
 }
 
+
+// the last child of the main screen is the window that was opened
+Control *topWindow(Fixture &f) {
+	Control *last = nullptr;
+
+	for (Control *c = f._main->firstChild(); c; c = c->nextSibling())
+		last = c;
+
+	return last;
+}
+
+void click(Fixture &f, int x, int y) {
+	f.send(kMouseMove, x, y);
+	f.send(kLeftDown, x, y);
+	f.send(kLeftUp, x, y);
+}
+
+// BookArticles_load (425F90): the entries of book.ini
+void testBookModel(Fixture &f, Counter &count) {
+	const BookArticles &book = f._game->_book;
+	int headings = 0;
+	int withImages = 0;
+
+	f.begin("book");
+
+	for (uint i = 0; i < book.size(); i++) {
+		const Article *a = book.at(i);
+		const Common::String firstImage = a->_images.empty() ? Common::String("-") : a->_images[0]._picture;
+		const Common::String firstIcon = a->_images.empty() ? Common::String("-") : a->_images[0]._icon;
+		const Common::String firstAuthor = a->_images.empty() ? Common::String("-") : a->_images[0]._author;
+
+		debug("DT agscreen_book article %u %s tab %d heading %d images %u links %u title %u head %u head2 %u text %u first %s %s %s", i, a->_key.c_str(), a->_tab, a->_heading ? 1 : 0, a->_images.size(), a->_links.size(),
+			a->_title.size(), a->_head1.size(), a->_head2.size(), a->_text.size(), firstImage.c_str(), firstIcon.c_str(), firstAuthor.c_str());
+		headings += a->_heading ? 1 : 0;
+		withImages += a->_images.empty() ? 0 : 1;
+	}
+
+	debug("DT agscreen_book articles %u headings %d withImages %d", book.size(), headings, withImages);
+	check(count, book.size() > 20 && headings > 0 && withImages > 0, "the encyclopedia has headings and articles with pictures");
+}
+
+// the greeting letter: the state 1 of the program, it closes into the system menu
+void testGreet(Fixture &f, Counter &count) {
+	f.begin("greet");
+	f._host._real = true;
+	f._host._calls.clear();
+	f._app.state().set(StateMachine::kMainMenu, 0);
+
+	Control *dialog = topWindow(f);
+
+	check(count, dialog != nullptr && f._game->_clock->pauseCount() == 1, "the letter stops the clock");
+	dumpTree("agscreen_book greet", dialog, "0");
+	f.shot();
+	f.key(27);
+	debug("DT agscreen_book greet closed calls %s pause %d top %p", f._host._calls.c_str(), f._game->_clock->pauseCount(), (void *)topWindow(f));
+	check(count, f._game->_clock->pauseCount() == 0 && f._host._calls.contains("system"), "the letter closes into the system menu and the clock runs");
+}
+
+// the pause: the Pause key makes it, escape closes it
+void testPause(Fixture &f, Counter &count) {
+	f.begin("pause");
+	f._host._calls.clear();
+	f.key(0x13);
+
+	Control *dialog = topWindow(f);
+
+	check(count, dialog != nullptr && f._game->_clock->pauseCount() == 1, "the pause stops the clock");
+	dumpTree("agscreen_book pause", dialog, "0");
+	f.shot();
+	f.key(27);
+	check(count, f._game->_clock->pauseCount() == 0, "the pause closes");
+	debug("DT agscreen_book pause calls %s", f._host._calls.c_str());
+}
+
+// the options: the checks change the game, the window writes the file on close
+void testOptions(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+
+	f.begin("options");
+	f._host._calls.clear();
+	debug("DT agscreen_book options initial volume %d safe %d nav %d lay %d msg %d", f._host._volume, game._safeCursor ? 1 : 0, game._view.smoothNav() ? 1 : 0, game._view.smoothLayers() ? 1 : 0, game._messages ? 1 : 0);
+	click(f, 998, 448);
+
+	Control *dialog = topWindow(f);
+
+	check(count, dialog != nullptr, "the options open from the panel");
+	dumpTree("agscreen_book options", dialog, "0");
+
+	// the children: 0 cancel, 1 text, 2 slider, 3 to 6 checks
+	int index = 0;
+	const bool safe = game._safeCursor;
+	const bool nav = game._view.smoothNav();
+	const bool lay = game._view.smoothLayers();
+	const bool msg = game._messages;
+
+	for (Control *c = dialog->firstChild(); c; c = c->nextSibling(), index++) {
+		if (index < 3)
+			continue;
+
+		const Area &a = c->area();
+
+		click(f, a._left + 6, a._top + 6);
+	}
+
+	debug("DT agscreen_book options toggled safe %d nav %d lay %d msg %d", game._safeCursor ? 1 : 0, game._view.smoothNav() ? 1 : 0, game._view.smoothLayers() ? 1 : 0, game._messages ? 1 : 0);
+	check(count, game._safeCursor != safe && game._view.smoothNav() != nav && game._view.smoothLayers() != lay && game._messages != msg, "every check of the options changes its setting");
+
+	// the slider: a press in the middle
+	const Area &slider = dialog->child(2)->area();
+
+	click(f, (slider._left + slider._right) / 2, (slider._top + slider._bottom) / 2);
+	debug("DT agscreen_book options slider %d %d %d %d volume %d", slider._left, slider._top, slider._right, slider._bottom, f._host._volume);
+	f.shot();
+	f._host._calls.clear();
+	f.key(27);
+	debug("DT agscreen_book options closed calls %s", f._host._calls.c_str());
+
+	// the options are keys of the target: they win over Leo.ini, and Leo.ini over the default
+	IniFile leo;
+	const Common::String domain = ConfMan.getActiveDomainName();
+
+	leo.setText("[settings]\nsafe_cur=1\nsmooth_nav=0\n");
+	check(count, readSetting(leo, "safe_cur", false) && !readSetting(leo, "smooth_nav", true) && readSetting(leo, "smooth_lay", true) && !readSetting(leo, "messages", false), "Leo.ini and then the default give an option");
+	writeSetting("safe_cur", false);
+	writeSetting("messages", true);
+	debug("DT agscreen_book seam safe_cur %d messages %d nav %d", readSetting(leo, "safe_cur", true) ? 1 : 0, readSetting(leo, "messages", false) ? 1 : 0, readSetting(leo, "smooth_nav", true) ? 1 : 0);
+	check(count, !readSetting(leo, "safe_cur", true) && readSetting(leo, "messages", false) && !readSetting(leo, "smooth_nav", true), "a key of the target wins over Leo.ini");
+	ConfMan.removeKey("safe_cur", domain);
+	ConfMan.removeKey("messages", domain);
+	check(count, readSetting(leo, "safe_cur", false) && !readSetting(leo, "messages", false), "without the key the option is back");
+}
+
+// the numbers of an area of the map
+void testTerra(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+
+	f.begin("terra");
+
+	for (int y = 8; y < 24; y++) {
+		for (int x = 30; x < 50; x++)
+			game._grid.cell(x, y)->_flags |= kCellMarked;
+	}
+
+	GridStats stats;
+
+	game._grid.statistics(stats, false, game._leo.base());
+	debug("DT agscreen_book terra stats %.4f %.4f %.4f %.4f %d %d %d %d food %.6f pred %.6f poach %.6f prot %.6f fire %.6f area %.4f", stats._leopards, stats._musk, stats._roe, stats._deer, stats._hasLeopards ? 1 : 0, stats._hasMusk ? 1 : 0, stats._hasRoe ? 1 : 0, stats._hasDeer ? 1 : 0, stats._food, stats._predators, stats._poaching, stats._protection, stats._fire, stats._area);
+	f._host._calls.clear();
+	f.send(kMouseMove, 500, 300);
+	f._host.showTerra();
+
+	Control *dialog = topWindow(f);
+
+	check(count, dialog != nullptr && f._game->_clock->pauseCount() == 1, "the terrain dialog stops the clock");
+	dumpTree("agscreen_book terra", dialog, "0");
+
+	int index = 0;
+
+	for (Control *c = dialog->firstChild(); c; c = c->nextSibling(), index++)
+		debug("DT agscreen_book terra text %d %s", index, c->text().c_str());
+
+	index = 0;
+
+	for (Control *c = dialog->firstChild(); c; c = c->nextSibling(), index++) {
+		const ProgressBar *bar = dynamic_cast<const ProgressBar *>(c);
+
+		if (bar)
+			debug("DT agscreen_book terra bar %d %.6f %.6f %.6f", index, bar->value(), bar->minimum(), bar->maximum());
+	}
+
+	f.shot();
+
+	// the help button shows the text of the dialog
+	f._host._calls.clear();
+
+	const Area &help = static_cast<Dialog *>(dialog)->helpButton()->area();
+
+	debug("DT agscreen_book terratip anchor 0 %d %d %d %d", help._left, help._top, help._right, help._bottom);
+	click(f, (help._left + help._right) / 2, (help._top + help._bottom) / 2);
+
+	Control *popup = topWindow(f);
+
+	check(count, popup != dialog && popup != nullptr, "the help button opens the text");
+	dumpTree("agscreen_book terratip", popup, "0");
+	f.shot();
+	click(f, 20, 20);
+	check(count, topWindow(f) == dialog, "a click closes the text");
+	f.key(27);
+	check(count, topWindow(f) == f._base && f._game->_clock->pauseCount() == 0, "the terrain dialog closes");
+	game._grid.clearMarks();
+}
+
+// the people of a village: the bars of the flag bits
+void testVillage(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+	MapObject *village = nullptr;
+
+	f.begin("village");
+
+	for (uint i = 0; i < game._objects->size() && !village; i++) {
+		if (game._objects->at(i)->_type == MapObject::kVillage)
+			village = game._objects->at(i);
+	}
+
+	check(count, village != nullptr, "the game has a village");
+
+	if (!village)
+		return;
+
+	const uint32 cases[3][2] = { { 0x300000, 0x6000000 }, { 0x1F00000, 0x8000000 }, { 0, 0x20000 } };
+
+	for (int k = 0; k < 3; k++) {
+		village->_flags = (village->_flags & ~0xFF3F0000u) | cases[k][0] | cases[k][1];
+		f._host.showVillage(village);
+
+		Control *dialog = topWindow(f);
+
+		debug("DT agscreen_book village %d flags %08x houses %d", k, village->_flags, village->_houses);
+		dumpTree("agscreen_book village", dialog, Common::String::format("%d", k));
+
+		int index = 0;
+
+		for (Control *c = dialog->firstChild(); c; c = c->nextSibling(), index++) {
+			const ProgressBar *bar = dynamic_cast<const ProgressBar *>(c);
+
+			debug("DT agscreen_book village%d text %d %s", k, index, c->text().c_str());
+
+			if (bar)
+				debug("DT agscreen_book village%d bar %d %.6f %.6f", k, index, bar->value(), bar->maximum());
+		}
+
+		if (k == 1)
+			f.shot();
+
+		f.key(27);
+	}
+}
+
+// the encyclopedia: tabs, the list, the article, the picture window, the links
+void testHelp(Fixture &f, Counter &count) {
+	f.begin("help");
+	f._host._calls.clear();
+	f._host.showHelp(nullptr);
+
+	Control *dialog = topWindow(f);
+
+	check(count, dialog != nullptr && f._game->_clock->pauseCount() == 1, "the book stops the clock");
+	dumpTree("agscreen_book help", dialog, "0");
+	debug("DT agscreen_book help calls %s", f._host._calls.c_str());
+	f.shot();
+
+	// the list: rows of the tab, the first article is picked
+	int rows = 0;
+	int enabled = 0;
+
+	for (Control *c = dialog->child(2)->firstChild(); c; c = c->nextSibling(), rows++) {
+		enabled += c->enabled() ? 1 : 0;
+		debug("DT agscreen_book help row %d data %d enabled %d text %s", rows, c->data(), c->enabled() ? 1 : 0, c->text().c_str());
+	}
+
+	debug("DT agscreen_book help rows %d enabled %d", rows, enabled);
+
+	TabBar *tabs = static_cast<TabBar *>(dialog->child(1));
+	const Area &t = tabs->area();
+
+	debug("DT agscreen_book help tabs %d %d %d %d current %d", t._left, t._top, t._right, t._bottom, tabs->current());
+
+	// the first picture opens the window of the picture
+	ArticleViewer *viewer = static_cast<ArticleViewer *>(dialog->child(4));
+	Control *image = viewer->child(0);
+	int viewerIndex = 0;
+
+	for (Control *c = viewer->firstChild(); c; c = c->nextSibling(), viewerIndex++)
+		debug("DT agscreen_book help viewer child %d %d %d %d %d visible %d enabled %d text %u", viewerIndex, c->area()._left, c->area()._top, c->area()._right, c->area()._bottom, c->visible() ? 1 : 0, c->enabled() ? 1 : 0, c->text().size());
+
+	click(f, (image->area()._left + image->area()._right) / 2, (image->area()._top + image->area()._bottom) / 2);
+
+	Control *popup = topWindow(f);
+
+	debug("DT agscreen_book help image popup %d", popup != dialog ? 1 : 0);
+	check(count, popup != dialog, "a picture opens its window");
+
+	if (popup != dialog) {
+		dumpTree("agscreen_book imagepopup", popup, "0");
+		f.shot();
+		click(f, 5, 5);
+		check(count, topWindow(f) == dialog, "a click closes the window of the picture");
+	}
+
+	// the tabs: the tab bar finds the tab under the pointer, the list is made again
+	BookArticles &book = f._game->_book;
+
+	for (int tab = 1; tab < 3; tab++) {
+		int hitX = -1;
+
+		for (int x = t._left; x < t._right && hitX < 0; x++) {
+			MouseEvent event;
+
+			event._x = x;
+			event._y = (t._top + t._bottom) / 2;
+
+			if (tabs->hitTab(event) == tab)
+				hitX = x;
+		}
+
+		check(count, hitX >= 0, "every tab can be hit");
+		click(f, hitX + 4, (t._top + t._bottom) / 2);
+
+		int tabRows = 0;
+
+		for (const Control *c = dialog->child(2)->firstChild(); c; c = c->nextSibling())
+			tabRows++;
+
+		int expected = 0;
+
+		for (uint i = 0; i < book.size(); i++)
+			expected += book.at(i)->_tab == tab ? 1 : 0;
+
+		debug("DT agscreen_book help tab %d hit %d current %d book %d rows %d expected %d selected %d", tab, hitX, tabs->current(), book._tab, tabRows, expected, book._selected[tab]);
+		check(count, tabs->current() == tab && book._tab == tab && tabRows == expected, "a tab shows the articles of its list");
+	}
+
+	// a row of the list: the article of the row is shown
+	ScrollList *list = static_cast<ScrollList *>(dialog->child(2));
+	const Area &l = list->area();
+
+	click(f, l._left + 30, l._top + 3 * list->rowSize() + 10);
+	debug("DT agscreen_book help row selected %d article %d", list->selected(), viewer->article() ? 1 : 0);
+	check(count, list->selected() == 3 && viewer->article() == book.at(list->child(3)->data()) && book._selected[2] == 3, "a row shows its article");
+	f.shot();
+	f.key(27);
+	check(count, topWindow(f) == f._base && f._game->_clock->pauseCount() == 0, "the book closes");
+
+	// the article of a name opens its tab and row; its link opens the address
+	f._host._calls.clear();
+	f._host.showHelp("book_dic_wwf");
+	dialog = topWindow(f);
+	viewer = static_cast<ArticleViewer *>(dialog->child(4));
+	debug("DT agscreen_book help open dic_wwf tab %d row %d article %s links %u", book._tab, book._selected[book._tab], viewer->article() ? viewer->article()->_key.c_str() : "-", viewer->article() ? viewer->article()->_links.size() : 0);
+	check(count, book._tab == 2 && viewer->article() && viewer->article()->_key == "book_dic_wwf", "the book opens at the article of the name");
+
+	int index = 0;
+
+	for (Control *c = viewer->firstChild(); c; c = c->nextSibling(), index++)
+		debug("DT agscreen_book help dic viewer child %d %d %d %d %d visible %d enabled %d text %u link %s", index, c->area()._left, c->area()._top, c->area()._right, c->area()._bottom, c->visible() ? 1 : 0, c->enabled() ? 1 : 0, c->text().size(), c->tooltipText().c_str());
+
+	f._host._calls.clear();
+	Control *link = viewer->child(4);
+
+	click(f, link->area()._left + 2, link->area()._top + 2);
+	debug("DT agscreen_book help link calls %s", f._host._calls.c_str());
+	f.shot();
+	f.key(27);
+	check(count, topWindow(f) == f._base, "the book closes again");
+}
+
+// the text with links: a tooltip of a dialog, a link opens the book at the article
+void testTooltip(Fixture &f, Counter &count) {
+	f.begin("tooltip");
+
+	// the anchors: the corner of the screen, above and below the middle line
+	static const Area kAnchors[3] = { Area(900, 40, 940, 70), Area(700, 300, 740, 400), Area(740, 500, 780, 530) };
+
+	for (int i = 0; i < 3; i++) {
+		debug("DT agscreen_book tooltip anchor %d %d %d %d %d", i, kAnchors[i]._left, kAnchors[i]._top, kAnchors[i]._right, kAnchors[i]._bottom);
+		TooltipPopup::get()->show("hlp_mem_prv", kAnchors[i]);
+
+		Control *popup = topWindow(f);
+
+		check(count, popup != nullptr && f._game->_clock->pauseCount() == 1, "the text stops the clock");
+		dumpTree("agscreen_book tooltip", popup, Common::String::format("%d", i));
+
+		for (const Control *c = popup->firstChild(); c; c = c->nextSibling())
+			debug("DT agscreen_book tooltip%d link %s text %s", i, c->tooltipText().c_str(), c->text().c_str());
+
+		if (i == 0)
+			f.shot();
+
+		f.key(65);
+		check(count, topWindow(f) == f._base && f._game->_clock->pauseCount() == 0, "a key closes the text");
+	}
+
+	// a link: the book is made and opens at the article
+	f._host._real = true;
+	TooltipPopup::get()->show("hlp_mem_prv", kAnchors[0]);
+
+	Control *popup = topWindow(f);
+	Control *link = popup->child(0);
+
+	debug("DT agscreen_book tooltip click link %d %d", link->area()._left, link->area()._top);
+	click(f, link->area()._left + 2, link->area()._top + 2);
+	debug("DT agscreen_book tooltip link opened book %d tab %d", HelpScreen::instance() ? 1 : 0, f._game->_book._tab);
+	check(count, HelpScreen::instance() != nullptr, "a link of the text opens the book");
+
+	if (HelpScreen::instance()) {
+		f.shot();
+		f.key(27);
+	}
+
+	while (topWindow(f) != f._base)
+		f.key(27);
+
+	f._host._real = false;
+}
+
+}
+
+bool selfTestBook() {
+	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+
+	Counter count;
+	Fixture f;
+
+	check(count, f.init(), "the game starts");
+
+	if (f._main) {
+		f._game->_flags.set(ViewFlags::kOverview, false);
+		f._host._real = true;
+		testBookModel(f, count);
+		testGreet(f, count);
+		testPause(f, count);
+		testOptions(f, count);
+		testTerra(f, count);
+		testVillage(f, count);
+		testHelp(f, count);
+		testTooltip(f, count);
+	}
+
+	debug("DT agscreen_book checks %u failed %u", count._done, count._failed);
+
+	return true;
 }
 
 bool selfTestAnigamesScreens(const Common::String &what) {
+	if (what == "agscreen_book")
+		return selfTestBook();
+
 	if (what != "agscreen_map")
 		return false;
 
