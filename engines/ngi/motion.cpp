@@ -80,7 +80,7 @@ void MotionController::lockLink(const char *linkName, bool enable) {
 
 // CMctlCompound::GetGraphLink (1A97E6): the first link of the title in the children in order
 MovGraphLink *MctlCompound::getGraphLink(const char *name) {
-	debugC(4, kDebugPathfinding, "MctlCompound::getGraphLink(%s)", name);
+	debugC(4, kDebugPathfinding, "MctlCompound::getGraphLink(%s)", transCyrillic(name));
 
 	for (uint i = 0; i < getNumChildren(); i++) {
 		if (MovGraphLink *link = getChild(i)->getGraphLink(name))
@@ -92,7 +92,7 @@ MovGraphLink *MctlCompound::getGraphLink(const char *name) {
 
 // CMctlGraph::GetGraphLink (1AA2B6)
 MovGraphLink *MovGraph::getGraphLink(const char *name) {
-	debugC(4, kDebugPathfinding, "MovGraph::getGraphLink(%s)", name);
+	debugC(4, kDebugPathfinding, "MovGraph::getGraphLink(%s)", transCyrillic(name));
 
 	for (LinkList::iterator l = _links.begin(); l != _links.end(); ++l) {
 		assert((*l)->_objtype == kObjTypeMovGraphLink);

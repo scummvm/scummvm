@@ -492,14 +492,14 @@ bool Sound::startSource(bool loop) {
 		stream = Audio::makeVorbisStream(data, DisposeAfterUse::YES);
 #endif
 	if (!stream) {
-		warning("Could not play sound %d (%s)", _id, _memfilename.toString().c_str());
+		warning("Could not play sound %d (%s)", _id, transCyrillic(_memfilename.toString()));
 		return false;
 	}
 
 	const bool music = _flags == kMusic;
 	Audio::AudioStream *audioStream = new Audio::LoopingAudioStream(stream, (loop && !music) ? 0 : 1);
 	g_ngi->_mixer->playStream(music ? Audio::Mixer::kMusicSoundType : Audio::Mixer::kSFXSoundType, _handle, audioStream, -1, 0);
-	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, _memfilename.toString().c_str(), loop);
+	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, transCyrillic(_memfilename.toString()), loop);
 	return true;
 }
 
@@ -508,7 +508,7 @@ void Sound::playWave(int loop, int sceneId) {
 	Common::MemoryReadStream *data = new Common::MemoryReadStream(soundData, getDataSize());
 	Audio::RewindableAudioStream *stream = Audio::makeWAVStream(data, DisposeAfterUse::YES);
 	if (!stream) {
-		warning("Could not play sound %d (%s)", _id, _memfilename.toString().c_str());
+		warning("Could not play sound %d (%s)", _id, transCyrillic(_memfilename.toString()));
 		return;
 	}
 	Audio::AudioStream *audioStream = new Audio::LoopingAudioStream(stream, (loop == 1) ? 0 : 1);
@@ -540,7 +540,7 @@ void Sound::playWave(int loop, int sceneId) {
 	else
 		_sceneId = g_ngi->getCurrentScene() ? g_ngi->getCurrentScene()->_sceneId : 0;
 	_hasSource = true;
-	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, _memfilename.toString().c_str(), loop);
+	debugC(3, kDebugEvents, "Playing sound %d (%s), loop %d", _id, transCyrillic(_memfilename.toString()), loop);
 }
 
 bool Sound::isPlaying() const {
@@ -765,7 +765,7 @@ void NGIEngine::playOggSound(const Common::Path &trackName, Audio::SoundHandle &
 
 	Common::File *track = new Common::File();
 	if (!track->open(trackName)) {
-		warning("Could not open %s", trackName.toString().c_str());
+		warning("Could not open %s", transCyrillic(trackName.toString()));
 		delete track;
 		return;
 	}

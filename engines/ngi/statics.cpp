@@ -177,7 +177,7 @@ void AniObject::init(const XmlNode &node) {
 			movement->_prevStatic = getStatic(movement->_prevStaticId);
 			movement->_nextStatic = getStatic(movement->_nextStaticId);
 			if (!movement->_prevStatic || !movement->_nextStatic)
-				error("Missing statics for movement '%s' of %s", movement->_title.c_str(), _title.c_str());
+				error("Missing statics for movement '%s' of %s", transCyrillic(movement->_title), transCyrillic(_title));
 			// the Windows layout: the end statics closes the phases and its step the offsets
 			if (g_ngi->_gameVersion < 201501) {
 				movement->_phases.push_back(movement->_nextStatic);
@@ -189,7 +189,7 @@ void AniObject::init(const XmlNode &node) {
 		}
 	}
 	if (_staticsList.empty())
-		error("Missing initial statics for animation %s", _title.c_str());
+		error("Missing initial statics for animation %s", transCyrillic(_title));
 	// +160 = 0: no movement runs
 	const bool mirror = (_flags & 8) != 0;
 	if (node.checkAttr("static"))
@@ -201,7 +201,7 @@ void AniObject::init(const XmlNode &node) {
 	else
 		_lastMovementId = static_cast<uint16>(_movements[0]->_id);
 	if (!currStatics())
-		error("Missing initial statics for animation %s", _title.c_str());
+		error("Missing initial statics for animation %s", transCyrillic(_title));
 }
 
 // CAniObject::SetXmlData (F2CC8), COldAniObject::SetXmlData (161DD0)
@@ -358,7 +358,7 @@ bool AniObject::load(MfcArchive &file) {
 
 		// guard: the exe shows "Can't open file" and goes on
 		if (!f) {
-			warning("AniObject::load: can't open file %s", movname.toString().c_str());
+			warning("AniObject::load: can't open file %s", transCyrillic(movname.toString()));
 			continue;
 		}
 

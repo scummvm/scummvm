@@ -977,7 +977,7 @@ Vector2 Interact::getHeroPos() {
 	hero->setCenterF(base.x + _heroX, base.y + _heroY);
 	const Vector2 result = hero->getCenterF();
 	debugC(2, kDebugInfo, "INFO t %u GetHeroPos %s: the object %d at %g,%g (statics %d), the hero at %d,%d size %d,%d, offset %d,%d, hero center %g,%g", g_system->getMillis(),
-		_actionName.c_str(), _objectId, base.x, base.y, _objectStaticId, static_cast<int>(hero->getPositionF().x), static_cast<int>(hero->getPositionF().y), static_cast<int>(hero->getSizeF().x), static_cast<int>(hero->getSizeF().y), static_cast<int>(_heroX), static_cast<int>(_heroY),
+		transCyrillic(_actionName), _objectId, base.x, base.y, _objectStaticId, static_cast<int>(hero->getPositionF().x), static_cast<int>(hero->getPositionF().y), static_cast<int>(hero->getSizeF().x), static_cast<int>(hero->getSizeF().y), static_cast<int>(_heroX), static_cast<int>(_heroY),
 		result.x, result.y);
 	hero->setStatic(heroStatics, heroMirror);
 	hero->setCenterF(heroCenter.x, heroCenter.y);
@@ -1001,7 +1001,7 @@ void Interact::run(Scene *scene) {
 			// a running movement is stopped and restarted at its frame as the first command
 			const int curFrame = ani->getCurFrame();
 			Movement *movement = ani->currMovement();
-			debugC(1, kDebugInfo, "INFO t %u INTERACTION %s: the movement %d of %d runs (frame %d of %d) at %d,%d, center %g,%g", g_system->getMillis(), _actionName.c_str(), movement->_id, ani->_id,
+			debugC(1, kDebugInfo, "INFO t %u INTERACTION %s: the movement %d of %d runs (frame %d of %d) at %d,%d, center %g,%g", g_system->getMillis(), transCyrillic(_actionName), movement->_id, ani->_id,
 				curFrame, (int)movement->_phases.size(), ani->pivotX(), ani->pivotY(), ani->getCenterF().x, ani->getCenterF().y);
 			fromStatics = movement->_nextStatic->_id;
 			ani->stopMovementToPrev(false);
@@ -1017,7 +1017,7 @@ void Interact::run(Scene *scene) {
 
 		MessageQueue *linked = ani->getLinkedMovements(fromStatics, _objectStaticId);
 		debugC(1, kDebugInfo, "INFO t %u INTERACTION %s runs: the object %d stands at %d,%d (center %g,%g) in the statics %d, wants %d, restart %d, %d linked movements", g_system->getMillis(),
-			_actionName.c_str(), ani->_id, ani->pivotX(), ani->pivotY(), ani->getCenterF().x, ani->getCenterF().y, ani->getStaticsId(), _objectStaticId, restart != nullptr, (int)linked->getCount());
+			transCyrillic(_actionName), ani->_id, ani->pivotX(), ani->pivotY(), ani->getCenterF().x, ani->getCenterF().y, ani->getStaticsId(), _objectStaticId, restart != nullptr, (int)linked->getCount());
 		if (linked->getCount() != 0 || restart) {
 			MessageQueue *queue = scene->addInteractionQueue(linked, this);
 			if (restart)
@@ -1193,7 +1193,7 @@ void InteractionController::saveXml(bool temp) {
 bool InteractionController::tryStartInteract(Scene *scene, Interact *interact) {
 	if (!_enabled)
 		return false;
-	debugC(1, kDebugInfo, "INFO t %u TryStartInteract %s in the scene %d", g_system->getMillis(), interact->_actionName.c_str(), scene->_sceneId);
+	debugC(1, kDebugInfo, "INFO t %u TryStartInteract %s in the scene %d", g_system->getMillis(), transCyrillic(interact->_actionName), scene->_sceneId);
 	if (interact->_type == kInteractHero) {
 		// the hero is part of the interaction: the queues of the scene must let him go
 		if (!scene->canInterruptQueues())
@@ -1334,7 +1334,7 @@ void InteractionController::create(const XmlNode &node) {
 void InteractionController::initFromFile(const Common::String &name) {
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(PathManager::resFilePath(name, false)));
 	if (!document) {
-		warning("Could not read the quest file %s", name.c_str());
+		warning("Could not read the quest file %s", transCyrillic(name));
 		return;
 	}
 

@@ -95,7 +95,7 @@ bool CMoviePlayer::openFile(const Common::String &fileName) {
 	_decoder = new Video::AVIDecoder();
 
 	if (!_decoder->loadFile(Common::Path(fileName))) {
-		warning("CMoviePlayer::openFile: cannot open %s", fileName.c_str());
+		warning("CMoviePlayer::openFile: cannot open %s", transCyrillic(fileName));
 
 		releaseGraph();
 

@@ -1078,7 +1078,7 @@ void Texture::loadPNG(const Common::Path &path, const Dims &sizeHint) {
 	Common::File file;
 	Image::PNGDecoder png;
 	if (!file.open(path) || !png.loadStream(file)) {
-		warning("Could not load scene texture %s (%d x %d)", path.toString().c_str(), _width, _height);
+		warning("Could not load scene texture %s (%d x %d)", transCyrillic(path.toString()), _width, _height);
 		_fileMissing = true;
 		return;
 	}
@@ -1096,7 +1096,7 @@ void Texture::loadPNG(const Common::Path &path, const Dims &sizeHint) {
 		_bitmap->_surface->setPalette(palette.data(), 0, palette.size());
 	if (png.hasTransparentColor())
 		_bitmap->_surface->setTransparentColor(png.getTransparentColor());
-	debugC(2, kDebugLoading, "Loaded scene texture %s (%d x %d)", path.toString().c_str(), _width, _height);
+	debugC(2, kDebugLoading, "Loaded scene texture %s (%d x %d)", transCyrillic(path.toString()), _width, _height);
 }
 
 void Texture::setPNG(const Common::Path &path, const Dims &size) {
@@ -1357,7 +1357,7 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 
 	if (full.format.isCLUT8() && !full.hasPalette()) {
 		// a texture that could not be loaded is an empty 8 bit surface
-		warning("Texture::blitTo: the 8 bit texture %s has no palette and is not drawn", _memfilename.toString().c_str());
+		warning("Texture::blitTo: the 8 bit texture %s has no palette and is not drawn", transCyrillic(_memfilename.toString()));
 		return;
 	}
 
@@ -1419,7 +1419,7 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Point &posi
 }
 
 void Texture::freePicture() {
-	debugC(5, kDebugMemory, "Texture::freePicture(): file: %s", _memfilename.toString().c_str());
+	debugC(5, kDebugMemory, "Texture::freePicture(): file: %s", transCyrillic(_memfilename.toString()));
 
 	if (_bitmap) {
 		if (testFlags() && !_hasMirroredBitmap) {
@@ -1492,8 +1492,8 @@ bool Texture::load(MfcArchive &file) {
 
 	getData();
 
-	debugC(5, kDebugLoading, "Texture::load: loaded memobject=\"%s\" x=%d y=%d f44=%d width=%d height=%d alpha=%d memobject2=\"%s\"", _memfilename.toString().c_str(),
-				_x, _y, _z, _width, _height, _alpha, _memoryObject2->_memfilename.toString().c_str());
+	debugC(5, kDebugLoading, "Texture::load: loaded memobject=\"%s\" x=%d y=%d f44=%d width=%d height=%d alpha=%d memobject2=\"%s\"", transCyrillic(_memfilename.toString()),
+				_x, _y, _z, _width, _height, _alpha, transCyrillic(_memoryObject2->_memfilename.toString()));
 
 	return true;
 }
@@ -1518,7 +1518,7 @@ void Texture::blitTo(Graphics::ManagedSurface &target, const Common::Rect &sourc
 }
 
 void Texture::init() {
-	debugC(5, kDebugLoading, "Texture::init(), %s", _memfilename.toString().c_str());
+	debugC(5, kDebugLoading, "Texture::init(), %s", transCyrillic(_memfilename.toString()));
 
 	MemoryObject::getData();
 
@@ -1550,7 +1550,7 @@ void Texture::getDibInfo() {
 	}
 
 	if (!_data) {
-		warning("Texture::getDibInfo: data is empty <%s>", _memfilename.toString().c_str());
+		warning("Texture::getDibInfo: data is empty <%s>", transCyrillic(_memfilename.toString()));
 
 		MemoryObject::load();
 
@@ -1580,7 +1580,7 @@ void Texture::render(int x, int y, int style, int angle) {
 	int x1 = g_ngi->_gameVersion < 201501 ? _x : x;
 	int y1 = g_ngi->_gameVersion < 201501 ? _y : y;
 
-	debugC(7, kDebugDrawing, "Texture::render(%d, %d, %d, %d) (%s)", x, y, style, angle, _memfilename.toString().c_str());
+	debugC(7, kDebugDrawing, "Texture::render(%d, %d, %d, %d) (%s)", x, y, style, angle, transCyrillic(_memfilename.toString()));
 
 	if (x != -1)
 		x1 = x;

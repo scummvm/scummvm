@@ -415,7 +415,7 @@ enum {
 
 // ModalVideoPlayer_play (4246f0)
 void playVideo(ModalVideoPlayer *player, const char *name) {
-	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), name);
+	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), transCyrillic(name));
 
 	// the headless recorder cannot time a video: the flag skipIntro ends it at once
 	if (player && !DebugMan.isDebugChannelEnabled(kDebugSkipIntro))

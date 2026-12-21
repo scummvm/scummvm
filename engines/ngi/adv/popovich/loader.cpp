@@ -706,7 +706,7 @@ bool GameLoader_writeSavegame(GameLoader *loader, Scene *scene, const char *file
 	Common::OutSaveFile *saveFile = g_system->getSavefileManager()->openForSaving(fileName);
 
 	if (!saveFile) {
-		warning("Cannot open file for writing: %s", fileName);
+		warning("Cannot open file for writing: %s", transCyrillic(fileName));
 		return false;
 	}
 

@@ -665,7 +665,7 @@ void Credits::setFade(float step, int in) {
 
 // the video modal (ModalVideoPlayer_ctor 427EF0) is the modal on top, the video plays at once
 static void playVideo(const char *name) {
-	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), name);
+	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), transCyrillic(name));
 
 	ModalVideoPlayer *player = new ModalVideoPlayer();
 

@@ -668,7 +668,7 @@ void MessageQueue::stop(bool silent) {
 			if (isNeedSave() && !silent)
 				g_ngi->onStopQueue();
 			_curIndex = -1;
-			debugC(2, kDebugInfo, "INFO t %u queue %d (%s) stops after the command %d", g_system->getMillis(), _listId, _title.c_str(), index);
+			debugC(2, kDebugInfo, "INFO t %u queue %d (%s) stops after the command %d", g_system->getMillis(), _listId, transCyrillic(_title), index);
 			if (_deleteAfter && _scene)
 				_scene->deleteObjAfter(this);
 		}
@@ -908,7 +908,7 @@ void MessageQueue::run(int interruptState) {
 	if (isNeedSave())
 		g_ngi->onStartQueue(_id, _scene->_sceneId);
 	_curIndex = -1;
-	debugC(2, kDebugInfo, "INFO t %u queue %d (%s) runs in scene %d, interrupt state %d, %d commands", g_system->getMillis(), _listId, _title.c_str(), _scene ? _scene->_sceneId : 0, _interruptState,
+	debugC(2, kDebugInfo, "INFO t %u queue %d (%s) runs in scene %d, interrupt state %d, %d commands", g_system->getMillis(), _listId, transCyrillic(_title), _scene ? _scene->_sceneId : 0, _interruptState,
 		(int)getCount());
 	nextCommand();
 }

@@ -362,7 +362,7 @@ void BitmapFont::clearGlyphs() {
 bool BitmapFont::create(const Common::Path &path) {
 	Common::ScopedPtr<XmlNode> document(loadXmlDocument(path));
 	if (!document || !init(*document, path)) {
-		warning("Could not read bitmap font %s", path.toString().c_str());
+		warning("Could not read bitmap font %s", transCyrillic(path.toString()));
 		return false;
 	}
 	return true;
@@ -371,7 +371,7 @@ bool BitmapFont::create(const Common::Path &path) {
 bool BitmapFont::load(const Common::Path &path) {
 	BitmapFont font;
 	if (!font.create(path) || !font.loadPages() || font._glyphs.empty()) {
-		warning("Could not load bitmap font %s", path.toString().c_str());
+		warning("Could not load bitmap font %s", transCyrillic(path.toString()));
 		return false;
 	}
 	*this = Common::move(font);

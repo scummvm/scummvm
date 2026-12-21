@@ -507,7 +507,7 @@ void scene11_initScene(Scene *sc) {
 
 // the video of a scene (ModalVideoPlayer_play 428080 with the modal set by the caller)
 void scene_playVideo(ModalVideoPlayer *player, const char *name) {
-	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), name);
+	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), transCyrillic(name));
 
 	// the headless recorder cannot time a video: the flag skipIntro ends it at once
 	if (DebugMan.isDebugChannelEnabled(kDebugSkipIntro))

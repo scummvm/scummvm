@@ -39,7 +39,7 @@ static const float kScale = 30.0f;
 static int findObjectId(const Common::String &name) {
 	uint32 id = 0;
 	if (!g_ngi->_gameProject->_objectIds.findId(name, id))
-		warning("Unknown object id '%s'", name.c_str());
+		warning("Unknown object id '%s'", transCyrillic(name));
 	return id;
 }
 

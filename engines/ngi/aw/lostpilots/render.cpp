@@ -378,7 +378,7 @@ DxTexturePtr dxCreateTextureFromFile(const Common::String &name) {
 			}
 		}
 	} else {
-		warning("STUB/untested: dxCreateTextureFromFile: %s is not a TGA picture", name.c_str());
+		warning("STUB/untested: dxCreateTextureFromFile: %s is not a TGA picture", transCyrillic(name));
 	}
 
 	freeRepositoryFile(data);

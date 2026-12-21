@@ -116,7 +116,7 @@ IntroModal::~IntroModal() {
 
 // the video modal (ModalVideoPlayer_ctor, 42D890) is put on top of the parent
 static void playVideo(BaseModalObject *parent, const char *name) {
-	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), name);
+	debugC(1, kDebugInfo, "INFO t %u video %s", g_system->getMillis(), transCyrillic(name));
 
 	// the headless recorder cannot time a video: the flag skipIntro ends it at once
 	if (DebugMan.isDebugChannelEnabled(kDebugSkipIntro))

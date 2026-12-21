@@ -334,7 +334,7 @@ void SceneTag::initScene(const GameProject &project) {
 	// CScene +76: the document, then CScene::Init walks it
 	const bool loaded = scene->_xmlDocument && _sceneId == static_cast<int16>(project._objectIds.find(scene->_xmlDocument->first()->attrStr("id", "")));
 	if (!loaded) {
-		warning("Could not load Full Pipe scene %s", _tag.c_str());
+		warning("Could not load Full Pipe scene %s", transCyrillic(_tag));
 		delete _scene;
 		_scene = nullptr;
 		return;
@@ -343,8 +343,8 @@ void SceneTag::initScene(const GameProject &project) {
 	_initialized = true;
 
 	debugC(1, kDebugXML, "Loaded Full Pipe scene %s with %u pictures and %u animations",
-		_tag.c_str(), scene->_pictureObjects.size(), scene->_aniObjects.size());
-	debug(1, "LOADTIME %s %u ms", _tag.c_str(), g_system->getMillis(true) - start);
+		transCyrillic(_tag), scene->_pictureObjects.size(), scene->_aniObjects.size());
+	debug(1, "LOADTIME %s %u ms", transCyrillic(_tag), g_system->getMillis(true) - start);
 }
 
 // CGame::CreateContent (FD88C), create_waitscreen: CWaitScreen::CWaitScreen (128510); no file, none

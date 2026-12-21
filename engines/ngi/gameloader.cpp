@@ -111,7 +111,7 @@ bool GameLoader::load(MfcArchive &file) {
 	debugC(1, kDebugLoading, "GameLoader::load()");
 
 	_gameName = file.readPascalString();
-	debugC(1, kDebugLoading, "_gameName: %s", _gameName.c_str());
+	debugC(1, kDebugLoading, "_gameName: %s", transCyrillic(_gameName));
 
 	_gameProject.reset(new GameProject());
 
@@ -125,7 +125,7 @@ bool GameLoader::load(MfcArchive &file) {
 	}
 
 	_gameName = file.readPascalString();
-	debugC(1, kDebugLoading, "_gameName: %s", _gameName.c_str());
+	debugC(1, kDebugLoading, "_gameName: %s", transCyrillic(_gameName));
 
 	_inventory.load(file);
 
@@ -141,7 +141,7 @@ bool GameLoader::load(MfcArchive &file) {
 
 		snprintf(tmp, 11, "%04d.sc2", it->_sceneId);
 
-		debugC(1, kDebugLoading, "sc: %s", tmp);
+		debugC(1, kDebugLoading, "sc: %s", transCyrillic(tmp));
 
 		_sc2array[i].loadFile(tmp);
 	}

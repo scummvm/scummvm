@@ -71,7 +71,7 @@ Graphics::ManagedSurface *loadTga(const Common::Path &name) {
 		stream = SearchMan.createReadStreamForMember(name);
 
 	if (!stream) {
-		warning("Lostpilots::loadTga: cannot find %s", name.toString().c_str());
+		warning("Lostpilots::loadTga: cannot find %s", transCyrillic(name.toString()));
 		return nullptr;
 	}
 

@@ -60,7 +60,7 @@ ZController::ZController(Scene *scene, const XmlNode &node) : _scene(scene) {
 		item.object = objectScene ? objectScene->findVisibleObject(id, 0) : nullptr;
 		if (!item.object) {
 			// the original dereferences it
-			warning("ZCONTROLLER: object %s is not in the scene", child.attrStr("id", ""));
+			warning("ZCONTROLLER: object %s is not in the scene", transCyrillic(child.attrStr("id", "")));
 			continue;
 		}
 

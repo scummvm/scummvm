@@ -68,7 +68,7 @@ bool MoviePlayer::initPlaying() {
 	const float volume = static_cast<float>(g_ngi->getSoundSetting());
 
 	// PP_Video_InitPlaying(path, volume, dontStretch): the movie code of the engine plays it whole
-	warning("STUB/untested: PP_Video_InitPlaying %s (volume %g, dontStretch %d): the AVI player of the engine plays it", path.toString().c_str(), volume, _dontStretch);
+	warning("STUB/untested: PP_Video_InitPlaying %s (volume %g, dontStretch %d): the AVI player of the engine plays it", transCyrillic(path.toString()), volume, _dontStretch);
 	if (!SearchMan.hasFile(path))
 		return false;
 

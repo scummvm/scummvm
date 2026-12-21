@@ -131,7 +131,7 @@ void Cursor::init() {
 	Scene *scene = g_ngi->findScene(ids.find(_sceneName.c_str()));
 	_object = scene ? scene->findVisibleObject(ids.find(_objectName.c_str()), 0) : nullptr;
 	if (!_object)
-		warning("CCursor::Init: the picture %s of the pointer %d was not found", _objectName.c_str(), _type);
+		warning("CCursor::Init: the picture %s of the pointer %d was not found", transCyrillic(_objectName), _type);
 	// the virtual StartMovement of a picture does not exist: only an animation moves
 	if (!_move.empty() && _object && _object->_objtype == kObjTypeStaticANIObject) {
 		static_cast<AniObject *>(_object)->startMovement(ids.find(_move.c_str()), 0, -1, false, true, false, -1, false);

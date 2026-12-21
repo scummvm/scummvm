@@ -62,7 +62,7 @@ bool GameLoader::readSavegame(const char *fname) {
 	Common::ScopedPtr<Common::InSaveFile> saveFile(g_system->getSavefileManager()->openForLoading(fname));
 
 	if (!saveFile) {
-		warning("Cannot open save %s for loading", fname);
+		warning("Cannot open save %s for loading", transCyrillic(fname));
 		return false;
 	}
 
@@ -364,7 +364,7 @@ bool GameProject::load(MfcArchive &file) {
 	debugC(1, kDebugLoading, "_gameProjectVersion = %d", g_ngi->_gameProjectVersion);
 	debugC(1, kDebugLoading, "_pictureScale = %d", g_ngi->_pictureScale);
 	debugC(1, kDebugLoading, "_scrollSpeed = %d", g_ngi->_scrollSpeed);
-	debugC(1, kDebugLoading, "_headerFilename = %s", _headerFilename.c_str());
+	debugC(1, kDebugLoading, "_headerFilename = %s", transCyrillic(_headerFilename));
 
 	_sceneTagList.reset(new SceneTagList());
 

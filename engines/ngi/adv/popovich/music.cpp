@@ -112,7 +112,7 @@ bool startSoundStream1(const Common::Path &path) {
 	Common::File *file = new Common::File();
 
 	if (!file->open(path)) {
-		warning("Could not open %s", path.toString().c_str());
+		warning("Could not open %s", transCyrillic(path.toString()));
 		delete file;
 		return false;
 	}
