@@ -23,6 +23,7 @@
 #include "ngi/adv/anigames/client/client.h"
 #include "ngi/adv/anigames/client/cutscenes.h"
 #include "ngi/adv/anigames/client/office.h"
+#include "ngi/adv/anigames/client/talks.h"
 
 namespace NGI {
 
@@ -64,6 +65,8 @@ public:
 			return new Office(system);
 
 		case kSlotTalks:
+			return new Talks(system);
+
 		case kSlotFotoPanorama:
 		case kSlotFotoZone:
 			return new UnportedMScene(system, scenes);

@@ -43,6 +43,7 @@
 #include "ngi/adv/anigames/client/client.h"
 #include "ngi/adv/anigames/client/lists.h"
 #include "ngi/adv/anigames/client/office.h"
+#include "ngi/adv/anigames/client/talks.h"
 #include "ngi/adv/anigames/client/speechwin.h"
 #include "ngi/adv/anigames/sound.h"
 #include "ngi/ngiarchive.h"
@@ -1583,6 +1584,234 @@ void agOffice(uint &failed) {
 	agOfficeExit(server, 2, failed);
 }
 
+// the talk files, the kinds of the server and the people
+const char *const kTalkFiles[] = { "AniGames/talk_bil.ini", "AniGames/talk_ber.ini", "AniGames/talk_mad.ini" };
+
+void agTalkNodes(AniGames::TalkWin &win, int kind) {
+	debug("DT agtalks kind %d nodes %u", kind, win.nodeCount());
+
+	for (uint i = 1; i <= win.nodeCount(); i++) {
+		const AniGames::TalkNode &node = win.node(i);
+		Common::String line = Common::String::format("DT agtalks kind %d node %u name %s q %s answers", kind, i, node.name().empty() ? "-" : node.name().c_str(),
+		                                              node.question().empty() ? "-" : node.question().c_str());
+
+		for (uint j = 0; j < node.answerCount(); j++)
+			line += Common::String::format(" %s>%s", node.answerText(j).c_str(), node.answerTarget(j).c_str());
+
+		debug("%s", line.c_str());
+	}
+}
+
+// the file without a scene: the nodes and the shuffle of the answers on the stream of the generator
+void agTalkFile(AniGames::GameSystem &system, int kind, uint &failed) {
+	AniGames::TalkWin win(&system);
+
+	win.setMaxBox(100, 100, 600, 500);
+	win.attachObjects();
+	win.setPicture(489 + kind, "title");
+	win.load(kTalkFiles[kind - 5]);
+	agTalkNodes(win, kind);
+
+	static const uint expected[] = { 40, 32, 23 };
+
+	check2(win.nodeCount() == expected[kind - 5], failed, "agtalks", "the number of nodes");
+
+	for (uint i = 1; i <= win.nodeCount(); i++) {
+		if (i > 1)
+			win.startNode(i);
+
+		Common::String order;
+
+		for (uint k = 0; k < AniGames::SpeechWin::kMaxVariants; k++)
+			order += Common::String::format(" %u", win.order(k));
+
+		debug("DT agtalks kind %d shuffle node %u count %u order%s", kind, i, win.variantCount(), order.c_str());
+	}
+
+	win.detachObjects();
+}
+
+// the node that an answer enters (the first of the name), 0 for an answer that ends the talk
+uint agTalkNext(AniGames::TalkWin &win, const Common::String &target) {
+	for (uint k = 1; k <= win.nodeCount(); k++) {
+		if (win.node(k).name() == target)
+			return k;
+	}
+
+	return 0;
+}
+
+// the shortest way from the first node: the nodes and answers clicked, to a node of the name
+// `want`, or to the answer that ends the talk (any other end than "win" for an empty `want`)
+bool agTalkPath(AniGames::TalkWin &win, const Common::String &want, bool toNode, Common::Array<uint> &nodes, Common::Array<uint> &answers, Common::String &target) {
+	Common::Array<uint> parent(win.nodeCount() + 1, 0);
+	Common::Array<uint> via(win.nodeCount() + 1, 0);
+	Common::Array<uint> queue;
+
+	queue.push_back(1);
+	parent[1] = 1;
+
+	for (uint head = 0; head < queue.size(); head++) {
+		const uint at = queue[head];
+		const AniGames::TalkNode &node = win.node(at);
+		bool found = toNode && node.name() == want;
+		uint last = 0;
+
+		for (uint j = 0; j < node.answerCount() && !found && !toNode; j++) {
+			if (!agTalkNext(win, node.answerTarget(j)) && (want.empty() ? node.answerTarget(j) != "win" : node.answerTarget(j) == want)) {
+				found = true;
+				last = j + 1;
+				target = node.answerTarget(j);
+			}
+		}
+
+		if (found) {
+			nodes.clear();
+			answers.clear();
+
+			if (last) {
+				nodes.push_back(at);
+				answers.push_back(last - 1);
+			}
+
+			for (uint walk = at; walk != 1; walk = parent[walk]) {
+				nodes.insert(nodes.begin(), parent[walk]);
+				answers.insert(answers.begin(), via[walk]);
+			}
+
+			if (toNode)
+				target = want;
+
+			return true;
+		}
+
+		for (uint j = 0; j < node.answerCount(); j++) {
+			const uint next = agTalkNext(win, node.answerTarget(j));
+
+			if (next && !parent[next]) {
+				parent[next] = at;
+				via[next] = j;
+				queue.push_back(next);
+			}
+		}
+	}
+
+	return false;
+}
+
+// the click on the answer of the node: the place where the answer is shown now
+void agTalkAnswer(AniGames::Client &client, uint32 &clock, AniGames::TalkWin *win, uint answer) {
+	for (uint place = 0; place < win->variantCount(); place++) {
+		if (win->order(place) != answer)
+			continue;
+
+		const Common::Rect &rect = win->variantRect(place);
+
+		agClick(client, clock, rect.left + rect.width() / 2, rect.top + rect.height() / 2);
+
+		return;
+	}
+
+	debug("DT agtalks FAILED the answer %u is not shown", answer);
+}
+
+// kind of the walk: 0 to the answer "win", 1 to an end that is not a win, 2 to the node g9
+void agTalkWalk(FakeServer &server, int kind, int how, uint &failed) {
+	AniGames::Client client(&server, AniGames::core(), nullptr);
+	uint32 clock = 0;
+
+	client.pulser().useClock(&clock);
+	server._finished.clear();
+	client.start(kind);
+	agTick(client, clock, 4);
+
+	AniGames::Talks *talks = static_cast<AniGames::Talks *>(client.processor().activeScene());
+	AniGames::TalkWin *win = talks->window();
+
+	agWaitWindow(client, clock, win);
+
+	Common::Array<uint> nodes;
+	Common::Array<uint> answers;
+	Common::String target;
+	const bool found = agTalkPath(*win, how == 0 ? "win" : (how == 1 ? "" : "g9"), how == 2, nodes, answers, target);
+
+	if (!found) {
+		debug("DT agtalks kind %d walk %d no way", kind, how);
+
+		return;
+	}
+
+	if (how == 0)
+		agShot();
+
+	Common::String path;
+
+	for (uint i = 0; i < nodes.size(); i++) {
+		check2(win->currentNode() == nodes[i], failed, "agtalks", "the walk is on the node");
+		path += Common::String::format(" %s:%u", win->node(nodes[i]).name().c_str(), answers[i]);
+		agTalkAnswer(client, clock, win, answers[i]);
+		agWaitWindow(client, clock, win);
+	}
+
+	if (how == 2) {
+		agTick(client, clock, 2);
+		agShot();
+	}
+
+	Common::String mark = "-";
+
+	if (talks->hasWinMark() && client.processor().hasActiveScene()) {
+		PictureObject *picture = client.gameSystem().pictureObject(73);
+
+		mark = Common::String::format("%d,%d,%d", (int)picture->_x, (int)picture->_y, (int)picture->_z);
+	}
+
+	debug("DT agtalks kind %d walk %d path%s end %s finished %u result %s winmark %d at %s", kind, how, path.c_str(), target.c_str(), server._finished.size(),
+	      server._finished.empty() ? "-" : server._finished[0].c_str(), talks->hasWinMark(), mark.c_str());
+}
+
+void agTalkClose(FakeServer &server, int kind) {
+	AniGames::Client client(&server, AniGames::core(), nullptr);
+	uint32 clock = 0;
+
+	client.pulser().useClock(&clock);
+	server._finished.clear();
+	client.start(kind);
+	agTick(client, clock, 4);
+
+	AniGames::Talks *talks = static_cast<AniGames::Talks *>(client.processor().activeScene());
+
+	agWaitWindow(client, clock, talks->window());
+
+	const Common::Rect &rect = talks->window()->closeRect();
+
+	agClick(client, clock, rect.left + rect.width() / 2, rect.top + rect.height() / 2);
+	debug("DT agtalks kind %d close finished %u result %s", kind, server._finished.size(), server._finished.empty() ? "-" : server._finished[0].c_str());
+}
+
+void agTalks(uint &failed) {
+	FakeServer server;
+	RecordingFactory factory;
+	AniGames::Client holder(&server, AniGames::core(), &factory);
+
+	g_ngi->_rnd.setSeed(9000);
+	holder.gameSystem().startScene(168);
+
+	for (int kind = 5; kind <= 7; kind++)
+		agTalkFile(holder.gameSystem(), kind, failed);
+
+	holder.gameSystem().stopScene();
+
+	for (int kind = 5; kind <= 7; kind++) {
+		for (int how = 0; how < 3; how++)
+			agTalkWalk(server, kind, how, failed);
+
+		agTalkClose(server, kind);
+	}
+
+	agStream("agtalks", 9000, 4500);
+}
+
 // ---- the sound manager and the step sounds: dttest=agsound ----
 
 void agSound(uint &failed) {
@@ -2043,6 +2272,13 @@ void selfTestAniGames(const Common::String &tool) {
 
 		agOffice(failed);
 		debug("DT agoffice checks failed %u", failed);
+	}
+
+	if (tool == "agtalks") {
+		uint failed = 0;
+
+		agTalks(failed);
+		debug("DT agtalks checks failed %u", failed);
 	}
 
 	if (tool == "agsound") {

@@ -44,6 +44,8 @@ public:
 
 	/** AmbientSounds_add (10005580) */
 	void add(const Common::String &name);
+	/** AmbientSounds_clear (10005530): the sounds go, the interval stays */
+	void clear() { _sounds.clear(); }
 	/** AmbientSounds_setInterval (10005490) */
 	void setInterval(int minimum, int maximum);
 	void enable(bool enabled) { _enabled = enabled; }

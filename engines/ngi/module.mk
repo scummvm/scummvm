@@ -89,6 +89,7 @@ MODULE_OBJS = \
 	adv/anigames/client/speechwin.o \
 	adv/anigames/client/stepsounds.o \
 	adv/anigames/client/tables.o \
+	adv/anigames/client/talks.o \
 	adv/anigames/client/targetframe.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
