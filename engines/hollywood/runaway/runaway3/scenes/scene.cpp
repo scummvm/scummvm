@@ -62,6 +62,8 @@ bool RunawayEngine::loadRoom(const Room &room) {
 }
 
 bool RunawayEngine::loadWalkMap(const Room &room) {
+	// A scene can replace the mask without changing rooms.
+	_hotspotForceRedraw = true;
 	uint mask = room.maskChunk;
 	uint routes = room.routeChunk;
 	// These archives supply a new mask, colour tables and routes as a set.
@@ -342,20 +344,50 @@ void RunawayEngine::walkTo(int x, int y, byte facing) {
 }
 
 byte RunawayEngine::hotspotAt(Common::Point pos) const {
+	int right = pos.x + 1;
+	return hotspotRun(pos, right);
+}
+
+byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 	if (!_screen.getBounds().contains(pos) || _mask.empty())
 		return 0;
-	if (_toolbarTime && pos.y < 132 && pos.x >= 394 && pos.x < 886) {
-		if (pos.x < 586)
-			return pos.x < 490 ? kHelpButton : kHotspotsButton;
-		if (pos.x < 694)
-			return kInventoryButton;
-		return pos.x < 790 ? kAlmanacButton : kMenuButton;
+	if (_toolbarTime && pos.y < 132) {
+		static const int edges[] = {394, 490, 586, 694, 790, 886};
+		for (uint i = 0; i < ARRAYSIZE(edges); ++i) {
+			if (pos.x < edges[i]) {
+				right = MIN(right, edges[i]);
+				if (i)
+					return kHelpButton + i - 1;
+				break;
+			}
+		}
 	}
+	const int left = pos.x;
 	pos += _camera;
 	const uint pixel = pos.y * _background.w + pos.x;
 	if (pixel >= _mask.size())
 		return 0;
-	const byte color = _mask[pixel];
+	if (_state.room == kTent && pos.y >= (_camera.y ? kHeight + 105 : 105)) {
+		const int edge = _camera.y ? 631 : 898;
+		if (pos.x < edge) {
+			right = MIN(right, edge - _camera.x);
+			if (_camera.y)
+				return kTurnAround;
+		} else if (!_camera.y) {
+			return kTurnAround;
+		}
+	}
+
+	// Within a row the remaining hotspots depend only on the mask colour.
+	const byte *run = _mask.data() + pixel;
+	const byte color = *run;
+	if (right > left + 1) {
+		const int length = MIN<uint>(right - left, _mask.size() - pixel);
+		int i = 1;
+		while (i < length && run[i] == color)
+			++i;
+		right = left + i;
+	}
 	const byte spot = _maps[256 + color];
 	if (isChapter1(_state.room))
 		return chapter1Spot(spot);
@@ -381,9 +413,6 @@ byte RunawayEngine::hotspotAt(Common::Point pos) const {
 			return 8;
 	}
 	if (_state.room == kTent) {
-		if ((!_camera.y && pos.x >= 898 && pos.y >= 105) ||
-				(_camera.y && pos.x <= 630 && pos.y >= kHeight + 105))
-			return kTurnAround;
 		if (spot == 8)
 			return 0;
 		if (spot == 5 && _state.flags[kGrenadeUSB])
@@ -465,9 +494,35 @@ Common::U32String RunawayEngine::hotspotName(byte id) const {
 	return _strings.caption(1, roomNumber(_state.room), id);
 }
 
+bool RunawayEngine::hotspotsVisible() const {
+	return !_busy && !_inventory && !_menu.isOpen() && _state.room != kEnd && !_mask.empty();
+}
+
+bool RunawayEngine::hotspotDirty() const {
+	if (!hotspotsVisible())
+		return _hotspotView.visible;
+
+	// Flags and inventory affect both the mask interpretation and the labels.
+	return !_hotspotView.visible || _hotspotView.room != _state.room || _hotspotView.camera != _camera ||
+		_hotspotView.toolbar != (_toolbarTime != 0) || _hotspotView.items != _state.items ||
+		memcmp(_hotspotView.flags, _state.flags, sizeof(_state.flags)) != 0 ||
+		((_state.room == kBedroom || _state.room == kRecreation) && _hotspotView.npcFrame != _npcFrame);
+}
+
 void RunawayEngine::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) {
-	if (!_busy && !_inventory && !_menu.isOpen() && _state.room != kEnd)
-		HotspotSource::getHotspotPositions(hotspots, _screen.getBounds());
+	_hotspotView.visible = hotspotsVisible();
+	if (!_hotspotView.visible)
+		return;
+
+	_hotspotView.room = _state.room;
+	_hotspotView.camera = _camera;
+	_hotspotView.toolbar = _toolbarTime != 0;
+	_hotspotView.npcFrame = _npcFrame;
+	memcpy(_hotspotView.flags, _state.flags, sizeof(_state.flags));
+	if (_hotspotView.items != _state.items)
+		_hotspotView.items = _state.items;
+
+	HotspotSource::getHotspotPositions(hotspots, _screen.getBounds());
 }
 
 void RunawayEngine::playPlayerFrames(uint first, uint last) {

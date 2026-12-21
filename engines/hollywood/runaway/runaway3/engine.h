@@ -43,6 +43,7 @@ public:
 	Common::Error run() override;
 	bool hasFeature(EngineFeature feature) const override;
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
+	bool hotspotDirty() const override;
 	Graphics::HotspotRenderer *createHotspotRenderer() override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
@@ -59,6 +60,14 @@ private:
 		SceneId room = kCorridor;
 		Common::Point position;
 		byte facing = 3;
+		byte flags[kFlagCount] = {};
+		Common::Array<byte> items;
+	};
+	struct HotspotView {
+		SceneId room = kEnd;
+		Common::Point camera;
+		bool visible = false, toolbar = false;
+		uint npcFrame = 0;
 		byte flags[kFlagCount] = {};
 		Common::Array<byte> items;
 	};
@@ -312,6 +321,8 @@ private:
 
 	bool loadInterface();
 	void showMenu();
+	bool hotspotsVisible() const;
+	byte hotspotRun(Common::Point position, int &right) const override;
 	byte hotspotAt(Common::Point position) const override;
 	Common::U32String hotspotName(byte id) const override;
 	Common::U32String command() const;
@@ -368,6 +379,7 @@ private:
 	Common::HashMap<uint, RoomGraphic> _graphics;
 	RoomGraphic _icons, _toolbar[6];
 	State _state;
+	HotspotView _hotspotView;
 	RunawayWalkPath _walk;
 	Common::Point _camera, _mouse;
 	Common::U32String _subtitle;
