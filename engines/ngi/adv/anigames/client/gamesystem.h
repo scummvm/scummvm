@@ -26,14 +26,16 @@
 #include "common/rect.h"
 
 #include "ngi/ngi.h"
+#include "common/ptr.h"
+
+#include "ngi/adv/anigames/core.h"
 #include "ngi/adv/anigames/interface.h"
+#include "ngi/adv/anigames/client/stepsounds.h"
 #include "ngi/adv/barmalei/scene.h"
 
 namespace NGI {
 
 namespace AniGames {
-
-class Core;
 
 /** The fonts the client takes from the server (GameSystem +16 .. +28) */
 enum FontKind {
@@ -45,9 +47,10 @@ enum FontKind {
 };
 
 /** GameSystem ("GSYS BASE", 0x28 bytes, 100037C0): the scene that runs, the view, the fonts */
-class GameSystem {
+class GameSystem : public MessageHook {
 public:
 	GameSystem(IGameServer *server, Core *core);
+	~GameSystem() override;
 
 	IGameServer *server() const { return _server; }
 	Core *core() const { return _core; }
@@ -72,11 +75,18 @@ public:
 	void restoreCursor();
 	/** GameSystem_setScrollSpeed (100042B0) */
 	void setScrollSpeed(int speed);
+	/** GameSystem_createSounds (10003AF0): the step sounds and the hook of the animation messages */
+	void createSounds();
+	/** GameSystem_aniStageHandler (100036E0): the message plays its step sound, then it is freed */
+	void post(Message *message, bool owned) override;
+	/** The step sounds (+32), null before createSounds */
+	StepSounds *stepSounds() const { return _steps.get(); }
 
 private:
 	IGameServer *_server;
 	Core *_core;
 	const FontData *_fonts[kFontCount];
+	Common::ScopedPtr<StepSounds> _steps;
 	uint16 _sceneId = 0;
 	Barmalei::Scene *_scene = nullptr;
 };

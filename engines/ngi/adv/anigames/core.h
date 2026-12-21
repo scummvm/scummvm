@@ -32,6 +32,14 @@ namespace NGI {
 namespace AniGames {
 
 /** The core of the 2002 build: 565 screen, palettes of the animations, scale of the pictures */
+/** What off_1009233C points to: the handler of the messages that the animations post */
+class MessageHook {
+public:
+	virtual ~MessageHook() {}
+
+	virtual void post(Message *message, bool owned) = 0;
+};
+
 class Core : public Barmalei::Core {
 public:
 	Core();
@@ -57,11 +65,15 @@ public:
 	/** The part of the screen that was drawn since the last present goes to the host */
 	void presentDrawn();
 
+	/** off_1009233C: set by the game system of the client; the global handler without it */
+	void setMessageHook(MessageHook *hook) { _hook = hook; }
+
 	/** The animation whose pictures are drawn: its palette and scale */
 	const AniObject *_owner = nullptr;
 	Palettes _palettes;
 
 private:
+	MessageHook *_hook = nullptr;
 	Common::Rect _drawn;
 };
 

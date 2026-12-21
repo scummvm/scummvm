@@ -69,6 +69,7 @@ MODULE_OBJS = \
 	adv/anigames/palettes.o \
 	adv/anigames/profile.o \
 	adv/anigames/scene.o \
+	adv/anigames/sound.o \
 	adv/anigames/client/ambient.o \
 	adv/anigames/client/client.o \
 	adv/anigames/client/gamesystem.o \
@@ -77,6 +78,7 @@ MODULE_OBJS = \
 	adv/anigames/client/pulser.o \
 	adv/anigames/client/scene.o \
 	adv/anigames/client/scenes.o \
+	adv/anigames/client/stepsounds.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \

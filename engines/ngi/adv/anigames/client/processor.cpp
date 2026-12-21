@@ -81,6 +81,8 @@ const uint16 *sceneDataScenes(SceneSlot slot) {
 
 // Processor_ctor (100062F0)
 Processor::Processor(GameSystem *system, SceneFactory *factory) : _system(system) {
+	_system->createSounds();
+
 	for (int i = 0; i < kSlotCount; i++)
 		_scenes[i].reset(factory->create(static_cast<SceneSlot>(i), system));
 }

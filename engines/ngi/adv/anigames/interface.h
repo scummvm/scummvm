@@ -34,12 +34,19 @@ class Adviser;
 class FontData;
 class SoundManager;
 
-/** A wave of the server (slots 1 and 2 of its vtable): releasing it is destroying it */
+/** A sound of nas.dll (the object of CreateSound): releasing it (slot 1) is destroying it */
 class ISound {
 public:
 	virtual ~ISound() {}
 
+	/** Slot 2 (10003470): Play */
 	virtual void play(bool loop) = 0;
+	/** Slot 3 (100034A0): Stop and back to the start */
+	virtual void stop() = 0;
+	/** Slot 5 (100034F0): the volume 0.0 .. 1.0 */
+	virtual void setVolume(float volume) = 0;
+	/** Slot 8 (100035A0): the status bit of playing */
+	virtual bool isPlaying() = 0;
 };
 
 /** What Leo.exe gives the client: vtable off_46D7C0 without the screen and null slots */

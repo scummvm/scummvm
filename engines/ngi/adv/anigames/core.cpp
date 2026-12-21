@@ -44,8 +44,14 @@ int scaled(int value, float scale) {
 Core::Core() {
 }
 
-// globalMessageHandler (1002D530), the scenes get the message from the client
+// off_1009233C: globalMessageHandler (1002D530) until the client sets its own
 void Core::post(Message *message, bool owned) {
+	if (_hook) {
+		_hook->post(message, owned);
+
+		return;
+	}
+
 	Barmalei::Core::globalHandler(*this, message);
 
 	if (owned)

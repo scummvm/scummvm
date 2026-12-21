@@ -38,6 +38,12 @@ GameSystem::GameSystem(IGameServer *server, Core *core) : _server(server), _core
 		_fonts[i] = server->font(names[i]);
 }
 
+// GameSystem_dtor (100039D0)
+GameSystem::~GameSystem() {
+	// the original leaves the hook pointing to the dead object
+	_core->setMessageHook(nullptr);
+}
+
 // GameSystem_getScene (100040E0), Project_getSceneById (10031920)
 Barmalei::Scene *GameSystem::scene(uint16 id) {
 	return _core->sceneById(id ? id : _sceneId);
@@ -83,6 +89,23 @@ void GameSystem::restoreCursor() {
 
 void GameSystem::setScrollSpeed(int speed) {
 	g_ngi->_scrollSpeed = speed;
+}
+
+// GameSystem_createSounds (10003AF0)
+void GameSystem::createSounds() {
+	_steps.reset(new StepSounds(_server));
+	_core->setMessageHook(this);
+}
+
+// GameSystem_aniStageHandler (100036E0)
+void GameSystem::post(Message *message, bool owned) {
+	ISound *sound = _steps->byMessage(message->_cmd);
+
+	if (sound)
+		sound->play(false);
+
+	if (owned)
+		delete message;
 }
 
 } // End of namespace AniGames

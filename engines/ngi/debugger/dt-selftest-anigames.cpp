@@ -40,6 +40,8 @@
 #include "ngi/adv/anigames/core.h"
 #include "ngi/adv/anigames/client/client.h"
 #include "ngi/adv/anigames/client/lists.h"
+#include "ngi/adv/anigames/sound.h"
+#include "ngi/ngiarchive.h"
 #include "ngi/adv/anigames/scene.h"
 #include "ngi/debugger/dt-internal.h"
 
@@ -1013,6 +1015,10 @@ public:
 		_log.push_back(Common::String::format("%s%s", _name.c_str(), loop ? " loop" : ""));
 	}
 
+	void stop() override {}
+	void setVolume(float volume) override {}
+	bool isPlaying() override { return false; }
+
 private:
 	Common::String _name;
 	Common::Array<Common::String> &_log;
@@ -1068,12 +1074,16 @@ public:
 	Common::Array<int> _log;
 };
 
-void check(bool condition, uint &failed, const char *what) {
+void check2(bool condition, uint &failed, const char *test, const char *what) {
 	if (condition)
 		return;
 
-	debug("DT agclient_base FAILED %s", what);
+	debug("DT %s FAILED %s", test, what);
 	failed++;
+}
+
+void check(bool condition, uint &failed, const char *what) {
+	check2(condition, failed, "agclient_base", what);
 }
 
 Common::String listLine(int kind, FakeServer &server) {
@@ -1207,6 +1217,101 @@ void agClientBase(uint &failed) {
 	}
 }
 
+// ---- the sound manager and the step sounds: dttest=agsound ----
+
+void agSound(uint &failed) {
+	AniGames::Core *core = AniGames::core();
+	AniGames::SoundManager manager;
+	NlLibrary pak(Common::Path("data/snd.pak"));
+	uint loaded = 0;
+	uint withVolume = 0;
+	uint hash = 0x811C9DC5;
+
+	check2(pak.isOpen(), failed, "agsound", "snd.pak is not open");
+
+	for (int i = 0; pak.isOpen() && i < pak.count(); i++) {
+		Common::Array<byte> data;
+		Common::String name;
+		uint32 size;
+
+		pak.getInfo(i, size, name);
+		pak.load(i, data);
+
+		AniGames::ISound *plain = manager.create(data, 0);
+		AniGames::ISound *volume = manager.create(data, AniGames::SoundManager::kControlVolume);
+
+		if (!plain || !volume) {
+			debug("DT agsound FAILED the wave %s does not load", name.c_str());
+			failed++;
+		} else {
+			loaded++;
+			withVolume += static_cast<AniGames::Wave *>(volume)->buffer().info()._rate > 0;
+		}
+
+		hash = fnv(reinterpret_cast<const byte *>(name.c_str()), name.size(), hash);
+		delete plain;
+		delete volume;
+	}
+
+	debug("DT agsound waves %u of %d loaded names %08x", loaded, pak.count(), hash);
+	check2(loaded == 96 && withVolume == 96, failed, "agsound", "96 waves load");
+
+	// a wave: loop, stop, volume (the buffer keeps the volume only when it was made with the control)
+	Common::Array<byte> data;
+
+	pak.loadByName("In_step1.wav", data);
+
+	AniGames::Wave *plain = static_cast<AniGames::Wave *>(manager.create(data, 0));
+	AniGames::Wave *volume = static_cast<AniGames::Wave *>(manager.create(data, AniGames::SoundManager::kControlVolume));
+
+	check2(!plain->isPlaying(), failed, "agsound", "a new wave is silent");
+	plain->play(true);
+	check2(plain->isPlaying(), failed, "agsound", "play");
+	plain->stop();
+	check2(!plain->isPlaying(), failed, "agsound", "stop");
+	plain->play(false);
+	check2(plain->isPlaying(), failed, "agsound", "play once");
+	plain->setVolume(0.5f);
+	volume->setVolume(0.5f);
+	debug("DT agsound volume plain %d with control %d", plain->buffer().volume(), volume->buffer().volume());
+	check2(plain->buffer().volume() == 0 && volume->buffer().volume() == AniGames::volumeToDecibels(0.5f), failed, "agsound", "the volume control");
+
+	// the lines of the log
+	static const float volumes[] = { 0.0f, 0.001f, 0.01f, 0.1f, 0.25f, 0.5f, 0.75f, 0.9f, 1.0f };
+
+	for (uint i = 0; i < ARRAYSIZE(volumes); i++)
+		debug("DT agsound decibels %g %d", volumes[i], AniGames::volumeToDecibels(volumes[i]));
+
+	delete plain;
+	delete volume;
+
+	// the step sounds: the message ids of the table, the others and a client that is silent
+	FakeServer server;
+	AniGames::Client client(&server, core, nullptr);
+	AniGames::StepSounds *steps = client.gameSystem().stepSounds();
+
+	check2(steps != nullptr && server._waves.size() == 9, failed, "agsound", "nine step sounds are loaded");
+
+	Common::String line;
+
+	for (int id = 555; id <= 595; id++) {
+		server._played.clear();
+		core->post(new Message(0, id, 0, 0, 0, 1, 0, 0, 0), true);
+
+		if (!server._played.empty())
+			line += Common::String::format(" %d=%s", id, server._played[0].c_str());
+	}
+
+	debug("DT agsound steps%s", line.c_str());
+	check2(line == " 557=In_step2.wav 558=In_step1.wav 559=In_jump1.wav 560=In_jump2.wav 590=In_leos3.wav 591=In_leos1.wav 592=In_leos5.wav 593=In_leos4.wav 594=In_leos2.wav",
+	       failed, "agsound", "message ids of the step sounds");
+
+	steps->setLoaded(false);
+	server._played.clear();
+	core->post(new Message(0, 557, 0, 0, 0, 1, 0, 0, 0), true);
+	check2(server._played.empty(), failed, "agsound", "muted steps");
+}
+
 } // End of anonymous namespace
 
 void selfTestAniGames(const Common::String &tool) {
@@ -1250,6 +1355,13 @@ void selfTestAniGames(const Common::String &tool) {
 
 		agClientBase(failed);
 		debug("DT agclient_base checks failed %u", failed);
+	}
+
+	if (tool == "agsound") {
+		uint failed = 0;
+
+		agSound(failed);
+		debug("DT agsound checks failed %u", failed);
 	}
 
 	if (tool == "agngi32") {
