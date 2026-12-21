@@ -178,7 +178,7 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	const Common::String gameId = ConfMan.get("gameid", target);
 	const bool ownKeys = gameId == "pilot7" || gameId == "popovich" || gameId == "dobrynya" || gameId == "luntik" || gameId == "lostpilots"
 			|| gameId == "vladimir" || gameId == "mdream" || gameId == "newrobinson" || gameId == "newbarmalei" || gameId == "barmalei2000"
-			|| gameId == "halge";
+			|| gameId == "halge" || gameId == "anigames";
 	const Platform platform = parsePlatform(ConfMan.get("platform", target));
 	const bool androidKeys = ownKeys || platform == kPlatformAndroid || platform == kPlatformIOS;
 

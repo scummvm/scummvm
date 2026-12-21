@@ -37,6 +37,7 @@
 #include "ngi/luntik/luntik1/module.h"
 #include "ngi/aw/lostpilots/module.h"
 #include "ngi/aw/vladimir/module.h"
+#include "ngi/adv/anigames/module.h"
 #include "ngi/adv/barmalei2000/module.h"
 #include "ngi/adv/halge/module.h"
 #include "ngi/adv/mdream/module.h"
@@ -180,6 +181,9 @@ GameModule *createGameModule(NGIEngine *vm) {
 
 	case GID_HALGE:
 		return Halge::createModule(vm);
+
+	case GID_ANIGAMES:
+		return AniGames::createModule(vm);
 
 	default:
 		return Fullpipe::createModule(vm);

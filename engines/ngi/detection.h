@@ -40,7 +40,8 @@ enum NGIGameId {
 	GID_NEWROBINSON,
 	GID_NEWBARMALEI,
 	GID_BARMALEI2000,
-	GID_HALGE
+	GID_HALGE,
+	GID_ANIGAMES
 };
 
 /** Engine lines released in parallel: the YYYYMM version only orders builds within one. */

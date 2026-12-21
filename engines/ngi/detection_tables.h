@@ -161,7 +161,9 @@ static const NGIGameDescription gameDescriptions[] = {
 
 	// Спасти леопарда (WWF)
 	// 2002/12. Nikita
-	NGI_GAME("anigames", "AniGames/AniGames.gam", "3d700f03dc9139bd0f6043af2e758391", 424, Common::RU_RUS, 200212, kLineClassic),
+	NGI_GAME2_GID("anigames", "AniGames/AniGames.gam", "3d700f03dc9139bd0f6043af2e758391", 424,
+				  "Leo.exe", "e609abb1d8c62c9b01502b8e7340f15d", 548864,
+				  Common::RU_RUS, GID_ANIGAMES, 200212, kLineClassic),
 
 	// Full Pipe Russian version, 1.1.12 (2003) and 1.1.15 Special Edition (2004)
 	// Полная труба
