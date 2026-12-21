@@ -500,9 +500,15 @@ void DifficultyMenu::onSelect(int row) {
 
 	close();
 
+	// Game_startNew (4219D0): the wait cursor, the reset of the state machine and the state of play
+	ui()->cursors().push(CursorStack::kWait, true);
+
 	if (!map._game->startNew(level))
 		warning("AniGames: a new game could not start");
 
+	ui()->app().state().reset();
+	ui()->app().state().set(StateMachine::kPlay, 0);
+	ui()->cursors().pop();
 	ui()->app().state().setFlag(true);
 }
 
