@@ -23,6 +23,7 @@
 #include "common/debug.h"
 #include "common/config-manager.h"
 #include "common/file.h"
+#include "common/hashmap.h"
 #include "common/str.h"
 
 #include "graphics/managed_surface.h"
@@ -40,6 +41,7 @@
 #include "ngi/adv/anigames/core.h"
 #include "ngi/adv/anigames/client/client.h"
 #include "ngi/adv/anigames/client/lists.h"
+#include "ngi/adv/anigames/client/speechwin.h"
 #include "ngi/adv/anigames/sound.h"
 #include "ngi/ngiarchive.h"
 #include "ngi/adv/anigames/scene.h"
@@ -1029,10 +1031,18 @@ public:
 	AniGames::SoundManager *soundManager() override { return nullptr; }
 	Common::String rootFolder() override { return Common::String(); }
 	Common::String text(const Common::String &key) override { return key; }
-	const AniGames::FontData *font(const Common::String &name) override {
+	// the EFT files of fnt.pak
+	const byte *font(const Common::String &name) override {
 		_fonts.push_back(name);
 
-		return nullptr;
+		if (!_fontFiles.contains(name)) {
+			NlLibrary pak(Common::Path("data/fnt.pak"));
+
+			if (!pak.isOpen() || !pak.loadByName(name, _fontFiles[name]))
+				return nullptr;
+		}
+
+		return _fontFiles[name].data();
 	}
 
 	AniGames::ISound *loadWave(const Common::String &name, bool flag) override {
@@ -1047,6 +1057,7 @@ public:
 	}
 
 	Common::Array<Common::String> _fonts;
+	Common::HashMap<Common::String, Common::Array<byte> > _fontFiles;
 	Common::Array<Common::String> _waves;
 	Common::Array<Common::String> _played;
 	Common::Array<Common::String> _finished;
@@ -1420,6 +1431,213 @@ void agCut(uint &failed) {
 	}
 }
 
+// ---- the text helpers, AniWin and SpeechWin: dttest=agtext ----
+// the lines of the log
+
+Common::String escapeText(const char *text) {
+	Common::String result;
+
+	for (; *text; text++) {
+		if (*text == '\n')
+			result += "\\n";
+		else
+			result += *text;
+	}
+
+	return result;
+}
+
+Common::String linesText(const Common::Array<Common::String> &lines) {
+	Common::String result;
+
+	for (uint i = 0; i < lines.size(); i++)
+		result += "|" + lines[i];
+
+	return result;
+}
+
+void agTextWrap(AniGames::GameSystem &system, uint &failed) {
+	static const char *const names[] = { "comic", "compact", "thin", "small" };
+	static const AniGames::FontKind kinds[] = { AniGames::kFontComic, AniGames::kFontCompact, AniGames::kFontThin, AniGames::kFontSmall };
+	static const char *const texts[] = {
+		"Hello",
+		"The Far Eastern leopard is the rarest big cat of the planet and lives in the forests",
+		"a  b   c d e f g h i j k l m n o p q r s t u v w x y z",
+		"first line \nsecond line after a line feed token \n\n third",
+		"averyveryveryveryverylongwordthatdoesnotfitanywhereinthebox and a short tail",
+		"  leading and trailing spaces  ",
+		"",
+		"x"
+	};
+	static const int widths[] = { 0, 1, 40, 100, 177, 235, 300, 640 };
+	uint cases = 0;
+
+	for (int f = 0; f < 4; f++) {
+		const AniGames::TextFont &font = *system.font(kinds[f]);
+		Common::String line = Common::String::format("DT agtext font %s height %d spacing %d widths", names[f], font.height(), font._info._spacing);
+
+		for (int c = 0; c < 256; c++) {
+			const char text[2] = { static_cast<char>(c), 0 };
+
+			line += Common::String::format(" %d", c ? ngiGetTextWidth(&font._info, text) - font._info._spacing : -1);
+		}
+
+		debug("%s", line.c_str());
+
+		for (uint t = 0; t < ARRAYSIZE(texts); t++) {
+			for (uint w = 0; w < ARRAYSIZE(widths); w++) {
+				Common::Array<Common::String> lines;
+				const uint count = AniGames::wrapText(font, texts[t], widths[w], lines);
+
+				debug("DT agtext wrap %s %d \"%s\" => %u%s", names[f], widths[w], escapeText(texts[t]).c_str(), count, linesText(lines).c_str());
+				cases++;
+				check2(count == lines.size(), failed, "agtext", "the line count is the list size");
+			}
+		}
+	}
+
+	debug("DT agtext wrap cases %u", cases);
+}
+
+void agTextBox(AniGames::GameSystem &system, uint &failed) {
+	AniGames::TextFont &font = *system.font(AniGames::kFontCompact);
+	static const Common::Rect boxes[] = {
+		Common::Rect(0, 0, 200, 40), Common::Rect(10, 20, 300, 31), Common::Rect(100, 100, 130, 160), Common::Rect(5, 5, 5, 5)
+	};
+	static const char *const texts[] = { "Yes", "A longer answer than the box", "" };
+	uint cases = 0;
+
+	for (int align = 0; align < 2; align++) {
+		font._leftAlign = align != 0;
+
+		for (uint b = 0; b < ARRAYSIZE(boxes); b++) {
+			for (uint t = 0; t < ARRAYSIZE(texts); t++) {
+				const AniGames::TextPlace place = AniGames::placeTextBox(font, boxes[b], texts[t]);
+
+				debug("DT agtext box compact %d %d %d %d %d \"%s\" => %d %d %d %d %d", align, boxes[b].left, boxes[b].top, boxes[b].right, boxes[b].bottom,
+				      texts[t], place._x, place._y, place._underlineX1, place._underlineX2, place._underlineY);
+				cases++;
+			}
+		}
+	}
+
+	font._leftAlign = false;
+
+	// the slots of the lines: the ring of the list with its end
+	static const struct {
+		uint _lines;
+		Common::Rect _box;
+		uint _start;
+		int _gap;
+	} slotCases[] = {
+		{ 0, Common::Rect(0, 0, 100, 100), 0, 0 }, { 3, Common::Rect(10, 10, 200, 200), 0, 0 }, { 30, Common::Rect(10, 10, 200, 200), 0, 0 },
+		{ 30, Common::Rect(10, 10, 200, 200), 5, 3 }, { 4, Common::Rect(0, 0, 100, 60), 2, 0 }, { 4, Common::Rect(0, 0, 100, 60), 4, 0 },
+		{ 4, Common::Rect(0, 0, 100, 60), 7, 0 }, { 5, Common::Rect(0, 0, 100, 5), 0, 0 }
+	};
+
+	for (uint i = 0; i < ARRAYSIZE(slotCases); i++) {
+		Common::Array<AniGames::LineSlot> slots;
+		const uint result = AniGames::placeTextLines(font, slotCases[i]._lines, slotCases[i]._box, slotCases[i]._start, slotCases[i]._gap, slots);
+		Common::String line;
+
+		for (uint s = 0; s < slots.size(); s++)
+			line += Common::String::format(" %u:%d,%d,%d,%d", slots[s]._line, slots[s]._box.left, slots[s]._box.top, slots[s]._box.right, slots[s]._box.bottom);
+
+		debug("DT agtext slots %d %u %d %d %d %d %u %d => %u%s", font.height(), slotCases[i]._lines, slotCases[i]._box.left, slotCases[i]._box.top,
+		      slotCases[i]._box.right, slotCases[i]._box.bottom, slotCases[i]._start, slotCases[i]._gap, result, line.c_str());
+		cases++;
+	}
+
+	check2(cases == 32, failed, "agtext", "the box cases");
+	debug("DT agtext box cases %u", cases);
+}
+
+void agTextSpeech(AniGames::Client &client, uint &failed) {
+	AniGames::GameSystem &system = client.gameSystem();
+	AniGames::Core *core = AniGames::core();
+	AniGames::SpeechWin win(&system);
+
+	// the box of the first talk
+	win.setMaxBox(730, 37, 1005, 561);
+	win.attachObjects();
+	win.setPicture(494, "Billy");
+	win.loadText("Hello! I am Billy, and I am glad that you came. The Far Eastern leopard needs your help, and there is not much time left.");
+	win.addVariant("Tell me more about the leopards");
+	win.addVariant("Yes");
+	win.addVariant("I have no time for this, goodbye");
+	win.layout();
+
+	debug("DT agtext speech text lines %u height %d rect %d,%d,%d,%d text %d,%d,%d,%d close %d,%d,%d,%d", win.lineCount(), win.textHeight(), win.rect().left,
+	      win.rect().top, win.rect().right, win.rect().bottom, win.textRect().left, win.textRect().top, win.textRect().right, win.textRect().bottom,
+	      win.closeRect().left, win.closeRect().top, win.closeRect().right, win.closeRect().bottom);
+	debug("DT agtext speech lines%s", linesText(win.lines()).c_str());
+
+	for (uint i = 0; i < win.variantCount(); i++) {
+		debug("DT agtext speech variant %u rect %d,%d,%d,%d lines%s", i, win.variantRect(i).left, win.variantRect(i).top, win.variantRect(i).right,
+		      win.variantRect(i).bottom, linesText(win.variantLines(i)).c_str());
+	}
+
+	check2(win.variantCount() == 3 && win.isConstructed(), failed, "agtext", "the variants of the window");
+
+	// the cursor and the close button
+	win.processCursor(Common::Point(win.variantRect(1).left + 1, win.variantRect(1).top + 1));
+	check2(win.hovered() == 2, failed, "agtext", "the answer under the cursor");
+	win.processCursor(Common::Point(0, 0));
+	check2(win.hovered() == 0, failed, "agtext", "no answer under the cursor");
+	win.processCursor(Common::Point(win.variantRect(2).left + 3, win.variantRect(2).top + 3));
+
+	// the window is drawn on the first scene of the talks
+	system.startScene(168);
+
+	if (system.scene()) {
+		g_ngi->_backgroundSurface.clear();
+		system.scene()->render();
+	}
+
+	win.pulse();
+	check2(win.isShown(), failed, "agtext", "the window is shown");
+
+	const Common::Point inside(win.closeRect().left + 2, win.closeRect().top + 2);
+
+	check2(!win.processRelease(inside), failed, "agtext", "release without a press");
+	win.processPress(inside);
+	check2(win.processRelease(inside) && !win.processRelease(inside), failed, "agtext", "press and release of the close button");
+	win.processPress(Common::Point(0, 0));
+	check2(!win.processRelease(Common::Point(0, 0)), failed, "agtext", "press outside");
+
+	core->presentDrawn();
+	g_system->updateScreen();
+	testShotNow();
+
+	// the order of the answers: 20 swaps of the generator, a permutation of the places
+	win.shuffleVariants(win.variantCount());
+
+	uint seen = 0;
+
+	for (uint i = 0; i < 5; i++)
+		seen |= 1 << win.order(i);
+
+	debug("DT agtext speech order %u %u %u %u %u", win.order(0), win.order(1), win.order(2), win.order(3), win.order(4));
+	check2(seen == 31, failed, "agtext", "the order is a permutation");
+
+	win.clearVariants();
+	check2(win.variantCount() == 0 && win.order(4) == 4, failed, "agtext", "clear the variants");
+
+	win.detachObjects();
+	check2(!win.isConstructed() && !win.isShown(), failed, "agtext", "detach");
+}
+
+void agText(uint &failed) {
+	AniGames::Core *core = AniGames::core();
+	FakeServer server;
+	RecordingFactory factory;
+	AniGames::Client client(&server, core, &factory);
+
+	agTextWrap(client.gameSystem(), failed);
+	agTextBox(client.gameSystem(), failed);
+	agTextSpeech(client, failed);
+}
+
 } // End of anonymous namespace
 
 void selfTestAniGames(const Common::String &tool) {
@@ -1477,6 +1695,13 @@ void selfTestAniGames(const Common::String &tool) {
 
 		agCut(failed);
 		debug("DT agcut checks failed %u", failed);
+	}
+
+	if (tool == "agtext") {
+		uint failed = 0;
+
+		agText(failed);
+		debug("DT agtext checks failed %u", failed);
 	}
 
 	if (tool == "agngi32") {

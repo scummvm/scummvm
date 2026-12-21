@@ -34,8 +34,15 @@ GameSystem::GameSystem(IGameServer *server, Core *core) : _server(server), _core
 
 	setScrollSpeed(10);
 
-	for (int i = 0; i < kFontCount; i++)
-		_fonts[i] = server->font(names[i]);
+	for (int i = 0; i < kFontCount; i++) {
+		const byte *file = server->font(names[i]);
+
+		// the original reads the file without a test
+		if (!file)
+			error("The server has no font %s", names[i]);
+
+		_fonts[i].reset(new TextFont(file));
+	}
 }
 
 // GameSystem_dtor (100039D0)

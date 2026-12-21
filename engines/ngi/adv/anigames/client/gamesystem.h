@@ -30,6 +30,7 @@
 
 #include "ngi/adv/anigames/core.h"
 #include "ngi/adv/anigames/interface.h"
+#include "ngi/adv/anigames/text.h"
 #include "ngi/adv/anigames/client/stepsounds.h"
 #include "ngi/adv/barmalei/scene.h"
 
@@ -56,7 +57,7 @@ public:
 	Core *core() const { return _core; }
 
 	/** GameSystem_getFont: comic.eft, compact.eft, thin.eft and small.eft (10003D50) */
-	const FontData *font(FontKind kind) const { return _fonts[kind]; }
+	TextFont *font(FontKind kind) const { return _fonts[kind].get(); }
 
 	/** GameSystem_getScene (100040E0): the scene of the id, the running one for 0 */
 	Barmalei::Scene *scene(uint16 id = 0);
@@ -99,7 +100,7 @@ public:
 private:
 	IGameServer *_server;
 	Core *_core;
-	const FontData *_fonts[kFontCount];
+	Common::ScopedPtr<TextFont> _fonts[kFontCount];
 	Common::ScopedPtr<StepSounds> _steps;
 	uint16 _sceneId = 0;
 	Barmalei::Scene *_scene = nullptr;

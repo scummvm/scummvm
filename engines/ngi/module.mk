@@ -70,7 +70,9 @@ MODULE_OBJS = \
 	adv/anigames/profile.o \
 	adv/anigames/scene.o \
 	adv/anigames/sound.o \
+	adv/anigames/text.o \
 	adv/anigames/client/ambient.o \
+	adv/anigames/client/aniwin.o \
 	adv/anigames/client/automove.o \
 	adv/anigames/client/client.o \
 	adv/anigames/client/cutscenes.o \
@@ -83,6 +85,7 @@ MODULE_OBJS = \
 	adv/anigames/client/scene.o \
 	adv/anigames/client/scenes.o \
 	adv/anigames/client/scheme.o \
+	adv/anigames/client/speechwin.o \
 	adv/anigames/client/stepsounds.o \
 	adv/anigames/client/targetframe.o \
 	adv/barmalei/app.o \

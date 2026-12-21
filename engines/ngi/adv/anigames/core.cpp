@@ -160,6 +160,10 @@ void Core::drawLine(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2
 	addDrawn(vrtLine16(g_ngi->_backgroundSurface, color, pattern, x1, y1, x2, y2));
 }
 
+void Core::drawText(const FontInfo *font, const char *text, int x, int y) {
+	addDrawn(vrtPutText16(g_ngi->_backgroundSurface, font, text, x, y));
+}
+
 void Core::drawPicture(PictureObject *picture, int x, int y) {
 	Texture *texture = picture->_picture;
 	const float scale = picture->_scaleX;

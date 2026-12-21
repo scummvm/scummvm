@@ -24,6 +24,7 @@
 #define NGI_ANIGAMES_CORE_H
 
 #include "ngi/ngi.h"
+#include "ngi/ngi32.h"
 #include "ngi/adv/barmalei/core.h"
 #include "ngi/adv/anigames/palettes.h"
 
@@ -31,7 +32,6 @@ namespace NGI {
 
 namespace AniGames {
 
-/** The core of the 2002 build: 565 screen, palettes of the animations, scale of the pictures */
 /** What off_1009233C points to: the handler of the messages that the animations post */
 class MessageHook {
 public:
@@ -40,6 +40,7 @@ public:
 	virtual void post(Message *message, bool owned) = 0;
 };
 
+/** The core of the 2002 build: 565 screen, palettes of the animations, scale of the pictures */
 class Core : public Barmalei::Core {
 public:
 	Core();
@@ -70,6 +71,8 @@ public:
 	void fillRect(uint32 color, int x1, int y1, int x2, int y2);
 	/** vrtLine (NGI32_17): a line on the screen, the pattern -1 is a solid one */
 	void drawLine(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2);
+	/** vrtPutText (NGI32_316): the text with the font at x, y of the screen */
+	void drawText(const FontInfo *font, const char *text, int x, int y);
 	/** PictureObject_draw (10027860): the picture at x, y of the view; -1 keeps its place */
 	void drawPicture(PictureObject *picture, int x, int y);
 

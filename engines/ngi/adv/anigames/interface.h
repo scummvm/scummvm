@@ -31,7 +31,6 @@ namespace NGI {
 namespace AniGames {
 
 class Adviser;
-class FontData;
 class SoundManager;
 
 /** A sound of nas.dll (the object of CreateSound): releasing it (slot 1) is destroying it */
@@ -60,8 +59,8 @@ public:
 	virtual Common::String rootFolder() = 0;
 	/** Slot 3: the text of a key */
 	virtual Common::String text(const Common::String &key) = 0;
-	/** Slot 4: a font of the resources by its file name */
-	virtual const FontData *font(const Common::String &name) = 0;
+	/** Slot 4: the file of a font of the resources by its file name, owned by the server */
+	virtual const byte *font(const Common::String &name) = 0;
 	/** Slot 5: a wave by its file name; null when there is none */
 	virtual ISound *loadWave(const Common::String &name, bool flag) = 0;
 	/** Slot 6 (456800): the adviser of the index */
