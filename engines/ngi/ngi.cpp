@@ -533,7 +533,7 @@ Common::Error NGIEngine::initScreen(int width, int height) {
 	// ngiTuneDirectDraw 0x100D of pilot7 (Ngi32 10001A80): 16 bit virtual screen, 800x600
 	if (usesScreen16()) {
 		format = Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0);
-		vrtBind16();
+		vrtBind16(width, height);
 	}
 	_backgroundSurface.create(width + 2 * _wideOfs, height, format);
 	_game->screenCreated();

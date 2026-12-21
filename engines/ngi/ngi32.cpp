@@ -522,8 +522,6 @@ void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2, byte alpha) {
 namespace {
 
 enum {
-	kScreenWidth = 800,
-	kScreenHeight = 600,
 	kColorKey = 0x1000000
 };
 
@@ -533,12 +531,14 @@ const uint32 kTypeCB565 = MKTAG('C', 'B', 5, 'e');
 
 // the context of vrtBind (10004D00) and the palette pointer (100130B8)
 struct Screen16 {
+	int _width = 800;
+	int _height = 600;
 	int _originX = 0;
 	int _originY = 0;
 	int _clipLeft = 0;
 	int _clipTop = 0;
-	int _clipRight = kScreenWidth - 1;
-	int _clipBottom = kScreenHeight - 1;
+	int _clipRight = 799;
+	int _clipBottom = 599;
 	uint32 _palette[256] = {};
 };
 
@@ -647,7 +647,7 @@ void fillRow(uint16 *dest, int count, uint color, bool blendMode, byte alpha) {
 
 bool isScreen16(const Graphics::ManagedSurface &surface) {
 	return surface.format.bytesPerPixel == 2 && surface.format.rBits() == 5 && surface.format.gBits() == 6 && surface.format.bBits() == 5 &&
-			surface.w >= kScreenWidth && surface.h >= kScreenHeight;
+			surface.w >= g_screen16._width && surface.h >= g_screen16._height;
 }
 
 } // End of anonymous namespace
@@ -662,12 +662,14 @@ const uint32 *ngiGetPalettePointer() {
 	return g_screen16._palette;
 }
 
-// vrtBind (10004D00): the clip rectangle is the screen, the origin 0, 0
-void vrtBind16() {
+// vrtBind (10004D00): the clip rectangle is the whole screen, the origin 0, 0
+void vrtBind16(int width, int height) {
+	g_screen16._width = width;
+	g_screen16._height = height;
 	g_screen16._originX = g_screen16._originY = 0;
 	g_screen16._clipLeft = g_screen16._clipTop = 0;
-	g_screen16._clipRight = kScreenWidth - 1;
-	g_screen16._clipBottom = kScreenHeight - 1;
+	g_screen16._clipRight = width - 1;
+	g_screen16._clipBottom = height - 1;
 }
 
 // vrtSetOrigin (10004E90)
@@ -681,9 +683,9 @@ void vrtSetClipRect(int left, int top, int right, int bottom) {
 	Screen16 &screen = g_screen16;
 
 	screen._clipLeft = MAX(0, screen._originX + left);
-	screen._clipRight = MIN(kScreenWidth - 1, screen._originX + right);
+	screen._clipRight = MIN(screen._width - 1, screen._originX + right);
 	screen._clipTop = MAX(0, screen._originY + top);
-	screen._clipBottom = MIN(kScreenHeight - 1, screen._originY + bottom);
+	screen._clipBottom = MIN(screen._height - 1, screen._originY + bottom);
 }
 
 // vrtGetClipRect (10004F40)
@@ -977,7 +979,7 @@ Common::Rect vrtPutText16(Graphics::ManagedSurface &surface, const FontInfo *inf
 				const int px = x + column;
 				const int py = y + row;
 
-				if (glyph[row * width + column] && px >= 0 && px < kScreenWidth && py >= 0 && py < kScreenHeight)
+				if (glyph[row * width + column] && px >= 0 && px < g_screen16._width && py >= 0 && py < g_screen16._height)
 					screenLine(surface, py)[px] = color;
 			}
 		}
@@ -985,7 +987,7 @@ Common::Rect vrtPutText16(Graphics::ManagedSurface &surface, const FontInfo *inf
 		x += width + info->_spacing;
 	}
 
-	return Common::Rect(MAX(first, 0), MAX(y, 0), MIN<int>(x, kScreenWidth), MIN<int>(y + info->_height, kScreenHeight));
+	return Common::Rect(MAX(first, 0), MAX(y, 0), MIN<int>(x, g_screen16._width), MIN<int>(y + info->_height, g_screen16._height));
 }
 
 // The 8 bit virtual screen of the 1997 builds (Ngi32 of 199705)

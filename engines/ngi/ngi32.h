@@ -69,7 +69,7 @@ void vrtPutPixel(uint32 color, int mode, int x, int y);
 /** vrtRectangle: both corners are inside, colour 0x00RRGGBB; alpha < 255 is blend mode 1 */
 void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2, byte alpha = 0xFF);
 
-// The 16 bit virtual screen (ngiTuneDirectDraw 0x1004, 800x600, RGB565), docs/pilot7-ngi32.md
+// The 16 bit virtual screen (ngiTuneDirectDraw 0x1004 or 0x2004)
 
 /** The DIB of the DLL: x, y, width, height, data, type, flags (+ the size of the data) */
 struct Dib16 {
@@ -91,8 +91,8 @@ struct Dib16 {
 void ngiSetPalettePointer(const uint32 *palette);
 /** ngiGetPalettePointer (10001280): the 256 dwords that ngiSetPalettePointer set */
 const uint32 *ngiGetPalettePointer();
-/** vrtBind (10004D00) of the 16 bit screen: origin 0, 0 and the clip rectangle 0, 0, 799, 599 */
-void vrtBind16();
+/** vrtBind (10004D00) of the 16 bit screen: origin 0, 0, the clip rectangle is the whole screen */
+void vrtBind16(int width, int height);
 /** vrtSetOrigin (10004E90) */
 void vrtSetOrigin(int x, int y);
 /** vrtSetClipRect (10004ED0): inclusive corners, relative to the origin, cut to the screen */

@@ -2719,7 +2719,7 @@ void NGIEngine::sceneFade(Scene *sc, bool direction) {
 
 		// a black rectangle in blend mode 1 over the scene (vrtRectangle 10005980)
 		if (usesScreen16()) {
-			const Common::Rect area = vrtRectangle16(g_ngi->_backgroundSurface, 0, 0, 0, 800, 600, true, direction ? 255 - dim : dim);
+			const Common::Rect area = vrtRectangle16(g_ngi->_backgroundSurface, 0, 0, 0, _backgroundSurface.w, _backgroundSurface.h, true, direction ? 255 - dim : dim);
 
 			g_ngi->presentRect(area.left, area.top, area.width(), area.height());
 		} else {
