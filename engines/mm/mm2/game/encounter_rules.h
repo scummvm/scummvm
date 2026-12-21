@@ -38,11 +38,11 @@ bool saveEncounterParty(byte *state, uint size);
 class PlayEncounterServices {
 public:
 	virtual ~PlayEncounterServices() {}
-	virtual bool startEncounter() = 0;
-	virtual bool showLostMessageAndWait() = 0;
 	virtual bool isTurnSuspended() const { return false; }
-	virtual bool refreshBoundary() = 0;
 	virtual bool redrawScreen() = 0;
+	virtual bool refreshBoundary() = 0;
+	virtual bool showLostMessageAndWait() = 0;
+	virtual bool startEncounter() = 0;
 };
 
 bool applyPartyRetreat(byte *resident, uint residentSize);

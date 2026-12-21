@@ -18,7 +18,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/file.h"
@@ -31,6 +30,7 @@
 #include "common/util.h"
 #include "engines/engine.h"
 #include "mm/mm2/data/equipment.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/roster.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/gfx/text.h"
@@ -83,12 +83,6 @@ bool Resources::loadFont() {
 	return true;
 }
 
-bool Resources::readImage(const char *name, Common::Array<byte> &data) const {
-	Common::String filename(name);
-	filename += _mode == Common::kRenderCGA ? ".4" : ".16";
-	return readFile(Common::Path(filename), data) && !data.empty();
-}
-
 bool Resources::loadImage(const char *name, Gfx::ImageResource &image) const {
 	Common::Array<byte> data;
 	return readImage(name, data) && image.loadData(data.data(), data.size(),
@@ -101,6 +95,12 @@ void Resources::loadSpells() {
 		error("MM2: Could not read spell metadata from spells.dat");
 }
 
+bool Resources::readImage(const char *name, Common::Array<byte> &data) const {
+	Common::String filename(name);
+	filename += _mode == Common::kRenderCGA ? ".4" : ".16";
+	return readFile(Common::Path(filename), data) && !data.empty();
+}
+
 bool Resources::loadItems() {
 	if (!_items.empty())
 		return true;
@@ -111,25 +111,6 @@ bool Resources::loadItems() {
 	for (uint i = 0; i < Data::kItemCount; ++i)
 		_itemPrices[i] = READ_LE_UINT16(_items.data() + i * Data::kItemRecordSize + Data::kDosItemBasePrice);
 	return true;
-}
-
-Common::String Resources::itemName(byte item) {
-	if (!loadItems() || item >= _items.size() / Data::kItemRecordSize)
-		return Common::String::format("Item %u", item);
-	const char *name = reinterpret_cast<const char *>(_items.data() + item * Data::kItemRecordSize);
-	return Common::String(name, Common::strnlen(name, Data::kItemRecordSize));
-}
-
-bool Resources::loadItemRecords(byte *resident, uint size) {
-	const uint bytes = Data::kItemCount * Data::kItemRecordSize;
-	if (!resident || size < Data::kItemRecordsOffset + bytes || !loadItems())
-		return false;
-	Common::copy(_items.begin(), _items.begin() + bytes, resident + Data::kItemRecordsOffset);
-	return true;
-}
-
-bool Resources::loadMonsterRecords(Common::Array<byte> &records) {
-	return readPackedFile("monsters.dat", records) && records.size() >= 256 * 26;
 }
 
 bool Resources::decodeStringBank(byte *resident, uint residentSize, byte bank,
@@ -153,6 +134,25 @@ bool Resources::decodeStringBank(byte *resident, uint residentSize, byte bank,
 	return true;
 }
 
+Common::String Resources::itemName(byte item) {
+	if (!loadItems() || item >= _items.size() / Data::kItemRecordSize)
+		return Common::String::format("Item %u", item);
+	const char *name = reinterpret_cast<const char *>(_items.data() + item * Data::kItemRecordSize);
+	return Common::String(name, Common::strnlen(name, Data::kItemRecordSize));
+}
+
+bool Resources::loadItemRecords(byte *resident, uint size) {
+	const uint bytes = Data::kItemCount * Data::kItemRecordSize;
+	if (!resident || size < Data::kItemRecordsOffset + bytes || !loadItems())
+		return false;
+	Common::copy(_items.begin(), _items.begin() + bytes, resident + Data::kItemRecordsOffset);
+	return true;
+}
+
+bool Resources::loadMonsterRecords(Common::Array<byte> &records) {
+	return readPackedFile("monsters.dat", records) && records.size() >= 256 * 26;
+}
+
 bool Resources::loadStringBank(byte *resident, uint size, byte bank) {
 	Common::Array<byte> data;
 	return readPackedFile("str.dat", data) && decodeStringBank(resident, size, bank, data.data(), data.size());
@@ -160,6 +160,14 @@ bool Resources::loadStringBank(byte *resident, uint size, byte bank) {
 
 Common::SeekableReadStream *Resources::openSave(const Common::String &name) {
 	return g_system->getSavefileManager()->openForLoading(name);
+}
+
+bool Resources::readIntroMelody(Common::Array<byte> &data) {
+	return readFile("timer.drv", data);
+}
+
+bool Resources::readMapEvents(bool outdoor, Common::Array<byte> &data) {
+	return readFile(outdoor ? "eventso.dat" : "eventsi.dat", data);
 }
 
 bool Resources::readMapFiles(Common::Array<byte> &attributes, Common::Array<byte> &maps) {
@@ -170,19 +178,15 @@ bool Resources::readMapFiles(Common::Array<byte> &attributes, Common::Array<byte
 		readFile("map.dat", maps) && !maps.empty() && unpackData(packed, attributes);
 }
 
-bool Resources::readMapEvents(bool outdoor, Common::Array<byte> &data) {
-	return readFile(outdoor ? "eventso.dat" : "eventsi.dat", data);
-}
-
-bool Resources::readIntroMelody(Common::Array<byte> &data) {
-	return readFile("timer.drv", data);
-}
-
-bool Resources::readTransferRoster(const Common::Path &name, Common::Array<byte> &roster, Common::Array<byte> &defaults) {
-	if (!readFile(name, roster, Roster::kTransferRosterBytes))
-		return false;
-	readFile("default.dat", defaults, Roster::kDefaultSlotCount * Roster::kRecordSize);
-	return true;
+void Resources::readReplaySeeds(const Common::Path &path, Common::Array<uint16> &seeds) {
+	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::FSNode(path).createReadStream());
+	if (!stream)
+		return;
+	while (!stream->eos() && !stream->err()) {
+		const Common::String line = stream->readLine();
+		if (!line.empty())
+			seeds.push_back((uint16)(strtol(line.c_str(), nullptr, 16)));
+	}
 }
 
 void Resources::readRoster(const Common::String &saveName, Common::Array<byte> &roster, Common::Array<byte> &state) {
@@ -224,15 +228,11 @@ bool Resources::readSave(Common::SeekableReadStream &stream, SavePayload &save) 
 	return true;
 }
 
-void Resources::readReplaySeeds(const Common::Path &path, Common::Array<uint16> &seeds) {
-	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::FSNode(path).createReadStream());
-	if (!stream)
-		return;
-	while (!stream->eos() && !stream->err()) {
-		const Common::String line = stream->readLine();
-		if (!line.empty())
-			seeds.push_back((uint16)(strtol(line.c_str(), nullptr, 16)));
-	}
+bool Resources::readTransferRoster(const Common::Path &name, Common::Array<byte> &roster, Common::Array<byte> &defaults) {
+	if (!readFile(name, roster, Roster::kTransferRosterBytes))
+		return false;
+	readFile("default.dat", defaults, Roster::kDefaultSlotCount * Roster::kRecordSize);
+	return true;
 }
 
 } // namespace MM2

@@ -44,8 +44,8 @@ struct TempleOffer {
 };
 bool prepareTempleVisit(byte *state, uint selected, bool guild, bool membership, TempleOffer &offer);
 void resetTavernDrinks(byte *state);
-bool selectShopCustomer(byte *state, uint selected);
 void selectShopAction(byte *state, uint mode);
+bool selectShopCustomer(byte *state, uint selected);
 
 enum BlacksmithField {
 	kWeaponStock = 0x43c8,
@@ -75,32 +75,32 @@ enum BlacksmithField {
 enum ShopResult { kItemBought, kItemSold, kItemIdentified, kCustomerUnfit, kEmptyOffer, kBackpackFull, kCannotAfford };
 enum CleanseResult { kSkillsCleared, kInsufficientGold, kInvalidSkills };
 
-bool takeArenaTicket(byte *resident, bool &found, byte &ticket);
+void leaveArenaCell(byte *resident);
 bool rollArenaEncounter(byte *resident);
 bool settleArenaBattle(byte *resident, uint size, byte ticket, bool &won, uint32 &prize);
-void leaveArenaCell(byte *resident);
+bool takeArenaTicket(byte *resident, bool &found, byte &ticket);
 
 enum TavernEffect { kDrinkServed, kDrinkPoisoned, kFoodDiseased, kSpecialtyServed };
 bool applyTavernItem(byte *state, byte *record, bool drinks, uint index, TavernEffect &effect);
 bool payTownCost(byte *record, uint32 cost, uint32 &remaining);
 bool servePartyMeal(byte *state);
 
-uint32 townSpellPrice(const byte *member, bool guild, byte spell, uint level, byte code);
-void templeServicePrices(const byte *member, uint16 factor, uint32 *price);
+bool applyTempleService(byte *state, byte *member, uint index, byte spell, uint &message, bool &blessing);
 bool healTempleHireling(byte *member);
 void learnTownSpell(byte *member, byte spell);
-bool applyTempleService(byte *state, byte *member, uint index, byte spell, uint &message, bool &blessing);
+void templeServicePrices(const byte *member, uint16 factor, uint32 *price);
+uint32 townSpellPrice(const byte *member, bool guild, byte spell, uint level, byte code);
 
 enum GuildPurchase { kSpellPurchased, kSpellUnavailable, kSpellBuyerUnfit, kSpellTooCostly };
 GuildPurchase buyGuildSpell(byte *member, uint32 price, byte spell);
 enum NewsResult { kNewsAvailable, kListenerUnfit, kTipTooCostly, kNoTip };
 bool askTavernNews(byte *state, byte *record, bool rumor, NewsResult &result, int16 &pair, uint32 &gold);
 
-void resetShopStock(byte *state);
-bool prepareShopOffers(byte *state, const Data::ItemPrices &basePrices);
-ShopResult tradeShopItem(byte *state, uint itemIndex);
-bool finishShopSale(byte *state, uint slot);
 CleanseResult cleanseSkills(byte *state, uint size, uint slot);
+bool finishShopSale(byte *state, uint slot);
+bool prepareShopOffers(byte *state, const Data::ItemPrices &basePrices);
+void resetShopStock(byte *state);
+ShopResult tradeShopItem(byte *state, uint itemIndex);
 
 const uint16 kBlessingsReceived = 0x58e0;
 void grantTempleBlessing(byte *state);

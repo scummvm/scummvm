@@ -32,9 +32,9 @@ class ResidentRandom {
 public:
 	explicit ResidentRandom(uint16 seed) : _seed(seed) {}
 
+	void mixDosTime(uint16 dx, uint16 cx);
 	uint16 seed() const { return _seed; }
 	void setSeed(uint16 seed) { _seed = seed; }
-	void mixDosTime(uint16 dx, uint16 cx);
 
 	bool range(uint16 first, uint16 second, uint16 &result);
 

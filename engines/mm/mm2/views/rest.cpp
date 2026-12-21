@@ -19,10 +19,10 @@
  */
 
 #include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/party_rest.h"
+#include "mm/mm2/mm2.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
-#include "mm/mm2/mm2.h"
-#include "mm/mm2/game/party_rest.h"
 
 namespace MM {
 namespace MM2 {
@@ -53,10 +53,6 @@ void Rest::draw() {
 		scripts().drawCenteredMessage(_allowed ? "Rest here? (Y/N)" : "Too dangerous!");
 }
 
-bool Rest::waitAnswer() {
-	return g_engine->playResidentState()[Data::kOutdoors] ? waitKey() : waitIndoor();
-}
-
 bool Rest::handleInput(uint16 key) {
 	if (_inEncounter)
 		return endDialog();
@@ -74,6 +70,10 @@ bool Rest::handleInput(uint16 key) {
 		return false;
 	_inEncounter = g_engine->focusedView() != this;
 	return _inEncounter ? waitChild() : endDialog();
+}
+
+bool Rest::waitAnswer() {
+	return g_engine->playResidentState()[Data::kOutdoors] ? waitKey() : waitIndoor();
 }
 
 } // namespace Views

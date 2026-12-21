@@ -50,33 +50,33 @@ class Caves : public ServiceDialog {
 	byte _x = 0;
 	Common::Array<byte> _monsters;
 	bool _eligible = false;
-	bool startDialog() override;
+	void drawTextAt(uint column, uint row, const char *text);
+	bool finishSlide();
 	bool handleInput(uint16 key) override;
 	bool leave();
-	bool questChoice(uint16 key);
-	bool showQuestResult();
-	void drawTextAt(uint column, uint row, const char *text);
-	void writeMonsterName(byte id);
-	bool showBooths();
 	bool playBooth(byte booth);
+	bool questChoice(uint16 key);
 	bool selectEra(uint16 key);
-	bool finishSlide();
+	bool showBooths();
+	bool showQuestResult();
+	bool startDialog() override;
 	bool tradeMember(uint16 key);
 	bool tradeMessage(uint message);
+	void writeMonsterName(byte id);
 
-	bool visitQuest(ScriptServices &services, byte lord);
-	bool visitJoke(ScriptServices &services);
 	bool visitCircus(ScriptServices &services);
-	bool visitWayback(ScriptServices &services);
-	bool visitTeleport();
-	bool visitSlide(ScriptServices &services);
 	bool visitItem(ScriptServices &services, byte rack);
+	bool visitJoke(ScriptServices &services);
+	bool visitQuest(ScriptServices &services, byte lord);
+	bool visitSlide(ScriptServices &services);
+	bool visitTeleport();
 	bool visitTrade(byte command);
+	bool visitWayback(ScriptServices &services);
 
 public:
 	Caves() : ServiceDialog("Caves") {}
-	bool visit(byte service);
 	void draw() override;
+	bool visit(byte service);
 };
 
 } // namespace Views

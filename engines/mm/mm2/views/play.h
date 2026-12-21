@@ -21,15 +21,15 @@
 #ifndef MM_MM2_VIEWS_PLAY_H
 #define MM_MM2_VIEWS_PLAY_H
 
-#include "common/queue.h"
 #include "common/ptr.h"
+#include "common/queue.h"
+#include "mm/mm2/game/command_dispatch.h"
+#include "mm/mm2/views/play/map_view.h"
+#include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/monster_animation.h"
+#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/game/command_dispatch.h"
-#include "mm/mm2/views/play/modal.h"
-#include "mm/mm2/views/play/map_view.h"
-#include "mm/mm2/views/play/panels.h"
 
 namespace MM {
 namespace MM2 {
@@ -51,17 +51,17 @@ class PlayView : public PlayInput {
 	bool nextInputPoll(uint32 &deadline) const override;
 	MonsterAnimationServices _monsterAnimation;
 
-	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
-	void refreshPlayBoundary();
-	bool syncControlRoster();
-	bool redrawPartyLost();
+	bool advance();
 	bool advanceRest(int16 ticks);
+	uint16 pollCommand(bool firstPoll);
+	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
+	bool readEvent(Common::Event &event);
+	bool redrawPartyLost();
+	void refreshPlayBoundary();
+	bool restorePendingSave();
 	bool resumeControlDeath();
 	void startPlaySession();
-	bool restorePendingSave();
-	bool advance();
-	uint16 pollCommand(bool firstPoll);
-	bool readEvent(Common::Event &event);
+	bool syncControlRoster();
 
 public:
 	void bufferEvent(const Common::Event &event) { _input.push(event); }
@@ -75,15 +75,15 @@ public:
 	PlayPanelsView _panels;
 
 	PlayView() : PlayInput("Play"), _mapView(this), _panels(this) {}
-	MonsterAnimationServices &monsterAnimation() { return _monsterAnimation; }
-	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
-	bool openInnSelection(byte mode);
-	bool finishInnSelection(bool selected);
-	void movementEffect(int16 effect, std::function<void()> resume);
-	bool processCommand(Game::PlayCommandAction action, uint16 argument);
-	bool isWaitingForKey() const { return _phase == kWaitForKey; }
-	void rebuildScreen(PlayPanelsView::Frame frame);
 	void draw() override;
+	bool finishInnSelection(bool selected);
+	bool isWaitingForKey() const { return _phase == kWaitForKey; }
+	MonsterAnimationServices &monsterAnimation() { return _monsterAnimation; }
+	void movementEffect(int16 effect, std::function<void()> resume);
+	bool openInnSelection(byte mode);
+	bool processCommand(Game::PlayCommandAction action, uint16 argument);
+	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
+	void rebuildScreen(PlayPanelsView::Frame frame);
 	bool tick() override;
 };
 

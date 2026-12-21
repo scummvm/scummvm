@@ -19,79 +19,34 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
-#include "mm/mm2/views/play/monster_animation.h"
-#include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/views/play/runtime_services.h"
 #include "common/config-manager.h"
+#include "common/endian.h"
 #include "common/events.h"
+#include "common/random.h"
 #include "common/rendermode.h"
+#include "common/savefile.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "engines/util.h"
 #include "graphics/fonts/dosfont.h"
-#include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
 #include "mm/mm2/console.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/command_dispatch.h"
 #include "mm/mm2/maps/events.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
+#include "mm/mm2/views/play/monster_animation.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/views.h"
 #include <functional>
-#include "common/endian.h"
-#include "common/random.h"
-#include "common/savefile.h"
 
 namespace MM {
 namespace MM2 {
-
-void Views::PlayView::startPlaySession() {
-	g_engine->initializePlayState();
-
-	g_engine->getScreen()->clear(0);
-	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
-	const bool initialOutdoor = g_engine->_playState.mapType == 3 || g_engine->_playState.mapType == 4 || g_engine->_playState.mapType == 6;
-	if (!g_engine->_playEventBlocks.loadPlayEventBlock(g_engine->_playState.mapId, initialOutdoor))
-		error("MM2: Could not load map events for screen %u", g_engine->_playState.mapId);
-	uint32 eventDigest = 2166136261U;
-	for (byte value : g_engine->_playEventBlocks.current())
-		eventDigest = (eventDigest ^ value) * 16777619U;
-	debug(1, "MM2 map %u event data: %u bytes, FNV-1a %08x", g_engine->_playState.mapId, g_engine->_playEventBlocks.current().size(), eventDigest);
-	if (!_mapView.loadStartingScene(g_engine->_playState.mapType))
-		error("MM2: Could not load play view resources");
-	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
-	g_engine->_playState.resident[Data::kMapType] = g_engine->_playState.mapType;
-	g_engine->_playState.resident[Data::kOutdoors] = initialOutdoor ? 1 : 0;
-	Common::copy(g_engine->_playState.mapAttributes, g_engine->_playState.mapAttributes + 0x40, g_engine->_playState.resident.begin() + Data::kCurrentMapAttributes);
-	if (initialOutdoor && !_mapView.loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
-	g_engine->_playState.resident[Data::kLoadedMapId] = 0xff;
-	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
-		error("MM2: Could not initialize resident map data");
-	g_engine->getScreen()->openBackPage();
-	rebuildScreen(PlayPanelsView::Frame::initial);
-	g_engine->getScreen()->copyPage(1, 0);
-	g_engine->getScreen()->selectPage(0);
-	g_engine->updateScreen();
-	MetaEngine::setKeybindingMode(KBMODE_PLAY);
-	clearPeeked(true);
-	g_engine->_playState.resident[Data::kCheckTileEvent] = 1;
-
-	_playServices.reset(new RuntimeServices(*g_engine));
-	_scriptServices.reset(new ScriptServices(*g_engine));
-	_playServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
-	_scriptServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
-	_playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
-	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
-	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
-	_playServices->redrawLost = [this]() { return redrawPartyLost(); };
-	_scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
-
-	_playServices->command = [this](Game::PlayCommandAction action, uint16 argument) { return processCommand(action, argument); };
-	_scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
-}
 
 bool Views::PlayView::restorePendingSave() {
 	SavePayload &save = g_engine->_pendingRestore;
@@ -140,6 +95,51 @@ bool Views::PlayView::restorePendingSave() {
 	debug(1, "MM2: Restored ScummVM save on map %u at %u,%u facing %c",
 			g_engine->_playState.mapId, g_engine->_playState.resident[Data::kPlayX], g_engine->_playState.resident[Data::kPlayY], g_engine->_playState.resident[Data::kPlayFacing]);
 	return true;
+}
+
+void Views::PlayView::startPlaySession() {
+	g_engine->initializePlayState();
+
+	g_engine->getScreen()->clear(0);
+	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
+	const bool initialOutdoor = g_engine->_playState.mapType == 3 || g_engine->_playState.mapType == 4 || g_engine->_playState.mapType == 6;
+	if (!g_engine->_playEventBlocks.loadPlayEventBlock(g_engine->_playState.mapId, initialOutdoor))
+		error("MM2: Could not load map events for screen %u", g_engine->_playState.mapId);
+	uint32 eventDigest = 2166136261U;
+	for (byte value : g_engine->_playEventBlocks.current())
+		eventDigest = (eventDigest ^ value) * 16777619U;
+	debug(1, "MM2 map %u event data: %u bytes, FNV-1a %08x", g_engine->_playState.mapId, g_engine->_playEventBlocks.current().size(), eventDigest);
+	if (!_mapView.loadStartingScene(g_engine->_playState.mapType))
+		error("MM2: Could not load play view resources");
+	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
+	g_engine->_playState.resident[Data::kMapType] = g_engine->_playState.mapType;
+	g_engine->_playState.resident[Data::kOutdoors] = initialOutdoor ? 1 : 0;
+	Common::copy(g_engine->_playState.mapAttributes, g_engine->_playState.mapAttributes + 0x40, g_engine->_playState.resident.begin() + Data::kCurrentMapAttributes);
+	if (initialOutdoor && !_mapView.loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
+	g_engine->_playState.resident[Data::kLoadedMapId] = 0xff;
+	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
+		error("MM2: Could not initialize resident map data");
+	g_engine->getScreen()->openBackPage();
+	rebuildScreen(PlayPanelsView::Frame::initial);
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(0);
+	g_engine->updateScreen();
+	MetaEngine::setKeybindingMode(KBMODE_PLAY);
+	clearPeeked(true);
+	g_engine->_playState.resident[Data::kCheckTileEvent] = 1;
+
+	_playServices.reset(new RuntimeServices(*g_engine));
+	_scriptServices.reset(new ScriptServices(*g_engine));
+	_playServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
+	_scriptServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
+	_playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
+	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
+	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
+	_playServices->redrawLost = [this]() { return redrawPartyLost(); };
+	_scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
+
+	_playServices->command = [this](Game::PlayCommandAction action, uint16 argument) { return processCommand(action, argument); };
+	_scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
 }
 
 } // namespace MM2

@@ -24,10 +24,10 @@
 #define MM_MM2_VIEWS_PLAY_MODAL_H
 
 #include "graphics/views/events.h"
-#include "mm/mm2/sound_effect.h"
-#include <functional>
 #include "mm/mm2/gfx/animation.h"
 #include "mm/mm2/gfx/text_window.h"
+#include "mm/mm2/sound_effect.h"
+#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -41,27 +41,27 @@ class EffectPlayback {
 	uint32 _noteEnd = 0, _drainPoll = 0;
 	bool _playing = false, _ready = false;
 public:
-	void start(const SoundEffectCursor &cursor, uint32 now);
 	bool advance(uint32 now);
 	uint32 deadline() const { return _ready ? _drainPoll : _noteEnd; }
+	void start(const SoundEffectCursor &cursor, uint32 now);
 };
 
 class PlayInput : public Graphics::Views::UIElement {
 	EffectPlayback _effect;
 	std::function<bool()> _afterEffect;
 protected:
-	bool playEffect(int16 effect, std::function<bool()> resume);
 	bool advanceEffect(uint32 now);
+	bool playEffect(int16 effect, std::function<bool()> resume);
 	explicit PlayInput(const char *name) : UIElement(name) {}
-	virtual void queueInput(const Common::Event &event);
 	virtual void inputReady() {}
+	virtual void queueInput(const Common::Event &event);
 
 public:
-	bool effectPending() const { return static_cast<bool>(_afterEffect); }
 	uint32 effectDeadline() const { return _effect.deadline(); }
-	virtual bool nextInputPoll(uint32 &deadline) const { return false; }
-	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
+	bool effectPending() const { return static_cast<bool>(_afterEffect); }
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
+	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
+	virtual bool nextInputPoll(uint32 &deadline) const { return false; }
 };
 
 class CommandDialog : public PlayInput {
@@ -71,15 +71,15 @@ protected:
 		uint32 nextPoll = 0;
 		uint pollsLeft = 0;
 		bool completed = false;
-		void start(uint32 now);
 		bool poll(bool monster, uint16 &key, uint32 now, bool pollBacklog = false);
+		void start(uint32 now);
 	};
 	explicit CommandDialog(const char *name) : PlayInput(name) {}
 	void inputReady() override { tick(); }
-	uint16 pollKey() const;
 	bool pollCursorKey(uint32 &nextPoll, uint16 &key) const;
-	ScriptServices &scripts() const;
+	uint16 pollKey() const;
 	void returnToPlay();
+	ScriptServices &scripts() const;
 };
 
 class ServiceDialog : public CommandDialog {
@@ -103,24 +103,24 @@ class ServiceDialog : public CommandDialog {
 protected:
 	explicit ServiceDialog(const char *name) : CommandDialog(name) {}
 	bool beginDialog();
-	virtual bool startDialog() = 0;
-	void present();
+	void drawNumberPrompt(const char *prompt);
 	bool endDialog();
+	virtual bool handleInput(uint16 key) = 0;
 	bool playSound(int16 effect, std::function<bool()> resume);
-	bool waitMonster();
+	void present();
+	virtual bool startDialog() = 0;
+	bool waitChild();
+	bool waitCursor(byte column, byte row);
 	bool waitIndoor();
 	bool waitKey();
-	bool waitCursor(byte column, byte row);
-	bool waitWindowCursor();
-	void drawNumberPrompt(const char *prompt);
-	bool waitNumber(Gfx::TextWindowState &window, byte maxDigits);
 	bool waitKeyboard(uint16 count);
+	bool waitMonster();
+	bool waitNumber(Gfx::TextWindowState &window, byte maxDigits);
 	bool waitTicks(uint16 ticks);
-	bool waitChild();
-	virtual bool handleInput(uint16 key) = 0;
+	bool waitWindowCursor();
 public:
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override final;
 	bool isAnimating() const { return _input == kMonster && _scene.animation.isWaiting(); }
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override final;
 	bool nextInputPoll(uint32 &deadline) const override;
 	bool tick() override;
 };

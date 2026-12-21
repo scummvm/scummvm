@@ -19,32 +19,32 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
-#include "common/endian.h"
-#include "mm/mm2/data/party.h"
-#include "mm/mm2/gfx/text.h"
-#include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/views/play/runtime_services.h"
 #include "common/config-manager.h"
+#include "common/endian.h"
 #include "common/events.h"
 #include "common/rendermode.h"
 #include "common/str.h"
 #include "common/system.h"
 #include "engines/util.h"
 #include "graphics/fonts/dosfont.h"
-#include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
 #include "mm/mm2/console.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/command_dispatch.h"
 #include "mm/mm2/game/turn.h"
 #include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/text.h"
 #include "mm/mm2/maps/character_script.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/maps/navigation.h"
-#include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
+#include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/views.h"
 #include <functional>
 
@@ -72,23 +72,6 @@ bool Views::PlayView::syncControlRoster() {
 	return roster.readResident(resident) && roster.save(g_engine->rosterSaveName(), false);
 }
 
-bool Views::PlayView::openInnSelection(byte mode) {
-	ScriptServices &scriptServices = *_scriptServices;
-	byte *state = g_engine->_playState.resident.data();
-	if (mode == 1) {
-		Roster &roster = g_engine->roster();
-		roster.load(g_engine->rosterSaveName());
-		if (!roster.writeState(g_engine->playResidentState()) || !roster.writeRecords(g_engine->playResidentState()))
-			return false;
-	} else if (mode == 0) {
-		if (!scriptServices.syncControlRoster()) return false;
-	}
-	const byte town = state[Data::kCurrentMapId];
-	scriptServices.resetViewport();
-	_mapView.clearSceneResources();
-	return g_engine->_views->_inn.openParty(town);
-}
-
 bool Views::PlayView::finishInnSelection(bool selected) {
 	ScriptServices &scriptServices = *_scriptServices;
 	byte *state = g_engine->_playState.resident.data();
@@ -111,6 +94,28 @@ bool Views::PlayView::finishInnSelection(bool selected) {
 	return g_engine->_playState.restoreInnParty(g_engine->roster());
 }
 
+bool Views::PlayView::openInnSelection(byte mode) {
+	ScriptServices &scriptServices = *_scriptServices;
+	byte *state = g_engine->_playState.resident.data();
+	if (mode == 1) {
+		Roster &roster = g_engine->roster();
+		roster.load(g_engine->rosterSaveName());
+		if (!roster.writeState(g_engine->playResidentState()) || !roster.writeRecords(g_engine->playResidentState()))
+			return false;
+	} else if (mode == 0) {
+		if (!scriptServices.syncControlRoster()) return false;
+	}
+	const byte town = state[Data::kCurrentMapId];
+	scriptServices.resetViewport();
+	_mapView.clearSceneResources();
+	return g_engine->_views->_inn.openParty(town);
+}
+
+bool Views::PlayView::advanceRest(int16 ticks) {
+	RuntimeServices &services = *_playServices;
+	return services.performPlayCommandAction(Game::kPlayAdvanceTime, (uint16)ticks);
+}
+
 bool Views::PlayView::redrawPartyLost() {
 	ScriptServices &scriptServices = *_scriptServices;
 	g_engine->getScreen()->selectPage(1);
@@ -126,11 +131,6 @@ bool Views::PlayView::redrawPartyLost() {
 	g_engine->getScreen()->selectPage(1);
 	g_engine->updateScreen();
 	return !g_engine->shouldQuit();
-}
-
-bool Views::PlayView::advanceRest(int16 ticks) {
-	RuntimeServices &services = *_playServices;
-	return services.performPlayCommandAction(Game::kPlayAdvanceTime, (uint16)ticks);
 }
 
 bool Views::PlayView::processPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {

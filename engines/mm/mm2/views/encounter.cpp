@@ -19,19 +19,17 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/messages.h"
-#include "mm/mm2/gfx/text.h"
-#include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/views/play/runtime_services.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/str.h"
 #include "common/util.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/monsters.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/combat_rules.h"
 #include "mm/mm2/game/encounter_rules.h"
 #include "mm/mm2/game/treasure.h"
+#include "mm/mm2/gfx/text.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
@@ -40,6 +38,8 @@
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 #include "mm/mm2/views/views.h"
 
@@ -47,14 +47,32 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-bool Encounter::startDialog() {
+void Encounter::drawRoster() {
 	MM2Engine &engine = *g_engine;
-	_previousMode = MetaEngine::getKeybindingMode();
-	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
-	engine.getScreen()->selectPage(0);
-	_phase = kOpening;
-	present();
-	return playSound(2, [this]() { return prepareEncounter(); });
+	const auto &residentState = engine.playResidentState();
+	const byte count = residentState[Data::kEncounterMonsterCount];
+	const uint bottom = 2 + MIN<uint>(count, 10) + (count > 10 ? 3 : 0);
+	const byte border = residentState[Data::kMenuTextColor];
+	const byte color = residentState[Data::kNormalTextColor];
+	engine.getScreen()->clearMenu2Cells(0x16, 1, 0x26, bottom);
+	engine.getScreen()->drawText(0x16, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
+	engine.getScreen()->drawText(0x26, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
+	engine.getScreen()->drawText(0x16, bottom, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
+	engine.getScreen()->drawText(0x26, bottom, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
+	for (uint column = 0x17; column < 0x26; ++column) {
+		engine.getScreen()->drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), border, false);
+		engine.getScreen()->drawText(column, bottom, Gfx::glyphString(Gfx::kBorderBottom), border, false);
+	}
+	for (uint row = 2; row < bottom; ++row) {
+		engine.getScreen()->drawText(0x16, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
+		engine.getScreen()->drawText(0x26, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
+	}
+	for (uint i = 0; i < MIN<uint>(count, 10); ++i)
+		engine.getScreen()->drawText(0x17, i + 2, _names[i], color, false);
+	if (count > 10) {
+		engine.getScreen()->drawText(0x1a, 13, Common::String::format("+%u more", count - 10), color, false);
+		engine.getScreen()->drawText(0x17, 14, _names[10], color, false);
+	}
 }
 
 bool Encounter::prepareEncounter() {
@@ -121,32 +139,14 @@ bool Encounter::prepareEncounter() {
 	return afterSurprise() && tick();
 }
 
-void Encounter::drawRoster() {
+bool Encounter::startDialog() {
 	MM2Engine &engine = *g_engine;
-	const auto &residentState = engine.playResidentState();
-	const byte count = residentState[Data::kEncounterMonsterCount];
-	const uint bottom = 2 + MIN<uint>(count, 10) + (count > 10 ? 3 : 0);
-	const byte border = residentState[Data::kMenuTextColor];
-	const byte color = residentState[Data::kNormalTextColor];
-	engine.getScreen()->clearMenu2Cells(0x16, 1, 0x26, bottom);
-	engine.getScreen()->drawText(0x16, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
-	engine.getScreen()->drawText(0x26, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
-	engine.getScreen()->drawText(0x16, bottom, Gfx::glyphString(Gfx::kBorderBottomLeft), border, false);
-	engine.getScreen()->drawText(0x26, bottom, Gfx::glyphString(Gfx::kBorderBottomRight), border, false);
-	for (uint column = 0x17; column < 0x26; ++column) {
-		engine.getScreen()->drawText(column, 1, Gfx::glyphString(Gfx::kBorderTop), border, false);
-		engine.getScreen()->drawText(column, bottom, Gfx::glyphString(Gfx::kBorderBottom), border, false);
-	}
-	for (uint row = 2; row < bottom; ++row) {
-		engine.getScreen()->drawText(0x16, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
-		engine.getScreen()->drawText(0x26, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
-	}
-	for (uint i = 0; i < MIN<uint>(count, 10); ++i)
-		engine.getScreen()->drawText(0x17, i + 2, _names[i], color, false);
-	if (count > 10) {
-		engine.getScreen()->drawText(0x1a, 13, Common::String::format("+%u more", count - 10), color, false);
-		engine.getScreen()->drawText(0x17, 14, _names[10], color, false);
-	}
+	_previousMode = MetaEngine::getKeybindingMode();
+	MetaEngine::setKeybindingMode(KBMODE_ENCOUNTER);
+	engine.getScreen()->selectPage(0);
+	_phase = kOpening;
+	present();
+	return playSound(2, [this]() { return prepareEncounter(); });
 }
 
 void Encounter::draw() {
@@ -194,10 +194,41 @@ bool Encounter::afterSurprise() {
 	return showOptions();
 }
 
-bool Encounter::showOptions() {
-	_phase = kOptions;
+bool Encounter::chooseAction(uint16 key) {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	if (!Game::resolveEncounterAction(state.data(), state.size(), key, _roll)) return false;
+	if (key == 'A')
+		return startBattle();
+	if (key != 'S')
+		return showOptions();
+	_phase = kSuccess;
 	present();
-	return waitMonster();
+	return waitKeyboard(25);
+}
+
+bool Encounter::finish() {
+	MM2Engine &engine = *g_engine;
+	Common::Array<byte> &residentState = engine.playResidentState();
+	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
+	byte &encounterDisplayMode = _displayMode;
+	RuntimeServices &services = *engine.playView()._playServices;
+	ScriptServices &scriptServices = *engine.playView()._scriptServices;
+	residentState[Data::kPanelMode] = encounterDisplayMode;
+	encounterMonsters.clear();
+	scriptServices.resetViewport();
+	residentState[Data::kDisplayedMonsterPicture] = 0xff;
+	if (!Game::restoreCombatPartyState(residentState.data(), residentState.size())) return false;
+	scriptServices.reloadMapResources();
+	services.refreshMapBoundary();
+	engine.getScreen()->selectPage(1);
+	engine.getScreen()->clearMenu2Cells(0, 0, 39, 24);
+	engine.playView().rebuildScreen(PlayPanelsView::Frame::full);
+	engine.getScreen()->copyPage(1, 0);
+	engine.getScreen()->selectPage(0);
+	g_engine->updateScreen();
+	Common::fill(residentState.begin() + Data::kBlessCounter, residentState.begin() + Data::kBeaconMapId, 0);
+	MetaEngine::setKeybindingMode(_previousMode);
+	return endDialog();
 }
 
 bool Encounter::handleInput(uint16 key) {
@@ -239,47 +270,16 @@ bool Encounter::handleInput(uint16 key) {
 	return false;
 }
 
-bool Encounter::chooseAction(uint16 key) {
-	Common::Array<byte> &state = g_engine->playResidentState();
-	if (!Game::resolveEncounterAction(state.data(), state.size(), key, _roll)) return false;
-	if (key == 'A')
-		return startBattle();
-	if (key != 'S')
-		return showOptions();
-	_phase = kSuccess;
+bool Encounter::showOptions() {
+	_phase = kOptions;
 	present();
-	return waitKeyboard(25);
+	return waitMonster();
 }
 
 bool Encounter::startBattle() {
 	_phase = kBattle;
 	waitChild();
 	return g_engine->_views->_combat.beginDialog();
-}
-
-bool Encounter::finish() {
-	MM2Engine &engine = *g_engine;
-	Common::Array<byte> &residentState = engine.playResidentState();
-	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
-	byte &encounterDisplayMode = _displayMode;
-	RuntimeServices &services = *engine.playView()._playServices;
-	ScriptServices &scriptServices = *engine.playView()._scriptServices;
-	residentState[Data::kPanelMode] = encounterDisplayMode;
-	encounterMonsters.clear();
-	scriptServices.resetViewport();
-	residentState[Data::kDisplayedMonsterPicture] = 0xff;
-	if (!Game::restoreCombatPartyState(residentState.data(), residentState.size())) return false;
-	scriptServices.reloadMapResources();
-	services.refreshMapBoundary();
-	engine.getScreen()->selectPage(1);
-	engine.getScreen()->clearMenu2Cells(0, 0, 39, 24);
-	engine.playView().rebuildScreen(PlayPanelsView::Frame::full);
-	engine.getScreen()->copyPage(1, 0);
-	engine.getScreen()->selectPage(0);
-	g_engine->updateScreen();
-	Common::fill(residentState.begin() + Data::kBlessCounter, residentState.begin() + Data::kBeaconMapId, 0);
-	MetaEngine::setKeybindingMode(_previousMode);
-	return endDialog();
 }
 
 } // namespace Views

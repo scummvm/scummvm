@@ -37,16 +37,16 @@ private:
 	bool _townPending = false;
 	bool _enterPlay = false;
 
-	void drawStatic();
 	void drawBooks();
+	void drawStatic();
+	void goToTown();
 	void nextFrame();
 	void openChild(const char *name);
-	void goToTown();
 public:
 	CharacterMenu() : RosterMenu("CharacterMenu") {}
 
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool tick() override;
 };
 

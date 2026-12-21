@@ -18,11 +18,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/characters.h"
 #include "common/endian.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 
 namespace MM {
 namespace MM2 {
@@ -106,6 +106,20 @@ bool poolPartySupplies(byte *state, uint count, uint slot, Supply supply, bool s
 	return true;
 }
 
+TradeOutcome tradePackItem(byte *member, byte *target, uint sourceItem) {
+	if (sourceItem >= 6 || !member[kBackpackItems + sourceItem]) return kTradeInvalid;
+	uint targetItem = 0; while (targetItem < 6 && target[Data::kBackpackItems + targetItem]) ++targetItem;
+	if (targetItem == 6) return kTradeFull;
+	else {
+		target[Data::kBackpackItems + targetItem] = member[Data::kBackpackItems + sourceItem];
+		target[Data::kBackpackCharges + targetItem] = member[Data::kBackpackCharges + sourceItem];
+		target[Data::kBackpackAttributes + targetItem] = member[Data::kBackpackAttributes + sourceItem];
+		member[Data::kBackpackItems + sourceItem] = member[Data::kBackpackCharges + sourceItem] = member[Data::kBackpackAttributes + sourceItem] = 0;
+		if (!Data::removeBackpackSlot(member, Data::kCharacterRecordSize, sourceItem)) return kTradeInvalid;
+	}
+	return kTradeDone;
+}
+
 TradeOutcome tradeSupplies(byte *member, byte *target, uint targetSlot, Supply supply, uint16 amount) {
 	if (supply == kGoldSupply) {
 		const uint32 gold = READ_LE_UINT32(member + Data::kGold);
@@ -128,20 +142,6 @@ TradeOutcome tradeSupplies(byte *member, byte *target, uint targetSlot, Supply s
 		const byte portion = (byte)amount, sum = (byte)(target[Data::kFood] + portion);
 		if (amount > 40 || member[Data::kFood] < portion || sum < target[Data::kFood] || sum > 40) return kTradeTooMuch;
 		else { member[Data::kFood] -= portion; target[Data::kFood] += portion; }
-	}
-	return kTradeDone;
-}
-
-TradeOutcome tradePackItem(byte *member, byte *target, uint sourceItem) {
-	if (sourceItem >= 6 || !member[kBackpackItems + sourceItem]) return kTradeInvalid;
-	uint targetItem = 0; while (targetItem < 6 && target[Data::kBackpackItems + targetItem]) ++targetItem;
-	if (targetItem == 6) return kTradeFull;
-	else {
-		target[Data::kBackpackItems + targetItem] = member[Data::kBackpackItems + sourceItem];
-		target[Data::kBackpackCharges + targetItem] = member[Data::kBackpackCharges + sourceItem];
-		target[Data::kBackpackAttributes + targetItem] = member[Data::kBackpackAttributes + sourceItem];
-		member[Data::kBackpackItems + sourceItem] = member[Data::kBackpackCharges + sourceItem] = member[Data::kBackpackAttributes + sourceItem] = 0;
-		if (!Data::removeBackpackSlot(member, Data::kCharacterRecordSize, sourceItem)) return kTradeInvalid;
 	}
 	return kTradeDone;
 }
@@ -177,24 +177,6 @@ static void setPartySlot(byte *resident, uint16 index, uint16 slot) {
 	WRITE_LE_UINT16(resident + Data::kPartyRosterIndices + index * 2, slot);
 }
 
-bool partyHasSlot(const byte *resident, uint16 slot) {
-	for (uint i = 0; i < 8; ++i)
-		if (partyRosterSlot(resident, i) == slot)
-			return true;
-	return false;
-}
-
-uint countPartyBank(const byte *resident, bool hirelings) {
-	uint count = 0;
-	const int16 members = partyMemberCount(resident);
-	for (int i = 0; i < members && i < 8; ++i) {
-		const uint16 slot = partyRosterSlot(resident, i);
-		if (slot != 0xffff && (slot >= 24) == hirelings)
-			++count;
-	}
-	return count;
-}
-
 bool appendPartySlot(byte *resident, uint16 slot) {
 	const int16 count = partyMemberCount(resident);
 	if (count < 0 || count >= 8)
@@ -210,17 +192,29 @@ void clearPartySlots(byte *resident) {
 	WRITE_LE_UINT16(resident + Data::kPartyCount, 0);
 }
 
+uint countPartyBank(const byte *resident, bool hirelings) {
+	uint count = 0;
+	const int16 members = partyMemberCount(resident);
+	for (int i = 0; i < members && i < 8; ++i) {
+		const uint16 slot = partyRosterSlot(resident, i);
+		if (slot != 0xffff && (slot >= 24) == hirelings)
+			++count;
+	}
+	return count;
+}
+
+bool partyHasSlot(const byte *resident, uint16 slot) {
+	for (uint i = 0; i < 8; ++i)
+		if (partyRosterSlot(resident, i) == slot)
+			return true;
+	return false;
+}
+
 void recountPartySlots(byte *resident) {
 	uint count = 0;
 	while (count < 8 && partyRosterSlot(resident, count) != 0xffff)
 		++count;
 	WRITE_LE_UINT16(resident + Data::kPartyCount, count);
-}
-
-void swapPartySlots(byte *resident, uint16 first, uint16 second) {
-	const uint16 slot = partyRosterSlot(resident, first);
-	setPartySlot(resident, first, partyRosterSlot(resident, second));
-	setPartySlot(resident, second, slot);
 }
 
 bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot) {
@@ -235,6 +229,12 @@ bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot) {
 	setPartySlot(resident, 7, 0xffff);
 	WRITE_LE_UINT16(resident + Data::kPartyCount, (uint16)(READ_LE_UINT16(resident + Data::kPartyCount) - 1));
 	return true;
+}
+
+void swapPartySlots(byte *resident, uint16 first, uint16 second) {
+	const uint16 slot = partyRosterSlot(resident, first);
+	setPartySlot(resident, first, partyRosterSlot(resident, second));
+	setPartySlot(resident, second, slot);
 }
 
 static bool sharePartyResource(byte *resident, uint residentSize, uint16 recipient, Supply supply) {

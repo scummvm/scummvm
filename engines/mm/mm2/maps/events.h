@@ -46,8 +46,8 @@ struct EventScriptLocation {
 class EventBlockServices {
 public:
 	virtual ~EventBlockServices() {}
-	virtual bool loadPlayEventBlock(byte mapId, bool outdoor) = 0;
 	virtual bool getPlayEventBlock(const byte *&data, uint &size) = 0;
+	virtual bool loadPlayEventBlock(byte mapId, bool outdoor) = 0;
 };
 
 class PlayEventBlocks : public EventBlockServices {
@@ -59,10 +59,10 @@ private:
 
 public:
 	explicit PlayEventBlocks(const MapData &world) : _world(world) {}
-	bool loadPlayEventBlock(byte mapIndex, bool outdoor) override;
-	bool getPlayEventBlock(const byte *&data, uint &size) override;
 	const Common::Array<byte> &current() const { return _buffers[_current]; }
+	bool getPlayEventBlock(const byte *&data, uint &size) override;
 	bool isLoaded() const { return _loaded; }
+	bool loadPlayEventBlock(byte mapIndex, bool outdoor) override;
 };
 
 bool scanTileEvents(const byte *events, uint size, byte x, byte y, byte facing, TileEventScan &result);

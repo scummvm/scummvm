@@ -18,11 +18,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
+#include "common/algorithm.h"
 #include "common/endian.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/utils/random.h"
-#include "common/algorithm.h"
 
 namespace MM {
 namespace MM2 {
@@ -104,6 +104,11 @@ bool removeBackpackSlot(byte *record, uint recordSize, uint slot) {
 	return true;
 }
 
+void applyRaceAdjustments(byte *stats, byte race) {
+	for (uint i = 0; i < kRollCount; ++i)
+		stats[i] += kRaceAdjustments[race][i];
+}
+
 void checkClassEligibility(const byte stats[Data::kRollCount], byte eligible[Data::kClassCount]) {
 	eligible[Data::kKnight] = stats[Data::kRollMight] >= 15;
 	eligible[Data::kPaladin] = stats[Data::kRollMight] >= 13 && stats[Data::kRollPersonality] >= 13 && stats[Data::kRollEndurance] >= 13;
@@ -129,29 +134,20 @@ uint16 rollAttributes(uint16 seed, byte *stats, byte *eligible) {
 	return rng.seed();
 }
 
-void applyRaceAdjustments(byte *stats, byte race) {
-	for (uint i = 0; i < kRollCount; ++i)
-		stats[i] += kRaceAdjustments[race][i];
-}
-
-const char *CharacterRecord::name() const {
-	return reinterpret_cast<const char *>(_record);
-}
-
 byte CharacterRecord::condition() const {
 	return _record[kCondition];
-}
-
-uint16 CharacterRecord::hitPoints() const {
-	return READ_LE_UINT16(_record + kHitPoints);
 }
 
 uint32 CharacterRecord::gold() const {
 	return READ_LE_UINT32(_record + kGold);
 }
 
-uint16 CharacterRoll::roll(uint16 seed) {
-	return rollAttributes(seed, stats, eligible);
+uint16 CharacterRecord::hitPoints() const {
+	return READ_LE_UINT16(_record + kHitPoints);
+}
+
+const char *CharacterRecord::name() const {
+	return reinterpret_cast<const char *>(_record);
 }
 
 void CharacterRoll::exchange(uint first, uint second) {
@@ -161,13 +157,17 @@ void CharacterRoll::exchange(uint first, uint second) {
 	checkClassEligibility(stats, eligible);
 }
 
+void CharacterRoll::resetRace() {
+	Common::copy(_original, _original + kRollCount, stats);
+}
+
+uint16 CharacterRoll::roll(uint16 seed) {
+	return rollAttributes(seed, stats, eligible);
+}
+
 void CharacterRoll::selectRace(byte race) {
 	Common::copy(stats, stats + kRollCount, _original);
 	applyRaceAdjustments(stats, race);
-}
-
-void CharacterRoll::resetRace() {
-	Common::copy(_original, _original + kRollCount, stats);
 }
 
 } // namespace Data

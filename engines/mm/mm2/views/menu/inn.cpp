@@ -19,12 +19,12 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "common/util.h"
-#include "mm/mm2/data/messages.h"
-#include "mm/mm2/data/characters.h"
 #include "common/endian.h"
+#include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/character_sheet.h"
@@ -45,12 +45,6 @@ void Inn::setup(bool inGame, byte initialTown) {
 	_town = initialTown < 5 ? initialTown : 0;
 	_finished = false;
 	_selectedParty = false;
-}
-
-bool Inn::isSelected(uint slot) const {
-	if (_inGame)
-		return Data::partyHasSlot(g_engine->playResidentState().data(), slot);
-	return g_engine->roster().hasMember(slot);
 }
 
 uint Inn::countBank(uint firstSlot, uint lastSlot) const {
@@ -103,6 +97,12 @@ void Inn::drawScreen() {
 	g_engine->getScreen()->drawText(29, 2, "C=  / H=", color, false);
 }
 
+bool Inn::isSelected(uint slot) const {
+	if (_inGame)
+		return Data::partyHasSlot(g_engine->playResidentState().data(), slot);
+	return g_engine->roster().hasMember(slot);
+}
+
 void Inn::refresh() {
 	const byte color = textColor();
 	const uint characterCount = countBank(0, 0x17);
@@ -135,16 +135,16 @@ bool Inn::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	return true;
 }
 
-void Inn::finish(bool selected) {
-	MetaEngine::setKeybindingMode(KBMODE_MENU2);
-	g_engine->setTownEntry(_town);
-	_selectedParty = selected;
+void Inn::cancelSelection() {
+	_selectedParty = false;
 	_finished = true;
 	close();
 }
 
-void Inn::cancelSelection() {
-	_selectedParty = false;
+void Inn::finish(bool selected) {
+	MetaEngine::setKeybindingMode(KBMODE_MENU2);
+	g_engine->setTownEntry(_town);
+	_selectedParty = selected;
 	_finished = true;
 	close();
 }
@@ -169,6 +169,20 @@ void Inn::draw() {
 		g_engine->getScreen()->drawText(10, 23, " Exit to DOS (Y/N)?  ", state[Data::kNormalTextColor], false);
 		g_engine->getScreen()->drawText(31, 23, "]", state[Data::kFrameColor], false);
 		g_engine->getScreen()->drawText(29, 23, Common::String(_exitCursor), state[Data::kNormalTextColor], true);
+	}
+}
+
+void Inn::detailKey(int key) {
+	if (key == 27) {
+		_state = kList;
+		redraw();
+		return;
+	}
+	if (key == 'V') {
+		draw();
+		g_engine->getScreen()->clearMenu2Cells(10, 21, 31, 21);
+		g_engine->characterSheet().openSpellBook(g_engine->roster().record(_slot));
+		_state = kSpellBook;
 	}
 }
 
@@ -216,20 +230,6 @@ void Inn::listKey(int key) {
 		}
 	}
 	redraw();
-}
-
-void Inn::detailKey(int key) {
-	if (key == 27) {
-		_state = kList;
-		redraw();
-		return;
-	}
-	if (key == 'V') {
-		draw();
-		g_engine->getScreen()->clearMenu2Cells(10, 21, 31, 21);
-		g_engine->characterSheet().openSpellBook(g_engine->roster().record(_slot));
-		_state = kSpellBook;
-	}
 }
 
 void Inn::stepExitCursor() {

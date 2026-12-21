@@ -19,18 +19,27 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/views/play/runtime_services.h"
 #include "common/system.h"
-#include "mm/mm2/views/play.h"
-#include "mm/mm2/views/views.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
+#include "mm/mm2/views/play.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
+
+void PlayView::draw() {
+	if (!_framePending)
+		return;
+	_framePending = false;
+	_panels.draw();
+	_mapView.draw();
+	_panels.redrawSidePanel();
+}
 
 void PlayView::rebuildScreen(PlayPanelsView::Frame frame) {
 	_panels.prepareFrame(frame);
@@ -42,15 +51,6 @@ void PlayView::rebuildScreen(PlayPanelsView::Frame frame) {
 	} else {
 		draw();
 	}
-}
-
-void PlayView::draw() {
-	if (!_framePending)
-		return;
-	_framePending = false;
-	_panels.draw();
-	_mapView.draw();
-	_panels.redrawSidePanel();
 }
 
 void PlayView::inputReady() {
@@ -65,38 +65,6 @@ bool PlayView::nextInputPoll(uint32 &deadline) const {
 	const int32 remaining = (int32)(_nextPollTick - (uint32)(millisToTimerTicks(elapsed)));
 	deadline = g_engine->_timerOrigin + (remaining > 0 ? timerWaitEnd(elapsed, remaining) : elapsed);
 	return true;
-}
-
-uint16 PlayView::pollCommand(bool firstPoll) {
-	MM2Engine &engine = *g_engine;
-	if (engine._playState.resident[Data::kOutdoors]) {
-		engine.handleAutoSave();
-		return pollKey();
-	}
-
-	const uint32 now = (uint32)(engine.timerTicks());
-	if (firstPoll) {
-		_nextPollTick = now;
-		_pollsLeft = 0;
-	}
-	if ((int32)(now - _nextPollTick) < 0)
-		return 0;
-	const uint32 pollTicks = 5, framePolls = 2 * 8 + 1;
-	if (now - _nextPollTick >= framePolls * pollTicks)
-		_nextPollTick = now;
-	while ((int32)(now - _nextPollTick) >= 0) {
-		if (!_pollsLeft) {
-			engine.getScreen()->selectPage(0);
-			engine.handleAutoSave();
-			_mapView.advanceSprites();
-			_pollsLeft = framePolls;
-		}
-		_nextPollTick += pollTicks;
-		--_pollsLeft;
-		if ((int32)(now - _nextPollTick) < 0)
-			return pollKey();
-	}
-	return 0;
 }
 
 bool PlayView::advance() {
@@ -169,6 +137,38 @@ bool PlayView::advance() {
 			return true;
 	}
 	return true;
+}
+
+uint16 PlayView::pollCommand(bool firstPoll) {
+	MM2Engine &engine = *g_engine;
+	if (engine._playState.resident[Data::kOutdoors]) {
+		engine.handleAutoSave();
+		return pollKey();
+	}
+
+	const uint32 now = (uint32)(engine.timerTicks());
+	if (firstPoll) {
+		_nextPollTick = now;
+		_pollsLeft = 0;
+	}
+	if ((int32)(now - _nextPollTick) < 0)
+		return 0;
+	const uint32 pollTicks = 5, framePolls = 2 * 8 + 1;
+	if (now - _nextPollTick >= framePolls * pollTicks)
+		_nextPollTick = now;
+	while ((int32)(now - _nextPollTick) >= 0) {
+		if (!_pollsLeft) {
+			engine.getScreen()->selectPage(0);
+			engine.handleAutoSave();
+			_mapView.advanceSprites();
+			_pollsLeft = framePolls;
+		}
+		_nextPollTick += pollTicks;
+		--_pollsLeft;
+		if ((int32)(now - _nextPollTick) < 0)
+			return pollKey();
+	}
+	return 0;
 }
 
 bool PlayView::tick() {

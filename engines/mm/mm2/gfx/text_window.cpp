@@ -19,8 +19,8 @@
  *
  */
 
-#include "mm/mm2/gfx/text_window.h"
 #include "common/util.h"
+#include "mm/mm2/gfx/text_window.h"
 
 namespace MM {
 namespace MM2 {

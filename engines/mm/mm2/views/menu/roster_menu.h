@@ -55,17 +55,17 @@ private:
 	void drawTextCursor(bool erase);
 
 protected:
-	static byte textColor();
-	bool saveRoster(Roster &candidate);
 	void drawTextLine();
+	bool saveRoster(Roster &candidate);
+	static byte textColor();
 
 	void clearInput() { _input.clear(); }
+	int takeAction();
 	int takeKey(bool allowEnter = true);
 	int takeKeyInRange(int first, int last);
-	int takeAction();
 
-	void startWait(uint16 ticks);
 	bool isWaiting();
+	void startWait(uint16 ticks);
 
 	void startTextLine(uint col, uint row, uint maxLength);
 	bool stepTextLine(Common::String &result);
@@ -73,8 +73,8 @@ protected:
 public:
 	RosterMenu(const Common::String &name) : Graphics::Views::UIElement(name) {}
 
-	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
+	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 };
 
 } // namespace Views

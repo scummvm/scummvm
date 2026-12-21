@@ -19,14 +19,14 @@
  *
  */
 
-#include "mm/mm2/game/cave_rules.h"
-#include "mm/mm2/data/monsters.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/utils/random.h"
 #include "common/endian.h"
-#include "mm/mm2/data/equipment.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/equipment.h"
+#include "mm/mm2/data/monsters.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/cave_rules.h"
+#include "mm/mm2/utils/random.h"
 
 #include "mm/mm2/maps/event_script.h"
 
@@ -74,6 +74,38 @@ enum CavesField {
 	kQuestItemId = 0x55c3,
 
 };
+
+bool acceptCaveQuest(byte *state, byte lord, uint choice, byte &target, bool &changed) {
+	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
+	if (count < 0 || count > 8 || choice > 3 || lord > 1) return false;
+	byte *members[8];
+	for (int i = 0; i < count; ++i) {
+		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
+		if (slot >= 48) return false;
+		members[i] = state + Data::kRoster + slot * Data::kCharacterRecordSize;
+	}
+	if (choice < 3) {
+		ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed)); uint16 roll;
+		if (lord) {
+			if (!rng.range(1, state[kMonsterQuestRanges + choice], roll)) return false;
+			target = (byte)(roll + state[kMonsterQuestBases + choice]); state[kQuestMonsterId] = target;
+		} else {
+			const uint row = choice * 8;
+			if (!rng.range(1, state[kQuestItemWeights + row], roll)) return false;
+			byte remaining = (byte)(roll - 1); uint bucket = 1;
+			while (bucket < 7) { if (remaining < state[kQuestItemWeights + bucket + row]) break; remaining -= state[kQuestItemWeights + bucket + 1 + row]; ++bucket; }
+			target = (byte)(remaining + state[Data::kQuestItemBases + (bucket - 1) + choice * 6]); state[kQuestItemId] = target;
+		}
+		WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
+		for (int i = 0; i < count; ++i) { members[i][Data::kQuestTargetId] = target; members[i][Data::kQuestFlags] = (members[i][Data::kQuestFlags] & 0xfe) | lord; }
+		return true;
+	}
+	changed = false; const byte completeMask = lord ? 0x10 : 8;
+	for (int i = 0; i < count; ++i) if (!(members[i][Data::kQuestFlags] & completeMask)) {
+		changed = true; members[i][Data::kQuestFlags] = (members[i][Data::kQuestFlags] & 0xfe) | 4 | lord;
+	}
+	return true;
+}
 
 bool visitQuestLord(byte *state, byte lord, const Data::ItemPrices &basePrices, QuestVisit &visit) {
 	visit = QuestVisit();
@@ -165,34 +197,14 @@ bool visitQuestLord(byte *state, byte lord, const Data::ItemPrices &basePrices, 
 	return true;
 }
 
-bool acceptCaveQuest(byte *state, byte lord, uint choice, byte &target, bool &changed) {
+bool checkCircusBooth(const byte *state, bool &eligible) {
 	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
-	if (count < 0 || count > 8 || choice > 3 || lord > 1) return false;
-	byte *members[8];
-	for (int i = 0; i < count; ++i) {
+	if (count > 8) return false;
+	eligible = false;
+	for (int i = 0; i < count && !eligible; ++i) {
 		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
 		if (slot >= 48) return false;
-		members[i] = state + Data::kRoster + slot * Data::kCharacterRecordSize;
-	}
-	if (choice < 3) {
-		ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed)); uint16 roll;
-		if (lord) {
-			if (!rng.range(1, state[kMonsterQuestRanges + choice], roll)) return false;
-			target = (byte)(roll + state[kMonsterQuestBases + choice]); state[kQuestMonsterId] = target;
-		} else {
-			const uint row = choice * 8;
-			if (!rng.range(1, state[kQuestItemWeights + row], roll)) return false;
-			byte remaining = (byte)(roll - 1); uint bucket = 1;
-			while (bucket < 7) { if (remaining < state[kQuestItemWeights + bucket + row]) break; remaining -= state[kQuestItemWeights + bucket + 1 + row]; ++bucket; }
-			target = (byte)(remaining + state[Data::kQuestItemBases + (bucket - 1) + choice * 6]); state[kQuestItemId] = target;
-		}
-		WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
-		for (int i = 0; i < count; ++i) { members[i][Data::kQuestTargetId] = target; members[i][Data::kQuestFlags] = (members[i][Data::kQuestFlags] & 0xfe) | lord; }
-		return true;
-	}
-	changed = false; const byte completeMask = lord ? 0x10 : 8;
-	for (int i = 0; i < count; ++i) if (!(members[i][Data::kQuestFlags] & completeMask)) {
-		changed = true; members[i][Data::kQuestFlags] = (members[i][Data::kQuestFlags] & 0xfe) | 4 | lord;
+		eligible = (state[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCircusAndProgressFlags] & 2) != 0;
 	}
 	return true;
 }
@@ -209,12 +221,9 @@ bool checkEraTravel(const byte *state, bool &permitted) {
 	return true;
 }
 
-byte selectCaveEra(byte *state, byte index) {
-	assert(index < ARRAYSIZE(kEraExitMaps));
-	if (index >= 4) WRITE_LE_UINT16(state + Data::kCalendarIndex, index + 1);
-	state[Data::kPlayX] = kEraExitX[index];
-	state[Data::kPlayY] = kEraExitY[index];
-	return kEraExitMaps[index];
+void clearCaveEvent(byte *state) {
+	state[(uint16)(Data::kMapTileFlags + state[Data::kPlayX] + state[Data::kPlayY] * 16)] &= 0x7f;
+	state[Data::kCurrentCellFlags] &= 0x7f;
 }
 
 bool enterCaveSlide(byte *state) {
@@ -226,18 +235,6 @@ bool enterCaveSlide(byte *state) {
 	state[Data::kCurrentCellFlags] &= 0x7f;
 	state[Data::kPlayX] = kSlideExitX[index];
 	state[Data::kPlayY] = kSlideExitY[index];
-	return true;
-}
-
-bool checkCircusBooth(const byte *state, bool &eligible) {
-	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
-	if (count > 8) return false;
-	eligible = false;
-	for (int i = 0; i < count && !eligible; ++i) {
-		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
-		if (slot >= 48) return false;
-		eligible = (state[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCircusAndProgressFlags] & 2) != 0;
-	}
 	return true;
 }
 
@@ -257,20 +254,36 @@ bool exchangePartyGold(byte *resident) {
 	return true;
 }
 
+void leaveQuestLord(byte *state) {
+	const byte lord = state[kQuestLord];
+	state[Data::kPlayX] = lord ? 3 : 9;
+	state[Data::kPlayY] = lord ? 5 : 10;
+}
+
+byte selectCaveEra(byte *state, byte index) {
+	assert(index < ARRAYSIZE(kEraExitMaps));
+	if (index >= 4) WRITE_LE_UINT16(state + Data::kCalendarIndex, index + 1);
+	state[Data::kPlayX] = kEraExitX[index];
+	state[Data::kPlayY] = kEraExitY[index];
+	return kEraExitMaps[index];
+}
+
 void setCavePosition(byte *state, byte x, byte y) {
 	state[Data::kPlayX] = x;
 	state[Data::kPlayY] = y;
 }
 
-void clearCaveEvent(byte *state) {
-	state[(uint16)(Data::kMapTileFlags + state[Data::kPlayX] + state[Data::kPlayY] * 16)] &= 0x7f;
-	state[Data::kCurrentCellFlags] &= 0x7f;
-}
-
-void leaveQuestLord(byte *state) {
-	const byte lord = state[kQuestLord];
-	state[Data::kPlayX] = lord ? 3 : 9;
-	state[Data::kPlayY] = lord ? 5 : 10;
+bool applySlidePenalty(byte *state) {
+	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
+	if (count > 8) return false;
+	for (int i = 0; i < count; ++i) {
+		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
+		if (slot >= 48) return false;
+		byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
+		for (uint offset = 0x6a; offset <= 0x73; ++offset) member[offset] >>= 1;
+		WRITE_LE_UINT16(member + Data::kSpellPoints, READ_LE_UINT16(member + Data::kSpellPoints) >> 1);
+	}
+	return true;
 }
 
 bool playCircusBooth(byte *state, byte booth, bool eligible, uint &message) {
@@ -309,19 +322,6 @@ bool playCircusBooth(byte *state, byte booth, bool eligible, uint &message) {
 				}
 			}
 		}
-	}
-	return true;
-}
-
-bool applySlidePenalty(byte *state) {
-	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
-	if (count > 8) return false;
-	for (int i = 0; i < count; ++i) {
-		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
-		if (slot >= 48) return false;
-		byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
-		for (uint offset = 0x6a; offset <= 0x73; ++offset) member[offset] >>= 1;
-		WRITE_LE_UINT16(member + Data::kSpellPoints, READ_LE_UINT16(member + Data::kSpellPoints) >> 1);
 	}
 	return true;
 }
@@ -393,6 +393,13 @@ bool tradeCaveMember(byte *resident, byte trade, uint index, uint &message) {
 	return true;
 }
 
+bool finishCaveArrival(byte *state, const std::function<void()> &refresh, const std::function<bool()> &redraw) {
+	refresh();
+	if (redraw && !redraw()) return false;
+	state[Data::kCheckTileEvent] = 1;
+	return true;
+}
+
 bool loadQuestMonster(byte *state, uint size, const byte *monsters, uint monsterSize, byte id) {
 	state[Data::kEncounterMonsterIds] = id;
 	return (uint)(id + 1) * 26 <= monsterSize && Data::decodeEncounterMonster(monsters + id * 26, 26, state, size);
@@ -404,13 +411,6 @@ bool prepareQuestTargets(byte *state, uint size, const byte *monsters, uint mons
 			if (!loadQuestMonster(state, size, monsters, monsterSize, visit.rewards[i].target)) return false;
 	}
 	return !visit.reminder || (visit.flags & 5) != 1 || loadQuestMonster(state, size, monsters, monsterSize, visit.target);
-}
-
-bool finishCaveArrival(byte *state, const std::function<void()> &refresh, const std::function<bool()> &redraw) {
-	refresh();
-	if (redraw && !redraw()) return false;
-	state[Data::kCheckTileEvent] = 1;
-	return true;
 }
 
 } // namespace Game

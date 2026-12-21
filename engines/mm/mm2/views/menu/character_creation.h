@@ -44,22 +44,22 @@ private:
 	byte _sex = 0;
 	uint _exchangeStat = 0;
 
-	void rollAttributes();
+	void choose(int key);
+	void chooseAlignment(int key);
+	void chooseRace(int key);
+	void chooseSex(int key);
 	void drawOptions();
 	void drawRolled();
 	void drawThrow(uint imageIndex);
+	void finishName(const Common::String &name);
+	void rollAttributes();
 	void startThrow();
 	void stepThrow();
-	void choose(int key);
-	void chooseRace(int key);
-	void chooseAlignment(int key);
-	void chooseSex(int key);
-	void finishName(const Common::String &name);
 public:
 	CharacterCreation() : RosterMenu("CharacterCreation") {}
 
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool tick() override;
 };
 

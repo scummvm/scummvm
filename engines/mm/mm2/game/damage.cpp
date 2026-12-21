@@ -18,10 +18,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/damage.h"
 #include "mm/mm2/game/treasure.h"
 #include "mm/mm2/utils/random.h"

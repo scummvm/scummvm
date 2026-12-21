@@ -53,14 +53,6 @@ void ViewCharacters::drawList() {
 	g_engine->getScreen()->drawText(0x0b, 0x17, Data::kEscapePrompt, color, false);
 }
 
-void ViewCharacters::showDetailPrompts() {
-	if (_bank != 0)
-		return;
-	const byte color = textColor();
-	g_engine->getScreen()->drawText(5, 0x14, "(Ctrl)-'N' Re-Name Character", color, false);
-	g_engine->getScreen()->drawText(5, 0x15, "(Ctrl)-'D' Delete Character", color, true);
-}
-
 void ViewCharacters::listKey(int key) {
 	Roster &roster = g_engine->roster();
 	if (key == 27) {
@@ -85,6 +77,14 @@ void ViewCharacters::listKey(int key) {
 	_state = kDetail;
 }
 
+void ViewCharacters::showDetailPrompts() {
+	if (_bank != 0)
+		return;
+	const byte color = textColor();
+	g_engine->getScreen()->drawText(5, 0x14, "(Ctrl)-'N' Re-Name Character", color, false);
+	g_engine->getScreen()->drawText(5, 0x15, "(Ctrl)-'D' Delete Character", color, true);
+}
+
 void ViewCharacters::draw() {
 	if (_state == kList) {
 		drawList();
@@ -105,6 +105,18 @@ void ViewCharacters::draw() {
 	}
 }
 
+void ViewCharacters::deleteKey(int key) {
+	if (key != 'Y' && key != 'N')
+		return;
+	_state = kDetail;
+	if (key == 'Y') {
+		Roster candidate = g_engine->roster();
+		if (candidate.deleteCharacter(_slot) && saveRoster(candidate))
+			_state = kList;
+	}
+	redraw();
+}
+
 void ViewCharacters::detailKey(int key) {
 	if (key == 27) {
 		_state = kList;
@@ -122,18 +134,6 @@ void ViewCharacters::finishRename(const Common::String &name) {
 	if (candidate.renameCharacter(_slot, name))
 		saveRoster(candidate);
 	_state = kDetail;
-	redraw();
-}
-
-void ViewCharacters::deleteKey(int key) {
-	if (key != 'Y' && key != 'N')
-		return;
-	_state = kDetail;
-	if (key == 'Y') {
-		Roster candidate = g_engine->roster();
-		if (candidate.deleteCharacter(_slot) && saveRoster(candidate))
-			_state = kList;
-	}
 	redraw();
 }
 

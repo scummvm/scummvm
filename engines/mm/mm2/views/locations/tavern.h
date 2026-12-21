@@ -38,20 +38,20 @@ class Tavern : public ServiceDialog {
 	bool startDialog() override;
 	uint16 _messageAddress = 0;
 	byte _messageColumn = 0;
-	byte *member() const;
+	bool buyItem(uint index);
+	void clearDrinks();
 	void drawCharacter();
 	void drawChoices();
-	void clearDrinks();
+	bool feedParty();
+	bool handleInput(uint16 key) override;
+	bool handleKey(uint16 key);
+	bool leave();
+	byte *member() const;
 	void selectMember(uint16 key);
-	bool spendGold(uint32 cost);
+	bool showNews(bool rumor);
 	void showPair(uint16 address, byte column);
 	void showResult(uint index);
-	bool feedParty();
-	bool buyItem(uint index);
-	bool showNews(bool rumor);
-	bool handleKey(uint16 key);
-	bool handleInput(uint16 key) override;
-	bool leave();
+	bool spendGold(uint32 cost);
 
 public:
 	void draw() override;

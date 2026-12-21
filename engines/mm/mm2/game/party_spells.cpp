@@ -19,12 +19,12 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/game/party_spells.h"
-#include "mm/mm2/game/spell_casting.h"
 #include "common/endian.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/party_spells.h"
+#include "mm/mm2/game/spell_casting.h"
 #include "mm/mm2/utils/random.h"
 
 namespace MM {
@@ -35,6 +35,30 @@ static const int16 kGateDays[] = {20, 40, 60, 80, 93, 94, 100, 120, 130, 140, 15
 static const byte kGateMaps[] = {11, 14, 33, 9, 37, 8, 37, 6, 14, 39, 8, 11, 11, 0};
 static const byte kGatePositions[] = {181, 97, 116, 44, 85, 101, 85, 212, 15, 115, 236, 55, 184, 84};
 static const byte kFlightMaps[] = {5, 9, 12, 15, 6, 10, 13, 16, 7, 11, 14, 38, 8, 34, 36, 39, 33, 35, 37, 40};
+
+bool allowsMapTravelSpell(const byte *state) {
+	return !(state[Data::kMapSpellRestrictions] & 0x40);
+}
+
+bool beginPartyCast(byte *state, uint size, byte *member, uint16 spell, bool item, PartySpellKind &kind, uint16 &healing) {
+	kind = partySpellKind(spell);
+	state[Data::kCastingSpell] = 1;
+	WRITE_LE_UINT16(state + Data::kCurrentSpellCasterOffset, (uint16)(member - state));
+	if (item) state[Data::kCastingFromItem] = 1;
+	if (kind == kUnsupportedPartySpell || kind == kPartyItemSpell) return true;
+	healing = spell == kFirstAid ? 8 : 15;
+	if (spell == kPowerCure && !rollSpellHealing(state, size, member[Data::kCurrentLevel], healing)) return false;
+	if (kind == kPartyMemberSpell) state[Data::kSpellActed] = 0;
+	return true;
+}
+
+bool canActFromSheet(const byte *state, const byte *member, bool casting) {
+	if (state[Data::kPanelMode] == Data::kCombatPanel) return false;
+	const byte condition = member[Data::kCondition];
+	if (!casting) return condition >= Data::kTerminalCondition || !(condition & Data::kCursed);
+	return member[Data::kBaseSpellLevel] && condition < Data::kTerminalCondition &&
+			!(condition & (Data::kAsleep | Data::kParalyzed | Data::kUnconscious));
+}
 
 PartyCastReply confirmPartyCast(byte *state, PartySpellKind kind, bool selectingMember, bool cancelled) {
 	if (!selectingMember && !state[Data::kCastingFromItem])
@@ -59,6 +83,11 @@ PartyCastReply confirmPartyCast(byte *state, PartySpellKind kind, bool selecting
 	return kApplyPartyCast;
 }
 
+void endPartyCast(byte *state, bool item) {
+	state[Data::kCastingSpell] = 0;
+	state[item ? Data::kCastingFromItem : Data::kSpellActed] = 0;
+}
+
 bool resolvePartyCastResult(byte *state, PartyCastReply &reply, bool succeeded, bool jump, byte x, byte y) {
 	if (reply == kFailNoCost || reply == kRepeatFailureNoCost) {
 		clearSpellCosts(state);
@@ -72,35 +101,6 @@ bool resolvePartyCastResult(byte *state, PartyCastReply &reply, bool succeeded, 
 		state[Data::kPlayY] = y;
 	}
 	return true;
-}
-
-void endPartyCast(byte *state, bool item) {
-	state[Data::kCastingSpell] = 0;
-	state[item ? Data::kCastingFromItem : Data::kSpellActed] = 0;
-}
-
-bool canActFromSheet(const byte *state, const byte *member, bool casting) {
-	if (state[Data::kPanelMode] == Data::kCombatPanel) return false;
-	const byte condition = member[Data::kCondition];
-	if (!casting) return condition >= Data::kTerminalCondition || !(condition & Data::kCursed);
-	return member[Data::kBaseSpellLevel] && condition < Data::kTerminalCondition &&
-			!(condition & (Data::kAsleep | Data::kParalyzed | Data::kUnconscious));
-}
-
-bool beginPartyCast(byte *state, uint size, byte *member, uint16 spell, bool item, PartySpellKind &kind, uint16 &healing) {
-	kind = partySpellKind(spell);
-	state[Data::kCastingSpell] = 1;
-	WRITE_LE_UINT16(state + Data::kCurrentSpellCasterOffset, (uint16)(member - state));
-	if (item) state[Data::kCastingFromItem] = 1;
-	if (kind == kUnsupportedPartySpell || kind == kPartyItemSpell) return true;
-	healing = spell == kFirstAid ? 8 : 15;
-	if (spell == kPowerCure && !rollSpellHealing(state, size, member[Data::kCurrentLevel], healing)) return false;
-	if (kind == kPartyMemberSpell) state[Data::kSpellActed] = 0;
-	return true;
-}
-
-bool allowsMapTravelSpell(const byte *state) {
-	return !(state[Data::kMapSpellRestrictions] & 0x40);
 }
 
 PartySpellKind partySpellKind(uint16 spellId) {
@@ -125,24 +125,6 @@ PartySpellKind partySpellKind(uint16 spellId) {
 	default:
 		return kUnsupportedPartySpell;
 	}
-}
-
-bool castMapExit(byte *state, uint16 spellId) {
-	if (spellId == Game::kSurface) {
-		if (state[Data::kSurfaceExitPosition]) {
-			state[Data::kPlayX] = state[Data::kSurfaceExitPosition] & 15; state[Data::kPlayY] = state[Data::kSurfaceExitPosition] >> 4;
-			state[Data::kCurrentMapId] = state[Data::kSurfaceExitMapId]; state[Data::kViewRefreshMode] = 1; state[Data::kPlayExitState] = 1; return true;
-		}
-	} else if (spellId == Game::kNaturesGate) {
-		if (READ_LE_INT16(state + Data::kCalendarIndex) == 9) {
-			const uint16 day = READ_LE_UINT16(state + Data::kCalendarDays + 9 * 2); uint destination = 12;
-			if (day & 1) { destination = 0; while (destination < 13 && (int16)day >= kGateDays[destination]) ++destination; }
-			if ((int16)day > 149) { WRITE_LE_UINT16(state + Data::kCalendarIndex, 8); destination = 11; }
-			state[Data::kCurrentMapId] = kGateMaps[destination]; state[Data::kPlayX] = kGatePositions[destination] & 15;
-			state[Data::kPlayY] = kGatePositions[destination] >> 4; state[Data::kDirtyRegions] = Data::kRedrawStatus; state[Data::kPlayExitState] = 1; return true;
-		}
-	}
-	return false;
 }
 
 TravelResult castDirectionalSpell(byte *state, uint16 spellId, int &dx, int &dy, byte &jumpX, byte &jumpY) {
@@ -175,28 +157,22 @@ TravelResult castDirectionalSpell(byte *state, uint16 spellId, int &dx, int &dy,
 	return kTravelFailed;
 }
 
-void useTravelBeacon(byte *state, bool set) {
-	if (set) { state[Data::kBeaconMapId] = state[Data::kCurrentMapId]; state[Data::kBeaconPosition] = (byte)(state[Data::kPlayY] * 16 + state[Data::kPlayX]); }
-	else {
-		state[Data::kCurrentMapId] = state[Data::kBeaconMapId]; state[Data::kPlayX] = state[Data::kBeaconPosition] & 15; state[Data::kPlayY] = state[Data::kBeaconPosition] >> 4;
-		state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
+bool castMapExit(byte *state, uint16 spellId) {
+	if (spellId == Game::kSurface) {
+		if (state[Data::kSurfaceExitPosition]) {
+			state[Data::kPlayX] = state[Data::kSurfaceExitPosition] & 15; state[Data::kPlayY] = state[Data::kSurfaceExitPosition] >> 4;
+			state[Data::kCurrentMapId] = state[Data::kSurfaceExitMapId]; state[Data::kViewRefreshMode] = 1; state[Data::kPlayExitState] = 1; return true;
+		}
+	} else if (spellId == Game::kNaturesGate) {
+		if (READ_LE_INT16(state + Data::kCalendarIndex) == 9) {
+			const uint16 day = READ_LE_UINT16(state + Data::kCalendarDays + 9 * 2); uint destination = 12;
+			if (day & 1) { destination = 0; while (destination < 13 && (int16)day >= kGateDays[destination]) ++destination; }
+			if ((int16)day > 149) { WRITE_LE_UINT16(state + Data::kCalendarIndex, 8); destination = 11; }
+			state[Data::kCurrentMapId] = kGateMaps[destination]; state[Data::kPlayX] = kGatePositions[destination] & 15;
+			state[Data::kPlayY] = kGatePositions[destination] >> 4; state[Data::kDirtyRegions] = Data::kRedrawStatus; state[Data::kPlayExitState] = 1; return true;
+		}
 	}
-}
-
-void portalToTown(byte *state, byte town) {
-	state[Data::kCurrentMapId] = town; state[Data::kPlayX] = state[Data::kPlayY] = 0xff;
-	state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
-}
-
-void flyToRegion(byte *state, byte column, byte row) {
-	portalToTown(state, kFlightMaps[column * 4 + row]);
-}
-
-void travelSquares(byte *state, int dx, int dy, uint distance) {
-	for (uint i = 0; i < distance; ++i) {
-		state[Data::kPlayX] = (byte)((state[Data::kPlayX] + dx) & 15); state[Data::kPlayY] = (byte)((state[Data::kPlayY] + dy) & 15);
-	}
-	state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
+	return false;
 }
 
 bool castPartyTarget(byte *state, uint size, byte *member, byte targetIndex, uint16 spellId, uint16 healing, bool &succeeded) {
@@ -228,6 +204,30 @@ bool castPartyTarget(byte *state, uint size, byte *member, byte targetIndex, uin
 		}
 	}
 	return true;
+}
+
+void flyToRegion(byte *state, byte column, byte row) {
+	portalToTown(state, kFlightMaps[column * 4 + row]);
+}
+
+void portalToTown(byte *state, byte town) {
+	state[Data::kCurrentMapId] = town; state[Data::kPlayX] = state[Data::kPlayY] = 0xff;
+	state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
+}
+
+void travelSquares(byte *state, int dx, int dy, uint distance) {
+	for (uint i = 0; i < distance; ++i) {
+		state[Data::kPlayX] = (byte)((state[Data::kPlayX] + dx) & 15); state[Data::kPlayY] = (byte)((state[Data::kPlayY] + dy) & 15);
+	}
+	state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
+}
+
+void useTravelBeacon(byte *state, bool set) {
+	if (set) { state[Data::kBeaconMapId] = state[Data::kCurrentMapId]; state[Data::kBeaconPosition] = (byte)(state[Data::kPlayY] * 16 + state[Data::kPlayX]); }
+	else {
+		state[Data::kCurrentMapId] = state[Data::kBeaconMapId]; state[Data::kPlayX] = state[Data::kBeaconPosition] & 15; state[Data::kPlayY] = state[Data::kBeaconPosition] >> 4;
+		state[Data::kViewRefreshMode] = state[Data::kPlayExitState] = 1;
+	}
 }
 
 InventoryCast castInventorySpell(byte *state, byte *member, uint16 spell, int item) {

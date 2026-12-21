@@ -33,13 +33,13 @@ namespace Views {
 class GameOptions : public CommandDialog {
 	Common::Array<byte> _background; ///< Screen pixels covered by the controls until dismissal.
 
-	bool writeOption(const char *text, byte column, byte row, bool highlight = false);
 	bool drawSetting(byte key);
+	bool writeOption(const char *text, byte column, byte row, bool highlight = false);
 
 public:
 	GameOptions() : CommandDialog("GameOptions") {}
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool tick() override;
 };
 

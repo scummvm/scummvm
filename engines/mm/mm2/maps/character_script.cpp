@@ -18,10 +18,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/resident.h"
 #include "common/endian.h"
 #include "common/util.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/maps/character_script.h"
 
 namespace MM {

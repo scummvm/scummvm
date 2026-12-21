@@ -20,26 +20,26 @@
  */
 
 #include "common/algorithm.h"
-#include "common/util.h"
-#include "mm/mm2/gfx/text.h"
 #include "common/config-manager.h"
+#include "common/endian.h"
 #include "common/events.h"
+#include "common/random.h"
 #include "common/rendermode.h"
+#include "common/savefile.h"
 #include "common/str.h"
 #include "common/system.h"
+#include "common/util.h"
 #include "engines/util.h"
-#include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
 #include "mm/mm2/console.h"
 #include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/text.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/views/views.h"
 #include <functional>
-#include "common/endian.h"
-#include "common/random.h"
-#include "common/savefile.h"
 
 namespace MM {
 namespace MM2 {
@@ -55,13 +55,71 @@ DisplayPages::DisplayPages(const Resources &resources) :
 	window.setTextWindowCachedFile(0);
 }
 
-Gfx::Windows &DisplayPages::windows() {
-	_displayDriver.setTarget(&activeSurface());
-	return _windows;
+void DisplayPages::drawCenteredText(uint row, const Common::String &text, byte color,
+		bool updateScreen) {
+	const uint col = text.size() >= 40 ? 0 : (40 - text.size()) / 2;
+	drawText(col, row, text, color, updateScreen);
 }
 
-void DisplayPages::writeDisplayPixels(const byte *pixels, uint sourcePitch, int x, int y, int width, int height) {
-	activeSurface().copyRectToSurface(pixels, sourcePitch, x, y, width, height);
+void DisplayPages::drawCenteredTextOpaque(uint row, const Common::String &text, byte color) {
+	const uint col = text.size() >= 40 ? 0 : (40 - text.size()) / 2;
+	if (!text.empty())
+		fillPixelRectInclusive(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight,
+			(col + text.size()) * Gfx::kTextCellWidth - 1, (row + 1) * Gfx::kTextCellHeight - 1, 0);
+	drawText(col, row, text, color, false);
+}
+
+void DisplayPages::drawCharacterFrame(byte color) {
+	Gfx::Windows &window = windows();
+	const byte saved = window.activeText().foreground;
+	window.setTextColor(color);
+	window.drawCharacterFrame();
+	window.setTextColor(saved);
+}
+
+void DisplayPages::drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked,
+		bool updateScreen) {
+	windows().clampPointToWindow(x, y);
+	x &= _resources.renderMode() == Common::kRenderCGA ? ~3 : ~7;
+	drawSurface(frame._surface, x, y, masked ? &frame._mask : nullptr, updateScreen);
+}
+
+bool DisplayPages::drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
+		byte column, byte row, byte alignment, byte color, byte background,
+		Gfx::TextWindowState *result) {
+	class Window : public Gfx::WrappedTextServices, public Gfx::TextWindowServices {
+		DisplayPages &_display;
+		Gfx::TextWindowState _state;
+		byte _color, _background;
+	public:
+		Window(DisplayPages &display, byte left, byte top, byte right, byte bottom,
+				byte column, byte row, byte color, byte background) : _display(display),
+				_state{left, top, right, bottom, column, row, true}, _color(color), _background(background) {}
+		byte cursorColumn() const override { return _state.column; }
+		byte cursorRow() const override { return _state.row; }
+		const Gfx::TextWindowState &state() const { return _state; }
+		bool setCursor(byte column, byte row) override {
+			_state.setCursor(column, row);
+			return true;
+		}
+		bool writeCharacter(byte character) override {
+			return _state.writeCharacter(character, *this);
+		}
+		bool drawCharacter(byte column, byte row, byte character) override {
+			_display.drawText(_state.left + column, _state.top + row, Gfx::glyphString(character), _color, _background, false);
+			return true;
+		}
+		bool scrollWindow() override {
+			return _display.scrollPlayTextWindow(_state.left, _state.top, _state.right, _state.bottom, _background);
+		}
+	} window(*this, left, top, right, bottom, column, row, color, background);
+	if (!text || right < left || bottom < top)
+		return false;
+	if (!Gfx::writeWrappedText(text, Common::String(text).size() + 1, right - left, alignment, window))
+		return false;
+	if (result)
+		*result = window.state();
+	return true;
 }
 
 void DisplayPages::drawSurface(const Graphics::ManagedSurface &surface, int x, int y,
@@ -175,6 +233,17 @@ void DisplayPages::drawSurfaceClipped(const Graphics::ManagedSurface &surface, i
 		update();
 }
 
+void DisplayPages::drawText(uint col, uint row, const Common::String &text, byte color,
+		bool updateScreen) {
+	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, updateScreen);
+}
+
+void DisplayPages::drawText(uint col, uint row, const Common::String &text, byte color,
+		byte background, bool updateScreen) {
+	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, background,
+		updateScreen);
+}
+
 void DisplayPages::drawTextAt(uint textX, uint textY, const Common::String &text, byte color,
 		bool updateScreen) {
 	drawTextAt(textX, textY, text, color, 0, updateScreen);
@@ -241,29 +310,20 @@ void DisplayPages::drawTextAt(uint textX, uint textY, const Common::String &text
 	}
 }
 
-void DisplayPages::drawText(uint col, uint row, const Common::String &text, byte color,
-		bool updateScreen) {
-	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, updateScreen);
+void DisplayPages::drawTextHorizontalBorder(uint left, uint right, uint row, byte color) {
+	Gfx::Windows &window = windows();
+	const byte saved = window.activeText().foreground;
+	window.setTextColor(color);
+	window.drawHorizontalBorder(left, right, row);
+	window.setTextColor(saved);
 }
 
-void DisplayPages::drawText(uint col, uint row, const Common::String &text, byte color,
-		byte background, bool updateScreen) {
-	drawTextAt(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight, text, color, background,
-		updateScreen);
-}
-
-void DisplayPages::drawCenteredText(uint row, const Common::String &text, byte color,
-		bool updateScreen) {
-	const uint col = text.size() >= 40 ? 0 : (40 - text.size()) / 2;
-	drawText(col, row, text, color, updateScreen);
-}
-
-void DisplayPages::drawCenteredTextOpaque(uint row, const Common::String &text, byte color) {
-	const uint col = text.size() >= 40 ? 0 : (40 - text.size()) / 2;
-	if (!text.empty())
-		fillPixelRectInclusive(col * Gfx::kTextCellWidth, row * Gfx::kTextCellHeight,
-			(col + text.size()) * Gfx::kTextCellWidth - 1, (row + 1) * Gfx::kTextCellHeight - 1, 0);
-	drawText(col, row, text, color, false);
+void DisplayPages::drawTextVerticalBorder(uint top, uint bottom, uint col, byte color) {
+	Gfx::Windows &window = windows();
+	const byte saved = window.activeText().foreground;
+	window.setTextColor(color);
+	window.drawVerticalBorder(top, bottom, col);
+	window.setTextColor(saved);
 }
 
 bool DisplayPages::scrollPlayTextWindow(byte left, byte top, byte right, byte bottom, byte background) {
@@ -282,83 +342,13 @@ bool DisplayPages::scrollPlayTextWindow(byte left, byte top, byte right, byte bo
 	return ok;
 }
 
-bool DisplayPages::drawPlayWrappedText(const char *text, byte left, byte top, byte right, byte bottom,
-		byte column, byte row, byte alignment, byte color, byte background,
-		Gfx::TextWindowState *result) {
-	class Window : public Gfx::WrappedTextServices, public Gfx::TextWindowServices {
-		DisplayPages &_display;
-		Gfx::TextWindowState _state;
-		byte _color, _background;
-	public:
-		Window(DisplayPages &display, byte left, byte top, byte right, byte bottom,
-				byte column, byte row, byte color, byte background) : _display(display),
-				_state{left, top, right, bottom, column, row, true}, _color(color), _background(background) {}
-		byte cursorColumn() const override { return _state.column; }
-		byte cursorRow() const override { return _state.row; }
-		const Gfx::TextWindowState &state() const { return _state; }
-		bool setCursor(byte column, byte row) override {
-			_state.setCursor(column, row);
-			return true;
-		}
-		bool writeCharacter(byte character) override {
-			return _state.writeCharacter(character, *this);
-		}
-		bool drawCharacter(byte column, byte row, byte character) override {
-			_display.drawText(_state.left + column, _state.top + row, Gfx::glyphString(character), _color, _background, false);
-			return true;
-		}
-		bool scrollWindow() override {
-			return _display.scrollPlayTextWindow(_state.left, _state.top, _state.right, _state.bottom, _background);
-		}
-	} window(*this, left, top, right, bottom, column, row, color, background);
-	if (!text || right < left || bottom < top)
-		return false;
-	if (!Gfx::writeWrappedText(text, Common::String(text).size() + 1, right - left, alignment, window))
-		return false;
-	if (result)
-		*result = window.state();
-	return true;
+Gfx::Windows &DisplayPages::windows() {
+	_displayDriver.setTarget(&activeSurface());
+	return _windows;
 }
 
-void DisplayPages::drawCharacterFrame(byte color) {
-	Gfx::Windows &window = windows();
-	const byte saved = window.activeText().foreground;
-	window.setTextColor(color);
-	window.drawCharacterFrame();
-	window.setTextColor(saved);
-}
-
-void DisplayPages::drawTextHorizontalBorder(uint left, uint right, uint row, byte color) {
-	Gfx::Windows &window = windows();
-	const byte saved = window.activeText().foreground;
-	window.setTextColor(color);
-	window.drawHorizontalBorder(left, right, row);
-	window.setTextColor(saved);
-}
-
-void DisplayPages::drawTextVerticalBorder(uint top, uint bottom, uint col, byte color) {
-	Gfx::Windows &window = windows();
-	const byte saved = window.activeText().foreground;
-	window.setTextColor(color);
-	window.drawVerticalBorder(top, bottom, col);
-	window.setTextColor(saved);
-}
-
-void DisplayPages::drawImageFrame(const Gfx::ImageFrame &frame, int16 x, int16 y, bool masked,
-		bool updateScreen) {
-	windows().clampPointToWindow(x, y);
-	x &= _resources.renderMode() == Common::kRenderCGA ? ~3 : ~7;
-	drawSurface(frame._surface, x, y, masked ? &frame._mask : nullptr, updateScreen);
-}
-
-void DisplayPages::openBackPage() {
-	_back.create(w, h, Graphics::PixelFormat::createFormatCLUT8());
-	_back.clear(0);
-}
-
-void DisplayPages::selectPage(int16 index) {
-	if (index == 0 || index == 1)
-		_selected = (byte)index;
+void DisplayPages::writeDisplayPixels(const byte *pixels, uint sourcePitch, int x, int y, int width, int height) {
+	activeSurface().copyRectToSurface(pixels, sourcePitch, x, y, width, height);
 }
 
 void DisplayPages::copyPage(int16 from, int16 to) {
@@ -374,6 +364,16 @@ void DisplayPages::copyRegion(int16 from, int16 to, int16 left, int16 top, int16
 		driver.copyRectangle(page(from), page(to), left, top, right, bottom);
 }
 
+void DisplayPages::openBackPage() {
+	_back.create(w, h, Graphics::PixelFormat::createFormatCLUT8());
+	_back.clear(0);
+}
+
+void DisplayPages::selectPage(int16 index) {
+	if (index == 0 || index == 1)
+		_selected = (byte)index;
+}
+
 void DisplayPages::copyDisplayPageRect(int16 source, int16 destination, int16 left, int16 top,
 		int16 right, int16 bottom) {
 	if (source < 0 || source > 1 || destination < 0 || destination > 1 || source == destination)
@@ -383,23 +383,6 @@ void DisplayPages::copyDisplayPageRect(int16 source, int16 destination, int16 le
 	window.clampPointToWindow(right, bottom);
 	window.normalizePixelRectangle(left, top, right, bottom);
 	copyRegion(source, destination, left, top, right, bottom, _displayDriver);
-}
-
-void DisplayPages::swapPages(int16 first, int16 second) {
-	if (first < 0 || first > 1 || second < 0 || second > 1 || first == second)
-		return;
-	Graphics::ManagedSurface saved;
-	saved.copyFrom(*this);
-	copyPage(1, 0);
-	_back.copyRectToSurface(saved.getPixels(), saved.pitch, 0, 0, saved.w, saved.h);
-}
-
-bool DisplayPages::copyScreenToBack() {
-	const bool ok = format.bytesPerPixel == 1 && w >= 320 && h >= 200 && _back.w >= 320 && _back.h >= 200;
-	if (ok)
-		_back.copyRectToSurface(getPixels(), pitch, 0, 0, 320, 200);
-	markAllDirty();
-	return ok;
 }
 
 bool DisplayPages::captureRegion(const Common::Rect &rect, Common::Array<byte> &pixels, bool visible) {
@@ -419,9 +402,33 @@ bool DisplayPages::captureRegion(const Common::Rect &rect, Common::Array<byte> &
 	return ok;
 }
 
+bool DisplayPages::copyScreenToBack() {
+	const bool ok = format.bytesPerPixel == 1 && w >= 320 && h >= 200 && _back.w >= 320 && _back.h >= 200;
+	if (ok)
+		_back.copyRectToSurface(getPixels(), pitch, 0, 0, 320, 200);
+	markAllDirty();
+	return ok;
+}
+
+void DisplayPages::swapPages(int16 first, int16 second) {
+	if (first < 0 || first > 1 || second < 0 || second > 1 || first == second)
+		return;
+	Graphics::ManagedSurface saved;
+	saved.copyFrom(*this);
+	copyPage(1, 0);
+	_back.copyRectToSurface(saved.getPixels(), saved.pitch, 0, 0, saved.w, saved.h);
+}
+
 bool DisplayPages::canSavePages() const {
 	return w == SavePayload::kWidth && h == SavePayload::kHeight && format.bytesPerPixel == 1 &&
 		_back.w == w && _back.h == h && _back.format.bytesPerPixel == 1;
+}
+
+void DisplayPages::restorePages(const Common::Array<byte> &pixels) {
+	if (!canSavePages() || pixels.size() != 2 * SavePayload::kPageSize)
+		return;
+	copyRectToSurface(pixels.data(), w, 0, 0, w, h);
+	_back.copyRectToSurface(pixels.data() + SavePayload::kPageSize, w, 0, 0, w, h);
 }
 
 bool DisplayPages::writePages(Common::WriteStream &out) {
@@ -436,11 +443,8 @@ bool DisplayPages::writePages(Common::WriteStream &out) {
 	return !out.err();
 }
 
-void DisplayPages::restorePages(const Common::Array<byte> &pixels) {
-	if (!canSavePages() || pixels.size() != 2 * SavePayload::kPageSize)
-		return;
-	copyRectToSurface(pixels.data(), w, 0, 0, w, h);
-	_back.copyRectToSurface(pixels.data() + SavePayload::kPageSize, w, 0, 0, w, h);
+void DisplayPages::clearMenu2Cells(uint x1, uint y1, uint x2, uint y2) {
+	windows().clearTextCells(x1, y1, x2, y2, _mainGraphicsWindow);
 }
 
 void DisplayPages::fillPixelRectInclusive(int x1, int y1, int x2, int y2, byte color) {
@@ -492,10 +496,6 @@ void DisplayPages::xorPixelRectInclusive(int x1, int y1, int x2, int y2, byte co
 	}
 
 	markAllDirty();
-}
-
-void DisplayPages::clearMenu2Cells(uint x1, uint y1, uint x2, uint y2) {
-	windows().clearTextCells(x1, y1, x2, y2, _mainGraphicsWindow);
 }
 
 } // namespace MM2

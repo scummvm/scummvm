@@ -41,27 +41,27 @@ private:
 	bool _finished = false;
 	byte _displayMode = 0;
 
-	bool isSelected(uint slot) const;
+	void cancelSelection();
 	uint countBank(uint firstSlot, uint lastSlot) const;
+	void detailKey(int key);
 	void drawRoster();
 	void drawScreen();
-	void refresh();
-	void listKey(int key);
-	void detailKey(int key);
 	void finish(bool selected);
+	bool isSelected(uint slot) const;
+	void listKey(int key);
+	void refresh();
 	void stepExitCursor();
-	void cancelSelection();
 public:
 	Inn() : RosterMenu("Inn") {}
 
-	bool openParty(byte initialTown);
 	byte displayMode() const { return _displayMode; }
-	void setup(bool inGame, byte initialTown);
 	bool isFinished() const { return _finished; }
+	bool openParty(byte initialTown);
 	bool selectedParty() const { return _selectedParty; }
+	void setup(bool inGame, byte initialTown);
 
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	void draw() override;
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool tick() override;
 };
 

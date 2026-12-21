@@ -134,10 +134,10 @@ class CharacterRecord {
 public:
 	explicit CharacterRecord(const byte *record) : _record(record) {}
 
-	const char *name() const;
 	byte condition() const;
-	uint16 hitPoints() const;
 	uint32 gold() const;
+	uint16 hitPoints() const;
+	const char *name() const;
 };
 
 class CharacterRoll {
@@ -146,15 +146,15 @@ public:
 	byte stats[kRollCount] = {};
 	byte eligible[kClassCount] = {};
 
-	uint16 roll(uint16 seed);
 	void exchange(uint first, uint second);
-	void selectRace(byte race);
 	void resetRace();
+	uint16 roll(uint16 seed);
+	void selectRace(byte race);
 };
 
+void applyRaceAdjustments(byte *stats, byte race);
 void checkClassEligibility(const byte *stats, byte *eligible);
 uint16 rollAttributes(uint16 seed, byte *stats, byte *eligible);
-void applyRaceAdjustments(byte *stats, byte race);
 
 } // namespace Data
 } // namespace MM2

@@ -45,6 +45,16 @@ static const uint16 kTitleY[] = {
 	161, 161, 126, 126, 154, 74, 74, 62, 113, 61, 125, 125, 95, 95, 0
 };
 
+void Intro::draw() {
+	const Gfx::ImageFrame *frame = _logo.find(0);
+	if (frame)
+		g_engine->getScreen()->drawSurface(frame->_surface, 0, 0x3c, nullptr, false);
+	if (_phase == kTitle) {
+		for (uint step = 0; step < _step; ++step)
+			drawTitleStep(step, false);
+	}
+}
+
 bool Intro::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	g_engine->resources().loadImage("nwcp", _logo);
 	_hasMaster = g_engine->resources().loadImage("master", _master);
@@ -56,22 +66,22 @@ bool Intro::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	return true;
 }
 
-void Intro::draw() {
-	const Gfx::ImageFrame *frame = _logo.find(0);
-	if (frame)
-		g_engine->getScreen()->drawSurface(frame->_surface, 0, 0x3c, nullptr, false);
-	if (_phase == kTitle) {
-		for (uint step = 0; step < _step; ++step)
-			drawTitleStep(step, false);
-	}
-}
-
 void Intro::drawTitleStep(uint step, bool updateScreen) {
 	const uint imageIndex = kTitleDrawOrder[step];
 	const Gfx::ImageFrame *frame = _master.find(imageIndex);
 	if (frame)
 		g_engine->getScreen()->drawSurface(frame->_surface, kTitleX[imageIndex], kTitleY[imageIndex],
 			imageIndex == 14 ? nullptr : &frame->_mask, updateScreen);
+}
+
+bool Intro::msgAction(const Graphics::Views::ActionMessage &msg) {
+	if (_phase == kDone || _skip)
+		return true;
+	_skip = true;
+	_skipAction = msg._action;
+	if (_phase == kTitle)
+		g_engine->noteActionConsumed(msg._action);
+	return true;
 }
 
 bool Intro::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
@@ -82,16 +92,6 @@ bool Intro::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
 	_skipAction = -1;
 	if (_phase == kTitle)
 		g_engine->noteKeyConsumed(msg);
-	return true;
-}
-
-bool Intro::msgAction(const Graphics::Views::ActionMessage &msg) {
-	if (_phase == kDone || _skip)
-		return true;
-	_skip = true;
-	_skipAction = msg._action;
-	if (_phase == kTitle)
-		g_engine->noteActionConsumed(msg._action);
 	return true;
 }
 

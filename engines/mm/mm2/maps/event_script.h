@@ -22,11 +22,11 @@
 #define MM_MM2_MAPS_EVENT_SCRIPT_H
 
 #include "common/scummsys.h"
+#include "common/str.h"
 #include "mm/mm2/maps/character_script.h"
 #include "mm/mm2/maps/events.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/sound_effect.h"
-#include "common/str.h"
 
 namespace MM {
 namespace MM2 {
@@ -54,9 +54,9 @@ public:
 	ScriptDelay() = default;
 	ScriptDelay(bool pollFirst, byte count);
 	Action action() const { return _action; }
-	uint16 waitTicks() const { return _waitTicks; }
-	uint16 dueTick() const { return _dueTick; }
 	void advance(bool gotKey = false);
+	uint16 dueTick() const { return _dueTick; }
+	uint16 waitTicks() const { return _waitTicks; }
 
 private:
 	Action _action = kDone;   ///< Next operation for the caller.
@@ -115,31 +115,31 @@ struct TileEventState {
 
 class ScriptInputServices : public SoundEffectServices {
 public:
-	virtual bool readPromptInput(PromptInputMode mode, uint16 &key) = 0;
-	virtual bool waitScriptTimerTicks(uint16 ticks) = 0;
 	virtual bool pollScriptKeyboard(uint16 &key) = 0;
+	virtual bool readPromptInput(PromptInputMode mode, uint16 &key) = 0;
 	virtual bool readScriptTextLine(byte *buffer, uint maxLength, uint &length) = 0;
+	virtual bool waitScriptTimerTicks(uint16 ticks) = 0;
 };
 
 class EventScriptServices : public MapTransitionServices {
 public:
-	virtual bool redrawScriptRegions(byte *resident, uint size) = 0;
-	virtual void setDisplayPageZero() = 0;
-	virtual void drawCenteredMessage(const char *message) = 0;
-	virtual void drawMessageAtRow(byte row, const char *message) = 0;
-	virtual void drawServiceJunctions() = 0;
 	virtual void clearScreenRegion(byte region) = 0;
-	virtual void drawOverlayMessage(const char *message) = 0;
-	virtual void drawMessageBox(const char *message, byte lineCount) = 0;
+	virtual void drawCenteredMessage(const char *message) = 0;
 	virtual void drawFramedMessage(const char *message) = 0;
-	virtual void drawPressSpacePrompt() = 0;
+	virtual void drawMessageAtRow(byte row, const char *message) = 0;
+	virtual void drawMessageBox(const char *message, byte lineCount) = 0;
+	virtual void drawOverlayMessage(const char *message) = 0;
 	virtual void drawPlayStatusSeparator() = 0;
-	virtual bool writeScriptTextSpace() = 0;
+	virtual void drawPressSpacePrompt() = 0;
 	virtual bool drawScriptTerrainImage(byte image, byte frame) = 0;
+	virtual void drawServiceJunctions() = 0;
 	virtual EventBlockServices &eventBlocks() = 0;
-	virtual bool yieldsEncounters() const { return false; }
-	virtual bool startPlayEncounter() = 0;
+	virtual bool redrawScriptRegions(byte *resident, uint size) = 0;
 	virtual bool runScriptOverlay(byte command) { return false; }
+	virtual void setDisplayPageZero() = 0;
+	virtual bool startPlayEncounter() = 0;
+	virtual bool writeScriptTextSpace() = 0;
+	virtual bool yieldsEncounters() const { return false; }
 };
 
 bool locationMessage(const byte *events, uint size, const byte *resident, Common::String &message);

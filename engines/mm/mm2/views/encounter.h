@@ -39,15 +39,15 @@ class Encounter : public ServiceDialog {
 	byte _displayMode = 0;
 	uint16 _roll = 0, _choice = 0;
 
-	bool startDialog() override;
-	void drawRoster();
-	bool prepareEncounter();
 	bool afterSurprise();
-	bool showOptions();
 	bool chooseAction(uint16 key);
-	bool startBattle();
-	bool handleInput(uint16 key) override;
+	void drawRoster();
 	bool finish();
+	bool handleInput(uint16 key) override;
+	bool prepareEncounter();
+	bool showOptions();
+	bool startBattle();
+	bool startDialog() override;
 
 public:
 	Encounter() : ServiceDialog("Encounter") {}

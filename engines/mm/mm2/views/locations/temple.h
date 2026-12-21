@@ -23,8 +23,8 @@
 #ifndef MM_MM2_VIEWS_LOCATIONS_TEMPLE_H
 #define MM_MM2_VIEWS_LOCATIONS_TEMPLE_H
 
-#include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/game/town_services.h"
+#include "mm/mm2/views/play/modal.h"
 
 namespace MM {
 namespace MM2 {
@@ -39,15 +39,15 @@ class Temple : public ServiceDialog {
 	bool _guild = false, _membership = false;
 	bool _blessing = false, _refreshName = false;
 	Game::TempleOffer _offer;
+	bool drawGuild();
+	bool drawMember();
+	bool handleInput(uint16 key) override;
 	bool selectCustomer();
 	bool startDialog() override;
-	bool handleInput(uint16 key) override;
-	bool drawMember();
-	bool drawGuild();
 	uint _message = 0;
 	void drawGold(uint32 gold);
-	bool showMessage(uint index);
 	bool leave();
+	bool showMessage(uint index);
 public:
 	void draw() override;
 	Temple() : ServiceDialog("Temple") {}

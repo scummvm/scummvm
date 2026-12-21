@@ -31,16 +31,16 @@ namespace Gfx {
 class GraphicsDriver {
 public:
 	virtual ~GraphicsDriver() {}
-	virtual void setDrawColor(byte color) = 0;
-	virtual void drawPoint(int16 x, int16 y, bool xorMode) = 0;
-	virtual void drawHorizontalLine(int16 left, int16 y, int16 right, bool xorMode) = 0;
-	virtual void drawVerticalLine(int16 x, int16 top, int16 bottom, bool xorMode) = 0;
 	virtual uint16 captureRectangle(int16 left, int16 top, int16 right, int16 bottom) = 0;
+	virtual void drawGlyph(byte glyph, byte style, byte column, byte row, byte foreground,
+		byte background, const byte *font, bool xorMode) = 0;
+	virtual void drawHorizontalLine(int16 left, int16 y, int16 right, bool xorMode) = 0;
+	virtual void drawPoint(int16 x, int16 y, bool xorMode) = 0;
+	virtual void drawVerticalLine(int16 x, int16 top, int16 bottom, bool xorMode) = 0;
 	virtual void restoreRectangle(uint16 capture) = 0;
 	virtual void scrollRectangle(int16 left, int16 top, int16 right, int16 bottom,
 		int16 displacement) = 0;
-	virtual void drawGlyph(byte glyph, byte style, byte column, byte row, byte foreground,
-		byte background, const byte *font, bool xorMode) = 0;
+	virtual void setDrawColor(byte color) = 0;
 };
 
 struct GraphicsWindowRecord {
@@ -84,73 +84,73 @@ public:
 	explicit Windows(GraphicsDriver &driver) : _driver(driver) { reset(); }
 
 	void reset();
-	void setScreenSize(int16 width, int16 height);
 	void setCachedFile(int16 index, const byte *data);
+	void setScreenSize(int16 width, int16 height);
 
-	void clampPixelToScreen(int16 &x, int16 &y) const;
-	void normalizePixelRectangle(int16 &left, int16 &top, int16 &right, int16 &bottom) const;
-	uint16 createGraphicsWindow(int16 left, int16 top, int16 right, int16 bottom);
-	void clampTextCellToScreen(byte &column, byte &row) const;
-	void normalizeTextRectangle(byte &left, byte &top, byte &right, byte &bottom) const;
-	uint16 createTextWindow(byte left, byte top, byte right, byte bottom);
-	void setActiveWindowDrawColor(byte color);
-	void clampPointToWindow(int16 &x, int16 &y) const;
-	void fillWindowRectangle(int16 left, int16 top, int16 right, int16 bottom);
-	void scrollActiveTextWindow();
-	void writeCharacter(uint16 characterCode);
-	uint16 getGraphicsWindowCapture(uint16 window);
-	void restoreGraphicsCapture(uint16 window);
-	uint16 getTextWindowCapture(uint16 window);
-	void restoreTextWindowCapture(uint16 window);
 	void activateGraphicsWindow(uint16 window);
-	void deactivateGraphicsWindow(uint16 window);
 	void activateTextWindow(uint16 window);
+	void clampPixelToScreen(int16 &x, int16 &y) const;
+	void clampPointToWindow(int16 &x, int16 &y) const;
+	void clampTextCellToScreen(byte &column, byte &row) const;
+	void clearTextCells(byte left, byte top, byte right, byte bottom, uint16 baseGraphicsWindow);
+	uint16 createGraphicsWindow(int16 left, int16 top, int16 right, int16 bottom);
+	uint16 createTextWindow(byte left, byte top, byte right, byte bottom);
+	void deactivateGraphicsWindow(uint16 window);
 	void deactivateTextWindow(uint16 window);
-	void setPenPosition(int16 x, int16 y);
-	void drawPoint(int16 x, int16 y);
-	void drawHorizontalLine(int16 startX, int16 y, int16 endX);
-	void drawVerticalLine(int16 x, int16 startY, int16 endY);
-	void scrollWindowVertically(int16 left, int16 top, int16 right, int16 bottom, int16 displacement);
-	void scrollWindowNegated(int16 left, int16 top, int16 right, int16 bottom, int16 displacement);
-	void setTextWindowCachedFile(int16 index);
-	void setTextColor(byte color);
-	void setTextBackground(byte color);
-	void setTextUnderline(uint16 enabled);
-	void setTextHighlight(int16 enabled);
-	void setTextAlignment(int16 alignment);
-	void setTextCursor(byte column, byte row);
-	byte textCursorX() const { return activeText().cursorColumn; }
-	byte textCursorY() const { return activeText().cursorRow; }
-	void writeSpaces(int16 count);
-	void writeWrappedString(const char *text);
-	void writePaddedDecimal(uint32 value, uint16 width, uint16 padCharacter);
-	void drawHorizontalBorder(byte left, byte right, byte row);
-	void drawVerticalBorder(byte top, byte bottom, byte column);
 	void drawBorderWithChars(byte topLeft, byte topRight, byte bottomLeft, byte bottomRight,
 		byte topFill, byte bottomFill, byte leftFill, byte rightFill);
 	void drawCharacterFrame();
+	void drawHorizontalBorder(byte left, byte right, byte row);
+	void drawHorizontalLine(int16 startX, int16 y, int16 endX);
+	void drawPoint(int16 x, int16 y);
 	void drawStandardDialogBorder();
-	void clearTextCells(byte left, byte top, byte right, byte bottom, uint16 baseGraphicsWindow);
+	void drawVerticalBorder(byte top, byte bottom, byte column);
+	void drawVerticalLine(int16 x, int16 startY, int16 endY);
+	void fillWindowRectangle(int16 left, int16 top, int16 right, int16 bottom);
+	uint16 getGraphicsWindowCapture(uint16 window);
+	uint16 getTextWindowCapture(uint16 window);
+	void normalizePixelRectangle(int16 &left, int16 &top, int16 &right, int16 &bottom) const;
+	void normalizeTextRectangle(byte &left, byte &top, byte &right, byte &bottom) const;
+	void restoreGraphicsCapture(uint16 window);
+	void restoreTextWindowCapture(uint16 window);
+	void scrollActiveTextWindow();
+	void scrollWindowNegated(int16 left, int16 top, int16 right, int16 bottom, int16 displacement);
+	void scrollWindowVertically(int16 left, int16 top, int16 right, int16 bottom, int16 displacement);
+	void setActiveWindowDrawColor(byte color);
+	void setPenPosition(int16 x, int16 y);
+	void setTextAlignment(int16 alignment);
+	void setTextBackground(byte color);
+	void setTextColor(byte color);
+	void setTextCursor(byte column, byte row);
+	void setTextHighlight(int16 enabled);
+	void setTextUnderline(uint16 enabled);
+	void setTextWindowCachedFile(int16 index);
+	byte textCursorX() const { return activeText().cursorColumn; }
+	byte textCursorY() const { return activeText().cursorRow; }
+	void writeCharacter(uint16 characterCode);
+	void writePaddedDecimal(uint32 value, uint16 width, uint16 padCharacter);
 	void writePaddedNumber(uint16 value, uint16 width, uint16 padCharacter) {
 		writePaddedDecimal(value, width, padCharacter);
 	}
+	void writeSpaces(int16 count);
+	void writeWrappedString(const char *text);
 
-	GraphicsWindowRecord &graphicsWindow(uint16 window);
-	TextWindowRecord &textWindow(uint16 window);
 	uint16 activeGraphicsWindowId() const { return _activeGraphicsWindow; }
-	uint16 activeTextWindowId() const { return _activeTextWindow; }
-	void setActiveTextWindow(uint16 window) { _activeTextWindow = window; }
-	void setActiveGraphicsWindow(uint16 window) { _activeGraphicsWindow = window; }
 	TextWindowRecord &activeText() { return textWindow(_activeTextWindow); }
 	const TextWindowRecord &activeText() const;
+	uint16 activeTextWindowId() const { return _activeTextWindow; }
 	uint16 cursorAdvance() const { return _cursorAdvance; }
+	GraphicsWindowRecord &graphicsWindow(uint16 window);
+	void setActiveGraphicsWindow(uint16 window) { _activeGraphicsWindow = window; }
+	void setActiveTextWindow(uint16 window) { _activeTextWindow = window; }
 	void setCursorAdvance(uint16 advance) { _cursorAdvance = advance; }
+	TextWindowRecord &textWindow(uint16 window);
 
 private:
 	GraphicsWindowRecord &activeGraphics() { return graphicsWindow(_activeGraphicsWindow); }
 	const GraphicsWindowRecord &activeGraphics() const;
-	bool graphicsXor() const;
 	void callDrawColor(byte color) { _driver.setDrawColor(color); }
+	bool graphicsXor() const;
 
 	GraphicsDriver &_driver;
 	GraphicsWindowRecord _graphicsWindows[kWindowCount];

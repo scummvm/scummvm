@@ -32,11 +32,11 @@ bool canRestHere(const byte *resident);
 class RestServices {
 public:
 	virtual ~RestServices() {}
-	virtual void drawCenteredMessage(const char *message) = 0;
-	virtual bool startRestEncounter() = 0;
 	virtual bool advanceRestTime(int16 ticks) = 0;
-	virtual bool restMapTransition(byte map, byte x, byte y) = 0;
+	virtual void drawCenteredMessage(const char *message) = 0;
 	virtual void redrawRestParty() = 0;
+	virtual bool restMapTransition(byte map, byte x, byte y) = 0;
+	virtual bool startRestEncounter() = 0;
 };
 
 bool completeRest(byte *resident, uint residentSize, RestServices &services);

@@ -47,40 +47,40 @@ public:
 	static const uint kRosterBytes = 0x1860;
 	static const uint kPersistentStateBytes = 0x805;
 
+	bool addMember(uint slot);
+	uint countMembers(uint first, uint last) const;
+	bool deleteCharacter(uint slot);
+	bool hasMember(uint slot) const;
+	bool isAtInn(uint slot, byte location) const;
+	bool isVisibleAtTown(uint slot, byte town) const;
 	const byte *record(uint slot) const;
 	static Common::String recordName(const byte *record);
-	bool renameCharacter(uint slot, const Common::String &name);
-	bool deleteCharacter(uint slot);
-	bool isVisibleAtTown(uint slot, byte town) const;
-	bool isAtInn(uint slot, byte location) const;
-	bool hasMember(uint slot) const;
-	uint countMembers(uint first, uint last) const;
-	bool addMember(uint slot);
 	void removeMember(uint slot);
+	bool renameCharacter(uint slot, const Common::String &name);
 
+	bool readParty(const Common::Array<byte> &resident);
+	bool readResident(Common::Array<byte> &resident, bool newSession = false);
 	static bool transferPersistentState(byte *resident, uint residentSize, byte *stream,
 			uint streamSize, bool load);
-	bool readResident(Common::Array<byte> &resident, bool newSession = false);
-	bool readParty(const Common::Array<byte> &resident);
-	bool writeState(Common::Array<byte> &resident);
-	bool writeRecords(Common::Array<byte> &resident) const;
 	bool writeParty(Common::Array<byte> &resident) const;
+	bool writeRecords(Common::Array<byte> &resident) const;
+	bool writeState(Common::Array<byte> &resident);
 
-	void load(const Common::String &saveName);
-	bool save(const Common::String &saveName, bool syncParty = true);
-	bool isOccupied(uint slot) const;
-	bool isHirelingAvailable(uint index) const;
-	void resetImportedParty();
 	int findFreeSlot() const;
+	bool isHirelingAvailable(uint index) const;
+	bool isOccupied(uint slot) const;
+	void load(const Common::String &saveName);
+	byte location(uint slot) const;
 	Common::String name(uint slot) const;
 	Common::String nameField(uint slot) const;
-	byte location(uint slot) const;
+	void resetImportedParty();
+	bool save(const Common::String &saveName, bool syncParty = true);
 	enum class InnChange { unchanged, changed, invalid };
-	InnChange toggleInnMember(uint slot, byte town, Common::Array<byte> *resident);
-	void resetParty(Common::Array<byte> *resident = nullptr);
 	bool createCharacter(byte classId, byte race, byte alignment, byte sex, const Common::String &name,
 		const byte stats[Data::kRollCount]);
 	bool importMM1Roster(const Common::Path &path);
+	void resetParty(Common::Array<byte> *resident = nullptr);
+	InnChange toggleInnMember(uint slot, byte town, Common::Array<byte> *resident);
 };
 
 } // namespace MM2

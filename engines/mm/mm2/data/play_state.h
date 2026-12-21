@@ -49,11 +49,11 @@ struct PlayState {
 	byte eventTile = 0;
 	byte animationFrame = 1;
 
-	bool restoreInnParty(Roster &roster);
-	bool prepareInnReturn(byte previousMode);
-	void setTownEntry(uint town);
-	void refreshViewState();
 	bool loadMapLayers(Maps::MapData &mapData);
+	bool prepareInnReturn(byte previousMode);
+	void refreshViewState();
+	bool restoreInnParty(Roster &roster);
+	void setTownEntry(uint town);
 };
 
 } // namespace MM2

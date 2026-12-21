@@ -63,6 +63,16 @@ static const uint16 kDurations[] = {
 	2000, 1500, 750, 375, 186, 93, 45, 21
 };
 
+bool SoundEffectCursor::next(SoundEffectNote &note) {
+	if (!_next || *_next == 255)
+		return false;
+	const byte frequencyIndex = *_next++;
+	const byte durationIndex = *_next++;
+	note.frequency = kFrequencies[frequencyIndex - 40];
+	note.ticks = kDurations[durationIndex];
+	return true;
+}
+
 bool SoundEffectCursor::start(int16 effect, byte effectsEnabled, byte walkingEnabled) {
 	_next = nullptr;
 	if (effect < 0)
@@ -71,16 +81,6 @@ bool SoundEffectCursor::start(int16 effect, byte effectsEnabled, byte walkingEna
 		return true;
 	if (effect == 0 ? walkingEnabled : effectsEnabled)
 		_next = kEffects[effect];
-	return true;
-}
-
-bool SoundEffectCursor::next(SoundEffectNote &note) {
-	if (!_next || *_next == 255)
-		return false;
-	const byte frequencyIndex = *_next++;
-	const byte durationIndex = *_next++;
-	note.frequency = kFrequencies[frequencyIndex - 40];
-	note.ticks = kDurations[durationIndex];
 	return true;
 }
 

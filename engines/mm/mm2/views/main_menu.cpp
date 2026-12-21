@@ -19,9 +19,9 @@
  *
  */
 
+#include "common/system.h"
 #include "mm/mm2/data/messages.h"
 #include "mm/mm2/gfx/text.h"
-#include "common/system.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/timing.h"
@@ -96,6 +96,12 @@ static void drawMainMenuStatic() {
 	g_engine->getScreen()->drawCenteredText(0x16, "All Rights Reserved", color, false);
 }
 
+void MainMenu::draw() {
+	drawMainMenuStatic();
+	g_engine->updateScreen();
+	drawGlobe();
+}
+
 bool MainMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	MetaEngine::setKeybindingMode(KBMODE_MENUS);
 	if (_returning) {
@@ -108,12 +114,6 @@ bool MainMenu::msgFocus(const Graphics::Views::FocusMessage &msg) {
 	_deadline = g_system->getMillis() + timerTicksToMillis(kGlobeFrameTicks);
 	redraw();
 	return true;
-}
-
-void MainMenu::draw() {
-	drawMainMenuStatic();
-	g_engine->updateScreen();
-	drawGlobe();
 }
 
 void MainMenu::drawGlobe() {
@@ -144,11 +144,6 @@ void MainMenu::openChild(const char *name) {
 	addView(name);
 }
 
-bool MainMenu::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
-	g_engine->noteKeyConsumed(msg);
-	return true;
-}
-
 bool MainMenu::msgAction(const Graphics::Views::ActionMessage &msg) {
 	g_engine->noteActionConsumed(msg._action);
 	switch (msg._action) {
@@ -170,6 +165,11 @@ bool MainMenu::msgAction(const Graphics::Views::ActionMessage &msg) {
 	return true;
 }
 
+bool MainMenu::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	g_engine->noteKeyConsumed(msg);
+	return true;
+}
+
 void AboutBookTwo::draw() {
 	const byte color = g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
 	const byte frameColor = g_engine->renderMode() == Common::kRenderCGA ? 3 : 14;
@@ -183,17 +183,17 @@ void AboutBookTwo::draw() {
 	g_engine->updateScreen();
 }
 
-bool AboutBookTwo::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
-	g_engine->noteKeyConsumed(msg);
-	return true;
-}
-
 bool AboutBookTwo::msgAction(const Graphics::Views::ActionMessage &msg) {
 	g_engine->noteActionConsumed(msg._action);
 	if (msg._action == KEYBIND_ESCAPE) {
 		g_engine->mixResidentSeedWithClock();
 		close();
 	}
+	return true;
+}
+
+bool AboutBookTwo::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	g_engine->noteKeyConsumed(msg);
 	return true;
 }
 
@@ -268,19 +268,19 @@ bool CopyDisk::processAction(int action) {
 	return true;
 }
 
-bool CopyDisk::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
-	if (isAnimating())
-		_queuedActions.push_back(-(int)msg.keycode);
-	else
-		g_engine->noteKeyConsumed(msg);
-	return true;
-}
-
 bool CopyDisk::msgAction(const Graphics::Views::ActionMessage &msg) {
 	if (isAnimating())
 		_queuedActions.push_back(msg._action);
 	else
 		processAction(msg._action);
+	return true;
+}
+
+bool CopyDisk::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	if (isAnimating())
+		_queuedActions.push_back(-(int)msg.keycode);
+	else
+		g_engine->noteKeyConsumed(msg);
 	return true;
 }
 

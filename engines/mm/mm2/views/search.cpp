@@ -19,25 +19,25 @@
  *
  */
 
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/messages.h"
-#include "mm/mm2/gfx/text.h"
-#include "mm/mm2/views/play.h"
-#include "mm/mm2/data/party.h"
-#include "mm/mm2/views/play/monster_animation.h"
-#include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/views/play/runtime_services.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/util.h"
 #include "graphics/managed_surface.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/damage.h"
 #include "mm/mm2/game/treasure.h"
+#include "mm/mm2/gfx/text.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/utils/random.h"
+#include "mm/mm2/views/play.h"
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/views/play/monster_animation.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 #include "mm/mm2/views/search.h"
 
@@ -179,14 +179,31 @@ bool Search::pickLock() {
 	return beginDialog();
 }
 
-bool Search::tryLock(uint16 selected) {
-	byte *resident = g_engine->playResidentState().data();
-	Game::LockResult result;
-	if (!Game::tryDoorLock(resident, selected, result)) return false;
-	if (result == Game::kTriggeredTrap) return startDoorTrap();
-	const uint16 message = result == Game::kLockOpened ? 4 : 2;
-	g_engine->playView()._playServices->drawBlockedMessage(message);
-	return playSound(1, [this]() { g_engine->getScreen()->selectPage(1); return endDialog(); });
+bool Search::closeChest() {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	g_engine->getScreen()->copyRectToSurface(_savedPixels.data(), 136, 176, 24, 136, 104);
+	_savedPixels.clear();
+	g_engine->updateScreen();
+	scripts().resetViewport();
+	state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap);
+	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
+}
+
+bool Search::collectTreasure() {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	bool active;
+	if (!Data::hasActivePartyMember(state.data(), state.size(), active))
+		return false;
+	if (!active)
+		return closeChest();
+	scripts().drawCenteredMessage("It Opens!");
+	return startRewards(false);
+}
+
+bool Search::drawTrapFrame() {
+	const uint part = _frame++ % 3;
+	const uint16 frame = part == 2 ? 0 : (byte)(_variant * 2 + 4) + part;
+	return scripts().drawTrapFrame(frame, 64, 32) && waitTicks(part == 2 ? 300 : 100);
 }
 
 bool Search::handleInput(uint16 key) {
@@ -271,28 +288,19 @@ bool Search::handleInput(uint16 key) {
 	return false;
 }
 
-bool Search::drawTrapFrame() {
-	const uint part = _frame++ % 3;
-	const uint16 frame = part == 2 ? 0 : (byte)(_variant * 2 + 4) + part;
-	return scripts().drawTrapFrame(frame, 64, 32) && waitTicks(part == 2 ? 300 : 100);
-}
-
-bool Search::collectTreasure() {
-	Common::Array<byte> &state = g_engine->playResidentState();
-	bool active;
-	if (!Data::hasActivePartyMember(state.data(), state.size(), active))
-		return false;
-	if (!active)
-		return closeChest();
-	scripts().drawCenteredMessage("It Opens!");
-	return startRewards(false);
-}
-
-bool Search::startRewards(bool loose) {
-	auto &state = g_engine->playResidentState();
-	if (!Game::shareRewardMoney(state.data(), state.size(), scripts()))
-		return false;
-	return playSound(9, [this, loose]() { return rewardItem(0, loose); });
+bool Search::inspectChest() {
+	byte *resident = g_engine->playResidentState().data();
+	ScriptServices &services = scripts();
+	uint16 magical = 0;
+	for (uint16 i = 0; i < 3; ++i)
+		if (resident[Data::kPendingItemAttributes + i] || resident[Data::kPendingItemCharges + i]) ++magical;
+	services.drawCenteredMessage("");
+	services.setTrainingCursor(1, 17); services.writeText("Contents magical (");
+	services.writeText(magical ? "Yes" : "No");
+	services.writeText("), has trap (");
+	services.writeText(_trap ? "Yes" : "No");
+	services.writeTrainingCharacter(')');
+	return true;
 }
 
 bool Search::rewardItem(uint slot, bool loose) {
@@ -313,6 +321,13 @@ bool Search::rewardItem(uint slot, bool loose) {
 	return waitMonster();
 }
 
+bool Search::startRewards(bool loose) {
+	auto &state = g_engine->playResidentState();
+	if (!Game::shareRewardMoney(state.data(), state.size(), scripts()))
+		return false;
+	return playSound(9, [this, loose]() { return rewardItem(0, loose); });
+}
+
 bool Search::trapSounds(uint remaining, std::function<bool()> resume) {
 	if (!remaining) return resume();
 	return playSound(remaining % 3 == 2 ? 1 : 0, [this, remaining, resume]() {
@@ -320,29 +335,14 @@ bool Search::trapSounds(uint remaining, std::function<bool()> resume) {
 	});
 }
 
-bool Search::closeChest() {
-	Common::Array<byte> &state = g_engine->playResidentState();
-	g_engine->getScreen()->copyRectToSurface(_savedPixels.data(), 136, 176, 24, 136, 104);
-	_savedPixels.clear();
-	g_engine->updateScreen();
-	scripts().resetViewport();
-	state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap);
-	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
-}
-
-bool Search::inspectChest() {
+bool Search::tryLock(uint16 selected) {
 	byte *resident = g_engine->playResidentState().data();
-	ScriptServices &services = scripts();
-	uint16 magical = 0;
-	for (uint16 i = 0; i < 3; ++i)
-		if (resident[Data::kPendingItemAttributes + i] || resident[Data::kPendingItemCharges + i]) ++magical;
-	services.drawCenteredMessage("");
-	services.setTrainingCursor(1, 17); services.writeText("Contents magical (");
-	services.writeText(magical ? "Yes" : "No");
-	services.writeText("), has trap (");
-	services.writeText(_trap ? "Yes" : "No");
-	services.writeTrainingCharacter(')');
-	return true;
+	Game::LockResult result;
+	if (!Game::tryDoorLock(resident, selected, result)) return false;
+	if (result == Game::kTriggeredTrap) return startDoorTrap();
+	const uint16 message = result == Game::kLockOpened ? 4 : 2;
+	g_engine->playView()._playServices->drawBlockedMessage(message);
+	return playSound(1, [this]() { g_engine->getScreen()->selectPage(1); return endDialog(); });
 }
 
 } // namespace Views

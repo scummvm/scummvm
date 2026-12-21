@@ -19,23 +19,23 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
-#include "mm/mm2/views/play.h"
 #include "common/endian.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/equipment.h"
 #include "mm/mm2/data/party.h"
-#include "mm/mm2/game/spell_casting.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/party_spells.h"
+#include "mm/mm2/game/spell_casting.h"
 #include "mm/mm2/gfx/text.h"
 #include "mm/mm2/gfx/windows.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/utils/random.h"
+#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/party_sheet.h"
+#include "mm/mm2/views/play.h"
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/runtime_services.h"
@@ -58,18 +58,31 @@ bool PartySheet::open(uint16 key) {
 	return beginDialog();
 }
 
-bool PartySheet::startDialog() {
-	_cursed = false;
+bool PartySheet::leave() {
 	MM2Engine &engine = *g_engine;
+	RuntimeServices &services = *engine.playView()._playServices;
+	ScriptServices &scriptServices = scripts();
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
-	_count = READ_LE_UINT16(&residentState[Data::kPartyCount]);
-	if (!_count || _count > 8) return false;
-	engine.getScreen()->copyPage(0, 1);
-	_savedMap = state[Data::kCurrentMapId]; _savedX = state[Data::kPlayX]; _savedY = state[Data::kPlayY];
-	state[Data::kViewRefreshMode] = 0;
-	engine.getScreen()->selectPage(0);
-	return selectMember(_initialKey);
+	if (!scriptServices.finishPartyTravel(state, residentState.size(), _savedMap, _savedX, _savedY, services))
+		return false;
+	engine.getScreen()->selectPage(1);
+	if (state[Data::kPanelMode] != Data::kCombatPanel) {
+		const uint16 timer = state[Data::kOutdoors] == 1 ? Data::kEagleEye : Data::kWizardEye;
+		if (state[timer] || state[Data::kGuardDog] || state[Data::kLevitation] || state[Data::kWalkOnWater] || state[Data::kLightRemaining] || state[Data::kProtectionFromMagic] || state[Data::kProtectionFromElements]) {
+			engine.panelsView().selectPanel(Data::kProtectionPanel, true);
+		}
+		if (state[Data::kViewRefreshMode] && state[Data::kCurrentCellFlags] >= 0x80) state[Data::kCheckTileEvent] = 1;
+	}
+	engine.getScreen()->copyPage(1, 0); g_engine->updateScreen();
+	return endDialog();
+}
+
+bool PartySheet::message(const char *label, bool decorated) {
+	_message = decorated ? Common::String("* ") + label + " *" : Common::String(label);
+	_phase = kMessage;
+	present();
+	return waitKeyboard(50);
 }
 
 bool PartySheet::selectMember(uint16 key) {
@@ -91,26 +104,6 @@ bool PartySheet::selectMember(uint16 key) {
 	return showMember();
 }
 
-bool PartySheet::leave() {
-	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine.playView()._playServices;
-	ScriptServices &scriptServices = scripts();
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	if (!scriptServices.finishPartyTravel(state, residentState.size(), _savedMap, _savedX, _savedY, services))
-		return false;
-	engine.getScreen()->selectPage(1);
-	if (state[Data::kPanelMode] != Data::kCombatPanel) {
-		const uint16 timer = state[Data::kOutdoors] == 1 ? Data::kEagleEye : Data::kWizardEye;
-		if (state[timer] || state[Data::kGuardDog] || state[Data::kLevitation] || state[Data::kWalkOnWater] || state[Data::kLightRemaining] || state[Data::kProtectionFromMagic] || state[Data::kProtectionFromElements]) {
-			engine.panelsView().selectPanel(Data::kProtectionPanel, true);
-		}
-		if (state[Data::kViewRefreshMode] && state[Data::kCurrentCellFlags] >= 0x80) state[Data::kCheckTileEvent] = 1;
-	}
-	engine.getScreen()->copyPage(1, 0); g_engine->updateScreen();
-	return endDialog();
-}
-
 bool PartySheet::showMember() {
 	auto &state = g_engine->playResidentState();
 	_refreshDetail = state[Data::kRefreshCharacterSheet] != 0;
@@ -120,11 +113,18 @@ bool PartySheet::showMember() {
 	return waitKey();
 }
 
-bool PartySheet::message(const char *label, bool decorated) {
-	_message = decorated ? Common::String("* ") + label + " *" : Common::String(label);
-	_phase = kMessage;
-	present();
-	return waitKeyboard(50);
+bool PartySheet::startDialog() {
+	_cursed = false;
+	MM2Engine &engine = *g_engine;
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	_count = READ_LE_UINT16(&residentState[Data::kPartyCount]);
+	if (!_count || _count > 8) return false;
+	engine.getScreen()->copyPage(0, 1);
+	_savedMap = state[Data::kCurrentMapId]; _savedX = state[Data::kPlayX]; _savedY = state[Data::kPlayY];
+	state[Data::kViewRefreshMode] = 0;
+	engine.getScreen()->selectPage(0);
+	return selectMember(_initialKey);
 }
 
 void PartySheet::draw() {
@@ -198,6 +198,31 @@ void PartySheet::draw() {
 	engine.updateScreen();
 }
 
+bool PartySheet::changeItem(uint16 key) {
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
+	if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+	const bool backpack = key >= 'A' && key <= 'F' && member[Data::kBackpackItems + key - 'A'];
+	const bool worn = key >= '1' && key <= '6' && member[Data::kEquippedItemIds + key - '1'];
+	if (key != 0x1b && !((_command != 'R' && backpack) || ((_command == 'R' || _command == 'U') && worn)))
+		return waitKey();
+	state[Data::kRefreshCharacterSheet] = 1;
+	if (key == 0x1b) return showMember();
+	if (_command == 'D') return Data::removeBackpackSlot(member, Data::kCharacterRecordSize, key - 'A') && showMember();
+	if (_command == 'U') return useItem(key);
+	const bool equip = _command == 'E';
+	const uint source = key - (equip ? 'A' : '1');
+	const Data::EquipResult result = Data::changeEquipment(state, residentState.size(), _count, _slot, source, equip);
+	if (result == Data::kEquipChanged)
+		return showMember();
+	if (result == Data::kEquipInvalid)
+		return false;
+	if (result != Data::kEquipFull)
+		_cursed = result == Data::kEquipCursed;
+	return message(kEquipmentErrors[result - Data::kEquipFull], true);
+}
+
 bool PartySheet::chooseAction(uint16 key) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
@@ -241,44 +266,31 @@ bool PartySheet::chooseAction(uint16 key) {
 	return waitKey();
 }
 
-bool PartySheet::changeItem(uint16 key) {
+bool PartySheet::handleInput(uint16 key) {
+	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
-	const bool backpack = key >= 'A' && key <= 'F' && member[Data::kBackpackItems + key - 'A'];
-	const bool worn = key >= '1' && key <= '6' && member[Data::kEquippedItemIds + key - '1'];
-	if (key != 0x1b && !((_command != 'R' && backpack) || ((_command == 'R' || _command == 'U') && worn)))
-		return waitKey();
-	state[Data::kRefreshCharacterSheet] = 1;
-	if (key == 0x1b) return showMember();
-	if (_command == 'D') return Data::removeBackpackSlot(member, Data::kCharacterRecordSize, key - 'A') && showMember();
-	if (_command == 'U') return useItem(key);
-	const bool equip = _command == 'E';
-	const uint source = key - (equip ? 'A' : '1');
-	const Data::EquipResult result = Data::changeEquipment(state, residentState.size(), _count, _slot, source, equip);
-	if (result == Data::kEquipChanged)
+	switch (_phase) {
+	case kQuick: return selectMember(key);
+	case kMember: return chooseAction(key);
+	case kBook:
+		if (key != 0x1b) return waitKey();
+		engine.characterSheet().closeSpellBook(true);
 		return showMember();
-	if (result == Data::kEquipInvalid)
-		return false;
-	if (result != Data::kEquipFull)
-		_cursed = result == Data::kEquipCursed;
-	return message(kEquipmentErrors[result - Data::kEquipFull], true);
-}
-
-bool PartySheet::useItem(uint16 key) {
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	const bool backpack = key >= 'A';
-	const uint itemSlot = key - (backpack ? 'A' : '1');
-	byte spell = 0;
-	switch (Data::activateItem(state, member, backpack, itemSlot, Data::kExplorationItem, spell)) {
-	case Data::kNoItemPower: return message("No special power", true);
-	case Data::kNoItemCharges: return message("No charges", true);
-	case Data::kItemSpell: return beginCast(spell);
-	case Data::kItemBoosted: return message(" Done ", true);
-	default: return false;
+	case kItem: return changeItem(key);
+	case kPool: return pool(key);
+	case kTradeType: case kTradeMember: case kTradeAmount: case kTradeItem: return trade(key);
+	case kMessage:
+		if (_cursed) {
+			_cursed = false;
+			engine.getScreen()->clearMenu2Cells(0x1c, 10, 0x26, 10);
+			engine.getScreen()->windows().setTextColor(state[Data::kNormalTextColor]);
+			engine.getScreen()->windows().setTextCursor(0x1c, 10);
+			engine.panelsView().writeConditionName(member[Data::kCondition]);
+		}
+		return showMember();
+	default: return castInput(key);
 	}
 }
 
@@ -359,31 +371,19 @@ bool PartySheet::trade(uint16 key) {
 	}
 }
 
-bool PartySheet::handleInput(uint16 key) {
-	MM2Engine &engine = *g_engine;
+bool PartySheet::useItem(uint16 key) {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	switch (_phase) {
-	case kQuick: return selectMember(key);
-	case kMember: return chooseAction(key);
-	case kBook:
-		if (key != 0x1b) return waitKey();
-		engine.characterSheet().closeSpellBook(true);
-		return showMember();
-	case kItem: return changeItem(key);
-	case kPool: return pool(key);
-	case kTradeType: case kTradeMember: case kTradeAmount: case kTradeItem: return trade(key);
-	case kMessage:
-		if (_cursed) {
-			_cursed = false;
-			engine.getScreen()->clearMenu2Cells(0x1c, 10, 0x26, 10);
-			engine.getScreen()->windows().setTextColor(state[Data::kNormalTextColor]);
-			engine.getScreen()->windows().setTextCursor(0x1c, 10);
-			engine.panelsView().writeConditionName(member[Data::kCondition]);
-		}
-		return showMember();
-	default: return castInput(key);
+	const bool backpack = key >= 'A';
+	const uint itemSlot = key - (backpack ? 'A' : '1');
+	byte spell = 0;
+	switch (Data::activateItem(state, member, backpack, itemSlot, Data::kExplorationItem, spell)) {
+	case Data::kNoItemPower: return message("No special power", true);
+	case Data::kNoItemCharges: return message("No charges", true);
+	case Data::kItemSpell: return beginCast(spell);
+	case Data::kItemBoosted: return message(" Done ", true);
+	default: return false;
 	}
 }
 
@@ -448,139 +448,6 @@ void PartySheet::drawCast() {
 	g_engine->updateScreen();
 }
 
-bool PartySheet::beginCast(uint16 itemSpell) {
-	MM2Engine &engine = *g_engine;
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	_itemCast = itemSpell != 0xffff;
-	_castMap = state[Data::kCurrentMapId]; _castX = state[Data::kPlayX]; _castY = state[Data::kPlayY];
-	_accepted = false; _jump = false; _success = false; _reply = Game::kApplyPartyCast;
-	if (_itemCast) return prepareCast(itemSpell);
-	engine.characterSheet().openSpellTextWindow(member);
-	state[Data::kSpellActed] = 0;
-	_phase = kLevel;
-	present();
-	return waitCursor(20, 21);
-}
-
-bool PartySheet::prepareCast(uint16 spellId) {
-	MM2Engine &engine = *g_engine;
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	_spell = spellId;
-	bool accepted = true;
-	const bool castFromItem = _itemCast;
-	if (spellId >= Game::kSpellCount && !castFromItem) return false;
-	bool ceiling;
-	if (!engine._mapData.getCellCeiling(state[Data::kCurrentMapId], state[Data::kPlayX], state[Data::kPlayY], ceiling))
-		return false;
-	byte spellError = 0;
-	if (castFromItem) {
-		const byte *metadata = state + Data::kSpellMetadata + spellId * 2;
-		accepted = Game::allowsSpellHere(metadata, state[Data::kPanelMode] == Data::kCombatPanel,
-				state[Data::kOutdoors] != 1 && ceiling, spellError);
-	} else accepted = Game::checkSpellRequirements(state, residentState.size(), member, Data::kCharacterRecordSize,
-			state + Data::kSpellMetadata + spellId * 2, spellId, ceiling, spellError);
-	if (!accepted && spellError) {
-		if (spellError >= 7) return false;
-		_spellError = spellError;
-		_phase = kCastError;
-		present();
-		return waitKeyboard(50);
-	}
-	_accepted = accepted;
-	if (!accepted) return finishCast();
-	if (!Game::beginPartyCast(state, residentState.size(), member, spellId, castFromItem, _spellKind, _healing)) return false;
-	if (_spellKind == Game::kUnsupportedPartySpell) return finishCast();
-	if (_spellKind == Game::kPartyItemSpell) {
-		engine.characterSheet().restoreSpellTextWindow();
-		_phase = kSpellItem;
-		present();
-		return waitKey();
-	}
-	if (_spellKind == Game::kPartyMemberSpell && _count != 1) {
-		_phase = kSpellMember;
-		present();
-		return waitKey();
-	}
-	_phase = kConfirm;
-	if (state[Data::kCastingFromItem]) return confirmSpell(13);
-	present();
-	return waitKey();
-}
-
-bool PartySheet::confirmSpell(uint16 key) {
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	const bool choose = _phase == kSpellMember;
-	if (key != 0x1b && (choose ? key < '1' || key >= '1' + _count : key != 13)) return waitKey();
-	const Game::PartyCastReply reply = Game::confirmPartyCast(state, _spellKind, choose, key == 0x1b);
-	if (_spellKind == Game::kPartyMemberSpell && ((choose && key != 0x1b) || reply == Game::kApplyPartyCast))
-		_targetMember = choose ? key - '1' : 0;
-	switch (reply) {
-	case Game::kCancelPartyCast:
-		return paySpellCosts();
-	case Game::kRepeatFailureNoCost:
-	case Game::kFailNoCost:
-		_reply = reply;
-		return spellMessage(false);
-	case Game::kFailPartyCast:
-		return spellMessage(false);
-	case Game::kApplyPartyCast:
-		break;
-	}
-	return applySpell();
-}
-
-bool PartySheet::spellMessage(bool success) {
-	_success = success;
-	_phase = kSpellResult;
-	present();
-	auto resume = [this]() { g_engine->updateScreen(); return waitKeyboard(50); };
-	return success ? resume() : playSound(9, resume);
-}
-
-bool PartySheet::paySpellCosts() {
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	if (!Game::settlePartySpell(state, residentState.size(), member, _itemCast))
-		return false;
-	return finishCast();
-}
-
-bool PartySheet::finishCast() {
-	MM2Engine &engine = *g_engine;
-	RuntimeServices &services = *engine.playView()._playServices;
-	ScriptServices &scriptServices = scripts();
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	engine.characterSheet().restoreSpellTextWindow(); g_engine->updateScreen();
-	Game::endPartyCast(state, _itemCast);
-	if (_accepted && !_itemCast && !scriptServices.finishPartyTravel(state, residentState.size(), _castMap, _castX, _castY, services))
-		return false;
-	return state[Data::kPlayExitState] ? leave() : showMember();
-}
-
-bool PartySheet::castOnItem(uint16 itemKey) {
-	Common::Array<byte> &residentState = g_engine->playResidentState();
-	byte *state = residentState.data();
-	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	if (state[(uint16)(Data::kCharacterClassification + itemKey)] & 2) itemKey -= 0x20;
-	if (itemKey != 0x1b && (itemKey < 'A' || itemKey > 'F'))
-		return waitKey();
-	switch (Game::castInventorySpell(state, member, _spell, itemKey == 0x1b ? -1 : itemKey - 'A')) {
-	case Game::InventoryCast::emptySlot: return waitKey();
-	case Game::InventoryCast::cancelled: return paySpellCosts();
-	case Game::InventoryCast::applied: return spellMessage(true);
-	case Game::InventoryCast::failed: return spellMessage(false);
-	case Game::InventoryCast::invalid: return false;
-	}
-	return false;
-}
-
 bool PartySheet::applySpell() {
 	MM2Engine &engine = *g_engine;
 	RuntimeServices &services = *engine.playView()._playServices;
@@ -637,6 +504,22 @@ bool PartySheet::applySpell() {
 			return false;
 	}
 	return spellMessage(succeeded);
+}
+
+bool PartySheet::beginCast(uint16 itemSpell) {
+	MM2Engine &engine = *g_engine;
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
+	_itemCast = itemSpell != 0xffff;
+	_castMap = state[Data::kCurrentMapId]; _castX = state[Data::kPlayX]; _castY = state[Data::kPlayY];
+	_accepted = false; _jump = false; _success = false; _reply = Game::kApplyPartyCast;
+	if (_itemCast) return prepareCast(itemSpell);
+	engine.characterSheet().openSpellTextWindow(member);
+	state[Data::kSpellActed] = 0;
+	_phase = kLevel;
+	present();
+	return waitCursor(20, 21);
 }
 
 bool PartySheet::castInput(uint16 key) {
@@ -712,6 +595,123 @@ bool PartySheet::castInput(uint16 key) {
 		return spellMessage(true);
 	default: return false;
 	}
+}
+
+bool PartySheet::castOnItem(uint16 itemKey) {
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
+	if (state[(uint16)(Data::kCharacterClassification + itemKey)] & 2) itemKey -= 0x20;
+	if (itemKey != 0x1b && (itemKey < 'A' || itemKey > 'F'))
+		return waitKey();
+	switch (Game::castInventorySpell(state, member, _spell, itemKey == 0x1b ? -1 : itemKey - 'A')) {
+	case Game::InventoryCast::emptySlot: return waitKey();
+	case Game::InventoryCast::cancelled: return paySpellCosts();
+	case Game::InventoryCast::applied: return spellMessage(true);
+	case Game::InventoryCast::failed: return spellMessage(false);
+	case Game::InventoryCast::invalid: return false;
+	}
+	return false;
+}
+
+bool PartySheet::confirmSpell(uint16 key) {
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	const bool choose = _phase == kSpellMember;
+	if (key != 0x1b && (choose ? key < '1' || key >= '1' + _count : key != 13)) return waitKey();
+	const Game::PartyCastReply reply = Game::confirmPartyCast(state, _spellKind, choose, key == 0x1b);
+	if (_spellKind == Game::kPartyMemberSpell && ((choose && key != 0x1b) || reply == Game::kApplyPartyCast))
+		_targetMember = choose ? key - '1' : 0;
+	switch (reply) {
+	case Game::kCancelPartyCast:
+		return paySpellCosts();
+	case Game::kRepeatFailureNoCost:
+	case Game::kFailNoCost:
+		_reply = reply;
+		return spellMessage(false);
+	case Game::kFailPartyCast:
+		return spellMessage(false);
+	case Game::kApplyPartyCast:
+		break;
+	}
+	return applySpell();
+}
+
+bool PartySheet::finishCast() {
+	MM2Engine &engine = *g_engine;
+	RuntimeServices &services = *engine.playView()._playServices;
+	ScriptServices &scriptServices = scripts();
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	engine.characterSheet().restoreSpellTextWindow(); g_engine->updateScreen();
+	Game::endPartyCast(state, _itemCast);
+	if (_accepted && !_itemCast && !scriptServices.finishPartyTravel(state, residentState.size(), _castMap, _castX, _castY, services))
+		return false;
+	return state[Data::kPlayExitState] ? leave() : showMember();
+}
+
+bool PartySheet::paySpellCosts() {
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
+	if (!Game::settlePartySpell(state, residentState.size(), member, _itemCast))
+		return false;
+	return finishCast();
+}
+
+bool PartySheet::prepareCast(uint16 spellId) {
+	MM2Engine &engine = *g_engine;
+	Common::Array<byte> &residentState = g_engine->playResidentState();
+	byte *state = residentState.data();
+	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
+	_spell = spellId;
+	bool accepted = true;
+	const bool castFromItem = _itemCast;
+	if (spellId >= Game::kSpellCount && !castFromItem) return false;
+	bool ceiling;
+	if (!engine._mapData.getCellCeiling(state[Data::kCurrentMapId], state[Data::kPlayX], state[Data::kPlayY], ceiling))
+		return false;
+	byte spellError = 0;
+	if (castFromItem) {
+		const byte *metadata = state + Data::kSpellMetadata + spellId * 2;
+		accepted = Game::allowsSpellHere(metadata, state[Data::kPanelMode] == Data::kCombatPanel,
+				state[Data::kOutdoors] != 1 && ceiling, spellError);
+	} else accepted = Game::checkSpellRequirements(state, residentState.size(), member, Data::kCharacterRecordSize,
+			state + Data::kSpellMetadata + spellId * 2, spellId, ceiling, spellError);
+	if (!accepted && spellError) {
+		if (spellError >= 7) return false;
+		_spellError = spellError;
+		_phase = kCastError;
+		present();
+		return waitKeyboard(50);
+	}
+	_accepted = accepted;
+	if (!accepted) return finishCast();
+	if (!Game::beginPartyCast(state, residentState.size(), member, spellId, castFromItem, _spellKind, _healing)) return false;
+	if (_spellKind == Game::kUnsupportedPartySpell) return finishCast();
+	if (_spellKind == Game::kPartyItemSpell) {
+		engine.characterSheet().restoreSpellTextWindow();
+		_phase = kSpellItem;
+		present();
+		return waitKey();
+	}
+	if (_spellKind == Game::kPartyMemberSpell && _count != 1) {
+		_phase = kSpellMember;
+		present();
+		return waitKey();
+	}
+	_phase = kConfirm;
+	if (state[Data::kCastingFromItem]) return confirmSpell(13);
+	present();
+	return waitKey();
+}
+
+bool PartySheet::spellMessage(bool success) {
+	_success = success;
+	_phase = kSpellResult;
+	present();
+	auto resume = [this]() { g_engine->updateScreen(); return waitKeyboard(50); };
+	return success ? resume() : playSound(9, resume);
 }
 
 } // namespace Views

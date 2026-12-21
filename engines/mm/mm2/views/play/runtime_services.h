@@ -43,22 +43,22 @@ public:
 	std::function<bool(const Maps::MapBoundaryResult &)> transition;
 	std::function<bool()> redrawLost;
 	explicit RuntimeServices(MM2Engine &owner);
-	bool performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) override;
-	bool isTurnSuspended() const override;
-	bool isCommandPending() const override { return isTurnSuspended(); }
-	bool performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) override;
-	bool startEncounter() override;
-	bool showLostMessageAndWait() override;
-	bool refreshBoundary() override;
-	bool redrawScreen() override;
-	void refreshMapBoundary() override;
-	int16 getBlockReason() override;
-	void redrawEffectPanel() override;
-	bool redrawLightEffectPanel();
-	void showBlockedMessage(int16 reason) override;
 	void drawBlockedMessage(int16 reason);
 	void finishPartyTurn(byte *resident) override;
+	int16 getBlockReason() override;
+	bool isCommandPending() const override { return isTurnSuspended(); }
+	bool isTurnSuspended() const override;
+	bool performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) override;
+	bool performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) override;
 	void playMovementSound() override;
+	void redrawEffectPanel() override;
+	bool redrawLightEffectPanel();
+	bool redrawScreen() override;
+	bool refreshBoundary() override;
+	void refreshMapBoundary() override;
+	void showBlockedMessage(int16 reason) override;
+	bool showLostMessageAndWait() override;
+	bool startEncounter() override;
 };
 
 } // namespace MM2

@@ -19,24 +19,24 @@
  *
  */
 
-#include "mm/mm2/data/party.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/characters.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/util.h"
 #include "graphics/managed_surface.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/command_dispatch.h"
 #include "mm/mm2/game/time.h"
+#include "mm/mm2/game/treasure.h"
 #include "mm/mm2/maps/navigation.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/game/treasure.h"
-#include "mm/mm2/views/views.h"
 #include "mm/mm2/views/play.h"
 #include "mm/mm2/views/play/map_view.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {

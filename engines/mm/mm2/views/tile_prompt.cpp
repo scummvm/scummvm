@@ -19,24 +19,46 @@
  *
  */
 
-#include "mm/mm2/game/control_puzzle.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/messages.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/data/party.h"
 #include "common/endian.h"
 #include "common/system.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/control_puzzle.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/timing.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/views.h"
+#include "mm/mm2/timing.h"
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/tile_prompt.h"
+#include "mm/mm2/views/views.h"
 
 namespace MM {
 namespace MM2 {
 namespace Views {
+
+void TilePrompt::draw() {
+	if (_tile.prompt.kind != Maps::ScriptPrompt::kOverlay || _tile.prompt.overlay != Maps::kServiceInn ||
+			!_townOpened || _innChoosing)
+		return;
+
+	const byte *state = g_engine->playResidentState().data();
+	scripts().clearTrainingRegion(0);
+	for (uint i = 0; i < ARRAYSIZE(Data::kInnGreetings[0]); ++i) {
+		scripts().setTrainingCursor(1, 19 + i);
+		scripts().writeText(Data::kInnGreetings[state[Data::kCurrentMapId]][i]);
+	}
+	g_engine->updateScreen();
+}
+
+bool TilePrompt::msgFocus(const Graphics::Views::FocusMessage &msg) {
+	if (!_starting)
+		return true;
+	_starting = false;
+	startInput();
+	return tick();
+}
 
 bool TilePrompt::startTileEvent() {
 	assert(!isWaiting());
@@ -69,26 +91,10 @@ bool TilePrompt::startTileEvent() {
 	return true;
 }
 
-bool TilePrompt::msgFocus(const Graphics::Views::FocusMessage &msg) {
-	if (!_starting)
-		return true;
-	_starting = false;
-	startInput();
-	return tick();
-}
-
-void TilePrompt::draw() {
-	if (_tile.prompt.kind != Maps::ScriptPrompt::kOverlay || _tile.prompt.overlay != Maps::kServiceInn ||
-			!_townOpened || _innChoosing)
-		return;
-
-	const byte *state = g_engine->playResidentState().data();
-	scripts().clearTrainingRegion(0);
-	for (uint i = 0; i < ARRAYSIZE(Data::kInnGreetings[0]); ++i) {
-		scripts().setTrainingCursor(1, 19 + i);
-		scripts().writeText(Data::kInnGreetings[state[Data::kCurrentMapId]][i]);
-	}
-	g_engine->updateScreen();
+uint32 TilePrompt::delayClock() const {
+	const uint32 elapsed = g_engine->getTotalPlayTime() - _delayStartTime;
+	const uint64 originMillis = _nextPollMillis - g_engine->_timerOrigin;
+	return (uint32)(millisToTimerTicks(originMillis + elapsed)) - _delayStartTick;
 }
 
 void TilePrompt::startInput() {
@@ -103,51 +109,11 @@ void TilePrompt::startInput() {
 	}
 }
 
-uint32 TilePrompt::delayClock() const {
-	const uint32 elapsed = g_engine->getTotalPlayTime() - _delayStartTime;
-	const uint64 originMillis = _nextPollMillis - g_engine->_timerOrigin;
-	return (uint32)(millisToTimerTicks(originMillis + elapsed)) - _delayStartTick;
-}
-
 bool TilePrompt::nextInputPoll(uint32 &deadline) const {
 	if (_tile.prompt.kind != Maps::ScriptPrompt::kSound)
 		return false;
 	deadline = _effect.deadline();
 	return true;
-}
-
-bool TilePrompt::advanceDelay(uint32 elapsedTicks) {
-	Maps::ScriptDelay &delay = _tile.prompt.delay;
-	while (elapsedTicks >= delay.dueTick()) {
-		if (delay.action() == Maps::ScriptDelay::kDone)
-			return true;
-		delay.advance(delay.action() == Maps::ScriptDelay::kPoll && pollKey() != 0);
-	}
-	return false;
-}
-
-void TilePrompt::queueInput(const Common::Event &event) {
-	if (!_stepping && isWaiting() && _tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
-		const uint32 elapsed = delayClock();
-		if (elapsed)
-			advanceDelay(elapsed - 1);
-	}
-	PlayInput::queueInput(event);
-}
-
-bool TilePrompt::readAnswer(uint16 &key) {
-	key = 0;
-	if (_tile.prompt.kind == Maps::ScriptPrompt::kText)
-		return pollCursorKey(_nextPollMillis, key);
-	if (_tile.prompt.mode == Maps::kPromptOutdoorPoll) {
-		key = pollKey();
-		return true;
-	}
-	const bool monster = _tile.prompt.mode == Maps::kPromptAnimationStep;
-	const bool ok = _sceneKey.poll(monster, key, g_system->getMillis());
-	if (monster && _tile.prompt.kind == Maps::ScriptPrompt::kMember && key == 0xff)
-		key = 0;
-	return ok;
 }
 
 bool TilePrompt::advance() {
@@ -261,6 +227,40 @@ bool TilePrompt::advance() {
 		startInput();
 	}
 	return true;
+}
+
+bool TilePrompt::advanceDelay(uint32 elapsedTicks) {
+	Maps::ScriptDelay &delay = _tile.prompt.delay;
+	while (elapsedTicks >= delay.dueTick()) {
+		if (delay.action() == Maps::ScriptDelay::kDone)
+			return true;
+		delay.advance(delay.action() == Maps::ScriptDelay::kPoll && pollKey() != 0);
+	}
+	return false;
+}
+
+void TilePrompt::queueInput(const Common::Event &event) {
+	if (!_stepping && isWaiting() && _tile.prompt.kind == Maps::ScriptPrompt::kDelay) {
+		const uint32 elapsed = delayClock();
+		if (elapsed)
+			advanceDelay(elapsed - 1);
+	}
+	PlayInput::queueInput(event);
+}
+
+bool TilePrompt::readAnswer(uint16 &key) {
+	key = 0;
+	if (_tile.prompt.kind == Maps::ScriptPrompt::kText)
+		return pollCursorKey(_nextPollMillis, key);
+	if (_tile.prompt.mode == Maps::kPromptOutdoorPoll) {
+		key = pollKey();
+		return true;
+	}
+	const bool monster = _tile.prompt.mode == Maps::kPromptAnimationStep;
+	const bool ok = _sceneKey.poll(monster, key, g_system->getMillis());
+	if (monster && _tile.prompt.kind == Maps::ScriptPrompt::kMember && key == 0xff)
+		key = 0;
+	return ok;
 }
 
 bool TilePrompt::tick() {

@@ -44,10 +44,10 @@ private:
 public:
 	MainMenu() : Graphics::Views::UIElement("MainMenu") {}
 
+	void draw() override;
+	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
-	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	void draw() override;
 	bool tick() override;
 };
 
@@ -55,9 +55,9 @@ class AboutBookTwo : public Graphics::Views::UIElement {
 public:
 	AboutBookTwo() : Graphics::Views::UIElement("AboutBookTwo") {}
 
-	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
-	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
 	void draw() override;
+	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
+	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 };
 
 class CopyDisk : public Graphics::Views::UIElement {
@@ -67,16 +67,16 @@ private:
 	uint32 _deadline = 0;
 	Common::Array<int> _queuedActions;
 
+	void drawText();
 	bool isAnimating() const;
 	bool processAction(int action);
-	void drawText();
 public:
 	CopyDisk() : Graphics::Views::UIElement("CopyDisk") {}
 
+	void draw() override;
+	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
-	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	void draw() override;
 	bool tick() override;
 };
 

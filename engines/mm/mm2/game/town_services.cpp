@@ -19,15 +19,15 @@
  *
  */
 
-#include "mm/mm2/game/town_services.h"
-#include "mm/mm2/game/spell_casting.h"
-#include "mm/mm2/game/treasure.h"
-#include "mm/mm2/utils/random.h"
+#include "common/algorithm.h"
+#include "common/endian.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/equipment.h"
 #include "mm/mm2/data/resident.h"
-#include "common/endian.h"
-#include "common/algorithm.h"
+#include "mm/mm2/game/spell_casting.h"
+#include "mm/mm2/game/town_services.h"
+#include "mm/mm2/game/treasure.h"
+#include "mm/mm2/utils/random.h"
 
 namespace MM {
 namespace MM2 {
@@ -72,23 +72,9 @@ enum ArenaField {
 static const byte kFirstArenaTicket = 0xd0;
 static const byte kLastArenaTicket = 0xd3;
 
-bool takeArenaTicket(byte *resident, bool &found, byte &ticket) {
-	found = false; ticket = 0;
-	uint16 record = 0, slot = 0;
-	for (uint16 member = 0; (int16)member < READ_LE_INT16(resident + Data::kPartyCount); ++member) {
-		if (member >= 8) return false;
-		const uint16 roster = READ_LE_UINT16(resident + Data::kPartyRosterIndices + member * 2);
-		if (roster >= 48) return false;
-		record = (uint16)(Data::kRoster + roster * Data::kCharacterRecordSize); slot = 0;
-		do { ticket = resident[record + Data::kBackpackItems + slot]; if (ticket >= kFirstArenaTicket && ticket <= kLastArenaTicket) found = true; }
-		while (!found && ++slot < 6);
-		if (found) break;
-	}
-	if (found) {
-		resident[Data::kActionResult] = (byte)(ticket - kFirstArenaTicket);
-		if (!Data::removeBackpackSlot(resident + record, Data::kCharacterRecordSize, slot)) return false;
-	}
-	return true;
+void leaveArenaCell(byte *resident) {
+	resident[Data::kCurrentCellFlags] |= 0x80;
+	resident[(uint16)(Data::kMapTileFlags + resident[Data::kPlayX] + resident[Data::kPlayY] * 16)] |= 0x80;
 }
 
 bool rollArenaEncounter(byte *resident) {
@@ -133,9 +119,23 @@ bool settleArenaBattle(byte *resident, uint size, byte ticket, bool &won, uint32
 	return true;
 }
 
-void leaveArenaCell(byte *resident) {
-	resident[Data::kCurrentCellFlags] |= 0x80;
-	resident[(uint16)(Data::kMapTileFlags + resident[Data::kPlayX] + resident[Data::kPlayY] * 16)] |= 0x80;
+bool takeArenaTicket(byte *resident, bool &found, byte &ticket) {
+	found = false; ticket = 0;
+	uint16 record = 0, slot = 0;
+	for (uint16 member = 0; (int16)member < READ_LE_INT16(resident + Data::kPartyCount); ++member) {
+		if (member >= 8) return false;
+		const uint16 roster = READ_LE_UINT16(resident + Data::kPartyRosterIndices + member * 2);
+		if (roster >= 48) return false;
+		record = (uint16)(Data::kRoster + roster * Data::kCharacterRecordSize); slot = 0;
+		do { ticket = resident[record + Data::kBackpackItems + slot]; if (ticket >= kFirstArenaTicket && ticket <= kLastArenaTicket) found = true; }
+		while (!found && ++slot < 6);
+		if (found) break;
+	}
+	if (found) {
+		resident[Data::kActionResult] = (byte)(ticket - kFirstArenaTicket);
+		if (!Data::removeBackpackSlot(resident + record, Data::kCharacterRecordSize, slot)) return false;
+	}
+	return true;
 }
 
 enum TavernEffectField {
@@ -205,26 +205,22 @@ bool servePartyMeal(byte *state) {
 	return true;
 }
 
-uint32 townSpellPrice(const byte *member, bool guild, byte spell, uint level, byte code) {
-	const byte cls = member[Data::kClass];
-	const bool eligible = guild ? cls == Data::kArcher || cls == Data::kSorcerer :
-		cls == Data::kPaladin || cls == Data::kCleric;
-	if (!eligible || level + 1 > member[Data::kBaseSpellLevel] || spell >= 48 ||
-			(member[Data::kKnownSpells + spell / 8] & (1 << (spell % 8))))
-		return 0;
-	uint32 price = code & 0x1f;
-	if (code & 0x20) price *= 10;
-	if (code & 0x40) price *= 100;
-	if (code & 0x80) price *= 1000;
-	return price;
-}
-
-void templeServicePrices(const byte *member, uint16 factor, uint32 *price) {
-	const uint32 level = member[Data::kCurrentLevel] ? member[Data::kCurrentLevel] : 1;
-	price[0] = (member[Data::kCondition] == Data::kEradicated ? 1000 : member[Data::kCondition] >= Data::kTerminalCondition ? 100 :
-		(member[Data::kCondition] || READ_LE_UINT16(member + Data::kBaseMaxHitPoints) != READ_LE_UINT16(member + Data::kHitPoints)) ? 10 : 0) * level * factor;
-	price[1] = member[Data::kBaseAlignment] == member[Data::kCurrentAlignment] ? 0 : 100 * level * factor;
-	price[2] = (uint16)(factor * 100);
+bool applyTempleService(byte *state, byte *member, uint index, byte spell, uint &message, bool &blessing) {
+	const uint16 kTownDonationMasks = 0x470c;
+	if (index == 0) {
+		const uint16 hp = READ_LE_UINT16(member + Data::kBaseMaxHitPoints);
+		if (READ_LE_UINT16(member + Data::kHitPoints) < hp) { WRITE_LE_UINT16(member + Data::kHitPoints, hp); WRITE_LE_UINT16(member + Data::kCurrentMaxHitPoints, hp); }
+		member[Data::kCondition] = Data::kHealthy; message = 16;
+	} else if (index == 1) { member[Data::kCurrentAlignment] = member[Data::kBaseAlignment]; message = 20; }
+	else if (index == 2) {
+		state[Data::kTempleDonations] |= state[kTownDonationMasks + state[Data::kCurrentMapId]];
+		ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed)); uint16 roll;
+		if (!rng.range(1, 100, roll)) return false;
+		WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
+		if (state[Data::kTempleDonations] == 0x1f) { state[Data::kPendingTreasure] = 0xfe; state[Data::kPendingItems] = 0xd4; state[Data::kTempleDonations] = 0; }
+		if ((int16)roll > 90) { message = 0; blessing = true; }
+	} else learnTownSpell(member, spell);
+	return true;
 }
 
 bool healTempleHireling(byte *member) {
@@ -242,22 +238,26 @@ void learnTownSpell(byte *member, byte spell) {
 	member[Data::kKnownSpells + spell / 8] |= 1 << (spell % 8);
 }
 
-bool applyTempleService(byte *state, byte *member, uint index, byte spell, uint &message, bool &blessing) {
-	const uint16 kTownDonationMasks = 0x470c;
-	if (index == 0) {
-		const uint16 hp = READ_LE_UINT16(member + Data::kBaseMaxHitPoints);
-		if (READ_LE_UINT16(member + Data::kHitPoints) < hp) { WRITE_LE_UINT16(member + Data::kHitPoints, hp); WRITE_LE_UINT16(member + Data::kCurrentMaxHitPoints, hp); }
-		member[Data::kCondition] = Data::kHealthy; message = 16;
-	} else if (index == 1) { member[Data::kCurrentAlignment] = member[Data::kBaseAlignment]; message = 20; }
-	else if (index == 2) {
-		state[Data::kTempleDonations] |= state[kTownDonationMasks + state[Data::kCurrentMapId]];
-		ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed)); uint16 roll;
-		if (!rng.range(1, 100, roll)) return false;
-		WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
-		if (state[Data::kTempleDonations] == 0x1f) { state[Data::kPendingTreasure] = 0xfe; state[Data::kPendingItems] = 0xd4; state[Data::kTempleDonations] = 0; }
-		if ((int16)roll > 90) { message = 0; blessing = true; }
-	} else learnTownSpell(member, spell);
-	return true;
+void templeServicePrices(const byte *member, uint16 factor, uint32 *price) {
+	const uint32 level = member[Data::kCurrentLevel] ? member[Data::kCurrentLevel] : 1;
+	price[0] = (member[Data::kCondition] == Data::kEradicated ? 1000 : member[Data::kCondition] >= Data::kTerminalCondition ? 100 :
+		(member[Data::kCondition] || READ_LE_UINT16(member + Data::kBaseMaxHitPoints) != READ_LE_UINT16(member + Data::kHitPoints)) ? 10 : 0) * level * factor;
+	price[1] = member[Data::kBaseAlignment] == member[Data::kCurrentAlignment] ? 0 : 100 * level * factor;
+	price[2] = (uint16)(factor * 100);
+}
+
+uint32 townSpellPrice(const byte *member, bool guild, byte spell, uint level, byte code) {
+	const byte cls = member[Data::kClass];
+	const bool eligible = guild ? cls == Data::kArcher || cls == Data::kSorcerer :
+		cls == Data::kPaladin || cls == Data::kCleric;
+	if (!eligible || level + 1 > member[Data::kBaseSpellLevel] || spell >= 48 ||
+			(member[Data::kKnownSpells + spell / 8] & (1 << (spell % 8))))
+		return 0;
+	uint32 price = code & 0x1f;
+	if (code & 0x20) price *= 10;
+	if (code & 0x40) price *= 100;
+	if (code & 0x80) price *= 1000;
+	return price;
 }
 
 GuildPurchase buyGuildSpell(byte *member, uint32 price, byte spell) {
@@ -298,8 +298,20 @@ bool askTavernNews(byte *state, byte *record, bool rumor, NewsResult &result, in
 	return true;
 }
 
-void resetShopStock(byte *state) {
-	Common::copy(kShopStockData, kShopStockData + sizeof(kShopStockData), state + kWeaponStock);
+CleanseResult cleanseSkills(byte *state, uint size, uint slot) {
+	const uint16 record = Data::kRoster + slot * Data::kCharacterRecordSize;
+	if (slot < 24 && READ_LE_UINT32(state + record + Data::kGold) < 100)
+		return kInsufficientGold;
+	const byte skills = state[record + Data::kSecondarySkillsPacked];
+	if (!Data::removeBrainSkill(state, size, record, skills & 15) ||
+			!Data::removeBrainSkill(state, size, record, skills >> 4))
+		return kInvalidSkills;
+	state[record + Data::kSecondarySkillsPacked] = 0;
+	return kSkillsCleared;
+}
+
+bool finishShopSale(byte *state, uint slot) {
+	return Data::removeBackpackSlot(state + READ_LE_UINT16(state + kCustomerRecord), Data::kCharacterRecordSize, slot);
 }
 
 bool prepareShopOffers(byte *state, const Data::ItemPrices &basePrices) {
@@ -347,6 +359,10 @@ bool prepareShopOffers(byte *state, const Data::ItemPrices &basePrices) {
 	return true;
 }
 
+void resetShopStock(byte *state) {
+	Common::copy(kShopStockData, kShopStockData + sizeof(kShopStockData), state + kWeaponStock);
+}
+
 ShopResult tradeShopItem(byte *state, uint itemIndex) {
 	byte *member = state + READ_LE_UINT16(state + kCustomerRecord);
 	const uint mode = READ_LE_UINT16(state + kShopAction);
@@ -377,22 +393,6 @@ ShopResult tradeShopItem(byte *state, uint itemIndex) {
 	member[Data::kBackpackCharges + freeSlot] = state[kStockCharges + itemIndex];
 	member[Data::kBackpackAttributes + freeSlot] = state[kStockAttributes + itemIndex];
 	return kItemBought;
-}
-
-bool finishShopSale(byte *state, uint slot) {
-	return Data::removeBackpackSlot(state + READ_LE_UINT16(state + kCustomerRecord), Data::kCharacterRecordSize, slot);
-}
-
-CleanseResult cleanseSkills(byte *state, uint size, uint slot) {
-	const uint16 record = Data::kRoster + slot * Data::kCharacterRecordSize;
-	if (slot < 24 && READ_LE_UINT32(state + record + Data::kGold) < 100)
-		return kInsufficientGold;
-	const byte skills = state[record + Data::kSecondarySkillsPacked];
-	if (!Data::removeBrainSkill(state, size, record, skills & 15) ||
-			!Data::removeBrainSkill(state, size, record, skills >> 4))
-		return kInvalidSkills;
-	state[record + Data::kSecondarySkillsPacked] = 0;
-	return kSkillsCleared;
 }
 
 void grantTempleBlessing(byte *state) {
@@ -445,16 +445,16 @@ void resetTavernDrinks(byte *state) {
 		WRITE_LE_UINT16(state + kDrinksConsumed + i * 2, 0);
 }
 
+void selectShopAction(byte *state, uint mode) {
+	WRITE_LE_UINT16(state + kShopAction, mode);
+}
+
 bool selectShopCustomer(byte *state, uint selected) {
 	const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + selected * 2);
 	if (slot >= 48) return false;
 	WRITE_LE_UINT16(state + kCustomerRecord, Data::kRoster + slot * Data::kCharacterRecordSize);
 	WRITE_LE_UINT16(state + kSelectedPartyIndex, selected);
 	return true;
-}
-
-void selectShopAction(byte *state, uint mode) {
-	WRITE_LE_UINT16(state + kShopAction, mode);
 }
 
 } // namespace Game

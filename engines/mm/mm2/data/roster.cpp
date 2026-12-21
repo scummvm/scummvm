@@ -24,9 +24,9 @@
 #include "common/savefile.h"
 #include "common/system.h"
 #include "common/util.h"
+#include "mm/mm2/data/party.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/data/roster.h"
-#include "mm/mm2/data/party.h"
 #include "mm/mm2/resources.h"
 
 namespace MM {
@@ -194,17 +194,17 @@ const byte *Roster::record(uint slot) const {
 	return slot < _data.size() / kRecordSize ? &_data[recordOffset(slot)] : nullptr;
 }
 
-bool Roster::isOccupied(uint slot) const {
-	const byte *character = record(slot);
-	return character && character[Data::kInnTownAndFlags] != 0;
-}
-
 int Roster::findFreeSlot() const {
 	for (uint slot = 0; slot < kSlotCount; ++slot) {
 		if (!isOccupied(slot))
 			return slot;
 	}
 	return -1;
+}
+
+bool Roster::isOccupied(uint slot) const {
+	const byte *character = record(slot);
+	return character && character[Data::kInnTownAndFlags] != 0;
 }
 
 Common::String Roster::name(uint slot) const {
@@ -231,25 +231,12 @@ byte Roster::location(uint slot) const {
 	return character ? character[Data::kInnTownAndFlags] & 0x7f : 0;
 }
 
-bool Roster::isVisibleAtTown(uint slot, byte town) const {
-	const byte currentTown = location(slot);
-	return slot < 2 * kSlotCount && currentTown && (!town || currentTown == town) &&
-		(slot < kSlotCount || isHirelingAvailable(slot - kSlotCount));
-}
-
-bool Roster::isAtInn(uint slot, byte location) const {
-	const byte *character = record(slot);
-	return character && character[Data::kInnTownAndFlags] == location;
-}
-
-bool Roster::renameCharacter(uint slot, const Common::String &name) {
-	if (slot >= kSlotCount || !record(slot) || name.empty())
-		return false;
-	byte *character = &_data[recordOffset(slot)];
-	for (uint i = 0; i < kNameLength; ++i)
-		character[i] = i < name.size() ? name[i] : ' ';
-	character[kNameLength] = 0;
-	return true;
+uint Roster::countMembers(uint first, uint last) const {
+	uint count = 0;
+	for (uint slot : _partySlots)
+		if (slot >= first && slot <= last)
+			++count;
+	return count;
 }
 
 bool Roster::deleteCharacter(uint slot) {
@@ -264,12 +251,25 @@ bool Roster::hasMember(uint slot) const {
 	return Common::find(_partySlots.begin(), _partySlots.end(), slot) != _partySlots.end();
 }
 
-uint Roster::countMembers(uint first, uint last) const {
-	uint count = 0;
-	for (uint slot : _partySlots)
-		if (slot >= first && slot <= last)
-			++count;
-	return count;
+bool Roster::isAtInn(uint slot, byte location) const {
+	const byte *character = record(slot);
+	return character && character[Data::kInnTownAndFlags] == location;
+}
+
+bool Roster::isVisibleAtTown(uint slot, byte town) const {
+	const byte currentTown = location(slot);
+	return slot < 2 * kSlotCount && currentTown && (!town || currentTown == town) &&
+		(slot < kSlotCount || isHirelingAvailable(slot - kSlotCount));
+}
+
+bool Roster::renameCharacter(uint slot, const Common::String &name) {
+	if (slot >= kSlotCount || !record(slot) || name.empty())
+		return false;
+	byte *character = &_data[recordOffset(slot)];
+	for (uint i = 0; i < kNameLength; ++i)
+		character[i] = i < name.size() ? name[i] : ' ';
+	character[kNameLength] = 0;
+	return true;
 }
 
 void Roster::resetParty(Common::Array<byte> *resident) {
@@ -325,6 +325,20 @@ bool Roster::readParty(const Common::Array<byte> &resident) {
 	return true;
 }
 
+bool Roster::readResident(Common::Array<byte> &resident, bool newSession) {
+	if (resident.size() < Data::kVisitedMapTiles + kVisitedMapBytes || !readParty(resident))
+		return false;
+	_persistentState.resize(kPersistentStateBytes);
+	if (newSession)
+		_persistentState.back() = 0;
+	if (!transferPersistentState(resident.data(), resident.size(),
+			_persistentState.data(), _persistentState.size(), false))
+		return false;
+	_data.resize(kRosterBytes);
+	Common::copy(resident.begin() + Data::kRoster, resident.begin() + Data::kRoster + kRosterBytes, _data.begin());
+	return true;
+}
+
 bool Roster::transferPersistentState(byte *resident, uint residentSize, byte *stream,
 		uint streamSize, bool load) {
 	if (!resident || !stream || streamSize < kPersistentStateBytes - 1 || residentSize < Data::kVisitedMapTiles + kVisitedMapBytes)
@@ -340,23 +354,13 @@ bool Roster::transferPersistentState(byte *resident, uint residentSize, byte *st
 	return true;
 }
 
-bool Roster::readResident(Common::Array<byte> &resident, bool newSession) {
-	if (resident.size() < Data::kVisitedMapTiles + kVisitedMapBytes || !readParty(resident))
+bool Roster::writeParty(Common::Array<byte> &resident) const {
+	if (resident.size() < Data::kPartyCount + 2 || _partySlots.size() > kMaxParty)
 		return false;
-	_persistentState.resize(kPersistentStateBytes);
-	if (newSession)
-		_persistentState.back() = 0;
-	if (!transferPersistentState(resident.data(), resident.size(),
-			_persistentState.data(), _persistentState.size(), false))
-		return false;
-	_data.resize(kRosterBytes);
-	Common::copy(resident.begin() + Data::kRoster, resident.begin() + Data::kRoster + kRosterBytes, _data.begin());
+	for (uint i = 0; i < kMaxParty; ++i)
+		WRITE_LE_UINT16(&resident[Data::kPartyRosterIndices + 2 * i], i < _partySlots.size() ? _partySlots[i] : 0xffff);
+	WRITE_LE_UINT16(&resident[Data::kPartyCount], _partySlots.size());
 	return true;
-}
-
-bool Roster::writeState(Common::Array<byte> &resident) {
-	return transferPersistentState(resident.data(), resident.size(),
-			_persistentState.data(), _persistentState.size(), true);
 }
 
 bool Roster::writeRecords(Common::Array<byte> &resident) const {
@@ -366,13 +370,9 @@ bool Roster::writeRecords(Common::Array<byte> &resident) const {
 	return true;
 }
 
-bool Roster::writeParty(Common::Array<byte> &resident) const {
-	if (resident.size() < Data::kPartyCount + 2 || _partySlots.size() > kMaxParty)
-		return false;
-	for (uint i = 0; i < kMaxParty; ++i)
-		WRITE_LE_UINT16(&resident[Data::kPartyRosterIndices + 2 * i], i < _partySlots.size() ? _partySlots[i] : 0xffff);
-	WRITE_LE_UINT16(&resident[Data::kPartyCount], _partySlots.size());
-	return true;
+bool Roster::writeState(Common::Array<byte> &resident) {
+	return transferPersistentState(resident.data(), resident.size(),
+			_persistentState.data(), _persistentState.size(), true);
 }
 
 void Roster::load(const Common::String &saveName) {

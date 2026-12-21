@@ -19,22 +19,33 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/views/play/script_services.h"
-#include "mm/mm2/views/play/monster_animation.h"
 #include "common/algorithm.h"
 #include "common/rendermode.h"
 #include "graphics/managed_surface.h"
 #include "mm/mm2/data/play_state.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/gfx/animation.h"
 #include "mm/mm2/gfx/images.h"
 #include "mm/mm2/mm2.h"
+#include "mm/mm2/views/play/monster_animation.h"
+#include "mm/mm2/views/play/script_services.h"
 
 namespace MM {
 namespace MM2 {
 
-void MonsterAnimationServices::release() {
-	_frames = Gfx::MonsterAnimationResource();
+Gfx::AnimationResult MonsterAnimationServices::advance(Gfx::AnimationPlayback &playback, uint16 &key) {
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	return playback.advance(resident.data(), resident.size(), key,
+		[this](uint16 frame, uint16 x, uint16 y) { return drawAnimationFrame(frame, x, y); });
+}
+
+bool MonsterAnimationServices::drawAnimationFrame(uint16 frame, uint16 x, uint16 y) {
+	const Common::Array<byte> *pixels = _frames.frame(frame);
+	if (!pixels || x > 224 || y > 104)
+		return false;
+	g_engine->getScreen()->copyRectToSurface(pixels->data(), 96, x, y, 96, 96);
+	g_engine->updateScreen();
+	return true;
 }
 
 bool MonsterAnimationServices::prepare(byte image, ScriptServices &scripts) {
@@ -56,19 +67,8 @@ bool MonsterAnimationServices::prepare(byte image, ScriptServices &scripts) {
 		Gfx::applyMonsterAnimation(_frames, resident.data(), resident.size());
 }
 
-Gfx::AnimationResult MonsterAnimationServices::advance(Gfx::AnimationPlayback &playback, uint16 &key) {
-	Common::Array<byte> &resident = g_engine->playResidentState();
-	return playback.advance(resident.data(), resident.size(), key,
-		[this](uint16 frame, uint16 x, uint16 y) { return drawAnimationFrame(frame, x, y); });
-}
-
-bool MonsterAnimationServices::drawAnimationFrame(uint16 frame, uint16 x, uint16 y) {
-	const Common::Array<byte> *pixels = _frames.frame(frame);
-	if (!pixels || x > 224 || y > 104)
-		return false;
-	g_engine->getScreen()->copyRectToSurface(pixels->data(), 96, x, y, 96, 96);
-	g_engine->updateScreen();
-	return true;
+void MonsterAnimationServices::release() {
+	_frames = Gfx::MonsterAnimationResource();
 }
 
 } // namespace MM2

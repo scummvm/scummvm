@@ -22,8 +22,8 @@
 #define MM_MM2_VIEWS_LOCATIONS_TRAINING_H
 
 #include "mm/mm2/game/advancement.h"
-#include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/game/advancement.h"
+#include "mm/mm2/views/play/modal.h"
 
 namespace MM {
 namespace MM2 {
@@ -38,9 +38,9 @@ class Training : public ServiceDialog {
 	uint32 _needed = 0;
 	bool _hireling = false;
 	bool _enoughExperience = false;
+	bool handleInput(uint16 key) override;
 	bool showMember();
 	bool startDialog() override;
-	bool handleInput(uint16 key) override;
 public:
 	void draw() override;
 	Training() : ServiceDialog("Training") {}

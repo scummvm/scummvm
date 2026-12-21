@@ -19,10 +19,10 @@
  *
  */
 
+#include "common/endian.h"
+#include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/spell_casting.h"
-#include "mm/mm2/data/characters.h"
-#include "common/endian.h"
 
 namespace MM {
 namespace MM2 {

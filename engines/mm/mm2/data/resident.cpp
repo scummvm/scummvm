@@ -19,8 +19,8 @@
  *
  */
 
-#include <initializer_list>
 #include "mm/mm2/data/resident.h"
+#include <initializer_list>
 
 namespace MM {
 namespace MM2 {

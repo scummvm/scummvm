@@ -31,15 +31,15 @@ namespace Views {
 class PartyRecovery : public ServiceDialog {
 	enum Phase { kLost, kDeath, kInn };
 	Phase _phase = kLost;
-	bool startDialog() override;
 	bool handleInput(uint16 key) override;
+	bool startDialog() override;
 
 public:
 	void draw() override;
 	PartyRecovery() : ServiceDialog("PartyRecovery") {}
-	bool lost();
 	bool died();
 	bool isDeath() const { return _phase != kLost; }
+	bool lost();
 };
 
 } // namespace Views

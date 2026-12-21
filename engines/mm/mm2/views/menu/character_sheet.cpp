@@ -19,30 +19,30 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "common/util.h"
-#include "mm/mm2/data/messages.h"
-#include "mm/mm2/gfx/text.h"
-#include "mm/mm2/data/characters.h"
 #include "common/config-manager.h"
+#include "common/endian.h"
 #include "common/events.h"
+#include "common/random.h"
 #include "common/rendermode.h"
+#include "common/savefile.h"
 #include "common/str.h"
 #include "common/system.h"
+#include "common/util.h"
 #include "engines/util.h"
 #include "graphics/fonts/dosfont.h"
-#include "graphics/managed_surface.h"
 #include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
 #include "mm/mm2/console.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/messages.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/gfx/text.h"
 #include "mm/mm2/mm2.h"
-#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/sound.h"
-#include "mm/mm2/views/views.h"
+#include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/menu/inn.h"
+#include "mm/mm2/views/views.h"
 #include <functional>
-#include "common/endian.h"
-#include "common/random.h"
-#include "common/savefile.h"
 
 namespace MM {
 namespace MM2 {
@@ -157,6 +157,18 @@ void Views::CharacterSheet::drawItems(const byte *record, uint firstItemOffset,
 		if (!itemText.empty())
 			g_engine->getScreen()->drawText(col, 0x0d + i, itemText, color, false);
 	}
+}
+
+void Views::CharacterSheet::closeSpellBook(bool inPlay) {
+	if (inPlay) {
+		g_engine->_residentSeed = READ_LE_UINT16(&g_engine->_playState.resident[Data::kRandomSeed]);
+		g_engine->mixResidentSeedWithClock();
+		WRITE_LE_UINT16(&g_engine->_playState.resident[Data::kRandomSeed], g_engine->_residentSeed);
+	} else {
+		g_engine->mixResidentSeedWithClock();
+	}
+	g_engine->getScreen()->windows().deactivateTextWindow(_spellWindow);
+	g_engine->updateScreen();
 }
 
 void Views::CharacterSheet::drawDetail(uint key, uint slot, const byte *record) {
@@ -283,6 +295,17 @@ void Views::CharacterSheet::drawSpellGrid(const byte *record) {
 	}
 }
 
+void Views::CharacterSheet::openSpellBook(const byte *record) {
+	Gfx::Windows &w = g_engine->getScreen()->windows();
+	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
+	w.textWindow(_spellWindow).restoreMode = 1;
+	w.textWindow(_spellWindow).background = g_engine->renderMode() == Common::kRenderCGA ? 0 : 1;
+	w.activateTextWindow(_spellWindow);
+	w.setTextWindowCachedFile(0);
+	drawSpellGrid(record);
+	g_engine->updateScreen();
+}
+
 void Views::CharacterSheet::openSpellTextWindow(const byte *record) {
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
@@ -304,29 +327,6 @@ void Views::CharacterSheet::restoreSpellTextWindow() {
 	w.setActiveTextWindow(g_engine->getScreen()->mainTextWindow());
 	w.setActiveGraphicsWindow(g_engine->getScreen()->mainGraphicsWindow());
 	g_engine->getScreen()->clearMenu2Cells(1, 0x13, 0x26, 0x16);
-}
-
-void Views::CharacterSheet::openSpellBook(const byte *record) {
-	Gfx::Windows &w = g_engine->getScreen()->windows();
-	_spellWindow = w.createTextWindow(10, 7, 0x1d, 0x13);
-	w.textWindow(_spellWindow).restoreMode = 1;
-	w.textWindow(_spellWindow).background = g_engine->renderMode() == Common::kRenderCGA ? 0 : 1;
-	w.activateTextWindow(_spellWindow);
-	w.setTextWindowCachedFile(0);
-	drawSpellGrid(record);
-	g_engine->updateScreen();
-}
-
-void Views::CharacterSheet::closeSpellBook(bool inPlay) {
-	if (inPlay) {
-		g_engine->_residentSeed = READ_LE_UINT16(&g_engine->_playState.resident[Data::kRandomSeed]);
-		g_engine->mixResidentSeedWithClock();
-		WRITE_LE_UINT16(&g_engine->_playState.resident[Data::kRandomSeed], g_engine->_residentSeed);
-	} else {
-		g_engine->mixResidentSeedWithClock();
-	}
-	g_engine->getScreen()->windows().deactivateTextWindow(_spellWindow);
-	g_engine->updateScreen();
 }
 
 } // namespace MM2

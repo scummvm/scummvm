@@ -67,18 +67,18 @@ struct CombatCast {
 enum class CastPreparation { ready, unsupported, invalid };
 enum class CastOutcome { finish, failed, secondFailure, itemFailed, cancelItem, banish, offense, partyTarget, partyWide };
 
+void cancelCombatItem(const CombatCast &cast, byte *state);
+bool completeCombatCast(const CombatCast &cast, byte *state);
+bool consumeItemTurn(byte *state);
 CastPreparation prepareCombatCast(CombatCast &cast, byte *state, uint size, byte *caster, uint16 spellId, bool item);
 CastOutcome resolveCombatCast(const CombatCast &cast, byte *state, bool cancelled, byte target);
 bool settleCombatCast(const CombatCast &cast, byte *state, uint size, byte *caster, bool &refreshParty);
-bool consumeItemTurn(byte *state);
-bool completeCombatCast(const CombatCast &cast, byte *state);
-void cancelCombatItem(const CombatCast &cast, byte *state);
 
+bool healMoonRayParty(byte *state);
+bool prepareEncasement(byte *state, byte &kind);
 bool rollOffensiveSpell(byte *state, const byte *character, uint16 spellId, byte target, byte available,
 		const CombatSpellEffect &effect, byte &spellCount);
-bool healMoonRayParty(byte *state);
 bool useDivineIntervention(byte *state, byte *character, bool &succeeded);
-bool prepareEncasement(byte *state, byte &kind);
 
 bool getCombatSpellEffect(uint16 spellId, CombatSpellEffect &effect);
 
@@ -95,8 +95,8 @@ struct MonsterSpellResult {
 	char name[15] = {};
 	bool showRemoval = false, fled = false;
 };
-bool strikeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, MonsterSpellResult &result);
 bool completeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, const SpellHit &hit);
+bool strikeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, MonsterSpellResult &result);
 
 struct UndeadTargets {
 	byte strength = 0, remaining = 0, target = 0, removed = 0;
@@ -107,28 +107,28 @@ struct PartyTargets {
 	uint16 damage = 0;
 	bool area = false, restore = false;
 };
-bool beginSpellHits(SpellHits &hits, byte *state, byte count, byte first, byte kind, bool monster);
 void advanceSpellHit(SpellHits &hits, byte *state);
-bool hasNextSpellHit(const SpellHits &hits, byte *state);
 bool beginBanish(UndeadTargets &undead, byte *state, const byte *character, uint16 spell);
+bool beginSpellHits(SpellHits &hits, byte *state, byte count, byte first, byte kind, bool monster);
+bool hasNextSpellHit(const SpellHits &hits, byte *state);
 enum class BanishStep { invalid, removed, done, failed };
 BanishStep nextBanish(UndeadTargets &undead, byte *state, uint size, const byte *monsters, uint monsterSize);
-void restoreAreaHit(PartyTargets &targets, byte *state);
 bool prepareAreaHits(PartyTargets &targets, byte *state, uint size, byte effect, byte index, bool area);
 bool prepareConditionHits(PartyTargets &targets, byte *state, uint size, byte effect);
+void restoreAreaHit(PartyTargets &targets, byte *state);
 enum class PartyCastResult { invalid, silent, blocked, failed, applied };
-PartyCastResult castCombatParty(const CombatCast &cast, byte *state, uint size, byte *character);
 bool castCombatHealing(const CombatCast &cast, byte *state, uint size, byte target, bool &applied);
-bool finishOffensiveSpell(const CombatCast &cast, byte *state);
+PartyCastResult castCombatParty(const CombatCast &cast, byte *state, uint size, byte *character);
 void endConditionTargets(const PartyTargets &targets, byte *state);
+bool finishOffensiveSpell(const CombatCast &cast, byte *state);
 bool nextConditionTarget(PartyTargets &targets, byte *state, uint size, uint16 &record, SpecialConditionResult &result);
 enum class AreaEnd { invalid, juggled, removeAttacker, done };
 AreaEnd endAreaHits(const PartyTargets &targets, byte *state, uint size, const byte *monsters, uint monsterSize);
 
+void beginCastSelection(byte *state, bool item);
+bool finishSpellRemoval(byte *state, uint size, SpellHits *hits);
 bool loadSpellTarget(byte *state, uint size, byte first, const byte *monsters, uint monsterSize);
 bool removeBanishedMonster(byte *state, uint size, byte target);
-bool finishSpellRemoval(byte *state, uint size, SpellHits *hits);
-void beginCastSelection(byte *state, bool item);
 
 
 enum class ItemSpellCheck { invalid, unavailable, checked };

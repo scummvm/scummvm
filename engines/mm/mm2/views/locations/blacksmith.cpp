@@ -19,21 +19,21 @@
  *
  */
 
-#include "mm/mm2/data/party.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/game/town_services.h"
-#include "mm/mm2/data/equipment.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
 #include "common/str.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/equipment.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/spell_casting.h"
+#include "mm/mm2/game/town_services.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/locations/blacksmith.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {
@@ -60,6 +60,27 @@ static const char *const kItemEffectNames[] = {
 static const byte kClassInitials[] = {'K', 'P', 'A', 'C', 'S', 'R', 'N', 'B'};
 
 } // namespace
+
+bool Blacksmith::drawMember() {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
+	const uint16 slot = Data::partyRosterSlot(state, _selected);
+	if (slot >= 48)
+		return false;
+	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
+	services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')'); services.writeResidentText((uint16)(member - state));
+	services.engine.getScreen()->clearMenu2Cells(7, 19, 14, 19); services.setTrainingCursor(7, 19); services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold)); return true;
+}
+
+void Blacksmith::drawPanel() {
+	ScriptServices &services = scripts();
+	services.clearTrainingRegion(2);
+	services.drawEscapePrompt();
+	services.engine.getScreen()->drawText(2, 17, " Blacksmith ", 0, services.textColor, false);
+	services.engine.getScreen()->drawText(2, 19, "Gold=", services.textColor, false);
+	services.engine.getScreen()->drawText(2, 20, "G-Gather Gold", services.textColor, false);
+	services.engine.getScreen()->drawText(2, 21, "#-Other Char", services.textColor, false);
+}
 
 bool Blacksmith::startDialog() {
 	ScriptServices &services = scripts();
@@ -89,27 +110,6 @@ bool Blacksmith::startDialog() {
 	return tick();
 }
 
-void Blacksmith::drawPanel() {
-	ScriptServices &services = scripts();
-	services.clearTrainingRegion(2);
-	services.drawEscapePrompt();
-	services.engine.getScreen()->drawText(2, 17, " Blacksmith ", 0, services.textColor, false);
-	services.engine.getScreen()->drawText(2, 19, "Gold=", services.textColor, false);
-	services.engine.getScreen()->drawText(2, 20, "G-Gather Gold", services.textColor, false);
-	services.engine.getScreen()->drawText(2, 21, "#-Other Char", services.textColor, false);
-}
-
-bool Blacksmith::drawMember() {
-	ScriptServices &services = scripts();
-	byte *state = g_engine->playResidentState().data();
-	const uint16 slot = Data::partyRosterSlot(state, _selected);
-	if (slot >= 48)
-		return false;
-	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
-	services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')'); services.writeResidentText((uint16)(member - state));
-	services.engine.getScreen()->clearMenu2Cells(7, 19, 14, 19); services.setTrainingCursor(7, 19); services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold)); return true;
-}
-
 void Blacksmith::draw() {
 	ScriptServices &services = scripts();
 	const byte *state = g_engine->playResidentState().data();
@@ -134,51 +134,6 @@ void Blacksmith::draw() {
 			error("MM2: Invalid shop item");
 	}
 	g_engine->updateScreen();
-}
-
-bool Blacksmith::show(Phase phase) {
-	_phase = phase;
-	present();
-	return waitMonster();
-}
-
-bool Blacksmith::showResult(uint index) {
-	_message = index;
-	return show(kResult);
-}
-
-void Blacksmith::drawMenu() {
-	ScriptServices &services = scripts();
-	const byte *state = g_engine->playResidentState().data();
-	services.engine.getScreen()->drawText(2, 22, "Select (A-F) ", services.textColor, false);
-	services.clearTrainingRegion(7);
-	for (uint i = 0; i < 6; ++i) {
-		services.setTrainingCursor(16, 17 + i);
-		services.writeResidentText(READ_LE_UINT16(state + kShopMenuLines + i * 2));
-	}
-}
-
-void Blacksmith::drawStock() {
-	ScriptServices &services = scripts();
-	byte *state = g_engine->playResidentState().data();
-	byte *member = state + READ_LE_UINT16(state + kCustomerRecord);
-	const uint mode = READ_LE_UINT16(state + kShopAction);
-	services.engine.getScreen()->drawText(2, 22, mode == 6 ? "Identify(A-F)" : mode == 5 ? "Sell (A-F)   " : "Buy (A-F)    ", services.textColor, false);
-	services.clearTrainingRegion(7);
-	for (uint i = 0; i < 6; ++i) {
-		const uint16 item = READ_LE_UINT16(state + kStockItemRecords + i * 2);
-		const byte classId = member[Data::kClass];
-		services.setTrainingCursor(15, 17 + i); services.writeTrainingCharacter(state[kStockClassRestrictions + i] & state[kClassMasks + classId] ? '-' : ' ');
-		services.writeTrainingCharacter('A' + i); services.writeTrainingCharacter(')'); services.writeTrainingCharacter(' ');
-		if (state[kStockItemIds + i]) {
-			services.writeResidentText(item);
-			if (state[kStockAttributes + i] & 0x3f) { services.setTrainingCursor(31, 17 + i); services.writeTrainingCharacter('+'); services.writeTrainingNumber(state[kStockAttributes + i] & 0x3f); }
-			services.setTrainingCursor(34, 17 + i); services.writeTrainingCharacter('-');
-			const uint32 price = READ_LE_UINT32(state + kStockPrices + i * 4);
-			if (price >= 1000) { services.writeTrainingGold(price / 1000); services.writeTrainingCharacter('K'); }
-			else services.writeTrainingGold(price);
-		}
-	}
 }
 
 bool Blacksmith::drawIdentity(uint itemIndex) {
@@ -236,6 +191,58 @@ bool Blacksmith::drawIdentity(uint itemIndex) {
 	return true;
 }
 
+void Blacksmith::drawMenu() {
+	ScriptServices &services = scripts();
+	const byte *state = g_engine->playResidentState().data();
+	services.engine.getScreen()->drawText(2, 22, "Select (A-F) ", services.textColor, false);
+	services.clearTrainingRegion(7);
+	for (uint i = 0; i < 6; ++i) {
+		services.setTrainingCursor(16, 17 + i);
+		services.writeResidentText(READ_LE_UINT16(state + kShopMenuLines + i * 2));
+	}
+}
+
+void Blacksmith::drawStock() {
+	ScriptServices &services = scripts();
+	byte *state = g_engine->playResidentState().data();
+	byte *member = state + READ_LE_UINT16(state + kCustomerRecord);
+	const uint mode = READ_LE_UINT16(state + kShopAction);
+	services.engine.getScreen()->drawText(2, 22, mode == 6 ? "Identify(A-F)" : mode == 5 ? "Sell (A-F)   " : "Buy (A-F)    ", services.textColor, false);
+	services.clearTrainingRegion(7);
+	for (uint i = 0; i < 6; ++i) {
+		const uint16 item = READ_LE_UINT16(state + kStockItemRecords + i * 2);
+		const byte classId = member[Data::kClass];
+		services.setTrainingCursor(15, 17 + i); services.writeTrainingCharacter(state[kStockClassRestrictions + i] & state[kClassMasks + classId] ? '-' : ' ');
+		services.writeTrainingCharacter('A' + i); services.writeTrainingCharacter(')'); services.writeTrainingCharacter(' ');
+		if (state[kStockItemIds + i]) {
+			services.writeResidentText(item);
+			if (state[kStockAttributes + i] & 0x3f) { services.setTrainingCursor(31, 17 + i); services.writeTrainingCharacter('+'); services.writeTrainingNumber(state[kStockAttributes + i] & 0x3f); }
+			services.setTrainingCursor(34, 17 + i); services.writeTrainingCharacter('-');
+			const uint32 price = READ_LE_UINT32(state + kStockPrices + i * 4);
+			if (price >= 1000) { services.writeTrainingGold(price / 1000); services.writeTrainingCharacter('K'); }
+			else services.writeTrainingGold(price);
+		}
+	}
+}
+
+bool Blacksmith::leave() {
+	Common::Array<byte> &state = g_engine->playResidentState();
+	if (_phase != kGreeting)
+		scripts().drawPlayStatusSeparator();
+	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
+}
+
+bool Blacksmith::show(Phase phase) {
+	_phase = phase;
+	present();
+	return waitMonster();
+}
+
+bool Blacksmith::showResult(uint index) {
+	_message = index;
+	return show(kResult);
+}
+
 bool Blacksmith::trade(uint itemIndex) {
 	switch (Game::tradeShopItem(g_engine->playResidentState().data(), itemIndex)) {
 	case Game::kCustomerUnfit: return showResult(8);
@@ -251,13 +258,6 @@ bool Blacksmith::trade(uint itemIndex) {
 		return drawMember() && show(kIdentify);
 	}
 	return false;
-}
-
-bool Blacksmith::leave() {
-	Common::Array<byte> &state = g_engine->playResidentState();
-	if (_phase != kGreeting)
-		scripts().drawPlayStatusSeparator();
-	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 }
 
 bool Blacksmith::handleInput(uint16 key) {

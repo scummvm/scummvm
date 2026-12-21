@@ -19,16 +19,15 @@
  *
  */
 
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/game/cave_rules.h"
-#include "mm/mm2/data/equipment.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "common/endian.h"
 #include "common/str.h"
 #include "common/util.h"
 #include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/equipment.h"
 #include "mm/mm2/data/messages.h"
 #include "mm/mm2/data/monsters.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/cave_rules.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/maps/navigation.h"
@@ -37,6 +36,7 @@
 #include "mm/mm2/views/interactions/caves.h"
 #include "mm/mm2/views/play/modal.h"
 #include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 #include "mm/mm2/views/text_entry.h"
 
@@ -80,15 +80,15 @@ static const char *const kTradeMessages[] = {
 
 } // namespace
 
+void Caves::drawTextAt(uint column, uint row, const char *text) {
+	scripts().setTrainingCursor(column, row);
+	scripts().writeText(text);
+}
+
 bool Caves::leave() {
 	Common::Array<byte> &state = g_engine->playResidentState();
 	_monsters.clear();
 	return scripts().redrawRegions(state.data(), state.size()) && endDialog();
-}
-
-void Caves::drawTextAt(uint column, uint row, const char *text) {
-	scripts().setTrainingCursor(column, row);
-	scripts().writeText(text);
 }
 
 void Caves::writeMonsterName(byte id) {
@@ -239,6 +239,18 @@ bool Caves::questChoice(uint16 key) {
 	return waitMonster();
 }
 
+bool Caves::visitCircus(ScriptServices &services) {
+	byte *state = services.engine.playResidentState().data();
+	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
+	if (count > 8) return false;
+	state[Data::kDirtyRegions] |= Data::kRedrawParty;
+	state[Data::kActionResult] = 0;
+	_phase = kCircus;
+	present();
+	if (state[Data::kOutdoors]) waitKey(); else waitIndoor();
+	return tick();
+}
+
 bool Caves::visitJoke(ScriptServices &services) {
 	byte *state = services.engine.playResidentState().data();
 	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), Resources::kCaveStrings)) return false;
@@ -261,32 +273,20 @@ bool Caves::visitJoke(ScriptServices &services) {
 	return tick();
 }
 
-bool Caves::visitCircus(ScriptServices &services) {
-	byte *state = services.engine.playResidentState().data();
-	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
-	if (count > 8) return false;
-	state[Data::kDirtyRegions] |= Data::kRedrawParty;
-	state[Data::kActionResult] = 0;
-	_phase = kCircus;
-	present();
-	if (state[Data::kOutdoors]) waitKey(); else waitIndoor();
-	return tick();
-}
-
-bool Caves::showBooths() {
-	byte *state = g_engine->playResidentState().data();
-	if (!Game::checkCircusBooth(state, _eligible)) return false;
-	_phase = kBooth;
-	present();
-	return waitKey();
-}
-
 bool Caves::playBooth(byte booth) {
 	byte *state = g_engine->playResidentState().data();
 	uint message;
 	if (!Game::playCircusBooth(state, booth, _eligible, message)) return false;
 	_notice = message;
 	_phase = kPrize;
+	present();
+	return waitKey();
+}
+
+bool Caves::showBooths() {
+	byte *state = g_engine->playResidentState().data();
+	if (!Game::checkCircusBooth(state, _eligible)) return false;
+	_phase = kBooth;
 	present();
 	return waitKey();
 }
@@ -316,6 +316,16 @@ bool Caves::selectEra(uint16 key) {
 	return leave();
 }
 
+bool Caves::visitSlide(ScriptServices &services) {
+	byte *state = services.engine.playResidentState().data();
+	if (!Game::enterCaveSlide(state)) return endDialog();
+	Game::finishCaveArrival(state, services.refreshBoundary);
+	state[Data::kDirtyRegions] |= (Data::kRedrawStatus | Data::kRedrawMap);
+	_phase = kSlide;
+	present();
+	return waitKey();
+}
+
 bool Caves::visitTeleport() {
 	byte *state = g_engine->playResidentState().data();
 	state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
@@ -325,16 +335,6 @@ bool Caves::visitTeleport() {
 	_coordinate = Gfx::TextWindowState{0, 0, 39, 24, 25, 21, true};
 	waitNumber(_coordinate, 2);
 	return tick();
-}
-
-bool Caves::visitSlide(ScriptServices &services) {
-	byte *state = services.engine.playResidentState().data();
-	if (!Game::enterCaveSlide(state)) return endDialog();
-	Game::finishCaveArrival(state, services.refreshBoundary);
-	state[Data::kDirtyRegions] |= (Data::kRedrawStatus | Data::kRedrawMap);
-	_phase = kSlide;
-	present();
-	return waitKey();
 }
 
 bool Caves::finishSlide() {

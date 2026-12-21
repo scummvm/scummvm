@@ -22,8 +22,8 @@
 #ifndef MM_MM2_VIEWS_PLAY_SCRIPT_SERVICES_H
 #define MM_MM2_VIEWS_PLAY_SCRIPT_SERVICES_H
 
-#include "mm/mm2/game/party_rest.h"
 #include "mm/mm2/game/advancement.h"
+#include "mm/mm2/game/party_rest.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/views/play/panels.h"
@@ -51,26 +51,26 @@ public:
 	bool trainingHighlight = false;
 	explicit ScriptServices(MM2Engine &owner);
 
+	void clearScreenRegion(byte region) override;
+	void copyPlayView() override;
+	void drawCenteredMessage(const char *message) override;
+	void drawFramedMessage(const char *message) override;
+	void drawMessageAtRow(byte row, const char *message) override;
+	void drawMessageBox(const char *message, byte lineCount) override;
+	void drawOverlayMessage(const char *message) override;
+	void drawPartyList() override;
+	void drawPlayStatusSeparator() override;
+	void drawPlayView() override;
+	void drawPressSpacePrompt() override;
+	void drawServiceJunctions() override;
+	void drawStatusBar() override;
+	void drawStatusSeparator() override;
 	bool mixDosClock();
 	bool redrawScriptRegions(byte *resident, uint size) override;
-	void resetViewport() override;
 	void reloadMapResources() override;
-	void setTextColor(byte color) override;
-	void drawStatusSeparator() override;
-	void drawStatusBar() override;
-	void drawPartyList() override;
-	void drawPlayView() override;
-	void copyPlayView() override;
+	void resetViewport() override;
 	void setDisplayPageZero() override;
-	void drawCenteredMessage(const char *message) override;
-	void drawMessageAtRow(byte row, const char *message) override;
-	void drawServiceJunctions() override;
-	void clearScreenRegion(byte region) override;
-	void drawOverlayMessage(const char *message) override;
-	void drawMessageBox(const char *message, byte lineCount) override;
-	void drawFramedMessage(const char *message) override;
-	void drawPressSpacePrompt() override;
-	void drawPlayStatusSeparator() override;
+	void setTextColor(byte color) override;
 	class WindowInput : public Views::AnimatedKeyServices, public Gfx::TextWindowServices {
 	public:
 		ScriptServices &owner;
@@ -80,10 +80,10 @@ public:
 		byte background;
 		WindowInput(ScriptServices &service, uint16 &outputFlags, Gfx::TextWindowState &state, byte fg, byte bg);
 
-		bool readFrame(uint16 index, byte &frame) override;
-		bool writeCharacter(byte character) override;
 		bool drawCharacter(byte column, byte row, byte character) override;
+		bool readFrame(uint16 index, byte &frame) override;
 		bool scrollWindow() override;
+		bool writeCharacter(byte character) override;
 
 		bool mixEscapeTime();
 	};
@@ -92,44 +92,44 @@ public:
 
 	bool writeScriptTextSpace() override;
 
-	bool editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended);
 	bool drawScriptTerrainImage(byte image, byte frame) override;
+	bool editScriptText(uint16 key, byte *buffer, uint maxLength, uint &length, bool &ended);
 	Maps::EventBlockServices &eventBlocks() override;
-	bool yieldsEncounters() const override { return true; }
-	bool startPlayEncounter() override;
 	bool runScriptOverlay(byte command) override;
+	bool startPlayEncounter() override;
+	bool yieldsEncounters() const override { return true; }
 
+	void clearTrainingCells(byte left, byte top, byte right, byte bottom) override;
 	void clearTrainingRegion(uint16 region) override;
 	void setTrainingCursor(byte x, byte y) override;
-	void writeText(const char *text) override;
 	void writeItemName(byte item) override;
 	void writeResidentText(uint16 offset);
+	void writeText(const char *text) override;
 	void writeTrainingCharacter(byte value) override;
-	void writeTrainingNumber(uint16 value) override;
-	void writeTrainingGold(uint32 value) override;
 	void writeTrainingDecimal(uint32 value);
-	void clearTrainingCells(byte left, byte top, byte right, byte bottom) override;
+	void writeTrainingGold(uint32 value) override;
+	void writeTrainingNumber(uint16 value) override;
 
 
 	void setTrainingHighlight(bool enabled) override;
 
-	void drawTrainingJunctions() override;
 	void drawEscapePrompt() override;
 	void drawMemberPrompt();
+	void drawTrainingJunctions() override;
 
 
-	void redrawTrapStatus();
-	bool gatherTrainingGold(uint16 selected) override;
 	void drawTrainingSeparator() override;
+	bool gatherTrainingGold(uint16 selected) override;
+	void redrawTrapStatus();
 
 
 
-	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
-	bool startRestEncounter() override;
 	bool advanceRestTime(int16 ticks) override;
-	bool restMapTransition(byte map, byte x, byte y) override;
-	void redrawRestParty() override;
+	bool drawTrapFrame(uint16 frame, uint16 x, uint16 y);
 	void finishTrainingRegions() override;
+	void redrawRestParty() override;
+	bool restMapTransition(byte map, byte x, byte y) override;
+	bool startRestEncounter() override;
 
 
 

@@ -19,12 +19,12 @@
  *
  */
 
-#include "mm/mm2/game/control_puzzle.h"
-#include "mm/mm2/utils/random.h"
-#include "mm/mm2/data/characters.h"
-#include "mm/mm2/data/resident.h"
 #include "common/algorithm.h"
 #include "common/endian.h"
+#include "mm/mm2/data/characters.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/control_puzzle.h"
+#include "mm/mm2/utils/random.h"
 
 namespace MM {
 namespace MM2 {
@@ -72,6 +72,12 @@ void setupControlGuards(byte *state) {
 	Common::fill(state + Data::kEncounterMonsterIds + ARRAYSIZE(kGuardMonsterIds), state + Data::kReserveMonsterId + 1, 0);
 }
 
+byte encodeCipherLetter(const byte *state, byte character) {
+	if (state[Data::kCharacterClassification + character] & 1) return (byte)(state[kCipherAlphabet + character - 'A'] + 'A');
+	if (state[Data::kCharacterClassification + character] & 2) return (byte)(state[kCipherAlphabet + character - 'a'] + 'a');
+	return character;
+}
+
 bool shuffleCipher(byte *state) {
 	bool used[26] = {};
 	ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed));
@@ -82,12 +88,6 @@ bool shuffleCipher(byte *state) {
 	}
 	WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
 	return true;
-}
-
-byte encodeCipherLetter(const byte *state, byte character) {
-	if (state[Data::kCharacterClassification + character] & 1) return (byte)(state[kCipherAlphabet + character - 'A'] + 'A');
-	if (state[Data::kCharacterClassification + character] & 2) return (byte)(state[kCipherAlphabet + character - 'a'] + 'a');
-	return character;
 }
 
 bool tickCipherClock(byte *state) {
@@ -109,29 +109,6 @@ ControlReturn resumeControlRoom(byte *state) {
 	}
 }
 
-void leaveControlRoom(byte *state, ControlExit reason) {
-	state[Data::kPlayExitState] = reason;
-	if (reason != kGuardDefeat)
-		stopCipherClock(state);
-}
-
-void startCipherClock(byte *state) {
-	for (uint i = 0; i < 8; ++i) state[kEncodedAnswer + i] = encodeCipherLetter(state, (byte)kCipherAnswer[i]);
-	state[kEncodedAnswer + 8] = 0;
-	WRITE_LE_UINT32(state + kCipherTimeRemaining, 900000);
-}
-
-bool matchesCipher(const byte *state, const byte *answer, uint length) {
-	bool matched = length == 8;
-	for (uint i = 0; matched && i < 8; ++i) {
-		byte value = answer[i], expectedValue = state[kEncodedAnswer + i];
-		if (value >= 'a' && value <= 'z') value -= 'a' - 'A';
-		if (expectedValue >= 'a' && expectedValue <= 'z') expectedValue -= 'a' - 'A';
-		if (value != expectedValue) matched = false;
-	}
-	return matched;
-}
-
 bool awardEndingScore(byte *state, uint32 &score) {
 	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
 	if (count > 8) return false;
@@ -147,6 +124,29 @@ bool awardEndingScore(byte *state, uint32 &score) {
 		score += READ_LE_UINT32(member + Data::kExperience);
 	}
 	return true;
+}
+
+void leaveControlRoom(byte *state, ControlExit reason) {
+	state[Data::kPlayExitState] = reason;
+	if (reason != kGuardDefeat)
+		stopCipherClock(state);
+}
+
+bool matchesCipher(const byte *state, const byte *answer, uint length) {
+	bool matched = length == 8;
+	for (uint i = 0; matched && i < 8; ++i) {
+		byte value = answer[i], expectedValue = state[kEncodedAnswer + i];
+		if (value >= 'a' && value <= 'z') value -= 'a' - 'A';
+		if (expectedValue >= 'a' && expectedValue <= 'z') expectedValue -= 'a' - 'A';
+		if (value != expectedValue) matched = false;
+	}
+	return matched;
+}
+
+void startCipherClock(byte *state) {
+	for (uint i = 0; i < 8; ++i) state[kEncodedAnswer + i] = encodeCipherLetter(state, (byte)kCipherAnswer[i]);
+	state[kEncodedAnswer + 8] = 0;
+	WRITE_LE_UINT32(state + kCipherTimeRemaining, 900000);
 }
 
 } // namespace Game

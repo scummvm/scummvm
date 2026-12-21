@@ -19,15 +19,15 @@
  *
  */
 
+#include "common/system.h"
 #include "common/translation.h"
 #include "gui/message.h"
 #include "mm/mm2/data/roster.h"
 #include "mm/mm2/gfx/text.h"
-#include "common/system.h"
-#include "mm/mm2/views/text_entry.h"
 #include "mm/mm2/metaengine.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/menu/roster_menu.h"
+#include "mm/mm2/views/text_entry.h"
 
 namespace MM {
 namespace MM2 {
@@ -35,15 +35,6 @@ namespace Views {
 
 static const byte kTextCursorAnimation[] = { 0x1c, 0x1d, 0x05, 0x1f, 0x1c, 0x1d, 0x05, 0x1f };
 static const uint32 kTextCursorDelayMillis = (0x32 * 858 + 999) / 1000;
-
-bool RosterMenu::saveRoster(Roster &candidate) {
-	if (!candidate.save(g_engine->rosterSaveName())) {
-		GUI::MessageDialog(_("Could not save the party roster.")).runModal();
-		return false;
-	}
-	g_engine->roster() = candidate;
-	return true;
-}
 
 void RosterMenu::drawTextLine() {
 	if (!_text._active)
@@ -54,22 +45,31 @@ void RosterMenu::drawTextLine() {
 	g_engine->getScreen()->drawText(_text._col, _text._row, Common::String((char)glyph), textColor(), true);
 }
 
-byte RosterMenu::textColor() {
-	return g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
+bool RosterMenu::saveRoster(Roster &candidate) {
+	if (!candidate.save(g_engine->rosterSaveName())) {
+		GUI::MessageDialog(_("Could not save the party roster.")).runModal();
+		return false;
+	}
+	g_engine->roster() = candidate;
+	return true;
 }
 
-bool RosterMenu::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
-	Common::Event event;
-	event.type = Common::EVENT_KEYDOWN;
-	event.kbd = msg;
-	_input.push_back(event);
-	return true;
+byte RosterMenu::textColor() {
+	return g_engine->renderMode() == Common::kRenderCGA ? 3 : 15;
 }
 
 bool RosterMenu::msgAction(const Graphics::Views::ActionMessage &msg) {
 	Common::Event event;
 	event.type = Common::EVENT_CUSTOM_ENGINE_ACTION_START;
 	event.customType = msg._action;
+	_input.push_back(event);
+	return true;
+}
+
+bool RosterMenu::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
+	Common::Event event;
+	event.type = Common::EVENT_KEYDOWN;
+	event.kbd = msg;
 	_input.push_back(event);
 	return true;
 }
@@ -81,6 +81,15 @@ bool RosterMenu::popEvent(Common::Event &event) {
 	_input.remove_at(0);
 	g_engine->noteInputConsumed(event);
 	return true;
+}
+
+int RosterMenu::takeAction() {
+	Common::Event event;
+	while (popEvent(event)) {
+		if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START)
+			return event.customType;
+	}
+	return KEYBIND_NONE;
 }
 
 int RosterMenu::takeKey(bool allowEnter) {
@@ -123,24 +132,15 @@ int RosterMenu::takeKeyInRange(int first, int last) {
 	}
 }
 
-int RosterMenu::takeAction() {
-	Common::Event event;
-	while (popEvent(event)) {
-		if (event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START)
-			return event.customType;
-	}
-	return KEYBIND_NONE;
+bool RosterMenu::isWaiting() {
+	if (_waiting && g_system->getMillis() >= _deadline)
+		_waiting = false;
+	return _waiting;
 }
 
 void RosterMenu::startWait(uint16 ticks) {
 	_deadline = g_engine->timerTickDeadline(ticks);
 	_waiting = true;
-}
-
-bool RosterMenu::isWaiting() {
-	if (_waiting && g_system->getMillis() >= _deadline)
-		_waiting = false;
-	return _waiting;
 }
 
 void RosterMenu::drawTextCursor(bool erase) {

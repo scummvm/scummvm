@@ -19,17 +19,17 @@
  *
  */
 
-#include "mm/mm2/data/party.h"
-#include "mm/mm2/data/resident.h"
-#include "mm/mm2/views/play/script_services.h"
 #include "common/endian.h"
 #include "mm/mm2/data/characters.h"
 #include "mm/mm2/data/messages.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
 #include "mm/mm2/game/town_services.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/views/locations/detox.h"
 #include "mm/mm2/views/play/modal.h"
+#include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/rest.h"
 
 namespace MM {

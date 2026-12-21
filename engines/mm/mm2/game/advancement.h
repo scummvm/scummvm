@@ -30,22 +30,22 @@ namespace Game {
 class TrainingServices {
 public:
 	virtual ~TrainingServices() {}
+	virtual void clearTrainingCells(byte left, byte top, byte right, byte bottom) = 0;
 	virtual void clearTrainingRegion(uint16 region) = 0;
 	virtual void setTrainingCursor(byte x, byte y) = 0;
-	virtual void writeText(const char *text) = 0;
 	virtual void writeItemName(byte item) = 0;
+	virtual void writeText(const char *text) = 0;
 	virtual void writeTrainingCharacter(byte value) = 0;
-	virtual void writeTrainingNumber(uint16 value) = 0;
 	virtual void writeTrainingGold(uint32 value) = 0;
-	virtual void clearTrainingCells(byte left, byte top, byte right, byte bottom) = 0;
+	virtual void writeTrainingNumber(uint16 value) = 0;
 
 	virtual void setTrainingHighlight(bool enabled) = 0;
 
-	virtual void drawTrainingJunctions() = 0;
 	virtual void drawEscapePrompt() = 0;
-	virtual bool gatherTrainingGold(uint16 partyIndex) = 0;
+	virtual void drawTrainingJunctions() = 0;
 	virtual void drawTrainingSeparator() = 0;
 	virtual void finishTrainingRegions() = 0;
+	virtual bool gatherTrainingGold(uint16 partyIndex) = 0;
 };
 
 bool calculateTrainingCost(const byte *resident, uint residentSize, uint16 record,

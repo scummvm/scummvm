@@ -26,16 +26,16 @@ namespace MM2 {
 
 static const uint32 kTimerDivisor = 1024;
 
+uint64 millisToTimerTicks(uint64 millis) {
+	return millis * kPitFrequency / (kTimerDivisor * 1000);
+}
+
 uint64 timerTicksToMicros(uint64 ticks) {
 	return (ticks * kTimerDivisor * 1000000 + kPitFrequency - 1) / kPitFrequency;
 }
 
 uint32 timerTicksToMillis(uint32 ticks) {
 	return (uint32)(((uint64)ticks * kTimerDivisor * 1000 + kPitFrequency - 1) / kPitFrequency);
-}
-
-uint64 millisToTimerTicks(uint64 millis) {
-	return millis * kPitFrequency / (kTimerDivisor * 1000);
 }
 
 uint32 timerWaitEnd(uint32 elapsedMillis, uint16 ticks) {
