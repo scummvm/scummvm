@@ -123,6 +123,7 @@ MODULE_OBJS = \
 	adv/anigames/model/status.o \
 	adv/anigames/model/yeardata.o \
 	adv/anigames/ui/bars.o \
+	adv/anigames/ui/book.o \
 	adv/anigames/ui/box.o \
 	adv/anigames/ui/button.o \
 	adv/anigames/ui/control.o \

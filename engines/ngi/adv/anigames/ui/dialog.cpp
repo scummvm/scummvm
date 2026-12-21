@@ -22,6 +22,7 @@
 
 #include "ngi/adv/anigames/model/gameclock.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialog.h"
 #include "ngi/adv/anigames/ui/ui.h"
 
@@ -187,8 +188,13 @@ void Dialog::onCommand(Control *child, int code) {
 
 // Dialog_onIdle (409470)
 void Dialog::onHelp() {
-	if (!_helpText.empty())
-		warning("STUB/untested: TooltipPopup_show (409470), the help of the dialog");
+	if (_helpText.empty())
+		return;
+
+	if (!TooltipPopup::instance())
+		TooltipPopup::get();
+
+	TooltipPopup::instance()->show(_helpText, _help ? _help->area() : _area);
 }
 
 // Dialog_close (408DA0)
