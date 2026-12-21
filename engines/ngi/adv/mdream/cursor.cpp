@@ -58,14 +58,22 @@ void Runtime::loadCursors() {
 }
 
 void Runtime::setCursorKind(int kind) {
-	if (!czechRules() || kind < 0 || kind >= kCursorCount || !_cursors[kind] || _cursors[kind]->cursors.empty())
+	if (kind < 0 || kind >= kCursorCount)
 		return;
 
-	CursorMan.replaceCursor(_cursors[kind]->cursors[0].cursor);
+	if (_cursors[kind] && !_cursors[kind]->cursors.empty()) {
+		CursorMan.replaceCursor(_cursors[kind]->cursors[0].cursor);
+		return;
+	}
+
+	// the exe of 1997 uses the arrow of Windows (LoadCursor IDC_ARROW)
+	Common::ScopedPtr<Graphics::Cursor> arrow(Graphics::makeDefaultWinCursor());
+	CursorMan.replaceCursor(arrow.get());
 }
 
 void Runtime::showCursor(bool show) {
-	if (czechRules())
+	// the exe of 1997 hides it for the intro only, before it is first shown
+	if (czechRules() || show)
 		CursorMan.showMouse(show);
 }
 
