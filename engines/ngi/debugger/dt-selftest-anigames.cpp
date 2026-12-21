@@ -27,6 +27,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/ngi32.h"
+#include "ngi/ngi32vrt.h"
 #include "ngi/debugger/dt-internal.h"
 
 namespace NGI {
@@ -171,6 +172,90 @@ Dib16 makeDib(uint32 type, const Bytes &data, int w, int h, int x, int y, uint32
 	return dib;
 }
 
+Bytes ngbHeader(int x0, int y0, int x1, int y1, int key, int keyed, uint32 tag) {
+	Bytes out(16);
+
+	WRITE_LE_UINT16(&out[0], x0);
+	WRITE_LE_UINT16(&out[2], y0);
+	WRITE_LE_UINT16(&out[4], x1);
+	WRITE_LE_UINT16(&out[6], y1);
+	out[8] = key;
+	out[9] = keyed;
+	WRITE_LE_UINT32(&out[12], tag);
+
+	return out;
+}
+
+void appendBytes(Bytes &out, const Bytes &more) {
+	for (uint i = 0; i < more.size(); i++)
+		out.push_back(more[i]);
+}
+
+Bytes ngbRle(int x0, int y0, int w, int h, int key = 0, int keyed = 0) {
+	Bytes table;
+	Bytes body;
+	const int base = 16 + 4 * h;
+
+	for (int r = 0; r < h; r++) {
+		const int skips[3] = {1 + r % 3, 2, 1 + r % 2};
+		const int counts[3] = {3, 2 + r % 4, 3};
+
+		Bytes offset(4);
+
+		WRITE_LE_UINT32(&offset[0], base + body.size());
+		appendBytes(table, offset);
+
+		for (int k = 0; k < 3; k++) {
+			Bytes span(4);
+
+			WRITE_LE_UINT16(&span[0], skips[k]);
+			WRITE_LE_UINT16(&span[2], counts[k]);
+			appendBytes(body, span);
+
+			for (int j = 0; j < counts[k]; j++)
+				body.push_back((r * 29 + k * 13 + j * 7 + 3) & 0xFF);
+		}
+
+		Bytes end(4);
+
+		WRITE_LE_UINT16(&end[0], 0x8000);
+		appendBytes(body, end);
+	}
+
+	Bytes out = ngbHeader(x0, y0, x0 + w - 1, y0 + h - 1, key, keyed, 0x01EFCDAB);
+
+	appendBytes(out, table);
+	appendBytes(out, body);
+
+	return out;
+}
+
+Bytes ngbFlat8(int x0, int y0, int w, int h, int key = 0, int keyed = 0) {
+	Bytes out = ngbHeader(x0, y0, x0 + w - 1, y0 + h - 1, key, keyed, 0x01F0CDAB);
+
+	for (int r = 0; r < h; r++) {
+		for (int x = 0; x < w; x++)
+			out.push_back((r * 31 + x * 11) % 7);
+	}
+
+	return out;
+}
+
+Bytes ngbFlat565(int x0, int y0, int w, int h, int key = 0, int keyed = 0) {
+	Bytes out = ngbHeader(x0, y0, x0 + w - 1, y0 + h - 1, key, keyed, 0x01F0CD16);
+
+	for (int r = 0; r < h; r++) {
+		for (int x = 0; x < w; x++) {
+			Bytes pixel(2);
+
+			WRITE_LE_UINT16(&pixel[0], (r + x) % 5 ? (r * 977 + x * 131 + 5) & 0xFFFF : 0);
+			appendBytes(out, pixel);
+		}
+	}
+
+	return out;
+}
+
 class AgNgi32 {
 public:
 	AgNgi32() : _rb(makeRb(20, 9)), _cb(makeCb(21, 9)), _565(make565(13, 7)), _font(makeFont()) {
@@ -183,6 +268,7 @@ public:
 		texts();
 		clipStack();
 		lines();
+		ngbs();
 	}
 
 private:
@@ -323,6 +409,116 @@ private:
 
 		vrtGetClipRect(rect);
 		debug("DT agngi32 clip_set %d %d %d %d", rect[0], rect[1], rect[2], rect[3]);
+	}
+
+	static Ngb frame(const Bytes &file) {
+		Ngb ngb;
+
+		ngb.load(file.data(), file.size());
+
+		return ngb;
+	}
+
+	void pixelGrid(const char *name, const Ngb &ngb) {
+		Bytes values;
+		int count = 0;
+
+		for (int y = ngb._y0 - 1; y <= ngb._y1 + 1; y++) {
+			for (int x = ngb._x0 - 1; x <= ngb._x1 + 1; x++) {
+				Bytes value(4);
+
+				WRITE_LE_UINT32(&value[0], ngiGetNgbPixel(ngb, x, y));
+				appendBytes(values, value);
+				count++;
+			}
+		}
+
+		debug("DT agngi32 %s %08x %d", name, fnv(values.data(), values.size()), count);
+	}
+
+	void origin(const char *name, const Ngb &ngb) {
+		debug("DT agngi32 %s (%d, %d, %d, %d)", name, ngb._x0, ngb._y0, ngb._x1, ngb._y1);
+	}
+
+	void ngbs() {
+		const Bytes rleFile = ngbRle(6, 5, 17, 8);
+		const Bytes rleKeyFile = ngbRle(6, 5, 17, 8, 4, 1);
+		const Bytes f8File = ngbFlat8(7, 6, 14, 6);
+		const Bytes f8KeyFile = ngbFlat8(7, 6, 14, 6, 3, 1);
+		const Bytes f565File = ngbFlat565(20, 12, 11, 5);
+		const Bytes f565KeyFile = ngbFlat565(20, 12, 11, 5, 5, 1);
+		const Ngb rle = frame(rleFile);
+		const Ngb f8 = frame(f8File);
+		const Ngb f8Key = frame(f8KeyFile);
+		const Ngb f565 = frame(f565File);
+		const Ngb f565Key = frame(f565KeyFile);
+
+		reset();
+		emit("ngb_rle", vrtPutNgb16(_surface, rle, 0, 255));
+		reset();
+		emit("ngb_rle_a", vrtPutNgb16(_surface, rle, 1, 120));
+		reset();
+		emit("ngb_f8", vrtPutNgb16(_surface, f8, 0, 255));
+		reset();
+		emit("ngb_f8_a", vrtPutNgb16(_surface, f8, 1, 90));
+		reset();
+		emit("ngb_f8_key", vrtPutNgb16(_surface, f8Key, 0, 255));
+		reset();
+		emit("ngb_f8_keya", vrtPutNgb16(_surface, f8Key, 1, 90));
+		reset();
+		emit("ngb_565", vrtPutNgb16(_surface, f565, 0, 255));
+		reset();
+		emit("ngb_565_a", vrtPutNgb16(_surface, f565, 1, 180));
+		reset();
+		emit("ngb_565_key", vrtPutNgb16(_surface, f565Key, 0, 255));
+		reset();
+		emit("ngb_565_keya", vrtPutNgb16(_surface, f565Key, 1, 180));
+		reset();
+		vrtSetClipRect(9, 7, 18, 10);
+		emit("ngb_rle_clip", vrtPutNgb16(_surface, rle, 0, 255));
+		reset();
+		vrtSetClipRect(0, 0, 10, 6);
+		emit("ngb_rle_clip2", vrtPutNgb16(_surface, rle, 0, 255));
+		reset();
+		vrtSetClipRect(10, 8, 17, 9);
+		emit("ngb_f8_clip", vrtPutNgb16(_surface, f8, 0, 255));
+		reset();
+		vrtSetClipRect(22, 13, 28, 15);
+		emit("ngb_565_clip", vrtPutNgb16(_surface, f565, 0, 255));
+		reset();
+		vrtSetOrigin(3, 2);
+		emit("ngb_rle_origin", vrtPutNgb16(_surface, rle, 1, 200));
+		reset();
+		emit("ngb_out", vrtPutNgb16(_surface, frame(ngbFlat8(60, 5, 6, 6)), 0, 255));
+
+		pixelGrid("ngb_px_rle", rle);
+		pixelGrid("ngb_px_rle_k", frame(rleKeyFile));
+		pixelGrid("ngb_px_f8", f8);
+		pixelGrid("ngb_px_f8_k", f8Key);
+		pixelGrid("ngb_px_565", f565);
+
+		Ngb moved = rle;
+
+		moved.setOrigin(30, 20);
+		origin("ngb_origin", moved);
+		moved.setOriginX(3);
+		moved.setOriginY(4);
+		origin("ngb_origin_xy", moved);
+		moved.shiftOrigin(-2, 7);
+		debug("DT agngi32 ngb_origin_shift (%d, %d, %d, %d) %d %d", moved._x0, moved._y0, moved._x1, moved._y1, moved.width(), moved.height());
+		pixelGrid("ngb_px_shifted", moved);
+
+		reset();
+
+		Ngb cmp;
+
+		vrtGetCmp16(_surface, cmp);
+		debug("DT agngi32 getcmp %08x %u (%d, %d, %d, %d)", fnv(cmp._data.data(), cmp._data.size()), cmp._data.size(), cmp._x0, cmp._y0, cmp._x1, cmp._y1);
+		pixelGrid("ngb_px_cmp", cmp);
+		memset(_surface.getBasePtr(0, 0), 0, 2 * kWidth * kHeight);
+		vrtSetClipRect(4, 3, 40, 30);
+		cmp.setOrigin(2, 1);
+		emit("getcmp_back", vrtPutNgb16(_surface, cmp, 1, 128));
 	}
 
 	void lines() {

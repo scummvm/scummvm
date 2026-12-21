@@ -1063,6 +1063,13 @@ uint32 ngiGetNgbPixel(const Ngb &ngb, int x, int y) {
 	const uint32 size = ngb._data.size();
 	const byte *data = ngb._data.data();
 
+	// the 565 frames of the 2002 Ngi32.dll: the word of the pixel
+	if (ngb._is565) {
+		const uint32 offset = 16 + 2 * (dx + static_cast<uint32>(dy) * w);
+
+		return offset + 2 <= size ? READ_LE_UINT16(&data[offset]) : none;
+	}
+
 	if (ngb._raw) {
 		const uint32 offset = 16 + dx + static_cast<uint32>(dy) * w;
 

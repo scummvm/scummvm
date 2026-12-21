@@ -1271,6 +1271,160 @@ Common::Rect vrtPutPixel16(Graphics::ManagedSurface &surface, uint32 color, int 
 	return pixel.area();
 }
 
+// vrtPutNgb (10004A40): the spans or rows of the frame cut by the clip rectangle
+Common::Rect vrtPutNgb16(Graphics::ManagedSurface &surface, const Ngb &ngb, int blendMode, byte alpha) {
+	const Screen16 &screen = g_screen16;
+	const byte *data = ngb._data.data();
+	const uint32 size = ngb._data.size();
+
+	if (size < 16 || !isScreen16(surface))
+		return Common::Rect();
+
+	const int left = screen._originX + ngb._x0;
+	const int right = screen._originX + ngb._x1;
+	const int top = screen._originY + ngb._y0;
+	const int bottom = screen._originY + ngb._y1;
+
+	if (left > screen._clipRight || right < screen._clipLeft || top > screen._clipBottom || bottom < screen._clipTop)
+		return Common::Rect();
+
+	const int first = MAX(screen._clipTop, top);
+	const int last = MIN(screen._clipBottom, bottom);
+
+	if (first > last)
+		return Common::Rect();
+
+	// the DLL calls a null row function
+	if (blendMode != 0 && blendMode != 1)
+		error("vrtPutNgb: invalid alpha blend mode");
+
+	const Common::Rect changed(MAX(left, screen._clipLeft), first, MIN(right, screen._clipRight) + 1, last + 1);
+
+	if (!ngb._raw) {
+		int y = first;
+		int x = left;
+		uint32 pos = 0;
+
+		if (static_cast<uint32>(16 + 4 * (first - top) + 4) <= size)
+			pos = READ_LE_UINT32(data + 16 + 4 * (first - top));
+
+		while (pos + 4 <= size) {
+			const uint32 command = READ_LE_UINT32(data + pos);
+			uint32 source = pos + 4;
+
+			if (command & 0x8000) {
+				if (++y > last || static_cast<uint32>(16 + 4 * (y - top) + 4) > size)
+					break;
+
+				x = left;
+				pos = READ_LE_UINT32(data + 16 + 4 * (y - top));
+				continue;
+			}
+
+			int start = x + static_cast<int>(command & 0xFFFF);
+			int count = static_cast<int16>(command >> 16);
+			const int end = start + count;
+
+			x = end;
+			pos = source + count;
+
+			if (source + count > size)
+				break;
+
+			if (screen._clipLeft - start > 0) {
+				count -= screen._clipLeft - start;
+
+				if (count <= 0)
+					continue;
+
+				source += screen._clipLeft - start;
+				start = screen._clipLeft;
+			}
+
+			if (end - 1 > screen._clipRight) {
+				count += screen._clipRight - end + 1;
+
+				if (count <= 0)
+					continue;
+			}
+
+			if (blendMode)
+				rowPaletteAlpha(screenLine(surface, y) + start, data + source, count, alpha, -1);
+			else
+				rowPalette(screenLine(surface, y) + start, data + source, count);
+		}
+
+		return changed;
+	}
+
+	// 8 bit and 565 rows, the key byte makes both tags go through the palette
+	const bool is565 = ngb._is565;
+	const int bytes = is565 ? 2 : 1;
+	const int stride = bytes * (right - left + 1);
+	int xs = left;
+	uint32 row = 16 + stride * (first - top);
+
+	if (screen._clipLeft - left > 0) {
+		row += bytes * (screen._clipLeft - left);
+		xs = screen._clipLeft;
+	}
+
+	const int count = MIN(right, screen._clipRight) - xs + 1;
+
+	for (int y = first; y <= last; y++, row += stride) {
+		if (row + (ngb._keyed ? 1 : bytes) * count > size)
+			break;
+
+		uint16 *dest = screenLine(surface, y) + xs;
+
+		if (ngb._keyed) {
+			if (blendMode)
+				rowPaletteAlpha(dest, data + row, count, alpha, ngb._key);
+			else
+				rowPaletteKey(dest, data + row, count, ngb._key);
+		} else if (is565) {
+			if (blendMode)
+				row565Alpha(dest, data + row, count, alpha, false);
+			else
+				row565(dest, data + row, count, false);
+		} else if (blendMode) {
+			rowPaletteAlpha(dest, data + row, count, alpha, -1);
+		} else {
+			rowPalette(dest, data + row, count);
+		}
+	}
+
+	return changed;
+}
+
+// vrtGetCmp (10006410)
+void vrtGetCmp16(const Graphics::ManagedSurface &surface, Ngb &frame) {
+	const int width = g_screen16._width;
+	const int height = g_screen16._height;
+
+	frame = Ngb();
+	frame._x1 = width - 1;
+	frame._y1 = height - 1;
+	frame._raw = true;
+	frame._is565 = true;
+	frame._data.resize(16 + 2 * width * height);
+
+	byte *head = frame._data.data();
+
+	memset(head, 0, 16);
+	WRITE_LE_UINT16(head + 4, frame._x1);
+	WRITE_LE_UINT16(head + 6, frame._y1);
+	WRITE_LE_UINT32(head + 12, 0x01F0CD16);
+
+	for (int y = 0; y < height && y < surface.h; y++)
+		memcpy(head + 16 + 2 * width * y, surface.getBasePtr(0, y), 2 * MIN(width, static_cast<int>(surface.w)));
+}
+
+// vrtPutNgbWithShadow (10004E80)
+void vrtPutNgbWithShadow16() {
+	error("vrtPutNgbWithShadow is not implemented");
+}
+
 // The 8 bit virtual screen of the 1997 builds (Ngi32 of 199705)
 
 namespace {
@@ -1544,10 +1698,15 @@ bool Ngb::load(const byte *file, uint size) {
 
 	const uint32 magic = READ_LE_UINT32(&file[12]);
 
+	_is565 = false;
+
 	if (magic == 0x01EFCDAB) {
 		_raw = false;
 	} else if (magic == 0x01F0CDAB) {
 		_raw = true;
+	} else if (magic == 0x01F0CD16) {
+		_raw = true;
+		_is565 = true;
 	} else {
 		return false;
 	}
@@ -1570,6 +1729,17 @@ void Ngb::shiftOrigin(int dx, int dy) {
 	_x1 += dx;
 	_y0 += dy;
 	_y1 += dy;
+}
+
+// ngiSetNgbOriginX (10001080), ngiSetNgbOriginY (100010A0)
+void Ngb::setOriginX(int x) {
+	_x1 += x - _x0;
+	_x0 = x;
+}
+
+void Ngb::setOriginY(int y) {
+	_y1 += y - _y0;
+	_y0 = y;
 }
 
 // vrtPutNgb (10006490) and vrtPutNgbWithShadow: the clip is the screen

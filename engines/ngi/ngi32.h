@@ -145,6 +145,8 @@ struct Ngb {
 	byte _key = 0;
 	bool _keyed = false;
 	bool _raw = false;
+	/** AB CD F0 16 (the 2002 DLL): 565 words, as vrtGetCmp makes them, the top row first */
+	bool _is565 = false;
 	Common::Array<byte> _data;
 
 	bool load(const byte *file, uint size);
@@ -154,7 +156,19 @@ struct Ngb {
 	/** ngiSetNgbOrigin, ngiShiftNgbOrigin */
 	void setOrigin(int x, int y);
 	void shiftOrigin(int dx, int dy);
+	/** ngiSetNgbOriginX, ngiSetNgbOriginY */
+	void setOriginX(int x);
+	void setOriginY(int y);
 };
+
+// The 2002 Ngi32.dll: NGB frames on the 16 bit screen
+
+/** vrtPutNgb (10004A40): blend mode 1 blends with alpha; returns the area */
+Common::Rect vrtPutNgb16(Graphics::ManagedSurface &surface, const Ngb &ngb, int blendMode, byte alpha);
+/** vrtGetCmp (10006410): the screen as an NGB frame of 565 words */
+void vrtGetCmp16(const Graphics::ManagedSurface &surface, Ngb &frame);
+/** vrtPutNgbWithShadow (10004E80): the DLL stops with an error */
+void vrtPutNgbWithShadow16();
 
 /** vrtPutNgb and vrtPutNgbWithShadow (a table: the colour 1 shades the screen); returns the area */
 Common::Rect vrtPutNgb8(Graphics::ManagedSurface &surface, const Ngb &ngb, const byte *shadowTable);
