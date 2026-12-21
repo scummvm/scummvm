@@ -41,6 +41,25 @@ int Picture::height() const {
 	return _isDib ? _dib._height : (_ngb16 ? _bounds.height() : _ngb.height());
 }
 
+void Picture::setOriginX(int x) {
+	if (_isDib)
+		_dib._x = x;
+	else
+		_ngb.setOriginX(x);
+}
+
+void Picture::setOriginY(int y) {
+	if (_isDib)
+		_dib._y = y;
+	else
+		_ngb.setOriginY(y);
+}
+
+void Picture::setOrigin(int x, int y) {
+	setOriginX(x);
+	setOriginY(y);
+}
+
 bool CursorImage::load(const byte *file, uint size) {
 	// ICONDIR (type 2 is a cursor), one ICONDIRENTRY, then the BITMAPINFOHEADER of the 1 bit image
 	if (size < 22 || READ_LE_UINT16(file + 2) != 2 || !READ_LE_UINT16(file + 4))
@@ -145,6 +164,8 @@ Picture *Resources::loadPicture(const ImageRow &row) {
 	NlLibrary *lib = getLib("gfx.pak");
 	Common::ScopedPtr<Picture> picture(new Picture());
 
+	picture->_id = row._id;
+
 	if (!lib || !lib->loadByName(row._file, picture->_file)) {
 		warning("Resources: the picture %s is not in gfx.pak", row._file);
 
@@ -176,6 +197,7 @@ Picture *Resources::loadPicture(const ImageRow &row) {
 		dib._flags = READ_LE_UINT32(info + 28);
 	} else if (file.size() >= 16 && READ_LE_UINT32(file.data() + 12) == kNgb16Magic) {
 		picture->_ngb16 = true;
+		picture->_ngb.load(file.data(), file.size());
 		picture->_bounds = Common::Rect(READ_LE_INT16(file.data()), READ_LE_INT16(file.data() + 2), READ_LE_INT16(file.data() + 4) + 1, READ_LE_INT16(file.data() + 6) + 1);
 	} else if (picture->_ngb.load(file.data(), file.size())) {
 		picture->_file.clear();
@@ -189,6 +211,12 @@ Picture *Resources::loadPicture(const ImageRow &row) {
 		picture->_palette = getPalette(row._palette);
 
 	return picture.release();
+}
+
+Picture *Resources::loadPictureByName(const char *file, const char *palette) {
+	ImageRow row = {-1, file, palette};
+
+	return loadPicture(row);
 }
 
 Picture *Resources::getImage(int id) {
@@ -230,6 +258,7 @@ FontData *Resources::getFont(int id) {
 		}
 
 		ngiGetFntInfo(loaded->_file.data(), &loaded->_info);
+		loaded->_id = id;
 
 		return _fonts.add(id, loaded.release());
 	}

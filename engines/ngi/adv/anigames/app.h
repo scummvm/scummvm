@@ -58,6 +58,8 @@ public:
 	virtual void showSystemMenu() {}
 	virtual void startClient(int kind) {}
 	virtual void showOutro(int kind) {}
+	// Sound_play (411C30): the sound of the table of Resources, stopped first when asked
+	virtual void playSound(int id, bool restart) {}
 };
 
 // StateMachine_set (412980): the screen the game is on
@@ -91,16 +93,34 @@ private:
 	bool _flag = false;
 };
 
-// The tick elements of the frame (FrameList_run 411A90): the last one works
+// The tick elements of the frame (FrameList_run 411A90): the last one works; the object has the
+// shape of the dispatcher: all elements, the modal ones and a capture element
 class FrameList {
 public:
-	void add(Ticker *ticker) { _tickers.push_back(ticker); }
-	// the end of the destructors of the widgets (42B8E0)
+	// Dialog_ctor (4089C0): a modal element is in both vectors
+	void add(Ticker *ticker, bool modal = false) {
+		_tickers.push_back(ticker);
+
+		if (modal)
+			_modal.push_back(ticker);
+	}
+	// the end of the destructors of the dialogs and menus (408C40, 42B8E0)
 	void removeLast() {
-		if (!_tickers.empty())
-			_tickers.pop_back();
+		if (_tickers.empty())
+			return;
+
+		Ticker *last = _tickers.back();
+
+		if (_capture == last)
+			_capture = nullptr;
+
+		if (!_modal.empty() && _modal.back() == last)
+			_modal.pop_back();
+
+		_tickers.pop_back();
 	}
 	uint size() const { return _tickers.size(); }
+	uint modals() const { return _modal.size(); }
 	void tickLast() {
 		if (!_tickers.empty())
 			_tickers.back()->tick();
@@ -108,6 +128,8 @@ public:
 
 private:
 	Common::Array<Ticker *> _tickers;
+	Common::Array<Ticker *> _modal;
+	Ticker *_capture = nullptr;
 };
 
 // The application of Leo.exe (App 0x9C bytes, ctor 40FE30)
@@ -134,6 +156,9 @@ public:
 	CursorStack &cursors() { return _cursors; }
 	StateMachine &state() { return _state; }
 	FrameList &frames() { return _frames; }
+	AppHost *host() const { return _host; }
+	// sub_4107A0: the main screen object draws itself again
+	void redrawMain() { _host->showMainScreen(); }
 
 private:
 	Resources *_resources;

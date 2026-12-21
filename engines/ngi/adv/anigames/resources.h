@@ -78,6 +78,12 @@ struct Picture {
 	Ngb _ngb;
 	int width() const;
 	int height() const;
+	// the slots of the wrappers (NgbImage 46CAF0, DibImage 46CB2C): the origin the picture is drawn at
+	void setOriginX(int x);
+	void setOriginY(int y);
+	void setOrigin(int x, int y);
+	// the id of the image table
+	int _id = -1;
 	// an NGB of 565 pixels (magic 01 F0 CD 16): the file stays for the 16 bit blit
 	bool _ngb16 = false;
 	Common::Rect _bounds;
@@ -89,9 +95,11 @@ struct Picture {
 struct FontData {
 	Common::Array<byte> _file;
 	FontInfo _info;
-	// [5] and [6] of the 28 byte FNTINFO
-	int _flags = 0;
-	int _enabled = 1;
+	// [5] and [6] of the 28 byte FNTINFO: the colour and the offset of the shadow of a text box
+	int _shadowColor = 0;
+	int _shadowOffset = 1;
+	// the id of the font table
+	int _id = -1;
 };
 
 // Resources_loadSound (404330): the WAV file of snd.pak, the sound manager makes the sound of it
@@ -182,6 +190,8 @@ public:
 	Picture *getImage(int id);
 	// Resources_releaseImage (401960)
 	void releaseImage(int id) { _images.release(id); }
+	// Resources_loadPictureByName (403D00): a picture of gfx.pak outside the table, the caller owns it
+	Picture *loadPictureByName(const char *file, const char *palette);
 	FontData *getFont(int id);
 	// Resources_getFontByName (401A00)
 	FontData *getFontByName(const Common::String &name);
