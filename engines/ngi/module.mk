@@ -64,8 +64,10 @@ MODULE_OBJS = \
 	xmlproject.o \
 	xmlwriter.o \
 	zcontroller.o \
+	adv/anigames/app.o \
 	adv/anigames/core.o \
 	adv/anigames/inifile.o \
+	adv/anigames/input.o \
 	adv/anigames/module.o \
 	adv/anigames/palettes.o \
 	adv/anigames/profile.o \
@@ -74,6 +76,7 @@ MODULE_OBJS = \
 	adv/anigames/scene.o \
 	adv/anigames/sound.o \
 	adv/anigames/text.o \
+	adv/anigames/timer.o \
 	adv/anigames/client/activezone.o \
 	adv/anigames/client/ambient.o \
 	adv/anigames/client/animal.o \
@@ -100,6 +103,7 @@ MODULE_OBJS = \
 	adv/anigames/client/tables.o \
 	adv/anigames/client/talks.o \
 	adv/anigames/client/targetframe.o \
+	adv/anigames/model/gameclock.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \
@@ -805,6 +809,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-newrobinson.o \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
+	debugger/dt-selftest-agapp.o \
 	debugger/dt-selftest-agleo.o \
 	debugger/dt-selftest-anigames.o \
 	debugger/dt-selftest-anigamestools.o \

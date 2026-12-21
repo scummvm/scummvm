@@ -395,7 +395,7 @@ bool selfTestAnigamesLeo(const Common::String &what) {
 		return true;
 	}
 
-	return false;
+	return selfTestAnigamesApp(what);
 }
 
 } // namespace DT

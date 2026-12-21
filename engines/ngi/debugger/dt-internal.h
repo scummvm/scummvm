@@ -187,8 +187,9 @@ bool realDib(const Common::Array<byte> &file, Dib16 &dib);
 void selfTestAniGames(const Common::String &tool);
 /** dt-selftest-anigamestools.cpp: dttest=anigames, anigames_<tool>, agtools (the five tools) */
 void selfTestAniGamesTools(const Common::String &what);
-/** dt-selftest-agleo.cpp: dttest=agcod, agres, agapp (Leo.exe of AniGames); true if it is one */
+/** dt-selftest-agleo.cpp: agcod, agres; dt-selftest-agapp.cpp: agapp (Leo.exe of AniGames) */
 bool selfTestAnigamesLeo(const Common::String &what);
+bool selfTestAnigamesApp(const Common::String &what);
 /** dt-selftest-halge.cpp: dttest=halgeload, halgegame, halgetools (Halge) */
 void selfTestHalge(const Common::String &tool);
 /** dt-selftest-barmalei2000.cpp: dttest=b2kload, b2kngi32, b2ktools (Barmaley Returns) */
