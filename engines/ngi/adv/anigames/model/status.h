@@ -153,6 +153,8 @@ public:
 		_grid = grid;
 	}
 
+	// ScenarioState_reset (42D010)
+	void reset();
 	// ScenarioState_begin (42CEF0), ScenarioState_end (42CF30)
 	void begin(int id);
 	void end();

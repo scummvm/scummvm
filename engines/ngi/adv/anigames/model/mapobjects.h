@@ -115,6 +115,8 @@ public:
 	void collectCells(uint32 mask, uint32 none, bool append);
 	// Grid_loadCellsFromPicture (437A30)
 	void loadCells(const char *picture);
+	// MapObject_buildBorder (43B460): the frame of the border picture of every cell
+	void buildBorder();
 
 	// MapObject_serialize (43A430) and the ones of the classes
 	void save(Common::WriteStream &stream) const;
@@ -143,6 +145,8 @@ public:
 	int _warned = 0;
 	int _answer = 0;
 	Common::Array<CellPos> _cells;
+	// the frame of the border of every cell (+92)
+	Common::Array<int> _frames;
 
 	// the members of the classes: reserve cost and bonus, start of a nursery or event, village share
 	int _cost = 0;

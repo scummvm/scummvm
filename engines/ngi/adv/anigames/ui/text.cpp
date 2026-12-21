@@ -29,6 +29,20 @@ namespace NGI {
 namespace AniGames {
 
 // String_split (45ADF0)
+Common::String formatGrouped(int value) {
+	Common::String digits = Common::String::format("%u", (uint)(value < 0 ? -(int64)value : value));
+	Common::String result;
+
+	for (uint i = 0; i < digits.size(); i++) {
+		if (i && (digits.size() - i) % 3 == 0)
+			result += ' ';
+
+		result += digits[i];
+	}
+
+	return value < 0 ? "-" + result : result;
+}
+
 uint splitText(const Common::String &text, const char *delimiters, TextLines &parts) {
 	uint pos = 0;
 	uint count = 0;

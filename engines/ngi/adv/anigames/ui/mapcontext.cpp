@@ -1,0 +1,61 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/system.h"
+
+#include "ngi/adv/anigames/ui/mapcontext.h"
+
+namespace NGI {
+
+namespace AniGames {
+
+void MapHost::selectGoal(int goal) {
+	warning("STUB/untested: Goal_select (42D080) %d", goal);
+}
+
+void MapHost::showScreen(int screen) {
+	warning("STUB/untested: Screen_show of the screen %d", screen);
+}
+
+void MapHost::showHelp(const char *name) {
+	warning("STUB/untested: HelpScreen_open (426D30) %s", name ? name : "");
+}
+
+void MapHost::showTerra() {
+	warning("STUB/untested: the terrain dialog");
+}
+
+void MapHost::showVillage(MapObject *village) {
+	warning("STUB/untested: VillageDialog_showFor (4256A0)");
+}
+
+// ShellExecute of the address (Shell_open)
+void MapHost::openUrl(const Common::String &url) {
+	g_system->openUrl(url);
+}
+
+void MapHost::showSystemMenu() {
+	warning("STUB/untested: the system menu");
+}
+
+} // End of namespace AniGames
+
+} // End of namespace NGI

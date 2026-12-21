@@ -145,6 +145,7 @@ void Fire::spread(const Start &event) {
 
 	_object->_cells.clear();
 	burn(event._x, event._y);
+	_object->buildBorder();
 	_object->start();
 }
 

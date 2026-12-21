@@ -68,6 +68,54 @@ int Picture::originY() const {
 	return _isDib ? _dib._y : _ngb._y0;
 }
 
+// NgbImage_isTransparent (405F70) with ngiGetNgbPixel
+bool Picture::isTransparent(int x, int y) const {
+	if (_isDib)
+		return false;
+
+	const Ngb &ngb = _ngb;
+	const int px = x - ngb._x0;
+	const int py = y - ngb._y0;
+	const int width = ngb._x1 - ngb._x0 + 1;
+	const int height = ngb._y1 - ngb._y0 + 1;
+	const byte *file = ngb._data.data();
+
+	if (px < 0 || px >= width || py < 0 || py >= height)
+		return true;
+
+	if (ngb._is565)
+		return false;
+
+	if (ngb._raw)
+		return file[16 + py * width + px] == ngb._key;
+
+	// the run length lines: the offset of the line, then runs of the skip, the length and the bytes
+	uint32 at = READ_LE_UINT32(file + 16 + 4 * py);
+	int rest = px;
+
+	for (;;) {
+		const uint32 head = READ_LE_UINT32(file + at);
+
+		if (head & 0x8000)
+			break;
+
+		const int offset = rest - (head & 0xFFFF);
+
+		if (offset < 0)
+			break;
+
+		const int length = head >> 16;
+
+		if (offset < length)
+			return false;
+
+		at += length + 4;
+		rest = offset - length;
+	}
+
+	return true;
+}
+
 bool CursorImage::load(const byte *file, uint size) {
 	// ICONDIR (type 2 is a cursor), one ICONDIRENTRY, then the BITMAPINFOHEADER of the 1 bit image
 	if (size < 22 || READ_LE_UINT16(file + 2) != 2 || !READ_LE_UINT16(file + 4))

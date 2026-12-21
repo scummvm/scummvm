@@ -28,7 +28,10 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/anigames/app.h"
 #include "ngi/adv/anigames/core.h"
+#include "ngi/adv/anigames/inifile.h"
+#include "ngi/adv/anigames/model/leogame.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/mapscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
 #include "ngi/adv/anigames/winevents.h"
 
@@ -91,6 +94,10 @@ private:
 	Common::ScopedPtr<Screen> _screen;
 	Common::ScopedPtr<Ui> _ui;
 	Common::ScopedPtr<WindowEvents> _events;
+	IniFile _ini;
+	Common::ScopedPtr<LeoGame> _game;
+	MapContext _map;
+	Common::ScopedPtr<StrategyScreen> _main;
 	bool _shown = false;
 };
 

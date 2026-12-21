@@ -37,6 +37,8 @@ typedef Common::Array<Common::String> TextLines;
 
 // String_split (45ADF0): the parts between the delimiters, strtok drops empty ones
 uint splitText(const Common::String &text, const char *delimiters, TextLines &parts);
+// Format_intGrouped (4152E0): the number with a blank before every three digits
+Common::String formatGrouped(int value);
 // Text_wrap (414F80): the paragraphs broken into lines of at most the width,
 // every line ends with the blank that follows its last word
 uint wrapWords(const Screen &screen, const FontData *font, const Common::String &text, int width, TextLines &lines);

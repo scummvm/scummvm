@@ -38,7 +38,7 @@ namespace NGI {
 namespace AniGames {
 
 // What the application asks of the window, the screens and the game
-class Module::Host : public AppHost {
+class Module::Host : public AppHost, public LeoGame::Host, public MapHost {
 public:
 	explicit Host(Module *module) : _module(module) {}
 
@@ -57,16 +57,52 @@ public:
 		_module->_ui->screen().present();
 	}
 
+	// Game_initNew (4211A0)
 	void newGame() override {
-		warning("STUB/untested: Game_initNew (4211A0)");
+		_module->_game.reset(new LeoGame(_module->_resources.get(), &_module->_app->timer(), this, _module->_ini));
+
+		if (!_module->_game->initNew())
+			warning("AniGames: the data of the game did not load");
 	}
 
+	// the objects behind the singletons that the screens reach, then StrategyScreen_ctor (41CF30)
 	void createMainScreen() override {
-		warning("STUB/untested: the main screen object (41CF30)");
+		LeoGame &game = *_module->_game;
+		MapContext &map = _module->_map;
+
+		map._clock = game._clock.get();
+		map._grid = &game._grid;
+		map._leo = &game._leo;
+		map._objects = game._objects.get();
+		map._funds = &game._funds;
+		map._year = game._year.get();
+		map._state = &game._state;
+		map._table = &game._table;
+		map._misc = &game._misc;
+		map._math = &game._math;
+		map._flags = &game._flags;
+		map._view = &game._view;
+		map._selection = game._selection.get();
+		map._status = &game._status;
+		map._query = game._query.get();
+		map._host = this;
+		map._ini = &_module->_ini;
+		_module->_ui->setMap(&map);
+		_module->_main.reset(new StrategyScreen());
 	}
 
+	// sub_4107A0
 	void showMainScreen() override {
-		warning("STUB/untested: the main screen redraw");
+		if (_module->_main)
+			_module->_main->redraw();
+	}
+
+	void updateFrame() override {
+		if (_module->_game)
+			_module->_game->update();
+
+		if (_module->_main)
+			_module->_main->tick();
 	}
 
 	void showMainMenu() override {
@@ -79,6 +115,47 @@ public:
 
 	void startClient(int kind) override {
 		warning("STUB/untested: GameServer_startClient (%d)", kind);
+	}
+
+	// the events of the game and its advisers: the screens of the deals are ported with them
+	bool adviserActive(int adviser) override {
+		return true;
+	}
+
+	void showMessage(const Event &event, const EventInfo &info) override {
+		warning("STUB/untested: the message screen (482F4C) of the event %d", event._id);
+
+		if (event._answer)
+			*event._answer = 0;
+	}
+
+	void showScreen(const Event &event, const EventInfo &info) override {
+		warning("STUB/untested: the screen (482F50) of the event %d", event._id);
+	}
+
+	void showScreen(int screen) override {
+		MapHost::showScreen(screen);
+	}
+
+	void endGame(int kind) override {
+		_module->_app->state().set(StateMachine::kOutro, kind);
+	}
+
+	void computeCosts(int deal) override {
+		warning("STUB/untested: Goal_computeCosts (42D860) %d", deal);
+	}
+
+	void applyDeal(int deal) override {
+		warning("STUB/untested: Goal_apply (42D6E0) %d", deal);
+	}
+
+	void selectDeal(int deal) override {
+		selectGoal(deal);
+	}
+
+	// AmbientMusic_switch (413DF0)
+	void switchEnvironment(int environment) override {
+		warning("STUB/untested: AmbientMusic_switch (413DF0) %d", environment);
 	}
 
 	void showOutro(int kind) override {
@@ -223,9 +300,7 @@ bool Module::loadGameData(int scene) {
 
 // WinMain (410D90): the application, its ini file and the start (App_start 410130)
 bool Module::startApp() {
-	IniFile ini;
-
-	if (!ini.load("Leo.ini")) {
+	if (!_ini.load("Leo.ini")) {
 		warning("AniGames: Leo.ini is not there");
 
 		return false;
@@ -241,12 +316,14 @@ bool Module::startApp() {
 
 	// WM_ACTIVATEAPP arrives before the start
 	_app->setActive(true);
-	_app->start(ini);
+	_app->start(_ini);
 
 	return true;
 }
 
 void Module::freeGameLoader() {
+	_main.reset();
+	_game.reset();
 	_ui.reset();
 	setUi(nullptr);
 	_screen.reset();

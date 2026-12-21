@@ -27,15 +27,17 @@ namespace NGI {
 
 namespace AniGames {
 
-// the villages of the table 470090: the bit of the village in the poaching masks
+// the villages of the table 470090: the bit in the poaching masks and the place of the pictures
 static const struct {
 	const char *_key;
 	int _bit;
+	int _x;
+	int _y;
 } kVillages[] = {
-	{ "v_ovchn", 0x1 }, { "v_anane", 0x2 }, { "v_gorna", 0x4 }, { "v_filip", 0x8 },
-	{ "v_suhrk", 0x10 }, { "v_nezhn", 0x20 }, { "v_veniv", 0x40 }, { "v_tihoe", 0x80 },
-	{ "v_kroun", 0x100 }, { "v_zanad", 0x200 }, { "v_bezve", 0x400 }, { "v_andre", 0x800 },
-	{ "v_gvozd", 0x1000 }
+	{ "v_ovchn", 0x1, 1013, 900 }, { "v_anane", 0x2, 1382, 632 }, { "v_gorna", 0x4, 1294, 649 }, { "v_filip", 0x8, 1167, 883 },
+	{ "v_suhrk", 0x10, 1126, 1172 }, { "v_nezhn", 0x20, 1425, 555 }, { "v_veniv", 0x40, 1411, 621 }, { "v_tihoe", 0x80, 1463, 464 },
+	{ "v_kroun", 0x100, 1350, 147 }, { "v_zanad", 0x200, 1247, 791 }, { "v_bezve", 0x400, 1105, 1272 }, { "v_andre", 0x800, 708, 1740 },
+	{ "v_gvozd", 0x1000, 463, 1644 }
 };
 
 // the education deals of a village (table 46FF60): the flag of the village and the deal
@@ -582,6 +584,40 @@ void MapObject::loadCells(const char *picture) {
 	}
 }
 
+// MapObject_buildBorder (43B460), MapObject_buildBorderB (43B5B0)
+void MapObject::buildBorder() {
+	// dword_470008: the frame of the mask of the neighbours north 1, east 2, south 4, west 8
+	static const int kFrames[16] = { 13, 10, 11, 7, 9, 15, 5, 3, 12, 8, 14, 2, 6, 4, 1, 0 };
+	byte inside[Grid::kSize][Grid::kSize];
+
+	memset(inside, 0, sizeof(inside));
+
+	for (uint i = 0; i < _cells.size(); i++)
+		inside[_cells[i]._y][_cells[i]._x] = 0xFF;
+
+	_frames.resize(_cells.size());
+
+	for (uint i = 0; i < _cells.size(); i++) {
+		const int x = _cells[i]._x;
+		const int y = _cells[i]._y;
+		int mask = 0;
+
+		if (y > 0 && inside[y - 1][x])
+			mask = 1;
+
+		if (y < 63 && inside[y + 1][x])
+			mask |= 4;
+
+		if (x > 0 && inside[y][x - 1])
+			mask |= 8;
+
+		if (x < 63 && inside[y][x + 1])
+			mask |= 2;
+
+		_frames[i] = kFrames[mask];
+	}
+}
+
 // MapObject_serialize (43A430) and the ones of the classes
 void MapObject::save(Common::WriteStream &stream) const {
 	stream.writeUint32LE(_flags);
@@ -663,6 +699,7 @@ void MapObject::load(Common::ReadStream &stream) {
 
 	case kReserve:
 		_cost = stream.readSint32LE();
+		buildBorder();
 		break;
 
 	case kNursery:
@@ -680,6 +717,10 @@ void MapObject::load(Common::ReadStream &stream) {
 	case kFoodEvent:
 		_start = stream.readSint32LE();
 		_step = stream.readSint32LE();
+
+		if (_type == kFire)
+			buildBorder();
+
 		break;
 
 	default:
@@ -778,8 +819,11 @@ MapObject *MapObjects::createEntry(const IniFile &geo, const Common::String &ent
 			flags = MapObject::kDeerPark;
 
 		for (uint i = 0; i < ARRAYSIZE(kVillages); i++) {
-			if (entry == kVillages[i]._key)
+			if (entry == kVillages[i]._key) {
 				object->_bits = kVillages[i]._bit;
+				object->_extra[0] = kVillages[i]._x;
+				object->_extra[1] = kVillages[i]._y;
+			}
 		}
 
 		object->_houses = geo.getInt(key, "n_vil");
@@ -794,6 +838,7 @@ MapObject *MapObjects::createEntry(const IniFile &geo, const Common::String &ent
 		object->_cost = geo.getInt(key, "cost");
 		object->_bonus = geo.getInt(key, "bonus");
 		object->loadCells((entry + ".ngb").c_str());
+		object->buildBorder();
 		break;
 
 	default:

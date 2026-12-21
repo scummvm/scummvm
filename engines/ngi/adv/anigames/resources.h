@@ -85,6 +85,8 @@ struct Picture {
 	// the slots 8 and 12 of the wrappers: the origin of the picture
 	int originX() const;
 	int originY() const;
+	// NgbImage_isTransparent (405F70): outside of the frame or the key colour (a DIB has none)
+	bool isTransparent(int x, int y) const;
 	// the id of the image table
 	int _id = -1;
 	// an NGB of 565 pixels (magic 01 F0 CD 16): the file stays for the 16 bit blit

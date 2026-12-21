@@ -92,6 +92,7 @@ void App::start(const IniFile &ini) {
 // FrameList_run (411A90)
 void App::frame() {
 	_timer.update();
+	_host->updateFrame();
 	_frames.tickLast();
 	_host->present();
 }

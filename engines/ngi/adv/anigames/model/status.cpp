@@ -186,6 +186,18 @@ void ScenarioState::begin(int id) {
 	clearSelection();
 }
 
+// ScenarioState_reset (42D010)
+void ScenarioState::reset() {
+	_id = -1;
+	_running = false;
+	_value20 = 0xFF00000;
+	_flag24 = false;
+	_value28 = 0;
+	_value32 = 0;
+	_value36 = 0;
+	notify();
+}
+
 // ScenarioState_end (42CF30)
 void ScenarioState::end() {
 	_running = false;

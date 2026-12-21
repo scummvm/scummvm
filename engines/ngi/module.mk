@@ -112,6 +112,7 @@ MODULE_OBJS = \
 	adv/anigames/model/gameclock.o \
 	adv/anigames/model/gamemodel.o \
 	adv/anigames/model/grid.o \
+	adv/anigames/model/leogame.o \
 	adv/anigames/model/mapobjects.o \
 	adv/anigames/model/mapview.o \
 	adv/anigames/model/mathconst.o \
@@ -127,6 +128,10 @@ MODULE_OBJS = \
 	adv/anigames/ui/dialog.o \
 	adv/anigames/ui/label.o \
 	adv/anigames/ui/list.o \
+	adv/anigames/ui/mapcontext.o \
+	adv/anigames/ui/mappainter.o \
+	adv/anigames/ui/mapscreen.o \
+	adv/anigames/ui/mapwidgets.o \
 	adv/anigames/ui/screen.o \
 	adv/anigames/ui/tabbar.o \
 	adv/anigames/ui/text.o \

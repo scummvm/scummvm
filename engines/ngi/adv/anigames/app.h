@@ -51,6 +51,8 @@ public:
 	// the object of 41CF30 and its slot 3
 	virtual void createMainScreen() {}
 	virtual void showMainScreen() {}
+	// App_update (4105B0): the game and the main screen work before the last element of the frame list
+	virtual void updateFrame() {}
 	// FrameList_present (410600): the tooltip and ambient ticks, the flush
 	virtual void present() {}
 	// the screens and the client of the states

@@ -36,6 +36,7 @@ class Control;
 class GameClock;
 class Resources;
 class Tooltip;
+struct MapContext;
 
 // The globals of Leo.exe the widgets reach: screen 482D38, Resources 482C5C,
 // application 482C70, tooltip 482C6C, game clock 482C64
@@ -63,6 +64,10 @@ public:
 	GameClock *gameClock() const { return _clock; }
 	void setGameClock(GameClock *clock) { _clock = clock; }
 
+	// the objects of the strategy that its screens reach
+	MapContext *map() const { return _map; }
+	void setMap(MapContext *map) { _map = map; }
+
 	// Sound_play (411C30)
 	void playSound(int id, bool restart) { _app->host()->playSound(id, restart); }
 
@@ -73,6 +78,7 @@ private:
 	Common::ScopedPtr<Tooltip> _tooltip;
 	Control *_mainScreen = nullptr;
 	GameClock *_clock = nullptr;
+	MapContext *_map = nullptr;
 };
 
 // The widgets reach the singletons through this one
