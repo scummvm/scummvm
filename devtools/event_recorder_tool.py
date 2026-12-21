@@ -13,7 +13,7 @@
 #
 #   1000  move 320 240
 #   +500  click 100 200          # button down, 100 ms hold, button up
-#   +0    key a
+#   +0    key a                 # with modifiers: key alt+s, key ctrl+f5
 #   +2000 shot after_click       # saves <screenshotpath>/after_click.png
 #   +0    shotov dialog          # the GUI overlay (a modal dialog) as <screenshotpath>/dialog.png
 #   +0    modal on               # the recorder stays active inside modal dialogs (input and time
@@ -47,6 +47,7 @@ RT_TIMER = 1
 RT_TIMEDATE = 2
 RT_SCREENUPDATE = 3
 RT_POLL = 4
+RT_RAW_INPUT = 5   # input that playback still has to pass through the keymapper
 
 KIND_NAMES = {RT_NORMAL: "event", RT_TIMER: "timer", RT_TIMEDATE: "timedate",
               RT_SCREENUPDATE: "screenupdate", RT_POLL: "poll"}
@@ -57,6 +58,7 @@ KEY_NAMES = {
 	"backspace": 8, "tab": 9, "return": 13, "enter": 13, "escape": 27, "esc": 27,
 	"space": 32, "delete": 127, "lshift": 304, "lctrl": 306, "lalt": 308, "up": 273, "down": 274, "right": 275, "left": 276,
 }
+MODIFIERS = {"ctrl": 1, "alt": 2, "shift": 4, "meta": 8}   # Common::KBD_*
 for _i in range(1, 13):
 	KEY_NAMES["f%d" % _i] = 281 + _i
 
@@ -224,20 +226,20 @@ class RecorderFile:
 
 
 def mouse_record(etype, x, y, t):
-	raw = bytes([RT_NORMAL]) + struct.pack(">IIhh", etype, t, x, y)
+	raw = bytes([RT_RAW_INPUT]) + struct.pack(">IIhh", etype, t, x, y)
 	return Record(RT_NORMAL, raw, t, etype)
 
 
-def key_record(down, keycode, ascii_code, t):
+def key_record(down, keycode, ascii_code, t, flags=0):
 	if down:
-		raw = bytes([RT_NORMAL]) + struct.pack(">IBIiHB", EV_KEYDOWN, 0, t, keycode, ascii_code, 0)
+		raw = bytes([RT_RAW_INPUT]) + struct.pack(">IBIiHB", EV_KEYDOWN, 0, t, keycode, ascii_code, flags)
 		return Record(RT_NORMAL, raw, t, EV_KEYDOWN)
-	raw = bytes([RT_NORMAL]) + struct.pack(">IIiHB", EV_KEYUP, t, keycode, ascii_code, 0)
+	raw = bytes([RT_RAW_INPUT]) + struct.pack(">IIiHB", EV_KEYUP, t, keycode, ascii_code, flags)
 	return Record(RT_NORMAL, raw, t, EV_KEYUP)
 
 
 def quit_record(t):
-	raw = bytes([RT_NORMAL]) + struct.pack(">II", EV_QUIT, t)
+	raw = bytes([RT_RAW_INPUT]) + struct.pack(">II", EV_QUIT, t)
 	return Record(RT_NORMAL, raw, t, EV_QUIT)
 
 
@@ -308,16 +310,21 @@ def make_steps(t, cmd, args):
 	if cmd == "key":
 		name = args[0]
 		hold = int(args[1]) if len(args) > 1 else 50
+		flags = 0
+		if len(name) > 1:
+			*modifiers, name = name.split("+")
+			for m in modifiers:
+				flags |= MODIFIERS[m.lower()]
 		if name.lower() in KEY_NAMES:
 			keycode = KEY_NAMES[name.lower()]
 			ascii_code = keycode if keycode < 128 else 0
 		elif len(name) == 1:
 			keycode = ord(name.lower())
-			ascii_code = ord(name)
+			ascii_code = ord(name.upper() if flags & MODIFIERS["shift"] else name)
 		else:
 			raise ValueError("unknown key '%s'" % name)
-		return [Step(t, "input", lambda tt: [key_record(True, keycode, ascii_code, tt)]),
-		        Step(t + hold, "input", lambda tt: [key_record(False, keycode, ascii_code, tt)])]
+		return [Step(t, "input", lambda tt: [key_record(True, keycode, ascii_code, tt, flags)]),
+		        Step(t + hold, "input", lambda tt: [key_record(False, keycode, ascii_code, tt, flags)])]
 	if cmd == "shot":
 		name = args[0]
 		if "/" in name or "\\" in name:

@@ -45,6 +45,7 @@ enum RecorderEventType {
 	kRecorderEventTypeTimeDate = 2,
 	kRecorderEventTypeScreenUpdate = 3,
 	kRecorderEventTypePoll = 4,
+	kRecorderEventTypeRawInput = 5, ///< Input not mapped yet, as written by event_recorder_tool.py
 };
 
 struct RecorderEvent : Event {

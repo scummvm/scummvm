@@ -300,6 +300,9 @@ void EventRecorder::processScreenUpdate() {
 		if (_nextEvent.recordedtype != Common::kRecorderEventTypeScreenUpdate) {
 			int numSkipped = 0;
 			while (true) {
+				// Script input is not skipped over, pollEvent() delivers it
+				if (_nextEvent.recordedtype == Common::kRecorderEventTypeRawInput)
+					return;
 				_nextEvent = _playbackFile->getNextEvent();
 				if (_nextEvent.type == Common::EVENT_QUIT) {
 					postPlaybackQuit();
@@ -356,6 +359,10 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 		!_initialized)
 		return false;
 
+	// Stays set while the delivered event is dispatched, mapping can turn it into several
+	_deliveringRecordedEvent = false;
+	_deliveringRawInput = false;
+
 	if (_nextEvent.type == Common::EVENT_QUIT) {
 		postPlaybackQuit();
 		_nextEvent.type = Common::EVENT_INVALID;
@@ -377,6 +384,7 @@ bool EventRecorder::pollEvent(Common::Event &ev) {
 	}
 
 	ev = _nextEvent;
+	_deliveringRawInput = _nextEvent.recordedtype == Common::kRecorderEventTypeRawInput;
 	_nextEvent = _playbackFile->getNextEvent();
 	_deliveringRecordedEvent = true;
 	if (Common::isMouseEvent(ev))
@@ -766,10 +774,8 @@ bool EventRecorder::notifyEvent(const Common::Event &ev) {
 	if (!_initialized && _recordMode != kRecorderPlaybackPause)
 		return false;
 
-	const bool recorded = _deliveringRecordedEvent;
-	_deliveringRecordedEvent = false;
 	const bool playingBack = _recordMode == kRecorderPlayback || _recordMode == kRecorderUpdate;
-	if (playingBack && !recorded)
+	if (playingBack && !_deliveringRecordedEvent)
 		return notifyUserEventInPlayback(ev);
 
 	// A recorded Ctrl+P paused the recording, not its playback. The one that ends a pause of the
