@@ -206,8 +206,12 @@ public:
 	bool usesXMLProject() const { return _gameVersion >= 201501; }
 	// The 1997 Windows engine (mdream, 1999, 2004): 8 bit virtual screen, the oldest formats
 	bool usesEngine1997() const { return _gameVersion == 199705 || _gameVersion == 199907 || _gameVersion == 200404; }
-	// The 2000 Windows engine (New Barmaley, Barmaley Returns, Halge): the 1997 project, NL libraries
-	bool usesEngine2000() const { return _gameVersion == 200008 || _gameVersion == 200010 || _gameVersion == 200103 || _gameVersion == 200110; }
+	// The 2000 Windows engine (New Barmaley, Barmaley Returns, Halge, AniGames): 1997 project, NL libs
+	bool usesEngine2000() const {
+		return _gameVersion == 200008 || _gameVersion == 200010 || _gameVersion == 200103 || _gameVersion == 200110 || _gameVersion == 200212;
+	}
+	// The 2002 revision of the Barmaley core (AniGames): where it differs from Halge
+	bool usesEngine2002() const { return _gameVersion == 200212; }
 	// The 2004 Windows engine (pilot7): the Windows path with the changes of 200408
 	bool usesEngine2004() const { return _gameVersion >= 200408 && _gameVersion < 201501; }
 	// The 2005 Windows engine (popovich, later XML games): the Windows path with the 200502 changes
@@ -216,8 +220,8 @@ public:
 	bool usesEngine2006() const { return _gameVersion >= 200601 && _gameVersion < 201501; }
 	// The 8 bit virtual screen of Ngi32 (1997 builds), pictures are copied with the palette indices
 	bool usesScreen8() const { return _gameVersion == 199705 || _gameVersion == 199907 || _gameVersion == 200404; }
-	// The 16 bit virtual screen of Ngi32 (ngiTuneDirectDraw 0x1004 as pilot7 starts it), RGB565
-	bool usesScreen16() const { return _gameVersion == 200408; }
+	// The 16 bit virtual screen of Ngi32 (ngiTuneDirectDraw 0x1004 pilot7, 0x2004 AniGames), RGB565
+	bool usesScreen16() const { return _gameVersion == 200408 || _gameVersion == 200212; }
 	// Full Pipe scene logic only (fullpipe/*.cpp); common code compares _gameVersion instead
 	bool isAndroidFullPipe() const;
 	uint32 getFeatures() const;
