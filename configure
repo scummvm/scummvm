@@ -256,6 +256,7 @@ _cygwin_build=no
 _ext_sse2=auto
 _ext_avx2=auto
 _ext_neon=auto
+_response_files=auto
 # Default commands
 _ar="ar cr"
 _as="as"
@@ -1101,6 +1102,9 @@ Optional Features:
   --disable-windows-console do not show console output on Windows
   --enable-windows-unicode  use Windows Unicode APIs (default)
   --disable-windows-unicode use Windows ANSI APIs
+  --enable-response-files  pass object lists to ar and the linker in @files
+                           (needs GNU or LLVM tools) [autodetect]
+  --disable-response-files pass object lists on the command line
   --enable-ext-sse2        allow code to use sse2 extensions on x86/amd64
   --enable-ext-avx2        allow code to use avx2 extensions on x86/amd64
   --enable-ext-neon        allow code to use neon extensions on ARM
@@ -1465,6 +1469,8 @@ for ac_option in $@; do
 	--disable-ext-avx2)          _ext_avx2=no            ;;
 	--enable-ext-neon)           _ext_neon=yes           ;;
 	--disable-ext-neon)          _ext_neon=no            ;;
+	--enable-response-files)     _response_files=yes     ;;
+	--disable-response-files)    _response_files=no      ;;
 	--prefer-sdl3)               _prefer_sdl3=yes        ;;
 	--with-fluidsynth-prefix=*)
 		arg=`echo $ac_option | cut -d '=' -f 2`
@@ -5089,6 +5095,20 @@ esac
 echo_n "Checking whether to have a verbose build... "
 echo "$_verbose_build"
 add_to_config_mk_if_yes "$_verbose_build" 'VERBOSE_BUILD = 1'
+
+#
+# Check whether to pass object lists to ar and the linker in response files
+#
+echo_n "Checking whether to use response files... "
+if test "$_response_files" = auto ; then
+	# Windows limits a command line to 32767 characters
+	case $_host_os in
+		mingw*) _response_files=yes ;;
+		*)      _response_files=no  ;;
+	esac
+fi
+echo "$_response_files"
+add_to_config_mk_if_yes "$_response_files" 'USE_RESPONSE_FILES = 1'
 
 
 #

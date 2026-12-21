@@ -49,7 +49,12 @@ ifdef PLUGIN
 PLUGIN-$(MODULE) := plugins/$(PLUGIN_PREFIX)$(notdir $(MODULE))$(PLUGIN_SUFFIX)
 $(PLUGIN-$(MODULE)): $(MODULE_OBJS-$(MODULE)) $(PLUGIN_EXTRA_DEPS)
 	$(QUIET)$(MKDIR) plugins
+ifdef USE_RESPONSE_FILES
+	$(QUIET)echo $(filter-out $(PLUGIN_EXTRA_DEPS),$+) > $@.rsp
+	+$(QUIET_PLUGIN)$(LD) @$@.rsp $(PLUGIN_LDFLAGS) -o $@
+else
 	+$(QUIET_PLUGIN)$(LD) $(filter-out $(PLUGIN_EXTRA_DEPS),$+) $(PLUGIN_LDFLAGS) -o $@
+endif
 
 # Reset PLUGIN var
 PLUGIN:=
@@ -80,7 +85,12 @@ OBJS += $(MODULE_LIB-$(MODULE))
 # Convenience library target
 $(MODULE_LIB-$(MODULE)): $(MODULE_OBJS-$(MODULE))
 	$(QUIET)-$(RM) $@
+ifdef USE_RESPONSE_FILES
+	$(QUIET)echo $+ > $@.rsp
+	$(QUIET_AR)$(AR) $@ @$@.rsp
+else
 	$(QUIET_AR)$(AR) $@ $+
+endif
 	$(QUIET_RANLIB)$(RANLIB) $@
 	$(QUIET)$(LS) $@
 
@@ -97,7 +107,7 @@ endif # TOOL_EXECUTABLE
 ###############################################
 clean: clean-$(MODULE)
 clean-$(MODULE): clean-% :
-	-$(RM) $(MODULE_OBJS-$*) $(MODULE_LIB-$*) $(PLUGIN-$*) $(TOOL-$*)
+	-$(RM) $(MODULE_OBJS-$*) $(MODULE_LIB-$*) $(PLUGIN-$*) $(TOOL-$*) $(addsuffix .rsp,$(MODULE_LIB-$*) $(PLUGIN-$*))
 ifdef SPLIT_DWARF
 	-$(RM) $(MODULE_OBJS-$*:.o=.dwo)
 endif
