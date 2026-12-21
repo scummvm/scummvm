@@ -194,6 +194,9 @@ public:
 	const Common::String &getText(const Common::String &key) { return _texts.get(key); }
 	void eraseText(const Common::String &key) { _texts.erase(key); }
 
+	// a member of gfx.pak by name (Grid_loadDensity 440CF0 reads the maps this way)
+	bool loadGfxMember(const char *name, Common::Array<byte> &data);
+
 	int imageUsers(int id) const { return _images.users(id); }
 	uint palettes() const { return _palettes.size(); }
 

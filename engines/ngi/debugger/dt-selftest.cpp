@@ -108,7 +108,9 @@ void updateSelfTest() {
 		selfTestAniGamesTools(what);
 	if (what.hasPrefix("halge"))
 		selfTestHalge(what);
-	if (what.hasPrefix("ag"))
+	if (what.hasPrefix("agmodel"))
+		selfTestAnigamesModel(what);
+	else if (what.hasPrefix("ag"))
 		selfTestAnigamesLeo(what);
 	if (what.hasPrefix("b2k") && !selfTestB2kGame(what) && !selfTestB2k1673(what) && !selfTestB2k0568(what) && !selfTestB2k0135(what) && !selfTestB2k0183(what) && !selfTestB2k2917(what) && !selfTestB2k2860(what) && !selfTestB2k3180(what) && !selfTestB2k0842(what) && !selfTestB2k2835(what) && !selfTestB2kWays(what) && !selfTestB2k3404(what) && !selfTestB2k3330(what) && !selfTestB2k3104(what) && !selfTestB2k3105(what) && !selfTestB2k2805(what) && !selfTestB2k3106(what) && !selfTestB2kEnd(what))
 		selfTestBarmalei2000(what);

@@ -135,6 +135,12 @@ Common::SharedPtr<Common::Array<byte> > Resources::getPalette(const char *name) 
 	return palette;
 }
 
+bool Resources::loadGfxMember(const char *name, Common::Array<byte> &data) {
+	NlLibrary *lib = getLib("gfx.pak");
+
+	return lib && lib->loadByName(name, data);
+}
+
 Picture *Resources::loadPicture(const ImageRow &row) {
 	NlLibrary *lib = getLib("gfx.pak");
 	Common::ScopedPtr<Picture> picture(new Picture());

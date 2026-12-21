@@ -104,6 +104,8 @@ MODULE_OBJS = \
 	adv/anigames/client/talks.o \
 	adv/anigames/client/targetframe.o \
 	adv/anigames/model/gameclock.o \
+	adv/anigames/model/grid.o \
+	adv/anigames/model/mathconst.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \
@@ -811,6 +813,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-agapp.o \
 	debugger/dt-selftest-agleo.o \
+	debugger/dt-selftest-agmodel.o \
 	debugger/dt-selftest-anigames.o \
 	debugger/dt-selftest-anigamestools.o \
 	debugger/dt-selftest-b2k0106.o \
