@@ -864,6 +864,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
 	debugger/dt-selftest-agapp.o \
+	debugger/dt-selftest-agjoin.o \
 	debugger/dt-selftest-agleo.o \
 	debugger/dt-selftest-agmodel.o \
 	debugger/dt-selftest-agscreens.o \

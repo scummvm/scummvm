@@ -108,7 +108,9 @@ void updateSelfTest() {
 		selfTestAniGamesTools(what);
 	if (what.hasPrefix("halge"))
 		selfTestHalge(what);
-	if (what.hasPrefix("agmodel"))
+	if (what == "agjoin")
+		selfTestAnigamesJoin(what);
+	else if (what.hasPrefix("agmodel"))
 		selfTestAnigamesModel(what);
 	else if (what.hasPrefix("ag"))
 		selfTestAnigamesLeo(what);
