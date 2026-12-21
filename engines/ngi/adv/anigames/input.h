@@ -34,7 +34,7 @@ class InputListener;
 class Resources;
 
 // the Windows messages that the dispatcher of Leo.exe takes (WndProc_dispatch 410E70)
-enum Message {
+enum WindowMessage {
 	kKeyDown = 0x100,
 	kKeyUp = 0x101,
 	kChar = 0x102,

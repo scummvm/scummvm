@@ -26,7 +26,10 @@
 
 #include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
+#include "ngi/adv/anigames/app.h"
 #include "ngi/adv/anigames/core.h"
+#include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/winevents.h"
 
 namespace NGI {
 
@@ -75,7 +78,16 @@ public:
 	Barmalei::Core *activeGame() override { return _core.get(); }
 
 private:
+	class Host;
+
+	// the application starts when the data of the game are loaded (WinMain 410D90)
+	bool startApp();
+
 	Common::ScopedPtr<Core> _core;
+	Common::ScopedPtr<Resources> _resources;
+	Common::ScopedPtr<Host> _host;
+	Common::ScopedPtr<App> _app;
+	Common::ScopedPtr<WindowEvents> _events;
 	bool _shown = false;
 };
 

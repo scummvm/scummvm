@@ -77,6 +77,7 @@ MODULE_OBJS = \
 	adv/anigames/sound.o \
 	adv/anigames/text.o \
 	adv/anigames/timer.o \
+	adv/anigames/winevents.o \
 	adv/anigames/client/activezone.o \
 	adv/anigames/client/ambient.o \
 	adv/anigames/client/animal.o \

@@ -22,7 +22,10 @@
 #include "common/config-manager.h"
 #include "common/system.h"
 
+#include "common/events.h"
+
 #include "ngi/ngi.h"
+#include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/module.h"
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/scene.h"
@@ -32,6 +35,57 @@
 namespace NGI {
 
 namespace AniGames {
+
+// What the application asks of the window, the screens and the game
+class Module::Host : public AppHost {
+public:
+	explicit Host(Module *module) : _module(module) {}
+
+	// Window_create (40FCA0): the title of the window
+	void createWindow(const Common::String &title, bool exclusive) override {
+		g_system->setWindowCaption(Common::U32String(title, Common::kWindows1251));
+	}
+
+	// the virtual screen is bound by the engine (Display_init 416010 binds the 1024 x 768 screen)
+	void initDisplay() override {
+	}
+
+	// FrameList_present (410600)
+	void present() override {
+		_module->_core->presentDrawn();
+	}
+
+	void newGame() override {
+		warning("STUB/untested: Game_initNew (4211A0)");
+	}
+
+	void createMainScreen() override {
+		warning("STUB/untested: the main screen object (41CF30)");
+	}
+
+	void showMainScreen() override {
+		warning("STUB/untested: the main screen redraw");
+	}
+
+	void showMainMenu() override {
+		warning("STUB/untested: the main menu");
+	}
+
+	void showSystemMenu() override {
+		warning("STUB/untested: the system menu");
+	}
+
+	void startClient(int kind) override {
+		warning("STUB/untested: GameServer_startClient (%d)", kind);
+	}
+
+	void showOutro(int kind) override {
+		warning("STUB/untested: the outro %d", kind);
+	}
+
+private:
+	Module *_module;
+};
 
 Module::Module(NGIEngine *vm) : GameModule(vm) {
 }
@@ -162,25 +216,53 @@ bool Module::loadGameData(int scene) {
 	if (ConfMan.hasKey("boot_param") && ConfMan.getInt("boot_param"))
 		_core->_scene = _core->sceneById(ConfMan.getInt("boot_param"));
 
+	return startApp();
+}
+
+// WinMain (410D90): the application, its ini file and the start (App_start 410130)
+bool Module::startApp() {
+	IniFile ini;
+
+	if (!ini.load("Leo.ini")) {
+		warning("AniGames: Leo.ini is not there");
+
+		return false;
+	}
+
+	_resources.reset(new Resources());
+	_host.reset(new Host(this));
+	_app.reset(new App(_resources.get(), _host.get()));
+	_events.reset(new WindowEvents(_app.get()));
+
+	// WM_ACTIVATEAPP arrives before the start
+	_app->setActive(true);
+	_app->start(ini);
+
 	return true;
 }
 
 void Module::freeGameLoader() {
+	_events.reset();
+	_app.reset();
+	_host.reset();
+	_resources.reset();
 	_core.reset();
 	_vm->_gameLoader.reset();
 }
 
-// the events are read so that the window can be closed
+// the messages of the window procedure (WndProc 40FE00)
 bool Module::updateEvents() {
 	Common::Event event;
 
 	while (g_system->getEventManager()->pollEvent(event)) {
+		if (_events)
+			_events->handle(event);
 	}
 
 	return false;
 }
 
-// the cleared screen of the first frame
+// the idle branch of the message loop (App_run 40FA90): a frame while the window is active
 bool Module::updateScreen(uint32 elapsed) {
 	if (!_shown) {
 		_shown = true;
@@ -188,6 +270,9 @@ bool Module::updateScreen(uint32 elapsed) {
 		_vm->presentRect(0, 0, _vm->_backgroundSurface.w, _vm->_backgroundSurface.h);
 		g_system->updateScreen();
 	}
+
+	if (_app && _app->isActive())
+		_app->frame();
 
 	return true;
 }
