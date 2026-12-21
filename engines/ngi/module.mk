@@ -64,7 +64,10 @@ MODULE_OBJS = \
 	xmlproject.o \
 	xmlwriter.o \
 	zcontroller.o \
+	adv/anigames/core.o \
 	adv/anigames/module.o \
+	adv/anigames/palettes.o \
+	adv/anigames/scene.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \

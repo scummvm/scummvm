@@ -21,10 +21,15 @@
 
 #include "common/array.h"
 #include "common/debug.h"
+#include "common/config-manager.h"
+#include "common/file.h"
 #include "common/str.h"
 
 #include "graphics/managed_surface.h"
 
+#include "common/system.h"
+
+#include "ngi/determinism.h"
 #include "ngi/ngi.h"
 #include "ngi/gameloader.h"
 #include "ngi/messages.h"
@@ -32,6 +37,8 @@
 #include "ngi/statics.h"
 #include "ngi/ngi32.h"
 #include "ngi/ngi32vrt.h"
+#include "ngi/adv/anigames/core.h"
+#include "ngi/adv/anigames/scene.h"
 #include "ngi/debugger/dt-internal.h"
 
 namespace NGI {
@@ -843,6 +850,157 @@ void checkMovementSteps(uint &checked, uint &failed, uint &hash) {
 	}
 }
 
+// ---- the scenes on the 565 screen: dttest=agdraw ----
+
+uint hashScreen() {
+	const Graphics::ManagedSurface &screen = g_ngi->_backgroundSurface;
+	uint hash = 0x811C9DC5;
+
+	for (int y = 0; y < screen.h; y++)
+		hash = fnv(static_cast<const byte *>(screen.getBasePtr(0, y)), screen.w * screen.format.bytesPerPixel, hash);
+
+	return hash;
+}
+
+// the palette of an animation as the log prints it: the 256 words of the table, little endian
+uint hashPalette(const AniGames::Palette &palette) {
+	Bytes words;
+
+	for (int i = 0; i < 256; i++) {
+		words.push_back(palette._table[i] & 0xFF);
+		words.push_back(palette._table[i] >> 8);
+	}
+
+	return fnv(words.data(), words.size());
+}
+
+void drawScenes(uint &failed) {
+	AniGames::Core *core = AniGames::core();
+	GameLoader *loader = g_ngi->_gameLoader.get();
+	uint palettes = 0;
+	uint anis = 0;
+
+	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end(); ++it) {
+		const int id = it->_sceneId;
+		Barmalei::Scene *scene = core->sceneById(id);
+
+		if (!scene) {
+			debug("DT agdraw FAILED scene %d is not loaded", id);
+			failed++;
+
+			continue;
+		}
+
+		for (uint i = 0; i < scene->_aniObjects.size(); i++) {
+			const AniObject *ani = scene->_aniObjects[i];
+			const AniGames::Palette *palette = core->_palettes.find(ani->_id);
+
+			anis++;
+
+			if (!palette) {
+				debug("DT agdraw FAILED scene %d ani %d has no palette", id, ani->_id);
+				failed++;
+
+				continue;
+			}
+
+			palettes++;
+			debug("DT agdraw palette %d %d %08x", id, ani->_id, hashPalette(*palette));
+		}
+
+		// the first frame: the view at the origin, what the objects show as they are loaded
+		uint visible = 0;
+
+		core->_scene = scene;
+		scene->reset();
+		g_ngi->_backgroundSurface.clear();
+		scene->render();
+
+		for (uint i = 0; i < scene->_renderableAnis.size(); i++)
+			visible += (scene->_renderableAnis[i]->_flags & 4) ? 1 : 0;
+
+		for (uint i = 0; i < scene->_pictureObjects.size(); i++) {
+			Bitmap *bitmap = const_cast<Bitmap *>(scene->_pictureObjects[i]->_picture->getPixelData());
+
+			debug("DT agdraw picture %d %u flags %x z %d type %s bflags %08x", id, i, scene->_pictureObjects[i]->_flags, static_cast<int>(scene->_pictureObjects[i]->_z),
+			      bitmap ? Common::tag2string(bitmap->_type).c_str() : "-", bitmap ? bitmap->_flags : 0);
+		}
+
+		debug("DT agdraw scene %d pictures %u anis %u visible %u screen %08x", id, scene->_pictureObjects.size(), scene->_aniObjects.size(), visible, hashScreen());
+
+		core->presentDrawn();
+		g_system->updateScreen();
+		testShotNow();
+	}
+
+	debug("DT agdraw palettes %u of %u animations", palettes, anis);
+}
+
+// an animation at the scale 0.15: input and result go to a file
+void drawScaled(uint &failed) {
+	AniGames::Core *core = AniGames::core();
+	GameLoader *loader = g_ngi->_gameLoader.get();
+	uint done = 0;
+
+	for (SceneTagList::const_iterator it = loader->_gameProject->_sceneTagList->begin(); it != loader->_gameProject->_sceneTagList->end() && !done; ++it) {
+		Barmalei::Scene *scene = core->sceneById(it->_sceneId);
+
+		for (uint i = 0; scene && i < scene->_aniObjects.size() && !done; i++) {
+			AniObject *ani = scene->_aniObjects[i];
+			Statics *statics = ani->_staticsList.empty() ? nullptr : ani->_staticsList[0];
+			const AniGames::Palette *palette = core->_palettes.find(ani->_id);
+
+			if (!statics || !palette || !statics->getPixelData())
+				continue;
+
+			core->activatePalette(palette);
+			core->setScale(ani, 0.15f);
+
+			const Bitmap *bitmap = statics->getPixelData();
+			Dib16 dib;
+
+			if (!Barmalei::makeDib(bitmap, dib))
+				continue;
+
+			g_ngi->_backgroundSurface.clear();
+			core->_owner = ani;
+			core->drawTexture(statics->getTexture(), 100, 60, 0, 0);
+			core->_owner = nullptr;
+
+			Common::DumpFile file;
+
+			if (!file.open(Common::Path(ConfMan.get("savepath")).appendComponent("agdraw_scaled.bin"))) {
+				debug("DT agdraw FAILED the scaled file is not written");
+				failed++;
+
+				return;
+			}
+
+			file.writeUint32LE(dib._width);
+			file.writeUint32LE(dib._height);
+			file.writeUint32LE(dib._type);
+			file.writeUint32LE(dib._flags);
+			file.writeUint32LE(dib._size);
+			file.write(dib._data, dib._size);
+
+			for (int j = 0; j < 256; j++)
+				file.writeUint16LE(palette->_table[j]);
+
+			file.writeUint32LE(ani->_staticsList.size() ? 100 : 0);
+			file.writeUint32LE(60);
+			file.writeUint32LE(hashScreen());
+			debug("DT agdraw scaled ani %d scene %d size %dx%d type %s flags %08x screen %08x", ani->_id, it->_sceneId, dib._width, dib._height,
+			      Common::tag2string(dib._type).c_str(), dib._flags, hashScreen());
+			done++;
+		}
+	}
+
+	if (!done) {
+		debug("DT agdraw FAILED no animation for the scaled picture");
+		failed++;
+	}
+}
+
 } // End of anonymous namespace
 
 void selfTestAniGames(const Common::String &tool) {
@@ -871,6 +1029,14 @@ void selfTestAniGames(const Common::String &tool) {
 		debug("DT anigamesload movements checked %u scaled steps %08x", steps, stepHash);
 		debug("DT anigamesload version %d scenes %u of %u fa lists %u checks failed %u (%s)", g_ngi->_gameVersion, scenes, expected, faLists, failed,
 			ok ? "all pictures and records read" : "see the lines above");
+	}
+
+	if (tool == "agdraw") {
+		uint failed = 0;
+
+		drawScenes(failed);
+		drawScaled(failed);
+		debug("DT agdraw checks failed %u", failed);
 	}
 
 	if (tool == "agngi32") {

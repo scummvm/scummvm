@@ -23,6 +23,7 @@
 
 #include "ngi/ngi.h"
 #include "ngi/adv/anigames/module.h"
+#include "ngi/adv/anigames/scene.h"
 #include "ngi/adv/barmalei/data.h"
 
 namespace NGI {
@@ -47,6 +48,21 @@ GameLoader *Module::createGameLoader() {
 	return new Barmalei::Loader();
 }
 
+NGI::Scene *Module::createScene(int sceneId) {
+	return new Scene();
+}
+
+// ExCommand_handle (1002CAC0)
+void Module::executeQueueCommand(MessageQueue *queue, Command *cmd) {
+	if (_core)
+		_core->handleCommand(cmd, queue);
+}
+
+// the scene that was started last
+NGI::Scene *Module::runningScene() {
+	return _core ? _core->_scene : nullptr;
+}
+
 // ngiTuneDirectDraw 0x2004 of Leo.exe: the virtual screen is RGB565 whatever the host has
 Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
 	return Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0);
@@ -55,10 +71,15 @@ Graphics::PixelFormat Module::screenFormat(const Graphics::PixelFormat &host) {
 bool Module::loadGameData(int scene) {
 	_vm->_gameLoader.reset(createGameLoader());
 
+	// view_reset (1002D900)
+	_vm->_sceneRect = Common::Rect(0, 0, 1023, 767);
+	_core.reset(new Core());
+
 	return _vm->_gameLoader->loadFile(_vm->getGameFile());
 }
 
 void Module::freeGameLoader() {
+	_core.reset();
 	_vm->_gameLoader.reset();
 }
 

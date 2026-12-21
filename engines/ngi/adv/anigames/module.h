@@ -22,8 +22,11 @@
 #ifndef NGI_ANIGAMES_MODULE_H
 #define NGI_ANIGAMES_MODULE_H
 
+#include "common/ptr.h"
+
 #include "ngi/gamemodule.h"
 #include "ngi/ngi.h"
+#include "ngi/adv/anigames/core.h"
 
 namespace NGI {
 
@@ -53,12 +56,17 @@ public:
 	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override { return 1; }
 	bool hasOwnTiming() override { return true; }
 	GameLoader *createGameLoader() override;
+	NGI::Scene *createScene(int sceneId) override;
+	void executeQueueCommand(MessageQueue *queue, Command *cmd) override;
 	Common::Point screenSize() override { return Common::Point(1024, 768); }
 	Graphics::PixelFormat screenFormat(const Graphics::PixelFormat &host) override;
 	CursorController *createInputController() override { return nullptr; }
 	InteractionController *createInteractionController() override { return nullptr; }
+	NGI::Scene *runningScene() override;
+	Barmalei::Core *activeGame() override { return _core.get(); }
 
 private:
+	Common::ScopedPtr<Core> _core;
 	bool _shown = false;
 };
 
