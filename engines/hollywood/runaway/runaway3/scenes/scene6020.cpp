@@ -19,6 +19,7 @@
  *
  */
 
+#include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -26,12 +27,37 @@ namespace Runaway3 {
 
 const Room kScene6020 = {kAlley, 2048, 720, 25, "RESOURCE.D02", 0, 1, 3};
 
+void RunawayEngine::playAlleyEnding() {
+	enter(kAlley, Common::Point(1084, 640), 7);
+	if (!running())
+		return;
+	_animation = 18;
+	_frame = 26;
+	say(0, 20, true);
+	say(0, 21);
+	say(0, 22, true);
+	// Jonah's last line and footsteps carry on over black.
+	animate(18, 45, 51);
+	animate(18, 52, 75, -1, lineId(0, 23));
+}
+
 void RunawayEngine::drawAlley() {
+	if (_animation == 18 && _frame >= 49) {
+		_screen.clear(0);
+		return;
+	}
 	drawAnimation(7, 0);
 	drawAnimation(6, (_time / kFrameTime) % 48);
-	drawActor();
+	if (_animation == 18) {
+		drawAnimation(18, _frame + (_npc && _speaking ? mouthFrame() : 0));
+		drawPlayer();
+	} else {
+		drawActor();
+	}
 	drawAnimation(4, 0);
 	drawAnimation(5, 0);
+	if (_animation == 18 && _frame >= 45)
+		dimRunawaySurface(*_screen.surfacePtr(), 49 - _frame, 4);
 }
 
 void RunawayEngine::alleyAction(byte spot, Verb verb, byte item) {

@@ -91,11 +91,16 @@ static const uint kInterrogationSpeakerActor[] = {1, 2, 0};
 static const uint kInterrogationMouthBase[] = {67, 40, 20};
 
 void dimRunawayViewport(Graphics::ManagedSurface &screen, uint brightness, uint maximum) {
+	Graphics::Surface viewport = screen.getSubArea(Common::Rect(0, kRunawayViewportTop, screen.w, kRunawayViewportTop + kRunawayViewportHeight));
+	dimRunawaySurface(viewport, brightness, maximum);
+}
+
+void dimRunawaySurface(Graphics::Surface &surface, uint brightness, uint maximum) {
 	if (brightness >= maximum)
 		return;
-	for (int y = kRunawayViewportTop; y < kRunawayViewportTop + kRunawayViewportHeight; ++y) {
-		uint16 *pixels = (uint16 *)screen.getBasePtr(0, y);
-		for (int x = 0; x < screen.w; ++x) {
+	for (int y = 0; y < surface.h; ++y) {
+		uint16 *pixels = (uint16 *)surface.getBasePtr(0, y);
+		for (int x = 0; x < surface.w; ++x) {
 			const uint16 p = pixels[x];
 			pixels[x] = (((p >> 11) * brightness / maximum) << 11) |
 				((((p >> 5) & 63) * brightness / maximum) << 5) | ((p & 31) * brightness / maximum);

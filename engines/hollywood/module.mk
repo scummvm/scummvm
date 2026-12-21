@@ -330,6 +330,7 @@ MODULE_OBJS = \
 	runaway/runaway3/ui.o \
 	runaway/runaway3/video.o \
 	runaway/runaway3/scenes/intro.o \
+	runaway/runaway3/scenes/ending.o \
 	runaway/runaway3/saveload.o \
 	runaway/runaway3/scenes/scene.o \
 	runaway/runaway3/scenes/sound.o \

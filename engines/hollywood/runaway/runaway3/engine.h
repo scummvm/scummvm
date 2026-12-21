@@ -52,6 +52,7 @@ public:
 
 private:
 	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 1 };
+	static const byte kCemeteryVolume = 95;
 	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton };
 
 	struct State {
@@ -73,10 +74,22 @@ private:
 	void fail(const char *message);
 	bool poll(bool interactive);
 	// Chapter 2 advances the scene animations every eight 10 ms timer ticks.
-	uint animationFrameTime() const { return _state.room / 1000 == 2 ? kChapter2FrameTime : kFrameTime; }
+	uint animationFrameTime() const {
+		if ((_state.room == kGrave && _animation == 17) || (_state.room == kAlley && _animation == 18))
+			return 80;
+		return _state.room / 1000 == 2 ? kChapter2FrameTime : kFrameTime;
+	}
 	void tick();
 
 	void startDemo();
+	bool playOpeningCredits();
+	void openingCue(uint frame);
+	void playEnding();
+	void playAlleyEnding();
+	void playCredits();
+	void creditsCue(uint frame);
+	void endingCue(uint movie, uint frame);
+	void playCreditLine();
 	void startChapter1(int boot);
 	void enterGrave(bool opening);
 	void enterPath();
@@ -251,7 +264,7 @@ private:
 	void drawEnd();
 	void endAction(byte spot);
 
-	void showChapterTitle(uint chapter);
+	bool showChapterTitle(uint chapter);
 	void showAlmanac();
 	uint almanacEntries(uint page) const;
 	void startChapter5();
@@ -329,8 +342,10 @@ private:
 	void speak(uint32 id, bool npc = false);
 	void finishSpeech();
 
-	void playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
-	void playMovieRange(const char *file, uint first, uint last);
+	bool waitMovie(uint ms);
+	bool fadeMovie(uint duration, bool fadeIn);
+	bool playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
+	bool playMovieRange(const char *file, uint first, uint last);
 	void movieCue(const char *file, uint frame);
 
 	const bool _demo;
@@ -358,6 +373,7 @@ private:
 	Verb _verb = kLook;
 	int _cursor = -1, _animation = -1, _companion = -1;
 	uint _frame = 0, _toolbarTime = 0;
+	uint _creditLine = 0, _creditTrack = 15;
 	int _quickleLine = -1;
 	uint32 _quickleTime = 0;
 	Common::U32String _quickleText;

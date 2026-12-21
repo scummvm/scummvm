@@ -67,6 +67,8 @@ Common::Error RunawayEngine::run() {
 		const int boot = ConfMan.hasKey("boot_param") ? ConfMan.getInt("boot_param") : 0;
 		if (_demo)
 			startDemo();
+		else if (boot == 9990)
+			playEnding();
 		else if (boot == 5)
 			startChapter5();
 		else if (boot == 2)

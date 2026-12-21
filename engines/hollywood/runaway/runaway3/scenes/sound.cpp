@@ -62,7 +62,7 @@ void RunawayEngine::updateAmbience() {
 		for (uint i = 0; i < ARRAYSIZE(_ambience); ++i) {
 			if (!_ambience[i].isPlaying()) {
 				const Common::Point pan(i ? 1 : -1, 0);
-				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], 95, true, 0, &pan);
+				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], kCemeteryVolume, true, 0, &pan);
 			}
 		}
 		if (_state.room == kCryptExterior)
@@ -287,6 +287,7 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kAlley, 17, 4, 0}, {kAlley, 17, 35, 0}, {kAlley, 17, 44, 0},
 		{kAlley, 17, 49, 0}, {kAlley, 17, 54, 0}, {kAlley, 17, 58, 0},
 		{kAlley, 17, 81, 0}, {kAlley, 17, 84, 0},
+		{kAlley, 18, 51, 0}, {kAlley, 18, 59, 0}, {kAlley, 18, 65, 0}, {kAlley, 18, 71, 0},
 		{kTent, 12, 11, 34}, {kTent, 12, 38, 36}, {kTent, 12, 99, 38}, {kTent, 12, 115, 39},
 		{kIroningRoom, 10, 19, 0}, {kIroningRoom, 10, 27, 0}, {kIroningRoom, 10, 32, 0},
 		{kIroningRoom, 11, 6, 10}, {kIroningRoom, 12, 1, 16}, {kIroningRoom, 12, 29, 17},

@@ -25,6 +25,11 @@ namespace Hollywood {
 namespace Runaway3 {
 
 void RunawayEngine::startChapter1(int boot) {
+	if (!boot) {
+		// The full game and the demo show the two logos in opposite order.
+		playMovie("DATAVZ02.000");
+		playMovie("DATAVZ01.000");
+	}
 	_state.flags[kStoveLit] = 1;
 	_state.items.push_back(kSunglasses);
 	_state.items.push_back(kCarKey);
