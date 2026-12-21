@@ -7,6 +7,7 @@
 *.dwo
 *.dwp
 lib*.a
+lib*.a.rsp
 .deps
 *_pch.cpp
 *.orig
