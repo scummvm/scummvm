@@ -42,8 +42,8 @@ bool CButton::Create(const char *lpszCaption, uint32 dwStyle,
 }
 
 int CButton::GetCheck() const {
-	return (_itemState & ODS_CHECKED) != 0 ?
-		BST_CHECKED : BST_UNCHECKED;
+	// ask the button: a subclass may keep the state itself, as it takes BM_SETCHECK
+	return (int)const_cast<CButton *>(this)->SendMessage(BM_GETCHECK);
 }
 
 void CButton::SetCheck(int nCheck) {
