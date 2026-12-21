@@ -192,6 +192,8 @@ bool selfTestAnigamesLeo(const Common::String &what);
 bool selfTestAnigamesApp(const Common::String &what);
 /** dt-selftest-agjoin.cpp: agjoin (AniGames from the intro to the saved game) */
 bool selfTestAnigamesJoin(const Common::String &what);
+/** dt-selftest-agplay.cpp: agplay (the long scripted play), agfuzz (random input) */
+bool selfTestAnigamesPlay(const Common::String &what);
 /** dt-selftest-agwidgets.cpp: agwidgets (the widget toolkit of Leo.exe) */
 bool selfTestAnigamesWidgets(const Common::String &what);
 /** dt-selftest-agmodel.cpp: agmodel_math, agmodel_grid, ... (the model of the strategy game) */

@@ -104,6 +104,7 @@ public:
 	InputListener *capture() const { return _capture; }
 	uint listeners() const { return _listeners.size(); }
 	uint modals() const { return _modal.size(); }
+	InputListener *modal(uint index) const { return _modal[index]; }
 
 	// true when a listener took the message
 	bool handleMessage(uint message, int wParam, int lParam);

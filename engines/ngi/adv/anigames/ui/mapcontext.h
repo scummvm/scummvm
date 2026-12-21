@@ -60,6 +60,10 @@ public:
 
 	virtual ~MapHost() {}
 
+	// the links are counted and not opened while a self test runs
+	bool _openLinks = true;
+	int _links = 0;
+
 	// Goal_select (42D080): the dialog of a deal or goal
 	virtual void selectGoal(int goal);
 	// Screen_show of one of the screens

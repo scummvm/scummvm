@@ -104,7 +104,10 @@ void MapHost::showVillage(MapObject *village) {
 
 // ShellExecute of the address (Shell_open)
 void MapHost::openUrl(const Common::String &url) {
-	g_system->openUrl(url);
+	_links++;
+
+	if (_openLinks)
+		g_system->openUrl(url);
 }
 
 void MapHost::showSystemMenu() {
