@@ -3,10 +3,7 @@ MODULE := engines/xyzzy
 MODULE_OBJS = \
 	xyzzy.o \
 	console.o \
-	events.o \
-	messages.o \
 	metaengine.o \
-	view.o \
 	view1.o
 
 # This module can be built as a plugin
