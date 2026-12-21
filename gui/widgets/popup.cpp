@@ -209,15 +209,6 @@ void PopUpDialog::handleMouseLeft(int button) {
 	_lastRead = -1;
 }
 
-void PopUpDialog::read(const Common::U32String &str) {
-	if (ConfMan.hasKey("tts_enabled", "scummvm") &&
-			ConfMan.getBool("tts_enabled", "scummvm")) {
-		Common::TextToSpeechManager *ttsMan = g_system->getTextToSpeechManager();
-		if (ttsMan != nullptr)
-			ttsMan->say(str);
-	}
-}
-
 void PopUpDialog::handleKeyDown(Common::KeyState state) {
 	if (state.keycode == Common::KEYCODE_ESCAPE) {
 		// Don't change the previous selection

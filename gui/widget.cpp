@@ -291,20 +291,10 @@ Common::U32String Widget::cleanupHotkey(const Common::U32String &label) {
 	return res;
 }
 
-void Widget::read(const Common::U32String &str) {
-	if (ConfMan.hasKey("tts_enabled", "scummvm") &&
-			ConfMan.getBool("tts_enabled", "scummvm")) {
-		Common::TextToSpeechManager *ttsMan = g_system->getTextToSpeechManager();
-		if (ttsMan == nullptr)
-			return;
-		ttsMan->say(str);
-	}
-}
-
-void Widget::readDescription() {
+void Widget::readDescription(Common::TextToSpeechManager::Action action) {
 	Common::U32String description = getSpokenDescription();
 	if (!description.empty())
-		read(description);
+		read(description, action);
 }
 
 Common::U32String Widget::findTextBeside(bool before) const {

@@ -142,7 +142,6 @@ protected:
 
 	void moveUp();
 	void moveDown();
-	void read(const Common::U32String &str);
 };
 
 } // End of namespace GUI
