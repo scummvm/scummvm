@@ -43,7 +43,7 @@ bool TilePrompt::startTileEvent() {
 	const byte *events;
 	uint size;
 	if (!scripts().eventBlocks().getPlayEventBlock(events, size)) {
-		g_engine->play()._playServices->missing = "play event block";
+		g_engine->playView()._playServices->missing = "play event block";
 		return false;
 	}
 	Common::Array<byte> &resident = g_engine->playResidentState();
@@ -61,7 +61,7 @@ bool TilePrompt::startTileEvent() {
 	if (result == Maps::kScriptStepContinue)
 		return true;
 	if (result != Maps::kScriptStepWaiting) {
-		g_engine->play()._playServices->missing = scripts().missing ? scripts().missing : "tile-event opcode or service";
+		g_engine->playView()._playServices->missing = scripts().missing ? scripts().missing : "tile-event opcode or service";
 		return false;
 	}
 	_starting = true;
@@ -177,7 +177,7 @@ bool TilePrompt::advance() {
 				}
 				if (_innChoosing) {
 					_innChoosing = false;
-					if (!g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty()))
+					if (!g_engine->playView().finishInnSelection(g_engine->_views->_inn.selectedParty()))
 						return false;
 				} else {
 					uint16 key;
@@ -193,7 +193,7 @@ bool TilePrompt::advance() {
 					if (key == 'Y') {
 						if (!Data::checkPartyIntoInn(state)) return false;
 						_innChoosing = true;
-						return g_engine->play().openInnSelection(0);
+						return g_engine->playView().openInnSelection(0);
 					}
 					if (!scripts().redrawScriptRegions(state, resident.size()))
 						return false;
@@ -208,14 +208,14 @@ bool TilePrompt::advance() {
 			if (_tile.prompt.overlay == Maps::kServiceControlRoom) {
 				if (_innChoosing) {
 					_innChoosing = false;
-					if (!g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;
+					if (!g_engine->playView().finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;
 				} else if (_resumingDeath) {
 					_resumingDeath = false;
 				} else {
 					switch (Game::resumeControlRoom(resident.data())) {
 					case Game::ControlReturn::inn:
 						_innChoosing = true;
-						return g_engine->play().openInnSelection(2);
+						return g_engine->playView().openInnSelection(2);
 					case Game::ControlReturn::death:
 						_resumingDeath = true;
 						return scripts().resumeControlDeath();

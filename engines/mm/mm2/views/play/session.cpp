@@ -48,7 +48,7 @@
 namespace MM {
 namespace MM2 {
 
-void Views::Play::startPlaySession() {
+void Views::PlayView::startPlaySession() {
 	g_engine->initializePlayState();
 
 	g_engine->getScreen()->clear(0);
@@ -71,7 +71,7 @@ void Views::Play::startPlaySession() {
 	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
 		error("MM2: Could not initialize resident map data");
 	g_engine->getScreen()->openBackPage();
-	rebuildScreen(PlayPanels::Frame::initial);
+	rebuildScreen(PlayPanelsView::Frame::initial);
 	g_engine->getScreen()->copyPage(1, 0);
 	g_engine->getScreen()->selectPage(0);
 	g_engine->updateScreen();
@@ -93,7 +93,7 @@ void Views::Play::startPlaySession() {
 	_scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
 }
 
-bool Views::Play::restorePendingSave() {
+bool Views::PlayView::restorePendingSave() {
 	SavePayload &save = g_engine->_pendingRestore;
 	if (save.resident.size() != 0x10000 || g_engine->_playState.resident.size() != 0x10000)
 		return false;
@@ -120,7 +120,7 @@ bool Views::Play::restorePendingSave() {
 	if (!g_engine->roster().readResident(g_engine->_playState.resident))
 		return false;
 	clearPeeked(false);
-	rebuildScreen(PlayPanels::Frame::initial);
+	rebuildScreen(PlayPanelsView::Frame::initial);
 	const bool savedPagesMatch = save.pages.size() == 2 * SavePayload::kPageSize &&
 		save.renderMode == (g_engine->renderMode() == Common::kRenderCGA ? 1 : 0);
 	if (!savedPagesMatch) {

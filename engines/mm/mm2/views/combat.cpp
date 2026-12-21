@@ -137,7 +137,7 @@ void Combat::draw() {
 		break;
 	case Display::error:
 		engine.getScreen()->windows().setTextColor(color);
-		engine.panels().drawSpellCastError(_spellError);
+		engine.panelsView().drawSpellCastError(_spellError);
 		break;
 	case Display::notice:
 		engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
@@ -272,7 +272,7 @@ bool Combat::startDialog() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
-	MonsterAnimationServices &monsterAnimationServices = engine.play().monsterAnimation();
+	MonsterAnimationServices &monsterAnimationServices = engine.playView().monsterAnimation();
 	_previousMode = MetaEngine::getKeybindingMode();
 	MetaEngine::setKeybindingMode(KBMODE_COMBAT);
 	residentState[Data::kPanelMode] = Data::kCombatPanel;
@@ -976,7 +976,7 @@ bool Combat::handleInput(uint16 key) {
 bool Combat::chooseCommand(uint16 key) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	RuntimeServices &services = *engine.play()._playServices;
+	RuntimeServices &services = *engine.playView()._playServices;
 	const uint index = residentState[Data::kActingPartyMember];
 	if (key == 'A' || key == 'F' || key == 'S' ||
 			(key == 1 && (residentState[Data::kMissileAttackAvailable] || residentState[Data::kMeleeAttackAvailable]))) {

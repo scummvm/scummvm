@@ -409,8 +409,8 @@ void MapView::drawDirection() {
 }
 
 bool MapView::drawTerrainImage(byte image, byte frame) {
-	MonsterAnimationServices &animation = g_engine->play().monsterAnimation();
-	ScriptServices &scriptServices = *g_engine->play()._scriptServices;
+	MonsterAnimationServices &animation = g_engine->playView().monsterAnimation();
+	ScriptServices &scriptServices = *g_engine->playView()._scriptServices;
 	scriptServices.resetViewport();
 	return animation.prepare(image, scriptServices) && animation.drawAnimationFrame(frame, 64, 32);
 }

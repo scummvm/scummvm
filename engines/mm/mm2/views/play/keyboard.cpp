@@ -52,14 +52,14 @@ static uint16 translatePlayKey(const Common::Event &event) {
 	return event.kbd.ascii > 0 && event.kbd.ascii <= 0xff ? event.kbd.ascii : 0;
 }
 
-bool Play::readEvent(Common::Event &event) {
+bool PlayView::readEvent(Common::Event &event) {
 	if (_input.empty())
 		return false;
 	event = _input.pop();
 	return true;
 }
 
-bool Play::hasPendingKey() {
+bool PlayView::hasPendingKey() {
 	for (const Common::Event &event : _peeked) {
 		if (translatePlayKey(event))
 			return true;
@@ -73,7 +73,7 @@ bool Play::hasPendingKey() {
 	return false;
 }
 
-uint16 Play::pollKey() {
+uint16 PlayView::pollKey() {
 	Common::Event event;
 	for (;;) {
 		if (!_peeked.empty()) {
@@ -89,7 +89,7 @@ uint16 Play::pollKey() {
 	}
 }
 
-void Play::clearPeeked(bool consumed) {
+void PlayView::clearPeeked(bool consumed) {
 	if (consumed)
 		for (const Common::Event &event : _peeked)
 			g_engine->noteInputConsumed(event);

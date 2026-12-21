@@ -42,7 +42,7 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-void Play::movementEffect(int16 effect, std::function<void()> resume) {
+void PlayView::movementEffect(int16 effect, std::function<void()> resume) {
 	playEffect(effect, [this, resume]() {
 		resume();
 		if (!_advanceAfterMove) return true;
@@ -51,14 +51,14 @@ void Play::movementEffect(int16 effect, std::function<void()> resume) {
 	});
 }
 
-bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
+bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
 	case Game::kPlayCharacterDetails: return engine._views->_partySheet.open(argument);
-	case Game::kPlayRefreshStatus: engine.panels().refreshStatus(); return true;
+	case Game::kPlayRefreshStatus: engine.panelsView().refreshStatus(); return true;
 	case Game::kPlayQuitConfirmation:
 		addView("QuitPrompt");
 		return true;
@@ -100,7 +100,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		_panels.selectPanel(action == Game::kPlayShowOptions ? Data::kOptionsPanel : Data::kProtectionPanel);
 		engine.updateScreen();
 		return true;
-	case Game::kPlayDrawPartyList: engine.panels().drawPlayPartyList(); g_engine->updateScreen(); return true;
+	case Game::kPlayDrawPartyList: engine.panelsView().drawPlayPartyList(); g_engine->updateScreen(); return true;
 	case Game::kPlaySearch: return engine._views->_search.run();
 	case Game::kPlayRest:
 		return engine._views->_rest.run();
@@ -110,7 +110,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 			return false;
 		engine.getScreen()->selectPage(1);
 		scriptServices.clearScreenRegion(8);
-		rebuildScreen(PlayPanels::Frame::partial);
+		rebuildScreen(PlayPanelsView::Frame::partial);
 		engine.getScreen()->copyPage(1, 0);
 		engine.updateScreen();
 		engine.getScreen()->selectPage(1);
@@ -138,7 +138,7 @@ bool Play::processCommand(Game::PlayCommandAction action, uint16 argument) {
 			return false;
 		if (changes.redrawDate) {
 			engine.getScreen()->selectPage(0);
-			engine.panels().redrawDate();
+			engine.panelsView().redrawDate();
 			g_engine->updateScreen();
 		}
 		return true;

@@ -74,7 +74,7 @@ bool ScriptServices::mixDosClock() {
 }
 
 void ScriptServices::resetViewport() {
-	engine.play().monsterAnimation().release();
+	engine.playView().monsterAnimation().release();
 	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceOffset], 0);
 	WRITE_LE_UINT16(&engine._playState.resident[Data::kMonsterResourceSegment], 0);
 }
@@ -91,7 +91,7 @@ void ScriptServices::copyPlayView() {
 }
 
 void ScriptServices::drawCenteredMessage(const char *message) {
-	engine.panels().drawCenteredPlayMessage(message);
+	engine.panelsView().drawCenteredPlayMessage(message);
 	textColor = engine._playState.resident[Data::kNormalTextColor];
 	Gfx::Windows &w = engine.getScreen()->windows();
 	centeredWindow = Gfx::TextWindowState{0, 0, 39, 24, byte(w.textCursorX()), byte(w.textCursorY()), true};
@@ -107,7 +107,7 @@ void ScriptServices::drawMessageAtRow(byte row, const char *message) {
 }
 
 void ScriptServices::drawServiceJunctions() {
-	engine.panels().drawPlayBorderJunctions();
+	engine.panelsView().drawPlayBorderJunctions();
 	textColor = engine._playState.resident[Data::kNormalTextColor];
 }
 
@@ -167,13 +167,13 @@ void ScriptServices::drawFramedMessage(const char *message) {
 
 void ScriptServices::drawPressSpacePrompt() {
 	engine.getScreen()->windows().setTextColor(textColor);
-	engine.panels().drawPressSpacePrompt();
+	engine.panelsView().drawPressSpacePrompt();
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
 }
 
 void ScriptServices::drawPlayStatusSeparator() {
-	engine.panels().drawPlayStatusSeparator();
+	engine.panelsView().drawPlayStatusSeparator();
 	textColor = engine._playState.resident[Data::kNormalTextColor];
 	if (engine.getScreen()->visibleSelected())
 		g_engine->updateScreen();
@@ -283,7 +283,7 @@ void ScriptServices::drawEscapePrompt() {
 	Gfx::Windows &w = engine.getScreen()->windows();
 	w.setTextColor(engine._playState.resident[Data::kNormalTextColor]);
 	w.setTextHighlight(trainingHighlight);
-	engine.panels().drawEscToGoBackPrompt();
+	engine.panelsView().drawEscToGoBackPrompt();
 	w.setTextHighlight(0);
 	trainingColumn = byte(w.textCursorX());
 	trainingRow = byte(w.textCursorY());
@@ -351,10 +351,10 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 		return engine._playEventBlocks.loadPlayEventBlock(state.resident[Data::kCurrentMapId], state.resident[Data::kOutdoors] != 0);
 	case Maps::kTransitionLoadMapData: return state.loadMapLayers(engine._mapData);
 	case Maps::kTransitionClearScreen: clearScreenRegion(argument); return true;
-	case Maps::kTransitionDrawFrame: engine.panels().drawPlayScreenFrame(); return true;
+	case Maps::kTransitionDrawFrame: engine.panelsView().drawPlayScreenFrame(); return true;
 	case Maps::kTransitionDrawStatus:
 		state.facing = state.resident[Data::kPlayFacing]; drawStatusBar(); return true;
-	case Maps::kTransitionDrawParty: engine.panels().drawPlayPartyList(); return true;
+	case Maps::kTransitionDrawParty: engine.panelsView().drawPlayPartyList(); return true;
 	case Maps::kTransitionUpdateLookahead: {
 		Maps::MapBoundaryResult boundary;
 		return Maps::refreshResidentBoundary(state.resident.data(),
@@ -363,14 +363,14 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 	case Maps::kTransitionDrawView: view.redrawView(); return true;
 	case Maps::kTransitionOptions:
 	case Maps::kTransitionProtection:
-		engine.panels().redrawSidePanel();
+		engine.panelsView().redrawSidePanel();
 		return true;
 	case Maps::kTransitionSavePage: engine.getScreen()->copyPage(1, 0); return true;
 	case Maps::kTransitionRestorePage: engine.getScreen()->copyPage(0, 1); return true;
 	case Maps::kTransitionCopyPage:
 		engine.getScreen()->copyPage(1, 0);
 		g_engine->updateScreen(); return true;
-	default: engine.play()._playServices->missing = "outdoor map transition service"; return false;
+	default: engine.playView()._playServices->missing = "outdoor map transition service"; return false;
 	}
 }
 
@@ -385,9 +385,9 @@ void ScriptServices::setTextColor(byte color) { textColor = color; }
 
 void ScriptServices::drawStatusSeparator() { engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
 
-void ScriptServices::drawStatusBar() { engine.panels().redrawStatus(); }
+void ScriptServices::drawStatusBar() { engine.panelsView().redrawStatus(); }
 
-void ScriptServices::drawPartyList() { engine.panels().drawPlayPartyList(); }
+void ScriptServices::drawPartyList() { engine.panelsView().drawPlayPartyList(); }
 
 void ScriptServices::drawPlayView() { engine.mapView().redrawView(); }
 
@@ -441,7 +441,7 @@ void ScriptServices::redrawTrapStatus() { drawStatusBar(); }
 
 void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
 
-bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.play().monsterAnimation().drawAnimationFrame(frame, x, y); }
+bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.playView().monsterAnimation().drawAnimationFrame(frame, x, y); }
 
 bool ScriptServices::startRestEncounter() { return beginEncounter(); }
 

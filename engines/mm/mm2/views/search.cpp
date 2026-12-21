@@ -64,8 +64,8 @@ bool Search::startDialog() {
 
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
-	ScriptServices &scriptServices = *engine.play()._scriptServices;
-	MonsterAnimationServices &monsterAnimationServices = engine.play().monsterAnimation();
+	ScriptServices &scriptServices = *engine.playView()._scriptServices;
+	MonsterAnimationServices &monsterAnimationServices = engine.playView().monsterAnimation();
 	engine.getScreen()->selectPage(0);
 	scriptServices.drawCenteredMessage("");
 	scriptServices.setTrainingCursor(4, 0x11);
@@ -87,10 +87,10 @@ bool Search::startDialog() {
 		case 0: picture = 0x46; break; case 1: picture = 0x48; break;
 		case 2: case 5: picture = 0x47; break; case 3: picture = 0x49; break;
 		case 4: case 6: picture = 0x4a; break;
-		default: engine.play()._playServices->missing = "uninitialized chest image"; return false;
+		default: engine.playView()._playServices->missing = "uninitialized chest image"; return false;
 		}
 		if (!monsterAnimationServices.prepare(picture, scripts())) return false;
-		engine.panels().redrawStatus();
+		engine.panelsView().redrawStatus();
 		if (!engine.getScreen()->captureRegion(Common::Rect(176, 24, 312, 128), _savedPixels, true))
 			return false;
 		_phase = kChest;
@@ -120,7 +120,7 @@ void Search::draw() {
 bool Search::drawChest() {
 	MM2Engine &engine = *g_engine;
 	auto &residentState = engine.playResidentState();
-	MonsterAnimationServices &monsterAnimationServices = engine.play().monsterAnimation();
+	MonsterAnimationServices &monsterAnimationServices = engine.playView().monsterAnimation();
 	const byte background = residentState[Data::kBackgroundColor], color = residentState[Data::kMenuTextColor];
 	engine.getScreen()->fillPixelRectInclusive(176, 24, 311, 127, background);
 	engine.getScreen()->drawText(22, 3, Gfx::glyphString(Gfx::kBorderTopLeft), color, background, false);
@@ -185,7 +185,7 @@ bool Search::tryLock(uint16 selected) {
 	if (!Game::tryDoorLock(resident, selected, result)) return false;
 	if (result == Game::kTriggeredTrap) return startDoorTrap();
 	const uint16 message = result == Game::kLockOpened ? 4 : 2;
-	g_engine->play()._playServices->drawBlockedMessage(message);
+	g_engine->playView()._playServices->drawBlockedMessage(message);
 	return playSound(1, [this]() { g_engine->getScreen()->selectPage(1); return endDialog(); });
 }
 
@@ -202,7 +202,7 @@ bool Search::handleInput(uint16 key) {
 	case kLockpick:
 		if (key == 0x1b) {
 			service.drawPlayStatusSeparator();
-			g_engine->panels().redrawStatus();
+			g_engine->panelsView().redrawStatus();
 			return endDialog();
 		}
 		if (key >= '1' && key <= '8' && key - '1' < READ_LE_UINT16(&state[Data::kPartyCount])) {

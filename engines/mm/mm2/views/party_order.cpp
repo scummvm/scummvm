@@ -125,7 +125,7 @@ bool PartyOrder::handleInput(uint16 key) {
 	if (!_inCombat) {
 		if (exchanged()) {
 			Data::swapPartySlots(state.data(), _first, _second);
-			if (_first != _second) g_engine->panels().drawPlayPartyList();
+			if (_first != _second) g_engine->panelsView().drawPlayPartyList();
 		}
 		g_engine->updateScreen();
 		g_engine->getScreen()->selectPage(1);

@@ -90,15 +90,15 @@ void PartyRecovery::draw() {
 bool PartyRecovery::handleInput(uint16 key) {
 	auto &state = g_engine->playResidentState();
 	if (_phase == kLost)
-		return Game::finishLostParty(state.data(), state.size(), *g_engine->play()._playServices) && endDialog();
+		return Game::finishLostParty(state.data(), state.size(), *g_engine->playView()._playServices) && endDialog();
 	if (_phase == kInn)
-		return g_engine->play().finishInnSelection(g_engine->_views->_inn.selectedParty()) && endDialog();
+		return g_engine->playView().finishInnSelection(g_engine->_views->_inn.selectedParty()) && endDialog();
 	if (key != 13) return waitKey();
 	if (!scripts().mixDosClock()) return false;
 	Game::returnPartyToInn(state.data());
 	_phase = kInn;
 	waitChild();
-	return g_engine->play().openInnSelection(1);
+	return g_engine->playView().openInnSelection(1);
 }
 
 } // namespace Views
