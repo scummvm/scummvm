@@ -158,6 +158,13 @@ void Parallaction::pauseEngineIntern(bool pause) {
 	}
 }
 
+// minimum frame duration, drawing included
+// DOS: three retraces of the 70 Hz VGA (swapbuffers_, ADV.EXE at 0x1c852)
+static const uint32 kDosFrameMillis = 3 * 1000 / 70;
+// Amiga: 85 ms rounded up to 50 Hz PAL fields (WaitTOF() loop, bigred
+// at 0x4cc4); 60 Hz NTSC fields also give 100 ms
+static const uint32 kAmigaFrameMillis = 5 * 1000 / 50;
+
 void Parallaction::updateView() {
 
 	if ((g_engineFlags & kEnginePauseJobs) && (_input->_inputMode != Input::kInputModeInventory)) {
@@ -171,10 +178,9 @@ void Parallaction::updateView() {
 		return;
 	}
 
-	// minimum frame duration, drawing included
-	uint32 frameMillis = 3 * 1000 / 70;	// three retraces of the 70 Hz VGA
+	uint32 frameMillis = kDosFrameMillis;
 	if (getPlatform() == Common::kPlatformAmiga)
-		frameMillis = 5 * 1000 / 50;	// WaitTOF() until 85 ms have passed: 5 PAL fields
+		frameMillis = kAmigaFrameMillis;
 
 	uint32 elapsed = _system->getMillis() - _frameStartTime;
 	if (elapsed < frameMillis)
