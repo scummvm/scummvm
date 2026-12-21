@@ -270,7 +270,7 @@ bool CopyDisk::processAction(int action) {
 
 bool CopyDisk::msgKeypress(const Graphics::Views::KeypressMessage &msg) {
 	if (isAnimating())
-		_queuedActions.push_back(-int(msg.keycode));
+		_queuedActions.push_back(-(int)msg.keycode);
 	else
 		g_engine->noteKeyConsumed(msg);
 	return true;

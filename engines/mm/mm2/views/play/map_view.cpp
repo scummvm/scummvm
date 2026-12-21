@@ -162,7 +162,7 @@ void MapView::drawAutomapPanel() {
 		for (uint column = 0; column < 5; ++column) {
 			byte image = 0x1e;
 			if (available) {
-				const byte x = byte(column + mapX - 2), y = byte(row + mapY - 2);
+				const byte x = (byte)(column + mapX - 2), y = (byte)(row + mapY - 2);
 				byte tile = 0;
 				if (outdoor || (x < 16 && y < 16)) {
 					uint offset = Data::kMapWalls;
@@ -181,8 +181,8 @@ void MapView::drawAutomapPanel() {
 		if (mapX < 3 && !outdoor) {
 			int top = 0x11, bottom = 0x47;
 			if (mapY > 13) top = mapY * 11 - 0x7e;
-			if (mapY < 3) bottom = (int(mapY) - 2) * 11 + 0x47;
-			const int x = (2 - int(mapX)) * 16 + 0xe0;
+			if (mapY < 3) bottom = ((int)mapY - 2) * 11 + 0x47;
+			const int x = (2 - (int)mapX) * 16 + 0xe0;
 			Gfx::Windows &service = g_engine->getScreen()->windows();
 			service.setActiveWindowDrawColor(g_engine->_playState.resident[Data::kNormalTextColor]);
 			for (int line = 0; line < 3; ++line)
@@ -212,8 +212,8 @@ bool MapView::drawOutdoorScene() {
 	byte forwardTerrain[4], leftTerrain[4], rightTerrain[4];
 	byte forwardObjects[4], leftObjects[4], rightObjects[4];
 	const byte facingMask = state[Data::kFacingWallMask];
-	const byte leftMask = facingMask == 0xc0 ? 3 : byte(facingMask << 2);
-	const byte rightMask = facingMask == 3 ? 0xc0 : byte(facingMask >> 2);
+	const byte leftMask = facingMask == 0xc0 ? 3 : (byte)(facingMask << 2);
+	const byte rightMask = facingMask == 3 ? 0xc0 : (byte)(facingMask >> 2);
 	for (uint i = 0; i < 4; ++i) {
 		forwardTerrain[i] = state[Data::kTerrainSpriteClasses + (state[Data::kLookaheadTiles + i] & 0x1f)];
 		leftTerrain[i] = state[Data::kTerrainSpriteClasses + (state[Data::kLeftLookaheadTiles + i] & 0x1f)];
@@ -227,7 +227,7 @@ bool MapView::drawOutdoorScene() {
 	}
 	if (!floorFrame) return false;
 	g_engine->getScreen()->drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
-	if (int16(READ_LE_UINT16(state + Data::kSubdayTicks)) < 0x80) {
+	if (READ_LE_INT16(state + Data::kSubdayTicks) < 0x80) {
 		const Gfx::ImageFrame *skyFrame = sky.find(0);
 		if (!skyFrame) return false;
 		g_engine->getScreen()->drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
@@ -336,7 +336,7 @@ void MapView::draw() {
 		error("MM2: Missing play view background frame");
 	g_engine->getScreen()->drawSurface(floorFrame->_surface, 8, 0x44, &floorFrame->_mask, false);
 	g_engine->getScreen()->drawSurface(skyFrame->_surface, 8, 8, &skyFrame->_mask, false);
-	if (int16(READ_LE_UINT16(&g_engine->_playState.resident[Data::kSubdayTicks])) > 0x7f && ceilingIndex == 0)
+	if (READ_LE_INT16(&g_engine->_playState.resident[Data::kSubdayTicks]) > 0x7f && ceilingIndex == 0)
 		drawDirection();
 	auto drawWall = [&](byte mode, byte code, int side) {
 		if (!mode)
@@ -351,18 +351,18 @@ void MapView::draw() {
 			QueuedSprite entry;
 			bool append = true;
 			if (side == 0) {
-				entry = {int(index * 4 + 24), kQueueCenterX[index] - 8, kQueueCenterY[index]};
+				entry = {(int)(index * 4 + 24), kQueueCenterX[index] - 8, kQueueCenterY[index]};
 				if ((mapType == 2 || mapType == 5) && index == 0)
 					entry.x -= 8;
 			} else if (!high) {
-				entry = {int(index * 4 + (side > 0 ? 12 : 0)),
+				entry = {(int)(index * 4 + (side > 0 ? 12 : 0)),
 					side > 0 ? 200 - kQueueLeftX[index] : kQueueLeftX[index], kQueueLeftY[index]};
 				if (side < 0 && (mapType == 2 || mapType == 5) && index == 2)
 					entry.x += 8;
 				if (side > 0 && mapType == 0 && index == 2)
 					entry.y -= 2;
 			} else if (index) {
-				entry = {int(index * 4 + 24), side < 0 ? kQueueHighX[index] - 8 : 208 - kQueueHighX[index], kQueueCenterY[index]};
+				entry = {(int)(index * 4 + 24), side < 0 ? kQueueHighX[index] - 8 : 208 - kQueueHighX[index], kQueueCenterY[index]};
 				if (side < 0 && mapType == 0 && index == 2)
 					entry.y -= 2;
 				if (side > 0 && (index == 1 || index == 2))

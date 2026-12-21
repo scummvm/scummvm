@@ -40,9 +40,9 @@ uint16 itemRecordOffset(byte item) {
 }
 
 void applyItemAttributeBoost(byte *member, byte effect, byte attributes) {
-	const byte increment = byte(attributes + (effect & 15));
+	const byte increment = (byte)(attributes + (effect & 15));
 	byte &target = member[kItemBoostFields[(effect >> 4) & 7]];
-	target = byte(MIN<uint>(uint(target) + increment, 255));
+	target = (byte)MIN<uint>(target + increment, 255);
 }
 
 ItemUseResult activateItem(byte *state, byte *member, bool backpack, uint slot, ItemUseMode mode, byte &spell) {
@@ -58,7 +58,7 @@ ItemUseResult activateItem(byte *state, byte *member, bool backpack, uint slot, 
 		if (!backpack) return kItemDepleted;
 	}
 	if (effect & 0x80) {
-		spell = byte((effect & 0x7f) - 1);
+		spell = (byte)((effect & 0x7f) - 1);
 		return kItemSpell;
 	}
 	applyItemAttributeBoost(member, effect, attributes);
@@ -77,7 +77,7 @@ static bool updatePartyArmor(byte *state, uint partyCount) {
 			return false;
 		if (modifier >= 0xf0)
 			modifier = 0;
-		member[Data::kArmorClass] = byte(MIN<uint>(uint(member[Data::kEquipmentArmorClass]) + modifier, 255));
+		member[Data::kArmorClass] = (byte)MIN<uint>(member[Data::kEquipmentArmorClass] + modifier, 255);
 	}
 	return true;
 }
@@ -87,8 +87,8 @@ static void applyEquipmentBonus(const byte *state, byte *character, uint slot, b
 	const uint16 item = itemRecordOffset(id);
 	const byte amount = state[item + Data::kItemDamageOrArmor];
 	auto adjust = [&](byte &value, byte delta) {
-		if (add) value = byte(MIN<uint>(uint(value) + delta, 255));
-		else value = value < delta ? 0 : byte(value - delta);
+		if (add) value = (byte)MIN<uint>(value + delta, 255);
+		else value = value < delta ? 0 : (byte)(value - delta);
 	};
 	if (id >= 1 && id <= 0x5b) {
 		character[Data::kMeleeDamageDieSides] = add ? amount : 0;
@@ -104,7 +104,7 @@ static void applyEquipmentBonus(const byte *state, byte *character, uint slot, b
 	}
 	const byte bonus = state[item + Data::kItemAttributeBonus], kind = bonus >> 4;
 	if (bonus & 15) {
-		const byte delta = byte((attributes & 0x3f) + (bonus & 15));
+		const byte delta = (byte)((attributes & 0x3f) + (bonus & 15));
 		adjust(character[Data::kBaseMight + kind], delta);
 		if (kind < 6) adjust(character[Data::kCurrentMight + kind], delta);
 	}

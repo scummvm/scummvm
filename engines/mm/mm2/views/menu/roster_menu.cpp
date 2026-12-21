@@ -191,7 +191,7 @@ bool RosterMenu::stepTextLine(Common::String &result) {
 		if (key < 0)
 			continue;
 		const uint typedLength = _text._length;
-		const TextInputAction action = processTextInputKey(byte(key), _text._buffer.data(),
+		const TextInputAction action = processTextInputKey((byte)key, _text._buffer.data(),
 			_text._maxLength, _text._length);
 		if (action == kTextCancel) {
 			drawTextCursor(true);

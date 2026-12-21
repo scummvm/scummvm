@@ -92,7 +92,7 @@ bool Sound::isEffectPlaying() const {
 
 void Sound::queueEffectTone(uint16 frequency, uint16 ticks) {
 	const uint16 divisor = speakerPitDivisor(frequency);
-	queueTone(float(kPitFrequency) / (divisor ? divisor : 0x10000), timerTicksToMicros(ticks));
+	queueTone((float)kPitFrequency / (divisor ? divisor : 0x10000), timerTicksToMicros(ticks));
 }
 
 bool Sound::playTimerDriverMelody() {
@@ -116,7 +116,7 @@ bool Sound::playTimerDriverMelody() {
 
 		const byte durationIndex = data[pos++];
 		const uint durationOffset = kDurationTableOffset + durationIndex * 2;
-		const uint frequencyOffset = kFrequencyTableOffset + byte(note - 0x28) * 2;
+		const uint frequencyOffset = kFrequencyTableOffset + (byte)(note - 0x28) * 2;
 		if (durationOffset + 1 >= data.size() || frequencyOffset + 1 >= data.size())
 			break;
 		const uint32 durationUs = timerTicksToMicros(READ_LE_UINT16(&data[durationOffset]) + 1);
@@ -124,7 +124,7 @@ bool Sound::playTimerDriverMelody() {
 		if (frequency) {
 			const uint16 divisor = speakerPitDivisor(frequency);
 			_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSquare,
-					float(kPitFrequency) / (divisor ? divisor : 0x10000), durationUs);
+					(float)kPitFrequency / (divisor ? divisor : 0x10000), durationUs);
 		} else {
 			_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, durationUs);
 		}

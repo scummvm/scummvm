@@ -80,7 +80,7 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 			_frameCursor = READ_LE_UINT16(resident + 0x50fd);
 			if (_frameCursor == 0xffff) {
 				const uint16 cursor = READ_LE_UINT16(resident + Data::kMonsterAnimationCursor);
-				byte sequence = resident[uint16(Data::kResourceScratchPrefix + cursor)];
+				byte sequence = resident[(uint16)(Data::kResourceScratchPrefix + cursor)];
 				if (sequence == 0xff) {
 					if (resident[Data::kAnimationFrameCommand] != Data::kLoopAnimation) {
 						key = (key & 0xff00) | 0xff;
@@ -96,10 +96,10 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 					if (!residentRandomRange(resident, 1, sequence & 0x7f, key))
 						return kAnimationInvalid;
 				}
-				if (!byte(key))
+				if (!(byte)key)
 					return kAnimationInvalid;
 				_frameCursor = Data::kResourceScratchPrefix;
-				for (uint i = 0; i < byte(key); ++i) {
+				for (uint i = 0; i < (byte)key; ++i) {
 					uint searched = 0;
 					while (resident[_frameCursor++] != 0xff)
 						if (++searched == 0x10000)
@@ -116,7 +116,7 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 				_phase = kFinishSequence;
 				break;
 			}
-			const uint16 selected = int8(frame) >= int8(resident[Data::kMonsterFrameCount]) ? 0 : frame;
+			const uint16 selected = (int8)frame >= (int8)resident[Data::kMonsterFrameCount] ? 0 : frame;
 			if (!drawFrame(selected, READ_LE_UINT16(resident + Data::kAnimationDrawX),
 					READ_LE_UINT16(resident + Data::kAnimationDrawY)))
 				return kAnimationInvalid;
@@ -134,8 +134,8 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 				return kAnimationDone;
 			}
 			const uint16 cursor = READ_LE_UINT16(resident + Data::kMonsterAnimationCursor) + 1;
-			const byte delay = resident[uint16(Data::kResourceScratchPrefix + cursor)];
-			WRITE_LE_UINT16(resident + Data::kMonsterAnimationCursor, uint16(cursor + 1));
+			const byte delay = resident[(uint16)(Data::kResourceScratchPrefix + cursor)];
+			WRITE_LE_UINT16(resident + Data::kMonsterAnimationCursor, (uint16)(cursor + 1));
 			if (key) {
 				_phase = kStart;
 				return kAnimationDone;
@@ -177,14 +177,14 @@ bool applyMonsterAnimation(const MonsterAnimationResource &animation, byte *resi
 		for (uint i = 0; i < 36; ++i)
 			resident[Data::kResourceScratchPrefix + i] = resident[Data::kMonsterFrameOverride + i];
 	}
-	resident[Data::kMonsterFrameCount] = byte(animation.frameCount());
+	resident[Data::kMonsterFrameCount] = (byte)(animation.frameCount());
 	if (animation.format() == kImageFormatEGA16)
 		WRITE_LE_UINT16(resident + Data::kMonsterAnimationDataSize, animation.metadataLength());
 	WRITE_LE_UINT16(resident + Data::kMonsterAnimationCursor, 0xffff);
 	resident[Data::kMonsterAnimationTerminator] = 0xff;
 	uint16 special = 0;
 	for (uint i = 0; i < 24; ++i) {
-		if (resident[Data::kSpecialMonsterPictures + i] == byte(animation.pictureId())) {
+		if (resident[Data::kSpecialMonsterPictures + i] == (byte)(animation.pictureId())) {
 			special = 1;
 			break;
 		}

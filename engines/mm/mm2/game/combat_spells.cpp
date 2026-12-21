@@ -58,7 +58,7 @@ CastPreparation prepareCombatCast(CombatCast &cast, byte *state, uint size, byte
 	if (item) state[Data::kCastingFromItem] = 1;
 	WRITE_LE_UINT16(&state[Data::kSpellDamage], 0);
 	state[Data::kSpellStatusMode] = 0;
-	WRITE_LE_UINT16(&state[Data::kCurrentSpellCasterOffset], uint16(caster - state));
+	WRITE_LE_UINT16(&state[Data::kCurrentSpellCasterOffset], (uint16)(caster - state));
 	state[Data::kCastingSpell] = 1;
 	if (spellId == Game::kTurnUndead || spellId == Game::kHolyWord) {
 		cast.kind = Game::CombatSpellKind::banish;
@@ -178,7 +178,7 @@ PartyBoost castCombatBoost(byte *state, byte target, uint16 spellId) {
 			if (member[Data::kCurrentEndurance]) {
 				--member[Data::kCurrentEndurance];
 				WRITE_LE_UINT16(member + Data::kHitPoints, 0);
-				WRITE_LE_UINT16(&state[Data::kSpellDamage], (uint16(member[Data::kMeleeDamageDieSides]) + member[Data::kMeleeWeaponBonus] + 10) * 2);
+				WRITE_LE_UINT16(&state[Data::kSpellDamage], ((uint16)member[Data::kMeleeDamageDieSides] + member[Data::kMeleeWeaponBonus] + 10) * 2);
 				++state[Data::kFrenzyBypassesResistance];
 				return kFrenzyAttack;
 			}
@@ -209,20 +209,20 @@ bool rollOffensiveSpell(byte *state, const byte *character, uint16 spellId, byte
 		for (uint levelIndex = 0; levelIndex < character[Data::kCurrentLevel]; ++levelIndex) {
 			uint16 die = 0;
 			if (sides && !rng.range(1, sides, die)) return false;
-			rolled = uint16(rolled + die + bonus);
+			rolled = (uint16)(rolled + die + bonus);
 		}
 	} else if (randomHigh) {
 		if (!rng.range(randomLow, randomHigh, rolled)) return false;
-		rolled = uint16(rolled + randomBonus);
+		rolled = (uint16)(rolled + randomBonus);
 	}
 	if (spellId == Game::kMassDistortion) rolled = READ_LE_UINT16(&state[Data::kMonsterHitPoints + target * 2]) >> 1;
 	if (status == 0xff) {
 		uint16 statusRoll;
 		if (!rng.range(1, 9, statusRoll)) return false;
-		status = byte(statusRoll);
+		status = (byte)statusRoll;
 		if (status == 7) {
 			if (!rng.range(1, 4, statusRoll)) return false;
-			state[Data::kSpellEncasementKind] = byte(statusRoll);
+			state[Data::kSpellEncasementKind] = (byte)statusRoll;
 		}
 	}
 	WRITE_LE_UINT16(&state[Data::kRandomSeed], rng.seed());
@@ -243,7 +243,7 @@ bool rollOffensiveSpell(byte *state, const byte *character, uint16 spellId, byte
 }
 
 bool healMoonRayParty(byte *state) {
-	const int16 count = int16(READ_LE_UINT16(&state[Data::kPartyCount]));
+	const int16 count = READ_LE_INT16(&state[Data::kPartyCount]);
 	if (count > 8) return false;
 	ResidentRandom healingRng(READ_LE_UINT16(&state[Data::kRandomSeed]));
 	for (int i = 0; i < count; ++i) {
@@ -256,7 +256,7 @@ bool healMoonRayParty(byte *state) {
 		WRITE_LE_UINT16(&state[Data::kSpellDamage], healing);
 		if (member[Data::kCondition] < Data::kTerminalCondition) {
 			member[Data::kCondition] &= 0x2f;
-			const uint16 hp = uint16(READ_LE_UINT16(member + Data::kHitPoints) + healing);
+			const uint16 hp = (uint16)(READ_LE_UINT16(member + Data::kHitPoints) + healing);
 			WRITE_LE_UINT16(member + Data::kHitPoints, MIN<uint16>(hp, READ_LE_UINT16(member + Data::kCurrentMaxHitPoints)));
 		}
 	}
@@ -269,9 +269,9 @@ bool useDivineIntervention(byte *state, byte *character, bool &succeeded) {
 	if (state[Data::kDivineInterventionUsed]) succeeded = false;
 	else {
 		++state[Data::kDivineInterventionUsed];
-		character[Data::kAgeYears] = byte(character[Data::kAgeYears] + 5);
+		character[Data::kAgeYears] = (byte)(character[Data::kAgeYears] + 5);
 		if (character[Data::kAgeYears] > 200) character[Data::kAgeYears] = 200;
-		const int16 count = int16(READ_LE_UINT16(&state[Data::kPartyCount]));
+		const int16 count = READ_LE_INT16(&state[Data::kPartyCount]);
 		if (count > 8) return false;
 		for (int i = 0; i < count; ++i) {
 			const uint16 memberSlot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + i * 2]);
@@ -299,12 +299,12 @@ bool resolveSpellHit(byte *state, uint size, byte first, byte kind, SpellHit &hi
 	if (!state[Data::kFrenzyBypassesResistance]) {
 		if (state[Data::kMonsterMagicResistance]) {
 			if (!roll(state[caster + Data::kCurrentLevel], 90, value)) return false;
-			resisted = byte(value) < state[Data::kMonsterMagicResistance];
+			resisted = (byte)value < state[Data::kMonsterMagicResistance];
 		}
 		if (!resisted && kind) resisted = state[Data::kMonsterElementResistances + (kind - 1)] != 0;
 		if (!resisted) {
 			if (!roll(1, 191, value)) return false;
-			if (byte(value) <= state[Data::kEncounterMonsterIds + first]) {
+			if ((byte)value <= state[Data::kEncounterMonsterIds + first]) {
 				if (!state[Data::kSpellStatusMode]) WRITE_LE_UINT16(state + Data::kSpellDamage, READ_LE_UINT16(state + Data::kSpellDamage) >> 1);
 				else if (state[Data::kSpellStatusMode] == 1) {
 					if (state[Data::kSpellStatusCode] < 9) resisted = true;
@@ -399,7 +399,7 @@ bool applyCombatSpell(byte *resident, uint size, const byte *character, uint cha
 		else ++resident[Data::kEntrapmentCounter];
 		return true;
 	case kHolyBonus:
-		resident[Data::kHolyBonusCounter] = byte(resident[Data::kHolyBonusCounter] + (character[Data::kCurrentLevel] >> 1));
+		resident[Data::kHolyBonusCounter] = (byte)(resident[Data::kHolyBonusCounter] + (character[Data::kCurrentLevel] >> 1));
 		return true;
 	default:
 		return false;
@@ -465,7 +465,7 @@ BanishStep nextBanish(UndeadTargets &undead, byte *state, uint size, const byte 
 				if (!rng.range(1, undead.strength, threshold)) return BanishStep::invalid;
 				WRITE_LE_UINT16(&state[Data::kRandomSeed], rng.seed());
 			}
-			if (id <= byte(threshold)) {
+			if (id <= (byte)threshold) {
 				++undead.removed;
 				return BanishStep::removed;
 			}

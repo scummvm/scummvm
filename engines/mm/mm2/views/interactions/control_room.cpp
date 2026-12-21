@@ -79,7 +79,7 @@ void ControlRoom::draw() {
 	case kEntrance:
 		services.clearTrainingRegion(0);
 		for (uint i = 0; i < 4; ++i) {
-			services.setTrainingCursor(1, byte(19 + i));
+			services.setTrainingCursor(1, (byte)(19 + i));
 			services.writeResidentText(READ_LE_UINT16(state + kGuardMessages + i * 2));
 		}
 		return;
@@ -96,7 +96,7 @@ void ControlRoom::draw() {
 	case kPassword:
 		services.drawTrainingJunctions(); services.clearTrainingRegion(2);
 		for (uint i = 0; i < 4; ++i) {
-			services.setTrainingCursor(1, byte(17 + i));
+			services.setTrainingCursor(1, (byte)(17 + i));
 			services.writeResidentText(READ_LE_UINT16(state + kPasswordPromptLines + i * 2));
 		}
 		return;
@@ -143,11 +143,11 @@ void ControlRoom::drawScore() {
 	services.engine.getScreen()->drawCharacterFrame(state[Data::kMenuTextColor]);
 	services.clearTrainingRegion(3);
 	for (uint i = 0; i < 11; ++i) {
-		services.setTrainingCursor(15, byte(i + 1));
+		services.setTrainingCursor(15, (byte)(i + 1));
 		services.writeResidentText(READ_LE_UINT16(state + kEndingTitleLines + i * 2));
 	}
 	for (uint i = 0; i < 10; ++i) {
-		services.setTrainingCursor(1, byte(i + 13));
+		services.setTrainingCursor(1, (byte)(i + 13));
 		services.writeResidentText(READ_LE_UINT16(state + kScoreLines + i * 2));
 	}
 	services.setTrainingCursor(13, 13); services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattlesWon));
@@ -268,12 +268,12 @@ bool ControlRoom::beginCipher() {
 	services.clearTrainingRegion(4);
 	services.engine.getScreen()->drawCharacterFrame(state[Data::kMenuTextColor]);
 	for (uint i = 0; i < 14; ++i) {
-		services.setTrainingCursor(1, byte(i + 2));
+		services.setTrainingCursor(1, (byte)(i + 2));
 		services.writeResidentText(READ_LE_UINT16(state + kCipherInstructions + i * 2));
 	}
 	for (uint i = 0; i < 4; ++i) {
 		uint16 text = READ_LE_UINT16(state + kCipherMessageLines + i * 2);
-		services.setTrainingCursor(1, byte(i + 17));
+		services.setTrainingCursor(1, (byte)(i + 17));
 		while (state[text]) { services.writeTrainingCharacter(Game::encodeCipherLetter(state, state[text])); ++text; }
 	}
 	services.engine.getScreen()->drawText(1, 22, "Answer= Preamble     Code=", state[Data::kNormalTextColor], false);
@@ -300,7 +300,7 @@ bool ControlRoom::pollCipher() {
 		return waitTicks(50);
 	}
 	_cursor = ' ';
-	const byte key = byte(polled);
+	const byte key = (byte)polled;
 	if ((key == 8 || key == 0xf0) && _length) {
 		--_length;
 	} else if (key >= 0x20 && key <= 0x7f && _length < 8) {

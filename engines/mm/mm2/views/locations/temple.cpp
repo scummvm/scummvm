@@ -92,7 +92,7 @@ bool Temple::startDialog() {
 	_blessing = _refreshName = _membership = false;
 	_phase = kGreeting;
 	if (_guild) {
-		const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+		const int16 count = Data::partyMemberCount(state);
 		if (count < 0 || count > 8 || state[Data::kCurrentMapId] >= ARRAYSIZE(kGuildTownMasks)) return false;
 		for (int i = 0; i < count && !_membership; ++i) {
 			const uint16 slot = Data::partyRosterSlot(state, i);
@@ -103,7 +103,7 @@ bool Temple::startDialog() {
 	for (uint i = 0; i < 3; ++i) {
 		const uint16 address = READ_LE_UINT16(state + kServiceMenuLines + (3 + i) * 2);
 		state[address] = (_guild ? 'A' : 'D') + i;
-		state[uint16(address + 9)] = _guild ? 'S' : 'C';
+		state[(uint16)(address + 9)] = _guild ? 'S' : 'C';
 	}
 	WRITE_LE_UINT16(state + kLastSelectedMember, 0xffff);
 	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
@@ -169,14 +169,14 @@ bool Temple::drawMember() {
 		services.clearTrainingRegion(2);
 		const bool changed = _offer.healed;
 		services.setTrainingCursor(13, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')');
-		services.writeTrainingCharacter(' '); services.writeResidentText(uint16(Data::kRoster + slot * Data::kCharacterRecordSize));
+		services.writeTrainingCharacter(' '); services.writeResidentText((uint16)(Data::kRoster + slot * Data::kCharacterRecordSize));
 		services.engine.getScreen()->drawText(5, 19, changed ? "has been healed.  Select another" : "  is healthy.  Select another", services.textColor, false);
 		services.engine.getScreen()->drawText(17, 20, "character.", services.textColor, false);
 		return true;
 	}
-	const int16 previous = int16(READ_LE_UINT16(state + kLastSelectedMember));
-	if (int16(_selected) != previous &&
-			(previous == -1 || int16(Data::partyRosterSlot(state, previous)) > 0x17)) {
+	const int16 previous = READ_LE_INT16(state + kLastSelectedMember);
+	if ((int16)_selected != previous &&
+			(previous == -1 || Data::signedPartyRosterSlot(state, previous) > 0x17)) {
 		services.clearTrainingRegion(2);
 		services.engine.getScreen()->drawText(2, 17, "  Temple  ", 0, services.textColor, false);
 		for (uint i = 0; i < 4; ++i) {
@@ -190,7 +190,7 @@ bool Temple::drawMember() {
 		services.writeResidentText(READ_LE_UINT16(state + kServiceMenuLines + i * 2));
 	}
 	services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')');
-	services.writeResidentText(uint16(Data::kRoster + slot * Data::kCharacterRecordSize));
+	services.writeResidentText((uint16)(Data::kRoster + slot * Data::kCharacterRecordSize));
 	drawGold(READ_LE_UINT32(member + Data::kGold));
 	const uint32 *price = _offer.price;
 	for (uint i = 0; i < 3; ++i) {
@@ -230,7 +230,7 @@ bool Temple::drawGuild() {
 	}
 	if (_selected != READ_LE_UINT16(state + kLastSelectedMember)) {
 		services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')');
-		services.writeResidentText(uint16(Data::kRoster + slot * Data::kCharacterRecordSize));
+		services.writeResidentText((uint16)(Data::kRoster + slot * Data::kCharacterRecordSize));
 		services.engine.getScreen()->clearMenu2Cells(7, 19, 16, 19);
 		services.setTrainingCursor(7, 19); services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold));
 	}
@@ -243,7 +243,7 @@ bool Temple::leave() {
 	if (_phase != kGreeting)
 		services.drawPlayStatusSeparator();
 	if (!services.redrawRegions(state, services.engine.playResidentState().size())) return false;
-	if (!_guild && int16(READ_LE_UINT16(state + Game::kBlessingsReceived)) != 0) {
+	if (!_guild && READ_LE_INT16(state + Game::kBlessingsReceived) != 0) {
 		g_engine->getScreen()->selectPage(0);
 		g_engine->panelsView().selectPanel(Data::kProtectionPanel, true);
 	}
@@ -253,7 +253,7 @@ bool Temple::leave() {
 bool Temple::handleInput(uint16 key) {
 	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
-	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+	const int16 count = Data::partyMemberCount(state);
 	if (_phase == kResult) {
 		if (_blessing) {
 			Game::grantTempleBlessing(state);
@@ -266,7 +266,7 @@ bool Temple::handleInput(uint16 key) {
 		_phase = kMember;
 		return selectCustomer();
 	}
-	if (state[uint16(Data::kCharacterClassification + key)] & 2)
+	if (state[(uint16)(Data::kCharacterClassification + key)] & 2)
 		key -= 0x20;
 	if (_phase == kGreeting) {
 		if (key != 'Y' && key != 'N')
@@ -276,11 +276,11 @@ bool Temple::handleInput(uint16 key) {
 		state[Data::kActionResult] = 1;
 		state[Data::kDirtyRegions] |= Data::kRedrawStatus;
 		if (count < 0 || count > 8 || (!_guild && !count)) return false;
-		while (_selected < uint(count) && int16(Data::partyRosterSlot(state, _selected)) >= 24) ++_selected;
+		while (_selected < (uint)count && Data::signedPartyRosterSlot(state, _selected) >= 24) ++_selected;
 		services.drawServiceJunctions();
 		services.drawEscapePrompt();
 		_phase = kMember;
-		if (_selected >= uint(count))
+		if (_selected >= (uint)count)
 			return !_guild && leave();
 		if (!_guild)
 			return selectCustomer();
@@ -300,7 +300,7 @@ bool Temple::handleInput(uint16 key) {
 	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
 	if (key >= '1' && key < '1' + count) {
 		const uint next = key - '1';
-		if (_guild && (next == _selected || int16(Data::partyRosterSlot(state, next)) >= 24))
+		if (_guild && (next == _selected || Data::signedPartyRosterSlot(state, next) >= 24))
 			return waitMonster();
 		if (!_guild && slot < 24 && next == _selected)
 			return waitMonster();

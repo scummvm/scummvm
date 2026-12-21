@@ -204,7 +204,7 @@ bool PartySheet::chooseAction(uint16 key) {
 	byte *state = residentState.data();
 	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
 	if (key != 0x1b && (key < '1' || key > (state[Data::kPanelMode] == Data::kCombatPanel ? 'v' : 'z'))) return waitKey();
-	if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+	if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 	if (key == 0x1b || key == 'Q' || (key >= '1' && key < '1' + _count))
 		return selectMember(key);
 	if (state[Data::kPanelMode] == Data::kCombatPanel && key == 'V') {
@@ -245,7 +245,7 @@ bool PartySheet::changeItem(uint16 key) {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+	if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 	const bool backpack = key >= 'A' && key <= 'F' && member[Data::kBackpackItems + key - 'A'];
 	const bool worn = key >= '1' && key <= '6' && member[Data::kEquippedItemIds + key - '1'];
 	if (key != 0x1b && !((_command != 'R' && backpack) || ((_command == 'R' || _command == 'U') && worn)))
@@ -337,7 +337,7 @@ bool PartySheet::trade(uint16 key) {
 		present();
 		return waitNumber(_edit, _tradeType == '3' ? 2 : 4);
 	case kTradeItem: {
-		if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 		if (key == 0x1b) return showTrade();
 		if (key < 'A' || key > 'F' || !member[Data::kBackpackItems + key - 'A']) return waitKey();
 		state[Data::kRefreshCharacterSheet] = 1;
@@ -568,7 +568,7 @@ bool PartySheet::castOnItem(uint16 itemKey) {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	byte *member = state + Data::kRoster + _slot * Data::kCharacterRecordSize;
-	if (state[uint16(Data::kCharacterClassification + itemKey)] & 2) itemKey -= 0x20;
+	if (state[(uint16)(Data::kCharacterClassification + itemKey)] & 2) itemKey -= 0x20;
 	if (itemKey != 0x1b && (itemKey < 'A' || itemKey > 'F'))
 		return waitKey();
 	switch (Game::castInventorySpell(state, member, _spell, itemKey == 0x1b ? -1 : itemKey - 'A')) {
@@ -655,7 +655,7 @@ bool PartySheet::castInput(uint16 key) {
 		if (!level && !Game::getKnownSpellId(member, Data::kCharacterRecordSize, _level, key - '0', spell))
 			return waitCursor(20, 22);
 		uint16 flags = READ_LE_UINT16(state + Data::kTextCursorAdvanceEnabled);
-		Gfx::TextWindowState window{0, 0, 39, 24, 20, byte(level ? 21 : 22), true};
+		Gfx::TextWindowState window{0, 0, 39, 24, 20, (byte)(level ? 21 : 22), true};
 		ScriptServices::WindowInput input(scriptServices, flags, window, state[Data::kNormalTextColor], 0);
 		if (!input.writeCharacter(key)) return false;
 		if (!level) return prepareCast(spell);
@@ -689,7 +689,7 @@ bool PartySheet::castInput(uint16 key) {
 		return spellMessage(true);
 	case kFlight:
 		if (key == 0x1b) return spellMessage(false);
-		if (state[uint16(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
 		if (key < 'A' || key > 'E') return waitKey();
 		_letter = key;
 		_phase = kFlightRow;

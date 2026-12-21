@@ -79,8 +79,8 @@ void MM2Engine::initRenderMode() {
 void MM2Engine::mixResidentSeedWithClock() {
 	TimeDate time;
 	g_system->getTimeAndDate(time);
-	const uint16 cx = uint16((time.tm_hour << 8) | time.tm_min);
-	const uint16 dx = uint16((time.tm_sec << 8) | ((g_system->getMillis() / 10) % 100));
+	const uint16 cx = (uint16)((time.tm_hour << 8) | time.tm_min);
+	const uint16 dx = (uint16)((time.tm_sec << 8) | ((g_system->getMillis() / 10) % 100));
 	ResidentRandom seedMixer(_residentSeed);
 	seedMixer.mixDosTime(dx, cx);
 	_residentSeed = seedMixer.seed();
@@ -187,7 +187,7 @@ MM2Engine::PollResult MM2Engine::pollViewEvents() {
 
 void MM2Engine::updateViewFrame(uint32 &nextFrame) {
 	const uint32 now = g_system->getMillis();
-	if (nextFrame && int32(now - nextFrame) < 0)
+	if (nextFrame && (int32)(now - nextFrame) < 0)
 		return;
 	nextFrame = now + 1000 / getFrameRate();
 	tick();
@@ -204,7 +204,7 @@ void MM2Engine::runViewLoop() {
 	while (focusedView() && !Engine::shouldQuit()) {
 		auto *view = dynamic_cast<Views::PlayInput *>(focusedView());
 		const bool playing = view && view->effectPending();
-		if (playing && int32(g_system->getMillis() - view->effectDeadline()) >= 0) {
+		if (playing && (int32)(g_system->getMillis() - view->effectDeadline()) >= 0) {
 			view->tick();
 			if (focusedView() != view || !view->effectPending())
 				continue;
@@ -239,7 +239,7 @@ void MM2Engine::runViewLoop() {
 				replaceView(&_views->_play, true);
 				view = &playView();
 			}
-			if (view && view->nextInputPoll(deadline) && int32(g_system->getMillis() - deadline) >= 0) {
+			if (view && view->nextInputPoll(deadline) && (int32)(g_system->getMillis() - deadline) >= 0) {
 				view->tick();
 				resume = Resume::afterTick;
 				continue;
@@ -249,7 +249,7 @@ void MM2Engine::runViewLoop() {
 		resume = Resume::poll;
 		uint32 delay = 10;
 		if (view && view->nextInputPoll(deadline)) {
-			const int32 remaining = int32(deadline - g_system->getMillis());
+			const int32 remaining = (int32)(deadline - g_system->getMillis());
 			delay = remaining > 0 ? MIN<uint32>(delay, remaining) : 1;
 		}
 		g_system->delayMillis(delay);

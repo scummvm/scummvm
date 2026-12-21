@@ -43,6 +43,7 @@ bool getPartyRecordOffset(const byte *resident, uint16 index, uint16 &record, in
 
 int16 partyMemberCount(const byte *resident);
 uint16 partyRosterSlot(const byte *resident, uint16 index);
+int16 signedPartyRosterSlot(const byte *resident, uint16 index);
 bool partyHasSlot(const byte *resident, uint16 slot);
 uint countPartyBank(const byte *resident, bool hirelings);
 bool appendPartySlot(byte *resident, uint16 slot);

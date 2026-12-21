@@ -55,7 +55,7 @@ bool FullMap::open() {
 	service.drawEscapePrompt();
 	byte images[256];
 	for (uint16 y = 0; y < 16; ++y) {
-		const uint16 visited = READ_LE_UINT16(resident + uint16(Data::kVisitedMapTiles + resident[Data::kCurrentMapId] * 0x20 + y * 2));
+		const uint16 visited = READ_LE_UINT16(resident + (uint16)(Data::kVisitedMapTiles + resident[Data::kCurrentMapId] * 0x20 + y * 2));
 		for (uint16 x = 0; x < 16; ++x) {
 			const uint16 mask = READ_LE_UINT16(resident + Data::kVisitedColumnMasks + x * 2);
 			byte image = 0xff;
@@ -108,7 +108,7 @@ void FullMap::drawPosition() {
 
 bool FullMap::tick() {
 	const uint32 now = g_system->getMillis();
-	if (int32(now - _nextPoll) < 0)
+	if ((int32)(now - _nextPoll) < 0)
 		return true;
 
 	if (pollKey() == 0x1b) {
@@ -122,7 +122,7 @@ bool FullMap::tick() {
 		drawPosition();
 		const uint32 delay = timerTicksToMillis(0xfa);
 		_nextPoll += delay;
-		if (int32(now - _nextPoll) >= 0)
+		if ((int32)(now - _nextPoll) >= 0)
 			_nextPoll = now + delay;
 	}
 	return true;

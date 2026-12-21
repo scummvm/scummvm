@@ -62,7 +62,7 @@ void PlayState::refreshViewState() {
 	if (cartographers) {
 		if (x > 16)
 			error("MM2: Automap column %u is not implemented", x);
-		const uint16 offset = uint16(Data::kVisitedMapTiles + resident[Data::kCurrentMapId] * 0x20 + y * 2);
+		const uint16 offset = (uint16)(Data::kVisitedMapTiles + resident[Data::kCurrentMapId] * 0x20 + y * 2);
 		const uint16 visited = READ_LE_UINT16(&resident[offset]);
 		const uint16 mask = READ_LE_UINT16(&resident[Data::kVisitedColumnMasks + x * 2]);
 		WRITE_LE_UINT16(&resident[offset], visited | mask);

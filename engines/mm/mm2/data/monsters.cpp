@@ -39,7 +39,7 @@ bool decodeEncounterMonster(const byte *packed, uint packedSize, byte *resident,
 	for (uint i = 0; i < 14; ++i)
 		out[i] = packed[i] & 0x7f;
 	const byte hp = packed[14], xp = packed[15];
-	WRITE_LE_UINT16(resident + kDecodedMonsterHitPoints, uint16(READ_LE_UINT16(resident + Data::kMonsterStatScales + (hp >> 6) * 2) * ((hp & 0x3f) + 1)));
+	WRITE_LE_UINT16(resident + kDecodedMonsterHitPoints, (uint16)(READ_LE_UINT16(resident + Data::kMonsterStatScales + (hp >> 6) * 2) * ((hp & 0x3f) + 1)));
 	uint32 experience = READ_LE_UINT16(resident + Data::kMonsterStatScales + ((xp & 0x60) >> 5) * 2) * ((xp & 0x1f) + 1);
 	if (xp & 0x80)
 		experience *= 1000;

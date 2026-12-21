@@ -86,14 +86,14 @@ bool Training::showMember() {
 	int16 roster;
 	if (!Data::getPartyRecordOffset(resident, _selected, _record, roster))
 		return false;
-	_hireling = roster >= int(Roster::kSlotCount);
+	_hireling = roster >= (int)Roster::kSlotCount;
 	uint32 required;
 	if (!Game::getTrainingExperience(resident, size, _record, required))
 		return false;
 	const uint32 experience = READ_LE_UINT32(resident + _record + Data::kExperience);
 	_enoughExperience = experience >= required;
 	_needed = _enoughExperience ? 0 : required - experience;
-	if (_enoughExperience && !Game::calculateTrainingCost(resident, size, _record, int16(_selected), _cost))
+	if (_enoughExperience && !Game::calculateTrainingCost(resident, size, _record, (int16)_selected, _cost))
 		return false;
 	_phase = kMember;
 	present();
@@ -107,7 +107,7 @@ void Training::draw() {
 		const byte town = resident[Data::kCurrentMapId];
 		services.clearTrainingRegion(0);
 		for (uint i = 0; i < ARRAYSIZE(Data::kTrainingGreetings[town]); ++i) {
-			services.setTrainingCursor(1, byte(i + 19));
+			services.setTrainingCursor(1, (byte)(i + 19));
 			services.writeText(Data::kTrainingGreetings[town][i]);
 		}
 		return;
@@ -119,7 +119,7 @@ void Training::draw() {
 	services.clearTrainingRegion(7);
 	services.clearTrainingCells(2, 18, 15, 20);
 	services.setTrainingCursor(2, 18);
-	services.writeTrainingCharacter(byte(_selected + '1'));
+	services.writeTrainingCharacter((byte)(_selected + '1'));
 	services.writeText(") ");
 	services.writeResidentText(_record);
 	services.setTrainingCursor(2, 19);
@@ -154,7 +154,7 @@ bool Training::handleInput(uint16 key) {
 	byte *resident = g_engine->playResidentState().data();
 	if (_phase == kResult)
 		return showMember();
-	if (resident[uint16(Data::kCharacterClassification + key)] & 2)
+	if (resident[(uint16)(Data::kCharacterClassification + key)] & 2)
 		key -= 0x20;
 	if (_phase == kGreeting) {
 		if (key != 'Y' && key != 'N')
@@ -179,7 +179,7 @@ bool Training::handleInput(uint16 key) {
 		services.finishTrainingRegions();
 		return endDialog();
 	}
-	if (key == 'G' && int16(Data::partyRosterSlot(resident, _selected)) < int(Roster::kSlotCount)) {
+	if (key == 'G' && Data::signedPartyRosterSlot(resident, _selected) < (int)Roster::kSlotCount) {
 		if (!services.gatherTrainingGold(_selected))
 			return false;
 		services.setTrainingCursor(7, 19);
@@ -190,7 +190,7 @@ bool Training::handleInput(uint16 key) {
 		_phase = kResult;
 		present();
 	} else {
-		const int16 index = int16(uint16(key - '1'));
+		const int16 index = (int16)(key - '1');
 		if (index >= 0 && index < Data::partyMemberCount(resident)) {
 			_selected = index;
 			return showMember();

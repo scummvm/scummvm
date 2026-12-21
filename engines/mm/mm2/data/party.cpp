@@ -34,7 +34,7 @@ bool canAddInnMember(uint slot, uint regulars, uint total) {
 
 bool checkPartyIntoInn(byte *state) {
 	state[Data::kActionResult] = 1;
-	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+	const int16 count = partyMemberCount(state);
 	if (count > 8) return false;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
@@ -51,9 +51,9 @@ static void distributeSupplies(byte **members, uint count, byte *recipient, bool
 	const uint32 capacity = food ? 0xff : 0xffff;
 	const bool splitRemainder = share + remainder > capacity;
 	for (uint i = 0; i < count; ++i) {
-		const uint32 extra = splitRemainder ? uint32(i < remainder) : (members[i] == recipient ? remainder : 0);
+		const uint32 extra = splitRemainder ? (uint32)(i < remainder) : (members[i] == recipient ? remainder : 0);
 		if (food)
-			members[i][kFood] = byte(share + extra);
+			members[i][kFood] = (byte)(share + extra);
 		else
 			WRITE_LE_UINT16(members[i] + kGems, share + extra);
 	}
@@ -65,7 +65,7 @@ bool poolPartySupplies(byte *state, uint count, uint slot, Supply supply, bool s
 	byte *members[8];
 	int16 slots[8];
 	for (uint i = 0; i < count; ++i) {
-		slots[i] = int16(READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2));
+		slots[i] = READ_LE_INT16(state + Data::kPartyRosterIndices + i * 2);
 		if (slots[i] < 0 || slots[i] >= 48) return false;
 		members[i] = state + Data::kRoster + slots[i] * Data::kCharacterRecordSize;
 	}
@@ -117,7 +117,7 @@ TradeOutcome tradeSupplies(byte *member, byte *target, uint targetSlot, Supply s
 		}
 	} else if (supply == kGemSupply) {
 		const uint32 gems = READ_LE_UINT16(member + kGems);
-		const uint32 received = uint32(READ_LE_UINT16(target + kGems)) + amount;
+		const uint32 received = (uint32)(READ_LE_UINT16(target + kGems)) + amount;
 		if (gems < amount || (target != member && received > 0xffff))
 			return kTradeTooMuch;
 		if (target != member) {
@@ -125,7 +125,7 @@ TradeOutcome tradeSupplies(byte *member, byte *target, uint targetSlot, Supply s
 			WRITE_LE_UINT16(target + kGems, received);
 		}
 	} else {
-		const byte portion = byte(amount), sum = byte(target[Data::kFood] + portion);
+		const byte portion = (byte)amount, sum = (byte)(target[Data::kFood] + portion);
 		if (amount > 40 || member[Data::kFood] < portion || sum < target[Data::kFood] || sum > 40) return kTradeTooMuch;
 		else { member[Data::kFood] -= portion; target[Data::kFood] += portion; }
 	}
@@ -147,26 +147,30 @@ TradeOutcome tradePackItem(byte *member, byte *target, uint sourceItem) {
 }
 
 DismissResult dismissHireling(byte *state, uint size, uint member) {
-	const int16 slot = int16(partyRosterSlot(state, member));
+	const int16 slot = signedPartyRosterSlot(state, member);
 	if (slot < 24) return kCannotDismiss;
 	return removePartyRosterSlot(state, size, slot) ? kDismissed : kDismissFailed;
 }
 
 bool getPartyRecordOffset(const byte *resident, uint16 index, uint16 &record, int16 &roster) {
-	const uint16 partyOffset = uint16(Data::kPartyRosterIndices + index * 2);
+	const uint16 partyOffset = (uint16)(Data::kPartyRosterIndices + index * 2);
 	if (partyOffset == 0xffff)
 		return false;
-	roster = int16(READ_LE_UINT16(resident + partyOffset));
-	record = uint16(Data::kRoster + int32(roster) * Data::kCharacterRecordSize);
-	return uint(record) + 0x81 < 0x10000;
+	roster = READ_LE_INT16(resident + partyOffset);
+	record = (uint16)(Data::kRoster + (int32)roster * Data::kCharacterRecordSize);
+	return (uint)record + 0x81 < 0x10000;
 }
 
 int16 partyMemberCount(const byte *resident) {
-	return int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	return READ_LE_INT16(resident + Data::kPartyCount);
 }
 
 uint16 partyRosterSlot(const byte *resident, uint16 index) {
-	return READ_LE_UINT16(resident + uint16(Data::kPartyRosterIndices + index * 2));
+	return READ_LE_UINT16(resident + (uint16)(Data::kPartyRosterIndices + index * 2));
+}
+
+int16 signedPartyRosterSlot(const byte *resident, uint16 index) {
+	return READ_LE_INT16(resident + (uint16)(Data::kPartyRosterIndices + index * 2));
 }
 
 static void setPartySlot(byte *resident, uint16 index, uint16 slot) {
@@ -229,7 +233,7 @@ bool removePartyRosterSlot(byte *resident, uint residentSize, uint16 slot) {
 		++index;
 	}
 	setPartySlot(resident, 7, 0xffff);
-	WRITE_LE_UINT16(resident + Data::kPartyCount, uint16(READ_LE_UINT16(resident + Data::kPartyCount) - 1));
+	WRITE_LE_UINT16(resident + Data::kPartyCount, (uint16)(READ_LE_UINT16(resident + Data::kPartyCount) - 1));
 	return true;
 }
 
@@ -292,10 +296,10 @@ bool deductPartyFood(byte *resident, uint residentSize, uint32 cost, bool &paid)
 bool sharePartyGold(byte *resident, uint residentSize, uint16 recipient, bool &eligible) {
 	if (!resident || residentSize < 0x10000)
 		return false;
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 count = partyMemberCount(resident);
 	if (count > 8)
 		return false;
-	const int16 recipientSlot = int16(partyRosterSlot(resident, recipient));
+	const int16 recipientSlot = signedPartyRosterSlot(resident, recipient);
 	eligible = recipientSlot < 24;
 	if (!eligible)
 		return true;
@@ -327,7 +331,7 @@ bool sharePartyGold(byte *resident, uint residentSize, uint16 recipient, bool &e
 bool deductPartyGold(byte *resident, uint residentSize, uint32 cost, bool &paid) {
 	if (!resident || residentSize < 0x10000)
 		return false;
-	const int16 count = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 count = partyMemberCount(resident);
 	if (count > 8)
 		return false;
 	uint16 eligible[8];
@@ -362,18 +366,17 @@ bool countPartySecondarySkill(const byte *resident, uint residentSize, byte skil
 	if (!resident || residentSize < 0x10000)
 		return false;
 	uint16 total = 0;
-	const int16 partyCount = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 partyCount = partyMemberCount(resident);
 	for (int16 index = 0; index < partyCount; ++index) {
-		const uint16 slotAddress = uint16(Data::kPartyRosterIndices + uint16(index * 2));
-		const uint16 slot = resident[slotAddress] | (uint16(resident[uint16(slotAddress + 1)]) << 8);
-		const uint16 record = uint16(Data::kRoster + slot * Data::kCharacterRecordSize);
-		const byte packed = resident[uint16(record + Data::kSecondarySkillsPacked)];
-		if (resident[uint16(record + Data::kCondition)] <= Data::kTerminalCondition) {
+		const uint16 slot = partyRosterSlot(resident, index);
+		const uint16 record = (uint16)(Data::kRoster + slot * Data::kCharacterRecordSize);
+		const byte packed = resident[(uint16)(record + Data::kSecondarySkillsPacked)];
+		if (resident[(uint16)(record + Data::kCondition)] <= Data::kTerminalCondition) {
 			total += (packed & 15) == skill;
 			total += (packed >> 4) == skill;
 		}
 	}
-	count = int16(total);
+	count = (int16)total;
 	return true;
 }
 
@@ -381,11 +384,10 @@ bool hasActivePartyMember(const byte *resident, uint residentSize, bool &active)
 	if (!resident || residentSize < 0x10000)
 		return false;
 	active = false;
-	const int16 partyCount = int16(READ_LE_UINT16(resident + Data::kPartyCount));
+	const int16 partyCount = partyMemberCount(resident);
 	for (int16 index = 0; index < partyCount; ++index) {
-		const uint16 slotAddress = uint16(Data::kPartyRosterIndices + uint16(index * 2));
-		const uint16 slot = resident[slotAddress] | (uint16(resident[uint16(slotAddress + 1)]) << 8);
-		const uint16 conditionAddress = uint16(Data::kRoster + Data::kCharacterRecordSize * slot + Data::kCondition);
+		const uint16 slot = partyRosterSlot(resident, index);
+		const uint16 conditionAddress = (uint16)(Data::kRoster + Data::kCharacterRecordSize * slot + Data::kCondition);
 		if ((resident[conditionAddress] & 0xe0) == 0) {
 			active = true;
 			break;

@@ -62,7 +62,7 @@ bool PlayView::nextInputPoll(uint32 &deadline) const {
 	if (_phase != kWaitForKey || g_engine->_playState.resident[Data::kOutdoors])
 		return false;
 	const uint32 elapsed = g_system->getMillis() - g_engine->_timerOrigin;
-	const int32 remaining = int32(_nextPollTick - uint32(millisToTimerTicks(elapsed)));
+	const int32 remaining = (int32)(_nextPollTick - (uint32)(millisToTimerTicks(elapsed)));
 	deadline = g_engine->_timerOrigin + (remaining > 0 ? timerWaitEnd(elapsed, remaining) : elapsed);
 	return true;
 }
@@ -74,17 +74,17 @@ uint16 PlayView::pollCommand(bool firstPoll) {
 		return pollKey();
 	}
 
-	const uint32 now = uint32(engine.timerTicks());
+	const uint32 now = (uint32)(engine.timerTicks());
 	if (firstPoll) {
 		_nextPollTick = now;
 		_pollsLeft = 0;
 	}
-	if (int32(now - _nextPollTick) < 0)
+	if ((int32)(now - _nextPollTick) < 0)
 		return 0;
 	const uint32 pollTicks = 5, framePolls = 2 * 8 + 1;
 	if (now - _nextPollTick >= framePolls * pollTicks)
 		_nextPollTick = now;
-	while (int32(now - _nextPollTick) >= 0) {
+	while ((int32)(now - _nextPollTick) >= 0) {
 		if (!_pollsLeft) {
 			engine.getScreen()->selectPage(0);
 			engine.handleAutoSave();
@@ -93,7 +93,7 @@ uint16 PlayView::pollCommand(bool firstPoll) {
 		}
 		_nextPollTick += pollTicks;
 		--_pollsLeft;
-		if (int32(now - _nextPollTick) < 0)
+		if ((int32)(now - _nextPollTick) < 0)
 			return pollKey();
 	}
 	return 0;

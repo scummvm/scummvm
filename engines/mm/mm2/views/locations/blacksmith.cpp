@@ -76,10 +76,10 @@ bool Blacksmith::startDialog() {
 		}
 	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
 	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation; state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
-	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+	const int16 count = Data::partyMemberCount(state);
 	if (count > 8) return false;
 	_selected = 0;
-	while (int16(_selected) < count && int16(Data::partyRosterSlot(state, _selected)) >= 24)
+	while ((int16)_selected < count && Data::signedPartyRosterSlot(state, _selected) >= 24)
 		++_selected;
 	_saleSlot = -1;
 	_phase = kGreeting;
@@ -106,7 +106,7 @@ bool Blacksmith::drawMember() {
 	if (slot >= 48)
 		return false;
 	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
-	services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')'); services.writeResidentText(uint16(member - state));
+	services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')'); services.writeResidentText((uint16)(member - state));
 	services.engine.getScreen()->clearMenu2Cells(7, 19, 14, 19); services.setTrainingCursor(7, 19); services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold)); return true;
 }
 
@@ -231,7 +231,7 @@ bool Blacksmith::drawIdentity(uint itemIndex) {
 	} else if (itemId >= 0x73 && itemId <= 0x9f) {
 		services.setTrainingCursor(2, 22);
 		const char *label = "Armor bonus = "; while (*label) services.writeTrainingCharacter(*label++);
-		services.writeTrainingNumber(byte(bonus + state[item + Data::kItemDamageOrArmor]));
+		services.writeTrainingNumber((byte)(bonus + state[item + Data::kItemDamageOrArmor]));
 	}
 	return true;
 }
@@ -264,7 +264,7 @@ bool Blacksmith::handleInput(uint16 key) {
 	const Data::ItemPrices &prices = g_engine->resources().itemPrices();
 	ScriptServices &services = scripts();
 	byte *state = g_engine->playResidentState().data();
-	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+	const int16 count = Data::partyMemberCount(state);
 	if (_phase == kResult) {
 		if (_saleSlot >= 0) {
 			if (!Game::finishShopSale(state, _saleSlot))
@@ -279,12 +279,12 @@ bool Blacksmith::handleInput(uint16 key) {
 		drawPanel();
 		return drawMember() && Game::prepareShopOffers(state, prices) && show(kStock);
 	}
-	if (state[uint16(Data::kCharacterClassification + key)] & 2)
+	if (state[(uint16)(Data::kCharacterClassification + key)] & 2)
 		key -= 0x20;
 	if (_phase == kGreeting) {
 		if (key != 'Y' && key != 'N')
 			return waitMonster();
-		if (key == 'N' || count <= 0 || _selected >= uint(count))
+		if (key == 'N' || count <= 0 || _selected >= (uint)count)
 			return leave();
 		state[Data::kActionResult] = 1;
 		state[Data::kDirtyRegions] |= Data::kRedrawStatus;
@@ -297,8 +297,8 @@ bool Blacksmith::handleInput(uint16 key) {
 	if (key == 'G') {
 		if (!services.gatherTrainingGold(_selected) || !drawMember())
 			return false;
-	} else if (key >= '1' && key < '1' + count && uint(key - '1') != _selected &&
-			int16(Data::partyRosterSlot(state, key - '1')) < 24) {
+	} else if (key >= '1' && key < '1' + count && (uint)(key - '1') != _selected &&
+			Data::signedPartyRosterSlot(state, key - '1') < 24) {
 		_selected = key - '1';
 		if (!Game::selectShopCustomer(state, _selected) || !drawMember())
 			return false;

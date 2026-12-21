@@ -93,7 +93,7 @@ bool RuntimeServices::redrawLightEffectPanel() {
 }
 
 void RuntimeServices::drawBlockedMessage(int16 reason) {
-	if (reason < 0 || uint(reason) >= ARRAYSIZE(kBlockedMessages))
+	if (reason < 0 || (uint)reason >= ARRAYSIZE(kBlockedMessages))
 		error("MM2: Unsupported movement block reason %d", reason);
 	engine.getScreen()->selectPage(0);
 	engine.panelsView().drawCenteredPlayMessage(kBlockedMessages[reason]);

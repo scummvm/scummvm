@@ -86,8 +86,8 @@ TextInputAction processNumericInput(uint16 key, byte *digits, int16 maxDigits,
 	const bool accepted = length == 0 && maxDigits == 5 ? key >= '1' && key <= '5' :
 		key >= '0' && key <= '9';
 	if (accepted) {
-		if (int(length) < maxDigits) {
-			digits[length++] = byte(key);
+		if ((int)length < maxDigits) {
+			digits[length++] = (byte)key;
 			return kTextAppend;
 		}
 	} else if ((key == 8 || key == 0xf0) && length) {
@@ -102,7 +102,7 @@ TextInputAction processNumericInput(uint16 key, byte *digits, int16 maxDigits,
 		return kTextIgnore;
 	value = 0;
 	for (uint place = 0; place < length; ++place)
-		value = uint16(value + (digits[length - place - 1] - '0') * kDecimalMultipliers[place]);
+		value = (uint16)(value + (digits[length - place - 1] - '0') * kDecimalMultipliers[place]);
 	return kTextComplete;
 }
 

@@ -101,7 +101,7 @@ bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayComm
 	default:
 		if (!services.performPlayCommandAction(kPlayRefreshStatus, 0))
 			return false;
-		if (key > 0x30 && key <= uint16(READ_LE_UINT16(resident + Data::kPartyCount) + 0x30)) {
+		if (key > 0x30 && key <= (uint16)(READ_LE_UINT16(resident + Data::kPartyCount) + 0x30)) {
 			if (!services.performPlayCommandAction(kPlayCharacterDetails, key))
 				return false;
 			return services.isCommandPending() || finishPlayCommand(key, resident, services);

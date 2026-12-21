@@ -104,7 +104,7 @@ bool applySpellCosts(byte *resident, uint residentSize, byte *character, uint ch
 	const uint16 points = READ_LE_UINT16(character + Data::kSpellPoints);
 	const uint16 gemCost = READ_LE_UINT16(resident + Data::kSelectedSpellGemCost);
 	const uint16 pointCost = READ_LE_UINT16(resident + Data::kSelectedSpellPointCost);
-	WRITE_LE_UINT16(character + Data::kGems, uint16(gems - gemCost));
+	WRITE_LE_UINT16(character + Data::kGems, (uint16)(gems - gemCost));
 	if (pointCost <= points)
 		WRITE_LE_UINT16(character + Data::kSpellPoints, points - pointCost);
 	clearSpellCosts(resident);

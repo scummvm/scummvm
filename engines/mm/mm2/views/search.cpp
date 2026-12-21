@@ -145,7 +145,7 @@ bool Search::drawChest() {
 	const uint16 map = Game::getMapRewardIndex(residentState.data());
 	if (!chestText(Data::kChestNames[map][_quality - 1], 0, 6, 2, true)) return false;
 	for (uint i = 0; i < ARRAYSIZE(kChestActions); ++i)
-		if (!chestText(kChestActions[i], 1, byte(i + 8), 0, false)) return false;
+		if (!chestText(kChestActions[i], 1, (byte)(i + 8), 0, false)) return false;
 	return true;
 }
 
@@ -163,7 +163,7 @@ bool Search::showRandomTrap() {
 	if (!Game::rollTrapVariant(state.data(), _variant)) return false;
 	const auto &messages = Data::kTrapMessages[Game::getMapRewardIndex(state.data())];
 	for (uint line = 0; line < ARRAYSIZE(messages[_variant]); ++line) {
-		service.setTrainingCursor(1, byte(19 + line));
+		service.setTrainingCursor(1, (byte)(19 + line));
 		service.writeText(messages[_variant][line]);
 	}
 	return true;
@@ -196,7 +196,7 @@ bool Search::handleInput(uint16 key) {
 	case kStarting:
 		return false;
 	case kDoorDamage:
-		if (!Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), 0)) return false;
+		if (!Game::applyPartyTrapDamage(state.data(), state.size(), (byte)_variant, 0)) return false;
 		state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty);
 		return service.redrawRegions(state.data(), state.size()) && endDialog();
 	case kLockpick:
@@ -239,7 +239,7 @@ bool Search::handleInput(uint16 key) {
 			_phase = kChest;
 			return waitKey();
 		}
-		if (key < '1' || key > '8' || int16(key - '1') >= int16(READ_LE_UINT16(state.data() + Data::kPartyCount)))
+		if (key < '1' || key > '8' || (int16)(key - '1') >= Data::partyMemberCount(state.data()))
 			return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
 		_member = key - '1';
 		uint16 record;
@@ -264,7 +264,7 @@ bool Search::handleInput(uint16 key) {
 			return drawTrapFrame();
 		return trapSounds(3, [this]() { _phase = kTrapDamage; return waitKeyboard(100); });
 	case kTrapDamage:
-		return Game::applyPartyTrapDamage(state.data(), state.size(), byte(_variant), _member) && collectTreasure();
+		return Game::applyPartyTrapDamage(state.data(), state.size(), (byte)_variant, _member) && collectTreasure();
 	case kTreasure:
 		return closeChest();
 	}
@@ -273,7 +273,7 @@ bool Search::handleInput(uint16 key) {
 
 bool Search::drawTrapFrame() {
 	const uint part = _frame++ % 3;
-	const uint16 frame = part == 2 ? 0 : byte(_variant * 2 + 4) + part;
+	const uint16 frame = part == 2 ? 0 : (byte)(_variant * 2 + 4) + part;
 	return scripts().drawTrapFrame(frame, 64, 32) && waitTicks(part == 2 ? 300 : 100);
 }
 

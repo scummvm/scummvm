@@ -88,11 +88,11 @@ bool Tavern::startDialog() {
 	clearDrinks();
 	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
 	g_engine->getScreen()->selectPage(0);
-	const int16 count = int16(READ_LE_UINT16(state + Data::kPartyCount));
+	const int16 count = Data::partyMemberCount(state);
 	if (count < 0 || count > 8)
 		return false;
 	_selected = 0;
-	while (int(_selected) < count && int16(Data::partyRosterSlot(state, _selected)) >= 24)
+	while ((int)_selected < count && Data::signedPartyRosterSlot(state, _selected) >= 24)
 		++_selected;
 	state[Data::kActionResult] = 0;
 	_phase = kGreeting;
@@ -120,7 +120,7 @@ void Tavern::draw() {
 		service.clearTrainingRegion(7);
 		for (uint line = 0; line < 2; ++line) {
 			service.setTrainingCursor(_messageColumn, 19 + line);
-			service.writeResidentText(READ_LE_UINT16(state + uint16(_messageAddress + line * 2)));
+			service.writeResidentText(READ_LE_UINT16(state + (uint16)(_messageAddress + line * 2)));
 		}
 	} else {
 		drawCharacter();
@@ -138,7 +138,7 @@ void Tavern::clearDrinks() {
 byte *Tavern::member() const {
 	byte *state = g_engine->playResidentState().data();
 	const uint16 slot = Data::partyRosterSlot(state, _selected);
-	return state + uint16(Data::kRoster + slot * Data::kCharacterRecordSize);
+	return state + (uint16)(Data::kRoster + slot * Data::kCharacterRecordSize);
 }
 
 void Tavern::drawCharacter() {
@@ -147,7 +147,7 @@ void Tavern::drawCharacter() {
 	service.setTrainingCursor(2, 18);
 	service.writeTrainingCharacter('1' + _selected);
 	service.writeTrainingCharacter(')');
-	service.writeResidentText(uint16(record - g_engine->playResidentState().data()));
+	service.writeResidentText((uint16)(record - g_engine->playResidentState().data()));
 	g_engine->getScreen()->drawText(2, 19, "Gold=         ", service.textColor, false);
 	service.setTrainingCursor(7, 19);
 	service.writeTrainingGold(READ_LE_UINT32(record + Data::kGold));
@@ -155,9 +155,9 @@ void Tavern::drawCharacter() {
 
 void Tavern::selectMember(uint16 key) {
 	const byte *state = g_engine->playResidentState().data();
-	const int16 next = int16(key - '1');
-	if (next < 0 || next >= int16(READ_LE_UINT16(state + Data::kPartyCount)) || uint(next) == _selected ||
-			int16(Data::partyRosterSlot(state, next)) >= 24)
+	const int16 next = (int16)(key - '1');
+	if (next < 0 || next >= Data::partyMemberCount(state) || (uint)next == _selected ||
+			Data::signedPartyRosterSlot(state, next) >= 24)
 		return;
 	if (_phase != kSpecialties)
 		clearDrinks();
@@ -220,7 +220,7 @@ void Tavern::showResult(uint index) {
 
 bool Tavern::feedParty() {
 	byte *state = g_engine->playResidentState().data();
-	const uint32 price = uint32(int32(int16(READ_LE_UINT16(state + kMealPrices + state[Data::kCurrentMapId] * 2))));
+	const uint32 price = (uint32)READ_LE_INT16(state + kMealPrices + state[Data::kCurrentMapId] * 2);
 	if (!spendGold(price)) {
 		showResult(2);
 		return true;
@@ -239,7 +239,7 @@ bool Tavern::buyItem(uint index) {
 		return true;
 	}
 	const uint16 offset = drinks ? kDrinkPrices + index * 2 : kSpecialtyPrices + state[Data::kCurrentMapId] * 6 + index * 2;
-	const uint32 price = uint32(int32(int16(READ_LE_UINT16(state + offset))));
+	const uint32 price = (uint32)READ_LE_INT16(state + offset);
 	if (!spendGold(price)) {
 		showResult(2);
 		return true;
@@ -271,7 +271,7 @@ bool Tavern::showNews(bool rumor) {
 			scripts().writeTrainingGold(gold);
 		}
 		if (result == Game::kNoTip) showResult(0);
-		else showPair(uint16((rumor ? kTownRumors : kTownTips) + state[Data::kCurrentMapId] * 16 + pair * 4), rumor ? 17 : 18);
+		else showPair((uint16)((rumor ? kTownRumors : kTownTips) + state[Data::kCurrentMapId] * 16 + pair * 4), rumor ? 17 : 18);
 	}
 	return true;
 }
@@ -293,13 +293,13 @@ bool Tavern::handleKey(uint16 key) {
 		_phase = _returnMenu;
 		return true;
 	}
-	if (state[uint16(Data::kCharacterClassification + key)] & 2)
+	if (state[(uint16)(Data::kCharacterClassification + key)] & 2)
 		key -= 0x20;
 	if (_phase == kGreeting) {
 		if (key != 'Y' && key != 'N')
 			return true;
 		state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
-		if (key == 'N' || _selected >= uint(Data::partyMemberCount(state)))
+		if (key == 'N' || _selected >= (uint)(Data::partyMemberCount(state)))
 			return leave();
 		state[Data::kActionResult] = 1;
 		state[Data::kDirtyRegions] |= Data::kRedrawStatus;

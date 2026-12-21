@@ -57,7 +57,7 @@ protected:
 	virtual void inputReady() {}
 
 public:
-	bool effectPending() const { return bool(_afterEffect); }
+	bool effectPending() const { return static_cast<bool>(_afterEffect); }
 	uint32 effectDeadline() const { return _effect.deadline(); }
 	virtual bool nextInputPoll(uint32 &deadline) const { return false; }
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;

@@ -26,13 +26,13 @@ namespace MM {
 namespace MM2 {
 
 void ResidentRandom::mixDosTime(uint16 dx, uint16 cx) {
-	_seed = uint16(_seed + dx + cx);
+	_seed = (uint16)(_seed + dx + cx);
 }
 
 bool ResidentRandom::range(uint16 first, uint16 second, uint16 &result) {
-	uint16 value = uint16(_seed + 0x9248);
-	value = uint16((value >> 3) | (value << 13));
-	_seed = uint16((value ^ 0x9248) + 0x11);
+	uint16 value = (uint16)(_seed + 0x9248);
+	value = (uint16)((value >> 3) | (value << 13));
+	_seed = (uint16)((value ^ 0x9248) + 0x11);
 	if (!second)
 		second = 1;
 	if (second < first) {
@@ -40,12 +40,12 @@ bool ResidentRandom::range(uint16 first, uint16 second, uint16 &result) {
 		first = second;
 		second = swap;
 	}
-	const uint16 span = uint16(second - first + 1);
+	const uint16 span = (uint16)(second - first + 1);
 	if (!span)
 		return false;
-	const int32 divisor = span < 0x8000 ? span : int32(span) - 0x10000;
+	const int32 divisor = span < 0x8000 ? span : (int32)span - 0x10000;
 	const uint32 magnitude = divisor < 0 ? -divisor : divisor;
-	result = uint16(first + (_seed & 0x7fff) % magnitude);
+	result = (uint16)(first + (_seed & 0x7fff) % magnitude);
 	return true;
 }
 

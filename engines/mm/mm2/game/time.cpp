@@ -33,19 +33,19 @@ bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 	if (!resident || residentSize <= Data::kCurrentCellFlags)
 		return false;
 	const uint16 index = READ_LE_UINT16(resident + Data::kCalendarIndex);
-	const uint16 dayOffset = uint16(Data::kCalendarDays + index * 2);
-	const uint16 yearOffset = uint16(Data::kCalendarYears + index * 2);
-	const int16 nextTicks = int16(uint16(READ_LE_UINT16(resident + Data::kSubdayTicks) + uint16(ticks)));
+	const uint16 dayOffset = (uint16)(Data::kCalendarDays + index * 2);
+	const uint16 yearOffset = (uint16)(Data::kCalendarYears + index * 2);
+	const int16 nextTicks = (int16)(READ_LE_INT16(resident + Data::kSubdayTicks) + ticks);
 	const bool advanceDay = nextTicks >= 256;
 	if (advanceDay) {
 		if (index >= 10)
 			return false;
-		if (uint(dayOffset) + 1 >= residentSize || uint(yearOffset) + 1 >= residentSize)
+		if ((uint)dayOffset + 1 >= residentSize || (uint)yearOffset + 1 >= residentSize)
 			return false;
-		if (partyCount > 0 && (!roster || !partySlots || uint(partyCount) > partySlotCount))
+		if (partyCount > 0 && (!roster || !partySlots || (uint)partyCount > partySlotCount))
 			return false;
 		for (int i = 0; i < partyCount; ++i) {
-			if (partySlots[i] >= 48 || (uint(partySlots[i]) + 1) * Data::kCharacterRecordSize > rosterSize)
+			if (partySlots[i] >= 48 || ((uint)partySlots[i] + 1) * Data::kCharacterRecordSize > rosterSize)
 				return false;
 		}
 	}
@@ -56,14 +56,14 @@ bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		if (redrawLight && !redrawLight())
 			return false;
 	}
-	WRITE_LE_UINT16(resident + Data::kSubdayTicks, uint16(nextTicks));
+	WRITE_LE_INT16(resident + Data::kSubdayTicks, nextTicks);
 	if (!advanceDay)
 		return true;
-	const uint16 day = uint16(READ_LE_UINT16(resident + dayOffset) + 1);
+	const uint16 day = (uint16)(READ_LE_UINT16(resident + dayOffset) + 1);
 	WRITE_LE_UINT16(resident + dayOffset, day);
-	WRITE_LE_UINT16(resident + Data::kSubdayTicks, uint16(nextTicks % 256));
+	WRITE_LE_INT16(resident + Data::kSubdayTicks, nextTicks % 256);
 	for (int i = 0; i < partyCount; ++i) {
-		byte *record = roster + uint(partySlots[i]) * Data::kCharacterRecordSize;
+		byte *record = roster + (uint)partySlots[i] * Data::kCharacterRecordSize;
 		if (++record[Data::kAgeDays] >= 181) {
 			++record[Data::kAgeYears];
 			record[Data::kAgeDays] = 1;
@@ -71,11 +71,11 @@ bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 	}
 	if (day == 60 || day == 120 || day == 180)
 		resident[Data::kCalendarPeriodFlags] = resident[Data::kCalendarPeriodFlags + 1] = 0;
-	if (int16(READ_LE_UINT16(resident + dayOffset)) > 180) {
+	if (READ_LE_INT16(resident + dayOffset) > 180) {
 		WRITE_LE_UINT16(resident + dayOffset, 1);
 		const uint16 year = READ_LE_UINT16(resident + yearOffset);
 		if (year != 999)
-			WRITE_LE_UINT16(resident + yearOffset, uint16(year + 1));
+			WRITE_LE_UINT16(resident + yearOffset, (uint16)(year + 1));
 		resident[Data::kYearBoundaryReset] = 0;
 	}
 	changes.redrawDate = ticks == 1 && !resident[Data::kStatusMessageVisible];

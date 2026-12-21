@@ -235,8 +235,8 @@ void Inn::detailKey(int key) {
 void Inn::stepExitCursor() {
 	Common::Array<byte> &state = g_engine->playResidentState();
 	const uint16 frame = READ_LE_UINT16(&state[Data::kPromptFrameIndex]);
-	WRITE_LE_UINT16(&state[Data::kPromptFrameIndex], uint16(frame + 1));
-	_exitCursor = state[uint16(Data::kPromptFrames + frame)];
+	WRITE_LE_UINT16(&state[Data::kPromptFrameIndex], (uint16)(frame + 1));
+	_exitCursor = state[(uint16)(Data::kPromptFrames + frame)];
 	redraw();
 	if (READ_LE_UINT16(&state[Data::kPromptFrameIndex]) == 8)
 		WRITE_LE_UINT16(&state[Data::kPromptFrameIndex], 0);

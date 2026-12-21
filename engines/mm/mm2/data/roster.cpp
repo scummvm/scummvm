@@ -221,7 +221,7 @@ Common::String Roster::recordName(const byte *character) {
 	Common::String result;
 	if (character) {
 		for (uint i = 0; i < kNameLength; ++i)
-			result += character[i] ? char(character[i]) : ' ';
+			result += character[i] ? (char)character[i] : ' ';
 	}
 	return result;
 }
@@ -577,7 +577,7 @@ bool Roster::importMM1Roster(const Common::Path &path) {
 		const byte importedClass = MIN<byte>(character[Data::kClass], Data::kRobber);
 		uint16 hp = 0;
 		for (uint i = 0; i < level; ++i)
-			hp += byte(kMenu2ImportedStatBonus[endurance] + kMenu2ImportedClassHp[importedClass]);
+			hp += (byte)(kMenu2ImportedStatBonus[endurance] + kMenu2ImportedClassHp[importedClass]);
 		WRITE_LE_UINT16(character + Data::kHitPoints, hp);
 		WRITE_LE_UINT16(character + Data::kBaseMaxHitPoints, hp);
 		WRITE_LE_UINT16(character + Data::kCurrentMaxHitPoints, hp);
@@ -597,7 +597,7 @@ bool Roster::importMM1Roster(const Common::Path &path) {
 					character[selector == 2 ? Data::kBasePersonality : Data::kBaseIntelligence], 20);
 				uint16 sp = 0;
 				for (uint i = 0; i < level; ++i)
-					sp += uint16(kMenu2ImportedStatBonus[spellStat]) + 3;
+					sp += (uint16)kMenu2ImportedStatBonus[spellStat] + 3;
 				WRITE_LE_UINT16(character + Data::kSpellPoints, sp);
 				WRITE_LE_UINT16(character + Data::kMaxSpellPoints, sp);
 			}

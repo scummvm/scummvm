@@ -111,7 +111,7 @@ bool PartyOrder::handleInput(uint16 key) {
 	if (key != 0x1b && (key < '1' || key > _last)) return waitWindowCursor();
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	if (key != 0x1b) {
-		w.writeCharacter(byte(key));
+		w.writeCharacter((byte)key);
 		if (_phase == kFirst) {
 			_first = key - '1';
 			w.setTextCursor(0x13, 2);
