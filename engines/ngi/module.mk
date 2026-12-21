@@ -65,6 +65,7 @@ MODULE_OBJS = \
 	xmlwriter.o \
 	zcontroller.o \
 	adv/anigames/core.o \
+	adv/anigames/inifile.o \
 	adv/anigames/module.o \
 	adv/anigames/palettes.o \
 	adv/anigames/profile.o \
@@ -802,6 +803,7 @@ MODULE_OBJS += \
 	debugger/dt-scenedesign-newrobinson.o \
 	debugger/dt-scenedesign-scene.o \
 	debugger/dt-scenedesign.o \
+	debugger/dt-selftest-agleo.o \
 	debugger/dt-selftest-anigames.o \
 	debugger/dt-selftest-anigamestools.o \
 	debugger/dt-selftest-b2k0106.o \
