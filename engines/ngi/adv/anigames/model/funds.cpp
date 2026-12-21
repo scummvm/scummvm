@@ -27,6 +27,25 @@ namespace NGI {
 
 namespace AniGames {
 
+static const AccountKind kAccountKinds[] = {
+	{ 1, -1, "desc_acc_com", 128, 63 },
+	{ 2, 4, "desc_acc_poa", 129, 64 },
+	{ 3, 7, "desc_acc_edu", 130, 65 },
+	{ 4, 5, "desc_acc_evi", 131, 66 },
+	{ 5, 7, "desc_acc_fir", 132, 67 },
+	{ 6, 5, "desc_acc_fod", 133, 68 }
+};
+
+// Account_kindIndex (43BF60)
+const AccountKind *accountKind(int id) {
+	for (uint i = 0; i < ARRAYSIZE(kAccountKinds); i++) {
+		if (kAccountKinds[i]._id == id)
+			return &kAccountKinds[i];
+	}
+
+	return nullptr;
+}
+
 Funds::Funds() {
 	for (int i = 0; i < kAccounts; i++)
 		_balance[i] = 0;

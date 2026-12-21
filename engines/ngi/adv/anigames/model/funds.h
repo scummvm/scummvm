@@ -42,6 +42,18 @@ public:
 	virtual void pushEvent(int id) = 0;
 };
 
+// The kind of an account group of the deals (the table at 470288, Account_kindIndex 43BF60)
+struct AccountKind {
+	int _id;
+	int _unused; // not read by the original
+	const char *_textKey;
+	// the icon of the row of a menu and the picture of the account
+	int _icon;
+	int _picture;
+};
+
+const AccountKind *accountKind(int id);
+
 // The accounts of the player (Funds 482CB0, ctor 43CDC0): 12 balances and the money spent
 class Funds {
 public:

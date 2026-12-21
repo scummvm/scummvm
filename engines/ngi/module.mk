@@ -133,6 +133,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/dialogs.o \
 	adv/anigames/ui/label.o \
 	adv/anigames/ui/list.o \
+	adv/anigames/ui/listmenu.o \
 	adv/anigames/ui/mapcontext.o \
 	adv/anigames/ui/mappainter.o \
 	adv/anigames/ui/mapscreen.o \

@@ -74,6 +74,7 @@ public:
 	};
 
 	void addObserver(Observer *observer) { _observers.push_back(observer); }
+	void removeObserver(Observer *observer);
 
 	uint32 flags() const { return _flags; }
 	bool overview() const { return (_flags & kOverview) != 0; }

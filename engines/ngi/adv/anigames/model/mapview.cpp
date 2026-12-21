@@ -59,6 +59,16 @@ void ViewFlags::set(uint32 mask, bool on) {
 		notify();
 }
 
+// the observer leaves the list (the destructor of DealsScreen 42B1B0)
+void ViewFlags::removeObserver(Observer *observer) {
+	for (uint i = 0; i < _observers.size(); i++) {
+		if (_observers[i] == observer) {
+			_observers.remove_at(i);
+			break;
+		}
+	}
+}
+
 // ViewFlags_toggle (421F60)
 void ViewFlags::toggle(uint32 mask) {
 	const uint32 old = _flags;

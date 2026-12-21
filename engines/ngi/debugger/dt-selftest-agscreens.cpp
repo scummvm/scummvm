@@ -37,6 +37,7 @@
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
+#include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/mapscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
@@ -206,6 +207,7 @@ struct Fixture {
 	void shot() {
 		_main->setDirty(true);
 		_main->tick();
+		_app.frames().tickLast();
 		_screen.present();
 		g_system->updateScreen();
 		testShotNow();
@@ -991,6 +993,120 @@ void markCells(LeoGame &game, int x0, int y0, int x1, int y1) {
 	}
 }
 
+// a menu of rows as lines of the log: the rectangles of the rows and the widths of the texts
+void dumpMenu(Fixture &f, const char *name, const ListMenu *menu) {
+	const Area &a = menu->area();
+	FontData *font = f._res.getFont(1);
+
+	debug("DT agscreen_goals menu %s %d %d %d %d rows %d title %d %d pause %d", name, a._left, a._top, a._right, a._bottom, menu->childCount(), f._screen.textWidth(font, menu->text().c_str()), menu->text().empty() ? 0 : 1,
+		f._game->_clock->pauseCount());
+
+	for (const Control *c = menu->firstChild(); c; c = c->nextSibling()) {
+		debug("DT agscreen_goals row %s %d %d %d %d %d %d %d %d %d %s", name, c->index(), c->area()._left, c->area()._top, c->area()._right, c->area()._bottom, c->enabled() ? 1 : 0, c->data(), f._screen.textWidth(font, c->text().c_str()),
+			c->childCount() ? c->child(0)->area().width() : 0, c->text().c_str());
+	}
+}
+
+// the popup menus: rows, hover, clicks, keys
+void testMenus(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+
+	f.begin("menus");
+	f._host._calls.clear();
+
+	// the goals: the groups of the deals with the headers that cannot be taken
+	GoalsScreen::show();
+	check(count, GoalsScreen::instance() != nullptr && game._clock->pauseCount() == 1, "the goals stop the clock");
+	dumpMenu(f, "goals", GoalsScreen::instance());
+	f.shot();
+
+	const Area goals = GoalsScreen::instance()->area();
+
+	// the pointer over the second row, a header, the last row, outside
+	f.send(kMouseMove, goals._left + 20, goals._top + 45);
+	debug("DT agscreen_goals hover goals1 %d", GoalsScreen::instance()->hoverRow());
+	f.send(kMouseMove, goals._left + 20, goals._top + 5);
+	debug("DT agscreen_goals hover goals2 %d", GoalsScreen::instance()->hoverRow());
+	f.send(kMouseMove, goals._left + 20, goals._bottom - 3);
+	debug("DT agscreen_goals hover goals3 %d", GoalsScreen::instance()->hoverRow());
+	f.send(kMouseMove, goals._left + 20, goals._bottom + 40);
+	debug("DT agscreen_goals hover goals4 %d", GoalsScreen::instance()->hoverRow());
+	f.send(kMouseMove, goals._left + 20, goals._top + 45);
+	f.shot();
+
+	// a header does nothing, a row closes the menu and asks for the goal
+	click(f, goals._left + 20, goals._top + 5);
+	check(count, GoalsScreen::instance() != nullptr && f._host._calls.empty(), "a header is not taken");
+	click(f, goals._left + 20, goals._top + 45);
+	debug("DT agscreen_goals picked goals %s pause %d open %d", f._host._calls.c_str(), game._clock->pauseCount(), GoalsScreen::instance() ? 1 : 0);
+	check(count, !GoalsScreen::instance() && game._clock->pauseCount() == 0, "a row closes the menu");
+	f._host._calls.clear();
+
+	// the keys: down, down, enter; escape and a click outside close
+	GoalsScreen::show();
+	f.key(0x28);
+	f.key(0x28);
+	f.key(0x28);
+	f.key(0x26);
+	debug("DT agscreen_goals hover keys %d", GoalsScreen::instance()->hoverRow());
+	f.key(13);
+	debug("DT agscreen_goals picked keys %s open %d", f._host._calls.c_str(), GoalsScreen::instance() ? 1 : 0);
+	f._host._calls.clear();
+	GoalsScreen::show();
+	f.key(27);
+	check(count, !GoalsScreen::instance() && game._clock->pauseCount() == 0, "escape closes the menu");
+	GoalsScreen::show();
+	click(f, 5, 5);
+	check(count, !GoalsScreen::instance() && f._host._calls.empty(), "a click outside closes the menu");
+
+	// the layers of the deals: the rows toggle the bits of the map
+	DealsScreen::show();
+	dumpMenu(f, "deals", DealsScreen::instance());
+	f.shot();
+
+	const Area deals = DealsScreen::instance()->area();
+	const uint32 before = game._flags.flags();
+
+	debug("DT agscreen_goals flags before %u", before);
+	click(f, deals._left + 20, deals._top + 38 + 10);
+	debug("DT agscreen_goals flags after %u open %d", game._flags.flags(), DealsScreen::instance() ? 1 : 0);
+	click(f, deals._left + 20, deals._top + 10);
+	debug("DT agscreen_goals flags again %u", game._flags.flags());
+	f.shot();
+	f.key(27);
+	check(count, !DealsScreen::instance(), "the layers close");
+
+	// the advice
+	FeedbackScreen::show();
+	dumpMenu(f, "feedback", FeedbackScreen::instance());
+	f.shot();
+
+	const Area feedback = FeedbackScreen::instance()->area();
+
+	click(f, feedback._left + 20, feedback._top + 45);
+	debug("DT agscreen_goals picked feedback %s", f._host._calls.c_str());
+	f._host._calls.clear();
+	FeedbackScreen::show();
+	click(f, feedback._left + 20, feedback._top + 85);
+	debug("DT agscreen_goals picked feedback %s", f._host._calls.c_str());
+	f._host._calls.clear();
+	FeedbackScreen::show();
+	click(f, feedback._left + 20, feedback._top + 5);
+	debug("DT agscreen_goals picked feedback %s", f._host._calls.c_str());
+	f._host._calls.clear();
+
+	// the difficulty
+	DifficultyMenu::show(Area(300, 300, 400, 330));
+	dumpMenu(f, "difficulty", DifficultyMenu::instance());
+	f.shot();
+
+	const Area level = DifficultyMenu::instance()->area();
+
+	click(f, level._left + 20, level._top + 45);
+	debug("DT agscreen_goals difficulty %d flag %d open %d", game.mode(), f._app.state().flag() ? 1 : 0, DifficultyMenu::instance() ? 1 : 0);
+	check(count, game.mode() == 1 && !DifficultyMenu::instance(), "the medium level starts a game");
+}
+
 // the goals: the costs, the texts and what a goal does to the objects, case by case
 void testGoalsModel(Fixture &f, Counter &count) {
 	LeoGame &game = *f._game;
@@ -1002,7 +1118,8 @@ void testGoalsModel(Fixture &f, Counter &count) {
 	for (int i = 0; i < DealTable::kCount; i++) {
 		const DealInfo &d = game._table.get(i);
 
-		debug("DT agscreen_goals deal %d %d %u %u %d %d %d", d._id, d._object, d._objectFlag, d._cellFlag, d._onceCost, d._yearCost, d._perUnit);
+		debug("DT agscreen_goals deal %d %d %u %u %d %d %d %s %d %u %u %d %d", d._id, d._object, d._objectFlag, d._cellFlag, d._onceCost, d._yearCost, d._perUnit, d._name, d._dialog1, d._dialog2, d._dialog3, d._account,
+			d._dialog10);
 	}
 
 	debug("DT agscreen_goals area %.9g", (double)game._math._cellArea100);
@@ -1199,6 +1316,7 @@ bool selfTestGoals() {
 		f._game->_flags.set(ViewFlags::kOverview, false);
 		f._host._real = true;
 		testGoalsModel(f, count);
+		testMenus(f, count);
 	}
 
 	debug("DT agscreen_goals checks %u failed %u", count._done, count._failed);

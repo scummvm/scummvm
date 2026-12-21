@@ -23,6 +23,7 @@
 
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
+#include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 
 namespace NGI {
@@ -35,6 +36,18 @@ void MapHost::selectGoal(int goal) {
 
 void MapHost::showScreen(int screen) {
 	switch (screen) {
+	case kGoals:
+		GoalsScreen::show();
+		break;
+
+	case kFeedback:
+		FeedbackScreen::show();
+		break;
+
+	case kDeals:
+		DealsScreen::show();
+		break;
+
 	case kPause:
 		PauseDialog::show();
 		break;
