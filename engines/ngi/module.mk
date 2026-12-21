@@ -129,6 +129,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/box.o \
 	adv/anigames/ui/button.o \
 	adv/anigames/ui/control.o \
+	adv/anigames/ui/dealdialog.o \
 	adv/anigames/ui/dialog.o \
 	adv/anigames/ui/dialogs.o \
 	adv/anigames/ui/equipdialog.o \

@@ -51,6 +51,15 @@ Funds::Funds() {
 		_balance[i] = 0;
 }
 
+void Funds::removeObserver(Observer *observer) {
+	for (uint i = 0; i < _observers.size(); i++) {
+		if (_observers[i] == observer) {
+			_observers.remove_at(i);
+			break;
+		}
+	}
+}
+
 void Funds::notify() {
 	for (uint i = 0; i < _observers.size(); i++)
 		_observers[i]->onFundsChanged(this);

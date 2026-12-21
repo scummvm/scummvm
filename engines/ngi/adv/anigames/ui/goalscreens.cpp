@@ -27,6 +27,7 @@
 #include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/mapview.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/dealdialog.h"
 #include "ngi/adv/anigames/ui/equipdialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
@@ -82,6 +83,7 @@ void FundsView::drawFace(int left, int top, int right, int bottom) {
 
 // AccountsScreen_ctor (43BFC0)
 AccountsScreen::AccountsScreen(Control *parent, const Area &area) : Control(parent, area) {
+	map()._funds->addObserver(this);
 	Resources &res = ui()->resources();
 
 	_area._right = _area._left + 500;
@@ -99,6 +101,7 @@ AccountsScreen::AccountsScreen(Control *parent, const Area &area) : Control(pare
 }
 
 AccountsScreen::~AccountsScreen() {
+	map()._funds->removeObserver(this);
 	delete _accept;
 	delete _stop;
 }
@@ -301,6 +304,11 @@ void ScenarioDialog::select(int kind) {
 		case Goals::kEcoVillage:
 			_instances[kind] = new ProblemDialog(kind);
 			break;
+
+		case Deals::kPrivate:
+		case Deals::kCorporate:
+			DealDialog::show(kind);
+			return;
 
 		default:
 			warning("STUB/untested: Goal_select (42D080) %d", kind);

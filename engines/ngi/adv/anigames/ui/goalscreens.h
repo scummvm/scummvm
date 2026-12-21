@@ -22,6 +22,7 @@
 #ifndef NGI_ANIGAMES_UI_GOALSCREENS_H
 #define NGI_ANIGAMES_UI_GOALSCREENS_H
 
+#include "ngi/adv/anigames/model/funds.h"
 #include "ngi/adv/anigames/ui/bars.h"
 #include "ngi/adv/anigames/ui/box.h"
 #include "ngi/adv/anigames/ui/dialog.h"
@@ -46,7 +47,7 @@ public:
 };
 
 // The accounts of the goal with the buttons to start and to stop it (AccountsScreen_ctor 43BFC0)
-class AccountsScreen : public Control {
+class AccountsScreen : public Control, public Funds::Observer {
 public:
 	AccountsScreen(Control *parent, const Area &area);
 	// the code at 43C4A0: the two buttons go
@@ -59,6 +60,7 @@ public:
 
 	// AccountsScreen_refresh (43CA70): the buttons that fit the funds, AccountsScreen_layout (43CB60)
 	void refresh();
+	void onFundsChanged(const Funds *funds) override { refresh(); }
 	// AccountsScreen_setMode (43CCC0), AccountsScreen_setRow (43CCF0), AccountsScreen_setFlag (43CD10)
 	void setMode(int mode);
 	void setRow(int row);

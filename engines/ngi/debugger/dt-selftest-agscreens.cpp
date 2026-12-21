@@ -36,6 +36,7 @@
 #include "ngi/adv/anigames/model/leogame.h"
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/book.h"
+#include "ngi/adv/anigames/ui/dealdialog.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/equipdialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
@@ -1379,6 +1380,54 @@ void testScenarioDialogs(Fixture &f, Counter &count) {
 	f.key(27);
 }
 
+// the campaign dialogs of the members: the number in the line and the costs
+void testDealDialogs(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+
+	f.begin("dealdialogs");
+
+	for (int kind = 32; kind <= 33; kind++) {
+		Common::String tag = Common::String::format("d%d", kind);
+
+		game._state.end();
+		ScenarioDialog::select(kind);
+
+		DealDialog *dialog = DealDialog::instance(kind);
+
+		check(count, dialog != nullptr, "the campaign dialog opens");
+
+		if (!dialog)
+			continue;
+
+		dumpTree(tag.c_str(), dialog, 0);
+		debug("DT agscreen_goals campaign %d running %d id %d funds %d count %d", kind, game._state._running ? 1 : 0, game._state._id, game._funds.get(game._table.find(kind)->_account), game._deals->find(kind)->_count);
+		f.shot();
+
+		// a click on the line starts the edit, the digits and Return take the number
+		const Area &line = dialog->input()->area();
+
+		click(f, (line._left + line._right) / 2, (line._top + line._bottom) / 2);
+		check(count, dialog->input()->editing(), "a click on the line starts the edit");
+		f.key(8);
+		f.key(8);
+		f.key(8);
+		f.send(kChar, 0, 0, '2');
+		f.send(kChar, 0, 0, '5');
+		f.send(kChar, 0, 0, '0');
+		f.key(13);
+		debug("DT agscreen_goals campaign %d typed text %s value36 %d once %d year %d unit %d", kind, dialog->input()->text().c_str(), game._state._value36, game._funds.get(Funds::kPendingOnce), game._funds.get(Funds::kPendingYear), game._funds.get(Funds::kPendingUnit));
+		f.shot();
+
+		const Control *accept = dialog->accounts()->firstChild();
+
+		click(f, (accept->area()._left + accept->area()._right) / 2, (accept->area()._top + accept->area()._bottom) / 2);
+		debug("DT agscreen_goals campaign %d accept count %d funds %d text %s value36 %d open %d", kind, game._deals->find(kind)->_count, game._funds.get(game._table.find(kind)->_account), dialog->input()->text().c_str(), game._state._value36, DealDialog::instance(kind) ? 1 : 0);
+		f.shot();
+		f.key(27);
+		check(count, !DealDialog::instance(kind) && !game._state._running, "the cancel ends the campaign dialog");
+	}
+}
+
 // the equipment dialog of a patrol: the shop, the places and a purchase
 void testEquipDialog(Fixture &f, Counter &count) {
 	LeoGame &game = *f._game;
@@ -1451,6 +1500,7 @@ bool selfTestGoals() {
 		testMenus(f, count);
 		testScenarioDialogs(f, count);
 		testEquipDialog(f, count);
+		testDealDialogs(f, count);
 	}
 
 	debug("DT agscreen_goals checks %u failed %u", count._done, count._failed);

@@ -93,7 +93,9 @@ public:
 
 	Funds();
 
+	// the lists at 43CD20 and 43CD60
 	void addObserver(Observer *observer) { _observers.push_back(observer); }
+	void removeObserver(Observer *observer);
 
 	// Funds_loadFinanceCod (43CF30): the [initial] balances of the difficulty
 	void loadInitial(const IniFile &finance, int difficulty);
