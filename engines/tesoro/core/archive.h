@@ -22,14 +22,15 @@
 #ifndef TESORO_CORE_ARCHIVE_H
 #define TESORO_CORE_ARCHIVE_H
 
-#include "common/array.h"
 #include "common/file.h"
+#include "common/hash-str.h"
+#include "common/hashmap.h"
 
 namespace Tesoro {
 
 /**
  * The game's data file (.DAT) together with its directory, built from the index (.TRE) file.
- * The entries are kept sorted by name in descending order, which is the order findEntry() searches.
+ * Entries are looked up by their upper case name.
  */
 class Archive {
 public:
@@ -47,14 +48,9 @@ private:
 	static const uint32 kRecordSize = 28;
 	static const uint32 kNameSize = 19;
 
-	struct Entry {
-		char name[kNameSize];	// upper case, at most 18 characters
-		uint32 offset;			// start of the entry's payload in the data file
-	};
-
 	void loadIndex(const byte *data, uint32 size);
 
-	Common::Array<Entry> _entries;
+	Common::HashMap<Common::String, uint32> _entries;
 	Common::File _dat;
 };
 
