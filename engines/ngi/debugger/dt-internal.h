@@ -183,6 +183,8 @@ void selfTestFlsFiles(const char *prefix);
 /** A picture file of a scene archive as a Dib16 (descriptor at the end), false if not RB, CB */
 bool realDib(const Common::Array<byte> &file, Dib16 &dib);
 
+/** dt-selftest-anigames.cpp: dttest=agngi32 (the 2002 Ngi32.dll against the original) */
+void selfTestAniGames(const Common::String &tool);
 /** dt-selftest-halge.cpp: dttest=halgeload, halgegame, halgetools (Halge) */
 void selfTestHalge(const Common::String &tool);
 /** dt-selftest-barmalei2000.cpp: dttest=b2kload, b2kngi32, b2ktools (Barmaley Returns) */

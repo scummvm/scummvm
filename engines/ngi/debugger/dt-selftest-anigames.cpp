@@ -1,0 +1,371 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/array.h"
+#include "common/debug.h"
+#include "common/str.h"
+
+#include "graphics/managed_surface.h"
+
+#include "ngi/ngi.h"
+#include "ngi/ngi32.h"
+#include "ngi/debugger/dt-internal.h"
+
+namespace NGI {
+namespace DT {
+
+namespace {
+
+// ---- Ngi32 of the 2002 DLL: dttest=agngi32, the lines of the log ----
+
+enum {
+	kWidth = 48,
+	kHeight = 40
+};
+
+const uint32 kTypeRb = MKTAG('R', 'B', 0, 0);
+const uint32 kTypeCb = MKTAG('C', 'B', 0, 0);
+const uint32 kTypeCb565 = MKTAG('C', 'B', 5, 'e');
+const uint32 kTypeUnknown = MKTAG('X', 'B', 0, 0);
+
+uint32 fnv(const byte *data, uint size, uint32 hash = 0x811C9DC5) {
+	for (uint i = 0; i < size; i++)
+		hash = (hash ^ data[i]) * 0x01000193;
+
+	return hash;
+}
+
+typedef Common::Array<byte> Bytes;
+
+void append(Bytes &out, const char *values, int count) {
+	for (int i = 0; i < count; i++)
+		out.push_back(values[i]);
+}
+
+Bytes makeRb(int w, int h) {
+	Bytes out;
+
+	for (int r = 0; r < h; r++) {
+		const int n = 3 + r % 4;
+		const int lit = 3 + r % 3;
+		const int rest = w - n - 2 - lit;
+		const byte fill = rest > 0 ? rest : 1;
+
+		out.push_back(n);
+		out.push_back(10 + r);
+		out.push_back(2);
+		out.push_back(1);
+		out.push_back(0);
+		out.push_back(lit);
+
+		for (int i = 0; i < lit; i++)
+			out.push_back((r * 17 + i * 5 + 1) & 0xFF);
+
+		if (lit & 1)
+			out.push_back(0);
+
+		if (r % 4 == 1) {
+			append(out, "\0\2\1\0\1\1", 6);
+		} else if (r == 6) {
+			append(out, "\0\2\2\1", 4);
+			out.push_back(fill);
+			out.push_back(99);
+		} else {
+			out.push_back(fill);
+			out.push_back(99);
+		}
+
+		out.push_back(0);
+		out.push_back(0);
+	}
+
+	out.push_back(0);
+	out.push_back(1);
+
+	return out;
+}
+
+Bytes makeCb(int w, int h) {
+	const int stride = (w + 3) & ~3;
+	Bytes out(stride * h);
+
+	for (int r = 0; r < h; r++) {
+		for (int i = 0; i < w; i++)
+			out[stride * r + i] = (r + i) % 3 ? (r * 31 + i * 7) % 6 : (r * 3 + i) & 0xFF;
+	}
+
+	return out;
+}
+
+Bytes make565(int w, int h) {
+	const int stride = (2 * w + 3) & ~3;
+	Bytes out(stride * h);
+
+	for (int r = 0; r < h; r++) {
+		for (int i = 0; i < w; i++)
+			WRITE_LE_UINT16(&out[stride * r + 2 * i], (r + i) % 4 ? (r * 977 + i * 131) & 0xFFFF : 0);
+	}
+
+	return out;
+}
+
+Bytes makeFont() {
+	Bytes f(0x810 + 256);
+
+	f[0] = 'E';
+	f[1] = 'f';
+	f[2] = 'n';
+	f[3] = 't';
+	WRITE_LE_UINT32(&f[4], 5);
+	WRITE_LE_UINT32(&f[8], 1);
+
+	int offset = 0;
+
+	for (int ch = 65; ch < 69; ch++) {
+		const int width = ch - 62;
+
+		WRITE_LE_UINT32(&f[16 + 8 * ch], offset);
+		WRITE_LE_UINT32(&f[16 + 8 * ch + 4], width);
+
+		for (int r = 0; r < 5; r++) {
+			for (int c = 0; c < width; c++)
+				f[0x810 + offset + r * width + c] = (r * 3 + c * 5 + ch) % 3 ? 1 : 0;
+		}
+
+		offset += width * 5;
+	}
+
+	return f;
+}
+
+Dib16 makeDib(uint32 type, const Bytes &data, int w, int h, int x, int y, uint32 flags = 0) {
+	Dib16 dib;
+
+	dib._x = x;
+	dib._y = y;
+	dib._width = w;
+	dib._height = h;
+	dib._data = data.data();
+	dib._size = data.size();
+	dib._type = type;
+	dib._flags = flags;
+
+	return dib;
+}
+
+class AgNgi32 {
+public:
+	AgNgi32() : _rb(makeRb(20, 9)), _cb(makeCb(21, 9)), _565(make565(13, 7)), _font(makeFont()) {
+		_surface.create(kWidth, kHeight, Graphics::PixelFormat(2, 5, 6, 5, 0, 11, 5, 0, 0));
+	}
+
+	void run() {
+		dibs();
+		rectangles();
+		texts();
+		clipStack();
+		lines();
+	}
+
+private:
+	Graphics::ManagedSurface _surface;
+	Bytes _rb;
+	Bytes _cb;
+	Bytes _565;
+	Bytes _font;
+
+	// the screen of the test: the background and the palette
+	void reset() {
+		vrtBind16(kWidth, kHeight);
+
+		uint32 palette[256];
+
+		for (int i = 0; i < 256; i++)
+			palette[i] = (i * 2113 + i * i * 7 + 99) & 0xFFFF;
+
+		ngiSetPalettePointer(palette);
+
+		for (int y = 0; y < kHeight; y++) {
+			uint16 *row = reinterpret_cast<uint16 *>(_surface.getBasePtr(0, y));
+
+			for (int x = 0; x < kWidth; x++)
+				row[x] = (x * 2531 + y * 7919 + x * y * 31 + 12345) & 0xFFFF;
+		}
+	}
+
+	void emit(const char *name, const Common::Rect &area) {
+		const uint32 hash = fnv(static_cast<const byte *>(_surface.getBasePtr(0, 0)), 2 * kWidth * kHeight);
+
+		if (area.isEmpty())
+			debug("DT agngi32 %s %08x -", name, hash);
+		else
+			debug("DT agngi32 %s %08x %d,%d,%d,%d", name, hash, area.left, area.top, area.right, area.bottom);
+	}
+
+	void dibs() {
+		reset();
+		emit("dib_rb", vrtPutDib16(_surface, makeDib(kTypeRb, _rb, 20, 9, 5, 7), 0, 255));
+		reset();
+		emit("dib_rb_a", vrtPutDib16(_surface, makeDib(kTypeRb, _rb, 20, 9, 5, 7), 1, 100));
+		reset();
+		vrtSetClipRect(8, 9, 30, 13);
+		emit("dib_rb_clip", vrtPutDib16(_surface, makeDib(kTypeRb, _rb, 20, 9, 5, 7), 0, 255));
+		reset();
+		vrtSetClipRect(2, 2, 12, 39);
+		emit("dib_rb_clip2", vrtPutDib16(_surface, makeDib(kTypeRb, _rb, 20, 9, -6, -3), 1, 150));
+		reset();
+		vrtSetOrigin(4, 2);
+		emit("dib_rb_origin", vrtPutDib16(_surface, makeDib(kTypeRb, _rb, 20, 9, 3, 3), 0, 255));
+		reset();
+		emit("dib_rb_out", vrtPutDib16(_surface, makeDib(kTypeRb, _rb, 20, 9, 60, 7), 0, 255));
+		reset();
+		emit("dib_cb", vrtPutDib16(_surface, makeDib(kTypeCb, _cb, 21, 9, 4, 6), 0, 255));
+		reset();
+		emit("dib_cb_key", vrtPutDib16(_surface, makeDib(kTypeCb, _cb, 21, 9, 4, 6, 0x1000002), 0, 255));
+		reset();
+		emit("dib_cb_a", vrtPutDib16(_surface, makeDib(kTypeCb, _cb, 21, 9, 4, 6), 1, 77));
+		reset();
+		emit("dib_cb_keya", vrtPutDib16(_surface, makeDib(kTypeCb, _cb, 21, 9, 4, 6, 0x1000002), 1, 77));
+		reset();
+		vrtSetClipRect(7, 8, 15, 12);
+		emit("dib_cb_clip", vrtPutDib16(_surface, makeDib(kTypeCb, _cb, 21, 9, 4, 6), 0, 255));
+		reset();
+		emit("dib_565", vrtPutDib16(_surface, makeDib(kTypeCb565, _565, 13, 7, 30, 20), 0, 255));
+		reset();
+		emit("dib_565_key", vrtPutDib16(_surface, makeDib(kTypeCb565, _565, 13, 7, 30, 20, 0x1000000), 0, 255));
+		reset();
+		emit("dib_565_a", vrtPutDib16(_surface, makeDib(kTypeCb565, _565, 13, 7, 30, 20), 1, 200));
+		reset();
+		emit("dib_565_keya", vrtPutDib16(_surface, makeDib(kTypeCb565, _565, 13, 7, 30, 20, 0x1000000), 1, 200));
+		reset();
+		vrtSetClipRect(33, 22, 40, 25);
+		emit("dib_565_clip", vrtPutDib16(_surface, makeDib(kTypeCb565, _565, 13, 7, 30, 20), 0, 255));
+		reset();
+		emit("dib_unknown", vrtPutDib16(_surface, makeDib(kTypeUnknown, _cb, 21, 9, 4, 6), 0, 255));
+	}
+
+	void rectangles() {
+		reset();
+		emit("rect_0", vrtRectangle16(_surface, 0xA0C0E0, 5, 6, 20, 14, 0, 255));
+		reset();
+		emit("rect_a", vrtRectangle16(_surface, 0xFF8040, 5, 6, 20, 14, 1, 90));
+		reset();
+		emit("rect_a255", vrtRectangle16(_surface, 0xFFFFFF, 5, 6, 20, 14, 1, 255));
+		reset();
+		vrtSetClipRect(8, 8, 15, 12);
+		emit("rect_clip", vrtRectangle16(_surface, 0x102030, 2, 2, 40, 30, 0, 255));
+		reset();
+		vrtSetOrigin(3, 4);
+		emit("rect_origin", vrtRectangle16(_surface, 0x30FF10, -1, -2, 9, 5, 1, 128));
+		reset();
+		emit("rect_out", vrtRectangle16(_surface, 0x30FF10, 60, 2, 70, 5, 0, 255));
+	}
+
+	void texts() {
+		FontInfo info;
+
+		ngiGetFntInfo(_font.data(), &info);
+		reset();
+		emit("text_a", vrtPutText16(_surface, &info, "ABCD", 3, 4));
+		reset();
+		info._color = 0x07E0;
+		emit("text_b", vrtPutText16(_surface, &info, "DCB AB", 2, 20));
+	}
+
+	void clip(const char *name) {
+		int rect[4];
+
+		vrtGetClipRect(rect);
+		debug("DT agngi32 %s %d %d %d %d", name, rect[0], rect[1], rect[2], rect[3]);
+	}
+
+	void clipStack() {
+		reset();
+		clip("clip_0");
+		vrtPushClipRect(5, 6, 30, 20);
+		clip("clip_push_rect");
+		vrtPushClipY(8, 15);
+		clip("clip_push_y");
+		vrtPushClipY(0, 100);
+		clip("clip_push_y2");
+		vrtPushClipRect(-3, -3, 100, 100);
+		clip("clip_push_rect2");
+		vrtPopClipRect();
+		clip("clip_pop_rect");
+		vrtPopClipY();
+		clip("clip_pop_y");
+		vrtPopClipY();
+		clip("clip_pop_y2");
+		vrtPopClipRect();
+		clip("clip_pop_rect2");
+		vrtSetOrigin(1, 1);
+		vrtSetClipRect(2, 3, 40, 30);
+
+		int rect[4];
+
+		vrtGetClipRect(rect);
+		debug("DT agngi32 clip_set %d %d %d %d", rect[0], rect[1], rect[2], rect[3]);
+	}
+
+	void lines() {
+		static const uint32 patterns[] = {0xFFFFFFFF, 0x0F0F3333, 0xAAAAAAAA, 0x81234567};
+		static const int coordinates[10][4] = {
+			{2, 3, 40, 12}, {5, 30, 14, 2}, {3, 3, 30, 30}, {40, 35, 4, 6}, {3, 10, 44, 10},
+			{44, 12, 3, 12}, {9, 2, 9, 36}, {9, 36, 9, 1}, {-5, -3, 55, 44}, {20, 30, 21, 2}
+		};
+
+		for (int i = 0; i < 10; i++) {
+			const Common::String name = Common::String::format("line_%d", i);
+
+			reset();
+			emit(name.c_str(), vrtLine16(_surface, 0xE0A040 + i * 0x101, patterns[i % 4], coordinates[i][0], coordinates[i][1], coordinates[i][2], coordinates[i][3]));
+		}
+
+		reset();
+		vrtSetClipRect(10, 8, 33, 25);
+		emit("line_clip_a", vrtLine16(_surface, 0x40E0A0, 0xFFFFFFFF, 2, 2, 45, 38));
+		emit("line_clip_b", vrtLine16(_surface, 0xC040E0, 0x55555555, 40, 5, 12, 30));
+		reset();
+		vrtSetOrigin(2, 3);
+		emit("line_origin", vrtLine16(_surface, 0x808080, 0xF0F0F0F0, 0, 0, 20, 9));
+		reset();
+		emit("pixel_a", vrtPutPixel16(_surface, 0xFF2040, 10, 11));
+		emit("pixel_out", vrtPutPixel16(_surface, 0xFF2040, 60, 11));
+		vrtSetOrigin(5, 5);
+		emit("pixel_origin", vrtPutPixel16(_surface, 0x20FF40, 10, 11));
+	}
+};
+
+} // End of anonymous namespace
+
+void selfTestAniGames(const Common::String &tool) {
+	if (tool == "agngi32") {
+		AgNgi32 test;
+
+		test.run();
+
+		// the screen of the game again
+		vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
+	}
+}
+
+} // End of namespace DT
+} // End of namespace NGI

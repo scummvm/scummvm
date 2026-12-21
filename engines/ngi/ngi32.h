@@ -99,14 +99,29 @@ void vrtSetOrigin(int x, int y);
 void vrtSetClipRect(int left, int top, int right, int bottom);
 /** vrtGetClipRect (10004F40): left, top, right, bottom relative to the origin */
 void vrtGetClipRect(int *rect);
-/** vrtPutDib (10006340), 16 bit: blend mode 1 if blendMode; returns the changed rectangle */
-Common::Rect vrtPutDib16(Graphics::ManagedSurface &surface, const Dib16 &dib, bool blendMode, byte alpha);
+/** vrtPutDib (10006340), 16 bit: blend mode 1 blends with alpha; returns the changed rectangle */
+Common::Rect vrtPutDib16(Graphics::ManagedSurface &surface, const Dib16 &dib, int blendMode, byte alpha);
 /** Bitmap_reverseImage (431440): the mirrored pixels of a DIB, empty for other types */
 void ngiReverseDib(const Dib16 &dib, int size, Common::Array<byte> &mirrored);
 /** vrtRectangle (10005980), 16 bit: colour 0x00RRGGBB, inclusive corners; returns the area */
-Common::Rect vrtRectangle16(Graphics::ManagedSurface &surface, uint32 color, int x1, int y1, int x2, int y2, bool blendMode, byte alpha);
-/** vrtPutText (10006CE0), 16 bit: no clip; returns the changed rectangle */
+Common::Rect vrtRectangle16(Graphics::ManagedSurface &surface, uint32 color, int x1, int y1, int x2, int y2, int blendMode, byte alpha);
+/** vrtPutText (10006CE0), 16 bit: no clip; the 2002 DLL takes the colour as a 565 word */
 Common::Rect vrtPutText16(Graphics::ManagedSurface &surface, const FontInfo *info, const char *text, int x, int y);
+
+// The 2002 Ngi32.dll: clip stack, line and pixel of the 16 bit screen
+
+/** vrtPushClipRect (10006640): absolute corners, cut to the screen, not to the clip rectangle */
+void vrtPushClipRect(int left, int top, int right, int bottom);
+/** vrtPopClipRect (100066B0) */
+void vrtPopClipRect();
+/** vrtPushClipY (100066E0): the rows are cut to the clip rectangle */
+void vrtPushClipY(int top, int bottom);
+/** vrtPopClipY (10006730) */
+void vrtPopClipY();
+/** vrtLine (100052E0, 10004EB0): the pixels of the pattern (bit (x + y) & 31); returns the area */
+Common::Rect vrtLine16(Graphics::ManagedSurface &surface, uint32 color, uint32 pattern, int x1, int y1, int x2, int y2);
+/** vrtPutPixel (100049B0): colour 0x00RRGGBB, relative to the origin; returns the area */
+Common::Rect vrtPutPixel16(Graphics::ManagedSurface &surface, uint32 color, int x, int y);
 
 // The 8 bit virtual screen of the 1997 builds (Ngi32 of 199705): the picture copies palette indices
 
