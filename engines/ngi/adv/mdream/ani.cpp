@@ -421,6 +421,7 @@ Common::Point aniGetQueueMoveOffset(AniObject *ani, MessageQueue *queue) {
 		mov->_x = 0;
 		mov->_y = 0;
 		mov->_curFrame = 0;
+		mov->updateCurrDynamicPhase();
 
 		while (mov->setNext(nullptr, nullptr)) {
 		}
@@ -431,6 +432,7 @@ Common::Point aniGetQueueMoveOffset(AniObject *ani, MessageQueue *queue) {
 		mov->_x = savedX;
 		mov->_y = savedY;
 		mov->_curFrame = savedFrame;
+		mov->updateCurrDynamicPhase();
 
 		totalX += dx;
 		totalY += dy;

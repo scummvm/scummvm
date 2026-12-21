@@ -257,6 +257,7 @@ int RuntimeEnv::aniMovementTotalOffsetX(AniObject *ani, int movementId) {
 	const float y = mov->_y;
 
 	mov->_curFrame = 0;
+	mov->updateCurrDynamicPhase();
 	mov->_x = 0.0f;
 	mov->_y = 0.0f;
 
