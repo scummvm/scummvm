@@ -309,6 +309,10 @@ const int kSDoorSurf[1][8] = {
 };
 const ColonyEngine::PrismPartDef kSDoorDef = {4, kSDoorPts, 1, kSDoorSurf};
 
+const ColonyEngine::PrismPartDef kEntHostDef = {8, kEntPts, 1, kEntSurf};
+const ColonyEngine::PrismPartDef kEntRestDef = {8, kEntPts, ARRAYSIZE(kEntSurf) - 1, kEntSurf + 1};
+const ColonyEngine::PrismPartDef kSBodyHostDef = {12, kSBodyPts, 1, kSBodySurf};
+const ColonyEngine::PrismPartDef kSBodyRestDef = {12, kSBodyPts, ARRAYSIZE(kSBodySurf) - 1, kSBodySurf + 1};
 // =====================================================================
 // 3D Model Data - Projectile
 // =====================================================================
@@ -487,6 +491,8 @@ void ColonyEngine::battleSet() {
 			// Spawn pyramids in this quadrant
 			for (int p = 0; p < kMaxQuad; p++) {
 				int fx, fy;
+				const int shipHalfWidth = 350;
+				const int shipHalfLength = 900;
 				do {
 					fx = 0x2000 * i + kBattleSize + (0x1FFF & _randomSource.getRandomNumber(0x7FFF));
 					while (fx > 0x2000 * (i + 1) - kBattleSize)
@@ -499,10 +505,10 @@ void ColonyEngine::battleSet() {
 						fx < _battleEnter.xloc + 2 * kBattleSize &&
 						fy > _battleEnter.yloc - 2 * kBattleSize &&
 						fy < _battleEnter.yloc + 2 * kBattleSize) ||
-					(fx > _battleShip.xloc - 2 * kBattleSize &&
-						fx < _battleShip.xloc + 2 * kBattleSize &&
-						fy > _battleShip.yloc - 2 * kBattleSize &&
-						fy < _battleShip.yloc + 2 * kBattleSize));
+					(fx > _battleShip.xloc - shipHalfWidth &&
+						fx < _battleShip.xloc + shipHalfWidth &&
+						fy > _battleShip.yloc - shipHalfLength &&
+						fy < _battleShip.yloc + shipHalfLength));
 
 				_pyramids[i][j][p].xloc = fx;
 				_pyramids[i][j][p].yloc = fy;
@@ -806,17 +812,22 @@ void ColonyEngine::battleDrawTanks() {
 				_battleEnter.xloc, _battleEnter.yloc, _battleEnter.ang, -kFloor,
 				_me.look, _me.lookY, _sint, _cost, _me.xloc, _me.yloc);
 			_battleEnter.dist = forward;
-			draw3DBattlePrism(kEntDef, _battleEnter.xloc, _battleEnter.yloc,
+			// rest of the body
+			draw3DBattlePrism(kEntRestDef, _battleEnter.xloc, _battleEnter.yloc,
 				_battleEnter.ang, -kFloor);
-			// Draw door with depth test disabled so it renders fully
-			// on top of the coplanar entrance wall (same fill color,
-			// but the black outline becomes clearly visible).
 			_gfx->setDepthState(true, false);
-			_gfx->setDepthRange(0.0f, 0.999f);
+			// host face
+			draw3DBattlePrism(kEntHostDef, _battleEnter.xloc, _battleEnter.yloc,
+				_battleEnter.ang, -kFloor);
+			// door
 			draw3DBattlePrism(kEntDoorDef, _battleEnter.xloc, _battleEnter.yloc,
 				_battleEnter.ang, -kFloor);
-			_gfx->setDepthRange(0.0f, 1.0f);
+			_gfx->setColorMask(false);
 			_gfx->setDepthState(true, true);
+			// host face
+			draw3DBattlePrism(kEntHostDef, _battleEnter.xloc, _battleEnter.yloc,
+				_battleEnter.ang, -kFloor);
+			_gfx->setColorMask(true);
 			if (_battleMaxP < 100) {
 				_battlePwh[_battleMaxP] = &_battleEnter;
 				_battleMaxP++;
@@ -853,25 +864,32 @@ void ColonyEngine::battleDrawTanks() {
 				_battleShip.xloc, _battleShip.yloc, _battleShip.ang, -kFloor,
 				_me.look, _me.lookY, _sint, _cost, _me.xloc, _me.yloc);
 			_battleShip.dist = forward;
-			draw3DBattlePrism(kSBodyDef, _battleShip.xloc, _battleShip.yloc,
+			draw3DBattlePrism(kSBodyRestDef, _battleShip.xloc, _battleShip.yloc,
 				_battleShip.ang, -kFloor);
 			draw3DBattlePrism(kSFrontDef, _battleShip.xloc, _battleShip.yloc,
 				_battleShip.ang, -kFloor);
 			draw3DBattlePrism(kSBackDef, _battleShip.xloc, _battleShip.yloc,
 				_battleShip.ang, -kFloor);
-			// Fins: force-draw (no backface cull) — single-sided surfaces
+			// Fins: single-sided surfaces
 			draw3DBattlePrism(kFTopDef, _battleShip.xloc, _battleShip.yloc,
 				_battleShip.ang, -kFloor);
 			draw3DBattlePrism(kFLeftDef, _battleShip.xloc, _battleShip.yloc,
 				_battleShip.ang, -kFloor);
 			draw3DBattlePrism(kFRightDef, _battleShip.xloc, _battleShip.yloc,
 				_battleShip.ang, -kFloor);
+			// host face
 			_gfx->setDepthState(true, false);
-			_gfx->setDepthRange(0.0f, 0.999f);
+			draw3DBattlePrism(kSBodyHostDef, _battleShip.xloc, _battleShip.yloc,
+				_battleShip.ang, -kFloor);
+			// door
 			draw3DBattlePrism(kSDoorDef, _battleShip.xloc, _battleShip.yloc,
 				_battleShip.ang, -kFloor);
-			_gfx->setDepthRange(0.0f, 1.0f);
+			// host face
+			_gfx->setColorMask(false);
 			_gfx->setDepthState(true, true);
+			draw3DBattlePrism(kSBodyHostDef, _battleShip.xloc, _battleShip.yloc,
+				_battleShip.ang, -kFloor);
+			_gfx->setColorMask(true);
 			if (_battleMaxP < 100) {
 				_battlePwh[_battleMaxP] = &_battleShip;
 				_battleMaxP++;
@@ -881,13 +899,17 @@ void ColonyEngine::battleDrawTanks() {
 }
 
 void ColonyEngine::battleThink() {
+	bool playerHitThisTick = false;
 	if (_projon) {
 		const uint8 pang = objWorldAng(_battleProj.ang);
-		const int fx = battleNormalizeCoord(_battleProj.xloc + (_cost[pang] * 4));
-		const int fy = battleNormalizeCoord(_battleProj.yloc + (_sint[pang] * 4));
-		if (0 == (_pcount--))
+		const bool expired = (0 == (_pcount--));
+		for (int step = 0; step < 4 && _projon; step++) {
+			const int fx = battleNormalizeCoord(_battleProj.xloc + _cost[pang]);
+			const int fy = battleNormalizeCoord(_battleProj.yloc + _sint[pang]);
+			battleProjCommand(fx, fy, playerHitThisTick);
+		}
+		if (expired)
 			_projon = false;
-		battleProjCommand(fx, fy);
 	}
 
 	const int xcheck = _bfight[_battleRound].xloc;
@@ -955,17 +977,22 @@ void ColonyEngine::battleThink() {
 
 		const int fx = _bfight[i].xloc + (_cost[objWorldAng(ang)] >> 2);
 		const int fy = _bfight[i].yloc + (_sint[objWorldAng(ang)] >> 2);
+		const int shipHalfWidth = 350;
+		const int shipHalfLength = 900;
+		const int droneRadius = 170;
+		const int enterClearance = 2 * kBattleSize + droneRadius;
+
 		if (distance > 250 || tooFar) {
 			if ((!_orbit) &&
-				fx > _battleShip.xloc - 2 * kBattleSize &&
-				fx < _battleShip.xloc + 2 * kBattleSize &&
-				fy > _battleShip.yloc - 4 * kBattleSize &&
-				fy < _battleShip.yloc + 4 * kBattleSize) {
+				fx > _battleShip.xloc - (shipHalfWidth + droneRadius) &&
+				fx < _battleShip.xloc + (shipHalfWidth + droneRadius) &&
+				fy > _battleShip.yloc - (shipHalfLength + droneRadius) &&
+				fy < _battleShip.yloc + (shipHalfLength + droneRadius)) {
 				ang += 8;
-			} else if (fx > _battleEnter.xloc - 2 * kBattleSize &&
-				fx < _battleEnter.xloc + 2 * kBattleSize &&
-				fy > _battleEnter.yloc - 2 * kBattleSize &&
-				fy < _battleEnter.yloc + 2 * kBattleSize) {
+			} else if (fx > _battleEnter.xloc - enterClearance &&
+				fx < _battleEnter.xloc + enterClearance &&
+				fy > _battleEnter.yloc - enterClearance &&
+				fy < _battleEnter.yloc + enterClearance) {
 				ang += 8;
 			} else {
 				_bfight[i].xloc = battleNormalizeCoord(fx);
@@ -991,6 +1018,7 @@ void ColonyEngine::battleThink() {
 			_battleProj.xloc, _battleProj.yloc);
 		_pcount = 10;
 		_projon = true;
+		battleProjCommand(_battleProj.xloc, _battleProj.yloc, playerHitThisTick);
 	}
 }
 
@@ -1024,8 +1052,11 @@ void ColonyEngine::battleCommand(int xnew, int ynew) {
 		}
 	}
 
+	const int shipHalfWidth = 350;
+	const int shipHalfLength = 900;
+
 	if (!_orbit &&
-		xnew > _battleShip.xloc - 2 * kBattleSize &&
+		xnew > _battleShip.xloc - shipHalfWidth &&
 		xnew < _battleShip.xloc &&
 		ynew > _battleShip.yloc - kBattleSize / 2 &&
 		ynew < _battleShip.yloc + kBattleSize / 2) {
@@ -1042,10 +1073,10 @@ void ColonyEngine::battleCommand(int xnew, int ynew) {
 	}
 
 	if ((!_orbit &&
-		xnew > _battleShip.xloc - 2 * kBattleSize &&
-		xnew < _battleShip.xloc + 2 * kBattleSize &&
-		ynew > _battleShip.yloc - 4 * kBattleSize &&
-		ynew < _battleShip.yloc + 4 * kBattleSize) ||
+		xnew > _battleShip.xloc - shipHalfWidth &&
+		xnew < _battleShip.xloc + shipHalfWidth &&
+		ynew > _battleShip.yloc - shipHalfLength &&
+		ynew < _battleShip.yloc + shipHalfLength) ||
 		(xnew > _battleEnter.xloc - 2 * kBattleSize &&
 		xnew < _battleEnter.xloc + 2 * kBattleSize &&
 		ynew > _battleEnter.yloc - 2 * kBattleSize &&
@@ -1124,7 +1155,7 @@ void ColonyEngine::battleShoot() {
 	}
 }
 
-void ColonyEngine::battleProjCommand(int xcheck, int ycheck) {
+void ColonyEngine::battleProjCommand(int xcheck, int ycheck, bool &playerHitThisTick) {
 	xcheck = battleNormalizeCoord(xcheck);
 	ycheck = battleNormalizeCoord(ycheck);
 	_battleProj.xloc = xcheck;
@@ -1132,6 +1163,11 @@ void ColonyEngine::battleProjCommand(int xcheck, int ycheck) {
 
 	if (xcheck > _me.xloc - 200 && xcheck < _me.xloc + 200 &&
 		ycheck > _me.yloc - 200 && ycheck < _me.yloc + 200) {
+		_projon = false;
+		if (playerHitThisTick)
+			return;
+
+		playerHitThisTick = true;
 		debugC(1, kColonyDebugCombat,
 			"battleProjHitPlayer: proj=(%d,%d) player=(%d,%d) delta=[-4,-4,-4]",
 			xcheck, ycheck, _me.xloc, _me.yloc);
@@ -1139,7 +1175,6 @@ void ColonyEngine::battleProjCommand(int xcheck, int ycheck) {
 		meGetShot();
 		setPower(-4, -4, -4);
 		_sound->play(Sound::kExplode);
-		_projon = false;
 		return;
 	}
 
@@ -1159,11 +1194,14 @@ void ColonyEngine::battleProjCommand(int xcheck, int ycheck) {
 		}
 	}
 
+	const int shipHalfWidth = 350;
+	const int shipHalfLength = 900;
+
 	if ((!_orbit &&
-		xcheck > _battleShip.xloc - 2 * kBattleSize &&
-		xcheck < _battleShip.xloc + 2 * kBattleSize &&
-		ycheck > _battleShip.yloc - 4 * kBattleSize &&
-		ycheck < _battleShip.yloc + 4 * kBattleSize) ||
+		xcheck > _battleShip.xloc - shipHalfWidth &&
+		xcheck < _battleShip.xloc + shipHalfWidth &&
+		ycheck > _battleShip.yloc - shipHalfLength &&
+		ycheck < _battleShip.yloc + shipHalfLength) ||
 		(xcheck > _battleEnter.xloc - 2 * kBattleSize &&
 		xcheck < _battleEnter.xloc + 2 * kBattleSize &&
 		ycheck > _battleEnter.yloc - 2 * kBattleSize &&

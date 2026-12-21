@@ -383,6 +383,7 @@ struct SoundChannelInfo {
 	Common::Array<byte> speechChannels;
 	Common::Array<byte> musicChannels;
 	Common::Array<byte> sfxChannels;
+	Common::Array<byte> ambientChannels;	// Nancy17-18: effects that scenes can stop or turn down on their own
 
 	void readData(Common::SeekableReadStream &stream);
 };

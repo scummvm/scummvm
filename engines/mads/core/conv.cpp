@@ -285,7 +285,7 @@ static Common::WriteStream *conv_open_write(int convNum) {
 	conv_get_filename(convNum, 2, name);
 	Common::String fname = name;
 
-	(*savedConv)[fname] = MemoryWriteStreamDynamic();
+	savedConv->erase(fname);
 	return &(*savedConv)[fname];
 }
 

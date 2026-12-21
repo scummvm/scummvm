@@ -28,6 +28,7 @@
 #include "parallaction/input.h"
 #include "parallaction/parallaction.h"
 #include "parallaction/saveload.h"
+#include "parallaction/sound.h"
 
 namespace Parallaction {
 
@@ -222,7 +223,6 @@ public:
 		}
 
 		case kMenuLoadGame:
-			warning("loadgame not yet implemented");
 			if (!_vm->_saveLoad->loadGame()) {
 				return this;
 			}
@@ -234,6 +234,9 @@ public:
 
 		}
 
+		// as mainloop_, the game starts with the fade out enabled (0x10351)
+		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, 1);
+
 		CursorMan.showMouse(false);
 		cleanup();
 
@@ -241,6 +244,9 @@ public:
 	}
 
 	void enter() override {
+		// the main menu runs with the fade out disabled (main_ 0x102c9)
+		_vm->_soundMan->execute(SC_SETMUSICFADEOUT, (int32)0);
+
 		_vm->_gfx->clearScreen();
 		int x = 0, y = 0, i = 0;
 		if (_vm->getPlatform() == Common::kPlatformDOS) {
@@ -431,12 +437,10 @@ public:
 			break;
 
 		case 2:	// save
-			warning("Saving is not supported yet");
 			_vm->_saveLoad->saveGame();
 			break;
 
 		case 3:	// load
-			warning("Loading is not supported yet");
 			close = _vm->_saveLoad->loadGame();
 			break;
 

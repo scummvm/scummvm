@@ -22,28 +22,16 @@
 #ifndef HOLLYWOOD_RUNAWAY_VIDEO_H
 #define HOLLYWOOD_RUNAWAY_VIDEO_H
 
-#include "common/array.h"
-#include "graphics/managed_surface.h"
-#include "video/avi_decoder.h"
+#include "common/scummsys.h"
+
+namespace Common {
+class SeekableReadStream;
+}
 
 namespace Hollywood {
 
-// Silent AVI clips are advanced by the engine clock so menu pauses also
-// freeze frame callbacks and the separately stored room sound effects.
-class RunawayVideo {
-public:
-	bool load(const char *name);
-	void close();
-	bool decodeToFrame(uint frame);
-	uint frameCount() const { return _decoder.getFrameCount(); }
-	void draw(Graphics::ManagedSurface &surface, const Common::Rect &destination) const;
+bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *name, byte *header, bool checkReplacement = true);
 
-private:
-	Common::Array<byte> _data;
-	Video::AVIDecoder _decoder;
-	const Graphics::Surface *_frame = nullptr;
-};
-
-} // namespace Hollywood
+} // End of namespace Hollywood
 
 #endif

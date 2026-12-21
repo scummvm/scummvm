@@ -146,14 +146,14 @@ PlayableScene::PlayableScene(HollywoodEngine *vm, const PlayableSceneConfig &con
 		_actorPathFrames(_pathController._frames),
 		_actorPathStepDeltas(_pathController._stepDeltas),
 		_panelArt(vm->gameStrings()),
-		_residentSoundEffects(vm->isDemo() && vm->getPlatform() == Common::kPlatformDOS),
+		_residentSoundEffects(vm->isDemo() && vm->getPlatform() == Common::kPlatformDOS, vm->positionalAudioEnabled()),
 		_random(Common::String::format("scene%u", config.sceneId)),
 		_sceneLayers(),
 		_realtimeAnimationTracks(_sceneLayers),
 		_animationPlayer(*this),
 		_concurrentActorPathChannel(),
-		_speechController(vm->getLanguage(), vm->hasSpeechData()),
-		_realtimeSpeechPlayer(vm->getLanguage(), vm->hasSpeechData()),
+		_speechController(vm->getLanguage(), vm->hasSpeechData(), vm->positionalAudioEnabled()),
+		_realtimeSpeechPlayer(vm->getLanguage(), vm->hasSpeechData(), vm->positionalAudioEnabled()),
 		_speech(_speechController._player),
 		_speechOverlay(_speechController._secondaryOverlay),
 		_primarySpeechOverlay(_speechController._primaryOverlay),
@@ -195,6 +195,7 @@ PlayableScene::PlayableScene(HollywoodEngine *vm, const PlayableSceneConfig &con
 		_playerDirectedActorPathActive(false),
 		_playerDirectedActorPathFootstepPlayed(false),
 		_pendingGameplayActionHandlerId(0),
+		_gameplayActionExecuting(false),
 		_activeActorWorldX(config.defaultActorPose.x),
 		_activeActorWorldY(config.defaultActorPose.y),
 		_activeActorFacing(config.defaultActorPose.facing),
@@ -208,6 +209,7 @@ PlayableScene::PlayableScene(HollywoodEngine *vm, const PlayableSceneConfig &con
 	_surfaceState.initialize(kPaletteSize, kScenePaletteMapByteCount, kPaletteMaskUsedBytes, kScenePaletteMapPageSize,
 		kScenePaletteRegionCount, kActorPaletteBaseBytes);
 	_speechController.initialize(kDefaultSecondarySpeechTextColor, kDefaultPrimarySpeechTextColor);
+	memset(_captionPalette, 0, sizeof(_captionPalette));
 	_speechController.resetRuntimeState(kInvalidPrimarySpeechAnimationGroup, 7);
 	_activeActorRunStreams.resize(kActorFacingCount * kActiveActorFacingRunStride);
 	_secondaryActorRunStreams.resize(kActorFacingCount * kSecondaryActorFacingRunStride);
@@ -749,7 +751,7 @@ void PlayableScene::drawCustomForegroundComposite(int activeWorldX, int activeWo
 }
 
 bool PlayableScene::shouldDrawSecondaryActorInPlayableComposite() const {
-	return _speechOverlay.visible && !_actionOverlayPlayer.isVisible();
+	return !_actionOverlayPlayer.isVisible();
 }
 
 bool PlayableScene::shouldApplyGameplayPanelObjectPalette() const {
@@ -1322,6 +1324,13 @@ bool PlayableScene::loadResource000ActorPalette(const Common::Array<byte> &offse
 		return false;
 	}
 	captureActorPaletteBase();
+	// Caption colors must survive the scene's palette effects.
+	memcpy(_captionPalette, _paletteCurrent.data() + 0x2d6, 3);
+	memcpy(_captionPalette + 3, _paletteCurrent.data() + 0x2eb, 3);
+	if (inventoryOwnerIndex() == 1) {
+		_captionPalette[0] = 0x32;
+		_captionPalette[3] = 0x3f;
+	}
 
 	return true;
 }
@@ -1377,13 +1386,46 @@ bool PlayableScene::loadResource000InventoryActionTables(const Common::Array<byt
 	return true;
 }
 
+void PlayableScene::correctItemName(Common::Array<byte> &rows, uint row, const char *original, const char *replacement) {
+	const uint offset = row * kStage003SmallRowSize;
+	if (offset + kStage003SmallRowSize > rows.size())
+		return;
+	char *name = (char *)rows.data() + offset;
+	if (strncmp(name, original, kStage003SmallRowSize) == 0)
+		Common::strlcpy(name, replacement, kStage003SmallRowSize);
+}
+
 bool PlayableScene::loadStage003SceneRows() {
 	const uint stageIndex = sceneStageIndex();
 	// Demo recordings use compact sample numbers, not the full chapter's sequence.
 	const bool validateSequentialVoiceMap = !_vm->isDemo() && stageIndex >= 201 && stageIndex <= 211;
-	return _textStore.load(kStage003ArchiveName, sceneDebugName(), stageIndex,
+	if (!_textStore.load(kStage003ArchiveName, sceneDebugName(), stageIndex,
 		resource003InventoryRowsOffsetIndex(), speechCueDescriptorTableOffset(),
-		validateSequentialVoiceMap);
+		validateSequentialVoiceMap))
+		return false;
+
+	if (_vm->getLanguage() == Common::IT_ITA) {
+		// These path names were left in Spanish in the Italian release.
+		static const struct {
+			uint16 stage;
+			byte row;
+		} pathNames[] = {
+			{102, 1}, {301, 6}, {302, 1}, {308, 1},
+			{308, 3}, {310, 1}, {501, 7}, {802, 1}
+		};
+		for (uint i = 0; i < ARRAYSIZE(pathNames); ++i) {
+			if (stageIndex == pathNames[i].stage)
+				correctItemName(_stage003SmallRows, pathNames[i].row, " camino", " sentiero");
+		}
+
+		if (stageIndex == 602)
+			correctItemName(_stage003SmallRows, 6, " lente d% ingrandimento", " lente d%ingrandimento");
+		if (resource003InventoryRowsOffsetIndex() == 0)
+			correctItemName(_textStore._inventoryOwnerSmallRows, 90, " lente d% ingrandimento", " lente d%ingrandimento");
+		else if (resource003InventoryRowsOffsetIndex() == 50)
+			correctItemName(_textStore._inventoryOwnerSmallRows, 31, " lente d% ingrandimento", " lente d%ingrandimento");
+	}
+	return true;
 }
 
 bool PlayableScene::loadFixedChunk(uint index, Common::Array<byte> &destination, uint fixedSize) {
@@ -1495,7 +1537,9 @@ void PlayableScene::drawCutsceneComposite(bool drawActiveActor, byte activeFacin
 
 void PlayableScene::drawPlayableComposite() {
 	const bool drawActiveActor = _config.drawDefaultActor && !_hideActiveActor;
-	const bool drawSecondaryActor = shouldDrawSecondaryActorInPlayableComposite();
+	const bool drawSecondaryActor =
+		(_speechOverlay.visible && shouldDrawSecondaryActorInPlayableComposite()) ||
+		(_speechController.secondaryActorIdleActive() && shouldAnimateSecondaryActorIdle());
 	drawCutsceneComposite(drawActiveActor, _activeActorFacing, _activeActorCel, _activeActorWorldX, _activeActorWorldY,
 		drawSecondaryActor, _activeActorFacing, _secondaryActorFrame, _activeActorWorldX, _activeActorWorldY,
 		_activeActorDrawOrderMode);
@@ -1842,6 +1886,8 @@ bool PlayableScene::playFullscreenDeltaAnimation(const Common::Array<byte> &base
 }
 
 bool PlayableScene::fadePaletteFromBlack() {
+	if (!_actionCaptionText.empty())
+		applySceneCaptionPalette(_paletteCurrent, _captionPalette + 3);
 	const Common::Array<byte> targetPalette = _paletteCurrent;
 	memset(_paletteCurrent.data(), 0, _paletteCurrent.size());
 
@@ -1851,7 +1897,7 @@ bool PlayableScene::fadePaletteFromBlack() {
 			if (targetPalette[i] >= threshold)
 				_paletteCurrent[i] = MIN<byte>(targetPalette[i], _paletteCurrent[i] + 3);
 		}
-		presentFrame();
+		presentFrame(nullptr, nullptr, nullptr, false);
 		if (threshold == 0)
 			return false;
 
@@ -1872,7 +1918,7 @@ bool PlayableScene::fadePaletteToBlack() {
 			if (sourcePalette[i] >= threshold)
 				_paletteCurrent[i] = _paletteCurrent[i] >= 3 ? _paletteCurrent[i] - 3 : 0;
 		}
-		presentFrame();
+		presentFrame(nullptr, nullptr, nullptr, false);
 		if (threshold >= 0x3f)
 			return false;
 
@@ -2028,6 +2074,8 @@ uint16 PlayableScene::viewportYOffset() const {
 void PlayableScene::prepareGameplayLoop() {
 	_skipRequested = false;
 	_stepAdvanceRequested = false;
+	_gameplayActionExecuting = false;
+	_actionCaptionText.clear();
 	cancelConcurrentActorPath();
 	stopRealtimeSpeech();
 	_speechController.resetRuntimeState(kInvalidPrimarySpeechAnimationGroup, 7);
@@ -2041,7 +2089,7 @@ void PlayableScene::prepareGameplayLoop() {
 }
 
 void PlayableScene::advanceGameplayLoop(uint32 delta) {
-	advanceSecondaryActorSpeechAnimation(delta);
+	advanceSecondaryActorFacialAnimation(delta);
 	advanceConcurrentActorPath(delta);
 	advanceCustomGameplayLoop(delta);
 	advanceRealtimeSpeech(delta);
@@ -2049,6 +2097,10 @@ void PlayableScene::advanceGameplayLoop(uint32 delta) {
 	advancePrimarySpeechAnimation(delta);
 	advanceAmbientAudio(delta);
 	advanceViewportScroll(delta);
+	if (!_gameplayActionExecuting && _pendingGameplayActionHandlerId == 0 &&
+			!isRealtimeSecondarySpeechActive())
+		_actionCaptionText.clear();
+
 	syncActiveActorPoseToGameState();
 }
 
@@ -2515,7 +2567,7 @@ bool PlayableScene::playActiveActorFootstep() {
 		(uint)_activeActorWorldX;
 	const byte floorColor = savedFramebufferPixelAt(framebufferOffset);
 	const byte soundEffectId = _paletteMask[kSceneColorToFootstepSoundMap + floorColor];
-	return playResidentSoundEffect(soundEffectId);
+	return _residentSoundEffects.playSampleAt(soundEffectId, _activeActorWorldX, viewportXOffset());
 }
 
 void PlayableScene::handleActorPathFootstep(bool terminalFrame, bool &footstepPlayed) {
@@ -3010,9 +3062,17 @@ void PlayableScene::updateAmbientMusicCue(const AmbientAudioProfile &profile) {
 	_vm->gameplayMusic()->playMusicCue(state.currentAmbientMusicCueId, profile.musicVolumePercent);
 }
 
-void PlayableScene::advanceSecondaryActorSpeechAnimation(uint32 delta) {
-	_speechController.advanceSecondaryActorSpeechAnimation(delta, _random,
-		kSecondaryActorSpeechFrameMillis, kSecondaryActorFramesPerFacing);
+bool PlayableScene::shouldAnimateSecondaryActorIdle() const {
+	return _config.drawDefaultActor && !_hideActiveActor &&
+		!_actorPathPlaybackActive && _activeActorCel == 0 &&
+		!_sceneLayers.hasVisibleLayers(kSceneAnimationActorReplacement) &&
+		shouldDrawSecondaryActorInPlayableComposite();
+}
+
+void PlayableScene::advanceSecondaryActorFacialAnimation(uint32 delta) {
+	_speechController.advanceSecondaryActorFacialAnimation(delta, _random,
+		kSecondaryActorSpeechFrameMillis, kSecondaryActorFramesPerFacing,
+		shouldAnimateSecondaryActorIdle());
 }
 
 void PlayableScene::advanceSecondaryActorSpeechFrame() {
@@ -3110,8 +3170,8 @@ void PlayableScene::startRealtimeSpeechPart() {
 			_realtimeSpeechPrimary, _activeActorWorldY);
 		const uint16 sampleId = _realtimeSpeechVoiceSampleId == 0 ? 0 :
 			_realtimeSpeechVoiceSampleId + _realtimeSpeechContinuationPart;
-		const bool started = sampleId != 0 && _realtimeSpeechPlayer.playSample(sampleId,
-			_realtimeSpeechVolumePercent);
+		const bool started = sampleId != 0 && _realtimeSpeechPlayer.playSampleAt(sampleId,
+			_realtimeSpeechCenterX, viewportXOffset(), _realtimeSpeechVolumePercent);
 		_realtimeSpeechElapsed = 0;
 		_realtimeSpeechDuration = started ?
 			MAX<uint32>(_realtimeSpeechPlayer.lastSampleDurationMillis(), 750) :
@@ -3199,6 +3259,9 @@ void PlayableScene::clearAllSpeechOverlays() {
 }
 
 void PlayableScene::drawSpeechOverlay() {
+	if (!_vm->subtitlesEnabled())
+		return;
+
 	drawSpeechOverlayText(_speechOverlay, _vm->font(), *_screen.surfacePtr(), viewportXOffset());
 	drawSpeechOverlayText(_primarySpeechOverlay, _vm->font(), *_screen.surfacePtr(), viewportXOffset());
 }
@@ -3208,7 +3271,7 @@ void PlayableScene::beginSecondarySpeechLine(uint16 rowIndex, byte frameIndex) {
 		kDefaultSecondarySpeechTextColor, false, false, false);
 }
 
-bool PlayableScene::startSecondarySpeechLine(uint16 rowIndex, byte frameIndex) {
+bool PlayableScene::startSecondarySpeechLine(uint16 rowIndex, byte frameIndex, bool positional) {
 	uint16 textRecordId = 0;
 	byte continuationCount = 0;
 	uint16 voiceSampleId = 0;
@@ -3226,7 +3289,11 @@ bool PlayableScene::startSecondarySpeechLine(uint16 rowIndex, byte frameIndex) {
 	calculateSecondarySpeechBounds(_activeActorWorldX, _activeActorWorldY);
 	_speechController.prepareSecondaryActorSpeech();
 
-	return voiceSampleId != 0 && _speech.playSample(voiceSampleId, 100);
+	if (voiceSampleId == 0) {
+		return false;
+	}
+	return positional ? _speech.playSampleAt(voiceSampleId, _activeActorWorldX, viewportXOffset()) :
+		_speech.playSample(voiceSampleId, 100);
 }
 
 void PlayableScene::beginStaticSecondarySpeechLine(uint16 rowIndex, byte frameIndex) {
@@ -3304,7 +3371,8 @@ void PlayableScene::runSpeechCue(SpeechOverlay &overlay, uint16 textRecordId, by
 		const byte volumePercent = animationGroup == kInvalidPrimarySpeechAnimationGroup ?
 			100 : primarySpeechVolumePercent(animationGroup);
 		const uint16 sampleId = voiceSampleId == 0 ? 0 : voiceSampleId + part;
-		const bool started = sampleId != 0 && _speech.playSample(sampleId, volumePercent);
+		const bool started = sampleId != 0 && _speech.playSampleAt(sampleId, centerX,
+			viewportXOffset(), volumePercent);
 		const uint32 duration = started ? MAX<uint32>(_speech.lastSampleDurationMillis(), 750) :
 			MAX<uint32>(1200, overlay.lines.size() * 1100);
 		if (animatePrimaryLeft) {
@@ -3439,9 +3507,7 @@ void PlayableScene::applyGameplayPanelPalette() {
 			setPaletteEntry6Bit(colors[i], colors[i + 1], colors[i + 2], colors[i + 3]);
 	}
 
-	setPaletteEntry6Bit(kPanelTextColor, 0x32,
-		paletteEntryComponent6Bit(kPanelSelectedLineColor, 1),
-		paletteEntryComponent6Bit(kPanelSelectedLineColor, 2));
+	applySceneCaptionPalette(_paletteCurrent, _captionPalette);
 }
 
 void PlayableScene::drawGameplayPanel(Graphics::Surface &surface, const GameplayPanelState &panelState) {
@@ -3462,12 +3528,16 @@ void PlayableScene::drawInventoryPanel(Graphics::Surface &surface, const Gamepla
 }
 
 void PlayableScene::presentFrame(const SceneHoverCaption *hoverCaption, const GameplayPanelState *panelState,
-		const DialogueMenuState *dialogueMenuState) {
-	if (hoverCaption)
-		hoverCaption->applyPalette(_paletteCurrent);
+		const DialogueMenuState *dialogueMenuState, bool applyCaptionPalette) {
+	const bool actionInProgress = !_actionCaptionText.empty();
+	if (applyCaptionPalette && (hoverCaption || actionInProgress))
+		applySceneCaptionPalette(_paletteCurrent, _captionPalette + (actionInProgress ? 3 : 0));
 	if ((panelState && panelState->visible()) || (dialogueMenuState && dialogueMenuState->visible()))
 		applyGameplayPanelPalette();
 	const uint16 xOffset = viewportXOffset();
+	_speech.setViewportPosition(xOffset);
+	_realtimeSpeechPlayer.setViewportPosition(xOffset);
+	_residentSoundEffects.setViewportPosition(xOffset);
 	const bool paletteChanged = _displayPalette.uploadFrom6Bit(_paletteCurrent);
 	_screen.copyRectToSurface(_sceneFramebuffer.rawSurface(), 0, 0,
 		Common::Rect(xOffset, 0, xOffset + HollywoodEngine::kScreenWidth, HollywoodEngine::kScreenHeight));
@@ -3479,8 +3549,10 @@ void PlayableScene::presentFrame(const SceneHoverCaption *hoverCaption, const Ga
 	else if (panelState && panelState->visible())
 		drawGameplayPanel(*screenSurface, *panelState);
 	else if (_vm->font() && _vm->font()->isLoaded()) {
-		if (hoverCaption)
-			hoverCaption->draw(*screenSurface, *_vm->font());
+		if (actionInProgress)
+			drawSceneCaption(*screenSurface, *_vm->font(), _actionCaptionText);
+		else if (hoverCaption)
+			drawSceneCaption(*screenSurface, *_vm->font(), hoverCaption->text());
 	}
 
 	const bool screenChanged = _surfaceState.updatePresentedScreenCache();

@@ -82,12 +82,13 @@ Actor::Actor() :
 		_talkColor(255, 255, 255), _pos(0, 0, 0),
 		_lookingMode(false), _followBoxes(false), _running(false),
 		_pitch(0), _yaw(0), _roll(0), _walkRate(0.3f),
-		_turnRateMultiplier(0.f), _talkAnim(0),
+		_talkAnim(0),
 		_reflectionAngle(80), _scale(1.f), _timeScale(1.f),
-		_visible(true), _lipSync(nullptr), _turning(false), _singleTurning(false), _walking(false),
+		_visible(true), _lipSync(nullptr), _pathWalking(false),
 		_walkedLast(false), _walkedCur(false),
 		_collisionMode(CollisionOff), _collisionScale(1.f),
 		_lastTurnDir(0), _currTurnDir(0),
+		_smoothTurns(false), _yawLeft(0.f),
 		_sayLineText(0),
 		_attachedActor(0), _attachedJoint(""),
 		_globalAlpha(1.f), _alphaMode(AlphaOff),
@@ -103,6 +104,8 @@ Actor::Actor() :
 	// _walkRate so Glottis at the demon beaver entrance can walk and
 	// so Chepito in su.set
 	_turnRate = 100.0f;
+
+	_fov = g_grim->getGameType() == GType_GRIM ? 165 : 120;
 
 	_activeShadowSlot = -1;
 	_shadowArray = new Shadow[MAX_SHADOWS];
@@ -134,7 +137,6 @@ void Actor::saveState(SaveGame *savedState) const {
 	savedState->writeFloat(_roll.getDegrees());
 	savedState->writeFloat(_walkRate);
 	savedState->writeFloat(_turnRate);
-	savedState->writeFloat(_turnRateMultiplier);
 	savedState->writeBool(_followBoxes);
 	savedState->writeFloat(_reflectionAngle);
 	savedState->writeBool(_visible);
@@ -177,13 +179,13 @@ void Actor::saveState(SaveGame *savedState) const {
 		c->saveState(savedState);
 	}
 
-	savedState->writeBool(_turning);
-	savedState->writeBool(_singleTurning);
 	savedState->writeFloat(_moveYaw.getDegrees());
 	savedState->writeFloat(_movePitch.getDegrees());
 	savedState->writeFloat(_moveRoll.getDegrees());
 
-	savedState->writeBool(_walking);
+	savedState->writeBool(_pathWalking);
+	savedState->writeBool(_smoothTurns);
+	savedState->writeFloat(_yawLeft);
 	savedState->writeVector3d(_destPos);
 
 	_restChore.saveState(savedState);
@@ -268,6 +270,7 @@ void Actor::saveState(SaveGame *savedState) const {
 
 	savedState->writeBool(_drawnToClean);
 	savedState->writeBool(_fakeUnbound);
+	savedState->writeFloat(_fov.getDegrees());
 }
 
 bool Actor::restoreState(SaveGame *savedState) {
@@ -289,10 +292,9 @@ bool Actor::restoreState(SaveGame *savedState) {
 	_roll               = savedState->readFloat();
 	_walkRate           = savedState->readFloat();
 	_turnRate           = savedState->readFloat();
-	if (savedState->saveMinorVersion() > 6) {
-		_turnRateMultiplier = savedState->readFloat();
-	} else {
-		_turnRateMultiplier = 1.f;
+	if (savedState->saveMinorVersion() > 6 && savedState->saveMinorVersion() < 32) {
+		// Removed turn rate multiplier
+		savedState->readFloat();
 	}
 	_followBoxes        = savedState->readBool();
 	_reflectionAngle    = savedState->readFloat();
@@ -346,9 +348,11 @@ bool Actor::restoreState(SaveGame *savedState) {
 		_costumeStack.push_back(c);
 	}
 
-	_turning = savedState->readBool();
-	if (savedState->saveMinorVersion() > 25) {
-		_singleTurning = savedState->readBool();
+	if (savedState->saveMinorVersion() < 32) {
+		// Older saves have the turning flags here
+		savedState->readBool();
+		if (savedState->saveMinorVersion() > 25)
+			savedState->readBool();
 	}
 	_moveYaw = savedState->readFloat();
 	if (savedState->saveMinorVersion() > 6) {
@@ -359,7 +363,16 @@ bool Actor::restoreState(SaveGame *savedState) {
 		_moveRoll = _roll;
 	}
 
-	_walking = savedState->readBool();
+	_pathWalking = savedState->readBool();
+	if (savedState->saveMinorVersion() > 31) {
+		_smoothTurns = savedState->readBool();
+		_yawLeft = savedState->readFloat();
+	} else {
+		_smoothTurns = _followBoxes || _pathWalking;
+		if (!_smoothTurns)
+			_moveYaw = _yaw;
+		_yawLeft = 0.f;
+	}
 	_destPos = savedState->readVector3d();
 
 	_restChore.restoreState(savedState, this);
@@ -489,26 +502,24 @@ bool Actor::restoreState(SaveGame *savedState) {
 		// by game scripts.
 		_fakeUnbound = false;
 	}
+	if (savedState->saveMinorVersion() >= 31) {
+		_fov = savedState->readFloat();
+	}
 
 	return true;
-}
-
-void Actor::setRot(const Math::Vector3d &pos) {
-	Math::Angle y, p, r;
-	calculateOrientation(pos, &p, &y, &r);
-	setRot(p, y, r);
 }
 
 void Actor::setRot(const Math::Angle &pitchParam, const Math::Angle &yawParam, const Math::Angle &rollParam) {
 	_pitch = pitchParam;
 	_yaw = yawParam;
-	_moveYaw = _yaw;
 	_roll = rollParam;
-	_turning = false;
+	_moveYaw = _yaw;
+	_movePitch = _pitch;
+	_moveRoll = _roll;
 }
 
 void Actor::setPos(const Math::Vector3d &position) {
-	_walking = false;
+	_pathWalking = false;
 	_pos = position;
 
 	// Don't allow positions outside the sectors.
@@ -561,44 +572,116 @@ void Actor::calculateOrientation(const Math::Vector3d &pos, Math::Angle *pitch, 
 	}
 }
 
-void Actor::turnTo(const Math::Vector3d &pos, bool snap) {
+void Actor::turnTo(const Math::Vector3d &pos) {
 	Math::Angle y, p, r;
 	calculateOrientation(pos, &p, &y, &r);
-	turnTo(p, y, r, snap);
+	_movePitch = p;
+	_moveRoll = r;
+	turnToYaw(y);
+}
+
+void Actor::setSmoothTurns(bool smooth) {
+	if (smooth && !_smoothTurns) {
+		_moveYaw = _yaw;
+		_movePitch = _pitch;
+		_moveRoll = _roll;
+	}
+	if (!smooth)
+		_yawLeft = 0.f;
+	_smoothTurns = smooth;
+}
+
+void Actor::setRotFromScript(const Math::Angle &pitchParam, const Math::Angle &yawParam, const Math::Angle &rollParam, bool smooth) {
+	_pathWalking = false;
+	if (_smoothTurns) {
+		if (g_grim->getGameType() == GType_GRIM) {
+			Math::Angle d = yawParam - _moveYaw;
+			d.normalize(-180);
+			_yawLeft = ABS(d.getDegrees());
+		} else {
+			_yawLeft = yawParam.getDegrees() - _yaw.getDegrees();
+		}
+	}
+	if (!_smoothTurns || !smooth) {
+		setRot(pitchParam, yawParam, rollParam);
+		return;
+	}
+
+	_pitch = _movePitch = pitchParam;
+	_roll = _moveRoll = rollParam;
+	turnToYaw(yawParam);
+}
+
+void Actor::pointAt(const Math::Vector3d &pos) {
+	Math::Angle y, p, r;
+	calculateOrientation(pos, &p, &y, &r);
+	setSmoothTurns(true);
+	setRot(_pitch, y, _roll);
 }
 
 bool Actor::singleTurnTo(const Math::Vector3d &pos) {
+	setSmoothTurns(true);
 	Math::Angle y, p, r;
 	calculateOrientation(pos, &p, &y, &r);
+	_movePitch = p;
+	_moveRoll = r;
 
-	float turnAmt = g_grim->getPerSecond(_turnRate) * _timeScale;
-	bool done = animTurn(turnAmt, y, &_yaw) == 0;
-	done = animTurn(turnAmt, p, &_pitch) == 0 && done;
-	done = animTurn(turnAmt, r, &_roll) == 0 && done;
-	_moveYaw = _yaw;
-	_movePitch = _pitch;
-	_moveRoll = _roll;
-	_singleTurning = !done;
-
-	return done;
+	// The original engines ignore time scale here
+	float maxStep = g_grim->getPerSecond(_turnRate);
+	Math::Angle step = turnHeadingToYaw(y, maxStep);
+	return ABS(step.getDegrees()) < maxStep;
 }
 
-void Actor::turnTo(const Math::Angle &pitchParam, const Math::Angle &yawParam, const Math::Angle &rollParam, bool snap) {
-	_movePitch = pitchParam;
-	_moveRoll = rollParam;
-	_moveYaw = yawParam;
-	_turnRateMultiplier = (snap ? 5.f : 1.f);
-	if (_yaw != yawParam || _pitch != pitchParam || _roll != rollParam) {
-		_turning = true;
-	} else
-		_turning = false;
+Math::Angle Actor::turnHeadingToYaw(const Math::Angle &yaw, float maxStep) {
+	float step;
+	if (g_grim->getGameType() == GType_GRIM) {
+		Math::Angle d = yaw - _moveYaw;
+		d.normalize(-180);
+		step = MIN(ABS(d.getDegrees()), maxStep);
+		if (d < 0)
+			step = -step;
+	} else {
+		Math::Angle a = yaw;
+		Math::Angle b = _moveYaw;
+		a.normalize(0);
+		b.normalize(0);
+		step = a.getDegrees() - b.getDegrees();
+		if (step > 180.f)
+			step -= 360.f;
+		if (step > maxStep)
+			step = maxStep;
+	}
+	turnToYaw(_moveYaw + step);
+	return step;
+}
+
+void Actor::walkVector(const Math::Angle &yaw) {
+	setSmoothTurns(true);
+	float maxStep = 2.f * g_grim->getPerSecond(_turnRate);
+	bool walk;
+	if (g_grim->getGameType() == GType_GRIM) {
+		Math::Angle d = yaw - _moveYaw;
+		d.normalize(-180);
+		walk = ABS(d.getDegrees()) < 90.f;
+		turnHeadingToYaw(yaw, maxStep);
+	} else {
+		Math::Angle step = turnHeadingToYaw(yaw, maxStep);
+		walk = ABS((int)step.getDegrees()) < 65;
+	}
+	if (walk)
+		walkForward();
+}
+
+void Actor::turnToYaw(const Math::Angle &yaw) {
+	_moveYaw = yaw;
 }
 
 void Actor::walkTo(const Math::Vector3d &p) {
+	setSmoothTurns(true);
 	if (p == _pos)
-		_walking = false;
+		_pathWalking = false;
 	else {
-		_walking = true;
+		_pathWalking = true;
 		_destPos = p;
 		_path.clear();
 
@@ -745,7 +828,7 @@ void Actor::walkTo(const Math::Vector3d &p) {
 			if (!pathFound) {
 				warning("Actor::walkTo(): No path found for %s", _name.c_str());
 				if (g_grim->getGameType() == GType_MONKEY4) {
-					_walking = false;
+					_pathWalking = false;
 					return;
 				}
 			}
@@ -755,25 +838,22 @@ void Actor::walkTo(const Math::Vector3d &p) {
 	}
 }
 
-bool Actor::isWalking() const {
-	return _walkedLast || _walkedCur || _walking;
+bool Actor::isPathWalking() const {
+	return _pathWalking;
+}
+
+bool Actor::hasWalked() const {
+	return _walkedCur || _walkedLast;
 }
 
 bool Actor::isTurning() const {
-	if (g_grim->getGameType() == GType_MONKEY4)
-		if (_singleTurning)
-			return true;
-	if (_turning)
-		return true;
-
-	if (_lastTurnDir != 0 || _currTurnDir != 0)
-		return true;
-
-	return false;
+	return _yawLeft != 0.f;
 }
 
 void Actor::stopTurning() {
-	_turning = false;
+	_moveYaw = _yaw;
+	_movePitch = _pitch;
+	_moveRoll = _roll;
 	if (_lastTurnDir != 0)
 		getTurnChore(_lastTurnDir)->stop(true);
 
@@ -802,7 +882,72 @@ void Actor::moveTo(const Math::Vector3d &pos) {
 	_pos += moveVec;
 }
 
+void Actor::walkForwardEMI(float dist, bool backwards) {
+	const int maxHandovers = 8;
+	const float minMove = 0.0001f;
+	const float turnMargin = 0.1f;
+	const float reverseTurn = 180.2f;
+	Set *set = g_grim->getCurrSet();
+	Common::Array<const Sector *> walked;
+
+	Sector *sector = set->findFloorSector(_pos, Sector::WalkType, walked);
+	if (!sector)
+		set->findClosestSector(_pos, &sector, &_pos);
+
+	for (int depth = 0; dist > 0.f; depth++) {
+		Math::Vector3d heading(_moveYaw.getSine(), 0.f, _moveYaw.getCosine());
+		if (backwards)
+			heading = -heading;
+		if (!sector) {
+			moveTo(_pos + heading * dist);
+			_walkedCur = true;
+			break;
+		}
+
+		Math::Vector3d ahead = _pos + heading;
+		ahead.y() = sector->getPlaneHeight(ahead);
+		Math::Vector3d dir = ahead - _pos;
+		dir.normalize();
+		Math::Vector3d end = _pos + dir * dist;
+		if (sector->isPointOnFloor(end)) {
+			end.y() = sector->getPlaneHeight(end);
+			moveTo(end);
+			_walkedCur = true;
+			break;
+		}
+		if (depth >= maxHandovers)
+			break;
+
+		Sector::ExitInfo ei;
+		sector->getFloorExitInfo(Math::Line3d(_pos, end), &ei);
+		Math::Vector3d toExit = ei.exitPoint - _pos;
+		if (toExit.getMagnitude() > minMove)
+			_walkedCur = true;
+		dist -= toExit.dotProduct(heading);
+		_pos = ei.exitPoint;
+
+		walked.push_back(sector);
+		Sector *next = set->findFloorSector(_pos, Sector::WalkType, walked);
+		if (next) {
+			sector = next;
+			continue;
+		}
+		walked.pop_back();
+
+		float turn = ei.angleWithEdge.getDegrees();
+		if (ei.edgeVertex >= 0) {
+			if (turn > 90.f)
+				turn = -(reverseTurn - turn);
+			else
+				turn += turnMargin;
+		}
+		if (turn != 0.f)
+			turnToYaw(_moveYaw.getDegrees() + turn);
+	}
+}
+
 void Actor::walkForward() {
+	setSmoothTurns(true);
 	float dist = g_grim->getPerSecond(_walkRate) * _timeScale;
 	// Limit the amount of the movement per frame, otherwise with low fps
 	// scripts that use WalkActorForward and proximity may break.
@@ -817,7 +962,7 @@ void Actor::walkForward() {
 		_walkedCur = true;
 	}
 
-	_walking = false;
+	_pathWalking = false;
 
 	if (!_followBoxes) {
 		Math::Vector3d forwardVec(-_moveYaw.getSine(),
@@ -841,6 +986,11 @@ void Actor::walkForward() {
 		backwards = true;
 	}
 
+	if (g_grim->getGameType() == GType_MONKEY4) {
+		walkForwardEMI(dist, backwards);
+		return;
+	}
+
 	int tries = 0;
 	while (dist > 0.0f) {
 		Sector *currSector = nullptr, *prevSector = nullptr, *startSector = nullptr;
@@ -850,13 +1000,6 @@ void Actor::walkForward() {
 		if (!currSector) { // Shouldn't happen...
 			Math::Vector3d forwardVec(-_moveYaw.getSine(),
 			                           _moveYaw.getCosine(), 0);
-
-			// EMI: Y is up-down, actors use an X-Z plane for movement
-			if (g_grim->getGameType() == GType_MONKEY4) {
-				forwardVec.x() = -forwardVec.x();
-				forwardVec.z() = forwardVec.y();
-				forwardVec.y() = 0;
-			}
 
 			if (backwards)
 				forwardVec = -forwardVec;
@@ -872,23 +1015,13 @@ void Actor::walkForward() {
 			prevSector = currSector;
 			Math::Vector3d forwardVec;
 			const Math::Vector3d &normal = currSector->getNormal();
-			if (g_grim->getGameType() == GType_GRIM) {
-				Math::Angle ax = Math::Vector2d(normal.x(), normal.z()).getAngle();
-				Math::Angle ay = Math::Vector2d(normal.y(), normal.z()).getAngle();
+			Math::Angle ax = Math::Vector2d(normal.x(), normal.z()).getAngle();
+			Math::Angle ay = Math::Vector2d(normal.y(), normal.z()).getAngle();
 
-				float z1 = -_moveYaw.getCosine() * ay.getCosine();
-				float z2 = _moveYaw.getSine() * ax.getCosine();
-				forwardVec = Math::Vector3d(-_moveYaw.getSine() * ax.getSine(),
-				                             _moveYaw.getCosine() * ay.getSine(), z1 + z2);
-			} else {
-				Math::Angle ax = Math::Vector2d(normal.x(), normal.y()).getAngle();
-				Math::Angle az = Math::Vector2d(normal.z(), normal.y()).getAngle();
-
-				float y1 = _moveYaw.getCosine() * az.getCosine();
-				float y2 = _moveYaw.getSine() * ax.getCosine();
-				forwardVec = Math::Vector3d(-_moveYaw.getSine() * ax.getSine(), y1 + y2,
-				                            -_moveYaw.getCosine() * az.getSine());
-			}
+			float z1 = -_moveYaw.getCosine() * ay.getCosine();
+			float z2 = _moveYaw.getSine() * ax.getCosine();
+			forwardVec = Math::Vector3d(-_moveYaw.getSine() * ax.getSine(),
+			                             _moveYaw.getCosine() * ay.getSine(), z1 + z2);
 
 			if (backwards)
 				forwardVec = -forwardVec;
@@ -911,13 +1044,6 @@ void Actor::walkForward() {
 			// the path
 			currSector = g_grim->getCurrSet()->findPointSector(ei.exitPoint + (float)0.0001 * puckVec, Sector::WalkType);
 
-			// EMI: some sectors are significantly higher/lower than others.
-			if (currSector && g_grim->getGameType() == GType_MONKEY4) {
-				float planeDist = currSector->distanceToPoint(_pos);
-				if (fabs(planeDist) < 1.f)
-					_pos -= planeDist * currSector->getNormal();
-			}
-
 			if (currSector == prevSector || currSector == startSector)
 				break;
 		}
@@ -933,10 +1059,7 @@ void Actor::walkForward() {
 
 		ei.angleWithEdge += (float)1.0f;
 
-		if (g_grim->getGameType() == GType_MONKEY4) {
-			ei.angleWithEdge = -ei.angleWithEdge;
-		}
-		turnTo(0, _moveYaw + ei.angleWithEdge * turnDir, 0, true);
+		turnToYaw(_moveYaw + ei.angleWithEdge * turnDir);
 
 		if (oldDist <= dist + 0.001f) {
 			// If we didn't move at all, keep trying a couple more times
@@ -960,7 +1083,7 @@ Math::Vector3d Actor::getSimplePuckVector() const {
 		}
 		return Math::Vector3d(yaw.getSine(), 0, yaw.getCosine());
 	} else {
-		return Math::Vector3d(-_yaw.getSine(), _yaw.getCosine(), 0);
+		return Math::Vector3d(-_moveYaw.getSine(), _moveYaw.getCosine(), 0);
 	}
 }
 
@@ -1106,15 +1229,16 @@ void Actor::stopAllChores(bool ignoreLoopingChores) {
 }
 
 void Actor::turn(int dir) {
-	_walking = false;
-	float delta = g_grim->getPerSecond(_turnRate) * dir * _timeScale;
-	if (g_grim->getGameType() == GType_MONKEY4) {
-		delta = -delta;
+	_pathWalking = false;
+	setSmoothTurns(true);
+
+	// Grim ignores the key while a smooth turn is still more than two steps behind
+	if (g_grim->getGameType() == GType_GRIM) {
+		float delta = g_grim->getPerSecond(_turnRate) * dir * _timeScale;
+		if (ABS(_yawLeft) > ABS(2.f * delta))
+			return;
 	}
-	_moveYaw = _moveYaw + delta;
-	_turning = true;
-	_turnRateMultiplier = 5.f;
-	_currTurnDir = dir;
+	_currTurnDir = (dir > 0 ? 1 : -1);
 }
 
 Math::Angle Actor::getYawTo(const Actor *a) const {
@@ -1507,8 +1631,10 @@ Costume *Actor::findCostume(const Common::String &n) {
 
 void Actor::setFollowBoxes(bool follow) {
 	_followBoxes = follow;
-	if (follow)
+	if (follow) {
 		_hasFollowedBoxes = true;
+		setSmoothTurns(true);
+	}
 }
 
 void Actor::updateWalk() {
@@ -1520,22 +1646,19 @@ void Actor::updateWalk() {
 	Math::Vector3d dir = destPos - _pos;
 	float dist = dir.getMagnitude();
 
-	_walkedCur = true;
 	float walkAmt = g_grim->getPerSecond(_walkRate) * _timeScale;
 	if (walkAmt >= dist) {
 		walkAmt = dist;
 		_path.pop_back();
 		if (_path.empty()) {
-			_walking = false;
+			_pathWalking = false;
 			_pos = destPos;
-			// It seems that we need to allow an already active turning motion to
-			// continue or else turning actors away from barriers won't work right
-			_turning = false;
 			return;
 		}
 	}
+	_walkedCur = true;
 
-	turnTo(destPos, true);
+	turnTo(destPos);
 
 	// In EMI, if the actor faces more than 80 degrees away from where it's
 	// walking, it turns in place before moving.
@@ -1551,12 +1674,107 @@ void Actor::updateWalk() {
 	_pos += dir * walkAmt;
 }
 
+void Actor::updateMovement() {
+	if (_smoothTurns && _currTurnDir != 0 && !_pathWalking) {
+		float delta = g_grim->getPerSecond(_turnRate) * _currTurnDir * _timeScale;
+		// EMI applies the time scale twice
+		if (g_grim->getGameType() == GType_GRIM)
+			_moveYaw += delta;
+		else
+			_moveYaw -= delta * _timeScale;
+	}
+
+	if (_pathWalking) {
+		updateWalk();
+	}
+
+	if (_smoothTurns) {
+		int eased = updateEasedYaw();
+		if (eased != 0 && _currTurnDir == 0) {
+			_currTurnDir = g_grim->getGameType() == GType_GRIM ? eased : -eased;
+		}
+	}
+
+	// Only a puck oriented actor tilts here
+	float tiltAmt = g_grim->getPerSecond(_turnRate);
+	animTurn(tiltAmt, _movePitch, &_pitch);
+	animTurn(tiltAmt, _moveRoll, &_roll);
+
+	updateMoveChores();
+}
+
+int Actor::updateEasedYaw() {
+	Math::Angle d = _moveYaw - _yaw;
+	d.normalize(-180);
+	float left = ABS(d.getDegrees());
+	if (left < 0.5f) {
+		_yawLeft = 0.f;
+		return 0;
+	}
+	_yawLeft = left;
+
+	float step = left;
+	float turnAmt = g_grim->getPerSecond(_turnRate) * _timeScale;
+	if (turnAmt > 0.f && turnAmt < left)
+		step = (left - turnAmt) * 0.1f + turnAmt;
+	if (d > 0) {
+		_yaw += step;
+		return 1;
+	}
+	_yaw -= step;
+	return -1;
+}
+
+void Actor::updateMoveChores() {
+	const uint fadeTime =  g_grim->getGameType() == GType_GRIM ? 130 : 250;
+
+	if (_walkedCur)
+		_currTurnDir = 0;
+
+	// A chore is stopped in the frame it is no longer wanted, not while it
+	// fades out: an EMI chore still plays then and would never end
+	if (_walkChore.isValid()) {
+		if (_walkedCur) {
+			if (!_walkChore.isPlaying())
+				_walkChore.playLooping(true, fadeTime);
+		} else if (_walkedLast && _walkChore.isPlaying()) {
+			_walkChore.stop(true, fadeTime);
+		}
+	}
+
+	ActionChore *turnChores[2] = { &_leftTurnChore, &_rightTurnChore };
+	for (int i = 0; i < 2; ++i) {
+		if (!turnChores[i]->isValid())
+			continue;
+		bool wanted = (i == 0 ? _currTurnDir > 0 : _currTurnDir < 0);
+		bool wantedLast = (i == 0 ? _lastTurnDir > 0 : _lastTurnDir < 0);
+		if (wanted) {
+			if (!turnChores[i]->isPlaying())
+				turnChores[i]->playLooping(true, fadeTime);
+		} else if (wantedLast && turnChores[i]->isPlaying()) {
+			turnChores[i]->stop(true, fadeTime);
+		}
+	}
+
+	if (_restChore.isValid()) {
+		if (g_grim->getGameType() == GType_MONKEY4) {
+			if (!_restChore.isPlaying())
+				_restChore.playLooping();
+		} else if (!_walkedCur && _currTurnDir == 0) {
+			if (!_restChore.isPlaying())
+				_restChore.playLooping(true, fadeTime);
+		} else if (_restChore.isPlaying()) {
+			_restChore.stop(true, fadeTime);
+		}
+	}
+}
+
 void Actor::update(uint frameTime) {
 	Set *set = g_grim->getCurrSet();
 	// Snap actor to walkboxes if following them.  This might be
 	// necessary for example after activating/deactivating
 	// walkboxes, etc.
-	if (_followBoxes && !_walking) {
+	if (_followBoxes && !_pathWalking) {
 		set->findClosestSector(_pos, nullptr, &_pos);
 	}
 
@@ -1577,86 +1795,7 @@ void Actor::update(uint frameTime) {
 		}
 	}
 
-	if (_turning) {
-		float turnAmt = g_grim->getPerSecond(_turnRate) * _turnRateMultiplier * _timeScale;
-		_currTurnDir = animTurn(turnAmt, _moveYaw, &_yaw);
-		if (g_grim->getGameType() == GType_MONKEY4) {
-			_currTurnDir = -_currTurnDir;
-		}
-		int p = animTurn(turnAmt, _movePitch, &_pitch);
-		int r = animTurn(turnAmt, _moveRoll, &_roll);
-		if (_currTurnDir == 0 && p == 0 && r == 0) {
-			_turning = false;
-			_turnRateMultiplier = 1.f;
-		}
-	}
-
-	if (_walking) {
-		updateWalk();
-	}
-
-	if (_walkChore.isValid()) {
-		if (_walkedCur) {
-			if (!_walkChore.isPlaying()) {
-				_walkChore.playLooping(true);
-			}
-			if (g_grim->getGameType() == GType_GRIM && _restChore.isPlaying()) {
-				_restChore.stop(true);
-			}
-		} else {
-			if (_walkedLast && _walkChore.isPlaying()) {
-				_walkChore.stop(true);
-				if (!_restChore.isPlaying()) {
-					_restChore.playLooping(true);
-				}
-			}
-		}
-	}
-
-	if (_leftTurnChore.isValid()) {
-		if (_walkedCur || _walkedLast)
-			_currTurnDir = 0;
-
-		if (g_grim->getGameType() == GType_GRIM && _restChore.isValid()) {
-			if (_currTurnDir != 0) {
-				if (getTurnChore(_currTurnDir)->isPlaying() && _restChore.isPlaying()) {
-					_restChore.stop(true, 500);
-				}
-			} else if (_lastTurnDir != 0) {
-				if (!_walkedCur && getTurnChore(_lastTurnDir)->isPlaying()) {
-					_restChore.playLooping(true);
-				}
-			}
-		}
-
-		if (_lastTurnDir != 0 && _lastTurnDir != _currTurnDir) {
-			getTurnChore(_lastTurnDir)->stop(true);
-		}
-		if (_currTurnDir != 0 && _currTurnDir != _lastTurnDir) {
-			getTurnChore(_currTurnDir)->playLooping(true, 500);
-			if (_currTurnDir == 1) {
-				// When turning to the left, ensure that the components of the right turn chore
-				// are fading out (or stopped).
-				// This is necessary because the left turn chore typically contains both the
-				// left turn and right turn keyframe components. The above call to playLooping
-				// will thus start fading in both of the components, overriding the right turn's
-				// fade out that was started before.
-				// The left turn chore's keys will eventually stop the right turn keyframe from
-				// playing, but the stopping will be instantaneous. To get a smooth transition,
-				// we want to keep fading out the right turn. The chore's "stop" key will be
-				// ignored when the keyframe is fading out (see KeyframeComponent::stop()).
-				_rightTurnChore.stop(true);
-			}
-		}
-	} else {
-		_currTurnDir = 0;
-	}
-
-	// The rest chore might have been stopped because of a
-	// StopActorChore(nil).  Restart it if so.
-	if (!_walkedCur && _currTurnDir == 0 && !_restChore.isPlaying()) {
-		_restChore.playLooping(g_grim->getGameType() == GType_GRIM);
-	}
+	updateMovement();
 
 	_walkedLast = _walkedCur;
 	_walkedCur = false;
@@ -1779,6 +1918,37 @@ bool Actor::updateTalk() {
 	return false;
 }
 
+ScreenBounds Actor::getScreenBounds() const {
+	Math::Matrix4 viewProjMatrix = g_driver->getProjection() * g_driver->getModelView();
+
+	ScreenBounds bounds;
+	if (g_grim->getGameType() == GType_GRIM) {
+		if (!_costumeStack.empty())
+			_costumeStack.back()->getBoundingBox(viewProjMatrix * getGrimModelMatrix(), bounds);
+	} else {
+		Math::Vector3d bboxPos, bboxSize;
+		getBBoxInfo(bboxPos, bboxSize);
+
+		Math::Matrix4 m = getFinalMatrix();
+		bboxPos = bboxPos + getWorldPos();
+
+		for (int x = 0; x < 2; x++) {
+			for (int y = 0; y < 2; y++) {
+				for (int z = 0; z < 2; z++) {
+					Math::Vector3d added(bboxSize.x() * 0.5f * (x * 2 - 1), bboxSize.y() * 0.5f * (y * 2 - 1), bboxSize.z() * 0.5f * (z * 2 - 1));
+					m.transform(&added, false);
+					bounds.addPoint(viewProjMatrix, bboxPos + added);
+				}
+			}
+		}
+
+		if (!bounds.overlapsScreen())
+			return {};
+	}
+
+	return bounds;
+}
+
 void Actor::draw() {
 	// FIXME: if isAttached(), factor in the joint rotation as well.
 	const Math::Vector3d &absPos = getWorldPos();
@@ -1796,31 +1966,16 @@ void Actor::draw() {
 	}
 
 	if (_mustPlaceText) {
-		Common::Point p1, p2;
-		if (g_grim->getGameType() == GType_GRIM) {
-			if (!_costumeStack.empty()) {
-				int x1 = 1000, y1 = 1000, x2 = -1000, y2 = -1000;
-				g_driver->startActorDraw(this);
-				_costumeStack.back()->getBoundingBox(&x1, &y1, &x2, &y2);
-				g_driver->finishActorDraw();
-				p1.x = x1;
-				p1.y = y1;
-				p2.x = x2;
-				p2.y = y2;
-			}
-		} else {
-			g_driver->getActorScreenBBox(this, p1, p2);
-		}
-
 		TextObject *textObject = TextObject::getPool().getObject(_sayLineText);
 		if (textObject) {
-			if (p1.x == 1000 || p2.x == -1000 || p2.x == -1000) {
+			const ScreenBounds bounds = getScreenBounds();
+			if (bounds.isEmpty()) {
 				const Common::Point &pos = g_grim->getOffscreenTextPos();
 				textObject->setX(pos.x);
 				textObject->setY(pos.y);
 			} else {
-				textObject->setX((p1.x + p2.x) / 2);
-				textObject->setY(p1.y);
+				textObject->setX((bounds.getLeft() + bounds.getRight()) / 2);
+				textObject->setY(bounds.getTop());
 			}
 			// Deletes the original text and rebuilds it with the newly placed text
 			textObject->reset();
@@ -2368,6 +2523,15 @@ const Math::Matrix4 Actor::getFinalMatrix() const {
 	Math::Matrix4 rotMat(getRoll(), getYaw(), getPitch(), Math::EO_ZYX);
 	m = m * rotMat;
 	return  m;
+}
+
+Math::Matrix4 Actor::getGrimModelMatrix() const {
+	Math::Matrix4 m = getRotationQuat().toMatrix();
+	m *= getScale();
+	m.setValue(3, 3, 1.0f);
+	m.transpose();
+	m.setPosition(getWorldPos());
+	return m;
 }
 
 Math::Vector3d Actor::getWorldPos() const {

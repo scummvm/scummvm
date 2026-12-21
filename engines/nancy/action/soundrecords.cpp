@@ -31,6 +31,7 @@
 #include "engines/nancy/action/soundrecords.h"
 
 #include "engines/nancy/state/scene.h"
+#include "engines/nancy/ui/ndui/manager.h"
 
 namespace Nancy {
 namespace Action {
@@ -103,6 +104,40 @@ static Common::String resolveSoundSubtitle(const Common::String &soundName) {
 	return Common::String();
 }
 
+// From Nancy17 on, the numbers after the last channel stand for every channel of a kind
+enum SoundChannelGroup {
+	kChannelGroupAll		= 33,
+	kChannelGroupMusic		= 34,
+	kChannelGroupFX			= 35,
+	kChannelGroupAmbient	= 36,
+	kChannelGroupVoice		= 37
+};
+
+// The channels that a channel number stands for
+static void getChannels(uint16 channel, Common::Array<byte> &channels) {
+	if (g_nancy->getGameType() < kGameTypeNancy17 || channel < kChannelGroupAll || channel > kChannelGroupVoice) {
+		channels.push_back((byte)channel);
+		return;
+	}
+
+	const SoundChannelInfo &channelInfo = g_nancy->getStaticData().soundChannelInfo;
+	if (channel == kChannelGroupAll || channel == kChannelGroupMusic) {
+		channels.push_back(channelInfo.musicChannels);
+	}
+
+	if (channel == kChannelGroupAll || channel == kChannelGroupAmbient) {
+		channels.push_back(channelInfo.ambientChannels);
+	}
+
+	if (channel == kChannelGroupAll || channel == kChannelGroupFX) {
+		channels.push_back(channelInfo.sfxChannels);
+	}
+
+	if (channel == kChannelGroupAll || channel == kChannelGroupVoice) {
+		channels.push_back(channelInfo.speechChannels);
+	}
+}
+
 void SetVolume::readData(Common::SeekableReadStream &stream) {
 	channel = stream.readUint16LE();
 
@@ -114,7 +149,12 @@ void SetVolume::readData(Common::SeekableReadStream &stream) {
 }
 
 void SetVolume::execute() {
-	g_nancy->_sound->setVolume(channel, volume);
+	Common::Array<byte> channels;
+	getChannels(channel, channels);
+	for (byte id : channels) {
+		g_nancy->_sound->setVolume(id, volume);
+	}
+
 	_isDone = true;
 }
 
@@ -285,6 +325,7 @@ void PlaySound::execute() {
 		// playing restarts from the beginning instead of being left alone
 		g_nancy->_sound->loadSound(_sound, &_soundEffect, true);
 		g_nancy->_sound->playSound(_sound);
+		_channelSerial = g_nancy->_sound->getChannelSerial(_sound.channelID);
 
 		// Nancy13+ shows the sound's subtitle (resolved from its name) in the
 		// game textbox. Earlier games use the explicit PlaySoundCC records instead.
@@ -334,13 +375,25 @@ void PlaySound::execute() {
 		break;
 	case kActionTrigger:
 		applyAfterSoundAction();
+
+		// From Nancy16 on, the caption goes away with the sound, unless another one has replaced it
+		if (g_nancy->getGameType() >= kGameTypeNancy16 && !_changeSceneImmediately && !_ccText.empty()) {
+			UI::NDUI::Manager *ndui = NancySceneState.getNDUI();
+			if (ndui && ndui->getCaption() == _ccText) {
+				ndui->setCaption(Common::String());
+			}
+		}
+
 		NancySceneState.changeScene(_sceneChange);
 
 		if (g_nancy->getGameType() <= kGameTypeNancy7) {
 			NancySceneState.setEventFlag(_flag);
 		}
 
-		if (!_changeSceneImmediately) {
+		// A record waiting for the end of this sound may already have started its
+		// own sound on the channel, and that one must keep playing (the line that
+		// follows HBL_Bust60ca on channel 24 in Nancy18 scene 5490)
+		if (!_changeSceneImmediately && g_nancy->_sound->getChannelSerial(_sound.channelID) == _channelSerial) {
 			g_nancy->_sound->stopSound(_sound);
 		}
 
@@ -544,7 +597,12 @@ void StopSound::readData(Common::SeekableReadStream &stream) {
 }
 
 void StopSound::execute() {
-	g_nancy->_sound->stopSound(_channelID);
+	Common::Array<byte> channels;
+	getChannels(_channelID, channels);
+	for (byte id : channels) {
+		g_nancy->_sound->stopSound(id);
+	}
+
 	_sceneChange.execute();
 }
 

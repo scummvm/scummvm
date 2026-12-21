@@ -46,6 +46,11 @@ struct gTexture {
 	bool isEmpty() {
 		return _texture == nullptr;
 	}
+	// This is only safe to run if the instance owns the texture.
+	void release() {
+		delete _texture;
+		*this = gTexture();
+	}
 	void clear() {
 		// TODO: This will only work for the back-surface
 		warning("Clearing %d", _blitsOnTop.size());

@@ -151,7 +151,7 @@ void Castle::taskIncomplete() {
 
 void Castle::pressAnyKey() {
 	auto s = getSurface();
-	s.writeString(Common::Point(20, 23), "Press any Key to Continue",
+	s.writeString(Common::Point(20, 23), Common::String("Press any Key to Continue"),
 		Graphics::kTextAlignCenter);
 }
 

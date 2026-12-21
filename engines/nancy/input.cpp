@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/algorithm.h"
 #include "common/translation.h"
 #include "common/system.h"
 
@@ -30,10 +31,23 @@
 #include "engines/nancy/nancy.h"
 #include "engines/nancy/input.h"
 #include "engines/nancy/graphics.h"
+#include "engines/nancy/util.h"
 
 namespace Nancy {
 
 const char *InputManager::_mazeKeymapID = "nancy-maze";
+
+// The backend reports typed characters in Unicode, while the games store one byte per
+// character. Cyrillic becomes Windows-1251 in the Russian games. Anything else that
+// doesn't fit in a byte is dropped, instead of getting cut down to an unrelated character.
+static uint16 unicodeToGameChar(uint16 c) {
+	if (c >= 0x410 && c <= 0x44F && isCyrillicGame()) {
+		// А-я are in the same order in both encodings
+		return c - 0x410 + 0xC0;
+	}
+
+	return c <= 0xFF ? c : 0;
+}
 
 void InputManager::processEvents() {
 	using namespace Common;
@@ -45,6 +59,10 @@ void InputManager::processEvents() {
 	while (g_nancy->getEventManager()->pollEvent(event)) {
 		switch (event.type) {
 		case EVENT_KEYDOWN:
+			if (!isKeyHeld(event.kbd.keycode)) {
+				_heldKeys.push_back(event.kbd.keycode);
+			}
+
 			// A held esc key repeats; once its press was taken away, so are the repeats
 			if (event.kbd.keycode == KEYCODE_ESCAPE) {
 				_isEscEaten &= event.kbdRepeat;
@@ -53,9 +71,20 @@ void InputManager::processEvents() {
 				}
 			}
 
+			event.kbd.ascii = unicodeToGameChar(event.kbd.ascii);
+
 			// Push all keyboard events into an array and let getInput() callers handle them
 			_otherKbdInput.push_back(event.kbd);
 			_inputBeginState = g_nancy->getState();
+			break;
+		case EVENT_KEYUP:
+			for (uint i = 0; i < _heldKeys.size(); ++i) {
+				if (_heldKeys[i] == event.kbd.keycode) {
+					_heldKeys.remove_at(i);
+					break;
+				}
+			}
+
 			break;
 		case EVENT_WHEELUP:
 			_inputs |= NancyInput::kMouseWheelUp;
@@ -147,6 +176,10 @@ void InputManager::processEvents() {
 	if (_inputs == 0 && _otherKbdInput.size() == 0) {
 		_inputBeginState = NancyState::kNone;
 	}
+}
+
+bool InputManager::isKeyHeld(Common::KeyCode key) const {
+	return Common::find(_heldKeys.begin(), _heldKeys.end(), key) != _heldKeys.end();
 }
 
 NancyInput InputManager::getInput() const {

@@ -77,6 +77,7 @@ public:
 	ItemPosition findItem(ItemName name) const;
 
 	int16	getNumItems() const { return _numItems; }
+	int		getMaxItems() const { return _maxItems; }
 };
 
 

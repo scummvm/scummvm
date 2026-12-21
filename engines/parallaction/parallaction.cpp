@@ -44,7 +44,7 @@ uint32		g_globalFlags = 0;
 // private stuff
 
 Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gameDesc) :
-	Engine(syst), _gameDescription(gameDesc), _location(getGameType()),
+	Engine(syst), _gameDescription(gameDesc), _frameStartTime(0), _location(getGameType()),
 	_dialogueMan(nullptr), _rnd("parallaction") {
 	// Setup mixer
 	syncSoundSettings();
@@ -152,6 +152,7 @@ Common::Error Parallaction::init() {
 }
 
 void Parallaction::pauseEngineIntern(bool pause) {
+	Engine::pauseEngineIntern(pause);
 	if (_soundMan) {
 		_soundMan->execute(SC_PAUSE, (int)pause);
 	}
@@ -165,7 +166,20 @@ void Parallaction::updateView() {
 
 	_gfx->animatePalette();
 	_gfx->updateScreen();
-	_system->delayMillis(30);
+	if (_gameType != GType_BRA) {
+		_system->delayMillis(30);
+		return;
+	}
+
+	// minimum frame duration, drawing included
+	uint32 frameMillis = 3 * 1000 / 70;	// three retraces of the 70 Hz VGA
+	if (getPlatform() == Common::kPlatformAmiga)
+		frameMillis = 5 * 1000 / 50;	// WaitTOF() until 85 ms have passed: 5 PAL fields
+
+	uint32 elapsed = _system->getMillis() - _frameStartTime;
+	if (elapsed < frameMillis)
+		_system->delayMillis(frameMillis - elapsed);
+	_frameStartTime = _system->getMillis();
 }
 
 void Parallaction::pauseJobs() {
@@ -591,15 +605,7 @@ void Parallaction::runZone(ZonePtr z) {
 		break;
 
 	case kZoneHear:
-		if (z->u._hearChannel == MUSIC_HEAR_CHANNEL) {
-			_soundMan->execute(SC_SETMUSICFILE, z->u._filename.c_str());
-			_soundMan->execute(SC_PLAYMUSIC);
-		} else {
-			_soundMan->execute(SC_SETSFXCHANNEL, z->u._hearChannel);
-			_soundMan->execute(SC_SETSFXLOOPING, (int)((z->_flags & kFlagsLooping) == kFlagsLooping));
-			_soundMan->execute(SC_SETSFXVOLUME, 60);
-			_soundMan->execute(SC_PLAYSFX, z->u._filename.c_str());
-		}
+		playHearSound(z);
 		break;
 
 	case kZoneSpeak:
@@ -618,6 +624,20 @@ void Parallaction::runZone(ZonePtr z) {
 	_cmdExec->run(z->_commands, z);
 
 	return;
+}
+
+//	ZONE TYPE: HEAR
+
+void Parallaction::playHearSound(ZonePtr z) {
+	if (z->u._hearChannel == MUSIC_HEAR_CHANNEL) {
+		_soundMan->execute(SC_SETMUSICFILE, z->u._filename.c_str());
+		_soundMan->execute(SC_PLAYMUSIC);
+	} else {
+		_soundMan->execute(SC_SETSFXCHANNEL, z->u._hearChannel);
+		_soundMan->execute(SC_SETSFXLOOPING, (int32)((z->_flags & kFlagsLooping) == kFlagsLooping));
+		_soundMan->execute(SC_SETSFXVOLUME, 60);
+		_soundMan->execute(SC_PLAYSFX, z->u._filename.c_str());
+	}
 }
 
 //	ZONE TYPE: DOOR
@@ -706,6 +726,7 @@ bool Parallaction::checkZoneType(ZonePtr z, uint32 type) {
 			if (ACTIONTYPE(z) == kZoneDoor) {
 				return true;
 			}
+			return false;
 		}
 	}
 
@@ -1010,7 +1031,8 @@ void CharacterName::bind(const char *name) {
 					end = s;
 				}
 			}
-			if (IS_MINI_CHARACTER(name)) {
+			// BR has no mini characters: its names starting with 'm' (mongolo) are kept as given
+			if (IS_MINI_CHARACTER(name) && g_vm->getGameType() == GType_Nippon) {
 				_prefix = _prefixMini;
 				begin = name + 4;
 			}

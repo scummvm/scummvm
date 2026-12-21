@@ -303,6 +303,8 @@ void GLContext::init(int screenW, int screenH, Graphics::PixelFormat pixelFormat
 	// stipple
 	polygon_stipple_enabled = false;
 	memset(polygon_stipple_pattern, 0xff, sizeof(polygon_stipple_pattern));
+	two_color_stipple_enabled = false;
+	stippleColor = 0;
 
 	// stencil
 	stencil_test_enabled = false;

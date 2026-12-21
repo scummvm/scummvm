@@ -42,6 +42,7 @@ namespace Watchmaker {
 
 Renderer::Renderer(WGame *game, sdl_wrapper *wrapper) : _2dStuff(this), sdl(wrapper), _game(game) {
 	_workDirs = &game->workDirs;
+	_fonts = &game->_fonts;
 }
 
 // blitter info
@@ -59,6 +60,14 @@ void Renderer::initGL() {
 	glCullFace(GL_BACK);
 	glFrontFace(GL_CCW);
 	//glEnable(GL_CULL_FACE); // TODO
+
+	// Default states, as set by rSetAllStates() in the original
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_LEQUAL);
+	glDepthMask(GL_TRUE);
+
+	glEnable(GL_ALPHA_TEST);
+	glAlphaFunc(GL_GREATER, 0.0f);
 
 	glClearColor(0, 0, 0, 0);
 	glViewport(0, 0, windowInfo.width, windowInfo.height);

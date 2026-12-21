@@ -266,6 +266,8 @@ int tile_load(const char *base, int tile_type, TileResource *tile_resource,
 		Tile *dest = tile;
 		for (int i = 0; i < tile_space / 4; ++i, ++dest)
 			dest->file_offset = src.readSint32LE();
+
+		free(buffer);
 	}
 
 	// For background pictures, load color lists and allocate palette space

@@ -69,6 +69,7 @@ class Control;
 class MusicBase;
 class Debugger;
 class SkyCompact;
+class Intro;
 
 enum SkyAction {
 	kSkyActionNone,
@@ -95,6 +96,7 @@ protected:
 	Control *_skyControl;
 	SkyCompact *_skyCompact;
 	Debugger *_debugger;
+	Intro *_skyIntro;
 
 	MusicBase *_skyMusic;
 
@@ -103,6 +105,7 @@ public:
 	~SkyEngine() override;
 
 	void syncSoundSettings() override;
+	void pauseEngineIntern(bool pause) override;
 
 	static bool isDemo();
 	static bool isCDVersion();
@@ -114,6 +117,9 @@ public:
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 	Common::String getSaveStateName(int slot) const override {
 		return Common::String::format("SKY-VM.%03d", slot);
+	}
+	Control *getControl() {
+		return _skyControl;
 	}
 
 	static void *fetchItem(uint32 num);
@@ -154,7 +160,9 @@ protected:
 	bool hasFeature(EngineFeature f) const override;
 
 	byte _fastMode;
+	PauseToken _gamePauseToken;
 
+	void setPaused(bool paused);
 	void delay(int32 amount);
 	void handleKey();
 

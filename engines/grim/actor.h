@@ -41,6 +41,7 @@ class Set;
 class Material;
 struct SetShadow;
 struct Joint;
+struct ScreenBounds;
 class EMIModel;
 
 struct Plane {
@@ -163,52 +164,50 @@ public:
 	 *
 	 * @param position The destination position.
 	 * @see stopWalking
-	 * @see isWalking
+	 * @see isPathWalking
 	 */
 	void walkTo(const Math::Vector3d &position);
 	/**
 	 * Stops immediately the actor's walk.
 	 *
 	 * @see walkTo
-	 * @see isWalking
+	 * @see isPathWalking
 	 */
-	void stopWalking() { _walking = false; }
+	void stopWalking() { _pathWalking = false; }
 	/**
 	 * Returns true if the actor is walking to a position.
 	 *
 	 * @see walkTo
 	 * @see stopWalking
 	 */
-	bool isWalking() const;
+	bool isPathWalking() const;
+	/**
+	 * Returns true if the actor moved by walking in this frame or the last one.
+	 *
+	 * @see isPathWalking
+	 */
+	bool hasWalked() const;
 
 	/**
-	 * Sets the rotation of thes actor in the 3D scene.
-	 * The effect is not immediate, the actor will slowly rotate
-	 * to the destination orientation.
-	 *
-	 * @param pitch The rotation of the x axis
-	 * @param yaw The rotation of the z axis
-	 * @param roll The rotation of the y axis
-	 * @param snap If true tells the actor to increate its turn speed.
-	 * @see getPitch
-	 * @see getYaw
-	 * @see getRoll
-	 * @see setRot
-	 * @see turn
-	 * @see isTurning
-	 */
-	void turnTo(const Math::Angle &pitch, const Math::Angle &yaw, const Math::Angle &roll, bool snap = false);
-	/**
 	 * Turn the actor towards a point in space.
-	 * The effect is not immediate, the actor will slowly rotate
-	 * to the destination orientation.
+	 * The heading is set at once; an actor that turns smoothly rotates
+	 * to it over the following frames.
 	 *
 	 * @param pos The position the actor should turn to.
-	 * @param snap If true tells the actor to increate its turn speed.
-	 * @see turnTo
+	 * @see turnToYaw
 	 * @see setRot
 	 */
-	void turnTo(const Math::Vector3d &pos, bool snap = false);
+	void turnTo(const Math::Vector3d &pos);
+	/**
+	 * Turn the heading toward a yaw and walk forward, as WalkActorVector does.
+	 * The heading turns by at most twice the turn rate per call. Grim walks
+	 * once the yaw is less than 90 degrees from the heading, EMI unless the
+	 * heading had to turn 65 degrees or more.
+	 *
+	 * @param yaw The direction to walk in
+	 * @see walkForward
+	 */
+	void walkVector(const Math::Angle &yaw);
 	/**
 	 * Turn the actor towards a point in space, by an amount defined by the turn rate.
 	 * This function does not make an actor point at the given position, but it makes
@@ -220,6 +219,37 @@ public:
 	 * @see setRot
 	 */
 	bool singleTurnTo(const Math::Vector3d &pos);
+	/**
+	 * Turn the actor to a yaw, keeping the destination pitch and roll.
+	 *
+	 * @param yaw The rotation of the z axis
+	 * @see turnTo
+	 */
+	void turnToYaw(const Math::Angle &yaw);
+	/**
+	 * Set the rotation of the actor as SetActorRot does. If smooth is true and
+	 * the actor turns smoothly, the yaw turns to its new value, otherwise the
+	 * whole rotation is set at once.
+	 *
+	 * @param pitch The rotation of the x axis
+	 * @param yaw The rotation of the z axis
+	 * @param roll The rotation of the y axis
+	 * @param smooth If true the actor turns to the yaw
+	 * @see setRot
+	 * @see turnTo
+	 */
+	void setRotFromScript(const Math::Angle &pitch, const Math::Angle &yaw, const Math::Angle &roll, bool smooth);
+	/**
+	 * Point the actor towards a point in space at once.
+	 *
+	 * @param pos The position the actor should face.
+	 * @see setRot
+	 */
+	void pointAt(const Math::Vector3d &pos);
+	/**
+	 * Set whether the actor turns smoothly, see _smoothTurns.
+	 */
+	void setSmoothTurns(bool smooth);
 	/**
 	 * Returns true if the actor is turning.
 	 *
@@ -245,15 +275,6 @@ public:
 	 * @see isTurning
 	 */
 	void setRot(const Math::Angle &pitch, const Math::Angle &yaw, const Math::Angle &roll);
-	/**
-	 * Turn the actor towards a point in space.
-	 * The effect is immediate.
-	 *
-	 * @param pos The position the actor should turn to.
-	 * @see turnTo
-	 * @see setRot
-	 */
-	void setRot(const Math::Vector3d &pos);
 	/**
 	 * Turns the actor by the given parameter on the z axis.
 	 * The actual movement depends also on the turn rate.
@@ -316,6 +337,9 @@ public:
 	 */
 	Math::Angle  getYawTo(const Math::Vector3d &p) const;
 
+	const Math::Angle &getFOV() const { return _fov; }
+	void setFOV(const Math::Angle &a) { _fov = a; }
+
 	/**
 	 * Sets the actor visibility.
 	 *
@@ -375,6 +399,8 @@ public:
 	 * @param setName The name of the set.
 	 */
 	bool isInSet(const Common::String &setName) const;
+
+	const Common::String &getCurrentSet() const { return _setName; }
 
 	/**
 	 * Sets the rate of the turning.
@@ -541,6 +567,7 @@ public:
 	void detach();
 	Math::Quaternion getRotationQuat() const;
 	const Math::Matrix4 getFinalMatrix() const;
+	Math::Matrix4 getGrimModelMatrix() const;
 	Math::Vector3d getHeadPos() const;
 
 	void setInOverworld(bool inOverworld) { _inOverworld = inOverworld; }
@@ -573,8 +600,14 @@ public:
 
 private:
 	void costumeMarkerCallback(int marker);
+	ScreenBounds getScreenBounds() const;
 	void collisionHandlerCallback(Actor *other) const;
 	void updateWalk();
+	void walkForwardEMI(float dist, bool backwards);
+	void updateMovement();
+	Math::Angle turnHeadingToYaw(const Math::Angle &yaw, float maxStep);
+	int updateEasedYaw();
+	void updateMoveChores();
 	void addShadowPlane(const char *n, Set *scene, int shadowId);
 	bool shouldDrawShadow(int shadowId);
 	void stopTalking();
@@ -604,6 +637,7 @@ private:
 	Color _talkColor;
 	Math::Vector3d _pos;
 	Math::Angle _pitch, _yaw, _roll;
+	Math::Angle _fov;
 	float _walkRate, _turnRate;
 
 	bool _followBoxes;  // Constrain to walkboxes
@@ -620,9 +654,6 @@ private:
 	ObjectPtr<LipSync> _lipSync;
 	Common::List<Costume *> _costumeStack;
 
-	// Variables for gradual turning
-	bool _turning;
-	bool _singleTurning;
 	// NOTE: The movement direction is separate from the direction
 	// the actor's model is facing. The model's direction is gradually
 	// updated to match the movement direction. This produces a smooth
@@ -631,11 +662,9 @@ private:
 	Math::Angle _moveYaw;
 	Math::Angle _movePitch;
 	Math::Angle _moveRoll;
-	// This is used to increase momentarily the turn rate when needed
-	float _turnRateMultiplier;
 
 	// Variables for walking to a point
-	bool _walking;
+	bool _pathWalking;
 	Math::Vector3d _destPos;
 
 	//chores
@@ -672,6 +701,9 @@ private:
 
 	ActionChore _leftTurnChore, _rightTurnChore;
 	int _lastTurnDir, _currTurnDir;
+
+	bool _smoothTurns;
+	float _yawLeft;
 
 	ActionChore _talkChore[10];
 	int _talkAnim;

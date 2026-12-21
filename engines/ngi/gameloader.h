@@ -31,11 +31,15 @@
 
 namespace NGI {
 
-#define NGI_SAVEGAME_VERSION 2
+namespace Fullpipe {
+class SplashScreenController;
+} // End of namespace Fullpipe
+
+#define NGI_SAVEGAME_VERSION 4
 
 class SceneTag;
 class MctlCompound;
-class InputController;
+class CursorController;
 class InteractionController;
 class MotionController;
 class MovGraph;
@@ -43,7 +47,7 @@ class MovGraph;
 class Sc2 : public CObject {
  public:
 	int16 _sceneId;
-	int16 _field_2;
+	int16 _padding2;
 	Scene *_scene;
 	/** owned */
 	MotionController *_motionController;
@@ -51,7 +55,7 @@ class Sc2 : public CObject {
 	PicAniInfoList _defPicAniInfos;
 	PicAniInfoList _picAniInfos;
 	bool _isLoaded;
-	Common::Array<EntranceInfo> _entranceData;
+	Common::Array<Entrance> _entranceData;
 
  public:
 	Sc2();
@@ -61,16 +65,16 @@ class Sc2 : public CObject {
 
 typedef Common::Array<Sc2> Sc2Array;
 
-struct PreloadItem {
+struct WinPreloadItem {
 	int preloadId1;
 	int preloadId2;
 	int sceneId;
 	int param;
 };
 
-bool preloadCallback(PreloadItem &pre, int flag);
+bool preloadCallback(WinPreloadItem &pre, int flag);
 
-class PreloadItems : public Common::Array<PreloadItem>, public CObject {
+class PreloadItems : public Common::Array<WinPreloadItem>, public CObject {
  public:
 	bool load(MfcArchive &file) override;
 };
@@ -90,42 +94,54 @@ class GameLoader : public CObject {
 	~GameLoader() override;
 
 	bool load(MfcArchive &file) override;
-	bool loadScene(int sceneId);
-	bool gotoScene(int sceneId, int entranceId);
-	bool preloadScene(int sceneId, int entranceId);
-	bool unloadScene(int sceneId);
+	virtual bool loadScene(int sceneId);
+	/** The steps of CGame::Create and of the splash controller */
+	Common::Error openProject(const Common::Path &projectPath, int &width, int &height);
+	Common::Error createContent();
+	Common::Error createControllers(Fullpipe::SplashScreenController *splash);
+	/** CGame::OnShow (FCE28), called by createControllers */
+	Common::Error onShow();
+	virtual bool setScene(int sceneId, int entranceId, bool fromSave = false);
+	virtual bool preloadScene(int sceneId, int entranceId);
+	virtual bool unloadScene(int sceneId);
 
-	void addPreloadItem(const PreloadItem &item);
+	void addPreloadItem(const WinPreloadItem &item);
 
-	void updateSystems(int counterdiff);
+	virtual bool updateContent(int counterdiff);
 
 	int getSceneTagBySceneId(int sceneId, SceneTag **st);
+	/** GameLoader_getSc2BySceneId (4472C0): the record of the scene, null without one */
+	Sc2 *getSc2BySceneId(int sceneId);
 	void applyPicAniInfos(Scene *sc, const PicAniInfoList &picAniInfo);
-	void saveScenePicAniInfos(int sceneId);
+	virtual void saveScenePicAniInfos(int sceneId);
 	PicAniInfoList savePicAniInfos(Scene *sc, int flag1, int flag2);
 
 	bool readSavegame(const char *fname);
-	bool writeSavegame(Scene *sc, const char *fname, const Common::String &description);
+	/** The savegame from a stream (the test mode: the Event Recorder serves recorded saves only) */
+	virtual bool readSavegame(Common::SeekableReadStream &stream);
+	virtual bool writeSavegame(Scene *sc, const char *fname, const Common::String &description, bool isAutosave = false);
 
-	void addVar(GameVar *var, GameVar *subvar);
+	virtual void addVar(GameVar *var, GameVar *subvar);
 
 	void restoreDefPicAniInfos();
 
 	Common::ScopedPtr<GameProject> _gameProject;
 	InteractionController *_interactionController;
-	InputController *_inputController;
+	CursorController *_inputController;
 	Inventory2 _inventory;
 	Sc2Array _sc2array;
 	void *_sceneSwitcher;
-	bool (*_preloadCallback)(PreloadItem &pre, int flag);
+	bool (*_preloadCallback)(WinPreloadItem &pre, int flag);
 	void (*_savegameCallback)(MfcArchive *archive, bool mode);
-	int16 _field_F8;
-	int16 _field_FA;
+	int16 _heroSceneId;
+	int16 _heroId;
 	PreloadItems _preloadItems;
 	GameVar *_gameVar;
 	Common::String _gameName;
-	ExCommand _exCommand;
+	Command _exCommand;
 	int _updateCounter;
+	/** dobrynya +376: set when the entrance of the scene has no queue to run */
+	int _noEntranceQueue = 0;
 	int _preloadSceneId;
 	int _preloadEntranceId;
 };

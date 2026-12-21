@@ -75,7 +75,7 @@ int TTFont::getBaselineSkip() {
 template<class T>
 static Common::U32String toUnicode(const Common::String &text, uint16 bullet) {
 	Common::String::size_type len = T::length(text);
-	Common::U32String result = Common::U32String(text.c_str(), len);
+	Common::U32String result(len, ' ');
 
 	Common::String::const_iterator iter = text.begin();
 	for (uint idx = 0; idx < len; ++idx) {

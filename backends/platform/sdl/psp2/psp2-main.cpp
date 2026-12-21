@@ -22,6 +22,7 @@
 #include <psp2/kernel/processmgr.h>
 #include <psp2/power.h>
 #include <psp2/appmgr.h>
+#include <SDL.h>
 
 #include "common/scummsys.h"
 #include "backends/platform/sdl/psp2/psp2.h"

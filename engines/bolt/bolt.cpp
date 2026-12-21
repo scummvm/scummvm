@@ -24,11 +24,18 @@
 #include "common/debug-channels.h"
 #include "common/events.h"
 #include "common/system.h"
+#include "common/translation.h"
 #include "engines/util.h"
+#include "graphics/cursorman.h"
 #include "graphics/paletteman.h"
 
 #include "bolt/bolt.h"
 #include "bolt/detection.h"
+#include "bolt/carnival/cdi_audio.h"
+#include "bolt/carnival/cdi_display.h"
+#include "bolt/carnival/cdi_mpeg.h"
+#include "bolt/carnival/cdi_pointer.h"
+#include "bolt/carnival/cdi_stream.h"
 #include "bolt/xplib/xplib.h"
 
 namespace Bolt {
@@ -39,9 +46,24 @@ BoltEngine::BoltEngine(OSystem *syst, const ADGameDescription *gameDesc) : Engin
 	_gameDescription(gameDesc), _randomSource("Bolt") {
 	g_engine = this;
 	_xp = new XpLib(this);
+
+	_fadeIntNode.func = doFadeIntCb;
+	_fadeIntNode.reload = 1;
+	_fadeIntNode.flags = 1;
+
+	_cycleIntNode.func = doCycleIntCb;
+	_cycleIntNode.reload = 1;
+	_cycleIntNode.flags = 1;
+
+	_soundMapStat.status = 1;
 }
 
 BoltEngine::~BoltEngine() {
+	termMpeg();
+	delete _stream;
+	delete _audio;
+	delete _compositor;
+	delete _pointer;
 	delete _xp;
 }
 
@@ -62,8 +84,42 @@ Common::Error BoltEngine::run() {
 		_extendedViewport = ConfMan.getBool("extended_viewport");
 	}
 
-	// Initialize paletted graphics mode
-	if (!_extendedViewport) {
+	ConfMan.registerDefault("tv_standard_pal", false);
+	if (ConfMan.hasKey("tv_standard_pal", _targetName)) {
+		_tvPal = ConfMan.getBool("tv_standard_pal");
+	}
+
+	_isCDi = (_gameDescription->platform == Common::kPlatformCDi);
+	if (_isCDi) {
+		if (!checkCDiFiles())
+			return Common::kNoError;
+
+		_extendedViewport = true;
+
+		// Initialize true color graphics mode
+		Common::List<Graphics::PixelFormat> formats;
+		formats.push_back(Graphics::PixelFormat::createFormatBGRA32());
+		formats.push_back(Graphics::PixelFormat::createFormatRGBA32());
+		initGraphics(EXTENDED_SCREEN_WIDTH, EXTENDED_SCREEN_HEIGHT, formats);
+
+		if (_system->getScreenFormat().bytesPerPixel != 4) {
+			GUIErrorMessage(_("This game needs a 32-bit graphics mode."));
+			return Common::kNoError;
+		}
+
+		CursorMan.showMouse(false);
+		_compositor = new CdiCompositor(_system->getScreenFormat());
+		_pointer = new CdiPointer();
+		_compositor->setPointer(_pointer);
+		_audio = new CdiAudio(_mixer);
+		_stream = new CdiStreamPlayer(_compositor, _audio, dispatchSignalCb);
+
+		if (_fmvFiles && CdiMpegPlayer::isAvailable()) {
+			_mpeg = new CdiMpegPlayer(_compositor, _system->getScreenFormat(), dsFmvInterceptCb);
+			_stream->setMpegSink(_mpeg);
+		}
+	} else if (!_extendedViewport) {
+		// Initialize paletted graphics mode
 		initGraphics(SCREEN_WIDTH, SCREEN_HEIGHT);
 	} else {
 		initGraphics(EXTENDED_SCREEN_WIDTH, EXTENDED_SCREEN_HEIGHT);
@@ -72,9 +128,13 @@ Common::Error BoltEngine::run() {
 	if ((getFeatures() & ADGF_DEMO) != 0)
 		_isDemo = true;
 
-	_xp->initialize();
-	boltMain();
-	_xp->terminate();
+	if (_isCDi) {
+		boltMain();
+	} else {
+		_xp->initialize();
+		boltMain();
+		_xp->terminate();
+	}
 
 	return Common::kNoError;
 }

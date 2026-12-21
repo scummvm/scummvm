@@ -63,6 +63,13 @@ inline void loadArrayFromStream(Common::SeekableReadStream &stream, uint8 array[
 }
 
 template<>
+inline void loadArrayFromStream(Common::SeekableReadStream &stream, char array[], uint32 size) {
+	for (uint32 i = 0; i < size; i++) {
+		array[i] = stream.readByte();
+	}
+}
+
+template<>
 inline void loadArrayFromStream(Common::SeekableReadStream &stream, uint16 array[], uint32 size) {
 	for (uint32 i = 0; i < size; i++) {
 		array[i] = stream.readUint16LE();
@@ -106,6 +113,19 @@ public:
 	}
 	~SerializableDynamicArray() {
 		delete[] _array;
+	}
+	// Owns _array, so copying would free it twice; use resize() instead.
+	SerializableDynamicArray(const SerializableDynamicArray &) = delete;
+	SerializableDynamicArray &operator=(const SerializableDynamicArray &) = delete;
+	void resize(uint32 size) {
+		// Since there are limited use cases for this, we assume that
+		// this is only used to give a 0-sized array a size:
+		if (_size != 0) {
+			error("Resizing arrays with non-zero length not implemented");
+		}
+		delete[] _array;
+		_size = size;
+		_array = new T[size] {};
 	}
 	uint32 size() const {
 		return _size;
@@ -174,9 +194,11 @@ public:
 		room = stream.readByte();
 		goroom = stream.readByte();
 		ninv = stream.readByte();
+		stream.skip(1); // Alignment padding
 		flags = stream.readUint16LE();
 		pos = stream.readByte();
 		meshlink_int.loadFromStream(stream);
+		stream.skip(1); // Alignment padding
 		// HACK:
 		for (int i = 0; i < MAX_OBJ_MESHLINKS; i++) {
 			meshlink[i] = (char*)meshlink_int.rawArray()[i].rawArray();
@@ -246,19 +268,22 @@ public:
 	}
 
 	void loadFromStream(Common::SeekableReadStream &stream) override {
-		SerializableArray<SerializableArray<uint8, T3D_NAMELEN>, MAX_SUBANIMS> meshlink_raw;
+		SerializableArray<SerializableArray<char, T3D_NAMELEN>, MAX_SUBANIMS> meshlink_raw;
 		meshlink_raw.loadFromStream(stream);
 		for (int i = 0; i < MAX_SUBANIMS; i++) {
-			meshlink[i] = (const char*)meshlink_raw.rawArray();
+			const char *link = meshlink_raw.rawArray()[i].rawArray();
+			meshlink[i] = Common::String(link, Common::strnlen(link, T3D_NAMELEN));
 		}
 		name.loadFromStream(stream);
 		RoomName.loadFromStream(stream);
 		atframe.loadFromStream(stream);
 		flags = stream.readUint32LE();
 		active = stream.readSint16LE();
+		stream.skip(2); // Alignment padding
 		obj = stream.readSint32LE();
 		pos = stream.readByte();
 		cam = stream.readByte();
+		stream.skip(2); // Alignment padding
 	}
 };
 
@@ -275,6 +300,7 @@ struct SSound : public SerializableAsset {
 		stream.read(name, T3D_NAMELEN);
 		flags = stream.readByte();
 		meshlink.loadFromStream(stream);
+		stream.skip(3); // Alignment padding
 		ConeInside = stream.readUint32LE();
 		ConeOutside = stream.readUint32LE();
 		ConeOutsideVolume = stream.readSint32LE();
@@ -314,6 +340,7 @@ struct SItemCommand : public SerializableAsset {
 
 	void loadFromStream(Common::SeekableReadStream &stream) override {
 		com = stream.readByte();
+		stream.skip(1); // Alignment padding
 		param1 = stream.readUint16LE();
 		param2 = stream.readUint16LE();
 	}
@@ -337,6 +364,7 @@ struct SDialog : public SerializableAsset {
 
 	void loadFromStream(Common::SeekableReadStream &stream) override {
 		flags = stream.readUint16LE();
+		stream.skip(2); // Alignment padding
 		obj = stream.readSint32LE();
 		AltPosSco.loadFromStream(stream);
 		AltCamSco.loadFromStream(stream);
@@ -382,6 +410,7 @@ struct SDiary : public SerializableAsset {
 		cur = stream.readUint16LE();
 		end_hideobj = stream.readUint16LE();
 		item.loadFromStream(stream);
+		stream.skip(2); // Alignment padding
 	}
 };
 
@@ -394,9 +423,15 @@ struct SPlayerStand {
 	SPlayerStand() = default;
 	SPlayerStand(Common::SeekableReadStream &stream) {
 		pos = stream.readByte();
+		stream.skip(3); // Alignment (MSVC6)
 		an = stream.readSint32LE();
 		cr = stream.readSint32LE();
 		bnd = stream.readUint16LE();
+		char name[T3D_NAMELEN]{};
+		stream.read(name, T3D_NAMELEN);
+		name[T3D_NAMELEN - 1] = '\0';
+		this->roomName = name;
+		stream.skip(2); // Alignment (MSVC6)
 	}
 };
 
@@ -560,6 +595,7 @@ struct SCreditsName : public SerializableAsset {
 		stream.read(name, 64);
 		role = stream.readUint16LE();
 		flags = stream.readByte();
+		stream.skip(1); // Alignment padding
 	}
 };
 

@@ -1571,7 +1571,7 @@ int StructureInitializer::ParseCredits(char *s) {
 			done = TRUE;
 			break;
 		case 1:
-			_init._creditsRoles = SerializableDynamicArray<SCreditsRole>((Credits_numRoles + 1));
+			_init._creditsRoles.resize(Credits_numRoles + 1);
 
 			len = _parser->ReadArgument(str);
 			if (len) {
@@ -1586,7 +1586,7 @@ int StructureInitializer::ParseCredits(char *s) {
 			if (!(curflags & CF_STATIC))    curflags = CF_NULL;
 			break;
 		case 2:
-			_init._creditsNames = SerializableDynamicArray<SCreditsName>((Credits_numNames + 1));
+			_init._creditsNames.resize(Credits_numNames + 1);
 
 			len = _parser->ReadArgument(str);
 			if (len) {

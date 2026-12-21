@@ -104,6 +104,7 @@ void Lua_V2::PutActorInOverworld() {
 	Actor *actor = getactor(actorObj);
 
 	actor->setInOverworld(true);
+	g_grim->invalidateActiveActorsList();
 }
 
 void Lua_V2::RemoveActorFromOverworld() {
@@ -117,6 +118,7 @@ void Lua_V2::RemoveActorFromOverworld() {
 		return;
 
 	actor->setInOverworld(false);
+	g_grim->invalidateActiveActorsList();
 }
 
 void Lua_V2::UnloadActor() {
@@ -157,22 +159,6 @@ void Lua_V2::GetActorWalkRate() {
 	Actor *actor = getactor(actorObj);
 	// const below only differ from grim
 	lua_pushnumber(actor->getWalkRate() * 0.3048780560493469);
-}
-
-void Lua_V2::SetActorTurnRate() {
-	lua_Object actorObj = lua_getparam(1);
-	lua_Object rateObj = lua_getparam(2);
-
-	if (!lua_isuserdata(actorObj) || lua_tag(actorObj) != MKTAG('A','C','T','R'))
-		return;
-	if (!lua_isnumber(rateObj))
-		return;
-
-	Actor *actor = getactor(actorObj);
-	float rate = lua_getnumber(rateObj); // FIXME verify negate values of rate
-
-	// special handling of value 1 only used for voodoo chair
-	actor->setTurnRate((rate == 1) ? 100 : rate);
 }
 
 void Lua_V2::LockChoreSet() {
@@ -233,6 +219,8 @@ void Lua_V2::IsActorChoring() {
 		Costume *costume = *it;
 		for (int i = 0; i < costume->getNumChores(); i++) {
 			int chore = costume->isChoring(i, excludeLoop);
+			if (chore != -1 && costume->getChore(chore)->isPaused())
+				continue;
 			if (chore != -1) {
 				// Ignore talk chores.
 				bool isTalk = false;
@@ -244,8 +232,6 @@ void Lua_V2::IsActorChoring() {
 				}
 				if (isTalk)
 					continue;
-
-				lua_pushnumber(chore);
 
 				pushbool(true);
 				return;
@@ -927,9 +913,7 @@ void Lua_V2::SetActorFOV() {
 
 	if (lua_isnumber(fovObj)) {
 		float fov = lua_getnumber(fovObj);
-		// FIXME: implement missing code
-		//actor->func(fov); // cos(fov * some tuntime val * 0.5)
-		warning("Lua_V2::SetActorFOV: implement opcode. actor: %s, param: %f", actor->getName().c_str(), fov);
+		actor->setFOV(fov);
 	}
 }
 
@@ -1050,10 +1034,7 @@ void Lua_V2::WalkActorVector() {
 
 	Math::Angle yaw = cameraYaw + adjustYaw;
 
-	// set the new direction or walk forward
-	if (actor2->getYaw() != yaw)
-		actor2->turnTo(0, yaw, 0, true);
-	actor2->walkForward();
+	actor2->walkVector(yaw);
 }
 
 void Lua_V2::EnableActorPuck() {
@@ -1066,10 +1047,8 @@ void Lua_V2::EnableActorPuck() {
 	if (!actor)
 		return;
 
-	bool enable = getbool(2);
-
-	// FIXME: Implement.
-	warning("Lua_V2::EnableActorPuck: stub, actor: %s enable: %s", actor->getName().c_str(), enable ? "TRUE" : "FALSE");
+	bool enable = (int)lua_getnumber(lua_getparam(2)) != 0;
+	actor->setSmoothTurns(enable);
 }
 
 // Helper function, not called from LUA directly

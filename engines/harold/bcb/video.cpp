@@ -20,9 +20,11 @@
  */
 
 #include "audio/audiostream.h"
+#include "audio/decoders/mac_snd.h"
 #include "audio/decoders/wave.h"
 #include "common/system.h"
 #include "common/textconsole.h"
+#include "graphics/cursorman.h"
 #include "graphics/screen.h"
 #include "graphics/surface.h"
 #include "harold/bcb/bcb.h"
@@ -38,8 +40,6 @@ bool BCBEngine::playNumberedMovie(int movieId, bool blankScreenMovie) {
 	stopActiveMovie();
 	_sceneChoiceActive = false;
 	_mapControlsActive = false;
-	_activeMovieOnBlankScreen = blankScreenMovie;
-	loadTimedCaptionRecord(movieId);
 
 	const Common::String movieName = Common::String::format("mov%04d.avi", movieId);
 	Common::SeekableReadStream *stream = createMovieReadStream(movieId);
@@ -53,40 +53,47 @@ bool BCBEngine::playNumberedMovie(int movieId, bool blankScreenMovie) {
 	_activeMovieVideo = new Video::AVIDecoder();
 	_activeMovieVideo->setSoundType(Audio::Mixer::kSFXSoundType);
 	if (!_activeMovieVideo->loadStream(stream)) {
+		warning("BCB: Cannot decode movie %d", movieId);
 		delete _activeMovieVideo;
 		_activeMovieVideo = nullptr;
 		return false;
 	}
 
+	_activeMovieOnBlankScreen = blankScreenMovie || stateDword(kStateClearDisplayBeforeMediaCheckFlag) != 0;
+	loadTimedCaptionRecord(movieId);
 	_activeMovieVideo->setOutputPixelFormat(g_system->getScreenFormat());
 	_activeMovieVideo->start();
 	_activeMoviePaused = false;
-	_activeMovieDispatchOnFinish = true;
+
+	if (blankScreenMovie || _currentDisplayState == kDisplayTitle) {
+		_activeMovieCursorWasVisible = CursorMan.showMouse(false);
+		_activeMovieCursorHidden = true;
+	}
 	drawMovieControlStrip();
 	return true;
 }
 
 Common::Point BCBEngine::getActiveMoviePosition() const {
-	if (_currentDisplayState == 0)
+	if (_currentDisplayState == kDisplayTitle)
 		return Common::Point(0x78, 0x64);
-	if (_currentDisplayState == 8)
+	if (_currentDisplayState == kDisplayMapReplay)
 		return Common::Point(0x78, 0x38);
 	return Common::Point(0x10, 0x30);
 }
 
 bool BCBEngine::shouldDrawMovieControlStrip() const {
-	return !_activeMovieOnBlankScreen && (_currentDisplayState == 1 || _currentDisplayState == 7 || _currentDisplayState == 8);
+	return !_activeMovieOnBlankScreen && (_currentDisplayState == kDisplayScene || _currentDisplayState == kDisplaySceneReplay || _currentDisplayState == kDisplayMapReplay);
 }
 
 void BCBEngine::drawMapSubmodeMovieBackdrop(bool present) {
 	const Graphics::Surface *map = getUiBitmap("16mmap.bmp");
 	if (map) {
 		const Common::Rect sourceRect(kMapSubmodeMovieBackdropSourceX, kMapSubmodeMovieBackdropSourceY,
-									  kMapSubmodeMovieBackdropSourceX + 0x1a4, kMapSubmodeMovieBackdropSourceY + 0x11e);
+			kMapSubmodeMovieBackdropSourceX + 0x1a4, kMapSubmodeMovieBackdropSourceY + 0x11e);
 		if (sourceRect.right <= map->w && sourceRect.bottom <= map->h)
 			_screen->copyRectToSurface(map->getBasePtr(sourceRect.left, sourceRect.top), map->pitch,
-									   kMapSubmodeMovieBackdropRect.left, kMapSubmodeMovieBackdropRect.top,
-									   sourceRect.width(), sourceRect.height());
+				kMapSubmodeMovieBackdropRect.left, kMapSubmodeMovieBackdropRect.top,
+				sourceRect.width(), sourceRect.height());
 	} else {
 		Graphics::Surface *screen = _screen->surfacePtr();
 		if (!screen)
@@ -125,16 +132,16 @@ void BCBEngine::drawSceneChoiceControlStrip(int sourceX, bool present) {
 
 void BCBEngine::processQueuedMovieSequence() {
 	const int movieHistoryCount = stateDword(kStateMovieHistoryCount);
-	if (_queuedMoviePlaybackIndex < movieHistoryCount) {
+	while (_queuedMoviePlaybackIndex < movieHistoryCount) {
 		const int movieId = stateDword(kStateMovieHistory + _queuedMoviePlaybackIndex * 4);
-		playNumberedMovie(movieId);
 		++_queuedMoviePlaybackIndex;
-		return;
+		if (playNumberedMovie(movieId))
+			return;
 	}
 
-	if (_previousDisplayStateBeforeSystem == 1) {
+	if (_previousDisplayStateBeforeSystem == kDisplayScene) {
 		drawSceneChoiceControlStrip();
-	} else if (_previousDisplayStateBeforeSystem == 2) {
+	} else if (_previousDisplayStateBeforeSystem == kDisplayMap) {
 		Graphics::Surface *map = loadBitmap("16mmap.bmp");
 		if (map) {
 			applyPendingClockTickDelta();
@@ -152,9 +159,16 @@ void BCBEngine::processQueuedMovieSequence() {
 }
 
 void BCBEngine::stopActiveMovie() {
+	if (_activeMovieCursorHidden) {
+		CursorMan.showMouse(_activeMovieCursorWasVisible);
+		_activeMovieCursorHidden = false;
+	}
 	if (!_activeMovieVideo)
 		return;
 
+	clearControlFocus(false);
+	if (!_activeCaptionBackingRect.isEmpty())
+		restoreActiveCaptionBackingRect();
 	_activeMovieVideo->stop();
 	delete _activeMovieVideo;
 	_activeMovieVideo = nullptr;
@@ -162,27 +176,23 @@ void BCBEngine::stopActiveMovie() {
 	_activeMoviePaused = false;
 }
 
-void BCBEngine::stopActiveMovieAndDispatch() {
+void BCBEngine::finishActiveMovie(bool skipped) {
 	if (!_activeMovieVideo)
 		return;
 
-	const bool dispatchAfterStop = _activeMovieDispatchOnFinish;
 	stopActiveMovie();
-	playUiSound();
-	if (!dispatchAfterStop)
-		return;
+	if (skipped)
+		playUiSound();
 
-	_activeMovieDispatchOnFinish = false;
-	if (_currentDisplayState == 7 || _currentDisplayState == 8) {
+	if (_currentDisplayState == kDisplaySceneReplay || _currentDisplayState == kDisplayMapReplay) {
 		processQueuedMovieSequence();
-	} else if (_currentDisplayState == 1) {
-		drawMainSceneScreen(false);
-		processGameStateDispatcher(true);
-	} else {
-		if (_currentDisplayState == 2)
-			drawClockAndChipIndicator();
-		processGameStateDispatcher(true);
+		return;
 	}
+	if (_currentDisplayState == kDisplayScene)
+		drawMainSceneScreen(false);
+	else if (_currentDisplayState == kDisplayMap)
+		drawClockAndChipIndicator();
+	processGameStateDispatcher(true);
 }
 
 bool BCBEngine::processPendingMovieRequest() {
@@ -190,27 +200,28 @@ bool BCBEngine::processPendingMovieRequest() {
 	if (movieId == 0)
 		return false;
 
-	playNumberedMovie(movieId);
+	stateDword(kStateMovieToPlayId) = 0;
+	if (!playNumberedMovie(movieId))
+		return false;
 
 	uint32 &movieHistoryCount = stateDword(kStateMovieHistoryCount);
 	stateDword(kStateMovieHistory + MIN<uint32>(movieHistoryCount, 15) * 4) = movieId;
 	if (movieHistoryCount < 15)
 		++movieHistoryCount;
 
-	stateDword(kStateMovieToPlayId) = 0;
 	return true;
 }
 
 void BCBEngine::playUiSound() {
-	Common::SeekableReadStream *stream = createProgramReadStream("se.wav");
-	if (!stream)
-		return;
-
-	Audio::SeekableAudioStream *wavStream = Audio::makeWAVStream(stream, DisposeAfterUse::YES);
-	if (!wavStream)
-		return;
-
-	_mixer->playStream(Audio::Mixer::kSFXSoundType, &_uiSoundHandle, wavStream, -1, Audio::Mixer::kMaxChannelVolume);
+	Audio::SeekableAudioStream *sound = nullptr;
+	if (Common::SeekableReadStream *wav = createProgramReadStream("se.wav"))
+		sound = Audio::makeWAVStream(wav, DisposeAfterUse::YES);
+	else if (_macApplication.hasResFork()) {
+		if (Common::SeekableReadStream *snd = _macApplication.getResource(MKTAG('s', 'n', 'd', ' '), 128))
+			sound = Audio::makeMacSndStream(snd, DisposeAfterUse::YES);
+	}
+	if (sound)
+		_mixer->playStream(Audio::Mixer::kSFXSoundType, &_uiSoundHandle, sound, -1, Audio::Mixer::kMaxChannelVolume);
 }
 
 void BCBEngine::startMenuBackgroundMusic() {
@@ -284,7 +295,7 @@ void BCBEngine::stopGameOverMusic() {
 }
 
 void BCBEngine::startSceneIdleMovie() {
-	if (_sceneIdleVideo || _activeMovieVideo || _currentDisplayState != 1)
+	if (_sceneIdleVideo || _activeMovieVideo || _currentDisplayState != kDisplayScene)
 		return;
 
 	const char *idleMoviePath = stateDword(kStateMainSceneNightFlag) != 0 ? "bgm/night.avi" : "bgm/day.avi";

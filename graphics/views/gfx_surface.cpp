@@ -33,6 +33,25 @@ GfxSurface::GfxSurface(Graphics::ManagedSurface &surf, const Common::Rect &bound
 	_font = Common::SharedPtr<Graphics::Font>(g_events->createFont());
 }
 
+GfxSurface::GfxSurface(const GfxSurface &surf) : Graphics::ManagedSurface(),
+		_font(surf._font), _textPos(surf._textPos), _textColor(surf._textColor),
+		_bgColor(surf._bgColor), _scrollable(surf._scrollable) {
+	copyFrom(surf);
+}
+
+GfxSurface &GfxSurface::operator=(const GfxSurface &surf) {
+	if (this != &surf) {
+		copyFrom(surf);
+		_font = surf._font;
+		_textPos = surf._textPos;
+		_textColor = surf._textColor;
+		_bgColor = surf._bgColor;
+		_scrollable = surf._scrollable;
+	}
+
+	return *this;
+}
+
 void GfxSurface::writeString(const Common::Point &pt, const Common::String &str,
 		Graphics::TextAlign align) {
 	_textPos = pt;

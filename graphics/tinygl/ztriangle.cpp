@@ -54,7 +54,7 @@ template <bool kDepthWrite, bool kSmoothMode, bool kFogMode, bool kEnableAlphaTe
 void FrameBuffer::putPixelNoTexture(int fbOffset, uint *pz, byte *ps, int _a,
                                     int x, int y, uint &z, int &r, int &g, int &b, int &a,
                                     int &dzdx, int &drdx, int &dgdx, int &dbdx, int dadx,
-                                    uint &fog, int fog_r, int fog_g, int fog_b, int &dfdx,
+                                    int &fog, int fog_r, int fog_g, int fog_b, int &dfdx,
                                     bool stippleEnabled) {
 	bool useStippleColor = false;
 	if (kEnableScissor && scissorPixel(x + _a, y)) {
@@ -118,7 +118,7 @@ void FrameBuffer::putPixelTexture(int fbOffset, const TexelBuffer *texture,
                                   int x, int y, uint &z, int &t, int &s,
                                   int &r, int &g, int &b, int &a,
                                   int &dzdx, int &dsdx, int &dtdx, int &drdx, int &dgdx, int &dbdx, int dadx,
-                                  uint &fog, int fog_r, int fog_g, int fog_b, int &dfdx) {
+                                  int &fog, int fog_r, int fog_g, int fog_b, int &dfdx) {
 	if (kEnableScissor && scissorPixel(x + _a, y)) {
 		goto end;
 	}
@@ -531,8 +531,8 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				uint *pz = nullptr;
 				byte *ps = nullptr;
 				int pp;
-				uint z = 0, fog;
-				int r, g, b, a;
+				uint z = 0;
+				int r, g, b, a, fog;
 				int n = (x2 >> 16) - x1;
 				pp = pp1 + x1;
 				r = r1;
@@ -585,8 +585,8 @@ void FrameBuffer::fillTriangle(ZBufferPoint *p0, ZBufferPoint *p1, ZBufferPoint 
 				uint *pz = nullptr;
 				byte *ps = nullptr;
 				int s, t;
-				uint z = 0, fog;
-				int r, g, b, a;
+				uint z = 0;
+				int r, g, b, a, fog;
 				int n, pp;
 				float sz, tz, fz, zinv;
 				int dsdx, dtdx;

@@ -183,16 +183,17 @@ void SmushMixer::mixMono16(const int16 *srcBuf, int32 inFrameCount, uint32 feedS
 	int32 *mixBufCurCell = &_mixBuf[2 * mixBufStartIndex];
 	uint32 ratio = ((uint32)inFrameCount << 16) / feedSize;
 	uint32 position = 0;
-	int32 interpolated;
+	int32 sample, interpolated;
 
 	switch (ratio) {
 	case 0x8000:
 		for (int i = 0; i < inFrameCount - 1; i++) {
 			// The disasm interpolates with the sample two positions ahead
-			interpolated = (srcBuf[0] + srcBuf[2]) >> 1;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			interpolated = (sample + READ_LE_INT16(&srcBuf[2])) >> 1;
 
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 			mixBufCurCell[2] += interpolated * leftAmp;
 			mixBufCurCell[3] += interpolated * rightAmp;
 
@@ -200,15 +201,17 @@ void SmushMixer::mixMono16(const int16 *srcBuf, int32 inFrameCount, uint32 feedS
 			mixBufCurCell += 4;
 		}
 
-		mixBufCurCell[0] += srcBuf[0] * leftAmp;
-		mixBufCurCell[1] += srcBuf[0] * rightAmp;
-		mixBufCurCell[2] += srcBuf[0] * leftAmp;
-		mixBufCurCell[3] += srcBuf[0] * rightAmp;
+		sample = READ_LE_INT16(&srcBuf[0]);
+		mixBufCurCell[0] += sample * leftAmp;
+		mixBufCurCell[1] += sample * rightAmp;
+		mixBufCurCell[2] += sample * leftAmp;
+		mixBufCurCell[3] += sample * rightAmp;
 		break;
 	case 0x10000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 
 			srcBuf++;
 			mixBufCurCell += 2;
@@ -216,8 +219,9 @@ void SmushMixer::mixMono16(const int16 *srcBuf, int32 inFrameCount, uint32 feedS
 		break;
 	case 0x20000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 
 			srcBuf += 2;
 			mixBufCurCell += 2;
@@ -225,8 +229,9 @@ void SmushMixer::mixMono16(const int16 *srcBuf, int32 inFrameCount, uint32 feedS
 		break;
 	default:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 
 			mixBufCurCell += 2;
 			position += ratio;
@@ -241,27 +246,33 @@ void SmushMixer::mixStereo16(const int16 *srcBuf, int32 inFrameCount, uint32 fee
 	int32 *mixBufCurCell = &_mixBuf[2 * mixBufStartIndex];
 	uint32 ratio = ((uint32)inFrameCount << 16) / feedSize;
 	uint32 position = 0;
+	int32 left, right;
 
 	switch (ratio) {
 	case 0x8000:
 		for (int i = 0; i < inFrameCount - 1; i++) {
-			mixBufCurCell[0] += srcBuf[0] * volume;
-			mixBufCurCell[1] += srcBuf[1] * volume;
-			mixBufCurCell[2] += ((srcBuf[0] + srcBuf[2]) >> 1) * volume;
-			mixBufCurCell[3] += ((srcBuf[1] + srcBuf[3]) >> 1) * volume;
+			left = READ_LE_INT16(&srcBuf[0]);
+			right = READ_LE_INT16(&srcBuf[1]);
+
+			mixBufCurCell[0] += left * volume;
+			mixBufCurCell[1] += right * volume;
+			mixBufCurCell[2] += ((left + READ_LE_INT16(&srcBuf[2])) >> 1) * volume;
+			mixBufCurCell[3] += ((right + READ_LE_INT16(&srcBuf[3])) >> 1) * volume;
 
 			srcBuf += 2;
 			mixBufCurCell += 4;
 		}
 
-		mixBufCurCell[0] += srcBuf[0] * volume;
-		mixBufCurCell[1] += srcBuf[1] * volume;
-		mixBufCurCell[2] += srcBuf[0] * volume;
-		mixBufCurCell[3] += srcBuf[1] * volume;
+		left = READ_LE_INT16(&srcBuf[0]);
+		right = READ_LE_INT16(&srcBuf[1]);
+		mixBufCurCell[0] += left * volume;
+		mixBufCurCell[1] += right * volume;
+		mixBufCurCell[2] += left * volume;
+		mixBufCurCell[3] += right * volume;
 		break;
 	case 0x10000:
 		for (uint32 i = 0; i < 2 * feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * volume;
+			mixBufCurCell[0] += READ_LE_INT16(&srcBuf[0]) * volume;
 
 			srcBuf++;
 			mixBufCurCell++;
@@ -269,8 +280,8 @@ void SmushMixer::mixStereo16(const int16 *srcBuf, int32 inFrameCount, uint32 fee
 		break;
 	case 0x20000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * volume;
-			mixBufCurCell[1] += srcBuf[1] * volume;
+			mixBufCurCell[0] += READ_LE_INT16(&srcBuf[0]) * volume;
+			mixBufCurCell[1] += READ_LE_INT16(&srcBuf[1]) * volume;
 
 			srcBuf += 4;
 			mixBufCurCell += 2;
@@ -278,8 +289,8 @@ void SmushMixer::mixStereo16(const int16 *srcBuf, int32 inFrameCount, uint32 fee
 		break;
 	default:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * volume;
-			mixBufCurCell[1] += srcBuf[1] * volume;
+			mixBufCurCell[0] += READ_LE_INT16(&srcBuf[0]) * volume;
+			mixBufCurCell[1] += READ_LE_INT16(&srcBuf[1]) * volume;
 
 			mixBufCurCell += 2;
 			position += 2 * ratio;

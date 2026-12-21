@@ -1,3 +1,7 @@
 Hollywood Monsters - English fan translation
 Translation v1.0.0 by Nikos Daskos (ShinjiGR).
 Used with permission. Retain this attribution in derivative works.
+
+Hollywood Monsters - German fan translation
+Translation v1.0.0 by Alexander Klaus (Mustrum).
+Based on the English fan translation by Nikos Daskos (ShinjiGR).

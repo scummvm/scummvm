@@ -22,6 +22,7 @@
 #include "common/system.h"
 #include "common/frac.h"
 #include "common/tokenizer.h"
+#include "common/translation.h"
 
 #include "gui/widgets/list.h"
 #include "gui/widgets/scrollbar.h"
@@ -590,7 +591,7 @@ bool ListWidget::handleKeyDown(Common::KeyState state) {
 		} else {
 			_quickSelectStr += (char)state.ascii;
 		}
-		_quickSelectTime = time + 300;	// TODO: Turn this into a proper constant (kQuickSelectDelay ?)
+		_quickSelectTime = time + kQuickSelectDelay;
 
 		if (_quickSelect) {
 			clearSelection();
@@ -836,6 +837,10 @@ bool ListWidget::handleKeyDown(Common::KeyState state) {
 		markAsDirty();
 
 	if (_selectedItem != oldSelectedItem) {
+		if (_selectedItem >= 0 && _selectedItem < (int)_list.size())
+			read(stripGUIformatting(_list[_selectedItem]));
+		_lastRead = -1;
+
 		sendCommand(kListSelectionChangedCmd, _selectedItem);
 		// also draw scrollbar
 		_scrollBar->markAsDirty();
@@ -848,6 +853,15 @@ bool ListWidget::handleKeyUp(Common::KeyState state) {
 	if (state.keycode == _currentKeyDown)
 		_currentKeyDown = 0;
 	return true;
+}
+
+Common::U32String ListWidget::getSpokenDescription() const {
+	Common::U32String selection;
+	if (_selectedItem >= 0 && _selectedItem < (int)_list.size())
+		selection = stripGUIformatting(_list[_selectedItem]);
+
+	// I18N: Spoken by text-to-speech for the kind of control a list of items is
+	return composeSpokenDescription(findSpokenLabel(), _c("list", "text-to-speech"), selection);
 }
 
 void ListWidget::receivedFocusWidget() {
@@ -1011,14 +1025,14 @@ void ListWidget::checkBounds() {
 		_currentPos = _list.size() - _entriesPerPage;
 }
 
-void ListWidget::scrollToCurrent() {
-	// Only do something if the current item is not in our view port
-	if (_selectedItem != -1 && _selectedItem < _currentPos) {
+void ListWidget::scrollToItem(int item) {
+	// Only do something if the item is not in our view port
+	if (item != -1 && item < _currentPos) {
 		// it's above our view
-		_currentPos = _selectedItem;
-	} else if (_selectedItem >= _currentPos + _entriesPerPage ) {
+		_currentPos = item;
+	} else if (item >= _currentPos + _entriesPerPage ) {
 		// it's below our view
-		_currentPos = _selectedItem - _entriesPerPage + 1;
+		_currentPos = item - _entriesPerPage + 1;
 	}
 
 	checkBounds();

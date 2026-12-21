@@ -439,7 +439,7 @@ bool Creature::specialEffect() {
 				Creature *m = dynamic_cast<Creature *>(obj);
 
 				/* Make sure the object isn't a flying creature or object */
-				if (!m || (m && (m->swims() || m->sails()) && !m->flies())) {
+				if (!m || ((m->swims() || m->sails()) && !m->flies())) {
 					/* Destroy the object it met with */
 					i = g_context->_location->_map->removeObject(i);
 					retval = true;

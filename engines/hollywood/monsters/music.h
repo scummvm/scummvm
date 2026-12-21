@@ -22,9 +22,9 @@
 #ifndef HOLLYWOOD_MONSTERS_MUSIC_H
 #define HOLLYWOOD_MONSTERS_MUSIC_H
 
-#include "audio/mixer.h"
 #include "common/language.h"
 #include "common/path.h"
+#include "hollywood/sound.h"
 
 namespace Hollywood {
 
@@ -38,14 +38,14 @@ public:
 	bool playIntroMusic();
 	bool playMusicCue(uint16 cueId, byte volumePercent = 100, bool loop = false);
 	bool resumeLastCue();
-	void setVolume(byte volumePercent);
+	void setVolume(byte volumePercent, int attenuation = 0);
 	void stop();
 	bool isPlaying() const;
 
 private:
 	bool readCueSpan(const Common::Path &fileName, uint16 cueId, uint32 &start, uint32 &size) const;
 
-	Audio::SoundHandle _musicHandle;
+	SoundChannel _musicChannel;
 	Common::Path _archiveName;
 	uint16 _currentCueId;
 	byte _currentVolumePercent;
@@ -56,11 +56,14 @@ private:
 // RESOURCE.004 keeps one cue-table layout but changes PCM encoding by release.
 class SpeechPlayer {
 public:
-	SpeechPlayer(Common::Language language, bool enabled = true);
+	SpeechPlayer(Common::Language language, bool enabled, bool positionalAudio);
 	~SpeechPlayer();
 
-	bool playSample(uint16 sampleId, byte volumePercent = 100, bool loop = false);
-	void setVolume(byte volumePercent);
+	bool playSample(uint16 sampleId, byte volumePercent = 100, bool loop = false,
+		const Common::Point *position = nullptr, int listenerX = 0);
+	bool playSampleAt(uint16 sampleId, int worldX, int viewportX = 0, byte volumePercent = 100);
+	void setViewportPosition(int viewportX);
+	void setVolume(byte volumePercent, int attenuation = 0);
 	void stop();
 	bool isPlaying() const;
 	uint32 lastSampleDurationMillis() const { return _lastSampleDurationMillis; }
@@ -68,12 +71,13 @@ public:
 private:
 	bool readSampleSpan(uint16 sampleId, uint32 &start, uint32 &size) const;
 
-	Audio::SoundHandle _speechHandle;
+	SoundChannel _speechChannel;
 	int _sampleRate;
 	byte _rawFlags;
 	byte _bytesPerSample;
 	uint32 _lastSampleDurationMillis;
 	bool _enabled;
+	const bool _positionalAudio;
 };
 
 class SoundBank0Player {
@@ -92,7 +96,7 @@ public:
 private:
 	bool readSampleSpan(uint16 sampleId, uint32 &start, uint32 &size) const;
 
-	Audio::SoundHandle _soundHandle;
+	SoundChannel _soundChannel;
 	Common::Path _archiveName;
 };
 
@@ -100,10 +104,13 @@ private:
 // from the streamed RESOURCE.Sxx cue banks.
 class ResidentSoundEffectPlayer {
 public:
-	ResidentSoundEffectPlayer(bool useSpanishDemoLayout = false);
+	ResidentSoundEffectPlayer(bool useSpanishDemoLayout, bool positionalAudio);
 	~ResidentSoundEffectPlayer();
 
-	bool playSample(byte soundEffectId, byte volumePercent = 100);
+	bool playSample(byte soundEffectId, byte volumePercent = 100,
+		const Common::Point *position = nullptr, int listenerX = 0);
+	bool playSampleAt(byte soundEffectId, int worldX, int viewportX = 0, byte volumePercent = 100);
+	void setViewportPosition(int viewportX);
 	void stop();
 
 private:
@@ -115,7 +122,8 @@ private:
 	void stopSample(byte soundEffectId);
 
 	const byte *_resourceEntries;
-	Audio::SoundHandle _soundHandles[kSoundEffectCount];
+	const bool _positionalAudio;
+	SoundChannel _soundChannels[kSoundEffectCount];
 };
 
 } // End of namespace Hollywood

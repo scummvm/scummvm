@@ -32,7 +32,7 @@ namespace Watchmaker {
  *                  PointIn2DRectangle
  * --------------------------------------------------*/
 bool PointInside2DRectangle(double pgon[4][2], double x, double z) {
-	bool inside_flag;
+	int32 inside_flag;
 
 //	Crossing-Multiply algorithm
 	{
@@ -61,7 +61,7 @@ bool PointInside2DRectangle(double pgon[4][2], double x, double z) {
 		}
 	}
 
-	return (inside_flag) ;
+	return (inside_flag != 0) ;
 }
 
 /* 04/02/98 16.01 ----------------------------------
@@ -157,6 +157,7 @@ PointResult IntersLineLine(float xa, float ya, float xb, float yb, float xc, flo
 
 		result.result.x = xa + r * (xb - xa);
 		result.result.z = ya + r * (yb - ya);
+		result.isValid = true;
 	}
 
 	return result;

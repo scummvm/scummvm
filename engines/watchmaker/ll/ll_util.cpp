@@ -200,14 +200,13 @@ int32 WhatObj(WGame &game, int32 mx, int32 my, uint8 op) {
  *                  getRoomFromStr
  * --------------------------------------------------*/
 int16 getRoomFromStr(Init &init, const Common::String &s) {
-	auto end = s.findLastOf(".-");
-	if (end == s.npos) {
-		end = s.size() - 1;
-	}
 	auto start = s.findLastOf("\\/");
-	if (start == s.npos) {
-		start = 0;
+	start = (start == s.npos) ? 0 : start + 1;
+	auto end = s.findFirstOf(".-", start);
+	if (end == s.npos) {
+		end = s.size();
 	}
+
 	Common::String str = s.substr(start, end - start);
 
 	for (int a = 0; a < MAX_ROOMS; a++)
@@ -308,7 +307,7 @@ void UpdateRoomVisibility(WGame &game) {
 
 //	Aggiunge room attuale
 	cr = (uint8)getRoomFromStr(init, t3dCurRoom->name);
-	if (!cr) {
+	if (cr) {
 		init.Room[cr].flags |= ROOM_VISIBLE;
 	}
 
@@ -350,14 +349,14 @@ void UpdateRoomVisibility(WGame &game) {
 			continue;
 
 		cr = (uint8)getRoomFromStr(init, pr->name);
-		if (!cr) {
+		if (cr) {
 			init.Room[cr].flags |= ROOM_VISIBLE;
 		}
 
 		for (j = 0; j < pr->NumMeshes(); j++) {
 			if ((pr->MeshTable[j].PortalList) && !(pr->MeshTable[j].Flags & T3D_MESH_NOPORTALCHECK)) {
 				cr = (uint8)getRoomFromStr(init, pr->MeshTable[j].PortalList->name);
-				if (!cr) {
+				if (cr) {
 					init.Room[cr].flags |= ROOM_VISIBLE;
 				}
 			}
@@ -426,7 +425,7 @@ void UpdateRoomVisibility(WGame &game) {
 bool SetBndLevel(WGame &game, const char *roomname, int32 lev) {
 	t3dBODY *t  = nullptr;
 	if (roomname && (roomname[0] != '\0')) {
-		_vm->_roomManager->getRoomIfLoaded(roomname);
+		t = _vm->_roomManager->getRoomIfLoaded(roomname);
 	} else t = t3dCurRoom;
 
 	if (!t) {

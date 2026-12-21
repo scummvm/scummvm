@@ -1,0 +1,50 @@
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+/**
+ *	Contains code for random generators.
+ *	\file		IceRandom.cpp
+ *	\author		Pierre Terdiman
+ *	\date		August, 9, 2001
+ */
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Precompiled Header
+#include "engines/ngi/physics/ode/OPCODE/Stdafx.h"
+
+#include "common/random.h"
+#include "common/str.h"
+
+namespace NGI {
+namespace ODE {
+
+
+using namespace IceCore;
+
+static Common::RandomSource &randomSource()
+{
+	static Common::RandomSource rnd("opcode");
+	return rnd;
+}
+
+void IceCore::	SRand(udword seed)
+{
+	randomSource().setSeed(seed);
+}
+
+udword IceCore::Rand()
+{
+	return randomSource().getRandomNumber(RAND_MAX);
+}
+
+
+static BasicRandom gRandomGenerator(42);
+
+udword IceCore::GetRandomIndex(udword max_index)
+{
+	// We don't use rand() since it's limited to RAND_MAX
+	udword Index = gRandomGenerator.Randomize();
+	return Index % max_index;
+}
+
+} // End of namespace ODE
+} // End of namespace NGI

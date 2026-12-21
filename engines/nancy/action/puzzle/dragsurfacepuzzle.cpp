@@ -115,18 +115,15 @@ void DragSurfacePuzzle::execute() {
 		_state = kRun;
 		// fall through
 	case kRun:
-		if (_exitRequested || _zoneSceneRequested) {
+		if (_exitRequested) {
+			finishExecution();
+		} else if (_zoneSceneRequested) {
 			_state = kActionTrigger;
 		}
 
 		break;
 	case kActionTrigger:
-		if (_zoneSceneRequested) {
-			NancySceneState.changeScene(_zoneScene);
-		} else {
-			_exitScene.execute();
-		}
-
+		NancySceneState.changeScene(_zoneScene);
 		finishExecution();
 		break;
 	}
@@ -147,24 +144,13 @@ void DragSurfacePuzzle::handleInput(NancyInput &input) {
 		return;
 	}
 
-	if (!_isMouseDown && hoverExitHotspot(input)) {
-		if (isReleased) {
-			_exitRequested = true;
-			input.eatMouseInput();
-		}
-
-		return;
-	}
-
 	Common::Rect mouseRect = NancySceneState.getViewport().convertScreenToViewport(
 		Common::Rect(input.mousePos.x, input.mousePos.y, input.mousePos.x + 1, input.mousePos.y + 1));
 	Common::Point pos = mouseRect.origin();
 
-	if (!_dest.contains(pos)) {
-		return;
-	}
-
-	if (input.input & NancyInput::kLeftMouseButtonDown) {
+	// A press on the exit hotspot can still drag the picture, like the microdots in
+	// Nancy18 scenes 3263 and 3285, whose exit is along the bottom of the picture
+	if ((input.input & NancyInput::kLeftMouseButtonDown) && (_dest.contains(pos) || isExitHotspotHovered(input))) {
 		_isMouseDown = true;
 		_hasDragged = false;
 		_pressPos = pos;
@@ -191,6 +177,22 @@ void DragSurfacePuzzle::handleInput(NancyInput &input) {
 
 		_isMouseDown = false;
 		_hasDragged = false;
+	}
+
+	if (hoverExitHotspot(input)) {
+		if (clicked) {
+			// The scene changes after the records of this frame, which can depend on the
+			// flag of the exit: the microdot scenes give the microdot back with it
+			_exitScene.execute();
+			_exitRequested = true;
+			input.eatMouseInput();
+		}
+
+		return;
+	}
+
+	if (!_dest.contains(pos)) {
+		return;
 	}
 
 	Common::Point picturePos = pos - _dest.origin() + _src.origin();

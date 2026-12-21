@@ -129,6 +129,7 @@ static const char HELP_STRING1[] =
 	"  --scale-factor=FACTOR    Factor to scale the graphics by\n"
 	"  --filtering              Force filtered graphics mode\n"
 	"  --no-filtering           Force unfiltered graphics mode\n"
+	"  --vsync=BOOL             Enable or disable vertical sync (true, false)\n"
 #ifdef USE_OPENGL
 	"  --window-size=W,H        Set the ScummVM window size to the specified dimensions\n"
 	"                           (OpenGL only)\n"
@@ -231,8 +232,8 @@ static const char HELP_STRING4[] =
 #if defined(ENABLE_SCUMM) || defined(ENABLE_GROOVIE)
 	"  --demo-mode              Start demo mode of Maniac Mansion or The 7th Guest\n"
 #endif
-#if defined(ENABLE_DIRECTOR) || defined(ENABLE_TESTBED)
-	"  --start-movie=NAME@NUM   Start movie at frame for Director\n"
+#if defined(ENABLE_DIRECTOR) || defined(ENABLE_TESTBED) || defined(ENABLE_NGI)
+	"  --start-movie=NAME@NUM   Start movie at frame for Director, a test setup for NGI\n"
 	"							Either can be specified without the other.\n"
 #endif
 #ifdef ENABLE_SCUMM
@@ -801,6 +802,9 @@ Common::String parseCommandLine(Common::StringMap &settings, int argc, const cha
 			DO_LONG_OPTION_BOOL("filtering")
 			END_OPTION
 
+			DO_LONG_OPTION_BOOL("vsync")
+			END_OPTION
+
 #ifdef USE_OPENGL
 			DO_LONG_OPTION("window-size")
 				Common::StringTokenizer tokenizer(option, ",");
@@ -1066,7 +1070,7 @@ Common::String parseCommandLine(Common::StringMap &settings, int argc, const cha
 			END_OPTION
 #endif
 
-#if defined(ENABLE_DIRECTOR) || defined(ENABLE_TESTBED)
+#if defined(ENABLE_DIRECTOR) || defined(ENABLE_TESTBED) || defined(ENABLE_NGI)
 			DO_LONG_OPTION("start-movie")
 			END_OPTION
 #endif
@@ -2307,6 +2311,7 @@ bool processSettings(Common::String &command, Common::StringMap &settings, Commo
 		"scale-factor",
 		"shader",
 		"filtering",
+		"vsync",
 		"gui-theme",
 		"themepath",
 		"music-volume",

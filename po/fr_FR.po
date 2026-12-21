@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-11-12 05:17+0000\n"
-"PO-Revision-Date: 2026-11-07 07:39+0000\n"
+"POT-Creation-Date: 2026-12-21 00:49+0000\n"
+"PO-Revision-Date: 2026-12-20 19:39+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -64,7 +64,7 @@ msgstr "Moteurs disponibles :"
 #. I18N: Close dialog button
 #: gui/about.cpp:516 gui/about.cpp:648 gui/downloadpacksdialog.cpp:298
 #: gui/downloadpacksdialog.cpp:389 gui/integrity-dialog.cpp:354
-#: gui/gui-manager.cpp:169 gui/helpdialog.cpp:128 gui/imagealbum-dialog.cpp:133
+#: gui/gui-manager.cpp:179 gui/helpdialog.cpp:128 gui/imagealbum-dialog.cpp:133
 #: gui/textviewer.cpp:56 gui/unknown-game-dialog.cpp:53
 #: backends/platform/android/options.cpp:571
 #: engines/drascula/metaengine.cpp:245 engines/queen/metaengine.cpp:264
@@ -84,7 +84,7 @@ msgstr "Fermer"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:162 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:222 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Aide"
@@ -124,8 +124,8 @@ msgstr "Rép. préc."
 #: gui/saveload-dialog.cpp:839 gui/saveload-dialog.cpp:1243
 #: gui/shaderbrowser-dialog.cpp:80 gui/themebrowser.cpp:54
 #: gui/unknown-game-dialog.cpp:53 base/main.cpp:612
-#: dists/android.strings.xml.cpp:43 engines/engine.cpp:889
-#: engines/engine.cpp:914 backends/dialogs/gtk/gtk-dialogs.cpp:65
+#: dists/android.strings.xml.cpp:43 engines/engine.cpp:919
+#: engines/engine.cpp:944 backends/dialogs/gtk/gtk-dialogs.cpp:65
 #: backends/events/default/default-events.cpp:214
 #: backends/events/default/default-events.cpp:238
 #: backends/platform/android/options.cpp:293
@@ -272,8 +272,8 @@ msgstr "Mode manuel : Etape 2"
 msgid "Copy the JSON code from the browser here and press Next:"
 msgstr "Copiez ici le code JSON depuis le navigateur et appuyez sur Suivant :"
 
-#: gui/cloudconnectionwizard.cpp:386 gui/gui-manager.cpp:257
-#: gui/gui-manager.cpp:272
+#: gui/cloudconnectionwizard.cpp:386 gui/gui-manager.cpp:267
+#: gui/gui-manager.cpp:282
 msgid "Paste"
 msgstr "Coller"
 
@@ -282,7 +282,7 @@ msgid "Paste code from clipboard"
 msgstr "Colle le code depuis le presse-papiers"
 
 #: gui/cloudconnectionwizard.cpp:387 engines/nancy/state/loadsave.cpp:108
-#: engines/parallaction/metaengine.cpp:151 engines/tinsel/metaengine.cpp:329
+#: engines/parallaction/metaengine.cpp:153 engines/tinsel/metaengine.cpp:329
 msgid "Load"
 msgstr "Charger"
 
@@ -335,18 +335,18 @@ msgstr ""
 #: gui/cloudconnectionwizard.cpp:530 gui/downloaddialog.cpp:118
 #: gui/downloaddialog.cpp:152 gui/filebrowser-dialog.cpp:135
 #: gui/fluidsynth-dialog.cpp:210 gui/launcher.cpp:428 gui/launcher.cpp:457
-#: gui/launcher.cpp:534 gui/launcher.cpp:1970 gui/options.cpp:3500
+#: gui/launcher.cpp:534 gui/launcher.cpp:1954 gui/options.cpp:3500
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
 #: engines/director/events.cpp:122
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
-#: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:368
+#: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
 #: engines/kyra/gui/saveload_eob.cpp:666 engines/lab/metaengine.cpp:197
 #: engines/mm/mm1/metaengine.cpp:54 engines/mm/mm1/metaengine.cpp:76
-#: engines/parallaction/metaengine.cpp:169
-#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4526
+#: engines/parallaction/metaengine.cpp:171
+#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4527
 #: engines/sherlock/metaengine.cpp:638 engines/sherlock/metaengine.cpp:1244
 #: engines/sludge/event.cpp:144 engines/toon/toon.cpp:1550
 #: engines/zvision/zvision.cpp:328
@@ -357,17 +357,17 @@ msgstr "Oui"
 #: gui/cloudconnectionwizard.cpp:530 gui/downloaddialog.cpp:118
 #: gui/downloaddialog.cpp:153 gui/filebrowser-dialog.cpp:135
 #: gui/fluidsynth-dialog.cpp:210 gui/launcher.cpp:428 gui/launcher.cpp:457
-#: gui/launcher.cpp:534 gui/launcher.cpp:1971 gui/options.cpp:3500
+#: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
 #: engines/director/events.cpp:122
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
-#: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:368
+#: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
 #: engines/kyra/gui/saveload_eob.cpp:666 engines/lab/metaengine.cpp:204
 #: engines/mm/mm1/metaengine.cpp:52 engines/mm/mm1/metaengine.cpp:74
-#: engines/parallaction/metaengine.cpp:175
-#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4526
+#: engines/parallaction/metaengine.cpp:177
+#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4527
 #: engines/sherlock/metaengine.cpp:643 engines/sherlock/metaengine.cpp:1250
 #: engines/sludge/event.cpp:144 engines/toon/toon.cpp:1550
 #: engines/zvision/zvision.cpp:329
@@ -389,12 +389,12 @@ msgstr "Les contenus du code JSON sont malformés."
 #: gui/message.cpp:161 gui/message.cpp:232 gui/message.cpp:271
 #: gui/message.cpp:275 gui/options.cpp:2422 gui/predictivedialog.cpp:69
 #: gui/saveload-dialog.cpp:1244 base/main.cpp:679 base/main.cpp:704
-#: engines/engine.cpp:935 backends/platform/wii/options.cpp:46
+#: engines/engine.cpp:965 backends/platform/wii/options.cpp:46
 #: engines/buried/buried.cpp:622 engines/buried/saveload.cpp:83
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:123
 #: engines/drascula/saveload.cpp:51 engines/grim/inputdialog.cpp:83
 #: engines/parallaction/saveload.cpp:270 engines/sci/engine/kgraphics.cpp:76
-#: engines/sci/graphics/controls32.cpp:934 engines/scumm/scumm.cpp:4538
+#: engines/sci/graphics/controls32.cpp:934 engines/scumm/scumm.cpp:4539
 #: engines/sword1/control.cpp:2816
 msgid "OK"
 msgstr "OK"
@@ -598,8 +598,8 @@ msgid "GFX"
 msgstr "GFX"
 
 #: gui/editgamedialog.cpp:167 gui/options.cpp:2077 gui/options.cpp:2258
-#: backends/graphics/atari/atari-graphics.cpp:1058
-#: backends/graphics/sdl/sdl-graphics.cpp:491
+#: backends/graphics/atari/atari-graphics.cpp:1065
+#: backends/graphics/sdl/sdl-graphics.cpp:505
 msgid "Graphics"
 msgstr "Graphismes"
 
@@ -799,7 +799,7 @@ msgstr "Point"
 
 #. I18N: Hardware key on controller
 #: gui/editgamedialog.cpp:344 backends/platform/sdl/ps3/ps3.cpp:46
-#: backends/platform/sdl/psp2/psp2.cpp:47 engines/dragons/metaengine.cpp:182
+#: backends/platform/sdl/psp2/psp2.cpp:48 engines/dragons/metaengine.cpp:182
 msgid "Square"
 msgstr "Carré"
 
@@ -1061,7 +1061,7 @@ msgstr "Sinus"
 
 #. I18N: Hardware key on controller
 #: gui/fluidsynth-dialog.cpp:137 backends/platform/sdl/ps3/ps3.cpp:48
-#: backends/platform/sdl/psp2/psp2.cpp:49 engines/dragons/metaengine.cpp:188
+#: backends/platform/sdl/psp2/psp2.cpp:50 engines/dragons/metaengine.cpp:188
 msgid "Triangle"
 msgstr "Triangle"
 
@@ -1101,12 +1101,12 @@ msgstr ""
 "Voulez-vous vraiment remettre tous les réglages FluidSynth à leurs valeurs "
 "par défaut ?"
 
-#: gui/gui-manager.cpp:160 gui/options.cpp:2361
+#: gui/gui-manager.cpp:170 gui/options.cpp:2361
 msgid "GUI"
 msgstr "Interface"
 
 #. I18N: Action in In Cold Blood
-#: gui/gui-manager.cpp:164 engines/harold/metaengine.cpp:57
+#: gui/gui-manager.cpp:174 engines/harold/metaengine.cpp:82
 #: engines/hpl1/metaengine.cpp:91 engines/icb/icb.cpp:95
 #: engines/icb/icb.cpp:173 engines/lab/metaengine.cpp:160
 #: engines/macs2/metaengine.cpp:46 engines/mohawk/myst.cpp:572
@@ -1117,18 +1117,23 @@ msgstr "Interface"
 msgid "Interact"
 msgstr "Interagir"
 
-#: gui/gui-manager.cpp:175 engines/metaengine.cpp:144
+#: gui/gui-manager.cpp:185 engines/metaengine.cpp:152
 #: engines/awe/metaengine.cpp:57 engines/bagel/metaengine.cpp:66
 #: engines/crab/input/input.cpp:95 engines/crab/input/input.cpp:145
 #: engines/dragons/metaengine.cpp:158 engines/fool/metaengine.cpp:159
 #: engines/freescape/movement.cpp:36 engines/got/metaengine.cpp:70
-#: engines/griffon/metaengine.cpp:121 engines/grim/grim.cpp:502
-#: engines/grim/grim.cpp:584 engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
-#: engines/scumm/metaengine.cpp:1237
+#: engines/griffon/metaengine.cpp:121 engines/grim/grim.cpp:504
+#: engines/grim/grim.cpp:586 engines/harold/metaengine.cpp:136
+#: engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
+#: engines/igor/metaengine.cpp:122 engines/scumm/metaengine.cpp:1249
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:273 engines/twine/metaengine.cpp:430
 #: engines/twine/metaengine.cpp:497 engines/twp/metaengine.cpp:153
-#: engines/ultima/ultima0/metaengine.cpp:45
+#: engines/ultima/ultima0/metaengine.cpp:49
+#: engines/ultima/ultima1/metaengine.cpp:49
+#: engines/ultima/ultima1/metaengine.cpp:84
+#: engines/ultima/ultima2/metaengine.cpp:49
+#: engines/ultima/ultima3/metaengine.cpp:49
 #: engines/ultima/ultima4/metaengine.cpp:44
 #: engines/ultima/ultima4/metaengine.cpp:139
 #: engines/ultima/ultima4/metaengine.cpp:149
@@ -1141,18 +1146,23 @@ msgstr "Interagir"
 msgid "Up"
 msgstr "Haut"
 
-#: gui/gui-manager.cpp:181 engines/metaengine.cpp:150
+#: gui/gui-manager.cpp:191 engines/metaengine.cpp:158
 #: engines/awe/metaengine.cpp:58 engines/bagel/metaengine.cpp:67
 #: engines/crab/input/input.cpp:101 engines/crab/input/input.cpp:151
 #: engines/dragons/metaengine.cpp:164 engines/fool/metaengine.cpp:165
 #: engines/freescape/movement.cpp:45 engines/got/metaengine.cpp:71
-#: engines/griffon/metaengine.cpp:127 engines/grim/grim.cpp:507
-#: engines/grim/grim.cpp:589 engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
-#: engines/scumm/metaengine.cpp:1204
+#: engines/griffon/metaengine.cpp:127 engines/grim/grim.cpp:509
+#: engines/grim/grim.cpp:591 engines/harold/metaengine.cpp:137
+#: engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
+#: engines/igor/metaengine.cpp:123 engines/scumm/metaengine.cpp:1216
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:279 engines/twine/metaengine.cpp:437
 #: engines/twine/metaengine.cpp:505 engines/twp/metaengine.cpp:154
-#: engines/ultima/ultima0/metaengine.cpp:46
+#: engines/ultima/ultima0/metaengine.cpp:50
+#: engines/ultima/ultima1/metaengine.cpp:50
+#: engines/ultima/ultima1/metaengine.cpp:85
+#: engines/ultima/ultima2/metaengine.cpp:50
+#: engines/ultima/ultima3/metaengine.cpp:50
 #: engines/ultima/ultima4/metaengine.cpp:45
 #: engines/ultima/ultima4/metaengine.cpp:140
 #: engines/ultima/ultima4/metaengine.cpp:150
@@ -1165,17 +1175,22 @@ msgstr "Haut"
 msgid "Down"
 msgstr "Bas"
 
-#: gui/gui-manager.cpp:187 engines/metaengine.cpp:156
+#: gui/gui-manager.cpp:197 engines/metaengine.cpp:164
 #: engines/awe/metaengine.cpp:59 engines/bagel/metaengine.cpp:68
 #: engines/crab/input/input.cpp:107 engines/crab/input/input.cpp:157
 #: engines/dragons/metaengine.cpp:170 engines/fool/metaengine.cpp:171
 #: engines/glk/dialogs.cpp:371 engines/got/metaengine.cpp:72
-#: engines/griffon/metaengine.cpp:133 engines/grim/grim.cpp:512
-#: engines/grim/grim.cpp:594 engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
-#: engines/scumm/metaengine.cpp:1217
+#: engines/griffon/metaengine.cpp:133 engines/grim/grim.cpp:514
+#: engines/grim/grim.cpp:596 engines/harold/metaengine.cpp:138
+#: engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
+#: engines/igor/metaengine.cpp:124 engines/scumm/metaengine.cpp:1229
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:452 engines/twine/metaengine.cpp:520
-#: engines/twp/metaengine.cpp:151 engines/ultima/ultima4/metaengine.cpp:46
+#: engines/twp/metaengine.cpp:151 engines/ultima/ultima1/metaengine.cpp:51
+#: engines/ultima/ultima1/metaengine.cpp:86
+#: engines/ultima/ultima2/metaengine.cpp:51
+#: engines/ultima/ultima3/metaengine.cpp:51
+#: engines/ultima/ultima4/metaengine.cpp:46
 #: engines/ultima/ultima4/metaengine.cpp:141
 #: engines/ultima/ultima4/metaengine.cpp:151
 #: engines/wintermute/keymapper_tables.h:357
@@ -1188,17 +1203,22 @@ msgstr "Bas"
 msgid "Left"
 msgstr "Gauche"
 
-#: gui/gui-manager.cpp:193 engines/metaengine.cpp:162
+#: gui/gui-manager.cpp:203 engines/metaengine.cpp:170
 #: engines/awe/metaengine.cpp:60 engines/bagel/metaengine.cpp:69
 #: engines/crab/input/input.cpp:113 engines/crab/input/input.cpp:163
 #: engines/dragons/metaengine.cpp:176 engines/fool/metaengine.cpp:177
 #: engines/glk/dialogs.cpp:373 engines/got/metaengine.cpp:73
-#: engines/griffon/metaengine.cpp:139 engines/grim/grim.cpp:517
-#: engines/grim/grim.cpp:599 engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
-#: engines/scumm/metaengine.cpp:1224
+#: engines/griffon/metaengine.cpp:139 engines/grim/grim.cpp:519
+#: engines/grim/grim.cpp:601 engines/harold/metaengine.cpp:139
+#: engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
+#: engines/igor/metaengine.cpp:125 engines/scumm/metaengine.cpp:1236
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:444 engines/twine/metaengine.cpp:513
-#: engines/twp/metaengine.cpp:152 engines/ultima/ultima4/metaengine.cpp:47
+#: engines/twp/metaengine.cpp:152 engines/ultima/ultima1/metaengine.cpp:52
+#: engines/ultima/ultima1/metaengine.cpp:87
+#: engines/ultima/ultima2/metaengine.cpp:52
+#: engines/ultima/ultima3/metaengine.cpp:52
+#: engines/ultima/ultima4/metaengine.cpp:47
 #: engines/ultima/ultima4/metaengine.cpp:142
 #: engines/ultima/ultima4/metaengine.cpp:152
 #: engines/wintermute/keymapper_tables.h:363
@@ -1211,45 +1231,45 @@ msgstr "Gauche"
 msgid "Right"
 msgstr "Droite"
 
-#: gui/gui-manager.cpp:199
+#: gui/gui-manager.cpp:209
 msgid "Backspace"
 msgstr "Retour arrière"
 
-#: gui/gui-manager.cpp:205
+#: gui/gui-manager.cpp:215
 msgid "Delete Character"
 msgstr "Supprimer un caractère"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the end of the save file name input field
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the end of the password input field
-#: gui/gui-manager.cpp:211 engines/sherlock/metaengine.cpp:1117
+#: gui/gui-manager.cpp:221 engines/sherlock/metaengine.cpp:1117
 #: engines/sherlock/metaengine.cpp:1222
 msgid "Go to end of line"
 msgstr "Aller en fin de ligne"
 
-#: gui/gui-manager.cpp:221
+#: gui/gui-manager.cpp:231
 msgid "Select to end of line"
 msgstr "Sélectionner jusqu'en fin de ligne"
 
-#: gui/gui-manager.cpp:231
+#: gui/gui-manager.cpp:241
 msgid "Select to start of line"
 msgstr "Sélectionner jusqu'en début de ligne"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the start of the save file name input field
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the start of the password input field
-#: gui/gui-manager.cpp:241 engines/sherlock/metaengine.cpp:1110
+#: gui/gui-manager.cpp:251 engines/sherlock/metaengine.cpp:1110
 #: engines/sherlock/metaengine.cpp:1215
 msgid "Go to start of line"
 msgstr "Aller en début de ligne"
 
-#: gui/gui-manager.cpp:252 gui/gui-manager.cpp:267
+#: gui/gui-manager.cpp:262 gui/gui-manager.cpp:277
 msgid "Cut"
 msgstr "Couper"
 
-#: gui/gui-manager.cpp:262 gui/gui-manager.cpp:277
+#: gui/gui-manager.cpp:272 gui/gui-manager.cpp:287
 msgid "Copy"
 msgstr "Copier"
 
-#: gui/gui-manager.cpp:283 engines/drascula/metaengine.cpp:310
+#: gui/gui-manager.cpp:293 engines/drascula/metaengine.cpp:310
 #: engines/pegasus/pegasus.cpp:2819 engines/wintermute/keymapper_tables.h:342
 #: engines/wintermute/keymapper_tables.h:383
 #: engines/wintermute/keymapper_tables.h:418
@@ -1699,7 +1719,7 @@ msgid "ScummVM could not find any game in the specified directory!"
 msgstr "ScummVM n'a pas trouvé de jeu dans le répertoire sélectionné !"
 
 #. I18N: Unknown game variant
-#: gui/launcher.cpp:742 engines/engine.cpp:1333
+#: gui/launcher.cpp:742 engines/engine.cpp:1363
 msgid "Unknown variant"
 msgstr "Variante inconnue"
 
@@ -1749,47 +1769,47 @@ msgid "Add-on"
 msgstr "Add-on"
 
 #. I18N: List grouping when no engine is specified
-#: gui/launcher.cpp:1335 gui/launcher.cpp:1580
+#: gui/launcher.cpp:1335 gui/launcher.cpp:1572
 msgid "Unknown Engine"
 msgstr "Moteur inconnu"
 
 #. I18N: List grouping when no publisher is specified
 #. I18N: List group when no publisher is specified
-#: gui/launcher.cpp:1352 gui/launcher.cpp:1597
+#: gui/launcher.cpp:1352 gui/launcher.cpp:1589
 msgid "Unknown Publisher"
 msgstr "Editeur inconnu"
 
 #. I18N: List group when no game series is specified
 #. I18N: List grouping when no game series is specified
-#: gui/launcher.cpp:1369 gui/launcher.cpp:1614
+#: gui/launcher.cpp:1369 gui/launcher.cpp:1606
 msgid "No Series"
 msgstr "Pas de série"
 
 #. I18N: List group when no language is specified
-#: gui/launcher.cpp:1383 gui/launcher.cpp:1628
+#: gui/launcher.cpp:1383 gui/launcher.cpp:1620
 msgid "Language not detected"
 msgstr "Langue non détectée"
 
 #. I18N: List group when no platform is specified
-#: gui/launcher.cpp:1397 gui/launcher.cpp:1642
+#: gui/launcher.cpp:1397 gui/launcher.cpp:1634
 msgid "Platform not detected"
 msgstr "Plateforme non détectée"
 
 #. I18N: List group when no year is specified
-#: gui/launcher.cpp:1414 gui/launcher.cpp:1659
+#: gui/launcher.cpp:1414 gui/launcher.cpp:1651
 msgid "Unknown Year"
 msgstr "Année inconnue"
 
 #. I18N: Group for All items
-#: gui/launcher.cpp:1666 gui/widgets/groupedlist.cpp:82
+#: gui/launcher.cpp:1658 gui/widgets/groupedlist.cpp:83
 msgid "All"
 msgstr "Tous"
 
-#: gui/launcher.cpp:1844
+#: gui/launcher.cpp:1828
 msgid "Icons per row:"
 msgstr "Icônes par ligne :"
 
-#: gui/launcher.cpp:1901
+#: gui/launcher.cpp:1885
 #, c-format
 msgid ""
 "Do you really want to remove the following %d game configurations?\n"
@@ -1828,6 +1848,7 @@ msgid "Scanning MIDI devices..."
 msgstr "Recherche des périphériques MIDI..."
 
 #: gui/onscreendialog.cpp:95 gui/onscreendialog.cpp:97
+#: engines/comfy/metaengine.cpp:108
 msgid "Stop"
 msgstr "Arrêter"
 
@@ -1982,7 +2003,7 @@ msgstr "%d trophées cachés restants"
 msgid "Achievements unlocked: %d/%d"
 msgstr "Trophées débloqués : %d/%d"
 
-#: gui/options.cpp:1610
+#: gui/options.cpp:1610 engines/ultima/shared/engine/graphics_options.cpp:51
 msgid "Graphics mode:"
 msgstr "Mode graphique :"
 
@@ -2034,7 +2055,7 @@ msgstr "Télécharger des shaders"
 msgid "Check on the scummvm.org website for updates of shader packs"
 msgstr "Recherche de mises à jour des packs de shaders sur le site scummvm.org"
 
-#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:482
+#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:496
 msgid "Fullscreen mode"
 msgstr "Plein écran"
 
@@ -2402,7 +2423,8 @@ msgstr "Config. de ScummVM : "
 msgid "ScummVM log path: "
 msgstr "Journaux de ScummVM : "
 
-#: gui/options.cpp:2599
+#: gui/options.cpp:2599 engines/ultima/ultima2/metaengine.cpp:74
+#: engines/ultima/ultima3/metaengine.cpp:74
 msgid "View"
 msgstr "Voir"
 
@@ -2795,9 +2817,9 @@ msgstr ""
 "\n"
 "Voir plus..."
 
-#: gui/options.cpp:2977 engines/engine.cpp:651
+#: gui/options.cpp:2977 engines/engine.cpp:677
 #: engines/access/metaengine.cpp:325 engines/drascula/metaengine.cpp:255
-#: engines/harold/metaengine.cpp:76 engines/queen/metaengine.cpp:269
+#: engines/harold/metaengine.cpp:106 engines/queen/metaengine.cpp:269
 #: engines/sherlock/metaengine.cpp:410 engines/ultima/nuvie/metaengine.cpp:71
 msgid "Move"
 msgstr "Déplacer"
@@ -2911,17 +2933,17 @@ msgid "<"
 msgstr "<"
 
 #. I18N: Pre means 'Predictive', leave '*' as is
-#: gui/predictivedialog.cpp:113 gui/predictivedialog.cpp:597
+#: gui/predictivedialog.cpp:113 gui/predictivedialog.cpp:598
 msgid "*  Pre"
 msgstr "*  Pré"
 
 #. I18N: 'Num' means Numbers
-#: gui/predictivedialog.cpp:600
+#: gui/predictivedialog.cpp:601
 msgid "*  Num"
 msgstr "*  123"
 
 #. I18N: 'Abc' means Latin alphabet input
-#: gui/predictivedialog.cpp:603
+#: gui/predictivedialog.cpp:604
 msgid "*  Abc"
 msgstr "*  Abc"
 
@@ -2957,7 +2979,7 @@ msgstr "Enregistreur ou Lecteur de Gameplay"
 
 #: gui/recorderdialog.cpp:71 gui/recorderdialog.cpp:211
 #: gui/saveload-dialog.cpp:460 gui/saveload-dialog.cpp:540
-#: dists/android.strings.xml.cpp:44 engines/engine.cpp:645
+#: dists/android.strings.xml.cpp:44 engines/engine.cpp:671
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -2969,7 +2991,7 @@ msgstr "Enregistrer"
 msgid "Playback"
 msgstr "Lecture"
 
-#: gui/recorderdialog.cpp:76 gui/widgets/grid.cpp:343
+#: gui/recorderdialog.cpp:76 gui/widgets/grid.cpp:357
 msgid "Edit"
 msgstr "Editer"
 
@@ -3005,7 +3027,7 @@ msgstr "Charger le jeu :"
 
 #: gui/saveload.cpp:37 engines/fool/fool_game.cpp:107
 #: engines/groovie/script.cpp:853 engines/lab/savegame.cpp:237
-#: engines/nancy/state/loadsave.cpp:108 engines/parallaction/metaengine.cpp:157
+#: engines/nancy/state/loadsave.cpp:108 engines/parallaction/metaengine.cpp:159
 #: engines/saga/metaengine.cpp:469 engines/tinsel/metaengine.cpp:323
 #: engines/zvision/metaengine.cpp:282
 msgid "Save"
@@ -3183,17 +3205,118 @@ msgstr ""
 "Vous pouvez changer ce réglage plus tard dans\n"
 "l'onglet Divers de la boîte de dialogue Options."
 
-#: gui/widget.cpp:446 gui/widget.cpp:448 gui/widget.cpp:453 gui/widget.cpp:455
+#. I18N: Spoken by text-to-speech for the kind of control a button is
+#: gui/widget.cpp:540
+msgctxt "text-to-speech"
+msgid "button"
+msgstr "bouton"
+
+#: gui/widget.cpp:569 gui/widget.cpp:571 gui/widget.cpp:576 gui/widget.cpp:578
 msgid "Clear value"
 msgstr "Effacer la valeur"
 
-#: gui/widgets/grid.cpp:337
+#. I18N: Spoken by text-to-speech for the state of a checkbox
+#: gui/widget.cpp:877 gui/widget.cpp:902
+msgctxt "text-to-speech"
+msgid "checked"
+msgstr "cochée"
+
+#: gui/widget.cpp:877 gui/widget.cpp:902
+msgctxt "text-to-speech"
+msgid "not checked"
+msgstr "décochée"
+
+#. I18N: Spoken by text-to-speech for the kind of control a checkbox is
+#: gui/widget.cpp:904
+msgctxt "text-to-speech"
+msgid "checkbox"
+msgstr "case à cocher"
+
+#. I18N: Spoken by text-to-speech for the state of a radio button
+#: gui/widget.cpp:969 gui/widget.cpp:995
+msgctxt "text-to-speech"
+msgid "selected"
+msgstr "sélectionné"
+
+#: gui/widget.cpp:995
+msgctxt "text-to-speech"
+msgid "not selected"
+msgstr "non sélectionné"
+
+#. I18N: Spoken by text-to-speech for the kind of control a radio button is
+#: gui/widget.cpp:997
+msgctxt "text-to-speech"
+msgid "radio button"
+msgstr "bouton radio"
+
+#. I18N: Spoken by text-to-speech for the kind of control a slider is
+#: gui/widget.cpp:1132
+msgctxt "text-to-speech"
+msgid "slider"
+msgstr "curseur de défilement"
+
+#. I18N: Spoken by text-to-speech for the kind of control a text entry field is
+#: gui/widgets/edittext.cpp:149
+msgctxt "text-to-speech"
+msgid "edit text"
+msgstr "saisie de texte"
+
+#: gui/widgets/grid.cpp:351
 msgid "Play"
 msgstr "Jouer"
 
-#: gui/widgets/grid.cpp:340
+#: gui/widgets/grid.cpp:354
 msgid "Saves"
 msgstr "Sauvegardes"
+
+#. I18N: Spoken by text-to-speech for the state of a group of games
+#: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
+#: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
+msgctxt "text-to-speech"
+msgid "expanded"
+msgstr "déployé"
+
+#: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
+#: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
+msgctxt "text-to-speech"
+msgid "collapsed"
+msgstr "réduit"
+
+#. I18N: Spoken by text-to-speech for the kind of control a grid of games is
+#: gui/widgets/grid.cpp:1478
+msgctxt "text-to-speech"
+msgid "grid"
+msgstr "grille"
+
+#. I18N: Spoken by text-to-speech for the kind of control a list of items is
+#: gui/widgets/groupedlist.cpp:459 gui/widgets/list.cpp:864
+msgctxt "text-to-speech"
+msgid "list"
+msgstr "liste"
+
+#. I18N: Spoken by text-to-speech for the kind of control a drop-down list is
+#: gui/widgets/popup.cpp:597
+msgctxt "text-to-speech"
+msgid "drop-down list"
+msgstr "liste déroulante"
+
+#. I18N: Spoken by text-to-speech for the kind of control a link is
+#: gui/widgets/richtext.cpp:233 gui/widgets/richtext.cpp:329
+msgctxt "text-to-speech"
+msgid "link"
+msgstr "lien"
+
+#. I18N: Spoken by text-to-speech for the kind of control a block of text is
+#: gui/widgets/richtext.cpp:240 gui/widgets/scrollcontainer.cpp:119
+msgctxt "text-to-speech"
+msgid "text"
+msgstr "texte"
+
+#. I18N: Spoken by text-to-speech for the kind of control a tab is
+#: gui/widgets/tab.cpp:535
+msgctxt "text-to-speech"
+msgid "tab"
+msgstr "onglet"
 
 #: base/main.cpp:612
 msgid "Bad config file format. overwrite?"
@@ -3533,16 +3656,20 @@ msgstr "Moteur de jeux d'aventure graphiques"
 #: engines/mohawk/riven_stacks/aspit.cpp:454
 #: engines/neverhood/metaengine.cpp:200 engines/saga/metaengine.cpp:449
 #: engines/scumm/help.cpp:84 engines/scumm/help.cpp:86
-#: engines/scumm/scumm.cpp:4538 engines/scumm/insane/mortimer/mortimer.cpp:78
+#: engines/scumm/scumm.cpp:4539 engines/scumm/insane/mortimer/mortimer.cpp:78
 #: engines/scumm/insane/mortimer/mortimer.cpp:1362
 #: engines/sludge/keymapper_tables.h:98 engines/sludge/keymapper_tables.h:147
 #: engines/sludge/keymapper_tables.h:226 engines/sludge/keymapper_tables.h:346
 #: engines/sludge/keymapper_tables.h:358 engines/sludge/keymapper_tables.h:419
 #: engines/sludge/keymapper_tables.h:432 engines/sludge/keymapper_tables.h:544
 #: engines/supernova/metaengine.cpp:267 engines/tinsel/metaengine.cpp:335
-#: engines/titanic/metaengine.cpp:302 engines/ultima/ultima0/metaengine.cpp:48
-#: engines/ultima/ultima0/metaengine.cpp:71
-#: engines/ultima/ultima0/metaengine.cpp:85
+#: engines/titanic/metaengine.cpp:302 engines/ultima/ultima0/metaengine.cpp:52
+#: engines/ultima/ultima0/metaengine.cpp:75
+#: engines/ultima/ultima0/metaengine.cpp:89
+#: engines/ultima/ultima1/metaengine.cpp:69
+#: engines/ultima/ultima1/metaengine.cpp:100
+#: engines/ultima/ultima2/metaengine.cpp:69
+#: engines/ultima/ultima3/metaengine.cpp:69
 #: engines/ultima/nuvie/metaengine.cpp:93 engines/zvision/metaengine.cpp:292
 #: engines/zvision/metaengine.cpp:310
 msgid "Quit"
@@ -3607,6 +3734,10 @@ msgstr "Shift"
 
 #: dists/android.strings.xml.cpp:48 engines/dragons/metaengine.cpp:152
 #: engines/scumm/help.cpp:88 engines/scumm/help.cpp:91
+#: engines/ultima/ultima1/metaengine.cpp:61
+#: engines/ultima/ultima1/metaengine.cpp:92
+#: engines/ultima/ultima2/metaengine.cpp:57
+#: engines/ultima/ultima3/metaengine.cpp:57
 #: engines/ultima/ultima4/metaengine.cpp:53
 msgid "Enter"
 msgstr "Entrer"
@@ -3808,46 +3939,46 @@ msgstr "~O~K"
 msgid "~C~ancel"
 msgstr "~A~nnuler"
 
-#: engines/engine.cpp:376
+#: engines/engine.cpp:396
 #, c-format
 msgid "Could not switch to resolution '%dx%d'."
 msgstr "Impossible de passer à la résolution : '%dx%d'."
 
-#: engines/engine.cpp:384
+#: engines/engine.cpp:404
 msgid "Could not initialize color format."
 msgstr "Impossible d'initialiser le format des couleurs."
 
-#: engines/engine.cpp:392
+#: engines/engine.cpp:412
 #, c-format
 msgid "Could not switch to video mode '%s'."
 msgstr "Impossible de changer le mode vidéo à : '%s'."
 
-#: engines/engine.cpp:400
+#: engines/engine.cpp:420
 #, c-format
 msgid "Could not switch to stretch mode '%s'."
 msgstr "Impossible de changer le mode d'étirement à : '%s'."
 
-#: engines/engine.cpp:407
+#: engines/engine.cpp:427
 msgid "Could not apply aspect ratio setting."
 msgstr "Impossible d'appliquer la correction du rapport d'aspect."
 
-#: engines/engine.cpp:412
+#: engines/engine.cpp:432
 msgid "Could not apply fullscreen setting."
 msgstr "Impossible d'appliquer l'option plein écran."
 
-#: engines/engine.cpp:417
+#: engines/engine.cpp:437
 msgid "Could not apply filtering setting."
 msgstr "Impossible d'appliquer l'option de filtrage."
 
-#: engines/engine.cpp:422
+#: engines/engine.cpp:442
 msgid "Could not apply shader setting."
 msgstr "Impossible d'appliquer l'option de shader."
 
-#: engines/engine.cpp:532
+#: engines/engine.cpp:558
 msgid "Error"
 msgstr "Erreur"
 
-#: engines/engine.cpp:595
+#: engines/engine.cpp:621
 msgid ""
 "You appear to be playing this game directly\n"
 "from the CD. This is known to cause problems,\n"
@@ -3861,7 +3992,7 @@ msgstr ""
 "données du jeu sur votre disque dur. Consultez la\n"
 "documentation (CD audio) pour plus de détails."
 
-#: engines/engine.cpp:618
+#: engines/engine.cpp:644
 msgid ""
 "This game has audio tracks on its CD. These\n"
 "tracks need to be ripped from the CD using\n"
@@ -3875,11 +4006,11 @@ msgstr ""
 "logiciel approprié. Consultez la\n"
 "documentation (CD audio) pour plus de détails."
 
-#: engines/engine.cpp:646
+#: engines/engine.cpp:672
 msgid "Skip autosave"
 msgstr "Ignorer la sauvegarde auto"
 
-#: engines/engine.cpp:648
+#: engines/engine.cpp:674
 #, c-format
 msgid ""
 "WARNING: The autosave slot contains a saved game named %s, and an autosave "
@@ -3895,21 +4026,21 @@ msgstr ""
 "Vous pouvez également ignorer la sauvegarde automatique (le système vous le "
 "demandera à nouveau dans 5 minutes)."
 
-#: engines/engine.cpp:658
+#: engines/engine.cpp:684
 msgid "ERROR: Could not copy the savegame to a new slot"
 msgstr "ERREUR : Impossible de copier la sauvegarde vers un nouvel emplacement"
 
-#: engines/engine.cpp:685 engines/savestate.cpp:103
+#: engines/engine.cpp:715 engines/savestate.cpp:103
 #: backends/platform/ios7/ios7_osys_main.cpp:269 engines/mm/xeen/saves.cpp:293
-#: engines/sky/metaengine.cpp:218
+#: engines/sky/metaengine.cpp:223
 msgid "Autosave"
 msgstr "Sauvegarde auto"
 
-#: engines/engine.cpp:693
+#: engines/engine.cpp:723
 msgid "Error occurred making autosave"
 msgstr "Erreur lors de la sauvegarde automatique"
 
-#: engines/engine.cpp:861
+#: engines/engine.cpp:891
 #, c-format
 msgid ""
 "Failed to load saved game (%s)! Please consult the README for basic "
@@ -3919,15 +4050,15 @@ msgstr ""
 "informations de base et les instructions pour obtenir de l'aide "
 "supplémentaire."
 
-#: engines/engine.cpp:885
+#: engines/engine.cpp:915
 msgid "WARNING: "
 msgstr "ATTENTION : "
 
-#: engines/engine.cpp:885
+#: engines/engine.cpp:915
 msgid " Shall we still run the game?"
 msgstr " Poursuivre le lancement du jeu ?"
 
-#: engines/engine.cpp:886
+#: engines/engine.cpp:916
 msgid ""
 "WARNING: The game you are about to start is not yet fully supported by "
 "ScummVM. As such, it is likely to be unstable, and any saved game you make "
@@ -3937,12 +4068,12 @@ msgstr ""
 "complètement supporté par ScummVM. Il est donc instable et les sauvegardes "
 "peuvent ne pas marcher avec une future version de ScummVM."
 
-#: engines/engine.cpp:889 engines/engine.cpp:914
+#: engines/engine.cpp:919 engines/engine.cpp:944
 #: engines/wintermute/wintermute.cpp:174
 msgid "Start anyway"
 msgstr "Lancer quand même"
 
-#: engines/engine.cpp:908
+#: engines/engine.cpp:938
 #, c-format
 msgid ""
 "WARNING: the game you are about to start contains the add-on \"%s\" which is "
@@ -3953,7 +4084,7 @@ msgstr ""
 "qui n'est pas encore complètement supporté par ScummVM. Il est donc instable "
 "et les sauvegardes peuvent ne pas marcher avec une future version de ScummVM."
 
-#: engines/engine.cpp:934
+#: engines/engine.cpp:964
 msgid ""
 "WARNING: The game you are about to start is newly supported and is in "
 "testing mode.\n"
@@ -3964,7 +4095,7 @@ msgstr ""
 "Si vous rencontrez des bugs ou des anomalies, merci de les signaler sur "
 "notre système de suivi des bugs."
 
-#: engines/engine.cpp:950
+#: engines/engine.cpp:980
 #, c-format
 msgid ""
 "The game \"%s\" you are trying to add is an add-on for \"%s\" that cannot be "
@@ -3976,11 +4107,11 @@ msgstr ""
 "l'extension dans un sous-répertoire du jeu de base et lancer le jeu de base "
 "lui-même."
 
-#: engines/engine.cpp:967
+#: engines/engine.cpp:997
 msgid "This game is not supported."
 msgstr "Ce jeu n'est pas supporté."
 
-#: engines/engine.cpp:967
+#: engines/engine.cpp:997
 msgid ""
 "This game is not supported for the following reason:\n"
 "\n"
@@ -3988,15 +4119,15 @@ msgstr ""
 "Ce jeu n'est pas supporté pour les raisons suivantes :\n"
 "\n"
 
-#: engines/engine.cpp:1113
+#: engines/engine.cpp:1143
 msgid "Loading game is currently unavailable"
 msgstr "Chargement actuellement non disponible"
 
-#: engines/engine.cpp:1142
+#: engines/engine.cpp:1172
 msgid "Saving game is currently unavailable"
 msgstr "Sauvegarde actuellement non disponible"
 
-#: engines/engine.cpp:1311
+#: engines/engine.cpp:1341
 #, c-format
 msgid ""
 "The directory '%s' looks like an add-on for the game '%s', but ScummVM could "
@@ -4005,7 +4136,7 @@ msgstr ""
 "Le répertoire '%s' ressemble à un add-on pour le jeu '%s', mais ScummVM n'a "
 "pu y trouver aucun add-on correspondant."
 
-#: engines/engine.cpp:1339
+#: engines/engine.cpp:1369
 #, c-format
 msgid "Directory '%s' matches several add-ons, please pick one."
 msgstr ""
@@ -4030,20 +4161,20 @@ msgstr ""
 msgid "Matched game IDs for the %s engine:"
 msgstr "IDs de jeu trouvés pour le moteur %s :"
 
-#: engines/metaengine.cpp:39
+#: engines/metaengine.cpp:40
 msgid "Game not implemented"
 msgstr "Jeu non implémenté"
 
-#: engines/metaengine.cpp:73
+#: engines/metaengine.cpp:74
 msgid "Show/hide hotspots"
 msgstr "Afficher/masquer les zones réactives"
 
-#: engines/metaengine.cpp:82 engines/saga/metaengine.cpp:267
-#: engines/scumm/metaengine.cpp:1187
+#: engines/metaengine.cpp:90 engines/saga/metaengine.cpp:267
+#: engines/scumm/metaengine.cpp:1199
 msgid "Default game keymappings"
 msgstr "Conf. de touches par défaut"
 
-#: engines/metaengine.cpp:89 backends/platform/maemo/maemo.cpp:161
+#: engines/metaengine.cpp:97 backends/platform/maemo/maemo.cpp:161
 #: engines/agos/metaengine.cpp:158 engines/asylum/metaengine.cpp:159
 #: engines/bbvs/metaengine.cpp:99 engines/cge/metaengine.cpp:203
 #: engines/cge2/metaengine.cpp:216 engines/cine/metaengine.cpp:277
@@ -4052,17 +4183,21 @@ msgstr "Conf. de touches par défaut"
 #: engines/fool/metaengine.cpp:137 engines/groovie/metaengine.cpp:205
 #: engines/harvester/metaengine.cpp:70 engines/hdb/metaengine.cpp:207
 #: engines/hopkins/metaengine.cpp:238 engines/hugo/metaengine.cpp:134
-#: engines/illusions/metaengine.cpp:94 engines/kyra/engine/eobcommon.cpp:377
-#: engines/kyra/engine/lol.cpp:505 engines/lure/metaengine.cpp:177
-#: engines/made/metaengine.cpp:141 engines/mads/metaengine.cpp:270
-#: engines/mm/metaengine.cpp:186 engines/mtropolis/metaengine.cpp:161
-#: engines/nancy/input.cpp:221 engines/parallaction/metaengine.cpp:138
-#: engines/saga/metaengine.cpp:278 engines/sludge/keymapper_tables.h:564
-#: engines/sludge/keymapper_tables.h:583 engines/stark/metaengine.cpp:189
-#: engines/sword1/metaengine.cpp:271 engines/tinsel/metaengine.cpp:246
-#: engines/toon/metaengine.cpp:86 engines/touche/metaengine.cpp:123
-#: engines/trecision/metaengine.cpp:125 engines/tsage/metaengine.cpp:178
-#: engines/tucker/metaengine.cpp:172 engines/ultima/ultima0/metaengine.cpp:180
+#: engines/igor/metaengine.cpp:86 engines/illusions/metaengine.cpp:94
+#: engines/kyra/engine/eobcommon.cpp:377 engines/kyra/engine/lol.cpp:505
+#: engines/lure/metaengine.cpp:177 engines/made/metaengine.cpp:141
+#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:186
+#: engines/mtropolis/metaengine.cpp:161 engines/nancy/input.cpp:254
+#: engines/parallaction/metaengine.cpp:140 engines/saga/metaengine.cpp:278
+#: engines/sludge/keymapper_tables.h:564 engines/sludge/keymapper_tables.h:583
+#: engines/stark/metaengine.cpp:189 engines/sword1/metaengine.cpp:271
+#: engines/tinsel/metaengine.cpp:246 engines/toon/metaengine.cpp:86
+#: engines/touche/metaengine.cpp:123 engines/trecision/metaengine.cpp:125
+#: engines/tsage/metaengine.cpp:178 engines/tucker/metaengine.cpp:172
+#: engines/ultima/ultima0/metaengine.cpp:186
+#: engines/ultima/ultima1/metaengine.cpp:188
+#: engines/ultima/ultima2/metaengine.cpp:151
+#: engines/ultima/ultima3/metaengine.cpp:151
 #: engines/ultima/ultima4/metaengine.cpp:227
 #: engines/ultima/nuvie/metaengine.cpp:238
 #: engines/ultima/ultima8/metaengine.cpp:138 engines/vcruise/metaengine.cpp:158
@@ -4070,7 +4205,7 @@ msgstr "Conf. de touches par défaut"
 msgid "Left click"
 msgstr "Clic gauche"
 
-#: engines/metaengine.cpp:95 backends/platform/maemo/maemo.cpp:165
+#: engines/metaengine.cpp:103 backends/platform/maemo/maemo.cpp:165
 #: engines/fool/metaengine.cpp:143 engines/mtropolis/metaengine.cpp:173
 #: engines/saga/metaengine.cpp:284 engines/wintermute/keymapper_tables.h:293
 #: engines/wintermute/keymapper_tables.h:337
@@ -4078,7 +4213,7 @@ msgstr "Clic gauche"
 msgid "Middle click"
 msgstr "Clic Milieu"
 
-#: engines/metaengine.cpp:100 backends/platform/maemo/maemo.cpp:169
+#: engines/metaengine.cpp:108 backends/platform/maemo/maemo.cpp:169
 #: engines/agos/metaengine.cpp:164 engines/asylum/metaengine.cpp:165
 #: engines/bbvs/metaengine.cpp:105 engines/cge/metaengine.cpp:209
 #: engines/cge2/metaengine.cpp:222 engines/cine/metaengine.cpp:283
@@ -4086,18 +4221,21 @@ msgstr "Clic Milieu"
 #: engines/dgds/metaengine.cpp:101 engines/draci/metaengine.cpp:206
 #: engines/fool/metaengine.cpp:148 engines/groovie/metaengine.cpp:211
 #: engines/harvester/metaengine.cpp:75 engines/hopkins/metaengine.cpp:244
-#: engines/hugo/metaengine.cpp:141 engines/illusions/metaengine.cpp:101
-#: engines/kyra/engine/eobcommon.cpp:378 engines/kyra/engine/lol.cpp:506
-#: engines/lure/metaengine.cpp:183 engines/made/metaengine.cpp:148
-#: engines/mads/metaengine.cpp:276 engines/mm/metaengine.cpp:192
-#: engines/mtropolis/metaengine.cpp:167 engines/nancy/input.cpp:228
-#: engines/parallaction/metaengine.cpp:144 engines/saga/metaengine.cpp:289
-#: engines/sludge/keymapper_tables.h:570 engines/sludge/keymapper_tables.h:589
-#: engines/stark/metaengine.cpp:195 engines/sword1/metaengine.cpp:277
-#: engines/tinsel/metaengine.cpp:252 engines/toon/metaengine.cpp:92
-#: engines/touche/metaengine.cpp:129 engines/trecision/metaengine.cpp:131
-#: engines/tsage/metaengine.cpp:184 engines/tucker/metaengine.cpp:178
-#: engines/ultima/ultima0/metaengine.cpp:186
+#: engines/hugo/metaengine.cpp:141 engines/igor/metaengine.cpp:92
+#: engines/illusions/metaengine.cpp:101 engines/kyra/engine/eobcommon.cpp:378
+#: engines/kyra/engine/lol.cpp:506 engines/lure/metaengine.cpp:183
+#: engines/made/metaengine.cpp:148 engines/mads/metaengine.cpp:276
+#: engines/mm/metaengine.cpp:192 engines/mtropolis/metaengine.cpp:167
+#: engines/nancy/input.cpp:261 engines/parallaction/metaengine.cpp:146
+#: engines/saga/metaengine.cpp:289 engines/sludge/keymapper_tables.h:570
+#: engines/sludge/keymapper_tables.h:589 engines/stark/metaengine.cpp:195
+#: engines/sword1/metaengine.cpp:277 engines/tinsel/metaengine.cpp:252
+#: engines/toon/metaengine.cpp:92 engines/touche/metaengine.cpp:129
+#: engines/trecision/metaengine.cpp:131 engines/tsage/metaengine.cpp:184
+#: engines/tucker/metaengine.cpp:178 engines/ultima/ultima0/metaengine.cpp:192
+#: engines/ultima/ultima1/metaengine.cpp:194
+#: engines/ultima/ultima2/metaengine.cpp:157
+#: engines/ultima/ultima3/metaengine.cpp:157
 #: engines/ultima/ultima4/metaengine.cpp:233
 #: engines/ultima/nuvie/metaengine.cpp:244
 #: engines/ultima/ultima8/metaengine.cpp:144
@@ -4106,27 +4244,27 @@ msgid "Right click"
 msgstr "Clic droit"
 
 #. I18N: Action in In Cold Blood
-#: engines/metaengine.cpp:106 engines/agos/metaengine.cpp:178
+#: engines/metaengine.cpp:114 engines/agos/metaengine.cpp:178
 #: engines/buried/metaengine.cpp:167 engines/crab/input/input.cpp:261
 #: engines/cruise/metaengine.cpp:217 engines/dm/metaengine.cpp:126
-#: engines/grim/grim.cpp:571 engines/hdb/metaengine.cpp:258
+#: engines/grim/grim.cpp:573 engines/hdb/metaengine.cpp:258
 #: engines/hypno/metaengine.cpp:243 engines/hypno/metaengine.cpp:339
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
-#: engines/icb/icb.cpp:203 engines/mohawk/myst.cpp:595
-#: engines/mohawk/riven.cpp:876 engines/ngi/metaengine.cpp:136
-#: engines/scumm/insane/mortimer/mortimer.cpp:75 engines/sky/metaengine.cpp:126
-#: engines/sludge/keymapper_tables.h:55 engines/sludge/keymapper_tables.h:128
-#: engines/sludge/keymapper_tables.h:190 engines/sludge/keymapper_tables.h:246
-#: engines/sludge/keymapper_tables.h:265 engines/sludge/keymapper_tables.h:462
-#: engines/sludge/keymapper_tables.h:493 engines/supernova/metaengine.cpp:262
-#: engines/sword25/metaengine.cpp:124 engines/tucker/metaengine.cpp:184
-#: engines/twine/metaengine.cpp:223 engines/wintermute/keymapper_tables.h:1646
+#: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
+#: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
+#: engines/ngi/metaengine.cpp:196 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/sky/metaengine.cpp:131 engines/sludge/keymapper_tables.h:55
+#: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
+#: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
+#: engines/sludge/keymapper_tables.h:462 engines/sludge/keymapper_tables.h:493
+#: engines/supernova/metaengine.cpp:262 engines/sword25/metaengine.cpp:124
+#: engines/tucker/metaengine.cpp:184 engines/twine/metaengine.cpp:223
+#: engines/wintermute/keymapper_tables.h:1646
 msgid "Pause"
 msgstr "Pause"
 
-#: engines/metaengine.cpp:112 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/engine.cpp:592
-#: engines/parallaction/metaengine.cpp:163
+#: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
+#: engines/igor/metaengine.cpp:98 engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
 msgid "Game menu"
@@ -4134,10 +4272,10 @@ msgstr "Menu du jeu"
 
 #. I18N: Skipping cutscene plaback
 #. I18N: Skipping cutscene playback
-#: engines/metaengine.cpp:119 engines/access/metaengine.cpp:252
+#: engines/metaengine.cpp:127 engines/access/metaengine.cpp:252
 #: engines/composer/metaengine.cpp:126 engines/drascula/metaengine.cpp:224
 #: engines/efh/metaengine.cpp:379 engines/freescape/movement.cpp:94
-#: engines/grim/grim.cpp:554 engines/grim/grim.cpp:654
+#: engines/grim/grim.cpp:556 engines/grim/grim.cpp:656
 #: engines/illusions/metaengine.cpp:142 engines/macs2/metaengine.cpp:58
 #: engines/made/metaengine.cpp:155 engines/mohawk/myst.cpp:566
 #: engines/mohawk/riven.cpp:847 engines/prince/metaengine.cpp:269
@@ -4151,30 +4289,30 @@ msgstr "Menu du jeu"
 msgid "Skip"
 msgstr "Passer"
 
-#: engines/metaengine.cpp:126 engines/sky/metaengine.cpp:121
+#: engines/metaengine.cpp:134 engines/sky/metaengine.cpp:126
 #: engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "Passer la phrase"
 
-#: engines/metaengine.cpp:133 engines/fool/metaengine.cpp:154
+#: engines/metaengine.cpp:141 engines/fool/metaengine.cpp:154
 msgid "Predictive input dialog"
 msgstr "Dialogue de saisie prédictive"
 
 #. I18N: This keymap works within the KIA Save Game screen
 #. and allows confirming popup dialog prompts (eg. for save game deletion or overwriting)
 #. and also submitting a new save game name, or choosing an existing save game for overwriting.
-#: engines/metaengine.cpp:138 engines/bladerunner/metaengine.cpp:273
-#: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:560
-#: engines/grim/grim.cpp:660 engines/sky/metaengine.cpp:101
-#: engines/wintermute/keymapper_tables.h:57
+#: engines/metaengine.cpp:146 engines/bladerunner/metaengine.cpp:273
+#: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:562
+#: engines/grim/grim.cpp:662 engines/igor/metaengine.cpp:117
+#: engines/sky/metaengine.cpp:106 engines/wintermute/keymapper_tables.h:57
 msgid "Confirm"
 msgstr "Confirmer"
 
-#: engines/metaengine.cpp:441
+#: engines/metaengine.cpp:453
 msgid "Autosave on"
 msgstr "Sauvegarde auto activée"
 
-#: engines/metaengine.cpp:441
+#: engines/metaengine.cpp:453
 msgid "Autosave off"
 msgstr "Sauvegarde auto désactivée"
 
@@ -4426,7 +4564,7 @@ msgid "Display keyboard"
 msgstr "Afficher le clavier"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:149
+#: engines/ngi/metaengine.cpp:209
 msgid "Toggle mute"
 msgstr "Act. / Désact. muet"
 
@@ -4469,8 +4607,8 @@ msgstr "Ajouter un nouveau dossier"
 msgid "Choose a new folder"
 msgstr "Choisir un nouveau dossier"
 
-#: backends/graphics/atari/atari-graphics.cpp:1062
-#: backends/graphics/sdl/sdl-graphics.cpp:518 engines/scumm/help.cpp:103
+#: backends/graphics/atari/atari-graphics.cpp:1069
+#: backends/graphics/sdl/sdl-graphics.cpp:532 engines/scumm/help.cpp:103
 msgid "Toggle aspect ratio correction"
 msgstr "Act. / Désact. correction du rapport d'aspect"
 
@@ -4504,32 +4642,32 @@ msgid "Resolution: %dx%d"
 msgstr "Résolution : %dx%d"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1079
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2876
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2887
 msgid "Active graphics filter:"
 msgstr "Filtre graphique actif :"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1100
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2910
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2921
 msgid "Enabled aspect ratio correction"
 msgstr "Correction du rapport d'aspect activée"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1102
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2916
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2927
 msgid "Disabled aspect ratio correction"
 msgstr "Correction du rapport d'aspect désactivée"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1115
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2932
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2943
 msgid "Filtering enabled"
 msgstr "Filtrage activé"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1117
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2934
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2945
 msgid "Filtering disabled"
 msgstr "Filtrage désactivé"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1143
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2961
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2972
 msgid "Stretch mode"
 msgstr "Mode d'étirement"
 
@@ -4542,34 +4680,34 @@ msgstr "SDL Surface"
 msgid "SDL Surface (forced 8bpp mode)"
 msgstr "SDL Surface (mode 8bpp forcé)"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:424
+#: backends/graphics/sdl/sdl-graphics.cpp:438
 #, c-format
 msgid "Saved screenshot '%s'"
 msgstr "Capture d'écran '%s' sauvegardée"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:439
+#: backends/graphics/sdl/sdl-graphics.cpp:453
 msgid "Could not save screenshot"
 msgstr "Capture d'écran impossible"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:484
+#: backends/graphics/sdl/sdl-graphics.cpp:498
 msgid "Windowed mode"
 msgstr "Mode Fenêtre"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:495 engines/colony/metaengine.cpp:184
+#: backends/graphics/sdl/sdl-graphics.cpp:509 engines/colony/metaengine.cpp:184
 #: engines/scumm/help.cpp:88
 msgid "Toggle fullscreen"
 msgstr "Basculer en plein écran"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:502 engines/scumm/help.cpp:100
+#: backends/graphics/sdl/sdl-graphics.cpp:516 engines/scumm/help.cpp:100
 #: engines/wintermute/keymapper_tables.h:997
 msgid "Toggle mouse capture"
 msgstr "Capturer/Libérer la souris"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:507
+#: backends/graphics/sdl/sdl-graphics.cpp:521
 msgid "Toggle resizable window"
 msgstr "Act. / Désact. fenêtre redimensionnable"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:512 engines/stark/metaengine.cpp:240
+#: backends/graphics/sdl/sdl-graphics.cpp:526 engines/stark/metaengine.cpp:240
 #: engines/wintermute/keymapper_tables.h:683
 #: engines/wintermute/keymapper_tables.h:732
 #: engines/wintermute/keymapper_tables.h:1135
@@ -4582,27 +4720,27 @@ msgstr "Act. / Désact. fenêtre redimensionnable"
 msgid "Save screenshot"
 msgstr "Sauver capture d'écran"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:525
+#: backends/graphics/sdl/sdl-graphics.cpp:539
 msgid "Toggle linear filtered scaling"
 msgstr "Act. / Désact. interpolation lors du changement d'échelle"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:532
+#: backends/graphics/sdl/sdl-graphics.cpp:546
 msgid "Cycle through stretch modes"
 msgstr "Changer le mode d'étirement"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:538
+#: backends/graphics/sdl/sdl-graphics.cpp:552
 msgid "Increase the scale factor"
 msgstr "Augmenter le facteur d'échelle"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:544
+#: backends/graphics/sdl/sdl-graphics.cpp:558
 msgid "Decrease the scale factor"
 msgstr "Diminuer le facteur d'échelle"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:551
+#: backends/graphics/sdl/sdl-graphics.cpp:565
 msgid "Switch to the next scaler"
 msgstr "Basculer vers le scaleur suivant"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:556
+#: backends/graphics/sdl/sdl-graphics.cpp:570
 msgid "Switch to the previous scaler"
 msgstr "Basculer vers le scaleur précédent"
 
@@ -4684,7 +4822,7 @@ msgstr "Gâchette droite"
 #: backends/platform/sdl/miyoo/miyoo.cpp:74
 #: backends/platform/sdl/miyoo/miyoo.cpp:101
 #: backends/platform/sdl/opendingux/opendingux.cpp:64
-#: backends/platform/sdl/ps3/ps3.cpp:58 backends/platform/sdl/psp2/psp2.cpp:56
+#: backends/platform/sdl/ps3/ps3.cpp:58 backends/platform/sdl/psp2/psp2.cpp:57
 #: backends/platform/sdl/switch/switch.cpp:48
 msgid "D-pad up"
 msgstr "Croix Haut"
@@ -4695,7 +4833,7 @@ msgstr "Croix Haut"
 #: backends/platform/sdl/miyoo/miyoo.cpp:75
 #: backends/platform/sdl/miyoo/miyoo.cpp:102
 #: backends/platform/sdl/opendingux/opendingux.cpp:65
-#: backends/platform/sdl/ps3/ps3.cpp:59 backends/platform/sdl/psp2/psp2.cpp:57
+#: backends/platform/sdl/ps3/ps3.cpp:59 backends/platform/sdl/psp2/psp2.cpp:58
 #: backends/platform/sdl/switch/switch.cpp:49
 msgid "D-pad down"
 msgstr "Croix Bas"
@@ -4706,7 +4844,7 @@ msgstr "Croix Bas"
 #: backends/platform/sdl/miyoo/miyoo.cpp:76
 #: backends/platform/sdl/miyoo/miyoo.cpp:103
 #: backends/platform/sdl/opendingux/opendingux.cpp:66
-#: backends/platform/sdl/ps3/ps3.cpp:60 backends/platform/sdl/psp2/psp2.cpp:58
+#: backends/platform/sdl/ps3/ps3.cpp:60 backends/platform/sdl/psp2/psp2.cpp:59
 #: backends/platform/sdl/switch/switch.cpp:50
 msgid "D-pad left"
 msgstr "Croix Gauche"
@@ -4717,7 +4855,7 @@ msgstr "Croix Gauche"
 #: backends/platform/sdl/miyoo/miyoo.cpp:77
 #: backends/platform/sdl/miyoo/miyoo.cpp:104
 #: backends/platform/sdl/opendingux/opendingux.cpp:67
-#: backends/platform/sdl/ps3/ps3.cpp:61 backends/platform/sdl/psp2/psp2.cpp:59
+#: backends/platform/sdl/ps3/ps3.cpp:61 backends/platform/sdl/psp2/psp2.cpp:60
 #: backends/platform/sdl/switch/switch.cpp:51
 msgid "D-pad right"
 msgstr "Croix Droite"
@@ -4736,26 +4874,26 @@ msgstr "Gâchette analogique droite"
 
 #: backends/keymapper/hardware-input.cpp:277
 #: backends/platform/sdl/opendingux/opendingux.cpp:78
-#: backends/platform/sdl/ps3/ps3.cpp:68 backends/platform/sdl/psp2/psp2.cpp:64
+#: backends/platform/sdl/ps3/ps3.cpp:68 backends/platform/sdl/psp2/psp2.cpp:65
 #: backends/platform/sdl/switch/switch.cpp:58
 msgid "Left stick X"
 msgstr "Stick gauche X"
 
 #: backends/keymapper/hardware-input.cpp:278
 #: backends/platform/sdl/opendingux/opendingux.cpp:79
-#: backends/platform/sdl/ps3/ps3.cpp:69 backends/platform/sdl/psp2/psp2.cpp:65
+#: backends/platform/sdl/ps3/ps3.cpp:69 backends/platform/sdl/psp2/psp2.cpp:66
 #: backends/platform/sdl/switch/switch.cpp:59
 msgid "Left stick Y"
 msgstr "Stick gauche Y"
 
 #: backends/keymapper/hardware-input.cpp:279
-#: backends/platform/sdl/ps3/ps3.cpp:70 backends/platform/sdl/psp2/psp2.cpp:66
+#: backends/platform/sdl/ps3/ps3.cpp:70 backends/platform/sdl/psp2/psp2.cpp:67
 #: backends/platform/sdl/switch/switch.cpp:60
 msgid "Right stick X"
 msgstr "Stick droit X"
 
 #: backends/keymapper/hardware-input.cpp:280
-#: backends/platform/sdl/ps3/ps3.cpp:71 backends/platform/sdl/psp2/psp2.cpp:67
+#: backends/platform/sdl/ps3/ps3.cpp:71 backends/platform/sdl/psp2/psp2.cpp:68
 #: backends/platform/sdl/switch/switch.cpp:61
 msgid "Right stick Y"
 msgstr "Stick droit Y"
@@ -5049,14 +5187,14 @@ msgstr "Y"
 #: backends/platform/sdl/miyoo/miyoo.cpp:67
 #: backends/platform/sdl/miyoo/miyoo.cpp:94
 #: backends/platform/sdl/opendingux/opendingux.cpp:57
-#: backends/platform/sdl/ps3/ps3.cpp:50 backends/platform/sdl/psp2/psp2.cpp:51
+#: backends/platform/sdl/ps3/ps3.cpp:50 backends/platform/sdl/psp2/psp2.cpp:52
 #: engines/bagel/metaengine.cpp:64 engines/efh/metaengine.cpp:397
-#: engines/got/metaengine.cpp:76 engines/hypno/metaengine.cpp:449
-#: engines/mm/mm1/metaengine.cpp:50 engines/mm/mm1/metaengine.cpp:72
-#: engines/mm/mm1/metaengine.cpp:129 engines/sherlock/metaengine.cpp:660
-#: engines/sherlock/metaengine.cpp:672 engines/sherlock/metaengine.cpp:1014
-#: engines/supernova/metaengine.cpp:303 engines/titanic/metaengine.cpp:233
-#: engines/ultima/ultima0/metaengine.cpp:47
+#: engines/got/metaengine.cpp:76 engines/harold/metaengine.cpp:140
+#: engines/hypno/metaengine.cpp:449 engines/mm/mm1/metaengine.cpp:50
+#: engines/mm/mm1/metaengine.cpp:72 engines/mm/mm1/metaengine.cpp:129
+#: engines/sherlock/metaengine.cpp:660 engines/sherlock/metaengine.cpp:672
+#: engines/sherlock/metaengine.cpp:1014 engines/supernova/metaengine.cpp:303
+#: engines/titanic/metaengine.cpp:233 engines/ultima/ultima0/metaengine.cpp:51
 msgid "Select"
 msgstr "Select"
 
@@ -5067,7 +5205,7 @@ msgstr "Select"
 #: backends/platform/sdl/miyoo/miyoo.cpp:69
 #: backends/platform/sdl/miyoo/miyoo.cpp:96
 #: backends/platform/sdl/opendingux/opendingux.cpp:59
-#: backends/platform/sdl/ps3/ps3.cpp:53 backends/platform/sdl/psp2/psp2.cpp:53
+#: backends/platform/sdl/ps3/ps3.cpp:53 backends/platform/sdl/psp2/psp2.cpp:54
 #: engines/scumm/insane/mortimer/dialogs.cpp:70
 #: engines/sludge/keymapper_tables.h:352
 msgid "Start"
@@ -5089,7 +5227,7 @@ msgstr "ZR"
 #: backends/platform/sdl/miyoo/miyoo.cpp:71
 #: backends/platform/sdl/miyoo/miyoo.cpp:98
 #: backends/platform/sdl/opendingux/opendingux.cpp:61
-#: backends/platform/sdl/psp2/psp2.cpp:54
+#: backends/platform/sdl/psp2/psp2.cpp:55
 #: backends/platform/sdl/switch/switch.cpp:46
 msgid "L"
 msgstr "L"
@@ -5100,7 +5238,7 @@ msgstr "L"
 #: backends/platform/sdl/miyoo/miyoo.cpp:73
 #: backends/platform/sdl/miyoo/miyoo.cpp:100
 #: backends/platform/sdl/opendingux/opendingux.cpp:63
-#: backends/platform/sdl/psp2/psp2.cpp:55
+#: backends/platform/sdl/psp2/psp2.cpp:56
 #: backends/platform/sdl/switch/switch.cpp:47
 msgid "R"
 msgstr "R"
@@ -6401,10 +6539,10 @@ msgstr "R2"
 #. I18N: Hardware key
 #: backends/platform/sdl/miyoo/miyoo.cpp:83
 #: backends/platform/sdl/miyoo/miyoo.cpp:114
-#: engines/alcachofa/metaengine.cpp:110 engines/grim/grim.cpp:566
-#: engines/grim/grim.cpp:666 engines/hdb/metaengine.cpp:264
+#: engines/alcachofa/metaengine.cpp:110 engines/grim/grim.cpp:568
+#: engines/grim/grim.cpp:668 engines/hdb/metaengine.cpp:264
 #: engines/macs2/metaengine.cpp:70 engines/made/metaengine.cpp:190
-#: engines/phoenixvr/metaengine.cpp:110 engines/scumm/metaengine.cpp:1345
+#: engines/phoenixvr/metaengine.cpp:110 engines/scumm/metaengine.cpp:1357
 #: engines/toltecs/metaengine.cpp:252
 msgid "Menu"
 msgstr "Menu"
@@ -6425,13 +6563,13 @@ msgid "R3"
 msgstr "R3"
 
 #. I18N: Hardware key on controller
-#: backends/platform/sdl/ps3/ps3.cpp:42 backends/platform/sdl/psp2/psp2.cpp:43
+#: backends/platform/sdl/ps3/ps3.cpp:42 backends/platform/sdl/psp2/psp2.cpp:44
 #: engines/dragons/metaengine.cpp:200
 msgid "Cross"
 msgstr "Croix"
 
 #. I18N: Hardware key on controller
-#: backends/platform/sdl/ps3/ps3.cpp:44 backends/platform/sdl/psp2/psp2.cpp:45
+#: backends/platform/sdl/ps3/ps3.cpp:44 backends/platform/sdl/psp2/psp2.cpp:46
 #: engines/dragons/metaengine.cpp:194
 msgid "Circle"
 msgstr "Rond"
@@ -6447,6 +6585,10 @@ msgstr "L1"
 #: backends/platform/sdl/ps3/ps3.cpp:57
 msgid "R1"
 msgstr "R1"
+
+#: backends/platform/sdl/psp2/psp2.cpp:223
+msgid "Restart ScummVM to switch back from OpenGL"
+msgstr "Redémarrez ScummVM pour désactiver OpenGL"
 
 #: backends/platform/sdl/switch/switch.cpp:41
 msgid "Minus"
@@ -6607,20 +6749,20 @@ msgstr ""
 #: engines/draci/metaengine.cpp:195 engines/drascula/metaengine.cpp:205
 #: engines/efh/metaengine.cpp:256 engines/hopkins/metaengine.cpp:229
 #: engines/hugo/metaengine.cpp:129 engines/hypno/metaengine.cpp:128
-#: engines/illusions/metaengine.cpp:89 engines/lab/metaengine.cpp:149
-#: engines/lure/metaengine.cpp:168 engines/made/metaengine.cpp:136
-#: engines/mads/metaengine.cpp:264 engines/neverhood/metaengine.cpp:185
-#: engines/ngi/metaengine.cpp:115 engines/petka/metaengine.cpp:113
-#: engines/prince/metaengine.cpp:227 engines/private/metaengine.cpp:138
-#: engines/queen/metaengine.cpp:146 engines/sherlock/metaengine.cpp:313
-#: engines/stark/metaengine.cpp:184 engines/supernova/metaengine.cpp:217
-#: engines/sword1/metaengine.cpp:266 engines/sword25/metaengine.cpp:108
-#: engines/teenagent/metaengine.cpp:197 engines/tetraedge/metaengine.cpp:86
-#: engines/tinsel/metaengine.cpp:240 engines/titanic/metaengine.cpp:172
-#: engines/toltecs/metaengine.cpp:212 engines/toon/metaengine.cpp:81
-#: engines/tot/metaengine.cpp:102 engines/trecision/metaengine.cpp:120
-#: engines/tsage/metaengine.cpp:169 engines/tucker/metaengine.cpp:167
-#: engines/voyeur/metaengine.cpp:184
+#: engines/igor/metaengine.cpp:80 engines/illusions/metaengine.cpp:89
+#: engines/lab/metaengine.cpp:149 engines/lure/metaengine.cpp:168
+#: engines/made/metaengine.cpp:136 engines/mads/metaengine.cpp:264
+#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:167
+#: engines/petka/metaengine.cpp:113 engines/prince/metaengine.cpp:227
+#: engines/private/metaengine.cpp:138 engines/queen/metaengine.cpp:146
+#: engines/sherlock/metaengine.cpp:313 engines/stark/metaengine.cpp:184
+#: engines/supernova/metaengine.cpp:217 engines/sword1/metaengine.cpp:266
+#: engines/sword25/metaengine.cpp:108 engines/teenagent/metaengine.cpp:197
+#: engines/tetraedge/metaengine.cpp:86 engines/tinsel/metaengine.cpp:240
+#: engines/titanic/metaengine.cpp:172 engines/toltecs/metaengine.cpp:212
+#: engines/toon/metaengine.cpp:81 engines/tot/metaengine.cpp:102
+#: engines/trecision/metaengine.cpp:120 engines/tsage/metaengine.cpp:169
+#: engines/tucker/metaengine.cpp:167 engines/voyeur/metaengine.cpp:184
 msgid "Default keymappings"
 msgstr "Touches par défaut"
 
@@ -6637,7 +6779,7 @@ msgstr "Passer le film"
 #: engines/asylum/metaengine.cpp:198 engines/cine/metaengine.cpp:377
 #: engines/efh/metaengine.cpp:286 engines/harvester/metaengine.cpp:89
 #: engines/hdb/metaengine.cpp:213 engines/hypno/metaengine.cpp:363
-#: engines/hypno/metaengine.cpp:411 engines/nancy/input.cpp:235
+#: engines/hypno/metaengine.cpp:411 engines/nancy/input.cpp:268
 #: engines/tinsel/metaengine.cpp:263 engines/titanic/metaengine.cpp:324
 #: engines/ultima/ultima8/metaengine.cpp:52
 msgid "Move up"
@@ -6648,7 +6790,7 @@ msgstr "Se déplacer vers le haut"
 #: engines/asylum/metaengine.cpp:205 engines/cine/metaengine.cpp:384
 #: engines/efh/metaengine.cpp:293 engines/harvester/metaengine.cpp:90
 #: engines/hdb/metaengine.cpp:219 engines/hypno/metaengine.cpp:351
-#: engines/hypno/metaengine.cpp:399 engines/nancy/input.cpp:241
+#: engines/hypno/metaengine.cpp:399 engines/nancy/input.cpp:274
 #: engines/tinsel/metaengine.cpp:269 engines/titanic/metaengine.cpp:330
 #: engines/ultima/ultima8/metaengine.cpp:53
 msgid "Move down"
@@ -6661,7 +6803,7 @@ msgstr "Se déplacer vers le bas"
 #: engines/efh/metaengine.cpp:300 engines/harvester/metaengine.cpp:87
 #: engines/hdb/metaengine.cpp:225 engines/hypno/metaengine.cpp:345
 #: engines/hypno/metaengine.cpp:393 engines/kyra/engine/eobcommon.cpp:381
-#: engines/lure/metaengine.cpp:218 engines/nancy/input.cpp:247
+#: engines/lure/metaengine.cpp:218 engines/nancy/input.cpp:280
 #: engines/tinsel/metaengine.cpp:275 engines/titanic/metaengine.cpp:312
 #: engines/titanic/metaengine.cpp:390 engines/ultima/ultima8/metaengine.cpp:54
 msgid "Move left"
@@ -6674,7 +6816,7 @@ msgstr "Se déplacer vers la gauche"
 #: engines/efh/metaengine.cpp:307 engines/harvester/metaengine.cpp:88
 #: engines/hdb/metaengine.cpp:231 engines/hypno/metaengine.cpp:357
 #: engines/hypno/metaengine.cpp:405 engines/kyra/engine/eobcommon.cpp:382
-#: engines/lure/metaengine.cpp:226 engines/nancy/input.cpp:253
+#: engines/lure/metaengine.cpp:226 engines/nancy/input.cpp:286
 #: engines/tinsel/metaengine.cpp:281 engines/titanic/metaengine.cpp:318
 #: engines/titanic/metaengine.cpp:396 engines/ultima/ultima8/metaengine.cpp:55
 msgid "Move right"
@@ -6723,10 +6865,16 @@ msgstr "Examiner"
 #: engines/scumm/help.cpp:193 engines/scumm/help.cpp:211
 #: engines/sherlock/metaengine.cpp:425 engines/supernova/metaengine.cpp:336
 #: engines/tot/metaengine.cpp:144 engines/twp/metaengine.cpp:177
+#: engines/ultima/ultima1/metaengine.cpp:68
+#: engines/ultima/ultima1/metaengine.cpp:99
 msgid "Open"
 msgstr "Ouvrir"
 
 #: engines/access/metaengine.cpp:330 engines/scumm/help.cpp:128
+#: engines/ultima/ultima1/metaengine.cpp:63
+#: engines/ultima/ultima1/metaengine.cpp:94
+#: engines/ultima/ultima2/metaengine.cpp:59
+#: engines/ultima/ultima3/metaengine.cpp:59
 #: engines/ultima/nuvie/metaengine.cpp:70
 msgid "Get"
 msgstr "Prendre"
@@ -6742,7 +6890,7 @@ msgstr "Prendre"
 #: engines/scumm/help.cpp:201 engines/scumm/help.cpp:216
 #: engines/scumm/help.cpp:227 engines/scumm/help.cpp:253
 #: engines/sherlock/metaengine.cpp:440 engines/sherlock/metaengine.cpp:561
-#: engines/sky/metaengine.cpp:95 engines/sludge/keymapper_tables.h:336
+#: engines/sky/metaengine.cpp:100 engines/sludge/keymapper_tables.h:336
 #: engines/supernova/metaengine.cpp:356 engines/tot/metaengine.cpp:139
 #: engines/tsage/metaengine.cpp:211 engines/twp/metaengine.cpp:185
 #: engines/ultima/ultima4/metaengine.cpp:74
@@ -6782,21 +6930,20 @@ msgstr "Prendre"
 #: engines/cine/metaengine.cpp:337 engines/crab/input/input.cpp:251
 #: engines/cruise/metaengine.cpp:192 engines/draci/metaengine.cpp:237
 #: engines/dragons/metaengine.cpp:147 engines/drascula/metaengine.cpp:218
-#: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:542
-#: engines/grim/grim.cpp:642 engines/harvester/metaengine.cpp:92
-#: engines/hdb/metaengine.cpp:251 engines/hollywood/runaway/engine.cpp:603
-#: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
-#: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
-#: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
-#: engines/scumm/help.cpp:228 engines/scumm/help.cpp:237
-#: engines/scumm/help.cpp:244 engines/scumm/help.cpp:252
-#: engines/sherlock/metaengine.cpp:435 engines/sludge/keymapper_tables.h:61
-#: engines/sludge/keymapper_tables.h:122 engines/sludge/keymapper_tables.h:171
-#: engines/sludge/keymapper_tables.h:184 engines/sludge/keymapper_tables.h:220
-#: engines/sludge/keymapper_tables.h:259 engines/stark/metaengine.cpp:267
-#: engines/tinsel/metaengine.cpp:313 engines/titanic/metaengine.cpp:244
-#: engines/titanic/metaengine.cpp:297 engines/twine/metaengine.cpp:370
-#: engines/zvision/metaengine.cpp:252
+#: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
+#: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
+#: engines/hdb/metaengine.cpp:251 engines/hpl1/metaengine.cpp:94
+#: engines/icb/icb.cpp:101 engines/icb/icb.cpp:179
+#: engines/macs2/metaengine.cpp:64 engines/petka/metaengine.cpp:173
+#: engines/phoenixvr/metaengine.cpp:82 engines/scumm/help.cpp:228
+#: engines/scumm/help.cpp:237 engines/scumm/help.cpp:244
+#: engines/scumm/help.cpp:252 engines/sherlock/metaengine.cpp:435
+#: engines/sludge/keymapper_tables.h:61 engines/sludge/keymapper_tables.h:122
+#: engines/sludge/keymapper_tables.h:171 engines/sludge/keymapper_tables.h:184
+#: engines/sludge/keymapper_tables.h:220 engines/sludge/keymapper_tables.h:259
+#: engines/stark/metaengine.cpp:267 engines/tinsel/metaengine.cpp:313
+#: engines/titanic/metaengine.cpp:244 engines/titanic/metaengine.cpp:297
+#: engines/twine/metaengine.cpp:370 engines/zvision/metaengine.cpp:252
 msgid "Inventory"
 msgstr "Inventaire"
 
@@ -6805,7 +6952,7 @@ msgid "Climb"
 msgstr "Grimper"
 
 #: engines/access/metaengine.cpp:381 engines/bbvs/metaengine.cpp:142
-#: engines/freescape/games/castle/castle.cpp:577
+#: engines/freescape/games/castle/castle.cpp:590
 #: engines/petka/metaengine.cpp:137 engines/scumm/help.cpp:225
 #: engines/tsage/metaengine.cpp:201
 msgid "Walk"
@@ -6933,14 +7080,14 @@ msgstr ""
 #: engines/crab/metaengine.cpp:34 engines/darkseed/dialogs.cpp:95
 #: engines/drascula/metaengine.cpp:42 engines/dreamweb/metaengine.cpp:48
 #: engines/fool/metaengine.cpp:38 engines/got/metaengine.cpp:35
-#: engines/groovie/metaengine.cpp:53 engines/m4/metaengine.cpp:37
-#: engines/macs2/dialogs.cpp:46 engines/mads/metaengine.cpp:110
-#: engines/nancy/metaengine.cpp:105 engines/neverhood/dialogs.cpp:47
-#: engines/pelrock/metaengine.cpp:35 engines/phoenixvr/metaengine.cpp:47
-#: engines/sci/detection_options.h:118 engines/sherlock/metaengine.cpp:47
-#: engines/toltecs/metaengine.cpp:44 engines/trecision/metaengine.cpp:41
-#: engines/ultima/metaengine.cpp:56 engines/waynesworld/metaengine.cpp:37
-#: engines/zvision/metaengine.cpp:42
+#: engines/groovie/metaengine.cpp:53 engines/igor/metaengine.cpp:39
+#: engines/m4/metaengine.cpp:37 engines/macs2/dialogs.cpp:46
+#: engines/mads/metaengine.cpp:110 engines/nancy/metaengine.cpp:105
+#: engines/neverhood/dialogs.cpp:47 engines/pelrock/metaengine.cpp:35
+#: engines/phoenixvr/metaengine.cpp:47 engines/sci/detection_options.h:118
+#: engines/sherlock/metaengine.cpp:47 engines/toltecs/metaengine.cpp:44
+#: engines/trecision/metaengine.cpp:41 engines/ultima/metaengine.cpp:74
+#: engines/ww/metaengine.cpp:37 engines/zvision/metaengine.cpp:42
 msgid "Use original save/load screens"
 msgstr "Écrans sauvegarder/charger d'origine"
 
@@ -6949,14 +7096,14 @@ msgstr "Écrans sauvegarder/charger d'origine"
 #: engines/crab/metaengine.cpp:35 engines/darkseed/dialogs.cpp:96
 #: engines/drascula/metaengine.cpp:43 engines/dreamweb/metaengine.cpp:49
 #: engines/fool/metaengine.cpp:39 engines/got/metaengine.cpp:36
-#: engines/groovie/metaengine.cpp:54 engines/m4/metaengine.cpp:38
-#: engines/macs2/dialogs.cpp:47 engines/mads/metaengine.cpp:111
-#: engines/nancy/metaengine.cpp:106 engines/neverhood/dialogs.cpp:48
-#: engines/pelrock/metaengine.cpp:36 engines/phoenixvr/metaengine.cpp:48
-#: engines/sci/detection_options.h:119 engines/sherlock/metaengine.cpp:48
-#: engines/toltecs/metaengine.cpp:45 engines/trecision/metaengine.cpp:42
-#: engines/ultima/metaengine.cpp:57 engines/waynesworld/metaengine.cpp:38
-#: engines/zvision/metaengine.cpp:43
+#: engines/groovie/metaengine.cpp:54 engines/igor/metaengine.cpp:40
+#: engines/m4/metaengine.cpp:38 engines/macs2/dialogs.cpp:47
+#: engines/mads/metaengine.cpp:111 engines/nancy/metaengine.cpp:106
+#: engines/neverhood/dialogs.cpp:48 engines/pelrock/metaengine.cpp:36
+#: engines/phoenixvr/metaengine.cpp:48 engines/sci/detection_options.h:119
+#: engines/sherlock/metaengine.cpp:48 engines/toltecs/metaengine.cpp:45
+#: engines/trecision/metaengine.cpp:42 engines/ultima/metaengine.cpp:75
+#: engines/ww/metaengine.cpp:38 engines/zvision/metaengine.cpp:43
 msgid "Use the original save/load screens instead of the ScummVM ones"
 msgstr ""
 "Utilise les écrans de sauvegarde/chargement d'origine plutôt que ceux de "
@@ -7216,9 +7363,9 @@ msgid "Toggle sound effects"
 msgstr "Act./Désact. les effets sonores"
 
 #. I18N: Speeds up the game to twice its normal speed
-#: engines/agos/metaengine.cpp:204 engines/queen/metaengine.cpp:192
-#: engines/sky/metaengine.cpp:131 engines/teenagent/metaengine.cpp:239
-#: engines/touche/metaengine.cpp:170
+#: engines/agos/metaengine.cpp:204 engines/igor/metaengine.cpp:120
+#: engines/queen/metaengine.cpp:192 engines/sky/metaengine.cpp:136
+#: engines/teenagent/metaengine.cpp:239 engines/touche/metaengine.cpp:171
 msgid "Toggle fast mode"
 msgstr "Act. / Désact. mode rapide"
 
@@ -7235,7 +7382,7 @@ msgstr "Se retourner"
 #: engines/kyra/engine/lol.cpp:517 engines/lab/metaengine.cpp:257
 #: engines/mm/mm1/metaengine.cpp:134 engines/mohawk/riven.cpp:901
 #: engines/pegasus/pegasus.cpp:2740 engines/twine/metaengine.cpp:353
-#: engines/ultima/ultima0/metaengine.cpp:80
+#: engines/ultima/ultima0/metaengine.cpp:84
 #: engines/ultima/ultima8/metaengine.cpp:48
 #: engines/wintermute/keymapper_tables.h:198
 #: engines/wintermute/keymapper_tables.h:778
@@ -7250,7 +7397,7 @@ msgstr "Tourner vers la Gauche"
 #: engines/kyra/engine/lol.cpp:518 engines/lab/metaengine.cpp:271
 #: engines/mm/mm1/metaengine.cpp:135 engines/mohawk/riven.cpp:907
 #: engines/pegasus/pegasus.cpp:2747 engines/twine/metaengine.cpp:346
-#: engines/ultima/ultima0/metaengine.cpp:81
+#: engines/ultima/ultima0/metaengine.cpp:85
 #: engines/ultima/ultima8/metaengine.cpp:49
 #: engines/wintermute/keymapper_tables.h:204
 #: engines/wintermute/keymapper_tables.h:783
@@ -7366,7 +7513,7 @@ msgstr ""
 msgid "Quick load or save game isn't supported in this location"
 msgstr "Le chargement ou sauvegarde rapide n'est pas possible à cet endroit"
 
-#: engines/agos/saveload.cpp:160 engines/scumm/scumm.cpp:3477
+#: engines/agos/saveload.cpp:160 engines/scumm/scumm.cpp:3478
 #, c-format
 msgid ""
 "Failed to load saved game from file:\n"
@@ -7377,7 +7524,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: engines/agos/saveload.cpp:195 engines/scumm/scumm.cpp:3464
+#: engines/agos/saveload.cpp:195 engines/scumm/scumm.cpp:3465
 #, c-format
 msgid ""
 "Failed to save game to file:\n"
@@ -7388,7 +7535,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: engines/agos/saveload.cpp:203 engines/scumm/scumm.cpp:3497
+#: engines/agos/saveload.cpp:203 engines/scumm/scumm.cpp:3498
 #, c-format
 msgid ""
 "Successfully saved game in file:\n"
@@ -7526,7 +7673,7 @@ msgstr "Force le filtrage linéaire des textures"
 #: engines/alcachofa/metaengine.cpp:98 engines/cine/metaengine.cpp:347
 #: engines/freescape/games/3dck/ui.cpp:34
 #: engines/freescape/games/3dck/zx.cpp:51
-#: engines/freescape/games/castle/castle.cpp:594
+#: engines/freescape/games/castle/castle.cpp:607
 msgid "Activate"
 msgstr "Activer"
 
@@ -7657,7 +7804,8 @@ msgid "Select / Kick / Run"
 msgstr "Sélectionner / Frapper / Courir"
 
 #: engines/awe/metaengine.cpp:62 engines/harvester/metaengine.cpp:101
-#: engines/hpl1/metaengine.cpp:83
+#: engines/hpl1/metaengine.cpp:83 engines/ultima/ultima2/metaengine.cpp:62
+#: engines/ultima/ultima3/metaengine.cpp:62
 msgid "Jump"
 msgstr "Sauter"
 
@@ -7682,13 +7830,13 @@ msgstr "Triche 'Soldier 714 Eye'"
 #: engines/bagel/metaengine.cpp:59 engines/bagel/metaengine.cpp:65
 #: engines/bbvs/metaengine.cpp:111 engines/cruise/metaengine.cpp:223
 #: engines/freescape/movement.cpp:117 engines/got/metaengine.cpp:78
-#: engines/harold/metaengine.cpp:63 engines/hugo/metaengine.cpp:197
+#: engines/hugo/metaengine.cpp:197 engines/igor/metaengine.cpp:116
 #: engines/lure/metaengine.cpp:209 engines/mads/metaengine.cpp:282
 #: engines/mm/mm1/metaengine.cpp:42 engines/mm/mm1/metaengine.cpp:48
 #: engines/mm/mm1/metaengine.cpp:70 engines/saga/metaengine.cpp:328
 #: engines/tinsel/metaengine.cpp:258 engines/tsage/metaengine.cpp:190
 #: engines/tucker/metaengine.cpp:221 engines/twine/metaengine.cpp:388
-#: engines/ultima/ultima0/metaengine.cpp:40 engines/vcruise/metaengine.cpp:164
+#: engines/ultima/ultima0/metaengine.cpp:44 engines/vcruise/metaengine.cpp:164
 #: engines/wintermute/keymapper_tables.h:63
 msgid "Escape"
 msgstr "Echap"
@@ -7888,7 +8036,7 @@ msgstr "Act. / Désact. combat"
 #: engines/bladerunner/metaengine.cpp:229 engines/buried/metaengine.cpp:160
 #: engines/darkseed/metaengine.cpp:65 engines/hypno/metaengine.cpp:210
 #: engines/phoenixvr/metaengine.cpp:94 engines/scumm/help.cpp:79
-#: engines/scumm/metaengine.cpp:1263 engines/supernova/metaengine.cpp:309
+#: engines/scumm/metaengine.cpp:1275 engines/supernova/metaengine.cpp:309
 #: engines/toltecs/metaengine.cpp:246 engines/twp/metaengine.cpp:161
 #: engines/zvision/metaengine.cpp:304
 msgid "Skip cutscene"
@@ -7904,7 +8052,7 @@ msgstr "Passer la cinématique"
 #: engines/sludge/keymapper_tables.h:455 engines/sludge/keymapper_tables.h:487
 #: engines/sludge/keymapper_tables.h:538 engines/teenagent/metaengine.cpp:213
 #: engines/tetraedge/metaengine.cpp:98 engines/toltecs/metaengine.cpp:228
-#: engines/touche/metaengine.cpp:144
+#: engines/touche/metaengine.cpp:145
 msgid "Skip dialog"
 msgstr "Passer les dialogues"
 
@@ -7985,10 +8133,10 @@ msgstr "Act. / Désact. indice privé"
 #: engines/cge/metaengine.cpp:221 engines/cge2/metaengine.cpp:235
 #: engines/dgds/metaengine.cpp:79 engines/dm/metaengine.cpp:120
 #: engines/drascula/metaengine.cpp:285 engines/efh/metaengine.cpp:272
-#: engines/freescape/games/castle/castle.cpp:539
-#: engines/freescape/games/dark/dark.cpp:231
+#: engines/freescape/games/castle/castle.cpp:552
+#: engines/freescape/games/dark/dark.cpp:236
 #: engines/freescape/games/driller/driller.cpp:121
-#: engines/freescape/games/eclipse/eclipse.cpp:337
+#: engines/freescape/games/eclipse/eclipse.cpp:369
 #: engines/hopkins/metaengine.cpp:263 engines/hugo/metaengine.cpp:165
 #: engines/lure/metaengine.cpp:191 engines/made/metaengine.cpp:196
 #: engines/mads/metaengine.cpp:295 engines/mohawk/myst.cpp:583
@@ -8000,8 +8148,12 @@ msgstr "Act. / Désact. indice privé"
 #: engines/stark/metaengine.cpp:208 engines/tetraedge/metaengine.cpp:110
 #: engines/titanic/metaengine.cpp:199 engines/toltecs/metaengine.cpp:234
 #: engines/toon/metaengine.cpp:112 engines/trecision/metaengine.cpp:169
-#: engines/tsage/metaengine.cpp:242 engines/ultima/ultima8/metaengine.cpp:44
-#: engines/vcruise/metaengine.cpp:175 engines/wintermute/keymapper_tables.h:957
+#: engines/tsage/metaengine.cpp:242 engines/ultima/ultima0/metaengine.cpp:40
+#: engines/ultima/ultima1/metaengine.cpp:41
+#: engines/ultima/ultima2/metaengine.cpp:41
+#: engines/ultima/ultima3/metaengine.cpp:41
+#: engines/ultima/ultima8/metaengine.cpp:44 engines/vcruise/metaengine.cpp:175
+#: engines/wintermute/keymapper_tables.h:957
 msgid "Save game"
 msgstr "Sauvegarder"
 
@@ -8013,10 +8165,10 @@ msgstr "Sauvegarder"
 #: engines/cge/metaengine.cpp:227 engines/cge2/metaengine.cpp:241
 #: engines/dgds/metaengine.cpp:78 engines/drascula/metaengine.cpp:260
 #: engines/efh/metaengine.cpp:279 engines/efh/metaengine.cpp:613
-#: engines/freescape/games/castle/castle.cpp:544
-#: engines/freescape/games/dark/dark.cpp:236
+#: engines/freescape/games/castle/castle.cpp:557
+#: engines/freescape/games/dark/dark.cpp:241
 #: engines/freescape/games/driller/driller.cpp:126
-#: engines/freescape/games/eclipse/eclipse.cpp:342
+#: engines/freescape/games/eclipse/eclipse.cpp:374
 #: engines/hopkins/metaengine.cpp:269 engines/made/metaengine.cpp:202
 #: engines/mohawk/myst_stacks/menu.cpp:283
 #: engines/mohawk/riven_stacks/aspit.cpp:349 engines/pegasus/pegasus.cpp:2831
@@ -8063,10 +8215,10 @@ msgstr "Panneau des indices"
 #: engines/bladerunner/metaengine.cpp:375 engines/cruise/metaengine.cpp:229
 #: engines/darkseed/metaengine.cpp:60 engines/dragons/metaengine.cpp:223
 #: engines/efh/metaengine.cpp:373 engines/efh/metaengine.cpp:619
-#: engines/freescape/games/castle/castle.cpp:552
-#: engines/freescape/games/dark/dark.cpp:241
+#: engines/freescape/games/castle/castle.cpp:565
+#: engines/freescape/games/dark/dark.cpp:246
 #: engines/freescape/games/driller/driller.cpp:131
-#: engines/freescape/games/eclipse/eclipse.cpp:347
+#: engines/freescape/games/eclipse/eclipse.cpp:379
 #: engines/mads/metaengine.cpp:351 engines/phoenixvr/metaengine.cpp:89
 #: engines/saga/metaengine.cpp:437 engines/sherlock/metaengine.cpp:359
 #: engines/sherlock/metaengine.cpp:618 engines/sherlock/metaengine.cpp:852
@@ -8075,6 +8227,18 @@ msgstr "Panneau des indices"
 #: engines/vcruise/metaengine.cpp:190
 msgid "Quit game"
 msgstr "Quitter le jeu"
+
+#: engines/bolt/bolt.cpp:106
+msgid "This game needs a 32-bit graphics mode."
+msgstr "Ce jeu nécessite un mode graphique 32-bits."
+
+#: engines/bolt/carnival/cdi_boot.cpp:68
+msgid ""
+"A file of the game could not be read. Check that the game files are complete "
+"and not damaged."
+msgstr ""
+"Un fichier du jeu n'a pas pu être lu. Vérifiez que les fichiers du jeu sont "
+"complets et non-endommagés."
 
 #: engines/bolt/metaengine.cpp:37
 msgid "Extended game resolution"
@@ -8087,6 +8251,34 @@ msgid ""
 msgstr ""
 "Cette option permet de jouer au jeu avec une résolution légèrement "
 "supérieure. C'est ainsi que les versions Mac et CDi sont censées fonctionner."
+
+#: engines/bolt/metaengine.cpp:48
+msgid "PAL mode"
+msgstr "Mode PAL"
+
+#: engines/bolt/metaengine.cpp:49
+msgid ""
+"This option makes the game run at 50 Hz, like on a PAL CD-i player. "
+"Otherwise it runs at 60 Hz, like on an NTSC player."
+msgstr ""
+"Cette option fait tourner le jeu à 50 Hz, comme sur un lecteur CD-i PAL. "
+"Sinon il tourne à 60 Hz, comme sur un lecteur NTSC."
+
+#: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
+#, c-format
+msgid "The file %s was not found."
+msgstr "Fichier '%s' introuvable."
+
+#: engines/bolt/resource_cdi.cpp:748 engines/bolt/resource_cdi.cpp:768
+#, c-format
+msgid ""
+"%s must be a raw CD-i file with %d bytes per sector, including the sync, "
+"header and subheader bytes. Extract it again from the disc image without "
+"removing them."
+msgstr ""
+"%s doit être un fichier CD-i brut comportant %d octets par secteur, y "
+"compris les octets de synchronisation, d'en-tête et de sous-en-tête. "
+"Extrayez-le à nouveau à partir de l'image disque sans les supprimer."
 
 #: engines/buried/buried.cpp:598
 msgid "Are you sure you want to quit?"
@@ -8159,7 +8351,7 @@ msgstr "Regarder à droite"
 #: engines/kyra/engine/eobcommon.cpp:379 engines/kyra/engine/lol.cpp:513
 #: engines/mohawk/riven.cpp:881 engines/titanic/metaengine.cpp:336
 #: engines/titanic/metaengine.cpp:378 engines/twine/metaengine.cpp:332
-#: engines/ultima/ultima0/metaengine.cpp:78
+#: engines/ultima/ultima0/metaengine.cpp:82
 #: engines/ultima/ultima8/metaengine.cpp:50
 #: engines/wintermute/keymapper_tables.h:186
 #: engines/wintermute/keymapper_tables.h:768
@@ -8237,7 +8429,7 @@ msgstr ""
 "s'affichera la prochaine fois que vous démarrerez le jeu.\n"
 
 #: engines/buried/saveload.cpp:179 engines/mtropolis/saveload.cpp:158
-#: engines/nancy/nancy.cpp:1280 engines/tot/saveload.cpp:269
+#: engines/nancy/nancy.cpp:1315 engines/tot/saveload.cpp:269
 #: engines/vcruise/vcruise.cpp:356
 msgid "Saved game was created with a newer version of ScummVM. Unable to load."
 msgstr ""
@@ -8427,7 +8619,7 @@ msgstr "Vitesse du jeu plus lente"
 msgid "Faster game speed"
 msgstr "Vitesse du jeu plus rapide"
 
-#: engines/cine/metaengine.cpp:327 engines/grim/grim.cpp:527
+#: engines/cine/metaengine.cpp:327 engines/grim/grim.cpp:529
 #: engines/hpl1/metaengine.cpp:90 engines/scumm/help.cpp:242
 #: engines/scumm/help.cpp:250 engines/sludge/keymapper_tables.h:316
 msgid "Examine"
@@ -8518,18 +8710,18 @@ msgid "Strafe right"
 msgstr "Esquive droite"
 
 #: engines/colony/metaengine.cpp:138 engines/freescape/games/3dck/zx.cpp:49
-#: engines/freescape/games/castle/castle.cpp:562
-#: engines/freescape/games/dark/dark.cpp:257
+#: engines/freescape/games/castle/castle.cpp:575
+#: engines/freescape/games/dark/dark.cpp:262
 #: engines/freescape/games/driller/driller.cpp:145
-#: engines/freescape/games/eclipse/eclipse.cpp:360
+#: engines/freescape/games/eclipse/eclipse.cpp:392
 msgid "Rotate left"
 msgstr "Tourner à gauche"
 
 #: engines/colony/metaengine.cpp:143 engines/freescape/games/3dck/zx.cpp:50
-#: engines/freescape/games/castle/castle.cpp:567
-#: engines/freescape/games/dark/dark.cpp:262
+#: engines/freescape/games/castle/castle.cpp:580
+#: engines/freescape/games/dark/dark.cpp:267
 #: engines/freescape/games/driller/driller.cpp:150
-#: engines/freescape/games/eclipse/eclipse.cpp:365
+#: engines/freescape/games/eclipse/eclipse.cpp:397
 msgid "Rotate right"
 msgstr "Tourner à droite"
 
@@ -8538,8 +8730,8 @@ msgid "Look behind"
 msgstr "Regarder derrière"
 
 #: engines/colony/metaengine.cpp:163
-#: engines/freescape/games/castle/castle.cpp:589
-#: engines/freescape/games/eclipse/eclipse.cpp:403
+#: engines/freescape/games/castle/castle.cpp:602
+#: engines/freescape/games/eclipse/eclipse.cpp:435
 msgid "Face forward"
 msgstr "Marcher vers l'avant"
 
@@ -8579,6 +8771,164 @@ msgstr "La sauvegarde n'est disponible qu'en vue à la première personne."
 msgid "Loading is only available in first-person view."
 msgstr "Le chargement n'est disponible qu'en vue à la première personne."
 
+#. I18N: Shown at startup, the games were designed for a physical toy keyboard
+#: engines/comfy/comfy.cpp:60
+msgid ""
+"WARNING: this game was originally designed to be played using an external "
+"Comfy Keyboard toy peripheral. This device is emulated via an ImGui window, "
+"or via the keymapper. It is advised to configure the keymapper before "
+"starting the game."
+msgstr ""
+"AVERTISSEMENT : ce jeu a été initialement conçu pour être joué à l'aide d'un "
+"jouet périphérique externe Comfy Keyboard. Cet appareil est émulé via une "
+"fenêtre ImGui ou via la configuration des touches. Il est recommandé de "
+"configurer les touches avant de lancer le jeu."
+
+#. I18N: Shown at startup, the games were designed for a physical toy keyboard
+#: engines/comfy/comfy.cpp:65
+msgid ""
+"WARNING: this game was originally designed to be played using an external "
+"Comfy Keyboard toy peripheral. This device is emulated via the keymapper. It "
+"is advised to configure the keymapper before starting the game."
+msgstr ""
+"AVERTISSEMENT : ce jeu a été initialement conçu pour être joué à l'aide d'un "
+"jouet périphérique externe Comfy Keyboard. Cet appareil est émulé via la "
+"configuration des touches. Il est recommandé de configurer les touches avant "
+"de lancer le jeu."
+
+#: engines/comfy/comfy.cpp:70
+msgid "Understood"
+msgstr "Compris"
+
+#: engines/comfy/comfy.cpp:70
+msgid "Remind me later"
+msgstr "Me rappeler plus tard"
+
+#: engines/comfy/metaengine.cpp:38
+msgid "Force language setup screen on start-up"
+msgstr "Forcer l'écran de choix de la langue au démarrage"
+
+#: engines/comfy/metaengine.cpp:39
+msgid "Show the original language setup screen every time the game starts"
+msgstr ""
+"Affiche l'écran d'origine de configuration de la langue à chaque lancement "
+"du jeu"
+
+#: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:229
+#: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
+#: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
+msgid "Skip intro"
+msgstr "Passer l'intro"
+
+#: engines/comfy/metaengine.cpp:50
+msgid "Skip the intro sequence which precedes the interactive movie"
+msgstr "Passer la séquence d'introduction qui précède le film interactif"
+
+#: engines/comfy/metaengine.cpp:61
+msgid "Use ImGui based virtual keyboard"
+msgstr "Utiliser le clavier virtuel basé sur ImGui"
+
+#: engines/comfy/metaengine.cpp:62
+msgid "Show the interactive virtual Comfy keyboard implemented with ImGui"
+msgstr "Affiche le clavier virtuel interactif Comfy implémenté avec ImGui"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Sun"
+msgstr "Soleil"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Rolling cylinder"
+msgstr "Cylindre roulant"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Red"
+msgstr "Rouge"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Drum"
+msgstr "Tambour"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Snaily phone"
+msgstr "Téléphone Snaily"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Purple"
+msgstr "Violet"
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Piano"
+msgstr "Piano"
+
+#: engines/comfy/metaengine.cpp:107
+msgid "On / off"
+msgstr "Marche / arrêt"
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Orange"
+msgstr "Orange"
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Moon"
+msgstr "Lune"
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Jumpy phone"
+msgstr "Téléphone Jumpy"
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Yellow"
+msgstr "Jaune"
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Handset"
+msgstr "Combiné Téléphone"
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Blue"
+msgstr "Bleu"
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Trumpet"
+msgstr "Trompette"
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Buddy phone"
+msgstr "Téléphone Buddy"
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Green"
+msgstr "Vert"
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Flute"
+msgstr "Flûte"
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Keyboard contact 19"
+msgstr "Contact clavier 19"
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Comfy phone"
+msgstr "Téléphone Comfy"
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Rainy cloud"
+msgstr "Nuage de pluie"
+
+#: engines/comfy/metaengine.cpp:110
+msgid "Feely phone"
+msgstr "Téléphone Feely"
+
+#: engines/comfy/metaengine.cpp:110
+msgid "Music"
+msgstr "Musique"
+
+#: engines/comfy/metaengine.cpp:121
+msgid "Comfy Keyboard"
+msgstr "Clavier Comfy"
+
 #: engines/crab/input/input.cpp:119
 msgid "Talk / Interact"
 msgstr "Parler / Interagir"
@@ -8586,8 +8936,12 @@ msgstr "Parler / Interagir"
 #. I18N: Combat command in Might & Magic 1
 #: engines/crab/input/input.cpp:125 engines/efh/metaengine.cpp:487
 #: engines/efh/metaengine.cpp:512 engines/griffon/metaengine.cpp:145
-#: engines/mm/mm1/metaengine.cpp:97 engines/scumm/metaengine.cpp:1250
-#: engines/ultima/ultima0/metaengine.cpp:82
+#: engines/mm/mm1/metaengine.cpp:97 engines/scumm/metaengine.cpp:1262
+#: engines/ultima/ultima0/metaengine.cpp:86
+#: engines/ultima/ultima1/metaengine.cpp:57
+#: engines/ultima/ultima1/metaengine.cpp:88
+#: engines/ultima/ultima2/metaengine.cpp:53
+#: engines/ultima/ultima3/metaengine.cpp:53
 #: engines/ultima/ultima4/metaengine.cpp:48
 #: engines/ultima/nuvie/metaengine.cpp:74
 msgid "Attack"
@@ -8881,7 +9235,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr "Passer l'intro / Quitter la carte ou l'inventaire"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:191
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:252
 msgid "Open map"
 msgstr "Ouvrir la carte"
 
@@ -8896,7 +9250,7 @@ msgstr "Changer la vitesse de marche"
 
 #: engines/draci/metaengine.cpp:243 engines/hopkins/metaengine.cpp:327
 #: engines/mohawk/myst.cpp:554 engines/mohawk/riven.cpp:835
-#: engines/nancy/input.cpp:265
+#: engines/nancy/input.cpp:298
 msgid "Open main menu"
 msgstr "Ouvrir le menu principal"
 
@@ -8985,7 +9339,8 @@ msgstr "Désactiver les sous-titres"
 msgid "Pause speech"
 msgstr "Mettre en pause un dialogue"
 
-#: engines/drascula/metaengine.cpp:322 engines/tot/metaengine.cpp:169
+#: engines/drascula/metaengine.cpp:322 engines/igor/metaengine.cpp:130
+#: engines/tot/metaengine.cpp:169
 msgid "Confirm quit"
 msgstr "Confirmer la fermeture"
 
@@ -9199,7 +9554,9 @@ msgid "Active skills"
 msgstr "Compétences actives"
 
 #. I18N: It's a Tetris game clone, this action drops current tetris item
-#: engines/efh/metaengine.cpp:432 engines/ultima/nuvie/metaengine.cpp:72
+#: engines/efh/metaengine.cpp:432 engines/ultima/ultima1/metaengine.cpp:60
+#: engines/ultima/ultima1/metaengine.cpp:91
+#: engines/ultima/nuvie/metaengine.cpp:72
 #: engines/wintermute/keymapper_tables.h:2073
 msgid "Drop"
 msgstr "Lâcher"
@@ -9217,8 +9574,8 @@ msgstr "Equiper"
 msgid "Give"
 msgstr "Donner"
 
-#: engines/efh/metaengine.cpp:447 engines/ultima/ultima0/metaengine.cpp:70
-#: engines/ultima/ultima0/metaengine.cpp:84
+#: engines/efh/metaengine.cpp:447 engines/ultima/ultima0/metaengine.cpp:74
+#: engines/ultima/ultima0/metaengine.cpp:88
 msgid "Info"
 msgstr "Info"
 
@@ -9252,8 +9609,8 @@ msgstr "Défendre"
 
 #. I18N: Run is a movement type
 #. I18N: Action in In Cold Blood
-#: engines/efh/metaengine.cpp:530 engines/freescape/games/castle/castle.cpp:572
-#: engines/grim/grim.cpp:522 engines/grim/grim.cpp:617
+#: engines/efh/metaengine.cpp:530 engines/freescape/games/castle/castle.cpp:585
+#: engines/grim/grim.cpp:524 engines/grim/grim.cpp:619
 #: engines/hpl1/metaengine.cpp:82 engines/icb/icb.cpp:131
 #: engines/icb/icb.cpp:197 engines/ultima/ultima8/metaengine.cpp:56
 msgid "Run"
@@ -9505,80 +9862,80 @@ msgstr "S'accroupir"
 msgid "Restart"
 msgstr "Redémarrer"
 
-#: engines/freescape/games/castle/castle.cpp:529
+#: engines/freescape/games/castle/castle.cpp:542
 msgid "Select prince"
 msgstr "Sélectionner le prince"
 
-#: engines/freescape/games/castle/castle.cpp:534
+#: engines/freescape/games/castle/castle.cpp:547
 msgid "Select princess"
 msgstr "Sélectionner la princesse"
 
-#: engines/freescape/games/castle/castle.cpp:557
+#: engines/freescape/games/castle/castle.cpp:570
 msgid "Toggle music/sound effects"
 msgstr "Act./Désact. la musique / les effets sonores"
 
-#: engines/freescape/games/castle/castle.cpp:557
-#: engines/freescape/games/dark/dark.cpp:251
+#: engines/freescape/games/castle/castle.cpp:570
+#: engines/freescape/games/dark/dark.cpp:256
 #: engines/freescape/games/driller/driller.cpp:139
-#: engines/freescape/games/eclipse/eclipse.cpp:355
+#: engines/freescape/games/eclipse/eclipse.cpp:387
 #: engines/hugo/metaengine.cpp:154
 msgid "Toggle sound"
 msgstr "Act. / Désact. le son"
 
-#: engines/freescape/games/castle/castle.cpp:583
+#: engines/freescape/games/castle/castle.cpp:596
 msgid "Crawl"
 msgstr "Ramper"
 
-#: engines/freescape/games/castle/castle.cpp:600
+#: engines/freescape/games/castle/castle.cpp:613
 msgid "Run (hold)"
 msgstr "Courir (maintenir)"
 
-#: engines/freescape/games/dark/dark.cpp:267
+#: engines/freescape/games/dark/dark.cpp:272
 #: engines/freescape/games/driller/driller.cpp:184
 #: engines/ultima/ultima8/metaengine.cpp:97
 msgid "Roll left"
 msgstr "Rouler à gauche"
 
-#: engines/freescape/games/dark/dark.cpp:272
+#: engines/freescape/games/dark/dark.cpp:277
 #: engines/freescape/games/driller/driller.cpp:189
 #: engines/ultima/ultima8/metaengine.cpp:98
 msgid "Roll right"
 msgstr "Rouler à droite"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/dark/dark.cpp:278
+#: engines/freescape/games/dark/dark.cpp:283
 #: engines/freescape/games/driller/driller.cpp:156
 msgid "Increase turn angle"
 msgstr "Augmenter l'angle de virage"
 
-#: engines/freescape/games/dark/dark.cpp:283
+#: engines/freescape/games/dark/dark.cpp:288
 #: engines/freescape/games/driller/driller.cpp:161
 msgid "Decrease turn angle"
 msgstr "Diminuer l'angle de virage"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:289
+#: engines/freescape/games/dark/dark.cpp:294
 #: engines/freescape/games/driller/driller.cpp:167
 msgid "Increase step size"
 msgstr "Augmenter la taille des pas"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:295
+#: engines/freescape/games/dark/dark.cpp:300
 #: engines/freescape/games/driller/driller.cpp:173
 msgid "Decrease step size"
 msgstr "Diminuer la taille des pas"
 
-#: engines/freescape/games/dark/dark.cpp:300
+#: engines/freescape/games/dark/dark.cpp:305
 #: engines/freescape/games/driller/driller.cpp:178
 msgid "Rise / Fly up"
 msgstr "Monter / Voler vers le haut"
 
-#: engines/freescape/games/dark/dark.cpp:306
+#: engines/freescape/games/dark/dark.cpp:311
 #: engines/freescape/games/driller/driller.cpp:194
 msgid "Lower / Fly down"
 msgstr "Descendre / Voler vers le bas"
 
-#: engines/freescape/games/dark/dark.cpp:312
+#: engines/freescape/games/dark/dark.cpp:317
 msgid "Enable / Disable jetpack"
 msgstr "Jetpack activé / désactivé"
 
@@ -9593,32 +9950,32 @@ msgid "Collect drilling rig"
 msgstr "Ramener la plateforme de forage"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/eclipse/eclipse.cpp:371
+#: engines/freescape/games/eclipse/eclipse.cpp:403
 msgid "Change angle"
 msgstr "Changer l'angle"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/eclipse/eclipse.cpp:377
+#: engines/freescape/games/eclipse/eclipse.cpp:409
 msgid "Change step size"
 msgstr "Changer la taille des pas"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:383
+#: engines/freescape/games/eclipse/eclipse.cpp:415
 msgid "Sprint (hold)"
 msgstr "Sprinter (maintenir)"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:391
+#: engines/freescape/games/eclipse/eclipse.cpp:423
 msgid "Toggle height"
 msgstr "Changer la hauteur"
 
 #. I18N: Action of hero party in Might & Magic 1
-#: engines/freescape/games/eclipse/eclipse.cpp:397
+#: engines/freescape/games/eclipse/eclipse.cpp:429
 #: engines/kyra/engine/lol.cpp:519 engines/mm/mm1/metaengine.cpp:147
 #: engines/ultima/nuvie/metaengine.cpp:195
 #: engines/ultima/nuvie/metaengine.cpp:200
 msgid "Rest"
 msgstr "Se Reposer"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:408
+#: engines/freescape/games/eclipse/eclipse.cpp:440
 msgid "Toggle flashlight"
 msgstr "Allumer/Eteindre la lampe-torche"
 
@@ -10187,11 +10544,16 @@ msgstr "Échec de la suppression du fichier."
 #. I18N: Action in In Cold Blood
 #: engines/got/metaengine.cpp:74 engines/hopkins/metaengine.cpp:306
 #: engines/icb/icb.cpp:89 engines/scumm/insane/mortimer/mortimer.cpp:74
+#: engines/ultima/ultima1/metaengine.cpp:62
+#: engines/ultima/ultima1/metaengine.cpp:93
+#: engines/ultima/ultima2/metaengine.cpp:58
+#: engines/ultima/ultima3/metaengine.cpp:58
 #: engines/ultima/ultima4/metaengine.cpp:55
 msgid "Fire"
 msgstr "Tirer"
 
-#: engines/got/metaengine.cpp:75
+#: engines/got/metaengine.cpp:75 engines/ultima/ultima2/metaengine.cpp:65
+#: engines/ultima/ultima3/metaengine.cpp:65
 msgid "Magic"
 msgstr "Sortilège"
 
@@ -10211,7 +10573,7 @@ msgstr "Menu / Passer"
 msgid "Speed up cutscene"
 msgstr "Accélérer la cinématique"
 
-#: engines/grim/grim.cpp:363
+#: engines/grim/grim.cpp:365
 #, c-format
 msgid ""
 "ScummVM found some problems with your game data files.\n"
@@ -10223,37 +10585,37 @@ msgstr ""
 "des plantages.\n"
 "Voulez-vous quand même lancer %s ?"
 
-#: engines/grim/grim.cpp:532 engines/grim/grim.cpp:632
+#: engines/grim/grim.cpp:534 engines/grim/grim.cpp:634
 msgid "Use / Talk"
 msgstr "Utiliser / Parler"
 
-#: engines/grim/grim.cpp:537 engines/grim/grim.cpp:637
+#: engines/grim/grim.cpp:539 engines/grim/grim.cpp:639
 msgid "Pick up / Put away"
 msgstr "Prendre / Déposer"
 
-#: engines/grim/grim.cpp:547 engines/grim/grim.cpp:647
+#: engines/grim/grim.cpp:549 engines/grim/grim.cpp:649
 msgid "Skip dialog lines"
 msgstr "Passer les dialogues"
 
 #. I18N: Cycle means rotate through
-#: engines/grim/grim.cpp:605
+#: engines/grim/grim.cpp:607
 msgid "Cycle objects up"
 msgstr "Objet suivant"
 
 #. I18N: Cycle means rotate through
-#: engines/grim/grim.cpp:611
+#: engines/grim/grim.cpp:613
 msgid "Cycle objects down"
 msgstr "Objet précédent"
 
-#: engines/grim/grim.cpp:622
+#: engines/grim/grim.cpp:624
 msgid "Quick room exit"
 msgstr "Sortie rapide d'une pièce"
 
-#: engines/grim/grim.cpp:627
+#: engines/grim/grim.cpp:629
 msgid "Examine / Look"
 msgstr "Examiner / Regarder"
 
-#: engines/grim/grim.cpp:1405
+#: engines/grim/grim.cpp:1407
 msgid "Error: the game could not be saved."
 msgstr "Erreur : la partie n'a pas été sauvegardée."
 
@@ -10461,45 +10823,73 @@ msgid "The Troy minigame is not supported yet. Skipping"
 msgstr ""
 "Le mini-jeu Troie n'est pas encore supporté et sera ignoré pour le moment."
 
-#: engines/harold/metaengine.cpp:54
+#: engines/harold/bcb/options.cpp:58 engines/macs2/dialogs.cpp:36
+msgid "Translation:"
+msgstr "Traduction :"
+
+#: engines/harold/bcb/options.cpp:59 engines/harold/bcb/options.cpp:65
+msgid ""
+"Select a text translation package. Original language is used when no package "
+"is selected."
+msgstr ""
+"Sélectionne un pack de traduction des textes. Si aucun pack n'est "
+"sélectionné, la langue d'origine est utilisée."
+
+#: engines/harold/bcb/options.cpp:68 engines/macs2/dialogs.cpp:39
+msgid "Original"
+msgstr "D'origine"
+
+#: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"
 msgstr "J.B. Harold: Blue Chicago Blues"
 
-#: engines/harold/metaengine.cpp:70
+#: engines/harold/metaengine.cpp:87
+msgid "Back / System menu"
+msgstr "Retour / Menu Système"
+
+#: engines/harold/metaengine.cpp:94
 msgid "Skip / Advance"
 msgstr "Passer / Avancer"
 
-#: engines/harold/metaengine.cpp:86
+#: engines/harold/metaengine.cpp:100
+msgid "Pause / Resume"
+msgstr "Pause / Reprendre"
+
+#: engines/harold/metaengine.cpp:116
 msgid "Choice 1"
 msgstr "Choix 1"
 
-#: engines/harold/metaengine.cpp:86
+#: engines/harold/metaengine.cpp:116
 msgid "Choice 2"
 msgstr "Choix 2"
 
-#: engines/harold/metaengine.cpp:86
+#: engines/harold/metaengine.cpp:116
 msgid "Choice 3"
 msgstr "Choix 3"
 
-#: engines/harold/metaengine.cpp:87
+#: engines/harold/metaengine.cpp:117
 msgid "Choice 4"
 msgstr "Choix 4"
 
-#: engines/harold/metaengine.cpp:87
+#: engines/harold/metaengine.cpp:117
 msgid "Choice 5"
 msgstr "Choix 5"
 
-#: engines/harold/metaengine.cpp:87
+#: engines/harold/metaengine.cpp:117
 msgid "Choice 6"
 msgstr "Choix 6"
 
-#: engines/harold/metaengine.cpp:88
+#: engines/harold/metaengine.cpp:118
 msgid "Choice 7"
 msgstr "Choix 7"
 
-#: engines/harold/metaengine.cpp:88
+#: engines/harold/metaengine.cpp:118
 msgid "Choice 8"
 msgstr "Choix 8"
+
+#: engines/harold/metaengine.cpp:128
+msgid "Navigation"
+msgstr "Navigation"
 
 #: engines/harvester/metaengine.cpp:37
 msgid "Enable gore"
@@ -10587,38 +10977,18 @@ msgstr ""
 "Jouer au contenu optionnel présent dans les données du jeu mais non utilisé "
 "dans la version originale"
 
-#: engines/hollywood/runaway/engine.cpp:560
-msgid "Perform action"
-msgstr "Exécuter l'action"
+#: engines/hollywood/monsters/metaengine.cpp:48
+msgid "Enable positional audio"
+msgstr "Activer l'audio positionnel"
 
-#: engines/hollywood/runaway/engine.cpp:566
-#: engines/hollywood/runaway/engine.cpp:609
-msgid "Next action / Cancel"
-msgstr "Action suivante / Annuler"
+#: engines/hollywood/monsters/metaengine.cpp:49
+msgid "Pan voices and footsteps according to their positions on screen"
+msgstr ""
+"Place les voix et les bruits de pas en fonction de leur position à l'écran"
 
-#: engines/hollywood/runaway/engine.cpp:572 engines/sherlock/metaengine.cpp:578
-msgid "Scroll left"
-msgstr "Défiler à gauche"
-
-#: engines/hollywood/runaway/engine.cpp:577 engines/sherlock/metaengine.cpp:584
-msgid "Scroll right"
-msgstr "Défiler à droite"
-
-#: engines/hollywood/runaway/engine.cpp:582
-msgid "Scroll to the left edge"
-msgstr "Défiler jusqu'au bord gauche"
-
-#: engines/hollywood/runaway/engine.cpp:587
-msgid "Scroll to the right edge"
-msgstr "Défiler jusqu'au bord droite"
-
-#: engines/hollywood/runaway/engine.cpp:598
-msgid "Cancel action / Menu"
-msgstr "Annuler l'action / Menu"
-
-#: engines/hollywood/runaway/engine.cpp:614
-msgid "Skip intro / Skip line"
-msgstr "Passer l'intro / Passer la réplique"
+#: engines/hollywood/runaway/runaway1/engine.cpp:389
+msgid "Cannot load the Runaway iOS speech cues."
+msgstr "Impossible de charger les indices vocaux de Runaway iOS."
 
 #: engines/hopkins/base_enhancements.cpp:313
 msgid "Player"
@@ -10769,8 +11139,8 @@ msgstr "Shooter de la base sous-marine"
 msgid "WBASE enhancements"
 msgstr "Améliorations WBASE"
 
-#: engines/hopkins/metaengine.cpp:275 engines/tinsel/metaengine.cpp:307
-#: engines/twine/metaengine.cpp:307
+#: engines/hopkins/metaengine.cpp:275 engines/igor/metaengine.cpp:118
+#: engines/tinsel/metaengine.cpp:307 engines/twine/metaengine.cpp:307
 msgid "Options menu"
 msgstr "Menu Options"
 
@@ -10852,6 +11222,10 @@ msgstr "Répéter la dernière ligne"
 
 #: engines/hugo/metaengine.cpp:172 engines/lure/metaengine.cpp:197
 #: engines/mads/metaengine.cpp:301 engines/tsage/metaengine.cpp:247
+#: engines/ultima/ultima0/metaengine.cpp:41
+#: engines/ultima/ultima1/metaengine.cpp:42
+#: engines/ultima/ultima2/metaengine.cpp:42
+#: engines/ultima/ultima3/metaengine.cpp:42
 msgid "Restore game"
 msgstr "Restaurer"
 
@@ -10958,7 +11332,7 @@ msgstr ""
 "originale."
 
 #: engines/hypno/metaengine.cpp:129 engines/lab/metaengine.cpp:154
-#: engines/ngi/metaengine.cpp:117 engines/voyeur/metaengine.cpp:188
+#: engines/ngi/metaengine.cpp:169 engines/voyeur/metaengine.cpp:188
 msgid "Intro keymappings"
 msgstr "Conf. des touches Intro"
 
@@ -10990,32 +11364,25 @@ msgstr "Viser à droite"
 msgid "Aim up"
 msgstr "Viser en haut"
 
-#: engines/hypno/metaengine.cpp:175 engines/scumm/metaengine.cpp:1315
-#: engines/scumm/metaengine.cpp:1393
+#: engines/hypno/metaengine.cpp:175 engines/scumm/metaengine.cpp:1327
+#: engines/scumm/metaengine.cpp:1405
 msgid "Stick left"
 msgstr "Manche gauche"
 
-#: engines/hypno/metaengine.cpp:182 engines/scumm/metaengine.cpp:1308
-#: engines/scumm/metaengine.cpp:1386
+#: engines/hypno/metaengine.cpp:182 engines/scumm/metaengine.cpp:1320
+#: engines/scumm/metaengine.cpp:1398
 msgid "Stick down"
 msgstr "Manche bas"
 
-#: engines/hypno/metaengine.cpp:189 engines/scumm/metaengine.cpp:1322
-#: engines/scumm/metaengine.cpp:1400
+#: engines/hypno/metaengine.cpp:189 engines/scumm/metaengine.cpp:1334
+#: engines/scumm/metaengine.cpp:1412
 msgid "Stick right"
 msgstr "Manche droite"
 
-#: engines/hypno/metaengine.cpp:196 engines/scumm/metaengine.cpp:1301
-#: engines/scumm/metaengine.cpp:1379
+#: engines/hypno/metaengine.cpp:196 engines/scumm/metaengine.cpp:1313
+#: engines/scumm/metaengine.cpp:1391
 msgid "Stick up"
 msgstr "Manche haut"
-
-#: engines/hypno/metaengine.cpp:203 engines/lab/metaengine.cpp:209
-#: engines/ngi/metaengine.cpp:168 engines/sherlock/metaengine.cpp:872
-#: engines/teenagent/metaengine.cpp:232 engines/toon/metaengine.cpp:98
-#: engines/voyeur/metaengine.cpp:235
-msgid "Skip intro"
-msgstr "Passer l'intro"
 
 #: engines/hypno/metaengine.cpp:226
 msgid "Exit menu keymappings"
@@ -11114,6 +11481,43 @@ msgstr "Remora"
 #: engines/icb/icb.cpp:125 engines/icb/icb.cpp:191
 msgid "Side step"
 msgstr "Pas de côté"
+
+#: engines/igor/metaengine.cpp:50
+msgid "Skip copy protection"
+msgstr "Passer la protection anti-copie"
+
+#: engines/igor/metaengine.cpp:51
+msgid "Skips original copy protection screen."
+msgstr "Passe l'écran d'origine de la protection anti-copie."
+
+#: engines/igor/metaengine.cpp:82
+msgid "Keyboard keymappings"
+msgstr "Conf. des touches du clavier"
+
+#: engines/igor/metaengine.cpp:121
+msgid "Right click with the keyboard"
+msgstr "Clic droit avec le clavier"
+
+#: engines/igor/metaengine.cpp:126
+msgid "Up and left"
+msgstr "Haut et gauche"
+
+#: engines/igor/metaengine.cpp:127
+msgid "Up and right"
+msgstr "Haut et droite"
+
+#: engines/igor/metaengine.cpp:128
+msgid "Down and left"
+msgstr "Bas et gauche"
+
+#: engines/igor/metaengine.cpp:129
+msgid "Down and right"
+msgstr "Bas et droite"
+
+#: engines/igor/metaengine.cpp:131 engines/saga/metaengine.cpp:454
+#: engines/tot/metaengine.cpp:175
+msgid "Cancel quit"
+msgstr "Annuler Quitter"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) cursor refers to the text cursor in the foolscap puzzle input field
 #: engines/illusions/metaengine.cpp:108 engines/sherlock/metaengine.cpp:1142
@@ -11523,7 +11927,7 @@ msgstr ""
 msgid "Exit keymappings"
 msgstr "Conf. des touches Sortir"
 
-#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:116
+#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:168
 #: engines/sherlock/metaengine.cpp:339 engines/sherlock/metaengine.cpp:782
 msgid "Map keymappings"
 msgstr "Conf. des touches Carte"
@@ -11700,14 +12104,6 @@ msgstr "Sélectionner un index"
 msgid "Quit the game?"
 msgstr "Quitter le jeu ?"
 
-#: engines/macs2/dialogs.cpp:36
-msgid "Translation:"
-msgstr "Traduction :"
-
-#: engines/macs2/dialogs.cpp:39
-msgid "Original"
-msgstr "D'origine"
-
 #: engines/macs2/dialogs.cpp:52
 msgid "Use TTS to read the dialogue (if TTS is available)"
 msgstr "Utilise la synthèse vocale (si disponible) pour lire les dialogues"
@@ -11772,7 +12168,7 @@ msgid "Cycle game speed"
 msgstr "Modifier la vitesse du jeu"
 
 #: engines/macs2/metaengine.cpp:81 engines/sherlock/metaengine.cpp:846
-#: engines/touche/metaengine.cpp:150
+#: engines/touche/metaengine.cpp:151
 msgid "Open options menu"
 msgstr "Ouvrir le menu Options"
 
@@ -11780,8 +12176,8 @@ msgstr "Ouvrir le menu Options"
 msgid "Help / map"
 msgstr "Aide / carte"
 
-#: engines/made/detection_tables.h:446 engines/made/detection_tables.h:463
-msgid "The game is using unsupported engine"
+#: engines/made/detection_tables.h:142
+msgid "The game is using an unsupported engine"
 msgstr "Le jeu utilise un moteur non pris en charge"
 
 #: engines/made/metaengine.cpp:38
@@ -12016,7 +12412,11 @@ msgid "Last monster"
 msgstr "Dernier monstre"
 
 #. I18N: Combat command in Might & Magic 1
-#: engines/mm/mm1/metaengine.cpp:101 engines/ultima/ultima4/metaengine.cpp:50
+#: engines/mm/mm1/metaengine.cpp:101 engines/ultima/ultima1/metaengine.cpp:59
+#: engines/ultima/ultima1/metaengine.cpp:90
+#: engines/ultima/ultima2/metaengine.cpp:55
+#: engines/ultima/ultima3/metaengine.cpp:55
+#: engines/ultima/ultima4/metaengine.cpp:50
 #: engines/ultima/nuvie/metaengine.cpp:194
 msgid "Cast"
 msgstr "Lancer"
@@ -12104,6 +12504,10 @@ msgstr "Enfoncer"
 
 #. I18N: Action of hero party in Might & Magic 1
 #: engines/mm/mm1/metaengine.cpp:153 engines/scumm/help.cpp:147
+#: engines/ultima/ultima1/metaengine.cpp:73
+#: engines/ultima/ultima1/metaengine.cpp:104
+#: engines/ultima/ultima2/metaengine.cpp:73
+#: engines/ultima/ultima3/metaengine.cpp:73
 msgid "Unlock"
 msgstr "Déverrouiller"
 
@@ -12594,19 +12998,19 @@ msgstr ""
 msgid "Invalid file name for saving"
 msgstr "Nom de fichier invalide pour la sauvegarde"
 
-#: engines/nancy/input.cpp:218
+#: engines/nancy/input.cpp:251
 msgid "Nancy Drew"
 msgstr "Nancy Drew"
 
-#: engines/nancy/input.cpp:259
+#: engines/nancy/input.cpp:292
 msgid "Fast move modifier"
 msgstr "Modificateur Mouvement rapide"
 
-#: engines/nancy/input.cpp:274
+#: engines/nancy/input.cpp:307
 msgid "Nancy Drew - Maze"
 msgstr "Nancy Drew - Labyrinth"
 
-#: engines/nancy/input.cpp:276
+#: engines/nancy/input.cpp:309
 msgid "Show / hide maze map"
 msgstr "Afficher / Cacher le plan du labyrinthe"
 
@@ -12672,22 +13076,34 @@ msgstr ""
 "Accorde un peu plus de temps avant d'échouer au puzzle final. Il s'agit d'un "
 "patch officiel de HeR Interactive."
 
-#: engines/nancy/metaengine.cpp:165
+#: engines/nancy/metaengine.cpp:116
+#, fuzzy
+#| msgid "Enable restored content"
+msgid "Enable bonus edition content"
+msgstr "Activer le contenu restauré"
+
+#: engines/nancy/metaengine.cpp:117
+msgid ""
+"Enable the extra content of the Bonus Editions, such as the charms to "
+"collect and the cellphone games"
+msgstr ""
+
+#: engines/nancy/metaengine.cpp:179
 msgid "Game description is null"
 msgstr "La description du jeu est vide"
 
-#: engines/nancy/metaengine.cpp:172
+#: engines/nancy/metaengine.cpp:186
 msgid "Support for Nancy Drew 18 is not compiled in"
 msgstr ""
 "La prise en charge de Nancy Drew 18 n'a pas été activée dans cette version"
 
-#: engines/nancy/metaengine.cpp:178
+#: engines/nancy/metaengine.cpp:192
 msgid "Support for Nancy Drew 19 and newer is not compiled in"
 msgstr ""
 "La prise en charge de Nancy Drew 19 et plus n'a pas été activée dans cette "
 "version"
 
-#: engines/nancy/metaengine.cpp:185
+#: engines/nancy/metaengine.cpp:199
 msgid "Support for Nancy Drew 26 and newer is not compiled in"
 msgstr ""
 "La prise en charge de Nancy Drew 26 et plus n'a pas été activée dans cette "
@@ -12741,7 +13157,7 @@ msgstr "Conf. des touches Menus de gestion des sauvegardes"
 msgid "Pause menu keymappings"
 msgstr "Conf. des touches Menu Pause"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:124
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:183
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -12771,38 +13187,54 @@ msgstr "Passer une cinématique entière (si possible)"
 msgid "Confirm the selected save / new save name"
 msgstr "Valider la sauvegarde sélectionnée / le nouveau nom"
 
-#: engines/ngi/metaengine.cpp:118
+#: engines/ngi/adv/fullpipe/mobile/platformservices.cpp:51
+msgid "Not implemented"
+msgstr "Non implémenté"
+
+#: engines/ngi/metaengine.cpp:85
+msgid "Widescreen mode"
+msgstr "Mode Ecran large"
+
+#: engines/ngi/metaengine.cpp:86
+msgid ""
+"Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 "
+"game area"
+msgstr ""
+"Affiche un écran 16:9 avec davantage de décor des deux côtés au lieu de "
+"l’aire de jeu en 4:3"
+
+#: engines/ngi/metaengine.cpp:170
 msgid "Credits keymappings"
 msgstr "Conf. des touches Crédits"
 
 #. I18N: Keymap for various dialogs such as save game dialog.
-#: engines/ngi/metaengine.cpp:120
+#: engines/ngi/metaengine.cpp:172
 msgid "Dialog keymappings"
 msgstr "Conf. des touches Boîtes de dialogue"
 
-#: engines/ngi/metaengine.cpp:130
+#: engines/ngi/metaengine.cpp:189
 msgid "Deselect item"
 msgstr "Désélectionner l'item"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:143
+#: engines/ngi/metaengine.cpp:203
 msgid "Stop sounds"
 msgstr "Arrêter les sons"
 
-#: engines/ngi/metaengine.cpp:155 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:215 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "Act. / Désact. l'inventaire"
 
-#: engines/ngi/metaengine.cpp:176
+#: engines/ngi/metaengine.cpp:237
 msgid "Skip credits"
 msgstr "Passer les crédits"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:183
+#: engines/ngi/metaengine.cpp:244
 msgid "Close dialog"
 msgstr "Fermer la boîte de dialogue"
 
-#: engines/ngi/metaengine.cpp:197
+#: engines/ngi/metaengine.cpp:258
 msgid "Close map"
 msgstr "Fermer la carte"
 
@@ -13029,6 +13461,30 @@ msgstr "Touche Z"
 #: engines/prince/metaengine.cpp:263
 msgid "X key"
 msgstr "Touche X"
+
+#: engines/prisoner/metaengine.cpp:34
+msgid "Use original menus"
+msgstr "Utiliser les menus d'origine"
+
+#: engines/prisoner/metaengine.cpp:35
+msgid ""
+"Use the original save/load, sound volume and text and music screens instead "
+"of the ScummVM ones"
+msgstr ""
+"Utilise les écrans de sauvegarde/chargement, volume sonore et texte/musique "
+"d'origine plutôt que ceux de ScummVM"
+
+#: engines/prisoner/metaengine.cpp:45
+msgid "Use MIDI music"
+msgstr "Utiliser la musique MIDI"
+
+#: engines/prisoner/metaengine.cpp:46
+msgid ""
+"Play the MIDI soundtrack through the selected music device instead of the "
+"digital one"
+msgstr ""
+"Lit la bande-son MIDI via le périphérique musical sélectionné plutôt que via "
+"le périphérique numérique"
 
 #: engines/private/metaengine.cpp:39
 msgid "Display SFX subtitles"
@@ -13265,10 +13721,6 @@ msgstr "Changer les voix"
 #: engines/saga/metaengine.cpp:427
 msgid "Continue game"
 msgstr "Continuer la partie"
-
-#: engines/saga/metaengine.cpp:454 engines/tot/metaengine.cpp:175
-msgid "Cancel quit"
-msgstr "Annuler Quitter"
 
 #: engines/saga/metaengine.cpp:459
 msgid "Okay"
@@ -13648,7 +14100,7 @@ msgid "Your Name:"
 msgstr "Votre nom :"
 
 #. I18N: Button, start hosting online multiplayer game
-#: engines/scumm/dialog-createsession.cpp:49 engines/scumm/scumm.cpp:4544
+#: engines/scumm/dialog-createsession.cpp:49 engines/scumm/scumm.cpp:4545
 msgid "Host"
 msgstr "Héberger"
 
@@ -13658,7 +14110,7 @@ msgid "Querying games..."
 msgstr "Recherche de parties..."
 
 #. I18N: Join online multiplayer game
-#: engines/scumm/dialog-sessionselector.cpp:64 engines/scumm/scumm.cpp:4544
+#: engines/scumm/dialog-sessionselector.cpp:64 engines/scumm/scumm.cpp:4545
 msgid "Join"
 msgstr "Rejoindre"
 
@@ -14406,19 +14858,19 @@ msgstr "Voler vers la droite"
 msgid "Fly to lower right"
 msgstr "Voler vers la bas à droite"
 
-#: engines/scumm/input.cpp:1421
+#: engines/scumm/input.cpp:1427
 msgid "Snap scroll on"
 msgstr "Défilement par à-coups"
 
-#: engines/scumm/input.cpp:1423
+#: engines/scumm/input.cpp:1429
 msgid "Snap scroll off"
 msgstr "Défilement régulier"
 
-#: engines/scumm/input.cpp:1436
+#: engines/scumm/input.cpp:1442
 msgid "Music volume: "
 msgstr "Volume Musique : "
 
-#: engines/scumm/input.cpp:1453
+#: engines/scumm/input.cpp:1459
 msgid "Subtitle speed: "
 msgstr "Vitesse des ST : "
 
@@ -14673,7 +15125,7 @@ msgstr ""
 "Active les animations de secousse et de rétablissement du jeu complet, y "
 "compris les animations de crash et de réparation non utilisées de la démo"
 
-#: engines/scumm/metaengine.cpp:999 engines/ultima/metaengine.cpp:89
+#: engines/scumm/metaengine.cpp:999 engines/ultima/metaengine.cpp:107
 msgid "Enable cheats"
 msgstr "Activer les tricheries"
 
@@ -14696,80 +15148,84 @@ msgstr ""
 "Remplace le texte de l'interview du rhinocéros par le dialogue caché du "
 "programmeur"
 
-#: engines/scumm/metaengine.cpp:1198
+#: engines/scumm/metaengine.cpp:1189
+msgid "Hotspots"
+msgstr "Zones réactives"
+
+#: engines/scumm/metaengine.cpp:1210
 msgid "Down left"
 msgstr "Bas gauche"
 
-#: engines/scumm/metaengine.cpp:1211
+#: engines/scumm/metaengine.cpp:1223
 msgid "Down right"
 msgstr "Bas droite"
 
-#: engines/scumm/metaengine.cpp:1231
+#: engines/scumm/metaengine.cpp:1243
 msgid "Up left"
 msgstr "Haut gauche"
 
-#: engines/scumm/metaengine.cpp:1244
+#: engines/scumm/metaengine.cpp:1256
 msgid "Up right"
 msgstr "Haut droite"
 
-#: engines/scumm/metaengine.cpp:1256
+#: engines/scumm/metaengine.cpp:1268
 msgid "Switch weapon"
 msgstr "Changer d'arme"
 
 #. I18N: Lets one skip the bike/car fight sequences in Full Throttle
-#: engines/scumm/metaengine.cpp:1270
+#: engines/scumm/metaengine.cpp:1282
 msgid "Win the bike fight cheat"
 msgstr "Gagner les bagarres en bécane (cheat)"
 
-#: engines/scumm/metaengine.cpp:1279
+#: engines/scumm/metaengine.cpp:1291
 msgid "Rebel Assault controls"
 msgstr "Contrôles de Rebel Assault"
 
-#: engines/scumm/metaengine.cpp:1281 engines/scumm/metaengine.cpp:1359
+#: engines/scumm/metaengine.cpp:1293 engines/scumm/metaengine.cpp:1371
 msgid "Aim up / menu up"
 msgstr "Visée haut / Menu haut"
 
-#: engines/scumm/metaengine.cpp:1286 engines/scumm/metaengine.cpp:1364
+#: engines/scumm/metaengine.cpp:1298 engines/scumm/metaengine.cpp:1376
 msgid "Aim down / menu down"
 msgstr "Visée bas / Menu bas"
 
-#: engines/scumm/metaengine.cpp:1291 engines/scumm/metaengine.cpp:1369
+#: engines/scumm/metaengine.cpp:1303 engines/scumm/metaengine.cpp:1381
 msgid "Aim left / menu left"
 msgstr "Visée gauche / menu gauche"
 
-#: engines/scumm/metaengine.cpp:1296 engines/scumm/metaengine.cpp:1374
+#: engines/scumm/metaengine.cpp:1308 engines/scumm/metaengine.cpp:1386
 msgid "Aim right / menu right"
 msgstr "Visée droite / Menu droite"
 
-#: engines/scumm/metaengine.cpp:1329 engines/scumm/metaengine.cpp:1407
+#: engines/scumm/metaengine.cpp:1341 engines/scumm/metaengine.cpp:1419
 msgid "Fire / select"
 msgstr "Tirer / Sélectionner"
 
-#: engines/scumm/metaengine.cpp:1335
+#: engines/scumm/metaengine.cpp:1347
 msgid "Walk / menu back"
 msgstr "Marcher / menu retour"
 
-#: engines/scumm/metaengine.cpp:1340
+#: engines/scumm/metaengine.cpp:1352
 msgid "Skip / menu back"
 msgstr "Passer / menu retour"
 
-#: engines/scumm/metaengine.cpp:1357
+#: engines/scumm/metaengine.cpp:1369
 msgid "Rebel Assault II controls"
 msgstr "Contrôles de Rebel Assault II"
 
-#: engines/scumm/metaengine.cpp:1412
+#: engines/scumm/metaengine.cpp:1424
 msgid "Change view"
 msgstr "Changer la vue"
 
-#: engines/scumm/metaengine.cpp:1412
+#: engines/scumm/metaengine.cpp:1424
 msgid "Cover"
 msgstr "Se mettre à couvert"
 
-#: engines/scumm/metaengine.cpp:1424
+#: engines/scumm/metaengine.cpp:1436
 msgid "Skip / back"
 msgstr "Passer / retour"
 
-#: engines/scumm/metaengine.cpp:1431
+#: engines/scumm/metaengine.cpp:1443
 msgid "Skip / menu"
 msgstr "Passer / menu"
 
@@ -14917,7 +15373,7 @@ msgstr ""
 "Cette version de Monkey Island 1 n'a pas été produite avec toutes\n"
 "les ressources nécessaires pour le MT-32. AdLib sera utilisé."
 
-#: engines/scumm/scumm.cpp:4420
+#: engines/scumm/scumm.cpp:4421
 msgid ""
 "Usually, Maniac Mansion would start now. But for that to work, the game "
 "files for Maniac Mansion have to be in the 'Maniac' directory inside the "
@@ -14928,7 +15384,7 @@ msgstr ""
 "répertoire 'Maniac' à l'intérieur du répertoire du jeu Day of the Tentacle, "
 "et le jeu doit être ajouté à ScummVM."
 
-#: engines/scumm/scumm.cpp:4544
+#: engines/scumm/scumm.cpp:4545
 msgid "Would you like to host or join a network play session?"
 msgstr "Voulez-vous héberger ou rejoindre une partie de jeu en réseau ?"
 
@@ -15380,6 +15836,14 @@ msgstr "Première page"
 msgid "Last page"
 msgstr "Dernière page"
 
+#: engines/sherlock/metaengine.cpp:578
+msgid "Scroll left"
+msgstr "Défiler à gauche"
+
+#: engines/sherlock/metaengine.cpp:584
+msgid "Scroll right"
+msgstr "Défiler à droite"
+
 #: engines/sherlock/metaengine.cpp:649 engines/sherlock/metaengine.cpp:938
 msgid "Select option"
 msgstr "Sélectionner l'option"
@@ -15546,31 +16010,31 @@ msgstr "Option de conversation précédante"
 msgid "The \"sky.cpt\" engine data file has an incorrect size."
 msgstr "Le fichier de données 'sky.cpt' n'a pas la taille attendue."
 
-#: engines/sky/metaengine.cpp:89
+#: engines/sky/metaengine.cpp:94
 msgid "Walk / Look / Talk"
 msgstr "Marcher / Examiner / Parler"
 
-#: engines/sky/metaengine.cpp:107
+#: engines/sky/metaengine.cpp:112
 msgid "Skip / Close"
 msgstr "Passer / Fermer"
 
-#: engines/sky/metaengine.cpp:115
+#: engines/sky/metaengine.cpp:120
 msgid "Open control panel"
 msgstr "Ouvrir le panneau de contrôle"
 
-#: engines/sky/metaengine.cpp:136
+#: engines/sky/metaengine.cpp:141
 msgid "Toggle really fast mode"
 msgstr "Act. / Désact. mode très rapide"
 
-#: engines/sky/metaengine.cpp:156
+#: engines/sky/metaengine.cpp:161
 msgid "Floppy intro"
 msgstr "Intro disquette"
 
-#: engines/sky/metaengine.cpp:157
+#: engines/sky/metaengine.cpp:162
 msgid "Use the floppy version's intro (CD version only)"
 msgstr "Utiliser l'intro de la version disquette (version CD uniquement)"
 
-#: engines/sky/metaengine.cpp:237
+#: engines/sky/metaengine.cpp:242
 msgid "WARNING: Deleting the autosave slot is not supported by this engine"
 msgstr ""
 "ATTENTION : Ce moteur ne prend pas en charge la suppression de la sauvegarde "
@@ -15656,6 +16120,118 @@ msgstr "Se déplacer / Interagir / Passer les dialogues"
 msgid "Inventory / Skip dialog"
 msgstr "Inventaire / Passer les dialogues"
 
+#: engines/snatcher/metaengine.cpp:208
+msgid "A - Draw Blaster, B - Cancel, C - Select/Shoot"
+msgstr "A - Dégainer le Blaster, B - Annuler, C - Sélectionner/Tirer"
+
+#: engines/snatcher/metaengine.cpp:209
+msgid "A - Draw Blaster, B - Select/Shoot, C - Cancel"
+msgstr "A - Dégainer le Blaster, B - Sélectionner/Tirer, C - Annuler"
+
+#: engines/snatcher/metaengine.cpp:210
+msgid "A - Cancel, B - Draw Blaster, C - Select/Shoot"
+msgstr "A - Annuler, B - Dégainer le Blaster, C - Sélectionner/Tirer"
+
+#: engines/snatcher/metaengine.cpp:211
+msgid "A - Cancel, B - Select/Shoot, C - Draw Blaster"
+msgstr "A - Annuler, B - Sélectionner/Tirer, C - Dégainer le Blaster"
+
+#: engines/snatcher/metaengine.cpp:212
+msgid "A - Select/Shoot, B - Cancel, C - Draw Blaster"
+msgstr "A - Sélectionner/Tirer, B - Annuler, C - Dégainer le Blaster"
+
+#: engines/snatcher/metaengine.cpp:213
+msgid "A - Select/Shoot, B - Draw Blaster, C - Cancel"
+msgstr "A - Sélectionner/Tirer, B - Dégainer le Blaster, C - Annuler"
+
+#: engines/snatcher/metaengine.cpp:216
+msgid "Buttons Config:"
+msgstr "Configuration des boutons :"
+
+#: engines/snatcher/metaengine.cpp:219
+msgid "Select Controller Buttons Config"
+msgstr "Choix de la configuration des boutons de la manette"
+
+#: engines/snatcher/metaengine.cpp:227
+msgid "Enable Lightgun"
+msgstr "Activer le pistolet optique"
+
+#: engines/snatcher/metaengine.cpp:227
+msgid "Enable lightgun emulation via mouse."
+msgstr "Active l'émulation du pistolet optique via la souris."
+
+#: engines/snatcher/metaengine.cpp:229
+msgid "Mono Sound Mode"
+msgstr "Mode Son mono"
+
+#: engines/snatcher/metaengine.cpp:229
+msgid "Disable stereo sound."
+msgstr "Désactive le son stéréo."
+
+#: engines/snatcher/metaengine.cpp:231
+msgid "Enable Mouse Control"
+msgstr "Activer le contrôle à la souris"
+
+#: engines/snatcher/metaengine.cpp:231
+msgid "Enable optional mouse control (ScummVM feature)"
+msgstr "Active le contrôle optionnel à la souris (fonctionnalité ScummVM)"
+
+#: engines/snatcher/metaengine.cpp:294
+msgid "Lightgun Fire Button"
+msgstr "Pistolet optique Bouton de tir"
+
+#: engines/snatcher/metaengine.cpp:295
+msgid "Lightgun Start Button"
+msgstr "Pistolet optique Bouton Start"
+
+#: engines/snatcher/metaengine.cpp:298
+msgid "Controller Button A"
+msgstr "Manette Bouton A"
+
+#: engines/snatcher/metaengine.cpp:299
+msgid "Controller Button B"
+msgstr "Manette Bouton B"
+
+#: engines/snatcher/metaengine.cpp:300
+msgid "Controller Button C"
+msgstr "Manette Bouton C"
+
+#: engines/snatcher/metaengine.cpp:301
+msgid "Controller Start Button"
+msgstr "Manette Bouton Start"
+
+#: engines/snatcher/metaengine.cpp:302
+msgid "Controller Up"
+msgstr "Manette Haut"
+
+#: engines/snatcher/metaengine.cpp:303
+msgid "Controller Down"
+msgstr "Manette Bas"
+
+#: engines/snatcher/metaengine.cpp:304
+msgid "Controller Left"
+msgstr "Manette Gauche"
+
+#: engines/snatcher/metaengine.cpp:305
+msgid "Controller Right"
+msgstr "Manette Droite"
+
+#: engines/snatcher/metaengine.cpp:306
+msgid "Controller Up Left"
+msgstr "Manette Haut Gauche"
+
+#: engines/snatcher/metaengine.cpp:307
+msgid "Controller Up Right"
+msgstr "Manette Haut Droite"
+
+#: engines/snatcher/metaengine.cpp:308
+msgid "Controller Down Left"
+msgstr "Manette Bas Gauche"
+
+#: engines/snatcher/metaengine.cpp:309
+msgid "Controller Down Right"
+msgstr "Manette Bas Droite"
+
 #: engines/stark/metaengine.cpp:41
 msgid "Load modded assets"
 msgstr "Charger des ressources modifiées"
@@ -15677,11 +16253,11 @@ msgstr ""
 "Lorsque le filtrage linéaire est activé, les graphismes d'arrière-plan sont "
 "plus lisses en mode plein écran, au prix de certains détails."
 
-#: engines/stark/metaengine.cpp:63 engines/ultima/metaengine.cpp:144
+#: engines/stark/metaengine.cpp:63 engines/ultima/metaengine.cpp:162
 msgid "Enable font anti-aliasing"
 msgstr "Activer l'anti-crénelage des polices"
 
-#: engines/stark/metaengine.cpp:64 engines/ultima/metaengine.cpp:145
+#: engines/stark/metaengine.cpp:64 engines/ultima/metaengine.cpp:163
 msgid "When font anti-aliasing is enabled, the text is smoother."
 msgstr ""
 "Quand l'anti-crénelage des polices est activé, les textes affichés sont plus "
@@ -16005,7 +16581,10 @@ msgstr ""
 msgid "Additional options:"
 msgstr "Options supplémentaires :"
 
-#: engines/sword1/metaengine.cpp:301
+#: engines/sword1/metaengine.cpp:301 engines/ultima/ultima0/metaengine.cpp:43
+#: engines/ultima/ultima1/metaengine.cpp:44
+#: engines/ultima/ultima2/metaengine.cpp:44
+#: engines/ultima/ultima3/metaengine.cpp:44
 msgid "Main menu"
 msgstr "Menu principal"
 
@@ -16292,25 +16871,25 @@ msgstr "Sauvegarder et charger une partie"
 msgid "Main menu / Exit"
 msgstr "Menu principal / Sortir"
 
-#: engines/touche/metaengine.cpp:138
+#: engines/touche/metaengine.cpp:139
 msgid "Skip sequence / open quit dialog"
 msgstr "Passer la séquence / ouvrir la fenêtre Quitter"
 
 #. I18N: The actor walking pace is increased
-#: engines/touche/metaengine.cpp:157
+#: engines/touche/metaengine.cpp:158
 msgid "Enable fast walk"
 msgstr "Activer la marche rapide"
 
 #. I18N: The actor walking pace is decreased
-#: engines/touche/metaengine.cpp:164
+#: engines/touche/metaengine.cpp:165
 msgid "Disable fast walk"
 msgstr "Désactiver la marche rapide"
 
-#: engines/touche/metaengine.cpp:176
+#: engines/touche/metaengine.cpp:177
 msgid "Toggle between voice / text / text and voice"
 msgstr "Basculer entre voix / textes / textes et voix"
 
-#: engines/touche/metaengine.cpp:185
+#: engines/touche/metaengine.cpp:186
 msgid "Press \"Yes\" Key"
 msgstr "Appuyer sur la touche \"Oui\""
 
@@ -16461,11 +17040,11 @@ msgstr "Jeu en version américaine"
 msgid "Enable the USA specific version flags"
 msgstr "Active les indicateurs spécifiques de la version américaine"
 
-#: engines/twine/metaengine.cpp:132 engines/ultima/metaengine.cpp:100
+#: engines/twine/metaengine.cpp:132 engines/ultima/metaengine.cpp:118
 msgid "Enable high resolution"
 msgstr "Activer la haute résolution"
 
-#: engines/twine/metaengine.cpp:133 engines/ultima/metaengine.cpp:101
+#: engines/twine/metaengine.cpp:133 engines/ultima/metaengine.cpp:119
 msgid "Enable a higher resolution for the game"
 msgstr "Active la haute résolution dans le jeu"
 
@@ -16711,187 +17290,528 @@ msgstr ""
 "Ce jeu nécessite les Framebuffer Objects OpenGL, qui ne sont pas pris en "
 "charge par votre système"
 
-#: engines/ultima/metaengine.cpp:67
+#: engines/ultima/metaengine.cpp:85
 msgid "Enable frame skipping"
 msgstr "Activer le saut de frames"
 
-#: engines/ultima/metaengine.cpp:68
+#: engines/ultima/metaengine.cpp:86
 msgid "Allow the game to skip animation frames when running too slow."
 msgstr ""
 "Permet au jeu de sauter des frames d'animation lorsque celui-ci tourne trop "
 "lentement."
 
-#: engines/ultima/metaengine.cpp:78
+#: engines/ultima/metaengine.cpp:96
 msgid "Enable frame limiting"
 msgstr "Activer la limitation des frames"
 
-#: engines/ultima/metaengine.cpp:79
+#: engines/ultima/metaengine.cpp:97
 msgid "Limits the speed of the game to prevent running too fast."
 msgstr ""
 "Limite la vitesse du jeu pour éviter que celui-ci ne tourne trop rapidement."
 
-#: engines/ultima/metaengine.cpp:90
+#: engines/ultima/metaengine.cpp:108
 msgid "Allow cheats by commands and a menu when player is clicked."
 msgstr ""
 "Autorise les tricheries via des commandes et un menu lorsque l'on clique sur "
 "le joueur."
 
-#: engines/ultima/metaengine.cpp:111
+#: engines/ultima/metaengine.cpp:129
 msgid "Play foot step sounds"
 msgstr "Jouer les bruits de pas"
 
-#: engines/ultima/metaengine.cpp:112
+#: engines/ultima/metaengine.cpp:130
 msgid "Plays sound when the player moves."
 msgstr "Le son est joué lorsque le joueur se déplace."
 
-#: engines/ultima/metaengine.cpp:122
+#: engines/ultima/metaengine.cpp:140
 msgid "Enable jump to mouse position"
 msgstr "Activer le saut sur la position de la souris"
 
-#: engines/ultima/metaengine.cpp:123
+#: engines/ultima/metaengine.cpp:141
 msgid ""
 "Jumping while not moving targets the mouse cursor rather than direction only."
 msgstr ""
 "Permet de sauter instantanément à la position du curseur de la souris sans "
 "se déplacer à l'aide des directions."
 
-#: engines/ultima/metaengine.cpp:133
+#: engines/ultima/metaengine.cpp:151
 msgid "Enable font replacement"
 msgstr "Activer le remplacement des polices"
 
-#: engines/ultima/metaengine.cpp:134
+#: engines/ultima/metaengine.cpp:152
 msgid "Replaces game fonts with rendered fonts"
 msgstr "Remplace les polices du jeu par des polices de rendu"
 
 #. I18N: Silencer is the player-character in Crusader games, known as the Avatar in Ultima series.
-#: engines/ultima/metaengine.cpp:156
+#: engines/ultima/metaengine.cpp:174
 msgid "Camera moves with Silencer"
 msgstr "La caméra se déplace avec le Silencer"
 
-#: engines/ultima/metaengine.cpp:157
+#: engines/ultima/metaengine.cpp:175
 msgid ""
 "Camera tracks the player movement rather than snapping to defined positions."
 msgstr ""
 "La caméra suit le mouvement du joueur plutôt que de se placer à des "
 "positions définies."
 
-#: engines/ultima/metaengine.cpp:167
+#: engines/ultima/metaengine.cpp:185
+msgid "Choose the attribute to boost"
+msgstr "Choisir la caractéristique à augmenter"
+
+#: engines/ultima/metaengine.cpp:186
+msgid ""
+"Lets you choose which attribute is raised by the \"ALAKAZAM!\" gift from the "
+"Offer command, as the Ultima II Upgrade does, instead of it being random"
+msgstr ""
+"Vous permet de choisir quelle caractéristique est améliorée par le cadeau "
+"\"ALAKAZAM!\" de la commande Offrir, comme le fait la version Upgrade "
+"d'Ultima II, au lieu que ce soit aléatoire"
+
+#: engines/ultima/metaengine.cpp:196
+msgid "Mixed case, colored text"
+msgstr "Majuscules et minuscules, texte en couleur"
+
+#: engines/ultima/metaengine.cpp:197
+msgid ""
+"Shows text in mixed case, and in color with the EGA graphics, as the Ultima "
+"II Upgrade does, instead of in capitals"
+msgstr ""
+"Affiche le texte en majuscules et minuscules, et en couleur avec les "
+"graphismes EGA, comme le fait la version Upgrade d'Ultima II, au lieu de "
+"l'afficher en majuscules"
+
+#: engines/ultima/metaengine.cpp:207
+msgid "Increase monster generation"
+msgstr "Augmenter la génération de monstres"
+
+#: engines/ultima/metaengine.cpp:208
+msgid ""
+"Doubles the rate monsters and ships appear in the world, and increases it in "
+"dungeons, as in the Ultima III Upgrade"
+msgstr ""
+"Double la fréquence d'apparition des monstres et des navires dans le monde, "
+"et l'augmente dans les donjons, comme dans la version Upgrade d'Ultima III"
+
+#: engines/ultima/metaengine.cpp:218
+msgid "Halve food consumption"
+msgstr "Demi-consommation de la nourriture"
+
+#: engines/ultima/metaengine.cpp:219
+msgid ""
+"Food is eaten at half the original rate. The Ultima III Upgrade does this"
+msgstr ""
+"La nourriture est consommée deux fois plus lentement qu'à l'origine. C'est "
+"l'effet de la version Upgrade d'Ultima III"
+
+#: engines/ultima/metaengine.cpp:229
+msgid "Show moon phase icons"
+msgstr "Afficher les icônes des phase lunaire"
+
+#: engines/ultima/metaengine.cpp:230
+msgid ""
+"Shows the phases of the moons as pictures rather than numbers, as in the "
+"Ultima III Upgrade"
+msgstr ""
+"Affiche les phases de la lune en images plutôt qu'en nombres, comme dans la "
+"version Upgrade d'Ultima III"
+
+#: engines/ultima/metaengine.cpp:240
+msgid "Play Upgrade music"
+msgstr "Jouer la musique \"Upgrade\""
+
+#: engines/ultima/metaengine.cpp:241
+msgid "Plays the music that the Ultima V Upgrade adds to the game"
+msgstr "Joue la musique que la version Upgrade d'Ultima V ajoute au jeu"
+
+#: engines/ultima/metaengine.cpp:251
+msgid "Play MIDI music"
+msgstr "Jouer la musique MIDI"
+
+#: engines/ultima/metaengine.cpp:252
+msgid "Plays the music that the Ultima III Upgrade adds to the game"
+msgstr "Joue la musique que la version Upgrade d'Ultima III ajoute au jeu"
+
+#: engines/ultima/metaengine.cpp:262
+msgid "Use Upgrade sound effects"
+msgstr "Utiliser les effets sonores \"Upgrade\""
+
+#: engines/ultima/metaengine.cpp:263
+msgid ""
+"Plays the sound effects with the timing of the Ultima III Upgrade, which "
+"doesn't depend on the speed of the computer"
+msgstr ""
+"Joue les effets sonores selon le timing de la version Upgrade d'Ultima III, "
+"qui ne dépend pas de la vitesse de l'ordinateur"
+
+#: engines/ultima/metaengine.cpp:273 engines/ultima/metaengine.cpp:284
+#: engines/ultima/metaengine.cpp:295
+msgid "Use textured dungeon walls"
+msgstr "Utiliser les murs de donjons texturés"
+
+#: engines/ultima/metaengine.cpp:274
+msgid ""
+"Draws the view in dungeons using pictures of stone walls, doors, ladders and "
+"chests rather than lines. Only used with VGA graphics"
+msgstr ""
+"Affiche la vue dans les donjons à l'aide d'images de murs en pierre, de "
+"portes, d'échelles et de coffres plutôt qu'à l'aide de lignes. Utilisé "
+"uniquement avec les graphismes VGA"
+
+#: engines/ultima/metaengine.cpp:285
+msgid ""
+"Draws the view in dungeons using pictures of stone walls, doors, ladders, "
+"chests, coffins and monsters rather than lines. Only used with the EGA "
+"graphics"
+msgstr ""
+"Affiche la vue dans les donjons à l'aide d'images de murs en pierre, de "
+"portes, d'échelles, de coffres, de cercueils et de monstres plutôt qu'à "
+"l'aide de lignes. Utilisé uniquement avec les graphismes EGA"
+
+#: engines/ultima/metaengine.cpp:296
+msgid ""
+"Draws the view in dungeons using pictures of stone walls, doors, ladders, "
+"chests and monsters rather than lines. Only used with the EGA graphics, "
+"other than Commodore 64"
+msgstr ""
+"Affiche la vue dans les donjons à l'aide d'images de murs en pierre, de "
+"portes, d'échelles, de coffres et de monstres plutôt qu'à l'aide de lignes. "
+"Utilisé uniquement avec les graphismes EGA, sauf sur Commodore 64"
+
+#: engines/ultima/metaengine.cpp:306
 msgid "Always enable Christmas easter-egg"
 msgstr "Toujours activer l'easter-egg de Noël"
 
-#: engines/ultima/metaengine.cpp:168
+#: engines/ultima/metaengine.cpp:307
 msgid "Enable the Christmas music at any time of year."
 msgstr "Active la musique de Noël à tout moment de l'année."
 
-#: engines/ultima/shared/early/ultima_early.cpp:68
-msgid "Could not find correct ultima.dat datafile"
-msgstr "Le fichier de données ultima.dat correct n'a pas été trouvé"
+#: engines/ultima/shared/engine/graphics_options.cpp:47
+msgid ""
+"Which of the game's renderers to use. This can also be changed from the "
+"game's title screen."
+msgstr ""
+"Quel moteur de rendu utiliser dans le jeu. Peut également être modifié "
+"depuis l'écran titre du jeu."
 
-#: engines/ultima/ultima0/metaengine.cpp:49
+#: engines/ultima/shared/engine/graphics_options.cpp:48
+msgid "Which of the game's renderers to use."
+msgstr "Quel moteur de rendu utiliser dans le jeu."
+
+#: engines/ultima/ultima0/metaengine.cpp:42
+#: engines/ultima/ultima1/metaengine.cpp:43
+#: engines/ultima/ultima2/metaengine.cpp:43
+#: engines/ultima/ultima3/metaengine.cpp:43
+msgid "Exit game"
+msgstr "Quitter le jeu"
+
+#: engines/ultima/ultima0/metaengine.cpp:53
 msgid "Swing"
 msgstr "Basculer"
 
-#: engines/ultima/ultima0/metaengine.cpp:50
+#: engines/ultima/ultima0/metaengine.cpp:54
 msgid "Throw"
 msgstr "Lancer"
 
-#: engines/ultima/ultima0/metaengine.cpp:51
+#: engines/ultima/ultima0/metaengine.cpp:55
 msgid "Food"
 msgstr "Nourriture"
 
-#: engines/ultima/ultima0/metaengine.cpp:52
+#: engines/ultima/ultima0/metaengine.cpp:56
 msgid "Rapier"
 msgstr "Rapière"
 
-#: engines/ultima/ultima0/metaengine.cpp:53
+#: engines/ultima/ultima0/metaengine.cpp:57
 msgid "Axe"
 msgstr "Hache"
 
-#: engines/ultima/ultima0/metaengine.cpp:54
+#: engines/ultima/ultima0/metaengine.cpp:58
 msgid "Shield"
 msgstr "Bouclier"
 
-#: engines/ultima/ultima0/metaengine.cpp:55
+#: engines/ultima/ultima0/metaengine.cpp:59
 msgid "Bow & arrow"
 msgstr "Arc et flèches"
 
-#: engines/ultima/ultima0/metaengine.cpp:56
+#: engines/ultima/ultima0/metaengine.cpp:60
 msgid "Magic amulet"
 msgstr "Amulette magique"
 
-#: engines/ultima/ultima0/metaengine.cpp:57
+#: engines/ultima/ultima0/metaengine.cpp:61
 msgid "Amulet option 1"
 msgstr "Amulette option 1"
 
-#: engines/ultima/ultima0/metaengine.cpp:58
+#: engines/ultima/ultima0/metaengine.cpp:62
 msgid "Amulet option 2"
 msgstr "Amulette option 2"
 
-#: engines/ultima/ultima0/metaengine.cpp:59
+#: engines/ultima/ultima0/metaengine.cpp:63
 msgid "Amulet option 3"
 msgstr "Amulette option 3"
 
-#: engines/ultima/ultima0/metaengine.cpp:60
+#: engines/ultima/ultima0/metaengine.cpp:64
 msgid "Amulet option 4"
 msgstr "Amulette option 4"
 
-#: engines/ultima/ultima0/metaengine.cpp:65
+#: engines/ultima/ultima0/metaengine.cpp:69
 msgid "North"
 msgstr "Nord"
 
-#: engines/ultima/ultima0/metaengine.cpp:66
+#: engines/ultima/ultima0/metaengine.cpp:70
 msgid "South"
 msgstr "Sud"
 
-#: engines/ultima/ultima0/metaengine.cpp:67
+#: engines/ultima/ultima0/metaengine.cpp:71
 msgid "West"
 msgstr "Ouest"
 
-#: engines/ultima/ultima0/metaengine.cpp:68
+#: engines/ultima/ultima0/metaengine.cpp:72
 msgid "East"
 msgstr "Est"
 
-#: engines/ultima/ultima0/metaengine.cpp:69
-#: engines/ultima/ultima0/metaengine.cpp:83
+#: engines/ultima/ultima0/metaengine.cpp:73
+#: engines/ultima/ultima0/metaengine.cpp:87
 msgid "Enter / Exit"
 msgstr "Entrer / Sortir"
 
-#: engines/ultima/ultima0/metaengine.cpp:72
-#: engines/ultima/ultima0/metaengine.cpp:86
+#: engines/ultima/ultima0/metaengine.cpp:76
+#: engines/ultima/ultima0/metaengine.cpp:90
 msgid "Pass / Wait"
 msgstr "Passer / Attendre"
 
-#: engines/ultima/ultima0/metaengine.cpp:73
-#: engines/ultima/ultima0/metaengine.cpp:87
+#: engines/ultima/ultima0/metaengine.cpp:77
+#: engines/ultima/ultima0/metaengine.cpp:91
 msgid "Minimap"
 msgstr "Mini carte"
 
-#: engines/ultima/ultima0/metaengine.cpp:79
+#: engines/ultima/ultima0/metaengine.cpp:83
 msgid "Turn around"
 msgstr "Se retourner"
 
-#: engines/ultima/ultima0/metaengine.cpp:98
-#: engines/ultima/ultima0/metaengine.cpp:106
-#: engines/ultima/ultima0/metaengine.cpp:111
-#: engines/ultima/ultima0/metaengine.cpp:117
-#: engines/ultima/ultima0/metaengine.cpp:123
+#: engines/ultima/ultima0/metaengine.cpp:102
+#: engines/ultima/ultima0/metaengine.cpp:110
+#: engines/ultima/ultima0/metaengine.cpp:115
+#: engines/ultima/ultima0/metaengine.cpp:121
+#: engines/ultima/ultima0/metaengine.cpp:127
+#: engines/ultima/ultima1/metaengine.cpp:119
+#: engines/ultima/ultima1/metaengine.cpp:125
+#: engines/ultima/ultima1/metaengine.cpp:130
+#: engines/ultima/ultima1/metaengine.cpp:136
+#: engines/ultima/ultima2/metaengine.cpp:89
+#: engines/ultima/ultima2/metaengine.cpp:95
+#: engines/ultima/ultima2/metaengine.cpp:100
+#: engines/ultima/ultima3/metaengine.cpp:89
+#: engines/ultima/ultima3/metaengine.cpp:95
+#: engines/ultima/ultima3/metaengine.cpp:100
 msgid "Basic keys"
 msgstr "Touches de base"
 
-#: engines/ultima/ultima0/metaengine.cpp:99
-#: engines/ultima/ultima0/metaengine.cpp:112
+#: engines/ultima/ultima0/metaengine.cpp:103
+#: engines/ultima/ultima0/metaengine.cpp:116
 msgid "Menu keys"
 msgstr "Touches de menus"
 
-#: engines/ultima/ultima0/metaengine.cpp:100
-#: engines/ultima/ultima0/metaengine.cpp:118
+#: engines/ultima/ultima0/metaengine.cpp:104
+#: engines/ultima/ultima0/metaengine.cpp:122
 msgid "Overworld keys"
 msgstr "Touches du monde extérieur"
 
-#: engines/ultima/ultima0/metaengine.cpp:101
-#: engines/ultima/ultima0/metaengine.cpp:124
+#: engines/ultima/ultima0/metaengine.cpp:105
+#: engines/ultima/ultima0/metaengine.cpp:128
 msgid "Dungeon keys"
 msgstr "Touches des donjons"
+
+#: engines/ultima/ultima1/gfx/render_mode.cpp:34
+msgid "CGA (4 colors)"
+msgstr "CGA (4 couleurs)"
+
+#: engines/ultima/ultima1/gfx/render_mode.cpp:34
+msgid "EGA / Tandy (16 colors)"
+msgstr "EGA / Tandy (16 couleurs)"
+
+#: engines/ultima/ultima1/metaengine.cpp:53
+msgid "Attack Up"
+msgstr "Attaque Haut"
+
+#: engines/ultima/ultima1/metaengine.cpp:54
+msgid "Attack Down"
+msgstr "Attaque Bas"
+
+#: engines/ultima/ultima1/metaengine.cpp:55
+msgid "Attack Left"
+msgstr "Attaque Gauche"
+
+#: engines/ultima/ultima1/metaengine.cpp:56
+msgid "Attack Right"
+msgstr "Attaque Droite"
+
+#: engines/ultima/ultima1/metaengine.cpp:58
+#: engines/ultima/ultima1/metaengine.cpp:89
+#: engines/ultima/ultima2/metaengine.cpp:54
+#: engines/ultima/ultima3/metaengine.cpp:54
+#: engines/ultima/ultima4/metaengine.cpp:49
+msgid "Board"
+msgstr "Monter à bord"
+
+#: engines/ultima/ultima1/metaengine.cpp:64
+#: engines/ultima/ultima1/metaengine.cpp:95
+msgid "Hyperjump"
+msgstr "Hyper saut"
+
+#: engines/ultima/ultima1/metaengine.cpp:65
+#: engines/ultima/ultima1/metaengine.cpp:96
+msgid "Inform"
+msgstr "Informer"
+
+#: engines/ultima/ultima1/metaengine.cpp:66
+#: engines/ultima/ultima1/metaengine.cpp:97
+#: engines/ultima/ultima2/metaengine.cpp:63
+#: engines/ultima/ultima3/metaengine.cpp:63
+msgid "Klimb"
+msgstr "Grimper"
+
+#: engines/ultima/ultima1/metaengine.cpp:67
+#: engines/ultima/ultima1/metaengine.cpp:98
+msgid "Noise"
+msgstr "Son"
+
+#: engines/ultima/ultima1/metaengine.cpp:70
+#: engines/ultima/ultima1/metaengine.cpp:101
+#: engines/ultima/ultima2/metaengine.cpp:70
+#: engines/ultima/ultima3/metaengine.cpp:70
+msgid "Ready"
+msgstr "Préparer"
+
+#: engines/ultima/ultima1/metaengine.cpp:71
+#: engines/ultima/ultima1/metaengine.cpp:102
+#: engines/ultima/ultima2/metaengine.cpp:71
+#: engines/ultima/ultima3/metaengine.cpp:71
+msgid "Steal"
+msgstr "Voler"
+
+#: engines/ultima/ultima1/metaengine.cpp:72
+#: engines/ultima/ultima1/metaengine.cpp:103
+#: engines/ultima/ultima2/metaengine.cpp:72
+#: engines/ultima/ultima3/metaengine.cpp:72
+msgid "Transact"
+msgstr "Négocier"
+
+#: engines/ultima/ultima1/metaengine.cpp:74
+#: engines/ultima/ultima1/metaengine.cpp:105
+msgid "View change"
+msgstr "Changer la vue"
+
+#: engines/ultima/ultima1/metaengine.cpp:75
+#: engines/ultima/ultima1/metaengine.cpp:106
+#: engines/ultima/ultima2/metaengine.cpp:76
+#: engines/ultima/ultima3/metaengine.cpp:76
+msgid "eXit"
+msgstr "Sortir"
+
+#: engines/ultima/ultima1/metaengine.cpp:76
+#: engines/ultima/ultima1/metaengine.cpp:107
+#: engines/ultima/ultima2/metaengine.cpp:78
+#: engines/ultima/ultima3/metaengine.cpp:78
+msgid "Ztats"
+msgstr "Statistiques"
+
+#. I18N: Going over something carefully
+#: engines/ultima/ultima1/metaengine.cpp:77
+#: engines/ultima/ultima1/metaengine.cpp:108
+#: engines/ultima/ultima2/metaengine.cpp:68
+#: engines/ultima/ultima3/metaengine.cpp:68
+#: engines/ultima/ultima4/metaengine.cpp:66
+msgid "Pass"
+msgstr "Passer"
+
+#: engines/ultima/ultima1/metaengine.cpp:120
+#: engines/ultima/ultima1/metaengine.cpp:131
+#: engines/ultima/ultima1/metaengine.cpp:137
+#: engines/ultima/ultima2/metaengine.cpp:90
+#: engines/ultima/ultima2/metaengine.cpp:101
+#: engines/ultima/ultima3/metaengine.cpp:90
+#: engines/ultima/ultima3/metaengine.cpp:101
+msgid "Gameplay keys"
+msgstr "Touches de gameplay"
+
+#: engines/ultima/ultima2/data/data.cpp:45
+#: engines/ultima/ultima3/data/data.cpp:41
+#: engines/ultima/ultima5/data/data.cpp:43
+msgid "Original (CGA)"
+msgstr "D'origine (CGA)"
+
+#: engines/ultima/ultima2/data/data.cpp:45
+#: engines/ultima/ultima3/data/data.cpp:41
+msgid "Composite monitor (CGA)"
+msgstr "Moniteur Composite (CGA)"
+
+#: engines/ultima/ultima2/data/data.cpp:45
+msgid "Standard EGA"
+msgstr "EGA standard"
+
+#: engines/ultima/ultima2/data/data.cpp:46
+msgid "Classic EGA (v1.0)"
+msgstr "EGA classique (v1.0)"
+
+#: engines/ultima/ultima2/data/data.cpp:46
+msgid "Alternate EGA (Wiltshire Dragon)"
+msgstr "EGA alternatif (Wiltshire Dragon)"
+
+#: engines/ultima/ultima2/data/data.cpp:46
+msgid "Commodore 64"
+msgstr "Commodore 64"
+
+#: engines/ultima/ultima2/metaengine.cpp:56
+#: engines/ultima/ultima3/metaengine.cpp:56
+#: engines/ultima/ultima4/metaengine.cpp:52
+#: engines/ultima/ultima8/metaengine.cpp:107
+msgid "Descend"
+msgstr "Descendre"
+
+#: engines/ultima/ultima2/metaengine.cpp:60
+#: engines/ultima/ultima3/metaengine.cpp:60
+msgid "Hyper"
+msgstr "Hyper"
+
+#: engines/ultima/ultima2/metaengine.cpp:61
+#: engines/ultima/ultima3/metaengine.cpp:61
+msgid "Ignite torch"
+msgstr "Enflammer la torche"
+
+#: engines/ultima/ultima2/metaengine.cpp:64
+#: engines/ultima/ultima3/metaengine.cpp:64
+msgid "Launch"
+msgstr "Décoller"
+
+#: engines/ultima/ultima2/metaengine.cpp:66
+#: engines/ultima/ultima3/metaengine.cpp:66
+msgid "Negate time"
+msgstr "Temps négatif"
+
+#: engines/ultima/ultima2/metaengine.cpp:67
+#: engines/ultima/ultima3/metaengine.cpp:67
+msgid "Offer"
+msgstr "Offrir"
+
+#: engines/ultima/ultima2/metaengine.cpp:75
+#: engines/ultima/ultima3/metaengine.cpp:75
+#: engines/ultima/ultima4/metaengine.cpp:75
+msgid "Wear armor"
+msgstr "Revêtir une armure"
+
+#: engines/ultima/ultima2/metaengine.cpp:77
+#: engines/ultima/ultima3/metaengine.cpp:77
+#: engines/ultima/ultima4/metaengine.cpp:76
+msgid "Yell"
+msgstr "Huer"
+
+#: engines/ultima/ultima3/data/data.cpp:41
+#: engines/ultima/ultima5/data/data.cpp:43
+msgid "EGA (16 colors)"
+msgstr "EGA (16 couleurs)"
+
+#: engines/ultima/ultima3/data/data.cpp:41
+msgid "VGA (256 colors)"
+msgstr "VGA (256 couleurs)"
 
 #: engines/ultima/ultima4/metaengine.cpp:43
 #: engines/ultima/ultima4/metaengine.cpp:133
@@ -16899,15 +17819,6 @@ msgstr "Touches des donjons"
 #: engines/ultima/ultima4/metaengine.cpp:148
 msgid "Abort action"
 msgstr "Abandonner l'action"
-
-#: engines/ultima/ultima4/metaengine.cpp:49
-msgid "Board"
-msgstr "Monter à bord"
-
-#: engines/ultima/ultima4/metaengine.cpp:52
-#: engines/ultima/ultima8/metaengine.cpp:107
-msgid "Descend"
-msgstr "Descendre"
 
 #: engines/ultima/ultima4/metaengine.cpp:56
 msgid "Get chest"
@@ -16942,11 +17853,6 @@ msgstr "Nouvel ordre"
 msgid "Open door"
 msgstr "Ouvrir une porte"
 
-#. I18N: Going over something carefully
-#: engines/ultima/ultima4/metaengine.cpp:66
-msgid "Pass"
-msgstr "Passer"
-
 #. I18N: Peer is used to look through keyholes or other small openings
 #: engines/ultima/ultima4/metaengine.cpp:68
 msgid "Peer"
@@ -16963,14 +17869,6 @@ msgstr "Apprêter une arme"
 #: engines/ultima/ultima4/metaengine.cpp:72
 msgid "Stats"
 msgstr "Statistiques"
-
-#: engines/ultima/ultima4/metaengine.cpp:75
-msgid "Wear armor"
-msgstr "Revêtir une armure"
-
-#: engines/ultima/ultima4/metaengine.cpp:76
-msgid "Yell"
-msgstr "Huer"
 
 #: engines/ultima/ultima4/metaengine.cpp:83
 msgid "Speed down"
@@ -18548,6 +19446,30 @@ msgstr ""
 "résolues.  Ces puzzles peuvent également être résolus à l'aide de sous-"
 "titres, s'ils sont pris en charge. Continuer à lancer le jeu ?"
 
+#~ msgid "Perform action"
+#~ msgstr "Exécuter l'action"
+
+#~ msgid "Next action / Cancel"
+#~ msgstr "Action suivante / Annuler"
+
+#~ msgid "Scroll to the left edge"
+#~ msgstr "Défiler jusqu'au bord gauche"
+
+#~ msgid "Scroll to the right edge"
+#~ msgstr "Défiler jusqu'au bord droite"
+
+#~ msgid "Skip cutscene / Cancel action / Menu"
+#~ msgstr "Passer la cinématique / Annuler l'action / Menu"
+
+#~ msgid "Cancel action / Menu"
+#~ msgstr "Annuler l'action / Menu"
+
+#~ msgid "Skip intro / Skip line"
+#~ msgstr "Passer l'intro / Passer la réplique"
+
+#~ msgid "Could not find correct ultima.dat datafile"
+#~ msgstr "Le fichier de données ultima.dat correct n'a pas été trouvé"
+
 #~ msgid "[nFM] RetroWave USB OPL3 Express (OPL3)"
 #~ msgstr "[nFM] RetroWave USB OPL3 Express (OPL3)"
 
@@ -18569,9 +19491,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Impossible d'accéder au chemin de sauvegarde défini globalement ! "
 #~ "Veuillez rétablir le chemin par défaut dans les options de ScummVM"
-
-#~ msgid "Toggle virtual keyboard"
-#~ msgstr "Act. / Désact. clavier virtuel"
 
 #~ msgid ""
 #~ "Please select the *root* of your external (physical) SD card. This is "
@@ -18852,9 +19771,6 @@ msgstr ""
 #~ msgid "Left Mouse Button"
 #~ msgstr "Souris Bouton gauche"
 
-#~ msgid "Right Mouse Button"
-#~ msgstr "Souris Bouton droit"
-
 #~ msgid "Left Shoulder"
 #~ msgstr "Tranche Gauche"
 
@@ -18890,9 +19806,6 @@ msgstr ""
 
 #~ msgid "Scroll Up"
 #~ msgstr "Défiler vers le haut"
-
-#~ msgid "Scroll Down"
-#~ msgstr "Défiler vers le bas"
 
 #~ msgid "Save Game"
 #~ msgstr "Sauvegarder"
@@ -19036,9 +19949,6 @@ msgstr ""
 #~ "Permet au jeu d'utiliser l'interface graphique du moteur et le menu "
 #~ "sauvegarder/charger d'origine. \t\tA activer avec l'option \"Demander la "
 #~ "confirmation en quittant\" pour une expérience plus fidèle."
-
-#~ msgid "Show memory consumption"
-#~ msgstr "Afficher la consommation de mémoire"
 
 #~ msgctxt "Options menu"
 #~ msgid "High resolution off"
@@ -19355,9 +20265,6 @@ msgstr ""
 
 #~ msgid "Touchpad mode disabled."
 #~ msgstr "Mode touchpad désactivé."
-
-#~ msgid "Control opacity"
-#~ msgstr "Opacité des contrôles"
 
 #~ msgid ""
 #~ "## Adding SAF paths to ScummVM directory list\n"
@@ -19961,9 +20868,6 @@ msgstr ""
 
 #~ msgid "Use Chapayev"
 #~ msgstr "Utiliser Chapayev"
-
-#~ msgid "Music menu"
-#~ msgstr "Menu Musique"
 
 #~ msgctxt "lowres"
 #~ msgid "Normal (no scaling)"

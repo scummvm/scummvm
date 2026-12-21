@@ -47,6 +47,9 @@ public:
 	void sortActiveActorsList();
 	void temporaryStoreSaveGameImage();
 	void storeSaveGameImage(SaveGame *state) override;
+	int addDimRegion(float x, float y, float w, float h, float level);
+	bool removeDimRegion(int id);
+	void clearDimRegions();
 
 private:
 	LuaBase *createLua() override;
@@ -58,6 +61,15 @@ private:
 	void sortTextObjects();
 	static bool compareLayer(const Layer *x, const Layer *y);
 	void sortLayers();
+	void drawDimRegions();
+
+	struct DimRegion {
+		int id;
+		float x, y, w, h;
+		float level;
+	};
+	Common::List<DimRegion> _dimRegions;
+	int _nextDimRegionId;
 
 	Common::List<TextObject *> _textObjects;
 	Common::List<Layer *> _layers;

@@ -18,12 +18,75 @@
 # This script is to extract shared modules definitions from ScummVM
 # Makefile.common, in order to be in sync with modifications upstream
 
-# Externally passed variables shall be:
 # $1 [REQ] ScummVM Makefile.common full path
+# $2 [REQ] Generated shared modules file
 
+if [ "$#" -ne 2 ]; then
+	echo "Usage: $0 <ScummVM Makefile.common> <shared modules file>" >&2
+	exit 1
+fi
 
-if [ -f "$1" ] ; then
-	sed -e ':a' -e 'N' -e '$!ba' -e 's/\n/§/g' -e 's|.*-include engines/engines.mk||' -e 's/###.*//' -e 's/§/\n/g' -e 's|MODULES|SHARED_MODULES|g' "$1"
+if [ ! -f "$1" ] || [ ! -r "$1" ]; then
+	echo "Cannot read ScummVM Makefile.common: $1" >&2
+	exit 1
+fi
+
+tmp=$(mktemp "$2.XXXXXX") || {
+	echo "Cannot create temporary shared modules file for: $2" >&2
+	exit 1
+}
+trap 'rm -f "$tmp"' EXIT
+
+if awk '
+	{
+		line = $0
+		sub(/\r$/, "", line)
+
+		if (line == "# After the game specific modules follow the shared modules") {
+			starts++
+			if (inside || ends)
+				bad_order = 1
+			inside = 1
+			next
+		}
+
+		if (line == "# The build rules follow - normally you should have no need to") {
+			ends++
+			if (!inside)
+				bad_order = 1
+			inside = 0
+			next
+		}
+
+		if (inside) {
+			print line
+			next
+		}
+
+		if (line ~ /^[ \t]*((override|export|private)[ \t]+)*MODULES[ \t]*[:+?!]*=/ ||
+		    line ~ /^[ \t]*(override[ \t]+)?undefine[ \t]+MODULES([ \t]|$)/) {
+			if (line !~ /^[ \t]*MODULES[ \t]*:=[ \t]*test[ \t]+devtools[ \t]+base[ \t]+\$\(MODULES\)[ \t]*$/ &&
+			    line !~ /^[ \t]*MODULES[ \t]*:=[ \t]*\$\(MODULES_ORIG\)[ \t]*$/)
+				unexpected_modules = 1
+		}
+	}
+	END {
+		if (starts != 1) exit 11
+		if (ends != 1 || bad_order) exit 12
+		if (unexpected_modules) exit 13
+	}
+' < "$1" > "$tmp"; then
+	if ! cmp -s "$tmp" "$2" && ! mv -f "$tmp" "$2"; then
+		echo "Cannot replace shared modules file: $2" >&2
+		exit 1
+	fi
 else
-	printf "\$(error Error retrieving shared modules definitions from main Makefile.common)"
+	status=$?
+	case "$status" in
+		11) echo "Missing or duplicate shared modules start anchor in $1" >&2 ;;
+		12) echo "Missing, duplicate or out-of-order shared modules end anchor in $1" >&2 ;;
+		13) echo "Unexpected MODULES assignment outside the shared modules block in $1" >&2 ;;
+		*) echo "Failed to extract shared modules from $1 (awk exit status $status)" >&2 ;;
+	esac
+	exit 1
 fi

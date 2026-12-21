@@ -1,0 +1,707 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/system.h"
+#include "hollywood/runaway/runaway3/engine.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+// The demo loads B90 for Marcelo's room, but its captions and dialogue still use room 10.
+const Room kScene2100 = {kBedroom, 1280, 1440, 31, "RESOURCE.B10", 0, 1, 3};
+const Room kDemoBedroom = {kBedroom, 1280, 1440, 20, "RESOURCE.B90", 0, 1, 3};
+
+void RunawayEngine::advanceMarcelo() {
+	if (!_demo && _state.flags[kCasinoUnlocked]) {
+		if (_npcFrame == 0 && _random.getRandomNumber(24))
+			return;
+		if (_npcFrame == 20 && _ambientVoice.isPlaying())
+			return;
+		if (_npcFrame == 12)
+			_audio.play(soundBank(), 190 + _random.getRandomNumber(4), Audio::Mixer::kSFXSoundType, _ambientVoice, _camera.y ? 80 : 160);
+		if (_npcFrame == 21)
+			playEffect(195 + _random.getRandomNumber(3));
+		_npcFrame = (_npcFrame + 1) % 35;
+		return;
+	}
+
+	// Both views use the same timeline. End each gesture at a pose from
+	// which Marcelo can start another gesture or return to the poster.
+	switch (_npcFrame) {
+	case 0:
+		if (!_choices.empty())
+			_npcFrame = 155;
+		else if (!_busy)
+			_npcFrame = 1;
+		break;
+	case 10: {
+		const uint roll = _random.getRandomNumber(99);
+		if (_busy || roll >= 45)
+			_npcFrame = 278;
+		else if (roll < 16)
+			_npcFrame = roll < 8 ? 11 : 40;
+		else if (roll < 20)
+			_npcFrame = 48;
+		else
+			_npcFrame = roll < 35 ? 75 : 107;
+		break;
+	}
+	case 20:
+		if (_busy || !_random.getRandomNumber(4))
+			++_npcFrame;
+		break;
+	case 38:
+	case 73:
+	case 105:
+		_npcFrame = 10;
+		break;
+	case 45:
+		_npcFrame = 20;
+		break;
+	case 81: {
+		const uint roll = _random.getRandomNumber(99);
+		if (_busy || roll < 10)
+			_npcFrame = 103;
+		else if (roll < 25)
+			_npcFrame = 82;
+		break;
+	}
+	case 91: {
+		const uint roll = _random.getRandomNumber(99);
+		if (_busy || roll < 20)
+			_npcFrame = 100;
+		else if (roll < 25)
+			_npcFrame = 92;
+		break;
+	}
+	case 98:
+		_npcFrame = 91;
+		break;
+	case 101:
+		_npcFrame = 81;
+		break;
+	case 107:
+		_npcFrame = _npcReverse ? 10 : 108;
+		_npcReverse = false;
+		break;
+	case 116: {
+		const uint roll = _random.getRandomNumber(99);
+		if (_busy) {
+			_npcFrame = 123;
+		} else if (roll < 10) {
+			_npcReverse = true;
+			_npcFrame = 115;
+		} else if (roll < 14) {
+			_npcFrame = roll < 12 ? 117 : 121;
+		}
+		break;
+	}
+	case 117:
+	case 121:
+		_npcFrame = _npcReverse ? 116 : _npcFrame == 117 ? 118 : 120;
+		_npcReverse = false;
+		break;
+	case 118:
+	case 120: {
+		const uint roll = _random.getRandomNumber(99);
+		if (_busy || roll < 4) {
+			_npcReverse = true;
+			_npcFrame = _npcFrame == 118 ? 117 : 121;
+		} else if (roll < 6) {
+			_npcReverse = _npcFrame == 120;
+			_npcFrame = 119;
+		}
+		break;
+	}
+	case 119:
+		_npcFrame = _npcReverse ? 118 : 120;
+		_npcReverse = false;
+		break;
+	case 155:
+		if (_npcReverse) {
+			_npcReverse = false;
+			_npcFrame = 0;
+		} else {
+			++_npcFrame;
+		}
+		break;
+	case 176:
+		if (!_choices.empty()) {
+			_npcFrame = 162;
+		} else {
+			_npcReverse = true;
+			_npcFrame = 161;
+		}
+		break;
+	case 137:
+	case 284:
+		_npcFrame = 0;
+		break;
+	default:
+		if (_npcReverse)
+			--_npcFrame;
+		else
+			++_npcFrame;
+	}
+}
+
+void RunawayEngine::drawBedroom() {
+	if (_camera.y)
+		drawAnimation(6, _animation == 7 ? MIN<uint>(_frame, 22) : _animation == 8 ? 23 + MIN<uint>(_frame, 20) : 43);
+	uint frame = _npcFrame;
+	if (_speaking && _npc) {
+		const uint mouth = mouthFrame();
+		frame = mouth == 0 ? 0 : mouth == 1 ? 286 : 136 + mouth;
+	}
+	const bool asleep = !_demo && _state.flags[kCasinoUnlocked];
+	if (asleep) {
+		if (!_camera.y)
+			drawAnimation(29, frame);
+	} else {
+		drawAnimation(_camera.y ? 10 : 9, frame);
+	}
+	if (_demo && !_camera.y && hasItem(kClips))
+		drawAnimation(17, 0);
+	drawActor();
+	drawAnimation(_camera.y ? 4 : 5, 0, true);
+	if (asleep && _camera.y)
+		drawAnimation(30, 0);
+	if (_demo && !_camera.y)
+		drawAnimation(18, _companion == 18 ? _frame : _state.flags[kCutElastics] ? 45 : 0);
+}
+
+void RunawayEngine::switchView(Common::Point target) {
+	// The views are stacked vertically. The two edges of each crossing
+	// strip correspond to the opposite ends of the strip in the other view.
+	const bool reverse = _camera.y != 0;
+	const int zone = reverse ? 5 : 4;
+	if (target == Common::Point() || _maps[_mask[target.y * _background.w + target.x]] != zone)
+		target = reverse ? Common::Point(710, 1375) : Common::Point(475, 585);
+	walkInView(target, reverse ? 4 : 3);
+	if (reverse) {
+		const int dx = CLIP<int>(_state.position.x - 513, 0, 391);
+		_state.position = Common::Point(583 - dx * 61 / 391, 569 - dx * 33 / 391);
+		_camera.y = 0;
+	} else {
+		const int dx = CLIP<int>(_state.position.x - 439, 0, 75);
+		_state.position = Common::Point(893 - dx * 334 / 75, 1342 - dx * 22 / 75);
+		_camera.y = kHeight;
+	}
+	static const byte facing[] = {5, 5, 7, 0, 1, 3, 3, 4};
+	_state.facing = facing[_state.facing];
+	_walk.reset(_state.position);
+}
+
+void RunawayEngine::useInBedroom(byte spot, byte item) {
+	switch (spot) {
+	case 1:
+		useOnMarcelo(item);
+		break;
+	case 22:
+		if (item == kBox || item == kElastics)
+			useOnMarcelo(item);
+		else
+			refuse();
+		break;
+	case 3:
+	case 5:
+	case 7:
+	case 8:
+	case 9:
+	case 16:
+		if ((spot == 7 || spot == 8) && (item == kFlower || item == kBox)) {
+			refuse();
+		} else if (item == kFlower || item == kBox) {
+			speak(277000);
+			walkInView(_state.position, 4);
+			speak(277010);
+		} else {
+			speak(_state.flags[kPutDownItem] && _random.getRandomBit() ? 1017000 : 277000);
+			_state.flags[kPutDownItem] = 1;
+		}
+		break;
+	case 6:
+		speak(277020);
+		break;
+	case 11:
+		if (item == kMachete)
+			say(49, 0);
+		else
+			refuse();
+		break;
+	case 12:
+		speak(277050);
+		break;
+	case 15:
+		if (_random.getRandomBit())
+			say(51, 0);
+		else
+			speak(1010000);
+		break;
+	case 18:
+	case 19:
+		if (_random.getRandomBit())
+			say(44, 0);
+		else
+			speak(277040);
+		break;
+	case 27:
+		if (item == kMachete)
+			speak(274000);
+		else
+			refuse();
+		break;
+	case 36:
+		if (item != kMachete) {
+			refuse();
+		} else if (_state.flags[kCutElastics]) {
+			speak(1014000 + 10 * _random.getRandomBit());
+		} else {
+			say(64, 0);
+			walkTo(947, 408, 3);
+			animate(19, 0, 44, 18);
+			_state.flags[kCutElastics] = 1;
+			take(kElastics, 1006000);
+		}
+		break;
+	default:
+		refuse();
+	}
+}
+
+void RunawayEngine::bedroomAction(byte spot, Verb verb, byte item) {
+	if (item) {
+		useInBedroom(spot, item);
+		return;
+	}
+	const bool look = verb == kLook;
+	byte *flags = _state.flags;
+	const uint roll = _random.getRandomNumber(99);
+	switch (spot) {
+	case 27: {
+		byte &count = flags[look ? kSeenSleepingMarcelo : kTalkedToSleepingMarcelo];
+		say(look ? 58 : 59, count < 2 ? count : _random.getRandomBit());
+		if (count < 2)
+			++count;
+		break;
+	}
+	case 1:
+	case 22:
+		if (look) {
+			if (flags[kOfferedBox] || flags[kOfferedBraces])
+				say(3, flags[kOfferedBox] ? 2 : 3);
+			else if (flags[kSeenMarcelo] < 2)
+				say(3, flags[kSeenMarcelo]++);
+			else
+				say(3, _random.getRandomBit());
+		} else {
+			walkTo(523, 535, 7);
+			talkToMarcelo();
+		}
+		break;
+	case 2:
+		if (look) {
+			if (_demo)
+				say(13, hasItem(kMachete) ? 11 : 10);
+			else
+				say(13, (hasItem(kMachete) ? 1 : 0) + (flags[kSeenRecreation] ? 2 : 0));
+			flags[kCheckedPillow] = 1;
+		} else if (!hasItem(kMachete)) {
+			if (!_demo) {
+				if (!flags[kCheckedPillow])
+					say(13, flags[kSeenRecreation] ? 2 : 0);
+				say(14, flags[kCheckedPillow] ? 1 : flags[kSeenRecreation] ? 5 : 0);
+			}
+			walkTo(963, 410, 1);
+			_music.pause(true);
+			if (_demo) {
+				playMusicCue(12);
+				animate(13, 0, 30);
+			} else {
+				animate(13, 0, 40);
+				playMusicCue(12);
+				animate(13, 41, -1, -1, lineId(14, 2));
+			}
+			take(kMachete, _demo ? lineId(13, 11) : lineId(14, flags[kSeenRecreation] ? 6 : 3));
+			_musicCue.stop();
+			_music.pause(false);
+			if (!_demo)
+				take(kMints, lineId(14, flags[kSeenRecreation] ? 7 : 4));
+		} else {
+			say(14, 11 + _random.getRandomNumber(1));
+		}
+		break;
+	case 3:
+		if (look)
+			say(15, roll < 30 ? 0 : roll < 60 ? 1 : roll < 80 ? 2 : 3);
+		else
+			say(16, _random.getRandomNumber(2));
+		break;
+	case 4:
+		if (look) {
+			if (flags[kSeenPillow] < 2)
+				say(17, flags[kSeenPillow]++);
+			else
+				say(17, roll < 70 ? 0 : 1);
+		} else if (flags[kTriedPillow] < 3) {
+			say(18, flags[kTriedPillow]++);
+		} else {
+			say(18, roll < 30 ? 0 : roll < 70 ? 1 : 2);
+		}
+		break;
+	case 5:
+		if (look)
+			say(19, _random.getRandomBit());
+		else if (roll < 80)
+			say(16, roll < 40 ? 0 : 1);
+		else
+			say(20, 0);
+		break;
+	case 6:
+		if (look) {
+			say(33, !flags[kSeenWindow] || roll < 30 ? 0 : roll < 70 ? 1 : 2);
+			flags[kSeenWindow] = 1;
+		} else if (!flags[kOpenedWindow]) {
+			say(34, 0);
+			say(34, 1);
+			flags[kOpenedWindow] = 1;
+		} else {
+			if (roll < 50)
+				say(34, 0);
+			say(34, 1 + _random.getRandomBit());
+		}
+		break;
+	case 7:
+		if (look) {
+			say(21, 1 + _random.getRandomNumber(1));
+		} else if (!_demo) {
+			say(22, _random.getRandomNumber(3));
+		} else if (!hasItem(kClips)) {
+			say(22, 20);
+			walkTo(963, 410, 1);
+			reachForItem(false);
+			take(kClips, lineId(22, 21));
+			reachForItem(true);
+		} else {
+			say(22, 3);
+		}
+		break;
+	case 8:
+		say(look ? 23 : 24, look ? (roll < 30 ? 0 : roll < 60 ? 1 : 2) : _random.getRandomBit());
+		break;
+	case 9:
+	case 16:
+		if (look) {
+			say(spot == 9 ? 27 : 25, _random.getRandomNumber(2));
+		} else if (flags[kTriedHatch]) {
+			const Flag flag = spot == 9 ? kTriedTableAfterHatch : kTriedOtherTableAfterHatch;
+			if (!flags[flag] || roll < 50)
+				say(26, 1);
+			else if (spot == 9)
+				say(27, 1);
+			else
+				speak(1024000);
+			flags[flag] = 1;
+		} else {
+			const Flag flag = spot == 9 ? kTriedTable : kTriedOtherTable;
+			if (!flags[flag] || roll < 50)
+				say(26, 0);
+			else
+				speak(1023000);
+			flags[flag] = 1;
+		}
+		break;
+	case 11:
+		if (!look) {
+			say(36, _random.getRandomNumber(1));
+		} else if (!flags[kSeenPoster]) {
+			say(35, 0);
+			say(35, 1);
+			flags[kSeenPoster] = 1;
+		} else {
+			if (_random.getRandomBit())
+				say(35, 0);
+			say(35, roll < 50 ? 1 : roll < 75 ? 2 : 3);
+		}
+		break;
+	case 12:
+		if (look) {
+			say(2, _random.getRandomNumber(1));
+		} else {
+			walkTo(727, 1262, 0);
+			animate(7);
+			enter(kCorridor, Common::Point(324, 520), 3);
+			animate(6, 0, 13, 7);
+		}
+		break;
+	case 15:
+		if (look) {
+			say(11, flags[kTriedHatch] ? 2 + _random.getRandomNumber(1) : flags[kSeenHatch]);
+			flags[kSeenHatch] = 1;
+		} else {
+			tryHatch();
+		}
+		break;
+	case 18:
+		if (!look) {
+			say(32, flags[kTriedHatch] ? 0 : flags[kTriedOtherWardrobe] ? 2 : 1);
+			flags[kTriedOtherWardrobe] = 1;
+		} else if (roll < 40) {
+			say(29, 3);
+		} else {
+			say(31, 0);
+		}
+		break;
+	case 19:
+		if (flags[kTriedHatch]) {
+			if (look) {
+				say(29, flags[kSeenWardrobe] ? _random.getRandomBit() : 0);
+				flags[kSeenWardrobe] = 1;
+			} else {
+				say(30, _random.getRandomBit());
+			}
+		} else if (look) {
+			say(29, 2 + _random.getRandomBit());
+		} else if (!flags[kTriedWardrobe]) {
+			speak(1014000 + 10 * _random.getRandomBit());
+			flags[kTriedWardrobe] = 1;
+		} else {
+			say(30, 2);
+		}
+		break;
+	case 20:
+		radiatorAction(look);
+		break;
+	case 36:
+		if (!look) {
+			say(63, 10 + _random.getRandomNumber(1));
+		} else if (flags[kCutElastics] || (flags[kSeenSuitcase] && roll >= 50)) {
+			say(62, 1);
+			walkInView(_state.position, 4);
+			say(62, 2);
+		} else {
+			say(62, 0);
+			flags[kSeenSuitcase] = 1;
+		}
+		break;
+	default:
+		refuse();
+	}
+}
+
+void RunawayEngine::reachForItem(bool returning) {
+	// This pickup uses the first three cels of the regular reach action.
+	const uint32 start = _system->getMillis();
+	while (running()) {
+		const uint frame = (_system->getMillis() - start) / kChapter2FrameTime;
+		if (frame >= 3 || poll(false))
+			break;
+		_playerFrame = returning ? 96 - frame : 94 + frame;
+		tick();
+	}
+	_playerFrame = 0;
+}
+
+void RunawayEngine::tryHatch() {
+	if (_state.flags[kTriedHatch]) {
+		say(12, 4 + _random.getRandomNumber(1));
+		return;
+	}
+	say(12, 50);
+	walkTo(481, 1318, 7);
+	animate(14, 0, 21);
+	animate(14, 22, 58, -1, lineId(12, 2));
+	_animation = 14;
+	_frame = 59;
+	say(12, 3);
+	// Frames 60-77 are mouth shapes for the hanging pose.
+	animate(14, 78, 90);
+	animate(15);
+	_state.position = Common::Point(457, 1346);
+	_state.facing = 3;
+	say(12, 4);
+	say(12, 5);
+	_state.flags[kTriedHatch] = 1;
+}
+
+void RunawayEngine::talkToMarcelo() {
+	byte *flags = _state.flags;
+	say(90, flags[kMetMarcelo] ? 20 + _random.getRandomNumber(1) : 20);
+	flags[kMetMarcelo] = 1;
+	Common::Array<Choice> options;
+	if (flags[kTriedHatch])
+		options.push_back({92, !flags[kAskedHatch] ? 0u : flags[kOfferedBox] ? 3u : 1u});
+	options.push_back({92, flags[kTriedHatch] || flags[kAskedAct] ? 11u : 10u});
+	if (!flags[kOfferedBraces])
+		options.push_back({92, flags[kAskedRope] ? 25u : 20u});
+	else
+		options.push_back({92, 26});
+	options.push_back({92, 34});
+	while (running()) {
+		const int choice = choose(options);
+		if (choice < 0)
+			return;
+		const uint variant = options.remove_at(choice).variant;
+		uint reply = variant;
+		if (variant == 1 && flags[kAskedHatch] > 1)
+			reply = flags[kAskedHatch] == 2 ? 2 : 2 * _random.getRandomBit();
+		say(93, reply, true);
+		switch (variant) {
+		case 0:
+		case 1:
+			if (flags[kAskedHatch] < 3)
+				++flags[kAskedHatch];
+			break;
+		case 10:
+		case 11:
+			flags[kAskedAct] = 1;
+			askAboutAct();
+			break;
+		case 20:
+			for (uint i = 21; i <= 23; ++i) {
+				say(92, i);
+				say(93, i, true);
+			}
+			say(92, 24);
+			flags[kAskedRope] = 1;
+			break;
+		case 26:
+			askAboutFlower();
+			break;
+		case 34:
+			return;
+		}
+	}
+}
+
+void RunawayEngine::askAboutAct() {
+	bool explain = true;
+	const bool retirement = hasItem(kBox);
+	uint next = 0;
+	while (running()) {
+		Common::Array<Choice> options;
+		if (explain)
+			options.push_back({94, 0});
+		if (_state.flags[kTriedHatch] && !hasItem(kBox) && !_state.flags[kCasinoUnlocked])
+			options.push_back({94, 2});
+		if (!next && retirement)
+			options.push_back({94, _state.flags[kAskedRetirement] ? 11u : 10u});
+		else if (next && next <= 17)
+			options.push_back({96, next});
+		options.push_back({94, 22});
+		const int choice = choose(options);
+		if (choice < 0)
+			return;
+		const uint variant = options[choice].variant;
+		if (variant == 22)
+			return;
+		if (options[choice].row == 96) {
+			say(97, next++, true);
+		} else if (variant == 0) {
+			say(95, _state.flags[kAskedBox] || !_random.getRandomNumber(3) ? 1 : 0, true);
+			_state.flags[kAskedBox] = 1;
+			explain = false;
+		} else if (variant == 2) {
+			say(95, 2, true);
+			say(94, 3);
+			take(kBox, lineId(94, 4));
+			say(95, 5, true);
+		} else {
+			say(95, 10, true);
+			_state.flags[kAskedRetirement] = 1;
+			next = 12;
+		}
+	}
+}
+
+void RunawayEngine::askAboutFlower() {
+	bool real = true;
+	uint next = 31;
+	while (running()) {
+		Common::Array<Choice> options;
+		if (real)
+			options.push_back({94, 30});
+		if (next <= 34)
+			options.push_back({94, next});
+		options.push_back({94, 36});
+		const int choice = choose(options);
+		if (choice < 0)
+			return;
+		const uint variant = options[choice].variant;
+		say(95, variant, true);
+		if (variant == 36)
+			return;
+		if (variant == 30)
+			real = false;
+		else
+			++next;
+	}
+}
+
+void RunawayEngine::useOnMarcelo(byte item) {
+	byte *flags = _state.flags;
+	if (item == kElastics && !flags[kMadeBraces]) {
+		speak(1019010);
+	} else if (item == kBox || item == kElastics) {
+		walkTo(523, 535, 7);
+		const bool box = item == kBox;
+		const Flag offered = box ? kOfferedBox : kOfferedBraces;
+		if (flags[box ? kOfferedBraces : kOfferedBox]) {
+			openCasino(box ? 5 : 6);
+		} else if (flags[offered]) {
+			say(box ? 5 : 6, flags[offered] == 1 || !_random.getRandomNumber(3) ? 10 : 11);
+			flags[offered] = 2;
+		} else {
+			for (uint i = 0; i <= (box ? 4u : 6u); ++i)
+				say(box ? 5 : 6, i, box ? i == 2 : i % 2 != 0);
+			flags[offered] = 1;
+		}
+	} else if (item == kFlower) {
+		say(43, 0);
+	} else {
+		say(7, 0);
+	}
+}
+
+void RunawayEngine::performAct(uint row) {
+	say(row, 20);
+	say(5, 21);
+	say(5, 22, true);
+	animate(16, 0, 44);
+	_animation = 16;
+	_frame = 44;
+	_music.stop();
+	playMusicCue(13);
+	say(5, 23);
+	say(5, 24, true);
+	// Frames 45-61 are the mouth shapes for the first pose.
+	animate(16, 62, 68);
+	_animation = 16;
+	_frame = 68;
+	playMusicCue(14);
+	say(5, 25);
+	_animation = -1;
+	playMusicCue(15);
+	playMovie("DATAVB05.000");
+}
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood

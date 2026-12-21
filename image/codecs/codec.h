@@ -139,6 +139,9 @@ Codec *createBitmapCodec(uint32 tag, uint32 streamTag, int width, int height, in
  */
 Codec *createQuickTimeCodec(uint32 tag, int width, int height, int bitsPerPixel);
 
+/** The sample description owns the optional decoder configuration. */
+Codec *createQuickTimeCodec(uint32 tag, int width, int height, int bitsPerPixel, Common::SeekableReadStream *extraData);
+
 } // End of namespace Image
 
 #endif

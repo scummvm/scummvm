@@ -1,0 +1,686 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/config-manager.h"
+#include "common/endian.h"
+#include "common/events.h"
+#include "common/memstream.h"
+#include "graphics/cursorman.h"
+#include "image/bmp.h"
+#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/runaway3/engine.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+static const RunawayInventoryGrid kInventoryGrid = {96, 6};
+static const Common::Point kInventoryOffset(386, -36);
+
+bool loadInterfaceBitmap(Common::File &file, uint chunk, int width, int height, Graphics::ManagedSurface &sheet) {
+	Common::Array<byte> pixels;
+	if (!readRunawayIndexedChunk(file, 24, 319, chunk, pixels))
+		return false;
+	Common::MemoryReadStream stream(pixels.data(), pixels.size());
+	Image::BitmapDecoder bitmap;
+	if (!bitmap.loadStream(stream) || !bitmap.getSurface() || bitmap.getSurface()->w != width ||
+			bitmap.getSurface()->h != height || !bitmap.getSurface()->format.aBits())
+		return false;
+	sheet.copyFrom(*bitmap.getSurface());
+	return true;
+}
+
+bool RunawayEngine::loadInterface() {
+	Common::File file;
+	if (!file.open("RESOURCE.000") || !file.seek(20) || file.readUint32LE() != 319 * 4)
+		return false;
+	Common::Array<byte> pixels, metrics;
+	if (!readRunawayIndexedChunk(file, 24, 319, 125, pixels) ||
+			!readRunawayIndexedChunk(file, 24, 319, 126, metrics) ||
+			!_font.loadTurtleDemo(Common::move(pixels), metrics))
+		return false;
+
+	for (uint i = 0; i < ARRAYSIZE(_toolbar); ++i) {
+		if (!readRunawayIndexedChunk(file, 24, 319, 250 + i, pixels) ||
+				!_toolbar[i].loadPackedAnimation(Common::move(pixels), true))
+			return false;
+	}
+
+	return true;
+}
+
+bool RunawayEngine::loadBank(SceneId id) {
+	const uint group = id / 1000;
+	if (group == _bank)
+		return true;
+
+	uint bag, icons, cursors, rows, captions;
+	switch (group) {
+	case 2: bag = 141; icons = 177; cursors = 115; rows = 36; captions = 2; break;
+	case 5: bag = 145; icons = 180; cursors = 121; rows = 10; captions = 5; break;
+	case 6: bag = 144; icons = 181; cursors = 117; rows = 21; captions = 4; break;
+	case 7: bag = 146; icons = 179; cursors = 120; rows = 13; captions = 6; break;
+	default: return false;
+	}
+
+	Common::File file;
+	Common::Array<byte> pixels;
+	if (!file.open("RESOURCE.000") || !_strings.loadCaptions(captions) || !loadPlayer(group) ||
+			!readRunawayIndexedChunk(file, 24, 319, bag, pixels) ||
+			!decodeRunawaySurface(pixels, kWidth, kHeight, _bag) ||
+			!readRunawayIndexedChunk(file, 24, 319, icons, pixels) ||
+			!_icons.loadPackedAnimation(Common::move(pixels), true) ||
+			!loadInterfaceBitmap(file, group == 7 ? 112 : 114, 1280, 1024, _cursors) ||
+			!loadInterfaceBitmap(file, cursors, 960, rows * 64, _itemCursors))
+		return false;
+	_cursor = -1;
+	_bank = group;
+	_music.stop();
+	_musicCue.stop();
+	return true;
+}
+
+bool FateStrings::loadCaptions(uint group) {
+	// Use the shared Runaway catalog for ScummVM's save and load errors.
+	if (_captions.empty())
+		RunawayStrings::load();
+	_captions.clear();
+	Common::File file;
+	if (!file.open("RESOURCE.005"))
+		return false;
+	// Shared verbs and each chapter have independent text keys.
+	for (uint bank : {0U, group}) {
+		if (!file.seek(8 + bank * 12 + 4))
+			return false;
+		const uint count = file.readUint32LE();
+		const uint32 offset = file.readUint32LE();
+		if (count > 4096 || (uint64)offset + count * 220 > (uint64)file.size() || !file.seek(offset))
+			return false;
+		for (uint i = 0; i < count; ++i) {
+			byte record[220];
+			if (file.read(record, sizeof(record)) != sizeof(record))
+				return false;
+			Caption caption;
+			caption.room = READ_LE_UINT32(record + 4);
+			caption.object = READ_LE_UINT32(record + 8);
+			caption.verb = READ_LE_UINT32(record + 12);
+			caption.type = READ_LE_UINT32(record + 216);
+			caption.text = decodeRunawayText(record + 16, 200, i);
+			_captions.push_back(caption);
+		}
+	}
+	return true;
+}
+
+Common::U32String FateStrings::caption(uint type, uint room, uint object, uint verb) const {
+	for (const Caption &c : _captions) {
+		if (c.room == room && c.object == object && c.verb == verb && c.type == type)
+			return c.text;
+	}
+	return Common::U32String();
+}
+
+uint RunawayEngine::itemFrame(byte item) const {
+	if (isChapter5(_state.room))
+		return chapter5ItemFrame(item);
+	switch (item) {
+	case kFlower: return 0;
+	case kBox: return 6;
+	case kMachete: return 18;
+	case kMints: return _state.flags[kGaveMint] ? 30 : 24;
+	case kBoard: return _state.flags[kBoardState] == 3 ? 42 : _state.flags[kBoardState] == 2 ? 48 : 36;
+	case kMarker: return 54;
+	case kElastics: return _state.flags[kMadeBraces] ? 66 : 60;
+	case kClips: return _state.flags[kMadeBraces] && !_demo ? 78 : 72;
+	case kWeight: return 84;
+	case kPlans: return 90;
+	case kFlashlight: return 96;
+	case kCandles: return 138;
+	case kTube: return 162;
+	case kChips: return 186;
+	case kPill: return 192;
+	case kFunnel: return 204;
+	case kKey: return 210;
+	default: return 0;
+	}
+}
+
+uint RunawayEngine::itemLabel(byte item) const {
+	if (_bank == 2 && item == kBox)
+		return 29;
+	if (_bank == 5 && item == kKnife)
+		return _state.flags[kExaminedKnife] ? 11 : 10;
+	return item;
+}
+
+void RunawayEngine::combine(byte item) {
+	if (isChapter5(_state.room))
+		combineChapter5(item);
+	else
+		combineChapter2(item);
+}
+
+void RunawayEngine::examine(byte item) {
+	if (isChapter5(_state.room))
+		examineChapter5(item);
+	else
+		examineChapter2(item);
+}
+
+byte RunawayEngine::inventoryAt(Common::Point pos) const {
+	const int slot = kInventoryGrid.slotAt(_state.items.size(), pos - kInventoryOffset);
+	return slot < 0 ? 0 : _state.items[slot];
+}
+
+void RunawayEngine::toggleMenuInventory() {
+	stopFightDialogue();
+	if (_demo && _state.room != kBedroom && _state.room != kCorridor)
+		return;
+	_inventory = !_inventory;
+	_spot = 0;
+	_toolbarTime = 0;
+}
+
+void RunawayEngine::showHelp() {
+	const SceneId scene = _state.room;
+	const Common::Point camera = _camera;
+	int image = -1;
+	const uint32 line = _bank == 2 ? chapter2Hint(image) : chapter5Hint(image);
+	const Room help = {kHelpRoom, kWidth, kHeight, 12, "RESOURCE.H01", 0, 0, 0};
+	if (!loadRoom(help)) {
+		fail("Cannot load the Runaway 3 help screen");
+		return;
+	}
+	_music.pause(true);
+	for (SoundChannel &channel : _ambience)
+		channel.pause(true);
+	_camera = Common::Point();
+	_state.room = kHelpRoom;
+	_toolbarTime = _spot = 0;
+	byte &greeting = _state.flags[kHintGreeting];
+	if (!greeting) {
+		playMovie("DATAVH00.000");
+		for (uint i = 3; i <= 7; ++i)
+			speak(2000000 + i * 10, true);
+	} else if (greeting < _bank) {
+		speak(2002010, true);
+		speak(2002060, true);
+	}
+	greeting = _bank;
+	if (image >= 0) {
+		if (!loadBackground(help, 1))
+			fail("Cannot load the Runaway 3 hint display");
+		_animation = _bank == 2 ? 7 : 10;
+		_frame = image;
+	}
+	speak(line, true);
+	if (line == 699140)
+		speak(2050000, true);
+	_animation = -1;
+	_state.room = scene;
+	_camera = camera;
+	_music.pause(false);
+	for (SoundChannel &channel : _ambience)
+		channel.pause(false);
+	if (running() && !loadRoom(*findRoom(scene)))
+		fail("Cannot return from the Runaway 3 help screen");
+}
+
+void RunawayEngine::toggleHotspots() {
+	if (!_inventory && _state.room != kEnd)
+		showHotspots(!isShowingHotspots());
+}
+
+Verb RunawayEngine::defaultVerb(byte spot) const {
+	if (_inventory || spot >= kHelpButton || _state.room == kEnd)
+		return kUse;
+	if ((_state.room == kAlley && spot >= 1 && spot <= 4) ||
+			(_state.room == kLadder && (spot == 1 || spot == 2)) ||
+			((_state.room == kTent || _state.room == kCamp) && spot == 1))
+		return kGo;
+	if (spot == kTurnAround || (_state.room == kBedroom && spot == 12) ||
+			(_state.room == kCorridor && ((spot >= 1 && spot <= 4) || spot >= 14)) ||
+			(_state.room == kPhotos && spot == 15))
+		return kGo;
+	if (((_state.room == kCasino || _state.room == kTelevision) && spot == 1) ||
+			(_state.room == kRecreation && (spot == 1 || spot == 2 || spot == 31)))
+		return kGo;
+	if ((_state.room == kCorridor && (spot == 5 || spot == 6 || spot == 9)) ||
+			(_state.room == kRecreation && (spot == 3 || spot == 4)))
+		return kTalk;
+	return kLook;
+}
+
+Verb RunawayEngine::alternateVerb(byte spot) const {
+	if (!_inventory && _state.room == kIroningRoom && spot == 1 && _state.flags[kWindowOpen])
+		return kGo;
+	if (!_inventory && ((_state.room == kCasino && spot == 2) || (_state.room == kRecreation && spot == 10)))
+		return kGo;
+	if (!_inventory && _state.room == kRecreation && (spot == 16 || spot == 17 || spot == 18 || spot == 26))
+		return kTalk;
+	if (!_inventory && _state.room == kLadder && spot == 6)
+		return kGo;
+	if (!_inventory && _state.room == kCamp && spot == 6)
+		return kGo;
+	if (!_inventory && ((_state.room == kCamp && spot == 2) ||
+			(_state.room == kTent && ((spot >= 2 && spot <= 4) || spot == 6))))
+		return kTalk;
+	if (!_inventory && _state.room == kBedroom && (spot == 1 || spot == 22 || spot == 27))
+		return kTalk;
+	return defaultVerb(spot) == kLook ? kUse : kLook;
+}
+
+static Common::U32String expandCommand(const Common::U32String &custom, const Common::U32String &item, const Common::U32String &target) {
+	Common::U32String text;
+	for (uint32 ch : custom) {
+		if (ch == '#')
+			text += item;
+		else if (ch == '@')
+			text += target;
+		else
+			text += ch;
+	}
+	return text;
+}
+
+Common::U32String RunawayEngine::command() const {
+	if (_spot >= kTurnAround)
+		return hotspotName(_spot);
+	const Common::U32String item = _strings.caption(4, 0, itemLabel(_held));
+	if (!_spot)
+		return _held ? _strings.caption(7, 0, 3) + item : Common::U32String();
+	const Common::U32String target = _inventory ? _strings.caption(4, 0, itemLabel(_spot)) : hotspotName(_spot);
+	if (_held) {
+		Common::U32String custom = _inventory ? _strings.caption(6, 0, _held, _spot) : _strings.caption(3, roomNumber(_state.room), _spot, _held);
+		if (!_inventory && _state.room == kTent) {
+			if (_spot == 7 && _held == kGrenade && _state.flags[kGrenadeUSB])
+				custom = _strings.caption(3, roomNumber(kTent), 11, 5);
+			else if (custom.empty())
+				custom = _strings.caption(3, roomNumber(kTent), _spot, 10);
+		}
+		if (!_inventory && _state.room == kAlley && custom.empty())
+			custom = _strings.caption(3, roomNumber(kAlley), _spot, 0);
+		if (!_inventory && _state.room == kCamp && custom.empty())
+			custom = _strings.caption(3, roomNumber(kCamp), _spot, 1);
+		if (!_inventory && _state.room == kIroningRoom && custom.empty()) {
+			uint action = 20;
+			if (_spot == 1 && _held == kBucket && _state.flags[kFullBucket])
+				action = 21;
+			if (_spot == 1 && _held == kScarf)
+				action = _state.flags[kMarkedScarf] ? 23 : 22;
+			if (_spot == 13 && _held == kIron)
+				action = 21;
+			custom = _strings.caption(3, roomNumber(kIroningRoom), _spot, action);
+		}
+		if (!_inventory && _state.room == kCorridor) {
+			if (_spot == 5 && _held != kFunnel) {
+				if (_held == kMachete || _held == kElastics)
+					custom = _strings.caption(3, roomNumber(kCorridor), 5, _held == kMachete ? 30 : 31);
+				else
+					custom = _strings.caption(3, roomNumber(kCorridor), 30, 30);
+			} else if (_spot <= 4 || (_spot >= 14 && _spot <= 16)) {
+				custom = _strings.caption(3, roomNumber(kCorridor), 25, 30);
+			}
+		}
+		if (!_inventory && _state.room == kBedroom) {
+			// Object 21 holds the generic item commands for Marcelo's room.
+			uint action = 0;
+			switch (_spot) {
+			case 1:
+			case 22: action = 14; break;
+			case 2:
+			case 4: action = 5; break;
+			case 3:
+			case 5: action = 3; break;
+			case 6: action = 10; break;
+			case 7:
+			case 8: action = 4; break;
+			case 9:
+			case 16: action = 2; break;
+			case 12: action = 12; break;
+			case 15: action = 11; break;
+			case 18:
+			case 19: action = 1; break;
+			case 36:
+				if (_state.flags[kCutElastics])
+					custom.clear();
+				break;
+			}
+			if (action)
+				custom = _strings.caption(3, roomNumber(kBedroom), 21, action);
+		}
+		if (_inventory && custom.empty())
+			custom = _strings.caption(6, 0, _spot, _held);
+		if (custom.empty())
+			return _strings.caption(7, 0, 3) + item + _strings.caption(7, 0, 10) + target;
+		return expandCommand(custom, item, target);
+	}
+	if (!_inventory) {
+		uint id = _spot;
+		if (_verb == kUse && _state.room == kAlley && _spot == 9)
+			id = 20 + _state.flags[kTriedAlleyWindow];
+		if (_state.room == kLadder) {
+			if (_verb == kGo && _spot == 2)
+				id = 25;
+			if (_verb == kUse && _spot == 4)
+				id = 20;
+			if (_verb == kUse && _spot == 5)
+				id = 24;
+		}
+		if (_verb == kUse && _state.room == kIroningRoom) {
+			if (_spot == 3)
+				id = hasItem(kIron) || _state.flags[kMarkedScarf] ? 22 : 20;
+			if (_spot == 5)
+				id = hasItem(kBucket) || _state.flags[kBucketOnWindow] ? 24 : 20;
+			if (_spot == 7)
+				id = hasItem(kJuice) || _state.flags[kFullBucket] ? 26 : 25;
+		}
+		if (_verb == kUse && _state.room == kTent && _spot == 7)
+			id = _state.flags[kGrenadeUSB] && !_state.flags[kEvidence] ? 11 : 10;
+		if (_verb == kUse && _state.room == kCamp && (_spot == 4 || _spot == 5))
+			id = _spot == 4 ? 20 + (hasItem(kCoconut) || _state.flags[kGaveCoconut]) : 22 + _state.flags[kTakenCigar];
+		if (_verb == kUse && _state.room == kBedroom) {
+			switch (_spot) {
+			case 2: id = 31; break;
+			case 3: id = 23; break;
+			case 4: id = 33; break;
+			case 9: id = 24; break;
+			case 16: id = 24; break;
+			case 18: id = 30; break;
+			case 19: id = 29; break;
+			}
+		}
+		if (_verb == kUse && _state.room == kCorridor && _spot == 10)
+			id = 31;
+		const Common::U32String custom = _strings.caption(2, roomNumber(_state.room), id, _verb);
+		if (!custom.empty())
+			return expandCommand(custom, target, target);
+	}
+	static const byte verbs[] = {0, 1, 3, 4, 5};
+	return _strings.caption(7, 0, verbs[_verb]) + target;
+}
+
+void RunawayEngine::click(bool right) {
+	updatePointer();
+	if (!right && _spot)
+		stopFightDialogue();
+	if (right && _held) {
+		_held = 0;
+		return;
+	}
+	if (_state.room == kEnd) {
+		endAction(_spot);
+		return;
+	}
+	if (!_inventory && _spot >= kHelpButton) {
+		if (_spot == kMenuButton)
+			showMenu();
+		else if (_spot == kHotspotsButton)
+			toggleHotspots();
+		else if (_spot == kInventoryButton)
+			toggleMenuInventory();
+		else if (!_demo && (_spot == kHelpButton || _spot == kAlmanacButton)) {
+			_busy = true;
+			if (_spot == kHelpButton)
+				showHelp();
+			else
+				showAlmanac();
+			_busy = false;
+		}
+		return;
+	}
+	if (_inventory && !_spot) {
+		toggleMenuInventory();
+		return;
+	}
+	if (right) {
+		if (_spot && _spot != kTurnAround && !(_state.room == kPhotos && _spot == 15)) {
+			_verb = _verb == defaultVerb(_spot) ? alternateVerb(_spot) : defaultVerb(_spot);
+			_cursorStart = _time;
+		}
+		return;
+	}
+	_busy = true;
+	const byte item = _held;
+	if (_inventory) {
+		if (item) {
+			if (item != _spot)
+				combine(_spot);
+			_held = 0;
+		} else if (_verb == kLook) {
+			examine(_spot);
+		} else {
+			_held = _spot;
+			toggleMenuInventory();
+		}
+	} else if (_spot == kTurnAround) {
+		if (_state.room == kTent)
+			turnInTent();
+		else if (_state.room == kRecreation)
+			turnInRecreation();
+		else
+			switchView(_mouse + _camera);
+	} else if (_spot) {
+		_held = 0;
+		doAction(_spot, _verb, item);
+	} else if (!item && _state.room != kPhotos && _state.room != kTelevision) {
+		walkInView(_mouse + _camera, 0xff, 0, true);
+	}
+	_busy = false;
+	_spot = 0;
+}
+
+int RunawayEngine::choose(const Common::Array<Choice> &options, bool npc) {
+	Common::Array<Common::U32String> labels;
+	for (const Choice &choice : options) {
+		Common::U32String label;
+		const int index = _audio.findLine(lineId(choice.row, choice.variant));
+		if (index < 0 || !_audio.readLine(index, label)) {
+			fail("Cannot read a Runaway 3 dialogue option");
+			return -1;
+		}
+		labels.push_back(label);
+	}
+	_choices.set(_font, labels, 30, kWidth, kHeight);
+	int selected = -1;
+	bool cancel = false;
+	while (running() && !cancel && selected < 0) {
+		tick();
+		Common::Event event;
+		while (_eventMan->pollEvent(event)) {
+			if (event.type == Common::EVENT_MOUSEMOVE)
+				_mouse = event.mouse;
+			if (event.type == Common::EVENT_LBUTTONDOWN) {
+				selected = _choices.choiceAt(event.mouse);
+				if (selected >= 0)
+					break;
+			}
+			if (event.type == Common::EVENT_RBUTTONDOWN ||
+					(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && event.customType == kCancelAction)) {
+				cancel = true;
+				break;
+			}
+		}
+	}
+	_choices = RunawayDialogueChoices();
+	if (selected >= 0)
+		say(options[selected].row, options[selected].variant, npc);
+	return selected;
+}
+
+void RunawayEngine::drawInventory() {
+	_screen.blitFrom(_bag);
+	for (uint i = 0; i < _state.items.size(); ++i) {
+		const byte item = _state.items[i];
+		const Common::Rect rect = kInventoryGrid.itemRect(_state.items.size(), i);
+		const Common::Point origin = kInventoryOffset + Common::Point(rect.left - 16, rect.top - 16);
+		if (_held != item)
+			_icons.draw(_screen, origin, itemFrame(item) + (_spot == item ? (_time / 120) % 6 : 0));
+	}
+}
+
+void RunawayEngine::drawSubtitle() {
+	const Common::U32String &subtitle = _subtitle.empty() ? _quickleText : _subtitle;
+	if (subtitle.empty() || (!ConfMan.getBool("subtitles") && !ConfMan.getBool("speech_mute")))
+		return;
+	Common::Array<Common::U32String> lines;
+	_font.wordWrapText(subtitle, kWidth - 80, lines);
+	int y = kHeight - 12 - (int)lines.size() * 30;
+	_screen.fillRect(Common::Rect(0, MAX(0, y - 4), kWidth, kHeight), 0);
+	for (const Common::U32String &line : lines) {
+		if (y >= 0)
+			_font.drawString(_screen.surfacePtr(), line, 40, y, kWidth - 80, RunawayFont::getColor(_npc ? 16 : 15), Graphics::kTextAlignCenter);
+		y += 30;
+	}
+}
+
+void RunawayEngine::draw() {
+	if (_blackout)
+		_screen.clear(0);
+	else if (_inventory)
+		drawInventory();
+	else
+		drawRoom();
+	if (_toolbarTime && !_busy && !_inventory) {
+		const uint frame = _toolbarTime / 20;
+		_toolbar[0].draw(_screen, Common::Point(), frame);
+		for (uint i = 1; i < ARRAYSIZE(_toolbar); ++i)
+			_toolbar[i].draw(_screen, Common::Point(), frame == 10 && _spot == kHelpButton + i - 1 ? 11 : frame);
+	}
+	if (!_choices.empty())
+		_choices.draw(_screen, _font, _mouse);
+	else if (_speaking || (!_inventory && _quickleLine >= 0))
+		drawSubtitle();
+	else if (!_busy && _state.room != kEnd) {
+		const Common::U32String text = command();
+		if (!text.empty()) {
+			_screen.fillRect(Common::Rect(0, kHeight - 38, kWidth, kHeight), 0);
+			_font.drawString(_screen.surfacePtr(), text, 12, kHeight - 33, kWidth - 24, RunawayFont::getColor(15), Graphics::kTextAlignCenter);
+		}
+	}
+}
+
+uint RunawayEngine::cursorTile(byte spot) const {
+	const uint frame = (_time - _cursorStart) / kFrameTime;
+	const uint pulse = frame % 14;
+	const uint cross = pulse < 8 ? pulse : 14 - pulse;
+	if (_held) {
+		// Each row contains eight normal and seven highlighted item cels.
+		const uint highlight = frame % 12;
+		const uint item = spot ? 8 + (highlight < 7 ? highlight : 12 - highlight) : cross;
+		return 320 + itemFrame(_held) / 6 * 15 + item;
+	}
+	if (!spot || _state.room == kEnd || spot >= kHelpButton)
+		return cross;
+	switch (_verb) {
+	case kLook:
+		return 8 + frame % 30;
+	case kUse: {
+		const bool take = _inventory || (_state.room == kBedroom && (spot == 7 || spot == 8 || spot == 11 || spot == 36)) ||
+			(_state.room == kCorridor && (spot == 7 || spot == 10)) || _state.room == kPhotos ||
+			(_state.room == kCasino && (spot == 5 || spot == 9)) || (_state.room == kTelevision && spot == 2) ||
+			(_state.room == kRecreation && (spot == 5 || spot == 6 || spot == 7 || spot == 22 || spot == 32)) ||
+			(_state.room == kLadder && spot == 3) || (_state.room == kCamp && (spot == 4 || spot == 5)) ||
+			(_state.room == kIroningRoom && ((spot >= 3 && spot <= 7) || spot == 12 || spot == 13));
+		if (take) {
+			static const byte hand[] = {0, 13, 14, 15, 16, 17, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 20, 21, 22, 23};
+			return 38 + hand[frame % ARRAYSIZE(hand)];
+		}
+		return 38 + frame % 13;
+	}
+	case kTalk:
+		return 62 + (frame % 22 <= 10 ? frame % 22 : 0);
+	case kGo: {
+		// Each direction has six straight and eight turning arrow cels.
+		uint direction = 0;
+		bool turn = false;
+		if (spot == kTurnAround) {
+			direction = _state.room == kTent ? (_camera.y ? 6 : 2) : 4;
+			turn = true;
+		} else if (_state.room == kTelevision) {
+			direction = _mouse.x < kWidth / 2 ? 6 : 2;
+			turn = _mouse.x < kWidth / 2;
+		} else if (_state.room == kPhotos) {
+			direction = 1;
+			turn = true;
+		} else if (_state.room == kAlley) {
+			direction = spot == 1 ? 6 : spot == 2 ? 2 : spot == 3 ? 1 : 0;
+		} else if (_state.room == kLadder) {
+			direction = spot == 1 ? 3 : spot == 6 ? 1 : 0;
+			turn = spot == 6;
+		} else if (_state.room == kTent) {
+			direction = 6;
+		} else if (_state.room == kCamp) {
+			direction = spot == 1 ? 11 : 1;
+			turn = spot == 1;
+		} else if (_state.room == kIroningRoom) {
+			direction = 4;
+			turn = true;
+		} else if (_state.room == kCorridor) {
+			if (spot == 4)
+				direction = 1;
+			else if (spot == 3 || spot == 14 || spot == 15)
+				direction = 2;
+			else
+				direction = 6;
+		}
+		if (turn) {
+			static const byte arrow[] = {0, 6, 7, 8, 9, 10, 11, 12, 13};
+			const uint cel = frame < ARRAYSIZE(arrow) ? frame : 3 + (frame - 9) % 6;
+			return 73 + direction * 14 + arrow[cel];
+		}
+		return 73 + direction * 14 + frame % 6;
+	}
+	default:
+		return cross;
+	}
+}
+
+void RunawayEngine::updatePointer() {
+	const bool enabled = !_busy || !_choices.empty();
+	CursorMan.showMouse(enabled);
+	if (!enabled)
+		return;
+	const byte spot = _busy ? 0 : _inventory ? inventoryAt(_mouse) : hotspotAt(_mouse);
+	if (spot != _spot) {
+		const Verb verb = defaultVerb(spot);
+		if (spot && !_held && !_inventory && _state.room != kEnd && spot < kHelpButton && (!_spot || _verb != verb))
+			_audio.playInventorySound(0);
+		_spot = spot;
+		_verb = verb;
+		_cursorStart = _time;
+	}
+	const int tile = cursorTile(spot);
+	if (_cursor != tile) {
+		Graphics::ManagedSurface &sheet = _held ? _itemCursors : _cursors;
+		const int index = _held ? tile - 320 : tile;
+		const int x = index % (sheet.w / 64) * 64, y = index / (sheet.w / 64) * 64;
+		assert(y + 64 <= sheet.h);
+		CursorMan.replaceCursor(sheet.getSubArea(Common::Rect(x, y, x + 64, y + 64)), 32, 32, 0);
+		_cursor = tile;
+	}
+}
+
+Graphics::HotspotRenderer *RunawayEngine::createHotspotRenderer() {
+	return createHollywoodHotspotRenderer();
+}
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood

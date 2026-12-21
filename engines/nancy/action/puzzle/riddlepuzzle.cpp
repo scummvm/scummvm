@@ -169,7 +169,7 @@ void RiddlePuzzle::execute() {
 				}
 
 				for (Common::String &answer : _riddles[_riddleID].answers) {
-					if (_playerInput.equalsIgnoreCase(answer)) {
+					if (equalsIgnoreCaseGameText(_playerInput, answer)) {
 						// Solved a riddle
 						_puzzleState->solvedRiddleIDs.push_back(_riddleID);
 
@@ -303,7 +303,7 @@ void RiddlePuzzle::handleInput(NancyInput &input) {
 
 				_playerHasHitReturn = true;
 				g_nancy->_sound->playSound(_enterSound);
-		} else if (Common::isAlnum(key.ascii) || Common::isSpace(key.ascii)) {
+		} else if (Common::isAlnum(key.ascii) || Common::isSpace(key.ascii) || isCyrillicLetter(key.ascii)) {
 			if (_playerInput.size() && _playerInput.lastChar() == '-') {
 				if (_playerInput.size() <= 16) {
 					_playerInput.deleteLastChar();

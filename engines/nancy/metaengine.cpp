@@ -110,6 +110,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_BONUS_EDITION,
+		{
+			_s("Enable bonus edition content"),
+			_s("Enable the extra content of the Bonus Editions, such as the charms to collect and the cellphone games"),
+			"bonus_edition",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 
@@ -241,16 +252,27 @@ void NancyMetaEngine::registerDefaultSettings(const Common::String &target) cons
 	ConfMan.registerDefault("character_speech", true);
 	ConfMan.registerDefault("nancy_max_saves", 999);
 	ConfMan.registerDefault("originalsaveload", true);
+	ConfMan.registerDefault("bonus_edition", false);
 }
 
-// Nancy28 has the achievements of its Steam release, the only one there is
+// Nancy28 is the only game with Steam achievements. The other games with
+// achievements keep them in a file.
 Common::AchievementsPlatform NancyMetaEngine::getAchievementsPlatform(const Common::String &target) const {
-	return Common::STEAM_ACHIEVEMENTS;
+	if (ConfMan.get("gameid", target) == "nancy28") {
+		return Common::STEAM_ACHIEVEMENTS;
+	}
+
+	return Common::UNK_ACHIEVEMENTS;
 }
 
 const Common::AchievementDescriptionList *NancyMetaEngine::getAchievementDescriptionList() const {
 	static const Common::AchievementDescriptionList achievementDescriptionList[] = {
+		{ "nancy21", Common::UNK_ACHIEVEMENTS, "nancy21" },
 		{ "nancy28", Common::STEAM_ACHIEVEMENTS, "226820" },
+		{ "nancy29", Common::UNK_ACHIEVEMENTS, "nancy29" },
+		{ "nancy30", Common::UNK_ACHIEVEMENTS, "nancy30" },
+		{ "nancy31", Common::UNK_ACHIEVEMENTS, "nancy31" },
+		{ "nancy32", Common::UNK_ACHIEVEMENTS, "nancy32" },
 		ACHIEVEMENT_DESC_TABLE_END_MARKER
 	};
 

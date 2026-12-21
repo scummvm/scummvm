@@ -8,7 +8,8 @@ ifeq ($(LOAD_RULES_MK), 1)
 # Copy the list of objects to a new variable. The name of the new variable
 # contains the module name, a trick we use so we can keep multiple different
 # module object lists, one for each module.
-MODULE_OBJS-$(MODULE) := $(addprefix $(MODULE)/, $(MODULE_OBJS))
+MODULE_OBJS-$(MODULE) := $(addprefix $(MODULE)/, $(MODULE_OBJS)) $(MODULE_SHARED_OBJS)
+MODULE_SHARED_OBJS :=
 
 # Add all involved directories to the MODULE_DIRS list
 MODULE_DIRS += $(sort $(dir $(MODULE_OBJS-$(MODULE))))

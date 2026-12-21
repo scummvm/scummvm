@@ -23,14 +23,18 @@
 #define NGI_MOTION_H
 
 #include "ngi/anihandler.h"
+#include "ngi/region.h"
 
 namespace NGI {
 
 class MctlConnectionPoint;
+class MovGraph;
 class MovGraphLink;
+class MctrlMessageQueue;
 class MessageQueue;
-struct MovArr;
-struct MovItem;
+class XmlNode;
+struct GrPathDesc;
+struct PathDesc;
 
 int startWalkTo(int objId, int objKey, int x, int y, int a5);
 bool doSomeAnimation(int objId, int objKey, int a3);
@@ -38,43 +42,73 @@ bool doSomeAnimation2(int objId, int objKey);
 
 class MotionController : public CObject {
 public:
-	int _field_4;
+	Scene *_scene = nullptr; // CMotionController +4
 	bool _isEnabled;
 
 public:
-	MotionController() : _isEnabled(true), _field_4(0) {}
+	MotionController() : _isEnabled(true) {}
+	/** CMotionController::CMotionController(CScene *) (1AD93C) */
+	MotionController(Scene *scene) : _scene(scene), _isEnabled(true) {}
+	/** CMotionController::CMotionController(CXmlNode &, CScene *) (1AD960) */
+	MotionController(const XmlNode &node, Scene *scene) : _scene(scene), _isEnabled(true) {}
 	~MotionController() override {}
 	bool load(MfcArchive &file) override;
 	virtual void methodC() {}
 	virtual void method10() {}
 	virtual void deactivate() { _isEnabled = false; }
 	virtual void activate() { _isEnabled = true; }
-	virtual void attachObject(StaticANIObject *obj) {}
-	virtual int detachObject(StaticANIObject *obj) { return 0; }
+	virtual void attachObject(AniObject *obj) {}
+	virtual int detachObject(AniObject *obj) { return 0; }
 	virtual void detachAllObjects() {}
-	virtual Common::Array<MovItem *> *getPaths(StaticANIObject *ani, int x, int y, int flag1, int *rescount) { return 0; }
-	virtual bool setPosImmediate(StaticANIObject *obj, int x, int y) { return false; }
+	virtual Common::Array<PathDesc *> *getPaths(AniObject *ani, float x, float y, int flag1, int *rescount) { return 0; }
+	virtual bool setPosImmediate(AniObject *obj, float x, float y) { return false; }
+	// Android CMotionController::StartMove(CAniObject *, ulong): empty stub, never overridden
 	virtual int method30() { return 0; }
-	virtual MessageQueue *startMove(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) { return 0; }
-	virtual void setSelFunc(MovArr *(*_callback1)(StaticANIObject *ani, Common::Array<MovItem *> *items, signed int counter)) {}
-	virtual bool resetPosition(StaticANIObject *ani, int flag) { return 0; }
-	virtual int method40() { return 0; }
-	virtual bool canDropInventory(StaticANIObject *ani, int x, int y) { return false; }
-	virtual int method48() { return -1; }
-	virtual MessageQueue *makeQueue(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) { return 0; }
+	virtual MessageQueue *startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) { return 0; }
+	virtual void setSelFunc(GrPathDesc *(*_callback1)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter)) {}
+	virtual bool resetPosition(AniObject *ani, int flag) { return 0; }
+	virtual int checkCurrentPath() { return 0; }
+	virtual bool canDropInventory(AniObject *ani, float x, float y) { return false; }
+	virtual bool checkPoint(float x, float y) { return false; }
+	// CMovGraph/CMctlCompound::GetNearestPoint(vector2): nearest graph point, (-1, -1) if none
+	virtual Vector2 getNearestWalkPoint(float x, float y) {
+		Vector2 point;
+		point.x = -1.0f;
+		point.y = -1.0f;
+		return point;
+	}
+	virtual int getStopStatics(AniObject *ani, float x, float y) { return -1; }
+	virtual MessageQueue *makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) { return 0; }
 
-	void enableLinks(const char *linkName, bool enable);
-	MovGraphLink *getLinkByName(const char *name);
+	void lockLink(const char *linkName, bool enable);
+	// CMotionController::GetGraphLink (1ACC2E), slot 21
+	virtual MovGraphLink *getGraphLink(const char *name) { return nullptr; }
+	// CMotionController::OnRender (1ACC1E), slot 2: debug drawing, empty in the base
+	virtual void onRender(Vector2 offset) {}
+	// CMotionController::StartMotionQueue (1AD984): not virtual, no callers
+	int startMotionQueue(AniObject *ani, MctrlMessageQueue *queue) { return 0; }
+	// CMotionController::GetZone (1AA278), slot 19
+	virtual int getZone() { return 0; }
+	// CMotionController::GetUtmostPoint (1ACC44), slot 23: the point itself
+	virtual Vector2 getUtmostPoint(bool flag, float x, float y) {
+		Vector2 point;
+		point.x = x;
+		point.y = y;
+		return point;
+	}
 };
 
 class MovGraphReact : public CObject {
 public:
-	PointList _points;
+	/** the points of the polygon (CReactPolygonal +20, CReactParallel +32, floats as the original) */
+	Common::Array<Vector2> _points;
+	/** CMovGraphReact +4: the region that HitTest reads */
+	Region _region;
 
 public:
-	virtual void setCenter(int x1, int y1, int x2, int y2) {}
-	virtual void createRegion() {}
-	virtual bool pointInRegion(int x, int y);
+	virtual void setAnchorPoints(float x1, float y1, float x2, float y2) {}
+	virtual void create() {}
+	virtual bool hitTest(float x, float y);
 };
 
 class MctlItem : public CObject {
@@ -82,12 +116,12 @@ public:
 	Common::ScopedPtr<MotionController> _motionControllerObj;
 	Common::ScopedPtr<MovGraphReact> _movGraphReactObj;
 	Common::Array<MctlConnectionPoint *> _connectionPoints;
-	int _field_20;
-	int _field_24;
-	int _field_28;
+	float _ofsX;
+	float _ofsY;
+	float _ofsZ;
 
 public:
-	MctlItem() : _field_20(0), _field_24(0), _field_28(0) {}
+	MctlItem() : _ofsX(0), _ofsY(0), _ofsZ(0) {}
 	~MctlItem() override;
 };
 
@@ -97,132 +131,176 @@ public:
 	Common::Array<MctlItem *> _motionControllers;
 
 	MctlCompound() { _objtype = kObjTypeMctlCompound; }
+	/** CMctlCompound::CMctlCompound(CXmlNode &, CScene *) (1A9F18) */
+	MctlCompound(const XmlNode &node, Scene *scene);
 	~MctlCompound() override;
 
 	bool load(MfcArchive &file) override;
+	bool checkPoint(float x, float y) override;
+	Vector2 getNearestWalkPoint(float x, float y) override;
+	MovGraphLink *getGraphLink(const char *name) override;
 
-	void attachObject(StaticANIObject *obj) override;
-	int detachObject(StaticANIObject *obj) override;
+	void attachObject(AniObject *obj) override;
+	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;
-	MessageQueue *startMove(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	MessageQueue *makeQueue(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
+	MessageQueue *startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	MessageQueue *makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
 
 	void initMctlGraph();
-	MctlConnectionPoint *findClosestConnectionPoint(int ox, int oy, int destIndex, int connectionX, int connectionY, int sourceIndex, double *minDistancePtr);
+	MctlConnectionPoint *getNextPoint(float ox, float oy, int destIndex, float connectionX, float connectionY, int sourceIndex, double *minDistancePtr);
 	void replaceNodeX(int from, int to);
 
-	uint getMotionControllerCount() { return _motionControllers.size(); }
-	MotionController *getMotionController(int num) { return _motionControllers[num]->_motionControllerObj.get(); }
+	uint getNumChildren() { return _motionControllers.size(); }
+	MotionController *getChild(int num) { return _motionControllers[num]->_motionControllerObj.get(); }
 };
 
 struct MctlLadderMovementVars {
-	int varUpGo;
-	int varDownGo;
-	int varUpStop;
-	int varDownStop;
-	int varUpStart;
-	int varDownStart;
+	int upGoId;
+	int downGoId;
+	int upStopId;
+	int downStopId;
+	int upStartId;
+	int downStartId;
 };
 
-struct MctlLadderMovement {
-	int objId;
-	int staticIdsSize;
-	MctlLadderMovementVars *movVars;
+struct LmctlAni {
+	int aniId;
+	int staticIdCount;
+	MctlLadderMovementVars *movementIds;
 	int *staticIds;
 };
 
+/** the 201509 graphs and ladders use the one CSingleton<CAniHandler>, the Windows ones their own */
+AniHandler &sharedAniHandler(AniHandler &own);
+
 class MctlLadder : public MotionController {
 public:
-	int _ladderX;
-	int _ladderY;
-	int _ladder_field_14;
-	int _width;
-	int _height;
-	int _ladder_field_20;
-	int _ladder_field_24;
-	Common::Array<MctlLadderMovement *> _ladmovements;
-	AniHandler _aniHandler;
+	float _x;
+	float _y;
+	int _z;
+	float _stepX;
+	float _stepY;
+	float _entryOffsetX;
+	float _entryOffsetY;
+	Common::Array<LmctlAni *> _ladmovements;
+	AniHandler _ownAniHandler;
+	AniHandler &_aniHandler = sharedAniHandler(_ownAniHandler);
+
+	void freeMovements();
 
 public:
 	MctlLadder();
+	/** CMctlLadder::CMctlLadder (1ACCDC), with the scene */
+	explicit MctlLadder(Scene *scene);
 	~MctlLadder() override;
-	int collisionDetection(StaticANIObject *man);
+	int getCurrentStep(AniObject *man);
 
-	void attachObject(StaticANIObject *obj) override;
-	int detachObject(StaticANIObject *obj) override { return 1; }
+	void attachObject(AniObject *obj) override;
+	int detachObject(AniObject *obj) override { return 1; }
 	void detachAllObjects() override;
-	MessageQueue *startMove(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	MessageQueue *makeQueue(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
+	MessageQueue *startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	MessageQueue *makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
 
-	MessageQueue *controllerWalkTo(StaticANIObject *ani, int off);
+	MessageQueue *makeQueue(AniObject *ani, int off);
+	MessageQueue *makeQueue(AniObject *ani, int index, int from, int to);
 
 private:
-	int findObjectPos(StaticANIObject *obj);
-	bool initMovement(StaticANIObject *ani, MctlLadderMovement *movement);
+	int findIndex(AniObject *obj);
+	bool fillData(AniObject *ani, LmctlAni *movement);
 };
 
 class MovGraphNode : public CObject {
 public:
-	int _x;
-	int _y;
-	int _z;
+	int _id = 0;
+	float _x;
+	float _y;
+	float _z;
 	int16 _field_10;
-	int _field_14;
+	int _flags;
 
 public:
-	MovGraphNode() : _x(0), _y(0), _z(0), _field_10(0), _field_14(0) { _objtype = kObjTypeMovGraphNode; }
+	MovGraphNode() : _x(0), _y(0), _z(0), _field_10(0), _flags(0) { _objtype = kObjTypeMovGraphNode; }
+	/** CMovGraphNode::CMovGraphNode(CXmlNode &) (1AFAF4) */
+	explicit MovGraphNode(const XmlNode &node);
 	bool load(MfcArchive &file) override;
 };
 
 class ReactParallel : public MovGraphReact {
+	friend struct LoadDump;
 	//CRgn _rgn;
-	int _x1;
-	int _y1;
-	int _x2;
-	int _y2;
-	int _dx;
-	int _dy;
+	float _x1;
+	float _y1;
+	float _x2;
+	float _y2;
+	int _left;
+	int _right;
 
 public:
-	ReactParallel();
+	ReactParallel(int left = 0, int right = 0);
+	/** CReactParallel::CReactParallel(CXmlNode &) (1B07B8) */
+	explicit ReactParallel(const XmlNode &node);
 	bool load(MfcArchive &file) override;
 
-	void setCenter(int x1, int y1, int x2, int y2) override;
-	void createRegion() override;
+	void setAnchorPoints(float x1, float y1, float x2, float y2) override;
+	void create() override;
 };
 
 class ReactPolygonal : public MovGraphReact {
+	friend struct LoadDump;
 	Common::Rect _bbox;
-	int _centerX;
-	int _centerY;
+	float _centerX;
+	float _centerY;
 
 public:
-	ReactPolygonal();
+	ReactPolygonal(int centerX = 0, int centerY = 0);
+	/** CReactPolygonal::CReactPolygonal(CXmlNode &) (1B086C) */
+	explicit ReactPolygonal(const XmlNode &node);
 
 	bool load(MfcArchive &file) override;
 
-	void setCenter(int x1, int y1, int x2, int y2) override;
-	void createRegion() override;
+	void setAnchorPoints(float x1, float y1, float x2, float y2) override;
+	void create() override;
 
 	Common::Rect getBBox();
+};
+
+class ReactElliptic : public MovGraphReact {
+	friend struct LoadDump;
+	// CReactElliptic +8 and +12 (read as centerY, centerX), +16 and +20 (read as radiusX, radiusY)
+	int _centerY;
+	int _centerX;
+	float _radiusX;
+	float _radiusY;
+
+public:
+	/** CReactElliptic::CReactElliptic(CXmlNode &) (1B0738) */
+	explicit ReactElliptic(const XmlNode &node);
+
+	void setAnchorPoints(float x1, float y1, float x2, float y2) override;
+	void create() override;
 };
 
 class MovGraphLink : public CObject {
  public:
 	MovGraphNode *_graphSrc;
 	MovGraphNode *_graphDst;
-	DWordArray _dwordArray1;
-	DWordArray _dwordArray2;
+	DWordArray _movementIds;
+	DWordArray _staticsIds;
+	// XML stores the facing separately from the movement or statics ID.
+	Common::Array<bool> _movementMirrors;
+	Common::Array<bool> _staticsMirrors;
 	uint32 _flags;
 	int _field_38;
 	int _field_3C;
 	double _length;
 	double _angle;
 	MovGraphReact *_movGraphReact;
-	Common::String _name;
+	Common::String _title;
 
   public:
 	MovGraphLink();
+	/** CMovGraphLink::CMovGraphLink(CXmlNode &, CMovGraph *) (1AFEA8) */
+	MovGraphLink(const XmlNode &node, MovGraph *graph);
 	~MovGraphLink() override;
 
 	bool load(MfcArchive &file) override;
@@ -232,180 +310,206 @@ class MovGraphLink : public CObject {
 typedef Common::Array<MovGraphLink *> MovGraphLinkList;
 
 struct MovStep {
-	int sfield_0;
+	int reverse;
 	MovGraphLink *link;
 };
 
-struct MovArr {
-	Common::Array<MovStep *> _movSteps;
-	int _movStepCount;
+struct GrPathDesc {
+	Common::Array<MovStep *> _steps;
+	int _stepCount;
 	int _afield_8;
 	MovGraphLink *_link;
-	double _dist;
-	Common::Point _point;
+	double _linkFraction;
+	Common::Point _position;
 };
 
-struct MovItem {
-	MovArr *movarr;
-	int _mfield_4;
+struct PathDesc {
+	GrPathDesc *path;
+	int _length;
 	int _mfield_8;
 	int _mfield_C;
 };
 
-struct MovGraphItem {
-	StaticANIObject *ani;
+struct NavDatum {
+	AniObject *ani;
 	int field_4;
-	MovArr movarr;
-	Common::Array<MovItem *> *mi_movitems;
-	int count;
+	GrPathDesc currentPath;
+	Common::Array<PathDesc *> *candidatePaths;
+	int candidatePathCount;
 	int field_30;
 	int field_34;
 	int field_38;
 	int field_3C;
 
-	MovGraphItem();
-	void free();
+	NavDatum();
+	void clearPathList();
 };
 
 class MovGraph : public MotionController {
 friend class MctlCompound;
 friend class MctlGraph;
 friend class MotionController;
-private:
+public:
 	typedef ObList<MovGraphNode> NodeList;
 	typedef ObList<MovGraphLink> LinkList;
 	NodeList _nodes;
 	LinkList _links;
-	int _field_44;
-	Common::Array<MovGraphItem> _items;
-	MovArr *(*_callback1)(StaticANIObject *ani, Common::Array<MovItem *> *items, signed int counter);
-	AniHandler _aniHandler;
+
+private:
+	void init();
+
+	int _linkItemOffset;
+	Common::Array<NavDatum> _items;
+	GrPathDesc *(*_selFunc)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter);
+	AniHandler _ownAniHandler;
+	AniHandler &_aniHandler = sharedAniHandler(_ownAniHandler);
 
 public:
 	MovGraph();
+	/** CMovGraph::CMovGraph(CXmlNode &, CScene *) (1AF950) */
+	MovGraph(const XmlNode &node, Scene *scene);
 	~MovGraph() override;
 
-	static int messageHandler(ExCommand *cmd);
+	static int messageHandler(Command *cmd);
 
 	bool load(MfcArchive &file) override;
 
-	void attachObject(StaticANIObject *obj) override;
-	int detachObject(StaticANIObject *obj) override;
+	Vector2 getNearestWalkPoint(float x, float y) override;
+	MovGraphLink *getGraphLink(const char *name) override;
+	void attachObject(AniObject *obj) override;
+	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;
-	Common::Array<MovItem *> *getPaths(StaticANIObject *ani, int x, int y, int flag1, int *rescount) override;
-	bool setPosImmediate(StaticANIObject *obj, int x, int y) override;
-	MessageQueue *startMove(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	void setSelFunc(MovArr *(*_callback1)(StaticANIObject *ani, Common::Array<MovItem *> *items, signed int counter)) override;
-	bool resetPosition(StaticANIObject *ani, int flag) override;
-	bool canDropInventory(StaticANIObject *ani, int x, int y) override;
-	MessageQueue *makeQueue(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	virtual MessageQueue *method50(StaticANIObject *ani, MovArr *movarr, int staticsId);
+	Common::Array<PathDesc *> *getPaths(AniObject *ani, float x, float y, int flag1, int *rescount) override;
+	bool setPosImmediate(AniObject *obj, float x, float y) override;
+	MessageQueue *startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	void setSelFunc(GrPathDesc *(*_selFunc)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter)) override;
+	bool resetPosition(AniObject *ani, int flag) override;
+	bool canDropInventory(AniObject *ani, float x, float y) override;
+	MessageQueue *makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	virtual MessageQueue *startMove(AniObject *ani, GrPathDesc *movarr, int staticsId);
 
 	double putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMatch);
+	/** CMovGraph::PutToLink (1AEA58) */
+	double putToLink(Vector2 *point, MovGraphLink *link, int fuzzyMatch);
 	void recalcLinkParams();
-	bool getNearestPoint(int unusedArg, Common::Point *p, MovArr *movarr);
-	MovGraphNode *calcOffset(int ox, int oy);
-	int getObjectIndex(StaticANIObject *ani);
-	Common::Array<MovArr *> *getHitPoints(int x, int y, int *arrSize, int flag1, int flag2);
+	bool getNearestPoint(int unusedArg, Common::Point *p, GrPathDesc *movarr);
+	MovGraphNode *findNearestNode(int ox, int oy);
+	MovGraphNode *getNodeById(int id) const;
+	int getObjectIndex(AniObject *ani);
+	Common::Array<GrPathDesc *> *getHitPoints(int x, int y, int *arrSize, int flag1, int flag2);
 	void findAllPaths(MovGraphLink *lnk, MovGraphLink *lnk2, MovGraphLinkList &tempObList1, MovGraphLinkList &tempObList2);
-	Common::Array<MovItem *> *getPaths(MovArr *movarr1, MovArr *movarr2, int *listCount);
-	void genMovItem(MovItem *movitem, MovGraphLink *grlink, MovArr *movarr1, MovArr *movarr2);
-	bool getHitPoint(int idx, int x, int y, MovArr *arr, int a6);
-	MessageQueue *sub1(StaticANIObject *ani, int x, int y, int a5, int x1, int y1, int a8, int a9);
-	MessageQueue *makeWholeQueue(StaticANIObject *ani, MovArr *movarr, int staticsId);
+	Common::Array<PathDesc *> *getPaths(GrPathDesc *movarr1, GrPathDesc *movarr2, int *listCount);
+	void genMovItem(PathDesc *movitem, MovGraphLink *grlink, GrPathDesc *movarr1, GrPathDesc *movarr2);
+	bool getHitPoint(int idx, int x, int y, GrPathDesc *arr, int a6);
+	MessageQueue *sub1(AniObject *ani, int x, int y, int a5, int x1, int y1, int a8, int a9);
+	MessageQueue *makeWholeQueue(AniObject *ani, GrPathDesc *movarr, int staticsId);
 	void setEnds(MovStep *step1, MovStep *step2);
 };
 
 class Movement;
+class ObjectIdList;
 
 struct MG2I {
 	int _movementId;
-	Movement *_mov;
-	int _mx;
-	int _my;
+	Movement *_movement;
+	float _deltaX;
+	float _deltaY;
+	bool _mirror;
+
+	bool setMovement(AniObject *ani, int id, const ObjectIdList *ids);
 };
 
 struct MctlAniSub {
-	int _staticsId2;
-	int _staticsId1;
+	int _nextStaticId;
+	int _prevStaticId;
 	MG2I _walk[3];
 	MG2I _turn[4];
 	MG2I _turnS[4];
 };
 
-struct LinkInfo {
+struct LinkOrNode {
 	MovGraphLink *link;
 	MovGraphNode *node;
 };
 
-struct MctlMQSub {
-	int subIndex;
+struct GmctlPathItem {
+	int direction;
 	int x;
 	int y;
-	int distance;
+	int z;
 };
 
-struct MctlMQ {
-	int index;
-	Common::Point pt1;
-	Common::Point pt2;
-	int distance1;
-	int distance2;
-	int subIndex;
-	int item1Index;
-	Common::Array<MctlMQSub> items;
+struct GmctlMqStruct {
+	int objectIndex;
+	/** floats in the original (CGmctlMqStruct +4 .. +16) */
+	Vector2 sourcePos;
+	Vector2 destPos;
+	int sourceZ;
+	int destZ;
+	int sourceDir;
+	int destDir;
+	Common::Array<GmctlPathItem> items;
 	int flags;
 
-	MctlMQ() { clear(); }
+	GmctlMqStruct() { clear(); }
 	void clear();
 };
 
-struct MctlAni { // 744
+struct GmctlAni { // 744
 	int _objectId;
-	StaticANIObject *_obj;
-	MctlAniSub _subItems[4];  // 184
+	AniObject *_ani;
+	MctlAniSub _directions[4];  // 184
 };
 
 class MctlGraph : public MovGraph {
 public:
-	Common::Array<MctlAni> _items2;
+	Common::Array<GmctlAni> _aniData;
 
 public:
-	void attachObject(StaticANIObject *obj) override;
-	int detachObject(StaticANIObject *obj) override;
+	MctlGraph() {}
+	/** CMctlGraph::CMctlGraph(CXmlNode &, CScene *) (1AA384) */
+	MctlGraph(const XmlNode &node, Scene *scene) : MovGraph(node, scene) {}
+	bool checkPoint(float x, float y) override;
+	void attachObject(AniObject *obj) override;
+	int detachObject(AniObject *obj) override;
 	void detachAllObjects() override;
-	MessageQueue *startMove(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
-	MessageQueue *makeQueue(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) override;
+	using MovGraph::startMove;
+	MessageQueue *startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	MessageQueue *makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror = false) override;
+	void resetObjMove(AniObject *ani, int movementId, Vector2 center, int frame);
 
 	int getObjIndex(int objectId);
-	int getDirByStatics(int index, int staticsId);
-	int getDirByMovement(int index, int movId);
-	int getDirByPoint(int idx, StaticANIObject *ani);
+	int getDirByStatics(int index, int staticsId, bool mirror = false);
+	int getDirByMovement(int index, int movId, bool mirror = false);
+	int getDirByTurn(int index, int movId, bool mirror = false);
+	int getDirByPoint(int idx, AniObject *ani);
 
 	int getDirBySize(MovGraphLink *lnk, int x, int y);
 	int getLinkDir(MovGraphLinkList *linkList, int idx, Common::Rect *a3, Common::Point *a4);
 
-	bool fillData(StaticANIObject *obj, MctlAni &item);
-	void generateList(MctlMQ &movinfo, MovGraphLinkList *linkList, LinkInfo *lnkSrc, LinkInfo *lnkDst);
-	MessageQueue *makeWholeQueue(MctlMQ &mctlMQ);
+	bool fillData(AniObject *obj, GmctlAni &item);
+	void generateList(GmctlMqStruct &movinfo, MovGraphLinkList *linkList, LinkOrNode *lnkSrc, LinkOrNode *lnkDst);
+	MessageQueue *makeWholeQueue(GmctlMqStruct &mctlMQ);
 
 	MovGraphNode *getHitNode(int x, int y, int strictMatch);
 	MovGraphLink *getHitLink(int x, int y, int idx, int fuzzyMatch);
 	MovGraphLink *getNearestLink(int x, int y);
-	double iterate(LinkInfo *linkInfoSource, LinkInfo *linkInfoDest, MovGraphLinkList *listObj);
+	double iterate(LinkOrNode *linkInfoSource, LinkOrNode *linkInfoDest, MovGraphLinkList *listObj);
 
-	MessageQueue *makeLineQueue(MctlMQ *movinfo);
+	MessageQueue *makeLineQueue(GmctlMqStruct *movinfo);
+	/** CMctlGraph::MakeLineQueue (1AB174), run by makeLineQueue from 201509 on */
+	MessageQueue *makeLineQueueAndroid(GmctlMqStruct *info);
 };
 
 class MctlConnectionPoint : public CObject {
 public:
-	int _connectionX;
-	int _connectionY;
-	int _mctlflags;
-	int _mctlstatic;
-	int16 _mctlmirror;
+	float _x;
+	float _y;
+	int _flags;
+	int _static;
+	int16 _mirror;
 	Common::ScopedPtr<MessageQueue> _messageQueueObj;
-	int _motionControllerObj;
+	MotionController *_motionControllerObj = nullptr;
 
 	MctlConnectionPoint();
 };

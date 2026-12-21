@@ -65,9 +65,9 @@ public:
 	}
 	t3dV3F operator-(const t3dV3F &rhs) const {
 		return t3dV3F(
-		    x + rhs.x,
-		    y + rhs.y,
-		    z + rhs.z
+		    x - rhs.x,
+		    y - rhs.y,
+		    z - rhs.z
 		);
 	}
 	t3dV3F operator-() const {

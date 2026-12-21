@@ -360,6 +360,7 @@ protected:
 	bool loadResource000ActorPalette(const Common::Array<byte> &offsetTable);
 	void captureActorPaletteBase();
 	bool loadResource000InventoryActionTables(const Common::Array<byte> &offsetTable);
+	static void correctItemName(Common::Array<byte> &rows, uint row, const char *original, const char *replacement);
 	bool loadStage003SceneRows();
 	bool loadFixedChunk(uint index, Common::Array<byte> &destination, uint fixedSize);
 	bool loadFixedChunk(uint index, Graphics::ManagedSurface &destination, uint fixedSize);
@@ -426,8 +427,9 @@ protected:
 	void updateAmbientSoundCue(const AmbientAudioProfile &profile);
 	void updateAmbientMusicCue(const AmbientAudioProfile &profile);
 
-	// Speech animation
-	void advanceSecondaryActorSpeechAnimation(uint32 delta);
+	// Actor speech and idle animation
+	bool shouldAnimateSecondaryActorIdle() const;
+	void advanceSecondaryActorFacialAnimation(uint32 delta);
 	void advanceSecondaryActorSpeechFrame();
 	void advancePrimaryLeftSpeechFrame();
 	void advancePrimaryDialogueSpeechFrame(uint32 delta);
@@ -630,7 +632,7 @@ protected:
 	// The begin*() helpers block until speech finishes. startSecondarySpeechLine() does not and
 	// returns whether voice playback started.
 	void beginSecondarySpeechLine(uint16 rowIndex, byte frameIndex);
-	bool startSecondarySpeechLine(uint16 rowIndex, byte frameIndex);
+	bool startSecondarySpeechLine(uint16 rowIndex, byte frameIndex, bool positional = true);
 	void beginStaticSecondarySpeechLine(uint16 rowIndex, byte frameIndex);
 	void beginPrimarySpeechLine(uint16 rowIndex, byte frameIndex, uint16 centerX, uint16 topY,
 		byte red, byte green, byte blue);
@@ -673,7 +675,8 @@ protected:
 	void drawVerbPanel(Graphics::Surface &surface, const GameplayPanelState &panelState);
 	void drawInventoryPanel(Graphics::Surface &surface, const GameplayPanelState &panelState);
 	void presentFrame(const SceneHoverCaption *hoverCaption = nullptr,
-		const GameplayPanelState *panelState = nullptr, const DialogueMenuState *dialogueMenuState = nullptr);
+		const GameplayPanelState *panelState = nullptr, const DialogueMenuState *dialogueMenuState = nullptr,
+		bool applyCaptionPalette = true);
 
 	// Event pumping
 	// Returns true for quit, scene restart, or accepted skip input.
@@ -798,6 +801,9 @@ protected:
 	bool _playerDirectedActorPathActive;
 	bool _playerDirectedActorPathFootstepPlayed;
 	uint16 _pendingGameplayActionHandlerId;
+	bool _gameplayActionExecuting;
+	Common::String _actionCaptionText;
+	byte _captionPalette[6];
 	int _activeActorWorldX;
 	int _activeActorWorldY;
 	byte _activeActorFacing;

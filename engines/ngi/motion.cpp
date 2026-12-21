@@ -25,6 +25,8 @@
 #include "ngi/statics.h"
 #include "ngi/gameloader.h"
 #include "ngi/motion.h"
+#include "ngi/xmlnode.h"
+#include "ngi/adv/fullpipe/mobile/statemanager.h"
 
 namespace NGI {
 
@@ -36,14 +38,26 @@ bool MotionController::load(MfcArchive &file) {
 	return true;
 }
 
-void MotionController::enableLinks(const char *linkName, bool enable) {
+void MotionController::lockLink(const char *linkName, bool enable) {
+	if (g_ngi->_gameVersion >= 201501) {
+		// LockLink takes the FIRST link of the title (CMovGraphLink::Lock, 0x20000000);
+		// scenes 6, 11, 20 and 35 have duplicate titles
+		if (MovGraphLink *lnk = getGraphLink(linkName)) {
+			if (enable)
+				lnk->_flags |= 0x20000000;
+			else
+				lnk->_flags &= 0xDFFFFFFF;
+		}
+		return;
+	}
+
 	if (_objtype != kObjTypeMctlCompound)
 		return;
 
 	MctlCompound *obj = static_cast<MctlCompound *>(this);
 
-	for (uint i = 0;  i < obj->getMotionControllerCount(); i++) {
-		MotionController *con = obj->getMotionController(i);
+	for (uint i = 0;  i < obj->getNumChildren(); i++) {
+		MotionController *con = obj->getChild(i);
 
 		if (con->_objtype == kObjTypeMovGraph) {
 			MovGraph *gr = static_cast<MovGraph *>(con);
@@ -53,7 +67,7 @@ void MotionController::enableLinks(const char *linkName, bool enable) {
 
 				MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
 
-				if (lnk->_name == linkName) {
+				if (lnk->_title == linkName) {
 					if (enable)
 						lnk->_flags |= 0x20000000;
 					else
@@ -64,48 +78,108 @@ void MotionController::enableLinks(const char *linkName, bool enable) {
 	}
 }
 
-MovGraphLink *MotionController::getLinkByName(const char *name) {
-	debugC(4, kDebugPathfinding, "MotionController::getLinkByName(%s)", name);
+// CMctlCompound::GetGraphLink (1A97E6): the first link of the title in the children in order
+MovGraphLink *MctlCompound::getGraphLink(const char *name) {
+	debugC(4, kDebugPathfinding, "MctlCompound::getGraphLink(%s)", name);
 
-	if (_objtype == kObjTypeMctlCompound) {
-		MctlCompound *obj = static_cast<MctlCompound *>(this);
-
-		for (uint i = 0;  i < obj->getMotionControllerCount(); i++) {
-			MotionController *con = obj->getMotionController(i);
-
-			if (con->_objtype == kObjTypeMovGraph) {
-				MovGraph *gr = static_cast<MovGraph *>(con);
-
-				for (MovGraph::LinkList::iterator l = gr->_links.begin(); l != gr->_links.end(); ++l) {
-					assert((*l)->_objtype == kObjTypeMovGraphLink);
-
-					MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
-
-					if (lnk->_name == name)
-						return lnk;
-				}
-			}
-		}
-	}
-
-	if (_objtype == kObjTypeMovGraph) {
-		MovGraph *gr = static_cast<MovGraph *>(this);
-
-		for (MovGraph::LinkList::iterator l = gr->_links.begin(); l != gr->_links.end(); ++l) {
-			assert((*l)->_objtype == kObjTypeMovGraphLink);
-
-			MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
-
-			if (lnk->_name == name)
-				return lnk;
-		}
+	for (uint i = 0; i < getNumChildren(); i++) {
+		if (MovGraphLink *link = getChild(i)->getGraphLink(name))
+			return link;
 	}
 
 	return nullptr;
 }
 
+// CMctlGraph::GetGraphLink (1AA2B6)
+MovGraphLink *MovGraph::getGraphLink(const char *name) {
+	debugC(4, kDebugPathfinding, "MovGraph::getGraphLink(%s)", name);
+
+	for (LinkList::iterator l = _links.begin(); l != _links.end(); ++l) {
+		assert((*l)->_objtype == kObjTypeMovGraphLink);
+
+		MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
+
+		if (lnk->_title == name)
+			return lnk;
+	}
+
+	return nullptr;
+}
+
+// CMctlCompound::GetNearestPoint (1A9580): nearest of the graph points, (-1, -1) when none
+Vector2 MctlCompound::getNearestWalkPoint(float x, float y) {
+	Vector2 best;
+	best.x = -1.0f;
+	best.y = -1.0f;
+	float bestDistance = 0.0f;
+	for (MctlItem *item : _motionControllers) {
+		// crash guard (D1030): the original calls the controller without a test
+		if (!item->_motionControllerObj)
+			continue;
+		const Vector2 point = item->_motionControllerObj->getNearestWalkPoint(x, y);
+		if (point.x == -1.0f || point.y == -1.0f)
+			continue;
+		const float distance = (x - point.x) * (x - point.x) + (y - point.y) * (y - point.y);
+		if ((best.x == -1.0f && best.y == -1.0f) || distance < bestDistance) {
+			best = point;
+			bestDistance = distance;
+		}
+	}
+	return best;
+}
+
+// CMctlCompound::CMctlCompound (1A9F18)
+MctlCompound::MctlCompound(const XmlNode &node, Scene *scene) : MotionController(node, scene) {
+	_objtype = kObjTypeMctlCompound;
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() != "MCTL_ITEM")
+			continue;
+
+		const XmlNode &itemNode = node[i];
+		MctlItem *item = new MctlItem();
+
+		for (uint j = 0; j < itemNode.childCount(); j++) {
+			const XmlNode &child = itemNode[j];
+
+			if (child.name() == "MCTL_GRAPH") {
+				item->_motionControllerObj.reset(new MctlGraph(child, _scene));
+			} else if (child.name() == "MOTION_POINT") {
+				// no MOTION_POINT in the data of any build
+				MctlConnectionPoint *point = new MctlConnectionPoint();
+				point->_x = child.attrFloat("x", 0.0f);
+				point->_y = child.attrFloat("y", 0.0f);
+				point->_flags = child.attrInt("flags", 0);
+				point->_static = child.attrInt("static", 0);
+				point->_mirror = child.attrBool("mirror", false);
+				point->_motionControllerObj = item->_motionControllerObj.get();
+				item->_connectionPoints.push_back(point);
+			} else if (child.name() == "REACT_POLYGONAL") {
+				item->_movGraphReactObj.reset(new ReactPolygonal(child));
+			} else if (child.name() == "REACT_PARALLEL") {
+				item->_movGraphReactObj.reset(new ReactParallel(child));
+			} else if (child.name() == "REACT_ELLIPTIC") {
+				item->_movGraphReactObj.reset(new ReactElliptic(child));
+			}
+		}
+
+		item->_ofsX = itemNode.attrFloat("ofsX", 0.0f);
+		item->_ofsY = itemNode.attrFloat("ofsY", 0.0f);
+		item->_ofsZ = itemNode.attrFloat("ofsZ", 0.0f);
+		_motionControllers.push_back(item);
+	}
+}
+
 MctlCompound::~MctlCompound() {
 	Common::for_each(_motionControllers.begin(), _motionControllers.end(), Common::DefaultDeleter<MctlItem>());
+}
+
+bool MctlCompound::checkPoint(float x, float y) {
+	for (MctlItem *item : _motionControllers) {
+		if (item->_movGraphReactObj && item->_movGraphReactObj->hitTest(x, y))
+			return item->_motionControllerObj->checkPoint(x, y);
+	}
+	return false;
 }
 
 bool MctlCompound::load(MfcArchive &file) {
@@ -131,8 +205,8 @@ bool MctlCompound::load(MfcArchive &file) {
 			obj->_connectionPoints.push_back(obj1);
 		}
 
-		obj->_field_20 = file.readUint32LE();
-		obj->_field_24 = file.readUint32LE();
+		obj->_ofsX = file.readSint32LE();
+		obj->_ofsY = file.readSint32LE();
 
 		debugC(6, kDebugLoading, "graphReact");
 		obj->_movGraphReactObj.reset(file.readClass<MovGraphReact>());
@@ -143,14 +217,14 @@ bool MctlCompound::load(MfcArchive &file) {
 	return true;
 }
 
-void MctlCompound::attachObject(StaticANIObject *obj) {
+void MctlCompound::attachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MctlCompound::attachObject(*%d)", obj->_id);
 
 	for (uint i = 0; i < _motionControllers.size(); i++)
 		_motionControllers[i]->_motionControllerObj->attachObject(obj);
 }
 
-int MctlCompound::detachObject(StaticANIObject *obj) {
+int MctlCompound::detachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MctlCompound::detachObject(*%d)", obj->_id);
 
 	for (uint i = 0; i < _motionControllers.size(); i++)
@@ -189,7 +263,10 @@ void MctlCompound::detachAllObjects() {
 		_motionControllers[i]->_motionControllerObj->detachAllObjects();
 }
 
-MessageQueue *MctlCompound::startMove(StaticANIObject *ani, int sourceX, int sourceY, int fuzzyMatch, int staticsId) {
+MessageQueue *MctlCompound::startMove(AniObject *ani, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int sourceX = static_cast<int>(x);
+	const int sourceY = static_cast<int>(y);
+	const bool android = g_ngi->_gameVersion >= 201501;
 	int idx = -1;
 	int sourceIdx = -1;
 
@@ -198,9 +275,18 @@ MessageQueue *MctlCompound::startMove(StaticANIObject *ani, int sourceX, int sou
 	if (!ani)
 		return nullptr;
 
+	// CMctlCompound::StartMove (1A9C2A) tests the center of the object and the float target
+	float startX = ani->pivotX();
+	float startY = ani->pivotY();
+	if (android) {
+		const Vector2 center = ani->getCenterF();
+		startX = center.x;
+		startY = center.y;
+	}
+
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
-			if (_motionControllers[i]->_movGraphReactObj->pointInRegion(ani->_ox, ani->_oy)) {
+			if (_motionControllers[i]->_movGraphReactObj->hitTest(startX, startY)) {
 				idx = i;
 				break;
 			}
@@ -209,7 +295,7 @@ MessageQueue *MctlCompound::startMove(StaticANIObject *ani, int sourceX, int sou
 
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
-			if (_motionControllers[i]->_movGraphReactObj->pointInRegion(sourceX, sourceY)) {
+			if (_motionControllers[i]->_movGraphReactObj->hitTest(android ? x : sourceX, android ? y : sourceY)) {
 				sourceIdx = i;
 				break;
 			}
@@ -224,36 +310,51 @@ MessageQueue *MctlCompound::startMove(StaticANIObject *ani, int sourceX, int sou
 
 	debugC(1, kDebugPathfinding, "WWW 2");
 	if (idx == sourceIdx)
-		return _motionControllers[idx]->_motionControllerObj->startMove(ani, sourceX, sourceY, fuzzyMatch, staticsId);
+		return _motionControllers[idx]->_motionControllerObj->startMove(ani, x, y, fuzzyMatch, staticsId, mirror);
 
 	double dist;
-	MctlConnectionPoint *cp = findClosestConnectionPoint(ani->_ox, ani->_oy, idx, sourceX, sourceY, sourceIdx, &dist);
+	if (android) {
+		// no walk to the target after the connection; the XML loader gives a point no queue
+		// (no compound of the data has two controllers)
+		const Vector2 pos = ani->getPositionF();
+		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, idx, x, y, sourceIdx, &dist);
+		if (!point)
+			return nullptr;
+		MessageQueue *queue = _motionControllers[idx]->_motionControllerObj->makeQueue(ani, point->_x, point->_y, 1, point->_static, mirror);
+		if (!queue)
+			return nullptr;
+		for (uint i = 0; i < point->_messageQueueObj->getCount(); i++)
+			queue->addCommandToEnd(new Command(point->_messageQueueObj->getCommandByIndex(i)));
+		_scene->runQueueObject(queue, ani, 0);
+		return queue;
+	}
+	MctlConnectionPoint *cp = getNextPoint(ani->pivotX(), ani->pivotY(), idx, sourceX, sourceY, sourceIdx, &dist);
 
 	if (!cp)
 		return nullptr;
 
-	MessageQueue *mq = _motionControllers[idx]->_motionControllerObj->makeQueue(ani, cp->_connectionX, cp->_connectionY, 1, cp->_mctlmirror);
+	MessageQueue *mq = _motionControllers[idx]->_motionControllerObj->makeQueue(ani, cp->_x, cp->_y, 1, cp->_mirror);
 
 	if (!mq)
 		return nullptr;
 
 	for (uint i = 0; i < cp->_messageQueueObj->getCount(); i++) {
-		ExCommand *ex = new ExCommand(cp->_messageQueueObj->getExCommandByIndex(i));
+		Command *ex = new Command(cp->_messageQueueObj->getCommandByIndex(i));
 
 		ex->_excFlags |= 2;
 
-		mq->addExCommandToEnd(ex);
+		mq->addCommandToEnd(ex);
 	}
 
-	ExCommand *ex = new ExCommand(ani->_id, 51, 0, sourceX, sourceY, 0, 1, 0, 0, 0);
+	Command *ex = new Command(ani->_id, kCmdStartWalkTo, 0, sourceX, sourceY, 0, 1, 0, 0, 0);
 
 	ex->_excFlags |= 2;
 	ex->_invId = fuzzyMatch;
-	ex->_param = ani->_odelay;
+	ex->_param = ani->_copyId;
 
-	mq->addExCommandToEnd(ex);
+	mq->addCommandToEnd(ex);
 
-	if (!mq->chain(ani)) {
+	if (!mq->run(ani)) {
 		delete mq;
 		return nullptr;
 	}
@@ -261,7 +362,9 @@ MessageQueue *MctlCompound::startMove(StaticANIObject *ani, int sourceX, int sou
 	return mq;
 }
 
-MessageQueue *MctlCompound::makeQueue(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) {
+MessageQueue *MctlCompound::makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	int match1 = -1;
 	int match2 = -1;
 
@@ -270,89 +373,150 @@ MessageQueue *MctlCompound::makeQueue(StaticANIObject *subj, int xpos, int ypos,
 	if (!subj)
 		return nullptr;
 
+	// --debugflags=info: logged walks (scripts/ngi_play_actions.sh keeps them)
+	debugC(1, kDebugInfo, "INFO t %u WALK of %d from %d,%d to %d,%d fuzzy %d statics %d", g_system->getMillis(), subj->_id, subj->pivotX(), subj->pivotY(), xpos, ypos, fuzzyMatch, staticsId);
+
+	// CMctlCompound::MakeQueue (1A9B08) tests the center of the object and the float target
+	const bool android = g_ngi->_gameVersion >= 201501;
+	float startX = subj->pivotX();
+	float startY = subj->pivotY();
+	if (android) {
+		const Vector2 center = subj->getCenterF();
+		startX = center.x;
+		startY = center.y;
+	}
+
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
-			if (_motionControllers[i]->_movGraphReactObj->pointInRegion(subj->_ox, subj->_oy)) {
+			if (_motionControllers[i]->_movGraphReactObj->hitTest(startX, startY)) {
 				match1 = i;
 				break;
 			}
 		}
 	}
 
-	if (match1 == -1)
+	if (match1 == -1) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: the start %d,%d is on no motion controller", g_system->getMillis(), subj->pivotX(), subj->pivotY());
 		return nullptr;
+	}
 
 	for (uint i = 0; i < _motionControllers.size(); i++) {
 		if (_motionControllers[i]->_movGraphReactObj) {
-			if (_motionControllers[i]->_movGraphReactObj->pointInRegion(xpos, ypos)) {
+			if (_motionControllers[i]->_movGraphReactObj->hitTest(android ? x : xpos, android ? y : ypos)) {
 				match2 = i;
 				break;
 			}
 		}
 	}
 
-	if (match2 == -1)
+	if (match2 == -1) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: the target %d,%d is on no motion controller", g_system->getMillis(), xpos, ypos);
 		return nullptr;
+	}
 
-	if (match1 == match2)
-		return _motionControllers[match1]->_motionControllerObj->makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId);
+	if (match1 == match2) {
+		MessageQueue *queue = _motionControllers[match1]->_motionControllerObj->makeQueue(subj, x, y, fuzzyMatch, staticsId, mirror);
+		debugC(1, kDebugInfo, "INFO t %u WALK %s", g_system->getMillis(), queue ? "queue made" : "refused: no path on the graph");
+		return queue;
+	}
 
 	double dist;
-	MctlConnectionPoint *closestP = findClosestConnectionPoint(subj->_ox, subj->_oy, match1, xpos, ypos, match2, &dist);
+	if (android) {
+		// the walk ends at the connection point (no compound of the data has two controllers)
+		const Vector2 pos = subj->getPositionF();
+		MctlConnectionPoint *point = getNextPoint(pos.x, pos.y, match1, x, y, match2, &dist);
+		if (!point)
+			return nullptr;
+		return _motionControllers[match1]->_motionControllerObj->makeQueue(subj, point->_x, point->_y, 1, point->_static, point->_mirror);
+	}
+
+	MctlConnectionPoint *closestP = getNextPoint(subj->pivotX(), subj->pivotY(), match1, xpos, ypos, match2, &dist);
 
 	if (!closestP)
 		return nullptr;
 
-	MessageQueue *mq = _motionControllers[match1]->_motionControllerObj->makeQueue(subj, closestP->_connectionX, closestP->_connectionY, 1, closestP->_mctlmirror);
+	MessageQueue *mq = _motionControllers[match1]->_motionControllerObj->makeQueue(subj, closestP->_x, closestP->_y, 1, closestP->_mirror);
 
-	ExCommand *ex;
+	Command *ex;
 
 	if (mq) {
 		for (uint i = 0; i < closestP->_messageQueueObj->getCount(); i++) {
-			ex = closestP->_messageQueueObj->getExCommandByIndex(i)->createClone();
+			ex = closestP->_messageQueueObj->getCommandByIndex(i)->createClone();
 			ex->_excFlags |= 2;
-			mq->addExCommandToEnd(ex);
+			mq->addCommandToEnd(ex);
 		}
 
-		ex = new ExCommand(subj->_id, 51, 0, xpos, ypos, 0, 1, 0, 0, 0);
+		ex = new Command(subj->_id, kCmdStartWalkTo, 0, xpos, ypos, 0, 1, 0, 0, 0);
 
 		ex->_invId = fuzzyMatch;
-		ex->_param = subj->_odelay;
+		ex->_param = subj->_copyId;
 		ex->_excFlags |= 2;
 
-		mq->addExCommandToEnd(ex);
+		mq->addCommandToEnd(ex);
 	}
 
 	return mq;
 }
 
-MctlLadder::MctlLadder() {
-	_width = 0;
-	_ladderX = 0;
-	_height = 0;
-	_ladderY = 0;
-	_ladder_field_14 = 0;
+AniHandler &sharedAniHandler(AniHandler &own) {
+	return g_ngi->_gameVersion >= 201501 && g_ngi->_aniHandler ? *g_ngi->_aniHandler : own;
+}
 
-	_ladder_field_20 = 0;
-	_ladder_field_24 = 0;
+// the walk and ladder tables key on CGameObject +12 (id and copy) from 201501
+static int tableKey(const VisibleObject *obj) {
+	return g_ngi->_gameVersion >= 201501 ? static_cast<int>(obj->getKey()) : obj->_id;
+}
+
+MctlLadder::MctlLadder() {
+	_objtype = kObjTypeMctlLadder;
+	_stepX = 0;
+	_x = 0;
+	_stepY = 0;
+	_y = 0;
+	_z = 0;
+
+	_entryOffsetX = 0;
+	_entryOffsetY = 0;
+}
+
+// CMctlLadder::CMctlLadder (1ACCDC): the base keeps the scene, the type +16 is 3
+MctlLadder::MctlLadder(Scene *scene) : MotionController(scene) {
+	_objtype = kObjTypeMctlLadder;
+	_x = 0;
+	_y = 0;
+	_z = 0;
+	_stepX = 0;
+	_stepY = 0;
+	_entryOffsetX = 0;
+	_entryOffsetY = 0;
 }
 
 MctlLadder::~MctlLadder() {
-	detachAllObjects();
+	// CMctlLadder::~CMctlLadder (1ACC98) frees the list only: the entries are vector values there,
+	// their arrays stay (DetachAllObjects frees them)
+	if (g_ngi->_gameVersion >= 201501) {
+		for (LmctlAni *entry : _ladmovements)
+			delete entry;
+	} else {
+		detachAllObjects();
+	}
 }
 
-int MctlLadder::collisionDetection(StaticANIObject *man) {
-	if (findObjectPos(man) < 0)
+int MctlLadder::getCurrentStep(AniObject *man) {
+	if (findIndex(man) < 0)
 		return 0;
 
 	double delta;
 
-	if ((double)(man->_oy - _ladderY) / (double)_height < 0.0)
+	// CMctlLadder::GetCurrentStep (1AD008): the height is the y of the center
+	const float manY = g_ngi->_gameVersion >= 201501 ? man->getCenterF().y : (float)man->pivotY();
+
+	if ((double)(float)(manY - (float)_y) / (double)_stepY < 0.0)
 		delta = -0.5;
 	else
 		delta = 0.5;
 
-	int res = (int)((double)(man->_oy - _ladderY) / (double)_height + delta);
+	int res = (int)((double)(float)(manY - (float)_y) / (double)_stepY + delta);
 
 	if (res < 0)
 		return 0;
@@ -360,75 +524,97 @@ int MctlLadder::collisionDetection(StaticANIObject *man) {
 	return res;
 }
 
-void MctlLadder::attachObject(StaticANIObject *obj) {
+void MctlLadder::attachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MctlLadder::attachObject(*%d)", obj->_id);
 
-	if (findObjectPos(obj) < 0) {
-		MctlLadderMovement *movement = new MctlLadderMovement;
+	if (findIndex(obj) < 0) {
+		LmctlAni *movement = new LmctlAni;
 
-		if (initMovement(obj, movement)) {
+		if (fillData(obj, movement)) {
 			_aniHandler.attachObject(obj->_id);
 			_ladmovements.push_back(movement);
 		} else {
-			delete movement->movVars;
+			delete movement->movementIds;
 			delete[] movement->staticIds;
 			delete movement;
 		}
 	}
 }
 
-int MctlLadder::findObjectPos(StaticANIObject *obj) {
+// CMctlLadder::FindIndex (1ACD5C)
+int MctlLadder::findIndex(AniObject *obj) {
+	const int key = tableKey(obj);
 	for (uint i = 0; i < _ladmovements.size(); i++)
-		if (_ladmovements[i]->objId == obj->_id)
+		if (_ladmovements[i]->aniId == key)
 			return i;
 
 	return -1;
 }
 
-bool MctlLadder::initMovement(StaticANIObject *ani, MctlLadderMovement *movement) {
-	debugC(4, kDebugPathfinding, "MctlLadder::initMovement(*%d, ...)", ani->_id);
-	movement->movVars = nullptr;
+bool MctlLadder::fillData(AniObject *ani, LmctlAni *movement) {
+	debugC(4, kDebugPathfinding, "MctlLadder::fillData(*%d, ...)", ani->_id);
+	movement->movementIds = nullptr;
 	movement->staticIds = nullptr;
 
-	GameVar *v = g_nmi->getGameLoaderGameVar()->getSubVarByName(ani->getName());
+	// CMctlLadder::FillData (1ACDAC) reads data.xml, the Windows games their GameVar
+	const bool xml = g_ngi->_gameVersion >= 201501;
+	const XmlNode *node = nullptr;
+	GameVar *l = nullptr;
+	if (xml) {
+		const XmlNode &root = g_ngi->_stateManager->getRootData(g_ngi->_gameProject->_objectIds.findName(static_cast<uint16>(ani->_id)).c_str());
+		if (!root.checkChild("Test_Ladder"))
+			return false;
+		node = &root.child("Test_Ladder");
+	} else {
+		GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName(ani->getName());
+		l = var ? var->getSubVarByName("Test_Ladder") : nullptr;
+		if (!l)
+			return false;
+	}
 
-	if (!v)
-		return false;
+	movement->staticIdCount = 6;
+	movement->movementIds = new MctlLadderMovementVars;
+	movement->staticIds = new int[movement->staticIdCount];
 
-	GameVar *l = v->getSubVarByName("Test_Ladder");
+	const XmlNode *direction = nullptr;
+	GameVar *v = nullptr;
+	auto moveId = [&](const char *name) { return xml ? direction->attrInt(name, 0) : v->getSubVarAsInt(name); };
 
-	if (!l)
-		return false;
+	if (xml) {
+		if (!node->checkChild("Up"))
+			return false;
+		direction = &node->child("Up");
+	} else {
+		v = l->getSubVarByName("Up");
+		if (!v)
+			return false;
+	}
 
-	movement->staticIdsSize = 6;
-	movement->movVars = new MctlLadderMovementVars;
-	movement->staticIds = new int[movement->staticIdsSize];
+	movement->movementIds->upStartId = moveId("Start");
+	movement->movementIds->upGoId = moveId("Go");
+	movement->movementIds->upStopId = moveId("Stop");
 
-	v = l->getSubVarByName("Up");
+	movement->staticIds[0] = ani->getMovement(movement->movementIds->upStartId)->_prevStatic->_id;
+	movement->staticIds[2] = ani->getMovement(movement->movementIds->upGoId)->_prevStatic->_id;
 
-	if (!v)
-		return false;
+	if (xml) {
+		if (!node->checkChild("Down"))
+			return false;
+		direction = &node->child("Down");
+	} else {
+		v = l->getSubVarByName("Down");
+		if (!v)
+			return false;
+	}
 
-	movement->movVars->varUpStart = v->getSubVarAsInt("Start");
-	movement->movVars->varUpGo = v->getSubVarAsInt("Go");
-	movement->movVars->varUpStop = v->getSubVarAsInt("Stop");
+	movement->movementIds->downStartId = moveId("Start");
+	movement->movementIds->downGoId = moveId("Go");
+	movement->movementIds->downStopId = moveId("Stop");
 
-	movement->staticIds[0] = ani->getMovementById(movement->movVars->varUpStart)->_staticsObj1->_staticsId;
-	movement->staticIds[2] = ani->getMovementById(movement->movVars->varUpGo)->_staticsObj1->_staticsId;
+	movement->staticIds[1] = ani->getMovement(movement->movementIds->downStartId)->_prevStatic->_id;
+	movement->staticIds[3] = ani->getMovement(movement->movementIds->downGoId)->_prevStatic->_id;
 
-	v = l->getSubVarByName("Down");
-
-	if (!v)
-		return false;
-
-	movement->movVars->varDownStart = v->getSubVarAsInt("Start");
-	movement->movVars->varDownGo = v->getSubVarAsInt("Go");
-	movement->movVars->varDownStop = v->getSubVarAsInt("Stop");
-
-	movement->staticIds[1] = ani->getMovementById(movement->movVars->varDownStart)->_staticsObj1->_staticsId;
-	movement->staticIds[3] = ani->getMovementById(movement->movVars->varDownGo)->_staticsObj1->_staticsId;
-
-	movement->objId = ani->_id;
+	movement->aniId = tableKey(ani);
 
 	return true;
 }
@@ -437,67 +623,93 @@ void MctlLadder::detachAllObjects() {
 	debugC(4, kDebugPathfinding, "MctlLadder::detachAllObjects()");
 
 	_aniHandler.detachAllObjects();
+	freeMovements();
+}
 
+void MctlLadder::freeMovements() {
 	for (uint i = 0; i < _ladmovements.size(); i++) {
-		delete _ladmovements[i]->movVars;
+		delete _ladmovements[i]->movementIds;
 		delete[] _ladmovements[i]->staticIds;
 	}
 
 	_ladmovements.clear();
 }
 
-MessageQueue *MctlLadder::startMove(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) {
-	debugC(4, kDebugPathfinding, "MctlLadder::startMove(*%d, %d, %d, %d, %d)", (subj ? subj->_id : -1), xpos, ypos, fuzzyMatch, staticsId);
+MessageQueue *MctlLadder::startMove(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	debugC(4, kDebugPathfinding, "MctlLadder::startMove(*%d, %g, %g, %d, %d)", (subj ? subj->_id : -1), x, y, fuzzyMatch, staticsId);
 
-	MessageQueue *mq = makeQueue(subj, xpos, ypos, fuzzyMatch, staticsId);
+	MessageQueue *mq = makeQueue(subj, x, y, fuzzyMatch, staticsId, mirror);
+
+	if (g_ngi->_gameVersion >= 201501) {
+		// CMctlLadder::StartMove (1ACC56): never interrupted
+		// the Windows scene code makes ladders without a scene (D02)
+		if (mq)
+			(_scene ? _scene : g_ngi->getCurrentScene())->runQueue(mq, 2, true);
+		return mq;
+	}
 
 	if (mq) {
-		if (mq->chain(subj))
+		if (mq->run(subj))
 			return mq;
 	}
 
 	return nullptr;
 }
 
-MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, int fuzzyMatch, int staticsId) {
-	debugC(1, kDebugPathfinding, "MctlLadder::makeQueue(*%d, %d, %d, %d, %d)", (ani ? ani->_id : -1), xpos, ypos, fuzzyMatch, staticsId);
+MessageQueue *MctlLadder::makeQueue(AniObject *ani, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	debugC(1, kDebugPathfinding, "MctlLadder::makeQueue(*%d, %g, %g, %d, %d)", (ani ? ani->_id : -1), x, y, fuzzyMatch, staticsId);
 
-	int pos = findObjectPos(ani);
+	int pos = findIndex(ani);
 
 	if (pos < 0)
 		return nullptr;
 
-	double dh = _height;
-	double corr = (double)(ani->_oy - _ladderY) / dh;
+	const bool revised = g_ngi->_gameVersion >= 201501;
+	static bool reported = false;
+	if (revised && !reported) {
+		reported = true;
+		warning("STUB/untested: CMctlLadder::MakeQueue / StartMove (the ladder of scene 4): played up and down from the foot, from ST_MAN_STANDLADDER and from the idle ST_MAN_LADDERDOWN with the scene 4 controller running the scene; not played: the cases of the idle statics ST_MAN_GOLADDER / ST_MAN_GOLADDERD and a call while a movement runs");
+	}
+	// CMctlLadder::MakeQueue (1AD110): every height is the y of the center of the object
+	const float aniY = revised ? ani->getCenterF().y : (float)ani->pivotY();
+	double dh = _stepY;
+	double corr = (double)(float)(aniY - (float)_y) / dh;
 	int dl = (int)(corr + (corr < 0.0 ? -0.5 : 0.5));
 
-	corr = (double)(ypos - _ladderY) / dh;
+	const float targetY = revised ? y : (float)static_cast<int>(y);
+	corr = (double)(float)(targetY - _y) / dh;
 	int dl2 = (int)(corr + (corr < 0.0 ? -0.5 : 0.5));
 
-	int normx = _ladderX + dl2 * _width;
-	int normy = _ladderY + dl2 * _height;
+	const float normx = (float)dl2 * _stepX + _x;
+	const float normy = _y + _stepY * (float)dl2;
 
 	if (dl == dl2 || dl2 < 0)
 		return nullptr;
 
-	int direction = (normy - ani->_oy) < 0 ? 0 : 1;
+	int direction = (normy - aniY) < 0.0f ? 0 : 1;
 
 	MakeQueueStruct mkQueue;
 	PicAniInfo picinfo;
 	MessageQueue *mq;
-	ExCommand *ex;
-	Common::Point point;
+	Command *ex;
 
-	if (ani->_movement) {
-		ani->getPicAniInfo(picinfo);
+	if (ani->currMovement()) {
 
-		int ox = ani->_ox;
-		int oy = ani->_oy;
+		if (revised) {
+			// CMctlLadder::MakeQueue: StopMovement(false) again for the ladder step, no restore
+			ani->stopMovement(false);
+			return makeQueue(ani, normx, normy, fuzzyMatch, staticsId, mirror);
+		} else {
+			ani->getPicAniInfo(picinfo);
 
-		point = ani->_movement->calcSomeXY(1, ani->_someDynamicPhaseIndex);
-		ani->_statics = ani->_movement->_staticsObj2;
-		ani->_movement = nullptr;
-		ani->setOXY(point.x + ox, point.y + oy);
+			int ox = ani->pivotX();
+			int oy = ani->pivotY();
+
+			const Common::Point point = ani->currMovement()->getMovementSize(1, ani->_targetFrame);
+			ani->setCurStatics(ani->currMovement()->_nextStatic);
+			ani->setCurMovement(nullptr);
+			ani->setPos(point.x + ox, point.y + oy);
+		}
 
 		mq = makeQueue(ani, normx, normy, fuzzyMatch, staticsId);
 
@@ -506,7 +718,7 @@ MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, in
 		return mq;
 	}
 
-	if (ani->_statics->_staticsId == _ladmovements[pos]->staticIds[0]) {
+	if (ani->currStatics()->_id == _ladmovements[pos]->staticIds[0]) {
 		mkQueue.ani = ani;
 
 		if (staticsId)
@@ -516,14 +728,14 @@ MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, in
 
 		mkQueue.x1 = normx;
 		mkQueue.y1 = normy;
-		mkQueue.field_1C = _ladder_field_14;
+		mkQueue.destZ = _z;
 		mkQueue.flags = 14;
-		mkQueue.movementId = direction ? _ladmovements[pos]->movVars->varDownGo : _ladmovements[pos]->movVars->varUpGo;
+		mkQueue.movementId = direction ? _ladmovements[pos]->movementIds->downGoId : _ladmovements[pos]->movementIds->upGoId;
 
 		return _aniHandler.makeRunQueue(&mkQueue);
 	}
 
-	if (ani->_statics->_staticsId == _ladmovements[pos]->staticIds[2]) {
+	if (ani->currStatics()->_id == _ladmovements[pos]->staticIds[2]) {
 		if (!direction) {
 			mkQueue.ani = ani;
 
@@ -534,17 +746,30 @@ MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, in
 
 			mkQueue.x1 = normx;
 			mkQueue.y1 = normy;
-			mkQueue.field_1C = _ladder_field_14;
+			mkQueue.destZ = _z;
 			mkQueue.flags = 14;
-			mkQueue.movementId = _ladmovements[pos]->movVars->varUpGo;
+			mkQueue.movementId = _ladmovements[pos]->movementIds->upGoId;
 
 			return _aniHandler.makeRunQueue(&mkQueue);
 		}
 
-		int ox = ani->_ox;
-		int oy = ani->_oy;
+		// CMctlLadder::MakeQueue reads +40, +44 (top left), not the center
+		Vector2 topLeft = ani->getPositionF();
+		if (!revised) {
+			topLeft.x = ani->pivotX();
+			topLeft.y = ani->pivotY();
+		}
 
-		point = ani->getMovementById(_ladmovements[pos]->movVars->varUpStop)->calcSomeXY(0, -1);
+		Movement *upStop = ani->getMovement(_ladmovements[pos]->movementIds->upStopId);
+		// CMovement::GetMovementSize
+		Vector2 size;
+		if (revised) {
+			size = upStop->getCenterMovementSizeF(0, -1);
+		} else {
+			const Common::Point point = upStop->getMovementSize(0, -1);
+			size.x = point.x;
+			size.y = point.y;
+		}
 
 		mkQueue.ani = ani;
 
@@ -553,45 +778,62 @@ MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, in
 		else
 			mkQueue.staticsId2 = _ladmovements[pos]->staticIds[1];
 
-		mkQueue.field_1C = _ladder_field_14;
+		mkQueue.destZ = _z;
 		mkQueue.x1 = normx;
 		mkQueue.y1 = normy;
-		mkQueue.y2 = point.y + oy;
-		mkQueue.x2 = point.x + ox;
+		mkQueue.y2 = topLeft.y + size.y;
+		mkQueue.x2 = topLeft.x + size.x;
 		mkQueue.flags = 63;
 		mkQueue.staticsId1 = _ladmovements[pos]->staticIds[0];
-		mkQueue.movementId = _ladmovements[pos]->movVars->varDownGo;
+		mkQueue.movementId = _ladmovements[pos]->movementIds->downGoId;
 
 		mq = _aniHandler.makeRunQueue(&mkQueue);
 
-		ex = new ExCommand(ani->_id, 1, _ladmovements[pos]->movVars->varUpStop, 0, 0, 0, 1, 0, 0, 0);
-		ex->_param = ani->_odelay;
+		ex = new Command(ani->_id, kCmdStartMovement, _ladmovements[pos]->movementIds->upStopId, 0, 0, 0, 1, 0, 0, 0);
+		ex->_param = ani->_copyId;
+		ex->setMovementParams(ani->_id, _ladmovements[pos]->movementIds->upStopId, ani->_copyId, false, false, false, -1, -1);
 		ex->_excFlags |= 2;
+		if (revised)
+			ex->_wait = 1; // CCommand(START_MOVEMENT, wait 1)
 
-		mq->insertExCommandAt(0, ex);
+		mq->addCommand(0, ex);
 
 		return mq;
 	}
 
-	if (ani->_statics->_staticsId != _ladmovements[pos]->staticIds[3]) {
+	if (ani->currStatics()->_id != _ladmovements[pos]->staticIds[3]) {
 		mq = _aniHandler.makeQueue(ani, _ladmovements[pos]->staticIds[0], 0, nullptr, nullptr);
 
 		if (!mq)
 			return nullptr;
 
-		int nx = ani->_ox;
-		int ny = ani->_oy;
-
-		point = _aniHandler.getTransitionSize(ani->_id, ani->_statics->_staticsId, _ladmovements[pos]->staticIds[0]);
-
-		nx += point.x;
-		ny += point.y;
+		if (revised) {
+			// ladder statics: StopMovement(false), SetStatic(statics, 0), step queue, MergeQueue, restore
+			ani->stopMovement(false);
+			const Vector2 center = ani->getCenterF();
+			const int oldStatics = ani->getStaticsId();
+			ani->setStatic(_ladmovements[pos]->staticIds[0], false);
+			MessageQueue *next = makeQueue(ani, normx, normy, fuzzyMatch, staticsId, mirror);
+			if (next)
+				mq->mergeQueue(next);
+			ani->setStatic(oldStatics, false);
+			ani->setCenterF(center.x, center.y);
+			return mq;
+		}
 
 		ani->getPicAniInfo(picinfo);
 
-		ani->_statics = ani->getStaticsById(_ladmovements[pos]->staticIds[0]);
-		ani->_movement = nullptr;
-		ani->setOXY(nx, ny);
+		int nx = ani->pivotX();
+		int ny = ani->pivotY();
+
+		const Vector2 size = _aniHandler.getTransitionSize(ani->_id, ani->currStatics()->_id, _ladmovements[pos]->staticIds[0]);
+
+		nx += static_cast<int>(size.x);
+		ny += static_cast<int>(size.y);
+
+		ani->setCurStatics(ani->getStatic(_ladmovements[pos]->staticIds[0]));
+		ani->setCurMovement(nullptr);
+		ani->setPos(nx, ny);
 
 		MessageQueue *newmq = makeQueue(ani, normx, normy, fuzzyMatch, staticsId);
 
@@ -605,13 +847,22 @@ MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, in
 	}
 
 	if (!direction) {
-		int nx = ani->_ox;
-		int ny = ani->_oy;
+		// +40, +44
+		Vector2 topLeft = ani->getPositionF();
+		if (!revised) {
+			topLeft.x = ani->pivotX();
+			topLeft.y = ani->pivotY();
+		}
 
-		point = ani->getMovementById(_ladmovements[pos]->movVars->varDownStop)->calcSomeXY(0, -1);
-
-		nx += point.x;
-		ny += point.y;
+		Movement *downStop = ani->getMovement(_ladmovements[pos]->movementIds->downStopId);
+		Vector2 size;
+		if (revised) {
+			size = downStop->getCenterMovementSizeF(0, -1);
+		} else {
+			const Common::Point point = downStop->getMovementSize(0, -1);
+			size.x = point.x;
+			size.y = point.y;
+		}
 
 		mkQueue.ani = ani;
 		if (staticsId)
@@ -619,22 +870,25 @@ MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, in
 		else
 			mkQueue.staticsId2 = _ladmovements[pos]->staticIds[0];
 
-		mkQueue.field_1C = _ladder_field_14;
+		mkQueue.destZ = _z;
 		mkQueue.x1 = normx;
 		mkQueue.y1 = normy;
-		mkQueue.y2 = ny;
-		mkQueue.x2 = nx;
+		mkQueue.y2 = topLeft.y + size.y;
+		mkQueue.x2 = topLeft.x + size.x;
 		mkQueue.flags = 63;
 		mkQueue.staticsId1 = _ladmovements[pos]->staticIds[1];
-		mkQueue.movementId = _ladmovements[pos]->movVars->varUpGo;
+		mkQueue.movementId = _ladmovements[pos]->movementIds->upGoId;
 
 		mq = _aniHandler.makeRunQueue(&mkQueue);
 
-		ex = new ExCommand(ani->_id, 1, _ladmovements[pos]->movVars->varDownStop, 0, 0, 0, 1, 0, 0, 0);
-		ex->_param = ani->_odelay;
+		ex = new Command(ani->_id, kCmdStartMovement, _ladmovements[pos]->movementIds->downStopId, 0, 0, 0, 1, 0, 0, 0);
+		ex->_param = ani->_copyId;
+		ex->setMovementParams(ani->_id, _ladmovements[pos]->movementIds->downStopId, ani->_copyId, false, false, false, -1, -1);
 		ex->_excFlags |= 2;
+		if (revised)
+			ex->_wait = 1; // CCommand(START_MOVEMENT, wait 1)
 
-		mq->insertExCommandAt(0, ex);
+		mq->addCommand(0, ex);
 
 		return mq;
 	}
@@ -649,20 +903,46 @@ MessageQueue *MctlLadder::makeQueue(StaticANIObject *ani, int xpos, int ypos, in
 
 	mkQueue.x1 = normx;
 	mkQueue.y1 = normy;
-	mkQueue.field_1C = _ladder_field_14;
+	mkQueue.destZ = _z;
 	mkQueue.flags = 14;
-	mkQueue.movementId = _ladmovements[pos]->movVars->varDownGo;
+	mkQueue.movementId = _ladmovements[pos]->movementIds->downGoId;
 
 	return _aniHandler.makeRunQueue(&mkQueue);
 }
 
-MessageQueue *MctlLadder::controllerWalkTo(StaticANIObject *ani, int off) {
-	return makeQueue(ani, _ladderX + off * _width, _ladderY + off * _height, 1, 0);
+MessageQueue *MctlLadder::makeQueue(AniObject *ani, int off) {
+	return makeQueue(ani, _x + off * _stepX, _y + off * _stepY, 1, 0);
 }
 
-MctlConnectionPoint *MctlCompound::findClosestConnectionPoint(int ox, int oy, int destIndex, int connectionX, int connectionY, int sourceIdx, double *minDistancePtr) {
+// CMctlLadder::MakeQueue(CAniObject *, int, uint, uint) (1AD5E8): queue from step `from` to `to`
+MessageQueue *MctlLadder::makeQueue(AniObject *ani, int index, int from, int to) {
+	// no caller in the original
+	if (from == to)
+		return nullptr;
+
+	// direction index: (to >> 31 logical) + (from >= to unsigned) + (from >> 31 arithmetic)
+	const uint uFrom = (uint)from;
+	const uint uTo = (uint)to;
+	const int dir = (int)(uTo >> 31) + (uFrom >= uTo ? 1 : 0) + (from >> 31);
+
+	MakeQueueStruct mkQueue;
+	mkQueue.ani = ani;
+	mkQueue.staticsId1 = _ladmovements[index]->staticIds[dir];
+	mkQueue.staticsId2 = _ladmovements[index]->staticIds[dir];
+	mkQueue.x2 = (int)(_x + _entryOffsetX * (float)from);
+	mkQueue.y2 = (int)(_y + _entryOffsetY * (float)from);
+	mkQueue.x1 = (int)(_x + _entryOffsetX * (float)to);
+	mkQueue.y1 = (int)(_y + _entryOffsetY * (float)to);
+	mkQueue.destZ = _z;
+	mkQueue.flags = 63;
+	mkQueue.movementId = dir ? _ladmovements[index]->movementIds->downGoId : _ladmovements[index]->movementIds->upGoId;
+
+	return _aniHandler.makeRunQueue(&mkQueue);
+}
+
+MctlConnectionPoint *MctlCompound::getNextPoint(float ox, float oy, int destIndex, float connectionX, float connectionY, int sourceIdx, double *minDistancePtr) {
 	if (destIndex == sourceIdx) {
-		*minDistancePtr = sqrt((double)((oy - connectionY) * (oy - connectionY) + (ox - connectionX) * (ox - connectionX)));
+		*minDistancePtr = sqrtf((ox - connectionX) * (ox - connectionX) + (oy - connectionY) * (oy - connectionY));
 
 		return nullptr;
 	}
@@ -676,8 +956,8 @@ MctlConnectionPoint *MctlCompound::findClosestConnectionPoint(int ox, int oy, in
 			if (_motionControllers[j]->_movGraphReactObj) {
 				MctlConnectionPoint *pt = _motionControllers[sourceIdx]->_connectionPoints[i];
 
-				if (_motionControllers[j]->_movGraphReactObj->pointInRegion(pt->_connectionX, pt->_connectionY)) {
-					MctlConnectionPoint *npt = findClosestConnectionPoint(ox, oy, destIndex, pt->_connectionX, pt->_connectionY, j, &currDistance);
+				if (_motionControllers[j]->_movGraphReactObj->hitTest(pt->_x, pt->_y)) {
+					MctlConnectionPoint *npt = getNextPoint(ox, oy, destIndex, pt->_x, pt->_y, j, &currDistance);
 
 					if (currDistance < minDistance) {
 						minDistance = currDistance;
@@ -715,21 +995,21 @@ void MctlCompound::replaceNodeX(int from, int to) {
 }
 
 MctlConnectionPoint::MctlConnectionPoint() {
-	_connectionX = 0;
-	_connectionY = 0;
-	_mctlflags = 0;
-	_mctlstatic = 0;
-	_mctlmirror = 0;
+	_x = 0;
+	_y = 0;
+	_flags = 0;
+	_static = 0;
+	_mirror = 0;
 }
 
-void MctlMQ::clear() {
-	index = 0;
-	pt1.x = pt1.y = 0;
-	pt2.x = pt2.y = 0;
-	distance1 = 0;
-	distance2 = 0;
-	subIndex = 0;
-	item1Index = 0;
+void GmctlMqStruct::clear() {
+	objectIndex = 0;
+	sourcePos.x = sourcePos.y = 0;
+	destPos.x = destPos.y = 0;
+	sourceZ = 0;
+	destZ = 0;
+	sourceDir = 0;
+	destDir = 0;
 	items.clear();
 	flags = 0;
 }
@@ -738,52 +1018,70 @@ MctlItem::~MctlItem() {
 	Common::for_each(_connectionPoints.begin(), _connectionPoints.end(), Common::DefaultDeleter<MctlConnectionPoint>());
 }
 
-MovGraphItem::MovGraphItem() {
+NavDatum::NavDatum() {
 	ani = nullptr;
 	field_4 = 0;
-	mi_movitems = nullptr;
-	count = 0;
+	candidatePaths = nullptr;
+	candidatePathCount = 0;
 	field_30 = 0;
 	field_34 = 0;
 	field_38 = 0;
 	field_3C = 0;
 }
 
-void MovGraphItem::free() {
-	if (!mi_movitems)
-		return;
+// ClearPathList (1AE342)
+void NavDatum::clearPathList() {
+	if (candidatePaths) {
+		for (uint i = 0; i < candidatePaths->size(); i++) {
+			(*candidatePaths)[i]->path->_steps.clear();
+			delete (*candidatePaths)[i]->path;
+		}
 
-	for (uint i = 0; i < mi_movitems->size(); i++) {
-		(*mi_movitems)[i]->movarr->_movSteps.clear();
-		delete (*mi_movitems)[i]->movarr;
+		delete candidatePaths;
 	}
 
-	delete mi_movitems;
-
-	mi_movitems = nullptr;
+	candidatePaths = nullptr;
+	candidatePathCount = 0;
 }
 
-MovArr *movGraphCallback(StaticANIObject *ani, Common::Array<MovItem *> *items, signed int counter) {
+GrPathDesc *getPreferredPath(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter) {
+	// MovGraph_getPreferredPath (44FA20): the shortest path
 	int residx = 0;
-	int itemidx = 0;
 
-	while (counter > 1) {
-		if ((*items)[itemidx]->_mfield_4 > (*items)[itemidx + 1]->_mfield_4)
-			residx = itemidx;
-
-		counter--;
-		itemidx++;
+	for (int i = 1; i < counter; i++) {
+		if ((*items)[i]->_length < (*items)[residx]->_length)
+			residx = i;
 	}
 
-	return (*items)[residx]->movarr;
+	return (*items)[residx]->path;
 }
 
 MovGraph::MovGraph() {
-	_callback1 = movGraphCallback;
-	_field_44 = 0;
-	insertMessageHandler(MovGraph::messageHandler, getMessageHandlersCount() - 1, 129);
+	init();
+}
+
+void MovGraph::init() {
+	_selFunc = getPreferredPath;
+	_linkItemOffset = 0;
+	if (g_ngi->_gameVersion < 201501)
+		insertMessageHandler(MovGraph::messageHandler, getMessageHandlersCount() - 1, 129);
 
 	_objtype = kObjTypeMovGraph;
+}
+
+// CMovGraph::CMovGraph (1AF950): the nodes first, the links find their ends by node id
+MovGraph::MovGraph(const XmlNode &node, Scene *scene) : MotionController(node, scene) {
+	init();
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "GRAPH_NODE")
+			_nodes.push_back(new MovGraphNode(node[i]));
+	}
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		if (node[i].name() == "GRAPH_LINK")
+			_links.push_back(new MovGraphLink(node[i], this));
+	}
 }
 
 MovGraph::~MovGraph() {
@@ -796,6 +1094,14 @@ MovGraph::~MovGraph() {
 	detachAllObjects();
 }
 
+MovGraphNode *MovGraph::getNodeById(int id) const {
+	for (MovGraphNode *node : _nodes) {
+		if (node->_id == id)
+			return node;
+	}
+	return nullptr;
+}
+
 bool MovGraph::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "MovGraph::load()");
 
@@ -805,7 +1111,7 @@ bool MovGraph::load(MfcArchive &file) {
 	return true;
 }
 
-void MovGraph::attachObject(StaticANIObject *obj) {
+void MovGraph::attachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MovGraph::attachObject(*%d)", obj->_id);
 
 	_aniHandler.detachAllObjects();
@@ -815,32 +1121,43 @@ void MovGraph::attachObject(StaticANIObject *obj) {
 		if (_items[i].ani == obj)
 			return;
 
-	_items.push_back(MovGraphItem());
-	MovGraphItem &item = _items.back();
+	_items.push_back(NavDatum());
+	NavDatum &item = _items.back();
 	item.ani = obj;
 
 	_aniHandler.attachObject(obj->_id); // FIXME: Is it really needed?
 }
 
-int MovGraph::detachObject(StaticANIObject *obj) {
-	warning("STUB: MovGraph::detachObject()");
+int MovGraph::detachObject(AniObject *obj) {
+	debugC(4, kDebugPathfinding, "MovGraph::detachObject(%d)", obj->_id);
 
-	return 0;
+	// CMovGraph::DetachObject: remove the item of the object, 1 when it was attached
+	const int idx = getObjectIndex(obj);
+	if (idx < 0)
+		return 0;
+
+	_items[idx].clearPathList();
+	_items[idx].currentPath._steps.clear();
+	_items.remove_at(idx);
+
+	return 1;
 }
 
 void MovGraph::detachAllObjects() {
 	debugC(4, kDebugPathfinding, "MovGraph::detachAllObjects()");
 
 	for (uint i = 0; i < _items.size(); i++) {
-		_items[i].free();
+		_items[i].clearPathList();
 
-		_items[i].movarr._movSteps.clear();
+		_items[i].currentPath._steps.clear();
 	}
 
 	_items.clear();
 }
 
-Common::Array<MovItem *> *MovGraph::getPaths(StaticANIObject *ani, int x, int y, int flag1, int *rescount) {
+Common::Array<PathDesc *> *MovGraph::getPaths(AniObject *ani, float fx, float fy, int flag1, int *rescount) {
+	const int x = static_cast<int>(fx);
+	const int y = static_cast<int>(fy);
 	debugC(4, kDebugPathfinding, "MovGraph::getPaths(*%d, %d, %d, %d, &rescount)", (ani ? ani->_id : -1), x, y, flag1);
 
 	*rescount = 0;
@@ -856,37 +1173,37 @@ Common::Array<MovItem *> *MovGraph::getPaths(StaticANIObject *ani, int x, int y,
 		if (idx >= _items.size())
 			return nullptr;
 	}
-	_items[idx].free();
+	_items[idx].clearPathList();
 
 	recalcLinkParams();
 
-	_items[idx].movarr._movSteps.clear();
+	_items[idx].currentPath._steps.clear();
 
 	Common::Point point;
 
-	point.x = ani->_ox;
-	point.y = ani->_oy;
+	point.x = ani->pivotX();
+	point.y = ani->pivotY();
 
-	if (!getHitPoint(idx, ani->_ox, ani->_oy, &_items[idx].movarr, 0))
-		getNearestPoint(idx, &point, &_items[idx].movarr);
+	if (!getHitPoint(idx, ani->pivotX(), ani->pivotY(), &_items[idx].currentPath, 0))
+		getNearestPoint(idx, &point, &_items[idx].currentPath);
 
-	_items[idx].count = 0;
+	_items[idx].candidatePathCount = 0;
 
-	delete _items[idx].mi_movitems;
-	_items[idx].mi_movitems = nullptr;
+	delete _items[idx].candidatePaths;
+	_items[idx].candidatePaths = nullptr;
 
 	int arrSize;
-	Common::Array<MovArr *> *movarr = getHitPoints(x, y, &arrSize, flag1, 0);
+	Common::Array<GrPathDesc *> *movarr = getHitPoints(x, y, &arrSize, flag1, 0);
 
 	if (movarr) {
 		for (int i = 0; i < arrSize; i++) {
 			int sz;
-			Common::Array<MovItem *> *movitems = getPaths(&_items[idx].movarr, (*movarr)[i], &sz);
+			Common::Array<PathDesc *> *movitems = getPaths(&_items[idx].currentPath, (*movarr)[i], &sz);
 
 			if (sz > 0) {
-				_items[idx].mi_movitems = new Common::Array<MovItem *>;
+				_items[idx].candidatePaths = new Common::Array<PathDesc *>;
 				for (int j = 0; j < sz; j++)
-					_items[idx].mi_movitems->push_back(movitems[j]);
+					_items[idx].candidatePaths->push_back(movitems[j]);
 			}
 
 			delete movitems;
@@ -895,21 +1212,84 @@ Common::Array<MovItem *> *MovGraph::getPaths(StaticANIObject *ani, int x, int y,
 		delete movarr;
 	}
 
-	if (_items[idx].count) {
-		*rescount = _items[idx].count;
+	if (_items[idx].candidatePathCount) {
+		*rescount = _items[idx].candidatePathCount;
 
-		return _items[idx].mi_movitems;
+		return _items[idx].candidatePaths;
 	}
 
 	return nullptr;
 }
 
-bool MovGraph::setPosImmediate(StaticANIObject *obj, int x, int y) {
-	obj->setOXY(x, y);
+// CMovGraph::GetNearestPoint(vector2) (1AD998): projection on every link (ends not clamped),
+// the nearest accepted wins, else the nearest node
+Vector2 MovGraph::getNearestWalkPoint(float px, float py) {
+	float bestX = -1.0f, bestY = -1.0f, best = 0.0f;
+
+	for (LinkList::iterator l = _links.begin(); l != _links.end(); ++l) {
+		const MovGraphLink *lnk = static_cast<MovGraphLink *>(*l);
+		const float x1 = lnk->_graphSrc->_x, y1 = lnk->_graphSrc->_y;
+		const float x2 = lnk->_graphDst->_x, y2 = lnk->_graphDst->_y;
+		float nx, ny;
+
+		if (x1 == x2) {
+			if (y1 != y2) {
+				nx = x1;
+				ny = py;
+			} else {
+				nx = px;
+				ny = y1;
+			}
+		} else if (y1 == y2) {
+			nx = px;
+			ny = y1;
+		} else {
+			const float dy = y2 - y1, dx = x2 - x1;
+			nx = (x1 * dy * dy + px * dx * dx + dx * dy * (py - y1)) / (dy * dy + dx * dx);
+			ny = py + dx * (px - nx) / dy;
+		}
+
+		const float distance = (px - nx) * (px - nx) + (py - ny) * (py - ny);
+		if ((bestX == -1.0f && bestY == -1.0f) || distance < best) {
+			// crash guard (D1030): the original calls HitTest of the link's react without a test
+			if (lnk->_movGraphReact && lnk->_movGraphReact->hitTest(nx, ny)) {
+				bestX = nx;
+				bestY = ny;
+				best = distance;
+			}
+		}
+	}
+
+	if (bestX == -1.0f && bestY == -1.0f) {
+		for (NodeList::iterator n = _nodes.begin(); n != _nodes.end(); ++n) {
+			const MovGraphNode *node = static_cast<MovGraphNode *>(*n);
+			const float distance = ((float)node->_x - px) * (node->_x - px) + ((float)node->_y - py) * (node->_y - py);
+			if ((bestX == -1.0f && bestY == -1.0f) || distance < best) {
+				best = distance;
+				bestX = node->_x;
+				bestY = node->_y;
+			}
+		}
+	}
+
+	Vector2 point;
+	point.x = bestX;
+	point.y = bestY;
+	return point;
+}
+
+// CMovGraph::SetPosImmediate (1ADE5A)
+bool MovGraph::setPosImmediate(AniObject *obj, float x, float y) {
+	if (g_ngi->_gameVersion >= 201501)
+		obj->setPositionF(x, y);
+	else
+		obj->setPos(static_cast<int>(x), static_cast<int>(y));
 	return resetPosition(obj, 1);
 }
 
-MessageQueue *MovGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int fuzzyMatch, int staticsId) {
+MessageQueue *MovGraph::startMove(AniObject *ani, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	debugC(4, kDebugPathfinding, "MovGraph::startMove(*%d, %d, %d, %d, %d)", (ani ? ani->_id : -1), xpos, ypos, fuzzyMatch, staticsId);
 
 	if (!ani) {
@@ -919,7 +1299,7 @@ MessageQueue *MovGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int 
 		ani = _items[0].ani;
 	}
 
-	if (ABS(ani->_ox - xpos) < 50 && ABS(ani->_oy - ypos) < 50)
+	if (ABS(ani->pivotX() - xpos) < 50 && ABS(ani->pivotY() - ypos) < 50)
 		return nullptr;
 
 	if (!ani->isIdle())
@@ -929,41 +1309,41 @@ MessageQueue *MovGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int 
 		return nullptr;
 
 	int count;
-	Common::Array<MovItem *> *movitems = getPaths(ani, xpos, ypos, fuzzyMatch, &count);
+	Common::Array<PathDesc *> *movitems = getPaths(ani, xpos, ypos, fuzzyMatch, &count);
 
 	if (!movitems)
 		return nullptr;
 
-	if (ani->_movement) {
+	if (ani->currMovement()) {
 		Common::Point point;
 
 		ani->calcStepLen(&point);
 
-		MessageQueue *mq = sub1(ani, ani->_ox - point.x, ani->_oy - point.y, ani->_movement->_staticsObj1->_staticsId, xpos, ypos, 0, fuzzyMatch);
+		MessageQueue *mq = sub1(ani, ani->pivotX() - point.x, ani->pivotY() - point.y, ani->currMovement()->_prevStatic->_id, xpos, ypos, 0, fuzzyMatch);
 
-		if (!mq || !mq->getExCommandByIndex(0))
+		if (!mq || !mq->getCommandByIndex(0))
 			return nullptr;
 
-		ExCommand *ex = mq->getExCommandByIndex(0);
+		Command *ex = mq->getCommandByIndex(0);
 
-		if ((ex->_messageKind != 1 && ex->_messageKind != 20) || ex->_messageNum != ani->_movement->_id ||
-			(ex->_z >= 1 && ex->_z <= ani->_movement->_currDynamicPhaseIndex)) {
-			mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+		if ((ex->_cmd != kCmdStartMovement && ex->_cmd != kCmdStartSliding) || ex->_messageNum != ani->currMovement()->_id ||
+			(ex->_z >= 1 && ex->_z <= ani->currMovement()->_curFrame)) {
+			mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 
-			ex = new ExCommand(ani->_id, 21, 0, 0, 0, 0, 1, 0, 0, 0);
-			ex->_param = ani->_odelay;
-			ex->_field_3C = 1;
-			ex->_field_24 = 0;
-			mq->addExCommandToEnd(ex);
+			ex = new Command(ani->_id, kCmdPlayIdle, 0, 0, 0, 0, 1, 0, 0, 0);
+			ex->_param = ani->_copyId;
+			ex->_freeWithQueue = 1;
+			ex->_wait = 0;
+			mq->addCommandToEnd(ex);
 
-			ex = new ExCommand(ani->_id, 51, 0, xpos, ypos, 0, 1, 0, 0, 0);
-			ex->_param = ani->_odelay;
-			ex->_field_3C = 1;
-			ex->_field_24 = 0;
+			ex = new Command(ani->_id, kCmdStartWalkTo, 0, xpos, ypos, 0, 1, 0, 0, 0);
+			ex->_param = ani->_copyId;
+			ex->_freeWithQueue = 1;
+			ex->_wait = 0;
 			ex->_invId = fuzzyMatch;
-			mq->addExCommandToEnd(ex);
+			mq->addCommandToEnd(ex);
 
-			if (mq->chain(nullptr))
+			if (mq->run(nullptr))
 				return mq;
 
 			delete mq;
@@ -973,22 +1353,22 @@ MessageQueue *MovGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int 
 
 		int count2;
 
-		ani->setSomeDynamicPhaseIndex(ex->_z);
+		ani->setTargetFrame(ex->_z);
 		getPaths(ani, xpos, ypos, fuzzyMatch, &count2);
 
 		int idx = getObjectIndex(ani);
-		count = _items[idx].count;
-		movitems = _items[idx].mi_movitems;
+		count = _items[idx].candidatePathCount;
+		movitems = _items[idx].candidatePaths;
 	}
 
-	return method50(ani, _callback1(ani, movitems, count), staticsId);
+	return startMove(ani, _selFunc(ani, movitems, count), staticsId);
 }
 
-void MovGraph::setSelFunc(MovArr *(*callback1)(StaticANIObject *ani, Common::Array<MovItem *> *items, signed int counter)) {
-	_callback1 = callback1;
+void MovGraph::setSelFunc(GrPathDesc *(*callback1)(AniObject *ani, Common::Array<PathDesc *> *items, signed int counter)) {
+	_selFunc = callback1;
 }
 
-bool MovGraph::resetPosition(StaticANIObject *ani, int flag) {
+bool MovGraph::resetPosition(AniObject *ani, int flag) {
 	debugC(4, kDebugPathfinding, "MovGraph::resetPosition(*%d, %d)", (ani ? ani->_id : -1), flag);
 
 	int idx = getObjectIndex(ani);
@@ -997,54 +1377,59 @@ bool MovGraph::resetPosition(StaticANIObject *ani, int flag) {
 		return false;
 
 	Common::Point point;
-	MovArr movarr;
+	GrPathDesc movarr;
 
-	point.x = ani->_ox;
-	point.y = ani->_oy;
+	point.x = ani->pivotX();
+	point.y = ani->pivotY();
 
 	getNearestPoint(idx, &point, &movarr);
-	ani->setOXY(point.x, point.y);
+	ani->setPos(point.x, point.y);
 
 	if (flag) {
 		Statics *st;
 
-		if (ani->_statics) {
-			int t = _aniHandler.getNumMovements(ani->_id, ani->_statics->_staticsId, movarr._link->_dwordArray2[_field_44]);
-			if (t > _aniHandler.getNumMovements(ani->_id, ani->_statics->_staticsId, movarr._link->_dwordArray2[_field_44 + 1]))
-				st = ani->getStaticsById(movarr._link->_dwordArray2[_field_44 + 1]);
+		if (ani->currStatics()) {
+			int t = _aniHandler.getNumMovements(ani->_id, ani->currStatics()->_id, movarr._link->_staticsIds[_linkItemOffset]);
+			if (t > _aniHandler.getNumMovements(ani->_id, ani->currStatics()->_id, movarr._link->_staticsIds[_linkItemOffset + 1]))
+				st = ani->getStatic(movarr._link->_staticsIds[_linkItemOffset + 1]);
 			else
-				st = ani->getStaticsById(movarr._link->_dwordArray2[_field_44]);
+				st = ani->getStatic(movarr._link->_staticsIds[_linkItemOffset]);
 		} else {
-			ani->stopAnim_maybe();
-			st = ani->getStaticsById(movarr._link->_dwordArray2[_field_44]);
+			ani->stopMovement();
+			st = ani->getStatic(movarr._link->_staticsIds[_linkItemOffset]);
 		}
 
-		ani->_statics = st;
+		ani->setCurStatics(st);
+		// the pivot stays where it was set, the top left of the 2015 build follows the new statics
+		if (g_ngi->_gameVersion >= 201501)
+			ani->setPos(point.x, point.y);
 	}
 
 	return true;
 }
 
-bool MovGraph::canDropInventory(StaticANIObject *ani, int x, int y) {
+bool MovGraph::canDropInventory(AniObject *ani, float fx, float fy) {
+	const int x = static_cast<int>(fx);
+	const int y = static_cast<int>(fy);
 	int idx = getObjectIndex(ani);
-	MovArr m;
+	GrPathDesc m;
 
 	if (idx != -1) {
 		if (x != -1 || y != -1) {
 			int counter;
 
-			Common::Array<MovItem *> *movitem = getPaths(ani, x, y, 0, &counter);
+			Common::Array<PathDesc *> *movitem = getPaths(ani, x, y, 0, &counter);
 
 			if (movitem) {
-				MovArr *movarr = _callback1(ani, movitem, counter);
-				int cnt = movarr->_movStepCount;
+				GrPathDesc *movarr = _selFunc(ani, movitem, counter);
+				int cnt = movarr->_stepCount;
 
 				if (cnt > 0) {
-					if (movarr->_movSteps[cnt - 1]->link->_flags & 0x4000000)
+					if (movarr->_steps[cnt - 1]->link->_flags & 0x4000000)
 						return true;
 				}
 			}
-		} else if (getHitPoint(idx, ani->_ox, ani->_oy, &m, 0) && m._link && (m._link->_flags & 0x4000000)) {
+		} else if (getHitPoint(idx, ani->pivotX(), ani->pivotY(), &m, 0) && m._link && (m._link->_flags & 0x4000000)) {
 			return true;
 		}
 	}
@@ -1052,37 +1437,39 @@ bool MovGraph::canDropInventory(StaticANIObject *ani, int x, int y) {
 	return false;
 }
 
-MessageQueue *MovGraph::makeQueue(StaticANIObject *subj, int xpos, int ypos, int fuzzyMatch, int staticsId) {
+MessageQueue *MovGraph::makeQueue(AniObject *subj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	debugC(1, kDebugPathfinding, "MovGraph::makeQueue(*%d, %d, %d, %d, %d)", (subj ? subj->_id : -1), xpos, ypos, fuzzyMatch, staticsId);
 
 	PicAniInfo picAniInfo;
 	int ss;
 
-	Common::Array<MovItem *> *movitem = getPaths(subj, xpos, ypos, fuzzyMatch, &ss);
+	Common::Array<PathDesc *> *movitem = getPaths(subj, xpos, ypos, fuzzyMatch, &ss);
 
 	subj->getPicAniInfo(picAniInfo);
 
 	if (movitem) {
-		MovArr *goal = _callback1(subj, movitem, ss);
+		GrPathDesc *goal = _selFunc(subj, movitem, ss);
 		int idx = getObjectIndex(subj);
 
-		for (int i = 0; i < _items[idx].count; i++) {
-			if ((*_items[idx].mi_movitems)[i]->movarr == goal) {
-				if (subj->_movement) {
+		for (int i = 0; i < _items[idx].candidatePathCount; i++) {
+			if ((*_items[idx].candidatePaths)[i]->path == goal) {
+				if (subj->currMovement()) {
 					Common::Point point;
 
 					subj->calcStepLen(&point);
 
-					MessageQueue *mq = sub1(subj, subj->_ox - point.x, subj->_oy - point.y, subj->_movement->_staticsObj1->_staticsId, xpos, ypos, 0, fuzzyMatch);
+					MessageQueue *mq = sub1(subj, subj->pivotX() - point.x, subj->pivotY() - point.y, subj->currMovement()->_prevStatic->_id, xpos, ypos, 0, fuzzyMatch);
 
-					if (!mq || !mq->getExCommandByIndex(0))
+					if (!mq || !mq->getCommandByIndex(0))
 						return nullptr;
 
-					ExCommand *ex = mq->getExCommandByIndex(0);
+					Command *ex = mq->getCommandByIndex(0);
 
-					if ((ex->_messageKind != 1 && ex->_messageKind != 20) ||
-						ex->_messageNum != subj->_movement->_id ||
-						(ex->_z >= 1 && ex->_z <= subj->_movement->_currDynamicPhaseIndex))
+					if ((ex->_cmd != kCmdStartMovement && ex->_cmd != kCmdStartSliding) ||
+						ex->_messageNum != subj->currMovement()->_id ||
+						(ex->_z >= 1 && ex->_z <= subj->currMovement()->_curFrame))
 						subj->playIdle();
 				}
 			}
@@ -1091,35 +1478,35 @@ MessageQueue *MovGraph::makeQueue(StaticANIObject *subj, int xpos, int ypos, int
 
 	movitem = getPaths(subj, xpos, ypos, fuzzyMatch, &ss);
 	if (movitem) {
-		MovArr *goal = _callback1(subj, movitem, ss);
+		GrPathDesc *goal = _selFunc(subj, movitem, ss);
 		int idx = getObjectIndex(subj);
 
-		if (_items[idx].count > 0) {
+		if (_items[idx].candidatePathCount > 0) {
 			int arridx = 0;
 
-			while ((*_items[idx].mi_movitems)[arridx]->movarr != goal) {
+			while ((*_items[idx].candidatePaths)[arridx]->path != goal) {
 				arridx++;
 
-				if (arridx >= _items[idx].count) {
+				if (arridx >= _items[idx].candidatePathCount) {
 					subj->setPicAniInfo(picAniInfo);
 					return nullptr;
 				}
 			}
 
-			_items[idx].movarr._movSteps.clear();
-			_items[idx].movarr = *(*_items[idx].mi_movitems)[arridx]->movarr;
-			_items[idx].movarr._movSteps = (*_items[idx].mi_movitems)[arridx]->movarr->_movSteps;
-			_items[idx].movarr._afield_8 = -1;
-			_items[idx].movarr._link = nullptr;
+			_items[idx].currentPath._steps.clear();
+			_items[idx].currentPath = *(*_items[idx].candidatePaths)[arridx]->path;
+			_items[idx].currentPath._steps = (*_items[idx].candidatePaths)[arridx]->path->_steps;
+			_items[idx].currentPath._afield_8 = -1;
+			_items[idx].currentPath._link = nullptr;
 
-			MessageQueue *mq = makeWholeQueue(_items[idx].ani, &_items[idx].movarr, staticsId);
+			MessageQueue *mq = makeWholeQueue(_items[idx].ani, &_items[idx].currentPath, staticsId);
 			if (mq) {
-				ExCommand *ex = new ExCommand();
-				ex->_messageKind = 17;
+				Command *ex = new Command();
+				ex->_cmd = kCmdMessage;
 				ex->_messageNum = 54;
 				ex->_parentId = subj->_id;
-				ex->_field_3C = 1;
-				mq->addExCommandToEnd(ex);
+				ex->_freeWithQueue = 1;
+				mq->addCommandToEnd(ex);
 			}
 			subj->setPicAniInfo(picAniInfo);
 
@@ -1132,20 +1519,20 @@ MessageQueue *MovGraph::makeQueue(StaticANIObject *subj, int xpos, int ypos, int
 	return nullptr;
 }
 
-MessageQueue *MovGraph::sub1(StaticANIObject *ani, int x, int y, int stid, int x1, int y1, int stid2, int flag1) {
+MessageQueue *MovGraph::sub1(AniObject *ani, int x, int y, int stid, int x1, int y1, int stid2, int flag1) {
 	debugC(4, kDebugPathfinding, "MovGraph::sub1(*%d, %d, %d, %d, %d, %d, %d, %d)", (ani ? ani->_id : -1), x, y, stid, x1, y1, stid2, flag1);
 
 	PicAniInfo picinfo;
 
 	ani->getPicAniInfo(picinfo);
 
-	ani->_statics = ani->getStaticsById(stid);
-	ani->_movement = nullptr;
-	ani->setOXY(x, y);
+	ani->setCurStatics(ani->getStatic(stid));
+	ani->setCurMovement(nullptr);
+	ani->setPos(x, y);
 
 	int rescount;
 
-	Common::Array<MovItem *> *movitems = getPaths(ani, x1, y1, flag1, &rescount);
+	Common::Array<PathDesc *> *movitems = getPaths(ani, x1, y1, flag1, &rescount);
 
 	if (!movitems) {
 		ani->setPicAniInfo(picinfo);
@@ -1155,21 +1542,21 @@ MessageQueue *MovGraph::sub1(StaticANIObject *ani, int x, int y, int stid, int x
 
 	MessageQueue *res = nullptr;
 
-	MovArr *goal = _callback1(ani, movitems, rescount);
+	GrPathDesc *goal = _selFunc(ani, movitems, rescount);
 	int idx = getObjectIndex(ani);
 
-	MovGraphItem &movgitem = _items[idx];
-	int cnt = movgitem.count;
+	NavDatum &movgitem = _items[idx];
+	int cnt = movgitem.candidatePathCount;
 
 	for (int nidx = 0; nidx < cnt; nidx++) {
-		if ((*movgitem.mi_movitems)[nidx]->movarr == goal) {
-			movgitem.movarr._movSteps.clear();
-			_items[idx].movarr = *(*movgitem.mi_movitems)[nidx]->movarr;
-			_items[idx].movarr._movSteps = (*movgitem.mi_movitems)[nidx]->movarr->_movSteps;
-			_items[idx].movarr._afield_8 = -1;
-			_items[idx].movarr._link = nullptr;
+		if ((*movgitem.candidatePaths)[nidx]->path == goal) {
+			movgitem.currentPath._steps.clear();
+			_items[idx].currentPath = *(*movgitem.candidatePaths)[nidx]->path;
+			_items[idx].currentPath._steps = (*movgitem.candidatePaths)[nidx]->path->_steps;
+			_items[idx].currentPath._afield_8 = -1;
+			_items[idx].currentPath._link = nullptr;
 
-			res = makeWholeQueue(_items[idx].ani, &_items[idx].movarr, stid2);
+			res = makeWholeQueue(_items[idx].ani, &_items[idx].currentPath, stid2);
 
 			break;
 		}
@@ -1180,47 +1567,47 @@ MessageQueue *MovGraph::sub1(StaticANIObject *ani, int x, int y, int stid, int x
 	return res;
 }
 
-MessageQueue *MovGraph::makeWholeQueue(StaticANIObject *ani, MovArr *movarr, int staticsId) {
+MessageQueue *MovGraph::makeWholeQueue(AniObject *ani, GrPathDesc *movarr, int staticsId) {
 	debugC(4, kDebugPathfinding, "MovGraph::makeWholeQueue(*%d, *, %d)", (ani ? ani->_id : -1), staticsId);
 
-	if (!movarr->_movStepCount)
+	if (!movarr->_stepCount)
 		return nullptr;
 
 	MessageQueue *mq = nullptr;
-	int ox = ani->_ox;
-	int oy = ani->_oy;
+	int ox = ani->pivotX();
+	int oy = ani->pivotY();
 	int id1 = 0;
 	int id2;
 
-	for (int i = 0; i < movarr->_movStepCount; i++) {
-		while (i < movarr->_movStepCount - 1) {
-			if (movarr->_movSteps[i    ]->link->_dwordArray1[movarr->_movSteps[i - 1]->sfield_0 + _field_44] !=
-				movarr->_movSteps[i + 1]->link->_dwordArray1[movarr->_movSteps[i    ]->sfield_0 + _field_44])
+	for (int i = 0; i < movarr->_stepCount; i++) {
+		while (i < movarr->_stepCount - 1) {
+			if (movarr->_steps[i    ]->link->_movementIds[movarr->_steps[i    ]->reverse + _linkItemOffset] !=
+				movarr->_steps[i + 1]->link->_movementIds[movarr->_steps[i + 1]->reverse + _linkItemOffset])
 				break;
 			i++;
 		}
 
-		MovStep *st = movarr->_movSteps[i];
+		MovStep *st = movarr->_steps[i];
 
-		ani->getMovementById(st->link->_dwordArray1[_field_44 + st->sfield_0]);
+		ani->getMovement(st->link->_movementIds[_linkItemOffset + st->reverse]);
 
-		if (i == movarr->_movStepCount - 1 && staticsId) {
+		if (i == movarr->_stepCount - 1 && staticsId) {
 			id2 = staticsId;
 		} else {
-			if (i < movarr->_movStepCount - 1)
-				id2 = ani->getMovementById(movarr->_movSteps[i + 1]->link->_dwordArray1[_field_44 + st->sfield_0])->_staticsObj1->_staticsId;
+			if (i < movarr->_stepCount - 1)
+				id2 = ani->getMovement(movarr->_steps[i + 1]->link->_movementIds[_linkItemOffset + st->reverse])->_prevStatic->_id;
 			else
-				id2 = st->link->_dwordArray2[_field_44 + st->sfield_0];
+				id2 = st->link->_staticsIds[_linkItemOffset + st->reverse];
 		}
 
 		int nx, ny, nd;
 
-		if (i == movarr->_movStepCount - 1) {
-			nx = movarr->_point.x;
-			ny = movarr->_point.y;
+		if (i == movarr->_stepCount - 1) {
+			nx = movarr->_position.x;
+			ny = movarr->_position.y;
 			nd = st->link->_graphSrc->_z;
 		} else {
-			if (st->sfield_0) {
+			if (st->reverse) {
 				nx = st->link->_graphSrc->_x;
 				ny = st->link->_graphSrc->_y;
 				nd = st->link->_graphSrc->_z;
@@ -1241,8 +1628,8 @@ MessageQueue *MovGraph::makeWholeQueue(StaticANIObject *ani, MovArr *movarr, int
 		mkQueue.x2 = ox;
 		mkQueue.y2 = oy;
 		mkQueue.y1 = ny;
-		mkQueue.field_1C = nd;
-		mkQueue.movementId = st->link->_dwordArray1[_field_44 + st->sfield_0];
+		mkQueue.destZ = nd;
+		mkQueue.movementId = st->link->_movementIds[_linkItemOffset + st->reverse];
 
 		mkQueue.flags = 0xe;
 		if (mq)
@@ -1254,7 +1641,8 @@ MessageQueue *MovGraph::makeWholeQueue(StaticANIObject *ani, MovArr *movarr, int
 			if (newmq) {
 				mq->mergeQueue(newmq);
 
-				delete newmq;
+				if (g_ngi->_gameVersion < 201501)
+					delete newmq;
 			}
 		} else {
 			mq = newmq;
@@ -1268,8 +1656,8 @@ MessageQueue *MovGraph::makeWholeQueue(StaticANIObject *ani, MovArr *movarr, int
 	return mq;
 }
 
-MessageQueue *MovGraph::method50(StaticANIObject *ani, MovArr *movarr, int staticsId) {
-	debugC(4, kDebugPathfinding, "MovGraph::method50(*%d, *, %d)", (ani ? ani->_id : -1), staticsId);
+MessageQueue *MovGraph::startMove(AniObject *ani, GrPathDesc *movarr, int staticsId) {
+	debugC(4, kDebugPathfinding, "MovGraph::startMove(*%d, *, %d)", (ani ? ani->_id : -1), staticsId);
 
 	if (_items.size() == 0)
 		return nullptr;
@@ -1283,14 +1671,14 @@ MessageQueue *MovGraph::method50(StaticANIObject *ani, MovArr *movarr, int stati
 			return nullptr;
 
 		if (_items[idx].ani == ani) {
-			if (!_items[idx].mi_movitems)
+			if (!_items[idx].candidatePaths)
 				return nullptr;
 
-			if (_items[idx].count < 1)
+			if (_items[idx].candidatePathCount < 1)
 				return nullptr;
 
-			for (movidx = 0; movidx < _items[idx].count; movidx++) {
-				if ((*_items[idx].mi_movitems)[movidx]->movarr == movarr) {
+			for (movidx = 0; movidx < _items[idx].candidatePathCount; movidx++) {
+				if ((*_items[idx].candidatePaths)[movidx]->path == movarr) {
 					done = true;
 
 					break;
@@ -1299,26 +1687,26 @@ MessageQueue *MovGraph::method50(StaticANIObject *ani, MovArr *movarr, int stati
 		}
 	}
 
-	_items[idx].movarr._movSteps.clear();
-	_items[idx].movarr = *(*_items[idx].mi_movitems)[movidx]->movarr;
-	_items[idx].movarr._movSteps = (*_items[idx].mi_movitems)[movidx]->movarr->_movSteps;
-	_items[idx].movarr._afield_8 = -1;
-	_items[idx].movarr._link = nullptr;
+	_items[idx].currentPath._steps.clear();
+	_items[idx].currentPath = *(*_items[idx].candidatePaths)[movidx]->path;
+	_items[idx].currentPath._steps = (*_items[idx].candidatePaths)[movidx]->path->_steps;
+	_items[idx].currentPath._afield_8 = -1;
+	_items[idx].currentPath._link = nullptr;
 
-	MessageQueue *mq = makeWholeQueue(_items[idx].ani, &_items[idx].movarr, 0);
+	MessageQueue *mq = makeWholeQueue(_items[idx].ani, &_items[idx].currentPath, 0);
 
 	if (!mq)
 		return nullptr;
 
-	ExCommand *ex = new ExCommand();
+	Command *ex = new Command();
 
-	ex->_messageKind = 17;
+	ex->_cmd = kCmdMessage;
 	ex->_messageNum = 54;
 	ex->_parentId = ani->_id;
-	ex->_field_3C = 1;
-	mq->addExCommandToEnd(ex);
+	ex->_freeWithQueue = 1;
+	mq->addCommandToEnd(ex);
 
-	if (!mq->chain(ani)) {
+	if (!mq->run(ani)) {
 		delete mq;
 
 		return nullptr;
@@ -1327,7 +1715,79 @@ MessageQueue *MovGraph::method50(StaticANIObject *ani, MovArr *movarr, int stati
 	return mq;
 }
 
+// the ARM conversion float to int: NaN gives 0
+static int armInt(double value) {
+	if (value != value)
+		return 0;
+	if (value >= 2147483647.0)
+		return 2147483647;
+	if (value <= -2147483648.0)
+		return (-2147483647 - 1);
+	return static_cast<int>(value);
+}
+
+double MovGraph::putToLink(Vector2 *point, MovGraphLink *link, int fuzzyMatch) {
+	// CMovGraph::PutToLink (1AEA58): float products and roots, double quotients
+	const float srcX = link->_graphSrc->_x;
+	const float srcY = link->_graphSrc->_y;
+	const float px = point->x - srcX;
+	const float py = point->y - srcY;
+	const float lx = link->_graphDst->_x - srcX;
+	const float ly = link->_graphDst->_y - srcY;
+	const float pxx = px * px;
+	const float pyy = py * py;
+	const float lxx = lx * lx;
+	const float lyy = ly * ly;
+	const double dist = sqrtf(pxx + pyy);
+	const double length = sqrtf(lxx + lyy);
+	const float dotX = px * lx;
+	const float dotY = py * ly;
+	const float dot = dotX + dotY;
+	const double cosine = static_cast<double>(dot) / length / dist;
+	const double along = cosine * dist;
+	const double cosineSquared = cosine * cosine;
+	const double res = sqrt(fabs(1.0 - cosineSquared)) * dist;
+
+	if (cosine > 0.0 && along <= link->_length) {
+		point->x = srcX + static_cast<float>(armInt(lx * along / length));
+		point->y = srcY + static_cast<float>(armInt(ly * along / length));
+		return res;
+	}
+
+	if (cosine == 0.0) {
+		if (res <= link->_length)
+			return along;
+		if (!fuzzyMatch)
+			return -1.0;
+	} else {
+		if (!fuzzyMatch)
+			return -1.0;
+		// a NaN cosine leaves the point where it is
+		if (cosine > 0.0 || cosine != cosine) {
+			if (along >= link->_length) {
+				point->x = link->_graphDst->_x;
+				point->y = link->_graphDst->_y;
+			}
+			return res;
+		}
+	}
+
+	point->x = link->_graphSrc->_x;
+	point->y = link->_graphSrc->_y;
+	return res;
+}
+
 double MovGraph::putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMatch) {
+	if (g_ngi->_gameVersion >= 201501) {
+		Vector2 target;
+		target.x = point->x;
+		target.y = point->y;
+		const double res = putToLink(&target, link, fuzzyMatch);
+		point->x = static_cast<int>(target.x);
+		point->y = static_cast<int>(target.y);
+		return res;
+	}
+
 	int n1x = link->_graphSrc->_x;
 	int n1y = link->_graphSrc->_y;
 	int n2x = link->_graphDst->_x;
@@ -1336,10 +1796,14 @@ double MovGraph::putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMa
 	double dist1y = (double)(n1y - point->y);
 	double dist2x = (double)(n2x - n1x);
 	double dist2y = (double)(n1y - n2y);
-	double dist1 = sqrt(dist1x * dist1x + dist1y * dist1y);
-	double dist2 = (dist2y * dist1y + dist2x * dist1x) / link->_length / dist1;
+	double length = link->_length;
+	double radiusSquared = dist1x * dist1x + dist1y * dist1y;
+	double dist1 = sqrt(radiusSquared);
+	double dot = dist2y * dist1y + dist2x * dist1x;
+	double dist2 = dot / length / dist1;
 	double distm = dist2 * dist1;
-	double res = sqrt(1.0 - dist2 * dist2) * dist1;
+	double sinSquared = 1.0 - dist2 * dist2;
+	double res = sqrt(sinSquared) * dist1;
 
 	if (dist2 <= 0.0 || distm >= link->_length) {
 		if (fuzzyMatch) {
@@ -1356,8 +1820,8 @@ double MovGraph::putToLink(Common::Point *point, MovGraphLink *link, int fuzzyMa
 			return -1.0;
 		}
 	} else {
-		point->x = n1x + (int)((double)(n2x - n1x) * distm / link->_length);
-		point->y = n1y + (int)((double)(n2y - n1y) * distm / link->_length);
+		point->x = n1x + (int)((double)(n2x - n1x) * distm / length);
+		point->y = n1y + (int)((double)(n2y - n1y) * distm / length);
 	}
 
 	return res;
@@ -1377,7 +1841,7 @@ void MovGraph::recalcLinkParams() {
 	}
 }
 
-bool MovGraph::getNearestPoint(int unusedArg, Common::Point *p, MovArr *movarr) {
+bool MovGraph::getNearestPoint(int unusedArg, Common::Point *p, GrPathDesc *movarr) {
 	debugC(4, kDebugPathfinding, "MovGraph::getNearestPoint(...)");
 
 	MovGraphLink *link = nullptr;
@@ -1388,10 +1852,11 @@ bool MovGraph::getNearestPoint(int unusedArg, Common::Point *p, MovArr *movarr) 
 		MovGraphLink *lnk = static_cast<MovGraphLink *>(*i);
 
 		if ((lnk->_flags & 0x10000000) && !(lnk->_flags & 0x20000000) ) {
-			double dx1 = lnk->_graphSrc->_x - p->x;
-			double dy1 = lnk->_graphSrc->_y - p->y;
-			double dx2 = lnk->_graphDst->_x - p->x;
-			double dy2 = lnk->_graphDst->_y - p->y;
+			// MovGraph_getNearestPoint (451170): the vectors run from the nodes to the point
+			double dx1 = p->x - lnk->_graphSrc->_x;
+			double dy1 = p->y - lnk->_graphSrc->_y;
+			double dx2 = p->x - lnk->_graphDst->_x;
+			double dy2 = p->y - lnk->_graphDst->_y;
 			double dx3 = lnk->_graphDst->_x - lnk->_graphSrc->_x;
 			double dy3 = lnk->_graphDst->_y - lnk->_graphSrc->_y;
 			double sq1 = sqrt(dy1 * dy1 + dx1 * dx1);
@@ -1434,7 +1899,7 @@ bool MovGraph::getNearestPoint(int unusedArg, Common::Point *p, MovArr *movarr) 
 	return false;
 }
 
-int MovGraph::getObjectIndex(StaticANIObject *ani) {
+int MovGraph::getObjectIndex(AniObject *ani) {
 	for (uint i = 0; i < _items.size(); i++)
 		if (_items[i].ani == ani)
 			return i;
@@ -1442,7 +1907,7 @@ int MovGraph::getObjectIndex(StaticANIObject *ani) {
 	return -1;
 }
 
-Common::Array<MovArr *> *MovGraph::getHitPoints(int x, int y, int *arrSize, int flag1, int flag2) {
+Common::Array<GrPathDesc *> *MovGraph::getHitPoints(int x, int y, int *arrSize, int flag1, int flag2) {
 	debugC(4, kDebugPathfinding, "MovGraph::getHitPoints(...)");
 
 	if (!_links.size()) {
@@ -1451,8 +1916,8 @@ Common::Array<MovArr *> *MovGraph::getHitPoints(int x, int y, int *arrSize, int 
 		return nullptr;
 	}
 
-	Common::Array<MovArr *> *arr = new Common::Array<MovArr *>;
-	MovArr *movarr;
+	Common::Array<GrPathDesc *> *arr = new Common::Array<GrPathDesc *>;
+	GrPathDesc *movarr;
 
 	for (LinkList::iterator i = _links.begin(); i != _links.end(); ++i) {
 		MovGraphLink *lnk = static_cast<MovGraphLink *>(*i);
@@ -1462,45 +1927,45 @@ Common::Array<MovArr *> *MovGraph::getHitPoints(int x, int y, int *arrSize, int 
 			double dist = putToLink(&point, lnk, 0);
 
 			if (dist >= 0.0 && dist < 2.0) {
-				movarr = new MovArr;
+				movarr = new GrPathDesc;
 
 				movarr->_link = lnk;
-				movarr->_dist = ((double)(lnk->_graphSrc->_y - lnk->_graphDst->_y) * (double)(lnk->_graphSrc->_y - point.y) +
+				movarr->_linkFraction = ((double)(lnk->_graphSrc->_y - lnk->_graphDst->_y) * (double)(lnk->_graphSrc->_y - point.y) +
 								 (double)(lnk->_graphDst->_x - lnk->_graphSrc->_x) * (double)(point.x - lnk->_graphSrc->_x)) /
 					lnk->_length / lnk->_length;
-				movarr->_point = point;
+				movarr->_position = point;
 
 				arr->push_back(movarr);
 			}
 		} else {
 			if (lnk->_movGraphReact) {
-				if (lnk->_movGraphReact->pointInRegion(x, y)) {
+				if (lnk->_movGraphReact->hitTest(x, y)) {
 					if (!(lnk->_flags & 0x10000000) || lnk->_flags & 0x20000000) {
 						if (!flag2) {
-							movarr = new MovArr;
+							movarr = new GrPathDesc;
 							movarr->_link = lnk;
-							movarr->_dist = 0.0;
-							movarr->_point.x = lnk->_graphSrc->_x;
-							movarr->_point.y = lnk->_graphSrc->_y;
+							movarr->_linkFraction = 0.0;
+							movarr->_position.x = lnk->_graphSrc->_x;
+							movarr->_position.y = lnk->_graphSrc->_y;
 							arr->push_back(movarr);
 
-							movarr = new MovArr;
+							movarr = new GrPathDesc;
 							movarr->_link = lnk;
-							movarr->_dist = 1.0;
-							movarr->_point.x = lnk->_graphSrc->_x;
-							movarr->_point.y = lnk->_graphSrc->_y;
+							movarr->_linkFraction = 1.0;
+							movarr->_position.x = lnk->_graphDst->_x;
+							movarr->_position.y = lnk->_graphDst->_y;
 							arr->push_back(movarr);
 						}
 					} else {
-						movarr = new MovArr;
+						movarr = new GrPathDesc;
 						movarr->_link = lnk;
-						movarr->_dist = ((double)(lnk->_graphSrc->_y - lnk->_graphDst->_y) * (double)(lnk->_graphSrc->_y - y) +
+						movarr->_linkFraction = ((double)(lnk->_graphSrc->_y - lnk->_graphDst->_y) * (double)(lnk->_graphSrc->_y - y) +
 										 (double)(lnk->_graphDst->_x - lnk->_graphSrc->_x) * (double)(x - lnk->_graphSrc->_x)) /
 							lnk->_length / lnk->_length;
-						movarr->_point.x = x;
-						movarr->_point.y = y;
+						movarr->_position.x = x;
+						movarr->_position.y = y;
 
-						putToLink(&movarr->_point, lnk, 0);
+						putToLink(&movarr->_position, lnk, 0);
 
 						arr->push_back(movarr);
 					}
@@ -1510,6 +1975,13 @@ Common::Array<MovArr *> *MovGraph::getHitPoints(int x, int y, int *arrSize, int 
 	}
 
 	*arrSize = arr->size();
+
+	// MovGraph_getHitPoints (450610): nothing matched, no array
+	if (!arr->size()) {
+		delete arr;
+
+		return nullptr;
+	}
 
 	return arr;
 }
@@ -1546,7 +2018,7 @@ void MovGraph::findAllPaths(MovGraphLink *lnk, MovGraphLink *lnk2, MovGraphLinkL
 }
 
 // Returns a list of possible paths two points in graph space
-Common::Array<MovItem *> *MovGraph::getPaths(MovArr *currPos, MovArr *destPos, int *pathCount) {
+Common::Array<PathDesc *> *MovGraph::getPaths(GrPathDesc *currPos, GrPathDesc *destPos, int *pathCount) {
 	debugC(4, kDebugPathfinding, "MovGraph::getPaths(...)");
 
 	MovGraphLinkList tempObList1;
@@ -1562,10 +2034,10 @@ Common::Array<MovItem *> *MovGraph::getPaths(MovArr *currPos, MovArr *destPos, i
 
 	*pathCount = allPaths.size();
 
-	Common::Array<MovItem *> *res = new Common::Array<MovItem *>;
+	Common::Array<PathDesc *> *res = new Common::Array<PathDesc *>;
 
 	for (int i = 0; i < *pathCount; i++) {
-		MovItem *r = new MovItem;
+		PathDesc *r = new PathDesc;
 
 		genMovItem(r, allPaths[i], currPos, destPos);
 
@@ -1580,28 +2052,31 @@ Common::Array<MovItem *> *MovGraph::getPaths(MovArr *currPos, MovArr *destPos, i
 	return res;
 }
 
-void MovGraph::genMovItem(MovItem *movitem, MovGraphLink *grlink, MovArr *movarr1, MovArr *movarr2) {
+void MovGraph::genMovItem(PathDesc *movitem, MovGraphLink *grlink, GrPathDesc *movarr1, GrPathDesc *movarr2) {
 	warning("STUB: MovGraph::genMovItem()");
 }
 
-bool MovGraph::getHitPoint(int idx, int x, int y, MovArr *arr, int a6) {
+bool MovGraph::getHitPoint(int idx, int x, int y, GrPathDesc *arr, int a6) {
 	int staticsId;
 
-	if (_items[idx].ani->_statics) {
-		staticsId = _items[idx].ani->_statics->_staticsId;
+	if (_items[idx].ani->currStatics()) {
+		staticsId = _items[idx].ani->currStatics()->_id;
 	} else {
-		if (!_items[idx].ani->_movement->_staticsObj2)
+		if (!_items[idx].ani->currMovement()->_nextStatic)
 			return 0;
 
-		staticsId = _items[idx].ani->_movement->_staticsObj2->_staticsId;
+		staticsId = _items[idx].ani->currMovement()->_nextStatic->_id;
 	}
 
 	int arrSize;
 
-	Common::Array<MovArr *> *movarr = getHitPoints(x, y, &arrSize, 0, 1);
+	Common::Array<GrPathDesc *> *movarr = getHitPoints(x, y, &arrSize, 0, 1);
 
-	if (!movarr)
-		return getNearestPoint(idx, nullptr, arr);
+	if (!movarr) {
+		Common::Point point(x, y);
+
+		return getNearestPoint(idx, &point, arr);
+	}
 
 	bool res = false;
 
@@ -1609,14 +2084,14 @@ bool MovGraph::getHitPoint(int idx, int x, int y, MovArr *arr, int a6) {
 	int offmin = 100;
 
 	for (int i = 0; i < arrSize; i++) {
-		int off = _aniHandler.getNumMovements(_items[idx].ani->_id, staticsId, (*movarr)[i]->_link->_dwordArray2[_field_44]);
+		int off = _aniHandler.getNumMovements(_items[idx].ani->_id, staticsId, (*movarr)[i]->_link->_staticsIds[_linkItemOffset]);
 
 		if (off < offmin) {
 			offmin = off;
 			idxmin = i;
 		}
 
-		off = _aniHandler.getNumMovements(_items[idx].ani->_id, staticsId, (*movarr)[i]->_link->_dwordArray2[_field_44 + 1]);
+		off = _aniHandler.getNumMovements(_items[idx].ani->_id, staticsId, (*movarr)[i]->_link->_staticsIds[_linkItemOffset + 1]);
 		if (off < offmin) {
 			offmin = off;
 			idxmin = i;
@@ -1638,60 +2113,85 @@ void MovGraph::setEnds(MovStep *step1, MovStep *step2) {
 	debugC(4, kDebugPathfinding, "MovGraph::setEnds(...)");
 
 	if (step1->link->_graphSrc == step2->link->_graphDst) {
-		step1->sfield_0 = 1;
-		step2->sfield_0 = 1;
+		step1->reverse = 1;
+		step2->reverse = 1;
 
 		return;
 	}
 
 	if (step1->link->_graphSrc == step2->link->_graphSrc) {
-		step1->sfield_0 = 1;
-		step2->sfield_0 = 0;
+		step1->reverse = 1;
+		step2->reverse = 0;
 	} else {
-		step1->sfield_0 = 0;
+		step1->reverse = 0;
 
 		if (step1->link->_graphDst != step2->link->_graphSrc) {
-			step2->sfield_0 = 1;
+			step2->reverse = 1;
 		} else {
-			step2->sfield_0 = 0;
+			step2->reverse = 0;
 		}
 	}
 }
 
+// CMctlGraph::GetObjIndex (1AA408)
 int MctlGraph::getObjIndex(int objectId) {
-	for (uint i = 0; i < _items2.size(); i++)
-		if (_items2[i]._objectId == objectId)
+	for (uint i = 0; i < _aniData.size(); i++)
+		if (_aniData[i]._objectId == objectId)
 			return i;
 
 	return -1;
 }
 
-int MctlGraph::getDirByStatics(int idx, int staticsId) {
-	for (int i = 0; i < 4; i++)
-		if (_items2[idx]._subItems[i]._staticsId1 == staticsId || _items2[idx]._subItems[i]._staticsId2 == staticsId)
+int MctlGraph::getDirByStatics(int idx, int staticsId, bool mirror) {
+	for (int i = 0; i < 4; i++) {
+		const MctlAniSub &dir = _aniData[idx]._directions[i];
+		if (dir._walk[0]._mirror == mirror && (dir._prevStaticId == staticsId || dir._nextStaticId == staticsId))
 			return i;
-
+	}
 	return -1;
 }
 
-int MctlGraph::getDirByMovement(int idx, int movId) {
-	for (int i = 0; i < 4; i++)
-		if (_items2[idx]._subItems[i]._walk[0]._movementId == movId
-		 || _items2[idx]._subItems[i]._walk[1]._movementId == movId
-		 || _items2[idx]._subItems[i]._walk[2]._movementId == movId)
-			return i;
-
+int MctlGraph::getDirByMovement(int idx, int movId, bool mirror) {
+	for (int i = 0; i < 4; i++) {
+		for (const MG2I &walk : _aniData[idx]._directions[i]._walk) {
+			if (walk._movementId == movId && walk._mirror == mirror)
+				return i;
+		}
+	}
 	return -1;
 }
 
-int MctlGraph::getDirByPoint(int index, StaticANIObject *ani) {
-	if (getHitNode(ani->_ox, ani->_oy, 0) || getHitLink(ani->_ox, ani->_oy, -1, 0) || getNearestLink(ani->_ox, ani->_oy)) {
+// CMctlGraph::GetDirByTurn: only turn[0..2] are compared, turn[3] never (as in the original)
+int MctlGraph::getDirByTurn(int idx, int movId, bool mirror) {
+	for (int i = 0; i < 4; i++) {
+		const MctlAniSub &dir = _aniData[idx]._directions[i];
+		for (int j = 0; j < 3; j++) {
+			if (dir._turn[j]._movementId == movId && dir._turn[j]._mirror == mirror)
+				return i;
+		}
+	}
+	return -1;
+}
+
+int MctlGraph::getDirByPoint(int index, AniObject *ani) {
+	if (g_ngi->_gameVersion >= 201501) {
+		// CMctlGraph::GetDirByPoint (1AB07C): the movement counts are not used, the result is -1
+		if (getHitNode(static_cast<int>(ani->getCenterF().x), static_cast<int>(ani->getCenterF().y), 0)
+				|| getHitLink(static_cast<int>(ani->getCenterF().x), static_cast<int>(ani->getCenterF().y), -1, 0)
+				|| getNearestLink(static_cast<int>(ani->getCenterF().x), static_cast<int>(ani->getCenterF().y))) {
+			for (int i = 0; i < 4; i++)
+				_aniHandler.getNumMovements(ani->_id, ani->_staticsId, _aniData[index]._directions[i]._prevStaticId);
+		}
+		return -1;
+	}
+
+	if (getHitNode(ani->pivotX(), ani->pivotY(), 0) || getHitLink(ani->pivotX(), ani->pivotY(), -1, 0) || getNearestLink(ani->pivotX(), ani->pivotY())) {
 		int minidx = -1;
 		int min = 0;
 
 		for (int i = 0; i < 4; i++) {
 			debugC(1, kDebugPathfinding, "WWW 5");
-			int tmp = _aniHandler.getNumMovements(ani->_id, ani->_statics->_staticsId, _items2[index]._subItems[i]._staticsId1);
+			int tmp = _aniHandler.getNumMovements(ani->_id, ani->currStatics()->_id, _aniData[index]._directions[i]._prevStaticId);
 
 			if (tmp >= 0 && (minidx == -1 || tmp < min)) {
 				minidx = i;
@@ -1705,191 +2205,156 @@ int MctlGraph::getDirByPoint(int index, StaticANIObject *ani) {
 	return -1;
 }
 
-bool MctlGraph::fillData(StaticANIObject *obj, MctlAni &item) {
-	debugC(4, kDebugPathfinding, "MovGraph::fillData(%d, ...)", obj->_id);
-
-	item._obj = obj;
-	item._objectId = obj->_id;
-
-	GameVar *var = g_nmi->getGameLoaderGameVar()->getSubVarByName(obj->_objectName);
-	if (!var)
-		return false;
-
-	var = var->getSubVarByName("Test_walk");
-
-	if (!var)
-		return false;
-
-	GameVar *varD = nullptr;
-	Common::Point point;
-
-	for (int dir = 0; dir < 4; dir++) {
-		switch (dir) {
-		case 0:
-			varD = var->getSubVarByName("Right");
-			break;
-		case 1:
-			varD = var->getSubVarByName("Left");
-			break;
-		case 2:
-			varD = var->getSubVarByName("Up");
-			break;
-		case 3:
-			varD = var->getSubVarByName("Down");
-			break;
-		default:
-			break;
+bool MG2I::setMovement(AniObject *ani, int id, const ObjectIdList *ids) {
+	_mirror = false;
+	_deltaX = _deltaY = 0;
+	if (ids) {
+		// CMctlGraph::FillData (1AAB34): the "r" prefix of the name is the mirrored base movement
+		_movementId = id;
+		if (id) {
+			const Common::String name = ids->findName(id);
+			if (name.hasPrefix("r")) {
+				_movementId = ids->find(name.c_str() + 1);
+				_mirror = true;
+			}
 		}
+		_movement = ani->getMovement(_movementId);
+		if (_movement) {
+			const Vector2 size = _movement->getCenterMovementSizeF(0, -1);
+			_deltaX = size.x;
+			_deltaY = size.y;
+		}
+		if (_mirror)
+			_deltaX = -_deltaX;
+		return true;
+	}
 
-		if (!varD)
+	_movementId = id;
+	_movement = ani->getMovement(_movementId);
+	if (!_movement)
+		return !id;
+
+	const Common::Point delta = _movement->getMovementSize(0, -1);
+	_deltaX = delta.x;
+	_deltaY = delta.y;
+	return true;
+}
+
+bool MctlGraph::fillData(AniObject *obj, GmctlAni &item) {
+	debugC(4, kDebugPathfinding, "MctlGraph::fillData(%d, ...)", obj->_id);
+
+	item._ani = obj;
+	item._objectId = tableKey(obj);
+
+	// CMctlGraph::FillData (1AAB34) reads data.xml, the Windows games their GameVar
+	const ObjectIdList *ids = nullptr;
+	const XmlNode *walkNode = nullptr;
+	GameVar *walkData = nullptr;
+	if (g_ngi->_gameVersion >= 201501) {
+		ids = &g_ngi->_gameProject->_objectIds;
+		const XmlNode &root = g_ngi->_stateManager->getRootData(ids->findName(static_cast<uint16>(obj->_id)).c_str());
+		if (!root.checkChild("Test_walk"))
 			return false;
+		walkNode = &root.child("Test_walk");
+	} else {
+		GameVar *var = g_ngi->getGameLoaderGameVar()->getSubVarByName(obj->_title);
+		walkData = var ? var->getSubVarByName("Test_walk") : nullptr;
+		if (!walkData)
+			return false;
+	}
 
-		for (int act = 0; act < 3; act++) {
-			int idx = 0;
-
-			switch(act) {
-			case 0:
-				idx = varD->getSubVarAsInt("Start");
-				break;
-			case 1:
-				idx = varD->getSubVarAsInt("Go");
-				break;
-			case 2:
-				idx = varD->getSubVarAsInt("Stop");
-				break;
-			default:
-				break;
-			}
-
-			item._subItems[dir]._walk[act]._movementId = idx;
-
-			Movement *mov = obj->getMovementById(idx);
-
-			item._subItems[dir]._walk[act]._mov = mov;
-			if (mov) {
-				point = mov->calcSomeXY(0, -1);
-				item._subItems[dir]._walk[act]._mx = point.x;
-				item._subItems[dir]._walk[act]._my = point.y;
-			}
+	static const char *const directions[] = { "Right", "Left", "Up", "Down" };
+	static const char *const walk[] = { "Start", "Go", "Stop" };
+	static const char *const turn[] = { "TurnR", "TurnL", "TurnU", "TurnD" };
+	static const char *const turnS[] = { "TurnSR", "TurnSL", "TurnSU", "TurnSD" };
+	for (uint dir = 0; dir < ARRAYSIZE(directions); ++dir) {
+		const XmlNode *node = nullptr;
+		GameVar *var = nullptr;
+		if (walkNode) {
+			if (!walkNode->checkChild(directions[dir]))
+				return false;
+			node = &walkNode->child(directions[dir]);
+		} else {
+			var = walkData->getSubVarByName(directions[dir]);
+			if (!var)
+				return false;
 		}
+		auto moveId = [&](const char *name) { return node ? node->attrInt(name, 0) : var->getSubVarAsInt(name); };
 
-		for (int act = 0; act < 4; act++) {
-			int idx = 0;
-
-			switch(act) {
-			case 0:
-				idx = varD->getSubVarAsInt("TurnR");
-				break;
-			case 1:
-				idx = varD->getSubVarAsInt("TurnL");
-				break;
-			case 2:
-				idx = varD->getSubVarAsInt("TurnU");
-				break;
-			case 3:
-				idx = varD->getSubVarAsInt("TurnD");
-				break;
-			default:
-				break;
-			}
-
-			item._subItems[dir]._turn[act]._movementId = idx;
-
-			Movement *mov = obj->getMovementById(idx);
-
-			item._subItems[dir]._turn[act]._mov = mov;
-			if (mov) {
-				point = mov->calcSomeXY(0, -1);
-				item._subItems[dir]._turn[act]._mx = point.x;
-				item._subItems[dir]._turn[act]._my = point.y;
-			}
+		MctlAniSub &data = item._directions[dir];
+		for (uint i = 0; i < ARRAYSIZE(walk); ++i) {
+			if (!data._walk[i].setMovement(obj, moveId(walk[i]), ids))
+				return false;
 		}
-
-		for (int act = 0; act < 4; act++) {
-			int idx = 0;
-
-			switch(act) {
-			case 0:
-				idx = varD->getSubVarAsInt("TurnSR");
-				break;
-			case 1:
-				idx = varD->getSubVarAsInt("TurnSL");
-				break;
-			case 2:
-				idx = varD->getSubVarAsInt("TurnSU");
-				break;
-			case 3:
-				idx = varD->getSubVarAsInt("TurnSD");
-				break;
-			default:
-				break;
-			}
-
-			item._subItems[dir]._turnS[act]._movementId = idx;
-
-			Movement *mov = obj->getMovementById(idx);
-
-			item._subItems[dir]._turnS[act]._mov = mov;
-			if (mov) {
-				point = mov->calcSomeXY(0, -1);
-				item._subItems[dir]._turnS[act]._mx = point.x;
-				item._subItems[dir]._turnS[act]._my = point.y;
-			}
+		for (uint i = 0; i < ARRAYSIZE(turn); ++i) {
+			if (!data._turn[i].setMovement(obj, moveId(turn[i]), ids) ||
+					!data._turnS[i].setMovement(obj, moveId(turnS[i]), ids))
+				return false;
 		}
-
-		item._subItems[dir]._staticsId1 = item._subItems[dir]._walk[0]._mov->_staticsObj1->_staticsId;
-		item._subItems[dir]._staticsId2 = item._subItems[dir]._walk[0]._mov->_staticsObj2->_staticsId;
-
+		Movement *start = data._walk[0]._movement;
+		if (!start)
+			return false;
+		data._prevStaticId = start->_prevStatic->_id;
+		data._nextStaticId = start->_nextStatic->_id;
 	}
 	return true;
 }
 
-void MctlGraph::attachObject(StaticANIObject *obj) {
+void MctlGraph::attachObject(AniObject *obj) {
 	debugC(4, kDebugPathfinding, "MctlGraph::attachObject(*%d)", obj->_id);
+
+	// CMctlGraph::AttachObject (1ABE24): FillData and push_back, the base class is not called;
+	// 201611 (1BD648) calls the base class and reuses the entry of an object that is attached already
+	if (g_ngi->_gameVersion >= 201501 && g_ngi->_gameVersion < 201611) {
+		_aniData.push_back(GmctlAni());
+		if (!fillData(obj, _aniData.back()))
+			_aniData.pop_back();
+		return;
+	}
 
 	MovGraph::attachObject(obj);
 
-	int id = getObjIndex(obj->_id);
+	int id = getObjIndex(tableKey(obj));
 
 	if (id >= 0) {
-		_items2[id]._obj = obj;
+		_aniData[id]._ani = obj;
 	} else {
 		// this is a little dumb due to no move semantics
-		_items2.push_back(MctlAni());
-		if (!fillData(obj, _items2.back())) {
-			_items2.pop_back();
+		_aniData.push_back(GmctlAni());
+		if (!fillData(obj, _aniData.back())) {
+			_aniData.pop_back();
 		}
 	}
 }
 
-void MctlGraph::generateList(MctlMQ &movinfo, MovGraphLinkList *linkList, LinkInfo *lnkSrc, LinkInfo *lnkDst) {
+void MctlGraph::generateList(GmctlMqStruct &movinfo, MovGraphLinkList *linkList, LinkOrNode *lnkSrc, LinkOrNode *lnkDst) {
 	debugC(4, kDebugPathfinding, "MctlGraph::generateList(...)");
 
-	MctlMQSub *elem;
+	GmctlPathItem *elem;
 	Common::Point point;
 	Common::Rect rect;
 
-	int subIndex = movinfo.subIndex;
+	int subIndex = movinfo.sourceDir;
 
 	movinfo.items.clear();
 
-	movinfo.items.push_back(MctlMQSub());
+	movinfo.items.push_back(GmctlPathItem());
 	elem = &movinfo.items.back();
-	elem->subIndex = subIndex;
-	elem->x = movinfo.pt1.x;
-	elem->y = movinfo.pt1.y;
-	elem->distance = -1;
+	elem->direction = subIndex;
+	elem->x = movinfo.sourcePos.x;
+	elem->y = movinfo.sourcePos.y;
+	elem->z = -1;
 
-	int prevSubIndex = movinfo.subIndex;
+	int prevSubIndex = movinfo.sourceDir;
 
 	for (uint i = 0; i < linkList->size(); i++) {
 		int idx1;
 
 		if (linkList->size() <= 1) {
 			if (linkList->size() == 1)
-				idx1 = getDirBySize((*linkList)[0], movinfo.pt2.x - movinfo.pt1.x, movinfo.pt2.y - movinfo.pt1.y);
+				idx1 = getDirBySize((*linkList)[0], movinfo.destPos.x - movinfo.sourcePos.x, movinfo.destPos.y - movinfo.sourcePos.y);
 			else
-				idx1 = getDirBySize(nullptr, movinfo.pt2.x - movinfo.pt1.x, movinfo.pt2.y - movinfo.pt1.y);
+				idx1 = getDirBySize(nullptr, movinfo.destPos.x - movinfo.sourcePos.x, movinfo.destPos.y - movinfo.sourcePos.y);
 
 			point.y = -1;
 			rect.bottom = -1;
@@ -1904,12 +2369,12 @@ void MctlGraph::generateList(MctlMQ &movinfo, MovGraphLinkList *linkList, LinkIn
 			prevSubIndex = idx1;
 			subIndex = idx1;
 
-			movinfo.items.push_back(MctlMQSub());
+			movinfo.items.push_back(GmctlPathItem());
 			elem = &movinfo.items.back();
-			elem->subIndex = subIndex;
+			elem->direction = subIndex;
 			elem->x = rect.left;
 			elem->y = rect.top;
-			elem->distance = -1;
+			elem->z = -1;
 		}
 
 		if (i != linkList->size() - 1) {
@@ -1927,64 +2392,74 @@ void MctlGraph::generateList(MctlMQ &movinfo, MovGraphLinkList *linkList, LinkIn
 			}
 		}
 
-		if (movinfo.items.back().subIndex != 10) {
+		if (movinfo.items.back().direction != 10) {
 			subIndex = prevSubIndex;
 
-			movinfo.items.push_back(MctlMQSub());
+			movinfo.items.push_back(GmctlPathItem());
 			elem = &movinfo.items.back();
-			elem->subIndex = 10;
+			elem->direction = 10;
 			elem->x = -1;
 			elem->y = -1;
-			elem->distance = -1;
+			elem->z = -1;
 
-			movinfo.items.push_back(MctlMQSub());
+			movinfo.items.push_back(GmctlPathItem());
 			elem = &movinfo.items.back();
-			elem->subIndex = prevSubIndex;
+			elem->direction = prevSubIndex;
 			if (i == linkList->size() - 1) {
-				elem->x = movinfo.pt2.x;
-				elem->y = movinfo.pt2.y;
-				elem->distance = movinfo.distance2;
+				elem->x = movinfo.destPos.x;
+				elem->y = movinfo.destPos.y;
+				elem->z = movinfo.destZ;
 			} else {
 				elem->x = rect.right;
 				elem->y = rect.bottom;
-				elem->distance = point.y;
+				elem->z = point.y;
 			}
 		}
 	}
 
-	if (subIndex != movinfo.item1Index) {
-		movinfo.items.push_back(MctlMQSub());
+	if (subIndex != movinfo.destDir) {
+		movinfo.items.push_back(GmctlPathItem());
 		elem = &movinfo.items.back();
-		elem->subIndex = movinfo.item1Index;
-		elem->x = movinfo.pt2.x;
-		elem->y = movinfo.pt2.y;
-		elem->distance = movinfo.distance2;
+		elem->direction = movinfo.destDir;
+		elem->x = movinfo.destPos.x;
+		elem->y = movinfo.destPos.y;
+		elem->z = movinfo.destZ;
 	}
 }
 
-MessageQueue *MctlGraph::makeWholeQueue(MctlMQ &mctlMQ) {
+static MessageQueue *newWalkQueue();
+
+// A SHOW that keeps the position: the object, its copy, the movement of its statics
+static void setShowParams(Command *show, int aniId, int copy, int moveId) {
+	show->setParamInt("aniId", aniId);
+	show->setParamInt("copy", copy);
+	if (moveId != -1)
+		show->setParamInt("moveId", moveId);
+}
+
+MessageQueue *MctlGraph::makeWholeQueue(GmctlMqStruct &mctlMQ) {
 	debugC(4, kDebugPathfinding, "MctlGraph::makeWholeQueue(...)");
 
-	MctlMQ movinfo(mctlMQ);
+	GmctlMqStruct movinfo(mctlMQ);
 
-	int curX = mctlMQ.pt1.x;
-	int curY = mctlMQ.pt1.y;
-	int curDistance = mctlMQ.distance1;
+	int curX = mctlMQ.sourcePos.x;
+	int curY = mctlMQ.sourcePos.y;
+	int curDistance = mctlMQ.sourceZ;
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	MessageQueue *mq = newWalkQueue();
 
 	int numItems = mctlMQ.items.size();
 
 	for (int i = 0; i < numItems - 1; i++) {
-		if (mctlMQ.items[i + 1].subIndex != 10) {
+		if (mctlMQ.items[i + 1].direction != 10) {
 			MG2I *mg2i;
 
-			if (i >= numItems - 2 || mctlMQ.items[i + 2].subIndex != 10) {
+			if (i >= numItems - 2 || mctlMQ.items[i + 2].direction != 10) {
 				movinfo.flags = 0;
-				mg2i = &_items2[mctlMQ.index]._subItems[mctlMQ.items[i].subIndex]._turnS[mctlMQ.items[i + 1].subIndex];
+				mg2i = &_aniData[mctlMQ.objectIndex]._directions[mctlMQ.items[i].direction]._turnS[mctlMQ.items[i + 1].direction];
 			} else {
 				movinfo.flags = 2;
-				mg2i = &_items2[mctlMQ.index]._subItems[mctlMQ.items[i].subIndex]._turn[mctlMQ.items[i + 1].subIndex];
+				mg2i = &_aniData[mctlMQ.objectIndex]._directions[mctlMQ.items[i].direction]._turn[mctlMQ.items[i + 1].direction];
 			}
 			if (i < numItems - 2
 				|| (mctlMQ.items[i].x == mctlMQ.items[i + 1].x
@@ -1994,75 +2469,92 @@ MessageQueue *MctlGraph::makeWholeQueue(MctlMQ &mctlMQ) {
 				 || mctlMQ.items[i + 1].x == -1
 				 || mctlMQ.items[i + 1].y == -1) {
 
-				ExCommand *ex = new ExCommand(_items2[mctlMQ.index]._objectId, 1, mg2i->_movementId, 0, 0, 0, 1, 0, 0, 0);
+				Command *ex;
+				if (g_ngi->_gameVersion >= 201501) {
+					ex = new Command(kCmdStartMovement, true);
+					ex->setParamInt("aniId", _aniData[mctlMQ.objectIndex]._objectId);
+					ex->setParamInt("moveId", mg2i->_movementId);
+					ex->setParamBool("mirror", mg2i->_mirror);
+					ex->setParamInt("copy", static_cast<uint16>(_aniData[mctlMQ.objectIndex]._ani->_copyId));
+				} else {
+					ex = new Command(_aniData[mctlMQ.objectIndex]._objectId, kCmdStartMovement, mg2i->_movementId, 0, 0, 0, 1, 0, 0, 0);
 
-				ex->_excFlags |= 2;
-				ex->_param = _items2[mctlMQ.index]._obj->_odelay;
-				ex->_field_24 = 1;
-				ex->_z = -1;
-				mq->addExCommandToEnd(ex);
+					ex->_excFlags |= 2;
+					ex->_mirror = mg2i->_mirror;
+					ex->_param = _aniData[mctlMQ.objectIndex]._ani->_copyId;
+					ex->_wait = 1;
+					ex->_z = -1;
+				}
+				mq->addCommandToEnd(ex);
 
-				curX += mg2i->_mx;
-				curY += mg2i->_my;
+				curX += mg2i->_deltaX;
+				curY += mg2i->_deltaY;
 			} else {
 				MakeQueueStruct mkQueue;
 
 				mkQueue.reset();
 
-				mkQueue.ani = _items2[mctlMQ.index]._obj;
-				mkQueue.staticsId2 = mg2i->_mov->_staticsObj2->_staticsId;
+				mkQueue.ani = _aniData[mctlMQ.objectIndex]._ani;
+				mkQueue.staticsId2 = mg2i->_movement->_nextStatic->_id;
 				mkQueue.x1 = mctlMQ.items[i + 1].x;
 				mkQueue.y1 = mctlMQ.items[i + 1].y;
-				mkQueue.field_1C = mctlMQ.items[i + 1].distance;
-				mkQueue.staticsId1 = mg2i->_mov->_staticsObj1->_staticsId;
+				mkQueue.destZ = mctlMQ.items[i + 1].z;
+				mkQueue.staticsId1 = mg2i->_movement->_prevStatic->_id;
 
 				mkQueue.x2 = mctlMQ.items[i].x;
 				mkQueue.y2 = mctlMQ.items[i].y;
-				mkQueue.field_10 = 1;
+				mkQueue.cycleCount = 1;
 				mkQueue.flags = 0x7f;
 				mkQueue.movementId = mg2i->_movementId;
 
-				Common::ScopedPtr<MessageQueue> mq2(_aniHandler.makeRunQueue(&mkQueue));
-				mq->mergeQueue(mq2.get());
+				MessageQueue *mq2 = _aniHandler.makeRunQueue(&mkQueue);
+				if (!mq2) {
+					warning("STUB/untested: CMctlGraph::MakeWholeQueue: MakeRunQueue gave no queue (the original crashes)");
+					delete mq;
+					return nullptr;
+				}
+				mq->mergeQueue(mq2);
+				if (g_ngi->_gameVersion < 201501)
+					delete mq2;
 
 				curX = mctlMQ.items[i + 1].x;
 				curY = mctlMQ.items[i + 1].y;
 			}
 		} else {
-			movinfo.item1Index = mctlMQ.items[i].subIndex;
-			movinfo.subIndex = movinfo.item1Index;
-			movinfo.pt1.y = curY;
-			movinfo.pt1.x = curX;
+			movinfo.destDir = mctlMQ.items[i].direction;
+			movinfo.sourceDir = movinfo.destDir;
+			movinfo.sourcePos.y = curY;
+			movinfo.sourcePos.x = curX;
 
-			movinfo.distance1 = curDistance;
-			movinfo.pt2.x = mctlMQ.items[i + 2].x;
-			movinfo.pt2.y = mctlMQ.items[i + 2].y;
-			movinfo.distance2 = mctlMQ.items[i + 2].distance;
+			movinfo.sourceZ = curDistance;
+			movinfo.destPos.x = mctlMQ.items[i + 2].x;
+			movinfo.destPos.y = mctlMQ.items[i + 2].y;
+			movinfo.destZ = mctlMQ.items[i + 2].z;
 
 			if (i < numItems - 4
-				&& mctlMQ.items[i + 2].subIndex != 10
-				&& mctlMQ.items[i + 3].subIndex != 10
-				&& mctlMQ.items[i + 2].subIndex != mctlMQ.items[i + 3].subIndex
-				&& mctlMQ.items[i + 4].subIndex == 10) {
+				&& mctlMQ.items[i + 2].direction != 10
+				&& mctlMQ.items[i + 3].direction != 10
+				&& mctlMQ.items[i + 2].direction != mctlMQ.items[i + 3].direction
+				&& mctlMQ.items[i + 4].direction == 10) {
 
-				MG2I *m = &_items2[mctlMQ.index]._subItems[mctlMQ.items[i + 2].subIndex]._turn[mctlMQ.items[i + 3].subIndex];
+				MG2I *m = &_aniData[mctlMQ.objectIndex]._directions[mctlMQ.items[i + 2].direction]._turn[mctlMQ.items[i + 3].direction];
 
-				if (movinfo.item1Index && movinfo.item1Index != 1) {
-					movinfo.pt2.y -= m->_my;
+				if (movinfo.destDir && movinfo.destDir != 1) {
+					movinfo.destPos.y -= m->_deltaY;
 					movinfo.flags = (movinfo.flags & 2) | 1;
 				} else {
-					movinfo.pt2.x -= m->_mx;
+					movinfo.destPos.x -= m->_deltaX;
 					movinfo.flags = (movinfo.flags & 2) | 1;
 				}
 
 			} else if (i < numItems - 3
-				&& mctlMQ.items[i + 2].subIndex != 10
-				&& mctlMQ.items[i + 3].subIndex != 10
-				&& mctlMQ.items[i + 2].subIndex != mctlMQ.items[i + 3].subIndex) {
+				&& mctlMQ.items[i + 2].direction != 10
+				&& mctlMQ.items[i + 3].direction != 10
+				&& mctlMQ.items[i + 2].direction != mctlMQ.items[i + 3].direction) {
 
-				MG2I *m = &_items2[mctlMQ.index]._subItems[mctlMQ.items[i + 2].subIndex]._turnS[mctlMQ.items[i + 3].subIndex];
-				movinfo.pt2.x -= m->_mx;
-				movinfo.pt2.y -= m->_my;
+				MG2I *m = &_aniData[mctlMQ.objectIndex]._directions[mctlMQ.items[i + 2].direction]._turnS[mctlMQ.items[i + 3].direction];
+				movinfo.destPos.x -= m->_deltaX;
+				movinfo.destPos.y -= m->_deltaY;
 				movinfo.flags = (movinfo.flags & 2) | (mctlMQ.flags & 1);
 
 			} else {
@@ -2080,32 +2572,52 @@ MessageQueue *MctlGraph::makeWholeQueue(MctlMQ &mctlMQ) {
 
 			mq->mergeQueue(mq2);
 
-			delete mq2;
+			if (g_ngi->_gameVersion < 201501)
+				delete mq2;
 
-			curX = movinfo.pt2.x;
-			curY = movinfo.pt2.y;
-			curDistance = movinfo.distance2;
+			curX = movinfo.destPos.x;
+			curY = movinfo.destPos.y;
+			curDistance = movinfo.destZ;
 		}
 	}
 
-	mctlMQ.pt2.x = movinfo.pt2.x;
-	mctlMQ.pt2.y = movinfo.pt2.y;
+	mctlMQ.destPos.x = movinfo.destPos.x;
+	mctlMQ.destPos.y = movinfo.destPos.y;
 
 	return mq;
 }
 
-int MctlGraph::detachObject(StaticANIObject *obj) {
-	warning("STUB: MctlGraph::detachObject()");
+int MctlGraph::detachObject(AniObject *obj) {
+	debugC(4, kDebugPathfinding, "MctlGraph::detachObject(%d)", obj->_id);
 
-	return 0;
+	// CMctlGraph::DetachObject: CMovGraph::DetachObject, then the walk table entry
+	MovGraph::detachObject(obj);
+	const int idx = getObjIndex(tableKey(obj));
+	if (idx < 0)
+		return 0;
+
+	_aniData.remove_at(idx);
+	return 1;
 }
 
 void MctlGraph::detachAllObjects() {
 	debugC(4, kDebugPathfinding, "MctlGraph::detachAllObjects()");
-	_items2.clear();
+	// CMctlGraph::DetachAllObjects: the base class frees the per-object path lists first
+	MovGraph::detachAllObjects();
+	_aniData.clear();
 }
 
-MessageQueue *MctlGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int fuzzyMatch, int staticsId) {
+MessageQueue *MctlGraph::startMove(AniObject *ani, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	// CMctlGraph::StartMove (1AA2FE): MakeQueue, RunQueueWithAni
+	if (g_ngi->_gameVersion >= 201501) {
+		MessageQueue *queue = makeQueue(ani, x, y, fuzzyMatch, staticsId, mirror);
+		if (queue)
+			_scene->runQueueObject(queue, ani, 0);
+		return queue;
+	}
+
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
 	debugC(4, kDebugPathfinding, "MctlGraph::startMove(*%d, %d, %d, %d, %d)", ani->_id, xpos, ypos, fuzzyMatch, staticsId);
 
 	if (!ani->isIdle())
@@ -2115,13 +2627,13 @@ MessageQueue *MctlGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int
 		return nullptr;
 
 	debugC(1, kDebugPathfinding, "WWW 3");
-	MessageQueue *mq = makeQueue(ani, xpos, ypos, fuzzyMatch, staticsId);
+	MessageQueue *mq = makeQueue(ani, xpos, ypos, fuzzyMatch, staticsId, mirror);
 
 	if (!mq)
 		return nullptr;
 
-	if (ani->_movement) {
-		if (mq->getCount() <= 1 || mq->getExCommandByIndex(0)->_messageKind != 22) {
+	if (ani->currMovement()) {
+		if (mq->getCount() <= 1 || mq->getCommandByIndex(0)->_cmd != kCmdSetStatic) {
 			PicAniInfo picAniInfo;
 
 			ani->getPicAniInfo(picAniInfo);
@@ -2136,11 +2648,11 @@ MessageQueue *MctlGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int
 				mq = mq1;
 			}
 		} else {
-			ani->_movement = nullptr;
+			ani->setCurMovement(nullptr);
 		}
 	}
 
-	if (!mq->chain(ani)) {
+	if (!mq->run(ani)) {
 		delete mq;
 
 		return nullptr;
@@ -2149,19 +2661,46 @@ MessageQueue *MctlGraph::startMove(StaticANIObject *ani, int xpos, int ypos, int
 	return mq;
 }
 
-MessageQueue *MctlGraph::makeQueue(StaticANIObject *obj, int xpos, int ypos, int fuzzyMatch, int staticsId) {
-	LinkInfo linkInfoDest;
-	LinkInfo linkInfoSource;
-	MctlMQ mctlMQ1;
+// CMctlGraph::MakeQueue: CMctrlMessageQueue(scene, 1, 1), interrupt state 1
+static MessageQueue *newWalkQueue() {
+	if (g_ngi->_gameVersion >= 201501)
+		return new MctrlMessageQueue(nullptr, true, 1); // Scene::addQueue gives it its scene
+	return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+}
+
+// CMctlGraph::ResetObjMove (1AA3C2): after a failed MakeQueue the stopped movement restarts
+// at its frame and center; nothing when no movement ran (id 0)
+void MctlGraph::resetObjMove(AniObject *ani, int movementId, Vector2 center, int frame) {
+	if (movementId == 0)
+		return;
+
+	debugC(1, kDebugInfo, "INFO t %u WALK reset: the movement %d of %d goes back to frame %d at the center %g,%g", g_system->getMillis(), movementId, ani->_id, frame, center.x, center.y);
+
+	ani->startMovement(movementId, 0, -1, false, false, false, -1);
+	ani->setCurFrame(frame, true, false);
+	ani->setCenterF(center.x, center.y);
+}
+
+MessageQueue *MctlGraph::makeQueue(AniObject *obj, float x, float y, int fuzzyMatch, int staticsId, bool mirror) {
+	const int xpos = static_cast<int>(x);
+	const int ypos = static_cast<int>(y);
+	LinkOrNode linkInfoDest;
+	LinkOrNode linkInfoSource;
+	GmctlMqStruct mctlMQ1;
 	PicAniInfo picAniInfo;
 	Common::Point point;
 
 	debugC(1, kDebugPathfinding, "MctlGraph::makeQueue(%d, %d, %d, %d, %d)", obj->_id, xpos, ypos, fuzzyMatch, staticsId);
+	// --debugflags=info: walks asked for and refusals
+	debugC(1, kDebugInfo, "INFO t %u WALK of %d from %d,%d to %d,%d fuzzy %d statics %d%s", g_system->getMillis(), obj->_id, obj->pivotX(), obj->pivotY(), xpos, ypos, fuzzyMatch, staticsId,
+		obj->currMovement() ? " (while a movement runs)" : "");
 
-	int idx = getObjIndex(obj->_id);
+	int idx = getObjIndex(tableKey(obj));
 
-	if (idx < 0)
+	if (idx < 0) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: the object %d is not in this graph", g_system->getMillis(), obj->_id);
 		return nullptr;
+	}
 
 	linkInfoSource.link = nullptr;
 	linkInfoSource.node = nullptr;
@@ -2173,99 +2712,168 @@ MessageQueue *MctlGraph::makeQueue(StaticANIObject *obj, int xpos, int ypos, int
 
 	obj->getPicAniInfo(picAniInfo);
 
-	int idxsub;
+	const bool revised = g_ngi->_gameVersion >= 201501;
+	const int startStaticsId = obj->currStatics()->_id;
+	if (revised && (staticsId & 0x4000)) {
+		// Windows scene code passes the facing as 0x4000 | id, the 2015 build as a separate argument
+		// (CMctlGraph::MakeQueue a7)
+		mirror = true;
+		staticsId &= ~0x4000;
+	}
 
-	if (obj->_movement)
-		idxsub = getDirByMovement(idx, obj->_movement->_id);
+	int idxsub;
+	const bool objMirror = revised && (obj->_flags & 8);
+
+	if (obj->currMovement())
+		idxsub = getDirByMovement(idx, obj->currMovement()->_id, objMirror);
 	else
-		idxsub = getDirByStatics(idx, obj->_statics->_staticsId);
+		idxsub = getDirByStatics(idx, obj->currStatics()->_id, objMirror);
 
 	bool subMgm = false;
 
-	if (idxsub == -1) {
+	if (idxsub == -1 && revised) {
+		// CMctlGraph::MakeQueue: GetDirByTurn, then the facing of the object
+		// +168, also when the object stands
+		idxsub = getDirByTurn(idx, obj->currMovement() ? obj->currMovement()->_id : obj->getLastMovementId(), objMirror);
+		if (idxsub == -1) {
+			idxsub = getDirByPoint(idx, obj);
+			if (idxsub == -1)
+				idxsub = objMirror ? 1 : 0;
+		}
+	} else if (idxsub == -1) {
 		debugC(1, kDebugPathfinding, "WWW 4");
 		idxsub = getDirByPoint(idx, obj);
 		subMgm = true;
 
-		if (idxsub == -1)
+		if (idxsub == -1) {
+			debugC(1, kDebugInfo, "INFO t %u WALK refused: no direction for the statics of the object", g_system->getMillis());
 			return nullptr;
+		}
 	}
 
-	if (obj->_movement) {
+	// CMctlGraph::MakeQueue keeps id (+168), center and frame for ResetObjMove
+	int resetMovementId = 0;
+	int resetFrame = 0;
+	Vector2 resetCenter;
+	resetCenter.x = -1.0f;
+	resetCenter.y = -1.0f;
+
+	if (obj->currMovement() && revised) {
+		resetMovementId = obj->currMovement()->_id; // +168 is the running movement while one runs
+		resetCenter = obj->getCenterF();
+		resetFrame = obj->getCurFrame();
+
+		// CAniObject::StopMovementToPrev, then SetCenter(x before, y now)
+		obj->stopMovementToPrev(true);
+		obj->setCenterF(resetCenter.x, obj->getCenterF().y);
+	} else if (obj->currMovement()) {
 		int newx, newy;
 
 		if (subMgm) {
 			obj->_messageQueueId = 0;
-			obj->changeStatics2(_items2[idx]._subItems[idxsub]._staticsId1);
-			newx = obj->_ox;
-			newy = obj->_oy;
+			obj->setStatic(_aniData[idx]._directions[idxsub]._prevStaticId);
+			newx = obj->pivotX();
+			newy = obj->pivotY();
 		} else {
-			point = obj->_movement->calcSomeXY(0, picAniInfo.dynamicPhaseIndex);
-			newx = obj->_movement->_ox - point.x;
-			newy = obj->_movement->_oy - point.y;
+			point = obj->currMovement()->getMovementSize(0, picAniInfo.curFrame);
+			newx = obj->currMovement()->_x - point.x;
+			newy = obj->currMovement()->_y - point.y;
 			if (idxsub != 1 && idxsub) {
 				if (idxsub == 2 || idxsub == 3) {
-					newy = obj->_movement->_oy;
+					newy = obj->currMovement()->_y;
 				}
 			} else {
-				newx = obj->_movement->_ox;
+				newx = obj->currMovement()->_x;
 			}
 		}
 
-		obj->_movement = nullptr;
-		obj->setOXY(newx, newy);
+		obj->setCurMovement(nullptr);
+		obj->setPos(newx, newy);
 	}
 
-	if (obj->_ox == xpos && obj->_oy == ypos) {
-		MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	// CMctlGraph::MakeQueue: the walk starts at the center of the texture, cut to whole numbers
+	int startX = obj->pivotX();
+	int startY = obj->pivotY();
+	if (revised) {
+		const Vector2 center = obj->getCenterF();
+		startX = static_cast<int>(center.x);
+		startY = static_cast<int>(center.y);
+	}
 
-		if (staticsId && obj->_statics->_staticsId != staticsId) {
-			int idxwalk = getDirByStatics(idx, staticsId);
-			if (idxwalk == -1) {
-				obj->setPicAniInfo(picAniInfo);
+	// CMctlGraph::MakeQueue: already there within one pixel
+	// 2015: the target is the float of the caller
+	const bool near = revised ? (fabsf(static_cast<float>(startX) - x) <= 1.0f && fabsf(static_cast<float>(startY) - y) <= 1.0f) : (startX == xpos && startY == ypos);
+	if (near) {
+		MessageQueue *mq = newWalkQueue();
+
+		if (staticsId && obj->currStatics()->_id != staticsId) {
+			int idxwalk = getDirByStatics(idx, staticsId, mirror);
+			if (idxwalk == -1 || (revised && !_aniData[idx]._directions[idxsub]._turnS[idxwalk]._movementId)) {
+				if (revised)
+					resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
+				else
+					obj->setPicAniInfo(picAniInfo);
 
 				delete mq;
 
 				return nullptr;
 			}
 
-			ExCommand *ex = new ExCommand(picAniInfo.objectId, 1, _items2[idx]._subItems[idxsub]._turnS[idxwalk]._movementId, 0, 0, 0, 1, 0, 0, 0);
+			Command *ex;
+			if (revised) {
+				const MG2I &turn = _aniData[idx]._directions[idxsub]._turnS[idxwalk];
+				ex = new Command(kCmdStartMovement, true);
+				ex->setParamInt("aniId", obj->_id);
+				ex->setParamInt("moveId", turn._movementId);
+				ex->setParamBool("mirror", turn._mirror);
+				ex->setParamInt("copy", static_cast<uint16>(obj->_copyId));
+			} else {
+				ex = new Command(picAniInfo.objectId, kCmdStartMovement, _aniData[idx]._directions[idxsub]._turnS[idxwalk]._movementId, 0, 0, 0, 1, 0, 0, 0);
 
-			ex->_field_24 = 1;
-			ex->_param = picAniInfo.field_8;
-			ex->_excFlags |= 2;
+				ex->_wait = 1;
+				ex->_param = picAniInfo.copyId;
+				ex->_excFlags |= 2;
+			}
 
-			mq->addExCommandToEnd(ex);
-		} else {
-			ExCommand *ex = new ExCommand(picAniInfo.objectId, 22, obj->_statics->_staticsId, 0, 0, 0, 1, 0, 0, 0);
+			mq->addCommandToEnd(ex);
+		} else if (!revised) {
+			Command *ex = new Command(picAniInfo.objectId, kCmdSetStatic, obj->currStatics()->_id, 0, 0, 0, 1, 0, 0, 0);
 
-			ex->_param = picAniInfo.field_8;
+			ex->_param = picAniInfo.copyId;
+			ex->setStaticParams(picAniInfo.objectId, obj->currStatics()->_id, picAniInfo.copyId);
 			ex->_excFlags |= 3;
-			mq->addExCommandToEnd(ex);
+			mq->addCommandToEnd(ex);
 
-			ex = new ExCommand(picAniInfo.objectId, 5, -1, obj->_ox, obj->_oy, 0, 1, 0, 0, 0);
+			ex = new Command(picAniInfo.objectId, kCmdShow, -1, obj->pivotX(), obj->pivotY(), 0, 1, 0, 0, 0);
 
 			ex->_z = -1;
-			ex->_param = picAniInfo.field_8;
+			ex->_param = picAniInfo.copyId;
+			setShowParams(ex, picAniInfo.objectId, picAniInfo.copyId, -1);
 			ex->_excFlags |= 3;
-			mq->addExCommandToEnd(ex);
+			mq->addCommandToEnd(ex);
 		}
 
-		obj->setPicAniInfo(picAniInfo);
+		// 2015: the object stays where the movement stopped (the original returns the empty queue)
+		if (!revised)
+			obj->setPicAniInfo(picAniInfo);
 
 		return mq;
 	}
 
-	linkInfoSource.node = getHitNode(obj->_ox, obj->_oy, 0);
+	linkInfoSource.node = getHitNode(startX, startY, 0);
 
 	if (!linkInfoSource.node) {
-		linkInfoSource.link = getHitLink(obj->_ox, obj->_oy, idxsub, 0);
+		linkInfoSource.link = getHitLink(startX, startY, idxsub, 0);
 
 		if (!linkInfoSource.link) {
-			linkInfoSource.link = getNearestLink(obj->_ox, obj->_oy);
+			linkInfoSource.link = getNearestLink(startX, startY);
 
 			if (!linkInfoSource.link) {
-				obj->setPicAniInfo(picAniInfo);
+				debugC(1, kDebugInfo, "INFO t %u WALK refused: no link near the start %d,%d", g_system->getMillis(), startX, startY);
+				if (revised)
+					resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
+				else
+					obj->setPicAniInfo(picAniInfo);
 
 				return nullptr;
 			}
@@ -2278,7 +2886,11 @@ MessageQueue *MctlGraph::makeQueue(StaticANIObject *obj, int xpos, int ypos, int
 		linkInfoDest.link = getHitLink(xpos, ypos, idxsub, fuzzyMatch);
 
 		if (!linkInfoDest.link) {
-			obj->setPicAniInfo(picAniInfo);
+			debugC(1, kDebugInfo, "INFO t %u WALK refused: the target %d,%d is on no node or link", g_system->getMillis(), xpos, ypos);
+			if (revised)
+				resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
+			else
+				obj->setPicAniInfo(picAniInfo);
 
 			return nullptr;
 		}
@@ -2289,105 +2901,154 @@ MessageQueue *MctlGraph::makeQueue(StaticANIObject *obj, int xpos, int ypos, int
 
 	debugC(0, kDebugPathfinding, "MctlGraph::makeQueue(): path: %g  parts: %d", minPath, tempLinkList.size());
 
-	if (minPath < 0.0 || ((linkInfoSource.node != linkInfoDest.node || !linkInfoSource.node) && !tempLinkList.size()))
+	if (minPath < 0.0 || ((linkInfoSource.node != linkInfoDest.node || !linkInfoSource.node) && !tempLinkList.size())) {
+		debugC(1, kDebugInfo, "INFO t %u WALK refused: no path (%g)", g_system->getMillis(), minPath);
+		if (revised)
+			resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
 		return nullptr;
+	}
 
 	mctlMQ1.clear();
 
-	mctlMQ1.subIndex = idxsub;
-	mctlMQ1.pt1.x = obj->_ox;
-	mctlMQ1.pt1.y = obj->_oy;
+	mctlMQ1.sourceDir = idxsub;
+	mctlMQ1.sourcePos.x = startX;
+	mctlMQ1.sourcePos.y = startY;
 
-	int dx1 = obj->_ox;
-	int dy1 = obj->_oy;
-	int dx2, dy2;
+	int dx1 = startX;
+	int dy1 = startY;
+	int dx2 = 0;
+	int dy2 = 0;
 
 	if (linkInfoSource.node)
-		mctlMQ1.distance1 = linkInfoSource.node->_z;
+		mctlMQ1.sourceZ = linkInfoSource.node->_z;
 	else
-		mctlMQ1.distance1 = linkInfoSource.link->_graphSrc->_z;
+		mctlMQ1.sourceZ = linkInfoSource.link->_graphSrc->_z;
 
 	if (linkInfoDest.node) {
 		dx2 = linkInfoDest.node->_x;
 		dy2 = linkInfoDest.node->_y;
 
-		mctlMQ1.pt2.x = linkInfoDest.node->_x;
-		mctlMQ1.pt2.y = linkInfoDest.node->_y;
+		mctlMQ1.destPos.x = linkInfoDest.node->_x;
+		mctlMQ1.destPos.y = linkInfoDest.node->_y;
 
-		mctlMQ1.distance2 = linkInfoDest.node->_z;
+		mctlMQ1.destZ = linkInfoDest.node->_z;
+	} else if (revised) {
+		// the target stays a float vector, the depth is cut in float and double steps
+		MovGraphNode *nod = linkInfoDest.link->_graphSrc;
+		const double dz = static_cast<float>(linkInfoDest.link->_graphDst->_z - nod->_z);
+		const double dx = static_cast<float>(x - nod->_x);
+		const double dy = static_cast<float>(y - nod->_y);
+		const double dst = sqrt(dx * dx + dy * dy);
+
+		mctlMQ1.destPos.x = x;
+		mctlMQ1.destPos.y = y;
+		mctlMQ1.destZ = armInt(nod->_z + static_cast<float>(armInt(dz * (dst / linkInfoDest.link->_length))));
+		putToLink(&mctlMQ1.destPos, linkInfoDest.link, 1);
 	} else {
-		mctlMQ1.pt2.x = xpos;
-		mctlMQ1.pt2.y = ypos;
+		mctlMQ1.destPos.x = xpos;
+		mctlMQ1.destPos.y = ypos;
 
 		MovGraphNode *nod = linkInfoDest.link->_graphSrc;
 		double dst1 = sqrt((double)((ypos - nod->_y) * (ypos - nod->_y) + (xpos - nod->_x) * (xpos - nod->_x)));
 		int dst = linkInfoDest.link->_graphDst->_z - nod->_z;
 
-		mctlMQ1.distance2 = nod->_z + (int)(dst1 * (double)dst / linkInfoDest.link->_length);
+		mctlMQ1.destZ = nod->_z + (int)(dst1 * (double)dst / linkInfoDest.link->_length);
 
-		putToLink(&mctlMQ1.pt2, linkInfoDest.link, 1);
+		Common::Point linked(static_cast<int>(mctlMQ1.destPos.x), static_cast<int>(mctlMQ1.destPos.y));
+		putToLink(&linked, linkInfoDest.link, 1);
+		mctlMQ1.destPos.x = linked.x;
+		mctlMQ1.destPos.y = linked.y;
 
-		dx1 = mctlMQ1.pt1.x;
-		dy1 = mctlMQ1.pt1.y;
-		dx2 = mctlMQ1.pt2.x;
-		dy2 = mctlMQ1.pt2.y;
+		dx1 = mctlMQ1.sourcePos.x;
+		dy1 = mctlMQ1.sourcePos.y;
+		dx2 = mctlMQ1.destPos.x;
+		dy2 = mctlMQ1.destPos.y;
+	}
+
+	int sizeX = dx2 - dx1;
+	int sizeY = dy2 - dy1;
+	if (revised) {
+		// the original takes the float vector from the source to the target
+		sizeX = static_cast<int>(mctlMQ1.destPos.x - mctlMQ1.sourcePos.x);
+		sizeY = static_cast<int>(mctlMQ1.destPos.y - mctlMQ1.sourcePos.y);
 	}
 
 	if (staticsId) {
-		mctlMQ1.item1Index = getDirByStatics(idx, staticsId);
+		mctlMQ1.destDir = getDirByStatics(idx, staticsId, mirror);
 	} else if (tempLinkList.size() <= 1) {
 		if (tempLinkList.size() == 1)
-			mctlMQ1.item1Index = getDirBySize(tempLinkList[0], dx2 - dx1, dy2 - dy1);
+			mctlMQ1.destDir = getDirBySize(tempLinkList[0], sizeX, sizeY);
 		else
-			mctlMQ1.item1Index = getDirBySize(nullptr, dx2 - dx1, dy2 - dy1);
+			mctlMQ1.destDir = getDirBySize(nullptr, sizeX, sizeY);
+	} else if (revised) {
+		// the original passes the first element of the list
+		mctlMQ1.destDir = getLinkDir(&tempLinkList, 0, nullptr, nullptr);
 	} else {
-		mctlMQ1.item1Index = getLinkDir(&tempLinkList, tempLinkList.size() - 1, nullptr, nullptr);
+		mctlMQ1.destDir = getLinkDir(&tempLinkList, tempLinkList.size() - 1, nullptr, nullptr);
 	}
 
 	mctlMQ1.flags = fuzzyMatch != 0;
 
-	if (_items2[idx]._subItems[idxsub]._staticsId1 != obj->_statics->_staticsId)
+	if (revised) {
+		// the object index of the record is 0, the statics is the one before the movement stopped
+		if (_aniData[mctlMQ1.objectIndex]._directions[mctlMQ1.sourceDir]._prevStaticId != startStaticsId)
+			mctlMQ1.flags |= 2;
+	} else if (_aniData[mctlMQ1.objectIndex]._directions[idxsub]._prevStaticId != obj->currStatics()->_id) {
 		mctlMQ1.flags |= 2;
+	}
 
 	generateList(mctlMQ1, &tempLinkList, &linkInfoSource, &linkInfoDest);
 
 	MessageQueue *mq = makeWholeQueue(mctlMQ1);
 
-	linkInfoDest.node = getHitNode(mctlMQ1.pt2.x, mctlMQ1.pt2.y, fuzzyMatch);
+	linkInfoDest.node = getHitNode(mctlMQ1.destPos.x, mctlMQ1.destPos.y, fuzzyMatch);
 
 	if (!linkInfoDest.node)
-		linkInfoDest.link = getHitLink(mctlMQ1.pt2.x, mctlMQ1.pt2.y, mctlMQ1.item1Index, fuzzyMatch);
+		linkInfoDest.link = getHitLink(mctlMQ1.destPos.x, mctlMQ1.destPos.y, mctlMQ1.destDir, fuzzyMatch);
 
 	if (fuzzyMatch || linkInfoDest.link || linkInfoDest.node) {
-		if (mq && mq->getCount() > 0 && picAniInfo.movementId) {
-			ExCommand *ex = mq->getExCommandByIndex(0);
+		if (!revised && mq && mq->getCount() > 0 && picAniInfo.movementId) {
+			Command *ex = mq->getCommandByIndex(0);
 
-			if (ex && (ex->_messageKind == 1 || ex->_messageKind == 20)
+			if (ex && (ex->_cmd == kCmdStartMovement || ex->_cmd == kCmdStartSliding)
 					&& picAniInfo.movementId == ex->_messageNum
-					&& picAniInfo.someDynamicPhaseIndex == ex->_z) {
-				mq->deleteExCommandByIndex(0, 1);
+					&& picAniInfo.targetFrame == ex->_z) {
+				mq->removeCommand(0, 1);
 			} else {
-				ex = new ExCommand(picAniInfo.objectId, 5, ex->_messageNum, obj->_ox, obj->_oy, 0, 1, 0, 0, 0);
+				ex = new Command(picAniInfo.objectId, kCmdShow, ex->_messageNum, obj->pivotX(), obj->pivotY(), 0, 1, 0, 0, 0);
 				ex->_z = -1;
-				ex->_param = picAniInfo.field_8;
+				ex->_param = picAniInfo.copyId;
+				setShowParams(ex, picAniInfo.objectId, picAniInfo.copyId, ex->_messageNum);
 				ex->_excFlags |= 2;
-				mq->addExCommand(ex);
+				mq->addCommandToFront(ex);
 
-				ex = new ExCommand(picAniInfo.objectId, 22, _items2[idx]._subItems[idxsub]._staticsId1, 0, 0, 0, 1, 0, 0, 0);
+				ex = new Command(picAniInfo.objectId, kCmdSetStatic, _aniData[idx]._directions[idxsub]._prevStaticId, 0, 0, 0, 1, 0, 0, 0);
 
-				ex->_param = picAniInfo.field_8;
+				ex->_param = picAniInfo.copyId;
+				ex->setStaticParams(picAniInfo.objectId, _aniData[idx]._directions[idxsub]._prevStaticId, picAniInfo.copyId);
 				ex->_excFlags |= 3;
-				mq->addExCommand(ex);
+				mq->addCommandToFront(ex);
 			}
 		}
 	} else {
 		delete mq;
 		mq = nullptr;
+
+		// 2015: on success the object stays stopped; on failure ResetObjMove restores it
+		if (revised)
+			resetObjMove(obj, resetMovementId, resetCenter, resetFrame);
 	}
 
-	obj->setPicAniInfo(picAniInfo);
+	if (!revised)
+		obj->setPicAniInfo(picAniInfo);
 
 	return mq;
+}
+
+bool MctlGraph::checkPoint(float fx, float fy) {
+	const int x = static_cast<int>(fx);
+	const int y = static_cast<int>(fy);
+	return getHitNode(x, y, 0) || getHitLink(x, y, -1, 0);
 }
 
 MovGraphNode *MctlGraph::getHitNode(int x, int y, int strictMatch) {
@@ -2471,52 +3132,58 @@ int MctlGraph::getLinkDir(MovGraphLinkList *linkList, int idx, Common::Rect *rec
 		return node3->_x >= node2->_x;
 }
 
-MessageQueue *MctlGraph::makeLineQueue(MctlMQ *info) {
+MessageQueue *MctlGraph::makeLineQueue(GmctlMqStruct *info) {
 	debugC(4, kDebugPathfinding, "MctlGraph::makeLineQueue(...)");
+
+	if (g_ngi->_gameVersion >= 201501)
+		return makeLineQueueAndroid(info);
 
 	int mx1 = 0;
 	int my1 = 0;
 
 	if (!(info->flags & 2)) {
-		mx1 = _items2[info->index]._subItems[info->subIndex]._walk[0]._mx;
-		my1 = _items2[info->index]._subItems[info->subIndex]._walk[0]._my;
+		mx1 = _aniData[info->objectIndex]._directions[info->sourceDir]._walk[0]._deltaX;
+		my1 = _aniData[info->objectIndex]._directions[info->sourceDir]._walk[0]._deltaY;
 	}
 
 	int mx2 = 0;
 	int my2 = 0;
 
 	if (!(info->flags & 4)) {
-		mx2 = _items2[info->index]._subItems[info->subIndex]._walk[2]._mx;
-		my2 = _items2[info->index]._subItems[info->subIndex]._walk[2]._my;
+		mx2 = _aniData[info->objectIndex]._directions[info->sourceDir]._walk[2]._deltaX;
+		my2 = _aniData[info->objectIndex]._directions[info->sourceDir]._walk[2]._deltaY;
 	}
 
 	Common::Point point;
 
-	int y = info->pt2.y - info->pt1.y - my2 - my1;
-	int x = info->pt2.x - info->pt1.x - mx2 - mx1;
+	int y = info->destPos.y - info->sourcePos.y - my2 - my1;
+	int x = info->destPos.x - info->sourcePos.x - mx2 - mx1;
 	int a2 = 0;
 	int mgmLen;
 
-	point = _aniHandler.getNumCycles(_items2[info->index]._subItems[info->subIndex]._walk[1]._mov, x, y, &mgmLen, &a2, info->flags & 1);
+	const MG2I *walk = _aniData[info->objectIndex]._directions[info->sourceDir]._walk;
+	point = _aniHandler.getNumCycles(walk[1]._movement, walk[1]._mirror ? -x : x, y, &mgmLen, &a2, info->flags & 1);
+	if (walk[1]._mirror)
+		point.x = -point.x;
 
 	int x1 = point.x;
 	int y1 = point.y;
 
 	if (!(info->flags & 1)) {
-		if (info->subIndex == 1 || info->subIndex == 0) {
+		if (info->sourceDir == 1 || info->sourceDir == 0) {
 			a2 = -1;
-			x1 = mgmLen * _items2[info->index]._subItems[info->subIndex]._walk[1]._mx;
+			x1 = mgmLen * _aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._deltaX;
 			x = x1;
-			info->pt2.x = x1 + info->pt1.x + mx1 + mx2;
+			info->destPos.x = x1 + info->sourcePos.x + mx1 + mx2;
 		}
 	}
 
 	if (!(info->flags & 1)) {
-		if (info->subIndex == 2 || info->subIndex == 3) {
+		if (info->sourceDir == 2 || info->sourceDir == 3) {
 			a2 = -1;
-			y1 = mgmLen * _items2[info->index]._subItems[info->subIndex]._walk[1]._my;
+			y1 = mgmLen * _aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._deltaY;
 			y = y1;
-			info->pt2.y = y1 + info->pt1.y + my1 + my2;
+			info->destPos.y = y1 + info->sourcePos.y + my1 + my2;
 		}
 	}
 
@@ -2524,23 +3191,23 @@ MessageQueue *MctlGraph::makeLineQueue(MctlMQ *info) {
 	int cntY = 0;
 
 	if (!(info->flags & 2)) {
-		cntX = _items2[info->index]._subItems[info->subIndex]._walk[0]._mov->countPhasesWithFlag(-1, 1);
-		cntY = _items2[info->index]._subItems[info->subIndex]._walk[0]._mov->countPhasesWithFlag(-1, 2);
+		cntX = _aniData[info->objectIndex]._directions[info->sourceDir]._walk[0]._movement->countPhasesWithFlag(-1, 1);
+		cntY = _aniData[info->objectIndex]._directions[info->sourceDir]._walk[0]._movement->countPhasesWithFlag(-1, 2);
 	}
 
 	if (mgmLen > 1) {
-		cntX += (mgmLen - 1) * _items2[info->index]._subItems[info->subIndex]._walk[1]._mov->countPhasesWithFlag(-1, 1);
-		cntY += (mgmLen - 1) * _items2[info->index]._subItems[info->subIndex]._walk[1]._mov->countPhasesWithFlag(-1, 2);
+		cntX += (mgmLen - 1) * _aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._movement->countPhasesWithFlag(-1, 1);
+		cntY += (mgmLen - 1) * _aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._movement->countPhasesWithFlag(-1, 2);
 	}
 
 	if (mgmLen > 0) {
-		cntX += _items2[info->index]._subItems[info->subIndex]._walk[1]._mov->countPhasesWithFlag(a2, 1);
-		cntY += _items2[info->index]._subItems[info->subIndex]._walk[1]._mov->countPhasesWithFlag(a2, 2);
+		cntX += _aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._movement->countPhasesWithFlag(a2, 1);
+		cntY += _aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._movement->countPhasesWithFlag(a2, 2);
 	}
 
 	if (!(info->flags & 4)) {
-		cntX += _items2[info->index]._subItems[info->subIndex]._walk[2]._mov->countPhasesWithFlag(-1, 1);
-		cntY += _items2[info->index]._subItems[info->subIndex]._walk[2]._mov->countPhasesWithFlag(-1, 2);
+		cntX += _aniData[info->objectIndex]._directions[info->sourceDir]._walk[2]._movement->countPhasesWithFlag(-1, 1);
+		cntY += _aniData[info->objectIndex]._directions[info->sourceDir]._walk[2]._movement->countPhasesWithFlag(-1, 2);
 	}
 
 	int dx1 = x - x1;
@@ -2571,60 +3238,61 @@ MessageQueue *MctlGraph::makeLineQueue(MctlMQ *info) {
 	else
 		x2.y = 0;
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
-	ExCommand *ex;
+	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+	Command *ex;
 
 	if (info->flags & 2) {
-		ex = new ExCommand(
-							_items2[info->index]._objectId,
-							5,
-							_items2[info->index]._subItems[info->subIndex]._walk[1]._movementId,
-							info->pt1.x,
-							info->pt1.y,
+		ex = new Command(
+							_aniData[info->objectIndex]._objectId,
+							kCmdShow,
+							_aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._movementId,
+							info->sourcePos.x,
+							info->sourcePos.y,
 							0,
 							1,
 							0,
 							0,
 							0);
 
-		ex->_z = info->distance1;
+		ex->_z = info->sourceZ;
 
-		ex->_param = _items2[info->index]._obj->_odelay;
-		ex->_field_24 = 1;
+		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
+		ex->_wait = 1;
 		ex->_excFlags |= 2;
 	} else {
-		ex = new ExCommand(
-							 _items2[info->index]._objectId,
-							 5,
-							 _items2[info->index]._subItems[info->subIndex]._walk[0]._movementId,
-							 info->pt1.x,
-							 info->pt1.y,
+		ex = new Command(
+							 _aniData[info->objectIndex]._objectId,
+							 kCmdShow,
+							 _aniData[info->objectIndex]._directions[info->sourceDir]._walk[0]._movementId,
+							 info->sourcePos.x,
+							 info->sourcePos.y,
 							 0,
 							 1,
 							 0,
 							 0,
 							 0);
 
-		ex->_z = info->distance1;
+		ex->_z = info->sourceZ;
 
-		ex->_param = _items2[info->index]._obj->_odelay;
-		ex->_field_24 = 1;
+		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
+		ex->_wait = 1;
 		ex->_excFlags |= 2;
-		mq->addExCommandToEnd(ex);
+		mq->addCommandToEnd(ex);
 
 		ex = _aniHandler.createCommand(
-								  _items2[info->index]._subItems[info->subIndex]._walk[0]._mov,
-								  _items2[info->index]._objectId,
+								  _aniData[info->objectIndex]._directions[info->sourceDir]._walk[0]._movement,
+								  _aniData[info->objectIndex]._objectId,
 								  x1,
 								  y1,
 								  x2,
 								  y2,
 								  -1);
-		ex->_parId = mq->_id;
-		ex->_param = _items2[info->index]._obj->_odelay;
+		ex->_mirror = walk[0]._mirror;
+		ex->_parId = mq->_listId;
+		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 	}
 
-	mq->addExCommandToEnd(ex);
+	mq->addCommandToEnd(ex);
 
 	for (int i = 0; i < mgmLen; ++i) {
 		int par;
@@ -2635,41 +3303,174 @@ MessageQueue *MctlGraph::makeLineQueue(MctlMQ *info) {
 			par = -1;
 
 		ex = _aniHandler.createCommand(
-								  _items2[info->index]._subItems[info->subIndex]._walk[1]._mov,
-								  _items2[info->index]._objectId,
+								  _aniData[info->objectIndex]._directions[info->sourceDir]._walk[1]._movement,
+								  _aniData[info->objectIndex]._objectId,
 								  x1,
 								  y1,
 								  x2,
 								  y2,
 								  par);
-		ex->_parId = mq->_id;
-		ex->_param = _items2[info->index]._obj->_odelay;
-		mq->addExCommandToEnd(ex);
+		ex->_mirror = walk[1]._mirror;
+		ex->_parId = mq->_listId;
+		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
+		mq->addCommandToEnd(ex);
 	}
 
 	if (!(info->flags & 4)) {
 		ex = _aniHandler.createCommand(
-								  _items2[info->index]._subItems[info->subIndex]._walk[2]._mov,
-								  _items2[info->index]._objectId,
+								  _aniData[info->objectIndex]._directions[info->sourceDir]._walk[2]._movement,
+								  _aniData[info->objectIndex]._objectId,
 								  x1,
 								  y1,
 								  x2,
 								  y2,
 								  -1);
-		ex->_parId = mq->_id;
-		ex->_param = _items2[info->index]._obj->_odelay;
+		ex->_mirror = walk[2]._mirror;
+		ex->_parId = mq->_listId;
+		ex->_param = _aniData[info->objectIndex]._ani->_copyId;
 
-		mq->addExCommandToEnd(ex);
+		mq->addCommandToEnd(ex);
 	}
 
-	ex = new ExCommand(_items2[info->index]._objectId, 5, -1, info->pt2.x, info->pt2.y, 0, 1, 0, 0, 0);
-	ex->_z = info->distance2;
+	ex = new Command(_aniData[info->objectIndex]._objectId, kCmdShow, -1, info->destPos.x, info->destPos.y, 0, 1, 0, 0, 0);
+	ex->_z = info->destZ;
 
-	ex->_param = _items2[info->index]._obj->_odelay;
-	ex->_field_24 = 0;
+	ex->_param = _aniData[info->objectIndex]._ani->_copyId;
+	ex->_wait = 0;
 	ex->_excFlags |= 2;
 
-	mq->addExCommandToEnd(ex);
+	mq->addCommandToEnd(ex);
+
+	return mq;
+}
+
+// the SHOW of CMctlGraph::MakeLineQueue: x, y, z only when set, the facing of the movement
+static Command *newLineShow(int aniId, int copy, int movementId, bool mirror, float x, float y, int z) {
+	Command *show = new Command();
+	show->_cmd = kCmdShow;
+	show->_excFlags = 2;
+	show->setParamInt("aniId", aniId);
+	if (movementId != -1)
+		show->setParamInt("moveId", movementId);
+	show->_args["mirror"] = mirror ? "1" : "0";
+	show->_x = -1;
+	show->_y = -1;
+	show->_z = -1;
+	if (x != -1.0f)
+		show->setParamFloat("x", x);
+	if (y != -1.0f)
+		show->setParamFloat("y", y);
+	if (z != -1)
+		show->setParamFloat("z", (float)z);
+	show->setParamInt("copy", copy);
+	show->_parentId = aniId;
+	show->_messageNum = movementId;
+	show->_auxParam = mirror;
+	return show;
+}
+
+// CMctlGraph::MakeLineQueue (1AB174)
+MessageQueue *MctlGraph::makeLineQueueAndroid(GmctlMqStruct *info) {
+	GmctlAni &data = _aniData[info->objectIndex];
+	const MG2I *walk = data._directions[info->sourceDir]._walk;
+	const int flags = info->flags;
+	const int aniId = data._objectId;
+	const int copy = data._ani->_copyId;
+
+	debugC(4, kDebugPathfinding, "CMctlGraph::MakeLineQueue-: Src=(%d,%d),Dest=(%d,%d)", (int)info->sourcePos.x, (int)info->sourcePos.y, (int)info->destPos.x, (int)info->destPos.y);
+
+	float startX = 0.0f;
+	float startY = 0.0f;
+	if (!(flags & 2)) {
+		startX = walk[0]._deltaX;
+		startY = walk[0]._deltaY;
+	}
+	float endX = 0.0f;
+	float endY = 0.0f;
+	if (!(flags & 4)) {
+		endX = walk[2]._deltaX;
+		endY = walk[2]._deltaY;
+	}
+
+	float distX = ((info->destPos.x - info->sourcePos.x) - startX) - endX;
+	float distY = ((info->destPos.y - info->sourcePos.y) - startY) - endY;
+
+	int cycles;
+	int stopFrame;
+	const Vector2 cycled = _aniHandler.getNumCyclesF(walk[1]._movement, distX, distY, &cycles, &stopFrame, flags & 1, walk[1]._mirror);
+	float cyclesX = cycled.x;
+	float cyclesY = cycled.y;
+
+	if (!(flags & 1)) {
+		if (info->sourceDir <= 1) {
+			stopFrame = -1;
+			cyclesX = (float)cycles * walk[1]._deltaX;
+			info->destPos.x = ((cyclesX + info->sourcePos.x) + startX) + endX;
+			distX = cyclesX;
+		}
+		if (info->sourceDir == 2 || info->sourceDir == 3) {
+			stopFrame = -1;
+			cyclesY = (float)cycles * walk[1]._deltaY;
+			info->destPos.y = ((cyclesY + info->sourcePos.y) + startY) + endY;
+			distY = cyclesY;
+		}
+	}
+
+	int framesX = 0;
+	int framesY = 0;
+	if (!(flags & 2)) {
+		framesX = walk[0]._movement->countPhasesWithFlag(-1, 1);
+		framesY = walk[0]._movement->countPhasesWithFlag(-1, 2);
+	}
+	if (cycles > 1) {
+		framesX += walk[1]._movement->countPhasesWithFlag(-1, 1) * (cycles - 1);
+		framesY += walk[1]._movement->countPhasesWithFlag(-1, 2) * (cycles - 1);
+	}
+	if (cycles > 0) {
+		framesX += walk[1]._movement->countPhasesWithFlag(stopFrame, 1);
+		framesY += walk[1]._movement->countPhasesWithFlag(stopFrame, 2);
+	}
+	if (!(flags & 4)) {
+		framesX += walk[2]._movement->countPhasesWithFlag(-1, 1);
+		framesY += walk[2]._movement->countPhasesWithFlag(-1, 2);
+	}
+
+	const float restX = distX - cyclesX;
+	const float restY = distY - cyclesY;
+	const float stepX = framesX != 0 ? restX / (float)framesX : 0.0f;
+	const float stepY = framesY != 0 ? restY / (float)framesY : 0.0f;
+
+	debugC(4, kDebugPathfinding, "CMctlGraph::MakeLineQueue--: nYOfs=%d,nSteps=%d,nStopPhase=%d,csOfs=(%d,%d),csOfsPerFrame=(%d,%d)", framesY, cycles, stopFrame, (int)restX, (int)restY, (int)stepX, (int)stepY);
+
+	MessageQueue *mq = newWalkQueue();
+
+	if (flags & 2) {
+		mq->addCommandToEnd(newLineShow(aniId, copy, walk[1]._movementId, walk[1]._mirror, info->sourcePos.x, info->sourcePos.y, info->sourceZ));
+	} else {
+		mq->addCommandToEnd(newLineShow(aniId, copy, walk[0]._movementId, walk[0]._mirror, info->sourcePos.x, info->sourcePos.y, info->sourceZ));
+
+		Command *command = _aniHandler.createCommand(walk[0]._movement, walk[0]._mirror, aniId, stepX, stepY, -1);
+		command->setParamInt("copy", copy);
+		command->_parId = mq->_listId;
+		mq->addCommandToEnd(command);
+	}
+
+	for (int i = 0; i < cycles; i++) {
+		Command *command = _aniHandler.createCommand(walk[1]._movement, walk[1]._mirror, aniId, stepX, stepY, i == cycles - 1 ? stopFrame : -1);
+		command->setParamInt("copy", copy);
+		command->_parId = mq->_listId;
+		mq->addCommandToEnd(command);
+	}
+
+	if (!(flags & 4)) {
+		Command *command = _aniHandler.createCommand(walk[2]._movement, walk[2]._mirror, aniId, stepX, stepY, -1);
+		command->setParamInt("copy", copy);
+		command->_parId = mq->_listId;
+		mq->addCommandToEnd(command);
+	}
+
+	if (flags & 1)
+		mq->addCommandToEnd(newLineShow(aniId, copy, -1, walk[2]._mirror, info->destPos.x, info->destPos.y, info->destZ));
 
 	return mq;
 }
@@ -2678,6 +3479,7 @@ MovGraphLink *MctlGraph::getHitLink(int x, int y, int idx, int fuzzyMatch) {
 	debugC(4, kDebugPathfinding, "MctlGraph::getHitLink(...)");
 
 	Common::Point point;
+	const double tolerance = g_ngi->_gameVersion >= 201501 ? 3.0 : 2.0;
 	MovGraphLink *res = nullptr;
 
 	for (LinkList::iterator i = _links.begin(); i != _links.end(); ++i) {
@@ -2690,10 +3492,10 @@ MovGraphLink *MctlGraph::getHitLink(int x, int y, int idx, int fuzzyMatch) {
 			point.y = y;
 			double dst = putToLink(&point, lnk, 0);
 
-			if (dst >= 0.0 && dst < 2.0)
+			if (dst >= 0.0 && dst < tolerance)
 				return lnk;
 		} else if (!(lnk->_flags & 0x20000000)) {
-			if (lnk->_movGraphReact->pointInRegion(x, y)) {
+			if (lnk->_movGraphReact->hitTest(x, y)) {
 				if (abs(lnk->_graphSrc->_x - lnk->_graphDst->_x) <= abs(lnk->_graphSrc->_y - lnk->_graphDst->_y)) {
 					if (idx == 2 || idx == 3)
 						return lnk;
@@ -2713,7 +3515,8 @@ MovGraphLink *MctlGraph::getHitLink(int x, int y, int idx, int fuzzyMatch) {
 MovGraphLink *MctlGraph::getNearestLink(int x, int y) {
 	debugC(4, kDebugPathfinding, "MctlGraph::getNearestLink(...)");
 
-	double mindist = 1.0e20;
+	const bool revisedGraph = g_ngi->_gameVersion >= 201501;
+	double mindist = revisedGraph ? 70.0 : 1.0e20;
 	MovGraphLink *res = nullptr;
 
 	for (LinkList::iterator i = _links.begin(); i != _links.end(); ++i) {
@@ -2728,8 +3531,15 @@ MovGraphLink *MctlGraph::getNearestLink(int x, int y) {
 			double n2y = lnk->_graphDst->_y;
 			double n1dx = x - n1x;
 			double n1dy = n1y - y;
-			double dst1 = sqrt(n1dy * n1dy + n1dx * n1dx);
-			double coeff1 = ((n1y - n2y) * n1dy + (n2x - n1x) * n1dx) / lnk->_length / dst1;
+			double radiusSquared = n1dy * n1dy + n1dx * n1dx;
+			double dst1 = revisedGraph ? sqrtf(radiusSquared) : sqrt(radiusSquared);
+			double dot = (n1y - n2y) * n1dy + (n2x - n1x) * n1dx;
+			if (revisedGraph) {
+				dot = static_cast<float>(dot);
+				if (!dst1 || !lnk->_length)
+					continue;
+			}
+			double coeff1 = dot / lnk->_length / dst1;
 			double dst3 = coeff1 * dst1;
 			double dst2 = sqrt(1.0 - coeff1 * coeff1) * dst1;
 
@@ -2748,16 +3558,13 @@ MovGraphLink *MctlGraph::getNearestLink(int x, int y) {
 		}
 	}
 
-	if (mindist < 1.0e20)
-		return res;
-	else
-		return nullptr;
+	return res;
 }
 
-double MctlGraph::iterate(LinkInfo *linkInfoSource, LinkInfo *linkInfoDest, MovGraphLinkList *listObj) {
+double MctlGraph::iterate(LinkOrNode *linkInfoSource, LinkOrNode *linkInfoDest, MovGraphLinkList *listObj) {
 	debugC(4, kDebugPathfinding, "MctlGraph::iterate(...)");
 
-	LinkInfo linkInfoWorkSource;
+	LinkOrNode linkInfoWorkSource;
 
 	if (linkInfoSource->link != linkInfoDest->link || linkInfoSource->node != linkInfoDest->node) {
 		double minDistance = -1.0;
@@ -2829,7 +3636,7 @@ double MctlGraph::iterate(LinkInfo *linkInfoSource, LinkInfo *linkInfoDest, MovG
 	}
 }
 
-MovGraphNode *MovGraph::calcOffset(int ox, int oy) {
+MovGraphNode *MovGraph::findNearestNode(int ox, int oy) {
 	MovGraphNode *res = nullptr;
 	double mindist = 1.0e10;
 
@@ -2861,19 +3668,56 @@ MovGraphLink::MovGraphLink() {
 	_objtype = kObjTypeMovGraphLink;
 }
 
+// CMovGraphLink::CMovGraphLink (1AFEA8)
+MovGraphLink::MovGraphLink(const XmlNode &node, MovGraph *graph) : MovGraphLink() {
+	const ObjectIdList &ids = g_ngi->_gameProject->_objectIds;
+
+	_flags = node.attrInt("flags", 0x10000000);
+	_length = node.attrFloat("length", 0.0f);
+	_angle = node.attrFloat("angle", 0.0f);
+	_title = node.attrStr("title", "");
+
+	for (uint i = 0; i < node.childCount(); i++) {
+		const XmlNode &child = node[i];
+		MovGraphReact *react = nullptr;
+
+		if (child.name() == "MOVE" || child.name() == "STAT") {
+			const bool move = child.name() == "MOVE";
+			const uint32 id = ids.find(child.attrStr("id", ""));
+			(move ? _movementIds : _staticsIds).push_back(id);
+			(move ? _movementMirrors : _staticsMirrors).push_back(child.attrBool("mirror", false));
+		} else if (child.name() == "GRAPH_SRC") {
+			_graphSrc = graph->getNodeById(child.attrInt("id", 0));
+		} else if (child.name() == "GRAPH_DST") {
+			_graphDst = graph->getNodeById(child.attrInt("id", 0));
+		} else if (child.name() == "REACT_POLYGONAL") {
+			react = new ReactPolygonal(child);
+		} else if (child.name() == "REACT_PARALLEL") {
+			react = new ReactParallel(child);
+		} else if (child.name() == "REACT_ELLIPTIC") {
+			react = new ReactElliptic(child);
+		}
+
+		if (react) {
+			delete _movGraphReact;
+			_movGraphReact = react;
+		}
+	}
+}
+
 MovGraphLink::~MovGraphLink() {
 	delete _movGraphReact;
 
-	_dwordArray1.clear();
-	_dwordArray2.clear();
+	_movementIds.clear();
+	_staticsIds.clear();
 }
 
 
 bool MovGraphLink::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "MovGraphLink::load()");
 
-	_dwordArray1.load(file);
-	_dwordArray2.load(file);
+	_movementIds.load(file);
+	_staticsIds.load(file);
 
 	_flags = file.readUint32LE();
 
@@ -2888,7 +3732,7 @@ bool MovGraphLink::load(MfcArchive &file) {
 	debugC(8, kDebugLoading, "length: %g, angle: %g", _length, _angle);
 
 	_movGraphReact = file.readClass<MovGraphReact>();
-	_name = file.readPascalString();
+	_title = file.readPascalString();
 
 	return true;
 }
@@ -2903,10 +3747,19 @@ void MovGraphLink::recalcLength() {
 	}
 }
 
+// CMovGraphNode::CMovGraphNode (1AFAF4)
+MovGraphNode::MovGraphNode(const XmlNode &node) : MovGraphNode() {
+	_id = node.attrInt("id", 0);
+	_flags = node.attrInt("flags", 0);
+	_x = node.attrFloat("x", 0.0f);
+	_y = node.attrFloat("y", 0.0f);
+	_z = node.attrFloat("z", 0.0f);
+}
+
 bool MovGraphNode::load(MfcArchive &file) {
 	debugC(5, kDebugLoading, "MovGraphNode::load()");
 
-	_field_14 = file.readUint32LE();
+	_flags = file.readUint32LE();
 	_x = file.readSint32LE();
 	_y = file.readSint32LE();
 	_z = file.readSint32LE();
@@ -2914,13 +3767,24 @@ bool MovGraphNode::load(MfcArchive &file) {
 	return true;
 }
 
-ReactParallel::ReactParallel() {
+ReactParallel::ReactParallel(int left, int right) {
 	_x1 = 0;
 	_x2 = 0;
-	_dy = 0;
-	_dx = 0;
+	_right = right;
+	_left = left;
 	_y1 = 0;
 	_y2 = 0;
+}
+
+// CReactParallel::CReactParallel (1B07B8)
+ReactParallel::ReactParallel(const XmlNode &node) : ReactParallel() {
+	_x1 = node.attrFloat("x1", 0.0f);
+	_y1 = node.attrFloat("y1", 0.0f);
+	_x2 = node.attrFloat("x2", 0.0f);
+	_y2 = node.attrFloat("y2", 0.0f);
+	_left = node.attrInt("left", 0);
+	_right = node.attrInt("right", 0);
+	create();
 }
 
 bool ReactParallel::load(MfcArchive &file) {
@@ -2930,50 +3794,87 @@ bool ReactParallel::load(MfcArchive &file) {
 	_y1 = file.readSint32LE();
 	_x2 = file.readSint32LE();
 	_y2 = file.readSint32LE();
-	_dx = file.readSint32LE();
-	_dy = file.readSint32LE();
+	_left = file.readSint32LE();
+	_right = file.readSint32LE();
 
-	createRegion();
+	create();
 
 	return true;
 }
 
-void ReactParallel::createRegion() {
+void ReactParallel::create() {
 	_points.resize(4);
 
-	double at = atan2((double)(_y1 - _y2), (double)(_x1 - _x2)) + 1.570796; // pi/2
-	double sn = sin(at);
-	double cs = cos(at);
+	if (g_ngi->_gameVersion >= 201501) {
+		// CReactParallel::Create (1B0590): the points are floats, the offsets are cut to int
+		const float angle = atan2f(_y1 - _y2, _x1 - _x2);
+		const double at = angle + 1.570796; // pi/2
+		const double sn = sin(at);
+		const double cs = cos(at);
+		const float lx = (int)(_left * cs);
+		const float ly = (int)(_left * sn);
+		const float rx = (int)(_right * cs);
+		const float ry = (int)(_right * sn);
 
-	_points[0].x = _x1 - _dx * cs;
-	_points[0].y = _y1 - _dx * sn;
+		_points[0].x = _x1 - lx;
+		_points[0].y = _y1 - ly;
+		_points[1].x = _x2 - lx;
+		_points[1].y = _y2 - ly;
+		_points[2].x = _x2 + rx;
+		_points[2].y = _y2 + ry;
+		_points[3].x = _x1 + rx;
+		_points[3].y = _y1 + ry;
+	} else {
+		const double angle = atan2((double)(_y1 - _y2), (double)(_x1 - _x2));
+		const double at = angle + 1.570796; // pi/2
+		const double sn = sin(at);
+		const double cs = cos(at);
+		// ReactParallel_create (4588D0): the offsets are cut first, the region has integer points
+		const int lx = (int)(_left * cs);
+		const int ly = (int)(_left * sn);
+		const int rx = (int)(_right * cs);
+		const int ry = (int)(_right * sn);
 
-	_points[1].x = _x2 - _dx * cs;
-	_points[1].y = _y2 - _dx * sn;
+		_points[0].x = (int)_x1 - lx;
+		_points[0].y = (int)_y1 - ly;
+		_points[1].x = (int)_x2 - lx;
+		_points[1].y = (int)_y2 - ly;
+		_points[2].x = (int)_x2 + rx;
+		_points[2].y = (int)_y2 + ry;
+		_points[3].x = (int)_x1 + rx;
+		_points[3].y = (int)_y1 + ry;
+	}
 
-	_points[2].x = _x2 + _dy * cs;
-	_points[2].y = _y2 + _dy * sn;
-
-	_points[3].x = _x1 + _dy * cs;
-	_points[3].y = _y1 + _dy * sn;
-
-	// GdiObject::Attach(_rgn, CreatePolygonRgn(_points, 4, 2);
+	_region = Region();
+	_region.createPolygonRgn(_points.data(), 4);
 }
 
-void ReactParallel::setCenter(int x1, int y1, int x2, int y2) {
+void ReactParallel::setAnchorPoints(float x1, float y1, float x2, float y2) {
 	_x1 = x1;
 	_y1 = y1;
 	_x2 = x2;
 	_y2 = y2;
 }
 
-ReactPolygonal::ReactPolygonal() {
+ReactPolygonal::ReactPolygonal(int centerX, int centerY) {
 	// hack for using isValid to avoid creating another state variable for
 	// getBBox
 	_bbox.right = -1;
 
-	_centerX = 0;
-	_centerY = 0;
+	_centerX = centerX;
+	_centerY = centerY;
+}
+
+// CReactPolygonal::CReactPolygonal (1B086C): every child is a point
+ReactPolygonal::ReactPolygonal(const XmlNode &node) : ReactPolygonal() {
+	_centerX = node.attrFloat("centerX", 0.0f);
+	_centerY = node.attrFloat("centerY", 0.0f);
+	_points.resize(node.childCount());
+	for (uint i = 0; i < _points.size(); i++) {
+		_points[i].x = node[i].attrFloat("x", 0.0f);
+		_points[i].y = node[i].attrFloat("y", 0.0f);
+	}
+	create();
 }
 
 bool ReactPolygonal::load(MfcArchive &file) {
@@ -2984,29 +3885,36 @@ bool ReactPolygonal::load(MfcArchive &file) {
 	_points.resize(file.readUint32LE());
 
 	for (uint i = 0; i < _points.size(); ++i) {
-		_points[i].x = file.readUint32LE();
-		_points[i].y = file.readUint32LE();
+		_points[i].x = file.readSint32LE();
+		_points[i].y = file.readSint32LE();
 	}
 
-	createRegion();
+	create();
 
 	return true;
 }
 
-void ReactPolygonal::createRegion() {
-	if (_points.size()) {
-
-		// GdiObject::Attach(_rgn, CreatePolygonRgn(_points, _pointCount, 2);
-	}
+void ReactPolygonal::create() {
+	_region = Region();
+	if (!_points.empty())
+		_region.createPolygonRgn(_points.data(), _points.size());
 }
 
-void ReactPolygonal::setCenter(int x1, int y1, int x2, int y2) {
-	int cX = (x2 + x1) / 2;
-	int cY = (y2 + y1) / 2;
+void ReactPolygonal::setAnchorPoints(float x1, float y1, float x2, float y2) {
+	float cX;
+	float cY;
+	if (g_ngi->_gameVersion >= 201501) {
+		cX = (x1 + x2) * 0.5f;
+		cY = (y1 + y2) * 0.5f;
+	} else {
+		// the Windows centre is an integer division
+		cX = ((int)x2 + (int)x1) / 2;
+		cY = ((int)y2 + (int)y1) / 2;
+	}
 
 	for (uint i = 0; i < _points.size(); ++i) {
-		_points[i].x += cX - _centerX;
-		_points[i].y += cY - _centerY;
+		_points[i].x = (_points[i].x - _centerX) + cX;
+		_points[i].y = (_points[i].y - _centerY) + cY;
 	}
 
 	_centerX = cX;
@@ -3018,23 +3926,23 @@ Common::Rect ReactPolygonal::getBBox() {
 		return Common::Rect();
 
 	if (!_bbox.isValidRect()) {
-		_bbox.left = _points[0].x;
-		_bbox.top = _points[0].y;
-		_bbox.right = _points[0].x;
-		_bbox.bottom = _points[0].y;
+		_bbox.left = static_cast<int>(_points[0].x);
+		_bbox.top = static_cast<int>(_points[0].y);
+		_bbox.right = static_cast<int>(_points[0].x);
+		_bbox.bottom = static_cast<int>(_points[0].y);
 
 		for (uint i = 1; i < _points.size(); ++i) {
 			if (_bbox.left > _points[i].x)
-				_bbox.left = _points[i].x;
+				_bbox.left = static_cast<int>(_points[i].x);
 
 			if (_bbox.top > _points[i].y)
-				_bbox.top = _points[i].y;
+				_bbox.top = static_cast<int>(_points[i].y);
 
 			if (_bbox.right < _points[i].x)
-				_bbox.right = _points[i].x;
+				_bbox.right = static_cast<int>(_points[i].x);
 
 			if (_bbox.bottom < _points[i].y)
-				_bbox.bottom = _points[i].y;
+				_bbox.bottom = static_cast<int>(_points[i].y);
 		}
 	}
 
@@ -3042,7 +3950,30 @@ Common::Rect ReactPolygonal::getBBox() {
 }
 
 
-bool MovGraphReact::pointInRegion(int x, int y) {
+// CReactElliptic::CReactElliptic (1B0738): no data uses it, the region is made by a later Create
+ReactElliptic::ReactElliptic(const XmlNode &node) {
+	_centerX = node.attrInt("centerX", 0);
+	_centerY = node.attrInt("centerY", 0);
+	_radiusX = node.attrFloat("radiusX", 0.0f);
+	_radiusY = node.attrFloat("radiusY", 0.0f);
+}
+
+// CReactElliptic::SetAnchorPoints (1B02F2): the first point is the centre that Create uses
+void ReactElliptic::setAnchorPoints(float x1, float y1, float x2, float y2) {
+	_radiusX = x1;
+	_radiusY = y1;
+}
+
+// CReactElliptic::Create (1B04D2)
+void ReactElliptic::create() {
+	_region = Region();
+	_region.createEllipticRgn(_radiusX - (float)_centerX, _radiusY - (float)_centerY, _radiusX + (float)_centerX, _radiusY + (float)_centerY);
+}
+
+bool MovGraphReact::hitTest(float x, float y) {
+	// CReactPolygonal::HitTest (4547E0) of popovich: PtInRegion
+	if (g_ngi->_gameVersion >= 201501 || g_ngi->usesEngine2005())
+		return _region.ptInRegion(x, y); // CMovGraphReact::HitTest (1B04AE)
 	if (_points.size() < 3) {
 		return false;
 	}
@@ -3051,15 +3982,15 @@ bool MovGraphReact::pointInRegion(int x, int y) {
 	double xinters;
 	Common::Point p, p1, p2;
 
-	p.x = x;
-	p.y = y;
+	p.x = static_cast<int>(x);
+	p.y = static_cast<int>(y);
 
-	p1.x = _points[0].x;
-	p1.y = _points[0].y;
+	p1.x = static_cast<int>(_points[0].x);
+	p1.y = static_cast<int>(_points[0].y);
 
 	for (uint i = 1; i <= _points.size(); i++) {
-		p2.x = _points[i % _points.size()].x;
-		p2.y = _points[i % _points.size()].y;
+		p2.x = static_cast<int>(_points[i % _points.size()].x);
+		p2.y = static_cast<int>(_points[i % _points.size()].y);
 
 		if (p.y > MIN(p1.y, p2.y)) {
 			if (p.y <= MAX(p1.y, p2.y)) {
@@ -3087,13 +4018,13 @@ int startWalkTo(int objId, int objKey, int x, int y, int fuzzyMatch) {
 	MctlCompound *mc = getCurrSceneSc2MotionController();
 
 	if (mc)
-		return (mc->startMove(g_nmi->_currentScene->getStaticANIObject1ById(objId, objKey), x, y, fuzzyMatch, 0) != nullptr);
+		return (mc->startMove(g_ngi->_currentScene->findAniObjectByCopy(objId, objKey), x, y, fuzzyMatch, 0) != nullptr);
 
 	return 0;
 }
 
 bool doSomeAnimation(int objId, int objKey, int a3) {
-	StaticANIObject *ani = g_nmi->_currentScene->getStaticANIObject1ById(objId, objKey);
+	AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(objId, objKey);
 	MctlCompound *cmp = getCurrSceneSc2MotionController();
 
 	if (ani && cmp)

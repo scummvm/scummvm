@@ -328,7 +328,7 @@ EEMEngine::EEMEngine(OSystem *syst, const ADGameDescription *gameDesc)
 			? kVariantMacCD : kVariantMacFloppy;
 	if (gameDesc && gameDesc->gameId &&
 		Common::String(gameDesc->gameId) == "eem2")
-		_variant = kVariantLondonCD;
+		_variant = (_variant == kVariantFloppy) ? kVariantLondonFloppy : kVariantLondonCD;
 	setAnimScripts(isLondon(), isMacTalkie());
 	_language = gameDesc ? gameDesc->language : Common::EN_ANY;
 	setDebugger(new Debugger(this));

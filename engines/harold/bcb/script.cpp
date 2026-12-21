@@ -45,13 +45,13 @@ bool BCBEngine::loadScriptData() {
 	if (!loadByteFile("l_tim.bin", _locationTimingData))
 		return false;
 
-	if (!loadByteFile("all.bin", _allBinData))
+	if (!loadByteFile("all.bin", _allBinData) && !loadByteFile("all.txt", _allBinData))
 		return false;
 
 	return true;
 }
 
-bool BCBEngine::loadByteFile(const char *fileName, Common::Array<byte> &data) const {
+bool BCBEngine::loadByteFile(const char *fileName, Common::Array<byte> &data) {
 	Common::ScopedPtr<Common::SeekableReadStream> stream(createProgramReadStream(fileName));
 	if (!stream)
 		return false;
@@ -68,20 +68,8 @@ void BCBEngine::resetGameState() {
 	Common::fill(&_gameState[0], &_gameState[ARRAYSIZE(_gameState)], 0);
 	stateDword(kStateGameClockTicks) = 0x474;
 	stateDword(kStateCurrentScriptSequenceId) = 1;
-	_pendingStillElapsedTimerTicks = 0;
-	_pendingStillDurationIndex = 0;
-	_gameOverElapsedTimerTicks = 0;
-	_pendingClockTickDelta = 0;
-	_sceneChoiceActive = false;
-	_sceneChoiceTerminatorButtonIndex = 0;
-	_sceneChoiceEnabledButtonLimit = 0;
-	_timedCaptionRecordData.clear();
-	_timedCaptionCursorOffset = 0;
-	_nextTimedCaptionThreshold = 99999;
-	_queuedMoviePlaybackIndex = 0;
-	_previousDisplayStateBeforeSystem = 0;
-	_timedCaptionText.clear();
-	_scriptStopFlag = false;
+	_activeMediaDiscNumber = 1;
+	resetTransientRuntimeState();
 }
 
 void BCBEngine::executeCurrentScriptSequence() {

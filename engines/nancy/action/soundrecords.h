@@ -135,6 +135,7 @@ public:
 	// Nancy13+: a list of flags (was a single flag) and a multi-name random sound.
 	Common::Array<FlagDescription> _flags;
 	byte _afterSoundAction = 0;	// Nancy13+: 1 dismisses the text box overlay
+	uint32 _channelSerial = 0;	// tells whether another sound has been loaded on the channel since
 
 	// Subtitle shown in the game textbox while the sound plays. In Nancy13+ this
 	// is resolved from the sound name (see readDataNancy13); earlier games store

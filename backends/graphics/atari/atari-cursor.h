@@ -94,6 +94,9 @@ struct Cursor {
 	bool isChanged() const {
 		return _positionChanged || _surfaceChanged || _visibilityChanged;
 	}
+	const Common::Rect &alignedDstRect() const {
+		return _alignedDstRect;
+	}
 
 	Common::Rect flushBackground(const Common::Rect &alignedRect, bool directRendering);
 	void saveBackground();

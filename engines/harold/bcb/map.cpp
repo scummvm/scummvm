@@ -47,7 +47,7 @@ bool BCBEngine::showMapScreen() {
 	blitScreenWithLineReveal(*map, false);
 	map->free();
 	delete map;
-	_currentDisplayState = 2;
+	_currentDisplayState = kDisplayMap;
 	_lastTimerTick = g_system->getMillis();
 	_screen->update();
 	return true;
@@ -114,28 +114,54 @@ void BCBEngine::drawMapButtonPressed(uint buttonIndex, bool present) {
 }
 
 void BCBEngine::composeMapControlsToSurface(Graphics::Surface &surface, const Graphics::Surface &mapArt) {
+	_mapNavigationBounds.clear();
 	for (uint i = 1; i < ARRAYSIZE(kMapButtonTable); ++i) {
 		if (!isMapButtonEnabled(i))
 			continue;
 
 		const ButtonControlRecord &button = kMapButtonTable[i];
+		_mapNavigationBounds.push_back(button.rect());
 		if (0x1d8 + button.width <= mapArt.w && 0x1e0 + button.height <= mapArt.h)
 			surface.copyRectToSurface(mapArt, button.x, button.y, Common::Rect(0x1d8, 0x1e0, 0x1d8 + button.width, 0x1e0 + button.height));
 	}
 
 	const uint32 shadowColor = surface.format.RGBToColor(0, 0, 0);
 	const uint32 textColor = surface.format.RGBToColor(255, 255, 255);
+	uint index = 0;
 	for (uint i = 1; i < ARRAYSIZE(kMapButtonTable); ++i) {
 		if (!isMapButtonEnabled(i))
 			continue;
-		if (i >= _mapButtonTextSjis.size() || _mapButtonTextSjis[i].empty())
+		Common::Rect &bounds = _mapNavigationBounds[index++];
+		if (i >= _mapButtonText.size() || _mapButtonText[i].empty())
 			continue;
 
 		const ButtonControlRecord &button = kMapButtonTable[i];
-		const int textX = button.x + 0x14;
+		const int gap = 4;
+		int textX = button.x + button.width + gap;
 		const int textY = button.y - (_gameDescription->desc.language == Common::KO_KOR ? 5 : 4);
-		const int textWidth = MAX<int>(0, surface.w - textX - 2);
-		if (_gameDescription->desc.language == Common::JA_JPN && _sjisFont) {
+		int textWidth = MAX<int>(0, surface.w - textX - 2);
+		bool translated = false;
+		const Common::U32String displayText = translateTextForDisplay(kTextTranslationMapButton, i, 0, _mapButtonText[i], &translated);
+		if (translated && _ownerDrawUiTextFont) {
+			const int width = _ownerDrawUiTextFont->getStringWidth(displayText);
+			int left = 0, right = surface.w;
+			for (const Common::Rect &rect : _mapNavigationBounds) {
+				if (rect.bottom <= button.y || rect.top >= button.y + button.height)
+					continue;
+				if (rect.left > button.x)
+					right = MIN<int>(right, rect.left);
+				if (rect.right < button.x)
+					left = MAX<int>(left, rect.right);
+			}
+			textWidth = MAX<int>(0, right - gap - textX);
+			if (width > textWidth && button.x - gap - width >= left + gap) {
+				textX = button.x - gap - width;
+				textWidth = width;
+			}
+			bounds.extend(Common::Rect(textX, button.y, textX + MIN(width, textWidth), button.y + button.height));
+			_ownerDrawUiTextFont->drawString(&surface, displayText, textX + 1, textY + 1, textWidth, shadowColor, Graphics::kTextAlignLeft);
+			_ownerDrawUiTextFont->drawString(&surface, displayText, textX, textY, textWidth, textColor, Graphics::kTextAlignLeft);
+		} else if (_gameDescription->desc.language == Common::JA_JPN && _sjisFont) {
 			int x = textX + 1;
 			for (const byte *text = reinterpret_cast<const byte *>(_mapButtonTextSjis[i].c_str()); *text;) {
 				const byte firstByte = *text++;
@@ -154,7 +180,9 @@ void BCBEngine::composeMapControlsToSurface(Graphics::Surface &surface, const Gr
 				_sjisFont->drawChar(surface, sjisChar, x, textY, textColor, 0);
 				x += _sjisFont->getCharWidth(sjisChar);
 			}
-		} else if (_ownerDrawUiTextFont && i < _mapButtonText.size()) {
+			bounds.right = x;
+		} else if (_ownerDrawUiTextFont) {
+			bounds.right = textX + MIN<int>(textWidth, _ownerDrawUiTextFont->getStringWidth(_mapButtonText[i]));
 			_ownerDrawUiTextFont->drawString(&surface, _mapButtonText[i], textX + 1, textY + 1, textWidth, shadowColor, Graphics::kTextAlignLeft);
 			_ownerDrawUiTextFont->drawString(&surface, _mapButtonText[i], textX, textY, textWidth, textColor, Graphics::kTextAlignLeft);
 		}
@@ -177,7 +205,7 @@ void BCBEngine::drawMapControls(bool present) {
 }
 
 bool BCBEngine::handleMapControlClick(const Common::Point &mousePosition) {
-	if (_currentDisplayState != 2 || !_mapControlsActive)
+	if (_currentDisplayState != kDisplayMap || !_mapControlsActive)
 		return false;
 
 	for (uint i = 1; i < ARRAYSIZE(kMapButtonTable); ++i) {
@@ -185,9 +213,10 @@ bool BCBEngine::handleMapControlClick(const Common::Point &mousePosition) {
 			continue;
 
 		const ButtonControlRecord &button = kMapButtonTable[i];
-		if (!Common::Rect(button.x, button.y, button.x + button.width, button.y + button.height).contains(mousePosition))
+		if (!button.rect().contains(mousePosition))
 			continue;
 
+		_lastMapLocation = button.rect();
 		drawMapButtonPressed(i);
 		stateDword(kStateSelectedSceneChoiceValue) = (button.controlId - 0xc2) & 0xff;
 		_mapControlsActive = false;
@@ -203,18 +232,19 @@ bool BCBEngine::handleMapControlClick(const Common::Point &mousePosition) {
 }
 
 bool BCBEngine::dispatchMapMoveControls() {
+	_lastConversationId = 0;
 	freeSceneChoiceBacking();
 	_sceneChoiceActive = false;
 	stopSceneIdleMovie();
 	openMapMoveMovie();
 	_mapControlsActive = true;
-	const bool showNewMapScreen = (_currentDisplayState != 2 && _currentDisplayState != 8);
+	const bool showNewMapScreen = (_currentDisplayState != kDisplayMap && _currentDisplayState != kDisplayMapReplay);
 	if (showNewMapScreen)
 		showMapScreen();
-	_currentDisplayState = 2;
-	writeContinueState();
+	_currentDisplayState = kDisplayMap;
 	if (!showNewMapScreen)
 		drawMapControls();
+	writeContinueState();
 	startMapMoveMovie();
 	return true;
 }

@@ -135,6 +135,8 @@ void t3dBODY::initNormals(Common::SeekableReadStream &stream) {
 #ifndef WMGEN
 		Mesh.VBptr = Mesh.VertexBuffer;
 #endif
+		// Avoid sharing normals between mesh and body
+		Mesh.NList.clear();
 		Mesh.NList.reserve(Mesh.NumVerts); // Alloca normali mesh
 		for (int k = 0; k < Mesh.NumVerts; k++) {
 			Mesh.NList.push_back(Common::SharedPtr<t3dNORMAL>(new t3dNORMAL()));
@@ -337,6 +339,8 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 		b->LightmapTable.push_back(mat);
 		if (!game._renderer->addMaterial(*b->LightmapTable[i], Appo, 0, 0))
 			return;
+		// The original clamps texture stage 1, which is only used for lightmaps
+		b->LightmapTable[i]->Texture->_texture->setWrapMode(TextureWrapMode::CLAMP);
 
 		b->LightmapTable[i]->clear();
 	}
@@ -357,10 +361,9 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 //f                 continue;
 				m.VBptr = m.VertexBuffer;
 				gv = m.VBptr;
-
 				if (m.Flags & T3D_MESH_NOLIGHTMAP) {
-					t3dFACE &f = m.FList[0];
 					for (uint32 j = 0; j < m.NumFaces(); j++) {
+						t3dFACE &f = m.FList[j];
 						if (f.n == b->NList[i]) {
 							f.lightmap = nullptr;
 						}
@@ -368,8 +371,8 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 					m.VBptr = nullptr;
 					continue;
 				}
-				t3dFACE &f = m.FList[0];
 				for (uint32 j = 0; j < m.NumFaces(); j++) {
+					t3dFACE &f = m.FList[j];
 //					gMaterial *newmat;
 					if (f.n == b->NList[i]) {
 //						f->mat->Texture=f->mat->Lightmap;
@@ -385,7 +388,7 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 							gv[f.VertexIndex[1]].diffuse = RGBA_MAKE(254, 254, 254, alphaval2);
 							gv[f.VertexIndex[2]].diffuse = RGBA_MAKE(254, 254, 254, alphaval3);
 							f.lightmap = b->LightmapTable[Map];
-							f.getMaterial()->addNumFacesAdditionalMaterial(f.lightmap, 1);
+							f.getMaterial()->addAdditionalMaterial(f.lightmap);
 						} else if (((f.hasMaterialFlag(T3D_MATERIAL_OPACITY))) ||
 						           ((f.hasMaterialFlag(T3D_MATERIAL_CLIPMAP))) ||
 						           ((f.hasMaterialFlag(T3D_MATERIAL_BOTTLE))) ||
@@ -413,8 +416,8 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 //f                 continue;
 
 				if (m.Flags & T3D_MESH_NOLIGHTMAP) {
-					t3dFACE &f = m.FList[0];
 					for (uint32 j = 0; j < m.NumFaces(); j++) {
+						t3dFACE &f = m.FList[j];
 						if (f.n == b->NList[i]) {
 							f.lightmap = nullptr;
 						}
@@ -423,9 +426,9 @@ void LoadLightmaps(WGame &game, t3dBODY *b) {
 					continue;
 				}
 
-				t3dFACE &f = m.FList[0];
 				for (uint32 j = 0; j < m.NumFaces(); j++) {
 //					t3dU32 nr,ng,nb;
+					t3dFACE &f = m.FList[j];
 					if (f.n == b->NList[i]) {
 						f.lightmap = nullptr;
 //						if (Map==-1)

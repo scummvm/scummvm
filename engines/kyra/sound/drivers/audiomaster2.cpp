@@ -564,7 +564,7 @@ void SoundResource8SVX::setupMusicNote(AudioMaster2IOManager::IOUnit *unit, uint
 	unit->_sampleDataRepeat = nr ? unit->_sampleData + no : 0;
 	unit->_lenOnce = no;
 	unit->_lenRepeat = nr;
-	unit->_rate = unit->_period = rt;
+	unit->_rate = unit->_period = CLIP<uint32>(rt, 0, 0xFFFF);
 	unit->_volumeSetting = unit->_outputVolume = volume;
 	setupEnvelopes(unit);
 }

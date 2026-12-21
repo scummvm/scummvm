@@ -31,6 +31,7 @@
 #include "engines/nancy/script/records.h"
 #include "engines/nancy/script/scenecontext.h"
 
+#include "engines/nancy/script/v5/gamefunctions.h"
 #include "engines/nancy/script/v5/scriptinput.h"
 #include "engines/nancy/script/v5/widgets.h"
 
@@ -42,24 +43,19 @@ namespace Script {
 static const uint32 kDoubleClickTime = 500;	// milliseconds
 static const int kDoubleClickDistance = 4;
 
-struct InputState {
-	Common::Point32 mouse;
-	bool hasMouse = false;
-	Record *hovered = nullptr;
-	Record *pressed[2] = { nullptr, nullptr };
+typedef ScriptGameState::InputState InputState;
 
-	uint32 lastClickTime[2] = { 0, 0 };
-	Common::Point32 lastClickPoint[2];
-	bool isDoubleClick[2] = { false, false };
-
-	uint16 heldMoveKeys = 0;
-	bool isEscHeld = false;
-	Common::Array<Common::KeyCode> keysToRelease;
-};
+// Returns the input state, which the game state keeps, or null when there
+// is no game state yet
+static InputState *findState() {
+	ScriptGameState *state = (ScriptGameState *)const_cast<EngineData *>(g_nancy->getEngineData("ScriptGameState"));
+	return state ? &state->input : nullptr;
+}
 
 static InputState &getState() {
-	static InputState s_state;
-	return s_state;
+	InputState *state = findState();
+	assert(state);
+	return *state;
 }
 
 const Common::Point32 &getScriptMousePoint() {
@@ -71,9 +67,18 @@ bool isDoubleClick(int button) {
 }
 
 void forgetInputRecord(Record *record) {
-	InputState &state = getState();
+	InputState *found = findState();
+	if (!found) {
+		return;
+	}
+
+	InputState &state = *found;
 	if (state.hovered == record) {
 		state.hovered = nullptr;
+	}
+
+	if (state.dragOver == record) {
+		state.dragOver = nullptr;
 	}
 
 	for (int i = 0; i < 2; ++i) {
@@ -158,23 +163,67 @@ static bool isOverride(Record *record) {
 	return record->getType() == kRecordOverride;
 }
 
+// OnDragEnter, OnDragLeave or OnDragDrop(this, source) of a hotspot. The source
+// is the held down hotspot, when it is in the same scene.
+static void sendDragEvent(Record *record, const char *name, Record *source) {
+	if (record->getType() != kRecordHotspot) {
+		return;
+	}
+
+	if (&source->getContext() == &record->getContext()) {
+		source->push();
+	} else {
+		lua_pushnil(record->getContext().getLua());
+	}
+
+	record->callFunction(name, 1);
+}
+
+// While a hotspot is held down, the hotspot the mouse goes over and the one it
+// leaves hear of it, the held one included. Going from one to another makes
+// it a drag, which ends on the one the button comes up over.
+static void updateDrag(Record *pressed, Record *under) {
+	InputState &state = getState();
+	if (under == state.dragOver) {
+		return;
+	}
+
+	Record *left = state.dragOver;
+	state.dragOver = under;
+	if (!pressed) {
+		return;
+	}
+
+	state.isDragging = true;
+	if (left) {
+		sendDragEvent(left, "OnDragLeave", pressed);
+	}
+
+	if (under) {
+		sendDragEvent(under, "OnDragEnter", pressed);
+	}
+}
+
 static void updateHover(const Common::Array<Record *> &records) {
 	InputState &state = getState();
 
-	Record *hovered = nullptr;
-	Record *pressed = state.pressed[0] ? state.pressed[0] : state.pressed[1];
-	if (pressed) {
-		// A hotspot that is held down is the only one the mouse can be over
-		if (state.hasMouse && pressed->hitTest(state.mouse)) {
-			hovered = pressed;
-		}
-	} else if (state.hasMouse) {
+	Record *under = nullptr;
+	if (state.hasMouse) {
 		for (Record *record : records) {
 			if (record->isMouseRegion() && record->hitTest(state.mouse)) {
-				hovered = record;
+				under = record;
 				break;
 			}
 		}
+	}
+
+	Record *pressed = state.pressed[0] ? state.pressed[0] : state.pressed[1];
+	updateDrag(pressed, under);
+
+	// A hotspot that is held down is the only one the mouse can be over
+	Record *hovered = under;
+	if (pressed) {
+		hovered = state.hasMouse && pressed->hitTest(state.mouse) ? pressed : nullptr;
 	}
 
 	if (hovered == state.hovered) {
@@ -267,6 +316,7 @@ static void pressButton(const Common::Array<Record *> &records, int button) {
 		if (record == state.hovered) {
 			if (record->pressRegion(button)) {
 				state.pressed[button] = record;
+				state.isDragging = false;
 				return;
 			}
 
@@ -293,6 +343,12 @@ static void releaseButton(const Common::Array<Record *> &records, int button) {
 
 	Record *pressed = state.pressed[button];
 	if (pressed) {
+		// The hotspot a drag ends on hears of it before the held one lets go
+		if (state.isDragging && state.dragOver) {
+			sendDragEvent(state.dragOver, "OnDragDrop", pressed);
+		}
+
+		state.isDragging = false;
 		state.pressed[button] = nullptr;
 		pressed->releaseRegion(button);
 		return;
@@ -397,6 +453,21 @@ static const MoveKey kMoveKeys[] = {
 	{ NancyInput::kMoveDown, Common::KEYCODE_DOWN }
 };
 
+bool isScriptKeyHeld(Common::KeyCode key) {
+	const InputState &state = getState();
+	for (const MoveKey &moveKey : kMoveKeys) {
+		if (moveKey.key == key) {
+			return (state.heldMoveKeys & moveKey.input) != 0;
+		}
+	}
+
+	if (key == Common::KEYCODE_ESCAPE) {
+		return state.isEscHeld;
+	}
+
+	return g_nancy->_input->isKeyHeld(key);
+}
+
 void handleNancy26Input(NancyInput &input) {
 	InputState &state = getState();
 
@@ -424,6 +495,8 @@ void handleNancy26Input(NancyInput &input) {
 			record->callFunction("OnNewFrame");
 		} else if (hasMoved && record->getType() == kRecordSummary) {
 			record->sendMouseMove(state.mouse, true);
+		} else if (hasMoved && record->getType() == kRecordHotspot) {
+			static_cast<HotspotRecord *>(record)->onMouseMoved(state.mouse);
 		}
 	}
 

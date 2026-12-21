@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-11-12 05:17+0000\n"
+"POT-Creation-Date: 2026-12-21 00:49+0000\n"
 "PO-Revision-Date: 2026-09-24 09:22+0000\n"
 "Last-Translator: NorwayFun <temuri.doghonadze@gmail.com>\n"
 "Language-Team: Georgian <https://translations.scummvm.org/projects/scummvm/"
@@ -64,7 +64,7 @@ msgstr "ხელმისაწვდომი ძრავები:"
 #. I18N: Close dialog button
 #: gui/about.cpp:516 gui/about.cpp:648 gui/downloadpacksdialog.cpp:298
 #: gui/downloadpacksdialog.cpp:389 gui/integrity-dialog.cpp:354
-#: gui/gui-manager.cpp:169 gui/helpdialog.cpp:128 gui/imagealbum-dialog.cpp:133
+#: gui/gui-manager.cpp:179 gui/helpdialog.cpp:128 gui/imagealbum-dialog.cpp:133
 #: gui/textviewer.cpp:56 gui/unknown-game-dialog.cpp:53
 #: backends/platform/android/options.cpp:571
 #: engines/drascula/metaengine.cpp:245 engines/queen/metaengine.cpp:264
@@ -84,7 +84,7 @@ msgstr "დახურვა"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:162 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:222 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "დახმარება"
@@ -124,8 +124,8 @@ msgstr "მაღლა ასვლა"
 #: gui/saveload-dialog.cpp:839 gui/saveload-dialog.cpp:1243
 #: gui/shaderbrowser-dialog.cpp:80 gui/themebrowser.cpp:54
 #: gui/unknown-game-dialog.cpp:53 base/main.cpp:612
-#: dists/android.strings.xml.cpp:43 engines/engine.cpp:889
-#: engines/engine.cpp:914 backends/dialogs/gtk/gtk-dialogs.cpp:65
+#: dists/android.strings.xml.cpp:43 engines/engine.cpp:919
+#: engines/engine.cpp:944 backends/dialogs/gtk/gtk-dialogs.cpp:65
 #: backends/events/default/default-events.cpp:214
 #: backends/events/default/default-events.cpp:238
 #: backends/platform/android/options.cpp:293
@@ -265,8 +265,8 @@ msgstr "ხელით მორგების რეჟიმი: ნაბ�
 msgid "Copy the JSON code from the browser here and press Next:"
 msgstr "დააკოპირეთ JSON კოდი ბრაუზერიდან აქ და დააწექით 'შემდეგი':"
 
-#: gui/cloudconnectionwizard.cpp:386 gui/gui-manager.cpp:257
-#: gui/gui-manager.cpp:272
+#: gui/cloudconnectionwizard.cpp:386 gui/gui-manager.cpp:267
+#: gui/gui-manager.cpp:282
 msgid "Paste"
 msgstr "ჩასმა"
 
@@ -275,7 +275,7 @@ msgid "Paste code from clipboard"
 msgstr "კოდის ჩასმა ბუფერიდან"
 
 #: gui/cloudconnectionwizard.cpp:387 engines/nancy/state/loadsave.cpp:108
-#: engines/parallaction/metaengine.cpp:151 engines/tinsel/metaengine.cpp:329
+#: engines/parallaction/metaengine.cpp:153 engines/tinsel/metaengine.cpp:329
 msgid "Load"
 msgstr "ჩატვირთვა"
 
@@ -326,18 +326,18 @@ msgstr "ახლა სხვა საცავი მუშაობს. გ�
 #: gui/cloudconnectionwizard.cpp:530 gui/downloaddialog.cpp:118
 #: gui/downloaddialog.cpp:152 gui/filebrowser-dialog.cpp:135
 #: gui/fluidsynth-dialog.cpp:210 gui/launcher.cpp:428 gui/launcher.cpp:457
-#: gui/launcher.cpp:534 gui/launcher.cpp:1970 gui/options.cpp:3500
+#: gui/launcher.cpp:534 gui/launcher.cpp:1954 gui/options.cpp:3500
 #: gui/options.cpp:3874 base/main.cpp:612
 #: backends/events/default/default-events.cpp:214 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:95 engines/colony/intro.cpp:248
 #: engines/director/events.cpp:122
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
-#: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:368
+#: engines/efh/metaengine.cpp:362 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:249 engines/kyra/gui/saveload_eob.cpp:633
 #: engines/kyra/gui/saveload_eob.cpp:666 engines/lab/metaengine.cpp:197
 #: engines/mm/mm1/metaengine.cpp:54 engines/mm/mm1/metaengine.cpp:76
-#: engines/parallaction/metaengine.cpp:169
-#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4526
+#: engines/parallaction/metaengine.cpp:171
+#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4527
 #: engines/sherlock/metaengine.cpp:638 engines/sherlock/metaengine.cpp:1244
 #: engines/sludge/event.cpp:144 engines/toon/toon.cpp:1550
 #: engines/zvision/zvision.cpp:328
@@ -348,17 +348,17 @@ msgstr "დიახ"
 #: gui/cloudconnectionwizard.cpp:530 gui/downloaddialog.cpp:118
 #: gui/downloaddialog.cpp:153 gui/filebrowser-dialog.cpp:135
 #: gui/fluidsynth-dialog.cpp:210 gui/launcher.cpp:428 gui/launcher.cpp:457
-#: gui/launcher.cpp:534 gui/launcher.cpp:1971 gui/options.cpp:3500
+#: gui/launcher.cpp:534 gui/launcher.cpp:1955 gui/options.cpp:3500
 #: gui/options.cpp:3874 engines/buried/buried.cpp:598
 #: engines/chamber/metaengine.cpp:101 engines/colony/intro.cpp:249
 #: engines/director/events.cpp:122
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:139
-#: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:368
+#: engines/efh/metaengine.cpp:368 engines/grim/grim.cpp:370
 #: engines/hypno/metaengine.cpp:255 engines/kyra/gui/saveload_eob.cpp:633
 #: engines/kyra/gui/saveload_eob.cpp:666 engines/lab/metaengine.cpp:204
 #: engines/mm/mm1/metaengine.cpp:52 engines/mm/mm1/metaengine.cpp:74
-#: engines/parallaction/metaengine.cpp:175
-#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4526
+#: engines/parallaction/metaengine.cpp:177
+#: engines/sci/graphics/controls32.cpp:937 engines/scumm/scumm.cpp:4527
 #: engines/sherlock/metaengine.cpp:643 engines/sherlock/metaengine.cpp:1250
 #: engines/sludge/event.cpp:144 engines/toon/toon.cpp:1550
 #: engines/zvision/zvision.cpp:329
@@ -380,12 +380,12 @@ msgstr "JSON კოდის შემცველობა დამახი�
 #: gui/message.cpp:161 gui/message.cpp:232 gui/message.cpp:271
 #: gui/message.cpp:275 gui/options.cpp:2422 gui/predictivedialog.cpp:69
 #: gui/saveload-dialog.cpp:1244 base/main.cpp:679 base/main.cpp:704
-#: engines/engine.cpp:935 backends/platform/wii/options.cpp:46
+#: engines/engine.cpp:965 backends/platform/wii/options.cpp:46
 #: engines/buried/buried.cpp:622 engines/buried/saveload.cpp:83
 #: engines/director/lingo/xlibs/j/jitdraw3.cpp:123
 #: engines/drascula/saveload.cpp:51 engines/grim/inputdialog.cpp:83
 #: engines/parallaction/saveload.cpp:270 engines/sci/engine/kgraphics.cpp:76
-#: engines/sci/graphics/controls32.cpp:934 engines/scumm/scumm.cpp:4538
+#: engines/sci/graphics/controls32.cpp:934 engines/scumm/scumm.cpp:4539
 #: engines/sword1/control.cpp:2816
 msgid "OK"
 msgstr "დიახ"
@@ -583,8 +583,8 @@ msgid "GFX"
 msgstr "GFX"
 
 #: gui/editgamedialog.cpp:167 gui/options.cpp:2077 gui/options.cpp:2258
-#: backends/graphics/atari/atari-graphics.cpp:1058
-#: backends/graphics/sdl/sdl-graphics.cpp:491
+#: backends/graphics/atari/atari-graphics.cpp:1065
+#: backends/graphics/sdl/sdl-graphics.cpp:505
 msgid "Graphics"
 msgstr "გრაფიკა"
 
@@ -783,7 +783,7 @@ msgstr "წერტილი"
 
 #. I18N: Hardware key on controller
 #: gui/editgamedialog.cpp:344 backends/platform/sdl/ps3/ps3.cpp:46
-#: backends/platform/sdl/psp2/psp2.cpp:47 engines/dragons/metaengine.cpp:182
+#: backends/platform/sdl/psp2/psp2.cpp:48 engines/dragons/metaengine.cpp:182
 msgid "Square"
 msgstr "კვადრატი"
 
@@ -1025,7 +1025,7 @@ msgstr "სინუსიოდი"
 
 #. I18N: Hardware key on controller
 #: gui/fluidsynth-dialog.cpp:137 backends/platform/sdl/ps3/ps3.cpp:48
-#: backends/platform/sdl/psp2/psp2.cpp:49 engines/dragons/metaengine.cpp:188
+#: backends/platform/sdl/psp2/psp2.cpp:50 engines/dragons/metaengine.cpp:188
 msgid "Triangle"
 msgstr "სამკუთხედი"
 
@@ -1063,12 +1063,12 @@ msgid ""
 "Do you really want to reset all FluidSynth settings to their default values?"
 msgstr ""
 
-#: gui/gui-manager.cpp:160 gui/options.cpp:2361
+#: gui/gui-manager.cpp:170 gui/options.cpp:2361
 msgid "GUI"
 msgstr "ინტერფეისი"
 
 #. I18N: Action in In Cold Blood
-#: gui/gui-manager.cpp:164 engines/harold/metaengine.cpp:57
+#: gui/gui-manager.cpp:174 engines/harold/metaengine.cpp:82
 #: engines/hpl1/metaengine.cpp:91 engines/icb/icb.cpp:95
 #: engines/icb/icb.cpp:173 engines/lab/metaengine.cpp:160
 #: engines/macs2/metaengine.cpp:46 engines/mohawk/myst.cpp:572
@@ -1079,18 +1079,23 @@ msgstr "ინტერფეისი"
 msgid "Interact"
 msgstr "ურთიერთობა"
 
-#: gui/gui-manager.cpp:175 engines/metaengine.cpp:144
+#: gui/gui-manager.cpp:185 engines/metaengine.cpp:152
 #: engines/awe/metaengine.cpp:57 engines/bagel/metaengine.cpp:66
 #: engines/crab/input/input.cpp:95 engines/crab/input/input.cpp:145
 #: engines/dragons/metaengine.cpp:158 engines/fool/metaengine.cpp:159
 #: engines/freescape/movement.cpp:36 engines/got/metaengine.cpp:70
-#: engines/griffon/metaengine.cpp:121 engines/grim/grim.cpp:502
-#: engines/grim/grim.cpp:584 engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
-#: engines/scumm/metaengine.cpp:1237
+#: engines/griffon/metaengine.cpp:121 engines/grim/grim.cpp:504
+#: engines/grim/grim.cpp:586 engines/harold/metaengine.cpp:136
+#: engines/icb/icb.cpp:68 engines/icb/icb.cpp:152
+#: engines/igor/metaengine.cpp:122 engines/scumm/metaengine.cpp:1249
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:273 engines/twine/metaengine.cpp:430
 #: engines/twine/metaengine.cpp:497 engines/twp/metaengine.cpp:153
-#: engines/ultima/ultima0/metaengine.cpp:45
+#: engines/ultima/ultima0/metaengine.cpp:49
+#: engines/ultima/ultima1/metaengine.cpp:49
+#: engines/ultima/ultima1/metaengine.cpp:84
+#: engines/ultima/ultima2/metaengine.cpp:49
+#: engines/ultima/ultima3/metaengine.cpp:49
 #: engines/ultima/ultima4/metaengine.cpp:44
 #: engines/ultima/ultima4/metaengine.cpp:139
 #: engines/ultima/ultima4/metaengine.cpp:149
@@ -1103,18 +1108,23 @@ msgstr "ურთიერთობა"
 msgid "Up"
 msgstr "ჩართული"
 
-#: gui/gui-manager.cpp:181 engines/metaengine.cpp:150
+#: gui/gui-manager.cpp:191 engines/metaengine.cpp:158
 #: engines/awe/metaengine.cpp:58 engines/bagel/metaengine.cpp:67
 #: engines/crab/input/input.cpp:101 engines/crab/input/input.cpp:151
 #: engines/dragons/metaengine.cpp:164 engines/fool/metaengine.cpp:165
 #: engines/freescape/movement.cpp:45 engines/got/metaengine.cpp:71
-#: engines/griffon/metaengine.cpp:127 engines/grim/grim.cpp:507
-#: engines/grim/grim.cpp:589 engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
-#: engines/scumm/metaengine.cpp:1204
+#: engines/griffon/metaengine.cpp:127 engines/grim/grim.cpp:509
+#: engines/grim/grim.cpp:591 engines/harold/metaengine.cpp:137
+#: engines/icb/icb.cpp:73 engines/icb/icb.cpp:157
+#: engines/igor/metaengine.cpp:123 engines/scumm/metaengine.cpp:1216
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/supernova/metaengine.cpp:279 engines/twine/metaengine.cpp:437
 #: engines/twine/metaengine.cpp:505 engines/twp/metaengine.cpp:154
-#: engines/ultima/ultima0/metaengine.cpp:46
+#: engines/ultima/ultima0/metaengine.cpp:50
+#: engines/ultima/ultima1/metaengine.cpp:50
+#: engines/ultima/ultima1/metaengine.cpp:85
+#: engines/ultima/ultima2/metaengine.cpp:50
+#: engines/ultima/ultima3/metaengine.cpp:50
 #: engines/ultima/ultima4/metaengine.cpp:45
 #: engines/ultima/ultima4/metaengine.cpp:140
 #: engines/ultima/ultima4/metaengine.cpp:150
@@ -1127,17 +1137,22 @@ msgstr "ჩართული"
 msgid "Down"
 msgstr "ქვემოთ"
 
-#: gui/gui-manager.cpp:187 engines/metaengine.cpp:156
+#: gui/gui-manager.cpp:197 engines/metaengine.cpp:164
 #: engines/awe/metaengine.cpp:59 engines/bagel/metaengine.cpp:68
 #: engines/crab/input/input.cpp:107 engines/crab/input/input.cpp:157
 #: engines/dragons/metaengine.cpp:170 engines/fool/metaengine.cpp:171
 #: engines/glk/dialogs.cpp:371 engines/got/metaengine.cpp:72
-#: engines/griffon/metaengine.cpp:133 engines/grim/grim.cpp:512
-#: engines/grim/grim.cpp:594 engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
-#: engines/scumm/metaengine.cpp:1217
+#: engines/griffon/metaengine.cpp:133 engines/grim/grim.cpp:514
+#: engines/grim/grim.cpp:596 engines/harold/metaengine.cpp:138
+#: engines/icb/icb.cpp:78 engines/icb/icb.cpp:162
+#: engines/igor/metaengine.cpp:124 engines/scumm/metaengine.cpp:1229
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:452 engines/twine/metaengine.cpp:520
-#: engines/twp/metaengine.cpp:151 engines/ultima/ultima4/metaengine.cpp:46
+#: engines/twp/metaengine.cpp:151 engines/ultima/ultima1/metaengine.cpp:51
+#: engines/ultima/ultima1/metaengine.cpp:86
+#: engines/ultima/ultima2/metaengine.cpp:51
+#: engines/ultima/ultima3/metaengine.cpp:51
+#: engines/ultima/ultima4/metaengine.cpp:46
 #: engines/ultima/ultima4/metaengine.cpp:141
 #: engines/ultima/ultima4/metaengine.cpp:151
 #: engines/wintermute/keymapper_tables.h:357
@@ -1150,17 +1165,22 @@ msgstr "ქვემოთ"
 msgid "Left"
 msgstr "მარცხენა"
 
-#: gui/gui-manager.cpp:193 engines/metaengine.cpp:162
+#: gui/gui-manager.cpp:203 engines/metaengine.cpp:170
 #: engines/awe/metaengine.cpp:60 engines/bagel/metaengine.cpp:69
 #: engines/crab/input/input.cpp:113 engines/crab/input/input.cpp:163
 #: engines/dragons/metaengine.cpp:176 engines/fool/metaengine.cpp:177
 #: engines/glk/dialogs.cpp:373 engines/got/metaengine.cpp:73
-#: engines/griffon/metaengine.cpp:139 engines/grim/grim.cpp:517
-#: engines/grim/grim.cpp:599 engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
-#: engines/scumm/metaengine.cpp:1224
+#: engines/griffon/metaengine.cpp:139 engines/grim/grim.cpp:519
+#: engines/grim/grim.cpp:601 engines/harold/metaengine.cpp:139
+#: engines/icb/icb.cpp:83 engines/icb/icb.cpp:167
+#: engines/igor/metaengine.cpp:125 engines/scumm/metaengine.cpp:1236
 #: engines/scumm/insane/mortimer/mortimer.cpp:94
 #: engines/twine/metaengine.cpp:444 engines/twine/metaengine.cpp:513
-#: engines/twp/metaengine.cpp:152 engines/ultima/ultima4/metaengine.cpp:47
+#: engines/twp/metaengine.cpp:152 engines/ultima/ultima1/metaengine.cpp:52
+#: engines/ultima/ultima1/metaengine.cpp:87
+#: engines/ultima/ultima2/metaengine.cpp:52
+#: engines/ultima/ultima3/metaengine.cpp:52
+#: engines/ultima/ultima4/metaengine.cpp:47
 #: engines/ultima/ultima4/metaengine.cpp:142
 #: engines/ultima/ultima4/metaengine.cpp:152
 #: engines/wintermute/keymapper_tables.h:363
@@ -1173,45 +1193,45 @@ msgstr "მარცხენა"
 msgid "Right"
 msgstr "მარჯვენა"
 
-#: gui/gui-manager.cpp:199
+#: gui/gui-manager.cpp:209
 msgid "Backspace"
 msgstr "Backspace"
 
-#: gui/gui-manager.cpp:205
+#: gui/gui-manager.cpp:215
 msgid "Delete Character"
 msgstr "სიმბოლოს წაშლა"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the end of the save file name input field
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the end of the password input field
-#: gui/gui-manager.cpp:211 engines/sherlock/metaengine.cpp:1117
+#: gui/gui-manager.cpp:221 engines/sherlock/metaengine.cpp:1117
 #: engines/sherlock/metaengine.cpp:1222
 msgid "Go to end of line"
 msgstr ""
 
-#: gui/gui-manager.cpp:221
+#: gui/gui-manager.cpp:231
 msgid "Select to end of line"
 msgstr "მონიშვნა ხაზის ბოლომდე"
 
-#: gui/gui-manager.cpp:231
+#: gui/gui-manager.cpp:241
 msgid "Select to start of line"
 msgstr "მონიშვნა ხაზის დასაწყისამდე"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the start of the save file name input field
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) This action is used to go to the start of the password input field
-#: gui/gui-manager.cpp:241 engines/sherlock/metaengine.cpp:1110
+#: gui/gui-manager.cpp:251 engines/sherlock/metaengine.cpp:1110
 #: engines/sherlock/metaengine.cpp:1215
 msgid "Go to start of line"
 msgstr ""
 
-#: gui/gui-manager.cpp:252 gui/gui-manager.cpp:267
+#: gui/gui-manager.cpp:262 gui/gui-manager.cpp:277
 msgid "Cut"
 msgstr "ამოჭრა"
 
-#: gui/gui-manager.cpp:262 gui/gui-manager.cpp:277
+#: gui/gui-manager.cpp:272 gui/gui-manager.cpp:287
 msgid "Copy"
 msgstr "კოპირება"
 
-#: gui/gui-manager.cpp:283 engines/drascula/metaengine.cpp:310
+#: gui/gui-manager.cpp:293 engines/drascula/metaengine.cpp:310
 #: engines/pegasus/pegasus.cpp:2819 engines/wintermute/keymapper_tables.h:342
 #: engines/wintermute/keymapper_tables.h:383
 #: engines/wintermute/keymapper_tables.h:418
@@ -1557,7 +1577,7 @@ msgid "ScummVM could not find any game in the specified directory!"
 msgstr ""
 
 #. I18N: Unknown game variant
-#: gui/launcher.cpp:742 engines/engine.cpp:1333
+#: gui/launcher.cpp:742 engines/engine.cpp:1363
 msgid "Unknown variant"
 msgstr "უცნობი ვარიანტი"
 
@@ -1607,47 +1627,47 @@ msgid "Add-on"
 msgstr "დამატების მოდული"
 
 #. I18N: List grouping when no engine is specified
-#: gui/launcher.cpp:1335 gui/launcher.cpp:1580
+#: gui/launcher.cpp:1335 gui/launcher.cpp:1572
 msgid "Unknown Engine"
 msgstr "უცნობი ძრავა"
 
 #. I18N: List grouping when no publisher is specified
 #. I18N: List group when no publisher is specified
-#: gui/launcher.cpp:1352 gui/launcher.cpp:1597
+#: gui/launcher.cpp:1352 gui/launcher.cpp:1589
 msgid "Unknown Publisher"
 msgstr "უცნობი გამომცემელი"
 
 #. I18N: List group when no game series is specified
 #. I18N: List grouping when no game series is specified
-#: gui/launcher.cpp:1369 gui/launcher.cpp:1614
+#: gui/launcher.cpp:1369 gui/launcher.cpp:1606
 msgid "No Series"
 msgstr "სერიების გარეშე"
 
 #. I18N: List group when no language is specified
-#: gui/launcher.cpp:1383 gui/launcher.cpp:1628
+#: gui/launcher.cpp:1383 gui/launcher.cpp:1620
 msgid "Language not detected"
 msgstr "ენა ვერ ვიპოვე"
 
 #. I18N: List group when no platform is specified
-#: gui/launcher.cpp:1397 gui/launcher.cpp:1642
+#: gui/launcher.cpp:1397 gui/launcher.cpp:1634
 msgid "Platform not detected"
 msgstr "პლატფორმა ვერ ვიპოვე"
 
 #. I18N: List group when no year is specified
-#: gui/launcher.cpp:1414 gui/launcher.cpp:1659
+#: gui/launcher.cpp:1414 gui/launcher.cpp:1651
 msgid "Unknown Year"
 msgstr "უცნობი წელი"
 
 #. I18N: Group for All items
-#: gui/launcher.cpp:1666 gui/widgets/groupedlist.cpp:82
+#: gui/launcher.cpp:1658 gui/widgets/groupedlist.cpp:83
 msgid "All"
 msgstr "ყველა"
 
-#: gui/launcher.cpp:1844
+#: gui/launcher.cpp:1828
 msgid "Icons per row:"
 msgstr "ხატულა მწკრივში:"
 
-#: gui/launcher.cpp:1901
+#: gui/launcher.cpp:1885
 #, c-format
 msgid ""
 "Do you really want to remove the following %d game configurations?\n"
@@ -1687,6 +1707,7 @@ msgid "Scanning MIDI devices..."
 msgstr "სკანირებულია %d საქაღალდე..."
 
 #: gui/onscreendialog.cpp:95 gui/onscreendialog.cpp:97
+#: engines/comfy/metaengine.cpp:108
 msgid "Stop"
 msgstr "გაჩერება"
 
@@ -1840,7 +1861,7 @@ msgstr "დარჩენილია %d დამალული ქულა"
 msgid "Achievements unlocked: %d/%d"
 msgstr "მიღწეულია მიღწევა: %d/%d"
 
-#: gui/options.cpp:1610
+#: gui/options.cpp:1610 engines/ultima/shared/engine/graphics_options.cpp:51
 msgid "Graphics mode:"
 msgstr "გრაფიკის რეჟიმი:"
 
@@ -1890,7 +1911,7 @@ msgstr "შეიდერების გადმოწერა"
 msgid "Check on the scummvm.org website for updates of shader packs"
 msgstr ""
 
-#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:482
+#: gui/options.cpp:1702 backends/graphics/sdl/sdl-graphics.cpp:496
 msgid "Fullscreen mode"
 msgstr "სრული ეკრანის რეჟიმი"
 
@@ -2242,7 +2263,8 @@ msgstr "ScummVM-ის კონფიგურაციის ბილიკ�
 msgid "ScummVM log path: "
 msgstr "ScummVM-ის ჟურნალის ბილიკი: "
 
-#: gui/options.cpp:2599
+#: gui/options.cpp:2599 engines/ultima/ultima2/metaengine.cpp:74
+#: engines/ultima/ultima3/metaengine.cpp:74
 msgid "View"
 msgstr "ნახვა"
 
@@ -2593,9 +2615,9 @@ msgstr ""
 "\n"
 "და კიდევ..."
 
-#: gui/options.cpp:2977 engines/engine.cpp:651
+#: gui/options.cpp:2977 engines/engine.cpp:677
 #: engines/access/metaengine.cpp:325 engines/drascula/metaengine.cpp:255
-#: engines/harold/metaengine.cpp:76 engines/queen/metaengine.cpp:269
+#: engines/harold/metaengine.cpp:106 engines/queen/metaengine.cpp:269
 #: engines/sherlock/metaengine.cpp:410 engines/ultima/nuvie/metaengine.cpp:71
 msgid "Move"
 msgstr "გადატანა"
@@ -2703,17 +2725,17 @@ msgid "<"
 msgstr "<"
 
 #. I18N: Pre means 'Predictive', leave '*' as is
-#: gui/predictivedialog.cpp:113 gui/predictivedialog.cpp:597
+#: gui/predictivedialog.cpp:113 gui/predictivedialog.cpp:598
 msgid "*  Pre"
 msgstr "*  წინ"
 
 #. I18N: 'Num' means Numbers
-#: gui/predictivedialog.cpp:600
+#: gui/predictivedialog.cpp:601
 msgid "*  Num"
 msgstr "*  რიცხვ"
 
 #. I18N: 'Abc' means Latin alphabet input
-#: gui/predictivedialog.cpp:603
+#: gui/predictivedialog.cpp:604
 msgid "*  Abc"
 msgstr "*  Abc"
 
@@ -2749,7 +2771,7 @@ msgstr "თამასის ჩაწერა ან დაკვრა"
 
 #: gui/recorderdialog.cpp:71 gui/recorderdialog.cpp:211
 #: gui/saveload-dialog.cpp:460 gui/saveload-dialog.cpp:540
-#: dists/android.strings.xml.cpp:44 engines/engine.cpp:645
+#: dists/android.strings.xml.cpp:44 engines/engine.cpp:671
 msgid "Delete"
 msgstr "წაშლა"
 
@@ -2761,7 +2783,7 @@ msgstr "ჩაწერა"
 msgid "Playback"
 msgstr "დაკვრა"
 
-#: gui/recorderdialog.cpp:76 gui/widgets/grid.cpp:343
+#: gui/recorderdialog.cpp:76 gui/widgets/grid.cpp:357
 msgid "Edit"
 msgstr "ჩასწორება"
 
@@ -2797,7 +2819,7 @@ msgstr "თამაშის აღდგენა:"
 
 #: gui/saveload.cpp:37 engines/fool/fool_game.cpp:107
 #: engines/groovie/script.cpp:853 engines/lab/savegame.cpp:237
-#: engines/nancy/state/loadsave.cpp:108 engines/parallaction/metaengine.cpp:157
+#: engines/nancy/state/loadsave.cpp:108 engines/parallaction/metaengine.cpp:159
 #: engines/saga/metaengine.cpp:469 engines/tinsel/metaengine.cpp:323
 #: engines/zvision/metaengine.cpp:282
 msgid "Save"
@@ -2963,17 +2985,134 @@ msgid ""
 "in the Options dialog."
 msgstr ""
 
-#: gui/widget.cpp:446 gui/widget.cpp:448 gui/widget.cpp:453 gui/widget.cpp:455
+#. I18N: Spoken by text-to-speech for the kind of control a button is
+#: gui/widget.cpp:540
+#, fuzzy
+#| msgid "Katton"
+msgctxt "text-to-speech"
+msgid "button"
+msgstr "Katton"
+
+#: gui/widget.cpp:569 gui/widget.cpp:571 gui/widget.cpp:576 gui/widget.cpp:578
 msgid "Clear value"
 msgstr "მნიშვნელობის გასუფთავება"
 
-#: gui/widgets/grid.cpp:337
+#. I18N: Spoken by text-to-speech for the state of a checkbox
+#: gui/widget.cpp:877 gui/widget.cpp:902
+msgctxt "text-to-speech"
+msgid "checked"
+msgstr ""
+
+#: gui/widget.cpp:877 gui/widget.cpp:902
+#, fuzzy
+#| msgid "Start selected game"
+msgctxt "text-to-speech"
+msgid "not checked"
+msgstr "მონიშნული თამაშის გაშვება"
+
+#. I18N: Spoken by text-to-speech for the kind of control a checkbox is
+#: gui/widget.cpp:904
+msgctxt "text-to-speech"
+msgid "checkbox"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the state of a radio button
+#: gui/widget.cpp:969 gui/widget.cpp:995
+#, fuzzy
+#| msgid "Select"
+msgctxt "text-to-speech"
+msgid "selected"
+msgstr "არჩევა"
+
+#: gui/widget.cpp:995
+#, fuzzy
+#| msgid "Start selected game"
+msgctxt "text-to-speech"
+msgid "not selected"
+msgstr "მონიშნული თამაშის გაშვება"
+
+#. I18N: Spoken by text-to-speech for the kind of control a radio button is
+#: gui/widget.cpp:997
+#, fuzzy
+#| msgid "Directional button:"
+msgctxt "text-to-speech"
+msgid "radio button"
+msgstr "მიმართულების ღილაკი:"
+
+#. I18N: Spoken by text-to-speech for the kind of control a slider is
+#: gui/widget.cpp:1132
+msgctxt "text-to-speech"
+msgid "slider"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a text entry field is
+#: gui/widgets/edittext.cpp:149
+#, fuzzy
+#| msgid "Skip text"
+msgctxt "text-to-speech"
+msgid "edit text"
+msgstr "შემდეგის გამოტოვება"
+
+#: gui/widgets/grid.cpp:351
 msgid "Play"
 msgstr "დაკვრა"
 
-#: gui/widgets/grid.cpp:340
+#: gui/widgets/grid.cpp:354
 msgid "Saves"
 msgstr "შენახული თამაშები"
+
+#. I18N: Spoken by text-to-speech for the state of a group of games
+#: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
+#: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
+msgctxt "text-to-speech"
+msgid "expanded"
+msgstr ""
+
+#: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
+#: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
+msgctxt "text-to-speech"
+msgid "collapsed"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a grid of games is
+#: gui/widgets/grid.cpp:1478
+msgctxt "text-to-speech"
+msgid "grid"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a list of items is
+#: gui/widgets/groupedlist.cpp:459 gui/widgets/list.cpp:864
+msgctxt "text-to-speech"
+msgid "list"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a drop-down list is
+#: gui/widgets/popup.cpp:597
+msgctxt "text-to-speech"
+msgid "drop-down list"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a link is
+#: gui/widgets/richtext.cpp:233 gui/widgets/richtext.cpp:329
+msgctxt "text-to-speech"
+msgid "link"
+msgstr ""
+
+#. I18N: Spoken by text-to-speech for the kind of control a block of text is
+#: gui/widgets/richtext.cpp:240 gui/widgets/scrollcontainer.cpp:119
+#, fuzzy
+#| msgid "Skip text"
+msgctxt "text-to-speech"
+msgid "text"
+msgstr "შემდეგის გამოტოვება"
+
+#. I18N: Spoken by text-to-speech for the kind of control a tab is
+#: gui/widgets/tab.cpp:535
+#, fuzzy
+#| msgid "Tab"
+msgctxt "text-to-speech"
+msgid "tab"
+msgstr "Tab"
 
 #: base/main.cpp:612
 msgid "Bad config file format. overwrite?"
@@ -3269,16 +3408,20 @@ msgstr "თავგადასავლების თამაშის ძ�
 #: engines/mohawk/riven_stacks/aspit.cpp:454
 #: engines/neverhood/metaengine.cpp:200 engines/saga/metaengine.cpp:449
 #: engines/scumm/help.cpp:84 engines/scumm/help.cpp:86
-#: engines/scumm/scumm.cpp:4538 engines/scumm/insane/mortimer/mortimer.cpp:78
+#: engines/scumm/scumm.cpp:4539 engines/scumm/insane/mortimer/mortimer.cpp:78
 #: engines/scumm/insane/mortimer/mortimer.cpp:1362
 #: engines/sludge/keymapper_tables.h:98 engines/sludge/keymapper_tables.h:147
 #: engines/sludge/keymapper_tables.h:226 engines/sludge/keymapper_tables.h:346
 #: engines/sludge/keymapper_tables.h:358 engines/sludge/keymapper_tables.h:419
 #: engines/sludge/keymapper_tables.h:432 engines/sludge/keymapper_tables.h:544
 #: engines/supernova/metaengine.cpp:267 engines/tinsel/metaengine.cpp:335
-#: engines/titanic/metaengine.cpp:302 engines/ultima/ultima0/metaengine.cpp:48
-#: engines/ultima/ultima0/metaengine.cpp:71
-#: engines/ultima/ultima0/metaengine.cpp:85
+#: engines/titanic/metaengine.cpp:302 engines/ultima/ultima0/metaengine.cpp:52
+#: engines/ultima/ultima0/metaengine.cpp:75
+#: engines/ultima/ultima0/metaengine.cpp:89
+#: engines/ultima/ultima1/metaengine.cpp:69
+#: engines/ultima/ultima1/metaengine.cpp:100
+#: engines/ultima/ultima2/metaengine.cpp:69
+#: engines/ultima/ultima3/metaengine.cpp:69
 #: engines/ultima/nuvie/metaengine.cpp:93 engines/zvision/metaengine.cpp:292
 #: engines/zvision/metaengine.cpp:310
 msgid "Quit"
@@ -3338,6 +3481,10 @@ msgstr "Shift"
 
 #: dists/android.strings.xml.cpp:48 engines/dragons/metaengine.cpp:152
 #: engines/scumm/help.cpp:88 engines/scumm/help.cpp:91
+#: engines/ultima/ultima1/metaengine.cpp:61
+#: engines/ultima/ultima1/metaengine.cpp:92
+#: engines/ultima/ultima2/metaengine.cpp:57
+#: engines/ultima/ultima3/metaengine.cpp:57
 #: engines/ultima/ultima4/metaengine.cpp:53
 msgid "Enter"
 msgstr "Enter"
@@ -3510,46 +3657,46 @@ msgstr "~დ~იახ"
 msgid "~C~ancel"
 msgstr "~გ~აუქმება"
 
-#: engines/engine.cpp:376
+#: engines/engine.cpp:396
 #, c-format
 msgid "Could not switch to resolution '%dx%d'."
 msgstr "ვერ გადავერთე გაფართოებაზე '%dx%d'."
 
-#: engines/engine.cpp:384
+#: engines/engine.cpp:404
 msgid "Could not initialize color format."
 msgstr "ფერის ფორმატის ინიციალიზაცია შეუძლებელია."
 
-#: engines/engine.cpp:392
+#: engines/engine.cpp:412
 #, c-format
 msgid "Could not switch to video mode '%s'."
 msgstr "ვიდეორეჟიმზე '%s' გადართვა შეუძლებელია."
 
-#: engines/engine.cpp:400
+#: engines/engine.cpp:420
 #, c-format
 msgid "Could not switch to stretch mode '%s'."
 msgstr ""
 
-#: engines/engine.cpp:407
+#: engines/engine.cpp:427
 msgid "Could not apply aspect ratio setting."
 msgstr ""
 
-#: engines/engine.cpp:412
+#: engines/engine.cpp:432
 msgid "Could not apply fullscreen setting."
 msgstr ""
 
-#: engines/engine.cpp:417
+#: engines/engine.cpp:437
 msgid "Could not apply filtering setting."
 msgstr ""
 
-#: engines/engine.cpp:422
+#: engines/engine.cpp:442
 msgid "Could not apply shader setting."
 msgstr "დაჩრდილვის პარამეტრის გადატარება შეუძლებელია."
 
-#: engines/engine.cpp:532
+#: engines/engine.cpp:558
 msgid "Error"
 msgstr "შეცდომა"
 
-#: engines/engine.cpp:595
+#: engines/engine.cpp:621
 msgid ""
 "You appear to be playing this game directly\n"
 "from the CD. This is known to cause problems,\n"
@@ -3558,7 +3705,7 @@ msgid ""
 "See the documentation (CD audio) for details."
 msgstr ""
 
-#: engines/engine.cpp:618
+#: engines/engine.cpp:644
 msgid ""
 "This game has audio tracks on its CD. These\n"
 "tracks need to be ripped from the CD using\n"
@@ -3567,11 +3714,11 @@ msgid ""
 "See the documentation (CD audio) for details."
 msgstr ""
 
-#: engines/engine.cpp:646
+#: engines/engine.cpp:672
 msgid "Skip autosave"
 msgstr "ავტოშენახვის გამოტოვება"
 
-#: engines/engine.cpp:648
+#: engines/engine.cpp:674
 #, c-format
 msgid ""
 "WARNING: The autosave slot contains a saved game named %s, and an autosave "
@@ -3581,48 +3728,48 @@ msgid ""
 "Alternatively, you can skip the autosave (will prompt again in 5 minutes)."
 msgstr ""
 
-#: engines/engine.cpp:658
+#: engines/engine.cpp:684
 msgid "ERROR: Could not copy the savegame to a new slot"
 msgstr ""
 
-#: engines/engine.cpp:685 engines/savestate.cpp:103
+#: engines/engine.cpp:715 engines/savestate.cpp:103
 #: backends/platform/ios7/ios7_osys_main.cpp:269 engines/mm/xeen/saves.cpp:293
-#: engines/sky/metaengine.cpp:218
+#: engines/sky/metaengine.cpp:223
 msgid "Autosave"
 msgstr "ავტომატური შენახვა"
 
-#: engines/engine.cpp:693
+#: engines/engine.cpp:723
 msgid "Error occurred making autosave"
 msgstr "შეცდომა ავტოშენახვისას"
 
-#: engines/engine.cpp:861
+#: engines/engine.cpp:891
 #, c-format
 msgid ""
 "Failed to load saved game (%s)! Please consult the README for basic "
 "information, and for instructions on how to obtain further assistance."
 msgstr ""
 
-#: engines/engine.cpp:885
+#: engines/engine.cpp:915
 msgid "WARNING: "
 msgstr "გაფრთხილება: "
 
-#: engines/engine.cpp:885
+#: engines/engine.cpp:915
 msgid " Shall we still run the game?"
 msgstr " მაინც გავუშვა თამაში?"
 
-#: engines/engine.cpp:886
+#: engines/engine.cpp:916
 msgid ""
 "WARNING: The game you are about to start is not yet fully supported by "
 "ScummVM. As such, it is likely to be unstable, and any saved game you make "
 "might not work in future versions of ScummVM."
 msgstr ""
 
-#: engines/engine.cpp:889 engines/engine.cpp:914
+#: engines/engine.cpp:919 engines/engine.cpp:944
 #: engines/wintermute/wintermute.cpp:174
 msgid "Start anyway"
 msgstr "მაინც გაჩვება"
 
-#: engines/engine.cpp:908
+#: engines/engine.cpp:938
 #, c-format
 msgid ""
 "WARNING: the game you are about to start contains the add-on \"%s\" which is "
@@ -3630,14 +3777,14 @@ msgid ""
 "and any saved game you make might not work in future versions of ScummVM."
 msgstr ""
 
-#: engines/engine.cpp:934
+#: engines/engine.cpp:964
 msgid ""
 "WARNING: The game you are about to start is newly supported and is in "
 "testing mode.\n"
 "If you encounter any bugs or oddities, please report them to our bugtracker."
 msgstr ""
 
-#: engines/engine.cpp:950
+#: engines/engine.cpp:980
 #, c-format
 msgid ""
 "The game \"%s\" you are trying to add is an add-on for \"%s\" that cannot be "
@@ -3645,11 +3792,11 @@ msgid ""
 "the base game, and start the base game itself."
 msgstr ""
 
-#: engines/engine.cpp:967
+#: engines/engine.cpp:997
 msgid "This game is not supported."
 msgstr "ეს თამაში მხარდაჭერილი არაა."
 
-#: engines/engine.cpp:967
+#: engines/engine.cpp:997
 msgid ""
 "This game is not supported for the following reason:\n"
 "\n"
@@ -3657,22 +3804,22 @@ msgstr ""
 "ეს თამაში მხარდაჭერილი არაა შემდეგი მიზეზით:\n"
 "\n"
 
-#: engines/engine.cpp:1113
+#: engines/engine.cpp:1143
 msgid "Loading game is currently unavailable"
 msgstr "თამაშის ჩატვირთვა ამჟამად ხელმისაწვდომი არაა"
 
-#: engines/engine.cpp:1142
+#: engines/engine.cpp:1172
 msgid "Saving game is currently unavailable"
 msgstr "თამაშის შენახვა ამჟამად ხელმისაწვდომი არაა"
 
-#: engines/engine.cpp:1311
+#: engines/engine.cpp:1341
 #, c-format
 msgid ""
 "The directory '%s' looks like an add-on for the game '%s', but ScummVM could "
 "not find any matching add-on in it."
 msgstr ""
 
-#: engines/engine.cpp:1339
+#: engines/engine.cpp:1369
 #, c-format
 msgid "Directory '%s' matches several add-ons, please pick one."
 msgstr ""
@@ -3691,22 +3838,22 @@ msgstr ""
 msgid "Matched game IDs for the %s engine:"
 msgstr ""
 
-#: engines/metaengine.cpp:39
+#: engines/metaengine.cpp:40
 msgid "Game not implemented"
 msgstr "თამაში განხორციელებული არაა"
 
-#: engines/metaengine.cpp:73
+#: engines/metaengine.cpp:74
 #, fuzzy
 #| msgid "Show hotspots"
 msgid "Show/hide hotspots"
 msgstr "ჰოტსპოტების ჩვენება"
 
-#: engines/metaengine.cpp:82 engines/saga/metaengine.cpp:267
-#: engines/scumm/metaengine.cpp:1187
+#: engines/metaengine.cpp:90 engines/saga/metaengine.cpp:267
+#: engines/scumm/metaengine.cpp:1199
 msgid "Default game keymappings"
 msgstr "ნაგულისხმევი თამაშების ღილაკების ასახვა"
 
-#: engines/metaengine.cpp:89 backends/platform/maemo/maemo.cpp:161
+#: engines/metaengine.cpp:97 backends/platform/maemo/maemo.cpp:161
 #: engines/agos/metaengine.cpp:158 engines/asylum/metaengine.cpp:159
 #: engines/bbvs/metaengine.cpp:99 engines/cge/metaengine.cpp:203
 #: engines/cge2/metaengine.cpp:216 engines/cine/metaengine.cpp:277
@@ -3715,17 +3862,21 @@ msgstr "ნაგულისხმევი თამაშების ღი�
 #: engines/fool/metaengine.cpp:137 engines/groovie/metaengine.cpp:205
 #: engines/harvester/metaengine.cpp:70 engines/hdb/metaengine.cpp:207
 #: engines/hopkins/metaengine.cpp:238 engines/hugo/metaengine.cpp:134
-#: engines/illusions/metaengine.cpp:94 engines/kyra/engine/eobcommon.cpp:377
-#: engines/kyra/engine/lol.cpp:505 engines/lure/metaengine.cpp:177
-#: engines/made/metaengine.cpp:141 engines/mads/metaengine.cpp:270
-#: engines/mm/metaengine.cpp:186 engines/mtropolis/metaengine.cpp:161
-#: engines/nancy/input.cpp:221 engines/parallaction/metaengine.cpp:138
-#: engines/saga/metaengine.cpp:278 engines/sludge/keymapper_tables.h:564
-#: engines/sludge/keymapper_tables.h:583 engines/stark/metaengine.cpp:189
-#: engines/sword1/metaengine.cpp:271 engines/tinsel/metaengine.cpp:246
-#: engines/toon/metaengine.cpp:86 engines/touche/metaengine.cpp:123
-#: engines/trecision/metaengine.cpp:125 engines/tsage/metaengine.cpp:178
-#: engines/tucker/metaengine.cpp:172 engines/ultima/ultima0/metaengine.cpp:180
+#: engines/igor/metaengine.cpp:86 engines/illusions/metaengine.cpp:94
+#: engines/kyra/engine/eobcommon.cpp:377 engines/kyra/engine/lol.cpp:505
+#: engines/lure/metaengine.cpp:177 engines/made/metaengine.cpp:141
+#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:186
+#: engines/mtropolis/metaengine.cpp:161 engines/nancy/input.cpp:254
+#: engines/parallaction/metaengine.cpp:140 engines/saga/metaengine.cpp:278
+#: engines/sludge/keymapper_tables.h:564 engines/sludge/keymapper_tables.h:583
+#: engines/stark/metaengine.cpp:189 engines/sword1/metaengine.cpp:271
+#: engines/tinsel/metaengine.cpp:246 engines/toon/metaengine.cpp:86
+#: engines/touche/metaengine.cpp:123 engines/trecision/metaengine.cpp:125
+#: engines/tsage/metaengine.cpp:178 engines/tucker/metaengine.cpp:172
+#: engines/ultima/ultima0/metaengine.cpp:186
+#: engines/ultima/ultima1/metaengine.cpp:188
+#: engines/ultima/ultima2/metaengine.cpp:151
+#: engines/ultima/ultima3/metaengine.cpp:151
 #: engines/ultima/ultima4/metaengine.cpp:227
 #: engines/ultima/nuvie/metaengine.cpp:238
 #: engines/ultima/ultima8/metaengine.cpp:138 engines/vcruise/metaengine.cpp:158
@@ -3733,7 +3884,7 @@ msgstr "ნაგულისხმევი თამაშების ღი�
 msgid "Left click"
 msgstr "მარცხენა წკაპი"
 
-#: engines/metaengine.cpp:95 backends/platform/maemo/maemo.cpp:165
+#: engines/metaengine.cpp:103 backends/platform/maemo/maemo.cpp:165
 #: engines/fool/metaengine.cpp:143 engines/mtropolis/metaengine.cpp:173
 #: engines/saga/metaengine.cpp:284 engines/wintermute/keymapper_tables.h:293
 #: engines/wintermute/keymapper_tables.h:337
@@ -3741,7 +3892,7 @@ msgstr "მარცხენა წკაპი"
 msgid "Middle click"
 msgstr "შუა წკაპი"
 
-#: engines/metaengine.cpp:100 backends/platform/maemo/maemo.cpp:169
+#: engines/metaengine.cpp:108 backends/platform/maemo/maemo.cpp:169
 #: engines/agos/metaengine.cpp:164 engines/asylum/metaengine.cpp:165
 #: engines/bbvs/metaengine.cpp:105 engines/cge/metaengine.cpp:209
 #: engines/cge2/metaengine.cpp:222 engines/cine/metaengine.cpp:283
@@ -3749,18 +3900,21 @@ msgstr "შუა წკაპი"
 #: engines/dgds/metaengine.cpp:101 engines/draci/metaengine.cpp:206
 #: engines/fool/metaengine.cpp:148 engines/groovie/metaengine.cpp:211
 #: engines/harvester/metaengine.cpp:75 engines/hopkins/metaengine.cpp:244
-#: engines/hugo/metaengine.cpp:141 engines/illusions/metaengine.cpp:101
-#: engines/kyra/engine/eobcommon.cpp:378 engines/kyra/engine/lol.cpp:506
-#: engines/lure/metaengine.cpp:183 engines/made/metaengine.cpp:148
-#: engines/mads/metaengine.cpp:276 engines/mm/metaengine.cpp:192
-#: engines/mtropolis/metaengine.cpp:167 engines/nancy/input.cpp:228
-#: engines/parallaction/metaengine.cpp:144 engines/saga/metaengine.cpp:289
-#: engines/sludge/keymapper_tables.h:570 engines/sludge/keymapper_tables.h:589
-#: engines/stark/metaengine.cpp:195 engines/sword1/metaengine.cpp:277
-#: engines/tinsel/metaengine.cpp:252 engines/toon/metaengine.cpp:92
-#: engines/touche/metaengine.cpp:129 engines/trecision/metaengine.cpp:131
-#: engines/tsage/metaengine.cpp:184 engines/tucker/metaengine.cpp:178
-#: engines/ultima/ultima0/metaengine.cpp:186
+#: engines/hugo/metaengine.cpp:141 engines/igor/metaengine.cpp:92
+#: engines/illusions/metaengine.cpp:101 engines/kyra/engine/eobcommon.cpp:378
+#: engines/kyra/engine/lol.cpp:506 engines/lure/metaengine.cpp:183
+#: engines/made/metaengine.cpp:148 engines/mads/metaengine.cpp:276
+#: engines/mm/metaengine.cpp:192 engines/mtropolis/metaengine.cpp:167
+#: engines/nancy/input.cpp:261 engines/parallaction/metaengine.cpp:146
+#: engines/saga/metaengine.cpp:289 engines/sludge/keymapper_tables.h:570
+#: engines/sludge/keymapper_tables.h:589 engines/stark/metaengine.cpp:195
+#: engines/sword1/metaengine.cpp:277 engines/tinsel/metaengine.cpp:252
+#: engines/toon/metaengine.cpp:92 engines/touche/metaengine.cpp:129
+#: engines/trecision/metaengine.cpp:131 engines/tsage/metaengine.cpp:184
+#: engines/tucker/metaengine.cpp:178 engines/ultima/ultima0/metaengine.cpp:192
+#: engines/ultima/ultima1/metaengine.cpp:194
+#: engines/ultima/ultima2/metaengine.cpp:157
+#: engines/ultima/ultima3/metaengine.cpp:157
 #: engines/ultima/ultima4/metaengine.cpp:233
 #: engines/ultima/nuvie/metaengine.cpp:244
 #: engines/ultima/ultima8/metaengine.cpp:144
@@ -3769,27 +3923,27 @@ msgid "Right click"
 msgstr "მარჯვენა წკაპი"
 
 #. I18N: Action in In Cold Blood
-#: engines/metaengine.cpp:106 engines/agos/metaengine.cpp:178
+#: engines/metaengine.cpp:114 engines/agos/metaengine.cpp:178
 #: engines/buried/metaengine.cpp:167 engines/crab/input/input.cpp:261
 #: engines/cruise/metaengine.cpp:217 engines/dm/metaengine.cpp:126
-#: engines/grim/grim.cpp:571 engines/hdb/metaengine.cpp:258
+#: engines/grim/grim.cpp:573 engines/hdb/metaengine.cpp:258
 #: engines/hypno/metaengine.cpp:243 engines/hypno/metaengine.cpp:339
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
-#: engines/icb/icb.cpp:203 engines/mohawk/myst.cpp:595
-#: engines/mohawk/riven.cpp:876 engines/ngi/metaengine.cpp:136
-#: engines/scumm/insane/mortimer/mortimer.cpp:75 engines/sky/metaengine.cpp:126
-#: engines/sludge/keymapper_tables.h:55 engines/sludge/keymapper_tables.h:128
-#: engines/sludge/keymapper_tables.h:190 engines/sludge/keymapper_tables.h:246
-#: engines/sludge/keymapper_tables.h:265 engines/sludge/keymapper_tables.h:462
-#: engines/sludge/keymapper_tables.h:493 engines/supernova/metaengine.cpp:262
-#: engines/sword25/metaengine.cpp:124 engines/tucker/metaengine.cpp:184
-#: engines/twine/metaengine.cpp:223 engines/wintermute/keymapper_tables.h:1646
+#: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
+#: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
+#: engines/ngi/metaengine.cpp:196 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/sky/metaengine.cpp:131 engines/sludge/keymapper_tables.h:55
+#: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
+#: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
+#: engines/sludge/keymapper_tables.h:462 engines/sludge/keymapper_tables.h:493
+#: engines/supernova/metaengine.cpp:262 engines/sword25/metaengine.cpp:124
+#: engines/tucker/metaengine.cpp:184 engines/twine/metaengine.cpp:223
+#: engines/wintermute/keymapper_tables.h:1646
 msgid "Pause"
 msgstr "შეჩერება"
 
-#: engines/metaengine.cpp:112 engines/harvester/metaengine.cpp:93
-#: engines/hollywood/runaway/engine.cpp:592
-#: engines/parallaction/metaengine.cpp:163
+#: engines/metaengine.cpp:120 engines/harvester/metaengine.cpp:93
+#: engines/igor/metaengine.cpp:98 engines/parallaction/metaengine.cpp:165
 #: engines/scumm/insane/mortimer/mortimer.cpp:79
 #: engines/ultima/ultima8/metaengine.cpp:47
 msgid "Game menu"
@@ -3797,10 +3951,10 @@ msgstr "თამაშის მენიუ"
 
 #. I18N: Skipping cutscene plaback
 #. I18N: Skipping cutscene playback
-#: engines/metaengine.cpp:119 engines/access/metaengine.cpp:252
+#: engines/metaengine.cpp:127 engines/access/metaengine.cpp:252
 #: engines/composer/metaengine.cpp:126 engines/drascula/metaengine.cpp:224
 #: engines/efh/metaengine.cpp:379 engines/freescape/movement.cpp:94
-#: engines/grim/grim.cpp:554 engines/grim/grim.cpp:654
+#: engines/grim/grim.cpp:556 engines/grim/grim.cpp:656
 #: engines/illusions/metaengine.cpp:142 engines/macs2/metaengine.cpp:58
 #: engines/made/metaengine.cpp:155 engines/mohawk/myst.cpp:566
 #: engines/mohawk/riven.cpp:847 engines/prince/metaengine.cpp:269
@@ -3814,30 +3968,30 @@ msgstr "თამაშის მენიუ"
 msgid "Skip"
 msgstr "გამოტოვება"
 
-#: engines/metaengine.cpp:126 engines/sky/metaengine.cpp:121
+#: engines/metaengine.cpp:134 engines/sky/metaengine.cpp:126
 #: engines/supernova/metaengine.cpp:315
 msgid "Skip line"
 msgstr "ხაზის გამოტოვება"
 
-#: engines/metaengine.cpp:133 engines/fool/metaengine.cpp:154
+#: engines/metaengine.cpp:141 engines/fool/metaengine.cpp:154
 msgid "Predictive input dialog"
 msgstr "პროგნოზირებადი შეყვანის დიალოგი"
 
 #. I18N: This keymap works within the KIA Save Game screen
 #. and allows confirming popup dialog prompts (eg. for save game deletion or overwriting)
 #. and also submitting a new save game name, or choosing an existing save game for overwriting.
-#: engines/metaengine.cpp:138 engines/bladerunner/metaengine.cpp:273
-#: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:560
-#: engines/grim/grim.cpp:660 engines/sky/metaengine.cpp:101
-#: engines/wintermute/keymapper_tables.h:57
+#: engines/metaengine.cpp:146 engines/bladerunner/metaengine.cpp:273
+#: engines/griffon/metaengine.cpp:115 engines/grim/grim.cpp:562
+#: engines/grim/grim.cpp:662 engines/igor/metaengine.cpp:117
+#: engines/sky/metaengine.cpp:106 engines/wintermute/keymapper_tables.h:57
 msgid "Confirm"
 msgstr "დადასტურება"
 
-#: engines/metaengine.cpp:441
+#: engines/metaengine.cpp:453
 msgid "Autosave on"
 msgstr "ავტოშენახვა ჩართ"
 
-#: engines/metaengine.cpp:441
+#: engines/metaengine.cpp:453
 msgid "Autosave off"
 msgstr "ავტოშენახვა გამორთ"
 
@@ -4077,7 +4231,7 @@ msgid "Display keyboard"
 msgstr "პროგრამული კლავიატურის ჩვენება"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:149
+#: engines/ngi/metaengine.cpp:209
 msgid "Toggle mute"
 msgstr "დადუმების გადართვა"
 
@@ -4120,8 +4274,8 @@ msgstr "ახალი საქაღალდის დამატება"
 msgid "Choose a new folder"
 msgstr "აირჩიეთ ახალი საქაღალდე"
 
-#: backends/graphics/atari/atari-graphics.cpp:1062
-#: backends/graphics/sdl/sdl-graphics.cpp:518 engines/scumm/help.cpp:103
+#: backends/graphics/atari/atari-graphics.cpp:1069
+#: backends/graphics/sdl/sdl-graphics.cpp:532 engines/scumm/help.cpp:103
 msgid "Toggle aspect ratio correction"
 msgstr "ზომის ფარდობის შესწორების გადართვა"
 
@@ -4155,32 +4309,32 @@ msgid "Resolution: %dx%d"
 msgstr "გაფართოება: %dx%d"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1079
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2876
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2887
 msgid "Active graphics filter:"
 msgstr "აქტიური გრაფიკის ფილტრი:"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1100
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2910
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2921
 msgid "Enabled aspect ratio correction"
 msgstr "ასპექტის ფარდობის შესწორება ჩართულია"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1102
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2916
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2927
 msgid "Disabled aspect ratio correction"
 msgstr "ასპექტის ფარდობის შესწორება გამორთულია"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1115
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2932
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2943
 msgid "Filtering enabled"
 msgstr "გაფილტვრა ჩართულია"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1117
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2934
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2945
 msgid "Filtering disabled"
 msgstr "გაფილტვრა გამორთულია"
 
 #: backends/graphics/openglsdl/openglsdl-graphics.cpp:1143
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2961
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2972
 msgid "Stretch mode"
 msgstr "გაწელვის რეჟიმი"
 
@@ -4193,34 +4347,34 @@ msgstr "SDL ზედაპირი"
 msgid "SDL Surface (forced 8bpp mode)"
 msgstr ""
 
-#: backends/graphics/sdl/sdl-graphics.cpp:424
+#: backends/graphics/sdl/sdl-graphics.cpp:438
 #, c-format
 msgid "Saved screenshot '%s'"
 msgstr "შენახულია ეკრანის ანაბეჭდი '%s'"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:439
+#: backends/graphics/sdl/sdl-graphics.cpp:453
 msgid "Could not save screenshot"
 msgstr "ეკრანის ანაბეჭდის შენახვა შეუძლებელია"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:484
+#: backends/graphics/sdl/sdl-graphics.cpp:498
 msgid "Windowed mode"
 msgstr "ფანჯრის რეჟიმი"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:495 engines/colony/metaengine.cpp:184
+#: backends/graphics/sdl/sdl-graphics.cpp:509 engines/colony/metaengine.cpp:184
 #: engines/scumm/help.cpp:88
 msgid "Toggle fullscreen"
 msgstr "მთელ ეკრანზე გატანის ჩართ/გამორთ"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:502 engines/scumm/help.cpp:100
+#: backends/graphics/sdl/sdl-graphics.cpp:516 engines/scumm/help.cpp:100
 #: engines/wintermute/keymapper_tables.h:997
 msgid "Toggle mouse capture"
 msgstr "თაგუნას ჩაჭერის გადართვა"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:507
+#: backends/graphics/sdl/sdl-graphics.cpp:521
 msgid "Toggle resizable window"
 msgstr "ზომაშეცვლადი ფანჯრის გადართვა"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:512 engines/stark/metaengine.cpp:240
+#: backends/graphics/sdl/sdl-graphics.cpp:526 engines/stark/metaengine.cpp:240
 #: engines/wintermute/keymapper_tables.h:683
 #: engines/wintermute/keymapper_tables.h:732
 #: engines/wintermute/keymapper_tables.h:1135
@@ -4233,27 +4387,27 @@ msgstr "ზომაშეცვლადი ფანჯრის გადა�
 msgid "Save screenshot"
 msgstr "ეკრანის ანაბეჭდის შენახვა"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:525
+#: backends/graphics/sdl/sdl-graphics.cpp:539
 msgid "Toggle linear filtered scaling"
 msgstr "გადიდებისას წრფივი მოგლუვების გადართვა"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:532
+#: backends/graphics/sdl/sdl-graphics.cpp:546
 msgid "Cycle through stretch modes"
 msgstr "გადართვა გაწელვის რეჟიმებს შორის"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:538
+#: backends/graphics/sdl/sdl-graphics.cpp:552
 msgid "Increase the scale factor"
 msgstr "მასშტაბის ფაქტორის გაზრდა"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:544
+#: backends/graphics/sdl/sdl-graphics.cpp:558
 msgid "Decrease the scale factor"
 msgstr "მასშტაბის ფაქტორის შემცირება"
 
-#: backends/graphics/sdl/sdl-graphics.cpp:551
+#: backends/graphics/sdl/sdl-graphics.cpp:565
 msgid "Switch to the next scaler"
 msgstr ""
 
-#: backends/graphics/sdl/sdl-graphics.cpp:556
+#: backends/graphics/sdl/sdl-graphics.cpp:570
 msgid "Switch to the previous scaler"
 msgstr ""
 
@@ -4335,7 +4489,7 @@ msgstr "მარჯვენა მხარი"
 #: backends/platform/sdl/miyoo/miyoo.cpp:74
 #: backends/platform/sdl/miyoo/miyoo.cpp:101
 #: backends/platform/sdl/opendingux/opendingux.cpp:64
-#: backends/platform/sdl/ps3/ps3.cpp:58 backends/platform/sdl/psp2/psp2.cpp:56
+#: backends/platform/sdl/ps3/ps3.cpp:58 backends/platform/sdl/psp2/psp2.cpp:57
 #: backends/platform/sdl/switch/switch.cpp:48
 msgid "D-pad up"
 msgstr "ჯვარი მაღლა"
@@ -4346,7 +4500,7 @@ msgstr "ჯვარი მაღლა"
 #: backends/platform/sdl/miyoo/miyoo.cpp:75
 #: backends/platform/sdl/miyoo/miyoo.cpp:102
 #: backends/platform/sdl/opendingux/opendingux.cpp:65
-#: backends/platform/sdl/ps3/ps3.cpp:59 backends/platform/sdl/psp2/psp2.cpp:57
+#: backends/platform/sdl/ps3/ps3.cpp:59 backends/platform/sdl/psp2/psp2.cpp:58
 #: backends/platform/sdl/switch/switch.cpp:49
 msgid "D-pad down"
 msgstr "ჯვარი დაბლა"
@@ -4357,7 +4511,7 @@ msgstr "ჯვარი დაბლა"
 #: backends/platform/sdl/miyoo/miyoo.cpp:76
 #: backends/platform/sdl/miyoo/miyoo.cpp:103
 #: backends/platform/sdl/opendingux/opendingux.cpp:66
-#: backends/platform/sdl/ps3/ps3.cpp:60 backends/platform/sdl/psp2/psp2.cpp:58
+#: backends/platform/sdl/ps3/ps3.cpp:60 backends/platform/sdl/psp2/psp2.cpp:59
 #: backends/platform/sdl/switch/switch.cpp:50
 msgid "D-pad left"
 msgstr "ჯვარი მარცხნივ"
@@ -4368,7 +4522,7 @@ msgstr "ჯვარი მარცხნივ"
 #: backends/platform/sdl/miyoo/miyoo.cpp:77
 #: backends/platform/sdl/miyoo/miyoo.cpp:104
 #: backends/platform/sdl/opendingux/opendingux.cpp:67
-#: backends/platform/sdl/ps3/ps3.cpp:61 backends/platform/sdl/psp2/psp2.cpp:59
+#: backends/platform/sdl/ps3/ps3.cpp:61 backends/platform/sdl/psp2/psp2.cpp:60
 #: backends/platform/sdl/switch/switch.cpp:51
 msgid "D-pad right"
 msgstr "ჯვარი მარჯვნივ"
@@ -4387,26 +4541,26 @@ msgstr "მარჯვენა ტრიგერი"
 
 #: backends/keymapper/hardware-input.cpp:277
 #: backends/platform/sdl/opendingux/opendingux.cpp:78
-#: backends/platform/sdl/ps3/ps3.cpp:68 backends/platform/sdl/psp2/psp2.cpp:64
+#: backends/platform/sdl/ps3/ps3.cpp:68 backends/platform/sdl/psp2/psp2.cpp:65
 #: backends/platform/sdl/switch/switch.cpp:58
 msgid "Left stick X"
 msgstr "მარცხენა ჯოისტიკის X"
 
 #: backends/keymapper/hardware-input.cpp:278
 #: backends/platform/sdl/opendingux/opendingux.cpp:79
-#: backends/platform/sdl/ps3/ps3.cpp:69 backends/platform/sdl/psp2/psp2.cpp:65
+#: backends/platform/sdl/ps3/ps3.cpp:69 backends/platform/sdl/psp2/psp2.cpp:66
 #: backends/platform/sdl/switch/switch.cpp:59
 msgid "Left stick Y"
 msgstr "მარცხენა ჯოისტიკის Y"
 
 #: backends/keymapper/hardware-input.cpp:279
-#: backends/platform/sdl/ps3/ps3.cpp:70 backends/platform/sdl/psp2/psp2.cpp:66
+#: backends/platform/sdl/ps3/ps3.cpp:70 backends/platform/sdl/psp2/psp2.cpp:67
 #: backends/platform/sdl/switch/switch.cpp:60
 msgid "Right stick X"
 msgstr "მარჯვენა ჯოისტიკის X"
 
 #: backends/keymapper/hardware-input.cpp:280
-#: backends/platform/sdl/ps3/ps3.cpp:71 backends/platform/sdl/psp2/psp2.cpp:67
+#: backends/platform/sdl/ps3/ps3.cpp:71 backends/platform/sdl/psp2/psp2.cpp:68
 #: backends/platform/sdl/switch/switch.cpp:61
 msgid "Right stick Y"
 msgstr "მარჯვენა ჯოისტიკის Y"
@@ -4696,14 +4850,14 @@ msgstr "Y"
 #: backends/platform/sdl/miyoo/miyoo.cpp:67
 #: backends/platform/sdl/miyoo/miyoo.cpp:94
 #: backends/platform/sdl/opendingux/opendingux.cpp:57
-#: backends/platform/sdl/ps3/ps3.cpp:50 backends/platform/sdl/psp2/psp2.cpp:51
+#: backends/platform/sdl/ps3/ps3.cpp:50 backends/platform/sdl/psp2/psp2.cpp:52
 #: engines/bagel/metaengine.cpp:64 engines/efh/metaengine.cpp:397
-#: engines/got/metaengine.cpp:76 engines/hypno/metaengine.cpp:449
-#: engines/mm/mm1/metaengine.cpp:50 engines/mm/mm1/metaengine.cpp:72
-#: engines/mm/mm1/metaengine.cpp:129 engines/sherlock/metaengine.cpp:660
-#: engines/sherlock/metaengine.cpp:672 engines/sherlock/metaengine.cpp:1014
-#: engines/supernova/metaengine.cpp:303 engines/titanic/metaengine.cpp:233
-#: engines/ultima/ultima0/metaengine.cpp:47
+#: engines/got/metaengine.cpp:76 engines/harold/metaengine.cpp:140
+#: engines/hypno/metaengine.cpp:449 engines/mm/mm1/metaengine.cpp:50
+#: engines/mm/mm1/metaengine.cpp:72 engines/mm/mm1/metaengine.cpp:129
+#: engines/sherlock/metaengine.cpp:660 engines/sherlock/metaengine.cpp:672
+#: engines/sherlock/metaengine.cpp:1014 engines/supernova/metaengine.cpp:303
+#: engines/titanic/metaengine.cpp:233 engines/ultima/ultima0/metaengine.cpp:51
 msgid "Select"
 msgstr "არჩევა"
 
@@ -4714,7 +4868,7 @@ msgstr "არჩევა"
 #: backends/platform/sdl/miyoo/miyoo.cpp:69
 #: backends/platform/sdl/miyoo/miyoo.cpp:96
 #: backends/platform/sdl/opendingux/opendingux.cpp:59
-#: backends/platform/sdl/ps3/ps3.cpp:53 backends/platform/sdl/psp2/psp2.cpp:53
+#: backends/platform/sdl/ps3/ps3.cpp:53 backends/platform/sdl/psp2/psp2.cpp:54
 #: engines/scumm/insane/mortimer/dialogs.cpp:70
 #: engines/sludge/keymapper_tables.h:352
 msgid "Start"
@@ -4736,7 +4890,7 @@ msgstr "ZR"
 #: backends/platform/sdl/miyoo/miyoo.cpp:71
 #: backends/platform/sdl/miyoo/miyoo.cpp:98
 #: backends/platform/sdl/opendingux/opendingux.cpp:61
-#: backends/platform/sdl/psp2/psp2.cpp:54
+#: backends/platform/sdl/psp2/psp2.cpp:55
 #: backends/platform/sdl/switch/switch.cpp:46
 msgid "L"
 msgstr "მარცხ"
@@ -4747,7 +4901,7 @@ msgstr "მარცხ"
 #: backends/platform/sdl/miyoo/miyoo.cpp:73
 #: backends/platform/sdl/miyoo/miyoo.cpp:100
 #: backends/platform/sdl/opendingux/opendingux.cpp:63
-#: backends/platform/sdl/psp2/psp2.cpp:55
+#: backends/platform/sdl/psp2/psp2.cpp:56
 #: backends/platform/sdl/switch/switch.cpp:47
 msgid "R"
 msgstr "R"
@@ -5651,10 +5805,10 @@ msgstr "R2"
 #. I18N: Hardware key
 #: backends/platform/sdl/miyoo/miyoo.cpp:83
 #: backends/platform/sdl/miyoo/miyoo.cpp:114
-#: engines/alcachofa/metaengine.cpp:110 engines/grim/grim.cpp:566
-#: engines/grim/grim.cpp:666 engines/hdb/metaengine.cpp:264
+#: engines/alcachofa/metaengine.cpp:110 engines/grim/grim.cpp:568
+#: engines/grim/grim.cpp:668 engines/hdb/metaengine.cpp:264
 #: engines/macs2/metaengine.cpp:70 engines/made/metaengine.cpp:190
-#: engines/phoenixvr/metaengine.cpp:110 engines/scumm/metaengine.cpp:1345
+#: engines/phoenixvr/metaengine.cpp:110 engines/scumm/metaengine.cpp:1357
 #: engines/toltecs/metaengine.cpp:252
 msgid "Menu"
 msgstr "მენიუ"
@@ -5675,13 +5829,13 @@ msgid "R3"
 msgstr "R3"
 
 #. I18N: Hardware key on controller
-#: backends/platform/sdl/ps3/ps3.cpp:42 backends/platform/sdl/psp2/psp2.cpp:43
+#: backends/platform/sdl/ps3/ps3.cpp:42 backends/platform/sdl/psp2/psp2.cpp:44
 #: engines/dragons/metaengine.cpp:200
 msgid "Cross"
 msgstr "ჯვარი"
 
 #. I18N: Hardware key on controller
-#: backends/platform/sdl/ps3/ps3.cpp:44 backends/platform/sdl/psp2/psp2.cpp:45
+#: backends/platform/sdl/ps3/ps3.cpp:44 backends/platform/sdl/psp2/psp2.cpp:46
 #: engines/dragons/metaengine.cpp:194
 msgid "Circle"
 msgstr "წრე"
@@ -5697,6 +5851,10 @@ msgstr "L1"
 #: backends/platform/sdl/ps3/ps3.cpp:57
 msgid "R1"
 msgstr "R1"
+
+#: backends/platform/sdl/psp2/psp2.cpp:223
+msgid "Restart ScummVM to switch back from OpenGL"
+msgstr ""
 
 #: backends/platform/sdl/switch/switch.cpp:41
 msgid "Minus"
@@ -5855,20 +6013,20 @@ msgstr ""
 #: engines/draci/metaengine.cpp:195 engines/drascula/metaengine.cpp:205
 #: engines/efh/metaengine.cpp:256 engines/hopkins/metaengine.cpp:229
 #: engines/hugo/metaengine.cpp:129 engines/hypno/metaengine.cpp:128
-#: engines/illusions/metaengine.cpp:89 engines/lab/metaengine.cpp:149
-#: engines/lure/metaengine.cpp:168 engines/made/metaengine.cpp:136
-#: engines/mads/metaengine.cpp:264 engines/neverhood/metaengine.cpp:185
-#: engines/ngi/metaengine.cpp:115 engines/petka/metaengine.cpp:113
-#: engines/prince/metaengine.cpp:227 engines/private/metaengine.cpp:138
-#: engines/queen/metaengine.cpp:146 engines/sherlock/metaengine.cpp:313
-#: engines/stark/metaengine.cpp:184 engines/supernova/metaengine.cpp:217
-#: engines/sword1/metaengine.cpp:266 engines/sword25/metaengine.cpp:108
-#: engines/teenagent/metaengine.cpp:197 engines/tetraedge/metaengine.cpp:86
-#: engines/tinsel/metaengine.cpp:240 engines/titanic/metaengine.cpp:172
-#: engines/toltecs/metaengine.cpp:212 engines/toon/metaengine.cpp:81
-#: engines/tot/metaengine.cpp:102 engines/trecision/metaengine.cpp:120
-#: engines/tsage/metaengine.cpp:169 engines/tucker/metaengine.cpp:167
-#: engines/voyeur/metaengine.cpp:184
+#: engines/igor/metaengine.cpp:80 engines/illusions/metaengine.cpp:89
+#: engines/lab/metaengine.cpp:149 engines/lure/metaengine.cpp:168
+#: engines/made/metaengine.cpp:136 engines/mads/metaengine.cpp:264
+#: engines/neverhood/metaengine.cpp:185 engines/ngi/metaengine.cpp:167
+#: engines/petka/metaengine.cpp:113 engines/prince/metaengine.cpp:227
+#: engines/private/metaengine.cpp:138 engines/queen/metaengine.cpp:146
+#: engines/sherlock/metaengine.cpp:313 engines/stark/metaengine.cpp:184
+#: engines/supernova/metaengine.cpp:217 engines/sword1/metaengine.cpp:266
+#: engines/sword25/metaengine.cpp:108 engines/teenagent/metaengine.cpp:197
+#: engines/tetraedge/metaengine.cpp:86 engines/tinsel/metaengine.cpp:240
+#: engines/titanic/metaengine.cpp:172 engines/toltecs/metaengine.cpp:212
+#: engines/toon/metaengine.cpp:81 engines/tot/metaengine.cpp:102
+#: engines/trecision/metaengine.cpp:120 engines/tsage/metaengine.cpp:169
+#: engines/tucker/metaengine.cpp:167 engines/voyeur/metaengine.cpp:184
 msgid "Default keymappings"
 msgstr "ნაგულისხმევი კლავიატურის მალსახმობები"
 
@@ -5885,7 +6043,7 @@ msgstr "ფილმის გამოტოვება"
 #: engines/asylum/metaengine.cpp:198 engines/cine/metaengine.cpp:377
 #: engines/efh/metaengine.cpp:286 engines/harvester/metaengine.cpp:89
 #: engines/hdb/metaengine.cpp:213 engines/hypno/metaengine.cpp:363
-#: engines/hypno/metaengine.cpp:411 engines/nancy/input.cpp:235
+#: engines/hypno/metaengine.cpp:411 engines/nancy/input.cpp:268
 #: engines/tinsel/metaengine.cpp:263 engines/titanic/metaengine.cpp:324
 #: engines/ultima/ultima8/metaengine.cpp:52
 msgid "Move up"
@@ -5896,7 +6054,7 @@ msgstr "აწევა"
 #: engines/asylum/metaengine.cpp:205 engines/cine/metaengine.cpp:384
 #: engines/efh/metaengine.cpp:293 engines/harvester/metaengine.cpp:90
 #: engines/hdb/metaengine.cpp:219 engines/hypno/metaengine.cpp:351
-#: engines/hypno/metaengine.cpp:399 engines/nancy/input.cpp:241
+#: engines/hypno/metaengine.cpp:399 engines/nancy/input.cpp:274
 #: engines/tinsel/metaengine.cpp:269 engines/titanic/metaengine.cpp:330
 #: engines/ultima/ultima8/metaengine.cpp:53
 msgid "Move down"
@@ -5909,7 +6067,7 @@ msgstr "ქვემოთ ჩამოწევა"
 #: engines/efh/metaengine.cpp:300 engines/harvester/metaengine.cpp:87
 #: engines/hdb/metaengine.cpp:225 engines/hypno/metaengine.cpp:345
 #: engines/hypno/metaengine.cpp:393 engines/kyra/engine/eobcommon.cpp:381
-#: engines/lure/metaengine.cpp:218 engines/nancy/input.cpp:247
+#: engines/lure/metaengine.cpp:218 engines/nancy/input.cpp:280
 #: engines/tinsel/metaengine.cpp:275 engines/titanic/metaengine.cpp:312
 #: engines/titanic/metaengine.cpp:390 engines/ultima/ultima8/metaengine.cpp:54
 msgid "Move left"
@@ -5922,7 +6080,7 @@ msgstr "მარცხნივ გაწევა"
 #: engines/efh/metaengine.cpp:307 engines/harvester/metaengine.cpp:88
 #: engines/hdb/metaengine.cpp:231 engines/hypno/metaengine.cpp:357
 #: engines/hypno/metaengine.cpp:405 engines/kyra/engine/eobcommon.cpp:382
-#: engines/lure/metaengine.cpp:226 engines/nancy/input.cpp:253
+#: engines/lure/metaengine.cpp:226 engines/nancy/input.cpp:286
 #: engines/tinsel/metaengine.cpp:281 engines/titanic/metaengine.cpp:318
 #: engines/titanic/metaengine.cpp:396 engines/ultima/ultima8/metaengine.cpp:55
 msgid "Move right"
@@ -5971,10 +6129,16 @@ msgstr "გარეგნობა"
 #: engines/scumm/help.cpp:193 engines/scumm/help.cpp:211
 #: engines/sherlock/metaengine.cpp:425 engines/supernova/metaengine.cpp:336
 #: engines/tot/metaengine.cpp:144 engines/twp/metaengine.cpp:177
+#: engines/ultima/ultima1/metaengine.cpp:68
+#: engines/ultima/ultima1/metaengine.cpp:99
 msgid "Open"
 msgstr "გახსნა"
 
 #: engines/access/metaengine.cpp:330 engines/scumm/help.cpp:128
+#: engines/ultima/ultima1/metaengine.cpp:63
+#: engines/ultima/ultima1/metaengine.cpp:94
+#: engines/ultima/ultima2/metaengine.cpp:59
+#: engines/ultima/ultima3/metaengine.cpp:59
 #: engines/ultima/nuvie/metaengine.cpp:70
 msgid "Get"
 msgstr "მიღება"
@@ -5990,7 +6154,7 @@ msgstr "მიღება"
 #: engines/scumm/help.cpp:201 engines/scumm/help.cpp:216
 #: engines/scumm/help.cpp:227 engines/scumm/help.cpp:253
 #: engines/sherlock/metaengine.cpp:440 engines/sherlock/metaengine.cpp:561
-#: engines/sky/metaengine.cpp:95 engines/sludge/keymapper_tables.h:336
+#: engines/sky/metaengine.cpp:100 engines/sludge/keymapper_tables.h:336
 #: engines/supernova/metaengine.cpp:356 engines/tot/metaengine.cpp:139
 #: engines/tsage/metaengine.cpp:211 engines/twp/metaengine.cpp:185
 #: engines/ultima/ultima4/metaengine.cpp:74
@@ -6030,21 +6194,20 @@ msgstr "აიღე"
 #: engines/cine/metaengine.cpp:337 engines/crab/input/input.cpp:251
 #: engines/cruise/metaengine.cpp:192 engines/draci/metaengine.cpp:237
 #: engines/dragons/metaengine.cpp:147 engines/drascula/metaengine.cpp:218
-#: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:542
-#: engines/grim/grim.cpp:642 engines/harvester/metaengine.cpp:92
-#: engines/hdb/metaengine.cpp:251 engines/hollywood/runaway/engine.cpp:603
-#: engines/hpl1/metaengine.cpp:94 engines/icb/icb.cpp:101
-#: engines/icb/icb.cpp:179 engines/macs2/metaengine.cpp:64
-#: engines/petka/metaengine.cpp:173 engines/phoenixvr/metaengine.cpp:82
-#: engines/scumm/help.cpp:228 engines/scumm/help.cpp:237
-#: engines/scumm/help.cpp:244 engines/scumm/help.cpp:252
-#: engines/sherlock/metaengine.cpp:435 engines/sludge/keymapper_tables.h:61
-#: engines/sludge/keymapper_tables.h:122 engines/sludge/keymapper_tables.h:171
-#: engines/sludge/keymapper_tables.h:184 engines/sludge/keymapper_tables.h:220
-#: engines/sludge/keymapper_tables.h:259 engines/stark/metaengine.cpp:267
-#: engines/tinsel/metaengine.cpp:313 engines/titanic/metaengine.cpp:244
-#: engines/titanic/metaengine.cpp:297 engines/twine/metaengine.cpp:370
-#: engines/zvision/metaengine.cpp:252
+#: engines/griffon/metaengine.cpp:152 engines/grim/grim.cpp:544
+#: engines/grim/grim.cpp:644 engines/harvester/metaengine.cpp:92
+#: engines/hdb/metaengine.cpp:251 engines/hpl1/metaengine.cpp:94
+#: engines/icb/icb.cpp:101 engines/icb/icb.cpp:179
+#: engines/macs2/metaengine.cpp:64 engines/petka/metaengine.cpp:173
+#: engines/phoenixvr/metaengine.cpp:82 engines/scumm/help.cpp:228
+#: engines/scumm/help.cpp:237 engines/scumm/help.cpp:244
+#: engines/scumm/help.cpp:252 engines/sherlock/metaengine.cpp:435
+#: engines/sludge/keymapper_tables.h:61 engines/sludge/keymapper_tables.h:122
+#: engines/sludge/keymapper_tables.h:171 engines/sludge/keymapper_tables.h:184
+#: engines/sludge/keymapper_tables.h:220 engines/sludge/keymapper_tables.h:259
+#: engines/stark/metaengine.cpp:267 engines/tinsel/metaengine.cpp:313
+#: engines/titanic/metaengine.cpp:244 engines/titanic/metaengine.cpp:297
+#: engines/twine/metaengine.cpp:370 engines/zvision/metaengine.cpp:252
 msgid "Inventory"
 msgstr "ინვენტარი"
 
@@ -6053,7 +6216,7 @@ msgid "Climb"
 msgstr "აცოცება"
 
 #: engines/access/metaengine.cpp:381 engines/bbvs/metaengine.cpp:142
-#: engines/freescape/games/castle/castle.cpp:577
+#: engines/freescape/games/castle/castle.cpp:590
 #: engines/petka/metaengine.cpp:137 engines/scumm/help.cpp:225
 #: engines/tsage/metaengine.cpp:201
 msgid "Walk"
@@ -6174,14 +6337,14 @@ msgstr ""
 #: engines/crab/metaengine.cpp:34 engines/darkseed/dialogs.cpp:95
 #: engines/drascula/metaengine.cpp:42 engines/dreamweb/metaengine.cpp:48
 #: engines/fool/metaengine.cpp:38 engines/got/metaengine.cpp:35
-#: engines/groovie/metaengine.cpp:53 engines/m4/metaengine.cpp:37
-#: engines/macs2/dialogs.cpp:46 engines/mads/metaengine.cpp:110
-#: engines/nancy/metaengine.cpp:105 engines/neverhood/dialogs.cpp:47
-#: engines/pelrock/metaengine.cpp:35 engines/phoenixvr/metaengine.cpp:47
-#: engines/sci/detection_options.h:118 engines/sherlock/metaengine.cpp:47
-#: engines/toltecs/metaengine.cpp:44 engines/trecision/metaengine.cpp:41
-#: engines/ultima/metaengine.cpp:56 engines/waynesworld/metaengine.cpp:37
-#: engines/zvision/metaengine.cpp:42
+#: engines/groovie/metaengine.cpp:53 engines/igor/metaengine.cpp:39
+#: engines/m4/metaengine.cpp:37 engines/macs2/dialogs.cpp:46
+#: engines/mads/metaengine.cpp:110 engines/nancy/metaengine.cpp:105
+#: engines/neverhood/dialogs.cpp:47 engines/pelrock/metaengine.cpp:35
+#: engines/phoenixvr/metaengine.cpp:47 engines/sci/detection_options.h:118
+#: engines/sherlock/metaengine.cpp:47 engines/toltecs/metaengine.cpp:44
+#: engines/trecision/metaengine.cpp:41 engines/ultima/metaengine.cpp:74
+#: engines/ww/metaengine.cpp:37 engines/zvision/metaengine.cpp:42
 msgid "Use original save/load screens"
 msgstr "ორიგინალი შენახვა/ჩატვირთვის ეკრანების გამოყენება"
 
@@ -6190,14 +6353,14 @@ msgstr "ორიგინალი შენახვა/ჩატვირთ�
 #: engines/crab/metaengine.cpp:35 engines/darkseed/dialogs.cpp:96
 #: engines/drascula/metaengine.cpp:43 engines/dreamweb/metaengine.cpp:49
 #: engines/fool/metaengine.cpp:39 engines/got/metaengine.cpp:36
-#: engines/groovie/metaengine.cpp:54 engines/m4/metaengine.cpp:38
-#: engines/macs2/dialogs.cpp:47 engines/mads/metaengine.cpp:111
-#: engines/nancy/metaengine.cpp:106 engines/neverhood/dialogs.cpp:48
-#: engines/pelrock/metaengine.cpp:36 engines/phoenixvr/metaengine.cpp:48
-#: engines/sci/detection_options.h:119 engines/sherlock/metaengine.cpp:48
-#: engines/toltecs/metaengine.cpp:45 engines/trecision/metaengine.cpp:42
-#: engines/ultima/metaengine.cpp:57 engines/waynesworld/metaengine.cpp:38
-#: engines/zvision/metaengine.cpp:43
+#: engines/groovie/metaengine.cpp:54 engines/igor/metaengine.cpp:40
+#: engines/m4/metaengine.cpp:38 engines/macs2/dialogs.cpp:47
+#: engines/mads/metaengine.cpp:111 engines/nancy/metaengine.cpp:106
+#: engines/neverhood/dialogs.cpp:48 engines/pelrock/metaengine.cpp:36
+#: engines/phoenixvr/metaengine.cpp:48 engines/sci/detection_options.h:119
+#: engines/sherlock/metaengine.cpp:48 engines/toltecs/metaengine.cpp:45
+#: engines/trecision/metaengine.cpp:42 engines/ultima/metaengine.cpp:75
+#: engines/ww/metaengine.cpp:38 engines/zvision/metaengine.cpp:43
 msgid "Use the original save/load screens instead of the ScummVM ones"
 msgstr ""
 
@@ -6429,9 +6592,9 @@ msgid "Toggle sound effects"
 msgstr "ხმის ეფექტების გადართვა"
 
 #. I18N: Speeds up the game to twice its normal speed
-#: engines/agos/metaengine.cpp:204 engines/queen/metaengine.cpp:192
-#: engines/sky/metaengine.cpp:131 engines/teenagent/metaengine.cpp:239
-#: engines/touche/metaengine.cpp:170
+#: engines/agos/metaengine.cpp:204 engines/igor/metaengine.cpp:120
+#: engines/queen/metaengine.cpp:192 engines/sky/metaengine.cpp:136
+#: engines/teenagent/metaengine.cpp:239 engines/touche/metaengine.cpp:171
 msgid "Toggle fast mode"
 msgstr "სწრაფი რეჟიმის გადართვა"
 
@@ -6448,7 +6611,7 @@ msgstr "უკან მიბრუნება"
 #: engines/kyra/engine/lol.cpp:517 engines/lab/metaengine.cpp:257
 #: engines/mm/mm1/metaengine.cpp:134 engines/mohawk/riven.cpp:901
 #: engines/pegasus/pegasus.cpp:2740 engines/twine/metaengine.cpp:353
-#: engines/ultima/ultima0/metaengine.cpp:80
+#: engines/ultima/ultima0/metaengine.cpp:84
 #: engines/ultima/ultima8/metaengine.cpp:48
 #: engines/wintermute/keymapper_tables.h:198
 #: engines/wintermute/keymapper_tables.h:778
@@ -6463,7 +6626,7 @@ msgstr "მარცხნივ შეუხვიეთ"
 #: engines/kyra/engine/lol.cpp:518 engines/lab/metaengine.cpp:271
 #: engines/mm/mm1/metaengine.cpp:135 engines/mohawk/riven.cpp:907
 #: engines/pegasus/pegasus.cpp:2747 engines/twine/metaengine.cpp:346
-#: engines/ultima/ultima0/metaengine.cpp:81
+#: engines/ultima/ultima0/metaengine.cpp:85
 #: engines/ultima/ultima8/metaengine.cpp:49
 #: engines/wintermute/keymapper_tables.h:204
 #: engines/wintermute/keymapper_tables.h:783
@@ -6565,7 +6728,7 @@ msgstr ""
 msgid "Quick load or save game isn't supported in this location"
 msgstr ""
 
-#: engines/agos/saveload.cpp:160 engines/scumm/scumm.cpp:3477
+#: engines/agos/saveload.cpp:160 engines/scumm/scumm.cpp:3478
 #, c-format
 msgid ""
 "Failed to load saved game from file:\n"
@@ -6573,7 +6736,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: engines/agos/saveload.cpp:195 engines/scumm/scumm.cpp:3464
+#: engines/agos/saveload.cpp:195 engines/scumm/scumm.cpp:3465
 #, c-format
 msgid ""
 "Failed to save game to file:\n"
@@ -6584,7 +6747,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: engines/agos/saveload.cpp:203 engines/scumm/scumm.cpp:3497
+#: engines/agos/saveload.cpp:203 engines/scumm/scumm.cpp:3498
 #, c-format
 msgid ""
 "Successfully saved game in file:\n"
@@ -6701,7 +6864,7 @@ msgstr ""
 #: engines/alcachofa/metaengine.cpp:98 engines/cine/metaengine.cpp:347
 #: engines/freescape/games/3dck/ui.cpp:34
 #: engines/freescape/games/3dck/zx.cpp:51
-#: engines/freescape/games/castle/castle.cpp:594
+#: engines/freescape/games/castle/castle.cpp:607
 msgid "Activate"
 msgstr "გააქტიურება"
 
@@ -6826,7 +6989,8 @@ msgid "Select / Kick / Run"
 msgstr "მონიშვნა / მირტყმა / გაქცევა"
 
 #: engines/awe/metaengine.cpp:62 engines/harvester/metaengine.cpp:101
-#: engines/hpl1/metaengine.cpp:83
+#: engines/hpl1/metaengine.cpp:83 engines/ultima/ultima2/metaengine.cpp:62
+#: engines/ultima/ultima3/metaengine.cpp:62
 msgid "Jump"
 msgstr "ახტომა"
 
@@ -6851,13 +7015,13 @@ msgstr ""
 #: engines/bagel/metaengine.cpp:59 engines/bagel/metaengine.cpp:65
 #: engines/bbvs/metaengine.cpp:111 engines/cruise/metaengine.cpp:223
 #: engines/freescape/movement.cpp:117 engines/got/metaengine.cpp:78
-#: engines/harold/metaengine.cpp:63 engines/hugo/metaengine.cpp:197
+#: engines/hugo/metaengine.cpp:197 engines/igor/metaengine.cpp:116
 #: engines/lure/metaengine.cpp:209 engines/mads/metaengine.cpp:282
 #: engines/mm/mm1/metaengine.cpp:42 engines/mm/mm1/metaengine.cpp:48
 #: engines/mm/mm1/metaengine.cpp:70 engines/saga/metaengine.cpp:328
 #: engines/tinsel/metaengine.cpp:258 engines/tsage/metaengine.cpp:190
 #: engines/tucker/metaengine.cpp:221 engines/twine/metaengine.cpp:388
-#: engines/ultima/ultima0/metaengine.cpp:40 engines/vcruise/metaengine.cpp:164
+#: engines/ultima/ultima0/metaengine.cpp:44 engines/vcruise/metaengine.cpp:164
 #: engines/wintermute/keymapper_tables.h:63
 msgid "Escape"
 msgstr "Escape"
@@ -7037,7 +7201,7 @@ msgstr "ბრძოლის გადართვა"
 #: engines/bladerunner/metaengine.cpp:229 engines/buried/metaengine.cpp:160
 #: engines/darkseed/metaengine.cpp:65 engines/hypno/metaengine.cpp:210
 #: engines/phoenixvr/metaengine.cpp:94 engines/scumm/help.cpp:79
-#: engines/scumm/metaengine.cpp:1263 engines/supernova/metaengine.cpp:309
+#: engines/scumm/metaengine.cpp:1275 engines/supernova/metaengine.cpp:309
 #: engines/toltecs/metaengine.cpp:246 engines/twp/metaengine.cpp:161
 #: engines/zvision/metaengine.cpp:304
 msgid "Skip cutscene"
@@ -7053,7 +7217,7 @@ msgstr "საწყისი ეკრანის გამოტოვებ�
 #: engines/sludge/keymapper_tables.h:455 engines/sludge/keymapper_tables.h:487
 #: engines/sludge/keymapper_tables.h:538 engines/teenagent/metaengine.cpp:213
 #: engines/tetraedge/metaengine.cpp:98 engines/toltecs/metaengine.cpp:228
-#: engines/touche/metaengine.cpp:144
+#: engines/touche/metaengine.cpp:145
 msgid "Skip dialog"
 msgstr "დიალოგის გამოტოვება"
 
@@ -7134,10 +7298,10 @@ msgstr "სამხილის კონფიდენციალობი�
 #: engines/cge/metaengine.cpp:221 engines/cge2/metaengine.cpp:235
 #: engines/dgds/metaengine.cpp:79 engines/dm/metaengine.cpp:120
 #: engines/drascula/metaengine.cpp:285 engines/efh/metaengine.cpp:272
-#: engines/freescape/games/castle/castle.cpp:539
-#: engines/freescape/games/dark/dark.cpp:231
+#: engines/freescape/games/castle/castle.cpp:552
+#: engines/freescape/games/dark/dark.cpp:236
 #: engines/freescape/games/driller/driller.cpp:121
-#: engines/freescape/games/eclipse/eclipse.cpp:337
+#: engines/freescape/games/eclipse/eclipse.cpp:369
 #: engines/hopkins/metaengine.cpp:263 engines/hugo/metaengine.cpp:165
 #: engines/lure/metaengine.cpp:191 engines/made/metaengine.cpp:196
 #: engines/mads/metaengine.cpp:295 engines/mohawk/myst.cpp:583
@@ -7149,8 +7313,12 @@ msgstr "სამხილის კონფიდენციალობი�
 #: engines/stark/metaengine.cpp:208 engines/tetraedge/metaengine.cpp:110
 #: engines/titanic/metaengine.cpp:199 engines/toltecs/metaengine.cpp:234
 #: engines/toon/metaengine.cpp:112 engines/trecision/metaengine.cpp:169
-#: engines/tsage/metaengine.cpp:242 engines/ultima/ultima8/metaengine.cpp:44
-#: engines/vcruise/metaengine.cpp:175 engines/wintermute/keymapper_tables.h:957
+#: engines/tsage/metaengine.cpp:242 engines/ultima/ultima0/metaengine.cpp:40
+#: engines/ultima/ultima1/metaengine.cpp:41
+#: engines/ultima/ultima2/metaengine.cpp:41
+#: engines/ultima/ultima3/metaengine.cpp:41
+#: engines/ultima/ultima8/metaengine.cpp:44 engines/vcruise/metaengine.cpp:175
+#: engines/wintermute/keymapper_tables.h:957
 msgid "Save game"
 msgstr "თამაშის შენახვა"
 
@@ -7162,10 +7330,10 @@ msgstr "თამაშის შენახვა"
 #: engines/cge/metaengine.cpp:227 engines/cge2/metaengine.cpp:241
 #: engines/dgds/metaengine.cpp:78 engines/drascula/metaengine.cpp:260
 #: engines/efh/metaengine.cpp:279 engines/efh/metaengine.cpp:613
-#: engines/freescape/games/castle/castle.cpp:544
-#: engines/freescape/games/dark/dark.cpp:236
+#: engines/freescape/games/castle/castle.cpp:557
+#: engines/freescape/games/dark/dark.cpp:241
 #: engines/freescape/games/driller/driller.cpp:126
-#: engines/freescape/games/eclipse/eclipse.cpp:342
+#: engines/freescape/games/eclipse/eclipse.cpp:374
 #: engines/hopkins/metaengine.cpp:269 engines/made/metaengine.cpp:202
 #: engines/mohawk/myst_stacks/menu.cpp:283
 #: engines/mohawk/riven_stacks/aspit.cpp:349 engines/pegasus/pegasus.cpp:2831
@@ -7212,10 +7380,10 @@ msgstr "სამხილების ბაზა"
 #: engines/bladerunner/metaengine.cpp:375 engines/cruise/metaengine.cpp:229
 #: engines/darkseed/metaengine.cpp:60 engines/dragons/metaengine.cpp:223
 #: engines/efh/metaengine.cpp:373 engines/efh/metaengine.cpp:619
-#: engines/freescape/games/castle/castle.cpp:552
-#: engines/freescape/games/dark/dark.cpp:241
+#: engines/freescape/games/castle/castle.cpp:565
+#: engines/freescape/games/dark/dark.cpp:246
 #: engines/freescape/games/driller/driller.cpp:131
-#: engines/freescape/games/eclipse/eclipse.cpp:347
+#: engines/freescape/games/eclipse/eclipse.cpp:379
 #: engines/mads/metaengine.cpp:351 engines/phoenixvr/metaengine.cpp:89
 #: engines/saga/metaengine.cpp:437 engines/sherlock/metaengine.cpp:359
 #: engines/sherlock/metaengine.cpp:618 engines/sherlock/metaengine.cpp:852
@@ -7225,6 +7393,16 @@ msgstr "სამხილების ბაზა"
 msgid "Quit game"
 msgstr "თამაშიდან გასვლა"
 
+#: engines/bolt/bolt.cpp:106
+msgid "This game needs a 32-bit graphics mode."
+msgstr ""
+
+#: engines/bolt/carnival/cdi_boot.cpp:68
+msgid ""
+"A file of the game could not be read. Check that the game files are complete "
+"and not damaged."
+msgstr ""
+
 #: engines/bolt/metaengine.cpp:37
 msgid "Extended game resolution"
 msgstr "გაფართოებული თამაშის გარჩევადობა"
@@ -7233,6 +7411,31 @@ msgstr "გაფართოებული თამაშის გარჩ�
 msgid ""
 "This option allows the game to play at a slightly extended resolution. This "
 "is what the Mac and CDi versions are supposed to play like."
+msgstr ""
+
+#: engines/bolt/metaengine.cpp:48
+#, fuzzy
+#| msgid "Look mode"
+msgid "PAL mode"
+msgstr "შეხედვის რეჟიმი"
+
+#: engines/bolt/metaengine.cpp:49
+msgid ""
+"This option makes the game run at 50 Hz, like on a PAL CD-i player. "
+"Otherwise it runs at 60 Hz, like on an NTSC player."
+msgstr ""
+
+#: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
+#, c-format
+msgid "The file %s was not found."
+msgstr ""
+
+#: engines/bolt/resource_cdi.cpp:748 engines/bolt/resource_cdi.cpp:768
+#, c-format
+msgid ""
+"%s must be a raw CD-i file with %d bytes per sector, including the sync, "
+"header and subheader bytes. Extract it again from the disc image without "
+"removing them."
 msgstr ""
 
 #: engines/buried/buried.cpp:598
@@ -7306,7 +7509,7 @@ msgstr "გახედვა მარჯვნივ"
 #: engines/kyra/engine/eobcommon.cpp:379 engines/kyra/engine/lol.cpp:513
 #: engines/mohawk/riven.cpp:881 engines/titanic/metaengine.cpp:336
 #: engines/titanic/metaengine.cpp:378 engines/twine/metaengine.cpp:332
-#: engines/ultima/ultima0/metaengine.cpp:78
+#: engines/ultima/ultima0/metaengine.cpp:82
 #: engines/ultima/ultima8/metaengine.cpp:50
 #: engines/wintermute/keymapper_tables.h:186
 #: engines/wintermute/keymapper_tables.h:768
@@ -7377,7 +7580,7 @@ msgid ""
 msgstr ""
 
 #: engines/buried/saveload.cpp:179 engines/mtropolis/saveload.cpp:158
-#: engines/nancy/nancy.cpp:1280 engines/tot/saveload.cpp:269
+#: engines/nancy/nancy.cpp:1315 engines/tot/saveload.cpp:269
 #: engines/vcruise/vcruise.cpp:356
 msgid "Saved game was created with a newer version of ScummVM. Unable to load."
 msgstr ""
@@ -7563,7 +7766,7 @@ msgstr "უფრო ნელი თამაშის სიჩქარე"
 msgid "Faster game speed"
 msgstr "უფრო სწრაფი თამაშის სიჩქარე"
 
-#: engines/cine/metaengine.cpp:327 engines/grim/grim.cpp:527
+#: engines/cine/metaengine.cpp:327 engines/grim/grim.cpp:529
 #: engines/hpl1/metaengine.cpp:90 engines/scumm/help.cpp:242
 #: engines/scumm/help.cpp:250 engines/sludge/keymapper_tables.h:316
 msgid "Examine"
@@ -7652,18 +7855,18 @@ msgid "Strafe right"
 msgstr "სტრეიფი მარჯვნივ"
 
 #: engines/colony/metaengine.cpp:138 engines/freescape/games/3dck/zx.cpp:49
-#: engines/freescape/games/castle/castle.cpp:562
-#: engines/freescape/games/dark/dark.cpp:257
+#: engines/freescape/games/castle/castle.cpp:575
+#: engines/freescape/games/dark/dark.cpp:262
 #: engines/freescape/games/driller/driller.cpp:145
-#: engines/freescape/games/eclipse/eclipse.cpp:360
+#: engines/freescape/games/eclipse/eclipse.cpp:392
 msgid "Rotate left"
 msgstr "მარცხნივ შებრუნება"
 
 #: engines/colony/metaengine.cpp:143 engines/freescape/games/3dck/zx.cpp:50
-#: engines/freescape/games/castle/castle.cpp:567
-#: engines/freescape/games/dark/dark.cpp:262
+#: engines/freescape/games/castle/castle.cpp:580
+#: engines/freescape/games/dark/dark.cpp:267
 #: engines/freescape/games/driller/driller.cpp:150
-#: engines/freescape/games/eclipse/eclipse.cpp:365
+#: engines/freescape/games/eclipse/eclipse.cpp:397
 msgid "Rotate right"
 msgstr "მარჯვნივ შებრუნება"
 
@@ -7672,8 +7875,8 @@ msgid "Look behind"
 msgstr "უკან გახედვა"
 
 #: engines/colony/metaengine.cpp:163
-#: engines/freescape/games/castle/castle.cpp:589
-#: engines/freescape/games/eclipse/eclipse.cpp:403
+#: engines/freescape/games/castle/castle.cpp:602
+#: engines/freescape/games/eclipse/eclipse.cpp:435
 msgid "Face forward"
 msgstr "სახე წინ"
 
@@ -7717,6 +7920,174 @@ msgstr ""
 msgid "Loading is only available in first-person view."
 msgstr ""
 
+#. I18N: Shown at startup, the games were designed for a physical toy keyboard
+#: engines/comfy/comfy.cpp:60
+msgid ""
+"WARNING: this game was originally designed to be played using an external "
+"Comfy Keyboard toy peripheral. This device is emulated via an ImGui window, "
+"or via the keymapper. It is advised to configure the keymapper before "
+"starting the game."
+msgstr ""
+
+#. I18N: Shown at startup, the games were designed for a physical toy keyboard
+#: engines/comfy/comfy.cpp:65
+msgid ""
+"WARNING: this game was originally designed to be played using an external "
+"Comfy Keyboard toy peripheral. This device is emulated via the keymapper. It "
+"is advised to configure the keymapper before starting the game."
+msgstr ""
+
+#: engines/comfy/comfy.cpp:70
+msgid "Understood"
+msgstr ""
+
+#: engines/comfy/comfy.cpp:70
+#, fuzzy
+#| msgid "Read Later"
+msgid "Remind me later"
+msgstr "მოგვიანებით წაკითხვა"
+
+#: engines/comfy/metaengine.cpp:38
+msgid "Force language setup screen on start-up"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:39
+msgid "Show the original language setup screen every time the game starts"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:229
+#: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
+#: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
+msgid "Skip intro"
+msgstr "შესავლის გამოტოვება"
+
+#: engines/comfy/metaengine.cpp:50
+msgid "Skip the intro sequence which precedes the interactive movie"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:61
+#, fuzzy
+#| msgid "Toggle virtual keyboard"
+msgid "Use ImGui based virtual keyboard"
+msgstr "ვირტუალური კლავიატურის გადართვა"
+
+#: engines/comfy/metaengine.cpp:62
+msgid "Show the interactive virtual Comfy keyboard implemented with ImGui"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:106
+#, fuzzy
+#| msgid "Run"
+msgid "Sun"
+msgstr "გაშვება"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Rolling cylinder"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:106
+#, fuzzy
+#| msgid "Read"
+msgid "Red"
+msgstr "წაკითხვა"
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Drum"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Snaily phone"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:106
+msgid "Purple"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Piano"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:107
+#, fuzzy
+#| msgid "Turn off"
+msgid "On / off"
+msgstr "გამორთვა"
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Orange"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Moon"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:107
+msgid "Jumpy phone"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:107
+#, fuzzy
+#| msgid "Yell"
+msgid "Yellow"
+msgstr "ყვირილი"
+
+#: engines/comfy/metaengine.cpp:108
+#, fuzzy
+#| msgid "Landscape"
+msgid "Handset"
+msgstr "ლანდშაფტი"
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Blue"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Trumpet"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:108
+msgid "Buddy phone"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:108
+#, fuzzy
+#| msgid "green"
+msgid "Green"
+msgstr "მწვანე"
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Flute"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Keyboard contact 19"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Comfy phone"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:109
+msgid "Rainy cloud"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:110
+msgid "Feely phone"
+msgstr ""
+
+#: engines/comfy/metaengine.cpp:110
+#, fuzzy
+#| msgid "No music"
+msgid "Music"
+msgstr "მუსიკის გარეშე"
+
+#: engines/comfy/metaengine.cpp:121
+#, fuzzy
+#| msgid "Keyboard"
+msgid "Comfy Keyboard"
+msgstr "კლავიატურა"
+
 #: engines/crab/input/input.cpp:119
 msgid "Talk / Interact"
 msgstr "საუბარი / ურთიერთობა"
@@ -7724,8 +8095,12 @@ msgstr "საუბარი / ურთიერთობა"
 #. I18N: Combat command in Might & Magic 1
 #: engines/crab/input/input.cpp:125 engines/efh/metaengine.cpp:487
 #: engines/efh/metaengine.cpp:512 engines/griffon/metaengine.cpp:145
-#: engines/mm/mm1/metaengine.cpp:97 engines/scumm/metaengine.cpp:1250
-#: engines/ultima/ultima0/metaengine.cpp:82
+#: engines/mm/mm1/metaengine.cpp:97 engines/scumm/metaengine.cpp:1262
+#: engines/ultima/ultima0/metaengine.cpp:86
+#: engines/ultima/ultima1/metaengine.cpp:57
+#: engines/ultima/ultima1/metaengine.cpp:88
+#: engines/ultima/ultima2/metaengine.cpp:53
+#: engines/ultima/ultima3/metaengine.cpp:53
 #: engines/ultima/ultima4/metaengine.cpp:48
 #: engines/ultima/nuvie/metaengine.cpp:74
 msgid "Attack"
@@ -8005,7 +8380,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr ""
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:191
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:252
 msgid "Open map"
 msgstr "რუკის გახსნა"
 
@@ -8020,7 +8395,7 @@ msgstr "სიარულის სიჩქარის გადართვ�
 
 #: engines/draci/metaengine.cpp:243 engines/hopkins/metaengine.cpp:327
 #: engines/mohawk/myst.cpp:554 engines/mohawk/riven.cpp:835
-#: engines/nancy/input.cpp:265
+#: engines/nancy/input.cpp:298
 msgid "Open main menu"
 msgstr "მთავარი მენიუს გახსნა"
 
@@ -8097,7 +8472,8 @@ msgstr "სუბტიტრების გამორთვა"
 msgid "Pause speech"
 msgstr "საუბრის შეჩერება"
 
-#: engines/drascula/metaengine.cpp:322 engines/tot/metaengine.cpp:169
+#: engines/drascula/metaengine.cpp:322 engines/igor/metaengine.cpp:130
+#: engines/tot/metaengine.cpp:169
 msgid "Confirm quit"
 msgstr "გასვლის დადასტურება"
 
@@ -8294,7 +8670,9 @@ msgid "Active skills"
 msgstr "აქტიური უნარები"
 
 #. I18N: It's a Tetris game clone, this action drops current tetris item
-#: engines/efh/metaengine.cpp:432 engines/ultima/nuvie/metaengine.cpp:72
+#: engines/efh/metaengine.cpp:432 engines/ultima/ultima1/metaengine.cpp:60
+#: engines/ultima/ultima1/metaengine.cpp:91
+#: engines/ultima/nuvie/metaengine.cpp:72
 #: engines/wintermute/keymapper_tables.h:2073
 msgid "Drop"
 msgstr "გადაგდება"
@@ -8312,8 +8690,8 @@ msgstr "ჩაცმა"
 msgid "Give"
 msgstr "მიცემა"
 
-#: engines/efh/metaengine.cpp:447 engines/ultima/ultima0/metaengine.cpp:70
-#: engines/ultima/ultima0/metaengine.cpp:84
+#: engines/efh/metaengine.cpp:447 engines/ultima/ultima0/metaengine.cpp:74
+#: engines/ultima/ultima0/metaengine.cpp:88
 msgid "Info"
 msgstr "ინფორმაცია"
 
@@ -8347,8 +8725,8 @@ msgstr "თავდაცვა"
 
 #. I18N: Run is a movement type
 #. I18N: Action in In Cold Blood
-#: engines/efh/metaengine.cpp:530 engines/freescape/games/castle/castle.cpp:572
-#: engines/grim/grim.cpp:522 engines/grim/grim.cpp:617
+#: engines/efh/metaengine.cpp:530 engines/freescape/games/castle/castle.cpp:585
+#: engines/grim/grim.cpp:524 engines/grim/grim.cpp:619
 #: engines/hpl1/metaengine.cpp:82 engines/icb/icb.cpp:131
 #: engines/icb/icb.cpp:197 engines/ultima/ultima8/metaengine.cpp:56
 msgid "Run"
@@ -8603,82 +8981,82 @@ msgstr "ხოხვა"
 msgid "Restart"
 msgstr "თამაშის თავიდან დაწყება"
 
-#: engines/freescape/games/castle/castle.cpp:529
+#: engines/freescape/games/castle/castle.cpp:542
 msgid "Select prince"
 msgstr "აირჩიეთ პრინცი"
 
-#: engines/freescape/games/castle/castle.cpp:534
+#: engines/freescape/games/castle/castle.cpp:547
 msgid "Select princess"
 msgstr "აირჩიეთ პრინცესა"
 
-#: engines/freescape/games/castle/castle.cpp:557
+#: engines/freescape/games/castle/castle.cpp:570
 #, fuzzy
 #| msgid "Toggle sound effects"
 msgid "Toggle music/sound effects"
 msgstr "ხმის ეფექტების გადართვა"
 
-#: engines/freescape/games/castle/castle.cpp:557
-#: engines/freescape/games/dark/dark.cpp:251
+#: engines/freescape/games/castle/castle.cpp:570
+#: engines/freescape/games/dark/dark.cpp:256
 #: engines/freescape/games/driller/driller.cpp:139
-#: engines/freescape/games/eclipse/eclipse.cpp:355
+#: engines/freescape/games/eclipse/eclipse.cpp:387
 #: engines/hugo/metaengine.cpp:154
 msgid "Toggle sound"
 msgstr "ხმის გადართვა"
 
-#: engines/freescape/games/castle/castle.cpp:583
+#: engines/freescape/games/castle/castle.cpp:596
 msgid "Crawl"
 msgstr "ფორთხვა"
 
-#: engines/freescape/games/castle/castle.cpp:600
+#: engines/freescape/games/castle/castle.cpp:613
 msgid "Run (hold)"
 msgstr "გაქცევა (გეჭიროთ)"
 
-#: engines/freescape/games/dark/dark.cpp:267
+#: engines/freescape/games/dark/dark.cpp:272
 #: engines/freescape/games/driller/driller.cpp:184
 #: engines/ultima/ultima8/metaengine.cpp:97
 msgid "Roll left"
 msgstr "გადაბრუნება მარცხნივ"
 
-#: engines/freescape/games/dark/dark.cpp:272
+#: engines/freescape/games/dark/dark.cpp:277
 #: engines/freescape/games/driller/driller.cpp:189
 #: engines/ultima/ultima8/metaengine.cpp:98
 msgid "Roll right"
 msgstr "გადაბრუნება მარჯვნივ"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/dark/dark.cpp:278
+#: engines/freescape/games/dark/dark.cpp:283
 #: engines/freescape/games/driller/driller.cpp:156
 msgid "Increase turn angle"
 msgstr "მობრუნების კუთხის გაზრდა"
 
-#: engines/freescape/games/dark/dark.cpp:283
+#: engines/freescape/games/dark/dark.cpp:288
 #: engines/freescape/games/driller/driller.cpp:161
 msgid "Decrease turn angle"
 msgstr "მობრუნების კუთხის შემცირება"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:289
+#: engines/freescape/games/dark/dark.cpp:294
 #: engines/freescape/games/driller/driller.cpp:167
 msgid "Increase step size"
 msgstr "ნაბიჯის ზომის გაზრდა"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/dark/dark.cpp:295
+#: engines/freescape/games/dark/dark.cpp:300
 #: engines/freescape/games/driller/driller.cpp:173
 msgid "Decrease step size"
 msgstr "ნაბიჯის ზომის შემცირება"
 
-#: engines/freescape/games/dark/dark.cpp:300
+#: engines/freescape/games/dark/dark.cpp:305
 #: engines/freescape/games/driller/driller.cpp:178
 msgid "Rise / Fly up"
 msgstr "ადგომა/აფრენა"
 
-#: engines/freescape/games/dark/dark.cpp:306
+#: engines/freescape/games/dark/dark.cpp:311
 #: engines/freescape/games/driller/driller.cpp:194
 msgid "Lower / Fly down"
 msgstr "ქვემოთ ჩამოწევა/ჩამოფრენა"
 
-#: engines/freescape/games/dark/dark.cpp:312
+#: engines/freescape/games/dark/dark.cpp:317
 msgid "Enable / Disable jetpack"
 msgstr "ჯეტპაკის ჩართვა/გამორთვა"
 
@@ -8693,32 +9071,32 @@ msgid "Collect drilling rig"
 msgstr "ბურღის ამოღება"
 
 #. I18N: Illustrates the angle at which you turn left or right.
-#: engines/freescape/games/eclipse/eclipse.cpp:371
+#: engines/freescape/games/eclipse/eclipse.cpp:403
 msgid "Change angle"
 msgstr "კუთხის შეცვლა"
 
 #. I18N: STEP SIZE: Measures the size of one movement in the direction you are facing (1-250 standard distance units (SDUs))
-#: engines/freescape/games/eclipse/eclipse.cpp:377
+#: engines/freescape/games/eclipse/eclipse.cpp:409
 msgid "Change step size"
 msgstr "ნაბიჯის ზომის შეცვლა"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:383
+#: engines/freescape/games/eclipse/eclipse.cpp:415
 msgid "Sprint (hold)"
 msgstr "სწრაფი სირბილი (გეჭიროთ)"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:391
+#: engines/freescape/games/eclipse/eclipse.cpp:423
 msgid "Toggle height"
 msgstr "სიმაღლის გადართვა"
 
 #. I18N: Action of hero party in Might & Magic 1
-#: engines/freescape/games/eclipse/eclipse.cpp:397
+#: engines/freescape/games/eclipse/eclipse.cpp:429
 #: engines/kyra/engine/lol.cpp:519 engines/mm/mm1/metaengine.cpp:147
 #: engines/ultima/nuvie/metaengine.cpp:195
 #: engines/ultima/nuvie/metaengine.cpp:200
 msgid "Rest"
 msgstr "პაუზა"
 
-#: engines/freescape/games/eclipse/eclipse.cpp:408
+#: engines/freescape/games/eclipse/eclipse.cpp:440
 msgid "Toggle flashlight"
 msgstr "ფანარის გადართვა"
 
@@ -9275,11 +9653,16 @@ msgstr "ფაილის წაშლის შეცდომა."
 #. I18N: Action in In Cold Blood
 #: engines/got/metaengine.cpp:74 engines/hopkins/metaengine.cpp:306
 #: engines/icb/icb.cpp:89 engines/scumm/insane/mortimer/mortimer.cpp:74
+#: engines/ultima/ultima1/metaengine.cpp:62
+#: engines/ultima/ultima1/metaengine.cpp:93
+#: engines/ultima/ultima2/metaengine.cpp:58
+#: engines/ultima/ultima3/metaengine.cpp:58
 #: engines/ultima/ultima4/metaengine.cpp:55
 msgid "Fire"
 msgstr "ცეცხლი"
 
-#: engines/got/metaengine.cpp:75
+#: engines/got/metaengine.cpp:75 engines/ultima/ultima2/metaengine.cpp:65
+#: engines/ultima/ultima3/metaengine.cpp:65
 msgid "Magic"
 msgstr "მაგია"
 
@@ -9299,7 +9682,7 @@ msgstr "მენიუ / გამოტოვება"
 msgid "Speed up cutscene"
 msgstr "საწყისი სცენის აჩქარება"
 
-#: engines/grim/grim.cpp:363
+#: engines/grim/grim.cpp:365
 #, c-format
 msgid ""
 "ScummVM found some problems with your game data files.\n"
@@ -9307,37 +9690,37 @@ msgid ""
 "Do you still want to run %s?"
 msgstr ""
 
-#: engines/grim/grim.cpp:532 engines/grim/grim.cpp:632
+#: engines/grim/grim.cpp:534 engines/grim/grim.cpp:634
 msgid "Use / Talk"
 msgstr "გამოყენება/საუბარი"
 
-#: engines/grim/grim.cpp:537 engines/grim/grim.cpp:637
+#: engines/grim/grim.cpp:539 engines/grim/grim.cpp:639
 msgid "Pick up / Put away"
 msgstr "აღება/გადადება"
 
-#: engines/grim/grim.cpp:547 engines/grim/grim.cpp:647
+#: engines/grim/grim.cpp:549 engines/grim/grim.cpp:649
 msgid "Skip dialog lines"
 msgstr "დიალოგის ხაზების გამოტოვება"
 
 #. I18N: Cycle means rotate through
-#: engines/grim/grim.cpp:605
+#: engines/grim/grim.cpp:607
 msgid "Cycle objects up"
 msgstr "ობიექტების გადახვევა ზემოთ"
 
 #. I18N: Cycle means rotate through
-#: engines/grim/grim.cpp:611
+#: engines/grim/grim.cpp:613
 msgid "Cycle objects down"
 msgstr "ობიექტების გადახვევა ქვემოთ"
 
-#: engines/grim/grim.cpp:622
+#: engines/grim/grim.cpp:624
 msgid "Quick room exit"
 msgstr "სწრაფი გასვლა ოთახიდან"
 
-#: engines/grim/grim.cpp:627
+#: engines/grim/grim.cpp:629
 msgid "Examine / Look"
 msgstr "დათვალიერება / შეხედვა"
 
-#: engines/grim/grim.cpp:1405
+#: engines/grim/grim.cpp:1407
 msgid "Error: the game could not be saved."
 msgstr ""
 
@@ -9499,59 +9882,95 @@ msgstr ""
 msgid "The Troy minigame is not supported yet. Skipping"
 msgstr ""
 
-#: engines/harold/metaengine.cpp:54
+#: engines/harold/bcb/options.cpp:58 engines/macs2/dialogs.cpp:36
+#, fuzzy
+#| msgid "Translation"
+msgid "Translation:"
+msgstr "თარგმანი"
+
+#: engines/harold/bcb/options.cpp:59 engines/harold/bcb/options.cpp:65
+msgid ""
+"Select a text translation package. Original language is used when no package "
+"is selected."
+msgstr ""
+
+#: engines/harold/bcb/options.cpp:68 engines/macs2/dialogs.cpp:39
+#, fuzzy
+#| msgid "<original>"
+msgid "Original"
+msgstr "<ორიგინალი>"
+
+#: engines/harold/metaengine.cpp:79
 msgid "J.B. Harold: Blue Chicago Blues"
 msgstr ""
 
-#: engines/harold/metaengine.cpp:70
+#: engines/harold/metaengine.cpp:87
+#, fuzzy
+#| msgid "System menu"
+msgid "Back / System menu"
+msgstr "სისტემის მენიუ"
+
+#: engines/harold/metaengine.cpp:94
 #, fuzzy
 #| msgid "Skip / back"
 msgid "Skip / Advance"
 msgstr "გამოტოვება / უკან"
 
-#: engines/harold/metaengine.cpp:86
+#: engines/harold/metaengine.cpp:100
+#, fuzzy
+#| msgid "Pause game"
+msgid "Pause / Resume"
+msgstr "თამაშის შეჩერება"
+
+#: engines/harold/metaengine.cpp:116
 #, fuzzy
 #| msgid "Select choice 1"
 msgid "Choice 1"
 msgstr "აირჩიეთ არჩევანი 1"
 
-#: engines/harold/metaengine.cpp:86
+#: engines/harold/metaengine.cpp:116
 #, fuzzy
 #| msgid "Select choice 2"
 msgid "Choice 2"
 msgstr "აირჩიეთ არჩევანი 2"
 
-#: engines/harold/metaengine.cpp:86
+#: engines/harold/metaengine.cpp:116
 #, fuzzy
 #| msgid "Select choice 3"
 msgid "Choice 3"
 msgstr "აირჩიეთ არჩევანი 3"
 
-#: engines/harold/metaengine.cpp:87
+#: engines/harold/metaengine.cpp:117
 #, fuzzy
 #| msgid "Select choice 4"
 msgid "Choice 4"
 msgstr "აირჩიეთ არჩევანი 4"
 
-#: engines/harold/metaengine.cpp:87
+#: engines/harold/metaengine.cpp:117
 #, fuzzy
 #| msgid "Select choice 5"
 msgid "Choice 5"
 msgstr "აირჩიეთ არჩევანი 5"
 
-#: engines/harold/metaengine.cpp:87
+#: engines/harold/metaengine.cpp:117
 #, fuzzy
 #| msgid "Select choice 6"
 msgid "Choice 6"
 msgstr "აირჩიეთ არჩევანი 6"
 
-#: engines/harold/metaengine.cpp:88
+#: engines/harold/metaengine.cpp:118
 msgid "Choice 7"
 msgstr ""
 
-#: engines/harold/metaengine.cpp:88
+#: engines/harold/metaengine.cpp:118
 msgid "Choice 8"
 msgstr ""
+
+#: engines/harold/metaengine.cpp:128
+#, fuzzy
+#| msgid "Behavior action"
+msgid "Navigation"
+msgstr "ქცევის ქმედება"
 
 #: engines/harvester/metaengine.cpp:37
 msgid "Enable gore"
@@ -9645,50 +10064,19 @@ msgid ""
 "release"
 msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:560
+#: engines/hollywood/monsters/metaengine.cpp:48
 #, fuzzy
-#| msgid "Perform default action"
-msgid "Perform action"
-msgstr "ნაგულისხმევი ქმედების შესრულება"
+#| msgid "Enable studio audience"
+msgid "Enable positional audio"
+msgstr "სტუდიის აუდიოს ჩართვა"
 
-#: engines/hollywood/runaway/engine.cpp:566
-#: engines/hollywood/runaway/engine.cpp:609
-#, fuzzy
-#| msgid "Next action"
-msgid "Next action / Cancel"
-msgstr "შემდეგი ქმედება"
+#: engines/hollywood/monsters/metaengine.cpp:49
+msgid "Pan voices and footsteps according to their positions on screen"
+msgstr ""
 
-#: engines/hollywood/runaway/engine.cpp:572 engines/sherlock/metaengine.cpp:578
-msgid "Scroll left"
-msgstr "გადახვევა მარცხნივ"
-
-#: engines/hollywood/runaway/engine.cpp:577 engines/sherlock/metaengine.cpp:584
-msgid "Scroll right"
-msgstr "გადახვევა მარჯვნივ"
-
-#: engines/hollywood/runaway/engine.cpp:582
-#, fuzzy
-#| msgid "Scroll to top left"
-msgid "Scroll to the left edge"
-msgstr "გადახვევა ზედა მარცხენა მხარეს"
-
-#: engines/hollywood/runaway/engine.cpp:587
-#, fuzzy
-#| msgid "Scroll to bottom right"
-msgid "Scroll to the right edge"
-msgstr "გადახვევა ქვედა მარჯვენა მხარეს"
-
-#: engines/hollywood/runaway/engine.cpp:598
-#, fuzzy
-#| msgid "Cancel action"
-msgid "Cancel action / Menu"
-msgstr "ქმედების გაუქმება"
-
-#: engines/hollywood/runaway/engine.cpp:614
-#, fuzzy
-#| msgid "Skip intro"
-msgid "Skip intro / Skip line"
-msgstr "შესავლის გამოტოვება"
+#: engines/hollywood/runaway/runaway1/engine.cpp:389
+msgid "Cannot load the Runaway iOS speech cues."
+msgstr ""
 
 #: engines/hopkins/base_enhancements.cpp:313
 #, fuzzy
@@ -9855,8 +10243,8 @@ msgstr ""
 msgid "WBASE enhancements"
 msgstr "გაფართოებები:"
 
-#: engines/hopkins/metaengine.cpp:275 engines/tinsel/metaengine.cpp:307
-#: engines/twine/metaengine.cpp:307
+#: engines/hopkins/metaengine.cpp:275 engines/igor/metaengine.cpp:118
+#: engines/tinsel/metaengine.cpp:307 engines/twine/metaengine.cpp:307
 msgid "Options menu"
 msgstr "პარამეტრების მენიუ"
 
@@ -9940,6 +10328,10 @@ msgstr "ბოლო ხაზის გამეორება"
 
 #: engines/hugo/metaengine.cpp:172 engines/lure/metaengine.cpp:197
 #: engines/mads/metaengine.cpp:301 engines/tsage/metaengine.cpp:247
+#: engines/ultima/ultima0/metaengine.cpp:41
+#: engines/ultima/ultima1/metaengine.cpp:42
+#: engines/ultima/ultima2/metaengine.cpp:42
+#: engines/ultima/ultima3/metaengine.cpp:42
 msgid "Restore game"
 msgstr "თამაშის აღდგენა"
 
@@ -10043,7 +10435,7 @@ msgid "Add additional content that is not enabled the original implementation."
 msgstr ""
 
 #: engines/hypno/metaengine.cpp:129 engines/lab/metaengine.cpp:154
-#: engines/ngi/metaengine.cpp:117 engines/voyeur/metaengine.cpp:188
+#: engines/ngi/metaengine.cpp:169 engines/voyeur/metaengine.cpp:188
 msgid "Intro keymappings"
 msgstr "შესავლის კლავიატურის მალსახმობები"
 
@@ -10075,32 +10467,25 @@ msgstr "მარჯვნივ დამიზნება"
 msgid "Aim up"
 msgstr ""
 
-#: engines/hypno/metaengine.cpp:175 engines/scumm/metaengine.cpp:1315
-#: engines/scumm/metaengine.cpp:1393
+#: engines/hypno/metaengine.cpp:175 engines/scumm/metaengine.cpp:1327
+#: engines/scumm/metaengine.cpp:1405
 msgid "Stick left"
 msgstr "მიმაგრება მარცხნივ"
 
-#: engines/hypno/metaengine.cpp:182 engines/scumm/metaengine.cpp:1308
-#: engines/scumm/metaengine.cpp:1386
+#: engines/hypno/metaengine.cpp:182 engines/scumm/metaengine.cpp:1320
+#: engines/scumm/metaengine.cpp:1398
 msgid "Stick down"
 msgstr "ჩამოწევა"
 
-#: engines/hypno/metaengine.cpp:189 engines/scumm/metaengine.cpp:1322
-#: engines/scumm/metaengine.cpp:1400
+#: engines/hypno/metaengine.cpp:189 engines/scumm/metaengine.cpp:1334
+#: engines/scumm/metaengine.cpp:1412
 msgid "Stick right"
 msgstr "მიმაგრება მარჯვნივ"
 
-#: engines/hypno/metaengine.cpp:196 engines/scumm/metaengine.cpp:1301
-#: engines/scumm/metaengine.cpp:1379
+#: engines/hypno/metaengine.cpp:196 engines/scumm/metaengine.cpp:1313
+#: engines/scumm/metaengine.cpp:1391
 msgid "Stick up"
 msgstr "აღება"
-
-#: engines/hypno/metaengine.cpp:203 engines/lab/metaengine.cpp:209
-#: engines/ngi/metaengine.cpp:168 engines/sherlock/metaengine.cpp:872
-#: engines/teenagent/metaengine.cpp:232 engines/toon/metaengine.cpp:98
-#: engines/voyeur/metaengine.cpp:235
-msgid "Skip intro"
-msgstr "შესავლის გამოტოვება"
 
 #: engines/hypno/metaengine.cpp:226
 msgid "Exit menu keymappings"
@@ -10199,6 +10584,57 @@ msgstr "რემორა"
 #: engines/icb/icb.cpp:125 engines/icb/icb.cpp:191
 msgid "Side step"
 msgstr "ნაბიჯი გვერდით"
+
+#: engines/igor/metaengine.cpp:50
+#, fuzzy
+#| msgid "Copy protection"
+msgid "Skip copy protection"
+msgstr "კოპირებისგან დაცვა"
+
+#: engines/igor/metaengine.cpp:51
+#, fuzzy
+#| msgid "Enable copy protection"
+msgid "Skips original copy protection screen."
+msgstr "კოპირებისგან დაცვის ჩართვა"
+
+#: engines/igor/metaengine.cpp:82
+#, fuzzy
+#| msgid "Save/Load keymappings"
+msgid "Keyboard keymappings"
+msgstr "კლავიატურის მალსახმობების შენახვა/ჩატვირთვა"
+
+#: engines/igor/metaengine.cpp:121
+msgid "Right click with the keyboard"
+msgstr ""
+
+#: engines/igor/metaengine.cpp:126
+#, fuzzy
+#| msgid "Up left"
+msgid "Up and left"
+msgstr "ზედა მარცხენა"
+
+#: engines/igor/metaengine.cpp:127
+#, fuzzy
+#| msgid "Up right"
+msgid "Up and right"
+msgstr "მაღლა მარჯვენა"
+
+#: engines/igor/metaengine.cpp:128
+#, fuzzy
+#| msgid "Down left"
+msgid "Down and left"
+msgstr "დაბლა მარცხნივ"
+
+#: engines/igor/metaengine.cpp:129
+#, fuzzy
+#| msgid "Down right"
+msgid "Down and right"
+msgstr "დაბლა მარჯვნივ"
+
+#: engines/igor/metaengine.cpp:131 engines/saga/metaengine.cpp:454
+#: engines/tot/metaengine.cpp:175
+msgid "Cancel quit"
+msgstr "გასვლის გაუქმება"
 
 #. I18N: (Game name: The Lost Files of Sherlock Holmes: The Case of the Rose Tattoo) cursor refers to the text cursor in the foolscap puzzle input field
 #: engines/illusions/metaengine.cpp:108 engines/sherlock/metaengine.cpp:1142
@@ -10542,7 +10978,7 @@ msgstr ""
 msgid "Exit keymappings"
 msgstr "კლავიატურის მალსახმობებიდან გასვლა"
 
-#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:116
+#: engines/lab/metaengine.cpp:155 engines/ngi/metaengine.cpp:168
 #: engines/sherlock/metaengine.cpp:339 engines/sherlock/metaengine.cpp:782
 msgid "Map keymappings"
 msgstr "რუკის კლავიატურის მალსახმობები"
@@ -10719,18 +11155,6 @@ msgstr "აირჩიეთ ინდექსი"
 msgid "Quit the game?"
 msgstr "თამაშიდან გასვლა"
 
-#: engines/macs2/dialogs.cpp:36
-#, fuzzy
-#| msgid "Translation"
-msgid "Translation:"
-msgstr "თარგმანი"
-
-#: engines/macs2/dialogs.cpp:39
-#, fuzzy
-#| msgid "<original>"
-msgid "Original"
-msgstr "<ორიგინალი>"
-
 #: engines/macs2/dialogs.cpp:52
 msgid "Use TTS to read the dialogue (if TTS is available)"
 msgstr ""
@@ -10787,7 +11211,7 @@ msgid "Cycle game speed"
 msgstr "თამაშის სიჩქარის ციკლი"
 
 #: engines/macs2/metaengine.cpp:81 engines/sherlock/metaengine.cpp:846
-#: engines/touche/metaengine.cpp:150
+#: engines/touche/metaengine.cpp:151
 msgid "Open options menu"
 msgstr "მორგების მენიუს გახსნა"
 
@@ -10795,9 +11219,11 @@ msgstr "მორგების მენიუს გახსნა"
 msgid "Help / map"
 msgstr ""
 
-#: engines/made/detection_tables.h:446 engines/made/detection_tables.h:463
-msgid "The game is using unsupported engine"
-msgstr ""
+#: engines/made/detection_tables.h:142
+#, fuzzy
+#| msgid "This game is not supported."
+msgid "The game is using an unsupported engine"
+msgstr "ეს თამაში მხარდაჭერილი არაა."
 
 #: engines/made/metaengine.cpp:38
 msgid "Play a digital soundtrack during the opening movie"
@@ -11037,7 +11463,11 @@ msgid "Last monster"
 msgstr "სწრაფი რეჟიმი"
 
 #. I18N: Combat command in Might & Magic 1
-#: engines/mm/mm1/metaengine.cpp:101 engines/ultima/ultima4/metaengine.cpp:50
+#: engines/mm/mm1/metaengine.cpp:101 engines/ultima/ultima1/metaengine.cpp:59
+#: engines/ultima/ultima1/metaengine.cpp:90
+#: engines/ultima/ultima2/metaengine.cpp:55
+#: engines/ultima/ultima3/metaengine.cpp:55
+#: engines/ultima/ultima4/metaengine.cpp:50
 #: engines/ultima/nuvie/metaengine.cpp:194
 msgid "Cast"
 msgstr "როლებში"
@@ -11135,6 +11565,10 @@ msgstr "Bash"
 
 #. I18N: Action of hero party in Might & Magic 1
 #: engines/mm/mm1/metaengine.cpp:153 engines/scumm/help.cpp:147
+#: engines/ultima/ultima1/metaengine.cpp:73
+#: engines/ultima/ultima1/metaengine.cpp:104
+#: engines/ultima/ultima2/metaengine.cpp:73
+#: engines/ultima/ultima3/metaengine.cpp:73
 msgid "Unlock"
 msgstr "განბლოკვა"
 
@@ -11558,19 +11992,19 @@ msgstr ""
 msgid "Invalid file name for saving"
 msgstr ""
 
-#: engines/nancy/input.cpp:218
+#: engines/nancy/input.cpp:251
 msgid "Nancy Drew"
 msgstr "ნენსი დრიუ"
 
-#: engines/nancy/input.cpp:259
+#: engines/nancy/input.cpp:292
 msgid "Fast move modifier"
 msgstr "სწრაფი მოძრაობის გადამრთველი"
 
-#: engines/nancy/input.cpp:274
+#: engines/nancy/input.cpp:307
 msgid "Nancy Drew - Maze"
 msgstr ""
 
-#: engines/nancy/input.cpp:276
+#: engines/nancy/input.cpp:309
 msgid "Show / hide maze map"
 msgstr "რუკის ჩვენება / დამალვა"
 
@@ -11628,23 +12062,35 @@ msgid ""
 "patch by HeR Interactive."
 msgstr ""
 
-#: engines/nancy/metaengine.cpp:165
+#: engines/nancy/metaengine.cpp:116
+#, fuzzy
+#| msgid "Enable restored content"
+msgid "Enable bonus edition content"
+msgstr "აღდგენილი შემცველობის ჩართვა"
+
+#: engines/nancy/metaengine.cpp:117
+msgid ""
+"Enable the extra content of the Bonus Editions, such as the charms to "
+"collect and the cellphone games"
+msgstr ""
+
+#: engines/nancy/metaengine.cpp:179
 #, fuzzy
 #| msgid "Game options"
 msgid "Game description is null"
 msgstr "თამაშის პარამეტრები"
 
-#: engines/nancy/metaengine.cpp:172
+#: engines/nancy/metaengine.cpp:186
 #, fuzzy
 #| msgid "CSTime support not compiled in"
 msgid "Support for Nancy Drew 18 is not compiled in"
 msgstr "CSTime-ის მხარდაჭერა ჩაშენებული არაა"
 
-#: engines/nancy/metaengine.cpp:178
+#: engines/nancy/metaengine.cpp:192
 msgid "Support for Nancy Drew 19 and newer is not compiled in"
 msgstr ""
 
-#: engines/nancy/metaengine.cpp:185
+#: engines/nancy/metaengine.cpp:199
 #, fuzzy
 #| msgid "CSTime support not compiled in"
 msgid "Support for Nancy Drew 26 and newer is not compiled in"
@@ -11695,7 +12141,7 @@ msgstr "ფაილის მართვის მენიუს კლავ
 msgid "Pause menu keymappings"
 msgstr "მენიუს კლავიატურის მალსახმობების შეჩერება"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:124
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:183
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -11725,38 +12171,56 @@ msgstr ""
 msgid "Confirm the selected save / new save name"
 msgstr "დაადასტურეთ არჩეული შენახვის / ახალი შენახვის სახელი"
 
-#: engines/ngi/metaengine.cpp:118
+#: engines/ngi/adv/fullpipe/mobile/platformservices.cpp:51
+#, fuzzy
+#| msgid "Game not implemented"
+msgid "Not implemented"
+msgstr "თამაში განხორციელებული არაა"
+
+#: engines/ngi/metaengine.cpp:85
+#, fuzzy
+#| msgid "Widescreen mod"
+msgid "Widescreen mode"
+msgstr "ფართოეკრანიანი მოდი"
+
+#: engines/ngi/metaengine.cpp:86
+msgid ""
+"Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 "
+"game area"
+msgstr ""
+
+#: engines/ngi/metaengine.cpp:170
 msgid "Credits keymappings"
 msgstr "საავტორო უფლებების კლავიატურის მალსახმობი"
 
 #. I18N: Keymap for various dialogs such as save game dialog.
-#: engines/ngi/metaengine.cpp:120
+#: engines/ngi/metaengine.cpp:172
 msgid "Dialog keymappings"
 msgstr "დიალოგის კლავიატურის მალსახმობები"
 
-#: engines/ngi/metaengine.cpp:130
+#: engines/ngi/metaengine.cpp:189
 msgid "Deselect item"
 msgstr "საგნის მონიშვნის გაუქმება"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:143
+#: engines/ngi/metaengine.cpp:203
 msgid "Stop sounds"
 msgstr "ხმების გაჩერება"
 
-#: engines/ngi/metaengine.cpp:155 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:215 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "ინვენტარის გადართვა"
 
-#: engines/ngi/metaengine.cpp:176
+#: engines/ngi/metaengine.cpp:237
 msgid "Skip credits"
 msgstr "კრედიტების გამოტოვება"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:183
+#: engines/ngi/metaengine.cpp:244
 msgid "Close dialog"
 msgstr "დიალოგის დახურვა"
 
-#: engines/ngi/metaengine.cpp:197
+#: engines/ngi/metaengine.cpp:258
 msgid "Close map"
 msgstr "რუკის დახურვა"
 
@@ -11964,6 +12428,30 @@ msgstr "ღილაკი Z"
 #: engines/prince/metaengine.cpp:263
 msgid "X key"
 msgstr "ღილაკი X"
+
+#: engines/prisoner/metaengine.cpp:34
+#, fuzzy
+#| msgid "Fix original bugs"
+msgid "Use original menus"
+msgstr "გასწორდა ორიგინალი შეცდომები"
+
+#: engines/prisoner/metaengine.cpp:35
+msgid ""
+"Use the original save/load, sound volume and text and music screens instead "
+"of the ScummVM ones"
+msgstr ""
+
+#: engines/prisoner/metaengine.cpp:45
+#, fuzzy
+#| msgid "Play simplified music"
+msgid "Use MIDI music"
+msgstr "გამარტივებული მუსიკის დაკვრა"
+
+#: engines/prisoner/metaengine.cpp:46
+msgid ""
+"Play the MIDI soundtrack through the selected music device instead of the "
+"digital one"
+msgstr ""
 
 #: engines/private/metaengine.cpp:39
 msgid "Display SFX subtitles"
@@ -12193,10 +12681,6 @@ msgstr "ხმების შეცვლა"
 #: engines/saga/metaengine.cpp:427
 msgid "Continue game"
 msgstr "თამაშის გაგრძელება"
-
-#: engines/saga/metaengine.cpp:454 engines/tot/metaengine.cpp:175
-msgid "Cancel quit"
-msgstr "გასვლის გაუქმება"
 
 #: engines/saga/metaengine.cpp:459
 msgid "Okay"
@@ -12496,7 +12980,7 @@ msgid "Your Name:"
 msgstr "თქვენი სახელი:"
 
 #. I18N: Button, start hosting online multiplayer game
-#: engines/scumm/dialog-createsession.cpp:49 engines/scumm/scumm.cpp:4544
+#: engines/scumm/dialog-createsession.cpp:49 engines/scumm/scumm.cpp:4545
 msgid "Host"
 msgstr "1"
 
@@ -12506,7 +12990,7 @@ msgid "Querying games..."
 msgstr "თამაშების გამოთხოვა..."
 
 #. I18N: Join online multiplayer game
-#: engines/scumm/dialog-sessionselector.cpp:64 engines/scumm/scumm.cpp:4544
+#: engines/scumm/dialog-sessionselector.cpp:64 engines/scumm/scumm.cpp:4545
 msgid "Join"
 msgstr "შეერთება"
 
@@ -13212,19 +13696,19 @@ msgstr "გაფრენა მარჯვნივ"
 msgid "Fly to lower right"
 msgstr ""
 
-#: engines/scumm/input.cpp:1421
+#: engines/scumm/input.cpp:1427
 msgid "Snap scroll on"
 msgstr "სწრაფი გადახვევა ჩართულია"
 
-#: engines/scumm/input.cpp:1423
+#: engines/scumm/input.cpp:1429
 msgid "Snap scroll off"
 msgstr "სწრაფი გადახვევა გამორთულია"
 
-#: engines/scumm/input.cpp:1436
+#: engines/scumm/input.cpp:1442
 msgid "Music volume: "
 msgstr "მუსიკის ხმის დონე: "
 
-#: engines/scumm/input.cpp:1453
+#: engines/scumm/input.cpp:1459
 msgid "Subtitle speed: "
 msgstr "სუბტიტრების სიჩქარე: "
 
@@ -13435,7 +13919,7 @@ msgid ""
 "unused crash and repair animations"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:999 engines/ultima/metaengine.cpp:89
+#: engines/scumm/metaengine.cpp:999 engines/ultima/metaengine.cpp:107
 msgid "Enable cheats"
 msgstr "ჩიტების ჩართვა"
 
@@ -13454,82 +13938,88 @@ msgid ""
 "Replace the rhinoceros interview text with the hidden programmer dialogue"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1198
+#: engines/scumm/metaengine.cpp:1189
+#, fuzzy
+#| msgid "Show hotspots"
+msgid "Hotspots"
+msgstr "ჰოტსპოტების ჩვენება"
+
+#: engines/scumm/metaengine.cpp:1210
 msgid "Down left"
 msgstr "დაბლა მარცხნივ"
 
-#: engines/scumm/metaengine.cpp:1211
+#: engines/scumm/metaengine.cpp:1223
 msgid "Down right"
 msgstr "დაბლა მარჯვნივ"
 
-#: engines/scumm/metaengine.cpp:1231
+#: engines/scumm/metaengine.cpp:1243
 msgid "Up left"
 msgstr "ზედა მარცხენა"
 
-#: engines/scumm/metaengine.cpp:1244
+#: engines/scumm/metaengine.cpp:1256
 msgid "Up right"
 msgstr "მაღლა მარჯვენა"
 
-#: engines/scumm/metaengine.cpp:1256
+#: engines/scumm/metaengine.cpp:1268
 msgid "Switch weapon"
 msgstr "იარაღის გადართვა"
 
 #. I18N: Lets one skip the bike/car fight sequences in Full Throttle
-#: engines/scumm/metaengine.cpp:1270
+#: engines/scumm/metaengine.cpp:1282
 msgid "Win the bike fight cheat"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1279
+#: engines/scumm/metaengine.cpp:1291
 msgid "Rebel Assault controls"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1281 engines/scumm/metaengine.cpp:1359
+#: engines/scumm/metaengine.cpp:1293 engines/scumm/metaengine.cpp:1371
 msgid "Aim up / menu up"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1286 engines/scumm/metaengine.cpp:1364
+#: engines/scumm/metaengine.cpp:1298 engines/scumm/metaengine.cpp:1376
 msgid "Aim down / menu down"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1291 engines/scumm/metaengine.cpp:1369
+#: engines/scumm/metaengine.cpp:1303 engines/scumm/metaengine.cpp:1381
 msgid "Aim left / menu left"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1296 engines/scumm/metaengine.cpp:1374
+#: engines/scumm/metaengine.cpp:1308 engines/scumm/metaengine.cpp:1386
 msgid "Aim right / menu right"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1329 engines/scumm/metaengine.cpp:1407
+#: engines/scumm/metaengine.cpp:1341 engines/scumm/metaengine.cpp:1419
 msgid "Fire / select"
 msgstr "ცეცხლი / მონიშვნა"
 
-#: engines/scumm/metaengine.cpp:1335
+#: engines/scumm/metaengine.cpp:1347
 msgid "Walk / menu back"
 msgstr "სიარული / მენიუ უკან"
 
-#: engines/scumm/metaengine.cpp:1340
+#: engines/scumm/metaengine.cpp:1352
 msgid "Skip / menu back"
 msgstr "გამოტოვება / მენიუ უკან"
 
-#: engines/scumm/metaengine.cpp:1357
+#: engines/scumm/metaengine.cpp:1369
 msgid "Rebel Assault II controls"
 msgstr ""
 
-#: engines/scumm/metaengine.cpp:1412
+#: engines/scumm/metaengine.cpp:1424
 #, fuzzy
 #| msgid "Change voices"
 msgid "Change view"
 msgstr "ხმების შეცვლა"
 
-#: engines/scumm/metaengine.cpp:1412
+#: engines/scumm/metaengine.cpp:1424
 msgid "Cover"
 msgstr "ყდა"
 
-#: engines/scumm/metaengine.cpp:1424
+#: engines/scumm/metaengine.cpp:1436
 msgid "Skip / back"
 msgstr "გამოტოვება / უკან"
 
-#: engines/scumm/metaengine.cpp:1431
+#: engines/scumm/metaengine.cpp:1443
 msgid "Skip / menu"
 msgstr "გამოტოვება / მენიუ"
 
@@ -13639,14 +14129,14 @@ msgid ""
 "required resources for MT-32. Using AdLib instead."
 msgstr ""
 
-#: engines/scumm/scumm.cpp:4420
+#: engines/scumm/scumm.cpp:4421
 msgid ""
 "Usually, Maniac Mansion would start now. But for that to work, the game "
 "files for Maniac Mansion have to be in the 'Maniac' directory inside the "
 "Tentacle game directory, and the game has to be added to ScummVM."
 msgstr ""
 
-#: engines/scumm/scumm.cpp:4544
+#: engines/scumm/scumm.cpp:4545
 msgid "Would you like to host or join a network play session?"
 msgstr ""
 
@@ -14101,6 +14591,14 @@ msgstr "პირველი გვერდი"
 msgid "Last page"
 msgstr "ბოლო გვერდი"
 
+#: engines/sherlock/metaengine.cpp:578
+msgid "Scroll left"
+msgstr "გადახვევა მარცხნივ"
+
+#: engines/sherlock/metaengine.cpp:584
+msgid "Scroll right"
+msgstr "გადახვევა მარჯვნივ"
+
 #: engines/sherlock/metaengine.cpp:649 engines/sherlock/metaengine.cpp:938
 msgid "Select option"
 msgstr "აირჩიეთ პარამეტრი"
@@ -14265,31 +14763,31 @@ msgstr "წინა საუბრის პარამეტრზე გა
 msgid "The \"sky.cpt\" engine data file has an incorrect size."
 msgstr ""
 
-#: engines/sky/metaengine.cpp:89
+#: engines/sky/metaengine.cpp:94
 msgid "Walk / Look / Talk"
 msgstr ""
 
-#: engines/sky/metaengine.cpp:107
+#: engines/sky/metaengine.cpp:112
 msgid "Skip / Close"
 msgstr "გამოტოვება / დახურვა"
 
-#: engines/sky/metaengine.cpp:115
+#: engines/sky/metaengine.cpp:120
 msgid "Open control panel"
 msgstr "მართვის პანელის გახსნა"
 
-#: engines/sky/metaengine.cpp:136
+#: engines/sky/metaengine.cpp:141
 msgid "Toggle really fast mode"
 msgstr "მართლა სწრაფი რეჟიმის გადართვა"
 
-#: engines/sky/metaengine.cpp:156
+#: engines/sky/metaengine.cpp:161
 msgid "Floppy intro"
 msgstr "შესავალი დისკეტებიდან"
 
-#: engines/sky/metaengine.cpp:157
+#: engines/sky/metaengine.cpp:162
 msgid "Use the floppy version's intro (CD version only)"
 msgstr ""
 
-#: engines/sky/metaengine.cpp:237
+#: engines/sky/metaengine.cpp:242
 msgid "WARNING: Deleting the autosave slot is not supported by this engine"
 msgstr ""
 
@@ -14373,6 +14871,140 @@ msgstr "გადაადგილება / ურთიერთქმედ
 msgid "Inventory / Skip dialog"
 msgstr "ინვენტარი / დიალოგის გამოტოვება"
 
+#: engines/snatcher/metaengine.cpp:208
+msgid "A - Draw Blaster, B - Cancel, C - Select/Shoot"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:209
+msgid "A - Draw Blaster, B - Select/Shoot, C - Cancel"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:210
+msgid "A - Cancel, B - Draw Blaster, C - Select/Shoot"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:211
+msgid "A - Cancel, B - Select/Shoot, C - Draw Blaster"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:212
+msgid "A - Select/Shoot, B - Cancel, C - Draw Blaster"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:213
+msgid "A - Select/Shoot, B - Draw Blaster, C - Cancel"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:216
+msgid "Buttons Config:"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:219
+msgid "Select Controller Buttons Config"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:227
+#, fuzzy
+#| msgid "Enable sound"
+msgid "Enable Lightgun"
+msgstr "ხმის ჩართვა"
+
+#: engines/snatcher/metaengine.cpp:227
+msgid "Enable lightgun emulation via mouse."
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:229
+#, fuzzy
+#| msgid "Color Blind Mode"
+msgid "Mono Sound Mode"
+msgstr "რეჟიმი დალტონიკებისთვის"
+
+#: engines/snatcher/metaengine.cpp:229
+#, fuzzy
+#| msgid "Disable demo mode"
+msgid "Disable stereo sound."
+msgstr "დემო რეჟიმის გამორთვა"
+
+#: engines/snatcher/metaengine.cpp:231
+#, fuzzy
+#| msgid "Volume controls"
+msgid "Enable Mouse Control"
+msgstr "ხმის კონტროლები"
+
+#: engines/snatcher/metaengine.cpp:231
+msgid "Enable optional mouse control (ScummVM feature)"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:294
+#, fuzzy
+#| msgid "Right mouse button"
+msgid "Lightgun Fire Button"
+msgstr "თაგუნის მარჯვენა ღილაკი"
+
+#: engines/snatcher/metaengine.cpp:295
+msgid "Lightgun Start Button"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:298
+msgid "Controller Button A"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:299
+msgid "Controller Button B"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:300
+msgid "Controller Button C"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:301
+msgid "Controller Start Button"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:302
+#, fuzzy
+#| msgid "Control"
+msgid "Controller Up"
+msgstr "კონტროლი"
+
+#: engines/snatcher/metaengine.cpp:303
+#, fuzzy
+#| msgid "Scroll Down"
+msgid "Controller Down"
+msgstr "ქვემოთ ჩამოწევა"
+
+#: engines/snatcher/metaengine.cpp:304
+#, fuzzy
+#| msgid "Control key"
+msgid "Controller Left"
+msgstr "კონტროლის ღილაკი"
+
+#: engines/snatcher/metaengine.cpp:305
+#, fuzzy
+#| msgid "Rotate Right"
+msgid "Controller Right"
+msgstr "მარჯვნივ შებრუნება"
+
+#: engines/snatcher/metaengine.cpp:306
+#, fuzzy
+#| msgid "Control key"
+msgid "Controller Up Left"
+msgstr "კონტროლის ღილაკი"
+
+#: engines/snatcher/metaengine.cpp:307
+msgid "Controller Up Right"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:308
+msgid "Controller Down Left"
+msgstr ""
+
+#: engines/snatcher/metaengine.cpp:309
+#, fuzzy
+#| msgid "Move down right"
+msgid "Controller Down Right"
+msgstr "მარჯვნივ-დაბლა გადასვლა"
+
 #: engines/stark/metaengine.cpp:41
 msgid "Load modded assets"
 msgstr "შეცვლილი აქტივების ჩატვირთვა"
@@ -14391,11 +15023,11 @@ msgid ""
 "full screen mode, at the cost of some details."
 msgstr ""
 
-#: engines/stark/metaengine.cpp:63 engines/ultima/metaengine.cpp:144
+#: engines/stark/metaengine.cpp:63 engines/ultima/metaengine.cpp:162
 msgid "Enable font anti-aliasing"
 msgstr "ფონტის მოგლუვების ჩართვა"
 
-#: engines/stark/metaengine.cpp:64 engines/ultima/metaengine.cpp:145
+#: engines/stark/metaengine.cpp:64 engines/ultima/metaengine.cpp:163
 msgid "When font anti-aliasing is enabled, the text is smoother."
 msgstr ""
 
@@ -14678,7 +15310,10 @@ msgstr ""
 msgid "Additional options:"
 msgstr "დამატებითი პარამეტრები:"
 
-#: engines/sword1/metaengine.cpp:301
+#: engines/sword1/metaengine.cpp:301 engines/ultima/ultima0/metaengine.cpp:43
+#: engines/ultima/ultima1/metaengine.cpp:44
+#: engines/ultima/ultima2/metaengine.cpp:44
+#: engines/ultima/ultima3/metaengine.cpp:44
 msgid "Main menu"
 msgstr "მთავარი მენიუ"
 
@@ -14953,25 +15588,25 @@ msgstr "თამაშის შენახვა და ჩატვირთ
 msgid "Main menu / Exit"
 msgstr "მთავარი მენიუ / გასვლა"
 
-#: engines/touche/metaengine.cpp:138
+#: engines/touche/metaengine.cpp:139
 msgid "Skip sequence / open quit dialog"
 msgstr ""
 
 #. I18N: The actor walking pace is increased
-#: engines/touche/metaengine.cpp:157
+#: engines/touche/metaengine.cpp:158
 msgid "Enable fast walk"
 msgstr "სწრაფი სიარულის ჩართვა"
 
 #. I18N: The actor walking pace is decreased
-#: engines/touche/metaengine.cpp:164
+#: engines/touche/metaengine.cpp:165
 msgid "Disable fast walk"
 msgstr "სწრაფი სიარულის გამორთვა"
 
-#: engines/touche/metaengine.cpp:176
+#: engines/touche/metaengine.cpp:177
 msgid "Toggle between voice / text / text and voice"
 msgstr ""
 
-#: engines/touche/metaengine.cpp:185
+#: engines/touche/metaengine.cpp:186
 msgid "Press \"Yes\" Key"
 msgstr "დააჭირეთ ღილაკს \"დიახ\""
 
@@ -15119,11 +15754,11 @@ msgstr ""
 msgid "Enable the USA specific version flags"
 msgstr ""
 
-#: engines/twine/metaengine.cpp:132 engines/ultima/metaengine.cpp:100
+#: engines/twine/metaengine.cpp:132 engines/ultima/metaengine.cpp:118
 msgid "Enable high resolution"
 msgstr "მაღალი გაფართოების ჩართვა"
 
-#: engines/twine/metaengine.cpp:133 engines/ultima/metaengine.cpp:101
+#: engines/twine/metaengine.cpp:133 engines/ultima/metaengine.cpp:119
 msgid "Enable a higher resolution for the game"
 msgstr ""
 
@@ -15356,178 +15991,548 @@ msgid ""
 "your system"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:67
+#: engines/ultima/metaengine.cpp:85
 msgid "Enable frame skipping"
 msgstr "კადრების გამოტოვების ჩართვა"
 
-#: engines/ultima/metaengine.cpp:68
+#: engines/ultima/metaengine.cpp:86
 msgid "Allow the game to skip animation frames when running too slow."
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:78
+#: engines/ultima/metaengine.cpp:96
 msgid "Enable frame limiting"
 msgstr "კადრების შეზღუდვის დაშვება"
 
-#: engines/ultima/metaengine.cpp:79
+#: engines/ultima/metaengine.cpp:97
 msgid "Limits the speed of the game to prevent running too fast."
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:90
+#: engines/ultima/metaengine.cpp:108
 msgid "Allow cheats by commands and a menu when player is clicked."
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:111
+#: engines/ultima/metaengine.cpp:129
 msgid "Play foot step sounds"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:112
+#: engines/ultima/metaengine.cpp:130
 msgid "Plays sound when the player moves."
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:122
+#: engines/ultima/metaengine.cpp:140
 msgid "Enable jump to mouse position"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:123
+#: engines/ultima/metaengine.cpp:141
 msgid ""
 "Jumping while not moving targets the mouse cursor rather than direction only."
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:133
+#: engines/ultima/metaengine.cpp:151
 msgid "Enable font replacement"
 msgstr "ფონტის ჩანაცვლების ჩართვა"
 
-#: engines/ultima/metaengine.cpp:134
+#: engines/ultima/metaengine.cpp:152
 msgid "Replaces game fonts with rendered fonts"
 msgstr ""
 
 #. I18N: Silencer is the player-character in Crusader games, known as the Avatar in Ultima series.
-#: engines/ultima/metaengine.cpp:156
+#: engines/ultima/metaengine.cpp:174
 msgid "Camera moves with Silencer"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:157
+#: engines/ultima/metaengine.cpp:175
 msgid ""
 "Camera tracks the player movement rather than snapping to defined positions."
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:167
+#: engines/ultima/metaengine.cpp:185
+msgid "Choose the attribute to boost"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:186
+msgid ""
+"Lets you choose which attribute is raised by the \"ALAKAZAM!\" gift from the "
+"Offer command, as the Ultima II Upgrade does, instead of it being random"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:196
+msgid "Mixed case, colored text"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:197
+msgid ""
+"Shows text in mixed case, and in color with the EGA graphics, as the Ultima "
+"II Upgrade does, instead of in capitals"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:207
+#, fuzzy
+#| msgid "Increase step size"
+msgid "Increase monster generation"
+msgstr "ნაბიჯის ზომის გაზრდა"
+
+#: engines/ultima/metaengine.cpp:208
+msgid ""
+"Doubles the rate monsters and ships appear in the world, and increases it in "
+"dungeons, as in the Ultima III Upgrade"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:218
+#, fuzzy
+#| msgid "Show memory consumption"
+msgid "Halve food consumption"
+msgstr "მეხსიერების ხარჯვის ჩვენება"
+
+#: engines/ultima/metaengine.cpp:219
+msgid ""
+"Food is eaten at half the original rate. The Ultima III Upgrade does this"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:229
+#, fuzzy
+#| msgid "Show options"
+msgid "Show moon phase icons"
+msgstr "პარამეტრების ჩვენება"
+
+#: engines/ultima/metaengine.cpp:230
+msgid ""
+"Shows the phases of the moons as pictures rather than numbers, as in the "
+"Ultima III Upgrade"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:240
+#, fuzzy
+#| msgid "Play simplified music"
+msgid "Play Upgrade music"
+msgstr "გამარტივებული მუსიკის დაკვრა"
+
+#: engines/ultima/metaengine.cpp:241
+msgid "Plays the music that the Ultima V Upgrade adds to the game"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:251
+#, fuzzy
+#| msgid "Play simplified music"
+msgid "Play MIDI music"
+msgstr "გამარტივებული მუსიკის დაკვრა"
+
+#: engines/ultima/metaengine.cpp:252
+msgid "Plays the music that the Ultima III Upgrade adds to the game"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:262
+#, fuzzy
+#| msgid "Toggle sound effects"
+msgid "Use Upgrade sound effects"
+msgstr "ხმის ეფექტების გადართვა"
+
+#: engines/ultima/metaengine.cpp:263
+msgid ""
+"Plays the sound effects with the timing of the Ultima III Upgrade, which "
+"doesn't depend on the speed of the computer"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:273 engines/ultima/metaengine.cpp:284
+#: engines/ultima/metaengine.cpp:295
+msgid "Use textured dungeon walls"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:274
+msgid ""
+"Draws the view in dungeons using pictures of stone walls, doors, ladders and "
+"chests rather than lines. Only used with VGA graphics"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:285
+msgid ""
+"Draws the view in dungeons using pictures of stone walls, doors, ladders, "
+"chests, coffins and monsters rather than lines. Only used with the EGA "
+"graphics"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:296
+msgid ""
+"Draws the view in dungeons using pictures of stone walls, doors, ladders, "
+"chests and monsters rather than lines. Only used with the EGA graphics, "
+"other than Commodore 64"
+msgstr ""
+
+#: engines/ultima/metaengine.cpp:306
 msgid "Always enable Christmas easter-egg"
 msgstr ""
 
-#: engines/ultima/metaengine.cpp:168
+#: engines/ultima/metaengine.cpp:307
 msgid "Enable the Christmas music at any time of year."
 msgstr ""
 
-#: engines/ultima/shared/early/ultima_early.cpp:68
-msgid "Could not find correct ultima.dat datafile"
+#: engines/ultima/shared/engine/graphics_options.cpp:47
+msgid ""
+"Which of the game's renderers to use. This can also be changed from the "
+"game's title screen."
 msgstr ""
 
-#: engines/ultima/ultima0/metaengine.cpp:49
+#: engines/ultima/shared/engine/graphics_options.cpp:48
+msgid "Which of the game's renderers to use."
+msgstr ""
+
+#: engines/ultima/ultima0/metaengine.cpp:42
+#: engines/ultima/ultima1/metaengine.cpp:43
+#: engines/ultima/ultima2/metaengine.cpp:43
+#: engines/ultima/ultima3/metaengine.cpp:43
+#, fuzzy
+#| msgid "Quit game"
+msgid "Exit game"
+msgstr "თამაშიდან გასვლა"
+
+#: engines/ultima/ultima0/metaengine.cpp:53
 msgid "Swing"
 msgstr "ჩარტყმა"
 
-#: engines/ultima/ultima0/metaengine.cpp:50
+#: engines/ultima/ultima0/metaengine.cpp:54
 msgid "Throw"
 msgstr "გადაგდება"
 
-#: engines/ultima/ultima0/metaengine.cpp:51
+#: engines/ultima/ultima0/metaengine.cpp:55
 msgid "Food"
 msgstr "საჭმელი"
 
-#: engines/ultima/ultima0/metaengine.cpp:52
+#: engines/ultima/ultima0/metaengine.cpp:56
 msgid "Rapier"
 msgstr "დაშნა"
 
-#: engines/ultima/ultima0/metaengine.cpp:53
+#: engines/ultima/ultima0/metaengine.cpp:57
 msgid "Axe"
 msgstr "ცული"
 
-#: engines/ultima/ultima0/metaengine.cpp:54
+#: engines/ultima/ultima0/metaengine.cpp:58
 msgid "Shield"
 msgstr "ფარი"
 
-#: engines/ultima/ultima0/metaengine.cpp:55
+#: engines/ultima/ultima0/metaengine.cpp:59
 msgid "Bow & arrow"
 msgstr "მშვილდისარი"
 
-#: engines/ultima/ultima0/metaengine.cpp:56
+#: engines/ultima/ultima0/metaengine.cpp:60
 msgid "Magic amulet"
 msgstr "ჯადოსნური გულსაკიდი"
 
-#: engines/ultima/ultima0/metaengine.cpp:57
+#: engines/ultima/ultima0/metaengine.cpp:61
 msgid "Amulet option 1"
 msgstr "ამულეტის პარამეტრი 1"
 
-#: engines/ultima/ultima0/metaengine.cpp:58
+#: engines/ultima/ultima0/metaengine.cpp:62
 msgid "Amulet option 2"
 msgstr "ამულეტის პარამეტრი 2"
 
-#: engines/ultima/ultima0/metaengine.cpp:59
+#: engines/ultima/ultima0/metaengine.cpp:63
 msgid "Amulet option 3"
 msgstr "ამულეტის პარამეტრი 3"
 
-#: engines/ultima/ultima0/metaengine.cpp:60
+#: engines/ultima/ultima0/metaengine.cpp:64
 msgid "Amulet option 4"
 msgstr "ამულეტის პარამეტრი 4"
 
-#: engines/ultima/ultima0/metaengine.cpp:65
+#: engines/ultima/ultima0/metaengine.cpp:69
 msgid "North"
 msgstr "ჩრდილოეთი"
 
-#: engines/ultima/ultima0/metaengine.cpp:66
+#: engines/ultima/ultima0/metaengine.cpp:70
 msgid "South"
 msgstr "სამხრეთი"
 
-#: engines/ultima/ultima0/metaengine.cpp:67
+#: engines/ultima/ultima0/metaengine.cpp:71
 msgid "West"
 msgstr "დასავლეთი"
 
-#: engines/ultima/ultima0/metaengine.cpp:68
+#: engines/ultima/ultima0/metaengine.cpp:72
 msgid "East"
 msgstr "აღმოსავლეთი"
 
-#: engines/ultima/ultima0/metaengine.cpp:69
-#: engines/ultima/ultima0/metaengine.cpp:83
+#: engines/ultima/ultima0/metaengine.cpp:73
+#: engines/ultima/ultima0/metaengine.cpp:87
 msgid "Enter / Exit"
 msgstr "შესვლა / გასვლა"
 
-#: engines/ultima/ultima0/metaengine.cpp:72
-#: engines/ultima/ultima0/metaengine.cpp:86
+#: engines/ultima/ultima0/metaengine.cpp:76
+#: engines/ultima/ultima0/metaengine.cpp:90
 msgid "Pass / Wait"
 msgstr "გატარება / მოცდა"
 
-#: engines/ultima/ultima0/metaengine.cpp:73
-#: engines/ultima/ultima0/metaengine.cpp:87
+#: engines/ultima/ultima0/metaengine.cpp:77
+#: engines/ultima/ultima0/metaengine.cpp:91
 msgid "Minimap"
 msgstr "მინირუკა"
 
-#: engines/ultima/ultima0/metaengine.cpp:79
+#: engines/ultima/ultima0/metaengine.cpp:83
 msgid "Turn around"
 msgstr "შემობრუნება"
 
-#: engines/ultima/ultima0/metaengine.cpp:98
-#: engines/ultima/ultima0/metaengine.cpp:106
-#: engines/ultima/ultima0/metaengine.cpp:111
-#: engines/ultima/ultima0/metaengine.cpp:117
-#: engines/ultima/ultima0/metaengine.cpp:123
+#: engines/ultima/ultima0/metaengine.cpp:102
+#: engines/ultima/ultima0/metaengine.cpp:110
+#: engines/ultima/ultima0/metaengine.cpp:115
+#: engines/ultima/ultima0/metaengine.cpp:121
+#: engines/ultima/ultima0/metaengine.cpp:127
+#: engines/ultima/ultima1/metaengine.cpp:119
+#: engines/ultima/ultima1/metaengine.cpp:125
+#: engines/ultima/ultima1/metaengine.cpp:130
+#: engines/ultima/ultima1/metaengine.cpp:136
+#: engines/ultima/ultima2/metaengine.cpp:89
+#: engines/ultima/ultima2/metaengine.cpp:95
+#: engines/ultima/ultima2/metaengine.cpp:100
+#: engines/ultima/ultima3/metaengine.cpp:89
+#: engines/ultima/ultima3/metaengine.cpp:95
+#: engines/ultima/ultima3/metaengine.cpp:100
 msgid "Basic keys"
 msgstr "ძირითადი ღილაკები"
 
-#: engines/ultima/ultima0/metaengine.cpp:99
-#: engines/ultima/ultima0/metaengine.cpp:112
+#: engines/ultima/ultima0/metaengine.cpp:103
+#: engines/ultima/ultima0/metaengine.cpp:116
 msgid "Menu keys"
 msgstr "მენიუს ღილაკები"
 
-#: engines/ultima/ultima0/metaengine.cpp:100
-#: engines/ultima/ultima0/metaengine.cpp:118
+#: engines/ultima/ultima0/metaengine.cpp:104
+#: engines/ultima/ultima0/metaengine.cpp:122
 msgid "Overworld keys"
 msgstr "Overworld-ის ღილაკები"
 
-#: engines/ultima/ultima0/metaengine.cpp:101
-#: engines/ultima/ultima0/metaengine.cpp:124
+#: engines/ultima/ultima0/metaengine.cpp:105
+#: engines/ultima/ultima0/metaengine.cpp:128
 msgid "Dungeon keys"
 msgstr "მიწისქვეშეთის ღილაკები"
+
+#: engines/ultima/ultima1/gfx/render_mode.cpp:34
+#, fuzzy
+#| msgid "PC-9801 (8 Colors)"
+msgid "CGA (4 colors)"
+msgstr "PC-9801 (8 ფერი)"
+
+#: engines/ultima/ultima1/gfx/render_mode.cpp:34
+#, fuzzy
+#| msgid "Windows (16 Colors)"
+msgid "EGA / Tandy (16 colors)"
+msgstr "Windows (16 ფერი)"
+
+#: engines/ultima/ultima1/metaengine.cpp:53
+#, fuzzy
+#| msgid "Attack 1"
+msgid "Attack Up"
+msgstr "შეტევა 1"
+
+#: engines/ultima/ultima1/metaengine.cpp:54
+#, fuzzy
+#| msgid "Attack 1"
+msgid "Attack Down"
+msgstr "შეტევა 1"
+
+#: engines/ultima/ultima1/metaengine.cpp:55
+#, fuzzy
+#| msgid "Attack 1"
+msgid "Attack Left"
+msgstr "შეტევა 1"
+
+#: engines/ultima/ultima1/metaengine.cpp:56
+#, fuzzy
+#| msgid "Attack 1"
+msgid "Attack Right"
+msgstr "შეტევა 1"
+
+#: engines/ultima/ultima1/metaengine.cpp:58
+#: engines/ultima/ultima1/metaengine.cpp:89
+#: engines/ultima/ultima2/metaengine.cpp:54
+#: engines/ultima/ultima3/metaengine.cpp:54
+#: engines/ultima/ultima4/metaengine.cpp:49
+msgid "Board"
+msgstr "დაფა"
+
+#: engines/ultima/ultima1/metaengine.cpp:64
+#: engines/ultima/ultima1/metaengine.cpp:95
+msgid "Hyperjump"
+msgstr ""
+
+#: engines/ultima/ultima1/metaengine.cpp:65
+#: engines/ultima/ultima1/metaengine.cpp:96
+#, fuzzy
+#| msgid "Info"
+msgid "Inform"
+msgstr "ინფორმაცია"
+
+#: engines/ultima/ultima1/metaengine.cpp:66
+#: engines/ultima/ultima1/metaengine.cpp:97
+#: engines/ultima/ultima2/metaengine.cpp:63
+#: engines/ultima/ultima3/metaengine.cpp:63
+#, fuzzy
+#| msgid "Climb"
+msgid "Klimb"
+msgstr "აცოცება"
+
+#: engines/ultima/ultima1/metaengine.cpp:67
+#: engines/ultima/ultima1/metaengine.cpp:98
+msgid "Noise"
+msgstr ""
+
+#: engines/ultima/ultima1/metaengine.cpp:70
+#: engines/ultima/ultima1/metaengine.cpp:101
+#: engines/ultima/ultima2/metaengine.cpp:70
+#: engines/ultima/ultima3/metaengine.cpp:70
+#, fuzzy
+#| msgid "Read"
+msgid "Ready"
+msgstr "წაკითხვა"
+
+#: engines/ultima/ultima1/metaengine.cpp:71
+#: engines/ultima/ultima1/metaengine.cpp:102
+#: engines/ultima/ultima2/metaengine.cpp:71
+#: engines/ultima/ultima3/metaengine.cpp:71
+msgid "Steal"
+msgstr ""
+
+#: engines/ultima/ultima1/metaengine.cpp:72
+#: engines/ultima/ultima1/metaengine.cpp:103
+#: engines/ultima/ultima2/metaengine.cpp:72
+#: engines/ultima/ultima3/metaengine.cpp:72
+#, fuzzy
+#| msgid "Translation"
+msgid "Transact"
+msgstr "თარგმანი"
+
+#: engines/ultima/ultima1/metaengine.cpp:74
+#: engines/ultima/ultima1/metaengine.cpp:105
+#, fuzzy
+#| msgid "Mode change"
+msgid "View change"
+msgstr "რეჟიმის შეცვლა"
+
+#: engines/ultima/ultima1/metaengine.cpp:75
+#: engines/ultima/ultima1/metaengine.cpp:106
+#: engines/ultima/ultima2/metaengine.cpp:76
+#: engines/ultima/ultima3/metaengine.cpp:76
+msgid "eXit"
+msgstr ""
+
+#: engines/ultima/ultima1/metaengine.cpp:76
+#: engines/ultima/ultima1/metaengine.cpp:107
+#: engines/ultima/ultima2/metaengine.cpp:78
+#: engines/ultima/ultima3/metaengine.cpp:78
+#, fuzzy
+#| msgid "Stats"
+msgid "Ztats"
+msgstr "სტატისტიკა"
+
+#. I18N: Going over something carefully
+#: engines/ultima/ultima1/metaengine.cpp:77
+#: engines/ultima/ultima1/metaengine.cpp:108
+#: engines/ultima/ultima2/metaengine.cpp:68
+#: engines/ultima/ultima3/metaengine.cpp:68
+#: engines/ultima/ultima4/metaengine.cpp:66
+msgid "Pass"
+msgstr "პაროლი"
+
+#: engines/ultima/ultima1/metaengine.cpp:120
+#: engines/ultima/ultima1/metaengine.cpp:131
+#: engines/ultima/ultima1/metaengine.cpp:137
+#: engines/ultima/ultima2/metaengine.cpp:90
+#: engines/ultima/ultima2/metaengine.cpp:101
+#: engines/ultima/ultima3/metaengine.cpp:90
+#: engines/ultima/ultima3/metaengine.cpp:101
+#, fuzzy
+#| msgid "Game"
+msgid "Gameplay keys"
+msgstr "თამაში"
+
+#: engines/ultima/ultima2/data/data.cpp:45
+#: engines/ultima/ultima3/data/data.cpp:41
+#: engines/ultima/ultima5/data/data.cpp:43
+#, fuzzy
+#| msgid "<original>"
+msgid "Original (CGA)"
+msgstr "<ორიგინალი>"
+
+#: engines/ultima/ultima2/data/data.cpp:45
+#: engines/ultima/ultima3/data/data.cpp:41
+msgid "Composite monitor (CGA)"
+msgstr ""
+
+#: engines/ultima/ultima2/data/data.cpp:45
+#, fuzzy
+#| msgid "Standard"
+msgid "Standard EGA"
+msgstr "სტანდარტული"
+
+#: engines/ultima/ultima2/data/data.cpp:46
+msgid "Classic EGA (v1.0)"
+msgstr ""
+
+#: engines/ultima/ultima2/data/data.cpp:46
+msgid "Alternate EGA (Wiltshire Dragon)"
+msgstr ""
+
+#: engines/ultima/ultima2/data/data.cpp:46
+msgid "Commodore 64"
+msgstr ""
+
+#: engines/ultima/ultima2/metaengine.cpp:56
+#: engines/ultima/ultima3/metaengine.cpp:56
+#: engines/ultima/ultima4/metaengine.cpp:52
+#: engines/ultima/ultima8/metaengine.cpp:107
+msgid "Descend"
+msgstr "ჩასვლა"
+
+#: engines/ultima/ultima2/metaengine.cpp:60
+#: engines/ultima/ultima3/metaengine.cpp:60
+msgid "Hyper"
+msgstr ""
+
+#: engines/ultima/ultima2/metaengine.cpp:61
+#: engines/ultima/ultima3/metaengine.cpp:61
+#, fuzzy
+#| msgid "Ignite"
+msgid "Ignite torch"
+msgstr "ანთება"
+
+#: engines/ultima/ultima2/metaengine.cpp:64
+#: engines/ultima/ultima3/metaengine.cpp:64
+#, fuzzy
+#| msgid "Launcher"
+msgid "Launch"
+msgstr "გამშვები"
+
+#: engines/ultima/ultima2/metaengine.cpp:66
+#: engines/ultima/ultima3/metaengine.cpp:66
+#, fuzzy
+#| msgid "Pause game"
+msgid "Negate time"
+msgstr "თამაშის შეჩერება"
+
+#: engines/ultima/ultima2/metaengine.cpp:67
+#: engines/ultima/ultima3/metaengine.cpp:67
+msgid "Offer"
+msgstr ""
+
+#: engines/ultima/ultima2/metaengine.cpp:75
+#: engines/ultima/ultima3/metaengine.cpp:75
+#: engines/ultima/ultima4/metaengine.cpp:75
+msgid "Wear armor"
+msgstr "აბჯრის ჩაცმა"
+
+#: engines/ultima/ultima2/metaengine.cpp:77
+#: engines/ultima/ultima3/metaengine.cpp:77
+#: engines/ultima/ultima4/metaengine.cpp:76
+msgid "Yell"
+msgstr "ყვირილი"
+
+#: engines/ultima/ultima3/data/data.cpp:41
+#: engines/ultima/ultima5/data/data.cpp:43
+#, fuzzy
+#| msgid "PC-9801 (16 Colors)"
+msgid "EGA (16 colors)"
+msgstr "PC-9801 (16 ფერი)"
+
+#: engines/ultima/ultima3/data/data.cpp:41
+#, fuzzy
+#| msgid "PC-9821 (256 Colors)"
+msgid "VGA (256 colors)"
+msgstr "PC-9821 (256 ფერი)"
 
 #: engines/ultima/ultima4/metaengine.cpp:43
 #: engines/ultima/ultima4/metaengine.cpp:133
@@ -15535,15 +16540,6 @@ msgstr "მიწისქვეშეთის ღილაკები"
 #: engines/ultima/ultima4/metaengine.cpp:148
 msgid "Abort action"
 msgstr "ქმედების შეწყვეტა"
-
-#: engines/ultima/ultima4/metaengine.cpp:49
-msgid "Board"
-msgstr "დაფა"
-
-#: engines/ultima/ultima4/metaengine.cpp:52
-#: engines/ultima/ultima8/metaengine.cpp:107
-msgid "Descend"
-msgstr "ჩასვლა"
 
 #: engines/ultima/ultima4/metaengine.cpp:56
 msgid "Get chest"
@@ -15578,11 +16574,6 @@ msgstr "ახალი ბრძანება"
 msgid "Open door"
 msgstr "კარის გახსნა"
 
-#. I18N: Going over something carefully
-#: engines/ultima/ultima4/metaengine.cpp:66
-msgid "Pass"
-msgstr "პაროლი"
-
 #. I18N: Peer is used to look through keyholes or other small openings
 #: engines/ultima/ultima4/metaengine.cpp:68
 msgid "Peer"
@@ -15599,14 +16590,6 @@ msgstr "მზა იარაღი"
 #: engines/ultima/ultima4/metaengine.cpp:72
 msgid "Stats"
 msgstr "სტატისტიკა"
-
-#: engines/ultima/ultima4/metaengine.cpp:75
-msgid "Wear armor"
-msgstr "აბჯრის ჩაცმა"
-
-#: engines/ultima/ultima4/metaengine.cpp:76
-msgid "Yell"
-msgstr "ყვირილი"
 
 #: engines/ultima/ultima4/metaengine.cpp:83
 msgid "Speed down"
@@ -17126,8 +18109,40 @@ msgid ""
 "supported. Continue launching game?"
 msgstr ""
 
-#~ msgid "Toggle virtual keyboard"
-#~ msgstr "ვირტუალური კლავიატურის გადართვა"
+#, fuzzy
+#~| msgid "Perform default action"
+#~ msgid "Perform action"
+#~ msgstr "ნაგულისხმევი ქმედების შესრულება"
+
+#, fuzzy
+#~| msgid "Next action"
+#~ msgid "Next action / Cancel"
+#~ msgstr "შემდეგი ქმედება"
+
+#, fuzzy
+#~| msgid "Scroll to top left"
+#~ msgid "Scroll to the left edge"
+#~ msgstr "გადახვევა ზედა მარცხენა მხარეს"
+
+#, fuzzy
+#~| msgid "Scroll to bottom right"
+#~ msgid "Scroll to the right edge"
+#~ msgstr "გადახვევა ქვედა მარჯვენა მხარეს"
+
+#, fuzzy
+#~| msgid "Skip cutscene"
+#~ msgid "Skip cutscene / Cancel action / Menu"
+#~ msgstr "საწყისი ეკრანის გამოტოვება"
+
+#, fuzzy
+#~| msgid "Cancel action"
+#~ msgid "Cancel action / Menu"
+#~ msgstr "ქმედების გაუქმება"
+
+#, fuzzy
+#~| msgid "Skip intro"
+#~ msgid "Skip intro / Skip line"
+#~ msgstr "შესავლის გამოტოვება"
 
 #, fuzzy
 #~| msgid "Move back"
@@ -17214,9 +18229,6 @@ msgstr ""
 
 #~ msgid "Rotate Left"
 #~ msgstr "მარცხნივ შებრუნება"
-
-#~ msgid "Rotate Right"
-#~ msgstr "მარჯვნივ შებრუნება"
 
 #~ msgid "Face Forward"
 #~ msgstr "სახე წინ"
@@ -17380,9 +18392,6 @@ msgstr ""
 #~ msgid "Scroll Up"
 #~ msgstr "მაღლა აქაჩვა"
 
-#~ msgid "Scroll Down"
-#~ msgstr "ქვემოთ ჩამოწევა"
-
 #~ msgid "Save Game"
 #~ msgstr "თამაშის შენახვა"
 
@@ -17409,9 +18418,6 @@ msgstr ""
 
 #~ msgid "Move down left"
 #~ msgstr "ქვემოთ-მარცხნივ გადასვლა"
-
-#~ msgid "Move down right"
-#~ msgstr "მარჯვნივ-დაბლა გადასვლა"
 
 #~ msgid "Option dialog"
 #~ msgstr "არჩევნის დიალოგი"
@@ -17489,9 +18495,6 @@ msgstr ""
 #~| msgid "Side Step"
 #~ msgid "Step"
 #~ msgstr "ნაბიჯი გვერდით"
-
-#~ msgid "Show memory consumption"
-#~ msgstr "მეხსიერების ხარჯვის ჩვენება"
 
 #~ msgctxt "Options menu"
 #~ msgid "Language selection"

@@ -24,6 +24,7 @@
 #include "common/random.h"
 
 #include "engines/nancy/nancy.h"
+#include "engines/nancy/graphics.h"
 #include "engines/nancy/sound.h"
 #include "engines/nancy/puzzledata.h"
 
@@ -125,9 +126,17 @@ void Manager::takeEngineAction(const Action &action) {
 	} else if (action.target.equalsIgnoreCase("Engine_Tasklist")) {
 		onTasklistAction(action);
 	} else if (action.target.equalsIgnoreCase("Engine_Loader")) {
-		onLoaderAction(action);
+		if (g_nancy->getGameType() == kGameTypeNancyDossier1) {
+			onProfileLoaderAction(action);
+		} else {
+			onLoaderAction(action);
+		}
 	} else if (action.target.equalsIgnoreCase("Engine_Saver")) {
-		onSaverAction(action);
+		if (g_nancy->getGameType() == kGameTypeNancyDossier1) {
+			onProfileSaverAction(action);
+		} else {
+			onSaverAction(action);
+		}
 	} else if (action.target.equalsIgnoreCase("Engine_SaveQuery")) {
 		onSaveQueryAction(action);
 	} else if (action.target.equalsIgnoreCase("Engine_SaveOverwrite")) {
@@ -153,6 +162,8 @@ void Manager::takeEngineAction(const Action &action) {
 		onFlagsAction(action);
 	} else if (action.target.equalsIgnoreCase("Engine_Sound")) {
 		onSoundAction(action);
+	} else if (action.target.equalsIgnoreCase("Engine_Font")) {
+		onFontAction(action);
 	} else {
 		debugC(3, kDebugEngine, "Unhandled NDUI engine action %d on \"%s\" from \"%s\"", action.type, action.target.c_str(), action.sender.c_str());
 	}
@@ -324,8 +335,13 @@ void Manager::onSceneChange(uint16 sceneID) {
 void Manager::createItemButtons() {
 	Panel *panel = findPanel("InvDialog");
 
-	// Nancy19 makes them one at a time, with the script of the panel
+	// Nancy19 makes them one at a time, with the script of the panel. Lights,
+	// Camera, Curses makes each one when its item is first shown.
 	if (panel && g_nancy->getGameType() >= kGameTypeNancy19) {
+		if (g_nancy->getGameType() == kGameTypeNancyDossier1) {
+			return;
+		}
+
 		const INVD *items = GetEngineData(INVD);
 		assert(items);
 
@@ -364,6 +380,16 @@ void Manager::createItemButtons() {
 }
 
 void Manager::showInventoryItem(int16 itemID, bool show) {
+	// The scripts of Lights, Camera, Curses number the buttons as they get them,
+	// which is where the items are in the inventory
+	if (show && g_nancy->getGameType() == kGameTypeNancyDossier1 && !findItemButton(itemID)) {
+		Panel *panel = findPanel("InvDialog");
+		const INVD *items = GetEngineData(INVD);
+		if (panel && items && itemID >= 0 && (uint)itemID < items->items.size()) {
+			panel->addItemButton(items->items[itemID]);
+		}
+	}
+
 	takeAction(show ? kActionShowItem : kActionHideItem, "InvDialog", (double)itemID);
 }
 
@@ -395,6 +421,27 @@ void Manager::registerValueDisplay(const Common::String &valueName, const Common
 
 // Value displays follow the value table, and timer displays what is left of their timer
 void Manager::update() {
+	if (_isProfileLoadRequested) {
+		runProfileLoad();
+	}
+
+	// The original changes scenes before it autosaves, so a scene that asks for
+	// another one is never saved. When "Play" is pressed, the main menu of
+	// Resorting to Danger allows saving and asks for the scene of the new game
+	// at the same time, and the menu must not be saved.
+	if (_isAutosavePending && _isSavingAllowed && _request.type == kRequestNone && !NancySceneState.isSceneChangePending()) {
+		Common::String autosaveName = _autosaveName;
+		const ScriptBootData *boot = (const ScriptBootData *)g_nancy->getEngineData("ScriptBootData");
+		if (autosaveName.empty() && boot && g_nancy->getGameType() == kGameTypeNancyDossier2) {
+			autosaveName = boot->autoSaveName;
+		}
+
+		if (!autosaveName.empty()) {
+			_isAutosavePending = false;
+			requestSave(autosaveName);
+		}
+	}
+
 	if (g_nancy->getGameType() >= kGameTypeNancy19) {
 		ScriptValueData *values = (ScriptValueData *)NancySceneState.getPuzzleData(ScriptValueData::getTag());
 		for (ValueDisplay &display : _valueDisplays) {
@@ -458,6 +505,10 @@ void Manager::addJournalEntry(const Common::String &pageName, const Common::Stri
 	takeAction(kActionAddText, textKey, autotext->texts.getValOrDefault(textKey));
 }
 
+void Manager::removeJournalEntry(const Common::String &textKey) {
+	destroyObject(textKey);
+}
+
 void Manager::onJournalAction(const Action &action) {
 	if (action.type == kActionShow) {
 		if (!_shownJournalPage.empty()) {
@@ -505,6 +556,11 @@ void Manager::addTasklistEntry(const Common::String &textKey, int16 flag) {
 			break;
 		}
 	}
+}
+
+void Manager::removeTasklistEntry(const Common::String &textKey) {
+	_tasklistFlags.erase(textKey);
+	destroyObject(textKey);
 }
 
 void Manager::onTasklistAction(const Action &action) {
@@ -574,6 +630,28 @@ void Manager::onSoundAction(const Action &action) {
 	} else if (index != -1) {
 		g_nancy->_sound->pauseSound(channel, false);
 		_pausedChannels.remove_at(index);
+	}
+}
+
+// Nancy18+: the text size of the options, in percent. A radio button asks
+// whether its size is the one in use, and sets it when picked.
+void Manager::onFontAction(const Action &action) {
+	const double kSameScale = 0.01;
+	const double scale = action.value / 100.0;
+
+	if (action.type == kActionQuery) {
+		const bool isInUse = ABS(g_nancy->_graphics->getFontScale() - scale) < kSameScale;
+		takeAction(kActionSetValue, action.sender, isInUse ? 1.0 : 0.0);
+	} else if (action.type == kActionSetValue && scale > 0.0) {
+		ConfMan.setInt("font_scale", (int)action.value);
+		g_nancy->_graphics->setFontScale(scale);
+
+		// Controls as tall as their text grow or shrink with it
+		for (Panel *panel : _panels) {
+			panel->refitText();
+		}
+
+		g_nancy->_graphics->redrawAll();
 	}
 }
 
@@ -656,6 +734,11 @@ void Manager::setCaption(const Common::String &text) {
 	}
 
 	takeAction(kActionSetText, "CCText", text);
+
+	// Dossier2's caption box is up only while there is a caption
+	if (g_nancy->getGameType() == kGameTypeNancyDossier2) {
+		takeAction(text.empty() ? kActionHide : kActionShow, "CCTextDialog", 0.0);
+	}
 }
 
 // The time of day is shown as "1:05 pm", grayed out at night

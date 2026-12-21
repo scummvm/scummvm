@@ -1,0 +1,111 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef NGI_NGI32_H
+#define NGI_NGI32_H
+
+#include "common/array.h"
+#include "common/rect.h"
+#include "common/scummsys.h"
+
+namespace Graphics {
+class ManagedSurface;
+}
+
+namespace NGI {
+
+struct Bitmap;
+
+// The drawing of Ngi32.dll on the 32 bit virtual screen (200502 on), see docs/ngi32-builds.md
+
+/** FONTnn.EFT as ngiGetFntInfo reads it (FNTINFO of the DLL); the colour is 0x00RRGGBB */
+struct FontInfo {
+	/** [0] height of a glyph row set, header +4 */
+	int _height = 0;
+	/** [1] spacing added to every glyph advance, header +8 */
+	int _spacing = 0;
+	/** [2] colour 0x00RRGGBB, ngiGetFntInfo sets 0xFFFF */
+	uint32 _color = 0xFFFF;
+	/** [3] the file */
+	const byte *_file = nullptr;
+	/** [4] header +12 */
+	int _field4 = 0;
+};
+
+/** vrtPutDib: the part src at (x, y), blend mode 1 if alpha < 255; false for other pictures */
+bool vrtPutDib(Graphics::ManagedSurface &surface, const Bitmap &bitmap, const Common::Rect &src, int x, int y, byte alpha);
+/** ngiDibRleTo8888: the pixels in memory order (the bottom row first) */
+void ngiDibRleTo8888(const byte *rle, int size, int width, int height, uint32 *pixels);
+/** ngiDib8888ToRle */
+void ngiDib8888ToRle(const uint32 *pixels, int width, int height, Common::Array<byte> &rle);
+/** ngiGetFntInfo: the file stays owned by the caller */
+void ngiGetFntInfo(const byte *file, FontInfo *info);
+/** ngiGetTextWidth */
+int ngiGetTextWidth(const FontInfo *info, const char *text);
+/** vrtPutText: the glyphs are drawn into the screen surface at (x, y) */
+void vrtPutText(const FontInfo *info, const char *text, int x, int y);
+/** vrtLine (10005970): the pixels of the pattern (all bits set: solid), clipped to the screen */
+void vrtLine(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2);
+/** vrtRectangle: both corners are inside, colour 0x00RRGGBB; alpha < 255 is blend mode 1 */
+void vrtRectangle(uint32 color, int x1, int y1, int x2, int y2, byte alpha = 0xFF);
+
+// The 16 bit virtual screen (ngiTuneDirectDraw 0x1004, 800x600, RGB565), docs/pilot7-ngi32.md
+
+/** The DIB of the DLL: x, y, width, height, data, type, flags (+ the size of the data) */
+struct Dib16 {
+	int _x = 0;
+	int _y = 0;
+	int _width = 0;
+	int _height = 0;
+	/** [4] the pixels as the file has them */
+	const byte *_data = nullptr;
+	/** the bytes at _data, nothing is read beyond them (crash guard) */
+	int _size = 0;
+	/** [5] RB, CB 00 00 or CB 05 65 */
+	uint32 _type = 0;
+	/** [7] bit 24 is the colour key */
+	uint32 _flags = 0;
+};
+
+/** ngiSetPalettePointer (10001270): 256 dwords of 565 colours, the table is copied */
+void ngiSetPalettePointer(const uint32 *palette);
+/** ngiGetPalettePointer (10001280): the 256 dwords that ngiSetPalettePointer set */
+const uint32 *ngiGetPalettePointer();
+/** vrtBind (10004D00) of the 16 bit screen: origin 0, 0 and the clip rectangle 0, 0, 799, 599 */
+void vrtBind16();
+/** vrtSetOrigin (10004E90) */
+void vrtSetOrigin(int x, int y);
+/** vrtSetClipRect (10004ED0): inclusive corners, relative to the origin, cut to the screen */
+void vrtSetClipRect(int left, int top, int right, int bottom);
+/** vrtGetClipRect (10004F40): left, top, right, bottom relative to the origin */
+void vrtGetClipRect(int *rect);
+/** vrtPutDib (10006340), 16 bit: blend mode 1 if blendMode; returns the changed rectangle */
+Common::Rect vrtPutDib16(Graphics::ManagedSurface &surface, const Dib16 &dib, bool blendMode, byte alpha);
+/** Bitmap_reverseImage (431440): the mirrored pixels of a DIB, empty for other types */
+void ngiReverseDib(const Dib16 &dib, int size, Common::Array<byte> &mirrored);
+/** vrtRectangle (10005980), 16 bit: colour 0x00RRGGBB, inclusive corners; returns the area */
+Common::Rect vrtRectangle16(Graphics::ManagedSurface &surface, uint32 color, int x1, int y1, int x2, int y2, bool blendMode, byte alpha);
+/** vrtPutText (10006CE0), 16 bit: no clip; returns the changed rectangle */
+Common::Rect vrtPutText16(Graphics::ManagedSurface &surface, const FontInfo *info, const char *text, int x, int y);
+
+} // End of namespace NGI
+
+#endif

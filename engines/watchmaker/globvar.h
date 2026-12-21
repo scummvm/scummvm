@@ -233,8 +233,8 @@ struct Init : public SerializableAsset {
 
 		uint16 numNames = stream.readUint16LE();
 		uint16 numRoles = stream.readUint16LE();
-		_creditsNames = SerializableDynamicArray<SCreditsName>(numNames);
-		_creditsRoles = SerializableDynamicArray<SCreditsRole>(numRoles);
+		_creditsNames.resize(numNames);
+		_creditsRoles.resize(numRoles);
 		_creditsNames.loadFromStream(stream);
 		_creditsRoles.loadFromStream(stream);
 

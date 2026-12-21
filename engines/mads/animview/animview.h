@@ -51,7 +51,7 @@ extern bool timerFlag1;
 extern bool peelFlag;
 extern int runCtr1;
 extern int runFx;
-extern long timer1, timer2;;
+extern long timer1, timer2;
 extern AnimPtr current_anim;
 extern AnimInterPtr current_anim_inter;
 extern int speechIndex;

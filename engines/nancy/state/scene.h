@@ -156,6 +156,9 @@ public:
 	// which is the main stream
 	SceneStreamManager &getStreams() { return _streams; }
 
+	// Whether the main stream or another one is about to go to another scene
+	bool isSceneChangePending() const { return _state == kLoad || _streams.hasSceneChange(); }
+
 #ifdef ENABLE_NANCY_V4
 	// Nancy19: the script of the main scene; null while there is none
 	Script::SceneContext *getScriptScene() const { return _scriptScene; }
@@ -208,7 +211,8 @@ public:
 	void requestSleep() { _timers.sleepRequested = true; }
 	void setPlayerDay(int16 day);
 
-	void addItemToInventory(int16 id);
+	// Nancy29 scripts can put an item in front of the others
+	void addItemToInventory(int16 id, bool isAddedToFront = false);
 
 	// Nancy10 and up: the items, in the order the inventory shows them
 	const Common::Array<int16> &getInventoryOrder() { return _inventoryBox.getOrder(); }
@@ -343,6 +347,13 @@ public:
 	void processMainStream();
 	double getFrameSeconds() const { return _frameSeconds; }
 
+	// How long the last frame took for a stream: no time passes for the game
+	// while a menu has paused it, but the UI stream of later games keeps going
+	double getStreamFrameSeconds(const Common::String &streamName) const;
+
+	// Stops the game and its sounds, while a menu covers it
+	void setGamePaused(bool isPaused);
+
 	SceneChangeDescription &getSceneInfo() { return _streams.getRunning() ? _streams.getRunning()->getSceneInfo() : _sceneState.currentScene; }
 	const SceneChangeDescription &getMainSceneInfo() const { return _sceneState.currentScene; }
 
@@ -375,6 +386,10 @@ public:
 
 	// Nancy19: the scripts of the UI stream have made the panels
 	void onScriptedUILoaded();
+
+	// Lights, Camera, Curses: the script that ends a scene of the main stream,
+	// which saves the profile being played. It also runs when the game is left.
+	void runSceneEndScript();
 
 	// Nancy19: hands a message a script sent to the scenes it is for, of the main
 	// stream and of the others. Returns false when there is none.
@@ -467,6 +482,12 @@ private:
 
 	void clearSceneData(bool nextIsNoArt = false);
 	void clearPuzzleData();
+
+	// Lights, Camera, Curses: the saved values all the profiles share survive a
+	// new game and loading another profile; the others don't
+	void keepSharedProfileValues();
+	void restoreSharedProfileValues(ScriptSavedData &saved) const;
+	bool startNewProfileGame();
 
 	// Maps an event flag label to its index in the eventFlags array
 	int16 eventFlagToIndex(int16 label) const;
@@ -575,6 +596,11 @@ private:
 	// Nancy19: the script of the scene, which takes the place of the action records
 	Script::SceneContext *_scriptScene = nullptr;
 	bool _isScriptedUIReady = false;
+
+	// Lights, Camera, Curses: what is left to do of a change of profile once
+	// the scene it brought has run
+	void finishProfileChange();
+	bool _isProfileChangePending = false;
 	Common::Array<TaskCompletion> _taskCompletions;
 
 	// Nancy20: the main stream can also be in a scene that has a name instead of
@@ -587,6 +613,7 @@ private:
 	Common::String _nextScriptSceneName;
 #endif
 	double _frameSeconds = 0.0;	// how long the last frame took
+	bool _isGamePaused = false;
 	Action::PlaySecondaryMovie *_activeMovie;
 	Action::ConversationSound *_activeConversation;
 

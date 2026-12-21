@@ -70,6 +70,14 @@ public:
 	void endGame() override;
 
 	void gotoArea(uint16 areaID, int entranceID) override;
+	void crossEdgeOnCells(int previousArea);
+	void landOnCells();
+	void updateTimeVariablesZX();
+	int _zxTicks;
+	int _timeLimitSteps;
+	int _timeLimitPhase;
+	int _flightSeconds;
+	bool _areaTimerEvent;
 	void pressedKey(const int keycode) override;
 	void executePrint(FCLInstruction &instruction) override;
 
@@ -179,7 +187,6 @@ private:
 	void restoreECD(Area &area, int index);
 	bool checkECD(uint16 areaID, int index);
 	bool tryDestroyECD(int index);
-	bool tryDestroyECDFullGame(int index);
 	void addWalls(Area *area);
 	void loadCPCIndicator(Common::SeekableReadStream *file, uint32 offset, Common::Array<Graphics::ManagedSurface *> &target);
 	void loadCPCIndicatorData(const byte *data, int widthBytes, int height, Common::Array<Graphics::ManagedSurface *> &target);

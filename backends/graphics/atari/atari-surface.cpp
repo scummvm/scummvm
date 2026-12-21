@@ -147,7 +147,7 @@ void AtariSurface::create(int16 width, int16 height, const Graphics::PixelFormat
 	MemoryPool *oldPool = s_currentPool;
 	s_currentPool = &s_videoRamPool;
 
-	Graphics::ManagedSurface::create(width * (format == PIXELFORMAT_RGB121 ? 4 : 8) / 8, height, pixelFormat);
+	Graphics::ManagedSurface::create(width * (pixelFormat == PIXELFORMAT_RGB121 ? 4 : 8) / 8, height, pixelFormat);
 	w = width;
 
 	s_currentPool = oldPool;
@@ -290,7 +290,7 @@ static long hasSvRamBoosted() {
 }
 #endif	// USE_SUPERVIDEL
 
-void AtariSurfaceInit() {
+void AtariSurfaceInit(long videoRamSize) {
 #ifdef USE_SUPERVIDEL
 	g_hasSuperVidel = Getcookie(C_SupV, NULL) == C_FOUND && VgetMonitor() == MON_VGA;
 
@@ -318,7 +318,7 @@ void AtariSurfaceInit() {
 	}
 #endif	// USE_SUPERVIDEL
 
-	s_videoRamPool.size = 2 * 1024 * 1024;	// allocate 2 MiB, leave the rest for SDMA / Blitter usage
+	s_videoRamPool.size = videoRamSize;
 	s_videoRamPool.base = s_videoRamPool.size > 0 ? Mxalloc(s_videoRamPool.size, MX_STRAM) : 0;
 #ifdef USE_SUPERVIDEL
 	if (g_hasSuperVidel && s_videoRamPool.base)

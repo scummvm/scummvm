@@ -53,6 +53,8 @@ void XpLib::closeFile(Common::File *handle) {
 	if (handle->isOpen()) {
 		handle->close();
 	}
+
+	delete handle;
 }
 
 bool XpLib::readFile(Common::File *handle, void *buffer, uint32 *size) {

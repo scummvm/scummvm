@@ -28,11 +28,12 @@
 namespace Watchmaker {
 
 // HACKY:
-#define RGBA_MAKE(r, g, b, a) ((r << 24) | (g << 16) | (b << 8) | a)
-#define RGBA_GETRED(rgba) (rgba & (0xFF << 24) )
-#define RGBA_GETGREEN(rgba) (rgba & (0xFF << 16) )
-#define RGBA_GETBLUE(rgba) (rgba & (0xFF << 8) )
-#define RGBA_GETALPHA(rgba) (rgba & (0xFF << 0) )
+#define RGBA_MAKE(r, g, b, a) ((r << 16) | (g << 8) | (b << 0) | (a << 24))
+constexpr uint8 rgbaGetComponent(uint32 rgba, uint8 offset) { return ((rgba & (0xFF << offset)) >> offset); }
+constexpr uint8 RGBA_GETRED(uint32 rgba) { return rgbaGetComponent(rgba, 16); }
+constexpr uint8 RGBA_GETGREEN(uint32 rgba) { return rgbaGetComponent(rgba, 8); }
+constexpr uint8 RGBA_GETBLUE(uint32 rgba) { return rgbaGetComponent(rgba, 0); }
+constexpr uint8 RGBA_GETALPHA(uint32 rgba) { return rgbaGetComponent(rgba, 24); }
 #define TRUE true
 #define FALSE false
 typedef short WORD;

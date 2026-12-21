@@ -21,6 +21,7 @@
 
 #include "ultima/ultima0/data/data.h"
 #include "ultima/ultima0/ultima0.h"
+#include "ultima/ultima0/metaengine.h"
 
 namespace Ultima {
 namespace Ultima0 {

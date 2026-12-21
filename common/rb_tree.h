@@ -133,6 +133,9 @@ public:
 
 	/** Construct an RBTree by moving the contents of the given tree (using the C++11 move semantics). */
 	RBTree(RBTree &&other) : _root(other._root), _leftmost(other._leftmost), _size(other._size), _comp(Common::move(other._comp)) {
+		other._root = nullptr;
+		other._leftmost = nullptr;
+		other._size = 0;
 	}
 
 	/** Assign the given tree to this tree. */

@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+
 #include "ngi/ngi.h"
 
 #include "ngi/utils.h"
@@ -28,55 +30,77 @@
 
 namespace NGI {
 
+// CMovement::GetMovementSize (2015): center to center, floats
+static Vector2 moveSize(Movement *mov, int idx, int dynidx) {
+	if (g_ngi->_gameVersion >= 201501)
+		return mov->getCenterMovementSizeF(idx, dynidx);
+	const Common::Point point = mov->getMovementSize(idx, dynidx);
+	Vector2 size;
+	size.x = point.x;
+	size.y = point.y;
+	return size;
+}
+
+// the phases of a movement; the Windows ones count through the dynamic movement
+static int phaseCount(Movement *mov) {
+	if (g_ngi->_gameVersion < 201501 && mov->_currMovement)
+		return mov->_currMovement->_phases.size();
+	return mov->_phases.size();
+}
+
 void AniHandler::detachAllObjects() {
 	_items.clear();
 }
 
-MessageQueue *AniHandler::makeQueue(StaticANIObject *ani, int staticsIndex, int, int *, Common::Point **) {
+// CMctrlMessageQueue(scene, 1, 1) in 201509, the Windows queue gets a global id
+MessageQueue *AniHandler::newQueue() {
+	if (g_ngi->_gameVersion >= 201501)
+		return new MctrlMessageQueue(_scene, true, 1);
+	return new MessageQueue(g_ngi->_globalMessageQueueList->compact());
+}
+
+MessageQueue *AniHandler::makeQueue(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, Common::Point **) {
 	debugC(4, kDebugPathfinding, "AniHandler::makeQueue(*%d, %d, id, res, point)", ani->_id, staticsIndex);
+
+	if (g_ngi->_gameVersion >= 201501)
+		return makeQueueAndroid(ani, staticsIndex, staticsId, resStatId, nullptr);
 
 	int idx = getIndex(ani->_id);
 
 	if (idx == -1)
 		return nullptr;
 
-#if 0
 	int stid = staticsId;
 
 	if (!staticsId) {
-#else
-	int stid;
-#endif
-		if (ani->_movement) {
-			stid = ani->_movement->_staticsObj2->_staticsId;
+		if (ani->currMovement()) {
+			stid = ani->currMovement()->_nextStatic->_id;
 		} else {
-			if (!ani->_statics)
+			if (!ani->currStatics())
 				return nullptr;
 
-			stid = ani->_statics->_staticsId;
+			stid = ani->currStatics()->_id;
 		}
-#if 0
 	}
-#endif
 
 	if (stid == staticsIndex)
-		return new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+		return newQueue();
 
-	int startidx = getStaticsIndexById(idx, stid);
-	int endidx = getStaticsIndexById(idx, staticsIndex);
+	int startidx = getStaticIndex(idx, stid);
+	int endidx = getStaticIndex(idx, staticsIndex);
 	int subidx = startidx + endidx * _items[idx].statics.size();
 
-	if (!_items[idx].subItems[subidx].movement) {
+	if (!_items[idx].transitions[subidx].movement) {
 		clearVisitsList(idx);
 		seekWay(idx, startidx, endidx, 0, 1);
 	}
 
-	if (!_items[idx].subItems[subidx].movement)
+	if (!_items[idx].transitions[subidx].movement)
 		return nullptr;
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	MessageQueue *mq = newQueue();
 	Common::Point point;
-	ExCommand *ex;
+	Command *ex;
 
 #if 0
 	int i = 0;
@@ -85,51 +109,105 @@ MessageQueue *AniHandler::makeQueue(StaticANIObject *ani, int staticsIndex, int,
 	do {
 		subidx = startidx + endidx * _items[idx].statics.size();
 
-		point = _items[idx].subItems[subidx].movement->calcSomeXY(0, -1);
+		point = _items[idx].transitions[subidx].movement->getMovementSize(0, -1);
 
 #if 0
 		if (pointArr) {
 			int sz;
 
-			if (_items[idx].subItems[subidx].movement->_currMovement)
-				sz = _items[idx].subItems[subidx].movement->_currMovement->_dynamicPhases.size();
+			if (_items[idx].transitions[subidx].movement->_currMovement)
+				sz = _items[idx].transitions[subidx].movement->_currMovement->_phases.size();
 			else
-				sz = _items[idx].subItems[subidx].movement->_dynamicPhases.size();
+				sz = _items[idx].transitions[subidx].movement->_phases.size();
 
-			ex = new ExCommand2(20, ani->_id, &pointArr[i], sz);
+			ex = new ExCommand2(kCmdStartSliding, ani->_id, &pointArr[i], sz);
 
-			ex->_messageNum = _items[idx].subItems[subidx].movement->_id;
+			ex->_messageNum = _items[idx].transitions[subidx].movement->_id;
 		} else {
 #endif
-			ex = new ExCommand(ani->_id, 1, _items[idx].subItems[subidx].movement->_id, 0, 0, 0, 1, 0, 0, 0);
+			ex = new Command(ani->_id, kCmdStartMovement, _items[idx].transitions[subidx].movement->_id, 0, 0, 0, 1, 0, 0, 0);
 #if 0
 		}
 #endif
 
-		ex->_param = ani->_odelay;
-		ex->_field_3C = 1;
-		ex->_field_24 = 1;
+		ex->_param = ani->_copyId;
+		ex->setMovementParams(ani->_id, _items[idx].transitions[subidx].movement->_id, ani->_copyId, false, false, false, -1, -1);
+		ex->_freeWithQueue = 1;
+		ex->_wait = 1;
 
-		mq->addExCommandToEnd(ex);
+		mq->addCommandToEnd(ex);
 
 #if 0
 		if (resStatId)
-			*resStatId = _items[idx].subItems[subidx].movement->_id;
+			*resStatId = _items[idx].transitions[subidx].movement->_id;
 #endif
 
-		startidx = _items[idx].subItems[subidx].staticsIndex;
+		startidx = _items[idx].transitions[subidx].staticsIndex;
 
 #if 0
 		uint step;
 
-		if (_items[idx].subItems[subidx].movement->_currMovement)
-			step = _items[idx].subItems[subidx].movement->_currMovement->_dynamicPhases.size();
+		if (_items[idx].transitions[subidx].movement->_currMovement)
+			step = _items[idx].transitions[subidx].movement->_currMovement->_phases.size();
 		else
-			step = _items[idx].subItems[subidx].movement->_dynamicPhases.size();
+			step = _items[idx].transitions[subidx].movement->_phases.size();
 
 		i += step;
 #endif
 	} while (startidx != endidx);
+
+	return mq;
+}
+
+// CAniHandler::MakeQueue (1A8548)
+MessageQueue *AniHandler::makeQueueAndroid(AniObject *ani, int staticsIndex, int staticsId, int *resStatId, const Vector2 *pointArr) {
+	const int idx = getIndex(ani->_id);
+	if (idx == -1)
+		return nullptr;
+
+	int startStatic = staticsId;
+	if (startStatic == 0)
+		startStatic = ani->currMovement() ? ani->currMovement()->_nextStaticId : ani->getStaticsId();
+	if (startStatic == staticsIndex)
+		return newQueue();
+
+	int startIdx = getStaticIndex(idx, startStatic);
+	const int endIdx = getStaticIndex(idx, staticsIndex);
+	const uint staticsCount = _items[idx].statics.size();
+	uint subIdx = startIdx + endIdx * staticsCount;
+
+	if (!_items[idx].transitions[subIdx].movement) {
+		clearVisitsList(idx);
+		seekWay(idx, startIdx, endIdx, false, true);
+	}
+	if (!_items[idx].transitions[subIdx].movement)
+		return nullptr;
+
+	MessageQueue *mq = newQueue();
+	uint step = 0;
+	do {
+		subIdx = startIdx + endIdx * staticsCount;
+		const MGMSubItem &sub = _items[idx].transitions[subIdx];
+
+		// the result is not used, the call moves the movement (Start, SetCurFrame, Stop)
+		moveSize(sub.movement, 0, -1);
+
+		Command *command = new Command(kCmdStartMovement, true);
+		command->setParamInt("aniId", ani->_id);
+		if (pointArr) {
+			command->setParamFloat("stepX", pointArr[step].x);
+			// (unsigned)float: a negative value saturates to 0 on ARM
+			command->setParamInt("stepY", pointArr[step].y > 0.0f ? static_cast<int>(pointArr[step].y) : 0);
+		}
+		command->setParamInt("moveId", sub.movement->_id);
+		command->setParamInt("copy", static_cast<uint16>(ani->_copyId));
+		mq->addCommandToEnd(command);
+
+		if (resStatId)
+			*resStatId = sub.movement->_id;
+		startIdx = sub.staticsIndex;
+		step += sub.movement->_phases.size();
+	} while (startIdx != endIdx);
 
 	return mq;
 }
@@ -141,14 +219,23 @@ MGMItem::MGMItem() {
 MGMSubItem::MGMSubItem() {
 	movement = nullptr;
 	staticsIndex = 0;
-	field_8 = 0;
-	field_C = 0;
+	movementCount = 0;
+	frameCount = 0;
 	x = 0;
 	y = 0;
 }
 
 void AniHandler::attachObject(int objId) {
 	debugC(4, kDebugPathfinding, "AniHandler::addItem(%d)", objId);
+
+	// the 2005 build: AniHandler_attachObjectById (43E370)
+	if (g_ngi->usesEngine2005()) {
+		AniObject *ani = g_ngi->_currentScene->findAniObjectByCopy(objId, -1);
+
+		if (ani)
+			attachObject(ani);
+		return;
+	}
 
 	if (getIndex(objId) == -1) {
 		_items.push_back(MGMItem());
@@ -157,38 +244,64 @@ void AniHandler::attachObject(int objId) {
 	resetData(objId);
 }
 
+void AniHandler::attachIfMissing(int objId) {
+	const int idx = getIndex(objId);
+
+	if (idx < 0 || _items[idx].statics.empty())
+		attachObject(objId);
+}
+
 void AniHandler::resetData(int objId) {
 	int idx = getIndex(objId);
 
 	if (idx == -1)
 		return;
 
-	debugC(3, kDebugPathfinding, "AniHandler::resetData. (1) movements1 sz: %d movements2 sz: %d", _items[idx].movements1.size(), _items[idx].movements2.size());
+	debugC(3, kDebugPathfinding, "AniHandler::resetData. (1) movements sz: %d visitedMovements sz: %d", _items[idx].movements.size(), _items[idx].visitedMovements.size());
 
-	_items[idx].subItems.clear();
+	_items[idx].transitions.clear();
 	_items[idx].statics.clear();
-	_items[idx].movements1.clear();
-	_items[idx].movements2.clear();
+	_items[idx].movements.clear();
+	_items[idx].visitedMovements.clear();
 
-	StaticANIObject *obj = g_nmi->_currentScene->getStaticANIObject1ById(objId, -1);
+	AniObject *obj;
+	if (g_ngi->_gameVersion >= 201501) {
+		// FindAni (F7A08) in the scene of the handler (+8), copy 0
+		if (!_scene) {
+			warning("STUB/untested: CAniHandler::ResetData: the handler has no scene yet (the original reads it unchecked)");
+			return;
+		}
+		obj = _scene->findAniObjectById(objId, 0);
+	} else {
+		obj = g_ngi->_currentScene->findAniObjectByCopy(objId);
+	}
 
 	if (!obj)
 		return;
 
 	debugC(1, kDebugPathfinding, "WWW rebuild. idx: %d, size: %d", idx, obj->_staticsList.size() * obj->_staticsList.size());
-	for (uint i = 0; i < obj->_staticsList.size(); i++) {
-		_items[idx].statics.push_back(obj->_staticsList[i]);
-
-		for (uint j = 0; j < obj->_staticsList.size(); j++) // Yes, square
-			_items[idx].subItems.push_back(MGMSubItem());
+	Common::Array<Statics *> staticsList(obj->_staticsList);
+	Common::Array<Movement *> movements(obj->_movements);
+	if (g_ngi->_gameVersion >= 201501) {
+		// CAniObject keeps both in a std::map<id, ...> and CAniHandler::ResetData walks them in id order;
+		// seekWay keeps the first of two equal chains, so the order decides which movements are used
+		Common::sort(staticsList.begin(), staticsList.end(), [](Statics *a, Statics *b) { return (uint16)a->_id < (uint16)b->_id; });
+		Common::sort(movements.begin(), movements.end(), [](Movement *a, Movement *b) { return (uint16)a->_id < (uint16)b->_id; });
 	}
 
-	for (uint i = 0; i < obj->_movements.size(); i++) {
-		_items[idx].movements1.push_back(obj->_movements[i]);
-		_items[idx].movements2.push_back(0);
+	for (uint i = 0; i < staticsList.size(); i++) {
+		_items[idx].statics.push_back(staticsList[i]);
+
+		for (uint j = 0; j < staticsList.size(); j++) // Yes, square
+			_items[idx].transitions.push_back(MGMSubItem());
 	}
 
-	debugC(3, kDebugPathfinding, "AniHandler::resetData. (2) movements1 sz: %d movements2 sz: %d", _items[idx].movements1.size(), _items[idx].movements2.size());
+	for (uint i = 0; i < movements.size(); i++) {
+		_items[idx].movements.push_back(movements[i]);
+		_items[idx].visitedMovements.push_back(0);
+	}
+
+	debugC(3, kDebugPathfinding, "AniHandler::resetData. (2) movements sz: %d visitedMovements sz: %d", _items[idx].movements.size(), _items[idx].visitedMovements.size());
 }
 
 int AniHandler::getIndex(int objId) {
@@ -205,25 +318,28 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	if (!mkQueue->ani)
 		return nullptr;
 
-	Movement *mov = mkQueue->ani->_movement;
+	if (g_ngi->_gameVersion >= 201501)
+		return makeRunQueueAndroid(mkQueue);
 
-	if (!mov && !mkQueue->ani->_statics)
+	Movement *mov = mkQueue->ani->currMovement();
+
+	if (!mov && !mkQueue->ani->currStatics())
 		return nullptr;
 
 	if (!(mkQueue->flags & 1)) {
 		if (mov)
-			mkQueue->staticsId1 = mov->_staticsObj2->_staticsId;
+			mkQueue->staticsId1 = mov->_nextStatic->_id;
 		else
-			mkQueue->staticsId1 = mkQueue->ani->_statics->_staticsId;
+			mkQueue->staticsId1 = mkQueue->ani->currStatics()->_id;
 	}
 
 	Common::Point point;
 
 	if (!(mkQueue->flags & 0x10) || !(mkQueue->flags & 0x20)) {
-		int nx = mkQueue->ani->_ox;
-		int ny = mkQueue->ani->_oy;
+		int nx = mkQueue->ani->pivotX();
+		int ny = mkQueue->ani->pivotY();
 
-		if (mkQueue->ani->_movement) {
+		if (mkQueue->ani->currMovement()) {
 			mkQueue->ani->calcNextStep(&point);
 
 			nx += point.x;
@@ -237,27 +353,31 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 			mkQueue->y2 = ny;
 	}
 
-	mov = mkQueue->ani->getMovementById(mkQueue->movementId);
+	mov = mkQueue->ani->getMovement(mkQueue->movementId);
 
 	if (!mov)
 		return nullptr;
 
 
 	int itemIdx = getIndex(mkQueue->ani->_id);
-	int subIdx = getStaticsIndexById(itemIdx, mkQueue->staticsId1);
-	int st2idx = getStaticsIndexById(itemIdx, mov->_staticsObj1->_staticsId);
-	int st1idx = getStaticsIndexById(itemIdx, mov->_staticsObj2->_staticsId);
-	int subOffset = getStaticsIndexById(itemIdx, mkQueue->staticsId2);
+	if (itemIdx == -1) {
+		warning("STUB/untested: CAniHandler::MakeRunQueue: object %d is not attached to the handler (the original reads garbage)!", mkQueue->ani->_id);
+		return nullptr;
+	}
+	int subIdx = getStaticIndex(itemIdx, mkQueue->staticsId1);
+	int st2idx = getStaticIndex(itemIdx, mov->_prevStatic->_id);
+	int st1idx = getStaticIndex(itemIdx, mov->_nextStatic->_id);
+	int subOffset = getStaticIndex(itemIdx, mkQueue->staticsId2);
 
-	debugC(3, kDebugPathfinding, "AniHandler::genMovement. (1) movements1 sz: %d movements2 sz: %d", _items[itemIdx].movements1.size(), _items[itemIdx].movements2.size());
+	debugC(3, kDebugPathfinding, "AniHandler::genMovement. (1) movements sz: %d visitedMovements sz: %d", _items[itemIdx].movements.size(), _items[itemIdx].visitedMovements.size());
 
 	clearVisitsList(itemIdx);
 	seekWay(itemIdx, subIdx, st2idx, 0, 1);
 	clearVisitsList(itemIdx);
 	seekWay(itemIdx, st1idx, subOffset, 0, 1);
 
-	const MGMSubItem &sub1 = _items[itemIdx].subItems[subIdx + st2idx * _items[itemIdx].statics.size()];
-	const MGMSubItem &sub2 = _items[itemIdx].subItems[st1idx + subOffset * _items[itemIdx].statics.size()];
+	const MGMSubItem &sub1 = _items[itemIdx].transitions[subIdx + st2idx * _items[itemIdx].statics.size()];
+	const MGMSubItem &sub2 = _items[itemIdx].transitions[st1idx + subOffset * _items[itemIdx].statics.size()];
 
 	if (subIdx != st2idx && !sub1.movement)
 		return nullptr;
@@ -268,7 +388,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	int n1x = mkQueue->x1 - mkQueue->x2 - sub1.x - sub2.x;
 	int n1y = mkQueue->y1 - mkQueue->y2 - sub1.y - sub2.y;
 
-	const Common::Point point1 = mov->calcSomeXY(0, -1);
+	const Common::Point point1 = mov->getMovementSize(0, -1);
 
 	int n2x = point1.x;
 	int n2y = point1.y;
@@ -276,7 +396,7 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	int len = -1;
 
 	if (mkQueue->flags & 0x40) {
-		mult = mkQueue->field_10;
+		mult = static_cast<int>(mkQueue->cycleCount);
 		len = -1;
 		n2x *= mult;
 		n2y *= mult;
@@ -354,17 +474,17 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 	else
 		x2.y = (dy1 - py * y1) / abs(dy1 - py * y1);
 
-	MessageQueue *mq = new MessageQueue(g_nmi->_globalMessageQueueList->compact());
+	MessageQueue *mq = new MessageQueue(g_ngi->_globalMessageQueueList->compact());
 	ExCommand2 *ex2;
 
 	for (int i = subIdx; i != st2idx;) {
-		const MGMSubItem &s = _items[itemIdx].subItems[i + st2idx * _items[itemIdx].statics.size()];
+		const MGMSubItem &s = _items[itemIdx].transitions[i + st2idx * _items[itemIdx].statics.size()];
 
 		ex2 = createCommand(s.movement, mkQueue->ani->_id, x1, y1, x2, y2, -1);
-		ex2->_parId = mq->_id;
-		ex2->_param = mkQueue->ani->_odelay;
+		ex2->_parId = mq->_listId;
+		ex2->_param = mkQueue->ani->_copyId;
 
-		mq->addExCommandToEnd(ex2);
+		mq->addCommandToEnd(ex2);
 
 		i = s.staticsIndex;
 	}
@@ -378,34 +498,34 @@ MessageQueue *AniHandler::makeRunQueue(MakeQueueStruct *mkQueue) {
 			plen = -1;
 
 		ex2 = createCommand(mov, mkQueue->ani->_id, x1, y1, x2, y2, plen);
-		ex2->_parId = mq->_id;
-		ex2->_param = mkQueue->ani->_odelay;
+		ex2->_parId = mq->_listId;
+		ex2->_param = mkQueue->ani->_copyId;
 
-		mq->addExCommandToEnd(ex2);
+		mq->addCommandToEnd(ex2);
 	}
 
 	for (int j = st1idx; j != subOffset;) {
-		const MGMSubItem &s = _items[itemIdx].subItems[j + subOffset * _items[itemIdx].statics.size()];
+		const MGMSubItem &s = _items[itemIdx].transitions[j + subOffset * _items[itemIdx].statics.size()];
 
 		ex2 = createCommand(s.movement, mkQueue->ani->_id, x1, y1, x2, y2, -1);
-		ex2->_parId = mq->_id;
-		ex2->_param = mkQueue->ani->_odelay;
+		ex2->_parId = mq->_listId;
+		ex2->_param = mkQueue->ani->_copyId;
 
-		mq->addExCommandToEnd(ex2);
+		mq->addCommandToEnd(ex2);
 
 		j = s.staticsIndex;
 	}
 
-	ExCommand *ex = new ExCommand(mkQueue->ani->_id, 5, -1, mkQueue->x1, mkQueue->y1, 0, 1, 0, 0, 0);
+	Command *ex = new Command(mkQueue->ani->_id, kCmdShow, -1, mkQueue->x1, mkQueue->y1, 0, 1, 0, 0, 0);
 
-	ex->_z = mkQueue->field_1C;
-	ex->_param = mkQueue->ani->_odelay;
-	ex->_field_24 = 0;
+	ex->_z = mkQueue->destZ;
+	ex->_param = mkQueue->ani->_copyId;
+	ex->_wait = 0;
 	ex->_excFlags |= 3;
 
-	mq->addExCommandToEnd(ex);
+	mq->addCommandToEnd(ex);
 
-	debugC(3, kDebugPathfinding, "AniHandler::genMovement. (2) movements1 sz: %d movements2 sz: %d", _items[itemIdx].movements1.size(), _items[itemIdx].movements2.size());
+	debugC(3, kDebugPathfinding, "AniHandler::genMovement. (2) movements sz: %d visitedMovements sz: %d", _items[itemIdx].movements.size(), _items[itemIdx].visitedMovements.size());
 
 	return mq;
 }
@@ -420,91 +540,99 @@ int AniHandler::getFramesCount(int idx, int subIdx, int endIdx, int flag) {
 		if (subIdx < 0)
 			break;
 
-		res += _items[idx].subItems[subIdx + endIdx * _items[idx].statics.size()].movement->countPhasesWithFlag(0xffffffff, flag);
+		res += _items[idx].transitions[subIdx + endIdx * _items[idx].statics.size()].movement->countPhasesWithFlag(0xffffffff, flag);
 
-		subIdx = _items[idx].subItems[subIdx + endIdx * _items[idx].statics.size()].staticsIndex;
+		subIdx = _items[idx].transitions[subIdx + endIdx * _items[idx].statics.size()].staticsIndex;
 	}
 
 	return res;
 }
-void AniHandler::putObjectToStatics(StaticANIObject *ani, int staticsId) {
-	debugC(4, kDebugPathfinding, "AniHandler::putObjectToStatics(*%d, %d)", ani->_id, staticsId);
+void AniHandler::putObjectToStatic(AniObject *ani, int staticsId) {
+	debugC(4, kDebugPathfinding, "AniHandler::putObjectToStatic(*%d, %d)", ani->_id, staticsId);
 
 	if (getIndex(ani->_id) == -1)
 		return;
 
-	if (ani->_movement) {
-		ani->queueMessageQueue(nullptr);
-		ani->_movement->gotoLastFrame();
-		ani->_statics = ani->_movement->_staticsObj2;
+	if (ani->currMovement()) {
+		ani->setQueue(nullptr);
+		ani->currMovement()->setLast();
+		ani->setCurStatics(ani->currMovement()->_nextStatic);
 
-		int x = ani->_movement->_ox;
-		int y = ani->_movement->_oy;
+		int x = ani->currMovement()->_x;
+		int y = ani->currMovement()->_y;
 
-		ani->_movement = nullptr;
+		ani->setCurMovement(nullptr);
 
-		ani->setOXY(x, y);
+		ani->setPos(x, y);
 	}
 
-	if (ani->_statics) {
-		const Common::Point point = getTransitionSize(ani->_id, ani->_statics->_staticsId, staticsId);
+	if (ani->currStatics()) {
+		const Vector2 size = getTransitionSize(ani->_id, ani->currStatics()->_id, staticsId);
 
-		ani->setOXY(ani->_ox + point.x, ani->_oy + point.y);
+		ani->setPos(ani->pivotX() + static_cast<int>(size.x), ani->pivotY() + static_cast<int>(size.y));
 
-		ani->_statics = ani->getStaticsById(staticsId);
+		ani->setCurStatics(ani->getStatic(staticsId));
 	}
 }
 
-Common::Point AniHandler::getTransitionSize(int objectId, int staticsId1, int staticsId2) {
+// CAniHandler::GetTransitionSize (1A7FA4)
+Vector2 AniHandler::getTransitionSize(int objectId, int staticsId1, int staticsId2) {
 	debugC(4, kDebugPathfinding, "AniHandler::getTransitionSize(%d, %d, %d)", objectId, staticsId1, staticsId2);
+
+	Vector2 size;
+	size.x = 0.0f;
+	size.y = 0.0f;
 
 	int idx = getIndex(objectId);
 
 	if (idx == -1) {
-		return Common::Point(-1, -1);
+		size.x = -1.0f;
+		size.y = -1.0f;
+		return size;
 	}
 
-	int st1idx = getStaticsIndexById(idx, staticsId1);
-	int st2idx = getStaticsIndexById(idx, staticsId2);
+	int st1idx = getStaticIndex(idx, staticsId1);
+	int st2idx = getStaticIndex(idx, staticsId2);
 
-	if (st1idx == st2idx) {
-		return Common::Point(0, 0);
-	}
+	if (st1idx == st2idx)
+		return size;
 
 	int subidx = st1idx + st2idx * _items[idx].statics.size();
 
-	if (!_items[idx].subItems[subidx].movement) {
+	if (!_items[idx].transitions[subidx].movement) {
 		clearVisitsList(idx);
-		seekWay(idx, st1idx, st2idx, false, true);
+		// the 2005 builds pass allowReverse in both calls (43CF6F)
+		seekWay(idx, st1idx, st2idx, g_ngi->usesEngine2005(), true);
 
-		if (!_items[idx].subItems[subidx].movement) {
+		if (!_items[idx].transitions[subidx].movement) {
 			clearVisitsList(idx);
 			seekWay(idx, st1idx, st2idx, true, false);
 		}
 	}
 
-	const MGMSubItem &sub = _items[idx].subItems[subidx];
+	const MGMSubItem &sub = _items[idx].transitions[subidx];
 
-	if (!sub.movement) {
-		return Common::Point(0, 0);
-	}
+	if (!sub.movement)
+		return size;
 
-	return Common::Point(sub.x, sub.y);
+	size.x = sub.x;
+	size.y = sub.y;
+	return size;
 }
 
-int AniHandler::getStaticsIndexById(int idx, int16 id) {
+int AniHandler::getStaticIndex(int idx, int16 id) {
 	if (!_items[idx].statics.size())
 		return -1;
 
 	for (uint i = 0; i < _items[idx].statics.size(); i++) {
-		if (_items[idx].statics[i]->_staticsId == id)
+		if (_items[idx].statics[i]->_id == id)
 			return i;
 	}
 
 	return -1;
 }
 
-int AniHandler::getStaticsIndex(int idx, Statics *st) {
+int AniHandler::getStaticIndex(int idx, Statics *st) {
 	if (!_items[idx].statics.size())
 		return -1;
 
@@ -519,95 +647,99 @@ int AniHandler::getStaticsIndex(int idx, Statics *st) {
 void AniHandler::clearVisitsList(int idx) {
 	debugC(2, kDebugPathfinding, "AniHandler::clearVisitsList(%d)", idx);
 
-	for (uint i = 0; i < _items[idx].movements2.size(); i++)
-		_items[idx].movements2[i] = 0;
+	for (uint i = 0; i < _items[idx].visitedMovements.size(); i++)
+		_items[idx].visitedMovements[i] = 0;
 
-	debugC(3, kDebugPathfinding, "AniHandler::clearVisitsList. movements1 sz: %d movements2 sz: %d", _items[idx].movements1.size(), _items[idx].movements2.size());
+	debugC(3, kDebugPathfinding, "AniHandler::clearVisitsList. movements sz: %d visitedMovements sz: %d", _items[idx].movements.size(), _items[idx].visitedMovements.size());
 }
 
-int AniHandler::seekWay(int idx, int st1idx, int st2idx, bool flip, bool flop) {
+int AniHandler::seekWay(int idx, int st1idx, int st2idx, bool allowReverse, bool linkedOnly) {
 	MGMItem &item = _items[idx];
 	int subIdx = st1idx + st2idx * item.statics.size();
 
-	debugC(2, kDebugPathfinding, "AniHandler::seekWay(%d, %d, %d, %d, %d)", idx, st1idx, st2idx, flip, flop);
+	debugC(2, kDebugPathfinding, "AniHandler::seekWay(%d, %d, %d, %d, %d)", idx, st1idx, st2idx, allowReverse, linkedOnly);
 
 	if (st1idx == st2idx) {
-		item.subItems[subIdx].reset();
+		item.transitions[subIdx].reset();
 		return 0;
 	}
 
-	if (item.subItems[subIdx].movement)
-		return item.subItems[subIdx].field_8;
+	if (item.transitions[subIdx].movement)
+		return item.transitions[subIdx].movementCount;
 
-	Common::Point point;
+	Vector2 point;
 
-	debugC(3, kDebugPathfinding, "AniHandler::seekWay. movements1 sz: %d movements2 sz: %d", item.movements1.size(), item.movements2.size());
+	debugC(3, kDebugPathfinding, "AniHandler::seekWay. movements sz: %d visitedMovements sz: %d", item.movements.size(), item.visitedMovements.size());
 
-	for (uint i = 0; i < item.movements1.size(); i++) {
-		Movement *mov = item.movements1[i];
+	for (uint i = 0; i < item.movements.size(); i++) {
+		Movement *mov = item.movements[i];
 
-		if (mov->_staticsObj1 == item.statics[st1idx]) {
-			if (item.movements2[i] || (flop && !mov->_field_50))
+		// the 2005 builds skip a movement that ends in its own statics (43C740)
+		if (g_ngi->usesEngine2005() && mov->_prevStatic == mov->_nextStatic)
+			continue;
+
+		if (mov->_prevStatic == item.statics[st1idx]) {
+			if (item.visitedMovements[i] || (linkedOnly && !mov->_link))
 				continue;
 
-			item.movements2[i] = 1;
+			item.visitedMovements[i] = 1;
 
-			int stidx = getStaticsIndex(idx, mov->_staticsObj2);
-			int recalc = seekWay(idx, stidx, st2idx, flip, flop);
-			int sz = mov->_currMovement ? mov->_currMovement->_dynamicPhases.size() : mov->_dynamicPhases.size();
-			debugC(1, kDebugPathfinding, "AniHandler::seekWay, want idx: %d, off: %d (%d + %d), sz: %d", idx, stidx + st2idx * _items[idx].statics.size(), stidx, st2idx, item.subItems.size());
+			int stidx = getStaticIndex(idx, mov->_nextStatic);
+			int recalc = seekWay(idx, stidx, st2idx, allowReverse, linkedOnly);
+			int sz = phaseCount(mov);
+			debugC(1, kDebugPathfinding, "AniHandler::seekWay, want idx: %d, off: %d (%d + %d), sz: %d", idx, stidx + st2idx * _items[idx].statics.size(), stidx, st2idx, item.transitions.size());
 
-			int newsz = sz + item.subItems[stidx + st2idx * _items[idx].statics.size()].field_C;
+			int newsz = sz + item.transitions[stidx + st2idx * _items[idx].statics.size()].frameCount;
 
 			if (recalc < 0)
 				continue;
 
-			if (!item.subItems[subIdx].movement || item.subItems[subIdx].field_8 > recalc + 1 ||
-				(item.subItems[subIdx].field_8 == recalc + 1 && item.subItems[subIdx].field_C > newsz)) {
-				item.subItems[subIdx].movement = mov;
-				item.subItems[subIdx].staticsIndex = stidx;
-				item.subItems[subIdx].field_8 = recalc + 1;
-				item.subItems[subIdx].field_C = newsz;
+			if (!item.transitions[subIdx].movement || item.transitions[subIdx].movementCount > recalc + 1 ||
+				(item.transitions[subIdx].movementCount == recalc + 1 && item.transitions[subIdx].frameCount > newsz)) {
+				item.transitions[subIdx].movement = mov;
+				item.transitions[subIdx].staticsIndex = stidx;
+				item.transitions[subIdx].movementCount = recalc + 1;
+				item.transitions[subIdx].frameCount = newsz;
 
-				point = mov->calcSomeXY(0, -1);
+				point = moveSize(mov, 0, -1);
 
-				item.subItems[subIdx].x = item.subItems[stidx + st2idx * _items[idx].statics.size()].x + point.x;
-				item.subItems[subIdx].y = item.subItems[stidx + st2idx * _items[idx].statics.size()].y + point.y;
+				item.transitions[subIdx].x = item.transitions[stidx + st2idx * _items[idx].statics.size()].x + point.x;
+				item.transitions[subIdx].y = item.transitions[stidx + st2idx * _items[idx].statics.size()].y + point.y;
 			}
-		} else if (flip) {
-			if (mov->_staticsObj2 != item.statics[st1idx])
+		} else if (allowReverse) {
+			if (mov->_nextStatic != item.statics[st1idx])
 				continue;
 
-			if (item.movements2[i] || (flop && !mov->_field_50))
+			if (item.visitedMovements[i] || (linkedOnly && !mov->_link))
 				continue;
 
-			item.movements2[i] = 1;
+			item.visitedMovements[i] = 1;
 
-			int stidx = getStaticsIndex(idx, mov->_staticsObj1);
-			int recalc = seekWay(idx, stidx, st2idx, flip, flop);
+			int stidx = getStaticIndex(idx, mov->_prevStatic);
+			int recalc = seekWay(idx, stidx, st2idx, allowReverse, linkedOnly);
 
 			if (recalc < 0)
 				continue;
 
-			if (!item.subItems[subIdx].movement || item.subItems[subIdx].field_8 > recalc + 1) {
-				item.subItems[subIdx].movement = mov;
-				item.subItems[subIdx].staticsIndex = stidx;
-				item.subItems[subIdx].field_8 = recalc + 1;
+			if (!item.transitions[subIdx].movement || item.transitions[subIdx].movementCount > recalc + 1) {
+				item.transitions[subIdx].movement = mov;
+				item.transitions[subIdx].staticsIndex = stidx;
+				item.transitions[subIdx].movementCount = recalc + 1;
 
-				int sz = mov->_currMovement ? mov->_currMovement->_dynamicPhases.size() : mov->_dynamicPhases.size();
+				int sz = phaseCount(mov);
 
-				item.subItems[subIdx].field_C = sz + item.subItems[stidx + st2idx * _items[idx].statics.size()].field_C;
+				item.transitions[subIdx].frameCount = sz + item.transitions[stidx + st2idx * _items[idx].statics.size()].frameCount;
 
-				point = mov->calcSomeXY(0, -1);
+				point = moveSize(mov, 0, -1);
 
-				item.subItems[subIdx].x = item.subItems[stidx + st2idx * _items[idx].statics.size()].x - point.x;
-				item.subItems[subIdx].y = item.subItems[stidx + st2idx * _items[idx].statics.size()].y - point.y;
+				item.transitions[subIdx].x = item.transitions[stidx + st2idx * _items[idx].statics.size()].x - point.x;
+				item.transitions[subIdx].y = item.transitions[stidx + st2idx * _items[idx].statics.size()].y - point.y;
 			}
 		}
 	}
 
-	if (item.subItems[subIdx].movement)
-		return item.subItems[subIdx].field_8;
+	if (item.transitions[subIdx].movement)
+		return item.transitions[subIdx].movementCount;
 
 	return -1;
 }
@@ -618,14 +750,18 @@ int AniHandler::getNumMovements(int objectId, int idx1, int idx2) {
 	int idx = getIndex(objectId);
 
 	if (idx != -1) {
-		int from = getStaticsIndexById(idx, idx1);
-		int to = getStaticsIndexById(idx, idx2);
+		int from = getStaticIndex(idx, idx1);
+		int to = getStaticIndex(idx, idx2);
+
+		// the original reads before the table for a statics that is not there
+		if (from < 0 || to < 0)
+			return -1;
 
 		debugC(1, kDebugPathfinding, "WWW 6, want idx: %d, off: %d", idx, from + to * _items[idx].statics.size());
-		const MGMSubItem &sub = _items[idx].subItems[from + to * _items[idx].statics.size()];
+		const MGMSubItem &sub = _items[idx].transitions[from + to * _items[idx].statics.size()];
 
 		if (sub.movement) {
-			idx = sub.field_8;
+			idx = sub.movementCount;
 		} else {
 			clearVisitsList(idx);
 			idx = seekWay(idx, from, to, 0, 1);
@@ -636,17 +772,21 @@ int AniHandler::getNumMovements(int objectId, int idx1, int idx2) {
 }
 
 Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, int *len, int flag) {
-	Common::Point point = mov->calcSomeXY(0, -1);
+	auto size = [&](int idx, int dynidx) {
+		return mov->getMovementSize(idx, dynidx);
+	};
+
+	Common::Point point = size(0, -1);
 	int p1x = point.x;
 	int p1y = point.y;
 
 	int newmult = 0;
 
 	if (abs(p1y) > abs(p1x)) {
-		if (mov->calcSomeXY(0, -1).y)
-			newmult = (int)((double)y / mov->calcSomeXY(0, -1).y);
-	} else if (mov->calcSomeXY(0, -1).x) {
-		newmult = (int)((double)x / mov->calcSomeXY(0, -1).x);
+		if (size(0, -1).y)
+			newmult = (int)((double)y / size(0, -1).y);
+	} else if (size(0, -1).x) {
+		newmult = (int)((double)x / size(0, -1).x);
 	}
 
 	if (newmult < 0)
@@ -659,17 +799,17 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 
 	if (flag) {
 		if (abs(p1y) > abs(p1x)) {
-			while (abs(p1y * newmult + mov->calcSomeXY(0, phase).y) < abs(y)) {
-				sz = mov->_currMovement ? mov->_currMovement->_dynamicPhases.size() : mov->_dynamicPhases.size();
+			while (abs(p1y * newmult + size(0, phase).y) < abs(y)) {
+				sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
 
-				if (phase > sz)
+				if (phase >= sz)
 					break;
 
 				phase++;
 			}
 		} else {
-			while (abs(p1x * newmult + mov->calcSomeXY(0, phase).x) < abs(x)) {
-				sz = mov->_currMovement ? mov->_currMovement->_dynamicPhases.size() : mov->_dynamicPhases.size();
+			while (abs(p1x * newmult + size(0, phase).x) < abs(x)) {
+				sz = mov->_currMovement ? mov->_currMovement->_phases.size() : mov->_phases.size();
 
 				if (phase >= sz)
 					break;
@@ -692,7 +832,7 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 	if (*len > 0) {
 		++*mult;
 
-		point = mov->calcSomeXY(0, *len);
+		point = size(0, *len);
 		p2x = point.x;
 		p2y = point.y;
 
@@ -705,51 +845,318 @@ Common::Point AniHandler::getNumCycles(Movement *mov, int x, int y, int *mult, i
 	return Common::Point(p2x + p1x * newmult, p2y + p1y * newmult);
 }
 
-ExCommand2 *AniHandler::createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len) {
+// CAniHandler::GetNumCycles (1A816E)
+Vector2 AniHandler::getNumCyclesF(Movement *mov, float x, float y, int *mult, int *len, bool flag, bool mirror) {
+	const Vector2 size = mov->getCenterMovementSizeF(0, -1);
+	const bool vertical = fabsf(size.y) > fabsf(size.x);
+	const int phases = phaseCount(mov);
+
+	int cycles = 0;
+	if (vertical) {
+		if (size.y != 0.0f)
+			cycles = MAX((int)fabsf(y / size.y), 0);
+	} else if (size.x != 0.0f) {
+		cycles = MAX((int)fabsf(x / size.x), 0);
+	}
+
+	*mult = cycles;
+	*len = -1;
+
+	if (flag) {
+		int i = 0;
+		for (;; ++i) {
+			// i >= phases ends the loop anyway; the original reads the size of a frame past the end first
+			if (i >= phases)
+				break;
+			const Vector2 part = mov->getCenterMovementSizeF(0, i);
+			const float reached = vertical ? fabsf(part.y) + fabsf((float)cycles * size.y) : fabsf(part.x) + fabsf((float)cycles * size.x);
+			if (reached >= (vertical ? fabsf(y) : fabsf(x)))
+				break;
+		}
+		*len = i - 1;
+	}
+
+	float restX = 0.0f;
+	float restY = 0.0f;
+	if (*len > 0) {
+		++*mult;
+		const Vector2 part = mov->getCenterMovementSizeF(0, *len);
+		restX = part.x;
+		restY = part.y;
+		if (vertical)
+			restX = size.x;
+		else
+			restY = size.y;
+	}
+
+	Vector2 result;
+	result.x = size.x * (float)cycles + restX;
+	result.y = size.y * (float)cycles + restY;
+	if (mirror)
+		result.x = -result.x;
+	return result;
+}
+
+// CAniHandler::CreateCommand (1A8410)
+Command *AniHandler::createCommand(Movement *mov, bool mirror, int aniId, float stepX, float stepY, int stopFrame) {
+	Command *command = new Command(kCmdStartSliding, true);
+	command->setParamInt("aniId", aniId);
+	command->setParamInt("moveId", mov->_id);
+	command->setParamBool("cycled", false);
+	command->setParamBool("mirror", mirror);
+	command->setParamFloat("stepX", stepX);
+	command->setParamFloat("stepY", stepY);
+	command->setParamInt("stopFrame", stopFrame);
+	return command;
+}
+
+// CAniHandler::createCommand (43F9D0, dobrynya 43DC80): slide extra pixels every slide steps
+ExCommand2 *AniHandler::createCommand(Movement *mov, int objId, int x1, int y1, Common::Point &x2, Common::Point &y2, int len, int slide) {
 	debugC(2, kDebugPathfinding, "AniHandler::createCommand(mov, %d, %d, %d, [%d, %d], [%d, %d], %d)", objId, x1, y1, x2.x, x2.y, y2.x, y2.y, len);
 
 	uint cnt;
 
 	if (mov->_currMovement)
-		cnt = mov->_currMovement->_dynamicPhases.size();
+		cnt = mov->_currMovement->_phases.size();
 	else
-		cnt = mov->_dynamicPhases.size();
+		cnt = mov->_phases.size();
 
 	if (len > 0 && cnt > (uint)len)
 		cnt = len;
 
 	PointList points(cnt);
 
+	int slideX = 0;
+	int slideY = 0;
+	int stepX = 1;
+	int stepY = 1;
+	int absY = ABS(y2.y);
+	int absX = ABS(y2.x);
+
+	if (absY >= absX) {
+		if (absY > absX)
+			slideY = slide;
+	} else {
+		slideX = slide;
+	}
+
 	for (uint i = 0; i < cnt; i++) {
-		int flags = mov->getDynamicPhaseByIndex(i)->getDynFlags();
+		int flags = mov->getPhase(i)->getDynFlags();
 
 		if (flags & 1) {
-			points[i].x = x1 + x2.x;
+			points[i].x = x1;
+
+			if (stepX == slideX) {
+				stepX = 1;
+
+				if (y2.x > 0) {
+					points[i].x = x1 + 1;
+					y2.x--;
+				} else if (y2.x < 0) {
+					points[i].x = x1 - 1;
+					y2.x++;
+				}
+			} else if (slideX) {
+				stepX++;
+			}
+
+			points[i].x += x2.x;
+
+			bool done = y2.x == x2.x;
 
 			y2.x -= x2.x;
 
-			if (!y2.x)
+			if (done) {
 				x2.x = 0;
+				slideX = 0;
+			}
 		}
 
 		if (flags & 2) {
-			points[i].y = y1 + x2.y;
+			points[i].y = y1;
+
+			if (stepY == slideY) {
+				stepY = 1;
+
+				if (y2.y > 0) {
+					points[i].y = y1 + 1;
+					y2.y--;
+				} else if (y2.y < 0) {
+					points[i].y = y1 - 1;
+					y2.y++;
+				}
+			} else if (slideY) {
+				stepY++;
+			}
+
+			points[i].y += x2.y;
 
 			y2.y -= x2.y;
 
-			if (!y2.y)
+			if (!y2.y) {
 				x2.y = 0;
+				slideY = 0;
+			}
 		}
 	}
 
-	ExCommand2 *ex = new ExCommand2(20, objId, points);
+	ExCommand2 *ex = new ExCommand2(kCmdStartSliding, objId, points);
 	ex->_excFlags = 2;
 	ex->_messageNum = mov->_id;
 	ex->_z = len;
-	ex->_field_24 = 1;
+	ex->_wait = 1;
 	ex->_param = -1;
 
 	return ex;
+}
+
+// CAniHandler::MakeRunQueue (1A8874)
+MessageQueue *AniHandler::makeRunQueueAndroid(MakeQueueStruct *mkQueue) {
+	AniObject *ani = mkQueue->ani;
+
+	debugC(4, kDebugPathfinding, "CAniHandler::MakeRunQueue-: Src=(%d,%d),Dest=(%d,%d)", (int)mkQueue->x2, (int)mkQueue->y2, (int)mkQueue->x1, (int)mkQueue->y1);
+
+	if (!(mkQueue->flags & 1))
+		mkQueue->staticsId1 = ani->currMovement() ? ani->currMovement()->_nextStaticId : ani->getStaticsId();
+
+	if ((mkQueue->flags & 0x30) != 0x30) {
+		Vector2 center = ani->getCenterF();
+		if (ani->currMovement()) {
+			const Vector2 left = ani->getMovementSizeLeft();
+			center.x += left.x;
+			center.y += left.y;
+		}
+		if (!(mkQueue->flags & 0x10))
+			mkQueue->x2 = center.x;
+		if (!(mkQueue->flags & 0x20))
+			mkQueue->y2 = center.y;
+	}
+
+	debugC(4, kDebugPathfinding, "CAniHandler::MakeRunQueue--: Src=(%d,%d),Dest=(%d,%d)", (int)mkQueue->x2, (int)mkQueue->y2, (int)mkQueue->x1, (int)mkQueue->y1);
+
+	Movement *mov = ani->getMovement(mkQueue->movementId);
+	if (!mov)
+		return nullptr;
+
+	const int itemIdx = getIndex(ani->_id);
+	if (itemIdx == -1) {
+		warning("STUB/untested: CAniHandler::MakeRunQueue: object %d is not attached to the handler (the original reads garbage)!", ani->_id);
+		return nullptr;
+	}
+	int startIdx = getStaticIndex(itemIdx, mkQueue->staticsId1);
+	const int movePrevIdx = getStaticIndex(itemIdx, mov->_prevStatic->_id);
+	int moveNextIdx = getStaticIndex(itemIdx, mov->_nextStatic->_id);
+	const int endIdx = getStaticIndex(itemIdx, mkQueue->staticsId2);
+
+	clearVisitsList(itemIdx);
+	seekWay(itemIdx, startIdx, movePrevIdx, false, true);
+	clearVisitsList(itemIdx);
+	seekWay(itemIdx, moveNextIdx, endIdx, false, true);
+
+	const uint staticsCount = _items[itemIdx].statics.size();
+	const MGMSubItem &sub1 = _items[itemIdx].transitions[startIdx + movePrevIdx * staticsCount];
+	const MGMSubItem &sub2 = _items[itemIdx].transitions[moveNextIdx + endIdx * staticsCount];
+
+	if (startIdx != movePrevIdx && !sub1.movement)
+		return nullptr;
+	if (moveNextIdx != endIdx && !sub2.movement)
+		return nullptr;
+
+	float distX = (mkQueue->x1 - mkQueue->x2 - sub1.x) - sub2.x;
+	float distY = (mkQueue->y1 - mkQueue->y2 - sub1.y) - sub2.y;
+
+	const Vector2 size = mov->getCenterMovementSizeF(0, -1);
+	int cycles;
+	int stopFrame;
+	float cyclesX;
+	float cyclesY;
+	if (mkQueue->flags & 0x40) {
+		cycles = static_cast<int>(mkQueue->cycleCount);
+		stopFrame = -1;
+		cyclesX = size.x * (float)cycles;
+		cyclesY = size.y * (float)cycles;
+	} else {
+		const Vector2 cycled = getNumCyclesF(mov, distX, distY, &cycles, &stopFrame, true, false);
+		cyclesX = cycled.x;
+		cyclesY = cycled.y;
+	}
+
+	if (!(mkQueue->flags & 2)) {
+		stopFrame = -1;
+		cyclesX = size.x * (float)cycles;
+		mkQueue->x1 = ((sub1.x + mkQueue->x2) + cyclesX) + sub2.x;
+		distX = cyclesX;
+	}
+	if (!(mkQueue->flags & 4)) {
+		stopFrame = -1;
+		cyclesY = size.y * (float)cycles;
+		mkQueue->y1 = ((sub1.y + mkQueue->y2) + cyclesY) + sub2.y;
+		distY = cyclesY;
+	}
+
+	int framesX = 0;
+	int framesY = 0;
+	if (sub1.movement) {
+		framesX = getFramesCount(itemIdx, startIdx, movePrevIdx, 1);
+		framesY = getFramesCount(itemIdx, startIdx, movePrevIdx, 2);
+	}
+	if (cycles > 1) {
+		framesX += mov->countPhasesWithFlag(-1, 1) * (cycles - 1);
+		framesY += mov->countPhasesWithFlag(-1, 2) * (cycles - 1);
+	}
+	if (cycles > 0) {
+		framesX += mov->countPhasesWithFlag(stopFrame, 1);
+		framesY += mov->countPhasesWithFlag(stopFrame, 2);
+	}
+	if (sub2.movement) {
+		framesX += getFramesCount(itemIdx, moveNextIdx, endIdx, 1);
+		framesY += getFramesCount(itemIdx, moveNextIdx, endIdx, 2);
+	}
+
+	const float restX = distX - cyclesX;
+	const float restY = distY - cyclesY;
+	const float stepX = framesX != 0 ? restX / (float)framesX : 0.0f;
+	const float stepY = framesY != 0 ? restY / (float)framesY : 0.0f;
+
+	debugC(4, kDebugPathfinding, "CAniHandler::MakeRunQueue---: nYOfs=%d,nSteps=%d,nStopPhase=%d,csOfs=(%d,%d),csOfsPerFrame=(%d,%d)", framesY, cycles, stopFrame, (int)restX, (int)restY, (int)stepX, (int)stepY);
+
+	MessageQueue *mq = newQueue();
+	const int copy = ani->_copyId;
+
+	while (startIdx != movePrevIdx) {
+		const MGMSubItem &sub = _items[itemIdx].transitions[startIdx + movePrevIdx * staticsCount];
+		Command *command = createCommand(sub.movement, false, ani->_id, stepX, stepY, -1);
+		command->setParamInt("copy", copy);
+		mq->addCommandToEnd(command);
+		startIdx = sub.staticsIndex;
+	}
+
+	for (int i = 0; i < cycles; i++) {
+		Command *command = createCommand(mov, false, ani->_id, stepX, stepY, i == cycles - 1 ? stopFrame : -1);
+		command->setParamInt("copy", copy);
+		mq->addCommandToEnd(command);
+	}
+
+	while (moveNextIdx != endIdx) {
+		const MGMSubItem &sub = _items[itemIdx].transitions[moveNextIdx + endIdx * staticsCount];
+		Command *command = createCommand(sub.movement, false, ani->_id, stepX, stepY, -1);
+		command->setParamInt("copy", copy);
+		mq->addCommandToEnd(command);
+		moveNextIdx = sub.staticsIndex;
+	}
+
+	Command *show = new Command(kCmdShow);
+	show->setParamInt("aniId", ani->_id);
+	show->setParamInt("copy", copy);
+	if (mkQueue->x1 != -1.0f)
+		show->setParamFloat("x", mkQueue->x1);
+	if (mkQueue->y1 != -1.0f)
+		show->setParamFloat("y", mkQueue->y1);
+	if (static_cast<float>(mkQueue->destZ) != -1.0f)
+		show->setParamFloat("z", static_cast<float>(mkQueue->destZ));
+	mq->addCommandToEnd(show);
+
+	return mq;
 }
 
 } // End of namespace NGI

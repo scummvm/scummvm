@@ -175,6 +175,20 @@ void Control::setText(const Common::String &text) {
 	}
 }
 
+void Control::fitToPicture() {
+	const Common::Rect &src = _elements[0]._src;
+	if (!src.isEmpty()) {
+		_bounds.setWidth(src.width());
+		_bounds.setHeight(src.height());
+	}
+}
+
+void Control::refitText() {
+	if (_autoHeight) {
+		fitHeightToText();
+	}
+}
+
 void Control::fitHeightToText() {
 	_bounds.bottom = _bounds.top + MAX(_elements[0].measureTextHeight(_text, getTextWidth()), getMinHeight());
 }
@@ -273,7 +287,7 @@ void Static::draw(Graphics::ManagedSurface &surface, const Common::Point &offset
 	Common::Rect dest = _bounds;
 	dest.translate(offset.x, offset.y);
 	drawSprite(surface, 0, dest);
-	_elements[0].drawText(surface, _text, dest, true);
+	_elements[0].drawText(surface, _text, dest, _elements[0].hasTextShadow());
 }
 
 bool Static::doAction(const Action &action) {

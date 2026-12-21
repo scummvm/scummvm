@@ -22,6 +22,7 @@
 #include "common/algorithm.h"
 
 #include "engines/nancy/nancy.h"
+#include "engines/nancy/state/scene.h"
 
 #include "engines/nancy/script/api.h"
 #include "engines/nancy/script/graphnode.h"
@@ -46,7 +47,8 @@ static const char *const kRecordMarker = "__record";
 
 Record::Record(SceneContext &context, const char *typeName) :
 		_context(context),
-		_typeName(typeName) {
+		_typeName(typeName),
+		_drawOrder(NancySceneState.getStreams().takeRecordOrder()) {
 #ifdef ENABLE_NANCY_V5
 	if (g_nancy->getGameType() >= kGameTypeNancy26) {
 		createNodeState();
@@ -177,6 +179,7 @@ void Record::create(int tableIndex) {
 	}
 
 	readField(L, tableIndex, "z", _z);
+	readField(L, tableIndex, "masked", _isMasked);
 	readField(L, tableIndex, "scriptOwns", _isScriptOwned);
 
 #ifdef ENABLE_NANCY_V5
@@ -235,6 +238,8 @@ void Record::onObjectCollected() {
 }
 
 void Record::update(double sceneTime, double elapsedTime) {
+	onFrame();
+
 #ifdef ENABLE_NANCY_V5
 	if (_nodeState) {
 		updateNode(sceneTime, elapsedTime);
@@ -242,7 +247,7 @@ void Record::update(double sceneTime, double elapsedTime) {
 	}
 #endif
 
-	if (_isDone) {
+	if (_isDone || _isStreamPaused) {
 		return;
 	}
 
@@ -283,6 +288,13 @@ void Record::update(double sceneTime, double elapsedTime) {
 		callFunction("Run", 2);
 	} else {
 		run(sceneTime, elapsedTime);
+	}
+}
+
+void Record::setStreamPaused(bool isPaused) {
+	if (isPaused != _isStreamPaused) {
+		_isStreamPaused = isPaused;
+		onStreamPaused(isPaused);
 	}
 }
 
@@ -452,14 +464,18 @@ int Record::getScriptField() {
 	} else if (key == "z") {
 		lua_pushnumber(L, _z);
 		return 1;
+	} else if (key == "masked") {
+		lua_pushboolean(L, _isMasked);
+		return 1;
 	} else if (key == "transform" && hasTransform()) {
 		pushMatrix(L, _transform);
 		return 1;
 	}
 
 	// A function the script stored under this name is used instead of the
-	// built-in one, e.g. Nancy24's buttons call OnMouseMove without a point
-	if (isEventFunctionName(key)) {
+	// built-in one, e.g. Nancy24's buttons call OnMouseMove without a point.
+	// Nancy20 scene 2610 keeps the Run of its avatar and calls it from a new one.
+	if (isEventFunctionName(key) || key == "Run" || key == "Render") {
 		pushStoredValue(key.c_str());
 		if (lua_isfunction(L, -1)) {
 			return 1;
@@ -511,9 +527,21 @@ int Record::setScriptField() {
 	} else if (key == "z") {
 		const double z = luaL_checknumber(L, 3);
 		if (z != _z) {
+			// The games sort the records that joined again, keeping the order of
+			// equal z. Dossier2 scene 1100 moves a coin back onto a dial that was
+			// made after it, and draws the coin over the dial. A record that has
+			// yet to join goes after the others at its z when it does, as the
+			// buttons of Dossier2's mission results do.
+			if (_hasJoined) {
+				State::SceneStreamManager &streams = NancySceneState.getStreams();
+				_drawOrder = z < _z ? streams.takeRecordOrder() : streams.takeFrontRecordOrder();
+			}
+
 			_z = z;
 			onZChanged();
 		}
+	} else if (key == "masked") {
+		_isMasked = lua_toboolean(L, 3) != 0;
 	} else if (key == "transform" && hasTransform()) {
 		// Scripts that move things around set it every frame, whether it changed or not
 		const ScriptMatrix &transform = checkMatrix(L, 3);
@@ -530,7 +558,7 @@ int Record::setScriptField() {
 }
 
 void Record::sendMouseMove(const Common::Point32 &point, bool inViewport) {
-	if (!isActive()) {
+	if (!isActive() || _isStreamPaused) {
 		return;
 	}
 
@@ -547,7 +575,7 @@ void Record::sendMouseMove(const Common::Point32 &point, bool inViewport) {
 }
 
 bool Record::sendChangeCursor(const Common::Point32 &point, bool inViewport, uint &cursorType, bool &isHot) {
-	if (!isActive()) {
+	if (!isActive() || _isStreamPaused) {
 		return false;
 	}
 
@@ -571,7 +599,7 @@ bool Record::sendChangeCursor(const Common::Point32 &point, bool inViewport, uin
 }
 
 bool Record::sendMouseEvent(RecordEvent event, const Common::Point32 &point, bool inViewport) {
-	if (!isActive()) {
+	if (!isActive() || _isStreamPaused) {
 		return false;
 	}
 
@@ -595,7 +623,7 @@ bool Record::sendMouseEvent(RecordEvent event, const Common::Point32 &point, boo
 
 // Only the records made of script functions handle mouse wheel events
 void Record::sendMouseScroll(const Common::Point32 &point, bool inViewport, int notches) {
-	if (!isActive() || !isScripted()) {
+	if (!isActive() || _isStreamPaused || !isScripted()) {
 		return;
 	}
 
@@ -610,14 +638,14 @@ void Record::sendMouseScroll(const Common::Point32 &point, bool inViewport, int 
 
 bool Record::sendKeyEvent(RecordEvent event, Common::KeyCode key) {
 	// Only the records made of script functions care about the keyboard
-	if (!isActive() || !isScripted()) {
+	if (!isActive() || _isStreamPaused || !isScripted()) {
 		return false;
 	}
 
 	_hasStarted = true;
 
 	lua_State *L = getLua();
-	pushKey(L, key);
+	pushKeyEvent(L, key);
 	if (!callFunction(kEventFunctionNames[event], 1, 1)) {
 		return false;
 	}
@@ -685,11 +713,11 @@ Common::String describeValue(lua_State *L, int index) {
 		return Common::String::format("Rect(%d, %d, %d, %d)", rect->left, rect->top, rect->right, rect->bottom);
 	}
 
-	const ScriptVector *vector = testVector(L, index);
-	if (vector) {
+	ScriptVector vector;
+	if (testVector(L, index, vector)) {
 		Common::String text = "Vector(";
-		for (int i = 0; i < vector->size; ++i) {
-			text += Common::String::format(i ? ", %g" : "%g", vector->v[i]);
+		for (int i = 0; i < vector.size; ++i) {
+			text += Common::String::format(i ? ", %g" : "%g", vector.v[i]);
 		}
 
 		return text + ")";

@@ -24,13 +24,31 @@
 #include "common/config-manager.h"
 #include "common/translation.h"
 #include "engines/advancedDetector.h"
+#include "engines/dialogs.h"
 #include "graphics/thumbnail.h"
 
 #include "hollywood/monsters/hollywood.h"
 #include "hollywood/monsters/metaengine.h"
-#include "hollywood/runaway/engine.h"
+#include "hollywood/runaway/runaway1/detection.h"
+#include "hollywood/runaway/runaway1/engine.h"
+#include "hollywood/runaway/runaway2/engine.h"
+#include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
+
+static const char kDisableAchievementOSD[] = "disable_achievement_unlocked_osd";
+static const char kShowAchievementNotifications[] = "runaway_show_achievement_notifications";
+
+static bool showAchievementNotifications(const Common::String &target, bool ios) {
+	const Common::String domains[] = {target, Common::ConfigManager::kApplicationDomain};
+	for (const Common::String &domain : domains) {
+		if (ConfMan.hasKey(kShowAchievementNotifications, domain))
+			return ConfMan.getBool(kShowAchievementNotifications, domain);
+		if (ConfMan.hasKey(kDisableAchievementOSD, domain))
+			return !ConfMan.getBool(kDisableAchievementOSD, domain);
+	}
+	return ios;
+}
 
 class HollywoodMetaEngine : public AdvancedMetaEngine<ADGameDescription> {
 public:
@@ -42,19 +60,66 @@ public:
 		return getMonstersExtraGuiOptions();
 	}
 
+	const Common::AchievementsInfo getAchievementsInfo(const Common::String &target) const override {
+		Common::AchievementsInfo info;
+		if (ConfMan.get("gameid", target) == "runaway")
+			info.appId = "runaway";
+		return info;
+	}
+
 	Common::Error createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const override;
 	bool hasFeature(MetaEngineFeature f) const override;
 	void registerDefaultSettings(const Common::String &target) const override;
+	GUI::OptionsContainerWidget *buildEngineOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &target) const override;
 	Common::Array<Common::Keymap *> initKeymaps(const char *target) const override;
 
 protected:
 	void getSavegameThumbnail(Graphics::Surface &thumb) override;
+
+private:
+	enum Game { kMonsters, kRunaway, kRunaway2, kRunaway3 };
+	mutable Game _game = kMonsters;
 };
 
 Common::Error HollywoodMetaEngine::createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const {
-	if (!strcmp(desc->gameId, "runaway"))
-		*engine = new RunawayEngine(syst, desc->language);
-	else
+	if (!strcmp(desc->gameId, "runaway3")) {
+#if defined(USE_BINK) && defined(USE_MAD)
+		_game = kRunaway3;
+		*engine = new Runaway3::RunawayEngine(syst, (desc->flags & ADGF_DEMO) != 0);
+		return Common::kNoError;
+#else
+		return Common::Error(Common::kUnsupportedGameidError, _s("Runaway 3 requires Bink video and MP3 audio support."));
+#endif
+	}
+	if (!strcmp(desc->gameId, "runaway2")) {
+#if defined(USE_BINK) && defined(USE_MAD)
+		_game = kRunaway2;
+		*engine = new Runaway2::RunawayEngine(syst, desc->language, (desc->flags & ADGF_DEMO) != 0);
+		return Common::kNoError;
+#else
+		return Common::Error(Common::kUnsupportedGameidError, _s("Runaway 2 requires Bink video and MP3 audio support."));
+#endif
+	}
+	_game = !strcmp(desc->gameId, "runaway") ? kRunaway : kMonsters;
+	if (_game == kRunaway) {
+		const RunawayGameType game = (desc->flags & GF_RUNAWAY_MUSEUM_DEMO) ? kRunawayMuseumDemo :
+			(desc->flags & ADGF_DEMO) ? kRunawayCabinDemo : kRunawayFullGame;
+		const bool ios = desc->platform == Common::kPlatformIOS;
+		Common::Language language = desc->language;
+		if (ios) {
+#if defined(USE_MPEG4) && defined(USE_MAD)
+			const Common::Language selected = Common::parseLanguage(ConfMan.get("language"));
+			language = runawayIOSLanguageIndex(selected) >= 0 ? selected : Common::EN_ANY;
+#else
+			return Common::Error(Common::kUnsupportedGameidError, _s("Runaway for iOS requires MPEG-4 video and MP3 audio support."));
+#endif
+		}
+		if (game == kRunawayFullGame && !ConfMan.isKeyTemporary(kDisableAchievementOSD)) {
+			const bool showNotifications = showAchievementNotifications(ConfMan.getActiveDomainName(), ios);
+			ConfMan.setBool(kDisableAchievementOSD, !showNotifications, Common::ConfigManager::kTransientDomain);
+		}
+		*engine = new RunawayEngine(syst, language, game, ios);
+	} else
 		*engine = new HollywoodEngine(syst, desc);
 	return Common::kNoError;
 }
@@ -70,23 +135,40 @@ void HollywoodMetaEngine::registerDefaultSettings(const Common::String &) const 
 	RunawayEngine::registerDefaultSettings();
 }
 
+GUI::OptionsContainerWidget *HollywoodMetaEngine::buildEngineOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &target) const {
+	const Common::String guiOptions = ConfMan.get("guioptions", target);
+	if (!Common::checkGameGUIOption(GAMEOPTION_ACHIEVEMENT_NOTIFICATIONS, guiOptions))
+		return MetaEngine::buildEngineOptionsWidget(boss, name, target);
+
+	const bool ios = Common::checkGameGUIOptionPlatform(Common::kPlatformIOS, guiOptions);
+	ExtraGuiOptions options = getExtraGuiOptions(target);
+	options.push_back({
+		_s("Show achievement notifications"),
+		_s("Display an on-screen message when an achievement is unlocked"),
+		kShowAchievementNotifications, showAchievementNotifications(target, ios), 0, 0
+	});
+	return new GUI::ExtraGuiOptionsWidget(boss, name, target, options);
+}
+
 void HollywoodMetaEngine::getSavegameThumbnail(Graphics::Surface &thumb) {
-	if (g_engine && ConfMan.get("gameid") == "hollywood") {
+	if (g_engine && _game == kMonsters) {
 		getMonstersSavegameThumbnail(thumb);
 		return;
 	}
-	if (g_engine && ConfMan.get("gameid") == "runaway" &&
-			static_cast<RunawayEngine *>(g_engine)->copySaveThumbnail(thumb))
+	if (g_engine && (_game == kRunaway || _game == kRunaway2 || _game == kRunaway3) && static_cast<RunawayMenuEngine *>(g_engine)->copySaveThumbnail(thumb)) {
 		return;
+	}
 
 	Graphics::createThumbnail(thumb);
 }
 
 Common::Array<Common::Keymap *> HollywoodMetaEngine::initKeymaps(const char *target) const {
-	if (getGameId(target) == "runaway")
-		return RunawayEngine::initKeymaps();
-	Common::KeymapArray keymaps = MetaEngine::initKeymaps(target);
-	keymaps[0]->addAction(createHotspotAction());
+	const Common::String id = getGameId(target);
+	Common::KeymapArray keymaps = (id == "runaway" || id == "runaway2" || id == "runaway3") ?
+		RunawayMenuEngine::initKeymaps(id) : MetaEngine::initKeymaps(target);
+	if (hotspotsEnabled(target)) {
+		keymaps[0]->addAction(createHotspotAction());
+	}
 	return keymaps;
 }
 

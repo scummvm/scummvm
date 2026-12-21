@@ -27,6 +27,8 @@
 #include "common/array.h"
 #include "common/file.h"
 
+#include "ngi/debugchannels.h"
+
 namespace NGI {
 
 class CObject;
@@ -97,6 +99,7 @@ enum ObjType {
 	kObjTypeMovGraphLink,
 	kObjTypeMovGraphNode,
 	kObjTypeMctlCompound,
+	kObjTypeMctlLadder,
 	kObjTypeObjstateCommand,
 	kObjTypePictureObject,
 	kObjTypeStaticANIObject,
@@ -137,15 +140,16 @@ public:
 };
 
 class MemoryObject : CObject {
-	friend class Picture;
+	friend class Texture;
 	friend class Scene;
+	friend struct LoadDump;
 
  protected:
 	Common::Path _memfilename;
 	int _mfield_8;
 	int _mfield_C;
 	int _mfield_10;
-	char _mfield_14;
+	char _fromFile;
 	byte *_data;
 	int _dataSize;
 	int _mflags;
@@ -153,22 +157,28 @@ class MemoryObject : CObject {
 
  public:
 	MemoryObject();
+	/** MemoryObject_ctor (429EA0, 200502): the name only, the data is read when asked for */
+	explicit MemoryObject(const Common::Path &name);
 	~MemoryObject() override;
 
 	bool load(MfcArchive &file) override;
 	void loadFile(const Common::Path &filename);
 	void load() { loadFile(_memfilename); }
+	/** the file of the data or of the XML texture */
+	const Common::Path &getFileName() const { return _memfilename; }
 	byte *getData();
 	byte *loadData();
 	int getDataSize() const { return _dataSize; }
 
 	bool testFlags();
+	/** MemoryObject_setFlag1 (42A160, 200502): bit 0 of the flags */
+	void setFlag1(bool on);
 
 	void freeData();
 };
 
 class MemoryObject2 : public MemoryObject {
-	friend class Picture;
+	friend class Texture;
 
  protected:
 	byte **_rows;

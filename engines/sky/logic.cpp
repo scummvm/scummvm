@@ -29,6 +29,7 @@
 #include "sky/debug.h"
 #include "sky/disk.h"
 #include "sky/grid.h"
+#include "sky/intro.h"
 #include "sky/logic.h"
 #include "sky/mouse.h"
 #include "sky/music/musicbase.h"
@@ -66,7 +67,7 @@ void Logic::setupLogicTable() {
 	_logicTable = logicTable;
 }
 
-Logic::Logic(SkyCompact *skyCompact, Screen *skyScreen, Disk *skyDisk, Text *skyText, MusicBase *skyMusic, Mouse *skyMouse, Sound *skySound)
+Logic::Logic(SkyCompact *skyCompact, Screen *skyScreen, Disk *skyDisk, Text *skyText, MusicBase *skyMusic, Mouse *skyMouse, Sound *skySound, Intro *skyIntro)
 	: _rnd("sky") {
 
 	_skyCompact = skyCompact;
@@ -76,6 +77,7 @@ Logic::Logic(SkyCompact *skyCompact, Screen *skyScreen, Disk *skyDisk, Text *sky
 	_skyMusic = skyMusic;
 	_skySound = skySound;
 	_skyMouse = skyMouse;
+	_skyIntro = skyIntro;
 	_skyGrid = new Grid(_skyDisk, _skyCompact);
 	_skyAutoRoute = new AutoRoute(_skyGrid, _skyCompact);
 
@@ -87,6 +89,7 @@ Logic::Logic(SkyCompact *skyCompact, Screen *skyScreen, Disk *skyDisk, Text *sky
 	for (int i = 0; i < ARRAYSIZE(_moduleList); i++)
 		_moduleList[i] = 0;
 	_stackPtr = 0;
+	_runningScripts = false;
 
 	_currentSection = 0xFF; //force music & sound reload
 	initScriptVariables();
@@ -128,6 +131,8 @@ bool Logic::checkProtection() {
 }
 
 void Logic::engine() {
+	_runningScripts = true;
+
 	do {
 		uint16 *logicList = (uint16 *)_skyCompact->fetchCpt(_scriptVariables[LOGIC_LIST_NO]);
 
@@ -166,6 +171,8 @@ void Logic::engine() {
 		// this is done to prevent the copy protection screen from flashing up.
 		// (otherwise it would be visible for 1/50 second)
 	} while (checkProtection());
+
+	_runningScripts = false;
 }
 
 void Logic::nop() {}
@@ -1126,6 +1133,7 @@ void Logic::fnExec(uint16 num, uint32 a, uint32 b, uint32 c) {
 }
 
 void Logic::initScriptVariables() {
+	_creditLoopCount = 0;
 	for (int i = 0; i < ARRAYSIZE(_scriptVariables); i++)
 		_scriptVariables[i] = 0;
 
@@ -2448,14 +2456,23 @@ bool Logic::fnBlankScreen(uint32 a, uint32 b, uint32 c) {
 	return true;
 }
 
-bool Logic::fnPrintCredit(uint32 a, uint32 b, uint32 c) {
-	DisplayedText creditText = _skyText->lowTextManager(a, 240, 0, 248, Graphics::kTextAlignCenter);
+bool Logic::fnPrintCredit(uint32 id, uint32 x, uint32 y) {
+	debug(1, "Credit text id = %d", id);
+	if (SkyEngine::isIbass()) {
+		if (id == 82)
+			_creditLoopCount++;
+		if (_creditLoopCount > 1) {
+			_creditLoopCount = 0;
+			return fnQuitToDos(0, 0, 0);
+		}
+	}
+	DisplayedText creditText = _skyText->lowTextManager(id, 240, 0, 248, Graphics::kTextAlignCenter);
 	Compact *credCompact = _skyCompact->fetchCpt(creditText.compactNum);
 	credCompact->xcood = 168;
-	if ((a == 558) && (c == 215))
+	if ((id == 558) && (y == 215))
 		credCompact->ycood = 211;
 	else
-		credCompact->ycood = (uint16)c;
+		credCompact->ycood = (uint16)y;
 	_scriptVariables[RESULT] = creditText.compactNum;
 	return true;
 }
@@ -2559,6 +2576,8 @@ bool Logic::fnFadeUp(uint32 a, uint32 b, uint32 c) {
 }
 
 bool Logic::fnQuitToDos(uint32 a, uint32 b, uint32 c) {
+	if (SkyEngine::isIbass())
+		_skyIntro->doIbassIntro("outro.mov");
 	Engine::quitGame();
 	return false;
 }

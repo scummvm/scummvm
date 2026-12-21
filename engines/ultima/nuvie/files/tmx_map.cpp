@@ -126,7 +126,7 @@ bool TMXMap::canDrawTile(Tile *t, bool forceLower, bool toptile) {
 	if (forceLower == true && !(t->flags3 & 0x4))
 		return false;
 
-	if ((toptile && !t->toptile) || (!toptile && t->toptile))
+	if (toptile != (t->toptile != 0))
 		return false;
 
 	return true;

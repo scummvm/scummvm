@@ -20,6 +20,7 @@
  */
 
 #include "m4/graphics/gr_series.h"
+#include "m4/graphics/gr_pal.h"
 #include "m4/core/errors.h"
 #include "m4/wscript/ws_load.h"
 #include "m4/wscript/ws_machine.h"
@@ -81,6 +82,71 @@ void Series::terminate() {
 
 static void series_trigger_dispatch_callback(frac16 myMessage, machine * /*sender*/) {
 	kernel_trigger_dispatchx(myMessage);
+}
+
+/**
+ * The Riddle demo's series machines are an earlier design than the full game's,
+ * with different machine hashes and register layouts
+ */
+enum {
+	DEMO_PLAY_MACHINE = 0,
+	DEMO_PLAY_XY_MACHINE = 2,
+	DEMO_PLACE_SPRITE_MACHINE = 3,
+	DEMO_SHOW_SPRITE_MACHINE = 4,
+	DEMO_RANGED_PLAY_MACHINE = 5
+};
+
+static bool isRiddleDemo() {
+	return IS_RIDDLE && g_engine->isDemo() == GStyle_Demo;
+}
+
+static int32 demo_series_load(const char *seriesName) {
+	const int32 assetIndex = AddWSAssetCELS(seriesName, -1, &_G(master_palette)[0]);
+	if (assetIndex < 0)
+		error_show(FL, seriesName);
+
+	gr_pal_interface(&_G(master_palette)[0]);
+	return assetIndex;
+}
+
+static machine *demo_series_spawn(const char *seriesName, int32 hash, MessageCB callback) {
+	machine *m = TriggerMachineByHash(hash, nullptr, -1, -1, callback, false, seriesName);
+	if (!m)
+		error_show(FL, seriesName);
+
+	return m;
+}
+
+static machine *demo_series_play(const char *seriesName, int32 hash, int32 loopCount,
+		uint32 flags, int32 s, int32 layer, int32 frameRate, int32 trigger, bool stick,
+		int32 x = 0, int32 y = 0, int32 firstFrame = 0, int32 lastFrame = 0) {
+	const int32 assetIndex = demo_series_load(seriesName);
+
+	_G(globals)[GLB_TEMP_1] = assetIndex << 24;
+	_G(globals)[GLB_TEMP_2] = loopCount << 16;
+	_G(globals)[GLB_TEMP_3] = (flags & SERIES_PINGPONG) ? 0x10000 : 0;
+	_G(globals)[GLB_TEMP_4] = (flags & SERIES_BACKWARD) ? 0x10000 : 0;
+	_G(globals)[GLB_TEMP_5] = (s << 16) / 100;
+	_G(globals)[GLB_TEMP_6] = layer << 16;
+	_G(globals)[GLB_TEMP_7] = frameRate << 16;
+	_G(globals)[GLB_TEMP_8] = kernel_trigger_create(trigger);
+
+	if (hash == DEMO_PLAY_MACHINE) {
+		_G(globals)[GLB_TEMP_9] = stick ? 0x10000 : 0;
+	} else {
+		_G(globals)[GLB_TEMP_9] = x << 16;
+		_G(globals)[GLB_TEMP_10] = y << 16;
+
+		if (hash == DEMO_PLAY_XY_MACHINE) {
+			_G(globals)[GLB_TEMP_11] = 0;
+		} else {
+			_G(globals)[GLB_TEMP_11] = firstFrame << 16;
+			_G(globals)[GLB_TEMP_12] = lastFrame << 16;
+			_G(globals)[GLB_TEMP_13] = stick ? 0x10000 : 0;
+		}
+	}
+
+	return demo_series_spawn(seriesName, hash, series_trigger_dispatch_callback);
 }
 
 int32 series_load(const char *seriesName, int32 assetIndex, RGB8 *myPal) {
@@ -236,10 +302,33 @@ machine *series_show(const char *seriesName, frac16 layer, uint32 flags, int16 t
 }
 
 machine *series_place_sprite(const char *seriesName, int32 index, int32 x, int32 y, int32 s, int32 layer) {
+	if (isRiddleDemo()) {
+		const int32 assetIndex = demo_series_load(seriesName);
+
+		_G(globals)[GLB_TEMP_1] = assetIndex << 24;
+		_G(globals)[GLB_TEMP_2] = index << 16;
+		_G(globals)[GLB_TEMP_3] = (s << 16) / 100;
+		_G(globals)[GLB_TEMP_4] = layer << 16;
+		_G(globals)[GLB_TEMP_5] = x << 16;
+		_G(globals)[GLB_TEMP_6] = y << 16;
+
+		return demo_series_spawn(seriesName, DEMO_PLACE_SPRITE_MACHINE, nullptr);
+	}
+
 	return series_show(seriesName, layer, 0x40, -1, -1, index, s, x, y);
 }
 
 machine *series_show_sprite(const char *seriesName, int32 index, int32 layer) {
+	if (isRiddleDemo()) {
+		const int32 assetIndex = demo_series_load(seriesName);
+
+		_G(globals)[GLB_TEMP_1] = assetIndex << 24;
+		_G(globals)[GLB_TEMP_2] = index << 16;
+		_G(globals)[GLB_TEMP_3] = layer << 16;
+
+		return demo_series_spawn(seriesName, DEMO_SHOW_SPRITE_MACHINE, nullptr);
+	}
+
 	return series_show(seriesName, layer, 0x40, -1, -1, index);
 }
 
@@ -290,6 +379,10 @@ machine *series_play(const char *seriesName, frac16 layer, uint32 flags, int16 t
 machine *series_ranged_play(const char *seriesName, int32 loopCount, uint32 flags,
 		int32 firstFrame, int32 lastFrame, int32 s, uint32 layer,
 		int32 frameRate, int32 trigger, bool stickWhenDone) {
+	if (isRiddleDemo())
+		return demo_series_play(seriesName, DEMO_RANGED_PLAY_MACHINE, loopCount, flags, s,
+			layer, frameRate, trigger, stickWhenDone, 0, 0, firstFrame, lastFrame);
+
 	if (loopCount == 1)
 		loopCount = 0;
 	if (stickWhenDone)
@@ -302,6 +395,10 @@ machine *series_ranged_play(const char *seriesName, int32 loopCount, uint32 flag
 machine *series_ranged_play_xy(const char *seriesName, int loopCount, int flags,
 		int firstFrame, int lastFrame, int x, int y, int s, int layer,
 		int frameRate, int trigger, bool stick_when_done) {
+	if (isRiddleDemo())
+		return demo_series_play(seriesName, DEMO_RANGED_PLAY_MACHINE, loopCount, flags, s,
+			layer, frameRate, trigger, stick_when_done, x, y, firstFrame, lastFrame);
+
 	if (loopCount == 1)
 		loopCount = 0;
 	if (stick_when_done)
@@ -313,6 +410,10 @@ machine *series_ranged_play_xy(const char *seriesName, int loopCount, int flags,
 
 machine *series_plain_play(const char *seriesName, int32 loopCount, uint32 flags,
 		int32 s, int32 layer, int32 frameRate, int32 trigger, bool stickWhenDone) {
+	if (isRiddleDemo())
+		return demo_series_play(seriesName, DEMO_PLAY_MACHINE, loopCount, flags, s,
+			layer, frameRate, trigger, stickWhenDone);
+
 	if (stickWhenDone)
 		flags |= 0x10;
 	if (loopCount == 1)
@@ -323,6 +424,10 @@ machine *series_plain_play(const char *seriesName, int32 loopCount, uint32 flags
 
 machine *series_play_xy(const char *seriesName, int loopCount, int flags,
 		int x, int y, int scale, int layer, int frameRate, int trigger) {
+	if (isRiddleDemo())
+		return demo_series_play(seriesName, DEMO_PLAY_XY_MACHINE, loopCount, flags, scale,
+			layer, frameRate, trigger, false, x, y);
+
 	if (loopCount == 1)
 		loopCount = 0;
 

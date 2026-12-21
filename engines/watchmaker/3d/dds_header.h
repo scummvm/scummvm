@@ -47,11 +47,17 @@ public:
 	virtual const void *getData() const = 0;
 };
 
+enum class TextureWrapMode {
+	WRAP,
+	CLAMP
+};
+
 class Texture {
 public:
 	virtual ~Texture() {}
 	virtual void assignData(const TextureData &data) = 0;
 	virtual void bind() = 0;
+	virtual void setWrapMode(TextureWrapMode mode) = 0;
 };
 
 

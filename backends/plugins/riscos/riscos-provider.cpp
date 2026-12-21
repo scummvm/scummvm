@@ -42,31 +42,27 @@ extern void __stackfree (void *__ptr);
 
 // HACK: This is needed so that standard library functions that are only
 // used in plugins can be found in the main executable.
-void pluginHack() {
-	volatile float f = 0.0f;
-	volatile double d = 0.0;
-	volatile int i = 0;
-
-	byte *b = new (std::nothrow) byte[100];
-
-	f = tanhf(f);
-	f = logf(f);
-	f = log2f(f);
-	f = log10f(f);
-	f = lroundf(f);
-	f = expf(f);
-	f = frexpf(f, NULL);
-	f = ldexpf(f, 1);
-	f = truncf(f);
-
-	d = nearbyint(d);
-
-	i = strcoll("dummyA", "dummyB");
-
-	rename("dummyA", "dummyB");
-
-	delete[] b;
-}
+void *forceLinkFunctions[] = {
+	// Select the nothrow variant
+	(void *)(void *(*)(std::size_t, std::nothrow_t const&))operator new [],
+	(void *)expf,
+	(void *)frexpf,
+	// Select the double version
+	(void *)(double (*)(double, double))hypot,
+	(void *)ldexpf,
+	(void *)logf,
+	(void *)log2f,
+	(void *)log10f,
+	(void *)lroundf,
+	// Select the double version
+	(void *)(double (*)(double))nearbyint,
+	(void *)rename,
+	// Select the double version
+	(void *)(double (*)(double))sqrt,
+	(void *)strcoll,
+	(void *)tanhf,
+	(void *)truncf,
+};
 
 class RiscOSDLObject : public ARMDLObject {
 protected:

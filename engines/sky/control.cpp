@@ -29,10 +29,12 @@
 #include "common/system.h"
 #include "common/savefile.h"
 #include "common/textconsole.h"
+#include "engines/metaengine.h"
 
 #include "gui/message.h"
 #include "graphics/font.h"
 #include "graphics/fonts/ttf.h"
+#include "graphics/thumbnail.h"
 #include "image/cgbi.h"
 #include "sky/compact.h"
 #include "sky/control.h"
@@ -273,6 +275,7 @@ void Control::removePanel() {
 		free(_textSprite);
 		_textSprite = NULL;
 	}
+	_panelThumbnail.free();
 }
 
 Common::Array<Hint> Control::buildHints() {
@@ -1136,8 +1139,8 @@ void Control::initHelpPanel() {
 	}
 	Graphics::Surface *converted = surface->convertTo(_skyScreen->_screen32.format);
 
-	float scaleX = (float)GAME_SCREEN_WIDTH / converted->w;
-	float scaleY = (float)FULL_SCREEN_HEIGHT / converted->h;
+	float scaleX = (float)_skyScreen->_screen32.w / converted->w;
+	float scaleY = (float)_skyScreen->_screen32.h / converted->h;
 	float scaleFactor = MIN(scaleX, scaleY);
 
 	int16 newW = (int16)(converted->w * scaleFactor);
@@ -1147,8 +1150,8 @@ void Control::initHelpPanel() {
 	converted->free();
 	delete converted;
 
-	int destX = (GAME_SCREEN_WIDTH - newW) / 2;
-	int destY = (FULL_SCREEN_HEIGHT - newH) / 2;
+	int destX = (_skyScreen->_screen32.w - newW) / 2;
+	int destY = (_skyScreen->_screen32.h - newH) / 2;
 	Graphics::Font *font = nullptr;
 #ifdef USE_FREETYPE2
 	font = Graphics::loadTTFFontFromArchive("NotoSans-Regular.ttf", 12);
@@ -1237,6 +1240,7 @@ void Control::initHelpPanel() {
 }
 
 void Control::initPanel() {
+	Graphics::createThumbnail(_panelThumbnail);
 	_screenBuf = (uint8 *)malloc(GAME_SCREEN_WIDTH * FULL_SCREEN_HEIGHT);
 	memset(_screenBuf, 0, GAME_SCREEN_WIDTH * FULL_SCREEN_HEIGHT);
 
@@ -1345,7 +1349,7 @@ void Control::buttonControl(ConResource *pButton) {
 		} else
 			_text->setSprite(NULL);
 	}
-	Common::Point mouse = _system->getEventManager()->getMousePos();
+	Common::Point mouse = getMousePos();
 	int destY = (mouse.y - 16 >= 0) ? mouse.y - 16 : 0;
 	_text->setXY(mouse.x + 12, destY);
 }
@@ -1491,7 +1495,7 @@ void Control::doControlPanel() {
 			quitPanel = true;
 		}
 		bool haveButton = false;
-		Common::Point mouse = _system->getEventManager()->getMousePos();
+		Common::Point mouse = getMousePos();
 		for (uint8 lookCnt = 0; lookCnt < 9; lookCnt++) {
 			if (_controlPanLookList[lookCnt]->isMouseOver(mouse.x, mouse.y)) {
 				haveButton = true;
@@ -1646,7 +1650,7 @@ bool Control::getYesNo(char *text, uint bufSize) {
 			delete dlgText;
 			return retVal;
 		}
-		Common::Point mouse = _system->getEventManager()->getMousePos();
+		Common::Point mouse = getMousePos();
 		if ((mouse.y >= 83) && (mouse.y <= 110)) {
 			if ((mouse.x >= 77) && (mouse.x <= 114)) { // over 'yes'
 				wantMouse = MOUSE_CROSS;
@@ -1673,14 +1677,14 @@ bool Control::getYesNo(char *text, uint bufSize) {
 }
 
 uint16 Control::doMusicSlide() {
-	Common::Point mouse = _system->getEventManager()->getMousePos();
+	Common::Point mouse = getMousePos();
 	int ofsY = _slide2->_y - mouse.y;
 	uint8 volume;
 	while (_mouseClicked) {
 		delay(ANIM_DELAY);
 		if (!_controlPanel)
 			return 0;
-		mouse = _system->getEventManager()->getMousePos();
+		mouse = getMousePos();
 		int newY = ofsY + mouse.y;
 		if (newY < 59) newY = 59;
 		if (newY > 91) newY = 91;
@@ -1705,7 +1709,7 @@ uint16 Control::doMusicSlide() {
 }
 
 uint16 Control::doSpeedSlide() {
-	Common::Point mouse = _system->getEventManager()->getMousePos();
+	Common::Point mouse = getMousePos();
 	int ofsY = _slide->_y - mouse.y;
 	uint16 speedDelay = _slide->_y - (MPNL_Y + 93);
 	speedDelay *= SPEED_MULTIPLY;
@@ -1714,7 +1718,7 @@ uint16 Control::doSpeedSlide() {
 		delay(ANIM_DELAY);
 		if (!_controlPanel)
 			return SPEED_CHANGED;
-		mouse = _system->getEventManager()->getMousePos();
+		mouse = getMousePos();
 		int newY = ofsY + mouse.y;
 		if (newY < MPNL_Y + 93) newY = MPNL_Y + 93;
 		if (newY > MPNL_Y + 104) newY = MPNL_Y + 104;
@@ -1952,7 +1956,7 @@ uint16 Control::saveRestorePanel(bool allowSave) {
 		}
 
 		bool haveButton = false;
-		Common::Point mouse = _system->getEventManager()->getMousePos();
+		Common::Point mouse = getMousePos();
 		for (cnt = 0; cnt < lookListLen; cnt++)
 			if (lookList[cnt]->isMouseOver(mouse.x, mouse.y)) {
 				buttonControl(lookList[cnt]);
@@ -2125,6 +2129,15 @@ bool Control::isControlPanelOpen() {
 	return _controlPanel;
 }
 
+Common::Point Control::getMousePos() {
+	Common::Point mouse = _system->getEventManager()->getMousePos();
+	if (SkyEngine::isIbass()) {
+		mouse.x = (mouse.x * 2) / 3;
+		mouse.y = (mouse.y * 5) / 8;
+	}
+	return mouse;
+}
+
 int Control::displayMessage(const char *message, ...) {
 	char buf[STRINGBUFLEN];
 	va_list va;
@@ -2180,6 +2193,7 @@ uint16 Control::saveGameToFile(bool fromControlPanel, const char *filename, bool
 	uint32 fSize = prepareSaveData(saveData);
 
 	uint32 writeRes = outf->write(saveData, fSize);
+	g_engine->getMetaEngine()->appendExtendedSave(outf, g_engine->getTotalPlayTime(), "", isAutosave);
 	outf->finalize();
 	if (outf->err())
 		writeRes = 0;
@@ -2462,6 +2476,12 @@ uint16 Control::restoreGameFromFile(bool autoSave) {
 
 	uint16 res = parseSaveData(saveData);
 	SkyEngine::_systemVars->pastIntro = true;
+	if (res == GAME_RESTORED) {
+		ExtendedSavegameHeader header;
+		if (MetaEngine::readSavegameHeader(inf, &header)) {
+			g_engine->setTotalPlayTime(header.playtime);
+		}
+	}
 	delete inf;
 	free(saveData);
 	return res;
@@ -2531,11 +2551,11 @@ void Control::restartGame() {
 
 	// reset the hints
 	for (int i = 0; i < TOTAL_HINT_ANSWERS; i++)
-		SkyEngine::_systemVars->pastIntro = true;
+		SkyEngine::_systemVars->_answerSeen[i] = false;
 
 	// seen screen flags
 	for (int i = 0; i < TOTAL_SCREENS; i++)
-		SkyEngine::_systemVars->pastIntro = true;
+		SkyEngine::_systemVars->_seenScreen[i] = false;
 
 	_skyScreen->forceRefresh();
 

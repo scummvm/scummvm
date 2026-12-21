@@ -31,6 +31,9 @@
 #include "image/codecs/jyv1.h"
 #include "image/codecs/mjpeg.h"
 #include "image/codecs/mpeg.h"
+#ifdef USE_MPEG4
+#include "image/codecs/mpeg4.h"
+#endif
 #ifdef USE_MSMPEG4
 #include "image/codecs/msmpeg4.h"
 #endif
@@ -41,6 +44,7 @@
 #include "image/codecs/rpza.h"
 #include "image/codecs/smc.h"
 #include "image/codecs/svq1.h"
+#include "image/codecs/tm2a.h"
 #include "image/codecs/truemotion1.h"
 #include "image/codecs/xan.h"
 #ifdef USE_VC1
@@ -91,6 +95,13 @@ Codec *createBitmapCodec(uint32 tag, uint32 streamTag, int width, int height, in
 		return new MSVideo1Decoder(width, height, bitsPerPixel);
 	case MKTAG('c','v','i','d'):
 		return new CinepakDecoder(bitsPerPixel);
+	case MKTAG('F', 'M', 'P', '4'):
+#ifdef USE_MPEG4
+		return new MPEG4Decoder(width, height);
+#else
+		missingCodec = "MPEG-4 Part 2 Simple Profile";
+		break;
+#endif
 	case MKTAG('M','P','4','3'):
 	case MKTAG('m','p','4','3'):
 	case MKTAG('D','I','V','3'):
@@ -158,6 +169,13 @@ Codec *createBitmapCodec(uint32 tag, uint32 streamTag, int width, int height, in
 		missingCodec = "TrueMotion1";
 		break;
 #endif
+	case MKTAG('T', 'M', '2', 'A'):
+#ifdef USE_TM2A
+		return new TM2ADecoder(width, height);
+#else
+		missingCodec = "TrueMotion 2A";
+		break;
+#endif
 	case MKTAG('m','p','g','2'):
 #ifdef USE_MPEG2
 		return new MPEGDecoder();
@@ -187,9 +205,20 @@ Codec *createBitmapCodec(uint32 tag, uint32 streamTag, int width, int height, in
 }
 
 Codec *createQuickTimeCodec(uint32 tag, int width, int height, int bitsPerPixel) {
+	return createQuickTimeCodec(tag, width, height, bitsPerPixel, nullptr);
+}
+
+Codec *createQuickTimeCodec(uint32 tag, int width, int height, int bitsPerPixel, Common::SeekableReadStream *extraData) {
 	const char *missingCodec = nullptr;
 
 	switch (tag) {
+	case MKTAG('m', 'p', '4', 'v'):
+#ifdef USE_MPEG4
+		return new MPEG4Decoder(width, height, extraData);
+#else
+		missingCodec = "MPEG-4 Part 2 Simple Profile";
+		break;
+#endif
 	case MKTAG('c','v','i','d'):
 		// Cinepak: As used by most Myst and all Riven videos as well as some Myst ME videos. "The Chief" videos also use this. Very popular for Director titles.
 		return new CinepakDecoder(bitsPerPixel);

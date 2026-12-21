@@ -50,6 +50,12 @@ void sdl_wrapper::pollSDL() {
 		case Common::EVENT_LBUTTONUP:
 			bLPressed = false;
 			break;
+		case Common::EVENT_RBUTTONDOWN:
+			bRPressed = true;
+			break;
+		case Common::EVENT_RBUTTONUP:
+			bRPressed = false;
+			break;
 		case Common::EVENT_KEYUP:
 			KeyTable[event.kbd.keycode] = 0x10;
 			break;

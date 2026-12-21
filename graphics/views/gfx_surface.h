@@ -44,6 +44,10 @@ private:
 public:
 	GfxSurface();
 	GfxSurface(Graphics::ManagedSurface &surf, const Common::Rect &bounds);
+	GfxSurface(const GfxSurface &surf);
+	GfxSurface(GfxSurface &&surf) = default;
+	GfxSurface &operator=(const GfxSurface &surf);
+	GfxSurface &operator=(GfxSurface &&surf) = default;
 
 	/**
 	 * Write some text to the surface

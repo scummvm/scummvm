@@ -111,7 +111,7 @@ MemoryObject::MemoryObject() {
 	_mfield_8 = 0;
 	_mfield_C = 0;
 	_mfield_10 = -1;
-	_mfield_14 = 1;
+	_fromFile = 1;
 	_dataSize = 0;
 	_mflags = 0;
 	_libHandle = nullptr;
@@ -132,9 +132,9 @@ bool MemoryObject::load(MfcArchive &file) {
 
 	_memfilename = Common::Path(filename);
 
-	if (g_nmi->_currArchive) {
-		_mfield_14 = 0;
-		_libHandle = g_nmi->_currArchive;
+	if (g_ngi->_currArchive) {
+		_fromFile = 0;
+		_libHandle = g_ngi->_currArchive;
 	}
 
 	return true;
@@ -147,12 +147,12 @@ void MemoryObject::loadFile(const Common::Path &filename) {
 		return;
 
 	if (!_data) {
-		NGIArchive *arr = g_nmi->_currArchive;
+		NGIArchive *arr = g_ngi->_currArchive;
 
-		if (g_nmi->_currArchive != _libHandle && _libHandle)
-			g_nmi->_currArchive = _libHandle;
+		if (g_ngi->_currArchive != _libHandle && _libHandle)
+			g_ngi->_currArchive = _libHandle;
 
-		Common::SeekableReadStream *s = g_nmi->_currArchive->createReadStreamForMember(filename);
+		Common::SeekableReadStream *s = g_ngi->_currArchive->createReadStreamForMember(filename);
 
 		if (s) {
 			assert(s->size() > 0);
@@ -167,14 +167,14 @@ void MemoryObject::loadFile(const Common::Path &filename) {
 			// We have no object to read. This is fine
 		}
 
-		g_nmi->_currArchive = arr;
+		g_ngi->_currArchive = arr;
 	}
 }
 
 byte *MemoryObject::getData() {
 	load();
 
-	if (_mfield_14 || _mflags & 1) {
+	if (_fromFile || _mflags & 1) {
 		return _data;
 	} else {
 		error("Unhandled packed data");
@@ -295,17 +295,17 @@ static CObject *createObject(int objectId) {
 	case kNullObject:
 		return nullptr;
 	case kInteraction:
-		return new Interaction();
+		return new Interact();
 	case kMessageQueue:
 		return new MessageQueue();
 	case kExCommand:
-		return new ExCommand();
+		return new Command();
 	case kObjstateCommand:
 		return new ObjstateCommand();
 	case kGameVar:
 		return new GameVar();
 	case kMctlCompound:
-		return new MctlCompound();
+		return g_ngi->_game->createMctlCompound();
 	case kMovGraph:
 		return new MovGraph();
 	case kMovGraphLink:
@@ -440,6 +440,10 @@ void MfcArchive::writeObject(CObject *obj) {
 	} else {
 		writeUint16LE(0xffff); // New class
 		_objectHash[obj] = _lastIndex++;
+
+		// the reader gives the class and the object an index each
+		if (g_ngi->_game->savesSeveralTrees())
+			_lastIndex++;
 
 		writeUint16LE(1); // schema
 

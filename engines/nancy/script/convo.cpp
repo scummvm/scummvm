@@ -45,7 +45,7 @@ static const uint16 kConvoVolume = 85;
 // The sound of a video conversation is named after its XSheet. In Nancy20 the
 // two names end differently: GFL01_XS goes with the sound GFL01_SFX.
 static Common::String xsheetToSoundName(const Common::String &xsheetName) {
-	if (g_nancy->getGameType() <= kGameTypeNancy19) {
+	if (g_nancy->getGameType() < kGameTypeNancy20) {
 		return xsheetName;
 	}
 
@@ -56,7 +56,7 @@ static Common::String xsheetToSoundName(const Common::String &xsheetName) {
 }
 
 static Common::String soundToXSheetName(const Common::String &soundName) {
-	if (g_nancy->getGameType() <= kGameTypeNancy19) {
+	if (g_nancy->getGameType() < kGameTypeNancy20) {
 		return soundName;
 	}
 
@@ -141,7 +141,7 @@ void ConvoRecord::readTable(int tableIndex) {
 }
 
 void ConvoRecord::onZChanged() {
-	_xsheet.setZ(getZ(), getContext());
+	_xsheet.setZ(getZ(), getContext(), getDrawOrder());
 }
 
 void ConvoRecord::registerGraphics() {
@@ -231,7 +231,22 @@ bool ConvoRecord::isResponseOnOffer(const ConvoResponse &response) {
 	return isOnOffer;
 }
 
-void ConvoRecord::runOnce() {
+// The buttons of the responses are named after their sounds, and the text only
+// goes to the first one of a name, so the same line shows once. Kit's questions
+// in Nancy19 scene 1100 offer the sketch twice.
+bool ConvoRecord::isSoundOffered(const Common::String &soundName) const {
+	for (const ConvoResponse *response : _offeredResponses) {
+		if (response->soundName.equalsIgnoreCase(soundName)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// Done the first time the record runs, after its RunOnce function, which can
+// set the flags that decide the responses: Nancy19 scene 1136
+void ConvoRecord::begin() {
 	lua_State *L = getLua();
 	SceneContext &context = getContext();
 
@@ -256,7 +271,7 @@ void ConvoRecord::runOnce() {
 	}
 
 	for (ConvoResponse *response : _responses) {
-		if (isResponseOnOffer(*response)) {
+		if (isResponseOnOffer(*response) && !isSoundOffered(response->soundName)) {
 			_offeredResponses.push_back(response);
 		}
 	}
@@ -267,8 +282,21 @@ void ConvoRecord::runOnce() {
 
 	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
 	if (ui) {
+		// The text of every line is shown from the start, a line each, and the
+		// box scrolls through them: Ned's call in Nancy19 scene 1418
 		Common::String caption;
-		findText(_soundNames[0], caption);
+		for (uint i = 0; i < _soundNames.size(); ++i) {
+			Common::String text;
+			if (!findText(_soundNames[i], text)) {
+				warning("Missing convo text for %s", _soundNames[i].c_str());
+			}
+
+			if (i > 0) {
+				caption += "<n>";
+			}
+
+			caption += text;
+		}
 
 		Common::Array<Common::String> responseTexts;
 		for (const ConvoResponse *response : _offeredResponses) {
@@ -294,6 +322,11 @@ void ConvoRecord::onEngineAction(const UI::NDUI::Action &action) {
 }
 
 void ConvoRecord::run(double sceneTime, double elapsedTime) {
+	if (!_hasBegun) {
+		_hasBegun = true;
+		begin();
+	}
+
 	if (isDone()) {
 		// There was a conversation in the scene already
 		return;
@@ -306,13 +339,6 @@ void ConvoRecord::run(double sceneTime, double elapsedTime) {
 	case kStartLine:
 		_isLineSkipped = false;
 		playSound(_soundNames[_curSound], kCharacterChannel);
-
-		if (_curSound > 0 && ui) {
-			Common::String caption;
-			findText(_soundNames[_curSound], caption);
-			ui->takeAction(UI::NDUI::kActionSetText, "ConvoCCText", caption);
-		}
-
 		_state = kWaitForLine;
 		break;
 	case kWaitForLine:
@@ -332,9 +358,10 @@ void ConvoRecord::run(double sceneTime, double elapsedTime) {
 
 		const uint numFrames = _xsheet.getNumFrames();
 		if (_isVideo && numFrames > 0 && !_isLineSkipped) {
-			// The frames keep up with the sound, and go on one at a time after it
+			// The frames keep up with the sound, and go on one at a time after it.
+			// From Nancy20 on, they keep up with the time.
 			uint frame = _xsheet.getFrame() + 1;
-			if (isSoundPlaying) {
+			if (isSoundPlaying || g_nancy->getGameType() >= kGameTypeNancy20) {
 				frame = (uint)MAX(0.0, (sceneTime - _lineStartTime) * _xsheet.getFramesPerSecond());
 			}
 

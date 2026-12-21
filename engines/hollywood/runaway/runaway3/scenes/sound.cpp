@@ -1,0 +1,259 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/system.h"
+#include "hollywood/runaway/runaway3/engine.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+const char *RunawayEngine::soundBank() const {
+	switch (_bank) {
+	case 5: return "RESOURCE.S05";
+	case 6: return "RESOURCE.S06";
+	case 7: return "RESOURCE.S07";
+	default: return "RESOURCE.S02";
+	}
+}
+
+void RunawayEngine::playFootstep() {
+	_audio.play("RESOURCE.S00", 20 + _random.getRandomNumber(3), Audio::Mixer::kSFXSoundType, _footstep, 155);
+}
+
+void RunawayEngine::playEffect(uint sample) {
+	_audio.play(soundBank(), sample, Audio::Mixer::kSFXSoundType, _effect, 190);
+}
+
+void RunawayEngine::playMusicCue(uint sample) {
+	_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _musicCue, 190);
+}
+
+void RunawayEngine::updateAmbience() {
+	if (!_demo && _state.room == kBedroom) {
+		_audio.play(soundBank(), 1, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
+		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[1], 70, true);
+	} else if (_state.room == kKurgan || _state.room == kIncinerator) {
+		_audio.play(soundBank(), 2, Audio::Mixer::kSFXSoundType, _ambience[0], 95, true);
+		if (_state.room == kKurgan)
+			_audio.play(soundBank(), 3, Audio::Mixer::kSFXSoundType, _ambience[1], 110, true);
+	} else if (_state.room == kCorridor && _state.flags[kChuckState] == 1) {
+		_audio.play(soundBank(), 49, Audio::Mixer::kSFXSoundType, _ambience[0], 85, true);
+	} else if (_state.room == kRecreation && _state.flags[kGaveMint]) {
+		_audio.play(soundBank(), 129, Audio::Mixer::kSFXSoundType, _ambience[0], 80, true);
+	}
+	// The same two loops continue on either side of the tent entrance.
+	if (_state.room == kCamp || _state.room == kTent) {
+		const byte volume = _state.room == kCamp ? 128 : 89;
+		for (uint i = 0; i < ARRAYSIZE(_ambience); ++i) {
+			if (_ambience[i].isPlaying()) {
+				_ambience[i].setVolume(volume);
+			} else {
+				const Common::Point pan(i ? 1 : -1, 0);
+				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], volume, true, UINT32_MAX, &pan);
+			}
+		}
+	} else if ((_state.room == kAlley || _state.room == kLadder) && !_ambience[0].isPlaying()) {
+		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[0], 128, true);
+	} else if (_state.room == kIroningRoom && _state.flags[kWindowOpen]) {
+		_audio.play(soundBank(), 0, Audio::Mixer::kSFXSoundType, _ambience[0], 51, true);
+	}
+}
+
+void RunawayEngine::updateMusic() {
+	if (_musicCue.isPlaying() || _music.isPlaying() || (_state.room == kBedroom && _animation == 16))
+		return;
+	uint sample;
+	if (_state.room == kCorridor || _state.room == kRecreation || _state.room == kTelevision) {
+		static const byte tracks[] = {5, 6, 19};
+		sample = tracks[_random.getRandomNumber(ARRAYSIZE(tracks) - 1)];
+	} else if (_state.room == kCasino && !_demo) {
+		sample = 11;
+	} else if (_state.room == kPalmer) {
+		sample = 50;
+	} else if (_state.room == kBedroom) {
+		sample = 8 + _random.getRandomNumber(1);
+	} else if (_state.room == kAlley) {
+		sample = 5;
+	} else if (_state.room == kLadder) {
+		sample = 6;
+	} else if (_state.room == kTent || _state.room == kCamp) {
+		sample = 10;
+	} else if (_state.room == kIroningRoom) {
+		sample = 5;
+	} else {
+		return;
+	}
+	_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _music, 100, !_demo);
+}
+
+void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
+	if (_state.room == kAlley && chunk == 13 && frame == 9)
+		playEffect(reverse ? 46 : 45);
+	if (_state.room == kLadder && chunk == 6 &&
+			(frame == 7 || frame == 10 || frame == 13 || frame == 16 || frame == 21 ||
+			 frame == 24 || frame == 29 || frame == 32 || frame == 36 || frame == 43))
+		_audio.play("RESOURCE.S00", 44 + _random.getRandomNumber(3), Audio::Mixer::kSFXSoundType, _footstep, 155);
+	if (_state.room == kTent && chunk == 9 && frame == 15)
+		playEffect(reverse ? 31 : 30);
+	if (reverse) {
+		if (_state.room == kTent && chunk == 9 && frame == 7)
+			playEffect(32);
+		if (_state.room == kTent && chunk == 12 && (frame == 10 || frame == 39))
+			playEffect(frame == 10 ? 35 : 37);
+		if (_state.room == kCasino && chunk == 15 && frame == 36)
+			playFootstep();
+		if (_state.room == kIroningRoom && chunk == 19 && frame == 9)
+			playEffect(18);
+		return;
+	}
+	struct SoundCue {
+		SceneId room;
+		byte animation, frame, sound;
+	};
+	// A zero sample selects one of the walking sounds from the common bank.
+	static const SoundCue sounds[] = {
+		{kCorridor, 4, 7, 77}, {kCorridor, 4, 13, 0}, {kCorridor, 4, 19, 0},
+		{kCorridor, 6, 4, 78}, {kCorridor, 6, 6, 0},
+		{kCorridor, 8, 3, 0}, {kCorridor, 8, 8, 0}, {kCorridor, 8, 9, 79},
+		{kCorridor, 8, 13, 0}, {kCorridor, 8, 18, 0}, {kCorridor, 8, 20, 77},
+		{kCorridor, 8, 26, 0}, {kCorridor, 8, 28, 78}, {kCorridor, 8, 37, 0},
+		{kCorridor, 8, 42, 0}, {kCorridor, 8, 47, 0},
+		{kCorridor, 15, 7, 77}, {kCorridor, 15, 13, 0}, {kCorridor, 15, 20, 0},
+		{kCorridor, 15, 25, 0}, {kCorridor, 17, 4, 78}, {kCorridor, 17, 6, 0},
+		{kCorridor, 10, 4, 78}, {kCorridor, 10, 6, 0}, {kCorridor, 10, 11, 0},
+		{kCorridor, 23, 41, 79}, {kCorridor, 23, 52, 77}, {kCorridor, 23, 58, 0},
+		{kCorridor, 23, 69, 0}, {kCorridor, 41, 8, 89},
+		{kCorridor, 43, 12, 83}, {kCorridor, 43, 23, 80}, {kCorridor, 43, 93, 84},
+		{kCorridor, 43, 101, 81}, {kCorridor, 43, 118, 82},
+		{kCorridor, 46, 7, 87}, {kCorridor, 46, 37, 88},
+		{kCasino, 11, 7, 0}, {kCasino, 11, 9, 79}, {kCasino, 11, 20, 0}, {kCasino, 11, 25, 0}, {kCasino, 11, 30, 0},
+		{kCasino, 12, 6, 78}, {kCasino, 12, 8, 0}, {kCasino, 13, 11, 96},
+		{kCasino, 13, 17, 97}, {kCasino, 13, 22, 96}, {kCasino, 13, 32, 100},
+		{kCasino, 13, 39, 0}, {kCasino, 14, 1, 96}, {kCasino, 14, 4, 101}, {kCasino, 14, 10, 97},
+		{kCasino, 14, 18, 0}, {kCasino, 14, 19, 0},
+		{kCasino, 15, 6, 0}, {kCasino, 15, 7, 78}, {kCasino, 15, 12, 0},
+		{kKurgan, 11, 1, 0}, {kKurgan, 11, 5, 0}, {kKurgan, 11, 8, 0}, {kKurgan, 11, 11, 0},
+		{kIncinerator, 14, 5, 0}, {kIncinerator, 14, 11, 0}, {kIncinerator, 14, 30, 0},
+		{kIncinerator, 14, 41, 0}, {kIncinerator, 14, 100, 0}, {kIncinerator, 14, 107, 0},
+		{kIncinerator, 14, 114, 0}, {kIncinerator, 14, 120, 0}, {kIncinerator, 14, 127, 0},
+		{kIncinerator, 14, 133, 0}, {kIncinerator, 14, 138, 0}, {kIncinerator, 14, 145, 0},
+		{kIncinerator, 14, 151, 0}, {kIncinerator, 15, 1, 0}, {kIncinerator, 15, 5, 0},
+		{kIncinerator, 15, 8, 0}, {kIncinerator, 15, 11, 0}, {kIncinerator, 16, 1, 0}, {kIncinerator, 16, 5, 0},
+		{kGabbo, 3, 97, 0}, {kGabbo, 3, 107, 0}, {kGabbo, 3, 114, 0},
+		{kGabbo, 5, 104, 0}, {kGabbo, 5, 109, 0}, {kGabbo, 5, 115, 0}, {kGabbo, 7, 122, 0},
+		{kRecreation, 11, 44, 125}, {kRecreation, 11, 45, 126}, {kRecreation, 11, 71, 127},
+		{kRecreation, 11, 139, 125}, {kRecreation, 11, 140, 126}, {kRecreation, 11, 163, 127},
+		{kRecreation, 12, 107, 0}, {kRecreation, 12, 117, 116}, {kRecreation, 12, 120, 117},
+		{kRecreation, 12, 143, 118}, {kRecreation, 12, 187, 121}, {kRecreation, 12, 194, 122},
+		{kRecreation, 12, 201, 123}, {kRecreation, 12, 218, 124},
+		{kRecreation, 23, 9, 0}, {kRecreation, 23, 15, 125}, {kRecreation, 23, 23, 0},
+		{kRecreation, 20, 7, 112}, {kRecreation, 20, 17, 113}, {kRecreation, 20, 40, 114},
+		{kTelevision, 5, 4, 38}, {kTelevision, 5, 124, 39},
+		{kBedroom, 7, 7, 77}, {kBedroom, 7, 11, 0}, {kBedroom, 7, 19, 0},
+		{kBedroom, 7, 22, 0}, {kBedroom, 8, 4, 78}, {kBedroom, 8, 5, 0},
+		{kBedroom, 8, 11, 0}, {kBedroom, 8, 15, 0}, {kBedroom, 12, 5, 0},
+		{kBedroom, 13, 10, 0}, {kBedroom, 13, 20, 95}, {kBedroom, 14, 9, 96},
+		{kBedroom, 14, 16, 97}, {kBedroom, 14, 25, 98}, {kBedroom, 14, 54, 97},
+		{kBedroom, 14, 55, 96}, {kBedroom, 14, 82, 96}, {kBedroom, 14, 85, 97},
+		{kBedroom, 15, 1, 0}, {kBedroom, 15, 2, 0},
+		{kAlley, 9, 8, 52}, {kAlley, 9, 13, 53}, {kAlley, 11, 8, 47},
+		{kAlley, 17, 4, 0}, {kAlley, 17, 35, 0}, {kAlley, 17, 44, 0},
+		{kAlley, 17, 49, 0}, {kAlley, 17, 54, 0}, {kAlley, 17, 58, 0},
+		{kAlley, 17, 81, 0}, {kAlley, 17, 84, 0},
+		{kTent, 12, 11, 34}, {kTent, 12, 38, 36}, {kTent, 12, 99, 38}, {kTent, 12, 115, 39},
+		{kIroningRoom, 10, 19, 0}, {kIroningRoom, 10, 27, 0}, {kIroningRoom, 10, 32, 0},
+		{kIroningRoom, 11, 6, 10}, {kIroningRoom, 12, 1, 16}, {kIroningRoom, 12, 29, 17},
+		{kIroningRoom, 14, 7, 14}, {kIroningRoom, 21, 8, 11},
+		{kIroningRoom, 17, 4, 12}, {kIroningRoom, 19, 29, 15}, {kIroningRoom, 27, 32, 13}
+	};
+	for (const SoundCue &cue : sounds) {
+		if (_state.room != cue.room || chunk != cue.animation || frame != cue.frame)
+			continue;
+		if (cue.sound)
+			playEffect(cue.sound);
+		else
+			playFootstep();
+		return;
+	}
+	if (_state.room == kRecreation && chunk == 12 && frame == 171)
+		playEffect(119 + _random.getRandomBit());
+	if (_state.room == kCorridor && chunk == 22 && (frame == 20 || frame == 29 || frame == 38 || frame == 49)) {
+		playEffect(47 + _random.getRandomBit());
+		if (frame == 49 && _steamFrame)
+			_audio.play(soundBank(), 49, Audio::Mixer::kSFXSoundType, _ambience[0], 85, true);
+	}
+	if (_state.room == kCorridor && chunk == 45 && (frame == 9 || frame == 14 || frame == 19 || frame == 25))
+		playEffect(70 + _random.getRandomNumber(3));
+}
+
+uint32 RunawayEngine::lineId(uint row, uint variant) const {
+	return (dialogueBank(_state.room) * 100 + roomNumber(_state.room)) * 100000 + row * 1000 + variant * 10;
+}
+
+void RunawayEngine::refuse() {
+	// Gina and Brian have matching sets of generic replies in different banks.
+	const uint32 base = _state.room == kIroningRoom ? 0 : 1000000;
+	const uint roll = _random.getRandomNumber(31);
+	if (roll < 10)
+		speak(base + 10000 + _random.getRandomBit() * 10);
+	else if (roll < 20)
+		speak(base + 13000 + _random.getRandomNumber(2) * 10);
+	else if (roll < 25)
+		speak(base + 12000 + _random.getRandomNumber(3) * 10);
+	else if (roll < 28)
+		speak(base + 15000 + _random.getRandomBit() * 10);
+	else
+		speak(base + 11000 + _random.getRandomNumber(3) * 10);
+}
+
+void RunawayEngine::say(uint row, uint variant, bool npc) {
+	speak(lineId(row, variant), npc);
+}
+
+void RunawayEngine::speak(uint32 id, bool npc) {
+	if (!running())
+		return;
+	int index = _audio.findLine(id);
+	if (index < 0) {
+		warning("Runaway 3: Missing dialogue line %u", id);
+		return;
+	}
+	_npc = npc;
+	while (running() && _audio.lineId(index) / 10 == id / 10) {
+		if (!_audio.playLine(index, _subtitle))
+			break;
+		_speaking = true;
+		_speechStart = _system->getMillis();
+		const uint32 duration = _audio.lineDuration() ? _audio.lineDuration() : MAX<uint32>(1100, _subtitle.size() * 50);
+		while (running() && _system->getMillis() - _speechStart < duration) {
+			if (poll(false))
+				break;
+			tick();
+		}
+		_audio.stopSpeech();
+		_speaking = false;
+		_subtitle.clear();
+		++index;
+	}
+}
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood

@@ -43,13 +43,18 @@ void *forceLinkFunctions[] = {
 	(void *)fgetc,
 	(void *)frexpf,
 	(void *)getc,
+	// Select the double version
+	(void *)(double (*)(double, double))hypot,
 	(void *)log2f,
 	(void *)mbstowcs,
 	// Select the double version
 	(void *)(double (*)(double))nearbyint,
+	(void *)rand,
 	(void *)rename,
 	(void *)sinhf,
+	(void *)srand,
 	(void *)strcoll,
+	(void *)strpbrk,
 	(void *)strspn,
 	(void *)tanhf,
 	(void *)vsprintf,

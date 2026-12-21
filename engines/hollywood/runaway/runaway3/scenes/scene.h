@@ -1,0 +1,117 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY3_SCENES_SCENE_H
+#define HOLLYWOOD_RUNAWAY_RUNAWAY3_SCENES_SCENE_H
+
+#include "common/scummsys.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+enum SceneId {
+	kCorridor = 2020, kCasino = 2030, kKurgan = 2040, kIncinerator = 2050, kGabbo = 2070,
+	kRecreation = 2080, kBedroom = 2100, kPalmer = 2150, kTelevision = 2160,
+	kBlackboard = 2190, kPhotos = 2200, kEnd = 2990,
+	kSession = 5010, kTent = 5030, kCamp = 5040,
+	kAlley = 6020, kLadder = 6030, kIroningRoom = 7010, kHelpRoom = 8010
+};
+
+// Scene numbers, speech banks and caption banks have different orders.
+inline uint dialogueBank(SceneId id) {
+	switch (id / 1000) {
+	case 5: return 6;
+	case 6: return 4;
+	case 7: return 5;
+	default: return 2;
+	}
+}
+
+inline bool isChapter5(SceneId id) {
+	return id == kAlley || id == kLadder || id == kSession || id == kTent || id == kCamp || id == kIroningRoom;
+}
+
+inline uint roomNumber(SceneId id) {
+	return id / 10 % 100;
+}
+
+enum Item {
+	kNone, kFlower, kBox, kMachete, kMints, kBoard, kMarker, kElastics, kClips,
+	kWeight, kPlans, kFlashlight, kCandles = 16, kTube = 18, kChips = 22, kPill, kFunnel = 25, kKey
+};
+
+// Inventory numbers are local to the currently loaded resource bank.
+enum AlleyItem { kAlleyFunnel = 1, kSpray = 5 };
+
+enum CampItem {
+	kTrantonite = 1, kCoconut, kArmyMachete, kGlue, kGrenade, kKnife, kBeltGun, kBootGun, kCigar
+};
+enum LaundryItem {
+	kJuice = 1, kCans, kBucket, kCord, kCommunicator, kLaundryFunnel, kScarf, kIron, kCuffs, kTiePin
+};
+
+enum Verb { kLook = 1, kUse, kTalk, kGo };
+
+enum Flag {
+	kCheckedPillow, kEnteredBedroom, kMetGabbo, kTriedHatch, kCutElastics, kMadeBraces, kOfferedBox, kOfferedBraces,
+	kMetMarcelo, kAskedHatch, kAskedAct, kAskedRope, kAskedBox, kAskedRetirement,
+	kErnieState, kAskedDoctors, kSeenPoster, kSeenWindow,
+	kSeenPhotos, kBrianPortrait, kSeenSuitcase, kSeenHatch, kOpenedWindow, kTriedKeypad,
+	kSeenRoom303, kSeenRoom301, kSeenRoom302, kSeenCasino, kTriedCasino, kSeenKeypad,
+	kSeenSecurityDoor, kSeenRadiator, kTriedRadiator, kSeenMarcelo, kSeenPillow, kTriedPillow,
+	kTriedTable, kTriedOtherTable, kTriedTableAfterHatch, kTriedOtherTableAfterHatch,
+	kSeenWardrobe, kTriedWardrobe, kTriedOtherWardrobe, kPutDownItem,
+	kSeenSleepingMarcelo, kTalkedToSleepingMarcelo,
+	kSeenRecreation, kSeenHollister, kTalkedToHollister, kTalkedToDriver, kGaveMint,
+	kBoardState, kTalkedToNice, kNiceApproaches,
+	kSeenMarker, kSeenBoards, kTriedSuitcase, kSeenTV, kTVChannel, kTVDocumentary, kTVFilm, kMetPalmer,
+	kCasinoUnlocked, kCasinoHatch, kSeenScales,
+	kQuickleState, kUsedPhotoBoard, kTriedUnmaskedHit, kChuckState, kTalkedToChuck, kToolboxState,
+	kTriedDoors, kSeenDoors, kSewer, kDumpster, kPosters, kAlleyWindow, kTriedAlleyWindow, kTriedAvenue,
+	kSeenTentExit, kSeenGina, kTalkGina, kSeenTarantula, kTalkTarantula, kTalkBrian, kOpenedCapsule,
+	kGrenadeUSB, kEvidence, kUsedLaptop, kUsedPhone, kAskedPresident, kAskedChapman, kPhoneTopic,
+	kSeenCamp, kSeenHummer, kSeenCoconuts, kSeenCigars, kTakenCigar, kSeenRuins, kCoconutState,
+	kGaveCoconut, kTriedCoconut, kTriedGrenade, kOfferedStone, kAskedOrders, kAskedGlue,
+	kMissionTopic, kAskedMission, kAskedSupplies, kAskedIntelligence,
+	kExaminedKnife, kExaminedEvidence, kExaminedSpray, kExaminedMessage,
+	kBucketOnWindow, kTriedScarf, kWindowOpen, kSeenStreet, kMarkedScarf, kFullBucket,
+	kListened, kTriedSwitch, kSeenBasket, kSeenChute, kLastHint, kHintImage, kHintGreeting,
+	kFlagCount
+};
+
+struct Room {
+	SceneId id;
+	uint width, height, chunkCount;
+	const char *archive;
+	uint backgroundChunk, maskChunk, routeChunk;
+};
+
+extern const Room kScene2020, kScene2030, kScene2040, kScene2050, kScene2070, kScene2080;
+extern const Room kScene2100, kDemoBedroom, kScene2150, kScene2160, kScene2190, kScene2200, kScene2990;
+
+extern const Room kScene5010, kScene5030, kScene5040, kScene6020, kScene6030, kScene7010;
+
+const Room *findRoom(uint id);
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood
+
+#endif

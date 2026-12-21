@@ -24,11 +24,25 @@
 
 #include "engines/advancedDetector.h"
 
+#define GAMEOPTION_WIDESCREEN GUIO_GAMEOPTIONS1
+
 namespace NGI {
 
 enum NGIGameId {
 	GID_FULLPIPE = 1,
-	GID_MDREAM
+	GID_MDREAM,
+	GID_PILOT7,
+	GID_POPOVICH,
+	GID_LOSTPILOTS,
+	GID_DOBRYNYA,
+	GID_LUNTIK
+};
+
+/** Engine lines released in parallel: the YYYYMM version only orders builds within one. */
+enum EngineLine {
+	kLineClassic, // ngi32 and MFC, 1997 to 2011
+	kLineD3D9,    // Direct3D 9, 2009 on
+	kLineMobile   // iOS and Android Full Pipe, 2015 on
 };
 
 struct NGIGameDescription {
@@ -37,6 +51,8 @@ struct NGIGameDescription {
 	ADGameDescription desc;
 
 	int gameId;
+	uint32 gameVersion; // Engine revision (YYYYMM), or 0 when undated.
+	EngineLine engineLine;
 };
 
 } // End of namespace NGI

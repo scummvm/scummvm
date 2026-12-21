@@ -1586,7 +1586,10 @@ void OpenGLGraphicsManager::notifyContextCreate(ContextType type,
 	// We use a "pack" alignment (when reading from textures) to 4 here,
 	// since the only place where we really use it is the BMP screenshot
 	// code and that requires the same alignment too.
+#ifndef PSP2
+	// vitaGL has no pixel-store alignment (GL_INVALID_ENUM)
 	GL_CALL(glPixelStorei(GL_PACK_ALIGNMENT, 4));
+#endif
 
 	// Refresh the output screen dimensions if some are set up.
 	if (_windowWidth != 0 && _windowHeight != 0) {

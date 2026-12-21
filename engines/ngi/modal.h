@@ -26,11 +26,12 @@
 
 namespace NGI {
 
+class Scene;
 class PictureObject;
-class Picture;
+class Texture;
 class Sound;
 
-struct FileInfo {
+struct SavegameItem {
 	char filename[260];
 	bool empty;
 	char date[16];
@@ -53,11 +54,14 @@ class BaseModalObject {
 	void deleteObject();
 
 	virtual bool pollEvent() = 0;
-	virtual bool handleMessage(ExCommand *message) = 0;
+	virtual bool handleMessage(Command *message) = 0;
 	virtual bool init(int counterdiff) = 0;
 	virtual void update() = 0;
 
 	virtual void saveload() = 0;
+
+	/** The scene of a dialog that is a scene of the original (CGame::PushScene), else null */
+	virtual const Scene *getScene() const { return nullptr; }
 };
 
 class ModalIntro : public BaseModalObject {
@@ -72,7 +76,7 @@ class ModalIntro : public BaseModalObject {
 	~ModalIntro() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override {}
@@ -92,7 +96,7 @@ class ModalIntroDemo : public BaseModalObject {
 	~ModalIntroDemo() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override {}
@@ -102,20 +106,24 @@ class ModalIntroDemo : public BaseModalObject {
 
 class ModalVideoPlayer : public BaseModalObject {
 public:
+	ModalVideoPlayer();
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override { return true; }
-	bool init(int counterdiff) override { return false; }
+	bool handleMessage(Command *message) override { return true; }
+	bool init(int counterdiff) override;
 	void update() override {}
 	void saveload() override {}
 
 	void play(const char *fname);
 
+	/** The command posted when the movie is over (dobrynya, +68) */
+	Command *_endCommand = nullptr;
+
 private:
 	Video::AVIDecoder _decoder;
 };
 
-class ModalMap : public BaseModalObject {
+class MapWindow : public BaseModalObject {
 	Scene *_mapScene;
 	PictureObject *_pic;
 	PictureObject *_picI03;
@@ -133,11 +141,11 @@ class ModalMap : public BaseModalObject {
 	Common::Rect _rect2;
 
  public:
-	ModalMap();
-	~ModalMap() override;
+	MapWindow();
+	~MapWindow() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	virtual bool init2(int counterdiff);
 	void update() override;
@@ -148,10 +156,10 @@ class ModalMap : public BaseModalObject {
 private:
 	PictureObject *getScenePicture(int sceneId);
 	PictureObject *getSceneHPicture(PictureObject *obj);
-	bool checkScenePass(PreloadItem *item);
+	bool checkScenePass(WinPreloadItem *item);
 	bool isSceneEnabled(int sceneId);
 
-	int findMapSceneId(int picId);
+	int getSceneId(int picId);
 	void clickButton(PictureObject *pic);
 };
 
@@ -165,7 +173,7 @@ class ModalFinal : public BaseModalObject {
 	~ModalFinal() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override {}
@@ -174,6 +182,7 @@ class ModalFinal : public BaseModalObject {
 };
 
 class ModalCredits : public BaseModalObject {
+protected:
 	Scene *_sceneTitles;
 	PictureObject *_creditsPic;
 	bool _fadeIn;
@@ -186,10 +195,13 @@ class ModalCredits : public BaseModalObject {
 
  public:
 	ModalCredits();
+	/** The credits of a game with its own constructor (Pilot7) */
+	struct Bare {};
+	explicit ModalCredits(Bare) {}
 	~ModalCredits() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override {}
@@ -201,7 +213,7 @@ struct MenuArea {
 	PictureObject *picObjL;
 };
 
-class ModalMainMenu : public BaseModalObject {
+class MainMenu : public BaseModalObject {
 public:
 	Scene *_scene;
 	int _hoverAreaId;
@@ -210,25 +222,25 @@ public:
 	int _musicSliderIdx;
 	MenuArea *_lastArea;
 	int _sliderOffset;
-	int _mfield_34;
+	int _restartOnContinue;
 	Common::Rect _screct;
 	int _bgX;
 	int _bgY;
 	int _debugKeyCount;
 
 public:
-	ModalMainMenu();
-	~ModalMainMenu() override {}
+	MainMenu();
+	~MainMenu() override {}
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override {}
 
 private:
 	bool isSaveAllowed();
-	void enableDebugMenuButton();
+	void enableDebugMenu();
 	void setSliderPos();
 	void enableDebugMenu(char c);
 	int checkHover(Common::Point &point);
@@ -241,7 +253,7 @@ private:
 class ModalHelp : public BaseModalObject {
 public:
 	Scene *_mainMenuScene;
-	Picture *_bg;
+	Texture *_bg;
 	bool _isRunning;
 	Common::Rect _rect;
 	int _hx;
@@ -252,7 +264,7 @@ public:
 	~ModalHelp() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override {}
@@ -260,19 +272,19 @@ public:
 	void launch();
 };
 
-class ModalQuery : public BaseModalObject {
+class QueryDlg : public BaseModalObject {
 public:
-	ModalQuery();
-	~ModalQuery() override;
+	QueryDlg();
+	~QueryDlg() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override {}
 
 	bool create(Scene *sc, Scene *bgScene, int picId);
-	int getQueryResult() { return _queryResult; }
+	int getRetVal() { return _queryResult; }
 
 
 private:
@@ -284,13 +296,13 @@ private:
 
 };
 
-class ModalSaveGame : public BaseModalObject {
+class SaveGameDlg : public BaseModalObject {
 public:
-	ModalSaveGame();
-	~ModalSaveGame() override;
+	SaveGameDlg();
+	~SaveGameDlg() override;
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	void update() override;
 	void saveload() override;
@@ -301,8 +313,8 @@ public:
 	void setup(Scene *sc, int mode);
 	void processKey(int action);
 
-	char *getSaveName();
-	bool getFileInfo(int slot, FileInfo *fileinfo);
+	char *getRetVal();
+	bool getFileInfo(int slot, SavegameItem *fileinfo);
 
 	Common::Rect _rect;
 	int _oldBgX;
@@ -317,9 +329,9 @@ public:
 	PictureObject *_fullD;
 	PictureObject *_fullL;
 	Scene *_menuScene;
-	int _mode;
-	ModalQuery *_queryDlg;
-	Common::Array <FileInfo> _files;
+	int _isSaving;
+	QueryDlg *_queryDlg;
+	Common::Array <SavegameItem> _files;
 	Common::Array <PictureObject *> _arrayL;
 	Common::Array <PictureObject *> _arrayD;
 	int _queryRes;
@@ -340,7 +352,7 @@ class ModalDemo : public BaseModalObject {
 	bool launch();
 
 	bool pollEvent() override { return true; }
-	bool handleMessage(ExCommand *message) override;
+	bool handleMessage(Command *message) override;
 	bool init(int counterdiff) override;
 	bool init2(int counterdiff);
 	void update() override;

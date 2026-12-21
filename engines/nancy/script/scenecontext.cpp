@@ -61,6 +61,17 @@ SceneContext::SceneContext(const Common::String &streamName, const Common::Strin
 	_lua = new LuaState(this);
 }
 
+#ifdef ENABLE_NANCY_V5
+// Nancy32's Scene:Lock() disables the streams of the viewport
+bool SceneContext::isStreamEnabled() const {
+	if (!_streamState) {
+		return true;
+	}
+
+	return _streamState->isEnabled && !(_streamState->isInViewport && NancySceneState.getStreams().isViewportLocked());
+}
+#endif
+
 // Nancy26 draws whole streams over each other, so the z of a record only counts
 // within the band of its stream
 int32 SceneContext::getZOffset() const {
@@ -79,7 +90,7 @@ SceneContext::~SceneContext() {
 
 	UI::NDUI::Manager *ui = _makesUI ? NancySceneState.getNDUI() : nullptr;
 	if (ui) {
-		ui->clearPanels();
+		ui->removePanels(this);
 	}
 
 	for (Record *record : _records) {
@@ -136,12 +147,16 @@ bool SceneContext::load() {
 		}
 	}
 
+	return _lua->loadScript(_sceneName);
+}
+
+// The original runs it after it took down the scene that was there before, so
+// the records of that one have stored their state and died. The master sudoku
+// of Nancy23 (scene 2012) reads what its smaller sudokus stored as it loads.
+bool SceneContext::activate() {
 	_isLoading = true;
-	const bool hasRun = _lua->runScript(_sceneName);
+	_lua->runLoadedScript(_sceneName);
 	_isLoading = false;
-	if (!hasRun) {
-		return false;
-	}
 
 	// Nothing can be made before there is a summary. A scene can go on to make
 	// more of them, and so can the scripts it includes; the last one that names
@@ -165,7 +180,8 @@ bool SceneContext::load() {
 		return false;
 	}
 
-	if (_makesUI) {
+	// Other scenes can add panels of their own
+	if (_makesUI && _streamName.equalsIgnoreCase(State::SceneStreamManager::getUIStreamName())) {
 		NancySceneState.onScriptedUILoaded();
 	}
 
@@ -205,7 +221,8 @@ Common::String SceneContext::findGlobalName(const Record *record) const {
 }
 
 bool SceneContext::include(const Common::String &name) {
-	if (g_nancy->getGameType() >= kGameTypeNancy21) {
+	// From Nancy20 on, a scene runs each script it includes only once
+	if (g_nancy->getGameType() >= kGameTypeNancy20) {
 		if (_includedNames.contains(name)) {
 			return true;
 		}
@@ -354,13 +371,25 @@ void SceneContext::registerGraphics() {
 }
 
 void SceneContext::end() {
+	// The records store their state before the scene goes, as they do when the
+	// game is saved. The cryptograms of Nancy20 scene 5298 keep their letters
+	// that way. Before Nancy20, a function of the scene can do it instead.
+	if (g_nancy->getGameType() < kGameTypeNancy20) {
+		onSave(Common::String());
+	} else {
+		const Common::Array<Record *> records = _records;
+		for (Record *record : records) {
+			record->onSave(Common::String());
+		}
+	}
+
 	for (Record *record : _records) {
 		record->onDie();
 	}
 }
 
 // A scene that has a function for it runs that in place of its records
-void SceneContext::onSave() {
+void SceneContext::onSave(const Common::String &saveName) {
 	if (callSceneFunction("OnSave", 0)) {
 		return;
 	}
@@ -368,7 +397,7 @@ void SceneContext::onSave() {
 	// A record can make others, or take some down, while it stores its state
 	const Common::Array<Record *> records = _records;
 	for (Record *record : records) {
-		record->onSave();
+		record->onSave(saveName);
 	}
 }
 
@@ -487,22 +516,38 @@ void SceneContext::renderAttachment() {
 	callSceneFunction("RenderAttachment", 1);
 }
 
+void SceneContext::setGCThrottled(bool isThrottled) {
+	if (isThrottled != _isGCThrottled) {
+		_isGCThrottled = isThrottled;
+		lua_gc(getLua(), isThrottled ? LUA_GCSTOP : LUA_GCRESTART, 0);
+	}
+}
+
 void SceneContext::runFrame(double elapsedTime) {
 	lua_State *L = getLua();
 
 	_time += elapsedTime;
 	_elapsedTime = elapsedTime;
 
+	applyStreamPause();
+
 	// The records made since the last frame join in
+	for (Record *record : _newRecords) {
+		record->join();
+	}
+
 	_records.push_back(_newRecords);
 	_newRecords.clear();
 
 	// Nancy20 collects what the scripts let go of once a frame, and only then.
 	// That takes out the records that belonged to the scripts.
 	if (g_nancy->getGameType() >= kGameTypeNancy20) {
-		lua_gc(L, LUA_GCRESTART, 0);
-		lua_gc(L, LUA_GCCOLLECT, 0);
-		lua_gc(L, LUA_GCSTOP, 0);
+		if (_isGCThrottled) {
+			lua_gc(L, LUA_GCRESTART, 0);
+			lua_gc(L, LUA_GCCOLLECT, 0);
+			lua_gc(L, LUA_GCSTOP, 0);
+		}
+
 		deleteDroppedRecords();
 	}
 
@@ -538,6 +583,20 @@ void SceneContext::runFrame(double elapsedTime) {
 			record->update(_time, elapsedTime);
 		}
 	}
+}
+
+// Only the records that have joined the scene are paused or go on, as in the
+// original. The ones made while the stream is paused run.
+void SceneContext::applyStreamPause() {
+	const bool isPaused = _streamPauseRequest == kRequestPause;
+	if (_streamPauseRequest != kRequestNone && isPaused != _isStreamPausedByScript) {
+		_isStreamPausedByScript = isPaused;
+		for (Record *record : _records) {
+			record->setStreamPaused(isPaused);
+		}
+	}
+
+	_streamPauseRequest = kRequestNone;
 }
 
 void SceneContext::deleteDroppedRecords() {
@@ -612,10 +671,10 @@ bool SceneContext::getViewportMouse(const NancyInput &input, Common::Point32 &po
 	const UI::Viewport &viewport = NancySceneState.getViewport();
 	const Common::Rect screenPosition = viewport.getScreenPosition();
 
-	const Common::Rect local = viewport.convertScreenToViewport(
-		Common::Rect(input.mousePos.x, input.mousePos.y, input.mousePos.x + 1, input.mousePos.y + 1));
-	point.x = local.left;
-	point.y = local.top;
+	// The scroll of a background higher than the viewport only picks the part
+	// of it that shows; the records are placed by their transforms
+	point.x = input.mousePos.x - viewport.getScreenPositionRaw().left;
+	point.y = input.mousePos.y - viewport.getScreenPositionRaw().top;
 
 	return screenPosition.contains(input.mousePos);
 }
@@ -701,9 +760,17 @@ void SceneContext::handleInput(NancyInput &input) {
 		}
 	}
 
+	Common::Array<KeyEvent> keyEvents;
+	takeKeyEvents(input, keyEvents);
+	for (const KeyEvent &keyEvent : keyEvents) {
+		sendKeyEvent(keyEvent.event, keyEvent.key);
+	}
+}
+
+void SceneContext::takeKeyEvents(const NancyInput &input, Common::Array<KeyEvent> &events) {
 	// The keys that went down last frame have no release of their own
 	for (Common::KeyCode key : _pressedKeys) {
-		sendKeyEvent(kEventKeyUp, key);
+		events.push_back({ kEventKeyUp, key });
 	}
 
 	_pressedKeys.clear();
@@ -713,17 +780,17 @@ void SceneContext::handleInput(NancyInput &input) {
 		const bool wasHeld = (_heldMoveKeys & moveKey.input) != 0;
 
 		if (isHeld && !wasHeld) {
-			sendKeyEvent(kEventKeyDown, moveKey.key);
+			events.push_back({ kEventKeyDown, moveKey.key });
 		} else if (!isHeld && wasHeld) {
-			sendKeyEvent(kEventKeyUp, moveKey.key);
+			events.push_back({ kEventKeyUp, moveKey.key });
 		}
 	}
 
 	_heldMoveKeys = input.input;
 
 	for (const Common::KeyState &key : input.otherKbdInput) {
-		sendKeyEvent(kEventKeyDown, key.keycode);
-		sendKeyEvent(kEventKey, key.keycode);
+		events.push_back({ kEventKeyDown, key.keycode });
+		events.push_back({ kEventKey, key.keycode });
 		_pressedKeys.push_back(key.keycode);
 	}
 }

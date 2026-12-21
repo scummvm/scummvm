@@ -48,11 +48,7 @@ GmMusic::~GmMusic() {
 	_midiDrv->setTimerCallback(NULL, NULL);
 	if (_currentMusic)
 		stopMusic();
-	// Send All Sound Off and All Notes Off (for external synths)
-	for (int i = 0; i < 16; i++) {
-		_midiDrv->send((120 << 8) | 0xB0 | i);
-		_midiDrv->send((123 << 8) | 0xB0 | i);
-	}
+	silenceMidi(_midiDrv);
 	_midiDrv->close();
 	delete _midiDrv;
 }

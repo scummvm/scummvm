@@ -25,6 +25,8 @@
 #include "common/config-manager.h"
 #include "common/random.h"
 
+#include "graphics/fontman.h"
+
 #include "engines/nancy/nancy.h"
 #include "engines/nancy/input.h"
 #include "engines/nancy/sound.h"
@@ -993,13 +995,12 @@ void ActionManager::debugDrawHotspots() {
 	// Draws a rectangle around (non-puzzle) hotspots as well as the id
 	// and type of the owning ActionRecord. Hardcoded to font 0 since that's
 	// the smallest one available in the engine.
+	// The scene clears the picture once a frame, and shows or hides it
 	RenderObject &obj = NancySceneState._hotspotDebug;
 	if (ConfMan.getBool("debug_hotspots", Common::ConfigManager::kTransientDomain)) {
 		const Font *font = g_nancy->_graphics->getFont(0);
 		assert(font);
 		uint16 yOffset = NancySceneState.getViewport().getCurVerticalScroll();
-		obj.setVisible(true);
-		obj._drawSurface.clear(obj._drawSurface.getTransparentColor());
 
 		for (uint i = 0; i < _records.size(); ++i) {
 			ActionRecord *rec = _records[i];
@@ -1009,16 +1010,22 @@ void ActionManager::debugDrawHotspots() {
 				hotspot.clip(obj._drawSurface.getBounds());
 
 				if (!hotspot.isEmpty()) {
-					font->drawString(&obj._drawSurface, Common::String::format("%u, %s", i, rec->getRecordTypeName().c_str()),
-					hotspot.left, hotspot.bottom - font->getFontHeight() - 2, hotspot.width(), 0,
-					Graphics::kTextAlignCenter, 0, true);
+					const Common::String label = Common::String::format("%u, %s", i, rec->getRecordTypeName().c_str());
+
+					// The fonts of Nancy16 and up are Windows fonts, which have no letters of their
+					// own, and the first one isn't always set up, so ScummVM's font draws the names
+					if (g_nancy->getGameType() >= kGameTypeNancy16) {
+						const Graphics::Font *guiFont = FontMan.getFontByUsage(Graphics::FontManager::kGUIFont);
+						guiFont->drawString(&obj._drawSurface, label, hotspot.left, hotspot.bottom - guiFont->getFontHeight() - 2,
+							hotspot.width(), obj._drawSurface.format.ARGBToColor(255, 255, 255, 255), Graphics::kTextAlignCenter, 0, true);
+					} else {
+						font->drawString(&obj._drawSurface, label, hotspot.left, hotspot.bottom - font->getFontHeight() - 2,
+							hotspot.width(), 0, Graphics::kTextAlignCenter, 0, true);
+					}
+
 					obj._drawSurface.frameRect(hotspot, g_nancy->getGameType() <= kGameTypeNancy12 ? 0xFFFFFF : 0xFFFFFFFF);
 				}
 			}
-		}
-	} else {
-		if (obj.isVisible()) {
-			obj.setVisible(false);
 		}
 	}
 }

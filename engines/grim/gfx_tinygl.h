@@ -59,10 +59,6 @@ public:
 	bool isHardwareAccelerated() override;
 	bool supportsShaders() override;
 
-	void getScreenBoundingBox(const Mesh *model, int *x1, int *y1, int *x2, int *y2) override;
-	void getScreenBoundingBox(const EMIModel *model, int *x1, int *y1, int *x2, int *y2) override;
-	void getActorScreenBBox(const Actor *actor, Common::Point &p1, Common::Point &p2) override;
-
 	void startActorDraw(const Actor *actor) override;
 	void finishActorDraw() override;
 	void setShadow(Shadow *shadow) override;
@@ -117,6 +113,7 @@ public:
 	void drawLine(const PrimitiveObject *primitive) override;
 	void drawPolygon(const PrimitiveObject *primitive) override;
 	void drawDimPlane() override;
+	void drawDimRect(float left, float bottom, float right, float top, float level) override;
 
 	const Graphics::PixelFormat getMovieFormat() const override;
 	void prepareMovieFrame(Graphics::Surface *frame) override;

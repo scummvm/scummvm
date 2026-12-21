@@ -81,8 +81,8 @@ const byte kScene9170ScrollUpB[] = {
 Scene9170::Scene9170(HollywoodEngine *vm) :
 		PresentationScene(vm, "Scene 9170", kScene9170TallFramebufferSize, kSceneBufferByteCount),
 		_music(vm->introMusic()),
-		_speech(vm->getLanguage()),
-		_ambientSpeech(vm->getLanguage()),
+		_speech(vm->getLanguage(), true, vm->positionalAudioEnabled()),
+		_ambientSpeech(vm->getLanguage(), true, vm->positionalAudioEnabled()),
 		_sound(),
 		_ambientSound(),
 		_text(vm->textTranslation()),
@@ -510,7 +510,7 @@ void Scene9170::runSpeechCue(uint16 textRecordId, byte continuationCount, uint16
 		showAnchoredSubtitle(text, kScene9170BlueSpeechColor, centerX, topY);
 
 		const uint16 sampleId = voiceSampleId == 0 ? 0 : voiceSampleId + part;
-		const bool started = sampleId != 0 && _speech.playSample(sampleId, 100);
+		const bool started = sampleId != 0 && _speech.playSampleAt(sampleId, centerX);
 		const uint32 duration = started ? MAX<uint32>(_speech.lastSampleDurationMillis(), 750) :
 			MAX<uint32>(1200, _subtitle.lines.size() * 1100);
 		uint32 speechElapsed = 0;

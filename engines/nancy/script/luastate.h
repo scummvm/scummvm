@@ -49,6 +49,11 @@ public:
 	// there is no such script, or when it fails.
 	bool runScript(const Common::String &name);
 
+	// The two halves of runScript. A scene's own script is compiled before the
+	// scene that is being left ends, and run after it.
+	bool loadScript(const Common::String &name);	// leaves the chunk on the stack
+	bool runLoadedScript(const Common::String &name);
+
 	// Calls the function that sits below its arguments on the stack. A failure is
 	// reported together with what was being done, and leaves no results.
 	static bool call(lua_State *L, int numArgs, int numResults, const char *what);

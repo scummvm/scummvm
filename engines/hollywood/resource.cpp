@@ -58,13 +58,13 @@ void ResourceChunkTable::clear() {
 	}
 }
 
-bool ResourceChunkTable::load(Common::SeekableReadStream &stream, uint chunkCount) {
+bool ResourceChunkTable::load(Common::SeekableReadStream &stream, uint chunkCount, uint tableOffset) {
 	clear();
 
-	if (chunkCount == 0 || chunkCount > kMaxResourceChunkCount || stream.size() < chunkCount * 8)
+	if (chunkCount == 0 || chunkCount > kMaxResourceChunkCount || stream.size() < (int64)tableOffset + chunkCount * 8)
 		return false;
 
-	if (!stream.seek(0))
+	if (!stream.seek(tableOffset))
 		return false;
 	for (uint i = 0; i < chunkCount; ++i)
 		offsets[i] = stream.readUint32LE();
@@ -117,7 +117,7 @@ ChunkArchive::ChunkArchive() :
 	_chunkTable.clear();
 }
 
-bool ChunkArchive::open(const Common::Path &fileName, uint chunkCount) {
+bool ChunkArchive::open(const Common::Path &fileName, uint chunkCount, bool counted) {
 	close();
 
 	_fileName = fileName;
@@ -126,7 +126,7 @@ bool ChunkArchive::open(const Common::Path &fileName, uint chunkCount) {
 		return false;
 	}
 
-	if (!_chunkTable.load(_file, chunkCount)) {
+	if ((counted && _file.readUint32LE() != chunkCount * 4) || !_chunkTable.load(_file, chunkCount, counted ? 4 : 0)) {
 		close();
 		return false;
 	}
@@ -212,6 +212,15 @@ bool ChunkArchive::readVariableChunk(uint index, Common::Array<byte> &destinatio
 	debugC(1, kDebugResources, "Loaded %s variable chunk %u: offset=%u size=%u",
 		archiveName.c_str(), index, chunkOffset, (uint)byteCount);
 	return true;
+}
+
+bool ChunkArchive::readChunkRange(uint index, uint32 start, uint32 size, Common::Array<byte> &destination) {
+	uint32 offset, length;
+	if (!chunkBounds(index, offset, length) || start > length || size > length - start ||
+			!_file.seek((int64)offset + start))
+		return false;
+	destination.resize(size);
+	return _file.read(destination.data(), size) == size;
 }
 
 bool ChunkArchive::readChunkTo(uint index, Common::Array<byte> &destination, uint32 destinationOffset) {

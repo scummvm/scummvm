@@ -126,7 +126,7 @@ void LibretroGraphics::updateScreen() {
 }
 
 void LibretroGraphics::realUpdateScreen(void) {
-	const Graphics::Surface &srcSurface = _overlayVisible ? _overlay : _gameScreen;
+	const Graphics::Surface &srcSurface = _overlayVisible ? _overlay.rawSurface() : _gameScreen;
 
 	if (srcSurface.w && srcSurface.h)
 		_screen.blitFrom(srcSurface, Common::Rect(srcSurface.w, srcSurface.h), Common::Rect(_screen.w, _screen.h), &_gamePalette);
@@ -139,7 +139,10 @@ void LibretroGraphics::realUpdateScreen(void) {
 }
 
 void LibretroGraphics::clearOverlay() {
-	_overlay.fillRect(Common::Rect(_overlay.w, _overlay.h), 0);
+	if (!_overlayInGUI && _gameScreen.w && _gameScreen.h && _overlay.w && _overlay.h)
+		_overlay.blitFrom(_gameScreen, Common::Rect(_gameScreen.w, _gameScreen.h), Common::Rect(_overlay.w, _overlay.h), &_gamePalette);
+	else
+		_overlay.fillRect(Common::Rect(_overlay.w, _overlay.h), 0);
 }
 
 void LibretroGraphics::grabOverlay(Graphics::Surface &surface) const {
@@ -147,7 +150,15 @@ void LibretroGraphics::grabOverlay(Graphics::Surface &surface) const {
 }
 
 void LibretroGraphics::copyRectToOverlay(const void *buf, int pitch, int x, int y, int w, int h) {
-	_overlay.copyRectToSurface(buf, pitch, x, y, w, h);
+	const int64 left = MAX<int64>(x, 0);
+	const int64 top = MAX<int64>(y, 0);
+	const int64 right = MIN<int64>((int64)x + w, _overlay.w);
+	const int64 bottom = MIN<int64>((int64)y + h, _overlay.h);
+	if (right <= left || bottom <= top)
+		return;
+
+	const byte *src = (const byte *)buf + (top - y) * pitch + (left - x) * _overlay.format.bytesPerPixel;
+	_overlay.copyRectToSurface(src, pitch, (int)left, (int)top, (int)(right - left), (int)(bottom - top));
 }
 
 int16 LibretroGraphics::getOverlayHeight() const {

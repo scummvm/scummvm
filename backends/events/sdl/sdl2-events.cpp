@@ -99,6 +99,15 @@ SdlEventSource::SdlEventSource()
 	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #endif
 
+#if defined(MACOSX) && SDL_VERSION_ATLEAST(2, 0, 4)
+	if (ConfMan.getBool("disable_macos_stale_mouse_position_workaround")) {
+		_staleMousePositionWorkaround = false;
+		debug(0, "Stale mouse position workaround disabled");
+	} else {
+		_staleMousePositionWorkaround = true;
+		debug(0, "Stale mouse position workaround enabled");
+	}
+#endif
 }
 
 int SdlEventSource::mapKey(SDL_Keycode sdlKey, SDL_Keymod mod, Uint16 unicode) {

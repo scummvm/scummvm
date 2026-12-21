@@ -58,6 +58,11 @@ public:
 
 	// The area the control draws to, which can reach past its bounds
 	virtual Common::Rect getDrawBounds() const { return _bounds; }
+
+	// Whether a change of its colors shows inside getDrawBounds() only, so the
+	// rest of the panel doesn't have to be drawn again
+	virtual bool isDrawnInBounds() const { return false; }
+
 	virtual void onMouseHover(const Common::Point &pos) {}
 	virtual bool onMouseDown(const Common::Point &pos) { return false; }
 	virtual void onMouseMove(const Common::Point &pos) {}
@@ -67,6 +72,12 @@ public:
 	void setVisible(bool visible);
 	void setEnabled(bool enabled);
 	void setText(const Common::String &text);
+
+	// Makes the control as large as the picture it draws, keeping its top left
+	void fitToPicture();
+
+	// Makes a control that is as tall as its text fit it again
+	void refitText();
 
 	const Common::String &getName() const { return _name; }
 	void setName(const Common::String &name) { _name = name; }

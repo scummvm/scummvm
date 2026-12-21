@@ -40,6 +40,7 @@ public:
 		_highlightBackgroundColor(0),
 		_numDrawnLines(0),
 		_drawnTextHeight(0),
+		_lastLineStep(0),
 		_needsTextRedraw(false),
 		_defaultTextColor(0),
 		_imageVerticalOffset(0) {}
@@ -97,16 +98,23 @@ protected:
 
 	uint16 _numDrawnLines;
 	uint16 _drawnTextHeight;
+	uint16 _lastLineStep;	// How far apart the lines of the font drawn last are
 	bool _needsTextRedraw;
 
-	// Otherwise a line is as long as its text, and may run past the right of the bounds
-	bool _wrapsLines = true;
+	// Otherwise words too long for a line get split. A whole word may run past the
+	// right of the bounds.
+	bool _keepsWordsWhole = false;
+
+	// Keeps the spaces at the start of the text and after a newline, which indent
+	// a line. Spaces where the line gets wrapped are dropped either way.
+	bool _keepsLeadingSpaces = false;
 
 private:
 	// Color IDs are font color IDs, or this for the color given to setDefaultTextRGB()
 	static const int kDefaultRGB = -1;
 
-	void drawTextRun(Graphics::ManagedSurface &surface, const Font *font, const Common::String &text, int x, int y, int width, int colorID) const;
+	// A scale below 1 squeezes the text to that much of its width
+	void drawTextRun(Graphics::ManagedSurface &surface, const Font *font, const Common::String &text, int x, int y, int width, int colorID, float scale = 1.0f) const;
 	uint32 getColorPixel(const Font *font, int colorID) const;
 
 	bool _hasDefaultTextRGB = false;

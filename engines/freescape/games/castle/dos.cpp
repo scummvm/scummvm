@@ -210,6 +210,13 @@ Common::Array<Graphics::ManagedSurface *> CastleEngine::loadFramesWithHeaderDOSI
 
 void CastleEngine::initDOS() {
 	_viewArea = Common::Rect(40, 33 - 2, 280, 152);
+
+	// The player moves as in the original, in steps or smoothly
+	if (!isCastleMaster2()) {
+		EclipseCellMovement *cellMovement = new EclipseCellMovement(true, true);
+		cellMovement->_landsTooFar = true;
+		_cellMovement = cellMovement;
+	}
 }
 
 void CastleEngine::loadAssetsDOSFullGame() {
@@ -225,7 +232,7 @@ void CastleEngine::loadAssetsDOSFullGame() {
 		file.open(isCastleMaster2() ? "CRE.EXE" : "CME.EXE");
 		stream = unpackEXE(file);
 		if (stream) {
-			_sound = loadSpeakerFxDOS(stream, 0x636d + 0x200, 0x63ed + 0x200, 30);
+			_sound = loadSpeakerFxDOS(stream, 0x636d + 0x200, 0x63ed + 0x200, 32);
 
 			stream->seek(0x197c0 + delta);
 			// Blank in CM2, but still parsed to reach the background after it
@@ -353,6 +360,8 @@ void CastleEngine::loadAssetsDOSFullGame() {
 			// 132 entries: game text, area names from 41, then front end strings
 			stream = decryptFile("CRLE");
 			loadMessagesCastleMaster2(stream, 0x10, 132);
+			// Then Castle Master's 132-163 (spirits, strength, keys, file errors), in its variable-size format
+			loadMessagesVariableSize(stream, 0x851, 32);
 			delete stream;
 
 			stream = decryptFile("CREDF");
@@ -412,7 +421,7 @@ void CastleEngine::loadAssetsDOSDemo() {
 		file.open("CMDE.EXE");
 		stream = unpackEXE(file);
 		if (stream) {
-			_sound = loadSpeakerFxDOS(stream, 0x636d + 0x200, 0x63ed + 0x200, 30);
+			_sound = loadSpeakerFxDOS(stream, 0x636d + 0x200, 0x63ed + 0x200, 32);
 
 			stream->seek(0x197c0 - 0x2a0);
 			_endGameBackgroundFrame = loadFrameFromPlanes(stream, 112, 108);
@@ -546,7 +555,7 @@ void CastleEngine::loadAssetsDOSDemoCGA() {
 	stream = unpackEXE(file);
 	if (stream) {
 		// The PC speaker tables are the only part shared with CMDE.EXE
-		_sound = loadSpeakerFxDOS(stream, 0x46fd + 0x200, 0x477d + 0x200, 30);
+		_sound = loadSpeakerFxDOS(stream, 0x46fd + 0x200, 0x477d + 0x200, 32);
 
 		stream->seek(0x17110);
 		_endGameBackgroundFrame = loadFrameDOS(stream, 56, 108);

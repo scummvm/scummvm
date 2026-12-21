@@ -25,12 +25,15 @@
 
 #include "hollywood/debug.h"
 #include "hollywood/monsters/detection.h"
+#include "hollywood/runaway/runaway1/detection.h"
 
 namespace Hollywood {
 
 const PlainGameDescriptor plainGameDescriptors[] = {
 	{"hollywood", "Hollywood Monsters"},
 	{"runaway", "Runaway: A Road Adventure"},
+	{"runaway2", "Runaway 2: The Dream of the Turtle"},
+	{"runaway3", "Runaway 3: A Twist of Fate"},
 	{nullptr, nullptr}
 };
 
@@ -48,7 +51,9 @@ const DebugChannelDef debugFlagList[] = {
 };
 
 const ADGameDescription gameDescriptions[] = {
-#include "hollywood/runaway/detection_tables.h"
+#include "hollywood/runaway/runaway1/detection_tables.h"
+#include "hollywood/runaway/runaway2/detection_tables.h"
+#include "hollywood/runaway/runaway3/detection_tables.h"
 #include "hollywood/monsters/detection_tables.h"
 
 	AD_TABLE_END_MARKER
@@ -60,6 +65,31 @@ public:
 		_flags = kADFlagPreferFallbackDetection;
 		_maxScanDepth = 2;
 		_directoryGlobs = directoryGlobs;
+	}
+
+#ifdef USE_TRANSLATION
+	ADDetectedGames detectGame(const Common::FSNode &parent, const FileMap &allFiles, Common::Language language,
+			Common::Platform platform, const Common::String &extra, uint32 skipADFlags, bool skipIncomplete) override {
+		// The German catalog uses the Spanish game files and speech.
+		if (language == Common::DE_DEU && allFiles.contains("MONSTERS.EXE")) {
+			language = Common::ES_ESP;
+			skipADFlags |= ADGF_DEMO;
+		}
+		return AdvancedMetaEngineDetection::detectGame(parent, allFiles, language, platform, extra, skipADFlags, skipIncomplete);
+	}
+#endif
+
+	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override {
+		DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);
+		if (game.gameId == "hollywood" && (adGame.desc->flags & kMonstersTranslationFlags))
+			game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(Common::DE_DEU));
+		if (game.gameId == "runaway" && !(adGame.desc->flags & ADGF_DEMO))
+			game.appendGUIOptions(Common::getGameGUIOptionsDescription(GAMEOPTION_ACHIEVEMENT_NOTIFICATIONS));
+		if (adGame.desc->platform == Common::kPlatformIOS) {
+			for (const auto &entry : kRunawayIOSLanguages)
+				game.appendGUIOptions(Common::getGameGUIOptionsDescriptionLanguage(entry.language));
+		}
+		return game;
 	}
 
 	ADDetectedGame fallbackDetect(const FileMap &allFiles, const Common::FSList &fslist,

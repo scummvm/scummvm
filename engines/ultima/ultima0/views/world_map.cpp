@@ -90,10 +90,10 @@ bool WorldMap::msgAction(const ActionMessage &msg) {
 		// Show character info screen
 		showMessage("");
 		replaceView("Info");
-		break;
+		return true;
 	case KEYBIND_ENTER:
 		enter();
-		break;
+		return true;
 	case KEYBIND_PASS:
 		showMessage("");
 		break;

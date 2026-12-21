@@ -255,6 +255,9 @@ static inline void updateTmp(GLContext *c, GLVertex *q, GLVertex *p0, GLVertex *
 		q->tex_coord.Y = (p0->tex_coord.Y + (p1->tex_coord.Y - p0->tex_coord.Y) * t);
 	}
 
+	if (c->fog_enabled)
+		q->fog_factor = p0->fog_factor + (p1->fog_factor - p0->fog_factor) * t;
+
 	q->clip_code = gl_clipcode(q->pc.X, q->pc.Y, q->pc.Z, q->pc.W);
 	if (q->clip_code == 0)
 		c->gl_transform_to_viewport(q);

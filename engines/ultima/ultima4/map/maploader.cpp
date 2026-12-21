@@ -168,7 +168,7 @@ bool CityMapLoader::load(Map *map) {
 		people[i]->setPrevTile(map->translateFromRawTileIndex(ult.readByte()));
 
 	for (i = 0; i < CITY_MAX_PERSONS * 2; i++)
-		ult.readByte();           // Read redundant startx/starty
+		(void)ult.readByte();           // Read redundant startx/starty
 
 	for (i = 0; i < CITY_MAX_PERSONS; i++) {
 		byte c = ult.readByte();

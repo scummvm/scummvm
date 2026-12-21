@@ -35,6 +35,7 @@ struct NancyInput;
 
 namespace Script {
 
+class Animator;
 class BlendStages;
 class GraphNode;
 class SceneContext;
@@ -64,8 +65,11 @@ enum RecordType {
 	kRecordRadioButton	= 19,
 	kRecordCheckBox		= 20,
 	kRecordSlider		= 21,
+	kRecordOverlayCombiner	= 22,	// Nancy29
+	kRecordFlashlight	= 23,	// Lights, Camera, Curses
+	kRecordAchievement	= 24,	// Nancy21
 
-	kNumRecordTypes		= 22
+	kNumRecordTypes		= 25
 };
 
 // What the player does that records get told about
@@ -106,6 +110,12 @@ public:
 
 	const char *getTypeName() const { return _typeName; }
 
+	// Where what the record draws goes among the things at the same z
+	uint32 getDrawOrder() const { return _drawOrder; }
+
+	// Once a frame, the records made since the last one join the others
+	void join() { _hasJoined = true; }
+
 	// Which of the types above the record is
 	virtual RecordType getType() const = 0;
 
@@ -144,9 +154,10 @@ public:
 	void hold();
 	void release();
 
-	// The game is about to be saved, which is when the records that keep
-	// something across scenes store it
-	virtual void onSave() {}
+	// The game is about to be saved under the given name, which is when the
+	// records that keep something across scenes store it. The name is empty
+	// when the scene is left.
+	virtual void onSave(const Common::String &saveName) {}
 
 	// The scene of the record is being taken down
 	virtual void onDie() {}
@@ -156,6 +167,15 @@ public:
 
 	bool isActive() const;
 	bool isDone() const { return _isDone; }
+
+	// Lights, Camera, Curses: the stream of the record was paused. The record
+	// stays where it is and is still drawn, but doesn't run or hear the player.
+	void setStreamPaused(bool isPaused);
+	bool isStreamPaused() const { return _isStreamPaused; }
+
+	// Lights, Camera, Curses: a masked record doesn't show where a Flashlight
+	// record drawn before it lights the scene up
+	bool isMasked() const { return _isMasked; }
 	bool hasStarted() const { return _hasStarted; }
 	bool hasRunOnce() const { return _hasRunOnce; }
 	// Counted from the node the record is under, when it is under one
@@ -253,6 +273,13 @@ public:
 	// Nancy26: the record's own transform changed, by its stages or a script
 	virtual void onLocalTransformChanged();
 
+	// Nancy29: the animator that moves, rotates, scales and fades the record,
+	// and the transform and the alpha that the record gets from it
+	Animator *getAnimator() const;
+	double getLocalAlpha() const;
+	void setAnimatedTransform(const ScriptMatrix &transform);
+	void setAnimatedAlpha(double alpha);
+
 	// Nancy26: the records the mouse can be over, which take the clicks. The
 	// point is in the coordinates of the screen. A button is 0 for the left one
 	// and 1 for the right one.
@@ -328,6 +355,9 @@ protected:
 	// What the record does when no script took its place
 	virtual void runOnce() {}
 	virtual void run(double sceneTime, double elapsedTime) {}
+
+	// Called every frame, whether the record is active or not
+	virtual void onFrame() {}
 	virtual void onActivation() {}
 	virtual void onDeactivation() {}
 	virtual void onZChanged() {}
@@ -338,6 +368,9 @@ protected:
 
 	// A paused record doesn't run at all, not even once, until it goes on
 	virtual bool isPaused() const { return false; }
+
+	// What plays on by itself holds still with the stream of the record
+	virtual void onStreamPaused(bool isPaused) {}
 
 	// Whether the functions of the scripts take the place of what the record does
 	// by itself: Run, Render, and everything the player does
@@ -363,6 +396,8 @@ private:
 
 	SceneContext &_context;
 	const char *_typeName;
+	uint32 _drawOrder;
+	bool _hasJoined = false;
 
 	double _z = 0.0;
 	ScriptMatrix _transform;
@@ -373,6 +408,8 @@ private:
 	bool _wasActive = false;
 	bool _isDone = false;
 	bool _isFinishing = false;	// while OnDone runs
+	bool _isStreamPaused = false;
+	bool _isMasked = false;
 	bool _hasEndedInSkip = false;
 	bool _hasRunOnce = false;
 

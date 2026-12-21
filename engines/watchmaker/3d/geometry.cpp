@@ -27,6 +27,7 @@
 #include "watchmaker/3d/t3d_face.h"
 #include "watchmaker/3d/t3d_body.h"
 #include "watchmaker/3d/t3d_mesh.h"
+#include "watchmaker/game.h"
 #include "watchmaker/globvar.h"
 #include "watchmaker/ll/ll_system.h"
 #include "watchmaker/render.h"
@@ -34,6 +35,7 @@
 #include "watchmaker/t3d.h"
 #include "watchmaker/utils.h"
 #include "watchmaker/windows_hacks.h"
+#include "common/random.h"
 
 #define SKY_SPEED               0.00005f
 #define EXPRESSION_SET_LEN      14
@@ -2311,7 +2313,6 @@ void t3dSetFaceVisibility(t3dMESH *mesh, t3dCAMERA *cam) {
 		if (!f.getMaterial() || !(f.flags & T3D_FACE_VISIBLE))
 			continue;
 
-		f.checkVertices();
 		MaterialPtr Material = f.getMaterial();
 		T1 = Material->Texture->ID;
 
@@ -2738,11 +2739,9 @@ void t3dAnimLights(t3dBODY *b) {
 		if (l.Type & T3D_LIGHT_CANDLESMOKE)
 			t3dRaiseSmoke(&l.Source, l.Particle.get());
 		else if (l.Type & T3D_LIGHT_PULSE) {
-			error("TODO: Pulsing lights");
-#if 0
-		bProcessLights = 1;
-		l.LightRandomizer = -rand() % ((int32)(l.Color.x + l.Color.y + l.Color.z) / 12);
-#endif
+			bProcessLights = 1;
+			int32 range = ((int32)(l.Color.x + l.Color.y + l.Color.z) / 12);
+			l.LightRandomizer = (range > 0) ? -(int32)_vm->_rnd->getRandomNumber(range - 1) : 0;
 		}
 		light++;
 	}
@@ -2839,9 +2838,7 @@ bool t3dTransformBody(t3dBODY *b) {
 //f
 	t3dV3F      Sight;
 	t3dVectTransformInv(&Sight, &t3dCurCamera->Source, &b->MeshTable[0].Matrix);
-#if 0
 	t3dBackfaceCulling(b->NList, b->NumNormals/*+b->NumVerticesNormals*/, &Sight);
-#endif
 //	t3dBackfaceCulling(b->NList, b->NumNormals/*+b->NumVerticesNormals*/, &t3dCurCamera->Source);
 //f
 	//Setting up transformation matrices. Mesh-Translation for moved/moveable objects

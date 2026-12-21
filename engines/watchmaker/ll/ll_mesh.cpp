@@ -93,8 +93,8 @@ void t3dLightRoom(Init &init, t3dBODY *b, t3dV3F *p, t3dF32 NearRange, t3dF32 Fa
 			if (!(SavedBodyLight[j] = (uint32 *)t3dMalloc(sizeof(uint32) * m->NumVerts * 4)))
 				continue;
 
-			gv = m->VBptr;
 			m->VBptr = m->VertexBuffer;
+			gv = m->VBptr;
 			for (i = 0; i < m->NumVerts; i++, gv++) {
 				SavedBodyLight[j][i * 4 + 0] = RGBA_GETRED(gv->diffuse);
 				SavedBodyLight[j][i * 4 + 1] = RGBA_GETGREEN(gv->diffuse);
@@ -124,8 +124,8 @@ void t3dLightRoom(Init &init, t3dBODY *b, t3dV3F *p, t3dF32 NearRange, t3dF32 Fa
 			        m->name.equalsIgnoreCase("p50-sentierini04") || m->name.equalsIgnoreCase("p50-sentierini05") || m->name.equalsIgnoreCase("p50-sentierini06")) {
 				tmp.x = m->Pos.x - p->x;
 				tmp.z = m->Pos.z - p->z;
-				gv = m->VBptr;
 				m->VBptr = m->VertexBuffer;
+				gv = m->VBptr;
 				if ((dist = tmp.x * tmp.x + tmp.z * tmp.z) > (FarRange + m->Radius * m->Radius * 1.3f)) {
 					if ((bGolfMode == 0) || (bGolfMode == 1))
 						if (dist > (FarRange + m->Radius * m->Radius) * 2.5f) m->Flags |= T3D_MESH_HIDDEN;
@@ -194,8 +194,8 @@ void t3dLightRoom(Init &init, t3dBODY *b, t3dV3F *p, t3dF32 NearRange, t3dF32 Fa
 			cg = 0;
 			cb = 0;
 		}
-		gv = m->VBptr;
 		m->VBptr = m->VertexBuffer;
+		gv = m->VBptr;
 		for (i = 0; i < m->NumVerts; i++, gv++) {
 			rr = cr + *sbl++;
 			gg = cg + *sbl++;
@@ -549,6 +549,7 @@ SMeshModifier::SMeshModifier(Common::SeekableReadStream &stream) {
 	HaloesStatus = stream.readByte(); // TODO: Signed.
 	stream.read(stringBuffer, T3D_NAMELEN);
 	animName = stringBuffer;
+	stream.skip(1); // Realign to 4-byte alignment (MSVC6)
 }
 
 SMeshModifier::SMeshModifier(const char *name, int16 com, void *p) {
@@ -848,7 +849,7 @@ void SetMeshMaterialMovieFrame(t3dMESH *m, int8 op, int32 newframe) {
  *              ChangeMeshMaterialFlags
  * --------------------------------------------------*/
 void ChangeMeshMaterialFlag(t3dMESH *m, int8 add, uint32 newflag) {
-	if (!m || m->hasFaceMaterial()) return;
+	if (!m || !m->hasFaceMaterial()) return;
 
 	if (add > 0) {
 		m->FList[0].getMaterial()->addProperty(newflag);

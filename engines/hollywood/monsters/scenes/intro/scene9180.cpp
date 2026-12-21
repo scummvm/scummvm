@@ -54,7 +54,7 @@ const byte kScene9180FrameMap[] = {
 
 Scene9180::Scene9180(HollywoodEngine *vm) :
 		PresentationScene(vm, "Scene 9180"),
-		_speech(vm->getLanguage()),
+		_speech(vm->getLanguage(), true, vm->positionalAudioEnabled()),
 		_loopSound(),
 		_effectSound(),
 		_text(vm->textTranslation()),
@@ -210,7 +210,7 @@ void Scene9180::runSpeechCue(uint16 textRecordId, byte continuationCount, uint16
 			kSpeechOverlayFixedEdgeWrap);
 
 		const uint16 sampleId = voiceSampleId == 0 ? 0 : voiceSampleId + part;
-		const bool started = sampleId != 0 && _speech.playSample(sampleId, 100);
+		const bool started = sampleId != 0 && _speech.playSampleAt(sampleId, kScene9180SpeechCenterX);
 		const uint32 duration = started ? MAX<uint32>(_speech.lastSampleDurationMillis(), 750) :
 			MAX<uint32>(1200, _subtitle.lines.size() * 1100);
 		uint32 speechElapsed = 0;

@@ -220,7 +220,7 @@ _enable_prof=no
 _enable_asan=no
 _enable_tsan=no
 _enable_ubsan=no
-_bink=yes
+_bink=auto
 _coktel_decoder=auto
 _cloud=auto
 _dlc=no
@@ -312,11 +312,13 @@ _indeo45=auto
 _hmi_audio=auto
 _hnm=auto
 _jyv1=auto
+_mpeg4=auto
 _msmpeg4=auto
 _qdm2=auto
 _fmtowns_pc98_audio=auto
 _sid_audio=auto
 _svq1=auto
+_tm2a=auto
 _truemotion1=auto
 _vc1=auto
 _unp64=auto
@@ -328,7 +330,6 @@ _universaltracker=auto
 # Add (virtual) features
 add_feature 16bit "16bit color" "_16bit"
 add_feature 3d "3D rendering" "_3d"
-add_feature bink "Bink" "_bink"
 add_feature cloud "cloud" "_cloud"
 add_feature faad "libfaad" "_faad"
 add_feature flac "FLAC" "_flac"
@@ -346,6 +347,7 @@ add_feature test_cxx11 "Test C++11" "_test_cxx11"
 add_feature printing "Printing" "_printing"
 
 # Components are features which may be disabled if unused by the engines
+add_component bink "Bink" "_bink" "USE_BINK"
 add_component cdtoons "CDTOONS" "_cdtoons" "USE_CDTOONS"
 add_component coktel_decoder "Coktel decoder" "_coktel_decoder" "USE_COKTEL_DECODER"
 add_component enet "ENet" "_enet" "USE_ENET"
@@ -365,12 +367,14 @@ add_component theoradec "libtheoradec" "_theoradec" "USE_THEORADEC"
 add_component midi "MIDI synthesis" "_midi" "USE_MIDI"
 add_component mpc "MPC" "_libmpcdec" "USE_MPCDEC"
 add_component mpeg2 "mpeg2" "_mpeg2" "USE_MPEG2"
+add_component mpeg4 "MPEG-4 Part 2 Simple Profile" "_mpeg4" "USE_MPEG4"
 add_component msmpeg4 "Microsoft MPEG-4 v3" "_msmpeg4" "USE_MSMPEG4"
 add_component qdm2 "QDM2" "_qdm2" "USE_QDM2"
 add_component sid_audio "SID audio" "_sid_audio" "USE_SID_AUDIO"
 add_component sjis "SJIS" "_sjis" "USE_SJIS"
 add_component svq1 "Sorenson Video 1" "_svq1" "USE_SVQ1"
 add_component tinygl "TinyGL" "_tinygl" "USE_TINYGL"
+add_component tm2a "TrueMotion 2A" "_tm2a" "USE_TM2A"
 add_component truemotion1 "TrueMotion 1" "_truemotion1" "USE_TRUEMOTION1"
 add_component universaltracker "External Tracker Libraries" "_universaltracker" "USE_UNIVERSALTRACKER"
 add_component unp64 "UNP64" "_unp64" "USE_UNP64"
@@ -1067,6 +1071,7 @@ Optional Features:
                            integration
   --disable-cloud          don't build cloud support
   --disable-system-dialogs don't build support for system dialogs
+  --enable-mpeg4           build the MPEG-4 Part 2 Simple Profile decoder [auto]
   --enable-vkeybd          build virtual keyboard support
   --enable-dlc             build scummvm dlc downloading support
   --enable-scummvmdlc      build scummvm dlc downloading support using ScummVM
@@ -1353,6 +1358,8 @@ for ac_option in $@; do
 	--disable-nasm)               _nasm=no               ;;
 	--enable-mpeg2)               _mpeg2=yes             ;;
 	--disable-mpeg2)              _mpeg2=no              ;;
+	--enable-mpeg4)               _mpeg4=yes; _component_mpeg4_enabled=yes ;;
+	--disable-mpeg4)              _mpeg4=no;  _component_mpeg4_enabled=no  ;;
 	--enable-mikmod)              _libmikmod=yes         ;;
 	--disable-mikmod)             _libmikmod=no          ;;
 	--enable-openmpt)             _libopenmpt=yes        ;;
@@ -4395,6 +4402,7 @@ case $_backend in
 		;;
 	psp2)
 		append_var LIBS "-lSDL2 -lSceCommonDialog_stub"
+		append_var LIBS "-lvitaGL -lvitashark -lSceShaccCgExt -lSceShaccCg_stub -lmathneon -ltaihen_stub -lSceKernelDmacMgr_stub -lSceIme_stub"
 		append_var LIBS "-lSceSysmodule_stub -lSceDisplay_stub -lSceGxm_stub"
 		append_var LIBS "-lSceAudio_stub -lSceAudioIn_stub -lSceCtrl_stub -lScePower_stub"
 		append_var LIBS "-lSceNet_stub -lSceNetCtl_stub"
@@ -5257,7 +5265,7 @@ _mak_plugins='
 PLUGIN_EXTRA_DEPS   = $(EXECUTABLE)
 PLUGIN_LDFLAGS      += -specs=$(srcdir)/backends/platform/sdl/kolibrios/kolibrios.spec -mdll -Wl,-q,--retain-symbols-file,$(srcdir)/backends/plugins/elf/plugin.syms -Wl,--enable-auto-import ./libscummvm.a
 PRE_OBJS_FLAGS      := -Wl,--whole-archive
-POST_OBJS_FLAGS     := -Wl,--export-all-symbols -Wl,--no-whole-archive -Wl,--out-implib,./libscummvm.a
+POST_OBJS_FLAGS     := -Wl,--export-all-symbols -Wl,--exclude-symbols,DllStartup -Wl,--no-whole-archive -Wl,--out-implib,./libscummvm.a
 '
 		;;
 
@@ -5309,9 +5317,9 @@ PLUGIN_LDFLAGS		+= -Wl,-T$(srcdir)/backends/plugins/psp/plugin.ld -Wl,-zmax-page
 		append_var CXXFLAGS "-fuse-cxa-atexit"
 		append_var DEFINES "-DUNCACHED_PLUGINS"
 _mak_plugins='
-PLUGIN_EXTRA_DEPS	= $(EXECUTABLE) backends/plugins/psp2/plugin.o
+PLUGIN_EXTRA_DEPS	= $(EXECUTABLE).symbols backends/plugins/psp2/plugin.o
 PLUGIN_OBJ_FILES    += backends/plugins/psp2/plugin.o
-PLUGIN_LDFLAGS		+= -nostartfiles -nodefaultlibs backends/plugins/psp2/plugin.o -Wl,-q -Xlinker --just-symbols -Xlinker $(EXECUTABLE) -lgcc
+PLUGIN_LDFLAGS		+= -nostartfiles -nodefaultlibs backends/plugins/psp2/plugin.o -Wl,-q -Wl,-e,module_start -Xlinker --just-symbols -Xlinker $(EXECUTABLE).symbols -lgcc
 PRE_OBJS_FLAGS		:= -Wl,--whole-archive
 POST_OBJS_FLAGS		:= -Wl,--no-whole-archive
 '
@@ -6186,7 +6194,7 @@ if test "$_libcurl" != "no"; then
 				append_var LIBCURL_LIBS "-lws2_32"
 				;;
 			psp2*)
-				append_var LIBCURL_LIBS "-lssl -lcrypto"
+				append_var LIBCURL_LIBS "-lpthread"
 			;;
 		esac
 
@@ -6870,6 +6878,11 @@ if test "$_opengl_mode" != none ; then
 			_opengl_mode=gles2
 			_opengl_glad=yes
 			;;
+		psp2)
+			# This requires the Vita SDL2_vitagl
+			_opengl_mode=gles2
+			_opengl_glad=no
+			;;
 		*)
 			# On all other platforms, by default don't enable OpenGL
 			test "$_opengl_mode" = "auto" && _opengl_mode=none
@@ -6928,7 +6941,8 @@ EOF
 		# Try different library names
 		if test "$_opengl_mode" = "gles2" ; then
 			# GLESv2    This is generally used by nearly all platforms for OpenGL ES 2
-			for lib in "-lGLESv2"; do
+			# PSP2: GLES2 comes from vitaGL
+			for lib in "-lGLESv2" "-lvitaGL"; do
 				if cc_check_no_clean $DEFINES $OPENGL_CFLAGS $OPENGL_LIBS $lib; then
 					append_var OPENGL_LIBS "$lib"
 					_opengl_can_compile=yes
@@ -7505,13 +7519,6 @@ else
 	_3d=no
 fi
 echo "$_3d"
-
-#
-# Check whether to build Bink video support
-#
-echo_n "Building Bink video support... "
-define_in_config_if_yes $_bink 'USE_BINK'
-echo "$_bink"
 
 #
 # Check whether to build updates support

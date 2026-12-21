@@ -69,6 +69,20 @@ ScriptRect &checkRect(lua_State *L, int index) {
 	return *(ScriptRect *)checkUserData(L, index, kRectType);
 }
 
+// A whole number argument. The games' Lua rounds a fraction to the nearest whole
+// number, with halves going to the even one, while ScummVM's Lua drops it on most
+// platforms. Nancy23's nonogram (scene 3248) spaces its tiles 29.7 pixels apart,
+// which has to become 30.
+static int32 checkRoundedInt(lua_State *L, int index) {
+	const double value = luaL_checknumber(L, index);
+	double rounded = floor(value + 0.5);
+	if (rounded - value == 0.5 && ((int64)rounded & 1)) {
+		rounded -= 1.0;
+	}
+
+	return (int32)rounded;
+}
+
 // The functions that take a place accept either a point or two numbers
 static Common::Point32 checkPointArguments(lua_State *L, int index) {
 	Common::Point32 point;
@@ -78,8 +92,8 @@ static Common::Point32 checkPointArguments(lua_State *L, int index) {
 			luaL_argerror(L, index, "Single parameter must be a Point or a table with x and y fields");
 		}
 	} else {
-		point.x = luaL_checkint(L, index);
-		point.y = luaL_checkint(L, index + 1);
+		point.x = checkRoundedInt(L, index);
+		point.y = checkRoundedInt(L, index + 1);
 	}
 
 	return point;
@@ -128,10 +142,10 @@ static int rectNewLTRB(lua_State *L) {
 		rect.right = (int32)roundCoordinate(rightBottom.x);
 		rect.bottom = (int32)roundCoordinate(rightBottom.y);
 	} else {
-		rect.left = luaL_checkint(L, 2);
-		rect.top = luaL_checkint(L, 3);
-		rect.right = luaL_checkint(L, 4);
-		rect.bottom = luaL_checkint(L, 5);
+		rect.left = checkRoundedInt(L, 2);
+		rect.top = checkRoundedInt(L, 3);
+		rect.right = checkRoundedInt(L, 4);
+		rect.bottom = checkRoundedInt(L, 5);
 	}
 
 	pushRect(L, rect);
@@ -161,10 +175,10 @@ static int rectNewLTWH(lua_State *L) {
 		rect.right = (int32)roundCoordinate(leftTop.x + size.x);
 		rect.bottom = (int32)roundCoordinate(leftTop.y + size.y);
 	} else {
-		rect.left = luaL_checkint(L, 2);
-		rect.top = luaL_checkint(L, 3);
-		rect.right = rect.left + luaL_checkint(L, 4);
-		rect.bottom = rect.top + luaL_checkint(L, 5);
+		rect.left = checkRoundedInt(L, 2);
+		rect.top = checkRoundedInt(L, 3);
+		rect.right = rect.left + checkRoundedInt(L, 4);
+		rect.bottom = rect.top + checkRoundedInt(L, 5);
 	}
 
 	pushRect(L, rect);
@@ -224,17 +238,17 @@ static int rectNewIndex(lua_State *L) {
 	Common::String key = luaL_checkstring(L, 2);
 
 	if (key == "left") {
-		rect.left = luaL_checkint(L, 3);
+		rect.left = checkRoundedInt(L, 3);
 	} else if (key == "right") {
-		rect.right = luaL_checkint(L, 3);
+		rect.right = checkRoundedInt(L, 3);
 	} else if (key == "top") {
-		rect.top = luaL_checkint(L, 3);
+		rect.top = checkRoundedInt(L, 3);
 	} else if (key == "bottom") {
-		rect.bottom = luaL_checkint(L, 3);
+		rect.bottom = checkRoundedInt(L, 3);
 	} else if (key == "width") {
-		rect.right = rect.left + luaL_checkint(L, 3);
+		rect.right = rect.left + checkRoundedInt(L, 3);
 	} else if (key == "height") {
-		rect.bottom = rect.top + luaL_checkint(L, 3);
+		rect.bottom = rect.top + checkRoundedInt(L, 3);
 	} else {
 		return luaL_error(L, "Object %s does not have field '%s'", kRectType, key.c_str());
 	}
@@ -303,7 +317,7 @@ static int rectCenteredOn(lua_State *L) {
 // rect:Expand(amount) grows the rectangle by as much on every side
 static int rectExpand(lua_State *L) {
 	ScriptRect rect = checkRect(L, 1);
-	const int32 amount = luaL_checkint(L, 2);
+	const int32 amount = checkRoundedInt(L, 2);
 	pushRect(L, ScriptRect(rect.left - amount, rect.top - amount, rect.right + amount, rect.bottom + amount));
 	return 1;
 }
@@ -348,6 +362,48 @@ static int rectRightBottomSet(lua_State *L) {
 	return 1;
 }
 
+// rect:Align(target, horizontal, vertical), Nancy29: moves the rectangle so
+// that a side or the middle of it lines up with the same one of another
+// rectangle, or with a point. The sides are "left", "center" or "right", and
+// "top", "center" or "bottom". Middles and points are rounded to whole pixels.
+static int alignOffset(lua_State *L, int index, const char *const names[3], int32 start, int32 end, double middle,
+		bool isPoint, double point, int32 targetStart, int32 targetEnd, double targetMiddle) {
+	const char *name = luaL_checkstring(L, index);
+	if (strcmp(name, names[0]) == 0) {
+		return (isPoint ? (int32)roundCoordinate(point) : targetStart) - start;
+	} else if (strcmp(name, names[1]) == 0) {
+		return (int32)roundCoordinate(isPoint ? point : targetMiddle) - (int32)roundCoordinate(middle);
+	} else if (strcmp(name, names[2]) == 0) {
+		return (isPoint ? (int32)roundCoordinate(point) : targetEnd) - end;
+	}
+
+	luaL_argerror(L, index, Common::String::format("Expected '%s', '%s' or '%s'", names[0], names[1], names[2]).c_str());
+	return 0;
+}
+
+static int rectAlign(lua_State *L) {
+	static const char *const kHorizontalNames[] = { "left", "center", "right" };
+	static const char *const kVerticalNames[] = { "top", "center", "bottom" };
+
+	ScriptRect rect = checkRect(L, 1);
+	const ScriptRect *target = testRect(L, 2);
+	double x = 0.0;
+	double y = 0.0;
+	if (!target && !readPointCoordinates(L, 2, x, y)) {
+		luaL_argerror(L, 2, "Expected a Rect or a Point");
+	}
+
+	const ScriptRect targetRect = target ? *target : ScriptRect();
+	const int32 dx = alignOffset(L, 3, kHorizontalNames, rect.left, rect.right, rect.left + rect.width() * 0.5f,
+		!target, x, targetRect.left, targetRect.right, targetRect.left + targetRect.width() * 0.5f);
+	const int32 dy = alignOffset(L, 4, kVerticalNames, rect.top, rect.bottom, rect.top + rect.height() * 0.5f,
+		!target, y, targetRect.top, targetRect.bottom, targetRect.top + targetRect.height() * 0.5f);
+
+	rect.translate(dx, dy);
+	pushRect(L, rect);
+	return 1;
+}
+
 static int rectToString(lua_State *L) {
 	const ScriptRect &rect = checkRect(L, 1);
 	lua_pushstring(L, Common::String::format("R(%d, %d, %d, %d)", rect.left, rect.top, rect.right, rect.bottom).c_str());
@@ -376,6 +432,7 @@ static const luaL_Reg kRectFunctions[] = {
 	{ "__concat", concatToStrings },
 	{ "__newindex", rectNewIndex },
 	{ "__eq", rectEquals },
+	{ "Print", rectToString },	// Nancy22, for the traces of layouts
 	{ "Contains", rectContains },
 	{ "Clamp", rectClamp },
 	{ "Offset", rectOffset },
@@ -386,6 +443,7 @@ static const luaL_Reg kRectFunctions[] = {
 	{ "LeftTopSet", rectLeftTopSet },
 	{ "LeftBottomSet", rectLeftBottomSet },
 	{ "RightBottomSet", rectRightBottomSet },
+	{ "Align", rectAlign },
 	{ nullptr, nullptr }
 };
 
@@ -406,7 +464,7 @@ static bool hasFractionalPoints() {
 }
 
 static double checkCoordinate(lua_State *L, int index) {
-	return hasFractionalPoints() ? luaL_checknumber(L, index) : luaL_checkint(L, index);
+	return hasFractionalPoints() ? luaL_checknumber(L, index) : checkRoundedInt(L, index);
 }
 
 static void pushPointValue(lua_State *L, const PointValue &point) {
@@ -415,6 +473,10 @@ static void pushPointValue(lua_State *L, const PointValue &point) {
 
 void pushPoint(lua_State *L, const Common::Point32 &point) {
 	pushPointValue(L, PointValue(point.x, point.y));
+}
+
+void pushPointCoordinates(lua_State *L, double x, double y) {
+	pushPointValue(L, hasFractionalPoints() ? PointValue(x, y) : PointValue((int32)x, (int32)y));
 }
 
 static PointValue &checkPoint(lua_State *L, int index) {
@@ -506,6 +568,9 @@ static int pointIndex(lua_State *L) {
 		lua_pushnumber(L, point.x);
 	} else if (key == "y") {
 		lua_pushnumber(L, point.y);
+	} else if (key == "len") {
+		// Nancy30: the distance from the origin
+		lua_pushnumber(L, sqrt(point.x * point.x + point.y * point.y));
 	} else {
 		return indexFunctions(L);
 	}
@@ -593,6 +658,27 @@ static int pointFloored(lua_State *L) {
 	return 1;
 }
 
+// Point:Dot(point) and Point:Normalized(), Nancy31, which Nancy32 also calls
+// Point:Norm(). A point at the origin stays there.
+static int pointDot(lua_State *L) {
+	const PointValue &a = checkPoint(L, 1);
+	const PointValue &b = checkPoint(L, 2);
+	lua_pushnumber(L, a.x * b.x + a.y * b.y);
+	return 1;
+}
+
+static int pointNormalized(lua_State *L) {
+	PointValue point = checkPoint(L, 1);
+	const float length = sqrt(point.x * point.x + point.y * point.y);
+	if (length != 0.0f) {
+		point.x /= length;
+		point.y /= length;
+	}
+
+	pushPointValue(L, point);
+	return 1;
+}
+
 static int pointNegate(lua_State *L) {
 	const PointValue &point = checkPoint(L, 1);
 	pushPointValue(L, PointValue(-point.x, -point.y));
@@ -623,6 +709,9 @@ static const luaL_Reg kPointFunctions[] = {
 	{ "__concat", concatToStrings },
 	{ "Rounded", pointRounded },
 	{ "Floored", pointFloored },
+	{ "Dot", pointDot },
+	{ "Normalized", pointNormalized },
+	{ "Norm", pointNormalized },
 	{ nullptr, nullptr }
 };
 

@@ -66,7 +66,8 @@ void assembleTextLine(char *rawCaption, Common::String &output, uint size);
 
 // Scenes of Nancy19 and up that go by number are named "s" and the number, like
 // "s1002". Returns false for the ones that go by a name of their own, like the
-// "s1002a_SC" of Nancy20.
+// "s1002a_SC" of Nancy20, or the "s0100" of Lights, Camera, Curses, whose
+// script S0100 a number can't name.
 bool parseSceneName(const Common::String &sceneName, uint16 &sceneID);
 
 // Resolves a subtitle/caption string that may be a key into an engine-data CVTX text
@@ -115,6 +116,14 @@ void readUIButton(Common::SeekableReadStream &stream, UIButtonRecord &dst);
 void readUISlider(Common::SeekableReadStream &stream, UISliderRecord &dst);
 void readUIPopupHeader(Common::SeekableReadStream &stream, UIPopupHeader &dst);
 void readUIButtonSlot(Common::SeekableReadStream &stream, UIButtonSlot &dst);
+
+// The Russian games from Nancy 5 on, except for Nancy 6, keep their text in Windows-1251
+bool isCyrillicGame();
+// Whether a typed character, already in the game's encoding, is a Cyrillic letter
+bool isCyrillicLetter(uint16 c);
+// Lowercases text in the game's encoding, including Cyrillic in the Russian games
+Common::String toGameLowercase(const Common::String &str);
+bool equalsIgnoreCaseGameText(const Common::String &a, const Common::String &b);
 
 // Abstract base class used for loading data that would take too much time in a single frame
 class DeferredLoader {

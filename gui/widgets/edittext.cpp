@@ -20,6 +20,7 @@
  */
 
 #include "common/system.h"
+#include "common/translation.h"
 #include "common/unicode-bidi.h"
 #include "gui/widgets/edittext.h"
 #include "gui/gui-manager.h"
@@ -141,6 +142,11 @@ Common::Rect EditTextWidget::getEditRect() const {
 	Common::Rect r(2 + _leftPadding, 1, 2 + _leftPadding + editWidth, 1 + editHeight);
 
 	return r;
+}
+
+Common::U32String EditTextWidget::getSpokenDescription() const {
+	// I18N: Spoken by text-to-speech for the kind of control a text entry field is
+	return composeSpokenDescription(findSpokenLabel(), _c("edit text", "text-to-speech"), _editString);
 }
 
 void EditTextWidget::receivedFocusWidget() {

@@ -418,7 +418,7 @@ void ConverseGump::parse_fm_towns_token(MsgText *token) {
 
 			if (!Common::isAlpha(ch) || i == len - 1) {
 				token->s.erase(at_idx, (i - at_idx) + 1);
-				i -= i - at_idx;
+				i = at_idx;
 				at_idx = token->s.findFirstOf('+', i);
 				break;
 			}

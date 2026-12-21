@@ -121,6 +121,10 @@
 #include "resources/mr_dos_cd_czech.h"
 #include "resources/mr_dos_cd_chinese_simplified.h"
 #include "resources/mr_dos_cd_chinese_trad.h"
+#include "resources/mr_mac_cd.h"
+#include "resources/mr_mac_cd_english.h"
+#include "resources/mr_mac_cd_french.h"
+#include "resources/mr_mac_cd_german.h"
 
 // Eye of the Beholder
 #include "resources/eob1_dos.h"
@@ -1459,6 +1463,25 @@ static const ResourceProvider resourceProviders[] = {
 	{ k3VqaSubtitlesBoat, kKyra3, kPlatformDOS, kTalkieVersion, CS_CZE, &k3VqaSubtitlesBoatDOSCDCzechProvider },
 	{ k3VqaSubtitlesBoat, kKyra3, kPlatformDOS, kTalkieVersion, ZH_CHN, &k3VqaSubtitlesBoatDOSCDChineseSmplProvider },
 	{ k3VqaSubtitlesBoat, kKyra3, kPlatformDOS, kTalkieVersion, ZH_TWN, &k3VqaSubtitlesBoatDOSCDChineseTradProvider },
+	{ k3MainMenuStrings, kKyra3, kPlatformMacintosh, kTalkieVersion, EN_ANY, &k3MainMenuStringsMacCDEnglishProvider },
+	{ k3MainMenuStrings, kKyra3, kPlatformMacintosh, kTalkieVersion, FR_FRA, &k3MainMenuStringsMacCDFrenchProvider },
+	{ k3MainMenuStrings, kKyra3, kPlatformMacintosh, kTalkieVersion, DE_DEU, &k3MainMenuStringsMacCDGermanProvider },
+	{ k3MusicFiles, kKyra3, kPlatformMacintosh, kTalkieVersion, UNK_LANG, &k3MusicFilesMacCDProvider },
+	{ k3ScoreTable, kKyra3, kPlatformMacintosh, kTalkieVersion, UNK_LANG, &k3ScoreTableMacCDProvider },
+	{ k3SfxFiles, kKyra3, kPlatformMacintosh, kTalkieVersion, UNK_LANG, &k3SfxFilesMacCDProvider },
+	{ k3SfxMap, kKyra3, kPlatformMacintosh, kTalkieVersion, UNK_LANG, &k3SfxMapMacCDProvider },
+	{ k3ItemAnimData, kKyra3, kPlatformMacintosh, kTalkieVersion, UNK_LANG, &k3ItemAnimDataMacCDProvider },
+	{ k3ItemMagicTable, kKyra3, kPlatformMacintosh, kTalkieVersion, UNK_LANG, &k3ItemMagicTableMacCDProvider },
+	{ k3ItemStringMap, kKyra3, kPlatformMacintosh, kTalkieVersion, UNK_LANG, &k3ItemStringMapMacCDProvider },
+	{ k2FontData, kKyra3, kPlatformMacintosh, kTalkieVersion, EN_ANY, &k3DummyDataMacCDProvider },
+	{ k2FontData, kKyra3, kPlatformMacintosh, kTalkieVersion, FR_FRA, &k3DummyDataMacCDProvider },
+	{ k2FontData, kKyra3, kPlatformMacintosh, kTalkieVersion, DE_DEU, &k3DummyDataMacCDProvider },
+	{ k3VqaSubtitlesIntro, kKyra3, kPlatformMacintosh, kTalkieVersion, EN_ANY, &k3VqaSubtitlesIntroMacCDEnglishProvider },
+	{ k3VqaSubtitlesIntro, kKyra3, kPlatformMacintosh, kTalkieVersion, FR_FRA, &k3VqaSubtitlesIntroMacCDFrenchProvider },
+	{ k3VqaSubtitlesIntro, kKyra3, kPlatformMacintosh, kTalkieVersion, DE_DEU, &k3VqaSubtitlesIntroMacCDGermanProvider },
+	{ k3VqaSubtitlesBoat, kKyra3, kPlatformMacintosh, kTalkieVersion, EN_ANY, &k3VqaSubtitlesBoatMacCDEnglishProvider },
+	{ k3VqaSubtitlesBoat, kKyra3, kPlatformMacintosh, kTalkieVersion, FR_FRA, &k3VqaSubtitlesBoatMacCDFrenchProvider },
+	{ k3VqaSubtitlesBoat, kKyra3, kPlatformMacintosh, kTalkieVersion, DE_DEU, &k3VqaSubtitlesBoatMacCDGermanProvider },
 	{ kEoBBaseNpcPresetsNames, kEoB1, kPlatformDOS, kNoSpecial, EN_ANY, &kEoB1NpcPresetsNamesDOSEnglishProvider },
 	{ kEoBBaseChargenStrings1, kEoB1, kPlatformDOS, kNoSpecial, EN_ANY, &kEoB1ChargenStrings1DOSEnglishProvider },
 	{ kEoBBaseChargenStrings2, kEoB1, kPlatformDOS, kNoSpecial, EN_ANY, &kEoB1ChargenStrings2DOSEnglishProvider },

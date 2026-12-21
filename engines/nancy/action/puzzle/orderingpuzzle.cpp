@@ -352,7 +352,6 @@ void OrderingPuzzle::readData(Common::SeekableReadStream &stream) {
 			if (columns == 0) {
 				columns = 1;
 			}
-			numElements = MIN<uint16>(numElements, maxNumElements);
 
 			_down1Rects.resize(numElements);
 			_destRects.resize(numElements);

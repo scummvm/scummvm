@@ -343,11 +343,8 @@ void Lua_V1::SetActorRot() {
 	float pitch = lua_getnumber(p);
 	float yaw = lua_getnumber(y);
 	float roll = lua_getnumber(r);
-	if (getbool(5)) {
-		actor->turnTo(pitch, yaw, roll, true);
-	} else {
-		actor->setRot(pitch, yaw, roll);
-	}
+	bool smooth = getbool(5);
+	actor->setRotFromScript(pitch, yaw, roll, smooth);
 }
 
 void Lua_V1::GetActorRot() {
@@ -427,6 +424,7 @@ void Lua_V1::GetActorYawToPoint() {
 
 	Math::Vector3d yawVector(x, y, z);
 
+	actor->setSmoothTurns(true);
 	lua_pushnumber(actor->getYawTo(yawVector).getDegrees());
 }
 
@@ -488,8 +486,8 @@ void Lua_V1::SetActorTurnRate() {
 		return;
 
 	Actor *actor = getactor(actorObj);
-	float rate = lua_getnumber(rateObj); // FIXME verify negate values of rate
-	actor->setTurnRate(rate);
+	float rate = lua_getnumber(rateObj);
+	actor->setTurnRate(ABS(rate));
 }
 
 void Lua_V1::WalkActorForward() {
@@ -610,7 +608,7 @@ void Lua_V1::IsActorMoving() {
 		return;
 
 	Actor *actor = getactor(actorObj);
-	pushbool(actor->isWalking());
+	pushbool(actor->isPathWalking());
 }
 
 void Lua_V1::IsActorResting() {
@@ -620,7 +618,7 @@ void Lua_V1::IsActorResting() {
 
 	Actor *actor = getactor(actorObj);
 	// FIXME verify if exist one flag for resting mode
-	pushbool(!(actor->isWalking() || actor->isTurning()));
+	pushbool(!(actor->hasWalked() || actor->isTurning()));
 }
 
 /* Get the location of one of the actor's nodes, this is
@@ -709,7 +707,6 @@ void Lua_V1::TurnActor() {
 
 	Actor *actor = getactor(actorObj);
 	int dir = (int)lua_getnumber(dirObj);
-	// TODO verify. need clear mode walking
 	actor->turn(dir);
 }
 
@@ -1212,7 +1209,7 @@ void Lua_V1::PointActorAt() {
 
 	// Find the vector pointing from the actor to the desired location
 	Math::Vector3d turnToVector(x, y, z);
-	actor->setRot(turnToVector);
+	actor->pointAt(turnToVector);
 }
 
 void Lua_V1::WalkActorVector() {
@@ -1251,11 +1248,7 @@ void Lua_V1::WalkActorVector() {
 	// yaw is offset from forward by 180 degrees
 	yaw -= 180.0f;
 
-	// set the new direction or walk forward
-	if (actor2->getYaw() != yaw)
-		actor2->turnTo(0, yaw, 0);
-	else
-		actor2->walkForward();
+	actor2->walkVector(yaw);
 }
 
 /* Set the pitch of the actor to the requested value,
@@ -1416,16 +1409,13 @@ void Lua_V1::GetVisibleThings() {
 
 	lua_Object result = lua_createtable();
 
-	// TODO verify code below
-	if (actor->isInSet(g_grim->getCurrSet()->getName())) {
-		for (Actor *a : g_grim->getActiveActors()) {
-			// Consider the active actor visible
-			if (actor == a || actor->getYawTo(a) < 90) {
-				lua_pushobject(result);
-				lua_pushusertag(a->getId(), MKTAG('A','C','T','R'));
-				lua_pushnumber(1);
-				lua_settable();
-			}
+	const Common::String &currentSet = actor->getCurrentSet();
+	for (Actor *a : g_grim->getActiveActors()) {
+		if (actor != a && a->isInSet(currentSet) && actor->getYawTo(a) < actor->getFOV() / 2) {
+			lua_pushobject(result);
+			lua_pushusertag(a->getId(), MKTAG('A','C','T','R'));
+			lua_pushnumber(1);
+			lua_settable();
 		}
 	}
 	lua_pushobject(result);

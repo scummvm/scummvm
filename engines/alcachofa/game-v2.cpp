@@ -131,7 +131,7 @@ public:
 	const char *getObjectFileName() override {
 		return "Fondos/MUSEO_O.ANI";
 	}
-	
+
 	Point getSubtitlePos() override {
 		return Point(g_system->getWidth() / 2, g_system->getHeight() - 200);
 	}
@@ -243,7 +243,7 @@ public:
 					hasChanges = true;
 				}
 			}
-			return hasChanges ? u32String.encode() : String();
+			return hasChanges ? u32String.encode() : alternativeAnimationName(path, variant + 1);
 		} else if (variant == 1) {
 			// Some of the Steam releases have wrong characters due to a messed up UTF8 conversion
 			for (uint i = 0; i < u32String.size(); i++) {
@@ -259,7 +259,52 @@ public:
 					hasChanges = true;
 				}
 			}
-			return hasChanges ? u32String.encode() : String();
+			return hasChanges ? u32String.encode() : alternativeAnimationName(path, variant + 1);
+		} else if (variant == 2) {
+			// For switch hardware some special characters might get replaced with _?
+			for (uint i = 0; i < u32String.size(); i++) {
+				const auto ch = u32String[i];
+				switch(ch) {
+					case 0xC1: case 0xE1:
+					case 0xD3: case 0xF3:
+					case 0xCD: case 0xED:
+					case 0xD1: case 0xF1:
+					case 0xC9: case 0xE9:
+					case 0x2561:
+					case 0x03B1:
+					case 0x2553:
+						u32String[i] = '_';
+						hasChanges = true;
+						break;
+					default:
+						break;
+				}
+			}
+			return hasChanges ? u32String.encode() : alternativeAnimationName(path, variant + 1);
+		} else if (variant == 3 || variant == 4) {
+			// For the switch filesystem we try to work even harder to restore UTF8 (both upper- and lowercase)
+			const char orMask = variant == 4 ? 0x20 : 0;
+			char *tempStart = new char[path.size() * 2];
+			char *tempPtr = tempStart;
+			for (uint i = 0; i < path.size(); i++) {
+				const byte ch = path[i];
+				switch (ch) {
+				case 0xC1:
+				case 0xD3:
+				case 0xCD:
+				case 0xD1:
+				case 0xC9:
+					*tempPtr++ = '\xC3';
+					*tempPtr++ = static_cast<char>((ch & ~0x40) | orMask);
+					break;
+				default:
+					*tempPtr++ = path[i];
+					break;
+				}
+			}
+			String result(tempStart, tempPtr);
+			delete[] tempStart;
+			return result;
 		} else
 			return String();
 	}
@@ -282,8 +327,6 @@ public:
 	char getTextFileKey() override {
 		return static_cast<char>(0xA3);
 	}
-
-	
 
 	void missingAnimation(const String &filename) override {
 		// missing background, not actually necessary as graphic objects cover the entire room

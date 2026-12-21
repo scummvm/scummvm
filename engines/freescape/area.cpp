@@ -598,9 +598,26 @@ bool Area::hasActiveGroups() {
 	return false;
 }
 
-Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent) {
+// How close a ray comes to the segment from a to b, at along units from its origin
+float rayToSegmentDistance(const Math::Ray &ray, const Math::Vector3d &a, const Math::Vector3d &b, float &along) {
+	Math::Vector3d direction = ray.getDirection();
+	Math::Vector3d segment = b - a;
+	Math::Vector3d offset = ray.getOrigin() - a;
+	float dd = direction.dotProduct(direction);
+	float ds = direction.dotProduct(segment);
+	float ss = segment.dotProduct(segment);
+	float dof = direction.dotProduct(offset);
+	float sof = segment.dotProduct(offset);
+	float denominator = dd * ss - ds * ds;
+	float t = ss > 0 ? CLIP<float>(denominator > 0 ? (dd * sof - ds * dof) / denominator : sof / ss, 0, 1) : 0;
+	along = MAX<float>((ds * t - dof) / dd, 0);
+	return (ray.getOrigin() + direction * along - (a + segment * t)).getMagnitude();
+}
+
+Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTransparent, float lineTolerance, bool pickAsDrawn) {
 	float distance = 1.0;
 	float size = 16.0 * 8192.0; // TODO: check if this is the max size
+	int drawn = -2;
 	Math::AABB boundingBox(ray.getOrigin(), ray.getOrigin());
 	Object *collided = nullptr;
 	for (auto &obj : _drawableObjects) {
@@ -616,13 +633,45 @@ Object *Area::checkCollisionRay(const Math::Ray &ray, int raySize, bool skipTran
 				continue;
 
 			Math::Vector3d collidedNormal;
-			float collidedDistance = sweepAABB(boundingBox, gobj->_boundingBox, raySize * ray.getDirection(), collidedNormal);
+			float collidedDistance;
+			if (lineTolerance > 0 && obj->getType() == kLineType && gobj->getOrdinates()) {
+				const Common::Array<float> &ends = *gobj->getOrdinates();
+				float along;
+				float apart = rayToSegmentDistance(ray, Math::Vector3d(ends[0], ends[1], ends[2]), Math::Vector3d(ends[3], ends[4], ends[5]), along);
+				collidedDistance = apart <= along * lineTolerance ? along / raySize : 1.0f;
+			} else if (pickAsDrawn && lineTolerance > 0) {
+				// Seen edge on, a flat object is as thin as a line, and it is hit within half a pixel too
+				Math::Vector3d min = gobj->_boundingBox.getMin();
+				Math::Vector3d max = gobj->_boundingBox.getMax();
+				float pad = ((min + max) * 0.5f - ray.getOrigin()).dotProduct(ray.getDirection()) * lineTolerance;
+				for (int axis = 0; axis < 3; axis++) {
+					if (pad > 0 && min.getValue(axis) == max.getValue(axis)) {
+						min.setValue(axis, min.getValue(axis) - pad);
+						max.setValue(axis, max.getValue(axis) + pad);
+					}
+				}
+				collidedDistance = sweepAABB(boundingBox, Math::AABB(min, max), raySize * ray.getDirection(), collidedNormal);
+			} else
+				collidedDistance = sweepAABB(boundingBox, gobj->_boundingBox, raySize * ray.getDirection(), collidedNormal);
 			debugC(1, kFreescapeDebugMove, "reached obj id: %d with distance %f", obj->getObjectID(), collidedDistance);
 			if (collidedDistance >= 1.0)
 				continue;
 
 			if (collidedDistance == 0.0 && signbit(collidedDistance))
 				continue;
+
+			if (pickAsDrawn) {
+				// What was drawn last is on top in the picture the original picks from (Castle Master Lb607)
+				int order = int(_sortedObjects.size()) - 1;
+				while (order >= 0 && _sortedObjects[order] != obj)
+					order--;
+				if (order > drawn || (order == drawn && collidedDistance < distance)) {
+					collided = obj;
+					drawn = order;
+					distance = collidedDistance;
+				}
+				continue;
+			}
 
 			if (collidedDistance < distance || (ABS(collidedDistance - distance) <= 0.05 && gobj->getSize().length() < size)) {
 				collided = obj;
@@ -920,6 +969,23 @@ void Area::addStructure(Area *global) {
 			continue;
 
 		addObjectFromArea(id, global);
+	}
+}
+
+void Area::resetStructure() {
+	if (!_entrancesByID->contains(255))
+		return;
+	for (auto &it : _addedObjects) {
+		if (it._value->getType() == kEntranceType)
+			continue;
+		it._value->restore();
+		it._value->makeInvisible();
+	}
+	GlobalStructure *rs = (GlobalStructure *)(*_entrancesByID)[255];
+	for (uint i = 0; i < rs->_structure.size(); i++) {
+		Object *obj = _addedObjects.getValOrDefault(rs->_structure[i]);
+		if (obj && obj->getType() != kEntranceType)
+			obj->makeVisible();
 	}
 }
 

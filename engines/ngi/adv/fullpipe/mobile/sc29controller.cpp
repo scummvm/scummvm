@@ -1,0 +1,943 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/hashmap.h"
+#include "common/str.h"
+#include "common/system.h"
+
+#include "ngi/ngi.h"
+#include "ngi/behavior.h"
+#include "ngi/gameloader.h"
+#include "ngi/gfx.h"
+#include "ngi/guimanager.h"
+#include "ngi/input.h"
+#include "ngi/interaction.h"
+#include "ngi/messages.h"
+#include "ngi/motion.h"
+#include "ngi/objects.h"
+#include "ngi/scene.h"
+#include "ngi/statics.h"
+#include "ngi/xmlnode.h"
+#include "ngi/adv/fullpipe/mobile/arcadeinterface.h"
+#include "ngi/adv/fullpipe/mobile/achievements.h"
+#include "ngi/adv/fullpipe/constants.h"
+#include "ngi/adv/fullpipe/mobile/controllerhelpers.h"
+#include "ngi/adv/fullpipe/mobile/hintmanager.h"
+#include "ngi/adv/fullpipe/mobile/exitmanager.h"
+#include "ngi/adv/fullpipe/objectnames.h"
+#include "ngi/adv/fullpipe/mobile/sc29controller.h"
+#include "ngi/adv/fullpipe/mobile/taskmanager.h"
+#include "ngi/adv/fullpipe/mobile/tutorialmanager.h"
+
+namespace NGI {
+
+namespace Fullpipe {
+
+namespace {
+
+// CMessageQueue +56 (running command index) is not -1: the queue is running
+bool isQueueRunning(Scene *scene, MessageQueue *queue) {
+	return scene->ownsQueue(queue) && queue->_curIndex != -1;
+}
+
+} // End of anonymous namespace
+
+// CSc29Controller::CSc29Controller (18E3F4)
+Sc29Controller::Sc29Controller(int sceneId) : FPController(sceneId), _tutorial("ARCADE_TUTORIAL_29") {
+	_shootDelay = 6225;
+}
+
+// CSc29Controller::~CSc29Controller (18E378): the scene deletes its animations itself when it goes
+Sc29Controller::~Sc29Controller() {
+	if (_scene && !_scene->_destroying)
+		removeCopies();
+}
+
+// CSc29Controller::CleanXml (18C9F8)
+void Sc29Controller::cleanXml() {
+	_tutorial = "ARCADE_TUTORIAL_29";
+}
+
+// CSc29Controller::CanSwipeMan (18C9E2): not while the hero rides, nor while the arcade runs
+bool Sc29Controller::canSwipeMan(float x, float y) {
+	if (_manIsRiding)
+		return false;
+	return !_arcadeIsOn;
+}
+
+// CSc29Controller::DoJump (18CA34)
+bool Sc29Controller::doJump() {
+	AniObject *man = hero();
+	bool result;
+	if (!man->currMovement() || man->_lastMovementId == MV_MAN29_RUN || man->_lastMovementId == MV_MAN29_STANDUP) {
+		debugC(1, kDebugInfo, "INFO t %u SC29 jump at %d", g_system->getMillis(), (int)_manX);
+		result = true;
+		_rideBackEnabled = false;
+		_manIsHit = false;
+		_reachedFarRight = true;
+		man->moveToStaticChain(ST_MAN29_RUNR);
+		man->startMovement(MV_MAN29_JUMP, 0, -1);
+	} else {
+		result = false;
+	}
+	const Vector2 center = man->getCenterF();
+	_manX = center.x;
+	_manY = center.y;
+	return result;
+}
+
+// CSc29Controller::DoBend (18CAB8)
+bool Sc29Controller::doBend() {
+	AniObject *man = hero();
+	bool result;
+	if (!man->currMovement() || man->_lastMovementId == MV_MAN29_RUN || man->_lastMovementId == MV_MAN29_STANDUP) {
+		debugC(1, kDebugInfo, "INFO t %u SC29 bend at %d", g_system->getMillis(), (int)_manX);
+		result = true;
+		_rideBackEnabled = false;
+		_manIsHit = false;
+		_reachedFarRight = true;
+		man->moveToStaticChain(ST_MAN29_RUNR);
+		man->startMovement(MV_MAN29_BEND, 0, -1);
+	} else {
+		result = false;
+	}
+	const Vector2 center = man->getCenterF();
+	_manX = center.x;
+	_manY = center.y;
+	return result;
+}
+
+// CSc29Controller::UpdateManRideback (18CB3C): the hero runs back to the left
+void Sc29Controller::updateManRideback(uint32 elapsed) {
+	_manX = _manX - (float)elapsed * _manSpeed;
+	hero()->setCenterF(_manX, _manY);
+}
+
+// CSc29Controller::TryShoot (18CB74)
+void Sc29Controller::tryShoot() {
+	if (!_arcadeIsOn)
+		return;
+	if (!(_manX < 1310.0f))
+		return;
+	if (random31() > 0x3FFFFFFF && !_shooter1->currMovement() && _shooter1->currStatics()->_id == ST_STR1_RIGHT) {
+		debugC(1, kDebugInfo, "INFO t %u SC29 shooter 1 shoots, hero at %d", g_system->getMillis(), (int)_manX);
+		_shooter1->startMovement(MV_STR1_SHOOT, 0, -1);
+		_shootCountdown = 0;
+		return;
+	}
+	if (!_shooter2->currMovement() && _shooter2->currStatics()->_id == ST_STR2_RIGHT && (_shooter2->_flags & 4)) {
+		debugC(1, kDebugInfo, "INFO t %u SC29 shooter 2 shoots, hero at %d", g_system->getMillis(), (int)_manX);
+		_shooter2->startMovement(MV_STR2_SHOOT, 0, -1);
+		_shootCountdown = 0;
+	}
+}
+
+// CSc29Controller::HitAssGreen (18CC1C)
+void Sc29Controller::hitAssGreen() {
+	if (_ass->currStatics()->_id == ST_ASS_NORM) {
+		_ass->setStatic(ST_ASS_NORM, false);
+		_ass->startMovement(MV_ASS_HITGREEN, 0, -1);
+	}
+}
+
+// CSc29Controller::HitAssRed (18CC60)
+void Sc29Controller::hitAssRed() {
+	if (_ass->currStatics()->_id == ST_ASS_NORM) {
+		_ass->setStatic(ST_ASS_NORM, false);
+		_ass->startMovement(MV_ASS_HITRED, 0, -1);
+	}
+}
+
+// CSc29Controller::HitsManRed (18CCA4)
+bool Sc29Controller::hitsManRed(AniObject *ani, int maxX) {
+	if (!_arcadeIsOn || _manIsHit)
+		return false;
+	const float x = ani->getCenterF().x;
+	if ((x >= _manX + 42.0f || x <= _manX + 8.0f) && (x < _manX + 8.0f || (float)maxX > (_manX + 25.0f) + _manSpeed))
+		return false;
+	AniObject *man = hero();
+	// (id & ~4) != MV_MAN29_BEND: neither the bend (2091) nor the run (2095)
+	if (man->currMovement() && (man->_lastMovementId & ~4) != MV_MAN29_BEND &&
+			(man->_lastMovementId != MV_MAN29_JUMP || (man->getCurFrame() > 2 && man->getCurFrame() <= 6)))
+		return false;
+	return _arcadeIsOn;
+}
+
+// CSc29Controller::HitsManGreen (18CD80)
+bool Sc29Controller::hitsManGreen(AniObject *ani, int maxX) {
+	if (!_arcadeIsOn || _manIsHit)
+		return false;
+	const float x = ani->getCenterF().x;
+	if ((x >= _manX + 40.0f || x <= _manX + 10.0f) && (x < _manX + 40.0f || (float)maxX > (_manX + 25.0f) + _manSpeed))
+		return false;
+	AniObject *man = hero();
+	if (man->currMovement()) {
+		const int id = man->_lastMovementId;
+		if (id != MV_MAN29_JUMP && id != MV_MAN29_RUN && (id != MV_MAN29_BEND || (man->getCurFrame() > 0 && man->getCurFrame() <= 5)))
+			return false;
+	}
+	return _arcadeIsOn;
+}
+
+// CSc29Controller::CheckTutorial (18CE58)
+void Sc29Controller::checkTutorial() {
+	if (_tutorial != "UNDEF") {
+		if (g_ngi->_sceneStack.size() == 1) {
+			if (!g_ngi->_tutorialManager->activateTutorial(_tutorial))
+				_tutorial = "UNDEF";
+		}
+	}
+}
+
+// CSc29Controller::UpdateButtons (18CEE8)
+void Sc29Controller::updateButtons(uint32 elapsed) {
+	const float margin = g_ngi->_render._marginX + g_ngi->_render._offsetX;
+	if (_arcadeIsOn && g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
+		if (_arrowDown->isVisible()) {
+			const float x = _arrowDown->_pos.x;
+			if (x >= 50.0f - margin)
+				_arrowDown->setPos(50.0f - margin, 495);
+			else
+				_arrowDown->setPos(x + (float)elapsed * 0.15f, 495);
+		} else {
+			const float width = _arrowDown->_size.x;
+			const float x = -width - 50.0f;
+			_arrowDown->setPos(x - margin, 495);
+			_arrowDown->show();
+		}
+		const int screenWidth = g_ngi->gameWidth(); // CRender +36
+		if (!_arrowUp->isVisible()) {
+			_arrowUp->setPos(margin + ((float)screenWidth + 50.0f), 495);
+			_arrowUp->show();
+			return;
+		}
+		const float width = _arrowUp->_size.x;
+		const float x = _arrowUp->_pos.x;
+		const float target = ((float)screenWidth - width) - 50.0f;
+		if (x <= margin + target)
+			_arrowUp->setPos(margin + target, 495);
+		else
+			_arrowUp->setPos(x - (float)elapsed * 0.15f, 495);
+	} else {
+		if (_arrowDown->isVisible()) {
+			const float width = _arrowDown->_size.x;
+			const float x = _arrowDown->_pos.x;
+			_arrowDown->setPos(x - (float)elapsed * 0.15f, 495);
+			if (_arrowDown->_pos.x < -width - margin)
+				_arrowDown->hide();
+		}
+		if (_arrowUp->isVisible()) {
+			const float x = _arrowUp->_pos.x;
+			const int screenWidth = g_ngi->gameWidth();
+			_arrowUp->setPos(x + (float)elapsed * 0.15f, 495);
+			if (_arrowUp->_pos.x > margin + (float)screenWidth)
+				_arrowUp->hide();
+		}
+	}
+}
+
+// CSc29Controller::DoJumpfromL (18D230): the hero steps off the porter at the left pipe
+void Sc29Controller::doJumpfromL() {
+	debugC(1, kDebugInfo, "INFO t %u SC29 the hero jumps off at the left pipe", g_system->getMillis());
+	_scene->_motionController->activate();
+	getGameLoaderInteractionController()->enable();
+	hero()->_flags |= 8; // +64
+	hero()->setStatic(ST_MAN_RIGHT, false);
+	if (!_scene->runQueue(QU_SC29_MANFROM_L, 2))
+		warning("sc29::DoJumpFromL: m_scene->RunQueue() returned false!");
+	_scrollingDisabled = true;
+}
+
+// CSc29Controller::UpdateManRide (18D2B8)
+void Sc29Controller::updateManRide() {
+	if (_manX < 497.0f && !_scrollingDisabled)
+		doJumpfromL();
+}
+
+// CSc29Controller::DoJumpfromR (18D2E4): the hero steps off the porter at the right pipe
+void Sc29Controller::doJumpfromR() {
+	debugC(1, kDebugInfo, "INFO t %u SC29 the hero jumps off at the right pipe", g_system->getMillis());
+	_scene->_motionController->activate();
+	getGameLoaderInteractionController()->enable();
+	if (!_scene->runQueue(QU_SC29_MANFROM_R, 2))
+		warning("sc29::DoJumpFromR: m_scene->RunQueue() returned false!");
+	_arcadeIsOn = false;
+	_rideBackEnabled = false;
+	g_ngi->_hintManager->hideHint(_scene);
+	setSaving(true);
+}
+
+// CSc29Controller::UpdateManRideRight (18D374)
+void Sc29Controller::updateManRideRight() {
+	AniObject *man = hero();
+	if (man->currStatics()->_id == ST_MAN29_RUNR) {
+		if (_manX <= 1436.0f) {
+			_shootDelay = (int)(_shootDelayMin + ((_shootDelayMax - _shootDelayMin) * (1310.0f - _manX)) / 959.0f);
+			if (!_manIsHit && !man->getMessageQueue()) {
+				const Vector2 center = man->getCenterF();
+				man->setCenterF(center.x, 427.0f);
+				man->startMovement(MV_MAN29_RUN, 0, -1);
+			}
+		} else {
+			doJumpfromR();
+		}
+	}
+	const Vector2 center = man->getCenterF();
+	_manX = center.x;
+	_manY = center.y;
+}
+
+// CSc29Controller::DoJumptoR (18D458): the hero steps on the porter at the right pipe
+void Sc29Controller::doJumptoR() {
+	debugC(1, kDebugInfo, "INFO t %u SC29 the hero jumps on the porter at the right pipe", g_system->getMillis());
+	setSaving(false);
+	_scene->_motionController->deactivate();
+	getGameLoaderInteractionController()->disable();
+	if (!_scene->runQueue(QU_SC29_MANTO_R, 2))
+		warning("sc29::DoJumptoR: m_scene->RunQueue() returned false!");
+	_manIsRiding = true;
+	_scrollingDisabled = false;
+}
+
+// CSc29Controller::CountLoopBeardeds (18D4DC)
+void Sc29Controller::countLoopBeardeds(uint32 elapsed) {
+	for (uint i = 0; i < _bearders.size(); i++) {
+		if (!_bearders[i]._walking) {
+			if (_arcadeIsOn && (uint)_bearders[i]._counter > 0x9BA) {
+				if (random31() > 0x3FFFFFFF && _manX > 700.0f && _manX < 1100.0f) {
+					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD1), 0, 0);
+					queue->getCommandByIndex(0)->setParamFloat("x", _manX + 350.0f);
+					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+					if (!_scene->runQueue(queue, 4))
+						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
+					_bearders[i]._walking = true;
+					_bearders[i]._counter = 0;
+				} else if (_manX > 700.0f && _manX < 1350.0f) {
+					MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRD2), 0, 0);
+					queue->getCommandByIndex(0)->setParamFloat("x", _manX - 200.0f);
+					queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+					if (!_scene->runQueue(queue, 4))
+						warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
+					_bearders[i]._walking = true;
+					_bearders[i]._counter = 0;
+				}
+			}
+			_bearders[i]._counter += elapsed;
+			continue;
+		}
+
+		AniObject *ani = _bearders[i]._ani;
+		const Vector2 center = ani->getCenterF();
+		float x = center.x;
+		const float y = center.y;
+		if (!ani->currMovement() && ani->currStatics()->_id == ST_BRDCMN_RIGHT) {
+			x = x - (float)elapsed * 0.092f;
+			if ((x - _manX) < 100.0f || !_arcadeIsOn) {
+				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT1), 0, 0);
+				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+				if (!_scene->runQueue(queue, 4))
+					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
+				_bearders[i]._walking = false;
+				_bearders[i]._counter = 0;
+			}
+		}
+		if (!_bearders[i]._ani->currMovement() && _bearders[i]._ani->currStatics()->_id == ST_BRDCMN_GOR)
+			_bearders[i]._ani->startMovement(MV_BRDCMN_GOR, 0, -1);
+		ani = _bearders[i]._ani;
+		if (ani->currMovement() && ani->_lastMovementId == MV_BRDCMN_GOR) {
+			const float manX = _manX;
+			x = x - (float)elapsed * 0.048f;
+			if ((manX - x) < 60.0f || (x - manX) < -260.0f || !_arcadeIsOn) {
+				ani->setStatic(ST_BRDCMN_RIGHT, false);
+				MessageQueue *queue = new MessageQueue(_scene->findMessageQueue(QU_SC29_BRDOUT2), 0, 0);
+				queue->setObjectCopyAll(_bearders[i]._ani->_copyId);
+				if (!_scene->runQueue(queue, 4))
+					warning("sc29::CountLoopBeardeds: m_scene->RunQueue() returned false!");
+				_bearders[i]._walking = false;
+				_bearders[i]._counter = 0;
+			}
+		}
+		_bearders[i]._ani->setCenterF(x, y);
+	}
+}
+
+// CSc29Controller::CalcScore (18D90C)
+void Sc29Controller::calcScore() {
+	g_ngi->arcadeInterface().setCounter((int)(((_manX - 497.0f) * 7.0f) / 813.0f));
+}
+
+// CSc29Controller::CanShowHelp (18D948): not while the arcade interface is shown
+bool Sc29Controller::canShowHelp() {
+	return g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden;
+}
+
+// CSc29Controller::DoJumptoL (18D958)
+void Sc29Controller::doJumptoL() {
+	debugC(1, kDebugInfo, "INFO t %u SC29 the hero jumps on the porter", g_system->getMillis());
+	setSaving(false);
+	_scene->_motionController->deactivate();
+	getGameLoaderInteractionController()->disable();
+	if (!_scene->runQueue(QU_SC29_MANTO_L, 2))
+		warning("sc29::DoJumptoL: m_scene->RunQueue() returned false!");
+	_arcadeIsOn = true;
+	if (g_ngi->getState(sO_LeftPipe_29) != sO_IsOpened) {
+		g_ngi->_hintManager->showHint(_scene, 0, 0);
+		g_ngi->_hintManager->setHideCondition(_scene, 0);
+		flurryArcadeStart("ANI_PORTER");
+		if (g_ngi->arcadeInterface().getState() == ArcadeInterface::kHidden) {
+			g_ngi->arcadeInterface().init(155.0f, -100.0f, 64.0f, 0.0f, 7, 0, true);
+			g_ngi->arcadeInterface().scrollIn();
+		}
+	}
+}
+
+// CSc29Controller::TryEscapeShooters (18DAC0)
+void Sc29Controller::tryEscapeShooters() {
+	if (!_shooter1->currMovement() && !_shooter2->currMovement() && _shooter1->currStatics()->_id == ST_STR1_RIGHT) {
+		debugC(1, kDebugInfo, "INFO t %u SC29 the hero escapes the shooters", g_system->getMillis());
+		_shootCountdown = 0;
+		_shooter1->setStatic(ST_STR1_STAND, false);
+		_shooter2->setStatic(ST_STR2_STAND, false);
+		_scene->runQueue(QU_SC29_ESCAPE, 2);
+		_ass->_flags &= ~4;
+		g_ngi->arcadeInterface().scrollOut();
+		g_ngi->_achievementsManager->addActivatingCounter("ACHIEVEMENT_ARCADE_29", 100, "UNDEF");
+		// CFPController::FlurryArcadeEnd is not ported
+	}
+	g_ngi->_taskManager->deactivateTask("FIND_EXIT_PORTER_SC29");
+}
+
+// CSc29Controller::UpdateManPosition (18DBE4)
+void Sc29Controller::updateManPosition(uint32 elapsed) {
+	if (_arcadeIsOn) {
+		_manX = _manX + (float)elapsed * _manSpeed;
+		hero()->setCenterF(_manX, _manY);
+		if (_manX > 1310.0f)
+			tryEscapeShooters();
+		calcScore();
+	} else if (_manIsRiding) {
+		_manX = _manX - (float)elapsed * 0.092f;
+		hero()->setCenterF(_manX, _manY);
+	}
+}
+
+// CSc29Controller::OnClickPorter (18DC78): MSG_SC29_PORTER_CLICK comes back here
+void Sc29Controller::onClickPorter() {
+	const float heroX = _manX;
+	const Vector2 porterCenter = _porter->getCenterF();
+	AniObject *man = hero();
+	if (heroX <= (float)porterCenter.x) {
+		Vector2 center = man->getCenterF();
+		_manX = center.x;
+		_manY = center.y;
+		if (fabsf(351.0f - _manX) <= 3.0f && fabsf(443.0f - _manY) <= 3.0f) {
+			if (!man->currMovement() && man->getStaticsId() == ST_MAN_RIGHT && !(man->_flags & 8)) {
+				doJumptoL();
+				return;
+			}
+		}
+		if (_manX != 351.0f || _manY != 443.0f) {
+			MessageQueue *queue = mctlStartMove(351, 443, true, ST_MAN_RIGHT, false);
+			if (queue)
+				queue->addCommandToEnd(messageCommand("MSG_SC29_PORTER_CLICK"));
+		}
+	} else {
+		Vector2 center = man->getCenterF();
+		_manX = center.x;
+		_manY = center.y;
+		if (fabsf(1582.0f - _manX) <= 3.0f && fabsf(445.0f - _manY) <= 3.0f) {
+			if (!man->currMovement() && man->getStaticsId() == ST_MAN_RIGHT && (man->_flags & 8)) {
+				doJumptoR();
+				return;
+			}
+		}
+		if (_manX != 1582.0f || _manY != 445.0f) {
+			MessageQueue *queue = mctlStartMove(1582, 445, true, ST_MAN_RIGHT, true);
+			if (queue)
+				queue->addCommandToEnd(messageCommand("MSG_SC29_PORTER_CLICK"));
+		}
+	}
+}
+
+// CSc29Controller::DoHitMan (18DEA8)
+void Sc29Controller::doHitMan() {
+	AniObject *man = hero();
+	debugC(1, kDebugInfo, "INFO t %u SC29 the hero is hit at %d", g_system->getMillis(), (int)_manX);
+	_manIsHit = true;
+	man->moveToStaticChain(ST_MAN29_RUNR);
+	man->setCenterF(_manX, _manY);
+
+	MakeQueueStruct make;
+	make.ani = man;
+	make.staticsId2 = ST_MAN29_SITR;
+	make.movementId = MV_MAN29_HIT;
+	make.cycleCount = 1; // 1.0f in the original structure
+	make.x1 = _manX <= 638.0f ? 351 : 0;
+	make.y1 = 443;
+	make.destZ = 10;
+	make.flags = _manX <= 638.0f ? 70 : 68;
+	calcScore();
+	MessageQueue *queue = g_ngi->_aniHandler->makeRunQueue(&make);
+	if (queue) {
+		if (_manX <= 638.0f) {
+			// the analytics events (lose_count_ANI_PORTER ...) and FlurryArcadeClean are not ported
+			g_ngi->arcadeInterface().scrollOut();
+			g_ngi->_achievementsManager->blockActivatingCounter("ACHIEVEMENT_ARCADE_29", 100);
+			queue->addCommandToEnd(movementCommand(man, MV_MAN29_STANDUP_NORM));
+			queue->addCommandToEnd(messageCommand("MSG_SC29_STOPRIDE"));
+			_manIsRiding = false;
+			_arcadeIsOn = false;
+			_reachedFarRight = false;
+			_rideBackEnabled = false;
+			setSaving(true);
+		} else {
+			queue->addCommandToEnd(movementCommand(man, MV_MAN29_STANDUP));
+		}
+		queue->addCommandToEnd(messageCommand("MSG_SC29_STOP_HITQUEUE"));
+		_scene->runQueueObject(queue, man, 2);
+		_hitQueue = queue;
+	}
+}
+
+// CSc29Controller::RemoveCopies (18E290)
+void Sc29Controller::removeCopies() {
+	for (Common::List<AniObject *>::iterator it = _greenBalls.begin(); it != _greenBalls.end(); ++it) {
+		_scene->removeAni(*it);
+		delete *it;
+	}
+	_greenBalls.clear();
+	for (uint i = 0; i < _flyingGreenBalls.size(); i++) {
+		_scene->removeAni(_flyingGreenBalls[i]);
+		delete _flyingGreenBalls[i];
+	}
+	_flyingGreenBalls.clear();
+	for (Common::List<AniObject *>::iterator it = _redBalls.begin(); it != _redBalls.end(); ++it) {
+		_scene->removeAni(*it);
+		delete *it;
+	}
+	_redBalls.clear();
+	for (uint i = 0; i < _flyingRedBalls.size(); i++) {
+		_scene->removeAni(_flyingRedBalls[i]);
+		delete _flyingRedBalls[i];
+	}
+	_flyingRedBalls.clear();
+	for (uint i = 0; i < _bearders.size(); i++) {
+		_scene->removeAni(_bearders[i]._ani);
+		delete _bearders[i]._ani;
+	}
+	_bearders.clear();
+}
+
+// CSc29Controller::DoWinArcadeNow (18E5C8)
+void Sc29Controller::doWinArcadeNow() {
+	debugC(1, kDebugInfo, "INFO t %u SC29 win arcade", g_system->getMillis());
+	if (_shooter2->_flags & 4) {
+		_shootCountdown = 0;
+		_shooter1->setStatic(ST_STR1_STAND, false);
+		_shooter2->setStatic(ST_STR2_STAND, false);
+		_shooter2->_flags &= ~4;
+		while (!_flyingGreenBalls.empty()) {
+			AniObject *ball = _flyingGreenBalls[0];
+			_flyingGreenBalls.remove_at(0);
+			ball->_flags &= ~4;
+			_greenBalls.push_back(ball);
+		}
+		while (!_flyingRedBalls.empty()) {
+			AniObject *ball = _flyingRedBalls[0];
+			_flyingRedBalls.remove_at(0);
+			ball->_flags &= ~4;
+			_redBalls.push_back(ball);
+		}
+		_ass->_flags &= ~4;
+		_scene->runQueue(QU_SC29_ESCAPE, 2);
+	}
+	_manSpeed = _manSpeed * 4.0f;
+	g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
+	g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, kExitShown);
+}
+
+// CSc29Controller::SkipArcade (18E700): the skip button of the arcade interface
+void Sc29Controller::skipArcade() {
+	g_ngi->arcadeInterface().scrollOut();
+	doWinArcadeNow();
+	// CFPController::FlurryArcadeSkip (the analytics event) is not ported
+}
+
+// CSc29Controller::UpdateShellFlight (18E740)
+void Sc29Controller::updateShellFlight(uint32 elapsed) {
+	for (int i = 0; i < (int)_flyingGreenBalls.size(); i++) {
+		AniObject *ball = _flyingGreenBalls[i];
+		const Vector2 center = ball->getCenterF();
+		float x = (float)center.x - (float)elapsed * _greenSpeed;
+		const float y = center.y;
+		if (x < 186.0f) {
+			_greenBalls.push_back(ball);
+			ball->_flags &= ~4;
+			hitAssGreen();
+			_flyingGreenBalls.remove_at(i);
+			--i;
+			// CFlurryEventManager (total_moves_ANI_PORTER, first_move_ANI_PORTER) is not ported
+			continue;
+		}
+		if (hitsManGreen(ball, (int)x)) {
+			_greenBalls.push_back(ball);
+			doHitMan();
+			g_ngi->playSound(SND_29_014, 0);
+			ball->startMovement(MV_SHG_HITMAN, 0, -1);
+			_hitBall = ball->_id;
+			_flyingGreenBalls.remove_at(i);
+			--i;
+			// CFlurryEventManager (total_moves, first_move, failcount_ANI_PORTER) is not ported
+			continue;
+		}
+		ball->setCenterF(x, y);
+	}
+	for (int j = 0; j < (int)_flyingRedBalls.size(); j++) {
+		AniObject *ball = _flyingRedBalls[j];
+		const Vector2 center = ball->getCenterF();
+		float x = (float)center.x - (float)elapsed * _redSpeed;
+		const float y = center.y;
+		if (x < 147.0f) {
+			// CFlurryEventManager (total_moves_ANI_PORTER, first_move_ANI_PORTER) is not ported
+			_redBalls.push_back(ball);
+			ball->_flags &= ~4;
+			hitAssRed();
+			_flyingRedBalls.remove_at(j);
+			--j;
+			continue;
+		}
+		if (hitsManRed(ball, (int)x)) {
+			// CFlurryEventManager (total_moves, first_move, failcount_ANI_PORTER) is not ported
+			_redBalls.push_back(ball);
+			doHitMan();
+			g_ngi->playSound(SND_29_027, 0);
+			ball->startMovement(MV_SHR_HITMAN, 0, -1);
+			_hitBall = ball->_id;
+			_flyingRedBalls.remove_at(j);
+			--j;
+			continue;
+		}
+		ball->setCenterF(x, y);
+	}
+}
+
+// CSc29Controller::DoShootGreen (18EB64): the first free green shell flies from the first shooter
+void Sc29Controller::doShootGreen() {
+	if (!_greenBalls.empty()) {
+		const Vector2 center = _shooter1->getCenterF();
+		const float x = center.x - 113.0f;
+		const float y = center.y - 48.0f;
+		debugC(1, kDebugInfo, "INFO t %u SC29 green shell flies, hits in %d ms", g_system->getMillis(), (int)((x - _manX - 25.0f) / (_greenSpeed + _manSpeed)));
+		AniObject *ball = _greenBalls.front();
+		_greenBalls.pop_front();
+		ball->setStatic(ST_SHG_NORM, false);
+		ball->_flags |= 4;
+		ball->setCenterF(x, y);
+		_flyingGreenBalls.push_back(ball);
+	}
+}
+
+// CSc29Controller::DoShootRed (18EBF0): the first free red shell flies from the second shooter
+void Sc29Controller::doShootRed() {
+	if (!_redBalls.empty()) {
+		const Vector2 center = _shooter2->getCenterF();
+		const float x = center.x - 101.0f;
+		const float y = center.y - 14.0f;
+		debugC(1, kDebugInfo, "INFO t %u SC29 red shell flies, hits in %d ms", g_system->getMillis(), (int)((x - _manX - 25.0f) / (_redSpeed + _manSpeed)));
+		AniObject *ball = _redBalls.front();
+		_redBalls.pop_front();
+		ball->setStatic(ST_SHR_NORM, false);
+		ball->_flags |= 4;
+		ball->setCenterF(x, y);
+		_flyingRedBalls.push_back(ball);
+	}
+}
+
+// CSc29Controller::ReadSettingsXml (18EC7C): "redSpeed" in the file, "redspeed" in code (default)
+void Sc29Controller::readSettingsXml() {
+	Common::ScopedPtr<XmlNode> document(loadXmlDocument("data/sc_29_settings.xml"));
+	if (document) {
+		const XmlNode &settings = document->child("SETTINGS");
+		const XmlNode &man = settings.child("MAN");
+		const XmlNode &shoot = settings.child("SHOOT");
+		_manSpeed = man.attrFloat("speed", 0.024f);
+		_shootDelayMin = shoot.attrFloat("delayMin", 2.075f) * 1000.0f;
+		_shootDelayMax = shoot.attrFloat("delayMax", 6.225f) * 1000.0f;
+		_greenSpeed = shoot.attrFloat("greenSpeed", 0.36f);
+		_redSpeed = shoot.attrFloat("redspeed", 0.36f);
+	}
+}
+
+// CSc29Controller::OnShow (18EDDC)
+void Sc29Controller::onShow() {
+	FPController::onShow();
+	if (!g_ngi->_taskManager->isSceneVisited(_scene->_sceneId))
+		g_ngi->_taskManager->activateTask("FIND_EXIT_PORTER_SC29");
+	g_ngi->_taskManager->visitScene(_scene->_sceneId);
+	_marginY = 200;
+	_marginX = 300;
+	_offsetY = 300;
+	_offsetX = 400;
+
+	_manSpeed = 0.024f;
+	_shootDelayMin = 2075.0f;
+	_shootDelayMax = 6225.0f;
+	_greenSpeed = 0.36f;
+	_redSpeed = 0.36f;
+	readSettingsXml();
+	_porter = _scene->findAniObjectById(ANI_PORTER, 0);
+	_shooter1 = _scene->findAniObjectById(ANI_SHOOTER1, 0);
+	_shooter2 = _scene->findAniObjectById(ANI_SHOOTER2, 0);
+	_ass = _scene->findAniObjectById(ANI_ASS, 0);
+	if (!_arrowUp)
+		_arrowUp = _scene->_guiManager->getElement("BTN_ARROW_UP");
+	if (_arrowUp->isVisible())
+		_arrowUp->hide();
+	if (!_arrowDown)
+		_arrowDown = _scene->_guiManager->getElement("BTN_ARROW_DOWN");
+	if (_arrowDown->isVisible())
+		_arrowDown->hide();
+
+	_greenBalls.clear();
+	_flyingGreenBalls.clear();
+	AniObject *green = _scene->findAniObjectById(ANI_SHELL_GREEN, 0);
+	for (int i = 3; i != 0; --i) {
+		AniObject *copy = new AniObject(green);
+		_scene->addAni(copy, true);
+		_greenBalls.push_back(copy);
+	}
+	_redBalls.clear();
+	_flyingRedBalls.clear();
+	AniObject *red = _scene->findAniObjectById(ANI_SHELL_RED, 0);
+	for (int i = 3; i != 0; --i) {
+		AniObject *copy = new AniObject(red);
+		_scene->addAni(copy, true);
+		_redBalls.push_back(copy);
+	}
+	_bearders.clear();
+	AniObject *bearded = g_ngi->findScene(SC_COMMON)->findAniObjectById(ANI_BEARDED_CMN, 0);
+	AniObject *copy = new AniObject(bearded);
+	copy->setStatic(ST_BRDCMN_EMPTY, false);
+	_scene->addAni(copy, true);
+	Bearded entry;
+	entry._ani = copy;
+	_bearders.push_back(entry);
+
+	_manIsRiding = false;
+	_arcadeIsOn = false;
+	_reachedFarRight = false;
+	_rideBackEnabled = false;
+	_shootCountdown = 0;
+	_shootDelay = (int)_shootDelayMax;
+	_manIsHit = false;
+	_scrollingDisabled = false;
+	_scrollSpeed = 0;
+	_hitBall = 0;
+	_hitQueue = nullptr;
+}
+
+// CSc29Controller::OnHide (18F0C8)
+void Sc29Controller::onHide() {
+	setSaving(true);
+	// the analytics event of a lost arcade is not ported
+	removeCopies();
+	g_ngi->_hintManager->hideHint(_scene);
+	FPController::onHide();
+}
+
+// CSc29Controller::OnKeyUp (18F234): cheat keys, W wins the arcade, Q skips it
+void Sc29Controller::onKeyUp(uint32 key) {
+	FPController::onKeyUp(key);
+	if (key == 87) {
+		if (_reachedFarRight)
+			doWinArcadeNow();
+	} else if (key == 81) {
+		skipArcade();
+	}
+}
+
+// CSc29Controller::GetCursorType (18F264)
+int Sc29Controller::getCursorType(float x, float y) {
+	if (g_ngi->_inputController->isObjectHit(ANI_PORTER))
+		return 1;
+	if (g_ngi->_inputController->isObjectHit(PIC_SC29_LTRUBA))
+		return 3;
+	return FPController::getCursorType(x, y);
+}
+
+// CSc29Controller::OnUpdate (18F2A4)
+void Sc29Controller::onUpdate(uint32 elapsed) {
+	FPController::onUpdate(elapsed);
+	// with a dialog over the scene and the hit queue running, the hero gives the position
+	if (g_ngi->_sceneStack.size() > 1) {
+		if (_hitQueue && isQueueRunning(_scene, _hitQueue)) {
+			const Vector2 center = hero()->getCenterF();
+			_manX = center.x;
+			_manY = center.y;
+		}
+	}
+	updateShellFlight(elapsed);
+	updateButtons(elapsed);
+	if (!_porter->currMovement())
+		_porter->startMovement(MV_PTR_MOVEFAST, 0, -1);
+	if (_manIsRiding)
+		updateManRide();
+	else if (_arcadeIsOn && !hero()->currMovement())
+		updateManRideRight();
+	if (_reachedFarRight)
+		updateManPosition(elapsed);
+	else if (_rideBackEnabled)
+		updateManRideback(elapsed);
+	_shootCountdown = elapsed + _shootCountdown;
+	if (_shootCountdown > _shootDelay)
+		tryShoot();
+	countLoopBeardeds(elapsed);
+}
+
+// CSc29Controller::OnMouseLKeyDown (18F38C)
+bool Sc29Controller::onMouseLKeyDown(uint32 id, float x, float y) {
+	return FPController::onMouseLKeyDown(id, x, y);
+}
+
+// CSc29Controller::OnMouseLKeyUp (18F394)
+bool Sc29Controller::onMouseLKeyUp(uint32 id, float x, float y) {
+	const bool result = FPController::onMouseLKeyUp(id, x, y);
+	if (!result && !_manIsRiding && !_arcadeIsOn && _porter->visibleHit(x, y))
+		onClickPorter();
+	return result;
+}
+
+// CSc29Controller::OnMouseRKeyUp (18F3DE)
+bool Sc29Controller::onMouseRKeyUp(uint32 id, float x, float y) {
+	return FPController::onMouseRKeyUp(id, x, y);
+}
+
+// CSc29Controller::OnMessage (18F3E8): the first message is tested alone, also goes to the base
+void Sc29Controller::onMessage(const Common::String &message, const Common::String &param, MessageQueue *queue) {
+	if (message == "MSG_SC29_ENABLEPORTER") {
+		_reachedFarRight = true;
+		_rideBackEnabled = false;
+		_manIsHit = false;
+	}
+	if (message == "MSG_SC29_DISABLEPORTER") {
+		_reachedFarRight = false;
+	} else if (message == "MSG_SC29_ENABLERIDEBACK") {
+		_rideBackEnabled = true;
+		_reachedFarRight = false;
+	} else if (message == "MSG_SC29_DISABLERIDEBACK") {
+		_rideBackEnabled = false;
+	} else if (message == "MSG_SC29_STOPRIDE") {
+		_manIsRiding = false;
+		_arcadeIsOn = false;
+		_reachedFarRight = false;
+		_rideBackEnabled = false;
+		_scene->_motionController->activate();
+		getGameLoaderInteractionController()->enable();
+		g_ngi->_hintManager->hideHint(_scene);
+		setSaving(true);
+	} else if (message == "MSG_SC29_SHOOTGREEN") {
+		doShootGreen();
+	} else if (message == "MSG_SC29_SHOOTRED") {
+		doShootRed();
+	} else if (message == "MSG_SC29_SHOWLASTGREEN") {
+		if (!_greenBalls.empty()) {
+			AniObject *ball = _greenBalls.back();
+			ball->_flags |= 4;
+			ball->startMovement(MV_SHG_HITASS, 0, -1);
+		}
+	} else if (message == "MSG_SC29_SHOWLASTRED") {
+		// the original tests the green list but takes the last red one (reads garbage if it is empty)
+		if (!_greenBalls.empty()) {
+			if (_redBalls.empty()) {
+				warning("STUB/untested: CSc29Controller::OnMessage MSG_SC29_SHOWLASTRED with no red shell (the original reads the sentinel of the list)");
+			} else {
+				AniObject *ball = _redBalls.back();
+				ball->_flags |= 4;
+				ball->startMovement(MV_SHR_HITASS, 0, -1);
+			}
+		}
+	} else if (message == "MSG_SC29_LAUGH") {
+		if (_hitBall == ANI_SHELL_GREEN)
+			g_ngi->playSound(SND_29_028, 0);
+		else
+			g_ngi->playSound(SND_29_029, 0);
+	} else if (message == "MSG_CMN_WINARCADE") {
+		doWinArcadeNow();
+	} else if (message == "MSG_SC29_PORTER_CLICK") {
+		onClickPorter();
+	} else if (message == "MSG_SC29_STOP_HITQUEUE") {
+		_hitQueue = nullptr;
+	} else if (message == "MSG_SC29_ENDARCADE") {
+		g_ngi->setState(sO_LeftPipe_29, sO_IsOpened);
+		g_ngi->_exitManager->setExitState(PIC_SC29_LTRUBA, kExitShown);
+	} else {
+		FPController::onMessage(message, param, queue);
+	}
+}
+
+// CSc29Controller::OnGuiEvent (18F6CC): the arrow buttons jump and bend while the arcade runs
+void Sc29Controller::onGuiEvent(const Common::String &id, const Common::String &event) {
+	FPController::onGuiEvent(id, event);
+	if (event == "press") {
+		if (id == "BTN_ARROW_UP") {
+			if (_arcadeIsOn)
+				doJump();
+		} else if (id == "BTN_ARROW_DOWN") {
+			if (_arcadeIsOn)
+				doBend();
+		}
+	}
+}
+
+// CSc29Controller::UpdateScroll (18F770)
+void Sc29Controller::updateScroll() {
+	if (_arcadeIsOn) {
+		const float cameraX = (float)_scene->_x;
+		const float right = cameraX + (float)g_ngi->gameWidth(); // CRender +36
+		if (_manX > right - 500.0f)
+			_targetX = (right - 350.0f) - _manX;
+		if (_manX < cameraX + 100.0f)
+			_targetX = (_manX - cameraX) - 100.0f;
+		FPController::limitScroll();
+		testScroll();
+	} else if (_follow) {
+		if (_manIsRiding) {
+			defaultScroll();
+			testScroll();
+		} else {
+			FPController::updateScroll();
+		}
+	}
+	const Vector2 center = hero()->getCenterF();
+	_manX = center.x;
+	_manY = center.y;
+}
+
+// CSc29Controller::OnRender (18F834): the arcade interface over the scene while it is not hidden
+void Sc29Controller::onRender(Common::Point scroll) {
+	FPController::onRender(scroll);
+	if (g_ngi->arcadeInterface().getState() != ArcadeInterface::kHidden)
+		g_ngi->arcadeInterface().render();
+}
+
+} // End of namespace Fullpipe
+
+} // End of namespace NGI

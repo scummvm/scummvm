@@ -80,6 +80,11 @@ DarkEngine::DarkEngine(OSystem *syst, const ADGameDescription *gd) : FreescapeEn
 	_stepUpDistance = 64;
 	_lastTenSeconds = -1;
 	_lastSecond = -1;
+	_zxTicks = 0;
+	_timeLimitSteps = 0;
+	_timeLimitPhase = 2;
+	_flightSeconds = 0;
+	_areaTimerEvent = false;
 
 	_angleRotations.push_back(5);
 	_angleRotations.push_back(10);
@@ -327,7 +332,9 @@ void DarkEngine::initGameState() {
 	_exploredAreas[_startArea] = true;
 
 	_endArea = 1;
-	_endEntrance = 26;
+	_endEntrance = 28;
+	// Set when the failed ending starts; a stale value from the last game breaks the next one
+	_ticksFromEnd = 0;
 
 	int seconds, minutes, hours;
 	getTimeFromCountdown(seconds, minutes, hours);
@@ -336,6 +343,17 @@ void DarkEngine::initGameState() {
 
 	_angleRotationIndex = 0;
 	_playerStepIndex = 6;
+	if (isSpectrum() || isCPC() || isC64()) { // 15 degrees and 250
+		_angleRotationIndex = 2;
+		_playerStepIndex = 7;
+	}
+	if (isSpectrum()) {
+		_zxTicks = 0;
+		_timeLimitSteps = 0;
+		_timeLimitPhase = 2;
+		_flightSeconds = 0;
+		_areaTimerEvent = false;
+	}
 	_amigaCompassYawPhaseInitialized = false;
 	_amigaCompassYawPhase = 0;
 	_amigaCompassYawLastUpdateTick = -1;
@@ -375,140 +393,46 @@ void DarkEngine::loadAssets() {
 	_forceEndGameMessage = _messagesList[18];
 }
 
-bool DarkEngine::tryDestroyECDFullGame(int index) {
-	switch (_currentArea->getAreaID()) {
-		case 1:
-			assert(index == 0);
-			return true;
+// The original connects the ECDs in a tree that ends at node 0 (Dark Side ZX $6CB3 and $6CE5, the same
+// tables in DOS). The ECD at each node, as its area and its index there:
+const ECD kDarkECDNodes[] = {
+	{0, 0},
+	{1, 0}, {4, 0}, {5, 0}, {8, 0}, {8, 1}, {10, 0}, {10, 1}, {10, 2}, {11, 0}, {11, 1}, {12, 0}, {12, 1}, {12, 2},
+	{13, 0}, {13, 1}, {14, 0}, {14, 1}, {14, 2}, {16, 0}, {16, 1}, {17, 0}, {17, 1}, {17, 2}, {18, 0}, {18, 1}
+};
 
-		case 4:
-			assert(index == 0);
-			return !(checkECD(1, 0) && checkECD(10, 0));
+// The pairs of connected nodes
+const byte kDarkECDConnections[][2] = {
+	{1, 2}, {2, 6}, {6, 4}, {4, 24}, {24, 23}, {23, 22}, {24, 19}, {19, 7}, {5, 7}, {7, 10}, {6, 25}, {25, 18},
+	{18, 17}, {17, 16}, {25, 20}, {20, 8}, {25, 21}, {21, 13}, {6, 9}, {9, 11}, {11, 3}, {3, 12}, {12, 14},
+	{14, 15}, {1, 0}
+};
 
-		case 5:
-			assert(index == 0);
-			return !(checkECD(12, 0) && checkECD(12, 1)); // Check both
-
-		case 8:
-			assert(index <= 1);
-			if (index == 0)
-				return !(checkECD(18, 0) && checkECD(10, 0)); // Check both
-			else if (index == 1)
-				return true;
-			break;
-
-		case 10:
-			assert(index <= 2);
-			if (index == 0)
-				return !(checkECD(4, 0) && checkECD(18, 1));
-			else if (index == 1) {
-				int connections = 0;
-				connections += checkECD(16, 0);
-				connections += checkECD(8, 0);
-				connections += checkECD(11, 0);
-				return connections <= 1;
-			} else if (index == 2)
-				return true;
-			break;
-
-		case 11:
-			assert(index <= 1);
-			if (index == 0)
-				return true;
-			else if (index == 1)
-				return !(checkECD(10, 0) && checkECD(12, 0)); // TODO: verify
-			break;
-
-		case 12:
-			assert(index <= 2);
-			if (index == 0)
-				return !(checkECD(5, 0) && checkECD(11, 1)); // Check last one
-			else if (index == 1)
-				return !(checkECD(5, 0) && checkECD(13, 0)); // Check both
-			else if (index == 2)
-				return true;
-			else
-				assert(false);
-
-			break;
-
-		case 13:
-			assert(index <= 1);
-			if (index == 0)
-				return !(checkECD(13, 1) && checkECD(12, 1));
-			else if (index == 1)
-				return true;
-			else
-				assert(false);
-			break;
-
-		case 14:
-			if (index == 0)
-				return true;
-			else if (index == 1)
-				return !(checkECD(14, 0) && checkECD(14, 2));
-			else if (index == 2)
-				return !(checkECD(14, 1) && checkECD(18, 0));
-			else
-				assert(false);
-			break;
-		case 16:
-			assert(index <= 1);
-			if (index == 0)
-				return !(checkECD(10, 1) && checkECD(18, 0));
-			else if (index == 1)
-				return !(checkECD(10, 2) && checkECD(18, 1));
-			else
-				assert(false);
-			break;
-
-		case 17:
-			assert(index <= 2);
-			if (index == 0)
-				return !(checkECD(12, 2) && checkECD(18, 1));
-			else if (index == 1)
-				return true;
-			else if (index == 2)
-				return !(checkECD(17, 1) && checkECD(18, 1));
-			else
-				assert(0);
-			break;
-
-		case 18:
-			assert(index <= 1);
-			if (index == 0) {
-				int connections = 0;
-				connections += checkECD(16, 0);
-				connections += checkECD(8, 1);
-				connections += checkECD(14, 2);
-				return connections <= 1;
-			} else if (index == 1) {
-				int connections = 0;
-				connections += checkECD(10, 0);
-				connections += checkECD(16, 1);
-				connections += checkECD(17, 0);
-				connections += checkECD(17, 2);
-				return connections <= 1;
-			} else
-				assert(false);
-		default:
-			break;
-
-	}
-	error("Not implemented");
-}
-
+// Only an ECD left with a single connection, to a standing one or to the end of the network, is
+// destroyed. Those of the areas a release does not have (the demos) stand.
 bool DarkEngine::tryDestroyECD(int index) {
-	if (isDemo()) {
-		if (index == 0) {
-			return false;
-		}
-		return true;
-	} else {
-		return tryDestroyECDFullGame(index);
-	}
-	return true; // Unreachable
+	uint16 areaID = _currentArea->getAreaID();
+	uint node = 0;
+	for (uint i = 1; i < ARRAYSIZE(kDarkECDNodes); i++)
+		if (kDarkECDNodes[i]._area == areaID && kDarkECDNodes[i]._id == index)
+			node = i;
+	if (!node)
+		return false;
 
+	int connections = 0;
+	for (uint i = 0; i < ARRAYSIZE(kDarkECDConnections); i++) {
+		uint other;
+		if (kDarkECDConnections[i][0] == node)
+			other = kDarkECDConnections[i][1];
+		else if (kDarkECDConnections[i][1] == node)
+			other = kDarkECDConnections[i][0];
+		else
+			continue;
+		const ECD &ecd = kDarkECDNodes[other];
+		if (other == 0 || !_areaMap.contains(ecd._area) || checkECD(ecd._area, ecd._id))
+			connections++;
+	}
+	return connections <= 1;
 }
 
 void DarkEngine::addSkanner(Area *area) {
@@ -568,7 +492,8 @@ bool DarkEngine::checkIfGameEnded() {
 
 		if (destroyed) {
 			_gameStateVars[kVariableActiveECDs] -= 4;
-			_gameStateVars[k8bitVariableScore] += 52750;
+			// The last one, connected to the end of the network, is worth a million
+			_gameStateVars[k8bitVariableScore] += _gameStateVars[kVariableActiveECDs] == 0 ? 1000000 : 52750;
 			insertTemporaryMessage(_messagesList[2], _countdown - 2);
 		} else {
 			restoreECD(*_currentArea, index);
@@ -635,6 +560,90 @@ void DarkEngine::endGame() {
 	_endGameKeyPressed = false;
 }
 
+// Dark Side ZX $9F66, DOS 0x6EE7: past the edge of an area, the player appears in the next one a cell
+// and a half from the opposite edge. Crossing to and from the light side pole turns them around.
+void DarkEngine::crossEdgeOnCells(int previousArea) {
+	int16 position[3];
+	positionToCells(position);
+	uint8 cell[3];
+	for (int axis = 0; axis < 3; axis++)
+		cell[axis] = _cellMovement->cellOf(position[axis]);
+
+	int axis = (cell[0] == 0 || cell[0] == 126) ? 0 : ((cell[2] == 0 || cell[2] == 126) ? 2 : -1);
+	if (axis < 0)
+		return;
+	cell[axis] = cell[axis] == 126 ? 1 : 125;
+	position[axis] = cell[axis] * 64 + 32;
+
+	int areaID = _currentArea->getAreaID();
+	int turn = 0;
+	if (previousArea == 18 && areaID != 15) {
+		if (areaID == 14) {
+			cell[0] = cell[2];
+			turn = 18;
+		} else if (areaID == 16) {
+			cell[0] = 126 - cell[2];
+			turn = -18;
+		} else {
+			cell[0] = 126 - cell[0];
+			turn = 36;
+		}
+		cell[2] = 1;
+	} else if (areaID == 18 && previousArea != 15) {
+		if (previousArea == 14) {
+			cell[2] = cell[0];
+			cell[0] = 1;
+			turn = -18;
+		} else if (previousArea == 16) {
+			cell[2] = 126 - cell[0];
+			cell[0] = 125;
+			turn = 18;
+		} else {
+			cell[0] = 126 - cell[0];
+			cell[2] = 1;
+			turn = 36;
+		}
+	}
+	// Turned around, the DOS release leaves the player on the edge cell (0x6FCD)
+	if (turn == 36 && isDOS())
+		cell[2] = 0;
+	if (turn) {
+		position[0] = cell[0] * 64 + 32;
+		position[2] = cell[2] * 64 + 32;
+		// Headings are 5 degrees each
+		_yaw -= 5 * turn;
+		if (_yaw < 0)
+			_yaw += 360;
+		else if (_yaw >= 360)
+			_yaw -= 360;
+	}
+	positionFromCells(position);
+}
+
+// Dark Side ZX $C67B, DOS 0x9BF8: without the jet pack, the player drops to the floor and stands up
+void DarkEngine::landOnCells() {
+	prepareCellMovement();
+	int16 position[3];
+	positionToCells(position);
+	int16 height = position[1];
+	int16 target[3] = {position[0], 0, position[2]};
+	_cellMovement->move(position, target);
+	_flyMode = false;
+	positionFromCells(position);
+
+	if (_cellMovement->cellOf(height - position[1]) > _cellMovement->_maxFall) {
+		startFatalFall();
+		return;
+	}
+	int scale = _currentArea->getScale();
+	position[1] = (position[1] & ~63) + 32 + (scale - 1) * 64;
+	_playerHeightNumber = 0;
+	changePlayerHeight(_playerHeightNumber);
+	positionFromCells(position);
+	riseOnCells(false);
+	_lastPosition = _position;
+}
+
 void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 	debugC(1, kFreescapeDebugMove, "Jumping to area: %d, entrance: %d", areaID, entranceID);
 
@@ -662,7 +671,19 @@ void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 	int scale = _currentArea->getScale();
 	assert(scale > 0);
 
-	if (sameArea || entranceID == 0) {
+	// The original flies the player to the ending's viewpoint
+	if (_gameStateControl == kFreescapeGameStateEnd)
+		_flyMode = true;
+
+	if (_cellMovement && entranceID >= 0 && areaID != 127) {
+		// The original places the player at the entrance, even in the same area, or at the
+		// other side of an edge when there is none
+		if (_currentArea->entranceWithID(entranceID))
+			traverseEntrance(entranceID);
+		else
+			crossEdgeOnCells(previousArea);
+		_sensors = _currentArea->getSensors();
+	} else if ((sameArea || entranceID == 0) && !_currentArea->entranceWithID(entranceID)) {
 		int newPos = -1;
 		/*
 		This code needed some modificatins to deal with the area transition
@@ -716,13 +737,12 @@ void DarkEngine::gotoArea(uint16 areaID, int entranceID) {
 		error("Invalid area change!");
 
 	_lastPosition = _position;
-	_gameStateVars[0x1f] = 0;
+	_gameStateVars[0x1e] = 0; // Timer ticks since entering the area
+	_areaTimerEvent = true;
 
 	if (areaID == _startArea && entranceID == _startEntrance) {
 		playSound(_soundIndexStart, true);
-	} else if (areaID == _endArea && entranceID == _endEntrance) {
-		_pitch = 10;
-	} else {
+	} else if (_gameStateControl != kFreescapeGameStateEnd) {
 		playSound(_soundIndexAreaChange, false);
 	}
 
@@ -787,7 +807,11 @@ void DarkEngine::pressedKey(const int keycode) {
 			insertTemporaryMessage(_messagesList[11], _countdown - 2);
 		} else {
 			_mixer->stopHandle(_soundFxHandleJetpack);
-			resolveCollisions(_position);
+			if (_cellMovement) {
+				_flyMode = true;
+				landOnCells();
+			} else
+				resolveCollisions(_position);
 			if (!_hasFallen)
 				insertTemporaryMessage(_messagesList[12], _countdown - 2);
 		}
@@ -797,6 +821,15 @@ void DarkEngine::pressedKey(const int keycode) {
 void DarkEngine::updateTimeVariables() {
 	if (_gameStateControl != kFreescapeGameStatePlaying)
 		return;
+	if (isSpectrum()) {
+		updateTimeVariablesZX();
+		return;
+	}
+	// The objects that appeared are checked, then the DOS release drops the player if one vanished (0x51C6, 0x5EBD)
+	if (_cellMovement && _cellMovement->_settle)
+		settleOnCells();
+	if (_cellMovement && _cellMovement->_drop && isDOS())
+		dropOnCells();
 	// This function only executes "on collision" room/global conditions
 	int seconds, minutes, hours;
 	getTimeFromCountdown(seconds, minutes, hours);
@@ -809,6 +842,8 @@ void DarkEngine::updateTimeVariables() {
 
 		if (_flyMode && _gameStateVars[k8bitVariableEnergy] == 0) {
 			_mixer->stopHandle(_soundFxHandleJetpack);
+			if (_cellMovement)
+				landOnCells();
 			_flyMode = false;
 			insertTemporaryMessage(_messagesList[13], _countdown - 2);
 		}
@@ -824,6 +859,46 @@ void DarkEngine::updateTimeVariables() {
 		_lastMinute = minutes;
 		executeLocalGlobalConditions(false, true, false);
 	}
+}
+
+// The ZX Spectrum release counts 50 Hz interrupts ($B940). Its time limit, shown by the binary clock,
+// takes 0x4000 steps of 2 interrupts, plus one for each ECD destroyed. In flight, a unit of fuel goes
+// every five seconds until there is none left. Every ten seconds, and once after entering an area,
+// the timer conditions run ($8B86).
+void DarkEngine::updateTimeVariablesZX() {
+	bool timer = _areaTimerEvent && (_gameStateVars[0x1f] & 0xFF) != 0;
+	_areaTimerEvent = false;
+	int rate = 2 + (100 - _gameStateVars[kVariableActiveECDs]) / 4;
+	while (_zxTicks < _ticks) {
+		_zxTicks++;
+		if (--_timeLimitPhase <= 0) {
+			_timeLimitPhase = rate;
+			_timeLimitSteps++;
+		}
+		if (_zxTicks % 50)
+			continue;
+		if (_flyMode && ++_flightSeconds == 5) {
+			_flightSeconds = 0;
+			if (_gameStateVars[k8bitVariableEnergy] > 0)
+				_gameStateVars[k8bitVariableEnergy]--;
+			else {
+				_mixer->stopHandle(_soundFxHandleJetpack);
+				landOnCells();
+				insertTemporaryMessage(_messagesList[13], _countdown - 2);
+			}
+		}
+		if (_zxTicks % 500 == 0) {
+			_gameStateVars[0x1e] += 1;
+			_gameStateVars[0x1f] += 1;
+			timer = true;
+		}
+	}
+	// The time left, for the time out and the messages
+	_countdown = MAX(((0x4000 - _timeLimitSteps - 1) * rate + _timeLimitPhase) / 50, 0);
+	if (timer)
+		executeLocalGlobalConditions(false, false, true);
+	if (_cellMovement->_settle)
+		settleOnCells();
 }
 
 void DarkEngine::borderScreen() {
@@ -868,10 +943,10 @@ void DarkEngine::executePrint(FCLInstruction &instruction) {
 }
 
 void DarkEngine::drawBinaryClock(Graphics::Surface *surface, int xPosition, int yPosition, uint32 front, uint32 back) {
-	int number = _ticks / 2;
+	int number = isSpectrum() ? _timeLimitSteps : _ticks / 2;
 
 	if (_gameStateControl == kFreescapeGameStatePlaying)
-		number = _ticks / 2;
+		number = isSpectrum() ? _timeLimitSteps : _ticks / 2;
 	else if (_gameStateControl == kFreescapeGameStateEnd) {
 		if (_endGameDelayTicks > 0) // Wait until the endgame is ready
 			return;
@@ -1040,7 +1115,8 @@ void DarkEngine::drawIndicator(Graphics::Surface *surface, int xPosition, int yP
 }
 
 void DarkEngine::drawSensorShoot(Sensor *sensor) {
-	if (_gameStateControl == kFreescapeGameStatePlaying) {
+	// Only on the last frame, as in Driller: a synced sound every frame stalls the rays
+	if (_underFireFrames == 1 && _gameStateControl == kFreescapeGameStatePlaying) {
 		// Avoid playing new sounds, so the endgame can progress
 		playSound(_soundIndexHit, true);
 	}

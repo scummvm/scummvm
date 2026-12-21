@@ -363,11 +363,11 @@ bool GameController::mousePressed(const Common::Point &mousePos) {
 }
 
 void GameController::initMoons() {
-	int trammelphase = g_ultima->_saveGame->_trammelPhase,
-	    feluccaphase = g_ultima->_saveGame->_feluccaPhase;
-
 	assertMsg(g_context != nullptr, "Game context doesn't exist!");
 	assertMsg(g_ultima->_saveGame != nullptr, "Savegame doesn't exist!");
+
+	int trammelphase = g_ultima->_saveGame->_trammelPhase,
+	    feluccaphase = g_ultima->_saveGame->_feluccaPhase;
 	//assertMsg(mapIsWorldMap(c->location->map) && c->location->viewMode == VIEW_NORMAL, "Can only call gameInitMoons() from the world map!");
 
 	g_ultima->_saveGame->_trammelPhase = g_ultima->_saveGame->_feluccaPhase = 0;

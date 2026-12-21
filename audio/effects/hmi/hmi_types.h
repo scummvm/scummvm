@@ -126,7 +126,7 @@ struct HMILibrary {
 struct HMIProcessRequest {
 	uint32 flags;
 	HMIPreset *presetPtr;
-	char *effectName;
+	const char *effectName;
 	uint8 *dstBuf;
 	uint32 dstLen;
 	uint8 *srcBuf;

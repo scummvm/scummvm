@@ -85,7 +85,7 @@ void Cursor::update() {
 			_dstRect.right * dstBitsPerPixel / 8,	// fake 4bpp by 8bpp's width/2
 			_dstRect.bottom);
 
-		// this is used only in flushBackground() for comparison with rects
+		// this is used in flushBackground() for comparison with rects
 		// passed by Screen::addDirtyRect (aligned and shifted by the same offset)
 		_alignedDstRect = AtariSurface::alignRect(
 			_dstRect.left + xOffset,
@@ -238,8 +238,8 @@ Common::Rect Cursor::flushBackground(const Common::Rect &alignedRect, bool direc
 
 		if (directRendering)
 			restoreBackground();
-		else
-			return _alignedDstRect;
+
+		return _alignedDstRect;
 	}
 
 	return Common::Rect();

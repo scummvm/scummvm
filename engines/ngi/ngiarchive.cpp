@@ -89,14 +89,14 @@ NGIArchive::NGIArchive(const Common::Path &filename) : _ngiFile(new Common::File
 
 	free(fat);
 
-	g_nmi->_currArchive = this;
+	g_ngi->_currArchive = this;
 
 	debug(4, "NGIArchive::NGIArchive(%s): Located %d files", filename.toString().c_str(), _headers.size());
 }
 
 NGIArchive::~NGIArchive() {
 	debugC(0, kDebugLoading, "NGIArchive Destructor Called");
-	g_nmi->_currArchive = nullptr;
+	g_ngi->_currArchive = nullptr;
 
 	delete _ngiFile;
 }

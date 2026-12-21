@@ -168,7 +168,7 @@ Common::Error MM1Engine::loadGameStream(Common::SeekableReadStream *stream) {
 			return Common::kReadingFailed;
 
 		// Optional extension appended after the standard savegame data
-		g_globals->_bestiary.load(*stream);
+		g_globals->_monsters->bestiaryLoad(*stream);
 	}
 	return result;
 }
@@ -178,7 +178,7 @@ Common::Error MM1Engine::saveGameStream(Common::WriteStream *stream, bool isAuto
 	Common::Error result = synchronizeSave(s);
 	if (result.getCode() == Common::kNoError) {
 		// Keep the version-1 core intact; append before standard save metadata.
-		g_globals->_bestiary.save(*stream);
+		g_globals->_monsters->bestiarySave(*stream);
 		if (stream->err())
 			return Common::kWritingFailed;
 	}

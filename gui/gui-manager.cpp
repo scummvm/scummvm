@@ -60,6 +60,12 @@ GuiManager::GuiManager() : CommandSender(nullptr), _redrawStatus(kRedrawDisabled
 	_useStdCursor = false;
 
 	_system = g_system;
+
+#ifdef ENABLE_EVENTRECORDER
+	// Suspend recording while initializing the GUI theme and initial screen layout.
+	g_eventRec.acquireRecording();
+#endif
+
 	_lastScreenChangeID = _system->getScreenChangeID();
 
 	computeScaleFactor();
@@ -99,6 +105,10 @@ GuiManager::GuiManager() : CommandSender(nullptr), _redrawStatus(kRedrawDisabled
 			error("Failed to load any GUI theme, aborting");
 		}
 	}
+
+#ifdef ENABLE_EVENTRECORDER
+	g_eventRec.releaseRecording();
+#endif
 }
 
 GuiManager::~GuiManager() {
@@ -923,6 +933,16 @@ void GuiManager::processEvent(const Common::Event &event, Dialog *const activeDi
 		mouseX = g_system->getOverlayWidth() - mouseX;
 	}
 	Common::Point mouse(mouseX - activeDialog->_x, event.mouse.y - activeDialog->_y);
+
+	// Silence speech on key presses, as screen readers do, before handling
+	// the key so that what it announces is not cut off
+	if ((event.type == Common::EVENT_KEYDOWN && !event.kbdRepeat) ||
+			event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START) {
+		Common::TextToSpeechManager *ttsMan = _system->getTextToSpeechManager();
+		if (ttsMan && ttsMan->isSpeaking())
+			ttsMan->stop();
+	}
+
 	switch (event.type) {
 	case Common::EVENT_KEYDOWN:
 		activeDialog->handleKeyDown(event.kbd);

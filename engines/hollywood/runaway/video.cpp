@@ -19,85 +19,43 @@
  *
  */
 
-#include "common/endian.h"
-#include "common/file.h"
-#include "common/memstream.h"
-#include "common/textconsole.h"
+#include "common/str.h"
+#include "common/stream.h"
 #include "hollywood/runaway/video.h"
 
 namespace Hollywood {
 
-bool RunawayVideo::load(const char *name) {
-	close();
-	Common::File file;
-	if (!file.open(Common::Path(name)))
+bool restoreRunawayBinkHeader(Common::SeekableReadStream &codebook, const char *name, byte *header, bool checkReplacement) {
+	byte entry[2048];
+	// Each named Bink header is XOR chained with the previous byte.
+	const byte key = codebook.readUint32LE();
+	const uint count = codebook.readUint32LE();
+	if (count > 256 || codebook.size() != (int64)(8 + count * (15 + sizeof(entry))))
 		return false;
-	const int64 fileSize = file.size();
-	if (fileSize < 1024 || fileSize > 256 * 1024 * 1024)
-		return false;
-	_data.resize((uint)fileSize);
-	if (file.read(_data.data(), _data.size()) != _data.size())
-		return false;
-	if (READ_BE_UINT32(_data.data()) != MKTAG('R', 'I', 'F', 'F')) {
-		// The native player (0x41ac70) temporarily rewrites the first 1024
-		// bytes using DATAVC00.001. Restore them only in our memory copy.
-		// Match the stored prefix: the Spanish codebook uses different indices.
-		Common::File codebook;
-		if (!codebook.open("DATAVC00.001"))
+	for (uint i = 0; i < count; ++i) {
+		byte encodedName[15];
+		codebook.seek(8 + i * sizeof(encodedName));
+		if (codebook.read(encodedName, sizeof(encodedName)) != sizeof(encodedName))
 			return false;
-		byte entry[2048];
-		bool found = false;
-		while (codebook.read(entry, sizeof(entry)) == sizeof(entry)) {
-			if (memcmp(entry + 1024, _data.data(), 1024))
-				continue;
-			for (uint i = 0; i < 1024; ++i)
-				_data[i] = entry[i] - entry[1024 + i];
-			found = true;
-			break;
+		char decodedName[16] = {};
+		byte previous = key;
+		for (uint j = 0; j < sizeof(encodedName); ++j) {
+			decodedName[j] = encodedName[j] ^ previous;
+			previous = encodedName[j];
 		}
-		if (!found)
+		if (!Common::String(decodedName).equalsIgnoreCase(name))
+			continue;
+		codebook.seek(8 + count * 15 + i * sizeof(entry));
+		if (codebook.read(entry, sizeof(entry)) != sizeof(entry) || (checkReplacement && memcmp(entry + 1024, header, 1024)))
 			return false;
-	}
-	if (READ_BE_UINT32(_data.data()) != MKTAG('R', 'I', 'F', 'F') ||
-			READ_BE_UINT32(_data.data() + 8) != MKTAG('A', 'V', 'I', ' '))
-		return false;
-	if (!_decoder.loadStream(new Common::MemoryReadStream(_data.data(), _data.size())) ||
-			_decoder.getAudioTrackCount() || !_decoder.getFrameCount()) {
-		close();
-		return false;
-	}
-	const Graphics::PixelFormat format(2, 5, 6, 5, 0, 11, 5, 0, 0);
-	if (!_decoder.setOutputPixelFormat(format) || !decodeToFrame(0)) {
-		close();
-		return false;
-	}
-	return true;
-}
-
-void RunawayVideo::close() {
-	_decoder.close();
-	_frame = nullptr;
-	_data.clear();
-}
-
-bool RunawayVideo::decodeToFrame(uint frame) {
-	if (frame >= _decoder.getFrameCount())
-		return false;
-	while (_decoder.getCurFrame() < (int)frame && !_decoder.endOfVideo()) {
-		const Graphics::Surface *decoded = _decoder.decodeNextFrame();
-		if (decoded)
-			_frame = decoded;
-		else {
-			warning("Runaway: unable to decode video frame %d", _decoder.getCurFrame());
-			return false;
+		previous = key;
+		for (uint j = 0; j < 1024; ++j) {
+			header[j] = entry[j] ^ previous;
+			previous = entry[j];
 		}
+		return true;
 	}
-	return _frame != nullptr && _decoder.getCurFrame() == (int)frame;
+	return false;
 }
 
-void RunawayVideo::draw(Graphics::ManagedSurface &surface, const Common::Rect &destination) const {
-	if (_frame)
-		surface.blitFrom(*_frame, Common::Rect(_frame->w, _frame->h), destination);
-}
-
-} // namespace Hollywood
+} // End of namespace Hollywood

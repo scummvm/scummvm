@@ -393,6 +393,7 @@ protected:
 	void applyVideoDesc(int descID);
 	Common::Rect getVideoDescDest(int descID) const;
 	void pickRandomPosition();
+	void setUIMouseLocked(bool isLocked);
 
 	Graphics::ManagedSurface _fullFrame;
 	Graphics::ManagedSurface _maskImage;

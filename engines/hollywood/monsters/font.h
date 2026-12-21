@@ -52,7 +52,8 @@ private:
 	};
 
 	byte mapCharacter(uint32 chr) const;
-	const GlyphDescriptor *getGlyph(uint32 chr) const;
+	const GlyphDescriptor *getGlyph(uint32 chr, bool *needsUmlaut = nullptr) const;
+	void drawGlyph(Graphics::Surface *dst, const GlyphDescriptor &glyph, int x, int y, uint32 color) const;
 	bool loadCharacterMap(const Common::Path &exeName);
 	void loadFallbackCharacterMap();
 	bool isValidCharacterMap(const Common::Array<byte> &characterMap) const;

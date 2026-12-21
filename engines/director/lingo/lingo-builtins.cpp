@@ -2069,6 +2069,8 @@ void LB::b_go(int nargs) {
 				warning("b_go: frame arg should be of type STRING or INT, not %s", frame.type2str());
 			}
 
+			// "go" replaces the return point of an earlier "play done"
+			g_lingo->_state->playReturn = MovieReference();
 			g_lingo->func_goto(frame, movie, true);
 		}
 
@@ -4108,7 +4110,7 @@ void LB::b_soundBusy(int nargs) {
 	// Horror Tour 2 calls this with a void argument
 	TYPECHECK2(whichChannel, INT, VOID);
 	int channel = whichChannel.u.i;
-	if (whichChannel.type == VOID) {
+	if (whichChannel.type == VOID || channel == 0) {
 		channel = 1;
 	}
 

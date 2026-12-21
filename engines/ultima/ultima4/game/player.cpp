@@ -604,10 +604,6 @@ Common::String Party::translate(Common::Array<Common::String> &parts) {
 			return xu4_to_string(_saveGame->_gems);
 		else if (parts[0] == "sextants")
 			return xu4_to_string(_saveGame->_sextants);
-		else if (parts[0] == "food")
-			return xu4_to_string((_saveGame->_food / 100));
-		else if (parts[0] == "gold")
-			return xu4_to_string(_saveGame->_gold);
 		else if (parts[0] == "party_members")
 			return xu4_to_string(_saveGame->_members);
 		else if (parts[0] == "moves")

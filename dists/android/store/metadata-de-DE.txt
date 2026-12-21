@@ -21,10 +21,13 @@ Ebenfalls auf unserer Website findest du unter der URL https://docs.scummvm.org/
 https://forums.scummvm.org/viewforum.php?f=17 ist unser Forum, wo du dich mit anderen Nutzern über die Android-Version austauschen kannst.
 
 *** Current release (limit is 500 characters):
-2026.2.0
+2026.4.1
 
 *** Release notes:
-- Das Soundsystem wurde überarbeitet und verwendet nun die Obon-Audiobibliothek.
-- Ein Absturz im Zusammenhang mit der Cloud-Speicherung auf OneDrive wurde behoben.
+- Unterstützung für Android 17
+- Barrierefreiheitsfunktion: Text-zu-Sprache (Text-to-Speech)
+- Unterstützung für externe MIDI-Geräte
+- Unterstützung für physische Mäuse zum Schwenken der Kamera (auf Geräten mit Android 8 oder höher)
+- Verbesserter Mechanismus für den Neustart der Anwendung
 
-Vollständige Versionshinweise: https://scummvm.org/frs/scummvm/2026.3.0/ReleaseNotes.html
+Vollständige Versionshinweise: https://scummvm.org/frs/scummvm/2026.4.0/ReleaseNotes.html

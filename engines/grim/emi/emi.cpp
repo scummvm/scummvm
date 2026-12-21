@@ -34,7 +34,8 @@ namespace Grim {
 EMIEngine *g_emi = nullptr;
 
 EMIEngine::EMIEngine(OSystem *syst, uint32 gameFlags, GrimGameType gameType, Common::Platform platform, Common::Language language) :
-		GrimEngine(syst, gameFlags, gameType, platform, language), _sortOrderInvalidated(false), _textObjectsSortOrderInvalidated(true) {
+		GrimEngine(syst, gameFlags, gameType, platform, language), _sortOrderInvalidated(false), _textObjectsSortOrderInvalidated(true),
+		_nextDimRegionId(0) {
 	g_emi = this;
 	g_emiregistry = new EmiRegistry();
 }
@@ -181,6 +182,8 @@ void EMIEngine::drawNormalMode() {
 		break;
 	}
 
+	drawDimRegions();
+
 	/* Clear depth buffer before starting to draw the Overworld:
 	 * - all actors of the Overworld should cover any non-Overworld drawings
 	 * - Overworld actors need to use the depth Buffer so that e.g. the pause screen
@@ -202,6 +205,42 @@ void EMIEngine::drawNormalMode() {
 
 	flagRefreshShadowMask(false);
 
+}
+
+int EMIEngine::addDimRegion(float x, float y, float w, float h, float level) {
+	DimRegion region;
+	region.id = _nextDimRegionId++;
+	region.x = x;
+	region.y = y;
+	region.w = w;
+	region.h = h;
+	region.level = level;
+	_dimRegions.push_back(region);
+	return region.id;
+}
+
+bool EMIEngine::removeDimRegion(int id) {
+	for (Common::List<DimRegion>::iterator i = _dimRegions.begin(); i != _dimRegions.end(); ++i) {
+		if (i->id == id) {
+			_dimRegions.erase(i);
+			return true;
+		}
+	}
+	return false;
+}
+
+void EMIEngine::clearDimRegions() {
+	_dimRegions.clear();
+}
+
+void EMIEngine::drawDimRegions() {
+	for (const DimRegion &r : _dimRegions) {
+		float left = MIN(r.x, r.x + r.w);
+		float right = MAX(r.x, r.x + r.w);
+		float bottom = MIN(r.y, r.y + r.h);
+		float top = MAX(r.y, r.y + r.h);
+		g_driver->drawDimRect(left, bottom, right, top, CLIP(r.level, 0.0f, 1.0f));
+	}
 }
 
 void EMIEngine::storeSaveGameImage(SaveGame *state) {
@@ -303,24 +342,23 @@ void EMIEngine::sortLayers() {
 }
 
 bool EMIEngine::compareActor(const Actor *x, const Actor *y) {
+	if (x->isInOverworld() != y->isInOverworld())
+		return y->isInOverworld();
+	if (x->isInOverworld())
+		return x->getId() < y->getId();
+
 	int xSortOrder = x->getEffectiveSortOrder();
 	int ySortOrder = y->getEffectiveSortOrder();
-	if (xSortOrder == ySortOrder) {
-		Set::Setup *setup = g_grim->getCurrSet()->getCurrSetup();
-		Math::Matrix4 camRot = setup->_rot;
+	if (xSortOrder != ySortOrder)
+		return xSortOrder > ySortOrder;
 
-		Math::Vector3d xp(x->getWorldPos() - setup->_pos);
-		Math::Vector3d yp(y->getWorldPos() - setup->_pos);
-		xp = xp * camRot.getRotation();
-		yp = yp * camRot.getRotation();
-
-		if (fabs(xp.z() - yp.z()) < 0.001f) {
-			return x->getId() < y->getId();
-		} else {
-			return xp.z() > yp.z();
-		}
-	}
-	return xSortOrder > ySortOrder;
+	const Math::Matrix4 &camRot = g_grim->getCurrSet()->getCurrSetup()->_rot;
+	Math::Vector3d depthAxis(camRot.getValue(0, 2), camRot.getValue(1, 2), camRot.getValue(2, 2));
+	Math::Vector3d offset = x->getWorldPos() - y->getWorldPos();
+	float depthDifference = Math::Vector3d::dotProduct(offset, depthAxis);
+	if (fabs(depthDifference) < 0.001f)
+		return x->getId() < y->getId();
+	return depthDifference > 0.0f;
 }
 
 void EMIEngine::sortActiveActorsList() {

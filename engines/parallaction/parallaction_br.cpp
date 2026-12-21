@@ -19,9 +19,15 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/system.h"
 #include "common/util.h"
 #include "common/textconsole.h"
+#include "common/translation.h"
+
+#include "engines/metaengine.h"
+
+#include "graphics/palette.h"
 
 #include "parallaction/parallaction.h"
 #include "parallaction/exec.h"
@@ -53,6 +59,31 @@ Parallaction_br::Parallaction_br(OSystem* syst, const PARALLACTIONGameDescriptio
 	_countersNames = nullptr;
 	_callables = nullptr;
 	_walker = nullptr;
+	_ferrcycleMode = 0;
+	_albcycleMode = 0;
+	_blufadeLevel = 0;
+	_blufadeDirection = 1;
+}
+
+bool Parallaction_br::hasFeature(EngineFeature f) const {
+	return Parallaction::hasFeature(f) ||
+		(f == kSupportsLoadingDuringRuntime) ||
+		(f == kSupportsSavingDuringRuntime);
+}
+
+Common::String Parallaction_br::getSaveStateName(int slot) const {
+	return getMetaEngine()->getSavegameFile(slot, _targetName.c_str());
+}
+
+// When the in-game menu can be opened (see Input::updateGameInput)
+bool Parallaction_br::canSaveGameStateCurrently(Common::U32String *msg) {
+	return !(getFeatures() & GF_DEMO) && _char._ani->gfxobj &&
+		_input->_inputMode == Input::kInputModeGame && _input->isMouseEnabled() &&
+		!(g_engineFlags & (kEngineBlockInput | kEngineWalking | kEngineChangeLocation));
+}
+
+bool Parallaction_br::canLoadGameStateCurrently(Common::U32String *msg) {
+	return canSaveGameStateCurrently(msg);
 }
 
 Common::Error Parallaction_br::init() {
@@ -60,19 +91,52 @@ Common::Error Parallaction_br::init() {
 	_screenWidth = 640;
 	_screenHeight = 400;
 
+	Disk_br *brDisk;
 	if (getPlatform() == Common::kPlatformDOS) {
 		if (getFeatures() & GF_DEMO) {
-			_disk = new DosDemoDisk_br(this);
+			brDisk = new DosDemoDisk_br(this);
 		} else {
-			_disk = new DosDisk_br(this);
+			brDisk = new DosDisk_br(this);
 		}
-		_disk->setLanguage(2);					// NOTE: language is now hardcoded to English. Original used command-line parameters.
 		_soundManI = new DosSoundMan_br(this);
 	} else {
-		_disk = new AmigaDisk_br(this);
-		_disk->setLanguage(2);					// NOTE: language is now hardcoded to English. Original used command-line parameters.
+		brDisk = new AmigaDisk_br(this);
 		_soundManI = new AmigaSoundMan_br(this);
 	}
+	_disk = brDisk;
+
+	// The original takes the language from the command line (_ALanguage)
+	Common::Language gameLanguage = Common::UNK_LANG;
+	if (ConfMan.hasKey("language"))
+		gameLanguage = Common::parseLanguage(ConfMan.get("language"));
+	// no language set for the game: the one of the GUI or the system
+	if (gameLanguage == Common::UNK_LANG) {
+#ifdef USE_TRANSLATION
+		gameLanguage = Common::parseLanguageFromLocale(TransMan.getCurrentLanguage().c_str());
+#else
+		gameLanguage = Common::parseLanguageFromLocale(_system->getSystemLanguage().c_str());
+#endif
+	}
+	uint languageIndex = kEnglish;
+	switch (gameLanguage) {
+	case Common::IT_ITA:
+		if (getFeatures() & GF_LANG_IT)
+			languageIndex = kItalian;
+		break;
+	case Common::FR_FRA:
+		if (getFeatures() & GF_LANG_FR)
+			languageIndex = kFrench;
+		break;
+	case Common::DE_DEU:
+		if (getFeatures() & GF_LANG_DE)
+			languageIndex = kGerman;
+		break;
+	default:
+		break;
+	}
+	if (languageIndex != kEnglish && !brDisk->hasLanguage(languageIndex))
+		languageIndex = kEnglish;
+	setInternLanguage(languageIndex);
 
 	_disk->init();
 	_soundMan = new SoundMan(_soundManI);
@@ -156,6 +220,10 @@ bool Parallaction_br::processGameEvent(int event) {
 Common::Error Parallaction_br::go() {
 
 	bool splash = true;
+	int saveSlot = ConfMan.getInt("save_slot");
+	// the original loads only from its menus: characters without a pointer keep that one
+	if (saveSlot >= 0)
+		_input->setMenuPointer();
 
 	while (!shouldQuit()) {
 
@@ -163,12 +231,19 @@ Common::Error Parallaction_br::go() {
 			scheduleLocationSwitch("camalb");
 			_nextPart = 1;
 			_input->_inputMode = Input::kInputModeGame;
+		} else if (saveSlot >= 0 && loadGameState(saveSlot).getCode() == Common::kNoError) {
+			_input->_inputMode = Input::kInputModeGame;
+			splash = false;
 		} else {
 			_input->setMenuPointer();
 			startGui(splash);
 			 // don't show splash after first time
 			splash = false;
 		}
+		saveSlot = -1;
+
+		// mainloop_ enables the fade out (0x10351)
+		_soundMan->execute(SC_SETMUSICFADEOUT, 1);
 
 //		initCharacter();
 
@@ -201,25 +276,51 @@ void Parallaction_br::runPendingZones() {
 
 	_cmdExec->runSuspended();
 
+	while (!_hearZones.empty() && !_soundManI->isSfxPlaying()) {
+		z = _hearZones.front();
+		_hearZones.pop_front();
+		_cmdExec->run(z->_commands, z);
+	}
+
 	if (_activeZone) {
 		z = _activeZone;	// speak Zone or sound
 		_activeZone.reset();
-		if (ACTIONTYPE(z) == kZoneSpeak && z->u._speakDialogue) {
-			enterDialogueMode(z);
-		} else {
-			runZone(z);			// FIXME: BRA doesn't handle sound yet
-		}
+		runZone(z);
 	}
 
 	if (_activeZone2) {
 		z = _activeZone2;	// speak Zone or sound
 		_activeZone2.reset();
-		if (ACTIONTYPE(z) == kZoneSpeak && z->u._speakDialogue) {
-			enterDialogueMode(z);
-		} else {
-			runZone(z);			// FIXME: BRA doesn't handle sound yet
-		}
+		runZone(z);
 	}
+}
+
+void Parallaction_br::runZone(ZonePtr z) {
+	if (ACTIONTYPE(z) != kZoneHear) {
+		Parallaction::runZone(z);
+		return;
+	}
+
+	if (z->u._hearChannel == MUSIC_HEAR_CHANNEL) {
+		// the DOS version restarts the piece, the Amiga one does not
+		if (getPlatform() == Common::kPlatformDOS)
+			_soundMan->execute(SC_STOPMUSIC);
+		playHearSound(z);
+		// as processzone_ on DOS, the zone sets the loop of its piece
+		if (getPlatform() == Common::kPlatformDOS)
+			_soundMan->execute(SC_SETMUSICLOOPING, (int32)((z->_flags & kFlagsLooping) != 0));
+		// as processzone_ (ADV.EXE at 0x19f2f), the commands run at once
+		_cmdExec->run(z->_commands, z);
+		return;
+	}
+
+	_soundMan->execute(SC_SETSFXRATE, z->u._hearFreq);
+	playHearSound(z);
+
+	// as JEndSound_ (ADV.EXE at 0x15dbc), the commands run when the
+	// sound ends, in runPendingZones(); never for a looping sound
+	if (!(z->_flags & kFlagsLooping))
+		_hearZones.push_back(z);
 }
 
 void Parallaction_br::freeCharacter() {
@@ -235,6 +336,8 @@ void Parallaction_br::freeCharacter() {
 void Parallaction_br::freeLocation(bool removeAll) {
 	// free open location stuff
 	clearSubtitles();
+	_hearZones.clear();
+	_soundManI->stopAllSfx();
 
 	_localFlagNames->clear();
 
@@ -277,54 +380,87 @@ void Parallaction_br::cleanupGame() {
 }
 
 
+void Parallaction_br::loadPart(int part) {
+	cleanupGame();
+
+	// more cleanup needed for part changes (see also saveload)
+	g_globalFlags = 0;
+	cleanInventory(true);
+	Common::strcpy_s(_characterName1, "null");
+
+	_part = part;
+
+	if (getFeatures() & GF_DEMO) {
+		assert(_part == 1);
+	} else {
+		assert(_part >= 0 && _part <= 4);
+	}
+
+	_disk->selectArchive(_partNames[_part]);
+
+	memset(_counters, 0, sizeof(_counters));
+
+	_globalFlagsNames = _disk->loadTable("global");
+	_objectsNames = _disk->loadTable("objects");
+	_countersNames = _disk->loadTable("counters");
+
+	// TODO: maybe handle this into Disk
+	delete _objects;
+	if (getPlatform() == Common::kPlatformDOS) {
+		_objects = _disk->loadObjects("icone.ico");
+	} else {
+		_objects = _disk->loadObjects("icons.ico", _part);
+	}
+
+	parseLocation("common.slf");
+}
+
+static const int kEndCommentFadeSteps = 64;
+static const uint32 kEndCommentFadeDelay = 20;
+
 void Parallaction_br::changeLocation() {
 	if (_newLocationName.empty()) {
 		return;
 	}
 
+	// the end comment of the location being left, over the picture faded to grey
+	if (!_location._endComment.empty()) {
+		Palette grey(_gfx->_palette);
+		grey.makeGrayscale();
+		Palette pal(_gfx->_palette);
+		for (int step = kEndCommentFadeSteps - 1; step >= 0; step--) {
+			for (uint i = 0; i < Graphics::PALETTE_COUNT; i++) {
+				int r, g, b, greyR, greyG, greyB;
+				_gfx->_palette.getEntry(i, r, g, b);
+				grey.getEntry(i, greyR, greyG, greyB);
+				pal.setEntry(i, greyR + (r - greyR) * step / kEndCommentFadeSteps,
+					greyG + (g - greyG) * step / kEndCommentFadeSteps,
+					greyB + (b - greyB) * step / kEndCommentFadeSteps);
+			}
+			_gfx->setPalette(pal);
+			_gfx->updateScreen();
+			_system->delayMillis(kEndCommentFadeDelay);
+		}
+		showLocationComment(_location._endComment, true);
+		_gfx->updateScreen();
+		_input->waitForButtonEvent(kMouseLeftUp);
+		_gfx->freeDialogueObjects();
+	}
+
 	if (_nextPart != -1) {
-		cleanupGame();
-
-		// more cleanup needed for part changes (see also saveload)
-		g_globalFlags = 0;
-		cleanInventory(true);
-		Common::strcpy_s(_characterName1, "null");
-
-		_part = _nextPart;
-
-		if (getFeatures() & GF_DEMO) {
-			assert(_part == 1);
-		} else {
-			assert(_part >= 0 && _part <= 4);
-		}
-
-		_disk->selectArchive(_partNames[_part]);
-
-		memset(_counters, 0, sizeof(_counters));
-
-		_globalFlagsNames = _disk->loadTable("global");
-		_objectsNames = _disk->loadTable("objects");
-		_countersNames = _disk->loadTable("counters");
-
-		// TODO: maybe handle this into Disk
-		delete _objects;
-		if (getPlatform() == Common::kPlatformDOS) {
-			_objects = _disk->loadObjects("icone.ico");
-		} else {
-			_objects = _disk->loadObjects("icons.ico", _part);
-		}
-
-		parseLocation("common.slf");
+		loadPart(_nextPart);
 	}
 
 	freeLocation(false);
+	_zoneTrap.reset();
 	// load new location
 	Common::strlcpy(_location._name, _newLocationName.c_str(), 100);
 	parseLocation(_location._name);
 
+	// the foot is placed on the start frame, as in the original
 	if (_location._startPosition.x != -1000) {
-		_char._ani->setFoot(_location._startPosition);
 		_char._ani->setF(_location._startFrame);
+		_char._ani->setFoot(_location._startPosition);
 	}
 
 	// re-link the follower animation
@@ -334,8 +470,8 @@ void Parallaction_br::changeLocation() {
 		if (p.x == -1000) {
 			_char._ani->getFoot(p);
 		}
-		_follower->setFoot(p);
 		_follower->setF(_location._followerStartFrame);
+		_follower->setFoot(p);
 	}
 
 	_location._startPosition.x = -1000;
@@ -365,10 +501,6 @@ void Parallaction_br::changeLocation() {
 
 	_cmdExec->run(_location._aCommands);
 
-	// NOTE: music should not started here!
-	// TODO: implement the music commands which control music execution
-	_soundMan->execute(SC_PLAYMUSIC);
-
 	g_engineFlags &= ~kEngineChangeLocation;
 	_newLocationName.clear();
 	_nextPart = -1;
@@ -395,6 +527,9 @@ void Parallaction_br::parseLocation(const char *filename) {
 		out._backgroundName.empty() ? nullptr : out._backgroundName.c_str(),
 		out._maskName.empty()       ? nullptr : out._maskName.c_str(),
 		out._pathName.empty()       ? nullptr : out._pathName.c_str());
+	if (out._flip) {
+		out._info->bg.flipHorizontal(Common::Rect(out._info->bg.w, out._info->bg.h));
+	}
 	// assign background
 	_gfx->setBackground(kBackgroundLocation, out._info);
 
@@ -415,11 +550,6 @@ void Parallaction_br::parseLocation(const char *filename) {
 		if (visible) {
 			showZone(z, visible);
 		}
-	}
-
-	// load the character (must be done before animations are processed)
-	if (!out._characterName.empty()) {
-		changeCharacter(out._characterName.c_str());
 	}
 
 	// process animations
@@ -469,7 +599,8 @@ void Parallaction_br::changeCharacter(const char *name) {
 
 	const char *charName = _char.getName();
 
-	if (scumm_stricmp(charName, name)) {
+	// the character is freed when a part is loaded
+	if (scumm_stricmp(charName, name) || !_char._ani->gfxobj) {
 		freeCharacter();
 
 		debugC(1, kDebugExec, "changeCharacter(%s)", name);
@@ -478,8 +609,12 @@ void Parallaction_br::changeCharacter(const char *name) {
 		_char._ani->gfxobj = _gfx->loadCharacterAnim(name);
 		_char._talk = _disk->loadTalk(name);
 
-		_inventory = findInventory(name);
-		_inventoryRenderer->setInventory(_inventory);
+		// characters without an inventory keep the current one
+		Inventory *targetInventory = findInventory(name);
+		if (targetInventory) {
+			_inventory = targetInventory;
+			_inventoryRenderer->setInventory(_inventory);
+		}
 
 		_input->setCharacterPointer(name);
 	}

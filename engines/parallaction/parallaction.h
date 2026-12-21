@@ -187,12 +187,16 @@ public:
 
 
 class CharacterName {
+public:
+	static const uint kNameSize = 30;
+
+private:
 	const char *_prefix;
 	const char *_suffix;
 	bool _dummy;
-	char _name[30];
-	char _baseName[30];
-	char _fullName[30];
+	char _name[kNameSize];
+	char _baseName[kNameSize];
+	char _fullName[kNameSize];
 	static const char _prefixMini[];
 	static const char _suffixTras[];
 	static const char _empty[];
@@ -332,6 +336,7 @@ protected:		// members
 private:
 	const PARALLACTIONGameDescription *_gameDescription;
 	uint16	_language;
+	uint32	_frameStartTime;
 
 public:
 	Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gameDesc);
@@ -413,6 +418,7 @@ protected:
 	void	drawAnimation(AnimationPtr anim);
 	void	drawZone(ZonePtr zone);
 	void	updateZones();
+	void	playHearSound(ZonePtr z);
 	void	doLocationEnterTransition();
 	void	allocateLocationSlot(const char *name);
 	void	finalizeLocationParsing();
@@ -439,7 +445,7 @@ public:
 	bool		checkZoneType(ZonePtr z, uint32 type);
 	bool		checkLinkedAnimBox(ZonePtr z, uint32 type, uint x, uint y);
 	ZonePtr		hitZone(uint32 type, uint16 x, uint16 y);
-	void		runZone(ZonePtr z);
+	virtual void	runZone(ZonePtr z);
 	bool		pickupItem(ZonePtr z);
 	void		updateDoor(ZonePtr z, bool close);
 	void		showZone(ZonePtr z, bool visible);
@@ -594,12 +600,20 @@ public:
 	Common::Error init() override;
 	Common::Error go() override;
 
+	bool hasFeature(EngineFeature f) const override;
+	Common::String getSaveStateName(int slot) const override;
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+
 public:
 	void parseLocation(const char* name) override;
 	void changeLocation() override;
 	void changeCharacter(const char *name) override;
 		void callFunction(uint index, void* parm) override;
 	void runPendingZones() override;
+	void runZone(ZonePtr z) override;
 	void cleanupGame() override;
 	void updateWalkers() override;
 	void scheduleWalk(int16 x, int16 y, bool fromUser) override;
@@ -621,6 +635,7 @@ public:
 	void	setCounterValue(const Common::String &name, int value);
 
 	void	setFollower(const Common::String &name);
+	bool	hasFollower() const { return _follower != nullptr; }
 
 	int		getSfxStatus();
 	int		getMusicStatus();
@@ -663,6 +678,7 @@ private:
 	void	initFonts();
 	void	freeFonts();
 	void	freeLocation(bool removeAll);
+	void	loadPart(int part);
 	void	loadProgram(AnimationPtr a, const char *filename);
 	void	startGui(bool showSplash);
 	void	startIngameMenu();
@@ -677,6 +693,10 @@ private:
 	AnimationPtr		_follower;
 	PathWalker_BR		*_walker;
 	int					_ferrcycleMode;
+	int					_albcycleMode;
+	ZoneList			_hearZones;	// waiting for the end of their sound
+	int					_blufadeLevel;
+	int					_blufadeDirection;
 
 	// dos callables
 	void _c_null(void *);

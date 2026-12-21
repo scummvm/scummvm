@@ -125,10 +125,10 @@ bool Dungeon::msgAction(const ActionMessage &msg) {
 		// Show character info screen
 		showMessage("");
 		replaceView("Info");
-		break;
+		return true;
 	case KEYBIND_ENTER:
 		interact();
-		break;
+		return true;
 	case KEYBIND_PASS:
 		showMessage("");
 		break;
@@ -136,7 +136,7 @@ bool Dungeon::msgAction(const ActionMessage &msg) {
 		showMessage(" \x9""Attack!");
 		_status.draw();		// Render the message before we switch views
 		addView("Attack");
-		break;
+		return true;
 	case KEYBIND_QUIT:
 		// "Quit" in the original which merely saves the game. For ScummVM,
 		// we open the GMM, allowing the user to either save or quit

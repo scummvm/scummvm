@@ -36,10 +36,20 @@ static const DebugChannelDef debugFlagList[] = {
 
 class HaroldMetaEngineDetection : public AdvancedMetaEngineDetection<BCB::HaroldGameDescription> {
 public:
-	HaroldMetaEngineDetection() : AdvancedMetaEngineDetection(BCB::gameDescriptions, haroldGames) {
-		_guiOptions = GUIO2(GUIO_NOMIDI, GUIO_NOSUBTITLES);
+	HaroldMetaEngineDetection()
+		: AdvancedMetaEngineDetection(BCB::gameDescriptions, haroldGames) {
+		_guiOptions = GUIO1(GUIO_NOMIDI);
 		_maxScanDepth = 3;
 		_directoryGlobs = directoryGlobs;
+	}
+
+	DetectedGame toDetectedGame(const ADDetectedGame &adGame, ADDetectedGameExtraInfo *extraInfo) const override {
+		DetectedGame game = AdvancedMetaEngineDetection::toDetectedGame(adGame, extraInfo);
+		if (game.gameId == "bcb") {
+			game.addExtraEntry("subtitles", "true");
+			game.addExtraEntry("speech_mute", "false");
+		}
+		return game;
 	}
 
 	const char *getName() const override {
@@ -64,7 +74,12 @@ private:
 
 const char *const HaroldMetaEngineDetection::directoryGlobs[] = {
 	"bcb",
+	"bcb2",
+	"movie",
 	"program",
+	"BLUE CHICAGO BLUES",
+	"data",
+	"pict",
 	nullptr};
 
 REGISTER_PLUGIN_STATIC(HAROLD_DETECTION, PLUGIN_TYPE_ENGINE_DETECTION, HaroldMetaEngineDetection);

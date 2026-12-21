@@ -405,6 +405,10 @@ public:
 	Filename _shootSound;
 	Filename _hitSound;
 	Filename _additionalSound;
+	Filename _sound9;
+	Filename _soundA;
+	uint32 _sound9Rate;
+	uint32 _soundARate;
 	Shoots _shoots;
 	Frames _playerFrames;
 	int _playerFrameIdx;
@@ -702,6 +706,7 @@ public:
 	int pickABox();
 	int _selectedCorrectBox;
 	char selectDirection();
+	Graphics::Surface _junctionFrame;
 
 	void runMainMenu(Code *code);
 	bool runExitMenu();
@@ -715,6 +720,7 @@ public:
 	int getTerritory(const Common::String &level);
 	Common::String lastLevelTerritory(const Common::String &level);
 	Common::String firstLevelTerritory(const Common::String &level);
+	int getHitPoints(int territory);
 
 	void loadSceneState(Common::SeekableReadStream *stream);
 	void saveSceneState(Common::WriteStream *stream);

@@ -22,6 +22,7 @@
 #include "common/debug.h"
 #include "common/events.h"
 #include "common/memstream.h"
+#include "common/system.h"
 
 #include "engines/nancy/nancy.h"
 #include "engines/nancy/resource/resource.h"
@@ -100,12 +101,51 @@ Panel *Manager::addPanel(byte kind) {
 	return panel;
 }
 
-void Manager::clearPanels() {
-	for (Panel *panel : _panels) {
-		delete panel;
+void Manager::setPanelZ(Panel *panel, double z) {
+	for (uint i = 0; i < _panels.size(); ++i) {
+		if (_panels[i] == panel) {
+			_panels.remove_at(i);
+			break;
+		}
 	}
 
-	_panels.clear();
+	panel->setScriptZ(z);
+
+	// Inserted after the panels with the same z, so it is drawn over them like
+	// any newer panel
+	uint position = _panels.size();
+	while (position > 0 && _panels[position - 1]->getScriptZ() > z) {
+		--position;
+	}
+
+	_panels.insert_at(position, panel);
+
+	// The panels of the scenes are placed among the records instead
+	for (uint i = 0; i < _panels.size(); ++i) {
+		if (!_panels[i]->isInViewport()) {
+			_panels[i]->setZOrder((uint16)(kFirstPanelZ + i));
+		}
+	}
+}
+
+// Only the panels of the scene that goes: Nancy21 scene 4899 adds the box for
+// its password, and the UI stays once it is left
+void Manager::removePanels(const void *owner) {
+	bool hasRemoved = false;
+	for (uint i = 0; i < _panels.size(); ) {
+		if (_panels[i]->getOwner() == owner) {
+			delete _panels[i];
+			_panels.remove_at(i);
+			hasRemoved = true;
+		} else {
+			++i;
+		}
+	}
+
+	if (!hasRemoved) {
+		return;
+	}
+
 	_hoveredControl = nullptr;
 	_hoveredTooltip = nullptr;
 	_tooltipControl = nullptr;
@@ -117,6 +157,8 @@ void Manager::registerGraphics() {
 		panel->registerGraphics();
 	}
 
+	// Draw tooltips in front of the panels, which are in the layer of the UI
+	_tooltipWindow.setLayer(RenderObject::kUILayer);
 	_tooltipWindow.setNativeResolution(true);
 	_tooltipWindow.setVisible(false);
 	_tooltipWindow.registerGraphics();
@@ -128,7 +170,7 @@ void Manager::setHoveredTooltip(const Control *control, Tooltip *tooltip) {
 }
 
 void Manager::updateTooltip(const Common::Point &mousePos) {
-	const uint32 now = g_nancy->getTotalPlayTime();
+	const uint32 now = g_system->getMillis();
 
 	if (_hoveredControl != _tooltipControl) {
 		// Another control starts over
@@ -163,19 +205,20 @@ void Manager::updateTooltip(const Common::Point &mousePos) {
 	_tooltipWindow.setVisible(show);
 }
 
-void Manager::takeAction(const Action &action) {
+bool Manager::takeAction(const Action &action) {
 	if (action.target.hasPrefixIgnoreCase("Engine_")) {
 		takeEngineAction(action);
-		return;
+		return true;
 	}
 
 	for (Panel *panel : _panels) {
 		if (panel->takeAction(action)) {
-			return;
+			return true;
 		}
 	}
 
 	debugC(1, kDebugEngine, "Unhandled NDUI action %d on \"%s\" from \"%s\"", action.type, action.target.c_str(), action.sender.c_str());
+	return false;
 }
 
 void Manager::takeAction(int32 type, const Common::String &target, double value) {
@@ -222,6 +265,12 @@ void Manager::restoreState(const Common::Array<UIStateData::Change> &changes) {
 Manager::Request Manager::takeRequest() {
 	Request request = _request;
 	_request = Request();
+
+	if (request.type == kRequestSave && _requestAfterSave.type != kRequestNone) {
+		_request = _requestAfterSave;
+		_requestAfterSave = Request();
+	}
+
 	return request;
 }
 

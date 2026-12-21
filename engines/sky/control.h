@@ -27,6 +27,7 @@
 #include "common/scummsys.h"
 #include "common/str-array.h"
 #include "graphics/font.h"
+#include "graphics/surface.h"
 
 class OSystem;
 namespace Common {
@@ -200,6 +201,7 @@ public:
 	uint16 quickXRestore(uint16 slot);
 	bool loadSaveAllowed();
 	bool isControlPanelOpen();
+	Common::Point getMousePos();
 	int drawHintList(Graphics::Surface *scaled, int destX, int destY, int newW, Graphics::Font *font, const Common::Array<Hint> &hints, Common::Array<Common::Rect> &hintRects, int scrollOffset);
 	TappableAnswer drawHintDetail(Graphics::Surface *scaled, int destX, int destY, int newW, Graphics::Font *font, const Hint &hint, int detailScrollOffset, int &detailContentBottom);
 	void drawScrollButtons(Graphics::Font *font, Graphics::Surface &screen, int destX, int destY, int newW, int panelBottom, int scrollOffset, int contentBottom, uint32 colorGray, Common::Rect &scrollUpRect, Common::Rect &scrollDownRect);
@@ -211,6 +213,7 @@ public:
 
 	void loadDescriptions(Common::StringArray &list);
 	void saveDescriptions(const Common::StringArray &list);
+	Graphics::Surface _panelThumbnail;
 
 private:
 	int displayMessage(MSVC_PRINTF const char *message, ...) GCC_PRINTF(2, 3);

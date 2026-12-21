@@ -58,9 +58,25 @@ PlaySecondaryMovie::~PlaySecondaryMovie() {
 		g_nancy->setMouseEnabled(true);
 	}
 
-	if (_hasLockedUIMouse && NancySceneState.getNDUI()) {
-		NancySceneState.getNDUI()->unlockMouseInput();
+	setUIMouseLocked(false);
+}
+
+// The UI panels get no mouse input while a Nancy18 random movie that asks for it is on
+// screen. One whose dependencies stopped holding is gone, and gives the UI back, like
+// the talking animations of Nancy18 scene 1301 that end with the line.
+void PlaySecondaryMovie::setUIMouseLocked(bool isLocked) {
+	UI::NDUI::Manager *ndui = NancySceneState.getNDUI();
+	if (!ndui || isLocked == _hasLockedUIMouse) {
+		return;
 	}
+
+	if (isLocked) {
+		ndui->lockMouseInput();
+	} else {
+		ndui->unlockMouseInput();
+	}
+
+	_hasLockedUIMouse = isLocked;
 }
 
 bool PlaySecondaryMovie::survivesSceneChange(bool nextSceneIsNoArt) const {
@@ -1124,6 +1140,7 @@ void PlaySecondaryMovie::updateGraphics() {
 			_isHiddenByDependencies = true;
 			_decoder.pauseVideo(true);
 			setVisible(false);
+			setUIMouseLocked(false);
 		}
 
 		return;
@@ -1192,15 +1209,15 @@ void PlaySecondaryMovie::applyVideoDesc(int descID) {
 	// The videoDesc's size might be larger than the decoded video (for example, nancy10's
 	// COR_AceFidgetEars_ANIM, and nancy12's PAR_ArcadeAnimationB); clamp here to avoid
 	// reading out-of-bounds during draw. (Adjust destRect too: avoid stretching)
-	const int16 decodedWidth = (int16)_decoder.getWidth();
-	if (srcRect.width() > decodedWidth) {
-		srcRect.setWidth(decodedWidth);
-		destRect.setWidth(decodedWidth);
+	// Clamp to the full frame, not the decoder: TVD's small format videos are
+	// decoded at half size and doubled.
+	if (srcRect.width() > _fullFrame.w) {
+		srcRect.setWidth(_fullFrame.w);
+		destRect.setWidth(_fullFrame.w);
 	}
-	const int16 decodedHeight = (int16)_decoder.getHeight();
-	if (srcRect.height() > decodedHeight) {
-		srcRect.setHeight(decodedHeight);
-		destRect.setHeight(decodedHeight);
+	if (srcRect.height() > _fullFrame.h) {
+		srcRect.setHeight(_fullFrame.h);
+		destRect.setHeight(_fullFrame.h);
 	}
 
 	_drawSurface.create(_fullFrame, srcRect);
@@ -1258,6 +1275,7 @@ void PlaySecondaryMovie::execute() {
 		_isHiddenByDependencies = false;
 		_decoder.pauseVideo(_randomPaused);
 		setVisible(true);
+		setUIMouseLocked(_locksUIMouse);
 	}
 
 	switch (_state) {
@@ -1289,10 +1307,7 @@ void PlaySecondaryMovie::execute() {
 			g_nancy->setMouseEnabled(false);
 		}
 
-		if (_locksUIMouse && !_hasLockedUIMouse && NancySceneState.getNDUI()) {
-			NancySceneState.getNDUI()->lockMouseInput();
-			_hasLockedUIMouse = true;
-		}
+		setUIMouseLocked(_locksUIMouse);
 
 		NancySceneState.setActiveMovie(this);
 

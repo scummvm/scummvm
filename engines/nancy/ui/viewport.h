@@ -49,7 +49,8 @@ public:
 		_videoFormat(kLargeVideoFormat),
 		_stickyCursorPos(-1, -1),
 		_panningType(kPanNone),
-		_autoMove(false) {}
+		_autoMove(false),
+		_horizontalScroll(0) {}
 
 	virtual ~Viewport() { _decoder.close(); _fullFrame.free(); }
 
@@ -58,17 +59,24 @@ public:
 
 	void loadVideo(const Common::Path &filename, uint frameNr = 0, uint verticalScroll = 0, byte panningType = kPanNone, uint16 format = 2, const Common::Path &palette = Common::Path());
 
+	// The background of a stream is drawn over the scenes below it, through its alpha
+	void setKeepsAlpha(bool keepsAlpha) { _keepsAlpha = keepsAlpha; }
+
 	void setFrame(uint frameNr);
 	void setNextFrame();
 	void setPreviousFrame();
 
 	void setVerticalScroll(uint scroll);
+	void setHorizontalScroll(uint scroll);
 	void scrollUp(uint delta);
 	void scrollDown(uint delta);
 
 	uint16 getFrameCount() const { return _decoder.getFrameCount(); }
+	// For a background the player turns around in, from Nancy19 on
+	void enableFrameCache() { _decoder.enableFrameCache(); }
 	uint16 getCurFrame() const { return _currentFrame; }
 	uint16 getCurVerticalScroll() const { return _drawSurface.getOffsetFromOwner().y; }
+	uint16 getFullFrameHeight() const { return _fullFrame.h; }
 	uint16 getMaxScroll() const;
 
 	// The currently-visible scene background, in viewport-local coords. Used by
@@ -98,8 +106,10 @@ protected:
 	MoviePlayer _decoder;
 	uint16 _currentFrame;
 	uint16 _videoFormat;
+	uint _horizontalScroll;	// how far into a background wider than the viewport it shows
 	Graphics::ManagedSurface _fullFrame;
 	FrameAlpha _frameAlpha = kAlphaUnchecked;
+	bool _keepsAlpha = false;
 	Common::Rect _format1Bounds;
 	Common::Rect _format2Bounds;
 	Common::Point _stickyCursorPos;

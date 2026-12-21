@@ -55,7 +55,7 @@ bool BCBEngine::drawMainSceneScreen(bool lineReveal) {
 	}
 	mainScene->free();
 	delete mainScene;
-	_currentDisplayState = 1;
+	_currentDisplayState = kDisplayScene;
 	_sceneIdleMovieTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	_screen->update();
@@ -64,9 +64,13 @@ bool BCBEngine::drawMainSceneScreen(bool lineReveal) {
 
 bool BCBEngine::showActiveSceneChoiceControls() {
 	const int sceneChoiceUiSetToShowId = stateDword(kStateSceneChoiceUiSetToShowId);
-	if (_currentDisplayState != 1 && _currentDisplayState != 7)
+	if (_lastConversationId != sceneChoiceUiSetToShowId) {
+		_lastConversationId = sceneChoiceUiSetToShowId;
+		_lastConversationButton = 0;
+	}
+	if (_currentDisplayState != kDisplayScene && _currentDisplayState != kDisplaySceneReplay)
 		showMainSceneScreen();
-	_currentDisplayState = 1;
+	_currentDisplayState = kDisplayScene;
 
 	if (sceneChoiceUiSetToShowId == 0)
 		return false;
@@ -163,7 +167,7 @@ bool BCBEngine::isSceneChoiceButtonVisible(int buttonIndex) const {
 	const int choiceCount = (sceneChoiceUiSetToShowId >= 0 && sceneChoiceUiSetToShowId < (int)_sceneChoiceText.size()) ? MIN<int>(_sceneChoiceText[sceneChoiceUiSetToShowId].size(), 8) : 0;
 
 	return buttonIndex <= choiceCount ||
-		   (buttonIndex == _sceneChoiceTerminatorButtonIndex && stateDword(kStateSceneChoiceExtraButtonFlag) != 0);
+		(buttonIndex == _sceneChoiceTerminatorButtonIndex && stateDword(kStateSceneChoiceExtraButtonFlag) != 0);
 }
 
 void BCBEngine::drawSceneChoiceButtons(int sceneChoiceUiSetToShowId, bool present, int pressedButtonIndex) {
@@ -190,7 +194,7 @@ void BCBEngine::drawSceneChoiceButtons(int sceneChoiceUiSetToShowId, bool presen
 	const uint32 pressedTextColor = screen->format.RGBToColor(0x8c, 0x3c, 0x05);
 	const Common::Array<Common::U32String> &originalLabels = _sceneChoiceText[sceneChoiceUiSetToShowId];
 	const auto getChoiceLabel = [&](uint choiceIndex) -> Common::U32String {
-		return originalLabels[choiceIndex];
+		return translateTextForDisplay(kTextTranslationSceneChoice, sceneChoiceUiSetToShowId, choiceIndex, originalLabels[choiceIndex]);
 	};
 	const auto drawChoiceLabel = [&](const Common::U32String &label, int buttonIndex) {
 		if (!font)
@@ -236,7 +240,7 @@ void BCBEngine::drawSceneChoiceButtons(int sceneChoiceUiSetToShowId, bool presen
 		stateDword(kStateSceneChoiceExtraButtonFlag) != 0 &&
 		_sceneChoiceTerminatorButtonIndex > 0 &&
 		_sceneChoiceTerminatorButtonIndex < (int)ARRAYSIZE(kSceneChoiceButtonTable)) {
-		drawChoiceLabel(_sceneChoiceMoveText, _sceneChoiceTerminatorButtonIndex);
+		drawChoiceLabel(displayString("system.scene_choice_move").decode(), _sceneChoiceTerminatorButtonIndex);
 	}
 
 	if (present)
@@ -267,6 +271,7 @@ void BCBEngine::handleSceneChoiceSelection(int buttonIndex) {
 		return;
 
 	const int sceneChoiceUiSetToShowId = stateDword(kStateSceneChoiceUiSetToShowId);
+	_lastConversationButton = buttonIndex;
 	drawSceneChoiceButtons(sceneChoiceUiSetToShowId, true, buttonIndex);
 	delayWithEventPolling(80);
 
@@ -339,7 +344,7 @@ void BCBEngine::renderClockAndChipToSurface(Graphics::Surface &surface, int base
 
 void BCBEngine::drawAnalogClockAndChip(int baseHourOffset, int gameClockTicks, bool present) {
 	const Graphics::Surface *clockBacking = nullptr;
-	if (_currentDisplayState == 2 || _currentDisplayState == 8) {
+	if (_currentDisplayState == kDisplayMap || _currentDisplayState == kDisplayMapReplay) {
 		clockBacking = getUiBitmap("16mmap.bmp");
 	} else {
 		clockBacking = getUiBitmap(stateDword(kStateMainSceneNightFlag) != 0 ? "16mmainn.bmp" : "16mmain.bmp");

@@ -77,6 +77,9 @@ void BoyzEngine::runBeforeArcade(ArcadeShooting *arc) {
 	_currentActor = 0;
 	updateFromScript();
 	_shootsDestroyed.clear();
+	_maxHealth = getHitPoints(getTerritory(_currentLevel)) * 10;
+	if (_previousHealth > _maxHealth)
+		_previousHealth = _maxHealth;
 	_health = _previousHealth;
 	_selectedCorrectBox = 0;
 }
@@ -87,6 +90,7 @@ void BoyzEngine::runAfterArcade(ArcadeShooting *arc) {
 		delete _playerFrames[i];
 	}
 	_playerFrames.clear();
+	_junctionFrame.free();
 
 	if (_flashbackMode) {
 		resetStatistics();
@@ -234,6 +238,17 @@ void BoyzEngine::drawCursorArcade(const Common::Point &mousePos) {
 
 void BoyzEngine::drawPlayer() {
 	updateFromScript();
+
+	// The video is black at a junction, so keep the last frame before it
+	for (Shoots::iterator it = _shoots.begin(); it != _shoots.end(); ++it) {
+		if (it->direction > 0) {
+			int junction = it->bodyFrames.back().lastFrame();
+			int frame = _background->decoder->getCurFrame();
+			if (frame >= junction - 3 && frame < junction)
+				_junctionFrame.copyFrom(*_compositeSurface);
+		}
+	}
+
 	if (_arcadeMode != "YS")
 		drawImage(_portrait[_currentActor], 0, 200 - _portrait[_currentActor].h, true);
 }
@@ -269,7 +284,16 @@ void BoyzEngine::drawAmmo() {
 
 	Common::Rect ammoBarBox(320 - int(_ammo * w), 0, 320, _ammoBar[_currentActor].h / 2);
 	uint32 c = kHypnoColorGreen; // green
-	_compositeSurface->fillRect(ammoBarBox, c);
+	bool visible = true;
+
+	// Last bullet: red and blinking
+	if (_ammo == 1) {
+		c = kHypnoColorRed;
+		visible = (g_system->getMillis() / 150) % 2 == 0;
+	}
+
+	if (visible)
+		_compositeSurface->fillRect(ammoBarBox, c);
 
 	drawImage(_ammoBar[_currentActor], 320 - _ammoBar[_currentActor].w, 0, true);
 	for (int i = 1; i < _weaponMaxAmmo[_currentWeapon]; i++) {
@@ -442,6 +466,10 @@ int BoyzEngine::detectTarget(const Common::Point &mousePos) {
 }
 
 char BoyzEngine::selectDirection() {
+	// The video is black here, so show the frame saved during playback
+	if (_junctionFrame.getPixels())
+		drawImage(_junctionFrame, 0, 0, false);
+
 	Common::Event event;
 	Common::Rect button(252, 158, 315, 195);
 	Graphics::Surface *screen = _compositeSurface->convertTo(_compositeSurface->format, _background->decoder->getPalette());
@@ -475,11 +503,13 @@ char BoyzEngine::selectDirection() {
 							drawImage(*mapFrames[1], 0, 0, true);
 						}
 						viewingMap = !viewingMap;
-					} else if (!viewingMap && mousePos.x <= _screenH / 2) {
+					} else if (!viewingMap && mousePos.x <= _screenW / 2) {
+						playSound(_soundPath + _sound9, 1, _sound9Rate);
 						screen->free();
 						delete screen;
 						return 'L';
 					} else if (!viewingMap) {
+						playSound(_soundPath + _soundA, 1, _soundARate);
 						screen->free();
 						delete screen;
 						return 'R';
@@ -613,7 +643,9 @@ bool BoyzEngine::shoot(const Common::Point &mousePos, ArcadeShooting *arc, bool 
 				_background->decoder->pauseVideo(true);
 				MVideo video(_shoots[i].additionalVideo, Common::Point(0, 0), false, true, false);
 				disableCursor();
+				_mixer->setChannelVolume(_musicHandle, Audio::Mixer::kMaxChannelVolume / 3);
 				runIntro(video);
+				_mixer->setChannelVolume(_musicHandle, Audio::Mixer::kMaxChannelVolume);
 				defaultCursor();
 
 				if (_shoots[i].waitForClickAfterInteraction > 0) {
@@ -818,7 +850,10 @@ void BoyzEngine::missedTarget(Shoot *s, ArcadeShooting *arc) {
 			if (s->jumpToTimeAfterKilled == -1000) {
 				ArcadeTransition at("", 0, "", 0, s->explosionFrames[0].lastFrame() - 1);
 				at.loseLevel = true;
-				_transitions.push_front(at);
+				ArcadeTransitions::iterator it = _transitions.begin();
+				while (it != _transitions.end() && it->time < at.time)
+					++it;
+				_transitions.insert(it, at);
 			}
 		}
 		return;

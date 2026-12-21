@@ -20,6 +20,7 @@
  */
 
 #include "common/scummsys.h"
+#include "common/array.h"
 
 /* Intel Indeo 3 decompressor, derived from ffmpeg.
  *
@@ -88,6 +89,8 @@ private:
 
 	byte *_ModPred;
 	byte *_corrector_type;
+
+	Common::Array<byte> _tempU, _tempV;
 
 	void buildModPred();
 	void allocFrames();

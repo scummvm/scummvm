@@ -38,7 +38,7 @@
 
 
 enum {
-	kKyraDatVersion = 123
+	kKyraDatVersion = 124
 };
 
 const ExtractFilename extractFilenames[] = {

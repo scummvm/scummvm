@@ -91,6 +91,9 @@ RTFResource *BoltEngine::openRTF(const char *fileName) {
 }
 
 void BoltEngine::closeRTF(RTFResource *rtf) {
+	if (_rtfFileHandle == rtf->fileHandle)
+		_rtfFileHandle = nullptr;
+
 	_xp->closeFile(rtf->fileHandle);
 	_xp->freeMem(rtf->indexTableRawData);
 

@@ -93,8 +93,16 @@
 	output.writeUint32(endOffset);\
 	output.seek(endOffset);
 
-void NORETURN_PRE error(const char *s, ...) {
-	printf("%s\n", s);
+void error(const char *s, ...) {
+	char buf[1024];
+	va_list va;
+
+	va_start(va, s);
+	vsnprintf(buf, 1024, s, va);
+	va_end(va);
+
+	fprintf(stderr, "ERROR: %s!\n", buf);
+
 	exit(1);
 }
 

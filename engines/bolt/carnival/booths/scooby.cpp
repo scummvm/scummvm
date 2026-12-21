@@ -20,23 +20,54 @@
  */
 
 #include "common/memstream.h"
+#include "common/textconsole.h"
 
 #include "bolt/carnival/carnival.h"
+#include "bolt/carnival/cdi_pointer.h"
 
 namespace Bolt {
 
 namespace Carnival {
 
-bool CarnivalEngine::loadScoobyBaseAssets() {
-	if (!getBOLTGroup(_scoobyBoltLib, 0, 1))
-		return false;
+static const int16 kScoobyWallSoundWords[10] = { 0x27C, 0x27E, 0x278, 0x27A, 0x284, 0x286, 0x280, 0x282, 0x288, 0x28A };
 
-	_scoobyBaseData = memberAddr(_scoobyBoltLib, 0);
+int16 CarnivalEngine::scoobyLevelWord(int16 engineOffset) {
+	if (_isCDi && engineOffset >= 6)
+		engineOffset -= 2;
+
+	return (int16)READ_UINT16(_scoobyLevelData + engineOffset);
+}
+
+bool CarnivalEngine::loadScoobyBaseAssets() {
+	if (!getBOLTGroup(_scoobyBoltLib, _scoobyGroupBase, 1)) {
+		if (_isCDi)
+			warning("CarnivalEngine::loadScoobyBaseAssets(): The base group could not be loaded");
+
+		return false;
+	}
+
+	_scoobyBaseData = memberAddr(_scoobyBoltLib, _scoobyGroupBase);
+
+	if (_isCDi) {
+		_scoobyRtfOpen = openRtf(&_scoobyFile, "scooby.rtf", CDI_RTF_ID_SCOOBY, _scoobyHeaderBuffer, _scoobyMapBuffer, nullptr, &_scoobyBufferSet) ? 1 : 0;
+
+		if (_scoobyRtfOpen)
+			setDsCallbacks(flashScoobyHelpObjectCb);
+		else
+			warning("CarnivalEngine::loadScoobyBaseAssets(): The real-time file could not be opened");
+	}
+
 	return true;
 }
 
 void CarnivalEngine::cleanUpScoobyBaseAssets() {
-	freeBOLTGroup(_scoobyBoltLib, 0, 1);
+	if (_isCDi) {
+		setDsCallbacks(nullptr);
+		closeRtf(&_scoobyFile);
+	}
+
+	freeBOLTGroup(_scoobyBoltLib, _scoobyGroupBase, 1);
+	_scoobyBaseData = nullptr;
 }
 
 void CarnivalEngine::displayPicClipHack(byte *pic, int16 offsetX, int16 offsetY, int16 *clipRect, int16 displayMode) {
@@ -80,10 +111,13 @@ void CarnivalEngine::drawMovingWalls(int16 cellIdx, int16 direction, int16 picFr
 	if (bgFrame < 0)
 		bgFrame = 0;
 
-	int16 wallMarginX = READ_UINT16(_scoobyLevelData + 0x0E);
-	int16 wallMarginY = READ_UINT16(_scoobyLevelData + 0x10);
+	int16 wallMarginX = scoobyLevelWord(0x0E);
+	int16 wallMarginY = scoobyLevelWord(0x10);
 
 	int16 posX = 0, posY = 0;
+	int16 clipRect[4];
+	byte **wallPics = nullptr;
+	int16 wallFrame = 0;
 
 	// Compute position along wall's primary axis
 	switch (direction) {
@@ -114,18 +148,13 @@ void CarnivalEngine::drawMovingWalls(int16 cellIdx, int16 direction, int16 picFr
 		int16 picW = READ_UINT16(basePic + 0x0A);
 		int16 picH = READ_UINT16(basePic + 0x0C);
 
-		int16 clipRect[4];
 		clipRect[0] = posX;
 		clipRect[1] = posY;
 		clipRect[2] = picW;
 		clipRect[3] = picH;
 
-		displayPicClipHack(_scoobyBgPic, 0, 0, clipRect, 1);
-
-		if (bgFrame != 0) {
-			displayPic(_scoobyWallPicsA[bgFrame - 1], posX, posY, 1);
-		}
-
+		wallPics = _scoobyWallPicsA;
+		wallFrame = bgFrame;
 		break;
 	}
 
@@ -138,23 +167,38 @@ void CarnivalEngine::drawMovingWalls(int16 cellIdx, int16 direction, int16 picFr
 		int16 picW = READ_UINT16(basePic + 0x0A);
 		int16 picH = READ_UINT16(basePic + 0x0C);
 
-		int16 clipRect[4];
 		clipRect[0] = posX;
 		clipRect[1] = posY;
 		clipRect[2] = picW;
 		clipRect[3] = picH;
 
-		displayPicClipHack(_scoobyBgPic, 0, 0, clipRect, 1);
-
-		if (picFrame != 0) {
-			displayPic(_scoobyWallPicsB[picFrame - 1], posX, posY, 1);
-		}
-
+		wallPics = _scoobyWallPicsB;
+		wallFrame = picFrame;
 		break;
 	}
 
 	default:
-		break;
+		return;
+	}
+
+	if (_isCDi) {
+		byte clip[8];
+		WRITE_BE_UINT16(clip, clipRect[0]);
+		WRITE_BE_UINT16(clip + 2, clipRect[1]);
+		WRITE_BE_UINT16(clip + 4, clipRect[2]);
+		WRITE_BE_UINT16(clip + 6, clipRect[3]);
+
+		_clipPtr = clip;
+		drawPic(_scoobyBgPic, getResolvedPtr(_vPort, 4), 0, 0);
+		_clipPtr = nullptr;
+
+		if (wallFrame != 0)
+			drawPic(wallPics[wallFrame - 1], getResolvedPtr(_vPort, 4), posX, posY);
+	} else {
+		displayPicClipHack(_scoobyBgPic, 0, 0, clipRect, 1);
+
+		if (wallFrame != 0)
+			displayPic(wallPics[wallFrame - 1], posX, posY, 1);
 	}
 }
 
@@ -240,7 +284,7 @@ void CarnivalEngine::drawAllMovingWalls() {
 void CarnivalEngine::animateTransition(int16 memberIdx) {
 	_scoobyGameState.spriteFrameCount = 1;
 
-	_scoobyGameState.frameData[0] = memberAddr(_scoobyBoltLib, memberIdx - 1);
+	_scoobyGameState.frameData[0] = memberAddr(_scoobyBoltLib, _scoobyGroupBase + memberIdx - 1);
 
 	setSSpriteFrames(&_scoobySprite, _scoobyGameState.spriteFrameCount, _scoobyGameState.frameData, 1);
 
@@ -263,41 +307,52 @@ void CarnivalEngine::clearPictMSb(byte *pic) {
 
 void CarnivalEngine::initScoobyLevelGraphics() {
 	// Get palette from level data
-	byte *palette = memberAddr(_scoobyBoltLib, READ_UINT16(_scoobyLevelData));
+	byte *palette = memberAddr(_scoobyBoltLib, scoobyLevelWord(0));
+	byte *viewPortA = nullptr;
+	byte *viewPortB = nullptr;
 
 	// Get background pic based on display mode
 	int16 picMember;
 	if (_displayMode != 0) {
-		picMember = READ_UINT16(_scoobyLevelData + 4);
+		picMember = scoobyLevelWord(4);
 	} else {
-		picMember = READ_UINT16(_scoobyLevelData + 2);
+		picMember = scoobyLevelWord(2);
 	}
 
 	_scoobyBgPic = memberAddr(_scoobyBoltLib, picMember);
-	clearPictMSb(_scoobyBgPic);
 
-	// Drain non-timer events
-	uint32 dummy;
-	while (_xp->getEvent(etTimer, &dummy) != etTimer);
+	if (_isCDi) {
+		viewPortA = getResolvedPtr(_vPort, 0);
+		viewPortB = getResolvedPtr(_vPort, 4);
 
-	_xp->stopCycle();
-	_xp->setTransparency(false);
+		setUpViewPort(viewPortB, _scoobyBgPic, nullptr, setUpNoSaveBackCb, addRectNoSaveBackCb, restoreNoSaveBackCb);
+		setUpViewPort(viewPortA, nullptr, nullptr, setUpFillRectCb, nullptr, restoreFillRectCb);
+	} else {
+		clearPictMSb(_scoobyBgPic);
 
-	// Display palette to front surface
-	displayColors(palette, stBack, 0);
+		// Drain non-timer events
+		uint32 dummy;
+		while (_xp->getEvent(etTimer, &dummy) != etTimer);
 
-	// Display background to front surface
-	displayPic(_scoobyBgPic, _displayX, _displayY, stFront);
-	_xp->updateDisplay();
+		_xp->stopCycle();
+		_xp->setTransparency(false);
 
-	_xp->setTransparency(true);
+		// Display palette to front surface
+		displayColors(palette, stBack, 0);
 
-	// Display palette to both back surfaces
-	displayColors(palette, stFront, 0);
-	displayColors(palette, stBack, 1);
+		// Display background to front surface
+		displayPic(_scoobyBgPic, _displayX, _displayY, stFront);
+		_xp->updateDisplay();
 
-	// Display background to back surface
-	displayPic(_scoobyBgPic, _displayX, _displayY, stBack);
+		_xp->setTransparency(true);
+
+		// Display palette to both back surfaces
+		displayColors(palette, stFront, 0);
+		displayColors(palette, stBack, 1);
+
+		// Display background to back surface
+		displayPic(_scoobyBgPic, _displayX, _displayY, stBack);
+	}
 
 	drawAllMovingWalls();
 
@@ -306,9 +361,9 @@ void CarnivalEngine::initScoobyLevelGraphics() {
 
 	int16 spriteMember;
 	if (_scoobyGameState.direction == 6) {
-		spriteMember = 0x23;
+		spriteMember = _scoobyGroupBase + 0x23;
 	} else {
-		spriteMember = 0x22;
+		spriteMember = _scoobyGroupBase + 0x22;
 	}
 
 	_scoobyGameState.frameData[0] = memberAddr(_scoobyBoltLib, spriteMember);
@@ -319,54 +374,102 @@ void CarnivalEngine::initScoobyLevelGraphics() {
 	displaySSprite(&_scoobySprite, _scoobyGameState.scoobyX, _scoobyGameState.scoobyY);
 	animateSSprite(&_scoobySprite, 0);
 
-	// Setup palette cycle
-	XPCycleState cycleData[4];
-	byte *cycleMember = memberAddr(_scoobyBoltLib, READ_UINT16(_scoobyLevelData + 0x0A));
-	boltCycleToXPCycle(cycleMember, cycleData);
-	_xp->startCycle(cycleData);
+	if (_isCDi) {
+		stopCycle();
+		startFade(palette);
+		_fadeStatus &= 0xFFFD;
 
-	_xp->updateDisplay();
+		while (((_fadeStatus & 1) || _colorChange != 0) && !shouldQuit())
+			pumpSignals();
+
+		setPackedColor(0, 0xFF00);
+		setPackedColor(0x80, 0xFF00);
+
+		startCycleCDi(memberAddr(_scoobyBoltLib, scoobyLevelWord(0x0A)), 0);
+
+		setFlip(viewPortB);
+		setFlip(viewPortA);
+		flipPage();
+		waitFlip();
+
+		setUpViewPort(viewPortB, _scoobyBgPic, nullptr, setUpNoSaveBackCb, addRectNoSaveBackCb, restoreNoSaveBackCb);
+		drawAllMovingWalls();
+	} else {
+		// Setup palette cycle
+		XPCycleState cycleData[4];
+		byte *cycleMember = memberAddr(_scoobyBoltLib, scoobyLevelWord(0x0A));
+		boltCycleToXPCycle(cycleMember, cycleData);
+		_xp->startCycle(cycleData);
+
+		_xp->updateDisplay();
+	}
 }
 
 bool CarnivalEngine::initScoobyLevelAssets() {
 	uint32 maxPicSize = 0;
 
 	// Compute graphics group index from level number
-	_scoobySelectedGraphicsGroup = (_scoobyGameState.levelNumber - 1) * 0x100 + 0x100;
+	_scoobySelectedGraphicsGroup = _scoobyGroupBase + (_scoobyGameState.levelNumber - 1) * 0x100 + 0x100;
 
-	if (!getBOLTGroup(_scoobyBoltLib, _scoobySelectedGraphicsGroup, 1))
+	if (!getBOLTGroup(_scoobyBoltLib, _scoobySelectedGraphicsGroup, 1)) {
+		warning("CarnivalEngine::initScoobyLevelAssets(): The level group could not be loaded");
 		return false;
+	}
 
 	_scoobyLevelData = memberAddr(_scoobyBoltLib, _scoobySelectedGraphicsGroup);
 
 	// Load wall pic set A (4 pics at level data offset +6)
 	for (int16 i = 0; i < 4; i++) {
-		int16 memberIdx = READ_UINT16(_scoobyLevelData + 6) + i;
+		int16 memberIdx = scoobyLevelWord(6) + i;
 		_scoobyWallPicsA[i] = memberAddr(_scoobyBoltLib, memberIdx);
-		clearPictMSb(_scoobyWallPicsA[i]);
 
-		uint32 picSize = (uint32)READ_UINT16(_scoobyWallPicsA[i] + 0x0A) *
-						 (uint32)READ_UINT16(_scoobyWallPicsA[i] + 0x0C);
-		if (picSize > maxPicSize)
-			maxPicSize = picSize;
+		if (!_isCDi) {
+			clearPictMSb(_scoobyWallPicsA[i]);
+
+			uint32 picSize = (uint32)READ_UINT16(_scoobyWallPicsA[i] + 0x0A) *
+							 (uint32)READ_UINT16(_scoobyWallPicsA[i] + 0x0C);
+			if (picSize > maxPicSize)
+				maxPicSize = picSize;
+		}
 	}
 
 	// Load wall pic set B (5 pics at level data offset +8)
 	for (int16 i = 0; i < 5; i++) {
-		int16 memberIdx = READ_UINT16(_scoobyLevelData + 8) + i;
+		int16 memberIdx = scoobyLevelWord(8) + i;
 		_scoobyWallPicsB[i] = memberAddr(_scoobyBoltLib, memberIdx);
-		clearPictMSb(_scoobyWallPicsB[i]);
 
-		uint32 picSize = (uint32)READ_UINT16(_scoobyWallPicsB[i] + 0x0A) *
-						 (uint32)READ_UINT16(_scoobyWallPicsB[i] + 0x0C);
-		if (picSize > maxPicSize)
-			maxPicSize = picSize;
+		if (!_isCDi) {
+			clearPictMSb(_scoobyWallPicsB[i]);
+
+			uint32 picSize = (uint32)READ_UINT16(_scoobyWallPicsB[i] + 0x0A) *
+							 (uint32)READ_UINT16(_scoobyWallPicsB[i] + 0x0C);
+			if (picSize > maxPicSize)
+				maxPicSize = picSize;
+		}
 	}
 
-	// Allocate temp buffer for largest pic
-	_scoobyTempPic.pixelData = (byte *)_xp->allocMem(maxPicSize);
-	if (!_scoobyTempPic.pixelData)
-		return false;
+	if (_isCDi) {
+		for (int16 i = 0; i < 3; i++) {
+			_scoobyHelpEntries[i] = memberAddr(_scoobyBoltLib, scoobyLevelWord(0x0C) + i);
+
+			if (_scoobyHelpEntries[i] == nullptr) {
+				warning("CarnivalEngine::initScoobyLevelAssets(): The help object %d is missing", i);
+				return false;
+			}
+
+			_scoobyHelpPics[i] = memberAddr(_scoobyBoltLib, (int16)READ_UINT16(_scoobyHelpEntries[i] + 4));
+
+			if (_scoobyHelpPics[i] == nullptr) {
+				warning("CarnivalEngine::initScoobyLevelAssets(): The picture of the help object %d is missing", i);
+				return false;
+			}
+		}
+	} else {
+		// Allocate temp buffer for largest pic
+		_scoobyTempPic.pixelData = (byte *)_xp->allocMem(maxPicSize);
+		if (!_scoobyTempPic.pixelData)
+			return false;
+	}
 
 	// Determine effective level count (capped at 10)
 	if (_scoobyGameState.levelNumber > 10) {
@@ -400,17 +503,17 @@ bool CarnivalEngine::initScoobyLevelAssets() {
 
 		for (int16 j = 0; j < 4; j++) {
 			_scoobyGameState.wallStates[i][j] =
-				READ_UINT16(_scoobyLevelData + i * 8 + j * 2 + srcOffset);
+				scoobyLevelWord(i * 8 + j * 2 + srcOffset);
 		}
 	}
 
 	// Compute cell bounds and start positions for 5x5 grid
-	int16 cellW = READ_UINT16(_scoobyLevelData + 0x16);
-	int16 cellH = READ_UINT16(_scoobyLevelData + 0x18);
+	int16 cellW = scoobyLevelWord(0x16);
+	int16 cellH = scoobyLevelWord(0x18);
 
-	int16 yPos = READ_UINT16(_scoobyLevelData + 0x14);
+	int16 yPos = scoobyLevelWord(0x14);
 	for (int16 row = 0; row < 5; row++) {
-		int16 xPos = READ_UINT16(_scoobyLevelData + 0x12);
+		int16 xPos = scoobyLevelWord(0x12);
 
 		for (int16 col = 0; col < 5; col++) {
 			int16 cellIdx = row * 5 + col;
@@ -429,18 +532,50 @@ bool CarnivalEngine::initScoobyLevelAssets() {
 		yPos += cellH;
 	}
 
+	if (_isCDi) {
+		for (int16 i = 0; i < 10; i++)
+			_scoobyWallSoundLen[i + 1] = getScoobySoundInfo(scoobyLevelWord(kScoobyWallSoundWords[i]));
+
+		_scoobyAmbientSoundLen[1] = getScoobySoundInfo(_scoobyGroupBase + 0x24);
+		_scoobyAmbientSoundLen[2] = getScoobySoundInfo(_scoobyGroupBase + 0x25);
+	}
+
 	return true;
 }
 
 void CarnivalEngine::cleanUpScoobyLevelGraphics() {
-	_xp->stopCycle();
+	if (_isCDi)
+		stopCycle();
+	else
+		_xp->stopCycle();
+
 	freeBOLTGroup(_scoobyBoltLib, _scoobySelectedGraphicsGroup, 1);
+
+	_scoobyLevelData = nullptr;
+	_scoobyBgPic = nullptr;
+
+	for (int16 i = 0; i < 4; i++)
+		_scoobyWallPicsA[i] = nullptr;
+
+	for (int16 i = 0; i < 5; i++)
+		_scoobyWallPicsB[i] = nullptr;
+
+	for (int16 i = 0; i < 3; i++) {
+		_scoobyHelpEntries[i] = nullptr;
+		_scoobyHelpPics[i] = nullptr;
+	}
+
+	_scoobyBlinkEntry = nullptr;
+	_scoobyHoveredEntry = nullptr;
+
+	for (int16 i = 0; i < 6; i++)
+		_scoobyGameState.frameData[i] = nullptr;
 }
 
 void CarnivalEngine::setScoobySpriteDirection(int16 startMember) {
 	_scoobyGameState.spriteFrameCount = 6;
 
-	int16 memberIdx = startMember;
+	int16 memberIdx = _scoobyGroupBase + startMember;
 	for (int16 i = 0; i < 6; i++) {
 		_scoobyGameState.frameData[i] = memberAddr(_scoobyBoltLib, memberIdx + i);
 	}
@@ -449,6 +584,11 @@ void CarnivalEngine::setScoobySpriteDirection(int16 startMember) {
 }
 
 void CarnivalEngine::playSoundMapScooby(int16 memberIdx) {
+	if (_isCDi) {
+		playSoundMap(memberAddr(_scoobyBoltLib, memberIdx));
+		return;
+	}
+
 	byte *soundData = getBOLTMember(_scoobyBoltLib, memberIdx);
 	uint32 soundSize = memberSize(_scoobyBoltLib, memberIdx);
 
@@ -461,45 +601,47 @@ void CarnivalEngine::playWallSound() {
 	if (_scoobySoundPlaying == 0)
 		return;
 
-	_xp->stopSound();
+	if (!_isCDi)
+		_xp->stopSound();
 
-	int16 soundMember;
-	switch (_scoobySoundPlaying) {
-	case 1:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x27C);
-		break;
-	case 2:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x27E);
-		break;
-	case 3:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x278);
-		break;
-	case 4:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x27A);
-		break;
-	case 5:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x284);
-		break;
-	case 6:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x286);
-		break;
-	case 7:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x280);
-		break;
-	case 8:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x282);
-		break;
-	case 9:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x288);
-		break;
-	case 10:
-		soundMember = READ_UINT16(_scoobyLevelData + 0x28A);
-		break;
-	default:
+	if (_scoobySoundPlaying < 1 || _scoobySoundPlaying > 10)
+		return;
+
+	playSoundMapScooby(scoobyLevelWord(kScoobyWallSoundWords[_scoobySoundPlaying - 1]));
+}
+
+void CarnivalEngine::maintainScoobySound() {
+	if (_scoobySoundPlaying != 0) {
+		if (_scoobySoundPlaying < 1 || _scoobySoundPlaying > 10) {
+			warning("CarnivalEngine::maintainScoobySound(): The sound id %d is out of range", _scoobySoundPlaying);
+			return;
+		}
+
+		_scoobySoundTimer = _scoobyWallSoundLen[_scoobySoundPlaying];
+		playWallSound();
 		return;
 	}
 
-	playSoundMapScooby(soundMember);
+	_scoobySoundTimer--;
+	if (_scoobySoundTimer > 0)
+		return;
+
+	if (_scoobySoundMode != 0 && _scoobyAmbientTimer <= 0) {
+		if (_scoobySoundMode > 2) {
+			warning("CarnivalEngine::maintainScoobySound(): The sound mode %d is out of range", _scoobySoundMode);
+			return;
+		}
+
+		_scoobyAmbientTimer = _scoobyAmbientSoundLen[_scoobySoundMode];
+		updateScoobySound();
+		return;
+	}
+
+	_scoobyAmbientTimer--;
+}
+
+int16 CarnivalEngine::getScoobySoundInfo(int16 memberId) {
+	return (int16)soundMapFrames(memberAddr(_scoobyBoltLib, memberId));
 }
 
 void CarnivalEngine::animateWalls() {
@@ -643,8 +785,14 @@ void CarnivalEngine::animateWalls() {
 			_scoobySoundPlaying = 10;
 		}
 
-		playWallSound();
+		if (!_isCDi)
+			playWallSound();
+	} else if (_isCDi) {
+		_scoobySoundPlaying = 0;
 	}
+
+	if (_isCDi)
+		setFlip(getResolvedPtr(_vPort, 4));
 }
 
 void CarnivalEngine::decideDirection() {
@@ -763,10 +911,10 @@ void CarnivalEngine::updateScoobySound() {
 
 		break;
 	case 1:
-		playSoundMapScooby(0x24);
+		playSoundMapScooby(_scoobyGroupBase + 0x24);
 		break;
 	case 2:
-		playSoundMapScooby(0x25);
+		playSoundMapScooby(_scoobyGroupBase + 0x25);
 		break;
 	default:
 		break;
@@ -811,10 +959,10 @@ void CarnivalEngine::updateScoobyLocation() {
 		return;
 
 	// Scooby is outside all cells, force movement back toward grid
-	int16 gridStartX = READ_UINT16(_scoobyLevelData + 0x12);
-	int16 cellW = READ_UINT16(_scoobyLevelData + 0x16);
-	int16 gridStartY = READ_UINT16(_scoobyLevelData + 0x14);
-	int16 cellH = READ_UINT16(_scoobyLevelData + 0x18);
+	int16 gridStartX = scoobyLevelWord(0x12);
+	int16 cellW = scoobyLevelWord(0x16);
+	int16 gridStartY = scoobyLevelWord(0x14);
+	int16 cellH = scoobyLevelWord(0x18);
 
 	if (gridStartX > _scoobyGameState.scoobyX) {
 		_scoobyGameState.velocityX = -3;
@@ -832,33 +980,48 @@ void CarnivalEngine::updateScoobyLocation() {
 		_scoobyGameState.velocityX = 0;
 		_scoobyGameState.velocityY = 3;
 		setScoobySpriteDirection(0x12);
+	} else {
+		warning("CarnivalEngine::updateScoobyLocation(): Error detecting direction to walk off screen");
 	}
+
+	int32 screenLeft = _isCDi ? 0 : _displayX;
+	int32 screenRight = _isCDi ? 0x17F : _displayX + _displayWidth;
+	int32 screenTop = _isCDi ? 0 : _displayY;
+	int32 screenBottom = _isCDi ? 0xEF : _displayY + _displayHeight;
 
 	// Scroll Scooby off-screen
 	int16 halfW = READ_UINT16(_scoobyBaseData + 0x0A) / 2;
 
 	while (!shouldQuit()) {
-		if (_displayX - halfW >= _scoobyGameState.scoobyX)
+		if (screenLeft - halfW >= _scoobyGameState.scoobyX)
 			break;
 
-		if (_displayX + _displayWidth + halfW <= _scoobyGameState.scoobyX)
+		if (screenRight + halfW <= _scoobyGameState.scoobyX)
 			break;
 
 		int16 halfH = READ_UINT16(_scoobyBaseData + 0x0C) / 2;
-		if (_displayY - halfH >= _scoobyGameState.scoobyY)
+		if (screenTop - halfH >= _scoobyGameState.scoobyY)
 			break;
 
-		if (_displayY + _displayHeight + halfH <= _scoobyGameState.scoobyY)
+		if (screenBottom + halfH <= _scoobyGameState.scoobyY)
 			break;
 
 		// Still visible, animate one frame
 		setSSpriteVelocity(&_scoobySprite, _scoobyGameState.velocityX, _scoobyGameState.velocityY);
 		animateSSprite(&_scoobySprite, 0);
-		_xp->updateDisplay();
 
-		uint32 dummy;
-		if (_xp->getEvent(etSound, &dummy) == etSound)
-			updateScoobySound();
+		if (_isCDi) {
+			setFlip(getResolvedPtr(_vPort, 0));
+			flipPage();
+			waitFlip();
+			maintainScoobySound();
+		} else {
+			_xp->updateDisplay();
+
+			uint32 dummy;
+			if (_xp->getEvent(etSound, &dummy) == etSound)
+				updateScoobySound();
+		}
 
 		getSSpriteLoc(&_scoobySprite, &loc);
 		_scoobyGameState.scoobyX = loc.x;
@@ -866,7 +1029,11 @@ void CarnivalEngine::updateScoobyLocation() {
 	}
 
 	// Scooby left the screen, level complete
-	_xp->stopSound();
+	if (_isCDi)
+		abortSoundMap();
+	else
+		_xp->stopSound();
+
 	_scoobyGameState.levelComplete = 1;
 
 	_scoobyGameState.levelNumber++;
@@ -1024,6 +1191,11 @@ void CarnivalEngine::updateScoobyWalls() {
 }
 
 void CarnivalEngine::updateScoobyDirection(int16 inputDir) {
+	if (_isCDi) {
+		ccReadController(0, &_scoobyPacket);
+		inputDir = _scoobyPacket.direction;
+	}
+
 	int16 cell = _scoobyGameState.scoobyCell;
 
 	// If at cell center, wall passable, and no transition active then accept immediately
@@ -1112,6 +1284,9 @@ void CarnivalEngine::updateScoobyDirection(int16 inputDir) {
 	} else {
 		_scoobyGameState.transitionTarget = resolvedDir;
 		decideDirection();
+
+		if (_isCDi)
+			_intPtr->frameCount = _scoobyInactivityFrames;
 	}
 }
 
@@ -1128,17 +1303,17 @@ void CarnivalEngine::updateScoobyTransition() {
 			_scoobyTransitioning = 0;
 			break;
 		case 0:
-			setScoobySpriteDirection(0x0C);
-			_scoobyTransitioning = 0;
-			break;
-		case 2:
 			if (_scoobyTransitionFrom == 4) {
 				animateTransition(0x1C);
 				_scoobyTransitionFrom = 0;
 			} else {
-				setScoobySpriteDirection(0x0);
+				setScoobySpriteDirection(0x0C);
 				_scoobyTransitioning = 0;
 			}
+			break;
+		case 2:
+			setScoobySpriteDirection(0x0);
+			_scoobyTransitioning = 0;
 			break;
 		case 4:
 			if (_scoobyTransitionFrom == 0) {
@@ -1327,6 +1502,9 @@ epilogue:
 	setSSpriteVelocity(&_scoobySprite, _scoobyGameState.velocityX, _scoobyGameState.velocityY);
 	animateSSprite(&_scoobySprite, 0);
 
+	if (_isCDi)
+		setFlip(getResolvedPtr(_vPort, 0));
+
 	int16 soundMode;
 	if (_scoobyGameState.currentAnim == -2 || _scoobyGameState.currentAnim == -3) {
 		soundMode = 0;
@@ -1336,7 +1514,10 @@ epilogue:
 		soundMode = 1;
 	}
 
-	setScoobySound(soundMode);
+	if (_isCDi)
+		_scoobySoundMode = soundMode;
+	else
+		setScoobySound(soundMode);
 }
 
 bool CarnivalEngine::initScoobyLevel() {
@@ -1347,13 +1528,13 @@ bool CarnivalEngine::initScoobyLevel() {
 	int16 level;
 	switch (_scoobyDifficulty) {
 	case 0:
-		level = READ_UINT16(_scoobyLevelData + 0x1A);
+		level = scoobyLevelWord(0x1A);
 		break;
 	case 1:
-		level = READ_UINT16(_scoobyLevelData + 0xE4);
+		level = scoobyLevelWord(0xE4);
 		break;
 	case 2:
-		level = READ_UINT16(_scoobyLevelData + 0x1AE);
+		level = scoobyLevelWord(0x1AE);
 		break;
 	default:
 		goto skipLevelSet;
@@ -1414,8 +1595,28 @@ bool CarnivalEngine::resumeScoobyLevel() {
 	return true;
 }
 
+int16 CarnivalEngine::readScoobyField(Common::SeekableReadStream *stream, bool wide) {
+	if (wide)
+		return (int16)stream->readSint32BE();
+
+	return stream->readSint16BE();
+}
+
+void CarnivalEngine::writeScoobyField(Common::WriteStream *stream, int16 value, bool wide) {
+	if (wide)
+		stream->writeSint32BE(value);
+	else
+		stream->writeSint16BE(value);
+}
+
 bool CarnivalEngine::initScooby() {
 	_xp->randomize();
+
+	if (_isCDi) {
+		int16 framesPerSecond = _palFlag ? 50 : 60;
+		_intPtr->flipReload = framesPerSecond / 12;
+		_scoobyInactivityFrames = framesPerSecond * 30000 / 1000;
+	}
 
 	_scoobyMoveRequested = 0;
 	_scoobyTransitioning = 0;
@@ -1451,14 +1652,15 @@ bool CarnivalEngine::initScooby() {
 		}
 	}
 
-	byte scoobyStateBuf[0x11A];
+	byte scoobyStateBuf[0x128];
+	const int recordSize = _isCDi ? 0x128 : 0x11A;
 	if (!vLoad(scoobyStateBuf, "Scooby")) {
 		_scoobyGameState.levelNumber = 1;
 
 		if (!initScoobyLevel())
 			return false;
 	} else {
-		Common::SeekableReadStream *scoobyStateReadStream = new Common::MemoryReadStream(scoobyStateBuf, sizeof(scoobyStateBuf), DisposeAfterUse::NO);
+		Common::SeekableReadStream *scoobyStateReadStream = new Common::MemoryReadStream(scoobyStateBuf, recordSize, DisposeAfterUse::NO);
 
 		_scoobyGameState.levelNumber = scoobyStateReadStream->readSint16BE(); // +0x00
 
@@ -1471,13 +1673,13 @@ bool CarnivalEngine::initScooby() {
 			for (int j = 0; j < 4; j++)
 				_scoobyGameState.wallStates[i][j] = scoobyStateReadStream->readSint16BE();
 
-		_scoobyGameState.scoobyCell = scoobyStateReadStream->readSint16BE();       // +0xE0
-		_scoobyGameState.scoobySavedCell = scoobyStateReadStream->readSint16BE();  // +0xE2
-		_scoobyGameState.leftNeighbor = scoobyStateReadStream->readSint16BE();     // +0xE4
-		_scoobyGameState.rightNeighbor = scoobyStateReadStream->readSint16BE();    // +0xE6
-		_scoobyGameState.upNeighbor = scoobyStateReadStream->readSint16BE();       // +0xE8
-		_scoobyGameState.downNeighbor = scoobyStateReadStream->readSint16BE();     // +0xEA
-		_scoobyGameState.activeLevel = scoobyStateReadStream->readSint16BE();      // +0xEC
+		_scoobyGameState.scoobyCell = readScoobyField(scoobyStateReadStream, _isCDi);       // +0xE0
+		_scoobyGameState.scoobySavedCell = readScoobyField(scoobyStateReadStream, _isCDi);  // +0xE2
+		_scoobyGameState.leftNeighbor = readScoobyField(scoobyStateReadStream, _isCDi);     // +0xE4
+		_scoobyGameState.rightNeighbor = readScoobyField(scoobyStateReadStream, _isCDi);    // +0xE6
+		_scoobyGameState.upNeighbor = readScoobyField(scoobyStateReadStream, _isCDi);       // +0xE8
+		_scoobyGameState.downNeighbor = readScoobyField(scoobyStateReadStream, _isCDi);     // +0xEA
+		_scoobyGameState.activeLevel = readScoobyField(scoobyStateReadStream, _isCDi);      // +0xEC
 		_scoobyGameState.scoobyX = scoobyStateReadStream->readSint16BE();          // +0xEE
 		_scoobyGameState.scoobyY = scoobyStateReadStream->readSint16BE();          // +0xF0
 		_scoobyGameState.velocityX = scoobyStateReadStream->readSint16BE();        // +0xF2
@@ -1494,7 +1696,7 @@ bool CarnivalEngine::initScooby() {
 			_scoobyGameState.frameData[i] = nullptr;
 		}
 
-		assert(scoobyStateReadStream->pos() == 0x11A);
+		assert(scoobyStateReadStream->pos() == recordSize);
 		delete scoobyStateReadStream;
 
 		if (_scoobyGameState.levelComplete != 0) {
@@ -1506,16 +1708,20 @@ bool CarnivalEngine::initScooby() {
 		}
 	}
 
-	_xp->setFrameRate(12);
+	if (!_isCDi)
+		_xp->setFrameRate(12);
+
 	return true;
 }
 
 void CarnivalEngine::cleanUpScooby() {
-	vSave(&_scoobyGlobalSaveData, 0x3C, "ScoobyGlobal");
+	if (!vSave(&_scoobyGlobalSaveData, 0x3C, "ScoobyGlobal"))
+		warning("CarnivalEngine::cleanUpScooby(): The global save data could not be saved");
 
-	// Serialize the game state into a flat 0x11A-byte BE buffer
-	byte scoobyStateBuf[0x11A] = {0};
-	Common::MemoryWriteStream *scoobyStateWriteStream = new Common::MemoryWriteStream(scoobyStateBuf, sizeof(scoobyStateBuf));
+	// Serialize the game state into a flat BE buffer
+	byte scoobyStateBuf[0x128] = {0};
+	const int recordSize = _isCDi ? 0x128 : 0x11A;
+	Common::MemoryWriteStream *scoobyStateWriteStream = new Common::MemoryWriteStream(scoobyStateBuf, recordSize);
 
 	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.levelNumber); // +0x00
 
@@ -1528,13 +1734,13 @@ void CarnivalEngine::cleanUpScooby() {
 		for (int j = 0; j < 4; j++)
 			scoobyStateWriteStream->writeSint16BE(_scoobyGameState.wallStates[i][j]);
 
-	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.scoobyCell);       // +0xE0
-	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.scoobySavedCell);  // +0xE2
-	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.leftNeighbor);     // +0xE4
-	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.rightNeighbor);    // +0xE6
-	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.upNeighbor);       // +0xE8
-	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.downNeighbor);     // +0xEA
-	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.activeLevel);      // +0xEC
+	writeScoobyField(scoobyStateWriteStream, _scoobyGameState.scoobyCell, _isCDi);       // +0xE0
+	writeScoobyField(scoobyStateWriteStream, _scoobyGameState.scoobySavedCell, _isCDi);  // +0xE2
+	writeScoobyField(scoobyStateWriteStream, _scoobyGameState.leftNeighbor, _isCDi);     // +0xE4
+	writeScoobyField(scoobyStateWriteStream, _scoobyGameState.rightNeighbor, _isCDi);    // +0xE6
+	writeScoobyField(scoobyStateWriteStream, _scoobyGameState.upNeighbor, _isCDi);       // +0xE8
+	writeScoobyField(scoobyStateWriteStream, _scoobyGameState.downNeighbor, _isCDi);     // +0xEA
+	writeScoobyField(scoobyStateWriteStream, _scoobyGameState.activeLevel, _isCDi);      // +0xEC
 	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.scoobyX);          // +0xEE
 	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.scoobyY);          // +0xF0
 	scoobyStateWriteStream->writeSint16BE(_scoobyGameState.velocityX);        // +0xF2
@@ -1549,24 +1755,28 @@ void CarnivalEngine::cleanUpScooby() {
 	for (int i = 0; i < 6; i++) // +0x102
 		scoobyStateWriteStream->writeUint32BE(0); // pointers saved as zero
 
-	// Sanity check: should be exactly 0x11A
-	assert(scoobyStateWriteStream->pos() == 0x11A);
+	// Sanity check: should be exactly the record size
+	assert(scoobyStateWriteStream->pos() == recordSize);
+	delete scoobyStateWriteStream;
 
-	vSave(scoobyStateBuf, 0x11A, "Scooby");
+	if (!vSave(scoobyStateBuf, recordSize, "Scooby"))
+		warning("CarnivalEngine::cleanUpScooby(): The level data could not be saved");
 
 	cleanUpScoobyLevelGraphics();
 	cleanUpScoobyBaseAssets();
 
-	if (_scoobyTempPic.pixelData) {
-		_xp->freeMem(_scoobyTempPic.pixelData);
-		_scoobyTempPic.pixelData = nullptr;
-		_scoobyTempPic.width = 0;
-		_scoobyTempPic.height = 0;
-	}
+	if (!_isCDi) {
+		if (_scoobyTempPic.pixelData) {
+			_xp->freeMem(_scoobyTempPic.pixelData);
+			_scoobyTempPic.pixelData = nullptr;
+			_scoobyTempPic.width = 0;
+			_scoobyTempPic.height = 0;
+		}
 
-	_xp->setFrameRate(0);
-	_xp->fillDisplay(0, 0);
-	_xp->updateDisplay();
+		_xp->setFrameRate(0);
+		_xp->fillDisplay(0, 0);
+		_xp->updateDisplay();
+	}
 }
 
 int16 CarnivalEngine::helpScooby() {
@@ -1618,7 +1828,7 @@ int16 CarnivalEngine::helpScooby() {
 
 	// Load 3 help screen entries
 	for (int16 i = 0; i < 3; i++) {
-		int16 memberIdx = READ_UINT16(_scoobyLevelData + 0x0C) + i;
+		int16 memberIdx = scoobyLevelWord(0x0C) + i;
 		helpEntries[i] = memberAddr(_scoobyBoltLib, memberIdx);
 
 		byte *entry = helpEntries[i];
@@ -1644,9 +1854,9 @@ int16 CarnivalEngine::helpScooby() {
 		_xp->getPalette(READ_UINT16(entry + 0x0A), READ_UINT16(entry + 0x0C), entry + 0x42);
 	}
 
-	// Position cursor at bottom-right of first help pic
-	int16 cursorX = READ_UINT16(helpPics[0] + 6) + READ_UINT16(helpPics[0] + 0x0A) - 10;
-	int16 cursorY = READ_UINT16(helpPics[0] + 8) + READ_UINT16(helpPics[0] + 0x0C) - 10;
+	// Position cursor at bottom-right of second help pic
+	int16 cursorX = READ_UINT16(helpPics[1] + 6) + READ_UINT16(helpPics[1] + 0x0A) - 10;
+	int16 cursorY = READ_UINT16(helpPics[1] + 8) + READ_UINT16(helpPics[1] + 0x0C) - 10;
 	_xp->setCursorPos(cursorX, cursorY);
 	_xp->setCursorColor(0, 127, 127);
 	_xp->disableController();
@@ -1835,15 +2045,272 @@ void CarnivalEngine::hiliteScoobyHelpObject(byte *entry, int16 highlight) {
 	if (!entry)
 		return;
 
-	if (highlight != 0) {
-		// Set highlighted palette
-		_xp->setPalette(READ_UINT16(entry + 0x0C), READ_UINT16(entry + 0x0A), entry + 0x0E);
+	setHelpColors(entry + ((highlight != 0) ? 0x0E : 0x42), READ_UINT16(entry + 0x0A), READ_UINT16(entry + 0x0C), 13, false);
+
+	if (highlight != 0)
 		WRITE_UINT32(entry + 6, READ_UINT32(entry + 6) | 1);
-	} else {
-		// Set normal palette
-		_xp->setPalette(READ_UINT16(entry + 0x0C), READ_UINT16(entry + 0x0A), entry + 0x42);
+	else
+		WRITE_UINT32(entry + 6, READ_UINT32(entry + 6) & ~1);
+}
+
+void CarnivalEngine::flashScoobyHelpObject(uint32 code, uint32 value) {
+	bool endOfRecord = (code & 0x100000) != 0;
+
+	if (_scoobyHelpFrame >= 0 && _scoobyHelpFrame < 2 * kScoobyHelpBlinkSteps) {
+		hiliteScoobyHelpObject(_scoobyBlinkEntry, _scoobyBlinkEntry == _scoobyHoveredEntry ? 1 : 0);
+
+		if (endOfRecord) {
+			if (_scoobyHelpFrame == 0)
+				_scoobyBlinkEntry = _scoobyHelpEntries[1];
+			else if (_scoobyHelpFrame == 2)
+				_scoobyBlinkEntry = _scoobyHelpEntries[2];
+			else
+				_scoobyBlinkEntry = nullptr;
+
+			_scoobyBlinkTimer = 0;
+			hiliteScoobyHelpObject(_scoobyBlinkEntry, 1);
+		}
+
+		_scoobyHelpFrame++;
+	}
+
+	if (!endOfRecord || _dsPlayNRecords == 0) {
+		_scoobyHelpFrame = -1;
+		_scoobyBlinkEntry = nullptr;
+	}
+}
+
+void CarnivalEngine::flashScoobyHelpObjectCb(uint32 code, uint32 value) {
+	((CarnivalEngine *)g_engine)->flashScoobyHelpObject(code, value);
+}
+
+int16 CarnivalEngine::helpScoobyCDi() {
+	byte *viewPortA = getResolvedPtr(_vPort, 0);
+	byte *pic = _scoobyHelpPics[1];
+	int16 cursorX = (int16)(READ_UINT16(pic + 6) + READ_UINT16(pic + 0x0A) - 10);
+	int16 cursorY = (int16)(READ_UINT16(pic + 8) + READ_UINT16(pic + 0x0C) - 10);
+	byte *backButton = nullptr;
+	int16 framesPerSecond = _palFlag ? 50 : 60;
+	int16 blinkFrames = framesPerSecond * 500 / 1000;
+	int16 result = 0;
+	bool done = false;
+
+	animateSSprite(&_scoobySprite, 0);
+
+	for (int16 i = 0; i <= 2; i++)
+		drawPic(_scoobyHelpPics[i], viewPortA, 0, 0);
+
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+
+	for (int16 i = 0; i <= 2; i++) {
+		byte *entry = _scoobyHelpEntries[i];
+
+		if (READ_UINT32(entry) == 2)
+			backButton = entry;
+
+		for (int16 k = 0; k < (int16)READ_UINT16(entry + 0x0C); k++)
+			WRITE_UINT32(entry + 0x42 + 4 * k, getPackedColor((uint16)((int16)READ_UINT16(entry + 0x0A) + k)));
+
 		WRITE_UINT32(entry + 6, READ_UINT32(entry + 6) & ~1);
 	}
+
+	cursorPos(cursorX, cursorY);
+	_currentCursorColor = 0xFFFF;
+	cursorColor(0xFFFF, CDI_CURSOR_BLINK);
+	showCursor();
+
+	_scoobyHoveredEntry = nullptr;
+
+	while (!done && !shouldQuit()) {
+		waitFrame(1);
+		ccReadController(0, &_scoobyPacket);
+
+		cursorX += _scoobyPacket.deltaX;
+		cursorY += _scoobyPacket.deltaY;
+		clampCursor(&cursorX, &cursorY);
+		cursorPos(cursorX, cursorY);
+
+		byte *hitEntry = nullptr;
+		for (int16 i = 0; i <= 2; i++) {
+			byte *helpPic = _scoobyHelpPics[i];
+			int16 picX = (int16)READ_UINT16(helpPic + 6);
+			int16 picY = (int16)READ_UINT16(helpPic + 8);
+
+			if (cursorX < picX)
+				continue;
+
+			if (picX + (int32)READ_UINT16(helpPic + 0x0A) <= cursorX)
+				continue;
+
+			if (cursorY < picY)
+				continue;
+
+			if (picY + (int32)READ_UINT16(helpPic + 0x0C) <= cursorY)
+				continue;
+
+			hitEntry = _scoobyHelpEntries[i];
+			break;
+		}
+
+		if (hitEntry != _scoobyHoveredEntry) {
+			if (_scoobyHoveredEntry != nullptr && _scoobyHoveredEntry != _scoobyBlinkEntry && _scoobyHoveredEntry != backButton)
+				hiliteScoobyHelpObject(_scoobyHoveredEntry, 0);
+
+			_scoobyHoveredEntry = hitEntry;
+
+			if (hitEntry != nullptr && hitEntry != _scoobyBlinkEntry)
+				hiliteScoobyHelpObject(hitEntry, 1);
+
+			_colorChange = 1;
+		}
+
+		if (backButton != nullptr && (READ_UINT32(backButton + 6) & 1)) {
+			if ((_scoobyRtfOpen == 0 || _dsPlayback == 0) && _scoobyHoveredEntry != backButton && _scoobyBlinkEntry != backButton) {
+				hiliteScoobyHelpObject(backButton, 0);
+				_colorChange = 1;
+			}
+		}
+
+		if (_scoobyBlinkEntry != nullptr) {
+			_scoobyBlinkTimer++;
+
+			if (blinkFrames <= _scoobyBlinkTimer) {
+				_scoobyBlinkTimer = 0;
+				hiliteScoobyHelpObject(_scoobyBlinkEntry, (READ_UINT32(_scoobyBlinkEntry + 6) & 1) == 0 ? 1 : 0);
+				_colorChange = 1;
+			}
+		}
+
+		if (((_scoobyPacket.buttonA | _scoobyPacket.buttonB) & 1) == 0)
+			continue;
+
+		int16 playing = _dsPlayback;
+		if (playing != 0) {
+			hiliteScoobyHelpObject(backButton, backButton == _scoobyHoveredEntry ? 1 : 0);
+			_colorChange = 1;
+			dsAbort();
+		}
+
+		if (_scoobyHoveredEntry == nullptr)
+			continue;
+
+		uint32 type = READ_UINT32(_scoobyHoveredEntry);
+		if (type == 0) {
+			result = (int16)type;
+			done = true;
+		} else if (type == 1) {
+			_scoobyShowHelp = 0;
+			result = (int16)type;
+			done = true;
+		} else if (type == 2) {
+			if (playing != 0)
+				continue;
+
+			if (_scoobyRtfOpen == 0)
+				continue;
+
+			uint32 label = 0xBBB30001;
+			if (dsSeek(&_scoobyFile, 1, &label) == -1)
+				continue;
+
+			if (dsPlay(&_scoobyBufferSet, 2 * kScoobyHelpBlinkSteps + 1) == -1)
+				continue;
+
+			_scoobyHelpFrame = 0;
+		} else {
+			warning("CarnivalEngine::helpScoobyCDi(): Unknown help object ID %d", (int)type);
+		}
+	}
+
+	hideCursor();
+	hiliteScoobyHelpObject(_scoobyHelpEntries[0], 0);
+	_colorChange = 1;
+
+	waitFrame(framesPerSecond / 3);
+
+	for (int16 i = 0; i <= 2; i++)
+		hiliteScoobyHelpObject(_scoobyHelpEntries[i], 0);
+
+	animateSSprite(&_scoobySprite, 0);
+	setFlip(viewPortA);
+	flipPage();
+	waitFlip();
+
+	return result;
+}
+
+int16 CarnivalEngine::playScoobyCDi() {
+	int16 result = 0x10;
+	int16 inputDir = -1;
+
+	_intPtr->frameCount = _scoobyInactivityFrames;
+	_intPtr->frameStep = 0xFFFF;
+
+	ccReadController(0, &_scoobyPacket);
+	ccReadController(0, &_scoobyPacket);
+
+	while (!shouldQuit()) {
+		updateScoobyLocation();
+
+		if (_scoobyGameState.levelComplete != 0)
+			break;
+
+		updateScoobyDirection(inputDir);
+		updateScoobyTransition();
+		updateScoobyWalls();
+		flipPage();
+		waitFlip();
+		maintainScoobySound();
+
+		if (_scoobyShowHelp == 0 && (int16)_intPtr->frameCount > 0 && ((_scoobyPacket.buttonA | _scoobyPacket.buttonB) & 1) == 0)
+			continue;
+
+		if (_scoobyGameState.currentAnim != -2 && _scoobyGameState.currentAnim != -3) {
+			_scoobyGameState.velocityX = 0;
+			_scoobyGameState.velocityY = 0;
+
+			if (_scoobyGameState.direction == 2)
+				_scoobyGameState.transitionTarget = -2;
+			else
+				_scoobyGameState.transitionTarget = -3;
+
+			_scoobyDesiredDir = -1;
+			_scoobyInputHoldCount = 0;
+			_scoobyMoveRequested = 1;
+
+			while (_scoobyTransitioning != 0 && !shouldQuit()) {
+				updateScoobyTransition();
+				updateScoobyWalls();
+				flipPage();
+				waitFlip();
+			}
+
+			updateScoobyTransition();
+			updateScoobyWalls();
+			flipPage();
+			waitFlip();
+
+			updateScoobyTransition();
+			updateScoobyWalls();
+			flipPage();
+			waitFlip();
+		}
+
+		if (helpScoobyCDi() == 0) {
+			result = 5;
+			break;
+		}
+
+		_scoobyMoveRequested = 0;
+		_intPtr->frameCount = _scoobyInactivityFrames;
+	}
+
+	if (result == 0x10 && _scoobyGameState.levelComplete == 0)
+		result = 5;
+
+	return result;
 }
 
 int16 CarnivalEngine::xpDirToBOLTDir(uint32 xpDir) {
@@ -1875,6 +2342,9 @@ int16 CarnivalEngine::xpDirToBOLTDir(uint32 xpDir) {
 }
 
 int16 CarnivalEngine::playScooby() {
+	if (_isCDi)
+		return playScoobyCDi();
+
 	int16 inputDir = -1;
 
 	// Check if help screen should show on startup
@@ -1934,19 +2404,37 @@ int16 CarnivalEngine::playScooby() {
 
 int16 CarnivalEngine::scoobyGame(int16 prevBooth) {
 	int16 result = 5;
+	int16 prevInactivity = 0;
 
-	if (!openBOLTLib(&_scoobyBoltLib, &_scoobyBoltCallbacks, assetPath("scooby.blt")))
-		return result;
+	if (_isCDi) {
+		_scoobyBoltLib = _boothsBoltLib;
+		_scoobyGroupBase = 0x4000;
+	} else {
+		if (!openBOLTLib(&_scoobyBoltLib, &_scoobyBoltCallbacks, assetPath("scooby.blt").c_str()))
+			return result;
 
-	int16 prevInactivity = _xp->setInactivityTimer(30);
+		_scoobyGroupBase = 0;
+		prevInactivity = _xp->setInactivityTimer(30);
+	}
 
 	if (initScooby()) {
+		if (_isCDi)
+			_pointer->setSteeringAllowed(true);
+
 		result = playScooby();
+
+		if (_isCDi)
+			_pointer->setSteeringAllowed(false);
 	}
 
 	cleanUpScooby();
-	_xp->setInactivityTimer(prevInactivity);
-	closeBOLTLib(&_scoobyBoltLib);
+
+	if (_isCDi) {
+		_scoobyBoltLib = nullptr;
+	} else {
+		_xp->setInactivityTimer(prevInactivity);
+		closeBOLTLib(&_scoobyBoltLib);
+	}
 
 	return result;
 }
@@ -1961,7 +2449,13 @@ void CarnivalEngine::swapScoobyHelpEntry() {
 	WRITE_UINT32(data + 6, READ_BE_UINT32(data + 6));
 	WRITE_UINT16(data + 0x0A, READ_BE_UINT16(data + 0x0A));
 	WRITE_UINT16(data + 0x0C, READ_BE_UINT16(data + 0x0C));
-	unpackColors(13, data + 0x0E);
+
+	if (_isCDi) {
+		for (int16 i = 0; i < 13; i++)
+			WRITE_UINT32(data + 0x0E + 4 * i, READ_BE_UINT32(data + 0x0E + 4 * i));
+	} else {
+		unpackColors(13, data + 0x0E);
+	}
 }
 
 void CarnivalEngine::swapScoobyWordArray() {

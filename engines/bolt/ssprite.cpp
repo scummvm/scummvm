@@ -24,6 +24,9 @@
 namespace Bolt {
 
 void BoltEngine::setUpSSprite(SSprite *sprite, int16 frameCount, byte **frameData, int16 frameRate, int16 velocityX, int16 velocityY) {
+	if (_isCDi)
+		*sprite = SSprite();
+
 	sprite->frameCount = frameCount;
 	sprite->frameData = frameData;
 	sprite->frameRate = frameRate;
@@ -55,9 +58,14 @@ void BoltEngine::animateSSprite(SSprite *sprite, int16 page) {
 			return;
 		}
 
-		_xp->fillDisplay(0, stFront);
 		byte *frame = sprite->frameData[sprite->currentFrame];
-		displayPic(frame, sprite->x, sprite->y, page);
+		if (_isCDi) {
+			drawPic(frame, getResolvedPtr(_vPort, 4 * page), sprite->x, sprite->y);
+		} else {
+			_xp->fillDisplay(0, stFront);
+			displayPic(frame, sprite->x, sprite->y, page);
+		}
+
 		return;
 	}
 
@@ -132,9 +140,13 @@ void BoltEngine::animateSSprite(SSprite *sprite, int16 page) {
 	if (sprite->updateFunc) {
 		sprite->updateFunc();
 	} else {
-		_xp->fillDisplay(0, stFront);
 		byte *frame = sprite->frameData[sprite->currentFrame];
-		displayPic(frame, sprite->x, sprite->y, page);
+		if (_isCDi) {
+			drawPic(frame, getResolvedPtr(_vPort, 4 * page), sprite->x, sprite->y);
+		} else {
+			_xp->fillDisplay(0, stFront);
+			displayPic(frame, sprite->x, sprite->y, page);
+		}
 	}
 
 	// Stop countdown
@@ -233,8 +245,6 @@ void BoltEngine::setSSpritePath(SSprite *sprite, byte *pathData, int16 pathCount
 bool BoltEngine::inSSprite(SSprite *sprite, int16 x, int16 y) {
 	_spriteCollTempX = sprite->collX;
 	_spriteCollTempY = sprite->collY;
-	_spriteCollTempW = sprite->collW;
-	_spriteCollTempH = sprite->collH;
 
 	_spriteScreenX = sprite->x + _spriteCollTempX;
 	_spriteScreenY = sprite->y + _spriteCollTempY;

@@ -185,8 +185,12 @@ void SequenceLockPuzzle::execute() {
 			}
 		}
 
+		// The flag is set at once, so that the records of the scene can act on it
+		// while the solve sound plays, like the ones of Nancy18 scenes 3890-3893
+		// that turn off the power circuits
 		if (_numPressed == _switches.size() && !isMoving) {
 			_isSolved = true;
+			NancySceneState.setEventFlag(_solveScene._flag);
 			playSoundBlock(_solveSoundBlock);
 			_state = kActionTrigger;
 		}
@@ -200,7 +204,7 @@ void SequenceLockPuzzle::execute() {
 				break;
 			}
 
-			_solveScene.execute();
+			NancySceneState.changeScene(_solveScene._sceneChange);
 		} else {
 			_exitScene.execute();
 		}

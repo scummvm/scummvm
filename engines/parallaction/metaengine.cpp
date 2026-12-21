@@ -80,6 +80,7 @@ public:
 	Common::KeymapArray initKeymaps(const char *target) const override;
 
 	SaveStateList listSaves(const char *target) const override;
+	SaveStateDescriptor querySaveMetaInfos(const char *target, int slot) const override;
 	int getMaximumSaveSlot() const override;
 	bool removeSaveState(const char *target, int slot) const override;
 	Common::String getSavegameFile(int saveGameIdx, const char *target) const override {
@@ -97,7 +98,8 @@ bool ParallactionMetaEngine::hasFeature(MetaEngineFeature f) const {
 	return
 		(f == kSupportsListSaves) ||
 		(f == kSimpleSavesNames) ||
-		(f == kSupportsDeleteSave);
+		(f == kSupportsDeleteSave) ||
+		(f == kSavesUseExtendedFormat);
 }
 
 bool Parallaction::Parallaction::hasFeature(EngineFeature f) const {
@@ -183,6 +185,10 @@ Common::KeymapArray ParallactionMetaEngine::initKeymaps(const char *target) cons
 }
 
 SaveStateList ParallactionMetaEngine::listSaves(const char *target) const {
+	// only Big Red Adventure uses the extended saves
+	if (ConfMan.get("gameid", target) == "bra")
+		return MetaEngine::listSaves(target);
+
 	Common::SaveFileManager *saveFileMan = g_system->getSavefileManager();
 
 	Common::StringArray filenames = saveFileMan->listSavefiles(getSavegameFilePattern(target));
@@ -205,6 +211,14 @@ SaveStateList ParallactionMetaEngine::listSaves(const char *target) const {
 	// Sort saves based on slot number.
 	Common::sort(saveList.begin(), saveList.end(), SaveStateDescriptorSlotComparator());
 	return saveList;
+}
+
+SaveStateDescriptor ParallactionMetaEngine::querySaveMetaInfos(const char *target, int slot) const {
+	// only Big Red Adventure uses the extended saves
+	if (ConfMan.get("gameid", target) == "bra")
+		return MetaEngine::querySaveMetaInfos(target, slot);
+
+	return SaveStateDescriptor();
 }
 
 int ParallactionMetaEngine::getMaximumSaveSlot() const { return 99; }

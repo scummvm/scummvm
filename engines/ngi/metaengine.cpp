@@ -27,6 +27,7 @@
 
 #include "graphics/surface.h"
 
+#include "ngi/achievements_tables.h"
 #include "ngi/ngi.h"
 #include "ngi/detection.h"
 #include "ngi/gameloader.h"
@@ -51,6 +52,15 @@ Common::Language NGIEngine::getLanguage() const {
 	return _gameDescription->desc.language;
 }
 
+bool NGIEngine::isAndroidFullPipe() const {
+	// the scenes of the 2015 revision differ (see ngi.h)
+	return getGameGID() == GID_FULLPIPE && _gameVersion >= 201501;
+}
+
+Common::Platform NGIEngine::getPlatform() const {
+	return _gameDescription->desc.platform;
+}
+
 const char *NGIEngine::getGameId() const {
 	return _gameDescription->desc.gameId;
 }
@@ -59,7 +69,31 @@ int NGIEngine::getGameGID() const {
 	return _gameDescription->gameId;
 }
 
+const char *NGIEngine::getGameFile() const {
+	// the first file of the detection entry is the start file of the game (*.gam)
+	return _gameDescription->desc.filesDescriptions[0].fileName;
+}
+
 } // End of namspace Fullpipe
+
+namespace NGI {
+
+static const ADExtraGuiOptionsMap optionsList[] = {
+	{
+		GAMEOPTION_WIDESCREEN,
+		{
+			_s("Widescreen mode"),
+			_s("Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 game area"),
+			"widescreen",
+			true,
+			0,
+			0
+		}
+	},
+	AD_EXTRA_GUI_OPTIONS_TERMINATOR
+};
+
+} // End of namespace NGI
 
 class NGIMetaEngine : public AdvancedMetaEngine<NGI::NGIGameDescription> {
 public:
@@ -67,26 +101,44 @@ public:
 		return "ngi";
 	}
 
+	const ADExtraGuiOptionsMap *getAdvancedExtraGuiOptions() const override {
+		return NGI::optionsList;
+	}
+
 	bool hasFeature(MetaEngineFeature f) const override;
 
 	int getMaximumSaveSlot() const override { return 99; }
+
+	const Common::AchievementDescriptionList *getAchievementDescriptionList() const override {
+		return NGI::achievementDescriptionList;
+	}
 
 	Common::Error createInstance(OSystem *syst, Engine **engine, const NGI::NGIGameDescription *desc) const override;
 
 	Common::KeymapArray initKeymaps(const char *target) const override;
 
-    Common::String getSavegameFile(int saveGameIdx, const char *target) const override {
-	    if (saveGameIdx == kSavegameFilePattern) {
-	    	// Pattern requested
-	    	const char *pattern = "%s.s##";
-	    	return Common::String::format(pattern, "fullpipe");
-	    } else {
-	    	// Specific filename requested
-	    	const char *pattern = "%s.s%02d";
-	    	return Common::String::format(pattern, "fullpipe", saveGameIdx);
-	    }
-	}
+	Common::String getSavegameFile(int saveGameIdx, const char *target) const override;
 };
+
+// Only the Windows Full Pipe keeps the save names of the original game (fullpipe.sNN, the format of
+// the old engine); a target without a platform is a Windows one, as it was before the Android build
+static bool usesWindowsSaveNames(const char *target) {
+	if (!target || !ConfMan.hasKey("gameid", target) || ConfMan.get("gameid", target) != "fullpipe")
+		return false;
+	if (!ConfMan.hasKey("platform", target))
+		return true;
+	const Common::Platform platform = Common::parsePlatform(ConfMan.get("platform", target));
+	return platform != Common::kPlatformAndroid && platform != Common::kPlatformIOS;
+}
+
+Common::String NGIMetaEngine::getSavegameFile(int saveGameIdx, const char *target) const {
+	if (usesWindowsSaveNames(target)) {
+		if (saveGameIdx == kSavegameFilePattern)
+			return "fullpipe.s##";
+		return Common::String::format("fullpipe.s%02d", saveGameIdx);
+	}
+	return AdvancedMetaEngine<NGI::NGIGameDescription>::getSavegameFile(saveGameIdx, target);
+}
 
 bool NGIMetaEngine::hasFeature(MetaEngineFeature f) const {
 	return checkExtendedSaves(f) || (f == kSupportsLoadingDuringStartup);
@@ -121,6 +173,13 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 
 	Common::Action *act;
 
+	// the Android build takes all keys itself (CDebugger reads words): map only the pointer
+	// these games read the keyboard themselves (ESC, space, F12, cheats)
+	const Common::String gameId = ConfMan.get("gameid", target);
+	const bool ownKeys = gameId == "pilot7" || gameId == "popovich" || gameId == "dobrynya" || gameId == "luntik" || gameId == "lostpilots";
+	const Platform platform = parsePlatform(ConfMan.get("platform", target));
+	const bool androidKeys = ownKeys || platform == kPlatformAndroid || platform == kPlatformIOS;
+
 	act = new Action(kStandardActionLeftClick, _("Move / Interact"));
 	act->setLeftClickEvent();
 	act->addDefaultInputMapping("MOUSE_LEFT");
@@ -133,37 +192,39 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("JOY_B");
 	engineKeymap->addAction(act);
 
-	act = new Action("PAUSE", _("Pause"));
-	act->setCustomEngineActionEvent(kActionPause);
-	act->addDefaultInputMapping("ESCAPE");
-	act->addDefaultInputMapping("JOY_Y");
-	engineKeymap->addAction(act);
+	if (!androidKeys) {
+		act = new Action("PAUSE", _("Pause"));
+		act->setCustomEngineActionEvent(kActionPause);
+		act->addDefaultInputMapping("ESCAPE");
+		act->addDefaultInputMapping("JOY_Y");
+		engineKeymap->addAction(act);
 
-	// I18N: Stops all currently playing sounds.
-	act = new Action("STOPSOUNDS", _("Stop sounds"));
-	act->setCustomEngineActionEvent(kActionStopSounds);
-	act->addDefaultInputMapping("t");
-	act->addDefaultInputMapping("JOY_LEFT");
-	engineKeymap->addAction(act);
+		// I18N: Stops all currently playing sounds.
+		act = new Action("STOPSOUNDS", _("Stop sounds"));
+		act->setCustomEngineActionEvent(kActionStopSounds);
+		act->addDefaultInputMapping("t");
+		act->addDefaultInputMapping("JOY_LEFT");
+		engineKeymap->addAction(act);
 
-	act = new Action("TOGGLEMUTE", _("Toggle mute"));
-	act->setCustomEngineActionEvent(kActionToggleMute);
-	act->addDefaultInputMapping("u");
-	act->addDefaultInputMapping("JOY_DOWN");
-	engineKeymap->addAction(act);
+		act = new Action("TOGGLEMUTE", _("Toggle mute"));
+		act->setCustomEngineActionEvent(kActionToggleMute);
+		act->addDefaultInputMapping("u");
+		act->addDefaultInputMapping("JOY_DOWN");
+		engineKeymap->addAction(act);
 
-	act = new Action("TOGGLEINV", _("Toggle inventory"));
-	act->setCustomEngineActionEvent(kActionInventory);
-	act->addDefaultInputMapping("SPACE");
-	act->addDefaultInputMapping("JOY_X");
-	engineKeymap->addAction(act);
+		act = new Action("TOGGLEINV", _("Toggle inventory"));
+		act->setCustomEngineActionEvent(kActionInventory);
+		act->addDefaultInputMapping("SPACE");
+		act->addDefaultInputMapping("JOY_X");
+		engineKeymap->addAction(act);
 
-	// I18N: Opens the help screen.
-	act = new Action("TOGGLEHELP", _("Help"));
-	act->setCustomEngineActionEvent(kActionHelp);
-	act->addDefaultInputMapping("F1");
-	act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
-	engineKeymap->addAction(act);
+		// I18N: Opens the help screen.
+		act = new Action("TOGGLEHELP", _("Help"));
+		act->setCustomEngineActionEvent(kActionHelp);
+		act->addDefaultInputMapping("F1");
+		act->addDefaultInputMapping("JOY_LEFT_SHOULDER");
+		engineKeymap->addAction(act);
+	}
 
 	act = new Action("SKIP", _("Skip intro"));
 	act->setCustomEngineActionEvent(kActionSkipIntro);
@@ -187,7 +248,7 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 	dialogKeymap->addAction(act);
 
 	// Demo has no map
-	if (!(isDemo && parseLanguage(ConfMan.get("language", target)) == RU_RUS)) {
+	if (!androidKeys && !(isDemo && parseLanguage(ConfMan.get("language", target)) == RU_RUS)) {
 		act = new Action("OPENMAP", _("Open map"));
 		act->setCustomEngineActionEvent(kActionMapOpen);
 		act->addDefaultInputMapping("TAB");
@@ -200,6 +261,17 @@ Common::KeymapArray NGIMetaEngine::initKeymaps(const char *target) const {
 		act->addDefaultInputMapping("ESCAPE");
 		act->addDefaultInputMapping("JOY_RIGHT");
 		mapKeymap->addAction(act);
+	}
+
+	if (ownKeys) {
+		delete mapKeymap;
+		delete introKeymap;
+		delete creditsKeymap;
+		delete dialogKeymap;
+
+		KeymapArray ownKeymaps(1);
+		ownKeymaps[0] = engineKeymap;
+		return ownKeymaps;
 	}
 
 	KeymapArray keymaps(5);

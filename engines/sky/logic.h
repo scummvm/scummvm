@@ -121,6 +121,7 @@ class AutoRoute;
 class Control;
 class Disk;
 class Grid;
+class Intro;
 class Mouse;
 class MusicBase;
 class Screen;
@@ -142,9 +143,11 @@ public:
 		Text *skyText,
 		MusicBase *skyMusic,
 		Mouse *skyMouse,
-		Sound *skySound);
+		Sound *skySound,
+		Intro *skyIntro);
 	~Logic();
 	void engine();
+	bool isRunningScripts() const { return _runningScripts; }
 	void useControlInstance(Control *control) { _skyControl = control; }
 
 	uint16 mouseScript(uint32 scrNum, Compact *scriptComp);
@@ -170,6 +173,7 @@ private:
 	const LogicTable *_logicTable;
 	const McodeTable *_mcodeTable;
 	bool _liveInv;
+	bool _runningScripts;
 
 protected:
 	void push(uint32);
@@ -300,7 +304,7 @@ protected:
 	bool fnWaitSwingEnd(uint32 a, uint32 b, uint32 c);
 	bool fnSkipIntroCode(uint32 a, uint32 b, uint32 c);
 	bool fnBlankScreen(uint32 a, uint32 b, uint32 c);
-	bool fnPrintCredit(uint32 a, uint32 b, uint32 c);
+	bool fnPrintCredit(uint32 id, uint32 x, uint32 y);
 	bool fnLookAt(uint32 a, uint32 b, uint32 c);
 	bool fnLincTextModule(uint32 a, uint32 b, uint32 c);
 	bool fnTextKill2(uint32 a, uint32 b, uint32 c);
@@ -329,6 +333,8 @@ protected:
 
 	uint32 _currentSection;
 
+	int _creditLoopCount; // for ibass
+
 	Common::RandomSource _rnd;
 
 	SkyCompact	*_skyCompact;
@@ -340,6 +346,7 @@ protected:
 	AutoRoute	*_skyAutoRoute;
 	Mouse		*_skyMouse;
 	Control		*_skyControl;
+	Intro		*_skyIntro;
 
 	friend class Debugger;
 };

@@ -1,0 +1,211 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/events.h"
+#include "common/system.h"
+#include "graphics/cursorman.h"
+#include "hollywood/runaway/runaway1/graphics.h"
+#include "hollywood/runaway/runaway3/engine.h"
+
+namespace Hollywood {
+namespace Runaway3 {
+
+uint RunawayEngine::almanacEntries(uint page) const {
+	// Each bit unlocks one of the twelve narrated panels on this page.
+	const byte *flags = _state.flags;
+	if (_bank == 2) {
+		if (page == 0)
+			return 0xf87;
+		if (page < 3)
+			return 0xfff;
+		if (page != 3)
+			return 0;
+		return 1 | (flags[kTriedHatch] << 1) | ((hasItem(kBox) || flags[kCasinoUnlocked]) << 2) |
+			((flags[kBoardState] && (hasItem(kMarker) || flags[kChuckState] == 2)) << 3) |
+			(flags[kGaveMint] << 4) | ((flags[kBoardState] == 3) << 5) | ((flags[kOfferedBraces] != 0) << 6) |
+			(flags[kCasinoUnlocked] << 7) | ((flags[kCasinoHatch] != 0) << 8) | ((flags[kChuckState] != 0) << 9) |
+			((flags[kChuckState] == 2) << 10);
+	}
+	switch (page) {
+	case 0:
+		// The prologue fills in as Brian recovers his memories.
+		return _state.room == kIroningRoom ? 0xfff : _bank == 5 ? 0xfbf : 0xf87;
+	case 6:
+		if (_state.room == kIroningRoom)
+			return 0xfff;
+		if (_bank != 5)
+			return 0;
+		return ((1 << (5 + flags[kCoconutState])) - 1) | (flags[kGaveCoconut] << 8) |
+			(flags[kGrenadeUSB] << 9) | (flags[kEvidence] << 10);
+	case 7:
+		if (_state.room != kIroningRoom)
+			return 0;
+		return 7 | (flags[kWindowOpen] << 3) | (flags[kMarkedScarf] << 4) | (flags[kFullBucket] << 5);
+	case 8:
+		return 1;
+	default:
+		return 0xfff;
+	}
+}
+
+void RunawayEngine::showAlmanac() {
+	// The last three pages tell the same chapter from different viewpoints.
+	struct Page {
+		byte background, pictures;
+		uint32 speech;
+	};
+	static const Page pages[] = {
+		{40, 54, 90050000}, {41, 55, 90000000}, {42, 56, 90100000},
+		{43, 57, 90200000}, {44, 58, 90300000}, {45, 59, 90450000},
+		{48, 60, 90600000}, {47, 62, 90500000}, {46, 61, 90400000}
+	};
+	static const Common::Point positions[] = {
+		{263, 312}, {263, 451}, {463, 173}, {463, 312}, {463, 451}, {663, 173},
+		{663, 312}, {863, 34}, {863, 173}, {863, 312}, {1063, 34}, {1063, 173}
+	};
+	Common::File file;
+	Common::Array<byte> buttons, data;
+	Runaway2::RoomGraphic left, right, numbers, play, pictures;
+	auto load = [&](uint chunk, Runaway2::RoomGraphic &graphic) {
+		return readRunawayIndexedChunk(file, 24, 319, chunk, data) && graphic.loadPackedAnimation(Common::move(data), true);
+	};
+	if (!file.open("RESOURCE.000") || !loadInterfaceMask(file, 64, 1, buttons) ||
+			!load(51, left) || !load(52, right) || !load(53, numbers) || !load(63, play)) {
+		fail("Cannot load the Runaway 3 almanac");
+		return;
+	}
+
+	_toolbarTime = _spot = 0;
+	_scrollLeft = _scrollRight = false;
+	_cursor = -1;
+	CursorMan.replaceCursor(_cursors.getSubArea(Common::Rect(64, 64)), 32, 32, 0);
+	CursorMan.showMouse(true);
+	Graphics::ManagedSurface background;
+	uint page = _bank == 2 ? 3 : _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
+	uint loaded = ARRAYSIZE(pages);
+	uint panel = 0;
+	int voice = -1;
+	uint32 start = 0;
+	bool playAll = false;
+	while (running()) {
+		const Page &p = pages[page];
+		const uint entries = almanacEntries(page);
+		if (page != loaded) {
+			if (!readRunawayIndexedChunk(file, 24, 319, p.background, data) ||
+					!decodeRunawaySurface(data, kWidth, kHeight, background) || !load(p.pictures, pictures)) {
+				fail("Cannot load a Runaway 3 almanac page");
+				break;
+			}
+			loaded = page;
+		}
+		auto button = [&](Common::Point pos) -> byte {
+			return _screen.getBounds().contains(pos) ? buttons[pos.y * kWidth + pos.x] : 0;
+		};
+		Common::Event event;
+		byte hit = 0;
+		bool close = false;
+		while (_eventMan->pollEvent(event)) {
+			if (event.type == Common::EVENT_MOUSEMOVE)
+				_mouse = event.mouse;
+			if (event.type == Common::EVENT_RBUTTONDOWN ||
+					(event.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && event.customType == kCancelAction)) {
+				close = true;
+				break;
+			}
+			if (event.type == Common::EVENT_LBUTTONDOWN) {
+				_mouse = event.mouse;
+				hit = button(_mouse);
+				break;
+			}
+		}
+		if (close || !running())
+			break;
+		if (hit) {
+			_audio.stopSpeech();
+			_subtitle.clear();
+			voice = -1;
+			panel = 0;
+			playAll = hit == 13;
+			if (hit == 14 && page > 0) {
+				--page;
+				continue;
+			}
+			if (hit == 15 && page + 1 < ARRAYSIZE(pages)) {
+				++page;
+				continue;
+			}
+			if (hit <= 12 && (entries & (1 << (hit - 1))))
+				panel = hit;
+		}
+
+		if (voice >= 0 && _system->getMillis() - start >= _audio.lineDuration()) {
+			if (_audio.lineId(voice + 1) / 10 == _audio.lineId(voice) / 10 && _audio.playLine(voice + 1, _subtitle)) {
+				++voice;
+				start = _system->getMillis();
+			} else {
+				voice = -1;
+				_subtitle.clear();
+				panel = playAll ? panel + 1 : 0;
+			}
+		}
+		if (voice < 0 && playAll) {
+			if (!panel)
+				panel = 1;
+			while (panel <= 12 && !(entries & (1 << (panel - 1))))
+				++panel;
+			if (panel > 12) {
+				panel = 0;
+				playAll = false;
+			}
+		}
+		if (panel && voice < 0) {
+			voice = _audio.findLine(p.speech + panel * 1000);
+			if (voice < 0 || !_audio.playLine(voice, _subtitle)) {
+				panel = 0;
+				playAll = false;
+				voice = -1;
+			}
+			start = _system->getMillis();
+		}
+		const byte hover = button(_mouse);
+		_screen.blitFrom(background);
+		if (page > 0)
+			left.draw(_screen, Common::Point(), hover == 14);
+		if (page + 1 < ARRAYSIZE(pages))
+			right.draw(_screen, Common::Point(), hover == 15);
+		play.draw(_screen, Common::Point(), hover == 13);
+		for (uint i = 0; i < ARRAYSIZE(positions); ++i) {
+			if (entries & (1 << i)) {
+				pictures.draw(_screen, positions[i], i);
+				if (hover != i + 1 && panel != i + 1)
+					numbers.draw(_screen, positions[i], i);
+			}
+		}
+		drawSubtitle();
+		present(_screen);
+		_system->delayMillis(10);
+	}
+	_audio.stopSpeech();
+	_subtitle.clear();
+}
+
+} // End of namespace Runaway3
+} // End of namespace Hollywood

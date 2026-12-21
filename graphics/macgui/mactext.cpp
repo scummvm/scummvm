@@ -68,7 +68,11 @@ bool MacFontRun::equals(MacFontRun &to) {
 }
 
 Common::CodePage MacFontRun::getEncoding() {
-	if (wm->_mode & kWMModeWin95)
+	// Resolve the actual font before choosing an encoding. A legacy font
+	// family can fall back to a Unicode TrueType font; encoding its text as
+	// Mac Roman would turn non-ASCII letters into unrelated glyphs.
+	const Font *resolvedFont = getFont();
+	if ((wm->_mode & kWMModeWin95) || wm->_fontMan->isUnicodeFont(resolvedFont))
 		return Common::kUtf8;
 	return wm->_fontMan->getFontEncoding(fontId);
 }
@@ -452,6 +456,8 @@ void MacText::enforceTextFont(uint16 fontId) {
 	for (uint i = 0; i < _canvas._text.size(); i++) {
 		for (uint j = 0; j < _canvas._text[i].chunks.size(); j++) {
 			_canvas._text[i].chunks[j].fontId = fontId;
+			_canvas._text[i].chunks[j].font = nullptr;
+			_canvas._text[i].chunks[j].getFont();
 		}
 	}
 
@@ -580,6 +586,8 @@ void MacText::setTextChunks(int start, int end, int param, void (*callback)(MacF
 
 void setTextFontCallback(MacFontRun &macFontRun, int fontId) {
 	macFontRun.fontId = fontId;
+	macFontRun.font = nullptr;
+	macFontRun.getFont();
 }
 
 void MacText::setTextFont(int fontId, int start, int end) {
@@ -588,6 +596,8 @@ void MacText::setTextFont(int fontId, int start, int end) {
 
 void setTextSlantCallback(MacFontRun &macFontRun, int textSlant) {
 	macFontRun.textSlant = textSlant;
+	macFontRun.font = nullptr;
+	macFontRun.getFont();
 }
 
 void MacText::setTextSlant(int textSlant, int start, int end) {
@@ -598,6 +608,8 @@ void MacText::enforceTextSlant(int textSlant) {
 	for (uint i = 0; i < _canvas._text.size(); i++) {
 		for (uint j = 0; j < _canvas._text[i].chunks.size(); j++) {
 			_canvas._text[i].chunks[j].textSlant = textSlant;
+			_canvas._text[i].chunks[j].font = nullptr;
+			_canvas._text[i].chunks[j].getFont();
 		}
 	}
 
@@ -1858,6 +1870,57 @@ Common::U32String MacText::getMouseLink(int x, int y) {
 		return _canvas._text[row].chunks[chunk].link;
 
 	return Common::U32String();
+}
+
+Common::Array<MacTextLink> MacText::getLinks() {
+	Common::Array<MacTextLink> links;
+	// Whether the previous chunk was part of the last link, which may go on
+	bool inLink = false;
+
+	for (uint row = 0; row < _canvas._text.size(); row++) {
+		MacTextLine &line = _canvas._text[row];
+		if (line.table || !line.picfname.empty()) {
+			inLink = false;
+			continue;
+		}
+
+		const int alignOffset = _canvas.getAlignOffset(row);
+		const int top = line.y;
+		const int bottom = line.y + getLineHeight(row);
+		int col = 0;
+
+		for (uint i = 0; i < line.chunks.size(); i++) {
+			const MacFontRun &chunk = line.chunks[i];
+			const int len = chunk.text.size();
+			if (len == 0)
+				continue;
+
+			if (chunk.link.empty()) {
+				inLink = false;
+			} else {
+				// getLineWidth() measures the characters before the given column
+				const int left = _canvas.getLineWidth(row, false, col) + alignOffset;
+				const int right = _canvas.getLineWidth(row, false, col + len) + alignOffset;
+				const Common::Rect bounds(left, top, MAX(left + 1, right), bottom);
+				const Common::U32String target(chunk.link);
+
+				if (inLink && links.back().link == target) {
+					links.back().text += chunk.text;
+					links.back().bounds.extend(bounds);
+				} else {
+					MacTextLink link;
+					link.link = target;
+					link.text = chunk.text;
+					link.bounds = bounds;
+					links.push_back(link);
+				}
+				inLink = true;
+			}
+			col += len;
+		}
+	}
+
+	return links;
 }
 
 void MacText::getRowCol(int x, int y, int *sx, int *sy, int *row, int *col, int *chunk_) {

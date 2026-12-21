@@ -64,7 +64,8 @@ int indexFunctions(lua_State *L);
 bool pushField(lua_State *L, int tableIndex, const char *name);
 
 // Reads a field of the table at an index. A missing field leaves the value alone
-// and returns false, one of the wrong type is a script error.
+// and returns false, one of the wrong type is a script error. A flag of the wrong
+// type is skipped like a missing one, as in the original.
 bool readField(lua_State *L, int tableIndex, const char *name, Common::String &value);
 bool readField(lua_State *L, int tableIndex, const char *name, double &value);
 bool readField(lua_State *L, int tableIndex, const char *name, int &value);

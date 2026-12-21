@@ -19,11 +19,13 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/system.h"
 #include "graphics/font.h"
 #include "graphics/screen.h"
 #include "graphics/surface.h"
 #include "harold/bcb/bcb.h"
+#include "harold/bcb/cinema.h"
 #include "harold/bcb/script.h"
 #include "harold/bcb/static_data.h"
 
@@ -41,9 +43,8 @@ bool BCBEngine::showInitialLogoScreen() {
 	logo->free();
 	delete logo;
 
-	_currentDisplayState = 10;
+	_currentDisplayState = kDisplayLogo;
 	_titleButtonsActive = false;
-	_systemButtonsVisible = false;
 	_initialLogoElapsedTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	return true;
@@ -52,21 +53,43 @@ bool BCBEngine::showInitialLogoScreen() {
 bool BCBEngine::showTitleScreen() {
 	stopGameOverMusic();
 	if (_titleBitmap && _titleBitmap->format != g_system->getScreenFormat()) {
+		delete _cinemaMenu;
+		_cinemaMenu = nullptr;
 		_titleBitmap->free();
 		delete _titleBitmap;
 		_titleBitmap = nullptr;
 	}
 
-	if (!_titleBitmap)
+	const Common::String &target = ConfMan.getActiveDomainName();
+	const bool completed = ConfMan.hasKey("bcb_completed", target) && ConfMan.getBool("bcb_completed", target);
+	if (completed && _engineDataAvailable && !_cinemaMenu) {
+		_cinemaMenu = new CinemaViewer(*this);
+		if (!_cinemaMenu->load()) {
+			delete _cinemaMenu;
+			_cinemaMenu = nullptr;
+		}
+	}
+	const bool cinemaAvailable = completed && _cinemaMenu;
+	if (_titleBitmap && _cinemaAvailable != cinemaAvailable) {
+		_titleBitmap->free();
+		delete _titleBitmap;
+		_titleBitmap = nullptr;
+	}
+	_cinemaAvailable = cinemaAvailable;
+	if (!_titleBitmap) {
 		_titleBitmap = loadBitmap("16mtitle.bmp");
+		if (_titleBitmap && _textTranslation.packageArchive)
+			applyTranslatedTitleMenu(*_titleBitmap, _textTranslation);
+		if (_titleBitmap && _cinemaAvailable)
+			_cinemaMenu->drawTitleButton(*_titleBitmap);
+	}
 	if (!_titleBitmap)
 		return false;
 
 	blitScreenWithLineReveal(*_titleBitmap);
 
-	_currentDisplayState = 0;
+	_currentDisplayState = kDisplayTitle;
 	_titleButtonsActive = true;
-	_systemButtonsVisible = false;
 	_titleLoadSlotsActive = false;
 	return true;
 }
@@ -82,7 +105,7 @@ void BCBEngine::restoreTitleScreenRegion(const Common::Rect &rect, bool present)
 		return;
 
 	_screen->copyRectToSurface(_titleBitmap->getBasePtr(clippedRect.left, clippedRect.top), _titleBitmap->pitch,
-							   clippedRect.left, clippedRect.top, clippedRect.width(), clippedRect.height());
+		clippedRect.left, clippedRect.top, clippedRect.width(), clippedRect.height());
 	if (present)
 		_screen->update();
 }
@@ -96,8 +119,9 @@ bool BCBEngine::transitionFromLogoToTitle() {
 }
 
 bool BCBEngine::startNewGameFromTitle() {
+	delete _cinemaMenu;
+	_cinemaMenu = nullptr;
 	_titleButtonsActive = false;
-	_systemButtonsVisible = false;
 	stopMenuBackgroundMusic();
 	stopGameOverMusic();
 
@@ -105,7 +129,13 @@ bool BCBEngine::startNewGameFromTitle() {
 	_screen->update();
 
 	stateDword(kStateCurrentScriptSequenceId) = 1;
-	return playNumberedMovie(6, true);
+	setTotalPlayTime(0);
+	if (playNumberedMovie(6, true))
+		return true;
+
+	showTitleScreen();
+	startMenuBackgroundMusic();
+	return false;
 }
 
 bool BCBEngine::showPendingStillImageScreen() {
@@ -121,15 +151,34 @@ bool BCBEngine::showPendingStillImageScreen() {
 	}
 
 	Graphics::Surface *still = loadDiscBitmap(kStillImageHighColorPaths[stillIndex]);
-	if (!still)
+	if (!still) {
+		warning("BCB: Missing still %d", stillImageToShowId);
+		stateDword(kStateStillImageToShowId) = 0;
 		return false;
+	}
+
+	if (_textTranslation.packageArchive)
+		applyTranslatedStillImage(*still, stillIndex, _textTranslation);
 
 	_screen->copyRectToSurface(still->getPixels(), still->pitch, 0, 0, MIN<int>(still->w, 640), MIN<int>(still->h, 480));
 	_screen->update();
 	still->free();
 	delete still;
 
-	_currentDisplayState = 6;
+	if (stillImageToShowId == 0x39 || stillImageToShowId == 0x3a) {
+		const Common::String &target = ConfMan.getActiveDomainName();
+		if (!ConfMan.hasKey("bcb_completed", target) || !ConfMan.getBool("bcb_completed", target)) {
+			ConfMan.setBool("bcb_completed", true, target);
+			ConfMan.flushToDisk();
+			if (_titleBitmap) {
+				_titleBitmap->free();
+				delete _titleBitmap;
+				_titleBitmap = nullptr;
+			}
+		}
+	}
+
+	_currentDisplayState = kDisplayStill;
 	_pendingStillElapsedTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	_pendingStillDurationIndex = stillIndex;
@@ -138,7 +187,7 @@ bool BCBEngine::showPendingStillImageScreen() {
 }
 
 void BCBEngine::completePendingStillImageScreen() {
-	if (_currentDisplayState != 6)
+	if (_currentDisplayState != kDisplayStill)
 		return;
 
 	if (stateDword(kStateClearDisplayBeforeMediaCheckFlag) == 0)
@@ -164,7 +213,7 @@ bool BCBEngine::dispatchGameOverScreen() {
 		const uint32 white = gameOver->format.RGBToColor(255, 255, 255);
 		const Common::Rect textRect(100, 200, 540, 400);
 		if (_gameOverTextFont) {
-			const Common::U32String &text = _gameOverText[selectedSceneChoiceValue];
+			const Common::U32String text = translateTextForDisplay(kTextTranslationGameOver, selectedSceneChoiceValue, 0, _gameOverText[selectedSceneChoiceValue]);
 			int y = textRect.top - (_gameDescription->desc.language == Common::KO_KOR ? 1 : 0);
 			for (uint lineStart = 0; lineStart < text.size() && y < textRect.bottom;) {
 				uint lineEnd = lineStart;
@@ -196,7 +245,7 @@ bool BCBEngine::dispatchGameOverScreen() {
 	gameOver->free();
 	delete gameOver;
 
-	_currentDisplayState = 9;
+	_currentDisplayState = kDisplayGameOver;
 	_gameOverElapsedTimerTicks = 0;
 	_lastTimerTick = g_system->getMillis();
 	_screen->update();
@@ -205,7 +254,7 @@ bool BCBEngine::dispatchGameOverScreen() {
 }
 
 bool BCBEngine::dispatchEndingStillDisplayState() {
-	_currentDisplayState = 9;
+	_currentDisplayState = kDisplayGameOver;
 	return true;
 }
 

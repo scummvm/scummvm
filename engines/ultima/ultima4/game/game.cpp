@@ -97,6 +97,7 @@ void gameSetViewMode(ViewMode newMode) {
 void gameUpdateScreen() {
 	switch (g_context->_location->_viewMode) {
 	case VIEW_NORMAL:
+	case VIEW_DUNGEON:
 		g_screen->screenUpdate(&g_game->_mapArea, true, false);
 		break;
 	case VIEW_GEM:
@@ -104,9 +105,6 @@ void gameUpdateScreen() {
 		break;
 	case VIEW_RUNE:
 		g_screen->screenUpdate(&g_game->_mapArea, false, false);
-		break;
-	case VIEW_DUNGEON:
-		g_screen->screenUpdate(&g_game->_mapArea, true, false);
 		break;
 	case VIEW_DEAD:
 		g_screen->screenUpdate(&g_game->_mapArea, true, true);

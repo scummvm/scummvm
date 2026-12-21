@@ -265,6 +265,13 @@ public:
 	void rotate(uint first, uint last, bool forward);
 };
 
+// the pointers of the Amiga version of BRA have their own colors after the 32 of the screen
+enum {
+	kAmigaPointerFirstColor = 33,	// first color of the sprite (bigred at 0xce84)
+	kAmigaPointerColors = 12	// three for each pointer
+};
+
+extern const byte braAmigaPointerPalette[];
 
 #define CENTER_LABEL_HORIZONTAL	-1
 #define CENTER_LABEL_VERTICAL	-1

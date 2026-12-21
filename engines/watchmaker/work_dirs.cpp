@@ -36,7 +36,7 @@ Common::SharedPtr<Common::SeekableReadStream> WorkDirs::resolveFile(const Common
 		}
 	}
 	Common::SharedPtr<Common::SeekableReadStream> stream = nullptr;
-	if (!noFastFile) {
+	if (!noFastFile && _fastFile) {
 		stream = _fastFile->resolve(converted.c_str());
 		if (stream) {
 			return stream;
@@ -67,7 +67,8 @@ static bool readKeyValuePair(Common::SeekableReadStream &stream, Common::String 
 }
 
 WorkDirs::WorkDirs(const Common::String &filename) {
-	if (LoaderFlags & T3D_FASTFILE) {
+	// Always use fast file by default, unless in debug-mode
+	if (!(LoaderFlags & T3D_DEBUGMODE)) {
 		_fastFile = Common::SharedPtr<FastFile>(new FastFile(WmGameDataPak_FilePath));
 	}
 	auto fcfg = openFile(filename.c_str());

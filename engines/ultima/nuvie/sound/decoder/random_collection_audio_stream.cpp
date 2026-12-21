@@ -112,7 +112,7 @@ int RandomCollectionAudioStreamImpl::readBuffer(int16 *buffer, const int numSamp
 				int32 idx = NUVIE_RAND() % _streams.size();
 				Audio::RewindableAudioStream *tmp = _streams[idx];
 				if (_currentStream == tmp) {
-					idx = (idx + (NUVIE_RAND() % 1 == 1 ? 1 : _streams.size() - 1)) % _streams.size();
+					idx = (idx + (NUVIE_RAND() % 2 == 1 ? 1 : _streams.size() - 1)) % _streams.size();
 					_currentStream = _streams[idx];
 				} else
 					_currentStream = tmp;

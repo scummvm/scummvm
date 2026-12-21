@@ -143,7 +143,9 @@ bool gClipToBlitterViewport(int *sposx, int *sposy, int *sdimx, int *sdimy,
 
 void renderTexture(WGame &game, gTexture &bitmap, Common::Rect srcRect, Common::Rect dstRect) {
 	checkGlError("Entering renderTexture");
-	glClearColor(0, 0, 1, 0);
+	glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT | GL_TEXTURE_BIT);
+	glMatrixMode(GL_MODELVIEW);
+	glPushMatrix();
 	glEnable(GL_TEXTURE_2D);
 	glEnable(GL_ALPHA_TEST);
 	glDisable(GL_DEPTH_TEST);
@@ -183,6 +185,8 @@ void renderTexture(WGame &game, gTexture &bitmap, Common::Rect srcRect, Common::
 
 	glEnd();
 	glFlush();
+	glPopMatrix();
+	glPopAttrib();
 	checkGlError("Exiting renderTexture");
 }
 
@@ -213,8 +217,6 @@ void Renderer::clearBitmap(int dst, int dposx, int dposy, int sdimx, int sdimy, 
 void rBlitter(WGame &game, int dst, int src, int dposx, int dposy,
               int sposx, int sposy, int sdimx, int sdimy) {
 	auto &bitmapList = game._renderer->_bitmapList.bitmaps;
-	// TODO: This currently gets called a bit too much.
-	warning("TODO: Stubbed rBlitter(%s, %d, %d, %d, %d, %d, %d, %d, %d)", bitmapList[src].name.c_str(), dst, src, dposx, dposy, sposx, sposy, sdimx, sdimy);
 
 	auto &bitmap = bitmapList[src];
 
@@ -333,10 +335,11 @@ int rLoadBitmapImage(WGame &game, const char *TextName, unsigned char flags) {
 	gTexture *Texture = &game._renderer->_bitmapList.bitmaps[pos];
 	*Texture = gTexture();
 	Texture->Flags = CurLoaderFlags;
-	auto surface = ReadTgaImage(TextName, *stream, RGBA32, Texture->Flags);
+	auto surface = ReadTgaImage(TextName, *stream, RGBA32, flags & rSURFACEFLIP);
 	applyColorKey(*surface, 0, 0, 0, false);
 	auto texData = createTextureFromSurface(*surface, GL_RGBA);
 	Texture->_texture = createGLTexture();
+	Texture->_texture->setWrapMode(TextureWrapMode::CLAMP);
 	Texture->_texture->assignData(*texData);
 	Texture->name = TextName;
 

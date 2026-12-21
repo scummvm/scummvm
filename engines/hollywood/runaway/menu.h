@@ -22,89 +22,48 @@
 #ifndef HOLLYWOOD_RUNAWAY_MENU_H
 #define HOLLYWOOD_RUNAWAY_MENU_H
 
-#include "common/keyboard.h"
-#include "engines/savestate.h"
-#include "hollywood/runaway/font.h"
-#include "hollywood/runaway/graphics.h"
-#include "hollywood/runaway/presentation.h"
-#include "hollywood/runaway/strings.h"
+#include "engines/engine.h"
+#include "hollywood/runaway/runaway1/menu.h"
 
 namespace Hollywood {
 
-class RunawayMenu {
+class RunawayMenuEngine : public Engine {
 public:
-	struct Settings {
-		bool music = true, subtitles = true, antialias = true;
-		bool fastScrolling = true, pointerSound = true;
-		int volume = 192;
-		bool operator==(const Settings &other) const;
-		bool operator!=(const Settings &other) const { return !(*this == other); }
+	static Common::Array<Common::Keymap *> initKeymaps(const Common::String &id);
+	void initializePath(const Common::FSNode &path) override;
+	void syncSoundSettings() override;
+	virtual bool copySaveThumbnail(Graphics::Surface &thumbnail) = 0;
+	enum RunawayAction {
+		kScrollLeft,
+		kScrollRight,
+		kScrollStart,
+		kScrollEnd,
+		kCancelAction,
+		kSkip,
+		kToggleInventory,
+		kCycleAction,
+		kPauseMenu,
+		kToggleHotspots
 	};
-	enum Command { kNone, kResume, kSettingsChanged, kSaveSettings, kRestoreDefaults, kQuit,
-		kBrowseLoad, kBrowseSave, kBrowseDelete, kLoadGame, kSaveGame, kDeleteGame };
 
-	RunawayMenu(Audio::Mixer *mixer, const RunawayStrings &strings) : _strings(strings), _audio(mixer) {}
-	~RunawayMenu();
-	bool load();
-	void open(const Graphics::ManagedSurface &screen, const Settings &settings, bool canSave = false, bool canLoad = true);
-	void close();
-	Command update(Common::Point mouse);
-	void tick(uint32 now);
-	Command click(bool right);
-	void release();
-	Command cancel();
-	Command key(uint32 ascii);
-	Command key(const Common::KeyState &key);
-	Command adjustVolume(int delta);
-	Command adjust(int delta);
-	void browse(Command mode, const SaveStateList &saves, int newSlot = -1);
-	void showMessage(const Common::U32String &message) { _notice = message; }
-	void operationDone(bool success);
-	int selectedSlot() const { return _selectedSlot; }
-	Common::String saveDescription() const { return _name.encode(); }
-	bool enteringName() const { return _page == kName; }
-	void draw(Graphics::ManagedSurface &screen);
-	const Settings &settings() const { return _settings; }
+protected:
+	RunawayMenuEngine(OSystem *system, const char *keymapId, byte maxChapter) :
+		Engine(system), _keymapId(keymapId), _maxChapter(maxChapter) {}
+	int pauseMenu(RunawayMenu &menu, Graphics::ManagedSurface &screen, byte chapters = 0);
+	virtual RunawayMenu::Settings readSettings() const;
+	virtual void applySettings(const RunawayMenu::Settings &settings, bool restoreDefaults);
+	void present(const Graphics::ManagedSurface &screen);
+	virtual bool menuInventoryOpen() const = 0;
+	virtual void toggleMenuInventory() = 0;
+	byte unlockedChapter() const;
+	void unlockChapter(byte chapter);
+	virtual bool changeLanguage(Common::Language) { return false; }
+	virtual bool playMenuPresentation(RunawayMenu::Command) { return false; }
+	bool _loadedGame = false;
 
 private:
-	enum Page { kOptions, kSaves, kName, kCredits };
-	enum Confirmation { kNoConfirmation, kConfirmExit, kConfirmDelete, kConfirmOverwrite, kConfirmSettings, kConfirmDefaults };
-	enum Control { kNoControl, kPlay, kExit, kLoad, kSave, kDelete,
-		kMusicOn, kMusicOff, kAntialiasOn, kAntialiasOff, kScrollFast, kScrollSlow,
-		kPointerOn, kPointerOff, kSubtitlesOn, kSubtitlesOff, kVolume,
-		kShowCredits, kStoreSettings, kDefaults, kPrevious, kNext, kAcceptName, kYes, kNo };
-	Control controlAt(Common::Point mouse) const;
-	Common::Rect labelRect(RunawayStrings::TextId id, int center, int y) const;
-	Common::U32String confirmation() const;
-	Common::Rect answerRect(bool yes) const;
-	Common::Rect saveRect(uint index) const;
-	int saveAt(Common::Point mouse) const;
-	Command selectSave(int index);
-	Command accept();
-	void drawSaves(Graphics::ManagedSurface &screen);
-	void drawLabel(Graphics::ManagedSurface &screen, RunawayStrings::TextId id, int center, int y,
-		bool enabled, Control control = kNoControl);
-	void drawToggle(Graphics::ManagedSurface &screen, RunawayStrings::TextId id, int y,
-		bool selected, Control on, Control off);
-
-	const RunawayStrings &_strings;
-	RunawayAudio _audio;
-	RunawayFont _font, _captionFont;
-	Graphics::ManagedSurface _background, _returnButton, _logo, _cursor, _thumbnail;
-	RunawayAnimation _volumeDial;
-	RunawayCredits _credits;
-	SaveStateList _saves;
-	Common::U32String _name, _notice;
-	Settings _settings;
-	Common::Point _mouse;
-	Page _page = kOptions;
-	Confirmation _confirmation = kNoConfirmation;
-	Command _browseMode = kBrowseLoad;
-	Control _dragging = kNoControl;
-	int _dragX = 0, _dragValue = 0, _selectedSlot = -1, _firstSave = 0, _newSlot = -1;
-	int _focusedSave = -1;
-	uint32 _now = 0;
-	bool _canSave = false, _canLoad = true, _cursorPushed = false;
+	const char *_keymapId;
+	const byte _maxChapter;
 };
 
 } // End of namespace Hollywood

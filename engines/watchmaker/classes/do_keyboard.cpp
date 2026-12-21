@@ -21,6 +21,7 @@
 
 #include "watchmaker/classes/do_keyboard.h"
 #include "common/keyboard.h"
+#include "common/system.h"
 #include "watchmaker/3d/animation.h"
 #include "watchmaker/3d/geometry.h"
 #include "watchmaker/3d/math/llmath.h"
@@ -289,20 +290,7 @@ void ProcessKeyboard(WGame &game) {
 		bShowInfo ^= 1;
 
 	if (KeyUp(Common::KEYCODE_g)) {
-		error("TODO: Screenshot support");
-#if 0
-		FILE *fh;
-		char str[32];
-		int i;
-		for (i = 1; i < 1000; i++) {
-			sprintf(str, "Wm%#04d.tga", i);
-			if ((fh = fopen(str, "rb")) == NULL)
-				break;
-			else
-				fclose(fh);
-		}
-		rGrabVideo(str, 0);
-#endif
+		g_system->saveScreenshot(); // The original grabbed the screen to WmNNN.tga
 	}
 
 	if (KeyUp(Common::KEYCODE_END)) {

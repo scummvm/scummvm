@@ -49,6 +49,8 @@ struct ButtonControlRecord {
 	int y;
 	int width;
 	int height;
+
+	Common::Rect rect() const { return Common::Rect(x, y, x + width, y + height); }
 };
 
 struct StaticHitRect {

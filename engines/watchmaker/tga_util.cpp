@@ -20,6 +20,7 @@
  */
 
 #include "watchmaker/tga_util.h"
+#include "common/memstream.h"
 #include "image/tga.h"
 #include "watchmaker/types.h"
 #include "watchmaker/render.h"
@@ -28,18 +29,27 @@
 namespace Watchmaker {
 
 Graphics::Surface *ReadTgaImage(const char *Name, Common::SeekableReadStream &stream, Graphics::PixelFormat format, unsigned int flag) {
+	const uint32 kDescriptorOffset = 17;
+	uint32 size = stream.size() - stream.pos();
+	if (size <= kDescriptorOffset) {
+		error("TGA too small: %s", Name);
+	}
+	Common::Array<byte> data(size);
+	stream.read(data.data(), size);
+	// The original ignores the origin bits and keeps the rows in file order,
+	// so mark the image as top-left origin to make the decoder do the same.
+	data[kDescriptorOffset] = (data[kDescriptorOffset] | 0x20) & ~0x10;
+	Common::MemoryReadStream patchedStream(data.data(), size);
+
 	Image::TGADecoder tgaDecoder;
-	if (!tgaDecoder.loadStream(stream)) {
+	if (!tgaDecoder.loadStream(patchedStream)) {
 		error("Failed to load TGA: %s", Name);
 	}
-	auto surface = tgaDecoder.getSurface();
-	return surface->convertTo(format);
-#if 0
-	if (flag & 1)                                                                                // read alpa byte?
-		bAlpha = 1;
-	if (flag & rSURFACEFLIP)                                                                    // flip tga orientation?
-		bFlip = 1;
-#endif
+	Graphics::Surface *surface = tgaDecoder.getSurface()->convertTo(format);
+	if (flag & rSURFACEFLIP) {
+		surface->flipVertical(Common::Rect(surface->w, surface->h));
+	}
+	return surface;
 }
 
 } // End of namespace Watchmaker

@@ -1,0 +1,169 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+
+#ifndef NGI_DT_INTERNAL_H
+#define NGI_DT_INTERNAL_H
+
+#include "backends/imgui/imgui.h"
+#include "backends/imgui/imgui_fonts.h"
+#include "backends/imgui/IconsMaterialSymbols.h"
+
+#include "common/array.h"
+#include "common/hash-str.h"
+#include "common/hashmap.h"
+#include "common/path.h"
+#include "common/str.h"
+
+namespace Graphics {
+struct Surface;
+class ManagedSurface;
+}
+
+namespace NGI {
+namespace DT {
+
+/** A picture that lives as a texture of the ImGui backend */
+struct ImGuiImage {
+	ImTextureID id = 0;
+	int width = 0;
+	int height = 0;
+
+	bool valid() const { return id != 0; }
+};
+
+/** The textures of the tools by a key of the tool's choice; a texture is freed by drop or clear */
+class ImageCache {
+public:
+	~ImageCache() { clear(); }
+
+	/** The image of the key, or an invalid one (id 0) when none was put */
+	const ImGuiImage &get(const Common::String &key) const;
+	bool has(const Common::String &key) const { return _images.contains(key); }
+	/** The surface (32 bit, or 8 bit with the palette of palCount colors) becomes the image of
+	 * the key; it replaces an old one */
+	const ImGuiImage &put(const Common::String &key, const Graphics::Surface &surface, const byte *palette = nullptr, int palCount = 0);
+	void drop(const Common::String &key);
+	void clear();
+	uint size() const { return _images.size(); }
+
+private:
+	Common::HashMap<Common::String, ImGuiImage> _images;
+	ImGuiImage _none;
+};
+
+/** The surface in the cache of the tool when the key is not there yet: a convenience of put */
+const ImGuiImage &putManaged(ImageCache &cache, const Common::String &key, Graphics::ManagedSurface &surface);
+
+/** The picture with a chess board behind it (alpha shows), zoom 1.0 = one pixel of the picture
+ * per screen pixel. Returns the screen position of its top left corner so that a tool can draw
+ * over it */
+ImVec2 showImage(const ImGuiImage &image, float zoom, bool chessBoard = true);
+
+/** A text of the game (windows-1251, or UTF-8 of the XML projects) as UTF-8 for ImGui */
+Common::String toUtf8(const Common::String &gameText);
+
+/** A size of bytes as 12.3 KB */
+Common::String formatSize(uint64 bytes);
+
+// ---- the tools; every tool has its own state in its file and one show function ----
+
+struct ArchivesState;
+struct GraphicsState;
+struct AnimationsState;
+struct SoundsState;
+struct SceneDesignState;
+
+typedef struct ImGuiState {
+	bool _showInfo = false;
+	bool _showArchives = false;
+	bool _showGraphics = false;
+	bool _showAnimations = false;
+	bool _showSounds = false;
+	bool _showSceneDesign = false;
+
+	// every tool creates and frees its own state
+	ArchivesState *_archives = nullptr;
+	GraphicsState *_graphics = nullptr;
+	AnimationsState *_animations = nullptr;
+	SoundsState *_sounds = nullptr;
+	SceneDesignState *_sceneDesign = nullptr;
+} ImGuiState;
+
+extern ImGuiState *_state;
+
+// dt-archives.cpp: the NL and NLS archives of the game (the file tree, a preview by the kind of the
+// file)
+void initArchives();
+void showArchives();
+void cleanupArchives();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT archives ..."
+ * in the log */
+void selfTestArchives();
+
+// dt-graphics.cpp: the pictures of the archives and of the scene, one by one
+void initGraphics();
+void showGraphics();
+void cleanupGraphics();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT graphics ..."
+ * in the log */
+void selfTestGraphics();
+/** Shows the picture `member` of the archive in the Graphics window (the Archives window calls
+ * it); opens the window */
+void graphicsOpen(const Common::Path &archive, const Common::String &member);
+
+// dt-animations.cpp: statics and movements with their phases, step by step
+void initAnimations();
+void showAnimations();
+void cleanupAnimations();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT animations
+ * ..." in the log */
+void selfTestAnimations();
+
+// dt-sounds.cpp: the sounds of the scene and of the archives
+void initSounds();
+void showSounds();
+void cleanupSounds();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT sounds ..."
+ * in the log */
+void selfTestSounds();
+/** Selects the sound `member` of the archive in the Sounds window (the Archives window calls
+ * it); opens the window */
+void soundsOpen(const Common::Path &archive, const Common::String &member);
+
+// dt-scenedesign.cpp: the design of the scene: pictures, hit areas, walk zones, objects
+void initSceneDesign();
+void showSceneDesign();
+void cleanupSceneDesign();
+/** The data layer of the tool without ImGui (--start-movie=dttest=...): lines "DT scenedesign
+ * ..." in the log */
+void selfTestSceneDesign();
+
+/** dt-selftest-lp.cpp: the 2006 engine pieces that lostpilots runs through ("DT lostpilots ...") */
+void selfTestLostpilots();
+
+/** dt-selftest-lp.cpp: the 200502 and 200601 engine pieces ("DT engine2005 ...") */
+void selfTestEngine2005();
+
+} // namespace DT
+} // namespace NGI
+
+#endif

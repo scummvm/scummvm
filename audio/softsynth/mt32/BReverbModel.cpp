@@ -598,7 +598,7 @@ public:
 				link = allpasses[1]->process(link);
 				link = allpasses[2]->process(link);
 
-				// If the output position is equal to the comb size, get it now in order not to lose it
+				// If the output position is equal to the comb size, get it now in order not to loose it
 				Sample outL1 = combs[1]->getOutputAt(currentSettings.outLPositions[0] - 1);
 
 				combs[1]->process(link);

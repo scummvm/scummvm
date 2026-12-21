@@ -256,11 +256,7 @@ Conversation::~Conversation() {
 Conversation::InputType Conversation::getInputRequired(int *bufferlen) {
 	switch (_state) {
 	case BUY_QUANTITY:
-	case SELL_QUANTITY: {
-		*bufferlen = 2;
-		return INPUT_STRING;
-	}
-
+	case SELL_QUANTITY:
 	case TALK:
 	case BUY_PRICE:
 	case TOPIC: {

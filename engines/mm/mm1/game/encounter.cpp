@@ -148,6 +148,9 @@ exit_loop:
 		Monster &mons = _monsterList.back();
 		mons._level = _monsterSummaries[i]._level;
 
+		// Update Bestiary, we seen name and image
+		g_globals->_monsters->bestiaryDiscover(srcMons._bestiaryId,	SEEN_NAME);
+
 		if (_monsterLevel > _maxLevelForImg) {
 			_maxLevelForImg = _monsterLevel;
 			_fleeThreshold = mons._fleeThreshold;

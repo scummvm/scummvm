@@ -901,12 +901,6 @@ static void room_411_parser() {
 			} else {
 				text_show(41135);
 			}
-		} else if (player_said_1(bird_figurine)) {
-			if (object_is_here(soul_egg)) {
-				text_show(41139);
-			} else {
-				text_show(41140);
-			}
 		} else {
 			if (object_is_here(soul_egg)) {
 				text_show(41139);
@@ -914,6 +908,7 @@ static void room_411_parser() {
 				text_show(41140);
 			}
 		}
+
 		player.command_ready = false;
 		return;
 	}

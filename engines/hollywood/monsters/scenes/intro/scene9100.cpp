@@ -44,10 +44,9 @@ const byte kScene9100ForegroundBeatSoundCue = 0x0e;
 const byte kScene9100DelayedSoundCue = 0x0f;
 const byte kScene9100SueEntrySoundCue = 0x10;
 const byte kScene9100AmbientSoundCue = 0x11;
-// Linear mixer levels equivalent to the original DirectSound -25 dB volume curve.
-const byte kScene9100QuietMixerVolume = 12;
-const byte kScene9100MusicMixerVolume = 13;
-const byte kScene9100ClockMixerVolume = 24;
+const byte kScene9100QuietVolumePercent = 25;
+const byte kScene9100MusicVolumePercent = 30;
+const byte kScene9100ClockVolumePercent = 50;
 const uint16 kScene9101CompletionState = 1000;
 const uint kStage910Index = 910;
 const byte kPrimarySpeechTextColor = 0xfb;
@@ -80,12 +79,12 @@ const Scene9100::SpeechTextStyle kSueSecondarySpeech = { 0x276, 0xf7, kSecondary
 Scene9100::Scene9100(HollywoodEngine *vm) :
 		PresentationScene(vm, "intro scene 9100"),
 		_music(),
-		_speech(vm->getLanguage(), vm->hasSpeechData()),
+		_speech(vm->getLanguage(), vm->hasSpeechData(), vm->positionalAudioEnabled()),
 		_text(vm->textTranslation()),
 		_effectSound(),
 		_clockSound(),
 		_ambientSound(),
-		_residentSoundEffects(vm->isDemo() && vm->getPlatform() == Common::kPlatformDOS),
+		_residentSoundEffects(vm->isDemo() && vm->getPlatform() == Common::kPlatformDOS, vm->positionalAudioEnabled()),
 		_random("hollywood_scene9100"),
 		_clockFrameAccumulator(kClockFrameIntervalMillis),
 		_talkingFrameAccumulator(0),
@@ -130,7 +129,7 @@ bool Scene9100::play() {
 
 	presentFrame();
 
-	_music.playMusicCue(kScene9100MusicCueId, kScene9100MusicMixerVolume);
+	_music.playMusicCue(kScene9100MusicCueId, kScene9100MusicVolumePercent);
 
 	for (int sweepOffset = 0xdc; sweepOffset >= 0 && !_skipRequested && !Engine::shouldQuit(); sweepOffset -= 0x14) {
 		revealSavedFramebufferBand((uint)sweepOffset, 0x14);
@@ -140,7 +139,7 @@ bool Scene9100::play() {
 	}
 
 	if (!_skipRequested && !Engine::shouldQuit()) {
-		_ambientSound.playSample(kScene9100AmbientSoundCue, kScene9100QuietMixerVolume, true);
+		_ambientSound.playSample(kScene9100AmbientSoundCue, kScene9100QuietVolumePercent, true);
 		expandFillRunsToSavedFramebuffer();
 		drawResourceBlockListToSceneFramebuffer(_resources._chunkOffsets[16]);
 		presentFrame();
@@ -170,7 +169,7 @@ bool Scene9100::playDialogueBranch() {
 
 	copyDefaultPalette();
 	presentFrame();
-	_music.playMusicCue(kScene9100MusicCueId, kScene9100MusicMixerVolume);
+	_music.playMusicCue(kScene9100MusicCueId, kScene9100MusicVolumePercent);
 
 	for (int sweepOffset = 0xdc; sweepOffset >= 0 && !_skipRequested && !Engine::shouldQuit(); sweepOffset -= 0x14) {
 		revealSavedFramebufferBand((uint)sweepOffset, 0x14);
@@ -180,7 +179,7 @@ bool Scene9100::playDialogueBranch() {
 	}
 
 	if (!_skipRequested && !Engine::shouldQuit())
-		_ambientSound.playSample(kScene9100AmbientSoundCue, kScene9100QuietMixerVolume, true);
+		_ambientSound.playSample(kScene9100AmbientSoundCue, kScene9100QuietVolumePercent, true);
 
 	if (!_skipRequested && !Engine::shouldQuit())
 		runDialogueBranchSequence();
@@ -357,7 +356,7 @@ void Scene9100::runRonEntryConversation() {
 	for (uint segmentIndex = 0; segmentIndex < segmentCount && !_skipRequested && !Engine::shouldQuit(); ++segmentIndex) {
 		const uint16 sampleId = popup.voiceSampleId + segmentIndex;
 		beginSubtitle(popup, segmentIndex, kDeskPrimaryBlueSpeech);
-		const bool started = sampleId != 0 && _speech.playSample(sampleId, 100);
+		const bool started = sampleId != 0 && _speech.playSampleAt(sampleId, kDeskPrimaryBlueSpeech.centerX);
 		const uint32 fallbackMillis = started ? MAX<uint32>(_speech.lastSampleDurationMillis(), 750) : 1200;
 		uint32 elapsed = 0;
 		uint32 continuationDelayElapsed = 0;
@@ -553,7 +552,7 @@ void Scene9100::playActorFootstepIfDue(int worldX, int worldY, byte cel) {
 	const uint offset = worldY * HollywoodEngine::kSceneBufferWidth + worldX;
 	const byte floorColor = _savedFramebuffer[offset];
 	const byte soundEffectId = _scenePaletteMask[kSceneColorToFootstepSoundMap + floorColor];
-	_residentSoundEffects.playSample(soundEffectId);
+	_residentSoundEffects.playSampleAt(soundEffectId, worldX);
 }
 
 void Scene9100::runForegroundIdleBeat() {
@@ -603,13 +602,13 @@ void Scene9100::runOpeningPrelude() {
 		return;
 
 	animateForegroundFrames(11, 14);
-	_effectSound.playSample(kScene9100TransitionEndSoundCue, kScene9100QuietMixerVolume);
+	_effectSound.playSample(kScene9100TransitionEndSoundCue, kScene9100QuietVolumePercent);
 
 	_foregroundTalkBaseFrame = 15;
 	runConversationStep(0, 0, kTalkingOverlayNone, 0, true, true, kDeskPrimaryBlueSpeech);
 
 	animateForegroundFrames(20, 20);
-	_effectSound.playSample(kScene9100TransitionMiddleSoundCue, kScene9100QuietMixerVolume);
+	_effectSound.playSample(kScene9100TransitionMiddleSoundCue, kScene9100QuietVolumePercent);
 	animateForegroundFrames(21, 22);
 	for (uint pulse = 0; pulse < 120 && !_skipRequested && !Engine::shouldQuit(); ++pulse) {
 		if (_random.getRandomNumber(14) == 0) {
@@ -789,7 +788,7 @@ void Scene9100::runConversationStep(uint16 textBankIndex, byte descriptorIndex, 
 		const uint16 sampleId = popup.voiceSampleId + segmentIndex;
 		beginSubtitle(popup, segmentIndex, speechTextStyle);
 		presentFrame();
-		const bool started = sampleId != 0 && _speech.playSample(sampleId, 100);
+		const bool started = sampleId != 0 && _speech.playSampleAt(sampleId, speechTextStyle.centerX);
 		const uint32 fallbackMillis = started ? MAX<uint32>(_speech.lastSampleDurationMillis(), 750) : 1200;
 		waitForSpeechOrDelay(fallbackMillis, talkingOverlayBase, talkingOverlayVariant, animateForegroundActor, animateClock, animateInsetActor, insetTalkBaseFrame);
 		_speech.stop();
@@ -968,7 +967,7 @@ void Scene9100::advanceClockFrame() {
 		}
 	}
 	drawOfficeCompositeLayers();
-	_clockSound.playSample(kScene9100ClockSoundCue, kScene9100ClockMixerVolume);
+	_clockSound.playSample(kScene9100ClockSoundCue, kScene9100ClockVolumePercent);
 }
 
 void Scene9100::restoreClockAreaBackground() {

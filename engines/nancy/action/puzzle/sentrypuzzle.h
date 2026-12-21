@@ -113,6 +113,7 @@ protected:
 	void moveSentry(Sentry &sentry, uint32 elapsed);
 	void castBeam(Sentry &sentry);
 	bool doesBeamHit(const Sentry &sentry, const Common::Rect &rect) const;
+	bool isPlayerInZone(const ActionZone &zone) const;
 	void checkZones();
 	void storePlayerPosition();
 
@@ -131,10 +132,13 @@ protected:
 	Common::Array<Common::Rect> _playerFrameSrcs;
 	Common::Array<Sentry> _sentries;
 	Common::Array<ActionZone> _zones;
+	Common::Array<bool> _isPlayerInZone;
 
 	// -- Runtime --
 	Graphics::ManagedSurface _map;
 	Common::Point _playerSize;
+	Common::Rect _entryRect;	// where the player came in, for starting over after being caught
+	int32 _entryHeading = 0;
 	double _playerX = 0;
 	double _playerY = 0;
 	double _playerHeading = 0;	// in radians, counterclockwise
@@ -145,6 +149,7 @@ protected:
 
 	// What the player asks for
 	bool _isMouseHeld = false;
+	bool _hasPressedMouse = false;	// the button went down in this room and is still down
 	Common::Point _mousePos;
 	uint16 _heldKeys = 0;
 

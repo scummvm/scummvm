@@ -159,9 +159,17 @@ void SentryPuzzle::init() {
 		startHeading = values[kSavedHeading];
 	}
 
+	_entryRect = startRect;
+	_entryHeading = startHeading;
+
 	_playerX = _targetX = (startRect.left + startRect.right) / 2;
 	_playerY = _targetY = (startRect.top + startRect.bottom) / 2;
 	_playerHeading = startHeading * M_PI / 180.0;
+
+	_isPlayerInZone.resize(_zones.size());
+	for (uint i = 0; i < _zones.size(); ++i) {
+		_isPlayerInZone[i] = isPlayerInZone(_zones[i]);
+	}
 
 	for (Sentry &sentry : _sentries) {
 		g_nancy->_resource->loadImage(sentry.imageName, sentry.image);
@@ -381,11 +389,22 @@ bool SentryPuzzle::doesBeamHit(const Sentry &sentry, const Common::Rect &rect) c
 	return false;
 }
 
-void SentryPuzzle::checkZones() {
-	const Common::Rect rect = getPlayerRect(_playerX, _playerY);
+// The middle of the player is what is in a zone or not. A door zone then only takes
+// the player out once they are halfway into the door's cell.
+bool SentryPuzzle::isPlayerInZone(const ActionZone &zone) const {
+	return zone.rect.contains((int)_playerX, (int)_playerY);
+}
 
-	for (const ActionZone &zone : _zones) {
-		if (zone.type != kZoneEventFlag || !zone.rect.intersects(rect)) {
+// A zone sets its flag when the player walks into it. The player starts out inside
+// the zone of the door they came in through, which only takes them back once they
+// have left it and come back, like in the room behind the gate of Nancy18 scene 3805.
+void SentryPuzzle::checkZones() {
+	for (uint i = 0; i < _zones.size(); ++i) {
+		const ActionZone &zone = _zones[i];
+		const bool wasInZone = _isPlayerInZone[i];
+		_isPlayerInZone[i] = isPlayerInZone(zone);
+
+		if (zone.type != kZoneEventFlag || !_isPlayerInZone[i] || wasInZone) {
 			continue;
 		}
 
@@ -515,6 +534,12 @@ void SentryPuzzle::execute() {
 				_isSeen = true;
 				_isPlayerMoving = false;
 				NancySceneState.setEventFlag(_seenFlag, g_nancy->_true);
+
+				// The room keeps the place the player came in at, not the one they were caught
+				// at, which can be on the path of a sentry
+				if (!_name.empty()) {
+					storeSentryPosition(_name, _entryRect, _entryHeading);
+				}
 			}
 		}
 
@@ -535,6 +560,17 @@ void SentryPuzzle::handleInput(NancyInput &input) {
 
 	_heldKeys = input.input & (NancyInput::kMoveUp | NancyInput::kMoveDown | NancyInput::kMoveLeft | NancyInput::kMoveRight);
 
+	const Common::Rect viewportBounds = NancySceneState.getViewport().getBounds();
+	const bool isInViewport = NancySceneState.getViewport().convertViewportToScreen(viewportBounds).contains(input.mousePos);
+
+	// Only a press made in this room walks the player. One still held from the room
+	// they came from would take them a step further in, maybe into a beam.
+	if (input.input & NancyInput::kLeftMouseButtonDown) {
+		_hasPressedMouse = isInViewport;
+	} else if (input.input & NancyInput::kLeftMouseButtonUp) {
+		_hasPressedMouse = false;
+	}
+
 	if (hoverExitHotspot(input)) {
 		_isMouseHeld = false;
 
@@ -546,9 +582,7 @@ void SentryPuzzle::handleInput(NancyInput &input) {
 		return;
 	}
 
-	const Common::Rect viewportBounds = NancySceneState.getViewport().getBounds();
-	const bool isInViewport = NancySceneState.getViewport().convertViewportToScreen(viewportBounds).contains(input.mousePos);
-	_isMouseHeld = isInViewport && (input.input & (NancyInput::kLeftMouseButtonDown | NancyInput::kLeftMouseButtonHeld));
+	_isMouseHeld = isInViewport && _hasPressedMouse;
 
 	if (_isMouseHeld) {
 		const Common::Rect mouseRect = NancySceneState.getViewport().convertScreenToViewport(

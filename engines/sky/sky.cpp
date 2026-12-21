@@ -101,12 +101,14 @@ SkyEngine::SkyEngine(OSystem *syst)
 	_skyDisk    = nullptr;
 	_skyControl = nullptr;
 	_skyCompact = nullptr;
+	_skyIntro	= nullptr;
 
 	_curScreen = 0xFFFF;
 }
 
 SkyEngine::~SkyEngine() {
 	delete _skyLogic;
+	delete _skyIntro;
 	delete _skySound;
 	delete _skyMusic;
 	delete _skyText;
@@ -151,6 +153,25 @@ void SkyEngine::syncSoundSettings() {
 	ConfMan.flushToDisk();
 }
 
+void SkyEngine::pauseEngineIntern(bool pause) {
+	Engine::pauseEngineIntern(pause);
+	if (_skyMusic)
+		_skyMusic->pauseMusic(pause);
+}
+
+void SkyEngine::setPaused(bool paused) {
+	if (paused == _systemVars->paused)
+		return;
+	_systemVars->paused = paused;
+	if (paused) {
+		_skyScreen->halvePalette();
+		_gamePauseToken = pauseEngine();
+	} else {
+		_gamePauseToken.clear();
+		_skyScreen->setPaletteEndian((uint8 *)_skyCompact->fetchCpt(SkyEngine::_systemVars->currentPalette));
+	}
+}
+
 void SkyEngine::initVirgin() {
 	_skyScreen->setPalette(60111);
 	_skyScreen->showScreen(60110);
@@ -158,9 +179,7 @@ void SkyEngine::initVirgin() {
 
 void SkyEngine::handleKey() {
 	if ((_action != kSkyActionNone || _keyPressed.keycode) && _systemVars->paused) {
-		_skySound->fnUnPauseFx();
-		_systemVars->paused = false;
-		_skyScreen->setPaletteEndian((uint8 *)_skyCompact->fetchCpt(SkyEngine::_systemVars->currentPalette));
+		setPaused(false);
 	} else {
 		switch (_action) {
 		case kSkyActionToggleFastMode:
@@ -189,9 +208,7 @@ void SkyEngine::handleKey() {
 			break;
 
 		case kSkyActionPause:
-			_skyScreen->halvePalette();
-			_skySound->fnPauseFx();
-			_systemVars->paused = true;
+			setPaused(true);
 			break;
 
 		default:
@@ -223,8 +240,11 @@ Common::Error SkyEngine::go() {
 			bool floppyIntro = ConfMan.getBool("alt_intro");
 			introSkipped = !skyIntro->doIntro(floppyIntro);
 			delete skyIntro;
-		} else if (SkyEngine::isIbass())
-			introSkipped = true;
+		} else if (SkyEngine::isIbass()) {
+			Intro *ibassIntro = new Intro(_skyDisk, _skyScreen, _skyMusic, _skySound, _skyText, _mixer, _system);
+			introSkipped = ibassIntro->doIbassIntro("intro.mov");
+			delete ibassIntro;
+		}
 
 		if (!shouldQuit()) {
 			_skyScreen->clearScreen(true);
@@ -260,7 +280,9 @@ Common::Error SkyEngine::go() {
 				_system->updateScreen();
 				delay(50);
 				handleKey();
-			} while (_systemVars->paused);
+			} while (_systemVars->paused && !shouldQuit());
+			if (_systemVars->paused)
+				setPaused(false);
 			delayCount = _system->getMillis();
 		}
 
@@ -362,7 +384,7 @@ bool SkyEngine::loadChineseTraditional() {
 Common::Error SkyEngine::init() {
 	if (SkyEngine::isIbass()) {
 		Graphics::PixelFormat format(4, 8, 8, 8, 8, 24, 16, 8, 0);
-		initGraphics(320, 200, &format);
+		initGraphics(GAME_SCREEN_WIDTH_IBASS, FULL_SCREEN_HEIGHT_IBASS, &format);
 	} else {
 		initGraphics(320, 200);
 	}
@@ -408,12 +430,13 @@ Common::Error SkyEngine::init() {
 	_skyCompact = new SkyCompact();
 	_skyText = new Text(this, _skyDisk, _skyCompact);
 	_skyScreen = new Screen(_system, _skyDisk, _skyCompact);
+	_skyIntro = new Intro(_skyDisk, _skyScreen, _skyMusic, _skySound, _skyText, _mixer, _system);
 	_skyMouse = new Mouse(_system, _skyDisk, _skyCompact, _skyScreen);
 
 	initVirgin();
 	initItemList();
 	loadFixedItems();
-	_skyLogic = new Logic(_skyCompact, _skyScreen, _skyDisk, _skyText, _skyMusic, _skyMouse, _skySound);
+	_skyLogic = new Logic(_skyCompact, _skyScreen, _skyDisk, _skyText, _skyMusic, _skyMouse, _skySound, _skyIntro);
 	_skyMouse->useLogicInstance(_skyLogic);
 
 	Common::Keymapper *keymapper = _system->getEventManager()->getKeymapper();

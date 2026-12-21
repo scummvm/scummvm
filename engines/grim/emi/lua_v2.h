@@ -41,6 +41,7 @@ protected:
 	DECLARE_LUA_OPCODE(UndimAll);
 	DECLARE_LUA_OPCODE(SetActorLocalAlpha);
 	DECLARE_LUA_OPCODE(UndimRegion);
+	DECLARE_LUA_OPCODE(DimRegion) override;
 	DECLARE_LUA_OPCODE(DimScreen) override;
 	DECLARE_LUA_OPCODE(MakeCurrentSetup) override;
 	DECLARE_LUA_OPCODE(SetActorGlobalAlpha);
@@ -49,7 +50,6 @@ protected:
 	DECLARE_LUA_OPCODE(UnloadActor);
 	DECLARE_LUA_OPCODE(SetActorWalkRate) override;
 	DECLARE_LUA_OPCODE(GetActorWalkRate) override;
-	DECLARE_LUA_OPCODE(SetActorTurnRate) override;
 	DECLARE_LUA_OPCODE(SetReverb);
 	DECLARE_LUA_OPCODE(LockBackground);
 	DECLARE_LUA_OPCODE(UnLockBackground);
@@ -181,6 +181,7 @@ protected:
 	DECLARE_LUA_OPCODE(LocalizeString) override;
 	DECLARE_LUA_OPCODE(WorldToScreen) override;
 	DECLARE_LUA_OPCODE(RenderModeUser) override;
+	DECLARE_LUA_OPCODE(JustLoaded) override;
 	// PS2:
 	DECLARE_LUA_OPCODE(GetMemoryCardId);
 	DECLARE_LUA_OPCODE(OverWorldToScreen);

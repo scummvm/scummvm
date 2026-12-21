@@ -85,6 +85,7 @@ public:
 	void processTimeAndDate(TimeDate &td, bool skipRecord);
 	void processMillis(uint32 &millis, bool skipRecord);
 	void processScreenUpdate();
+	bool shouldSkipFrame() const;
 	void processGameDescription(const ADGameDescription *desc);
 	bool processAutosave();
 	Common::SeekableReadStream *processSaveStream(const Common::String & fileName);
@@ -170,12 +171,19 @@ public:
 	void releaseRecording() {
 		assert(_acquireCount > 0);
 		_acquireCount -= 1;
-		if (_acquireCount == 0)
+		if (_acquireCount == 0) {
 			_initialized = _savedState;
+			// The GUI drew over the overlay
+			_redrawControlPanel = true;
+		}
 	}
 
 	RecordMode getRecordMode() const {
 		return _recordMode;
+	}
+
+	bool isWarpingMouse() const {
+		return _inWarpMouse;
 	}
 
 	Common::StringArray listSaveFiles(const Common::String &pattern);
@@ -187,6 +195,10 @@ public:
 
 	/** Retrieve game screenshot and compute its checksum for comparison */
 	bool grabScreenAndComputeMD5(Graphics::Surface &screen, uint8 md5[16]);
+	void processScreenshotCommand(const Common::String &name);
+	void processOverlayScreenshotCommand(const Common::String &name);
+	/** Playback command "on"/"off": the recorder stays active inside modal dialogs (GUI::Dialog::runModal) while it is on */
+	void processModalCommand(const Common::String &state);
 
 	void updateSubsystems();
 	bool switchMode();
@@ -199,10 +211,16 @@ public:
 private:
 
 	bool isImGuiRecorderEnabled() const;
+	bool shouldShowControlPanel() const;
 
 	bool pollEvent(Common::Event &ev) override;
 	bool notifyEvent(const Common::Event &event) override;
 	void notifyPoll() override;
+	bool notifyUserEventInPlayback(const Common::Event &event);
+	void writeGameEvent(const Common::Event &event);
+	Common::Point playbackMousePosition(const Common::Point &mouse) const;
+	bool _deliveringRecordedEvent; // the event being dispatched comes from the playback file
+	bool _redrawControlPanel; // the control panel changed since it was drawn on the overlay
 	bool _initialized;
 	volatile uint32 _fakeTimer;
 	TimeDate _lastTimeDate;
@@ -210,6 +228,7 @@ private:
 	int _acquireCount;
 	bool _recordModalDialog;
 	bool _needcontinueGame;
+	bool _inWarpMouse;
 	int _temporarySlot;
 	Common::String _author;
 	Common::String _desc;
@@ -236,12 +255,13 @@ private:
 	void togglePause();
 
 	void takeScreenshot();
+	bool saveNamedScreenshot(const Common::String &name, bool overlay = false);
 
 	bool openRecordFile(const Common::String &fileName);
 
 	bool checkGameHash(const ADGameDescription *desc);
 
-	void checkForKeyCode(const Common::Event &event);
+	bool checkForKeyCode(const Common::Event &event);
 	/**
 	 * @return false because we don't want to remap the given event again. This already happened on
 	 * recording the event. We record the custom events already, not the raw backend events.
@@ -249,6 +269,8 @@ private:
 	bool allowMapping() const override { return false; }
 
 	volatile uint32 _lastMillis;
+	uint32 _lastMixerTime;
+	uint32 _lastPresentTime = 0;
 	uint32 _lastScreenshotTime;
 	uint32 _screenshotPeriod;
 	Common::PlaybackFile *_playbackFile;
@@ -265,6 +287,7 @@ private:
 	bool _needRedraw;
 	bool _processingMillis;
 	bool _playbackQuitPosted;
+	bool _playbackQuitPending;
 };
 
 } // End of namespace GUI

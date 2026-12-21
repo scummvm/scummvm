@@ -27,6 +27,7 @@
 
 #include "atari-graphics.h"		// MAX_HZ_SHAKE, MAX_V_SHAKE
 #include "atari-supervidel.h"	// g_hasSuperVidel
+#include "graphics/blit.h"
 //#include "common/debug.h"
 
 Screen::Screen(bool tt, int width, int height, const Graphics::PixelFormat &format, const Palette *palette_)
@@ -62,13 +63,15 @@ Screen::Screen(bool tt, int width, int height, const Graphics::PixelFormat &form
 void Screen::reset(int width, int height, const Graphics::Surface &boundingSurf) {
 	clearDirtyRects();
 
-	rez = -1;
-	mode = -1;
-
 	const int bitsPerPixel = surf->getBitsPerPixel();
 
 	// erase old screen
 	_offsettedSurf->fillRect(_offsettedSurf->getBounds(), 0);
+	if (lineDoubling())
+		duplicateLines(_offsettedSurf->getBounds());
+
+	rez = -1;
+	mode = -1;
 
 	if (_tt) {
 		if (width <= 320 && height <= 240) {
@@ -134,6 +137,14 @@ void Screen::reset(int width, int height, const Graphics::Surface &boundingSurf)
 
 	cursor.reset(_offsettedSurf.get(), &boundingSurf);
 	cursor.setPosition(boundingSurf.w / 2, boundingSurf.h / 2);
+}
+
+void Screen::duplicateLines(const Common::Rect &r) {
+	// rectangles are 16px aligned, i.e. width in pixels == width in bytes
+	assert(surf->getBitsPerPixel() == 8);
+
+	byte *p = (byte *)_offsettedSurf->getBasePtr(r.left, r.top);
+	Graphics::copyBlit(p + surf->pitch / 2, p, surf->pitch, surf->pitch, r.width(), r.height(), 1);
 }
 
 void Screen::addDirtyRect(const Graphics::Surface &srcSurface, int x, int y, int w, int h, bool directRendering) {

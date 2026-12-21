@@ -232,6 +232,13 @@ void Mouse::waitMouseNotPressed(int minDelay) {
 }
 
 void Mouse::spriteMouse(uint16 frameNum, uint8 mouseX, uint8 mouseY) {
+	if (SkyEngine::isIbass() && frameNum == MOUSE_BLANK) {
+		if (Logic::_scriptVariables[MOUSE_STATUS] & (1 << 1)) {
+			frameNum = MOUSE_NORMAL;
+			mouseX = 0;
+			mouseY = 0;
+		}
+	}
 	_currentCursor = frameNum;
 
 	byte *newCursor = _miceData;
@@ -305,12 +312,15 @@ void Mouse::mouseEngineIBASS() {
 
 		_mMode = INVENTORY;
 		break;
-	case INVENTORY:
+	case INVENTORY: {
+		uint16 invX = (_mouseX * 3) / 2;
+		uint16 invY = (_mouseY * 8) / 5;
 		if (isLincInv())
-			lincInvMouse(_mouseX + TOP_LEFT_X, _mouseY + TOP_LEFT_Y);
+			lincInvMouse(invX + TOP_LEFT_X, invY + TOP_LEFT_Y);
 		else
-			invMouse(_mouseX + TOP_LEFT_X, _mouseY + TOP_LEFT_Y);
+			invMouse(invX + TOP_LEFT_X, invY + TOP_LEFT_Y);
 		break;
+	}
 	case INVENTORY_USE_ON:
 		invUseOn(_mouseX + TOP_LEFT_X, _mouseY + TOP_LEFT_Y);
 		break;
@@ -1434,8 +1444,13 @@ void Mouse::buttonPressed(uint8 button) {
 }
 
 void Mouse::mouseMoved(uint16 mouseX, uint16 mouseY) {
-	_mouseX = mouseX;
-	_mouseY = mouseY;
+	if (SkyEngine::isIbass()) {
+		_mouseX = (mouseX * 2) / 3;
+		_mouseY = (mouseY * 5) / 8;
+	} else {
+		_mouseX = mouseX;
+		_mouseY = mouseY;
+	}
 }
 
 void Mouse::buttonEngine1() {

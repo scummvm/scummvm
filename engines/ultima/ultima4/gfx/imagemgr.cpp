@@ -490,7 +490,7 @@ ImageInfo *ImageMgr::getInfoFromSet(const Common::String &name, ImageSet *images
 			return i->_value;
 
 	/* otherwise if this image set extends another, check the base image set */
-	while (imageset->_extends != "") {
+	if (imageset->_extends != "") {
 		imageset = getSet(imageset->_extends);
 		return getInfoFromSet(name, imageset);
 	}

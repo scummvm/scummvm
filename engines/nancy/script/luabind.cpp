@@ -141,8 +141,11 @@ bool readField(lua_State *L, int tableIndex, const char *name, bool &value) {
 		return false;
 	}
 
+	// The original skips a flag that isn't a boolean. In Nancy1New, the TV static
+	// of scenes 4141 and 4142 asks for "loop = 2", and plays only once.
 	if (!lua_isboolean(L, -1)) {
-		luaL_error(L, "field %s must be a boolean", name);
+		lua_pop(L, 1);
+		return false;
 	}
 
 	value = lua_toboolean(L, -1) != 0;

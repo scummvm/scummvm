@@ -22,6 +22,8 @@
 #ifndef MM1_GFX_DTA_H
 #define MM1_GFX_DTA_H
 
+#include "common/path.h"
+#include "common/stream.h"
 #include "graphics/managed_surface.h"
 
 namespace MM {

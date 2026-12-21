@@ -238,10 +238,10 @@ public:
 struct LocationParserOutput_br {
 	BackgroundInfo	*_info;
 
-	Common::String _characterName;
 	Common::String _backgroundName;
 	Common::String _maskName;
 	Common::String _pathName;
+	bool _flip = false;
 };
 
 class LocationParser_br : public LocationParser_ns {

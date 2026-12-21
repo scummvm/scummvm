@@ -2026,6 +2026,6 @@ CommandPtr parseV1Command(Parser &p) {
 		return CommandPtr{new EndScript()};
 	}
 	return {};
-};
+}
 
 } // namespace PhoenixVR

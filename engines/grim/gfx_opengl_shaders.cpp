@@ -364,6 +364,7 @@ GLuint GfxOpenGLS::nextPrimitive() {
 
 void GfxOpenGLS::setupShaders() {
 	bool isEMI = g_grim->getGameType() == GType_MONKEY4;
+	bool isPS2 = g_grim->getGamePlatform() == Common::kPlatformPS2;
 	const Common::String prefix = isEMI ? "emi_" : "grim_";
 
 	static const char* commonAttributes[] = {"position", "texcoord", nullptr};
@@ -385,11 +386,13 @@ void GfxOpenGLS::setupShaders() {
 
 	if (!isEMI) {
 		_irisProgram = _primitiveProgram->clone();
-
-		_dimProgram = OpenGL::Shader::fromFiles("grim_dim", commonAttributes);
-		_dimRegionProgram = _dimProgram->clone();
 	} else {
 		_dimPlaneProgram = OpenGL::Shader::fromFiles("emi_dimplane", primAttributes);
+	}
+
+	if (!isEMI || isPS2) {
+		_dimProgram = OpenGL::Shader::fromFiles("grim_dim", commonAttributes);
+		_dimRegionProgram = _dimProgram->clone();
 	}
 
 	setupQuadEBO();
@@ -455,9 +458,6 @@ void GfxOpenGLS::positionCamera(const Math::Vector3d &pos, const Math::Vector3d 
 }
 
 void GfxOpenGLS::positionCamera(const Math::Vector3d &pos, const Math::Matrix4 &rot) {
-	Math::Matrix4 projMatrix = _projMatrix;
-	projMatrix.transpose();
-
 	_currentPos = pos;
 	_currentRot = rot;
 
@@ -473,7 +473,6 @@ void GfxOpenGLS::positionCamera(const Math::Vector3d &pos, const Math::Matrix4 &
 	camPos(2, 3) = -_currentPos.z();
 
 	_viewMatrix = invertZ * viewMatrix * camPos;
-	_mvpMatrix = projMatrix * _viewMatrix;
 	_viewMatrix.transpose();
 }
 
@@ -494,7 +493,9 @@ Math::Matrix4 GfxOpenGLS::getModelView() {
 		Math::Matrix4 modelView = invertZ * viewMatrix * camPos;
 		return modelView;
 	} else {
-		return _mvpMatrix;
+		Math::Matrix4 modelView = _viewMatrix;
+		modelView.transpose();
+		return modelView;
 	}
 }
 
@@ -527,214 +528,9 @@ void GfxOpenGLS::flipBuffer(bool opportunistic) {
 	g_system->updateScreen();
 }
 
-void GfxOpenGLS::getScreenBoundingBox(const Mesh *model, int *x1, int *y1, int *x2, int *y2) {
-	if (_currentShadowArray) {
-		*x1 = -1;
-		*y1 = -1;
-		*x2 = -1;
-		*y2 = -1;
-		return;
-	}
-
-	Math::Matrix4 modelMatrix = _currentActor->getFinalMatrix();
-	Math::Matrix4 mvpMatrix = _mvpMatrix * modelMatrix;
-
-	double top = 1000;
-	double right = -1000;
-	double left = 1000;
-	double bottom = -1000;
-
-	Math::Vector3d obj;
-	float *pVertices = nullptr;
-
-	for (int i = 0; i < model->_numFaces; i++) {
-		for (int j = 0; j < model->_faces[i].getNumVertices(); j++) {
-			pVertices = model->_vertices + 3 * model->_faces[i].getVertex(j);
-
-			obj.set(*(pVertices), *(pVertices + 1), *(pVertices + 2));
-
-			Math::Vector4d v = Math::Vector4d(obj.x(), obj.y(), obj.z(), 1.0f);
-			v = mvpMatrix * v;
-			v /= v.w();
-
-			double winX = (1 + v.x()) / 2.0f * _gameWidth;
-			double winY = (1 + v.y()) / 2.0f * _gameHeight;
-
-			if (winX > right)
-				right = winX;
-			if (winX < left)
-				left = winX;
-			if (winY < top)
-				top = winY;
-			if (winY > bottom)
-				bottom = winY;
-		}
-	}
-
-	double t = bottom;
-	bottom = _gameHeight - top;
-	top = _gameHeight - t;
-
-	if (left < 0)
-		left = 0;
-	if (right >= _gameWidth)
-		right = _gameWidth - 1;
-	if (top < 0)
-		top = 0;
-	if (bottom >= _gameHeight)
-		bottom = _gameHeight - 1;
-
-	if (top >= _gameHeight || left >= _gameWidth || bottom < 0 || right < 0) {
-		*x1 = -1;
-		*y1 = -1;
-		*x2 = -1;
-		*y2 = -1;
-		return;
-	}
-
-	*x1 = (int)left;
-	*y1 = (int)(_gameHeight - bottom);
-	*x2 = (int)right;
-	*y2 = (int)(_gameHeight - top);
-}
-
-void GfxOpenGLS::getScreenBoundingBox(const EMIModel *model, int *x1, int *y1, int *x2, int *y2) {
-	if (_currentShadowArray) {
-		*x1 = -1;
-		*y1 = -1;
-		*x2 = -1;
-		*y2 = -1;
-		return;
-	}
-
-	Math::Matrix4 modelMatrix = _currentActor->getFinalMatrix();
-	Math::Matrix4 mvpMatrix = _mvpMatrix * modelMatrix;
-
-	double top = 1000;
-	double right = -1000;
-	double left = 1000;
-	double bottom = -1000;
-
-	for (uint i = 0; i < model->_numFaces; i++) {
-		uint16 *indices = (uint16 *)model->_faces[i]._indexes;
-
-		for (uint j = 0; j < model->_faces[i]._faceLength * 3; j++) {
-			uint16 index = indices[j];
-			const Math::Vector3d &dv = model->_drawVertices[index];
-
-			Math::Vector4d v = Math::Vector4d(dv.x(), dv.y(), dv.z(), 1.0f);
-			v = mvpMatrix * v;
-			v /= v.w();
-
-			double winX = (1 + v.x()) / 2.0f * _gameWidth;
-			double winY = (1 + v.y()) / 2.0f * _gameHeight;
-
-			if (winX > right)
-				right = winX;
-			if (winX < left)
-				left = winX;
-			if (winY < top)
-				top = winY;
-			if (winY > bottom)
-				bottom = winY;
-		}
-	}
-
-	double t = bottom;
-	bottom = _gameHeight - top;
-	top = _gameHeight - t;
-
-	if (left < 0)
-		left = 0;
-	if (right >= _gameWidth)
-		right = _gameWidth - 1;
-	if (top < 0)
-		top = 0;
-	if (bottom >= _gameHeight)
-		bottom = _gameHeight - 1;
-
-	if (top >= _gameHeight || left >= _gameWidth || bottom < 0 || right < 0) {
-		*x1 = -1;
-		*y1 = -1;
-		*x2 = -1;
-		*y2 = -1;
-		return;
-	}
-
-	*x1 = (int)left;
-	*y1 = (int)(_gameHeight - bottom);
-	*x2 = (int)right;
-	*y2 = (int)(_gameHeight - top);
-}
-
-void GfxOpenGLS::getActorScreenBBox(const Actor *actor, Common::Point &p1, Common::Point &p2) {
-	// Get the actor's bounding box information (describes a 3D box)
-	Math::Vector3d bboxPos, bboxSize;
-	actor->getBBoxInfo(bboxPos, bboxSize);
-
-	// Translate the bounding box to the actor's position
-	Math::Matrix4 m = actor->getFinalMatrix();
-	bboxPos = bboxPos + actor->getWorldPos();
-
-	// Set up the camera coordinate system
-	Math::Matrix4 modelView = _currentRot;
-	Math::Matrix4 zScale;
-	zScale.setValue(2, 2, -1.0);
-	modelView = modelView * zScale;
-	modelView.transpose();
-	modelView.translate(-_currentPos);
-	modelView.transpose();
-
-	// Set values outside of the screen range
-	p1.x = 1000;
-	p1.y = 1000;
-	p2.x = -1000;
-	p2.y = -1000;
-
-	// Project all of the points in the 3D bounding box
-	Math::Vector3d p, projected;
-	for (int x = 0; x < 2; x++) {
-		for (int y = 0; y < 2; y++) {
-			for (int z = 0; z < 2; z++) {
-				Math::Vector3d added(bboxSize.x() * 0.5f * (x * 2 - 1), bboxSize.y() * 0.5f * (y * 2 - 1), bboxSize.z() * 0.5f * (z * 2 - 1));
-				m.transform(&added, false);
-				p = bboxPos + added;
-
-				Math::Vector4d v = Math::Vector4d(p.x(), p.y(), p.z(), 1.0f);
-				v = _projMatrix.transform(modelView.transform(v));
-				if (v.w() == 0.0)
-					return;
-				v /= v.w();
-
-				double winX = (1 + v.x()) / 2.0f * _gameWidth;
-				double winY = (1 + v.y()) / 2.0f * _gameHeight;
-
-				// Find the points
-				if (winX < p1.x)
-					p1.x = winX;
-				if (winY < p1.y)
-					p1.y = winY;
-				if (winX > p2.x)
-					p2.x = winX;
-				if (winY > p2.y)
-					p2.y = winY;
-			}
-		}
-	}
-
-	// Swap the p1/p2 y coorindates
-	int16 tmp = p1.y;
-	p1.y = 480 - p2.y;
-	p2.y = 480 - tmp;
-}
-
 void GfxOpenGLS::startActorDraw(const Actor *actor) {
 	_currentActor = actor;
 	glEnable(GL_DEPTH_TEST);
-
-	const Math::Vector3d &pos = actor->getWorldPos();
-	const Math::Quaternion &quat = actor->getRotationQuat();
-	const float scale = actor->getScale();
 
 	Math::Matrix4 viewMatrix = _viewMatrix;
 	viewMatrix.transpose();
@@ -777,17 +573,12 @@ void GfxOpenGLS::startActorDraw(const Actor *actor) {
 			shaders[i]->setUniform1f("meshAlpha", 1.0f);
 		}
 	} else {
-		Math::Matrix4 modelMatrix = quat.toMatrix();
-		modelMatrix *= scale;
-		modelMatrix.setValue(3, 3, 1.0f);
+		Math::Matrix4 modelMatrix = actor->getGrimModelMatrix();
+		modelMatrix.transpose();
 
 		bool hasZBuffer = g_grim->getCurrSet()->getCurrSetup()->_bkgndZBm;
 		Math::Matrix4 extraMatrix;
 		_matrixStack.top() = extraMatrix;
-
-		modelMatrix.transpose();
-		modelMatrix.setPosition(pos);
-		modelMatrix.transpose();
 
 		for (int i = 0; i < 3; i++) {
 			shaders[i]->use();
@@ -804,6 +595,7 @@ void GfxOpenGLS::startActorDraw(const Actor *actor) {
 		}
 	}
 
+	OpenGL::Shader *actorShaders[] = { _actorProgram, _actorLightsProgram };
 	if (_currentShadowArray) {
 		const Sector *shadowSector = _currentShadowArray->planeList.front().sector;
 		Math::Vector3d color;
@@ -816,13 +608,13 @@ void GfxOpenGLS::startActorDraw(const Actor *actor) {
 		if (!_currentShadowArray->dontNegate)
 			normal = -normal;
 
-		for (int i = 0; i < 3; i++) {
-			shaders[i]->use();
-			shaders[i]->setUniform("shadow._active", true);
-			shaders[i]->setUniform("shadow._color", color);
-			shaders[i]->setUniform("shadow._light", _currentShadowArray->pos);
-			shaders[i]->setUniform("shadow._point", shadowSector->getVertices()[0]);
-			shaders[i]->setUniform("shadow._normal", normal);
+		for (int i = 0; i < 2; i++) {
+			actorShaders[i]->use();
+			actorShaders[i]->setUniform("shadow._active", true);
+			actorShaders[i]->setUniform("shadow._color", color);
+			actorShaders[i]->setUniform("shadow._light", _currentShadowArray->pos);
+			actorShaders[i]->setUniform("shadow._point", shadowSector->getVertices()[0]);
+			actorShaders[i]->setUniform("shadow._normal", normal);
 		}
 
 		glDepthMask(GL_FALSE);
@@ -830,9 +622,9 @@ void GfxOpenGLS::startActorDraw(const Actor *actor) {
 		glEnable(GL_POLYGON_OFFSET_FILL);
 	}
 	else {
-		for (int i = 0; i < 3; i++) {
-			shaders[i]->use();
-			shaders[i]->setUniform("shadow._active", false);
+		for (int i = 0; i < 2; i++) {
+			actorShaders[i]->use();
+			actorShaders[i]->setUniform("shadow._active", false);
 		}
 	}
 
@@ -1117,19 +909,30 @@ void GfxOpenGLS::drawMesh(const Mesh *mesh) {
 void GfxOpenGLS::drawDimPlane() {
 	if (_dimLevel == 0.0f)
 		return;
+	drawDimRect(-1.0f, -1.0f, 1.0f, 1.0f, _dimLevel);
+}
 
+void GfxOpenGLS::drawDimRect(float left, float bottom, float right, float top, float level) {
+	int x1 = (int)((left + 1.0f) / 2.0f * _screenWidth + 0.5f);
+	int x2 = (int)((right + 1.0f) / 2.0f * _screenWidth + 0.5f);
+	int y1 = (int)((bottom + 1.0f) / 2.0f * _screenHeight + 0.5f);
+	int y2 = (int)((top + 1.0f) / 2.0f * _screenHeight + 0.5f);
+
+	glEnable(GL_SCISSOR_TEST);
+	glScissor(x1, y1, x2 - x1, y2 - y1);
 	glDisable(GL_DEPTH_TEST);
 	glDepthMask(GL_FALSE);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 	_dimPlaneProgram->use();
-	_dimPlaneProgram->setUniform1f("dim", _dimLevel);
+	_dimPlaneProgram->setUniform1f("dim", level);
 
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _quadEBO);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, nullptr);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
+	glDisable(GL_SCISSOR_TEST);
 	glEnable(GL_DEPTH_TEST);
 	glDepthMask(GL_TRUE);
 }
@@ -1138,29 +941,26 @@ void GfxOpenGLS::drawModelFace(const Mesh *mesh, const MeshFace *face) {
 }
 
 void GfxOpenGLS::drawSprite(const Sprite *sprite) {
-	if (g_grim->getGameType() == GType_GRIM) {
-		// A sprite of Grim (the smoke of Manny's cigarette, sparks) is a quad that faces the camera, its bottom edge on the position of the sprite, and the
-		// texture runs flipped along x, as in the fixed pipeline.
-		// The sprite writes depth, as in the fixed pipeline: the meshes of the model are drawn after the sprites of their node (Manny's head after
-		// the smoke of his cigarette) and must not cover them. The alpha test keeps the clear texels from writing depth.
-		glDepthMask(GL_TRUE);
-		glEnable(GL_BLEND);
-		if (sprite->_flags1 & Sprite::BlendAdditive) {
-			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-		} else {
-			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		}
-		if (sprite->_flags2 & Sprite::DepthTest) {
-			glEnable(GL_DEPTH_TEST);
-		} else {
-			glDisable(GL_DEPTH_TEST);
-		}
+	glDepthMask(GL_TRUE);
+	glEnable(GL_BLEND);
+	if (sprite->_flags1 & Sprite::BlendAdditive) {
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+	} else {
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	}
+	if (sprite->_flags2 & Sprite::DepthTest) {
+		glEnable(GL_DEPTH_TEST);
+	} else {
+		glDisable(GL_DEPTH_TEST);
+	}
 
-		_spriteProgram->use();
+	_spriteProgram->use();
+	_spriteProgram->setUniform("textured", GL_TRUE);
+
+	if (g_grim->getGameType() == GType_GRIM) {
 		_spriteProgram->setUniform("extraMatrix", _matrixStack.top());
 		_spriteProgram->setUniform("spritePos", sprite->_pos);
 		_spriteProgram->setUniform("spriteSize", Math::Vector2d(sprite->_width, sprite->_height));
-		_spriteProgram->setUniform("textured", GL_TRUE);
 		_spriteProgram->setUniform1f("alphaRef", 0.5f);
 
 		float sprite_quad[] = {
@@ -1170,79 +970,43 @@ void GfxOpenGLS::drawSprite(const Sprite *sprite) {
 			-0.5f, 1.0f, 0.0f, 1.0f, 0.0f,
 			-0.5f, 0.0f, 0.0f, 1.0f, 1.0f,
 		};
-
 		glBindBuffer(GL_ARRAY_BUFFER, _spriteVBO);
 		glBufferData(GL_ARRAY_BUFFER, sizeof(sprite_quad), sprite_quad, GL_STATIC_DRAW);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _quadEBO);
-		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, nullptr);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-		glEnable(GL_DEPTH_TEST);
-		glDepthMask(GL_TRUE);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		return;
-	}
-
-	if (g_grim->getGameType() == GType_MONKEY4) {
-		glDepthMask(GL_TRUE);
 	} else {
-		glDepthMask(GL_FALSE);
-	}
+		Math::Matrix4 rotateMatrix;
+		rotateMatrix.buildAroundZ(_currentActor->getYaw());
 
-	if (sprite->_flags1 & Sprite::BlendAdditive) {
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-	} else {
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	}
+		Math::Matrix4 extraMatrix;
+		extraMatrix.setPosition(sprite->_pos);
+		extraMatrix(0, 0) = sprite->_width;
+		extraMatrix(1, 1) = sprite->_height;
 
-	if (sprite->_flags2 & Sprite::DepthTest || _currentActor->isInOverworld()) {
-		glEnable(GL_DEPTH_TEST);
-	} else {
-		glDisable(GL_DEPTH_TEST);
-	}
+		extraMatrix = rotateMatrix * extraMatrix;
+		extraMatrix.transpose();
+		_spriteProgram->setUniform("extraMatrix", extraMatrix);
+		if (sprite->_flags2 & Sprite::AlphaTest) {
+			_spriteProgram->setUniform1f("alphaRef", 0.1f);
+		} else {
+			_spriteProgram->setUniform1f("alphaRef", 0.0f);
+		}
 
-	_spriteProgram->use();
-
-	Math::Matrix4 rotateMatrix;
-	rotateMatrix.buildAroundZ(_currentActor->getYaw());
-
-	Math::Matrix4 extraMatrix;
-	extraMatrix.setPosition(sprite->_pos);
-	extraMatrix(0, 0) = sprite->_width;
-	extraMatrix(1, 1) = sprite->_height;
-
-	extraMatrix = rotateMatrix * extraMatrix;
-	extraMatrix.transpose();
-	_spriteProgram->setUniform("extraMatrix", extraMatrix);
-	_spriteProgram->setUniform("textured", GL_TRUE);
-	if (g_grim->getGameType() == GType_GRIM) {
-		_spriteProgram->setUniform1f("alphaRef", 0.5f);
-	} else if (sprite->_flags2 & Sprite::AlphaTest) {
-		_spriteProgram->setUniform1f("alphaRef", 0.1f);
-	} else {
-		_spriteProgram->setUniform1f("alphaRef", 0.0f);
-	}
-
-	// FIXME: Currently vertex-specific colors are not supported for sprites.
-	// It is unknown at this time if this is really needed anywhere.
-	Math::Vector4d color(sprite->_red[0] / 255.0f, sprite->_green[0] / 255.0f, sprite->_blue[0] / 255.0f, sprite->_alpha[0] / 255.0f);
-	if (g_grim->getGameType() == GType_MONKEY4) {
+		// FIXME: Currently vertex-specific colors are not supported for sprites.
+		// It is unknown at this time if this is really needed anywhere.
+		Math::Vector4d color(sprite->_red[0] / 255.0f, sprite->_green[0] / 255.0f, sprite->_blue[0] / 255.0f, sprite->_alpha[0] / 255.0f);
 		// Don't overwrite the actor's alpha value  which is set via uniformColor in startActorDraw()
 		_spriteProgram->setUniform("spriteColor", color);
-	} else {
-		// No need to set spriteColor for GRIM, it is specific to the EMI sprite shader program
-		_spriteProgram->setUniform("uniformColor", color);
+
+		float sprite_textured_quad[] = {
+		//	 X   ,  Y   , Z   , S   , T
+			-0.5f, +0.5f, 0.0f, sprite->_texCoordX[0], sprite->_texCoordY[0],
+			+0.5f, +0.5f, 0.0f, sprite->_texCoordX[1], sprite->_texCoordY[1],
+			+0.5f, -0.5f, 0.0f, sprite->_texCoordX[2], sprite->_texCoordY[2],
+			-0.5f, -0.5f, 0.0f, sprite->_texCoordX[3], sprite->_texCoordY[3],
+		};
+		glBindBuffer(GL_ARRAY_BUFFER, _spriteVBO);
+		glBufferData(GL_ARRAY_BUFFER, sizeof(sprite_textured_quad), sprite_textured_quad, GL_STATIC_DRAW);
 	}
 
-	float sprite_textured_quad[] = {
-	//	 X   ,  Y   , Z   , S   , T
-		-0.5f, +0.5f, 0.0f, sprite->_texCoordX[0], sprite->_texCoordY[0],
-		+0.5f, +0.5f, 0.0f, sprite->_texCoordX[1], sprite->_texCoordY[1],
-		+0.5f, -0.5f, 0.0f, sprite->_texCoordX[2], sprite->_texCoordY[2],
-		-0.5f, -0.5f, 0.0f, sprite->_texCoordX[3], sprite->_texCoordY[3],
-	};
-
-	glBindBuffer(GL_ARRAY_BUFFER, _spriteVBO);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(sprite_textured_quad), sprite_textured_quad, GL_STATIC_DRAW);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _quadEBO);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, nullptr);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -1475,7 +1239,7 @@ void GfxOpenGLS::createBitmap(BitmapData *bitmap) {
 		OpenGL::Shader *shader = _backgroundProgram->clone();
 		bitmap->_userData = shader;
 
-		if (g_grim->getGameType() == GType_MONKEY4) {
+		if (g_grim->getGameType() == GType_MONKEY4 && bitmap->_texc) {
 			GLuint vbo = OpenGL::Shader::createBuffer(GL_ARRAY_BUFFER, bitmap->_numCoords * 4 * sizeof(float), bitmap->_texc, GL_STATIC_DRAW);
 			shader->enableVertexAttribute("position", vbo, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
 			shader->enableVertexAttribute("texcoord", vbo, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 2*sizeof(float));
@@ -1591,7 +1355,7 @@ void GfxOpenGLS::destroyBitmap(BitmapData *bitmap) {
 		bitmap->_texIds = nullptr;
 	}
 	OpenGL::Shader *shader = (OpenGL::Shader *)bitmap->_userData;
-	if (g_grim->getGameType() == GType_MONKEY4) {
+	if (g_grim->getGameType() == GType_MONKEY4 && bitmap->_texc) {
 		glDeleteBuffers(1, &shader->getAttributeAt(0)._vbo);
 	}
 	delete shader;

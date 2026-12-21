@@ -45,6 +45,7 @@ private:
 	void setupPointers() override;
 	void setupChannels(uint8 *channelData) override;
 	void startDriver() override;
+	void onPause() override { silenceMidi(_midiDrv); }
 };
 
 } // End of namespace Sky

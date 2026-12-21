@@ -36,6 +36,9 @@ void TileCyclePuzzle::readData(Common::SeekableReadStream &stream) {
 	_turnTime = (uint32)(stream.readDoubleLE() * 1000);
 	readFilename(stream, _imageName);
 
+	// Nancy18 keeps the right and bottom edges out of the tiles
+	const bool isExclusive = g_nancy->getGameType() >= kGameTypeNancy18;
+
 	_templates.resize(stream.readUint16LE());
 	for (Template &tileTemplate : _templates) {
 		readFilename(stream, tileTemplate.name);
@@ -44,7 +47,11 @@ void TileCyclePuzzle::readData(Common::SeekableReadStream &stream) {
 		for (Common::Array<Common::Rect> &frames : tileTemplate.states) {
 			frames.resize(stream.readUint16LE());
 			for (Common::Rect &frame : frames) {
-				readRect(stream, frame);
+				if (isExclusive) {
+					readExclusiveRect(stream, frame);
+				} else {
+					readRect(stream, frame);
+				}
 			}
 		}
 	}
@@ -71,7 +78,11 @@ void TileCyclePuzzle::readData(Common::SeekableReadStream &stream) {
 			readFilename(stream, linkedTile);
 		}
 
-		readRect(stream, tile.dest);
+		if (isExclusive) {
+			readExclusiveRect(stream, tile.dest);
+		} else {
+			readRect(stream, tile.dest);
+		}
 		tile.state = stream.readUint32LE();
 		tile.presentFlag = stream.readSint16LE();
 	}

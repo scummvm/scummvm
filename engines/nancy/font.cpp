@@ -79,7 +79,7 @@ void Font::read(Common::SeekableReadStream &stream) {
 	_semicolonOffset					= stream.readUint16LE();
 	_slashOffset						= stream.readUint16LE();
 
-	if (g_nancy->getGameLanguage() == Common::RU_RUS && g_nancy->getGameType() >= kGameTypeNancy5 && g_nancy->getGameType() != kGameTypeNancy6) {
+	if (isCyrillicGame()) {
 		// Only extract the uppercase offset, since the letters are in order in the FONT data,
 		// with lowercase directly following uppercase. The first offset can't be used for
 		// lowercase letters: in nancy8 it still points to a Latin glyph
@@ -181,26 +181,9 @@ void Font::read(Common::SeekableReadStream &stream) {
 	assert(_textboxData);
 }
 
-void Font::readSystemFont(Common::SeekableReadStream &stream, bool bold) {
-	const int32 kBoldExtraWeight = 300;
-
-	Common::String name;
-	Common::String faceName;
-	readFilename(stream, name);
-	readFilename(stream, faceName);
-	int32 height = stream.readSint32LE();
-	int32 weight = stream.readSint32LE();
-
-	if (bold) {
-		name += "_Bold";
-		weight += kBoldExtraWeight;
-	}
-
-	setSystemFont(name, faceName, height, weight);
-}
-
 void Font::setSystemFont(const Common::String &name, const Common::String &faceName, int32 height, int32 weight, const Common::Path &fileName) {
 	_description = name;
+	_widthScale = 1.0f;
 
 #ifdef USE_FREETYPE2
 	// A font file that comes with the game takes the place of the Windows font
@@ -220,11 +203,22 @@ void Font::setSystemFont(const Common::String &name, const Common::String &faceN
 		debugC(1, kDebugEngine, "Could not load font file %s", fileName.toString().c_str());
 	}
 
-	// None of the Windows fonts the game asks for (Tahoma, Arial, Lucida Handwriting)
-	// ship with ScummVM, so they all get replaced with the same sans-serif font
+	// None of the Windows fonts the game asks for (Tahoma, Arial, Courier, Lucida
+	// Handwriting) ship with ScummVM. Courier gets a font of the same fixed width,
+	// and the rest the same sans-serif font, italic when the name says so.
 	const int32 kBoldWeight = 700;
-	const char *substitute = weight >= kBoldWeight ? "LiberationSans-Bold.ttf" : "LiberationSans-Regular.ttf";
+	const bool isBold = weight >= kBoldWeight;
+	const bool isItalic = faceName.hasSuffixIgnoreCase("Italic");
+	const char *style = isBold ? (isItalic ? "BoldItalic" : "Bold") : (isItalic ? "Italic" : "Regular");
+	const Common::String substitute = Common::String::format("Liberation%s-%s.ttf",
+		faceName.hasPrefixIgnoreCase("Courier") ? "Mono" : "Sans", style);
 	_systemFont.reset(Graphics::loadTTFFontFromArchive(substitute, height, Graphics::kTTFSizeModeCell), DisposeAfterUse::YES);
+
+	// Tahoma is narrower than Liberation Sans of the same height, by about 8% in
+	// regular and 2% in bold
+	if (_systemFont && faceName.hasPrefixIgnoreCase("Tahoma")) {
+		_widthScale = isBold ? 0.98f : 0.92f;
+	}
 #endif
 
 	if (!_systemFont) {
@@ -369,7 +363,7 @@ Common::Rect Font::getCharacterSourceRect(char chr) const {
 
 	if ((uint8)chr > 127) {
 		bool selectedRussian = false;
-		if (g_nancy->getGameType() >= kGameTypeNancy5 && g_nancy->getGameType() != kGameTypeNancy6 && g_nancy->getGameLanguage() == Common::RU_RUS) {
+		if (isCyrillicGame()) {
 			// Handle Russian strings in nancy5 and up, which use Windows-1251 encoding
 			// (except for nancy6, which goes back to latinizing russian)
 			// We cannot rely on isUpper/isLower, since they use the C locale settings

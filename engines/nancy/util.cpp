@@ -32,6 +32,34 @@
 
 namespace Nancy {
 
+bool isCyrillicGame() {
+	return g_nancy->getGameLanguage() == Common::RU_RUS &&
+		g_nancy->getGameType() >= kGameTypeNancy5 && g_nancy->getGameType() != kGameTypeNancy6;
+}
+
+bool isCyrillicLetter(uint16 c) {
+	// А-Я are 0xC0-0xDF and а-я are 0xE0-0xFF in Windows-1251
+	return c >= 0xC0 && c <= 0xFF && isCyrillicGame();
+}
+
+Common::String toGameLowercase(const Common::String &str) {
+	// Common::String::toLowercase() only knows ASCII letters
+	const bool cyrillic = isCyrillicGame();
+	Common::String ret = str;
+	for (uint i = 0; i < ret.size(); ++i) {
+		byte c = (byte)ret[i];
+		if ((c >= 'A' && c <= 'Z') || (cyrillic && c >= 0xC0 && c <= 0xDF)) {
+			ret.setChar((char)(c + 0x20), i);
+		}
+	}
+
+	return ret;
+}
+
+bool equalsIgnoreCaseGameText(const Common::String &a, const Common::String &b) {
+	return toGameLowercase(a) == toGameLowercase(b);
+}
+
 void readRect(Common::SeekableReadStream &stream, Common::Rect &inRect) {
 	inRect.left = stream.readSint32LE();
 	inRect.top = stream.readSint32LE();
@@ -390,6 +418,10 @@ bool parseSceneName(const Common::String &sceneName, uint16 &sceneID) {
 		if (!Common::isDigit(sceneName[i])) {
 			return false;
 		}
+	}
+
+	if (sceneName[1] == '0' && sceneName.size() > 2) {
+		return false;
 	}
 
 	sceneID = (uint16)atoi(sceneName.c_str() + 1);

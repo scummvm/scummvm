@@ -24,14 +24,12 @@
 #include "watchmaker/t2d/expr.h"
 #include "watchmaker/windows_hacks.h"
 #include "watchmaker/globvar.h"
+#include "watchmaker/game.h"
 
 
 #define MAX_VISEMA  1000
 
 #define MIN_VISEMA_LENG 70
-
-#define RandomInt(Max) (rand()%(Max+1))
-#define RandomFloat(Max) ((float)rand()/MAX_RAND)*Max)
 
 #define VIS_DEFAULT_TIME    -10
 #define VIS_NULL            -999
@@ -46,6 +44,15 @@
 //#define PROVAMODE
 
 namespace Watchmaker {
+
+static constexpr char kPoundSymbol = (char)0xA3; // '£'
+
+// Random integer in [0, max], like the original's rand() % (max + 1).
+static int RandomInt(int max) {
+	if (max <= 0)
+		return 0;
+	return (int)_vm->_rnd->getRandomNumber(max);
+}
 
 struct SilbsStruct {
 	const char *Text;
@@ -271,7 +278,7 @@ bool SilbRecon(char *Text, int tp, int LastVis, int NewSilb, int *CurrentSilb) {
 			if ((i != 0) && ((tp == TextLen) || ((tolower(Text[tp]) < 'a') || (tolower(Text[tp]) > 'z')))) Equal = TRUE;
 			break;
 
-		case (char)0xA3: // '£' // TODO: Create a proper constant for the Pound symbol.
+		case kPoundSymbol: // '£' 
 			if ((i == 0) && (tp > 0) && (Vocale(Text[tp - 1]))) Equal = TRUE;
 			if ((i != 0) && (Vocale(Text[tp]))) {
 				Equal = TRUE;
@@ -288,7 +295,7 @@ bool SilbRecon(char *Text, int tp, int LastVis, int NewSilb, int *CurrentSilb) {
 			break;
 
 		case '%':
-			if ((i == 0) && (tolower(Text[tp - 1]) >= 'a') && (tolower(Text[tp - 1]) <= 'z')) Equal = TRUE;
+			if ((i == 0) && (tp > 0) && (tolower(Text[tp - 1]) >= 'a') && (tolower(Text[tp - 1]) <= 'z')) Equal = TRUE;
 			if ((i != 0) && (tolower(Text[tp]) >= 'a') && (tolower(Text[tp]) <= 'z')) {
 				Equal = TRUE;
 				tp++;
@@ -612,10 +619,7 @@ bool PauseOnPause(int32 n) {
 			i = 0;
 			while ((TimeXVis < MIN_VISEMA_LENG) && (TimeXVis != 0)) {
 				CICLECONTROL(i);
-				error("TODO: Randomness");
-#if 0
 				Rnd = LastVis + RandomInt(WavePause[j][2] - LastVis - 1);
-#endif
 				if (VisemaBuf[Rnd].Visema != 0)
 					VisemaBuf[Rnd].TimeLeng = VIS_NULL;
 				if (TrueVisemaDist(VisemaBuf, LastVis, WavePause[j][2]) == 0) break;
@@ -675,10 +679,8 @@ int VisemaRecon(int32 n) {
 
 	// FIXME: condition never happen
 	//if (Text==NULL) return -1;
-	error("TODO: Randomness");
-#if 0
-	srand((unsigned int)time(NULL));
-#endif
+	// Original game would do srand(time(NULL)) here,
+	// we rely on the engine's random source.
 	VisemaBuf[RPos].Visema = 0;
 	VisemaBuf[RPos++].TimeLeng = VIS_NULL;
 
@@ -707,10 +709,7 @@ int VisemaRecon(int32 n) {
 						LastVis = 0;
 						break;
 					case 15:
-						error("TODO: Randomness");
-#if 0
 						Rnd = RandomInt(100);
-#endif
 						if (Rnd < 15)      VisemaBuf[RPos].Visema = 15;
 						else if (Rnd < 30) VisemaBuf[RPos].Visema = 15;
 						VisemaBuf[RPos++].TimeLeng = VIS_DEFAULT_TIME;

@@ -99,6 +99,7 @@ public:
 	SaveGame *savedState() { return _savedState; }
 	bool getJustSaveLoaded() { return _justSaveLoaded; }
 	void setJustSaveLoaded(bool state) { _justSaveLoaded = state; }
+	const Common::String &getSavegameFileName() const { return _savegameFileName; }
 
 	void handleDebugLoadResource();
 	void luaUpdate();

@@ -225,15 +225,16 @@ void IMuseInternalMixer::mix16ToStereo(const int16 *srcBuf, int32 inFrameCount, 
 	int32 *mixBufCurCell = &_mixBuf[2 * mixBufStartIndex];
 	uint32 ratio = ((uint32)inFrameCount << 16) / feedSize;
 	uint32 position = 0;
-	int32 interpolated;
+	int32 sample, interpolated;
 
 	switch (ratio) {
 	case 0x8000:
 		for (int i = 0; i < inFrameCount - 1; i++) {
-			interpolated = (srcBuf[0] + srcBuf[2]) >> 1;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			interpolated = (sample + READ_LE_INT16(&srcBuf[2])) >> 1;
 
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 			mixBufCurCell[2] += interpolated * leftAmp;
 			mixBufCurCell[3] += interpolated * rightAmp;
 
@@ -241,15 +242,17 @@ void IMuseInternalMixer::mix16ToStereo(const int16 *srcBuf, int32 inFrameCount, 
 			mixBufCurCell += 4;
 		}
 
-		mixBufCurCell[0] += srcBuf[0] * leftAmp;
-		mixBufCurCell[1] += srcBuf[0] * rightAmp;
-		mixBufCurCell[2] += srcBuf[0] * leftAmp;
-		mixBufCurCell[3] += srcBuf[0] * rightAmp;
+		sample = READ_LE_INT16(&srcBuf[0]);
+		mixBufCurCell[0] += sample * leftAmp;
+		mixBufCurCell[1] += sample * rightAmp;
+		mixBufCurCell[2] += sample * leftAmp;
+		mixBufCurCell[3] += sample * rightAmp;
 		break;
 	case 0x10000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 
 			srcBuf++;
 			mixBufCurCell += 2;
@@ -257,8 +260,9 @@ void IMuseInternalMixer::mix16ToStereo(const int16 *srcBuf, int32 inFrameCount, 
 		break;
 	case 0x20000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 
 			srcBuf += 2;
 			mixBufCurCell += 2;
@@ -266,8 +270,9 @@ void IMuseInternalMixer::mix16ToStereo(const int16 *srcBuf, int32 inFrameCount, 
 		break;
 	default:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * leftAmp;
-			mixBufCurCell[1] += srcBuf[0] * rightAmp;
+			sample = READ_LE_INT16(&srcBuf[0]);
+			mixBufCurCell[0] += sample * leftAmp;
+			mixBufCurCell[1] += sample * rightAmp;
 
 			mixBufCurCell += 2;
 			position += ratio;
@@ -287,8 +292,8 @@ void IMuseInternalMixer::mix16ToStereoSwap(const int16 *srcBuf, int32 inFrameCou
 	switch (ratio) {
 	case 0x8000:
 		for (int i = 0; i < inFrameCount - 1; i++) {
-			sample = (int16)SWAP_BYTES_16(srcBuf[0]);
-			interpolated = (sample + (int16)SWAP_BYTES_16(srcBuf[2])) >> 1;
+			sample = READ_BE_INT16(&srcBuf[0]);
+			interpolated = (sample + READ_BE_INT16(&srcBuf[2])) >> 1;
 
 			mixBufCurCell[0] += sample * leftAmp;
 			mixBufCurCell[1] += sample * rightAmp;
@@ -299,7 +304,7 @@ void IMuseInternalMixer::mix16ToStereoSwap(const int16 *srcBuf, int32 inFrameCou
 			mixBufCurCell += 4;
 		}
 
-		sample = (int16)SWAP_BYTES_16(srcBuf[0]);
+		sample = READ_BE_INT16(&srcBuf[0]);
 		mixBufCurCell[0] += sample * leftAmp;
 		mixBufCurCell[1] += sample * rightAmp;
 		mixBufCurCell[2] += sample * leftAmp;
@@ -307,7 +312,7 @@ void IMuseInternalMixer::mix16ToStereoSwap(const int16 *srcBuf, int32 inFrameCou
 		break;
 	case 0x10000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			sample = (int16)SWAP_BYTES_16(srcBuf[0]);
+			sample = READ_BE_INT16(&srcBuf[0]);
 			mixBufCurCell[0] += sample * leftAmp;
 			mixBufCurCell[1] += sample * rightAmp;
 
@@ -317,7 +322,7 @@ void IMuseInternalMixer::mix16ToStereoSwap(const int16 *srcBuf, int32 inFrameCou
 		break;
 	case 0x20000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			sample = (int16)SWAP_BYTES_16(srcBuf[0]);
+			sample = READ_BE_INT16(&srcBuf[0]);
 			mixBufCurCell[0] += sample * leftAmp;
 			mixBufCurCell[1] += sample * rightAmp;
 
@@ -327,7 +332,7 @@ void IMuseInternalMixer::mix16ToStereoSwap(const int16 *srcBuf, int32 inFrameCou
 		break;
 	default:
 		for (uint32 i = 0; i < feedSize; i++) {
-			sample = (int16)SWAP_BYTES_16(srcBuf[0]);
+			sample = READ_BE_INT16(&srcBuf[0]);
 			mixBufCurCell[0] += sample * leftAmp;
 			mixBufCurCell[1] += sample * rightAmp;
 
@@ -413,33 +418,39 @@ void IMuseInternalMixer::mix16(const int16 *srcBuf, int32 inFrameCount, uint32 f
 	int32 *mixBufCurCell = &_mixBuf[2 * mixBufStartIndex];
 	uint32 ratio = ((uint32)inFrameCount << 16) / feedSize;
 	uint32 position = 0;
+	int32 left, right;
 
 	switch (ratio) {
 	case 0x8000:
 		for (int i = 0; i < inFrameCount - 1; i++) {
-			mixBufCurCell[0] += srcBuf[0] * volume;
-			mixBufCurCell[1] += srcBuf[1] * volume;
-			mixBufCurCell[2] += volume * ((srcBuf[0] + srcBuf[2]) >> 1);
-			mixBufCurCell[3] += volume * ((srcBuf[1] + srcBuf[3]) >> 1);
+			left = READ_LE_INT16(&srcBuf[0]);
+			right = READ_LE_INT16(&srcBuf[1]);
+
+			mixBufCurCell[0] += left * volume;
+			mixBufCurCell[1] += right * volume;
+			mixBufCurCell[2] += volume * ((left + READ_LE_INT16(&srcBuf[2])) >> 1);
+			mixBufCurCell[3] += volume * ((right + READ_LE_INT16(&srcBuf[3])) >> 1);
 
 			srcBuf += 2;
 			mixBufCurCell += 4;
 		}
 
-		mixBufCurCell[0] += srcBuf[0] * volume;
-		mixBufCurCell[1] += srcBuf[1] * volume;
-		mixBufCurCell[2] += srcBuf[0] * volume;
-		mixBufCurCell[3] += srcBuf[1] * volume;
+		left = READ_LE_INT16(&srcBuf[0]);
+		right = READ_LE_INT16(&srcBuf[1]);
+		mixBufCurCell[0] += left * volume;
+		mixBufCurCell[1] += right * volume;
+		mixBufCurCell[2] += left * volume;
+		mixBufCurCell[3] += right * volume;
 		break;
 	case 0x10000:
 		for (uint32 i = 0; i < 2 * feedSize; i++) {
-			mixBufCurCell[i] += srcBuf[i] * volume;
+			mixBufCurCell[i] += READ_LE_INT16(&srcBuf[i]) * volume;
 		}
 		break;
 	case 0x20000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * volume;
-			mixBufCurCell[1] += srcBuf[1] * volume;
+			mixBufCurCell[0] += READ_LE_INT16(&srcBuf[0]) * volume;
+			mixBufCurCell[1] += READ_LE_INT16(&srcBuf[1]) * volume;
 
 			srcBuf += 4;
 			mixBufCurCell += 2;
@@ -447,8 +458,8 @@ void IMuseInternalMixer::mix16(const int16 *srcBuf, int32 inFrameCount, uint32 f
 		break;
 	default:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += srcBuf[0] * volume;
-			mixBufCurCell[1] += srcBuf[1] * volume;
+			mixBufCurCell[0] += READ_LE_INT16(&srcBuf[0]) * volume;
+			mixBufCurCell[1] += READ_LE_INT16(&srcBuf[1]) * volume;
 
 			mixBufCurCell += 2;
 			position += 2 * ratio;
@@ -468,20 +479,20 @@ void IMuseInternalMixer::mix16Swap(const int16 *srcBuf, int32 inFrameCount, uint
 	switch (ratio) {
 	case 0x8000:
 		for (int i = 0; i < inFrameCount - 1; i++) {
-			left = (int16)SWAP_BYTES_16(srcBuf[0]);
-			right = (int16)SWAP_BYTES_16(srcBuf[1]);
+			left = READ_BE_INT16(&srcBuf[0]);
+			right = READ_BE_INT16(&srcBuf[1]);
 
 			mixBufCurCell[0] += left * volume;
 			mixBufCurCell[1] += right * volume;
-			mixBufCurCell[2] += volume * ((left + (int16)SWAP_BYTES_16(srcBuf[2])) >> 1);
-			mixBufCurCell[3] += volume * ((right + (int16)SWAP_BYTES_16(srcBuf[3])) >> 1);
+			mixBufCurCell[2] += volume * ((left + READ_BE_INT16(&srcBuf[2])) >> 1);
+			mixBufCurCell[3] += volume * ((right + READ_BE_INT16(&srcBuf[3])) >> 1);
 
 			srcBuf += 2;
 			mixBufCurCell += 4;
 		}
 
-		left = (int16)SWAP_BYTES_16(srcBuf[0]);
-		right = (int16)SWAP_BYTES_16(srcBuf[1]);
+		left = READ_BE_INT16(&srcBuf[0]);
+		right = READ_BE_INT16(&srcBuf[1]);
 		mixBufCurCell[0] += left * volume;
 		mixBufCurCell[1] += right * volume;
 		mixBufCurCell[2] += left * volume;
@@ -489,13 +500,13 @@ void IMuseInternalMixer::mix16Swap(const int16 *srcBuf, int32 inFrameCount, uint
 		break;
 	case 0x10000:
 		for (uint32 i = 0; i < 2 * feedSize; i++) {
-			mixBufCurCell[i] += (int16)SWAP_BYTES_16(srcBuf[i]) * volume;
+			mixBufCurCell[i] += READ_BE_INT16(&srcBuf[i]) * volume;
 		}
 		break;
 	case 0x20000:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += (int16)SWAP_BYTES_16(srcBuf[0]) * volume;
-			mixBufCurCell[1] += (int16)SWAP_BYTES_16(srcBuf[1]) * volume;
+			mixBufCurCell[0] += READ_BE_INT16(&srcBuf[0]) * volume;
+			mixBufCurCell[1] += READ_BE_INT16(&srcBuf[1]) * volume;
 
 			srcBuf += 4;
 			mixBufCurCell += 2;
@@ -503,8 +514,8 @@ void IMuseInternalMixer::mix16Swap(const int16 *srcBuf, int32 inFrameCount, uint
 		break;
 	default:
 		for (uint32 i = 0; i < feedSize; i++) {
-			mixBufCurCell[0] += (int16)SWAP_BYTES_16(srcBuf[0]) * volume;
-			mixBufCurCell[1] += (int16)SWAP_BYTES_16(srcBuf[1]) * volume;
+			mixBufCurCell[0] += READ_BE_INT16(&srcBuf[0]) * volume;
+			mixBufCurCell[1] += READ_BE_INT16(&srcBuf[1]) * volume;
 
 			mixBufCurCell += 2;
 			position += 2 * ratio;
