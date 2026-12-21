@@ -75,6 +75,7 @@ MODULE_OBJS = \
 	adv/anigames/resources.o \
 	adv/anigames/resources_tables.o \
 	adv/anigames/scene.o \
+	adv/anigames/server.o \
 	adv/anigames/sound.o \
 	adv/anigames/text.o \
 	adv/anigames/timer.o \

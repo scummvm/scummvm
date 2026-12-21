@@ -30,6 +30,7 @@
 #include "ngi/adv/anigames/module.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/finaldialog.h"
 #include "ngi/adv/anigames/ui/messagedialog.h"
 #include "ngi/adv/anigames/ui/tooltip.h"
 #include "ngi/adv/anigames/scene.h"
@@ -199,8 +200,9 @@ public:
 			AniGames::writeSetting(key, value != 0);
 	}
 
+	// EndCheck_onDay (44CF50): StateMachine_set (5, kind) starts the outro of the end
 	void endGame(int kind) override {
-		_module->_app->state().set(StateMachine::kOutro, kind);
+		_module->_app->state().set(StateMachine::kMiniGame, kind);
 	}
 
 	void computeCosts(int deal) override {
@@ -221,8 +223,9 @@ public:
 			ambient->switchTo(environment, false);
 	}
 
+	// StateMachine_set 6 (412980)
 	void showOutro(int kind) override {
-		warning("STUB/untested: the outro %d", kind);
+		FinalDialog::show(kind);
 	}
 
 	// AmbientMusic_instance (410980): made at the first use, none while the sound does not work

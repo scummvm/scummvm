@@ -34,6 +34,7 @@
 #include "ngi/adv/anigames/app.h"
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/model/leogame.h"
+#include "ngi/adv/anigames/server.h"
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dealdialog.h"
@@ -80,6 +81,8 @@ public:
 	Common::String _selected;
 	Common::HashMap<Common::String, Common::Array<byte> > _files;
 	LeoGame *_game = nullptr;
+	App *_app = nullptr;
+	Common::String _endInfo;
 	// the dialogs are made as the program makes them
 	bool _real = false;
 	int _volume = 77;
@@ -101,7 +104,14 @@ public:
 		if (_real)
 			MessageDialog2::show(event);
 	}
-	void endGame(int kind) override {}
+	void endGame(int kind) override {
+		_calls += Common::String::format("endgame%d ", kind);
+
+		if (_real && _app && _game) {
+			_endInfo = Common::String::format("%d leo %.17g region %.17g year %d days %d", kind, _game->_leo.total(), _game->_leo.regionTotal(_game->_grid), _game->_clock->year(), _game->_clock->totalDays());
+			_app->state().set(StateMachine::kMiniGame, kind);
+		}
+	}
 	void showOutro(int kind) override {
 		_calls += Common::String::format("outro%d ", kind);
 
@@ -168,6 +178,7 @@ public:
 		_calls += Common::String::format("volume%d ", volume);
 	}
 	void writeSetting(const char *key, int value) override { _calls += Common::String::format("write:%s=%d ", key, value); }
+	void playSound(int id, bool restart) override { _calls += Common::String::format("sound%d ", id); }
 	void hideAmbient(bool stop) override { _calls += "ambienthide "; }
 	void refreshAmbient() override { _calls += "ambientrefresh "; }
 };
@@ -194,6 +205,7 @@ struct Fixture {
 		_app.timer().update();
 		setUi(&_ui);
 		_app.cursors().init();
+		_host._app = &_app;
 	}
 
 	~Fixture() {
@@ -2147,6 +2159,100 @@ void typeText(Fixture &f, TextInput *input, const char *text) {
 		f.send(kChar, 0, 0, (byte)text[i]);
 }
 
+// the model ends the game, the finish call of the client follows, then the final dialog
+void runChain(Counter &count, int kind) {
+	Fixture f;
+
+	check(count, f.init(), "the game starts");
+
+	if (!f._main)
+		return;
+
+	LeoGame &game = *f._game;
+
+	f._game->_flags.set(ViewFlags::kOverview, false);
+	f._host._real = true;
+	f.begin("chain");
+	game._clock->setSpeed(4);
+
+	// the numbers of scenario.cod that decide the end
+	if (kind == 9) {
+		game._misc._leoSuccess = 0;
+	} else if (kind == 10) {
+		game._misc._leoSuccess = 1e9f;
+		game._misc._leoUssuri = 1e9f;
+		game._misc._leoLoss = 1e9f;
+	} else {
+		game._misc._leoSuccess = 1e9f;
+		game._misc._leoUssuri = 1e9f;
+		game._misc._leoLoss = -1;
+	}
+
+	int day = 0;
+
+	while (day < 12000 && !f._host._calls.contains("endgame")) {
+		f.days(1);
+		day++;
+
+		while (MessageDialog::instance() || MessageDialog2::instance())
+			f.key(27);
+	}
+
+	debug("DT agscreen_final chain %s misc %.9g %.9g %.9g calls %s", f._host._endInfo.c_str(), game._misc._leoSuccess, game._misc._leoLoss, game._misc._leoUssuri, f._host._calls.c_str());
+	check(count, f._host._calls.contains(Common::String::format("endgame%d client%d ", kind, kind)), "the end check starts the client of the end");
+	check(count, f._app.state().state() == StateMachine::kMiniGame, "the state is the game of the client");
+	check(count, game._end->done(), "the end is done once");
+
+	Server(&f._app, &game).finish(kind, 0);
+	check(count, f._host._calls.contains(Common::String::format("outro%d ", kind)) && FinalDialog::instance() != nullptr, "the finish of the client opens the final dialog");
+	check(count, f._app.state().state() == StateMachine::kOutro, "the state is the outro");
+	f.shot();
+
+	if (FinalDialog::instance()) {
+		f.key(27);
+		check(count, f._app.state().state() == StateMachine::kSystemMenu, "the system menu follows");
+	}
+}
+
+// the results of the mini games as the server of Leo.exe takes them
+void testFinish(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+	const ScenarioParams &params = game._scenario->params();
+
+	f.begin("finish");
+	debug("DT agscreen_final params goal %d members %d prize %d %d %d", params._photoGoal, params._photoMembers, params._prize[0], params._prize[1], params._prize[2]);
+
+	const int play = StateMachine::kPlay;
+	const struct {
+		int _kind;
+		int _result;
+		int _state;
+	} cases[] = {
+		{ 3, 0, play }, { 3, 100, play }, { 3, 100, 3 }, { 4, 1, play }, { 4, 0, play }, { 5, 1, play }, { 5, 0, play }, { 6, 1, play }, { 6, 0, play },
+		{ 7, 1, play }, { 7, 0, play }, { 7, 1, 3 }, { 1, -1, play }, { 2, -1, play }
+	};
+
+	for (uint i = 0; i < ARRAYSIZE(cases); i++) {
+		game._events.clear();
+		f._app.state().set(cases[i]._state, 0);
+		f._host._calls.clear();
+
+		const int common = game._funds.get(Funds::kCommon);
+		const int members = game._funds.get(Funds::kMembers);
+		const float leopards = game._grid.leopards();
+
+		Server(&f._app, &game).finish(cases[i]._kind, cases[i]._result);
+
+		Event *event = game._events.front();
+
+		debug("DT agscreen_final finish %u kind %d result %d state %d events %u first %d prize %d members %d common %d members %d leopards %.9g calls %s", i, cases[i]._kind, cases[i]._result, cases[i]._state, (uint)game._events.size(),
+			event ? event->_id : 0, event ? event->_prize : 0, event ? event->_members : 0, game._funds.get(Funds::kCommon) - common, game._funds.get(Funds::kMembers) - members, game._grid.leopards() - leopards, f._host._calls.c_str());
+	}
+
+	game._events.clear();
+	check(count, true, "the results of the mini games are recorded");
+}
+
 // the final dialog of the three ends, the table of the best players, the form and the report
 void testFinal(Fixture &f, Counter &count) {
 	makeFinalWorld(f);
@@ -2313,7 +2419,12 @@ bool selfTestFinal() {
 		f._game->_flags.set(ViewFlags::kOverview, false);
 		f._host._real = true;
 		testFinal(f, count);
+		testFinish(f, count);
 	}
+
+	runChain(count, 9);
+	runChain(count, 10);
+	runChain(count, 11);
 
 	debug("DT agscreen_final checks %u failed %u", count._done, count._failed);
 
