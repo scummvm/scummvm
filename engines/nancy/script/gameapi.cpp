@@ -87,6 +87,16 @@ bool getFlagByName(const Common::String &name, bool &value) {
 		return false;
 	}
 
+	// The scripts check Bonus_FL for the content of the Bonus Editions, and set
+	// it to false when a new game starts. Nancy22 names it Bonus_Content_FL.
+	// From Nancy23 on, a new game also copies it to the flag of the cellphone
+	// games, so these are on in games saved before the option was turned on.
+	const bool isBonusFlag = name.equalsIgnoreCase("Bonus_FL") || name.equalsIgnoreCase("Bonus_Content_FL") || name.equalsIgnoreCase("Cellphone_Enable_Games_FL");
+	if (isBonusFlag && ConfMan.getBool("bonus_edition")) {
+		value = true;
+		return true;
+	}
+
 	value = NancySceneState.getEventFlag(label, g_nancy->_true);
 	return true;
 }

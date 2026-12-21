@@ -110,6 +110,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_BONUS_EDITION,
+		{
+			_s("Enable bonus edition content"),
+			_s("Enable the extra content of the Bonus Editions, such as the charms to collect and the cellphone games"),
+			"bonus_edition",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 
@@ -241,6 +252,7 @@ void NancyMetaEngine::registerDefaultSettings(const Common::String &target) cons
 	ConfMan.registerDefault("character_speech", true);
 	ConfMan.registerDefault("nancy_max_saves", 999);
 	ConfMan.registerDefault("originalsaveload", true);
+	ConfMan.registerDefault("bonus_edition", false);
 }
 
 // Nancy28 is the only game with Steam achievements. The other games with

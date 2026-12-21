@@ -136,6 +136,9 @@ enum NancyDebugChannels {
 
 #define GAMEOPTION_ORIGINAL_SAVELOAD	GUIO_GAMEOPTIONS7
 
+// The extra content of the Bonus Editions, from Nancy22 on
+#define GAMEOPTION_BONUS_EDITION		GUIO_GAMEOPTIONS8
+
 } // End of namespace Nancy
 
 #endif // NANCY_DETECTION_H

@@ -19,6 +19,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "common/textconsole.h"
 #include "common/util.h"
 
@@ -228,7 +229,12 @@ bool BrainLogic::getValue(const Common::String &name) {
 		return false;
 	}
 
+	// The scripts check this condition for the content of the Bonus Editions
 	Logic &logic = it->_value;
+	if (logic.name.equalsIgnoreCase("Bonus_BR") && ConfMan.getBool("bonus_edition")) {
+		return true;
+	}
+
 	if (logic.isWritable || logic.isCached) {
 		const BrainData *data = (const BrainData *)NancySceneState.getPuzzleData(BrainData::getTag());
 		bool value = false;
