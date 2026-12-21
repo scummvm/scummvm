@@ -25,12 +25,12 @@
 #include "common/hashmap.h"
 #include "common/random.h"
 #include "hollywood/hotspots.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/ui.h"
 #include "hollywood/runaway/runaway1/font.h"
 #include "hollywood/runaway/runaway1/navigation.h"
 #include "hollywood/runaway/runaway2/audio.h"
-#include "hollywood/runaway/runaway2/graphics.h"
 #include "hollywood/runaway/runaway3/menu.h"
 #include "hollywood/runaway/runaway3/scenes/scene.h"
 
@@ -361,9 +361,9 @@ private:
 	FateMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes, _descriptors;
 	ChunkArchive _archive, _sprites;
-	Common::HashMap<uint, Runaway2::RoomGraphic> _frames;
-	Common::HashMap<uint, Runaway2::RoomGraphic> _graphics;
-	Runaway2::RoomGraphic _icons, _toolbar[6];
+	Common::HashMap<uint, RoomGraphic> _frames;
+	Common::HashMap<uint, RoomGraphic> _graphics;
+	RoomGraphic _icons, _toolbar[6];
 	State _state;
 	RunawayWalkPath _walk;
 	Common::Point _camera, _mouse;

@@ -54,8 +54,8 @@ bool RunawayEngine::loadPlayer(SceneId id) {
 bool RunawayEngine::loadGraphic(uint index, bool patch) {
 	if (_graphics.contains(index))
 		return true;
-	Runaway2::RoomGraphic graphic;
-	if (!graphic.load(_archive, index, patch ? Runaway2::RoomGraphic::kWidePatch : Runaway2::RoomGraphic::kWideAnimation))
+	RoomGraphic graphic;
+	if (!graphic.load(_archive, index, patch ? RoomGraphic::kWidePatch : RoomGraphic::kWideAnimation))
 		return false;
 	_graphics[index] = Common::move(graphic);
 	return true;

@@ -92,8 +92,8 @@ void RunawayEngine::showAlmanac() {
 	};
 	Common::File file;
 	Common::Array<byte> buttons, data;
-	Runaway2::RoomGraphic left, right, numbers, play, pictures;
-	auto load = [&](uint chunk, Runaway2::RoomGraphic &graphic) {
+	RoomGraphic left, right, numbers, play, pictures;
+	auto load = [&](uint chunk, RoomGraphic &graphic) {
 		return readRunawayIndexedChunk(file, 24, 319, chunk, data) && graphic.loadPackedAnimation(Common::move(data), true);
 	};
 	if (!file.open("RESOURCE.000") || !loadInterfaceMask(file, 64, 1, buttons) ||

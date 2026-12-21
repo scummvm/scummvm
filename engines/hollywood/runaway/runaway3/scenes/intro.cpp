@@ -36,10 +36,10 @@ bool RunawayEngine::playOpeningCredits() {
 		return false;
 
 	// Each production card fades in and out over two lines of the phone call.
-	Runaway2::RoomGraphic card;
+	RoomGraphic card;
 	for (uint line = 0; line < 5; ++line) {
 		if (line == 0 || line == 3) {
-			if (!card.load(titles, line == 0 ? 12 : 13, Runaway2::RoomGraphic::kWideAnimation)) {
+			if (!card.load(titles, line == 0 ? 12 : 13, RoomGraphic::kWideAnimation)) {
 				fail("Cannot load a Runaway 3 production credit");
 				return false;
 			}
@@ -110,14 +110,14 @@ void RunawayEngine::openingCue(uint frame) {
 bool RunawayEngine::showChapterTitle(uint chapter) {
 	// The chapter number and its localized title fade in separately.
 	ChunkArchive titles;
-	Runaway2::RoomGraphic part;
+	RoomGraphic part;
 	if (!titles.open(Common::Path("RESOURCE.002"), 14, true)) {
 		fail("Cannot open the Runaway 3 chapter titles");
 		return false;
 	}
 	_screen.clear(0);
 	for (uint i = 0; i < 2; ++i) {
-		if (!part.load(titles, (chapter - 1) * 2 + i, Runaway2::RoomGraphic::kWideAnimation)) {
+		if (!part.load(titles, (chapter - 1) * 2 + i, RoomGraphic::kWideAnimation)) {
 			fail("Cannot load a Runaway 3 chapter title");
 			return false;
 		}

@@ -246,6 +246,7 @@ MODULE_OBJS = \
 	runaway/runaway1/scenes/town.o \
 	runaway/runaway1/ui.o \
 	runaway/runaway1/video.o \
+	runaway/graphics.o \
 	runaway/menu.o \
 	runaway/ui.o \
 	runaway/video.o \

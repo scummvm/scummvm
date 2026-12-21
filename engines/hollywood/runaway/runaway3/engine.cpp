@@ -53,7 +53,7 @@ Common::Error RunawayEngine::run() {
 	if (_system->getScreenFormat() != format)
 		return Common::kUnsupportedColorMode;
 	_screen.create(kWidth, kHeight, format);
-	_actor.create(720, 640, Graphics::PixelFormat::createFormatRGBA32());
+	_actor.create(720, 720, Graphics::PixelFormat::createFormatRGBA32());
 	if (!_audio.load(8) || !loadInterface())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 3 interface or dialogue");
 	syncSoundSettings();

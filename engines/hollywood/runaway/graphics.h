@@ -19,17 +19,16 @@
  *
  */
 
-#ifndef HOLLYWOOD_RUNAWAY_RUNAWAY2_GRAPHICS_H
-#define HOLLYWOOD_RUNAWAY_RUNAWAY2_GRAPHICS_H
+#ifndef HOLLYWOOD_RUNAWAY_GRAPHICS_H
+#define HOLLYWOOD_RUNAWAY_GRAPHICS_H
 
-#include "hollywood/resource.h"
 #include "graphics/managed_surface.h"
+#include "hollywood/resource.h"
 
 namespace Hollywood {
-namespace Runaway2 {
 
-// Room animations have a descriptor chunk followed by a separate span bank.
-// Still overlays have a single span bank with 16-bit run lengths.
+// Runaway 2 uses 8-bit span lengths for animations and 16-bit lengths for
+// still overlays. Runaway 3 uses 16-bit lengths throughout, including player sprites.
 class RoomGraphic {
 public:
 	enum Format { kAnimation, kPatch, kMask, kPackedAnimation, kGlass, kWideAnimation, kWidePatch };
@@ -55,7 +54,6 @@ private:
 	Format _format = kPatch;
 };
 
-} // End of namespace Runaway2
 } // End of namespace Hollywood
 
 #endif
