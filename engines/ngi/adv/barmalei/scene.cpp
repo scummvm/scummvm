@@ -118,6 +118,8 @@ void makeRotateSource(const Dib16 &dib, Common::Array<byte> &square) {
 	}
 }
 
+}
+
 // dib_decodeRle (4782B0): the rows of an RB picture as a raw picture, gaps are the key
 void decodeRle(const Dib16 &dib, int key, Common::Array<byte> &raw) {
 	const int stride = 4 * ((dib._width + 3) / 4);
@@ -205,8 +207,6 @@ void decodeRle(const Dib16 &dib, int key, Common::Array<byte> &raw) {
 
 		x = 0;
 	}
-}
-
 }
 
 // dib_putRotated (478950): the picture turned by the angle (degrees) in a square of 256
@@ -421,6 +421,13 @@ bool hitTexture(Texture *texture, int x, int y) {
 	Core *game = activeCore();
 	const int white = game ? game->keyColor() : 0;
 	const byte *data = dib._data;
+
+	// Texture_hit (100266D0) of the 2002 core: a 565 picture is hit by any pixel that is not 0
+	if (g_ngi->usesEngine2002() && dib._type == MKTAG('C', 'B', 5, 'e')) {
+		const int offset = 2 * (column + dib._width * (dib._height - row - 1));
+
+		return offset >= 0 && offset + 1 < dib._size && READ_LE_UINT16(data + offset) != 0;
+	}
 
 	// dib_getPixel (479160): a raw DIB has its rows from the bottom, a RB picture goes by rle_getPixel
 	if (dib._type != MKTAG('R', 'B', 0, 0)) {

@@ -40,6 +40,9 @@ class Core;
 /** dib_putRotated (478950): the picture turned by the angle (degrees), any picture format */
 void putRotated(Vrt &ctx, const Dib16 &dib, int angle);
 
+/** dib_decodeRle (4782B0, 1002E1B0): an RB picture as a raw one, the gaps are the key */
+void decodeRle(const Dib16 &dib, int key, Common::Array<byte> &raw);
+
 /** The picture of a bitmap as the DIB of the library; false for one that has no pixels */
 bool makeDib(const Bitmap *bitmap, Dib16 &dib);
 
