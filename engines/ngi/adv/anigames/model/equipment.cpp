@@ -45,6 +45,7 @@ Equipment::Equipment() {
 		_items[i]._row = kEquipNames[i]._row;
 		_items[i]._renewable = kEquipNames[i]._renewable;
 		_items[i]._tier = kEquipNames[i]._tier;
+		_items[i]._shop = i != 17;
 	}
 }
 

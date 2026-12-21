@@ -37,6 +37,7 @@
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/book.h"
 #include "ngi/adv/anigames/ui/dialogs.h"
+#include "ngi/adv/anigames/ui/equipdialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/listmenu.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
@@ -1378,6 +1379,63 @@ void testScenarioDialogs(Fixture &f, Counter &count) {
 	f.key(27);
 }
 
+// the equipment dialog of a patrol: the shop, the places and a purchase
+void testEquipDialog(Fixture &f, Counter &count) {
+	LeoGame &game = *f._game;
+	int patrol = -1;
+
+	f.begin("equipdialog");
+
+	for (uint i = 0; i < game._objects->size() && patrol < 0; i++) {
+		if (game._objects->at(i)->_type == MapObject::kPatrol)
+			patrol = i;
+	}
+
+	check(count, patrol >= 0, "a patrol exists");
+
+	if (patrol < 0)
+		return;
+
+	game._objects->at(patrol)->setFlags(MapObject::kRunning);
+	game._objects->at(patrol)->_equip->reset();
+	game._editor->reset(patrol);
+	EquipDialog::show();
+	check(count, EquipDialog::instance() != nullptr, "the equipment dialog opens");
+	dumpTree("equip", EquipDialog::instance(), 0);
+	f.shot();
+
+	// the shop row of the jeep: its places show in the grid
+	ScrollList *shop = EquipDialog::instance()->shop();
+	const Area &row = shop->child(1)->area();
+
+	click(f, (row._left + row._right) / 2, (row._top + row._bottom) / 2);
+	f.shot();
+	debug("DT agscreen_goals equip selected %d top %d item %d", shop->selected(), shop->top(), shop->child(shop->selected())->data());
+
+	// a click on a place opens the menu of the series
+	Control *places = EquipDialog::instance()->child(5);
+	const Area &place = places->child(9)->area();
+
+	debug("DT agscreen_goals equip place %d %d %d %d enabled %d", place._left, place._top, place._right, place._bottom, places->child(9)->enabled() ? 1 : 0);
+	click(f, (place._left + place._right) / 2, (place._top + place._bottom) / 2);
+	check(count, EquipListMenu::instance() != nullptr, "a place opens the menu of the series");
+
+	if (EquipListMenu::instance()) {
+		dumpMenu(f, "equipmenu", EquipListMenu::instance());
+		f.shot();
+
+		const Area &menu = EquipListMenu::instance()->area();
+		const int before = game._funds.get(Funds::kPendingOnce);
+
+		click(f, menu._left + 20, menu._top + 20);
+		debug("DT agscreen_goals equip bought once %d -> %d year %d unit %d open %d", before, game._funds.get(Funds::kPendingOnce), game._funds.get(Funds::kPendingYear), game._funds.get(Funds::kPendingUnit), EquipListMenu::instance() ? 1 : 0);
+		f.shot();
+	}
+
+	f.key(27);
+	check(count, !EquipDialog::instance(), "the cancel closes the equipment dialog");
+}
+
 bool selfTestGoals() {
 	vrtBind16(g_ngi->_backgroundSurface.w, g_ngi->_backgroundSurface.h);
 
@@ -1392,6 +1450,7 @@ bool selfTestGoals() {
 		testGoalsModel(f, count);
 		testMenus(f, count);
 		testScenarioDialogs(f, count);
+		testEquipDialog(f, count);
 	}
 
 	debug("DT agscreen_goals checks %u failed %u", count._done, count._failed);

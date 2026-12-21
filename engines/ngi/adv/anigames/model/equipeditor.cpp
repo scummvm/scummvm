@@ -42,6 +42,11 @@ void EquipEditor::apply() {
 	_funds->resetPending();
 }
 
+// the code at 432870
+void EquipEditor::commit() {
+	_object->_equip->copyFrom(_grid);
+}
+
 // Equip_efficiency (432880)
 double EquipEditor::efficiency() const {
 	return _math->curveEfficiency((int)_object->_cells.size()) * _grid.effect() * 5.0;

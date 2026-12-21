@@ -27,6 +27,7 @@
 #include "ngi/adv/anigames/model/mapobjects.h"
 #include "ngi/adv/anigames/model/mapview.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/ui/equipdialog.h"
 #include "ngi/adv/anigames/ui/goalscreens.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 #include "ngi/adv/anigames/ui/text.h"
@@ -54,10 +55,6 @@ enum {
 
 MapContext &map() {
 	return *ui()->map();
-}
-
-void openEquipDialog() {
-	warning("STUB/untested: EquipDialog (431670)");
 }
 
 }
@@ -556,7 +553,7 @@ void EquipItemView::onCommand(Control *child, int code) {
 		return;
 
 	map()._game->_editor->reset(_data);
-	openEquipDialog();
+	EquipDialog::show();
 	static_cast<PickerDialog *>(_parent->parent())->setChanged();
 }
 

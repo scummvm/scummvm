@@ -40,6 +40,8 @@ struct EquipInfo {
 	// the item can be bought again while it is in the grid, the place of it in a series of three
 	bool _renewable = false;
 	int _tier = 0;
+	// the item is offered in the shop of the equipment dialog
+	bool _shop = true;
 
 	int _max = 0;
 	// how many of it a patrol starts with, by the difficulty

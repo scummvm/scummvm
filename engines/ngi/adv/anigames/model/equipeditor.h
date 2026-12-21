@@ -43,6 +43,8 @@ public:
 	void reset(int objectIndex);
 	// Equip_apply (432850)
 	void apply();
+	// the code at 432870: the equipment of the object becomes the one of the copy
+	void commit();
 	// Equip_efficiency (432880)
 	double efficiency() const;
 	// Equip_poacherEffect (434B20): the gain of the changed equipment over the one of the object
