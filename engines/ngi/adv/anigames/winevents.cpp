@@ -156,6 +156,34 @@ void WindowEvents::sendMouse(uint message, const Common::Point &position, int wh
 	_app->dispatcher().handleMessage(message, wParam, lParam);
 }
 
+void WindowEvents::flush(const Common::Event &event) {
+	switch (event.type) {
+	case Common::EVENT_LBUTTONDOWN:
+		_buttons |= kMkLeft;
+		break;
+
+	case Common::EVENT_LBUTTONUP:
+		_buttons &= ~kMkLeft;
+		break;
+
+	case Common::EVENT_RBUTTONDOWN:
+		_buttons |= kMkRight;
+		break;
+
+	case Common::EVENT_RBUTTONUP:
+		_buttons &= ~kMkRight;
+		break;
+
+	case Common::EVENT_FOCUS_GAINED:
+	case Common::EVENT_FOCUS_LOST:
+		handle(event);
+		break;
+
+	default:
+		break;
+	}
+}
+
 void WindowEvents::handle(const Common::Event &event) {
 	switch (event.type) {
 	case Common::EVENT_MOUSEMOVE:

@@ -35,7 +35,7 @@ namespace NGI {
 namespace AniGames {
 
 /** The messages of the window that the server hands to the client */
-enum WindowMessage {
+enum ClientMessage {
 	kWmKeyDown = 256,
 	kWmKeyUp = 257,
 	kWmChar = 258,

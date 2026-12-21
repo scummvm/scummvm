@@ -31,6 +31,7 @@
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/model/leogame.h"
 #include "ngi/adv/anigames/resources.h"
+#include "ngi/adv/anigames/server.h"
 #include "ngi/adv/anigames/ui/mapscreen.h"
 #include "ngi/adv/anigames/ui/ui.h"
 #include "ngi/adv/anigames/winevents.h"
@@ -63,7 +64,7 @@ public:
 	bool updateScreen(uint32 elapsed) override;
 	bool updateDue(uint32 elapsed) override { return true; }
 	uint32 frameMs() override { return 1; }
-	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override { return 1; }
+	uint32 passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) override;
 	bool hasOwnTiming() override { return true; }
 	GameLoader *createGameLoader() override;
 	NGI::Scene *createScene(int sceneId) override;
@@ -85,6 +86,9 @@ public:
 	Barmalei::Core *activeGame() override { return _core.get(); }
 
 	// the parts of the program that is running, for the self tests
+	App *app() const { return _app.get(); }
+	Server *server() const { return _server.get(); }
+	LeoGame *game() const { return _game.get(); }
 	AmbientMusic *ambient() const;
 
 private:
@@ -94,11 +98,14 @@ private:
 	bool playing() const;
 	// the application starts when the data of the game are loaded (WinMain 410D90)
 	bool startApp();
+	// GameServer_startClient (412D20): the server is made at the first game of the client
+	void startClient(int kind);
 
 	Common::ScopedPtr<Core> _core;
 	Common::ScopedPtr<Resources> _resources;
 	Common::ScopedPtr<Host> _host;
 	Common::ScopedPtr<App> _app;
+	Common::ScopedPtr<Server> _server;
 	Common::ScopedPtr<Screen> _screen;
 	Common::ScopedPtr<Ui> _ui;
 	Common::ScopedPtr<WindowEvents> _events;

@@ -59,12 +59,13 @@ void StateMachine::set(int state, int argument) {
 
 // App_ctor (40FE30)
 App::App(Resources *resources, AppHost *host)
-	: _resources(resources), _host(host), _dispatcher(&_timer), _cursors(resources), _state(host) {
+	: _resources(resources), _host(host), _dispatcher(&_timer), _cursors(resources), _state(host), _ticker(host) {
 }
 
 // App_start (410130)
 void App::start(const IniFile &ini) {
 	_resources->loadFolders(ini);
+	_frames.add(&_ticker);
 
 	_host->createWindow(_resources->getText("game_title"), ini.getInt("startup", "dd_exclusive") != 0);
 	_host->initSound();
@@ -92,7 +93,6 @@ void App::start(const IniFile &ini) {
 // FrameList_run (411A90)
 void App::frame() {
 	_timer.update();
-	_host->updateFrame();
 	_frames.tickLast();
 	_host->present();
 }

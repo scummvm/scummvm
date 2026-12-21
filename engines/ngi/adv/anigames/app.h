@@ -51,10 +51,12 @@ public:
 	// the object of 41CF30 and its slot 3
 	virtual void createMainScreen() {}
 	virtual void showMainScreen() {}
-	// App_update (4105B0): the game and the main screen work before the last element of the frame list
+	// the slot 0 of the tick element of the application (4105B0): the game and the main screen work
 	virtual void updateFrame() {}
 	// FrameList_present (410600): the tooltip and ambient ticks, the flush
 	virtual void present() {}
+	// FlushInput (45B6B0): the keys and the mouse messages that wait are dropped
+	virtual void flushInput() {}
 	// the screens and the client of the states
 	virtual void showMainMenu() {}
 	virtual void showSystemMenu() {}
@@ -147,6 +149,17 @@ private:
 	Ticker *_capture = nullptr;
 };
 
+// The first tick element of the frame list (46D750, 4105B0): the game and the main screen
+class AppTicker : public Ticker {
+public:
+	explicit AppTicker(AppHost *host) : _host(host) {}
+
+	void tick() override { _host->updateFrame(); }
+
+private:
+	AppHost *_host;
+};
+
 // The application of Leo.exe (App 0x9C bytes, ctor 40FE30)
 class App {
 public:
@@ -182,6 +195,7 @@ private:
 	Dispatcher _dispatcher;
 	CursorStack _cursors;
 	StateMachine _state;
+	AppTicker _ticker;
 	FrameList _frames;
 	bool _active = false;
 	bool _running = true;

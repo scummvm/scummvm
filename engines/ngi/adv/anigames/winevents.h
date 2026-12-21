@@ -38,6 +38,8 @@ public:
 
 	// the mouse and key messages go to the dispatcher, the focus to the application
 	void handle(const Common::Event &event);
+	// FlushInput (45B6B0): a key or mouse message is dropped, the state of the buttons stays right
+	void flush(const Common::Event &event);
 
 	// the virtual key code of Windows for a key of the host, 0 for none
 	static int virtualKey(Common::KeyCode code);

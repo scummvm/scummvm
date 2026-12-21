@@ -166,7 +166,17 @@ public:
 	}
 
 	void startClient(int kind) override {
-		warning("STUB/untested: GameServer_startClient (%d)", kind);
+		_module->startClient(kind);
+	}
+
+	// FlushInput (45B6B0): the keys and the mouse that wait are dropped, the rest goes on
+	void flushInput() override {
+		Common::Event event;
+
+		while (g_system->getEventManager()->pollEvent(event)) {
+			if (_module->_events)
+				_module->_events->flush(event);
+		}
 	}
 
 	bool adviserActive(int adviser) override {
@@ -269,7 +279,14 @@ bool Module::canLoadGameState() {
 
 // Game_saveLoad (4217F0) of a load: the game stands as after the load screen
 Common::Error Module::loadGameState(int slot) {
-	if (!_app || !_game || !loadFromSlot(*_game, slot))
+	if (!_app || !_game)
+		return Common::kReadingFailed;
+
+	// the launcher loads while the intro or a game of the client runs: it is left first
+	if (_server)
+		_server->leave();
+
+	if (!loadFromSlot(*_game, slot))
 		return Common::kReadingFailed;
 
 	_app->state().reset();
@@ -409,6 +426,18 @@ bool Module::loadGameData(int scene) {
 	return startApp();
 }
 
+void Module::startClient(int kind) {
+	if (!_server)
+		_server.reset(new Server(_app.get(), _game.get()));
+
+	_server->startClient(kind);
+}
+
+// the Sleep (20) of GameClient_tick
+uint32 Module::passDelay(uint32 sinceUpdate, bool fastUpdates, bool timedUpdates) {
+	return _server && _server->running() ? 20 : 1;
+}
+
 // WinMain (410D90): the application, its ini file and the start (App_start 410130)
 bool Module::startApp() {
 	if (!_ini.load("Leo.ini")) {
@@ -433,6 +462,7 @@ bool Module::startApp() {
 }
 
 void Module::freeGameLoader() {
+	_server.reset();
 	_main.reset();
 	_game.reset();
 	_ui.reset();

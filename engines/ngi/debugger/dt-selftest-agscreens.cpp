@@ -2739,7 +2739,7 @@ bool selfTestSave() {
 	check(count, listedSaves().empty(), "the files of the settings are not in the list of the saves");
 
 	for (int i = 0; i < SaveArchive::kSlots; i++) {
-		SaveHeader header;
+		AniGames::SaveHeader header;
 
 		check(count, !f._host.readSlotHeader(i, header), "the places are empty at the start");
 	}
@@ -2788,7 +2788,7 @@ bool selfTestSave() {
 	check(count, SaveDialog::instance() == nullptr || f._app.state().flag(), "the ok button saves");
 	f.shot();
 
-	SaveHeader header;
+	AniGames::SaveHeader header;
 
 	check(count, f._host.readSlotHeader(2, header), "the file of the place has the header");
 	debug("DT agscreen_save header %08x %08x %d %d %d %d", header._magic0, header._magic1, header._reserved, header._leopards, header._month, header._year);
