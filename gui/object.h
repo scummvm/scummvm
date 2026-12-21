@@ -89,6 +89,9 @@ public:
 	virtual uint16	getWidth() const	{ return _w; }
 	virtual uint16	getHeight() const	{ return _h; }
 
+	/** The name of this object in the theme layout, if any */
+	const Common::String &getName() const { return _name; }
+
 	virtual bool	isVisible() const = 0;
 
 	virtual void	reflowLayout();

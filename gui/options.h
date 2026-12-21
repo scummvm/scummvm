@@ -267,6 +267,7 @@ public:
 	void handleTickle() override;
 
 	void reflowLayout() override;
+	Common::U32String getSpokenDescription() const override;
 
 protected:
 	void build() override;
