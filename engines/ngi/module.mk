@@ -128,6 +128,7 @@ MODULE_OBJS = \
 	adv/anigames/ui/button.o \
 	adv/anigames/ui/control.o \
 	adv/anigames/ui/dialog.o \
+	adv/anigames/ui/dialogs.o \
 	adv/anigames/ui/label.o \
 	adv/anigames/ui/list.o \
 	adv/anigames/ui/mapcontext.o \

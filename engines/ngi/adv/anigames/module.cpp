@@ -27,6 +27,7 @@
 #include "ngi/ngi.h"
 #include "ngi/adv/anigames/inifile.h"
 #include "ngi/adv/anigames/module.h"
+#include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/resources.h"
 #include "ngi/adv/anigames/ui/tooltip.h"
 #include "ngi/adv/anigames/scene.h"
@@ -87,8 +88,12 @@ public:
 		map._query = game._query.get();
 		map._host = this;
 		map._ini = &_module->_ini;
+		map._game = &game;
+		map._book = &game._book;
 		_module->_ui->setMap(&map);
 		_module->_main.reset(new StrategyScreen());
+		_module->_ui->setMainScreen(_module->_main.get());
+		_module->_ui->setGameClock(game._clock.get());
 	}
 
 	// sub_4107A0
@@ -105,8 +110,9 @@ public:
 			_module->_main->tick();
 	}
 
+	// StateMachine_set 1 (412980): the letter of the greeting
 	void showMainMenu() override {
-		warning("STUB/untested: the main menu");
+		GreetDialog::show();
 	}
 
 	void showSystemMenu() override {
@@ -135,6 +141,20 @@ public:
 
 	void showScreen(int screen) override {
 		MapHost::showScreen(screen);
+	}
+
+	void hideAmbient(bool stop) override {
+		warning("STUB/untested: AmbientMusic_hide (413EA0)");
+	}
+
+	void refreshAmbient() override {
+		warning("STUB/untested: AmbientMusic_refresh");
+	}
+
+	// IniFile_writeInt (45A2E0): keys of the target; wave_vol is sfx_volume, the slider has set it
+	void writeSetting(const char *key, int value) override {
+		if (strcmp(key, "wave_vol"))
+			AniGames::writeSetting(key, value != 0);
 	}
 
 	void endGame(int kind) override {

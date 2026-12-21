@@ -21,6 +21,8 @@
 
 #include "common/system.h"
 
+#include "ngi/adv/anigames/ui/book.h"
+#include "ngi/adv/anigames/ui/dialogs.h"
 #include "ngi/adv/anigames/ui/mapcontext.h"
 
 namespace NGI {
@@ -32,19 +34,35 @@ void MapHost::selectGoal(int goal) {
 }
 
 void MapHost::showScreen(int screen) {
-	warning("STUB/untested: Screen_show of the screen %d", screen);
+	switch (screen) {
+	case kPause:
+		PauseDialog::show();
+		break;
+
+	case kOptions:
+		OptionsDialog::show();
+		break;
+
+	default:
+		warning("STUB/untested: Screen_show of the screen %d", screen);
+		break;
+	}
 }
 
+// FilterPanel_onCommand (41DE00) case 8: the book is made when there is none
 void MapHost::showHelp(const char *name) {
-	warning("STUB/untested: HelpScreen_open (426D30) %s", name ? name : "");
+	if (!HelpScreen::instance())
+		HelpScreen::get();
+
+	HelpScreen::instance()->open(name);
 }
 
 void MapHost::showTerra() {
-	warning("STUB/untested: the terrain dialog");
+	TerraDialog::show();
 }
 
 void MapHost::showVillage(MapObject *village) {
-	warning("STUB/untested: VillageDialog_showFor (4256A0)");
+	VillageDialog::show(village);
 }
 
 // ShellExecute of the address (Shell_open)
