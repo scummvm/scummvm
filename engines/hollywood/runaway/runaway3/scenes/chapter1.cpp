@@ -245,8 +245,6 @@ byte RunawayEngine::chapter1Spot(byte spot) const {
 		if (flags[kLuanneLeft] && (spot == 2 || spot == 6))
 			return 0;
 		break;
-	case kCrack:
-		return spot == 4 ? 1 : spot;
 	case kGrave:
 		if (spot == 7)
 			return flags[kRavenFrame] >= 55 && flags[kRavenFrame] <= 118 ? 7 : 6;
@@ -339,6 +337,9 @@ byte RunawayEngine::chapter1Spot(byte spot) const {
 }
 
 uint RunawayEngine::chapter1Label(byte spot) const {
+	// Both exits return to the gallery, but their arrows face opposite ways.
+	if (_state.room == kCrack && spot == 4)
+		return 1;
 	if (_state.room == kChapel) {
 		if (spot == 7 && !_state.flags[kSeenBox])
 			return 19;

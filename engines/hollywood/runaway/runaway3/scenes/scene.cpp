@@ -536,7 +536,19 @@ void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uin
 	_animation = _companion = -1;
 }
 
-void RunawayEngine::doAction(byte spot, Verb verb, byte item) {
+void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
+	if (spot == kTurnAround) {
+		if (_state.room == kTent)
+			turnInTent();
+		else if (_state.room == kRecreation)
+			turnInRecreation();
+		else
+			switchView(position + _camera);
+		return;
+	}
+
+	const byte item = _held;
+	_held = 0;
 	switch (_state.room) {
 	case kCemeteryPath: cemeteryPathAction(spot, verb, item); break;
 	case kCryptExterior: cryptExteriorAction(spot, verb, item); break;

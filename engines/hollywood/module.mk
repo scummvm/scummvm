@@ -327,6 +327,7 @@ MODULE_OBJS = \
 	runaway/runaway3/almanac.o \
 	runaway/runaway3/engine.o \
 	runaway/runaway3/graphics.o \
+	runaway/runaway3/hotspots.o \
 	runaway/runaway3/menu.o \
 	runaway/runaway3/ui.o \
 	runaway/runaway3/video.o \

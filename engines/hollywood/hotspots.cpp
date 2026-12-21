@@ -110,7 +110,7 @@ private:
 
 } // End of anonymous namespace
 
-void HotspotSource::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots, const Common::Rect &viewport) const {
+Common::Array<HotspotSource::HotspotPosition> HotspotSource::findHotspots(const Common::Rect &viewport) const {
 	Common::Rect bounds[256];
 	for (int y = viewport.top; y < viewport.bottom; ++y) {
 		for (int x = viewport.left; x < viewport.right; ++x) {
@@ -127,12 +127,9 @@ void HotspotSource::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &ho
 		}
 	}
 
+	Common::Array<HotspotPosition> positions;
 	for (uint id = 1; id < ARRAYSIZE(bounds); ++id) {
 		if (bounds[id].isEmpty()) {
-			continue;
-		}
-		const Common::U32String name = hotspotName(id);
-		if (name.empty()) {
 			continue;
 		}
 		const Common::Point center = bounds[id].center();
@@ -151,7 +148,16 @@ void HotspotSource::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &ho
 				}
 			}
 		}
-		hotspots.push_back(Graphics::HotspotInfo(position, name));
+		positions.push_back({(byte)id, position});
+	}
+	return positions;
+}
+
+void HotspotSource::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots, const Common::Rect &viewport) const {
+	for (const HotspotPosition &spot : findHotspots(viewport)) {
+		const Common::U32String name = hotspotName(spot.id);
+		if (!name.empty())
+			hotspots.push_back(Graphics::HotspotInfo(spot.position, name));
 	}
 }
 

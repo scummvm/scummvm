@@ -28,7 +28,7 @@ const Room kScene1120 = {kCrack, 1280, 720, 3, "RESOURCE.A12", 0, 1, 0};
 
 void RunawayEngine::crackAction(byte spot, Verb verb, byte item) {
 	byte *flags = _state.flags;
-	if (spot == 1) {
+	if (spot == 1 || spot == 4) {
 		enterGallery();
 	} else if (item && spot == 2) {
 		say(5, _random.getRandomBit());

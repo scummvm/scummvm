@@ -162,7 +162,7 @@ bool RunawayEngine::poll(bool interactive) {
 				break;
 			case kToggleHotspots:
 				if (interactive)
-					toggleHotspots();
+					showHotspotMarkers();
 				break;
 			case kToggleInventory:
 				if (interactive)

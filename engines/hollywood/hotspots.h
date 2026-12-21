@@ -39,6 +39,12 @@ public:
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots, const Common::Rect &viewport) const;
 
 protected:
+	struct HotspotPosition {
+		byte id;
+		Common::Point position;
+	};
+
+	Common::Array<HotspotPosition> findHotspots(const Common::Rect &viewport) const;
 	virtual byte hotspotAt(Common::Point position) const = 0;
 	virtual Common::U32String hotspotName(byte id) const = 0;
 };

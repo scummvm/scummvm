@@ -178,7 +178,7 @@ private:
 	void drawRoom();
 	void drawActor();
 
-	void doAction(byte spot, Verb verb, byte item);
+	void doAction(byte spot, Verb verb, Common::Point position);
 	uint itemFrame(byte item) const;
 	uint itemLabel(byte item) const;
 	void removeItem(byte item);
@@ -320,8 +320,11 @@ private:
 	byte inventoryAt(Common::Point pos) const;
 	bool menuInventoryOpen() const override { return _inventory; }
 	void toggleMenuInventory() override;
-	void toggleHotspots();
+	void showHotspotMarkers();
 	uint cursorTile(byte spot) const;
+	static uint crossCursorTile(uint frame);
+	uint actionCursorTile(byte spot, Verb verb, uint frame, const Common::Point *marker = nullptr) const;
+	void setCursorTile(int tile);
 	void updatePointer();
 	void click(bool right);
 	int choose(const Common::Array<Choice> &options, bool npc = false);
