@@ -425,7 +425,7 @@ static const char *const kEventFunctionNames[kNumRecordEvents] = {
 };
 
 // The functions for what the player does, which scripts can give a record as
-// well. The Nancy23 and Nancy24 exes only have the ones of the scripts.
+// well. From Nancy21 on, records only have the ones of the scripts.
 static bool isEventFunctionName(const Common::String &key) {
 	if (key == "OnMouseMove" || key == "ChangeCursor") {
 		return true;
@@ -962,10 +962,14 @@ void registerRecordAPI(lua_State *L) {
 			lua_pushboolean(L, true);
 			lua_setfield(L, -2, kRecordMarker);
 
-			for (int event = 0; event < kNumRecordEvents; ++event) {
-				lua_pushinteger(L, event);
-				lua_pushcclosure(L, event >= kEventKeyDown ? recordOnKeyEvent : recordOnMouseEvent, 1);
-				lua_setfield(L, -2, kEventFunctionNames[event]);
+			// Only the Nancy19 and Nancy20 scripts call these. Nancy24's master
+			// lock puzzle checks for them, and must not find them.
+			if (g_nancy->getGameType() <= kGameTypeNancy20) {
+				for (int event = 0; event < kNumRecordEvents; ++event) {
+					lua_pushinteger(L, event);
+					lua_pushcclosure(L, event >= kEventKeyDown ? recordOnKeyEvent : recordOnMouseEvent, 1);
+					lua_setfield(L, -2, kEventFunctionNames[event]);
+				}
 			}
 		}
 
