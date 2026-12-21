@@ -70,11 +70,55 @@ void GameSystem::pulseScene() {
 
 	_scene->update(0);
 	_scene->render();
-	_core->presentDrawn();
 }
 
 const Common::Rect &GameSystem::sceneRect() const {
 	return g_ngi->_sceneRect;
+}
+
+// GameSystem_shiftSceneRect (100046F0)
+void GameSystem::shiftSceneRect(int dx, int dy) {
+	g_ngi->_sceneRect.translate(dx, dy);
+}
+
+// GameSystem_getAniObject (10004040), Scene_getAniById (10031880)
+AniObject *GameSystem::aniObject(int id, uint16 sceneId) {
+	Barmalei::Scene *from = scene(sceneId);
+	AniObject *ani = from ? from->aniById(id) : nullptr;
+
+	// the original goes on with a null pointer
+	if (!ani)
+		error("GameSystem::aniObject: no animation %d in the scene %d", id, sceneId);
+
+	return ani;
+}
+
+// GameSystem_getPictureObject (10003FF0), Scene_findPictureObjectById (10029D60)
+PictureObject *GameSystem::pictureObject(int id, uint16 sceneId) {
+	Barmalei::Scene *from = scene(sceneId);
+	PictureObject *picture = from ? from->pictureById(id, 0) : nullptr;
+
+	if (!picture)
+		error("GameSystem::pictureObject: no picture %d in the scene %d", id, sceneId);
+
+	return picture;
+}
+
+void GameSystem::addAni(AniObject *ani) {
+	scene()->enterAni(ani, true);
+}
+
+void GameSystem::removeAni(AniObject *ani) {
+	scene()->removeAni(ani);
+}
+
+void GameSystem::addPicture(PictureObject *picture) {
+	scene()->addPicture(picture);
+}
+
+void GameSystem::removePicture(PictureObject *picture) {
+	scene()->removePicture(picture);
+	delete picture;
 }
 
 // GameSystem_hideCursor (10004490)

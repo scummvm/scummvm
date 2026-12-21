@@ -71,14 +71,20 @@ MODULE_OBJS = \
 	adv/anigames/scene.o \
 	adv/anigames/sound.o \
 	adv/anigames/client/ambient.o \
+	adv/anigames/client/automove.o \
 	adv/anigames/client/client.o \
+	adv/anigames/client/cutscenes.o \
 	adv/anigames/client/gamesystem.o \
 	adv/anigames/client/lists.o \
+	adv/anigames/client/outros.o \
+	adv/anigames/client/panda.o \
 	adv/anigames/client/processor.o \
 	adv/anigames/client/pulser.o \
 	adv/anigames/client/scene.o \
 	adv/anigames/client/scenes.o \
+	adv/anigames/client/scheme.o \
 	adv/anigames/client/stepsounds.o \
+	adv/anigames/client/targetframe.o \
 	adv/barmalei/app.o \
 	adv/barmalei/borrow.o \
 	adv/barmalei/cdmusic.o \

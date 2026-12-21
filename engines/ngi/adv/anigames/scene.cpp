@@ -43,23 +43,9 @@ bool Scene::load(MfcArchive &file) {
 	return true;
 }
 
-// PictureObject_draw (10027860)
+// PictureObject_draw (10027860) at the position of the object
 void Scene::drawPicture(PictureObject *picture) {
-	Core *game = core();
-	Texture *texture = picture->_picture;
-	const int x = static_cast<int>(picture->_x);
-	const int y = static_cast<int>(picture->_y);
-	const float scale = picture->_scaleX;
-
-	texture->_x = x;
-	texture->_y = y;
-
-	if (picture->_flags & 1)
-		game->drawTexture(texture, x, y, 2, 0);
-	else if (scale == 1.0f)
-		game->drawTexture(texture, x, y, 0, 0);
-	else
-		game->putScaled(texture->getPixelData(), x, y, false, scale);
+	core()->drawPicture(picture, static_cast<int>(picture->_x), static_cast<int>(picture->_y));
 }
 
 // Scene_drawContent (10029750)

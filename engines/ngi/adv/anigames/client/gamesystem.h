@@ -70,6 +70,20 @@ public:
 	void pulseScene();
 	/** GameSystem_getSceneRect (100040B0) */
 	const Common::Rect &sceneRect() const;
+	/** GameSystem_shiftSceneRect (100046F0) */
+	void shiftSceneRect(int dx, int dy);
+	/** GameSystem_getAniObject (10004040): the animation of a scene, the running one for 0 */
+	AniObject *aniObject(int id, uint16 sceneId = 0);
+	/** GameSystem_getPictureObject (10003FF0) */
+	PictureObject *pictureObject(int id, uint16 sceneId = 0);
+	/** Scene_addAni (1002B1D0) of the running scene: the copy is drawn and updated */
+	void addAni(AniObject *ani);
+	/** Scene_removeAni (1002B220): the object leaves the lists, the scene does not free it */
+	void removeAni(AniObject *ani);
+	/** The picture joins the running scene by its priority (sub_10029430) */
+	void addPicture(PictureObject *picture);
+	/** Scene_removePicture (10029530): the picture leaves the scene and is freed */
+	void removePicture(PictureObject *picture);
 	/** GameSystem_hideCursor (10004490), GameSystem_restoreCursor (100044D0) */
 	void hideCursor();
 	void restoreCursor();

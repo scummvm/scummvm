@@ -130,10 +130,14 @@ void Core::putScaled(const Bitmap *bitmap, int x, int y, bool mirror, float scal
 	dib._y = y - view.top;
 
 	if (scale == 1.0f)
-		area = vrtPutDib16(g_ngi->_backgroundSurface, dib, 0, 0xFF);
+		area = vrtPutDib16(g_ngi->_backgroundSurface, dib, _blendMode, _blendAlpha);
 	else
 		area = vrtStretchDib16(g_ngi->_backgroundSurface, dib, scaled(dib._width, scale), scaled(dib._height, scale));
 
+	addDrawn(area);
+}
+
+void Core::addDrawn(const Common::Rect &area) {
 	if (area.isEmpty())
 		return;
 
@@ -141,6 +145,40 @@ void Core::putScaled(const Bitmap *bitmap, int x, int y, bool mirror, float scal
 		_drawn = area;
 	else
 		_drawn.extend(area);
+}
+
+void Core::setAlphaBlend(int mode, byte alpha) {
+	_blendMode = mode;
+	_blendAlpha = alpha;
+}
+
+void Core::fillRect(uint32 color, int x1, int y1, int x2, int y2) {
+	addDrawn(vrtRectangle16(g_ngi->_backgroundSurface, color, x1, y1, x2, y2, _blendMode, _blendAlpha));
+}
+
+void Core::drawLine(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2) {
+	addDrawn(vrtLine16(g_ngi->_backgroundSurface, color, pattern, x1, y1, x2, y2));
+}
+
+void Core::drawPicture(PictureObject *picture, int x, int y) {
+	Texture *texture = picture->_picture;
+	const float scale = picture->_scaleX;
+
+	if (x == -1)
+		x = static_cast<int>(picture->_x);
+
+	if (y == -1)
+		y = static_cast<int>(picture->_y);
+
+	texture->_x = x;
+	texture->_y = y;
+
+	if (picture->_flags & 1)
+		drawTexture(texture, x, y, 2, 0);
+	else if (scale == 1.0f)
+		drawTexture(texture, x, y, 0, 0);
+	else
+		putScaled(texture->getPixelData(), x, y, false, scale);
 }
 
 void Core::presentDrawn() {

@@ -151,6 +151,20 @@ bool ParamList::find(const Common::String &name, int &value) const {
 	return false;
 }
 
+uint ParamList::getFrames(const char *name) const {
+	return 12 * static_cast<uint>(getValue(name)) / 1000;
+}
+
+int ParamList::getValue(const char *name) const {
+	int value;
+
+	// the original logs a fatal error
+	if (!find(name, value))
+		error("Can't find scripted value %s", name);
+
+	return value;
+}
+
 // PlayList slot 0 (10005E50): the frame of 12 a second, the division of the original truncates
 void PlayList::addLine(const Common::String &key, const Common::String &value) {
 	if (key != "play")

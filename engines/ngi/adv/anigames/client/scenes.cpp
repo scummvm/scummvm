@@ -21,6 +21,7 @@
 
 
 #include "ngi/adv/anigames/client/client.h"
+#include "ngi/adv/anigames/client/cutscenes.h"
 
 namespace NGI {
 
@@ -53,6 +54,9 @@ class DefaultFactory : public SceneFactory {
 public:
 	ClientScene *create(SceneSlot slot, GameSystem *system) override {
 		const uint16 *scenes = sceneDataScenes(slot);
+
+		if (ClientScene *scene = createCutScene(slot, system))
+			return scene;
 
 		switch (slot) {
 		case kSlotOffice:

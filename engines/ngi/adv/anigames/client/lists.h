@@ -73,6 +73,10 @@ public:
 	const Param &at(uint index) const { return _params[index]; }
 	/** The value of a name (case-sensitive), false when it is not in the list */
 	bool find(const Common::String &name, int &value) const;
+	/** ParamList_getFrames (10004D90): the milliseconds of a name in frames of 12 a second */
+	uint getFrames(const char *name) const;
+	/** ParamList_getValue (10004E60): the milliseconds of a name */
+	int getValue(const char *name) const;
 
 private:
 	Common::Array<Param> _params;

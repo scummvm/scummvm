@@ -144,6 +144,9 @@ void Client::tick() {
 
 		_processor.processMessage(&scroll);
 	}
+
+	// the flush of the window loop of the host after the tick
+	_system.core()->presentDrawn();
 }
 
 IGameClient *createGameClient(IGameServer *server) {

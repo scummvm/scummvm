@@ -1287,7 +1287,8 @@ void agSound(uint &failed) {
 
 	// the step sounds: the message ids of the table, the others and a client that is silent
 	FakeServer server;
-	AniGames::Client client(&server, core, nullptr);
+	RecordingFactory factory;
+	AniGames::Client client(&server, core, &factory);
 	AniGames::StepSounds *steps = client.gameSystem().stepSounds();
 
 	check2(steps != nullptr && server._waves.size() == 9, failed, "agsound", "nine step sounds are loaded");
@@ -1310,6 +1311,113 @@ void agSound(uint &failed) {
 	server._played.clear();
 	core->post(new Message(0, 557, 0, 0, 0, 1, 0, 0, 0), true);
 	check2(server._played.empty(), failed, "agsound", "muted steps");
+}
+
+// ---- the cut scenes and the outros: dttest=agcut ----
+
+struct CutStep {
+	int _code;
+	const char *_name;
+	// the frame of the end: 12 * ms / 1000 of ani_moves.ini (START_FADE for the scenes that fade out)
+	uint _frames;
+	// where Space goes
+	int _next;
+};
+
+// the chain of the kind 8
+const CutStep kCutChain[] = {
+	{ 17, "russia_map", 42, 19 }, { 19, "hasan_map", 48, 27 }, { 27, "winter_1", 168, 20 }, { 20, "scheme_1", 324, 24 },
+	{ 24, "spring_1", 204, 21 }, { 21, "scheme_2", 60, 25 }, { 25, "spring_2", 300, 26 }, { 26, "summer", 204, 18 },
+	{ 18, "autumn", 264, 22 }, { 22, "scheme_3", 48, 29 }, { 29, "winter_panorama", 480, 23 }, { 23, "scheme_4", 342, 28 },
+	{ 28, "winter_2", 228, 1 }
+};
+
+const CutStep kOutros[] = {
+	{ 30, "outro_win", 294, 1 }, { 31, "outro_lose", 390, 1 }, { 32, "outro_time", 228, 1 }
+};
+
+// the clock of the client and the shots at a tenth, a third and two thirds of the scene
+bool tickScene(AniGames::Client &client, uint32 &clock, uint frames, const char *name, uint *shots) {
+	AniGames::ClientScene *scene = client.processor().activeScene();
+
+	clock += 83;
+	client.tick();
+
+	if (shots && scene && (scene->frame() == frames / 10 || scene->frame() == frames / 3 || scene->frame() == frames * 2 / 3) && client.processor().activeScene() == scene) {
+		debug("DT agcut shot %s frame %u", name, scene->frame());
+		g_system->updateScreen();
+		testShotNow();
+		(*shots)++;
+	}
+
+	return client.processor().activeScene() == scene;
+}
+
+void agCutRun(FakeServer &server, int kind, const CutStep *steps, uint count, uint &failed) {
+	AniGames::Core *core = AniGames::core();
+	AniGames::Client client(&server, core, nullptr);
+	uint32 clock = 0;
+	uint shots = 0;
+
+	client.pulser().useClock(&clock);
+	server._finished.clear();
+	client.start(kind);
+
+	for (uint i = 0; i < count; i++) {
+		AniGames::ClientScene *scene = client.processor().activeScene();
+		Common::String name = Common::String::format("kind %d %s", kind, steps[i]._name);
+
+		check2(scene && scene->kind() == steps[i]._code, failed, "agcut", "the scene of the chain");
+
+		if (!scene)
+			return;
+
+		uint ticks = 0;
+
+		while (tickScene(client, clock, steps[i]._frames, steps[i]._name, &shots) && ++ticks < 1000) {
+		}
+
+		debug("DT agcut %s code %d finished at frame %u of %u", name.c_str(), steps[i]._code, scene->frame(), steps[i]._frames);
+		check2(scene->frame() == steps[i]._frames, failed, "agcut", "the frame of the end of the scene");
+	}
+
+	debug("DT agcut kind %d finish %s shots %u", kind, server._finished.empty() ? "-" : server._finished[0].c_str(), shots);
+	check2(server._finished.size() == 1 && server._finished[0] == Common::String::format("%d,0", kind), failed, "agcut", "the end of the chain");
+}
+
+void agCut(uint &failed) {
+	AniGames::Core *core = AniGames::core();
+	FakeServer server;
+
+	agCutRun(server, 8, kCutChain, ARRAYSIZE(kCutChain), failed);
+
+	for (uint i = 0; i < ARRAYSIZE(kOutros); i++)
+		agCutRun(server, 9 + i, &kOutros[i], 1, failed);
+
+	// Escape ends a scene, Space goes to the next one
+	for (int key = 0; key < 2; key++) {
+		for (uint i = 0; i < ARRAYSIZE(kCutChain) + ARRAYSIZE(kOutros); i++) {
+			const CutStep &step = i < ARRAYSIZE(kCutChain) ? kCutChain[i] : kOutros[i - ARRAYSIZE(kCutChain)];
+			AniGames::Client client(&server, core, nullptr);
+			uint32 clock = 0;
+
+			client.pulser().useClock(&clock);
+			server._finished.clear();
+			client.processor().startProcess(step._code);
+
+			for (int tick = 0; tick < 4; tick++)
+				tickScene(client, clock, step._frames, step._name, nullptr);
+
+			client.processMessage(AniGames::kWmKeyUp, key ? AniGames::kVkSpace : AniGames::kVkEscape, 0);
+
+			const int next = key ? step._next : 1;
+			const bool ok = next == 1 ? server._finished.size() == 1 && !client.processor().hasActiveScene()
+				: server._finished.empty() && client.processor().activeScene() && client.processor().activeScene()->kind() == next;
+
+			debug("DT agcut %s %s goes to %d: %s", step._name, key ? "space" : "escape", next, ok ? "ok" : "FAILED");
+			check2(ok, failed, "agcut", "the keys of a scene");
+		}
+	}
 }
 
 } // End of anonymous namespace
@@ -1362,6 +1470,13 @@ void selfTestAniGames(const Common::String &tool) {
 
 		agSound(failed);
 		debug("DT agsound checks failed %u", failed);
+	}
+
+	if (tool == "agcut") {
+		uint failed = 0;
+
+		agCut(failed);
+		debug("DT agcut checks failed %u", failed);
 	}
 
 	if (tool == "agngi32") {

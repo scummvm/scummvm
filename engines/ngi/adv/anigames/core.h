@@ -64,6 +64,14 @@ public:
 	void putScaled(const Bitmap *bitmap, int x, int y, bool mirror, float scale);
 	/** The part of the screen that was drawn since the last present goes to the host */
 	void presentDrawn();
+	/** vrtSetAlphaBlendMode (NGI32_308): the mode and alpha of what is drawn next */
+	void setAlphaBlend(int mode, byte alpha);
+	/** vrtRectangle (NGI32_18): colour 0x00RRGGBB, inclusive corners on the screen */
+	void fillRect(uint32 color, int x1, int y1, int x2, int y2);
+	/** vrtLine (NGI32_17): a line on the screen, the pattern -1 is a solid one */
+	void drawLine(uint32 color, uint32 pattern, int x1, int y1, int x2, int y2);
+	/** PictureObject_draw (10027860): the picture at x, y of the view; -1 keeps its place */
+	void drawPicture(PictureObject *picture, int x, int y);
 
 	/** off_1009233C: set by the game system of the client; the global handler without it */
 	void setMessageHook(MessageHook *hook) { _hook = hook; }
@@ -73,8 +81,12 @@ public:
 	Palettes _palettes;
 
 private:
+	void addDrawn(const Common::Rect &area);
+
 	MessageHook *_hook = nullptr;
 	Common::Rect _drawn;
+	int _blendMode = 0;
+	byte _blendAlpha = 0xFF;
 };
 
 /** The core of the game that runs */
