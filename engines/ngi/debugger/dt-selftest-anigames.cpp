@@ -46,6 +46,8 @@
 #include "ngi/adv/anigames/client/foto.h"
 #include "ngi/adv/anigames/client/lists.h"
 #include "ngi/adv/anigames/client/office.h"
+#include "ngi/adv/anigames/client/sea.h"
+#include "ngi/adv/anigames/client/sealaunch.h"
 #include "ngi/adv/anigames/client/talks.h"
 #include "ngi/adv/anigames/client/speechwin.h"
 #include "ngi/adv/anigames/sound.h"
@@ -1189,12 +1191,12 @@ void agClientBase(uint &failed) {
 		debug("DT agclient_base start %d code %d scene %d status %d", kind, active ? active->kind() : -1, active ? active->dataScene() : -1,
 		      active ? active->status() : -1);
 
-		// escape gives the control to the server with the scene result; the office after 3 frames
+		// escape gives the control to the server with the scene result; office and sea after 3 frames
 		uint32 clock = 0;
 
 		client.pulser().useClock(&clock);
 
-		for (int frame = 1; kind <= 2 && frame <= 4; frame++) {
+		for (int frame = 1; (kind <= 2 || kind == 4) && frame <= 4; frame++) {
 			clock = frame * 83;
 			client.tick();
 		}
@@ -2777,6 +2779,432 @@ void agFoto(uint &failed) {
 	}
 }
 
+// ---- the boat raid: dttest=agsea, the lines of the log ----
+
+AniGames::Sea *seaScene(AniGames::Client &client) {
+	return static_cast<AniGames::Sea *>(client.processor().scene(AniGames::kSlotSea));
+}
+
+Common::String doubleBits(double value) {
+	uint32 words[2];
+
+	memcpy(words, &value, sizeof(words));
+
+	return Common::String::format("%08x%08x", words[1], words[0]);
+}
+
+void agSeaTables() {
+	Common::String line;
+
+	for (int i = 0; i < AniGames::kSeaShipDirectionCount; i++)
+		line += Common::String::format(" %u", AniGames::kSeaShipDirections[i]);
+
+	debug("DT agsea table directions%s", line.c_str());
+	debug("DT agsea table obstacles %u %u %u", AniGames::kSeaObstaclePictures[0], AniGames::kSeaObstaclePictures[1], AniGames::kSeaObstaclePictures[2]);
+	debug("DT agsea table ships %u %u", AniGames::kSeaShipPictures[0], AniGames::kSeaShipPictures[1]);
+	debug("DT agsea table sprites %u %u %u %u", AniGames::kSeaObstacleSprites[0], AniGames::kSeaObstacleSprites[1], AniGames::kSeaObstacleSprites[2], AniGames::kSeaObstacleSprites[3]);
+
+	for (int i = 0; i < AniGames::kSeaRadarLineCount; i++)
+		debug("DT agsea table line %d %d,%d,%d,%d", i, AniGames::kSeaRadarLines[i]._x1, AniGames::kSeaRadarLines[i]._y1, AniGames::kSeaRadarLines[i]._x2, AniGames::kSeaRadarLines[i]._y2);
+}
+
+// the objects of the world, one line each
+void agSeaObjects(const char *name, AniGames::SeaWorld *world) {
+	for (uint i = 0; i < AniGames::SeaWorld::kMaxObjects; i++) {
+		AniGames::SeaObject *object = world->object(i);
+
+		if (!object)
+			continue;
+
+		Common::String extra;
+
+		if (object->_state == AniGames::kSeaObstacle)
+			extra = Common::String::format(" picture %d sprite %d", object->_picture->_id, static_cast<AniGames::SeaObstacle *>(object)->sprite()->_id);
+		else if (object->_state == AniGames::kSeaShip || object->_state == AniGames::kSeaTarget)
+			extra = Common::String::format(" picture %d sprite %d", object->_picture->_id, static_cast<AniGames::SeaShip *>(object)->sprite());
+		else
+			extra = Common::String::format(" frames %d", static_cast<AniGames::SeaSeagull *>(object)->frames());
+
+		debug("DT agsea %s object %u state %d at %d,%d%s", name, i, object->_state, object->_x, object->_y, extra.c_str());
+	}
+}
+
+enum SeaAction {
+	kSeaRightDown,
+	kSeaRightUp,
+	kSeaLeftDown,
+	kSeaLeftUp,
+	kSeaMouse,
+	kSeaPlace,
+	kSeaPlaceAtShip,
+	kSeaPlaceAtTarget,
+	kSeaPlaceByObstacle,
+	kSeaPlaceAtFleeing,
+	kSeaClick,
+	kSeaSpace,
+	kSeaEscape,
+	kSeaShot
+};
+
+struct SeaInput {
+	int _frame;
+	SeaAction _action;
+	int _x;
+	int _y;
+};
+
+struct SeaSnapshot {
+	int _state;
+	int _x;
+	int _y;
+	int _extra;
+};
+
+int seaExtra(AniGames::SeaObject *object) {
+	if (object->_state == AniGames::kSeaSeagull)
+		return static_cast<AniGames::SeaSeagull *>(object)->frames();
+
+	if (object->_state == AniGames::kSeaObstacle)
+		return 0;
+
+	return static_cast<AniGames::SeaShip *>(object)->sprite();
+}
+
+// the state of the boat and the objects that changed
+void agSeaFrame(const char *name, AniGames::Client &client, AniGames::Sea *sea, Common::Array<SeaSnapshot> &before, uint &lines) {
+	AniGames::SeaWorld *world = sea->world();
+	AniGames::SeaLaunch *launch = world->launch();
+
+	debug("DT agsea %s frame %u state %d counter %d at %d,%d heading %s,%s avoid %d target %d,%d,%d phase %d camera %d,%d view %d,%d pending %d,%d", name, sea->frame(), launch->state(),
+	      launch->counter(), launch->x(), launch->y(), doubleBits(launch->headingX()).c_str(), doubleBits(launch->headingY()).c_str(), launch->avoiding(), launch->targetX(), launch->targetY(),
+	      launch->targetIndex(), world->phase(), world->cameraX(), world->cameraY(), world->viewX(), world->viewY(), sea->pendingTurn(), sea->pendingState());
+
+	AniObject *boat = launch->boat();
+	AniObject *left = launch->crewLeft();
+	AniObject *right = launch->crewRight();
+	const float bobLast = AniGames::SeaLaunch::bobLast();
+	uint32 bobBits;
+
+	memcpy(&bobBits, &bobLast, sizeof(bobBits));
+	debug("DT agsea %s frame %u bob up %d frame %u last %08x shift %d boat %d,%d z %d left %d,%d z %d right %d,%d z %d", name, sea->frame(), AniGames::SeaLaunch::bobUp(), AniGames::SeaLaunch::bobFrame(), bobBits,
+	      launch->bobShift(), boat->pivotX(), boat->pivotY(), static_cast<int>(boat->_z), left->pivotX(), left->pivotY(), static_cast<int>(left->_z), right->pivotX(), right->pivotY(),
+	      static_cast<int>(right->_z));
+
+	for (uint i = 0; i < AniGames::SeaWorld::kMaxObjects; i++) {
+		AniGames::SeaObject *object = world->object(i);
+
+		if (!object)
+			continue;
+
+		SeaSnapshot now = { object->_state, object->_x, object->_y, seaExtra(object) };
+
+		if (before[i]._state == now._state && before[i]._x == now._x && before[i]._y == now._y && (now._state == AniGames::kSeaSeagull || before[i]._extra == now._extra))
+			continue;
+
+		before[i] = now;
+		debug("DT agsea %s frame %u object %u state %d at %d,%d extra %d", name, sea->frame(), i, now._state, now._x, now._y, now._extra);
+		lines++;
+	}
+}
+
+int seaFirstOf(AniGames::SeaWorld *world, int state) {
+	for (uint i = 0; i < AniGames::SeaWorld::kMaxObjects; i++) {
+		if (world->object(i) && world->object(i)->_state == state)
+			return i;
+	}
+
+	return -1;
+}
+
+// a game of the boat raid: the inputs of the script come before the frame they name
+void agSeaRun(FakeServer &server, const char *name, uint32 seed, int frames, const SeaInput *inputs, uint inputCount, uint &failed) {
+	AniGames::Client client(&server, AniGames::core(), nullptr);
+	uint32 clock = 0;
+
+	client.pulser().useClock(&clock);
+	server._finished.clear();
+	g_ngi->_rnd.setSeed(seed);
+	agStream("agsea", seed, 12000);
+	client.start(4);
+
+	AniGames::Sea *sea = seaScene(client);
+
+	check2(sea && client.processor().activeScene() == sea, failed, "agsea", "the boat raid runs");
+
+	if (!sea)
+		return;
+
+	sea->ambient().enable(false);
+
+	AniGames::SeaWorld *world = sea->world();
+
+	debug("DT agsea %s start seed %u", name, seed);
+	debug("DT agsea %s movements 296 %d 299 %d 301 %d 302 %d 304 %d 424 %d", name, AniGames::movementFrames(world->launch() ? client.gameSystem().aniObject(295) : nullptr, 296),
+	      AniGames::movementFrames(client.gameSystem().aniObject(295), 299), AniGames::movementFrames(client.gameSystem().aniObject(295), 301),
+	      AniGames::movementFrames(client.gameSystem().aniObject(295), 302), AniGames::movementFrames(client.gameSystem().aniObject(295), 304),
+	      AniGames::movementFrames(client.gameSystem().aniObject(423), 424));
+	agSeaObjects(name, world);
+
+	Common::Array<SeaSnapshot> before;
+	uint lines = 0;
+	uint next = 0;
+
+	before.resize(AniGames::SeaWorld::kMaxObjects);
+
+	for (uint i = 0; i < before.size(); i++) {
+		before[i]._state = -1;
+		before[i]._x = 0;
+		before[i]._y = 0;
+		before[i]._extra = 0;
+	}
+
+	for (int f = 0; f < frames && client.processor().hasActiveScene(); f++) {
+		while (next < inputCount && inputs[next]._frame == static_cast<int>(sea->frame())) {
+			const SeaInput &input = inputs[next++];
+			int x = input._x;
+			int y = input._y;
+
+			switch (input._action) {
+			case kSeaRightDown:
+				client.processMessage(AniGames::kWmKeyDown, AniGames::kVkRight, 0);
+				break;
+
+			case kSeaRightUp:
+				client.processMessage(AniGames::kWmKeyUp, AniGames::kVkRight, 0);
+				break;
+
+			case kSeaLeftDown:
+				client.processMessage(AniGames::kWmKeyDown, AniGames::kVkLeft, 0);
+				break;
+
+			case kSeaLeftUp:
+				client.processMessage(AniGames::kWmKeyUp, AniGames::kVkLeft, 0);
+				break;
+
+			case kSeaMouse:
+				client.processMessage(AniGames::kWmMouseMove, 0, point(x, y));
+				break;
+
+			case kSeaPlaceAtShip:
+			case kSeaPlaceAtTarget:
+			case kSeaPlaceByObstacle:
+			case kSeaPlaceAtFleeing: {
+				const int kinds[] = { AniGames::kSeaShip, AniGames::kSeaTarget, AniGames::kSeaObstacle, AniGames::kSeaFleeing };
+				const int index = seaFirstOf(world, kinds[input._action - kSeaPlaceAtShip]);
+
+				// the boat goes next to the object
+				if (index >= 0) {
+					x = world->object(index)->_x + input._x;
+					y = world->object(index)->_y + input._y;
+					world->launch()->setPlace(x, y);
+				} else {
+					x = world->launch()->x();
+					y = world->launch()->y();
+				}
+
+				break;
+			}
+
+			case kSeaPlace:
+				world->launch()->setPlace(x, y);
+				break;
+
+			case kSeaClick:
+				client.processMessage(AniGames::kWmLeftDown, 1, point(512, 384));
+				break;
+
+			case kSeaSpace:
+				client.processMessage(AniGames::kWmKeyUp, AniGames::kVkSpace, 0);
+				break;
+
+			case kSeaEscape:
+				client.processMessage(AniGames::kWmKeyUp, AniGames::kVkEscape, 0);
+				break;
+
+			case kSeaShot:
+				agShot();
+				break;
+			}
+
+			debug("DT agsea %s input frame %u action %d at %d,%d", name, sea->frame(), input._action, x, y);
+		}
+
+		agTick(client, clock, 1);
+
+		if (!client.processor().hasActiveScene())
+			break;
+
+		agSeaFrame(name, client, sea, before, lines);
+	}
+
+	Common::String finished;
+
+	for (uint i = 0; i < server._finished.size(); i++)
+		finished += (i ? ";" : "") + server._finished[i];
+
+	debug("DT agsea %s summary frame %u lines %u finished %s", name, sea->frame(), lines, finished.empty() ? "-" : finished.c_str());
+}
+
+// the cases of SeaWorld_project, SeaWorld_isVisible and SeaRadar_mapToScreen
+void agSeaProject(FakeServer &server, uint &failed) {
+	AniGames::Client client(&server, AniGames::core(), nullptr);
+	uint32 clock = 0;
+
+	client.pulser().useClock(&clock);
+	g_ngi->_rnd.setSeed(1);
+	client.start(4);
+
+	AniGames::Sea *sea = seaScene(client);
+
+	check2(sea != nullptr, failed, "agsea", "the boat raid runs for the projection");
+
+	if (!sea)
+		return;
+
+	AniGames::SeaWorld *world = sea->world();
+	static const int cameras[][4] = {
+		{ 0, 0, 1, 0 }, { 0, 0, 0, 1 }, { 100, -200, 3, 4 }, { -1500, 900, -5, 1 }, { 4000, 4000, -1, -1 }, { 0, 0, 10000, 0 }, { 7, 7, 1, 1 }
+	};
+	static const int places[][2] = {
+		{ 100, 0 }, { 500, 20 }, { 1000, -300 }, { 1000, 300 }, { 2500, 1000 }, { 4000, 0 }, { 4999, 0 }, { 5001, 0 }, { 8, 0 }, { 11, 0 }, { -200, 0 }, { 3000, 3000 },
+		{ 150, 3000 }, { -2000, -2500 }, { 700, -700 }, { 0, 0 }, { 3500, -3400 }, { 40, 30 }, { 1234, 567 }, { -1000, 1000 }
+	};
+	static const int kinds[] = { AniGames::kSeaSeagull, AniGames::kSeaObstacle, AniGames::kSeaShip };
+	int cases = 0;
+
+	for (uint c = 0; c < ARRAYSIZE(cameras); c++) {
+		world->setCamera(cameras[c][0], cameras[c][1], cameras[c][2], cameras[c][3]);
+		debug("DT agsea project camera %u set %d,%d,%d,%d at %d,%d view %d,%d", c, cameras[c][0], cameras[c][1], cameras[c][2], cameras[c][3], world->cameraX(), world->cameraY(), world->viewX(), world->viewY());
+
+		for (uint k = 0; k < ARRAYSIZE(kinds); k++) {
+			const int index = seaFirstOf(world, kinds[k]);
+
+			if (index < 0)
+				continue;
+
+			AniGames::SeaObject *object = world->object(index);
+
+			for (uint p = 0; p < ARRAYSIZE(places); p++) {
+				// the camera is the origin of the place
+				object->_x = world->cameraX() + places[p][0];
+				object->_y = world->cameraY() + places[p][1];
+
+				const bool visible = world->isVisible(index);
+
+				debug("DT agsea project case camera %u kind %d at %d,%d visible %d", c, kinds[k], object->_x, object->_y, visible);
+				cases++;
+
+				if (!visible || object->_x == world->cameraX() + 8)
+					continue;
+
+				world->project(object->_x, object->_y, index);
+				debug("DT agsea project result camera %u kind %d at %d,%d screen %d,%d z %d scale %08x", c, kinds[k], object->_x, object->_y, object->_screenX, object->_screenY, object->_picture ? object->_z : static_cast<int>(object->_ani->_z), floatBits(object->_scale));
+			}
+		}
+	}
+
+	// the radar
+	static const int blips[][2] = { { 0, 0 }, { 100, 100 }, { -3000, 2000 }, { 4999, 0 }, { 4900, 4900 }, { 5000, 0 }, { -5000, 5000 }, { 4400, 0 }, { 4950, 100 }, { -5100, 0 }, { 0, -5200 }, { 0, 5200 } };
+	static const int sizes[][2] = { { 4, 4 }, { 41, 17 }, { 1, 1 }, { 60, 80 } };
+
+	world->setCamera(0, 0, 1, 0);
+
+	for (uint b = 0; b < ARRAYSIZE(blips); b++) {
+		for (uint s = 0; s < ARRAYSIZE(sizes); s++) {
+			const Common::Point place = world->mapToScreen(blips[b][0], blips[b][1], sizes[s][0], sizes[s][1]);
+
+			debug("DT agsea radar blip %d,%d size %d,%d place %d,%d", blips[b][0], blips[b][1], sizes[s][0], sizes[s][1], place.x, place.y);
+		}
+	}
+
+	debug("DT agsea project cases %d", cases);
+}
+
+void agSea(uint &failed) {
+	FakeServer server;
+
+	agSeaTables();
+	agSeaProject(server, failed);
+
+	// the boat sails straight, turns with the keys and with the mouse
+	static const SeaInput steering[] = {
+		{ 20, kSeaRightDown, 0, 0 }, { 26, kSeaRightUp, 0, 0 }, { 40, kSeaLeftDown, 0, 0 }, { 60, kSeaLeftUp, 0, 0 }, { 80, kSeaMouse, 560, 384 }, { 82, kSeaMouse, 450, 384 },
+		{ 100, kSeaRightDown, 0, 0 }, { 101, kSeaRightUp, 0, 0 }, { 110, kSeaLeftDown, 0, 0 }, { 111, kSeaLeftUp, 0, 0 }, { 120, kSeaMouse, 512, 380 }, { 122, kSeaMouse, 519, 380 },
+		{ 130, kSeaShot, 0, 0 }
+	};
+
+	agSeaRun(server, "steer", 20212, 160, steering, ARRAYSIZE(steering), failed);
+
+	// an obstacle ahead: the boat turns away from it, the target flees when the boat comes near
+	static const SeaInput avoid[] = {
+		{ 8, kSeaPlaceByObstacle, -350, 0 }, { 20, kSeaShot, 0, 0 }, { 90, kSeaPlaceAtTarget, -3000, 0 }
+	};
+
+	agSeaRun(server, "avoid", 5, 400, avoid, ARRAYSIZE(avoid), failed);
+
+	// the obstacle is on the other side: the boat turns the other way
+	static const SeaInput avoidOther[] = {
+		{ 8, kSeaPlaceByObstacle, -300, 100 }, { 20, kSeaShot, 0, 0 }
+	};
+
+	agSeaRun(server, "avoidother", 6, 120, avoidOther, ARRAYSIZE(avoidOther), failed);
+
+	// the target flees when the boat is near, the boat catches it while it flees
+	static const SeaInput flee[] = {
+		{ 8, kSeaPlaceAtTarget, -2000, 600 }, { 150, kSeaPlaceAtTarget, -300, 0 }, { 152, kSeaShot, 0, 0 }, { 180, kSeaPlaceAtFleeing, 5, 5 }, { 190, kSeaShot, 0, 0 }, { 194, kSeaClick, 0, 0 }
+	};
+
+	agSeaRun(server, "flee", 5, 240, flee, ARRAYSIZE(flee), failed);
+
+	// a ship ahead of the boat, not yet near enough to be hit
+	static const SeaInput ahead[] = {
+		{ 8, kSeaPlaceAtShip, -500, 0 }, { 10, kSeaShot, 0, 0 }
+	};
+
+	agSeaRun(server, "ahead", 5, 12, ahead, ARRAYSIZE(ahead), failed);
+
+	// a ship that is not the target ends the game, the click starts it again, the escape does too
+	static const SeaInput lost[] = {
+		{ 8, kSeaPlaceAtShip, 5, 5 }, { 12, kSeaShot, 0, 0 }, { 14, kSeaClick, 0, 0 }, { 30, kSeaPlaceAtShip, 5, 5 }, { 34, kSeaEscape, 0, 0 }, { 45, kSeaPlaceAtShip, 5, 5 }, { 49, kSeaSpace, 0, 0 },
+		{ 60, kSeaEscape, 0, 0 }
+	};
+
+	agSeaRun(server, "lost", 77, 100, lost, ARRAYSIZE(lost), failed);
+
+	// the target ship is caught: the click ends the game with the result 1
+	static const SeaInput won[] = {
+		{ 8, kSeaPlaceAtTarget, 5, 5 }, { 12, kSeaShot, 0, 0 }, { 14, kSeaClick, 0, 0 }
+	};
+
+	agSeaRun(server, "won", 78, 40, won, ARRAYSIZE(won), failed);
+
+	static const SeaInput wonSpace[] = {
+		{ 8, kSeaPlaceAtTarget, 5, 5 }, { 14, kSeaSpace, 0, 0 }
+	};
+
+	agSeaRun(server, "wonspace", 79, 40, wonSpace, ARRAYSIZE(wonSpace), failed);
+
+	static const SeaInput wonEscape[] = {
+		{ 8, kSeaPlaceAtTarget, 5, 5 }, { 14, kSeaEscape, 0, 0 }
+	};
+
+	agSeaRun(server, "wonescape", 80, 40, wonEscape, ARRAYSIZE(wonEscape), failed);
+
+	// the time is over: no input for 2880 frames
+	static const SeaInput timeout[] = {
+		{ 2850, kSeaShot, 0, 0 }
+	};
+
+	agSeaRun(server, "timeout", 81, 2900, timeout, ARRAYSIZE(timeout), failed);
+
+	// the escape in the game gives the control back with the result 0
+	static const SeaInput escape[] = {
+		{ 10, kSeaEscape, 0, 0 }
+	};
+
+	agSeaRun(server, "escape", 82, 40, escape, ARRAYSIZE(escape), failed);
+}
+
 } // End of anonymous namespace
 
 void selfTestAniGames(const Common::String &tool) {
@@ -2855,6 +3283,13 @@ void selfTestAniGames(const Common::String &tool) {
 
 		agFoto(failed);
 		debug("DT agfoto checks failed %u", failed);
+	}
+
+	if (tool == "agsea") {
+		uint failed = 0;
+
+		agSea(failed);
+		debug("DT agsea checks failed %u", failed);
 	}
 
 	if (tool == "agtext") {

@@ -24,6 +24,7 @@
 #include "ngi/adv/anigames/client/cutscenes.h"
 #include "ngi/adv/anigames/client/foto.h"
 #include "ngi/adv/anigames/client/office.h"
+#include "ngi/adv/anigames/client/sea.h"
 #include "ngi/adv/anigames/client/talks.h"
 
 namespace NGI {
@@ -68,6 +69,9 @@ public:
 
 		case kSlotFotoResult:
 			return new FotoResult(system, _foto);
+
+		case kSlotSea:
+			return new Sea(system, scenes[0]);
 
 		default:
 			return new UnportedScene(system, scenes[0]);

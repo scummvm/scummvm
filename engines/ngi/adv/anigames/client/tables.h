@@ -118,6 +118,22 @@ struct ZoneObjectRow {
 	uint16 _scene;
 };
 
+enum {
+	kSeaShipDirectionCount = 13,
+	kSeaObstaclePictureCount = 3,
+	kSeaShipPictureCount = 2,
+	kSeaObstacleSpriteCount = 4,
+	kSeaRadarLineCount = 32
+};
+
+/** A line of the grid of the radar (dword_10082750) */
+struct SeaRadarLine {
+	int _x1;
+	int _y1;
+	int _x2;
+	int _y2;
+};
+
 extern const EmployeeRow kEmployeeRows[kEmployeeCount];
 extern const AutoMoveRow kOfficeMoves[kEmployeeCount][kOfficeMoveCount];
 extern const TalkRow kTalkRows[kTalkCount];
@@ -125,6 +141,13 @@ extern const AutoMoveRow kTalkMoves[kTalkCount][kTalkMoveCount];
 extern const AnimalRow kAnimalRows[kAnimalRowCount];
 extern const ActiveZoneRow kActiveZoneRows[kActiveZoneCount];
 extern const ZoneObjectRow kZoneObjectRows[kZoneObjectCount];
+/** Ship pictures by direction (dword_10082618), obstacle and ship ones (word_100829D8/E0) */
+extern const uint16 kSeaShipDirections[kSeaShipDirectionCount];
+extern const uint16 kSeaObstaclePictures[kSeaObstaclePictureCount];
+extern const uint16 kSeaShipPictures[kSeaShipPictureCount];
+/** The pictures of the obstacle in the radar (word_100826D4) */
+extern const uint16 kSeaObstacleSprites[kSeaObstacleSpriteCount];
+extern const SeaRadarLine kSeaRadarLines[kSeaRadarLineCount];
 
 } // End of namespace AniGames
 

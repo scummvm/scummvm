@@ -89,6 +89,9 @@ MODULE_OBJS = \
 	adv/anigames/client/scene.o \
 	adv/anigames/client/scenes.o \
 	adv/anigames/client/scheme.o \
+	adv/anigames/client/sea.o \
+	adv/anigames/client/sealaunch.o \
+	adv/anigames/client/seaworld.o \
 	adv/anigames/client/speechwin.o \
 	adv/anigames/client/stepsounds.o \
 	adv/anigames/client/tables.o \
