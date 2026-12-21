@@ -119,11 +119,15 @@ MODULE_OBJS = \
 	adv/anigames/model/score.o \
 	adv/anigames/model/status.o \
 	adv/anigames/model/yeardata.o \
+	adv/anigames/ui/bars.o \
+	adv/anigames/ui/box.o \
 	adv/anigames/ui/button.o \
 	adv/anigames/ui/control.o \
 	adv/anigames/ui/dialog.o \
 	adv/anigames/ui/label.o \
+	adv/anigames/ui/list.o \
 	adv/anigames/ui/screen.o \
+	adv/anigames/ui/tabbar.o \
 	adv/anigames/ui/text.o \
 	adv/anigames/ui/textinput.o \
 	adv/anigames/ui/tooltip.o \
