@@ -44,7 +44,10 @@ FORCEINLINE void FrameBuffer::putPixel(uint pixelOffset, int color, int x, int y
 	}
 	uint *pz = _zbuf + pixelOffset;
 	if (compareDepth(z, *pz)) {
-		writePixel<true, true, kDepthWrite>(pixelOffset, color, z);
+		if (_blendingEnabled)
+			writePixel<true, true, kDepthWrite>(pixelOffset, color, z);
+		else if (checkAlphaTest(255))	// Lines are opaque
+			writePixel<false, false, kDepthWrite>(pixelOffset, color, z);
 	}
 }
 
@@ -53,7 +56,10 @@ FORCEINLINE void FrameBuffer::putPixel(uint pixelOffset, int color, int x, int y
 	if (kEnableScissor && scissorPixel(x, y)) {
 		return;
 	}
-	writePixel<true, true>(pixelOffset, color);
+	if (_blendingEnabled)
+		writePixel<true, true>(pixelOffset, color);
+	else if (checkAlphaTest(255))
+		writePixel<false, false>(pixelOffset, color);
 }
 
 template <bool kInterpRGB, bool kInterpZ, bool kDepthWrite>
