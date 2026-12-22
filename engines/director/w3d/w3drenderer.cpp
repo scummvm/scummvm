@@ -423,7 +423,8 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	const Math::Vector4d &color = material->specular;
 	const TGLfloat specular[] = { MIN<float>(color.x(), 1), MIN<float>(color.y(), 1), MIN<float>(color.z(), 1), 1 };
 	const TGLfloat noSpecular[] = { 0, 0, 0, 1 };
-	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, material->reflectivity > 0 ? specular : noSpecular);
+	const bool hasSpecular = material->reflectivity > 0 && (specular[0] > 0 || specular[1] > 0 || specular[2] > 0);
+	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, hasSpecular && layers.empty() ? specular : noSpecular);
 	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, material->emissive.getData());
 	tglMaterialf(TGL_FRONT_AND_BACK, TGL_SHININESS, CLIP<float>(material->reflectivity, 0, 1) * 128);
 
@@ -513,6 +514,17 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 			drawFaces(mesh, layer.blendFunction == kW3DLayerBlend, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
 	}
 
+	// The highlights are not colored by the texture
+	if (hasSpecular && !layers.empty() && layers[0]->blendFunction != kW3DLayerReplace) {
+		tglDisable(TGL_TEXTURE_2D);
+		tglDisableClientState(TGL_TEXTURE_COORD_ARRAY);
+		const TGLfloat black[] = { 0, 0, 0, material->opacity };
+		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_AMBIENT, black);
+		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_DIFFUSE, black);
+		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, black);
+		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, specular);
+		drawFaces(mesh, true, isTransparent ? TGL_SRC_ALPHA : TGL_ONE, TGL_ONE);
+	}
 }
 
 Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height) {
