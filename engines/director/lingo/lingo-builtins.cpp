@@ -1918,6 +1918,14 @@ static Datum callAndWait(const Symbol &sym, int nargs) {
 	return g_lingo->_state->stack.size() > stackSize ? g_lingo->pop() : Datum();
 }
 
+// Helper: call a handler with "me" as its first argument, and extra args.
+static Datum callMessageHandler(const Symbol &sym, const Datum &me, const Common::Array<Datum> &extraArgs) {
+	g_lingo->push(me);
+	for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
+		g_lingo->push(extraArgs[j]);
+	return callAndWait(sym, 1 + (int)extraArgs.size());
+}
+
 // Helper: call a named handler on a single behavior instance with extra args.
 // extraArgs is stored in reverse order (as popped from stack).
 static Datum callBehaviorHandler(Datum &instance, const Common::String &msgName, const Common::Array<Datum> &extraArgs) {
@@ -1925,11 +1933,32 @@ static Datum callBehaviorHandler(Datum &instance, const Common::String &msgName,
 	if (sym.type == VOIDSYM)
 		return Datum();
 
-	g_lingo->push(instance);
-	for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
-		g_lingo->push(extraArgs[j]);
+	return callMessageHandler(sym, instance, extraArgs);
+}
 
-	return callAndWait(sym, 1 + (int)extraArgs.size());
+// Helper: send a message to the script of the sprite's cast member.
+static bool sendToCastScript(Movie *movie, Sprite *sprite, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {
+	if (!sprite || sprite->_castId.isNull())
+		return false;
+	ScriptContext *script = movie->getScriptContext(kCastScript, sprite->_castId);
+	if (!script || !script->_functionHandlers.contains(msgName))
+		return false;
+	result = callMessageHandler(script->_functionHandlers[msgName], Datum(), extraArgs);
+	return true;
+}
+
+// Helper: send a message, which no sprite has handled, to the frame script, and then
+// to the movie scripts. Behaviors of other sprites do not get it.
+static void sendToFrameAndMovie(Movie *movie, const Common::String &msgName, const Common::Array<Datum> &extraArgs, Datum &result) {
+	Datum frameScript = movie->getScore()->_scriptChannelScriptInstance;
+	if (frameScript.type == OBJECT && frameScript.u.obj->getMethod(msgName).type != VOIDSYM) {
+		result = callBehaviorHandler(frameScript, msgName, extraArgs);
+		return;
+	}
+
+	Symbol sym = movie->getMovieScriptHandler(msgName);
+	if (sym.type != VOIDSYM)
+		result = callMessageHandler(sym, Datum(), extraArgs);
 }
 
 void LB::b_call(int nargs) {
@@ -3506,6 +3535,7 @@ void LB::b_sendAllSprites(int nargs) {
 			Channel *channel = score->_channels[ch];
 			if (!channel)
 				continue;
+			bool handled = false;
 			for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {
 				Datum instance = channel->_scriptInstanceList[i];
 				if (instance.type != OBJECT)
@@ -3516,18 +3546,15 @@ void LB::b_sendAllSprites(int nargs) {
 				movie->_currentSpriteNum = ch;
 				result = callBehaviorHandler(instance, msgName, extraArgs);
 				movie->_currentSpriteNum = savedSpriteNum;
-				anyHandled = true;
+				handled = true;
 			}
+			if (!handled)
+				handled = sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result);
+			anyHandled |= handled;
 		}
 
-		if (!anyHandled) {
-			Symbol h = g_lingo->getHandler(msgName);
-			if (h.type != VOIDSYM) {
-				for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
-					g_lingo->push(extraArgs[j]);
-				result = callAndWait(h, numExtraArgs);
-			}
-		}
+		if (!anyHandled)
+			sendToFrameAndMovie(movie, msgName, extraArgs, result);
 	}
 
 	if (allowRetVal)
@@ -3556,8 +3583,11 @@ void LB::b_sendSprite(int nargs) {
 	Datum result;
 	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie ? movie->getScore() : nullptr;
-	Channel *channel = score ? score->getChannelById((uint16)spriteNum) : nullptr;
-	if (channel) {
+	if (score && (spriteNum < 1 || spriteNum >= (int)score->_channels.size())) {
+		// There is no such sprite, which means the frame script
+		sendToFrameAndMovie(movie, msgName, extraArgs, result);
+	} else if (score) {
+		Channel *channel = score->_channels[spriteNum];
 		if (channel->_scriptInstanceList.empty() && channel->_sprite && !channel->_sprite->_behaviors.empty())
 			score->createScriptInstances(score->getCurrentFrameNum());
 
@@ -3576,14 +3606,8 @@ void LB::b_sendSprite(int nargs) {
 			handled = true;
 		}
 
-		if (!handled) {
-			Symbol h = g_lingo->getHandler(msgName);
-			if (h.type != VOIDSYM) {
-				for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
-					g_lingo->push(extraArgs[j]);
-				result = callAndWait(h, numExtraArgs);
-			}
-		}
+		if (!handled && !sendToCastScript(movie, channel->_sprite, msgName, extraArgs, result))
+			sendToFrameAndMovie(movie, msgName, extraArgs, result);
 	}
 
 	if (allowRetVal)

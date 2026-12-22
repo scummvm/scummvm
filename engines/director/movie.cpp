@@ -845,6 +845,29 @@ Symbol Movie::getHandler(const Common::String &name, uint16 castLibHint) {
 	return Symbol();
 }
 
+static bool findMovieScriptHandler(LingoArchive *archive, const Common::String &name, Symbol &result) {
+	int32 found = 0;
+	for (auto &it : archive->scriptContexts[kMovieScript]) {
+		if (it._value && (result.type == VOIDSYM || it._key < found) && it._value->_functionHandlers.contains(name)) {
+			found = it._key;
+			result = it._value->_functionHandlers[name];
+		}
+	}
+	return result.type != VOIDSYM;
+}
+
+// Unlike getHandler(), this does not find the handlers of behaviors
+Symbol Movie::getMovieScriptHandler(const Common::String &name) {
+	Symbol result;
+	for (auto &it : _casts) {
+		if (findMovieScriptHandler(it._value->_lingoArchive, name, result))
+			return result;
+	}
+	if (_sharedCast && findMovieScriptHandler(_sharedCast->_lingoArchive, name, result))
+		return result;
+	return _parentMovie ? _parentMovie->getMovieScriptHandler(name) : result;
+}
+
 Common::String Movie::formatMovieInfo() {
 	Common::String res = Common::String::format("name: '%s' archive: '%s' shared cast: '%s'",
 		getMacName().c_str(), getArchive()->getPathName().toString(Common::Path::kNativeSeparator).c_str(),

@@ -134,6 +134,7 @@ public:
 	LingoArchive *getSharedLingoArch();
 	ScriptContext *getScriptContext(ScriptType type, CastMemberID id);
 	Symbol getHandler(const Common::String &name, uint16 castLibHint = 0);
+	Symbol getMovieScriptHandler(const Common::String &name);
 
 	// lingo/lingo-events.cpp
 	bool processSysEvent(Common::Event &event);
