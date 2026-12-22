@@ -312,6 +312,7 @@ bool W3DWorld::loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size
 	if (index == -1) {
 		index = _textures.size();
 		_textures.push_back(Common::SharedPtr<W3DTexture>(new W3DTexture()));
+		_textures.back()->source = kW3DTextureFromFile;
 		_textures[index]->name = name;
 	}
 
@@ -835,8 +836,10 @@ bool W3DWorld::loadMotion(CIFXBitStreamX &stream) {
 }
 
 W3DWorld::W3DWorld(const W3DWorld &src) : _materials(src._materials), _textures(src._textures),
-		_modelResources(src._modelResources), _motions(src._motions), _nodeOrder(src._nodeOrder) {
+		_motions(src._motions), _nodeOrder(src._nodeOrder) {
 	// These can be changed from Lingo
+	for (auto &it : src._modelResources)
+		_modelResources.push_back(it->isGenerated() ? Common::SharedPtr<W3DModelResource>(new W3DModelResource(*it)) : it);
 	for (auto &it : src._shaders)
 		_shaders.push_back(Common::SharedPtr<W3DShader>(new W3DShader(*it)));
 	for (auto &it : src._lights)
@@ -894,7 +897,13 @@ void W3DWorld::addDefaults() {
 
 	addDefault(_textures, "DefaultTexture");
 	addDefault(_motions, "DefaultMotion");
-	addDefault(_modelResources, "DefaultModel");
+	W3DModelResource &resource = addDefault(_modelResources, "DefaultModel");
+	if (resource.meshes.empty()) {
+		resource.type = kW3DResourcePlane;
+		resource.sides = 3;
+		resource.width = resource.length = 1;
+		resource.build();
+	}
 
 	for (auto &node : _nodes) {
 		if (node->type != kW3DNodeModel)
@@ -908,6 +917,111 @@ void W3DWorld::addDefaults() {
 		if (node->shaders.empty())
 			node->shaders.push_back(node->shader.empty() ? "DefaultShader" : node->shader);
 	}
+}
+
+template<typename T>
+Common::String W3DWorld::getFreeName(const List<T> &items, const Common::String &name) {
+	Common::String result, base = name;
+	base.toLowercase();
+	for (int i = 1; result.empty() || find(items, result) >= 0; i++)
+		result = Common::String::format("%s-copy%d", base.c_str(), i);
+	return result;
+}
+
+Common::SharedPtr<W3DShader> W3DWorld::newShader(const Common::String &name) {
+	Common::SharedPtr<W3DShader> shader(new W3DShader());
+	shader->name = shader->material = name;
+	// The materials of the file have names of their own
+	while (getMaterial(*shader))
+		shader->material += "*";
+
+	W3DMaterial material;
+	material.name = shader->material;
+	material.ambient = Math::Vector4d(0.25f, 0.25f, 0.25f, 1);
+	material.diffuse = material.specular = Math::Vector4d(1, 1, 1, 1);
+	material.reflectivity = 0.3f;
+	_materials.push_back(material);
+
+	W3DTextureLayer layer;
+	layer.texture = "DefaultTexture";
+	shader->layers.push_back(layer);
+	_shaders.push_back(shader);
+	return shader;
+}
+
+Common::SharedPtr<W3DNode> W3DWorld::newNode(const Common::String &name, W3DNodeType type) {
+	Common::SharedPtr<W3DNode> node(new W3DNode());
+	node->name = name;
+	node->type = type;
+	node->visibility = 1;
+	setParent(*node, "World");
+	_nodes.push_back(node);
+	return node;
+}
+
+Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common::String &name, bool isDeep) {
+	const List<W3DNode> children = getChildren(node);
+
+	Common::SharedPtr<W3DNode> copy(new W3DNode(node));
+	copy->name = name;
+	setParent(*copy, node.parent);
+	if (node.type == kW3DNodeLight) {
+		int index = find(_lights, node.resource);
+		if (index >= 0) {
+			Common::SharedPtr<W3DLight> light(new W3DLight(*_lights[index]));
+			copy->resource = light->name = getFreeName(_lights, light->name);
+			_lights.push_back(light);
+		}
+	}
+	if (node.type == kW3DNodeModel && isDeep) {
+		int index = find(_modelResources, node.resource);
+		if (index >= 0) {
+			Common::SharedPtr<W3DModelResource> resource(new W3DModelResource(*_modelResources[index]));
+			copy->resource = resource->name = getFreeName(_modelResources, resource->name);
+			_modelResources.push_back(resource);
+		}
+	}
+	_nodes.push_back(copy);
+
+	for (auto &child : children)
+		setParent(*cloneNode(*child, getFreeName(_nodes, child->name), isDeep), name);
+	return copy;
+}
+
+void W3DWorld::updateShaders(W3DNode &node) {
+	int index = find(_modelResources, node.resource);
+	uint old = node.shaders.size();
+	node.shaders.resize(index >= 0 ? _modelResources[index]->meshes.size() : 0);
+	for (uint i = old; i < node.shaders.size(); i++)
+		node.shaders[i] = "DefaultShader";
+}
+
+void W3DWorld::setResource(W3DNode &node, const Common::String &resource) {
+	node.resource = resource;
+	updateShaders(node);
+}
+
+void W3DWorld::updateModels(const W3DModelResource &resource) {
+	for (auto &node : _nodes)
+		if (node->type == kW3DNodeModel && node->resource.equalsIgnoreCase(resource.name))
+			updateShaders(*node);
+}
+
+void W3DWorld::deleteShader(uint index) {
+	const Common::String name = _shaders[index]->name;
+	_shaders.remove_at(index);
+	for (auto &node : _nodes)
+		for (auto &shader : node->shaders)
+			if (shader.equalsIgnoreCase(name))
+				shader = "DefaultShader";
+}
+
+void W3DWorld::deleteNode(uint index) {
+	const Common::String name = _nodes[index]->name;
+	_nodes.remove_at(index);
+	for (auto &node : _nodes)
+		if (node->parent.equalsIgnoreCase(name))
+			node->parent.clear();
 }
 
 W3DMaterial *W3DWorld::getMaterial(const W3DShader &shader) {

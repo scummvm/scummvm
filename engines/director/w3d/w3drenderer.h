@@ -49,6 +49,7 @@ private:
 	struct Part;
 
 	struct Texture {
+		uint32 source = 0;
 		uint id = 0;
 		bool hasAlpha = false;
 	};

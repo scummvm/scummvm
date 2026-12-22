@@ -140,6 +140,12 @@ void Shockwave3DXtraCastMember::load() {
 	_loaded = true;
 }
 
+void Shockwave3DXtraCastMember::resetWorld() {
+	_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
+	_loaded = false;
+	load();
+}
+
 Common::Point Shockwave3DXtraCastMember::getRegistrationOffset(int16 width, int16 height) {
 	int fullWidth = MAX<int>(1, _initialRect.width()), fullHeight = MAX<int>(1, _initialRect.height());
 	return Common::Point((_regPoint.x * width + fullWidth / 2) / fullWidth, (_regPoint.y * height + fullHeight / 2) / fullHeight);
@@ -231,9 +237,35 @@ static void m_getProp(int nargs) {
 		g_lingo->push(Shockwave3DObject::getElement(getMe()->hasProp(prop) ? getMe()->getProp(prop) : Datum(), index));
 }
 
+// member.newModel("name") and so on
+template<Shockwave3DObject::Type type>
+static void m_new(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	g_lingo->push(Shockwave3DObject::create(getMe()->_world, type, args));
+}
+
+template<Shockwave3DObject::Type type>
+static void m_delete(int nargs) {
+	Datum id = g_lingo->pop();
+	g_lingo->push(Datum((int)Shockwave3DObject::remove(*getMe()->_world, type, id)));
+}
+
+static void m_resetWorld(int nargs) {
+	getMe()->resetWorld();
+	g_lingo->pushVoid();
+}
+
 static const MethodProto methods[] = {
 	{ "camera",			m_find<Shockwave3DObject::kCamera>,			1, 1, 850 },
 	{ "count",			m_count,									1, 1, 850 },
+	{ "deleteCamera",	m_delete<Shockwave3DObject::kCamera>,		1, 1, 850 },
+	{ "deleteGroup",	m_delete<Shockwave3DObject::kGroup>,		1, 1, 850 },
+	{ "deleteLight",	m_delete<Shockwave3DObject::kLight>,		1, 1, 850 },
+	{ "deleteModel",	m_delete<Shockwave3DObject::kModel>,		1, 1, 850 },
+	{ "deleteModelResource", m_delete<Shockwave3DObject::kModelResource>, 1, 1, 850 },
+	{ "deleteMotion",	m_delete<Shockwave3DObject::kMotion>,		1, 1, 850 },
+	{ "deleteShader",	m_delete<Shockwave3DObject::kShader>,		1, 1, 850 },
+	{ "deleteTexture",	m_delete<Shockwave3DObject::kTexture>,		1, 1, 850 },
 	{ "getProp",		m_getProp,									2, 2, 850 },
 	{ "getPropRef",		m_getProp,									2, 2, 850 },
 	{ "group",			m_find<Shockwave3DObject::kGroup>,			1, 1, 850 },
@@ -241,6 +273,15 @@ static const MethodProto methods[] = {
 	{ "model",			m_find<Shockwave3DObject::kModel>,			1, 1, 850 },
 	{ "modelResource",	m_find<Shockwave3DObject::kModelResource>,	1, 1, 850 },
 	{ "motion",			m_find<Shockwave3DObject::kMotion>,			1, 1, 850 },
+	{ "newCamera",		m_new<Shockwave3DObject::kCamera>,			1, 1, 850 },
+	{ "newGroup",		m_new<Shockwave3DObject::kGroup>,			1, 1, 850 },
+	{ "newLight",		m_new<Shockwave3DObject::kLight>,			1, 2, 850 },
+	{ "newModel",		m_new<Shockwave3DObject::kModel>,			1, 2, 850 },
+	{ "newModelResource", m_new<Shockwave3DObject::kModelResource>,	2, 3, 850 },
+	{ "newShader",		m_new<Shockwave3DObject::kShader>,			2, 2, 850 },
+	{ "newTexture",		m_new<Shockwave3DObject::kTexture>,			1, 3, 850 },
+	{ "resetWorld",		m_resetWorld,								0, 0, 850 },
+	{ "revertToWorldDefaults", m_resetWorld,						0, 0, 850 },
 	{ "shader",			m_find<Shockwave3DObject::kShader>,			1, 1, 850 },
 	{ "texture",		m_find<Shockwave3DObject::kTexture>,		1, 1, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }

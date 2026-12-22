@@ -57,6 +57,12 @@ public:
 	// An element of a list or another value with parts
 	static Datum getElement(const Datum &list, const Datum &index);
 
+	// These report an error, and return VOID, if it is not possible
+	static Datum create(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::Array<Datum> &args);
+	Datum cloneObject(const Common::String &name, bool isDeep);
+	// Returns false if it does not exist
+	static bool remove(W3DWorld &world, Type type, const Datum &id);
+
 	static void initMethods();
 
 	Common::String asString() override;
@@ -78,13 +84,17 @@ public:
 private:
 	enum Prop : int;
 	struct PropProto;
+	struct ResourceProp;
 	static const PropProto _props[];
 
+	const ResourceProp *findResourceProp(const Common::String &propName) const;
 	const PropProto *findProp(const Common::String &propName) const;
 	Datum makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const;
 	Datum makeNode(const Common::SharedPtr<W3DNode> &node) const;
 	W3DLight *getLight() const;
-	void setTexture(uint layer, const Datum &value);
+	W3DTextureLayer &getLayer(uint index) const;
+	Datum getLayerProp(int prop, uint index);
+	void setLayerProp(int prop, uint index, const Datum &value);
 
 	Common::SharedPtr<W3DWorld> _world;
 	Type _type;

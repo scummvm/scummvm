@@ -18,7 +18,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #include "director/director.h"
+#include "director/movie.h"
+#include "director/picture.h"
+#include "director/castmember/bitmap.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 
 namespace Director {
@@ -48,65 +52,113 @@ enum Shockwave3DObject::Prop : int {
 	kAttenuation, kColor, kLightSpecular, kSpotAngle, kSpotDecay, kLightType,
 	// Shaders
 	kAmbient, kBlend, kDiffuse, kEmissive, kFlat, kRenderStyle, kShininess, kSpecular,
-	kTextureProp, kTextureList, kTransparent, kShaderType, kUseDiffuseWithTexture,
+	kTransparent, kShaderType, kUseDiffuseWithTexture,
+	// Texture layers, each also with "List" added to the name
+	kTextureProp, kTextureMode, kTextureRepeat, kTextureTransform, kWrapTransform,
+	kBlendFunction, kBlendSource, kBlendConstant,
 	// Model resources
-	kResourceType
+	kResourceType,
+	// Textures
+	kTextureType, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat
 };
 
 struct Shockwave3DObject::PropProto {
 	uint types;
 	const char *name;
 	Prop prop;
+	bool isLayer;	// There is one for each texture layer
 };
+
+static const char *const textureModeNames[] = {
+	"none", "wrapPlanar", "wrapSpherical", "wrapCylindrical", "reflection", "diffuseLight", "specularLight", nullptr
+};
+static const char *const blendFunctionNames[] = { "replace", "add", "multiply", "blend", nullptr };
+static const char *const blendSourceNames[] = { "alpha", "constant", nullptr };
+static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", nullptr };
+static const char *const sideNames[] = { "", "front", "back", "both", nullptr };
+static const char *const shaderTypeNames[] = { "standard", "painter", "engraver", "newsprint", nullptr };
+
+// The parameters of the generated shapes
+struct Shockwave3DObject::ResourceProp {
+	enum Format { kFloat, kInt, kBool };
+
+	uint types;
+	const char *name;
+	float W3DModelResource::*value;
+	Format format;
+	float low, high;
+};
+
+#define PLANE (1 << kW3DResourcePlane)
+#define BOX (1 << kW3DResourceBox)
+#define SPHERE (1 << kW3DResourceSphere)
+#define CYLINDER (1 << kW3DResourceCylinder)
+
+static const float kMaxSize = 1e30f;
+// More is accepted by Director, but it would only take all the memory
+static const float kMaxVertices = 200;
 
 #define TYPE(x) (1 << Shockwave3DObject::x)
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
 
 const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
-	{ (1 << kListCount) - 1,	"name",					kName },
-	{ NODES,					"boundingSphere",		kBoundingSphere },
-	{ NODES,					"child",				kChild },
-	{ NODES,					"parent",				kParent },
-	{ NODES,					"pointAtOrientation",	kPointAtOrientation },
-	{ NODES,					"transform",			kTransform },
-	{ NODES,					"worldPosition",		kWorldPosition },
-	{ TYPE(kModel),				"resource",				kResource },
-	{ TYPE(kModel),				"shader",				kShaderProp },
-	{ TYPE(kModel),				"shaderList",			kShaderList },
-	{ TYPE(kModel),				"visibility",			kVisibility },
-	{ TYPE(kCamera),			"colorBuffer",			kColorBufferProp },
-	{ TYPE(kCamera),			"fieldOfView",			kFieldOfView },
-	{ TYPE(kCamera),			"fog",					kFogProp },
-	{ TYPE(kCamera),			"hither",				kHither },
-	{ TYPE(kCamera),			"orthoHeight",			kOrthoHeight },
-	{ TYPE(kCamera),			"projection",			kProjection },
-	{ TYPE(kCamera),			"projectionAngle",		kFieldOfView },
-	{ TYPE(kCamera),			"rootNode",				kRootNode },
-	{ TYPE(kCamera),			"yon",					kYon },
-	{ TYPE(kColorBuffer),		"clearAtRender",		kClearAtRender },
-	{ TYPE(kColorBuffer),		"clearValue",			kClearValue },
-	{ TYPE(kFog),				"enabled",				kFogEnabled },
-	{ TYPE(kLight),				"attenuation",			kAttenuation },
-	{ TYPE(kLight),				"color",				kColor },
-	{ TYPE(kLight),				"specular",				kLightSpecular },
-	{ TYPE(kLight),				"spotAngle",			kSpotAngle },
-	{ TYPE(kLight),				"spotDecay",			kSpotDecay },
-	{ TYPE(kLight),				"type",					kLightType },
-	{ TYPE(kShader),			"ambient",				kAmbient },
-	{ TYPE(kShader),			"blend",				kBlend },
-	{ TYPE(kShader),			"diffuse",				kDiffuse },
-	{ TYPE(kShader),			"emissive",				kEmissive },
-	{ TYPE(kShader),			"flat",					kFlat },
-	{ TYPE(kShader),			"renderStyle",			kRenderStyle },
-	{ TYPE(kShader),			"shininess",			kShininess },
-	{ TYPE(kShader),			"specular",				kSpecular },
-	{ TYPE(kShader),			"texture",				kTextureProp },
-	{ TYPE(kShader),			"textureList",			kTextureList },
-	{ TYPE(kShader),			"transparent",			kTransparent },
-	{ TYPE(kShader),			"type",					kShaderType },
-	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture },
-	{ TYPE(kModelResource),		"type",					kResourceType },
-	{ 0, nullptr, kName }
+	{ (1 << kListCount) - 1,	"name",					kName, false },
+	{ NODES,					"boundingSphere",		kBoundingSphere, false },
+	{ NODES,					"child",				kChild, false },
+	{ NODES,					"parent",				kParent, false },
+	{ NODES,					"pointAtOrientation",	kPointAtOrientation, false },
+	{ NODES,					"transform",			kTransform, false },
+	{ NODES,					"worldPosition",		kWorldPosition, false },
+	{ TYPE(kModel),				"resource",				kResource, false },
+	{ TYPE(kModel),				"shader",				kShaderProp, false },
+	{ TYPE(kModel),				"shaderList",			kShaderList, false },
+	{ TYPE(kModel),				"visibility",			kVisibility, false },
+	{ TYPE(kCamera),			"colorBuffer",			kColorBufferProp, false },
+	{ TYPE(kCamera),			"fieldOfView",			kFieldOfView, false },
+	{ TYPE(kCamera),			"fog",					kFogProp, false },
+	{ TYPE(kCamera),			"hither",				kHither, false },
+	{ TYPE(kCamera),			"orthoHeight",			kOrthoHeight, false },
+	{ TYPE(kCamera),			"projection",			kProjection, false },
+	{ TYPE(kCamera),			"projectionAngle",		kFieldOfView, false },
+	{ TYPE(kCamera),			"rootNode",				kRootNode, false },
+	{ TYPE(kCamera),			"yon",					kYon, false },
+	{ TYPE(kColorBuffer),		"clearAtRender",		kClearAtRender, false },
+	{ TYPE(kColorBuffer),		"clearValue",			kClearValue, false },
+	{ TYPE(kFog),				"enabled",				kFogEnabled, false },
+	{ TYPE(kLight),				"attenuation",			kAttenuation, false },
+	{ TYPE(kLight),				"color",				kColor, false },
+	{ TYPE(kLight),				"specular",				kLightSpecular, false },
+	{ TYPE(kLight),				"spotAngle",			kSpotAngle, false },
+	{ TYPE(kLight),				"spotDecay",			kSpotDecay, false },
+	{ TYPE(kLight),				"type",					kLightType, false },
+	{ TYPE(kShader),			"ambient",				kAmbient, false },
+	{ TYPE(kShader),			"blend",				kBlend, false },
+	{ TYPE(kShader),			"diffuse",				kDiffuse, false },
+	{ TYPE(kShader),			"emissive",				kEmissive, false },
+	{ TYPE(kShader),			"flat",					kFlat, false },
+	{ TYPE(kShader),			"renderStyle",			kRenderStyle, false },
+	{ TYPE(kShader),			"shininess",			kShininess, false },
+	{ TYPE(kShader),			"specular",				kSpecular, false },
+	{ TYPE(kShader),			"texture",				kTextureProp, true },
+	{ TYPE(kShader),			"textureMode",			kTextureMode, true },
+	{ TYPE(kShader),			"textureRepeat",		kTextureRepeat, true },
+	{ TYPE(kShader),			"textureTransform",		kTextureTransform, true },
+	{ TYPE(kShader),			"wrapTransform",		kWrapTransform, true },
+	{ TYPE(kShader),			"blendFunction",		kBlendFunction, true },
+	{ TYPE(kShader),			"blendSource",			kBlendSource, true },
+	{ TYPE(kShader),			"blendConstant",		kBlendConstant, true },
+	{ TYPE(kShader),			"transparent",			kTransparent, false },
+	{ TYPE(kShader),			"type",					kShaderType, false },
+	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
+	{ TYPE(kModelResource),		"type",					kResourceType, false },
+	{ TYPE(kTexture),			"type",					kTextureType, false },
+	{ TYPE(kTexture),			"compressed",			kCompressed, false },
+	{ TYPE(kTexture),			"nearFiltering",		kNearFiltering, false },
+	{ TYPE(kTexture),			"quality",				kQuality, false },
+	{ TYPE(kTexture),			"renderFormat",			kRenderFormat, false },
+	{ TYPE(kTexture),			"width",				kTextureWidth, false },
+	{ TYPE(kTexture),			"height",				kTextureHeight, false },
+	{ 0, nullptr, kName, false }
 };
 
 static Datum makeSymbol(const char *name) {
@@ -188,6 +240,43 @@ static int getSymbol(const Datum &d, const char *const *names) {
 
 static Shockwave3DObject *toObject(const Datum &d) {
 	return d.type == OBJECT ? dynamic_cast<Shockwave3DObject *>(d.u.obj) : nullptr;
+}
+
+const Shockwave3DObject::ResourceProp *Shockwave3DObject::findResourceProp(const Common::String &propName) const {
+	static const ResourceProp props[] = {
+		{ PLANE | BOX,			"width",			&W3DModelResource::width,			ResourceProp::kFloat,	0, kMaxSize },
+		{ BOX | CYLINDER,		"height",			&W3DModelResource::height,			ResourceProp::kFloat,	0, kMaxSize },
+		{ PLANE | BOX,			"length",			&W3DModelResource::length,			ResourceProp::kFloat,	0, kMaxSize },
+		{ PLANE | BOX,			"widthVertices",	&W3DModelResource::widthVertices,	ResourceProp::kInt,		2, kMaxVertices },
+		{ BOX,					"heightVertices",	&W3DModelResource::heightVertices,	ResourceProp::kInt,		2, kMaxVertices },
+		{ PLANE | BOX,			"lengthVertices",	&W3DModelResource::lengthVertices,	ResourceProp::kInt,		2, kMaxVertices },
+		{ SPHERE,				"radius",			&W3DModelResource::radius,			ResourceProp::kFloat,	0, kMaxSize },
+		{ CYLINDER,				"topRadius",		&W3DModelResource::topRadius,		ResourceProp::kFloat,	0, kMaxSize },
+		{ CYLINDER,				"bottomRadius",		&W3DModelResource::bottomRadius,	ResourceProp::kFloat,	0, kMaxSize },
+		{ CYLINDER,				"topCap",			&W3DModelResource::topCap,			ResourceProp::kBool,	0, 1 },
+		{ CYLINDER,				"bottomCap",		&W3DModelResource::bottomCap,		ResourceProp::kBool,	0, 1 },
+		{ SPHERE | CYLINDER,	"resolution",		&W3DModelResource::resolution,		ResourceProp::kInt,		1, kMaxVertices },
+		{ CYLINDER,				"numSegments",		&W3DModelResource::numSegments,		ResourceProp::kInt,		1, kMaxVertices },
+		{ SPHERE | CYLINDER,	"startAngle",		&W3DModelResource::startAngle,		ResourceProp::kFloat,	0, 360 },
+		{ SPHERE | CYLINDER,	"endAngle",			&W3DModelResource::endAngle,		ResourceProp::kFloat,	0, 360 },
+		{ 0, nullptr, nullptr, ResourceProp::kFloat, 0, 0 }
+	};
+
+	if (_type != kModelResource)
+		return nullptr;
+	for (const ResourceProp *p = props; p->name; p++)
+		if ((p->types & (1 << static_cast<const W3DModelResource &>(*_item).type)) && propName.equalsIgnoreCase(p->name))
+			return p;
+	return nullptr;
+}
+
+static int findBoxSide(const W3DItem &item, const Common::String &propName) {
+	static const char *const names[] = { "front", "right", "back", "left", "top", "bottom" };
+	if (static_cast<const W3DModelResource &>(item).type == kW3DResourceBox)
+		for (int i = 0; i < kW3DBoxSides; i++)
+			if (propName.equalsIgnoreCase(names[i]))
+				return i;
+	return -1;
 }
 
 Shockwave3DObject::Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item)
@@ -286,8 +375,8 @@ Common::String Shockwave3DObject::asString() {
 	const char *type = typeNames[_type];
 	if (_type >= kListCount)
 		return type;
-	if (_type == kModelResource && _item->name.equals("DefaultModel"))
-		type = "plane";
+	if (_type == kModelResource && static_cast<const W3DModelResource &>(*_item).isGenerated())
+		type = resourceTypeNames[static_cast<const W3DModelResource &>(*_item).type];
 	return Common::String::format("%s(\"%s\")", type, _item->name.c_str());
 }
 
@@ -313,22 +402,40 @@ W3DLight *Shockwave3DObject::getLight() const {
 
 const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::String &propName) const {
 	for (const PropProto *p = _props; p->name; p++)
-		if ((p->types & (1 << _type)) && propName.equalsIgnoreCase(p->name))
+		if ((p->types & (1 << _type)) && (propName.equalsIgnoreCase(p->name) ||
+				(p->isLayer && propName.equalsIgnoreCase(Common::String(p->name) + "List"))))
 			return p;
 	return nullptr;
 }
 
 bool Shockwave3DObject::hasProp(const Common::String &propName) {
-	return findProp(propName) != nullptr;
+	return findProp(propName) || findResourceProp(propName) || (_type == kModelResource && findBoxSide(*_item, propName) >= 0);
 }
 
 Datum Shockwave3DObject::getProp(const Common::String &propName) {
+	if (_type == kModelResource) {
+		const W3DModelResource &resource = static_cast<const W3DModelResource &>(*_item);
+		int side = findBoxSide(*_item, propName);
+		if (side >= 0)
+			return Datum((int)resource.boxSide[side]);
+		if (const ResourceProp *prop = findResourceProp(propName))
+			return prop->format == ResourceProp::kFloat ? makeFloat(resource.*prop->value) : Datum((int)(resource.*prop->value));
+	}
+
 	const PropProto *proto = findProp(propName);
 	if (!proto)
 		return Datum();
 
 	const W3DWorld &w = *_world;
 	Datum list = makeList();
+
+	if (proto->isLayer) {
+		if (propName.equalsIgnoreCase(proto->name))
+			return getLayerProp(proto->prop, 0);
+		for (uint i = 0; i < kTextureLayers; i++)
+			list.u.farr->arr.push_back(getLayerProp(proto->prop, i));
+		return list;
+	}
 
 	switch (proto->prop) {
 	case kName:
@@ -410,7 +517,32 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return Datum((int)node().fogEnabled);
 
 	case kResourceType:
-		return makeSymbol(_item->name.equals("DefaultModel") ? "plane" : "fromFile");
+		return makeSymbol(resourceTypeNames[static_cast<const W3DModelResource &>(*_item).type]);
+
+	case kTextureType: {
+		static const char *const names[] = { "", "fromFile", "fromCastMember" };
+		W3DTextureSource source = static_cast<const W3DTexture &>(*_item).source;
+		return source == kW3DTextureEmpty ? Datum() : makeSymbol(names[source]);
+	}
+	case kCompressed:
+		return Datum((int)static_cast<const W3DTexture &>(*_item).compressed);
+	case kNearFiltering:
+		return Datum((int)static_cast<const W3DTexture &>(*_item).nearFiltering);
+	case kQuality:
+		return makeSymbol(static_cast<const W3DTexture &>(*_item).quality.c_str());
+	case kRenderFormat:
+		return makeSymbol(static_cast<const W3DTexture &>(*_item).renderFormat.c_str());
+	case kTextureWidth:
+	case kTextureHeight: {
+		bool hasAlpha;
+		int size = 0;
+		if (Graphics::Surface *image = static_cast<const W3DTexture &>(*_item).decode(hasAlpha)) {
+			size = proto->prop == kTextureWidth ? image->w : image->h;
+			image->free();
+			delete image;
+		}
+		return Datum(size);
+	}
 
 	default:
 		break;
@@ -446,20 +578,10 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return Datum((int)shader.flat);
 	case kRenderStyle:
 		return makeSymbol(renderStyleNames[shader.renderStyle]);
-	case kTextureProp:
-	case kTextureList:
-		for (uint i = 0; i < kTextureLayers; i++)
-			list.u.farr->arr.push_back(Datum());
-		for (auto &it : shader.layers) {
-			int index = W3DWorld::find(w._textures, it.texture);
-			if (it.index < kTextureLayers && index >= 0)
-				list.u.farr->arr[it.index] = makeObject(kTexture, w._textures[index]);
-		}
-		return proto->prop == kTextureList ? list : getElement(list, Datum(1));
 	case kTransparent:
 		return Datum((int)shader.transparent);
 	case kShaderType:
-		return makeSymbol("standard");
+		return makeSymbol(shader.type);
 	case kUseDiffuseWithTexture:
 		return Datum((int)shader.useDiffuseWithTexture);
 	case kBlend:
@@ -492,48 +614,103 @@ Datum Shockwave3DObject::getPropRef(const Common::String &propName) {
 	return d;
 }
 
-void Shockwave3DObject::setTexture(uint layer, const Datum &value) {
-	W3DShader &shader = static_cast<W3DShader &>(*_item);
-	const Shockwave3DObject *texture = toObject(value);
-	if (value.type != VOID && (!texture || texture->_type != kTexture)) {
-		g_lingo->lingoError("Wrong type");
-		return;
+// All the layers are there once Lingo uses them, so that it can keep
+// references to them. The ones without a texture are not drawn.
+W3DTextureLayer &Shockwave3DObject::getLayer(uint index) const {
+	Common::Array<W3DTextureLayer> &layers = static_cast<W3DShader &>(*_item).layers;
+	if (layers.size() != kTextureLayers) {
+		Common::Array<W3DTextureLayer> all(kTextureLayers);
+		for (uint i = 0; i < kTextureLayers; i++)
+			all[i].index = i;
+		for (auto &it : layers)
+			if (it.index < kTextureLayers)
+				all[it.index] = it;
+		layers = all;
 	}
-	if (layer >= kTextureLayers) {
+	return layers[index];
+}
+
+Datum Shockwave3DObject::getLayerProp(int prop, uint index) {
+	W3DTextureLayer &layer = getLayer(index);
+	switch (prop) {
+	case kTextureProp: {
+		int texture = layer.texture.empty() ? -1 : W3DWorld::find(_world->_textures, layer.texture);
+		return texture >= 0 ? makeObject(kTexture, _world->_textures[texture]) : Datum();
+	}
+	case kTextureMode:
+		return makeSymbol(textureModeNames[MIN<uint>(layer.mode, ARRAYSIZE(textureModeNames) - 2)]);
+	case kTextureRepeat:
+		return Datum((int)layer.repeat);
+	case kTextureTransform:
+		return Datum(new TransformObject(&layer.textureTransform, Datum(this)));
+	case kWrapTransform:
+		return Datum(new TransformObject(&layer.wrapTransform, Datum(this)));
+	case kBlendFunction:
+		return makeSymbol(blendFunctionNames[MIN<uint>(layer.blendFunction, ARRAYSIZE(blendFunctionNames) - 2)]);
+	case kBlendSource:
+		return makeSymbol(blendSourceNames[layer.blendSource != 0]);
+	default:
+		return makeFloat(layer.blendConstant * 100);
+	}
+}
+
+void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
+	if (index >= kTextureLayers) {
 		g_lingo->lingoError("Value out of range");
 		return;
 	}
 
-	for (uint i = 0; i < shader.layers.size(); i++) {
-		if (shader.layers[i].index != layer)
-			continue;
-		if (texture)
-			shader.layers[i].texture = texture->_item->name;
+	W3DTextureLayer &layer = getLayer(index);
+	int symbol;
+	float number;
+	switch (prop) {
+	case kTextureProp: {
+		const Shockwave3DObject *texture = toObject(value);
+		if (value.type != VOID && (!texture || texture->_type != kTexture))
+			g_lingo->lingoError("Wrong type");
 		else
-			shader.layers.remove_at(i);
-		return;
+			layer.texture = texture ? texture->_item->name : Common::String();
+		break;
 	}
-
-	if (texture) {
-		W3DTextureLayer newLayer;
-		newLayer.index = layer;
-		newLayer.texture = texture->_item->name;
-		shader.layers.push_back(newLayer);
+	case kTextureMode:
+		if ((symbol = getSymbol(value, textureModeNames)) >= 0)
+			layer.mode = symbol;
+		break;
+	case kTextureRepeat:
+		layer.repeat = value.asInt() != 0;
+		break;
+	case kTextureTransform:
+	case kWrapTransform:
+		if (const TransformObject *transform = LingoValues::toTransform(value))
+			(prop == kTextureTransform ? layer.textureTransform : layer.wrapTransform) = transform->matrix();
+		else
+			g_lingo->lingoError("Invalid parameter");
+		break;
+	case kBlendFunction:
+		if ((symbol = getSymbol(value, blendFunctionNames)) >= 0)
+			layer.blendFunction = symbol;
+		break;
+	case kBlendSource:
+		if ((symbol = getSymbol(value, blendSourceNames)) >= 0)
+			layer.blendSource = symbol;
+		break;
+	default:
+		if (getFloat(value, number))
+			layer.blendConstant = CLIP<float>(number, 0, 100) / 100;
+		break;
 	}
 }
 
 void Shockwave3DObject::setPropElement(const Common::String &propName, const Datum &index, const Datum &value) {
 	const PropProto *proto = findProp(propName);
 	int i = index.asInt() - 1;
-	if (proto && proto->prop == kTextureList) {
-		setTexture(i, value);
+	if (proto && proto->isLayer) {
+		setLayerProp(proto->prop, i, value);
 	} else if (proto && proto->prop == kShaderList) {
 		const Shockwave3DObject *shader = toObject(value);
 		if (!shader || shader->_type != kShader)
 			g_lingo->lingoError("Wrong type");
-		else if (i < 0 || i >= (int)node().shaders.size())
-			g_lingo->lingoError("Value out of range");
-		else
+		else if (i >= 0 && i < (int)node().shaders.size())	// Otherwise it is ignored
 			node().shaders[i] = shader->_item->name;
 	} else {
 		g_lingo->lingoError("%s: '%s' is not a list which can be changed", asString().c_str(), propName.c_str());
@@ -541,9 +718,44 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 }
 
 void Shockwave3DObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (_type == kModelResource) {
+		W3DModelResource &resource = static_cast<W3DModelResource &>(*_item);
+		const int side = findBoxSide(*_item, propName);
+		const ResourceProp *prop = findResourceProp(propName);
+		if (side >= 0) {
+			resource.boxSide[side] = value.asInt() != 0;
+		} else if (prop) {
+			float f;
+			if (!getFloat(value, f))
+				return;
+			if (prop->format == ResourceProp::kInt)
+				f = MIN<float>(floorf(f + 0.5f), prop->high);
+			else if (prop->format == ResourceProp::kBool)
+				f = f != 0;
+			if (!(f >= prop->low && f <= prop->high)) {
+				g_lingo->lingoError("Value out of range");
+				return;
+			}
+			resource.*prop->value = f;
+		}
+		if (side >= 0 || prop) {
+			resource.build();
+			_world->updateModels(resource);
+			return;
+		}
+	}
+
 	const PropProto *proto = findProp(propName);
 	if (!proto)
 		return;
+
+	if (proto->isLayer) {
+		const bool isAll = !propName.equalsIgnoreCase(proto->name);
+		const uint count = value.type == ARRAY ? MIN<uint>(kTextureLayers, value.u.farr->arr.size()) : (isAll ? kTextureLayers : 1);
+		for (uint i = 0; i < count; i++)
+			setLayerProp(proto->prop, i, value.type == ARRAY ? value.u.farr->arr[i] : value);
+		return;
+	}
 
 	int symbol;
 	float number;
@@ -586,6 +798,14 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	// Models
+	case kResource: {
+		const Shockwave3DObject *resource = toObject(value);
+		if (!resource || resource->_type != kModelResource)
+			g_lingo->lingoError("Wrong type");
+		else
+			_world->setResource(node(), resource->_item->name);
+		return;
+	}
 	case kShaderProp:
 		setPropElement("shaderList", Datum(1), value);
 		return;
@@ -630,6 +850,21 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		node().fogEnabled = value.asInt() != 0;
 		return;
 
+	// Textures
+	case kCompressed:
+		static_cast<W3DTexture &>(*_item).compressed = value.asInt() != 0;
+		return;
+	case kNearFiltering:
+		static_cast<W3DTexture &>(*_item).nearFiltering = value.asInt() != 0;
+		return;
+	case kQuality:
+	case kRenderFormat:
+		if (value.type == SYMBOL)
+			(proto->prop == kQuality ? static_cast<W3DTexture &>(*_item).quality : static_cast<W3DTexture &>(*_item).renderFormat) = *value.u.s;
+		else
+			g_lingo->lingoError("Symbol expected");
+		return;
+
 	// Shaders
 	case kFlat:
 		static_cast<W3DShader &>(*_item).flat = value.asInt() != 0;
@@ -637,9 +872,6 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	case kRenderStyle:
 		if ((symbol = getSymbol(value, renderStyleNames)) >= 0)
 			static_cast<W3DShader &>(*_item).renderStyle = (W3DRenderStyle)symbol;
-		return;
-	case kTextureProp:
-		setTexture(0, value);
 		return;
 	case kTransparent:
 		static_cast<W3DShader &>(*_item).transparent = value.asInt() != 0;
@@ -711,6 +943,212 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	}
 
 	g_lingo->lingoError("%s: Access to '%s' not supported", asString().c_str(), propName.c_str());
+}
+
+// The pixels of a bitmap as a texture, which has sizes of a power of two
+static Graphics::Surface *getTextureImage(const Datum &member) {
+	CastMember *castMember = member.isCastRef() ? g_director->getCurrentMovie()->getCastMember(*member.u.cast) : nullptr;
+	if (!castMember) {
+		g_lingo->lingoError("Value out of range");
+		return nullptr;
+	}
+
+	// shortcut: only bitmaps, the other types need their "image" property first
+	if (castMember->_type != kCastBitmap) {
+		warning("Shockwave3DObject: Textures from member type %s are not supported", castType2str(castMember->_type));
+		return nullptr;
+	}
+
+	BitmapCastMember *bitmap = static_cast<BitmapCastMember *>(castMember);
+	bitmap->load();
+	if (!bitmap->_picture || !bitmap->_picture->_surface.getPixels())
+		return nullptr;
+
+	const PaletteV4 *palette = bitmap->_clut.isNull() ? nullptr : g_director->getPalette(bitmap->_clut);
+	if (bitmap->_bitsPerPixel == 2)
+		palette = &g_director->getLoaded4Palette();
+	const byte *colors = palette ? palette->palette : g_director->_wm->getPalette();
+	uint count = palette ? palette->length : g_director->_wm->getPaletteSize();
+
+	const Graphics::Surface &source = bitmap->_picture->_surface;
+	Graphics::Surface *image = source.convertTo(Graphics::PixelFormat::createFormatRGBA32(), colors, count);
+
+	int size[2] = { source.w, source.h };
+	for (auto &it : size) {
+		// The nearest one, or the lower one in the middle
+		int power = 1;
+		while (power * 2 <= it && power < 2048)
+			power *= 2;
+		if (it - power > power * 2 - it && power < 2048)
+			power *= 2;
+		it = power;
+	}
+	if (size[0] != image->w || size[1] != image->h) {
+		Graphics::Surface *scaled = image->scale(size[0], size[1], true);
+		image->free();
+		delete image;
+		image = scaled;
+	}
+
+	// The unused bits of a bitmap are not its transparency
+	for (int y = 0; y < image->h; y++)
+		for (int x = 0; x < image->w; x++)
+			image->setPixel(x, y, image->getPixel(x, y) | image->format.ARGBToColor(255, 0, 0, 0));
+	return image;
+}
+
+Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::Array<Datum> &args) {
+	const Common::String name = args[0].asString();
+	if (!name.empty() && W3DWorld::find(getItems(*world, type), name) >= 0) {
+		g_lingo->lingoError("Object with duplicate name already exists");
+		return Datum();
+	}
+
+	Common::SharedPtr<W3DItem> item;
+	switch (type) {
+	case kCamera: {
+		Common::SharedPtr<W3DNode> camera = world->newNode(name, kW3DNodeView);
+		camera->fieldOfView = 30;
+		camera->yon = std::numeric_limits<float>::max();
+		item = camera;
+		break;
+	}
+	case kGroup:
+		item = world->newNode(name, kW3DNodeGroup);
+		break;
+	case kLight: {
+		Common::SharedPtr<W3DLight> light(new W3DLight());
+		light->type = kW3DLightPoint;
+		// Director ignores wrong types
+		for (int i = 0; args.size() > 1 && args[1].type == SYMBOL && lightTypeNames[i]; i++)
+			if (args[1].u.s->equalsIgnoreCase(lightTypeNames[i]))
+				light->type = (W3DLightType)i;
+		light->color = Math::Vector3d(0.75f, 0.75f, 0.75f);
+		light->attenuation = Math::Vector3d(1, 0, 0);
+		light->specular = true;
+		light->spotAngle = 90;
+
+		light->name = name;
+		while (W3DWorld::find(world->_lights, light->name) >= 0)
+			light->name += "*";
+		world->_lights.push_back(light);
+		Common::SharedPtr<W3DNode> node = world->newNode(name, kW3DNodeLight);
+		node->resource = light->name;
+		item = node;
+		break;
+	}
+	case kModel: {
+		const Shockwave3DObject *resource = args.size() > 1 ? toObject(args[1]) : nullptr;
+		if (args.size() > 1 && args[1].type != VOID && (!resource || resource->_type != kModelResource)) {
+			g_lingo->lingoError("Wrong type");
+			return Datum();
+		}
+		Common::SharedPtr<W3DNode> model = world->newNode(name, kW3DNodeModel);
+		if (resource)
+			world->setResource(*model, resource->_item->name);
+		item = model;
+		break;
+	}
+	case kModelResource: {
+		int resourceType = getSymbol(args[1], resourceTypeNames);
+		int sides = args.size() > 2 ? getSymbol(args[2], sideNames) : 1;
+		if (resourceType <= 0 || sides <= 0) {
+			if (resourceType == 0)
+				g_lingo->lingoError("Invalid parameter");
+			return Datum();
+		}
+
+		Common::SharedPtr<W3DModelResource> resource(new W3DModelResource());
+		resource->name = name;
+		resource->type = (W3DResourceType)resourceType;
+		resource->sides = sides;
+		if (resource->type == kW3DResourcePlane) {
+			resource->width = resource->length = 1;
+			if (args.size() < 3)
+				resource->sides = 3;
+		}
+		resource->build();
+		world->_modelResources.push_back(resource);
+		item = resource;
+		break;
+	}
+	case kShader: {
+		int shaderType = getSymbol(args[1], shaderTypeNames);
+		if (shaderType < 0)
+			return Datum();
+		Common::SharedPtr<W3DShader> shader = world->newShader(name);
+		shader->type = shaderTypeNames[shaderType];
+		item = shader;
+		break;
+	}
+	case kTexture: {
+		Common::SharedPtr<W3DTexture> texture(new W3DTexture());
+		if (args.size() > 1) {
+			if (args[1].type != SYMBOL || !args[1].u.s->equalsIgnoreCase("fromCastMember") || args.size() < 3) {
+				// shortcut: #fromImageObject needs the image objects of Lingo, which do not exist yet
+				g_lingo->lingoError("newTexture: Type %s is not supported", args[1].asString(true).c_str());
+				return Datum();
+			}
+			texture->source = kW3DTextureFromCastMember;
+			texture->image = getTextureImage(args[2]);
+			if (!texture->image && !args[2].isCastRef())
+				return Datum();
+		}
+		texture->name = name;
+		world->_textures.push_back(texture);
+		item = texture;
+		break;
+	}
+	default:
+		g_lingo->lingoError("%s: Access not supported", typeNames[type]);
+		return Datum();
+	}
+
+	return Datum(new Shockwave3DObject(world, type, item));
+}
+
+Datum Shockwave3DObject::cloneObject(const Common::String &name, bool isDeep) {
+	if (!name.empty() && W3DWorld::find(getItems(*_world, _type), name) >= 0) {
+		g_lingo->lingoError("Object with duplicate name already exists");
+		return Datum();
+	}
+	return makeNode(_world->cloneNode(node(), name, isDeep));
+}
+
+bool Shockwave3DObject::remove(W3DWorld &world, Type type, const Datum &id) {
+	W3DWorld::List<W3DItem> items = getItems(world, type);
+	int index = id.type == STRING ? W3DWorld::find(items, *id.u.s) : id.asInt() - 1;
+	if (index < 0 || index >= (int)items.size())
+		return false;
+
+	switch (type) {
+	case kModelResource: {
+		const Common::String name = items[index]->name;
+		world._modelResources.remove_at(index);
+		for (auto &node : world._nodes)
+			if (node->type == kW3DNodeModel && node->resource.equalsIgnoreCase(name))
+				world.setResource(*node, Common::String());
+		break;
+	}
+	case kMotion:
+		world._motions.remove_at(index);
+		break;
+	case kShader:
+		world.deleteShader(index);
+		break;
+	case kTexture:
+		world._textures.remove_at(index);
+		break;
+	default:
+		for (uint i = 0; i < world._nodes.size(); i++) {
+			if (world._nodes[i].get() == items[index].get()) {
+				world.deleteNode(i);
+				break;
+			}
+		}
+		break;
+	}
+	return true;
 }
 
 static Math::Vector3d getAxis(const Math::Matrix4 &matrix, int col) {
@@ -832,6 +1270,12 @@ static void m_isInWorld(int nargs) {
 	g_lingo->push(Datum((int)(checkNode() && getMe()->world().isInWorld(getMe()->node()))));
 }
 
+template<bool isDeep>
+static void m_clone(int nargs) {
+	Common::String name = nargs ? g_lingo->pop().asString() : Common::String();
+	g_lingo->push(checkNode() ? getMe()->cloneObject(name, isDeep) : Datum());
+}
+
 static void m_pointAt(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	g_lingo->pushVoid();
@@ -884,6 +1328,8 @@ static void m_scale(int nargs) {
 }
 
 static const MethodProto methods[] = {
+	{ "clone",				m_clone<false>,								0, 1, 850 },
+	{ "cloneDeep",			m_clone<true>,								0, 1, 850 },
 	{ "count",				m_count,									1, 1, 850 },
 	{ "getProp",			m_getProp,									2, 2, 850 },
 	{ "getPropRef",			m_getProp,									2, 2, 850 },

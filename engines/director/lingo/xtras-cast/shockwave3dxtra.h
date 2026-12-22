@@ -55,6 +55,8 @@ public:
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new Shockwave3DXtraCastMember(cast, castId, *this)); }
 
 	void load() override;
+	// Undoes all changes, objects of the old world stay valid
+	void resetWorld();
 
 	// shortcut: worlds are drawn again on every update of the stage, although
 	// they may be the same. Track the changes if a movie gets too slow.

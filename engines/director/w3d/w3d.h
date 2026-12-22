@@ -60,7 +60,26 @@ enum W3DTextureType {
 	kW3DTextureDeclaration = 7
 };
 
+enum W3DTextureSource {
+	kW3DTextureEmpty,
+	kW3DTextureFromFile,
+	kW3DTextureFromCastMember
+};
+
 struct W3DTexture : public W3DItem {
+	W3DTexture();
+	~W3DTexture() override;
+
+	const uint32 id;		// Never used again for another texture
+
+	// Made by Lingo: 32-bit RGBA, first line of the picture first
+	Graphics::Surface *image = nullptr;
+	W3DTextureSource source = kW3DTextureEmpty;
+
+	// shortcut: only kept for Lingo, textures are always drawn smooth and complete
+	bool compressed = true, nearFiltering = true;
+	Common::String quality = "medium", renderFormat = "default";
+
 	// The encoded image, and its optional alpha channel
 	byte type = 0;
 	Common::Array<byte> data;
@@ -70,15 +89,19 @@ struct W3DTexture : public W3DItem {
 	// Returns 32-bit RGBA, first line of the picture first, or nullptr. The
 	// caller has to free it.
 	Graphics::Surface *decode(bool &hasAlpha) const;
+
+private:
+	W3DTexture(const W3DTexture &);
+	W3DTexture &operator=(const W3DTexture &);
 };
 
 struct W3DTextureLayer {
 	uint index = 0;
 	Common::String texture;
 	float intensity = 1;
-	byte blendFunction = 0;
-	byte blendSource = 0;
-	float blendConstant = 0;
+	byte blendFunction = 2;		// Multiply
+	byte blendSource = 1;		// Constant
+	float blendConstant = 0.5f;
 	byte mode = 0;
 	Math::Matrix4 textureTransform, wrapTransform;
 	bool repeat = true;
@@ -91,6 +114,9 @@ enum W3DRenderStyle {
 };
 
 struct W3DShader : public W3DItem {
+	// shortcut: all types are drawn as "standard", the others need their own
+	// drawing code once there is a movie with them
+	const char *type = "standard";
 	Common::String material;
 	Common::Array<W3DTextureLayer> layers;
 
@@ -164,11 +190,48 @@ struct W3DStyle {
 	Common::Array<Common::String> shaders;
 };
 
+enum W3DResourceType {
+	kW3DResourceFile,
+	kW3DResourcePlane,
+	kW3DResourceBox,
+	kW3DResourceSphere,
+	kW3DResourceCylinder
+};
+
+enum W3DBoxSide {
+	kW3DBoxFront,
+	kW3DBoxRight,
+	kW3DBoxBack,
+	kW3DBoxLeft,
+	kW3DBoxTop,
+	kW3DBoxBottom,
+	kW3DBoxSides
+};
+
 struct W3DModelResource : public W3DItem {
+	W3DResourceType type = kW3DResourceFile;
+
+	// The parameters of the generated shapes, see build()
+	uint sides = 1;					// 1: front, 2: back
+	float width = 50, height = 50, length = 50;
+	float widthVertices = 2, heightVertices = 2, lengthVertices = 2;
+	float boxSide[kW3DBoxSides] = { 1, 1, 1, 1, 1, 1 };
+	float radius = 25, topRadius = 25, bottomRadius = 25;
+	float topCap = 1, bottomCap = 1;
+	float resolution = 20, numSegments = 2;
+	float startAngle = 0, endAngle = 360;
+
+	bool isGenerated() const { return type != kW3DResourceFile; }
+	// Makes the meshes of a generated shape
+	void build();
+
 	Common::Array<W3DMesh> meshes;
 	Common::Array<W3DStyle> styles;
 	Math::Vector3d boundingCenter;
 	float boundingRadius = 0;
+
+private:
+	void buildSide(bool isBack);
 };
 
 struct W3DKeyFrame {
@@ -217,6 +280,18 @@ public:
 	const W3DMaterial *getMaterial(const W3DShader &shader) const { return const_cast<W3DWorld *>(this)->getMaterial(shader); }
 	bool isInWorld(const W3DNode &node) const;
 
+	// Creation from Lingo. The name has to be free.
+	Common::SharedPtr<W3DShader> newShader(const Common::String &name);
+	Common::SharedPtr<W3DNode> newNode(const Common::String &name, W3DNodeType type);
+	// Also copies the children, and with isDeep their resources
+	Common::SharedPtr<W3DNode> cloneNode(const W3DNode &node, const Common::String &name, bool isDeep);
+	void setResource(W3DNode &node, const Common::String &resource);
+	// Has to be called after a resource was changed
+	void updateModels(const W3DModelResource &resource);
+	// These also remove what refers to the item
+	void deleteShader(uint index);
+	void deleteNode(uint index);
+
 	Common::Array<W3DMaterial> _materials;
 	List<W3DTexture> _textures;
 	List<W3DShader> _shaders;
@@ -227,6 +302,10 @@ public:
 
 private:
 	W3DWorld &operator=(const W3DWorld &);
+
+	template<typename T>
+	static Common::String getFreeName(const List<T> &items, const Common::String &name);
+	void updateShaders(W3DNode &node);
 
 	uint _nodeOrder = 0;
 

@@ -42,9 +42,29 @@ static Graphics::Surface *decodeJPEG(const Common::Array<byte> &data, const Grap
 	return decoder.getSurface()->convertTo(format);
 }
 
+static uint32 getNextTextureId() {
+	static uint32 id = 0;
+	return ++id;
+}
+
+W3DTexture::W3DTexture() : id(getNextTextureId()) {
+}
+
+W3DTexture::~W3DTexture() {
+	if (image) {
+		image->free();
+		delete image;
+	}
+}
+
 Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	const Graphics::PixelFormat format = Graphics::PixelFormat::createFormatRGBA32();
 	hasAlpha = false;
+	if (image) {
+		Graphics::Surface *copy = new Graphics::Surface();
+		copy->copyFrom(*image);
+		return copy;
+	}
 	if (type != kW3DTextureJpeg24) {
 		// shortcut: the other formats are only known from the format's
 		// description, add them once there is a file to test with
@@ -53,22 +73,22 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 		return nullptr;
 	}
 
-	Graphics::Surface *image = decodeJPEG(data, format);
-	if (!image) {
+	Graphics::Surface *result = decodeJPEG(data, format);
+	if (!result) {
 		warning("W3DTexture::decode(): Texture '%s' is damaged", name.c_str());
 		return nullptr;
 	}
 
 	if (alphaType == kW3DTextureJpeg8) {
 		Graphics::Surface *alpha = decodeJPEG(alphaData, format);
-		if (alpha && alpha->w == image->w && alpha->h == image->h) {
+		if (alpha && alpha->w == result->w && alpha->h == result->h) {
 			hasAlpha = true;
-			for (int y = 0; y < image->h; y++) {
-				for (int x = 0; x < image->w; x++) {
+			for (int y = 0; y < result->h; y++) {
+				for (int x = 0; x < result->w; x++) {
 					byte a, r, g, b;
 					format.colorToRGB(alpha->getPixel(x, y), a, g, b);
-					format.colorToRGB(image->getPixel(x, y), r, g, b);
-					image->setPixel(x, y, format.ARGBToColor(a, r, g, b));
+					format.colorToRGB(result->getPixel(x, y), r, g, b);
+					result->setPixel(x, y, format.ARGBToColor(a, r, g, b));
 				}
 			}
 		}
@@ -77,7 +97,7 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 			delete alpha;
 		}
 	}
-	return image;
+	return result;
 }
 
 #ifndef USE_TINYGL
@@ -181,11 +201,17 @@ void W3DRenderer::setSize(const W3DWorld &world, int width, int height) {
 }
 
 const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const Common::String &name) {
-	if (_textures.contains(name))
-		return _textures[name];
-
 	Texture &result = _textures[name];
 	int index = W3DWorld::find(world._textures, name);
+	uint32 source = index >= 0 ? world._textures[index]->id : 0;
+	if (result.source == source)
+		return result;
+
+	// Not used before, or another one has got this name
+	if (result.id)
+		tglDeleteTextures(1, &result.id);
+	result = Texture();
+	result.source = source;
 	if (index < 0)
 		return result;
 	const W3DTexture &texture = *world._textures[index];
