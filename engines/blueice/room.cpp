@@ -205,8 +205,7 @@ void BlueIceEngine::tvDraw() {
 
 			int16 x = 126 + col * 105;
 			int16 y = 104 + row * 65;
-			// TODO: the video frame (video_update), 0 for now
-			int16 frame = 0;
+			int16 frame = _videoFrame;
 			uint sprite = (picture == kTvVideo1) ? kVideoSprite1 : kVideoSprite2;
 			if (picture == kTvVideo1 || picture == kTvVideo2) {
 				if (sprite + frame >= _roomSprites.size())
@@ -475,6 +474,50 @@ void BlueIceEngine::roomAnimsShow() {
 			screenUpdateRect(_animX[i], _animY[i], READ_LE_INT16(sprite), READ_LE_INT16(sprite + 2));
 		}
 		_animDirty[i] = false;
+	}
+}
+
+// Original video_update, room 28 update: the videos step to their next frame, and a random screen
+// that is switched on without a picture shows one of the 4 noise sprites
+void BlueIceEngine::videoUpdate() {
+	_videoFrame++;
+	if (_videoFrame == kVideoFrameCount)
+		_videoFrame = 0;
+
+	bool anyOn = false;
+	for (int i = 1; i <= kTvSlotCount; i++) {
+		if (_tvSlotOn[i])
+			anyOn = true;
+	}
+
+	if (anyOn) {
+		int col, row, noise, slot;
+		do {
+			col = _rnd.getRandomNumber(3);
+			row = _rnd.getRandomNumber(3);
+			noise = _rnd.getRandomNumber(3);
+			slot = 1 + col + row * 4;
+		} while (!_tvSlotOn[slot]);
+
+		if (!_tvPicture[slot])
+			imgDraw(_roomSprites[noise], 126 + col * 105, 104 + row * 65, true);
+	}
+
+	for (int col = 0; col < 4; col++) {
+		for (int row = 0; row < 4; row++) {
+			int slot = 1 + col + row * 4;
+			if (!_tvSlotOn[slot])
+				continue;
+			uint sprite;
+			if (_tvPicture[slot] == kTvVideo1)
+				sprite = kVideoSprite1 + _videoFrame;
+			else if (_tvPicture[slot] == kTvVideo2)
+				sprite = kVideoSprite2 + _videoFrame;
+			else
+				continue;
+			if (sprite < _roomSprites.size())
+				imgDraw(_roomSprites[sprite], 126 + col * 105, 104 + row * 65, true);
+		}
 	}
 }
 

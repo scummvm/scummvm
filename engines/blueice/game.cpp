@@ -223,7 +223,9 @@ void BlueIceEngine::roomUpdate() {
 		roomAnimsSelect();
 	}
 
-	// TODO: video (room 28), sparks
+	if (_room == 28)
+		videoUpdate();
+	// TODO: sparks
 	storyButtonBlink();
 	ambientUpdate();
 	// TODO: held pointer animation

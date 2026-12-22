@@ -239,6 +239,7 @@ public:
 	void roomAnimsSelect();
 	void roomAnimsUpdate();
 	void roomAnimsShow();
+	void videoUpdate();
 	void roomStateOnFlag(byte flag);
 	void roomStateFixVars(bool select);
 	void roomTimerArm(int timer);
@@ -405,6 +406,7 @@ private:
 	// else a picture made by the code puzzle) and whether the screen was switched on
 	int16 _tvPicture[kTvSlotCount + 1];
 	int16 _tvSlotOn[kTvSlotCount + 1];
+	int16 _videoFrame; // frame of the room 28 videos, not saved
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
 	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
 	// whether the spark of the room reached its end (used by the quotes)
