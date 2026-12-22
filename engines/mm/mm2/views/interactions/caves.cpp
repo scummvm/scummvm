@@ -319,7 +319,7 @@ bool Caves::selectEra(uint16 key) {
 bool Caves::visitSlide(ScriptServices &services) {
 	byte *state = services.engine.playResidentState().data();
 	if (!Game::enterCaveSlide(state)) return endDialog();
-	Game::finishCaveArrival(state, services.refreshBoundary);
+	Game::finishCaveArrival(state, services);
 	state[Data::kDirtyRegions] |= (Data::kRedrawStatus | Data::kRedrawMap);
 	_phase = kSlide;
 	present();
@@ -497,7 +497,7 @@ bool Caves::handleInput(uint16 key) {
 		return questChoice(key);
 	case kDecline: {
 		Game::leaveQuestLord(state);
-		Game::finishCaveArrival(state, services.refreshBoundary);
+		Game::finishCaveArrival(state, services);
 		services.drawPlayStatusSeparator();
 		return leave();
 	}
@@ -534,9 +534,7 @@ bool Caves::handleInput(uint16 key) {
 			return waitNumber(_coordinate, 2);
 		}
 		Game::setCavePosition(state, _x, (byte)key);
-		if (!Game::finishCaveArrival(state, services.refreshBoundary, [&]() {
-			return services.redrawRegions(state, g_engine->playResidentState().size());
-		})) return false;
+		if (!Game::finishCaveArrival(state, services, true)) return false;
 		return endDialog();
 	case kSlide:
 		return finishSlide();

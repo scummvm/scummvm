@@ -29,7 +29,7 @@ namespace Game {
 
 bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		uint rosterSize, const uint16 *partySlots, uint partySlotCount, int16 partyCount,
-		WorldTimeChanges &changes, const std::function<bool()> &redrawLight) {
+		WorldTimeChanges &changes, const Common::Functor0<bool> *redrawLight) {
 	if (!resident || residentSize <= Data::kCurrentCellFlags)
 		return false;
 	const uint16 index = READ_LE_UINT16(resident + Data::kCalendarIndex);
@@ -53,7 +53,7 @@ bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 	if (ticks == 1 && (resident[Data::kCurrentCellFlags] & 0x20) && resident[Data::kLightRemaining]) {
 		--resident[Data::kLightRemaining];
 		changes.redrawSidePanel = true;
-		if (redrawLight && !redrawLight())
+		if (redrawLight && !(*redrawLight)())
 			return false;
 	}
 	WRITE_LE_INT16(resident + Data::kSubdayTicks, nextTicks);

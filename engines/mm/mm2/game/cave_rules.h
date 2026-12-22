@@ -24,7 +24,6 @@
 
 #include "common/scummsys.h"
 #include "mm/mm2/data/equipment.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -50,7 +49,15 @@ struct QuestVisit {
 	bool reminder = false;
 	byte flags = 0, target = 0;
 };
-bool finishCaveArrival(byte *state, const std::function<void()> &refresh, const std::function<bool()> &redraw = {});
+
+class CaveArrivalServices {
+public:
+	virtual ~CaveArrivalServices() {}
+	virtual void refreshBoundary() = 0;
+	virtual bool redrawCaveArrival() = 0;
+};
+
+bool finishCaveArrival(byte *state, CaveArrivalServices &services, bool redraw = false);
 bool loadQuestMonster(byte *state, uint size, const byte *monsters, uint monsterSize, byte id);
 bool prepareQuestTargets(byte *state, uint size, const byte *monsters, uint monsterSize, byte lord, const QuestVisit &visit);
 

@@ -63,7 +63,7 @@ bool RuntimeServices::isTurnSuspended() const {
 }
 
 bool RuntimeServices::performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) {
-	return command(action, argument);
+	return engine.playView().processCommand(action, argument);
 }
 
 bool RuntimeServices::performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
@@ -88,7 +88,7 @@ bool RuntimeServices::redrawLightEffectPanel() {
 	return true;
 }
 
-bool RuntimeServices::redrawScreen() { return redrawLost(); }
+bool RuntimeServices::redrawScreen() { return engine.playView().redrawPartyLost(); }
 
 bool RuntimeServices::refreshBoundary() { refreshMapBoundary(); return true; }
 
@@ -97,7 +97,7 @@ void RuntimeServices::refreshMapBoundary() {
 	const Maps::MapRefreshResult result = Maps::prepareBoundaryMove(
 		engine._playState.resident.data(), engine._playState.resident.size(), boundary);
 	if (result == Maps::kMapTransitionRequired) {
-		if (!transition(boundary))
+		if (!engine.playView().processBoundaryTransition(boundary))
 			error("MM2: Play map transition is not implemented");
 	} else if (result != Maps::kMapRefreshed) {
 		error("MM2: Could not update play map boundary");
@@ -112,7 +112,7 @@ void RuntimeServices::showBlockedMessage(int16 reason) {
 bool RuntimeServices::showLostMessageAndWait() { return engine._views->_partyRecovery.lost(); }
 
 bool RuntimeServices::startEncounter() {
-	if (beginEncounter()) return true;
+	if (engine._views->_encounter.beginDialog()) return true;
 	if (!missing) missing = "combat encounter display and round loop";
 	return false;
 }

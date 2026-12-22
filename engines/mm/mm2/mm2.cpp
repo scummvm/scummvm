@@ -44,7 +44,6 @@
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/views.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {

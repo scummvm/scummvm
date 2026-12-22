@@ -23,11 +23,13 @@
 #ifndef MM_MM2_VIEWS_PLAY_MODAL_H
 #define MM_MM2_VIEWS_PLAY_MODAL_H
 
+#include "common/func.h"
+#include "common/ptr.h"
+#include "common/system.h"
 #include "graphics/views/events.h"
 #include "mm/mm2/gfx/animation.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/sound_effect.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -48,10 +50,27 @@ public:
 
 class PlayInput : public Graphics::Views::UIElement {
 	EffectPlayback _effect;
-	std::function<bool()> _afterEffect;
+	Common::ScopedPtr<Common::Functor0<bool>> _afterEffect;
+	bool startEffect(int16 effect, bool &finished);
 protected:
 	bool advanceEffect(uint32 now);
-	bool playEffect(int16 effect, std::function<bool()> resume);
+	template<class F>
+	bool playEffect(int16 effect, const F &resume) {
+		bool finished;
+		if (!startEffect(effect, finished))
+			return false;
+		if (finished)
+			return resume();
+
+		struct Completion : Common::Functor0<bool> {
+			F _resume;
+			explicit Completion(const F &fn) : _resume(fn) {}
+			bool isValid() const override { return true; }
+			bool operator()() const override { return _resume(); }
+		};
+		_afterEffect.reset(new Completion(resume));
+		return true;
+	}
 	explicit PlayInput(const char *name) : UIElement(name) {}
 	virtual void inputReady() {}
 	virtual void queueInput(const Common::Event &event);
@@ -106,7 +125,16 @@ protected:
 	void drawNumberPrompt(const char *prompt);
 	bool endDialog();
 	virtual bool handleInput(uint16 key) = 0;
-	bool playSound(int16 effect, std::function<bool()> resume);
+	template<class F>
+	bool playSound(int16 effect, const F &resume) {
+		const uint32 before = g_system->getMillis();
+		return playEffect(effect, [this, before, resume]() {
+			const uint32 now = g_system->getMillis();
+			if (now != before)
+				_time = now;
+			return resume();
+		});
+	}
 	void present();
 	virtual bool startDialog() = 0;
 	bool waitChild();

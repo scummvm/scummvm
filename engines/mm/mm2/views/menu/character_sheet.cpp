@@ -42,7 +42,6 @@
 #include "mm/mm2/views/menu/character_sheet.h"
 #include "mm/mm2/views/menu/inn.h"
 #include "mm/mm2/views/views.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {

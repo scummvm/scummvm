@@ -42,15 +42,6 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-void PlayView::movementEffect(int16 effect, std::function<void()> resume) {
-	playEffect(effect, [this, resume]() {
-		resume();
-		if (!_advanceAfterMove) return true;
-		_advanceAfterMove = false;
-		return processCommand(Game::kPlayAdvanceTime, 1);
-	});
-}
-
 bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = engine.playResidentState();
@@ -131,10 +122,10 @@ bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		for (uint i = 0; i < ARRAYSIZE(slots); ++i)
 			slots[i] = Data::partyRosterSlot(&residentState[0], i);
 		Game::WorldTimeChanges changes;
+		Common::Functor0Mem<bool, RuntimeServices> redrawLight(&services, &RuntimeServices::redrawLightEffectPanel);
 		if (!Game::advanceTime(argument, residentState.data(), residentState.size(),
 				residentState.data() + Data::kRoster, 0x1860, slots, ARRAYSIZE(slots),
-				Data::partyMemberCount(residentState.data()), changes,
-				[&services]() { return services.redrawLightEffectPanel(); }))
+				Data::partyMemberCount(residentState.data()), changes, &redrawLight))
 			return false;
 		if (changes.redrawDate) {
 			engine.getScreen()->selectPage(0);

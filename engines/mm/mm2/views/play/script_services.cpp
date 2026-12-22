@@ -220,7 +220,7 @@ bool ScriptServices::runScriptOverlay(byte command) {
 	case Maps::kServiceControlRoom:
 		return views._controlRoom.beginDialog();
 	case Maps::kServiceCaveEncounter:
-		return Game::prepareCaveEncounter(engine._playState.resident.data()) && beginEncounter();
+		return Game::prepareCaveEncounter(engine._playState.resident.data()) && engine._views->_encounter.beginDialog();
 	case Maps::kServiceJoke:
 	case Maps::kServiceHoardall:
 	case Maps::kServiceSlayer:
@@ -423,7 +423,16 @@ bool ScriptServices::drawScriptTerrainImage(byte image, byte frame) { return eng
 
 Maps::EventBlockServices &ScriptServices::eventBlocks() { return engine._playEventBlocks; }
 
-bool ScriptServices::startPlayEncounter() { return beginEncounter(); }
+bool ScriptServices::redrawCaveArrival() {
+	auto &state = engine.playResidentState();
+	return redrawRegions(state.data(), state.size());
+}
+
+void ScriptServices::refreshBoundary() { engine.playView().refreshPlayBoundary(); }
+bool ScriptServices::resumeControlDeath() { return engine.playView().resumeControlDeath(); }
+bool ScriptServices::syncControlRoster() { return engine.playView().syncControlRoster(); }
+
+bool ScriptServices::startPlayEncounter() { return engine._views->_encounter.beginDialog(); }
 
 void ScriptServices::clearTrainingRegion(uint16 region) { clearScreenRegion((byte)region); }
 
@@ -441,13 +450,13 @@ void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
 
 void ScriptServices::redrawTrapStatus() { drawStatusBar(); }
 
-bool ScriptServices::advanceRestTime(int16 ticks) { return restAdvance(ticks); }
+bool ScriptServices::advanceRestTime(int16 ticks) { return engine.playView().advanceRest(ticks); }
 
 bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.playView().monsterAnimation().drawAnimationFrame(frame, x, y); }
 
 void ScriptServices::redrawRestParty() { drawPartyList(); }
 
-bool ScriptServices::startRestEncounter() { return beginEncounter(); }
+bool ScriptServices::startRestEncounter() { return engine._views->_encounter.beginDialog(); }
 
 } // namespace MM2
 } // namespace MM

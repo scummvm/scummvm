@@ -23,12 +23,12 @@
 #define MM_MM2_VIEWS_PLAY_SCRIPT_SERVICES_H
 
 #include "mm/mm2/game/advancement.h"
+#include "mm/mm2/game/cave_rules.h"
 #include "mm/mm2/game/party_rest.h"
 #include "mm/mm2/gfx/text_window.h"
 #include "mm/mm2/maps/event_script.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/text_entry.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -36,20 +36,19 @@ namespace MM2 {
 class MM2Engine;
 
 class ScriptServices : public Maps::EventScriptServices, public Views::DirtyRegionServices,
-		public Game::TrainingServices, public Game::RestServices {
+		public Game::CaveArrivalServices, public Game::TrainingServices, public Game::RestServices {
 public:
 	MM2Engine &engine;
 	const char *missing = nullptr;
-	std::function<bool(int16)> restAdvance;
-	std::function<void()> refreshBoundary;
-	std::function<bool()> beginEncounter;
-	std::function<bool()> syncControlRoster;
-	std::function<bool()> resumeControlDeath;
 	byte textColor;
 	Gfx::TextWindowState centeredWindow;
 	byte trainingColumn = 0, trainingRow = 0;
 	bool trainingHighlight = false;
 	explicit ScriptServices(MM2Engine &owner);
+	bool redrawCaveArrival() override;
+	void refreshBoundary() override;
+	bool resumeControlDeath();
+	bool syncControlRoster();
 
 	void clearScreenRegion(byte region) override;
 	void copyPlayView() override;

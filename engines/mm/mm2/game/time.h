@@ -21,8 +21,8 @@
 #ifndef MM_MM2_GAME_TIME_H
 #define MM_MM2_GAME_TIME_H
 
+#include "common/func.h"
 #include "common/scummsys.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -36,7 +36,7 @@ struct WorldTimeChanges {
 
 bool advanceTime(int16 ticks, byte *resident, uint residentSize, byte *roster,
 		uint rosterSize, const uint16 *partySlots, uint partySlotCount, int16 partyCount,
-		WorldTimeChanges &changes, const std::function<bool()> &redrawLight = {});
+		WorldTimeChanges &changes, const Common::Functor0<bool> *redrawLight = nullptr);
 
 bool tickMovementEffects(byte *resident, uint residentSize, bool &redrawSidePanel);
 

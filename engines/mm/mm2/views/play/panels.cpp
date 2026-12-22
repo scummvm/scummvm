@@ -40,7 +40,6 @@
 #include "mm/mm2/sound.h"
 #include "mm/mm2/views/play/panels.h"
 #include "mm/mm2/views/views.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {

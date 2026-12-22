@@ -393,9 +393,9 @@ bool tradeCaveMember(byte *resident, byte trade, uint index, uint &message) {
 	return true;
 }
 
-bool finishCaveArrival(byte *state, const std::function<void()> &refresh, const std::function<bool()> &redraw) {
-	refresh();
-	if (redraw && !redraw()) return false;
+bool finishCaveArrival(byte *state, CaveArrivalServices &services, bool redraw) {
+	services.refreshBoundary();
+	if (redraw && !services.redrawCaveArrival()) return false;
 	state[Data::kCheckTileEvent] = 1;
 	return true;
 }

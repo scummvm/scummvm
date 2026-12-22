@@ -36,6 +36,9 @@ namespace MM2 {
 namespace Views {
 
 class PlayView : public PlayInput {
+	friend class MM2::RuntimeServices;
+	friend class MM2::ScriptServices;
+
 	enum Phase { kStartSession, kBeginTurn, kAfterDeath, kAfterTileEvent, kAfterSearch, kWaitForKey, kAfterCommand, kFinishTurn };
 	uint16 _commandKey = 0;
 	Phase _phase = kStartSession;
@@ -79,7 +82,16 @@ public:
 	bool finishInnSelection(bool selected);
 	bool isWaitingForKey() const { return _phase == kWaitForKey; }
 	MonsterAnimationServices &monsterAnimation() { return _monsterAnimation; }
-	void movementEffect(int16 effect, std::function<void()> resume);
+	template<class F>
+	void movementEffect(int16 effect, const F &resume) {
+		playEffect(effect, [this, resume]() {
+			resume();
+			if (!_advanceAfterMove)
+				return true;
+			_advanceAfterMove = false;
+			return processCommand(Game::kPlayAdvanceTime, 1);
+		});
+	}
 	bool openInnSelection(byte mode);
 	bool processCommand(Game::PlayCommandAction action, uint16 argument);
 	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);

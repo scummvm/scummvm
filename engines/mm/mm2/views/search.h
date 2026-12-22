@@ -54,7 +54,7 @@ class Search : public ServiceDialog {
 	bool startDialog() override;
 	bool startDoorTrap();
 	bool startRewards(bool loose);
-	bool trapSounds(uint remaining, std::function<bool()> resume);
+	bool trapSounds(uint remaining, Phase next);
 	bool tryLock(uint16 selected);
 
 public:

@@ -19,8 +19,8 @@
  *
  */
 
+#include "common/array.h"
 #include "mm/mm2/data/resident.h"
-#include <initializer_list>
 
 namespace MM {
 namespace MM2 {
@@ -30,12 +30,12 @@ namespace {
 
 struct ResidentBlock {
 	uint16 offset;
-	std::initializer_list<byte> bytes;
+	Common::Array<byte> bytes;
 };
 
 struct ResidentSetup {
 	const char *name;
-	std::initializer_list<ResidentBlock> blocks;
+	Common::Array<ResidentBlock> blocks;
 };
 
 static const ResidentSetup kResidentSetups[] = {

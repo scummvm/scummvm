@@ -35,8 +35,7 @@ namespace MM2 {
 
 Gfx::AnimationResult MonsterAnimationServices::advance(Gfx::AnimationPlayback &playback, uint16 &key) {
 	Common::Array<byte> &resident = g_engine->playResidentState();
-	return playback.advance(resident.data(), resident.size(), key,
-		[this](uint16 frame, uint16 x, uint16 y) { return drawAnimationFrame(frame, x, y); });
+	return playback.advance(resident.data(), resident.size(), key, *this);
 }
 
 bool MonsterAnimationServices::drawAnimationFrame(uint16 frame, uint16 x, uint16 y) {

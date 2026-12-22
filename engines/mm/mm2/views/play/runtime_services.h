@@ -26,7 +26,6 @@
 #include "mm/mm2/game/encounter_rules.h"
 #include "mm/mm2/game/turn.h"
 #include "mm/mm2/maps/navigation.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -38,10 +37,6 @@ class RuntimeServices : public Game::PlayLoopServices, public Game::PlayEncounte
 public:
 	MM2Engine &engine;
 	const char *missing = nullptr;
-	std::function<bool(Game::PlayCommandAction, uint16)> command;
-	std::function<bool()> beginEncounter;
-	std::function<bool(const Maps::MapBoundaryResult &)> transition;
-	std::function<bool()> redrawLost;
 	explicit RuntimeServices(MM2Engine &owner);
 	void drawBlockedMessage(int16 reason);
 	void finishPartyTurn(byte *resident) override;

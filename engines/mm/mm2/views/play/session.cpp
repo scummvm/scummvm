@@ -43,7 +43,6 @@
 #include "mm/mm2/views/play/runtime_services.h"
 #include "mm/mm2/views/play/script_services.h"
 #include "mm/mm2/views/views.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {
@@ -130,16 +129,6 @@ void Views::PlayView::startPlaySession() {
 
 	_playServices.reset(new RuntimeServices(*g_engine));
 	_scriptServices.reset(new ScriptServices(*g_engine));
-	_playServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
-	_scriptServices->beginEncounter = []() { return g_engine->_views->_encounter.beginDialog(); };
-	_playServices->transition = [this](const Maps::MapBoundaryResult &boundary) { return processBoundaryTransition(boundary); };
-	_scriptServices->refreshBoundary = [this]() { refreshPlayBoundary(); };
-	_scriptServices->syncControlRoster = [this]() { return syncControlRoster(); };
-	_playServices->redrawLost = [this]() { return redrawPartyLost(); };
-	_scriptServices->restAdvance = [this](int16 ticks) { return advanceRest(ticks); };
-
-	_playServices->command = [this](Game::PlayCommandAction action, uint16 argument) { return processCommand(action, argument); };
-	_scriptServices->resumeControlDeath = [this]() { return resumeControlDeath(); };
 }
 
 } // namespace MM2

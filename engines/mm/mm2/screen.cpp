@@ -39,7 +39,6 @@
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"
 #include "mm/mm2/views/views.h"
-#include <functional>
 
 namespace MM {
 namespace MM2 {

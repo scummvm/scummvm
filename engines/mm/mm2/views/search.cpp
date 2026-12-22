@@ -171,7 +171,7 @@ bool Search::showRandomTrap() {
 
 bool Search::startDoorTrap() {
 	if (!showRandomTrap()) return false;
-	return trapSounds(6, [this]() { _phase = kDoorDamage; return waitKeyboard(100); });
+	return trapSounds(6, kDoorDamage);
 }
 
 bool Search::pickLock() {
@@ -274,12 +274,12 @@ bool Search::handleInput(uint16 key) {
 			return false;
 		_frame = 0;
 		_phase = kTrapFrame;
-		return trapSounds(3, [this]() { return drawTrapFrame(); });
+		return trapSounds(3, kTrapFrame);
 	}
 	case kTrapFrame:
 		if (_frame < 9)
 			return drawTrapFrame();
-		return trapSounds(3, [this]() { _phase = kTrapDamage; return waitKeyboard(100); });
+		return trapSounds(3, kTrapDamage);
 	case kTrapDamage:
 		return Game::applyPartyTrapDamage(state.data(), state.size(), (byte)_variant, _member) && collectTreasure();
 	case kTreasure:
@@ -328,10 +328,13 @@ bool Search::startRewards(bool loose) {
 	return playSound(9, [this, loose]() { return rewardItem(0, loose); });
 }
 
-bool Search::trapSounds(uint remaining, std::function<bool()> resume) {
-	if (!remaining) return resume();
-	return playSound(remaining % 3 == 2 ? 1 : 0, [this, remaining, resume]() {
-		return trapSounds(remaining - 1, resume);
+bool Search::trapSounds(uint remaining, Phase next) {
+	if (!remaining) {
+		_phase = next;
+		return next == kTrapFrame ? drawTrapFrame() : waitKeyboard(100);
+	}
+	return playSound(remaining % 3 == 2 ? 1 : 0, [this, remaining, next]() {
+		return trapSounds(remaining - 1, next);
 	});
 }
 

@@ -72,12 +72,11 @@ void EffectPlayback::start(const SoundEffectCursor &cursor, uint32 now) {
 bool PlayInput::advanceEffect(uint32 now) {
 	if (!_afterEffect || !_effect.advance(now))
 		return true;
-	std::function<bool()> resume;
-	resume.swap(_afterEffect);
-	return resume();
+	Common::ScopedPtr<Common::Functor0<bool>> resume(_afterEffect.release());
+	return (*resume)();
 }
 
-bool PlayInput::playEffect(int16 effect, std::function<bool()> resume) {
+bool PlayInput::startEffect(int16 effect, bool &finished) {
 	assert(!effectPending());
 	const auto &state = g_engine->playResidentState();
 	SoundEffectCursor cursor;
@@ -85,9 +84,7 @@ bool PlayInput::playEffect(int16 effect, std::function<bool()> resume) {
 		return false;
 	const uint32 now = g_system->getMillis();
 	_effect.start(cursor, now);
-	if (_effect.advance(now))
-		return resume();
-	_afterEffect = resume;
+	finished = _effect.advance(now);
 	return true;
 }
 
@@ -235,16 +232,6 @@ bool ServiceDialog::endDialog() {
 	_input = kNone;
 	close();
 	return true;
-}
-
-bool ServiceDialog::playSound(int16 effect, std::function<bool()> resume) {
-	const uint32 before = g_system->getMillis();
-	return playEffect(effect, [this, before, resume]() {
-		const uint32 now = g_system->getMillis();
-		if (now != before)
-			_time = now;
-		return resume();
-	});
 }
 
 void ServiceDialog::present() {
