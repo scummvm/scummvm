@@ -1900,6 +1900,7 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 	if (funcSym.type != HANDLER) {
 		g_debugger->builtinHook(funcSym);
 		uint stackSizeBefore = g_lingo->_state->stack.size() - nargs;
+		uint callstackSizeBefore = g_lingo->_state->callstack.size();
 
 		if (target.type != VOID) {
 			// Only need to update the me obj
@@ -1928,7 +1929,11 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 		uint stackSize = g_lingo->_state->stack.size();
 
 		if (funcSym.u.bltin != LB::b_return && funcSym.u.bltin != LB::b_value) {
-			if (stackSize == stackSizeBefore + 1) {
+			if (g_lingo->_state->callstack.size() < callstackSizeBefore) {
+				// The builtin called a handler, and an error there ended all of
+				// the scripts
+				g_lingo->dropStack(stackSize);
+			} else if (stackSize == stackSizeBefore + 1) {
 				if (!allowRetVal) {
 					Datum extra = g_lingo->pop();
 					if (extra.type != VOID)

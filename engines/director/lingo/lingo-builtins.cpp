@@ -1908,6 +1908,16 @@ void LB::b_abort(int nargs) {
 	g_lingo->_abort = true;
 }
 
+// Helper: call a handler, whose arguments are on the stack, and return its result.
+static Datum callAndWait(const Symbol &sym, int nargs) {
+	uint stackSize = g_lingo->_state->stack.size() - nargs;
+	int frame = g_lingo->_state->callstack.size();
+	LC::call(sym, nargs, true);
+	g_lingo->execute(frame);
+	// There is no result after an error
+	return g_lingo->_state->stack.size() > stackSize ? g_lingo->pop() : Datum();
+}
+
 // Helper: call a named handler on a single behavior instance with extra args.
 // extraArgs is stored in reverse order (as popped from stack).
 static Datum callBehaviorHandler(Datum &instance, const Common::String &msgName, const Common::Array<Datum> &extraArgs) {
@@ -1919,10 +1929,7 @@ static Datum callBehaviorHandler(Datum &instance, const Common::String &msgName,
 	for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
 		g_lingo->push(extraArgs[j]);
 
-	int frame = g_lingo->_state->callstack.size();
-	LC::call(sym, 1 + (int)extraArgs.size(), true);
-	g_lingo->execute(frame);
-	return g_lingo->pop();
+	return callAndWait(sym, 1 + (int)extraArgs.size());
 }
 
 void LB::b_call(int nargs) {
@@ -3518,10 +3525,7 @@ void LB::b_sendAllSprites(int nargs) {
 			if (h.type != VOIDSYM) {
 				for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
 					g_lingo->push(extraArgs[j]);
-				int frame = g_lingo->_state->callstack.size();
-				LC::call(h, numExtraArgs, true);
-				g_lingo->execute(frame);
-				result = g_lingo->pop();
+				result = callAndWait(h, numExtraArgs);
 			}
 		}
 	}
@@ -3577,10 +3581,7 @@ void LB::b_sendSprite(int nargs) {
 			if (h.type != VOIDSYM) {
 				for (int j = (int)extraArgs.size() - 1; j >= 0; j--)
 					g_lingo->push(extraArgs[j]);
-				int frame = g_lingo->_state->callstack.size();
-				LC::call(h, numExtraArgs, true);
-				g_lingo->execute(frame);
-				result = g_lingo->pop();
+				result = callAndWait(h, numExtraArgs);
 			}
 		}
 	}

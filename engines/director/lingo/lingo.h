@@ -530,6 +530,7 @@ public:
 	bool _freezePlay;
 	bool _playDone;
 	bool _abort;
+	bool _abortAll = false;	// Also the scripts which called this one, after an error
 	bool _expectError;
 	bool _caughtError;
 

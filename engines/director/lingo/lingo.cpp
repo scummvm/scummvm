@@ -740,8 +740,12 @@ bool Lingo::execute(int targetFrame) {
 		debugC(5, kDebugLingoExec, "Lingo::execute(): Context is frozen, pausing execution");
 		freezeState();
 	} else if (_abort || _vm->getCurrentMovie()->getScore()->_playState == kPlayStopped) {
-		// Clean up call stack
-		while (_state->callstack.size()) {
+		// Clean up call stack. "abort" and "pass" do not end the script which
+		// called this one, for example with sendSprite.
+		uint keep = 0;
+		if (targetFrame > 0 && !_abortAll && _vm->getCurrentMovie()->getScore()->_playState != kPlayStopped)
+			keep = targetFrame;
+		while (_state->callstack.size() > keep) {
 			popContext(true);
 		}
 	}
@@ -749,6 +753,7 @@ bool Lingo::execute(int targetFrame) {
 	if (_state->callstack.empty())
 		_state->playReturn = MovieReference();
 	_abort = false;
+	_abortAll = false;
 	_freezeState = false;
 	_freezePlay = false;
 	_playDone = false;
@@ -812,6 +817,7 @@ void Lingo::lingoError(const char *s, ...) {
 			error("Uncaught Lingo error");
 		}
 		_abort = true;
+		_abortAll = true;
 	}
 }
 
