@@ -1,0 +1,290 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "director/w3d/w3d.h"
+
+namespace Director {
+
+// Motions of W3D worlds. The first key frame of a motion is usually at the
+// origin, the pose is a movement of the model from where it was put.
+
+static const float kTimeThreshold = 1e-4f;
+
+static Math::Vector3d multiply(const Math::Vector3d &a, const Math::Vector3d &b) {
+	return Math::Vector3d(a.x() * b.x(), a.y() * b.y(), a.z() * b.z());
+}
+
+W3DPose W3DPose::operator*(const W3DPose &other) const {
+	W3DPose result;
+	result.position = multiply(scale, other.position);
+	rotation.transform(result.position);
+	result.position += position;
+	result.rotation = rotation * other.rotation;
+	result.rotation.normalize();
+	result.scale = multiply(scale, other.scale);
+	return result;
+}
+
+W3DPose W3DPose::interpolate(const W3DPose &other, float amount) const {
+	W3DPose result;
+	result.position = position + (other.position - position) * amount;
+	result.rotation = rotation.slerpQuat(other.rotation, amount);
+	result.scale = scale + (other.scale - scale) * amount;
+	return result;
+}
+
+Math::Matrix4 W3DPose::toMatrix() const {
+	Math::Matrix4 matrix = rotation.toMatrix();
+	for (int row = 0; row < 3; row++)
+		for (int col = 0; col < 3; col++)
+			matrix(row, col) *= scale.getValue(col);
+	matrix.setPosition(position);
+	return matrix;
+}
+
+W3DPose W3DTrack::getPose(float time) const {
+	if (keyFrames.empty())
+		return W3DPose();
+
+	uint next = 0;
+	while (next < keyFrames.size() && keyFrames[next].time <= time)
+		next++;
+	if (next == 0)
+		return keyFrames[0];
+	if (next == keyFrames.size())
+		return keyFrames.back();
+
+	const W3DKeyFrame &a = keyFrames[next - 1], &b = keyFrames[next];
+	return a.interpolate(b, (time - a.time) / (b.time - a.time));
+}
+
+float W3DMotion::getStart() const {
+	return tracks.empty() || tracks[0].keyFrames.empty() ? 0 : tracks[0].keyFrames[0].time;
+}
+
+float W3DMotion::getEnd() const {
+	return tracks.empty() || tracks[0].keyFrames.empty() ? 0 : tracks[0].keyFrames.back().time;
+}
+
+W3DPose W3DPlayedMotion::getPose() const {
+	return motion && !motion->tracks.empty() ? motion->tracks[0].getPose(time) : W3DPose();
+}
+
+void W3DPlayedMotion::activate(float syncPosition) {
+	const float first = motion ? motion->getStart() : 0, last = motion ? motion->getEnd() : 0;
+
+	start = MAX(start, first);
+	end = MAX(end < 0 ? last : end, start);
+	time = hasOffset ? offset : start;
+	if (hasOffset && loop && last > first && (time < first || time > last))
+		time -= floorf((time - first) / (last - first)) * (last - first);
+	if (sync)
+		time += (last - first) * syncPosition;
+}
+
+// Returns the new offset, with which "to" is at the same place as "from" was
+// with the old one, except for what is not continued
+W3DPose W3DMotionPlayer::getContinuation(const W3DPose &offset, const W3DPose &from, const W3DPose &to) const {
+	W3DPose result(offset);
+
+	const uint rotationAxes = (continued & kContinueRotation) >> 4;
+	if (rotationAxes) {
+		Math::Quaternion change = from.rotation * to.rotation.inverse();
+		if (rotationAxes != 7) {
+			Math::Angle angles[3];
+			change.getEuler(&angles[2], &angles[1], &angles[0], Math::EO_ZYX);
+			for (int i = 0; i < 3; i++)
+				if (!(rotationAxes & (1 << i)))
+					angles[i] = 0;
+			change = Math::Quaternion::fromEuler(angles[2], angles[1], angles[0], Math::EO_ZYX);
+		}
+		result.rotation = offset.rotation * change;
+		result.rotation.normalize();
+	}
+
+	for (int i = 0; i < 3; i++)
+		if ((continued & (0x100 << i)) && to.scale.getValue(i) != 0)
+			result.scale.setValue(i, offset.scale.getValue(i) * from.scale.getValue(i) / to.scale.getValue(i));
+
+	const Math::Vector3d gap = (offset * from).position - (result * to).position;
+	for (int i = 0; i < 3; i++)
+		if (continued & ~locked & (1 << i))
+			result.position.setValue(i, result.position.getValue(i) + gap.getValue(i));
+	return result;
+}
+
+// Has to be called whenever another motion is the first one
+void W3DMotionPlayer::changeMotion(const W3DPlayedMotion *previous) {
+	_isBlending = false;
+	if (playList.empty()) {
+		_syncPosition = 0;
+		return;
+	}
+
+	W3DPlayedMotion &current = playList[0];
+	current.activate(_syncPosition);
+
+	if (previous) {
+		_isBlending = true;
+		_previous = *previous;
+		_previousOffset = _offset;
+		_blendPosition = 0;
+		_blendLength = current.loop ? blendTime : MIN(blendTime, current.end - current.start);
+	}
+	_offset = getContinuation(W3DPose(), _pose, current.getPose());
+}
+
+void W3DMotionPlayer::add(const W3DPlayedMotion &motion, bool atFront, Math::Matrix4 &transform) {
+	if (atFront && !playList.empty()) {
+		// It is resumed later, if it was told where to start
+		playList[0].offset = playList[0].time;
+		const W3DPlayedMotion previous = playList[0];
+		playList.insert_at(0, motion);
+		changeMotion(&previous);
+	} else {
+		playList.push_back(motion);
+		if (playList.size() == 1)
+			changeMotion(nullptr);
+	}
+	applyPose(transform);
+}
+
+void W3DMotionPlayer::removeFirst(Math::Matrix4 &transform) {
+	if (playList.empty())
+		return;
+	const W3DPlayedMotion previous = playList.remove_at(0);
+	changeMotion(&previous);
+	applyPose(transform);
+}
+
+void W3DMotionPlayer::removeLast() {
+	if (playList.empty())
+		return;
+	playList.pop_back();
+	if (playList.empty())
+		changeMotion(nullptr);
+}
+
+void W3DMotionPlayer::advance(W3DPlayedMotion &motion, W3DPose &offset, float seconds) const {
+	motion.time += seconds;
+	const float duration = motion.end - motion.start;
+	if (!motion.loop || (motion.time >= motion.start - kTimeThreshold && motion.time <= motion.end + kTimeThreshold))
+		return;
+	if (duration <= kTimeThreshold) {
+		motion.time = motion.start;
+		return;
+	}
+
+	const float loops = floorf((motion.time - motion.start) / duration);
+	motion.time -= loops * duration;
+	if (!continued)
+		return;
+
+	W3DPlayedMotion from(motion), to(motion);
+	from.time = loops > 0 ? motion.end : motion.start;
+	to.time = loops > 0 ? motion.start : motion.end;
+	const W3DPose fromPose = from.getPose(), toPose = to.getPose();
+	for (int i = MIN<float>(fabsf(loops), 1000); i > 0; i--)
+		offset = getContinuation(offset, fromPose, toPose);
+}
+
+void W3DMotionPlayer::applyPose(Math::Matrix4 &transform) {
+	if (playList.empty())
+		return;
+
+	W3DPose pose = _offset * playList[0].getPose();
+	if (_isBlending) {
+		float weight = blendFactor;
+		if (autoBlend)
+			weight = _blendLength > 0 ? _blendPosition / _blendLength : 1;
+		if (weight < 1)
+			pose = (_previousOffset * _previous.getPose()).interpolate(pose, MAX(weight, 0.0f));
+		else
+			_isBlending = false;
+	}
+
+	if (pose == _pose)
+		return;
+	Math::Matrix4 movement = _pose.toMatrix();
+	if (!movement.inverse())	// It had no size
+		return;
+	movement = movement * pose.toMatrix();
+	if (rootLock)
+		movement.setPosition(Math::Vector3d());
+	transform = transform * movement;
+	_pose = pose;
+}
+
+void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
+	if (playList.empty())
+		return;
+
+	if (!playing)
+		seconds = 0;
+	W3DPlayedMotion &current = playList[0];
+	const float rate = playRate * current.scale;
+	advance(current, _offset, seconds * rate);
+	if (_isBlending) {
+		advance(_previous, _previousOffset, seconds * playRate * _previous.scale);
+		_blendPosition += seconds;
+	}
+
+	const float duration = current.end - current.start;
+	bool isFinished = false;
+	if (!current.loop) {
+		// The next motion starts early, to be blended with the end of this one
+		float early = playList.size() > 1 ? MIN(blendTime * rate, duration - kTimeThreshold) : 0;
+		if (rate > 0 && current.time > current.end - early) {
+			isFinished = true;
+			current.time = MIN(current.time, current.end);
+		} else if (rate < 0 && current.time < current.start - early) {
+			isFinished = true;
+			current.time = MAX(current.time, current.start);
+		}
+	}
+	_syncPosition = current.sync && duration > 0 ? (current.time - current.start) / duration : 0;
+
+	applyPose(transform);
+	if (isFinished)
+		removeFirst(transform);
+}
+
+W3DMotionPlayer W3DMotionPlayer::clone() const {
+	W3DMotionPlayer result(*this);
+	result.blendFactor = 0;
+	result.playList.clear();
+	// Director adds them the other way around, and without their times
+	for (int i = (int)playList.size() - 1; i >= 0; i--) {
+		W3DPlayedMotion motion;
+		motion.name = playList[i].name;
+		motion.motion = playList[i].motion;
+		motion.loop = playList[i].loop;
+		motion.sync = playList[i].sync;
+		motion.scale = playList[i].scale;
+		result.playList.push_back(motion);
+	}
+	result._pose = result._offset = W3DPose();
+	result._syncPosition = 0;
+	result.start();
+	return result;
+}
+
+} // End of namespace Director

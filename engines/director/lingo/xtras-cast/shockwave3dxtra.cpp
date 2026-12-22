@@ -165,6 +165,7 @@ Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox,
 	if (!camera)
 		return nullptr;
 
+	_world->updateMotions(g_system->getMillis());
 	Graphics::Surface *picture = _renderer.render(*_world, *camera, bbox.width(), bbox.height());
 	if (!picture)
 		return nullptr;

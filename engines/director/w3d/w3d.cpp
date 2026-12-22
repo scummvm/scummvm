@@ -55,7 +55,9 @@ enum {
 	kW3DBlockLightNode = 0xFFFFFF71,
 	kW3DBlockModelNode = 0xFFFFFF72,
 	kW3DBlockViewNodeOld = 0xFFFFFF73,
-	kW3DBlockViewNode = 0xFFFFFF74
+	kW3DBlockViewNode = 0xFFFFFF74,
+	kW3DBlockMotionPlayerOld = 0xFFFFFF92,
+	kW3DBlockMotionPlayer = 0xFFFFFF96
 };
 
 enum {
@@ -262,6 +264,10 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 		case kW3DBlockMotion:
 			ok = loadMotion(stream);
 			break;
+		case kW3DBlockMotionPlayerOld:
+		case kW3DBlockMotionPlayer:
+			ok = loadMotionPlayer(stream, type == kW3DBlockMotionPlayerOld);
+			break;
 		default:
 			debugC(3, kDebugLoading, "W3DWorld::load(): Skipping block 0x%08x at %d", type, pos - 8);
 			break;
@@ -274,6 +280,16 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 
 		pos += blockSize;
 		pos += MIN<uint32>(-pos & 3, size - pos);
+	}
+
+	// The motions may be stored after their players
+	for (auto &node : _nodes) {
+		for (auto &it : node->keyframePlayer.playList) {
+			int index = find(_motions, it.name);
+			if (index >= 0)
+				it.motion = _motions[index];
+		}
+		node->keyframePlayer.start();
 	}
 
 	return finishModels(states);
@@ -835,8 +851,45 @@ bool W3DWorld::loadMotion(CIFXBitStreamX &stream) {
 	return true;
 }
 
+bool W3DWorld::loadMotionPlayer(CIFXBitStreamX &stream, bool isOld) {
+	int index = find(_nodes, stream.ReadIFXStringX());
+	byte attributes = stream.ReadU8X();
+
+	W3DMotionPlayer player;
+	player.attached = true;
+	player.playing = attributes & 0x01;
+	player.rootLock = attributes & 0x02;
+	if (!isOld)
+		player.autoBlend = attributes & 0x08;
+	player.playRate = stream.ReadF32X();
+
+	uint32 count = stream.ReadU32X();
+	for (uint32 i = 0; i < count && !stream.err(); i++) {
+		W3DPlayedMotion motion;
+		motion.name = stream.ReadIFXStringX();
+		byte flags = stream.ReadU8X();
+		motion.loop = flags & 0x01;
+		motion.sync = flags & 0x02;
+		stream.ReadF32X();	// Time offset, not used by Director either
+		motion.scale = stream.ReadF32X();
+		player.playList.push_back(motion);
+	}
+
+	if (!isOld) {
+		player.blendTime = stream.ReadF32X();
+		player.locked = stream.ReadU32X();
+		player.continued = stream.ReadU32X();
+	}
+
+	if (!(attributes & 0x04))
+		debugC(3, kDebugLoading, "W3DWorld::loadMotionPlayer(): Skipping a bones player");
+	else if (index >= 0)
+		_nodes[index]->keyframePlayer = player;
+	return true;
+}
+
 W3DWorld::W3DWorld(const W3DWorld &src) : _materials(src._materials), _textures(src._textures),
-		_motions(src._motions), _nodeOrder(src._nodeOrder) {
+		_motions(src._motions), _nodeOrder(src._nodeOrder), _hasMotionTime(src._hasMotionTime), _motionTime(src._motionTime) {
 	// These can be changed from Lingo
 	for (auto &it : src._modelResources)
 		_modelResources.push_back(it->isGenerated() ? Common::SharedPtr<W3DModelResource>(new W3DModelResource(*it)) : it);
@@ -964,6 +1017,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 
 	Common::SharedPtr<W3DNode> copy(new W3DNode(node));
 	copy->name = name;
+	copy->keyframePlayer = node.keyframePlayer.clone();
 	setParent(*copy, node.parent);
 	if (node.type == kW3DNodeLight) {
 		int index = find(_lights, node.resource);
@@ -986,6 +1040,15 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 	for (auto &child : children)
 		setParent(*cloneNode(*child, getFreeName(_nodes, child->name), isDeep), name);
 	return copy;
+}
+
+void W3DWorld::updateMotions(uint32 time) {
+	float seconds = _hasMotionTime ? (time - _motionTime) / 1000.0f : 0;
+	_hasMotionTime = true;
+	_motionTime = time;
+	for (auto &node : _nodes)
+		if (node->keyframePlayer.attached)
+			node->keyframePlayer.update(seconds, node->transform);
 }
 
 void W3DWorld::updateShaders(W3DNode &node) {

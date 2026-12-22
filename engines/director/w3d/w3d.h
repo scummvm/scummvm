@@ -150,6 +150,106 @@ enum W3DNodeType {
 	kW3DNodeView
 };
 
+// A position, rotation and scale
+struct W3DPose {
+	Math::Vector3d position;
+	Math::Quaternion rotation;
+	Math::Vector3d scale = Math::Vector3d(1, 1, 1);
+
+	W3DPose operator*(const W3DPose &other) const;
+	bool operator==(const W3DPose &other) const {
+		return position == other.position && rotation == other.rotation && scale == other.scale;
+	}
+	W3DPose interpolate(const W3DPose &other, float amount) const;
+	Math::Matrix4 toMatrix() const;
+};
+
+struct W3DKeyFrame : public W3DPose {
+	float time = 0;
+};
+
+struct W3DTrack {
+	Common::String name;
+	Common::Array<W3DKeyFrame> keyFrames;
+
+	// Before the first and after the last key frame, their pose is returned
+	W3DPose getPose(float time) const;
+};
+
+struct W3DMotion : public W3DItem {
+	Common::Array<W3DTrack> tracks;
+
+	float getStart() const;
+	float getEnd() const;
+};
+
+// A motion in the playlist of a W3DMotionPlayer. All times are in seconds.
+struct W3DPlayedMotion {
+	Common::String name;
+	Common::SharedPtr<W3DMotion> motion;
+	bool loop = false;
+	bool sync = false;		// Starts where the one before it ended
+	bool hasOffset = false;	// Otherwise it starts at "start"
+	float start = 0;
+	float end = -1;			// -1: the end of the motion
+	float offset = 0;
+	float scale = 1;
+
+	float time = 0;
+
+	W3DPose getPose() const;
+	void activate(float syncPosition);
+};
+
+// Moves a model with a list of motions, the first one is being played
+struct W3DMotionPlayer {
+	// What goes on from its last value when the next motion or loop starts.
+	// The rest starts again. The lowest three bits are also used for "locked".
+	enum Continue {
+		kContinuePosition = 0x007,
+		kContinueRotation = 0x070,
+		kContinueScale = 0x700
+	};
+
+	bool attached = false;
+	bool playing = true;
+	bool rootLock = false;
+	bool autoBlend = true;
+	float playRate = 1;
+	float blendTime = 0.5f;
+	float blendFactor = 0;		// Only used without autoBlend
+	uint32 continued = 0;
+	uint32 locked = 0;
+
+	Common::Array<W3DPlayedMotion> playList;
+
+	void add(const W3DPlayedMotion &motion, bool atFront, Math::Matrix4 &transform);
+	void removeFirst(Math::Matrix4 &transform);
+	void removeLast();
+	// Moves the model as far as it went since the last call
+	void update(float seconds, Math::Matrix4 &transform);
+	// The player of a cloned model, it starts from the beginning
+	W3DMotionPlayer clone() const;
+	void start() { changeMotion(nullptr); }
+
+private:
+	void changeMotion(const W3DPlayedMotion *previous);
+	void advance(W3DPlayedMotion &motion, W3DPose &offset, float seconds) const;
+	W3DPose getContinuation(const W3DPose &offset, const W3DPose &from, const W3DPose &to) const;
+	void applyPose(Math::Matrix4 &transform);
+
+	W3DPose _pose;				// The one which is already in the transform
+	W3DPose _offset;
+	float _syncPosition = 0;
+
+	// The motion before the current one is played on, while it fades out
+	bool _isBlending = false;
+	W3DPlayedMotion _previous;
+	W3DPose _previousOffset;
+	float _blendPosition = 0;
+	float _blendLength = 0;
+};
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
@@ -171,6 +271,8 @@ struct W3DNode : public W3DItem {
 	Math::Vector3d clearColor;
 	bool clearAtRender = true;
 	bool fogEnabled = false;
+
+	W3DMotionPlayer keyframePlayer;
 };
 
 struct W3DFace {
@@ -234,22 +336,6 @@ private:
 	void buildSide(bool isBack);
 };
 
-struct W3DKeyFrame {
-	float time = 0;
-	Math::Vector3d position;
-	Math::Quaternion rotation;
-	Math::Vector3d scale;
-};
-
-struct W3DTrack {
-	Common::String name;
-	Common::Array<W3DKeyFrame> keyFrames;
-};
-
-struct W3DMotion : public W3DItem {
-	Common::Array<W3DTrack> tracks;
-};
-
 // The contents of a W3D file, which is a "world" in Lingo
 class W3DWorld {
 public:
@@ -285,6 +371,8 @@ public:
 	Common::SharedPtr<W3DNode> newNode(const Common::String &name, W3DNodeType type);
 	// Also copies the children, and with isDeep their resources
 	Common::SharedPtr<W3DNode> cloneNode(const W3DNode &node, const Common::String &name, bool isDeep);
+	// Plays all motions up to this time, in milliseconds
+	void updateMotions(uint32 time);
 	void setResource(W3DNode &node, const Common::String &resource);
 	// Has to be called after a resource was changed
 	void updateModels(const W3DModelResource &resource);
@@ -308,6 +396,8 @@ private:
 	void updateShaders(W3DNode &node);
 
 	uint _nodeOrder = 0;
+	bool _hasMotionTime = false;
+	uint32 _motionTime = 0;
 
 	struct MeshState;
 	struct ModelState;
@@ -322,6 +412,7 @@ private:
 	bool loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
 	bool loadGeometryChange(CIFXBitStreamX &stream, const ModelState &model, MeshState &state, W3DMesh &mesh);
 	bool loadMotion(CIFXBitStreamX &stream);
+	bool loadMotionPlayer(CIFXBitStreamX &stream, bool isOld);
 	bool finishModels(Common::Array<ModelState> &states);
 };
 

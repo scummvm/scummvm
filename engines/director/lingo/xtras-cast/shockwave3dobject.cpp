@@ -28,12 +28,14 @@
 namespace Director {
 
 static const char *const typeNames[] = {
-	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog"
+	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
+	"keyframePlayer"
 };
 
 static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
 static const char *const lightTypeNames[] = { "ambient", "directional", "point", "spot", nullptr };
 static const char *const projectionNames[] = { "perspective", "orthographic", nullptr };
+static const char *const axesNames[] = { "none", "x", "y", "xy", "z", "xz", "yz", "all", nullptr };
 static const char *const renderStyleNames[] = { "fill", "wire", "point", nullptr };
 
 static const uint kTextureLayers = 8;
@@ -44,7 +46,7 @@ enum Shockwave3DObject::Prop : int {
 	// Nodes
 	kBoundingSphere, kChild, kParent, kPointAtOrientation, kTransform, kWorldPosition,
 	// Models
-	kResource, kShaderProp, kShaderList, kVisibility,
+	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kModifier,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRootNode, kYon,
 	kClearAtRender, kClearValue, kFogEnabled,
@@ -58,6 +60,11 @@ enum Shockwave3DObject::Prop : int {
 	kBlendFunction, kBlendSource, kBlendConstant,
 	// Model resources
 	kResourceType,
+	// Motions
+	kDuration, kMotionType,
+	// Players of motions
+	kAutoBlend, kBlendFactor, kBlendTime, kCurrentLoopState, kCurrentTime, kLockTranslation, kPlayList,
+	kPlayRate, kPlaying, kPositionReset, kRootLock, kRotationReset, kScaleReset,
 	// Textures
 	kTextureType, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat
 };
@@ -113,6 +120,8 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kModel),				"shader",				kShaderProp, false },
 	{ TYPE(kModel),				"shaderList",			kShaderList, false },
 	{ TYPE(kModel),				"visibility",			kVisibility, false },
+	{ TYPE(kModel),				"keyframePlayer",		kKeyframePlayerProp, false },
+	{ TYPE(kModel),				"modifier",				kModifier, false },
 	{ TYPE(kCamera),			"colorBuffer",			kColorBufferProp, false },
 	{ TYPE(kCamera),			"fieldOfView",			kFieldOfView, false },
 	{ TYPE(kCamera),			"fog",					kFogProp, false },
@@ -134,6 +143,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"ambient",				kAmbient, false },
 	{ TYPE(kShader),			"blend",				kBlend, false },
 	{ TYPE(kShader),			"diffuse",				kDiffuse, false },
+	{ TYPE(kShader),			"emission",				kEmissive, false },
 	{ TYPE(kShader),			"emissive",				kEmissive, false },
 	{ TYPE(kShader),			"flat",					kFlat, false },
 	{ TYPE(kShader),			"renderStyle",			kRenderStyle, false },
@@ -158,6 +168,23 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kTexture),			"renderFormat",			kRenderFormat, false },
 	{ TYPE(kTexture),			"width",				kTextureWidth, false },
 	{ TYPE(kTexture),			"height",				kTextureHeight, false },
+	{ TYPE(kMotion),			"duration",				kDuration, false },
+	{ TYPE(kMotion),			"type",					kMotionType, false },
+	{ TYPE(kKeyframePlayer),	"autoBlend",			kAutoBlend, false },
+	{ TYPE(kKeyframePlayer),	"blendFactor",			kBlendFactor, false },
+	{ TYPE(kKeyframePlayer),	"blendTime",			kBlendTime, false },
+	{ TYPE(kKeyframePlayer),	"currentLoopState",		kCurrentLoopState, false },
+	{ TYPE(kKeyframePlayer),	"currentTime",			kCurrentTime, false },
+	{ TYPE(kKeyframePlayer),	"lockTranslation",		kLockTranslation, false },
+	{ TYPE(kKeyframePlayer),	"loopPositionReset",	kPositionReset, false },
+	{ TYPE(kKeyframePlayer),	"loopRotationReset",	kRotationReset, false },
+	{ TYPE(kKeyframePlayer),	"playing",				kPlaying, false },
+	{ TYPE(kKeyframePlayer),	"playList",				kPlayList, false },
+	{ TYPE(kKeyframePlayer),	"playRate",				kPlayRate, false },
+	{ TYPE(kKeyframePlayer),	"positionReset",		kPositionReset, false },
+	{ TYPE(kKeyframePlayer),	"rootLock",				kRootLock, false },
+	{ TYPE(kKeyframePlayer),	"rotationReset",		kRotationReset, false },
+	{ TYPE(kKeyframePlayer),	"scaleReset",			kScaleReset, false },
 	{ 0, nullptr, kName, false }
 };
 
@@ -519,6 +546,38 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kResourceType:
 		return makeSymbol(resourceTypeNames[static_cast<const W3DModelResource &>(*_item).type]);
 
+	// Motions
+	case kDuration:
+		return Datum((int)(static_cast<const W3DMotion &>(*_item).getEnd() * 1000));
+	case kMotionType: {
+		const uint tracks = static_cast<const W3DMotion &>(*_item).tracks.size();
+		return makeSymbol(tracks == 0 ? "none" : tracks == 1 ? "keyFrame" : "bones");
+	}
+
+	case kKeyframePlayerProp:
+		if (node().keyframePlayer.attached)
+			return makeObject(kKeyframePlayer, _item);
+		g_lingo->lingoError("%s has no keyframePlayer", asString().c_str());
+		return Datum();
+	case kModifier:
+		if (node().keyframePlayer.attached)
+			list.u.farr->arr.push_back(makeSymbol("keyframePlayer"));
+		return list;
+	case kAutoBlend:
+	case kBlendFactor:
+	case kBlendTime:
+	case kCurrentLoopState:
+	case kCurrentTime:
+	case kLockTranslation:
+	case kPlayList:
+	case kPlayRate:
+	case kPlaying:
+	case kPositionReset:
+	case kRootLock:
+	case kRotationReset:
+	case kScaleReset:
+		return getPlayerProp(proto->prop);
+
 	case kTextureType: {
 		static const char *const names[] = { "", "fromFile", "fromCastMember" };
 		W3DTextureSource source = static_cast<const W3DTexture &>(*_item).source;
@@ -604,6 +663,120 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		break;
 	}
 	return color ? makeColor(color->x(), color->y(), color->z()) : makeColor(0, 0, 0);
+}
+
+static void addProp(Datum &list, const char *name, const Datum &value) {
+	list.u.parr->arr.push_back(PCell(makeSymbol(name), value));
+}
+
+Datum Shockwave3DObject::getPlayerProp(int prop) {
+	const W3DMotionPlayer &player = node().keyframePlayer;
+	const W3DPlayedMotion *current = player.playList.empty() ? nullptr : &player.playList[0];
+
+	switch (prop) {
+	case kAutoBlend:
+		return Datum((int)player.autoBlend);
+	case kBlendFactor:
+		return makeFloat(player.blendFactor * 100);
+	case kBlendTime:
+		return Datum((int)(player.blendTime * 1000));
+	case kCurrentLoopState:
+		return Datum((int)(current && current->loop));
+	case kCurrentTime:
+		return Datum(current ? (int)(current->time * 1000) : 0);
+	case kLockTranslation:
+		return makeSymbol(axesNames[player.locked & 7]);
+	case kPlayRate:
+		return makeFloat(player.playRate);
+	case kPlaying:
+		return Datum((int)player.playing);
+	case kPositionReset:
+		return Datum((int)!(player.continued & W3DMotionPlayer::kContinuePosition));
+	case kRootLock:
+		return Datum((int)player.rootLock);
+	case kRotationReset:
+		return makeSymbol(axesNames[~(player.continued >> 4) & 7]);
+	case kScaleReset:
+		return makeSymbol(axesNames[~(player.continued >> 8) & 7]);
+	default:
+		break;
+	}
+
+	Datum list = makeList();
+	for (auto &it : player.playList) {
+		Datum motion;
+		motion.type = PARRAY;
+		motion.u.parr = new PArray;
+		addProp(motion, "name", Datum(it.name));
+		addProp(motion, "loop", Datum((int)it.loop));
+		addProp(motion, "startTime", Datum((int)(it.start * 1000)));
+		addProp(motion, "endTime", Datum(it.end < 0 ? -1 : (int)(it.end * 1000)));
+		addProp(motion, "scale", makeFloat(it.scale));
+		list.u.farr->arr.push_back(motion);
+	}
+	return list;
+}
+
+void Shockwave3DObject::setPlayerProp(int prop, const Datum &value) {
+	W3DMotionPlayer &player = node().keyframePlayer;
+	float number;
+	int axes;
+
+	switch (prop) {
+	case kAutoBlend:
+		player.autoBlend = value.asInt() != 0;
+		break;
+	case kBlendFactor:
+		if (getFloat(value, number))
+			player.blendFactor = CLIP(number / 100, 0.0f, 1.0f);
+		break;
+	case kBlendTime:
+		if (getFloat(value, number) && number >= 0)
+			player.blendTime = number / 1000;
+		break;
+	case kCurrentLoopState:
+		if (!player.playList.empty())
+			player.playList[0].loop = value.asInt() != 0;
+		break;
+	case kCurrentTime:
+		// The model follows when it is drawn
+		if (getFloat(value, number) && !player.playList.empty())
+			player.playList[0].time = number / 1000;
+		break;
+	case kPlayRate:
+		if (getFloat(value, number))
+			player.playRate = number;
+		break;
+	case kPositionReset:
+		player.continued &= ~W3DMotionPlayer::kContinuePosition;
+		if (!value.asInt())
+			player.continued |= W3DMotionPlayer::kContinuePosition;
+		break;
+	case kRootLock:
+		player.rootLock = value.asInt() != 0;
+		break;
+	case kLockTranslation:
+	case kRotationReset:
+	case kScaleReset:
+		if (value.type != SYMBOL) {
+			g_lingo->lingoError("Symbol expected");
+			break;
+		}
+		// Others are the same as #none
+		axes = 7;
+		while (axes > 0 && !value.u.s->equalsIgnoreCase(axesNames[axes]))
+			axes--;
+		if (prop == kLockTranslation)
+			player.locked = axes;
+		else if (prop == kRotationReset)
+			player.continued = (player.continued & ~W3DMotionPlayer::kContinueRotation) | ((~axes & 7) << 4);
+		else
+			player.continued = (player.continued & ~W3DMotionPlayer::kContinueScale) | ((~axes & 7) << 8);
+		break;
+	default:
+		g_lingo->lingoError("Property cannot be set");
+		break;
+	}
 }
 
 Datum Shockwave3DObject::getPropRef(const Common::String &propName) {
@@ -748,6 +921,10 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	const PropProto *proto = findProp(propName);
 	if (!proto)
 		return;
+	if (_type == kKeyframePlayer) {
+		setPlayerProp(proto->prop, value);
+		return;
+	}
 
 	if (proto->isLayer) {
 		const bool isAll = !propName.equalsIgnoreCase(proto->name);
@@ -1327,7 +1504,112 @@ static void m_scale(int nargs) {
 		getMe()->node().transform = getMe()->node().transform * matrix;
 }
 
+// The motion players
+
+static bool checkPlayer() {
+	if (getMe()->isPlayer())
+		return true;
+	g_lingo->lingoError("Handler not found in object %s", getMe()->asString().c_str());
+	return false;
+}
+
+// play("Walk", looped, startTime, endTime, scale, offset), or only play() to
+// go on after a pause
+template<bool isPlay>
+static void m_play(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	g_lingo->pushVoid();
+	if (!checkPlayer())
+		return;
+
+	W3DMotionPlayer &player = getMe()->node().keyframePlayer;
+	if (args.empty()) {
+		player.playing = true;
+		return;
+	}
+
+	W3DPlayedMotion motion;
+	motion.name = args[0].asString();
+	int index = W3DWorld::find(getMe()->world()._motions, motion.name);
+	if (index < 0) {
+		g_lingo->lingoError("motion(\"%s\") not found", motion.name.c_str());
+		return;
+	}
+	motion.motion = getMe()->world()._motions[index];
+
+	float number;
+	if (args.size() > 1)
+		motion.loop = args[1].asInt() != 0;
+	if (args.size() > 2) {
+		if (!getFloat(args[2], number))
+			return;
+		motion.start = number / 1000;
+	}
+	if (args.size() > 3) {
+		if (!getFloat(args[3], number))
+			return;
+		motion.end = number / 1000;
+	}
+	if (args.size() > 4 && !getFloat(args[4], motion.scale))
+		return;
+	if (args.size() > 5) {
+		motion.hasOffset = true;
+		if (args[5].type == SYMBOL) {	// #synchronized
+			motion.sync = true;
+		} else {
+			if (!getFloat(args[5], number))
+				return;
+			motion.offset = number / 1000;
+		}
+	}
+
+	if (isPlay)
+		player.playing = true;
+	player.add(motion, isPlay, getMe()->node().transform);
+}
+
+static void m_playNext(int nargs) {
+	if (checkPlayer())
+		getMe()->node().keyframePlayer.removeFirst(getMe()->node().transform);
+	g_lingo->pushVoid();
+}
+
+static void m_pause(int nargs) {
+	if (checkPlayer())
+		getMe()->node().keyframePlayer.playing = false;
+	g_lingo->pushVoid();
+}
+
+static void m_removeLast(int nargs) {
+	if (checkPlayer())
+		getMe()->node().keyframePlayer.removeLast();
+	g_lingo->pushVoid();
+}
+
+// addModifier(#keyframePlayer), returns if the list of modifiers was changed
+template<bool isAdd>
+static void m_changeModifier(int nargs) {
+	Datum type = g_lingo->pop();
+	if (!getMe()->isModel()) {
+		g_lingo->lingoError("Handler not found in object %s", getMe()->asString().c_str());
+		g_lingo->pushVoid();
+		return;
+	}
+
+	W3DMotionPlayer &player = getMe()->node().keyframePlayer;
+	bool isChanged = false;
+	if (!type.asString().equalsIgnoreCase("keyframePlayer")) {
+		warning("STUB: Shockwave3DObject: modifier %s of %s", type.asString().c_str(), getMe()->asString().c_str());
+	} else if (player.attached != isAdd) {
+		player = W3DMotionPlayer();
+		player.attached = isAdd;
+		isChanged = true;
+	}
+	g_lingo->push(Datum((int)isChanged));
+}
+
 static const MethodProto methods[] = {
+	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },
 	{ "clone",				m_clone<false>,								0, 1, 850 },
 	{ "cloneDeep",			m_clone<true>,								0, 1, 850 },
 	{ "count",				m_count,									1, 1, 850 },
@@ -1335,7 +1617,14 @@ static const MethodProto methods[] = {
 	{ "getPropRef",			m_getProp,									2, 2, 850 },
 	{ "getWorldTransform",	m_getWorldTransform,						0, 0, 850 },
 	{ "isInWorld",			m_isInWorld,								0, 0, 850 },
+	{ "pause",				m_pause,									0, 0, 850 },
+	{ "play",				m_play<true>,								0, 6, 850 },
+	{ "playNext",			m_playNext,									0, 0, 850 },
 	{ "pointAt",			m_pointAt,									1, 2, 850 },
+	{ "queue",				m_play<false>,								1, 6, 850 },
+	{ "removeLast",			m_removeLast,								0, 0, 850 },
+	{ "removeModifier",		m_changeModifier<false>,					1, 1, 850 },
+	{ "resume",				m_play<true>,								0, 0, 850 },
 	{ "rotate",				m_move<LingoValues::getRotation>,			1, 4, 850 },
 	{ "scale",				m_scale,									1, 3, 850 },
 	{ "setProp",			m_setProp,									3, 3, 850 },

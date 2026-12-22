@@ -43,7 +43,9 @@ public:
 		kListCount,
 		// Parts of a camera
 		kColorBuffer = kListCount,
-		kFog
+		kFog,
+		// A modifier of a model
+		kKeyframePlayer
 	};
 
 	Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item);
@@ -76,6 +78,8 @@ public:
 	bool isNode() const { return _type <= kModel; }
 	W3DNode &node() const { return static_cast<W3DNode &>(*_item); }
 	W3DWorld &world() const { return *_world; }
+	bool isModel() const { return _type == kModel; }
+	bool isPlayer() const { return _type == kKeyframePlayer; }
 
 	// Applies a movement in the space of an object, or of #self, #parent or #world
 	void applyInSpace(const Math::Matrix4 &movement, const Datum &space);
@@ -92,6 +96,8 @@ private:
 	Datum makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const;
 	Datum makeNode(const Common::SharedPtr<W3DNode> &node) const;
 	W3DLight *getLight() const;
+	Datum getPlayerProp(int prop);
+	void setPlayerProp(int prop, const Datum &value);
 	W3DTextureLayer &getLayer(uint index) const;
 	Datum getLayerProp(int prop, uint index);
 	void setLayerProp(int prop, uint index, const Datum &value);
