@@ -226,8 +226,8 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 	TGLuint id;
 	tglGenTextures(1, &id);
 	tglBindTexture(TGL_TEXTURE_2D, id);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, TGL_LINEAR);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, TGL_LINEAR);
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, texture.isSmooth ? TGL_LINEAR : TGL_NEAREST);
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, texture.isSmooth ? TGL_LINEAR : TGL_NEAREST);
 	tglPixelStorei(TGL_UNPACK_ALIGNMENT, 1);
 	tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, image->w, image->h, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, image->getPixels());
 	image->free();
@@ -338,7 +338,8 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	// Files from 3ds Max have highlights brighter than white, they are not drawn as such
 	const Math::Vector4d &color = material->specular;
 	const TGLfloat specular[] = { MIN<float>(color.x(), 1), MIN<float>(color.y(), 1), MIN<float>(color.z(), 1), 1 };
-	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, specular);
+	const TGLfloat noSpecular[] = { 0, 0, 0, 1 };
+	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, material->reflectivity > 0 ? specular : noSpecular);
 	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, material->emissive.getData());
 	tglMaterialf(TGL_FRONT_AND_BACK, TGL_SHININESS, CLIP<float>(material->reflectivity, 0, 1) * 128);
 

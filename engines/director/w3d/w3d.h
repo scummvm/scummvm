@@ -77,6 +77,7 @@ struct W3DTexture : public W3DItem {
 	// Made by Lingo: 32-bit RGBA, first line of the picture first
 	Graphics::Surface *image = nullptr;
 	W3DTextureSource source = kW3DTextureEmpty;
+	bool isSmooth = true;
 
 	// shortcut: only kept for Lingo, textures are always drawn smooth and complete
 	bool compressed = true, nearFiltering = true;

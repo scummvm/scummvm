@@ -24,6 +24,8 @@
 #include "common/textconsole.h"
 
 #include "director/director.h"
+#include "graphics/surface.h"
+
 #include "director/w3d/w3d.h"
 #include "director/vendor/u3d/CIFXBitStreamX.h"
 #include "director/vendor/u3d/IFXACContext.h"
@@ -1042,7 +1044,17 @@ void W3DWorld::addDefaults() {
 		shader.layers.push_back(layer);
 	}
 
-	addDefault(_textures, "DefaultTexture");
+	W3DTexture &texture = addDefault(_textures, "DefaultTexture");
+	if (!texture.image && !texture.type) {
+		// A checkerboard
+		texture.isSmooth = false;
+		texture.image = new Graphics::Surface();
+		texture.image->create(2, 2, Graphics::PixelFormat::createFormatRGBA32());
+		for (int i = 0; i < 4; i++) {
+			const byte other = i == 0 || i == 3 ? 127 : 255;
+			texture.image->setPixel(i & 1, i >> 1, texture.image->format.ARGBToColor(255, 255, other, other));
+		}
+	}
 	addDefault(_motions, "DefaultMotion");
 	W3DModelResource &resource = addDefault(_modelResources, "DefaultModel");
 	if (resource.meshes.empty()) {
