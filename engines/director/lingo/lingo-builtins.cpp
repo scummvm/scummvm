@@ -3758,6 +3758,13 @@ void LB::b_updateStage(int nargs) {
 		return;
 	}
 
+	if (movie->_version >= kFileVer700) {
+		// Handlers cannot call this again
+		score->_disableGoPlayUpdateStage = true;
+		score->runMemberEvents();
+		score->_disableGoPlayUpdateStage = false;
+	}
+
 	score->updateWidgets(movie->_videoPlayback);
 	if (window->_puppetTransition) {
 		window->playTransition(score->getCurrentFrameNum(), kRenderModeNormal, window->_puppetTransition->duration, window->_puppetTransition->area, window->_puppetTransition->chunkSize, window->_puppetTransition->type, score->_currentFrame->_mainChannels.scoreCachedPaletteId);

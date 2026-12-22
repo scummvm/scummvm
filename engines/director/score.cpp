@@ -783,7 +783,6 @@ void Score::update() {
 
 			_movie->broadcastEvent(kEventPrepareFrame);
 
-			// shortcut: not by updateStage, call it there too once a movie needs it in a loop
 			if (!_window->_playbackPaused)
 				runMemberEvents();
 
