@@ -24,12 +24,15 @@
 
 #include "audio/mixer.h"
 
+#include "director/types.h"
+
 namespace Audio {
 	class AudioStream;
 	class SoundHandle;
 	class PCSpeaker;
 	class RewindableAudioStream;
 	class LoopableAudioStream;
+	class SeekableAudioStream;
 }
 
 namespace Common {
@@ -137,6 +140,21 @@ struct SoundID {
 	}
 };
 
+// A sound which waits in the playlist of a channel, D7+
+struct QueuedSound {
+	CastMemberID member;
+	int loopCount = -1;	// 0 is forever, -1 is as set in the cast member
+	int startTime = 0;	// in ms
+	int endTime = 0;	// in ms, 0 is the end of the sound
+};
+
+enum SoundStatus {
+	kSoundIdle = 0,
+	kSoundLoading = 1,
+	kSoundPlaying = 3,
+	kSoundPaused = 4
+};
+
 struct SoundChannel {
 	Audio::SoundHandle handle;
 	SoundID lastPlayedSound;
@@ -159,6 +177,13 @@ struct SoundChannel {
 	// Pointer for keeping track of a looping sound, used to signal
 	// a stop at the end of a loop.
 	Audio::LoopableAudioStream *loopPtr;
+
+	// Only for sounds which are played from the playlist
+	Common::Array<QueuedSound> playList;
+	QueuedSound current;
+	SoundStatus status = kSoundIdle;
+	int pan = 0;	// -100 to 100
+	int preloadTime = 1500;	// in ms, not used
 
 	SoundChannel(): handle(), lastPlayedSound(SoundID()), stopOnZero(true), fromLastMovie(false), volume(255), originalRate(-1),
 		pitchShiftPercent(100), fade(nullptr), puppet(SoundID()), newPuppet(false), movieChanged(false), loopPtr(nullptr),
@@ -231,6 +256,17 @@ public:
 	void setChannelPitchShift(int soundChannel, int pitchShiftPercent);
 
 	void processCuePoints();
+
+	void playNextInList(int soundChannel);
+	void playList(int soundChannel);
+	void pauseList(int soundChannel);
+	void stopList(int soundChannel);
+	void setPan(int soundChannel, int pan);
+	int getLoopsRemaining(int soundChannel);
+	void breakLoop(int soundChannel);
+	void processPlayLists();
+	// The caller has to delete it
+	Audio::SeekableAudioStream *getMemberStream(CastMemberID memberID);
 
 private:
 	void setLastPlayedSound(int soundChannel, SoundID soundId, bool stopOnZero = true);

@@ -135,6 +135,7 @@ void DirectorSound::playStream(Audio::AudioStream &stream, int soundChannel) {
 	cancelFade(soundChannel);
 
 	_mixer->stopHandle(_channels[soundChannel]->handle);
+	_channels[soundChannel]->status = kSoundIdle;
 
 	setChannelDefaultVolume(soundChannel);
 
@@ -483,6 +484,7 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 void DirectorSound::changingMovie() {
 	for (auto &it : _channels) {
 		it._value->movieChanged = true;
+		it._value->playList.clear();	// These are cast members of the old movie
 
 		// When switching movies, the puppetSound flag is disabled. This means any sound (channel or script)
 		// can take over. Any existing sound that is playing (sample or loop) will continue to play until that happens.
@@ -534,6 +536,7 @@ void DirectorSound::stopSound(int soundChannel) {
 		_channels[soundChannel]->loopPtr = nullptr;
 	cancelFade(soundChannel);
 	_mixer->stopHandle(_channels[soundChannel]->handle);
+	_channels[soundChannel]->status = kSoundIdle;
 	setLastPlayedSound(soundChannel, SoundID());
 	_channels[soundChannel]->fromLastMovie = false;
 	return;
@@ -550,6 +553,7 @@ void DirectorSound::stopSound() {
 		cancelFade(it._key);
 
 		_mixer->stopHandle(it._value->handle);
+		it._value->status = kSoundIdle;
 		setLastPlayedSound(it._key, SoundID());
 		it._value->fromLastMovie = false;
 	}
@@ -752,6 +756,142 @@ uint8 DirectorSound::getChannelFaderR(int channel) {
 	if (!assertChannel(channel))
 		return 0;
 	return _mixer->getChannelFaderR(_channels[channel]->handle);
+}
+
+// Playlists of the sound channel objects, D7+
+
+Audio::SeekableAudioStream *DirectorSound::getMemberStream(CastMemberID memberID) {
+	CastMember *cast = _window->getCurrentMovie()->getCastMember(memberID);
+	if (!cast || cast->_type != kCastSound || !((SoundCastMember *)cast)->_audio)
+		return nullptr;
+	Audio::AudioStream *stream = ((SoundCastMember *)cast)->_audio->getAudioStream(false, true);
+	Audio::SeekableAudioStream *seekable = dynamic_cast<Audio::SeekableAudioStream *>(stream);
+	if (!seekable)
+		delete stream;
+	return seekable;
+}
+
+void DirectorSound::playNextInList(int soundChannel) {
+	SoundChannel *channel = getChannel(soundChannel);
+	if (!channel)
+		return;
+
+	if (channel->playList.empty()) {
+		stopList(soundChannel);
+		return;
+	}
+
+	QueuedSound next = channel->playList.remove_at(0);
+	stopSound(soundChannel);
+	disablePuppetSound(soundChannel);
+
+	CastMember *cast = _window->getCurrentMovie()->getCastMember(next.member);
+	if (!cast || cast->_type != kCastSound)
+		return;
+	SoundCastMember *sound = (SoundCastMember *)cast;
+	sound->load();
+	if (!sound->_audio) {
+		warning("DirectorSound::playNextInList(): no audio data attached to %s", next.member.asString().c_str());
+		return;
+	}
+
+	if (next.loopCount < 0)
+		next.loopCount = sound->_looping ? 0 : 1;
+
+	bool isPart = next.startTime > 0 || next.endTime > 0;
+	bool hasOwnLoop = next.loopCount == 0 && sound->_looping && !isPart;
+	Audio::AudioStream *stream = sound->_audio->getAudioStream(hasOwnLoop, true);
+	if (!stream) {
+		warning("DirectorSound::playNextInList(): %s failed to load", next.member.asString().c_str());
+		return;
+	}
+
+	if (isPart) {
+		Audio::SeekableAudioStream *seekable = dynamic_cast<Audio::SeekableAudioStream *>(stream);
+		int length = seekable ? seekable->getLength().msecs() : 0;
+		int end = next.endTime > 0 ? MIN(next.endTime, length) : length;
+		if (next.startTime < end)
+			stream = new Audio::SubSeekableAudioStream(seekable, Audio::Timestamp(next.startTime, seekable->getRate()), Audio::Timestamp(end, seekable->getRate()));
+	}
+
+	if (!hasOwnLoop && next.loopCount != 1) {
+		Audio::RewindableAudioStream *rewindable = dynamic_cast<Audio::RewindableAudioStream *>(stream);
+		if (rewindable)
+			stream = new Audio::LoopingAudioStream(rewindable, next.loopCount);
+	}
+
+	channel->loopPtr = dynamic_cast<Audio::LoopableAudioStream *>(stream);
+	playStream(*stream, soundChannel);
+	setPan(soundChannel, channel->pan);
+	setLastPlayedSound(soundChannel, next.member);
+
+	// The score does not change the sound of a puppet
+	channel->puppet = next.member;
+	channel->newPuppet = false;
+	channel->lastCuePointIndex = -1;
+	channel->current = next;
+	channel->status = kSoundPlaying;
+}
+
+void DirectorSound::playList(int soundChannel) {
+	SoundChannel *channel = getChannel(soundChannel);
+	if (!channel)
+		return;
+
+	if (channel->status == kSoundPaused) {
+		_mixer->pauseHandle(channel->handle, false);
+		channel->status = kSoundPlaying;
+	} else if (channel->status != kSoundPlaying && !channel->playList.empty()) {
+		playNextInList(soundChannel);
+	}
+}
+
+void DirectorSound::pauseList(int soundChannel) {
+	SoundChannel *channel = getChannel(soundChannel);
+	if (channel && channel->status == kSoundPlaying) {
+		_mixer->pauseHandle(channel->handle, true);
+		channel->status = kSoundPaused;
+	}
+}
+
+// The rest of the playlist stays
+void DirectorSound::stopList(int soundChannel) {
+	stopSound(soundChannel);
+	disablePuppetSound(soundChannel);
+}
+
+void DirectorSound::setPan(int soundChannel, int pan) {
+	SoundChannel *channel = getChannel(soundChannel);
+	if (!channel)
+		return;
+
+	channel->pan = CLIP(pan, -100, 100);
+	_mixer->setChannelBalance(channel->handle, channel->pan * 127 / 100);
+}
+
+int DirectorSound::getLoopsRemaining(int soundChannel) {
+	SoundChannel *channel = getChannel(soundChannel);
+	// loopPtr is not valid anymore after the end of the sound
+	if (!channel || channel->status < kSoundPlaying || channel->current.loopCount == 0 || !channel->loopPtr || !_mixer->isSoundHandleActive(channel->handle))
+		return 0;
+	return MAX<int>(channel->current.loopCount - 1 - channel->loopPtr->getCompleteIterations(), 0);
+}
+
+void DirectorSound::breakLoop(int soundChannel) {
+	SoundChannel *channel = getChannel(soundChannel);
+	if (!channel || channel->status < kSoundPlaying || !channel->loopPtr)
+		return;
+
+	if (_mixer->isSoundHandleActive(channel->handle))
+		channel->loopPtr->setRemainingIterations(1);
+	channel->loopPtr = nullptr;
+}
+
+void DirectorSound::processPlayLists() {
+	for (auto &it : _channels) {
+		if (it._value->status == kSoundPlaying && !_mixer->isSoundHandleActive(it._value->handle))
+			playNextInList(it._key);
+	}
 }
 
 void DirectorSound::processCuePoints() {

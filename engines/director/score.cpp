@@ -346,6 +346,7 @@ void Score::step() {
 				}
 
 				_soundManager->processCuePoints();
+				_soundManager->processPlayLists();
 			} else 	if (_version >= kFileVer500) {
 				// In D5, these events are only generated if a mouse button is pressed
 				bool isButtonDown = !Director::DT::isMouseInputIgnored() && (g_system->getEventManager()->getButtonState() != 0);
