@@ -119,7 +119,8 @@ void BlueIceEngine::mainLoop() {
 		if (kRoomFrameDelay[_room] / 2 <= _timerTicks)
 			roomUpdate();
 
-		// TODO: sparks (rooms marked in _roomDone8), animation rectangles
+		// TODO: sparks (rooms marked in _roomDone8)
+		roomAnimsShow();
 		if (_screenDirty) {
 			screenUpdateAll();
 			_screenDirty = false;
@@ -219,17 +220,19 @@ void BlueIceEngine::roomUpdate() {
 			}
 		}
 		roomStateSelect();
-		// TODO: roomAnims_select
+		roomAnimsSelect();
 	}
 
-	// TODO: video (room 28), room animations, sparks
+	// TODO: video (room 28), sparks
 	storyButtonBlink();
 	ambientUpdate();
 	// TODO: held pointer animation
 
 	_timerTicks = 0;
 
-	// TODO: rest of the room update (room animations, effects)
+	roomAnimsUpdate();
+
+	// TODO: rest of the room update (sparks, effects)
 }
 
 // Hotspot conditions: required flag set, done flag clear (unless repeatable), variable value
@@ -487,7 +490,7 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 		roomStateOnFlag(hs.doneFlag);
 	else
 		roomStateSelect();
-	// TODO: roomAnims_select
+	roomAnimsSelect();
 }
 
 // takeItem below 100 removes that item from the inventory. From 100, the held item is used

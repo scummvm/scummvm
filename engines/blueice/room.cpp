@@ -167,8 +167,9 @@ void BlueIceEngine::roomDraw() {
 	_roomLoading = false;
 	flushMouseClicks();
 	screenUpdateAll();
+	roomAnimsSelect();
 
-	// TODO: roomAnims_select, room 21 values
+	// TODO: room 21 values
 }
 
 // Room of the name that is the key of each frame of the room 28 videos
@@ -408,6 +409,72 @@ void BlueIceEngine::roomStateOnFlag(byte flag) {
 
 		imgDraw(_roomSprites[d.sprite], d.x, d.y, false);
 		_screenDirty = true;
+	}
+}
+
+// Original roomAnims_select: the animations of the room whose conditions hold, up to 4
+void BlueIceEngine::roomAnimsSelect() {
+	for (int i = 0; i < kAnimSlotCount; i++)
+		_animCountdown[i] = kAnimUnused;
+
+	int slot = 0;
+	for (int i = 0; i < kRoomAnimCount && slot < kAnimSlotCount; i++) {
+		const RoomAnim &anim = kRoomAnims[i];
+		if (anim.room != _room)
+			continue;
+		if (anim.reqFlag != kNone && !_flags[anim.reqFlag])
+			continue;
+		if (anim.notFlag != kNone && _flags[anim.notFlag])
+			continue;
+		if (anim.reqVar != kNone && !_vars[anim.reqVar])
+			continue;
+		if (anim.reqItem != kNone && !_inventory[anim.reqItem])
+			continue;
+
+		_animDelay[slot] = anim.delay;
+		_animCountdown[slot] = anim.delay;
+		_animSprite[slot] = anim.firstSprite;
+		_animFirst[slot] = anim.firstSprite;
+		_animLast[slot] = anim.lastSprite;
+		_animX[slot] = anim.x;
+		_animY[slot] = anim.y;
+		slot++;
+	}
+}
+
+// Original roomAnims_update, in the room update: when its countdown ends, an animation shows its
+// next sprite (after the last one, the first one again). The sprite is shown by the main loop.
+void BlueIceEngine::roomAnimsUpdate() {
+	for (int i = 0; i < kAnimSlotCount; i++) {
+		if (_animCountdown[i] == kAnimUnused)
+			continue;
+		if (_animCountdown[i]-- != 0)
+			continue;
+
+		_animCountdown[i] = _animDelay[i];
+		if (_animSprite[i]++ == _animLast[i])
+			_animSprite[i] = _animFirst[i];
+		if ((uint)_animSprite[i] >= _roomSprites.size()) {
+			warning("roomAnimsUpdate: room %d has no sprite %d", _room, _animSprite[i]);
+			_animCountdown[i] = kAnimUnused;
+			continue;
+		}
+		imgDraw(_roomSprites[_animSprite[i]], _animX[i], _animY[i], false);
+		_animDirty[i] = true;
+	}
+}
+
+// Original WinMain: the rectangles of the animations drawn by the room update are shown, unless
+// the whole screen is. The original lists them by the number of sprites drawn rather than by
+// animation, so a sprite of the second animation drawn alone shows the rectangle of the first one;
+// here each drawn sprite is shown.
+void BlueIceEngine::roomAnimsShow() {
+	for (int i = 0; i < kAnimSlotCount; i++) {
+		if (_animDirty[i] && !_screenDirty) {
+			const byte *sprite = _roomSprites[_animSprite[i]];
+			screenUpdateRect(_animX[i], _animY[i], READ_LE_INT16(sprite), READ_LE_INT16(sprite + 2));
+		}
+		_animDirty[i] = false;
 	}
 }
 

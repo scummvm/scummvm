@@ -146,6 +146,10 @@ static const int kMarkerCount = 6;
 // Room of each map marker (scrap of paper)
 static const int16 kMarkerRoom[kMarkerCount] = { 2, 7, 14, 19, 26, 27 };
 
+// Room animations running at once
+static const int kAnimSlotCount = 4;
+static const int16 kAnimUnused = 0xFF;
+
 // Sparks: per room state, saved
 static const int kSparkRoomCount = 30;
 
@@ -232,6 +236,9 @@ public:
 	void flagsApplyCombos();
 	void roomTimersReset();
 	void roomStateSelect();
+	void roomAnimsSelect();
+	void roomAnimsUpdate();
+	void roomAnimsShow();
 	void roomStateOnFlag(byte flag);
 	void roomStateFixVars(bool select);
 	void roomTimerArm(int timer);
@@ -426,6 +433,18 @@ private:
 	int16 _timerTo[2];
 	int16 _timerDelay[2];
 	int16 _timerVar[2];
+
+	// Room animations (up to 4 at once): room updates before the next sprite (kAnimUnused: slot
+	// unused), delay, sprite shown and first / last sprites, position, and whether the sprite was
+	// drawn and must be shown
+	int16 _animCountdown[kAnimSlotCount];
+	int16 _animDelay[kAnimSlotCount];
+	int16 _animSprite[kAnimSlotCount];
+	int16 _animFirst[kAnimSlotCount];
+	int16 _animLast[kAnimSlotCount];
+	int16 _animX[kAnimSlotCount];
+	int16 _animY[kAnimSlotCount];
+	bool _animDirty[kAnimSlotCount];
 
 	// icxNN of the current room, read whole and its sprite bank
 	byte *_icxData;

@@ -465,6 +465,34 @@ const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount] = {
 	{ 28, 255,  44,  16,   6, 0,  466,  346 },
 };
 
+// Room animations
+const RoomAnim kRoomAnims[kRoomAnimCount] = {
+	{  1, 14, 16, 0,    73, kNone, kNone, kNone, 377,  73 },
+	{  1,  8, 13, 0,    17, kNone, kNone, kNone,  44, 384 },
+	{  1, 25, 27, 0,    98, kNone, kNone, kNone, 383, 255 },
+	{  6,  0,  2, 2,    22, kNone, kNone, kNone, 187, 385 },
+	{  7,  4,  5, 0, kNone, kNone,     0,     4, 159, 167 },
+	{  7,  6,  7, 0, kNone, kNone,     2,     8, 272, 111 },
+	{  7,  8,  9, 0, kNone, kNone,     3,    10, 450, 171 },
+	{  7, 10, 11, 0, kNone, kNone,     8,    16, 555, 212 },
+	{  9,  1,  2, 0,    26,    25, kNone, kNone, 408, 143 },
+	{  9, 13, 26, 0,    27, kNone, kNone, kNone, 455,  53 },
+	{  9, 13, 26, 0,   185, kNone, kNone, kNone, 455,  53 },
+	{ 10,  6,  7, 0,   132, kNone, kNone, kNone, 299, 350 },
+	{ 11, 11, 15, 0,    45, kNone, kNone, kNone, 148, 206 },
+	{ 13,  5,  9, 0,   220, kNone, kNone, kNone, 267, 163 },
+	{ 13,  5,  9, 0,   148, kNone, kNone, kNone, 267, 163 },
+	{ 18,  9, 11, 0,    88, kNone, kNone, kNone, 597,  78 },
+	{ 18,  2,  4, 1,    72, kNone, kNone, kNone, 466, 318 },
+	{ 18,  2,  4, 1,    73, kNone, kNone, kNone, 466, 318 },
+	{ 18,  2,  4, 0,   133, kNone, kNone, kNone, 466, 318 },
+	{ 24,  7,  8, 0,   180, kNone, kNone, kNone,  37, 202 },
+	{ 26, 10, 11, 0,   203,   202, kNone, kNone, 405, 192 },
+	{ 26,  4,  5, 0,   205, kNone, kNone, kNone, 403, 105 },
+	{ 26,  6,  7, 0,   207, kNone, kNone, kNone, 403, 105 },
+	{ 27,  0,  1, 0,    90,   245, kNone, kNone, 425, 134 }
+};
+
 // Room timers
 const RoomTimer kRoomTimers[kRoomTimerCount] = {
 	{  244,  243,    50,  0, 255 },

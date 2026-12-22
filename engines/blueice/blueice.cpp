@@ -59,6 +59,11 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_timerTo, 0, sizeof(_timerTo));
 	memset(_timerDelay, 0, sizeof(_timerDelay));
 	memset(_timerVar, 0, sizeof(_timerVar));
+	for (int i = 0; i < kAnimSlotCount; i++) {
+		_animCountdown[i] = kAnimUnused;
+		_animDelay[i] = _animSprite[i] = _animFirst[i] = _animLast[i] = _animX[i] = _animY[i] = 0;
+		_animDirty[i] = false;
+	}
 	memset(_roomVisited, 0, sizeof(_roomVisited));
 	memset(_panel, 0, sizeof(_panel));
 	memset(_storyRead, 0, sizeof(_storyRead));

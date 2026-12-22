@@ -57,6 +57,21 @@ struct RoomTimer {
 	int16 var;
 };
 
+// Original struct RoomAnim (12 bytes): looping animation of room sprites, shown while its
+// conditions hold
+struct RoomAnim {
+	byte room;
+	byte firstSprite; // sprites of the room sprite bank, shown in turn
+	byte lastSprite;
+	byte delay;       // room updates between two sprites, minus 1
+	byte reqFlag;     // kNone, else _flags[reqFlag] must be set
+	byte notFlag;     // kNone, else _flags[notFlag] must be clear
+	byte reqVar;      // kNone, else _vars[reqVar] must not be 0
+	byte reqItem;     // kNone, else the item must be in the inventory
+	int16 x;
+	int16 y;
+};
+
 // Original struct RoomText (5 bytes): an extra #MISC entry printed after the text of a display
 // action (text_printEntry), when its flag / var condition holds
 struct RoomText {
@@ -114,6 +129,7 @@ enum HotspotAction {
 static const int kFlagComboCount = 31;
 static const int kRoomSpriteDefCount = 401;
 static const int kRoomTimerCount = 112;
+static const int kRoomAnimCount = 24;
 static const int kHotspotCount = 636;
 static const int kPointerAnimCount = 23;
 static const int kPictureCount = 20;
@@ -126,6 +142,8 @@ static const int kRoomTextCount = 19;
 extern const FlagCombo kFlagCombos[kFlagComboCount];
 extern const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount];
 extern const RoomTimer kRoomTimers[kRoomTimerCount];
+// Room animations
+extern const RoomAnim kRoomAnims[kRoomAnimCount];
 extern const Hotspot kHotspots[kHotspotCount];
 // Pointer animations (frames of ptrs.img, 0 = end): consumed item (Hotspot.takeItem - 100) or held item
 extern const int16 kPointerAnims[kPointerAnimCount][10];
