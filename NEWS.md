@@ -10,6 +10,9 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Uninvited.
    - Added support for The Colony.
    - Added support for the CD-i version of Cartoon Carnival.
+   - Added support for Nancy Drew: The White Wolf of Icicle Creek.
+   - Added support for Nancy Drew: Legend of the Crystal Skull.
+   - Added support for Nancy Drew: The Phantom of Venice.
 
  General:
    - Improved GUI accessibility.
