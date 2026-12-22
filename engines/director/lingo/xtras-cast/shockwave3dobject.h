@@ -128,6 +128,7 @@ private:
 	W3DTextureLayer &getLayer(uint index) const;
 	Datum getLayerProp(int prop, uint index);
 	void setLayerProp(int prop, uint index, const Datum &value);
+	void setTextureMap(int prop, const Datum &value);
 
 	Common::SharedPtr<W3DWorld> _world;
 	Type _type;

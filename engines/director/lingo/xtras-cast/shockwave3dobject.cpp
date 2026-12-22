@@ -56,6 +56,7 @@ enum Shockwave3DObject::Prop : int {
 	// Shaders
 	kAmbient, kBlend, kDiffuse, kEmissive, kFlat, kRenderStyle, kShininess, kSpecular,
 	kTransparent, kShaderType, kUseDiffuseWithTexture,
+	kDiffuseLightMap, kReflectionMap, kGlossMap, kSpecularLightMap,	// In the order of their layers
 	// Texture layers, each also with "List" added to the name
 	kTextureProp, kTextureMode, kTextureRepeat, kTextureTransform, kWrapTransform,
 	kBlendFunction, kBlendSource, kBlendConstant,
@@ -82,7 +83,7 @@ struct Shockwave3DObject::PropProto {
 };
 
 static const char *const textureModeNames[] = {
-	"none", "wrapPlanar", "wrapSpherical", "wrapCylindrical", "reflection", "diffuseLight", "specularLight", nullptr
+	"none", "wrapPlanar", "wrapCylindrical", "wrapSpherical", "reflection", "diffuseLight", "specularLight", nullptr
 };
 static const char *const blendFunctionNames[] = { "replace", "add", "multiply", "blend", nullptr };
 static const char *const blendSourceNames[] = { "alpha", "constant", nullptr };
@@ -174,6 +175,10 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"blendFunction",		kBlendFunction, true },
 	{ TYPE(kShader),			"blendSource",			kBlendSource, true },
 	{ TYPE(kShader),			"blendConstant",		kBlendConstant, true },
+	{ TYPE(kShader),			"diffuseLightMap",		kDiffuseLightMap, false },
+	{ TYPE(kShader),			"glossMap",				kGlossMap, false },
+	{ TYPE(kShader),			"reflectionMap",		kReflectionMap, false },
+	{ TYPE(kShader),			"specularLightMap",		kSpecularLightMap, false },
 	{ TYPE(kShader),			"transparent",			kTransparent, false },
 	{ TYPE(kShader),			"type",					kShaderType, false },
 	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
@@ -773,6 +778,11 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return Datum((int)shader.transparent);
 	case kShaderType:
 		return makeSymbol(shader.type);
+	case kDiffuseLightMap:
+	case kReflectionMap:
+	case kGlossMap:
+	case kSpecularLightMap:
+		return getLayerProp(kTextureProp, proto->prop - kDiffuseLightMap + 1);
 	case kUseDiffuseWithTexture:
 		return Datum((int)shader.useDiffuseWithTexture);
 	case kBlend:
@@ -1199,6 +1209,39 @@ void Shockwave3DObject::setLayerProp(int prop, uint index, const Datum &value) {
 	}
 }
 
+// These use a certain layer, and set how it is drawn
+void Shockwave3DObject::setTextureMap(int prop, const Datum &value) {
+	const uint index = prop - kDiffuseLightMap + 1;
+	bool isRemoved = value.type == VOID || (value.type == INT && !value.u.i);
+	setLayerProp(kTextureProp, index, isRemoved ? Datum() : value);
+	if (isRemoved || !toObject(value))
+		return;
+
+	W3DTextureLayer &layer = getLayer(index);
+	switch (prop) {
+	case kDiffuseLightMap:
+		layer.mode = kW3DModeDiffuseLight;
+		layer.blendFunction = kW3DLayerMultiply;
+		getLayer(0).blendFunction = kW3DLayerReplace;
+		break;
+	case kReflectionMap:
+		layer.mode = kW3DModeReflection;
+		layer.blendFunction = kW3DLayerBlend;
+		layer.blendSource = kW3DBlendConstant;
+		layer.blendConstant = 0.5f;
+		break;
+	case kGlossMap:
+		layer.mode = kW3DModeNone;
+		layer.blendFunction = kW3DLayerMultiply;
+		break;
+	case kSpecularLightMap:
+		layer.mode = kW3DModeSpecularLight;
+		layer.blendFunction = kW3DLayerAdd;
+		getLayer(0).blendFunction = kW3DLayerReplace;
+		break;
+	}
+}
+
 void Shockwave3DObject::setPropElement(const Common::String &propName, const Datum &index, const Datum &value) {
 	const PropProto *proto = findProp(propName);
 	int i = index.asInt() - 1;
@@ -1414,6 +1457,12 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 
 	// Shaders
+	case kDiffuseLightMap:
+	case kReflectionMap:
+	case kGlossMap:
+	case kSpecularLightMap:
+		setTextureMap(proto->prop, value);
+		return;
 	case kFlat:
 		static_cast<W3DShader &>(*_item).flat = value.asInt() != 0;
 		return;

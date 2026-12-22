@@ -99,14 +99,38 @@ private:
 	W3DTexture &operator=(const W3DTexture &);
 };
 
+// How a texture layer is combined with what is below it
+enum {
+	kW3DLayerReplace,
+	kW3DLayerAdd,
+	kW3DLayerMultiply,
+	kW3DLayerBlend
+};
+
+enum {
+	kW3DBlendAlpha,
+	kW3DBlendConstant
+};
+
+// Where the texture coordinates come from
+enum {
+	kW3DModeNone,			// The mesh
+	kW3DModeWrapPlanar,
+	kW3DModeWrapCylindrical,
+	kW3DModeWrapSpherical,
+	kW3DModeReflection,
+	kW3DModeDiffuseLight,
+	kW3DModeSpecularLight
+};
+
 struct W3DTextureLayer {
 	uint index = 0;
 	Common::String texture;
 	float intensity = 1;
-	byte blendFunction = 2;		// Multiply
-	byte blendSource = 1;		// Constant
+	byte blendFunction = kW3DLayerMultiply;
+	byte blendSource = kW3DBlendConstant;
 	float blendConstant = 0.5f;
-	byte mode = 0;
+	byte mode = kW3DModeNone;
 	Math::Matrix4 textureTransform, wrapTransform;
 	bool repeat = true;
 };

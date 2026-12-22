@@ -115,25 +115,6 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Arra
 
 static const int kTextureSize = 256;
 
-// How a texture layer is combined with what is below it
-enum {
-	kLayerReplace = 0,
-	kLayerAdd = 1,
-	kLayerMultiply = 2,
-	kLayerBlend = 3
-};
-
-enum {
-	kBlendAlpha = 0,
-	kBlendConstant = 1
-};
-
-// Where the texture coordinates come from
-enum {
-	kModeNone = 0,		// The mesh
-	kModeReflection = 4
-};
-
 // The part of a model which has the same shader
 struct W3DRenderer::Part {
 	const W3DParticles *particles = nullptr;	// Instead of a mesh and a shader
@@ -171,6 +152,102 @@ static void mapReflection(const W3DMesh &mesh, const Math::Matrix4 &modelView, C
 		Math::Vector3d ray = eye - normal * (2 * Math::Vector3d::dotProduct(normal, eye));
 		float scale = 0.5f / sqrtf(1 + ray.getSquareMagnitude());
 		coords[i] = Math::Vector2d(0.5f + scale * ray.x(), 0.5f + scale * ray.y());
+	}
+}
+
+static Math::Vector3d transformed(const Math::Matrix4 &matrix, Math::Vector3d vector, bool translate) {
+	matrix.transform(&vector, translate);
+	return vector;
+}
+
+// Projects the texture onto the mesh, scaled to its size
+static void mapWrapped(const W3DMesh &mesh, const W3DTextureLayer &layer, Common::Array<Math::Vector2d> &coords) {
+	Math::Matrix4 wrap = layer.wrapTransform;
+	wrap.inverse();
+	Common::Array<Math::Vector3d> points;
+	for (auto &it : mesh.positions)
+		points.push_back(transformed(wrap, it, true));
+
+	Math::Vector3d low = points[0], high = points[0], scale;
+	for (auto &it : points) {
+		for (int axis = 0; axis < 3; axis++) {
+			low.setValue(axis, MIN(low.getValue(axis), it.getValue(axis)));
+			high.setValue(axis, MAX(high.getValue(axis), it.getValue(axis)));
+		}
+	}
+	for (int axis = 0; axis < 3; axis++) {
+		float size = high.getValue(axis) - low.getValue(axis);
+		scale.setValue(axis, size > 0 ? 1 / size : 0);
+	}
+
+	const float turn = 2 * (float)M_PI;
+	coords.resize(points.size());
+	for (uint i = 0; i < points.size(); i++) {
+		Math::Vector3d p = points[i] - low;
+		p = Math::Vector3d(p.x() * scale.x(), p.y() * scale.y(), p.z() * scale.z());
+		if (layer.mode == kW3DModeWrapPlanar) {
+			coords[i] = Math::Vector2d(p.x() * 0.98f + 0.01f, p.y() * 0.98f + 0.01f);
+			continue;
+		}
+		const float height = p.z() * 0.98f + 0.01f;
+		p -= Math::Vector3d(0.5f, 0.5f, 0.5f);
+		const float angle = atan2f(p.x(), p.y()) / turn;
+		if (layer.mode == kW3DModeWrapCylindrical) {
+			coords[i] = Math::Vector2d(0.5f - angle, height);
+		} else {
+			p.normalize();
+			coords[i] = Math::Vector2d(1 - angle, asinf(CLIP<float>(p.z(), -1, 1)) / turn + 0.5f);
+		}
+	}
+}
+
+// Makes the texture what is seen from the light, for its center to be the
+// brightest place. The border is used for what is not lit.
+static void mapLight(const W3DMesh &mesh, const Math::Matrix4 &light, const Math::Matrix4 &model, const Math::Matrix4 &view, float shininess, bool isSpecular, Common::Array<Math::Vector2d> &coords, Common::Array<bool> &isUnlit) {
+	Math::Matrix4 toLight = light, camera = view;
+	toLight.inverse();
+	camera.inverse();
+	const Math::Matrix4 modelToLight = toLight * model;
+	const Math::Vector3d eye = transformed(toLight, camera.getPosition(), true);
+	Math::Vector3d look = transformed(toLight, transformed(camera, Math::Vector3d(0, 0, -1), false), false);
+	look.normalize();
+
+	coords.resize(mesh.positions.size());
+	isUnlit.resize(coords.size());
+	for (uint i = 0; i < coords.size(); i++) {
+		Math::Vector3d normal = transformed(modelToLight, mesh.normals[i], false);
+		normal.normalize();
+		isUnlit[i] = normal.z() < 0;
+		if (isSpecular && shininess <= 0) {
+			coords[i] = Math::Vector2d(0, 0);
+			isUnlit[i] = true;
+		} else if (isUnlit[i]) {
+			const Math::Vector3d side = look.z() >= 0 ? -look : normal - look;
+			coords[i] = Math::Vector2d(side.x() < 0 ? 0 : 1, side.y() < 0 ? 0 : 1);
+		} else if (isSpecular) {
+			Math::Vector3d half = eye - transformed(modelToLight, mesh.positions[i], true);
+			half.normalize();
+			half.z() += 1;
+			half.normalize();
+			half = (half - normal) * (shininess * 5 + 1);
+			coords[i] = Math::Vector2d(0.5f - half.x() * 0.5f, 0.5f - half.y() * 0.5f);
+		} else {
+			coords[i] = Math::Vector2d(normal.x() * 0.5f + 0.5f, normal.y() * 0.5f + 0.5f);
+		}
+	}
+}
+
+// What is not lit stays at the border
+static void transformCoords(Math::Matrix4 transform, Common::Array<Math::Vector2d> &coords, const Common::Array<bool> &isUnlit) {
+	transform(2, 0) = transform(2, 1) = 0;
+	transform(2, 2) = 1;
+	transform.inverse();
+	for (uint i = 0; i < coords.size(); i++) {
+		const Math::Vector2d c = coords[i];
+		if (i >= isUnlit.size() || !isUnlit[i])
+			coords[i] = Math::Vector2d(
+				transform(0, 0) * c.getX() + transform(0, 1) * c.getY() + transform(0, 3),
+				transform(1, 0) * c.getX() + transform(1, 1) * c.getY() + transform(1, 3));
 	}
 }
 
@@ -246,6 +323,7 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 void W3DRenderer::setLights(const W3DWorld &world) {
 	Math::Vector3d ambient;
 	int count = 0;
+	_lightTransforms.clear();
 
 	for (auto &node : world._nodes) {
 		if (node->type != kW3DNodeLight || !world.isInWorld(*node))
@@ -270,6 +348,7 @@ void W3DRenderer::setLights(const W3DWorld &world) {
 		Math::Vector3d direction = getAxis(transform, 2);
 		Math::Vector3d location = transform.getPosition();
 		bool isDirectional = light.type == kW3DLightDirectional;
+		_lightTransforms.push_back(transform);
 
 		const TGLfloat black[] = { 0, 0, 0, 1 };
 		const TGLfloat color[] = { light.color.x(), light.color.y(), light.color.z(), 1 };
@@ -320,7 +399,7 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	Common::Array<const W3DTextureLayer *> layers;
 	bool hasAlpha = false;
 	for (auto &layer : part.shader->layers) {
-		if (mesh.texCoords.empty() && layer.mode != kModeReflection)
+		if (mesh.texCoords.empty() && layer.mode == kW3DModeNone)
 			continue;
 		const Texture &texture = getTexture(world, layer.texture);
 		if (!texture.id)
@@ -373,42 +452,52 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 
 	// TinyGL has a single texture unit. The first layer is drawn together with
 	// the light if possible, and the others on top.
-	bool isFirstOnTop = !layers.empty() && (layers[0]->blendFunction == kLayerAdd || layers[0]->blendFunction == kLayerBlend);
+	bool isFirstOnTop = !layers.empty() && (layers[0]->blendFunction == kW3DLayerAdd || layers[0]->blendFunction == kW3DLayerBlend);
 	if (layers.empty() || isFirstOnTop) {
 		tglDisable(TGL_TEXTURE_2D);
 		tglDisableClientState(TGL_TEXTURE_COORD_ARRAY);
 		drawFaces(mesh, isTransparent, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
 	}
 
-	Common::Array<Math::Vector2d> reflection;
+	uint light = 0;
 	for (uint i = 0; i < layers.size(); i++) {
 		const W3DTextureLayer &layer = *layers[i];
-		const Common::Array<Math::Vector2d> *coords = &reflection;
-		// shortcut: other modes use the coordinates of the mesh, and texture
-		// transforms are ignored, until there is a movie which needs them
-		if (layer.mode == kModeReflection)
-			mapReflection(mesh, modelView, reflection);
-		else
-			coords = &mesh.texCoords[layer.index < mesh.texCoords.size() ? layer.index : 0];
-		if (coords->size() != mesh.positions.size())
+		const bool isLightMap = layer.mode == kW3DModeDiffuseLight || layer.mode == kW3DModeSpecularLight;
+		Common::Array<Math::Vector2d> coords;
+		Common::Array<bool> isUnlit;
+		if (layer.mode == kW3DModeReflection) {
+			mapReflection(mesh, modelView, coords);
+		} else if (isLightMap) {
+			// Each one is for the next light
+			if (light >= _lightTransforms.size())
+				continue;
+			mapLight(mesh, _lightTransforms[light++], part.transform, view, MIN<float>(material->reflectivity, 1), layer.mode == kW3DModeSpecularLight, coords, isUnlit);
+		} else if (layer.mode != kW3DModeNone) {
+			mapWrapped(mesh, layer, coords);
+		} else {
+			coords = mesh.texCoords[layer.index < mesh.texCoords.size() ? layer.index : 0];
+		}
+		if (coords.size() != mesh.positions.size())
 			continue;
+		if (!(layer.textureTransform == Math::Matrix4()))
+			transformCoords(layer.textureTransform, coords, isUnlit);
 
 		tglEnable(TGL_TEXTURE_2D);
 		tglBindTexture(TGL_TEXTURE_2D, getTexture(world, layer.texture).id);
-		TGLint wrap = layer.repeat ? TGL_REPEAT : TGL_CLAMP_TO_EDGE;
+		TGLint wrap = layer.repeat && !isLightMap ? TGL_REPEAT : TGL_CLAMP_TO_EDGE;
 		tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_S, wrap);
 		tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_T, wrap);
 		tglEnableClientState(TGL_TEXTURE_COORD_ARRAY);
-		tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), coords->data());
+		tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), coords.data());
 
 		if (i == 0 && !isFirstOnTop) {
-			tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, layer.blendFunction == kLayerReplace ? TGL_REPLACE : TGL_MODULATE);
+			tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, layer.blendFunction == kW3DLayerReplace ? TGL_REPLACE : TGL_MODULATE);
 			drawFaces(mesh, isTransparent, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
 			continue;
 		}
 
 		// Not lit again. Without TGL_LIGHTING the depth would differ slightly.
-		bool isConstant = layer.blendFunction == kLayerBlend && layer.blendSource == kBlendConstant;
+		bool isConstant = layer.blendFunction == kW3DLayerBlend && layer.blendSource == kW3DBlendConstant;
 		const TGLfloat black[] = { 0, 0, 0, isConstant ? layer.blendConstant : 1 };
 		const TGLfloat white[] = { 1, 1, 1, 1 };
 		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_AMBIENT, black);
@@ -416,13 +505,14 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, black);
 		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, white);
 		tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, TGL_MODULATE);
-		if (layer.blendFunction == kLayerMultiply)
+		if (layer.blendFunction == kW3DLayerMultiply)
 			drawFaces(mesh, true, TGL_DST_COLOR, TGL_ZERO);
-		else if (layer.blendFunction == kLayerAdd)
+		else if (layer.blendFunction == kW3DLayerAdd)
 			drawFaces(mesh, true, TGL_ONE, TGL_ONE);
 		else
-			drawFaces(mesh, layer.blendFunction == kLayerBlend, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
+			drawFaces(mesh, layer.blendFunction == kW3DLayerBlend, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
 	}
+
 }
 
 Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height) {

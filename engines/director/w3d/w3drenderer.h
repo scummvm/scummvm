@@ -66,6 +66,7 @@ private:
 	int _width = 0;
 	int _height = 0;
 	uint _faces = 0;
+	Common::Array<Math::Matrix4> _lightTransforms;	// Without the ambient ones
 	Common::HashMap<Common::String, Texture, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _textures;
 };
 
