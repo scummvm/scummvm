@@ -103,7 +103,8 @@ enum GameVar {
 	kVarCombos = 28,       // number of flags 250..254 obtained
 	kVarEyeState = 42,     // room 0 eye sequence state (0..9, then 10..19 once opened)
 	kVarTvSlot = 44,       // room 28: last selected TV screen (1..16)
-	kVarRoom10Seq = 45     // room 10 timer sequence (1 -> 2 -> 0)
+	kVarRoom10Seq = 45,    // room 10 timer sequence (1 -> 2 -> 0)
+	kVarRoom15Quiet = 21   // room 15: when 1, its ambient sample 14 is not played
 };
 
 // Room 28 TV wall: 4 x 4 screens, numbered 1..16 row by row
@@ -249,6 +250,9 @@ public:
 
 	// Sound (original Sound.c)
 	void sfxPlay(int16 n, int16 pan, int16 volume);
+	Audio::AudioStream *sfxMakeStream(int16 n, const char *caller);
+	void ambientPlaySample(int16 n, int16 volume);
+	void ambientRandom();
 	void playVoice();
 	bool isVoicePlaying();
 	void playMusic();
@@ -456,6 +460,7 @@ private:
 	Common::Array<uint32> _sfxRiff;
 	// Single sound effect channel and its pan 0..127
 	Audio::SoundHandle _sfxHandle;
+	Audio::SoundHandle _ambientHandle; // second sample handle, used by some ambient sounds
 	Audio::SoundHandle _musicHandle;
 	Audio::SoundHandle _voiceHandle;
 	int16 _soundState;    // 1: no music (voice or nothing), 2: room or thought music (loops), 3: intro music

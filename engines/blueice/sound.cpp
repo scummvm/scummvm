@@ -43,10 +43,39 @@ int8 BlueIceEngine::panToBalance(int16 pan) {
 	return (int8)CLIP((pan - 64) * 2, -127, 127);
 }
 
-// Original sfx_play(n, pan, vol): copies room sample n into the sfx buffer and starts it on the
-// single sfx sample handle (a new sample replaces the playing one).
+// Room sample n, copied: it keeps playing when the room (and _icxData) changes. nullptr if the
+// room has no such sample.
 // The sample is the data chunk of the RIFF WAV (RIFF + 0x2C, size in the dword before it), the
 // WAV header is not read. The original also caps the size at 399999 bytes, no sample reaches it.
+Audio::AudioStream *BlueIceEngine::sfxMakeStream(int16 n, const char *caller) {
+	if (_sfxRiff.empty()) {
+		debugC(1, kDebugSound, "%s: room %d has no samples", caller, _room);
+		return nullptr;
+	}
+	uint32 riff;
+	if (n >= 0 && n < (int16)_sfxRiff.size())
+		riff = _sfxRiff[n];
+	else if (n >= 0 && (n < kSfxSlots || n == (int16)_sfxRiff.size()))
+		riff = _sfxRiff[0];
+	else {
+		// The original plays a sample of an earlier room
+		warning("%s: room %d has no sample %d", caller, _room, n);
+		return nullptr;
+	}
+
+	uint32 len = READ_LE_UINT32(_icxData + riff + 0x2C - 4);
+	byte *data = (byte *)malloc(len);
+	memcpy(data, _icxData + riff + 0x2C, len);
+
+	debugC(1, kDebugSound, "%s: room %d, sample %d of %d, %d bytes", caller, _room, n, (int)_sfxRiff.size(), (int)len);
+
+	// Like the original, every sample is played as 16-bit mono 11025 Hz, although a few of them
+	// are stereo or 22050 Hz and play at the wrong speed. To be checked later (see TODO).
+	return Audio::makeRawStream(data, len, 11025, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
+}
+
+// Original sfx_play(n, pan, vol): copies room sample n into the sfx buffer and starts it on the
+// single sfx sample handle (a new sample replaces the playing one).
 void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
 	// Like the original, sound effects only play along with the music, not while the room
 	// voice plays
@@ -57,33 +86,10 @@ void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
 
 	// TODO: nothing is played when the sound is off
 
-	if (_sfxRiff.empty()) {
-		debugC(1, kDebugSound, "sfxPlay: room %d has no samples", _room);
+	Audio::AudioStream *stream = sfxMakeStream(n, "sfxPlay");
+	if (!stream)
 		return;
-	}
-	uint32 riff;
-	if (n >= 0 && n < (int16)_sfxRiff.size())
-		riff = _sfxRiff[n];
-	else if (n >= 0 && (n < kSfxSlots || n == (int16)_sfxRiff.size()))
-		riff = _sfxRiff[0];
-	else {
-		// The original plays a sample of an earlier room
-		warning("sfxPlay: room %d has no sample %d", _room, n);
-		return;
-	}
-
-	// The sample is copied, it keeps playing when the room (and _icxData) changes
-	uint32 len = READ_LE_UINT32(_icxData + riff + 0x2C - 4);
-	byte *data = (byte *)malloc(len);
-	memcpy(data, _icxData + riff + 0x2C, len);
-
-	// Like the original, every sample is played as 16-bit mono 11025 Hz, although a few of them
-	// are stereo or 22050 Hz and play at the wrong speed. To be checked later (see TODO).
-	Audio::AudioStream *stream = Audio::makeRawStream(data, len, 11025,
-		Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
-
-	debugC(1, kDebugSound, "sfxPlay: room %d, sample %d of %d, %d bytes, pan %d, music volume %d",
-	       _room, n, (int)_sfxRiff.size(), (int)len, pan, volume);
+	debugC(1, kDebugSound, "sfxPlay: pan %d, music volume %d", pan, volume);
 
 	_mixer->stopHandle(_sfxHandle);
 	_mixer->playStream(Audio::Mixer::kSFXSoundType, &_sfxHandle, stream, -1, Audio::Mixer::kMaxChannelVolume, panToBalance(pan));
@@ -91,6 +97,23 @@ void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
 	// The music is lowered to 'volume', soundService raises it again once the sample ends
 	setMusicVolume(volume);
 	_sfxPan = pan;
+}
+
+// Original ambient_playSample(n, vol): like sfx_play, but on a second sample handle, centred. The
+// music is lowered to 'volume' too, but soundService raises it again at once, as it only checks
+// the first handle.
+void BlueIceEngine::ambientPlaySample(int16 n, int16 volume) {
+	// TODO: nothing is played when the sound is off
+	if (_soundState == 1)
+		return;
+
+	Audio::AudioStream *stream = sfxMakeStream(n, "ambientPlaySample");
+	if (!stream)
+		return;
+
+	_mixer->stopHandle(_ambientHandle);
+	_mixer->playStream(Audio::Mixer::kSFXSoundType, &_ambientHandle, stream);
+	setMusicVolume(volume);
 }
 
 // Original play_voice: streams <lang>\voiceNN.raw (NN = room, voice01.raw if missing), raw 16-bit
@@ -213,13 +236,19 @@ void BlueIceEngine::soundStopAll() {
 	_soundState = 1;
 }
 
-// Original ambient_update, first part: while the sound effect plays, its pan moves by
-// _sfxPanSpeed each room update according to _sfxPanMotion.
-// TODO: the second part, random ambient sounds when no sample plays
+// Original ambient_update: while the sound effect plays, its pan moves by
+// _sfxPanSpeed each room update according to _sfxPanMotion. When no sample plays, a random
+// ambient sound may start.
 void BlueIceEngine::ambientUpdate() {
 	// TODO: nothing happens when the sound is off
-	if (!_mixer->isSoundHandleActive(_sfxHandle))
+
+	// While a sample plays, the pan of the first handle moves. Otherwise, a random ambient sound
+	// of the room may start (not while the voice plays).
+	if (!_mixer->isSoundHandleActive(_sfxHandle) && !_mixer->isSoundHandleActive(_ambientHandle)) {
+		if (_soundState != 1)
+			ambientRandom();
 		return;
+	}
 
 	switch (_sfxPanMotion) {
 	case kPanRightClamp:
@@ -263,6 +292,26 @@ void BlueIceEngine::ambientUpdate() {
 	}
 
 	_mixer->setChannelBalance(_sfxHandle, panToBalance(_sfxPan));
+}
+
+// Original ambient_update: the first ambient sound of the room whose chance is above rand() is
+// played, with its pan motion. Room 15 sample 14 is not played while kVarRoom15Quiet is 1.
+void BlueIceEngine::ambientRandom() {
+	for (int i = 0; i < kAmbientSfxCount; i++) {
+		const AmbientSfx &a = kAmbientSfx[i];
+		if (a.room != _room || a.chance <= (int)_rnd.getRandomNumber(32767))
+			continue;
+		if (a.room == 15 && a.sample == 14 && _vars[kVarRoom15Quiet] == 1)
+			continue;
+
+		if (a.motion < 7)
+			sfxPlay(a.sample - 1, a.pan, 100);
+		else
+			ambientPlaySample(a.sample - 1, 100);
+		_sfxPanMotion = a.motion;
+		_sfxPanSpeed = a.speed;
+		break;
+	}
 }
 
 } // End of namespace BlueIce

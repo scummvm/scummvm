@@ -72,6 +72,16 @@ struct RoomAnim {
 	int16 y;
 };
 
+// Original ambient sound record (8 bytes): random sound effect of a room
+struct AmbientSfx {
+	int16 room;
+	int16 chance;  // played when rand() (0..32767) is below it, once per room update
+	byte sample;   // room sample + 1
+	byte pan;
+	byte motion;   // PanMotion, 7: second sample handle, centred, without pan motion
+	byte speed;    // pan step
+};
+
 // Original struct RoomText (5 bytes): an extra #MISC entry printed after the text of a display
 // action (text_printEntry), when its flag / var condition holds
 struct RoomText {
@@ -130,6 +140,7 @@ static const int kFlagComboCount = 31;
 static const int kRoomSpriteDefCount = 401;
 static const int kRoomTimerCount = 112;
 static const int kRoomAnimCount = 24;
+static const int kAmbientSfxCount = 34;
 static const int kHotspotCount = 636;
 static const int kPointerAnimCount = 23;
 static const int kPictureCount = 20;
@@ -144,6 +155,8 @@ extern const RoomSpriteDef kRoomSpriteDefs[kRoomSpriteDefCount];
 extern const RoomTimer kRoomTimers[kRoomTimerCount];
 // Room animations
 extern const RoomAnim kRoomAnims[kRoomAnimCount];
+// Ambient sounds
+extern const AmbientSfx kAmbientSfx[kAmbientSfxCount];
 extern const Hotspot kHotspots[kHotspotCount];
 // Pointer animations (frames of ptrs.img, 0 = end): consumed item (Hotspot.takeItem - 100) or held item
 extern const int16 kPointerAnims[kPointerAnimCount][10];
