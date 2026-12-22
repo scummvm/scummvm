@@ -269,6 +269,7 @@ static const MethodProto methods[] = {
 	{ "newCamera",		m_new<Shockwave3DObject::kCamera>,			1, 1, 850 },
 	{ "newGroup",		m_new<Shockwave3DObject::kGroup>,			1, 1, 850 },
 	{ "newLight",		m_new<Shockwave3DObject::kLight>,			1, 2, 850 },
+	{ "newMesh",		m_new<Shockwave3DObject::kMesh>,			1, 13, 850 },
 	{ "newModel",		m_new<Shockwave3DObject::kModel>,			1, 2, 850 },
 	{ "newModelResource", m_new<Shockwave3DObject::kModelResource>,	2, 3, 850 },
 	{ "newShader",		m_new<Shockwave3DObject::kShader>,			2, 2, 850 },

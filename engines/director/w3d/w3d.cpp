@@ -1200,6 +1200,15 @@ void W3DWorld::updateShaders(W3DNode &node) {
 		node.shaders.resize(_modelResources[index]->type == kW3DResourceParticle ? 1 : _modelResources[index]->meshes.size());
 	for (uint i = old; i < node.shaders.size(); i++)
 		node.shaders[i] = "DefaultShader";
+
+	// Director gives the shaders of the faces to the models only once
+	if (index >= 0 && _modelResources[index]->source.hasNewShaders) {
+		W3DMeshSource &source = _modelResources[index]->source;
+		for (auto &it : _nodes)
+			if (it->type == kW3DNodeModel && it->resource.equalsIgnoreCase(node.resource))
+				it->shaders = source.shaders;
+		source.hasNewShaders = false;
+	}
 }
 
 void W3DWorld::setResource(W3DNode &node, const Common::String &resource) {

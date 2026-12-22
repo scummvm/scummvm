@@ -79,10 +79,14 @@ void W3DModelResource::build() {
 	if (!isGenerated())
 		return;
 
-	meshes.clear();
-	for (int side = 0; side < 2; side++)
-		if (sides & (1 << side))
-			buildSide(side == 1);
+	if (type == kW3DResourceMesh) {
+		source.build(meshes);
+	} else {
+		meshes.clear();
+		for (int side = 0; side < 2; side++)
+			if (sides & (1 << side))
+				buildSide(side == 1);
+	}
 
 	// The sphere around the middle of the bounding box
 	Math::Vector3d low, high;

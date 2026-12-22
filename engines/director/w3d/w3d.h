@@ -371,6 +371,7 @@ struct W3DMesh {
 	Common::Array<Math::Vector3d> positions;
 	Common::Array<Math::Vector3d> normals;
 	Common::Array<Common::Array<Math::Vector2d> > texCoords;	// One array per layer
+	Common::Array<Math::Vector3d> colors;	// Used instead of the diffuse color of the material, if there are any
 	Common::Array<W3DFace> faces;
 	Common::Array<W3DBoneWeight> weights;	// Vertices without a bone do not move
 
@@ -380,6 +381,27 @@ struct W3DMesh {
 	Common::Array<W3DUpdate> updates;
 
 	Common::Array<W3DFace> getFaces(uint32 resolution) const;
+};
+
+// What newMesh() makes, the meshes are built from it. The corners of a face have
+// separate indexes for each kind of value.
+struct W3DMeshSource {
+	struct Face {
+		W3DFace positions{}, normals{}, colors{};
+		Common::Array<W3DFace> texCoords;	// One for each layer
+		Common::String shader = "DefaultShader";
+	};
+
+	Common::Array<Math::Vector3d> positions, normals, colors;
+	Common::Array<Common::Array<Math::Vector2d> > texCoords;	// One array per layer
+	Common::Array<Face> faces;
+
+	Common::Array<Common::String> shaders;	// Of the built meshes
+	bool hasNewShaders = false;		// The models do not have them yet
+
+	void allocate(uint faceCount, uint vertexCount, uint normalCount, uint colorCount, const Common::Array<uint> &texCoordCounts);
+	void generateNormals(bool isSmooth);
+	void build(Common::Array<W3DMesh> &meshes);
 };
 
 // Which shader is used for each mesh
@@ -394,7 +416,8 @@ enum W3DResourceType {
 	kW3DResourceBox,
 	kW3DResourceSphere,
 	kW3DResourceCylinder,
-	kW3DResourceParticle
+	kW3DResourceParticle,
+	kW3DResourceMesh
 };
 
 enum W3DBoxSide {
@@ -476,6 +499,7 @@ struct W3DModelResource : public W3DItem {
 	float startAngle = 0, endAngle = 360;
 
 	W3DParticles particles;		// Only used by kW3DResourceParticle
+	W3DMeshSource source;		// Only used by kW3DResourceMesh
 
 	bool isGenerated() const { return type != kW3DResourceFile; }
 	// Makes the meshes of a generated shape

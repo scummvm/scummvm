@@ -390,6 +390,11 @@ static void drawFaces(const W3DMesh &mesh, bool blend, TGLenum source, TGLenum d
 	tglDrawElements(TGL_TRIANGLES, mesh.faces.size() * 3, TGL_UNSIGNED_INT, mesh.faces.data());
 }
 
+static void endColors() {
+	tglDisable(TGL_COLOR_MATERIAL);
+	tglDisableClientState(TGL_COLOR_ARRAY);
+}
+
 void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {
 	const W3DMesh &mesh = *part.mesh;
 	if (mesh.faces.empty() || mesh.normals.size() != mesh.positions.size())
@@ -398,6 +403,7 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	// The usable texture layers. Those without texture coordinates of their own use the first ones.
 	Common::Array<const W3DTextureLayer *> layers;
 	bool hasAlpha = false;
+	const bool hasColors = !mesh.colors.empty() && mesh.colors.size() == mesh.positions.size();
 	for (auto &layer : part.shader->layers) {
 		if (mesh.texCoords.empty() && layer.mode == kW3DModeNone)
 			continue;
@@ -427,6 +433,13 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, hasSpecular && layers.empty() ? specular : noSpecular);
 	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, material->emissive.getData());
 	tglMaterialf(TGL_FRONT_AND_BACK, TGL_SHININESS, CLIP<float>(material->reflectivity, 0, 1) * 128);
+
+	if (hasColors) {
+		tglEnableClientState(TGL_COLOR_ARRAY);
+		tglColorPointer(3, TGL_FLOAT, sizeof(Math::Vector3d), mesh.colors.data());
+		tglColorMaterial(TGL_FRONT_AND_BACK, TGL_DIFFUSE);
+		tglEnable(TGL_COLOR_MATERIAL);
+	}
 
 	bool isTransparent = part.shader->transparent && (material->opacity < 1 || hasAlpha);
 	tglDepthMask(isTransparent ? TGL_FALSE : TGL_TRUE);
@@ -497,6 +510,7 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 			continue;
 		}
 
+		endColors();
 		// Not lit again. Without TGL_LIGHTING the depth would differ slightly.
 		bool isConstant = layer.blendFunction == kW3DLayerBlend && layer.blendSource == kW3DBlendConstant;
 		const TGLfloat black[] = { 0, 0, 0, isConstant ? layer.blendConstant : 1 };
@@ -513,6 +527,8 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		else
 			drawFaces(mesh, layer.blendFunction == kW3DLayerBlend, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
 	}
+
+	endColors();
 
 	// The highlights are not colored by the texture
 	if (hasSpecular && !layers.empty() && layers[0]->blendFunction != kW3DLayerReplace) {
@@ -718,6 +734,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 				mesh->positions = part.mesh->positions;
 				mesh->normals = part.mesh->normals;
 				mesh->texCoords = part.mesh->texCoords;
+				mesh->colors = part.mesh->colors;
 				mesh->faces = resolution < model.maxResolution ? part.mesh->getFaces(resolution) : part.mesh->faces;
 				if (hasBones)
 					node->bonesPlayer.deform(*mesh, part.mesh->weights);

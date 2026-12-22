@@ -52,11 +52,15 @@ public:
 		kResourceLod,
 		// Model resources with other properties
 		kParticle,
+		kMesh,
 		// Parts of them
 		kEmitter,
 		kColorRange,
 		kSizeRange,
-		kBlendRange
+		kBlendRange,
+		kMeshFace,
+		kMeshLayer,			// The texture coordinates of a mesh
+		kMeshFaceLayer
 	};
 
 	Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item);
@@ -90,6 +94,13 @@ public:
 	Datum getPropRef(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	void setPropElement(const Common::String &propName, const Datum &index, const Datum &value);
+	// These are for long lists, which would take too much time to make each time.
+	// They return false for all others.
+	bool getListElement(const Common::String &propName, const Datum &index, Datum &result);
+	bool getListCount(const Common::String &propName, int &count) const;
+	// Returns false if it is not one made by newMesh()
+	bool buildMesh();
+	bool generateNormals(bool isSmooth);
 	bool equals(const AbstractObject *obj) const override;
 
 	bool isNode() const { return _type <= kModel; }
@@ -125,6 +136,12 @@ private:
 	void setParticleProp(int prop, const Datum &value);
 	Datum getPlayerProp(int prop);
 	void setPlayerProp(int prop, const Datum &value);
+	W3DMeshSource &meshSource() const { return static_cast<W3DModelResource &>(*_item).source; }
+	Datum getMeshElement(int prop, uint index) const;
+	void setMeshElement(int prop, uint index, const Datum &value);
+	Datum getMeshProp(int prop);
+	void setMeshProp(int prop, const Datum &value);
+	uint getMeshCount(int prop) const;
 	W3DTextureLayer &getLayer(uint index) const;
 	Datum getLayerProp(int prop, uint index);
 	void setLayerProp(int prop, uint index, const Datum &value);
@@ -133,7 +150,8 @@ private:
 	Common::SharedPtr<W3DWorld> _world;
 	Type _type;
 	Common::SharedPtr<W3DItem> _item;
-	uint _index = 0;	// Of a bone
+	uint _index = 0;	// Of a bone, a face of a mesh or a layer of it
+	uint _layer = 0;	// Of a face
 };
 
 } // End of namespace Director

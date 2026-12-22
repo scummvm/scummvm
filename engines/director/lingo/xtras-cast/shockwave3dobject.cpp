@@ -29,7 +29,7 @@ namespace Director {
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
 	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod",
-	"particle", "emitter", "colorRange", "sizeRange", "blendRange"
+	"particle", "mesh", "emitter", "colorRange", "sizeRange", "blendRange", "face", "textureLayer", "textureLayer"
 };
 
 static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
@@ -62,6 +62,9 @@ enum Shockwave3DObject::Prop : int {
 	kBlendFunction, kBlendSource, kBlendConstant,
 	// Model resources
 	kResourceType,
+	// Meshes, these are lists
+	kVertexList, kNormalList, kColorList, kTexCoordList, kFace, kMeshTextureLayer,
+	kFaceVertices, kFaceNormals, kFaceColors, kFaceTexCoords, kFaceShader,
 	// Particles
 	kLifetime, kGravity, kWind, kDrag, kParticleTexture, kTweenMode, kPaused, kFaceCamera, kUseUpVector, kUpVector,
 	kEmitterProp, kColorRangeProp, kSizeRangeProp, kBlendRangeProp, kRangeStart, kRangeEnd,
@@ -87,7 +90,7 @@ static const char *const textureModeNames[] = {
 };
 static const char *const blendFunctionNames[] = { "replace", "add", "multiply", "blend", nullptr };
 static const char *const blendSourceNames[] = { "alpha", "constant", nullptr };
-static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", "particle", nullptr };
+static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", "particle", "mesh", nullptr };
 static const char *const sideNames[] = { "", "front", "back", "both", nullptr };
 static const char *const tweenModeNames[] = { "age", "velocity", nullptr };
 static const char *const emitterModeNames[] = { "stream", "burst", nullptr };
@@ -113,6 +116,7 @@ struct Shockwave3DObject::ResourceProp {
 static const float kMaxSize = 1e30f;
 // More is accepted by Director, but it would only take all the memory
 static const float kMaxVertices = 200;
+static const int kMaxMeshSize = 1 << 20;
 
 #define TYPE(x) (1 << Shockwave3DObject::x)
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
@@ -121,7 +125,7 @@ static const float kMaxVertices = 200;
 #define RANGES (TYPE(kColorRange) | TYPE(kSizeRange) | TYPE(kBlendRange))
 
 const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
-	{ ((1 << kListCount) - 1) | TYPE(kParticle), "name",					kName, false },
+	{ ((1 << kListCount) - 1) | TYPE(kParticle) | TYPE(kMesh), "name",					kName, false },
 	{ NODES,					"boundingSphere",		kBoundingSphere, false },
 	{ NODES,					"child",				kChild, false },
 	{ NODES,					"parent",				kParent, false },
@@ -182,7 +186,20 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"transparent",			kTransparent, false },
 	{ TYPE(kShader),			"type",					kShaderType, false },
 	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
-	{ TYPE(kModelResource) | TYPE(kParticle), "type",	kResourceType, false },
+	{ TYPE(kModelResource) | TYPE(kParticle) | TYPE(kMesh), "type",	kResourceType, false },
+	{ TYPE(kMesh),				"vertexList",			kVertexList, false },
+	{ TYPE(kMesh),				"normalList",			kNormalList, false },
+	{ TYPE(kMesh),				"colorList",			kColorList, false },
+	{ TYPE(kMesh) | TYPE(kMeshLayer), "textureCoordinateList", kTexCoordList, false },
+	{ TYPE(kMesh) | TYPE(kMeshLayer), "texcoordList",	kTexCoordList, false },
+	{ TYPE(kMesh),				"face",					kFace, false },
+	{ TYPE(kMesh) | TYPE(kMeshFace), "textureLayer",	kMeshTextureLayer, false },
+	{ TYPE(kMeshFace),			"vertices",				kFaceVertices, false },
+	{ TYPE(kMeshFace),			"normals",				kFaceNormals, false },
+	{ TYPE(kMeshFace),			"colors",				kFaceColors, false },
+	{ TYPE(kMeshFace) | TYPE(kMeshFaceLayer), "textureCoordinates", kFaceTexCoords, false },
+	{ TYPE(kMeshFace) | TYPE(kMeshFaceLayer), "texcoords", kFaceTexCoords, false },
+	{ TYPE(kMeshFace),			"shader",				kFaceShader, false },
 	{ TYPE(kParticle),			"lifetime",				kLifetime, false },
 	{ TYPE(kParticle),			"gravity",				kGravity, false },
 	{ TYPE(kParticle),			"wind",					kWind, false },
@@ -372,7 +389,7 @@ Shockwave3DObject::Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, T
 }
 
 Shockwave3DObject::Shockwave3DObject(const Shockwave3DObject &src)
-		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item), _index(src._index) {
+		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item), _index(src._index), _layer(src._layer) {
 }
 
 Shockwave3DObject::Type Shockwave3DObject::findList(const Common::String &name) {
@@ -468,7 +485,7 @@ Common::String Shockwave3DObject::asString() {
 
 bool Shockwave3DObject::equals(const AbstractObject *obj) const {
 	const Shockwave3DObject *other = dynamic_cast<const Shockwave3DObject *>(obj);
-	return other && other->_type == _type && other->_item == _item && other->_index == _index;
+	return other && other->_type == _type && other->_item == _item && other->_index == _index && other->_layer == _layer;
 }
 
 Datum Shockwave3DObject::makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const {
@@ -490,6 +507,8 @@ const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::St
 	Type type = _type;
 	if (type == kModelResource && static_cast<const W3DModelResource &>(*_item).type == kW3DResourceParticle)
 		type = kParticle;
+	else if (type == kModelResource && static_cast<const W3DModelResource &>(*_item).type == kW3DResourceMesh)
+		type = kMesh;
 	for (const PropProto *p = _props; p->name; p++)
 		if ((p->types & (1 << type)) && (propName.equalsIgnoreCase(p->name) ||
 				(p->isLayer && propName.equalsIgnoreCase(Common::String(p->name) + "List"))))
@@ -638,6 +657,19 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return makeObject(kBlendRange, _item);
 	case kResourceType:
 		return makeSymbol(resourceTypeNames[static_cast<const W3DModelResource &>(*_item).type]);
+
+	case kVertexList:
+	case kNormalList:
+	case kColorList:
+	case kTexCoordList:
+	case kFace:
+	case kMeshTextureLayer:
+	case kFaceVertices:
+	case kFaceNormals:
+	case kFaceColors:
+	case kFaceTexCoords:
+	case kFaceShader:
+		return getMeshProp(proto->prop);
 
 	// Motions
 	case kDuration:
@@ -1110,6 +1142,175 @@ void Shockwave3DObject::setParticleProp(int prop, const Datum &value) {
 	}
 }
 
+uint Shockwave3DObject::getMeshCount(int prop) const {
+	const W3DMeshSource &source = meshSource();
+	switch (prop) {
+	case kVertexList:
+		return source.positions.size();
+	case kNormalList:
+		return source.normals.size();
+	case kColorList:
+		return source.colors.size();
+	case kTexCoordList:
+		return _index < source.texCoords.size() ? source.texCoords[_index].size() : 0;
+	case kFace:
+		return source.faces.size();
+	default:
+		return source.texCoords.size();
+	}
+}
+
+Datum Shockwave3DObject::getMeshElement(int prop, uint index) const {
+	const W3DMeshSource &source = meshSource();
+	if (index >= getMeshCount(prop)) {
+		g_lingo->lingoError("Value out of range");
+		return Datum();
+	}
+
+	switch (prop) {
+	case kVertexList:
+		return Datum(new VectorObject(source.positions[index]));
+	case kNormalList:
+		return Datum(new VectorObject(source.normals[index]));
+	case kColorList:
+		return makeColor(source.colors[index].x(), source.colors[index].y(), source.colors[index].z());
+	case kTexCoordList: {
+		Datum list = makeList();
+		list.u.farr->arr.push_back(makeFloat(source.texCoords[_index][index].getX()));
+		list.u.farr->arr.push_back(makeFloat(source.texCoords[_index][index].getY()));
+		return list;
+	}
+	default: {
+		Shockwave3DObject *part = new Shockwave3DObject(_world, prop == kFace ? kMeshFace : _type == kMeshFace ? kMeshFaceLayer : kMeshLayer, _item);
+		part->_index = part->_type == kMeshFaceLayer ? _index : index;
+		part->_layer = part->_type == kMeshFaceLayer ? index : 0;
+		return Datum(part);
+	}
+	}
+}
+
+void Shockwave3DObject::setMeshElement(int prop, uint index, const Datum &value) {
+	if (index >= getMeshCount(prop))	// Director ignores it
+		return;
+
+	W3DMeshSource &source = meshSource();
+	Math::Vector4d color;
+	switch (prop) {
+	case kVertexList:
+		getVector(value, source.positions[index]);
+		break;
+	case kNormalList:
+		getVector(value, source.normals[index]);
+		break;
+	case kColorList:
+		if (getColor(value, color))
+			source.colors[index] = Math::Vector3d(color.x(), color.y(), color.z());
+		break;
+	default: {
+		float x, y;
+		if (value.type != ARRAY || value.u.farr->arr.size() != 2)
+			g_lingo->lingoError("Wrong type");
+		else if (getFloat(value.u.farr->arr[0], x) && getFloat(value.u.farr->arr[1], y))
+			source.texCoords[_index][index] = Math::Vector2d(x, y);
+		break;
+	}
+	}
+}
+
+Datum Shockwave3DObject::getMeshProp(int prop) {
+	Datum list = makeList();
+	W3DMeshSource &source = meshSource();
+	if (prop < kFaceVertices) {
+		if (prop == kTexCoordList && _index >= source.texCoords.size()) {
+			g_lingo->lingoError("Index out of range");
+			return Datum();
+		}
+		const uint count = getMeshCount(prop);
+		for (uint i = 0; i < count; i++)
+			list.u.farr->arr.push_back(getMeshElement(prop, i));
+		return list;
+	}
+
+	const W3DMeshSource::Face &face = source.faces[_index];
+	if (prop == kFaceShader) {
+		int shader = W3DWorld::find(_world->_shaders, face.shader);
+		return shader >= 0 ? makeObject(kShader, _world->_shaders[shader]) : Datum();
+	}
+	if (prop == kFaceTexCoords && _layer >= face.texCoords.size()) {
+		g_lingo->lingoError("Index out of range");
+		return Datum();
+	}
+	const W3DFace &corners = prop == kFaceVertices ? face.positions : prop == kFaceNormals ? face.normals : prop == kFaceColors ? face.colors : face.texCoords[_layer];
+	for (int i = 0; i < 3; i++)
+		list.u.farr->arr.push_back(Datum((int)corners.vertices[i] + 1));
+	return list;
+}
+
+void Shockwave3DObject::setMeshProp(int prop, const Datum &value) {
+	W3DMeshSource &source = meshSource();
+	if (prop == kFaceShader) {
+		const Shockwave3DObject *shader = toObject(value);
+		if (shader && shader->_type == kShader)
+			source.faces[_index].shader = shader->_item->name;
+		else
+			g_lingo->lingoError("Invalid parameter");
+		return;
+	}
+	if (value.type != ARRAY || (prop >= kFaceVertices && value.u.farr->arr.size() != 3) || prop == kFace || prop == kMeshTextureLayer) {
+		g_lingo->lingoError("Wrong type");
+		return;
+	}
+	if (prop < kFaceVertices) {
+		for (uint i = 0; i < value.u.farr->arr.size(); i++)
+			setMeshElement(prop, i, value.u.farr->arr[i]);
+		return;
+	}
+
+	W3DMeshSource::Face &face = source.faces[_index];
+	if (prop == kFaceTexCoords && _layer >= face.texCoords.size())
+		return;
+	W3DFace &corners = prop == kFaceVertices ? face.positions : prop == kFaceNormals ? face.normals : prop == kFaceColors ? face.colors : face.texCoords[_layer];
+	const uint count = prop == kFaceVertices ? source.positions.size() : prop == kFaceNormals ? source.normals.size() :
+		prop == kFaceColors ? source.colors.size() : source.texCoords[_layer].size();
+	for (int i = 0; i < 3; i++) {
+		const int index = value.u.farr->arr[i].asInt() - 1;
+		if (index >= 0 && index < (int)count)	// Director ignores the others
+			corners.vertices[i] = index;
+	}
+}
+
+bool Shockwave3DObject::getListElement(const Common::String &propName, const Datum &index, Datum &result) {
+	const PropProto *proto = findProp(propName);
+	if (!proto || proto->prop < kVertexList || proto->prop > kMeshTextureLayer)
+		return false;
+	result = getMeshElement(proto->prop, index.asInt() - 1);
+	return true;
+}
+
+bool Shockwave3DObject::getListCount(const Common::String &propName, int &count) const {
+	const PropProto *proto = findProp(propName);
+	if (!proto || proto->prop < kVertexList || proto->prop > kMeshTextureLayer)
+		return false;
+	count = getMeshCount(proto->prop);
+	return true;
+}
+
+bool Shockwave3DObject::buildMesh() {
+	if (_type != kModelResource || static_cast<W3DModelResource &>(*_item).type != kW3DResourceMesh)
+		return false;
+	W3DModelResource &resource = static_cast<W3DModelResource &>(*_item);
+	resource.build();
+	_world->updateModels(resource);
+	return true;
+}
+
+bool Shockwave3DObject::generateNormals(bool isSmooth) {
+	if (_type != kModelResource || static_cast<W3DModelResource &>(*_item).type != kW3DResourceMesh)
+		return false;
+	meshSource().generateNormals(isSmooth);
+	return true;
+}
+
 Datum Shockwave3DObject::getPropRef(const Common::String &propName) {
 	Datum d = getProp(propName);
 	if (const PropProto *proto = findProp(propName))
@@ -1247,6 +1448,8 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 	int i = index.asInt() - 1;
 	if (proto && proto->isLayer) {
 		setLayerProp(proto->prop, i, value);
+	} else if (proto && proto->prop >= kVertexList && proto->prop <= kTexCoordList) {
+		setMeshElement(proto->prop, i, value);
 	} else if (proto && proto->prop == kShaderList) {
 		const Shockwave3DObject *shader = toObject(value);
 		if (!shader || shader->_type != kShader)
@@ -1305,6 +1508,10 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	if (isPlayer()) {
 		setPlayerProp(proto->prop, value);
+		return;
+	}
+	if (proto->prop >= kVertexList && proto->prop <= kFaceShader) {
+		setMeshProp(proto->prop, value);
 		return;
 	}
 	if ((proto->types & (TYPE(kParticle) | TYPE(kEmitter) | RANGES)) && proto->prop != kName && proto->prop != kResourceType) {
@@ -1588,13 +1795,16 @@ static Graphics::Surface *makeTextureImage(Graphics::Surface *image) {
 
 Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::Array<Datum> &args) {
 	const Common::String name = args[0].asString();
+	const Type created = type;
+	if (type == kMesh)
+		type = kModelResource;
 	if (!name.empty() && W3DWorld::find(getItems(*world, type), name) >= 0) {
 		g_lingo->lingoError("Object with duplicate name already exists");
 		return Datum();
 	}
 
 	Common::SharedPtr<W3DItem> item;
-	switch (type) {
+	switch (created) {
 	case kCamera: {
 		Common::SharedPtr<W3DNode> camera = world->newNode(name, kW3DNodeView);
 		camera->fieldOfView = 30;
@@ -1641,8 +1851,8 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 	case kModelResource: {
 		int resourceType = getSymbol(args[1], resourceTypeNames);
 		int sides = args.size() > 2 ? getSymbol(args[2], sideNames) : 1;
-		if (resourceType <= 0 || sides <= 0) {
-			if (resourceType == 0)
+		if (resourceType <= 0 || resourceType == kW3DResourceMesh || sides <= 0) {
+			if (resourceType == 0 || resourceType == kW3DResourceMesh)
 				g_lingo->lingoError("Invalid parameter");
 			return Datum();
 		}
@@ -1660,6 +1870,33 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 			resource->particles.restart(1000);
 		else
 			resource->build();
+		world->_modelResources.push_back(resource);
+		item = resource;
+		break;
+	}
+	case kMesh: {
+		// The name, the numbers of faces, vertices, normals, colors, and of texture coordinates for each layer
+		if (args.size() < 3) {
+			g_lingo->lingoError("Wrong number of parameters");
+			return Datum();
+		}
+		uint counts[4] = {};
+		Common::Array<uint> texCoords;
+		for (uint i = 1; i < args.size(); i++) {
+			const int count = args[i].asInt();
+			if (count < 0 || count > kMaxMeshSize) {
+				g_lingo->lingoError("Value out of range");
+				return Datum();
+			}
+			if (i <= 4)
+				counts[i - 1] = count;
+			else if (count)
+				texCoords.push_back(count);
+		}
+		Common::SharedPtr<W3DModelResource> resource(new W3DModelResource());
+		resource->name = name;
+		resource->type = kW3DResourceMesh;
+		resource->source.allocate(counts[0], counts[1], counts[2], counts[3], texCoords);
 		world->_modelResources.push_back(resource);
 		item = resource;
 		break;
@@ -1850,6 +2087,11 @@ static bool checkNode() {
 // count(#child)
 static void m_count(int nargs) {
 	Datum prop = g_lingo->pop();
+	int count;
+	if (prop.type == SYMBOL && getMe()->getListCount(*prop.u.s, count)) {
+		g_lingo->push(Datum(count));
+		return;
+	}
 	Datum list = prop.type == SYMBOL ? getMe()->getProp(*prop.u.s) : Datum();
 	if (list.type == ARRAY) {
 		g_lingo->push(Datum((int)list.u.farr->arr.size()));
@@ -1863,7 +2105,10 @@ static void m_count(int nargs) {
 static void m_getProp(int nargs) {
 	Datum index = g_lingo->pop();
 	Datum prop = g_lingo->pop();
-	g_lingo->push(Shockwave3DObject::getElement(getMe()->getProp(prop.asString()), index));
+	Datum result;
+	if (!getMe()->getListElement(prop.asString(), index, result))
+		result = Shockwave3DObject::getElement(getMe()->getProp(prop.asString()), index);
+	g_lingo->push(result);
 }
 
 // setProp(#shaderList, 1, value)
@@ -2179,12 +2424,32 @@ static void m_getBoneID(int nargs) {
 	g_lingo->push(Datum(id));
 }
 
+// Director ignores arguments
+static void m_build(int nargs) {
+	g_lingo->dropStack(nargs);
+	if (!getMe()->buildMesh())
+		g_lingo->lingoError("build: Handler not defined for %s", getMe()->asString().c_str());
+	g_lingo->pushVoid();
+}
+
+// generateNormals(#flat) or #smooth
+static void m_generateNormals(int nargs) {
+	Datum style = g_lingo->pop();
+	const bool isSmooth = style.type == SYMBOL && style.u.s->equalsIgnoreCase("smooth");
+	const bool isFlat = style.type == SYMBOL && style.u.s->equalsIgnoreCase("flat");
+	if ((!isSmooth && !isFlat) || !getMe()->generateNormals(isSmooth))
+		g_lingo->lingoError("generateNormals: Handler not found in object");
+	g_lingo->pushVoid();
+}
+
 static const MethodProto methods[] = {
 	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },
 	{ "addToWorld",			m_addToWorld,								0, 0, 850 },
+	{ "build",				m_build,									0, 9, 850 },
 	{ "clone",				m_clone<false>,								0, 1, 850 },
 	{ "cloneDeep",			m_clone<true>,								0, 1, 850 },
 	{ "count",				m_count,									1, 1, 850 },
+	{ "generateNormals",	m_generateNormals,							1, 1, 850 },
 	{ "getBoneID",			m_getBoneID,								1, 1, 850 },
 	{ "getProp",			m_getProp,									2, 2, 850 },
 	{ "getPropRef",			m_getProp,									2, 2, 850 },
