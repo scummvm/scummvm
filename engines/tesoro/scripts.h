@@ -131,7 +131,6 @@ private:
 	ScriptRunner *_runner = nullptr;
 	Common::Array<ScriptTask *> _tasks;
 	Common::Array<byte> _text[4];
-	byte _scratch[256];
 	uint16 _savedStep = 0;
 };
 

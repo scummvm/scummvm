@@ -52,12 +52,14 @@ public:
 struct ScriptRun {
 	uint32 blockIndex = 0;
 	Level *level = nullptr;
-	byte *variables = nullptr;			// the game's variable bytes, shared by every script
+	byte *variables = nullptr;			// the variable bytes it reads and writes: the caller's, or ownVariables
+	byte ownVariables[256] = {};		// used when the caller has no variables of its own
 	uint32 pc = 0;						// the command being run or waited for
 	int32 menuStart = -1;				// where the menu being shown begins, -1 for none
 	Object *actor = nullptr;			// the object whose speech or animation the script waits for
 	Common::Array<Object *> characters;	// the block's characters, found when it started
 	uint32 sleepStart = 0;
+	uint32 speechEnd = 0;				// when the speech it waited for ended, 0 while not noted yet
 };
 
 /** Runs the compiled script blocks. */
@@ -86,8 +88,6 @@ private:
 	const ScriptLibrary &_library;
 	Common::Array<ScriptRun> _runs;
 
-	// Shared by every script, as in the original.
-	uint32 _speechEnd = 0;
 	bool _menuShown = false;
 	int32 _menuChoice = 0;
 	static const uint32 kMaxChoices = 10;

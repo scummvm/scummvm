@@ -66,6 +66,10 @@ int ScriptRunner::start(uint32 blockIndex, uint64 label, byte *variables, Level 
 	r.menuStart = -1;
 	r.pc = b.findLabel(label);
 	r.level = level;
+	if (!variables) {
+		memset(r.ownVariables, 0, sizeof(r.ownVariables));
+		variables = r.ownVariables;
+	}
 	r.variables = variables;
 	_scripts.insertScript(blockIndex, kPriorityScript);
 	_scripts.setCursorActive(false);
@@ -131,7 +135,7 @@ int ScriptRunner::execute(ScriptRun &r) {
 		case kScriptEnd:
 			return finish(r);
 		case kScriptSay: {
-			_speechEnd = 0;
+			r.speechEnd = 0;
 			const int32 who = (int32)e.word(8);
 			if (who > 0) {
 				r.actor = character(r, who - 1);
@@ -261,9 +265,9 @@ int ScriptRunner::tick(uint32 blockIndex) {
 	case kScriptSay:
 		if (_scripts.isSpeaking(r.actor))
 			return kUpdateEndPass;
-		if (_speechEnd == 0)
-			_speechEnd = _scripts.now();
-		if (_scripts.now() - _speechEnd < kSpeechPause)
+		if (r.speechEnd == 0)
+			r.speechEnd = _scripts.now();
+		if (_scripts.now() - r.speechEnd < kSpeechPause)
 			return kUpdateEndPass;
 		++r.pc;
 		break;

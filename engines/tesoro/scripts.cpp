@@ -77,10 +77,6 @@ int Scripts::start(Level *level, const char *block, const char *label, byte *var
 	uint32 index = 0;
 	while (&_library.block(index) != found)
 		++index;
-	if (!variables) {
-		memset(_scratch, 0, sizeof(_scratch));
-		variables = _scratch;
-	}
 	return _runner->start(index, nameKey64(label), variables, level);
 }
 
