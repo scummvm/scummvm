@@ -138,7 +138,7 @@ public:
 	bool isPaletteColorCycling();
 	void renderPaletteCycle(RenderMode mode = kRenderModeNormal);
 	void renderCursor(Common::Point pos, bool forceUpdate = false);
-	void updateWidgets(bool hasVideoPlayback);
+	void updateWidgets(bool hasVideoPlayback, bool isScriptRunning = false);
 
 	void invalidateRectsForMember(CastMember *member);
 

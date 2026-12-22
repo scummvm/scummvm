@@ -1503,12 +1503,15 @@ void Score::renderCursor(Common::Point pos, bool forceUpdate) {
 	_currentCursor = _defaultCursor.getRef();
 }
 
-void Score::updateWidgets(bool hasVideoPlayback) {
+void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 	for (uint16 i = 0; i < _channels.size(); i++) {
 		Channel *channel = _channels[i];
 		CastMember *cast = channel->_sprite->_cast;
 		if (hasVideoPlayback)
 			channel->updateVideoTime();
+		// Asset Xtras are drawn once per frame, or by updateStage
+		if (isScriptRunning && cast && cast->_type == kCastXtra)
+			continue;
 		if (cast && (cast->_type != kCastDigitalVideo || hasVideoPlayback) && cast->isModified()) {
 			channel->replaceWidget();
 			channel->setNeedsDraw();

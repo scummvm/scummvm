@@ -660,7 +660,7 @@ bool Lingo::execute(int targetFrame) {
 			// Also process update widgets!
 			Movie *movie = g_director->getCurrentMovie();
 			Score *score = movie->getScore();
-			score->updateWidgets(true);
+			score->updateWidgets(true, true);
 
 			if (g_system->getMillis() - lastUpdate > 20) {
 				lastUpdate = g_system->getMillis();
