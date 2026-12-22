@@ -328,6 +328,7 @@ public:
 	void menuHint();
 	void menuStory();
 	void menuRules();
+	void showQuote();
 	int16 menuTravelRoom(int16 room) const;
 	void menuTravelPrev();
 	void menuTravelNext();

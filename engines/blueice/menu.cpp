@@ -342,8 +342,8 @@ void BlueIceEngine::menuStory() {
 void BlueIceEngine::menuRules() {
 	// TODO: menu_disableItem / menu_enableItem (in-game menu bar)
 	if (_flags[kFlagQuotes]) {
-		// TODO: show_quote, then room_load
-		warning("menuRules: quotes screen not implemented");
+		showQuote();
+		roomLoad();
 		roomDraw();
 		return;
 	}
@@ -351,6 +351,68 @@ void BlueIceEngine::menuRules() {
 	screenShowRule("text\\scroll.fi1", _room < 31 ? _room : 30, 4, 0, 140);
 	waitForClick();
 	roomDraw();
+}
+
+// Original show_quote: text\quotes.fi1 with the quote sprites of the rooms whose spark is done.
+// quoteNN (NN: room) lists them as (sprite, x, y) words, the sprite number being the room of the
+// spark; text\quotes holds the 26 sprites. Shown until a click or the 'q' key.
+void BlueIceEngine::showQuote() {
+	static const int kQuoteSpriteCount = 26;
+
+	Common::Array<int16> quotes;
+	Common::String name = Common::String::format("quote%02d", _room);
+	Common::SeekableReadStream *file = openEither(name.c_str());
+	if (file) {
+		while (file->pos() + 2 <= file->size())
+			quotes.push_back(file->readSint16LE());
+		delete file;
+	}
+
+	// Not in the original: text\ files are looked for in the language folder first
+	file = openTextInLang("text\\quotes");
+	if (!file)
+		file = openEither("text\\quotes");
+	if (!file)
+		error("internal: can't open text\\quotes");
+	uint32 size = file->size();
+	byte *spriteData = new byte[size];
+	file->read(spriteData, size);
+	delete file;
+
+	const byte *sprites[kQuoteSpriteCount];
+	uint32 pos = 0;
+	for (int i = 0; i < kQuoteSpriteCount; i++) {
+		if (pos + 6 > size)
+			error("showQuote: text\\quotes is too short");
+		sprites[i] = spriteData + pos;
+		pos += 6 + READ_LE_INT16(spriteData + pos) * READ_LE_INT16(spriteData + pos + 2);
+	}
+
+	fi1LoadScreen("text\\quotes.fi1", 240, 0, 0, false, false);
+	flushMouseClicks();
+	screenUpdateAll();
+	screenSetPalette(_fi1Palette, 240);
+
+	for (uint i = 0; i + 2 < quotes.size() && quotes[i] != -1; i += 3) {
+		int16 sprite = quotes[i];
+		if (sprite < 0 || sprite >= kQuoteSpriteCount || sprite >= kSparkRoomCount) {
+			warning("showQuote: bad sprite %d in %s", sprite, name.c_str());
+			continue;
+		}
+		if (_sparkDone[sprite])
+			imgDraw(sprites[sprite], quotes[i + 1], quotes[i + 2], true);
+	}
+	screenUpdateAll();
+
+	_lastChar = 0;
+	while (!shouldQuit() && _lastChar != 'q' && !_mouseButtons) {
+		handleEvents();
+		_system->updateScreen();
+		_system->delayMillis(5);
+	}
+	flushMouseClicks();
+
+	delete[] spriteData;
 }
 
 // Original WinMain, travel: rooms 10, 14 and 27 are shown and entered as their other states
