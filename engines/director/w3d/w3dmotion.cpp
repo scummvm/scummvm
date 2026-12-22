@@ -174,8 +174,8 @@ void W3DMotionPlayer::setBoneTransform(uint index, const Math::Matrix4 &transfor
 		boneTransforms[index] = transform;
 }
 
-void W3DMotionPlayer::deform(W3DMesh &mesh) const {
-	if (!attached || !skeleton || mesh.weights.empty())
+void W3DMotionPlayer::deform(W3DMesh &mesh, const Common::Array<W3DBoneWeight> &weights) const {
+	if (!skeleton)
 		return;
 
 	Common::Array<Math::Matrix4> transforms = skeleton->getTransforms(boneTransforms);
@@ -184,10 +184,10 @@ void W3DMotionPlayer::deform(W3DMesh &mesh) const {
 
 	// The weights of a vertex follow each other
 	Math::Vector3d oldPosition, oldNormal;
-	for (uint i = 0; i < mesh.weights.size(); i++) {
-		const W3DBoneWeight &weight = mesh.weights[i];
+	for (uint i = 0; i < weights.size(); i++) {
+		const W3DBoneWeight &weight = weights[i];
 		Math::Vector3d &position = mesh.positions[weight.vertex], &normal = mesh.normals[weight.vertex];
-		if (i == 0 || mesh.weights[i - 1].vertex != weight.vertex) {
+		if (i == 0 || weights[i - 1].vertex != weight.vertex) {
 			oldPosition = position;
 			oldNormal = normal;
 			position = normal = Math::Vector3d();

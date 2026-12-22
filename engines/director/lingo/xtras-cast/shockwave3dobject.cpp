@@ -29,7 +29,7 @@ namespace Director {
 
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
-	"keyframePlayer", "bonesPlayer", "bone"
+	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod"
 };
 
 static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
@@ -46,7 +46,7 @@ enum Shockwave3DObject::Prop : int {
 	// Nodes
 	kBoundingSphere, kChild, kParent, kPointAtOrientation, kTransform, kWorldPosition,
 	// Models
-	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier,
+	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel,
 	kBoneProp, kBoneTransform, kBoneWorldTransform,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
@@ -108,6 +108,7 @@ static const float kMaxVertices = 200;
 
 #define TYPE(x) (1 << Shockwave3DObject::x)
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
+#define LODS (TYPE(kLod) | TYPE(kResourceLod))
 #define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
 
 const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
@@ -124,6 +125,10 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kModel),				"visibility",			kVisibility, false },
 	{ TYPE(kModel),				"keyframePlayer",		kKeyframePlayerProp, false },
 	{ TYPE(kModel),				"bonesPlayer",			kBonesPlayerProp, false },
+	{ TYPE(kModel) | TYPE(kModelResource), "lod",		kLodProp, false },
+	{ LODS,						"auto",					kLodAuto, false },
+	{ LODS,						"bias",					kLodBias, false },
+	{ LODS,						"level",				kLodLevel, false },
 	{ TYPE(kModel),				"modifier",				kModifier, false },
 	{ TYPE(kCamera),			"colorBuffer",			kColorBufferProp, false },
 	{ TYPE(kCamera),			"fieldOfView",			kFieldOfView, false },
@@ -487,10 +492,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		float radius = 0;
 		if (_type == kModel && index >= 0) {
 			center = w._modelResources[index]->boundingCenter;
-			float scale = 0;
-			for (int i = 0; i < 3; i++)
-				scale = MAX(scale, Math::Vector3d(matrix(0, i), matrix(1, i), matrix(2, i)).getMagnitude());
-			radius = w._modelResources[index]->boundingRadius * scale;
+			radius = w.getRadius(node());
 		}
 		matrix.transform(&center, true);
 		list.u.farr->arr.push_back(makeVector(center));
@@ -600,7 +602,20 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			return Datum(new TransformObject(bones.boneTransforms[_index]));
 		return Datum(new TransformObject(w.getWorldTransform(node()) * bones.skeleton->getTransforms(bones.boneTransforms)[_index]));
 	}
+	case kLodProp:
+		if (_type == kModelResource || node().hasLod)
+			return makeObject(_type == kModelResource ? kResourceLod : kLod, _item);
+		g_lingo->lingoError("%s has no lod", asString().c_str());
+		return Datum();
+	case kLodAuto:
+		return Datum((int)lod().isAuto);
+	case kLodBias:
+		return makeFloat(lod().bias * 100);
+	case kLodLevel:
+		return makeFloat(lod().level * 100);
 	case kModifier:
+		if (node().hasLod)
+			list.u.farr->arr.push_back(makeSymbol("lod"));
 		if (node().bonesPlayer.attached)
 			list.u.farr->arr.push_back(makeSymbol("bonesPlayer"));
 		if (node().keyframePlayer.attached)
@@ -1041,6 +1056,19 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	case kVisibility:
 		if ((symbol = getSymbol(value, visibilityNames)) >= 0)
 			node().visibility = symbol;
+		return;
+
+	case kLodAuto:
+		lod().isAuto = value.asInt() != 0;
+		return;
+	case kLodBias:
+	case kLodLevel:
+		if (!getFloat(value, number))
+			return;
+		if (!(number >= 0) || (proto->prop == kLodLevel && number > 100))
+			g_lingo->lingoError("Value out of range");
+		else
+			(proto->prop == kLodBias ? lod().bias : lod().level) = number / 100;
 		return;
 
 	case kBoneTransform:
@@ -1650,7 +1678,7 @@ static void m_removeLast(int nargs) {
 	g_lingo->pushVoid();
 }
 
-// addModifier(#keyframePlayer or #bonesPlayer), returns if the list of modifiers was changed
+// addModifier(#keyframePlayer, #bonesPlayer or #lod), returns if the list of modifiers was changed
 template<bool isAdd>
 static void m_changeModifier(int nargs) {
 	Datum type = g_lingo->pop();
@@ -1664,7 +1692,12 @@ static void m_changeModifier(int nargs) {
 	W3DNode &node = getMe()->node();
 	W3DMotionPlayer &player = isForBones ? node.bonesPlayer : node.keyframePlayer;
 	bool isChanged = false;
-	if (!isForBones && !type.asString().equalsIgnoreCase("keyframePlayer")) {
+	if (type.asString().equalsIgnoreCase("lod")) {
+		isChanged = node.hasLod != isAdd;
+		node.hasLod = isAdd;
+		if (isChanged)
+			node.lod = W3DLod();
+	} else if (!isForBones && !type.asString().equalsIgnoreCase("keyframePlayer")) {
 		warning("STUB: Shockwave3DObject: modifier %s of %s", type.asString().c_str(), getMe()->asString().c_str());
 	} else if (player.attached != isAdd) {
 		player = W3DMotionPlayer();

@@ -497,7 +497,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	setLights(world);
 
 	Common::Array<Part> opaque, transparent;
-	W3DWorld::List<W3DMesh> deformed;
+	W3DWorld::List<W3DMesh> changedMeshes;
 	for (auto &node : world._nodes) {
 		if (node->type != kW3DNodeModel || !(node->visibility & 3) || !world.isInWorld(*node))
 			continue;
@@ -505,7 +505,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		int index = W3DWorld::find(world._modelResources, node->resource);
 		if (index < 0)
 			continue;
-		const W3DModelResource &model = *world._modelResources[index];
+		W3DModelResource &model = *world._modelResources[index];
 
 		Part part;
 		part.visibility = node->visibility & 3;
@@ -514,15 +514,31 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		(view * part.transform).transform(&center, true);
 		part.distance = -center.z();
 
+		W3DLod &lod = node->hasLod ? node->lod : model.lod;
+		if (lod.isAuto && model.maxResolution) {
+			const float distance = (part.transform.getPosition() - world.getWorldTransform(camera).getPosition()).getMagnitude();
+			const float size = camera.orthographic ? 500 / camera.orthoHeight : 2000 / (distance * camera.fieldOfView);
+			const float level = world.getRadius(*node) * height * lod.bias * size / model.maxResolution;
+			lod.level = level < 1 ? level : 1;
+		}
+		const uint32 resolution = lod.level * model.maxResolution;
+
 		for (uint i = 0; i < model.meshes.size(); i++) {
 			int shader = W3DWorld::find(world._shaders, i < node->shaders.size() ? node->shaders[i] : Common::String("DefaultShader"));
 			if (shader < 0)
 				continue;
 			part.mesh = &model.meshes[i];
-			if (node->bonesPlayer.attached && !part.mesh->weights.empty()) {
-				deformed.push_back(Common::SharedPtr<W3DMesh>(new W3DMesh(*part.mesh)));
-				node->bonesPlayer.deform(*deformed.back());
-				part.mesh = deformed.back().get();
+			const bool hasBones = node->bonesPlayer.attached && !part.mesh->weights.empty();
+			if (hasBones || resolution < model.maxResolution) {
+				Common::SharedPtr<W3DMesh> mesh(new W3DMesh());
+				mesh->positions = part.mesh->positions;
+				mesh->normals = part.mesh->normals;
+				mesh->texCoords = part.mesh->texCoords;
+				mesh->faces = resolution < model.maxResolution ? part.mesh->getFaces(resolution) : part.mesh->faces;
+				if (hasBones)
+					node->bonesPlayer.deform(*mesh, part.mesh->weights);
+				changedMeshes.push_back(mesh);
+				part.mesh = mesh.get();
 			}
 			part.shader = world._shaders[shader].get();
 

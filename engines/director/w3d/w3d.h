@@ -189,6 +189,7 @@ struct W3DMotion : public W3DItem {
 };
 
 struct W3DMesh;
+struct W3DBoneWeight;
 
 struct W3DBone {
 	Common::String name;
@@ -258,7 +259,7 @@ struct W3DMotionPlayer {
 	void setSkeleton(const Common::SharedPtr<W3DSkeleton> &newSkeleton);
 	// The bone stays there until another motion is played
 	void setBoneTransform(uint index, const Math::Matrix4 &transform);
-	void deform(W3DMesh &mesh) const;
+	void deform(W3DMesh &mesh, const Common::Array<W3DBoneWeight> &weights) const;
 
 	void add(const W3DPlayedMotion &motion, bool atFront, Math::Matrix4 &transform);
 	void removeFirst(Math::Matrix4 &transform);
@@ -287,6 +288,13 @@ private:
 	float _blendLength = 0;
 };
 
+// The level of detail, 1 shows all the faces
+struct W3DLod {
+	bool isAuto = true;		// The level depends on the size on the screen
+	float bias = 1;			// For the automatic level
+	float level = 1;		// Also set by the automatic one
+};
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
@@ -311,10 +319,20 @@ struct W3DNode : public W3DItem {
 	bool fogEnabled = false;
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
+	bool hasLod = false;	// Otherwise the one of the model resource is used
+	W3DLod lod;
 };
 
 struct W3DFace {
 	uint32 vertices[3];
+};
+
+// Moves a corner of a face to another vertex, from this resolution on
+struct W3DUpdate {
+	uint32 face;
+	uint corner;
+	uint32 vertex;
+	uint32 resolution;
 };
 
 struct W3DBoneWeight {
@@ -329,6 +347,13 @@ struct W3DMesh {
 	Common::Array<Common::Array<Math::Vector2d> > texCoords;	// One array per layer
 	Common::Array<W3DFace> faces;
 	Common::Array<W3DBoneWeight> weights;	// Vertices without a bone do not move
+
+	// For less detail, ordered by resolution
+	Common::Array<W3DFace> coarseFaces;	// Before their updates
+	Common::Array<uint32> faceResolutions;
+	Common::Array<W3DUpdate> updates;
+
+	Common::Array<W3DFace> getFaces(uint32 resolution) const;
 };
 
 // Which shader is used for each mesh
@@ -377,6 +402,8 @@ struct W3DModelResource : public W3DItem {
 	Common::SharedPtr<W3DSkeleton> skeleton;	// nullptr if there are no bones
 	Math::Vector3d boundingCenter;
 	float boundingRadius = 0;
+	W3DLod lod;
+	uint32 maxResolution = 0;		// 0 if there is no level of detail
 
 private:
 	void buildSide(bool isBack);
@@ -420,6 +447,8 @@ public:
 	// Plays all motions up to this time, in milliseconds
 	void updateMotions(uint32 time);
 	void setResource(W3DNode &node, const Common::String &resource);
+	// Of the bounding sphere of a model in the world
+	float getRadius(const W3DNode &node) const;
 	// Has to be called for a new bones player
 	void updateSkeleton(W3DNode &node);
 	// Has to be called after a resource was changed
@@ -456,6 +485,7 @@ private:
 	bool loadLight(CIFXBitStreamX &stream);
 	bool loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView = false);
 	bool loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
+	bool loadLod(CIFXBitStreamX &stream);
 	bool loadBones(CIFXBitStreamX &stream);
 	bool loadSyncTable(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
 	bool loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &states);

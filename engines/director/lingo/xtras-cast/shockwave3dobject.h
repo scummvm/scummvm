@@ -47,7 +47,9 @@ public:
 		// Modifiers of a model
 		kKeyframePlayer,
 		kBonesPlayer,
-		kBone
+		kBone,
+		kLod,
+		kResourceLod
 	};
 
 	Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item);
@@ -84,6 +86,7 @@ public:
 	bool isModel() const { return _type == kModel; }
 	// Of a model resource, or nullptr
 	const W3DSkeleton *getSkeleton() const { return _type == kModelResource ? static_cast<const W3DModelResource &>(*_item).skeleton.get() : nullptr; }
+	W3DLod &lod() const { return _type == kLod ? node().lod : static_cast<W3DModelResource &>(*_item).lod; }
 	bool isPlayer() const { return _type == kKeyframePlayer || _type == kBonesPlayer; }
 	W3DMotionPlayer &player() const { return _type == kKeyframePlayer ? node().keyframePlayer : node().bonesPlayer; }
 

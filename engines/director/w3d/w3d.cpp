@@ -58,6 +58,7 @@ enum {
 	kW3DBlockViewNodeOld = 0xFFFFFF73,
 	kW3DBlockViewNode = 0xFFFFFF74,
 	kW3DBlockMotionPlayerOld = 0xFFFFFF92,
+	kW3DBlockLod = 0xFFFFFF94,
 	kW3DBlockMotionPlayer = 0xFFFFFF96
 };
 
@@ -109,13 +110,6 @@ enum {
 // soon enough, as a compressed value may take next to no space.
 static const uint32 kMaxCount = 0x100000;
 static const uint32 kMaxBones = 256;
-
-struct W3DUpdate {
-	uint32 face;
-	uint corner;
-	uint32 vertex;
-	uint32 resolution;
-};
 
 enum W3DBoneAttributes {
 	kW3DBoneConstraint = 0x01,		// And the next two bits, for each axis
@@ -275,6 +269,9 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 			// fallthrough
 		case kW3DBlockMotion:
 			ok = loadMotion(stream);
+			break;
+		case kW3DBlockLod:
+			ok = loadLod(stream);
 			break;
 		case kW3DBlockMotionPlayerOld:
 		case kW3DBlockMotionPlayer:
@@ -505,14 +502,14 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 
 	model.boundingCenter = readVector3(stream);
 	model.boundingRadius = stream.ReadF32X();
-	stream.ReadF32X();	// Crease angle of the normals
+	model.lod.bias = stream.ReadF32X();
 
 	state.positionQuant = stream.ReadF32X();
 	state.texCoordQuant = stream.ReadF32X();
 	state.normalQuant = stream.ReadF32X();
 	state.angleQuant = stream.ReadF32X();
 	state.weightQuant = stream.ReadF32X();
-	// The maximum resolution follows
+	model.maxResolution = stream.ReadU32X();
 
 	// The states are found by the index of their model
 	int index = find(_modelResources, model.name);
@@ -777,6 +774,7 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 
 		update.face = touched[index];
 		state.pendingUpdates.push_back(update);
+		mesh.updates.push_back(update);
 	}
 
 	for (uint32 i = 0; i < numFaces; i++) {
@@ -826,11 +824,22 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 		if (stream.err())
 			return false;
 		mesh.faces.push_back(newFace);
+		mesh.coarseFaces.push_back(newFace);
+		mesh.faceResolutions.push_back(model.resolution);
 	}
 
 	state.updatesRead += numUpdates;
 	state.change++;
 	return true;
+}
+
+Common::Array<W3DFace> W3DMesh::getFaces(uint32 resolution) const {
+	Common::Array<W3DFace> result;
+	for (uint i = 0; i < coarseFaces.size() && faceResolutions[i] < resolution; i++)
+		result.push_back(coarseFaces[i]);
+	for (uint i = 0; i < updates.size() && updates[i].resolution < resolution; i++)
+		result[updates[i].face].vertices[updates[i].corner] = updates[i].vertex;
+	return result;
 }
 
 bool W3DWorld::finishModels(Common::Array<ModelState> &states) {
@@ -926,6 +935,17 @@ bool W3DWorld::loadMotion(CIFXBitStreamX &stream) {
 	return true;
 }
 
+bool W3DWorld::loadLod(CIFXBitStreamX &stream) {
+	int index = find(_nodes, stream.ReadIFXStringX());
+	if (index < 0)
+		return true;
+	_nodes[index]->hasLod = true;
+	_nodes[index]->lod.isAuto = stream.ReadU32X() != 0;
+	_nodes[index]->lod.bias = stream.ReadF32X();
+	_nodes[index]->lod.level = stream.ReadF32X();
+	return true;
+}
+
 bool W3DWorld::loadMotionPlayer(CIFXBitStreamX &stream, bool isOld) {
 	int index = find(_nodes, stream.ReadIFXStringX());
 	byte attributes = stream.ReadU8X();
@@ -966,7 +986,7 @@ W3DWorld::W3DWorld(const W3DWorld &src) : _materials(src._materials), _textures(
 		_motions(src._motions), _nodeOrder(src._nodeOrder), _hasMotionTime(src._hasMotionTime), _motionTime(src._motionTime) {
 	// These can be changed from Lingo
 	for (auto &it : src._modelResources)
-		_modelResources.push_back(it->isGenerated() ? Common::SharedPtr<W3DModelResource>(new W3DModelResource(*it)) : it);
+		_modelResources.push_back(Common::SharedPtr<W3DModelResource>(new W3DModelResource(*it)));
 	for (auto &it : src._shaders)
 		_shaders.push_back(Common::SharedPtr<W3DShader>(new W3DShader(*it)));
 	for (auto &it : src._lights)
@@ -1127,6 +1147,17 @@ void W3DWorld::updateMotions(uint32 time) {
 		if (node->bonesPlayer.attached)
 			node->bonesPlayer.update(seconds, node->transform);
 	}
+}
+
+float W3DWorld::getRadius(const W3DNode &node) const {
+	int index = find(_modelResources, node.resource);
+	if (index < 0)
+		return 0;
+	const Math::Matrix4 matrix = getWorldTransform(node);
+	float scale = 0;
+	for (int i = 0; i < 3; i++)
+		scale = MAX(scale, Math::Vector3d(matrix(0, i), matrix(1, i), matrix(2, i)).getMagnitude());
+	return _modelResources[index]->boundingRadius * scale;
 }
 
 void W3DWorld::updateSkeleton(W3DNode &node) {
