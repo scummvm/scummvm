@@ -22,6 +22,7 @@
 
 #include "director/director.h"
 #include "director/cast.h"
+#include "director/window.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
@@ -39,7 +40,7 @@ namespace Shockwave3DXtra {
 //   0: rootLock              4: refLock               8: broadcastProps
 //  12: eventsEnabled        16: clickMode            20: directToStage
 //  24: regPoint, y first    32: defaultRect: top, left, bottom, right
-bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect) {
+bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect, Common::Point &regPoint) {
 	const uint32 kValueOffset = 8 + 20;
 	if (data.size() < kValueOffset + 8 || READ_BE_UINT32(&data[0]) != MKTAG('3', 'D', 'P', 'R') ||
 			READ_BE_UINT32(&data[kValueOffset]) != 3)
@@ -58,6 +59,7 @@ bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect) {
 		return false;
 
 	rect = Common::Rect(left, top, right, bottom);
+	regPoint = Common::Point(READ_BE_INT32(r - 4), READ_BE_INT32(r - 8));
 	return true;
 }
 
@@ -71,7 +73,7 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 		: CastMember(cast, castId), _world(new W3DWorld()) {
 	_type = kCastXtra;
 
-	if (!Shockwave3DXtra::parseXtraData(source.getXtraData(), _initialRect))
+	if (!Shockwave3DXtra::parseXtraData(source.getXtraData(), _initialRect, _regPoint))
 		warning("Shockwave3DXtraCastMember: failed to parse %d-byte payload for cast member %d",
 				source.getXtraData().size(), castId);
 }
@@ -81,6 +83,7 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_type = kCastXtra;
 	_initialRect = source._initialRect;
 	_boundingRect = source._boundingRect;
+	_regPoint = source._regPoint;
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld(*source._world));
 	_state = source._state;
 	_loaded = source._loaded;
@@ -135,6 +138,41 @@ void Shockwave3DXtraCastMember::load() {
 	debugC(3, kDebugLoading, "Shockwave3DXtraCastMember::load(): member %d: %s", _castId, formatInfo().c_str());
 
 	_loaded = true;
+}
+
+Common::Point Shockwave3DXtraCastMember::getRegistrationOffset(int16 width, int16 height) {
+	int fullWidth = MAX<int>(1, _initialRect.width()), fullHeight = MAX<int>(1, _initialRect.height());
+	return Common::Point((_regPoint.x * width + fullWidth / 2) / fullWidth, (_regPoint.y * height + fullHeight / 2) / fullHeight);
+}
+
+Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
+	load();
+
+	// shortcut: sprites always show the first camera, until sprite.camera can be set
+	const W3DNode *camera = nullptr;
+	for (auto &node : _world->_nodes) {
+		if (node->type == kW3DNodeView) {
+			camera = node.get();
+			break;
+		}
+	}
+	if (!camera)
+		return nullptr;
+
+	Graphics::Surface *picture = _renderer.render(*_world, *camera, bbox.width(), bbox.height());
+	if (!picture)
+		return nullptr;
+
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	Graphics::Surface *converted = picture->convertTo(wm->_pixelformat, nullptr, 0, wm->getPalette(), wm->getPaletteSize(), Graphics::kDitherNaive);
+	Graphics::MacWidget *widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), wm, false);
+	widget->getSurface()->blitFrom(*converted);
+
+	converted->free();
+	delete converted;
+	picture->free();
+	delete picture;
+	return widget;
 }
 
 bool Shockwave3DXtraCastMember::hasProp(const Common::String &propName) {

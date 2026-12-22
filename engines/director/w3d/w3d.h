@@ -31,6 +31,10 @@
 #include "math/vector3d.h"
 #include "math/vector4d.h"
 
+namespace Graphics {
+struct Surface;
+}
+
 namespace Director {
 
 class CIFXBitStreamX;
@@ -49,12 +53,23 @@ struct W3DMaterial {
 	float opacity = 1;
 };
 
+enum W3DTextureType {
+	kW3DTextureJpeg24 = 1,
+	kW3DTextureZlib8 = 3,
+	kW3DTextureJpeg8 = 6,
+	kW3DTextureDeclaration = 7
+};
+
 struct W3DTexture : public W3DItem {
 	// The encoded image, and its optional alpha channel
 	byte type = 0;
 	Common::Array<byte> data;
 	byte alphaType = 0;
 	Common::Array<byte> alphaData;
+
+	// Returns 32-bit RGBA, first line of the picture first, or nullptr. The
+	// caller has to free it.
+	Graphics::Surface *decode(bool &hasAlpha) const;
 };
 
 struct W3DTextureLayer {
@@ -199,6 +214,8 @@ public:
 		return -1;
 	}
 	W3DMaterial *getMaterial(const W3DShader &shader);
+	const W3DMaterial *getMaterial(const W3DShader &shader) const { return const_cast<W3DWorld *>(this)->getMaterial(shader); }
+	bool isInWorld(const W3DNode &node) const;
 
 	Common::Array<W3DMaterial> _materials;
 	List<W3DTexture> _textures;

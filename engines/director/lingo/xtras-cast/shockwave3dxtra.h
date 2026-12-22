@@ -25,6 +25,7 @@
 #include "common/rect.h"
 
 #include "director/w3d/w3d.h"
+#include "director/w3d/w3drenderer.h"
 #include "director/castmember/castmember.h"
 
 namespace Director {
@@ -41,7 +42,7 @@ enum State {
 };
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
-bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect);
+bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect, Common::Point &regPoint);
 
 } // End of namespace Shockwave3DXtra
 
@@ -54,6 +55,13 @@ public:
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new Shockwave3DXtraCastMember(cast, castId, *this)); }
 
 	void load() override;
+
+	// shortcut: worlds are drawn again on every update of the stage, although
+	// they may be the same. Track the changes if a movie gets too slow.
+	bool isModified() override { return true; }
+	Common::Point getRegistrationOffset() override { return _regPoint; }
+	Common::Point getRegistrationOffset(int16 width, int16 height) override;
+	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
@@ -70,6 +78,9 @@ public:
 
 private:
 	bool loadWorld(const Common::Array<byte> &data);
+
+	Common::Point _regPoint;
+	W3DRenderer _renderer;
 };
 
 } // End of namespace Director

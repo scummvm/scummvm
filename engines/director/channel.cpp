@@ -140,8 +140,9 @@ DirectorPlotData Channel::getPlotData() {
 		// Add override flag for 1-bit images
 		pd.oneBitImage = true;
 	}
-	// Videos are rendered as an overlay, ink doesn't affect them.
-	if (_sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
+	// Videos and 3D worlds are rendered as an overlay, ink doesn't affect them.
+	bool isOverlay = _sprite->_cast && (_sprite->_cast->_type == kCastDigitalVideo || _sprite->_cast->_type == kCastXtra);
+	if (isOverlay) {
 		pd.ink = kInkTypeCopy;
 	}
 
@@ -149,8 +150,8 @@ DirectorPlotData Channel::getPlotData() {
 		// Shapes come colourized from macDrawPixel
 		pd.ms = _sprite->getShape();
 		pd.applyColor = false;
-	// Disable custom fgColor/bgColor blits for videos
-	} else if (_sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
+	// Disable custom fgColor/bgColor blits for them
+	} else if (isOverlay) {
 		pd.applyColor = false;
 	} else {
 		pd.setApplyColor();

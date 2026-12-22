@@ -829,16 +829,7 @@ static void m_getWorldTransform(int nargs) {
 }
 
 static void m_isInWorld(int nargs) {
-	bool result = false;
-	if (checkNode()) {
-		const W3DWorld &world = getMe()->world();
-		const W3DNode *node = &getMe()->node();
-		for (uint i = 0; node && !result && i <= world._nodes.size(); i++) {
-			result = node->name.equalsIgnoreCase("World");
-			node = world.getParent(*node);
-		}
-	}
-	g_lingo->push(Datum((int)result));
+	g_lingo->push(Datum((int)(checkNode() && getMe()->world().isInWorld(getMe()->node()))));
 }
 
 static void m_pointAt(int nargs) {

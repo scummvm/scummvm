@@ -237,7 +237,8 @@ MODULE_OBJS += \
 	lingo/xtras-cast/shockwave3dxtra.o \
 	vendor/u3d/CIFXBitStreamX.o \
 	vendor/u3d/IFXHistogramDynamic.o \
-	w3d/w3d.o
+	w3d/w3d.o \
+	w3d/w3drenderer.o
 else # create_project cannot handle else and ifdef on the same line
 ifdef USE_OPENGL_GAME
 MODULE_OBJS += \
@@ -245,7 +246,8 @@ MODULE_OBJS += \
 	lingo/xtras-cast/shockwave3dxtra.o \
 	vendor/u3d/CIFXBitStreamX.o \
 	vendor/u3d/IFXHistogramDynamic.o \
-	w3d/w3d.o
+	w3d/w3d.o \
+	w3d/w3drenderer.o
 endif
 endif
 

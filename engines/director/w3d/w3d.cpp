@@ -59,12 +59,6 @@ enum {
 };
 
 enum {
-	kW3DTextureZlib8 = 3,
-	kW3DTextureJpeg8 = 6,
-	kW3DTextureDeclaration = 7
-};
-
-enum {
 	kW3DElephantOld = 256
 };
 
@@ -407,12 +401,24 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 		node.shader = stream.ReadIFXStringX();
 		break;
 	case kW3DNodeView:
-		// The viewport and the fog follow
+		// The fog follows
 		if (!isOldView)
 			node.orthographic = (stream.ReadU32X() & 1) != 0;
 		node.hither = stream.ReadF32X();
 		node.yon = stream.ReadF32X();
 		node.fieldOfView = stream.ReadF32X();
+		if (!isOldView) {
+			for (int i = 0; i < 4; i++)	// Viewport
+				stream.ReadF32X();
+			stream.ReadU32X();			// Which buffers are cleared
+			node.clearColor = readVector3(stream);
+			for (int i = 0; i < 6; i++)	// Alpha, accumulation buffer, depth
+				stream.ReadF32X();
+			stream.ReadU32X();			// Stencil
+			for (int i = 0; i < 3; i++)	// Root node, next view and tracked node
+				stream.ReadIFXStringX();
+			node.orthoHeight = stream.ReadF32X();
+		}
 		break;
 	}
 
@@ -933,6 +939,16 @@ W3DWorld::List<W3DNode> W3DWorld::getChildren(const W3DNode &node) const {
 		children.insert_at(i, it);
 	}
 	return children;
+}
+
+bool W3DWorld::isInWorld(const W3DNode &node) const {
+	const W3DNode *parent = &node;
+	for (uint i = 0; parent && i <= _nodes.size(); i++) {
+		if (parent->name.equalsIgnoreCase("World"))
+			return true;
+		parent = getParent(*parent);
+	}
+	return false;
 }
 
 Math::Matrix4 W3DWorld::getWorldTransform(const W3DNode &node) const {
