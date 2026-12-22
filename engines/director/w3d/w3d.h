@@ -374,6 +374,7 @@ struct W3DNode : public W3DItem {
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
 	W3DCollision collision;
 	bool hasMeshDeform = false;	// The meshes are the ones of the model resource
+	Common::Array<Common::String> addedModifiers;	// In this order, the ones of the file are before them
 	bool hasLod = false;	// Otherwise the one of the model resource is used
 	W3DLod lod;
 };

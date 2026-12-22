@@ -139,6 +139,7 @@ private:
 
 	const ResourceProp *findResourceProp(const Common::String &propName) const;
 	const PropProto *findProp(const Common::String &propName) const;
+	Common::Array<Common::String> getModifiers() const;	// Of a model
 	Datum makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const;
 	Datum makeNode(const Common::SharedPtr<W3DNode> &node) const;
 	W3DLight *getLight() const;

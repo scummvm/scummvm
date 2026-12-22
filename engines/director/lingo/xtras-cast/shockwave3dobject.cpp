@@ -501,6 +501,23 @@ bool Shockwave3DObject::equals(const AbstractObject *obj) const {
 	return other && other->_type == _type && other->_item == _item && other->_index == _index && other->_layer == _layer && other->_face == _face;
 }
 
+Common::Array<Common::String> Shockwave3DObject::getModifiers() const {
+	const W3DNode &model = node();
+	const Common::Array<Common::String> &added = model.addedModifiers;
+	auto isAdded = [&](const char *name) { return Common::find(added.begin(), added.end(), name) != added.end(); };
+	Common::Array<Common::String> result;
+	const int index = W3DWorld::find(_world->_modelResources, model.resource);
+	// Director does not show it for the others
+	if (model.hasLod && index >= 0 && !_world->_modelResources[index]->isGenerated())
+		result.push_back("lod");
+	if (model.bonesPlayer.attached && !isAdded("bonesPlayer"))
+		result.push_back("bonesPlayer");
+	if (model.keyframePlayer.attached && !isAdded("keyframePlayer"))
+		result.push_back("keyframePlayer");
+	result.push_back(added);
+	return result;
+}
+
 Datum Shockwave3DObject::makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const {
 	return Datum(new Shockwave3DObject(_world, type, item));
 }
@@ -760,16 +777,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kLodLevel:
 		return makeFloat(lod().level * 100);
 	case kModifier:
-		if (node().hasLod)
-			list.u.farr->arr.push_back(makeSymbol("lod"));
-		if (node().bonesPlayer.attached)
-			list.u.farr->arr.push_back(makeSymbol("bonesPlayer"));
-		if (node().keyframePlayer.attached)
-			list.u.farr->arr.push_back(makeSymbol("keyframePlayer"));
-		if (node().hasMeshDeform)
-			list.u.farr->arr.push_back(makeSymbol("meshDeform"));
-		if (node().collision.attached)
-			list.u.farr->arr.push_back(makeSymbol("collision"));
+		for (auto &it : getModifiers())
+			list.u.farr->arr.push_back(makeSymbol(it.c_str()));
 		return list;
 	case kAutoBlend:
 	case kBlendFactor:
@@ -2435,6 +2444,22 @@ static void m_removeLast(int nargs) {
 	g_lingo->pushVoid();
 }
 
+// The names are the ones which are shown in the property "modifier"
+static void updateModifierList(W3DNode &node, const Common::String &name, bool isAdd) {
+	static const char *const names[] = { "keyframePlayer", "bonesPlayer", "meshDeform", "collision", nullptr };
+	for (int i = 0; names[i]; i++) {
+		if (!name.equalsIgnoreCase(names[i]))
+			continue;
+		for (uint j = 0; j < node.addedModifiers.size(); j++)
+			if (node.addedModifiers[j] == names[i])
+				node.addedModifiers.remove_at(j--);
+		if (isAdd && i == 0 && !node.bonesPlayer.attached)
+			node.addedModifiers.insert_at(0, names[i]);
+		else if (isAdd)
+			node.addedModifiers.push_back(names[i]);
+	}
+}
+
 // addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform or #collision), returns if the list of modifiers was changed
 template<bool isAdd>
 static void m_changeModifier(int nargs) {
@@ -2458,10 +2483,10 @@ static void m_changeModifier(int nargs) {
 			node.collision = W3DCollision();
 		node.collision.attached = isAdd;
 	} else if (type.asString().equalsIgnoreCase("lod")) {
-		isChanged = node.hasLod != isAdd;
-		node.hasLod = isAdd;
-		if (isChanged)
+		if (node.hasLod != isAdd)
 			node.lod = W3DLod();
+		isChanged = !isAdd || !node.hasLod;	// It can always be removed
+		node.hasLod = isAdd;
 	} else if (!isForBones && !type.asString().equalsIgnoreCase("keyframePlayer")) {
 		warning("STUB: Shockwave3DObject: modifier %s of %s", type.asString().c_str(), getMe()->asString().c_str());
 	} else if (player.attached != isAdd) {
@@ -2471,6 +2496,8 @@ static void m_changeModifier(int nargs) {
 		getMe()->world().updateSkeleton(node);
 		isChanged = true;
 	}
+	if (isChanged)
+		updateModifierList(node, type.asString(), isAdd);
 	g_lingo->push(Datum((int)isChanged));
 }
 
