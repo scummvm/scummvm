@@ -703,8 +703,9 @@ void Score::update() {
 		return;
 	}
 
-	// Kill behaviors if they are going to expire next frame
-	if (!_window->_playbackPaused)
+	// Kill behaviors if they are going to expire next frame.
+	// A movie which has just started stays in its first frame.
+	if (!_window->_playbackPaused && (_nextFrame || !_window->_newMovieStarted))
 		killScriptInstances(_nextFrame ? _nextFrame : _curFrameNumber + 1);
 
 	CastMemberID oldSound1 = _currentFrame->_mainChannels.sound1;
