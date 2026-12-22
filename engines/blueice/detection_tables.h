@@ -41,7 +41,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO0()
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
 	},
 
 	// French DOS + Windows
@@ -52,7 +52,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::FR_FRA,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO0()
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
 	},
 
 	// German DOS + Windows
@@ -63,7 +63,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::DE_DEU,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO0()
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
 	},
 
 	// Italian DOS + Windows
@@ -74,7 +74,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::IT_ITA,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO0()
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
 	},
 
 	// Spanish DOS + Windows
@@ -85,7 +85,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::ES_ESP,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO0()
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
 	},
 
 	AD_TABLE_END_MARKER
