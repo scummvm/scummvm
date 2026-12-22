@@ -123,6 +123,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMouseH,			"mouseH",			false, 200, true },	// D2 f
 	{ kTheMouseItem,		"mouseItem",		false, 300, true },	//		D3 f
 	{ kTheMouseLine,		"mouseLine",		false, 300, true },	//		D3 f
+	{ kTheMouseLoc,			"mouseLoc",			false, 700, true },	//						D7 f
 	{ kTheMouseMember,		"mouseMember",		false, 600, true },	//					D6 f
 	{ kTheMouseUp,			"mouseUp",			false, 200, true },	// D2 f
 	{ kTheMouseUpScript,  	"mouseUpScript",	false, 200, false },// D2 p
@@ -896,6 +897,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			Channel *ch = score->getChannelById(spriteId);
 			d = ch->getMouseLine(pos.x, pos.y);
 		}
+		break;
+	case kTheMouseLoc:
+		d = Datum(g_director->getCurrentWindow()->getMousePos());
 		break;
 	case kTheMouseMember:
 		{
