@@ -59,6 +59,7 @@ private:
 	void drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst);
 	void setLights(const W3DWorld &world);
 	void drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
+	void drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	const Texture &getTexture(const W3DWorld &world, const Common::String &name);
 
 	void *_context = nullptr;

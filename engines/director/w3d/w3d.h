@@ -368,7 +368,8 @@ enum W3DResourceType {
 	kW3DResourcePlane,
 	kW3DResourceBox,
 	kW3DResourceSphere,
-	kW3DResourceCylinder
+	kW3DResourceCylinder,
+	kW3DResourceParticle
 };
 
 enum W3DBoxSide {
@@ -379,6 +380,60 @@ enum W3DBoxSide {
 	kW3DBoxTop,
 	kW3DBoxBottom,
 	kW3DBoxSides
+};
+
+struct W3DParticle {
+	enum State {
+		kWaiting,	// Not old enough to be emitted for the first time
+		kReady,
+		kAlive,
+		kDead
+	};
+
+	Math::Vector3d position, velocity;
+	float age = 0;
+	State state = kWaiting;
+};
+
+// Fire, smoke, water... All times are in seconds, the angle is in degrees.
+struct W3DParticles {
+	bool isBurst = false;	// All at once, otherwise a stream
+	bool tweenBySpeed = false;	// The size and the color, otherwise by the age
+	bool isGaussian = false;	// Only kept for Lingo, Director does not use it either
+	bool paused = false;
+	bool faceCamera = true, useUpVector = false;
+	int loop = 1;			// Emits the dead ones again
+	float lifetime = 10;
+	float angle = 180;		// Between the direction and the ones farthest from it
+	float minSpeed = 0, maxSpeed = 1;
+	float pathStrength = 0.1f;
+	float drag = 0;			// Percent of the speed of the wind reached with each drawing
+	float startSize = 1, endSize = 1;
+	Math::Vector4d startColor = Math::Vector4d(1, 1, 1, 1), endColor = Math::Vector4d(1, 1, 1, 1);
+	Math::Vector3d gravity, wind, upVector = Math::Vector3d(0, 1, 0);
+	Math::Vector3d direction = Math::Vector3d(1, 0, 0);
+	Common::Array<Math::Vector3d> region = Common::Array<Math::Vector3d>(1);	// 1, 2 or 4 points
+	Common::Array<Math::Vector3d> path;
+	Common::String texture;
+
+	Common::Array<W3DParticle> particles;
+
+	void setDirection(const Math::Vector3d &newDirection);
+	void setRegion(const Common::Array<Math::Vector3d> &points);
+	// Has to be called after the lifetime or isBurst was changed
+	void restart(uint count);
+	void restart() { restart(particles.size()); }
+	void update(float seconds);
+	void getBounds(Math::Vector3d &center, float &radius) const;
+
+private:
+	float getRandom(float low, float high);
+	void emit(W3DParticle &particle);
+	Math::Vector3d getPathPoint(float amount, const Common::Array<float> &distances) const;
+
+	Math::Vector3d _axis = Math::Vector3d(1, 0, 0);
+	uint32 _seed = 1;
+	bool _isStarted = false;
 };
 
 struct W3DModelResource : public W3DItem {
@@ -393,6 +448,8 @@ struct W3DModelResource : public W3DItem {
 	float topCap = 1, bottomCap = 1;
 	float resolution = 20, numSegments = 2;
 	float startAngle = 0, endAngle = 360;
+
+	W3DParticles particles;		// Only used by kW3DResourceParticle
 
 	bool isGenerated() const { return type != kW3DResourceFile; }
 	// Makes the meshes of a generated shape

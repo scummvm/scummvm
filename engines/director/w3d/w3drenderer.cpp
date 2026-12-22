@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #include "common/algorithm.h"
 #include "common/memstream.h"
 #include "common/textconsole.h"
@@ -135,8 +136,9 @@ enum {
 
 // The part of a model which has the same shader
 struct W3DRenderer::Part {
-	const W3DMesh *mesh;
-	const W3DShader *shader;
+	const W3DParticles *particles = nullptr;	// Instead of a mesh and a shader
+	const W3DMesh *mesh = nullptr;
+	const W3DShader *shader = nullptr;
 	Math::Matrix4 transform;
 	uint visibility;
 	float distance;
@@ -179,11 +181,14 @@ W3DRenderer::~W3DRenderer() {
 
 void W3DRenderer::setSize(const W3DWorld &world, int width, int height) {
 	uint faces = 0;
-	for (auto &model : world._modelResources)
+	for (auto &model : world._modelResources) {
 		for (auto &mesh : model->meshes)
 			faces += mesh.faces.size();
+		faces += model->particles.particles.size() * 2;
+	}
 
-	if (_context && width == _width && height == _height && faces == _faces) {
+	// Lingo can change the number of particles all the time
+	if (_context && width == _width && height == _height && faces <= _faces) {
 		TinyGL::setContext((TinyGL::ContextHandle *)_context);
 		return;
 	}
@@ -433,6 +438,77 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Arra
 	return TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
 }
 
+void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {
+	const W3DParticles &particles = *part.particles;
+	const Math::Matrix4 modelView = view * part.transform;
+
+	// The directions of the squares
+	Math::Vector3d right(1, 0, 0), up(0, 1, 0);
+	if (!particles.faceCamera) {
+		up = getAxis(modelView, 1);
+		right = -getAxis(modelView, 0);
+	} else if (particles.useUpVector) {
+		up = particles.upVector;
+		modelView.transform(&up, false);
+		right = Math::Vector3d::crossProduct(up, Math::Vector3d(0, 0, 1));
+	}
+	if (right.getSquareMagnitude() < 1e-5f || up.getSquareMagnitude() < 1e-5f)
+		return;
+	right.normalize();
+	up.normalize();
+
+	float slowest = std::numeric_limits<float>::max(), fastest = 0;
+	for (auto &particle : particles.particles) {
+		if (particle.state != W3DParticle::kAlive)
+			continue;
+		const float speed = particle.velocity.getSquareMagnitude();
+		slowest = MIN(slowest, speed);
+		fastest = MAX(fastest, speed);
+	}
+	const bool isTweened = particles.startSize != particles.endSize || particles.startColor != particles.endColor;
+	if (isTweened && particles.tweenBySpeed && !(fastest > slowest))
+		return;	// Director does not draw them either
+
+	const Texture &texture = getTexture(world, particles.texture);
+	if (texture.id) {
+		tglEnable(TGL_TEXTURE_2D);
+		tglBindTexture(TGL_TEXTURE_2D, texture.id);
+		tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, TGL_MODULATE);
+	} else {
+		tglDisable(TGL_TEXTURE_2D);
+	}
+	tglDisable(TGL_LIGHTING);
+	tglDisable(TGL_CULL_FACE);
+	tglShadeModel(TGL_FLAT);
+	tglPolygonMode(TGL_FRONT_AND_BACK, TGL_FILL);
+	tglDepthMask(TGL_FALSE);
+	tglEnable(TGL_BLEND);
+	tglBlendFunc(TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
+
+	tglLoadIdentity();
+	tglBegin(TGL_QUADS);
+	for (auto &particle : particles.particles) {
+		if (particle.state != W3DParticle::kAlive)
+			continue;
+		const float amount = !isTweened ? 0 : particles.tweenBySpeed ?
+			(particle.velocity.getSquareMagnitude() - slowest) / (fastest - slowest) : particle.age / particles.lifetime;
+		const Math::Vector4d color = particles.startColor + (particles.endColor - particles.startColor) * amount;
+		const float size = (particles.startSize + (particles.endSize - particles.startSize) * amount) / 2;
+		Math::Vector3d position = particle.position;
+		modelView.transform(&position, true);
+
+		tglColor4f(color.x(), color.y(), color.z(), color.w());
+		static const int corners[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
+		for (auto &corner : corners) {
+			const Math::Vector3d point = position + right * (corner[0] ? size : -size) + up * (corner[1] ? size : -size);
+			tglTexCoord2f(corner[0], corner[1]);
+			tglVertex3f(point.x(), point.y(), point.z());
+		}
+	}
+	tglEnd();
+	tglEnable(TGL_LIGHTING);
+}
+
 void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst) {
 	Graphics::Surface screen;
 	TinyGL::getSurfaceRef(screen);
@@ -514,6 +590,11 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		Math::Vector3d center = model.boundingCenter;
 		(view * part.transform).transform(&center, true);
 		part.distance = -center.z();
+		if (model.type == kW3DResourceParticle) {
+			part.particles = &model.particles;
+			transparent.push_back(part);
+			continue;
+		}
 
 		W3DLod &lod = node->hasLod ? node->lod : model.lod;
 		if (lod.isAuto && model.maxResolution) {
@@ -554,8 +635,12 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	for (auto &part : opaque)
 		drawPart(world, part, view);
 	Common::sort(transparent.begin(), transparent.end());
-	for (auto &part : transparent)
-		drawPart(world, part, view);
+	for (auto &part : transparent) {
+		if (part.particles)
+			drawParticles(world, part, view);
+		else
+			drawPart(world, part, view);
+	}
 
 	TinyGL::presentBuffer();
 }

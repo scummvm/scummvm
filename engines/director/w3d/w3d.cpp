@@ -1159,6 +1159,19 @@ void W3DWorld::updateMotions(uint32 time) {
 		if (node->bonesPlayer.attached)
 			node->bonesPlayer.update(seconds, node->transform);
 	}
+
+	for (auto &resource : _modelResources) {
+		if (resource->type != kW3DResourceParticle)
+			continue;
+		// They stand still unless they are visible somewhere
+		for (auto &node : _nodes) {
+			if (node->type == kW3DNodeModel && node->resource.equalsIgnoreCase(resource->name) && isInWorld(*node)) {
+				resource->particles.update(seconds);
+				resource->particles.getBounds(resource->boundingCenter, resource->boundingRadius);
+				break;
+			}
+		}
+	}
 }
 
 float W3DWorld::getRadius(const W3DNode &node) const {
@@ -1180,7 +1193,10 @@ void W3DWorld::updateSkeleton(W3DNode &node) {
 void W3DWorld::updateShaders(W3DNode &node) {
 	int index = find(_modelResources, node.resource);
 	uint old = node.shaders.size();
-	node.shaders.resize(index >= 0 ? _modelResources[index]->meshes.size() : 0);
+	if (index < 0)
+		node.shaders.clear();
+	else	// Particles have a shader, but do not use it
+		node.shaders.resize(_modelResources[index]->type == kW3DResourceParticle ? 1 : _modelResources[index]->meshes.size());
 	for (uint i = old; i < node.shaders.size(); i++)
 		node.shaders[i] = "DefaultShader";
 }

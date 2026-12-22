@@ -240,6 +240,7 @@ MODULE_OBJS += \
 	vendor/u3d/IFXHistogramDynamic.o \
 	w3d/w3d.o \
 	w3d/w3dmotion.o \
+	w3d/w3dparticles.o \
 	w3d/w3drenderer.o \
 	w3d/w3dshapes.o
 else # create_project cannot handle else and ifdef on the same line
@@ -251,6 +252,7 @@ MODULE_OBJS += \
 	vendor/u3d/IFXHistogramDynamic.o \
 	w3d/w3d.o \
 	w3d/w3dmotion.o \
+	w3d/w3dparticles.o \
 	w3d/w3drenderer.o \
 	w3d/w3dshapes.o
 endif

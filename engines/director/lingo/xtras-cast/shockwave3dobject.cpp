@@ -29,7 +29,8 @@ namespace Director {
 
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
-	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod"
+	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod",
+	"particle", "emitter", "colorRange", "sizeRange", "blendRange"
 };
 
 static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
@@ -61,6 +62,10 @@ enum Shockwave3DObject::Prop : int {
 	kBlendFunction, kBlendSource, kBlendConstant,
 	// Model resources
 	kResourceType,
+	// Particles
+	kLifetime, kGravity, kWind, kDrag, kParticleTexture, kTweenMode, kPaused, kFaceCamera, kUseUpVector, kUpVector,
+	kEmitterProp, kColorRangeProp, kSizeRangeProp, kBlendRangeProp, kRangeStart, kRangeEnd,
+	kEmitterMode, kLoop, kNumParticles, kDirection, kRegion, kDistribution, kAngle, kPath, kPathStrength, kMinSpeed, kMaxSpeed,
 	// Motions
 	kDuration, kMotionType,
 	// Players of motions
@@ -82,8 +87,11 @@ static const char *const textureModeNames[] = {
 };
 static const char *const blendFunctionNames[] = { "replace", "add", "multiply", "blend", nullptr };
 static const char *const blendSourceNames[] = { "alpha", "constant", nullptr };
-static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", nullptr };
+static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", "particle", nullptr };
 static const char *const sideNames[] = { "", "front", "back", "both", nullptr };
+static const char *const tweenModeNames[] = { "age", "velocity", nullptr };
+static const char *const emitterModeNames[] = { "stream", "burst", nullptr };
+static const char *const distributionNames[] = { "linear", "gaussian", nullptr };
 static const char *const shaderTypeNames[] = { "standard", "painter", "engraver", "newsprint", nullptr };
 
 // The parameters of the generated shapes
@@ -110,9 +118,10 @@ static const float kMaxVertices = 200;
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
 #define LODS (TYPE(kLod) | TYPE(kResourceLod))
 #define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
+#define RANGES (TYPE(kColorRange) | TYPE(kSizeRange) | TYPE(kBlendRange))
 
 const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
-	{ (1 << kListCount) - 1,	"name",					kName, false },
+	{ ((1 << kListCount) - 1) | TYPE(kParticle), "name",					kName, false },
 	{ NODES,					"boundingSphere",		kBoundingSphere, false },
 	{ NODES,					"child",				kChild, false },
 	{ NODES,					"parent",				kParent, false },
@@ -169,7 +178,34 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"transparent",			kTransparent, false },
 	{ TYPE(kShader),			"type",					kShaderType, false },
 	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
-	{ TYPE(kModelResource),		"type",					kResourceType, false },
+	{ TYPE(kModelResource) | TYPE(kParticle), "type",	kResourceType, false },
+	{ TYPE(kParticle),			"lifetime",				kLifetime, false },
+	{ TYPE(kParticle),			"gravity",				kGravity, false },
+	{ TYPE(kParticle),			"wind",					kWind, false },
+	{ TYPE(kParticle),			"drag",					kDrag, false },
+	{ TYPE(kParticle),			"texture",				kParticleTexture, false },
+	{ TYPE(kParticle),			"tweenMode",			kTweenMode, false },
+	{ TYPE(kParticle),			"paused",				kPaused, false },
+	{ TYPE(kParticle),			"faceCamera",			kFaceCamera, false },
+	{ TYPE(kParticle),			"useUpVector",			kUseUpVector, false },
+	{ TYPE(kParticle),			"upVector",				kUpVector, false },
+	{ TYPE(kParticle),			"emitter",				kEmitterProp, false },
+	{ TYPE(kParticle),			"colorRange",			kColorRangeProp, false },
+	{ TYPE(kParticle),			"sizeRange",			kSizeRangeProp, false },
+	{ TYPE(kParticle),			"blendRange",			kBlendRangeProp, false },
+	{ RANGES,					"start",				kRangeStart, false },
+	{ RANGES,					"end",					kRangeEnd, false },
+	{ TYPE(kEmitter),			"mode",					kEmitterMode, false },
+	{ TYPE(kEmitter),			"loop",					kLoop, false },
+	{ TYPE(kEmitter),			"numParticles",			kNumParticles, false },
+	{ TYPE(kEmitter),			"direction",			kDirection, false },
+	{ TYPE(kEmitter),			"region",				kRegion, false },
+	{ TYPE(kEmitter),			"distribution",			kDistribution, false },
+	{ TYPE(kEmitter),			"angle",				kAngle, false },
+	{ TYPE(kEmitter),			"path",					kPath, false },
+	{ TYPE(kEmitter),			"pathStrength",			kPathStrength, false },
+	{ TYPE(kEmitter),			"minSpeed",				kMinSpeed, false },
+	{ TYPE(kEmitter),			"maxSpeed",				kMaxSpeed, false },
 	{ TYPE(kTexture),			"type",					kTextureType, false },
 	{ TYPE(kTexture),			"compressed",			kCompressed, false },
 	{ TYPE(kTexture),			"nearFiltering",		kNearFiltering, false },
@@ -321,8 +357,14 @@ static int findBoxSide(const W3DItem &item, const Common::String &propName) {
 	return -1;
 }
 
+static const char *getTypeName(Shockwave3DObject::Type type, const W3DItem &item) {
+	if (type == Shockwave3DObject::kModelResource && static_cast<const W3DModelResource &>(item).isGenerated())
+		return resourceTypeNames[static_cast<const W3DModelResource &>(item).type];
+	return typeNames[type];
+}
+
 Shockwave3DObject::Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item)
-		: ValueObject(typeNames[type]), _world(world), _type(type), _item(item) {
+		: ValueObject(getTypeName(type, *item)), _world(world), _type(type), _item(item) {
 }
 
 Shockwave3DObject::Shockwave3DObject(const Shockwave3DObject &src)
@@ -414,11 +456,9 @@ Datum Shockwave3DObject::getElement(const Datum &list, const Datum &index) {
 }
 
 Common::String Shockwave3DObject::asString() {
-	const char *type = typeNames[_type];
+	const char *type = getTypeName(_type, *_item);
 	if (_type >= kListCount)
 		return type;
-	if (_type == kModelResource && static_cast<const W3DModelResource &>(*_item).isGenerated())
-		type = resourceTypeNames[static_cast<const W3DModelResource &>(*_item).type];
 	return Common::String::format("%s(\"%s\")", type, _item->name.c_str());
 }
 
@@ -443,8 +483,11 @@ W3DLight *Shockwave3DObject::getLight() const {
 }
 
 const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::String &propName) const {
+	Type type = _type;
+	if (type == kModelResource && static_cast<const W3DModelResource &>(*_item).type == kW3DResourceParticle)
+		type = kParticle;
 	for (const PropProto *p = _props; p->name; p++)
-		if ((p->types & (1 << _type)) && (propName.equalsIgnoreCase(p->name) ||
+		if ((p->types & (1 << type)) && (propName.equalsIgnoreCase(p->name) ||
 				(p->isLayer && propName.equalsIgnoreCase(Common::String(p->name) + "List"))))
 			return p;
 	return nullptr;
@@ -557,6 +600,38 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kFogEnabled:
 		return Datum((int)node().fogEnabled);
 
+	case kLifetime:
+	case kGravity:
+	case kWind:
+	case kDrag:
+	case kParticleTexture:
+	case kTweenMode:
+	case kPaused:
+	case kFaceCamera:
+	case kUseUpVector:
+	case kUpVector:
+	case kRangeStart:
+	case kRangeEnd:
+	case kEmitterMode:
+	case kLoop:
+	case kNumParticles:
+	case kDirection:
+	case kRegion:
+	case kDistribution:
+	case kAngle:
+	case kPath:
+	case kPathStrength:
+	case kMinSpeed:
+	case kMaxSpeed:
+		return getParticleProp(proto->prop);
+	case kEmitterProp:
+		return makeObject(kEmitter, _item);
+	case kColorRangeProp:
+		return makeObject(kColorRange, _item);
+	case kSizeRangeProp:
+		return makeObject(kSizeRange, _item);
+	case kBlendRangeProp:
+		return makeObject(kBlendRange, _item);
 	case kResourceType:
 		return makeSymbol(resourceTypeNames[static_cast<const W3DModelResource &>(*_item).type]);
 
@@ -837,10 +912,203 @@ void Shockwave3DObject::setPlayerProp(int prop, const Datum &value) {
 	}
 }
 
+float *Shockwave3DObject::getParticleNumber(int prop, float &scale) const {
+	W3DParticles &p = particles();
+	scale = 1;
+	switch (prop) {
+	case kLifetime:
+		scale = 1000;
+		return &p.lifetime;
+	case kDrag:
+		return &p.drag;
+	case kAngle:
+		return &p.angle;
+	case kPathStrength:
+		return &p.pathStrength;
+	case kMinSpeed:
+		return &p.minSpeed;
+	case kMaxSpeed:
+		return &p.maxSpeed;
+	case kRangeStart:
+	case kRangeEnd:
+		if (_type == kSizeRange)
+			return prop == kRangeStart ? &p.startSize : &p.endSize;
+		if (_type == kBlendRange) {
+			scale = 100;
+			return &(prop == kRangeStart ? p.startColor : p.endColor).w();
+		}
+		return nullptr;
+	default:
+		return nullptr;
+	}
+}
+
+Datum Shockwave3DObject::getParticleProp(int prop) {
+	const W3DParticles &p = particles();
+	float scale;
+	if (const float *number = getParticleNumber(prop, scale))
+		return makeFloat(*number * scale);
+
+	switch (prop) {
+	case kGravity:
+		return makeVector(p.gravity);
+	case kWind:
+		return makeVector(p.wind);
+	case kUpVector:
+		return makeVector(p.upVector);
+	case kDirection:
+		return makeVector(p.direction);
+	case kParticleTexture: {
+		int index = p.texture.empty() ? -1 : W3DWorld::find(_world->_textures, p.texture);
+		return index >= 0 ? makeObject(kTexture, _world->_textures[index]) : Datum();
+	}
+	case kTweenMode:
+		return makeSymbol(tweenModeNames[p.tweenBySpeed]);
+	case kEmitterMode:
+		return makeSymbol(emitterModeNames[p.isBurst]);
+	case kDistribution:
+		return makeSymbol(distributionNames[p.isGaussian]);
+	case kPaused:
+		return Datum((int)p.paused);
+	case kFaceCamera:
+		return Datum((int)p.faceCamera);
+	case kUseUpVector:
+		return Datum((int)p.useUpVector);
+	case kLoop:
+		return Datum(p.loop);
+	case kNumParticles:
+		return Datum((int)p.particles.size());
+	case kRangeStart:
+	case kRangeEnd: {
+		const Math::Vector4d &color = prop == kRangeStart ? p.startColor : p.endColor;
+		return makeColor(color.x(), color.y(), color.z());
+	}
+	default: {
+		Datum list = makeList();
+		for (auto &point : prop == kRegion ? p.region : p.path)
+			list.u.farr->arr.push_back(makeVector(point));
+		return list;
+	}
+	}
+}
+
+void Shockwave3DObject::setParticleProp(int prop, const Datum &value) {
+	W3DParticles &p = particles();
+	Math::Vector3d vector;
+	float scale, f;
+	int symbol;
+
+	if (float *number = getParticleNumber(prop, scale)) {
+		if (!getFloat(value, f))
+			return;
+		const float high = prop == kAngle ? 180 : _type == kBlendRange ? 100 : kMaxSize;
+		const bool isValid = f >= 0 && f <= high && (prop != kLifetime || f > 0);
+		if (!isValid)
+			g_lingo->lingoError("Value out of range");
+		f /= scale;
+		// A wrong drag is not used, but it can be read
+		if (!isValid && prop != kDrag)
+			return;
+		const bool isChanged = *number != f;
+		*number = f;
+		if (prop == kLifetime && isChanged)
+			p.restart();
+		return;
+	}
+
+	switch (prop) {
+	case kGravity:
+		getVector(value, p.gravity);
+		break;
+	case kWind:
+		getVector(value, p.wind);
+		break;
+	case kUpVector:
+		if (getVector(value, vector) && vector.getSquareMagnitude() > 1e-6f)
+			p.upVector = vector;
+		break;
+	case kDirection:
+		if (getVector(value, vector))
+			p.setDirection(vector);
+		break;
+	case kParticleTexture: {
+		const Shockwave3DObject *texture = toObject(value);
+		const bool isNone = value.type == VOID || (value.type == INT && value.asInt() == 0);
+		if (!isNone && (!texture || texture->_type != kTexture))
+			g_lingo->lingoError("Wrong type");
+		else
+			p.texture = isNone ? Common::String() : texture->_item->name;
+		break;
+	}
+	case kTweenMode:
+		if ((symbol = getSymbol(value, tweenModeNames)) >= 0)
+			p.tweenBySpeed = symbol;
+		break;
+	case kEmitterMode:
+		if ((symbol = getSymbol(value, emitterModeNames)) >= 0 && p.isBurst != (symbol == 1)) {
+			p.isBurst = symbol;
+			p.restart();
+		}
+		break;
+	case kDistribution:
+		if ((symbol = getSymbol(value, distributionNames)) >= 0)
+			p.isGaussian = symbol;
+		break;
+	case kPaused:
+		p.paused = value.asInt() != 0;
+		break;
+	case kFaceCamera:
+		p.faceCamera = value.asInt() != 0;
+		break;
+	case kUseUpVector:
+		p.useUpVector = value.asInt() != 0;
+		break;
+	case kLoop:
+		p.loop = value.asInt();
+		break;
+	case kNumParticles:
+		if (!getFloat(value, f))
+			break;
+		f = floorf(f + 0.5f);
+		if (f >= 0 && f <= 100000)
+			p.restart((uint)f);
+		else
+			g_lingo->lingoError("Value out of range");
+		break;
+	case kRangeStart:
+	case kRangeEnd:
+		getColor(value, prop == kRangeStart ? p.startColor : p.endColor);
+		break;
+	default: {
+		if (value.type != ARRAY) {
+			g_lingo->lingoError("Wrong type");
+			break;
+		}
+		Common::Array<Math::Vector3d> points;
+		for (auto &it : value.u.farr->arr) {
+			if (!getVector(it, vector))
+				return;
+			points.push_back(vector);
+		}
+		if (prop == kPath)
+			p.path = points;
+		else if (points.size() == 1 || points.size() == 2 || points.size() == 4)
+			p.setRegion(points);
+		else
+			g_lingo->lingoError("Value out of range");
+		break;
+	}
+	}
+}
+
 Datum Shockwave3DObject::getPropRef(const Common::String &propName) {
 	Datum d = getProp(propName);
+	if (const PropProto *proto = findProp(propName))
+		if (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))
+			if (VectorObject *vector = LingoValues::toVector(d))
+				vector->setOwner(Datum(this), propName);
 	// Director does not do it for the other colors
-	if (_type == kLight && LingoValues::toColor(d))
+	if ((_type == kLight || _type == kColorRange) && LingoValues::toColor(d))
 		LingoValues::toColor(d)->setOwner(Datum(this), propName);
 	return d;
 }
@@ -943,6 +1211,18 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 			g_lingo->lingoError("Wrong type");
 		else if (i >= 0 && i < (int)node().shaders.size())	// Otherwise it is ignored
 			node().shaders[i] = shader->_item->name;
+	} else if (proto && (proto->types & (TYPE(kParticle) | TYPE(kEmitter)))) {
+		Datum list = getPropRef(propName);
+		float number;
+		if (VectorObject *vector = LingoValues::toVector(list)) {
+			if (i >= 0 && i < 3 && getFloat(value, number))
+				vector->set(i, number);
+		} else if (list.type == ARRAY && i >= 0 && i < (int)list.u.farr->arr.size()) {
+			list.u.farr->arr[i] = value;
+			setProp(propName, list);
+		} else {
+			g_lingo->lingoError("Value out of range");
+		}
 	} else {
 		g_lingo->lingoError("%s: '%s' is not a list which can be changed", asString().c_str(), propName.c_str());
 	}
@@ -981,6 +1261,10 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	if (isPlayer()) {
 		setPlayerProp(proto->prop, value);
+		return;
+	}
+	if ((proto->types & (TYPE(kParticle) | TYPE(kEmitter) | RANGES)) && proto->prop != kName && proto->prop != kResourceType) {
+		setParticleProp(proto->prop, value);
 		return;
 	}
 
@@ -1330,7 +1614,10 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 			if (args.size() < 3)
 				resource->sides = 3;
 		}
-		resource->build();
+		if (resource->type == kW3DResourceParticle)
+			resource->particles.restart(1000);
+		else
+			resource->build();
 		world->_modelResources.push_back(resource);
 		item = resource;
 		break;
