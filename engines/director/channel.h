@@ -63,7 +63,7 @@ public:
 	bool isMatteBoxIntersect(Channel *channel);
 	bool isMatteWithin(Channel *channel);
 	bool isActiveVideo();
-	bool isVideoDirectToStage();
+	bool isDirectToStage();
 
 	inline void setWidth(int w) { _sprite->setWidth(w); replaceWidget(); setNeedsDraw(); };
 	inline void setHeight(int h) { _sprite->setHeight(h); replaceWidget(); setNeedsDraw(); };

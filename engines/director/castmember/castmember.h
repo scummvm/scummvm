@@ -64,6 +64,8 @@ public:
 	virtual bool isEditable() { return false; }
 	virtual void setEditable(bool editable) {}
 	virtual bool isModified() { return _modified; }
+	// Drawn in front of the other sprites, whatever its channel is
+	virtual bool isDirectToStage() { return false; }
 	virtual bool needsReload() { return _needsReload; }
 	bool isChanged() const { return _isChanged; }
 	void setModified(bool modified);

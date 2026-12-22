@@ -463,11 +463,8 @@ void Channel::updateVideoTime() {
 		_movieTime = ((DigitalVideoCastMember *)_sprite->_cast)->getMovieCurrentTime();
 }
 
-bool Channel::isVideoDirectToStage() {
-	if (!_sprite->_cast || _sprite->_cast->_type != kCastDigitalVideo)
-		return false;
-
-	return ((DigitalVideoCastMember *)_sprite->_cast)->_directToStage;
+bool Channel::isDirectToStage() {
+	return _sprite->_cast && _sprite->_cast->isDirectToStage();
 }
 
 void Channel::setCast(CastMemberID memberID) {

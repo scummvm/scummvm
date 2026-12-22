@@ -186,7 +186,7 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	// move direct-to-stage layers to the end of the list
 	while (idx < dirtyChannels.size()) {
 		Channel *ch = dirtyChannels[idx];
-		if (ch->isActiveVideo() && ch->isVideoDirectToStage()) {
+		if (ch->isDirectToStage()) {
 			appendix.push_back(ch);
 			dirtyChannels.remove_at(idx);
 			continue;
@@ -198,7 +198,7 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	}
 
 	size_t startIdx = 0;
-	if (channel->isTrail() || channel->isVideoDirectToStage()) {
+	if (channel->isTrail() || channel->isDirectToStage()) {
 		// don't redraw anything stationary below the target
 		for (size_t i = 0; i < dirtyChannels.size(); i++) {
 			if (dirtyChannels[i] == channel) {

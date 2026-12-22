@@ -50,6 +50,7 @@ public:
 	static CastMember *createFromXtra(Cast *cast, uint16 castId, XtraCastMember *xtra);
 
 	bool isModified() override;
+	bool isDirectToStage() override { return _directToStage; }
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	bool loadVideoFromCast();
