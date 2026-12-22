@@ -87,6 +87,14 @@ void W3DModelResource::build() {
 			if (sides & (1 << side))
 				buildSide(side == 1);
 	}
+	hasNewBounds = true;
+	updateBounds();
+}
+
+void W3DModelResource::updateBounds() {
+	if (!hasNewBounds)
+		return;
+	hasNewBounds = false;
 
 	// The sphere around the middle of the bounding box
 	Math::Vector3d low, high;

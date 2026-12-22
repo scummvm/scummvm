@@ -345,6 +345,7 @@ struct W3DNode : public W3DItem {
 	bool fogEnabled = false;
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
+	bool hasMeshDeform = false;	// The meshes are the ones of the model resource
 	bool hasLod = false;	// Otherwise the one of the model resource is used
 	W3DLod lod;
 };
@@ -504,12 +505,15 @@ struct W3DModelResource : public W3DItem {
 	bool isGenerated() const { return type != kW3DResourceFile; }
 	// Makes the meshes of a generated shape
 	void build();
+	// Needed before using the bounds, once the meshes were changed
+	void updateBounds();
 
 	Common::Array<W3DMesh> meshes;
 	Common::Array<W3DStyle> styles;
 	Common::SharedPtr<W3DSkeleton> skeleton;	// nullptr if there are no bones
 	Math::Vector3d boundingCenter;
 	float boundingRadius = 0;
+	bool hasNewBounds = false;
 	W3DLod lod;
 	uint32 maxResolution = 0;		// 0 if there is no level of detail
 

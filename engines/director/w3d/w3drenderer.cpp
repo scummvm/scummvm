@@ -705,6 +705,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		Part part;
 		part.visibility = node->visibility & 3;
 		part.transform = world.getWorldTransform(*node);
+		model.updateBounds();
 		Math::Vector3d center = model.boundingCenter;
 		(view * part.transform).transform(&center, true);
 		part.distance = -center.z();

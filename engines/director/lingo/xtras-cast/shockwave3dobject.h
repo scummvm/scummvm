@@ -60,7 +60,12 @@ public:
 		kBlendRange,
 		kMeshFace,
 		kMeshLayer,			// The texture coordinates of a mesh
-		kMeshFaceLayer
+		kMeshFaceLayer,
+		// The modifier meshDeform and its parts
+		kMeshDeform,
+		kDeformMesh,
+		kDeformFace,
+		kDeformLayer
 	};
 
 	Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item);
@@ -101,6 +106,10 @@ public:
 	// Returns false if it is not one made by newMesh()
 	bool buildMesh();
 	bool generateNormals(bool isSmooth);
+	// Returns false if it is not a face of the modifier meshDeform
+	bool getFaceVertices(Datum &list) const;
+	// Returns false if it is not a mesh of the modifier meshDeform
+	bool addMeshLayer();
 	bool equals(const AbstractObject *obj) const override;
 
 	bool isNode() const { return _type <= kModel; }
@@ -137,6 +146,15 @@ private:
 	Datum getPlayerProp(int prop);
 	void setPlayerProp(int prop, const Datum &value);
 	W3DMeshSource &meshSource() const { return static_cast<W3DModelResource &>(*_item).source; }
+	// The lists of a mesh, either as they were given to newMesh() or built
+	struct MeshLists {
+		Common::Array<Math::Vector3d> *positions, *normals, *colors;
+		Common::Array<Common::Array<Math::Vector2d> > *texCoords;
+	};
+	MeshLists getMeshLists() const;
+	W3DModelResource *getDeformedResource() const;
+	W3DMesh *getDeformedMesh() const;	// nullptr if it does not exist any more
+	Datum getNeighbors(uint corner) const;
 	Datum getMeshElement(int prop, uint index) const;
 	void setMeshElement(int prop, uint index, const Datum &value);
 	Datum getMeshProp(int prop);
@@ -150,8 +168,9 @@ private:
 	Common::SharedPtr<W3DWorld> _world;
 	Type _type;
 	Common::SharedPtr<W3DItem> _item;
-	uint _index = 0;	// Of a bone, a face of a mesh or a layer of it
-	uint _layer = 0;	// Of a face
+	uint _index = 0;	// Of a bone, a face of a mesh or a layer of it, or of a deformed mesh
+	uint _layer = 0;	// Of a face, or a deformed mesh
+	uint _face = 0;		// Of a deformed mesh
 };
 
 } // End of namespace Director

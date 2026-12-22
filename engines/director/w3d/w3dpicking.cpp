@@ -107,9 +107,10 @@ Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector
 		const int index = node->type == kW3DNodeModel && isInWorld(*node) ? find(_modelResources, node->resource) : -1;
 		if (index < 0)
 			continue;
-		const W3DModelResource &resource = *_modelResources[index];
+		W3DModelResource &resource = *_modelResources[index];
 		const Math::Matrix4 matrix = getWorldTransform(*node);
 
+		resource.updateBounds();
 		Math::Vector3d center = resource.boundingCenter;
 		matrix.transform(&center, true);
 		center -= origin;

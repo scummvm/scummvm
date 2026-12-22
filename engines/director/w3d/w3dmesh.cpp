@@ -70,52 +70,68 @@ void W3DMeshSource::build(Common::Array<W3DMesh> &meshes) {
 			return;
 	}
 
-	struct VertexHash {
-		uint operator()(const Common::Array<uint32> &key) const {
-			uint hash = 0;
-			for (uint32 it : key)
-				hash = hash * 31 + it;
-			return hash;
-		}
+	// The corners which use the same indexes share a vertex
+	struct Vertex {
+		Common::Array<uint32> indexes;	// Of the normal, the color and the texture coordinates
+		uint32 number;
 	};
 
 	meshes.clear();
 	shaders.clear();
 	hasNewShaders = true;
-	Common::Array<Common::HashMap<Common::Array<uint32>, uint32, VertexHash> > vertices;	// Which are already there
 	for (auto &face : faces) {
-		uint index = 0;
-		while (index < shaders.size() && !shaders[index].equalsIgnoreCase(face.shader))
-			index++;
-		if (index == shaders.size()) {
+		bool isKnown = false;
+		for (auto &it : shaders)
+			isKnown = isKnown || it.equalsIgnoreCase(face.shader);
+		if (!isKnown)
 			shaders.push_back(face.shader);
-			meshes.push_back(W3DMesh());
-			meshes[index].texCoords.resize(texCoords.size());
-			vertices.resize(shaders.size());
-		}
+	}
 
-		W3DMesh &mesh = meshes[index];
-		W3DFace result;
-		for (int j = 0; j < 3; j++) {
-			Common::Array<uint32> key;
-			key.push_back(face.positions.vertices[j]);
-			key.push_back(face.normals.vertices[j]);
-			key.push_back(face.colors.vertices[j]);
-			for (auto &it : face.texCoords)
-				key.push_back(it.vertices[j]);
+	for (auto &shader : shaders) {
+		meshes.push_back(W3DMesh());
+		W3DMesh &mesh = meshes.back();
+		mesh.texCoords.resize(texCoords.size());
 
-			if (!vertices[index].contains(key)) {
-				vertices[index][key] = mesh.positions.size();
-				mesh.positions.push_back(positions[key[0]]);
-				mesh.normals.push_back(normals[key[1]]);
-				if (!colors.empty())
-					mesh.colors.push_back(colors[key[2]]);
-				for (uint i = 0; i < texCoords.size(); i++)
-					mesh.texCoords[i].push_back(key[i + 3] < texCoords[i].size() ? texCoords[i][key[i + 3]] : Math::Vector2d());
+		// Director orders them by position, the ones used later first
+		Common::Array<Common::Array<Vertex> > vertices(positions.size());
+		for (int pass = 0; pass < 2; pass++) {
+			for (auto &face : faces) {
+				if (!face.shader.equalsIgnoreCase(shader))
+					continue;
+				W3DFace result;
+				for (int j = 0; j < 3; j++) {
+					Common::Array<uint32> indexes;
+					indexes.push_back(face.normals.vertices[j]);
+					indexes.push_back(face.colors.vertices[j]);
+					for (auto &it : face.texCoords)
+						indexes.push_back(it.vertices[j]);
+
+					Common::Array<Vertex> &same = vertices[face.positions.vertices[j]];
+					uint i = 0;
+					while (i < same.size() && same[i].indexes != indexes)
+						i++;
+					if (i == same.size())
+						same.insert_at(i = 0, Vertex{ indexes, 0 });
+					result.vertices[j] = same[i].number;
+				}
+				if (pass)
+					mesh.faces.push_back(result);
 			}
-			result.vertices[j] = vertices[index][key];
+			if (pass)
+				break;
+
+			for (uint i = 0; i < positions.size(); i++) {
+				for (auto &it : vertices[i]) {
+					it.number = mesh.positions.size();
+					mesh.positions.push_back(positions[i]);
+					mesh.normals.push_back(normals[it.indexes[0]]);
+					if (!colors.empty())
+						mesh.colors.push_back(colors[it.indexes[1]]);
+					for (uint layer = 0; layer < texCoords.size(); layer++)
+						mesh.texCoords[layer].push_back(texCoords[layer].empty() ? Math::Vector2d() : texCoords[layer][it.indexes[layer + 2]]);
+				}
+			}
 		}
-		mesh.faces.push_back(result);
 	}
 }
 

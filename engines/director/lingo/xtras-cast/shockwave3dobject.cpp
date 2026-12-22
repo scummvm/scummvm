@@ -29,7 +29,8 @@ namespace Director {
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
 	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod",
-	"particle", "mesh", "emitter", "colorRange", "sizeRange", "blendRange", "face", "textureLayer", "textureLayer"
+	"particle", "mesh", "emitter", "colorRange", "sizeRange", "blendRange", "face", "textureLayer", "textureLayer",
+	"meshDeform", "mesh", "face", "textureLayer"
 };
 
 static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
@@ -46,7 +47,7 @@ enum Shockwave3DObject::Prop : int {
 	// Nodes
 	kBoundingSphere, kChild, kParent, kPointAtOrientation, kTransform, kWorldPosition,
 	// Models
-	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel,
+	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel, kMeshDeformProp,
 	kBoneProp, kBoneTransform, kBoneWorldTransform,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
@@ -63,8 +64,8 @@ enum Shockwave3DObject::Prop : int {
 	// Model resources
 	kResourceType,
 	// Meshes, these are lists
-	kVertexList, kNormalList, kColorList, kTexCoordList, kFace, kMeshTextureLayer,
-	kFaceVertices, kFaceNormals, kFaceColors, kFaceTexCoords, kFaceShader,
+	kVertexList, kNormalList, kColorList, kTexCoordList, kFace, kMeshTextureLayer, kDeformedMesh,
+	kFaceVertices, kFaceNormals, kFaceColors, kFaceTexCoords, kFaceShader, kNeighbor,
 	// Particles
 	kLifetime, kGravity, kWind, kDrag, kParticleTexture, kTweenMode, kPaused, kFaceCamera, kUseUpVector, kUpVector,
 	kEmitterProp, kColorRangeProp, kSizeRangeProp, kBlendRangeProp, kRangeStart, kRangeEnd,
@@ -187,13 +188,17 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"type",					kShaderType, false },
 	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
 	{ TYPE(kModelResource) | TYPE(kParticle) | TYPE(kMesh), "type",	kResourceType, false },
-	{ TYPE(kMesh),				"vertexList",			kVertexList, false },
-	{ TYPE(kMesh),				"normalList",			kNormalList, false },
-	{ TYPE(kMesh),				"colorList",			kColorList, false },
-	{ TYPE(kMesh) | TYPE(kMeshLayer), "textureCoordinateList", kTexCoordList, false },
-	{ TYPE(kMesh) | TYPE(kMeshLayer), "texcoordList",	kTexCoordList, false },
-	{ TYPE(kMesh),				"face",					kFace, false },
-	{ TYPE(kMesh) | TYPE(kMeshFace), "textureLayer",	kMeshTextureLayer, false },
+	{ TYPE(kModel),				"meshDeform",			kMeshDeformProp, false },
+	{ TYPE(kMeshDeform),		"mesh",					kDeformedMesh, false },
+	{ TYPE(kDeformFace),		"neighbor",				kNeighbor, false },
+	{ TYPE(kMeshDeform),		"face",					kFace, false },
+	{ TYPE(kMesh) | TYPE(kDeformMesh), "vertexList",			kVertexList, false },
+	{ TYPE(kMesh) | TYPE(kDeformMesh), "normalList",			kNormalList, false },
+	{ TYPE(kMesh) | TYPE(kDeformMesh), "colorList",			kColorList, false },
+	{ TYPE(kMesh) | TYPE(kMeshLayer) | TYPE(kDeformMesh) | TYPE(kDeformLayer), "textureCoordinateList", kTexCoordList, false },
+	{ TYPE(kMesh) | TYPE(kMeshLayer) | TYPE(kDeformMesh) | TYPE(kDeformLayer), "texcoordList",	kTexCoordList, false },
+	{ TYPE(kMesh) | TYPE(kDeformMesh), "face",					kFace, false },
+	{ TYPE(kMesh) | TYPE(kMeshFace) | TYPE(kDeformMesh), "textureLayer",	kMeshTextureLayer, false },
 	{ TYPE(kMeshFace),			"vertices",				kFaceVertices, false },
 	{ TYPE(kMeshFace),			"normals",				kFaceNormals, false },
 	{ TYPE(kMeshFace),			"colors",				kFaceColors, false },
@@ -389,7 +394,7 @@ Shockwave3DObject::Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, T
 }
 
 Shockwave3DObject::Shockwave3DObject(const Shockwave3DObject &src)
-		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item), _index(src._index), _layer(src._layer) {
+		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item), _index(src._index), _layer(src._layer), _face(src._face) {
 }
 
 Shockwave3DObject::Type Shockwave3DObject::findList(const Common::String &name) {
@@ -485,7 +490,7 @@ Common::String Shockwave3DObject::asString() {
 
 bool Shockwave3DObject::equals(const AbstractObject *obj) const {
 	const Shockwave3DObject *other = dynamic_cast<const Shockwave3DObject *>(obj);
-	return other && other->_type == _type && other->_item == _item && other->_index == _index && other->_layer == _layer;
+	return other && other->_type == _type && other->_item == _item && other->_index == _index && other->_layer == _layer && other->_face == _face;
 }
 
 Datum Shockwave3DObject::makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const {
@@ -557,6 +562,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		Math::Vector3d center;
 		float radius = 0;
 		if (_type == kModel && index >= 0) {
+			w._modelResources[index]->updateBounds();
 			center = w._modelResources[index]->boundingCenter;
 			radius = w.getRadius(node());
 		}
@@ -664,6 +670,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kTexCoordList:
 	case kFace:
 	case kMeshTextureLayer:
+	case kDeformedMesh:
 	case kFaceVertices:
 	case kFaceNormals:
 	case kFaceColors:
@@ -718,6 +725,13 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			return makeObject(_type == kModelResource ? kResourceLod : kLod, _item);
 		g_lingo->lingoError("%s has no lod", asString().c_str());
 		return Datum();
+	case kMeshDeformProp:
+		if (node().hasMeshDeform)
+			return makeObject(kMeshDeform, _item);
+		g_lingo->lingoError("%s has no meshDeform", asString().c_str());
+		return Datum();
+	case kNeighbor:
+		return getNeighbors(0);
 	case kLodAuto:
 		return Datum((int)lod().isAuto);
 	case kLodBias:
@@ -731,6 +745,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			list.u.farr->arr.push_back(makeSymbol("bonesPlayer"));
 		if (node().keyframePlayer.attached)
 			list.u.farr->arr.push_back(makeSymbol("keyframePlayer"));
+		if (node().hasMeshDeform)
+			list.u.farr->arr.push_back(makeSymbol("meshDeform"));
 		return list;
 	case kAutoBlend:
 	case kBlendFactor:
@@ -1142,86 +1158,175 @@ void Shockwave3DObject::setParticleProp(int prop, const Datum &value) {
 	}
 }
 
-uint Shockwave3DObject::getMeshCount(int prop) const {
-	const W3DMeshSource &source = meshSource();
-	switch (prop) {
-	case kVertexList:
-		return source.positions.size();
-	case kNormalList:
-		return source.normals.size();
-	case kColorList:
-		return source.colors.size();
-	case kTexCoordList:
-		return _index < source.texCoords.size() ? source.texCoords[_index].size() : 0;
-	case kFace:
-		return source.faces.size();
-	default:
-		return source.texCoords.size();
-	}
+W3DModelResource *Shockwave3DObject::getDeformedResource() const {
+	const int index = W3DWorld::find(_world->_modelResources, node().resource);
+	return index >= 0 ? _world->_modelResources[index].get() : nullptr;
 }
 
-Datum Shockwave3DObject::getMeshElement(int prop, uint index) const {
-	const W3DMeshSource &source = meshSource();
-	if (index >= getMeshCount(prop)) {
+W3DMesh *Shockwave3DObject::getDeformedMesh() const {
+	W3DModelResource *resource = getDeformedResource();
+	return resource && _index < resource->meshes.size() ? &resource->meshes[_index] : nullptr;
+}
+
+Shockwave3DObject::MeshLists Shockwave3DObject::getMeshLists() const {
+	if (_type >= kMeshDeform) {
+		W3DMesh *mesh = getDeformedMesh();
+		if (!mesh)
+			return { nullptr, nullptr, nullptr, nullptr };
+		return { &mesh->positions, &mesh->normals, &mesh->colors, &mesh->texCoords };
+	}
+	W3DMeshSource &source = meshSource();
+	return { &source.positions, &source.normals, &source.colors, &source.texCoords };
+}
+
+// The faces on the other side of the edge opposite to a corner, as lists with
+// the number of the mesh, the face, its corner, and if both have the same side in front
+Datum Shockwave3DObject::getNeighbors(uint corner) const {
+	Datum list = makeList();
+	const W3DModelResource *resource = getDeformedResource();
+	const W3DMesh *mesh = getDeformedMesh();
+	if (resource && resource->type == kW3DResourceFile)	// Director has none for them
+		return Datum();
+	if (!mesh || _face >= mesh->faces.size() || corner > 2) {
 		g_lingo->lingoError("Value out of range");
 		return Datum();
 	}
 
+	const uint32 *vertices = mesh->faces[_face].vertices;
+	const Math::Vector3d &from = mesh->positions[vertices[(corner + 1) % 3]], &to = mesh->positions[vertices[(corner + 2) % 3]];
+	for (uint i = 0; i < resource->meshes.size(); i++) {
+		const W3DMesh &other = resource->meshes[i];
+		for (uint j = 0; j < other.faces.size(); j++) {
+			for (uint k = 0; k < 3 && !(i == _index && j == _face); k++) {
+				const Math::Vector3d &otherFrom = other.positions[other.faces[j].vertices[(k + 1) % 3]];
+				const Math::Vector3d &otherTo = other.positions[other.faces[j].vertices[(k + 2) % 3]];
+				const bool isSameSide = otherFrom == to && otherTo == from;
+				if (!isSameSide && !(otherFrom == from && otherTo == to))
+					continue;
+				Datum neighbor = makeList();
+				for (int value : { (int)i + 1, (int)j + 1, (int)k + 1, (int)isSameSide })
+					neighbor.u.farr->arr.push_back(Datum(value));
+				list.u.farr->arr.push_back(neighbor);
+			}
+		}
+	}
+	return list;
+}
+
+uint Shockwave3DObject::getMeshCount(int prop) const {
+	if (_type == kMeshDeform) {
+		const W3DModelResource *resource = getDeformedResource();
+		if (!resource || prop == kDeformedMesh)
+			return resource ? resource->meshes.size() : 0;
+		uint count = 0;
+		for (auto &it : resource->meshes)
+			count += it.faces.size();
+		return count;
+	}
+
+	const MeshLists lists = getMeshLists();
+	if (!lists.positions)
+		return 0;
+	const uint layer = _type == kDeformLayer ? _layer : _type == kMeshLayer ? _index : 0;
 	switch (prop) {
 	case kVertexList:
-		return Datum(new VectorObject(source.positions[index]));
+		return lists.positions->size();
 	case kNormalList:
-		return Datum(new VectorObject(source.normals[index]));
+		return lists.normals->size();
 	case kColorList:
-		return makeColor(source.colors[index].x(), source.colors[index].y(), source.colors[index].z());
-	case kTexCoordList: {
-		Datum list = makeList();
-		list.u.farr->arr.push_back(makeFloat(source.texCoords[_index][index].getX()));
-		list.u.farr->arr.push_back(makeFloat(source.texCoords[_index][index].getY()));
-		return list;
+		return lists.colors->size();
+	case kTexCoordList:
+		return layer < lists.texCoords->size() ? (*lists.texCoords)[layer].size() : 0;
+	case kFace:
+		return _type == kDeformMesh ? getDeformedMesh()->faces.size() : meshSource().faces.size();
+	default:
+		return lists.texCoords->size();
 	}
-	default: {
-		Shockwave3DObject *part = new Shockwave3DObject(_world, prop == kFace ? kMeshFace : _type == kMeshFace ? kMeshFaceLayer : kMeshLayer, _item);
-		part->_index = part->_type == kMeshFaceLayer ? _index : index;
-		part->_layer = part->_type == kMeshFaceLayer ? index : 0;
+}
+
+Datum Shockwave3DObject::getMeshElement(int prop, uint index) const {
+	const bool isDeform = _type >= kMeshDeform;
+	const bool exists = index < getMeshCount(prop);
+	const bool isPart = prop >= kFace && prop <= kDeformedMesh;
+	// In a deformed mesh Director has zeros after the end, and empty layers
+	if (!exists && (!isDeform || prop == kDeformedMesh)) {
+		g_lingo->lingoError("Value out of range");
+		return Datum();
+	}
+
+	if (isPart) {
+		Type type = prop == kDeformedMesh ? kDeformMesh : prop == kFace ? (isDeform ? kDeformFace : kMeshFace) :
+			isDeform ? kDeformLayer : _type == kMeshFace ? kMeshFaceLayer : kMeshLayer;
+		Shockwave3DObject *part = new Shockwave3DObject(_world, type, _item);
+		part->_index = type == kDeformFace || type == kDeformLayer || type == kMeshFaceLayer ? _index : index;
+		if (type == kDeformFace)
+			part->_face = index;
+		else if (type == kDeformLayer || type == kMeshFaceLayer)
+			part->_layer = index;
 		return Datum(part);
 	}
+
+	const MeshLists lists = getMeshLists();
+	const uint layer = _type == kDeformLayer ? _layer : _type == kMeshLayer ? _index : 0;
+	if (prop == kVertexList || prop == kNormalList)
+		return Datum(new VectorObject(exists ? (*(prop == kVertexList ? lists.positions : lists.normals))[index] : Math::Vector3d()));
+	if (prop == kColorList) {
+		const Math::Vector3d color = exists ? (*lists.colors)[index] : Math::Vector3d();
+		return makeColor(color.x(), color.y(), color.z());
 	}
+	const Math::Vector2d coords = exists ? (*lists.texCoords)[layer][index] : Math::Vector2d();
+	Datum list = makeList();
+	list.u.farr->arr.push_back(makeFloat(coords.getX()));
+	list.u.farr->arr.push_back(makeFloat(coords.getY()));
+	return list;
 }
 
 void Shockwave3DObject::setMeshElement(int prop, uint index, const Datum &value) {
 	if (index >= getMeshCount(prop))	// Director ignores it
 		return;
 
-	W3DMeshSource &source = meshSource();
+	const MeshLists lists = getMeshLists();
+	const uint layer = _type == kDeformLayer ? _layer : _type == kMeshLayer ? _index : 0;
 	Math::Vector4d color;
 	switch (prop) {
 	case kVertexList:
-		getVector(value, source.positions[index]);
+		if (getVector(value, (*lists.positions)[index]) && _type == kDeformMesh)
+			getDeformedResource()->hasNewBounds = true;
 		break;
 	case kNormalList:
-		getVector(value, source.normals[index]);
+		getVector(value, (*lists.normals)[index]);
 		break;
 	case kColorList:
 		if (getColor(value, color))
-			source.colors[index] = Math::Vector3d(color.x(), color.y(), color.z());
+			(*lists.colors)[index] = Math::Vector3d(color.x(), color.y(), color.z());
 		break;
 	default: {
 		float x, y;
 		if (value.type != ARRAY || value.u.farr->arr.size() != 2)
 			g_lingo->lingoError("Wrong type");
 		else if (getFloat(value.u.farr->arr[0], x) && getFloat(value.u.farr->arr[1], y))
-			source.texCoords[_index][index] = Math::Vector2d(x, y);
+			(*lists.texCoords)[layer][index] = Math::Vector2d(x, y);
 		break;
 	}
 	}
 }
 
+bool Shockwave3DObject::getFaceVertices(Datum &list) const {
+	if (_type != kDeformFace)
+		return false;
+	list = makeList();
+	const W3DMesh *mesh = getDeformedMesh();
+	for (int i = 0; i < 3; i++)
+		list.u.farr->arr.push_back(Datum(mesh && _face < mesh->faces.size() ? (int)mesh->faces[_face].vertices[i] + 1 : 0));
+	return true;
+}
+
 Datum Shockwave3DObject::getMeshProp(int prop) {
 	Datum list = makeList();
-	W3DMeshSource &source = meshSource();
+	if (_type >= kMeshDeform && (prop == kFace || prop == kMeshTextureLayer))
+		return _type == kDeformMesh ? getMeshElement(prop, 0) : Datum();
 	if (prop < kFaceVertices) {
-		if (prop == kTexCoordList && _index >= source.texCoords.size()) {
+		if (prop == kTexCoordList && _type < kMeshDeform && !getMeshCount(prop)) {
 			g_lingo->lingoError("Index out of range");
 			return Datum();
 		}
@@ -1231,7 +1336,7 @@ Datum Shockwave3DObject::getMeshProp(int prop) {
 		return list;
 	}
 
-	const W3DMeshSource::Face &face = source.faces[_index];
+	const W3DMeshSource::Face &face = meshSource().faces[_index];
 	if (prop == kFaceShader) {
 		int shader = W3DWorld::find(_world->_shaders, face.shader);
 		return shader >= 0 ? makeObject(kShader, _world->_shaders[shader]) : Datum();
@@ -1247,16 +1352,19 @@ Datum Shockwave3DObject::getMeshProp(int prop) {
 }
 
 void Shockwave3DObject::setMeshProp(int prop, const Datum &value) {
-	W3DMeshSource &source = meshSource();
+	if (prop == kNeighbor || (_type >= kMeshDeform && prop > kTexCoordList)) {
+		g_lingo->lingoError("Property not found");
+		return;
+	}
 	if (prop == kFaceShader) {
 		const Shockwave3DObject *shader = toObject(value);
 		if (shader && shader->_type == kShader)
-			source.faces[_index].shader = shader->_item->name;
+			meshSource().faces[_index].shader = shader->_item->name;
 		else
 			g_lingo->lingoError("Invalid parameter");
 		return;
 	}
-	if (value.type != ARRAY || (prop >= kFaceVertices && value.u.farr->arr.size() != 3) || prop == kFace || prop == kMeshTextureLayer) {
+	if (value.type != ARRAY || (prop >= kFaceVertices && value.u.farr->arr.size() != 3) || (prop >= kFace && prop <= kDeformedMesh)) {
 		g_lingo->lingoError("Wrong type");
 		return;
 	}
@@ -1266,6 +1374,7 @@ void Shockwave3DObject::setMeshProp(int prop, const Datum &value) {
 		return;
 	}
 
+	W3DMeshSource &source = meshSource();
 	W3DMeshSource::Face &face = source.faces[_index];
 	if (prop == kFaceTexCoords && _layer >= face.texCoords.size())
 		return;
@@ -1281,7 +1390,11 @@ void Shockwave3DObject::setMeshProp(int prop, const Datum &value) {
 
 bool Shockwave3DObject::getListElement(const Common::String &propName, const Datum &index, Datum &result) {
 	const PropProto *proto = findProp(propName);
-	if (!proto || proto->prop < kVertexList || proto->prop > kMeshTextureLayer)
+	if (proto && proto->prop == kNeighbor) {
+		result = getNeighbors(index.asInt() - 1);
+		return true;
+	}
+	if (!proto || proto->prop < kVertexList || proto->prop > kDeformedMesh)
 		return false;
 	result = getMeshElement(proto->prop, index.asInt() - 1);
 	return true;
@@ -1289,7 +1402,7 @@ bool Shockwave3DObject::getListElement(const Common::String &propName, const Dat
 
 bool Shockwave3DObject::getListCount(const Common::String &propName, int &count) const {
 	const PropProto *proto = findProp(propName);
-	if (!proto || proto->prop < kVertexList || proto->prop > kMeshTextureLayer)
+	if (!proto || proto->prop < kVertexList || proto->prop > kDeformedMesh)
 		return false;
 	count = getMeshCount(proto->prop);
 	return true;
@@ -1301,6 +1414,15 @@ bool Shockwave3DObject::buildMesh() {
 	W3DModelResource &resource = static_cast<W3DModelResource &>(*_item);
 	resource.build();
 	_world->updateModels(resource);
+	return true;
+}
+
+bool Shockwave3DObject::addMeshLayer() {
+	W3DMesh *mesh = _type == kDeformMesh || _type == kDeformLayer ? getDeformedMesh() : nullptr;
+	if (!mesh)
+		return false;
+	mesh->texCoords.push_back(Common::Array<Math::Vector2d>());
+	mesh->texCoords.back().resize(mesh->positions.size());
 	return true;
 }
 
@@ -1510,7 +1632,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		setPlayerProp(proto->prop, value);
 		return;
 	}
-	if (proto->prop >= kVertexList && proto->prop <= kFaceShader) {
+	if (proto->prop >= kVertexList && proto->prop <= kNeighbor) {
 		setMeshProp(proto->prop, value);
 		return;
 	}
@@ -2102,12 +2224,18 @@ static void m_count(int nargs) {
 }
 
 // getProp(#child, 1)
+template<bool isRef>
 static void m_getProp(int nargs) {
 	Datum index = g_lingo->pop();
 	Datum prop = g_lingo->pop();
 	Datum result;
 	if (!getMe()->getListElement(prop.asString(), index, result))
 		result = Shockwave3DObject::getElement(getMe()->getProp(prop.asString()), index);
+	// The value of a face is the list of its vertices
+	const Shockwave3DObject *face = toObject(result);
+	Datum vertices;
+	if (!isRef && face && face->getFaceVertices(vertices))
+		result = vertices;
 	g_lingo->push(result);
 }
 
@@ -2279,7 +2407,10 @@ static void m_changeModifier(int nargs) {
 	W3DNode &node = getMe()->node();
 	W3DMotionPlayer &player = isForBones ? node.bonesPlayer : node.keyframePlayer;
 	bool isChanged = false;
-	if (type.asString().equalsIgnoreCase("lod")) {
+	if (type.asString().equalsIgnoreCase("meshDeform")) {
+		isChanged = node.hasMeshDeform != isAdd;
+		node.hasMeshDeform = isAdd;
+	} else if (type.asString().equalsIgnoreCase("lod")) {
 		isChanged = node.hasLod != isAdd;
 		node.hasLod = isAdd;
 		if (isChanged)
@@ -2424,6 +2555,12 @@ static void m_getBoneID(int nargs) {
 	g_lingo->push(Datum(id));
 }
 
+static void m_addLayer(int nargs) {
+	if (!getMe()->addMeshLayer())
+		g_lingo->lingoError("add: Handler not defined for %s", getMe()->asString().c_str());
+	g_lingo->pushVoid();
+}
+
 // Director ignores arguments
 static void m_build(int nargs) {
 	g_lingo->dropStack(nargs);
@@ -2443,6 +2580,7 @@ static void m_generateNormals(int nargs) {
 }
 
 static const MethodProto methods[] = {
+	{ "add",				m_addLayer,									0, 0, 850 },
 	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },
 	{ "addToWorld",			m_addToWorld,								0, 0, 850 },
 	{ "build",				m_build,									0, 9, 850 },
@@ -2451,8 +2589,8 @@ static const MethodProto methods[] = {
 	{ "count",				m_count,									1, 1, 850 },
 	{ "generateNormals",	m_generateNormals,							1, 1, 850 },
 	{ "getBoneID",			m_getBoneID,								1, 1, 850 },
-	{ "getProp",			m_getProp,									2, 2, 850 },
-	{ "getPropRef",			m_getProp,									2, 2, 850 },
+	{ "getProp",			m_getProp<false>,							2, 2, 850 },
+	{ "getPropRef",			m_getProp<true>,							2, 2, 850 },
 	{ "getWorldTransform",	m_getWorldTransform,						0, 0, 850 },
 	{ "isInWorld",			m_isInWorld,								0, 0, 850 },
 	{ "modelUnderLoc",		m_modelUnderLoc,							1, 1, 850 },

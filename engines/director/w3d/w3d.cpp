@@ -1183,6 +1183,7 @@ float W3DWorld::getRadius(const W3DNode &node) const {
 	float scale = 0;
 	for (int i = 0; i < 3; i++)
 		scale = MAX(scale, Math::Vector3d(matrix(0, i), matrix(1, i), matrix(2, i)).getMagnitude());
+	_modelResources[index]->updateBounds();
 	return _modelResources[index]->boundingRadius * scale;
 }
 
