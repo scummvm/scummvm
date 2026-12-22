@@ -270,6 +270,9 @@ static const BuiltinProto builtins[] = {
 	{ "locVToLinePos",	LB::b_locVToLinePos,2, 2, 500, FBLTIN },	//				D5 f
 	{ "scrollByLine",	LB::b_scrollByLine, 2, 2, 500, CBLTIN },	//				D5 c
 	{ "scrollByPage",	LB::b_scrollByPage, 2, 2, 500, CBLTIN },	//				D5 c
+	{ "setContents",	LB::b_setContents,	2, 2, 700, HBLTIN },	//						D7 h
+	{ "setContentsAfter", LB::b_setContentsAfter, 2, 2, 700, HBLTIN },	//					D7 h
+	{ "setContentsBefore", LB::b_setContentsBefore, 2, 2, 700, HBLTIN },	//				D7 h
 	// Chunk operations
 	{ "numberOfChars",	LB::b_numberofchars,1, 1, 300, FBLTIN },	//			D3 f
 	{ "numberOfItems",	LB::b_numberofitems,1, 1, 300, FBLTIN },	//			D3 f
@@ -4330,6 +4333,31 @@ void LB::b_windowPresent(int nargs) {
 	g_lingo->printSTUBWithArglist("b_windowPresent", nargs);
 	g_lingo->dropStack(nargs);
 	g_lingo->push(Datum(1));
+}
+
+// "put value into member x" and its variants are compiled to these since D7
+static void putContents(void (*put)()) {
+	Datum value = g_lingo->pop();
+	Datum target = g_lingo->pop();
+	if (!target.isCastRef() && target.type != CHUNKREF) {
+		g_lingo->lingoError("Wrong type");
+		return;
+	}
+	g_lingo->push(value);
+	g_lingo->push(target);
+	put();
+}
+
+void LB::b_setContents(int nargs) {
+	putContents(LC::c_assign);
+}
+
+void LB::b_setContentsAfter(int nargs) {
+	putContents(LC::c_putafter);
+}
+
+void LB::b_setContentsBefore(int nargs) {
+	putContents(LC::c_putbefore);
 }
 
 void LB::b_charPosToLoc(int nargs) {

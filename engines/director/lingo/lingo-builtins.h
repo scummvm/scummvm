@@ -214,6 +214,9 @@ void b_window(int nargs);
 void b_windowPresent(int nargs);
 
 void b_charPosToLoc(int nargs);
+void b_setContents(int nargs);
+void b_setContentsAfter(int nargs);
+void b_setContentsBefore(int nargs);
 void b_linePosToLocV(int nargs);
 void b_locToCharPos(int nargs);
 void b_locVToLinePos(int nargs);
