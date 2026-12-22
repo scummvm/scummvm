@@ -2529,6 +2529,27 @@ static void m_count(int nargs) {
 	}
 }
 
+// node.child(1) or node.child("name")
+static void m_child(int nargs) {
+	const Datum id = g_lingo->pop();
+	const Datum list = getMe()->getProp("child");
+	if (id.type != STRING) {
+		if (id.type != INT && id.type != FLOAT)
+			g_lingo->lingoError("String expected");
+		g_lingo->push(id.type == INT || id.type == FLOAT ? Shockwave3DObject::getElement(list, id) : Datum());
+		return;
+	}
+	if (list.type == ARRAY) {
+		for (auto &it : list.u.farr->arr) {
+			if (it.u.obj->getProp("name").asString().equalsIgnoreCase(*id.u.s)) {
+				g_lingo->push(it);
+				return;
+			}
+		}
+	}
+	g_lingo->pushVoid();
+}
+
 // getProp(#child, 1)
 template<bool isRef>
 static void m_getProp(int nargs) {
@@ -2975,6 +2996,7 @@ static const MethodProto methods[] = {
 	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },
 	{ "addToWorld",			m_addToWorld,								0, 0, 850 },
 	{ "build",				m_build,									0, 9, 850 },
+	{ "child",				m_child,									1, 1, 850 },
 	{ "clone",				m_clone<false>,								0, 1, 850 },
 	{ "cloneDeep",			m_clone<true>,								0, 1, 850 },
 	{ "count",				m_count,									1, 1, 850 },

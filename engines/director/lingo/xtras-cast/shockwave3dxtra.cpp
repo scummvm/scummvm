@@ -246,6 +246,13 @@ static void m_count(int nargs) {
 	g_lingo->push(Datum(Shockwave3DObject::getCount(*getMe()->_world, type)));
 }
 
+// member.modelCount() and so on
+template<Shockwave3DObject::Type type>
+static void m_getCount(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(Datum(Shockwave3DObject::getCount(*getMe()->_world, type)));
+}
+
 // member.model[1] is getPropRef(member, #model, 1)
 static void m_getProp(int nargs) {
 	Datum index = g_lingo->pop();
@@ -343,6 +350,7 @@ static void m_unregisterAllEvents(int nargs) {
 
 static const MethodProto methods[] = {
 	{ "camera",			m_find<Shockwave3DObject::kCamera>,			1, 1, 850 },
+	{ "cameraCount",	m_getCount<Shockwave3DObject::kCamera>,		-1, 0, 850 },
 	{ "cloneModelFromCastmember", m_cloneFrom<Shockwave3DObject::kModel>, 3, 3, 850 },
 	{ "cloneMotionFromCastmember", m_cloneFrom<Shockwave3DObject::kMotion>, 3, 3, 850 },
 	{ "count",			m_count,									1, 1, 850 },
@@ -357,12 +365,17 @@ static const MethodProto methods[] = {
 	{ "getProp",		m_getProp,									2, 2, 850 },
 	{ "getPropRef",		m_getProp,									2, 2, 850 },
 	{ "group",			m_find<Shockwave3DObject::kGroup>,			1, 1, 850 },
+	{ "groupCount",		m_getCount<Shockwave3DObject::kGroup>,		-1, 0, 850 },
 	{ "light",			m_find<Shockwave3DObject::kLight>,			1, 1, 850 },
+	{ "lightCount",		m_getCount<Shockwave3DObject::kLight>,		-1, 0, 850 },
 	{ "loadFile",		m_loadFile,									1, 3, 850 },
 	{ "model",			m_find<Shockwave3DObject::kModel>,			1, 1, 850 },
+	{ "modelCount",		m_getCount<Shockwave3DObject::kModel>,		-1, 0, 850 },
 	{ "modelResource",	m_find<Shockwave3DObject::kModelResource>,	1, 1, 850 },
+	{ "modelResourceCount", m_getCount<Shockwave3DObject::kModelResource>,	-1, 0, 850 },
 	{ "modelsUnderRay",	m_modelsUnderRay,							2, 4, 850 },
 	{ "motion",			m_find<Shockwave3DObject::kMotion>,			1, 1, 850 },
+	{ "motionCount",	m_getCount<Shockwave3DObject::kMotion>,		-1, 0, 850 },
 	{ "newCamera",		m_new<Shockwave3DObject::kCamera>,			1, 1, 850 },
 	{ "newGroup",		m_new<Shockwave3DObject::kGroup>,			1, 1, 850 },
 	{ "newLight",		m_new<Shockwave3DObject::kLight>,			1, 2, 850 },
@@ -377,7 +390,9 @@ static const MethodProto methods[] = {
 	{ "revertToWorldDefaults", m_revertToWorldDefaults,			0, 0, 850 },
 	{ "sendEvent",		m_sendEvent,								1, 1, 850 },
 	{ "shader",			m_find<Shockwave3DObject::kShader>,			1, 1, 850 },
+	{ "shaderCount",	m_getCount<Shockwave3DObject::kShader>,		-1, 0, 850 },
 	{ "texture",		m_find<Shockwave3DObject::kTexture>,		1, 1, 850 },
+	{ "textureCount",	m_getCount<Shockwave3DObject::kTexture>,	-1, 0, 850 },
 	{ "unregisterAllEvents", m_unregisterAllEvents,						0, 0, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
