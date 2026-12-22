@@ -57,6 +57,7 @@ private:
 
 	void setSize(const W3DWorld &world, int width, int height);
 	void drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst);
+	void drawOverlays(const W3DWorld &world, const W3DNode &camera, bool isBackdrop);
 	void setLights(const W3DWorld &world);
 	void drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	void drawPainted(const Part &part, const W3DPainter &painter, const W3DMaterial &material);

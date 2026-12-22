@@ -434,6 +434,16 @@ struct W3DInker {
 	void findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool isDirection, Common::Array<uint32> &lines) const;
 };
 
+// A texture in front of or behind the picture of a camera
+struct W3DOverlay {
+	Common::String texture;
+	Common::Point pos;		// Of the top left corner before it is turned
+	Common::Point regPoint;	// Moves it, not scaled
+	float rotation = 0;		// In degrees, clockwise around its center
+	float scale = 1;
+	float blend = 100;
+};
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
@@ -456,6 +466,7 @@ struct W3DNode : public W3DItem {
 	Math::Vector3d clearColor;
 	bool clearAtRender = true;
 	bool fogEnabled = false;
+	Common::Array<W3DOverlay> overlays, backdrops;	// Not copied with the camera
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
 	W3DCollision collision;

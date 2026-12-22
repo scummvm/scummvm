@@ -28,7 +28,7 @@
 namespace Director {
 
 static const char *const typeNames[] = {
-	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
+	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog", "overlay", "backdrop",
 	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod", "collision", "sds", "inker", "toon",
 	"particle", "mesh", "emitter", "colorRange", "sizeRange", "blendRange", "face", "textureLayer", "textureLayer",
 	"meshDeform", "mesh", "face", "textureLayer"
@@ -59,6 +59,7 @@ enum Shockwave3DObject::Prop : int {
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
 	kClearAtRender, kClearValue, kFogEnabled,
+	kOverlayProp, kBackdropProp, kOverlaySource, kOverlayPos, kOverlayRegPoint, kOverlayRotation, kOverlayScale, kOverlayBlend,
 	// Lights
 	kAttenuation, kColor, kLightSpecular, kSpotAngle, kSpotDecay, kLightType,
 	// Shaders
@@ -132,6 +133,7 @@ static const int kMaxMeshSize = 1 << 20;
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
 #define INKERS (TYPE(kInker) | TYPE(kToon))
 #define PAINTERS (TYPE(kShader) | TYPE(kToon))
+#define OVERLAYS (TYPE(kOverlay) | TYPE(kBackdrop))
 #define LODS (TYPE(kLod) | TYPE(kResourceLod))
 #define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
 #define RANGES (TYPE(kColorRange) | TYPE(kSizeRange) | TYPE(kBlendRange))
@@ -165,6 +167,14 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kCamera),			"rect",					kRect, false },
 	{ TYPE(kCamera),			"rootNode",				kRootNode, false },
 	{ TYPE(kCamera),			"yon",					kYon, false },
+	{ TYPE(kCamera),			"overlay",				kOverlayProp, false },
+	{ TYPE(kCamera),			"backdrop",				kBackdropProp, false },
+	{ OVERLAYS,					"source",				kOverlaySource, false },
+	{ OVERLAYS,					"loc",					kOverlayPos, false },
+	{ OVERLAYS,					"regPoint",				kOverlayRegPoint, false },
+	{ OVERLAYS,					"rotation",				kOverlayRotation, false },
+	{ OVERLAYS,					"scale",				kOverlayScale, false },
+	{ OVERLAYS,					"blend",				kOverlayBlend, false },
 	{ TYPE(kColorBuffer),		"clearAtRender",		kClearAtRender, false },
 	{ TYPE(kColorBuffer),		"clearValue",			kClearValue, false },
 	{ TYPE(kFog),				"enabled",				kFogEnabled, false },
@@ -342,6 +352,18 @@ static bool getFloat(const Datum &d, float &result) {
 		return false;
 	}
 	result = d.asFloat();
+	return true;
+}
+
+static bool getPoint(const Datum &d, Common::Point &result) {
+	float x, y;
+	if (d.type != POINT) {
+		g_lingo->lingoError("Point expected");
+		return false;
+	}
+	if (!getFloat(d.u.farr->arr[0], x) || !getFloat(d.u.farr->arr[1], y))
+		return false;
+	result = Common::Point((int)roundf(CLIP<float>(x, -0x7fff, 0x7fff)), (int)roundf(CLIP<float>(y, -0x7fff, 0x7fff)));
 	return true;
 }
 
@@ -702,6 +724,22 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return makeColor(node().clearColor.x(), node().clearColor.y(), node().clearColor.z());
 	case kFogEnabled:
 		return Datum((int)node().fogEnabled);
+	case kOverlayProp:
+	case kBackdropProp:
+		g_lingo->lingoError("Access not supported");	// Only one of them, or their count
+		return Datum();
+	case kOverlaySource:
+		return getOverlay() && W3DWorld::find(w._textures, getOverlay()->texture) >= 0 ? find(_world, kTexture, Datum(getOverlay()->texture)) : Datum();
+	case kOverlayPos:
+		return getOverlay() ? Datum(getOverlay()->pos) : Datum();
+	case kOverlayRegPoint:
+		return getOverlay() ? Datum(getOverlay()->regPoint) : Datum();
+	case kOverlayRotation:
+		return getOverlay() ? makeFloat(getOverlay()->rotation) : Datum();
+	case kOverlayScale:
+		return getOverlay() ? makeFloat(getOverlay()->scale) : Datum();
+	case kOverlayBlend:
+		return getOverlay() ? makeFloat(getOverlay()->blend) : Datum();
 
 	case kLifetime:
 	case kGravity:
@@ -1646,6 +1684,16 @@ bool Shockwave3DObject::getListElement(const Common::String &propName, const Dat
 		result = getNeighbors(toIndex(index));
 		return true;
 	}
+	if (proto && (proto->prop == kOverlayProp || proto->prop == kBackdropProp)) {
+		Shockwave3DObject *overlay = new Shockwave3DObject(_world, proto->prop == kOverlayProp ? kOverlay : kBackdrop, _item);
+		overlay->_index = toIndex(index);
+		result = Datum(overlay);
+		if (!overlay->getOverlay()) {
+			g_lingo->lingoError("Access not supported");
+			result = Datum();
+		}
+		return true;
+	}
 	if (!proto || proto->prop < kVertexList || proto->prop > kDeformedMesh)
 		return false;
 	result = getMeshElement(proto->prop, toIndex(index));
@@ -1654,10 +1702,42 @@ bool Shockwave3DObject::getListElement(const Common::String &propName, const Dat
 
 bool Shockwave3DObject::getListCount(const Common::String &propName, int &count) const {
 	const PropProto *proto = findProp(propName);
+	if (proto && (proto->prop == kOverlayProp || proto->prop == kBackdropProp)) {
+		count = (proto->prop == kOverlayProp ? node().overlays : node().backdrops).size();
+		return true;
+	}
 	if (!proto || proto->prop < kVertexList || proto->prop > kDeformedMesh)
 		return false;
 	count = getMeshCount(proto->prop);
 	return true;
+}
+
+W3DOverlay *Shockwave3DObject::getOverlay() const {
+	Common::Array<W3DOverlay> &list = _type == kOverlay ? node().overlays : node().backdrops;
+	return _index < list.size() ? &list[_index] : nullptr;
+}
+
+void Shockwave3DObject::insertOverlay(bool isBackdrop, int index, const Datum *args) {
+	const Shockwave3DObject *texture = toObject(args[0]);
+	W3DOverlay overlay;
+	if (!texture || texture->_type != kTexture) {
+		g_lingo->lingoError("Wrong type");
+		return;
+	}
+	overlay.texture = texture->_item->name;
+	if (!getPoint(args[1], overlay.pos) || !getFloat(args[2], overlay.rotation))
+		return;
+
+	Common::Array<W3DOverlay> &list = isBackdrop ? node().backdrops : node().overlays;
+	if (index == 0 && !list.empty())
+		return;		// Ignored by Director
+	list.insert_at(index > 0 ? MIN<uint>(index - 1, list.size()) : list.size(), overlay);
+}
+
+void Shockwave3DObject::removeOverlay(bool isBackdrop, uint index) {
+	Common::Array<W3DOverlay> &list = isBackdrop ? node().backdrops : node().overlays;
+	if (index >= 1 && index <= list.size())
+		list.remove_at(index - 1);
 }
 
 bool Shockwave3DObject::buildMesh() {
@@ -2044,6 +2124,30 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	case kFogEnabled:
 		node().fogEnabled = value.asInt() != 0;
 		return;
+	case kOverlaySource:
+	case kOverlayPos:
+	case kOverlayRegPoint:
+	case kOverlayRotation:
+	case kOverlayScale:
+	case kOverlayBlend: {
+		W3DOverlay *overlay = getOverlay();
+		if (!overlay)
+			return;
+		if (proto->prop == kOverlaySource) {
+			const Shockwave3DObject *texture = toObject(value);
+			if (texture && texture->_type == kTexture)
+				overlay->texture = texture->_item->name;
+			else
+				g_lingo->lingoError("Wrong type");
+		} else if (proto->prop == kOverlayPos) {
+			getPoint(value, overlay->pos);
+		} else if (proto->prop == kOverlayRegPoint) {
+			getPoint(value, overlay->regPoint);
+		} else {
+			getFloat(value, proto->prop == kOverlayRotation ? overlay->rotation : proto->prop == kOverlayScale ? overlay->scale : overlay->blend);
+		}
+		return;
+	}
 
 	// Textures
 	case kCompressed:
@@ -2990,7 +3094,42 @@ static void m_generateNormals(int nargs) {
 	g_lingo->pushVoid();
 }
 
+// camera.addOverlay(texture, point(10, 20), rotation)
+template<bool isBackdrop>
+static void m_addOverlay(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (!checkCamera(args, VOID))
+		return;
+	getMe()->insertOverlay(isBackdrop, -1, args.data());
+	g_lingo->pushVoid();
+}
+
+// camera.insertOverlay(1, texture, point(10, 20), rotation)
+template<bool isBackdrop>
+static void m_insertOverlay(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (!checkCamera(args, VOID))
+		return;
+	getMe()->insertOverlay(isBackdrop, args[0].asInt(), args.data() + 1);
+	g_lingo->pushVoid();
+}
+
+template<bool isBackdrop>
+static void m_removeOverlay(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (!checkCamera(args, VOID))
+		return;
+	getMe()->removeOverlay(isBackdrop, args[0].asInt());
+	g_lingo->pushVoid();
+}
+
 static const MethodProto methods[] = {
+	{ "addBackdrop",		m_addOverlay<true>,							3, 3, 850 },
+	{ "addOverlay",			m_addOverlay<false>,						3, 3, 850 },
+	{ "insertBackdrop",		m_insertOverlay<true>,						4, 4, 850 },
+	{ "insertOverlay",		m_insertOverlay<false>,						4, 4, 850 },
+	{ "removeBackdrop",		m_removeOverlay<true>,						1, 1, 850 },
+	{ "removeOverlay",		m_removeOverlay<false>,						1, 1, 850 },
 	{ "addChild",			m_addChild,									1, 2, 850 },
 	{ "add",				m_addLayer,									0, 0, 850 },
 	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },

@@ -208,6 +208,8 @@ void W3DWorld::copyNode(const W3DWorld &source, const W3DNode &node) {
 	copy->bonesPlayer = node.bonesPlayer.clone();
 	copy->collision.hasPrevious = false;
 	copy->order = _nodeOrder++;
+	copy->overlays.clear();
+	copy->backdrops.clear();
 	_nodes.push_back(copy);
 
 	for (const W3DMotionPlayer *player : { &node.keyframePlayer, &node.bonesPlayer })

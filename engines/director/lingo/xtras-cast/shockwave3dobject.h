@@ -44,6 +44,8 @@ public:
 		// Parts of a camera
 		kColorBuffer = kListCount,
 		kFog,
+		kOverlay,
+		kBackdrop,
 		// Modifiers of a model
 		kKeyframePlayer,
 		kBonesPlayer,
@@ -90,6 +92,11 @@ public:
 	Datum cloneObject(const Common::String &name, bool isDeep);
 	// Returns false if it does not exist
 	static bool remove(W3DWorld &world, Type type, const Datum &id);
+
+	// The arguments are the texture, the position and the rotation. The index
+	// counts from 1, too large or negative ones are at the end.
+	void insertOverlay(bool isBackdrop, int index, const Datum *args);
+	void removeOverlay(bool isBackdrop, uint index);
 
 	// A list of models, or with isDetailed of what is known about each hit
 	static Datum makePicks(const Common::SharedPtr<W3DWorld> &world, const Common::Array<W3DPick> &picks, uint count, bool isDetailed);
@@ -148,6 +155,7 @@ private:
 	Datum makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const;
 	Datum makeNode(const Common::SharedPtr<W3DNode> &node) const;
 	W3DLight *getLight() const;
+	W3DOverlay *getOverlay() const;	// nullptr if it does not exist any more
 	W3DParticles &particles() const { return static_cast<W3DModelResource &>(*_item).particles; }
 	// Returns nullptr for the ones which are not a number. The value is "scale" times the number.
 	float *getParticleNumber(int prop, float &scale) const;
@@ -181,7 +189,7 @@ private:
 	Common::SharedPtr<W3DWorld> _world;
 	Type _type;
 	Common::SharedPtr<W3DItem> _item;
-	uint _index = 0;	// Of a bone, a face of a mesh or a layer of it, or of a deformed mesh
+	uint _index = 0;	// Of an overlay, a bone, a face of a mesh or a layer of it, or of a deformed mesh
 	uint _layer = 0;	// Of a face, or a deformed mesh
 	uint _face = 0;		// Of a deformed mesh
 };

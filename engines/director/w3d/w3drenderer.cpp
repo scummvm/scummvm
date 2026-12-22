@@ -848,6 +848,53 @@ void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const M
 	tglEnable(TGL_LIGHTING);
 }
 
+void W3DRenderer::drawOverlays(const W3DWorld &world, const W3DNode &camera, bool isBackdrop) {
+	Graphics::Surface screen;
+	TinyGL::getSurfaceRef(screen);
+
+	for (auto &overlay : isBackdrop ? camera.backdrops : camera.overlays) {
+		const int index = W3DWorld::find(world._textures, overlay.texture);
+		if (index < 0 || overlay.scale == 0)
+			continue;
+		// shortcut: JPEG textures are decoded for each picture, keep them if this is too slow
+		bool hasAlpha = false;
+		Graphics::Surface *image = world._textures[index]->decode(hasAlpha);
+		if (!image)
+			continue;
+
+		const float scale = overlay.scale, angle = Math::deg2rad(overlay.rotation);
+		const float cosine = cosf(angle), sine = sinf(angle);
+		const float centerX = camera.rect.left + overlay.pos.x - overlay.regPoint.x + image->w * scale / 2;
+		const float centerY = camera.rect.top + overlay.pos.y - overlay.regPoint.y + image->h * scale / 2;
+		const float radius = hypotf(image->w, image->h) * fabsf(scale) / 2;
+		const Common::Rect clip = camera.rect.findIntersectingRect(Common::Rect(_width, _height));
+		const int left = MAX<float>(clip.left, floorf(centerX - radius)), right = MIN<float>(clip.right, ceilf(centerX + radius));
+		const int top = MAX<float>(clip.top, floorf(centerY - radius)), bottom = MIN<float>(clip.bottom, ceilf(centerY + radius));
+
+		for (int y = top; y < bottom; y++) {
+			for (int x = left; x < right; x++) {
+				// Where the center of the pixel is in the image
+				const float dx = x + 0.5f - centerX, dy = y + 0.5f - centerY;
+				const float u = (dx * cosine + dy * sine) / scale + image->w / 2.0f;
+				const float v = (dy * cosine - dx * sine) / scale + image->h / 2.0f;
+				if (!(u >= 0 && u < image->w && v >= 0 && v < image->h))
+					continue;
+
+				byte a, r, g, b, oldR, oldG, oldB;
+				image->format.colorToARGB(image->getPixel((int)u, (int)v), a, r, g, b);
+				screen.format.colorToRGB(screen.getPixel(x, y), oldR, oldG, oldB);
+				const float alpha = CLIP<float>((hasAlpha ? a / 255.0f : 1) * overlay.blend / 100, 0, 1);
+				r = (byte)(r * alpha + oldR * (1 - alpha) + 0.5f);
+				g = (byte)(g * alpha + oldG * (1 - alpha) + 0.5f);
+				b = (byte)(b * alpha + oldB * (1 - alpha) + 0.5f);
+				screen.setPixel(x, y, screen.format.RGBToColor(r, g, b));
+			}
+		}
+		image->free();
+		delete image;
+	}
+}
+
 void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst) {
 	Graphics::Surface screen;
 	TinyGL::getSurfaceRef(screen);
@@ -858,6 +905,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	int width = camera.rect.width(), height = camera.rect.height();
 	if (visible.isEmpty())
 		return;
+	drawOverlays(world, camera, true);
 
 	Math::Matrix4 view = world.getWorldTransform(camera);
 	for (int col = 0; col < 3; col++) {
@@ -1006,6 +1054,8 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	if (!_images.empty())
 		tglDeleteTextures(_images.size(), _images.data());
 	_images.clear();
+
+	drawOverlays(world, camera, false);
 }
 
 #endif
