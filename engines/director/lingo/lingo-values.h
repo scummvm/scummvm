@@ -186,6 +186,7 @@ bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
 bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
 
 void b_color(int nargs);
+void b_getPixel(int nargs);
 void b_image(int nargs);
 void b_paletteIndex(int nargs);
 void b_rgb(int nargs);

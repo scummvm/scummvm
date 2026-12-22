@@ -25,7 +25,9 @@
 
 #include "director/director.h"
 #include "director/movie.h"
+#include "director/picture.h"
 #include "director/util.h"
+#include "director/castmember/bitmap.h"
 #include "director/lingo/lingo-values.h"
 
 namespace Director {
@@ -496,6 +498,12 @@ Graphics::Surface *ImageObject::getRGBImage() const {
 	return image;
 }
 
+static uint32 getARGB(const Graphics::PixelFormat &format, uint32 pixel) {
+	byte a, r, g, b;
+	format.colorToARGB(pixel, a, r, g, b);
+	return a << 24 | r << 16 | g << 8 | b;
+}
+
 bool ImageObject::getPixel(int x, int y, uint32 &pixel) const {
 	if (x < 0 || y < 0 || x >= _surface->w || y >= _surface->h)
 		return false;
@@ -503,9 +511,7 @@ bool ImageObject::getPixel(int x, int y, uint32 &pixel) const {
 	if (isIndexed()) {
 		pixel &= (1 << _depth) - 1;
 	} else {
-		byte a, r, g, b;
-		_surface->format.colorToARGB(pixel, a, r, g, b);
-		pixel = a << 24 | r << 16 | g << 8 | b;
+		pixel = getARGB(_surface->format, pixel);
 	}
 	return true;
 }
@@ -1018,6 +1024,41 @@ void b_color(int nargs) {
 		g_lingo->lingoError("color: Wrong parameters");
 		g_lingo->pushVoid();
 	}
+}
+
+// getPixel(member, x, y), which is always a number, also with #integer
+void b_getPixel(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	CastMember *member = args[0].type == CASTREF ? g_director->getCurrentMovie()->getCastMember(*args[0].u.cast) : nullptr;
+	if (!member || member->_type != kCastBitmap) {
+		g_lingo->lingoError("getPixel: Handler not found in object");
+		g_lingo->pushVoid();
+		return;
+	}
+
+	args.remove_at(0);
+	int coords[2];
+	if (args[0].type == POINT || !takeCoords(args, POINT, 2, coords)) {
+		g_lingo->lingoError("Integer expected");
+		g_lingo->pushVoid();
+		return;
+	}
+
+	member->load();
+	const BitmapCastMember *bitmap = static_cast<const BitmapCastMember *>(member);
+	const Graphics::Surface *surface = bitmap->_picture ? &bitmap->_picture->_surface : nullptr;
+	// Director returns random values outside
+	if (!surface || !surface->getPixels() || coords[0] < 0 || coords[1] < 0 || coords[0] >= surface->w || coords[1] >= surface->h) {
+		g_lingo->push(Datum(0));
+		return;
+	}
+
+	uint32 pixel = surface->getPixel(coords[0], coords[1]);
+	if (surface->format.bytesPerPixel == 1)
+		pixel &= (1 << MIN<int>(bitmap->_bitsPerPixel, 8)) - 1;
+	else
+		pixel = getARGB(surface->format, pixel);
+	g_lingo->push(Datum((int)pixel));
 }
 
 // image(width, height, depth [, alpha depth] [, palette])
