@@ -1,0 +1,96 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+#ifndef DIRECTOR_LINGO_XTRAS_CAST_SHOCKWAVE3DOBJECT_H
+#define DIRECTOR_LINGO_XTRAS_CAST_SHOCKWAVE3DOBJECT_H
+
+#include "director/w3d/w3d.h"
+#include "director/lingo/lingo-values.h"
+
+namespace Director {
+
+// Something in a 3D world, for example model("Logo"). Every access makes a new
+// object, they are equal if they stand for the same item.
+class Shockwave3DObject : public ValueObject<Shockwave3DObject> {
+public:
+	enum Type {
+		// The first ones are the lists of the cast member
+		kCamera,
+		kGroup,
+		kLight,
+		kModel,
+		kModelResource,
+		kMotion,
+		kShader,
+		kTexture,
+		kListCount,
+		// Parts of a camera
+		kColorBuffer = kListCount,
+		kFog
+	};
+
+	Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item);
+	Shockwave3DObject(const Shockwave3DObject &src);
+
+	// Returns kListCount if there is no such list
+	static Type findList(const Common::String &name);
+	static int getCount(const W3DWorld &world, Type type);
+	// By the name or the index. The result is VOID if it does not exist.
+	static Datum find(const Common::SharedPtr<W3DWorld> &world, Type type, const Datum &id);
+	// An element of a list or another value with parts
+	static Datum getElement(const Datum &list, const Datum &index);
+
+	static void initMethods();
+
+	Common::String asString() override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	Datum getPropRef(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	void setPropElement(const Common::String &propName, const Datum &index, const Datum &value);
+	bool equals(const AbstractObject *obj) const override;
+
+	bool isNode() const { return _type <= kModel; }
+	W3DNode &node() const { return static_cast<W3DNode &>(*_item); }
+	W3DWorld &world() const { return *_world; }
+
+	// Applies a movement in the space of an object, or of #self, #parent or #world
+	void applyInSpace(const Math::Matrix4 &movement, const Datum &space);
+	void pointAt(const Math::Vector3d &target, Math::Vector3d up);
+
+private:
+	enum Prop : int;
+	struct PropProto;
+	static const PropProto _props[];
+
+	const PropProto *findProp(const Common::String &propName) const;
+	Datum makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const;
+	Datum makeNode(const Common::SharedPtr<W3DNode> &node) const;
+	W3DLight *getLight() const;
+	void setTexture(uint layer, const Datum &value);
+
+	Common::SharedPtr<W3DWorld> _world;
+	Type _type;
+	Common::SharedPtr<W3DItem> _item;
+};
+
+} // End of namespace Director
+
+#endif

@@ -31,6 +31,9 @@
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
+#ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/shockwave3dobject.h"
+#endif
 
 #include "director/lingo/xlibs/a/aiff.h"
 #include "director/lingo/xlibs/a/applecdxobj.h"
@@ -252,12 +255,18 @@ void Lingo::initMethods() {
 	}
 	Window::initMethods(windowMethods);
 	LingoValues::initMethods();
+#ifdef USE_DIRECTOR_3D
+	Shockwave3DObject::initMethods();
+#endif
 }
 
 void Lingo::cleanupMethods() {
 	_methods.clear();
 	Window::cleanupMethods();
 	LingoValues::cleanupMethods();
+#ifdef USE_DIRECTOR_3D
+	Shockwave3DObject::cleanupMethods();
+#endif
 }
 
 #define XLIBDEF(class, flags, version) \

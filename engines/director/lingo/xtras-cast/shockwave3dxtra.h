@@ -58,6 +58,9 @@ public:
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	Datum getField(int field) override;
+	Symbol getMethod(const Common::String &methodName) override;
+	bool hasSpriteProp(const Common::String &propName) override;
+	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
 
 	Common::String formatInfo() override;
 

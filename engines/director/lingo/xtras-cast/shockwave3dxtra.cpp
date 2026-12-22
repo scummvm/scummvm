@@ -24,6 +24,7 @@
 #include "director/cast.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/xtras-cast/shockwave3dobject.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
 
 namespace Director {
@@ -157,6 +158,84 @@ Datum Shockwave3DXtraCastMember::getField(int field) {
 	}
 
 	return CastMember::getField(field);
+}
+
+static Shockwave3DXtraCastMember *getMe() {
+	return static_cast<Shockwave3DXtraCastMember *>(g_lingo->_state->me.u.obj);
+}
+
+// member.model(1) or member.model("name")
+template<Shockwave3DObject::Type type>
+static void m_find(int nargs) {
+	g_lingo->push(Shockwave3DObject::find(getMe()->_world, type, g_lingo->pop()));
+}
+
+// member.model.count is count(member, #model)
+static void m_count(int nargs) {
+	Datum prop = g_lingo->pop();
+	Shockwave3DObject::Type type = Shockwave3DObject::findList(prop.asString());
+	if (type == Shockwave3DObject::kListCount) {
+		g_lingo->lingoError("shockwave3d: List expected");
+		g_lingo->pushVoid();
+		return;
+	}
+	g_lingo->push(Datum(Shockwave3DObject::getCount(*getMe()->_world, type)));
+}
+
+// member.model[1] is getPropRef(member, #model, 1)
+static void m_getProp(int nargs) {
+	Datum index = g_lingo->pop();
+	Common::String prop = g_lingo->pop().asString();
+	Shockwave3DObject::Type type = Shockwave3DObject::findList(prop);
+	if (type != Shockwave3DObject::kListCount)
+		g_lingo->push(Shockwave3DObject::find(getMe()->_world, type, index));
+	else
+		g_lingo->push(Shockwave3DObject::getElement(getMe()->hasProp(prop) ? getMe()->getProp(prop) : Datum(), index));
+}
+
+static const MethodProto methods[] = {
+	{ "camera",			m_find<Shockwave3DObject::kCamera>,			1, 1, 850 },
+	{ "count",			m_count,									1, 1, 850 },
+	{ "getProp",		m_getProp,									2, 2, 850 },
+	{ "getPropRef",		m_getProp,									2, 2, 850 },
+	{ "group",			m_find<Shockwave3DObject::kGroup>,			1, 1, 850 },
+	{ "light",			m_find<Shockwave3DObject::kLight>,			1, 1, 850 },
+	{ "model",			m_find<Shockwave3DObject::kModel>,			1, 1, 850 },
+	{ "modelResource",	m_find<Shockwave3DObject::kModelResource>,	1, 1, 850 },
+	{ "motion",			m_find<Shockwave3DObject::kMotion>,			1, 1, 850 },
+	{ "shader",			m_find<Shockwave3DObject::kShader>,			1, 1, 850 },
+	{ "texture",		m_find<Shockwave3DObject::kTexture>,		1, 1, 850 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
+Symbol Shockwave3DXtraCastMember::getMethod(const Common::String &methodName) {
+	for (const MethodProto *m = methods; m->name; m++) {
+		if (!methodName.equalsIgnoreCase(m->name))
+			continue;
+
+		load();
+
+		Symbol sym;
+		sym.name = new Common::String(m->name);
+		sym.type = HBLTIN;
+		sym.nargs = m->minArgs;
+		sym.maxArgs = m->maxArgs;
+		sym.u.bltin = m->func;
+		sym.target = this;
+		return sym;
+	}
+
+	return CastMember::getMethod(methodName);
+}
+
+bool Shockwave3DXtraCastMember::hasSpriteProp(const Common::String &propName) {
+	return propName.equalsIgnoreCase("camera");
+}
+
+Datum Shockwave3DXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
+	// shortcut: sprites always show the first camera, until sprite.camera can be set
+	load();
+	return Shockwave3DObject::find(_world, Shockwave3DObject::kCamera, Datum(1));
 }
 
 Common::String Shockwave3DXtraCastMember::formatInfo() {
