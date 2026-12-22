@@ -216,6 +216,7 @@ protected:
 	virtual void setMusicVolume(int volume) = 0;
 	virtual Audio::AudioStream *loadChannelData(const char *filename, Channel *ch,
 		bool looping) = 0;
+	virtual int getSfxVolume(int volume) const { return volume; }
 
 public:
 	SoundMan_br(Parallaction_br *vm);
@@ -264,6 +265,7 @@ class AmigaSoundMan_br : public SoundMan_br {
 
 	int getSfxRate() const;
 	Audio::AudioStream *loadChannelData(const char *filename, Channel *ch, bool looping) override;
+	int getSfxVolume(int volume) const override;
 
 public:
 	AmigaSoundMan_br(Parallaction_br *vm);

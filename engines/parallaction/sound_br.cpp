@@ -80,6 +80,9 @@ static const int kMaxVolumeDos = 127;
 
 // full volume for destracker.library
 static const int kMaxVolumeAmiga = 64;
+// the original plays every sound at full volume (0x847e): this is the level
+// at which Audio::Paula, used for the music, plays a voice at full volume
+static const int kSfxVolumeAmiga = 96;
 
 class MidiParser_MSC : public MidiParser {
 protected:
@@ -527,6 +530,10 @@ Audio::AudioStream *AmigaSoundMan_br::loadChannelData(const char *filename, Chan
 	return input;
 }
 
+int AmigaSoundMan_br::getSfxVolume(int /*volume*/) const {
+	return kSfxVolumeAmiga;
+}
+
 void AmigaSoundMan_br::playMusic() {
 	stopMusic();
 
@@ -624,6 +631,8 @@ void SoundMan_br::playSfx(const char *filename, uint channel, bool looping, int 
 	if (!_sfxEnabled) {
 		return;
 	}
+
+	volume = getSfxVolume(volume);
 
 	debugC(1, kDebugAudio, "SoundMan_br::playSfx(%s, %u, %i, %i)", filename, channel, looping,
 		volume);
