@@ -32,9 +32,10 @@
 
 namespace BlueIce {
 
-// Original room_load: the sample table has 20 slots, all set to the first sample, then
-// overwritten by the samples found. Rooms 1, 9, 11 and 13 have more than 20 samples, the
-// original writes past the table for them.
+// Original room_load: the sample table has 32 slots. Slots 1 to 19 are set to the first sample,
+// then the samples found are stored from slot 0, and the slot after the last one gets the first
+// sample again. Rooms 1, 9, 11 and 13 have more than 20 samples (at most 25). Slots from 20 that
+// are not written keep the samples of an earlier room; no hotspot nor ambient sound uses them.
 static const int kSfxSlots = 20;
 
 // Miles pan 0..127 (64 = centre) to mixer balance -127..127
@@ -63,9 +64,10 @@ void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
 	uint32 riff;
 	if (n >= 0 && n < (int16)_sfxRiff.size())
 		riff = _sfxRiff[n];
-	else if (n >= 0 && n < kSfxSlots)
+	else if (n >= 0 && (n < kSfxSlots || n == (int16)_sfxRiff.size()))
 		riff = _sfxRiff[0];
 	else {
+		// The original plays a sample of an earlier room
 		warning("sfxPlay: room %d has no sample %d", _room, n);
 		return;
 	}
