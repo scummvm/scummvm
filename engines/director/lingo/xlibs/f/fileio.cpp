@@ -322,11 +322,18 @@ void FileObject::clear() {
 		if (_outStream->size()) {
 			Common::SaveFileManager *saves = g_system->getSavefileManager();
 			Common::OutSaveFile *outFile = saves->openForSaving(*_filename, false);
-			outFile->write(_outStream->getData(), _outStream->size());
-			outFile->finalize();
-			// Add to search index
-			((SavedArchive *)SearchMan.getArchive(kSavedFilesArchive))->_addFile(*_filename);
-			delete outFile;
+			if (outFile) {
+				uint32 written = outFile->write(_outStream->getData(), _outStream->size());
+				outFile->finalize();
+				if (outFile->err() || written != _outStream->size()) {
+					_lastError = kErrorIO;
+				} else if (SavedArchive *saved = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive))) {
+					saved->_addFile(*_filename);
+				}
+				delete outFile;
+			} else {
+				_lastError = kErrorIO;
+			}
 		}
 		delete _outStream;
 		_outStream = nullptr;
@@ -348,6 +355,10 @@ void FileObject::dispose() {
 
 FileIOError FileObject::saveFileError() {
 	Common::SaveFileManager *saves = g_system->getSavefileManager();
+	if (saves->getError().getCode() == Common::kPathDoesNotExist) {
+		saves->clearError();
+		return kErrorFileNotFound;
+	}
 	if (saves->getError().getCode()) {
 		warning("SaveFileManager error %d: %s", saves->getError().getCode(), saves->getErrorDesc().c_str());
 		return kErrorIO;
@@ -745,10 +756,18 @@ void FileIO::m_delete(int nargs) {
 			me->dispose();
 		}
 		if (g_system->getSavefileManager()->removeSavefile(filename)) {
-			g_lingo->push(Datum(kErrorNone));
+			// Append buffers the old contents. Closing the Xtra must not recreate the deleted file.
+			if (me->_outStream) {
+				delete me->_outStream;
+				me->_outStream = new Common::MemoryWriteStreamDynamic(DisposeAfterUse::YES);
+			}
+			if (SavedArchive *saved = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive)))
+				saved->removeFile(filename);
+			me->_lastError = kErrorNone;
 		} else {
-			g_lingo->push(Datum(kErrorIO));
+			me->_lastError = me->saveFileError();
 		}
+		g_lingo->push(Datum(me->_lastError));
 	} else {
 		warning("FileIO: No file open");
 		g_lingo->push(Datum(kErrorFileNotOpen));

@@ -810,6 +810,10 @@ Common::SeekableReadStream *SavedArchive::createReadStreamForMember(const Common
 	return result;
 }
 
+void SavedArchive::removeFile(const Common::String &fileName) {
+	_files.erase(convertPath(fileName.substr(_target.size() + 1)));
+}
+
 bool SavedArchive::_addFile(const Common::String &fileName) {
 	// Derive the original file name from the save file name
 	// Save files are named target_name-save_filename
