@@ -749,7 +749,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 
 	// Motions
 	case kDuration:
-		return Datum((int)(static_cast<const W3DMotion &>(*_item).getEnd() * 1000));
+		return Datum((int)(static_cast<const W3DMotion &>(*_item).getDuration() * 1000));
 	case kMotionType: {
 		const uint tracks = static_cast<const W3DMotion &>(*_item).tracks.size();
 		return makeSymbol(tracks == 0 ? "none" : tracks == 1 ? "keyFrame" : "bones");
@@ -2207,6 +2207,13 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 	case kGroup:
 		item = world->newNode(name, kW3DNodeGroup);
 		break;
+	case kMotion: {
+		Common::SharedPtr<W3DMotion> motion(new W3DMotion());
+		motion->name = name;
+		world->_motions.push_back(motion);
+		item = motion;
+		break;
+	}
 	case kLight: {
 		Common::SharedPtr<W3DLight> light(new W3DLight());
 		light->type = kW3DLightPoint;
@@ -2349,6 +2356,28 @@ Datum Shockwave3DObject::cloneObject(const Common::String &name, bool isDeep) {
 		return Datum();
 	}
 	return makeNode(_world->cloneNode(node(), name, isDeep));
+}
+
+Datum Shockwave3DObject::cloneFrom(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::String &name, const W3DWorld &source, const Common::String &sourceName) {
+	if (W3DWorld::find(getItems(*world, type), name) >= 0) {
+		g_lingo->lingoError("Object with duplicate name already exists");
+		return Datum();
+	}
+	const W3DWorld::List<W3DItem> items = getItems(source, type);
+	const int index = W3DWorld::find(items, sourceName);
+	if (index < 0) {
+		g_lingo->lingoError("Invalid parameter");
+		return Datum();
+	}
+	if (type == kModel)
+		return Datum(new Shockwave3DObject(world, type, world->cloneModel(source, static_cast<const W3DNode &>(*items[index]), name)));
+
+	const W3DMotion &motion = static_cast<const W3DMotion &>(*items[index]);
+	if (motion.tracks.empty()) {
+		g_lingo->lingoError("%s is empty", sourceName.c_str());
+		return Datum();
+	}
+	return Datum(new Shockwave3DObject(world, type, world->cloneMotion(motion, name)));
 }
 
 bool Shockwave3DObject::remove(W3DWorld &world, Type type, const Datum &id) {

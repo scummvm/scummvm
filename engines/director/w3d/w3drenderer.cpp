@@ -58,6 +58,26 @@ W3DTexture::~W3DTexture() {
 	}
 }
 
+Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
+	Common::SharedPtr<W3DTexture> result(new W3DTexture());
+	result->name = name;
+	if (image) {
+		result->image = new Graphics::Surface();
+		result->image->copyFrom(*image);
+	}
+	result->source = source;
+	result->isSmooth = isSmooth;
+	result->compressed = compressed;
+	result->nearFiltering = nearFiltering;
+	result->quality = quality;
+	result->renderFormat = renderFormat;
+	result->type = type;
+	result->data = data;
+	result->alphaType = alphaType;
+	result->alphaData = alphaData;
+	return result;
+}
+
 Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	const Graphics::PixelFormat format = Graphics::PixelFormat::createFormatRGBA32();
 	hasAlpha = false;

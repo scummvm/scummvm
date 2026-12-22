@@ -58,6 +58,8 @@ public:
 	// Undoes all changes except the ones of the properties of the member,
 	// objects of the old world stay valid
 	void resetWorld();
+	// Adds a W3D file to the world, or replaces the world
+	void loadFile(const Common::String &fileName, bool isReplaced, bool hasUniqueNames);
 	// Sets the properties to what the world had when it was saved
 	void revertToWorldDefaults();
 

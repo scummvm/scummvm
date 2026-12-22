@@ -1065,6 +1065,10 @@ void W3DWorld::addDefaults() {
 		resource.build();
 	}
 
+	fillShaders();
+}
+
+void W3DWorld::fillShaders() {
 	for (auto &node : _nodes) {
 		if (node->type != kW3DNodeModel)
 			continue;

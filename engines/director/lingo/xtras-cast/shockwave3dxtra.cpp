@@ -19,6 +19,7 @@
  *
  */
 #include "common/endian.h"
+#include "common/macresman.h"
 
 #include "director/director.h"
 #include "director/cast.h"
@@ -26,6 +27,7 @@
 #include "director/movie.h"
 #include "director/score.h"
 #include "director/sprite.h"
+#include "director/util.h"
 #include "director/window.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-the.h"
@@ -135,6 +137,37 @@ void Shockwave3DXtraCastMember::resetWorld() {
 	Shockwave3DObject::remove(*_world, Shockwave3DObject::kLight, Datum(Common::String("UIDirectional")));
 	applyProp("ambientColor");
 	applyProp("directionalPreset");
+}
+
+void Shockwave3DXtraCastMember::loadFile(const Common::String &fileName, bool isReplaced, bool hasUniqueNames) {
+	load();
+	if (_state == Shockwave3DXtra::kStateUnloaded) {
+		// It stays like this after a missing file
+		g_lingo->lingoError("loadFile: The member is not loaded");
+		return;
+	}
+
+	if (isReplaced) {
+		W3DEvents::removeAll(*_world);
+		_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
+		_world->addDefaults();
+		readWorldProps();
+		applyProps();
+	}
+
+	const Common::Path path = findPath(fileName);
+	Common::ScopedPtr<Common::SeekableReadStream> stream(path.empty() ? nullptr : Common::MacResManager::openFileOrDataFork(path));
+	if (!stream) {
+		_state = Shockwave3DXtra::kStateUnloaded;
+		g_lingo->lingoError("File not found: %s", fileName.c_str());
+		return;
+	}
+
+	Common::Array<byte> data(stream->size());
+	const bool isRead = stream->read(data.data(), data.size()) == data.size();
+	_state = isRead && _world->merge(data.data(), data.size(), hasUniqueNames) ? Shockwave3DXtra::kStateLoaded : Shockwave3DXtra::kStateError;
+	if (_state == Shockwave3DXtra::kStateError)
+		warning("Shockwave3DXtraCastMember::loadFile(): %s not decoded", fileName.c_str());
 }
 
 Common::Point Shockwave3DXtraCastMember::getRegistrationOffset(int16 width, int16 height) {
@@ -251,6 +284,34 @@ static void m_modelsUnderRay(int nargs) {
 	g_lingo->push(result);
 }
 
+// member.loadFile("name", isReplaced = TRUE, hasUniqueNames = FALSE)
+static void m_loadFile(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	getMe()->loadFile(args[0].asString(), args.size() < 2 || args[1].asInt(), args.size() > 2 && args[2].asInt());
+	g_lingo->pushVoid();
+}
+
+// member.cloneModelFromCastmember("new name", "name", member)
+template<Shockwave3DObject::Type type>
+static void m_cloneFrom(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	Datum result;
+	if (args[0].type != STRING || args[1].type != STRING) {
+		g_lingo->lingoError("Value out of range");
+	} else if (!args[2].isCastRef()) {
+		g_lingo->lingoError("Cast member expected");
+	} else {
+		Shockwave3DXtraCastMember *member = dynamic_cast<Shockwave3DXtraCastMember *>(g_director->getCurrentMovie()->getCastMember(*args[2].u.cast));
+		if (member) {
+			member->load();
+			result = Shockwave3DObject::cloneFrom(getMe()->_world, type, args[0].asString(), *member->_world, args[1].asString());
+		} else {
+			g_lingo->lingoError("Invalid parameter");
+		}
+	}
+	g_lingo->push(result);
+}
+
 static void m_resetWorld(int nargs) {
 	getMe()->resetWorld();
 	g_lingo->pushVoid();
@@ -282,6 +343,8 @@ static void m_unregisterAllEvents(int nargs) {
 
 static const MethodProto methods[] = {
 	{ "camera",			m_find<Shockwave3DObject::kCamera>,			1, 1, 850 },
+	{ "cloneModelFromCastmember", m_cloneFrom<Shockwave3DObject::kModel>, 3, 3, 850 },
+	{ "cloneMotionFromCastmember", m_cloneFrom<Shockwave3DObject::kMotion>, 3, 3, 850 },
 	{ "count",			m_count,									1, 1, 850 },
 	{ "deleteCamera",	m_delete<Shockwave3DObject::kCamera>,		1, 1, 850 },
 	{ "deleteGroup",	m_delete<Shockwave3DObject::kGroup>,		1, 1, 850 },
@@ -295,6 +358,7 @@ static const MethodProto methods[] = {
 	{ "getPropRef",		m_getProp,									2, 2, 850 },
 	{ "group",			m_find<Shockwave3DObject::kGroup>,			1, 1, 850 },
 	{ "light",			m_find<Shockwave3DObject::kLight>,			1, 1, 850 },
+	{ "loadFile",		m_loadFile,									1, 3, 850 },
 	{ "model",			m_find<Shockwave3DObject::kModel>,			1, 1, 850 },
 	{ "modelResource",	m_find<Shockwave3DObject::kModelResource>,	1, 1, 850 },
 	{ "modelsUnderRay",	m_modelsUnderRay,							2, 4, 850 },
@@ -305,6 +369,7 @@ static const MethodProto methods[] = {
 	{ "newMesh",		m_new<Shockwave3DObject::kMesh>,			1, 13, 850 },
 	{ "newModel",		m_new<Shockwave3DObject::kModel>,			1, 2, 850 },
 	{ "newModelResource", m_new<Shockwave3DObject::kModelResource>,	2, 3, 850 },
+	{ "newMotion",		m_new<Shockwave3DObject::kMotion>,			1, 1, 850 },
 	{ "newShader",		m_new<Shockwave3DObject::kShader>,			2, 2, 850 },
 	{ "newTexture",		m_new<Shockwave3DObject::kTexture>,			1, 3, 850 },
 	{ "registerForEvent", m_registerForEvent,						3, 6, 850 },

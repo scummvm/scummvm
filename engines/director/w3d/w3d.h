@@ -93,6 +93,7 @@ struct W3DTexture : public W3DItem {
 	// Returns 32-bit RGBA, first line of the picture first, or nullptr. The
 	// caller has to free it.
 	Graphics::Surface *decode(bool &hasAlpha) const;
+	Common::SharedPtr<W3DTexture> clone() const;
 
 private:
 	W3DTexture(const W3DTexture &);
@@ -223,9 +224,11 @@ struct W3DTrack {
 
 struct W3DMotion : public W3DItem {
 	Common::Array<W3DTrack> tracks;
+	float duration = -1;	// For Lingo, -1: until the end
 
 	float getStart() const;
 	float getEnd() const;
+	float getDuration() const { return duration < 0 ? getEnd() : duration; }
 	// Returns nullptr if there is none
 	const W3DTrack *findTrack(const Common::String &trackName) const;
 };
@@ -632,6 +635,9 @@ public:
 	W3DWorld(const W3DWorld &src);
 
 	bool load(const byte *data, uint32 size);
+	// Adds the items of another file. They replace the ones with the same names,
+	// or get other names.
+	bool merge(const byte *data, uint32 size, bool hasUniqueNames);
 	// Adds the items which are in every world, even if the file has none
 	void addDefaults();
 
@@ -659,6 +665,9 @@ public:
 	Common::SharedPtr<W3DNode> newNode(const Common::String &name, W3DNodeType type);
 	// Also copies the children, and with isDeep their resources
 	Common::SharedPtr<W3DNode> cloneNode(const W3DNode &node, const Common::String &name, bool isDeep);
+	// The model can be in another world. Everything it uses is copied too.
+	Common::SharedPtr<W3DNode> cloneModel(const W3DWorld &source, const W3DNode &model, const Common::String &name);
+	Common::SharedPtr<W3DMotion> cloneMotion(const W3DMotion &motion, const Common::String &name);
 	// Plays all motions up to this time, in milliseconds
 	void updateMotions(uint32 time);
 	// The models which collided since the last applyCollisions()
@@ -699,6 +708,13 @@ private:
 	template<typename T>
 	static Common::String getFreeName(const List<T> &items, const Common::String &name);
 	void updateShaders(W3DNode &node);
+	// Gives the models the shaders of their styles
+	void fillShaders();
+
+	class NameMap;
+	struct NameMaps;
+	void merge(W3DWorld &other, NameMaps &names);
+	void copyNode(const W3DWorld &source, const W3DNode &node);
 
 	uint _nodeOrder = 0;
 	bool _hasMotionTime = false;

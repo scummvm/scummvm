@@ -85,6 +85,8 @@ public:
 
 	// These report an error, and return VOID, if it is not possible
 	static Datum create(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::Array<Datum> &args);
+	// Copies a model or motion of another world
+	static Datum cloneFrom(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::String &name, const W3DWorld &source, const Common::String &sourceName);
 	Datum cloneObject(const Common::String &name, bool isDeep);
 	// Returns false if it does not exist
 	static bool remove(W3DWorld &world, Type type, const Datum &id);
