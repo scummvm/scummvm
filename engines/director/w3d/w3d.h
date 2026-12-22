@@ -141,12 +141,28 @@ enum W3DRenderStyle {
 	kW3DRenderPoint
 };
 
+// Draws with a few colors, which depend on the light
+struct W3DPainter {
+	enum Style {
+		kToon,
+		kGradient,
+		kBlackAndWhite
+	};
+
+	Style style = kGradient;
+	int colorSteps = 2;		// 2, 4, 8 or 16
+	int shadowPercentage = 50, highlightPercentage = 50;	// Of the steps
+	float shadowStrength = 1, highlightStrength = 1;
+};
+
 struct W3DShader : public W3DItem {
-	// shortcut: all types are drawn as "standard", the others need their own
-	// drawing code once there is a movie with them
-	const char *type = "standard";
+	const char *type = "standard";	// Or painter, engraver, newsprint, inker
 	Common::String material;
 	Common::Array<W3DTextureLayer> layers;
+
+	W3DPainter painter;
+	// Of engravers and newsprints. The brightness is in percent, the rotation in degrees.
+	float brightness = 0, density = 40, rotation = 0;
 
 	bool transparent = true;
 	bool flat = false;
@@ -402,6 +418,19 @@ private:
 	float _tension = 0;
 };
 
+// The modifiers inker and toon, which draw lines. A toon is also painted.
+struct W3DInker {
+	bool attached = false, isToon = false;
+	W3DPainter painter;		// Only for toon
+	Math::Vector3d lineColor;
+	int silhouettes = 1, creases = 1, boundary = 1, useLineOffset = 0;
+	float creaseAngle = 0.01f;	// The cosine of the angle between the faces
+	float lineOffset = -2;	// Negative values are closer to the camera
+
+	// Gets pairs of vertices. eye is in the space of the model.
+	void findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool isDirection, Common::Array<uint32> &lines) const;
+};
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
@@ -427,6 +456,7 @@ struct W3DNode : public W3DItem {
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
 	W3DCollision collision;
+	W3DInker inker;
 	W3DSubdivision subdivision;
 	bool hasMeshDeform = false;	// The meshes are the ones of the model resource
 	Common::Array<Common::String> addedModifiers;	// In this order, the ones of the file are before them

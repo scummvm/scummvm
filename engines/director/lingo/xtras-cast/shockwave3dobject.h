@@ -52,6 +52,8 @@ public:
 		kResourceLod,
 		kCollision,
 		kSubdivision,
+		kInker,
+		kToon,
 		// Model resources with other properties
 		kParticle,
 		kMesh,
@@ -147,7 +149,8 @@ private:
 	W3DParticles &particles() const { return static_cast<W3DModelResource &>(*_item).particles; }
 	// Returns nullptr for the ones which are not a number. The value is "scale" times the number.
 	float *getParticleNumber(int prop, float &scale) const;
-	Datum getStyleProp(int prop);
+	static bool isShaderProp(int prop, const Common::String &type);
+	Datum getStyleProp(int prop);	// How surfaces and lines are drawn
 	void setStyleProp(int prop, const Datum &value);
 	Datum getParticleProp(int prop);
 	void setParticleProp(int prop, const Datum &value);

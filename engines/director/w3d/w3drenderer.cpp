@@ -120,6 +120,7 @@ struct W3DRenderer::Part {
 	const W3DParticles *particles = nullptr;	// Instead of a mesh and a shader
 	const W3DMesh *mesh = nullptr;
 	const W3DShader *shader = nullptr;
+	const W3DInker *inker = nullptr;	// If lines are drawn
 	Math::Matrix4 transform;
 	uint visibility;
 	float distance;
@@ -329,8 +330,10 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 // The view matrix has to be active
 void W3DRenderer::setLights(const W3DWorld &world) {
 	Math::Vector3d ambient;
+	bool hasOtherLight = false;	// Than ambient ones
 	int count = 0;
 	_lightTransforms.clear();
+	_hasLight = false;
 
 	for (auto &node : world._nodes) {
 		if (node->type != kW3DNodeLight || !world.isInWorld(*node))
@@ -345,6 +348,11 @@ void W3DRenderer::setLights(const W3DWorld &world) {
 			continue;
 		if (light.type == kW3DLightAmbient) {
 			ambient += light.color;
+			if (!_hasLight && !hasOtherLight) {
+				_hasLight = _isLightDirectional = true;
+				_light = world.getWorldTransform(*node);
+				_lightColor = light.color;
+			}
 			continue;
 		}
 		if (count == 32)	// The limit of TinyGL
@@ -356,6 +364,12 @@ void W3DRenderer::setLights(const W3DWorld &world) {
 		Math::Vector3d location = transform.getPosition();
 		bool isDirectional = light.type == kW3DLightDirectional;
 		_lightTransforms.push_back(transform);
+		if (!hasOtherLight) {
+			_hasLight = hasOtherLight = true;
+			_isLightDirectional = isDirectional;
+			_light = transform;
+			_lightColor = light.color;
+		}
 
 		const TGLfloat black[] = { 0, 0, 0, 1 };
 		const TGLfloat color[] = { light.color.x(), light.color.y(), light.color.z(), 1 };
@@ -383,6 +397,7 @@ void W3DRenderer::setLights(const W3DWorld &world) {
 	for (int i = count; i < 32; i++)
 		tglDisable(TGL_LIGHT0 + i);
 
+	_ambient = ambient;
 	const TGLfloat color[] = { ambient.x(), ambient.y(), ambient.z(), 1 };
 	tglLightModelfv(TGL_LIGHT_MODEL_AMBIENT, color);
 }
@@ -400,6 +415,174 @@ static void drawFaces(const W3DMesh &mesh, bool blend, TGLenum source, TGLenum d
 static void endColors() {
 	tglDisable(TGL_COLOR_MATERIAL);
 	tglDisableClientState(TGL_COLOR_ARRAY);
+}
+
+// How much of the light each vertex gets, from 0 to 1
+bool W3DRenderer::getLight(const Part &part, Common::Array<float> &amounts) const {
+	Math::Matrix4 toModel = part.transform;
+	if (!_hasLight || !toModel.inverse())
+		return false;
+	const Math::Vector3d position = transformed(toModel, _light.getPosition(), true);
+	Math::Vector3d direction = transformed(toModel, getAxis(_light, 2), false);
+	direction.normalize();
+	for (uint i = 0; i < part.mesh->positions.size(); i++) {
+		if (!_isLightDirectional) {
+			direction = position - part.mesh->positions[i];
+			direction.normalize();
+		}
+		amounts.push_back(MAX<float>(Math::Vector3d::dotProduct(part.mesh->normals[i], direction), 0));
+	}
+	return true;
+}
+
+// Without light, the texture is all what is seen
+void W3DRenderer::useImage(const Common::Array<byte> &pixels, int width, int height, bool isSmooth) {
+	TGLuint id;
+	tglGenTextures(1, &id);
+	_images.push_back(id);
+	tglEnable(TGL_TEXTURE_2D);
+	tglBindTexture(TGL_TEXTURE_2D, id);
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_S, height > 1 ? TGL_REPEAT : TGL_CLAMP_TO_EDGE);
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_T, TGL_CLAMP_TO_EDGE);
+	tglPixelStorei(TGL_UNPACK_ALIGNMENT, 1);
+	tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, width, height, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, pixels.data());
+	tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, TGL_REPLACE);
+	tglEnableClientState(TGL_TEXTURE_COORD_ARRAY);
+	tglDisable(TGL_LIGHTING);
+}
+
+static Math::Vector3d getProduct(const Math::Vector3d &a, const Math::Vector4d &b) {
+	return Math::Vector3d(a.x() * b.x(), a.y() * b.y(), a.z() * b.z());
+}
+
+static Math::Vector3d clipColor(const Math::Vector3d &color) {
+	return Math::Vector3d(CLIP<float>(color.x(), 0, 1), CLIP<float>(color.y(), 0, 1), CLIP<float>(color.z(), 0, 1));
+}
+
+void W3DRenderer::drawPainted(const Part &part, const W3DPainter &painter, const W3DMaterial &material) {
+	Common::Array<float> amounts;
+	if (!getLight(part, amounts))
+		return;
+	Common::Array<Math::Vector2d> coords;
+	for (auto &it : amounts)
+		coords.push_back(Math::Vector2d(it, 0));
+
+	const Math::Vector3d ambient = getProduct(_ambient, material.ambient);
+	const Math::Vector3d bright = clipColor((ambient + getProduct(_lightColor, material.diffuse)) * painter.highlightStrength);
+	const Math::Vector3d middle = clipColor(ambient), dark = clipColor(middle * painter.shadowStrength);
+	const int shadows = painter.shadowPercentage * painter.colorSteps / 100, highlights = painter.highlightPercentage * painter.colorSteps / 100;
+
+	Common::Array<byte> pixels;
+	for (int i = 0; i < painter.colorSteps; i++) {
+		Math::Vector3d color = middle;
+		if (painter.style == W3DPainter::kBlackAndWhite)
+			color = i < shadows ? Math::Vector3d(0, 0, 0) : Math::Vector3d(1, 1, 1);
+		else if (painter.style == W3DPainter::kGradient)
+			color = i ? dark + (bright - dark) * ((i + 1) / (float)painter.colorSteps) : dark;
+		else if (i >= painter.colorSteps - highlights)
+			color = bright;
+		else if (i < shadows)
+			color = dark;
+		for (int j = 0; j < 3; j++)
+			pixels.push_back(color.getValue(j) * 255);
+		pixels.push_back(255);
+	}
+
+	useImage(pixels, painter.colorSteps, 1, false);
+	tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), coords.data());
+	drawFaces(*part.mesh, false, TGL_ONE, TGL_ZERO);
+	tglEnable(TGL_LIGHTING);
+}
+
+// Lines or dots on the screen, which are larger where there is more light
+void W3DRenderer::drawHatched(const Part &part, const Math::Matrix4 &view, const W3DMaterial &material) {
+	Common::Array<float> amounts;
+	if (!getLight(part, amounts))
+		return;
+	const W3DShader &shader = *part.shader;
+	const bool isEngraver = !strcmp(shader.type, "engraver");
+	const float angle = isEngraver ? Math::deg2rad(shader.rotation) : 0;
+	const Math::Matrix4 toScreen = _projection * view * part.transform;
+
+	Common::Array<Math::Vector2d> coords[2];
+	for (uint i = 0; i < amounts.size(); i++) {
+		float bright = amounts[i] + shader.brightness / 100, offset = 0;
+		if (isEngraver)
+			offset = MIN<float>(MIN<float>(MAX<float>(1 - bright, -bright), 0.1f), bright);
+		const Math::Vector3d &p = part.mesh->positions[i];
+		const Math::Vector4d point = toScreen * Math::Vector4d(p.x(), p.y(), p.z(), 1);
+		const float w = point.w() != 0 ? point.w() : 1;
+		const float x = (point.x() / w + 1) / 2, y = (point.y() / w + 1) / 2;
+		const float u = (x * cosf(angle) - y * sinf(angle)) * shader.density, v = (x * sinf(angle) + y * cosf(angle)) * shader.density;
+		coords[0].push_back(Math::Vector2d(u + v, MIN<float>(bright - offset, 1)));
+		coords[1].push_back(Math::Vector2d(u - v, MIN<float>(bright + offset, 1)));
+	}
+
+	// Each line of the texture has the color in as much of it as there is light.
+	// It is drawn twice, crossed.
+	const int size = 64;
+	Common::Array<byte> pixels;
+	uint32 seed = 1;
+	for (int y = 0; y < size; y++) {
+		for (int x = 0; x < size; x++) {
+			seed = seed * 1664525 + 1013904223;
+			const bool isColored = isEngraver ? x <= y : (int)(seed >> 26) < y + (y == size - 1);
+			for (int j = 0; j < 3; j++)
+				pixels.push_back(isColored ? sqrtf(CLIP<float>(material.diffuse.getValue(j), 0, 1)) * 255 : 0);
+			pixels.push_back(255);
+		}
+	}
+
+	useImage(pixels, size, size, false);
+	for (int i = 0; i < 2; i++) {
+		tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), coords[i].data());
+		drawFaces(*part.mesh, i > 0, TGL_DST_COLOR, TGL_ZERO);
+	}
+	tglEnable(TGL_LIGHTING);
+}
+
+void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view) {
+	const Math::Matrix4 modelView = view * part.transform;
+	Math::Matrix4 toModel = modelView;
+	if (!toModel.inverse())
+		return;
+	const bool isDirection = _projection(3, 3) != 0;	// Without perspective
+	Common::Array<uint32> lines;
+	part.inker->findLines(*part.mesh, isDirection ? transformed(toModel, Math::Vector3d(0, 0, -1), false) : toModel.getPosition(), isDirection, lines);
+	if (lines.empty())
+		return;
+
+	// The depths of a line and of the faces next to it are not exactly the same
+	const float offset = (part.inker->useLineOffset ? part.inker->lineOffset * 1e-6f : 0) - 1e-4f;
+	Math::Matrix4 projection = _projection;
+	for (int col = 0; col < 4; col++)
+		projection(2, col) += projection(3, col) * offset;
+	tglMatrixMode(TGL_PROJECTION);
+	loadMatrix(projection);
+	tglMatrixMode(TGL_MODELVIEW);
+	loadMatrix(modelView);
+
+	tglDisable(TGL_LIGHTING);
+	tglDisable(TGL_TEXTURE_2D);
+	tglDisable(TGL_BLEND);
+	tglDisableClientState(TGL_TEXTURE_COORD_ARRAY);
+	const Math::Vector3d &color = part.inker->lineColor;
+	tglColor4f(color.x(), color.y(), color.z(), 1);
+	tglEnableClientState(TGL_VERTEX_ARRAY);
+	tglVertexPointer(3, TGL_FLOAT, sizeof(Math::Vector3d), part.mesh->positions.data());
+	tglDrawElements(TGL_LINES, lines.size(), TGL_UNSIGNED_INT, lines.data());
+	tglEnable(TGL_LIGHTING);
+
+	tglMatrixMode(TGL_PROJECTION);
+	loadMatrix(_projection);
+	tglMatrixMode(TGL_MODELVIEW);
+}
+
+// Shaders of these types never use textures
+static bool isStandard(const W3DShader &shader) {
+	return !strcmp(shader.type, "standard") || !strcmp(shader.type, "inker");
 }
 
 void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {
@@ -448,7 +631,9 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		tglEnable(TGL_COLOR_MATERIAL);
 	}
 
-	bool isTransparent = part.shader->transparent && (material->opacity < 1 || hasAlpha);
+	const bool isPainted = part.inker && part.inker->isToon;
+	const bool isPlain = !isPainted && isStandard(*part.shader);
+	bool isTransparent = isPlain && part.shader->transparent && (material->opacity < 1 || hasAlpha);
 	tglDepthMask(isTransparent ? TGL_FALSE : TGL_TRUE);
 
 	// Back faces are lit from their own side
@@ -470,6 +655,15 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	tglVertexPointer(3, TGL_FLOAT, sizeof(Math::Vector3d), mesh.positions.data());
 	tglEnableClientState(TGL_NORMAL_ARRAY);
 	tglNormalPointer(TGL_FLOAT, sizeof(Math::Vector3d), mesh.normals.data());
+
+	if (!isPlain) {
+		endColors();
+		if (isPainted || !strcmp(part.shader->type, "painter"))
+			drawPainted(part, isPainted ? part.inker->painter : part.shader->painter, *material);
+		else
+			drawHatched(part, view, *material);
+		return;
+	}
 
 	// TinyGL has a single texture unit. The first layer is drawn together with
 	// the light if possible, and the others on top.
@@ -693,6 +887,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	tglFrontFace(TGL_CCW);
 
 	tglMatrixMode(TGL_PROJECTION);
+	_projection = projection;
 	loadMatrix(projection);
 	tglMatrixMode(TGL_MODELVIEW);
 	loadMatrix(view);
@@ -755,6 +950,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 				meshes[i] = &divided[i];
 		}
 
+		part.inker = node->inker.attached ? &node->inker : nullptr;
 		for (uint i = 0; i < meshes.size(); i++) {
 			int shader = W3DWorld::find(world._shaders, i < node->shaders.size() ? node->shaders[i] : Common::String("DefaultShader"));
 			if (shader < 0)
@@ -766,21 +962,30 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 			bool isTransparent = material && material->opacity < 1;
 			for (auto &layer : part.shader->layers)
 				isTransparent |= getTexture(world, layer.texture).hasAlpha;
-			(isTransparent && part.shader->transparent ? transparent : opaque).push_back(part);
+			const bool isPlain = isStandard(*part.shader) && !(part.inker && part.inker->isToon);
+			(isTransparent && isPlain && part.shader->transparent ? transparent : opaque).push_back(part);
 		}
 	}
 
-	for (auto &part : opaque)
+	for (auto &part : opaque) {
 		drawPart(world, part, view);
+		if (part.inker)
+			drawLines(part, view);
+	}
 	Common::sort(transparent.begin(), transparent.end());
 	for (auto &part : transparent) {
 		if (part.particles)
 			drawParticles(world, part, view);
 		else
 			drawPart(world, part, view);
+		if (part.inker)
+			drawLines(part, view);
 	}
 
 	TinyGL::presentBuffer();
+	if (!_images.empty())
+		tglDeleteTextures(_images.size(), _images.data());
+	_images.clear();
 }
 
 #endif

@@ -283,4 +283,59 @@ const Common::Array<W3DMesh> &W3DSubdivision::subdivide(const Common::Array<cons
 	return _result;
 }
 
+void W3DInker::findLines(const W3DMesh &mesh, const Math::Vector3d &eye, bool isDirection, Common::Array<uint32> &lines) const {
+	struct Edge {
+		uint32 vertices[2]{};
+		int faces[2] = { -1, -1 };
+	};
+	Welder welder;
+	Common::Array<uint32> points;
+	for (auto &it : mesh.positions)
+		points.push_back(welder.add(it));
+
+	Common::HashMap<Pair, uint, PairHash> known;
+	Common::Array<Edge> edges;
+	Common::Array<Math::Vector3d> normals;
+	for (uint i = 0; i < mesh.faces.size(); i++) {
+		const uint32 *v = mesh.faces[i].vertices;
+		Math::Vector3d normal = Math::Vector3d::crossProduct(mesh.positions[v[1]] - mesh.positions[v[0]], mesh.positions[v[2]] - mesh.positions[v[0]]);
+		if (normal.getSquareMagnitude() > 0)
+			normal.normalize();
+		normals.push_back(normal);
+		for (int j = 0; j < 3; j++) {
+			const uint32 a = v[j], b = v[(j + 1) % 3];
+			const Pair ends(points[a], points[b]);
+			if (!known.contains(ends)) {
+				known[ends] = edges.size();
+				Edge edge;
+				edge.vertices[0] = a;
+				edge.vertices[1] = b;
+				edge.faces[0] = i;
+				edges.push_back(edge);
+			} else if (edges[known[ends]].faces[1] < 0) {
+				edges[known[ends]].faces[1] = i;
+			}
+		}
+	}
+
+	for (auto &edge : edges) {
+		bool isDrawn;
+		if (edge.faces[1] < 0) {
+			isDrawn = boundary;
+		} else {
+			const Math::Vector3d &a = normals[edge.faces[0]], &b = normals[edge.faces[1]];
+			if (Math::Vector3d::dotProduct(a, b) <= creaseAngle) {
+				isDrawn = creases;
+			} else {
+				const Math::Vector3d look = isDirection ? eye : mesh.positions[edge.vertices[0]] - eye;
+				isDrawn = silhouettes && Math::Vector3d::dotProduct(look, a) * Math::Vector3d::dotProduct(look, b) <= 0;
+			}
+		}
+		if (isDrawn) {
+			lines.push_back(edge.vertices[0]);
+			lines.push_back(edge.vertices[1]);
+		}
+	}
+}
+
 } // End of namespace Director

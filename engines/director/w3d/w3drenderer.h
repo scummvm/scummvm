@@ -59,6 +59,11 @@ private:
 	void drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst);
 	void setLights(const W3DWorld &world);
 	void drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
+	void drawPainted(const Part &part, const W3DPainter &painter, const W3DMaterial &material);
+	void drawHatched(const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
+	void drawLines(const Part &part, const Math::Matrix4 &view);
+	void useImage(const Common::Array<byte> &pixels, int width, int height, bool isSmooth);
+	bool getLight(const Part &part, Common::Array<float> &amounts) const;
 	void drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	const Texture &getTexture(const W3DWorld &world, const Common::String &name);
 
@@ -67,6 +72,14 @@ private:
 	int _height = 0;
 	uint _faces = 0;
 	Common::Array<Math::Matrix4> _lightTransforms;	// Without the ambient ones
+	Math::Matrix4 _projection;
+	Common::Array<uint> _images;	// Textures which are only used until the end of the frame
+
+	// For shaders which only care about one light, the first which is not ambient
+	bool _hasLight = false, _isLightDirectional = false;
+	Math::Matrix4 _light;
+	Math::Vector3d _lightColor, _ambient;
+
 	Common::HashMap<Common::String, Texture, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _textures;
 };
 

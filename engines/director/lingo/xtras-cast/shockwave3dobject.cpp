@@ -29,7 +29,7 @@ namespace Director {
 
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
-	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod", "collision", "sds",
+	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod", "collision", "sds", "inker", "toon",
 	"particle", "mesh", "emitter", "colorRange", "sizeRange", "blendRange", "face", "textureLayer", "textureLayer",
 	"meshDeform", "mesh", "face", "textureLayer"
 };
@@ -50,8 +50,11 @@ enum Shockwave3DObject::Prop : int {
 	// Models
 	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel, kMeshDeformProp,
 	kCollisionProp, kCollisionEnabled, kCollisionResolve, kCollisionImmovable, kCollisionMode,
-	kSubdivisionProp,
+	kSubdivisionProp, kInkerProp, kToonProp,
 	kSubdivided, kDepth, kTension, kError, kSubdivisionMode,
+	kLineColor, kSilhouettes, kCreases, kCreaseAngle, kBoundary, kLineOffset, kUseLineOffset,
+	kPaintStyle, kColorSteps, kShadowPercentage, kShadowStrength, kHighlightPercentage, kHighlightStrength,	// Also of shaders
+	kBrightness, kDensity, kHatchRotation,	// Of shaders
 	kBoneProp, kBoneTransform, kBoneWorldTransform,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
@@ -101,7 +104,8 @@ static const char *const tweenModeNames[] = { "age", "velocity", nullptr };
 static const char *const emitterModeNames[] = { "stream", "burst", nullptr };
 static const char *const distributionNames[] = { "linear", "gaussian", nullptr };
 static const char *const collisionModeNames[] = { "sphere", "box", "mesh", nullptr };
-static const char *const shaderTypeNames[] = { "standard", "painter", "engraver", "newsprint", nullptr };
+static const char *const shaderTypeNames[] = { "standard", "painter", "engraver", "newsprint", "inker", nullptr };
+static const char *const paintStyleNames[] = { "toon", "gradient", "blackAndWhite", nullptr };
 
 // The parameters of the generated shapes
 struct Shockwave3DObject::ResourceProp {
@@ -126,6 +130,8 @@ static const int kMaxMeshSize = 1 << 20;
 
 #define TYPE(x) ((uint64)1 << Shockwave3DObject::x)
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
+#define INKERS (TYPE(kInker) | TYPE(kToon))
+#define PAINTERS (TYPE(kShader) | TYPE(kToon))
 #define LODS (TYPE(kLod) | TYPE(kResourceLod))
 #define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
 #define RANGES (TYPE(kColorRange) | TYPE(kSizeRange) | TYPE(kBlendRange))
@@ -200,11 +206,29 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kCollision),			"immovable",			kCollisionImmovable, false },
 	{ TYPE(kCollision),			"mode",					kCollisionMode, false },
 	{ TYPE(kModel),				"sds",					kSubdivisionProp, false },
+	{ TYPE(kModel),				"inker",				kInkerProp, false },
+	{ TYPE(kModel),				"toon",					kToonProp, false },
 	{ TYPE(kSubdivision),		"enabled",				kSubdivided, false },
 	{ TYPE(kSubdivision),		"depth",				kDepth, false },
 	{ TYPE(kSubdivision),		"tension",				kTension, false },
 	{ TYPE(kSubdivision),		"error",				kError, false },
 	{ TYPE(kSubdivision),		"subdivision",			kSubdivisionMode, false },
+	{ INKERS,					"lineColor",			kLineColor, false },
+	{ INKERS,					"silhouettes",			kSilhouettes, false },
+	{ INKERS,					"creases",				kCreases, false },
+	{ INKERS,					"creaseAngle",			kCreaseAngle, false },
+	{ INKERS,					"boundary",				kBoundary, false },
+	{ INKERS,					"lineOffset",			kLineOffset, false },
+	{ INKERS,					"useLineOffset",		kUseLineOffset, false },
+	{ PAINTERS,					"style",				kPaintStyle, false },
+	{ PAINTERS,					"colorSteps",			kColorSteps, false },
+	{ PAINTERS,					"shadowPercentage",		kShadowPercentage, false },
+	{ PAINTERS,					"shadowStrength",		kShadowStrength, false },
+	{ PAINTERS,					"highlightPercentage",	kHighlightPercentage, false },
+	{ PAINTERS,					"highlightStrength",	kHighlightStrength, false },
+	{ TYPE(kShader),			"brightness",			kBrightness, false },
+	{ TYPE(kShader),			"density",				kDensity, false },
+	{ TYPE(kShader),			"rotation",				kHatchRotation, false },
 	{ TYPE(kMeshDeform),		"mesh",					kDeformedMesh, false },
 	{ TYPE(kDeformFace),		"neighbor",				kNeighbor, false },
 	{ TYPE(kMeshDeform),		"face",					kFace, false },
@@ -541,6 +565,15 @@ W3DLight *Shockwave3DObject::getLight() const {
 	return index >= 0 ? _world->_lights[index].get() : nullptr;
 }
 
+// Which shaders have the properties of only some types
+bool Shockwave3DObject::isShaderProp(int prop, const Common::String &type) {
+	if (prop >= kPaintStyle && prop <= kHighlightStrength)
+		return type == "painter";
+	if (prop == kHatchRotation)
+		return type == "engraver";
+	return (prop != kBrightness && prop != kDensity) || type == "engraver" || type == "newsprint";
+}
+
 const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::String &propName) const {
 	Type type = _type;
 	if (type == kModelResource && static_cast<const W3DModelResource &>(*_item).type == kW3DResourceParticle)
@@ -548,7 +581,7 @@ const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::St
 	else if (type == kModelResource && static_cast<const W3DModelResource &>(*_item).type == kW3DResourceMesh)
 		type = kMesh;
 	for (const PropProto *p = _props; p->name; p++)
-		if ((p->types & ((uint64)1 << type)) && (propName.equalsIgnoreCase(p->name) ||
+		if ((p->types & ((uint64)1 << type)) && (type != kShader || isShaderProp(p->prop, static_cast<const W3DShader &>(*_item).type)) && (propName.equalsIgnoreCase(p->name) ||
 				(p->isLayer && propName.equalsIgnoreCase(Common::String(p->name) + "List"))))
 			return p;
 	return nullptr;
@@ -583,7 +616,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return list;
 	}
 
-	if (proto->prop >= kSubdivided && proto->prop <= kSubdivisionMode)
+	if (proto->prop >= kSubdivided && proto->prop <= kHatchRotation)
 		return getStyleProp(proto->prop);
 
 	switch (proto->prop) {
@@ -783,6 +816,12 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		if (node().subdivision.attached)
 			return makeObject(kSubdivision, _item);
 		g_lingo->lingoError("%s has no sds", asString().c_str());
+		return Datum();
+	case kInkerProp:
+	case kToonProp:
+		if (node().inker.attached && node().inker.isToon == (proto->prop == kToonProp))
+			return makeObject(proto->prop == kToonProp ? kToon : kInker, _item);
+		g_lingo->lingoError("%s has no %s", asString().c_str(), proto->name);
 		return Datum();
 	case kNeighbor:
 		return getNeighbors(0);
@@ -1049,7 +1088,33 @@ float *Shockwave3DObject::getParticleNumber(int prop, float &scale) const {
 }
 
 Datum Shockwave3DObject::getStyleProp(int prop) {
+	if (prop >= kPaintStyle) {
+		const W3DShader *shader = _type == kShader ? &static_cast<const W3DShader &>(*_item) : nullptr;
+		const W3DPainter &painter = shader ? shader->painter : node().inker.painter;
+		switch (prop) {
+		case kPaintStyle:
+			return makeSymbol(paintStyleNames[painter.style]);
+		case kColorSteps:
+			return Datum(painter.colorSteps);
+		case kShadowPercentage:
+			return Datum(painter.shadowPercentage);
+		case kShadowStrength:
+			return makeFloat(painter.shadowStrength);
+		case kHighlightPercentage:
+			return Datum(painter.highlightPercentage);
+		case kHighlightStrength:
+			return makeFloat(painter.highlightStrength);
+		case kBrightness:
+			return makeFloat(shader->brightness);
+		case kDensity:
+			return makeFloat(shader->density);
+		default:	// Director only knows its sine
+			return makeFloat(Math::rad2deg(asinf(sinf(Math::deg2rad(shader->rotation)))));
+		}
+	}
+
 	const W3DSubdivision &subdivision = node().subdivision;
+	const W3DInker &inker = node().inker;
 	switch (prop) {
 	case kSubdivided:
 		return Datum(subdivision.enabled);
@@ -1059,36 +1124,125 @@ Datum Shockwave3DObject::getStyleProp(int prop) {
 		return makeFloat(subdivision.tension);
 	case kError:
 		return makeFloat(subdivision.error);
-	default:
+	case kSubdivisionMode:
 		return makeSymbol(subdivision.isAdaptive ? "adaptive" : "uniform");
+	case kLineColor:
+		return makeColor(inker.lineColor.x(), inker.lineColor.y(), inker.lineColor.z());
+	case kSilhouettes:
+		return Datum(inker.silhouettes);
+	case kCreases:
+		return Datum(inker.creases);
+	case kCreaseAngle:
+		return makeFloat(inker.creaseAngle);
+	case kBoundary:
+		return Datum(inker.boundary);
+	case kLineOffset:
+		return makeFloat(inker.lineOffset);
+	default:
+		return Datum(inker.useLineOffset);
 	}
 }
 
+// Values which are out of range are ignored
 void Shockwave3DObject::setStyleProp(int prop, const Datum &value) {
-	W3DSubdivision &subdivision = node().subdivision;
-	if (prop == kSubdivisionMode) {
-		if (value.type != SYMBOL)
-			g_lingo->lingoError("Wrong type");
-		else if (value.u.s->equalsIgnoreCase("adaptive") || value.u.s->equalsIgnoreCase("uniform"))
-			subdivision.isAdaptive = value.u.s->equalsIgnoreCase("adaptive");
+	W3DSubdivision *subdivision = _type == kSubdivision ? &node().subdivision : nullptr;
+	W3DInker *inker = _type == kInker || _type == kToon ? &node().inker : nullptr;
+	W3DShader *shader = _type == kShader ? &static_cast<W3DShader &>(*_item) : nullptr;
+	W3DPainter *painter = shader ? &shader->painter : inker ? &inker->painter : nullptr;
+
+	switch (prop) {
+	case kLineColor:
+		getColor(value, inker->lineColor);
 		return;
+	case kSubdivisionMode:
+	case kPaintStyle:
+		if (value.type != SYMBOL) {
+			g_lingo->lingoError("Wrong type");
+			return;
+		}
+		if (prop == kSubdivisionMode) {
+			if (value.u.s->equalsIgnoreCase("adaptive") || value.u.s->equalsIgnoreCase("uniform"))
+				subdivision->isAdaptive = value.u.s->equalsIgnoreCase("adaptive");
+			return;
+		}
+		for (int i = 0; paintStyleNames[i]; i++)
+			if (value.u.s->equalsIgnoreCase(paintStyleNames[i]))
+				painter->style = (W3DPainter::Style)i;
+		return;
+	default:
+		break;
 	}
 
 	float number;
 	if (!getFloat(value, number))
 		return;
+	const int integer = value.asInt();
+	const bool isPercentage = number >= 0 && number <= 100;
 	switch (prop) {
 	case kSubdivided:
-		subdivision.enabled = value.asInt();
+		subdivision->enabled = integer;
 		break;
 	case kDepth:
-		subdivision.depth = value.asInt();
+		subdivision->depth = integer;
 		break;
 	case kTension:
-		subdivision.tension = number;
+		subdivision->tension = number;
+		break;
+	case kError:
+		subdivision->error = number;
+		break;
+	case kSilhouettes:
+		inker->silhouettes = integer;
+		break;
+	case kCreases:
+		inker->creases = integer;
+		break;
+	case kBoundary:
+		inker->boundary = integer;
+		break;
+	case kUseLineOffset:
+		inker->useLineOffset = integer;
+		break;
+	case kCreaseAngle:
+		if (number >= -1 && number <= 1)
+			inker->creaseAngle = number;
+		break;
+	case kLineOffset:
+		if (number >= -100 && number <= 100)
+			inker->lineOffset = number;
+		break;
+	case kColorSteps:
+		if (integer >= 2)
+			painter->colorSteps = integer < 4 ? 2 : integer < 8 ? 4 : integer < 16 ? 8 : 16;
+		break;
+	case kShadowPercentage:
+		if (isPercentage) {
+			painter->shadowPercentage = integer;
+			painter->highlightPercentage = MIN(painter->highlightPercentage, 100 - integer);
+		}
+		break;
+	case kHighlightPercentage:
+		if (isPercentage) {
+			painter->highlightPercentage = integer;
+			painter->shadowPercentage = MIN(painter->shadowPercentage, 100 - integer);
+		}
+		break;
+	case kShadowStrength:
+		painter->shadowStrength = number;
+		break;
+	case kHighlightStrength:
+		painter->highlightStrength = number;
+		break;
+	case kBrightness:
+		if (isPercentage)
+			shader->brightness = number;
+		break;
+	case kDensity:
+		if (isPercentage)
+			shader->density = number;
 		break;
 	default:
-		subdivision.error = number;
+		shader->rotation = number;
 		break;
 	}
 }
@@ -1737,7 +1891,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		setParticleProp(proto->prop, value);
 		return;
 	}
-	if (proto->prop >= kSubdivided && proto->prop <= kSubdivisionMode) {
+	if (proto->prop >= kSubdivided && proto->prop <= kHatchRotation) {
 		setStyleProp(proto->prop, value);
 		return;
 	}
@@ -2145,6 +2299,8 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 			return Datum();
 		Common::SharedPtr<W3DShader> shader = world->newShader(name);
 		shader->type = shaderTypeNames[shaderType];
+		if (args[1].asString().equalsIgnoreCase("newsprint"))
+			shader->density = 45;
 		item = shader;
 		break;
 	}
@@ -2511,7 +2667,7 @@ static void m_removeLast(int nargs) {
 
 // The names are the ones which are shown in the property "modifier"
 static void updateModifierList(W3DNode &node, const Common::String &name, bool isAdd) {
-	static const char *const names[] = { "keyframePlayer", "bonesPlayer", "meshDeform", "collision", "sds", nullptr };
+	static const char *const names[] = { "keyframePlayer", "bonesPlayer", "meshDeform", "collision", "sds", "inker", "toon", nullptr };
 	for (int i = 0; names[i]; i++) {
 		if (!name.equalsIgnoreCase(names[i]))
 			continue;
@@ -2525,7 +2681,7 @@ static void updateModifierList(W3DNode &node, const Common::String &name, bool i
 	}
 }
 
-// addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform, #collision or #sds), returns if the list of modifiers was changed
+// addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform, #collision, #sds, #inker or #toon), returns if the list of modifiers was changed
 template<bool isAdd>
 static void m_changeModifier(int nargs) {
 	Datum type = g_lingo->pop();
@@ -2551,9 +2707,18 @@ static void m_changeModifier(int nargs) {
 		const W3DWorld &world = getMe()->world();
 		const int resource = W3DWorld::find(world._modelResources, node.resource);
 		const bool canSubdivide = resource < 0 || world._modelResources[resource]->canSubdivide;
-		if (isAdd ? canSubdivide && !node.subdivision.attached : node.subdivision.attached) {
+		if (isAdd ? canSubdivide && !node.subdivision.attached && !node.inker.attached : node.subdivision.attached) {
 			node.subdivision = W3DSubdivision();
 			node.subdivision.attached = isAdd;
+			isChanged = true;
+		}
+	} else if (type.asString().equalsIgnoreCase("inker") || type.asString().equalsIgnoreCase("toon")) {
+		// Only one of them, and not together with sds
+		const bool isToon = type.asString().equalsIgnoreCase("toon");
+		if (isAdd ? !node.inker.attached && !node.subdivision.attached : node.inker.attached && node.inker.isToon == isToon) {
+			node.inker = W3DInker();
+			node.inker.attached = isAdd;
+			node.inker.isToon = isToon;
 			isChanged = true;
 		}
 	} else if (type.asString().equalsIgnoreCase("lod")) {
