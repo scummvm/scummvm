@@ -227,6 +227,10 @@ public:
 	// instead of with the next frame
 	void loadNow(const Common::String &name);
 
+	// Loads the scene of a stream that was just begun and runs its records
+	// right away, as the next frame would
+	void runNow(const Common::String &name);
+
 	void registerGraphics();
 
 	void changeScene(const Common::String &name, const SceneChangeDescription &sceneDescription);

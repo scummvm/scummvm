@@ -1795,6 +1795,15 @@ void Scene::synchronize(Common::Serializer &ser) {
 		if (g_nancy->getGameType() < kGameTypeNancy19) {
 			load(true);
 		}
+#ifdef ENABLE_NANCY_V4
+		else if (_scriptScene) {
+			// Until then the main stream has no scene, which the managers
+			// that run before it check for
+			_scriptScene->end();
+			delete _scriptScene;
+			_scriptScene = nullptr;
+		}
+#endif
 	}
 
 	ser.syncAsUint16LE(_sceneState.pushedScene.sceneID);
@@ -3472,7 +3481,10 @@ void Scene::initUI() {
 }
 
 // Nancy22 begins the stream of the managers along with the game. They keep what
-// the scripts of every scene ask them for, and send each other messages.
+// the scripts of every scene ask them for, and send each other messages. Up to
+// Nancy25, they run once before any scene loads, as they set themselves up in
+// RunOnce: e.g. the timer manager reads its timers back from a saved game, and
+// Nancy25's StackingWin_SC starts a timer as soon as it loads.
 void Scene::beginManagers() {
 	// Nancy26's are in front of everything
 	StreamFlags flags;
@@ -3482,7 +3494,11 @@ void Scene::beginManagers() {
 
 	const char *sceneName = g_nancy->getGameType() >= kGameTypeNancy26 ? "MANAGER_MAIN_SC" : "ManagerMain_SC";
 	_streams.begin(SceneStreamManager::getManagerStreamName(), sceneName, 0, flags);
-	_streams.loadNow(SceneStreamManager::getManagerStreamName());
+	if (g_nancy->getGameType() >= kGameTypeNancy26) {
+		_streams.loadNow(SceneStreamManager::getManagerStreamName());
+	} else {
+		_streams.runNow(SceneStreamManager::getManagerStreamName());
+	}
 }
 
 #ifdef ENABLE_NANCY_V4
