@@ -477,6 +477,33 @@ void placePicture(RecordGraphic &graphic, Graphics::ManagedSurface &image, const
 	// whole image would
 	Common::Rect texelArea(source.left - 1, source.top - 1, source.right + 1, source.bottom + 1);
 	texelArea.clip(Common::Rect(image.w, image.h));
+
+	// Only the part of the picture the area drawn shows needs its texels, with
+	// the ones around it that filtering mixes in. The 16 tiles of Nancy25's map
+	// are 1000x1000, and the viewport shows a small part of them as it zooms.
+	if (canDraw && isFiltered) {
+		double minX = rowStartX;
+		double maxX = rowStartX;
+		double minY = rowStartY;
+		double maxY = rowStartY;
+		for (int corner = 1; corner < 4; ++corner) {
+			const double across = (corner & 1) ? out.w : 0.0;
+			const double down = (corner & 2) ? out.h : 0.0;
+			const double x = rowStartX + across * stepXAcross + down * stepXDown;
+			const double y = rowStartY + across * stepYAcross + down * stepYDown;
+			minX = MIN(minX, x);
+			maxX = MAX(maxX, x);
+			minY = MIN(minY, y);
+			maxY = MAX(maxY, y);
+		}
+
+		texelArea.clip(Common::Rect(
+			source.left + CLIP<int>((int)floor(minX) - 2, -kLimit, kLimit),
+			source.top + CLIP<int>((int)floor(minY) - 2, -kLimit, kLimit),
+			source.left + CLIP<int>((int)ceil(maxX) + 2, -kLimit, kLimit),
+			source.top + CLIP<int>((int)ceil(maxY) + 2, -kLimit, kLimit)));
+	}
+
 	const double texelOffsetX = source.left - texelArea.left;
 	const double texelOffsetY = source.top - texelArea.top;
 	Common::Array<uint32> texels;
