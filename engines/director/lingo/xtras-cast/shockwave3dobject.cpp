@@ -491,6 +491,11 @@ int Shockwave3DObject::getCount(const W3DWorld &world, Type type) {
 	return getItems(world, type).size();
 }
 
+// Lingo counts from 1, and 1.6 is the second one
+static int toIndex(const Datum &index) {
+	return (index.type == FLOAT ? (int)roundf(index.u.f) : index.asInt()) - 1;
+}
+
 Datum Shockwave3DObject::find(const Common::SharedPtr<W3DWorld> &world, Type type, const Datum &id) {
 	W3DWorld::List<W3DItem> items = getItems(*world, type);
 
@@ -498,7 +503,7 @@ Datum Shockwave3DObject::find(const Common::SharedPtr<W3DWorld> &world, Type typ
 	if (id.type == STRING) {
 		index = W3DWorld::find(items, *id.u.s);
 	} else {
-		index = (id.type == INT || id.type == FLOAT) ? id.asInt() - 1 : -1;
+		index = (id.type == INT || id.type == FLOAT) ? toIndex(id) : -1;
 		if (index < 0)
 			g_lingo->lingoError("%s: Value out of range", typeNames[type]);
 	}
@@ -509,7 +514,7 @@ Datum Shockwave3DObject::find(const Common::SharedPtr<W3DWorld> &world, Type typ
 }
 
 Datum Shockwave3DObject::getElement(const Datum &list, const Datum &index) {
-	int i = index.asInt() - 1;
+	int i = toIndex(index);
 	if (list.type == ARRAY || list.type == POINT || list.type == RECT)
 		return i >= 0 && i < (int)list.u.farr->arr.size() ? list.u.farr->arr[i] : Datum();
 
@@ -1638,12 +1643,12 @@ void Shockwave3DObject::setMeshProp(int prop, const Datum &value) {
 bool Shockwave3DObject::getListElement(const Common::String &propName, const Datum &index, Datum &result) {
 	const PropProto *proto = findProp(propName);
 	if (proto && proto->prop == kNeighbor) {
-		result = getNeighbors(index.asInt() - 1);
+		result = getNeighbors(toIndex(index));
 		return true;
 	}
 	if (!proto || proto->prop < kVertexList || proto->prop > kDeformedMesh)
 		return false;
-	result = getMeshElement(proto->prop, index.asInt() - 1);
+	result = getMeshElement(proto->prop, toIndex(index));
 	return true;
 }
 
@@ -1818,7 +1823,7 @@ void Shockwave3DObject::setTextureMap(int prop, const Datum &value) {
 
 void Shockwave3DObject::setPropElement(const Common::String &propName, const Datum &index, const Datum &value) {
 	const PropProto *proto = findProp(propName);
-	int i = index.asInt() - 1;
+	int i = toIndex(index);
 	if (proto && proto->isLayer) {
 		setLayerProp(proto->prop, i, value);
 	} else if (proto && proto->prop >= kVertexList && proto->prop <= kTexCoordList) {
@@ -2382,7 +2387,7 @@ Datum Shockwave3DObject::cloneFrom(const Common::SharedPtr<W3DWorld> &world, Typ
 
 bool Shockwave3DObject::remove(W3DWorld &world, Type type, const Datum &id) {
 	W3DWorld::List<W3DItem> items = getItems(world, type);
-	int index = id.type == STRING ? W3DWorld::find(items, *id.u.s) : id.asInt() - 1;
+	int index = id.type == STRING ? W3DWorld::find(items, *id.u.s) : toIndex(id);
 	if (index < 0 || index >= (int)items.size())
 		return false;
 
