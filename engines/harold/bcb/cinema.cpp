@@ -24,6 +24,7 @@
 #include "common/textconsole.h"
 #include "graphics/font.h"
 #include "graphics/fontman.h"
+#include "graphics/fonts/ttf.h"
 #include "graphics/screen.h"
 #include "harold/bcb/bcb.h"
 #include "harold/bcb/cinema.h"
@@ -59,6 +60,11 @@ void CinemaViewer::drawTitleButton(Graphics::Surface &surface) const {
 	}
 	if (!applyTranslatedCinemaTitleButton(buttons, _engine._textTranslation)) {
 		const Graphics::Font *font = _engine._ownerDrawUiTextFont;
+#ifdef USE_FREETYPE2
+		Common::ScopedPtr<Graphics::Font> titleFont(Graphics::loadTTFFontFromArchive("NotoSansJP-Regular.otf", 24, Graphics::kTTFSizeModeCharacter));
+		if (titleFont && titleFont->getStringWidth(_titleLabel) <= rect.width() - 8)
+			font = titleFont.get();
+#endif
 		if (!font)
 			font = FontMan.getFontByUsage(Graphics::FontManager::kGUIFont);
 		for (int state = 0; state < 2; ++state) {
