@@ -180,7 +180,9 @@ void BlueIceEngine::mainLoop() {
 
 // Original WinMain, room update block
 void BlueIceEngine::roomUpdate() {
-	// TODO: bubbles (room 8), demo mode room cycling, snow (room 21), flic palette
+	if (_room == 8)
+		bubblesUpdate();
+	// TODO: demo mode room cycling, snow (room 21), flic palette
 
 	// The room flic plays while the entry of the room is set
 	if (_save20B[_room]) {

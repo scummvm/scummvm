@@ -151,6 +151,17 @@ static const int16 kMarkerRoom[kMarkerCount] = { 2, 7, 14, 19, 26, 27 };
 static const int kAnimSlotCount = 4;
 static const int16 kAnimUnused = 0xFF;
 
+// Room 8 bubbles
+static const int kBubbleWaveCount = 16;
+static const int kBubbleMax = 23;
+
+struct Bubble {
+	int16 x, y;
+	int16 size;  // 0: one pixel, 1: ring, 2: burst
+	int16 speed;
+	int16 top;   // bursts above this height
+};
+
 // Sparks: per room state, saved
 static const int kSparkRoomCount = 30;
 
@@ -241,6 +252,13 @@ public:
 	void roomAnimsUpdate();
 	void roomAnimsShow();
 	void videoUpdate();
+
+	// Particle effects (original Effects.c)
+	void effectPutPixel(int16 x, int16 y, byte color);
+	void effectRestorePixel(int16 x, int16 y);
+	void bubblesNewWave();
+	void bubblesInit();
+	void bubblesUpdate();
 	void roomStateOnFlag(byte flag);
 	void roomStateFixVars(bool select);
 	void roomTimerArm(int timer);
@@ -363,6 +381,7 @@ private:
 
 	// 640x480 8-bit back buffer
 	Graphics::Surface _screen;
+	Graphics::Surface _screenCopy; // the room screen, without the effects drawn over it
 
 	// FI1 global colour table, entries 240..255 are the UI colours
 	byte _fi1Palette[256 * 3];
@@ -412,6 +431,11 @@ private:
 	int16 _tvPicture[kTvSlotCount + 1];
 	int16 _tvSlotOn[kTvSlotCount + 1];
 	int16 _videoFrame; // frame of the room 28 videos, not saved
+
+	// Room 8 bubbles
+	Bubble _bubbles[kBubbleMax];
+	int16 _bubbleCount;
+	int16 _bubbleWave; // next wave
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
 	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
 	// whether the spark of the room reached its end (used by the quotes)

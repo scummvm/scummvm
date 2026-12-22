@@ -94,7 +94,9 @@ void BlueIceEngine::roomLoad() {
 	soundStopAll();
 	_roomLoading = true;
 
-	// TODO: soot / bubbles / snow init, spark reset, room start sound
+	// TODO: soot / snow init, spark reset, room start sound
+	if (_room == 8)
+		bubblesInit();
 
 	Common::String name = Common::String::format("icx%02d", _room);
 	Common::SeekableReadStream *file = openLang(name.c_str());
@@ -160,7 +162,8 @@ void BlueIceEngine::roomDraw() {
 	roomTimersReset();
 	roomStateSelect();
 
-	// TODO: screen_saveCopy
+	// Original screen_saveCopy: the room screen, without the effects drawn later
+	_screenCopy.copyRectToSurface(_screen, 0, 0, Common::Rect(kScreenWidth, kScreenHeight));
 	if (_room == 28)
 		tvDraw();
 	paletteFade(0, 0x10000, 5, _fi1Palette);
