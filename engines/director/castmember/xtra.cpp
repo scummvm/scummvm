@@ -29,6 +29,9 @@
 #include "director/castmember/digitalvideo.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/cursorxtra.h"
+#ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/shockwave3dxtra.h"
+#endif
 #include "director/lingo/xtras-cast/textxtra.h"
 
 namespace Director {
@@ -41,6 +44,9 @@ struct XtraCastMemberProto {
 static const XtraCastMemberProto xtraCastMemberProtos[] = {
 	{ "cursor", CursorXtra::createCastMember },
 	{ "quickTimeMedia", DigitalVideoCastMember::createFromXtra },
+#ifdef USE_DIRECTOR_3D
+	{ "shockwave3d", Shockwave3DXtra::createCastMember },
+#endif
 	{ "text", TextXtra::createCastMember },
 	{ "font", nullptr },
 	{ nullptr, nullptr },
@@ -87,6 +93,13 @@ XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, Common::SeekableReadSt
 	if (debugChannelSet(5, kDebugLoading)) {
 		Common::hexdump(_xtraData.data(), xtraDataLen);
 	}
+
+#ifndef USE_DIRECTOR_3D
+	if (_xtraSymbol.equalsIgnoreCase("shockwave3d")) {
+		warning("XtraCastMember::XtraCastMember(): 3D cast member %d is not shown, this build has neither TinyGL nor OpenGL", castId);
+		return;
+	}
+#endif
 
 	if (!findXtraCastMemberProto(_xtraSymbol))
 		warning("STUB: XtraCastMember::XtraCastMember(): Xtra '%s' cast member %d not yet supported for version v%d (%d)",
