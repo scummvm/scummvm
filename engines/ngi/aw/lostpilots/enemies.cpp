@@ -678,12 +678,12 @@ int CShooterEnemy::tryShoot() {
 	from[1] = _checkOffsetY + pos.y;
 
 	// Scene_isRayClear (44BDE0): 1 when no object of the category blocks the ray
-	const bool hit = scene->regionOfObjects(from, pt.x, _categoryBits) != 1;
+	const int clear = scene->regionOfObjects(from, pt.x, _categoryBits);
 
-	if (hit && pass == 1)
+	if (clear && pass == 1)
 		turnAround();
 
-	return hit;
+	return clear;
 }
 
 // ---- CLoc1Guard ----
