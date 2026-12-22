@@ -115,6 +115,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheMenu,				"menu",				true,  300, false },//		D3 p
 	{ kTheMenuItem,			"menuitem",			true,  300, false },//		D3 p
 	{ kTheMenuItems,		"menuitems",		false, 300, true },	//		D3 f
+	{ kTheMilliSeconds,		"milliSeconds",		false, 700, false },//					D7 p
 	{ kTheMouseCast,		"mouseCast",		false, 300, true },	//		D3 f
 	{ kTheMouseChar,		"mouseChar",		false, 300, true },	//		D3 f
 	{ kTheMouseDown,		"mouseDown",		false, 200, true },	// D2 f
@@ -838,6 +839,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheMenus:
 		d = getMenuNum();
+		break;
+	case kTheMilliSeconds:
+		d = (int)g_system->getMillis();
 		break;
 	case kTheMouseCast:
 		{

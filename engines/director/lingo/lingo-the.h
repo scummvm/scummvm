@@ -98,6 +98,7 @@ enum TheEntityType {
 	kTheMenuItem,
 	kTheMenuItems,
 	kTheMenus,
+	kTheMilliSeconds,
 	kTheMouseCast,
 	kTheMouseChar,
 	kTheMouseDown,
