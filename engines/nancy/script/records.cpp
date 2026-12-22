@@ -3798,7 +3798,7 @@ bool MovieRecord::setField(const Common::String &key) {
 	} else if (key == "visible") {
 		_isVisible = lua_toboolean(L, 3) != 0;
 	} else if (key == "frame") {
-		_player.goToFrame(clipFrame(luaL_checkint(L, 3)));
+		_player.seekInRange(clipFrame(luaL_checkint(L, 3)));
 		drawFrame();
 	} else {
 		return false;
