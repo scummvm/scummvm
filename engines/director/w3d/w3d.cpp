@@ -985,7 +985,7 @@ bool W3DWorld::loadMotionPlayer(CIFXBitStreamX &stream, bool isOld) {
 }
 
 W3DWorld::W3DWorld(const W3DWorld &src) : _materials(src._materials), _textures(src._textures),
-		_motions(src._motions), _nodeOrder(src._nodeOrder), _hasMotionTime(src._hasMotionTime), _motionTime(src._motionTime) {
+		_motions(src._motions), _isAnimationEnabled(src._isAnimationEnabled), _nodeOrder(src._nodeOrder), _hasMotionTime(src._hasMotionTime), _motionTime(src._motionTime) {
 	// These can be changed from Lingo
 	for (auto &it : src._modelResources)
 		_modelResources.push_back(Common::SharedPtr<W3DModelResource>(new W3DModelResource(*it)));
@@ -1156,9 +1156,9 @@ void W3DWorld::updateMotions(uint32 time) {
 	_motionTime = time;
 	for (auto &node : _nodes) {
 		if (node->keyframePlayer.attached)
-			node->keyframePlayer.update(seconds, node->transform);
+			node->keyframePlayer.update(_isAnimationEnabled ? seconds : 0, node->transform);
 		if (node->bonesPlayer.attached)
-			node->bonesPlayer.update(seconds, node->transform);
+			node->bonesPlayer.update(_isAnimationEnabled ? seconds : 0, node->transform);
 	}
 
 	for (auto &resource : _modelResources) {

@@ -540,6 +540,7 @@ public:
 	List<W3DNode> _nodes;
 	List<W3DModelResource> _modelResources;
 	List<W3DMotion> _motions;
+	bool _isAnimationEnabled = true;	// Particles do not care
 
 private:
 	W3DWorld &operator=(const W3DWorld &);

@@ -42,7 +42,6 @@ enum State {
 };
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
-bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect, Common::Point &regPoint);
 
 } // End of namespace Shockwave3DXtra
 
@@ -55,18 +54,23 @@ public:
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new Shockwave3DXtraCastMember(cast, castId, *this)); }
 
 	void load() override;
-	// Undoes all changes, objects of the old world stay valid
+	// Undoes all changes except the ones of the properties of the member,
+	// objects of the old world stay valid
 	void resetWorld();
+	// Sets the properties to what the world had when it was saved
+	void revertToWorldDefaults();
 
 	// shortcut: worlds are drawn again on every update of the stage, although
 	// they may be the same. Track the changes if a movie gets too slow.
 	bool isModified() override { return true; }
+	bool isDirectToStage() override { return _props["directToStage"].asInt() != 0; }
 	Common::Point getRegistrationOffset() override { return _regPoint; }
 	Common::Point getRegistrationOffset(int16 width, int16 height) override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	Datum getField(int field) override;
 	Symbol getMethod(const Common::String &methodName) override;
 	bool hasSpriteProp(const Common::String &propName) override;
@@ -90,6 +94,21 @@ public:
 
 private:
 	bool loadWorld(const Common::Array<byte> &data);
+	bool readProps(const Common::Array<byte> &data);
+	void readWorldProps();
+	void applyProps();
+	void applyProp(const Common::String &name);
+	void applyShaderProp(const Common::String &name);
+	void applyDirectionalPreset();
+	W3DNode *getOwnLight(const char *name, const char *type);
+	void setLightColor(const W3DNode &node, const Datum &color);
+
+	typedef Common::HashMap<Common::String, Datum> PropMap;
+	PropMap _props;
+	PropMap _worldProps;			// See revertToWorldDefaults()
+	Common::String _worldTexture;
+	uint32 _streamSize = 0;
+	Common::HashMap<Common::String, Datum, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _spriteProps;
 
 	Common::Point _regPoint;
 	W3DRenderer _renderer;

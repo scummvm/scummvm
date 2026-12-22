@@ -36,37 +36,6 @@ namespace Director {
 
 namespace Shockwave3DXtra {
 
-// The payload is '3DPR', its size, and the saved properties, all BE32:
-//   0: version               4: imageEnabled          8: pausedAtStart
-//  12: loop                 16: animationEnabled
-//  20: startAnimation, a value: type (3: string), length, and the string
-// followed by
-//   0: rootLock              4: refLock               8: broadcastProps
-//  12: eventsEnabled        16: clickMode            20: directToStage
-//  24: regPoint, y first    32: defaultRect: top, left, bottom, right
-bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect, Common::Point &regPoint) {
-	const uint32 kValueOffset = 8 + 20;
-	if (data.size() < kValueOffset + 8 || READ_BE_UINT32(&data[0]) != MKTAG('3', 'D', 'P', 'R') ||
-			READ_BE_UINT32(&data[kValueOffset]) != 3)
-		return false;
-
-	uint32 length = READ_BE_UINT32(&data[kValueOffset + 4]);
-	if (length > data.size() || data.size() - length < kValueOffset + 8 + 48)
-		return false;
-
-	const byte *r = &data[kValueOffset + 8 + length + 32];
-	int32 top = READ_BE_INT32(r);
-	int32 left = READ_BE_INT32(r + 4);
-	int32 bottom = READ_BE_INT32(r + 8);
-	int32 right = READ_BE_INT32(r + 12);
-	if (top < 0 || left < 0 || bottom <= top || right <= left || bottom > 0x4000 || right > 0x4000)
-		return false;
-
-	rect = Common::Rect(left, top, right, bottom);
-	regPoint = Common::Point(READ_BE_INT32(r - 4), READ_BE_INT32(r - 8));
-	return true;
-}
-
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 	return new Shockwave3DXtraCastMember(cast, castId, *xtra);
 }
@@ -76,8 +45,12 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
 		: CastMember(cast, castId), _world(new W3DWorld()) {
 	_type = kCastXtra;
+	// These are kept, but have no effect
+	_spriteProps["antiAliasingEnabled"] = Datum(0);
+	_spriteProps["targetFrameRate"] = Datum(30.0);
+	_spriteProps["useTargetFrameRate"] = Datum(0);
 
-	if (!Shockwave3DXtra::parseXtraData(source.getXtraData(), _initialRect, _regPoint))
+	if (!readProps(source.getXtraData()))
 		warning("Shockwave3DXtraCastMember: failed to parse %d-byte payload for cast member %d",
 				source.getXtraData().size(), castId);
 }
@@ -90,6 +63,11 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_regPoint = source._regPoint;
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld(*source._world));
 	_state = source._state;
+	_props = source._props;
+	_spriteProps = source._spriteProps;
+	_worldProps = source._worldProps;
+	_worldTexture = source._worldTexture;
+	_streamSize = source._streamSize;
 	_loaded = source._loaded;
 	if (cast == source._cast)
 		_children = source._children;
@@ -105,6 +83,7 @@ bool Shockwave3DXtraCastMember::loadWorld(const Common::Array<byte> &data) {
 	if (size > data.size() - kHeaderSize)
 		return false;
 
+	_streamSize = size;
 	// A member without a world is empty, but valid
 	return size == 0 || _world->load(&data[kHeaderSize], size);
 }
@@ -138,16 +117,22 @@ void Shockwave3DXtraCastMember::load() {
 	}
 
 	_world->addDefaults();
-
-	debugC(3, kDebugLoading, "Shockwave3DXtraCastMember::load(): member %d: %s", _castId, formatInfo().c_str());
+	readWorldProps();
+	applyProps();
 
 	_loaded = true;
+	debugC(3, kDebugLoading, "Shockwave3DXtraCastMember::load(): member %d: %s", _castId, formatInfo().c_str());
 }
 
 void Shockwave3DXtraCastMember::resetWorld() {
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
 	_loaded = false;
 	load();
+	// Director creates its own lights last here
+	Shockwave3DObject::remove(*_world, Shockwave3DObject::kLight, Datum(Common::String("UIAmbient")));
+	Shockwave3DObject::remove(*_world, Shockwave3DObject::kLight, Datum(Common::String("UIDirectional")));
+	applyProp("ambientColor");
+	applyProp("directionalPreset");
 }
 
 Common::Point Shockwave3DXtraCastMember::getRegistrationOffset(int16 width, int16 height) {
@@ -180,19 +165,6 @@ Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox,
 	picture->free();
 	delete picture;
 	return widget;
-}
-
-bool Shockwave3DXtraCastMember::hasProp(const Common::String &propName) {
-	return propName.equalsIgnoreCase("state") || CastMember::hasProp(propName);
-}
-
-Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {
-	if (propName.equalsIgnoreCase("state")) {
-		load();
-		return Datum((int)_state);
-	}
-
-	return CastMember::getProp(propName);
 }
 
 Datum Shockwave3DXtraCastMember::getField(int field) {
@@ -270,6 +242,11 @@ static void m_resetWorld(int nargs) {
 	g_lingo->pushVoid();
 }
 
+static void m_revertToWorldDefaults(int nargs) {
+	getMe()->revertToWorldDefaults();
+	g_lingo->pushVoid();
+}
+
 static const MethodProto methods[] = {
 	{ "camera",			m_find<Shockwave3DObject::kCamera>,			1, 1, 850 },
 	{ "count",			m_count,									1, 1, 850 },
@@ -297,7 +274,7 @@ static const MethodProto methods[] = {
 	{ "newShader",		m_new<Shockwave3DObject::kShader>,			2, 2, 850 },
 	{ "newTexture",		m_new<Shockwave3DObject::kTexture>,			1, 3, 850 },
 	{ "resetWorld",		m_resetWorld,								0, 0, 850 },
-	{ "revertToWorldDefaults", m_resetWorld,						0, 0, 850 },
+	{ "revertToWorldDefaults", m_revertToWorldDefaults,			0, 0, 850 },
 	{ "shader",			m_find<Shockwave3DObject::kShader>,			1, 1, 850 },
 	{ "texture",		m_find<Shockwave3DObject::kTexture>,		1, 1, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
@@ -330,16 +307,37 @@ Symbol Shockwave3DXtraCastMember::getMethod(const Common::String &methodName) {
 }
 
 bool Shockwave3DXtraCastMember::hasSpriteProp(const Common::String &propName) {
-	return propName.equalsIgnoreCase("camera");
+	return propName.equalsIgnoreCase("camera") || propName.equalsIgnoreCase("directToStage") || propName.equalsIgnoreCase("bgColor") ||
+			propName.equalsIgnoreCase("antiAliasingSupported") || _spriteProps.contains(propName);
 }
 
 Datum Shockwave3DXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
+	if (propName.equalsIgnoreCase("directToStage") || propName.equalsIgnoreCase("bgColor"))
+		return getProp(propName);
+	if (propName.equalsIgnoreCase("antiAliasingSupported"))
+		return Datum(1);
+	if (_spriteProps.contains(propName))
+		return _spriteProps[propName];
+
 	load();
 	CameraList cameras = getCameras(*g_director->getCurrentMovie()->getScore()->getChannelById(spriteId));
 	return cameras.empty() ? Datum() : makeCamera(cameras[0]);
 }
 
 void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
+	// shortcut: all sprites of a member share these, until a movie shows a
+	// member twice with different ones
+	if (propName.equalsIgnoreCase("directToStage") || propName.equalsIgnoreCase("bgColor")) {
+		setProp(propName, value);
+		return;
+	}
+	if (_spriteProps.contains(propName)) {
+		_spriteProps[propName] = value;
+		return;
+	}
+	if (!propName.equalsIgnoreCase("camera"))
+		return;
+
 	load();
 	CameraList cameras;
 	if (value.type != VOID) {
