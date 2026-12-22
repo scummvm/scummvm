@@ -530,6 +530,7 @@ static T *getMe() {
 
 template<typename T>
 static void m_duplicate(int nargs) {
+	g_lingo->dropStack(nargs);
 	g_lingo->push(Datum(new T(*getMe<T>())));
 }
 
@@ -726,6 +727,7 @@ static const MethodProto vectorMethods[] = {
 };
 
 static const MethodProto transformMethods[] = {
+	{ "clone",				m_duplicate<TransformObject>,			0, 1, 850 },
 	{ "duplicate",			m_duplicate<TransformObject>,			0, 0, 850 },
 	{ "getAt",				m_transformGetAt,						1, 1, 850 },
 	{ "identity",			m_transformIdentity,					0, 0, 850 },
