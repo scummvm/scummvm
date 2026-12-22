@@ -239,8 +239,6 @@ void RunawayEngine::enterGraves(uint entry) {
 }
 
 void RunawayEngine::drawGraves() {
-	const uint bank = _animation ? _animation : _heldAnimation;
-	const uint frame = _animation ? _animationFrame : _heldFrame;
 	const byte zone = walkZone(_position);
 	if (flag(kDugGrave))
 		drawGraphic(24);
@@ -252,10 +250,7 @@ void RunawayEngine::drawGraves() {
 		drawGraphic(13);
 		drawGraphic(14);
 	}
-	if (bank)
-		drawGraphic(bank, frame);
-	else
-		drawBrian();
+	drawActor();
 	if (_position.y < 418)
 		drawGraphic(11);
 	if (_position.y < 458)
