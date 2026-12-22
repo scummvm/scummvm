@@ -1368,6 +1368,9 @@ def extract_partition(args: argparse.Namespace, vol: machfs.Volume) -> int:
     force_macbinary: bool = args.forcemacbinary
     add_macbinary_ext: bool = args.addmacbinaryext
     silent: bool = args.silent
+    # HFS file names are case-insensitive
+    wanted = {name.strip(":").lower(): name for name in args.file or []}
+    missing = dict(wanted)
 
     if not dryrun:
         destination_dir.mkdir(parents=True, exist_ok=True)
@@ -1378,6 +1381,7 @@ def extract_partition(args: argparse.Namespace, vol: machfs.Volume) -> int:
     for hpath, obj in vol.iter_paths():
         # Encode the path
         upath = destination_dir
+        mac_path = []
         for el in hpath:
             if japanese:
                 try:
@@ -1394,10 +1398,19 @@ def extract_partition(args: argparse.Namespace, vol: machfs.Volume) -> int:
                 except Exception:
                     # If we get an exception from trying to decode it as Mac-Japanese, it's probably not
                     pass
+            mac_path.append(el)
             if dopunycode:
                 el = punyencode(el)
 
             upath /= el
+
+        if wanted:
+            key = ":".join(mac_path).lower()
+            if isinstance(obj, machfs.Folder) or key not in wanted:
+                continue
+            missing.pop(key, None)
+            if not dryrun:
+                upath.parent.mkdir(parents=True, exist_ok=True)
 
         if might_be_jp and not might_be_jp_warned and not silent:
             logging.warning(
@@ -1440,7 +1453,10 @@ def extract_partition(args: argparse.Namespace, vol: machfs.Volume) -> int:
         for upath, modtime in folders:
             os.utime(upath, (modtime, modtime))
 
-    return 0
+    for name in missing.values():
+        logging.error(f"File not found in volume {vol.name}: {name}")
+
+    return 1 if missing else 0
 
 
 def punyencode_paths(
@@ -1918,6 +1934,13 @@ def generate_parser() -> argparse.ArgumentParser:
         help="add .bin extension when using MacBinary",
     )
     parser_iso.add_argument(
+        "--file",
+        action="append",
+        metavar="PATH",
+        help="extract only this file from an HFS volume, e.g. 'Folder:File'. "
+        "Can be specified multiple times",
+    )
+    parser_iso.add_argument(
         "--extension",
         choices=["joliet", "rr", "udf"],
         metavar="EXTENSION",
@@ -2099,6 +2122,28 @@ def test_needs_punyencoding():
     ]
     for input, expected in checks:
         assert needs_punyencoding(input) == expected
+
+
+def test_extract_selected_files(tmp_path):
+    vol = machfs.Volume()
+    vol["Folder"] = machfs.Folder()
+    for name in ["One", "Two/2", "Three"]:
+        vol["Folder"][name] = machfs.File()
+        vol["Folder"][name].data = name.encode("ascii")
+
+    def extract(*files):
+        args = ["iso", "in", str(tmp_path), "--silent", "--forcemacbinary"]
+        for name in files:
+            args += ["--file", name]
+        return extract_partition(generate_parser().parse_args(args), vol)
+
+    assert extract("folder:ONE", "Folder:Two/2") == 0
+    found = [p for p in tmp_path.rglob("*") if p.is_file()]
+    assert sorted(macbin_get_datafork(p.read_bytes()) for p in found) == [
+        b"One",
+        b"Two/2",
+    ]
+    assert extract("Folder:Four") == 1
 
 
 def test_escape_string():
