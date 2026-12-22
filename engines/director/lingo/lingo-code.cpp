@@ -326,6 +326,8 @@ void Lingo::popContext(bool aborting) {
 	debugC(5, kDebugLingoExec, "Popping frame %d", callstack.size());
 	CFrame *fp = callstack.back();
 	callstack.pop_back();
+	if (callstack.empty())
+		_state->keyState.active = false;
 
 	if (_state->stack.size() == fp->stackSizeBefore + 1) {
 		if (!fp->allowRetVal) {
