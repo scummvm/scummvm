@@ -192,6 +192,13 @@ add list1, 3
 scummVMAssert(getPos(list1, 3) = 3)
 
 -- addAt
+set lst to [1, 3]
+addAt lst, 2, 2
+scummvmAssertEqual(lst, [1, 2, 3])
+addAt lst, 5, 5
+scummvmAssertEqual(lst, [1, 2, 3, 0, 5])
+scummvmAssertError addAt(lst, 0, 9)
+scummvmAssertError addAt(lst, -1, 9)
 
 
 -- addProp
@@ -207,9 +214,13 @@ scummVMAssert(getPos(list1, 3) = 3)
 set testList to [1, 2, 3, 4, 5]
 deleteAt testList, 3
 scummvmAssertEqual(testList, [1, 2, 4, 5])
+scummvmAssertError deleteAt(testList, 0)
+scummvmAssertError deleteAt(testList, 7)
 set testList to [#a: 1, #b: 2, #c: 3, #d: 4, #e: 5]
 deleteAt testList, 3
 scummvmAssertEqual(testList, [#a: 1, #b: 2, #d: 4, #e: 5])
+scummvmAssertError deleteAt(testList, 0)
+scummvmAssertError deleteAt(testList, 7)
 
 
 -- deleteOne (uses getOne as basis)
@@ -364,6 +375,8 @@ setAt lst,3,5
 scummvmAssertEqual(lst, [0,0,5])
 setAt lst,2,5
 scummvmAssertEqual(lst, [0,5,5])
+scummvmAssertError setAt(lst, 0, 5)
+scummvmAssertError setAt(lst, -1, 5)
 
 
 -- setProp

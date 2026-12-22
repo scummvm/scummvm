@@ -1152,6 +1152,10 @@ void LB::b_addAt(int nargs) {
 	TYPECHECK(list, ARRAY);
 
 	int size = list.u.farr->arr.size();
+	if (index < 1) {
+		g_lingo->lingoError("%s: index out of bounds (%d of %d)", __FUNCTION__, index, size);
+		return;
+	}
 	if (index > size) {
 		for (int i = 0; i < index - size - 1; i++)
 			list.u.farr->arr.push_back(Datum(0));
@@ -1218,9 +1222,14 @@ void LB::b_deleteAt(int nargs) {
 
 	switch (list.type) {
 	case ARRAY:
+		ARRBOUNDSCHECK(index, list);
 		list.u.farr->arr.remove_at(index - 1);
 		break;
 	case PARRAY:
+		if (index < 1 || index > (int)list.u.parr->arr.size()) {
+			g_lingo->lingoError("%s: index out of bounds (%d of %d)", __FUNCTION__, index, list.u.parr->arr.size());
+			return;
+		}
 		list.u.parr->arr.remove_at(index - 1);
 		break;
 	default:
@@ -1804,6 +1813,10 @@ void LB::b_setAt(int nargs) {
 
 	switch (list.type) {
 	case ARRAY:
+		if (index < 1) {
+			g_lingo->lingoError("%s: index out of bounds (%d of %d)", __FUNCTION__, index, list.u.farr->arr.size());
+			return;
+		}
 		if ((uint)index <= list.u.farr->arr.size()) {
 			list.u.farr->arr[index - 1] = value;
 		} else {
