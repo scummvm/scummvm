@@ -448,6 +448,40 @@ bool TransformObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum 
 	return true;
 }
 
+// Images
+
+ImageObject::ImageObject(const SurfacePtr &surface, int depth) : ValueObject("image"), _surface(surface), _depth(depth) {
+}
+
+ImageObject::ImageObject(const ImageObject &src) : ValueObject(src), _surface(src._surface), _depth(src._depth) {
+}
+
+Common::String ImageObject::asString() {
+	return Common::String::format("<image:%x>", (uint)(uintptr)this);
+}
+
+bool ImageObject::hasProp(const Common::String &propName) {
+	return propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height") ||
+		propName.equalsIgnoreCase("depth") || propName.equalsIgnoreCase("rect");
+}
+
+Datum ImageObject::getProp(const Common::String &propName) {
+	if (propName.equalsIgnoreCase("width"))
+		return Datum(_surface->w);
+	if (propName.equalsIgnoreCase("height"))
+		return Datum(_surface->h);
+	if (propName.equalsIgnoreCase("depth"))
+		return Datum(_depth);
+	if (propName.equalsIgnoreCase("rect"))
+		return Datum(Common::Rect(_surface->w, _surface->h));
+	return Datum();
+}
+
+bool ImageObject::equals(const AbstractObject *obj) const {
+	const ImageObject *other = dynamic_cast<const ImageObject *>(obj);
+	return other && other->_surface == _surface;
+}
+
 namespace LingoValues {
 
 template<typename T>
@@ -458,6 +492,7 @@ static T *toValue(const Datum &d) {
 ColorObject *toColor(const Datum &d) { return toValue<ColorObject>(d); }
 VectorObject *toVector(const Datum &d) { return toValue<VectorObject>(d); }
 TransformObject *toTransform(const Datum &d) { return toValue<TransformObject>(d); }
+ImageObject *toImage(const Datum &d) { return toValue<ImageObject>(d); }
 
 Common::Array<Datum> popArgs(int nargs) {
 	Common::Array<Datum> args(nargs);
@@ -747,13 +782,20 @@ static const MethodProto transformMethods[] = {
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
+static const MethodProto imageMethods[] = {
+	{ "duplicate",			m_duplicate<ImageObject>,				0, 0, 800 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
 void initMethods() {
+	ImageObject::initMethods(imageMethods);
 	ColorObject::initMethods(colorMethods);
 	VectorObject::initMethods(vectorMethods);
 	TransformObject::initMethods(transformMethods);
 }
 
 void cleanupMethods() {
+	ImageObject::cleanupMethods();
 	ColorObject::cleanupMethods();
 	VectorObject::cleanupMethods();
 	TransformObject::cleanupMethods();

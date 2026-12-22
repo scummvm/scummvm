@@ -47,6 +47,8 @@ public:
 	Graphics::Surface *getMatte(const Common::Rect &bbox);
 	Graphics::Surface *getDitherImg();
 
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
@@ -56,6 +58,8 @@ public:
 	void load() override;
 	void unload() override;
 
+	// A copy as 32-bit RGBA, or nullptr. The caller has to free it.
+	Graphics::Surface *getRGBImage();
 	PictureReference *getPicture() const;
 	void setPicture(PictureReference &picture);
 	void setPicture(Image::ImageDecoder &image, bool adjustSize);

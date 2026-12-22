@@ -21,6 +21,10 @@
 #ifndef DIRECTOR_LINGO_LINGO_VALUES_H
 #define DIRECTOR_LINGO_LINGO_VALUES_H
 
+#include "common/ptr.h"
+
+#include "graphics/surface.h"
+
 #include "math/matrix4.h"
 #include "math/vector3d.h"
 
@@ -121,6 +125,29 @@ private:
 	Math::Matrix4 *_matrix;
 };
 
+// The image of a member, D8+
+// shortcut: it is a copy which can only be read, the drawing methods and
+// image() need their own implementation once there is a movie which uses them
+class ImageObject : public ValueObject<ImageObject> {
+public:
+	typedef Common::SharedPtr<Graphics::Surface> SurfacePtr;
+
+	// The surface is 32-bit RGBA, with a color depth it had before
+	ImageObject(const SurfacePtr &surface, int depth);
+	ImageObject(const ImageObject &src);
+
+	Common::String asString() override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	bool equals(const AbstractObject *obj) const override;
+
+	const Graphics::Surface &getSurface() const { return *_surface; }
+
+private:
+	SurfacePtr _surface;
+	int _depth;
+};
+
 namespace LingoValues {
 
 void initMethods();
@@ -130,6 +157,7 @@ void cleanupMethods();
 ColorObject *toColor(const Datum &d);
 VectorObject *toVector(const Datum &d);
 TransformObject *toTransform(const Datum &d);
+ImageObject *toImage(const Datum &d);
 
 Common::Array<Datum> popArgs(int nargs);
 

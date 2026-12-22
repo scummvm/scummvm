@@ -42,6 +42,7 @@
 #include "director/window.h"
 #include "director/castmember/bitmap.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
 
@@ -928,6 +929,35 @@ CollisionTest BitmapCastMember::isWithin(const Common::Rect &bbox, const Common:
 		return (matte ? *(byte *)(matte->getBasePtr(pos.x - bbox.left, pos.y - bbox.top)) : true) ? kCollisionYes : kCollisionNo;
 	}
 	return kCollisionYes;
+}
+
+Graphics::Surface *BitmapCastMember::getRGBImage() {
+	load();
+	if (!_picture || !_picture->_surface.getPixels())
+		return nullptr;
+
+	const PaletteV4 *palette = _clut.isNull() ? nullptr : g_director->getPalette(_clut);
+	if (_bitsPerPixel == 2)
+		palette = &g_director->getLoaded4Palette();
+	const byte *colors = palette ? palette->palette : g_director->_wm->getPalette();
+	uint count = palette ? palette->length : g_director->_wm->getPaletteSize();
+	return _picture->_surface.convertTo(Graphics::PixelFormat::createFormatRGBA32(), colors, count);
+}
+
+bool BitmapCastMember::hasProp(const Common::String &propName) {
+	return (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName);
+}
+
+Datum BitmapCastMember::getProp(const Common::String &propName) {
+	if (g_director->getVersion() < 800 || !propName.equalsIgnoreCase("image"))
+		return CastMember::getProp(propName);
+
+	Graphics::Surface *image = getRGBImage();
+	if (!image) {
+		g_lingo->lingoError("Member %s has no image", _name.c_str());
+		return Datum();
+	}
+	return Datum(new ImageObject(ImageObject::SurfacePtr(image, Graphics::SurfaceDeleter()), _bitsPerPixel));
 }
 
 bool BitmapCastMember::hasField(int field) {
