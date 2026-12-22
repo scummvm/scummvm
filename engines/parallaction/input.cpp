@@ -307,8 +307,9 @@ bool Input::translateGameInput() {
 		return true;
 	}
 
-	if (_mouseButtons == kMouseRightDown) {
-		// right button down shows inventory
+	// right button down shows inventory; touchscreens can't hold it, so a click does
+	const bool touchscreen = _vm->_system->hasFeature(OSystem::kFeatureTouchscreen);
+	if (_mouseButtons == (touchscreen ? kMouseRightUp : kMouseRightDown)) {
 		enterInventoryMode();
 		return true;
 	}
@@ -429,7 +430,9 @@ void Input::exitInventoryMode() {
 }
 
 bool Input::updateInventoryInput() {
-	if (_mouseButtons == kMouseRightUp) {
+	// right button up picks the item, on touchscreens a tap too
+	const bool touchscreen = _vm->_system->hasFeature(OSystem::kFeatureTouchscreen);
+	if (_mouseButtons == kMouseRightUp || (touchscreen && _mouseButtons == kMouseLeftUp)) {
 		exitInventoryMode();
 		return true;
 	}
