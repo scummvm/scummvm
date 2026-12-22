@@ -894,6 +894,10 @@ void Gfx::setBackground(uint type, BackgroundInfo *info) {
 	_maxScrollX = MAX<int>(0, _backgroundInfo->width - _vm->_screenWidth);
 	_minScrollY = 0;
 	_maxScrollY = MAX<int>(0, _backgroundInfo->height - _vm->_screenHeight);
+
+	// a scroll still in progress belongs to the previous background
+	_requestedHScrollSteps = 0;
+	_requestedVScrollSteps = 0;
 }
 
 
