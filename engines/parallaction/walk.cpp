@@ -517,6 +517,8 @@ void PathWalker_BR::finalizeWalk(State &s) {
 #endif
 
 	s._a->setF(s._dirFrame);	// temporary solution
+	// as JMoveExit_ (0x142e3), only the character keeps its foot
+	_character._a->setFoot(foot);
 
 	s._active = false;
 }
