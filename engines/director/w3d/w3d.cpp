@@ -18,6 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #include "common/debug.h"
 #include "common/endian.h"
 #include "common/textconsole.h"
@@ -143,15 +144,6 @@ struct W3DWorld::ModelState {
 	float angleQuant = 0;
 	uint32 resolution = 0;
 };
-
-template<typename T>
-static int findByName(const Common::Array<T> &list, const Common::String &name) {
-	for (uint i = 0; i < list.size(); i++) {
-		if (list[i].name == name)
-			return i;
-	}
-	return -1;
-}
 
 static Math::Vector3d readVector3(CIFXBitStreamX &stream) {
 	float x = stream.ReadF32X();
@@ -322,17 +314,17 @@ bool W3DWorld::loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size
 	if (stream.err())
 		return false;
 
-	int index = findByName(_textures, name);
+	int index = find(_textures, name);
 	if (index == -1) {
 		index = _textures.size();
-		_textures.push_back(W3DTexture());
-		_textures[index].name = name;
+		_textures.push_back(Common::SharedPtr<W3DTexture>(new W3DTexture()));
+		_textures[index]->name = name;
 	}
 
 	if (type == kW3DTextureDeclaration)
 		return true;
 
-	W3DTexture &texture = _textures[index];
+	W3DTexture &texture = *_textures[index];
 	bool isAlpha = type == kW3DTextureZlib8 || type == kW3DTextureJpeg8;
 	(isAlpha ? texture.alphaType : texture.type) = type;
 
@@ -369,7 +361,7 @@ bool W3DWorld::loadShader(CIFXBitStreamX &stream) {
 		shader.layers.push_back(layer);
 	}
 
-	_shaders.push_back(shader);
+	_shaders.push_back(Common::SharedPtr<W3DShader>(new W3DShader(shader)));
 	return true;
 }
 
@@ -390,7 +382,7 @@ bool W3DWorld::loadLight(CIFXBitStreamX &stream) {
 	light.attenuation = readVector3(stream);
 	light.spotAngle = stream.ReadF32X();
 
-	_lights.push_back(light);
+	_lights.push_back(Common::SharedPtr<W3DLight>(new W3DLight(light)));
 	return true;
 }
 
@@ -424,7 +416,8 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 		break;
 	}
 
-	_nodes.push_back(node);
+	node.order = _nodeOrder++;
+	_nodes.push_back(Common::SharedPtr<W3DNode>(new W3DNode(node)));
 	return true;
 }
 
@@ -481,12 +474,12 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 	// Bone weight quantization and maximum resolution follow
 
 	// The states are found by the index of their model
-	int index = findByName(_modelResources, model.name);
+	int index = find(_modelResources, model.name);
 	if (index != -1) {
-		_modelResources[index] = model;
+		*_modelResources[index] = model;
 		states[index] = state;
 	} else {
-		_modelResources.push_back(model);
+		_modelResources.push_back(Common::SharedPtr<W3DModelResource>(new W3DModelResource(model)));
 		states.push_back(state);
 	}
 	return true;
@@ -494,7 +487,7 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 
 // At which resolution each change of a mesh happens
 bool W3DWorld::loadSyncTable(CIFXBitStreamX &stream, Common::Array<ModelState> &states) {
-	int index = findByName(_modelResources, stream.ReadIFXStringX());
+	int index = find(_modelResources, stream.ReadIFXStringX());
 	if (index == -1)
 		return false;
 
@@ -513,7 +506,7 @@ bool W3DWorld::loadSyncTable(CIFXBitStreamX &stream, Common::Array<ModelState> &
 }
 
 bool W3DWorld::loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &states) {
-	int index = findByName(_modelResources, stream.ReadIFXStringX());
+	int index = find(_modelResources, stream.ReadIFXStringX());
 	if (index == -1 || !states[index].hasSyncTable)
 		return false;
 
@@ -533,7 +526,7 @@ bool W3DWorld::loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &s
 
 			isDone = false;
 			if (mesh.changeResolutions[mesh.change] <= state.resolution &&
-					!loadGeometryChange(stream, state, mesh, _modelResources[index].meshes[j]))
+					!loadGeometryChange(stream, state, mesh, _modelResources[index]->meshes[j]))
 				return false;
 		}
 
@@ -754,13 +747,13 @@ bool W3DWorld::finishModels(Common::Array<ModelState> &states) {
 	for (uint i = 0; i < states.size(); i++) {
 		for (uint j = 0; j < states[i].meshes.size(); j++) {
 			const MeshState &state = states[i].meshes[j];
-			W3DMesh &mesh = _modelResources[i].meshes[j];
+			W3DMesh &mesh = _modelResources[i]->meshes[j];
 
 			for (const auto &update : state.pendingUpdates)
 				mesh.faces[update.face].vertices[update.corner] = update.vertex;
 
 			if (mesh.positions.size() != state.numVertices || mesh.faces.size() != state.numFaces) {
-				warning("W3DWorld::finishModels(): Mesh %d of model '%s' is not complete", j, _modelResources[i].name.c_str());
+				warning("W3DWorld::finishModels(): Mesh %d of model '%s' is not complete", j, _modelResources[i]->name.c_str());
 				return false;
 			}
 		}
@@ -831,8 +824,126 @@ bool W3DWorld::loadMotion(CIFXBitStreamX &stream) {
 		motion.tracks.push_back(track);
 	}
 
-	_motions.push_back(motion);
+	_motions.push_back(Common::SharedPtr<W3DMotion>(new W3DMotion(motion)));
 	return true;
+}
+
+W3DWorld::W3DWorld(const W3DWorld &src) : _materials(src._materials), _textures(src._textures),
+		_modelResources(src._modelResources), _motions(src._motions), _nodeOrder(src._nodeOrder) {
+	// These can be changed from Lingo
+	for (auto &it : src._shaders)
+		_shaders.push_back(Common::SharedPtr<W3DShader>(new W3DShader(*it)));
+	for (auto &it : src._lights)
+		_lights.push_back(Common::SharedPtr<W3DLight>(new W3DLight(*it)));
+	for (auto &it : src._nodes)
+		_nodes.push_back(Common::SharedPtr<W3DNode>(new W3DNode(*it)));
+}
+
+template<typename T>
+static T &addDefault(W3DWorld::List<T> &items, const char *name) {
+	int index = W3DWorld::find(items, name);
+	Common::SharedPtr<T> item;
+	if (index >= 0) {
+		item = items[index];
+		items.remove_at(index);
+	} else {
+		item = Common::SharedPtr<T>(new T());
+	}
+	item->name = name;
+	items.insert_at(0, item);
+	return *item;
+}
+
+void W3DWorld::addDefaults() {
+	W3DNode &camera = addDefault(_nodes, "DefaultView");
+	if (camera.type != kW3DNodeView) {
+		camera.type = kW3DNodeView;
+		camera.parent = "World";
+		camera.fieldOfView = 34.516f;
+		camera.yon = std::numeric_limits<float>::max();
+		camera.transform.setPosition(Math::Vector3d(0, 0, 250));
+	}
+
+	addDefault(_lights, "UIAmbient");
+	W3DNode &light = addDefault(_nodes, "UIAmbient");
+	light.type = kW3DNodeLight;
+	light.parent = "World";
+	light.resource = "UIAmbient";
+
+	addDefault(_nodes, "World");
+
+	bool hasShader = find(_shaders, "DefaultShader") >= 0;
+	W3DShader &shader = addDefault(_shaders, "DefaultShader");
+	if (!hasShader) {
+		W3DMaterial material;
+		material.name = shader.material = "DefaultShader";
+		material.ambient = Math::Vector4d(0.25f, 0.25f, 0.25f, 1);
+		material.diffuse = material.specular = Math::Vector4d(1, 1, 1, 1);
+		_materials.push_back(material);
+
+		W3DTextureLayer layer;
+		layer.texture = "DefaultTexture";
+		shader.layers.push_back(layer);
+	}
+
+	addDefault(_textures, "DefaultTexture");
+	addDefault(_motions, "DefaultMotion");
+	addDefault(_modelResources, "DefaultModel");
+
+	for (auto &node : _nodes) {
+		if (node->type != kW3DNodeModel)
+			continue;
+
+		int index = find(_modelResources, node->resource);
+		if (index >= 0)
+			for (auto &style : _modelResources[index]->styles)
+				if (style.name.equalsIgnoreCase(node->style))
+					node->shaders = style.shaders;
+		if (node->shaders.empty())
+			node->shaders.push_back(node->shader.empty() ? "DefaultShader" : node->shader);
+	}
+}
+
+W3DMaterial *W3DWorld::getMaterial(const W3DShader &shader) {
+	for (auto &material : _materials)
+		if (material.name.equalsIgnoreCase(shader.material))
+			return &material;
+	return nullptr;
+}
+
+W3DNode *W3DWorld::getParent(const W3DNode &node) const {
+	int index = node.parent.empty() ? -1 : find(_nodes, node.parent);
+	return index >= 0 ? _nodes[index].get() : nullptr;
+}
+
+void W3DWorld::setParent(W3DNode &node, const Common::String &parent) {
+	node.parent = parent;
+	node.order = _nodeOrder++;
+}
+
+W3DWorld::List<W3DNode> W3DWorld::getChildren(const W3DNode &node) const {
+	List<W3DNode> children;
+	for (auto &it : _nodes) {
+		if (!it->parent.equalsIgnoreCase(node.name))
+			continue;
+
+		uint i = children.size();
+		while (i > 0 && children[i - 1]->order > it->order)
+			i--;
+		children.insert_at(i, it);
+	}
+	return children;
+}
+
+Math::Matrix4 W3DWorld::getWorldTransform(const W3DNode &node) const {
+	Math::Matrix4 result = node.transform;
+	// The limit is for damaged files, where nodes can be their own parents
+	const W3DNode *parent = getParent(node);
+	for (uint i = 0; parent && i < _nodes.size(); i++) {
+		result = parent->transform * result;
+		parent = getParent(*parent);
+	}
+	return result;
 }
 
 } // End of namespace Director

@@ -22,6 +22,7 @@
 #define DIRECTOR_W3D_H
 
 #include "common/array.h"
+#include "common/ptr.h"
 #include "common/str.h"
 
 #include "math/matrix4.h"
@@ -34,6 +35,13 @@ namespace Director {
 
 class CIFXBitStreamX;
 
+// Whatever has a name, and can be referred to from Lingo
+struct W3DItem {
+	virtual ~W3DItem() {}
+
+	Common::String name;
+};
+
 struct W3DMaterial {
 	Common::String name;
 	Math::Vector4d ambient, diffuse, specular, emissive;
@@ -41,8 +49,7 @@ struct W3DMaterial {
 	float opacity = 1;
 };
 
-struct W3DTexture {
-	Common::String name;
+struct W3DTexture : public W3DItem {
 	// The encoded image, and its optional alpha channel
 	byte type = 0;
 	Common::Array<byte> data;
@@ -62,10 +69,20 @@ struct W3DTextureLayer {
 	bool repeat = true;
 };
 
-struct W3DShader {
-	Common::String name;
+enum W3DRenderStyle {
+	kW3DRenderFill,
+	kW3DRenderWire,
+	kW3DRenderPoint
+};
+
+struct W3DShader : public W3DItem {
 	Common::String material;
 	Common::Array<W3DTextureLayer> layers;
+
+	bool transparent = true;
+	bool flat = false;
+	bool useDiffuseWithTexture = false;
+	W3DRenderStyle renderStyle = kW3DRenderFill;
 };
 
 enum W3DLightType {
@@ -75,8 +92,7 @@ enum W3DLightType {
 	kW3DLightSpot
 };
 
-struct W3DLight {
-	Common::String name;
+struct W3DLight : public W3DItem {
 	W3DLightType type = kW3DLightAmbient;
 	bool enabled = true;
 	bool specular = false;
@@ -93,10 +109,10 @@ enum W3DNodeType {
 	kW3DNodeView
 };
 
-struct W3DNode {
+struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
-	Common::String name;
 	Common::String parent;
+	uint order = 0;					// Among the children of the parent
 	Common::String properties;
 	Math::Matrix4 transform;		// Relative to the parent
 
@@ -104,11 +120,16 @@ struct W3DNode {
 	Common::String style;
 	Common::String shader;
 	uint visibility = 0;			// 1: front, 2: back
+	Common::Array<Common::String> shaders;	// For each mesh, see addDefaults()
 
 	bool orthographic = false;
 	float hither = 1;
 	float yon = 0;
 	float fieldOfView = 0;
+	float orthoHeight = 200;
+	Math::Vector3d clearColor;
+	bool clearAtRender = true;
+	bool fogEnabled = false;
 };
 
 struct W3DFace {
@@ -128,8 +149,7 @@ struct W3DStyle {
 	Common::Array<Common::String> shaders;
 };
 
-struct W3DModelResource {
-	Common::String name;
+struct W3DModelResource : public W3DItem {
 	Common::Array<W3DMesh> meshes;
 	Common::Array<W3DStyle> styles;
 	Math::Vector3d boundingCenter;
@@ -148,25 +168,51 @@ struct W3DTrack {
 	Common::Array<W3DKeyFrame> keyFrames;
 };
 
-struct W3DMotion {
-	Common::String name;
+struct W3DMotion : public W3DItem {
 	Common::Array<W3DTrack> tracks;
 };
 
 // The contents of a W3D file, which is a "world" in Lingo
 class W3DWorld {
 public:
+	template<typename T>
+	using List = Common::Array<Common::SharedPtr<T> >;
+
+	W3DWorld() {}
+	W3DWorld(const W3DWorld &src);
+
 	bool load(const byte *data, uint32 size);
+	// Adds the items which are in every world, even if the file has none
+	void addDefaults();
+
+	Math::Matrix4 getWorldTransform(const W3DNode &node) const;
+	W3DNode *getParent(const W3DNode &node) const;
+	void setParent(W3DNode &node, const Common::String &parent);
+	List<W3DNode> getChildren(const W3DNode &node) const;
+
+	// Returns the index, or -1. Names are not case-sensitive.
+	template<typename T>
+	static int find(const List<T> &items, const Common::String &name) {
+		for (uint i = 0; i < items.size(); i++)
+			if (items[i]->name.equalsIgnoreCase(name))
+				return i;
+		return -1;
+	}
+	W3DMaterial *getMaterial(const W3DShader &shader);
 
 	Common::Array<W3DMaterial> _materials;
-	Common::Array<W3DTexture> _textures;
-	Common::Array<W3DShader> _shaders;
-	Common::Array<W3DLight> _lights;
-	Common::Array<W3DNode> _nodes;
-	Common::Array<W3DModelResource> _modelResources;
-	Common::Array<W3DMotion> _motions;
+	List<W3DTexture> _textures;
+	List<W3DShader> _shaders;
+	List<W3DLight> _lights;
+	List<W3DNode> _nodes;
+	List<W3DModelResource> _modelResources;
+	List<W3DMotion> _motions;
 
 private:
+	W3DWorld &operator=(const W3DWorld &);
+
+	uint _nodeOrder = 0;
+
 	struct MeshState;
 	struct ModelState;
 

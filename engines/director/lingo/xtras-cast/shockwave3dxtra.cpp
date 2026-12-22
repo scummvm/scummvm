@@ -67,7 +67,7 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 } // End of namespace Shockwave3DXtra
 
 Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
-		: CastMember(cast, castId) {
+		: CastMember(cast, castId), _world(new W3DWorld()) {
 	_type = kCastXtra;
 
 	if (!Shockwave3DXtra::parseXtraData(source.getXtraData(), _initialRect))
@@ -80,7 +80,7 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_type = kCastXtra;
 	_initialRect = source._initialRect;
 	_boundingRect = source._boundingRect;
-	_world = source._world;
+	_world = Common::SharedPtr<W3DWorld>(new W3DWorld(*source._world));
 	_state = source._state;
 	_loaded = source._loaded;
 	if (cast == source._cast)
@@ -98,7 +98,7 @@ bool Shockwave3DXtraCastMember::loadWorld(const Common::Array<byte> &data) {
 		return false;
 
 	// A member without a world is empty, but valid
-	return size == 0 || _world.load(&data[kHeaderSize], size);
+	return size == 0 || _world->load(&data[kHeaderSize], size);
 }
 
 void Shockwave3DXtraCastMember::load() {
@@ -128,6 +128,8 @@ void Shockwave3DXtraCastMember::load() {
 		}
 		break;
 	}
+
+	_world->addDefaults();
 
 	debugC(3, kDebugLoading, "Shockwave3DXtraCastMember::load(): member %d: %s", _castId, formatInfo().c_str());
 
@@ -160,8 +162,8 @@ Datum Shockwave3DXtraCastMember::getField(int field) {
 Common::String Shockwave3DXtraCastMember::formatInfo() {
 	return Common::String::format(
 		"shockwave3d Xtra: initialRect: %dx%d, state: %d, nodes: %d, models: %d, shaders: %d, textures: %d, lights: %d, motions: %d",
-		_initialRect.width(), _initialRect.height(), _state, _world._nodes.size(), _world._modelResources.size(),
-		_world._shaders.size(), _world._textures.size(), _world._lights.size(), _world._motions.size());
+		_initialRect.width(), _initialRect.height(), _state, _world->_nodes.size(), _world->_modelResources.size(),
+		_world->_shaders.size(), _world->_textures.size(), _world->_lights.size(), _world->_motions.size());
 }
 
 } // End of namespace Director

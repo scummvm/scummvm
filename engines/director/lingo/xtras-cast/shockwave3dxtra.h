@@ -61,7 +61,8 @@ public:
 
 	Common::String formatInfo() override;
 
-	W3DWorld _world;
+	// Shared with the Lingo objects which refer to its contents
+	Common::SharedPtr<W3DWorld> _world;
 	Shockwave3DXtra::State _state = Shockwave3DXtra::kStateUnloaded;
 
 private:
