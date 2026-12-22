@@ -22,7 +22,7 @@
 #ifndef CBLOOD_PLANAR_H
 #define CBLOOD_PLANAR_H
 
-#include "common/endian.h"
+#include "common/scummsys.h"
 
 namespace CBlood {
 namespace Planar {
@@ -52,47 +52,14 @@ enum {
 
 static const int kHandMaxX = kWidth - 2 * kPixelsPerGroup;
 
-inline void mergeRows(byte *screen, byte *saved, const byte *source, int destination, int rows, int shift) {
-	for (int row = 0; row < rows; ++row, destination += kPitch) {
-		if (saved)
-			memcpy(saved + row * kMaskedPitch, screen + destination, kMaskedPitch);
-
-		const byte *src = source + row * 16;
-		const uint32 mask = READ_BE_UINT32(src);
-		const uint16 masks[3] = {
-				(uint16)((mask >> shift) >> 16), (uint16)(mask >> shift), (uint16)(mask << (16 - shift))};
-		for (int group = 0; group < 3; ++group) {
-			byte *dst = screen + destination + group * kGroupBytes;
-			WRITE_BE_UINT16(dst + 6, READ_BE_UINT16(dst + 6) | masks[group]);
-
-			for (int plane = 0; plane < 3; ++plane) {
-				const uint32 bits = READ_BE_UINT32(src + 4 + plane * 4);
-				const uint16 color = group == 0 ? (uint16)((bits >> shift) >> 16)
-						: group == 1 ? (uint16)(bits >> shift)
-						: (uint16)(bits << (16 - shift));
-				byte *word = dst + plane * 2;
-				WRITE_BE_UINT16(word, (READ_BE_UINT16(word) & ~masks[group]) | color);
-			}
-		}
-	}
-}
+void mergeRows(byte *screen, byte *saved, const byte *source, int destination, int rows, int shift);
 
 inline bool stripFits(uint destination, uint columns) {
 	return columns <= kGroupsPerRow &&
 			destination <= kScreenBytes - (kStripRows - 1) * kPitch - columns * kGroupBytes;
 }
 
-inline bool drawStrip(byte *screen, uint destination, uint columns, const byte *pattern) {
-	if (!stripFits(destination, columns))
-		return false;
-
-	for (uint row = 0; row < kStripRows; ++row)
-		for (uint column = 0; column < columns; ++column)
-			memcpy(screen + destination + row * kPitch + column * kGroupBytes,
-					pattern + row * kGroupBytes, kGroupBytes);
-
-	return true;
-}
+bool drawStrip(byte *screen, uint destination, uint columns, const byte *pattern);
 
 template<class Host, class Resources, class Publish>
 bool drawStrips(Host &host, Resources &resources, byte *screen, uint32 table, bool animate, Publish publish) {

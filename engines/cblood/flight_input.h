@@ -22,7 +22,7 @@
 #ifndef CBLOOD_FLIGHT_INPUT_H
 #define CBLOOD_FLIGHT_INPUT_H
 
-#include "cblood/flight_control.h"
+#include "cblood/flight_state.h"
 
 namespace CBlood {
 namespace FlightControl {
@@ -34,76 +34,8 @@ enum ButtonEvent {
 	kBrakeUp = 8
 };
 
-inline uint16 adjustSpeed(FlightState &state, byte held) {
-	uint16 candidate = state.speed;
-	if (!(held & (kAccelerate | kBrake)))
-		return candidate;
-
-	uint16 delay = state.speedDelay - 1;
-	if ((int16)delay < 0) {
-		delay = 0;
-		if (held & kAccelerate)
-			++candidate;
-		if (held & kBrake)
-			--candidate;
-
-		if (candidate <= FlightState::kMaxSpeed)
-			state.speed = candidate;
-	}
-
-	state.speedDelay = delay;
-	return candidate;
-}
-
-inline void adjustHeight(FlightState &state) {
-	const uint32 kLift = 3u << 16;
-	const uint32 delta = (uint32)(FlightState::kMouseCenterY - state.mouseY) << 16;
-	uint32 height = state.height + arithmeticShift(delta, 3);
-
-	if ((int32)height > (int32)state.maximum)
-		height = state.maximum;
-
-	if ((int32)height < (int32)state.minimum)
-		height = state.minimum;
-
-	state.height = height + kLift;
-}
-
-inline void applyPacket(
-		FlightState &state, const byte *packet, uint16 priorData, byte *psg, byte &exposureToggle, uint16 &warning) {
-	const uint16 packetWord = (priorData & 0xff00) | packet[0];
-	const byte held = (packet[0] | state.buttons) & ~(packetWord >> 1);
-	state.buttons = held;
-
-	const byte kMaxTone = 7;
-	const byte tone = (byte)adjustSpeed(state, held);
-	psg[1] = tone <= kMaxTone ? tone : kMaxTone;
-	psg[3] = ~tone;
-
-	state.mouseX = READ_BE_UINT16(packet + 1);
-	state.mouseY = READ_BE_UINT16(packet + 3);
-	adjustHeight(state);
-
-	psg[5] = 0;
-	if (state.altitude() < state.dangerHeight)
-		return;
-
-	const bool skip = exposureToggle & 1;
-	exposureToggle ^= 1;
-	if (skip)
-		return;
-
-	const uint16 kWarningLimit = 8;
-	const byte kWarningTone = 8;
-	uint16 exposure = state.exposure + 1;
-	psg[5] = kWarningTone;
-	if (exposure > kWarningLimit) {
-		warning = 1;
-		exposure = 0;
-	}
-
-	state.exposure = exposure;
-}
+void applyPacket(
+		FlightState &state, const byte *packet, uint16 priorData, byte *psg, byte &exposureToggle, uint16 &warning);
 
 } // namespace FlightControl
 } // namespace CBlood

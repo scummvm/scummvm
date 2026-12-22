@@ -36,13 +36,13 @@ static const DebugChannelDef debugChannels[] = {
 };
 
 static const PlainGameDescriptor cbloodGames[] = {
-	{ "cblood-st", "Captain Blood" },
+	{ "cblood", "Captain Blood" },
 	{ 0, 0 }
 };
 
 const ADGameDescription gameDescriptions[] = {
 	{
-		"cblood-st",
+		"cblood",
 		"",
 		{
 			{ "BLOOD_H", 0, "9842626db0f04b383bf05f6e8fd05400", 32898 },

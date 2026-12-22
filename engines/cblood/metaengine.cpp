@@ -73,7 +73,7 @@ public:
 	}
 
 	bool hasFeature(MetaEngineFeature f) const override {
-		return f != kSupportsLoadingDuringStartup && MetaEngine::hasFeature(f);
+		return checkExtendedSaves(f);
 	}
 
 	Common::Error createInstance(OSystem *syst, Engine **engine, const ADGameDescription *desc) const override {

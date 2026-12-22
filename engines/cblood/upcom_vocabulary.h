@@ -22,7 +22,7 @@
 #ifndef CBLOOD_UPCOM_VOCABULARY_H
 #define CBLOOD_UPCOM_VOCABULARY_H
 
-#include "cblood/upcom_data.h"
+#include "common/scummsys.h"
 
 namespace CBlood {
 namespace UpcomVocabulary {
@@ -50,115 +50,21 @@ inline uint32 iconOffset(uint16 symbol) {
 	return kIconBase + (uint32)symbol * kIconSize;
 }
 
-inline bool readHeader(const byte *icons, uint size, uint16 symbol, uint16 &header) {
-	const uint offset = iconOffset(symbol);
-	if (offset + kHeaderSize > size)
-		return false;
+bool readHeader(const byte *icons, uint size, uint16 symbol, uint16 &header);
 
-	header = READ_BE_UINT16(icons + offset);
-	return true;
-}
+void restoreStatus(byte *icons, const byte *flags);
 
-inline void restoreStatus(byte *icons, const byte *flags) {
-	for (uint i = 0; i < kSavedWords; ++i)
-		icons[iconOffset(i) + 1] = flags[i];
-}
-
-inline bool unpack(const byte *ikon, uint size, const byte *flags, byte *work, uint workSize) {
-	if (size < kBitmapEnd - kSourceStart || workSize < kWorkspaceSize || size > workSize - kSourceStart)
-		return false;
-
-	memcpy(work + kSourceStart, ikon, size);
-	int source = kBitmapEnd, destination = kWorkspaceSize, header = kMappingSize + kIconCount;
-
-	for (int i = 0; i < kIconCount; ++i) {
-		source -= kBitmapBytes;
-		destination -= kBitmapBytes;
-		memmove(work + destination, work + source, kBitmapBytes);
-		destination -= kHeaderSize;
-		work[destination] = work[--header];
-		work[destination + 1] = 0;
-	}
-
-	for (int i = kMappedWords - 1; i >= 0; --i)
-		work[work[header + i]] = (byte)i;
-
-	restoreStatus(work, flags);
-
-	return true;
-}
+bool unpack(const byte *ikon, uint size, const byte *flags, byte *work, uint workSize);
 
 struct Script {
 	uint32 start, companion;
 };
 
-inline bool lookup(const byte *dik, uint size, uint16 race, Script &script) {
-	if (race >= Alien::kRaces || size < Dialogue::kScripts)
-		return false;
+bool lookup(const byte *dik, uint size, uint16 race, Script &script);
 
-	const uint kScriptBase = 0xf24;
-	const uint kSentenceOffset = 16;
-	const uint kMaskOffset = 20;
-	const byte *descriptor = dik + Dialogue::kRaceTable + (uint)race * Dialogue::kRaceStride;
-	const uint64 scriptBase = (uint64)Dialogue::kScripts + READ_BE_UINT32(dik + kScriptBase);
-	const uint64 start = scriptBase + READ_BE_UINT32(descriptor + kSentenceOffset);
-	const uint64 companion = (uint64)Dialogue::kScripts + READ_BE_UINT32(descriptor + kMaskOffset);
+bool reveal(byte *dik, uint size, byte *icons, uint iconSize, const Script &script);
 
-	if (start >= size || companion >= size)
-		return false;
-
-	script.start = (uint32)start;
-	script.companion = (uint32)companion;
-	return true;
-}
-
-inline bool reveal(byte *dik, uint size, byte *icons, uint iconSize, const Script &script) {
-	if (iconSize < kRevealSize || script.start >= size)
-		return false;
-
-	for (uint i = 0; i < kSavedWords; ++i)
-		icons[iconOffset(i) + 1] |= kHidden;
-
-	uint32 cursor = script.start;
-
-	for (;;) {
-		if (cursor >= size)
-			return false;
-
-		const Dialogue::Record record(dik[cursor]);
-		if (!record.fits(cursor, size) || record.next(cursor) >= size)
-			return false;
-
-		const uint32 end = record.next(cursor);
-		if (record.kind == Dialogue::kSentence && record.length) {
-			dik[cursor + 1] &= ~Dialogue::kVisited;
-			for (uint32 p = cursor + Dialogue::kRecordHeader; p < end;) {
-				const byte token = dik[p];
-				const uint32 status = iconOffset(icons[token]) + 1;
-
-				if (status >= iconSize)
-					return false;
-
-				icons[status] &= ~kHidden;
-
-				const uint bytes = Dialogue::tokenLength(token);
-				if (bytes > end - p)
-					return false;
-
-				p += bytes;
-			}
-		}
-
-		cursor = end;
-
-		if (dik[cursor] == Dialogue::kEnd)
-			return true;
-	}
-}
-
-inline bool select(byte *dik, uint size, uint16 race, byte *icons, uint iconSize, Script &script) {
-	return lookup(dik, size, race, script) && reveal(dik, size, icons, iconSize, script);
-}
+bool select(byte *dik, uint size, uint16 race, byte *icons, uint iconSize, Script &script);
 
 } // namespace UpcomVocabulary
 } // namespace CBlood

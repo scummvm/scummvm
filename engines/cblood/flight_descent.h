@@ -23,42 +23,12 @@
 #define CBLOOD_FLIGHT_DESCENT_H
 
 #include "cblood/flight_generator.h"
-#include "cblood/flight_terrain.h"
 
 namespace CBlood {
 namespace FlightDescent {
 
-inline void projectFrame(byte *field, byte *overlay, byte *depth, byte *records, FlightState &state,
-		FlightCurve::GeneratorState &generator, const int16 *driftTable) {
-	FlightState::resetDepth(depth);
-
-	state.setAltitude(state.altitudeLimit());
-	uint16 updateOffset = state.updateOffset;
-	uint16 distance = state.distance - state.speed;
-
-	if ((int16)distance < FlightState::kMinDistance) {
-		const uint16 renderOffset = state.renderOffset;
-		const uint16 nextOffset = FlightState::nextRecord(renderOffset);
-		const uint32 previous = READ_BE_UINT32(records + (int16)renderOffset);
-		const uint16 curve = ((uint16)(previous >> 16) + FlightState::kCurveStride) & FlightState::kCurveMask;
-		byte *next = records + (int16)nextOffset;
-		WRITE_BE_UINT16(next, curve);
-		WRITE_BE_UINT16(next + 2, (uint16)previous);
-
-		uint16 unusedProgress = 0;
-		generator.loadMotion(state);
-		FlightCurve::generate(generator, FlightCurve::kSelectOpen, field + FlightState::kGeneratorBase,
-				next, updateOffset, curve, unusedProgress, driftTable);
-		generator.storeMotion(state);
-
-		updateOffset += FlightState::kRecordSize;
-		state.updateOffset = updateOffset;
-		distance += FlightState::kSliceStep;
-	}
-
-	FlightTerrain::Buffers buffers = {field, overlay, depth, 0, 0};
-	FlightTerrain::project(buffers, records, state, updateOffset, distance);
-}
+void projectFrame(byte *field, byte *overlay, byte *depth, byte *records, FlightState &state,
+		FlightCurve::GeneratorState &generator, const int16 *driftTable);
 
 } // namespace FlightDescent
 } // namespace CBlood

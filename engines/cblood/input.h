@@ -80,16 +80,7 @@ inline bool hitControl(const unsigned char *bounds, int cursorX, int cursorY, in
 	return x >= bounds[0] && x <= bounds[1] && y >= bounds[2] && y <= bounds[3] + extraRows;
 }
 
-inline int scaleMouseY(int delta, bool stretched, int &fraction) {
-	if (!stretched) {
-		fraction = 0;
-		return delta;
-	}
-
-	const int scaled = delta * 5 + fraction;
-	fraction = scaled % 6;
-	return scaled / 6;
-}
+int scaleMouseY(int delta, bool stretched, int &fraction);
 
 } // namespace CBlood
 

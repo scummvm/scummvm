@@ -22,7 +22,7 @@
 #ifndef CBLOOD_READOUT_H
 #define CBLOOD_READOUT_H
 
-#include "cblood/planar.h"
+#include "common/scummsys.h"
 
 namespace CBlood {
 namespace Digits {
@@ -34,39 +34,11 @@ enum {
 	kDigitStart = sizeof(uint16)
 };
 
-inline void formatClock(byte *descriptor, uint16 value) {
-	memset(descriptor + kDigitStart, kBlank, 4);
-	byte *digit = descriptor + 8;
+void formatClock(byte *descriptor, uint16 value);
 
-	do {
-		*--digit = value % 10;
-		value /= 10;
-	} while (value);
-}
+void formatDigits(byte *descriptor, byte value);
 
-inline void formatDigits(byte *descriptor, byte value) {
-	descriptor[2] = value / 100;
-	descriptor[3] = (value / 10) % 10;
-	descriptor[4] = value % 10;
-}
-
-inline void drawDigits(byte *screen, const byte *glyphs, const byte *descriptor) {
-	int offset = READ_BE_INT16(descriptor);
-	int half = offset & 1, base = offset - half;
-
-	for (const byte *digit = descriptor + kDigitStart; !(*digit & kTerminator); ++digit) {
-		for (int row = 0; row < kGlyphRows; ++row) {
-			byte *pixel = screen + base + row * Planar::kPitch + half;
-			pixel[0] = pixel[2] = 0;
-			pixel[4] = pixel[6] = glyphs[*digit * kGlyphRows + row];
-		}
-
-		half ^= 1;
-
-		if (!half)
-			base += Planar::kGroupBytes;
-	}
-}
+void drawDigits(byte *screen, const byte *glyphs, const byte *descriptor);
 
 } // namespace Digits
 } // namespace CBlood

@@ -22,22 +22,12 @@
 #ifndef CBLOOD_FLIGHT_NOISE_H
 #define CBLOOD_FLIGHT_NOISE_H
 
-#include "cblood/flight_indicators.h"
-#include "cblood/planet.h"
+#include "common/scummsys.h"
 
 namespace CBlood {
 namespace FlightNoise {
 
-inline void pass(byte *screen, byte *overlay, uint32 &seed, uint16 &progress) {
-	for (uint i = 0; i < 2017; ++i) {
-		const uint16 word = (uint16)Planet::nextRandom(seed);
-		WRITE_BE_UINT16(overlay + i * 4, word);
-		WRITE_BE_UINT16(overlay + i * 4 + 2, word);
-	}
-
-	FlightIndicators::blit(screen, overlay);
-	--progress;
-}
+void pass(byte *screen, byte *overlay, uint32 &seed, uint16 &progress);
 
 } // namespace FlightNoise
 } // namespace CBlood

@@ -24,7 +24,7 @@
 
 #include "cblood/native_clock.h"
 #include "cblood/upcom_data.h"
-#include <cstring>
+#include "common/scummsys.h"
 
 namespace CBlood {
 namespace NativeSave {
@@ -141,24 +141,10 @@ inline bool isSave(uint16 elapsed) {
 	return elapsed >= kFirstSaveTick;
 }
 
-inline void prepare(byte *workspace, const byte *selected, const byte *packed, byte *runtime, const byte *clock) {
-	memcpy(workspace + kSelectedOffset, selected, kSelectedSize);
-	memcpy(workspace + kPackedOffset, packed, kPackedSize);
-	memcpy(runtime + kClockOffset, clock, kClockSize);
-	memcpy(workspace + kRuntimeOffset, runtime, kRuntimeSize);
-}
+void prepare(byte *workspace, const byte *selected, const byte *packed, byte *runtime, const byte *clock);
 
-inline LoadResult restore(
-		const byte *workspace, uint32 readCount, bool readFailed, byte *selected, byte *packed, byte *runtime) {
-	if (readFailed || readCount != kFileSize)
-		return kInvalidRead;
-
-	memcpy(selected, workspace + kSelectedOffset, kSelectedSize);
-	memcpy(packed, workspace + kPackedOffset, kPackedSize);
-	memcpy(runtime, workspace + kRuntimeOffset, kRuntimeSize);
-
-	return kLoaded;
-}
+LoadResult restore(
+		const byte *workspace, uint32 readCount, bool readFailed, byte *selected, byte *packed, byte *runtime);
 
 } // namespace NativeSave
 } // namespace CBlood

@@ -22,7 +22,6 @@
 #ifndef CBLOOD_UPCOM_PRESENTER_H
 #define CBLOOD_UPCOM_PRESENTER_H
 
-#include "cblood/input.h"
 #include "common/scummsys.h"
 
 namespace CBlood {
@@ -66,86 +65,7 @@ struct Context {
 	const byte *replyWords;
 };
 
-inline Action advance(State &state, Context &context) {
-	for (;;) {
-		switch (state.phase) {
-		case State::kStart:
-			context.buttons = (context.buttons & 0x00ff) | 0x0300;
-			context.handFlags |= kHandLocked;
-			state.phase = State::kHandAck;
-			break;
-		case State::kHandAck:
-			if (context.handFlags != kHandFixed)
-				return kWait;
-
-			if (context.replyVisual != context.idleVisual)
-				context.visualPc = context.replyVisual;
-
-			state.timerData = context.voiceRate < 32 ? 50 : context.voiceRate;
-			state.phase = State::kReplyRow;
-			break;
-		case State::kReplyRow:
-			if (context.drawPending)
-				return kWait;
-
-			state.slot = 0;
-			state.phase = State::kSlot;
-			return kDrawReply;
-		case State::kSlot:
-			if (state.slot == 8) {
-				state.phase = State::kFinalSpeech;
-				break;
-			}
-
-			state.token = context.replyWords[state.slot];
-
-			if (state.token <= 1) {
-				state.phase = State::kGlyph;
-				break;
-			}
-
-			if (context.speechPlaying)
-				return kWait;
-
-			context.handFlags |= kHandLocked;
-			state.phase = State::kStartSpeech;
-			return kRunVisual;
-		case State::kStartSpeech:
-			state.phase = State::kGlyph;
-
-			return kSpeak;
-		case State::kGlyph:
-			if (context.drawPending)
-				return kWait;
-
-			state.phase = State::kSlot;
-			return kRevealGlyph;
-		case State::kFinalSpeech:
-			if (context.speechPlaying)
-				return kWait;
-
-			state.phase = State::kRelease;
-			return kRunVisual;
-		case State::kRelease:
-			if (context.replyVisual != context.idleVisual)
-				context.visualPc = context.idleVisual;
-
-			context.handFlags &= ~kHandLocked;
-			state.releaseCounter = context.counter;
-			state.phase = State::kWaitCounter;
-			break;
-		case State::kWaitCounter:
-			if (context.counter == state.releaseCounter)
-				return kWait;
-
-			context.buttons = 0;
-			state.phase = State::kComplete;
-			return kDone;
-		case State::kComplete:
-			return kDone;
-		}
-	}
-}
+Action advance(State &state, Context &context);
 
 inline void glyphPublished(State &state) {
 	++state.slot;

@@ -31,33 +31,7 @@ inline uint32 arithmeticShift(uint32 value, unsigned count) {
 	return (value >> count) | ((value & 0x80000000u) ? (~(uint32)0 << (32 - count)) : 0);
 }
 
-inline void steer(byte *records, FlightState &state) {
-	const int16 speed = (int16)state.speed;
-
-	if (speed < 1)
-		return;
-
-	const uint16 cursor = state.mouseX;
-	uint32 delta = (uint32)(cursor - FlightState::kMouseCenterX) << 16;
-
-	if (speed == 1)
-		delta = arithmeticShift(delta, 2);
-
-	delta = arithmeticShift(delta, 7);
-
-	uint16 offset = state.updateOffset;
-	uint32 accumulated = delta;
-
-	const int kSteeredSlices = 13;
-	for (int i = 0; i < kSteeredSlices; ++i) {
-		byte *segment = records + (int16)offset;
-		WRITE_BE_UINT32(segment, READ_BE_UINT32(segment) + accumulated);
-		accumulated += delta;
-		offset = FlightState::nextRecord(offset);
-	}
-
-	state.lateral += delta * 2;
-}
+void steer(byte *records, FlightState &state);
 
 inline bool collides(byte leftHeight, byte rightHeight, uint16 altitude) {
 	return altitude < (leftHeight + rightHeight) / 2 + 1;
