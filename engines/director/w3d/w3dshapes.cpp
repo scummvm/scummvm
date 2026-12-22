@@ -151,7 +151,7 @@ void W3DModelResource::buildSide(bool isBack) {
 
 	case kW3DResourceSphere: {
 		const uint cols = resolutionCount + 3;
-		addGrid(meshes, cols, cols * 2 / 3, isBack, false,
+		addGrid(meshes, cols, numRings, isBack, false,
 				[&](float x, float y, Math::Vector3d &position, Math::Vector3d &normal, Math::Vector2d &coords) {
 			// The poles are exactly on the axis, their faces are left out
 			const bool isPole = y == 0 || y == 1;

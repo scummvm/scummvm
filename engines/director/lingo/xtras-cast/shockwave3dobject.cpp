@@ -1247,6 +1247,8 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 				return;
 			}
 			resource.*prop->value = f;
+			if (prop->value == &W3DModelResource::resolution)
+				resource.numRings = ((uint)f + 3) * 2 / 3;
 		}
 		if (side >= 0 || prop) {
 			resource.build();

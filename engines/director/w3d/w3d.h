@@ -448,6 +448,7 @@ struct W3DModelResource : public W3DItem {
 	float radius = 25, topRadius = 25, bottomRadius = 25;
 	float topCap = 1, bottomCap = 1;
 	float resolution = 20, numSegments = 2;
+	uint numRings = 20;				// Of a sphere, depends on the resolution once that was set
 	float startAngle = 0, endAngle = 360;
 
 	W3DParticles particles;		// Only used by kW3DResourceParticle
