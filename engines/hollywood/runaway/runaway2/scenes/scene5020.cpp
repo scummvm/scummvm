@@ -222,10 +222,15 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.setFlag(kSawSea);
 		break;
 	}
-	case 318: case 320:
-		vm.say(18, vm.flag(kTriedJump) ? vm.randomVariant(3) : 3);
+	case 318: case 320: {
+		const uint variant = vm.flag(kTriedJump) ? vm.randomVariant(6) : 3;
+		if (variant < 4)
+			vm.say(18, variant);
+		else
+			vm.sayGlobal(variant == 4 ? 2 : 11);
 		vm.setFlag(kTriedJump);
 		break;
+	}
 	case 321:
 		pourGrog(vm);
 		break;

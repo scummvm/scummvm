@@ -98,11 +98,16 @@ void RunawayEngine::makeChalk() {
 }
 
 void RunawayEngine::combineChapterTwo(Item first, Item second) {
+	// Only the metal detector's reply depends on which item was selected first.
+	if (first == kMetalDetector) {
+		sayGlobal(174);
+		return;
+	}
+
 	if (first > second)
 		SWAP(first, second);
-	if (first == kMetalDetector || second == kMetalDetector)
-		sayGlobal(174);
-	else if (first == kLittleDemon && (second == kRope || second == kSteelCable))
+
+	if (first == kLittleDemon && (second == kRope || second == kSteelCable))
 		sayGlobal(176);
 	else if ((first == kChalkboard && second == kAolani) || (first == kLittleDemon && second == kChalkboard) ||
 			((first == kLittleDemon || first == kAolani) && (second == kChalk || second == kCoordinates || second == kSpellBook)))
@@ -456,6 +461,8 @@ const char *RunawayEngine::chapterTwoCaption(byte id, bool use) const {
 			return use ? "GO AND SEE O'CONNOR" : "LOOK AT O'CONNOR";
 		return use ? "GO AND SEE THE SOLDIER" : "LOOK AT THE SOLDIER";
 	}
+	if (_room->id == kPhotoStand && id == 9)
+		return use ? "REMOVE INSTRUCTIONS STICKER" : "READ INSTRUCTIONS";
 	if (!use)
 		return nullptr;
 	switch (_room->id) {

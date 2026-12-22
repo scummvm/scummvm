@@ -511,6 +511,7 @@ bool RunawayEngine::loadRoom(uint entry, bool restore) {
 		_overlayFrame = 1;
 	} else if (_room->id == kBeachBar) {
 		_npcFrame = entry == 3033 ? 651 : entry == 3032 || entry == 3034 ? 190 : 0;
+		_npcHold = flag(kLostAolani) ? 0 : 1;
 		_barPhoto = 0;
 		_barLoops = 0;
 	}
@@ -1362,6 +1363,11 @@ void RunawayEngine::drawBrian() {
 		} else if (_room->id == kHighway || _room->id == kMonkShack) {
 			if (light <= 3)
 				memset(params.light, 100 - 10 * light, 3);
+		} else if (_room->id == kBasement) {
+			static const byte levels[] = {100, 30, 40, 50, 45, 35, 25, 20, 35, 40};
+			const byte zone = !flag(kLampOn) && light >= 2 && light <= 5 ? 1 : light;
+			if (zone < ARRAYSIZE(levels))
+				memset(params.light, levels[zone], 3);
 		} else {
 			memset(params.light, 80, 3);
 		}
