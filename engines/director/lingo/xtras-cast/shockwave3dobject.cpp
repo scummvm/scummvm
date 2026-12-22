@@ -21,7 +21,6 @@
 
 #include "director/director.h"
 #include "director/movie.h"
-#include "director/picture.h"
 #include "director/castmember/bitmap.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 
@@ -712,7 +711,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return getPlayerProp(proto->prop);
 
 	case kTextureType: {
-		static const char *const names[] = { "", "fromFile", "fromCastMember" };
+		static const char *const names[] = { "", "importedFromFile", "fromCastMember", "fromImageObject" };
 		W3DTextureSource source = static_cast<const W3DTexture &>(*_item).source;
 		return source == kW3DTextureEmpty ? Datum() : makeSymbol(names[source]);
 	}
@@ -1492,8 +1491,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	g_lingo->lingoError("%s: Access to '%s' not supported", asString().c_str(), propName.c_str());
 }
 
-// The pixels of a bitmap as a texture, which has sizes of a power of two
-static Graphics::Surface *getTextureImage(const Datum &member) {
+static Graphics::Surface *getMemberImage(const Datum &member) {
 	CastMember *castMember = member.isCastRef() ? g_director->getCurrentMovie()->getCastMember(*member.u.cast) : nullptr;
 	if (!castMember) {
 		g_lingo->lingoError("Value out of range");
@@ -1505,22 +1503,15 @@ static Graphics::Surface *getTextureImage(const Datum &member) {
 		warning("Shockwave3DObject: Textures from member type %s are not supported", castType2str(castMember->_type));
 		return nullptr;
 	}
+	return static_cast<BitmapCastMember *>(castMember)->getRGBImage();
+}
 
-	BitmapCastMember *bitmap = static_cast<BitmapCastMember *>(castMember);
-	bitmap->load();
-	if (!bitmap->_picture || !bitmap->_picture->_surface.getPixels())
+// Makes an image a texture, which has sizes of a power of two
+static Graphics::Surface *makeTextureImage(Graphics::Surface *image) {
+	if (!image)
 		return nullptr;
 
-	const PaletteV4 *palette = bitmap->_clut.isNull() ? nullptr : g_director->getPalette(bitmap->_clut);
-	if (bitmap->_bitsPerPixel == 2)
-		palette = &g_director->getLoaded4Palette();
-	const byte *colors = palette ? palette->palette : g_director->_wm->getPalette();
-	uint count = palette ? palette->length : g_director->_wm->getPaletteSize();
-
-	const Graphics::Surface &source = bitmap->_picture->_surface;
-	Graphics::Surface *image = source.convertTo(Graphics::PixelFormat::createFormatRGBA32(), colors, count);
-
-	int size[2] = { source.w, source.h };
+	int size[2] = { image->w, image->h };
 	for (auto &it : size) {
 		// The nearest one, or the lower one in the middle
 		int power = 1;
@@ -1634,15 +1625,30 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 	case kTexture: {
 		Common::SharedPtr<W3DTexture> texture(new W3DTexture());
 		if (args.size() > 1) {
-			if (args[1].type != SYMBOL || !args[1].u.s->equalsIgnoreCase("fromCastMember") || args.size() < 3) {
-				// shortcut: #fromImageObject needs the image objects of Lingo, which do not exist yet
-				g_lingo->lingoError("newTexture: Type %s is not supported", args[1].asString(true).c_str());
+			static const char *const names[] = { "fromCastMember", "fromImageObject", nullptr };
+			const int textureType = getSymbol(args[1], names);
+			if (textureType < 0)
+				return Datum();
+			if (args.size() < 3) {
+				g_lingo->lingoError("Wrong number of parameters");
 				return Datum();
 			}
-			texture->source = kW3DTextureFromCastMember;
-			texture->image = getTextureImage(args[2]);
-			if (!texture->image && !args[2].isCastRef())
-				return Datum();
+			if (textureType == 0) {
+				texture->source = kW3DTextureFromCastMember;
+				texture->image = makeTextureImage(getMemberImage(args[2]));
+				if (!texture->image && !args[2].isCastRef())
+					return Datum();
+			} else {
+				const ImageObject *image = LingoValues::toImage(args[2]);
+				if (!image) {
+					g_lingo->lingoError("Image expected");
+					return Datum();
+				}
+				Graphics::Surface *copy = new Graphics::Surface();
+				copy->copyFrom(image->getSurface());
+				texture->source = kW3DTextureFromImage;
+				texture->image = makeTextureImage(copy);
+			}
 		}
 		texture->name = name;
 		world->_textures.push_back(texture);

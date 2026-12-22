@@ -65,7 +65,8 @@ enum W3DTextureType {
 enum W3DTextureSource {
 	kW3DTextureEmpty,
 	kW3DTextureFromFile,
-	kW3DTextureFromCastMember
+	kW3DTextureFromCastMember,
+	kW3DTextureFromImage
 };
 
 struct W3DTexture : public W3DItem {

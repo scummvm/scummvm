@@ -1048,6 +1048,7 @@ void W3DWorld::addDefaults() {
 	if (!texture.image && !texture.type) {
 		// A checkerboard
 		texture.isSmooth = false;
+		texture.source = kW3DTextureFromFile;
 		texture.image = new Graphics::Surface();
 		texture.image->create(2, 2, Graphics::PixelFormat::createFormatRGBA32());
 		for (int i = 0; i < 4; i++) {
