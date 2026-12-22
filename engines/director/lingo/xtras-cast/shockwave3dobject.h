@@ -78,6 +78,7 @@ public:
 	bool isNode() const { return _type <= kModel; }
 	W3DNode &node() const { return static_cast<W3DNode &>(*_item); }
 	W3DWorld &world() const { return *_world; }
+	bool isCamera() const { return _type == kCamera; }
 	bool isModel() const { return _type == kModel; }
 	bool isPlayer() const { return _type == kKeyframePlayer; }
 

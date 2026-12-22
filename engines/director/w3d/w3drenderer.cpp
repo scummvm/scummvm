@@ -105,7 +105,7 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 W3DRenderer::~W3DRenderer() {
 }
 
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const W3DNode &camera, int width, int height) {
+Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height) {
 	warning("W3DRenderer::render(): This build has no TinyGL");
 	return nullptr;
 }
@@ -419,17 +419,35 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	}
 }
 
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const W3DNode &camera, int width, int height) {
-	if (width <= 0 || height <= 0)
+Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height) {
+	if (width <= 0 || height <= 0 || cameras.empty())
 		return nullptr;
 
 	setSize(world, width, height);
+
+	cameras[0]->rect = Common::Rect(width, height);
+	for (uint i = 0; i < cameras.size(); i++)
+		drawCamera(world, *cameras[i], i == 0);
+
+	return TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
+}
+
+void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst) {
+	Graphics::Surface screen;
+	TinyGL::getSurfaceRef(screen);
+	Common::Rect visible = camera.rect.findIntersectingRect(Common::Rect(_width, _height));
+	if (isFirst || camera.clearAtRender)
+		screen.fillRect(visible, screen.format.RGBToColor(camera.clearColor.x() * 255, camera.clearColor.y() * 255, camera.clearColor.z() * 255));
+
+	int width = camera.rect.width(), height = camera.rect.height();
+	if (visible.isEmpty())
+		return;
 
 	Math::Matrix4 view = world.getWorldTransform(camera);
 	for (int col = 0; col < 3; col++) {
 		Math::Vector3d axis = getAxis(view, col);
 		if (axis.getMagnitude() == 0)
-			return nullptr;
+			return;
 		axis.normalize();
 		for (int row = 0; row < 3; row++)
 			view(row, col) = axis.getValue(row);
@@ -456,10 +474,15 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const W3DNode &cam
 		projection(3, 3) = 0;
 	}
 
-	tglViewport(0, 0, width, height);
+	tglViewport(camera.rect.left, _height - camera.rect.bottom, width, height);
+	// Nothing may be drawn outside of the screen
+	tglScissor(visible.left, _height - visible.bottom, visible.width(), visible.height());
+	if (visible == camera.rect)
+		tglDisable(TGL_SCISSOR_TEST);
+	else
+		tglEnable(TGL_SCISSOR_TEST);
 	tglDepthMask(TGL_TRUE);
-	tglClearColor(camera.clearColor.x(), camera.clearColor.y(), camera.clearColor.z(), 1);
-	tglClear(TGL_COLOR_BUFFER_BIT | TGL_DEPTH_BUFFER_BIT);
+	tglClear(TGL_DEPTH_BUFFER_BIT);
 	tglEnable(TGL_DEPTH_TEST);
 	tglDepthFunc(TGL_LEQUAL);
 	tglEnable(TGL_NORMALIZE);
@@ -512,7 +535,6 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const W3DNode &cam
 		drawPart(world, part, view);
 
 	TinyGL::presentBuffer();
-	return TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
 }
 
 #endif

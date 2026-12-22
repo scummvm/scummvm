@@ -71,6 +71,16 @@ public:
 	Symbol getMethod(const Common::String &methodName) override;
 	bool hasSpriteProp(const Common::String &propName) override;
 	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
+	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
+	Symbol getSpriteMethod(const Common::String &methodName) override;
+
+	// The cameras which a sprite shows
+	typedef Common::Array<Common::SharedPtr<W3DNode> > CameraList;
+	CameraList getCameras(const Channel &channel) const;
+	void setCameras(Channel &channel, const CameraList &cameras);
+	Datum makeCamera(const Common::SharedPtr<W3DNode> &camera) const;
+	// Reports an error, and returns nullptr, if it is not a camera of this world
+	Common::SharedPtr<W3DNode> toCamera(const Datum &value) const;
 
 	Common::String formatInfo() override;
 

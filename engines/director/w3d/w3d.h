@@ -23,6 +23,7 @@
 
 #include "common/array.h"
 #include "common/ptr.h"
+#include "common/rect.h"
 #include "common/str.h"
 
 #include "math/matrix4.h"
@@ -268,6 +269,7 @@ struct W3DNode : public W3DItem {
 	float yon = 0;
 	float fieldOfView = 0;
 	float orthoHeight = 200;
+	Common::Rect rect = Common::Rect(1, 1);	// Where it is drawn in the sprite
 	Math::Vector3d clearColor;
 	bool clearAtRender = true;
 	bool fogEnabled = false;

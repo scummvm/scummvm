@@ -48,7 +48,7 @@ enum Shockwave3DObject::Prop : int {
 	// Models
 	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kModifier,
 	// Cameras
-	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRootNode, kYon,
+	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
 	kClearAtRender, kClearValue, kFogEnabled,
 	// Lights
 	kAttenuation, kColor, kLightSpecular, kSpotAngle, kSpotDecay, kLightType,
@@ -129,6 +129,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kCamera),			"orthoHeight",			kOrthoHeight, false },
 	{ TYPE(kCamera),			"projection",			kProjection, false },
 	{ TYPE(kCamera),			"projectionAngle",		kFieldOfView, false },
+	{ TYPE(kCamera),			"rect",					kRect, false },
 	{ TYPE(kCamera),			"rootNode",				kRootNode, false },
 	{ TYPE(kCamera),			"yon",					kYon, false },
 	{ TYPE(kColorBuffer),		"clearAtRender",		kClearAtRender, false },
@@ -175,12 +176,14 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kKeyframePlayer),	"blendTime",			kBlendTime, false },
 	{ TYPE(kKeyframePlayer),	"currentLoopState",		kCurrentLoopState, false },
 	{ TYPE(kKeyframePlayer),	"currentTime",			kCurrentTime, false },
+	{ TYPE(kKeyframePlayer),	"time",					kCurrentTime, false },
 	{ TYPE(kKeyframePlayer),	"lockTranslation",		kLockTranslation, false },
 	{ TYPE(kKeyframePlayer),	"loopPositionReset",	kPositionReset, false },
 	{ TYPE(kKeyframePlayer),	"loopRotationReset",	kRotationReset, false },
 	{ TYPE(kKeyframePlayer),	"playing",				kPlaying, false },
 	{ TYPE(kKeyframePlayer),	"playList",				kPlayList, false },
 	{ TYPE(kKeyframePlayer),	"playRate",				kPlayRate, false },
+	{ TYPE(kKeyframePlayer),	"scale",					kPlayRate, false },
 	{ TYPE(kKeyframePlayer),	"positionReset",		kPositionReset, false },
 	{ TYPE(kKeyframePlayer),	"rootLock",				kRootLock, false },
 	{ TYPE(kKeyframePlayer),	"rotationReset",		kRotationReset, false },
@@ -532,6 +535,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return makeFloat(node().orthoHeight);
 	case kProjection:
 		return makeSymbol(projectionNames[node().orthographic]);
+	case kRect:
+		return Datum(node().rect);
 	case kRootNode:
 		return find(_world, kGroup, Datum(Common::String("World")));
 	case kYon:
@@ -1014,6 +1019,14 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		if ((symbol = getSymbol(value, projectionNames)) >= 0)
 			node().orthographic = symbol;
 		return;
+	case kRect:
+		if (value.type == RECT) {
+			const Common::Array<Datum> &sides = value.u.farr->arr;
+			int left = CLIP(sides[0].asInt(), -0x4000, 0x4000), top = CLIP(sides[1].asInt(), -0x4000, 0x4000);
+			int right = CLIP(sides[2].asInt(), left, 0x4000), bottom = CLIP(sides[3].asInt(), top, 0x4000);
+			node().rect = Common::Rect(left, top, right, bottom);
+		}
+		return;
 	case kYon:
 		getFloat(value, node().yon);
 		return;
@@ -1297,6 +1310,12 @@ bool Shockwave3DObject::remove(W3DWorld &world, Type type, const Datum &id) {
 	int index = id.type == STRING ? W3DWorld::find(items, *id.u.s) : id.asInt() - 1;
 	if (index < 0 || index >= (int)items.size())
 		return false;
+
+	// The default objects always exist
+	static const char *const defaults[] = { "DefaultView", "World", "DefaultShader", "DefaultTexture" };
+	for (auto &name : defaults)
+		if (items[index]->name.equalsIgnoreCase(name))
+			return false;
 
 	switch (type) {
 	case kModelResource: {

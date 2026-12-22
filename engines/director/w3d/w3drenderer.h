@@ -38,9 +38,10 @@ public:
 	W3DRenderer() {}
 	~W3DRenderer();
 
+	// The cameras are drawn over each other, the first one gets the whole size.
 	// The result is 32-bit and belongs to the caller. It is nullptr if there is
 	// no TinyGL in this build.
-	Graphics::Surface *render(const W3DWorld &world, const W3DNode &camera, int width, int height);
+	Graphics::Surface *render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height);
 
 private:
 	W3DRenderer(const W3DRenderer &);
@@ -55,6 +56,7 @@ private:
 	};
 
 	void setSize(const W3DWorld &world, int width, int height);
+	void drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst);
 	void setLights(const W3DWorld &world);
 	void drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	const Texture &getTexture(const W3DWorld &world, const Common::String &name);
