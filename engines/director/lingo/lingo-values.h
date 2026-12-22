@@ -1,0 +1,152 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+#ifndef DIRECTOR_LINGO_LINGO_VALUES_H
+#define DIRECTOR_LINGO_LINGO_VALUES_H
+
+#include "math/matrix4.h"
+#include "math/vector3d.h"
+
+#include "director/lingo/lingo.h"
+#include "director/lingo/lingo-object.h"
+
+namespace Director {
+
+// Data types which look like built-in ones, but are objects for the interpreter.
+// As with lists, assigning them does not make a copy, duplicate() does.
+template <typename Derived>
+class ValueObject : public Object<Derived> {
+public:
+	ValueObject(const char *name) : Object<Derived>(name) {
+		this->_objType = kValueObj;
+	}
+	ValueObject(const ValueObject &src) : Object<Derived>(src) {}
+
+	// Makes this the value of a property of another object, which changes
+	// together with it
+	void setOwner(const Datum &owner, const Common::String &prop) {
+		_owner = owner;
+		_ownerProp = prop;
+	}
+
+protected:
+	void changed() {
+		if (_owner.type == OBJECT)
+			_owner.u.obj->setProp(_ownerProp, Datum(this));
+	}
+
+	Datum _owner;
+	Common::String _ownerProp;
+};
+
+// rgb(), paletteIndex() and color(), D7+
+class ColorObject : public ValueObject<ColorObject> {
+public:
+	ColorObject(byte r, byte g, byte b);
+	ColorObject(byte paletteIndex);
+	ColorObject(const ColorObject &src);
+
+	Common::String asString() override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	bool equals(const AbstractObject *obj) const override;
+	bool binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) override;
+
+	void getRGB(byte &r, byte &g, byte &b) const;
+
+private:
+	bool _isPaletteIndex;
+	byte _paletteIndex = 0;
+	byte _rgb[3] = {};
+};
+
+// vector(), D8.5+
+class VectorObject : public ValueObject<VectorObject> {
+public:
+	VectorObject(const Math::Vector3d &vector);
+	VectorObject(const VectorObject &src);
+
+	Common::String asString() override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	bool equals(const AbstractObject *obj) const override;
+	bool binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) override;
+
+	void set(int index, float value);
+	void set(const Math::Vector3d &vector);
+
+	Math::Vector3d _vector;
+};
+
+// transform(), D8.5+
+class TransformObject : public ValueObject<TransformObject> {
+public:
+	TransformObject(const Math::Matrix4 &matrix);
+	// Shows and changes a matrix which belongs to the owner
+	TransformObject(Math::Matrix4 *matrix, const Datum &owner);
+	TransformObject(const TransformObject &src);
+
+	Common::String asString() override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+	Datum getPropRef(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	bool equals(const AbstractObject *obj) const override;
+	bool binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) override;
+
+	// Math::Matrix4 has the axes and the position in its columns
+	Math::Matrix4 &matrix() const { return *_matrix; }
+
+private:
+	Math::Matrix4 _value;
+	Math::Matrix4 *_matrix;
+};
+
+namespace LingoValues {
+
+void initMethods();
+void cleanupMethods();
+
+// Return nullptr for values of any other type
+ColorObject *toColor(const Datum &d);
+VectorObject *toVector(const Datum &d);
+TransformObject *toTransform(const Datum &d);
+
+Common::Array<Datum> popArgs(int nargs);
+
+// The arguments of translate(), rotate() and scale() as a matrix. They are three
+// numbers or a vector, and also a point, an axis and an angle for rotate().
+bool getTranslation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
+bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
+bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
+
+void b_color(int nargs);
+void b_paletteIndex(int nargs);
+void b_rgb(int nargs);
+void b_transform(int nargs);
+void b_vector(int nargs);
+
+} // End of namespace LingoValues
+
+} // End of namespace Director
+
+#endif

@@ -49,6 +49,7 @@
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-codegen.h"
 #include "director/lingo/lingo-utils.h"
+#include "director/lingo/lingo-values.h"
 
 #include "image/pict.h"
 
@@ -70,6 +71,12 @@ static const BuiltinProto builtins[] = {
 	{ "sqrt",			LB::b_sqrt,			1, 1, 200, FBLTIN },	// D2 f
 	{ "tan",			LB::b_tan,			1, 1, 400, FBLTIN },	//			D4 f
 	{ "void",			LB::b_void,			0, 0, 600, FBLTIN },	// 					D6 f
+	// Colors and 3D math
+	{ "color",			LingoValues::b_color,			2, 4, 700, FBLTIN },	//					D7 f
+	{ "paletteIndex",	LingoValues::b_paletteIndex,	1, 1, 700, FBLTIN },	//					D7 f
+	{ "rgb",			LingoValues::b_rgb,				1, 3, 700, FBLTIN },	//					D7 f
+	{ "transform",		LingoValues::b_transform,		0, 0, 850, FBLTIN },	//					D8.5 f
+	{ "vector",			LingoValues::b_vector,			0, 3, 850, FBLTIN },	//					D8.5 f
 	// String
 	{ "chars",			LB::b_chars,		3, 3, 200, FBLTIN },	// D2 f
 	{ "charToNum",		LB::b_charToNum,	1, 1, 200, FBLTIN },	// D2 f

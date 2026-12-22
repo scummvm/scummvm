@@ -1,0 +1,819 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+#include "graphics/macgui/macwindowmanager.h"
+
+#include "math/quat.h"
+#include "math/utils.h"
+
+#include "director/director.h"
+#include "director/lingo/lingo-values.h"
+
+namespace Director {
+
+static bool isNumber(const Datum &d) {
+	return d.type == INT || d.type == FLOAT;
+}
+
+static Datum makeSymbol(const char *name) {
+	Datum d{Common::String(name)};
+	d.type = SYMBOL;
+	return d;
+}
+
+static byte toColorByte(double value) {
+	return (byte)CLIP<double>(floor(value + 0.5), 0, 255);
+}
+
+// Colors
+
+ColorObject::ColorObject(byte r, byte g, byte b) : ValueObject("color"), _isPaletteIndex(false) {
+	_rgb[0] = r;
+	_rgb[1] = g;
+	_rgb[2] = b;
+}
+
+ColorObject::ColorObject(byte paletteIndex) : ValueObject("color"), _isPaletteIndex(true), _paletteIndex(paletteIndex) {
+}
+
+ColorObject::ColorObject(const ColorObject &src) : ValueObject(src), _isPaletteIndex(src._isPaletteIndex), _paletteIndex(src._paletteIndex) {
+	memcpy(_rgb, src._rgb, sizeof(_rgb));
+}
+
+void ColorObject::getRGB(byte &r, byte &g, byte &b) const {
+	const byte *rgb = _rgb;
+	if (_isPaletteIndex && _paletteIndex < g_director->getPaletteColorCount())
+		rgb = g_director->getPalette() + _paletteIndex * 3;
+	r = rgb[0];
+	g = rgb[1];
+	b = rgb[2];
+}
+
+Common::String ColorObject::asString() {
+	if (_isPaletteIndex)
+		return Common::String::format("paletteIndex( %d )", _paletteIndex);
+	return Common::String::format("rgb( %d, %d, %d )", _rgb[0], _rgb[1], _rgb[2]);
+}
+
+static int getColorComponent(const Common::String &propName) {
+	if (propName.equalsIgnoreCase("red"))
+		return 0;
+	if (propName.equalsIgnoreCase("green"))
+		return 1;
+	if (propName.equalsIgnoreCase("blue"))
+		return 2;
+	return -1;
+}
+
+bool ColorObject::hasProp(const Common::String &propName) {
+	return getColorComponent(propName) >= 0 || propName.equalsIgnoreCase("paletteIndex") || propName.equalsIgnoreCase("colorType");
+}
+
+Datum ColorObject::getProp(const Common::String &propName) {
+	if (propName.equalsIgnoreCase("colorType"))
+		return makeSymbol(_isPaletteIndex ? "paletteIndex" : "rgb");
+
+	if (propName.equalsIgnoreCase("paletteIndex")) {
+		if (_isPaletteIndex)
+			return Datum(_paletteIndex);
+		return Datum((int)g_director->_wm->findBestColor(_rgb[0], _rgb[1], _rgb[2]));
+	}
+
+	int component = getColorComponent(propName);
+	return component >= 0 ? Datum(_rgb[component]) : Datum();
+}
+
+void ColorObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (propName.equalsIgnoreCase("colorType")) {
+		if (value.type != SYMBOL) {
+			g_lingo->lingoError("color: Symbol expected");
+			return;
+		}
+		bool toPaletteIndex = value.u.s->equalsIgnoreCase("paletteIndex");
+		if (toPaletteIndex && !_isPaletteIndex)
+			_paletteIndex = getProp("paletteIndex").asInt();
+		else if (!toPaletteIndex)
+			getRGB(_rgb[0], _rgb[1], _rgb[2]);
+		_isPaletteIndex = toPaletteIndex;
+	} else if (propName.equalsIgnoreCase("paletteIndex")) {
+		_isPaletteIndex = true;
+		_paletteIndex = toColorByte(value.asFloat());
+	} else {
+		int component = getColorComponent(propName);
+		if (component < 0)
+			return;
+		_isPaletteIndex = false;
+		_rgb[component] = toColorByte(value.asFloat());
+	}
+	changed();
+}
+
+bool ColorObject::equals(const AbstractObject *obj) const {
+	const ColorObject *other = dynamic_cast<const ColorObject *>(obj);
+	if (!other || other->_isPaletteIndex != _isPaletteIndex)
+		return false;
+	return _isPaletteIndex ? other->_paletteIndex == _paletteIndex : !memcmp(other->_rgb, _rgb, sizeof(_rgb));
+}
+
+static double calculate(char op, double a, double b) {
+	switch (op) {
+	case '+':
+		return a + b;
+	case '-':
+		return a - b;
+	case '*':
+		return a * b;
+	default:
+		return b ? a / b : 0;
+	}
+}
+
+bool ColorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) {
+	const ColorObject *c1 = LingoValues::toColor(d1);
+	const ColorObject *c2 = LingoValues::toColor(d2);
+	if (!(c1 || isNumber(d1)) || !(c2 || isNumber(d2)))
+		return false;
+
+	if ((!c1 || c1->_isPaletteIndex) && (!c2 || c2->_isPaletteIndex)) {
+		result = Datum(new ColorObject(toColorByte(calculate(op,
+				c1 ? c1->_paletteIndex : d1.asFloat(), c2 ? c2->_paletteIndex : d2.asFloat()))));
+		return true;
+	}
+
+	byte rgb1[3], rgb2[3], rgb[3];
+	if (c1)
+		c1->getRGB(rgb1[0], rgb1[1], rgb1[2]);
+	if (c2)
+		c2->getRGB(rgb2[0], rgb2[1], rgb2[2]);
+	for (int i = 0; i < 3; i++)
+		rgb[i] = toColorByte(calculate(op, c1 ? rgb1[i] : d1.asFloat(), c2 ? rgb2[i] : d2.asFloat()));
+	result = Datum(new ColorObject(rgb[0], rgb[1], rgb[2]));
+	return true;
+}
+
+// Vectors
+
+VectorObject::VectorObject(const Math::Vector3d &vector) : ValueObject("vector"), _vector(vector) {
+}
+
+VectorObject::VectorObject(const VectorObject &src) : ValueObject(src), _vector(src._vector) {
+}
+
+Common::String VectorObject::asString() {
+	return Common::String::format("vector( %.4f, %.4f, %.4f )", _vector.x(), _vector.y(), _vector.z());
+}
+
+void VectorObject::set(int index, float value) {
+	_vector.setValue(index, value);
+	changed();
+}
+
+void VectorObject::set(const Math::Vector3d &vector) {
+	_vector = vector;
+	changed();
+}
+
+static int getVectorComponent(const Common::String &propName) {
+	if (propName.size() != 1)
+		return -1;
+	int component = tolower(propName[0]) - 'x';
+	return component >= 0 && component < 3 ? component : -1;
+}
+
+bool VectorObject::hasProp(const Common::String &propName) {
+	return getVectorComponent(propName) >= 0 || propName.equalsIgnoreCase("magnitude") || propName.equalsIgnoreCase("length");
+}
+
+Datum VectorObject::getProp(const Common::String &propName) {
+	int component = getVectorComponent(propName);
+	return Datum((double)(component >= 0 ? _vector.getValue(component) : _vector.getMagnitude()));
+}
+
+void VectorObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	int component = getVectorComponent(propName);
+	if (component < 0)
+		g_lingo->lingoError("vector: Access not supported");
+	else if (!isNumber(value))
+		g_lingo->lingoError("vector: Number expected");
+	else
+		set(component, value.asFloat());
+}
+
+bool VectorObject::equals(const AbstractObject *obj) const {
+	const VectorObject *other = dynamic_cast<const VectorObject *>(obj);
+	return other && other->_vector == _vector;
+}
+
+bool VectorObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) {
+	const VectorObject *v1 = LingoValues::toVector(d1);
+	const VectorObject *v2 = LingoValues::toVector(d2);
+	if (LingoValues::toTransform(d1) || LingoValues::toTransform(d2))
+		return false;
+
+	result = Datum(0);
+	if (!(v1 || isNumber(d1)) || !(v2 || isNumber(d2)))
+		return true;
+
+	if (op == '*' && v1 && v2) {
+		result = Datum((double)Math::Vector3d::dotProduct(v1->_vector, v2->_vector));
+		return true;
+	} else if (op == '/' && v2) {
+		if (!v1)
+			g_lingo->lingoError("vector: Cannot divide by zero");
+		return true;
+	} else if (op == '/' && d2.asFloat() == 0) {
+		g_lingo->lingoError("vector: Cannot divide by zero");
+		return true;
+	}
+
+	Math::Vector3d vector;
+	for (int i = 0; i < 3; i++)
+		vector.setValue(i, calculate(op, v1 ? v1->_vector.getValue(i) : d1.asFloat(), v2 ? v2->_vector.getValue(i) : d2.asFloat()));
+	result = Datum(new VectorObject(vector));
+	return true;
+}
+
+// Transforms
+
+static Math::Vector3d getColumn(const Math::Matrix4 &matrix, int col) {
+	return Math::Vector3d(matrix(0, col), matrix(1, col), matrix(2, col));
+}
+
+static void setColumn(Math::Matrix4 &matrix, int col, const Math::Vector3d &vector) {
+	for (int row = 0; row < 3; row++)
+		matrix(row, col) = vector.getValue(row);
+}
+
+static Math::Vector3d getMatrixScale(const Math::Matrix4 &matrix) {
+	Math::Vector3d x = getColumn(matrix, 0), y = getColumn(matrix, 1), z = getColumn(matrix, 2);
+	bool mirrored = Math::Vector3d::dotProduct(Math::Vector3d::crossProduct(x, y), z) < 0;
+	return Math::Vector3d(x.getMagnitude(), y.getMagnitude(), mirrored ? -z.getMagnitude() : z.getMagnitude());
+}
+
+// The rotation without the scale and the position
+static Math::Matrix4 getMatrixRotation(const Math::Matrix4 &matrix) {
+	Math::Matrix4 rotation;
+	Math::Vector3d scale = getMatrixScale(matrix);
+	for (int i = 0; i < 3; i++)
+		if (scale.getValue(i) != 0)
+			setColumn(rotation, i, getColumn(matrix, i) / scale.getValue(i));
+	return rotation;
+}
+
+static void setMatrixRotation(Math::Matrix4 &matrix, const Math::Matrix4 &rotation, const Math::Vector3d &scale) {
+	for (int i = 0; i < 3; i++)
+		setColumn(matrix, i, getColumn(rotation, i) * scale.getValue(i));
+}
+
+static Math::Matrix4 rotationAroundAxis(Math::Vector3d axis, float degrees) {
+	Math::Matrix4 matrix;
+	if (axis.getMagnitude() == 0)
+		return matrix;
+
+	axis.normalize();
+	float s = sinf(Math::deg2rad(degrees)), c = cosf(Math::deg2rad(degrees));
+	for (int row = 0; row < 3; row++)
+		for (int col = 0; col < 3; col++)
+			matrix(row, col) = axis.getValue(row) * axis.getValue(col) * (1 - c) + (row == col ? c : 0);
+	matrix(2, 1) += axis.x() * s;
+	matrix(1, 2) -= axis.x() * s;
+	matrix(0, 2) += axis.y() * s;
+	matrix(2, 0) -= axis.y() * s;
+	matrix(1, 0) += axis.z() * s;
+	matrix(0, 1) -= axis.z() * s;
+	return matrix;
+}
+
+// First around the X axis, then Y, then Z
+static Math::Matrix4 rotationFromAngles(const Math::Vector3d &angles) {
+	return rotationAroundAxis(Math::Vector3d(0, 0, 1), angles.z()) *
+		rotationAroundAxis(Math::Vector3d(0, 1, 0), angles.y()) *
+		rotationAroundAxis(Math::Vector3d(1, 0, 0), angles.x());
+}
+
+static Math::Vector3d getRotationAngles(const Math::Matrix4 &m) {
+	return Math::Vector3d(
+		Math::rad2deg(atan2f(m(2, 1), m(2, 2))),
+		Math::rad2deg(-asinf(CLIP<float>(m(2, 0), -1, 1))),
+		Math::rad2deg(atan2f(m(1, 0), m(0, 0))));
+}
+
+// Director returns both the axis and the angle negated
+static Datum getAxisAngle(const Math::Matrix4 &m) {
+	float angle = acosf(CLIP<float>((m(0, 0) + m(1, 1) + m(2, 2) - 1) / 2, -1, 1));
+	Math::Vector3d axis(m(1, 2) - m(2, 1), m(2, 0) - m(0, 2), m(0, 1) - m(1, 0));
+
+	if (angle < 1e-4f) {
+		axis = Math::Vector3d(1, 0, 0);
+	} else if (axis.getMagnitude() < 1e-3f) {
+		// Half a turn, the matrix is symmetric
+		int col = 0;
+		for (int i = 1; i < 3; i++)
+			if (m(i, i) > m(col, col))
+				col = i;
+		axis = getColumn(m, col);
+		axis.setValue(col, axis.getValue(col) + 1);
+		axis = -axis;
+	}
+	axis.normalize();
+
+	Datum result;
+	result.type = ARRAY;
+	result.u.farr = new FArray;
+	result.u.farr->arr.push_back(Datum(new VectorObject(axis)));
+	result.u.farr->arr.push_back(Datum((double)-Math::rad2deg(angle)));
+	return result;
+}
+
+TransformObject::TransformObject(const Math::Matrix4 &matrix) : ValueObject("transform"), _value(matrix), _matrix(&_value) {
+}
+
+TransformObject::TransformObject(Math::Matrix4 *matrix, const Datum &owner) : ValueObject("transform"), _matrix(matrix) {
+	_owner = owner;
+}
+
+TransformObject::TransformObject(const TransformObject &src) : ValueObject(src), _value(src.matrix()), _matrix(&_value) {
+}
+
+Common::String TransformObject::asString() {
+	Common::String result("transform(");
+	for (int col = 0; col < 4; col++) {
+		if (col)
+			result += ", ";
+		result += Common::String::format("%.5f,%.5f,%.5f,%.5f",
+			matrix()(0, col), matrix()(1, col), matrix()(2, col), matrix()(3, col));
+	}
+	return result + ")";
+}
+
+static const char *const transformProps[] = {
+	"position", "rotation", "scale", "axisAngle", "xAxis", "yAxis", "zAxis", nullptr
+};
+
+bool TransformObject::hasProp(const Common::String &propName) {
+	for (const char *const *prop = transformProps; *prop; prop++)
+		if (propName.equalsIgnoreCase(*prop))
+			return true;
+	return false;
+}
+
+Datum TransformObject::getProp(const Common::String &propName) {
+	if (propName.equalsIgnoreCase("position"))
+		return Datum(new VectorObject(getColumn(matrix(), 3)));
+	if (propName.equalsIgnoreCase("scale"))
+		return Datum(new VectorObject(getMatrixScale(matrix())));
+
+	Math::Matrix4 rotation = getMatrixRotation(matrix());
+	if (propName.equalsIgnoreCase("rotation"))
+		return Datum(new VectorObject(getRotationAngles(rotation)));
+	if (propName.equalsIgnoreCase("axisAngle"))
+		return getAxisAngle(rotation);
+	return Datum(new VectorObject(getColumn(rotation, tolower(propName[0]) - 'x')));
+}
+
+Datum TransformObject::getPropRef(const Common::String &propName) {
+	Datum d = getProp(propName);
+	if (d.type == OBJECT)
+		static_cast<VectorObject *>(d.u.obj)->setOwner(Datum(this), propName);
+	return d;
+}
+
+void TransformObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (propName.equalsIgnoreCase("axisAngle")) {
+		const VectorObject *axis = nullptr;
+		if (value.type == ARRAY && value.u.farr->arr.size() == 2 && isNumber(value.u.farr->arr[1]))
+			axis = LingoValues::toVector(value.u.farr->arr[0]);
+		if (axis)
+			setMatrixRotation(matrix(), rotationAroundAxis(axis->_vector, value.u.farr->arr[1].asFloat()), getMatrixScale(matrix()));
+		else
+			g_lingo->lingoError("transform: List of a vector and an angle expected");
+		return;
+	}
+
+	if (propName.hasSuffixIgnoreCase("Axis")) {
+		g_lingo->lingoError("transform: Access not supported");
+		return;
+	}
+
+	const VectorObject *vector = LingoValues::toVector(value);
+	if (!vector)
+		g_lingo->lingoError("transform: Vector expected");
+	else if (propName.equalsIgnoreCase("position"))
+		setColumn(matrix(), 3, vector->_vector);
+	else if (propName.equalsIgnoreCase("rotation"))
+		setMatrixRotation(matrix(), rotationFromAngles(vector->_vector), getMatrixScale(matrix()));
+	else if (propName.equalsIgnoreCase("scale"))
+		setMatrixRotation(matrix(), getMatrixRotation(matrix()), vector->_vector);
+}
+
+bool TransformObject::equals(const AbstractObject *obj) const {
+	const TransformObject *other = dynamic_cast<const TransformObject *>(obj);
+	return other && other->matrix() == matrix();
+}
+
+bool TransformObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) {
+	result = Datum(0);
+	if (op != '*')
+		return true;
+
+	const TransformObject *t1 = LingoValues::toTransform(d1);
+	const TransformObject *t2 = LingoValues::toTransform(d2);
+	const VectorObject *v2 = LingoValues::toVector(d2);
+	if (t1 && t2) {
+		result = Datum(new TransformObject(t1->matrix() * t2->matrix()));
+	} else if (t1 && v2) {
+		Math::Vector3d vector = v2->_vector;
+		t1->matrix().transform(&vector, true);
+		result = Datum(new VectorObject(vector));
+	} else {
+		g_lingo->lingoError("transform: Vector expected");
+	}
+	return true;
+}
+
+namespace LingoValues {
+
+template<typename T>
+static T *toValue(const Datum &d) {
+	return d.type == OBJECT && d.u.obj->getObjType() == kValueObj ? dynamic_cast<T *>(d.u.obj) : nullptr;
+}
+
+ColorObject *toColor(const Datum &d) { return toValue<ColorObject>(d); }
+VectorObject *toVector(const Datum &d) { return toValue<VectorObject>(d); }
+TransformObject *toTransform(const Datum &d) { return toValue<TransformObject>(d); }
+
+Common::Array<Datum> popArgs(int nargs) {
+	Common::Array<Datum> args(nargs);
+	while (nargs--)
+		args[nargs] = g_lingo->pop();
+	return args;
+}
+
+static bool getVector(const Common::Array<Datum> &args, Math::Vector3d &vector) {
+	if (args.size() == 1 && toVector(args[0])) {
+		vector = toVector(args[0])->_vector;
+		return true;
+	}
+
+	if (args.size() == 3 && isNumber(args[0]) && isNumber(args[1]) && isNumber(args[2])) {
+		vector = Math::Vector3d(args[0].asFloat(), args[1].asFloat(), args[2].asFloat());
+		return true;
+	}
+
+	g_lingo->lingoError("Vector expected");
+	return false;
+}
+
+bool getTranslation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
+	Math::Vector3d vector;
+	if (!getVector(args, vector))
+		return false;
+
+	matrix = Math::Matrix4();
+	setColumn(matrix, 3, vector);
+	return true;
+}
+
+bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
+	if (args.size() == 3 && toVector(args[0]) && toVector(args[1]) && isNumber(args[2])) {
+		// Around an axis through a point, which stays where it is
+		Math::Vector3d point = toVector(args[0])->_vector;
+		matrix = rotationAroundAxis(toVector(args[1])->_vector, args[2].asFloat());
+		Math::Vector3d moved = point;
+		matrix.transform(&moved, false);
+		setColumn(matrix, 3, point - moved);
+		return true;
+	}
+
+	Math::Vector3d vector;
+	if (!getVector(args, vector))
+		return false;
+
+	matrix = rotationFromAngles(vector);
+	return true;
+}
+
+bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
+	Math::Vector3d vector;
+	if (!getVector(args, vector))
+		return false;
+
+	matrix = Math::Matrix4();
+	for (int i = 0; i < 3; i++)
+		matrix(i, i) = vector.getValue(i);
+	return true;
+}
+
+// Methods. Those which return nothing push VOID.
+
+template<typename T>
+static T *getMe() {
+	return static_cast<T *>(g_lingo->_state->me.u.obj);
+}
+
+template<typename T>
+static void m_duplicate(int nargs) {
+	g_lingo->push(Datum(new T(*getMe<T>())));
+}
+
+static bool getIndex(const Datum &d, int count, int &index) {
+	index = d.asInt() - 1;
+	if (index >= 0 && index < count)
+		return true;
+	g_lingo->lingoError("Index out of range");
+	return false;
+}
+
+static void m_colorHexString(int nargs) {
+	byte r, g, b;
+	getMe<ColorObject>()->getRGB(r, g, b);
+	g_lingo->push(Datum(Common::String::format("#%02X%02X%02X", r, g, b)));
+}
+
+static void m_vectorGetAt(int nargs) {
+	int index;
+	Datum d = g_lingo->pop();
+	g_lingo->push(getIndex(d, 3, index) ? Datum((double)getMe<VectorObject>()->_vector.getValue(index)) : Datum());
+}
+
+static void m_vectorSetAt(int nargs) {
+	Datum value = g_lingo->pop();
+	Datum d = g_lingo->pop();
+	int index;
+	if (getIndex(d, 3, index))
+		getMe<VectorObject>()->set(index, value.asFloat());
+	g_lingo->pushVoid();
+}
+
+static void m_vectorNormalize(int nargs) {
+	VectorObject *me = getMe<VectorObject>();
+	if (me->_vector.getMagnitude() != 0)
+		me->set(me->_vector.getNormalized());
+	g_lingo->pushVoid();
+}
+
+static void m_vectorGetNormalized(int nargs) {
+	const Math::Vector3d &vector = getMe<VectorObject>()->_vector;
+	g_lingo->push(Datum(new VectorObject(vector.getMagnitude() != 0 ? vector.getNormalized() : vector)));
+}
+
+static bool popVector(Math::Vector3d &vector) {
+	Common::Array<Datum> args = popArgs(1);
+	if (getVector(args, vector))
+		return true;
+	g_lingo->pushVoid();
+	return false;
+}
+
+static void m_vectorDot(int nargs) {
+	Math::Vector3d v;
+	if (popVector(v))
+		g_lingo->push(Datum((double)Math::Vector3d::dotProduct(getMe<VectorObject>()->_vector, v)));
+}
+
+static void m_vectorCross(int nargs) {
+	Math::Vector3d v;
+	if (popVector(v))
+		g_lingo->push(Datum(new VectorObject(Math::Vector3d::crossProduct(getMe<VectorObject>()->_vector, v))));
+}
+
+static void m_vectorDistanceTo(int nargs) {
+	Math::Vector3d v;
+	if (popVector(v))
+		g_lingo->push(Datum((double)(getMe<VectorObject>()->_vector - v).getMagnitude()));
+}
+
+static void m_vectorAngleBetween(int nargs) {
+	Math::Vector3d v;
+	if (!popVector(v))
+		return;
+
+	const Math::Vector3d &me = getMe<VectorObject>()->_vector;
+	g_lingo->push(Datum((double)Math::rad2deg(atan2f(Math::Vector3d::crossProduct(me, v).getMagnitude(), Math::Vector3d::dotProduct(me, v)))));
+}
+
+static void m_transformGetAt(int nargs) {
+	int index;
+	Datum d = g_lingo->pop();
+	g_lingo->push(getIndex(d, 16, index) ? Datum((double)getMe<TransformObject>()->matrix()(index % 4, index / 4)) : Datum());
+}
+
+static void m_transformSetAt(int nargs) {
+	Datum value = g_lingo->pop();
+	Datum d = g_lingo->pop();
+	int index;
+	if (getIndex(d, 16, index))
+		getMe<TransformObject>()->matrix()(index % 4, index / 4) = value.asFloat();
+	g_lingo->pushVoid();
+}
+
+static void m_transformIdentity(int nargs) {
+	getMe<TransformObject>()->matrix() = Math::Matrix4();
+	g_lingo->pushVoid();
+}
+
+static void m_transformInvert(int nargs) {
+	getMe<TransformObject>()->matrix().inverse();
+	g_lingo->pushVoid();
+}
+
+static void m_transformInverse(int nargs) {
+	Math::Matrix4 matrix = getMe<TransformObject>()->matrix();
+	matrix.inverse();
+	g_lingo->push(Datum(new TransformObject(matrix)));
+}
+
+typedef bool (*GetMatrixFunc)(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
+
+static bool getOtherTransform(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
+	TransformObject *other = args.empty() ? nullptr : toTransform(args[0]);
+	if (!other) {
+		g_lingo->lingoError("Transform expected");
+		return false;
+	}
+	matrix = other->matrix();
+	return true;
+}
+
+// In the space of the parent, which moves the position, too
+template<GetMatrixFunc func>
+static void m_transformApply(int nargs) {
+	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
+	if (func(popArgs(nargs), matrix))
+		me = matrix * me;
+	g_lingo->pushVoid();
+}
+
+// In the space of the object itself
+template<GetMatrixFunc func>
+static void m_transformPreApply(int nargs) {
+	Math::Matrix4 &me = getMe<TransformObject>()->matrix(), matrix;
+	if (func(popArgs(nargs), matrix))
+		me = me * matrix;
+	g_lingo->pushVoid();
+}
+
+// The result has no scale
+static bool interpolate(const Common::Array<Datum> &args, Math::Matrix4 &result) {
+	const Math::Matrix4 &me = getMe<TransformObject>()->matrix();
+	Math::Matrix4 other;
+	if (!getOtherTransform(args, other))
+		return false;
+
+	double percent = args.size() > 1 ? args[1].asFloat() : 0;
+	if (percent < 0 || percent > 100) {
+		g_lingo->lingoError("Value out of range");
+		return false;
+	}
+
+	float t = percent / 100;
+	Math::Quaternion from(getMatrixRotation(me)), to(getMatrixRotation(other));
+	Math::Vector3d position = getColumn(me, 3) * (1 - t) + getColumn(other, 3) * t;
+	result = from.slerpQuat(to, t).toMatrix();
+	setColumn(result, 3, position);
+	return true;
+}
+
+static void m_transformInterpolate(int nargs) {
+	Math::Matrix4 result;
+	g_lingo->push(interpolate(popArgs(nargs), result) ? Datum(new TransformObject(result)) : Datum());
+}
+
+static void m_transformInterpolateTo(int nargs) {
+	Math::Matrix4 result;
+	if (interpolate(popArgs(nargs), result))
+		getMe<TransformObject>()->matrix() = result;
+	g_lingo->pushVoid();
+}
+
+static const MethodProto colorMethods[] = {
+	{ "duplicate",			m_duplicate<ColorObject>,				0, 0, 700 },
+	{ "hexString",			m_colorHexString,						0, 0, 700 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
+static const MethodProto vectorMethods[] = {
+	{ "angleBetween",		m_vectorAngleBetween,					1, 1, 850 },
+	{ "cross",				m_vectorCross,							1, 1, 850 },
+	{ "crossProduct",		m_vectorCross,							1, 1, 850 },
+	{ "distanceTo",			m_vectorDistanceTo,						1, 1, 850 },
+	{ "dot",				m_vectorDot,							1, 1, 850 },
+	{ "dotProduct",			m_vectorDot,							1, 1, 850 },
+	{ "duplicate",			m_duplicate<VectorObject>,				0, 0, 850 },
+	{ "getAt",				m_vectorGetAt,							1, 1, 850 },
+	{ "getNormalized",		m_vectorGetNormalized,					0, 0, 850 },
+	{ "normalize",			m_vectorNormalize,						0, 0, 850 },
+	{ "perpendicularTo",	m_vectorCross,							1, 1, 850 },
+	{ "setAt",				m_vectorSetAt,							2, 2, 850 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
+static const MethodProto transformMethods[] = {
+	{ "duplicate",			m_duplicate<TransformObject>,			0, 0, 850 },
+	{ "getAt",				m_transformGetAt,						1, 1, 850 },
+	{ "identity",			m_transformIdentity,					0, 0, 850 },
+	{ "interpolate",		m_transformInterpolate,					2, 2, 850 },
+	{ "interpolateTo",		m_transformInterpolateTo,				2, 2, 850 },
+	{ "inverse",			m_transformInverse,						0, 0, 850 },
+	{ "invert",				m_transformInvert,						0, 0, 850 },
+	{ "multiply",			m_transformApply<getOtherTransform>,	1, 1, 850 },
+	{ "preMultiply",		m_transformPreApply<getOtherTransform>,	1, 1, 850 },
+	{ "preRotate",			m_transformPreApply<getRotation>,		1, 3, 850 },
+	{ "preScale",			m_transformPreApply<getScale>,			1, 3, 850 },
+	{ "preTranslate",		m_transformPreApply<getTranslation>,	1, 3, 850 },
+	{ "rotate",				m_transformApply<getRotation>,			1, 3, 850 },
+	{ "scale",				m_transformApply<getScale>,				1, 3, 850 },
+	{ "setAt",				m_transformSetAt,						2, 2, 850 },
+	{ "translate",			m_transformApply<getTranslation>,		1, 3, 850 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
+void initMethods() {
+	ColorObject::initMethods(colorMethods);
+	VectorObject::initMethods(vectorMethods);
+	TransformObject::initMethods(transformMethods);
+}
+
+void cleanupMethods() {
+	ColorObject::cleanupMethods();
+	VectorObject::cleanupMethods();
+	TransformObject::cleanupMethods();
+}
+
+// Builtins
+
+static Datum makeRGB(const Common::Array<Datum> &args) {
+	if (args.size() == 1 && args[0].type == STRING) {
+		const char *hex = args[0].u.s->c_str();
+		uint32 color = strtoul(*hex == '#' ? hex + 1 : hex, nullptr, 16);
+		return Datum(new ColorObject(color >> 16, color >> 8, color));
+	}
+
+	if (args.size() != 3) {
+		g_lingo->lingoError("rgb: Three parameters expected");
+		return Datum();
+	}
+	return Datum(new ColorObject(toColorByte(args[0].asFloat()), toColorByte(args[1].asFloat()), toColorByte(args[2].asFloat())));
+}
+
+void b_rgb(int nargs) {
+	g_lingo->push(makeRGB(popArgs(nargs)));
+}
+
+void b_paletteIndex(int nargs) {
+	g_lingo->push(Datum(new ColorObject(toColorByte(g_lingo->pop().asFloat()))));
+}
+
+// color(#rgb, r, g, b) or color(#paletteIndex, index)
+void b_color(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	Common::String type = args[0].type == SYMBOL ? *args[0].u.s : Common::String();
+	args.remove_at(0);
+
+	if (type.equalsIgnoreCase("rgb")) {
+		g_lingo->push(makeRGB(args));
+	} else if (type.equalsIgnoreCase("paletteIndex") && args.size() == 1) {
+		g_lingo->push(Datum(new ColorObject(toColorByte(args[0].asFloat()))));
+	} else {
+		g_lingo->lingoError("color: Wrong parameters");
+		g_lingo->pushVoid();
+	}
+}
+
+void b_vector(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	Math::Vector3d vector;
+	if (nargs != 0 && nargs != 3) {
+		g_lingo->lingoError("vector: Three parameters expected");
+		g_lingo->pushVoid();
+	} else if (nargs == 0 || getVector(args, vector)) {
+		g_lingo->push(Datum(new VectorObject(vector)));
+	} else {
+		g_lingo->pushVoid();
+	}
+}
+
+void b_transform(int nargs) {
+	g_lingo->push(Datum(new TransformObject(Math::Matrix4())));
+}
+
+} // End of namespace LingoValues
+
+} // End of namespace Director

@@ -57,6 +57,7 @@ MODULE_OBJS = \
 	lingo/lingo-profiler.o \
 	lingo/lingo-the.o \
 	lingo/lingo-utils.o \
+	lingo/lingo-values.o \
 	lingo/lingodec/ast.o \
 	lingo/lingodec/context.o \
 	lingo/lingodec/codewritervisitor.o \

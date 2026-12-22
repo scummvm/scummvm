@@ -30,6 +30,7 @@
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 
 #include "director/lingo/xlibs/a/aiff.h"
 #include "director/lingo/xlibs/a/applecdxobj.h"
@@ -250,11 +251,13 @@ void Lingo::initMethods() {
 		_methods[mtd->name] = sym;
 	}
 	Window::initMethods(windowMethods);
+	LingoValues::initMethods();
 }
 
 void Lingo::cleanupMethods() {
 	_methods.clear();
 	Window::cleanupMethods();
+	LingoValues::cleanupMethods();
 }
 
 #define XLIBDEF(class, flags, version) \
