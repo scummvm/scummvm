@@ -18,11 +18,11 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_DESTRUCTION_TIMING_H
 #define CBLOOD_DESTRUCTION_TIMING_H
 #include "common/scummsys.h"
 namespace CBlood {
-// Calibration: recorded-opening-112114 and recorded-destruct-phases-112114.
 static const uint32 kDestructOpening[] = {
 	158424, 317652, 475876, 634704, 790672, 948532, 1108812, 1267368,
 	1427424, 1585724, 1745608, 1905212, 2065660, 2224476, 2383364, 2544192,

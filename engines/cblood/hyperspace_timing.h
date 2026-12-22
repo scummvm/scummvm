@@ -16,7 +16,9 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ *
  */
+
 #ifndef CBLOOD_HYPERSPACE_TIMING_H
 #define CBLOOD_HYPERSPACE_TIMING_H
 #include "common/scummsys.h"
