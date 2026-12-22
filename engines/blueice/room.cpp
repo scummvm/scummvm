@@ -94,7 +94,9 @@ void BlueIceEngine::roomLoad() {
 	soundStopAll();
 	_roomLoading = true;
 
-	// TODO: soot / snow init, spark reset, room start sound
+	// TODO: snow init, spark reset, room start sound
+	if (_room == 20)
+		sootInit();
 	if (_room == 8)
 		bubblesInit();
 

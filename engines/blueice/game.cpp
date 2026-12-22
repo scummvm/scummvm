@@ -113,7 +113,9 @@ void BlueIceEngine::mainLoop() {
 			ptrSelectCurrent();
 		}
 
-		// TODO: soot (room 20)
+		// The soot moves at each pass of the main loop, not in the room update
+		if (_room == 20)
+			sootUpdate();
 
 		// The room update runs every kRoomFrameDelay[room] / 2 ticks
 		if (kRoomFrameDelay[_room] / 2 <= _timerTicks)

@@ -159,8 +159,11 @@ struct Bubble {
 	int16 x, y;
 	int16 size;  // 0: one pixel, 1: ring, 2: burst
 	int16 speed;
-	int16 top;   // bursts above this height
+	int16 top;   // bursts above this height (172..217)
 };
+
+// Room 20 soot
+static const int kSootCount = 400;
 
 // Sparks: per room state, saved
 static const int kSparkRoomCount = 30;
@@ -259,6 +262,8 @@ public:
 	void bubblesNewWave();
 	void bubblesInit();
 	void bubblesUpdate();
+	void sootInit();
+	void sootUpdate();
 	void roomStateOnFlag(byte flag);
 	void roomStateFixVars(bool select);
 	void roomTimerArm(int timer);
@@ -436,6 +441,10 @@ private:
 	Bubble _bubbles[kBubbleMax];
 	int16 _bubbleCount;
 	int16 _bubbleWave; // next wave
+
+	// Room 20 soot (one more position than drawn: it gives the wobble of the last one)
+	int16 _sootX[kSootCount + 1];
+	int16 _sootY[kSootCount + 1];
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
 	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
 	// whether the spark of the room reached its end (used by the quotes)

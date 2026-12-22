@@ -83,6 +83,8 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_codeText, 0, sizeof(_codeText));
 	memset(_tvImages, 0, sizeof(_tvImages));
 	memset(_tvImageMade, 0, sizeof(_tvImageMade));
+	memset(_sootX, 0, sizeof(_sootX));
+	memset(_sootY, 0, sizeof(_sootY));
 	memset(_sparkLoopStart, 0, sizeof(_sparkLoopStart));
 	memset(_sparkLoopEnd, 0, sizeof(_sparkLoopEnd));
 	memset(_sparkDone, 0, sizeof(_sparkDone));
