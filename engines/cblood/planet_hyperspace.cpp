@@ -4,171 +4,241 @@
  * Distributed under the GNU General Public License, version 3 or later.
  * See the COPYING file for details.
  */
-#include "cblood/screen_controller.h"
+
+#include "cblood/atari_timing.h"
+#include "cblood/debug.h"
 #include "cblood/hyperspace.h"
 #include "cblood/hyperspace_timing.h"
+#include "cblood/planet_hyperspace.h"
+#include "cblood/screen_controller.h"
 #include "common/debug.h"
 
 namespace CBlood {
 
-void PlanetScreen::travelCountdown(uint phase) {
-	advancePalette();
-	_raster.countdown = 100;
-	WRITE_BE_UINT16(_depthState + 22, 0xff00);
-	uint32 start = _host.millis(), elapsed = 0;
-	do {
-		Planet::projectPoints(_renderer.screen, _depthPoints, _depthState, _state.localSeed, 4);
-		elapsed += (READ_BE_UINT16(_depthState + 26) + 1) * kTravelPointCycles[phase];
-		waitDestruct(start, elapsed);
-		advancePalette();
-	} while (!_host.shouldQuit() && int16(_raster.countdown) >= 0);
-	WRITE_BE_UINT16(_depthState + 22, 0);
+enum {
+	kBeforeRings,
+	kAfterRings
+};
+
+static const uint kJumpScriptBytes = 320;
+static const uint kRingHoldFrames = 2;
+static const uint32 kSweepStart = 0xff808000;
+static const uint32 kSweepLimit = 0xff000000;
+static const uint32 kSweepStep = 0x8000;
+
+void HyperspaceController::waitForEffect(uint32 start, uint32 cycles) {
+	_scene.waitForCycles(start, cycles, true);
+	if (_host.skipRequested()) {
+		_effectTime = start + Atari::cycleMillis(cycles);
+		_scene.advancePaletteTo(_effectTime);
+	}
 }
 
-bool PlanetScreen::runHyperspace() {
-	bool fromMap = _fromMap;
-	_fromMap = false;
-	_emptyView = _destroyQueued = _planetActive = false;
-	if (fromMap) _host.queueDraw(kRestore);
-	if (!_state.mapPlanet || _state.mapPlanet == _state.currentPlanet) {
-		_host.requestMap();
-		return !_host.shouldQuit();
-	}
-	WRITE_BE_UINT16(_planetState + 20, 0);
+void HyperspaceController::travelCountdown(uint phase) {
+	_scene.advancePalette();
+	_scene.raster.countdown = 100;
+	WRITE_BE_UINT16(_scene.depthState + Planet::Depth::kDepthStep, Planet::Depth::kRecedeStep);
+	const uint32 start = _host.skipRequested() ? _effectTime : _host.millis();
+	uint32 elapsed = 0;
+
+	do {
+		Planet::projectPoints(_renderer.screen, _scene.depthPoints, _scene.depthState, _state.localSeed, 4);
+		elapsed += (READ_BE_UINT16(_scene.depthState + Planet::Depth::kLastPoint) + 1) * kTravelPointCycles[phase];
+		waitForEffect(start, elapsed);
+		_scene.advancePalette();
+	} while (!_host.shouldQuit() && (int16)_scene.raster.countdown >= 0);
+	WRITE_BE_UINT16(_scene.depthState + Planet::Depth::kDepthStep, 0);
+}
+
+bool HyperspaceController::runHyperspace() {
+	_host.resetSkip();
+	_host.queueDraw(kRestore);
+	WRITE_BE_UINT16(_scene.data + Planet::kScanCountdown, 0);
 	_state.currentPlanet = _state.mapPlanet;
-	_panel.cursorYClamp = 50;
-	_panel.updateButtons(0x20);
-	_host.showRing(true);
-	if (_host.shouldQuit()) return false;
-	WRITE_BE_UINT16(_depthState, 123);
-	_depthState[3] = 0xf0;
-	memset(_renderer.screen + 18 * 160, 0, 128 * 160);
-	_sound.startSpeech(0x1d034);
-	debug(1, "cblood: hyperspace started");
-	byte script[320];
-	_resources.readResource(0x1a48a, script, sizeof(script));
-	_resources.readResource(0x1a2ee, _rasterDelays, sizeof(_rasterDelays));
-	PaletteSequence palette;
-	if (!palette.build(script, sizeof(script), _rasterColors, sizeof(_rasterColors)))
-		error("CBlood: invalid hyperspace palette script");
-	for (uint i = 0; i < 2; ++i) {
-		memset(_panel.digits + i * 6 + 2, 10, 3);
-		_panel.digits[i * 6 + 5] = 0xff;
-		Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, _panel.digits + i * 6);
-	}
-	if (!(_panel.pointerButtonLatch & 1)) {
-		_raster.step = 2;
-		_paletteEpoch = _host.millis();
-		_paletteFrames = 0;
-		_paletteActive = true;
-		WRITE_BE_UINT16(_depthState + 26, Planet::initPoints(_depthPoints, _state.localSeed));
-		travelCountdown(0);
-		_depthState[3] = 0;
-		byte table[94];
-		_resources.readResource(0x19bec, table, sizeof(table));
-		uint circle = 0;
-		uint32 start = _host.millis(), elapsed = 0;
-		for (uint record = 32; record < sizeof(table) && !(table[record] & 0x80) && !_host.shouldQuit(); record += 5) {
-			if (record + 5 > sizeof(table) || table[record] >= 4 || !table[record + 2] ||
-			    table[record + 2] > table[record + 1] || circle + table[record + 2] > ARRAYSIZE(kTravelRingCycles))
-				error("CBlood: invalid hyperspace pattern");
-			advancePalette();
-			_raster.step = Hyperspace::beginPattern(_depthState, table, table + record);
-			bool more;
-			do {
-				Hyperspace::circle(_renderer.screen, _depthState);
-				elapsed += kTravelRingCycles[circle++];
-				waitDestruct(start, elapsed);
-				more = Hyperspace::nextCircle(_depthState);
-			} while (more && !_host.shouldQuit());
-			if (_panel.pointerButtonLatch & 1) break;
-		}
-		if (!(_panel.pointerButtonLatch & 1) && !_host.shouldQuit()) travelCountdown(1);
-	}
-	debug(1, "cblood: hyperspace effects %s", (_panel.pointerButtonLatch & 1) ? "skipped" : "completed");
-	advancePalette();
-	_paletteActive = false;
-	_renderer.clearRasterPalette();
-	_renderer.splitPalette = false;
-	if (_host.shouldQuit()) return false;
-	if (!(_panel.pointerButtonLatch & 1)) {
-		for (uint frame = 0; frame < 2 && !_host.shouldQuit(); ++frame)
+	_panel.hand.maxY = kTransitionLimit;
+	_panel.updateButtons(controlBit(kHyperspace));
+	_host.showRing(kPlanetRing, true);
+
+	if (_host.shouldQuit())
+		return false;
+
+	prepareDeparture();
+	if (!(_panel.hand.pressed & kHandRight))
+		playTravelEffects();
+
+	debugC(1, kDebugNavigation, "cblood: hyperspace effects %s",
+			(_host.skipRequested() || (_panel.hand.pressed & kHandRight)) ? "skipped" : "completed");
+	_scene.advancePalette();
+	_scene.paletteActive = false;
+
+	if (!(_panel.hand.pressed & kHandRight)) {
+		for (uint frame = 0; frame < kRingHoldFrames && !_host.skipRequested() && !_host.shouldQuit(); ++frame)
 			_host.waitFrame();
 	}
-	memset(_renderer.screen + 18 * 160, 0, 128 * 160);
-	_sound.startSpeech(0x1d184);
-	Planet::formatDigits(_panel.digits, byte(_state.currentPlanet));
-	Planet::formatDigits(_panel.digits + 6, byte(_state.currentPlanet >> 8) & 127);
+
+	_renderer.clearRasterPalette();
+	_renderer.splitPalette = false;
+	if (_host.shouldQuit())
+		return false;
+
+	playArrival();
+	if (_host.shouldQuit())
+		return false;
+
+	const bool arrived = showDestination();
+	_host.resetSkip();
+	return arrived;
+}
+
+void HyperspaceController::prepareDeparture() {
+	WRITE_BE_UINT16(_scene.depthState + Planet::Depth::kRadius, 123);
+	_scene.depthState[Planet::Depth::kColor] = 0xf0;
+	Planet::clearViewport(_renderer.screen);
+	if (!_host.skipRequested())
+		_sound.startSpeech(Sound::kHyperspaceActivated);
+	debugC(1, kDebugNavigation, "cblood: hyperspace started");
+	byte script[kJumpScriptBytes];
+	_resources.readResource(Atari::kJumpSequence, script, sizeof(script));
+	_resources.readResource(Atari::kRasterDelays, _scene.rasterDelays, sizeof(_scene.rasterDelays));
+	PaletteSequence palette;
+	if (!palette.build(script, sizeof(script), _scene.rasterColors, sizeof(_scene.rasterColors)))
+		error("CBlood: invalid hyperspace palette script");
+
+	_panel.clearLocation();
+}
+
+void HyperspaceController::playTravelEffects() {
+	_scene.raster.step = 2;
+	_scene.paletteEpoch = _host.millis();
+	_effectTime = _scene.paletteEpoch;
+	_scene.paletteFrames = 0;
+	_scene.paletteActive = true;
+	_scene.initDepthPoints();
+	travelCountdown(kBeforeRings);
+	drawTravelRings();
+
+	if (!(_panel.hand.pressed & kHandRight) && !_host.shouldQuit())
+		travelCountdown(kAfterRings);
+}
+
+void HyperspaceController::drawTravelRings() {
+	_scene.depthState[Planet::Depth::kColor] = 0;
+	byte table[Hyperspace::kTableBytes];
+	_resources.readResource(Atari::kTravelRings, table, sizeof(table));
+
+	uint circle = 0;
+	const uint32 start = _host.skipRequested() ? _effectTime : _host.millis();
+	uint32 elapsed = 0;
+
+	for (uint pos = Hyperspace::kPatternStart; pos < sizeof(table); pos += Hyperspace::kPatternBytes) {
+		if ((table[pos] & Hyperspace::kPatternEnd) || _host.shouldQuit())
+			break;
+
+		if (sizeof(table) - pos < Hyperspace::kPatternBytes)
+			error("CBlood: truncated hyperspace pattern");
+
+		const Hyperspace::Pattern pattern(table + pos);
+		if (!pattern.valid(ARRAYSIZE(kTravelRingCycles) - circle))
+			error("CBlood: invalid hyperspace pattern");
+
+		_scene.advancePalette();
+		_scene.raster.step = Hyperspace::beginPattern(_scene.depthState, table, pattern);
+
+		bool more;
+		do {
+			Hyperspace::circle(_renderer.screen, _scene.depthState);
+			elapsed += kTravelRingCycles[circle++];
+			waitForEffect(start, elapsed);
+			more = Hyperspace::nextCircle(_scene.depthState);
+		} while (more && !_host.shouldQuit());
+
+		if (_panel.hand.pressed & kHandRight)
+			break;
+	}
+}
+
+void HyperspaceController::playArrival() {
+	Planet::clearViewport(_renderer.screen);
+	if (!_host.skipRequested())
+		_sound.startSpeech(Sound::kHyperspaceArrival);
+	_panel.setCoordinates(CockpitPanel::kLocation, _state.currentPlanet);
 	_host.queueDraw(kDigits);
-	WRITE_BE_UINT16(_depthState + 26, Planet::initPoints(_depthPoints, _state.localSeed));
-	WRITE_BE_UINT32(_depthState + 18, 0x8000);
-	uint32 phase = 0xff808000, start = _host.millis(), elapsed = 0;
+	_scene.initDepthPoints();
+	WRITE_BE_UINT32(_scene.depthState + Planet::Depth::kPhaseStep, kSweepStep);
+	uint32 phase = kSweepStart;
+	const uint32 start = _host.millis();
+	uint32 elapsed = 0;
+
 	do {
-		WRITE_BE_UINT32(_depthState + 22, phase);
-		Planet::projectPoints(_renderer.screen, _depthPoints, _depthState, _state.localSeed);
-		elapsed += (READ_BE_UINT16(_depthState + 26) + 1) * kTravelSweepCycles;
-		waitDestruct(start, elapsed);
-		phase += READ_BE_UINT32(_depthState + 18);
-	} while (phase >= 0xff000000 && !_host.shouldQuit());
-	WRITE_BE_UINT32(_depthState + 18, 0);
-	WRITE_BE_UINT32(_depthState + 22, 0);
-	if (_host.shouldQuit()) return false;
-	_sound.startSpeech(0x1d016);
-	_panel.pointerButton = _panel.pointerButtonLatch = 0;
-	_planetState[24] &= 0x7f;
-	WRITE_BE_UINT16(_planetState + 26, _state.currentPlanet);
-	if (_state.resolvePlanet()) {
-		_planetState[24] |= 0x80;
-		_panel.updateButtons(0);
-		_panel.cursorYClamp = 104;
-		_emptyView = true;
-		debug(1, "cblood: hyperspace arrived at a destroyed planet");
+		WRITE_BE_UINT32(_scene.depthState + Planet::Depth::kDepthStep, phase);
+		Planet::projectPoints(_renderer.screen, _scene.depthPoints, _scene.depthState, _state.localSeed);
+		elapsed += (READ_BE_UINT16(_scene.depthState + Planet::Depth::kLastPoint) + 1) * kTravelSweepCycles;
+		_scene.waitForCycles(start, elapsed, true);
+		phase += READ_BE_UINT32(_scene.depthState + Planet::Depth::kPhaseStep);
+	} while (phase >= kSweepLimit && !_host.shouldQuit());
+
+	WRITE_BE_UINT32(_scene.depthState + Planet::Depth::kPhaseStep, 0);
+	WRITE_BE_UINT32(_scene.depthState + Planet::Depth::kDepthStep, 0);
+}
+
+bool HyperspaceController::showDestination() {
+	_sound.startSpeech(Sound::kVisionSpaceActivated);
+	_panel.hand.held = _panel.hand.pressed = 0;
+	const bool destroyed = Planet::resolve(_scene.data, _state);
+	if (destroyed) {
+		_panel.updateButtons(kNoButtons);
+		_panel.hand.maxY = kEmptyViewLimit;
+		_scene.view = Planet::kEmpty;
+		debugC(1, kDebugNavigation, "cblood: hyperspace arrived at a destroyed planet");
+
 		return true;
 	}
-	Planet::initBuffer(_packedPlanet, _renderer.screen);
+
+	Planet::initBuffer(_scene.packed, _renderer.screen);
 	revealArrival();
-	_panel.updateButtons(0x1c0);
-	_panel.pointerButton = _panel.pointerButtonLatch = 0;
-	_panel.cursorYClamp = 109;
-	WRITE_BE_UINT16(_planetState + 28, 40);
-	Planet::curve(_planetState + 28);
-	_host.waitForDraw();
-	_renderPoint = _planetFrames = 0;
-	_planetPacer.reset(_host.millis());
-	_planetActive = true;
-	debug(1, "cblood: hyperspace arrival complete %u,%u", byte(_state.currentPlanet), byte(_state.currentPlanet >> 8));
+	_panel.updateButtons(kPlanetButtons);
+	_panel.hand.held = _panel.hand.pressed = 0;
+	_panel.hand.maxY = kCockpitLimit;
+	_scene.startRotation();
+	debugC(1, kDebugNavigation, "cblood: hyperspace arrival complete %u,%u", (byte)_state.currentPlanet,
+			(byte)(_state.currentPlanet >> 8));
 	return !_host.shouldQuit();
 }
 
-void PlanetScreen::revealArrival() {
-	_panel.pointerButtonLatch = 0;
-	_planetState[24] &= 0x7f;
-	uint16 palette;
-	Planet::terrain(_terrain, _planetState, _state.currentPlanet, _state.localSeed, palette,
-		[this](int) { _host.pumpFrames(); });
-	byte paletteSource[450];
-	_resources.readResource(0x1aa32, paletteSource, sizeof(paletteSource));
-	Planet::palettes(_planetColors, paletteSource, palette);
-	_renderer.setPlanetPalette(_planetColors);
-	_renderer.splitPalette = true;
-	WRITE_BE_UINT16(_planetState + 30, 0);
-	WRITE_BE_UINT16(_planetState + 28, 1);
-	_planetPacer.reset(_host.millis());
+void HyperspaceController::revealArrival() {
+	_panel.hand.pressed = 0;
+	_scene.data[Planet::kSelection] &= ~Planet::kDestroyed;
+	_scene.generateSurface();
+	WRITE_BE_UINT16(_scene.data + Planet::kRotation, 0);
+	WRITE_BE_UINT16(_scene.data + Planet::kCurve, 1);
+	_scene.pacer.reset(_host.millis());
+
 	do {
-		WRITE_BE_UINT16(_planetState + 28, READ_BE_UINT16(_planetState + 28) + 3);
-		Planet::curve(_planetState + 28);
-		uint total = 48 * (READ_BE_UINT16(_planetState + 28) + 1) * 4, done = 0;
-		while (done < total && !_host.shouldQuit()) {
-			uint count = MIN(_planetPacer.advance(_host.millis(), _sound.isPlaying()), total - done);
-			Planet::renderRange(_packedPlanet, _terrain + 4, _planetState + 28, done, done + count, [](int, int, uint16) {});
+		WRITE_BE_UINT16(_scene.data + Planet::kCurve, READ_BE_UINT16(_scene.data + Planet::kCurve) + 3);
+		Planet::curve(_scene.data + Planet::kCurve);
+
+		uint total = Planet::pointCount(_scene.data + Planet::kCurve), done = 0;
+
+		while (done < total && !_host.shouldQuit() && !_host.skipRequested()) {
+			uint count = MIN(_scene.pacer.advance(_host.millis(), _sound.isPlaying()), total - done);
+			Planet::drawSurface(_scene.packed, _scene.terrain, _scene.data, done, count);
 			done += count;
 			_host.pumpFrames();
-			if (done < total) _host.delay(1);
+
+			if (done < total)
+				_host.delay(1);
 		}
-		_host.queueDraw(kPlanet);
-		_host.waitForDraw();
-		_planetState[31] -= 2;
-	} while (READ_BE_UINT16(_planetState + 28) != 38 && !_host.shouldQuit());
-	_panel.pointerButtonLatch = 0;
+
+		if (done < total && _host.skipRequested())
+			Planet::drawSurface(_scene.packed, _scene.terrain, _scene.data, done, total - done);
+
+		if (!_host.skipRequested() || READ_BE_UINT16(_scene.data + Planet::kCurve) == Planet::kFullSpan) {
+			_host.queueDraw(kPlanet);
+			_host.waitForDraw();
+		}
+		Planet::rotate(_scene.data);
+	} while (READ_BE_UINT16(_scene.data + Planet::kCurve) != Planet::kFullSpan && !_host.shouldQuit());
+	_panel.hand.pressed = 0;
 }
+
 } // namespace CBlood

@@ -18,163 +18,223 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #include "cblood/game_state.h"
 #include "cblood/native_clock.h"
 #include "cblood/planet.h"
-#include "cblood/upcom_gate.h"
+#include "cblood/upcom_data.h"
+#include "common/serializer.h"
 #include "common/str.h"
+
 namespace CBlood {
-GameState::GameState() : protectionFailure(false), forceHandTremor(0),
-	language(Startup::kNoLanguage), planetRandom("cblood-planets"),
-	destroyedCount(0), destroyWriteOffset(0), oorxxVisitScan(0xffff), oorxxVisitOffset(0),
-	carriedAlienOffset(0xffff), upcomRace(0),
-	currentPlanet(0), alienOffset(0), alienState(0), bloodDeadline(12000), disintegrationCredit(0),
-	localSeed(0), gameStartMillis(0) {
+
+GameState::GameState()
+	: protectionFailure(false),
+	  forceHandTremor(0),
+	  language(Startup::kNoLanguage),
+	  planetRandom("cblood-planets"),
+	  destroyedCount(0),
+	  destroyWriteOffset(0),
+	  oorxxVisitScan(0xffff),
+	  oorxxVisitOffset(0),
+	  carriedAlienOffset(0xffff),
+	  upcomRace(0),
+	  currentPlanet(0),
+	  alienOffset(0),
+	  alienState(0),
+	  bloodDeadline(12000),
+	  disintegrationCredit(0),
+	  localSeed(0),
+	  gameStartMillis(0) {
 	memset(destroyedCoords, 0, sizeof(destroyedCoords));
 	memset(alienPlanets, 0, sizeof(alienPlanets));
 }
-uint16 GameState::gameClock(uint32 playTime) const {
-	return Planet::clockValue(playTime - gameStartMillis);
-}
+
 void GameState::setProtectionFailure(bool enabled) {
 	protectionFailure = enabled;
 	forceHandTremor = enabled ? 1 : 0;
 	bloodDeadline = enabled ? 0 : 12000;
 }
+
 bool GameState::restoreNativeClock(uint32 playTime) {
 	uint32 elapsedMillis;
-	if (!NativeClock::decodeTime(nativeSaveState + NativeSave::kClockOffset + 3, elapsedMillis))
+
+	if (!NativeClock::decodeTime(NativeSave::Runtime(nativeSaveState).savedTime(), elapsedMillis))
 		return false;
+
 	gameStartMillis = playTime - elapsedMillis;
 	return true;
 }
 
 bool GameState::prepareNativeSave(byte *workspace, const byte *selected, const byte *clock, uint16 elapsed) {
-	if (dialogue.size() < 0x1830) return false;
-	WRITE_BE_UINT16(nativeSaveState, disintegrationCredit);
-	WRITE_BE_UINT16(nativeSaveState + 0x08, elapsed);
-	WRITE_BE_UINT16(nativeSaveState + 0x0a, bloodDeadline);
-	WRITE_BE_UINT16(nativeSaveState + 0x0c, forceHandTremor);
-	WRITE_BE_UINT16(nativeSaveState + 0x9a, destroyedCount);
-	WRITE_BE_UINT16(nativeSaveState + 0x9c, currentPlanet);
-	WRITE_BE_UINT16(nativeSaveState + 0x9e, alienOffset);
-	WRITE_BE_UINT16(nativeSaveState + 0xa0, alienState);
-	WRITE_BE_UINT16(nativeSaveState + 0xa2, carriedAlienOffset);
-	memcpy(nativeSaveState + 0xa4, alienPlanets, sizeof(alienPlanets));
-	memcpy(nativeSaveState + 0x1a4, destroyedCoords, sizeof(destroyedCoords));
-	WRITE_BE_UINT16(nativeSaveState + 0x2a4, destroyWriteOffset);
-	WRITE_BE_UINT16(nativeSaveState + 0x2a6, oorxxVisitScan);
-	WRITE_BE_UINT16(nativeSaveState + 0x2a8, oorxxVisitOffset);
-	memcpy(nativeSaveState + 0x2aa, visitedPlanets, sizeof(visitedPlanets));
-	WRITE_BE_UINT16(nativeSaveState + 0x3aa, alienRewrite);
-	NativeSave::prepare(workspace, selected, &dialogue[0x1730], nativeSaveState, clock);
+	Dialogue::Flags flags = scriptFlags();
+	if (!flags.hasBytes(NativeSave::kPackedSize))
+		return false;
+
+	NativeSave::syncRuntime(*this, NativeSave::kStore);
+	WRITE_BE_UINT16(nativeSaveState + NativeSave::kElapsed, elapsed);
+	NativeSave::prepare(workspace, selected, flags.data(), nativeSaveState, clock);
+
 	return true;
 }
 
-NativeSave::LoadResult GameState::restoreNativeSave(const byte *workspace, uint32 readCount,
-		bool readFailed, byte *selected, byte *icons, uint iconSize) {
-	if (dialogue.size() < 0x1830 || (icons && iconSize < 0x101 + 110 * 38 + 1))
+NativeSave::LoadResult GameState::restoreNativeSave(
+		const byte *workspace, uint32 readCount, bool readFailed, byte *selected) {
+	Dialogue::Flags flags = scriptFlags();
+	if (!flags.hasBytes(NativeSave::kPackedSize))
 		return NativeSave::kInvalidRead;
-	NativeSave::LoadResult result = NativeSave::restore(workspace, readCount, readFailed,
-		selected, &dialogue[0x1730], nativeSaveState);
-	if (result != NativeSave::kLoaded) return result;
-	disintegrationCredit = READ_BE_UINT16(nativeSaveState);
-	bloodDeadline = READ_BE_UINT16(nativeSaveState + 0x0a);
-	forceHandTremor = READ_BE_UINT16(nativeSaveState + 0x0c);
-	destroyedCount = READ_BE_UINT16(nativeSaveState + 0x9a);
-	currentPlanet = READ_BE_UINT16(nativeSaveState + 0x9c);
-	alienOffset = READ_BE_UINT16(nativeSaveState + 0x9e);
-	alienState = READ_BE_UINT16(nativeSaveState + 0xa0);
-	carriedAlienOffset = READ_BE_UINT16(nativeSaveState + 0xa2);
-	memcpy(alienPlanets, nativeSaveState + 0xa4, sizeof(alienPlanets));
-	memcpy(destroyedCoords, nativeSaveState + 0x1a4, sizeof(destroyedCoords));
-	destroyWriteOffset = READ_BE_UINT16(nativeSaveState + 0x2a4);
-	oorxxVisitScan = READ_BE_UINT16(nativeSaveState + 0x2a6);
-	oorxxVisitOffset = READ_BE_UINT16(nativeSaveState + 0x2a8);
-	memcpy(visitedPlanets, nativeSaveState + 0x2aa, sizeof(visitedPlanets));
-	alienRewrite = READ_BE_UINT16(nativeSaveState + 0x3aa);
-	if (icons)
-		for (uint i = 0; i < 111; ++i) icons[0x101 + i * 38] = nativeSaveState[0x1a + i];
+
+	const NativeSave::LoadResult result =
+			NativeSave::restore(workspace, readCount, readFailed, selected, flags.data(), nativeSaveState);
+	if (result != NativeSave::kLoaded)
+		return result;
+
+	NativeSave::syncRuntime(*this, NativeSave::kRestore);
+
 	return result;
 }
 
 bool GameState::disintegrateAlien() {
-	bloodDeadline = uint16(bloodDeadline + disintegrationCredit);
-	if (int16(carriedAlienOffset) < 0) return false;
-	const uint bit = UpcomGate::alienBit(carriedAlienOffset);
-	const uint index = 0x1730 + bit / 8;
-	if (index >= dialogue.size()) error("CBlood: invalid disintegration target");
-	carriedAlienOffset = 0xffff;
-	dialogue[index] &= ~byte(1u << (bit & 7));
+	bloodDeadline = (uint16)(bloodDeadline + disintegrationCredit);
+
+	if ((int16)carriedAlienOffset < 0)
+		return false;
+
+	Dialogue::Flags flags = scriptFlags();
+	if (!flags.assign(Alien::flagBit(carriedAlienOffset, Alien::kAlive), false))
+		error("CBlood: invalid disintegration target");
+
+	carriedAlienOffset = Alien::kNone;
 	return true;
 }
 
 bool GameState::initCoordinates() {
-	return Planet::initCoordinates(alienPlanets, alienOffset,
-		[this]() { return planetRandom.getRandomNumber(0xffffff); });
+	return Planet::initCoordinates(alienPlanets, alienOffset, [this]() {
+		return planetRandom.getRandomNumber(0xffffff);
+	});
+}
+
+int GameState::findResident() {
+	const AlienTable table = aliens();
+	for (int offset = Alien::kLastOffset; offset >= 0; offset -= Alien::kRecordSize) {
+		if (table.location(offset).coordinates() == currentPlanet)
+			return offset;
+	}
+
+	return -1;
+}
+
+bool GameState::hasDestroyedCoord(uint16 marked) const {
+	for (uint offset = 0; offset < sizeof(alienPlanets); offset += sizeof(uint16)) {
+		if (READ_BE_UINT16(alienPlanets + offset) == marked)
+			return true;
+	}
+
+	for (uint offset = 0; offset < sizeof(destroyedCoords); offset += sizeof(uint16)) {
+		if (READ_BE_UINT16(destroyedCoords + offset) == marked)
+			return true;
+	}
+
+	return false;
+}
+
+void GameState::relocateAlien(uint16 location) {
+	if (!Alien::validOffset(alienRewrite))
+		error("CBlood: invalid alien rewrite offset");
+
+	aliens().setHome(alienRewrite, location);
+	alienOffset = alienRewrite;
+}
+
+void GameState::lookupVisit(uint16 key) {
+	const uint visitCount = sizeof(visitedPlanets) / sizeof(uint16);
+	for (uint i = 0; i < visitCount; ++i) {
+		if (READ_BE_UINT16(visitedPlanets + i * sizeof(uint16)) == key) {
+			oorxxVisitScan = visitCount - 1 - i;
+			return;
+		}
+	}
 }
 
 bool GameState::resolvePlanet() {
-	alienOffset = oorxxVisitScan = 0xffff;
+	alienOffset = Alien::kNone;
 	alienState = 0;
-	uint16 search = currentPlanet;
-	for (int offset = 252; offset >= 0; offset -= 4) {
-		uint16 coordinate = READ_BE_UINT16(alienPlanets + offset);
-		if ((coordinate & 0x7fff) != currentPlanet) continue;
-		if (coordinate & 0x8000) return true;
-		alienOffset = offset;
-		break;
-	}
-	if (int16(alienOffset) < 0) {
-		search |= 0x8000;
-		for (uint offset = 0; offset < 512; offset += 2) {
-			const byte *word = offset < 256 ? alienPlanets + offset : destroyedCoords + (offset - 256);
-			if (READ_BE_UINT16(word) == search) return true;
-		}
-		if (int16(alienRewrite) >= 0) {
-			if (alienRewrite > 252 || (alienRewrite & 3)) error("CBlood: invalid alien rewrite offset");
-			search &= 0x7fff;
-			WRITE_BE_UINT16(alienPlanets + alienRewrite, search);
-			WRITE_BE_UINT16(alienPlanets + alienRewrite + 2, search);
-			alienOffset = alienRewrite;
+	oorxxVisitScan = 0xffff;
+
+	uint16 visitKey = currentPlanet;
+	const int resident = findResident();
+	if (resident >= 0) {
+		if (aliens().location(resident).destroyed())
+			return true;
+
+		alienOffset = resident;
+	} else {
+		visitKey |= Alien::kDestroyed;
+		if (hasDestroyedCoord(visitKey))
+			return true;
+
+		if ((int16)alienRewrite >= 0) {
+			visitKey &= Alien::kCoordinate;
+			relocateAlien(visitKey);
 		}
 	}
-	if (int16(alienOffset) >= 0) {
-		if (dialogue.size() < 0x1770) error("CBlood: missing alien state");
-		alienState = UpcomGate::readAlienFlags(&dialogue[0x1730], UpcomGate::alienBit(alienOffset));
+
+	if (alienOffset != Alien::kNone) {
+		const Dialogue::Flags flags = scriptFlags();
+		if (!flags.hasBytes(Dialogue::kAlienStateBytes) || !flags.readAlien(alienOffset, alienState))
+			error("CBlood: missing alien state");
 	}
-	for (uint i = 0; i < 128; ++i) {
-		if (READ_BE_UINT16(visitedPlanets + i * 2) == search) {
-			oorxxVisitScan = 127 - i;
-			break;
-		}
-	}
+
+	lookupVisit(visitKey);
 	return false;
 }
 
 bool GameState::destroyPlanet() {
-	if (dialogue.size() < 0x1770) return false;
-	if (int16(alienOffset) >= 0 && (alienOffset > 252 || (alienOffset & 3))) return false;
-	if (int16(alienOffset) < 0 && destroyWriteOffset > 254) return false;
-	byte *bits = &dialogue[0x1730];
-	auto clearBit = [bits](uint bit) { bits[bit / 8] &= ~(1 << (bit & 7)); };
+	Dialogue::Flags flags = scriptFlags();
+	if (!flags.hasBytes(Dialogue::kAlienStateBytes))
+		return false;
+
+	if ((int16)alienOffset >= 0 && !Alien::validOffset(alienOffset))
+		return false;
+
+	if ((int16)alienOffset < 0 && destroyWriteOffset > sizeof(destroyedCoords) - sizeof(uint16))
+		return false;
+
+	const uint kDestructionLimits = 10;
 	++destroyedCount;
-	if (destroyedCount <= 10) clearBit(39 + destroyedCount);
-	if (int16(alienOffset) < 0) {
-		WRITE_BE_UINT16(destroyedCoords + destroyWriteOffset, currentPlanet | 0x8000);
+	if (destroyedCount <= kDestructionLimits)
+		flags.assign(Dialogue::kNoPlanetsLost + destroyedCount - 1, false);
+
+	if ((int16)alienOffset < 0) {
+		WRITE_BE_UINT16(destroyedCoords + destroyWriteOffset, currentPlanet | Alien::kDestroyed);
+
 		// Native code writes the byte-wrapped next offset into the cache, not its cursor.
-		uint16 next = (destroyWriteOffset & 0xff00) | byte(destroyWriteOffset + 2);
+		uint16 next = (destroyWriteOffset & 0xff00) | (byte)(destroyWriteOffset + 2);
 		WRITE_BE_UINT16(destroyedCoords + 128, next);
 	} else {
-		alienPlanets[alienOffset] |= 0x80;
-		const uint16 firstBit = UpcomGate::alienBit(alienOffset);
-		alienState = UpcomGate::readAlienFlags(bits, firstBit);
-		clearBit(firstBit);
-		clearBit(firstBit + 1);
-		clearBit(firstBit + 4);
-		alienOffset = 0xffff;
+		aliens().markDestroyed(alienOffset);
+		flags.readAlien(alienOffset, alienState);
+		flags.assign(Alien::flagBit(alienOffset, Alien::kAlive), false);
+		flags.assign(Alien::flagBit(alienOffset, Alien::kNotLostWithPlanet), false);
+		flags.assign(Alien::flagBit(alienOffset, Alien::kDynamicTerrain), false);
+		alienOffset = Alien::kNone;
 	}
+
 	return true;
+}
+
+void GameState::synchronize(Common::Serializer &s) {
+	s.syncAsByte(language);
+	s.syncAsUint16BE(mapPlanet);
+	s.syncAsUint32BE(localSeed);
+
+	uint32 seed = planetRandom.getSeed();
+	s.syncAsUint32BE(seed);
+
+	if (s.isLoading())
+		planetRandom.setSeed(seed);
+
+	s.syncBytes(dialogue.data(), dialogue.size());
 }
 
 } // namespace CBlood

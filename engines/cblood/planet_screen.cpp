@@ -18,261 +18,429 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
-#include "cblood/screen_controller.h"
+
+#include "cblood/debug.h"
 #include "cblood/native_clock.h"
-#include "common/config-manager.h"
+#include "cblood/native_save.h"
+#include "cblood/screen_controller.h"
 #include "common/debug.h"
+#include "common/memstream.h"
+#include "common/serializer.h"
 #include "common/stream.h"
 #include "common/system.h"
 
 namespace CBlood {
-PlanetScreen::PlanetScreen(ScreenController &host, GameState &state, Resources &resources,
-	Renderer &renderer, CockpitPanel &panel, Sound &sound)
+
+PlanetScreen::PlanetScreen(ScreenController &host, GameState &state, Resources &resources, Renderer &renderer,
+		CockpitPanel &panel, Sound &sound)
 	: Screen(host, state, resources, renderer, panel, sound),
-	_destroyQueued(false), _emptyView(false), _paletteActive(false),
-	_renderPoint(0), _planetFrames(0), _planetActive(false) {
-	memset(_terrain, 0, sizeof(_terrain));
-	memset(_packedPlanet, 0, sizeof(_packedPlanet));
-}
+	  _options(host.options()),
+	  _scene(*this),
+	  _blast(*this, _scene),
+	  _geophoto(*this, _scene, _options),
+	  _travel(*this, _scene),
+	  _window(*this, _options),
+	  _pilot(*this, _window, _options),
+	  _upcom(*this, _window, _options),
+	  _landing(*this, _window, _upcom, _pilot.model()) {}
+
 void PlanetScreen::initData() {
-	_atariDrawTiming = ConfMan.hasKey("original_atari_behavior") && ConfMan.getBool("original_atari_behavior");
-	_resources.readResource(0x16ab8, _state.nativeSaveState, sizeof(_state.nativeSaveState));
-	_raster = {_resources.readU16(0x1a2dc), _resources.readU16(0x1a2de), _resources.readU16(0x1a2e0), _resources.readU16(0x1a2e2)};
-	_state.oorxxVisitScan = _resources.readU16(0x16d5e);
-	_state.oorxxVisitOffset = _resources.readU16(0x16d60);
-	_state.carriedAlienOffset = _resources.readU16(0x16b5a);
-	_resources.readResource(0x1d242, _rasterColors, sizeof(_rasterColors));
-	_state.destroyedCount = _resources.readU16(0x16b52);
-	_state.destroyWriteOffset = _resources.readU16(0x16d5c);
-	_resources.readResource(0x16c5c, _state.destroyedCoords, sizeof(_state.destroyedCoords));
-	_resources.readResource(0x16d62, _state.visitedPlanets, sizeof(_state.visitedPlanets));
-	_resources.readResource(0x18846, _upcomActions, sizeof(_upcomActions));
-	_upcomDictionaryPhase = _resources.readU16(0x19008);
-	_upcomDictionaryBase = _resources.readU16(0x1900a);
-	_upcomMarkerShift = _resources.readU16(0x19540);
-	_upcomSession.cursor = _resources.readU16(0x18fe6);
-	_upcomMouthPhase = _resources.readU8(0x18f41);
-	_upcomLastText = _resources.readU8(0x18f7f);
-	for (uint i = 0; i < 16; ++i) _upcomPrimaryPalette[i] = _resources.readU16(0x18062 + i * 2);
-	_resources.readResource(0x18082, _upcomAlternatePalette, sizeof(_upcomAlternatePalette));
-	_resources.readResource(0x1ac36, _planetState, sizeof(_planetState));
-	if (_state.protectionFailure) WRITE_BE_UINT32(_planetState + 20, 7);
-	_resources.readResource(0x180a2, _planetColors, sizeof(_planetColors));
-	_resources.readResource(0x1db46, _depthPoints, sizeof(_depthPoints));
-	_resources.readResource(0x19df0, _depthState, sizeof(_depthState));
-	_resources.readResource(0x1b832, _scan.colors, sizeof(_scan.colors));
-	_resources.readResource(0x1b852, _scan.masks, sizeof(_scan.masks));
-	_scan.colorStep = _resources.readU16(0x1b830);
-	byte flight[62], records[256], masks[124], terrain[70], psg[12], variations[64];
-	_resources.readResource(0x1c2c0, flight, sizeof(flight));
-	_resources.readResource(0x1c2fe, records, sizeof(records));
-	_resources.readResource(0x1c206, masks, sizeof(masks));
-	_resources.readResource(0x1c72e, terrain, sizeof(terrain));
-	_resources.readResource(0x17a7a, psg, sizeof(psg));
-	_resources.readResource(0x1c6ee, variations, sizeof(variations));
-	_flight.configure(flight, records, masks, terrain, psg, variations,
-		_resources.readU16(0x1c6ec), _resources.readU16(0x1c9c6), _resources.readU8(0x17a78));
+	_resources.readResource(Atari::kRuntime, _state.nativeSaveState, sizeof(_state.nativeSaveState));
+	NativeSave::syncRuntime(_state, NativeSave::kInitialize);
+	_state.localSeed = _resources.readU32(Atari::kPlanetSeed);
+
+	_resources.readResource(Atari::kPlanetState, _scene.data, sizeof(_scene.data));
+	if (_state.protectionFailure)
+		WRITE_BE_UINT32(_scene.data + Planet::kScanCountdown, Planet::kInitialCountdown);
+
+	_scene.initData();
+	_geophoto.initData();
+	_upcom.initUpcomData();
+	_pilot.initData();
 }
+
 void PlanetScreen::setPlanet(uint16 coordinate) {
 	_state.mapPlanet = coordinate;
-	WRITE_BE_UINT16(_planetState, coordinate);
-	_planetState[24] &= 0x7f;
-	WRITE_BE_UINT16(_planetState + 26, coordinate);
-}
-bool PlanetScreen::writeSave(Common::WriteStream &stream) {
-	byte workspace[NativeSave::kFileSize] = {};
-	byte clock[NativeSave::kClockSize];
-	memcpy(clock, _state.nativeSaveState + NativeSave::kClockOffset, sizeof(clock));
-	NativeClock::encodeTime(_host.playTime() - _state.gameStartMillis, clock + 3);
-	if (!_state.prepareNativeSave(workspace, _planetState + 24, clock, _panel.elapsedClock())) return false;
-	return stream.write(workspace, sizeof(workspace)) == sizeof(workspace) && !stream.err();
-}
-bool PlanetScreen::checkLoadVisual(const byte *workspace) {
-	const uint16 carried = READ_BE_UINT16(workspace + NativeSave::kRuntimeOffset + 0xa2);
-	const bool ending = int16(carried) < 0;
-	if (ending && !READ_BE_UINT16(workspace + NativeSave::kPackedOffset + 0xfe)) return true;
-
-	Common::Array<byte> file;
-	if (_upcomVisualFile.empty() && (!_resources.loadFile("BLOOD_P", file, _host) || file.empty()))
-		return false;
-	const Common::Array<byte> &visual = file.empty() ? _upcomVisualFile : file;
-
-	// Validate the command stream without drawing over the current game or advancing its RNG.
-	Common::Array<byte> chunk(_upcomVisualChunk, sizeof(_upcomVisualChunk));
-	memcpy(&chunk[0], workspace, NativeSave::kFileSize);
-	UpcomVisual::Transfer transfer = {};
-	if (ending) {
-		byte tail[2];
-		if (!_resources.readResourceChecked(0x363e8 + visual.size(), tail, sizeof(tail)) ||
-				!UpcomVisual::selectEnding(&visual[0], visual.size(), tail, sizeof(tail), &chunk[0], chunk.size(), transfer) ||
-				!UpcomVisual::initializeCommands(&chunk[0], chunk.size(), transfer)) return false;
-	} else {
-		uint16 palette[16];
-		if (!UpcomVisual::select(&visual[0], visual.size(), carried, &chunk[0], chunk.size(), transfer) ||
-				!UpcomVisual::prepareCarried(&chunk[0], chunk.size(), transfer, palette)) return false;
-	}
-	Common::Array<byte> screen(_renderer.screen, sizeof(_renderer.screen));
-	Common::RandomSource random = _state.planetRandom;
-	if (!UpcomVisual::runCommands(&chunk[0], chunk.size(), &screen[0], screen.size(), [](void *source) -> uint32 {
-			return static_cast<Common::RandomSource *>(source)->getRandomNumber(0xffffff);
-		}, &random)) return false;
-	if (!file.empty()) _upcomVisualFile.swap(file);
-	return true;
+	WRITE_BE_UINT16(_scene.data + Planet::kMapPosition, coordinate);
+	Planet::select(_scene.data, coordinate);
 }
 
-bool PlanetScreen::checkSave(const byte *workspace, bool upcom) {
-	if (_state.dialogue.size() < 0x1830) return false;
-	const byte *runtime = workspace + NativeSave::kRuntimeOffset;
-	uint32 milliseconds;
-	if (!NativeClock::decodeTime(runtime + NativeSave::kClockOffset + 3, milliseconds)) return false;
-	const int16 alien = READ_BE_INT16(runtime + 0x9e);
-	const int16 carried = READ_BE_INT16(runtime + 0xa2);
-	const int16 rewrite = READ_BE_INT16(runtime + 0x3aa);
-	auto validAlien = [](int16 offset) { return offset < 0 || (offset <= 252 && !(offset & 3)); };
-	if (!validAlien(alien) || !validAlien(carried) || !validAlien(rewrite)) return false;
-	if (READ_BE_UINT16(runtime + 0x2a4) > sizeof(_state.destroyedCoords) - 2 ||
-	    READ_BE_UINT16(runtime + 0x2a8) > sizeof(_state.visitedPlanets) - 2) return false;
-	if (!upcom) return checkLoadVisual(workspace);
-	if (alien < 0) return false;
-	if (_upcomVisualFile.empty()) {
-		Common::Array<byte> file;
-		if (!_resources.loadFile("BLOOD_P", file, _host) || file.empty()) return false;
-		_upcomVisualFile.swap(file);
-	}
-	return true;
-}
-
-bool PlanetScreen::readSavedState(Common::SeekableReadStream &stream) {
-	byte workspace[NativeSave::kFileSize];
-	if (stream.read(workspace, sizeof(workspace)) != sizeof(workspace) || stream.err()) return false;
-	byte *icons = _upcomIconsReady ? _upcomIconWork : nullptr;
-	if (_state.restoreNativeSave(workspace, sizeof(workspace), false, _planetState + 24,
-		icons, sizeof(_upcomIconWork)) != NativeSave::kLoaded) return false;
-	memcpy(_upcomVisualChunk, workspace, sizeof(workspace));
-	_state.mapPlanet = _state.currentPlanet;
-	if (!_state.restoreNativeClock(_host.playTime())) return false;
-	_panel.restoreClockReply();
-	return true;
-}
 bool PlanetScreen::open() {
-	if (_reactivationQueued) {
-		_reactivationQueued = false;
-		startFlight(true);
+	const Entry entry = _entry;
+	_entry = kViewFromCockpit;
+	_scene.view = Planet::kInactive;
+	_scene.action = Planet::kNoAction;
+
+	if (entry == kReactivateFlight) {
+		_pilot.startFlight(READ_BE_UINT32(_scene.data + Planet::kSelection), true);
 		return !_host.shouldQuit();
 	}
-	if (_travelQueued) {
-		_travelQueued = false;
-		return runHyperspace();
-	}
-	_emptyView = _destroyQueued = false;
-	const bool fromMap = _fromMap;
-	_fromMap = false;
-	if (fromMap) _host.queueDraw(kRestore);
-	_panel.cursorYClamp = 50;
-	_panel.updateButtons(0x1c0);
+
+	if (entry == kMapJump)
+		return _travel.runHyperspace();
+
+	const bool fromMap = entry == kViewFromMap;
+
+	if (fromMap)
+		_host.queueDraw(kRestore);
+
+	_panel.hand.maxY = kTransitionLimit;
+	_panel.updateButtons(kPlanetButtons);
+
 	if (fromMap) {
 		_state.currentPlanet = _state.mapPlanet;
 		_host.waitForDraw();
-		Planet::formatDigits(_panel.digits, byte(_state.currentPlanet));
-		Planet::formatDigits(_panel.digits + 6, byte(_state.currentPlanet >> 8) & 127);
+		_panel.setCoordinates(CockpitPanel::kLocation, _state.currentPlanet);
 		_host.queueDraw(kDigits);
-		_planetState[24] &= 0x7f;
-		WRITE_BE_UINT16(_planetState + 26, _state.currentPlanet);
-		if (_state.resolvePlanet()) _planetState[24] |= 0x80;
-		debug(1, "cblood: map planet view %u,%u, alien=%d", byte(_state.currentPlanet), byte(_state.currentPlanet >> 8), int16(_state.alienOffset));
+		Planet::resolve(_scene.data, _state);
+
+		debugC(1, kDebugNavigation, "cblood: map planet view %u,%u, alien=%d", (byte)_state.currentPlanet,
+				(byte)(_state.currentPlanet >> 8), (int16)_state.alienOffset);
 	} else {
-		_host.showRing(true);
+		_host.showRing(kPlanetRing);
 	}
-	if (_host.shouldQuit()) return false;
-	memset(_renderer.screen + 18 * 160, 0, 128 * 160);
-	_panel.revealFrame = 57;
-	_panel.pointerButton = _panel.pointerButtonLatch = 0;
-	WRITE_BE_UINT16(_depthState + 26, Planet::initPoints(_depthPoints, _state.localSeed));
-	uint16 palette;
-	Planet::terrain(_terrain, _planetState, _state.currentPlanet, _state.localSeed, palette,
-		[this](int) { _host.pumpFrames(); });
-	byte paletteSource[450];
-	_resources.readResource(0x1aa32, paletteSource, sizeof(paletteSource));
-	Planet::palettes(_planetColors, paletteSource, palette);
-	_renderer.setPlanetPalette(_planetColors);
-	_renderer.splitPalette = true;
-	Planet::projectPoints(_renderer.screen, _depthPoints, _depthState, _state.localSeed);
-	Planet::initBuffer(_packedPlanet, _renderer.screen);
-	_sound.startSpeech(0x1d016);
-	_panel.cursorYClamp = 109;
-	_panel.pointerButton = _panel.pointerButtonLatch = 0;
-	if (_planetState[24] & 0x80) {
-		_panel.updateButtons(0);
-		_panel.cursorYClamp = 104;
-		_emptyView = true;
-		_planetActive = false;
-		debug(1, "cblood: destroyed planet view, awaiting click");
+
+	if (_host.shouldQuit())
+		return false;
+
+	Planet::clearViewport(_renderer.screen);
+	_panel.revealFrame = CockpitPanel::kOorxxFullyVisible;
+	_panel.hand.held = _panel.hand.pressed = 0;
+	_scene.initDepthPoints();
+
+	_scene.generateSurface();
+
+	Planet::projectPoints(_renderer.screen, _scene.depthPoints, _scene.depthState, _state.localSeed);
+	Planet::initBuffer(_scene.packed, _renderer.screen);
+
+	_sound.startSpeech(Sound::kVisionSpaceActivated);
+	_panel.hand.maxY = kCockpitLimit;
+	_panel.hand.held = _panel.hand.pressed = 0;
+
+	if (_scene.data[Planet::kSelection] & Planet::kDestroyed) {
+		_panel.updateButtons(kNoButtons);
+		_panel.hand.maxY = kEmptyViewLimit;
+		_scene.view = Planet::kEmpty;
+		debugC(1, kDebugNavigation, "cblood: destroyed planet view, awaiting click");
+
 		return !_host.shouldQuit();
 	}
-	WRITE_BE_UINT16(_planetState + 28, 40);
-	Planet::curve(_planetState + 28);
-	_host.waitForDraw();
-	_renderPoint = _planetFrames = 0;
-	_planetPacer.reset(_host.millis());
-	_planetActive = true;
-	debug(1, "cblood: Exterior Vision started, Vision Space speech playing");
+
+	_scene.startRotation();
+	debugC(1, kDebugNavigation, "cblood: Exterior Vision started, Vision Space speech playing");
+
 	return !_host.shouldQuit();
 }
-void PlanetScreen::update(uint32 now) {
-	if (_flightStage != kNoFlight) {
-		updateFlight(now);
-		return;
-	}
-	if (_scanActive) {
-		updateGeophoto(now);
-		return;
-	}
-	if (!_planetActive) return;
-	uint points = _planetPacer.advance(now, _sound.isPlaying());
-	const uint count = 48 * (READ_BE_UINT16(_planetState + 28) + 1) * 4;
-	if (!_atariDrawTiming && _planetFrames && (_panel.pointerButtonLatch & 2))
-		points = count - _renderPoint;
-	while (points && _planetActive) {
-		uint part = MIN(points, count - _renderPoint);
-		Planet::renderRange(_packedPlanet, _terrain + 4, _planetState + 28,
-			_renderPoint, _renderPoint + part, [](int, int, uint16) {});
-		_renderPoint += part;
-		points -= part;
-		if (_renderPoint != count) continue;
-		_host.publishPlanet();
-		_planetState[31] -= 2;
-		_renderPoint = 0;
-		++_planetFrames;
-		debug(1, "cblood: planet render %u queued, next phase=%u", _planetFrames, _planetState[31]);
-		if (_panel.pointerButtonLatch & 2) {
-			_panel.pointerButtonLatch &= ~2;
-			if (int16(READ_BE_UINT16(_planetState + 20)) < 0) {
-				_planetActive = false;
-				_destroyQueued = true;
-			} else if (_panel.cursorX <= 170) {
-				_planetActive = false;
-				finishPlanetView();
-			} else {
-				if ((_panel.buttonMask & 0x40) && scanHit(0x1881e)) {
-					_planetActive = false;
-					_flightQueued = true;
-				} else if ((_panel.buttonMask & 0x80) && scanHit(0x18826)) {
-					_planetActive = false;
-					_destroyQueued = true;
-				} else if ((_panel.buttonMask & 0x100) && scanHit(0x1882e)) {
-					_planetActive = false;
-					_scanQueued = true;
-				} else {
-					_panel.pointerButtonLatch = 0;
-				}
-			}
+
+void PlanetScreen::finishPlanetView() {
+	if (_scene.view == Planet::kEmpty)
+		_panel.revealFrame = 0;
+
+	_panel.hand.pressed = 0;
+
+	if (!_panel.revealFrame) {
+		byte descriptor[16];
+		_resources.readResource(Atari::kReturnPatch, descriptor, sizeof(descriptor));
+
+		uint32 source = READ_BE_UINT32(descriptor) - Atari::kBloodMBase;
+		uint32 destination = READ_BE_UINT32(descriptor + 4) - Atari::kBackupBase + Planar::kWindowTop;
+		const uint bytes = (READ_BE_UINT16(descriptor + 8) + 1) * Planar::kGroupBytes;
+		const uint rows = READ_BE_UINT16(descriptor + 10) + 1;
+		const int sourceStride = (int)bytes + READ_BE_INT16(descriptor + 12);
+		const int destStride = (int)bytes + READ_BE_INT16(descriptor + 14);
+
+		for (uint row = 0; row < rows; ++row) {
+			if (source > _resources.bloodM.size() || bytes > _resources.bloodM.size() - source ||
+					destination > sizeof(_renderer.backup) || bytes > sizeof(_renderer.backup) - destination)
+				error("CBlood: invalid cockpit return patch");
+			memcpy(_renderer.backup + destination, &_resources.bloodM[source], bytes);
+			source += sourceStride;
+			destination += destStride;
 		}
+	}
+
+	_scene.view = Planet::kInactive;
+	_host.requestCockpit();
+}
+
+void PlanetScreen::close() {
+	if (inMission()) {
+		_host.enableKeymap("cblood-flight", false);
+		_host.enableKeymap("cblood", true);
+		_panel.hand.active = true;
+		_panel.handCountersEnabled = true;
+		_panel.hand.maxY = kCockpitLimit;
+	}
+
+	_pilot.close();
+	_landing.close();
+	_upcom.close();
+	_scene.view = Planet::kInactive;
+	_scene.action = Planet::kNoAction;
+	_scene.paletteActive = false;
+
+	if (_renderer.rasterActive)
+		_renderer.clearRasterPalette();
+}
+
+void PlanetScreen::handleInput() {
+	if (inMission())
+		return;
+
+	const Planet::Action action = _scene.action;
+	_scene.action = Planet::kNoAction;
+
+	switch (action) {
+	case Planet::kLaunch:
+		_pilot.startFlight(READ_BE_UINT32(_scene.data + Planet::kSelection), false);
+		break;
+	case Planet::kStartScan:
+		_geophoto.startGeophoto();
+		break;
+	case Planet::kEndScan:
+		_geophoto.exitGeophoto();
+		break;
+	case Planet::kDestroy:
+		_host.waitForDraw();
+		if (!_host.shouldQuit())
+			_blast.runDestruction();
+		break;
+	case Planet::kNoAction:
+		if (_scene.view == Planet::kEmpty && (_panel.hand.pressed & kHandLeft))
+			finishPlanetView();
+		break;
+	}
+}
+
+void PlanetScreen::handleEvent(const Common::Event &event) {
+	if (inMission())
+		_pilot.flightEvent(event);
+}
+
+void PlanetScreen::update(uint32 now) {
+	if (_pilot.active()) {
+		if (_pilot.updateFlight(now))
+			_landing.beginContact();
+		return;
+	}
+
+	if (_landing.active()) {
+		_landing.update();
+		return;
+	}
+
+	if (_upcom.active()) {
+		_upcom.update();
+		return;
+	}
+
+	if (_scene.view == Planet::kScanning) {
+		_geophoto.updateGeophoto(now);
+		return;
+	}
+
+	if (_scene.view != Planet::kRotating)
+		return;
+
+	uint points = _scene.pacer.advance(now, _sound.isPlaying());
+	const uint count = Planet::pointCount(_scene.data + Planet::kCurve);
+
+	if (!_options.originalTiming() && _scene.frames && (_panel.hand.pressed & kHandLeft))
+		points = count - _scene.renderPoint;
+
+	while (points && _scene.view == Planet::kRotating) {
+		uint part = MIN(points, count - _scene.renderPoint);
+		Planet::drawSurface(_scene.packed, _scene.terrain, _scene.data, _scene.renderPoint, part);
+		_scene.renderPoint += part;
+		points -= part;
+
+		if (_scene.renderPoint != count)
+			continue;
+
+		_host.publishPlanet();
+		Planet::rotate(_scene.data);
+		_scene.renderPoint = 0;
+		++_scene.frames;
+		debugC(1, kDebugNavigation, "cblood: planet render %u queued, next phase=%u",
+				_scene.frames, _scene.data[Planet::kPhaseByte]);
+
+		if (!(_panel.hand.pressed & kHandLeft))
+			continue;
+
+		_panel.hand.pressed &= ~kHandLeft;
+
+		if (READ_BE_INT16(_scene.data + Planet::kScanCountdown) < 0) {
+			_scene.action = Planet::kDestroy;
+		} else if (_panel.hand.x <= 170) {
+			_scene.view = Planet::kInactive;
+			finishPlanetView();
+			return;
+		} else if (_panel.hit(kOorxxLanding)) {
+			_scene.action = Planet::kLaunch;
+		} else if (_panel.hit(kDestroyPlanet)) {
+			_scene.action = Planet::kDestroy;
+		} else if (_panel.hit(kGeophoto)) {
+			_scene.action = Planet::kStartScan;
+		} else {
+			_panel.hand.pressed = 0;
+			continue;
+		}
+
+		_scene.view = Planet::kInactive;
+	}
+}
+
+bool PlanetScreen::drawWindow(DrawJob job) {
+	switch (job) {
+	case kFlightBackup:
+		_window.backupFlightBackground();
+		return true;
+	case kFlightRestore:
+		_window.restoreFlightBackground();
+		return true;
+	case kUpcomOption:
+		_upcom.toggleScriptOption();
+		return true;
+	default:
+		return _upcom.draw(job);
 	}
 }
 
 void PlanetScreen::render() {
-	Planet::blit(_renderer.screen, _packedPlanet);
-	debug(1, "cblood: planet display %u, partial points=%u", _planetFrames, _renderPoint);
+	Planet::blit(_renderer.screen, _scene.packed);
+	debugC(1, kDebugNavigation, "cblood: planet display %u, partial points=%u", _scene.frames, _scene.renderPoint);
+}
+
+bool PlanetScreen::writeSave(Common::WriteStream &stream) {
+	byte workspace[NativeSave::kFileSize] = {};
+	byte clock[NativeSave::kClockSize];
+	memcpy(clock, _state.nativeSaveState + NativeSave::kClockOffset, sizeof(clock));
+	NativeClock::encodeTime(_host.millis() - _state.gameStartMillis, clock + NativeClock::kTime);
+
+	if (!_state.prepareNativeSave(workspace, _scene.data + Planet::kSelection, clock, _panel.clock.elapsed()))
+		return false;
+
+	Common::MemoryWriteStream flight(workspace + NativeSave::kFlightOffset,
+			sizeof(workspace) - NativeSave::kFlightOffset);
+	Common::Serializer serializer(nullptr, &flight);
+	_pilot.syncFlightState(serializer);
+	if (flight.err())
+		return false;
+
+	return stream.write(workspace, sizeof(workspace)) == sizeof(workspace) && !stream.err();
+}
+
+bool PlanetScreen::readSavedState(Common::SeekableReadStream &stream) {
+	byte workspace[NativeSave::kFileSize];
+
+	if (stream.read(workspace, sizeof(workspace)) != sizeof(workspace) || stream.err())
+		return false;
+
+	if (_state.restoreNativeSave(workspace, sizeof(workspace), false,
+				_scene.data + Planet::kSelection) != NativeSave::kLoaded)
+		return false;
+
+	_pilot.initData();
+	Common::MemoryReadStream flight(workspace + NativeSave::kFlightOffset,
+			sizeof(workspace) - NativeSave::kFlightOffset);
+	Common::Serializer serializer(&flight, nullptr);
+	_pilot.syncFlightState(serializer);
+
+	_upcom.restoreAssets(workspace);
+	_state.mapPlanet = _state.currentPlanet;
+
+	if (!_state.restoreNativeClock(_host.millis()))
+		return false;
+
+	_panel.clock.restoreReply();
+	_state.handMotion.refresh(_panel.clock.elapsed(), _state.bloodDeadline, _state.forceHandTremor);
+	return true;
+}
+
+bool PlanetScreen::finishLoadedGame() {
+	_panel.setCoordinates(CockpitPanel::kMapTarget, _state.mapPlanet);
+	_panel.setCoordinates(CockpitPanel::kLocation, _state.currentPlanet);
+	_host.queueDraw(kDigits);
+	Planet::resolve(_scene.data, _state);
+
+	_host.queueDraw(kUpcomChamberClear);
+	_host.queueDraw(kLoadRestore);
+	_panel.revealFrame = 0;
+	_host.restartReveal();
+
+	return _upcom.restorePassenger();
+}
+
+bool PlanetScreen::checkSave(const byte *workspace, bool upcom) {
+	if (_state.dialogue.size() < Dialogue::kRaceTable)
+		return false;
+
+	const NativeSave::Runtime runtime(workspace + NativeSave::kRuntimeOffset);
+	if (!runtime.valid())
+		return false;
+
+	if (!upcom)
+		return _upcom.checkLoadVisual(workspace);
+
+	if ((int16)runtime.word(NativeSave::kAlien) < 0)
+		return false;
+
+	return _upcom.loadVisualFile();
+}
+
+void PlanetScreen::resetForLoad() {
+	_sound.stopTitleMusic();
+	_sound.resetFlightPsg();
+	_entry = kViewFromCockpit;
+	_upcom.resetForLoad();
+	_renderer.splitPalette = false;
+
+	for (uint i = 0; i < 16; ++i)
+		_renderer.palettes[Planar::kCockpit][i] = _resources.readU16(Atari::kCockpitPalette + i * 2);
+
+	_renderer.setPalette(_renderer.palettes[Planar::kCockpit]);
+}
+
+void PlanetScreen::syncView(Common::Serializer &s, bool map) {
+	s.syncBytes(_renderer.backup + Planar::kWindowTop, Planar::kBackupBytes);
+
+	for (uint16 &color : _renderer.palettes[Planar::kCockpit])
+		s.syncAsUint16BE(color);
+
+	for (uint16 &color : _renderer.currentPalette)
+		s.syncAsUint16BE(color);
+
+	s.syncAsByte(_renderer.splitPalette);
+	s.syncAsUint16BE(_scene.raster.toggle);
+	s.syncBytes(_scene.data, sizeof(_scene.data));
+	s.syncBytes(_scene.depthState, sizeof(_scene.depthState));
+	s.syncBytes(_scene.depthPoints, sizeof(_scene.depthPoints));
+	s.syncAsUint16BE(_geophoto.colorStep());
+	_upcom.syncIcons(s);
+
+	if (s.isLoading())
+		_renderer.setPalette(_renderer.currentPalette);
+
+	if (map)
+		return;
+
+	bool emptyView = _scene.view == Planet::kEmpty;
+	s.syncAsByte(emptyView);
+	s.syncBytes(_scene.colors, sizeof(_scene.colors));
+	s.syncBytes(_scene.terrain, sizeof(_scene.terrain));
+	s.syncBytes(_scene.packed, sizeof(_scene.packed));
+	s.syncAsUint32BE(_scene.frames);
+	s.syncAsUint32BE(_scene.renderPoint);
+	s.syncAsUint16BE(_scene.pacer.credit);
+
+	if (s.isLoading()) {
+		_panel.hand.maxY = emptyView ? kEmptyViewLimit : kCockpitLimit;
+		_scene.view = emptyView ? Planet::kEmpty : Planet::kRotating;
+		_scene.pacer.lastMillis = _host.millis();
+
+		if (_renderer.splitPalette)
+			_renderer.setPlanetPalette(_scene.colors);
+	}
 }
 
 } // namespace CBlood

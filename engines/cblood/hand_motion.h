@@ -22,6 +22,7 @@
 #ifndef CBLOOD_HAND_MOTION_H
 #define CBLOOD_HAND_MOTION_H
 
+#include "cblood/planar.h"
 #include "common/scummsys.h"
 
 namespace CBlood {
@@ -33,33 +34,48 @@ struct HandMotion {
 
 	void refresh(uint16 elapsed, uint16 deadline, uint16 forced) {
 		gate = 0;
+
 		if (!forced) {
-			if (elapsed <= deadline) return;
-			gate = uint16(elapsed - deadline);
-			if (gate <= 1500 && (gate & 8)) gate = 0;
-			if (gate <= 2000) return;
+			if (elapsed <= deadline)
+				return;
+
+			gate = (uint16)(elapsed - deadline);
+
+			if (gate <= 1500 && (gate & 8))
+				gate = 0;
+
+			if (gate <= 2000)
+				return;
 		}
+
 		stepX = 3;
 		stepY = 2;
 		gate = 1;
 	}
 
 	static void tickAxis(int &position, int maximum, uint16 &delay, uint16 reload, uint16 &step) {
-		delay = uint16(delay - 1);
+		delay = (uint16)(delay - 1);
+
 		if (delay & 0x8000) {
 			delay = reload;
-			step = uint16(0 - step);
+			step = (uint16)(0 - step);
 		}
-		uint16 candidate = uint16(position + step);
-		if (!(candidate & 0x8000) && candidate <= maximum) position = candidate;
+
+		uint16 candidate = (uint16)(position + step);
+
+		if (!(candidate & 0x8000) && candidate <= maximum)
+			position = candidate;
 	}
 
 	void tick(int &x, int &y, int maxY) {
-		if (!gate) return;
-		tickAxis(x, 288, delayX, reloadX, stepX);
+		if (!gate)
+			return;
+
+		tickAxis(x, Planar::kHandMaxX, delayX, reloadX, stepX);
 		tickAxis(y, maxY, delayY, reloadY, stepY);
 	}
 };
 
 } // namespace CBlood
+
 #endif

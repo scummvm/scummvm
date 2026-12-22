@@ -18,89 +18,167 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_SCREEN_CONTROLLER_H
 #define CBLOOD_SCREEN_CONTROLLER_H
-#include "cblood/game_state.h"
-#include "cblood/resources.h"
-#include "cblood/renderer.h"
-#include "cblood/sound.h"
+
 #include "cblood/cockpit_panel.h"
 #include "cblood/cockpit_screen.h"
-#include "cblood/planet_screen.h"
-#include "cblood/startup_screen.h"
+#include "cblood/frame_scheduler.h"
 #include "cblood/galaxy_map_screen.h"
+#include "cblood/game_state.h"
+#include "cblood/planet_screen.h"
+#include "cblood/renderer.h"
+#include "cblood/resources.h"
+#include "cblood/sound.h"
+#include "cblood/startup_screen.h"
+
 class OSystem;
-namespace Common { class EventManager; }
+
+namespace Common {
+class EventManager;
+}
+
 namespace CBlood {
+
 class CBloodEngine;
+
 class ScreenController : public LoadObserver {
 public:
-	ScreenController(CBloodEngine &engine, OSystem &system, Common::EventManager &events,
-		GameState &state, Resources &resources, Renderer &renderer, Sound &sound);
+	ScreenController(CBloodEngine &engine, OSystem &system, Common::EventManager &events, GameState &state,
+			Resources &resources, Renderer &renderer, Sound &sound);
 	~ScreenController();
 	bool runStartup();
+
 	void handleInput();
 	void pumpFrames();
 	void waitFrame();
+
 	void pollInput();
 	void startFrames();
 	void resyncFrame();
 	void queueDraw(DrawJob job, int button = 0);
 	void executeDraw();
 	void waitForDraw();
-	void publishPlanet() { _pending = kPlanet; }
-	void showRing(bool planetEntry, bool reactivation = false);
+
+	void publishPlanet() {
+		_pending = kPlanet;
+	}
+
+	void showRing(RingEffect effect, bool skippable = false);
 	void showPlanet();
-	void requestMap() { _nextScreen = &_map; }
-	void requestMapPlanet() { _planet.enterFromMap(); _nextScreen = &_planet; }
-	void requestHyperspace(bool fromMap) { _planet.enterHyperspace(fromMap); _nextScreen = &_planet; }
-	void requestReactivation() { _planet.enterReactivation(); _nextScreen = &_planet; }
-	bool hasPendingDraw() const { return _pending != kNoJob; }
-	bool atariDrawTiming() const { return _planet.atariDrawTiming(); }
+
+	void requestMap() {
+		_nextScreen = &_map;
+	}
+
+	void requestMapPlanet() {
+		_planet.enterFromMap();
+		_nextScreen = &_planet;
+	}
+
+	void requestHyperspace() {
+		_planet.enterHyperspace();
+		_nextScreen = &_planet;
+	}
+
+	void requestReactivation() {
+		_planet.enterReactivation();
+		_nextScreen = &_planet;
+	}
+
+	bool hasPendingDraw() const {
+		return _pending != kNoJob;
+	}
+
+	const GameOptions &options() const { return _options; }
+
 	bool canSave() const;
-	bool canLoad() const { return _gameReady && !_loading && _loadData.empty(); }
+
+	bool canLoad() const {
+		return _gameReady && !_loading && _loadData.empty();
+	}
+
 	bool writeSave(Common::WriteStream &stream);
 	bool readSave(Common::SeekableReadStream &stream);
 	bool finishLoad();
-	void restartReveal() { _cockpit.restartReveal(); }
+
+	void restartReveal() {
+		_cockpit.restartReveal();
+	}
+
 	void saveLoad();
 	void drawHandFrame();
-	void requestCockpit() { _nextScreen = &_cockpit; }
-	void holdEnding() { _ending = true; }
-	void requestCockpitFromContact() { _cockpit.resumeFromContact(); _nextScreen = &_cockpit; }
+
+	void requestCockpit() {
+		_nextScreen = &_cockpit;
+	}
+
+	void holdEnding() {
+		_ending = true;
+	}
+
+	void requestCockpitFromContact() {
+		_cockpit.resumeFromContact();
+		_nextScreen = &_cockpit;
+	}
+
 	bool serviceLoading() override;
 	bool shouldQuit() const;
 	uint32 millis() const;
-	uint32 playTime() const;
 	void delay(uint32 milliseconds);
 	void lockMouse(bool lock);
 	void purgeKeys();
-	uint keyAction() const { return _keyAction; }
-	void clearKey() { _keyAction = 0; }
+
+	uint keyAction() const {
+		return _keyAction;
+	}
+
+	bool skipRequested() const { return _skipRequested; }
+	void resetSkip() { _skipRequested = false; }
+
+	void clearKey() {
+		_keyAction = 0;
+	}
+
 	void enableKeymap(const char *id, bool enabled);
+
 private:
 	void syncScreen(Common::Serializer &s, uint32 tag);
+
 	void latchKey(const Common::Event &event);
+
 	uint _keyAction = 0;
+	bool _skipRequested = false;
+
 	void activate(Screen &screen);
+
 	void tickFrame();
+
 	CBloodEngine &_engine;
 	OSystem &_system;
 	Common::EventManager &_events;
+
+	GameState &_state;
+	const GameOptions _options;
 	Renderer &_renderer;
 	CockpitPanel _panel;
 	CockpitScreen _cockpit;
 	PlanetScreen _planet;
 	GalaxyMapScreen _map;
+
 	StartupScreen _startup;
 	Screen *_active, *_nextScreen;
 	bool _gameReady = false, _loading = false;
 	bool _ending = false;
+
 	Common::Array<byte> _loadData;
-	bool _clockActive;
-	uint32 _nextFrame;
+	FrameScheduler _frames;
+
 	DrawJob _pending;
 	int _pendingButton;
 };
+
 } // namespace CBlood
+
 #endif

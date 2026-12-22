@@ -18,42 +18,70 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_GAME_STATE_H
 #define CBLOOD_GAME_STATE_H
-#include "common/array.h"
-#include "common/random.h"
-#include "cblood/startup.h"
+
 #include "cblood/hand_motion.h"
 #include "cblood/native_save.h"
+#include "cblood/startup.h"
+#include "common/array.h"
+#include "common/random.h"
+
+namespace Common {
+class Serializer;
+}
+
 namespace CBlood {
+
 struct GameState {
 	GameState();
-	uint16 gameClock(uint32 playTime) const;
+
 	bool initCoordinates();
 	bool destroyPlanet();
 	bool disintegrateAlien();
 	bool resolvePlanet();
 	void setProtectionFailure(bool enabled);
+
+	void synchronize(Common::Serializer &s);
+
 	bool prepareNativeSave(byte *workspace, const byte *selected, const byte *clock, uint16 elapsed);
 	bool restoreNativeClock(uint32 playTime);
-	NativeSave::LoadResult restoreNativeSave(const byte *workspace, uint32 readCount,
-		bool readFailed, byte *selected, byte *icons, uint iconSize);
+	NativeSave::LoadResult restoreNativeSave(
+			const byte *workspace, uint32 readCount, bool readFailed, byte *selected);
+
 	byte nativeSaveState[NativeSave::kRuntimeSize] = {};
 	bool protectionFailure;
 	uint16 forceHandTremor;
 	HandMotion handMotion;
+
 	Common::Array<byte> dialogue;
 	Startup::Language language;
 	Common::RandomSource planetRandom;
-	byte alienPlanets[256];
+
+	byte alienPlanets[Alien::kTableSize];
 	byte destroyedCoords[256];
 	byte visitedPlanets[256] = {};
+
 	uint16 mapPlanet = 0, alienRewrite = 0xffff;
 	uint16 destroyedCount, destroyWriteOffset;
 	uint16 oorxxVisitScan, oorxxVisitOffset;
 	uint16 carriedAlienOffset, upcomRace;
-	uint16 currentPlanet, alienOffset, alienState, bloodDeadline, disintegrationCredit;
+	uint16 currentPlanet, alienOffset, alienState;
+	uint16 bloodDeadline, disintegrationCredit;
+
 	uint32 localSeed, gameStartMillis;
+
+	Dialogue::Flags scriptFlags() { return Dialogue::Flags::fromResource(dialogue); }
+	AlienTable aliens() { return AlienTable(alienPlanets); }
+
+private:
+	int findResident();
+	bool hasDestroyedCoord(uint16 marked) const;
+	void relocateAlien(uint16 location);
+	void lookupVisit(uint16 key);
 };
+
 } // namespace CBlood
+
 #endif

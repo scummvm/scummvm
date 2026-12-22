@@ -18,61 +18,89 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_COCKPIT_PANEL_H
 #define CBLOOD_COCKPIT_PANEL_H
+
+#include "cblood/game_clock.h"
+#include "cblood/hand.h"
 #include "cblood/screen.h"
-namespace Common { class Serializer; }
+
+namespace Common {
+class Serializer;
+}
+
 namespace CBlood {
+
 class CockpitPanel {
 public:
 	CockpitPanel(ScreenController &host, GameState &state, Resources &resources, Renderer &renderer);
+
+	enum Readout {
+		kLocation,
+		kMapPointer,
+		kMapTarget,
+		kReadoutCount
+	};
+
+	enum Axis {
+		kX,
+		kY
+	};
+
+	enum {
+		kOorxxFullyVisible = 57,
+		kOorxxSettled = 59
+	};
+
 	void initData();
-	void resetClock();
+	bool hit(ShipControl control) const;
+
+	void setCoordinates(Readout display, uint16 coordinates);
+	void setCoordinate(Readout display, Axis axis, byte value);
+	void drawCoordinates(Readout display);
+	void clearLocation();
+
 	void tickClock();
-	void pollGameClock();
-	void requestClockRefresh() { clockRefreshPending = true; }
-	void restoreClockReply();
-	uint16 elapsedClock() const { return clockReply; }
-	uint16 displayedClock() const { return shownClock; }
-	void handleEvent(const Common::Event &event);
 	void updateButtons(uint16 requested);
-	void restoreHand();
+
 	void resetForLoad();
 	void syncPanel(Common::Serializer &s);
-	void updateHand();
-	void drawHand();
+
 	void draw(DrawJob job, int button);
 	void stepDisintegrPalette();
 	void queueFlightStrip(uint16 offset, uint16 columns, uint frame);
-	bool handActive;
+
+	Hand hand;
+	GameClock clock;
+
 	bool handCountersEnabled = true;
 	uint16 buttonMask;
-	int cursorX, cursorY, cursorYClamp;
-	int handRows = 109;
-	byte pointerButton, pointerButtonLatch;
-	byte handFlags = 0;
+
 	uint16 upcomReplyCounter = 0;
 	uint16 frameWait = 0;
 	uint16 revealFrame;
-	byte digits[36];
+
 private:
+	enum {
+		kDigitBytes = 6,
+		kControlBytes = 8
+	};
+
+	byte _digits[kReadoutCount][2][kDigitBytes];
+	byte _controls[kShipControlCount][kControlBytes];
+
 	ScreenController &_host;
 	GameState &_state;
 	Resources &_resources;
 	Renderer &_renderer;
-	uint16 handAnimation;
+
 	uint16 _disintegrBase = 0, _disintegrPhase = 0;
-	int oldHandHeight, oldHandDest, _handTop;
-	int _handHeight = 0, _handShift = 0;
-	bool _fixedHand = false;
-	int _mouseYFraction = 0;
-	byte savedHand[2664], clockDigits[10];
-	uint16 shownClock, clockReply;
-	bool clockReplyReady;
-	bool clockRefreshPending = false;
-	int clockPollTicks;
+
 	uint16 _stripOffset = 0, _stripColumns = 0;
 	uint _stripFrame = 0;
 };
+
 } // namespace CBlood
+
 #endif

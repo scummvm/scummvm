@@ -18,10 +18,15 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_SCREEN_H
 #define CBLOOD_SCREEN_H
+
+#include "cblood/options.h"
 #include "common/events.h"
+
 namespace CBlood {
+
 class ScreenController;
 struct GameState;
 class Resources;
@@ -30,26 +35,50 @@ class CockpitPanel;
 class Sound;
 
 enum DrawJob {
-	kNoJob, kCover, kReveal, kBackup, kRestore, kFlags, kOorxx, kDigits, kPlanet, kMap,
-	kFlightStrip, kFlightRestore, kUpcomGlyphStart, kUpcomGlyphEnd, kUpcomReplyRow,
-	kUpcomInitialReplyRow, kUpcomSentenceRow, kUpcomSentenceCursor, kUpcomReplyRestore,
-	kUpcomScroll, kUpcomMarker, kUpcomOption, kUpcomChamberClear, kUpcomChamberBand,
-	kUpcomMouth, kUpcomInitialMouth, kUpcomDictionary, kFlightBackup, kUpcomEntryRestore,
-	kDisintegrPalette, kLoadRestore
+	kNoJob,
+	kCover,
+	kReveal,
+	kBackup,
+	kRestore,
+	kFlags,
+	kOorxx,
+	kDigits,
+	kPlanet,
+	kMap,
+	kFlightStrip,
+	kFlightRestore,
+	kUpcomGlyphStart,
+	kUpcomGlyphEnd,
+	kUpcomReplyRow,
+	kUpcomInitialReplyRow,
+	kUpcomSentenceRow,
+	kUpcomSentenceCursor,
+	kUpcomReplyRestore,
+	kUpcomScroll,
+	kUpcomMarker,
+	kUpcomOption,
+	kUpcomChamberClear,
+	kUpcomChamberBand,
+	kUpcomMouth,
+	kUpcomInitialMouth,
+	kUpcomDictionary,
+	kFlightBackup,
+	kUpcomEntryRestore,
+	kDisintegrPalette,
+	kLoadRestore
 };
 
-class Screen {
+class ScreenContext {
 public:
-	Screen(ScreenController &host, GameState &state, Resources &resources,
-		Renderer &renderer, CockpitPanel &panel, Sound &sound)
-		: _host(host), _state(state), _resources(resources), _renderer(renderer), _panel(panel), _sound(sound) {}
-	virtual ~Screen() {}
-	virtual bool open() { return true; }
-	virtual void close() {}
-	virtual void handleEvent(const Common::Event &event) {}
-	virtual void handleInput() {}
-	virtual void update(uint32 now) {}
-	virtual void render() {}
+	ScreenContext(ScreenController &host, GameState &state,
+			Resources &resources, Renderer &renderer, CockpitPanel &panel, Sound &sound)
+		: _host(host),
+		  _state(state),
+		  _resources(resources),
+		  _renderer(renderer),
+		  _panel(panel),
+		  _sound(sound) {}
+
 protected:
 	ScreenController &_host;
 	GameState &_state;
@@ -58,5 +87,28 @@ protected:
 	CockpitPanel &_panel;
 	Sound &_sound;
 };
+
+class Screen : public ScreenContext {
+public:
+	using ScreenContext::ScreenContext;
+
+	virtual ~Screen() {}
+
+	virtual bool open() {
+		return true;
+	}
+
+	virtual void close() {}
+
+	virtual void handleEvent(const Common::Event &event) {}
+
+	virtual void handleInput() {}
+
+	virtual void update(uint32 now) {}
+
+	virtual void render() {}
+};
+
 } // namespace CBlood
+
 #endif

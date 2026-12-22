@@ -22,6 +22,7 @@
 #ifndef CBLOOD_RING_TIMING_H
 #define CBLOOD_RING_TIMING_H
 
+#include "cblood/atari_timing.h"
 #include "common/scummsys.h"
 
 namespace CBlood {
@@ -53,7 +54,7 @@ static const RingTiming kReactivationRings[12] = {
 };
 
 inline uint32 ringMillis(uint32 cycles) {
-	return (uint64(cycles) * 1000 + 8021246) / 8021247;
+	return Atari::cycleMillis(cycles);
 }
 
 } // namespace CBlood

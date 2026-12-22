@@ -17,6 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+
 #ifndef CBLOOD_FLIGHT_DESCENT_H
 #define CBLOOD_FLIGHT_DESCENT_H
 
@@ -26,43 +27,39 @@
 namespace CBlood {
 namespace FlightDescent {
 
-inline void projectFrame(byte *field, byte *overlay, byte *depth, byte *records,
-		byte *flight, FlightCurve::GeneratorState &generator, const int16 *driftTable) {
-	for (int i = 0; i < 256; ++i) WRITE_BE_UINT16(depth + i * 2, 127);
-	WRITE_BE_UINT16(flight + 26, READ_BE_UINT16(flight + 30));
-	uint16 updateOffset = READ_BE_UINT16(flight);
-	uint16 distance = READ_BE_UINT16(flight + 4) - READ_BE_UINT16(flight + 8);
-	if (int16(distance) < 2) {
-		const uint16 renderOffset = READ_BE_UINT16(flight + 2);
-		const uint16 nextOffset = (renderOffset & 0xff00) | byte(renderOffset + 4);
-		const uint32 previous = READ_BE_UINT32(records + int16(renderOffset));
-		const uint16 curve = (uint16(previous >> 16) + 0x400) & 0x3fff;
-		WRITE_BE_UINT16(records + int16(nextOffset), curve);
-		WRITE_BE_UINT16(records + int16(nextOffset) + 2, uint16(previous));
-		generator.lateral = READ_BE_UINT32(flight + 10);
-		generator.altitudeLimit = READ_BE_UINT16(flight + 30);
+inline void projectFrame(byte *field, byte *overlay, byte *depth, byte *records, FlightState &state,
+		FlightCurve::GeneratorState &generator, const int16 *driftTable) {
+	FlightState::resetDepth(depth);
+
+	state.setAltitude(state.altitudeLimit());
+	uint16 updateOffset = state.updateOffset;
+	uint16 distance = state.distance - state.speed;
+
+	if ((int16)distance < FlightState::kMinDistance) {
+		const uint16 renderOffset = state.renderOffset;
+		const uint16 nextOffset = FlightState::nextRecord(renderOffset);
+		const uint32 previous = READ_BE_UINT32(records + (int16)renderOffset);
+		const uint16 curve = ((uint16)(previous >> 16) + FlightState::kCurveStride) & FlightState::kCurveMask;
+		byte *next = records + (int16)nextOffset;
+		WRITE_BE_UINT16(next, curve);
+		WRITE_BE_UINT16(next + 2, (uint16)previous);
+
 		uint16 unusedProgress = 0;
-		FlightCurve::generate(generator, FlightCurve::kSelectOpen, field + 0x300,
-			records + int16(nextOffset), updateOffset, curve, unusedProgress, driftTable);
-		WRITE_BE_UINT32(flight + 10, generator.lateral);
-		WRITE_BE_UINT16(flight + 30, generator.altitudeLimit);
-		updateOffset += 4;
-		WRITE_BE_UINT16(flight, updateOffset);
-		distance += 50;
+		generator.loadMotion(state);
+		FlightCurve::generate(generator, FlightCurve::kSelectOpen, field + FlightState::kGeneratorBase,
+				next, updateOffset, curve, unusedProgress, driftTable);
+		generator.storeMotion(state);
+
+		updateOffset += FlightState::kRecordSize;
+		state.updateOffset = updateOffset;
+		distance += FlightState::kSliceStep;
 	}
-	WRITE_BE_UINT16(flight + 2, updateOffset);
-	WRITE_BE_UINT16(flight + 4, distance);
+
 	FlightTerrain::Buffers buffers = {field, overlay, depth, 0, 0};
-	uint16 renderOffset = updateOffset;
-	do {
-		FlightTerrain::drawSlice(buffers, records, 0, renderOffset, distance,
-			READ_BE_UINT32(flight + 26), 0x400, 128);
-		distance += 50;
-	} while (distance <= 500);
-	WRITE_BE_UINT16(flight + 2, renderOffset);
-	WRITE_BE_UINT16(flight + 6, distance);
+	FlightTerrain::project(buffers, records, state, updateOffset, distance);
 }
 
 } // namespace FlightDescent
 } // namespace CBlood
+
 #endif

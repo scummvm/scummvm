@@ -19,15 +19,14 @@
  *
  */
 
-#include "cblood/cblood.h"
-#include "cblood/detection.h"
-#include "cblood/input.h"
 #include "backends/keymapper/action.h"
 #include "backends/keymapper/keymap.h"
 #include "backends/keymapper/standard-actions.h"
-#include "common/translation.h"
-
 #include "base/plugins.h"
+#include "cblood/cblood.h"
+#include "cblood/detection.h"
+#include "cblood/input.h"
+#include "common/translation.h"
 #include "engines/advancedDetector.h"
 
 static const ADExtraGuiOptionsMap gameGuiOptions[] = {
@@ -64,12 +63,15 @@ static const ADExtraGuiOptionsMap gameGuiOptions[] = {
 class CBloodMetaEngine : public AdvancedMetaEngine<ADGameDescription> {
 public:
 	Common::KeymapArray initKeymaps(const char *target) const override;
+
 	const ADExtraGuiOptionsMap *getAdvancedExtraGuiOptions() const override {
 		return gameGuiOptions;
 	}
+
 	const char *getName() const override {
 		return "cblood";
 	}
+
 	bool hasFeature(MetaEngineFeature f) const override {
 		return f != kSupportsLoadingDuringStartup && MetaEngine::hasFeature(f);
 	}
@@ -90,47 +92,61 @@ Common::KeymapArray CBloodMetaEngine::initKeymaps(const char *target) const {
 	action->addDefaultInputMapping("RETURN");
 	action->addDefaultInputMapping("JOY_A");
 	mouse->addAction(action);
+
 	action = new Action(kStandardActionRightClick, _("Right click"));
 	action->setRightClickEvent();
 	action->addDefaultInputMapping("MOUSE_RIGHT");
 	action->addDefaultInputMapping("JOY_B");
 	mouse->addAction(action);
+
 	Keymap *map = new Keymap(Keymap::kKeymapTypeGame, "cblood-map", _("Galaxy map"));
 	map->setEnabled(false);
-	const char *ids[] = {kStandardActionMoveUp, kStandardActionMoveDown, kStandardActionMoveLeft, kStandardActionMoveRight};
+
+	const char *ids[] = {
+			kStandardActionMoveUp, kStandardActionMoveDown, kStandardActionMoveLeft, kStandardActionMoveRight};
 	const char *labels[] = {_s("Move up"), _s("Move down"), _s("Move left"), _s("Move right")};
 	const char *keys[] = {"UP", "DOWN", "LEFT", "RIGHT"};
+
 	for (uint i = 0; i < 4; ++i) {
 		action = new Action(ids[i], _(labels[i]));
 		action->setCustomEngineActionEvent(CBlood::kMapUp + i);
 		action->addDefaultInputMapping(keys[i]);
 		map->addAction(action);
 	}
+
 	KeymapArray maps = Keymap::arrayOf(mouse);
+
 	maps.push_back(map);
+
 	Keymap *flight = new Keymap(Keymap::kKeymapTypeGame, "cblood-flight", _("OORXX flight"));
 	flight->setEnabled(false);
+
 	action = new Action(kStandardActionLeftClick, _("Left click"));
 	action->setLeftClickEvent();
 	action->addDefaultInputMapping("MOUSE_LEFT");
 	action->addDefaultInputMapping("JOY_A");
 	flight->addAction(action);
+
 	action = new Action(kStandardActionRightClick, _("Right click"));
 	action->setRightClickEvent();
 	action->addDefaultInputMapping("MOUSE_RIGHT");
 	action->addDefaultInputMapping("JOY_B");
 	flight->addAction(action);
-	action = new Action("FLIGHT_EXIT", _("End flight"));
+
+	action = new Action(kStandardActionSkip, _("Skip"));
 	action->setCustomEngineActionEvent(CBlood::kFlightExit);
 	action->addDefaultInputMapping("ESCAPE");
 	flight->addAction(action);
+
 	action = new Action("FLIGHT_PAUSE", _("Pause flight"));
 	action->setCustomEngineActionEvent(CBlood::kFlightPause);
 	action->addDefaultInputMapping("p");
 	action->addDefaultInputMapping("SPACE");
 	action->addDefaultInputMapping("RETURN");
 	flight->addAction(action);
+
 	maps.push_back(flight);
+
 	return maps;
 }
 

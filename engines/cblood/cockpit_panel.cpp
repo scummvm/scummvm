@@ -18,82 +18,86 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
-#include "cblood/screen_controller.h"
+
 #include "cblood/input.h"
 #include "cblood/planar.h"
-#include "cblood/native_clock.h"
-#include "common/debug.h"
-#include "common/system.h"
+#include "cblood/readout.h"
+#include "cblood/screen_controller.h"
+#include "common/serializer.h"
 
 namespace CBlood {
+
 CockpitPanel::CockpitPanel(ScreenController &host, GameState &state, Resources &resources, Renderer &renderer)
-	: handActive(false), buttonMask(0xffff), cursorX(160), cursorY(50), cursorYClamp(50),
-	pointerButton(0), pointerButtonLatch(0), revealFrame(0), _host(host), _state(state),
-	_resources(resources), _renderer(renderer), handAnimation(0), oldHandHeight(-1),
-	oldHandDest(32000), _handTop(0x400) {
-	memset(savedHand, 0, sizeof(savedHand));
-	resetClock();
+	: hand(state, resources, renderer),
+	  clock{host, state, resources, renderer},
+	  buttonMask(0xffff),
+	  revealFrame(0),
+	  _host(host),
+	  _state(state),
+	  _resources(resources),
+	  _renderer(renderer) {}
+
+bool CockpitPanel::hit(ShipControl control) const {
+	return (buttonMask & controlBit(control)) && hitControl(_controls[control], hand.x, hand.y);
 }
+
+void CockpitPanel::setCoordinates(Readout display, uint16 coordinates) {
+	const PlanetLocation location(coordinates);
+	Digits::formatDigits(_digits[display][0], location.x());
+	Digits::formatDigits(_digits[display][1], location.y());
+}
+
+void CockpitPanel::setCoordinate(Readout display, Axis axis, byte value) {
+	Digits::formatDigits(_digits[display][axis], value);
+}
+
+void CockpitPanel::drawCoordinates(Readout display) {
+	for (const auto &axis : _digits[display])
+		Digits::drawDigits(_renderer.screen, _resources.digitGlyphs, axis);
+}
+
+void CockpitPanel::clearLocation() {
+	const byte kBlankDigit = 10;
+	const byte kEndDigits = 0xff;
+
+	for (auto &axis : _digits[kLocation]) {
+		memset(axis + 2, kBlankDigit, 3);
+		axis[5] = kEndDigits;
+	}
+
+	drawCoordinates(kLocation);
+}
+
 void CockpitPanel::initData() {
-	frameWait = _resources.readU16(0x174be);
-	_disintegrBase = _resources.readU16(0x17f72);
-	_disintegrPhase = _resources.readU16(0x17f74);
-	HandMotion &motion = _state.handMotion;
-	motion.gate = _resources.readU16(0x174aa);
-	motion.delayX = _resources.readU16(0x174ac);
-	motion.reloadX = _resources.readU16(0x174ae);
-	motion.stepX = _resources.readU16(0x174b0);
-	motion.delayY = _resources.readU16(0x174b4);
-	motion.reloadY = _resources.readU16(0x174b6);
-	motion.stepY = _resources.readU16(0x174b8);
-	_resources.readResource(0x17d6a, digits, sizeof(digits));
-	_resources.readResource(0x17cf0, _resources.digitGlyphs, sizeof(_resources.digitGlyphs));
-	_resources.readResource(0x17d54, clockDigits, sizeof(clockDigits));
+	_resources.readResource(Atari::kShipControls, &_controls[0][0], sizeof(_controls));
+
+	frameWait = _resources.readU16(Atari::kFrameWait);
+	_disintegrBase = _resources.readU16(Atari::kDisintegrateBase);
+	_disintegrPhase = _resources.readU16(Atari::kDisintegratePhase);
+
+	hand.initMotion();
+	clock.initData();
+
+	_resources.readResource(Atari::kCoordinates, &_digits[0][0][0], sizeof(_digits));
+	_resources.readResource(Atari::kDigitGlyphs, _resources.digitGlyphs, sizeof(_resources.digitGlyphs));
 }
-void CockpitPanel::resetClock() {
-	shownClock = clockReply = 0;
-	clockReplyReady = false;
-	clockRefreshPending = false;
-	clockPollTicks = -1;
-}
-void CockpitPanel::restoreClockReply() {
-	clockReply = READ_BE_UINT16(_state.nativeSaveState + 8);
-	clockReplyReady = (_state.nativeSaveState[7] & 1) != 0;
-	if (clockReplyReady) clockRefreshPending = true;
-}
+
 void CockpitPanel::tickClock() {
 	if (handCountersEnabled) {
 		--frameWait;
 		--upcomReplyCounter;
 	}
-	if (clockPollTicks >= 0) --clockPollTicks;
-}
-void CockpitPanel::pollGameClock() {
-	if (clockPollTicks >= 0) return;
-	clockPollTicks = 16;
-	// Consume the previous clock reply, not the result of the new request.
-	uint16 elapsed = clockReply;
-	bool ready = clockReplyReady;
-	byte *clockState = _state.nativeSaveState + 4;
-	clockState[3] &= 0xfe;
-	byte packet[6] = {};
-	NativeClock::encodeTime(_host.playTime() - _state.gameStartMillis, packet + 3);
-	NativeClock::decodeReply(packet, clockState);
-	clockReply = READ_BE_UINT16(clockState + 4);
-	clockReplyReady = true;
-	if (!ready && !clockRefreshPending) return;
-	if (elapsed == shownClock && !clockRefreshPending) return;
-	clockRefreshPending = false;
-	shownClock = elapsed;
-	_state.handMotion.refresh(elapsed, _state.bloodDeadline, _state.forceHandTremor);
-	Planet::formatClock(clockDigits, elapsed);
-	Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, clockDigits);
-	debug(1, "cblood: clock display %u", elapsed);
+
+	clock.tick();
 }
 
 void CockpitPanel::updateButtons(uint16 requested) {
-	if (int16(_state.carriedAlienOffset) < 0) requested &= ~0x002;
-	if (int16(_state.oorxxVisitScan) < 0) requested &= ~0x200;
+	if ((int16)_state.carriedAlienOffset < 0)
+		requested &= ~controlBit(kDisintegrate);
+
+	if ((int16)_state.oorxxVisitScan < 0)
+		requested &= ~controlBit(kReactivate);
+
 	uint16 previous = buttonMask;
 	buttonMask = requested;
 	Startup::buttons(previous, requested, [this](int button, bool covered) {
@@ -101,56 +105,6 @@ void CockpitPanel::updateButtons(uint16 requested) {
 	});
 }
 
-void CockpitPanel::handleEvent(const Common::Event &event) {
-	if (!handActive || (handFlags & 0x80)) return;
-	byte buttons = pointerButton;
-	int dx = 0, dy = 0;
-	switch (event.type) {
-	case Common::EVENT_MOUSEMOVE:
-		dx = event.relMouse.x;
-		dy = scaleMouseY(-event.relMouse.y, _renderer.stretchBorder(), _mouseYFraction);
-		break;
-	case Common::EVENT_LBUTTONDOWN: buttons |= 2; break;
-	case Common::EVENT_LBUTTONUP: buttons &= ~2; break;
-	case Common::EVENT_RBUTTONDOWN: buttons |= 1; break;
-	case Common::EVENT_RBUTTONUP: buttons &= ~1; break;
-	default: return;
-	}
-	Startup::moveHand(cursorX, cursorY, cursorYClamp, pointerButton, pointerButtonLatch, dx, dy, buttons);
-}
-void CockpitPanel::restoreHand() {
-	_fixedHand = handFlags == 0xc0;
-	Startup::restoreHand(_renderer.screen, savedHand, oldHandDest, _fixedHand ? 31 : oldHandHeight);
-}
-void CockpitPanel::updateHand() {
-	if (_fixedHand) {
-		_handHeight = 31;
-	} else {
-		int y = cursorY + (pointerButton ? 6 : 0);
-		if (y > cursorYClamp) cursorY = y = cursorYClamp;
-		oldHandHeight = MIN(y, handRows);
-		oldHandDest = (200 - y) * 160 + (cursorX & ~15) / 2;
-		_handHeight = oldHandHeight;
-		_handShift = cursorX & 15;
-	}
-	int top = 0x400;
-	handFlags &= 0xbf;
-	if (pointerButton) {
-		handFlags |= 0x40;
-		handAnimation += 0x60;
-		top -= (handAnimation & 0x300) + 0x100;
-	}
-	_handTop = top;
-	const int rows = _handHeight <= 15 ? _handHeight + 1 : _handHeight + 2;
-	for (int row = 0; row < rows; ++row)
-		memcpy(savedHand + row * 24, _renderer.screen + oldHandDest + row * 160, 24);
-}
-void CockpitPanel::drawHand() {
-	byte scratch[2664];
-	Startup::mergeHand(_renderer.screen, scratch, &_resources.bloodM[0], oldHandDest,
-		_handHeight, _handShift, _handTop);
-	_state.handMotion.tick(cursorX, cursorY, cursorYClamp);
-}
 void CockpitPanel::queueFlightStrip(uint16 offset, uint16 columns, uint frame) {
 	_host.waitForDraw();
 	_stripOffset = offset;
@@ -158,22 +112,28 @@ void CockpitPanel::queueFlightStrip(uint16 offset, uint16 columns, uint frame) {
 	_stripFrame = frame;
 	_host.queueDraw(kFlightStrip);
 }
+
 void CockpitPanel::stepDisintegrPalette() {
 	const uint16 base = _disintegrBase;
 	_disintegrPhase += 2;
 	uint16 phase = _disintegrPhase & 0x0e;
-	if (!phase) _disintegrBase += 2;
+
+	if (!phase)
+		_disintegrBase += 2;
+
 	for (int index = 1; index <= 7; ++index) {
-		const uint16 color = _resources.readU16(uint32(0x17f76 + int16(base) + int16(phase)));
-		if (int16(color) < 0) {
+		const uint16 color = _resources.readU16((uint32)(Atari::kDisintegrateRamp + (int16)base + (int16)phase));
+		if ((int16)color < 0) {
 			_disintegrBase = _disintegrPhase = 0;
-			_renderer.setPalette(_renderer.palettes[2]);
+			_renderer.setPalette(_renderer.palettes[Planar::kCockpit]);
 			return;
 		}
-		_renderer.palettes[2][index] = color;
+
+		_renderer.palettes[Planar::kCockpit][index] = color;
 		phase = (phase + 2) & 0x0e;
 	}
-	_renderer.setPalette(_renderer.palettes[2]);
+
+	_renderer.setPalette(_renderer.palettes[Planar::kCockpit]);
 	_host.queueDraw(kDisintegrPalette);
 }
 
@@ -181,39 +141,68 @@ void CockpitPanel::draw(DrawJob job, int button) {
 	if (job == kDisintegrPalette) {
 		stepDisintegrPalette();
 	} else if (job == kCover || job == kReveal) {
-		uint32 descriptor = 0x17dfe + button * 8;
-		int destination = _resources.readU16(descriptor + 2);
-		if (destination + 19 * 160 + 24 > 32000)
+		const uint32 descriptor = Atari::ButtonCover::address(button);
+		int destination = _resources.readU16(descriptor + Atari::ButtonCover::kDestination);
+
+		if (destination + 19 * Planar::kPitch + Planar::kMaskedPitch > Planar::kScreenBytes)
 			error("CBlood: invalid cockpit button destination");
+
 		if (job == kCover) {
-			const uint rows = _resources.readU16(descriptor + 6) + 1;
-			if (rows > 20) error("CBlood: invalid cockpit button height");
-			Planar::mergeRows(_renderer.screen, nullptr, &_resources.bloodM[0xbc0], destination, rows, 0);
+			const uint rows = _resources.readU16(descriptor + Atari::ButtonCover::kHeight) + 1;
+			if (rows > 20)
+				error("CBlood: invalid cockpit button height");
+
+			Planar::mergeRows(_renderer.screen, nullptr, &_resources.bloodM[Atari::kButtonCover], destination, rows, 0);
 		} else {
-			for (int row = 0; row < 20; ++row)
-				memcpy(_renderer.screen + destination + row * 160, _renderer.cockpit + destination + row * 160, 16);
+			for (int row = 0; row < 20; ++row, destination += Planar::kPitch)
+				memcpy(_renderer.screen + destination, _renderer.cockpit + destination, 2 * Planar::kGroupBytes);
 		}
 	} else if (job == kBackup) {
-		memcpy(_renderer.backup + 0x960, _renderer.screen + 0x960, 21600);
+		memcpy(_renderer.backup + Planar::kWindowTop, _renderer.screen + Planar::kWindowTop, Planar::kBackupBytes);
 	} else if (job == kRestore) {
-		memcpy(_renderer.screen + 0x960, _renderer.backup + 0x960, 21600);
+		memcpy(_renderer.screen + Planar::kWindowTop, _renderer.backup + Planar::kWindowTop, Planar::kBackupBytes);
 	} else if (job == kLoadRestore) {
 		for (uint row = 0; row < 58; ++row)
-			memcpy(_renderer.screen + 0x24a8 + row * 160, &_resources.bloodM[0x1582 + row * 16], 16);
+			memcpy(_renderer.screen + 0x24a8 + row * Planar::kPitch,
+					&_resources.bloodM[Atari::kCockpitPatch + row * 16], 16);
 	} else if (job == kFlags) {
 		Startup::drawFlags(_renderer.screen, _resources.flags);
 	} else if (job == kOorxx) {
 		uint16 frame = revealFrame;
-		Startup::revealOorxx(_renderer.screen, &_resources.bloodM[0x10a0], frame);
+		Startup::revealOorxx(_renderer.screen, &_resources.bloodM[Atari::kOorxxFrames], frame);
 	} else if (job == kFlightStrip) {
-		byte pattern[40];
-		_resources.readResource(0x18174 + _stripFrame * sizeof(pattern), pattern, sizeof(pattern));
+		byte pattern[Planar::kStripBytes];
+		_resources.readStripPattern(_stripFrame, pattern);
+
 		if (!Planar::drawStrip(_renderer.screen, _stripOffset, _stripColumns, pattern))
 			error("CBlood: invalid cockpit strip");
 	} else if (job == kDigits) {
-		Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, digits);
-		Planet::drawDigits(_renderer.screen, _resources.digitGlyphs, digits + 6);
+		drawCoordinates(kLocation);
 	}
+}
+
+void CockpitPanel::resetForLoad() {
+	clock.reset();
+	hand.resetForLoad();
+	handCountersEnabled = true;
+	memcpy(_renderer.screen, _renderer.cockpit, sizeof(_renderer.cockpit));
+	buttonMask = controlBit(kSaveLoad);
+
+	for (int i = 0; i < kShipControlCount; ++i)
+		if (!(buttonMask & (1 << i)))
+			draw(kCover, i);
+}
+
+void CockpitPanel::syncPanel(Common::Serializer &s) {
+	s.syncAsUint16BE(hand.x);
+	s.syncAsUint16BE(hand.y);
+	s.syncAsUint16BE(buttonMask);
+	s.syncAsUint16BE(revealFrame);
+	s.syncAsUint16BE(frameWait);
+	s.syncAsUint16BE(upcomReplyCounter);
+	clock.synchronize(s);
+	s.syncBytes(&_digits[0][0][0], sizeof(_digits));
+	hand.syncScreen(s);
 }
 
 } // namespace CBlood

@@ -18,68 +18,77 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
-#include "cblood/screen_controller.h"
+
+#include "cblood/debug.h"
 #include "cblood/input.h"
+#include "cblood/screen_controller.h"
 #include "common/debug.h"
 #include "common/system.h"
 
 namespace CBlood {
+
 bool CockpitScreen::open() {
-	if (!_fromContact) _host.queueDraw(kRestore);
+	if (!_fromContact)
+		_host.queueDraw(kRestore);
+
 	_fromContact = false;
 	_renderer.splitPalette = false;
-	if (_hasReturned) _panel.pollGameClock();
+
+	if (_hasReturned)
+		_panel.clock.poll();
+
 	_hasReturned = true;
-	_revealActive = _panel.revealFrame < 57;
-	if (_panel.revealFrame <= 57) _host.queueDraw(kOorxx);
-	_panel.updateButtons(0x21e);
-	debug(1, "cblood: returned to cockpit");
+	_revealActive = _panel.revealFrame < CockpitPanel::kOorxxFullyVisible;
+
+	if (_panel.revealFrame <= CockpitPanel::kOorxxFullyVisible)
+		_host.queueDraw(kOorxx);
+
+	_panel.updateButtons(kCockpitButtons);
+	debugC(1, kDebugScreens, "cblood: returned to cockpit");
 	return !_host.shouldQuit();
 }
 
 void CockpitScreen::disintegrateAlien() {
 	if (_state.disintegrateAlien()) {
-		_sound.startSpeech(0x1d002);
+		_sound.startSpeech(Sound::kDisintegrateActivated);
 		_host.queueDraw(kDisintegrPalette);
 		_host.queueDraw(kUpcomChamberClear);
 	}
-	_panel.updateButtons(0x1c);
-	debug(1, "cblood: alien disintegration completed");
+
+	_panel.updateButtons(kNavigationButtons);
+	debugC(1, kDebugScreens, "cblood: alien disintegration completed");
 }
 
 void CockpitScreen::handleInput() {
 	if (_revealActive) {
 		_host.waitForDraw();
-		if (_panel.revealFrame < 59) _host.queueDraw(kOorxx);
-		else _revealActive = false;
+		if (_panel.revealFrame < CockpitPanel::kOorxxSettled)
+			_host.queueDraw(kOorxx);
+		else
+			_revealActive = false;
 	}
 
-	_panel.updateButtons(0x21e);
-	if (!(_panel.pointerButtonLatch & 2)) {
-		_panel.pollGameClock();
+	_panel.updateButtons(kCockpitButtons);
+
+	if (!(_panel.hand.pressed & kHandLeft)) {
+		_panel.clock.poll();
 		return;
 	}
-	_panel.pointerButtonLatch = 0;
-	auto hit = [&](uint button, uint32 address) {
-		if (!(_panel.buttonMask & button)) return false;
-		byte bounds[4];
-		_resources.readResource(address, bounds, sizeof(bounds));
-		return hitControl(bounds, _panel.cursorX, _panel.cursorY);
-	};
-	if (hit(2, 0x187f6))
+
+	_panel.hand.pressed = 0;
+
+	if (_panel.hit(kDisintegrate))
 		disintegrateAlien();
-	else if (hit(4, 0x187fe))
+	else if (_panel.hit(kSaveLoad))
 		_host.saveLoad();
-	else if (hit(8, 0x18806))
+	else if (_panel.hit(kVisionSpace))
 		_host.showPlanet();
-	else if (hit(0x10, 0x1880e))
+	else if (_panel.hit(kGalaxyMap))
 		_host.requestMap();
-	else if (hit(0x20, 0x18816))
-		_host.requestHyperspace(false);
-	else if (hit(0x200, 0x18836))
+	else if (_panel.hit(kReactivate))
 		_host.requestReactivation();
 	else
-		_panel.pollGameClock();
+		_panel.clock.poll();
 }
 
 } // namespace CBlood

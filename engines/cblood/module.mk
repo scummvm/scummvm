@@ -1,23 +1,42 @@
 MODULE := engines/cblood
 
 MODULE_OBJS := \
+	alien_transfer.o \
 	cblood.o \
-	metaengine.o \
-	game_state.o \
-	resources.o \
-	renderer.o \
-	sound.o \
-	screen_controller.o \
-	saves.o \
 	cockpit_panel.o \
 	cockpit_screen.o \
+	flight_generator.o \
+	flight_indicators.o \
+	flight_model.o \
+	flight_scenery.o \
 	galaxy_map_screen.o \
-	planet_screen.o \
-	planet_hyperspace.o \
+	game_clock.o \
+	game_state.o \
+	hand.o \
+	landing.o \
+	metaengine.o \
 	planet_destruction.o \
-	planet_geophoto.o \
 	planet_flight.o \
-	startup_screen.o
+	planet_geophoto.o \
+	planet_hyperspace.o \
+	planet_scene.o \
+	planet_screen.o \
+	planet_terrain.o \
+	planet_window.o \
+	renderer.o \
+	resources.o \
+	saves.o \
+	screen_controller.o \
+	sound.o \
+	sound_stream.o \
+	startup_screen.o \
+	upcom_controller.o \
+	upcom_draw.o \
+	upcom_panel.o \
+	upcom_save.o \
+	upcom_script.o \
+	upcom_session.o \
+	upcom_visual.o
 
 MODULE_DIRS += \
 	engines/cblood

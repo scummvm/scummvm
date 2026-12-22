@@ -18,11 +18,61 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_INPUT_H
 #define CBLOOD_INPUT_H
 
 namespace CBlood {
-enum InputAction { kMapUp = 1, kMapDown, kMapLeft, kMapRight, kFlightExit, kFlightPause };
+
+enum InputAction {
+	kMapUp = 1,
+	kMapDown,
+	kMapLeft,
+	kMapRight,
+	kFlightExit,
+	kFlightPause
+};
+
+enum HandButton {
+	kHandRight = 1,
+	kHandLeft = 2
+};
+
+enum HandFlag {
+	kHandPressed = 0x40,
+	kHandLocked = 0x80,
+	kHandFixed = kHandLocked | kHandPressed
+};
+
+enum ShipControl {
+	kTeleport,
+	kDisintegrate,
+	kSaveLoad,
+	kVisionSpace,
+	kGalaxyMap,
+	kHyperspace,
+	kOorxxLanding,
+	kDestroyPlanet,
+	kGeophoto,
+	kReactivate,
+	kShipControlCount
+};
+
+constexpr unsigned controlBit(ShipControl control) {
+	return 1u << control;
+}
+
+enum ShipButtons {
+	kNoButtons = 0,
+	kTeleportButton = controlBit(kTeleport),
+	kNavigationButtons = controlBit(kSaveLoad) | controlBit(kVisionSpace) | controlBit(kGalaxyMap),
+	kPassengerButtons = kNavigationButtons | controlBit(kDisintegrate),
+	kCockpitButtons = kPassengerButtons | controlBit(kReactivate),
+	kPlanetButtons = controlBit(kOorxxLanding) | controlBit(kDestroyPlanet) | controlBit(kGeophoto),
+	kScanButtons = controlBit(kVisionSpace) | controlBit(kGeophoto),
+	kAllButtons = (1u << kShipControlCount) - 1,
+	kEndingButtons = kAllButtons & ~(controlBit(kTeleport) | controlBit(kDisintegrate))
+};
 
 inline bool hitControl(const unsigned char *bounds, int cursorX, int cursorY, int extraRows = 0) {
 	const int x = ((cursorX + 4) >> 1) & 255;
@@ -35,10 +85,12 @@ inline int scaleMouseY(int delta, bool stretched, int &fraction) {
 		fraction = 0;
 		return delta;
 	}
+
 	const int scaled = delta * 5 + fraction;
 	fraction = scaled % 6;
 	return scaled / 6;
 }
-}
+
+} // namespace CBlood
 
 #endif

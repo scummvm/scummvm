@@ -17,6 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+
 #ifndef CBLOOD_FLIGHT_LOOP_H
 #define CBLOOD_FLIGHT_LOOP_H
 
@@ -25,69 +26,77 @@
 namespace CBlood {
 namespace FlightLoop {
 
-enum ProjectionResult { kProjected, kCollision, kFatalCollision };
+enum ProjectionResult {
+	kProjected,
+	kCollision,
+	kFatalCollision
+};
 
 inline void drawProjection(FlightModel &model, uint16 updateOffset, uint16 distance) {
-	WRITE_BE_UINT16(model.flight + 2, updateOffset);
-	WRITE_BE_UINT16(model.flight + 4, distance);
 	FlightTerrain::Buffers buffers = {model.field, model.overlay, model.depth, 0, 0};
-	uint16 renderOffset = updateOffset;
-	do {
-		FlightTerrain::drawSlice(buffers, model.records, 0, renderOffset, distance,
-			READ_BE_UINT32(model.flight + 26), 0x400, 128);
-		distance += 50;
-	} while (distance <= 500);
-	WRITE_BE_UINT16(model.flight + 2, renderOffset);
-	WRITE_BE_UINT16(model.flight + 6, distance);
+	FlightTerrain::project(buffers, model.records, model.motion, updateOffset, distance);
+}
+
+inline uint16 impactDamage(uint16 damage) {
+	const byte remaining = (byte)((damage >> 8) - 1);
+	return (remaining << 8) | (byte)damage;
 }
 
 inline ProjectionResult project(FlightModel &model) {
-	for (int i = 0; i < 256; ++i) WRITE_BE_UINT16(model.depth + i * 2, 127);
-	byte *flight = model.flight;
-	uint16 updateOffset = READ_BE_UINT16(flight);
-	uint16 distance = READ_BE_UINT16(flight + 4) - READ_BE_UINT16(flight + 8);
-	if (int16(distance) < 2) {
-		const uint16 currentCurve = READ_BE_UINT16(model.records + int16(updateOffset));
-		const byte *surface = model.field + 0x400 + int16(currentCurve);
-		if (FlightControl::collides(surface[0], surface[1], READ_BE_UINT16(flight + 26))) {
-			const uint16 damage = (uint16(byte((model.damage >> 8) - 1)) << 8) | byte(model.damage);
-			return int16(damage) < 0 ? kFatalCollision : kCollision;
+	FlightState::resetDepth(model.depth);
+
+	FlightState &state = model.motion;
+	uint16 updateOffset = state.updateOffset;
+	uint16 distance = state.distance - state.speed;
+
+	if ((int16)distance < FlightState::kMinDistance) {
+		const uint16 currentCurve = READ_BE_UINT16(model.records + (int16)updateOffset);
+		const byte *surface = model.field + FlightState::kSampleBase + (int16)currentCurve;
+
+		if (FlightControl::collides(surface[0], surface[1], state.altitude())) {
+			const uint16 damage = impactDamage(model.damage);
+			return (int16)damage < 0 ? kFatalCollision : kCollision;
 		}
-		const uint16 renderOffset = READ_BE_UINT16(flight + 2);
-		const uint16 previousOffset = (renderOffset & 0xff00) | byte(renderOffset - 4);
-		const uint32 previous = READ_BE_UINT32(model.records + int16(previousOffset));
-		const uint16 curve = (uint16(previous >> 16) + 0x400) & 0x3fff;
-		byte *record = model.records + int16(renderOffset);
+
+		const uint16 renderOffset = state.renderOffset;
+		const uint16 previousOffset = FlightState::previousRecord(renderOffset);
+		const uint32 previous = READ_BE_UINT32(model.records + (int16)previousOffset);
+		const uint16 curve = ((uint16)(previous >> 16) + FlightState::kCurveStride) & FlightState::kCurveMask;
+
+		byte *record = model.records + (int16)renderOffset;
 		WRITE_BE_UINT16(record, curve);
-		WRITE_BE_UINT16(record + 2, uint16(previous));
-		model.terrain.lateral = READ_BE_UINT32(flight + 10);
-		model.terrain.altitudeLimit = READ_BE_UINT16(flight + 30);
+		WRITE_BE_UINT16(record + 2, (uint16)previous);
+		model.terrain.loadMotion(state);
+
 		const FlightCurve::GeneratorEntry entries[] = {
 			FlightCurve::kContinueOpen, FlightCurve::kContinueCanyonEntry, FlightCurve::kContinueCanyon
 		};
 		uint16 unusedProgress = 0;
-		FlightCurve::generate(model.terrain, entries[model.terrain.mode], model.field + 0x300,
-			record, currentCurve, curve, unusedProgress, model.drift);
-		WRITE_BE_UINT32(flight + 10, model.terrain.lateral);
-		WRITE_BE_UINT16(flight + 30, model.terrain.altitudeLimit);
-		updateOffset = (updateOffset & 0xff00) | byte(updateOffset + 4);
-		WRITE_BE_UINT16(flight, updateOffset);
-		distance += 50;
+		FlightCurve::generate(model.terrain, entries[model.terrain.mode], model.field + FlightState::kGeneratorBase,
+				record, currentCurve, curve, unusedProgress, model.drift);
+		model.terrain.storeMotion(state);
+
+		updateOffset = FlightState::nextRecord(updateOffset);
+		state.updateOffset = updateOffset;
+		distance += FlightState::kSliceStep;
 	}
+
 	drawProjection(model, updateOffset, distance);
 	return kProjected;
 }
 
 inline void applyCollision(FlightModel &model) {
-	WRITE_BE_UINT16(model.flight + 8, 0);
+	model.motion.speed = 0;
 	model.psg[1] = 0;
-	model.damage = (uint16(byte((model.damage >> 8) - 1)) << 8) | byte(model.damage);
+	model.damage = impactDamage(model.damage);
 }
 
 inline void resumeAfterCollision(FlightModel &model) {
-	drawProjection(model, READ_BE_UINT16(model.flight), 8);
+	const uint16 kRestartDistance = 8;
+	drawProjection(model, model.motion.updateOffset, kRestartDistance);
 }
 
 } // namespace FlightLoop
 } // namespace CBlood
+
 #endif

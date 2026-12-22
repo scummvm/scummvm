@@ -18,34 +18,43 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_STARTUP_SCREEN_H
 #define CBLOOD_STARTUP_SCREEN_H
+
 #include "cblood/screen.h"
-#include "common/array.h"
 #include "cblood/startup.h"
+#include "common/array.h"
+
 namespace CBlood {
+
 class PlanetScreen;
+
 class StartupScreen : public Screen {
 public:
-	StartupScreen(ScreenController &host, GameState &state, Resources &resources,
-		Renderer &renderer, CockpitPanel &panel, Sound &sound, PlanetScreen &planet);
+	StartupScreen(ScreenController &host, GameState &state, Resources &resources, Renderer &renderer,
+			CockpitPanel &panel, Sound &sound, PlanetScreen &planet);
 	bool runStartup();
 	void handleEvent(const Common::Event &event) override;
-	void pollMusic();
 	void tickFrame();
-	bool introActive() const { return _introActive; }
+
+	bool introActive() const {
+		return _introActive;
+	}
+
 private:
 	bool runTitleLoop();
-	void fadeIntro(int image);
+	void fadeIntro(Planar::Palette image);
 	void fadeIntroColors(const uint16 *colors, int level, int step);
 	bool chooseLanguage();
 	bool initPlanets();
 	bool loadFile(const char *name, Common::Array<byte> &data);
+
 	PlanetScreen &_planet;
-	Startup::Intro _intro;
-	bool _introActive, _keyPressed, _markerSeen;
-	int _selectedImage, _activePalette;
+	bool _introActive, _keyPressed;
 	int _coverWait = 0;
 };
+
 } // namespace CBlood
+
 #endif

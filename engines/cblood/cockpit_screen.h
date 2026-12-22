@@ -18,22 +18,38 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_COCKPIT_SCREEN_H
 #define CBLOOD_COCKPIT_SCREEN_H
+
 #include "cblood/screen.h"
+
 namespace CBlood {
+
 class CockpitScreen : public Screen {
 public:
 	using Screen::Screen;
+
 	bool open() override;
 	void handleInput() override;
-	void resumeFromContact() { _fromContact = true; }
-	void restartReveal() { _fromContact = false; _revealActive = true; }
+
+	void resumeFromContact() {
+		_fromContact = true;
+	}
+
+	void restartReveal() {
+		_fromContact = false;
+		_revealActive = true;
+	}
+
 private:
 	void disintegrateAlien();
+
 	bool _hasReturned = false;
 	bool _revealActive = false;
 	bool _fromContact = false;
 };
+
 } // namespace CBlood
+
 #endif

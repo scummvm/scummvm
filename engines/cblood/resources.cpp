@@ -18,21 +18,34 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
+#include "cblood/planar.h"
 #include "cblood/resources.h"
-#include "common/file.h"
 #include "common/endian.h"
+#include "common/file.h"
 #include "common/util.h"
+
 namespace CBlood {
+
 bool Resources::loadFile(const char *name, Common::Array<byte> &data, LoadObserver &observer) {
 	Common::File file;
-	if (!file.open(name)) return false;
+
+	if (!file.open(name))
+		return false;
+
 	data.resize(file.size());
+
 	for (uint offset = 0; offset < data.size();) {
 		uint count = MIN<uint>(16384, data.size() - offset);
-		if (file.read(&data[offset], count) != count) return false;
+		if (file.read(&data[offset], count) != count)
+			return false;
+
 		offset += count;
-		if (!observer.serviceLoading()) return false;
+
+		if (!observer.serviceLoading())
+			return false;
 	}
+
 	return true;
 }
 
@@ -44,32 +57,60 @@ void Resources::readResource(uint32 address, byte *data, uint size) const {
 		data[i] = readU8(address + i);
 }
 
+uint Resources::stripCount(uint32 table) const {
+	return readU16(table) + 1;
+}
+
+void Resources::readStrip(uint32 table, uint index, uint &offset, uint &columns) const {
+	const uint32 entry = table + sizeof(uint16) + index * 2 * sizeof(uint16);
+	offset = readU16(entry);
+	columns = readU16(entry + sizeof(uint16)) + 1;
+}
+
+void Resources::readStripPattern(uint frame, byte *pattern) const {
+	readResource(Atari::kStripPatterns + frame * Planar::kStripBytes, pattern, Planar::kStripBytes);
+}
+
 bool Resources::loadMusic() {
 	Common::File file;
+
 	if (!file.open("BLOOD_H") || file.size() <= 0)
 		return false;
+
 	Common::Array<byte> encodedBloodH;
 	encodedBloodH.resize(file.size());
+
 	if (file.read(&encodedBloodH[0], encodedBloodH.size()) != encodedBloodH.size())
 		return false;
+
 	file.close();
+
 	if (!decodeBloodH(encodedBloodH))
 		return false;
 
 	if (!file.open("ETHNICOL.JAR") || file.size() <= 0)
 		return false;
+
 	_ethnicol.resize(file.size());
+
 	if (file.read(&_ethnicol[0], _ethnicol.size()) != _ethnicol.size())
 		return false;
+
 	return true;
 }
 
 bool Resources::loadSpeech() {
 	Common::File file;
-	if (!file.open("BLOOD_VX") || file.size() < 0xb739) return false;
+
+	if (!file.open("BLOOD_VX") || file.size() < 0xb739)
+		return false;
+
 	Common::Array<byte> data;
 	data.resize(file.size());
-	if (file.read(&data[0], data.size()) != data.size()) return false;
+
+	if (file.read(&data[0], data.size()) != data.size())
+		return false;
+
 	Common::StackLock lock(_dataMutex);
 	_speech.swap(data);
 	return true;
@@ -82,8 +123,8 @@ bool Resources::hasSpeech() const {
 
 bool Resources::hasSpeechRange(uint32 address, uint32 size) const {
 	Common::StackLock lock(_dataMutex);
-	return address >= 0x4b400 && address - 0x4b400 <= _speech.size() &&
-		size <= _speech.size() - (address - 0x4b400);
+	return address >= kSpeechBase && address - kSpeechBase <= _speech.size() &&
+			size <= _speech.size() - (address - kSpeechBase);
 }
 
 bool Resources::decodeBloodH(const Common::Array<byte> &encoded) {
@@ -97,44 +138,51 @@ bool Resources::decodeBloodH(const Common::Array<byte> &encoded) {
 		0x5c, 0xf2, 0x28, 0xbc, 0x2d, 0xc6, 0x81
 	};
 
-	if (encoded.size() < kBloodHDecodeLength) return false;
+	if (encoded.size() < kBloodHDecodeLength)
+		return false;
+
 	_bloodH.clear();
 	_bloodH.resize(kBloodHDecodedEnd - kBloodHBase);
+
 	for (uint i = 0; i < encoded.size() && i < _bloodH.size(); ++i)
 		_bloodH[i] = encoded[i];
 
 	if (_bloodH.size() < kBloodHDecodeLength)
 		return false;
+
 	for (uint i = 0; i < kBloodHDecodeLength; ++i)
 		_bloodH[i] ^= key1[i % ARRAYSIZE(key1)] ^ key2[i % ARRAYSIZE(key2)];
+
 	return true;
 }
 
 bool Resources::bytesAt(uint32 address, uint32 size, const byte **ptr) const {
-	if (address >= 0x4b400 && address - 0x4b400 <= _speech.size() &&
-	    size <= _speech.size() - (address - 0x4b400)) {
-		*ptr = &_speech[address - 0x4b400];
+	auto findRange = [address, size, ptr](uint32 base, const Common::Array<byte> &data) {
+		if (address < base)
+			return false;
+
+		const uint32 offset = address - base;
+		if (offset >= data.size() || size > data.size() - offset)
+			return false;
+
+		*ptr = data.data() + offset;
 		return true;
-	}
-	if (address >= kBloodHBase && address - kBloodHBase <= _bloodH.size() &&
-	    size <= _bloodH.size() - (address - kBloodHBase)) {
-		*ptr = &_bloodH[address - kBloodHBase];
-		return true;
-	}
-	if (address >= kEthnicolBase && address - kEthnicolBase <= _ethnicol.size() &&
-	    size <= _ethnicol.size() - (address - kEthnicolBase)) {
-		*ptr = &_ethnicol[address - kEthnicolBase];
-		return true;
-	}
-	return false;
+	};
+
+	return findRange(kSpeechBase, _speech) || findRange(kBloodHBase, _bloodH) ||
+			findRange(kEthnicolBase, _ethnicol);
 }
 
 bool Resources::readResourceChecked(uint32 address, byte *data, uint size) const {
 	if (!size)
 		return true;
+
 	Common::StackLock lock(_dataMutex);
 	const byte *ptr = nullptr;
-	if (!bytesAt(address, size, &ptr)) return false;
+
+	if (!bytesAt(address, size, &ptr))
+		return false;
+
 	memcpy(data, ptr, size);
 	return true;
 }
@@ -142,16 +190,20 @@ bool Resources::readResourceChecked(uint32 address, byte *data, uint size) const
 uint8 Resources::readU8(uint32 address) const {
 	Common::StackLock lock(_dataMutex);
 	const byte *ptr = nullptr;
+
 	if (!bytesAt(address, 1, &ptr))
 		return 0;
+
 	return ptr[0];
 }
 
 uint16 Resources::readU16(uint32 address) const {
 	Common::StackLock lock(_dataMutex);
 	const byte *ptr = nullptr;
+
 	if (!bytesAt(address, 2, &ptr))
 		return 0;
+
 	return READ_BE_UINT16(ptr);
 }
 
@@ -162,8 +214,10 @@ int16 Resources::readS16(uint32 address) const {
 uint32 Resources::readU32(uint32 address) const {
 	Common::StackLock lock(_dataMutex);
 	const byte *ptr = nullptr;
+
 	if (!bytesAt(address, 4, &ptr))
 		return 0;
+
 	return READ_BE_UINT32(ptr);
 }
 

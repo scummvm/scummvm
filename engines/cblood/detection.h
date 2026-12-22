@@ -22,8 +22,8 @@
 #ifndef CBLOOD_DETECTION_H
 #define CBLOOD_DETECTION_H
 
-#include "engines/advancedDetector.h"
 #include "common/gui_options.h"
+#include "engines/advancedDetector.h"
 
 #define GAMEOPTION_PROTECTION_FAILURE GUIO_GAMEOPTIONS1
 #define GAMEOPTION_BORDER GUIO_GAMEOPTIONS2

@@ -8,6 +8,7 @@
 #ifndef CBLOOD_FLIGHT_CRASH_TIMING_H
 #define CBLOOD_FLIGHT_CRASH_TIMING_H
 
+#include "cblood/atari_timing.h"
 #include "common/scummsys.h"
 
 namespace CBlood {
@@ -18,7 +19,7 @@ static const uint32 kCrashFrameCycles[10] = {
 };
 
 inline uint32 crashFrameMillis(uint32 cycles) {
-	return (uint64(cycles) * 1000 + 8021246) / 8021247;
+	return Atari::cycleMillis(cycles);
 }
 
 } // namespace CBlood

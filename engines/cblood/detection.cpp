@@ -20,11 +20,20 @@
  */
 
 #include "base/plugins.h"
+#include "cblood/debug.h"
+#include "cblood/detection.h"
 #include "common/gui_options.h"
 #include "engines/advancedDetector.h"
-#include "cblood/detection.h"
 
 namespace CBlood {
+
+static const DebugChannelDef debugChannels[] = {
+	{kDebugFlight, "flight", "OORXX flight and landing"},
+	{kDebugNavigation, "navigation", "Galaxy map, planets and hyperspace"},
+	{kDebugScreens, "screens", "Startup, cockpit and screen transitions"},
+	{kDebugUpcom, "upcom", "Alien encounters and dialogue"},
+	DEBUG_CHANNEL_END
+};
 
 static const PlainGameDescriptor cbloodGames[] = {
 	{ "cblood-st", "Captain Blood" },
@@ -45,7 +54,8 @@ const ADGameDescription gameDescriptions[] = {
 		Common::UNK_LANG,
 		Common::kPlatformAtariST,
 		ADGF_UNSTABLE,
-		GUIO6(GUIO_NOMIDI, GUIO_NOLANG, GUIO_RENDERATARIST, GAMEOPTION_PROTECTION_FAILURE, GAMEOPTION_BORDER, GAMEOPTION_ATARI_BEHAVIOR)
+		GUIO6(GUIO_NOMIDI, GUIO_NOLANG, GUIO_RENDERATARIST,
+				GAMEOPTION_PROTECTION_FAILURE, GAMEOPTION_BORDER, GAMEOPTION_ATARI_BEHAVIOR)
 	},
 
 	AD_TABLE_END_MARKER
@@ -55,7 +65,10 @@ const ADGameDescription gameDescriptions[] = {
 
 class CBloodMetaEngineDetection : public AdvancedMetaEngineDetection<ADGameDescription> {
 public:
-	CBloodMetaEngineDetection() : AdvancedMetaEngineDetection(CBlood::gameDescriptions, CBlood::cbloodGames) {
+	CBloodMetaEngineDetection() : AdvancedMetaEngineDetection(CBlood::gameDescriptions, CBlood::cbloodGames) {}
+
+	const DebugChannelDef *getDebugChannels() const override {
+		return CBlood::debugChannels;
 	}
 
 	const char *getName() const override {

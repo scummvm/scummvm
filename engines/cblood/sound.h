@@ -18,37 +18,66 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 #ifndef CBLOOD_SOUND_H
 #define CBLOOD_SOUND_H
 
 #include "audio/mixer.h"
 #include "common/ptr.h"
 
+namespace YM2149 {
+class YM2149;
+}
+
 namespace CBlood {
+
 class Resources;
-class CBloodMusicStream;
+class SoundStream;
 
 class Sound {
 public:
+	enum Phrase {
+		kGalaxyMapActivated,
+		kDestroyPlanetActivated,
+		kLandingActivated,
+		kDisintegrateActivated,
+		kTeleportActivated,
+		kVisionPlanet,
+		kVisionSpaceActivated,
+		kUpcomActivated,
+		kVisionOorxx,
+		kHyperspaceActivated,
+		kHyperspaceArrival,
+		kPhraseCount
+	};
+
 	Sound(Audio::Mixer &mixer, Resources &resources);
 	~Sound();
+
 	bool setupTitleMusic();
 	bool loadSpeech();
-	void startSpeech(uint32 phrase);
+	void startSpeech(Phrase phrase);
+
 	void startFlightCollision();
 	void setFlightCrash();
 	void resetFlightPsg();
 	void setFlightIdle();
 	void writeFlightPsg(const byte *pairs);
+
 	bool startAlienWord(byte token, byte timerData);
 	void stopTitleMusic();
 	bool isPlaying();
-	bool introMarkerReached();
+
 private:
+	void playStream();
+
 	Audio::Mixer &_mixer;
 	Resources &_resources;
-	Common::ScopedPtr<CBloodMusicStream> _stream;
+	Common::ScopedPtr<YM2149::YM2149> _ym;
+	Common::ScopedPtr<SoundStream> _stream;
 	Audio::SoundHandle _handle;
 };
+
 } // namespace CBlood
+
 #endif
