@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.8.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-22 07:28+0000\n"
-"PO-Revision-Date: 2026-12-20 19:39+0000\n"
+"PO-Revision-Date: 2026-12-22 10:13+0000\n"
 "Last-Translator: Purple T <ZEONK@hotmail.com>\n"
 "Language-Team: French <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/fr/>\n"
@@ -13077,16 +13077,16 @@ msgstr ""
 "patch officiel de HeR Interactive."
 
 #: engines/nancy/metaengine.cpp:116
-#, fuzzy
-#| msgid "Enable restored content"
 msgid "Enable bonus edition content"
-msgstr "Activer le contenu restauré"
+msgstr "Activer le contenu des éditions bonus"
 
 #: engines/nancy/metaengine.cpp:117
 msgid ""
 "Enable the extra content of the Bonus Editions, such as the charms to "
 "collect and the cellphone games"
 msgstr ""
+"Active le contenu supplémentaire des éditions bonus, comme les pendentifs à "
+"collectionner et les jeux sur téléphone portable"
 
 #: engines/nancy/metaengine.cpp:179
 msgid "Game description is null"
