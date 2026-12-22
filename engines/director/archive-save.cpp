@@ -19,8 +19,10 @@
  *
  */
 
+#include "common/algorithm.h"
 #include "common/memstream.h"
 #include "common/savefile.h"
+#include "common/util.h"
 #include "common/config-manager.h"
 
 #include "director/director.h"
@@ -810,11 +812,97 @@ Common::SeekableReadStream *SavedArchive::createReadStreamForMember(const Common
 	return result;
 }
 
+// SaveFileManager has a flat namespace. Encode the directory separately
+// so Lingo can enumerate the original names even after a restart.
+Common::String SavedArchive::directoryPrefix(Common::String path) const {
+	path.replace('\\', '/');
+	while (!path.empty() && (path.lastChar() == '/' || (g_director->_dirSeparator == ':' && path.lastChar() == ':')))
+		path.deleteLastChar();
+	if (path.empty() || path.lastChar() == ':')
+		return Common::String();
+
+	path.toLowercase();
+	Common::String prefix = _target + "-@";
+	for (uint i = 0; i < path.size(); ++i)
+		prefix += Common::String::format("%02x", (byte)path[i]);
+	return prefix + "@";
+}
+
+void SavedArchive::addDirectory(const Common::String &path) {
+	Common::String prefix = directoryPrefix(path);
+	if (!prefix.empty() && !_directories.contains(prefix))
+		_directories[prefix] = FileMap();
+}
+
+bool SavedArchive::hasDirectory(const Common::String &path) const {
+	return _directories.contains(directoryPrefix(path));
+}
+
+bool SavedArchive::listDirectory(const Common::String &path, Common::StringArray &names) const {
+	auto dir = _directories.find(directoryPrefix(path));
+	if (dir == _directories.end())
+		return false;
+
+	for (const auto &entry : dir->_value)
+		names.push_back(entry._key);
+	Common::sort(names.begin(), names.end());
+	return true;
+}
+
+bool SavedArchive::resolveFile(const Common::String &path, Common::String &filename, Common::String &leaf) const {
+	uint split = path.rfind(g_director->_dirSeparator);
+	if (split == Common::String::npos)
+		return false;
+
+	Common::String prefix = directoryPrefix(path.substr(0, split + 1));
+	auto dir = _directories.find(prefix);
+	if (dir == _directories.end())
+		return false;
+
+	// An empty filename indicates an invalid leaf in a virtual directory.
+	// Never fall back to the flat save namespace in that case.
+	leaf = path.substr(split + 1);
+	if (leaf.empty() || leaf.contains('/') || leaf.contains('\\') || leaf.contains(':'))
+		filename.clear();
+	else
+		filename = dir->_value.getValOrDefault(leaf, prefix + leaf + ".txt");
+	return true;
+}
+
+static bool splitSaveName(const Common::String &fileName, uint start, Common::String &prefix, Common::String &name) {
+	if (fileName.size() <= start || fileName[start] != '@' || !fileName.hasSuffixIgnoreCase(".txt"))
+		return false;
+	uint end = fileName.find('@', start + 1);
+	if (end == Common::String::npos || end + 5 >= fileName.size())
+		return false;
+	uint hexLength = end - start - 1;
+	if (!hexLength || hexLength % 2)
+		return false;
+	for (uint i = start + 1; i < end; ++i) {
+		if (!Common::isXDigit(fileName[i]))
+			return false;
+	}
+	prefix = fileName.substr(0, end + 1);
+	name = fileName.substr(end + 1, fileName.size() - end - 5);
+	return true;
+}
+
 void SavedArchive::removeFile(const Common::String &fileName) {
+	Common::String prefix, name;
+	if (splitSaveName(fileName, _target.size() + 1, prefix, name)) {
+		_directories[prefix].erase(name);
+		return;
+	}
 	_files.erase(convertPath(fileName.substr(_target.size() + 1)));
 }
 
 bool SavedArchive::_addFile(const Common::String &fileName) {
+	Common::String prefix, name;
+	if (splitSaveName(fileName, _target.size() + 1, prefix, name)) {
+		_directories[prefix][name] = fileName;
+		return true;
+	}
+
 	// Derive the original file name from the save file name
 	// Save files are named target_name-save_filename
 	// Normalise it with convertPath.

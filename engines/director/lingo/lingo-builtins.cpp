@@ -1661,6 +1661,13 @@ void LB::b_getNthFileNameInFolder(int nargs) {
 		return;
 	}
 
+	SavedArchive *fileArchive = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive));
+	Common::StringArray entries;
+	if (fileArchive && fileArchive->listDirectory(pathRaw, entries)) {
+		g_lingo->push(Datum((uint)fileNum < entries.size() ? entries[fileNum] : Common::String()));
+		return;
+	}
+
 	// getNthFileNameInFolder requires an absolute path as an input.
 	// relative paths will not match anything.
 	Common::Path path = findAbsolutePath(pathRaw, true);

@@ -242,7 +242,10 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 	Common::String option = mode;
 	char dirSeparator = g_director->_dirSeparator;
 
-	Common::String prefix = savePrefix();
+	Common::String filename, leaf;
+	SavedArchive *saved = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive));
+	bool scoped = saved && getObjType() == kXtraObj && !option.hasPrefix("?") &&
+		saved->resolveFile(path, filename, leaf);
 
 	if (option.hasPrefix("?")) {
 		option = option.substr(1);
@@ -251,7 +254,7 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 			return kErrorFileNotFound;
 		}
 		dirSeparator = '/';
-	} else if (!path.hasSuffixIgnoreCase(".txt")) {
+	} else if (!scoped && !path.hasSuffixIgnoreCase(".txt")) {
 		path += ".txt";
 	}
 
@@ -267,16 +270,21 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 		return kErrorIO;
 	}
 
-	// Enforce target to the created files so they do not mix up
-	Common::String filenameOrig = lastPathComponent(path, dirSeparator);
-
-	Common::String filename = filenameOrig;
-	if (!filename.hasPrefixIgnoreCase(prefix))
-		filename = prefix + filenameOrig;
+	if (scoped) {
+		if (filename.empty())
+			return kErrorBadFileName;
+	} else {
+		Common::String prefix = savePrefix();
+		filename = lastPathComponent(path, dirSeparator);
+		if (!filename.hasPrefixIgnoreCase(prefix))
+			filename = prefix + filename;
+	}
 
 	if (option.equalsIgnoreCase("read")) {
 		_inStream = saves->openForLoading(filename);
 		if (!_inStream) {
+			if (scoped)
+				return saveFileError();
 			// Maybe we're trying to read one of the game files
 			Common::Path location = findPath(origpath);
 			Common::SeekableReadStream *file = Common::MacResManager::openFileOrDataFork(location);
@@ -291,7 +299,7 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 		_outStream = new Common::MemoryWriteStreamDynamic(DisposeAfterUse::YES);
 	} else if (option.equalsIgnoreCase("append")) {
 		Common::SeekableReadStream *inFile = saves->openForLoading(filename);
-		if (!inFile) {
+		if (!inFile && !scoped) {
 			// Create file if it doesn't exist.
 			Common::Path location = findPath(origpath);
 			inFile = Common::MacResManager::openFileOrDataFork(location);
@@ -310,10 +318,12 @@ FileIOError FileObject::open(const Common::String &origpath, const Common::Strin
 	}
 
 	_filename = new Common::String(filename);
+	_logicalName = leaf;
 	return kErrorNone;
 }
 
 void FileObject::clear() {
+	_logicalName.clear();
 	if (_outStream) {
 		// When opening a file in write mode with FileIO, any existing data is only destroyed
 		// after the first write. In order to be compatible with the POSIX expectation that
@@ -671,7 +681,9 @@ void FileIO::m_getLength(int nargs) {
 void FileIO::m_fileName(int nargs) {
 	FileObject *me = static_cast<FileObject *>(g_lingo->_state->me.u.obj);
 
-	if (me->_filename) {
+	if (!me->_logicalName.empty()) {
+		g_lingo->push(Datum(me->_logicalName));
+	} else if (me->_filename) {
 		Common::String prefix = savePrefix();
 		Common::String res = *me->_filename;
 		if (res.hasPrefix(prefix)) {

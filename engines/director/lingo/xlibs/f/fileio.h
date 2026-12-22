@@ -54,6 +54,7 @@ enum FileIOError {
 class FileObject : public Object<FileObject> {
 public:
 	Common::String *_filename;
+	Common::String _logicalName;
 	Common::SeekableReadStream *_inStream;
 	Common::MemoryWriteStreamDynamic *_outStream;
 	FileIOError _lastError;

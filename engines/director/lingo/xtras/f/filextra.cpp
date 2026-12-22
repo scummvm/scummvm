@@ -21,8 +21,10 @@
 
 #include "common/system.h"
 #include "common/fs.h"
+#include "common/savefile.h"
 
 #include "director/director.h"
+#include "director/archive.h"
 #include "director/util.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
@@ -154,7 +156,20 @@ XOBJSTUB(FileXtra::m_DriveFreeSpace, 0)
 XOBJSTUB(FileXtra::m_DriveIsCDROM, 0)
 XOBJSTUB(FileXtra::m_FileOpenDialog, 0)
 XOBJSTUB(FileXtra::m_FileSaveAsDialog, 0)
-XOBJSTUB(FileXtra::m_FileExists, 0)
+
+void FileXtra::m_FileExists(int nargs) {
+	ARGNUMCHECK(1)
+	Common::String path = g_lingo->pop().asString();
+	SavedArchive *saved = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive));
+	Common::String filename, leaf;
+	bool exists;
+	if (saved && saved->resolveFile(path, filename, leaf))
+		exists = !filename.empty() && g_system->getSavefileManager()->exists(filename);
+	else
+		exists = !findPath(path, true, true, false).empty();
+	g_lingo->push(Datum(exists ? 0 : -1));
+}
+
 XOBJSTUB(FileXtra::m_RenameFile, 0)
 XOBJSTUB(FileXtra::m_DeleteFile, 0)
 XOBJSTUB(FileXtra::m_CopyFile, 0)
@@ -164,8 +179,9 @@ void FileXtra::m_DirectoryExists(int nargs) {
 	ARGNUMCHECK(1)
 	Common::String dirName = g_lingo->pop().asString();
 
-	Common::Path path = findPath(dirName, true, true, true);
-	g_lingo->push(Datum(path.empty() ? -1 : 0));
+	SavedArchive *saved = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive));
+	bool exists = saved && saved->hasDirectory(dirName);
+	g_lingo->push(Datum(exists || !findPath(dirName, true, true, true).empty() ? 0 : -1));
 }
 
 void FileXtra::m_DirectoryToList(int nargs) {
@@ -173,6 +189,16 @@ void FileXtra::m_DirectoryToList(int nargs) {
 	Common::String dirName = g_lingo->pop().asString();
 
 	Datum result;
+	SavedArchive *saved = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive));
+	Common::StringArray entries;
+	if (saved && saved->listDirectory(dirName, entries)) {
+		result.type = ARRAY;
+		result.u.farr = new FArray();
+		for (const auto &entry : entries)
+			result.u.farr->arr.push_back(Datum(entry));
+		g_lingo->push(result);
+		return;
+	}
 
 	Common::Path path = findPath(dirName, true, true, true);
 	if (path.empty()) {
@@ -203,7 +229,15 @@ void FileXtra::m_DirectoryToList(int nargs) {
 	g_lingo->push(result);
 }
 
-XOBJSTUB(FileXtra::m_CreateDirectory, 0)
+void FileXtra::m_CreateDirectory(int nargs) {
+	ARGNUMCHECK(1)
+	Common::String path = g_lingo->pop().asString();
+	SavedArchive *saved = static_cast<SavedArchive *>(SearchMan.getArchive(kSavedFilesArchive));
+	if (saved && findAbsolutePath(path, true).empty())
+		saved->addDirectory(path);
+	g_lingo->push(Datum(0));
+}
+
 XOBJSTUB(FileXtra::m_DeleteDirectory, 0)
 XOBJSTUB(FileXtra::m_XDeleteDirectory, 0)
 XOBJSTUB(FileXtra::m_CopyDirectory, 0)

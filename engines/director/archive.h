@@ -272,7 +272,9 @@ private:
 		uint32 size;
 	};
 	typedef Common::HashMap<Common::Path, Entry, Common::Path::IgnoreCase_Hash, Common::Path::IgnoreCase_EqualTo> FileMap;
+	Common::String directoryPrefix(Common::String path) const;
 	FileMap _files;
+	Common::HashMap<Common::String, FileMap, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _directories;
 	Common::Path _path;
 
 	bool _isLoaded;
@@ -290,10 +292,16 @@ public:
 
 	bool _addFile(const Common::String &path);
 	void removeFile(const Common::String &fileName);
+	void addDirectory(const Common::String &path);
+	bool hasDirectory(const Common::String &path) const;
+	bool listDirectory(const Common::String &path, Common::StringArray &names) const;
+	bool resolveFile(const Common::String &path, Common::String &filename, Common::String &leaf) const;
 
 private:
 	typedef Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> FileMap;
+	Common::String directoryPrefix(Common::String path) const;
 	FileMap _files;
+	Common::HashMap<Common::String, FileMap, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _directories;
 	Common::String _target;
 };
 
