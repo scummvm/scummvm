@@ -36,6 +36,7 @@ void VideoPlayer::playVideo(int number) {
 	// The movies are plain AVI files (Indeo 5) in the disc's bin folder, next to the game files.
 	const Common::String name = Common::String::format("bin/data%02d.bin", number);
 	Video::AVIDecoder decoder;
+	decoder.setSoundType(Audio::Mixer::kSFXSoundType);
 	if (!decoder.loadFile(Common::Path(name, '/'))) {
 		warning("the movie %s cannot be played", name.c_str());
 		return;
