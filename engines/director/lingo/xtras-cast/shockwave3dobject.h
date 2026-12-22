@@ -51,6 +51,7 @@ public:
 		kLod,
 		kResourceLod,
 		kCollision,
+		kSubdivision,
 		// Model resources with other properties
 		kParticle,
 		kMesh,
@@ -146,6 +147,8 @@ private:
 	W3DParticles &particles() const { return static_cast<W3DModelResource &>(*_item).particles; }
 	// Returns nullptr for the ones which are not a number. The value is "scale" times the number.
 	float *getParticleNumber(int prop, float &scale) const;
+	Datum getStyleProp(int prop);
+	void setStyleProp(int prop, const Datum &value);
 	Datum getParticleProp(int prop);
 	void setParticleProp(int prop, const Datum &value);
 	Datum getPlayerProp(int prop);

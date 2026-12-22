@@ -29,7 +29,7 @@ namespace Director {
 
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
-	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod", "collision",
+	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod", "collision", "sds",
 	"particle", "mesh", "emitter", "colorRange", "sizeRange", "blendRange", "face", "textureLayer", "textureLayer",
 	"meshDeform", "mesh", "face", "textureLayer"
 };
@@ -50,6 +50,8 @@ enum Shockwave3DObject::Prop : int {
 	// Models
 	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel, kMeshDeformProp,
 	kCollisionProp, kCollisionEnabled, kCollisionResolve, kCollisionImmovable, kCollisionMode,
+	kSubdivisionProp,
+	kSubdivided, kDepth, kTension, kError, kSubdivisionMode,
 	kBoneProp, kBoneTransform, kBoneWorldTransform,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
@@ -82,7 +84,7 @@ enum Shockwave3DObject::Prop : int {
 };
 
 struct Shockwave3DObject::PropProto {
-	uint types;
+	uint64 types;
 	const char *name;
 	Prop prop;
 	bool isLayer;	// There is one for each texture layer
@@ -105,7 +107,7 @@ static const char *const shaderTypeNames[] = { "standard", "painter", "engraver"
 struct Shockwave3DObject::ResourceProp {
 	enum Format { kFloat, kInt, kBool };
 
-	uint types;
+	uint64 types;
 	const char *name;
 	float W3DModelResource::*value;
 	Format format;
@@ -122,7 +124,7 @@ static const float kMaxSize = 1e30f;
 static const float kMaxVertices = 200;
 static const int kMaxMeshSize = 1 << 20;
 
-#define TYPE(x) (1 << Shockwave3DObject::x)
+#define TYPE(x) ((uint64)1 << Shockwave3DObject::x)
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
 #define LODS (TYPE(kLod) | TYPE(kResourceLod))
 #define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
@@ -197,6 +199,12 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kCollision),			"resolve",				kCollisionResolve, false },
 	{ TYPE(kCollision),			"immovable",			kCollisionImmovable, false },
 	{ TYPE(kCollision),			"mode",					kCollisionMode, false },
+	{ TYPE(kModel),				"sds",					kSubdivisionProp, false },
+	{ TYPE(kSubdivision),		"enabled",				kSubdivided, false },
+	{ TYPE(kSubdivision),		"depth",				kDepth, false },
+	{ TYPE(kSubdivision),		"tension",				kTension, false },
+	{ TYPE(kSubdivision),		"error",				kError, false },
+	{ TYPE(kSubdivision),		"subdivision",			kSubdivisionMode, false },
 	{ TYPE(kMeshDeform),		"mesh",					kDeformedMesh, false },
 	{ TYPE(kDeformFace),		"neighbor",				kNeighbor, false },
 	{ TYPE(kMeshDeform),		"face",					kFace, false },
@@ -540,7 +548,7 @@ const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::St
 	else if (type == kModelResource && static_cast<const W3DModelResource &>(*_item).type == kW3DResourceMesh)
 		type = kMesh;
 	for (const PropProto *p = _props; p->name; p++)
-		if ((p->types & (1 << type)) && (propName.equalsIgnoreCase(p->name) ||
+		if ((p->types & ((uint64)1 << type)) && (propName.equalsIgnoreCase(p->name) ||
 				(p->isLayer && propName.equalsIgnoreCase(Common::String(p->name) + "List"))))
 			return p;
 	return nullptr;
@@ -574,6 +582,9 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			list.u.farr->arr.push_back(getLayerProp(proto->prop, i));
 		return list;
 	}
+
+	if (proto->prop >= kSubdivided && proto->prop <= kSubdivisionMode)
+		return getStyleProp(proto->prop);
 
 	switch (proto->prop) {
 	case kName:
@@ -768,6 +779,11 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return Datum(node().collision.immovable);
 	case kCollisionMode:
 		return makeSymbol(collisionModeNames[node().collision.mode]);
+	case kSubdivisionProp:
+		if (node().subdivision.attached)
+			return makeObject(kSubdivision, _item);
+		g_lingo->lingoError("%s has no sds", asString().c_str());
+		return Datum();
 	case kNeighbor:
 		return getNeighbors(0);
 	case kLodAuto:
@@ -1029,6 +1045,51 @@ float *Shockwave3DObject::getParticleNumber(int prop, float &scale) const {
 		return nullptr;
 	default:
 		return nullptr;
+	}
+}
+
+Datum Shockwave3DObject::getStyleProp(int prop) {
+	const W3DSubdivision &subdivision = node().subdivision;
+	switch (prop) {
+	case kSubdivided:
+		return Datum(subdivision.enabled);
+	case kDepth:
+		return Datum(subdivision.depth);
+	case kTension:
+		return makeFloat(subdivision.tension);
+	case kError:
+		return makeFloat(subdivision.error);
+	default:
+		return makeSymbol(subdivision.isAdaptive ? "adaptive" : "uniform");
+	}
+}
+
+void Shockwave3DObject::setStyleProp(int prop, const Datum &value) {
+	W3DSubdivision &subdivision = node().subdivision;
+	if (prop == kSubdivisionMode) {
+		if (value.type != SYMBOL)
+			g_lingo->lingoError("Wrong type");
+		else if (value.u.s->equalsIgnoreCase("adaptive") || value.u.s->equalsIgnoreCase("uniform"))
+			subdivision.isAdaptive = value.u.s->equalsIgnoreCase("adaptive");
+		return;
+	}
+
+	float number;
+	if (!getFloat(value, number))
+		return;
+	switch (prop) {
+	case kSubdivided:
+		subdivision.enabled = value.asInt();
+		break;
+	case kDepth:
+		subdivision.depth = value.asInt();
+		break;
+	case kTension:
+		subdivision.tension = number;
+		break;
+	default:
+		subdivision.error = number;
+		break;
 	}
 }
 
@@ -1674,6 +1735,10 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	}
 	if ((proto->types & (TYPE(kParticle) | TYPE(kEmitter) | RANGES)) && proto->prop != kName && proto->prop != kResourceType) {
 		setParticleProp(proto->prop, value);
+		return;
+	}
+	if (proto->prop >= kSubdivided && proto->prop <= kSubdivisionMode) {
+		setStyleProp(proto->prop, value);
 		return;
 	}
 
@@ -2446,7 +2511,7 @@ static void m_removeLast(int nargs) {
 
 // The names are the ones which are shown in the property "modifier"
 static void updateModifierList(W3DNode &node, const Common::String &name, bool isAdd) {
-	static const char *const names[] = { "keyframePlayer", "bonesPlayer", "meshDeform", "collision", nullptr };
+	static const char *const names[] = { "keyframePlayer", "bonesPlayer", "meshDeform", "collision", "sds", nullptr };
 	for (int i = 0; names[i]; i++) {
 		if (!name.equalsIgnoreCase(names[i]))
 			continue;
@@ -2460,7 +2525,7 @@ static void updateModifierList(W3DNode &node, const Common::String &name, bool i
 	}
 }
 
-// addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform or #collision), returns if the list of modifiers was changed
+// addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform, #collision or #sds), returns if the list of modifiers was changed
 template<bool isAdd>
 static void m_changeModifier(int nargs) {
 	Datum type = g_lingo->pop();
@@ -2482,6 +2547,15 @@ static void m_changeModifier(int nargs) {
 		if (isChanged)
 			node.collision = W3DCollision();
 		node.collision.attached = isAdd;
+	} else if (type.asString().equalsIgnoreCase("sds")) {
+		const W3DWorld &world = getMe()->world();
+		const int resource = W3DWorld::find(world._modelResources, node.resource);
+		const bool canSubdivide = resource < 0 || world._modelResources[resource]->canSubdivide;
+		if (isAdd ? canSubdivide && !node.subdivision.attached : node.subdivision.attached) {
+			node.subdivision = W3DSubdivision();
+			node.subdivision.attached = isAdd;
+			isChanged = true;
+		}
 	} else if (type.asString().equalsIgnoreCase("lod")) {
 		if (node.hasLod != isAdd)
 			node.lod = W3DLod();

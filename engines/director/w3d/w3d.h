@@ -348,37 +348,6 @@ struct W3DCollision {
 	bool hasPrevious = false;	// Nothing is hit before
 };
 
-struct W3DNode : public W3DItem {
-	W3DNodeType type = kW3DNodeGroup;
-	Common::String parent;
-	uint order = 0;					// Among the children of the parent
-	Common::String properties;
-	Math::Matrix4 transform;		// Relative to the parent
-
-	Common::String resource;		// Light or model resource
-	Common::String style;
-	Common::String shader;
-	uint visibility = 0;			// 1: front, 2: back
-	Common::Array<Common::String> shaders;	// For each mesh, see addDefaults()
-
-	bool orthographic = false;
-	float hither = 1;
-	float yon = 0;
-	float fieldOfView = 0;
-	float orthoHeight = 200;
-	Common::Rect rect = Common::Rect(1, 1);	// Where it is drawn in the sprite
-	Math::Vector3d clearColor;
-	bool clearAtRender = true;
-	bool fogEnabled = false;
-
-	W3DMotionPlayer keyframePlayer, bonesPlayer;
-	W3DCollision collision;
-	bool hasMeshDeform = false;	// The meshes are the ones of the model resource
-	Common::Array<Common::String> addedModifiers;	// In this order, the ones of the file are before them
-	bool hasLod = false;	// Otherwise the one of the model resource is used
-	W3DLod lod;
-};
-
 struct W3DFace {
 	uint32 vertices[3];
 };
@@ -411,6 +380,58 @@ struct W3DMesh {
 	Common::Array<W3DUpdate> updates;
 
 	Common::Array<W3DFace> getFaces(uint32 resolution) const;
+};
+
+// The modifier sds of a model, which makes smaller faces for smooth shapes
+struct W3DSubdivision {
+	bool attached = false;
+	int enabled = 1;
+	int depth = 1;			// Each level has four times the faces
+	float tension = 65;		// In percent, 100 keeps the shape
+	float error = 0;
+	// shortcut: only kept for Lingo, all faces are divided. That needs more time than
+	// dividing what is close to the camera, but looks the same or better.
+	bool isAdaptive = false;
+
+	uint getLevels(uint faces) const;
+	const Common::Array<W3DMesh> &subdivide(const Common::Array<const W3DMesh *> &meshes);
+
+private:
+	Common::Array<W3DMesh> _source, _result;	// Of the last drawing
+	uint _levels = 0;
+	float _tension = 0;
+};
+
+struct W3DNode : public W3DItem {
+	W3DNodeType type = kW3DNodeGroup;
+	Common::String parent;
+	uint order = 0;					// Among the children of the parent
+	Common::String properties;
+	Math::Matrix4 transform;		// Relative to the parent
+
+	Common::String resource;		// Light or model resource
+	Common::String style;
+	Common::String shader;
+	uint visibility = 0;			// 1: front, 2: back
+	Common::Array<Common::String> shaders;	// For each mesh, see addDefaults()
+
+	bool orthographic = false;
+	float hither = 1;
+	float yon = 0;
+	float fieldOfView = 0;
+	float orthoHeight = 200;
+	Common::Rect rect = Common::Rect(1, 1);	// Where it is drawn in the sprite
+	Math::Vector3d clearColor;
+	bool clearAtRender = true;
+	bool fogEnabled = false;
+
+	W3DMotionPlayer keyframePlayer, bonesPlayer;
+	W3DCollision collision;
+	W3DSubdivision subdivision;
+	bool hasMeshDeform = false;	// The meshes are the ones of the model resource
+	Common::Array<Common::String> addedModifiers;	// In this order, the ones of the file are before them
+	bool hasLod = false;	// Otherwise the one of the model resource is used
+	W3DLod lod;
 };
 
 // What newMesh() makes, the meshes are built from it. The corners of a face have
@@ -545,6 +566,7 @@ struct W3DModelResource : public W3DItem {
 	bool hasNewBounds = false;
 	W3DLod lod;
 	uint32 maxResolution = 0;		// 0 if there is no level of detail
+	bool canSubdivide = true;		// Files can be exported without support for the modifier sds
 
 private:
 	void buildSide(bool isBack);

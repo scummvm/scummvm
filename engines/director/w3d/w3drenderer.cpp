@@ -263,6 +263,13 @@ void W3DRenderer::setSize(const W3DWorld &world, int width, int height) {
 			faces += mesh.faces.size();
 		faces += model->particles.particles.size() * 2;
 	}
+	for (auto &node : world._nodes) {
+		const int index = node->subdivision.attached ? W3DWorld::find(world._modelResources, node->resource) : -1;
+		uint count = 0;
+		for (uint i = 0; index >= 0 && i < world._modelResources[index]->meshes.size(); i++)
+			count += world._modelResources[index]->meshes[i].faces.size();
+		faces += count << (2 * node->subdivision.getLevels(count));
+	}
 
 	// Lingo can change the number of particles all the time
 	if (_context && width == _width && height == _height && faces <= _faces) {
@@ -724,24 +731,35 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		}
 		const uint32 resolution = lod.level * model.maxResolution;
 
-		for (uint i = 0; i < model.meshes.size(); i++) {
+		Common::Array<const W3DMesh *> meshes;
+		for (auto &it : model.meshes) {
+			const bool hasBones = node->bonesPlayer.attached && !it.weights.empty();
+			if (!hasBones && resolution >= model.maxResolution) {
+				meshes.push_back(&it);
+				continue;
+			}
+			Common::SharedPtr<W3DMesh> mesh(new W3DMesh());
+			mesh->positions = it.positions;
+			mesh->normals = it.normals;
+			mesh->texCoords = it.texCoords;
+			mesh->colors = it.colors;
+			mesh->faces = resolution < model.maxResolution ? it.getFaces(resolution) : it.faces;
+			if (hasBones)
+				node->bonesPlayer.deform(*mesh, it.weights);
+			changedMeshes.push_back(mesh);
+			meshes.push_back(mesh.get());
+		}
+		if (node->subdivision.attached && node->subdivision.enabled) {
+			const Common::Array<W3DMesh> &divided = node->subdivision.subdivide(meshes);
+			for (uint i = 0; i < meshes.size(); i++)
+				meshes[i] = &divided[i];
+		}
+
+		for (uint i = 0; i < meshes.size(); i++) {
 			int shader = W3DWorld::find(world._shaders, i < node->shaders.size() ? node->shaders[i] : Common::String("DefaultShader"));
 			if (shader < 0)
 				continue;
-			part.mesh = &model.meshes[i];
-			const bool hasBones = node->bonesPlayer.attached && !part.mesh->weights.empty();
-			if (hasBones || resolution < model.maxResolution) {
-				Common::SharedPtr<W3DMesh> mesh(new W3DMesh());
-				mesh->positions = part.mesh->positions;
-				mesh->normals = part.mesh->normals;
-				mesh->texCoords = part.mesh->texCoords;
-				mesh->colors = part.mesh->colors;
-				mesh->faces = resolution < model.maxResolution ? part.mesh->getFaces(resolution) : part.mesh->faces;
-				if (hasBones)
-					node->bonesPlayer.deform(*mesh, part.mesh->weights);
-				changedMeshes.push_back(mesh);
-				part.mesh = mesh.get();
-			}
+			part.mesh = meshes[i];
 			part.shader = world._shaders[shader].get();
 
 			const W3DMaterial *material = world.getMaterial(*part.shader);

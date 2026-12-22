@@ -465,7 +465,7 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 	ModelState state;
 
 	model.name = stream.ReadIFXStringX();
-	state.hasNeighbors = (stream.ReadU32X() & 2) != 0;
+	state.hasNeighbors = model.canSubdivide = (stream.ReadU32X() & 2) != 0;
 
 	uint32 numMeshes = stream.ReadU32X();
 	if (numMeshes > kMaxCount)
