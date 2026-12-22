@@ -48,6 +48,7 @@ enum {
 	kW3DBlockGeometryOld = 0xFFFFFF46,
 	kW3DBlockSyncTable = 0xFFFFFF47,
 	kW3DBlockGeometry = 0xFFFFFF49,
+	kW3DBlockBones = 0xFFFFFF4B,
 	kW3DBlockLight = 0xFFFFFF50,
 	kW3DBlockMotionOld = 0xFFFFFF65,
 	kW3DBlockMotion = 0xFFFFFF67,
@@ -116,6 +117,13 @@ struct W3DUpdate {
 	uint32 resolution;
 };
 
+enum W3DBoneAttributes {
+	kW3DBoneConstraint = 0x01,		// And the next two bits, for each axis
+	kW3DBoneLimited = 0x08,			// And the next two bits, for each axis
+	kW3DBoneHasLinks = 0x40,
+	kW3DBoneHasJoints = 0x80
+};
+
 struct W3DWorld::MeshState {
 	uint32 numVertices = 0;
 	uint32 numFaces = 0;
@@ -138,6 +146,7 @@ struct W3DWorld::ModelState {
 	float texCoordQuant = 0;
 	float normalQuant = 0;
 	float angleQuant = 0;
+	float weightQuant = 0;
 	uint32 resolution = 0;
 };
 
@@ -246,6 +255,9 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 		case kW3DBlockModel:
 			ok = loadModel(stream, states);
 			break;
+		case kW3DBlockBones:
+			ok = loadBones(stream);
+			break;
 		case kW3DBlockSyncTableOld:
 			stream.SetElephantX(kW3DElephantOld);
 			// fallthrough
@@ -282,17 +294,22 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 		pos += MIN<uint32>(-pos & 3, size - pos);
 	}
 
-	// The motions may be stored after their players
-	for (auto &node : _nodes) {
-		for (auto &it : node->keyframePlayer.playList) {
-			int index = find(_motions, it.name);
-			if (index >= 0)
-				it.motion = _motions[index];
-		}
-		node->keyframePlayer.start();
-	}
+	if (!finishModels(states))
+		return false;
 
-	return finishModels(states);
+	// The motions and bones may be stored after their players
+	for (auto &node : _nodes) {
+		for (W3DMotionPlayer *player : { &node->keyframePlayer, &node->bonesPlayer }) {
+			for (auto &it : player->playList) {
+				int index = find(_motions, it.name);
+				if (index >= 0)
+					it.motion = _motions[index];
+			}
+			player->start();
+		}
+		updateSkeleton(*node);
+	}
+	return true;
 }
 
 bool W3DWorld::loadMaterial(CIFXBitStreamX &stream) {
@@ -494,7 +511,8 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 	state.texCoordQuant = stream.ReadF32X();
 	state.normalQuant = stream.ReadF32X();
 	state.angleQuant = stream.ReadF32X();
-	// Bone weight quantization and maximum resolution follow
+	state.weightQuant = stream.ReadF32X();
+	// The maximum resolution follows
 
 	// The states are found by the index of their model
 	int index = find(_modelResources, model.name);
@@ -505,6 +523,51 @@ bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &stat
 		_modelResources.push_back(Common::SharedPtr<W3DModelResource>(new W3DModelResource(model)));
 		states.push_back(state);
 	}
+	return true;
+}
+
+bool W3DWorld::loadBones(CIFXBitStreamX &stream) {
+	int index = find(_modelResources, stream.ReadIFXStringX());
+	uint32 count = stream.ReadU32X();
+	if (index == -1 || count > kMaxBones)
+		return false;
+	if (count == 0)
+		return true;
+
+	Common::SharedPtr<W3DSkeleton> skeleton(new W3DSkeleton());
+	for (uint32 i = 0; i < count; i++) {
+		W3DBone bone;
+		bone.name = stream.ReadIFXStringX();
+		bone.parent = (int32)stream.ReadU32X();
+		if (bone.parent >= (int)i)
+			return false;
+		bone.length = stream.ReadF32X();
+		bone.pose.position = readVector3(stream);
+		float w = stream.ReadF32X();
+		Math::Vector3d axis = readVector3(stream);
+		bone.pose.rotation = Math::Quaternion(axis.x(), axis.y(), axis.z(), w);
+
+		// The rest is only for inverse kinematics, which Director does not use
+		uint32 attributes = stream.ReadU32X();
+		uint unused = 0;
+		if (attributes & kW3DBoneHasLinks)
+			unused += 2;	// Number and length
+		if (attributes & kW3DBoneHasJoints)
+			unused += 8;	// Center and scale of both ends
+		for (int j = 0; j < 3; j++)
+			if ((attributes & (kW3DBoneConstraint << j)) && (attributes & (kW3DBoneLimited << j)))
+				unused += 2;	// Maximum and minimum
+		while (unused--)
+			stream.ReadF32X();
+
+		if (stream.err())
+			return false;
+		skeleton->bones.push_back(bone);
+	}
+	// The number of weights of each mesh follows
+
+	skeleton->calculateReference();
+	_modelResources[index]->skeleton = skeleton;
 	return true;
 }
 
@@ -674,14 +737,18 @@ bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &mode
 			layer.push_back(texCoord + Math::Vector2d(diff[0], diff[1]));
 		}
 
-		// TODO: Keep the bones, for the skinned animation
 		uint32 numBones = stream.ReadCompressedU32X(kContextNumBones);
 		if (numBones > kMaxBones)
 			return false;
+		// The first bone gets what the others leave
+		const uint firstWeight = mesh.weights.size();
 		for (uint32 j = 0; j < numBones; j++) {
-			stream.ReadCompressedU32X(kContextBoneIndex);
-			if (j)
-				stream.ReadCompressedU32X(kContextBoneWeight);
+			W3DBoneWeight weight = { (uint32)mesh.positions.size(), stream.ReadCompressedU32X(kContextBoneIndex), 1 };
+			if (j) {
+				weight.weight = stream.ReadCompressedU32X(kContextBoneWeight) * model.weightQuant;
+				mesh.weights[firstWeight].weight -= weight.weight;
+			}
+			mesh.weights.push_back(weight);
 		}
 
 		if (stream.err())
@@ -778,6 +845,14 @@ bool W3DWorld::finishModels(Common::Array<ModelState> &states) {
 			if (mesh.positions.size() != state.numVertices || mesh.faces.size() != state.numFaces) {
 				warning("W3DWorld::finishModels(): Mesh %d of model '%s' is not complete", j, _modelResources[i]->name.c_str());
 				return false;
+			}
+
+			const uint numBones = _modelResources[i]->skeleton ? _modelResources[i]->skeleton->bones.size() : 0;
+			for (auto &weight : mesh.weights) {
+				if (weight.bone >= numBones) {
+					mesh.weights.clear();
+					break;
+				}
 			}
 		}
 	}
@@ -881,10 +956,9 @@ bool W3DWorld::loadMotionPlayer(CIFXBitStreamX &stream, bool isOld) {
 		player.continued = stream.ReadU32X();
 	}
 
-	if (!(attributes & 0x04))
-		debugC(3, kDebugLoading, "W3DWorld::loadMotionPlayer(): Skipping a bones player");
-	else if (index >= 0)
-		_nodes[index]->keyframePlayer = player;
+	player.isForBones = !(attributes & 0x04);
+	if (index >= 0)
+		(player.isForBones ? _nodes[index]->bonesPlayer : _nodes[index]->keyframePlayer) = player;
 	return true;
 }
 
@@ -1018,6 +1092,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 	Common::SharedPtr<W3DNode> copy(new W3DNode(node));
 	copy->name = name;
 	copy->keyframePlayer = node.keyframePlayer.clone();
+	copy->bonesPlayer = node.bonesPlayer.clone();
 	setParent(*copy, node.parent);
 	if (node.type == kW3DNodeLight) {
 		int index = find(_lights, node.resource);
@@ -1046,9 +1121,17 @@ void W3DWorld::updateMotions(uint32 time) {
 	float seconds = _hasMotionTime ? (time - _motionTime) / 1000.0f : 0;
 	_hasMotionTime = true;
 	_motionTime = time;
-	for (auto &node : _nodes)
+	for (auto &node : _nodes) {
 		if (node->keyframePlayer.attached)
 			node->keyframePlayer.update(seconds, node->transform);
+		if (node->bonesPlayer.attached)
+			node->bonesPlayer.update(seconds, node->transform);
+	}
+}
+
+void W3DWorld::updateSkeleton(W3DNode &node) {
+	int index = find(_modelResources, node.resource);
+	node.bonesPlayer.setSkeleton(index >= 0 ? _modelResources[index]->skeleton : Common::SharedPtr<W3DSkeleton>());
 }
 
 void W3DWorld::updateShaders(W3DNode &node) {
@@ -1062,6 +1145,7 @@ void W3DWorld::updateShaders(W3DNode &node) {
 void W3DWorld::setResource(W3DNode &node, const Common::String &resource) {
 	node.resource = resource;
 	updateShaders(node);
+	updateSkeleton(node);
 }
 
 void W3DWorld::updateModels(const W3DModelResource &resource) {

@@ -29,7 +29,7 @@ namespace Director {
 
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
-	"keyframePlayer"
+	"keyframePlayer", "bonesPlayer", "bone"
 };
 
 static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
@@ -46,7 +46,8 @@ enum Shockwave3DObject::Prop : int {
 	// Nodes
 	kBoundingSphere, kChild, kParent, kPointAtOrientation, kTransform, kWorldPosition,
 	// Models
-	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kModifier,
+	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier,
+	kBoneProp, kBoneTransform, kBoneWorldTransform,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
 	kClearAtRender, kClearValue, kFogEnabled,
@@ -107,6 +108,7 @@ static const float kMaxVertices = 200;
 
 #define TYPE(x) (1 << Shockwave3DObject::x)
 #define NODES (TYPE(kCamera) | TYPE(kGroup) | TYPE(kLight) | TYPE(kModel))
+#define PLAYERS (TYPE(kKeyframePlayer) | TYPE(kBonesPlayer))
 
 const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ (1 << kListCount) - 1,	"name",					kName, false },
@@ -121,6 +123,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kModel),				"shaderList",			kShaderList, false },
 	{ TYPE(kModel),				"visibility",			kVisibility, false },
 	{ TYPE(kModel),				"keyframePlayer",		kKeyframePlayerProp, false },
+	{ TYPE(kModel),				"bonesPlayer",			kBonesPlayerProp, false },
 	{ TYPE(kModel),				"modifier",				kModifier, false },
 	{ TYPE(kCamera),			"colorBuffer",			kColorBufferProp, false },
 	{ TYPE(kCamera),			"fieldOfView",			kFieldOfView, false },
@@ -171,23 +174,27 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kTexture),			"height",				kTextureHeight, false },
 	{ TYPE(kMotion),			"duration",				kDuration, false },
 	{ TYPE(kMotion),			"type",					kMotionType, false },
-	{ TYPE(kKeyframePlayer),	"autoBlend",			kAutoBlend, false },
-	{ TYPE(kKeyframePlayer),	"blendFactor",			kBlendFactor, false },
-	{ TYPE(kKeyframePlayer),	"blendTime",			kBlendTime, false },
-	{ TYPE(kKeyframePlayer),	"currentLoopState",		kCurrentLoopState, false },
-	{ TYPE(kKeyframePlayer),	"currentTime",			kCurrentTime, false },
-	{ TYPE(kKeyframePlayer),	"time",					kCurrentTime, false },
-	{ TYPE(kKeyframePlayer),	"lockTranslation",		kLockTranslation, false },
-	{ TYPE(kKeyframePlayer),	"loopPositionReset",	kPositionReset, false },
-	{ TYPE(kKeyframePlayer),	"loopRotationReset",	kRotationReset, false },
-	{ TYPE(kKeyframePlayer),	"playing",				kPlaying, false },
-	{ TYPE(kKeyframePlayer),	"playList",				kPlayList, false },
-	{ TYPE(kKeyframePlayer),	"playRate",				kPlayRate, false },
-	{ TYPE(kKeyframePlayer),	"scale",					kPlayRate, false },
-	{ TYPE(kKeyframePlayer),	"positionReset",		kPositionReset, false },
-	{ TYPE(kKeyframePlayer),	"rootLock",				kRootLock, false },
-	{ TYPE(kKeyframePlayer),	"rotationReset",		kRotationReset, false },
-	{ TYPE(kKeyframePlayer),	"scaleReset",			kScaleReset, false },
+	{ PLAYERS,					"autoBlend",			kAutoBlend, false },
+	{ PLAYERS,					"blendFactor",			kBlendFactor, false },
+	{ PLAYERS,					"blendTime",			kBlendTime, false },
+	{ PLAYERS,					"currentLoopState",		kCurrentLoopState, false },
+	{ PLAYERS,					"currentTime",			kCurrentTime, false },
+	{ PLAYERS,					"time",					kCurrentTime, false },
+	{ PLAYERS,					"lockTranslation",		kLockTranslation, false },
+	{ PLAYERS,					"loopPositionReset",	kPositionReset, false },
+	{ PLAYERS,					"loopRotationReset",	kRotationReset, false },
+	{ PLAYERS,					"playing",				kPlaying, false },
+	{ PLAYERS,					"playList",				kPlayList, false },
+	{ PLAYERS,					"playRate",				kPlayRate, false },
+	{ PLAYERS,					"scale",					kPlayRate, false },
+	{ PLAYERS,					"positionReset",		kPositionReset, false },
+	{ PLAYERS,					"rootLock",				kRootLock, false },
+	{ PLAYERS,					"rotationReset",		kRotationReset, false },
+	{ PLAYERS,					"scaleReset",			kScaleReset, false },
+	{ TYPE(kBonesPlayer),		"bone",					kBoneProp, false },
+	{ TYPE(kModelResource),		"bone",					kBoneProp, false },
+	{ TYPE(kBone),				"transform",			kBoneTransform, false },
+	{ TYPE(kBone),				"worldTransform",		kBoneWorldTransform, false },
 	{ 0, nullptr, kName, false }
 };
 
@@ -314,7 +321,7 @@ Shockwave3DObject::Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, T
 }
 
 Shockwave3DObject::Shockwave3DObject(const Shockwave3DObject &src)
-		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item) {
+		: ValueObject(src), _world(src._world), _type(src._type), _item(src._item), _index(src._index) {
 }
 
 Shockwave3DObject::Type Shockwave3DObject::findList(const Common::String &name) {
@@ -412,7 +419,7 @@ Common::String Shockwave3DObject::asString() {
 
 bool Shockwave3DObject::equals(const AbstractObject *obj) const {
 	const Shockwave3DObject *other = dynamic_cast<const Shockwave3DObject *>(obj);
-	return other && other->_type == _type && other->_item == _item;
+	return other && other->_type == _type && other->_item == _item && other->_index == _index;
 }
 
 Datum Shockwave3DObject::makeObject(Type type, const Common::SharedPtr<W3DItem> &item) const {
@@ -564,7 +571,38 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			return makeObject(kKeyframePlayer, _item);
 		g_lingo->lingoError("%s has no keyframePlayer", asString().c_str());
 		return Datum();
+	case kBonesPlayerProp:
+		if (node().bonesPlayer.attached)
+			return makeObject(kBonesPlayer, _item);
+		g_lingo->lingoError("%s has no bonesPlayer", asString().c_str());
+		return Datum();
+	case kBoneProp: {
+		if (_type == kModelResource) {
+			// They can only be counted
+			const W3DSkeleton *bones = getSkeleton();
+			list.u.farr->arr.resize(bones ? bones->bones.size() : 0);
+			return list;
+		}
+		const Common::SharedPtr<W3DSkeleton> &skeleton = player().skeleton;
+		for (uint i = 0; skeleton && i < skeleton->bones.size(); i++) {
+			Shockwave3DObject *bone = new Shockwave3DObject(_world, kBone, _item);
+			bone->_index = i;
+			list.u.farr->arr.push_back(Datum(bone));
+		}
+		return list;
+	}
+	case kBoneTransform:
+	case kBoneWorldTransform: {
+		const W3DMotionPlayer &bones = node().bonesPlayer;
+		if (_index >= bones.boneTransforms.size())	// It has another resource now
+			return Datum();
+		if (proto->prop == kBoneTransform)
+			return Datum(new TransformObject(bones.boneTransforms[_index]));
+		return Datum(new TransformObject(w.getWorldTransform(node()) * bones.skeleton->getTransforms(bones.boneTransforms)[_index]));
+	}
 	case kModifier:
+		if (node().bonesPlayer.attached)
+			list.u.farr->arr.push_back(makeSymbol("bonesPlayer"));
 		if (node().keyframePlayer.attached)
 			list.u.farr->arr.push_back(makeSymbol("keyframePlayer"));
 		return list;
@@ -675,7 +713,7 @@ static void addProp(Datum &list, const char *name, const Datum &value) {
 }
 
 Datum Shockwave3DObject::getPlayerProp(int prop) {
-	const W3DMotionPlayer &player = node().keyframePlayer;
+	const W3DMotionPlayer &player = this->player();
 	const W3DPlayedMotion *current = player.playList.empty() ? nullptr : &player.playList[0];
 
 	switch (prop) {
@@ -723,7 +761,7 @@ Datum Shockwave3DObject::getPlayerProp(int prop) {
 }
 
 void Shockwave3DObject::setPlayerProp(int prop, const Datum &value) {
-	W3DMotionPlayer &player = node().keyframePlayer;
+	W3DMotionPlayer &player = this->player();
 	float number;
 	int axes;
 
@@ -926,7 +964,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	const PropProto *proto = findProp(propName);
 	if (!proto)
 		return;
-	if (_type == kKeyframePlayer) {
+	if (isPlayer()) {
 		setPlayerProp(proto->prop, value);
 		return;
 	}
@@ -1003,6 +1041,13 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	case kVisibility:
 		if ((symbol = getSymbol(value, visibilityNames)) >= 0)
 			node().visibility = symbol;
+		return;
+
+	case kBoneTransform:
+		if (const TransformObject *transform = LingoValues::toTransform(value))
+			node().bonesPlayer.setBoneTransform(_index, transform->matrix());
+		else
+			g_lingo->lingoError("Invalid parameter");
 		return;
 
 	// Cameras
@@ -1541,7 +1586,7 @@ static void m_play(int nargs) {
 	if (!checkPlayer())
 		return;
 
-	W3DMotionPlayer &player = getMe()->node().keyframePlayer;
+	W3DMotionPlayer &player = getMe()->player();
 	if (args.empty()) {
 		player.playing = true;
 		return;
@@ -1589,23 +1634,23 @@ static void m_play(int nargs) {
 
 static void m_playNext(int nargs) {
 	if (checkPlayer())
-		getMe()->node().keyframePlayer.removeFirst(getMe()->node().transform);
+		getMe()->player().removeFirst(getMe()->node().transform);
 	g_lingo->pushVoid();
 }
 
 static void m_pause(int nargs) {
 	if (checkPlayer())
-		getMe()->node().keyframePlayer.playing = false;
+		getMe()->player().playing = false;
 	g_lingo->pushVoid();
 }
 
 static void m_removeLast(int nargs) {
 	if (checkPlayer())
-		getMe()->node().keyframePlayer.removeLast();
+		getMe()->player().removeLast();
 	g_lingo->pushVoid();
 }
 
-// addModifier(#keyframePlayer), returns if the list of modifiers was changed
+// addModifier(#keyframePlayer or #bonesPlayer), returns if the list of modifiers was changed
 template<bool isAdd>
 static void m_changeModifier(int nargs) {
 	Datum type = g_lingo->pop();
@@ -1615,16 +1660,31 @@ static void m_changeModifier(int nargs) {
 		return;
 	}
 
-	W3DMotionPlayer &player = getMe()->node().keyframePlayer;
+	const bool isForBones = type.asString().equalsIgnoreCase("bonesPlayer");
+	W3DNode &node = getMe()->node();
+	W3DMotionPlayer &player = isForBones ? node.bonesPlayer : node.keyframePlayer;
 	bool isChanged = false;
-	if (!type.asString().equalsIgnoreCase("keyframePlayer")) {
+	if (!isForBones && !type.asString().equalsIgnoreCase("keyframePlayer")) {
 		warning("STUB: Shockwave3DObject: modifier %s of %s", type.asString().c_str(), getMe()->asString().c_str());
 	} else if (player.attached != isAdd) {
 		player = W3DMotionPlayer();
 		player.attached = isAdd;
+		player.isForBones = isForBones;
+		getMe()->world().updateSkeleton(node);
 		isChanged = true;
 	}
 	g_lingo->push(Datum((int)isChanged));
+}
+
+// modelResource.getBoneID("Head"), 0 if there is none
+static void m_getBoneID(int nargs) {
+	Common::String name = g_lingo->pop().asString();
+	const W3DSkeleton *skeleton = getMe()->getSkeleton();
+	int id = 0;
+	for (uint i = 0; skeleton && !id && i < skeleton->bones.size(); i++)
+		if (skeleton->bones[i].name.equalsIgnoreCase(name))
+			id = i + 1;
+	g_lingo->push(Datum(id));
 }
 
 static const MethodProto methods[] = {
@@ -1632,6 +1692,7 @@ static const MethodProto methods[] = {
 	{ "clone",				m_clone<false>,								0, 1, 850 },
 	{ "cloneDeep",			m_clone<true>,								0, 1, 850 },
 	{ "count",				m_count,									1, 1, 850 },
+	{ "getBoneID",			m_getBoneID,								1, 1, 850 },
 	{ "getProp",			m_getProp,									2, 2, 850 },
 	{ "getPropRef",			m_getProp,									2, 2, 850 },
 	{ "getWorldTransform",	m_getWorldTransform,						0, 0, 850 },

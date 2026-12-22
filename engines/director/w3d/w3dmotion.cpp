@@ -60,6 +60,20 @@ Math::Matrix4 W3DPose::toMatrix() const {
 	return matrix;
 }
 
+W3DPose W3DPose::fromMatrix(const Math::Matrix4 &matrix) {
+	W3DPose pose;
+	pose.position = matrix.getPosition();
+	Math::Matrix3 rotation = matrix.getRotation();
+	for (int col = 0; col < 3; col++) {
+		const float scale = Math::Vector3d(matrix(0, col), matrix(1, col), matrix(2, col)).getMagnitude();
+		pose.scale.setValue(col, scale);
+		for (int row = 0; row < 3; row++)
+			rotation(row, col) = scale > 0 ? matrix(row, col) / scale : row == col;
+	}
+	pose.rotation.fromMatrix(rotation);
+	return pose;
+}
+
 W3DPose W3DTrack::getPose(float time) const {
 	if (keyFrames.empty())
 		return W3DPose();
@@ -84,8 +98,47 @@ float W3DMotion::getEnd() const {
 	return tracks.empty() || tracks[0].keyFrames.empty() ? 0 : tracks[0].keyFrames.back().time;
 }
 
-W3DPose W3DPlayedMotion::getPose() const {
+const W3DTrack *W3DMotion::findTrack(const Common::String &trackName) const {
+	for (auto &track : tracks)
+		if (track.name.equalsIgnoreCase(trackName))
+			return &track;
+	return nullptr;
+}
+
+W3DPose W3DPlayedMotion::getPose(const W3DSkeleton *skeleton, uint bone) const {
+	if (skeleton) {
+		if (setPoses.contains(bone))
+			return setPoses[bone];
+		const W3DTrack *track = motion ? motion->findTrack(skeleton->bones[bone].name) : nullptr;
+		return track ? track->getPose(time) : skeleton->bones[bone].pose;
+	}
 	return motion && !motion->tracks.empty() ? motion->tracks[0].getPose(time) : W3DPose();
+}
+
+Common::Array<Math::Matrix4> W3DSkeleton::getTransforms(const Common::Array<Math::Matrix4> &own) const {
+	Common::Array<Math::Matrix4> result;
+	for (uint i = 0; i < bones.size(); i++) {
+		const int parent = bones[i].parent;
+		if (parent < 0) {
+			result.push_back(own[i]);
+			continue;
+		}
+		Math::Matrix4 end;
+		end.setPosition(Math::Vector3d(bones[parent].length, 0, 0));
+		result.push_back(result[parent] * end * own[i]);
+	}
+	return result;
+}
+
+void W3DSkeleton::calculateReference() {
+	Common::Array<Math::Matrix4> own;
+	for (auto &bone : bones)
+		own.push_back(bone.pose.toMatrix());
+	const Common::Array<Math::Matrix4> transforms = getTransforms(own);
+	for (uint i = 0; i < bones.size(); i++) {
+		bones[i].fromReference = transforms[i];
+		bones[i].fromReference.inverse();
+	}
 }
 
 void W3DPlayedMotion::activate(float syncPosition) {
@@ -98,6 +151,53 @@ void W3DPlayedMotion::activate(float syncPosition) {
 		time -= floorf((time - first) / (last - first)) * (last - first);
 	if (sync)
 		time += (last - first) * syncPosition;
+}
+
+// The bones start in their reference pose
+void W3DMotionPlayer::setSkeleton(const Common::SharedPtr<W3DSkeleton> &newSkeleton) {
+	skeleton = newSkeleton;
+	boneTransforms.clear();
+	if (!skeleton)
+		return;
+	for (auto &bone : skeleton->bones)
+		boneTransforms.push_back(bone.pose.toMatrix());
+	boneTransforms[0] = Math::Matrix4();	// It is in the transform of the model
+}
+
+void W3DMotionPlayer::setBoneTransform(uint index, const Math::Matrix4 &transform) {
+	if (index >= boneTransforms.size())
+		return;
+	// The value for the root is not used, but it does not move the model anymore
+	if (!playList.empty())
+		playList[0].setPoses[index] = index > 0 ? W3DPose::fromMatrix(transform) : playList[0].getPose(skeleton.get());
+	if (index > 0)
+		boneTransforms[index] = transform;
+}
+
+void W3DMotionPlayer::deform(W3DMesh &mesh) const {
+	if (!attached || !skeleton || mesh.weights.empty())
+		return;
+
+	Common::Array<Math::Matrix4> transforms = skeleton->getTransforms(boneTransforms);
+	for (uint i = 0; i < transforms.size(); i++)
+		transforms[i] = transforms[i] * skeleton->bones[i].fromReference;
+
+	// The weights of a vertex follow each other
+	Math::Vector3d oldPosition, oldNormal;
+	for (uint i = 0; i < mesh.weights.size(); i++) {
+		const W3DBoneWeight &weight = mesh.weights[i];
+		Math::Vector3d &position = mesh.positions[weight.vertex], &normal = mesh.normals[weight.vertex];
+		if (i == 0 || mesh.weights[i - 1].vertex != weight.vertex) {
+			oldPosition = position;
+			oldNormal = normal;
+			position = normal = Math::Vector3d();
+		}
+		Math::Vector3d newPosition(oldPosition), newNormal(oldNormal);
+		transforms[weight.bone].transform(&newPosition, true);
+		transforms[weight.bone].transform(&newNormal, false);
+		position += newPosition * weight.weight;
+		normal += newNormal * weight.weight;
+	}
 }
 
 // Returns the new offset, with which "to" is at the same place as "from" was
@@ -149,7 +249,7 @@ void W3DMotionPlayer::changeMotion(const W3DPlayedMotion *previous) {
 		_blendPosition = 0;
 		_blendLength = current.loop ? blendTime : MIN(blendTime, current.end - current.start);
 	}
-	_offset = getContinuation(W3DPose(), _pose, current.getPose());
+	_offset = getContinuation(W3DPose(), _pose, current.getPose(skeleton.get()));
 }
 
 void W3DMotionPlayer::add(const W3DPlayedMotion &motion, bool atFront, Math::Matrix4 &transform) {
@@ -201,7 +301,7 @@ void W3DMotionPlayer::advance(W3DPlayedMotion &motion, W3DPose &offset, float se
 	W3DPlayedMotion from(motion), to(motion);
 	from.time = loops > 0 ? motion.end : motion.start;
 	to.time = loops > 0 ? motion.start : motion.end;
-	const W3DPose fromPose = from.getPose(), toPose = to.getPose();
+	const W3DPose fromPose = from.getPose(skeleton.get()), toPose = to.getPose(skeleton.get());
 	for (int i = MIN<float>(fabsf(loops), 1000); i > 0; i--)
 		offset = getContinuation(offset, fromPose, toPose);
 }
@@ -210,15 +310,23 @@ void W3DMotionPlayer::applyPose(Math::Matrix4 &transform) {
 	if (playList.empty())
 		return;
 
-	W3DPose pose = _offset * playList[0].getPose();
+	W3DPose pose = _offset * playList[0].getPose(skeleton.get());
+	float weight = 1;
 	if (_isBlending) {
-		float weight = blendFactor;
+		weight = blendFactor;
 		if (autoBlend)
 			weight = _blendLength > 0 ? _blendPosition / _blendLength : 1;
 		if (weight < 1)
-			pose = (_previousOffset * _previous.getPose()).interpolate(pose, MAX(weight, 0.0f));
+			pose = (_previousOffset * _previous.getPose(skeleton.get())).interpolate(pose, MAX(weight, 0.0f));
 		else
 			_isBlending = false;
+	}
+
+	for (uint i = 1; i < boneTransforms.size(); i++) {
+		W3DPose bonePose = playList[0].getPose(skeleton.get(), i);
+		if (_isBlending)
+			bonePose = _previous.getPose(skeleton.get(), i).interpolate(bonePose, MAX(weight, 0.0f));
+		boneTransforms[i] = bonePose.toMatrix();
 	}
 
 	if (pose == _pose)
@@ -234,7 +342,7 @@ void W3DMotionPlayer::applyPose(Math::Matrix4 &transform) {
 }
 
 void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
-	if (playList.empty())
+	if (playList.empty() || (isForBones && !skeleton))
 		return;
 
 	if (!playing)
@@ -283,6 +391,7 @@ W3DMotionPlayer W3DMotionPlayer::clone() const {
 	}
 	result._pose = result._offset = W3DPose();
 	result._syncPosition = 0;
+	result.setSkeleton(skeleton);
 	result.start();
 	return result;
 }

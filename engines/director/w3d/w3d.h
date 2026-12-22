@@ -22,6 +22,7 @@
 #define DIRECTOR_W3D_H
 
 #include "common/array.h"
+#include "common/hashmap.h"
 #include "common/ptr.h"
 #include "common/rect.h"
 #include "common/str.h"
@@ -163,6 +164,7 @@ struct W3DPose {
 	}
 	W3DPose interpolate(const W3DPose &other, float amount) const;
 	Math::Matrix4 toMatrix() const;
+	static W3DPose fromMatrix(const Math::Matrix4 &matrix);
 };
 
 struct W3DKeyFrame : public W3DPose {
@@ -182,6 +184,27 @@ struct W3DMotion : public W3DItem {
 
 	float getStart() const;
 	float getEnd() const;
+	// Returns nullptr if there is none
+	const W3DTrack *findTrack(const Common::String &trackName) const;
+};
+
+struct W3DMesh;
+
+struct W3DBone {
+	Common::String name;
+	int parent = -1;				// It is always before its children
+	float length = 0;				// Along the X axis, the children start at the end
+	W3DPose pose;					// Without a motion, relative to the end of the parent
+	Math::Matrix4 fromReference;	// From the space of the mesh to the one of the bone
+};
+
+// The bones of a model. The first one is the root, its pose moves the model.
+struct W3DSkeleton {
+	Common::Array<W3DBone> bones;
+
+	void calculateReference();
+	// Where the bones are in the model, given their own transforms
+	Common::Array<Math::Matrix4> getTransforms(const Common::Array<Math::Matrix4> &own) const;
 };
 
 // A motion in the playlist of a W3DMotionPlayer. All times are in seconds.
@@ -198,11 +221,15 @@ struct W3DPlayedMotion {
 
 	float time = 0;
 
-	W3DPose getPose() const;
+	Common::HashMap<uint, W3DPose> setPoses;	// Of the bones moved by a script
+
+	// Of the only track, or the one for a bone if there is a skeleton
+	W3DPose getPose(const W3DSkeleton *skeleton, uint bone = 0) const;
 	void activate(float syncPosition);
 };
 
-// Moves a model with a list of motions, the first one is being played
+// Moves a model or its bones with a list of motions, the first one is being
+// played
 struct W3DMotionPlayer {
 	// What goes on from its last value when the next motion or loop starts.
 	// The rest starts again. The lowest three bits are also used for "locked".
@@ -223,6 +250,15 @@ struct W3DMotionPlayer {
 	uint32 locked = 0;
 
 	Common::Array<W3DPlayedMotion> playList;
+
+	bool isForBones = false;
+	Common::SharedPtr<W3DSkeleton> skeleton;	// nullptr if the model has no bones
+	Common::Array<Math::Matrix4> boneTransforms;	// Relative to the end of the parent
+
+	void setSkeleton(const Common::SharedPtr<W3DSkeleton> &newSkeleton);
+	// The bone stays there until another motion is played
+	void setBoneTransform(uint index, const Math::Matrix4 &transform);
+	void deform(W3DMesh &mesh) const;
 
 	void add(const W3DPlayedMotion &motion, bool atFront, Math::Matrix4 &transform);
 	void removeFirst(Math::Matrix4 &transform);
@@ -274,11 +310,17 @@ struct W3DNode : public W3DItem {
 	bool clearAtRender = true;
 	bool fogEnabled = false;
 
-	W3DMotionPlayer keyframePlayer;
+	W3DMotionPlayer keyframePlayer, bonesPlayer;
 };
 
 struct W3DFace {
 	uint32 vertices[3];
+};
+
+struct W3DBoneWeight {
+	uint32 vertex;
+	uint32 bone;
+	float weight;
 };
 
 struct W3DMesh {
@@ -286,6 +328,7 @@ struct W3DMesh {
 	Common::Array<Math::Vector3d> normals;
 	Common::Array<Common::Array<Math::Vector2d> > texCoords;	// One array per layer
 	Common::Array<W3DFace> faces;
+	Common::Array<W3DBoneWeight> weights;	// Vertices without a bone do not move
 };
 
 // Which shader is used for each mesh
@@ -331,6 +374,7 @@ struct W3DModelResource : public W3DItem {
 
 	Common::Array<W3DMesh> meshes;
 	Common::Array<W3DStyle> styles;
+	Common::SharedPtr<W3DSkeleton> skeleton;	// nullptr if there are no bones
 	Math::Vector3d boundingCenter;
 	float boundingRadius = 0;
 
@@ -376,6 +420,8 @@ public:
 	// Plays all motions up to this time, in milliseconds
 	void updateMotions(uint32 time);
 	void setResource(W3DNode &node, const Common::String &resource);
+	// Has to be called for a new bones player
+	void updateSkeleton(W3DNode &node);
 	// Has to be called after a resource was changed
 	void updateModels(const W3DModelResource &resource);
 	// These also remove what refers to the item
@@ -410,6 +456,7 @@ private:
 	bool loadLight(CIFXBitStreamX &stream);
 	bool loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView = false);
 	bool loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
+	bool loadBones(CIFXBitStreamX &stream);
 	bool loadSyncTable(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
 	bool loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
 	bool loadGeometryChange(CIFXBitStreamX &stream, const ModelState &model, MeshState &state, W3DMesh &mesh);

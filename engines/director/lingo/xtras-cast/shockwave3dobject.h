@@ -44,8 +44,10 @@ public:
 		// Parts of a camera
 		kColorBuffer = kListCount,
 		kFog,
-		// A modifier of a model
-		kKeyframePlayer
+		// Modifiers of a model
+		kKeyframePlayer,
+		kBonesPlayer,
+		kBone
 	};
 
 	Shockwave3DObject(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::SharedPtr<W3DItem> &item);
@@ -80,7 +82,10 @@ public:
 	W3DWorld &world() const { return *_world; }
 	bool isCamera() const { return _type == kCamera; }
 	bool isModel() const { return _type == kModel; }
-	bool isPlayer() const { return _type == kKeyframePlayer; }
+	// Of a model resource, or nullptr
+	const W3DSkeleton *getSkeleton() const { return _type == kModelResource ? static_cast<const W3DModelResource &>(*_item).skeleton.get() : nullptr; }
+	bool isPlayer() const { return _type == kKeyframePlayer || _type == kBonesPlayer; }
+	W3DMotionPlayer &player() const { return _type == kKeyframePlayer ? node().keyframePlayer : node().bonesPlayer; }
 
 	// Applies a movement in the space of an object, or of #self, #parent or #world
 	void applyInSpace(const Math::Matrix4 &movement, const Datum &space);
@@ -106,6 +111,7 @@ private:
 	Common::SharedPtr<W3DWorld> _world;
 	Type _type;
 	Common::SharedPtr<W3DItem> _item;
+	uint _index = 0;	// Of a bone
 };
 
 } // End of namespace Director

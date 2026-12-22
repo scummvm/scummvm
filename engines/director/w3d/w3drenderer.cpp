@@ -497,6 +497,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	setLights(world);
 
 	Common::Array<Part> opaque, transparent;
+	W3DWorld::List<W3DMesh> deformed;
 	for (auto &node : world._nodes) {
 		if (node->type != kW3DNodeModel || !(node->visibility & 3) || !world.isInWorld(*node))
 			continue;
@@ -518,6 +519,11 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 			if (shader < 0)
 				continue;
 			part.mesh = &model.meshes[i];
+			if (node->bonesPlayer.attached && !part.mesh->weights.empty()) {
+				deformed.push_back(Common::SharedPtr<W3DMesh>(new W3DMesh(*part.mesh)));
+				node->bonesPlayer.deform(*deformed.back());
+				part.mesh = deformed.back().get();
+			}
 			part.shader = world._shaders[shader].get();
 
 			const W3DMaterial *material = world.getMaterial(*part.shader);
