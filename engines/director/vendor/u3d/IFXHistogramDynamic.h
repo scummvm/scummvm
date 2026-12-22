@@ -16,65 +16,37 @@
 //
 //***************************************************************************
 
-/**
-  @file IFXHistogramDynamic.h
+// Modified for ScummVM: reduced to the portable version of the code
 
-      This file defines the base class for the dynamic sparse Histogram objects.
-*/
+#ifndef DIRECTOR_VENDOR_U3D_IFXHISTOGRAMDYNAMIC_H
+#define DIRECTOR_VENDOR_U3D_IFXHISTOGRAMDYNAMIC_H
 
-#ifndef IFXHistogramDynamic_H
-#define IFXHistogramDynamic_H
+#include "common/array.h"
 
-class IFXHistogramDynamic
-{
-  enum { IFXOptimization_REF, IFXOptimization_MMX, IFXOptimization_SSE2 };
+namespace Director {
+
+// Approximate counts of the symbols seen so far. Symbol 0 is the escape, used
+// for symbols which are not in the histogram.
+class IFXHistogramDynamic {
 public:
-  // Constructor/Destructor
-  IFXHistogramDynamic(U32 uElephant);
-  ~IFXHistogramDynamic();
+	// The counts are halved when their sum reaches the elephant
+	IFXHistogramDynamic(uint32 elephant);
 
+	void AddSymbol(uint32 symbol);
 
-  // Model update methods
+	uint32 GetSymbolFreq(uint32 symbol) const;
+	// The sum of the counts of all smaller symbols
+	uint32 GetCumSymbolFreq(uint32 symbol) const;
+	uint32 GetTotalSymbolFreq() const { return m_pu16CumulativeCount4[0]; }
+	// The symbol that corresponds to the given cumulative frequency
+	uint32 GetSymbolFromFreq(uint32 cumulativeFrequency) const;
 
-  /// AddSymbol - Updates the model to include an occurence of the symbol
-  void AddSymbolRef(U32 symbol);
-  void AddSymbolMMX(U32 symbol);
-  void AddSymbolSSE2(U32 symbol);
-  void AddSymbol(U32 symbol)
-  {
-    switch (m_uOptimizationMode) {
-#if defined( cl ) || defined( icl ) || ( defined( gcc ) && ( defined( LINUX ) || defined( MAC32 ) ) )
-      case IFXOptimization_MMX: AddSymbolMMX(symbol); break;
-      case IFXOptimization_SSE2: AddSymbolSSE2(symbol); break;
-#endif
-      default: AddSymbolRef(symbol);
-    }
-  }
-
-
-  // Symbol / Frequency conversion methods
-
-  /// GetSymbolFreq - Returns the approximate occurence count of this symbol
-  U32 GetSymbolFreq(U32 symbol);
-
-  /// GetCumSymbolFreq - Returns the sum of all symbol freqs for symbols less than the given symbol
-  U32 GetCumSymbolFreq(U32 symbol);
-
-  /// GetTotalSymbolFreq - Returns the approximate occurence count of all symbols
-  U32 GetTotalSymbolFreq();
-
-  /// GetSymbolFromFreq - Return the symbol that corresponds to the given cumulative frequency
-  U32 GetSymbolFromFreq(U32 uCumulativeFrequency);
-
-  U32 m_uNumSymbols;
-  U32 m_uElephant;
-  U16 *m_pu16SymbolCount;
-  U16 *m_pu16CumulativeCount4;
-  U16 *m_pu16RawSymbolCount;
-  U16 *m_pu16RawCumulativeCount4;
-
-  static const U32 m_uMaximumSymbolInHistogram;
-  U32 m_uOptimizationMode;
+private:
+	uint32 m_uElephant;
+	Common::Array<uint16> m_pu16SymbolCount;
+	Common::Array<uint16> m_pu16CumulativeCount4;	// Sum of the counts from symbol index * 4 on
 };
+
+} // End of namespace Director
 
 #endif

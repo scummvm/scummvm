@@ -229,6 +229,19 @@ MODULE_OBJS = \
 	lingo/xtras/t/timextra.o \
 	lingo/xtras/x/xsound.o
 
+# Shockwave 3D needs a renderer. The same condition is in types.h
+ifdef USE_TINYGL
+MODULE_OBJS += \
+	vendor/u3d/CIFXBitStreamX.o \
+	vendor/u3d/IFXHistogramDynamic.o
+else # create_project cannot handle else and ifdef on the same line
+ifdef USE_OPENGL_GAME
+MODULE_OBJS += \
+	vendor/u3d/CIFXBitStreamX.o \
+	vendor/u3d/IFXHistogramDynamic.o
+endif
+endif
+
 
 ifdef USE_IMGUI
 MODULE_OBJS += \
