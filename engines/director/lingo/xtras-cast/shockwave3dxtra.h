@@ -50,6 +50,7 @@ class Shockwave3DXtraCastMember : public CastMember {
 public:
 	Shockwave3DXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source);
 	Shockwave3DXtraCastMember(Cast *cast, uint16 castId, Shockwave3DXtraCastMember &source);
+	~Shockwave3DXtraCastMember();
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new Shockwave3DXtraCastMember(cast, castId, *this)); }
 
@@ -77,6 +78,7 @@ public:
 	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
 	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
 	Symbol getSpriteMethod(const Common::String &methodName) override;
+	void runEvents() override;
 
 	// The cameras which a sprite shows
 	typedef Common::Array<Common::SharedPtr<W3DNode> > CameraList;

@@ -231,10 +231,19 @@ W3DPose W3DMotionPlayer::getContinuation(const W3DPose &offset, const W3DPose &f
 	return result;
 }
 
+// The motion before the current one is not visible any more
+void W3DMotionPlayer::endBlending() {
+	if (_isBlending && _previous.isStarted)
+		events.push_back({ _previous.name, false, _previous.time });
+	_isBlending = false;
+}
+
 // Has to be called whenever another motion is the first one
 void W3DMotionPlayer::changeMotion(const W3DPlayedMotion *previous) {
-	_isBlending = false;
+	endBlending();
 	if (playList.empty()) {
+		if (previous && previous->isStarted)
+			events.push_back({ previous->name, false, previous->time });
 		_syncPosition = 0;
 		return;
 	}
@@ -256,7 +265,8 @@ void W3DMotionPlayer::add(const W3DPlayedMotion &motion, bool atFront, Math::Mat
 	if (atFront && !playList.empty()) {
 		// It is resumed later, if it was told where to start
 		playList[0].offset = playList[0].time;
-		const W3DPlayedMotion previous = playList[0];
+		W3DPlayedMotion previous = playList[0];
+		previous.isStarted = false;	// It goes on, and does not end now
 		playList.insert_at(0, motion);
 		changeMotion(&previous);
 	} else {
@@ -319,7 +329,7 @@ void W3DMotionPlayer::applyPose(Math::Matrix4 &transform) {
 		if (weight < 1)
 			pose = (_previousOffset * _previous.getPose(skeleton.get())).interpolate(pose, MAX(weight, 0.0f));
 		else
-			_isBlending = false;
+			endBlending();
 	}
 
 	for (uint i = 1; i < boneTransforms.size(); i++) {
@@ -350,6 +360,10 @@ void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
 	W3DPlayedMotion &current = playList[0];
 	const float rate = playRate * current.scale;
 	advance(current, _offset, seconds * rate);
+	if (playing && !current.isStarted) {
+		current.isStarted = true;
+		events.push_back({ current.name, true, current.time });
+	}
 	if (_isBlending) {
 		advance(_previous, _previousOffset, seconds * playRate * _previous.scale);
 		_blendPosition += seconds;
@@ -378,6 +392,7 @@ void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
 W3DMotionPlayer W3DMotionPlayer::clone() const {
 	W3DMotionPlayer result(*this);
 	result.blendFactor = 0;
+	result.events.clear();
 	result.playList.clear();
 	// Director adds them the other way around, and without their times
 	for (int i = (int)playList.size() - 1; i >= 0; i--) {

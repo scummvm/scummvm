@@ -112,6 +112,7 @@ public:
 	bool addMeshLayer();
 	bool equals(const AbstractObject *obj) const override;
 
+	bool registerScript(const Common::Array<Datum> &args);
 	bool isNode() const { return _type <= kModel; }
 	W3DNode &node() const { return static_cast<W3DNode &>(*_item); }
 	W3DWorld &world() const { return *_world; }

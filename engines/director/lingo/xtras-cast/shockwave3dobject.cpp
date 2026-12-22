@@ -22,6 +22,7 @@
 #include "director/director.h"
 #include "director/movie.h"
 #include "director/castmember/bitmap.h"
+#include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 
 namespace Director {
@@ -1417,6 +1418,10 @@ bool Shockwave3DObject::buildMesh() {
 	return true;
 }
 
+bool Shockwave3DObject::registerScript(const Common::Array<Datum> &args) {
+	return W3DEvents::add(*_world, _item, args);
+}
+
 bool Shockwave3DObject::addMeshLayer() {
 	W3DMesh *mesh = _type == kDeformMesh || _type == kDeformLayer ? getDeformedMesh() : nullptr;
 	if (!mesh)
@@ -2555,6 +2560,11 @@ static void m_getBoneID(int nargs) {
 	g_lingo->push(Datum(id));
 }
 
+static void m_registerScript(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	g_lingo->push(Datum((int)(checkNode() && getMe()->registerScript(args))));
+}
+
 static void m_addLayer(int nargs) {
 	if (!getMe()->addMeshLayer())
 		g_lingo->lingoError("add: Handler not defined for %s", getMe()->asString().c_str());
@@ -2602,6 +2612,7 @@ static const MethodProto methods[] = {
 	{ "playNext",			m_playNext,									0, 0, 850 },
 	{ "pointAt",			m_pointAt,									1, 2, 850 },
 	{ "queue",				m_play<false>,								1, 6, 850 },
+	{ "registerScript",		m_registerScript,							3, 6, 850 },
 	{ "removeFromWorld",	m_removeFromWorld,							0, 0, 850 },
 	{ "removeLast",			m_removeLast,								0, 0, 850 },
 	{ "removeModifier",		m_changeModifier<false>,					1, 1, 850 },

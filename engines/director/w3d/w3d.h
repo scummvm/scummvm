@@ -234,6 +234,13 @@ struct W3DSkeleton {
 	Common::Array<Math::Matrix4> getTransforms(const Common::Array<Math::Matrix4> &own) const;
 };
 
+// All times are in seconds
+struct W3DMotionEvent {
+	Common::String motion;
+	bool isStart;		// Otherwise it ended
+	float time;			// In the motion
+};
+
 // A motion in the playlist of a W3DMotionPlayer. All times are in seconds.
 struct W3DPlayedMotion {
 	Common::String name;
@@ -247,6 +254,7 @@ struct W3DPlayedMotion {
 	float scale = 1;
 
 	float time = 0;
+	bool isStarted = false;	// The event for it was added
 
 	Common::HashMap<uint, W3DPose> setPoses;	// Of the bones moved by a script
 
@@ -277,6 +285,7 @@ struct W3DMotionPlayer {
 	uint32 locked = 0;
 
 	Common::Array<W3DPlayedMotion> playList;
+	Common::Array<W3DMotionEvent> events;	// For Lingo, which removes them
 
 	bool isForBones = false;
 	Common::SharedPtr<W3DSkeleton> skeleton;	// nullptr if the model has no bones
@@ -298,6 +307,7 @@ struct W3DMotionPlayer {
 
 private:
 	void changeMotion(const W3DPlayedMotion *previous);
+	void endBlending();
 	void advance(W3DPlayedMotion &motion, W3DPose &offset, float seconds) const;
 	W3DPose getContinuation(const W3DPose &offset, const W3DPose &from, const W3DPose &to) const;
 	void applyPose(Math::Matrix4 &transform);
@@ -530,6 +540,8 @@ struct W3DPick {
 	float u = 0, v = 0;				// From the first vertex to the other ones
 };
 
+struct W3DEventHandler;
+
 // The contents of a W3D file, which is a "world" in Lingo
 class W3DWorld {
 public:
@@ -590,6 +602,7 @@ public:
 	List<W3DShader> _shaders;
 	List<W3DLight> _lights;
 	List<W3DNode> _nodes;
+	List<W3DEventHandler> _eventHandlers;	// Of Lingo, a copy of the world has none
 	List<W3DModelResource> _modelResources;
 	List<W3DMotion> _motions;
 	bool _isAnimationEnabled = true;	// Particles do not care

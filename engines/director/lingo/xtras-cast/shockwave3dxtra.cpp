@@ -29,6 +29,7 @@
 #include "director/window.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
 
@@ -125,6 +126,7 @@ void Shockwave3DXtraCastMember::load() {
 }
 
 void Shockwave3DXtraCastMember::resetWorld() {
+	W3DEvents::removeAll(*_world);
 	_world = Common::SharedPtr<W3DWorld>(new W3DWorld());
 	_loaded = false;
 	load();
@@ -138,6 +140,18 @@ void Shockwave3DXtraCastMember::resetWorld() {
 Common::Point Shockwave3DXtraCastMember::getRegistrationOffset(int16 width, int16 height) {
 	int fullWidth = MAX<int>(1, _initialRect.width()), fullHeight = MAX<int>(1, _initialRect.height());
 	return Common::Point((_regPoint.x * width + fullWidth / 2) / fullWidth, (_regPoint.y * height + fullHeight / 2) / fullHeight);
+}
+
+Shockwave3DXtraCastMember::~Shockwave3DXtraCastMember() {
+	W3DEvents::removeAll(*_world);	// They may refer to the world
+}
+
+void Shockwave3DXtraCastMember::runEvents() {
+	if (!_loaded)
+		return;
+	const Common::SharedPtr<W3DWorld> world = _world;	// It may be reset
+	world->updateMotions(g_system->getMillis());
+	W3DEvents::run(*world);
 }
 
 Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
@@ -247,6 +261,25 @@ static void m_revertToWorldDefaults(int nargs) {
 	g_lingo->pushVoid();
 }
 
+static void m_registerForEvent(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	g_lingo->push(Datum((int)W3DEvents::add(*getMe()->_world, nullptr, args)));
+}
+
+static void m_sendEvent(int nargs) {
+	Datum event = g_lingo->pop();
+	if (event.type != SYMBOL)
+		g_lingo->lingoError("Symbol expected");
+	else if (!W3DEvents::send(*getMe()->_world, *event.u.s))
+		g_lingo->lingoError("Error: There is no handler for the event '%s'", event.u.s->c_str());
+	g_lingo->pushVoid();
+}
+
+static void m_unregisterAllEvents(int nargs) {
+	W3DEvents::removeAll(*getMe()->_world);
+	g_lingo->pushVoid();
+}
+
 static const MethodProto methods[] = {
 	{ "camera",			m_find<Shockwave3DObject::kCamera>,			1, 1, 850 },
 	{ "count",			m_count,									1, 1, 850 },
@@ -274,10 +307,13 @@ static const MethodProto methods[] = {
 	{ "newModelResource", m_new<Shockwave3DObject::kModelResource>,	2, 3, 850 },
 	{ "newShader",		m_new<Shockwave3DObject::kShader>,			2, 2, 850 },
 	{ "newTexture",		m_new<Shockwave3DObject::kTexture>,			1, 3, 850 },
+	{ "registerForEvent", m_registerForEvent,						3, 6, 850 },
 	{ "resetWorld",		m_resetWorld,								0, 0, 850 },
 	{ "revertToWorldDefaults", m_revertToWorldDefaults,			0, 0, 850 },
+	{ "sendEvent",		m_sendEvent,								1, 1, 850 },
 	{ "shader",			m_find<Shockwave3DObject::kShader>,			1, 1, 850 },
 	{ "texture",		m_find<Shockwave3DObject::kTexture>,		1, 1, 850 },
+	{ "unregisterAllEvents", m_unregisterAllEvents,						0, 0, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
