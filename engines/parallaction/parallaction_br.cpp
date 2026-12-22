@@ -417,6 +417,10 @@ void Parallaction_br::loadPart(int part) {
 	parseLocation("common.slf");
 }
 
+// past this column a character entering a location scrolls the view
+// (ADV.EXE at 0x1b2e9, bigred at 0x1cec)
+static const int kMaxUnscrolledX = 550;
+
 static const int kEndCommentFadeSteps = 64;
 static const uint32 kEndCommentFadeDelay = 20;
 
@@ -487,8 +491,13 @@ void Parallaction_br::changeLocation() {
 		Common::Point foot;
 		_char._ani->getFoot(foot);
 
-		if (foot.x > 550)
-			_gfx->setScrollPosX(320);
+		// center the view on the left edge of the character on DOS (ADV.EXE
+		// at 0x1b2df), on the right one on Amiga (bigred at 0x1cda)
+		Common::Rect frame;
+		_char._ani->getFrameRect(frame);
+		int edge = (getPlatform() == Common::kPlatformAmiga) ? frame.right : frame.left;
+		if (edge > kMaxUnscrolledX)
+			_gfx->setScrollPosX(edge - _screenWidth / 2);
 
 		if (foot.y > 350)
 			_gfx->setScrollPosY(foot.y - 350);
