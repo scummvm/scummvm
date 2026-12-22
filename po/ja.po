@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-21 00:49+0000\n"
+"POT-Creation-Date: 2026-12-22 07:28+0000\n"
 "PO-Revision-Date: 2026-08-03 18:22+0000\n"
 "Last-Translator: VAN-Gluon <van.gluonp@gmail.com>\n"
 "Language-Team: Japanese <https://translations.scummvm.org/projects/scummvm/"
@@ -84,7 +84,7 @@ msgstr "閉じる"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:222 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:223 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "ヘルプ"
@@ -4118,7 +4118,7 @@ msgstr "右クリック"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:196 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:197 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:131 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4430,7 +4430,7 @@ msgid "Display keyboard"
 msgstr "キーボードの表示"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:209
+#: engines/ngi/metaengine.cpp:210
 msgid "Toggle mute"
 msgstr "消音の切替"
 
@@ -4502,38 +4502,38 @@ msgstr "ウィンドウに合わせて拡大"
 msgid "Fit to window (4:3)"
 msgstr "ウィンドウに合わせる(4:3)"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1035
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1036
 #, c-format
 msgid "Resolution: %dx%d"
 msgstr "解像度: %dx%d"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1079
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2887
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1080
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2907
 msgid "Active graphics filter:"
 msgstr "適用中の映像フィルター："
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1100
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2921
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1101
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2941
 msgid "Enabled aspect ratio correction"
 msgstr "縦横比修正適用"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1102
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2927
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1103
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2947
 msgid "Disabled aspect ratio correction"
 msgstr "縦横比修正無効"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1115
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2943
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1116
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2963
 msgid "Filtering enabled"
 msgstr "フィルター適用"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1117
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2945
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1118
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2965
 msgid "Filtering disabled"
 msgstr "フィルター無効"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1143
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2972
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1144
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2992
 msgid "Stretch mode"
 msgstr "ストレッチモード"
 
@@ -8673,7 +8673,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:229
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:230
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 #, fuzzy
@@ -9139,7 +9139,7 @@ msgstr "音声合成で字幕を読み上げる(利用可能な場合のみ)"
 msgid "Skip intro / Exit map or inventory"
 msgstr "イントロスキップ / マップ・インベントリーを終了"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:252
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:253
 msgid "Open map"
 msgstr "マップを開く"
 
@@ -13552,7 +13552,7 @@ msgstr "ゲームのキーマップ"
 msgid "Pause menu keymappings"
 msgstr "ゲームのキーマップ"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:183
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:184
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13621,39 +13621,39 @@ msgstr "キーマッピング終了"
 msgid "Dialog keymappings"
 msgstr "終了キーマップ"
 
-#: engines/ngi/metaengine.cpp:189
+#: engines/ngi/metaengine.cpp:190
 #, fuzzy
 #| msgid "Select a Theme"
 msgid "Deselect item"
 msgstr "テーマを選ぶ"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:203
+#: engines/ngi/metaengine.cpp:204
 #, fuzzy
 #| msgid "Preload sounds"
 msgid "Stop sounds"
 msgstr "サウンドを先行読込"
 
-#: engines/ngi/metaengine.cpp:215 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:216 engines/teenagent/metaengine.cpp:226
 #, fuzzy
 #| msgid "Toggle Inventory/IQ Points display"
 msgid "Toggle inventory"
 msgstr "インベントリー/IQポイント表示の切り替え"
 
-#: engines/ngi/metaengine.cpp:237
+#: engines/ngi/metaengine.cpp:238
 #, fuzzy
 #| msgid "Show credits"
 msgid "Skip credits"
 msgstr "クレジットを表示"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:244
+#: engines/ngi/metaengine.cpp:245
 #, fuzzy
 #| msgid "Close the Dialogue box"
 msgid "Close dialog"
 msgstr "ダイアログを閉じる"
 
-#: engines/ngi/metaengine.cpp:258
+#: engines/ngi/metaengine.cpp:259
 #, fuzzy
 #| msgid "Close popup"
 msgid "Close map"

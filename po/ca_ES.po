@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.6.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-21 00:49+0000\n"
+"POT-Creation-Date: 2026-12-22 07:28+0000\n"
 "PO-Revision-Date: 2026-12-09 17:39+0000\n"
 "Last-Translator: Xaviu <xaviu@xaviu.com>\n"
 "Language-Team: Catalan <https://translations.scummvm.org/projects/scummvm/"
@@ -84,7 +84,7 @@ msgstr "Tanca"
 #: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:222 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:223 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Ajuda"
@@ -4111,7 +4111,7 @@ msgstr "Clic dret"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:196 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:197 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:131 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4423,7 +4423,7 @@ msgid "Display keyboard"
 msgstr "Mostra el teclat"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:209
+#: engines/ngi/metaengine.cpp:210
 msgid "Toggle mute"
 msgstr "Commuta el silenci"
 
@@ -4495,38 +4495,38 @@ msgstr "Amplia a la finestra"
 msgid "Fit to window (4:3)"
 msgstr "Ajusta a la finestra (4:3)"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1035
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1036
 #, c-format
 msgid "Resolution: %dx%d"
 msgstr "Resolució: %dx%d"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1079
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2887
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1080
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2907
 msgid "Active graphics filter:"
 msgstr "Filtre de gràfics actiu:"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1100
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2921
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1101
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2941
 msgid "Enabled aspect ratio correction"
 msgstr "S'ha activat la correcció de la relació d'aspecte"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1102
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2927
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1103
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2947
 msgid "Disabled aspect ratio correction"
 msgstr "S'ha desactivat la correcció de la relació d'aspecte"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1115
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2943
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1116
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2963
 msgid "Filtering enabled"
 msgstr "Filtratge activat"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1117
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2945
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1118
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2965
 msgid "Filtering disabled"
 msgstr "Filtratge desactivat"
 
-#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1143
-#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2972
+#: backends/graphics/openglsdl/openglsdl-graphics.cpp:1144
+#: backends/graphics/surfacesdl/surfacesdl-graphics.cpp:2992
 msgid "Stretch mode"
 msgstr "Mode d'ajustament"
 
@@ -8309,7 +8309,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:229
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:230
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -8741,7 +8741,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr "Omet el mapa d'entrada / sortida o l'inventari"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:252
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:253
 msgid "Open map"
 msgstr "Obre el mapa"
 
@@ -12602,7 +12602,7 @@ msgstr "Assignacions de tecles dels menús de fitxers de guardat"
 msgid "Pause menu keymappings"
 msgstr "Assignacions de tecles del menú de pausa"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:183
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:184
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -12659,29 +12659,29 @@ msgstr "Assignació de tecles dels crèdits"
 msgid "Dialog keymappings"
 msgstr "Assignacions de tecles dels diàlegs"
 
-#: engines/ngi/metaengine.cpp:189
+#: engines/ngi/metaengine.cpp:190
 msgid "Deselect item"
 msgstr "Desselecciona l'objecte"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:203
+#: engines/ngi/metaengine.cpp:204
 msgid "Stop sounds"
 msgstr "Atura els sons"
 
-#: engines/ngi/metaengine.cpp:215 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:216 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "Commuta l'inventari"
 
-#: engines/ngi/metaengine.cpp:237
+#: engines/ngi/metaengine.cpp:238
 msgid "Skip credits"
 msgstr "Omet els crèdits"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:244
+#: engines/ngi/metaengine.cpp:245
 msgid "Close dialog"
 msgstr "Tanca el diàleg"
 
-#: engines/ngi/metaengine.cpp:258
+#: engines/ngi/metaengine.cpp:259
 msgid "Close map"
 msgstr "Tanca el mapa"
 
