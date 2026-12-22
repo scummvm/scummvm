@@ -61,7 +61,7 @@ void GLContext::glopMaterial(GLParam *p) {
 		break;
 	case TGL_SHININESS:
 		m->shininess = v.X;
-		m->shininess_i = (int)(v.X / 128.0f) * SPECULAR_BUFFER_RESOLUTION;
+		m->shininess_i = (int)(v.X / 128.0f * SPECULAR_BUFFER_RESOLUTION);
 		break;
 	case TGL_AMBIENT_AND_DIFFUSE:
 		m->diffuse = v;
