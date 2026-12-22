@@ -2184,15 +2184,15 @@ void LB::b_preLoad(int nargs) {
 void LB::b_preLoadCast(int nargs) {
 	// We always pretend we preloaded all cast
 	// Returning the number of the last cast successfully "loaded"
-
-	if (nargs > 1) {
-		g_lingo->_theResult = g_lingo->pop();
-	} else {
+	if (nargs == 0) {
 		g_lingo->_theResult = 1;
+		return;
 	}
 
-	if (nargs == 2)
-		g_lingo->pop();
+	g_lingo->_theResult = g_lingo->pop();
+
+	if (nargs > 1)
+		g_lingo->dropStack(nargs - 1);
 }
 
 void LB::b_preLoadMovie(int nargs) {
