@@ -118,6 +118,11 @@ void W3DModelResource::updateBounds() {
 void W3DModelResource::buildSide(bool isBack) {
 	const uint resolutionCount = (uint)resolution;
 
+	// A closed shape ends exactly where it starts
+	auto getAngle = [this](float x) {
+		return Math::deg2rad<float>(x == 1 && endAngle - startAngle == 360 ? startAngle : startAngle + (endAngle - startAngle) * x);
+	};
+
 	switch (type) {
 	case kW3DResourcePlane:
 		addGrid(meshes, (uint)lengthVertices - 1, (uint)widthVertices - 1, isBack, true,
@@ -167,7 +172,7 @@ void W3DModelResource::buildSide(bool isBack) {
 				[&](float x, float y, Math::Vector3d &position, Math::Vector3d &normal, Math::Vector2d &coords) {
 			// The poles are exactly on the axis, their faces are left out
 			const bool isPole = y == 0 || y == 1;
-			const float angle = Math::deg2rad<float>(startAngle + (endAngle - startAngle) * x);
+			const float angle = getAngle(x);
 			const float ring = isPole ? 0 : sinf(y * (float)M_PI);
 			normal.set(-sinf(angle) * ring, cosf(y * (float)M_PI), cosf(angle) * ring);
 			position = normal * radius;
@@ -180,7 +185,7 @@ void W3DModelResource::buildSide(bool isBack) {
 		const uint cols = resolutionCount + 2;
 		addGrid(meshes, cols, (uint)numSegments, isBack, false,
 				[&](float x, float y, Math::Vector3d &position, Math::Vector3d &normal, Math::Vector2d &coords) {
-			const float angle = Math::deg2rad<float>(startAngle + (endAngle - startAngle) * x);
+			const float angle = getAngle(x);
 			const float r = topRadius + (bottomRadius - topRadius) * y;
 			position.set(-sinf(angle) * r, (0.5f - y) * height, cosf(angle) * r);
 			normal.set(-sinf(angle) * height, bottomRadius - topRadius, cosf(angle) * height);
@@ -194,7 +199,7 @@ void W3DModelResource::buildSide(bool isBack) {
 				continue;
 			addGrid(meshes, cols, 1, isBack != isBottom, false,
 					[&](float x, float y, Math::Vector3d &position, Math::Vector3d &normal, Math::Vector2d &coords) {
-				const float angle = Math::deg2rad<float>(startAngle + (endAngle - startAngle) * x);
+				const float angle = getAngle(x);
 				const float r = isBottom ? bottomRadius : topRadius;
 				position.set(-sinf(angle) * r * y, height * (isBottom ? -0.5f : 0.5f), cosf(angle) * r * y);
 				normal.set(0, 1, 0);
