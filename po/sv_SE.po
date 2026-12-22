@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ScummVM 1.5.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
 "POT-Creation-Date: 2026-12-22 07:28+0000\n"
-"PO-Revision-Date: 2026-11-03 12:39+0000\n"
+"PO-Revision-Date: 2026-12-22 10:13+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>\n"
 "Language-Team: Swedish <https://translations.scummvm.org/projects/scummvm/"
 "scummvm/sv/>\n"
@@ -3158,11 +3158,9 @@ msgstr ""
 
 #. I18N: Spoken by text-to-speech for the kind of control a button is
 #: gui/widget.cpp:540
-#, fuzzy
-#| msgid "Katton"
 msgctxt "text-to-speech"
 msgid "button"
-msgstr "Katton"
+msgstr "knapp"
 
 #: gui/widget.cpp:569 gui/widget.cpp:571 gui/widget.cpp:576 gui/widget.cpp:578
 msgid "Clear value"
@@ -3172,57 +3170,47 @@ msgstr "Töm värdet"
 #: gui/widget.cpp:877 gui/widget.cpp:902
 msgctxt "text-to-speech"
 msgid "checked"
-msgstr ""
+msgstr "markerad"
 
 #: gui/widget.cpp:877 gui/widget.cpp:902
-#, fuzzy
-#| msgid "Start selected game"
 msgctxt "text-to-speech"
 msgid "not checked"
-msgstr "Starta det valda spelet"
+msgstr "inte markerad"
 
 #. I18N: Spoken by text-to-speech for the kind of control a checkbox is
 #: gui/widget.cpp:904
 msgctxt "text-to-speech"
 msgid "checkbox"
-msgstr ""
+msgstr "kryssruta"
 
 #. I18N: Spoken by text-to-speech for the state of a radio button
 #: gui/widget.cpp:969 gui/widget.cpp:995
-#, fuzzy
-#| msgid "Select"
 msgctxt "text-to-speech"
 msgid "selected"
-msgstr "Välj"
+msgstr "markerad"
 
 #: gui/widget.cpp:995
-#, fuzzy
-#| msgid "Start selected game"
 msgctxt "text-to-speech"
 msgid "not selected"
-msgstr "Starta det valda spelet"
+msgstr "inte vald"
 
 #. I18N: Spoken by text-to-speech for the kind of control a radio button is
 #: gui/widget.cpp:997
-#, fuzzy
-#| msgid "Directional button:"
 msgctxt "text-to-speech"
 msgid "radio button"
-msgstr "Riktningsknapp:"
+msgstr "alternativknapp"
 
 #. I18N: Spoken by text-to-speech for the kind of control a slider is
 #: gui/widget.cpp:1132
 msgctxt "text-to-speech"
 msgid "slider"
-msgstr ""
+msgstr "skjutreglage"
 
 #. I18N: Spoken by text-to-speech for the kind of control a text entry field is
 #: gui/widgets/edittext.cpp:149
-#, fuzzy
-#| msgid "Skip text"
 msgctxt "text-to-speech"
 msgid "edit text"
-msgstr "Hoppa över text"
+msgstr "inmatningsfält"
 
 #: gui/widgets/grid.cpp:351
 msgid "Play"
@@ -3237,53 +3225,49 @@ msgstr "Sparar"
 #: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
 msgctxt "text-to-speech"
 msgid "expanded"
-msgstr ""
+msgstr "expanderad"
 
 #: gui/widgets/grid.cpp:1472 gui/widgets/grid.cpp:1488
 #: gui/widgets/groupedlist.cpp:456 gui/widgets/groupedlist.cpp:464
 msgctxt "text-to-speech"
 msgid "collapsed"
-msgstr ""
+msgstr "ihopfälld"
 
 #. I18N: Spoken by text-to-speech for the kind of control a grid of games is
 #: gui/widgets/grid.cpp:1478
 msgctxt "text-to-speech"
 msgid "grid"
-msgstr ""
+msgstr "rutnät"
 
 #. I18N: Spoken by text-to-speech for the kind of control a list of items is
 #: gui/widgets/groupedlist.cpp:459 gui/widgets/list.cpp:864
 msgctxt "text-to-speech"
 msgid "list"
-msgstr ""
+msgstr "lista"
 
 #. I18N: Spoken by text-to-speech for the kind of control a drop-down list is
 #: gui/widgets/popup.cpp:597
 msgctxt "text-to-speech"
 msgid "drop-down list"
-msgstr ""
+msgstr "rullgardinslista"
 
 #. I18N: Spoken by text-to-speech for the kind of control a link is
 #: gui/widgets/richtext.cpp:233 gui/widgets/richtext.cpp:329
 msgctxt "text-to-speech"
 msgid "link"
-msgstr ""
+msgstr "länk"
 
 #. I18N: Spoken by text-to-speech for the kind of control a block of text is
 #: gui/widgets/richtext.cpp:240 gui/widgets/scrollcontainer.cpp:119
-#, fuzzy
-#| msgid "Skip text"
 msgctxt "text-to-speech"
 msgid "text"
-msgstr "Hoppa över text"
+msgstr "text"
 
 #. I18N: Spoken by text-to-speech for the kind of control a tab is
 #: gui/widgets/tab.cpp:535
-#, fuzzy
-#| msgid "Tab"
 msgctxt "text-to-speech"
 msgid "tab"
-msgstr "Tab"
+msgstr "flik"
 
 #: base/main.cpp:612
 msgid "Bad config file format. overwrite?"
@@ -4106,10 +4090,8 @@ msgid "Game not implemented"
 msgstr "Spelet är inte implementerat"
 
 #: engines/metaengine.cpp:74
-#, fuzzy
-#| msgid "Show hotspots"
 msgid "Show/hide hotspots"
-msgstr "Visa känsliga punkter"
+msgstr "Visa/dölj aktiva områden"
 
 #: engines/metaengine.cpp:90 engines/saga/metaengine.cpp:267
 #: engines/scumm/metaengine.cpp:1199
@@ -6498,7 +6480,7 @@ msgstr "R1"
 
 #: backends/platform/sdl/psp2/psp2.cpp:223
 msgid "Restart ScummVM to switch back from OpenGL"
-msgstr ""
+msgstr "Starta om ScummVM för att växla bort från OpenGL"
 
 #: backends/platform/sdl/switch/switch.cpp:41
 msgid "Minus"
@@ -8128,13 +8110,15 @@ msgstr "Avsluta spel"
 
 #: engines/bolt/bolt.cpp:106
 msgid "This game needs a 32-bit graphics mode."
-msgstr ""
+msgstr "Spelet kräver ett 32-bitars grafikläge."
 
 #: engines/bolt/carnival/cdi_boot.cpp:68
 msgid ""
 "A file of the game could not be read. Check that the game files are complete "
 "and not damaged."
 msgstr ""
+"En spelfil kunde inte läsas. Kontrollera att spelfilerna är kompletta och "
+"inte skadade."
 
 #: engines/bolt/metaengine.cpp:37
 msgid "Extended game resolution"
@@ -8149,22 +8133,21 @@ msgstr ""
 "så Mac- och CDi-versionerna är avsedda att spelas."
 
 #: engines/bolt/metaengine.cpp:48
-#, fuzzy
-#| msgid "Look mode"
 msgid "PAL mode"
-msgstr "Titta-läge"
+msgstr "PAL-läge"
 
 #: engines/bolt/metaengine.cpp:49
 msgid ""
 "This option makes the game run at 50 Hz, like on a PAL CD-i player. "
 "Otherwise it runs at 60 Hz, like on an NTSC player."
 msgstr ""
+"Med det här alternativet körs spelet i 50 Hz, som på en PAL CD-i-spelare. "
+"Annars körs det i 60 Hz, som på en NTSC-spelare."
 
 #: engines/bolt/resource_cdi.cpp:742 engines/bolt/resource_cdi.cpp:763
-#, fuzzy, c-format
-#| msgid "Cutscene file '%s' not found!"
+#, c-format
 msgid "The file %s was not found."
-msgstr "Mellansekvensfilen '%s' hittades inte!"
+msgstr "Filen %s hittades inte."
 
 #: engines/bolt/resource_cdi.cpp:748 engines/bolt/resource_cdi.cpp:768
 #, c-format
@@ -8173,6 +8156,9 @@ msgid ""
 "header and subheader bytes. Extract it again from the disc image without "
 "removing them."
 msgstr ""
+"%s måste vara en rå CD-i-fil med %d byte per sektor, inklusive "
+"synkroniserings-, header- och subheader-byte. Extrahera den på nytt från "
+"skivavbilden utan att ta bort dessa byte."
 
 #: engines/buried/buried.cpp:598
 msgid "Are you sure you want to quit?"
@@ -8671,6 +8657,10 @@ msgid ""
 "or via the keymapper. It is advised to configure the keymapper before "
 "starting the game."
 msgstr ""
+"VARNING: Spelet utformades ursprungligen för att spelas med det externa "
+"leksakstangentbordet Comfy Keyboard. Enheten emuleras i ett ImGui-fönster "
+"eller via tangentmappningen. Vi rekommenderar att du konfigurerar "
+"tangentmappningen innan du startar spelet."
 
 #. I18N: Shown at startup, the games were designed for a physical toy keyboard
 #: engines/comfy/comfy.cpp:65
@@ -8679,24 +8669,26 @@ msgid ""
 "Comfy Keyboard toy peripheral. This device is emulated via the keymapper. It "
 "is advised to configure the keymapper before starting the game."
 msgstr ""
+"VARNING: Spelet utformades ursprungligen för att spelas med det externa "
+"leksakstangentbordet Comfy Keyboard. Enheten emuleras i ett ImGui-fönster "
+"eller via tangentmappningen. Vi rekommenderar att du konfigurerar "
+"tangentmappningen innan du startar spelet."
 
 #: engines/comfy/comfy.cpp:70
 msgid "Understood"
-msgstr ""
+msgstr "Uppfattat"
 
 #: engines/comfy/comfy.cpp:70
-#, fuzzy
-#| msgid "Read Later"
 msgid "Remind me later"
-msgstr "Läs senare"
+msgstr "Påminn mig senare"
 
 #: engines/comfy/metaengine.cpp:38
 msgid "Force language setup screen on start-up"
-msgstr ""
+msgstr "Visa språkinställningen vid start"
 
 #: engines/comfy/metaengine.cpp:39
 msgid "Show the original language setup screen every time the game starts"
-msgstr ""
+msgstr "Visa spelets ursprungliga språkinställningar varje gång spelet startar"
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
 #: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:230
@@ -8707,128 +8699,112 @@ msgstr "Hoppa över intro"
 
 #: engines/comfy/metaengine.cpp:50
 msgid "Skip the intro sequence which precedes the interactive movie"
-msgstr ""
+msgstr "Hoppa över inledningssekvensen före den interaktiva filmen"
 
 #: engines/comfy/metaengine.cpp:61
-#, fuzzy
-#| msgid "Toggle virtual keyboard"
 msgid "Use ImGui based virtual keyboard"
-msgstr "Växla virtuellt tangentbord"
+msgstr "Använd virtuellt tangentbord baserat på ImGui"
 
 #: engines/comfy/metaengine.cpp:62
 msgid "Show the interactive virtual Comfy keyboard implemented with ImGui"
 msgstr ""
+"Visa det interaktiva virtuella Comfy-tangentbordet som har byggts med ImGui"
 
 #: engines/comfy/metaengine.cpp:106
-#, fuzzy
-#| msgid "Run"
 msgid "Sun"
-msgstr "Spring"
+msgstr "Sol"
 
 #: engines/comfy/metaengine.cpp:106
 msgid "Rolling cylinder"
-msgstr ""
+msgstr "Roterande cylinder"
 
 #: engines/comfy/metaengine.cpp:106
-#, fuzzy
-#| msgid "Read"
 msgid "Red"
-msgstr "Läs"
+msgstr "Röd"
 
 #: engines/comfy/metaengine.cpp:106
 msgid "Drum"
-msgstr ""
+msgstr "Trumma"
 
 #: engines/comfy/metaengine.cpp:106
 msgid "Snaily phone"
-msgstr ""
+msgstr "Snigeltelefon"
 
 #: engines/comfy/metaengine.cpp:106
 msgid "Purple"
-msgstr ""
+msgstr "Lila"
 
 #: engines/comfy/metaengine.cpp:107
 msgid "Piano"
-msgstr ""
+msgstr "Piano"
 
 #: engines/comfy/metaengine.cpp:107
-#, fuzzy
-#| msgid "Turn off"
 msgid "On / off"
-msgstr "Stäng av"
+msgstr "På/av"
 
 #: engines/comfy/metaengine.cpp:107
 msgid "Orange"
-msgstr ""
+msgstr "Orange"
 
 #: engines/comfy/metaengine.cpp:107
 msgid "Moon"
-msgstr ""
+msgstr "Måne"
 
 #: engines/comfy/metaengine.cpp:107
 msgid "Jumpy phone"
-msgstr ""
+msgstr "Studsande telefon"
 
 #: engines/comfy/metaengine.cpp:107
-#, fuzzy
-#| msgid "Yell"
 msgid "Yellow"
-msgstr "Skrik"
+msgstr "Gul"
 
 #: engines/comfy/metaengine.cpp:108
-#, fuzzy
-#| msgid "Landscape"
 msgid "Handset"
-msgstr "Landskap"
+msgstr "Telefonlur"
 
 #: engines/comfy/metaengine.cpp:108
 msgid "Blue"
-msgstr ""
+msgstr "Blå"
 
 #: engines/comfy/metaengine.cpp:108
 msgid "Trumpet"
-msgstr ""
+msgstr "Trumpet"
 
 #: engines/comfy/metaengine.cpp:108
 msgid "Buddy phone"
-msgstr ""
+msgstr "Kompistelefon"
 
 #: engines/comfy/metaengine.cpp:108
-#, fuzzy
-#| msgid "green"
 msgid "Green"
-msgstr "grön"
+msgstr "Grön"
 
 #: engines/comfy/metaengine.cpp:109
 msgid "Flute"
-msgstr ""
+msgstr "Flöjt"
 
 #: engines/comfy/metaengine.cpp:109
 msgid "Keyboard contact 19"
-msgstr ""
+msgstr "Tangentbordskontakt 19"
 
 #: engines/comfy/metaengine.cpp:109
 msgid "Comfy phone"
-msgstr ""
+msgstr "Comfy-telefon"
 
 #: engines/comfy/metaengine.cpp:109
 msgid "Rainy cloud"
-msgstr ""
+msgstr "Regnmoln"
 
 #: engines/comfy/metaengine.cpp:110
 msgid "Feely phone"
-msgstr ""
+msgstr "Känseltelefon"
 
 #: engines/comfy/metaengine.cpp:110
-#, fuzzy
 msgid "Music"
-msgstr "Musikvolym:"
+msgstr "Musik"
 
 #: engines/comfy/metaengine.cpp:121
-#, fuzzy
-#| msgid "Keyboard"
 msgid "Comfy Keyboard"
-msgstr "Tangentbord"
+msgstr "Comfy-tangentbord"
 
 #: engines/crab/input/input.cpp:119
 msgid "Talk / Interact"
@@ -10701,6 +10677,8 @@ msgid ""
 "Select a text translation package. Original language is used when no package "
 "is selected."
 msgstr ""
+"Välj ett textöversättningspaket. Om inget paket väljs används "
+"originalspråket."
 
 #: engines/harold/bcb/options.cpp:68 engines/macs2/dialogs.cpp:39
 msgid "Original"
@@ -10711,20 +10689,16 @@ msgid "J.B. Harold: Blue Chicago Blues"
 msgstr "J.B. Harold: Blue Chicago Blues"
 
 #: engines/harold/metaengine.cpp:87
-#, fuzzy
-#| msgid "System menu"
 msgid "Back / System menu"
-msgstr "Systemmeny"
+msgstr "Tillbaka/systemmeny"
 
 #: engines/harold/metaengine.cpp:94
 msgid "Skip / Advance"
 msgstr "Hoppa över / fortsätt"
 
 #: engines/harold/metaengine.cpp:100
-#, fuzzy
-#| msgid "Pause game"
 msgid "Pause / Resume"
-msgstr "Pausa spelet"
+msgstr "Pausa/återuppta"
 
 #: engines/harold/metaengine.cpp:116
 msgid "Choice 1"
@@ -10759,10 +10733,8 @@ msgid "Choice 8"
 msgstr "Val 8"
 
 #: engines/harold/metaengine.cpp:128
-#, fuzzy
-#| msgid "Behavior action"
 msgid "Navigation"
-msgstr "Beteendehandling"
+msgstr "Navigering"
 
 #: engines/harvester/metaengine.cpp:37
 msgid "Enable gore"
@@ -10849,18 +10821,16 @@ msgstr ""
 "ursprungliga utgåvan"
 
 #: engines/hollywood/monsters/metaengine.cpp:48
-#, fuzzy
-#| msgid "Enable studio audience"
 msgid "Enable positional audio"
-msgstr "Aktivera studiopublik"
+msgstr "Aktivera positionsljud"
 
 #: engines/hollywood/monsters/metaengine.cpp:49
 msgid "Pan voices and footsteps according to their positions on screen"
-msgstr ""
+msgstr "Panorera röster och fotsteg efter deras position på skärmen"
 
 #: engines/hollywood/runaway/runaway1/engine.cpp:389
 msgid "Cannot load the Runaway iOS speech cues."
-msgstr ""
+msgstr "Kan inte läsa in Runaways iOS-talfraser."
 
 #: engines/hopkins/base_enhancements.cpp:313
 msgid "Player"
@@ -11353,50 +11323,36 @@ msgid "Side step"
 msgstr "Sidosteg"
 
 #: engines/igor/metaengine.cpp:50
-#, fuzzy
-#| msgid "Copy protection"
 msgid "Skip copy protection"
-msgstr "Kopieringsskydd"
+msgstr "Hoppa över kopieringsskydd"
 
 #: engines/igor/metaengine.cpp:51
-#, fuzzy
-#| msgid "Enable copy protection"
 msgid "Skips original copy protection screen."
-msgstr "Aktivera kopieringsskydd"
+msgstr "Hoppar över spelets ursprungliga skärm för kopieringsskydd."
 
 #: engines/igor/metaengine.cpp:82
-#, fuzzy
-#| msgid "Save/Load keymappings"
 msgid "Keyboard keymappings"
-msgstr "Spara/Läs in kortkommandon"
+msgstr "Tangentkopplingar"
 
 #: engines/igor/metaengine.cpp:121
 msgid "Right click with the keyboard"
-msgstr ""
+msgstr "Högerklicka med tangentbordet"
 
 #: engines/igor/metaengine.cpp:126
-#, fuzzy
-#| msgid "Up left"
 msgid "Up and left"
-msgstr "Uppåt vänster"
+msgstr "Uppåt och åt vänster"
 
 #: engines/igor/metaengine.cpp:127
-#, fuzzy
-#| msgid "Up right"
 msgid "Up and right"
-msgstr "Uppåt höger"
+msgstr "Uppåt och åt höger"
 
 #: engines/igor/metaengine.cpp:128
-#, fuzzy
-#| msgid "Down left"
 msgid "Down and left"
-msgstr "Nedåt vänster"
+msgstr "Nedåt och åt vänster"
 
 #: engines/igor/metaengine.cpp:129
-#, fuzzy
-#| msgid "Down right"
 msgid "Down and right"
-msgstr "Nedåt höger"
+msgstr "Nedåt och åt höger"
 
 #: engines/igor/metaengine.cpp:131 engines/saga/metaengine.cpp:454
 #: engines/tot/metaengine.cpp:175
@@ -12044,8 +12000,6 @@ msgid "Help / map"
 msgstr "Hjälp/karta"
 
 #: engines/made/detection_tables.h:142
-#, fuzzy
-#| msgid "The game is using unsupported engine"
 msgid "The game is using an unsupported engine"
 msgstr "Spelet använder en motor som inte stöds"
 
@@ -12937,16 +12891,16 @@ msgstr ""
 "officiell patch från HeR Interactive."
 
 #: engines/nancy/metaengine.cpp:116
-#, fuzzy
-#| msgid "Enable restored content"
 msgid "Enable bonus edition content"
-msgstr "Aktivera återställt innehåll"
+msgstr "Aktivera bonusutgåvans innehåll"
 
 #: engines/nancy/metaengine.cpp:117
 msgid ""
 "Enable the extra content of the Bonus Editions, such as the charms to "
 "collect and the cellphone games"
 msgstr ""
+"Aktivera bonusutgåvornas extrainnehåll, till exempel samlarföremålen och "
+"mobilspelen"
 
 #: engines/nancy/metaengine.cpp:179
 msgid "Game description is null"
@@ -12961,10 +12915,8 @@ msgid "Support for Nancy Drew 19 and newer is not compiled in"
 msgstr "Stöd för Nancy Drew 19 och senare är inte kompilerat"
 
 #: engines/nancy/metaengine.cpp:199
-#, fuzzy
-#| msgid "Support for Nancy Drew 19 and newer is not compiled in"
 msgid "Support for Nancy Drew 26 and newer is not compiled in"
-msgstr "Stöd för Nancy Drew 19 och senare är inte kompilerat"
+msgstr "Stöd för Nancy Drew 26 och senare är inte inbyggt"
 
 #: engines/nancy/state/loadsave.cpp:108
 msgid "Would you like to load or save a game?"
@@ -13042,22 +12994,19 @@ msgid "Confirm the selected save / new save name"
 msgstr "Bekräfta vald sparning / nytt sparat namn"
 
 #: engines/ngi/adv/fullpipe/mobile/platformservices.cpp:51
-#, fuzzy
-#| msgid "Game not implemented"
 msgid "Not implemented"
-msgstr "Spelet är inte implementerat"
+msgstr "Inte implementerat"
 
 #: engines/ngi/metaengine.cpp:85
-#, fuzzy
-#| msgid "Widescreen mod"
 msgid "Widescreen mode"
-msgstr "Bredbildsmodifiering"
+msgstr "Bredbildsläge"
 
 #: engines/ngi/metaengine.cpp:86
 msgid ""
 "Show a 16:9 screen with more of the scenery on both sides instead of the 4:3 "
 "game area"
 msgstr ""
+"Visa en 16:9-bild med mer av omgivningen på sidorna än i spelets 4:3-bild"
 
 #: engines/ngi/metaengine.cpp:170
 msgid "Credits keymappings"
@@ -13319,31 +13268,28 @@ msgid "X key"
 msgstr "X-tangent"
 
 #: engines/prisoner/metaengine.cpp:34
-#, fuzzy
-#| msgid "Fix original bugs"
 msgid "Use original menus"
-msgstr "Rätta till originalbuggar"
+msgstr "Använd originalmenyerna"
 
 #: engines/prisoner/metaengine.cpp:35
-#, fuzzy
-#| msgid "Use the original save/load screens instead of the ScummVM ones"
 msgid ""
 "Use the original save/load, sound volume and text and music screens instead "
 "of the ScummVM ones"
 msgstr ""
-"Använd originalskärmarna för läs in och spara istället för ScummVM:s egna"
+"Använd spelets ursprungliga skärmar för att spara och läsa in, justera "
+"ljudvolymen samt visa text och musik i stället för ScummVM:s skärmar"
 
 #: engines/prisoner/metaengine.cpp:45
-#, fuzzy
-#| msgid "Play simplified music"
 msgid "Use MIDI music"
-msgstr "Spela upp förenklad musik"
+msgstr "Använd MIDI-musik"
 
 #: engines/prisoner/metaengine.cpp:46
 msgid ""
 "Play the MIDI soundtrack through the selected music device instead of the "
 "digital one"
 msgstr ""
+"Spela upp MIDI-soundtracket via den valda musikenheten i stället för den "
+"digitala ljudversionen"
 
 #: engines/private/metaengine.cpp:39
 msgid "Display SFX subtitles"
@@ -13351,7 +13297,7 @@ msgstr "Visa undertexter för ljudeffekter"
 
 #: engines/private/metaengine.cpp:40
 msgid "Use SFX subtitles (if subtitles are enabled)."
-msgstr "Använd SFX-undertexter (om undertexter finns tillgängliga)"
+msgstr "Använd SFX-undertexter (om undertexter är aktiverade)."
 
 #: engines/private/metaengine.cpp:50
 msgid "Highlight decision areas"
@@ -13631,7 +13577,7 @@ msgid ""
 msgstr ""
 "Visa lågupplöst grafik och text i exakt dubbel storlek i stället för att "
 "sträcka dem ojämnt. Högupplösta porträtt täcker något mer av scenen och "
-"scener ser något kortare ut än i den ursprungliga utgåvan."
+"scener ser något kortare ut än i den ursprungliga utgåvan"
 
 #: engines/sci/detection_options.h:70
 msgid "Enable black-lined video"
@@ -14633,7 +14579,7 @@ msgstr "Gäller när Indy står till vänster."
 
 #: engines/scumm/help.cpp:323
 msgid "When Indy is on the right,"
-msgstr "När Indy står till höger byter"
+msgstr "När Indy står till höger,"
 
 #: engines/scumm/help.cpp:324
 msgid "7, 4, and 1 are switched with"
@@ -14962,10 +14908,8 @@ msgid ""
 msgstr "Ersätt noshörningsintervjutexten med den dolda programmerardialogen"
 
 #: engines/scumm/metaengine.cpp:1189
-#, fuzzy
-#| msgid "Show hotspots"
 msgid "Hotspots"
-msgstr "Visa känsliga punkter"
+msgstr "Aktiva områden"
 
 #: engines/scumm/metaengine.cpp:1210
 msgid "Down left"
@@ -15921,141 +15865,115 @@ msgstr "Inventarier / Hoppa över dialog"
 
 #: engines/snatcher/metaengine.cpp:208
 msgid "A - Draw Blaster, B - Cancel, C - Select/Shoot"
-msgstr ""
+msgstr "A – Dra fram vapnet, B – Avbryt, C – Välj/skjut"
 
 #: engines/snatcher/metaengine.cpp:209
 msgid "A - Draw Blaster, B - Select/Shoot, C - Cancel"
-msgstr ""
+msgstr "A – Dra fram vapnet, B – Välj/skjut, C – Avbryt"
 
 #: engines/snatcher/metaengine.cpp:210
 msgid "A - Cancel, B - Draw Blaster, C - Select/Shoot"
-msgstr ""
+msgstr "A – Avbryt, B – Dra fram vapnet, C – Välj/skjut"
 
 #: engines/snatcher/metaengine.cpp:211
 msgid "A - Cancel, B - Select/Shoot, C - Draw Blaster"
-msgstr ""
+msgstr "A – Avbryt, B – Välj/skjut, C – Dra fram vapnet"
 
 #: engines/snatcher/metaengine.cpp:212
 msgid "A - Select/Shoot, B - Cancel, C - Draw Blaster"
-msgstr ""
+msgstr "A – Välj/skjut, B – Avbryt, C – Dra fram vapnet"
 
 #: engines/snatcher/metaengine.cpp:213
 msgid "A - Select/Shoot, B - Draw Blaster, C - Cancel"
-msgstr ""
+msgstr "A – Välj/skjut, B – Dra fram vapnet, C – Avbryt"
 
 #: engines/snatcher/metaengine.cpp:216
 msgid "Buttons Config:"
-msgstr ""
+msgstr "Knappinställningar:"
 
 #: engines/snatcher/metaengine.cpp:219
 msgid "Select Controller Buttons Config"
-msgstr ""
+msgstr "Välj handkontrollens knappinställningar"
 
 #: engines/snatcher/metaengine.cpp:227
-#, fuzzy
-#| msgid "Enable sound"
 msgid "Enable Lightgun"
-msgstr "Aktivera ljud"
+msgstr "Aktivera ljuspistol"
 
 #: engines/snatcher/metaengine.cpp:227
 msgid "Enable lightgun emulation via mouse."
-msgstr ""
+msgstr "Emulera ljuspistol med musen."
 
 #: engines/snatcher/metaengine.cpp:229
-#, fuzzy
-#| msgid "Color Blind Mode"
 msgid "Mono Sound Mode"
-msgstr "Färgblint läge"
+msgstr "Monoljud"
 
 #: engines/snatcher/metaengine.cpp:229
-#, fuzzy
-#| msgid "Disable demo mode"
 msgid "Disable stereo sound."
-msgstr "Inaktivera demoläge"
+msgstr "Stäng av stereoljudet."
 
 #: engines/snatcher/metaengine.cpp:231
-#, fuzzy
-#| msgid "Mouse control"
 msgid "Enable Mouse Control"
-msgstr "Musstyrning"
+msgstr "Aktivera musstyrning"
 
 #: engines/snatcher/metaengine.cpp:231
 msgid "Enable optional mouse control (ScummVM feature)"
-msgstr ""
+msgstr "Aktivera valfri musstyrning (ScummVM-funktion)"
 
 #: engines/snatcher/metaengine.cpp:294
-#, fuzzy
-#| msgid "Right Mouse Button"
 msgid "Lightgun Fire Button"
-msgstr "Höger musknapp"
+msgstr "Avtryckarknapp för ljuspistolen"
 
 #: engines/snatcher/metaengine.cpp:295
-#, fuzzy
-#| msgid "Right Mouse Button"
 msgid "Lightgun Start Button"
-msgstr "Höger musknapp"
+msgstr "Startknapp för ljuspistolen"
 
 #: engines/snatcher/metaengine.cpp:298
 msgid "Controller Button A"
-msgstr ""
+msgstr "Handkontrollens A-knapp"
 
 #: engines/snatcher/metaengine.cpp:299
 msgid "Controller Button B"
-msgstr ""
+msgstr "Handkontrollens B-knapp"
 
 #: engines/snatcher/metaengine.cpp:300
 msgid "Controller Button C"
-msgstr ""
+msgstr "Handkontrollens C-knapp"
 
 #: engines/snatcher/metaengine.cpp:301
 msgid "Controller Start Button"
-msgstr ""
+msgstr "Handkontrollens startknapp"
 
 #: engines/snatcher/metaengine.cpp:302
-#, fuzzy
-#| msgid "Control"
 msgid "Controller Up"
-msgstr "Kontroll"
+msgstr "Handkontroll uppåt"
 
 #: engines/snatcher/metaengine.cpp:303
-#, fuzzy
-#| msgid "Scroll Down"
 msgid "Controller Down"
-msgstr "Rulla nedåt"
+msgstr "Handkontroll nedåt"
 
 #: engines/snatcher/metaengine.cpp:304
-#, fuzzy
-#| msgid "Control key"
 msgid "Controller Left"
-msgstr "Control-tangent"
+msgstr "Handkontroll vänster"
 
 #: engines/snatcher/metaengine.cpp:305
-#, fuzzy
-#| msgid "Control Mouse"
 msgid "Controller Right"
-msgstr "Kontrollera musen"
+msgstr "Handkontroll höger"
 
 #: engines/snatcher/metaengine.cpp:306
-#, fuzzy
-#| msgid "Control key"
 msgid "Controller Up Left"
-msgstr "Control-tangent"
+msgstr "Handkontroll uppåt-vänster"
 
 #: engines/snatcher/metaengine.cpp:307
-#, fuzzy
-#| msgid "Control Mouse"
 msgid "Controller Up Right"
-msgstr "Kontrollera musen"
+msgstr "Handkontroll uppåt-höger"
 
 #: engines/snatcher/metaengine.cpp:308
 msgid "Controller Down Left"
-msgstr ""
+msgstr "Handkontroll nedåt-vänster"
 
 #: engines/snatcher/metaengine.cpp:309
-#, fuzzy
-#| msgid "Control Mouse"
 msgid "Controller Down Right"
-msgstr "Kontrollera musen"
+msgstr "Handkontroll nedåt-höger"
 
 #: engines/stark/metaengine.cpp:41
 msgid "Load modded assets"
@@ -17145,101 +17063,103 @@ msgstr ""
 
 #: engines/ultima/metaengine.cpp:185
 msgid "Choose the attribute to boost"
-msgstr ""
+msgstr "Välj vilket attribut som ska höjas"
 
 #: engines/ultima/metaengine.cpp:186
 msgid ""
 "Lets you choose which attribute is raised by the \"ALAKAZAM!\" gift from the "
 "Offer command, as the Ultima II Upgrade does, instead of it being random"
 msgstr ""
+"Gör det möjligt att välja vilket attribut som höjs av gåvan ”ALAKAZAM!” från "
+"kommandot ”Offra”, som i Ultima II Upgrade, i stället för att attributet "
+"väljs slumpmässigt"
 
 #: engines/ultima/metaengine.cpp:196
 msgid "Mixed case, colored text"
-msgstr ""
+msgstr "Blandade gemener och versaler, färgad text"
 
 #: engines/ultima/metaengine.cpp:197
 msgid ""
 "Shows text in mixed case, and in color with the EGA graphics, as the Ultima "
 "II Upgrade does, instead of in capitals"
 msgstr ""
+"Visar text med blandade gemener och versaler i färg med EGA-grafik, som i "
+"Ultima II Upgrade, i stället för enbart med versaler i monokrom"
 
 #: engines/ultima/metaengine.cpp:207
-#, fuzzy
-#| msgid "Increase step size"
 msgid "Increase monster generation"
-msgstr "Öka stegstorlek"
+msgstr "Öka hur ofta monster dyker upp"
 
 #: engines/ultima/metaengine.cpp:208
 msgid ""
 "Doubles the rate monsters and ships appear in the world, and increases it in "
 "dungeons, as in the Ultima III Upgrade"
 msgstr ""
+"Fördubblar hur ofta monster och skepp dyker upp i världen och ökar "
+"förekomsten i fängelsehålorna, som i Ultima III Upgrade"
 
 #: engines/ultima/metaengine.cpp:218
-#, fuzzy
-#| msgid "Show memory consumption"
 msgid "Halve food consumption"
-msgstr "Visa minnesförbrukning"
+msgstr "Halvera matförbrukningen"
 
 #: engines/ultima/metaengine.cpp:219
 msgid ""
 "Food is eaten at half the original rate. The Ultima III Upgrade does this"
 msgstr ""
+"Maten går åt hälften så snabbt som i originalet. Så fungerar Ultima III "
+"Upgrade"
 
 #: engines/ultima/metaengine.cpp:229
-#, fuzzy
-#| msgid "Show options"
 msgid "Show moon phase icons"
-msgstr "Visa alternativ"
+msgstr "Visa ikoner för månfas"
 
 #: engines/ultima/metaengine.cpp:230
 msgid ""
 "Shows the phases of the moons as pictures rather than numbers, as in the "
 "Ultima III Upgrade"
 msgstr ""
+"Visar månarnas faser som bilder i stället för tal, som i Ultima III Upgrade"
 
 #: engines/ultima/metaengine.cpp:240
-#, fuzzy
-#| msgid "Play simplified music"
 msgid "Play Upgrade music"
-msgstr "Spela upp förenklad musik"
+msgstr "Spela upp uppgraderingens musik"
 
 #: engines/ultima/metaengine.cpp:241
 msgid "Plays the music that the Ultima V Upgrade adds to the game"
-msgstr ""
+msgstr "Spelar upp musiken som Ultima V Upgrade lägger till i spelet"
 
 #: engines/ultima/metaengine.cpp:251
-#, fuzzy
-#| msgid "Play simplified music"
 msgid "Play MIDI music"
-msgstr "Spela upp förenklad musik"
+msgstr "Spela MIDI-musik"
 
 #: engines/ultima/metaengine.cpp:252
 msgid "Plays the music that the Ultima III Upgrade adds to the game"
-msgstr ""
+msgstr "Spelar upp musiken som Ultima III Upgrade lägger till i spelet"
 
 #: engines/ultima/metaengine.cpp:262
-#, fuzzy
-#| msgid "Toggle sound effects"
 msgid "Use Upgrade sound effects"
-msgstr "Växla ljudeffekter"
+msgstr "Använd uppgraderingens ljudeffekter"
 
 #: engines/ultima/metaengine.cpp:263
 msgid ""
 "Plays the sound effects with the timing of the Ultima III Upgrade, which "
 "doesn't depend on the speed of the computer"
 msgstr ""
+"Spelar upp ljudeffekterna med tajmningen från Ultima III Upgrade, oberoende "
+"av datorns hastighet"
 
 #: engines/ultima/metaengine.cpp:273 engines/ultima/metaengine.cpp:284
 #: engines/ultima/metaengine.cpp:295
 msgid "Use textured dungeon walls"
-msgstr ""
+msgstr "Använd texturerade väggar i fängelsehålorna"
 
 #: engines/ultima/metaengine.cpp:274
 msgid ""
 "Draws the view in dungeons using pictures of stone walls, doors, ladders and "
 "chests rather than lines. Only used with VGA graphics"
 msgstr ""
+"Visar fängelsehålorna med bilder av stenväggar, dörrar, stegar och kistor i "
+"stället för linjer. Används endast med VGA-grafik"
 
 #: engines/ultima/metaengine.cpp:285
 msgid ""
@@ -17247,6 +17167,8 @@ msgid ""
 "chests, coffins and monsters rather than lines. Only used with the EGA "
 "graphics"
 msgstr ""
+"Visar fängelsehålorna med bilder av stenväggar, dörrar, stegar, kistor, "
+"likkistor och monster i stället för linjer. Används endast med EGA-grafik"
 
 #: engines/ultima/metaengine.cpp:296
 msgid ""
@@ -17254,6 +17176,9 @@ msgid ""
 "chests and monsters rather than lines. Only used with the EGA graphics, "
 "other than Commodore 64"
 msgstr ""
+"Visar fängelsehålorna med bilder av stenväggar, dörrar, stegar, kistor och "
+"monster i stället för linjer. Används endast med EGA-grafik, annat än "
+"Commodore 64"
 
 #: engines/ultima/metaengine.cpp:306
 msgid "Always enable Christmas easter-egg"
@@ -17268,19 +17193,19 @@ msgid ""
 "Which of the game's renderers to use. This can also be changed from the "
 "game's title screen."
 msgstr ""
+"Vilken renderare spelet ska använda. Det här kan även ändras från spelets "
+"titelskärm."
 
 #: engines/ultima/shared/engine/graphics_options.cpp:48
 msgid "Which of the game's renderers to use."
-msgstr ""
+msgstr "Vilken renderare spelet ska använda."
 
 #: engines/ultima/ultima0/metaengine.cpp:42
 #: engines/ultima/ultima1/metaengine.cpp:43
 #: engines/ultima/ultima2/metaengine.cpp:43
 #: engines/ultima/ultima3/metaengine.cpp:43
-#, fuzzy
-#| msgid "Quit game"
 msgid "Exit game"
-msgstr "Avsluta spel"
+msgstr "Avsluta spelet"
 
 #: engines/ultima/ultima0/metaengine.cpp:53
 msgid "Swing"
@@ -17399,40 +17324,28 @@ msgid "Dungeon keys"
 msgstr "Fängelsehålstangenter"
 
 #: engines/ultima/ultima1/gfx/render_mode.cpp:34
-#, fuzzy
-#| msgid "PC-9801 (8 Colors)"
 msgid "CGA (4 colors)"
-msgstr "PC-9801 (8 färger)"
+msgstr "CGA (4 färger)"
 
 #: engines/ultima/ultima1/gfx/render_mode.cpp:34
-#, fuzzy
-#| msgid "Windows (16 Colors)"
 msgid "EGA / Tandy (16 colors)"
-msgstr "Windows (16 färger)"
+msgstr "EGA/Tandy (16 färger)"
 
 #: engines/ultima/ultima1/metaengine.cpp:53
-#, fuzzy
-#| msgid "Attack 1"
 msgid "Attack Up"
-msgstr "Attack 1"
+msgstr "Attackera uppåt"
 
 #: engines/ultima/ultima1/metaengine.cpp:54
-#, fuzzy
-#| msgid "Attack 1"
 msgid "Attack Down"
-msgstr "Attack 1"
+msgstr "Attackera nedåt"
 
 #: engines/ultima/ultima1/metaengine.cpp:55
-#, fuzzy
-#| msgid "Attack 1"
 msgid "Attack Left"
-msgstr "Attack 1"
+msgstr "Attackera åt vänster"
 
 #: engines/ultima/ultima1/metaengine.cpp:56
-#, fuzzy
-#| msgid "Attack 1"
 msgid "Attack Right"
-msgstr "Attack 1"
+msgstr "Attackera åt höger"
 
 #: engines/ultima/ultima1/metaengine.cpp:58
 #: engines/ultima/ultima1/metaengine.cpp:89
@@ -17445,74 +17358,62 @@ msgstr "Borda"
 #: engines/ultima/ultima1/metaengine.cpp:64
 #: engines/ultima/ultima1/metaengine.cpp:95
 msgid "Hyperjump"
-msgstr ""
+msgstr "Hyperhopp"
 
 #: engines/ultima/ultima1/metaengine.cpp:65
 #: engines/ultima/ultima1/metaengine.cpp:96
-#, fuzzy
-#| msgid "Info"
 msgid "Inform"
-msgstr "Info"
+msgstr "Fråga"
 
 #: engines/ultima/ultima1/metaengine.cpp:66
 #: engines/ultima/ultima1/metaengine.cpp:97
 #: engines/ultima/ultima2/metaengine.cpp:63
 #: engines/ultima/ultima3/metaengine.cpp:63
-#, fuzzy
-#| msgid "Climb"
 msgid "Klimb"
 msgstr "Klättra"
 
 #: engines/ultima/ultima1/metaengine.cpp:67
 #: engines/ultima/ultima1/metaengine.cpp:98
 msgid "Noise"
-msgstr ""
+msgstr "Buller"
 
 #: engines/ultima/ultima1/metaengine.cpp:70
 #: engines/ultima/ultima1/metaengine.cpp:101
 #: engines/ultima/ultima2/metaengine.cpp:70
 #: engines/ultima/ultima3/metaengine.cpp:70
-#, fuzzy
-#| msgid "Read"
 msgid "Ready"
-msgstr "Läs"
+msgstr "Gör redo"
 
 #: engines/ultima/ultima1/metaengine.cpp:71
 #: engines/ultima/ultima1/metaengine.cpp:102
 #: engines/ultima/ultima2/metaengine.cpp:71
 #: engines/ultima/ultima3/metaengine.cpp:71
 msgid "Steal"
-msgstr ""
+msgstr "Stjäl"
 
 #: engines/ultima/ultima1/metaengine.cpp:72
 #: engines/ultima/ultima1/metaengine.cpp:103
 #: engines/ultima/ultima2/metaengine.cpp:72
 #: engines/ultima/ultima3/metaengine.cpp:72
-#, fuzzy
-#| msgid "Translation"
 msgid "Transact"
-msgstr "Översättning"
+msgstr "Gör affärer"
 
 #: engines/ultima/ultima1/metaengine.cpp:74
 #: engines/ultima/ultima1/metaengine.cpp:105
-#, fuzzy
-#| msgid "Mode change"
 msgid "View change"
-msgstr "Lägesändring"
+msgstr "Byt vy"
 
 #: engines/ultima/ultima1/metaengine.cpp:75
 #: engines/ultima/ultima1/metaengine.cpp:106
 #: engines/ultima/ultima2/metaengine.cpp:76
 #: engines/ultima/ultima3/metaengine.cpp:76
 msgid "eXit"
-msgstr ""
+msgstr "Avsluta"
 
 #: engines/ultima/ultima1/metaengine.cpp:76
 #: engines/ultima/ultima1/metaengine.cpp:107
 #: engines/ultima/ultima2/metaengine.cpp:78
 #: engines/ultima/ultima3/metaengine.cpp:78
-#, fuzzy
-#| msgid "Stats"
 msgid "Ztats"
 msgstr "Statistik"
 
@@ -17532,41 +17433,35 @@ msgstr "Lösenord"
 #: engines/ultima/ultima2/metaengine.cpp:101
 #: engines/ultima/ultima3/metaengine.cpp:90
 #: engines/ultima/ultima3/metaengine.cpp:101
-#, fuzzy
-#| msgid "Gameplay"
 msgid "Gameplay keys"
-msgstr "Spelande"
+msgstr "Spelkontroller"
 
 #: engines/ultima/ultima2/data/data.cpp:45
 #: engines/ultima/ultima3/data/data.cpp:41
 #: engines/ultima/ultima5/data/data.cpp:43
-#, fuzzy
-#| msgid "Original"
 msgid "Original (CGA)"
-msgstr "Ursprunglig"
+msgstr "Original (CGA)"
 
 #: engines/ultima/ultima2/data/data.cpp:45
 #: engines/ultima/ultima3/data/data.cpp:41
 msgid "Composite monitor (CGA)"
-msgstr ""
+msgstr "Kompositmonitor (CGA)"
 
 #: engines/ultima/ultima2/data/data.cpp:45
-#, fuzzy
-#| msgid "Standard"
 msgid "Standard EGA"
-msgstr "Standard"
+msgstr "Standard-EGA"
 
 #: engines/ultima/ultima2/data/data.cpp:46
 msgid "Classic EGA (v1.0)"
-msgstr ""
+msgstr "Klassisk EGA (v1.0)"
 
 #: engines/ultima/ultima2/data/data.cpp:46
 msgid "Alternate EGA (Wiltshire Dragon)"
-msgstr ""
+msgstr "Alternativ EGA (Wiltshire Dragon)"
 
 #: engines/ultima/ultima2/data/data.cpp:46
 msgid "Commodore 64"
-msgstr ""
+msgstr "Commodore 64"
 
 #: engines/ultima/ultima2/metaengine.cpp:56
 #: engines/ultima/ultima3/metaengine.cpp:56
@@ -17578,33 +17473,27 @@ msgstr "Stig neråt"
 #: engines/ultima/ultima2/metaengine.cpp:60
 #: engines/ultima/ultima3/metaengine.cpp:60
 msgid "Hyper"
-msgstr ""
+msgstr "Hypersprång"
 
 #: engines/ultima/ultima2/metaengine.cpp:61
 #: engines/ultima/ultima3/metaengine.cpp:61
-#, fuzzy
-#| msgid "Ignite"
 msgid "Ignite torch"
-msgstr "Tänd"
+msgstr "Tänd facklan"
 
 #: engines/ultima/ultima2/metaengine.cpp:64
 #: engines/ultima/ultima3/metaengine.cpp:64
-#, fuzzy
-#| msgid "Launcher"
 msgid "Launch"
-msgstr "Spelstartaren"
+msgstr "Starta/landa"
 
 #: engines/ultima/ultima2/metaengine.cpp:66
 #: engines/ultima/ultima3/metaengine.cpp:66
-#, fuzzy
-#| msgid "Pause game anytime"
 msgid "Negate time"
-msgstr "Pausa spelet när som helst"
+msgstr "Stoppa tiden"
 
 #: engines/ultima/ultima2/metaengine.cpp:67
 #: engines/ultima/ultima3/metaengine.cpp:67
 msgid "Offer"
-msgstr ""
+msgstr "Erbjud"
 
 #: engines/ultima/ultima2/metaengine.cpp:75
 #: engines/ultima/ultima3/metaengine.cpp:75
@@ -17620,16 +17509,12 @@ msgstr "Skrik"
 
 #: engines/ultima/ultima3/data/data.cpp:41
 #: engines/ultima/ultima5/data/data.cpp:43
-#, fuzzy
-#| msgid "PC-9801 (16 Colors)"
 msgid "EGA (16 colors)"
-msgstr "PC-9801 (16 färger)"
+msgstr "EGA (16 färger)"
 
 #: engines/ultima/ultima3/data/data.cpp:41
-#, fuzzy
-#| msgid "PC-9821 (256 Colors)"
 msgid "VGA (256 colors)"
-msgstr "PC-9821 (256 färger)"
+msgstr "VGA (256 färger)"
 
 #: engines/ultima/ultima4/metaengine.cpp:43
 #: engines/ultima/ultima4/metaengine.cpp:133
