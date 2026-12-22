@@ -89,6 +89,8 @@ public:
 	virtual void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {}
 	// Methods of these sprites. The sprite is the first argument, unless there is a target.
 	virtual Symbol getSpriteMethod(const Common::String &methodName) { return Symbol(); }
+	// Called before a frame is drawn, if a sprite shows this member. May run Lingo.
+	virtual void runEvents() {}
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;

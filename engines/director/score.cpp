@@ -783,6 +783,10 @@ void Score::update() {
 
 			_movie->broadcastEvent(kEventPrepareFrame);
 
+			// shortcut: not by updateStage, call it there too once a movie needs it in a loop
+			if (!_window->_playbackPaused)
+				runMemberEvents();
+
 			_disableGoPlayUpdateStage = prevDis;
 		}
 	}
@@ -931,6 +935,18 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 		}
 	}
 	return false;
+}
+
+// The events which Asset Xtras have for Lingo
+void Score::runMemberEvents() {
+	Common::Array<CastMemberID> members;	// The handlers may change the sprites
+	for (auto &it : _channels)
+		if (it->_sprite->_cast && Common::find(members.begin(), members.end(), it->_sprite->_castId) == members.end())
+			members.push_back(it->_sprite->_castId);
+
+	for (auto &it : members)
+		if (CastMember *member = _movie->getCastMember(it))
+			member->runEvents();
 }
 
 // increment filmloops or movie cast members
