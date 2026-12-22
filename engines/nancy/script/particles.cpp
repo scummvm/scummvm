@@ -1290,6 +1290,78 @@ void registerParticleAPI(lua_State *L) {
 	registerType(L, kParticleStageType, kParticleStageFunctions);
 }
 
+static void extendArea(Common::Rect &area, const Common::Rect &part) {
+	if (part.isEmpty()) {
+		return;
+	}
+
+	if (area.isEmpty()) {
+		area = part;
+	} else {
+		area.extend(part);
+	}
+}
+
+// Where the pixel x of a picture twice as large takes its color from in the
+// half sized one, filtered bilinearly: 3/4 of the nearer pixel and 1/4 of the
+// one next to it
+static void getHalfTaps(int x, int halfSize, int &nearTap, int &farTap) {
+	nearTap = MIN(x / 2, halfSize - 1);
+	farTap = (x & 1) ? MIN(nearTap + 1, halfSize - 1) : MAX(nearTap - 1, 0);
+}
+
+// Scales the area of the half sized picture up onto the full one, which it
+// fills entirely. The colors are filtered weighted by their alpha, so the
+// transparent pixels around the particles don't darken their edges. Returns
+// the area of the full picture drawn on.
+static Common::Rect scaleUpHalf(const Graphics::ManagedSurface &half, const Common::Rect &halfArea, Graphics::ManagedSurface &full) {
+	const Common::Rect area(MAX(0, halfArea.left * 2 - 1), MAX(0, halfArea.top * 2 - 1),
+		MIN<int>(full.w, halfArea.right * 2 + 1), MIN<int>(full.h, halfArea.bottom * 2 + 1));
+
+	const Graphics::PixelFormat &format = full.format;
+	const byte aShift = format.aShift;
+	const byte rShift = format.rShift;
+	const byte gShift = format.gShift;
+	const byte bShift = format.bShift;
+	static const uint32 kWeights[2][2] = { { 9, 3 }, { 3, 1 } };
+
+	for (int y = area.top; y < area.bottom; ++y) {
+		int halfY[2];
+		getHalfTaps(y, half.h, halfY[0], halfY[1]);
+		const uint32 *halfRows[2] = { (const uint32 *)half.getBasePtr(0, halfY[0]), (const uint32 *)half.getBasePtr(0, halfY[1]) };
+		uint32 *row = (uint32 *)full.getBasePtr(0, y);
+
+		for (int x = area.left; x < area.right; ++x) {
+			int halfX[2];
+			getHalfTaps(x, half.w, halfX[0], halfX[1]);
+
+			uint32 sumA = 0;
+			uint32 sumR = 0;
+			uint32 sumG = 0;
+			uint32 sumB = 0;
+			for (int i = 0; i < 2; ++i) {
+				for (int j = 0; j < 2; ++j) {
+					const uint32 pixel = halfRows[i][halfX[j]];
+					const uint32 weightedA = ((pixel >> aShift) & 0xFF) * kWeights[i][j];
+					sumA += weightedA;
+					sumR += ((pixel >> rShift) & 0xFF) * weightedA;
+					sumG += ((pixel >> gShift) & 0xFF) * weightedA;
+					sumB += ((pixel >> bShift) & 0xFF) * weightedA;
+				}
+			}
+
+			if (sumA == 0) {
+				row[x] = 0;
+				continue;
+			}
+
+			row[x] = ((sumA / 16) << aShift) | ((sumR / sumA) << rShift) | ((sumG / sumA) << gShift) | ((sumB / sumA) << bShift);
+		}
+	}
+
+	return area;
+}
+
 // The picture of the particles is as large as the viewport and mostly transparent.
 // Only the areas they were in and are in now get drawn again.
 static void showCanvas(RecordGraphic &canvas, const Common::Rect &previousArea, const Common::Rect &drawnArea) {
@@ -1343,13 +1415,37 @@ void ParticleRecord::updateGraphics() {
 		_canvas->_drawSurface.fillRect(_drawnArea, 0);
 	}
 
-	const Common::Rect previousArea = _drawnArea;
-	_drawnArea = Common::Rect();
+	if (_isHalfSize && !_halfDrawnArea.isEmpty()) {
+		_halfSurface.fillRect(_halfDrawnArea, 0);
+	}
+
+	Graphics::ManagedSurface &target = _isHalfSize ? _halfSurface : _canvas->_drawSurface;
+	Common::Rect area;
+	uint64 coveredPixels = 0;
 	for (uint i = 0; i < _count; ++i) {
-		drawParticle(_particles[(_first + i) % _particles.size()], transform, _drawnArea);
+		const Common::Rect part = drawParticle(_particles[(_first + i) % _particles.size()], transform, target);
+		extendArea(area, part);
+		coveredPixels += (uint64)part.width() * part.height();
+	}
+
+	const Common::Rect previousArea = _drawnArea;
+	if (_isHalfSize) {
+		_halfDrawnArea = area;
+		_drawnArea = area.isEmpty() ? Common::Rect() : scaleUpHalf(_halfSurface, area, _canvas->_drawSurface);
+	} else {
+		_drawnArea = area;
 	}
 
 	showCanvas(*_canvas, previousArea, _drawnArea);
+
+	// From the next drawing on, and for good, so the particles don't keep
+	// changing between sharp and soft
+	const Graphics::ManagedSurface &canvas = _canvas->_drawSurface;
+	if (!_isHalfSize && _hasPerspective && coveredPixels > 3 * (uint64)canvas.w * canvas.h) {
+		_isHalfSize = true;
+		_halfSurface.create((canvas.w + 1) / 2, (canvas.h + 1) / 2, canvas.format);
+		_halfSurface.clear(0);
+	}
 }
 
 // Where a corner of a particle ends up in the viewport. Returns false when it is
@@ -1393,19 +1489,25 @@ static bool narrowSpan(double start, double step, int &first, int &last) {
 	return first <= last;
 }
 
+// The same as value / 255 for any value up to 255 * 255, without dividing
+static inline uint32 divideBy255(uint32 value) {
+	return (value + 1 + (value >> 8)) >> 8;
+}
+
 // A particle is a square of a part of the image, sized, turned and moved into
 // place, then seen through the projection
 // Draws a particle where the matrix puts the square from -0.5 to 0.5, onto a
-// target of the same 32 bit format as the image
-static void drawParticleQuad(Graphics::ManagedSurface &target, const Graphics::ManagedSurface &image, const Particle &particle,
-		const ScriptMatrix &matrix, bool isProjected, Common::Rect &drawnArea) {
+// target of the same 32 bit format as the image. Returns the area drawn on,
+// which is empty when the particle is off the target.
+static Common::Rect drawParticleQuad(Graphics::ManagedSurface &target, const Graphics::ManagedSurface &image, const Particle &particle,
+		const ScriptMatrix &matrix, bool isProjected) {
 
 	// The top left, top right and bottom left corners
 	double x0, y0, x1, y1, x2, y2;
 	if (!projectCorner(-0.5, 0.5, matrix, isProjected, target.w, target.h, x0, y0) ||
 			!projectCorner(0.5, 0.5, matrix, isProjected, target.w, target.h, x1, y1) ||
 			!projectCorner(-0.5, -0.5, matrix, isProjected, target.w, target.h, x2, y2)) {
-		return;
+		return Common::Rect();
 	}
 
 	// The quad stays a parallelogram, as all of it is at the same depth
@@ -1415,7 +1517,7 @@ static void drawParticleQuad(Graphics::ManagedSurface &target, const Graphics::M
 	const double by = y2 - y0;
 	const double determinant = ax * by - ay * bx;
 	if (fabs(determinant) < 1e-9) {
-		return;
+		return Common::Rect();
 	}
 
 	const double x3 = x1 + bx;
@@ -1425,15 +1527,10 @@ static void drawParticleQuad(Graphics::ManagedSurface &target, const Graphics::M
 	const int minY = MAX<int>(0, (int)floor(MIN(MIN(y0, y1), MIN(y2, y3))));
 	const int maxY = MIN<int>(target.h - 1, (int)ceil(MAX(MAX(y0, y1), MAX(y2, y3))));
 	if (minX > maxX || minY > maxY) {
-		return;
+		return Common::Rect();
 	}
 
 	const Common::Rect area(minX, minY, maxX + 1, maxY + 1);
-	if (drawnArea.isEmpty()) {
-		drawnArea = area;
-	} else {
-		drawnArea.extend(area);
-	}
 
 	// Both pictures are in the 32 bit format with alpha, so their pixels are read
 	// directly; that is a lot quicker for the thousands of particles of smoke
@@ -1444,6 +1541,13 @@ static void drawParticleQuad(Graphics::ManagedSurface &target, const Graphics::M
 	const uint32 colorR = (particle.color >> 16) & 0xFF;
 	const uint32 colorG = (particle.color >> 8) & 0xFF;
 	const uint32 colorB = particle.color & 0xFF;
+
+	const byte aShift = format.aShift;
+	const byte rShift = format.rShift;
+	const byte gShift = format.gShift;
+	const byte bShift = format.bShift;
+	const byte *imagePixels = (const byte *)image.getPixels();
+	const int imagePitch = image.pitch;
 
 	// Where the middle of a pixel is on the square, from 0 to 1 across and
 	// down, changes by the same amount from one pixel to the next
@@ -1480,31 +1584,33 @@ static void drawParticleQuad(Graphics::ManagedSurface &target, const Graphics::M
 
 			const int u = CLIP<int>((int)(uStart + uScale * across), 0, image.w - 1);
 			const int v = CLIP<int>((int)(vStart + vScale * down), 0, image.h - 1);
-			const uint32 source = *(const uint32 *)image.getBasePtr(u, v);
+			const uint32 source = ((const uint32 *)(imagePixels + v * imagePitch))[u];
 
-			const uint32 alpha = ((source >> format.aShift) & 0xFF) * colorA / 255;
+			const uint32 alpha = divideBy255(((source >> aShift) & 0xFF) * colorA);
 			if (alpha == 0) {
 				continue;
 			}
 
 			const uint32 destination = row[x];
-			const uint32 da = (destination >> format.aShift) & 0xFF;
-			const uint32 dr = (destination >> format.rShift) & 0xFF;
-			const uint32 dg = (destination >> format.gShift) & 0xFF;
-			const uint32 db = (destination >> format.bShift) & 0xFF;
+			const uint32 da = (destination >> aShift) & 0xFF;
+			const uint32 dr = (destination >> rShift) & 0xFF;
+			const uint32 dg = (destination >> gShift) & 0xFF;
+			const uint32 db = (destination >> bShift) & 0xFF;
 
-			const uint32 sr = ((source >> format.rShift) & 0xFF) * colorR / 255;
-			const uint32 sg = ((source >> format.gShift) & 0xFF) * colorG / 255;
-			const uint32 sb = ((source >> format.bShift) & 0xFF) * colorB / 255;
-			const uint32 outA = alpha + da * (255 - alpha) / 255;
-			const uint32 outR = (sr * alpha + dr * (255 - alpha)) / 255;
-			const uint32 outG = (sg * alpha + dg * (255 - alpha)) / 255;
-			const uint32 outB = (sb * alpha + db * (255 - alpha)) / 255;
-			row[x] = (outA << format.aShift) | (outR << format.rShift) | (outG << format.gShift) | (outB << format.bShift);
+			const uint32 sr = divideBy255(((source >> rShift) & 0xFF) * colorR);
+			const uint32 sg = divideBy255(((source >> gShift) & 0xFF) * colorG);
+			const uint32 sb = divideBy255(((source >> bShift) & 0xFF) * colorB);
+			const uint32 inverseAlpha = 255 - alpha;
+			const uint32 outA = alpha + divideBy255(da * inverseAlpha);
+			const uint32 outR = divideBy255(sr * alpha + dr * inverseAlpha);
+			const uint32 outG = divideBy255(sg * alpha + dg * inverseAlpha);
+			const uint32 outB = divideBy255(sb * alpha + db * inverseAlpha);
+			row[x] = (outA << aShift) | (outR << rShift) | (outG << gShift) | (outB << bShift);
 		}
 	}
-}
 
+	return area;
+}
 
 // ParticleEmitterRecord, Lights, Camera, Curses
 
@@ -1807,7 +1913,7 @@ void ParticleEmitterRecord::updateGraphics() {
 		place.m[3][0] = emitted.position[0];
 		place.m[3][1] = emitted.position[1];
 
-		drawParticleQuad(_canvas->_drawSurface, _image, particle, place * transform, false, _drawnArea);
+		extendArea(_drawnArea, drawParticleQuad(_canvas->_drawSurface, _image, particle, place * transform, false));
 	}
 
 	showCanvas(*_canvas, previousArea, _drawnArea);
@@ -1835,9 +1941,9 @@ bool ParticleEmitterRecord::setField(const Common::String &key) {
 	return false;
 }
 
-void ParticleRecord::drawParticle(const Particle &particle, const ScriptMatrix &transform, Common::Rect &drawnArea) {
+Common::Rect ParticleRecord::drawParticle(const Particle &particle, const ScriptMatrix &transform, Graphics::ManagedSurface &target) {
 	if (particle.width <= 0.0 || particle.height <= 0.0 || (particle.color >> 24) == 0) {
-		return;
+		return Common::Rect();
 	}
 
 	ScriptMatrix place;
@@ -1856,7 +1962,7 @@ void ParticleRecord::drawParticle(const Particle &particle, const ScriptMatrix &
 
 	const ScriptMatrix matrix = place * transform * _perspective;
 
-	drawParticleQuad(_canvas->_drawSurface, _image, particle, matrix, _hasPerspective, drawnArea);
+	return drawParticleQuad(target, _image, particle, matrix, _hasPerspective);
 }
 
 } // End of namespace Script

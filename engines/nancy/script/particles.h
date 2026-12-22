@@ -121,7 +121,7 @@ private:
 	void grow();
 	void dropOldestBatch();
 	void runStages(uint first, uint count, bool isSpawn);
-	void drawParticle(const Particle &particle, const ScriptMatrix &transform, Common::Rect &drawnArea);
+	Common::Rect drawParticle(const Particle &particle, const ScriptMatrix &transform, Graphics::ManagedSurface &target);
 
 	Graphics::ManagedSurface _image;
 	Common::Array<Particle> _particles;	// used as a ring, which grows when full
@@ -154,6 +154,13 @@ private:
 	bool _hasStepped = false;
 	ScriptMatrix _drawnTransform;
 	Common::Rect _drawnArea;
+
+	// Enhancement: particles that cover the viewport many times over, like the
+	// smoke over Nancy25's town, are drawn at half the size and then scaled up
+	// onto the canvas, as blending them all takes too long
+	bool _isHalfSize = false;
+	Graphics::ManagedSurface _halfSurface;
+	Common::Rect _halfDrawnArea;
 };
 
 // Lights, Camera, Curses has particles of an older kind, which a function of
