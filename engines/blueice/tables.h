@@ -137,6 +137,8 @@ extern const int16 kRoomFlicY[32];
 // Pictures of the display actions (Hotspot.setVarVal)
 extern const char *const kPictureNames[kPictureCount];
 extern const RoomText kRoomTexts[kRoomTextCount];
+// Initial room names, used by the code puzzle (30 names, the last one empty)
+extern const char *const kInitialRoomNames[30];
 // In-game menu buttons: hint, story, rules at the top, load, travel, save at the bottom
 extern const ScreenRect kMenuRects[kMenuButtonCount];
 // Thoughts (do_thought), per character (Hotspot.clearFlag): first #THOUGHTS entry, text shape,

@@ -1349,4 +1349,11 @@ const ScreenRect kMenuRects[kMenuButtonCount] = {
 	{ 440, 430, 640, 480 }
 };
 
+const char *const kInitialRoomNames[30] = {
+	"eye", "house", "pond", "sky", "sun", "hall", "pantry", "library", "drink", "music",
+	"loo", "dining", "mouse", "kitchen", "cellar", "garden1", "garden2", "kiss", "drawing",
+	"painting", "chimney", "win", "stairs", "bedroom", "bathroom", "mouth", "lab", "Attic",
+	"Video", ""
+};
+
 } // End of namespace BlueIce
