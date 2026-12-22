@@ -816,7 +816,7 @@ static const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ciftree.dat", "4014eba84276281456cdba1fa9c03389", 45713842),
 		Common::EN_ANY,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
+		ADGF_TESTING | ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
 	{ // MD5 by eientei95
@@ -832,7 +832,7 @@ static const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ciftree.dat", "039950bfb8d1d614727ace5359ba6e20", 55775218),
 		Common::EN_ANY,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
+		ADGF_TESTING | ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
 	{ // MD5 by bluegr
@@ -840,7 +840,7 @@ static const ADGameDescription gameDescriptions[] = {
 		AD_ENTRY1s("ciftree.dat", "f414a802b64d3a9e28ba8e69e953a2b8", 50123969),
 		Common::EN_ANY,
 		Common::kPlatformWindows,
-		ADGF_UNSTABLE | ADGF_DROPPLATFORM,
+		ADGF_TESTING | ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
 	{ // MD5 by bluegr
