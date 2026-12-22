@@ -295,8 +295,14 @@ Common::String paletteType2str(PaletteType value) {
 	case kClutRainbow:
 		return "rainbow";
 		break;
+	case kClutVGA:
+		return "vga";
+		break;
 	case kClutVivid:
 		return "vivid";
+		break;
+	case kClutWeb216:
+		return "web216";
 		break;
 	default:
 		return "<unknown>";

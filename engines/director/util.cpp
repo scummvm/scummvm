@@ -1313,6 +1313,28 @@ Common::SeekableReadStreamEndian *readZlibData(Common::SeekableReadStream &strea
 	return new Common::MemoryReadStreamEndian(out, *outLen, bigEndian, DisposeAfterUse::YES);
 }
 
+void getPaletteBySymbol(const Common::String &name, CastMemberID &id) {
+	static const struct {
+		const char *name;
+		PaletteType type;
+	} names[] = {
+		{ "systemMac", kClutSystemMac },
+		{ "systemWinDir4", kClutSystemWin },
+		{ "systemWin", kClutSystemWinD5 },
+		{ "grayscale", kClutGrayscale },
+		{ "metallic", kClutMetallic },
+		{ "NTSC", kClutNTSC },
+		{ "pastels", kClutPastels },
+		{ "rainbow", kClutRainbow },
+		{ "vivid", kClutVivid },
+		{ "web216", kClutWeb216 },
+		{ "vga", kClutVGA }
+	};
+	for (auto &it : names)
+		if (name.equalsIgnoreCase(it.name))
+			id = CastMemberID(it.type, -1);
+}
+
 uint16 humanVersion(uint16 ver) {
 	if (ver >= kFileVer1200)
 		return 1200;

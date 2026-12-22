@@ -99,6 +99,9 @@ Common::SeekableReadStreamEndian *readZlibData(Common::SeekableReadStream &strea
 
 uint16 humanVersion(uint16 ver);
 
+// Of the built-in palettes, like #systemMac. The ID is not changed for unknown ones.
+void getPaletteBySymbol(const Common::String &name, CastMemberID &id);
+
 Common::Platform platformFromID(uint16 id);
 
 Common::CodePage getEncoding(Common::Platform platform, Common::Language language);

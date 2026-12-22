@@ -37,6 +37,7 @@
 #include "director/movie.h"
 #include "director/picture.h"
 #include "director/score.h"
+#include "director/util.h"
 #include "director/sprite.h"
 #include "director/types.h"
 #include "director/window.h"
@@ -1036,6 +1037,14 @@ Datum BitmapCastMember::getField(int field) {
 				d = Datum("vivid");
 				d.type = SYMBOL;
 				break;
+			case kClutWeb216:
+				d = Datum("web216");
+				d.type = SYMBOL;
+				break;
+			case kClutVGA:
+				d = Datum("vga");
+				d.type = SYMBOL;
+				break;
 			default:
 				break;
 			}
@@ -1099,26 +1108,7 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 			if (d.isCastRef()) {
 				newClut = *d.u.cast;
 			} else if (d.type == SYMBOL) {
-				Common::String name = *d.u.s;
-				if (name.equalsIgnoreCase("systemMac")) {
-					newClut = CastMemberID(kClutSystemMac, -1);
-				} else if (name.equalsIgnoreCase("systemWinDir4")) {
-					newClut = CastMemberID(kClutSystemWin, -1);
-				} else if (name.equalsIgnoreCase("systemWin")) {
-					newClut = CastMemberID(kClutSystemWinD5, -1);
-				} else if (name.equalsIgnoreCase("grayscale")) {
-					newClut = CastMemberID(kClutGrayscale, -1);
-				} else if (name.equalsIgnoreCase("metallic")) {
-					newClut = CastMemberID(kClutMetallic, -1);
-				} else if (name.equalsIgnoreCase("NTSC")) {
-					newClut = CastMemberID(kClutNTSC, -1);
-				} else if (name.equalsIgnoreCase("pastels")) {
-					newClut = CastMemberID(kClutPastels, -1);
-				} else if (name.equalsIgnoreCase("rainbow")) {
-					newClut = CastMemberID(kClutRainbow, -1);
-				} else if (name.equalsIgnoreCase("vivid")) {
-					newClut = CastMemberID(kClutVivid, -1);
-				}
+				getPaletteBySymbol(*d.u.s, newClut);
 			}
 			if (newClut != _clut) {
 				_clut = newClut;

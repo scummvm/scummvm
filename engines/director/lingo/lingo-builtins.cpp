@@ -3176,8 +3176,8 @@ static const struct PaletteNames {
 	{ "Vivid", kClutVivid },
 	{ "NTSC", kClutNTSC },
 	{ "Metallic", kClutMetallic },
-	//{ "Web 216", },
-	//{ "VGA", },
+	{ "Web 216", kClutWeb216 },
+	{ "VGA", kClutVGA },
 	{ "System - Win", kClutSystemWinD5 },
 	{ "SYSTEM - WIN (DIR 4)", kClutSystemWin },
 
