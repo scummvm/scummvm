@@ -76,6 +76,12 @@ public:
 	// Returns false if it does not exist
 	static bool remove(W3DWorld &world, Type type, const Datum &id);
 
+	// A list of models, or with isDetailed of what is known about each hit
+	static Datum makePicks(const Common::SharedPtr<W3DWorld> &world, const Common::Array<W3DPick> &picks, uint count, bool isDetailed);
+	// Gets the optional arguments: maximum number of models, #simple or #detailed
+	static bool getPickOptions(const Common::Array<Datum> &args, uint first, uint &count, bool &isDetailed);
+	const Common::SharedPtr<W3DWorld> &getWorldPtr() const { return _world; }
+
 	static void initMethods();
 
 	Common::String asString() override;

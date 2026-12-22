@@ -2004,6 +2004,123 @@ static void m_changeModifier(int nargs) {
 	g_lingo->push(Datum((int)isChanged));
 }
 
+static void m_addToWorld(int nargs) {
+	if (checkNode())
+		getMe()->world().setParent(getMe()->node(), "World");
+	g_lingo->pushVoid();
+}
+
+static void m_removeFromWorld(int nargs) {
+	if (checkNode() && getMe()->world().isInWorld(getMe()->node()))
+		getMe()->world().setParent(getMe()->node(), Common::String());
+	g_lingo->pushVoid();
+}
+
+// Finding models
+
+bool Shockwave3DObject::getPickOptions(const Common::Array<Datum> &args, uint first, uint &count, bool &isDetailed) {
+	static const char *const names[] = { "simple", "detailed", nullptr };
+	for (uint i = first; i < args.size(); i++) {
+		if (args[i].type == INT) {
+			count = MAX(0, args[i].asInt());
+		} else {
+			const int symbol = getSymbol(args[i], names);
+			if (symbol < 0)
+				return false;
+			isDetailed = symbol;
+		}
+	}
+	return true;
+}
+
+Datum Shockwave3DObject::makePicks(const Common::SharedPtr<W3DWorld> &world, const Common::Array<W3DPick> &picks, uint count, bool isDetailed) {
+	Datum result = makeList();
+	for (uint i = 0; i < picks.size() && i < count; i++) {
+		const W3DPick &pick = picks[i];
+		const Datum model(new Shockwave3DObject(world, kModel, pick.node));
+		if (!isDetailed) {
+			result.u.farr->arr.push_back(model);
+			continue;
+		}
+
+		const Math::Vector3d edge1 = pick.vertices[1] - pick.vertices[0], edge2 = pick.vertices[2] - pick.vertices[0];
+		Math::Vector3d normal = Math::Vector3d::crossProduct(edge1, edge2);
+		normal.normalize();
+		Datum vertices = makeList(), coords, hit;
+		for (auto &vertex : pick.vertices)
+			vertices.u.farr->arr.push_back(makeVector(vertex));
+		coords.type = hit.type = PARRAY;
+		coords.u.parr = new PArray;
+		hit.u.parr = new PArray;
+		addProp(coords, "u", makeFloat(pick.u));
+		addProp(coords, "v", makeFloat(pick.v));
+
+		addProp(hit, "model", model);
+		addProp(hit, "distance", makeFloat(pick.distance));
+		addProp(hit, "isectPosition", makeVector(pick.vertices[0] + edge1 * pick.u + edge2 * pick.v));
+		addProp(hit, "isectNormal", makeVector(normal));
+		addProp(hit, "meshID", Datum((int)pick.mesh + 1));
+		addProp(hit, "faceID", Datum((int)pick.face + 1));
+		addProp(hit, "vertices", vertices);
+		addProp(hit, "uvCoord", coords);
+		result.u.farr->arr.push_back(hit);
+	}
+	return result;
+}
+
+static bool checkCamera(const Common::Array<Datum> &args, DatumType type) {
+	if (!getMe()->isCamera())
+		g_lingo->lingoError("Handler not found in object %s", getMe()->asString().c_str());
+	else if (type != VOID && args[0].type != type)
+		g_lingo->lingoError("Wrong type");
+	else
+		return true;
+	g_lingo->pushVoid();
+	return false;
+}
+
+// camera.modelUnderLoc(point(10, 20)), relative to the sprite
+static void m_modelUnderLoc(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (!checkCamera(args, POINT))
+		return;
+	const Common::Point point = args[0].asPoint();
+	Common::Array<W3DPick> picks = getMe()->world().pick(getMe()->node(), point.x, point.y);
+	g_lingo->push(picks.empty() ? Datum() : Shockwave3DObject::getElement(Shockwave3DObject::makePicks(getMe()->getWorldPtr(), picks, 1, false), Datum(1)));
+}
+
+// camera.modelsUnderLoc(point(10, 20), 5, #detailed)
+static void m_modelsUnderLoc(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (!checkCamera(args, POINT))
+		return;
+	const Common::Point point = args[0].asPoint();
+	uint count = UINT_MAX;
+	bool isDetailed = false;
+	if (Shockwave3DObject::getPickOptions(args, 1, count, isDetailed))
+		g_lingo->push(Shockwave3DObject::makePicks(getMe()->getWorldPtr(), getMe()->world().pick(getMe()->node(), point.x, point.y), count, isDetailed));
+	else
+		g_lingo->pushVoid();
+}
+
+static void m_spriteToWorld(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (checkCamera(args, POINT))
+		g_lingo->push(makeVector(getMe()->world().spriteToWorld(getMe()->node(), args[0].asPoint().x, args[0].asPoint().y)));
+}
+
+static void m_worldToSprite(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (!checkCamera(args, VOID))
+		return;
+	Math::Vector3d vector;
+	int x, y;
+	if (getVector(args[0], vector) && getMe()->world().worldToSprite(getMe()->node(), vector, x, y))
+		g_lingo->push(Datum(Common::Point(x, y)));
+	else
+		g_lingo->pushVoid();
+}
+
 // modelResource.getBoneID("Head"), 0 if there is none
 static void m_getBoneID(int nargs) {
 	Common::String name = g_lingo->pop().asString();
@@ -2017,6 +2134,7 @@ static void m_getBoneID(int nargs) {
 
 static const MethodProto methods[] = {
 	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },
+	{ "addToWorld",			m_addToWorld,								0, 0, 850 },
 	{ "clone",				m_clone<false>,								0, 1, 850 },
 	{ "cloneDeep",			m_clone<true>,								0, 1, 850 },
 	{ "count",				m_count,									1, 1, 850 },
@@ -2025,18 +2143,25 @@ static const MethodProto methods[] = {
 	{ "getPropRef",			m_getProp,									2, 2, 850 },
 	{ "getWorldTransform",	m_getWorldTransform,						0, 0, 850 },
 	{ "isInWorld",			m_isInWorld,								0, 0, 850 },
+	{ "modelUnderLoc",		m_modelUnderLoc,							1, 1, 850 },
+	{ "modelUnderLocation",	m_modelUnderLoc,							1, 1, 850 },
+	{ "modelsUnderLoc",		m_modelsUnderLoc,							1, 3, 850 },
+	{ "modelsUnderLocation", m_modelsUnderLoc,							1, 3, 850 },
 	{ "pause",				m_pause,									0, 0, 850 },
 	{ "play",				m_play<true>,								0, 6, 850 },
 	{ "playNext",			m_playNext,									0, 0, 850 },
 	{ "pointAt",			m_pointAt,									1, 2, 850 },
 	{ "queue",				m_play<false>,								1, 6, 850 },
+	{ "removeFromWorld",	m_removeFromWorld,							0, 0, 850 },
 	{ "removeLast",			m_removeLast,								0, 0, 850 },
 	{ "removeModifier",		m_changeModifier<false>,					1, 1, 850 },
 	{ "resume",				m_play<true>,								0, 0, 850 },
 	{ "rotate",				m_move<LingoValues::getRotation>,			1, 4, 850 },
 	{ "scale",				m_scale,									1, 3, 850 },
 	{ "setProp",			m_setProp,									3, 3, 850 },
+	{ "spriteSpaceToWorldSpace", m_spriteToWorld,						1, 1, 850 },
 	{ "translate",			m_move<LingoValues::getTranslation>,		1, 4, 850 },
+	{ "worldSpaceToSpriteSpace", m_worldToSprite,						1, 1, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 

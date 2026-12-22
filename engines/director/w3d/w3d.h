@@ -469,6 +469,15 @@ private:
 	void buildSide(bool isBack);
 };
 
+// Where a ray hits a model, in the space of the world
+struct W3DPick {
+	Common::SharedPtr<W3DNode> node;
+	float distance = std::numeric_limits<float>::max();
+	uint mesh = 0, face = 0;
+	Math::Vector3d vertices[3];		// Of the face
+	float u = 0, v = 0;				// From the first vertex to the other ones
+};
+
 // The contents of a W3D file, which is a "world" in Lingo
 class W3DWorld {
 public:
@@ -513,6 +522,13 @@ public:
 	void updateSkeleton(W3DNode &node);
 	// Has to be called after a resource was changed
 	void updateModels(const W3DModelResource &resource);
+	// The models which are hit by a ray, the closest ones first
+	Common::Array<W3DPick> pick(const Math::Vector3d &origin, Math::Vector3d direction) const;
+	// x and y are a pixel of the sprite
+	Common::Array<W3DPick> pick(const W3DNode &camera, int x, int y) const;
+	Math::Vector3d spriteToWorld(const W3DNode &camera, int x, int y) const;
+	// Returns false if it is not in the picture
+	bool worldToSprite(const W3DNode &camera, const Math::Vector3d &point, int &x, int &y) const;
 	// These also remove what refers to the item
 	void deleteShader(uint index);
 	void deleteNode(uint index);

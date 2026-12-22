@@ -251,6 +251,20 @@ static void m_delete(int nargs) {
 	g_lingo->push(Datum((int)Shockwave3DObject::remove(*getMe()->_world, type, id)));
 }
 
+// member.modelsUnderRay(position, direction, 5, #detailed)
+static void m_modelsUnderRay(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	const VectorObject *origin = LingoValues::toVector(args[0]), *direction = LingoValues::toVector(args[1]);
+	uint count = UINT_MAX;
+	bool isDetailed = false;
+	Datum result;
+	if (!origin || !direction)
+		g_lingo->lingoError("Vector expected");
+	else if (Shockwave3DObject::getPickOptions(args, 2, count, isDetailed))
+		result = Shockwave3DObject::makePicks(getMe()->_world, getMe()->_world->pick(origin->_vector, direction->_vector), count, isDetailed);
+	g_lingo->push(result);
+}
+
 static void m_resetWorld(int nargs) {
 	getMe()->resetWorld();
 	g_lingo->pushVoid();
@@ -273,6 +287,7 @@ static const MethodProto methods[] = {
 	{ "light",			m_find<Shockwave3DObject::kLight>,			1, 1, 850 },
 	{ "model",			m_find<Shockwave3DObject::kModel>,			1, 1, 850 },
 	{ "modelResource",	m_find<Shockwave3DObject::kModelResource>,	1, 1, 850 },
+	{ "modelsUnderRay",	m_modelsUnderRay,							2, 4, 850 },
 	{ "motion",			m_find<Shockwave3DObject::kMotion>,			1, 1, 850 },
 	{ "newCamera",		m_new<Shockwave3DObject::kCamera>,			1, 1, 850 },
 	{ "newGroup",		m_new<Shockwave3DObject::kGroup>,			1, 1, 850 },
