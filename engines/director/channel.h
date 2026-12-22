@@ -133,6 +133,7 @@ public:
 	int _startFrame;
 	int _endFrame;
 	Common::Array<Datum> _scriptInstanceList;
+	Datum _xtraData; // Used by Asset Xtras, until another sprite starts here
 
 private:
 	Graphics::ManagedSurface *getSurface();

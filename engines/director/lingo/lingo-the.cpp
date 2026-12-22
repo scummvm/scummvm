@@ -2777,6 +2777,11 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 		Common::String key = Common::String::format("%d%s", kTheSprite, propName.c_str());
 		if (_theEntityFields.contains(key)) {
 			setTheSprite(obj, _theEntityFields[key]->field, val);
+		} else {
+			Score *score = _vm->getCurrentMovie() ? _vm->getCurrentMovie()->getScore() : nullptr;
+			Sprite *sprite = score ? score->getSpriteById(obj.u.i) : nullptr;
+			if (sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName))
+				sprite->_cast->setSpriteProp(obj.u.i, propName, val);
 		}
 	} else {
 		g_lingo->lingoError("Lingo::setObjectProp: Invalid object: %s", obj.asString(true).c_str());

@@ -84,6 +84,9 @@ public:
 	// Properties of the sprites which show this cast member, for Asset Xtras
 	virtual bool hasSpriteProp(const Common::String &propName) { return false; }
 	virtual Datum getSpriteProp(int spriteId, const Common::String &propName) { return Datum(); }
+	virtual void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {}
+	// Methods of these sprites. The sprite is the first argument, unless there is a target.
+	virtual Symbol getSpriteMethod(const Common::String &methodName) { return Symbol(); }
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;

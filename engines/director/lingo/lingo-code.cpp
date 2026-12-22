@@ -1728,20 +1728,19 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	// Method call on a cast member or sprite, provided by an Asset Xtra
 	if (nargs > 0 && g_director->getVersion() >= 700) {
 		Datum firstArg = g_lingo->peek(nargs - 1);
-		CastMember *member = nullptr;
 		if (firstArg.type == CASTREF) {
-			member = g_director->getCurrentMovie()->getCastMember(*firstArg.u.cast);
+			CastMember *member = g_director->getCurrentMovie()->getCastMember(*firstArg.u.cast);
+			if (member)
+				funcSym = member->getMethod(name);
 		} else if (firstArg.type == SPRITEREF) {
 			Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(firstArg.u.i);
-			member = sprite ? sprite->_cast : nullptr;
+			if (sprite && sprite->_cast)
+				funcSym = sprite->_cast->getSpriteMethod(name);
 		}
 
-		if (member) {
-			funcSym = member->getMethod(name);
-			if (funcSym.type != VOIDSYM) {
-				call(funcSym, nargs, allowRetVal);
-				return;
-			}
+		if (funcSym.type != VOIDSYM) {
+			call(funcSym, nargs, allowRetVal);
+			return;
 		}
 	}
 

@@ -102,6 +102,7 @@ Channel& Channel::operator=(const Channel &channel) {
 
 	_startFrame = channel._startFrame;
 	_endFrame = channel._endFrame;
+	_xtraData = channel._xtraData;
 
 	return *this;
 }
@@ -667,6 +668,9 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 			_filmLoopFrame = 1;
 		}
 	}
+
+	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != nextSprite->_castId)
+		_xtraData = Datum();
 
 	_sprite->replaceFrom(nextSprite);
 
