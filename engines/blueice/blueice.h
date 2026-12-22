@@ -127,6 +127,8 @@ static const int16 kPointerMenu = 41;
 
 // sprites\panel: the in-game menu sprites
 static const int kPanelCount = 54;
+// Save slots of the load and save buttons of the in-game menu
+static const int kPanelSlotCount = 12;
 
 // Movement of the sound effect pan
 enum PanMotion {
@@ -183,10 +185,11 @@ public:
 	Common::Error saveGameState(int slot, const Common::String &desc, bool isAutosave = false) override;
 	void syncOriginalSave(Common::Serializer &s, int16 &pointer);
 	void syncExtraData(Common::Serializer &s);
-	bool writeSavegame(int slot, const Common::String &desc, int16 pointer);
-	bool readSavegame(int slot, int16 &pointer);
-	void writeSavegameHeader(Common::WriteStream *out, const Common::String &desc);
+	bool writeSavegame(int slot, const Common::String &desc, int16 pointer, const Graphics::Surface *thumbnailSource = nullptr);
+	bool readSavegame(int slot, int16 &pointer, bool gameFolderFallback = false);
+	void writeSavegameHeader(Common::WriteStream *out, const Common::String &desc, const Graphics::Surface *thumbnailSource);
 	void savegameRoomRefresh();
+	Common::String savegameRoomName() const;
 
 	Common::Language getLanguage() const;
 	Common::Platform getPlatform() const;
@@ -321,6 +324,10 @@ public:
 	void menuTravelPrev();
 	void menuTravelNext();
 	void menuTravel();
+	void menuLoadButton();
+	void menuSaveButton();
+	bool menuConfirm(int16 xOffset);
+	void menuLoad();
 	void frameWait();
 	void screenShowRule(const char *name, int16 n, int16 shape, int16 xOffset, int16 y);
 
@@ -460,6 +467,9 @@ private:
 	byte *_panelData;
 	const byte *_panel[kPanelCount];
 	int16 _menuHover;      // button under the pointer, -1 = none
+	Graphics::Surface _menuScreenCopy; // the screen when the menu was opened, for the thumbnails
+	bool _originalSaveLoad; // game option: the load and save buttons use the original screens
+	int16 _menuHeldPointer; // pointer held when the menu was opened, -1 outside of the menu
 	int16 _loadSlot;       // save slot shown on the load button, 0..11
 	int16 _saveSlot;       // save slot shown on the save button, 0..11
 	int16 _menuRoom;        // room of the menu, rooms 29..31 count as the rooms they are later states of

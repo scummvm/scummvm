@@ -30,7 +30,8 @@ namespace BlueIce {
 
 // Original panel_load: sprites\panel holds the 54 IMG sprites of the in-game menu, one after
 // the other. 0..2: top buttons on, 3: empty bar piece (button off), 4..6: bottom buttons on,
-// 7..18: save slot numbers, 19..50: room numbers, 51..52: load and save arrows.
+// 7..18: save slot numbers, 19..51: room numbers (51: none), 52..53: confirm and cancel of the
+// load and save buttons.
 void BlueIceEngine::panelLoad() {
 	Common::SeekableReadStream *file = openEither("sprites\\panel");
 	if (!file)
@@ -154,7 +155,11 @@ void BlueIceEngine::menuRun() {
 		}
 	}
 
-	int16 heldPointer = _curPointer;
+	// Not in the original: the thumbnail of a savegame shows the screen without the highlighted
+	// buttons and the load/save icons
+	_menuScreenCopy.copyFrom(_screen);
+
+	_menuHeldPointer = _curPointer;
 	_curPointer = kPointerMenu;
 	ptrSelectCurrent();
 	_menuHover = -1;
@@ -202,11 +207,16 @@ void BlueIceEngine::menuRun() {
 			case 2:
 				menuRules();
 				break;
+			case 3:
+				menuLoadButton();
+				break;
 			case 4:
 				menuTravel();
 				break;
+			case 5:
+				menuSaveButton();
+				break;
 			default:
-				// TODO: load, save (bottom)
 				break;
 			}
 			_clickPending = false;
@@ -227,9 +237,53 @@ void BlueIceEngine::menuRun() {
 					menuTravelNext();
 				}
 				break;
+			case 3:
+				if (!_originalSaveLoad) {
+					frameWait();
+					break;
+				}
+				// Load slot: moving right shows the next one
+				_menuHover = -1;
+				frameWait();
+				_menuDragX += _mouseDX;
+				if (_menuDragX < -20) {
+					_menuDragX = 0;
+					_loadSlot--;
+					if (_loadSlot < 0)
+						_loadSlot = kPanelSlotCount - 1;
+				}
+				if (_menuDragX > 20) {
+					_menuDragX = 0;
+					_loadSlot++;
+					if (_loadSlot >= kPanelSlotCount)
+						_loadSlot = 0;
+				}
+				break;
+			case 5:
+				if (!_originalSaveLoad) {
+					frameWait();
+					break;
+				}
+				// Save slot: the original sums the moves the other way round, moving right also
+				// shows the next one
+				_menuHover = -1;
+				frameWait();
+				_menuDragX -= _mouseDX;
+				if (_menuDragX < -20) {
+					_menuDragX = 0;
+					_saveSlot++;
+					if (_saveSlot >= kPanelSlotCount)
+						_saveSlot = 0;
+				}
+				if (_menuDragX > 20) {
+					_menuDragX = 0;
+					_saveSlot--;
+					if (_saveSlot < 0)
+						_saveSlot = kPanelSlotCount - 1;
+				}
+				break;
 			default:
-				// Like the original, the other buttons wait a second time.
-				// TODO: load (3) and save (5): the slot changes
+				// Like the original, the other buttons wait a second time
 				frameWait();
 				break;
 			}
@@ -239,7 +293,8 @@ void BlueIceEngine::menuRun() {
 		_system->delayMillis(5);
 	} while (menuPointerInArea() && !shouldQuit());
 
-	_curPointer = heldPointer;
+	_curPointer = _menuHeldPointer;
+	_menuHeldPointer = -1;
 	ptrSelectCurrent();
 }
 
@@ -359,6 +414,98 @@ void BlueIceEngine::menuTravel() {
 	if (!_roomVisited[_room] && _room < 31)
 		playVoice();
 	_roomVisited[_room] = 1;
+}
+
+// Original WinMain, load button. Not in the original: unless the original screens are chosen in
+// the game options, the ScummVM load dialog is used instead.
+void BlueIceEngine::menuLoadButton() {
+	if (_originalSaveLoad) {
+		if (menuConfirm(0)) {
+			menuLoad();
+			_menuHeldPointer = _curPointer;
+		}
+	} else {
+		_saveLoadAllowed = true;
+		loadGameDialog();
+		_saveLoadAllowed = false;
+		if (_loadPending) {
+			savegameRoomRefresh();
+			_menuHeldPointer = _curPointer;
+		}
+	}
+
+	_curPointer = kPointerMenu;
+	ptrSelectCurrent();
+	_menuHover = -1;
+}
+
+// Original WinMain, save button. Not in the original: unless the original screens are chosen in
+// the game options, the ScummVM save dialog is used instead, with a description typed by the user.
+void BlueIceEngine::menuSaveButton() {
+	if (_originalSaveLoad) {
+		if (menuConfirm(440))
+			writeSavegame(_saveSlot, Common::String(), _menuHeldPointer, &_menuScreenCopy);
+	} else {
+		_saveLoadAllowed = true;
+		saveGameDialog();
+		_saveLoadAllowed = false;
+		_menuHover = -1;
+	}
+}
+
+// Original WinMain, load and save buttons: the confirm and cancel icons are shown next to the
+// button (xOffset 0: load, 440: save), the pointer stays in the bottom bar until one of them is
+// pressed. Returns true for confirm.
+bool BlueIceEngine::menuConfirm(int16 xOffset) {
+	imgDraw(_panel[52], 54 + xOffset, 443, true);
+	imgDraw(_panel[53], 134 + xOffset, 443, true);
+
+	int16 choice = 0;
+	while (!shouldQuit()) {
+		handleEvents();
+		if (_mouseY < 430) {
+			_mouseY = 430;
+			_system->warpMouse(_mouseX, _mouseY);
+		}
+		_system->updateScreen();
+		_system->delayMillis(5);
+
+		choice = 0;
+		if (_mouseX > 34 + xOffset && _mouseX < 79 + xOffset && _mouseY > 423 && _mouseY < 463)
+			choice = 1;
+		if (_mouseX > 114 + xOffset && _mouseX < 159 + xOffset && _mouseY > 423 && _mouseY < 463)
+			choice = 2;
+
+		// The right button is ignored, a left press outside of the icons too
+		_mouseButtons &= ~2;
+		if (_mouseButtons && choice)
+			break;
+	}
+
+	// The button is drawn again by the menu loop, once the left button is released
+	_menuHover = -1;
+	_clickPending = false;
+	while ((_mouseButtons & 1) && !shouldQuit()) {
+		handleEvents();
+		_system->updateScreen();
+		_system->delayMillis(5);
+	}
+	imgDraw(_panel[3], 50 + xOffset, 430, true);
+
+	return choice == 1;
+}
+
+// Original WinMain, load confirmed: SAVEnn.ICE of the load slot, then the room. Not in the original:
+// a slot never saved in ScummVM is read from the game folder, where the original game finds it
+// (all the slots of the game folder are a new game).
+void BlueIceEngine::menuLoad() {
+	int16 pointer = _curPointer;
+	if (!readSavegame(_loadSlot, pointer, true))
+		return;
+
+	_curPointer = pointer;
+	roomLoad();
+	roomDraw();
 }
 
 // Original frame_wait: waits 6 timer ticks, then measures the horizontal mouse move and puts the

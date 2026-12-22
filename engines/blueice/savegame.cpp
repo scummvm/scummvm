@@ -82,7 +82,8 @@ void BlueIceEngine::syncExtraData(Common::Serializer &s) {
 	}
 }
 
-void BlueIceEngine::writeSavegameHeader(Common::WriteStream *out, const Common::String &desc) {
+// thumbnailSource: the screen to show in the thumbnail, the current screen if nullptr
+void BlueIceEngine::writeSavegameHeader(Common::WriteStream *out, const Common::String &desc, const Graphics::Surface *thumbnailSource) {
 	out->write(kSavegameSignature, kSavegameSignatureSize + 1);
 	out->writeByte(kSavegameVersion);
 	out->write(desc.c_str(), desc.size() + 1);
@@ -91,7 +92,9 @@ void BlueIceEngine::writeSavegameHeader(Common::WriteStream *out, const Common::
 	byte thumbPalette[256 * 3];
 	_system->getPaletteManager()->grabPalette(thumbPalette, 0, 256);
 	Graphics::Surface *thumb = new Graphics::Surface();
-	::createThumbnail(thumb, (const byte *)_screen.getPixels(), kScreenWidth, kScreenHeight, thumbPalette);
+	if (!thumbnailSource)
+		thumbnailSource = &_screen;
+	::createThumbnail(thumb, (const byte *)thumbnailSource->getPixels(), kScreenWidth, kScreenHeight, thumbPalette);
 	Graphics::saveThumbnail(*out, *thumb);
 	thumb->free();
 	delete thumb;
@@ -135,7 +138,20 @@ bool BlueIceEngine::readSavegameHeader(Common::SeekableReadStream *in, SavegameH
 	return !in->err();
 }
 
-bool BlueIceEngine::writeSavegame(int slot, const Common::String &desc, int16 pointer) {
+// Not in the original: the description of the savegames made with the original save button, the
+// initial name of the room (rooms 29 to 31 are later states of rooms 10, 14 and 27)
+Common::String BlueIceEngine::savegameRoomName() const {
+	int16 room = _room;
+	if (room == 29)
+		room = 10;
+	else if (room == 30)
+		room = 14;
+	else if (room == 31)
+		room = 27;
+	return Common::String(kInitialRoomNames[room]);
+}
+
+bool BlueIceEngine::writeSavegame(int slot, const Common::String &desc, int16 pointer, const Graphics::Surface *thumbnailSource) {
 	Common::OutSaveFile *saveFile = _saveFileMan->openForSaving(getSavegameFilename(slot), false);
 	if (!saveFile) {
 		warning("Can't create savegame slot %d", slot);
@@ -144,7 +160,21 @@ bool BlueIceEngine::writeSavegame(int slot, const Common::String &desc, int16 po
 
 	Common::Serializer s(nullptr, saveFile);
 	syncOriginalSave(s, pointer);
-	writeSavegameHeader(saveFile, desc.empty() ? Common::String::format("Unnamed savegame %2d", slot) : desc);
+
+	// Not in the original: the room number is put in front of the description, for debugging.
+	// ScummVM can't prefill the description of its save dialog, so when an existing savegame is
+	// overwritten, its previous room number is replaced. The autosave slot is left alone: ScummVM
+	// checks its description before overwriting it.
+	Common::String saveName = desc.empty() ? savegameRoomName() : desc;
+	if (slot != kAutosaveSlot) {
+		if (saveName.hasPrefix("Room ")) {
+			const char *separator = strstr(saveName.c_str(), " : ");
+			if (separator)
+				saveName = Common::String(separator + 3);
+		}
+		saveName = Common::String::format("Room %d : %s", _room, saveName.c_str());
+	}
+	writeSavegameHeader(saveFile, saveName, thumbnailSource);
 	syncExtraData(s);
 
 	saveFile->finalize();
@@ -153,10 +183,13 @@ bool BlueIceEngine::writeSavegame(int slot, const Common::String &desc, int16 po
 	return ok;
 }
 
-// Reads a savegame. Savegames of the original game have no ScummVM part: the pictures of the code
+// Reads a savegame, from the game folder if gameFolderFallback is set and the slot was never
+// saved. Savegames of the original game have no ScummVM part: the pictures of the code
 // puzzle are then cleared (the original reads them from tvNN.rik files).
-bool BlueIceEngine::readSavegame(int slot, int16 &pointer) {
-	Common::InSaveFile *saveFile = _saveFileMan->openForLoading(getSavegameFilename(slot));
+bool BlueIceEngine::readSavegame(int slot, int16 &pointer, bool gameFolderFallback) {
+	Common::SeekableReadStream *saveFile = _saveFileMan->openForLoading(getSavegameFilename(slot));
+	if (!saveFile && gameFolderFallback)
+		saveFile = openEither(getSavegameFilename(slot).c_str());
 	if (!saveFile) {
 		warning("Can't read savegame slot %d", slot);
 		return false;
@@ -192,8 +225,15 @@ bool BlueIceEngine::canSaveGameStateCurrently(Common::U32String *msg) {
 	return _saveLoadAllowed;
 }
 
+// From the game menu, the pointer held when the menu was opened is saved, and the thumbnail shows the
+// screen without the menu buttons
 Common::Error BlueIceEngine::saveGameState(int slot, const Common::String &desc, bool isAutosave) {
-	return writeSavegame(slot, desc, _curPointer) ? Common::kNoError : Common::kWritingFailed;
+	bool ok;
+	if (_menuHeldPointer != -1)
+		ok = writeSavegame(slot, desc, _menuHeldPointer, &_menuScreenCopy);
+	else
+		ok = writeSavegame(slot, desc, _curPointer);
+	return ok ? Common::kNoError : Common::kWritingFailed;
 }
 
 // The room is shown again by the main loop, outside of the ScummVM dialog
