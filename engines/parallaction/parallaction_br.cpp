@@ -224,6 +224,8 @@ Common::Error Parallaction_br::go() {
 	// the original loads only from its menus: characters without a pointer keep that one
 	if (saveSlot >= 0)
 		_input->setMenuPointer();
+	// as mainloop_ (0x10504), for the starts that skip the menu
+	_input->setMouseState(MOUSE_ENABLED_SHOW);
 
 	while (!shouldQuit()) {
 
