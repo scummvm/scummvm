@@ -2643,6 +2643,11 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		Common::String key = Common::String::format("%d%s", kTheSprite, propName.c_str());
 		if (_theEntityFields.contains(key)) {
 			d = getTheSprite(obj, _theEntityFields[key]->field);
+		} else {
+			Score *score = _vm->getCurrentMovie() ? _vm->getCurrentMovie()->getScore() : nullptr;
+			Sprite *sprite = score ? score->getSpriteById(obj.u.i) : nullptr;
+			if (sprite && sprite->_cast && sprite->_cast->hasSpriteProp(propName))
+				d = sprite->_cast->getSpriteProp(obj.u.i, propName);
 		}
 		g_lingo->push(d);
 		return;

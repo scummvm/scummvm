@@ -2420,6 +2420,12 @@ void LB::b_floatP(int nargs) {
 	g_lingo->push(res);
 }
 
+static Common::String getIlk(const Datum &d) {
+	if (d.type == OBJECT && d.u.obj->getObjType() == kValueObj)
+		return d.u.obj->getName();
+	return d.type2str(true);
+}
+
 void LB::b_ilk(int nargs) {
 	Datum res(0);
 	if (nargs == 1) {
@@ -2427,7 +2433,7 @@ void LB::b_ilk(int nargs) {
 		// D4 is inconsistent about what types this variant is allowed to work with; e.g. #integer is fine,
 		// but #proplist is not. For now, give a response for all types.
 		Datum item = g_lingo->pop();
-		res = Datum(Common::String(item.type2str(true)));
+		res = Datum(getIlk(item));
 		res.type = SYMBOL;
 		g_lingo->push(res);
 		return;
@@ -2454,7 +2460,7 @@ void LB::b_ilk(int nargs) {
 			res.u.i |= item.type == POINT ? 1 : 0;
 			res.u.i |= item.type == RECT ? 1 : 0;
 		} else {
-			res.u.i = typeCopy.equalsIgnoreCase(item.type2str(true)) ? 1 : 0;
+			res.u.i = typeCopy.equalsIgnoreCase(getIlk(item)) ? 1 : 0;
 		}
 	}
 	g_lingo->push(res);

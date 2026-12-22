@@ -775,6 +775,12 @@ Datum LC::mapBinaryOp(Datum (*mapFunc)(Datum &, Datum &), Datum &d1, Datum &d2) 
 	return res;
 }
 
+static bool objectBinaryOp(char op, const Datum &d1, const Datum &d2, Datum &res) {
+	if (d1.type == OBJECT && d1.u.obj->getObjType() == kValueObj && d1.u.obj->binaryOp(op, d1, d2, res))
+		return true;
+	return d2.type == OBJECT && d2.u.obj->getObjType() == kValueObj && d2.u.obj->binaryOp(op, d1, d2, res);
+}
+
 Datum LC::addData(Datum &d1, Datum &d2) {
 	if (d1.type == CASTREF || d2.type == CASTREF) {
 		warning("LC::addData(): attempting to add a cast reference! This always produces 0, but might be a sign that an earlier part of the script has returned incorrect data.");
@@ -784,6 +790,10 @@ Datum LC::addData(Datum &d1, Datum &d2) {
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
 		return LC::mapBinaryOp(LC::addData, d1, d2);
 	}
+
+	Datum objectRes;
+	if (objectBinaryOp('+', d1, d2, objectRes))
+		return objectRes;
 
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 
@@ -815,6 +825,10 @@ Datum LC::subData(Datum &d1, Datum &d2) {
 		return LC::mapBinaryOp(LC::subData, d1, d2);
 	}
 
+	Datum objectRes;
+	if (objectBinaryOp('-', d1, d2, objectRes))
+		return objectRes;
+
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 
 	Datum res;
@@ -845,6 +859,10 @@ Datum LC::mulData(Datum &d1, Datum &d2) {
 		return LC::mapBinaryOp(LC::mulData, d1, d2);
 	}
 
+	Datum objectRes;
+	if (objectBinaryOp('*', d1, d2, objectRes))
+		return objectRes;
+
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 
 	Datum res;
@@ -874,6 +892,10 @@ Datum LC::divData(Datum &d1, Datum &d2) {
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
 		return LC::mapBinaryOp(LC::divData, d1, d2);
 	}
+
+	Datum objectRes;
+	if (objectBinaryOp('/', d1, d2, objectRes))
+		return objectRes;
 
 	if ((d2.type == INT && d2.u.i == 0) ||
 			(d2.type == FLOAT && d2.u.f == 0.0)) {
@@ -944,7 +966,9 @@ Datum LC::negateData(Datum &d) {
 	}
 
 	Datum res;
-	if (d.type == INT) {
+	if (objectBinaryOp('*', d, Datum(-1), res)) {
+		return res;
+	} else if (d.type == INT) {
 		res = Datum(-d.asInt());
 	} else if (d.type == FLOAT) {
 		res = Datum(-d.asFloat());
@@ -1701,6 +1725,26 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		}
 	}
 
+	// Method call on a cast member or sprite, provided by an Asset Xtra
+	if (nargs > 0 && g_director->getVersion() >= 700) {
+		Datum firstArg = g_lingo->peek(nargs - 1);
+		CastMember *member = nullptr;
+		if (firstArg.type == CASTREF) {
+			member = g_director->getCurrentMovie()->getCastMember(*firstArg.u.cast);
+		} else if (firstArg.type == SPRITEREF) {
+			Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(firstArg.u.i);
+			member = sprite ? sprite->_cast : nullptr;
+		}
+
+		if (member) {
+			funcSym = member->getMethod(name);
+			if (funcSym.type != VOIDSYM) {
+				call(funcSym, nargs, allowRetVal);
+				return;
+			}
+		}
+	}
+
 	bool useListBuiltin = false;
 	if (g_lingo->_builtinListHandlers.contains(name) && nargs >= 1) {
 		Datum firstArg = g_lingo->peek(nargs - 1);
@@ -1887,7 +1931,8 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 			if (stackSize == stackSizeBefore + 1) {
 				if (!allowRetVal) {
 					Datum extra = g_lingo->pop();
-					warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
+					if (extra.type != VOID)
+						warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
 				}
 			} else if (stackSize == stackSizeBefore) {
 				if (allowRetVal)

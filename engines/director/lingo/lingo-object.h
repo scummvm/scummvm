@@ -67,6 +67,11 @@ public:
 	virtual bool hasField(int field) = 0;
 	virtual Datum getField(int field) = 0;
 	virtual void setField(int field, const Datum &value) = 0;
+
+	// For kValueObj: comparison, and arithmetics where at least one of the
+	// operands is this object. Returns false if it is not supported.
+	virtual bool equals(const AbstractObject *obj) const { return this == obj; }
+	virtual bool binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) { return false; }
 };
 
 template <typename Derived>

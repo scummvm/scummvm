@@ -81,6 +81,9 @@ public:
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	// Properties of the sprites which show this cast member, for Asset Xtras
+	virtual bool hasSpriteProp(const Common::String &propName) { return false; }
+	virtual Datum getSpriteProp(int spriteId, const Common::String &propName) { return Datum(); }
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
