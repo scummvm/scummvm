@@ -29,7 +29,7 @@ namespace Director {
 
 static const char *const typeNames[] = {
 	"camera", "group", "light", "model", "modelResource", "motion", "shader", "texture", "colorBuffer", "fog",
-	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod",
+	"keyframePlayer", "bonesPlayer", "bone", "lod", "lod", "collision",
 	"particle", "mesh", "emitter", "colorRange", "sizeRange", "blendRange", "face", "textureLayer", "textureLayer",
 	"meshDeform", "mesh", "face", "textureLayer"
 };
@@ -49,6 +49,7 @@ enum Shockwave3DObject::Prop : int {
 	kBoundingSphere, kChild, kParent, kPointAtOrientation, kTransform, kWorldPosition,
 	// Models
 	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel, kMeshDeformProp,
+	kCollisionProp, kCollisionEnabled, kCollisionResolve, kCollisionImmovable, kCollisionMode,
 	kBoneProp, kBoneTransform, kBoneWorldTransform,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
@@ -97,6 +98,7 @@ static const char *const sideNames[] = { "", "front", "back", "both", nullptr };
 static const char *const tweenModeNames[] = { "age", "velocity", nullptr };
 static const char *const emitterModeNames[] = { "stream", "burst", nullptr };
 static const char *const distributionNames[] = { "linear", "gaussian", nullptr };
+static const char *const collisionModeNames[] = { "sphere", "box", "mesh", nullptr };
 static const char *const shaderTypeNames[] = { "standard", "painter", "engraver", "newsprint", nullptr };
 
 // The parameters of the generated shapes
@@ -190,6 +192,11 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kShader),			"useDiffuseWithTexture", kUseDiffuseWithTexture, false },
 	{ TYPE(kModelResource) | TYPE(kParticle) | TYPE(kMesh), "type",	kResourceType, false },
 	{ TYPE(kModel),				"meshDeform",			kMeshDeformProp, false },
+	{ TYPE(kModel),				"collision",			kCollisionProp, false },
+	{ TYPE(kCollision),			"enabled",				kCollisionEnabled, false },
+	{ TYPE(kCollision),			"resolve",				kCollisionResolve, false },
+	{ TYPE(kCollision),			"immovable",			kCollisionImmovable, false },
+	{ TYPE(kCollision),			"mode",					kCollisionMode, false },
 	{ TYPE(kMeshDeform),		"mesh",					kDeformedMesh, false },
 	{ TYPE(kDeformFace),		"neighbor",				kNeighbor, false },
 	{ TYPE(kMeshDeform),		"face",					kFace, false },
@@ -731,6 +738,19 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			return makeObject(kMeshDeform, _item);
 		g_lingo->lingoError("%s has no meshDeform", asString().c_str());
 		return Datum();
+	case kCollisionProp:
+		if (node().collision.attached)
+			return makeObject(kCollision, _item);
+		g_lingo->lingoError("%s has no collision", asString().c_str());
+		return Datum();
+	case kCollisionEnabled:
+		return Datum(node().collision.enabled);
+	case kCollisionResolve:
+		return Datum(node().collision.resolve);
+	case kCollisionImmovable:
+		return Datum(node().collision.immovable);
+	case kCollisionMode:
+		return makeSymbol(collisionModeNames[node().collision.mode]);
 	case kNeighbor:
 		return getNeighbors(0);
 	case kLodAuto:
@@ -748,6 +768,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			list.u.farr->arr.push_back(makeSymbol("keyframePlayer"));
 		if (node().hasMeshDeform)
 			list.u.farr->arr.push_back(makeSymbol("meshDeform"));
+		if (node().collision.attached)
+			list.u.farr->arr.push_back(makeSymbol("collision"));
 		return list;
 	case kAutoBlend:
 	case kBlendFactor:
@@ -1716,6 +1738,25 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			node().visibility = symbol;
 		return;
 
+	case kCollisionEnabled:
+		node().collision.enabled = value.asInt();
+		return;
+	case kCollisionResolve:
+		node().collision.resolve = value.asInt();
+		return;
+	case kCollisionImmovable:
+		node().collision.immovable = value.asInt();
+		return;
+	case kCollisionMode:
+		if (value.type != SYMBOL) {
+			g_lingo->lingoError("Wrong type");
+			return;
+		}
+		// Others are ignored
+		for (int i = 0; collisionModeNames[i]; i++)
+			if (value.u.s->equalsIgnoreCase(collisionModeNames[i]))
+				node().collision.mode = (W3DCollision::Mode)i;
+		return;
 	case kLodAuto:
 		lod().isAuto = value.asInt() != 0;
 		return;
@@ -2394,7 +2435,7 @@ static void m_removeLast(int nargs) {
 	g_lingo->pushVoid();
 }
 
-// addModifier(#keyframePlayer, #bonesPlayer or #lod), returns if the list of modifiers was changed
+// addModifier(#keyframePlayer, #bonesPlayer, #lod, #meshDeform or #collision), returns if the list of modifiers was changed
 template<bool isAdd>
 static void m_changeModifier(int nargs) {
 	Datum type = g_lingo->pop();
@@ -2411,6 +2452,11 @@ static void m_changeModifier(int nargs) {
 	if (type.asString().equalsIgnoreCase("meshDeform")) {
 		isChanged = node.hasMeshDeform != isAdd;
 		node.hasMeshDeform = isAdd;
+	} else if (type.asString().equalsIgnoreCase("collision")) {
+		isChanged = node.collision.attached != isAdd;
+		if (isChanged)
+			node.collision = W3DCollision();
+		node.collision.attached = isAdd;
 	} else if (type.asString().equalsIgnoreCase("lod")) {
 		isChanged = node.hasLod != isAdd;
 		node.hasLod = isAdd;
@@ -2583,6 +2629,17 @@ static void m_getBoneID(int nargs) {
 	g_lingo->push(Datum(id));
 }
 
+static void m_setCollisionCallback(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (getMe()->isCollision()) {
+		args.insert_at(0, makeSymbol("collideWith"));
+		getMe()->registerScript(args);
+	} else {
+		g_lingo->lingoError("Handler not found in object %s", getMe()->asString().c_str());
+	}
+	g_lingo->pushVoid();
+}
+
 static void m_registerScript(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	g_lingo->push(Datum((int)(checkNode() && getMe()->registerScript(args))));
@@ -2642,6 +2699,7 @@ static const MethodProto methods[] = {
 	{ "removeModifier",		m_changeModifier<false>,					1, 1, 850 },
 	{ "resume",				m_play<true>,								0, 0, 850 },
 	{ "rotate",				m_move<LingoValues::getRotation>,			1, 4, 850 },
+	{ "setCollisionCallback", m_setCollisionCallback,				2, 2, 850 },
 	{ "scale",				m_scale,									1, 3, 850 },
 	{ "setProp",			m_setProp,									3, 3, 850 },
 	{ "spriteSpaceToWorldSpace", m_spriteToWorld,						1, 1, 850 },

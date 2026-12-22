@@ -33,6 +33,7 @@
 #include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-values.h"
 #ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #endif
 
@@ -259,6 +260,7 @@ void Lingo::initMethods() {
 	LingoSound::initMethods();
 #ifdef USE_DIRECTOR_3D
 	Shockwave3DObject::initMethods();
+	W3DEvents::initMethods();
 #endif
 }
 
@@ -269,6 +271,7 @@ void Lingo::cleanupMethods() {
 	LingoSound::cleanupMethods();
 #ifdef USE_DIRECTOR_3D
 	Shockwave3DObject::cleanupMethods();
+	W3DEvents::cleanupMethods();
 #endif
 }
 

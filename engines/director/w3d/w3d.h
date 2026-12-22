@@ -331,6 +331,23 @@ struct W3DLod {
 	float level = 1;		// Also set by the automatic one
 };
 
+// The modifier collision of a model
+struct W3DCollision {
+	enum Mode {
+		kSphere,
+		kBox,
+		kMesh
+	};
+
+	bool attached = false;
+	int enabled = 1, resolve = 1, immovable = 0;	// Lingo gets back the numbers which it sets
+	Mode mode = kSphere;
+
+	// The transforms in the world
+	Math::Matrix4 previous, current;
+	bool hasPrevious = false;	// Nothing is hit before
+};
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
@@ -355,6 +372,7 @@ struct W3DNode : public W3DItem {
 	bool fogEnabled = false;
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
+	W3DCollision collision;
 	bool hasMeshDeform = false;	// The meshes are the ones of the model resource
 	bool hasLod = false;	// Otherwise the one of the model resource is used
 	W3DLod lod;
@@ -540,6 +558,15 @@ struct W3DPick {
 	float u = 0, v = 0;				// From the first vertex to the other ones
 };
 
+// Two models which touch each other
+struct W3DContact {
+	Common::SharedPtr<W3DNode> models[2];
+	bool resolve[2];	// Whether they are moved apart
+	Math::Matrix4 transforms[2];	// In the world, where they do not touch yet
+	Math::Vector3d point;
+	Math::Vector3d normals[2];
+};
+
 struct W3DEventHandler;
 
 // The contents of a W3D file, which is a "world" in Lingo
@@ -581,6 +608,10 @@ public:
 	Common::SharedPtr<W3DNode> cloneNode(const W3DNode &node, const Common::String &name, bool isDeep);
 	// Plays all motions up to this time, in milliseconds
 	void updateMotions(uint32 time);
+	// The models which collided since the last applyCollisions()
+	Common::Array<W3DContact> findContacts();
+	void resolveContact(const W3DContact &contact);
+	void applyCollisions();
 	void setResource(W3DNode &node, const Common::String &resource);
 	// Of the bounding sphere of a model in the world
 	float getRadius(const W3DNode &node) const;

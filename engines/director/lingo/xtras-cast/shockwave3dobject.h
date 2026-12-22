@@ -50,6 +50,7 @@ public:
 		kBone,
 		kLod,
 		kResourceLod,
+		kCollision,
 		// Model resources with other properties
 		kParticle,
 		kMesh,
@@ -116,8 +117,10 @@ public:
 	bool isNode() const { return _type <= kModel; }
 	W3DNode &node() const { return static_cast<W3DNode &>(*_item); }
 	W3DWorld &world() const { return *_world; }
+	const Common::SharedPtr<W3DItem> &getItem() const { return _item; }
 	bool isCamera() const { return _type == kCamera; }
 	bool isModel() const { return _type == kModel; }
+	bool isCollision() const { return _type == kCollision; }
 	// Of a model resource, or nullptr
 	const W3DSkeleton *getSkeleton() const { return _type == kModelResource ? static_cast<const W3DModelResource &>(*_item).skeleton.get() : nullptr; }
 	W3DLod &lod() const { return _type == kLod ? node().lod : static_cast<W3DModelResource &>(*_item).lod; }

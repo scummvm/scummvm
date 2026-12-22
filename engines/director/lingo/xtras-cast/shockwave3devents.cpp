@@ -24,10 +24,65 @@
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/xtras-cast/shockwave3devents.h"
+#include "director/lingo/xtras-cast/shockwave3dobject.h"
 
 namespace Director {
 
+static const char *const collisionProps[] = { "modelA", "modelB", "pointOfContact", "collisionNormal", nullptr };
+
+CollisionDataObject::CollisionDataObject(const Common::SharedPtr<W3DWorld> &world, const Common::SharedPtr<W3DContact> &contact, int first)
+		: ValueObject("collisionData"), _world(world), _contact(contact), _first(first) {
+}
+
+static int findCollisionProp(const Common::String &name) {
+	for (int i = 0; collisionProps[i]; i++)
+		if (name.equalsIgnoreCase(collisionProps[i]))
+			return i;
+	return -1;
+}
+
+bool CollisionDataObject::hasProp(const Common::String &propName) {
+	return findCollisionProp(propName) >= 0;
+}
+
+Datum CollisionDataObject::getProp(const Common::String &propName) {
+	switch (findCollisionProp(propName)) {
+	case 0:
+		return Datum(new Shockwave3DObject(_world, Shockwave3DObject::kModel, _contact->models[_first]));
+	case 1:
+		return Datum(new Shockwave3DObject(_world, Shockwave3DObject::kModel, _contact->models[1 - _first]));
+	case 2:
+		return Datum(new VectorObject(_contact->point));
+	case 3:
+		return Datum(new VectorObject(_contact->normals[1 - _first]));
+	default:
+		return Datum();
+	}
+}
+
+// resolveA() and resolveB()
+template<int model>
+static void m_resolve(int nargs) {
+	const CollisionDataObject *me = static_cast<CollisionDataObject *>(g_lingo->_state->me.u.obj);
+	me->_contact->resolve[model] = g_lingo->pop().asInt() != 0;
+	g_lingo->pushVoid();
+}
+
+static const MethodProto collisionMethods[] = {
+	{ "resolveA",	m_resolve<0>,	1, 1, 850 },
+	{ "resolveB",	m_resolve<1>,	1, 1, 850 },
+	{ nullptr, nullptr, 0, 0, 0 }
+};
+
 namespace W3DEvents {
+
+void initMethods() {
+	CollisionDataObject::initMethods(collisionMethods);
+}
+
+void cleanupMethods() {
+	CollisionDataObject::cleanupMethods();
+}
 
 static Datum makeSymbol(const Common::String &name) {
 	Datum d(name);
@@ -48,9 +103,19 @@ bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::
 	handler->node = node;
 
 	const bool isTime = handler->event.equalsIgnoreCase("timeMS");
-	if (args.size() != (isTime ? 6 : 3)) {
+	// A model has it already
+	const bool needsModel = !node && handler->event.equalsIgnoreCase("collideWith");
+	if (args.size() != (isTime ? 6 : (needsModel ? 4 : 3))) {
 		g_lingo->lingoError("Wrong number of parameters");
 		return false;
+	}
+	if (needsModel) {
+		const Shockwave3DObject *model = args[3].type == OBJECT ? dynamic_cast<const Shockwave3DObject *>(args[3].u.obj) : nullptr;
+		if (!model || !model->isModel()) {
+			g_lingo->lingoError("Wrong type");
+			return false;
+		}
+		handler->node = model->getItem();
 	}
 	if (isTime) {
 		handler->start = g_system->getMillis() + args[3].asInt();
@@ -135,9 +200,26 @@ static void runTimeEvents(W3DWorld &world) {
 			world._eventHandlers.remove_at(i);
 }
 
-void run(W3DWorld &world) {
-	runTimeEvents(world);
-	runMotionEvents(world);
+static void runCollisions(const Common::SharedPtr<W3DWorld> &world) {
+	for (auto &it : world->findContacts()) {
+		const Common::SharedPtr<W3DContact> contact(new W3DContact(it));
+		const W3DWorld::List<W3DEventHandler> handlers = world->_eventHandlers;
+		for (int i = 0; i < 2; i++)
+			for (auto &handler : handlers)
+				if (handler->isActive && handler->event.equalsIgnoreCase("collideWith") && handler->node.get() == contact->models[i].get())
+					call(*handler, { Datum(new CollisionDataObject(world, contact, i)) });
+		for (auto &handler : handlers)
+			if (handler->isActive && handler->event.equalsIgnoreCase("collideAny"))
+				call(*handler, { Datum(new CollisionDataObject(world, contact, 0)) });
+		world->resolveContact(*contact);
+	}
+	world->applyCollisions();
+}
+
+void run(const Common::SharedPtr<W3DWorld> &world) {
+	runTimeEvents(*world);
+	runMotionEvents(*world);
+	runCollisions(world);
 }
 
 } // End of namespace W3DEvents

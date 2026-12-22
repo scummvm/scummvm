@@ -151,7 +151,7 @@ void Shockwave3DXtraCastMember::runEvents() {
 		return;
 	const Common::SharedPtr<W3DWorld> world = _world;	// It may be reset
 	world->updateMotions(g_system->getMillis());
-	W3DEvents::run(*world);
+	W3DEvents::run(world);
 }
 
 Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {

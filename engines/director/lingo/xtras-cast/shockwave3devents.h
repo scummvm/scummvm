@@ -23,8 +23,24 @@
 
 #include "director/w3d/w3d.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-object.h"
+#include "director/lingo/lingo-values.h"
 
 namespace Director {
+
+// What handlers get for a collision
+class CollisionDataObject : public ValueObject<CollisionDataObject> {
+public:
+	// The model A is the first or second one of the contact
+	CollisionDataObject(const Common::SharedPtr<W3DWorld> &world, const Common::SharedPtr<W3DContact> &contact, int first);
+
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
+
+	Common::SharedPtr<W3DWorld> _world;
+	Common::SharedPtr<W3DContact> _contact;
+	int _first;
+};
 
 // A handler which is called for an event of a world
 struct W3DEventHandler {
@@ -43,14 +59,17 @@ struct W3DEventHandler {
 
 namespace W3DEvents {
 
+void initMethods();
+void cleanupMethods();
+
 // registerForEvent() and registerScript(), the arguments are the event, the
 // handler, the script instance, and others which depend on the event
 bool add(W3DWorld &world, const Common::SharedPtr<W3DItem> &node, const Common::Array<Datum> &args);
 void removeAll(W3DWorld &world);
 // Returns false if there is no handler for it
 bool send(W3DWorld &world, const Common::String &event);
-// Calls the handlers for motions which started or ended, and for the time
-void run(W3DWorld &world);
+// Calls the handlers for the time, motions which started or ended, and collisions
+void run(const Common::SharedPtr<W3DWorld> &world);
 
 } // End of namespace W3DEvents
 

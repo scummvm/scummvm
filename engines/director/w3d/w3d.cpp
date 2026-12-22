@@ -1126,6 +1126,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 	copy->name = name;
 	copy->keyframePlayer = node.keyframePlayer.clone();
 	copy->bonesPlayer = node.bonesPlayer.clone();
+	copy->collision.hasPrevious = false;
 	setParent(*copy, node.parent);
 	if (node.type == kW3DNodeLight) {
 		int index = find(_lights, node.resource);
