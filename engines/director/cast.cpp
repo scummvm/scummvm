@@ -941,7 +941,8 @@ void Cast::loadCast() {
 	if (_version >= kFileVer400 && !debugChannelSet(-1, kDebugNoBytecode)) {
 		// Try to load script context
 		// Even for multiple casts, ID is 1024
-		if ((r = _castArchive->getFirstResource(MKTAG('L', 'c', 't', 'x'), libResourceId)) != nullptr) {
+		uint32 contextTag = _version >= kFileVer850 ? MKTAG('L', 'c', 't', 'X') : MKTAG('L', 'c', 't', 'x');
+		if ((r = _castArchive->getFirstResource(contextTag, libResourceId)) != nullptr) {
 			loadLingoContext(*r);
 			delete r;
 		}

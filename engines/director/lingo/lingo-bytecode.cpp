@@ -1365,6 +1365,8 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 		stream.readUint16();
 		stream.readUint16();
 		stream.readUint16();
+		if (version >= kFileVer850)
+			stream.readUint32();	// stack size needed
 
 		if (startOffset < codeStoreOffset) {
 			warning("Function %d start offset is out of bounds!", i);
@@ -1452,7 +1454,10 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 
 		// Size of an entry in the consts index.
 		int constEntrySize = 0;
-		if (version >= kFileVer500) {
+		if (version >= kFileVer850) {
+			// Since D8.5 the operands are plain indices
+			constEntrySize = 1;
+		} else if (version >= kFileVer500) {
 			// For D5 this is uint32 type + uint32 offset
 			constEntrySize = 8;
 		} else {
