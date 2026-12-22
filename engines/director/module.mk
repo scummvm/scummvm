@@ -233,12 +233,14 @@ MODULE_OBJS = \
 ifdef USE_TINYGL
 MODULE_OBJS += \
 	vendor/u3d/CIFXBitStreamX.o \
-	vendor/u3d/IFXHistogramDynamic.o
+	vendor/u3d/IFXHistogramDynamic.o \
+	w3d/w3d.o
 else # create_project cannot handle else and ifdef on the same line
 ifdef USE_OPENGL_GAME
 MODULE_OBJS += \
 	vendor/u3d/CIFXBitStreamX.o \
-	vendor/u3d/IFXHistogramDynamic.o
+	vendor/u3d/IFXHistogramDynamic.o \
+	w3d/w3d.o
 endif
 endif
 

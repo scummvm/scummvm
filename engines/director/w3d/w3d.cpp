@@ -1,0 +1,838 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+#include "common/debug.h"
+#include "common/endian.h"
+#include "common/textconsole.h"
+
+#include "director/director.h"
+#include "director/w3d/w3d.h"
+#include "director/vendor/u3d/CIFXBitStreamX.h"
+#include "director/vendor/u3d/IFXACContext.h"
+
+namespace Director {
+
+// A W3D file is a list of blocks: type, size, and data padded to 4 bytes.
+// All blocks are little-endian bit streams, partly compressed. They refer to
+// each other by name.
+//
+// The geometry is stored as a coarse mesh and a list of changes which add
+// more and more detail. Vertices are predicted from those of the faces
+// touched by a change, only the quantized difference is stored.
+
+enum {
+	kW3DBlockMaterial = 0xFFFFFF10,
+	kW3DBlockTexture = 0xFFFFFF20,
+	kW3DBlockTextureContinuation = 0xFFFFFF21,
+	kW3DBlockShaderLitTexture = 0xFFFFFF36,
+	kW3DBlockSyncTableOld = 0xFFFFFF44,
+	kW3DBlockModel = 0xFFFFFF45,
+	kW3DBlockGeometryOld = 0xFFFFFF46,
+	kW3DBlockSyncTable = 0xFFFFFF47,
+	kW3DBlockGeometry = 0xFFFFFF49,
+	kW3DBlockLight = 0xFFFFFF50,
+	kW3DBlockMotionOld = 0xFFFFFF65,
+	kW3DBlockMotion = 0xFFFFFF67,
+	kW3DBlockGroupNode = 0xFFFFFF70,
+	kW3DBlockLightNode = 0xFFFFFF71,
+	kW3DBlockModelNode = 0xFFFFFF72,
+	kW3DBlockViewNodeOld = 0xFFFFFF73,
+	kW3DBlockViewNode = 0xFFFFFF74
+};
+
+enum {
+	kW3DTextureZlib8 = 3,
+	kW3DTextureJpeg8 = 6,
+	kW3DTextureDeclaration = 7
+};
+
+enum {
+	kW3DElephantOld = 256
+};
+
+// Compression contexts of the geometry
+enum {
+	kContextNumVertices = 1,
+	kContextNumFaces,
+	kContextNumUpdates,
+	kContextNumTouched,
+	kContextPositionFace,
+	kContextPositionCorner,
+	kContextPositionSign,
+	kContextPositionDiff,
+	kContextNormalFace,
+	kContextNormalCorner,
+	kContextNormalSign,
+	kContextNormalZ,
+	kContextNormalAngle,		// Not used, the angles are uniform
+	kContextTexCoordCorner,
+	kContextTexCoordFace,
+	kContextTexCoordSign,
+	kContextTexCoordDiff,
+	kContextNumBones,
+	kContextBoneIndex,
+	kContextBoneWeight,
+	kContextUpdateFace,
+	kContextUpdateCorner,
+	kContextUpdateUp,
+	kContextUpdateDown,
+	kContextIndexType,
+	kContextIndexNew,
+	kContextIndexFace,
+	kContextIndexOffset,
+	kContextFaceFlags,
+	kContextCornerFlags,
+	kContextNeighborCorner,
+	kContextNeighborMesh,
+	kContextNeighborFace,
+	kContextNeighborJumpFace,
+	kContextNeighborJumpCount,
+	kContextNeighborUpdateFace
+};
+
+// Limits for damaged files. The end of the data does not stop a long loop
+// soon enough, as a compressed value may take next to no space.
+static const uint32 kMaxCount = 0x100000;
+static const uint32 kMaxBones = 256;
+
+struct W3DUpdate {
+	uint32 face;
+	uint corner;
+	uint32 vertex;
+	uint32 resolution;
+};
+
+struct W3DWorld::MeshState {
+	uint32 numVertices = 0;
+	uint32 numFaces = 0;
+	uint32 numUpdates = 0;
+	uint32 numChanges = 0;
+	bool hasPositions = false;
+	bool hasNormals = false;
+
+	Common::Array<uint32> changeResolutions;
+	uint32 change = 0;
+	uint32 updatesRead = 0;
+	Common::Array<W3DUpdate> pendingUpdates;
+};
+
+struct W3DWorld::ModelState {
+	Common::Array<MeshState> meshes;
+	bool hasNeighbors = false;
+	bool hasSyncTable = false;
+	float positionQuant = 0;
+	float texCoordQuant = 0;
+	float normalQuant = 0;
+	float angleQuant = 0;
+	uint32 resolution = 0;
+};
+
+template<typename T>
+static int findByName(const Common::Array<T> &list, const Common::String &name) {
+	for (uint i = 0; i < list.size(); i++) {
+		if (list[i].name == name)
+			return i;
+	}
+	return -1;
+}
+
+static Math::Vector3d readVector3(CIFXBitStreamX &stream) {
+	float x = stream.ReadF32X();
+	float y = stream.ReadF32X();
+	float z = stream.ReadF32X();
+	return Math::Vector3d(x, y, z);
+}
+
+static Math::Vector4d readVector4(CIFXBitStreamX &stream) {
+	float x = stream.ReadF32X();
+	float y = stream.ReadF32X();
+	float z = stream.ReadF32X();
+	float w = stream.ReadF32X();
+	return Math::Vector4d(x, y, z, w);
+}
+
+static Math::Matrix4 readMatrix(CIFXBitStreamX &stream) {
+	Math::Matrix4 matrix;
+	for (int col = 0; col < 4; col++)
+		for (int row = 0; row < 4; row++)
+			matrix(row, col) = stream.ReadF32X();
+	return matrix;
+}
+
+// A number below the limit, all are equally likely
+static uint32 readUniform(CIFXBitStreamX &stream, uint32 limit) {
+	if (limit == 0 || limit >= uACMaxRange - uACStaticFull)
+		return stream.ReadU32X();
+
+	uint32 value = stream.ReadCompressedU32X(uACStaticFull + limit);
+	return value ? value - 1 : stream.ReadU32X();
+}
+
+static void readSignedDiff(CIFXBitStreamX &stream, uint32 signContext, uint32 diffContext, float quant, float *result, int count) {
+	byte sign = stream.ReadCompressedU8X(signContext);
+	for (int i = 0; i < count; i++) {
+		result[i] = stream.ReadCompressedU32X(diffContext) * quant;
+		if (sign & (1 << i))
+			result[i] = -result[i];
+	}
+}
+
+static Math::Vector3d readVectorDiff(CIFXBitStreamX &stream, uint32 signContext, uint32 diffContext, float quant) {
+	float diff[3];
+	readSignedDiff(stream, signContext, diffContext, quant, diff, 3);
+	return Math::Vector3d(diff[0], diff[1], diff[2]);
+}
+
+bool W3DWorld::load(const byte *data, uint32 size) {
+	if (size < 16 || memcmp(data, "IFX\0", 4)) {
+		warning("W3DWorld::load(): Not a W3D file");
+		return false;
+	}
+
+	debugC(3, kDebugLoading, "W3DWorld::load(): version %d, %d bytes", READ_LE_UINT32(data + 8), size);
+
+	Common::Array<ModelState> states;
+	uint32 pos = 0;
+
+	while (size - pos >= 8) {
+		uint32 type = READ_LE_UINT32(data + pos);
+		uint32 blockSize = READ_LE_UINT32(data + pos + 4);
+		pos += 8;
+		if (blockSize > size - pos) {
+			warning("W3DWorld::load(): Block 0x%08x at %d is cut off", type, pos - 8);
+			return false;
+		}
+
+		debugC(5, kDebugLoading, "W3DWorld::load(): block 0x%08x at %d, %d bytes", type, pos - 8, blockSize);
+
+		const byte *block = data + pos;
+		CIFXBitStreamX stream(block, blockSize);
+		bool ok = true;
+
+		switch (type) {
+		case kW3DBlockMaterial:
+			ok = loadMaterial(stream);
+			break;
+		case kW3DBlockTexture:
+		case kW3DBlockTextureContinuation:
+			ok = loadTexture(stream, block, blockSize);
+			break;
+		case kW3DBlockShaderLitTexture:
+			ok = loadShader(stream);
+			break;
+		case kW3DBlockLight:
+			ok = loadLight(stream);
+			break;
+		case kW3DBlockGroupNode:
+			ok = loadNode(stream, kW3DNodeGroup);
+			break;
+		case kW3DBlockLightNode:
+			ok = loadNode(stream, kW3DNodeLight);
+			break;
+		case kW3DBlockModelNode:
+			ok = loadNode(stream, kW3DNodeModel);
+			break;
+		case kW3DBlockViewNodeOld:
+			ok = loadNode(stream, kW3DNodeView, true);
+			break;
+		case kW3DBlockViewNode:
+			ok = loadNode(stream, kW3DNodeView);
+			break;
+		case kW3DBlockModel:
+			ok = loadModel(stream, states);
+			break;
+		case kW3DBlockSyncTableOld:
+			stream.SetElephantX(kW3DElephantOld);
+			// fallthrough
+		case kW3DBlockSyncTable:
+			ok = loadSyncTable(stream, states);
+			break;
+		case kW3DBlockGeometryOld:
+			stream.SetElephantX(kW3DElephantOld);
+			// fallthrough
+		case kW3DBlockGeometry:
+			ok = loadGeometry(stream, states);
+			break;
+		case kW3DBlockMotionOld:
+			stream.SetElephantX(kW3DElephantOld);
+			// fallthrough
+		case kW3DBlockMotion:
+			ok = loadMotion(stream);
+			break;
+		default:
+			debugC(3, kDebugLoading, "W3DWorld::load(): Skipping block 0x%08x at %d", type, pos - 8);
+			break;
+		}
+
+		if (!ok || stream.err()) {
+			warning("W3DWorld::load(): Block 0x%08x at %d is damaged", type, pos - 8);
+			return false;
+		}
+
+		pos += blockSize;
+		pos += MIN<uint32>(-pos & 3, size - pos);
+	}
+
+	return finishModels(states);
+}
+
+bool W3DWorld::loadMaterial(CIFXBitStreamX &stream) {
+	W3DMaterial material;
+	material.name = stream.ReadIFXStringX();
+	uint32 attributes = stream.ReadU32X();
+
+	if (attributes & 0x01)
+		material.ambient = readVector4(stream);
+	if (attributes & 0x02)
+		material.diffuse = readVector4(stream);
+	if (attributes & 0x04)
+		material.specular = readVector4(stream);
+	if (attributes & 0x08)
+		material.emissive = readVector4(stream);
+	if (attributes & 0x10)
+		material.reflectivity = stream.ReadF32X();
+	if (attributes & 0x20)
+		material.opacity = stream.ReadF32X();
+	// Density and elasticity follow, not used
+
+	_materials.push_back(material);
+	return true;
+}
+
+bool W3DWorld::loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size) {
+	Common::String name = stream.ReadIFXStringX();
+	byte type = stream.ReadU8X();
+	if (stream.err())
+		return false;
+
+	int index = findByName(_textures, name);
+	if (index == -1) {
+		index = _textures.size();
+		_textures.push_back(W3DTexture());
+		_textures[index].name = name;
+	}
+
+	if (type == kW3DTextureDeclaration)
+		return true;
+
+	W3DTexture &texture = _textures[index];
+	bool isAlpha = type == kW3DTextureZlib8 || type == kW3DTextureJpeg8;
+	(isAlpha ? texture.alphaType : texture.type) = type;
+
+	uint32 header = 2 + name.size() + 1;
+	Common::Array<byte> &image = isAlpha ? texture.alphaData : texture.data;
+	image.push_back(Common::Array<byte>(data + header, size - header));
+	return true;
+}
+
+bool W3DWorld::loadShader(CIFXBitStreamX &stream) {
+	W3DShader shader;
+	shader.name = stream.ReadIFXStringX();
+	uint32 channels = stream.ReadU32X();
+	stream.ReadU32X();	// Layers which use the alpha channel of their texture
+
+	if (channels & 1)
+		shader.material = stream.ReadIFXStringX();
+
+	for (uint i = 0; i < 8; i++) {
+		if (!(channels & (0x10000 << i)))
+			continue;
+
+		W3DTextureLayer layer;
+		layer.index = i;
+		layer.texture = stream.ReadIFXStringX();
+		layer.intensity = stream.ReadF32X();
+		layer.blendFunction = stream.ReadU8X();
+		layer.blendSource = stream.ReadU8X();
+		layer.blendConstant = stream.ReadF32X();
+		layer.mode = stream.ReadU8X();
+		layer.textureTransform = readMatrix(stream);
+		layer.wrapTransform = readMatrix(stream);
+		layer.repeat = stream.ReadU8X() != 0;
+		shader.layers.push_back(layer);
+	}
+
+	_shaders.push_back(shader);
+	return true;
+}
+
+bool W3DWorld::loadLight(CIFXBitStreamX &stream) {
+	W3DLight light;
+	light.name = stream.ReadIFXStringX();
+
+	byte type = stream.ReadU8X();
+	if (type > kW3DLightSpot)
+		return false;
+	light.type = (W3DLightType)type;
+
+	byte attributes = stream.ReadU8X();
+	light.enabled = attributes & 1;
+	light.specular = attributes & 2;
+	light.spotDecay = attributes & 4;
+	light.color = readVector3(stream);
+	light.attenuation = readVector3(stream);
+	light.spotAngle = stream.ReadF32X();
+
+	_lights.push_back(light);
+	return true;
+}
+
+bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView) {
+	W3DNode node;
+	node.type = type;
+	node.name = stream.ReadIFXStringX();
+	node.parent = stream.ReadIFXStringX();
+	node.properties = stream.ReadIFXStringX();
+	node.transform = readMatrix(stream);
+
+	switch (type) {
+	case kW3DNodeGroup:
+		break;
+	case kW3DNodeLight:
+		node.resource = stream.ReadIFXStringX();
+		break;
+	case kW3DNodeModel:
+		node.resource = stream.ReadIFXStringX();
+		node.style = stream.ReadIFXStringX();
+		node.visibility = stream.ReadU32X() & 3;
+		node.shader = stream.ReadIFXStringX();
+		break;
+	case kW3DNodeView:
+		// The viewport and the fog follow
+		if (!isOldView)
+			node.orthographic = (stream.ReadU32X() & 1) != 0;
+		node.hither = stream.ReadF32X();
+		node.yon = stream.ReadF32X();
+		node.fieldOfView = stream.ReadF32X();
+		break;
+	}
+
+	_nodes.push_back(node);
+	return true;
+}
+
+bool W3DWorld::loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &states) {
+	W3DModelResource model;
+	ModelState state;
+
+	model.name = stream.ReadIFXStringX();
+	state.hasNeighbors = (stream.ReadU32X() & 2) != 0;
+
+	uint32 numMeshes = stream.ReadU32X();
+	if (numMeshes > kMaxCount)
+		return false;
+
+	for (uint i = 0; i < numMeshes && !stream.err(); i++) {
+		MeshState mesh;
+		mesh.numVertices = stream.ReadU32X();
+		mesh.numFaces = stream.ReadU32X();
+		mesh.numUpdates = stream.ReadU32X();
+		mesh.numChanges = stream.ReadU32X();
+		if (MAX(mesh.numVertices, mesh.numFaces) > kMaxCount || MAX(mesh.numUpdates, mesh.numChanges) > kMaxCount)
+			return false;
+		stream.ReadF32X();	// Bias of the sync table
+
+		uint32 attributes = stream.ReadU32X();
+		mesh.hasPositions = attributes & 1;
+		mesh.hasNormals = attributes & 2;
+		state.meshes.push_back(mesh);
+
+		model.meshes.push_back(W3DMesh());
+		model.meshes.back().texCoords.resize((attributes >> 4) & 15);
+	}
+
+	uint32 numStyles = stream.ReadU32X();
+	if (numStyles > kMaxCount)
+		return false;
+
+	for (uint i = 0; i < numStyles && !stream.err(); i++) {
+		W3DStyle style;
+		style.name = stream.ReadIFXStringX();
+		for (uint j = 0; j < numMeshes && !stream.err(); j++)
+			style.shaders.push_back(stream.ReadIFXStringX());
+		model.styles.push_back(style);
+	}
+
+	model.boundingCenter = readVector3(stream);
+	model.boundingRadius = stream.ReadF32X();
+	stream.ReadF32X();	// Crease angle of the normals
+
+	state.positionQuant = stream.ReadF32X();
+	state.texCoordQuant = stream.ReadF32X();
+	state.normalQuant = stream.ReadF32X();
+	state.angleQuant = stream.ReadF32X();
+	// Bone weight quantization and maximum resolution follow
+
+	// The states are found by the index of their model
+	int index = findByName(_modelResources, model.name);
+	if (index != -1) {
+		_modelResources[index] = model;
+		states[index] = state;
+	} else {
+		_modelResources.push_back(model);
+		states.push_back(state);
+	}
+	return true;
+}
+
+// At which resolution each change of a mesh happens
+bool W3DWorld::loadSyncTable(CIFXBitStreamX &stream, Common::Array<ModelState> &states) {
+	int index = findByName(_modelResources, stream.ReadIFXStringX());
+	if (index == -1)
+		return false;
+
+	ModelState &state = states[index];
+	for (auto &mesh : state.meshes) {
+		mesh.changeResolutions.clear();
+		uint32 resolution = 0;
+		for (uint32 i = 0; i < mesh.numChanges && !stream.err(); i++) {
+			resolution += stream.ReadCompressedU32X(1);
+			mesh.changeResolutions.push_back(resolution);
+		}
+	}
+
+	state.hasSyncTable = true;
+	return true;
+}
+
+bool W3DWorld::loadGeometry(CIFXBitStreamX &stream, Common::Array<ModelState> &states) {
+	int index = findByName(_modelResources, stream.ReadIFXStringX());
+	if (index == -1 || !states[index].hasSyncTable)
+		return false;
+
+	ModelState &state = states[index];
+	uint32 count = stream.ReadU32X();
+	if (count > kMaxCount)
+		return false;
+
+	for (uint32 i = 0; i < count; i++) {
+		state.resolution++;
+
+		bool isDone = true;
+		for (uint j = 0; j < state.meshes.size(); j++) {
+			MeshState &mesh = state.meshes[j];
+			if (mesh.change >= mesh.numChanges)
+				continue;
+
+			isDone = false;
+			if (mesh.changeResolutions[mesh.change] <= state.resolution &&
+					!loadGeometryChange(stream, state, mesh, _modelResources[index].meshes[j]))
+				return false;
+		}
+
+		if (isDone)
+			break;
+	}
+	return true;
+}
+
+// Reads which of the known vertices is closest to the new one
+static bool readReference(CIFXBitStreamX &stream, uint32 cornerContext, uint32 faceContext, const W3DMesh &mesh,
+		const Common::Array<uint32> &touched, uint32 &vertex, bool &hasVertex) {
+	byte corner = stream.ReadCompressedU8X(cornerContext);
+	hasVertex = corner != 4;
+	if (!hasVertex)
+		return true;
+
+	uint32 face = stream.ReadCompressedU32X(faceContext);
+	if (corner > 2 || face >= touched.size())
+		return false;
+
+	vertex = mesh.faces[touched[face]].vertices[corner];
+	return true;
+}
+
+static bool readNormal(CIFXBitStreamX &stream, float quant, float angleQuant, const Math::Vector3d &reference, Math::Vector3d &normal) {
+	if (!(quant > 0))
+		return false;
+
+	// The normal is stored in polar coordinates around the reference
+	byte sign = stream.ReadCompressedU8X(kContextNormalSign);
+	double z = MIN(stream.ReadCompressedU32X(kContextNormalZ) * quant, 1.0f);
+	double radius = sqrt((1.0 - z) * (1.0 + z));
+	double numAngles = 1.0 / quant * (M_PI / 2) * radius;
+	if (numAngles > 0x10000)
+		return false;
+
+	uint32 angleIndex = readUniform(stream, 1 + (uint32)(0.5f + numAngles));
+	double angle = radius > 0 ? angleIndex * angleQuant / radius : 0;
+	double x = radius * cos(angle);
+	double y = radius * sin(angle);
+
+	if (sign & 1)
+		x = -x;
+	if (sign & 2)
+		y = -y;
+	if (sign & 4)
+		z = -z;
+
+	if (fabs(reference.z()) < 1) {
+		double d = sqrt(1.0 - reference.z() * reference.z());
+		double x1 = (x * reference.x() * reference.z() - y * reference.y()) / d + z * reference.x();
+		double y1 = (x * reference.y() * reference.z() + y * reference.x()) / d + z * reference.y();
+		z = -x * d + z * reference.z();
+		x = x1;
+		y = y1;
+	}
+
+	normal = Math::Vector3d(x, y, z);
+	normal.normalize();
+	return true;
+}
+
+bool W3DWorld::loadGeometryChange(CIFXBitStreamX &stream, const ModelState &model, MeshState &state, W3DMesh &mesh) {
+	uint32 numVertices = stream.ReadCompressedU32X(kContextNumVertices);
+	uint32 numUpdates = stream.ReadCompressedU32X(kContextNumUpdates);
+	uint32 numFaces = stream.ReadCompressedU32X(kContextNumFaces);
+	uint32 numTouched = stream.ReadCompressedU32X(kContextNumTouched);
+
+	const uint32 firstVertex = mesh.positions.size();
+	if (stream.err() || numVertices > state.numVertices - firstVertex ||
+			numFaces > state.numFaces - mesh.faces.size() ||
+			numUpdates > state.numUpdates - state.updatesRead || numTouched > mesh.faces.size())
+		return false;
+
+	// The updates of the previous resolution are not visible yet
+	uint numDue = 0;
+	for (; numDue < state.pendingUpdates.size() && state.pendingUpdates[numDue].resolution + 2 <= model.resolution; numDue++) {
+		const W3DUpdate &update = state.pendingUpdates[numDue];
+		mesh.faces[update.face].vertices[update.corner] = update.vertex;
+	}
+	if (numDue)
+		state.pendingUpdates.erase(state.pendingUpdates.begin(), state.pendingUpdates.begin() + numDue);
+
+	Common::Array<uint32> touched;
+	uint32 face = 0;
+	for (uint32 i = 0; i < numTouched; i++) {
+		uint32 offset = readUniform(stream, mesh.faces.size() - face);
+		if (offset >= mesh.faces.size() - face)
+			return false;
+		face += offset;
+		touched.push_back(face);
+	}
+
+	for (uint32 i = 0; i < numVertices; i++) {
+		Math::Vector3d position, normal(0, 0, 1);
+		uint32 vertex = 0;
+		bool hasVertex = false;
+
+		if (state.hasPositions) {
+			if (!readReference(stream, kContextPositionCorner, kContextPositionFace, mesh, touched, vertex, hasVertex))
+				return false;
+			if (hasVertex)
+				position = mesh.positions[vertex];
+			position += readVectorDiff(stream, kContextPositionSign, kContextPositionDiff, model.positionQuant);
+		}
+
+		if (state.hasNormals) {
+			if (!readReference(stream, kContextNormalCorner, kContextNormalFace, mesh, touched, vertex, hasVertex))
+				return false;
+			Math::Vector3d reference = hasVertex ? mesh.normals[vertex] : normal;
+			if (!readNormal(stream, model.normalQuant, model.angleQuant, reference, normal))
+				return false;
+		}
+
+		for (auto &layer : mesh.texCoords) {
+			if (!readReference(stream, kContextTexCoordCorner, kContextTexCoordFace, mesh, touched, vertex, hasVertex))
+				return false;
+			Math::Vector2d texCoord = hasVertex ? layer[vertex] : Math::Vector2d(0.5f, 0.5f);
+			float diff[2];
+			readSignedDiff(stream, kContextTexCoordSign, kContextTexCoordDiff, model.texCoordQuant, diff, 2);
+			layer.push_back(texCoord + Math::Vector2d(diff[0], diff[1]));
+		}
+
+		// TODO: Keep the bones, for the skinned animation
+		uint32 numBones = stream.ReadCompressedU32X(kContextNumBones);
+		if (numBones > kMaxBones)
+			return false;
+		for (uint32 j = 0; j < numBones; j++) {
+			stream.ReadCompressedU32X(kContextBoneIndex);
+			if (j)
+				stream.ReadCompressedU32X(kContextBoneWeight);
+		}
+
+		if (stream.err())
+			return false;
+
+		mesh.positions.push_back(position);
+		mesh.normals.push_back(normal);
+	}
+
+	// Corners of the touched faces which move to another vertex
+	for (uint32 i = 0; i < numUpdates; i++) {
+		W3DUpdate update;
+		update.resolution = model.resolution;
+
+		uint32 index = stream.ReadCompressedU32X(kContextUpdateFace);
+		update.corner = stream.ReadCompressedU8X(kContextUpdateCorner);
+		uint32 up = stream.ReadCompressedU32X(kContextUpdateUp);
+		update.vertex = up ? firstVertex + up - 1 : stream.ReadU32X();
+
+		// The previous vertex, for the way back to a lower resolution
+		if (stream.ReadCompressedU8X(kContextUpdateDown) == 3)
+			stream.ReadU32X();
+
+		if (stream.err() || index >= touched.size() || update.corner > 2 || update.vertex >= mesh.positions.size())
+			return false;
+
+		update.face = touched[index];
+		state.pendingUpdates.push_back(update);
+	}
+
+	for (uint32 i = 0; i < numFaces; i++) {
+		W3DFace newFace;
+
+		for (int j = 0; j < 3; j++) {
+			byte type = stream.ReadCompressedU8X(kContextIndexType);
+			uint32 vertex;
+
+			if (type == 0) {
+				vertex = stream.ReadU32X();
+			} else if (type == 1) {
+				vertex = firstVertex + stream.ReadCompressedU32X(kContextIndexNew);
+			} else {
+				uint32 index = stream.ReadCompressedU32X(kContextIndexFace);
+				if (type > 4 || index >= touched.size())
+					return false;
+				vertex = mesh.faces[touched[index]].vertices[type - 2] + stream.ReadCompressedU32X(kContextIndexOffset);
+			}
+
+			if (vertex >= mesh.positions.size())
+				return false;
+			newFace.vertices[j] = vertex;
+		}
+
+		// The adjacent faces, only of use for some modifiers
+		if (model.hasNeighbors) {
+			stream.ReadCompressedU8X(kContextFaceFlags);
+			for (int j = 0; j < 3; j++)
+				stream.ReadCompressedU8X(kContextCornerFlags);
+
+			for (int j = 0; j < 3; j++) {
+				byte corner = stream.ReadCompressedU8X(kContextNeighborCorner);
+				if (corner < 3) {
+					stream.ReadCompressedU32X(kContextNeighborJumpFace);
+					stream.ReadCompressedU32X(kContextNeighborJumpCount);
+				} else {
+					stream.ReadCompressedU32X(kContextNeighborMesh);
+					if (corner == 4)
+						readUniform(stream, mesh.faces.size());
+					else
+						stream.ReadCompressedU32X(corner == 5 ? kContextNeighborFace : kContextNeighborUpdateFace);
+				}
+			}
+		}
+
+		if (stream.err())
+			return false;
+		mesh.faces.push_back(newFace);
+	}
+
+	state.updatesRead += numUpdates;
+	state.change++;
+	return true;
+}
+
+bool W3DWorld::finishModels(Common::Array<ModelState> &states) {
+	for (uint i = 0; i < states.size(); i++) {
+		for (uint j = 0; j < states[i].meshes.size(); j++) {
+			const MeshState &state = states[i].meshes[j];
+			W3DMesh &mesh = _modelResources[i].meshes[j];
+
+			for (const auto &update : state.pendingUpdates)
+				mesh.faces[update.face].vertices[update.corner] = update.vertex;
+
+			if (mesh.positions.size() != state.numVertices || mesh.faces.size() != state.numFaces) {
+				warning("W3DWorld::finishModels(): Mesh %d of model '%s' is not complete", j, _modelResources[i].name.c_str());
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+bool W3DWorld::loadMotion(CIFXBitStreamX &stream) {
+	W3DMotion motion;
+	motion.name = stream.ReadIFXStringX();
+	uint32 numTracks = stream.ReadU32X();
+	float timeQuant = stream.ReadF32X();
+	float rotationQuant = stream.ReadF32X();
+
+	for (uint32 i = 0; i < numTracks; i++) {
+		W3DTrack track;
+		track.name = stream.ReadIFXStringX();
+		uint32 numKeyFrames = stream.ReadU32X();
+		if (numKeyFrames > kMaxCount)
+			return false;
+		float positionQuant = stream.ReadF32X();
+		float scaleQuant = stream.ReadF32X();
+
+		// Each key frame is stored as the difference to the previous one
+		W3DKeyFrame key;
+		key.scale = Math::Vector3d(1, 1, 1);
+
+		for (uint32 j = 0; j < numKeyFrames; j++) {
+			if (j == 0 || j == numKeyFrames - 1) {
+				key.time += stream.ReadF32X();
+			} else {
+				float diff;
+				readSignedDiff(stream, uACContextMotionSignTime, uACContextMotionDiffTime, timeQuant, &diff, 1);
+				key.time += diff;
+			}
+
+			if (j == 0) {
+				key.position = readVector3(stream);
+				float w = stream.ReadF32X();
+				Math::Vector3d axis = readVector3(stream);
+				key.rotation = Math::Quaternion(axis.x(), axis.y(), axis.z(), w);
+				key.scale += readVector3(stream);
+			} else {
+				key.position += readVectorDiff(stream, uACContextMotionSignDisplacement, uACContextMotionDiffDisplacement, positionQuant);
+
+				byte sign = stream.ReadCompressedU8X(uACContextMotionSignRotation);
+				float axis[3];
+				double rest = 1.0;
+				for (int k = 0; k < 3; k++) {
+					axis[k] = MIN(stream.ReadCompressedU32X(uACContextMotionDiffRotation) * rotationQuant, 1.0f);
+					rest -= axis[k] * axis[k];
+					if (sign & (2 << k))
+						axis[k] = -axis[k];
+				}
+				float w = sqrt(fabs(rest));
+				key.rotation = key.rotation * Math::Quaternion(axis[0], axis[1], axis[2], sign & 1 ? -w : w);
+
+				key.scale += readVectorDiff(stream, uACContextMotionSignScale, uACContextMotionDiffScale, scaleQuant);
+			}
+
+			if (stream.err())
+				return false;
+			track.keyFrames.push_back(key);
+		}
+
+		if (stream.err())
+			return false;
+		motion.tracks.push_back(track);
+	}
+
+	_motions.push_back(motion);
+	return true;
+}
+
+} // End of namespace Director
