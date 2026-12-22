@@ -2490,11 +2490,11 @@ void Lingo::setTheChunk(Datum &chunk, int field, Datum &d) {
 	((TextCastMember *)member)->setChunkField(field, start, end, d);
 }
 
-void Lingo::getObjectProp(Datum &obj, Common::String &propName) {
+void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 	Datum d;
 	if (obj.type == OBJECT) {
 		if (obj.u.obj->hasProp(propName)) {
-			d = obj.u.obj->getProp(propName);
+			d = asRef ? obj.u.obj->getPropRef(propName) : obj.u.obj->getProp(propName);
 		} else {
 			g_lingo->lingoError("Lingo::getObjectProp: Object <%s> has no property '%s'", obj.asString(true).c_str(), propName.c_str());
 		}

@@ -151,6 +151,7 @@ static const struct FuncDescr {
 	{ LC::cb_objectcall,	"cb_objectcall",	"i" },
 	{ LC::cb_objectfieldassign, "cb_objectfieldassign", "s" },
 	{ LC::cb_objectfieldpush, "cb_objectfieldpush", "s" },
+	{ LC::cb_objectfieldrefpush, "cb_objectfieldrefpush", "s" },
 	{ LC::cb_varrefpush,	"cb_varrefpush",	"s" },
 	{ LC::cb_theassign,		"cb_theassign",		"s" },
 	{ LC::cb_theassign2,	"cb_theassign2",	"s" },
@@ -169,6 +170,7 @@ static const struct FuncDescr {
 	{ LC::cb_zeropush,		"cb_zeropush",		"" },
 	{ LC::c_stackpeek,		"c_stackpeek",		"i" },
 	{ LC::c_stackdrop,		"c_stackdrop",		"i" },
+	{ LC::c_stackswap,		"c_stackswap",		"" },
 	{ nullptr, nullptr, nullptr }
 };
 
@@ -584,6 +586,13 @@ void LC::c_stackdrop() {
 	for (int i = 0; i < dropCount; i++) {
 		g_lingo->pop();
 	}
+}
+
+void LC::c_stackswap() {
+	Datum d1 = g_lingo->pop();
+	Datum d2 = g_lingo->pop();
+	g_lingo->push(d1);
+	g_lingo->push(d2);
 }
 
 void LC::c_assign() {

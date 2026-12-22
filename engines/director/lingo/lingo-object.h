@@ -59,6 +59,8 @@ public:
 	virtual Symbol getMethod(const Common::String &methodName) = 0;
 	virtual bool hasProp(const Common::String &propName) = 0;
 	virtual Datum getProp(const Common::String &propName) = 0;
+	// The property itself instead of a copy, if its value can be changed in place
+	virtual Datum getPropRef(const Common::String &propName) { return getProp(propName); }
 	virtual Common::String getPropAt(uint32 index) = 0;
 	virtual uint32 getPropCount() = 0;
 	virtual void setProp(const Common::String &propName, const Datum &value, bool force = false) = 0;

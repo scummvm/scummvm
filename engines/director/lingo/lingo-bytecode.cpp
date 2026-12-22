@@ -70,6 +70,7 @@ static const LingoV4Bytecode lingoV4[] = {
 	{ 0x1d, LC::c_telldone,		"" },
 	{ 0x1e, LC::cb_list,		"" },
 	{ 0x1f, LC::cb_proplist,	"" },
+	{ 0x21, LC::c_stackswap,	"" },
 
 	{ 0x41, LC::c_intpush,		"B" },
 	{ 0x42, LC::c_argcnoretpush,"b" },
@@ -107,6 +108,7 @@ static const LingoV4Bytecode lingoV4[] = {
 	{ 0x65, LC::c_stackdrop, 	"b" },
 	{ 0x66, LC::cb_v4theentitynamepush, "bN" },
 	{ 0x67, LC::cb_call,		"bN" }, // D5+ objcall
+	{ 0x70, LC::cb_objectfieldrefpush, "bN" },
 
 	{ 0x81, LC::c_intpush,		"W" },
 	{ 0x82, LC::c_argcnoretpush,"w" },
@@ -143,6 +145,11 @@ static const LingoV4Bytecode lingoV4[] = {
 	{ 0xa5, LC::c_stackdrop, 	"w" },
 	{ 0xa6, LC::cb_v4theentitynamepush, "wN" },
 	{ 0xa7, LC::cb_call,		"wN" }, // D5+ objcall
+	{ 0xae, LC::c_intpush,		"W" },
+	{ 0xb0, LC::cb_objectfieldrefpush, "wN" },
+
+	{ 0xef, LC::c_intpush,		"L" },
+	{ 0xf1, LC::c_floatpush,	"F" },
 	{ 0, nullptr, nullptr }
 };
 
@@ -593,6 +600,14 @@ void LC::cb_objectfieldassign() {
 	Datum value = g_lingo->pop();
 	Datum object = g_lingo->pop();
 	g_lingo->setObjectProp(object, fieldName, value);
+}
+
+// Used instead of cb_objectfieldpush in the middle of a chain: the position in
+// "x.position.z". Changing a part of the result changes the property, too.
+void LC::cb_objectfieldrefpush() {
+	Common::String fieldName = g_lingo->readString();
+	Datum object = g_lingo->pop();
+	g_lingo->getObjectProp(object, fieldName, true);
 }
 
 void LC::cb_objectfieldpush() {
@@ -1534,6 +1549,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 				size_t argc = strlen(g_lingo->_lingoV4[opcode]->proto);
 				if (argc) {
 					bool codeName = false;
+					bool codeAsFloat = false;
 					int arg = 0;
 					for (uint c = 0; c < argc; c++) {
 						switch (g_lingo->_lingoV4[opcode]->proto[c]) {
@@ -1568,6 +1584,17 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 							byteOffsets.push_back(_currentAssembly->size());
 							arg = (int16)READ_BE_INT16(&codeStore[pointer]);
 							pointer += 2;
+							break;
+						case 'L':
+						case 'F':
+							// read one int32 or float as an argument
+							for (int b = 0; b < 4; b++) {
+								offsetList.push_back(_currentAssembly->size());
+								byteOffsets.push_back(_currentAssembly->size());
+							}
+							arg = (int32)READ_BE_UINT32(&codeStore[pointer]);
+							codeAsFloat = g_lingo->_lingoV4[opcode]->proto[c] == 'F';
+							pointer += 4;
 							break;
 						case 'n':
 							// argument is negative
@@ -1612,6 +1639,8 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 					}
 					if (codeName) {
 						codeString(_assemblyArchive->getName(arg).c_str());
+					} else if (codeAsFloat) {
+						codeFloat(READ_BE_FLOAT32(&codeStore[pointer - 4]));
 					} else {
 						codeInt(arg);
 					}
@@ -1634,6 +1663,19 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 					byteOffsets.push_back(_currentAssembly->size());
 					codeInt((uint)codeStore[pointer]);
 					pointer += 1;
+				} else if (opcode >= 0xc0) { // 5 byte instruction
+					int arg = (int32)READ_BE_UINT32(&codeStore[pointer]);
+					debugC(5, kDebugCompile, "Unimplemented opcode: 0x%02x (%d)", opcode, arg);
+					offsetList.push_back(_currentAssembly->size());
+					byteOffsets.push_back(_currentAssembly->size());
+					code1(LC::cb_unk1);
+					codeInt(opcode);
+					for (int b = 0; b < 4; b++) {
+						offsetList.push_back(_currentAssembly->size());
+						byteOffsets.push_back(_currentAssembly->size());
+					}
+					codeInt(arg);
+					pointer += 4;
 				} else { // 3 byte instruction
 					debugC(5, kDebugCompile, "Unimplemented opcode: 0x%02x (%d, %d)", opcode, (uint)codeStore[pointer], (uint)codeStore[pointer+1]);
 					offsetList.push_back(_currentAssembly->size());
