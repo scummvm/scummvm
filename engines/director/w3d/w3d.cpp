@@ -1272,14 +1272,20 @@ W3DWorld::List<W3DNode> W3DWorld::getChildren(const W3DNode &node) const {
 	return children;
 }
 
-bool W3DWorld::isInWorld(const W3DNode &node) const {
+bool W3DWorld::isAncestor(const W3DNode &ancestor, const W3DNode &node) const {
 	const W3DNode *parent = &node;
+	// The limit is for damaged files, where nodes can be their own parents
 	for (uint i = 0; parent && i <= _nodes.size(); i++) {
-		if (parent->name.equalsIgnoreCase("World"))
+		if (parent == &ancestor)
 			return true;
 		parent = getParent(*parent);
 	}
 	return false;
+}
+
+bool W3DWorld::isInWorld(const W3DNode &node) const {
+	const int world = find(_nodes, "World");
+	return world >= 0 && isAncestor(*_nodes[world], node);
 }
 
 Math::Matrix4 W3DWorld::getWorldTransform(const W3DNode &node) const {

@@ -571,6 +571,8 @@ public:
 	W3DMaterial *getMaterial(const W3DShader &shader);
 	const W3DMaterial *getMaterial(const W3DShader &shader) const { return const_cast<W3DWorld *>(this)->getMaterial(shader); }
 	bool isInWorld(const W3DNode &node) const;
+	// Also true for the node itself
+	bool isAncestor(const W3DNode &ancestor, const W3DNode &node) const;
 
 	// Creation from Lingo. The name has to be free.
 	Common::SharedPtr<W3DShader> newShader(const Common::String &name);

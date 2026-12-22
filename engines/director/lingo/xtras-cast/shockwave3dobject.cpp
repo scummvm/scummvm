@@ -1666,13 +1666,9 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			g_lingo->lingoError("Wrong type");
 			return;
 		}
-		const W3DNode *ancestor = parent ? &parent->node() : nullptr;
-		for (uint i = 0; ancestor && i <= _world->_nodes.size(); i++) {
-			if (ancestor == &node()) {
-				g_lingo->lingoError("%s cannot be its own parent", asString().c_str());
-				return;
-			}
-			ancestor = _world->getParent(*ancestor);
+		if (parent && _world->isAncestor(node(), parent->node())) {
+			g_lingo->lingoError("%s cannot be its own parent", asString().c_str());
+			return;
 		}
 		_world->setParent(node(), parent ? parent->node().name : Common::String());
 		return;
@@ -2432,6 +2428,33 @@ static void m_changeModifier(int nargs) {
 	g_lingo->push(Datum((int)isChanged));
 }
 
+// addChild(node, #preserveWorld or #preserveParent), which transform of the child stays
+static void m_addChild(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	g_lingo->pushVoid();
+	if (!checkNode())
+		return;
+	const Shockwave3DObject *child = toObject(args[0]);
+	if (!child || !child->isNode()) {
+		g_lingo->lingoError("Wrong type");
+		return;
+	}
+	const bool isLocal = args.size() > 1 && args[1].type == SYMBOL && args[1].u.s->equalsIgnoreCase("preserveParent");
+	if (args.size() > 1 && !isLocal && (args[1].type != SYMBOL || !args[1].u.s->equalsIgnoreCase("preserveWorld"))) {
+		g_lingo->lingoError("Invalid parameter");
+		return;
+	}
+
+	W3DWorld &world = getMe()->world();
+	W3DNode &parent = getMe()->node(), &node = child->node();
+	if (world.isAncestor(node, parent))	// Director ignores it too
+		return;
+	Math::Matrix4 toParent = world.getWorldTransform(parent);
+	if (!isLocal && toParent.inverse())
+		node.transform = toParent * world.getWorldTransform(node);
+	world.setParent(node, parent.name);
+}
+
 static void m_addToWorld(int nargs) {
 	if (checkNode())
 		getMe()->world().setParent(getMe()->node(), "World");
@@ -2590,6 +2613,7 @@ static void m_generateNormals(int nargs) {
 }
 
 static const MethodProto methods[] = {
+	{ "addChild",			m_addChild,									1, 2, 850 },
 	{ "add",				m_addLayer,									0, 0, 850 },
 	{ "addModifier",		m_changeModifier<true>,						1, 1, 850 },
 	{ "addToWorld",			m_addToWorld,								0, 0, 850 },
