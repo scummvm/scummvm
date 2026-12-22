@@ -73,15 +73,9 @@ void BlueIceEngine::initGameState() {
 	}
 	memset(_sparkDone, 0, sizeof(_sparkDone));
 
-	static const char *const initialRoomNames[kRoomNameCount] = {
-		"eye", "house", "pond", "sky", "sun", "hall", "pantry", "library", "drink", "music",
-		"loo", "dining", "mouse", "kitchen", "cellar", "garden1", "garden2", "kiss", "drawing",
-		"painting", "chimney", "win", "stairs", "bedroom", "bathroom", "mouth", "lab", "Attic",
-		"Video", ""
-	};
 	memset(_roomNames, 0, sizeof(_roomNames));
 	for (int i = 0; i < kRoomNameCount; i++)
-		Common::strlcpy(_roomNames[i], initialRoomNames[i], kRoomNameSize);
+		Common::strlcpy(_roomNames[i], kInitialRoomNames[i], kRoomNameSize);
 	_curMarkerSlot = 0;
 
 	roomTimersReset();
