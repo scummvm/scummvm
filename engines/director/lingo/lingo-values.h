@@ -75,6 +75,7 @@ public:
 	bool binaryOp(char op, const Datum &d1, const Datum &d2, Datum &result) override;
 
 	void getRGB(byte &r, byte &g, byte &b) const;
+	int getPaletteIndex() const { return _isPaletteIndex ? _paletteIndex : -1; }	// -1 for RGB colors
 
 private:
 	bool _isPaletteIndex;
@@ -125,15 +126,17 @@ private:
 	Math::Matrix4 *_matrix;
 };
 
-// The image of a member, D8+
-// shortcut: it is a copy which can only be read, the drawing methods and
-// image() need their own implementation once there is a movie which uses them
+// image() and the image of a member, D8+
+// shortcut: the one of a member is a copy, and copyPixels(), draw() and others
+// are missing, they need to be added once there is a movie which uses them
 class ImageObject : public ValueObject<ImageObject> {
 public:
 	typedef Common::SharedPtr<Graphics::Surface> SurfacePtr;
 
-	// The surface is 32-bit RGBA, with a color depth it had before
-	ImageObject(const SurfacePtr &surface, int depth);
+	// White. The palette is also used for the indexes given for RGB images.
+	ImageObject(int width, int height, int depth, bool hasAlpha, const byte *palette, uint paletteSize);
+	// A copy of a surface, which is an 8-bit one for a depth of up to 8, otherwise 32-bit RGBA
+	ImageObject(const Graphics::Surface &surface, int depth, const byte *palette, uint paletteSize);
 	ImageObject(const ImageObject &src);
 
 	Common::String asString() override;
@@ -141,11 +144,26 @@ public:
 	Datum getProp(const Common::String &propName) override;
 	bool equals(const AbstractObject *obj) const override;
 
-	const Graphics::Surface &getSurface() const { return *_surface; }
+	// A copy as 32-bit RGBA. The caller has to free it.
+	Graphics::Surface *getRGBImage() const;
+
+	// Return false outside of the image
+	bool getPixel(int x, int y, uint32 &pixel) const;
+	bool setPixel(int x, int y, uint32 pixel);
+	bool fill(Common::Rect rect, uint32 pixel);
+
+	// Between colors and pixels, which are palette indexes or ARGB
+	Datum getColor(uint32 pixel) const;
+	bool getPixel(const Datum &color, uint32 &pixel) const;
 
 private:
+	void setPalette(const byte *palette, uint size);
+	bool isIndexed() const { return _depth <= 8; }
+
 	SurfacePtr _surface;
+	Common::Array<byte> _palette;
 	int _depth;
+	bool _hasAlpha = false;
 };
 
 namespace LingoValues {
@@ -168,6 +186,7 @@ bool getRotation(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
 bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix);
 
 void b_color(int nargs);
+void b_image(int nargs);
 void b_paletteIndex(int nargs);
 void b_rgb(int nargs);
 void b_transform(int nargs);

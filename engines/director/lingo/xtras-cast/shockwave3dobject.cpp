@@ -1646,10 +1646,8 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 					g_lingo->lingoError("Image expected");
 					return Datum();
 				}
-				Graphics::Surface *copy = new Graphics::Surface();
-				copy->copyFrom(image->getSurface());
 				texture->source = kW3DTextureFromImage;
-				texture->image = makeTextureImage(copy);
+				texture->image = makeTextureImage(image->getRGBImage());
 			}
 		}
 		texture->name = name;

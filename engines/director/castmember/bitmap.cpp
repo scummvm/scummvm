@@ -932,16 +932,22 @@ CollisionTest BitmapCastMember::isWithin(const Common::Rect &bbox, const Common:
 	return kCollisionYes;
 }
 
+void BitmapCastMember::getPaletteColors(const byte *&colors, uint &count) {
+	const PaletteV4 *palette = _clut.isNull() ? nullptr : g_director->getPalette(_clut);
+	if (_bitsPerPixel == 2)
+		palette = &g_director->getLoaded4Palette();
+	colors = palette ? palette->palette : g_director->_wm->getPalette();
+	count = palette ? palette->length : g_director->_wm->getPaletteSize();
+}
+
 Graphics::Surface *BitmapCastMember::getRGBImage() {
 	load();
 	if (!_picture || !_picture->_surface.getPixels())
 		return nullptr;
 
-	const PaletteV4 *palette = _clut.isNull() ? nullptr : g_director->getPalette(_clut);
-	if (_bitsPerPixel == 2)
-		palette = &g_director->getLoaded4Palette();
-	const byte *colors = palette ? palette->palette : g_director->_wm->getPalette();
-	uint count = palette ? palette->length : g_director->_wm->getPaletteSize();
+	const byte *colors;
+	uint count;
+	getPaletteColors(colors, count);
 	return _picture->_surface.convertTo(Graphics::PixelFormat::createFormatRGBA32(), colors, count);
 }
 
@@ -953,12 +959,21 @@ Datum BitmapCastMember::getProp(const Common::String &propName) {
 	if (g_director->getVersion() < 800 || !propName.equalsIgnoreCase("image"))
 		return CastMember::getProp(propName);
 
-	Graphics::Surface *image = getRGBImage();
-	if (!image) {
+	load();
+	if (!_picture || !_picture->_surface.getPixels()) {
 		g_lingo->lingoError("Member %s has no image", _name.c_str());
 		return Datum();
 	}
-	return Datum(new ImageObject(ImageObject::SurfacePtr(image, Graphics::SurfaceDeleter()), _bitsPerPixel));
+	const byte *colors;
+	uint count;
+	getPaletteColors(colors, count);
+	if (_picture->_surface.format.bytesPerPixel == 1)
+		return Datum(new ImageObject(_picture->_surface, MIN<int>(_bitsPerPixel, 8), colors, count));
+	Graphics::Surface *image = getRGBImage();
+	Datum result(new ImageObject(*image, MAX<int>(_bitsPerPixel, 16), colors, count));
+	image->free();
+	delete image;
+	return result;
 }
 
 bool BitmapCastMember::hasField(int field) {

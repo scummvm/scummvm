@@ -24,6 +24,8 @@
 #include "math/utils.h"
 
 #include "director/director.h"
+#include "director/movie.h"
+#include "director/util.h"
 #include "director/lingo/lingo-values.h"
 
 namespace Director {
@@ -450,10 +452,118 @@ bool TransformObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum 
 
 // Images
 
-ImageObject::ImageObject(const SurfacePtr &surface, int depth) : ValueObject("image"), _surface(surface), _depth(depth) {
+ImageObject::ImageObject(int width, int height, int depth, bool hasAlpha, const byte *palette, uint paletteSize) :
+		ValueObject("image"), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(depth), _hasAlpha(hasAlpha) {
+	setPalette(palette, paletteSize);
+	_surface->create(width, height, isIndexed() ? Graphics::PixelFormat::createFormatCLUT8() : Graphics::PixelFormat::createFormatRGBA32());
+	fill(Common::Rect(width, height), isIndexed() ? 0 : 0xffffffff);
 }
 
-ImageObject::ImageObject(const ImageObject &src) : ValueObject(src), _surface(src._surface), _depth(src._depth) {
+ImageObject::ImageObject(const Graphics::Surface &surface, int depth, const byte *palette, uint paletteSize) :
+		ValueObject("image"), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(depth), _hasAlpha(depth == 32) {
+	setPalette(palette, paletteSize);
+	_surface->copyFrom(surface);
+}
+
+ImageObject::ImageObject(const ImageObject &src) :
+		ValueObject(src), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _palette(src._palette), _depth(src._depth), _hasAlpha(src._hasAlpha) {
+	_surface->copyFrom(*src._surface);
+}
+
+// All the 256 entries are there. The ones after the end repeat the others, as
+// some of the images with less colors have pixels like 255 for the last one.
+void ImageObject::setPalette(const byte *palette, uint size) {
+	static const byte blackAndWhite[] = { 255, 255, 255, 0, 0, 0 };
+	if (_depth == 1 || !palette || !size) {
+		palette = blackAndWhite;
+		size = 2;
+	}
+	if (isIndexed())
+		size = MIN<uint>(size, 1 << _depth);
+	_palette.resize(256 * 3);
+	for (uint i = 0; i < _palette.size(); i++)
+		_palette[i] = palette[i % (size * 3)];
+}
+
+Graphics::Surface *ImageObject::getRGBImage() const {
+	Graphics::Surface *image = _surface->convertTo(Graphics::PixelFormat::createFormatRGBA32(), _palette.data(), 256);
+	if (!isIndexed() && !_hasAlpha) {
+		const uint32 opaque = image->format.ARGBToColor(255, 0, 0, 0);
+		for (int y = 0; y < image->h; y++)
+			for (int x = 0; x < image->w; x++)
+				image->setPixel(x, y, image->getPixel(x, y) | opaque);
+	}
+	return image;
+}
+
+bool ImageObject::getPixel(int x, int y, uint32 &pixel) const {
+	if (x < 0 || y < 0 || x >= _surface->w || y >= _surface->h)
+		return false;
+	pixel = _surface->getPixel(x, y);
+	if (isIndexed()) {
+		pixel &= (1 << _depth) - 1;
+	} else {
+		byte a, r, g, b;
+		_surface->format.colorToARGB(pixel, a, r, g, b);
+		pixel = a << 24 | r << 16 | g << 8 | b;
+	}
+	return true;
+}
+
+bool ImageObject::setPixel(int x, int y, uint32 pixel) {
+	return x >= 0 && y >= 0 && fill(Common::Rect(x, y, x + 1, y + 1), pixel);
+}
+
+bool ImageObject::fill(Common::Rect rect, uint32 pixel) {
+	rect.left = MAX<int>(rect.left, 0);
+	rect.top = MAX<int>(rect.top, 0);
+	rect.right = MIN<int>(rect.right, _surface->w);
+	rect.bottom = MIN<int>(rect.bottom, _surface->h);
+	if (rect.left >= rect.right || rect.top >= rect.bottom)
+		return false;
+
+	if (isIndexed())
+		pixel &= (1 << _depth) - 1;
+	else if (_depth == 16)
+		pixel = 0xff000000 | (pixel & 0xf8f8f8);
+	if (!isIndexed())
+		pixel = _surface->format.ARGBToColor(pixel >> 24, pixel >> 16, pixel >> 8, pixel);
+	_surface->fillRect(rect, pixel);
+	return true;
+}
+
+Datum ImageObject::getColor(uint32 pixel) const {
+	return Datum(isIndexed() ? new ColorObject(pixel) : new ColorObject(pixel >> 16, pixel >> 8, pixel));
+}
+
+bool ImageObject::getPixel(const Datum &color, uint32 &pixel) const {
+	const ColorObject *object = LingoValues::toColor(color);
+	if (!object)
+		return false;
+
+	int index = object->getPaletteIndex();
+	byte r, g, b;
+	object->getRGB(r, g, b);
+	if (isIndexed()) {
+		pixel = index;
+		// The last one of the nearest colors
+		for (int i = 0, best = INT_MAX; index < 0 && i < 1 << _depth; i++) {
+			const byte *entry = &_palette[i * 3];
+			const int distance = (entry[0] - r) * (entry[0] - r) + (entry[1] - g) * (entry[1] - g) + (entry[2] - b) * (entry[2] - b);
+			if (distance <= best) {
+				best = distance;
+				pixel = i;
+			}
+		}
+	} else {
+		if (index >= 0) {
+			r = _palette[index * 3];
+			g = _palette[index * 3 + 1];
+			b = _palette[index * 3 + 2];
+		}
+		pixel = 0xff000000 | r << 16 | g << 8 | b;
+	}
+	return true;
 }
 
 Common::String ImageObject::asString() {
@@ -739,6 +849,72 @@ static void m_transformInterpolateTo(int nargs) {
 	g_lingo->pushVoid();
 }
 
+// The coordinates of a point or a rect, or as many numbers. They are removed from the arguments.
+static bool takeCoords(Common::Array<Datum> &args, DatumType type, uint count, int *coords) {
+	const bool isList = !args.empty() && args[0].type == type;
+	const Common::Array<Datum> &values = isList ? args[0].u.farr->arr : args;
+	if (values.size() < count)
+		return false;
+	for (uint i = 0; i < count; i++) {
+		if (!isNumber(values[i]))
+			return false;
+		coords[i] = values[i].asInt();
+	}
+	args.erase(args.begin(), args.begin() + (isList ? 1 : count));
+	return true;
+}
+
+// getPixel(x, y [, #integer])
+static void m_imageGetPixel(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	const ImageObject *me = getMe<ImageObject>();
+	int coords[2];
+	uint32 pixel;
+	if (!takeCoords(args, POINT, 2, coords) || !me->getPixel(coords[0], coords[1], pixel))
+		g_lingo->push(Datum(0));
+	else if (!args.empty() && args[0].type == SYMBOL && args[0].u.s->equalsIgnoreCase("integer"))
+		g_lingo->push(Datum((int)pixel));
+	else
+		g_lingo->push(me->getColor(pixel));
+}
+
+// setPixel(x, y, color or number)
+static void m_imageSetPixel(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	ImageObject *me = getMe<ImageObject>();
+	int coords[2];
+	uint32 pixel;
+	bool isSet = false;
+	if (takeCoords(args, POINT, 2, coords) && !args.empty()) {
+		if (me->getPixel(args[0], pixel))
+			isSet = me->setPixel(coords[0], coords[1], pixel);
+		else if (isNumber(args[0]))
+			isSet = me->setPixel(coords[0], coords[1], (uint32)args[0].asInt());
+	}
+	g_lingo->push(Datum((int)isSet));
+}
+
+// fill(left, top, right, bottom [, color])
+// shortcut: there are no shapes, borders and filling of an area around a point
+static void m_imageFill(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	ImageObject *me = getMe<ImageObject>();
+	int coords[4];
+	const bool isPoints = args.size() > 1 && args[0].type == POINT && args[1].type == POINT;
+	if (!(isPoints ? takeCoords(args, POINT, 2, coords) && takeCoords(args, POINT, 2, coords + 2) : takeCoords(args, RECT, 4, coords))) {
+		g_lingo->push(Datum(0));
+		return;
+	}
+
+	// Anything but a color is ignored
+	uint32 pixel;
+	if (args.empty() || !me->getPixel(args[0], pixel))
+		me->getPixel(Datum(new ColorObject(255, 255, 255)), pixel);
+	for (int &it : coords)
+		it = CLIP<int>(it, INT16_MIN, INT16_MAX);
+	g_lingo->push(Datum((int)me->fill(coords[0] < coords[2] && coords[1] < coords[3] ? Common::Rect(coords[0], coords[1], coords[2], coords[3]) : Common::Rect(), pixel)));
+}
+
 static const MethodProto colorMethods[] = {
 	{ "duplicate",			m_duplicate<ColorObject>,				0, 0, 700 },
 	{ "hexString",			m_colorHexString,						0, 0, 700 },
@@ -784,6 +960,9 @@ static const MethodProto transformMethods[] = {
 
 static const MethodProto imageMethods[] = {
 	{ "duplicate",			m_duplicate<ImageObject>,				0, 0, 800 },
+	{ "fill",				m_imageFill,							1, 6, 800 },
+	{ "getPixel",			m_imageGetPixel,						1, 3, 800 },
+	{ "setPixel",			m_imageSetPixel,						2, 3, 800 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
@@ -839,6 +1018,33 @@ void b_color(int nargs) {
 		g_lingo->lingoError("color: Wrong parameters");
 		g_lingo->pushVoid();
 	}
+}
+
+// image(width, height, depth [, alpha depth] [, palette])
+void b_image(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	const int width = args[0].asInt(), height = args[1].asInt();
+	int depth = args[2].asInt();
+	if (depth == 24)
+		depth = 32;
+	if (width < 0 || height < 0 || width > INT16_MAX || height > INT16_MAX || (depth != 1 && depth != 2 && depth != 4 && depth != 8 && depth != 16 && depth != 32)) {
+		g_lingo->pushVoid();
+		return;
+	}
+
+	bool hasAlpha = false;
+	CastMemberID clut = g_director->getCurrentMovie()->_defaultPalette;
+	for (uint i = 3; i < args.size(); i++) {
+		if (args[i].type == INT)
+			hasAlpha = args[i].u.i != 0;
+		else if (args[i].isCastRef())
+			clut = *args[i].u.cast;
+		else if (args[i].type == SYMBOL)
+			getPaletteBySymbol(*args[i].u.s, clut);
+	}
+	const PaletteV4 *palette = depth == 2 ? &g_director->getLoaded4Palette() : g_director->getPalette(clut);
+	g_lingo->push(Datum(new ImageObject(width, height, depth, hasAlpha,
+		palette ? palette->palette : g_director->getPalette(), palette ? palette->length : g_director->getPaletteColorCount())));
 }
 
 void b_vector(int nargs) {

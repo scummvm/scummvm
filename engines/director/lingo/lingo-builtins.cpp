@@ -74,6 +74,7 @@ static const BuiltinProto builtins[] = {
 	{ "void",			LB::b_void,			0, 0, 600, FBLTIN },	// 					D6 f
 	// Colors and 3D math
 	{ "color",			LingoValues::b_color,			2, 4, 700, FBLTIN },	//					D7 f
+	{ "image",			LingoValues::b_image,			3, 5, 800, FBLTIN },	//					D8 f
 	{ "paletteIndex",	LingoValues::b_paletteIndex,	1, 1, 700, FBLTIN },	//					D7 f
 	{ "rgb",			LingoValues::b_rgb,				1, 3, 700, FBLTIN },	//					D7 f
 	{ "transform",		LingoValues::b_transform,		0, 0, 850, FBLTIN },	//					D8.5 f

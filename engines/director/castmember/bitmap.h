@@ -60,6 +60,7 @@ public:
 
 	// A copy as 32-bit RGBA, or nullptr. The caller has to free it.
 	Graphics::Surface *getRGBImage();
+	void getPaletteColors(const byte *&colors, uint &count);
 	PictureReference *getPicture() const;
 	void setPicture(PictureReference &picture);
 	void setPicture(Image::ImageDecoder &image, bool adjustSize);
