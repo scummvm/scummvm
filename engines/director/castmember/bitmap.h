@@ -65,8 +65,9 @@ public:
 
 	Graphics::Surface *getRGBImage() override;
 	void getPaletteColors(const byte *&colors, uint &count);
-	PictureReference *getPicture() const;
+	PictureReference *getPicture();
 	void setPicture(PictureReference &picture);
+	void convertToStage();
 	void setPicture(Image::ImageDecoder &image, bool adjustSize);
 
 	// For image objects, which read and change it. It has either 8 bits or is

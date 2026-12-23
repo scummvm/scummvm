@@ -984,13 +984,20 @@ void BitmapCastMember::unload() {
 	_loaded = false;
 }
 
-PictureReference *BitmapCastMember::getPicture() const {
+PictureReference *BitmapCastMember::getPicture() {
+	load();
 	auto picture = new PictureReference;
 
 	// Not sure if we can make the assumption that the owning
 	// BitmapCastMember will live as long as any reference,
 	// so we'll make a copy of the Picture.
 	picture->_picture = new Picture(*_picture);
+	if (!_external && _picture->_surface.format.bytesPerPixel == 1) {
+		const byte *colors;
+		uint count;
+		getPaletteColors(colors, count);
+		picture->_picture->copyPalette(colors, count);
+	}
 
 	return picture;
 }
@@ -1017,9 +1024,45 @@ Common::Rect BitmapCastMember::getNonWhiteRect(const Graphics::Surface &surface)
 	return right ? Common::Rect(left, top, right, bottom) : Common::Rect();
 }
 
+// Assigned pictures get the depth and the palette of the stage
+void BitmapCastMember::convertToStage() {
+	Movie *movie = g_director->getCurrentMovie();
+	const bool isIndexed = g_director->_pixelformat.bytesPerPixel == 1;
+	_bitsPerPixel = isIndexed ? 8 : 32;
+	_clut = isIndexed ? movie->getScore()->getCurrentPalette() : movie->_defaultPalette;
+	if (_clut.isNull())
+		_clut = movie->_defaultPalette;
+	_external = false;
+
+	Graphics::Surface &surface = _picture->_surface;
+	if (!surface.getPixels())
+		return;
+
+	const Graphics::PixelFormat format = isIndexed ? Graphics::PixelFormat::createFormatCLUT8() : Graphics::PixelFormat::createFormatRGBA32();
+	const byte *palette = g_director->getPalette();
+	const int count = g_director->getPaletteColorCount();
+	const bool hasPalette = _picture->getPaletteCount() > 0;
+	Graphics::Surface *converted = surface.convertTo(format, hasPalette ? _picture->_palette : palette, hasPalette ? _picture->getPaletteCount() : count,
+		isIndexed ? palette : nullptr, isIndexed ? count : 0, Graphics::kDitherNaive);
+	if (isIndexed && surface.format.bytesPerPixel == 1) {
+		// White and black stay the first and the last color
+		for (int y = 0; y < surface.h; y++) {
+			for (int x = 0; x < surface.w; x++) {
+				const uint32 color = surface.getPixel(x, y);
+				if (color == 0 || color == 255)
+					converted->setPixel(x, y, color);
+			}
+		}
+	}
+	surface.free();
+	surface = *converted;	// Takes the pixels
+	delete converted;
+}
+
 void BitmapCastMember::setPicture(PictureReference &picture) {
 	delete _picture;
 	_picture = new Picture(*picture._picture);
+	convertToStage();
 
 	// Director cuts off the white border
 	const Common::Rect rect = getNonWhiteRect(_picture->_surface);
@@ -1145,6 +1188,11 @@ void BitmapCastMember::getPaletteColors(const byte *&colors, uint &count) {
 	const PaletteV4 *palette = _clut.isNull() ? nullptr : g_director->getPalette(_clut);
 	if (_bitsPerPixel == 2)
 		palette = &g_director->getLoaded4Palette();
+	if (_bitsPerPixel == 4) {
+		// The same ones as for drawing
+		const auto &palettes = g_director->getLoaded16Palettes();
+		palette = &palettes.getVal(palettes.contains(_clut) ? _clut : CastMemberID(kClutSystemMac, -1));
+	}
 	colors = palette ? palette->palette : g_director->_wm->getPalette();
 	count = palette ? palette->length : g_director->_wm->getPaletteSize();
 }
@@ -1334,9 +1382,7 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 	case kThePicture:
 		if (d.type == PICTUREREF && d.u.picture != nullptr) {
 			setPicture(*d.u.picture);
-			// This is a random PICT from somewhere,
-			// set the external flag so we remap the palette.
-			_external = true;
+			_pitch = _picture->_surface.pitch;
 			fitToPicture();
 		} else {
 			warning("BitmapCastMember::setField(): Wrong Datum type %d for kThePicture (or nullptr)", d.type);

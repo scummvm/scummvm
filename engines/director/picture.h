@@ -49,7 +49,7 @@ struct Picture {
 	// With the current palette
 	explicit Picture(const Graphics::ManagedSurface &surface);
 	~Picture();
-private:
+
 	void copyPalette(const byte *src, int numColors);
 };
 
