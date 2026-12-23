@@ -211,7 +211,10 @@ Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, 
 Graphics::Surface *Shockwave3DXtraCastMember::getRGBImage() {
 	load();
 
-	Graphics::Surface *picture = render(getDefaultCameras(), _initialRect.width(), _initialRect.height(), true);
+	const auto cameras = getDefaultCameras();
+	if (_world && !cameras.empty() && !_world->getRootNode(*cameras[0]))	// Director has none too
+		return nullptr;
+	Graphics::Surface *picture = render(cameras, _initialRect.width(), _initialRect.height(), true);
 	if (picture && picture->format != Graphics::PixelFormat::createFormatRGBA32())
 		picture->convertToInPlace(Graphics::PixelFormat::createFormatRGBA32());
 	return picture;

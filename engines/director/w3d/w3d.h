@@ -529,6 +529,9 @@ struct W3DNode : public W3DItem {
 	// The one which is drawn over this one, also not copied. Use setNextView(),
 	// they must not form a circle.
 	Common::WeakPtr<W3DNode> nextView;
+	// A camera only shows this node and what is below it
+	Common::WeakPtr<W3DNode> rootNode;
+	bool isWorldRoot = true;	// Otherwise it is rootNode
 	void setNextView(const Common::SharedPtr<W3DNode> &view);
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
@@ -760,6 +763,7 @@ public:
 	W3DMaterial *getMaterial(const W3DShader &shader);
 	const W3DMaterial *getMaterial(const W3DShader &shader) const { return const_cast<W3DWorld *>(this)->getMaterial(shader); }
 	bool isInWorld(const W3DNode &node) const;
+	Common::SharedPtr<W3DNode> getRootNode(const W3DNode &camera) const;	// nullptr if there is none
 	// Also true for the node itself
 	bool isAncestor(const W3DNode &ancestor, const W3DNode &node) const;
 
@@ -787,7 +791,7 @@ public:
 	// Has to be called after a resource was changed
 	void updateModels(const W3DModelResource &resource);
 	// The models which are hit by a ray, the closest ones first
-	Common::Array<W3DPick> pick(const Math::Vector3d &origin, Math::Vector3d direction) const;
+	Common::Array<W3DPick> pick(const Math::Vector3d &origin, Math::Vector3d direction, const W3DNode *root = nullptr) const;
 	// x and y are a pixel of the sprite
 	Common::Array<W3DPick> pick(const W3DNode &camera, int x, int y) const;
 	Math::Vector3d spriteToWorld(const W3DNode &camera, int x, int y) const;

@@ -1364,6 +1364,16 @@ bool W3DWorld::isInWorld(const W3DNode &node) const {
 	return world >= 0 && isAncestor(*_nodes[world], node);
 }
 
+Common::SharedPtr<W3DNode> W3DWorld::getRootNode(const W3DNode &camera) const {
+	if (!camera.isWorldRoot) {
+		const Common::SharedPtr<W3DNode> root = camera.rootNode.lock();
+		const bool isDeleted = Common::find(_nodes.begin(), _nodes.end(), root) == _nodes.end();
+		return isDeleted ? Common::SharedPtr<W3DNode>() : root;
+	}
+	const int world = find(_nodes, "World");
+	return world >= 0 ? _nodes[world] : Common::SharedPtr<W3DNode>();
+}
+
 Math::Matrix4 W3DWorld::getWorldTransform(const W3DNode &node) const {
 	Math::Matrix4 result = node.transform;
 	// The limit is for damaged files, where nodes can be their own parents

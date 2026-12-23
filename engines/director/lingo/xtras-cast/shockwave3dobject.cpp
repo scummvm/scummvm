@@ -739,8 +739,10 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return makeSymbol(projectionNames[node().orthographic]);
 	case kRect:
 		return Datum(node().rect);
-	case kRootNode:
-		return find(_world, kGroup, Datum(Common::String("World")));
+	case kRootNode: {
+		const Common::SharedPtr<W3DNode> root = w.getRootNode(node());
+		return root ? makeNode(root) : Datum(0);
+	}
 	case kYon:
 		return makeFloat(node().yon);
 	case kClearAtRender:
@@ -2151,6 +2153,19 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			node().pointAtFront = front;
 			node().pointAtUp = up;
 		}
+		return;
+	}
+	case kRootNode: {
+		const Shockwave3DObject *root = toObject(value);
+		if (value.type != VOID && (!root || !root->isNode())) {
+			g_lingo->lingoError("Wrong type");
+			return;
+		}
+		node().isWorldRoot = false;
+		node().rootNode.reset();
+		for (auto &it : _world->_nodes)
+			if (root && it.get() == &root->node())
+				node().rootNode = it;
 		return;
 	}
 	case kUserData:

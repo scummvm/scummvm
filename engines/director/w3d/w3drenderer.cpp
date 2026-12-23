@@ -396,8 +396,22 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 	return result;
 }
 
+// Besides the lights below the root node of the camera, Director also uses the
+// ones below the nodes which follow it in the list of children
+static bool isLightUsed(const W3DWorld &world, const W3DNode &light, const W3DNode *root) {
+	if (!root || world.isAncestor(*root, light))
+		return root;
+	const W3DNode *parent = world.getParent(*root);
+	if (!parent || !world.isAncestor(*parent, light) || parent == &light)
+		return false;
+	const W3DNode *sibling = &light;
+	while (world.getParent(*sibling) != parent)
+		sibling = world.getParent(*sibling);
+	return sibling->order > root->order;
+}
+
 // The view matrix has to be active
-void W3DRenderer::setLights(const W3DWorld &world) {
+void W3DRenderer::setLights(const W3DWorld &world, const W3DNode *root) {
 	Math::Vector3d ambient;
 	bool hasOtherLight = false;	// Than ambient ones
 	int count = 0;
@@ -405,7 +419,7 @@ void W3DRenderer::setLights(const W3DWorld &world) {
 	_hasLight = false;
 
 	for (auto &node : world._nodes) {
-		if (node->type != kW3DNodeLight || !world.isInWorld(*node))
+		if (node->type != kW3DNodeLight || !isLightUsed(world, *node, root))
 			continue;
 
 		int index = W3DWorld::find(world._lights, node->resource);
@@ -1069,7 +1083,8 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	loadMatrix(projection);
 	tglMatrixMode(TGL_MODELVIEW);
 	loadMatrix(view);
-	setLights(world);
+	const Common::SharedPtr<W3DNode> root = world.getRootNode(camera);
+	setLights(world, root.get());
 
 	if (camera.fogEnabled) {
 		static const TGLint modes[] = { TGL_LINEAR, TGL_EXP, TGL_EXP2 };
@@ -1091,7 +1106,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	Common::Array<Part> opaque, transparent;
 	W3DWorld::List<W3DMesh> changedMeshes;
 	for (auto &node : world._nodes) {
-		if (node->type != kW3DNodeModel || !(node->visibility & 3) || !world.isInWorld(*node))
+		if (node->type != kW3DNodeModel || !(node->visibility & 3) || !root || !world.isAncestor(*root, *node))
 			continue;
 
 		int index = W3DWorld::find(world._modelResources, node->resource);

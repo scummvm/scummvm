@@ -74,7 +74,8 @@ Common::Array<W3DPick> W3DWorld::pick(const W3DNode &camera, int x, int y) const
 	Math::Vector3d origin = camera.orthographic ? Math::Vector3d(target.x(), target.y(), 0) : Math::Vector3d();
 	matrix.transform(&origin, true);
 	matrix.transform(&target, true);
-	return pick(origin, target - origin);
+	const Common::SharedPtr<W3DNode> root = getRootNode(camera);
+	return root ? pick(origin, target - origin, root.get()) : Common::Array<W3DPick>();
 }
 
 // The front of the triangle a, b, c. The distance is only changed if there is a closer hit.
@@ -99,13 +100,14 @@ static bool hitTriangle(const Math::Vector3d *points, const Math::Vector3d &orig
 	return true;
 }
 
-Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector3d direction) const {
+// Only what is below the root node is found, not the node itself
+Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector3d direction, const W3DNode *root) const {
 	Common::Array<W3DPick> result;
 	direction.normalize();
 
 	for (auto &node : _nodes) {
-		const int index = node->type == kW3DNodeModel && isInWorld(*node) ? find(_modelResources, node->resource) : -1;
-		if (index < 0)
+		const int index = node->type == kW3DNodeModel ? find(_modelResources, node->resource) : -1;
+		if (index < 0 || (root ? node.get() == root || !isAncestor(*root, *node) : !isInWorld(*node)))
 			continue;
 		W3DModelResource &resource = *_modelResources[index];
 		const Math::Matrix4 matrix = getWorldTransform(*node);
