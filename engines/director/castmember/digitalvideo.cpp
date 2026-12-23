@@ -507,7 +507,7 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 
 	// Do not render stopped videos
 	if (_channel->_movieRate == 0.0 && !_getFirstFrame && _lastFrame) {
-		widget->getSurface()->blitFrom(*_lastFrame);
+		drawLastFrame(widget->getSurface(), bbox);
 
 		return widget;
 	}
@@ -540,12 +540,7 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 		}
 	}
 	if (_lastFrame)
-		copyStretchImg(
-			_lastFrame,
-			widget->getSurface()->surfacePtr(),
-			Common::Rect((int16)_video->getWidth(), (int16)_video->getHeight()),
-			bbox
-		);
+		drawLastFrame(widget->getSurface(), bbox);
 
 	if (_getFirstFrame) {
 		_video->stop();
@@ -553,6 +548,20 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 	}
 
 	return widget;
+}
+
+void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, const Common::Rect &bbox) {
+	const int width = _video->getWidth(), height = _video->getHeight();
+	if (!_crop || (width == bbox.width() && height == bbox.height())) {
+		copyStretchImg(_lastFrame, surface->surfacePtr(), Common::Rect(width, height), bbox);
+		return;
+	}
+
+	Common::Point pos;
+	if (_center)
+		pos = Common::Point((bbox.width() - width) / 2, (bbox.height() - height) / 2);
+	surface->clear(g_director->_wm->_colorWhite);
+	surface->blitFrom(*_lastFrame, pos);
 }
 
 uint DigitalVideoCastMember::getDuration() {
@@ -858,12 +867,14 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheCenter:
 		_center = (bool)d.asInt();
+		_dirty = true;
 		return;
 	case kTheController:
 		_showControls = (bool)d.asInt();
 		return;
 	case kTheCrop:
 		_crop = (bool)d.asInt();
+		_dirty = true;
 		return;
 	case kTheDigitalVideoType:
 		warning("DigitalVideoCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);

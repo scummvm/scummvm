@@ -65,6 +65,7 @@ public:
 	uint getTimeScale();
 	uint getMovieCurrentTime();
 	uint getMovieCurrentTimeMillis();
+	void drawLastFrame(Graphics::ManagedSurface *surface, const Common::Rect &bbox);
 	uint getDuration();
 	uint getMovieTotalTime();
 	uint getMovieTotalTimeMillis();
