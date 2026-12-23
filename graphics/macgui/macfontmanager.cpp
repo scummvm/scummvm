@@ -126,7 +126,7 @@ static const WindowsFontProto windowsFonts[] = {
 	{ "MS Serif",		"serife.fon",	"LiberationSerif" },
 	{ "Small Fonts",	"smalle.fon",	"small_fonts.fon" },
 	{ "System",		"vgasys.fon",	"system.fon" },
-	{ "Terminal",		"vgaoem.fon",	"fixedsys.fon" },
+	{ "Terminal",		"dosapp.fon",	"fixedsys.fon" },
 	{ "Times New Roman",	"times",	"LiberationSerif" },
 	{ nullptr,		nullptr,	nullptr }
 };
