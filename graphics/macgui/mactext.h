@@ -103,6 +103,7 @@ public:
 	int getInterLinear() { return _canvas._interLinear; }
 	void setInterLinear(int interLinear);
 	void setMaxWidth(int maxWidth);
+	void setWordWrap(bool wordWrap);
 	void setDefaultFormatting(uint16 fontId, byte textSlant, uint16 fontSize,
 														uint16 palinfo1, uint16 palinfo2, uint16 palinfo3);
 	const MacFontRun &getDefaultFormatting() { return _defaultFormatting; }

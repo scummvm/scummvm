@@ -486,6 +486,14 @@ int getStringWidth(MacFontRun &format, const Common::U32String &str) {
 		return format.getFont()->getStringWidth(str);
 }
 
+void MacText::setWordWrap(bool wordWrap) {
+	if (wordWrap == _canvas._wordWrap)
+		return;
+
+	_canvas._wordWrap = wordWrap;
+	setText(_str);
+}
+
 void MacText::setMaxWidth(int maxWidth) {
 	maxWidth = maxWidth - _border * 2 - _gutter * 2 - _shadow;
 

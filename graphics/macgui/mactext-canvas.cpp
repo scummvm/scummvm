@@ -349,7 +349,10 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 			// chunk definition. That means, that we have to store the previous chunk
 			// Windows text can fill the whole width
 			const int extraWidth = _wm->_fontMan->isWindowsFont(_text[curLine].lastChunk().fontId) ? 1 : 0;
-			chopChunk(tmp, &curLine, indentSize, _maxWidth > 0 ? _maxWidth - indentSize + extraWidth : _maxWidth);
+			int wrapWidth = _maxWidth > 0 ? _maxWidth - indentSize + extraWidth : _maxWidth;
+			if (!_wordWrap)
+				wrapWidth = -1;
+			chopChunk(tmp, &curLine, indentSize, wrapWidth);
 
 			curTextLine = &_text[curLine];
 

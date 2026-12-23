@@ -113,6 +113,7 @@ public:
 	ManagedSurface *_surface = nullptr;
 	ManagedSurface *_glyphMask = nullptr, *_charBoxMask = nullptr;
 	int _maxWidth = 0;
+	bool _wordWrap = true;
 	int _textMaxWidth = 0;
 	int _textMaxHeight = 0;
 	TextAlign _textAlignment = kTextAlignLeft;
