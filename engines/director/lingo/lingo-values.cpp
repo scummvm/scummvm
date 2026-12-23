@@ -585,17 +585,24 @@ bool ImageObject::fill(Common::Rect rect, uint32 pixel) {
 	if (rect.left >= rect.right || rect.top >= rect.bottom)
 		return false;
 
-	if (isIndexed())
-		pixel &= (1 << _depth) - 1;
-	else if (_depth == 16)
-		pixel = 0xff000000 | (pixel & 0xf8f8f8) | (pixel >> 5 & 0x070707);
-	if (_depth == 1 && pixel)
-		pixel = 0xff;	// As in the members
-	if (!isIndexed())
-		pixel = _surface->format.ARGBToColor(pixel >> 24, pixel >> 16, pixel >> 8, pixel);
-	_surface->fillRect(rect, pixel);
+	_surface->fillRect(rect, getSurfacePixel(pixel));
 	setModified();
 	return true;
+}
+
+uint32 ImageObject::getSurfacePixel(uint32 pixel) const {
+	if (isIndexed()) {
+		pixel &= (1 << _depth) - 1;
+		return _depth == 1 && pixel ? 0xff : pixel;	// As in the members
+	}
+	if (_depth == 16)
+		pixel = 0xff000000 | (pixel & 0xf8f8f8) | (pixel >> 5 & 0x070707);
+	return _surface->format.ARGBToColor(pixel >> 24, pixel >> 16, pixel >> 8, pixel);
+}
+
+uint32 ImageObject::getColorAt(int x, int y) const {
+	const uint32 pixel = _surface->getPixel(x, y);
+	return isIndexed() ? getPaletteColor(pixel & ((1 << _depth) - 1)) : getARGB(_surface->format, pixel);
 }
 
 bool ImageObject::setAlpha(byte alpha) {
@@ -1072,6 +1079,130 @@ static void m_imageFill(int nargs) {
 	g_lingo->push(Datum((int)me->fill(coords[0] < coords[2] && coords[1] < coords[3] ? Common::Rect(coords[0], coords[1], coords[2], coords[3]) : Common::Rect(), pixel)));
 }
 
+static int roundToInt(const Datum &d) {
+	return d.type == FLOAT ? (int)floor(d.asFloat() + 0.5) : d.asInt();
+}
+
+static int getInk(const Datum &d) {
+	static const struct {
+		const char *name;
+		InkType ink;
+	} inks[] = {
+		{ "copy",					kInkTypeCopy },
+		{ "transparent",			kInkTypeTransparent },
+		{ "reverse",				kInkTypeReverse },
+		{ "ghost",					kInkTypeGhost },
+		{ "notCopy",				kInkTypeNotCopy },
+		{ "notTransparent",			kInkTypeNotTrans },
+		{ "notReverse",				kInkTypeNotReverse },
+		{ "notGhost",				kInkTypeNotGhost },
+		{ "matte",					kInkTypeMatte },
+		{ "mask",					kInkTypeMask },
+		{ "blend",					kInkTypeBlend },
+		{ "addPin",					kInkTypeAddPin },
+		{ "add",					kInkTypeAdd },
+		{ "subtractPin",			kInkTypeSubPin },
+		{ "backgroundTransparent",	kInkTypeBackgndTrans },
+		{ "lightest",				kInkTypeLight },
+		{ "subtract",				kInkTypeSub },
+		{ "darkest",				kInkTypeDark },
+		{ "lighten",				kInkTypeLighten },
+		{ "darken",					kInkTypeDarken }
+	};
+	if (d.type != SYMBOL)
+		return d.asInt();
+	for (auto &it : inks)
+		if (d.u.s->equalsIgnoreCase(it.name))
+			return it.ink;
+	return kInkTypeCopy;
+}
+
+// Numbers are indexes of the palette
+static void getCopyColor(const ImageObject *image, const Datum &d, uint32 &color, int &index) {
+	if (const ColorObject *object = toColor(d)) {
+		index = object->getPaletteIndex();
+		byte r, g, b;
+		object->getRGB(r, g, b);
+		color = 0xff000000 | r << 16 | g << 8 | b;
+	} else if (isNumber(d)) {
+		index = d.asInt() & 0xff;
+	}
+	if (index >= 0)
+		color = image->getPaletteColor(index);
+}
+
+// shortcut: dither is ignored, it is only for images of 8 and 16 bits
+static ImageCopyOptions getCopyOptions(const ImageObject *image, const PropertyArray &props) {
+	ImageCopyOptions options;
+	for (const PCell &it : props) {
+		if (it.p.type != SYMBOL)
+			continue;
+		const Common::String &name = *it.p.u.s;
+		const Datum &value = it.v;
+		if (name.equalsIgnoreCase("color")) {
+			getCopyColor(image, value, options.foreColor, options.foreIndex);
+		} else if (name.equalsIgnoreCase("bgColor")) {
+			getCopyColor(image, value, options.backColor, options.backIndex);
+		} else if (name.equalsIgnoreCase("ink")) {
+			options.ink = getInk(value);
+		} else if (name.equalsIgnoreCase("blend") || name.equalsIgnoreCase("blendLevel")) {
+			const int full = name.equalsIgnoreCase("blend") ? 100 : 255;
+			const int blend = roundToInt(value);
+			options.blend = blend < 0 || blend > full ? 256 : (256 * blend + (full + 1) / 2) / full;
+		} else if (name.equalsIgnoreCase("useFastQuads")) {
+			options.useFastQuads = value.asInt() != 0;
+		} else if (name.equalsIgnoreCase("maskImage")) {
+			options.mask = toImage(value);
+		} else if (name.equalsIgnoreCase("maskOffset") && value.type == POINT) {
+			options.maskOffsetX = value.u.farr->arr[0].asInt();
+			options.maskOffsetY = value.u.farr->arr[1].asInt();
+		}
+	}
+	return options;
+}
+
+// copyPixels(image, rect or list of four points, rect [, property list])
+static void m_imageCopyPixels(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	if (nargs < 3) {
+		g_lingo->lingoError("copyPixels: Three parameters expected");
+		g_lingo->pushVoid();
+		return;
+	}
+
+	ImageObject *me = getImage();
+	const ImageObject *source = toImage(args[0]);
+	if (!me->hasProp("rect") || !source || args[2].type != RECT) {
+		g_lingo->push(Datum(0));
+		return;
+	}
+
+	int srcRect[4], dstRect[4];
+	for (int i = 0; i < 4; i++)
+		srcRect[i] = roundToInt(args[2].u.farr->arr[i]);
+	const ImageCopyOptions options = args.size() > 3 && args[3].type == PARRAY ? getCopyOptions(me, args[3].u.parr->arr) : ImageCopyOptions();
+	const Datum &target = args[1];
+	if (target.type == RECT) {
+		for (int i = 0; i < 4; i++)
+			dstRect[i] = roundToInt(target.u.farr->arr[i]);
+		me->copyPixels(*source, dstRect, srcRect, options);
+		g_lingo->push(Datum(1));
+		return;
+	}
+
+	double quad[8];
+	bool isQuad = target.type == ARRAY && target.u.farr->arr.size() == 4;
+	for (uint i = 0; i < 4 && isQuad; i++) {
+		const Datum &point = target.u.farr->arr[i];
+		isQuad = point.type == POINT;
+		for (uint j = 0; j < 2 && isQuad; j++)
+			quad[i * 2 + j] = point.u.farr->arr[j].asFloat();
+	}
+	if (isQuad)
+		me->copyPixels(*source, quad, srcRect, options);
+	g_lingo->push(Datum((int)isQuad));
+}
+
 // setAlpha(number or 8-bit image)
 static void m_imageSetAlpha(int nargs) {
 	const Datum alpha = g_lingo->pop();
@@ -1136,6 +1267,7 @@ static const MethodProto transformMethods[] = {
 };
 
 static const MethodProto imageMethods[] = {
+	{ "copyPixels",			m_imageCopyPixels,						0, -1, 800 },
 	{ "duplicate",			m_imageDuplicate,						0, 0, 800 },
 	{ "extractAlpha",		m_imageExtractAlpha,					0, 0, 800 },
 	{ "fill",				m_imageFill,							1, 6, 800 },

@@ -126,9 +126,25 @@ private:
 	Math::Matrix4 *_matrix;
 };
 
+class ImageObject;
+
+// The optional parameters of image.copyPixels()
+struct ImageCopyOptions {
+	int ink = kInkTypeCopy;
+	int blend = 256;	// Of 256. Without blend the ink is used.
+	uint32 foreColor = 0xff000000;
+	uint32 backColor = 0xffffffff;
+	int foreIndex = -1;	// If the color was given as one
+	int backIndex = -1;
+	bool useFastQuads = false;
+	const ImageObject *mask = nullptr;
+	int maskOffsetX = 0;
+	int maskOffsetY = 0;
+};
+
 // image() and the image of a member, D8+. The one of a bitmap member is a reference:
 // it is looked up for each access, and changing it changes the member.
-// shortcut: the one of other members is a copy, and copyPixels(), draw() and others
+// shortcut: the one of other members is a copy, and draw(), crop() and others
 // are missing, they need to be added once there is a movie which uses them
 class ImageObject : public ValueObject<ImageObject> {
 public:
@@ -161,6 +177,16 @@ public:
 	bool getPixel(int x, int y, uint32 &pixel) const;
 	bool setPixel(int x, int y, uint32 pixel);
 	bool fill(Common::Rect rect, uint32 pixel);
+	// The rectangles are left, top, right and bottom. The corners of the quad are the
+	// ones for left top, right top, right bottom and left bottom of the source.
+	void copyPixels(const ImageObject &src, const int *dstRect, const int *srcRect, const ImageCopyOptions &options);
+	void copyPixels(const ImageObject &src, const double *dstQuad, const int *srcRect, const ImageCopyOptions &options);
+
+	// For positions inside of the image
+	uint32 getColorAt(int x, int y) const;	// As ARGB
+	void storePixel(int x, int y, uint32 pixel) { _surface->setPixel(x, y, getSurfacePixel(pixel)); }
+	uint32 getPaletteColor(byte index) const { return 0xff000000 | _palette[index * 3] << 16 | _palette[index * 3 + 1] << 8 | _palette[index * 3 + 2]; }
+	bool hasSamePalette(const ImageObject &other) const { return _depth == other._depth && _clut == other._clut; }
 
 	bool isIndexed() const { return _depth <= 8; }
 	int getDepth() const { return _depth; }
@@ -181,6 +207,7 @@ private:
 	void setClut(const CastMemberID &clut);
 	void setPaletteRef(const Datum &value);
 	void setModified();
+	uint32 getSurfacePixel(uint32 pixel) const;
 
 	CastMemberID _memberID;	// Null for an image of its own
 	CastMemberID _clut;
