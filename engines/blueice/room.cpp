@@ -94,7 +94,7 @@ void BlueIceEngine::roomLoad() {
 	soundStopAll();
 	_roomLoading = true;
 
-	// TODO: room start sound
+	roomStartSound();
 	if (_room == 21 && !_snowStarted)
 		snowInit();
 	if (_room == 20)
@@ -145,7 +145,6 @@ void BlueIceEngine::roomLoad() {
 	}
 
 	paletteFade(0x10000, 0, 5, _fi1Palette);
-	// TODO: room 28 code buffers
 
 	_loadedRoom = _room;
 	_curPointer = savedPointer;

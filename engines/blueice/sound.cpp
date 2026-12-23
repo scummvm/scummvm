@@ -74,6 +74,21 @@ Audio::AudioStream *BlueIceEngine::sfxMakeStream(int16 n, const char *caller) {
 	return Audio::makeRawStream(data, len, 11025, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
 }
 
+// Original sfx_playRoomStart, at each room_load: move.raw (read at startup) is played on the sfx
+// handle, with the pan of the last sample
+void BlueIceEngine::roomStartSound() {
+	if (_moveSound.empty())
+		return;
+	byte *data = (byte *)malloc(_moveSound.size());
+	memcpy(data, _moveSound.data(), _moveSound.size());
+	Audio::AudioStream *stream = Audio::makeRawStream(data, _moveSound.size(), 11025, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
+	_mixer->stopHandle(_sfxHandle);
+	_mixer->playStream(Audio::Mixer::kSFXSoundType, &_sfxHandle, stream, -1, Audio::Mixer::kMaxChannelVolume, panToBalance(_sfxPan));
+}
+
+// The original also plays nothing while its window is inactive or when its sound driver failed
+// to start: ScummVM takes care of both.
+
 // Original sfx_play(n, pan, vol): copies room sample n into the sfx buffer and starts it on the
 // single sfx sample handle (a new sample replaces the playing one).
 void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
@@ -84,7 +99,6 @@ void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
 		return;
 	}
 
-	// TODO: nothing is played when the sound is off
 
 	Audio::AudioStream *stream = sfxMakeStream(n, "sfxPlay");
 	if (!stream)
@@ -103,7 +117,6 @@ void BlueIceEngine::sfxPlay(int16 n, int16 pan, int16 volume) {
 // music is lowered to 'volume' too, but soundService raises it again at once, as it only checks
 // the first handle.
 void BlueIceEngine::ambientPlaySample(int16 n, int16 volume) {
-	// TODO: nothing is played when the sound is off
 	if (_soundState == 1)
 		return;
 
@@ -119,7 +132,6 @@ void BlueIceEngine::ambientPlaySample(int16 n, int16 volume) {
 // Original play_voice: streams <lang>\voiceNN.raw (NN = room, voice01.raw if missing), raw 16-bit
 // mono 22050 Hz. Until it ends there is no music, so no sound effect either.
 void BlueIceEngine::playVoice() {
-	// TODO: nothing is played when the sound is off
 	Common::String name = Common::String::format("voice%02d.raw", _room);
 	Common::SeekableReadStream *file = openLang(name.c_str());
 	if (!file)
@@ -153,7 +165,6 @@ void BlueIceEngine::setMusicVolume(int16 volume) {
 // 11025 Hz). Room and thought music loop, the intro plays once. It starts at volume 10, then
 // soundService raises it.
 void BlueIceEngine::playMusic() {
-	// TODO: nothing is played when the sound is off
 	if (_roomLoading || !_musicAllowed)
 		return;
 
@@ -208,7 +219,6 @@ void BlueIceEngine::soundService() {
 // Original music_fadeOut: music, sound effect and voice go down by 4 every timer interval from the
 // music volume, then the music and the voice are stopped
 void BlueIceEngine::musicFadeOut() {
-	// TODO: nothing happens when the sound is off
 	_musicFading = true;
 	int volume = _musicVolume;
 	do {
@@ -240,7 +250,6 @@ void BlueIceEngine::soundStopAll() {
 // _sfxPanSpeed each room update according to _sfxPanMotion. When no sample plays, a random
 // ambient sound may start.
 void BlueIceEngine::ambientUpdate() {
-	// TODO: nothing happens when the sound is off
 
 	// While a sample plays, the pan of the first handle moves. Otherwise, a random ambient sound
 	// of the room may start (not while the voice plays).

@@ -320,6 +320,7 @@ public:
 	void flicPlayFile(const char *name, int16 x, int16 y, bool setPalette);
 	bool keyboardPoll();
 	void confirmQuit();
+	void roomStartSound();
 	void ambientUpdate();
 	static int8 panToBalance(int16 pan);
 
@@ -503,6 +504,7 @@ private:
 	int16 _palCycleFrom;
 	int16 _palCycleTo;
 	int16 _ptrAnimFrame; // frame of the held pointer animation
+	Common::Array<byte> _moveSound; // move.raw, played at each room change
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
 	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
 	// whether the spark of the room reached its end (used by the quotes)

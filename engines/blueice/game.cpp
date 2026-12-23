@@ -184,12 +184,12 @@ void BlueIceEngine::mainLoop() {
 			}
 		}
 
-		// Pointer over the top bar or the bottom of the screen with no button down: in-game menu
-		// TODO: not in demo mode
+		// Pointer over the top bar or the bottom of the screen with no button down: in-game menu.
+		// The original's demo mode is not ported: nothing in the game turns it on. It would block
+		// the menu and the clicks, and show rooms 0, 1, 2, 5 and 6 in turn with their voice.
 		if (!_waitingPress && !_mouseButtons && menuPointerInArea())
 			menuRun();
 
-		// TODO: demo mode blocks the click handler
 		if (_clickPending) {
 			if (_curPointer == kPointerSickle && _flags[kFlagQuotes])
 				sparkSetLoop();
@@ -220,7 +220,6 @@ void BlueIceEngine::confirmQuit() {
 void BlueIceEngine::roomUpdate() {
 	if (_room == 8)
 		bubblesUpdate();
-	// TODO: demo mode room cycling, flic palette
 
 	// The room flic plays while the entry of the room is set
 	if (_save20B[_room]) {
@@ -392,7 +391,7 @@ void BlueIceEngine::clickHandle() {
 			actionPictureGive(hs);
 			break;
 		default:
-			// TODO: HA_ROOM_TEXT
+			// HA_ROOM_TEXT is not ported: no hotspot uses it
 			warning("clickHandle: hotspot %d, action %d not implemented", i, hs.action);
 			break;
 		}
@@ -438,7 +437,8 @@ void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 	// The original plays the whole room flic here when the target is room 21 (flic_playMemLoop),
 	// but flic_openMem starts reading at the FLC header instead of a frame (reserved header
 	// field 0x58 = 0) and the call fails at once: nothing is shown, "READFLIC had troubles 2" is
-	// logged. TODO: check again against the original at the end
+	// logged. Even if it worked, the flic would be the one of the room being left, as room 21 is
+	// not loaded yet. So nothing is played here.
 
 	roomLoad();
 	roomDraw();
@@ -502,7 +502,7 @@ void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 		} else {
 			_vars[hs.setVar] = hs.setVarVal;
 			if (!markRoom && hs.setVar == 2 && hs.setVarVal == 4) {
-				// TODO: HA_USE only: clears a byte that is never read
+				// HA_USE only: the original clears a byte that is never read
 			}
 		}
 	}

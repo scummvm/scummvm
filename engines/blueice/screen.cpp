@@ -52,7 +52,7 @@ void BlueIceEngine::paletteCycle() {
 }
 
 // Original screen_setPalette: sets the first 'count' entries (8-bit RGB).
-// TODO: a null palette re-applies the previous one in the original, add it when a caller needs it.
+// A null palette re-applies the previous one in the original: no caller needs it here.
 void BlueIceEngine::screenSetPalette(const byte *palette, uint16 count) {
 	_system->getPaletteManager()->setPalette(palette, 0, count);
 }

@@ -258,7 +258,9 @@ Common::Error BlueIceEngine::run() {
 		GUIErrorMessage("The Blue Ice CD is not in the CD drive.");
 		return Common::kNoGameDataFoundError;
 	}
-	// TODO: the original reads move.raw whole here and keeps it in memory, load it once it is used
+	// It is kept in memory: the sound played at each room change
+	_moveSound.resize(move->size());
+	move->read(_moveSound.data(), _moveSound.size());
 	delete move;
 
 	// Original WinMain: cset2.img, the font, is read once at startup (first 0x8000 bytes = 128 glyphs)
