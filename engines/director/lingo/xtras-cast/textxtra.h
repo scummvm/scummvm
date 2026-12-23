@@ -72,6 +72,9 @@ public:
 
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
+	Graphics::Surface *getRGBImage() override;
+	bool hasProp(const Common::String &propName) override;
+	Datum getProp(const Common::String &propName) override;
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
@@ -81,7 +84,7 @@ public:
 	Common::U32String _text;
 
 private:
-	Common::U32String getFormattedText() const;
+	Common::U32String getFormattedText(bool isBlack = false) const;
 
 	Common::Array<TextXtra::StyleRun> _styles;
 	int _alignment = 0;

@@ -29,6 +29,7 @@
 #include "director/cast.h"
 #include "director/castmember/xtra.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/window.h"
 
@@ -303,14 +304,15 @@ static int getFontId(const Common::String &name) {
 }
 
 // The text with the codes MacText uses for its styles
-Common::U32String TextXtraCastMember::getFormattedText() const {
+Common::U32String TextXtraCastMember::getFormattedText(bool isBlack) const {
 	Common::U32String result;
 	uint run = 0;
 	for (uint i = 0; i < _text.size(); i++) {
 		while (run < _styles.size() && _styles[run].start <= i) {
 			const TextXtra::StyleRun &style = _styles[run++];
 			const int font = getFontId(style.font);
-			result += Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", (uint16)font, style.slant, (uint16)style.size, style.color[0], style.color[1], style.color[2]);
+			result += Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", (uint16)font, style.slant, (uint16)style.size,
+				isBlack ? 0 : style.color[0], isBlack ? 0 : style.color[1], isBlack ? 0 : style.color[2]);
 		}
 		if (_text[i] == '\001')
 			result += '\001';
@@ -331,6 +333,54 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 			(Graphics::TextAlign)_alignment, _lineHeight);
 	widget->draw();
 	return widget;
+}
+
+// The color of the text, with its shape in the alpha channel
+Graphics::Surface *TextXtraCastMember::getRGBImage() {
+	load();
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	Graphics::MacFont macFont(1, 12);
+	Graphics::MacText text(getFormattedText(true), wm, &macFont, wm->_colorBlack, wm->_colorWhite, MAX<int>(_initialRect.width(), 1),
+			(Graphics::TextAlign)_alignment, _lineHeight);
+	const int width = MAX<int>(_initialRect.width(), 1), height = MAX(text.getTextHeight(), 1);
+	Graphics::ManagedSurface drawn(width, height, wm->_pixelformat);
+	drawn.clear(wm->_colorWhite);
+	text.drawToPoint(&drawn, Common::Point(0, 0));
+
+	// shortcut: one color for all the text, that of its first character
+	byte color[3] = { 0, 0, 0 };
+	for (int i = 0; !_styles.empty() && i < 3; i++)
+		color[i] = _styles[0].color[i] >> 8;
+
+	Graphics::Surface *image = new Graphics::Surface();
+	image->create(width, height, Graphics::PixelFormat::createFormatRGBA32());
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			const uint32 pixel = drawn.getPixel(x, y);
+			byte r, g, b;
+			if (drawn.format.bytesPerPixel == 1)
+				g = pixel == wm->_colorWhite ? 255 : 0;
+			else
+				drawn.format.colorToRGB(pixel, r, g, b);
+			image->setPixel(x, y, image->format.ARGBToColor(255 - g, color[0], color[1], color[2]));
+		}
+	}
+	return image;
+}
+
+bool TextXtraCastMember::hasProp(const Common::String &propName) {
+	return (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName);
+}
+
+Datum TextXtraCastMember::getProp(const Common::String &propName) {
+	if (g_director->getVersion() < 800 || !propName.equalsIgnoreCase("image"))
+		return CastMember::getProp(propName);
+
+	Graphics::Surface *image = getRGBImage();
+	const Datum result(new ImageObject(*image, 32, nullptr, 0));
+	image->free();
+	delete image;
+	return result;
 }
 
 bool TextXtraCastMember::hasField(int field) {
