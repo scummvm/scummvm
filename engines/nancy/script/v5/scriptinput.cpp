@@ -411,7 +411,7 @@ static void sendKey(const Common::Array<Record *> &records, Common::KeyCode key,
 		}
 
 		if (isOverride(record)) {
-			pushKey(record->getContext().getLua(), key);
+			pushKeyEvent(record->getContext().getLua(), key);
 			if (callInputFunction(record, isDown ? "OnKeyDown" : "OnKeyUp", 1)) {
 				return;
 			}
