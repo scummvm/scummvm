@@ -704,12 +704,10 @@ void Parallaction_br::scheduleWalk(int16 x, int16 y, bool fromUser) {
 
 	_walker->setCharacterPath(a, x, y);
 
-	if (!fromUser) {
-		_walker->stopFollower();
+	if (fromUser && _follower) {
+		_walker->setFollowerPath(_follower, x, y);
 	} else {
-		if (_follower) {
-			_walker->setFollowerPath(_follower, x, y);
-		}
+		_walker->stopFollower();
 	}
 
 	g_engineFlags |= kEngineWalking;

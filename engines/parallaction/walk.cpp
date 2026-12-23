@@ -480,19 +480,27 @@ void PathWalker_BR::buildPath(State &s, uint16 x, uint16 y) {
 }
 
 void PathWalker_BR::finalizeWalk(State &s) {
-	g_engineFlags &= ~kEngineWalking;
+	s._active = false;
+
+	// the walk ends when both the character and the follower have arrived, as
+	// JMoveExit_ (ADV.EXE at 0x14131, bigred at 0xf0ac)
+	if (!_character._active && !_follower._active)
+		g_engineFlags &= ~kEngineWalking;
 
 	Common::Point foot;
 	_character._a->getFoot(foot);
 
 	ZonePtr z = _vm->hitZone(kZoneDoor, foot.x, foot.y);
 	if (z && ((z->_flags & kFlagsClosed) == 0)) {
+		// a door ends the walk at once (ADV.EXE at 0x142c8)
+		g_engineFlags &= ~kEngineWalking;
+
 		_vm->_location._startPosition = z->u._doorStartPos; // foot pos
 		_vm->_location._startFrame = z->u._doorStartFrame;
 
 		// TODO: implement working follower. Must find out a location in which the code is
 		// used and which is stable enough.
-		if (_follower._active) {
+		if (_follower._a) {
 			_vm->_location._followerStartPosition = z->u._doorStartPos2_br;	// foot pos
 			_vm->_location._followerStartFrame = z->u._doorStartFrame2_br;
 		} else {
@@ -519,8 +527,6 @@ void PathWalker_BR::finalizeWalk(State &s) {
 	s._a->setF(s._dirFrame);	// temporary solution
 	// as JMoveExit_ (0x142e3), only the character keeps its foot
 	_character._a->setFoot(foot);
-
-	s._active = false;
 }
 
 void PathWalker_BR::walk() {
