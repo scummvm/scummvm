@@ -59,7 +59,7 @@ public:
 	}
 
 	const char *getOriginalCopyright() const override {
-		return "Blue Ice (C) 1995 Psygnosis";
+		return "Blue Ice (C) 1995-2001 Psygnosis";
 	}
 
 	const DebugChannelDef *getDebugChannels() const override {
