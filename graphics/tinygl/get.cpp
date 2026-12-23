@@ -307,7 +307,7 @@ void GLContext::gl_get_pname(TGLenum pname, union uglValue *data, eDataType &dat
 		dataType = kFloatType;
 		break;
 	case TGL_FOG_HINT:
-		data->_int = TGL_DONT_CARE;
+		data->_int = fog_hint;
 		dataType = kIntType;
 		break;
 	case TGL_FOG_INDEX:

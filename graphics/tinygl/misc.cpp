@@ -213,8 +213,10 @@ void GLContext::glopPolygonMode(GLParam *p) {
 	}
 }
 
-void GLContext::glopHint(GLParam *) {
-	// do nothing
+void GLContext::glopHint(GLParam *p) {
+	// The other hints have no effect
+	if (p[1].i == TGL_FOG_HINT)
+		fog_hint = p[2].i;
 }
 
 void GLContext::glopPolygonStipple(GLParam *p) {

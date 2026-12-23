@@ -270,6 +270,7 @@ void GLContext::init(int screenW, int screenH, Graphics::PixelFormat pixelFormat
 	// fog
 	fog_enabled = false;
 	fog_mode = TGL_EXP;
+	fog_hint = TGL_DONT_CARE;
 	fog_color = Vector4(0.0f, 0.0f, 0.0f, 0.0f);
 	fog_density = 1.0f;
 	fog_start = 0.0f;

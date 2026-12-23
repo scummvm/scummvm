@@ -65,7 +65,11 @@ void GLContext::glopFog(GLParam *p) {
 }
 
 void GLContext::gl_calc_fog_factor(GLVertex *v) {
-	float eye_distance = sqrtf(v->ec.X * v->ec.X + v->ec.Y * v->ec.Y + v->ec.Z * v->ec.Z);
+	float eye_distance;
+	if (fog_hint == TGL_FASTEST)
+		eye_distance = fabsf(v->ec.Z);
+	else
+		eye_distance = sqrtf(v->ec.X * v->ec.X + v->ec.Y * v->ec.Y + v->ec.Z * v->ec.Z);
 
 	switch (fog_mode) {
 	case TGL_LINEAR: {

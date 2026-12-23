@@ -448,6 +448,7 @@ struct GLContext {
 
 	bool fog_enabled;
 	int fog_mode;
+	int fog_hint;	// TGL_FASTEST: use the depth instead of the distance to the eye
 	Vector4 fog_color;
 	float fog_density;
 	float fog_start;
