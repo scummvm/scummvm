@@ -451,9 +451,9 @@ void LC::cb_chunkvarrefpush() {
 }
 
 void LC::cb_hilite() {
-	Datum fieldID = g_lingo->pop().asMemberID();
-	fieldID.type = FIELDREF;
-	Datum chunkRef = readChunkRef(fieldID);
+	Datum fieldID = g_lingo->pop();
+	Datum fieldRef = g_lingo->findVarV4(6, fieldID);
+	Datum chunkRef = readChunkRef(fieldRef);
 	g_lingo->push(chunkRef);
 	LC::c_hilite();
 }
@@ -855,8 +855,8 @@ void LC::cb_v4theentitypush() {
 			break;
 		case kTEAChunk:
 			{
-				Datum fieldRef = g_lingo->pop().asMemberID();
-				fieldRef.type = FIELDREF;
+				Datum fieldID = g_lingo->pop();
+				Datum fieldRef = g_lingo->findVarV4(6, fieldID);
 				Datum chunkRef = readChunkRef(fieldRef);
 				result = g_lingo->getTheEntity(entity, chunkRef, field);
 			}
@@ -1011,15 +1011,8 @@ void LC::cb_v4theentityassign() {
 		break;
 	case kTEAChunk:
 		{
-			Datum fieldRef;
-			if (g_director->getVersion() < 500) {
-				fieldRef = g_lingo->pop().asMemberID();
-			} else {
-				Datum castLib = g_lingo->pop();
-				Datum fieldID = g_lingo->pop();
-				fieldRef = Datum(CastMemberID(fieldID.asInt(), castLib.asInt()));
-			}
-			fieldRef.type = FIELDREF;
+			Datum fieldID = g_lingo->pop();
+			Datum fieldRef = g_lingo->findVarV4(6, fieldID);
 			Datum chunkRef = readChunkRef(fieldRef);
 			g_lingo->setTheEntity(entity, chunkRef, field, value);
 		}
