@@ -42,6 +42,7 @@ private:
 	bool Cmd_flag(int argc, const char **argv);
 	bool Cmd_var(int argc, const char **argv);
 	bool Cmd_marker(int argc, const char **argv);
+	bool Cmd_spark(int argc, const char **argv);
 };
 
 } // End of namespace BlueIce

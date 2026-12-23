@@ -113,15 +113,22 @@ void BlueIceEngine::mainLoop() {
 			ptrSelectCurrent();
 		}
 
-		// The soot moves at each pass of the main loop, not in the room update
+		// The soot and the snow move at each pass of the main loop, not in the room update
 		if (_room == 20)
 			sootUpdate();
+		if (_room == 21 && _snowStarted)
+			snowUpdate();
 
 		// The room update runs every kRoomFrameDelay[room] / 2 ticks
 		if (kRoomFrameDelay[_room] / 2 <= _timerTicks)
 			roomUpdate();
 
-		// TODO: sparks (rooms marked in _roomDone8)
+		// The sparks are drawn, shown, then erased from the screen buffer at once: the window keeps
+		// them until that area is shown again
+		for (int n = 0; n < sparkRoomCount(); n++)
+			sparkDraw(n);
+		for (int n = 0; n < sparkRoomCount(); n++)
+			sparkShow(n);
 		roomAnimsShow();
 		if (_screenDirty) {
 			screenUpdateAll();
@@ -130,6 +137,8 @@ void BlueIceEngine::mainLoop() {
 			screenUpdateRect(kRoomFlicX[_room], kRoomFlicY[_room], _roomFlic->getWidth(), _roomFlic->getHeight());
 		}
 		_roomFlicDirty = false;
+		for (int n = sparkRoomCount() - 1; n >= 0; n--)
+			sparkErase(n);
 
 		// TODO: keyboard: 't' switches between window and full screen, Escape asks to quit
 
@@ -229,7 +238,6 @@ void BlueIceEngine::roomUpdate() {
 
 	if (_room == 28)
 		videoUpdate();
-	// TODO: sparks
 	storyButtonBlink();
 	ambientUpdate();
 	// TODO: held pointer animation
@@ -238,7 +246,11 @@ void BlueIceEngine::roomUpdate() {
 
 	roomAnimsUpdate();
 
-	// TODO: rest of the room update (sparks, effects)
+	// The spark only moves once the quotes screen is available
+	if (_flags[kFlagQuotes]) {
+		for (int n = 0; n < sparkRoomCount(); n++)
+			sparkStepForward(n);
+	}
 }
 
 // Hotspot conditions: required flag set, done flag clear (unless repeatable), variable value

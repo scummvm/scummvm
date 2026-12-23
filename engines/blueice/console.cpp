@@ -30,6 +30,7 @@ Console::Console(BlueIceEngine *vm) : GUI::Debugger(), _vm(vm) {
 	registerCmd("flag", WRAP_METHOD(Console, Cmd_flag));
 	registerCmd("var", WRAP_METHOD(Console, Cmd_var));
 	registerCmd("marker", WRAP_METHOD(Console, Cmd_marker));
+	registerCmd("spark", WRAP_METHOD(Console, Cmd_spark));
 }
 
 // The room and the pointer change in the main loop, once the console is closed
@@ -116,6 +117,22 @@ bool Console::Cmd_marker(int argc, const char **argv) {
 	}
 	_vm->_mapMarkers[marker] = atoi(argv[2]) ? 1 : 0;
 	debugPrintf("Marker %d (room %d): %s\n", marker, kMarkerRoom[marker], _vm->_mapMarkers[marker] ? "on" : "off");
+	return true;
+}
+
+// Not in the original: shows or hides the spark of a room, as the "mark room" actions do
+bool Console::Cmd_spark(int argc, const char **argv) {
+	if (argc != 3) {
+		debugPrintf("Usage: %s <room 0..%d> <0|1>\n", argv[0], kRoomCount - 1);
+		return true;
+	}
+	int room = atoi(argv[1]);
+	if (room < 0 || room >= kRoomCount) {
+		debugPrintf("Invalid room\n");
+		return true;
+	}
+	_vm->_roomDone8[room] = atoi(argv[2]) ? 1 : 0;
+	debugPrintf("Spark of room %d: %s\n", room, _vm->_roomDone8[room] ? "on" : "off");
 	return true;
 }
 

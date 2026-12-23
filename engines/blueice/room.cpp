@@ -94,7 +94,9 @@ void BlueIceEngine::roomLoad() {
 	soundStopAll();
 	_roomLoading = true;
 
-	// TODO: snow init, spark reset, room start sound
+	// TODO: room start sound
+	if (_room == 21 && !_snowStarted)
+		snowInit();
 	if (_room == 20)
 		sootInit();
 	if (_room == 8)
@@ -116,7 +118,7 @@ void BlueIceEngine::roomLoad() {
 	file->read(_icxData, size);
 	delete file;
 
-	// TODO: spark paths (sparkNN, sparkxNN in room 21)
+	sparksLoad();
 
 	// Sprite bank. Unlike the original, the parsing stops at the end of the data.
 	_roomSprites.clear();

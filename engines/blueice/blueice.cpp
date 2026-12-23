@@ -85,6 +85,15 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_tvImageMade, 0, sizeof(_tvImageMade));
 	memset(_sootX, 0, sizeof(_sootX));
 	memset(_sootY, 0, sizeof(_sootY));
+	memset(_snowX, 0, sizeof(_snowX));
+	memset(_snowY, 0, sizeof(_snowY));
+	_snowStarted = false;
+	memset(_sparkPos, 0, sizeof(_sparkPos));
+	_sparkTrailLen = kSparkTrailMax;
+	memset(_sparkTrailX, 0, sizeof(_sparkTrailX));
+	memset(_sparkTrailY, 0, sizeof(_sparkTrailY));
+	memset(_sparkSave, 0, sizeof(_sparkSave));
+	_sparkQuote = _sparkTargetStart = _sparkTargetEnd = 0;
 	memset(_sparkLoopStart, 0, sizeof(_sparkLoopStart));
 	memset(_sparkLoopEnd, 0, sizeof(_sparkLoopEnd));
 	memset(_sparkDone, 0, sizeof(_sparkDone));

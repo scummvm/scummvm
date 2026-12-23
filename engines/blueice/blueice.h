@@ -165,6 +165,15 @@ struct Bubble {
 // Room 20 soot
 static const int kSootCount = 400;
 
+// Sparks: the room's spark, plus 4 more in room 21. Frames of ptrs.img.
+static const int kSparkCount = 5;
+static const int kSparkTrailMax = 3;
+static const int kSparkHeadFrame = 46;
+static const int kSparkTrailFrame = 45;
+
+// Room 21 snow
+static const int kSnowCount = 200;
+
 // Sparks: per room state, saved
 static const int kSparkRoomCount = 30;
 
@@ -264,6 +273,20 @@ public:
 	void bubblesUpdate();
 	void sootInit();
 	void sootUpdate();
+	void sparksLoad();
+	void sparkLoadPath(int n, const Common::String &name);
+	int16 sparkLoopStart() const;
+	int16 sparkLoopEnd() const;
+	void sparkPoint(int n, int16 &x, int16 &y) const;
+	void sparkInit(int n);
+	void sparkStepForward(int n);
+	void sparkDraw(int n);
+	void sparkShow(int n);
+	void sparkErase(int n);
+	int sparkRoomCount() const;
+	void snowInit();
+	void snowUpdate();
+	void snowRestore(int16 x, int16 y);
 	void roomStateOnFlag(byte flag);
 	void roomStateFixVars(bool select);
 	void roomTimerArm(int timer);
@@ -445,6 +468,23 @@ private:
 	// Room 20 soot (one more position than drawn: it gives the wobble of the last one)
 	int16 _sootX[kSootCount + 1];
 	int16 _sootY[kSootCount + 1];
+	// Sparks: path (x, y pairs), current index in it (2 per point), trail positions and the
+	// backgrounds saved under the spark (0) and its trail (1..3)
+	Common::Array<int16> _sparkPath[kSparkCount];
+	int16 _sparkPos[kSparkCount];
+	int16 _sparkTrailLen;
+	int16 _sparkTrailX[kSparkCount][kSparkTrailMax];
+	int16 _sparkTrailY[kSparkCount][kSparkTrailMax];
+	byte _sparkSave[kSparkCount][kSparkTrailMax + 1][kPointerSize * kPointerSize];
+	// End of the room's spark file: its quote sprite, and the loop the player has to find
+	int16 _sparkQuote;
+	int16 _sparkTargetStart;
+	int16 _sparkTargetEnd;
+	// Room 21 snow, relative to its centre (one more position, for the wobble of the last flake).
+	// The original shares these with the soot; here they are kept apart.
+	int16 _snowX[kSnowCount + 1];
+	int16 _snowY[kSnowCount + 1];
+	bool _snowStarted;
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
 	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
 	// whether the spark of the room reached its end (used by the quotes)

@@ -195,4 +195,96 @@ void BlueIceEngine::sootUpdate() {
 	_screenDirty = true;
 }
 
+// Original snow_init, the first time room 21 is loaded: 200 flakes start close to the point
+// (558, 101). Positions are kept relative to that point. The original only does this once, so
+// the snow goes on where it stopped when the room is entered again.
+void BlueIceEngine::snowInit() {
+	for (int i = 0; i < kSnowCount; i++) {
+		_snowX[i] = _rnd.getRandomNumber(32767) / 6400;
+		_snowY[i] = _rnd.getRandomNumber(32767) / 6400 + 5;
+	}
+	_snowStarted = true;
+}
+
+// Original snow_update, room 21, at each pass of the main loop: the flakes move away from the
+// point (558, 101), in a direction that depends on their octant, with the same wobble as the soot.
+// Flakes that go too far start again near the point. They are drawn in colour 0xDF between
+// y 50 and 429.
+void BlueIceEngine::snowUpdate() {
+	static const int16 kWobble[4] = { 0, 1, -1, 0 };
+
+	for (int i = 0; i < kSnowCount; i++) {
+		int16 x = _snowX[i];
+		int16 y = _snowY[i];
+
+		snowRestore(x + 558, y + 101);
+
+		int dir;
+		if (y > 0) {
+			if (x > 0)
+				dir = (y < x) ? 1 : 2;
+			else
+				dir = (ABS(y) < ABS(x)) ? 4 : 3;
+		} else {
+			if (x < 0)
+				dir = (ABS(y) < ABS(x)) ? 5 : 6;
+			else
+				dir = (ABS(y) < ABS(x)) ? 8 : 7;
+		}
+
+		int16 wobble = kWobble[(_snowY[i + 1] + _snowX[i + 1]) & 3];
+		switch (dir) {
+		case 1:
+			_snowY[i]++;
+			_snowX[i] += wobble;
+			break;
+		case 2:
+			_snowX[i]--;
+			_snowY[i] += wobble + 1;
+			break;
+		case 3:
+			_snowX[i]--;
+			_snowY[i] += wobble;
+			break;
+		case 4:
+			_snowY[i]--;
+			_snowX[i] -= wobble + 1;
+			break;
+		case 5:
+			_snowY[i]--;
+			_snowX[i] += wobble;
+			break;
+		case 6:
+			_snowX[i]++;
+			_snowY[i] -= wobble + 1;
+			break;
+		case 7:
+			_snowX[i]++;
+			_snowY[i] += wobble;
+			break;
+		default:
+			_snowY[i]++;
+			_snowX[i] += wobble + 1;
+			break;
+		}
+
+		if (ABS(_snowX[i]) > 380 || ABS(_snowY[i]) > 94) {
+			_snowX[i] = _rnd.getRandomNumber(32767) / 6400;
+			_snowY[i] = _rnd.getRandomNumber(32767) / 6400 + 5;
+		}
+
+		int16 sx = _snowX[i] + 558;
+		int16 sy = _snowY[i] + 101;
+		if (sx >= 0 && sx < kScreenWidth && sy > 49 && sy < 430)
+			effectPutPixel(sx, sy, 0xDF);
+	}
+
+	_screenDirty = true;
+}
+
+void BlueIceEngine::snowRestore(int16 x, int16 y) {
+	if (x >= 0 && x < kScreenWidth && y > 49 && y < 430)
+		effectRestorePixel(x, y);
+}
+
 } // End of namespace BlueIce

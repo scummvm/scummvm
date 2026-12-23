@@ -14,6 +14,7 @@ MODULE_OBJS = \
 	savegame.o \
 	screen.o \
 	sound.o \
+	sparks.o \
 	tables.o \
 	text.o \
 	thought.o
