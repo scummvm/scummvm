@@ -629,7 +629,11 @@ void Window::dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::Man
 	switch (t.type) {
 	case kTransDissolveBitsFast:
 	case kTransDissolveBits:
-		if (t.chunkSize >= 32) {
+		// The chunk size is in bits, but in high color at least whole pixels are copied
+		if (g_director->_pixelformat.bytesPerPixel > 1) {
+			t.xStepSize = MAX<int>(1, t.chunkSize / (8 * g_director->_pixelformat.bytesPerPixel));
+			w = (w + t.xStepSize - 1) / t.xStepSize;
+		} else if (t.chunkSize >= 32) {
 			w = (w + 3) >> 2;
 			t.xStepSize = 4;
 		} else if (t.chunkSize >= 16) {
@@ -755,23 +759,10 @@ void Window::dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::Man
 						x += clipRect.left;
 						y += clipRect.top;
 
-						if (g_director->_pixelformat.bytesPerPixel == 1) {
-							byte *dst = (byte *)composeSurface->getBasePtr(x, y);
-							byte *src = (byte *)nextFrame->getBasePtr(x, y);
+						byte *dst = (byte *)composeSurface->getBasePtr(x, y);
+						const byte *src = (const byte *)nextFrame->getBasePtr(x, y);
 
-							*dst = ((*dst & ~mask) | (*src & mask)) & 0xff;
-						} else if (g_director->_pixelformat.bytesPerPixel == 2) {
-							uint16 *dst = (uint16 *)composeSurface->getBasePtr(x, y);
-							uint16 *src = (uint16 *)nextFrame->getBasePtr(x, y);
-
-							*dst = ((*dst & ~mask) | (*src & mask)) & 0xff;
-						} else {
-							uint32 *dst = (uint32 *)composeSurface->getBasePtr(x, y);
-							uint32 *src = (uint32 *)nextFrame->getBasePtr(x, y);
-
-							*dst = ((*dst & ~mask) | (*src & mask)) & 0xff;
-
-						}
+						*dst = (*dst & ~mask) | (*src & mask);
 					}
 				}
 
