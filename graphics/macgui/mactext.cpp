@@ -1256,11 +1256,13 @@ void MacText::drawSelection(int xoff, int yoff) {
 		}
 		numLines--;
 
-		byte *ptr = (byte *)_composeSurface->getBasePtr(x1, MIN<int>(y + yoff, maxSelectionHeight - 1));
-		byte *maskPtr = (byte *)_glyphMaskSurface->getBasePtr(x1, MIN<int>(y + yoff, maxSelectionHeight - 1));
+		x1 = MAX(x1, 0);
+		const int rowY = MIN<int>(y + yoff, maxSelectionHeight - 1);
+		byte *maskPtr = (byte *)_glyphMaskSurface->getBasePtr(x1, rowY);
 
-		for (int x = x1; x < x2; x++, ptr++, maskPtr++) {
-			*ptr = (*ptr == _canvas._tfgcolor) ? _canvas._tbgcolor : _canvas._tfgcolor;
+		for (int x = x1; x < x2; x++, maskPtr++) {
+			const bool isText = _composeSurface->getPixel(x, rowY) == _canvas._tfgcolor;
+			_composeSurface->setPixel(x, rowY, isText ? _canvas._tbgcolor : _canvas._tfgcolor);
 			*maskPtr = (*maskPtr == 0xff) ? 0x00 : 0xff;
 		}
 	}
