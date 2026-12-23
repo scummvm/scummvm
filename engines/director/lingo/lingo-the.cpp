@@ -217,10 +217,12 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 
 const TheEntityField fields[] = {
 	{ kTheSprite,	"backColor",	kTheBackColor,	200 },// D2 p
+	{ kTheSprite,	"bgColor",		kTheBgColor,	700 },//						D7 p
 	{ kTheSprite,	"blend",		kTheBlend,		400 },//				D4 p
 	{ kTheSprite,	"bottom",		kTheBottom,		200 },// D2 p
 	{ kTheSprite,	"castNum",		kTheCastNum,	200 },// D2 p
 	{ kTheSprite,	"castLibNum",	kTheCastLibNum,	500 },//					D5 p
+	{ kTheSprite,	"color",		kTheColor,		700 },//						D7 p
 	{ kTheSprite,	"constraint",	kTheConstraint, 200 },// D2 p
 	{ kTheSprite,	"currentTime",	kTheCurrentTime,600 },//						D6 p
 	{ kTheSprite,	"cursor",		kTheCursor,		200 },// D2 p
@@ -1769,6 +1771,16 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 	case kTheBackColor:
 		d = sprite->getColorIndex(true);
 		break;
+	case kTheBgColor: // D7
+		// 3D members have their own one
+		if (sprite->_cast && sprite->_cast->hasSpriteProp("bgColor"))
+			d = sprite->_cast->getSpriteProp(id, "bgColor");
+		else
+			d = sprite->getColor(true);
+		break;
+	case kTheColor: // D7
+		d = sprite->getColor(false);
+		break;
 	case kTheBlend:
 		d = (255 - sprite->_blendAmount) * 100 / 255;
 		break;
@@ -2005,6 +2017,24 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 				// Based on Director in a Nutshell, page 15
 				sprite->setAutoPuppet(kAPBackColor, true);
+			}
+		}
+		break;
+	case kTheBgColor: // D7
+	case kTheColor: // D7
+		{
+			const bool isBack = field == kTheBgColor;
+			// 3D members have their own one
+			if (isBack && sprite->_cast && sprite->_cast->hasSpriteProp("bgColor")) {
+				sprite->_cast->setSpriteProp(id, "bgColor", d);
+				break;
+			}
+			if (const ColorObject *color = LingoValues::toColor(d)) {
+				sprite->setColor(isBack, *color);
+				channel->setDirty();
+				sprite->setAutoPuppet(isBack ? kAPBackColor : kAPForeColor, true);
+			} else {
+				g_lingo->lingoError("Color expected");
 			}
 		}
 		break;
