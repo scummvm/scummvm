@@ -214,6 +214,27 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 
 } // End of namespace TextXtra
 
+struct SlantName {
+	const char *name;
+	byte slant;
+};
+
+static const SlantName fontStyles[] = {
+	{ "plain",		Graphics::kMacFontRegular },
+	{ "bold",		Graphics::kMacFontBold },
+	{ "italic",		Graphics::kMacFontItalic },
+	{ "underline",	Graphics::kMacFontUnderline },
+	{ nullptr, 0 }
+};
+
+static const char *const boxTypeNames[] = { "adjust", "scroll", "fixed" };
+
+static Datum makeSymbol(const char *name) {
+	Datum d{Common::String(name)};
+	d.type = SYMBOL;
+	return d;
+}
+
 TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
 		: CastMember(cast, castId) {
 	// Not kCastText: the engine casts kCastText members to TextCastMember
@@ -226,6 +247,8 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 		_loaded = true;
 		return;
 	}
+	if (source.getXtraData().size() >= 8)
+		_boxType = MIN<uint32>(READ_BE_UINT32(&source.getXtraData()[4]), 2);
 
 	Common::Rect rect;
 	if (TextXtra::parseXtraData(source.getXtraData(), rect))
@@ -241,6 +264,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_styles = source._styles;
 	_alignment = source._alignment;
 	_lineHeight = source._lineHeight;
+	_boxType = source._boxType;
 	_loaded = source._loaded;
 	if (cast == source._cast)
 		_children = source._children;
@@ -376,11 +400,91 @@ Graphics::Surface *TextXtraCastMember::getRGBImage() {
 	return image;
 }
 
+Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const Graphics::Font *> &fonts) const {
+	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
+	const Graphics::Font *font = fontMan->getFont(Graphics::MacFont(1, 12));
+	for (uint i = 0, run = 0; i <= _text.size(); i++) {
+		for (; run < _styles.size() && _styles[run].start <= i; run++) {
+			const TextXtra::StyleRun &style = _styles[run];
+			font = fontMan->getFont(Graphics::MacFont(getFontId(style.font), MAX(style.size, 1), style.slant));
+		}
+		if (i < _text.size())
+			fonts.push_back(font);
+	}
+
+	// The lines are broken at the last space which fits
+	Common::Array<TextXtra::Line> lines;
+	const float maxWidth = _initialRect.width();
+	for (uint i = 0; i < _text.size();) {
+		TextXtra::Line line = { i, i, 0, 0, 0 };
+		float width = 0;
+		uint next = i;
+		for (; next < _text.size() && _text[next] != '\r' && _text[next] != '\n'; next++) {
+			width += fonts[next]->getCharWidth(_text[next]);
+			if (_text[next] == ' ' && next > i && _text[next - 1] != ' ') {
+				line.end = next;
+				line.width = width - fonts[next]->getCharWidth(' ');
+			}
+			if (_text[next] != ' ' && width > maxWidth && maxWidth > 0 && next > i)
+				break;
+		}
+		if (next == _text.size() || _text[next] == '\r' || _text[next] == '\n') {
+			line.end = next;
+			line.width = width;
+			i = next + 1;
+		} else {
+			if (line.end == line.start) {	// A single word
+				line.end = next;
+				line.width = width - fonts[next]->getCharWidth(_text[next]);
+			}
+			for (i = line.end; i < _text.size() && _text[i] == ' '; i++)
+				;
+		}
+		for (uint j = line.start; j < MAX(line.end, MIN(line.start + 1, _text.size())); j++) {
+			line.ascent = MAX(line.ascent, fonts[j]->getFontAscent());
+			line.height = MAX(line.height, fonts[j]->getFontHeight());
+		}
+		if (_lineHeight)
+			line.height = _lineHeight;
+		lines.push_back(line);
+	}
+	// There is an empty one at the end
+	if (_text.empty() || _text.lastChar() == '\r' || _text.lastChar() == '\n')
+		lines.push_back({ _text.size(), _text.size(), 0, font->getFontAscent(), _lineHeight ? _lineHeight : font->getFontHeight() });
+	return lines;
+}
+
+void TextXtraCastMember::updateHeight() {
+	if (_boxType != 0)
+		return;
+	Common::Array<const Graphics::Font *> fonts;
+	int height = 0;
+	for (auto &line : getLines(fonts))
+		height += line.height;
+	_initialRect.setHeight(height);
+}
+
+void TextXtraCastMember::setTextModified() {
+	updateHeight();
+	setModified(true);
+}
+
 bool TextXtraCastMember::hasProp(const Common::String &propName) {
-	return (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName);
+	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("fixedLineSpace") ||
+		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName);
 }
 
 Datum TextXtraCastMember::getProp(const Common::String &propName) {
+	if (propName.equalsIgnoreCase("fixedLineSpace")) {
+		load();
+		return Datum(_lineHeight);
+	}
+	if (propName.equalsIgnoreCase("boxType"))
+		return makeSymbol(boxTypeNames[_boxType]);
+	if (propName.equalsIgnoreCase("color")) {
+		load();
+		return _styles.empty() ? Datum() : Datum(new ColorObject(_styles[0].color[0] >> 8, _styles[0].color[1] >> 8, _styles[0].color[2] >> 8));
+	}
 	if (g_director->getVersion() < 800 || !propName.equalsIgnoreCase("image"))
 		return CastMember::getProp(propName);
 
@@ -394,6 +498,10 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 bool TextXtraCastMember::hasField(int field) {
 	switch (field) {
 	case kTheText:
+	case kTheTextAlign:
+	case kTheTextFont:
+	case kTheTextSize:
+	case kTheTextStyle:
 		return true;
 	default:
 		break;
@@ -414,6 +522,28 @@ Datum TextXtraCastMember::getField(int field) {
 		load();
 		d = _text.encode(Common::kUtf8);
 		break;
+	case kTheTextAlign:
+		load();
+		d = makeSymbol(_alignment == Graphics::kTextAlignCenter ? "center" : _alignment == Graphics::kTextAlignRight ? "right" : "left");
+		break;
+	case kTheTextFont:
+		load();
+		if (!_styles.empty())
+			d = _styles[0].font;
+		break;
+	case kTheTextSize:
+		load();
+		if (!_styles.empty())
+			d = _styles[0].size;
+		break;
+	case kTheTextStyle:
+		load();
+		d.type = ARRAY;
+		d.u.farr = new FArray;
+		for (const SlantName *style = fontStyles; style->name; style++)
+			if (!_styles.empty() && (style->slant ? (_styles[0].slant & style->slant) != 0 : !_styles[0].slant))
+				d.u.farr->arr.push_back(makeSymbol(style->name));
+		break;
 	default:
 		d = CastMember::getField(field);
 		break;
@@ -431,13 +561,80 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		if (_styles.size() > 1)
 			_styles.resize(1);
 		_loaded = true;
-		setModified(true);
-		return;
-	default:
+		break;
+	case kTheTextAlign:
+		if (d.type != SYMBOL) {
+			g_lingo->lingoError("Symbol expected");
+			return;
+		}
+		load();
+		// shortcut: #full is drawn like #left
+		_alignment = d.u.s->equalsIgnoreCase("center") ? Graphics::kTextAlignCenter : d.u.s->equalsIgnoreCase("right") ? Graphics::kTextAlignRight : Graphics::kTextAlignLeft;
+		break;
+	case kTheTextFont:
+		load();
+		for (auto &style : _styles)
+			style.font = d.asString();
+		break;
+	case kTheTextSize:
+		load();
+		for (auto &style : _styles)
+			style.size = (int)floor(d.asFloat() + 0.5);
+		break;
+	case kTheTextStyle: {
+		if (d.type != ARRAY) {
+			g_lingo->lingoError("Value out of range");
+			return;
+		}
+		load();
+		byte slant = 0;
+		for (auto &it : d.u.farr->arr)
+			for (const SlantName *style = fontStyles; style->name; style++)
+				if (it.type == SYMBOL && it.u.s->equalsIgnoreCase(style->name))
+					slant |= style->slant;
+		for (auto &style : _styles)
+			style.slant = slant;
 		break;
 	}
+	case kTheWidth:
+		load();
+		_initialRect.setWidth(CLIP(d.asInt(), 1, 0x4000));
+		break;
+	case kTheHeight:
+		if (_boxType == 0)
+			return;	// It follows the text
+		load();
+		_initialRect.setHeight(CLIP(d.asInt(), 1, 0x4000));
+		break;
+	default:
+		CastMember::setField(field, d);
+		return;
+	}
 
-	CastMember::setField(field, d);
+	setTextModified();
+}
+
+void TextXtraCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (propName.equalsIgnoreCase("fixedLineSpace")) {
+		load();
+		_lineHeight = CLIP(value.asInt(), 0, 1000);
+	} else if (propName.equalsIgnoreCase("boxType")) {
+		load();
+		for (int i = 0; i < ARRAYSIZE(boxTypeNames); i++)
+			if (value.type == SYMBOL && value.u.s->equalsIgnoreCase(boxTypeNames[i]))
+				_boxType = i;
+	} else if (propName.equalsIgnoreCase("color") && LingoValues::toColor(value)) {
+		load();
+		byte rgb[3];
+		LingoValues::toColor(value)->getRGB(rgb[0], rgb[1], rgb[2]);
+		for (auto &style : _styles)
+			for (int i = 0; i < 3; i++)
+				style.color[i] = rgb[i] * 0x101;
+	} else {
+		CastMember::setProp(propName, value, force);
+		return;
+	}
+	setTextModified();
 }
 
 Common::String TextXtraCastMember::formatInfo() {

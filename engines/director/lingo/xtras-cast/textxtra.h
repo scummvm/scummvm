@@ -51,6 +51,13 @@ struct Document {
 	int lineHeight = 0;					// 0 if it depends on the font
 };
 
+// The characters of a line, and its size
+struct Line {
+	uint start, end;
+	float width;
+	int ascent, height;
+};
+
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool decodeXMED(const Common::Array<byte> &data, Document &document);
 bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect);
@@ -78,6 +85,7 @@ public:
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 
 	Common::String formatInfo() override;
 
@@ -86,9 +94,15 @@ public:
 private:
 	Common::U32String getFormattedText(bool isBlack = false) const;
 
+	void updateHeight();
+	void setTextModified();
+	// Also gets the font of each character
+	Common::Array<TextXtra::Line> getLines(Common::Array<const Graphics::Font *> &fonts) const;
+
 	Common::Array<TextXtra::StyleRun> _styles;
 	int _alignment = 0;
 	int _lineHeight = 0;
+	int _boxType = 0;			// See boxTypeNames, the height only follows the text with the first one
 };
 
 } // End of namespace Director
