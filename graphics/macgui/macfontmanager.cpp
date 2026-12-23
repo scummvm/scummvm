@@ -19,6 +19,7 @@
  */
 
 #include "common/archive.h"
+#include "common/ptr.h"
 #include "common/stream.h"
 #include "common/compression/unzip.h"
 #include "common/macresman.h"
@@ -108,6 +109,26 @@ static const AliasProto japaneseModeAliases[] = {
 	{ kMacFontApplication,		kMacFontOsaka,		"Application" },
 
 	{ kMacFontNonStandard,		kMacFontNonStandard,	NULL }
+};
+
+struct WindowsFontProto {
+	const char *name;
+	const char *file;       // Name of the bitmap font or beginning of the TrueType fonts, from Windows
+	const char *substitute; // The same for the font in fonts.dat
+};
+
+static const WindowsFontProto windowsFonts[] = {
+	{ "Arial",		"arial",	"LiberationSans" }, // The first one replaces unknown fonts
+	{ "Courier",		"coure.fon",	"courier.fon" },
+	{ "Courier New",	"cour",		"LiberationMono" },
+	{ "Fixedsys",		"vgafix.fon",	"fixedsys.fon" },
+	{ "MS Sans Serif",	"sserife.fon",	"ms_sans_serif.fon" },
+	{ "MS Serif",		"serife.fon",	"LiberationSerif" },
+	{ "Small Fonts",	"smalle.fon",	"small_fonts.fon" },
+	{ "System",		"vgasys.fon",	"system.fon" },
+	{ "Terminal",		"vgaoem.fon",	"fixedsys.fon" },
+	{ "Times New Roman",	"times",	"LiberationSerif" },
+	{ nullptr,		nullptr,	nullptr }
 };
 
 static const char *const fontStyleSuffixes[] = {
@@ -500,6 +521,12 @@ const Font *MacFontManager::getFont(MacFont *macFont) {
 
 	printFontRegistry(3, kDebugLevelMacGUI);
 
+	if (isWindowsFont(macFont->getId())) {
+		font = getWindowsFont(_fontInfo[macFont->getId()]->windowsFont, macFont->getSize(), macFont->getSlant());
+		if (font)
+			return font;
+	}
+
 	if (!_builtInFonts) {
 		Common::Language lang = getFontLanguage(macFont->getId());
 		if (lang == Common::JA_JPN && !_japaneseFontsLoaded) {
@@ -722,6 +749,95 @@ int MacFontManager::registerFontName(Common::String name, int preferredId) {
 	_fontInfo[id] = info;
 	_fontIds[name] = id;
 	return id;
+}
+
+int MacFontManager::registerWindowsFont(const Common::String &name) {
+	if (_windowsFontIds.contains(name))
+		return _windowsFontIds[name];
+
+	const WindowsFontProto *proto = windowsFonts;
+	while (proto->name && !name.equalsIgnoreCase(proto->name))
+		proto++;
+	if (!proto->name)
+		proto = windowsFonts;
+
+	int id = -1;
+	// Fonts of the game have precedence
+	if (!_winFontRegistry.contains(name) && getWindowsFont(proto, 12, kMacFontRegular)) {
+		id = 100;
+		while (_fontInfo.contains(id))
+			id++;
+
+		FontInfo *info = new FontInfo;
+		info->name = name;
+		info->encoding = Common::kWindows1252;
+		info->windowsFont = proto;
+		_fontInfo[id] = info;
+	}
+	_windowsFontIds[name] = id;
+	return id;
+}
+
+const Font *MacFontManager::getWindowsFont(const WindowsFontProto *proto, int size, int slant) {
+	// The other styles do not exist in Windows, and underlines are a part of the text
+	const bool bold = slant & kMacFontBold, italic = slant & kMacFontItalic;
+	const Common::String key = Common::String::format("%s-Windows-%d-%d", proto->name, slant & (kMacFontBold | kMacFontItalic), size);
+
+	if (_winFontRegistry.contains(key))
+		return _winFontRegistry[key];
+	if (_uniFontRegistry.contains(key))
+		return _uniFontRegistry[key];
+
+	Common::ScopedPtr<Common::Archive> dat;
+	for (int i = 0; i < 2; i++) {
+		Common::String file = i ? proto->substitute : proto->file;
+		const bool isBitmap = file.hasSuffix(".fon");
+		if (!isBitmap) {
+			if (i)
+				file += bold ? (italic ? "-BoldItalic" : "-Bold") : (italic ? "-Italic" : "-Regular");
+			else
+				file += bold ? (italic ? "bi" : "bd") : (italic ? "i" : "");
+			file += ".ttf";
+		}
+
+		Common::SeekableReadStream *stream = nullptr;
+		if (i == 0) {
+			stream = SearchMan.createReadStreamForMember(Common::Path(file));
+		} else {
+			dat.reset(Common::makeZipArchive("fonts.dat"));
+			if (dat)
+				stream = dat->createReadStreamForMember(Common::Path(file));
+		}
+		if (!stream)
+			continue;
+
+		if (isBitmap) {
+			WinFont *font = new WinFont();
+			bool loaded = font->loadFromFON(*stream, WinFontDirEntry(proto->name, 0, size));
+			// Terminal can be replaced by another font
+			if (!loaded) {
+				stream->seek(0);
+				loaded = font->loadFromFON(*stream);
+			}
+			delete stream;
+			if (loaded) {
+				font->addStyle(bold && !(font->getStyle() & kMacFontBold), italic);
+				_winFontRegistry[key] = font;
+				return font;
+			}
+			delete font;
+		} else {
+#ifdef USE_FREETYPE2
+			const Font *font = loadTTFFont(stream, DisposeAfterUse::YES, size, kTTFSizeModeCharacterWindows, 0, 0, _ttfRenderMode);
+			if (font) {
+				_uniFontRegistry[key] = font;
+				return font;
+			}
+#endif
+			delete stream;
+		}
+	}
+	return nullptr;
 }
 
 int MacFontManager::registerTTFFont(const TTFMap ttfList[]) {

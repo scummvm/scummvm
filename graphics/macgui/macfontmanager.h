@@ -97,14 +97,16 @@ enum {
 };
 
 class Font;
+struct WindowsFontProto;
 
 struct FontInfo {
 	Common::Language lang;
 	Common::CodePage encoding;
 	int aliasForId;
 	Common::String name;
+	const WindowsFontProto *windowsFont; // Draw with this font of Windows
 
-	FontInfo() : lang(Common::UNK_LANG), encoding(Common::kCodePageInvalid), aliasForId(-1) {}
+	FontInfo() : lang(Common::UNK_LANG), encoding(Common::kCodePageInvalid), aliasForId(-1), windowsFont(nullptr) {}
 };
 
 class MacFont {
@@ -199,6 +201,16 @@ public:
 	 */
 	int registerFontName(Common::String name, int preferredId = -1);
 
+	/**
+	 * Register a font of Windows. The files of Windows are used when they are present,
+	 * e.g. serife.fon or arial.ttf in the extra path, or else similar fonts of fonts.dat.
+	 * Like in Windows, Arial takes the place of an unknown font.
+	 * @param name name of the font, which can also be the name of a Mac font
+	 * @return the font's ID, or -1 if there is no font for it
+	 */
+	int registerWindowsFont(const Common::String &name);
+	bool isWindowsFont(uint16 id) const { return _fontInfo.contains(id) && _fontInfo[id]->windowsFont; }
+
 	void forceBuiltinFonts() { _builtInFonts = true; }
 	int parseSlantFromName(const Common::String &name);
 	Common::String getNameFromSlant(int slantVal);
@@ -226,6 +238,8 @@ private:
 	void loadFonts();
 	void loadJapaneseFonts();
 
+	const Font *getWindowsFont(const WindowsFontProto *proto, int size, int slant);
+
 	void generateFontSubstitute(MacFont &macFont);
 	void generateFONTFont(MacFont &toFont, MacFont &fromFont);
 
@@ -245,6 +259,7 @@ private:
 
 	Common::HashMap<int, FontInfo *> _fontInfo;
 	Common::HashMap<Common::String, int> _fontIds;
+	Common::HashMap<Common::String, int> _windowsFontIds;
 
 	int parseFontSlant(Common::String slant);
 

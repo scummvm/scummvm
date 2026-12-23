@@ -338,7 +338,9 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 			// Okay, now we are either at the end of the line, or in the next
 			// chunk definition. That means, that we have to store the previous chunk
-			chopChunk(tmp, &curLine, indentSize, _maxWidth > 0 ? _maxWidth - indentSize : _maxWidth);
+			// Windows text can fill the whole width
+			const int extraWidth = _wm->_fontMan->isWindowsFont(_text[curLine].lastChunk().fontId) ? 1 : 0;
+			chopChunk(tmp, &curLine, indentSize, _maxWidth > 0 ? _maxWidth - indentSize + extraWidth : _maxWidth);
 
 			curTextLine = &_text[curLine];
 
@@ -703,7 +705,8 @@ void MacTextCanvas::render(int from, int to, ManagedSurface *target, uint32 fill
 		}
 
 		int xOffset = getAlignOffset(i) + _text[i].indent + _text[i].firstLineIndent;
-		xOffset++;
+		if (!isWindowsLine(i))
+			xOffset++;
 
 		int start = 0, end = _text[i].chunks.size();
 		if (_wm->_language == Common::HE_ISR) {
@@ -749,6 +752,9 @@ void MacTextCanvas::render(int from, int to, ManagedSurface *target, uint32 fill
 				}
 				xOffset += _text[i].chunks[j].getFont()->getStringWidth(_text[i].chunks[j].text);
 			}
+
+			if (!bboxesOnly && (_text[i].chunks[j].textSlant & kMacFontUnderline) && _wm->_fontMan->isWindowsFont(_text[i].chunks[j].fontId))
+				surface->hLine(x1, _text[i].y + maxAscentForRow + 1, xOffset - 1, target ? fillColor : _text[i].chunks[j].fgcolor);
 
 			if (bboxesOnly) {
 				Common::Rect bbox(x1, _text[i].y + yOffset, xOffset, _text[i].y + yOffset + _text[i].chunks[j].font->getFontHeight());
@@ -1002,7 +1008,9 @@ int MacTextCanvas::getLineWidth(int lineNum, bool enforce, int col) {
 			charwidth += line->chunks[i].text.size();
 		}
 
-		height = MAX(height, line->chunks[i].getFont()->getFontHeight());
+		// Windows separates the lines by a pixel
+		const int leading = _wm->_fontMan->isWindowsFont(line->chunks[i].fontId) ? 1 : 0;
+		height = MAX(height, line->chunks[i].getFont()->getFontHeight() + leading);
 	}
 
 	line->width = width;
@@ -1036,6 +1044,10 @@ int MacTextCanvas::getLineCharWidth(int line, bool enforce) {
 int MacTextCanvas::getLineLength(int line) {
 	bool hasEnd = line + 1 < (int)_text.size() && (_text[line].paragraphEnd || !_text[line].wordContinuation);
 	return getLineCharWidth(line) + (hasEnd ? 1 : 0);
+}
+
+bool MacTextCanvas::isWindowsLine(int line) {
+	return !_text[line].chunks.empty() && _wm->_fontMan->isWindowsFont(_text[line].firstChunk().fontId);
 }
 
 int MacTextCanvas::getLineHeight(int line) {
@@ -1079,7 +1091,7 @@ int MacTextCanvas::getAlignOffset(int row) {
 			width += _text[row].lastChunk().getFont()->getCharWidth(' ');
 
 		// Text starts one pixel to the right, see render()
-		alignOffset = (_maxWidth - width + 1) / 2 - 1;
+		alignOffset = isWindowsLine(row) ? (_maxWidth - width) / 2 : (_maxWidth - width + 1) / 2 - 1;
 	}
 	return alignOffset;
 }
