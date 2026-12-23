@@ -150,6 +150,7 @@ public:
 	void setAutoPuppet(AutoPuppetProperty property, bool value);
 	bool getAutoPuppet(AutoPuppetProperty property);
 	void releaseAutoPuppet(uint32 copyBackMask);
+	bool keepsPosition(const Sprite *nextSprite);
 
 	inline int getWidth() { return _width; }
 	void setWidth(int w);
@@ -199,6 +200,8 @@ public:
 	int16 _height;
 
 	bool _moveable;
+	bool _isDragged;
+	Common::Point _scorePoint; // The last position from the score
 	bool _editable;
 	bool _puppet;
 	uint32 _autoPuppet; // autopuppet, based upon Director in a Nutshell, page 15

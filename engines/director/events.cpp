@@ -219,6 +219,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			if (_currentDraggedChannel->_sprite->_moveable) {
 				pos = _draggingSpriteOffset + event.mouse;
 				_currentDraggedChannel->setPosition(pos.x, pos.y, true);
+				_currentDraggedChannel->_sprite->_isDragged = true;
 				_currentDraggedChannel->setDirty();
 			} else {
 				_currentDraggedChannel = nullptr;

@@ -318,9 +318,10 @@ bool Channel::isDirty(Sprite *nextSprite) {
 			_sprite->_ink != nextSprite->_ink || _sprite->_backColor != nextSprite->_backColor ||
 			_sprite->_foreColor != nextSprite->_foreColor ||
 			_sprite->_editable != nextSprite->_editable ||
+			_sprite->_moveable != nextSprite->_moveable ||
 			_sprite->_blendAmount != nextSprite->_blendAmount ||
 			(_sprite->_thickness & kTThickness) != (nextSprite->_thickness & kTThickness);
-		if (!_sprite->_moveable)
+		if (!_sprite->keepsPosition(nextSprite))
 			isDirtyFlag |= _sprite->getPosition() != nextSprite->getPosition();
 		if ((isStretched() && !hasTextCastMember(_sprite)) || _sprite->isQDShape())
 			isDirtyFlag |= _sprite->_width != nextSprite->_width || _sprite->_height != nextSprite->_height;

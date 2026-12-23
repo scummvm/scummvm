@@ -76,6 +76,7 @@ void Sprite::reset() {
 	_width = 0;
 	_height = 0;
 	_moveable = false;
+	_isDragged = false;
 	_editable = false;
 	_immediate = false;
 	// Before D4, the score has -128 for index 0, so an empty channel is not white
@@ -131,6 +132,8 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_width = sprite._width;
 	_height = sprite._height;
 	_moveable = sprite._moveable;
+	_isDragged = sprite._isDragged;
+	_scorePoint = sprite._scorePoint;
 	_editable = sprite._editable;
 	_puppet = sprite._puppet;
 	_autoPuppet = sprite._autoPuppet;
@@ -708,6 +711,15 @@ void Sprite::setColor(bool isBack, const ColorObject &color) {
 	}
 }
 
+// Whether the position of a moveable sprite takes precedence over the score
+bool Sprite::keepsPosition(const Sprite *nextSprite) {
+	if (!_moveable || !(nextSprite->_moveable || getAutoPuppet(kAPMoveable)))
+		return false;
+	// Up to D6.5 only dragged sprites keep it, until the score has another position
+	// shortcut: D7+ also remembers it while the channel is empty
+	return g_director->getVersion() >= 700 || (_isDragged && nextSprite->_startPoint == _scorePoint);
+}
+
 void Sprite::replaceFrom(Sprite *nextSprite) {
 	if (!nextSprite)
 		return;
@@ -770,8 +782,9 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		if (nextSprite->_copyBackMask & kSCBSpriteListIdx)
 			_spriteListIdx = nextSprite->_spriteListIdx;
 	}
-	if (!getAutoPuppet(kAPLoc) && (nextSprite->_copyBackMask & kSCBStartPoint)) {
-		_startPoint = nextSprite->_startPoint;
+	if (!getAutoPuppet(kAPLoc) && !keepsPosition(nextSprite) && (nextSprite->_copyBackMask & kSCBStartPoint)) {
+		_startPoint = _scorePoint = nextSprite->_startPoint;
+		_isDragged = false;
 	}
 	// height and width seem to be copied back if the cast ID changes (e.g. intro of sabotenman)
 	if (!getAutoPuppet(kAPHeight) && ((nextSprite->_copyBackMask & kSCBCastId) || (nextSprite->_copyBackMask & kSCBHeight))) {
