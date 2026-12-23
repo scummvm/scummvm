@@ -46,8 +46,9 @@ class W3DRenderer {
 public:
 	virtual ~W3DRenderer() {}
 
-	// Returns nullptr if this build has no renderer.
-	static W3DRenderer *create();
+	// Returns nullptr if this build has no renderer. OpenGL is only used if the
+	// graphics mode does so too.
+	static W3DRenderer *create(bool useOpenGL = false);
 
 	// The cameras are drawn over each other, the first one gets the whole size.
 	// If isScaled is set, their sizes are for the current size of the first one:

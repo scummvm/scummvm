@@ -206,7 +206,7 @@ Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, 
 	for (auto &texture : _world->_textures)
 		texture->setDefaultFormat(format);
 	if (!_renderer)
-		_renderer.reset(W3DRenderer::create());
+		_renderer.reset(W3DRenderer::create(debugChannelSet(-1, kDebugOpenGL)));
 	if (!_renderer)
 		return nullptr;
 	return _renderer->render(*_world, nodes, width, height, isScaled, isAntiAliased);

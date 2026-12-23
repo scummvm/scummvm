@@ -96,6 +96,7 @@ static const DebugChannelDef debugFlagList[] = {
 	{Director::kDebugPauseOnLoad, "pauseonload", "Pause every movie right after loading"},
 	{Director::kDebugSaving, "saving", "Show Debug output while saving movies"},
 	{Director::kDebugPaths, "paths", "Show path resolving"},
+	{Director::kDebugOpenGL, "opengl", "Draw 3D with OpenGL, in the graphics mode OpenGL"},
 	DEBUG_CHANNEL_END
 };
 

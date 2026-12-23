@@ -23,10 +23,12 @@
 #include "common/memstream.h"
 #include "common/textconsole.h"
 
+#include "graphics/opengl/system_headers.h"
 #include "graphics/surface.h"
 
 #include "image/jpeg.h"
 
+#include "director/w3d/w3drenderer_opengl.h"
 #include "director/w3d/w3drenderer_tinygl.h"
 
 namespace Director {
@@ -312,7 +314,14 @@ static void transformCoords(Math::Matrix4 transform, Common::Array<Math::Vector2
 	}
 }
 
-W3DRenderer *W3DRenderer::create() {
+W3DRenderer *W3DRenderer::create(bool useOpenGL) {
+	if (useOpenGL) {
+#if defined(USE_OPENGL_GAME) && !USE_FORCED_GLES && !USE_FORCED_GLES2
+		if (W3DRendererOpenGL::isAvailable())
+			return new W3DRendererOpenGL();
+#endif
+		warning("W3DRenderer::create(): The graphics mode has no usable OpenGL");
+	}
 #ifdef USE_TINYGL
 	return new W3DRendererTinyGL();
 #else
