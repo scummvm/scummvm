@@ -707,7 +707,7 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 		case kFuncNode:
 			{
 				FuncNode *func = static_cast<FuncNode *>(the->obj);
-				if (func->args->size() == 1) {
+				if (func->args->size() == 1 || func->name->equalsIgnoreCase("field")) {
 					if (func->name->equalsIgnoreCase("cast")) {
 						int fieldId = getTheFieldID(kTheCast, *the->prop, true);
 						if (fieldId >= 0) {
@@ -724,7 +724,11 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 						int fieldId = getTheFieldID(kTheField, *the->prop, true);
 						if (fieldId >= 0) {
 							COMPILE(node->val);
-							COMPILE((*func->args)[0]);
+							if (func->args->size() == 1) {
+								COMPILE((*func->args)[0]);
+							} else {
+								COMPILE_REF(func); // with a castLib
+							}
 							code1(LC::c_theentityassign);
 							codeInt(kTheField);
 							codeInt(fieldId);
@@ -1237,6 +1241,14 @@ bool LingoCompiler::visitFuncNode(FuncNode *node) {
 	NodeStore store(node);
 	if (node->name->equalsIgnoreCase("field") && node->args->size() >= 1) {
 		COMPILE((*node->args)[0]);
+		if (g_director->getVersion() >= 500) {
+			if (node->args->size() >= 2) {
+				COMPILE((*node->args)[1]);
+			} else {
+				code1(LC::c_intpush);
+				codeInt(0); // any castLib
+			}
+		}
 		if (_refMode) {
 			code1(LC::c_fieldref);
 		} else {
@@ -1384,7 +1396,7 @@ bool LingoCompiler::visitTheOfNode(TheOfNode *node) {
 	case kFuncNode:
 		{
 			FuncNode *func = static_cast<FuncNode *>(node->obj);
-			if (func->args->size() == 1) {
+			if (func->args->size() == 1 || func->name->equalsIgnoreCase("field")) {
 				if (func->name->equalsIgnoreCase("cast")) {
 					int fieldId = getTheFieldID(kTheCast, *node->prop, true);
 					if (fieldId >= 0) {
@@ -1399,7 +1411,11 @@ bool LingoCompiler::visitTheOfNode(TheOfNode *node) {
 				if (func->name->equalsIgnoreCase("field")) {
 					int fieldId = getTheFieldID(kTheField, *node->prop, true);
 					if (fieldId >= 0) {
-						COMPILE((*func->args)[0]);
+						if (func->args->size() == 1) {
+							COMPILE((*func->args)[0]);
+						} else {
+							COMPILE_REF(func); // with a castLib
+						}
 						code1(LC::c_theentitypush);
 						codeInt(kTheField);
 						codeInt(fieldId);

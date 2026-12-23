@@ -732,7 +732,12 @@ varorthe: var
 	| writablethe
 	;
 
-chunk: tFIELD refargs		{ $$ = new FuncNode(new Common::String("field"), $refargs); }
+chunk: tFIELD simpleexpr[m] tOF tCASTLIB simpleexpr[l] {
+		NodeList *args = new NodeList;
+		args->push_back($m);
+		args->push_back($l);
+		$$ = new FuncNode(new Common::String("field"), args);	}
+	| tFIELD refargs		{ $$ = new FuncNode(new Common::String("field"), $refargs); }
 	| tCAST simpleexpr[m] tOF tCASTLIB simpleexpr[l] {
 		NodeList *args = new NodeList;
 		args->push_back($m);
