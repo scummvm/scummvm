@@ -539,6 +539,8 @@ struct W3DNode : public W3DItem {
 	Common::Array<Common::String> addedModifiers;	// In this order, the ones of the file are before them
 	bool hasLod = false;	// Otherwise the one of the model resource is used
 	W3DLod lod;
+
+	void removeModifiers();
 };
 
 // What newMesh() makes, the meshes are built from it. The corners of a face have

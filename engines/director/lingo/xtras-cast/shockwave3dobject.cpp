@@ -2163,10 +2163,15 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	case kResource: {
 		const Shockwave3DObject *resource = toObject(value);
-		if (!resource || resource->_type != kModelResource)
+		if (value.type != VOID && (!resource || resource->_type != kModelResource)) {
 			g_lingo->lingoError("Wrong type");
-		else
-			_world->setResource(node(), resource->_item->name);
+			return;
+		}
+		const Common::String name = resource ? resource->_item->name : Common::String();
+		if (name.equalsIgnoreCase(node().resource))
+			return;
+		node().removeModifiers();
+		_world->setResource(node(), name);
 		return;
 	}
 	case kShaderProp:
@@ -3056,6 +3061,10 @@ static void m_changeModifier(int nargs) {
 
 	const bool isForBones = type.asString().equalsIgnoreCase("bonesPlayer");
 	W3DNode &node = getMe()->node();
+	if (isAdd && node.resource.empty()) {	// Director ignores it too
+		g_lingo->push(Datum(1));
+		return;
+	}
 	W3DMotionPlayer &player = isForBones ? node.bonesPlayer : node.keyframePlayer;
 	bool isChanged = false;
 	if (type.asString().equalsIgnoreCase("meshDeform")) {

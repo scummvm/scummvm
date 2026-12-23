@@ -1267,6 +1267,16 @@ void W3DWorld::updateShaders(W3DNode &node) {
 	}
 }
 
+void W3DNode::removeModifiers() {
+	keyframePlayer = bonesPlayer = W3DMotionPlayer();
+	collision = W3DCollision();
+	subdivision = W3DSubdivision();
+	inker = W3DInker();
+	hasMeshDeform = hasLod = false;
+	lod = W3DLod();
+	addedModifiers.clear();
+}
+
 void W3DWorld::setResource(W3DNode &node, const Common::String &resource) {
 	node.resource = resource;
 	updateShaders(node);
