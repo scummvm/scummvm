@@ -2582,6 +2582,8 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 		int index = LC::compareArrays(LC::eqData, obj, propName, true).u.i;
 		if (index > 0) {
 			d = obj.u.parr->arr[index - 1].v;
+		} else if (propName.equalsIgnoreCase("count")) {
+			d = (int)obj.u.parr->arr.size();
 		}
 		g_lingo->push(d);
 		g_debugger->propReadHook(propName);
