@@ -39,7 +39,6 @@ namespace Graphics {
 
 MacTextCanvas::~MacTextCanvas() {
 	delete _surface;
-	delete _shadowSurface;
 	delete _glyphMask;
 	delete _charBoxMask;
 
@@ -650,9 +649,6 @@ void MacTextCanvas::reallocSurface() {
 		_charBoxMask->clear(0);
 		_glyphMask->clear(0);
 
-		if (_textShadow)
-			_shadowSurface = new ManagedSurface(_maxWidth, _textMaxHeight, _wm->_pixelformat);
-
 		return;
 	}
 
@@ -664,16 +660,6 @@ void MacTextCanvas::reallocSurface() {
 
 		delete _surface;
 		_surface = n;
-
-		// same as shadow surface
-		if (_textShadow) {
-			ManagedSurface *newShadowSurface = new ManagedSurface(_maxWidth, _textMaxHeight, _wm->_pixelformat);
-			newShadowSurface->clear(_tbgcolor);
-			newShadowSurface->blitFrom(*_shadowSurface, Common::Point(0, 0));
-
-			delete _shadowSurface;
-			_shadowSurface = newShadowSurface;
-		}
 	}
 }
 
@@ -783,10 +769,6 @@ void MacTextCanvas::render(int from, int to) {
 
 	// Clear the screen
 	_surface->fillRect(Common::Rect(0, _text[from].y, _surface->w, _text[to].y + getLineHeight(to)), _tbgcolor);
-
-	// render the shadow surface;
-	if (_textShadow)
-		render(from, to, _shadowSurface, _wm->_colorBlack);
 
 	render(from, to, _glyphMask, 0xff);
 	render(from, to, _charBoxMask, 0xff, true);

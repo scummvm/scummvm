@@ -221,7 +221,6 @@ void MacText::init(uint32 fgcolor, uint32 bgcolor, int maxWidth, TextAlign textA
 	_canvas._textMaxWidth = 0;
 	_canvas._textMaxHeight = 0;
 	_canvas._surface = nullptr;
-	_canvas._shadowSurface = nullptr;
 
 	if (!_fixedDims) {
 		int right = _dims.right;
@@ -670,8 +669,6 @@ void MacText::render() {
 		_canvas._surface->clear(_canvas._tbgcolor);
 		_canvas._glyphMask->clear(0);
 		_canvas._charBoxMask->clear(0);
-		if (_canvas._textShadow)
-			_canvas._shadowSurface->clear(_canvas._tbgcolor);
 
 		_canvas.render(0, _canvas._text.size());
 
@@ -959,14 +956,25 @@ void MacText::drawStep(ManagedSurface *g, ManagedSurface *src, ManagedSurface *b
 	if ((x + w < src->w || y + h < src->h) && xoff < fillRight && yoff < fillBottom)
 		g->fillRect(Common::Rect(xoff, yoff, fillRight, fillBottom), tcolor);
 
-	// blit shadow surface first
-	if (_canvas._textShadow)
-		g->blitFrom(*src, Common::Rect(MIN<int>(src->w, x), MIN<int>(src->h, y), MIN<int>(src->w, x + w), MIN<int>(src->h, y + h)), Common::Point(xoff + _canvas._textShadow, yoff + _canvas._textShadow));
-
 	g->simpleBlitFrom(*src, Common::Rect(MIN<int>(src->w, x), MIN<int>(src->h, y), MIN<int>(src->w, x + w), MIN<int>(src->h, y + h)), Common::Point(xoff, yoff));
 
 	if (_scrollBar && _scrollBorder.hasBorder(kWindowBorderScrollbar))
 		g->transBlitFrom(*border, Common::Rect(0, 0, border->w, border->h), Common::Point(0, 0), btcolor);
+}
+
+// A black copy of the text to the lower right, behind the text
+void MacText::drawTextShadow(ManagedSurface *g, int xoff, int yoff, int size) {
+	// Backwards, so that the shadow does not cast a shadow
+	for (int y = MIN(g->h, _glyphMaskSurface->h) - 1; y >= yoff + size; y--) {
+		for (int x = MIN(g->w, _glyphMaskSurface->w) - 1; x >= xoff + size; x--) {
+			if (!_glyphMaskSurface->getPixel(x - size, y - size) || _glyphMaskSurface->getPixel(x, y))
+				continue;
+
+			g->setPixel(x, y, _wm->_colorBlack);
+			_glyphMaskSurface->setPixel(x, y, 0xff);
+			_charBoxMaskSurface->setPixel(x, y, 0xff);
+		}
+	}
 }
 
 void MacText::draw(ManagedSurface *g, int x, int y, int w, int h, int xoff, int yoff) {
@@ -980,8 +988,13 @@ void MacText::draw(ManagedSurface *g, int x, int y, int w, int h, int xoff, int 
 	//_canvas._surface->rawSurface().debugPrint(0, 0, 0, 0, 0, 1, 320);
 	//_canvas._glyphMask->rawSurface().debugPrint(0, 0, 0, 0, 0, 1, 320);
 	//_canvas._charBoxMask->rawSurface().debugPrint(0, 0, 0, 0, 0, 1, 320);
+	_glyphMaskSurface->clear(0);
+	_charBoxMaskSurface->clear(0);
 	drawStep(_glyphMaskSurface, _canvas._glyphMask, &_borderMaskSurface, x, y, w, h, xoff, yoff, 0, 0);
 	drawStep(_charBoxMaskSurface, _canvas._charBoxMask, &_borderMaskSurface, x, y, w, h, xoff, yoff, 0, 0);
+
+	if (_canvas._textShadow)
+		drawTextShadow(g, xoff, yoff, _canvas._textShadow);
 
 	_contentIsDirty = false;
 	_cursorDirty = false;
