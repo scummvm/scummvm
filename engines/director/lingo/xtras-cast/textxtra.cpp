@@ -20,6 +20,7 @@
  */
 
 #include "common/endian.h"
+#include "common/memstream.h"
 
 #include "graphics/macgui/macfontmanager.h"
 #include "graphics/macgui/mactext.h"
@@ -254,6 +255,16 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 	}
 	if (source.getXtraData().size() >= 8)
 		_boxType = MIN<uint32>(READ_BE_UINT32(&source.getXtraData()[4]), 2);
+	const Common::Array<byte> &data = source.getXtraData();
+	const bool is3D = data.size() >= TextXtra::k3DDataSize && READ_BE_UINT32(&data[TextXtra::k3DDataStart]) == MKTAG('3', 'T', 'E', 'X') &&
+		READ_BE_UINT32(&data[TextXtra::k3DDisplayMode]) == 1;
+#ifdef USE_DIRECTOR_3D
+	_data3D = data;
+	_is3D = is3D;
+#else
+	if (is3D)
+		warning("TextXtraCastMember::TextXtraCastMember(): The text of member %d is shown without its 3D mode, this build has neither TinyGL nor OpenGL", castId);
+#endif
 
 	Common::Rect rect;
 	if (TextXtra::parseXtraData(source.getXtraData(), rect))
@@ -273,7 +284,107 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_loaded = source._loaded;
 	if (cast == source._cast)
 		_children = source._children;
+
+#ifdef USE_DIRECTOR_3D
+	_is3D = source._is3D;
+	_data3D = source._data3D;
+	_extruder = source._extruder;
+	if (source._member3D) {
+		_member3D = new Shockwave3DXtraCastMember(cast, castId, *source._member3D);
+		_member3D->incRefCount();
+	}
+#endif
 }
+
+TextXtraCastMember::~TextXtraCastMember() {
+#ifdef USE_DIRECTOR_3D
+	if (_member3D)
+		_member3D->decRefCount();
+#endif
+}
+
+#ifdef USE_DIRECTOR_3D
+// The part of the data which describes the 3D mode, all numbers have 32 bits
+void TextXtraCastMember::read3DData() {
+	if (_data3D.size() < TextXtra::k3DDataSize || READ_BE_UINT32(&_data3D[TextXtra::k3DDataStart]) != MKTAG('3', 'T', 'E', 'X'))
+		return;
+
+	Common::MemoryReadStream stream(&_data3D[0], _data3D.size());
+	stream.seek(TextXtra::k3DDataStart + 8);
+	const uint32 faces = stream.readUint32BE();
+	_extruder.faces = (faces & 1 ? kW3DExtruderFront : 0) | (faces & 2 ? kW3DExtruderTunnel : 0) | (faces & 4 ? kW3DExtruderBack : 0);
+	_extruder.tunnelDepth = stream.readSint32BE() / 65536.0f;
+	_extruder.bevelType = (W3DBevelType)MIN<uint32>(stream.readUint32BE(), kW3DBevelRound);
+	_extruder.bevelDepth = stream.readSint32BE() / 65536.0f;
+	stream.readUint32BE();
+	_extruder.smoothness = CLIP<int>(stream.readSint32BE(), 1, 10);
+	stream.readUint32BE();
+	stream.readUint32BE();	// The display mode
+	static const char *const presets[] = {
+		"none", "topLeft", "topCenter", "topRight", "middleLeft", "middleCenter", "middleRight", "bottomLeft", "bottomCenter", "bottomRight"
+	};
+	static const char *const textureTypes[] = { "none", "default", "member" };
+	const uint32 preset = stream.readUint32BE(), textureType = stream.readUint32BE();
+	_member3D->setProp("reflectivity", Datum((double)stream.readSint32BE()));
+	for (const char *name : { "directionalColor", "ambientColor", "specularColor" }) {
+		const byte red = stream.readByte(), green = stream.readByte(), blue = stream.readByte();
+		stream.readByte();
+		_member3D->setProp(name, Datum(new ColorObject(red, green, blue)));
+	}
+	for (const char *name : { "cameraPosition", "cameraRotation" }) {
+		float xyz[4];
+		for (float &f : xyz)
+			f = stream.readFloatBE();
+		_member3D->setProp(name, Datum(new VectorObject(Math::Vector3d(xyz[0], xyz[1], xyz[2]))));
+	}
+	_member3D->setProp("directionalPreset", makeSymbol(presets[preset < ARRAYSIZE(presets) ? preset : 0]));
+	_member3D->setProp("textureMember", Datum(stream.readString(0, 256)));
+	_member3D->setProp("textureType", makeSymbol(textureTypes[textureType < ARRAYSIZE(textureTypes) ? textureType : 0]));
+	_member3D->setProp("directToStage", Datum((int)(READ_BE_UINT32(&_data3D[16]) != 0)));
+}
+
+Shockwave3DXtraCastMember *TextXtraCastMember::make3DMember() {
+	if (_member3D)
+		return _member3D;
+
+	XtraCastMember source(_cast, _castId, "shockwave3d");
+	_member3D = new Shockwave3DXtraCastMember(_cast, _castId, source);
+	_member3D->incRefCount();
+	_member3D->setProp("ambientColor", Datum(new ColorObject(255, 255, 255)));
+	_member3D->setProp("bgColor", Datum(new ColorObject(255, 255, 255)));
+	_member3D->setProp("reflectivity", Datum(30.0));
+	_member3D->setProp("textureType", makeSymbol("none"));
+	_member3D->setProp("directToStage", Datum(0));
+	read3DData();
+	load();
+	_member3D->setProp("diffuseColor", getProp("color"));
+	return _member3D;
+}
+
+Shockwave3DXtraCastMember *TextXtraCastMember::get3DMember() {
+	if (!_is3D)
+		return nullptr;
+	load();
+	if (_model3D.type == VOID)
+		start3D();
+	return _member3D;
+}
+
+void TextXtraCastMember::start3D() {
+	make3DMember()->resetWorld();
+	_extruder.glyphs = getGlyphs();
+	_isNew3DText = false;
+	_model3D = Shockwave3DObject::createExtruder(_member3D->_world, _extruder);
+	Common::Array<Datum> args;
+	args.push_back(Datum(Common::String("Text")));
+	args.push_back(_model3D);
+	Shockwave3DObject::create(_member3D->_world, Shockwave3DObject::kModel, args);
+}
+
+bool TextXtraCastMember::isDirectToStage() {
+	return _is3D && get3DMember()->isDirectToStage();
+}
+#endif
 
 void TextXtraCastMember::load() {
 	if (_loaded)
@@ -361,6 +472,16 @@ Common::U32String TextXtraCastMember::getFormattedText(bool isBlack) const {
 Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (!bbox.width() || !bbox.height())
 		return nullptr;
+
+#ifdef USE_DIRECTOR_3D
+	if (Shockwave3DXtraCastMember *member3D = get3DMember()) {
+		// Director also waits until the text is drawn
+		if (_isNew3DText)
+			static_cast<Shockwave3DObject *>(_model3D.u.obj)->setGlyphs(getGlyphs());
+		_isNew3DText = false;
+		return member3D->createWidget(bbox, channel, spriteType);
+	}
+#endif
 
 	load();
 	Graphics::MacFont macFont(1, 12);
@@ -474,6 +595,9 @@ void TextXtraCastMember::updateHeight() {
 
 void TextXtraCastMember::setTextModified() {
 	updateHeight();
+#ifdef USE_DIRECTOR_3D
+	_isNew3DText = true;
+#endif
 	setModified(true);
 }
 
@@ -508,7 +632,7 @@ Common::Array<W3DGlyph> TextXtraCastMember::getGlyphs() {
 static void m_extrude3D(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
 	TextXtraCastMember *text = static_cast<TextXtraCastMember *>(g_lingo->_state->me.u.obj);
-	Shockwave3DXtraCastMember *world = nargs && args[0].isCastRef() ? dynamic_cast<Shockwave3DXtraCastMember *>(g_director->getCurrentMovie()->getCastMember(*args[0].u.cast)) : nullptr;
+	Shockwave3DXtraCastMember *world = nargs && args[0].isCastRef() ? Shockwave3DXtraCastMember::from(g_director->getCurrentMovie()->getCastMember(*args[0].u.cast)) : nullptr;
 	W3DModelResource extruder;
 	extruder.glyphs = text->getGlyphs();
 	if (!world || extruder.glyphs.empty()) {
@@ -520,14 +644,20 @@ static void m_extrude3D(int nargs) {
 	g_lingo->push(Shockwave3DObject::createExtruder(world->_world, extruder));
 }
 
+static void m_resetWorld(int nargs) {
+	static_cast<TextXtraCastMember *>(g_lingo->_state->me.u.obj)->start3D();
+	g_lingo->pushVoid();
+}
+
 static const MethodProto methods[] = {
 	{ "extrude3D",		m_extrude3D,	0, 1, 850 },
+	{ "resetWorld",		m_resetWorld,	0, 0, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
 Symbol TextXtraCastMember::getMethod(const Common::String &methodName) {
 	for (const MethodProto *p = methods; p->name; p++) {
-		if (!methodName.equalsIgnoreCase(p->name) || g_director->getVersion() < p->version)
+		if (!methodName.equalsIgnoreCase(p->name) || g_director->getVersion() < p->version || (p->func == m_resetWorld && !_is3D))
 			continue;
 		Symbol sym;
 		sym.name = new Common::String(p->name);
@@ -538,13 +668,49 @@ Symbol TextXtraCastMember::getMethod(const Common::String &methodName) {
 		sym.target = this;
 		return sym;
 	}
+	if (Shockwave3DXtraCastMember *member3D = get3DMember())
+		return member3D->getMethod(methodName);
 	return CastMember::getMethod(methodName);
+}
+
+static bool isExtruderProp(const Common::String &propName) {
+	for (const char *name : { "displayFace", "bevelType", "bevelDepth", "tunnelDepth", "smoothness" })
+		if (propName.equalsIgnoreCase(name))
+			return true;
+	return false;
+}
+
+bool TextXtraCastMember::hasSpriteProp(const Common::String &propName) {
+	return _is3D && get3DMember()->hasSpriteProp(propName);
+}
+
+Datum TextXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
+	return get3DMember()->getSpriteProp(spriteId, propName);
+}
+
+void TextXtraCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
+	get3DMember()->setSpriteProp(spriteId, propName, value);
+}
+
+Symbol TextXtraCastMember::getSpriteMethod(const Common::String &methodName) {
+	return _is3D ? get3DMember()->getSpriteMethod(methodName) : Symbol();
+}
+
+void TextXtraCastMember::runEvents() {
+	if (_is3D && _model3D.type != VOID)
+		_member3D->runEvents();
 }
 #endif
 
 bool TextXtraCastMember::hasProp(const Common::String &propName) {
+#ifdef USE_DIRECTOR_3D
+	if ((g_director->getVersion() >= 850 && (isExtruderProp(propName) || Shockwave3DXtraCastMember::isWorldProp(propName))) ||
+			(_is3D && propName.equalsIgnoreCase("state")))
+		return true;
+#endif
 	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("fixedLineSpace") ||
-		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName);
+		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName) ||
+		(g_director->getVersion() >= 850 && propName.equalsIgnoreCase("displayMode"));
 }
 
 Datum TextXtraCastMember::getProp(const Common::String &propName) {
@@ -558,6 +724,17 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		load();
 		return _styles.empty() ? Datum() : Datum(new ColorObject(_styles[0].color[0] >> 8, _styles[0].color[1] >> 8, _styles[0].color[2] >> 8));
 	}
+	if (propName.equalsIgnoreCase("displayMode"))
+		return makeSymbol(_is3D ? "mode3D" : "modeNormal");
+#ifdef USE_DIRECTOR_3D
+	if (isExtruderProp(propName)) {
+		make3DMember();
+		_extruder.type = kW3DResourceExtruder;
+		return Shockwave3DObject(_member3D->_world, Shockwave3DObject::kModelResource, Common::SharedPtr<W3DItem>(new W3DModelResource(_extruder))).getProp(propName);
+	}
+	if (Shockwave3DXtraCastMember::isWorldProp(propName) || propName.equalsIgnoreCase("state"))
+		return (_is3D ? get3DMember() : make3DMember())->getProp(propName);
+#endif
 	if (g_director->getVersion() < 800 || !propName.equalsIgnoreCase("image"))
 		return CastMember::getProp(propName);
 
@@ -688,6 +865,43 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 }
 
 void TextXtraCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (propName.equalsIgnoreCase("displayMode")) {
+		const bool is3D = value.type == SYMBOL && value.u.s->equalsIgnoreCase("mode3D");
+		if (!is3D && !(value.type == SYMBOL && value.u.s->equalsIgnoreCase("modeNormal"))) {
+			g_lingo->lingoError("Property not found");
+			return;
+		}
+		load();
+#ifdef USE_DIRECTOR_3D
+		_is3D = is3D;
+		if (_is3D)
+			start3D();
+		setModified(true);
+#else
+		if (is3D)
+			warning("TextXtraCastMember::setProp(): No 3D mode, this build has neither TinyGL nor OpenGL");
+#endif
+		return;
+	}
+#ifdef USE_DIRECTOR_3D
+	if (isExtruderProp(propName)) {
+		make3DMember();
+		_extruder.type = kW3DResourceExtruder;
+		Common::SharedPtr<W3DModelResource> changed(new W3DModelResource(_extruder));
+		changed->glyphs.clear();
+		Shockwave3DObject(_member3D->_world, Shockwave3DObject::kModelResource, changed).setProp(propName, value);
+		_extruder = *changed;
+		if (_is3D && _model3D.type == OBJECT)
+			_model3D.u.obj->setProp(propName, value);
+		return;
+	}
+	if (Shockwave3DXtraCastMember::isWorldProp(propName) && !CastMember::hasProp(propName)) {
+		(_is3D ? get3DMember() : make3DMember())->setProp(propName, value, force);
+		if (!propName.equalsIgnoreCase("diffuseColor") || !LingoValues::toColor(value))
+			return;
+	}
+#endif
+
 	if (propName.equalsIgnoreCase("fixedLineSpace")) {
 		load();
 		_lineHeight = CLIP(value.asInt(), 0, 1000);
@@ -696,13 +910,17 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		for (int i = 0; i < ARRAYSIZE(boxTypeNames); i++)
 			if (value.type == SYMBOL && value.u.s->equalsIgnoreCase(boxTypeNames[i]))
 				_boxType = i;
-	} else if (propName.equalsIgnoreCase("color") && LingoValues::toColor(value)) {
+	} else if ((propName.equalsIgnoreCase("color") || propName.equalsIgnoreCase("diffuseColor")) && LingoValues::toColor(value)) {
 		load();
 		byte rgb[3];
 		LingoValues::toColor(value)->getRGB(rgb[0], rgb[1], rgb[2]);
 		for (auto &style : _styles)
 			for (int i = 0; i < 3; i++)
 				style.color[i] = rgb[i] * 0x101;
+#ifdef USE_DIRECTOR_3D
+		if (_member3D)
+			_member3D->setProp("diffuseColor", value);
+#endif
 	} else {
 		CastMember::setProp(propName, value, force);
 		return;

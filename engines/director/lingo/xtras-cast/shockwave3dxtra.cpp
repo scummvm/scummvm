@@ -35,6 +35,7 @@
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 
 namespace Director {
 
@@ -77,6 +78,12 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_loaded = source._loaded;
 	if (cast == source._cast)
 		_children = source._children;
+}
+
+Shockwave3DXtraCastMember *Shockwave3DXtraCastMember::from(CastMember *member) {
+	if (TextXtraCastMember *text = dynamic_cast<TextXtraCastMember *>(member))
+		return text->get3DMember();
+	return dynamic_cast<Shockwave3DXtraCastMember *>(member);
 }
 
 // '3DEM', the size of the rest, unk (2), and the size of the W3D file which follows
@@ -323,7 +330,7 @@ static void m_cloneFrom(int nargs) {
 	} else if (!args[2].isCastRef()) {
 		g_lingo->lingoError("Cast member expected");
 	} else {
-		Shockwave3DXtraCastMember *member = dynamic_cast<Shockwave3DXtraCastMember *>(g_director->getCurrentMovie()->getCastMember(*args[2].u.cast));
+		Shockwave3DXtraCastMember *member = Shockwave3DXtraCastMember::from(g_director->getCurrentMovie()->getCastMember(*args[2].u.cast));
 		if (member) {
 			member->load();
 			result = Shockwave3DObject::cloneFrom(getMe()->_world, type, args[0].asString(), *member->_world, args[1].asString());
@@ -546,7 +553,7 @@ void Shockwave3DXtraCastMember::setFirstCamera(Channel &channel, const Common::S
 // The sprite is the first argument of its methods
 static Shockwave3DXtraCastMember *getSpriteMember(const Datum &sprite, Channel *&channel) {
 	channel = g_director->getCurrentMovie()->getScore()->getChannelById(sprite.u.i);
-	Shockwave3DXtraCastMember *member = static_cast<Shockwave3DXtraCastMember *>(channel->_sprite->_cast);
+	Shockwave3DXtraCastMember *member = Shockwave3DXtraCastMember::from(channel->_sprite->_cast);
 	member->load();
 	return member;
 }

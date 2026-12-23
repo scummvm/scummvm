@@ -54,6 +54,9 @@ public:
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new Shockwave3DXtraCastMember(cast, castId, *this)); }
 
+	// A text member has one in its 3D mode, returns nullptr if there is none
+	static Shockwave3DXtraCastMember *from(CastMember *member);
+
 	void load() override;
 	// Undoes all changes except the ones of the properties of the member,
 	// objects of the old world stay valid
@@ -74,6 +77,8 @@ public:
 	// What the first camera of the world shows, in the size of the member
 	Graphics::Surface *getRGBImage() override;
 
+	// The ones which are saved with the member
+	static bool isWorldProp(const Common::String &propName);
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;

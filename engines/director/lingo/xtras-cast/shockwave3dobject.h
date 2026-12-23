@@ -91,6 +91,7 @@ public:
 	static Datum cloneFrom(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::String &name, const W3DWorld &source, const Common::String &sourceName);
 	// 3D text
 	static Datum createExtruder(const Common::SharedPtr<W3DWorld> &world, const W3DModelResource &source);
+	void setGlyphs(const Common::Array<W3DGlyph> &glyphs);
 	void mapMotion(const Common::String &name, const Common::String &bone);
 	Datum cloneObject(const Common::String &name, bool isDeep);
 	// Returns false if it does not exist

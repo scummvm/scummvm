@@ -2627,6 +2627,13 @@ Datum Shockwave3DObject::createExtruder(const Common::SharedPtr<W3DWorld> &world
 	return Datum(new Shockwave3DObject(world, kModelResource, resource));
 }
 
+void Shockwave3DObject::setGlyphs(const Common::Array<W3DGlyph> &glyphs) {
+	W3DModelResource &resource = static_cast<W3DModelResource &>(*_item);
+	resource.glyphs = glyphs;
+	resource.build();
+	_world->updateModels(resource);
+}
+
 void Shockwave3DObject::mapMotion(const Common::String &name, const Common::String &bone) {
 	if (_type != kMotion) {
 		g_lingo->lingoError("Handler not found in object %s", asString().c_str());

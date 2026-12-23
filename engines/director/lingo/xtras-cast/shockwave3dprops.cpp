@@ -426,6 +426,10 @@ void Shockwave3DXtraCastMember::revertToWorldDefaults() {
 	}
 }
 
+bool Shockwave3DXtraCastMember::isWorldProp(const Common::String &propName) {
+	return isPublic(propName);
+}
+
 bool Shockwave3DXtraCastMember::hasProp(const Common::String &propName) {
 	static const char *const names[] = {
 		"bytesStreamed", "currentAnimations", "defaultRect", "duration", "image", "linked", "pathName", "percentStreamed", "regPoint", "state", "streamSize", "userData"
