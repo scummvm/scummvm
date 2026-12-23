@@ -355,7 +355,7 @@ void Lingo::initBytecode() {
 	}
 }
 
-Datum Lingo::findVarV4(int varType, const Datum &id) {
+Datum Lingo::findVarV4(int varType, const Datum &id, bool isScaledInD7) {
 	Datum res;
 	switch (varType) {
 	case 1: // global
@@ -378,7 +378,10 @@ Datum Lingo::findVarV4(int varType, const Datum &id) {
 			}
 			int stride = 6;
 			if (g_director->getVersion() >= 500) {
-				stride = 8;
+				// D7 and later write plain indexes, but only since D8.5 for all
+				// the opcodes. They also play older movies.
+				const ScriptContext *ctx = callstack.back()->sp.ctx;
+				stride = ctx && ctx->getCast() && ctx->getCast()->_version >= (isScaledInD7 ? kFileVer850 : kFileVer700) ? 1 : 8;
 			}
 			if (id.asInt() % stride != 0) {
 				warning("BUILDBOT: findVarV4: invalid var ID %d for var type %d (not divisible by %d)", id.asInt(), varType, stride);
@@ -434,7 +437,7 @@ void LC::cb_unk2() {
 void LC::cb_delete() {
 	int varType = g_lingo->readInt();
 	Datum varID = g_lingo->pop();
-	Datum var = g_lingo->findVarV4(varType, varID);
+	Datum var = g_lingo->findVarV4(varType, varID, true);
 	Datum chunkRef = readChunkRef(var);
 	g_lingo->push(chunkRef);
 	LC::c_delete();
@@ -444,9 +447,6 @@ void LC::cb_delete() {
 void LC::cb_chunkvarrefpush() {
 	int varType = g_lingo->readInt();
 	Datum varID = g_lingo->pop();
-	// unlike for cb_delete, the IDs of arguments and locals are plain indexes
-	if (varType == 4 || varType == 5)
-		varID = varID.asInt() * 8;
 	g_lingo->push(g_lingo->findVarV4(varType, varID));
 }
 
@@ -481,7 +481,7 @@ void LC::cb_objectcall() {
 	Datum varId = g_lingo->pop();
 	Datum nargs = g_lingo->pop();
 
-	Datum var = g_lingo->findVarV4(varType, varId);
+	Datum var = g_lingo->findVarV4(varType, varId, true);
 	if (!var.isVarRef()) {
 		warning("cb_objectcall: first arg did not resolve to variable");
 		return;
@@ -734,7 +734,7 @@ void LC::cb_v4assign2() {
 	int varType = arg & 0xF;
 	Datum varId = g_lingo->pop();
 
-	Datum var = g_lingo->findVarV4(varType, varId);
+	Datum var = g_lingo->findVarV4(varType, varId, op == 1);
 	Datum ref = readChunkRef(var);
 	g_lingo->push(ref);
 

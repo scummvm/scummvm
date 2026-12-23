@@ -440,7 +440,7 @@ public:
 	Common::U32String evalChunkRef(const Datum &var);
 	// Text cast members, but not fields, have their own rules for chunks
 	bool isTextXtraRef(const Datum &var);
-	Datum findVarV4(int varType, const Datum &id);
+	Datum findVarV4(int varType, const Datum &id, bool isScaledInD7 = false);
 	CastMemberID resolveCastMember(const Datum &memberID, const Datum &castLib, CastType type);
 	CastMemberID toCastMemberID(const Datum &member, const Datum &castLib);
 	void exposeXObject(const char *name, Datum obj);
