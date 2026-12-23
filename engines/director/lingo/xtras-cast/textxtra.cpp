@@ -31,6 +31,7 @@
 #include "director/cast.h"
 #include "director/channel.h"
 #include "director/castmember/xtra.h"
+#include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/lingo-values.h"
 #ifdef USE_DIRECTOR_3D
@@ -39,6 +40,7 @@
 #endif
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/movie.h"
+#include "director/score.h"
 #include "director/sprite.h"
 #include "director/window.h"
 
@@ -332,6 +334,7 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, TextXtraCastMe
 	_text = source._text;
 	_styles = source._styles;
 	_paragraphs = source._paragraphs;
+	_links = source._links;
 	for (int i = 0; i < TextXtra::kSettingCount; i++)
 		_settings[i] = source._settings[i];
 	_wordWrap = source._wordWrap;
@@ -621,7 +624,7 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 	for (auto &line : lines) {
 		for (uint i = line.start; i < line.end; i++) {
 			const uint run = findStyle(i);
-			const TextXtra::StyleRun &style = _styles[run];
+			const TextXtra::StyleRun style = getDrawnStyle(i);
 			const Graphics::Font *font = smoothFonts[run] ? smoothFonts[run] : fonts[i];
 			const uint32 color = isBlack ? surface.format.RGBToColor(0, 0, 0) : wm->findBestColor(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
 			const int x = line.positions[i - line.start];
@@ -655,7 +658,7 @@ Graphics::Surface *TextXtraCastMember::getRGBImage() {
 		for (int x = 0; x < width; x++) {
 			while (i + 1 < lines[line].end && lines[line].positions[i + 1 - lines[line].start] <= x)
 				i++;
-			const TextXtra::StyleRun &style = _styles[findStyle(i)];
+			const TextXtra::StyleRun style = getDrawnStyle(i);
 			byte r, g, b;
 			drawn.format.colorToRGB(drawn.getPixel(x, y), r, g, b);
 			image->setPixel(x, y, image->format.ARGBToColor(255 - g, style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8));
@@ -871,6 +874,87 @@ uint TextXtraCastMember::findStyle(uint position) const {
 	return i;
 }
 
+int TextXtraCastMember::findLink(uint position) const {
+	for (uint i = 0; i < _links.size(); i++)
+		if (_links[i].start <= position && position < _links[i].end)
+			return i;
+	return -1;
+}
+
+TextXtra::StyleRun TextXtraCastMember::getDrawnStyle(uint position) const {
+	TextXtra::StyleRun style = _styles[findStyle(position)];
+	const int link = _settings[TextXtra::kHypertextStyles] ? findLink(position) : -1;
+	if (link >= 0) {
+		const int state = _links[link].state;
+		style.slant |= Graphics::kMacFontUnderline;
+		style.color[0] = state == TextXtra::kLinkNormal ? 0 : 0xe0e0;
+		style.color[1] = 0;
+		style.color[2] = state == TextXtra::kLinkActive ? 0 : 0xe0e0;
+	}
+	return style;
+}
+
+int TextXtraCastMember::getLinkAt(const Common::Point &location) {
+	return findLink(getCharAt(location) - 1);
+}
+
+void TextXtraCastMember::setLinkState(int link, int state) {
+	if (link >= 0 && link < (int)_links.size() && _links[link].state != state) {
+		_links[link].state = state;
+		setModified(true);
+	}
+}
+
+int TextXtraCastMember::getPartAt(const Common::Point &location, PointPart part) {
+	if (part == kPointHyperlink)
+		return getLinkAt(location) >= 0;
+	const int position = getCharAt(location);
+	if (part == kPointChar)
+		return position;
+
+	int result = part != kPointWord;
+	for (int i = 0; i < MIN<int>(position, _text.size()); i++) {
+		if (part == kPointWord)
+			result += !Common::isSpace(_text[i]) && (!i || Common::isSpace(_text[i - 1]));
+		else if (i + 1 < position)
+			result += part == kPointItem ? _text[i] == (uint32)g_lingo->_itemDelimiter : isLineBreak(_text[i]);
+	}
+	return result;
+}
+
+void TextXtra::clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown) {
+	Channel *channel = spriteId ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
+	TextXtraCastMember *member = channel ? dynamic_cast<TextXtraCastMember *>(channel->_sprite->_cast) : nullptr;
+	if (!member || member->_links.empty())
+		return;
+
+	const Common::Rect bbox = channel->getBbox();
+	const int link = bbox.contains(location) ? member->getLinkAt(location - Common::Point(bbox.left, bbox.top)) : -1;
+	if (isDown) {
+		member->_pressedLink = link;
+		member->setLinkState(link, kLinkActive);
+		return;
+	}
+
+	const int pressed = member->_pressedLink;
+	member->_pressedLink = -1;
+	member->setLinkState(pressed, kLinkNormal);
+	if (link < 0 || link != pressed)
+		return;
+
+	Datum range;
+	range.type = ARRAY;
+	range.u.farr = new FArray;
+	range.u.farr->arr.push_back((int)member->_links[link].start + 1);
+	range.u.farr->arr.push_back((int)member->_links[link].end);
+	g_lingo->push((int)spriteId);
+	g_lingo->push(makeSymbol("hyperlinkClicked"));
+	g_lingo->push(member->_links[link].data);
+	g_lingo->push(range);
+	g_lingo->push(0);	// Without a result
+	LB::b_sendSprite(4);
+}
+
 // The index of the style which begins there
 uint TextXtraCastMember::splitStyle(uint position) {
 	const uint i = findStyle(position);
@@ -904,6 +988,21 @@ void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32Stri
 		styles.back().start = MAX(_styles[i].start, end) - end + start + text.size();
 	}
 	_styles = styles;
+
+	// Text at the start or end of a link does not belong to it
+	Common::Array<TextXtra::Link> links;
+	for (auto link : _links) {
+		if (link.start >= start)
+			link.start = MAX(link.start, end) - end + start + text.size();
+		if (link.end > end)
+			link.end = link.end - end + start + text.size();
+		else if (link.end > start)
+			link.end = start;
+		if (link.start < link.end)
+			links.push_back(link);
+	}
+	_links = links;
+	_pressedLink = -1;
 
 	// The format of a paragraph is that of its first character
 	const uint first = getParagraph(start), last = getParagraph(end);
@@ -948,6 +1047,8 @@ static int TextXtra::ParagraphStyle::*findParagraphNumber(const Common::String &
 			return it.value;
 	return nullptr;
 }
+
+static const char *const linkStateNames[] = { "normal", "Active", "Visited" };
 
 static const char *const tabTypeNames[] = { "none", "left", "center", "right", "Decimal" };
 
@@ -1015,7 +1116,7 @@ static int findSetting(const Common::String &propName) {
 static const char *const preRenderNames[] = { "none", "CopyInk", "OtherInk" };
 
 bool TextXtraCastMember::isStyleProp(const Common::String &propName) {
-	for (const char *name : { "font", "fontSize", "fontStyle", "color", "charSpacing", "alignment", "tabs", "tabCount" })
+	for (const char *name : { "font", "fontSize", "fontStyle", "color", "charSpacing", "alignment", "tabs", "tabCount", "hyperlink", "hyperlinkRange", "hyperlinkState" })
 		if (propName.equalsIgnoreCase(name))
 			return true;
 	return findParagraphNumber(propName);
@@ -1033,6 +1134,20 @@ Datum TextXtraCastMember::getStyleProp(uint start, uint end, const Common::Strin
 		return Datum(new ColorObject(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8));
 	if (propName.equalsIgnoreCase("charSpacing"))
 		return style.charSpacing;
+
+	const int link = findLink(start);
+	if (propName.equalsIgnoreCase("hyperlink"))
+		return link < 0 ? Common::String() : _links[link].data;
+	if (propName.equalsIgnoreCase("hyperlinkState"))
+		return makeSymbol(linkStateNames[link < 0 ? 0 : _links[link].state]);
+	if (propName.equalsIgnoreCase("hyperlinkRange")) {
+		Datum range;
+		range.type = ARRAY;
+		range.u.farr = new FArray;
+		range.u.farr->arr.push_back(link < 0 ? 0 : (int)_links[link].start + 1);
+		range.u.farr->arr.push_back(link < 0 ? 0 : (int)_links[link].end);
+		return range;
+	}
 
 	const uint paragraph = getParagraph(start);
 	const TextXtra::ParagraphStyle &format = _paragraphs[paragraph];
@@ -1058,6 +1173,38 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 	const bool isWhole = !start && end == _text.size();
 	if (start >= end && !isWhole)
 		return;
+
+	if (propName.equalsIgnoreCase("hyperlink") && value.type == STRING) {
+		// It replaces all links it touches, also outside of the part
+		TextXtra::Link link = { start, end, value.asString(), TextXtra::kLinkNormal };
+		Common::Array<TextXtra::Link> links;
+		uint index = 0;
+		for (auto &it : _links) {
+			if (it.end <= start || it.start >= end) {
+				links.push_back(it);
+				index += it.end <= start;
+			} else {
+				link.start = MIN(link.start, it.start);
+				link.end = MAX(link.end, it.end);
+			}
+		}
+		if (!link.data.empty() && link.start < link.end)
+			links.insert_at(index, link);
+		_links = links;
+		_pressedLink = -1;
+		setTextModified();
+		return;
+	}
+	if (propName.equalsIgnoreCase("hyperlinkState") && value.type == SYMBOL) {
+		int state = 0;
+		for (int i = 0; i < ARRAYSIZE(linkStateNames); i++)
+			if (value.u.s->equalsIgnoreCase(linkStateNames[i]))
+				state = i;
+		for (uint i = 0; i < _links.size(); i++)
+			if (_links[i].end > start && _links[i].start < end)
+				setLinkState(i, state);
+		return;
+	}
 
 	const int number = value.isNumeric() ? (int)floor(value.asFloat() + 0.5) : 0;
 	TextXtra::ParagraphStyle format;
@@ -1223,7 +1370,7 @@ bool TextXtraCastMember::hasProp(const Common::String &propName) {
 			(_is3D && propName.equalsIgnoreCase("state")))
 		return true;
 #endif
-	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("pageHeight") || isStyleProp(propName) || findSetting(propName) >= 0 || propName.equalsIgnoreCase("wordWrap") || propName.equalsIgnoreCase("preRender") ||
+	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("pageHeight") || isStyleProp(propName) || findSetting(propName) >= 0 || propName.equalsIgnoreCase("wordWrap") || propName.equalsIgnoreCase("preRender") || propName.equalsIgnoreCase("hyperlinks") ||
 		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName) ||
 		(g_director->getVersion() >= 850 && propName.equalsIgnoreCase("displayMode"));
 }
@@ -1232,6 +1379,14 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 	if (isStyleProp(propName)) {
 		load();
 		return getStyleProp(0, _text.size(), propName);
+	}
+	if (propName.equalsIgnoreCase("hyperlinks")) {
+		Datum result;
+		result.type = ARRAY;
+		result.u.farr = new FArray;
+		for (auto &link : _links)
+			result.u.farr->arr.push_back(getStyleProp(link.start, link.end, "hyperlinkRange"));
+		return result;
 	}
 	const int setting = findSetting(propName);
 	if (setting >= 0)
@@ -1345,6 +1500,8 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		// The first style is that of the new text
 		if (_styles.size() > 1)
 			_styles.resize(1);
+		_links.clear();
+		_pressedLink = -1;
 		_paragraphs.resize(1);
 		_paragraphs.resize(getParagraph(_text.size()) + 1, _paragraphs[0]);
 		_loaded = true;
@@ -1423,7 +1580,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 #endif
 		return;
 	}
-	if (propName.equalsIgnoreCase("pageHeight")) {
+	if (propName.equalsIgnoreCase("pageHeight") || propName.equalsIgnoreCase("hyperlinks")) {
 		g_lingo->lingoError("Cannot set this property");
 		return;
 	}

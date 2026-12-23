@@ -285,6 +285,12 @@ static const BuiltinProto builtins[] = {
 	{ "linePosToLocV",	LB::b_linePosToLocV,2, 2, 500, FBLTIN },	//				D5 f
 	{ "locToCharPos",	LB::b_locToCharPos, 2, 2, 500, FBLTIN },	//				D5 f
 	{ "locVToLinePos",	LB::b_locVToLinePos,2, 2, 500, FBLTIN },	//				D5 f
+	{ "pointInHyperlink", LB::b_pointInHyperlink, 2, 2, 700, FBLTIN },	//					D7 f
+	{ "pointToChar",	LB::b_pointToChar,	2, 2, 700, FBLTIN },	//						D7 f
+	{ "pointToItem",	LB::b_pointToItem,	2, 2, 700, FBLTIN },	//						D7 f
+	{ "pointToLine",	LB::b_pointToLine,	2, 2, 700, FBLTIN },	//						D7 f
+	{ "pointToParagraph", LB::b_pointToLine, 2, 2, 700, FBLTIN },	//						D7 f
+	{ "pointToWord",	LB::b_pointToWord,	2, 2, 700, FBLTIN },	//						D7 f
 	{ "scrollByLine",	LB::b_scrollByLine, 2, 2, 500, CBLTIN },	//				D5 c
 	{ "scrollByPage",	LB::b_scrollByPage, 2, 2, 500, CBLTIN },	//				D5 c
 	{ "delete",			LB::b_delete,		1, 1, 700, HBLTIN },	//						D7 h
@@ -4855,6 +4861,46 @@ void LB::b_locVToLinePos(int nargs) {
 	TextXtraCastMember *member = popTextXtra("b_locVToLinePos", nargs, value);
 	Datum res(member ? member->getLineAt(value.asInt()) : 0);
 	g_lingo->push(res);
+}
+
+// The functions "sprite.pointToChar(point)" and so on. The point is on the Stage.
+static void pushPartAt(TextXtraCastMember::PointPart part) {
+	const Common::Point location = g_lingo->pop().asPoint();
+	const Datum sprite = g_lingo->pop();
+	const int spriteId = sprite.type == SPRITEREF ? sprite.u.i : sprite.asInt();
+	Channel *channel = spriteId > 0 ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
+	const int nothing = part == TextXtraCastMember::kPointHyperlink ? 0 : -1;
+	if (!channel || !channel->_sprite->_cast) {
+		g_lingo->push(nothing);
+		return;
+	}
+
+	const Common::Rect bbox = channel->getBbox();
+	TextXtraCastMember *member = dynamic_cast<TextXtraCastMember *>(channel->_sprite->_cast);
+	if (!member)
+		warning("STUB: pointToChar() and so on are only supported for text cast members");
+	const bool isInside = location.x >= bbox.left && location.x <= bbox.right && location.y >= bbox.top && location.y <= bbox.bottom;
+	g_lingo->push(member && isInside ? member->getPartAt(location - Common::Point(bbox.left, bbox.top), part) : nothing);
+}
+
+void LB::b_pointInHyperlink(int nargs) {
+	pushPartAt(TextXtraCastMember::kPointHyperlink);
+}
+
+void LB::b_pointToChar(int nargs) {
+	pushPartAt(TextXtraCastMember::kPointChar);
+}
+
+void LB::b_pointToItem(int nargs) {
+	pushPartAt(TextXtraCastMember::kPointItem);
+}
+
+void LB::b_pointToLine(int nargs) {
+	pushPartAt(TextXtraCastMember::kPointLine);
+}
+
+void LB::b_pointToWord(int nargs) {
+	pushPartAt(TextXtraCastMember::kPointWord);
 }
 
 void LB::b_scrollByLine(int nargs) {

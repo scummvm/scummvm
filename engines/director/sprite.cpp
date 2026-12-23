@@ -31,6 +31,7 @@
 #include "director/castmember/movie.h"
 #include "director/castmember/shape.h"
 #include "director/castmember/text.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 
 namespace Director {
 
@@ -339,6 +340,10 @@ bool Sprite::respondsToMouse() {
 	// its embedded movie may then have mouse handlers to route clicks into.
 	if (_cast && _cast->_type == kCastMovie)
 		return ((MovieCastMember *)_cast)->_enableScripts;
+
+	const TextXtraCastMember *text = dynamic_cast<TextXtraCastMember *>(_cast);
+	if (text && !text->_links.empty())
+		return true;
 
 	// TODO: Check if we need to check against individual events like below
 	if (g_director->getVersion() >= 600) {

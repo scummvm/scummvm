@@ -38,6 +38,7 @@
 #include "director/window.h"
 #include "director/castmember/castmember.h"
 #include "director/debugger/debugtools.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 
 namespace Director {
 
@@ -291,6 +292,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 			debugC(3, kDebugEvents, "Movie::processSysEvent(): Button Down @(%d, %d), movie '%s'", pos.x, pos.y, _macName.c_str());
 			result = processInputEvent(ev, 0, pos);
+			if (ev == kEventMouseDown && g_director->getVersion() >= 700)
+				TextXtra::clickHyperlink(spriteId, pos, true);
 
 			// D5 has special behavior here
 			if (g_director->getVersion() >= 500 && g_director->getVersion() < 600) {
@@ -324,6 +327,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 				}
 			}
 
+			if (ev == kEventMouseUp && g_director->getVersion() >= 700)
+				TextXtra::clickHyperlink(_lastClickedSpriteId, pos, false);
 			result = processInputEvent(ev, 0, pos);
 
 			// D5 has special behavior here

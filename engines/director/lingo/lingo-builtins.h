@@ -219,6 +219,11 @@ void b_window(int nargs);
 void b_windowPresent(int nargs);
 
 void b_charPosToLoc(int nargs);
+void b_pointInHyperlink(int nargs);
+void b_pointToChar(int nargs);
+void b_pointToItem(int nargs);
+void b_pointToLine(int nargs);
+void b_pointToWord(int nargs);
 void b_delete(int nargs);
 void b_setContents(int nargs);
 void b_setContentsAfter(int nargs);

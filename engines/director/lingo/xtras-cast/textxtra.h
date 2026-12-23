@@ -89,6 +89,18 @@ struct ParagraphStyle {
 	Common::Array<Tab> tabs;
 };
 
+enum {
+	kLinkNormal,
+	kLinkActive,	// While the mouse button is down
+	kLinkVisited
+};
+
+struct Link {
+	uint start, end;
+	Common::String data;
+	int state;
+};
+
 struct Document {
 	Common::String text;
 	Common::Array<StyleRun> styles;		// Sorted, at least one
@@ -139,6 +151,10 @@ struct Line {
 	Common::Array<int> positions;	// Of each character, and of the end
 	int top, baseline, baseline3D, bottom;
 };
+
+// For a click with the left button. The message hyperlinkClicked is sent when
+// it is released.
+void clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown);
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool decodeXMED(const Common::Array<byte> &data, Document &document);
@@ -208,7 +224,23 @@ public:
 	int getLineLocation(int number);
 	int getLineAt(int y);
 
+	enum PointPart {
+		kPointChar,
+		kPointWord,
+		kPointItem,
+		kPointLine,
+		kPointHyperlink
+	};
+	// The number of the character and so on, for the pointTo... functions
+	int getPartAt(const Common::Point &location, PointPart part);
+
+	// The index of the link at a point, or -1
+	int getLinkAt(const Common::Point &location);
+	void setLinkState(int link, int state);
+
 	Common::U32String _text;
+	Common::Array<TextXtra::Link> _links;	// Sorted
+	int _pressedLink = -1;
 
 private:
 	void drawText(Graphics::ManagedSurface &surface, bool isBlack, bool isSmooth) const;
@@ -216,6 +248,9 @@ private:
 	uint getParagraph(uint position) const;
 
 	uint findStyle(uint position) const;
+	int findLink(uint position) const;
+	// How the character is drawn, which is different for links
+	TextXtra::StyleRun getDrawnStyle(uint position) const;
 	uint splitStyle(uint position);
 	void mergeStyles();
 	int getTextHeight() const;
