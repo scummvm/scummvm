@@ -269,6 +269,17 @@ void NancyEngine::setPlayerCharacterDesign(uint characterIndex, const Common::St
 	}
 }
 
+uint NancyEngine::getStartPlayerCharacter() const {
+	const PCUI *pcui = GetEngineData(PCUI);
+	for (uint i = 0; pcui && i < pcui->characters.size(); ++i) {
+		if (!pcui->startCharacterName.empty() && pcui->characters[i].name.equalsIgnoreCase(pcui->startCharacterName)) {
+			return i;
+		}
+	}
+
+	return 0;
+}
+
 bool NancyEngine::playerCharacterNeedsReload(uint characterIndex) const {
 	const Common::String treeName = getPlayerCharacterDesign(characterIndex);
 	return !treeName.empty() && (treeName != _playerCharacterTree || characterIndex != _playerCharacter);
@@ -912,17 +923,7 @@ void NancyEngine::bootGameEngine() {
 	}
 
 	if (getGameType() >= kGameTypeNancy15) {
-		// The default player character is Nancy, who always occupies the first PCUI slot.
-		// Nancy17 names the starting character instead
-		uint startCharacter = 0;
-		const PCUI *pcui = GetEngineData(PCUI);
-		for (uint i = 0; pcui && i < pcui->characters.size(); ++i) {
-			if (!pcui->startCharacterName.empty() && pcui->characters[i].name.equalsIgnoreCase(pcui->startCharacterName)) {
-				startCharacter = i;
-			}
-		}
-
-		setPlayerCharacter(startCharacter);
+		setPlayerCharacter(getStartPlayerCharacter());
 	}
 
 	if (getGameType() >= kGameTypeNancy12) {
@@ -1017,14 +1018,7 @@ void NancyEngine::bootScriptedGameEngine() {
 		return;
 	}
 
-	uint startCharacter = 0;
-	for (uint i = 0; i < players->characters.size(); ++i) {
-		if (players->characters[i].name.equalsIgnoreCase(players->startCharacterName)) {
-			startCharacter = i;
-		}
-	}
-
-	setPlayerCharacter(startCharacter);
+	setPlayerCharacter(getStartPlayerCharacter());
 }
 
 void NancyEngine::bootScriptedGameData(ScriptBootData *boot, EVNT *flags, INVD *inventory, ENVS *environments, PCUI *players, VIEW *viewport, CVTX *autotext, CVTX *convo) {

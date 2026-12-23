@@ -2054,12 +2054,14 @@ UI::Clock *Scene::getClock() {
 }
 
 void Scene::init() {
-	// A design may have been picked before the game itself started, so refresh
-	// the engine data the widgets below are built from
+	// A new game starts with the starting character, even after the last one
+	// ended with another. A loaded game switches to its own after this. A design
+	// may have been picked before the game itself started, so this also refreshes
+	// the engine data the widgets below are built from.
 	// Nancy26 has no player characters to pick from
 	const PCUI *pcui = GetEngineData(PCUI);
 	if (g_nancy->getGameType() >= kGameTypeNancy15 && (!pcui || !pcui->characters.empty())) {
-		g_nancy->setPlayerCharacter(g_nancy->getPlayerCharacter());
+		g_nancy->setPlayerCharacter(g_nancy->getStartPlayerCharacter());
 	}
 
 	auto *bootSummary = GetEngineData(BSUM)

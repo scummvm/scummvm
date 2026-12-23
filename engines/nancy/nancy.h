@@ -151,6 +151,10 @@ public:
 	bool setPlayerCharacter(uint characterIndex);
 	uint getPlayerCharacter() const { return _playerCharacter; }
 
+	// The character a new game starts with. Nancy17 names them, the earlier games
+	// start with the first one.
+	uint getStartPlayerCharacter() const;
+
 	// Adds the texts of a text file to the autotext
 	void addAutotext(const Common::Path &name);
 
