@@ -394,9 +394,17 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 					case MKTAG('V', 'W', 'M', 'D'):	// Director 3.0
 						desc->version = 300;
 						break;
-					default:
-						warning("Director fallback detection: Start movie has unrecognized Finder type %s, cannot determine version", tag2str(info.type));
+					default: {
+						// Since Director 4 the movie is in the data fork, and its VWCF
+						// tells the actual version, see below
+						f.seek(128);
+						const uint32 dataTag = f.readUint32BE();
+						if (dataTag == MKTAG('R', 'I', 'F', 'X') || dataTag == MKTAG('X', 'F', 'I', 'R'))
+							desc->version = 400;
+						else
+							warning("Director fallback detection: Start movie has unrecognized Finder type %s, cannot determine version", tag2str(info.type));
 						break;
+					}
 					}
 
 					warning("Director fallback detection: Start movie Finder info type %s, version guessed as %d", tag2str(info.type), desc->version);
