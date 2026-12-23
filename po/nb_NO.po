@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.3.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-22 07:28+0000\n"
+"POT-Creation-Date: 2026-12-23 00:10+0000\n"
 "PO-Revision-Date: 2026-08-05 01:22+0000\n"
 "Last-Translator: Stian Schultz <Stian.schultz@gmail.com>\n"
 "Language-Team: Norwegian Bokmål <https://translations.scummvm.org/projects/"
@@ -4249,7 +4249,7 @@ msgstr "Spillets standard knappoppsett"
 #: engines/igor/metaengine.cpp:86 engines/illusions/metaengine.cpp:94
 #: engines/kyra/engine/eobcommon.cpp:377 engines/kyra/engine/lol.cpp:505
 #: engines/lure/metaengine.cpp:177 engines/made/metaengine.cpp:141
-#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:186
+#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:195
 #: engines/mtropolis/metaengine.cpp:161 engines/nancy/input.cpp:254
 #: engines/parallaction/metaengine.cpp:140 engines/saga/metaengine.cpp:278
 #: engines/sludge/keymapper_tables.h:564 engines/sludge/keymapper_tables.h:583
@@ -4292,7 +4292,7 @@ msgstr "Midtklikk"
 #: engines/illusions/metaengine.cpp:101 engines/kyra/engine/eobcommon.cpp:378
 #: engines/kyra/engine/lol.cpp:506 engines/lure/metaengine.cpp:183
 #: engines/made/metaengine.cpp:148 engines/mads/metaengine.cpp:276
-#: engines/mm/metaengine.cpp:192 engines/mtropolis/metaengine.cpp:167
+#: engines/mm/metaengine.cpp:201 engines/mtropolis/metaengine.cpp:167
 #: engines/nancy/input.cpp:261 engines/parallaction/metaengine.cpp:146
 #: engines/saga/metaengine.cpp:289 engines/sludge/keymapper_tables.h:570
 #: engines/sludge/keymapper_tables.h:589 engines/stark/metaengine.cpp:195
@@ -7297,7 +7297,7 @@ msgstr "Bruk den rutete pekeren fra senere Apple II-modeller"
 #: engines/gob/metaengine.cpp:57 engines/got/metaengine.cpp:48
 #: engines/griffon/metaengine.cpp:40 engines/hugo/metaengine.cpp:56
 #: engines/macs2/dialogs.cpp:51 engines/made/metaengine.cpp:51
-#: engines/mm/metaengine.cpp:91 engines/mortevielle/metaengine.cpp:37
+#: engines/mm/metaengine.cpp:95 engines/mortevielle/metaengine.cpp:37
 #: engines/parallaction/metaengine.cpp:52 engines/sci/detection_options.h:234
 #: engines/scumm/dialogs.cpp:1256 engines/scumm/metaengine.cpp:908
 #: engines/supernova/metaengine.cpp:53 engines/wage/metaengine.cpp:51
@@ -7310,7 +7310,7 @@ msgstr "Aktiver tekst og tale"
 #: engines/cruise/metaengine.cpp:46 engines/drascula/metaengine.cpp:56
 #: engines/efh/metaengine.cpp:45 engines/gob/metaengine.cpp:58
 #: engines/got/metaengine.cpp:49 engines/hugo/metaengine.cpp:57
-#: engines/made/metaengine.cpp:52 engines/mm/metaengine.cpp:92
+#: engines/made/metaengine.cpp:52 engines/mm/metaengine.cpp:96
 #: engines/mortevielle/metaengine.cpp:38 engines/scumm/dialogs.cpp:1257
 #: engines/scumm/metaengine.cpp:909 engines/wintermute/metaengine.cpp:82
 msgid "Use TTS to read text in the game (if TTS is available)"
@@ -7433,7 +7433,7 @@ msgstr "Legg til meny for hastighet (tilsvarende PC-versjonen)"
 #: engines/agi/metaengine.cpp:195 engines/agos/dialogs.cpp:38
 #: engines/dreamweb/metaengine.cpp:36 engines/gob/metaengine.cpp:45
 #: engines/lure/metaengine.cpp:41 engines/mads/metaengine.cpp:50
-#: engines/mm/metaengine.cpp:46 engines/saga/metaengine.cpp:52
+#: engines/mm/metaengine.cpp:50 engines/saga/metaengine.cpp:52
 #: engines/scumm/dialogs.cpp:1237 engines/scumm/metaengine.cpp:857
 #: engines/tot/metaengine.cpp:37
 msgid "Enable copy protection"
@@ -7442,7 +7442,7 @@ msgstr "Aktiver kopisperre"
 #: engines/agi/metaengine.cpp:196 engines/agos/dialogs.cpp:39
 #: engines/dreamweb/metaengine.cpp:37 engines/gob/metaengine.cpp:46
 #: engines/lure/metaengine.cpp:42 engines/mads/metaengine.cpp:51
-#: engines/mm/metaengine.cpp:47 engines/saga/metaengine.cpp:53
+#: engines/mm/metaengine.cpp:51 engines/saga/metaengine.cpp:53
 #: engines/scumm/dialogs.cpp:1238 engines/scumm/metaengine.cpp:858
 msgid "Enable any copy protection that would otherwise be bypassed by default."
 msgstr "Bruk kopisperrer som til vanlig ville vært forbigått."
@@ -13160,11 +13160,11 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
-#: engines/mm/metaengine.cpp:57
+#: engines/mm/metaengine.cpp:61
 msgid "Show item costs in standard inventory mode"
 msgstr "Vis gjenstandspris i den ordinære utstyrslistemodusen"
 
-#: engines/mm/metaengine.cpp:58
+#: engines/mm/metaengine.cpp:62
 msgid ""
 "Shows item costs in standard inventory mode, allowing the value of items to "
 "be compared"
@@ -13172,24 +13172,24 @@ msgstr ""
 "Viser gjenstandspris i den ordinære utstyrsmodusen, så det blir enklere å "
 "sammenligne verdien på gjenstander"
 
-#: engines/mm/metaengine.cpp:68
+#: engines/mm/metaengine.cpp:72
 msgid "More durable armor"
 msgstr "Sterkere rustning"
 
-#: engines/mm/metaengine.cpp:69
+#: engines/mm/metaengine.cpp:73
 msgid "Armor won't break until character is at -80HP, rather than merely -10HP"
 msgstr ""
 "Rustning knuser ikke før en karakter er på -80 HP (fremfor knappe -10 HP)"
 
-#: engines/mm/metaengine.cpp:79
+#: engines/mm/metaengine.cpp:83
 msgid "Hitpoint bars"
 msgstr "Aktiver Hit-point-bar"
 
-#: engines/mm/metaengine.cpp:80
+#: engines/mm/metaengine.cpp:84
 msgid "Replace a colored gem with bars for hit points and spell points."
 msgstr "Erstatt farvet sten med stolper for treffpoeng og besvergelsespoeng."
 
-#: engines/mm/metaengine.cpp:183
+#: engines/mm/metaengine.cpp:192
 #, fuzzy
 #| msgid "Might and Magic 1"
 msgid "Might and Magic"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-22 07:28+0000\n"
+"POT-Creation-Date: 2026-12-23 00:10+0000\n"
 "PO-Revision-Date: 2026-05-19 20:22+0000\n"
 "Last-Translator: Hoseok Seo <ddinghoya@gmail.com>\n"
 "Language-Team: Korean <https://translations.scummvm.org/projects/scummvm/"
@@ -4106,7 +4106,7 @@ msgstr "기본 게임 키설정"
 #: engines/igor/metaengine.cpp:86 engines/illusions/metaengine.cpp:94
 #: engines/kyra/engine/eobcommon.cpp:377 engines/kyra/engine/lol.cpp:505
 #: engines/lure/metaengine.cpp:177 engines/made/metaengine.cpp:141
-#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:186
+#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:195
 #: engines/mtropolis/metaengine.cpp:161 engines/nancy/input.cpp:254
 #: engines/parallaction/metaengine.cpp:140 engines/saga/metaengine.cpp:278
 #: engines/sludge/keymapper_tables.h:564 engines/sludge/keymapper_tables.h:583
@@ -4145,7 +4145,7 @@ msgstr "중간 클릭"
 #: engines/illusions/metaengine.cpp:101 engines/kyra/engine/eobcommon.cpp:378
 #: engines/kyra/engine/lol.cpp:506 engines/lure/metaengine.cpp:183
 #: engines/made/metaengine.cpp:148 engines/mads/metaengine.cpp:276
-#: engines/mm/metaengine.cpp:192 engines/mtropolis/metaengine.cpp:167
+#: engines/mm/metaengine.cpp:201 engines/mtropolis/metaengine.cpp:167
 #: engines/nancy/input.cpp:261 engines/parallaction/metaengine.cpp:146
 #: engines/saga/metaengine.cpp:289 engines/sludge/keymapper_tables.h:570
 #: engines/sludge/keymapper_tables.h:589 engines/stark/metaengine.cpp:195
@@ -6866,7 +6866,7 @@ msgstr "후기 애플 II 모델의 체크 무늬 커서를 사용"
 #: engines/gob/metaengine.cpp:57 engines/got/metaengine.cpp:48
 #: engines/griffon/metaengine.cpp:40 engines/hugo/metaengine.cpp:56
 #: engines/macs2/dialogs.cpp:51 engines/made/metaengine.cpp:51
-#: engines/mm/metaengine.cpp:91 engines/mortevielle/metaengine.cpp:37
+#: engines/mm/metaengine.cpp:95 engines/mortevielle/metaengine.cpp:37
 #: engines/parallaction/metaengine.cpp:52 engines/sci/detection_options.h:234
 #: engines/scumm/dialogs.cpp:1256 engines/scumm/metaengine.cpp:908
 #: engines/supernova/metaengine.cpp:53 engines/wage/metaengine.cpp:51
@@ -6879,7 +6879,7 @@ msgstr "TTS 활성화"
 #: engines/cruise/metaengine.cpp:46 engines/drascula/metaengine.cpp:56
 #: engines/efh/metaengine.cpp:45 engines/gob/metaengine.cpp:58
 #: engines/got/metaengine.cpp:49 engines/hugo/metaengine.cpp:57
-#: engines/made/metaengine.cpp:52 engines/mm/metaengine.cpp:92
+#: engines/made/metaengine.cpp:52 engines/mm/metaengine.cpp:96
 #: engines/mortevielle/metaengine.cpp:38 engines/scumm/dialogs.cpp:1257
 #: engines/scumm/metaengine.cpp:909 engines/wintermute/metaengine.cpp:82
 msgid "Use TTS to read text in the game (if TTS is available)"
@@ -7000,7 +7000,7 @@ msgstr "속도 메뉴를 추가합니다. (PC 버전과 유사)"
 #: engines/agi/metaengine.cpp:195 engines/agos/dialogs.cpp:38
 #: engines/dreamweb/metaengine.cpp:36 engines/gob/metaengine.cpp:45
 #: engines/lure/metaengine.cpp:41 engines/mads/metaengine.cpp:50
-#: engines/mm/metaengine.cpp:46 engines/saga/metaengine.cpp:52
+#: engines/mm/metaengine.cpp:50 engines/saga/metaengine.cpp:52
 #: engines/scumm/dialogs.cpp:1237 engines/scumm/metaengine.cpp:857
 #: engines/tot/metaengine.cpp:37
 msgid "Enable copy protection"
@@ -7009,7 +7009,7 @@ msgstr "복사 방지 기능 활성화"
 #: engines/agi/metaengine.cpp:196 engines/agos/dialogs.cpp:39
 #: engines/dreamweb/metaengine.cpp:37 engines/gob/metaengine.cpp:46
 #: engines/lure/metaengine.cpp:42 engines/mads/metaengine.cpp:51
-#: engines/mm/metaengine.cpp:47 engines/saga/metaengine.cpp:53
+#: engines/mm/metaengine.cpp:51 engines/saga/metaengine.cpp:53
 #: engines/scumm/dialogs.cpp:1238 engines/scumm/metaengine.cpp:858
 msgid "Enable any copy protection that would otherwise be bypassed by default."
 msgstr "기본적으로 우회되는 모든 복사 방지 기능을 활성화합니다."
@@ -12163,34 +12163,34 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
-#: engines/mm/metaengine.cpp:57
+#: engines/mm/metaengine.cpp:61
 msgid "Show item costs in standard inventory mode"
 msgstr "일반 인벤토리 모드에서 아이템 비용 표시"
 
-#: engines/mm/metaengine.cpp:58
+#: engines/mm/metaengine.cpp:62
 msgid ""
 "Shows item costs in standard inventory mode, allowing the value of items to "
 "be compared"
 msgstr ""
 "일반 인벤토리 모드에서 아이템 비용을 표시하여 품목 가치를 비교할 수 있음"
 
-#: engines/mm/metaengine.cpp:68
+#: engines/mm/metaengine.cpp:72
 msgid "More durable armor"
 msgstr "더욱 내구성 있는 갑옷"
 
-#: engines/mm/metaengine.cpp:69
+#: engines/mm/metaengine.cpp:73
 msgid "Armor won't break until character is at -80HP, rather than merely -10HP"
 msgstr "캐릭터가 -10 HP가 아닌 -80 HP가 될 때까지, 방어구가 부숴지지 않음"
 
-#: engines/mm/metaengine.cpp:79
+#: engines/mm/metaengine.cpp:83
 msgid "Hitpoint bars"
 msgstr "히트포인트 바"
 
-#: engines/mm/metaengine.cpp:80
+#: engines/mm/metaengine.cpp:84
 msgid "Replace a colored gem with bars for hit points and spell points."
 msgstr "색깔 있는 보석을 히트 포인트와 주문 포인트를 나타내는 바로 대체합니다."
 
-#: engines/mm/metaengine.cpp:183
+#: engines/mm/metaengine.cpp:192
 msgid "Might and Magic"
 msgstr "마이트 앤 매직"
 

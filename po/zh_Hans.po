@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.9.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-22 07:28+0000\n"
+"POT-Creation-Date: 2026-12-23 00:10+0000\n"
 "PO-Revision-Date: 2024-12-01 22:18+0000\n"
 "Last-Translator: 复予 <clonewith@qq.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://"
@@ -4125,7 +4125,7 @@ msgstr "默认游戏按键绑定"
 #: engines/igor/metaengine.cpp:86 engines/illusions/metaengine.cpp:94
 #: engines/kyra/engine/eobcommon.cpp:377 engines/kyra/engine/lol.cpp:505
 #: engines/lure/metaengine.cpp:177 engines/made/metaengine.cpp:141
-#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:186
+#: engines/mads/metaengine.cpp:270 engines/mm/metaengine.cpp:195
 #: engines/mtropolis/metaengine.cpp:161 engines/nancy/input.cpp:254
 #: engines/parallaction/metaengine.cpp:140 engines/saga/metaengine.cpp:278
 #: engines/sludge/keymapper_tables.h:564 engines/sludge/keymapper_tables.h:583
@@ -4168,7 +4168,7 @@ msgstr "中键点击"
 #: engines/illusions/metaengine.cpp:101 engines/kyra/engine/eobcommon.cpp:378
 #: engines/kyra/engine/lol.cpp:506 engines/lure/metaengine.cpp:183
 #: engines/made/metaengine.cpp:148 engines/mads/metaengine.cpp:276
-#: engines/mm/metaengine.cpp:192 engines/mtropolis/metaengine.cpp:167
+#: engines/mm/metaengine.cpp:201 engines/mtropolis/metaengine.cpp:167
 #: engines/nancy/input.cpp:261 engines/parallaction/metaengine.cpp:146
 #: engines/saga/metaengine.cpp:289 engines/sludge/keymapper_tables.h:570
 #: engines/sludge/keymapper_tables.h:589 engines/stark/metaengine.cpp:195
@@ -7042,7 +7042,7 @@ msgstr "使用较新 Apple II 机型中的方格光标"
 #: engines/gob/metaengine.cpp:57 engines/got/metaengine.cpp:48
 #: engines/griffon/metaengine.cpp:40 engines/hugo/metaengine.cpp:56
 #: engines/macs2/dialogs.cpp:51 engines/made/metaengine.cpp:51
-#: engines/mm/metaengine.cpp:91 engines/mortevielle/metaengine.cpp:37
+#: engines/mm/metaengine.cpp:95 engines/mortevielle/metaengine.cpp:37
 #: engines/parallaction/metaengine.cpp:52 engines/sci/detection_options.h:234
 #: engines/scumm/dialogs.cpp:1256 engines/scumm/metaengine.cpp:908
 #: engines/supernova/metaengine.cpp:53 engines/wage/metaengine.cpp:51
@@ -7055,7 +7055,7 @@ msgstr "启用文本转语音"
 #: engines/cruise/metaengine.cpp:46 engines/drascula/metaengine.cpp:56
 #: engines/efh/metaengine.cpp:45 engines/gob/metaengine.cpp:58
 #: engines/got/metaengine.cpp:49 engines/hugo/metaengine.cpp:57
-#: engines/made/metaengine.cpp:52 engines/mm/metaengine.cpp:92
+#: engines/made/metaengine.cpp:52 engines/mm/metaengine.cpp:96
 #: engines/mortevielle/metaengine.cpp:38 engines/scumm/dialogs.cpp:1257
 #: engines/scumm/metaengine.cpp:909 engines/wintermute/metaengine.cpp:82
 msgid "Use TTS to read text in the game (if TTS is available)"
@@ -7168,7 +7168,7 @@ msgstr "添加游戏速度菜单（与 PC 版本相似）"
 #: engines/agi/metaengine.cpp:195 engines/agos/dialogs.cpp:38
 #: engines/dreamweb/metaengine.cpp:36 engines/gob/metaengine.cpp:45
 #: engines/lure/metaengine.cpp:41 engines/mads/metaengine.cpp:50
-#: engines/mm/metaengine.cpp:46 engines/saga/metaengine.cpp:52
+#: engines/mm/metaengine.cpp:50 engines/saga/metaengine.cpp:52
 #: engines/scumm/dialogs.cpp:1237 engines/scumm/metaengine.cpp:857
 #: engines/tot/metaengine.cpp:37
 msgid "Enable copy protection"
@@ -7177,7 +7177,7 @@ msgstr "启用复制保护"
 #: engines/agi/metaengine.cpp:196 engines/agos/dialogs.cpp:39
 #: engines/dreamweb/metaengine.cpp:37 engines/gob/metaengine.cpp:46
 #: engines/lure/metaengine.cpp:42 engines/mads/metaengine.cpp:51
-#: engines/mm/metaengine.cpp:47 engines/saga/metaengine.cpp:53
+#: engines/mm/metaengine.cpp:51 engines/saga/metaengine.cpp:53
 #: engines/scumm/dialogs.cpp:1238 engines/scumm/metaengine.cpp:858
 msgid "Enable any copy protection that would otherwise be bypassed by default."
 msgstr "启用默认跳过的所有复制保护。"
@@ -12784,33 +12784,33 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
-#: engines/mm/metaengine.cpp:57
+#: engines/mm/metaengine.cpp:61
 msgid "Show item costs in standard inventory mode"
 msgstr "在标准物品栏模式中显示物品花销"
 
-#: engines/mm/metaengine.cpp:58
+#: engines/mm/metaengine.cpp:62
 msgid ""
 "Shows item costs in standard inventory mode, allowing the value of items to "
 "be compared"
 msgstr "在标准物品栏模式中显示物品花销，以便比较物品价值"
 
-#: engines/mm/metaengine.cpp:68
+#: engines/mm/metaengine.cpp:72
 msgid "More durable armor"
 msgstr "持久武器"
 
-#: engines/mm/metaengine.cpp:69
+#: engines/mm/metaengine.cpp:73
 msgid "Armor won't break until character is at -80HP, rather than merely -10HP"
 msgstr "武器仅会在人物 -80HP 时损坏，而不是 -10HP"
 
-#: engines/mm/metaengine.cpp:79
+#: engines/mm/metaengine.cpp:83
 msgid "Hitpoint bars"
 msgstr "血条"
 
-#: engines/mm/metaengine.cpp:80
+#: engines/mm/metaengine.cpp:84
 msgid "Replace a colored gem with bars for hit points and spell points."
 msgstr "将有色宝石替换成长条，用于显示血量与拼写点数。"
 
-#: engines/mm/metaengine.cpp:183
+#: engines/mm/metaengine.cpp:192
 #, fuzzy
 #| msgid "Might and Magic 1"
 msgid "Might and Magic"
