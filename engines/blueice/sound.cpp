@@ -21,6 +21,7 @@
 
 #include "audio/audiostream.h"
 #include "audio/mixer.h"
+#include "audio/decoders/aiff.h"
 #include "audio/decoders/raw.h"
 
 #include "common/debug.h"
@@ -75,13 +76,16 @@ Audio::AudioStream *BlueIceEngine::sfxMakeStream(int16 n, const char *caller) {
 }
 
 // Original sfx_playRoomStart, at each room_load: move.raw (read at startup) is played on the sfx
-// handle, with the pan of the last sample
+// handle, with the pan of the last sample. It is big-endian in the Macintosh release.
 void BlueIceEngine::roomStartSound() {
 	if (_moveSound.empty())
 		return;
 	byte *data = (byte *)malloc(_moveSound.size());
 	memcpy(data, _moveSound.data(), _moveSound.size());
-	Audio::AudioStream *stream = Audio::makeRawStream(data, _moveSound.size(), 11025, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
+	byte flags = Audio::FLAG_16BITS;
+	if (!isMac())
+		flags |= Audio::FLAG_LITTLE_ENDIAN;
+	Audio::AudioStream *stream = Audio::makeRawStream(data, _moveSound.size(), 11025, flags, DisposeAfterUse::YES);
 	_mixer->stopHandle(_sfxHandle);
 	_mixer->playStream(Audio::Mixer::kSFXSoundType, &_sfxHandle, stream, -1, Audio::Mixer::kMaxChannelVolume, panToBalance(_sfxPan));
 }
@@ -131,11 +135,13 @@ void BlueIceEngine::ambientPlaySample(int16 n, int16 volume) {
 
 // Original play_voice: streams <lang>\voiceNN.raw (NN = room, voice01.raw if missing), raw 16-bit
 // mono 22050 Hz. Until it ends there is no music, so no sound effect either.
+// The Macintosh release has AIFF files instead (voiceNN.aif).
 void BlueIceEngine::playVoice() {
-	Common::String name = Common::String::format("voice%02d.raw", _room);
+	const char *ext = isMac() ? "aif" : "raw";
+	Common::String name = Common::String::format("voice%02d.%s", _room, ext);
 	Common::SeekableReadStream *file = openLang(name.c_str());
 	if (!file)
-		file = openLang("voice01.raw");
+		file = openLang(Common::String::format("voice01.%s", ext).c_str());
 	if (!file)
 		error("Can't load voice");
 
@@ -144,8 +150,13 @@ void BlueIceEngine::playVoice() {
 	// The original streams the voice through the music file and buffers, the music stops
 	_mixer->stopHandle(_musicHandle);
 	_mixer->stopHandle(_voiceHandle);
-	Audio::AudioStream *stream = Audio::makeRawStream(file, 22050,
-		Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
+	Audio::AudioStream *stream;
+	if (isMac())
+		stream = Audio::makeAIFFStream(file, DisposeAfterUse::YES);
+	else
+		stream = Audio::makeRawStream(file, 22050, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
+	if (!stream)
+		error("Can't play %s", name.c_str());
 	_mixer->playStream(Audio::Mixer::kSpeechSoundType, &_voiceHandle, stream);
 	_soundState = 1;
 }
@@ -164,29 +175,39 @@ void BlueIceEngine::setMusicVolume(int16 volume) {
 // intro.<lang> for the intro (music\music01.raw if missing). Raw 16-bit stereo 22050 Hz (intro
 // 11025 Hz). Room and thought music loop, the intro plays once. It starts at volume 10, then
 // soundService raises it.
+// The Macintosh release has AIFF files instead: music\musicNN.aif, music\chNN.aif, <lang>intro.aif.
 void BlueIceEngine::playMusic() {
 	if (_roomLoading || !_musicAllowed)
 		return;
 
+	const char *ext = isMac() ? "aif" : "raw";
 	Common::String name;
 	if (_thoughtChar >= 0)
-		name = Common::String::format("music\\ch%02d.raw", _thoughtChar);
+		name = Common::String::format("music\\ch%02d.%s", _thoughtChar, ext);
 	else if (_thoughtChar == -1)
-		name = Common::String::format("music\\music%02d.raw", _room);
+		name = Common::String::format("music\\music%02d.%s", _room, ext);
+	else if (isMac())
+		name = Common::String::format("%sintro.aif", _langDir);
 	else
 		name = Common::String::format("intro.%s", _langDir);
 
 	Common::SeekableReadStream *file = openEither(name.c_str());
 	if (!file)
-		file = openEither("music\\music01.raw");
+		file = openEither(Common::String::format("music\\music01.%s", ext).c_str());
 	if (!file)
 		error("Can't load music");
 
 	debugC(1, kDebugSound, "playMusic: %s, %d bytes", name.c_str(), (int)file->size());
 
 	bool intro = (_thoughtChar == -2);
-	Audio::SeekableAudioStream *stream = Audio::makeRawStream(file, intro ? 11025 : 22050,
-		Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN | Audio::FLAG_STEREO, DisposeAfterUse::YES);
+	Audio::RewindableAudioStream *stream;
+	if (isMac())
+		stream = Audio::makeAIFFStream(file, DisposeAfterUse::YES);
+	else
+		stream = Audio::makeRawStream(file, intro ? 11025 : 22050,
+			Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN | Audio::FLAG_STEREO, DisposeAfterUse::YES);
+	if (!stream)
+		error("Can't play %s", name.c_str());
 
 	_mixer->stopHandle(_musicHandle);
 	_mixer->playStream(Audio::Mixer::kMusicSoundType, &_musicHandle,

@@ -88,6 +88,67 @@ const ADGameDescription gameDescriptions[] = {
 		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
 	},
 
+	// The Macintosh release ships the same room data, but its voices, music and intro
+	// soundtrack are AIFF files (<lang>intro.aif instead of INTRO.xxx), and move.raw and the
+	// saves are big-endian. Its CD has the English, French, German and Italian folders (and a
+	// Spanish intro soundtrack, but no Spanish folder).
+
+	// English Macintosh
+	{
+		"blueice",
+		nullptr,
+		AD_ENTRY1s("engintro.aif", "9a5d528c14a2c10e0d7beb4f91842141", 3048244),
+		Common::EN_ANY,
+		Common::kPlatformMacintosh,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+	},
+
+	// French Macintosh
+	{
+		"blueice",
+		nullptr,
+		AD_ENTRY1s("freintro.aif", "708fd64f8f1c1c0bba31e7eb7b1a0d2e", 3048244),
+		Common::FR_FRA,
+		Common::kPlatformMacintosh,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+	},
+
+	// German Macintosh
+	{
+		"blueice",
+		nullptr,
+		AD_ENTRY1s("gerintro.aif", "0849b32b2998b11f83210c0d0d579071", 3048244),
+		Common::DE_DEU,
+		Common::kPlatformMacintosh,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+	},
+
+	// Italian Macintosh
+	{
+		"blueice",
+		nullptr,
+		AD_ENTRY1s("itaintro.aif", "edfb8039c7f1b5d9b2cc74f0dc4b2b7d", 3048244),
+		Common::IT_ITA,
+		Common::kPlatformMacintosh,
+		ADGF_UNSTABLE,
+		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+	},
+
+	// "Hybrid" cracked DOS release: the intro files are missing, and the music
+	// and voices are replaced by short silent stubs ("ripped" sound tracks)
+	{
+		"blueice",
+		nullptr,
+		AD_ENTRY1s("blueice/music/music00.raw", "df2aff68c574619f729a6eb7a254face", 73098),
+		Common::EN_ANY,
+		Common::kPlatformDOS,
+		ADGF_PIRATED,
+		GUIO0()
+	},
+
 	AD_TABLE_END_MARKER
 };
 

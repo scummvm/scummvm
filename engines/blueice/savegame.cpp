@@ -42,31 +42,39 @@ Common::String BlueIceEngine::getSavegameFilename(int slot) {
 	return Common::String::format("SAVE%02d.ICE", slot);
 }
 
+// The words of the original save are little-endian, and big-endian in the Macintosh release
+void BlueIceEngine::syncOriginalWord(Common::Serializer &s, int16 &value) {
+	if (isMac())
+		s.syncAsSint16BE(value);
+	else
+		s.syncAsSint16LE(value);
+}
+
 // The data of the original savegame, in the original order (original savegame / loadgame).
 // pointer: the pointer held when the game menu was opened.
 void BlueIceEngine::syncOriginalSave(Common::Serializer &s, int16 &pointer) {
-	s.syncAsSint16LE(_room);
-	s.syncAsSint16LE(pointer);
+	syncOriginalWord(s, _room);
+	syncOriginalWord(s, pointer);
 	s.syncBytes(_flags, kFlagCount);
 	s.syncBytes(_vars, kVarCount);
 	for (int i = 0; i < kInventoryCount; i++)
-		s.syncAsSint16LE(_inventory[i]);
+		syncOriginalWord(s, _inventory[i]);
 	s.syncBytes(_roomVisited, kRoomCount);
 	s.syncBytes(_menuRooms, kRoomCount);
 	s.syncBytes(_save20B, kRoomCount);
 	s.syncBytes(_sparkDone, kSparkRoomCount);
 	s.syncBytes(_roomDone8, kSparkRoomCount);
 	for (int i = 0; i < kSparkRoomCount; i++)
-		s.syncAsSint16LE(_sparkLoopStart[i]);
+		syncOriginalWord(s, _sparkLoopStart[i]);
 	for (int i = 0; i < kSparkRoomCount; i++)
-		s.syncAsSint16LE(_sparkLoopEnd[i]);
+		syncOriginalWord(s, _sparkLoopEnd[i]);
 	// The TV screens are numbered from 1
 	for (int i = 1; i <= kTvSlotCount; i++)
-		s.syncAsSint16LE(_tvPicture[i]);
+		syncOriginalWord(s, _tvPicture[i]);
 	for (int i = 1; i <= kTvSlotCount; i++)
-		s.syncAsSint16LE(_tvSlotOn[i]);
+		syncOriginalWord(s, _tvSlotOn[i]);
 	for (int i = 0; i < kMarkerCount; i++)
-		s.syncAsSint16LE(_mapMarkers[i]);
+		syncOriginalWord(s, _mapMarkers[i]);
 	for (int i = 0; i < kRoomNameCount; i++)
 		s.syncBytes((byte *)_roomNames[i], kRoomNameSize);
 }

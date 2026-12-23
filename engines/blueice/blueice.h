@@ -223,6 +223,7 @@ public:
 
 	Common::Language getLanguage() const;
 	Common::Platform getPlatform() const;
+	bool isMac() const { return getPlatform() == Common::kPlatformMacintosh; }
 
 	// File access
 	Common::SeekableReadStream *openEither(const char *name);
@@ -321,6 +322,7 @@ public:
 	bool keyboardPoll();
 	void confirmQuit();
 	void roomStartSound();
+	void syncOriginalWord(Common::Serializer &s, int16 &value);
 	void ambientUpdate();
 	static int8 panToBalance(int16 pan);
 

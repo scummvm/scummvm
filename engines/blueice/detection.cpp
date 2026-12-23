@@ -33,9 +33,19 @@ static const DebugChannelDef debugFlagList[] = {
 	DEBUG_CHANNEL_END
 };
 
+static const char *const directoryGlobs[] = {
+	"blueice",
+	"music",
+	nullptr
+};
+
 class BlueIceMetaEngineDetection : public AdvancedMetaEngineDetection<ADGameDescription> {
 public:
 	BlueIceMetaEngineDetection() : AdvancedMetaEngineDetection(BlueIce::gameDescriptions, BlueIce::blueIceGames) {
+		// Only needed to recognise the cracked release, which keeps its music
+		// in blueice/music
+		_maxScanDepth = 3;
+		_directoryGlobs = directoryGlobs;
 	}
 
 	const char *getName() const override {
