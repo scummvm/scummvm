@@ -204,9 +204,18 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			}
 
 		} else if ((event.event == kEventMouseUp) || (event.event == kEventRightMouseUp)) {
-			if (_currentHiliteChannelId && _score->_channels[_currentHiliteChannelId]) {
+			const uint releasedId = _currentHiliteChannelId ? _currentHiliteChannelId : (_mouseDownWasInButton ? event.channelId : 0);
+			if (releasedId) {
 				g_director->getCurrentWindow()->setDirty(true);
-				_score->_channels[_currentHiliteChannelId]->setDirty();
+				_score->_channels[releasedId]->setDirty();
+				_score->_channels[releasedId]->setNeedsDraw();
+				// The widget gets the event only after the script
+				CastMember *cast = _score->_channels[releasedId]->_sprite->_cast;
+				Graphics::MacWidget *widget = _score->_channels[releasedId]->_widget;
+				if (cast && cast->_type == kCastButton && widget) {
+					widget->setActive(false);
+					widget->draw();
+				}
 			}
 			g_director->_wm->_hilitingWidget = false;
 
@@ -224,6 +233,9 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			}
 			_currentHiliteChannelId = 0;
 			_mouseDownWasInButton = false;
+			// The script could wait, for example in an alert
+			if (releasedId)
+				_window->render();
 			g_director->loadSlowdownCooloff();
 		}
 	}
