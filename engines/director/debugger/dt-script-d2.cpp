@@ -565,6 +565,14 @@ public:
 		return true;
 	}
 
+	virtual bool visitDotNode(DotNode *node) {
+		node->obj->accept(this);
+		ImGui::SameLine();
+		ImGui::Text(".%s", node->prop->c_str());
+		ImGui::SameLine();
+		return true;
+	}
+
 	virtual bool visitParensNode(ParensNode *node) {
 		ImGui::Text("(");
 		ImGui::SameLine();

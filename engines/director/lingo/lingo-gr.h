@@ -144,7 +144,12 @@ extern int yydebug;
     tENDIF = 345,                  /* tENDIF  */
     tENDREPEAT = 346,              /* tENDREPEAT  */
     tENDTELL = 347,                /* tENDTELL  */
-    tASSERTERROR = 348             /* tASSERTERROR  */
+    tASSERTERROR = 348,            /* tASSERTERROR  */
+    tDOT = 349,                    /* tDOT  */
+    tINDEX = 350,                  /* tINDEX  */
+    tREFPAREN = 351,               /* tREFPAREN  */
+    tRANGE = 352,                  /* tRANGE  */
+    tCMDTHE = 353                  /* tCMDTHE  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -153,7 +158,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 132 "engines/director/lingo/lingo-gr.y"
+#line 251 "engines/director/lingo/lingo-gr.y"
 
 	Common::String *s;
 	int i;
@@ -168,7 +173,7 @@ union YYSTYPE
 	Director::Node *node;
 	Director::NodeList *nodelist;
 
-#line 172 "engines/director/lingo/lingo-gr.h"
+#line 177 "engines/director/lingo/lingo-gr.h"
 
 };
 typedef union YYSTYPE YYSTYPE;

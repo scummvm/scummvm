@@ -108,6 +108,7 @@ public:
 	virtual bool visitFuncNode(FuncNode *node);
 	virtual bool visitVarNode(VarNode *node);
 	virtual bool visitParensNode(ParensNode *node);
+	virtual bool visitDotNode(DotNode *node);
 	virtual bool visitUnaryOpNode(UnaryOpNode *node);
 	virtual bool visitBinaryOpNode(BinaryOpNode *node);
 	virtual bool visitFrameNode(FrameNode *node);

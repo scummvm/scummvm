@@ -827,6 +827,15 @@ bool LingoCompiler::visitSetNode(SetNode *node) {
 		return false;
 	}
 
+	if (node->var->type == kDotNode) {
+		DotNode *dot = static_cast<DotNode *>(node->var);
+		COMPILE(dot->obj);
+		COMPILE(node->val);
+		code1(LC::cb_objectfieldassign);
+		codeString(dot->prop->c_str());
+		return true;
+	}
+
 	if (node->var->type == kVarNode) {
 		registerMethodVar(*static_cast<VarNode *>(node->var)->name);
 	}
@@ -1292,6 +1301,16 @@ bool LingoCompiler::visitVarNode(VarNode *node) {
 		return true;
 	}
 	codeVarGet(*node->name);
+	return true;
+}
+
+/* DotNode */
+
+bool LingoCompiler::visitDotNode(DotNode *node) {
+	NodeStore store(node);
+	COMPILE(node->obj);
+	code1(node->isRef ? LC::cb_objectfieldrefpush : LC::cb_objectfieldpush);
+	codeString(node->prop->c_str());
 	return true;
 }
 

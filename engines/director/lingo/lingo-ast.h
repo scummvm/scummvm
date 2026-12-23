@@ -60,6 +60,7 @@ struct PropPairNode;
 struct FuncNode;
 struct VarNode;
 struct ParensNode;
+struct DotNode;
 struct UnaryOpNode;
 struct BinaryOpNode;
 struct FrameNode;
@@ -126,6 +127,7 @@ enum NodeType {
 	kFuncNode,
 	kVarNode,
 	kParensNode,
+	kDotNode,
 	kUnaryOpNode,
 	kBinaryOpNode,
 	kFrameNode,
@@ -197,6 +199,7 @@ public:
 	virtual bool visitFuncNode(FuncNode *node) = 0;
 	virtual bool visitVarNode(VarNode *node) = 0;
 	virtual bool visitParensNode(ParensNode *node) = 0;
+	virtual bool visitDotNode(DotNode *node) = 0;
 	virtual bool visitUnaryOpNode(UnaryOpNode *node) = 0;
 	virtual bool visitBinaryOpNode(BinaryOpNode *node) = 0;
 	virtual bool visitFrameNode(FrameNode *node) = 0;
@@ -755,9 +758,10 @@ struct PropPairNode : ExprNode {
 struct FuncNode : ExprNode {
 	Common::String *name;
 	NodeList *args;
+	bool isIndex; // made from obj[1] or obj.prop[1]
 
 	FuncNode(Common::String *nameIn, NodeList *argsIn)
-		: ExprNode(kFuncNode), name(nameIn), args(argsIn) {}
+		: ExprNode(kFuncNode), name(nameIn), args(argsIn), isIndex(false) {}
 	virtual ~FuncNode() {
 		delete name;
 		deleteList(args);
@@ -778,6 +782,25 @@ struct VarNode : ExprNode {
 	}
 	virtual bool accept(NodeVisitor *visitor) {
 		return visitor->visitVarNode(this);
+	}
+};
+
+/* DotNode */
+
+// The property in `obj.prop` (D7+). Methods and indexes are FuncNodes.
+struct DotNode : ExprNode {
+	Node *obj;
+	Common::String *prop;
+	bool isRef; // something follows, as in `obj.prop.word[1]`
+
+	DotNode(Node *objIn, Common::String *propIn)
+		: ExprNode(kDotNode), obj(objIn), prop(propIn), isRef(false) {}
+	virtual ~DotNode() {
+		delete obj;
+		delete prop;
+	}
+	virtual bool accept(NodeVisitor *visitor) {
+		return visitor->visitDotNode(this);
 	}
 };
 
