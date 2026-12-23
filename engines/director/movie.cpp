@@ -276,19 +276,27 @@ bool Movie::loadArchive() {
 		delete r;
 	}
 
+	// In high color, the color numbers in the cast and in the score are converted
+	// while loading, which needs the palette. It can also be a member of the cast.
+	const bool needsPalette = !_isEmbedded && _window == _vm->getStage() && _vm->_pixelformat.bytesPerPixel != 1;
+	if (needsPalette && _vm->hasPalette(_cast->_defaultPalette))
+		_vm->setPalette(_cast->_defaultPalette);
+
 	// Cast
 	for (auto &it : _casts) {
 		if (it._value != _cast)
 			it._value->loadConfig();
 		it._value->loadCast();
 	}
-	_stageColor = _vm->transformColor(_cast->_stageColor);
 	// Need to check if the default palette is valid; if not, assume it's the Mac one.
 	if (g_director->hasPalette(_cast->_defaultPalette)) {
 		_defaultPalette = _cast->_defaultPalette;
 	} else {
 		_defaultPalette = CastMemberID(kClutSystemMac, -1);
 	}
+	if (needsPalette)
+		_vm->setPalette(_defaultPalette);
+	_stageColor = _vm->transformColor(_cast->_stageColor);
 	if (!_isEmbedded)
 		g_director->_lastPalette = CastMemberID();
 
