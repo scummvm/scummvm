@@ -293,10 +293,28 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 	_ptext = stxt->_ptext;
 	_rtext = stxt->_rtext;
 
+	// Director 4 and 5 ignore the stored style when there is no text
+	const bool isDefault = _type == kCastText && _ptext.empty() && g_director->getVersion() >= 400 && g_director->getVersion() < 600;
+	if (isDefault) {
+		if (g_director->getPlatform() == Common::kPlatformMacintosh)
+			_fontId = Graphics::kMacFontGeneva;
+		else if (_cast->_fontMap.contains(Graphics::kMacFontGeneva))
+			_fontId = _cast->_fontMap[Graphics::kMacFontGeneva]->toFont;
+		_fontSize = 12;
+		_textSlant = 0;
+		_ftext = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
+	}
+
 	// Rectifying _fontId in case of a fallback font
 	Graphics::MacFont macFont(_fontId, _fontSize, _textSlant);
 	g_director->_wm->_fontMan->getFont(&macFont);
 	_fontId = macFont.getId();
+
+	if (isDefault) {
+		if (_textType == kTextTypeAdjustToFit)
+			_initialRect.setHeight(16);
+		return;
+	}
 
 	if (_textType == kTextTypeAdjustToFit && g_director->_wm->_fontMan->isWindowsFont(_fontId)) {
 		// The file has the height of the text on the computer where the movie was made,
