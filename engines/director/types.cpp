@@ -127,14 +127,16 @@ const char *const inkType[] = {
 	"BackgndTrans",
 	"Light",
 	"Sub",
-	"Dark"
+	"Dark",
+	"Lighten",
+	"Darken"
 };
 
 const char *inkType2str(InkType type) {
 	if (type >= kInkTypeCopy && type <= kInkTypeMask)
 		return inkType[type];
 
-	if (type >= kInkTypeBlend && type <= kInkTypeDark)
+	if (type >= kInkTypeBlend && type <= kInkTypeDarken)
 		return inkType[type - 32 + 10];
 
 	return "<unknown>";

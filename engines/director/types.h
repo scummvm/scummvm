@@ -200,7 +200,9 @@ enum InkType {
 	kInkTypeBackgndTrans,
 	kInkTypeLight,
 	kInkTypeSub,
-	kInkTypeDark
+	kInkTypeDark,
+	kInkTypeLighten,
+	kInkTypeDarken
 };
 
 // ID matches up to the fake cast member ID used by EventScript
