@@ -215,6 +215,8 @@ public:
 	Common::U32String getPlainText();
 
 	void setSelRange(int selStart, int selEnd);
+	int getCursorIndex();
+	void setCursorIndex(int pos);
 
 	void scroll(int delta);
 	int getPageHeight() const;

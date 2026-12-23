@@ -1420,6 +1420,27 @@ uint MacText::getSelectionIndex(bool start) {
 	}
 }
 
+// The character the text cursor stands at, or -1 if there is a selection or no cursor
+int MacText::getCursorIndex() {
+	if (!_active || !_editable || _canvas._text.empty() || (_canvas._text.size() == 1 && !_canvas.getLineCharWidth(0)))
+		return -1;
+
+	if (_selectedText.endY != -1) {
+		const int start = getSelectionIndex(true);
+		return start == (int)getSelectionIndex(false) ? start : -1;
+	}
+
+	int pos = _cursorCol;
+	for (int row = 0; row < _cursorRow; row++)
+		pos += _canvas.getLineLength(row);
+	return pos;
+}
+
+void MacText::setCursorIndex(int pos) {
+	setSelection(pos, true);
+	setSelection(pos, false);
+}
+
 void MacText::setSelection(int pos, bool start) {
 	// -1 for start represent the beginning of text, i.e. 0
 	if (pos == -1 && start)
@@ -2208,6 +2229,8 @@ void MacText::insertTextFromClipboard() {
 }
 
 void MacText::setText(const Common::U32String &str) {
+	const int cursor = getCursorIndex();
+
 	_str = str;
 	_canvas._text.clear();
 	_canvas.splitString(_str, -1, _defaultFormatting);
@@ -2218,7 +2241,9 @@ void MacText::setText(const Common::U32String &str) {
 	_fullRefresh = true;
 	render();
 
-	if (_selectable) {
+	if (cursor != -1) {
+		setCursorIndex(cursor);
+	} else if (_selectable) {
 		setSelection(_selStart, true);
 		setSelection(_selEnd, false);
 	}
