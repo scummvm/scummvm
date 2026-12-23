@@ -73,6 +73,8 @@ public:
 	virtual void updateWidget(Graphics::MacWidget *widget, Channel *channel) {}
 	virtual void updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) {}
 	virtual Common::Rect getInitialRect() { return _initialRect; }
+	// A copy of the picture as 32-bit RGBA, or nullptr. The caller has to free it.
+	virtual Graphics::Surface *getRGBImage() { return nullptr; }
 
 	virtual void setColors(uint32 *fgcolor, uint32 *bgcolor) { return; }
 	virtual uint32 getForeColor() { return 0; }

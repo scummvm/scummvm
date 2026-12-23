@@ -58,8 +58,7 @@ public:
 	void load() override;
 	void unload() override;
 
-	// A copy as 32-bit RGBA, or nullptr. The caller has to free it.
-	Graphics::Surface *getRGBImage();
+	Graphics::Surface *getRGBImage() override;
 	void getPaletteColors(const byte *&colors, uint &count);
 	PictureReference *getPicture() const;
 	void setPicture(PictureReference &picture);
