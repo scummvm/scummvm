@@ -1940,8 +1940,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 			CastMemberID castId = d.asMemberID();
 			if (field == kTheMemberNum) {
 				// If the number is multiplexed with a castLib 2 or higher, the castLib will be used.
-				// Otherwise the existing castLib will be preserved.
-				if (castId.castLib == 1) {
+				// Otherwise the existing castLib will be preserved, if the sprite has a member.
+				if (castId.castLib == 1 && sprite->_castId.member) {
 					castId = CastMemberID(castId.member, sprite->_castId.castLib);
 				}
 			} else if (field == kTheCastLibNum) {
