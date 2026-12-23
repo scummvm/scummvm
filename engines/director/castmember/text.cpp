@@ -474,7 +474,7 @@ int TextCastMember::getTextHeight() {
 Common::String TextCastMember::getTextFont() {
 	Graphics::MacText *target = getWidget();
 	if (target) {
-		int fontId = target->getTextFont();
+		int fontId = target->getTextFont(0, 0);
 		return g_director->_wm->_fontMan->getFontName(fontId);
 	}
 	return g_director->_wm->_fontMan->getFontName(_fontId);
@@ -516,7 +516,7 @@ Common::String TextCastMember::getRawText() {
 int TextCastMember::getTextSize() {
 	Graphics::MacText *target = getWidget();
 	if (target) {
-		return target->getTextSize();
+		return target->getTextSize(0, 0);
 	}
 
 	return _fontSize;
@@ -556,7 +556,7 @@ Common::String TextCastMember::getTextStyle() {
 	int slantVal = _textSlant;
 	Graphics::MacText *target = getWidget();
 	if (target) {
-		slantVal = target->getTextSlant();
+		slantVal = target->getTextSlant(0, 0);
 	}
 	return g_director->_wm->_fontMan->getNameFromSlant(slantVal);
 }
