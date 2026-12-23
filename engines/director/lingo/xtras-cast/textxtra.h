@@ -48,12 +48,26 @@ class XtraCastMember;
 
 namespace TextXtra {
 
+// As in the files, each is a bit of StyleRun::slant
+enum {
+	kStyleBold,
+	kStyleItalic,
+	kStyleUnderline,
+	kStyleOutline,
+	kStyleShadow,
+	kStyleStrikeOut = 11,
+	kStyleSuperScript,
+	kStyleSubScript,
+	kStyleAllCaps = 15,
+	kStyleCount = 20
+};
+
 // The first character of a style, and what it looks like
 struct StyleRun {
 	uint start = 0;
 	Common::String font;
 	int size = 12;
-	byte slant = 0;		// MacFont style bits
+	uint32 slant = 0;	// kStyle..., the first ones are the MacFont style bits
 	uint16 color[3] = { 0, 0, 0 };
 	int charSpacing = 0;
 
@@ -102,9 +116,12 @@ struct Link {
 };
 
 struct Document {
-	Common::String text;
+	Common::U32String text;
 	Common::Array<StyleRun> styles;		// Sorted, at least one
 	Common::Array<ParagraphStyle> paragraphs;	// One for each
+	Common::Array<Link> links;		// Sorted
+	StyleRun defaultStyle;
+	byte bgColor[3] = { 255, 255, 255 };
 };
 
 // The data of a member, in this order
@@ -155,6 +172,8 @@ struct Line {
 // For a click with the left button. The message hyperlinkClicked is sent when
 // it is released.
 void clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown);
+
+inline bool isLineBreak(uint32 c) { return c == '\r' || c == '\n'; }
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool decodeXMED(const Common::Array<byte> &data, Document &document);
@@ -263,8 +282,13 @@ private:
 	// Also gets the font of each character
 	Common::Array<TextXtra::Line> getLines(Common::Array<const Graphics::Font *> &fonts, bool hasOutlines) const;
 
+	void setDocument(const TextXtra::Document &document);
+	TextXtra::Document getDocument() const;
+
 	Common::Array<TextXtra::StyleRun> _styles;
 	Common::Array<TextXtra::ParagraphStyle> _paragraphs;	// One for each
+	TextXtra::StyleRun _defaultStyle;
+	byte _bgColor[3] = { 255, 255, 255 };
 	int32 _settings[TextXtra::kSettingCount] = { 0, 0, 0, 0, 0, 1, 14, 0, 0, 0, 0, 1, 14, 1, 0, 0, 0, 0, 0 };
 	bool _wordWrap = true;		// Not in the files
 	mutable Common::HashMap<Common::String, Common::SharedPtr<Graphics::Font> > _smoothFonts;
