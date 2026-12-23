@@ -1064,8 +1064,17 @@ int MacTextCanvas::getAlignOffset(int row) {
 	int alignOffset = 0;
 	if (_textAlignment == kTextAlignRight)
 		alignOffset = MAX<int>(0, _maxWidth - getLineWidth(row) - 1);
-	else if (_textAlignment == kTextAlignCenter)
-		alignOffset = (_maxWidth / 2) - (getLineWidth(row) / 2);
+	else if (_textAlignment == kTextAlignCenter) {
+		int width = getLineWidth(row);
+		const MacTextLine &line = _text[row];
+
+		// The space where the line was wrapped is not in our text, but it counts
+		if (row + 1 < (int)_text.size() && !line.paragraphEnd && !line.wordContinuation)
+			width += _text[row].lastChunk().getFont()->getCharWidth(' ');
+
+		// Text starts one pixel to the right, see render()
+		alignOffset = (_maxWidth - width + 1) / 2 - 1;
+	}
 	return alignOffset;
 }
 
