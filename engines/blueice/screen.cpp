@@ -37,6 +37,20 @@ void BlueIceEngine::screenUpdateAll() {
 		_system->updateScreen();
 }
 
+// Original screen_putColors and the screen_setPalette that follows it, at each pass of the main
+// loop: when a range is set (room 21), its colours move down by one entry, the first one going
+// to the end
+void BlueIceEngine::paletteCycle() {
+	if (_palCycleFrom == _palCycleTo)
+		return;
+
+	byte first[3];
+	memcpy(first, _fi1Palette + _palCycleFrom * 3, 3);
+	memmove(_fi1Palette + _palCycleFrom * 3, _fi1Palette + (_palCycleFrom + 1) * 3, (_palCycleTo - _palCycleFrom) * 3);
+	memcpy(_fi1Palette + _palCycleTo * 3, first, 3);
+	screenSetPalette(_fi1Palette, 256);
+}
+
 // Original screen_setPalette: sets the first 'count' entries (8-bit RGB).
 // TODO: a null palette re-applies the previous one in the original, add it when a caller needs it.
 void BlueIceEngine::screenSetPalette(const byte *palette, uint16 count) {

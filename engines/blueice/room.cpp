@@ -67,7 +67,7 @@ void BlueIceEngine::initGameState() {
 	_tvPicture[10] = kTvVideo1;
 	_tvPicture[11] = kTvVideo2;
 
-	for (int i = 0; i < kSparkRoomCount; i++) {
+	for (int i = 0; i < kRoomCount; i++) {
 		_sparkLoopStart[i] = -1;
 		_sparkLoopEnd[i] = -1;
 	}
@@ -176,7 +176,14 @@ void BlueIceEngine::roomDraw() {
 	screenUpdateAll();
 	roomAnimsSelect();
 
-	// TODO: room 21 values
+	// Room 21 cycles colours 0xC0..0xDF
+	if (_room == 21) {
+		_palCycleFrom = 0xC0;
+		_palCycleTo = 0xDF;
+	} else {
+		_palCycleFrom = 0;
+		_palCycleTo = 0;
+	}
 }
 
 // Room of the name that is the key of each frame of the room 28 videos

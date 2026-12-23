@@ -30,7 +30,6 @@ namespace BlueIce {
 // Original HA_THOUGHT: a character's thought page, then back to the room. Hotspot.clearFlag is the
 // character, Hotspot.giveItem the page.
 void BlueIceEngine::actionThought(const Hotspot &hs) {
-	// TODO: menu_disableItem (in-game menu)
 
 	doThought(hs);
 
@@ -66,7 +65,6 @@ void BlueIceEngine::actionThought(const Hotspot &hs) {
 	paletteFade(0, 0x10000, 5, _fi1Palette);
 	flushMouseClicks();
 
-	// TODO: menu_enableItem (in-game menu)
 	screenUpdateAll();
 }
 
@@ -88,7 +86,8 @@ void BlueIceEngine::doThought(const Hotspot &hs) {
 		return;
 	}
 
-	// TODO: spark path of the thought (spark_init with a trail of 6)
+	sparkHopStart();
+	bool sparkDrawn = false;
 
 	// The music of the character replaces the room music
 	musicFadeOut();
@@ -142,7 +141,18 @@ void BlueIceEngine::doThought(const Hotspot &hs) {
 					break;
 				}
 			}
-			// TODO: spark of character 1 (spark_stepWrap, spark_draw)
+
+			// Character 1 has a spark hopping around. Like in the room, it is drawn, shown and
+			// erased from the screen buffer at once.
+			if (character == 1) {
+				_batchScreenUpdates = true;
+				sparkStepWrap(0);
+				sparkDraw(0);
+				sparkDrawn = true;
+				sparkShow(0);
+				sparkErase(0);
+				_batchScreenUpdates = false;
+			}
 		}
 
 		if (_mouseButtons & 2) {
@@ -157,7 +167,11 @@ void BlueIceEngine::doThought(const Hotspot &hs) {
 		_system->delayMillis(5);
 	} while (!_mouseButtons && !shouldQuit());
 
-	// TODO: spark of character 1 erased, spark path back to normal (trail of 3)
+	if (character == 1 && sparkDrawn) {
+		sparkErase(0);
+		sparkShow(0);
+	}
+	sparkHopEnd();
 	musicFadeOut();
 	screenUpdateAll();
 	_thoughtChar = -1;

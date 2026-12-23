@@ -61,19 +61,13 @@ void BlueIceEngine::sparkLoadPath(int n, const Common::String &name) {
 	delete file;
 }
 
-// The loop the player set in the room, -1 if none. The original keeps 40 entries, of which only
-// 30 are saved: rooms 30 and 31 always have none.
-int16 BlueIceEngine::sparkLoopStart() const {
-	return (_room < kSparkRoomCount) ? _sparkLoopStart[_room] : -1;
-}
-
-int16 BlueIceEngine::sparkLoopEnd() const {
-	return (_room < kSparkRoomCount) ? _sparkLoopEnd[_room] : -1;
+const Common::Array<int16> &BlueIceEngine::sparkPathOf(int n) const {
+	return (n == 0 && _sparkHopping) ? _sparkHopPath : _sparkPath[n];
 }
 
 // Point of the path at the current position of spark n
 void BlueIceEngine::sparkPoint(int n, int16 &x, int16 &y) const {
-	const Common::Array<int16> &path = _sparkPath[n];
+	const Common::Array<int16> &path = sparkPathOf(n);
 	int16 pos = _sparkPos[n];
 	if (pos < 0 || pos + 1 >= (int)path.size()) {
 		x = y = -1;
@@ -86,13 +80,14 @@ void BlueIceEngine::sparkPoint(int n, int16 &x, int16 &y) const {
 // Original spark_init: the whole trail goes to the first point of the path, and the spark starts
 // at the beginning of the room's loop (or of the path if no loop is set)
 void BlueIceEngine::sparkInit(int n) {
-	if (!_sparkPath[n].empty()) {
+	const Common::Array<int16> &path = sparkPathOf(n);
+	if (path.size() >= 2) {
 		for (int t = 0; t < _sparkTrailLen; t++) {
-			_sparkTrailX[n][t] = _sparkPath[n][0];
-			_sparkTrailY[n][t] = _sparkPath[n][1];
+			_sparkTrailX[n][t] = path[0];
+			_sparkTrailY[n][t] = path[1];
 		}
 	}
-	_sparkPos[n] = sparkLoopStart();
+	_sparkPos[n] = _sparkLoopStart[_room];
 	if (_sparkPos[n] == -1)
 		_sparkPos[n] = 0;
 }
@@ -107,14 +102,54 @@ void BlueIceEngine::sparkStepForward(int n) {
 	sparkPoint(n, _sparkTrailX[n][0], _sparkTrailY[n][0]);
 	_sparkPos[n] += 2;
 
-	int16 loopStart = sparkLoopStart();
-	int16 loopEnd = sparkLoopEnd();
+	int16 loopStart = _sparkLoopStart[_room];
+	int16 loopEnd = _sparkLoopEnd[_room];
 	if (loopEnd != -1) {
 		if (_sparkPos[n] >= loopEnd)
 			_sparkPos[n] = loopStart;
-	} else if ((int)_sparkPath[n].size() <= _sparkPos[n]) {
+	} else if ((int)sparkPathOf(n).size() <= _sparkPos[n]) {
 		_sparkPos[n] = (loopStart == -1) ? 0 : loopStart;
 	}
+}
+
+// Original spark_stepWrap, used by the thought spark: same as spark_stepForward, but the spark
+// goes back to the start of the path at its end
+void BlueIceEngine::sparkStepWrap(int n) {
+	for (int t = _sparkTrailLen - 1; t > 0; t--) {
+		_sparkTrailX[n][t] = _sparkTrailX[n][t - 1];
+		_sparkTrailY[n][t] = _sparkTrailY[n][t - 1];
+	}
+	sparkPoint(n, _sparkTrailX[n][0], _sparkTrailY[n][0]);
+	_sparkPos[n] += 2;
+	if (_sparkPos[n] >= (int)sparkPathOf(n).size())
+		_sparkPos[n] = 0;
+}
+
+// Original do_thought, start: spark 0 follows the path of sparkhop (loaded at startup by the
+// original), with a trail of 6, from its first point
+void BlueIceEngine::sparkHopStart() {
+	if (_sparkHopPath.empty()) {
+		Common::SeekableReadStream *file = openEither("sparkhop");
+		if (!file)
+			error("Can't open file sparkhop");
+		int count = (file->size() - 10) / 2;
+		_sparkHopPath.resize(count);
+		for (int i = 0; i < count; i++)
+			_sparkHopPath[i] = file->readSint16LE();
+		delete file;
+	}
+
+	_sparkTrailLen = kSparkTrailMax;
+	_sparkHopping = true;
+	sparkInit(0);
+	_sparkPos[0] = 0;
+}
+
+// Original do_thought, end: spark 0 is back on the room's path, with a trail of 3
+void BlueIceEngine::sparkHopEnd() {
+	_sparkTrailLen = kSparkTrailNormal;
+	_sparkHopping = false;
+	sparkInit(0);
 }
 
 // Original spark_draw: the trail (pointer frames 45, 44, 43, repeated) then the spark itself
@@ -154,6 +189,46 @@ void BlueIceEngine::sparkErase(int n) {
 		int16 ty = _sparkTrailY[n][t];
 		blitRect(tx, ty, tx + kPointerSize, ty + kPointerSize, kPointerSize, _sparkSave[n][t + 1], 2);
 	}
+}
+
+// Original WinMain, click with the sickle once the quotes screen is available: the first click
+// starts the room's loop at the spark's position, the second one ends it, the third one removes
+// it. The normal click handling follows.
+void BlueIceEngine::sparkSetLoop() {
+	if (_sparkLoopEnd[_room] != -1) {
+		_sparkLoopEnd[_room] = -1;
+		_sparkLoopStart[_room] = -1;
+	} else if (_sparkLoopStart[_room] != -1) {
+		_sparkLoopEnd[_room] = _sparkPos[0];
+	} else {
+		_sparkLoopStart[_room] = _sparkPos[0];
+		int16 last = (int16)_sparkPath[0].size() - 10;
+		if (_sparkLoopStart[_room] > last)
+			_sparkLoopStart[_room] = last;
+	}
+	sparkUpdateState();
+}
+
+// Original room_updateSparkState: the room's spark is solved when the player's loop is within 12
+// of the loop given at the end of the spark file. With no loop set, the whole path counts, and
+// with no loop end, the end of the path. A solved room shows its sprite on the quotes screen.
+void BlueIceEngine::sparkUpdateState() {
+	if (_sparkQuote >= kSparkRoomCount)
+		return;
+
+	int16 pathLen = (int16)_sparkPath[0].size();
+	int16 start = _sparkLoopStart[_room];
+	int16 end = _sparkLoopEnd[_room];
+	bool solved;
+	if (start == -1)
+		solved = _sparkTargetStart < 12 && pathLen - _sparkTargetEnd < 12;
+	else if (end == -1)
+		solved = ABS(start - _sparkTargetStart) < 12 && pathLen - _sparkTargetEnd < 12;
+	else
+		solved = ABS(start - _sparkTargetStart) < 12 && ABS(end - _sparkTargetEnd) < 12;
+
+	if (solved)
+		_sparkDone[_sparkQuote] = 1;
 }
 
 // The main loop and the room update handle the spark of a room once it is marked, and the 4 extra

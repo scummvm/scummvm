@@ -22,8 +22,11 @@
 #include "common/debug.h"
 #include "common/events.h"
 #include "common/system.h"
+#include "common/translation.h"
 
 #include "graphics/cursorman.h"
+
+#include "gui/message.h"
 
 #include "video/flic_decoder.h"
 
@@ -118,6 +121,7 @@ void BlueIceEngine::mainLoop() {
 			sootUpdate();
 		if (_room == 21 && _snowStarted)
 			snowUpdate();
+		paletteCycle();
 
 		// The room update runs every kRoomFrameDelay[room] / 2 ticks
 		if (kRoomFrameDelay[_room] / 2 <= _timerTicks)
@@ -144,7 +148,14 @@ void BlueIceEngine::mainLoop() {
 			sparkErase(n);
 		_batchScreenUpdates = false;
 
-		// TODO: keyboard: 't' switches between window and full screen, Escape asks to quit
+		// Escape asks whether to quit. The original's 't' key, which switches between window and
+		// full screen, is left to ScummVM.
+		if (_lastChar) {
+			uint16 c = _lastChar;
+			_lastChar = 0;
+			if (c == Common::ASCII_ESCAPE)
+				confirmQuit();
+		}
 
 		// The press is recorded when the left button goes down
 		if (!_waitingPress && (_mouseButtons & 1)) {
@@ -176,7 +187,8 @@ void BlueIceEngine::mainLoop() {
 
 		// TODO: demo mode blocks the click handler
 		if (_clickPending) {
-			// TODO: pointer 3 edits the spark loop of the room (developer option)
+			if (_curPointer == kPointerSickle && _flags[kFlagQuotes])
+				sparkSetLoop();
 			clickHandle();
 		}
 		// The original then gives the held pointer back from a hint when a variable equals 99,
@@ -193,11 +205,18 @@ void BlueIceEngine::mainLoop() {
 	soundStopAll();
 }
 
+// Original dialog_confirmQuit: the original shows a Windows dialog from its resources
+void BlueIceEngine::confirmQuit() {
+	GUI::MessageDialog dialog(_("Do you really want to quit?"), _("Yes"), _("No"));
+	if (dialog.runModal() == GUI::kMessageOK)
+		quitGame();
+}
+
 // Original WinMain, room update block
 void BlueIceEngine::roomUpdate() {
 	if (_room == 8)
 		bubblesUpdate();
-	// TODO: demo mode room cycling, snow (room 21), flic palette
+	// TODO: demo mode room cycling, flic palette
 
 	// The room flic plays while the entry of the room is set
 	if (_save20B[_room]) {
@@ -244,7 +263,7 @@ void BlueIceEngine::roomUpdate() {
 		videoUpdate();
 	storyButtonBlink();
 	ambientUpdate();
-	// TODO: held pointer animation
+	ptrAnimUpdate();
 
 	_timerTicks = 0;
 
@@ -355,7 +374,6 @@ void BlueIceEngine::clickHandle() {
 			actionTvSwap(hs);
 			break;
 		case kActionCodePuzzle:
-			// TODO: menu_disableItem / menu_enableItem (in-game menu)
 			codeEnter(hs.giveItem);
 			roomLoad();
 			roomDraw();
@@ -444,7 +462,6 @@ void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 	if (_room == 31)
 		_menuRooms[27] = 1;
 
-	// TODO: menu_build
 }
 
 // Original HA_USE and HA_USE_MARK_ROOM, which only differ by
@@ -452,7 +469,7 @@ void BlueIceEngine::actionGotoRoom(const Hotspot &hs) {
 void BlueIceEngine::actionUse(const Hotspot &hs, bool markRoom) {
 	if (markRoom) {
 		_roomDone8[_room] = 1;
-		// TODO: room_updateSparkState(_room)
+		sparkUpdateState();
 	} else if (hs.giveItem != kNone && _inventory[hs.giveItem] && _curPointer == kPointerGrab) {
 		// HA_USE only: the item was already taken, only the wind can be grabbed again
 		if (hs.giveItem == kPointerWind) {
@@ -563,7 +580,6 @@ void BlueIceEngine::actionGiveAndFlags(const Hotspot &hs) {
 // Original HA_SHOW_PICTURE: picture setVarVal with #MISC entry setVar and its extra texts, an
 // optional sound effect, until a click, then the room is drawn again
 void BlueIceEngine::actionShowPicture(const Hotspot &hs) {
-	// TODO: menu_disableItem (in-game menu)
 
 	actionGiveAndFlags(hs);
 
@@ -583,14 +599,12 @@ void BlueIceEngine::actionShowPicture(const Hotspot &hs) {
 	waitForClick();
 	roomDraw();
 
-	// TODO: menu_enableItem (in-game menu)
 }
 
 // Original HA_PICTURE_GIVE: like HA_SHOW_PICTURE, but an item is taken first (with its pointer
 // animation when the held item is used up), and the scrap of paper given selects the marker of
 // the room
 void BlueIceEngine::actionPictureGive(const Hotspot &hs) {
-	// TODO: menu_disableItem (in-game menu)
 
 	actionTakeItem(hs.takeItem);
 
@@ -634,7 +648,6 @@ void BlueIceEngine::actionPictureGive(const Hotspot &hs) {
 	waitForClick();
 	roomDraw();
 
-	// TODO: menu_enableItem (in-game menu)
 }
 
 // Original HA_PICTURE_MARKS: picture setVarVal with #MISC entry setVar, and the markers found
@@ -642,7 +655,6 @@ void BlueIceEngine::actionPictureGive(const Hotspot &hs) {
 // sprites 1 to 6 of the current room's bank: its only hotspot is in room 21.
 // Unlike the other display actions, no item, flag or extra room text.
 void BlueIceEngine::actionPictureMarks(const Hotspot &hs) {
-	// TODO: menu_disableItem (in-game menu)
 
 	if (hs.setVarVal >= kPictureCount) {
 		warning("actionPictureMarks: invalid picture %d", hs.setVarVal);
@@ -669,7 +681,6 @@ void BlueIceEngine::actionPictureMarks(const Hotspot &hs) {
 	waitForClick();
 	roomDraw();
 
-	// TODO: menu_enableItem (in-game menu)
 }
 
 // Original HA_TV_SWAP: screen setVarVal of the room 28 wall. A screen already on swaps its
@@ -707,7 +718,6 @@ static const int16 kBookFirstPage[4] = { 0, 5, 14, 19 };
 // the item setVarVal (if any) is in the inventory, as #BOOKS entry over bkNN_01.fi1, until a
 // click. Then the room is drawn again.
 void BlueIceEngine::actionBook(const Hotspot &hs) {
-	// TODO: menu_disableItem (in-game menu)
 
 	int16 page = 0;
 	if (hs.clearFlag != kNone && hs.setVar < ARRAYSIZE(kBookFirstPage))
@@ -730,7 +740,6 @@ void BlueIceEngine::actionBook(const Hotspot &hs) {
 
 	roomDraw();
 
-	// TODO: menu_enableItem (in-game menu)
 }
 
 void BlueIceEngine::actionBookSfx(const Hotspot &hs) {
@@ -744,7 +753,6 @@ void BlueIceEngine::actionBookSfx(const Hotspot &hs) {
 // Original HA_POINTER_INFO: optional pointer given, flags, then the description of the held
 // pointer over picture setVarVal until a click, and the room is drawn again
 void BlueIceEngine::actionPointerInfo(const Hotspot &hs) {
-	// TODO: menu_disableItem (in-game menu)
 
 	actionGiveAndFlags(hs);
 
@@ -759,7 +767,6 @@ void BlueIceEngine::actionPointerInfo(const Hotspot &hs) {
 	waitForClick();
 	roomDraw();
 
-	// TODO: menu_enableItem (in-game menu)
 }
 
 // Original waitForClick: shows the screen and waits for a click, the pan of the sound effect

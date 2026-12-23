@@ -1422,4 +1422,22 @@ const char *const kInitialRoomNames[30] = {
 	"Video", ""
 };
 
+// Animation of the held pointer, per pointer: row of kPointerAnims (0: none) and the flag it needs
+// (-1: none). The original has 100 entries, all 0 past pointer 40.
+const int16 kHeldAnimRow[kHeldAnimCount] = {
+	  0,   0,   0,   0,   0,   0,   3,   0,  19,   0,
+	  0,   0,  18,   5,   6,   7,   8,   0,   0,   9,
+	  0,   0,   0,   0,  11,  12,   0,   0,   0,   0,
+	 13,   0,   0,  14,  15,   0,   0,  16,   0,   0,
+	 22,
+};
+
+const int16 kHeldAnimFlag[kHeldAnimCount] = {
+	  0,   0,   0,   0,   0,   0,  -1,   0, 176,   0,
+	  0,   0,  -1,  97,  92,  53,  -1,   0,   0,  -1,
+	  0,   0,   0,   0,  -1,  -1,   0,   0,   0,   0,
+	 -1,   0,   0,  -1,  -1,   0,   0,  -1,   0,   0,
+	 -1,
+};
+
 } // End of namespace BlueIce

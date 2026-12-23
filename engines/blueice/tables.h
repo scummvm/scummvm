@@ -160,6 +160,10 @@ extern const AmbientSfx kAmbientSfx[kAmbientSfxCount];
 extern const Hotspot kHotspots[kHotspotCount];
 // Pointer animations (frames of ptrs.img, 0 = end): consumed item (Hotspot.takeItem - 100) or held item
 extern const int16 kPointerAnims[kPointerAnimCount][10];
+
+static const int kHeldAnimCount = 41;
+extern const int16 kHeldAnimRow[kHeldAnimCount];
+extern const int16 kHeldAnimFlag[kHeldAnimCount];
 // Main loop: the room update (timers, anims, effects) runs every kRoomFrameDelay[room] / 2 timer ticks
 extern const byte kRoomFrameDelay[32];
 // Position of the room flic

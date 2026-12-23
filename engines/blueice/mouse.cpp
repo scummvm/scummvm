@@ -29,7 +29,24 @@ namespace BlueIce {
 // The original draws it in software (ptr_draw / ptr_erase, colour 0 transparent, hotspot at the
 // top left corner), the ScummVM cursor is used instead.
 void BlueIceEngine::ptrSelectCurrent() {
+	_ptrAnimFrame = 0;
 	ptrShowFrame(_curPointer);
+}
+
+// Original WinMain, room update: some held pointers are animated (the sun, the fish...), one frame
+// per room update, while the flag they need is set. The frame stays until ptr_selectCurrent.
+void BlueIceEngine::ptrAnimUpdate() {
+	if (_curPointer < 0 || _curPointer >= kHeldAnimCount)
+		return;
+	int16 row = kHeldAnimRow[_curPointer];
+	int16 flag = kHeldAnimFlag[_curPointer];
+	if (!row || (flag != -1 && _flags[flag] != 1))
+		return;
+
+	_ptrAnimFrame++;
+	if (_ptrAnimFrame >= 10 || !kPointerAnims[row][_ptrAnimFrame])
+		_ptrAnimFrame = 0;
+	ptrShowFrame(kPointerAnims[row][_ptrAnimFrame]);
 }
 
 // The original shows a frame of ptrs.img without changing the held pointer

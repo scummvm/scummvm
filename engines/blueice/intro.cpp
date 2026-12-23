@@ -148,9 +148,9 @@ void BlueIceEngine::flicPlayFile(const char *name, int16 x, int16 y, bool setPal
 		}
 
 		// The palette of the flic is ignored, like in the original (its colour chunk callback
-		// does nothing): the flic is drawn with the current palette.
-		// TODO: the original also cycles the palette here when a cycling range is set (only
-		// room 21 sets one)
+		// does nothing): the flic is drawn with the current palette, which cycles when a range
+		// is set (room 21)
+		paletteCycle();
 
 		bool abort = false;
 		do {

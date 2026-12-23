@@ -61,6 +61,7 @@ static const int16 kPointerInfo = 99;
 // Pointers with a role in the main loop (frames of ptrs.img)
 static const int16 kPointerTravel = 0;
 static const int16 kPointerGrab = 2;
+static const int16 kPointerSickle = 3; // cuts the loop of the spark once the quotes screen is available
 static const int16 kPointerWind = 12;
 static const int16 kPointerScrap = 38;
 static const int16 kPointerGrabFlash = 48; // shown briefly when a drag starts
@@ -167,7 +168,8 @@ static const int kSootCount = 400;
 
 // Sparks: the room's spark, plus 4 more in room 21. Frames of ptrs.img.
 static const int kSparkCount = 5;
-static const int kSparkTrailMax = 3;
+static const int kSparkTrailNormal = 3;
+static const int kSparkTrailMax = 6; // the thought spark has a longer trail
 static const int kSparkHeadFrame = 46;
 static const int kSparkTrailFrame = 45;
 
@@ -229,6 +231,7 @@ public:
 
 	// Screen (original Screen.c)
 	void screenUpdateAll();
+	void paletteCycle();
 	void screenSetPalette(const byte *palette, uint16 count);
 	void paletteFadeStep(const byte *palette, byte *out, int32 level);
 	void paletteFadeWait();
@@ -275,14 +278,18 @@ public:
 	void sootUpdate();
 	void sparksLoad();
 	void sparkLoadPath(int n, const Common::String &name);
-	int16 sparkLoopStart() const;
-	int16 sparkLoopEnd() const;
 	void sparkPoint(int n, int16 &x, int16 &y) const;
 	void sparkInit(int n);
 	void sparkStepForward(int n);
+	void sparkStepWrap(int n);
+	void sparkHopStart();
+	void sparkHopEnd();
+	const Common::Array<int16> &sparkPathOf(int n) const;
 	void sparkDraw(int n);
 	void sparkShow(int n);
 	void sparkErase(int n);
+	void sparkSetLoop();
+	void sparkUpdateState();
 	int sparkRoomCount() const;
 	void snowInit();
 	void snowUpdate();
@@ -312,12 +319,14 @@ public:
 	bool introWait();
 	void flicPlayFile(const char *name, int16 x, int16 y, bool setPalette);
 	bool keyboardPoll();
+	void confirmQuit();
 	void ambientUpdate();
 	static int8 panToBalance(int16 pan);
 
 	// Pointer (original MOUSE.C)
 	void ptrSelectCurrent();
 	void ptrShowFrame(int16 frame);
+	void ptrAnimUpdate();
 	bool inventoryHasItem(int16 item) const;
 	void inventoryDrawRow(const int16 *items, int16 count, int16 sel, int16 originX, int16 originY, byte *saveBuf, bool blink);
 	void inventorySelect();
@@ -469,10 +478,13 @@ private:
 	int16 _sootX[kSootCount + 1];
 	int16 _sootY[kSootCount + 1];
 	// Sparks: path (x, y pairs), current index in it (2 per point), trail positions and the
-	// backgrounds saved under the spark (0) and its trail (1..3)
+	// backgrounds saved under the spark (0) and its trail (1..6)
 	Common::Array<int16> _sparkPath[kSparkCount];
 	int16 _sparkPos[kSparkCount];
 	int16 _sparkTrailLen;
+	// The thought of character 1 replaces the path of spark 0 by the one of sparkhop
+	Common::Array<int16> _sparkHopPath;
+	bool _sparkHopping;
 	int16 _sparkTrailX[kSparkCount][kSparkTrailMax];
 	int16 _sparkTrailY[kSparkCount][kSparkTrailMax];
 	byte _sparkSave[kSparkCount][kSparkTrailMax + 1][kPointerSize * kPointerSize];
@@ -487,11 +499,16 @@ private:
 	bool _snowStarted;
 	// Not in the original: screen updates are left to the end of the main loop pass
 	bool _batchScreenUpdates;
+	// Palette entries cycled at each main loop pass (equal: none)
+	int16 _palCycleFrom;
+	int16 _palCycleTo;
+	int16 _ptrAnimFrame; // frame of the held pointer animation
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
 	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
 	// whether the spark of the room reached its end (used by the quotes)
-	int16 _sparkLoopStart[kSparkRoomCount];
-	int16 _sparkLoopEnd[kSparkRoomCount];
+	// Loop the player set on each room's spark (-1: none). Only the first 30 are saved.
+	int16 _sparkLoopStart[kRoomCount];
+	int16 _sparkLoopEnd[kRoomCount];
 	byte _sparkDone[kSparkRoomCount];
 
 	// Savegames
