@@ -3100,8 +3100,9 @@ static void m_addChild(int nargs) {
 	if (world.isAncestor(node, parent))	// Director ignores it too
 		return;
 	Math::Matrix4 toParent = world.getWorldTransform(parent);
+	// Without the argument Director takes the transform as that in the world, also if the old parent moves it
 	if (!isLocal && toParent.inverse())
-		node.transform = toParent * world.getWorldTransform(node);
+		node.transform = toParent * (args.size() > 1 ? world.getWorldTransform(node) : node.transform);
 	world.setParent(node, parent.name);
 }
 
