@@ -58,7 +58,11 @@ static WinFontDirEntry readDirEntry(Common::SeekableReadStream &stream) {
 
 	stream.skip(68); // Useless
 	entry.points = stream.readUint16LE();
-	stream.skip(43); // Useless (for now, maybe not in the future)
+	stream.skip(6); // Resolution and ascent
+	uint16 internalLeading = stream.readUint16LE();
+	stream.skip(10); // Style, weight and width
+	entry.charHeight = stream.readUint16LE() - internalLeading;
+	stream.skip(23); // Useless (for now, maybe not in the future)
 	stream.readString(); // Skip Device Name
 	entry.faceName = stream.readString();
 
@@ -92,7 +96,8 @@ bool WinFont::loadFromEXE(Common::WinResources *exe, const Common::Path &fileNam
 	}
 
 	// Match the face name
-	uint32 fontId = getFontIndex(*fontDirectory.get(), dirEntry);
+	uint16 scale = 1;
+	uint32 fontId = getFontIndex(*fontDirectory.get(), dirEntry, scale);
 	if (fontId == 0xffffffff) {
 		warning("Could not find face '%s' in '%s'", dirEntry.faceName.c_str(),
 				fileName.toString(Common::Path::kNativeSeparator).c_str());
@@ -107,7 +112,12 @@ bool WinFont::loadFromEXE(Common::WinResources *exe, const Common::Path &fileNam
 		return false;
 	}
 
-	return loadFromFNT(*fontStream.get());
+	if (!loadFromFNT(*fontStream.get()))
+		return false;
+
+	if (scale > 1)
+		enlarge(scale);
+	return true;
 }
 
 /**
@@ -124,7 +134,7 @@ int WinFont::getFontSizeInPointsAtDPI(const int dpi) const {
 	return _sizeInPoints * _dpi / dpi;
 }
 
-uint32 WinFont::getFontIndex(Common::SeekableReadStream &stream, const WinFontDirEntry &dirEntry) {
+uint32 WinFont::getFontIndex(Common::SeekableReadStream &stream, const WinFontDirEntry &dirEntry, uint16 &scale) {
 	uint16 numFonts = stream.readUint16LE();
 
 	// Probably not possible, so this is really a sanity check
@@ -132,6 +142,9 @@ uint32 WinFont::getFontIndex(Common::SeekableReadStream &stream, const WinFontDi
 		warning("No fonts in exe");
 		return 0xffffffff;
 	}
+
+	uint32 bestId = 0xffffffff;
+	uint bestScore = 0xffffffff;
 
 	// Search the directory for our matching name
 	for (uint16 i = 0; i < numFonts; i++) {
@@ -145,11 +158,28 @@ uint32 WinFont::getFontIndex(Common::SeekableReadStream &stream, const WinFontDi
 
 		WinFontDirEntry entry = readDirEntry(stream);
 
-		if (dirEntry.faceName.equalsIgnoreCase(entry.faceName) && dirEntry.points == entry.points) // Match!
+		if (!dirEntry.faceName.equalsIgnoreCase(entry.faceName))
+			continue;
+
+		if (dirEntry.charHeight) {
+			if (!entry.charHeight)
+				continue;
+			// Windows also enlarges fonts, if that comes closer. Too high ones are the last resort
+			const uint16 factor = MAX(dirEntry.charHeight / entry.charHeight, 1);
+			const int rest = dirEntry.charHeight - entry.charHeight * factor;
+			const uint score = rest >= 0 ? rest + factor : 0x10000 - rest;
+			if (score < bestScore) {
+				bestId = id;
+				bestScore = score;
+				scale = factor;
+				_name = entry.faceName;
+			}
+		} else if (dirEntry.points == entry.points) { // Match!
 			return id;
+		}
 	}
 
-	return 0xffffffff;
+	return bestId;
 }
 
 Common::String WinFont::getFONFontName(Common::SeekableReadStream& stream) {
@@ -333,12 +363,13 @@ void WinFont::drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color) con
 		if (y + i < 0 || y + (int)i >= dst->h)
 			continue;
 
-		for (uint16 j = 0; j < glyph.charWidth; j++) {
+		const uint16 width = glyph.charWidth + glyph.overhang;
+		for (uint16 j = 0; j < width; j++) {
 			// Boundary check for X...
 			if (x + j < 0 || x + (int)j >= dst->w)
 				continue;
 
-			if (glyph.bitmap[j + i * glyph.charWidth]) {
+			if (glyph.bitmap[j + i * width]) {
 				if (dst->format.bytesPerPixel == 1)
 					*((byte *)dst->getBasePtr(x + j, y + i)) = color;
 				else if (dst->format.bytesPerPixel == 2)
@@ -348,6 +379,63 @@ void WinFont::drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color) con
 			}
 		}
 	}
+}
+
+void WinFont::enlarge(uint16 factor) {
+	for (uint16 i = 0; i < _glyphCount; i++) {
+		GlyphEntry &glyph = _glyphs[i];
+		const uint16 oldWidth = glyph.charWidth;
+		glyph.charWidth *= factor;
+		// The sentinel has no bitmap
+		if (!glyph.bitmap)
+			continue;
+
+		byte *bitmap = new byte[_pixHeight * factor * glyph.charWidth];
+		for (uint y = 0; y < (uint)_pixHeight * factor; y++)
+			for (uint x = 0; x < glyph.charWidth; x++)
+				bitmap[y * glyph.charWidth + x] = glyph.bitmap[y / factor * oldWidth + x / factor];
+		delete[] glyph.bitmap;
+		glyph.bitmap = bitmap;
+	}
+	_pixHeight *= factor;
+	_ascent *= factor;
+	_maxWidth *= factor;
+	_sizeInPoints *= factor;
+}
+
+void WinFont::addStyle(bool bold, bool italic) {
+	for (uint16 i = 0; i < _glyphCount; i++) {
+		GlyphEntry &glyph = _glyphs[i];
+		// The sentinel has no bitmap
+		if (glyph.bitmap && (bold || italic)) {
+			const uint16 oldWidth = glyph.charWidth + glyph.overhang;
+			if (italic)
+				glyph.overhang += _pixHeight / 2;
+			const uint16 newWidth = oldWidth + (bold ? 1 : 0) + (italic ? _pixHeight / 2 : 0);
+			byte *bitmap = new byte[_pixHeight * newWidth]();
+
+			for (uint16 y = 0; y < _pixHeight; y++) {
+				byte *dst = bitmap + y * newWidth + (italic ? (_pixHeight - y) / 2 : 0);
+				for (uint16 x = 0; x < oldWidth; x++) {
+					if (glyph.bitmap[y * oldWidth + x]) {
+						dst[x] = 1;
+						if (bold)
+							dst[x + 1] = 1;
+					}
+				}
+			}
+
+			delete[] glyph.bitmap;
+			glyph.bitmap = bitmap;
+		}
+		if (bold)
+			glyph.charWidth++;
+	}
+	if (bold) {
+		_maxWidth++;
+		_weight = 700;
+	}
+	_italic |= italic;
 }
 
 int WinFont::getStyle() const {

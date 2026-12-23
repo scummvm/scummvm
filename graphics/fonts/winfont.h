@@ -34,13 +34,18 @@ class WinResources;
 namespace Graphics {
 
 struct WinFontDirEntry {
-	WinFontDirEntry() : points(0) {}
-	WinFontDirEntry(const Common::String &name, uint16 p) : faceName(name), points(p) {}
+	WinFontDirEntry() : points(0), charHeight(0) {}
+	WinFontDirEntry(const Common::String &name, uint16 p, uint16 h = 0) : faceName(name), points(p), charHeight(h) {}
 
 	// This is really just a simple identifier to match a directory entry with
 	// If need-be, we can add other things to check such as italics and strikethrough, etc.
 	Common::String faceName;
 	uint16 points;
+	/**
+	 * Height in pixels, without the internal leading. When looking for a font it replaces
+	 * the points: like Windows, take the font that comes closest without being higher.
+	 */
+	uint16 charHeight;
 };
 
 class WinFont : public Font {
@@ -73,11 +78,15 @@ public:
 
 	int getFontSizeInPointsAtDPI(const int dpi) const;
 
+	/** Derive the bold and italic styles from the plain font, as Windows does */
+	void addStyle(bool bold, bool italic);
+
 	static WinFont *scaleFont(const WinFont *src, int newSize);
 private:
 	bool loadFromEXE(Common::WinResources *exe, const Common::Path &fileName, const WinFontDirEntry &dirEntry);
 
-	uint32 getFontIndex(Common::SeekableReadStream &stream, const WinFontDirEntry &dirEntry);
+	uint32 getFontIndex(Common::SeekableReadStream &stream, const WinFontDirEntry &dirEntry, uint16 &scale);
+	void enlarge(uint16 factor);
 	Common::String getFONFontName(Common::SeekableReadStream &stream);
 	bool loadFromFNT(Common::SeekableReadStream &stream);
 	char indexToCharacter(uint16 index) const;
@@ -106,10 +115,11 @@ private:
 
 	uint16 _glyphCount;
 	struct GlyphEntry {
-		GlyphEntry() : charWidth(0), offset(0), bitmap(nullptr) {}
+		GlyphEntry() : charWidth(0), overhang(0), offset(0), bitmap(nullptr) {}
 		~GlyphEntry() { delete[] bitmap; }
 
 		uint16 charWidth;
+		uint16 overhang; // The bitmap is wider than the character by this
 		uint32 offset;
 		byte *bitmap;
 	} *_glyphs;
