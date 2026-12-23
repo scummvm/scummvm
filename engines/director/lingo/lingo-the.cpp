@@ -43,6 +43,7 @@
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 #include "director/debugger/debugtools.h"
 
 namespace Director {
@@ -2657,6 +2658,13 @@ void Lingo::setTheChunk(Datum &chunk, int field, Datum &d) {
 	redrawField(member);
 }
 
+static const Datum &getChunkMember(const Datum &chunk) {
+	const Datum *source = &chunk;
+	while (source->type == CHUNKREF)
+		source = &source->u.cref->source;
+	return *source;
+}
+
 // Parts of a text, as in "member.word[2].fontSize"
 Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 	int start = chunk.u.cref->start, end = chunk.u.cref->end;
@@ -2678,31 +2686,40 @@ Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 		return range;
 	}
 
+	if (isTextXtraRef(chunk)) {
+		// Beyond the end it is the last character
+		int first = -1, last;
+		const TextXtraCastMember *member = getTextXtraRange(chunk, first, last);
+		if (!member)
+			member = getTextXtraRange(getChunkMember(chunk), last, first);
+		return member->getStyleProp(first, propName);
+	}
+
 	const Common::String key = Common::String::format("%d%s", kTheChunk, propName.c_str());
 	if (!_theEntityFields.contains(key))
 		lingoError("Property not found");
-	else if (isTextXtraRef(chunk))
-		warning("STUB: Lingo::getChunkProp(): '%s' of a text cast member", propName.c_str());
 	else
 		return getTheChunk(chunk, _theEntityFields[key]->field);
 	return Datum();
 }
 
 void Lingo::setChunkProp(Datum &chunk, const Common::String &propName, Datum &val) {
+	int start, end;
+	if (isTextXtraRef(chunk)) {
+		if (TextXtraCastMember *member = getTextXtraRange(chunk, start, end))
+			member->setStyleProp(start, end, propName, val);
+		return;
+	}
+
 	const Common::String key = Common::String::format("%d%s", kTheChunk, propName.c_str());
 	if (!_theEntityFields.contains(key))
 		lingoError("Property not found");
-	else if (isTextXtraRef(chunk))
-		warning("STUB: Lingo::setChunkProp(): '%s' of a text cast member", propName.c_str());
 	else
 		setTheChunk(chunk, _theEntityFields[key]->field, val);
 }
 
 static bool isMemberChunk(const Datum &obj) {
-	const Datum *src = &obj;
-	while (src->type == CHUNKREF)
-		src = &src->u.cref->source;
-	return obj.type == CHUNKREF && src->isCastRef();
+	return obj.type == CHUNKREF && getChunkMember(obj).isCastRef();
 }
 
 void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {

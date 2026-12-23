@@ -54,6 +54,7 @@
 #include "director/window.h"
 #include "director/channel.h"
 #include "director/castmember/castmember.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
@@ -1003,6 +1004,11 @@ void LC::c_putbefore() {
 	Datum var = g_lingo->pop();
 	Datum a = g_lingo->pop();
 	var = getPutTarget(var);
+	int start, end;
+	if (TextXtraCastMember *member = g_lingo->getTextXtraRange(var, start, end)) {
+		member->replaceText(start, start, a.asString().decode(Common::kUtf8));
+		return;
+	}
 	Datum b = g_lingo->varFetch(var);
 
 	Datum res(a.asString() + b.asString());
@@ -1013,6 +1019,11 @@ void LC::c_putafter() {
 	Datum var = g_lingo->pop();
 	Datum a = g_lingo->pop();
 	var = getPutTarget(var);
+	int start, end;
+	if (TextXtraCastMember *member = g_lingo->getTextXtraRange(var, start, end)) {
+		member->replaceText(end, end, a.asString().decode(Common::kUtf8));
+		return;
+	}
 	Datum b = g_lingo->varFetch(var);
 
 	// text cast members get one more space after a word beyond their end
@@ -2278,6 +2289,12 @@ void LC::c_delete() {
 			}
 			break;
 		}
+	}
+
+	int unused;
+	if (TextXtraCastMember *member = g_lingo->getTextXtraRange(field, unused, unused)) {
+		member->replaceText(start, end >= 0 ? end : text.size(), Common::U32String());
+		return;
 	}
 
 	Common::U32String res = text.substr(0, start);

@@ -130,6 +130,10 @@ static StyleRun readStyle(XMEDReader &reader, const Common::Array<Common::String
 	return style;
 }
 
+bool StyleRun::isSame(const StyleRun &other) const {
+	return font == other.font && size == other.size && slant == other.slant && color[0] == other.color[0] && color[1] == other.color[1] && color[2] == other.color[2];
+}
+
 bool decodeXMED(const Common::Array<byte> &data, Document &document) {
 	if (data.size() < 4 || memcmp(data.data(), "FFFF", 4) != 0)
 		return false;
@@ -234,6 +238,30 @@ static const SlantName fontStyles[] = {
 };
 
 static const char *const boxTypeNames[] = { "adjust", "scroll", "fixed" };
+
+static Datum getStyleNames(byte slant) {
+	Datum d;
+	d.type = ARRAY;
+	d.u.farr = new FArray;
+	for (const SlantName *style = fontStyles; style->name; style++) {
+		if (style->slant ? (slant & style->slant) != 0 : !slant) {
+			Datum name{Common::String(style->name)};
+			name.type = SYMBOL;
+			d.u.farr->arr.push_back(name);
+		}
+	}
+	return d;
+}
+
+// Unknown names are ignored
+static byte parseStyleNames(const FArray &names) {
+	byte slant = 0;
+	for (auto &it : names.arr)
+		for (const SlantName *style = fontStyles; style->name; style++)
+			if (it.type == SYMBOL && it.u.s->equalsIgnoreCase(style->name))
+				slant |= style->slant;
+	return slant;
+}
 
 static Datum makeSymbol(const char *name) {
 	Datum d{Common::String(name)};
@@ -419,6 +447,8 @@ void TextXtraCastMember::load() {
 		}
 		break;
 	}
+	if (_styles.empty())
+		_styles.resize(1);
 
 	_loaded = true;
 }
@@ -463,7 +493,7 @@ Common::U32String TextXtraCastMember::getFormattedText(bool isBlack) const {
 		while (run < _styles.size() && _styles[run].start <= i) {
 			const TextXtra::StyleRun &style = _styles[run++];
 			const int font = getFontId(style.font);
-			result += Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", (uint16)font, style.slant, (uint16)style.size,
+			result += Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", (uint16)font, style.slant, (uint16)MAX(style.size, 1),
 				isBlack ? 0 : style.color[0], isBlack ? 0 : style.color[1], isBlack ? 0 : style.color[2]);
 		}
 		if (_text[i] == '\001')
@@ -593,6 +623,110 @@ int TextXtraCastMember::getTextHeight() const {
 	for (auto &line : getLines(fonts, false))
 		height += line.height;
 	return height;
+}
+
+uint TextXtraCastMember::findStyle(uint position) const {
+	uint i = 0;
+	while (i + 1 < _styles.size() && _styles[i + 1].start <= position)
+		i++;
+	return i;
+}
+
+// The index of the style which begins there
+uint TextXtraCastMember::splitStyle(uint position) {
+	const uint i = findStyle(position);
+	if (_styles[i].start == position)
+		return i;
+	TextXtra::StyleRun style = _styles[i];
+	style.start = position;
+	_styles.insert_at(i + 1, style);
+	return i + 1;
+}
+
+void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32String &text) {
+	load();
+	start = MIN<uint>(start, _text.size());
+	end = CLIP<uint>(end, start, _text.size());
+	// shortcut: text after the whole member has the style of its last character,
+	// in Director it gets the first one of the document
+	TextXtra::StyleRun style = _styles[findStyle(end > start || !start ? start : start - 1)];
+	style.start = start;
+
+	Common::Array<TextXtra::StyleRun> styles;
+	if (start) {
+		const uint last = findStyle(start - 1);
+		for (uint i = 0; i <= last; i++)
+			styles.push_back(_styles[i]);
+	}
+	if (!text.empty() || (!start && end == _text.size()))
+		styles.push_back(style);
+	for (uint i = end < _text.size() ? findStyle(end) : _styles.size(); i < _styles.size(); i++) {
+		styles.push_back(_styles[i]);
+		styles.back().start = MAX(_styles[i].start, end) - end + start + text.size();
+	}
+	_styles = styles;
+	_text = _text.substr(0, start) + text + _text.substr(end);
+	mergeStyles();
+	setTextModified();
+}
+
+void TextXtraCastMember::mergeStyles() {
+	for (uint i = _styles.size() - 1; i > 0; i--)
+		if (_styles[i].isSame(_styles[i - 1]))
+			_styles.remove_at(i);
+}
+
+Datum TextXtraCastMember::getStyleProp(uint position, const Common::String &propName) const {
+	const TextXtra::StyleRun &style = _styles[findStyle(position)];
+	if (propName.equalsIgnoreCase("font"))
+		return style.font;
+	if (propName.equalsIgnoreCase("fontSize"))
+		return style.size;
+	if (propName.equalsIgnoreCase("fontStyle"))
+		return getStyleNames(style.slant);
+	if (propName.equalsIgnoreCase("color"))
+		return Datum(new ColorObject(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8));
+	g_lingo->lingoError("Property not found");
+	return Datum();
+}
+
+void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String &propName, const Datum &value) {
+	TextXtra::StyleRun style;
+	const bool isFont = propName.equalsIgnoreCase("font") && value.type == STRING, isSize = propName.equalsIgnoreCase("fontSize") && value.isNumeric();
+	const bool isStyle = propName.equalsIgnoreCase("fontStyle") && value.type == ARRAY, isColor = propName.equalsIgnoreCase("color") && LingoValues::toColor(value);
+	if (isFont) {
+		style.font = value.asString();
+	} else if (isSize) {
+		style.size = (int)floor(value.asFloat() + 0.5);
+	} else if (isStyle) {
+		style.slant = parseStyleNames(*value.u.farr);
+	} else if (isColor) {
+		byte rgb[3];
+		LingoValues::toColor(value)->getRGB(rgb[0], rgb[1], rgb[2]);
+		for (int i = 0; i < 3; i++)
+			style.color[i] = rgb[i] * 0x101;
+	} else {
+		g_lingo->lingoError("Property not found");
+		return;
+	}
+	end = MIN<uint>(end, _text.size());
+	if (start >= end)
+		return;
+
+	const uint first = splitStyle(start), last = end < _text.size() ? splitStyle(end) : _styles.size();
+	for (uint i = first; i < last; i++) {
+		if (isFont)
+			_styles[i].font = style.font;
+		else if (isSize)
+			_styles[i].size = style.size;
+		else if (isStyle)
+			_styles[i].slant = style.slant;
+		else
+			for (int j = 0; j < 3; j++)
+				_styles[i].color[j] = style.color[j];
+	}
+	mergeStyles();
+	setTextModified();
 }
 
 void TextXtraCastMember::setTextModified() {
@@ -812,11 +946,7 @@ Datum TextXtraCastMember::getField(int field) {
 		break;
 	case kTheTextStyle:
 		load();
-		d.type = ARRAY;
-		d.u.farr = new FArray;
-		for (const SlantName *style = fontStyles; style->name; style++)
-			if (!_styles.empty() && (style->slant ? (_styles[0].slant & style->slant) != 0 : !_styles[0].slant))
-				d.u.farr->arr.push_back(makeSymbol(style->name));
+		d = getStyleNames(_styles.empty() ? 0 : _styles[0].slant);
 		break;
 	default:
 		d = CastMember::getField(field);
@@ -861,13 +991,8 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 			return;
 		}
 		load();
-		byte slant = 0;
-		for (auto &it : d.u.farr->arr)
-			for (const SlantName *style = fontStyles; style->name; style++)
-				if (it.type == SYMBOL && it.u.s->equalsIgnoreCase(style->name))
-					slant |= style->slant;
 		for (auto &style : _styles)
-			style.slant = slant;
+			style.slant = parseStyleNames(*d.u.farr);
 		break;
 	}
 	case kTheWidth:

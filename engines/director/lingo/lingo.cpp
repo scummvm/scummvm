@@ -35,6 +35,7 @@
 #include "director/window.h"
 #include "director/castmember/castmember.h"
 #include "director/castmember/text.h"
+#include "director/lingo/xtras-cast/textxtra.h"
 
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
@@ -2020,6 +2021,13 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 		break;
 	case CHUNKREF:
 		{
+			// The rest of the text keeps its styles
+			int start, end;
+			if (TextXtraCastMember *member = getTextXtraRange(var, start, end)) {
+				member->replaceText(start, end, value.asString().decode(Common::kUtf8));
+				break;
+			}
+
 			Common::U32String src = evalChunkRef(var.u.cref->source);
 			Common::U32String res;
 			if (var.u.cref->start >= 0) {
@@ -2058,6 +2066,10 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 					break;
 				}
 				res += value.asString();
+				if (TextXtraCastMember *member = getTextXtraRange(var.u.cref->source, start, end)) {
+					member->replaceText(end, end, res.substr(src.size()));
+					break;
+				}
 			}
 			varAssign(var.u.cref->source, res.encode(Common::kUtf8));
 		}
@@ -2149,6 +2161,25 @@ bool Lingo::isTextXtraRef(const Datum &var) {
 		return false;
 	CastMember *member = g_director->getCurrentMovie()->getCastMember(*var.u.cast);
 	return member && member->_type == kCastXtra && member->hasField(kTheText);
+}
+
+TextXtraCastMember *Lingo::getTextXtraRange(const Datum &var, int &start, int &end) {
+	if (!isTextXtraRef(var))
+		return nullptr;
+	const Datum *source = &var;
+	start = 0;
+	end = -1;
+	for (; source->type == CHUNKREF; source = &source->u.cref->source) {
+		if (source->u.cref->start < 0)
+			return nullptr;
+		if (end < 0)
+			end = source->u.cref->end - source->u.cref->start;
+		start += source->u.cref->start;
+	}
+	TextXtraCastMember *member = static_cast<TextXtraCastMember *>(g_director->getCurrentMovie()->getCastMember(*source->u.cast));
+	member->load();
+	end = end < 0 ? member->_text.size() : start + end;
+	return member;
 }
 
 Common::U32String Lingo::evalChunkRef(const Datum &var) {

@@ -48,6 +48,8 @@ struct StyleRun {
 	int size = 12;
 	byte slant = 0;		// MacFont style bits
 	uint16 color[3] = { 0, 0, 0 };
+
+	bool isSame(const StyleRun &other) const;
 };
 
 struct Document {
@@ -127,11 +129,20 @@ public:
 	Common::Array<W3DGlyph> getGlyphs();
 
 #endif
+	// Parts of the text. The new text gets the style of what it replaces, or of
+	// the character before it.
+	void replaceText(uint start, uint end, const Common::U32String &text);
+	Datum getStyleProp(uint position, const Common::String &propName) const;
+	void setStyleProp(uint start, uint end, const Common::String &propName, const Datum &value);
+
 	Common::U32String _text;
 
 private:
 	Common::U32String getFormattedText(bool isBlack = false) const;
 
+	uint findStyle(uint position) const;
+	uint splitStyle(uint position);
+	void mergeStyles();
 	int getTextHeight() const;
 	// The height and the 3D model follow the text
 	void setTextModified();

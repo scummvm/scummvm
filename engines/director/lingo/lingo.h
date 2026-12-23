@@ -48,6 +48,7 @@ class DirectorEngine;
 class Frame;
 class Window;
 class LingoCompiler;
+class TextXtraCastMember;
 struct Breakpoint;
 
 typedef void (*inst)(void);
@@ -445,6 +446,9 @@ public:
 	Common::U32String evalChunkRef(const Datum &var);
 	// Text cast members, but not fields, have their own rules for chunks
 	bool isTextXtraRef(const Datum &var);
+	// The text cast member of a part, and where it is. Returns nullptr for parts
+	// which do not exist and all other members.
+	TextXtraCastMember *getTextXtraRange(const Datum &var, int &start, int &end);
 	Datum findVarV4(int varType, const Datum &id, bool isScaledInD7 = false);
 	CastMemberID resolveCastMember(const Datum &memberID, const Datum &castLib, CastType type);
 	CastMemberID toCastMemberID(const Datum &member, const Datum &castLib);
