@@ -4155,10 +4155,10 @@ void LB::b_rect(int nargs) {
 
 		if (p2.type == POINT && p1.type == POINT) {
 			d.u.farr = new FArray;
-			d.u.farr->arr.push_back(p1.u.farr->arr[0]);
-			d.u.farr->arr.push_back(p1.u.farr->arr[1]);
-			d.u.farr->arr.push_back(p2.u.farr->arr[0]);
-			d.u.farr->arr.push_back(p2.u.farr->arr[1]);
+			d.u.farr->arr.push_back(p1.u.farr->arr[0].asInt());
+			d.u.farr->arr.push_back(p1.u.farr->arr[1].asInt());
+			d.u.farr->arr.push_back(p2.u.farr->arr[0].asInt());
+			d.u.farr->arr.push_back(p2.u.farr->arr[1].asInt());
 			d.type = RECT;
 		} else
 			warning("LB::b_rect: Rect need 2 Point variable as argument");
@@ -4256,11 +4256,6 @@ void LB::b_map(int nargs) {
 		return;
 	}
 
-	int toWidth = toRect.u.farr->arr[2].u.i - toRect.u.farr->arr[0].u.i;
-	int toHeight = toRect.u.farr->arr[3].u.i - toRect.u.farr->arr[1].u.i;
-	int fromWidth = fromRect.u.farr->arr[2].u.i - fromRect.u.farr->arr[0].u.i;
-	int fromHeight = fromRect.u.farr->arr[3].u.i - fromRect.u.farr->arr[1].u.i;
-
 	if (!(srcArr.type == POINT ||
 		srcArr.type == RECT ||
 		(srcArr.type == ARRAY && (srcArr.u.farr->arr.size() == 2 || srcArr.u.farr->arr.size() == 4)))) {
@@ -4268,17 +4263,19 @@ void LB::b_map(int nargs) {
 		return;
 	}
 
+	const Common::Array<Datum> &src = srcArr.u.farr->arr, &from = fromRect.u.farr->arr, &to = toRect.u.farr->arr;
 	Datum d;
-	d.type = POINT;
+	d.type = src.size() == 4 ? RECT : POINT;
 	d.u.farr = new FArray();
-	d.u.farr->arr.push_back((srcArr.u.farr->arr[0].u.i - fromRect.u.farr->arr[0].u.i) * (toWidth / fromWidth) + toRect.u.farr->arr[0].u.i);
-	d.u.farr->arr.push_back((srcArr.u.farr->arr[1].u.i - fromRect.u.farr->arr[1].u.i) * (toHeight / fromHeight) + toRect.u.farr->arr[1].u.i);
-
-	if (srcArr.type == RECT ||
-		(srcArr.type == ARRAY && srcArr.u.farr->arr.size() == 4)) {
-		d.type = RECT;
-		d.u.farr->arr.push_back((srcArr.u.farr->arr[2].u.i - srcArr.u.farr->arr[0].u.i) * (toWidth / fromWidth) + d.u.farr->arr[0].u.i);
-		d.u.farr->arr.push_back((srcArr.u.farr->arr[3].u.i - srcArr.u.farr->arr[1].u.i) * (toWidth / fromWidth) + d.u.farr->arr[1].u.i);
+	for (uint i = 0; i < src.size(); i++) {
+		const int axis = i % 2; // x or y
+		const int fromSize = from[axis + 2].asInt() - from[axis].asInt();
+		const int toSize = to[axis + 2].asInt() - to[axis].asInt();
+		const int scaled = (src[i].asInt() - from[axis].asInt()) * toSize;
+		int res = 0;
+		if (fromSize) // Up to D6 this is rounded, D7+ cuts the fraction
+			res = to[axis].asInt() + (g_director->getVersion() < 700 ? (int)round((double)scaled / fromSize) : scaled / fromSize);
+		d.u.farr->arr.push_back(res);
 	}
 
 	g_lingo->push(d);
@@ -4289,23 +4286,21 @@ void LB::b_offsetRect(int nargs) {
 	Datum hori = g_lingo->pop();
 	Datum rect = g_lingo->pop();
 
-	if (vert.type != INT ||
-		hori.type != INT ||
+	if (!vert.isNumeric() || !hori.isNumeric() ||
 		!(rect.type == RECT || (rect.type == ARRAY && rect.u.farr->arr.size() >= 4))) {
 		warning(" LB::b_offsetRect(): Invalid DatumType of inputs");
 		g_lingo->push(rect);
+		return;
 	}
 
-	//When vert is positive, rect moves higher
-	//When hori is positive, rect moves towards right
+	// Positive values move to the right and down. The original does not change.
+	Datum res;
+	res.type = RECT;
+	res.u.farr = new FArray();
+	for (uint i = 0; i < 4; i++)
+		res.u.farr->arr.push_back(rect.u.farr->arr[i].asInt() + (i % 2 ? vert : hori).asInt());
 
-	rect.u.farr->arr[0].u.i += hori.u.i;
-	rect.u.farr->arr[2].u.i += hori.u.i;
-	rect.u.farr->arr[1].u.i -= vert.u.i;
-	rect.u.farr->arr[3].u.i -= vert.u.i;
-
-
-	g_lingo->push(rect);
+	g_lingo->push(res);
 }
 
 void LB::b_union(int nargs) {
@@ -4329,10 +4324,10 @@ void LB::b_union(int nargs) {
 	res.type = RECT;
 
 	res.u.farr = new FArray();
-	res.u.farr->arr.push_back(Datum(MIN(rect1.u.farr->arr[0].u.i, rect2.u.farr->arr[0].u.i)));
-	res.u.farr->arr.push_back(Datum(MIN(rect1.u.farr->arr[1].u.i, rect2.u.farr->arr[1].u.i)));
-	res.u.farr->arr.push_back(Datum(MAX(rect1.u.farr->arr[2].u.i, rect2.u.farr->arr[2].u.i)));
-	res.u.farr->arr.push_back(Datum(MAX(rect1.u.farr->arr[3].u.i, rect2.u.farr->arr[3].u.i)));
+	res.u.farr->arr.push_back(Datum(MIN(rect1.u.farr->arr[0].asInt(), rect2.u.farr->arr[0].asInt())));
+	res.u.farr->arr.push_back(Datum(MIN(rect1.u.farr->arr[1].asInt(), rect2.u.farr->arr[1].asInt())));
+	res.u.farr->arr.push_back(Datum(MAX(rect1.u.farr->arr[2].asInt(), rect2.u.farr->arr[2].asInt())));
+	res.u.farr->arr.push_back(Datum(MAX(rect1.u.farr->arr[3].asInt(), rect2.u.farr->arr[3].asInt())));
 
 	g_lingo->push(res);
 }

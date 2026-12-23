@@ -2122,8 +2122,8 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		if (d.type == RECT || (d.type == ARRAY && d.u.farr->arr.size() >= 4)) {
 			score->updateSprites(kRenderForceUpdate);
 			channel->setBbox(
-				d.u.farr->arr[0].u.i, d.u.farr->arr[1].u.i,
-				d.u.farr->arr[2].u.i, d.u.farr->arr[3].u.i
+				d.u.farr->arr[0].asInt(), d.u.farr->arr[1].asInt(),
+				d.u.farr->arr[2].asInt(), d.u.farr->arr[3].asInt()
 			);
 			channel->setDirty();
 		}
