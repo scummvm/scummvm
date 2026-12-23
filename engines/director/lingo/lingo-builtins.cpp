@@ -104,7 +104,7 @@ static const BuiltinProto builtins[] = {
 	{ "deleteAt",		LB::b_deleteAt,		2, 2, 400, HBLTIN_LIST },	//			D4 h
 	{ "deleteOne",		LB::b_deleteOne,	2, 2, 400, HBLTIN_LIST },	//			D4 h, documented in D5
 	{ "deleteProp",		LB::b_deleteProp,	2, 2, 400, HBLTIN_LIST },	//			D4 h
-	{ "duplicate",		LB::b_duplicateList,1, 1, 500, FBLTIN_LIST },	//				D5 f
+	{ "duplicate",		LB::b_duplicateList,1, 2, 500, FBLTIN_LIST },	//				D5 f
 	{ "findPos",		LB::b_findPos,		2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "findPosNear",	LB::b_findPosNear,	2, 2, 400, FBLTIN_LIST },	//			D4 f
 	{ "getaProp",		LB::b_getaProp,		2, 2, 400, FBLTIN_LIST },	//			D4 f
@@ -1057,6 +1057,11 @@ void LB::b_deleteProp(int nargs) {
 
 
 void LB::b_duplicateList(int nargs) {
+	if (g_lingo->peek(nargs - 1).type == CASTREF) {
+		b_duplicate(nargs);
+		return;
+	}
+	g_lingo->dropStack(nargs - 1);
 	Datum list = g_lingo->pop();
 	if (list.type != ARRAY && list.type != PARRAY) {
 		g_lingo->lingoError("duplicate: List expected, not %s", list.type2str());
@@ -2891,8 +2896,11 @@ void LB::b_duplicate(int nargs) {
 			error("b_duplicate(): expected CASTREF for from, got %s", from.type2str());
 		if (to.type == INT)
 			to = Datum(CastMemberID(to.asInt(), DEFAULT_CAST_LIB));
-		else if (to.type != CASTREF)
-			error("b_duplicate(): expected CASTREF or INT for to, got %s", to.type2str());
+		else if (to.type != CASTREF) {
+			g_lingo->lingoError("duplicate: Cast member expected, not %s", to.type2str());
+			g_lingo->pushVoid();
+			return;
+		}
 	} else if (nargs == 1) {
 		// use next available slot in the same cast library
 		from = g_lingo->pop();
