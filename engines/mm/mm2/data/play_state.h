@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_DATA_PLAY_STATE_H
@@ -27,8 +28,10 @@ namespace MM {
 namespace MM2 {
 
 namespace Maps {
+
 class MapData;
-}
+
+} // namespace Maps
 
 class Roster;
 
@@ -50,9 +53,13 @@ struct PlayState {
 	byte animationFrame = 1;
 
 	bool loadMapLayers(Maps::MapData &mapData);
+
 	bool prepareInnReturn(byte previousMode);
+
 	void refreshViewState();
+
 	bool restoreInnParty(Roster &roster);
+
 	void setTownEntry(uint town);
 };
 

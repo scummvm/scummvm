@@ -76,7 +76,8 @@ bool Views::PlayView::finishInnSelection(bool selected) {
 	byte *state = g_engine->_playState.resident.data();
 	const byte previousMode = g_engine->_views->_inn.displayMode();
 	MetaEngine::setKeybindingMode(KBMODE_PLAY);
-	if (!selected || g_engine->shouldQuit()) return false;
+	if (!selected || g_engine->shouldQuit())
+		return false;
 	state[Data::kCurrentMapId] = 0xff;
 	g_engine->getScreen()->selectPage(1);
 	scriptServices.clearScreenRegion(4);
@@ -87,7 +88,8 @@ bool Views::PlayView::finishInnSelection(bool selected) {
 	g_engine->updateScreen();
 	if (!g_engine->roster().writeRecords(g_engine->playResidentState()))
 		return false;
-	if (!g_engine->_playState.prepareInnReturn(previousMode)) return false;
+	if (!g_engine->_playState.prepareInnReturn(previousMode))
+		return false;
 	if (!scriptServices.transitionPlayMap(state[Data::kReturnMapId], state[Data::kPlayX], state[Data::kPlayY],
 			state, g_engine->_playState.resident.size())) return false;
 	return g_engine->_playState.restoreInnParty(g_engine->roster());
@@ -102,7 +104,8 @@ bool Views::PlayView::openInnSelection(byte mode) {
 		if (!roster.writeState(g_engine->playResidentState()) || !roster.writeRecords(g_engine->playResidentState()))
 			return false;
 	} else if (mode == 0) {
-		if (!scriptServices.syncControlRoster()) return false;
+		if (!scriptServices.syncControlRoster())
+			return false;
 	}
 	const byte town = state[Data::kCurrentMapId];
 	scriptServices.resetViewport();
@@ -136,11 +139,20 @@ bool Views::PlayView::processPlayLoopAction(Game::PlayLoopAction action, uint16 
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
-	case Game::kLoopResumeAfterDeath: return g_engine->_views->_partyRecovery.died();
-	case Game::kLoopPageZero: g_engine->getScreen()->selectPage(0); return true;
-	case Game::kLoopPageOne: g_engine->getScreen()->selectPage(1); return true;
-	case Game::kLoopDrawView: _mapView.redrawView(); return true;
-	case Game::kLoopDrawAutomap: _mapView.drawAutomapPanel(); return true;
+	case Game::kLoopResumeAfterDeath:
+		return g_engine->_views->_partyRecovery.died();
+	case Game::kLoopPageZero:
+		g_engine->getScreen()->selectPage(0);
+		return true;
+	case Game::kLoopPageOne:
+		g_engine->getScreen()->selectPage(1);
+		return true;
+	case Game::kLoopDrawView:
+		_mapView.redrawView();
+		return true;
+	case Game::kLoopDrawAutomap:
+		_mapView.drawAutomapPanel();
+		return true;
 	case Game::kLoopCopyAutomap:
 		g_engine->getScreen()->copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);
 		g_engine->updateScreen();
@@ -154,19 +166,26 @@ bool Views::PlayView::processPlayLoopAction(Game::PlayLoopAction action, uint16 
 			g_engine->renderMode() == Common::kRenderCGA ? 3 : 15, false);
 		g_engine->updateScreen();
 		return true;
-	case Game::kLoopProcessTileEvent: return g_engine->_views->_tilePrompt.startTileEvent();
+	case Game::kLoopProcessTileEvent:
+		return g_engine->_views->_tilePrompt.startTileEvent();
 	case Game::kLoopDirtyRegions:
 		return scriptServices.redrawRegions(g_engine->_playState.resident.data(), g_engine->_playState.resident.size());
-	case Game::kLoopRefreshStatus: _panels.refreshStatus(); return true;
-	case Game::kLoopSearch: return g_engine->_views->_search.run();
-	default: services.missing = "play loop service"; return false;
+	case Game::kLoopRefreshStatus:
+		_panels.refreshStatus();
+		return true;
+	case Game::kLoopSearch:
+		return g_engine->_views->_search.run();
+	default:
+		services.missing = "play loop service";
+		return false;
 	}
 }
 
 bool Views::PlayView::resumeControlDeath() {
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
-	if (services.performPlayLoopAction(Game::kLoopResumeAfterDeath, 0)) return true;
+	if (services.performPlayLoopAction(Game::kLoopResumeAfterDeath, 0))
+		return true;
 	scriptServices.missing = services.missing;
 	return false;
 }

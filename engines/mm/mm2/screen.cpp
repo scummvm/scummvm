@@ -435,9 +435,10 @@ bool DisplayPages::writePages(Common::WriteStream &out) {
 		return false;
 	for (uint i = 0; i < 2; ++i) {
 		const Graphics::ManagedSurface &surface = page(i);
-		for (int y = 0; y < h; ++y)
+		for (int y = 0; y < h; ++y) {
 			if (out.write(surface.getBasePtr(0, y), w) != (uint)w)
 				return false;
+		}
 	}
 	return !out.err();
 }

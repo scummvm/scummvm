@@ -37,22 +37,39 @@ class RuntimeServices : public Game::PlayLoopServices, public Game::PlayEncounte
 public:
 	MM2Engine &engine;
 	const char *missing = nullptr;
+
 	explicit RuntimeServices(MM2Engine &owner);
+
 	void drawBlockedMessage(int16 reason);
+
 	void finishPartyTurn(byte *resident) override;
+
 	int16 getBlockReason() override;
+
 	bool isCommandPending() const override { return isTurnSuspended(); }
+
 	bool isTurnSuspended() const override;
+
 	bool performPlayCommandAction(Game::PlayCommandAction action, uint16 argument) override;
+
 	bool performPlayLoopAction(Game::PlayLoopAction action, uint16 argument) override;
+
 	void playMovementSound() override;
+
 	void redrawEffectPanel() override;
+
 	bool redrawLightEffectPanel();
+
 	bool redrawScreen() override;
+
 	bool refreshBoundary() override;
+
 	void refreshMapBoundary() override;
+
 	void showBlockedMessage(int16 reason) override;
+
 	bool showLostMessageAndWait() override;
+
 	bool startEncounter() override;
 };
 

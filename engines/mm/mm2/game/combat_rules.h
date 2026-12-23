@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GAME_COMBAT_RULES_H
@@ -28,7 +29,9 @@ namespace MM2 {
 namespace Game {
 
 bool chooseFirstTarget(byte *state);
+
 uint16 recordCombatVictory(byte *state);
+
 bool rollMonsterSpecial(byte *state, uint size, byte effect, byte index, bool area, byte &juggleCount);
 
 bool setupCombatFrontRanks(byte *resident, uint residentSize);
@@ -117,24 +120,37 @@ bool restoreCombatPartyState(byte *resident, uint residentSize);
 
 bool beginVictory(byte *state);
 enum class BattleEnd { invalid, victory, leave };
+
 void advanceMeleeRank(byte *state);
+
 BattleEnd finishCombat(byte *state, uint size);
+
 bool isWeaponImmune(const byte *state, const byte *character);
+
 bool rollAttackVerb(byte *state, uint16 &verbIndex);
+
 byte selectWeaponMode(byte *state, bool ranged);
 enum class TouchKind { theft, drain, item, status };
+
 bool applyMonsterTouch(byte *state, uint size, uint16 record, TouchKind kind, bool &applied);
+
 TouchKind monsterTouchKind(byte effect);
 enum class MonsterSpecialKind { area, damage, party, curse, condition, invalid };
+
 MonsterSpecialKind monsterSpecialKind(byte effect);
 
 bool finishAreaDamage(byte *state, uint16 record);
+
 bool finishMonsterAction(byte *state);
+
 void finishMonsterFlight(byte *state);
+
 bool loadAdvancedMonster(byte *state, uint size, const byte *monsters, uint monsterSize, byte moved);
+
 void resetBattleFlags(byte *state);
 
 bool applyMonsterAttack(byte *state, uint size, uint16 record, uint16 damage, bool rangedAttack);
+
 bool beginMonsterAttack(byte *state, uint size, bool rangedAttack, uint16 &record, uint16 &verb);
 
 bool loadLastVisibleMonster(byte *state, uint size, const byte *monsters, uint monsterSize);

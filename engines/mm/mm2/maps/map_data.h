@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_MAPS_MAP_DATA_H
@@ -29,15 +30,20 @@ namespace MM2 {
 namespace Maps {
 
 class MapData {
-	Common::Array<byte> _attributes;
-	Common::Array<byte> _mapFile;
-
 public:
 	const byte *attributesForMap(byte mapIndex) const;
+
 	bool getCellCeiling(byte mapIndex, byte x, byte y, bool &ceiling) const;
+
 	bool load();
+
 	bool loadMapEvents(byte mapIndex, bool outdoor, Common::Array<byte> &events) const;
+
 	bool loadMapLayer(byte mapIndex, uint layerOffset, byte *destination) const;
+
+private:
+	Common::Array<byte> _attributes;
+	Common::Array<byte> _mapFile;
 };
 
 } // namespace Maps

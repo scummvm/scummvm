@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "mm/mm2/data/resident.h"
@@ -58,7 +59,8 @@ bool Rest::handleInput(uint16 key) {
 		return endDialog();
 	Common::Array<byte> &resident = g_engine->playResidentState();
 	ScriptServices &services = scripts();
-	if (resident[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+	if (resident[(uint16)(Data::kCharacterClassification + key)] & 2)
+		key -= 0x20;
 	if (key != 'Y' && key != 'N')
 		return waitAnswer();
 	if (key == 'N') {

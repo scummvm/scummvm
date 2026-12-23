@@ -48,8 +48,11 @@ bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	RuntimeServices &services = *_playServices;
 	ScriptServices &scriptServices = *_scriptServices;
 	switch (action) {
-	case Game::kPlayCharacterDetails: return engine._views->_partySheet.open(argument);
-	case Game::kPlayRefreshStatus: engine.panelsView().refreshStatus(); return true;
+	case Game::kPlayCharacterDetails:
+		return engine._views->_partySheet.open(argument);
+	case Game::kPlayRefreshStatus:
+		engine.panelsView().refreshStatus();
+		return true;
 	case Game::kPlayQuitConfirmation:
 		addView("QuitPrompt");
 		return true;
@@ -62,37 +65,56 @@ bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 	case Game::kPlayGameOptions:
 		addView("GameOptions");
 		return true;
-	case Game::kPlayDismissHireling: return engine._views->_partyOrder.dismiss();
-	case Game::kPlayReorderParty: return engine._views->_partyOrder.reorder();
+	case Game::kPlayDismissHireling:
+		return engine._views->_partyOrder.dismiss();
+	case Game::kPlayReorderParty:
+		return engine._views->_partyOrder.reorder();
 	case Game::kPlayBashDoor:
 		switch (Game::bashDoor(residentState.data())) {
 		case Game::DoorAction::move:
 			return Maps::moveParty(false, residentState.data(), residentState.size(), services) &&
 				services.performPlayCommandAction(Game::kPlayAdvanceTime, 1);
-		case Game::DoorAction::wall: services.showBlockedMessage(1); return true;
-		case Game::DoorAction::tooStrong: services.showBlockedMessage(2); return true;
+		case Game::DoorAction::wall:
+			services.showBlockedMessage(1);
+			return true;
+		case Game::DoorAction::tooStrong:
+			services.showBlockedMessage(2);
+			return true;
 		case Game::DoorAction::trap:
 			engine.getScreen()->selectPage(0);
 			return engine._views->_search.doorTrap();
-		default: return false;
+		default:
+			return false;
 		}
 	case Game::kPlayUnlockDoor:
 		engine.getScreen()->selectPage(0);
 		switch (Game::inspectDoor(residentState.data())) {
-		case Game::LockState::locked: return engine._views->_search.pickLock();
-		case Game::LockState::unlocked: services.showBlockedMessage(3); break;
-		case Game::LockState::noDoor: break;
+		case Game::LockState::locked:
+			return engine._views->_search.pickLock();
+		case Game::LockState::unlocked:
+			services.showBlockedMessage(3);
+			break;
+		case Game::LockState::noDoor:
+			break;
 		}
 		return true;
-	case Game::kPlaySetPageZero: engine.getScreen()->selectPage(0); return true;
-	case Game::kPlaySetPageOne: engine.getScreen()->selectPage(1); return true;
+	case Game::kPlaySetPageZero:
+		engine.getScreen()->selectPage(0);
+		return true;
+	case Game::kPlaySetPageOne:
+		engine.getScreen()->selectPage(1);
+		return true;
 	case Game::kPlayShowOptions:
 	case Game::kPlayShowProtection:
 		_panels.selectPanel(action == Game::kPlayShowOptions ? Data::kOptionsPanel : Data::kProtectionPanel);
 		engine.updateScreen();
 		return true;
-	case Game::kPlayDrawPartyList: engine.panelsView().drawPlayPartyList(); g_engine->updateScreen(); return true;
-	case Game::kPlaySearch: return engine._views->_search.run();
+	case Game::kPlayDrawPartyList:
+		engine.panelsView().drawPlayPartyList();
+		g_engine->updateScreen();
+		return true;
+	case Game::kPlaySearch:
+		return engine._views->_search.run();
 	case Game::kPlayRest:
 		return engine._views->_rest.run();
 	case Game::kPlayScreenReset: {
@@ -134,7 +156,9 @@ bool PlayView::processCommand(Game::PlayCommandAction action, uint16 argument) {
 		}
 		return true;
 	}
-	default: services.missing = "play command"; return false;
+	default:
+		services.missing = "play command";
+		return false;
 	}
 }
 

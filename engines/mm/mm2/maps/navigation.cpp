@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/algorithm.h"
@@ -165,11 +166,20 @@ bool selectOutdoorTerrain(const byte *resident, uint residentSize, OutdoorTerrai
 		kind = resident[Data::kOutdoorTerrainKinds + mapId - 0x29];
 	uint resourceOffset = 0;
 	switch (kind) {
-	case 9: resourceOffset = 0x4f8; break;
-	case 10: resourceOffset = 0x4fa; break;
-	case 11: resourceOffset = 0x4fe; break;
-	case 12: resourceOffset = 0x4fc; break;
-	default: break;
+	case 9:
+		resourceOffset = 0x4f8;
+		break;
+	case 10:
+		resourceOffset = 0x4fa;
+		break;
+	case 11:
+		resourceOffset = 0x4fe;
+		break;
+	case 12:
+		resourceOffset = 0x4fc;
+		break;
+	default:
+		break;
 	}
 	selection = {false, kind, resourceOffset && READ_LE_UINT16(resident + resourceOffset) != 0};
 	return true;
@@ -177,11 +187,32 @@ bool selectOutdoorTerrain(const byte *resident, uint residentSize, OutdoorTerrai
 
 static bool movementFacing(byte facing, byte &mask, byte &shift, int8 &dx, int8 &dy) {
 	switch (facing) {
-	case 'N': mask = 0xc0; shift = 6; dx = 0; dy = 1; return true;
-	case 'E': mask = 0x30; shift = 4; dx = 1; dy = 0; return true;
-	case 'S': mask = 0x0c; shift = 2; dx = 0; dy = -1; return true;
-	case 'W': mask = 0x03; shift = 0; dx = -1; dy = 0; return true;
-	default: return false;
+	case 'N':
+		mask = 0xc0;
+		shift = 6;
+		dx = 0;
+		dy = 1;
+		return true;
+	case 'E':
+		mask = 0x30;
+		shift = 4;
+		dx = 1;
+		dy = 0;
+		return true;
+	case 'S':
+		mask = 0x0c;
+		shift = 2;
+		dx = 0;
+		dy = -1;
+		return true;
+	case 'W':
+		mask = 0x03;
+		shift = 0;
+		dx = -1;
+		dy = 0;
+		return true;
+	default:
+		return false;
 	}
 }
 
@@ -265,18 +296,34 @@ bool turnParty(uint16 key, byte *resident, uint residentSize, MovementServices &
 	byte &facing = resident[Data::kPlayFacing];
 	if (key == 0xf1) {
 		switch (facing) {
-		case 'N': facing = 'E'; break;
-		case 'E': facing = 'S'; break;
-		case 'S': facing = 'W'; break;
-		default: facing = 'N'; break;
+		case 'N':
+			facing = 'E';
+			break;
+		case 'E':
+			facing = 'S';
+			break;
+		case 'S':
+			facing = 'W';
+			break;
+		default:
+			facing = 'N';
+			break;
 		}
 	}
 	if (key == 0xf0) {
 		switch (facing) {
-		case 'N': facing = 'W'; break;
-		case 'E': facing = 'N'; break;
-		case 'S': facing = 'E'; break;
-		default: facing = 'S'; break;
+		case 'N':
+			facing = 'W';
+			break;
+		case 'E':
+			facing = 'N';
+			break;
+		case 'S':
+			facing = 'E';
+			break;
+		default:
+			facing = 'S';
+			break;
 		}
 	}
 	byte mask, shift;
@@ -303,10 +350,18 @@ bool moveParty(bool backward, byte *resident, uint residentSize, MovementService
 		if (redrawEffects)
 			services.redrawEffectPanel();
 		switch (originalFacing) {
-		case 'N': resident[Data::kPlayFacing] = 'S'; break;
-		case 'S': resident[Data::kPlayFacing] = 'N'; break;
-		case 'E': resident[Data::kPlayFacing] = 'W'; break;
-		case 'W': resident[Data::kPlayFacing] = 'E'; break;
+		case 'N':
+			resident[Data::kPlayFacing] = 'S';
+			break;
+		case 'S':
+			resident[Data::kPlayFacing] = 'N';
+			break;
+		case 'E':
+			resident[Data::kPlayFacing] = 'W';
+			break;
+		case 'W':
+			resident[Data::kPlayFacing] = 'E';
+			break;
 		}
 		movementFacing(resident[Data::kPlayFacing], mask, shift, dx, dy);
 		resident[Data::kFacingWallMask] = mask;
@@ -352,11 +407,20 @@ static bool samplePlayLookahead(byte x, byte y, byte facing, const byte *current
 		const byte adjacent[4][256], byte lookahead[3][4]) {
 	uint direction;
 	switch (facing) {
-	case 'N': direction = 0; break;
-	case 'S': direction = 1; break;
-	case 'E': direction = 2; break;
-	case 'W': direction = 3; break;
-	default: return false;
+	case 'N':
+		direction = 0;
+		break;
+	case 'S':
+		direction = 1;
+		break;
+	case 'E':
+		direction = 2;
+		break;
+	case 'W':
+		direction = 3;
+		break;
+	default:
+		return false;
 	}
 	if (!current || !adjacent || !lookahead)
 		return false;
@@ -393,11 +457,24 @@ bool updateLookahead(byte x, byte y, byte facing, const byte *current,
 bool calculateVisibleSprites(byte facing, const byte lookahead[3][4], byte selectors[20]) {
 	byte mask, shift;
 	switch (facing) {
-	case 'N': mask = 0xc0; shift = 6; break;
-	case 'E': mask = 0x30; shift = 4; break;
-	case 'S': mask = 0x0c; shift = 2; break;
-	case 'W': mask = 0x03; shift = 0; break;
-	default: return false;
+	case 'N':
+		mask = 0xc0;
+		shift = 6;
+		break;
+	case 'E':
+		mask = 0x30;
+		shift = 4;
+		break;
+	case 'S':
+		mask = 0x0c;
+		shift = 2;
+		break;
+	case 'W':
+		mask = 0x03;
+		shift = 0;
+		break;
+	default:
+		return false;
 	}
 	if (!lookahead || !selectors)
 		return false;

@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/algorithm.h"
@@ -56,24 +57,48 @@ static const byte kHeroSkillFields[] = {
 };
 
 bool removeBrainSkill(byte *resident, uint residentSize, uint16 record, byte skill) {
-	if (!resident || residentSize < 0x10000 || (uint)record + kCharacterRecordSize > residentSize) return false;
+	if (!resident || residentSize < 0x10000 || (uint)record + kCharacterRecordSize > residentSize)
+		return false;
 	auto subtract = [&](byte offset, byte amount) {
 		byte &value = resident[record + offset];
 		value = value < amount ? 0 : (byte)(value - amount);
 	};
 	switch (skill) {
-	case kSkillArmsMaster: subtract(Data::kBaseAccuracy, 5); subtract(Data::kCurrentAccuracy, 5); break;
-	case kSkillAthlete: subtract(Data::kBaseSpeed, 5); subtract(Data::kCurrentSpeed, 5); break;
-	case kSkillDiplomat: subtract(Data::kBasePersonality, 5); subtract(Data::kCurrentPersonality, 5); break;
-	case kSkillGambler: subtract(Data::kBaseLuck, 5); subtract(Data::kCurrentLuck, 5); break;
-	case kSkillGladiator: subtract(Data::kBaseMight, 5); subtract(Data::kCurrentMight, 5); break;
+	case kSkillArmsMaster:
+		subtract(Data::kBaseAccuracy, 5);
+		subtract(Data::kCurrentAccuracy, 5);
+		break;
+	case kSkillAthlete:
+		subtract(Data::kBaseSpeed, 5);
+		subtract(Data::kCurrentSpeed, 5);
+		break;
+	case kSkillDiplomat:
+		subtract(Data::kBasePersonality, 5);
+		subtract(Data::kCurrentPersonality, 5);
+		break;
+	case kSkillGambler:
+		subtract(Data::kBaseLuck, 5);
+		subtract(Data::kCurrentLuck, 5);
+		break;
+	case kSkillGladiator:
+		subtract(Data::kBaseMight, 5);
+		subtract(Data::kCurrentMight, 5);
+		break;
 	case kSkillHero:
 		for (byte offset : kHeroSkillFields)
 			subtract(offset, 1);
 		break;
-	case kSkillLinguist: subtract(Data::kBaseIntelligence, 5); subtract(Data::kCurrentIntelligence, 5); break;
-	case kSkillPickpocket: subtract(Data::kThievery, 15); break;
-	case kSkillSoldier: subtract(Data::kBaseEndurance, 5); subtract(Data::kCurrentEndurance, 5); break;
+	case kSkillLinguist:
+		subtract(Data::kBaseIntelligence, 5);
+		subtract(Data::kCurrentIntelligence, 5);
+		break;
+	case kSkillPickpocket:
+		subtract(Data::kThievery, 15);
+		break;
+	case kSkillSoldier:
+		subtract(Data::kBaseEndurance, 5);
+		subtract(Data::kCurrentEndurance, 5);
+		break;
 	}
 	return true;
 }

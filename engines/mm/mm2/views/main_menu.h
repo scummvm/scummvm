@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_MAIN_MENU_H
 #define MM_MM2_VIEWS_MAIN_MENU_H
 
@@ -32,6 +31,19 @@ namespace MM2 {
 namespace Views {
 
 class MainMenu : public Graphics::Views::UIElement {
+public:
+	MainMenu() : Graphics::Views::UIElement("MainMenu") {}
+
+	void draw() override;
+
+	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
+
+	bool tick() override;
+
 private:
 	Gfx::ImageResource _globe;
 	bool _hasGlobe = false;
@@ -40,15 +52,8 @@ private:
 	bool _returning = false;
 
 	void drawGlobe();
-	void openChild(const char *name);
-public:
-	MainMenu() : Graphics::Views::UIElement("MainMenu") {}
 
-	void draw() override;
-	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
-	bool tick() override;
+	void openChild(const char *name);
 };
 
 class AboutBookTwo : public Graphics::Views::UIElement {
@@ -56,11 +61,26 @@ public:
 	AboutBookTwo() : Graphics::Views::UIElement("AboutBookTwo") {}
 
 	void draw() override;
+
 	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
+
 	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 };
 
 class CopyDisk : public Graphics::Views::UIElement {
+public:
+	CopyDisk() : Graphics::Views::UIElement("CopyDisk") {}
+
+	void draw() override;
+
+	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
+
+	bool tick() override;
+
 private:
 	Gfx::ImageResource _disk;
 	uint _x = 0;
@@ -68,16 +88,10 @@ private:
 	Common::Array<int> _queuedActions;
 
 	void drawText();
-	bool isAnimating() const;
-	bool processAction(int action);
-public:
-	CopyDisk() : Graphics::Views::UIElement("CopyDisk") {}
 
-	void draw() override;
-	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
-	bool tick() override;
+	bool isAnimating() const;
+
+	bool processAction(int action);
 };
 
 } // namespace Views

@@ -26,35 +26,44 @@
 #include "common/scummsys.h"
 
 namespace Audio {
+
 class PCSpeaker;
 class PCSpeakerStream;
-}
+
+} // namespace Audio
 
 namespace MM {
 namespace MM2 {
 
 class Sound {
+public:
+	Sound();
+
+	~Sound();
+
+	bool init();
+
+	bool isPlaying() const;
+
+	void stop();
+
+	void playTone(int frequency, int32 lengthMs);
+
+	void queueSilence(uint32 lengthUs);
+
+	void queueTone(float frequency, uint32 lengthUs);
+
+	bool isEffectPlaying() const;
+
+	bool playTimerDriverMelody();
+
+	void queueEffectTone(uint16 frequency, uint16 ticks);
+
 private:
 	Audio::PCSpeaker *_speaker = nullptr;
 	Audio::PCSpeakerStream *_musicStream = nullptr;
 	Audio::SoundHandle _musicHandle;
 	bool _ready = false;
-
-public:
-	Sound();
-	~Sound();
-
-	bool init();
-	bool isPlaying() const;
-	void stop();
-
-	void playTone(int frequency, int32 lengthMs);
-	void queueSilence(uint32 lengthUs);
-	void queueTone(float frequency, uint32 lengthUs);
-
-	bool isEffectPlaying() const;
-	bool playTimerDriverMelody();
-	void queueEffectTone(uint16 frequency, uint16 ticks);
 };
 
 } // namespace MM2

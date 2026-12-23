@@ -31,12 +31,6 @@ namespace MM {
 namespace MM2 {
 
 class Roster {
-	Common::Array<byte> _data;
-	Common::Array<byte> _persistentState;
-	Common::Array<uint> _partySlots;
-
-	static uint recordOffset(uint slot) { return slot * kRecordSize; }
-
 public:
 	static const uint kSlotCount = 24;
 	static const uint kDefaultSlotCount = 6;
@@ -48,39 +42,72 @@ public:
 	static const uint kPersistentStateBytes = 0x805;
 
 	bool addMember(uint slot);
+
 	uint countMembers(uint first, uint last) const;
+
 	bool deleteCharacter(uint slot);
+
 	bool hasMember(uint slot) const;
+
 	bool isAtInn(uint slot, byte location) const;
+
 	bool isVisibleAtTown(uint slot, byte town) const;
+
 	const byte *record(uint slot) const;
+
 	static Common::String recordName(const byte *record);
+
 	void removeMember(uint slot);
+
 	bool renameCharacter(uint slot, const Common::String &name);
 
 	bool readParty(const Common::Array<byte> &resident);
+
 	bool readResident(Common::Array<byte> &resident, bool newSession = false);
+
 	static bool transferPersistentState(byte *resident, uint residentSize, byte *stream,
 			uint streamSize, bool load);
+
 	bool writeParty(Common::Array<byte> &resident) const;
+
 	bool writeRecords(Common::Array<byte> &resident) const;
+
 	bool writeState(Common::Array<byte> &resident);
 
 	int findFreeSlot() const;
+
 	bool isHirelingAvailable(uint index) const;
+
 	bool isOccupied(uint slot) const;
+
 	void load(const Common::String &saveName);
+
 	byte location(uint slot) const;
+
 	Common::String name(uint slot) const;
+
 	Common::String nameField(uint slot) const;
+
 	void resetImportedParty();
+
 	bool save(const Common::String &saveName, bool syncParty = true);
 	enum class InnChange { unchanged, changed, invalid };
+
 	bool createCharacter(byte classId, byte race, byte alignment, byte sex, const Common::String &name,
 		const byte stats[Data::kRollCount]);
+
 	bool importMM1Roster(const Common::Path &path);
+
 	void resetParty(Common::Array<byte> *resident = nullptr);
+
 	InnChange toggleInnMember(uint slot, byte town, Common::Array<byte> *resident);
+
+private:
+	Common::Array<byte> _data;
+	Common::Array<byte> _persistentState;
+	Common::Array<uint> _partySlots;
+
+	static uint recordOffset(uint slot) { return slot * kRecordSize; }
 };
 
 } // namespace MM2

@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_MAPS_EVENT_SCRIPT_H
@@ -51,11 +52,17 @@ enum PromptInputMode {
 class ScriptDelay {
 public:
 	enum Action { kDone, kPoll, kWait };
+
 	ScriptDelay() = default;
+
 	ScriptDelay(bool pollFirst, byte count);
+
 	Action action() const { return _action; }
+
 	void advance(bool gotKey = false);
+
 	uint16 dueTick() const { return _dueTick; }
+
 	uint16 waitTicks() const { return _waitTicks; }
 
 private:
@@ -116,29 +123,48 @@ struct TileEventState {
 class ScriptInputServices : public SoundEffectServices {
 public:
 	virtual bool pollScriptKeyboard(uint16 &key) = 0;
+
 	virtual bool readPromptInput(PromptInputMode mode, uint16 &key) = 0;
+
 	virtual bool readScriptTextLine(byte *buffer, uint maxLength, uint &length) = 0;
+
 	virtual bool waitScriptTimerTicks(uint16 ticks) = 0;
 };
 
 class EventScriptServices : public MapTransitionServices {
 public:
 	virtual void clearScreenRegion(byte region) = 0;
+
 	virtual void drawCenteredMessage(const char *message) = 0;
+
 	virtual void drawFramedMessage(const char *message) = 0;
+
 	virtual void drawMessageAtRow(byte row, const char *message) = 0;
+
 	virtual void drawMessageBox(const char *message, byte lineCount) = 0;
+
 	virtual void drawOverlayMessage(const char *message) = 0;
+
 	virtual void drawPlayStatusSeparator() = 0;
+
 	virtual void drawPressSpacePrompt() = 0;
+
 	virtual bool drawScriptTerrainImage(byte image, byte frame) = 0;
+
 	virtual void drawServiceJunctions() = 0;
+
 	virtual EventBlockServices &eventBlocks() = 0;
+
 	virtual bool redrawScriptRegions(byte *resident, uint size) = 0;
+
 	virtual bool runScriptOverlay(byte command) { return false; }
+
 	virtual void setDisplayPageZero() = 0;
+
 	virtual bool startPlayEncounter() = 0;
+
 	virtual bool writeScriptTextSpace() = 0;
+
 	virtual bool yieldsEncounters() const { return false; }
 };
 
@@ -165,11 +191,13 @@ ScriptStepResult submitTileText(TileEventState &progress, uint length, Character
 
 ScriptStepResult finishTileDelay(TileEventState &progress, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
+
 ScriptStepResult finishTileSound(TileEventState &progress, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
 
 ScriptStepResult finishTileEncounter(TileEventState &progress, CharacterScriptState &state,
 		byte *resident, uint residentSize, EventScriptServices &services);
+
 ScriptStepResult finishTownVisit(TileEventState &progress, CharacterScriptState &state,
 	byte *resident, uint residentSize, EventScriptServices &services);
 

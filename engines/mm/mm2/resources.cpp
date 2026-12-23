@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/algorithm.h"
@@ -120,11 +121,15 @@ bool Resources::decodeStringBank(byte *resident, uint residentSize, byte bank,
 	const uint available = dataSize - kStringBankOffsets[bank];
 	const uint length = MIN<uint>(available, Data::kStringBankSize);
 	if (length < Data::kStringBankSize) {
-		if (bank != kTempleStrings) return false;
+		if (bank != kTempleStrings)
+			return false;
 		uint terminators = 0;
-		for (uint i = 0; i < length; ++i)
-			if (data[kStringBankOffsets[bank] + i] == 1) ++terminators;
-		if (terminators < 72) return false;
+		for (uint i = 0; i < length; ++i) {
+			if (data[kStringBankOffsets[bank] + i] == 1)
+				++terminators;
+		}
+		if (terminators < 72)
+			return false;
 	}
 	for (uint i = 0; i < length; ++i) {
 		const byte value = (byte)(data[kStringBankOffsets[bank] + i] + 0x1c);

@@ -41,14 +41,24 @@ bool FullMap::open() {
 	if (xPosition >= 16 || yPosition >= 16)
 		return false;
 	switch (resident[Data::kPlayFacing]) {
-	case 'N': _facing = 0x20; break;
-	case 'S': _facing = 0x21; break;
-	case 'E': _facing = 0x22; break;
-	case 'W': _facing = 0x23; break;
-	default: return false;
+	case 'N':
+		_facing = 0x20;
+		break;
+	case 'S':
+		_facing = 0x21;
+		break;
+	case 'E':
+		_facing = 0x22;
+		break;
+	case 'W':
+		_facing = 0x23;
+		break;
+	default:
+		return false;
 	}
 	addView();
-	if (!resident[Data::kCastingSpell]) g_engine->getScreen()->selectPage(1);
+	if (!resident[Data::kCastingSpell])
+		g_engine->getScreen()->selectPage(1);
 	service.clearScreenRegion(4);
 	engine.getScreen()->drawCharacterFrame(resident[Data::kFrameColor]);
 	engine.getScreen()->drawText(0x11, 0, Common::String::format("(%u,%u)", xPosition, yPosition), resident[Data::kNormalTextColor], false);
@@ -61,12 +71,16 @@ bool FullMap::open() {
 			byte image = 0xff;
 			if (visited & mask) {
 				const byte tile = resident[Data::kMapWalls + x + y * 16];
-				if (resident[Data::kOutdoors]) image = tile & 0x1f;
+				if (resident[Data::kOutdoors])
+					image = tile & 0x1f;
 				else {
 					image = resident[Data::kAutomapTileImages + (tile >> 2)];
-					if (resident[Data::kCurrentMapId] == 0x29) image = 8;
-					else if (resident[Data::kCurrentMapId] == 0x2a || resident[Data::kCurrentMapId] == 0x2b) image = 4;
-					else if (resident[Data::kCurrentMapId] == 0x2c) image = 5;
+					if (resident[Data::kCurrentMapId] == 0x29)
+						image = 8;
+					else if (resident[Data::kCurrentMapId] == 0x2a || resident[Data::kCurrentMapId] == 0x2b)
+						image = 4;
+					else if (resident[Data::kCurrentMapId] == 0x2c)
+						image = 5;
 				}
 			}
 			images[y * 16 + x] = image;
@@ -77,10 +91,12 @@ bool FullMap::open() {
 		int left = 0x110;
 		for (int x = 15; x >= 0; --x, left -= 16) {
 			const uint index = y * 16 + x;
-			if (images[index] == 0xff) continue;
+			if (images[index] == 0xff)
+				continue;
 			map.drawAutomapTile(images[index], left, top);
 			const byte feature = resident[Data::kMapWalls + index] & 3;
-			if (feature && !resident[Data::kOutdoors]) map.drawAutomapTile(resident[Data::kAutomapFeatureImages + feature - 1], left - 16, top);
+			if (feature && !resident[Data::kOutdoors])
+				map.drawAutomapTile(resident[Data::kAutomapFeatureImages + feature - 1], left - 16, top);
 		}
 	}
 	_tile = images[yPosition * 16 + xPosition];

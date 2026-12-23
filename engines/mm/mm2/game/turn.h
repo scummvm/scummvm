@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GAME_TURN_H
@@ -30,6 +31,7 @@ namespace MM2 {
 namespace Game {
 
 void recordPartyDeath(byte *state);
+
 void returnPartyToInn(byte *state);
 
 enum PlayLoopAction {
@@ -41,18 +43,24 @@ enum PlayLoopAction {
 class PlayLoopServices {
 public:
 	virtual ~PlayLoopServices() {}
+
 	virtual bool isTurnSuspended() const = 0;
+
 	virtual bool performPlayLoopAction(PlayLoopAction action, uint16 argument = 0) = 0;
 };
 
 bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 		PlayEncounterServices &encounters, bool &needsInput);
+
 bool beginPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 			PlayEncounterServices &encounters, bool resumeAtInput, bool &needsInput);
+
 bool continueTileEvents(byte *resident, uint residentSize, PlayLoopServices &loop, bool &needsInput);
 
 bool endTileEvents(byte *resident, uint residentSize, bool &needsInput);
+
 bool finishPlayTurn(byte *resident, uint residentSize, PlayLoopServices &loop);
+
 bool runPlayCommand(byte *resident, uint residentSize, PlayLoopServices &loop,
 			PlayCommandServices &commands, uint16 key);
 

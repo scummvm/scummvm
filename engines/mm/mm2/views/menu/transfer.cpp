@@ -99,9 +99,10 @@ void Transfer::finishPath(const Common::String &typed) {
 		return;
 	}
 	Common::String baseName = typed;
-	for (uint i = 0; i < typed.size(); ++i)
+	for (uint i = 0; i < typed.size(); ++i) {
 		if (typed[i] == '\\' || typed[i] == '/' || typed[i] == ':')
 			baseName = typed.substr(i + 1);
+	}
 	const Common::Path path(baseName);
 	_candidate = g_engine->roster();
 	_state = !baseName.empty() && _candidate.importMM1Roster(path) ? kSaveRoster : kNotFound;

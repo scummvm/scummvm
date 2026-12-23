@@ -8,6 +8,15 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_TIMING_H
@@ -21,8 +30,11 @@ namespace MM2 {
 constexpr uint32 kPitFrequency = 1193182;
 
 uint64 millisToTimerTicks(uint64 millis);
+
 uint64 timerTicksToMicros(uint64 ticks);
+
 uint32 timerTicksToMillis(uint32 ticks);
+
 uint32 timerWaitEnd(uint32 elapsedMillis, uint16 ticks);
 
 uint16 speakerPitDivisor(uint16 frequency);

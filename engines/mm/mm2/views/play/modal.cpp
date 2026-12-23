@@ -19,7 +19,6 @@
  *
  */
 
-
 #include "common/endian.h"
 #include "common/system.h"
 #include "mm/mm2/data/resident.h"
@@ -322,7 +321,8 @@ bool ServiceDialog::advance(uint32 now) {
 			_time = now;
 			break;
 		case kWindowCursor: {
-			if ((int32)(now - _deadline) < 0) return true;
+			if ((int32)(now - _deadline) < 0)
+				return true;
 			_time = _deadline;
 			Gfx::Windows &window = g_engine->getScreen()->windows();
 			const uint16 saved = window.cursorAdvance();
@@ -339,8 +339,10 @@ bool ServiceDialog::advance(uint32 now) {
 			}
 			window.setCursorAdvance(saved);
 			g_engine->updateScreen();
-			if (!key) return true;
-			if (key == 0x1b && !scripts().mixDosClock()) return false;
+			if (!key)
+				return true;
+			if (key == 0x1b && !scripts().mixDosClock())
+				return false;
 			break;
 		}
 		case kCursor:

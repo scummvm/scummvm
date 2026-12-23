@@ -29,17 +29,24 @@ namespace MM2 {
 namespace Views {
 
 class PartyRecovery : public ServiceDialog {
-	enum Phase { kLost, kDeath, kInn };
-	Phase _phase = kLost;
-	bool handleInput(uint16 key) override;
-	bool startDialog() override;
-
 public:
 	void draw() override;
+
 	PartyRecovery() : ServiceDialog("PartyRecovery") {}
+
 	bool died();
+
 	bool isDeath() const { return _phase != kLost; }
+
 	bool lost();
+
+private:
+	enum Phase { kLost, kDeath, kInn };
+	Phase _phase = kLost;
+
+	bool handleInput(uint16 key) override;
+
+	bool startDialog() override;
 };
 
 } // namespace Views

@@ -102,13 +102,15 @@ bool PartyOrder::handleInput(uint16 key) {
 			const Data::DismissResult result = Data::dismissHireling(state.data(), state.size(), key - '1');
 			if (result == Data::kCannotDismiss)
 				return waitCursor(scripts().centeredWindow.column, scripts().centeredWindow.row);
-			if (result == Data::kDismissFailed) return false;
+			if (result == Data::kDismissFailed)
+				return false;
 			state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty);
 		}
 		scripts().drawPlayStatusSeparator();
 		return scripts().redrawRegions(state.data(), state.size()) && endDialog();
 	}
-	if (key != 0x1b && (key < '1' || key > _last)) return waitWindowCursor();
+	if (key != 0x1b && (key < '1' || key > _last))
+		return waitWindowCursor();
 	Gfx::Windows &w = g_engine->getScreen()->windows();
 	if (key != 0x1b) {
 		w.writeCharacter((byte)key);
@@ -125,7 +127,8 @@ bool PartyOrder::handleInput(uint16 key) {
 	if (!_inCombat) {
 		if (exchanged()) {
 			Data::swapPartySlots(state.data(), _first, _second);
-			if (_first != _second) g_engine->panelsView().drawPlayPartyList();
+			if (_first != _second)
+				g_engine->panelsView().drawPlayPartyList();
 		}
 		g_engine->updateScreen();
 		g_engine->getScreen()->selectPage(1);

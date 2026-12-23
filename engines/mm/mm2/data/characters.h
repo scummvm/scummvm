@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_DATA_CHARACTERS_H
@@ -130,30 +131,42 @@ bool getAttributeModifier(const byte *resident, byte attribute, byte &modifier);
 bool removeBackpackSlot(byte *record, uint recordSize, uint slot);
 
 class CharacterRecord {
-	const byte *_record;
 public:
 	explicit CharacterRecord(const byte *record) : _record(record) {}
 
 	byte condition() const;
+
 	uint32 gold() const;
+
 	uint16 hitPoints() const;
+
 	const char *name() const;
+
+private:
+	const byte *_record;
 };
 
 class CharacterRoll {
-	byte _original[kRollCount] = {};
 public:
 	byte stats[kRollCount] = {};
 	byte eligible[kClassCount] = {};
 
 	void exchange(uint first, uint second);
+
 	void resetRace();
+
 	uint16 roll(uint16 seed);
+
 	void selectRace(byte race);
+
+private:
+	byte _original[kRollCount] = {};
 };
 
 void applyRaceAdjustments(byte *stats, byte race);
+
 void checkClassEligibility(const byte *stats, byte *eligible);
+
 uint16 rollAttributes(uint16 seed, byte *stats, byte *eligible);
 
 } // namespace Data

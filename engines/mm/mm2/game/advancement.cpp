@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -68,10 +69,11 @@ static const SpellId kClericSpells[][4] = {
 	{ kTownPortal, kNoSpell, kNoSpell, kNoSpell },
 };
 
-static const struct { byte afterLevel; uint32 perLevel; } kExperienceBands[] = {
-	{10, 192000}, {13, 384000}, {15, 768000}, {20, 1536000},
-	{30, 3072000}, {50, 1638400}, {75, 6144000}
-};
+static const struct {
+	byte afterLevel;
+	uint32 perLevel;
+} kExperienceBands[] = {
+	{10, 192000}, {13, 384000}, {15, 768000}, {20, 1536000}, {30, 3072000}, {50, 1638400}, {75, 6144000}};
 
 bool calculateTrainingCost(const byte *resident, uint residentSize, uint16 record,
 		int16 partyIndex, uint32 &cost) {
@@ -120,33 +122,44 @@ bool applyTrainingSpellGain(byte *resident, uint residentSize, uint16 record,
 	gained = 1;
 	if (halfCaster) {
 		adjustedLevel = (byte)(adjustedLevel - 6);
-		if (adjustedLevel > 0xef) adjustedLevel = 0;
-		if (resident[record + Data::kBaseLevel] < 6) gained = 0;
+		if (adjustedLevel > 0xef)
+			adjustedLevel = 0;
+		if (resident[record + Data::kBaseLevel] < 6)
+			gained = 0;
 	}
 	byte factor = oldSpellLevel;
 	if (gained) {
 		factor = (byte)(((uint16)adjustedLevel + 1) >> 1);
-		if (factor <= oldSpellLevel || factor > 9) { --gained; factor = oldSpellLevel; }
-		if (gained && halfCaster && factor > 7) --gained;
+		if (factor <= oldSpellLevel || factor > 9) {
+			--gained;
+			factor = oldSpellLevel;
+		}
+		if (gained && halfCaster && factor > 7)
+			--gained;
 	}
 	if (!gained) {
-		if ((halfCaster ? 8 : 9) <= resident[record + Data::kBaseSpellLevel]) factor = resident[record + Data::kBaseLevel];
+		if ((halfCaster ? 8 : 9) <= resident[record + Data::kBaseSpellLevel])
+			factor = resident[record + Data::kBaseLevel];
 	} else {
 		resident[record + Data::kBaseSpellLevel] = factor;
 		resident[record + Data::kCurrentSpellLevel] = factor;
 		if (factor < 9) {
 			const auto &spells = (classId == Data::kCleric || classId == Data::kPaladin) ? kClericSpells : kSorcererSpells;
 			for (byte spell : spells[factor - 1]) {
-				if (spell == kNoSpell) continue;
-				if (spell >= kSpellsPerSchool) spell -= kSpellsPerSchool;
+				if (spell == kNoSpell)
+					continue;
+				if (spell >= kSpellsPerSchool)
+					spell -= kSpellsPerSchool;
 				resident[(uint16)(record + Data::kKnownSpells + (spell >> 3))] |= (byte)(1 << (spell & 7));
 			}
 		}
 	}
 	const byte attribute = resident[record + (halfCaster ? Data::kBaseIntelligence : Data::kBasePersonality)];
 	byte modifier;
-	if (!Data::getAttributeModifier(resident, attribute, modifier)) return false;
-	if (modifier > 0xf1) modifier = 0;
+	if (!Data::getAttributeModifier(resident, attribute, modifier))
+		return false;
+	if (modifier > 0xf1)
+		modifier = 0;
 	const uint16 points = (uint16)(factor * ((uint16)modifier + 3));
 	WRITE_LE_UINT16(resident + record + Data::kMaxSpellPoints, points);
 	WRITE_LE_UINT16(resident + record + Data::kSpellPoints, points);
@@ -171,22 +184,29 @@ bool trainCharacter(byte *resident, uint residentSize, uint16 record, uint32 cos
 
 	result.gold = cost ? oldGold - cost : MIN<uint32>(50000, oldGold + (oldGold >> 1));
 	WRITE_LE_UINT32(resident + record + Data::kGold, result.gold);
-	if (resident[record + Data::kBaseLevel] != 0xff) ++resident[record + Data::kBaseLevel];
-	if (resident[record + Data::kCurrentLevel] != 0xff) ++resident[record + Data::kCurrentLevel];
+	if (resident[record + Data::kBaseLevel] != 0xff)
+		++resident[record + Data::kBaseLevel];
+	if (resident[record + Data::kCurrentLevel] != 0xff)
+		++resident[record + Data::kCurrentLevel];
 	const byte classId = resident[record + Data::kClass];
 	if ((classId == Data::kNinja || classId == Data::kRobber) && resident[record + Data::kThievery] && resident[record + Data::kThievery] != 0xff)
 		++resident[record + Data::kThievery];
 	const byte town = resident[Data::kCurrentMapId];
-	if (town >= ARRAYSIZE(kTownRates) || classId >= Data::kClassCount) return false;
+	if (town >= ARRAYSIZE(kTownRates) || classId >= Data::kClassCount)
+		return false;
 	const uint16 numerator = kClassHitDice[classId] * kTownRates[town].multiplier;
 	const uint16 divisor = kTownRates[town].divisor;
 	uint16 remainder = numerator % divisor;
 	uint16 hitPoints = numerator / divisor;
-	if (classId == Data::kCleric || classId == Data::kNinja || classId == Data::kRobber) remainder = 0;
-	if (remainder) ++hitPoints;
+	if (classId == Data::kCleric || classId == Data::kNinja || classId == Data::kRobber)
+		remainder = 0;
+	if (remainder)
+		++hitPoints;
 	byte modifier;
-	if (!Data::getAttributeModifier(resident, resident[record + Data::kBaseEndurance], modifier)) return false;
-	if (modifier > 0xef) modifier = 0;
+	if (!Data::getAttributeModifier(resident, resident[record + Data::kBaseEndurance], modifier))
+		return false;
+	if (modifier > 0xef)
+		modifier = 0;
 	hitPoints = (uint16)(hitPoints + modifier);
 	WRITE_LE_UINT16(resident + record + Data::kBaseMaxHitPoints, (uint16)(READ_LE_UINT16(resident + record + Data::kBaseMaxHitPoints) + hitPoints));
 	WRITE_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints, (uint16)(READ_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints) + hitPoints));

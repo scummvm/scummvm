@@ -29,22 +29,35 @@ namespace MM2 {
 namespace Game {
 
 enum { kCipherTimeRemaining = 0x436 };
+
 void enterControlRoom(byte *state);
+
 void setupControlGuards(byte *state);
 enum class GuardReply { accepted, rejected, invalid };
+
 GuardReply checkGuardPassword(const byte *state, const byte *answer, uint length);
+
 void ejectControlParty(byte *state);
+
 byte encodeCipherLetter(const byte *state, byte character);
+
 bool shuffleCipher(byte *state);
+
 void stopCipherClock(byte *state);
 enum class ControlReturn { play, inn, death };
+
 ControlReturn resumeControlRoom(byte *state);
 
 enum ControlExit { kGuardDefeat = 1, kGameCompleted, kCipherTimeout };
+
 bool awardEndingScore(byte *state, uint32 &score);
+
 void leaveControlRoom(byte *state, ControlExit reason);
+
 bool matchesCipher(const byte *state, const byte *answer, uint length);
+
 void startCipherClock(byte *state);
+
 bool tickCipherClock(byte *state);
 
 } // namespace Game

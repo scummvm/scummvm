@@ -30,13 +30,17 @@ namespace Views {
 
 /** Confirm quitting without checking the party into an inn. */
 class QuitPrompt : public CommandDialog {
-	uint32 _nextPoll = 0; ///< Next prompt cursor poll in system milliseconds.
-
 public:
 	QuitPrompt() : CommandDialog("QuitPrompt") {}
+
 	void draw() override;
+
 	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
 	bool tick() override;
+
+private:
+	uint32 _nextPoll = 0; ///< Next prompt cursor poll in system milliseconds.
 };
 
 } // namespace Views

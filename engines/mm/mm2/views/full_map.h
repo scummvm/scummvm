@@ -29,17 +29,20 @@ namespace MM2 {
 namespace Views {
 
 class FullMap : public CommandDialog {
+public:
+	FullMap() : CommandDialog("FullMap") {}
+
+	bool open();
+
+	bool tick() override;
+
+private:
 	int _left = 0, _top = 0;
 	byte _tile = 0, _facing = 0;
 	bool _showFacing = false;
 	uint32 _nextPoll = 0;
 
 	void drawPosition();
-
-public:
-	FullMap() : CommandDialog("FullMap") {}
-	bool open();
-	bool tick() override;
 };
 
 } // namespace Views

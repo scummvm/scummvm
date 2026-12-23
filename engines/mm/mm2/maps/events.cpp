@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -28,11 +29,20 @@ namespace Maps {
 bool scanTileEvents(const byte *events, uint size, byte x, byte y, byte facing, TileEventScan &result) {
 	byte facingMask;
 	switch (facing) {
-	case 'N': facingMask = 0x80; break;
-	case 'E': facingMask = 0x40; break;
-	case 'S': facingMask = 0x20; break;
-	case 'W': facingMask = 0x10; break;
-	default: return false;
+	case 'N':
+		facingMask = 0x80;
+		break;
+	case 'E':
+		facingMask = 0x40;
+		break;
+	case 'S':
+		facingMask = 0x20;
+		break;
+	case 'W':
+		facingMask = 0x10;
+		break;
+	default:
+		return false;
 	}
 	if (!events || x >= 16 || y >= 16)
 		return false;

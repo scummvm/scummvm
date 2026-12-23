@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_LOCATIONS_DETOX_H
 #define MM_MM2_VIEWS_LOCATIONS_DETOX_H
 
@@ -27,21 +26,27 @@
 
 namespace MM {
 namespace MM2 {
+
 class ScriptServices;
 
 namespace Views {
 
 class Detox : public ServiceDialog {
+public:
+	void draw() override;
+
+	Detox() : ServiceDialog("Detox") {}
+	using ServiceDialog::beginDialog;
+
+private:
 	enum Phase { kGreeting, kDetox, kResistance, kResult };
 	uint16 _record = 0;
 	bool _insufficientGold = false;
 	Phase _phase = kGreeting;
+
 	bool handleInput(uint16 key) override;
+
 	bool startDialog() override;
-public:
-	void draw() override;
-	Detox() : ServiceDialog("Detox") {}
-	using ServiceDialog::beginDialog;
 };
 
 } // namespace Views

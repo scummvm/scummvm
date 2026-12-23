@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_PLAY_PANELS_H
 #define MM_MM2_VIEWS_PLAY_PANELS_H
 
@@ -33,14 +32,23 @@ namespace Views {
 class DirtyRegionServices {
 public:
 	virtual ~DirtyRegionServices() {}
+
 	virtual void copyPlayView() = 0;
+
 	virtual void drawPartyList() = 0;
+
 	virtual void drawPlayView() = 0;
+
 	virtual void drawStatusBar() = 0;
+
 	virtual void drawStatusSeparator() = 0;
+
 	bool redrawRegions(byte *resident, uint residentSize);
+
 	virtual void reloadMapResources() = 0;
+
 	virtual void resetViewport() = 0;
+
 	virtual void setTextColor(byte color) = 0;
 };
 
@@ -48,37 +56,56 @@ class PlayPanelsView : public Graphics::Views::UIElement {
 public:
 	enum class Frame { initial, full, partial };
 
+	PlayPanelsView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}
+
+	void draw() override;
+
+	void drawCenteredPlayMessage(const char *text);
+
+	void drawEscToGoBackPrompt();
+
+	void drawPlayBorderJunctions();
+
+	void drawPlayPartyList();
+
+	void drawPlayScreenFrame();
+
+	void drawPlayStatusSeparator();
+
+	void drawPlayStatusSeparators();
+
+	void drawPressSpacePrompt();
+
+	void drawQuickReference();
+
+	void drawSpellCastError(byte index);
+
+	void prepareFrame(Frame frame);
+
+	void redrawDate();
+
+	void redrawSidePanel();
+
+	void redrawStatus();
+
+	void refreshStatus();
+
+	void selectPanel(Data::PlayPanelMode mode, bool refreshStatus = false);
+
+	void writeConditionName(byte condition);
+
 private:
 	enum class Paint { none, frame, side, status, date };
 	Frame _frame = Frame::initial;
 	Paint _paint = Paint::none;
 
 	void drawDateAndFacing();
+
 	void drawOptionsPanel();
+
 	void drawProtectionPanel();
+
 	void drawStatusBar();
-
-public:
-	PlayPanelsView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("PlayPanels", parent) {}
-
-	void draw() override;
-	void drawCenteredPlayMessage(const char *text);
-	void drawEscToGoBackPrompt();
-	void drawPlayBorderJunctions();
-	void drawPlayPartyList();
-	void drawPlayScreenFrame();
-	void drawPlayStatusSeparator();
-	void drawPlayStatusSeparators();
-	void drawPressSpacePrompt();
-	void drawQuickReference();
-	void drawSpellCastError(byte index);
-	void prepareFrame(Frame frame);
-	void redrawDate();
-	void redrawSidePanel();
-	void redrawStatus();
-	void refreshStatus();
-	void selectPanel(Data::PlayPanelMode mode, bool refreshStatus = false);
-	void writeConditionName(byte condition);
 };
 
 } // namespace Views

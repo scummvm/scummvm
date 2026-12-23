@@ -108,9 +108,10 @@ uint16 DisplayDriver::captureRectangle(int16 left, int16 top, int16 right, int16
 	capture.width = (uint16)(((uint16)right / unit - (uint16)left / unit + 1) * unit);
 	capture.height = (uint16)(bottom - top + 1);
 	capture.pixels.resize(capture.width * capture.height);
-	for (uint y = 0; y < capture.height; ++y)
+	for (uint y = 0; y < capture.height; ++y) {
 		for (uint x = 0; x < capture.width; ++x)
 			capture.pixels[y * capture.width + x] = getPixel(capture.left + x, capture.top + y);
+	}
 	const uint16 handle = _nextCapture++;
 	_captures[handle] = capture;
 	return handle;
@@ -153,9 +154,10 @@ void DisplayDriver::restoreRectangle(uint16 handle) {
 	if (!_captures.contains(handle))
 		return;
 	const Capture &capture = _captures[handle];
-	for (uint y = 0; y < capture.height; ++y)
+	for (uint y = 0; y < capture.height; ++y) {
 		for (uint x = 0; x < capture.width; ++x)
 			setPixel(capture.left + x, capture.top + y, capture.pixels[y * capture.width + x]);
+	}
 	_captures.erase(handle);
 	if (_target)
 		_target->markAllDirty();
@@ -174,9 +176,10 @@ void DisplayDriver::scrollRectangle(int16 left, int16 top, int16 right, int16 bo
 			continue;
 		int16 byteX = s.firstByte;
 		auto copyByte = [&](byte mask) {
-			for (int p = 0; p < unit; ++p)
+			for (int p = 0; p < unit; ++p) {
 				if (mask & (1 << (unit - 1 - p)))
 					setPixel(byteX * unit + p, destination, getPixel(byteX * unit + p, source));
+			}
 			++byteX;
 		};
 		if (s.leftMask)
@@ -260,9 +263,10 @@ void DisplayDriver::drawGlyph(byte glyph, byte style, byte column, byte row, byt
 	memcpy(rows, font + glyph * 8, 8);
 	if (style & kTextUnderline)
 		rows[7] = 0xff;
-	if (style & kTextInverse)
+	if (style & kTextInverse) {
 		for (byte &bits : rows)
 			bits = ~bits;
+	}
 	if (_cga) {
 		if (background == 0xff)
 			background = 0;

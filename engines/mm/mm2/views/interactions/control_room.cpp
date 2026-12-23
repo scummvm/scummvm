@@ -94,7 +94,8 @@ void ControlRoom::draw() {
 		break;
 	}
 	case kPassword:
-		services.drawTrainingJunctions(); services.clearTrainingRegion(2);
+		services.drawTrainingJunctions();
+		services.clearTrainingRegion(2);
 		for (uint i = 0; i < 4; ++i) {
 			services.setTrainingCursor(1, (byte)(17 + i));
 			services.writeResidentText(READ_LE_UINT16(state + kPasswordPromptLines + i * 2));
@@ -150,9 +151,12 @@ void ControlRoom::drawScore() {
 		services.setTrainingCursor(1, (byte)(i + 13));
 		services.writeResidentText(READ_LE_UINT16(state + kScoreLines + i * 2));
 	}
-	services.setTrainingCursor(13, 13); services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattlesWon));
-	services.setTrainingCursor(25, 13); services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattleRetreatCount));
-	services.setTrainingCursor(21, 14); services.writeTrainingGold(_score);
+	services.setTrainingCursor(13, 13);
+	services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattlesWon));
+	services.setTrainingCursor(25, 13);
+	services.writeTrainingNumber(READ_LE_UINT16(state + Data::kBattleRetreatCount));
+	services.setTrainingCursor(21, 14);
+	services.writeTrainingGold(_score);
 	const byte border = state[Data::kFrameColor];
 	services.engine.getScreen()->drawText(1, 1, Gfx::glyphString(Gfx::kBorderTopLeft), border, false);
 	services.engine.getScreen()->drawText(14, 1, Gfx::glyphString(Gfx::kBorderTopRight), border, false);
@@ -184,7 +188,10 @@ bool ControlRoom::beginCipher() {
 	for (uint i = 0; i < 4; ++i) {
 		uint16 text = READ_LE_UINT16(state + kCipherMessageLines + i * 2);
 		services.setTrainingCursor(1, (byte)(i + 17));
-		while (state[text]) { services.writeTrainingCharacter(Game::encodeCipherLetter(state, state[text])); ++text; }
+		while (state[text]) {
+			services.writeTrainingCharacter(Game::encodeCipherLetter(state, state[text]));
+			++text;
+		}
 	}
 	services.engine.getScreen()->drawText(1, 22, "Answer= Preamble     Code=", state[Data::kNormalTextColor], false);
 	Game::startCipherClock(state);
@@ -199,7 +206,8 @@ bool ControlRoom::beginCipher() {
 bool ControlRoom::checkPassword() {
 	byte *state = g_engine->playResidentState().data();
 	const Game::GuardReply reply = Game::checkGuardPassword(state, _answer, _length);
-	if (reply == Game::GuardReply::invalid) return false;
+	if (reply == Game::GuardReply::invalid)
+		return false;
 	if (reply == Game::GuardReply::accepted) {
 		_phase = kAccepted;
 		present();
@@ -233,8 +241,10 @@ bool ControlRoom::handleInput(uint16 key) {
 		return waitCursor(1, 21);
 	case kPassword: {
 		bool ended;
-		if (!services.editScriptText(key, _answer, 10, _length, ended)) return false;
-		if (ended && _length) return checkPassword();
+		if (!services.editScriptText(key, _answer, 10, _length, ended))
+			return false;
+		if (ended && _length)
+			return checkPassword();
 		return waitCursor(services.centeredWindow.column, services.centeredWindow.row);
 	}
 	case kAccepted:
@@ -250,15 +260,19 @@ bool ControlRoom::handleInput(uint16 key) {
 			_frame = (_frame + 1) % 12;
 			return showFrame();
 		}
-		if (!services.syncControlRoster()) return false;
+		if (!services.syncControlRoster())
+			return false;
 		Game::leaveControlRoom(state, Game::kGameCompleted);
 		return leave();
 	case kRejected:
 		Game::ejectControlParty(state);
-		services.refreshBoundary(); state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap);
-		if (!services.redrawRegions(state, services.engine.playResidentState().size())) return false;
+		services.refreshBoundary();
+		state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty | Data::kRedrawMap);
+		if (!services.redrawRegions(state, services.engine.playResidentState().size()))
+			return false;
 		g_engine->getScreen()->selectPage(0);
-		if (state[Data::kPanelMode] == Data::kProtectionPanel) services.engine.mapView().drawAutomapPanel();
+		if (state[Data::kPanelMode] == Data::kProtectionPanel)
+			services.engine.mapView().drawAutomapPanel();
 		Game::stopCipherClock(state);
 		return leave();
 	}
@@ -274,10 +288,12 @@ bool ControlRoom::pollCipher() {
 	byte *state = g_engine->playResidentState().data();
 	uint16 polled = pollKey();
 	_timeLeft = READ_LE_UINT32(state + kCipherTimeRemaining);
-	if (!Game::tickCipherClock(state)) polled = 13;
+	if (!Game::tickCipherClock(state))
+		polled = 13;
 	if (!polled) {
 		uint16 spinner = READ_LE_UINT16(state + Data::kPromptFrameIndex);
-		if (spinner >= 8) return false;
+		if (spinner >= 8)
+			return false;
 		_cursor = state[Data::kPromptFrames + spinner];
 		WRITE_LE_UINT16(state + Data::kPromptFrameIndex, (spinner + 1) == 8 ? 0 : spinner + 1);
 		present();
@@ -294,7 +310,8 @@ bool ControlRoom::pollCipher() {
 	present();
 	if (key != 0x1b && key != 13)
 		return waitTicks(0);
-	if (key == 0x1b) _length = 0;
+	if (key == 0x1b)
+		_length = 0;
 	const bool timeout = READ_LE_UINT32(state + kCipherTimeRemaining) == 0;
 	const bool matched = Game::matchesCipher(state, _answer, _length);
 	if (timeout) {
@@ -328,17 +345,20 @@ bool ControlRoom::showScore() {
 bool ControlRoom::visit(ScriptServices &services) {
 	byte *state = services.engine.playResidentState().data();
 	g_engine->getScreen()->selectPage(0);
-	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), Resources::kControlRoomStrings)) return false;
+	if (!Resources::loadStringBank(state, services.engine.playResidentState().size(), Resources::kControlRoomStrings))
+		return false;
 	uint16 cursor = 0;
 	for (uint group = 0; group < ARRAYSIZE(kMessageTables); ++group) {
 		for (uint i = 0; i < kMessageCounts[group]; ++i) {
-			if (cursor >= Data::kStringBankSize) return false;
+			if (cursor >= Data::kStringBankSize)
+				return false;
 			WRITE_LE_UINT16(state + kMessageTables[group] + i * 2, Data::kDecodedStringBank + cursor);
 			while (cursor < Data::kStringBankSize && state[Data::kDecodedStringBank + cursor++]) {}
 		}
 	}
 	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
-	if (!services.engine.resources().loadImage("endgame", _image)) return false;
+	if (!services.engine.resources().loadImage("endgame", _image))
+		return false;
 	if (!_image.find(0))
 		return false;
 	_phase = kArrive;

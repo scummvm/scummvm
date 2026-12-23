@@ -29,11 +29,19 @@
 
 namespace MM {
 namespace MM2 {
+
 class Roster;
 
 namespace Views {
 
 class RosterMenu : public Graphics::Views::UIElement {
+public:
+	RosterMenu(const Common::String &name) : Graphics::Views::UIElement(name) {}
+
+	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
+
+	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
+
 private:
 	Common::Array<Common::Event> _input;
 	uint32 _deadline = 0;
@@ -56,25 +64,26 @@ private:
 
 protected:
 	void drawTextLine();
+
 	bool saveRoster(Roster &candidate);
+
 	static byte textColor();
 
 	void clearInput() { _input.clear(); }
+
 	int takeAction();
+
 	int takeKey(bool allowEnter = true);
+
 	int takeKeyInRange(int first, int last);
 
 	bool isWaiting();
+
 	void startWait(uint16 ticks);
 
 	void startTextLine(uint col, uint row, uint maxLength);
+
 	bool stepTextLine(Common::String &result);
-
-public:
-	RosterMenu(const Common::String &name) : Graphics::Views::UIElement(name) {}
-
-	bool msgAction(const Graphics::Views::ActionMessage &msg) override;
-	bool msgKeypress(const Graphics::Views::KeypressMessage &msg) override;
 };
 
 } // namespace Views

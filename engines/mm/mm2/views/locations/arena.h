@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_LOCATIONS_ARENA_H
 #define MM_MM2_VIEWS_LOCATIONS_ARENA_H
 
@@ -27,27 +26,35 @@
 
 namespace MM {
 namespace MM2 {
+
 class ScriptServices;
 
 namespace Views {
 
 class Arena : public ServiceDialog {
+public:
+	void draw() override;
+
+	Arena() : ServiceDialog("Arena") {}
+	using ServiceDialog::beginDialog;
+
+private:
 	enum Phase { kBattle, kMessage };
 	Phase _phase = kMessage;
 	enum Notice { kNoTicket, kAccepted, kWinner, kNone };
 	Notice _notice = kNone;
 	uint32 _reward = 0;
 	byte _ticket = 0;
-	bool finishBattle();
-	bool handleInput(uint16 key) override;
-	bool leave();
-	bool showResult();
-	bool startDialog() override;
 
-public:
-	void draw() override;
-	Arena() : ServiceDialog("Arena") {}
-	using ServiceDialog::beginDialog;
+	bool finishBattle();
+
+	bool handleInput(uint16 key) override;
+
+	bool leave();
+
+	bool showResult();
+
+	bool startDialog() override;
 };
 
 } // namespace Views

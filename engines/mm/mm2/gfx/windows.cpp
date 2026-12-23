@@ -90,9 +90,10 @@ void Windows::activateGraphicsWindow(uint16 window) {
 	if ((record.restoreMode & 0x7f) == 1)
 		record.capture = getGraphicsWindowCapture(window);
 	byte priority = 1;
-	for (int i = 0; i < kWindowCount; ++i)
+	for (int i = 0; i < kWindowCount; ++i) {
 		if (_graphicsWindows[i].activationPriority)
 			++priority;
+	}
 	record.activationPriority = priority;
 	if (record.restoreMode < 0x80) {
 		callDrawColor(record.fillColor);
@@ -106,9 +107,10 @@ void Windows::activateTextWindow(uint16 window) {
 	if ((record.restoreMode & 0x7f) == 1)
 		record.capture = getTextWindowCapture(window);
 	byte priority = 1;
-	for (int i = 0; i < kWindowCount; ++i)
+	for (int i = 0; i < kWindowCount; ++i) {
 		if (_textWindows[i].activationPriority)
 			++priority;
+	}
 	record.activationPriority = priority;
 	if (record.restoreMode < 0x80)
 		writeCharacter(0x100);

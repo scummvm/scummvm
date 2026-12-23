@@ -58,6 +58,7 @@ namespace Views {
 /** Persistent MM2 screens registered with the shared Views event manager. */
 struct Views {
 	bool isAnimating() const;
+
 	void openStartingView(bool resume);
 
 	Training _training;

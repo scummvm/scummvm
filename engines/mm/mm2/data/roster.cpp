@@ -233,9 +233,10 @@ byte Roster::location(uint slot) const {
 
 uint Roster::countMembers(uint first, uint last) const {
 	uint count = 0;
-	for (uint slot : _partySlots)
+	for (uint slot : _partySlots) {
 		if (slot >= first && slot <= last)
 			++count;
+	}
 	return count;
 }
 

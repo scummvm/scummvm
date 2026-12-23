@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_SOUND_EFFECT_H
@@ -32,20 +33,25 @@ struct SoundEffectNote {
 };
 
 class SoundEffectCursor {
-private:
-	const byte *_next = nullptr;
-
 public:
 	bool next(SoundEffectNote &note);
+
 	bool start(int16 effect, byte effectsEnabled, byte walkingEnabled);
+
+private:
+	const byte *_next = nullptr;
 };
 
 class SoundEffectServices {
 public:
 	virtual ~SoundEffectServices() {}
+
 	virtual void consumeKey() = 0;
+
 	virtual byte getDisplayMode() = 0;
+
 	virtual bool isKeyPending() = 0;
+
 	virtual void playToneAndWait(uint16 frequency, uint16 ticks, byte enabled) = 0;
 };
 

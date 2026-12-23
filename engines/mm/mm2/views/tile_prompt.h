@@ -31,6 +31,24 @@ namespace Views {
 
 /** Runs a tile script until it needs input, a timed effect or a child view. */
 class TilePrompt : public CommandDialog {
+public:
+	TilePrompt() : CommandDialog("TilePrompt") {}
+
+	void draw() override;
+
+	bool isAnimating() const { return _sceneKey.animation.isWaiting(); }
+
+	bool isWaiting() const { return _tile.phase != Maps::TileEventState::kStart; }
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool nextInputPoll(uint32 &deadline) const override;
+
+	bool startTileEvent();
+
+	bool tick() override;
+
+private:
 	Maps::TileEventState _tile;                ///< Script continuation, including the pending prompt.
 	Maps::CharacterScriptState _character = {}; ///< Roster and party context for character operations.
 	uint16 _partySlots[8] = {};                ///< Roster indices in party order at script entry.
@@ -47,21 +65,16 @@ class TilePrompt : public CommandDialog {
 	bool _resumingDeath = false;               ///< Returning from Control Room death recovery.
 
 	bool advance();
-	bool advanceDelay(uint32 elapsedTicks);
-	uint32 delayClock() const;
-	void queueInput(const Common::Event &event) override;
-	bool readAnswer(uint16 &key);
-	void startInput();
 
-public:
-	TilePrompt() : CommandDialog("TilePrompt") {}
-	void draw() override;
-	bool isAnimating() const { return _sceneKey.animation.isWaiting(); }
-	bool isWaiting() const { return _tile.phase != Maps::TileEventState::kStart; }
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool nextInputPoll(uint32 &deadline) const override;
-	bool startTileEvent();
-	bool tick() override;
+	bool advanceDelay(uint32 elapsedTicks);
+
+	uint32 delayClock() const;
+
+	void queueInput(const Common::Event &event) override;
+
+	bool readAnswer(uint16 &key);
+
+	void startInput();
 };
 
 } // namespace Views

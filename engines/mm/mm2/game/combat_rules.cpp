@@ -69,7 +69,8 @@ bool chooseFirstTarget(byte *state) {
 	uint16 first;
 	const bool valid = rng.range(1, READ_LE_UINT16(&state[Data::kPartyCount]), first);
 	WRITE_LE_UINT16(&state[Data::kRandomSeed], rng.seed());
-	if (!valid) return false;
+	if (!valid)
+		return false;
 	state[Data::kTargetPartyMember] = (byte)(first - 1);
 	return true;
 }
@@ -81,12 +82,14 @@ uint16 recordCombatVictory(byte *state) {
 }
 
 bool rollMonsterSpecial(byte *state, uint size, byte effect, byte index, bool area, byte &juggleCount) {
-	if (!Game::prepareMonsterSpecial(state, size, effect)) return false;
+	if (!Game::prepareMonsterSpecial(state, size, effect))
+		return false;
 	juggleCount = 0;
 	if (effect == 14) {
 		ResidentRandom juggleRng(READ_LE_UINT16(&state[Data::kRandomSeed]));
 		uint16 roll;
-		if (!juggleRng.range(1, 8, roll)) return false;
+		if (!juggleRng.range(1, 8, roll))
+			return false;
 		WRITE_LE_UINT16(&state[Data::kRandomSeed], juggleRng.seed());
 		juggleCount = (byte)roll;
 	}
@@ -94,12 +97,15 @@ bool rollMonsterSpecial(byte *state, uint size, byte effect, byte index, bool ar
 		WRITE_LE_UINT16(&state[Data::kAttackDamage],
 			(READ_LE_UINT16(&state[Data::kMonsterHitPoints + index * 2]) >> 1) + 1);
 	} else if (effect == 29) {
-		if (!Game::rollFrenzyDamage(state, size)) return false;
-	} else if (effect == 25) WRITE_LE_UINT16(&state[Data::kAttackDamage], 1000);
+		if (!Game::rollFrenzyDamage(state, size))
+			return false;
+	} else if (effect == 25)
+		WRITE_LE_UINT16(&state[Data::kAttackDamage], 1000);
 	else if (effect == 27) {
 		ResidentRandom damageRng(READ_LE_UINT16(&state[Data::kRandomSeed]));
 		uint16 roll;
-		if (!damageRng.range(1, 15, roll)) return false;
+		if (!damageRng.range(1, 15, roll))
+			return false;
 		WRITE_LE_UINT16(&state[Data::kRandomSeed], damageRng.seed());
 		WRITE_LE_UINT16(&state[Data::kAttackDamage], roll + 1);
 	} else if ((!area || effect == 14 || effect == 17 || effect == 18 || effect == 22 || effect == 26) &&
@@ -119,25 +125,32 @@ bool setupCombatFrontRanks(byte *resident, uint residentSize) {
 	};
 	uint16 value;
 	if (!resident[Data::kMonstersInMelee]) {
-		if (!roll(resident[Data::kOutdoors] ? 69 : 39, value)) return false;
+		if (!roll(resident[Data::kOutdoors] ? 69 : 39, value))
+			return false;
 		resident[Data::kMonstersInMelee] = (byte)(value / 10 + (resident[Data::kOutdoors] ? READ_LE_INT16(resident + Data::kPartyCount) / 2 : 3));
 	}
-	if (resident[Data::kEncounterMode] == Data::kPartySurprises) resident[Data::kMonstersInMelee] >>= 1;
-	if (resident[Data::kEncounterMode] == Data::kMonstersSurprise) resident[Data::kMonstersInMelee] <<= 1;
+	if (resident[Data::kEncounterMode] == Data::kPartySurprises)
+		resident[Data::kMonstersInMelee] >>= 1;
+	if (resident[Data::kEncounterMode] == Data::kMonstersSurprise)
+		resident[Data::kMonstersInMelee] <<= 1;
 	resident[Data::kMonstersInMelee] = MIN<byte>(resident[Data::kMonstersInMelee], MIN<byte>(resident[Data::kEncounterMonsterCount], 10));
 	if (!resident[Data::kOutdoors]) {
-		if (!roll(79, value)) return false;
+		if (!roll(79, value))
+			return false;
 		resident[Data::kMembersInMelee] = (byte)((value / 10 + 3) >> 1);
 	} else {
 		resident[Data::kMembersInMelee] = resident[Data::kPartyCount];
 		if (resident[Data::kPartyCount] >= 6) {
-			if (!roll(39, value)) return false;
+			if (!roll(39, value))
+				return false;
 			resident[Data::kMembersInMelee] = (byte)((value / 10 >> 1) + resident[Data::kPartyCount] - 2);
 		}
 	}
-	if (resident[Data::kEncounterMode] == Data::kMonstersSurprise) resident[Data::kMembersInMelee] <<= 1;
+	if (resident[Data::kEncounterMode] == Data::kMonstersSurprise)
+		resident[Data::kMembersInMelee] <<= 1;
 	if (resident[Data::kEncounterMode] == Data::kPartySurprises) {
-		if (READ_LE_INT16(resident + Data::kPartyCount) < 2) resident[Data::kMembersInMelee] = 2;
+		if (READ_LE_INT16(resident + Data::kPartyCount) < 2)
+			resident[Data::kMembersInMelee] = 2;
 		--resident[Data::kMembersInMelee];
 	}
 	resident[Data::kMembersInMelee] = MIN<byte>(resident[Data::kMembersInMelee], resident[Data::kPartyCount]);
@@ -154,7 +167,8 @@ bool setupCombatMonsterSlots(byte *resident, uint residentSize, const byte *mons
 	const uint count = MIN<uint>(resident[Data::kEncounterMonsterCount], 11);
 	for (uint i = 0; i < count; ++i) {
 		const uint id = resident[Data::kEncounterMonsterIds + i];
-		if (!Data::decodeEncounterMonster(monsters + 26 * id, 26, resident, residentSize)) return false;
+		if (!Data::decodeEncounterMonster(monsters + 26 * id, 26, resident, residentSize))
+			return false;
 		WRITE_LE_UINT16(resident + Data::kMonsterHitPoints + 2 * i, READ_LE_UINT16(resident + Data::kDecodedMonsterHitPoints));
 		resident[Data::kMonsterSpeeds + i] = resident[Data::kMonsterSpeed];
 		resident[Data::kMonsterSpecialUsesLeft + i] = resident[Data::kMonsterSpecialUses];
@@ -175,7 +189,8 @@ bool beginCombatRound(byte *resident, uint residentSize) {
 			uint16 value;
 			const bool ok = rng.range(1, resident[Data::kEncounterMonsterIds + i], value);
 			WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-			if (!ok) return false;
+			if (!ok)
+				return false;
 			resident[Data::kMonsterConditions + i] = (((byte)value & 0xfe) ^ 0xfe) & status;
 		}
 	}
@@ -194,9 +209,11 @@ bool selectCombatNextTurn(byte *resident, uint residentSize, CombatNextTurn &tur
 		}
 	}
 	for (uint i = 0; i < resident[Data::kPartyCount]; ++i) {
-		if (resident[Data::kPartyActed + i]) continue;
+		if (resident[Data::kPartyActed + i])
+			continue;
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * i);
-		if (slot >= 48) return false;
+		if (slot >= 48)
+			return false;
 		const byte speed = resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCurrentSpeed];
 		if (resident[Data::kFastestMemberSpeed] < speed) {
 			resident[Data::kFastestMemberSpeed] = speed;
@@ -217,7 +234,8 @@ bool beginCombatPartyTurn(byte *resident, uint residentSize, bool &canAct) {
 		return false;
 	const byte index = resident[Data::kActingPartyMember];
 	const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * index);
-	if (slot >= 48) return false;
+	if (slot >= 48)
+		return false;
 	++resident[Data::kPartyActed + index];
 	canAct = resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] < Data::kAsleep;
 	return true;
@@ -228,36 +246,46 @@ bool preparePartyCommands(byte *resident, uint residentSize) {
 		return false;
 	const byte index = resident[Data::kActingPartyMember];
 	const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * index);
-	if (slot >= 48) return false;
+	if (slot >= 48)
+		return false;
 	const byte *character = resident + Data::kRoster + slot * Data::kCharacterRecordSize;
 	resident[0x5499] = resident[Data::kSpellcastingAvailable] = resident[Data::kMissileAttackAvailable] = resident[Data::kMeleeAttackAvailable] = 0;
-	if (index < resident[Data::kMembersInMelee]) ++resident[Data::kMeleeAttackAvailable];
-	if ((character[Data::kClass] == Data::kArcher || index >= resident[Data::kMembersInMelee]) && character[Data::kMissileDamageDieSides]) ++resident[Data::kMissileAttackAvailable];
-	if (!(character[Data::kCondition] & Data::kSilenced) && character[Data::kCurrentSpellLevel] && READ_LE_UINT16(character + Data::kSpellPoints)) ++resident[Data::kSpellcastingAvailable];
+	if (index < resident[Data::kMembersInMelee])
+		++resident[Data::kMeleeAttackAvailable];
+	if ((character[Data::kClass] == Data::kArcher || index >= resident[Data::kMembersInMelee]) && character[Data::kMissileDamageDieSides])
+		++resident[Data::kMissileAttackAvailable];
+	if (!(character[Data::kCondition] & Data::kSilenced) && character[Data::kCurrentSpellLevel] && READ_LE_UINT16(character + Data::kSpellPoints))
+		++resident[Data::kSpellcastingAvailable];
 	return true;
 }
 
 bool isPartyCommandAvailable(const byte *resident, uint residentSize, uint16 key) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	if (key == 1 || key == 'B' || key == 'D' || key == 'P' || key == 'Q' || key == 'V' ||
 			key == 'U' || key == 'E' || key == 'R') return true;
-	if ((key == 'A' || key == 'F') && resident[Data::kMeleeAttackAvailable]) return true;
-	if (key == 'S' && resident[Data::kMissileAttackAvailable]) return true;
+	if ((key == 'A' || key == 'F') && resident[Data::kMeleeAttackAvailable])
+		return true;
+	if (key == 'S' && resident[Data::kMissileAttackAvailable])
+		return true;
 	return key == 'C' && resident[Data::kSpellcastingAvailable];
 }
 
 bool checkCombatFinished(const byte *resident, uint residentSize, bool &finished) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	const int16 count = READ_LE_INT16(resident + Data::kPartyCount);
 	if (!resident[Data::kEncounterMonsterCount] || !count || resident[Data::kTimeDistortionCounter]) {
 		finished = true;
 		return true;
 	}
-	if (count > 8) return false;
+	if (count > 8)
+		return false;
 	finished = true;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * i);
-		if (slot >= 48) return false;
+		if (slot >= 48)
+			return false;
 		if (resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] <= Data::kAsleep) {
 			finished = false;
 			break;
@@ -267,16 +295,20 @@ bool checkCombatFinished(const byte *resident, uint residentSize, bool &finished
 }
 
 bool attemptCombatEscape(byte *resident, uint residentSize, bool &escaped) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	const uint16 count = READ_LE_UINT16(resident + Data::kPartyCount);
 	const byte actor = resident[Data::kActingPartyMember];
-	if (!count || count > 8 || actor >= count) return false;
+	if (!count || count > 8 || actor >= count)
+		return false;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 roll;
-	if (!rng.range(1, 100, roll)) return false;
+	if (!rng.range(1, 100, roll))
+		return false;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	escaped = (byte)roll < resident[Data::kEscapeChance];
-	if (!escaped) return true;
+	if (!escaped)
+		return true;
 	resident[Data::kPartyMemberEscaped] = 1;
 	const uint16 remaining = count - 1;
 	WRITE_LE_UINT16(resident + Data::kPartyCount, remaining);
@@ -284,7 +316,8 @@ bool attemptCombatEscape(byte *resident, uint residentSize, bool &escaped) {
 		WRITE_LE_UINT16(resident + Data::kPartyRosterIndices + actor * 2, READ_LE_UINT16(resident + Data::kPartyRosterIndices + remaining * 2));
 		resident[Data::kPartyActed + actor] = resident[Data::kPartyActed + remaining];
 	}
-	if ((byte)remaining < resident[Data::kMembersInMelee]) resident[Data::kMembersInMelee] = (byte)remaining;
+	if ((byte)remaining < resident[Data::kMembersInMelee])
+		resident[Data::kMembersInMelee] = (byte)remaining;
 	resident[Data::kTargetPartyMember] = 0;
 	return true;
 }
@@ -317,7 +350,8 @@ bool prepareMonsterSpecial(byte *resident, uint residentSize, byte effect) {
 	if (effect < 2 || (effect > 2 && effect < 9) || effect == 24 || effect == 31) {
 		const byte slot = resident[Data::kActingMonster];
 		uint16 damage = READ_LE_UINT16(resident + Data::kMonsterHitPoints + slot * 2);
-		if (resident[Data::kEncounterMonsterIds + slot] < 179) damage >>= 1;
+		if (resident[Data::kEncounterMonsterIds + slot] < 179)
+			damage >>= 1;
 		WRITE_LE_UINT16(resident + Data::kAttackDamage, damage ? damage : 1);
 	}
 	return true;
@@ -331,7 +365,8 @@ bool rollSpecialDamage(byte *resident, uint residentSize, uint16 sides) {
 	uint16 damage = READ_LE_UINT16(resident + Data::kAttackDamage);
 	for (byte i = 0; i < dice; ++i) {
 		uint16 roll;
-		if (!rng.range(1, sides, roll)) return false;
+		if (!rng.range(1, sides, roll))
+			return false;
 		damage += roll;
 	}
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
@@ -340,14 +375,17 @@ bool rollSpecialDamage(byte *resident, uint residentSize, uint16 sides) {
 }
 
 bool rollFrenzyDamage(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	const byte dice = resident[Data::kMonsterDamageDice], sides = resident[Data::kMonsterDamageDieSides];
-	if (dice && !sides) return false;
+	if (dice && !sides)
+		return false;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 damage = READ_LE_UINT16(resident + Data::kAttackDamage);
 	for (byte i = 0; i < dice; ++i) {
 		uint16 roll;
-		if (!rng.range(1, sides, roll)) return false;
+		if (!rng.range(1, sides, roll))
+			return false;
 		damage += roll;
 	}
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
@@ -356,35 +394,48 @@ bool rollFrenzyDamage(byte *resident, uint residentSize) {
 }
 
 bool selectSpecialArea(byte *resident, uint residentSize, byte *targets, byte &count) {
-	if (!resident || residentSize < 0x10000 || !targets || resident[Data::kPartyCount] > 8) return false;
-	for (uint i = 0; i < resident[Data::kPartyCount]; ++i)
-		if (READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) >= 48) return false;
+	if (!resident || residentSize < 0x10000 || !targets || resident[Data::kPartyCount] > 8)
+		return false;
+	for (uint i = 0; i < resident[Data::kPartyCount]; ++i) {
+		if (READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) >= 48)
+			return false;
+	}
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 roll;
-	if (!rng.range(1, 4, roll)) return false;
+	if (!rng.range(1, 4, roll))
+		return false;
 	count = (byte)(roll + 3);
 	for (uint i = 0; i < resident[Data::kPartyCount]; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2);
-		if (resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] >= Data::kTerminalCondition) --count;
+		if (resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] >= Data::kTerminalCondition)
+			--count;
 	}
-	if (resident[Data::kPartyCount] < count) count = resident[Data::kPartyCount];
-	if (!count) count = 1;
-	if (!rng.range(1, 100, roll)) return false;
+	if (resident[Data::kPartyCount] < count)
+		count = resident[Data::kPartyCount];
+	if (!count)
+		count = 1;
+	if (!rng.range(1, 100, roll))
+		return false;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	const uint row = (roll > 39) + (roll > 59) + (roll > 79);
-	for (uint i = 0; i < count; ++i) targets[i] = kAreaTargetOrders[row][i];
+	for (uint i = 0; i < count; ++i)
+		targets[i] = kAreaTargetOrders[row][i];
 	return true;
 }
 
 bool juggleCombatParty(byte *resident, uint residentSize, byte swaps) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	const uint16 count = READ_LE_UINT16(resident + Data::kPartyCount);
-	if ((int16)count <= 2) return true;
-	if (count > 8) return false;
+	if ((int16)count <= 2)
+		return true;
+	if (count > 8)
+		return false;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	for (byte i = 0; i < swaps; ++i) {
 		uint16 first, second;
-		if (!rng.range(1, count, first) || !rng.range(1, count, second)) return false;
+		if (!rng.range(1, count, first) || !rng.range(1, count, second))
+			return false;
 		const uint16 firstOffset = Data::kPartyRosterIndices + (byte)(first - 1) * 2;
 		const uint16 secondOffset = Data::kPartyRosterIndices + (byte)(second - 1) * 2;
 		const uint16 saved = READ_LE_UINT16(resident + secondOffset);
@@ -396,7 +447,8 @@ bool juggleCombatParty(byte *resident, uint residentSize, byte swaps) {
 }
 
 bool checkSpecialResist(byte *resident, uint residentSize, uint16 character) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	auto rollRange = [&](uint16 high, uint16 &value) {
 		const bool ok = rng.range(1, high, value);
@@ -404,31 +456,38 @@ bool checkSpecialResist(byte *resident, uint residentSize, uint16 character) {
 		return ok;
 	};
 	uint16 roll;
-	if (!rollRange(100, roll)) return false;
+	if (!rollRange(100, roll))
+		return false;
 	if (resident[Data::kCheckMagicResistance] && (byte)(resident[(uint16)(character + Data::kMagicResistance)] + resident[Data::kProtectionFromMagic]) >= (byte)roll)
 		return true;
 	resident[Data::kCheckMagicResistance] = 0;
 	if (resident[Data::kCheckDamageReduction]) {
 		uint16 saveRoll;
-		if (!rollRange(100, saveRoll)) return false;
+		if (!rollRange(100, saveRoll))
+			return false;
 		bool saved = (byte)saveRoll >= 95;
 		if ((byte)saveRoll > 5 && (byte)saveRoll < 95) {
 			const byte level = resident[(uint16)(character + Data::kBaseLevel)];
-			if (!rollRange((uint16)(level + 20), saveRoll)) return false;
+			if (!rollRange((uint16)(level + 20), saveRoll))
+				return false;
 			const byte luck = resident[(uint16)(character + Data::kBaseLuck)];
 			uint16 offset = Data::kAttributeModifierThresholds;
 			byte modifier = 0xfd;
 			uint visited = 0;
 			while (resident[offset] < luck) {
-				++offset; ++modifier;
-				if (++visited == 0x10000) return false;
+				++offset;
+				++modifier;
+				if (++visited == 0x10000)
+					return false;
 			}
 			byte adjusted = (byte)(level + modifier);
-			if (adjusted < level) adjusted = 2;
+			if (adjusted < level)
+				adjusted = 2;
 			saved = (byte)saveRoll <= adjusted;
 		}
 		resident[Data::kCheckDamageReduction] = saved ? 1 : 0;
-		if (saved) return true;
+		if (saved)
+			return true;
 	}
 	resident[Data::kCheckDamageReduction] = 0;
 	const byte offset = resident[Data::kDamageResistance];
@@ -438,35 +497,45 @@ bool checkSpecialResist(byte *resident, uint residentSize, uint16 character) {
 }
 
 bool selectSpecialTarget(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	const uint16 count = READ_LE_UINT16(resident + Data::kPartyCount);
-	if (!count || count > 8) return false;
-	for (uint i = 0; i < count; ++i)
-		if (READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) >= 48) return false;
+	if (!count || count > 8)
+		return false;
+	for (uint i = 0; i < count; ++i) {
+		if (READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) >= 48)
+			return false;
+	}
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 roll;
-	if (!rng.range(1, count, roll)) return false;
+	if (!rng.range(1, count, roll))
+		return false;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	byte candidate = (byte)(roll - 1);
 	for (uint i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + candidate * 2);
 		const uint16 character = Data::kRoster + slot * Data::kCharacterRecordSize;
 		resident[Data::kTargetPartyMember] = candidate;
-		if (resident[character + Data::kCondition] < Data::kTerminalCondition) return true;
-		if (++candidate >= (byte)count) candidate = 0;
+		if (resident[character + Data::kCondition] < Data::kTerminalCondition)
+			return true;
+		if (++candidate >= (byte)count)
+			candidate = 0;
 	}
 	return false;
 }
 
 bool applySpecialCondition(byte *resident, uint residentSize, uint16 character,
 		byte mask, SpecialConditionResult &result) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	if (resident[(uint16)(character + Data::kCondition)] >= Data::kTerminalCondition)
 		resident[Data::kCheckMagicResistance] = 1;
 	else if (!checkSpecialResist(resident, residentSize, character))
 		return false;
-	if (resident[Data::kCheckMagicResistance]) result = kSpecialUnaffected;
-	else if (resident[Data::kCheckDamageReduction] || resident[Data::kDamageResistance]) result = kSpecialResisted;
+	if (resident[Data::kCheckMagicResistance])
+		result = kSpecialUnaffected;
+	else if (resident[Data::kCheckDamageReduction] || resident[Data::kDamageResistance])
+		result = kSpecialResisted;
 	else {
 		resident[(uint16)(character + Data::kCondition)] |= mask;
 		result = kSpecialApplied;
@@ -477,7 +546,8 @@ bool applySpecialCondition(byte *resident, uint residentSize, uint16 character,
 bool applyMonsterCurse(byte *resident, uint residentSize) {
 	if (!resident || residentSize < 0x10000 || resident[Data::kMonsterSpecialAttack] != 2)
 		return false;
-	if (!prepareMonsterSpecial(resident, residentSize, 2)) return false;
+	if (!prepareMonsterSpecial(resident, residentSize, 2))
+		return false;
 	if (resident[Data::kPartyAttackCurse] != 0xff)
 		++resident[Data::kPartyAttackCurse];
 	return true;
@@ -488,24 +558,32 @@ bool applyPartySpecial(byte *resident, uint residentSize) {
 			resident[Data::kPartyCount] > 8)
 		return false;
 	const byte effect = resident[Data::kMonsterSpecialAttack];
-	for (uint i = 0; i < resident[Data::kPartyCount]; ++i)
-		if (READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) >= 48) return false;
-	if (!prepareMonsterSpecial(resident, residentSize, effect)) return false;
+	for (uint i = 0; i < resident[Data::kPartyCount]; ++i) {
+		if (READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) >= 48)
+			return false;
+	}
+	if (!prepareMonsterSpecial(resident, residentSize, effect))
+		return false;
 	uint16 roll = 0;
 	if (effect == 13) {
 		ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
-		if (!rng.range(1, 100, roll)) return false;
+		if (!rng.range(1, 100, roll))
+			return false;
 		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	}
 	for (uint i = 0; i < resident[Data::kPartyCount]; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2);
 		const uint16 character = Data::kRoster + slot * Data::kCharacterRecordSize;
-		if (effect == 11) WRITE_LE_UINT16(resident + character + Data::kSpellPoints, 0);
+		if (effect == 11)
+			WRITE_LE_UINT16(resident + character + Data::kSpellPoints, 0);
 		else if (effect == 12) {
-			if (resident[character + Data::kCurrentSpellLevel]) --resident[character + Data::kCurrentSpellLevel];
+			if (resident[character + Data::kCurrentSpellLevel])
+				--resident[character + Data::kCurrentSpellLevel];
 		} else if (roll > 65) {
-			if ((int16)slot < 24) WRITE_LE_UINT32(resident + character + Data::kGold, 0);
-			else WRITE_LE_UINT16(resident + character + Data::kGems, 0);
+			if ((int16)slot < 24)
+				WRITE_LE_UINT32(resident + character + Data::kGold, 0);
+			else
+				WRITE_LE_UINT16(resident + character + Data::kGems, 0);
 		}
 	}
 	return true;
@@ -522,14 +600,21 @@ bool beginCombatMonsterTurn(byte *resident, uint residentSize, const byte *monst
 		return false;
 	resident[Data::kSuppressMonsterTouch] = 0;
 	const byte status = resident[Data::kMonsterConditions + index];
-	if (status >= 0x80) { stage = kMonsterStatusSpell; return true; }
-	if (status & 0xb0) { stage = kMonsterSuppressed; return true; }
+	if (status >= 0x80) {
+		stage = kMonsterStatusSpell;
+		return true;
+	}
+	if (status & 0xb0) {
+		stage = kMonsterSuppressed;
+		return true;
+	}
 	if (!resident[Data::kEntrapmentCounter] && resident[Data::kMonsterFleeThresholds + resident[Data::kMonsterFleeTier]] < resident[Data::kHighestHalfLevel]) {
 		ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 		uint16 value;
 		const bool ok = rng.range(1, 100, value);
 		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-		if (!ok) return false;
+		if (!ok)
+			return false;
 		if ((int16)value < 51) {
 			resident[Data::kMonsterFled] = 1;
 			stage = kMonsterFlee;
@@ -541,60 +626,80 @@ bool beginCombatMonsterTurn(byte *resident, uint residentSize, const byte *monst
 }
 
 bool chooseMonsterAction(byte *resident, uint residentSize, CombatMonsterAction &action) {
-	if (!resident || residentSize < 0x10000 || resident[Data::kActingMonster] >= 10) return false;
+	if (!resident || residentSize < 0x10000 || resident[Data::kActingMonster] >= 10)
+		return false;
 	resident[Data::kMonsterRemovalPending] = 1;
 	const byte index = resident[Data::kActingMonster];
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 value;
 	bool ok = rng.range(1, 100, value);
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-	if (!ok) return false;
+	if (!ok)
+		return false;
 	if (!(resident[Data::kMonsterConditions + index] & 0x40) && resident[Data::kMonsterSpecialUsesLeft + index] && (byte)value <= resident[Data::kMonsterSpecialChance]) {
 		--resident[Data::kMonsterSpecialUsesLeft + index];
 		action = kMonsterSpecial;
 		return true;
 	}
-	if (index < resident[Data::kMonstersInMelee]) { action = kMonsterMelee; return true; }
-	if (!resident[Data::kMonsterHasRangedAttack]) { action = kMonsterAdvance; return true; }
+	if (index < resident[Data::kMonstersInMelee]) {
+		action = kMonsterMelee;
+		return true;
+	}
+	if (!resident[Data::kMonsterHasRangedAttack]) {
+		action = kMonsterAdvance;
+		return true;
+	}
 	ok = rng.range(1, 100, value);
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-	if (!ok) return false;
+	if (!ok)
+		return false;
 	action = (int16)value > 80 ? kMonsterAdvance : kMonsterRanged;
 	return true;
 }
 
 bool selectCombatMeleeTarget(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000 || !resident[Data::kPartyCount] || resident[Data::kPartyCount] > 8) return false;
+	if (!resident || residentSize < 0x10000 || !resident[Data::kPartyCount] || resident[Data::kPartyCount] > 8)
+		return false;
 	bool hasTarget = false;
 	for (uint i = 0; i < resident[Data::kPartyCount]; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * i);
-		if (slot >= 48) return false;
-		if (!(resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] & (Data::kUnconscious | Data::kTerminalCondition))) hasTarget = true;
+		if (slot >= 48)
+			return false;
+		if (!(resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] & (Data::kUnconscious | Data::kTerminalCondition)))
+			hasTarget = true;
 	}
-	if (!hasTarget) return false;
+	if (!hasTarget)
+		return false;
 	byte attempts = 0;
 	do {
-		if (attempts < resident[Data::kMembersInMelee]) ++resident[Data::kTargetPartyMember];
+		if (attempts < resident[Data::kMembersInMelee])
+			++resident[Data::kTargetPartyMember];
 		else {
 			++resident[Data::kMembersInMelee];
-			if (resident[Data::kPartyCount] < resident[Data::kMembersInMelee]) resident[Data::kMembersInMelee] = resident[Data::kPartyCount];
+			if (resident[Data::kPartyCount] < resident[Data::kMembersInMelee])
+				resident[Data::kMembersInMelee] = resident[Data::kPartyCount];
 		}
-		if (resident[Data::kMembersInMelee] <= resident[Data::kTargetPartyMember]) resident[Data::kTargetPartyMember] = 0;
-		if (resident[Data::kPartyCount] <= resident[Data::kTargetPartyMember]) resident[Data::kTargetPartyMember] = 0;
+		if (resident[Data::kMembersInMelee] <= resident[Data::kTargetPartyMember])
+			resident[Data::kTargetPartyMember] = 0;
+		if (resident[Data::kPartyCount] <= resident[Data::kTargetPartyMember])
+			resident[Data::kTargetPartyMember] = 0;
 		++attempts;
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * resident[Data::kTargetPartyMember]);
-		if (!(resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] & (Data::kUnconscious | Data::kTerminalCondition))) return true;
+		if (!(resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] & (Data::kUnconscious | Data::kTerminalCondition)))
+			return true;
 	} while (attempts);
 	return false;
 }
 
 bool selectRandomPartyTarget(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000 || !READ_LE_UINT16(resident + Data::kPartyCount)) return false;
+	if (!resident || residentSize < 0x10000 || !READ_LE_UINT16(resident + Data::kPartyCount))
+		return false;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 value;
 	const bool ok = rng.range(1, READ_LE_UINT16(resident + Data::kPartyCount), value);
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-	if (!ok) return false;
+	if (!ok)
+		return false;
 	byte candidate = (byte)(value - 1);
 	for (uint attempts = 0; attempts < 65536; ++attempts) {
 		auto characterAddress = [&](byte index) {
@@ -605,9 +710,11 @@ bool selectRandomPartyTarget(byte *resident, uint residentSize) {
 		if (resident[(uint16)(record + Data::kCondition)] >= Data::kTerminalCondition) {
 			++candidate;
 			record = characterAddress(candidate);
-			if (resident[Data::kPartyCount] <= candidate) candidate = 0;
+			if (resident[Data::kPartyCount] <= candidate)
+				candidate = 0;
 		}
-		if (resident[Data::kPartyCount] <= resident[Data::kTargetPartyMember]) resident[Data::kTargetPartyMember] = 0;
+		if (resident[Data::kPartyCount] <= resident[Data::kTargetPartyMember])
+			resident[Data::kTargetPartyMember] = 0;
 		if (resident[(uint16)(record + Data::kCondition)] < Data::kTerminalCondition) {
 			resident[Data::kTargetPartyMember] = candidate;
 			return true;
@@ -620,7 +727,8 @@ bool rollMonsterWeaponAttack(byte *resident, uint residentSize) {
 	if (!resident || residentSize < 0x10000 || resident[Data::kActingMonster] >= 10 || resident[Data::kTargetPartyMember] >= 8)
 		return false;
 	const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * resident[Data::kTargetPartyMember]);
-	if (slot >= 48) return false;
+	if (slot >= 48)
+		return false;
 	const byte *character = resident + Data::kRoster + slot * Data::kCharacterRecordSize;
 	WRITE_LE_UINT16(resident + Data::kAttackDamage, 0);
 	resident[Data::kAttackHits] = 0;
@@ -628,22 +736,26 @@ bool rollMonsterWeaponAttack(byte *resident, uint residentSize) {
 	byte threshold = resident[Data::kMonsterHitChances + (resident[Data::kEncounterMonsterIds + resident[Data::kActingMonster]] >> 4)];
 	threshold = threshold < character[Data::kArmorClass] ? 5 : threshold - character[Data::kArmorClass];
 	const byte status = resident[Data::kMonsterConditions + resident[Data::kActingMonster]];
-	if (status & 8) threshold >>= 1;
+	if (status & 8)
+		threshold >>= 1;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	for (uint i = 0; i < resident[Data::kAttackSwings]; ++i) {
 		uint16 value;
 		bool ok = rng.range(10, 1009, value);
 		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-		if (!ok) return false;
+		if (!ok)
+			return false;
 		if ((byte)((int16)value / 10) <= threshold) {
 			++resident[Data::kAttackHits];
 			ok = rng.range(1, resident[Data::kMonsterDamageDieSides], value);
 			WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-			if (!ok) return false;
+			if (!ok)
+				return false;
 			WRITE_LE_UINT16(resident + Data::kAttackDamage, READ_LE_UINT16(resident + Data::kAttackDamage) + value);
 		}
 	}
-	if (status & 4) WRITE_LE_UINT16(resident + Data::kAttackDamage, READ_LE_UINT16(resident + Data::kAttackDamage) >> 1);
+	if (status & 4)
+		WRITE_LE_UINT16(resident + Data::kAttackDamage, READ_LE_UINT16(resident + Data::kAttackDamage) >> 1);
 	return true;
 }
 
@@ -654,9 +766,12 @@ bool advanceCombatMonster(byte *resident, uint residentSize, const byte *monster
 	const byte current = resident[Data::kActingMonster];
 	if (resident[Data::kMonsterTakesFrontRank]) {
 		for (byte candidate = 0; candidate < resident[Data::kMonstersInMelee]; ++candidate) {
-			if (candidate == current) continue;
-			if (!Data::decodeEncounterMonster(monsters + resident[Data::kEncounterMonsterIds + candidate] * 26, 26, resident, residentSize)) return false;
-			if (resident[Data::kMonsterTakesFrontRank]) continue;
+			if (candidate == current)
+				continue;
+			if (!Data::decodeEncounterMonster(monsters + resident[Data::kEncounterMonsterIds + candidate] * 26, 26, resident, residentSize))
+				return false;
+			if (resident[Data::kMonsterTakesFrontRank])
+				continue;
 			for (uint i = 0; i < ARRAYSIZE(kMonsterSlotFields); ++i) {
 				const byte saved = resident[kMonsterSlotFields[i] + candidate];
 				resident[kMonsterSlotFields[i] + candidate] = resident[kMonsterSlotFields[i] + current];
@@ -670,12 +785,14 @@ bool advanceCombatMonster(byte *resident, uint residentSize, const byte *monster
 			return true;
 		}
 	}
-	if (!Data::decodeEncounterMonster(monsters + resident[Data::kEncounterMonsterIds + current] * 26, 26, resident, residentSize)) return false;
+	if (!Data::decodeEncounterMonster(monsters + resident[Data::kEncounterMonsterIds + current] * 26, 26, resident, residentSize))
+		return false;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 value;
 	const bool ok = rng.range(1, 100, value);
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-	if (!ok) return false;
+	if (!ok)
+		return false;
 	result = kCombatAdvanceWait;
 	if (!resident[Data::kMonstersMultiplied] && resident[Data::kMonsterMultiplies] && resident[Data::kEncounterMonsterCount] < 110 && resident[Data::kEncounterMonsterCount] > 10 &&
 			resident[Data::kEncounterMonsterIds + current] == resident[Data::kReserveMonsterId]) {
@@ -691,13 +808,16 @@ bool rollPartyWeaponAttack(byte *resident, uint residentSize, const byte *monste
 	if (!resident || residentSize < 0x10000 || !monsters || monsterSize < 256 * 26 ||
 			resident[Data::kActingPartyMember] >= 8 || target >= 10) return false;
 	const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + resident[Data::kActingPartyMember] * 2);
-	if (slot >= 48) return false;
+	if (slot >= 48)
+		return false;
 	const byte *character = resident + Data::kRoster + slot * Data::kCharacterRecordSize;
 	const byte classId = character[Data::kClass], level = character[Data::kCurrentLevel];
-	if (classId >= 8 || !resident[Data::kLevelsPerAttackBonus + classId] || !resident[Data::kLevelsPerExtraSwing + classId]) return false;
+	if (classId >= 8 || !resident[Data::kLevelsPerAttackBonus + classId] || !resident[Data::kLevelsPerExtraSwing + classId])
+		return false;
 	resident[Data::kRangedAttack] = ranged;
 	resident[Data::kTargetMonster] = target;
-	if (!Data::decodeEncounterMonster(monsters + resident[Data::kEncounterMonsterIds + target] * 26, 26, resident, residentSize)) return false;
+	if (!Data::decodeEncounterMonster(monsters + resident[Data::kEncounterMonsterIds + target] * 26, 26, resident, residentSize))
+		return false;
 	resident[Data::kWeaponHitKind] = resident[Data::kWeaponDamageBonus] = resident[Data::kWeaponDieSides] = resident[Data::kAttackHits] = 0;
 	WRITE_LE_UINT16(resident + Data::kAttackDamage, 0);
 	resident[Data::kLevelAttackBonus] = level / resident[Data::kLevelsPerAttackBonus + classId];
@@ -715,9 +835,11 @@ bool rollPartyWeaponAttack(byte *resident, uint residentSize, const byte *monste
 	if (ranged) {
 		resident[Data::kWeaponBonus] = character[Data::kMissileWeaponBonus];
 		if (classId == Data::kArcher) {
-			if (!roll(MIN<byte>(level, 100), value)) return false;
+			if (!roll(MIN<byte>(level, 100), value))
+				return false;
 			resident[Data::kWeaponDamageBonus] = (byte)value;
-		} else resident[Data::kWeaponDieSides] = character[Data::kMissileDamageDieSides];
+		} else
+			resident[Data::kWeaponDieSides] = character[Data::kMissileDamageDieSides];
 	}
 	resident[Data::kWeaponDamageBonus] += resident[Data::kWeaponBonus];
 	auto modifier = [&](byte attribute, byte &result) {
@@ -725,32 +847,40 @@ bool rollPartyWeaponAttack(byte *resident, uint residentSize, const byte *monste
 		result = 0xfd;
 		uint visited = 0;
 		while (resident[offset] < attribute) {
-			++offset; ++result;
-			if (++visited == 0x10000) return false;
+			++offset;
+			++result;
+			if (++visited == 0x10000)
+				return false;
 		}
 		return true;
 	};
 	byte adjustment;
-	if (!modifier(character[Data::kCurrentMight], adjustment)) return false;
+	if (!modifier(character[Data::kCurrentMight], adjustment))
+		return false;
 	resident[Data::kWeaponDamageBonus] += adjustment;
-	if (!modifier(character[Data::kCurrentAccuracy], adjustment)) return false;
+	if (!modifier(character[Data::kCurrentAccuracy], adjustment))
+		return false;
 	resident[Data::kWeaponBonus] += adjustment;
 	resident[Data::kWeaponBonus] += resident[Data::kBlessCounter];
 	for (uint i = 0; i < resident[Data::kWeaponSwingCount]; ++i) {
-		if (!roll(100, value)) return false;
+		if (!roll(100, value))
+			return false;
 		bool hit = (byte)value < 6;
 		if ((byte)value >= 9) {
 			uint16 limit = (character[Data::kCondition] & Data::kCursed ? 3 : 25) + resident[Data::kLevelAttackBonus];
 			limit = MIN<uint16>(limit, 250);
-			if (!roll(limit, value)) return false;
+			if (!roll(limit, value))
+				return false;
 			const uint16 attack = value + resident[Data::kWeaponBonus];
 			hit = attack > 255 || (attack > 10 && (uint16)((byte)attack - resident[Data::kPartyAttackCurse]) < 0x80 &&
 					resident[Data::kMonsterArmorClass] <= (byte)attack);
 		}
 		if (hit) {
-			if (!roll(resident[Data::kWeaponDieSides], value)) return false;
+			if (!roll(resident[Data::kWeaponDieSides], value))
+				return false;
 			byte damage = (byte)(value + resident[Data::kWeaponDamageBonus]);
-			if (damage > 250) damage = 1;
+			if (damage > 250)
+				damage = 1;
 			++resident[Data::kAttackHits];
 			WRITE_LE_UINT16(resident + Data::kAttackDamage, READ_LE_UINT16(resident + Data::kAttackDamage) + damage);
 		}
@@ -758,7 +888,8 @@ bool rollPartyWeaponAttack(byte *resident, uint residentSize, const byte *monste
 	if (resident[Data::kAttackHits])
 		WRITE_LE_UINT16(resident + Data::kAttackDamage, READ_LE_UINT16(resident + Data::kAttackDamage) + resident[Data::kHolyBonusCounter]);
 	if (!ranged) {
-		if (!roll(MIN<byte>(character[Data::kCurrentSpellLevel], 100) + 100, value)) return false;
+		if (!roll(MIN<byte>(character[Data::kCurrentSpellLevel], 100) + 100, value))
+			return false;
 		if (classId == Data::kRobber && ((byte)value > 90 || (byte)value < 5)) {
 			++resident[Data::kWeaponHitKind];
 			WRITE_LE_UINT16(resident + Data::kAttackDamage, READ_LE_UINT16(resident + Data::kAttackDamage) << 1);
@@ -771,28 +902,35 @@ bool rollPartyWeaponAttack(byte *resident, uint residentSize, const byte *monste
 }
 
 bool applyCombatMonsterDamage(byte *resident, uint residentSize, bool &lethal) {
-	if (!resident || residentSize < 0x10000) return false;
-	if (resident[Data::kTargetMonster] > 10) resident[Data::kTargetMonster] = 10;
+	if (!resident || residentSize < 0x10000)
+		return false;
+	if (resident[Data::kTargetMonster] > 10)
+		resident[Data::kTargetMonster] = 10;
 	const uint index = resident[Data::kTargetMonster];
 	const byte oldStatus = resident[Data::kMonsterConditions + index];
 	resident[Data::kMonsterConditions + index] = ((oldStatus <= 0x80 ? 0 : oldStatus) & 0xef) | 1;
 	const uint16 hp = READ_LE_UINT16(resident + Data::kMonsterHitPoints + 2 * index);
 	const uint16 damage = READ_LE_UINT16(resident + Data::kAttackDamage);
 	lethal = damage >= hp;
-	if (!lethal) WRITE_LE_UINT16(resident + Data::kMonsterHitPoints + 2 * index, hp - damage);
+	if (!lethal)
+		WRITE_LE_UINT16(resident + Data::kMonsterHitPoints + 2 * index, hp - damage);
 	return true;
 }
 
 bool addCombatMonsterRewards(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000 || resident[Data::kTargetMonster] > 10) return false;
+	if (!resident || residentSize < 0x10000 || resident[Data::kTargetMonster] > 10)
+		return false;
 	const byte id = resident[Data::kEncounterMonsterIds + resident[Data::kTargetMonster]];
 	const int16 count = READ_LE_INT16(resident + Data::kPartyCount);
-	if (count > 8) return false;
+	if (count > 8)
+		return false;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * i);
-		if (slot >= 48) return false;
+		if (slot >= 48)
+			return false;
 		byte *record = resident + Data::kRoster + slot * Data::kCharacterRecordSize;
-		if (record[Data::kQuestTargetId] && record[Data::kQuestTargetId] == id && (record[Data::kQuestFlags] & 1)) record[Data::kQuestFlags] |= 2;
+		if (record[Data::kQuestTargetId] && record[Data::kQuestTargetId] == id && (record[Data::kQuestFlags] & 1))
+			record[Data::kQuestFlags] |= 2;
 	}
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	auto roll = [&](uint16 high, uint16 &value) {
@@ -802,18 +940,24 @@ bool addCombatMonsterRewards(byte *resident, uint residentSize) {
 	};
 	uint16 value;
 	if (resident[Data::kMonsterDropsGems]) {
-		if (!roll(10, value)) return false;
+		if (!roll(10, value))
+			return false;
 		WRITE_LE_UINT16(resident + Data::kPendingGems, READ_LE_UINT16(resident + Data::kPendingGems) + value);
 	}
 	const byte goldMode = resident[Data::kMonsterGoldTier];
 	if (goldMode) {
 		byte scale = id;
-		if (goldMode == 2) scale >>= 4;
-		if (goldMode > 2) scale >>= 1;
-		if (!roll(scale, value)) return false;
+		if (goldMode == 2)
+			scale >>= 4;
+		if (goldMode > 2)
+			scale >>= 1;
+		if (!roll(scale, value))
+			return false;
 		scale += (byte)value;
-		if (!roll(50, value)) return false;
-		if (goldMode == 1) scale = 0;
+		if (!roll(50, value))
+			return false;
+		if (goldMode == 1)
+			scale = 0;
 		WRITE_LE_UINT32(resident + Data::kPendingGold, READ_LE_UINT32(resident + Data::kPendingGold) + value + 6 + (uint16)(scale * 256));
 	}
 	if (resident[Data::kMonsterLootTier] && resident[Data::kLootItemTier] <= resident[Data::kMonsterLootTier]) {
@@ -825,7 +969,8 @@ bool addCombatMonsterRewards(byte *resident, uint residentSize) {
 }
 
 bool removeCombatMonsterSlot(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000 || resident[Data::kTargetMonster] > 10) return false;
+	if (!resident || residentSize < 0x10000 || resident[Data::kTargetMonster] > 10)
+		return false;
 	--resident[Data::kEncounterMonsterCount];
 	resident[Data::kMonstersInMelee] = MIN<byte>(resident[Data::kMonstersInMelee], resident[Data::kEncounterMonsterCount]);
 	const uint end = MIN<uint>(resident[Data::kEncounterMonsterCount], 10);
@@ -843,7 +988,8 @@ bool removeCombatMonsterSlot(byte *resident, uint residentSize) {
 }
 
 bool finishCombatReserveDeath(byte *resident, uint residentSize, bool damageKill) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	if (resident[Data::kTargetMonster] >= 10) {
 		const byte remaining = resident[Data::kEncounterMonsterCount] - 9;
 		resident[Data::kEncounterMonsterCount] = 10;
@@ -856,14 +1002,18 @@ bool finishCombatReserveDeath(byte *resident, uint residentSize, bool damageKill
 }
 
 bool shareCombatExperience(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	const int16 count = READ_LE_INT16(resident + Data::kPartyCount);
-	if (count <= 0 || count > 8) return false;
+	if (count <= 0 || count > 8)
+		return false;
 	uint eligible = 0;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * i);
-		if (slot >= 48) return false;
-		if (resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] < Data::kTerminalCondition) ++eligible;
+		if (slot >= 48)
+			return false;
+		if (resident[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kCondition] < Data::kTerminalCondition)
+			++eligible;
 	}
 	const uint32 share = eligible ? READ_LE_UINT32(resident + Data::kBattleExperience) / eligible : 0;
 	WRITE_LE_UINT32(resident + Data::kBattleExperience, share);
@@ -877,7 +1027,8 @@ bool shareCombatExperience(byte *resident, uint residentSize) {
 }
 
 bool generateVictoryItems(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	auto roll = [&](uint16 high, uint16 &value) {
 		const bool ok = rng.range(1, high, value);
@@ -885,35 +1036,46 @@ bool generateVictoryItems(byte *resident, uint residentSize) {
 		return ok;
 	};
 	uint16 value;
-	if (!roll(100, value)) return false;
+	if (!roll(100, value))
+		return false;
 	const byte count = (byte)value < 11 ? 3 : (byte)value < 46 ? 2 : (byte)value < 91 ? 1 : 0;
 	for (byte slot = 0; slot < count; ++slot) {
-		if (resident[Data::kLootItemTier]) --resident[Data::kLootItemTier];
-		if (resident[Data::kLootItemTier] > 2) resident[Data::kLootItemTier] = 2;
-		if (!roll(100, value)) return false;
+		if (resident[Data::kLootItemTier])
+			--resident[Data::kLootItemTier];
+		if (resident[Data::kLootItemTier] > 2)
+			resident[Data::kLootItemTier] = 2;
+		if (!roll(100, value))
+			return false;
 		byte bucket = 0;
-		while (bucket < 7 && resident[Data::kLootCategoryThresholds + bucket] < (byte)value) ++bucket;
-		if (bucket >= 7) return false;
+		while (bucket < 7 && resident[Data::kLootCategoryThresholds + bucket] < (byte)value)
+			++bucket;
+		if (bucket >= 7)
+			return false;
 		const uint table = Data::kLootCategoryRanges + bucket * 4;
-		if (!roll(resident[table + 1 + resident[Data::kLootItemTier]], value)) return false;
+		if (!roll(resident[table + 1 + resident[Data::kLootItemTier]], value))
+			return false;
 		const byte item = resident[table] + (byte)value;
 		resident[Data::kPendingItems + slot] = item;
 		const uint itemRecord = Data::itemRecordOffset(item);
 		const byte charges = resident[itemRecord + Data::kItemUseEffect] ? resident[Data::kLootItemCharges + resident[Data::kLootItemTier]] : 0;
 		byte bonus = 0;
 		if (resident[itemRecord + Data::kItemAttributeBonus] != 0xf0 && resident[Data::kLootMonsterTier] > 1) {
-			if (!roll(7, value)) return false;
+			if (!roll(7, value))
+				return false;
 			bonus = (byte)value;
 			if (resident[Data::kLootMonsterTier] < 13) {
-				if (!roll(resident[Data::kLootMonsterTier], value)) return false;
+				if (!roll(resident[Data::kLootMonsterTier], value))
+					return false;
 				bonus = (byte)value;
 			}
 			if (resident[Data::kLootMonsterTier] == 13) {
-				if (!roll(21, value)) return false;
+				if (!roll(21, value))
+					return false;
 				bonus = (byte)(value + 11);
 			}
 			if (bonus > 4) {
-				if (!roll(100, value)) return false;
+				if (!roll(100, value))
+					return false;
 				bonus |= (byte)value < 41 ? 0x80 : (byte)value < 71 ? 0x40 : 0xc0;
 			}
 		}
@@ -924,14 +1086,18 @@ bool generateVictoryItems(byte *resident, uint residentSize) {
 }
 
 bool restoreCombatPartyState(byte *resident, uint residentSize) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	const int16 count = READ_LE_INT16(resident + Data::kPartyCount);
-	if (count > 8) return false;
+	if (count > 8)
+		return false;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(resident + Data::kPartyRosterIndices + 2 * i);
-		if (slot >= 48) return false;
+		if (slot >= 48)
+			return false;
 		byte *record = resident + Data::kRoster + slot * Data::kCharacterRecordSize;
-		for (uint j = 0; j < ARRAYSIZE(kBaseCombatFields); ++j) record[kCurrentCombatFields[j]] = record[kBaseCombatFields[j]];
+		for (uint j = 0; j < ARRAYSIZE(kBaseCombatFields); ++j)
+			record[kCurrentCombatFields[j]] = record[kBaseCombatFields[j]];
 	}
 	Common::copy(resident + Data::kPrecombatPartySlots, resident + Data::kPrecombatPartySlots + 8 * sizeof(uint16), resident + Data::kPartyRosterIndices);
 	WRITE_LE_UINT16(resident + Data::kPartyCount, READ_LE_UINT16(resident + Data::kPrecombatPartyCount));
@@ -945,11 +1111,13 @@ bool beginVictory(byte *state) {
 }
 
 void advanceMeleeRank(byte *state) {
-	if (state[Data::kMembersInMelee] < state[Data::kEncounterMonsterCount]) ++state[Data::kMembersInMelee];
+	if (state[Data::kMembersInMelee] < state[Data::kEncounterMonsterCount])
+		++state[Data::kMembersInMelee];
 }
 
 BattleEnd finishCombat(byte *state, uint size) {
-	if (!state[Data::kEncounterMonsterCount]) return BattleEnd::victory;
+	if (!state[Data::kEncounterMonsterCount])
+		return BattleEnd::victory;
 	if ((state[Data::kPartyMemberEscaped] || state[Data::kTimeDistortionCounter]) &&
 			!Game::applyPartyRetreat(state, size)) return BattleEnd::invalid;
 	return BattleEnd::leave;
@@ -990,10 +1158,14 @@ TouchKind monsterTouchKind(byte effect) {
 MonsterSpecialKind monsterSpecialKind(byte effect) {
 	const bool area = effect < 2 || (effect >= 3 && effect <= 9) || effect == 14 || effect == 17 ||
 		effect == 18 || effect == 22 || effect == 24 || effect == 26 || effect == 29 || effect == 31;
-	if (area) return MonsterSpecialKind::area;
-	if (effect == 2) return MonsterSpecialKind::curse;
-	if (effect >= 11 && effect <= 13) return MonsterSpecialKind::party;
-	if (effect == 15 || effect == 21 || effect == 23 || effect == 25 || effect == 27) return MonsterSpecialKind::damage;
+	if (area)
+		return MonsterSpecialKind::area;
+	if (effect == 2)
+		return MonsterSpecialKind::curse;
+	if (effect >= 11 && effect <= 13)
+		return MonsterSpecialKind::party;
+	if (effect == 15 || effect == 21 || effect == 23 || effect == 25 || effect == 27)
+		return MonsterSpecialKind::damage;
 	return effect < 32 ? MonsterSpecialKind::condition : MonsterSpecialKind::invalid;
 }
 
@@ -1026,8 +1198,10 @@ void resetBattleFlags(byte *state) {
 
 bool applyMonsterAttack(byte *state, uint size, uint16 record, uint16 damage, bool rangedAttack) {
 	state[Data::kSuppressMonsterTouch] = 0;
-	if (state[Data::kPowerShieldCounter]) damage >>= 1;
-	if (!rangedAttack && state[Data::kShieldCounter]) damage >>= 1;
+	if (state[Data::kPowerShieldCounter])
+		damage >>= 1;
+	if (!rangedAttack && state[Data::kShieldCounter])
+		damage >>= 1;
 	WRITE_LE_UINT16(&state[Data::kAttackDamage], damage);
 	byte reduction = 0, magic = 0, resistance = 0xff;
 	if (!Game::applyCharacterDamage(state, size,
@@ -1045,25 +1219,30 @@ bool beginMonsterAttack(byte *state, uint size, bool rangedAttack, uint16 &recor
 		return false;
 	const uint target = state[Data::kTargetPartyMember];
 	const uint16 slot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + target * 2]);
-	if (slot >= 48) return false;
+	if (slot >= 48)
+		return false;
 	record = Data::kRoster + slot * Data::kCharacterRecordSize;
 	verb = 0;
 	uint length = 0;
-	while (length < Data::kCharacterRecordSize && state[record + length]) ++length;
-	if (length == Data::kCharacterRecordSize) return false;
+	while (length < Data::kCharacterRecordSize && state[record + length])
+		++length;
+	if (length == Data::kCharacterRecordSize)
+		return false;
 	return rangedAttack || rollAttackVerb(state, verb);
 }
 
 bool loadLastVisibleMonster(byte *state, uint size, const byte *monsters, uint monsterSize) {
 	const byte count = state[Data::kEncounterMonsterCount];
-	if (!count) return true;
+	if (!count)
+		return true;
 	const uint id = state[Data::kEncounterMonsterIds + MIN<byte>(count - 1, 10)];
 	return (id + 1) * 26 <= monsterSize && Data::decodeEncounterMonster(monsters + id * 26, 26, state, size);
 }
 
 byte *actingPartyMember(byte *state) {
 	const byte index = state[Data::kActingPartyMember];
-	if (index >= 8 || index >= READ_LE_UINT16(&state[Data::kPartyCount])) return nullptr;
+	if (index >= 8 || index >= READ_LE_UINT16(&state[Data::kPartyCount]))
+		return nullptr;
 	const uint16 slot = READ_LE_UINT16(&state[Data::kPartyRosterIndices + index * 2]);
 	return slot < 48 ? state + Data::kRoster + slot * Data::kCharacterRecordSize : nullptr;
 }

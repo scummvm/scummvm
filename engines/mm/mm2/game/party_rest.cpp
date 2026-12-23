@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -36,30 +37,43 @@ bool canRestHere(const byte *resident) {
 static bool payRestHirelings(byte *resident, uint residentSize, bool &paid) {
 	uint32 hirelingGold = 0;
 	for (int16 i = 0; i < Data::partyMemberCount(resident); ++i) {
-		uint16 record; int16 roster;
-		if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
-		if (roster >= 24) hirelingGold += READ_LE_UINT32(resident + record + Data::kGold);
+		uint16 record;
+		int16 roster;
+		if (!Data::getPartyRecordOffset(resident, i, record, roster))
+			return false;
+		if (roster >= 24)
+			hirelingGold += READ_LE_UINT32(resident + record + Data::kGold);
 	}
 	return Data::deductPartyGold(resident, residentSize, hirelingGold, paid);
 }
 
 bool completeRest(byte *resident, uint residentSize, RestServices &services) {
 	bool paid;
-	if (!payRestHirelings(resident, residentSize, paid)) return false;
-	if (!paid) { services.drawCenteredMessage("Not enough gold - Dismiss hirelings"); return true; }
+	if (!payRestHirelings(resident, residentSize, paid))
+		return false;
+	if (!paid) {
+		services.drawCenteredMessage("Not enough gold - Dismiss hirelings");
+		return true;
+	}
 	const byte oldLatch = resident[Data::kShelter];
 	resident[Data::kShelter] = 0;
 	if (resident[Data::kCurrentCellFlags] < 0x80 && !resident[Data::kGuardDog] && !oldLatch) {
 		uint16 roll;
-		if (!residentRandomRange(resident, 1, 50, roll)) return false;
+		if (!residentRandomRange(resident, 1, 50, roll))
+			return false;
 		if (roll == 2) {
 			for (int16 i = 0; i < Data::partyMemberCount(resident); ++i) {
-				uint16 record; int16 roster;
-				if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
-				if (resident[record + Data::kCondition] < Data::kTerminalCondition) resident[record + Data::kCondition] |= Data::kAsleep;
+				uint16 record;
+				int16 roster;
+				if (!Data::getPartyRecordOffset(resident, i, record, roster))
+					return false;
+				if (resident[record + Data::kCondition] < Data::kTerminalCondition)
+					resident[record + Data::kCondition] |= Data::kAsleep;
 			}
-			resident[Data::kEncounterMode] = Data::kMonstersSurprise; resident[Data::kEncounterMonsterCount] = 0;
-			for (uint16 i = 0; i < 11; ++i) resident[Data::kEncounterMonsterIds + i] = 0;
+			resident[Data::kEncounterMode] = Data::kMonstersSurprise;
+			resident[Data::kEncounterMonsterCount] = 0;
+			for (uint16 i = 0; i < 11; ++i)
+				resident[Data::kEncounterMonsterIds + i] = 0;
 			return services.startRestEncounter();
 		}
 	}
@@ -68,56 +82,78 @@ bool completeRest(byte *resident, uint residentSize, RestServices &services) {
 	resident[Data::kWizardEye] = resident[Data::kEagleEye] = resident[Data::kPartyAttackCurse] = 0;
 	resident[Data::kEarthTransmutation] = resident[Data::kFireTransmutation] = resident[Data::kAirTransmutation] = resident[Data::kWaterTransmutation] = 0;
 	for (int16 i = 0; i < Data::partyMemberCount(resident); ++i) {
-		uint16 record; int16 roster;
-		if (!Data::getPartyRecordOffset(resident, i, record, roster)) return false;
-		if (resident[record + Data::kCondition] >= Data::kTerminalCondition) continue;
+		uint16 record;
+		int16 roster;
+		if (!Data::getPartyRecordOffset(resident, i, record, roster))
+			return false;
+		if (resident[record + Data::kCondition] >= Data::kTerminalCondition)
+			continue;
 		resident[record + Data::kCondition] &= Data::kCursed | Data::kDiseased | Data::kPoisoned;
 		if (resident[record + Data::kAgeYears] > 79) {
 			uint16 roll;
-			if (!residentRandomRange(resident, 1, 100, roll)) return false;
-			if ((int16)roll < 50) resident[record + Data::kCondition] = Data::kDead;
+			if (!residentRandomRange(resident, 1, 100, roll))
+				return false;
+			if ((int16)roll < 50)
+				resident[record + Data::kCondition] = Data::kDead;
 		}
-		if (!READ_LE_UINT16(resident + record + Data::kHitPoints)) WRITE_LE_UINT16(resident + record + Data::kHitPoints, 1);
+		if (!READ_LE_UINT16(resident + record + Data::kHitPoints))
+			WRITE_LE_UINT16(resident + record + Data::kHitPoints, 1);
 		const uint16 maximum = (resident[record + Data::kCondition] & Data::kPoisoned) ?
 			READ_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints) >> 1 : READ_LE_UINT16(resident + record + Data::kBaseMaxHitPoints);
 		WRITE_LE_UINT16(resident + record + Data::kCurrentMaxHitPoints, maximum);
 		if (resident[record + Data::kFood]) {
 			--resident[record + Data::kFood];
-			if (!(resident[record + Data::kCondition] & Data::kDiseased)) WRITE_LE_UINT16(resident + record + Data::kHitPoints, maximum);
+			if (!(resident[record + Data::kCondition] & Data::kDiseased))
+				WRITE_LE_UINT16(resident + record + Data::kHitPoints, maximum);
 			if (resident[record + Data::kBaseSpellLevel]) {
 				const byte classId = resident[record + Data::kClass];
 				const byte attribute = resident[record + ((classId == Data::kSorcerer || classId == Data::kArcher) ? Data::kBaseIntelligence : Data::kBasePersonality)];
 				byte modifier;
-				if (!Data::getAttributeModifier(resident, attribute, modifier)) return false;
-				if (modifier > 0xf1) modifier = 0;
+				if (!Data::getAttributeModifier(resident, attribute, modifier))
+					return false;
+				if (modifier > 0xf1)
+					modifier = 0;
 				WRITE_LE_UINT16(resident + record + Data::kMaxSpellPoints, (uint16)(resident[record + Data::kBaseLevel] * (modifier + 3)));
 			}
-			resident[record + Data::kCurrentMight] = resident[record + Data::kBaseMight]; resident[record + Data::kCurrentAccuracy] = resident[record + Data::kBaseAccuracy];
-			resident[record + Data::kCurrentPersonality] = resident[record + Data::kBasePersonality]; resident[record + Data::kCurrentIntelligence] = resident[record + Data::kBaseIntelligence];
-			resident[record + Data::kCurrentLevel] = resident[record + Data::kBaseLevel]; resident[record + Data::kCurrentSpellLevel] = resident[record + Data::kBaseSpellLevel];
-			resident[record + Data::kCurrentSpeed] = resident[record + Data::kBaseSpeed]; resident[record + Data::kCurrentEndurance] = resident[record + Data::kBaseEndurance];
+			resident[record + Data::kCurrentMight] = resident[record + Data::kBaseMight];
+			resident[record + Data::kCurrentAccuracy] = resident[record + Data::kBaseAccuracy];
+			resident[record + Data::kCurrentPersonality] = resident[record + Data::kBasePersonality];
+			resident[record + Data::kCurrentIntelligence] = resident[record + Data::kBaseIntelligence];
+			resident[record + Data::kCurrentLevel] = resident[record + Data::kBaseLevel];
+			resident[record + Data::kCurrentSpellLevel] = resident[record + Data::kBaseSpellLevel];
+			resident[record + Data::kCurrentSpeed] = resident[record + Data::kBaseSpeed];
+			resident[record + Data::kCurrentEndurance] = resident[record + Data::kBaseEndurance];
 			resident[record + Data::kCurrentLuck] = resident[record + Data::kBaseLuck];
 			WRITE_LE_UINT16(resident + record + Data::kSpellPoints, READ_LE_UINT16(resident + record + Data::kMaxSpellPoints));
 		}
 	}
 	for (int16 i = 0; i < Data::partyMemberCount(resident); ++i) {
-		uint16 record; int16 roster; byte bonus;
-		if (!Data::getPartyRecordOffset(resident, i, record, roster) || !Data::getAttributeModifier(resident, resident[record + Data::kBaseSpeed], bonus)) return false;
-		if (bonus >= 0xf0) bonus = 0;
+		uint16 record;
+		int16 roster;
+		byte bonus;
+		if (!Data::getPartyRecordOffset(resident, i, record, roster) || !Data::getAttributeModifier(resident, resident[record + Data::kBaseSpeed], bonus))
+			return false;
+		if (bonus >= 0xf0)
+			bonus = 0;
 		const uint16 armor = (uint16)resident[record + Data::kEquipmentArmorClass] + bonus;
 		resident[record + Data::kArmorClass] = armor >= 0x100 ? 0xff : (byte)armor;
 	}
-	if (!services.advanceRestTime(85)) return false;
+	if (!services.advanceRestTime(85))
+		return false;
 	if (READ_LE_INT16(resident + Data::kCalendarIndex) != 9) {
 		uint16 roll;
-		if (!residentRandomRange(resident, 1, 60, roll)) return false;
+		if (!residentRandomRange(resident, 1, 60, roll))
+			return false;
 		if ((int16)roll < 10) {
 			WRITE_LE_UINT16(resident + Data::kCalendarIndex, 9);
-			if (!services.restMapTransition(0, 0xff, 0xff)) return false;
-			resident[Data::kCheckTileEvent] = 1; resident[Data::kViewRefreshMode] = 1;
+			if (!services.restMapTransition(0, 0xff, 0xff))
+				return false;
+			resident[Data::kCheckTileEvent] = 1;
+			resident[Data::kViewRefreshMode] = 1;
 		}
 	}
-	services.redrawRestParty(); services.drawCenteredMessage("Rest complete, no encounters.");
+	services.redrawRestParty();
+	services.drawCenteredMessage("Rest complete, no encounters.");
 	return true;
 }
 

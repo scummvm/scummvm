@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GAME_COMBAT_SPELLS_H
@@ -27,10 +28,15 @@
 
 namespace MM {
 namespace MM2 {
-namespace Maps { class MapData; }
+namespace Maps {
+
+class MapData;
+
+} // namespace Maps
 namespace Game {
 
 enum PartyBoost { kInvalidBoost, kHeroismApplied, kFrenzyAttack, kBoostFailed };
+
 PartyBoost castCombatBoost(byte *state, byte target, uint16 spellId);
 
 struct SpellHit {
@@ -38,6 +44,7 @@ struct SpellHit {
 	byte effect = 0;
 	uint16 points = 0;
 };
+
 bool resolveSpellHit(byte *state, uint size, byte first, byte kind, SpellHit &hit);
 
 struct CombatSpellEffect {
@@ -68,16 +75,24 @@ enum class CastPreparation { ready, unsupported, invalid };
 enum class CastOutcome { finish, failed, secondFailure, itemFailed, cancelItem, banish, offense, partyTarget, partyWide };
 
 void cancelCombatItem(const CombatCast &cast, byte *state);
+
 bool completeCombatCast(const CombatCast &cast, byte *state);
+
 bool consumeItemTurn(byte *state);
+
 CastPreparation prepareCombatCast(CombatCast &cast, byte *state, uint size, byte *caster, uint16 spellId, bool item);
+
 CastOutcome resolveCombatCast(const CombatCast &cast, byte *state, bool cancelled, byte target);
+
 bool settleCombatCast(const CombatCast &cast, byte *state, uint size, byte *caster, bool &refreshParty);
 
 bool healMoonRayParty(byte *state);
+
 bool prepareEncasement(byte *state, byte &kind);
+
 bool rollOffensiveSpell(byte *state, const byte *character, uint16 spellId, byte target, byte available,
 		const CombatSpellEffect &effect, byte &spellCount);
+
 bool useDivineIntervention(byte *state, byte *character, bool &succeeded);
 
 bool getCombatSpellEffect(uint16 spellId, CombatSpellEffect &effect);
@@ -95,7 +110,9 @@ struct MonsterSpellResult {
 	char name[15] = {};
 	bool showRemoval = false, fled = false;
 };
+
 bool completeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, const SpellHit &hit);
+
 bool strikeSpellTarget(SpellHits &hits, byte *state, uint size, const byte *monsters, uint monsterSize, MonsterSpellResult &result);
 
 struct UndeadTargets {
@@ -107,33 +124,52 @@ struct PartyTargets {
 	uint16 damage = 0;
 	bool area = false, restore = false;
 };
+
 void advanceSpellHit(SpellHits &hits, byte *state);
+
 bool beginBanish(UndeadTargets &undead, byte *state, const byte *character, uint16 spell);
+
 bool beginSpellHits(SpellHits &hits, byte *state, byte count, byte first, byte kind, bool monster);
+
 bool hasNextSpellHit(const SpellHits &hits, byte *state);
 enum class BanishStep { invalid, removed, done, failed };
+
 BanishStep nextBanish(UndeadTargets &undead, byte *state, uint size, const byte *monsters, uint monsterSize);
+
 bool prepareAreaHits(PartyTargets &targets, byte *state, uint size, byte effect, byte index, bool area);
+
 bool prepareConditionHits(PartyTargets &targets, byte *state, uint size, byte effect);
+
 void restoreAreaHit(PartyTargets &targets, byte *state);
 enum class PartyCastResult { invalid, silent, blocked, failed, applied };
+
 bool castCombatHealing(const CombatCast &cast, byte *state, uint size, byte target, bool &applied);
+
 PartyCastResult castCombatParty(const CombatCast &cast, byte *state, uint size, byte *character);
+
 void endConditionTargets(const PartyTargets &targets, byte *state);
+
 bool finishOffensiveSpell(const CombatCast &cast, byte *state);
+
 bool nextConditionTarget(PartyTargets &targets, byte *state, uint size, uint16 &record, SpecialConditionResult &result);
 enum class AreaEnd { invalid, juggled, removeAttacker, done };
+
 AreaEnd endAreaHits(const PartyTargets &targets, byte *state, uint size, const byte *monsters, uint monsterSize);
 
 void beginCastSelection(byte *state, bool item);
+
 bool finishSpellRemoval(byte *state, uint size, SpellHits *hits);
+
 bool loadSpellTarget(byte *state, uint size, byte first, const byte *monsters, uint monsterSize);
+
 bool removeBanishedMonster(byte *state, uint size, byte target);
 
-
 enum class ItemSpellCheck { invalid, unavailable, checked };
+
 ItemSpellCheck checkCombatItemSpell(const byte *state, byte itemSpell, const Maps::MapData &map, byte &spellError);
+
 void discardBlockedCosts(const CombatCast &cast, byte *state);
+
 AreaHit nextAreaTarget(PartyTargets &targets, byte *state, uint size, uint16 &record);
 
 } // namespace Game

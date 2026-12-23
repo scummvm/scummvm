@@ -97,19 +97,24 @@ enum KeybindingMode {
 class MetaEngine {
 public:
 	static KeybindingMode getKeybindingMode();
+
 	static Common::KeymapArray initKeymaps();
+
 	static void setKeybindingMode(KeybindingMode mode);
 
 	static Common::KeyState getActionKeyState(KeybindingAction action);
+
 	static int getActionNativeKey(KeybindingAction action);
 };
 
 class KeybindingModeScope {
-private:
-	KeybindingMode _previous;
 public:
 	KeybindingModeScope(KeybindingMode mode);
+
 	~KeybindingModeScope();
+
+private:
+	KeybindingMode _previous;
 };
 
 } // namespace MM2

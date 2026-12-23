@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/algorithm.h"
@@ -45,28 +46,46 @@ bool decodeEncounterMonster(const byte *packed, uint packedSize, byte *resident,
 		experience *= 1000;
 	WRITE_LE_UINT32(resident + kDecodedMonsterExperience, experience);
 	const byte *a = packed + 16;
-	resident[kMonsterAcceptsGems] = !!(a[0] & 0x80); resident[kMonsterAcceptsGold] = !!(a[0] & 0x40);
-	resident[kMonsterAcceptsFood] = !!(a[0] & 0x20); resident[kMonsterDropsGems] = !!(a[0] & 4);
-	resident[kMonsterLootTier] = a[0] & 3; resident[kMonsterGoldTier] = (a[0] >> 3) & 3;
-	resident[kMonsterSpecialAttack] = a[1] & 0x1f; resident[kMonsterSpecialChance] = resident[Data::kMonsterChanceValues + ((a[1] & 0xe0) >> 4)];
-	resident[kMonsterIsUndead] = !!(a[2] & 0x80); resident[kMonsterHasRangedAttack] = !!(a[2] & 0x40);
-	resident[kMonsterTouchDisabled] = !!(a[2] & 0x20); resident[kMonsterTouchEffect] = a[2] & 0x1f;
-	resident[kMonsterMultiplies] = !!(a[3] & 0x80); resident[kMonsterGroupSize] = (a[3] & 15) + 1;
-	if (a[3] & 0x10) resident[kMonsterGroupSize] *= 10;
+	resident[kMonsterAcceptsGems] = !!(a[0] & 0x80);
+	resident[kMonsterAcceptsGold] = !!(a[0] & 0x40);
+	resident[kMonsterAcceptsFood] = !!(a[0] & 0x20);
+	resident[kMonsterDropsGems] = !!(a[0] & 4);
+	resident[kMonsterLootTier] = a[0] & 3;
+	resident[kMonsterGoldTier] = (a[0] >> 3) & 3;
+	resident[kMonsterSpecialAttack] = a[1] & 0x1f;
+	resident[kMonsterSpecialChance] = resident[Data::kMonsterChanceValues + ((a[1] & 0xe0) >> 4)];
+	resident[kMonsterIsUndead] = !!(a[2] & 0x80);
+	resident[kMonsterHasRangedAttack] = !!(a[2] & 0x40);
+	resident[kMonsterTouchDisabled] = !!(a[2] & 0x20);
+	resident[kMonsterTouchEffect] = a[2] & 0x1f;
+	resident[kMonsterMultiplies] = !!(a[3] & 0x80);
+	resident[kMonsterGroupSize] = (a[3] & 15) + 1;
+	if (a[3] & 0x10)
+		resident[kMonsterGroupSize] *= 10;
 	resident[kMonsterFleeTier] = (a[3] >> 5) & 3;
-	resident[kMonsterDamageDice] = (a[4] & 15) + 1; resident[kMonsterSpecialUses] = (a[4] >> 4) + 1;
+	resident[kMonsterDamageDice] = (a[4] & 15) + 1;
+	resident[kMonsterSpecialUses] = (a[4] >> 4) + 1;
 	resident[kMonsterPictureId] = a[5] & 0x7f;
-	out[0x26] = !!(a[6] & 0x80); resident[kMonsterTakesFrontRank] = !!(a[6] & 0x40);
+	out[0x26] = !!(a[6] & 0x80);
+	resident[kMonsterTakesFrontRank] = !!(a[6] & 0x40);
 	resident[kMonsterArmorClass] = (a[6] & 0x1f) + 1;
-	if (a[6] & 0x20) resident[kMonsterArmorClass] *= 10;
-	out[0x29] = !!(a[7] & 0x80); out[0x28] = !!(a[7] & 0x40);
+	if (a[6] & 0x20)
+		resident[kMonsterArmorClass] *= 10;
+	out[0x29] = !!(a[7] & 0x80);
+	out[0x28] = !!(a[7] & 0x40);
 	resident[kMonsterDamageDieSides] = (a[7] & 0x1f) + 1;
-	if (a[7] & 0x20) resident[kMonsterDamageDieSides] = resident[kMonsterDamageDieSides] > 25 ? 250 : resident[kMonsterDamageDieSides] * 10;
-	out[0x2b] = !!(a[8] & 0x80); out[0x2a] = !!(a[8] & 0x40);
+	if (a[7] & 0x20)
+		resident[kMonsterDamageDieSides] = resident[kMonsterDamageDieSides] > 25 ? 250 : resident[kMonsterDamageDieSides] * 10;
+	out[0x2b] = !!(a[8] & 0x80);
+	out[0x2a] = !!(a[8] & 0x40);
 	resident[kMonsterSpeed] = (a[8] & 0x1f) + 1;
-	if (a[8] & 0x20) resident[kMonsterSpeed] = resident[kMonsterSpeed] > 25 ? 250 : resident[kMonsterSpeed] * 10;
-	out[0x2d] = !!(a[9] & 1); out[0x2c] = !!(a[9] & 2); resident[kMonsterWeaponImmunity] = !!(a[9] & 4);
-	resident[kMonsterSexRestriction] = (a[9] >> 3) & 3; resident[kMonsterMagicResistance] = resident[Data::kMonsterChanceValues + (a[9] >> 5)];
+	if (a[8] & 0x20)
+		resident[kMonsterSpeed] = resident[kMonsterSpeed] > 25 ? 250 : resident[kMonsterSpeed] * 10;
+	out[0x2d] = !!(a[9] & 1);
+	out[0x2c] = !!(a[9] & 2);
+	resident[kMonsterWeaponImmunity] = !!(a[9] & 4);
+	resident[kMonsterSexRestriction] = (a[9] >> 3) & 3;
+	resident[kMonsterMagicResistance] = resident[Data::kMonsterChanceValues + (a[9] >> 5)];
 	return true;
 }
 

@@ -35,7 +35,6 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-
 static const char *const kTownNames[] = {
 	"Middlegate", "Atlantium", "Tundara", "Vulcania", "Sansobar"
 };

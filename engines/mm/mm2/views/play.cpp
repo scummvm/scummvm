@@ -77,8 +77,10 @@ bool PlayView::advance() {
 	Common::Array<byte> &resident = engine._playState.resident;
 	while (!engine.shouldQuit()) {
 		if (effectPending()) {
-			if (!advanceEffect(g_system->getMillis())) return false;
-			if (effectPending()) return true;
+			if (!advanceEffect(g_system->getMillis()))
+				return false;
+			if (effectPending())
+				return true;
 		}
 		const bool resume = engine.hasPendingRestore();
 		if (resume) {
@@ -107,7 +109,8 @@ bool PlayView::advance() {
 				if (services.isTurnSuspended()) {
 					if (engine.focusedView() == &engine._views->_partyRecovery && engine._views->_partyRecovery.isDeath())
 						_phase = kAfterDeath;
-					else _phase = engine.focusedView() == &engine._views->_search ? kAfterSearch : kAfterTileEvent;
+					else
+						_phase = engine.focusedView() == &engine._views->_search ? kAfterSearch : kAfterTileEvent;
 					return true;
 				}
 				if (needsInput)
@@ -127,7 +130,8 @@ bool PlayView::advance() {
 				_phase = kAfterCommand;
 				return true;
 			}
-			if (effectPending()) return true;
+			if (effectPending())
+				return true;
 			noInputTurn = !key;
 		}
 		if (!Game::finishPlayTurn(resident.data(), resident.size(), services))

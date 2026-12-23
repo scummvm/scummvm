@@ -168,7 +168,8 @@ bool Combat::applySpellMonsters(byte count, byte first, byte kind, const Common:
 	if (Game::beginSpellHits(_hits, state, count, first, kind, monster)) {
 		clearResults();
 		const Common::String message = casterName + " casts a spell:";
-		if (!setResult(0, message)) return false;
+		if (!setResult(0, message))
+			return false;
 	}
 	return nextSpellHit();
 }
@@ -179,17 +180,23 @@ bool Combat::banishNext() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	const Game::BanishStep step = Game::nextBanish(_undead, residentState.data(), residentState.size(), encounterMonsters.data(), encounterMonsters.size());
-	if (step == Game::BanishStep::invalid) return false;
-	if (step == Game::BanishStep::done) return finishSpell();
-	if (step == Game::BanishStep::failed) return spellMessage(false, kCastResult);
+	if (step == Game::BanishStep::invalid)
+		return false;
+	if (step == Game::BanishStep::done)
+		return finishSpell();
+	if (step == Game::BanishStep::failed)
+		return spellMessage(false, kCastResult);
 	Common::String monsterName = Data::monsterName(residentState.data());
 	clearResults();
 	const Common::String message = monsterName + " is eradicated!";
-	if (!setResult(0, message)) return false;
-	if (!Game::removeBanishedMonster(residentState.data(), residentState.size(), _undead.target) || !refreshMonsterList()) return false;
+	if (!setResult(0, message))
+		return false;
+	if (!Game::removeBanishedMonster(residentState.data(), residentState.size(), _undead.target) || !refreshMonsterList())
+		return false;
 	return playSound(8, [this]() {
 		auto &state = g_engine->playResidentState();
-		if (!Game::finishSpellRemoval(state.data(), state.size(), nullptr)) return false;
+		if (!Game::finishSpellRemoval(state.data(), state.size(), nullptr))
+			return false;
 		g_engine->updateScreen();
 		return pace(kBanish);
 	});
@@ -198,8 +205,10 @@ bool Combat::banishNext() {
 bool Combat::beginBanish() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *character = activeCharacter();
-	if (!character) return false;
-	if (!Game::beginBanish(_undead, residentState.data(), character, _cast.id)) return finishSpell();
+	if (!character)
+		return false;
+	if (!Game::beginBanish(_undead, residentState.data(), character, _cast.id))
+		return finishSpell();
 	return banishNext();
 }
 
@@ -208,9 +217,11 @@ bool Combat::beginOffense(byte target) {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	byte *character = activeCharacter();
-	if (!character) return false;
+	if (!character)
+		return false;
 	Common::String name;
-	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i) name += (char)character[i];
+	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i)
+		name += (char)character[i];
 	const uint16 spellId = _cast.id;
 	if (spellId == Game::kIdentifyMonster) {
 		const uint id = residentState[Data::kEncounterMonsterIds + target];
@@ -223,11 +234,14 @@ bool Combat::beginOffense(byte target) {
 		return waitMonster();
 	}
 	byte spellCount;
-	if (!Game::rollOffensiveSpell(residentState.data(), character, spellId, target, _cast.available, _cast.effect, spellCount)) return false;
+	if (!Game::rollOffensiveSpell(residentState.data(), character, spellId, target, _cast.available, _cast.effect, spellCount))
+		return false;
 	uint trimmed = name.size();
-	while (trimmed > 1 && name[trimmed - 1] == ' ') --trimmed;
+	while (trimmed > 1 && name[trimmed - 1] == ' ')
+		--trimmed;
 	Common::String casterName;
-	for (uint i = 0; i < trimmed; ++i) casterName += name[i];
+	for (uint i = 0; i < trimmed; ++i)
+		casterName += name[i];
 	return applySpellMonsters(spellCount, target, _cast.effect.kind, casterName);
 }
 
@@ -249,41 +263,52 @@ bool Combat::cancelItem() {
 bool Combat::castOnAll() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *character = activeCharacter();
-	if (!character) return false;
+	if (!character)
+		return false;
 	const bool cast2 = !_cast.firstOverlay;
 	const Game::PartyCastResult result = Game::castCombatParty(_cast, residentState.data(), residentState.size(), character);
-	if (result == Game::PartyCastResult::invalid) return false;
-	if (result == Game::PartyCastResult::silent) return finishSpell();
+	if (result == Game::PartyCastResult::invalid)
+		return false;
+	if (result == Game::PartyCastResult::silent)
+		return finishSpell();
 	if (result == Game::PartyCastResult::applied)
 		return spellMessage(true, kCastResult);
 	_notice = "* Spell Failed *";
 	_noticeColumn = result == Game::PartyCastResult::blocked && !cast2 ? 12 : 14;
 	_display = Display::notice;
 	present();
-	return playSound(9, [this]() { return waitSpellResult(kCastResult); });
+	return playSound(9, [this]() {
+		return waitSpellResult(kCastResult);
+	});
 }
 
 bool Combat::castOnParty(byte target) {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *character = activeCharacter();
-	if (!character) return false;
+	if (!character)
+		return false;
 	Common::String name;
-	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i) name += (char)character[i];
+	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i)
+		name += (char)character[i];
 	const uint16 spellId = _cast.id;
 	if (!_cast.firstOverlay) {
 		const Game::PartyBoost boost = Game::castCombatBoost(residentState.data(), target, spellId);
-		if (boost == Game::kInvalidBoost) return false;
+		if (boost == Game::kInvalidBoost)
+			return false;
 		if (boost == Game::kFrenzyAttack) {
 			uint trimmed = name.size();
-			while (trimmed > 1 && name[trimmed - 1] == ' ') --trimmed;
+			while (trimmed > 1 && name[trimmed - 1] == ' ')
+				--trimmed;
 			Common::String casterName;
-			for (uint i = 0; i < trimmed; ++i) casterName += name[i];
+			for (uint i = 0; i < trimmed; ++i)
+				casterName += name[i];
 			return applySpellMonsters(10, 0, 0, casterName);
 		}
 		return spellMessage(boost == Game::kHeroismApplied, kCastResult);
 	}
 	bool applied;
-	if (!Game::castCombatHealing(_cast, residentState.data(), residentState.size(), target, applied)) return false;
+	if (!Game::castCombatHealing(_cast, residentState.data(), residentState.size(), target, applied))
+		return false;
 	return spellMessage(applied, kCastResult);
 }
 
@@ -291,7 +316,8 @@ bool Combat::castSpell(uint16 spellId) {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *character = activeCharacter();
-	if (!character) return false;
+	if (!character)
+		return false;
 	bool ceiling;
 	if (!engine._mapData.getCellCeiling(engine._playState.mapId, engine._playState.x, engine._playState.y, ceiling))
 		return false;
@@ -299,7 +325,8 @@ bool Combat::castSpell(uint16 spellId) {
 	if (!Game::checkSpellRequirements(residentState.data(), residentState.size(), character, Data::kCharacterRecordSize,
 			residentState.data() + Data::kSpellMetadata + spellId * 2, spellId, ceiling, spellError)) {
 		if (spellError) {
-			if (spellError > 6) return false;
+			if (spellError > 6)
+				return false;
 			_spellError = spellError;
 			_display = Display::error;
 			present();
@@ -344,21 +371,25 @@ bool Combat::chooseCommand(uint16 key) {
 		return waitMonster();
 	} else if (key == 'U') {
 		byte *state = residentState.data();
-		if (!g_engine->resources().loadItemRecords(state, residentState.size())) return false;
+		if (!g_engine->resources().loadItemRecords(state, residentState.size()))
+			return false;
 		Game::beginCastSelection(state, true);
 		show(Display::item);
 		_phase = kItem;
 		return waitMonster();
 	} else if (key == 'R') {
 		bool escaped;
-		if (!Game::attemptCombatEscape(residentState.data(), residentState.size(), escaped)) return false;
-		if (escaped && READ_LE_UINT16(&residentState[Data::kPartyCount]) && !redrawCombatParty()) return false;
+		if (!Game::attemptCombatEscape(residentState.data(), residentState.size(), escaped))
+			return false;
+		if (escaped && READ_LE_UINT16(&residentState[Data::kPartyCount]) && !redrawCombatParty())
+			return false;
 	} else if (key == 'E') {
 		_display = Display::none;
 		_phase = kExchange;
 		waitChild();
 		return engine._views->_partyOrder.reorder(index);
-	} else if (key != 'B' && key != 1) return false;
+	} else if (key != 'B' && key != 1)
+		return false;
 	return endTurn();
 }
 
@@ -386,7 +417,10 @@ bool Combat::drawAttack() {
 		AttackWindow(MM2Engine &engine, byte color) : _engine(engine), _color(color) {}
 		byte cursorColumn() const override { return _state.column; }
 		byte cursorRow() const override { return _state.row; }
-		bool setCursor(byte column, byte row) override { _state.setCursor(column, row); return true; }
+		bool setCursor(byte column, byte row) override {
+			_state.setCursor(column, row);
+			return true;
+		}
 		bool writeCharacter(byte character) override { return _state.writeCharacter(character, *this); }
 		bool drawCharacter(byte column, byte row, byte character) override {
 			_engine.getScreen()->drawText(column, row, Gfx::glyphString(character), _highlight ? 0 : _color,
@@ -399,17 +433,25 @@ bool Combat::drawAttack() {
 			return Gfx::writeWrappedText(text, Common::String(text).size() + 1, 39, 0, *this);
 		}
 	} attackWindow(engine, textColor);
-	for (uint i = 0; i < _attacker.size(); ++i)
-		if (!attackWindow.writeCharacter((byte)_attacker[i])) return false;
+	for (uint i = 0; i < _attacker.size(); ++i) {
+		if (!attackWindow.writeCharacter((byte)_attacker[i]))
+			return false;
+	}
 	if (!_ranged && _hitKind) {
-		if (!attackWindow.writeCharacter(' ')) return false;
+		if (!attackWindow.writeCharacter(' '))
+			return false;
 		attackWindow.setHighlight(true);
-		if (!attackWindow.writeText(_hitKind == 1 ? "back stabs" : "criticals")) return false;
+		if (!attackWindow.writeText(_hitKind == 1 ? "back stabs" : "criticals"))
+			return false;
 		attackWindow.setHighlight(false);
-		if (!attackWindow.writeCharacter(' ')) return false;
-	} else if (!attackWindow.writeText(_ranged ? " shoots " : " attacks ")) return false;
-	for (uint i = 0; i < _defender.size(); ++i)
-		if (!attackWindow.writeCharacter((byte)_defender[i])) return false;
+		if (!attackWindow.writeCharacter(' '))
+			return false;
+	} else if (!attackWindow.writeText(_ranged ? " shoots " : " attacks "))
+		return false;
+	for (uint i = 0; i < _defender.size(); ++i) {
+		if (!attackWindow.writeCharacter((byte)_defender[i]))
+			return false;
+	}
 	return true;
 }
 
@@ -421,7 +463,8 @@ void Combat::drawCommands() {
 	if (!character)
 		return;
 	Common::String name;
-	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i) name += (char)character[i];
+	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i)
+		name += (char)character[i];
 	engine.getScreen()->clearMenu2Cells(1, 15, 38, 17);
 	engine.getScreen()->drawText(1, 15, " Options for:", textColor, false);
 	engine.getScreen()->drawText(2, 16, name, textColor, false);
@@ -430,10 +473,16 @@ void Combat::drawCommands() {
 		engine.getScreen()->drawText(kCommandColumns[position], kCommandRows[position], kCombatCommands[option], textColor, false);
 		++position;
 	};
-	if (residentState[Data::kMeleeAttackAvailable]) { drawOption(0); drawOption(1); }
-	if (residentState[Data::kMissileAttackAvailable]) drawOption(2);
-	if (residentState[Data::kSpellcastingAvailable]) drawOption(3);
-	for (uint i = 4; i < 9; ++i) drawOption(i);
+	if (residentState[Data::kMeleeAttackAvailable]) {
+		drawOption(0);
+		drawOption(1);
+	}
+	if (residentState[Data::kMissileAttackAvailable])
+		drawOption(2);
+	if (residentState[Data::kSpellcastingAvailable])
+		drawOption(3);
+	for (uint i = 4; i < 9; ++i)
+		drawOption(i);
 }
 
 void Combat::drawFrame() {
@@ -482,8 +531,10 @@ void Combat::drawIdentification() {
 }
 
 bool Combat::drawMonsterList() {
-	for (uint i = 0; i < 11; ++i)
-		if (!drawMonsterRow(i)) return false;
+	for (uint i = 0; i < 11; ++i) {
+		if (!drawMonsterRow(i))
+			return false;
+	}
 	return true;
 }
 
@@ -497,7 +548,8 @@ bool Combat::drawMonsterRow(uint i) {
 		return true;
 	}
 	const uint id = residentState[Data::kEncounterMonsterIds + i];
-	if ((id + 1) * 26 > encounterMonsters.size()) return false;
+	if ((id + 1) * 26 > encounterMonsters.size())
+		return false;
 	const byte *packed = encounterMonsters.data() + id * 26;
 	byte name[14];
 	uint length = 0;
@@ -506,15 +558,19 @@ bool Combat::drawMonsterRow(uint i) {
 		++length;
 	}
 	uint trimmed = length;
-	while (trimmed > 1 && name[trimmed - 1] == ' ') --trimmed;
+	while (trimmed > 1 && name[trimmed - 1] == ' ')
+		--trimmed;
 	Common::String text;
 	if (i == 10) {
 		const byte reserve = residentState[Data::kEncounterMonsterCount] - 10;
 		text = Common::String::format("+%u ", reserve);
-		for (uint n = 0; n < trimmed; ++n) text += (char)name[n];
+		for (uint n = 0; n < trimmed; ++n)
+			text += (char)name[n];
 		if (reserve != 1) {
-			if (!trimmed) return false;
-			if (name[trimmed - 1] != 's') text += 's';
+			if (!trimmed)
+				return false;
+			if (name[trimmed - 1] != 's')
+				text += 's';
 		}
 		text += ' ';
 	} else {
@@ -523,15 +579,20 @@ bool Combat::drawMonsterRow(uint i) {
 		text += ") ";
 		const byte status = residentState[Data::kMonsterConditions + i];
 		const uint printed = status ? trimmed : length;
-		for (uint n = 0; n < printed; ++n) text += (char)name[n];
+		for (uint n = 0; n < printed; ++n)
+			text += (char)name[n];
 		if (!status) {
 			text += "     ";
 		} else {
-			for (uint n = trimmed; n < 14; ++n) text += '.';
+			for (uint n = trimmed; n < 14; ++n)
+				text += '.';
 			text += '/';
 			byte bits = status;
 			uint index = 0;
-			while (bits < 0x80) { bits <<= 1; ++index; }
+			while (bits < 0x80) {
+				bits <<= 1;
+				++index;
+			}
 			text += kMonsterStatusNames[MIN<uint>(index, 7)];
 		}
 	}
@@ -549,9 +610,11 @@ void Combat::drawProtection() {
 	uint row = 5;
 	for (uint i = 0; i < ARRAYSIZE(kProtectionNames); ++i) {
 		const byte value = residentState[Data::kBlessCounter + i];
-		if (!value) continue;
+		if (!value)
+			continue;
 		Common::String label(kProtectionNames[i]);
-		if (i == 4) label += Common::String::format("%u", value);
+		if (i == 4)
+			label += Common::String::format("%u", value);
 		engine.getScreen()->drawText(0x11, row++, label, textColor, false);
 	}
 	engine.getScreen()->drawText(0x11, row++, Common::String::format("Magic  %u%%", residentState[Data::kProtectionFromMagic]), textColor, false);
@@ -614,14 +677,17 @@ bool Combat::endTurn() {
 	MM2Engine &engine = *g_engine;
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	bool finished;
-	if (!Game::checkCombatFinished(residentState.data(), residentState.size(), finished) || engine.shouldQuit()) return false;
-	if (finished) return finishBattle();
+	if (!Game::checkCombatFinished(residentState.data(), residentState.size(), finished) || engine.shouldQuit())
+		return false;
+	if (finished)
+		return finishBattle();
 	_phase = kNextActor;
 	return waitTicks(0);
 }
 
 bool Combat::finishAreaTarget() {
-	if (!redrawCombatParty()) return false;
+	if (!redrawCombatParty())
+		return false;
 	g_engine->updateScreen();
 	_targets.restore = true;
 	return pace(kAreaHit);
@@ -630,9 +696,12 @@ bool Combat::finishAreaTarget() {
 bool Combat::finishBattle() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	switch (Game::finishCombat(residentState.data(), residentState.size())) {
-	case Game::BattleEnd::victory: return showCombatVictory();
-	case Game::BattleEnd::invalid: return false;
-	case Game::BattleEnd::leave: break;
+	case Game::BattleEnd::victory:
+		return showCombatVictory();
+	case Game::BattleEnd::invalid:
+		return false;
+	case Game::BattleEnd::leave:
+		break;
 	}
 	return leave();
 }
@@ -650,28 +719,35 @@ bool Combat::finishMonsterTouch(uint16 record, const Common::String &targetName,
 		bool applied;
 		const byte effect = residentState[Data::kMonsterTouchEffect];
 		const Game::TouchKind kind = Game::monsterTouchKind(effect);
-		if (!Game::applyMonsterTouch(residentState.data(), residentState.size(), record, kind, applied)) return false;
+		if (!Game::applyMonsterTouch(residentState.data(), residentState.size(), record, kind, applied))
+			return false;
 		if (applied && !fallMessageShown) {
 			uint trimmed = targetName.size();
-			while (trimmed > 1 && targetName[trimmed - 1] == ' ') --trimmed;
+			while (trimmed > 1 && targetName[trimmed - 1] == ' ')
+				--trimmed;
 			const char *effectMessage = effect == Game::kTouchStealGold ? "lost gold" : effect == Game::kTouchStealGems ? "lost gems" :
-				 kind == Game::TouchKind::theft ? kTheftMessages[effect - Game::kTouchStealFood] : kind == Game::TouchKind::drain ? (effect <= Game::kTouchAgeFiveYears ? "is aged" :
-				 effect <= Game::kTouchDrainRandomStat ? "lost statistics" : effect <= Game::kTouchHalveLevel ? "lost level" : "lost experience") :
-				 kind == Game::TouchKind::item ? (effect == Game::kTouchDestroyItem ? "lost item" : effect == Game::kTouchDestroyBackpack ? "lost backpack" : "items scrambled") :
-				 effect == Game::kTouchDrainSpellPoints ? "lost spell points" :
-				 effect == Game::kTouchAssassinate ? "is assassinated" : kTouchMessages[effect - Game::kTouchPoison];
+				kind == Game::TouchKind::theft ? kTheftMessages[effect - Game::kTouchStealFood] : kind == Game::TouchKind::drain ? (effect <= Game::kTouchAgeFiveYears ? "is aged" :
+				effect <= Game::kTouchDrainRandomStat ? "lost statistics" : effect <= Game::kTouchHalveLevel ? "lost level" : "lost experience") :
+				kind == Game::TouchKind::item ? (effect == Game::kTouchDestroyItem ? "lost item" : effect == Game::kTouchDestroyBackpack ? "lost backpack" : "items scrambled") :
+				effect == Game::kTouchDrainSpellPoints ? "lost spell points" :
+				effect == Game::kTouchAssassinate ? "is assassinated" : kTouchMessages[effect - Game::kTouchPoison];
 			const Common::String message = targetName.substr(0, trimmed) + " " + effectMessage + "!";
-			if (!setResult(2, message)) return false;
+			if (!setResult(2, message))
+				return false;
 		}
-		if (!redrawCombatParty()) return false;
-		return playSound(9, [this]() { return showMonsterDamage(); });
+		if (!redrawCombatParty())
+			return false;
+		return playSound(9, [this]() {
+			return showMonsterDamage();
+		});
 	}
 	return showMonsterDamage();
 }
 
 bool Combat::finishOffense() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	if (!Game::finishOffensiveSpell(_cast, residentState.data())) return false;
+	if (!Game::finishOffensiveSpell(_cast, residentState.data()))
+		return false;
 	return finishSpell();
 }
 
@@ -690,15 +766,18 @@ bool Combat::finishSpell() {
 
 bool Combat::finishSpellHit() {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
-	if (Game::hasNextSpellHit(_hits, residentState.data())) return nextSpellHit();
+	if (Game::hasNextSpellHit(_hits, residentState.data()))
+		return nextSpellHit();
 	return _hits.monster ? endMonster(true) : finishOffense();
 }
 
 bool Combat::finishSpellTarget(const Game::SpellHit &hit) {
 	auto &state = g_engine->playResidentState();
 	const auto &monsters = g_engine->_playState.encounterMonsters;
-	if (!Game::completeSpellTarget(_hits, state.data(), state.size(), monsters.data(), monsters.size(), hit)) return false;
-	if (!hit.resisted && !drawMonsterList()) return false;
+	if (!Game::completeSpellTarget(_hits, state.data(), state.size(), monsters.data(), monsters.size(), hit))
+		return false;
+	if (!hit.resisted && !drawMonsterList())
+		return false;
 	g_engine->updateScreen();
 	return pace(kSpellHit);
 }
@@ -709,17 +788,25 @@ bool Combat::handleInput(uint16 key) {
 	ScriptServices &scriptServices = scripts();
 	const byte textColor = residentState[Data::kNormalTextColor];
 	switch (_phase) {
-	case kSpellHit: return finishSpellHit();
-	case kBanish: return banishNext();
-	case kAreaHit: return nextAreaHit();
-	case kConditionHit: return nextConditionHit();
+	case kSpellHit:
+		return finishSpellHit();
+	case kBanish:
+		return banishNext();
+	case kAreaHit:
+		return nextAreaHit();
+	case kConditionHit:
+		return nextConditionHit();
 	case kCastError:
 		scriptServices.drawPlayStatusSeparator();
 		return showCommands(true);
-	case kShowCommands: return showCommands(true);
-	case kCastResult: return finishSpell();
-	case kItemResult: return finishItem();
-	case kItemCancelled: return cancelItem();
+	case kShowCommands:
+		return showCommands(true);
+	case kCastResult:
+		return finishSpell();
+	case kItemResult:
+		return finishItem();
+	case kItemCancelled:
+		return cancelItem();
 	case kSecondFailure:
 		scriptServices.drawPlayStatusSeparator();
 		Game::discardBlockedCosts(_cast, residentState.data());
@@ -727,31 +814,43 @@ bool Combat::handleInput(uint16 key) {
 	case kIdentify:
 		return finishOffense();
 	case kSpellReply:
-		if (_cast.input == kWithMonster && (residentState[(uint16)(Data::kCharacterClassification + key)] & 2)) key -= 0x20;
-		if (_cast.input != kWithMonster) key = (byte)key;
-		if (key != 0x1b && (key < _cast.first || key > _cast.last)) return waitSpellReply();
+		if (_cast.input == kWithMonster && (residentState[(uint16)(Data::kCharacterClassification + key)] & 2))
+			key -= 0x20;
+		if (_cast.input != kWithMonster)
+			key = (byte)key;
+		if (key != 0x1b && (key < _cast.first || key > _cast.last))
+			return waitSpellReply();
 		return replyToSpell(key);
-	case kNextActor: return nextActor();
-	case kMonsterResult: return endMonster(false);
-	case kWeaponResult: return endTurn();
-	case kVictory: return leave();
+	case kNextActor:
+		return nextActor();
+	case kMonsterResult:
+		return endMonster(false);
+	case kWeaponResult:
+		return endTurn();
+	case kVictory:
+		return leave();
 	case kCommand:
-		if (residentState[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (residentState[(uint16)(Data::kCharacterClassification + key)] & 2)
+			key -= 0x20;
 		if (!Game::isPartyCommandAvailable(residentState.data(), residentState.size(), key))
 			return waitMonster();
 		return chooseCommand(key);
 	case kWeaponTarget:
-		if (residentState[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
-		if (key != 0x1b && (key < 'A' || key >= 'A' + _targetCount)) return waitMonster();
+		if (residentState[(uint16)(Data::kCharacterClassification + key)] & 2)
+			key -= 0x20;
+		if (key != 0x1b && (key < 'A' || key >= 'A' + _targetCount))
+			return waitMonster();
 		scriptServices.drawPlayStatusSeparator();
 		return key == 0x1b ? showCommands(true) : weaponAttack(key - 'A');
 	case kProtection:
-		if (key != 0x1b) return waitMonster();
+		if (key != 0x1b)
+			return waitMonster();
 		scriptServices.drawPlayStatusSeparator();
 		return refreshMonsterList() && showCommands(false);
 	case kExchange: {
 		const PartyOrder &party = engine._views->_partyOrder;
-		if (!party.exchanged()) return showCommands(false);
+		if (!party.exchanged())
+			return showCommands(false);
 		return Game::exchangeCombatParty(residentState.data(), residentState.size(), party.first(), party.second()) &&
 			redrawCombatParty() && endTurn();
 	}
@@ -760,8 +859,10 @@ bool Combat::handleInput(uint16 key) {
 		return showCommands(false);
 	case kItem: {
 		const byte *character = activeCharacter();
-		if (!character) return false;
-		if (residentState[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (!character)
+			return false;
+		if (residentState[(uint16)(Data::kCharacterClassification + key)] & 2)
+			key -= 0x20;
 		if (key != 0x1b && !((key >= '1' && key <= '6' && character[Data::kEquippedItemIds + key - '1']) ||
 				(key >= 'A' && key <= 'F' && character[Data::kBackpackItems + key - 'A']))) return waitMonster();
 		scriptServices.drawPlayStatusSeparator();
@@ -770,7 +871,8 @@ bool Combat::handleInput(uint16 key) {
 	case kLevel:
 	case kSpell: {
 		const byte *character = activeCharacter();
-		if (!character) return false;
+		if (!character)
+			return false;
 		const bool level = _phase == kLevel;
 		if (key == 0x1b) {
 			scriptServices.drawPlayStatusSeparator();
@@ -784,10 +886,13 @@ bool Combat::handleInput(uint16 key) {
 		uint16 flags = READ_LE_UINT16(&residentState[Data::kTextCursorAdvanceEnabled]);
 		Gfx::TextWindowState window{0, 0, 39, 24, 20, (byte)(level ? 15 : 16), true};
 		ScriptServices::WindowInput input(scriptServices, flags, window, textColor, 0);
-		if (!input.writeCharacter(key)) return false;
-		if (!level) return castSpell(spellId);
+		if (!input.writeCharacter(key))
+			return false;
+		if (!level)
+			return castSpell(spellId);
 		_level = key - '0';
-		if (_level > 9) return false;
+		if (_level > 9)
+			return false;
 		show(Display::spell);
 		_phase = kSpell;
 		return waitCursor(20, 16);
@@ -813,14 +918,16 @@ bool Combat::monsterTurn() {
 	clearResults();
 	if (stage == Game::kMonsterStatusSpell) {
 		byte kind;
-		if (!Game::prepareEncasement(residentState.data(), kind)) return false;
+		if (!Game::prepareEncasement(residentState.data(), kind))
+			return false;
 		return applySpellMonsters(1, residentState[Data::kActingMonster], kind, Common::String(), true);
 	}
 	if (stage == Game::kMonsterFlee) {
 		if (!residentState[Data::kMonsterRemovalPending]) {
 			Common::String name = Data::monsterName(residentState.data());
 			name += " runs away!";
-			if (!setResult(2, name)) return false;
+			if (!setResult(2, name))
+				return false;
 		}
 		if (!Game::removeCombatMonsterSlot(residentState.data(), residentState.size()) ||
 				!refreshMonsterList()) return false;
@@ -846,34 +953,57 @@ bool Combat::monsterTurn() {
 				_noticeColumn = 15;
 				_display = Display::notice;
 				present();
-				return playSound(9, [this]() { g_engine->updateScreen(); return pace(kMonsterResult); });
+				return playSound(9, [this]() {
+					g_engine->updateScreen();
+					return pace(kMonsterResult);
+				});
 			} else if (special != Game::MonsterSpecialKind::invalid) {
 				clearResults();
 				Common::String message = Data::monsterName(residentState.data());
 				if (area) {
-					const char *areaName = effect <= 8 ? kAreaAttackNames[effect] : effect == 9 ? "explodes" : effect == 14 ? "juggles party" : effect == 17 ? "lightning bolts" :
-						effect == 18 ? "fireballs" : effect == 22 ? "dancing sword" : effect == 24 ? "and invokes power" :
-						effect == 26 ? "inferno" : effect == 29 ? "frenzies" : "swarms";
+					const char *areaName = effect <= 8 ? kAreaAttackNames[effect] :
+							effect == 9 ? "explodes" :
+							effect == 14 ? "juggles party" :
+							effect == 17 ? "lightning bolts" :
+							effect == 18 ? "fireballs" :
+							effect == 22 ? "dancing sword" :
+							effect == 24 ? "and invokes power" :
+							effect == 26 ? "inferno" :
+							effect == 29 ? "frenzies" :
+							"swarms";
 					message += effect >= 15 && effect <= 30 && effect != 29 ? " casts " : " ";
 					message += areaName;
 					message += '!';
-				} else message += effect == 2 ? " casts a curse!" : effect == 10 ? " gazes!" :
-					effect == 11 ? " drains magic!" : effect == 12 ? " drains spell level!" :
-					effect == 13 ? " vaporizes valuables!" : effect == 15 ? " casts energy blast!" : effect == 16 ? " casts sleep!" :
-					effect == 19 ? " casts fingers of death!" : effect == 20 ? " casts disintegrate!" :
-					effect == 21 ? " casts super shock!" : effect == 23 ? " casts incinerate!" :
-					effect == 25 ? " casts implosion!" : effect == 27 ? " casts pain!" :
-					effect == 28 ? " casts silence!" : " casts paralyze!";
-				if (!setResult(0, message)) return false;
+				} else
+					message += effect == 2 ? " casts a curse!" :
+							effect == 10 ? " gazes!" :
+							effect == 11 ? " drains magic!" :
+							effect == 12 ? " drains spell level!" :
+							effect == 13 ? " vaporizes valuables!" :
+							effect == 15 ? " casts energy blast!" :
+							effect == 16 ? " casts sleep!" :
+							effect == 19 ? " casts fingers of death!" :
+							effect == 20 ? " casts disintegrate!" :
+							effect == 21 ? " casts super shock!" :
+							effect == 23 ? " casts incinerate!" :
+							effect == 25 ? " casts implosion!" :
+							effect == 27 ? " casts pain!" :
+							effect == 28 ? " casts silence!" :
+							" casts paralyze!";
+				if (!setResult(0, message))
+					return false;
 				if (special == Game::MonsterSpecialKind::curse || special == Game::MonsterSpecialKind::party) {
 					const bool applied = special == Game::MonsterSpecialKind::curse ? Game::applyMonsterCurse(residentState.data(), residentState.size()) :
 						Game::applyPartySpecial(residentState.data(), residentState.size());
-					if (!applied) return false;
+					if (!applied)
+						return false;
 				} else if (area || special == Game::MonsterSpecialKind::damage) {
-					if (!Game::prepareAreaHits(_targets, residentState.data(), residentState.size(), effect, index, area)) return false;
+					if (!Game::prepareAreaHits(_targets, residentState.data(), residentState.size(), effect, index, area))
+						return false;
 					return nextAreaHit();
 				} else {
-					if (!Game::prepareConditionHits(_targets, residentState.data(), residentState.size(), effect)) return false;
+					if (!Game::prepareConditionHits(_targets, residentState.data(), residentState.size(), effect))
+						return false;
 					return nextConditionHit();
 				}
 				if (special == Game::MonsterSpecialKind::party) {
@@ -891,58 +1021,77 @@ bool Combat::monsterTurn() {
 					encounterMonsters.data(), encounterMonsters.size(), result)) return false;
 			if (result == Game::kCombatAdvanceSwap) {
 				const byte moved = residentState[Data::kActingMonster];
-				if (!drawMonsterRow(moved)) return false;
+				if (!drawMonsterRow(moved))
+					return false;
 				engine.getScreen()->drawText(0x10, moved + 3, _monsterRows[moved], 0, textColor, false);
 				clearResults();
-				if (!Game::loadAdvancedMonster(residentState.data(), residentState.size(), encounterMonsters.data(), encounterMonsters.size(), moved)) return false;
+				if (!Game::loadAdvancedMonster(residentState.data(), residentState.size(), encounterMonsters.data(), encounterMonsters.size(), moved))
+					return false;
 			}
 			Common::String message = Data::monsterName(residentState.data());
 			message += result == Game::kCombatAdvanceSwap ? " advances!" :
 				result == Game::kCombatAdvanceExpand ? " adds friends!" : " waits for opening!";
-			if (!setResult(0, message)) return false;
-			if (result != Game::kCombatAdvanceWait && !refreshMonsterList()) return false;
+			if (!setResult(0, message))
+				return false;
+			if (result != Game::kCombatAdvanceWait && !refreshMonsterList())
+				return false;
 			g_engine->updateScreen();
 			return pace(kMonsterResult);
 		}
 		if (action == Game::kMonsterMelee || action == Game::kMonsterRanged) {
 			const bool rangedAttack = action == Game::kMonsterRanged;
 			uint16 record, verbIndex;
-			if (!Game::beginMonsterAttack(residentState.data(), residentState.size(), rangedAttack, record, verbIndex)) return false;
+			if (!Game::beginMonsterAttack(residentState.data(), residentState.size(), rangedAttack, record, verbIndex))
+				return false;
 			Common::String monsterName;
 			uint nameLength = 0;
-			while (nameLength < 14 && residentState[Data::kDecodedMonsterWorkBuffer + nameLength]) ++nameLength;
-			while (nameLength > 1 && residentState[Data::kDecodedMonsterWorkBuffer + nameLength - 1] == ' ') --nameLength;
-			for (uint i = 0; i < nameLength; ++i) monsterName += (char)residentState[Data::kDecodedMonsterWorkBuffer + i];
+			while (nameLength < 14 && residentState[Data::kDecodedMonsterWorkBuffer + nameLength])
+				++nameLength;
+			while (nameLength > 1 && residentState[Data::kDecodedMonsterWorkBuffer + nameLength - 1] == ' ')
+				--nameLength;
+			for (uint i = 0; i < nameLength; ++i)
+				monsterName += (char)residentState[Data::kDecodedMonsterWorkBuffer + i];
 			Common::String targetName;
 			uint targetLength = 0;
 			while (targetLength < Data::kCharacterRecordSize && residentState[record + targetLength])
 				targetName += (char)residentState[record + targetLength++];
-			if (targetLength == Data::kCharacterRecordSize) return false;
+			if (targetLength == Data::kCharacterRecordSize)
+				return false;
 			const char *verb = rangedAttack ? "shoots" : kAttackVerbs[verbIndex - 1];
 			const Common::String attackMessage = monsterName + " " + verb + " " + targetName;
-			if (!setResult(0, attackMessage)) return false;
+			if (!setResult(0, attackMessage))
+				return false;
 			const uint swings = residentState[Data::kAttackSwings];
 			const uint hits = residentState[Data::kAttackHits];
 			uint16 damage = READ_LE_UINT16(&residentState[Data::kAttackDamage]);
 			Common::String summary = Common::String::format("%u time%s and ", swings, swings > 1 ? "s" : "");
-			if (!damage) summary += "missed!";
-			else summary += Common::String::format("hit %u time%s for %u Pt%s", hits, hits > 1 ? "s" : "", damage, damage > 1 ? "s" : "");
-			if (!setResult(1, summary)) return false;
+			if (!damage)
+				summary += "missed!";
+			else
+				summary += Common::String::format("hit %u time%s for %u Pt%s", hits, hits > 1 ? "s" : "", damage, damage > 1 ? "s" : "");
+			if (!setResult(1, summary))
+				return false;
 			g_engine->updateScreen();
 			if (!damage) {
 				return pace(kMonsterResult);
 			} else {
-				if (!Game::applyMonsterAttack(residentState.data(), residentState.size(), record, damage, rangedAttack)) return false;
+				if (!Game::applyMonsterAttack(residentState.data(), residentState.size(), record, damage, rangedAttack))
+					return false;
 				const bool fallMessageShown = residentState[record + Data::kCondition] >= Data::kUnconscious;
 				if (fallMessageShown) {
 					uint trimmed = targetName.size();
-					while (trimmed > 1 && targetName[trimmed - 1] == ' ') --trimmed;
+					while (trimmed > 1 && targetName[trimmed - 1] == ' ')
+						--trimmed;
 					const Common::String fall = targetName.substr(0, trimmed) +
 						(residentState[record + Data::kCondition] >= Data::kTerminalCondition ? " is killed!" : " goes down!");
-					if (!setResult(2, fall)) return false;
+					if (!setResult(2, fall))
+						return false;
 					Game::advanceMeleeRank(residentState.data());
-					if (!redrawCombatParty()) return false;
-					return playSound(6, [this, record, targetName]() { return finishMonsterTouch(record, targetName, true); });
+					if (!redrawCombatParty())
+						return false;
+					return playSound(6, [this, record, targetName]() {
+						return finishMonsterTouch(record, targetName, true);
+					});
 				}
 				return finishMonsterTouch(record, targetName, false);
 			}
@@ -958,13 +1107,17 @@ bool Combat::nextActor() {
 		return false;
 	if (nextTurn == Game::kCombatRoundDone) {
 		bool finished;
-		if (!Game::checkCombatFinished(residentState.data(), residentState.size(), finished)) return false;
-		if (finished) return finishBattle();
+		if (!Game::checkCombatFinished(residentState.data(), residentState.size(), finished))
+			return false;
+		if (finished)
+			return finishBattle();
 		return beginRound();
 	}
-	if (nextTurn == Game::kCombatMonsterTurn) return monsterTurn();
+	if (nextTurn == Game::kCombatMonsterTurn)
+		return monsterTurn();
 	bool canAct;
-	if (!Game::beginCombatPartyTurn(residentState.data(), residentState.size(), canAct)) return false;
+	if (!Game::beginCombatPartyTurn(residentState.data(), residentState.size(), canAct))
+		return false;
 	return canAct ? showCommands(true) : endTurn();
 }
 
@@ -976,44 +1129,63 @@ bool Combat::nextAreaHit() {
 	if (_targets.next < _targets.count) {
 		uint16 record;
 		const Game::AreaHit resultCode = Game::nextAreaTarget(_targets, residentState.data(), residentState.size(), record);
-		if (resultCode == Game::kHitInvalid) return false;
-		if (resultCode == Game::kHitSkipped) return pace(kAreaHit);
+		if (resultCode == Game::kHitInvalid)
+			return false;
+		if (resultCode == Game::kHitSkipped)
+			return pace(kAreaHit);
 		clearResults(true);
 		Common::String targetName;
 		uint nameLength = 0;
-		while (nameLength < 14 && residentState[record + nameLength]) ++nameLength;
-		while (nameLength > 1 && residentState[record + nameLength - 1] == ' ') --nameLength;
-		for (uint nameIndex = 0; nameIndex < nameLength; ++nameIndex) targetName += (char)residentState[record + nameIndex];
+		while (nameLength < 14 && residentState[record + nameLength])
+			++nameLength;
+		while (nameLength > 1 && residentState[record + nameLength - 1] == ' ')
+			--nameLength;
+		for (uint nameIndex = 0; nameIndex < nameLength; ++nameIndex)
+			targetName += (char)residentState[record + nameIndex];
 		Common::String result = targetName;
-		if (residentState[Data::kCheckMagicResistance]) result += " is not affected!";
+		if (residentState[Data::kCheckMagicResistance])
+			result += " is not affected!";
 		else {
-			if (residentState[Data::kCheckDamageReduction] || residentState[Data::kDamageResistance]) result += " resisted and";
+			if (residentState[Data::kCheckDamageReduction] || residentState[Data::kDamageResistance])
+				result += " resisted and";
 			result += Common::String::format(" takes %u pts", READ_LE_UINT16(&residentState[Data::kAttackDamage]));
 		}
-		if (!setResult(1, result)) return false;
+		if (!setResult(1, result))
+			return false;
 		if (Game::finishAreaDamage(residentState.data(), record)) {
 			const Common::String fall = targetName + (residentState[record + Data::kCondition] >= Data::kTerminalCondition ? " is killed!" : " goes down!");
-			if (!setResult(2, fall)) return false;
+			if (!setResult(2, fall))
+				return false;
 			Game::advanceMeleeRank(residentState.data());
-			if (!redrawCombatParty()) return false;
-			return playSound(6, [this]() { return finishAreaTarget(); });
+			if (!redrawCombatParty())
+				return false;
+			return playSound(6, [this]() {
+				return finishAreaTarget();
+			});
 		}
 		return finishAreaTarget();
 	}
 	const Game::AreaEnd end = Game::endAreaHits(_targets, residentState.data(), residentState.size(), encounterMonsters.data(), encounterMonsters.size());
-	if (end == Game::AreaEnd::invalid) return false;
-	if (end == Game::AreaEnd::juggled && !redrawCombatParty()) return false;
+	if (end == Game::AreaEnd::invalid)
+		return false;
+	if (end == Game::AreaEnd::juggled && !redrawCombatParty())
+		return false;
 	if (end == Game::AreaEnd::removeAttacker) {
 		Common::String fallen;
 		uint fallenLength = 0;
-		while (fallenLength < 14 && residentState[Data::kDecodedMonsterWorkBuffer + fallenLength]) ++fallenLength;
-		while (fallenLength > 1 && residentState[Data::kDecodedMonsterWorkBuffer + fallenLength - 1] == ' ') --fallenLength;
-		for (uint nameIndex = 0; nameIndex < fallenLength; ++nameIndex) fallen += (char)residentState[Data::kDecodedMonsterWorkBuffer + nameIndex];
+		while (fallenLength < 14 && residentState[Data::kDecodedMonsterWorkBuffer + fallenLength])
+			++fallenLength;
+		while (fallenLength > 1 && residentState[Data::kDecodedMonsterWorkBuffer + fallenLength - 1] == ' ')
+			--fallenLength;
+		for (uint nameIndex = 0; nameIndex < fallenLength; ++nameIndex)
+			fallen += (char)residentState[Data::kDecodedMonsterWorkBuffer + nameIndex];
 		fallen += residentState[Data::kMonsterFled] ? " runs away!" : " goes down!";
 		if (!setResult(2, fallen) ||
 				!Game::removeCombatMonsterSlot(residentState.data(), residentState.size()) ||
 				!refreshMonsterList()) return false;
-		return playSound(8, [this]() { return refreshMonsterList() && endMonster(false); });
+		return playSound(8, [this]() {
+			return refreshMonsterList() && endMonster(false);
+		});
 	}
 	return endMonster(false);
 }
@@ -1029,18 +1201,26 @@ bool Combat::nextConditionHit() {
 		Game::endConditionTargets(_targets, residentState.data());
 		return endMonster(false);
 	}
-	if (!Game::nextConditionTarget(_targets, residentState.data(), residentState.size(), record, result)) return false;
+	if (!Game::nextConditionTarget(_targets, residentState.data(), residentState.size(), record, result))
+		return false;
 	const byte effect = _targets.effect;
 	Common::String memberName;
 	uint nameLength = 0;
-	while (nameLength < 14 && residentState[record + nameLength]) ++nameLength;
-	while (nameLength > 1 && residentState[record + nameLength - 1] == ' ') --nameLength;
-	for (uint nameIndex = 0; nameIndex < nameLength; ++nameIndex) memberName += (char)residentState[record + nameIndex];
+	while (nameLength < 14 && residentState[record + nameLength])
+		++nameLength;
+	while (nameLength > 1 && residentState[record + nameLength - 1] == ' ')
+		--nameLength;
+	for (uint nameIndex = 0; nameIndex < nameLength; ++nameIndex)
+		memberName += (char)residentState[record + nameIndex];
 	memberName += result == Game::kSpecialUnaffected ? " is not affected!" :
-		result == Game::kSpecialResisted ? " resisted!" : effect == 10 ? " turns to stone" :
-		effect == 16 ? " falls asleep" : effect == 19 ? " dies" : effect == 20 ? " is eradicated!!" :
-		effect == 28 ? " is silenced" : " is paralyzed";
-	if (!setResult(1, memberName) || !redrawCombatParty()) return false;
+			result == Game::kSpecialResisted ? " resisted!" :
+			effect == 10 ? " turns to stone" :
+			effect == 16 ? " falls asleep" :
+			effect == 19 ? " dies" :
+			effect == 20 ? " is eradicated!!" :
+			effect == 28 ? " is silenced" : " is paralyzed";
+	if (!setResult(1, memberName) || !redrawCombatParty())
+		return false;
 	g_engine->updateScreen();
 	return pace(kConditionHit);
 }
@@ -1052,21 +1232,30 @@ bool Combat::nextSpellHit() {
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	clearResults(true);
 	Game::MonsterSpellResult result;
-	if (!Game::strikeSpellTarget(_hits, state, residentState.size(), encounterMonsters.data(), encounterMonsters.size(), result)) return false;
+	if (!Game::strikeSpellTarget(_hits, state, residentState.size(), encounterMonsters.data(), encounterMonsters.size(), result))
+		return false;
 	const Game::SpellHit hit = result.hit;
 	const Common::String name(result.name);
 	Common::String message = name;
-	if (hit.resisted) message += " is not affected!";
-	else if (hit.status) message += Common::String(" is ") + kSpellEffectNames[hit.effect] + "!";
-	else message += Common::String::format(" takes %u Pt%s", hit.points, hit.points > 1 ? "s" : "");
-	if (!setResult(1, message)) return false;
+	if (hit.resisted)
+		message += " is not affected!";
+	else if (hit.status)
+		message += Common::String(" is ") + kSpellEffectNames[hit.effect] + "!";
+	else
+		message += Common::String::format(" takes %u Pt%s", hit.points, hit.points > 1 ? "s" : "");
+	if (!setResult(1, message))
+		return false;
 	if (hit.lethal) {
 		if (result.showRemoval) {
 			const Common::String removal = name + (result.fled ? " runs away!" : " goes down!");
-			if (!setResult(2, removal)) return false;
+			if (!setResult(2, removal))
+				return false;
 		}
-		if (!drawMonsterList()) return false;
-		return playSound(8, [this, hit]() { return finishSpellTarget(hit); });
+		if (!drawMonsterList())
+			return false;
+		return playSound(8, [this, hit]() {
+			return finishSpellTarget(hit);
+		});
 	}
 	return finishSpellTarget(hit);
 }
@@ -1089,10 +1278,12 @@ bool Combat::redrawCombatParty() {
 			continue;
 		}
 		const uint slot = Data::partyRosterSlot(&residentState[0], i);
-		if (slot >= 48) return false;
+		if (slot >= 48)
+			return false;
 		const byte *character = residentState.data() + Data::kRoster + Data::kCharacterRecordSize * slot;
 		Common::String name;
-		for (uint j = 0; j < Data::kCharacterRecordSize && character[j]; ++j) name += (char)character[j];
+		for (uint j = 0; j < Data::kCharacterRecordSize && character[j]; ++j)
+			name += (char)character[j];
 		const Common::String prefix = Gfx::glyphString(i < residentState[Data::kMembersInMelee] ? 0x17 : ' ') +
 			Common::String::format("%u)", i + 1);
 		const Common::String label = " " + name + " ";
@@ -1144,15 +1335,24 @@ bool Combat::replyToSpell(uint16 key) {
 		break;
 	}
 	switch (outcome) {
-	case CastOutcome::finish: return finishSpell();
-	case CastOutcome::failed: return spellMessage(false, kCastResult);
-	case CastOutcome::secondFailure: return spellMessage(false, kSecondFailure);
-	case CastOutcome::itemFailed: return spellMessage(false, kItemCancelled);
-	case CastOutcome::cancelItem: return cancelItem();
-	case CastOutcome::banish: return beginBanish();
-	case CastOutcome::offense: return beginOffense(target);
-	case CastOutcome::partyTarget: return castOnParty(target);
-	case CastOutcome::partyWide: return castOnAll();
+	case CastOutcome::finish:
+		return finishSpell();
+	case CastOutcome::failed:
+		return spellMessage(false, kCastResult);
+	case CastOutcome::secondFailure:
+		return spellMessage(false, kSecondFailure);
+	case CastOutcome::itemFailed:
+		return spellMessage(false, kItemCancelled);
+	case CastOutcome::cancelItem:
+		return cancelItem();
+	case CastOutcome::banish:
+		return beginBanish();
+	case CastOutcome::offense:
+		return beginOffense(target);
+	case CastOutcome::partyTarget:
+		return castOnParty(target);
+	case CastOutcome::partyWide:
+		return castOnAll();
 	}
 	return false;
 }
@@ -1171,10 +1371,14 @@ bool Combat::showCombatVictory() {
 		if (!g_engine->resources().loadItemRecords(residentState.data(), residentState.size()) ||
 				!Game::generateVictoryItems(residentState.data(), residentState.size())) return false;
 	}
-	if (!Game::shareCombatExperience(residentState.data(), residentState.size())) return false;
+	if (!Game::shareCombatExperience(residentState.data(), residentState.size()))
+		return false;
 	_victories = Game::recordCombatVictory(residentState.data());
 	show(Display::victory);
-	return playSound(3, [this]() { _phase = kVictory; return waitKeyboard(50); });
+	return playSound(3, [this]() {
+		_phase = kVictory;
+		return waitKeyboard(50);
+	});
 }
 
 bool Combat::showCommands(bool redraw) {
@@ -1193,7 +1397,8 @@ bool Combat::showCommands(bool redraw) {
 }
 
 bool Combat::showMonsterDamage() {
-	if (!redrawCombatParty()) return false;
+	if (!redrawCombatParty())
+		return false;
 	g_engine->updateScreen();
 	return pace(kMonsterResult);
 }
@@ -1208,7 +1413,10 @@ bool Combat::spellMessage(bool success, Phase next) {
 	_noticeColumn = success ? (_cast.firstOverlay ? 17 : 15) : (_cast.firstOverlay ? 12 : 14);
 	_display = Display::notice;
 	present();
-	if (!success) return playSound(9, [this, next]() { return waitSpellResult(next); });
+	if (!success)
+		return playSound(9, [this, next]() {
+			return waitSpellResult(next);
+		});
 	return waitSpellResult(next);
 }
 
@@ -1228,8 +1436,10 @@ bool Combat::startDialog() {
 			!Game::setupCombatMonsterSlots(residentState.data(), residentState.size(),
 				encounterMonsters.data(), encounterMonsters.size()))
 		return false;
-	if (!Game::chooseFirstTarget(residentState.data())) return false;
-	if (!monsterAnimationServices.drawAnimationFrame(0, 0x10, 0x0c)) return false;
+	if (!Game::chooseFirstTarget(residentState.data()))
+		return false;
+	if (!monsterAnimationServices.drawAnimationFrame(0, 0x10, 0x0c))
+		return false;
 	return beginRound() && tick();
 }
 
@@ -1237,14 +1447,16 @@ bool Combat::startSpell(uint16 spellId, bool item) {
 	_display = Display::none;
 	auto &state = g_engine->playResidentState();
 	byte *caster = activeCharacter();
-	if (!caster) return false;
+	if (!caster)
+		return false;
 	_cast = SpellAction();
 	switch (Game::prepareCombatCast(_cast, state.data(), state.size(), caster, spellId, item)) {
 	case Game::CastPreparation::invalid:
 		return false;
 	case Game::CastPreparation::unsupported:
 		if (item) {
-			if (!redrawCombatParty()) return false;
+			if (!redrawCombatParty())
+				return false;
 		} else {
 			scripts().drawPlayStatusSeparator();
 		}
@@ -1252,7 +1464,8 @@ bool Combat::startSpell(uint16 spellId, bool item) {
 	case Game::CastPreparation::ready:
 		break;
 	}
-	if (item && _cast.single) return replyToSpell(13);
+	if (item && _cast.single)
+		return replyToSpell(13);
 	if (_cast.single) {
 		_cast.first = _cast.last = 13;
 	} else if (_cast.kind == Game::CombatSpellKind::offense) {
@@ -1273,21 +1486,31 @@ bool Combat::useItem(uint16 selection) {
 	Common::Array<byte> &residentState = g_engine->playResidentState();
 	byte *state = residentState.data();
 	byte *member = activeCharacter();
-	if (!member) return false;
+	if (!member)
+		return false;
 	const bool backpack = selection >= 'A';
 	const uint itemSlot = selection - (backpack ? 'A' : '1');
 	byte itemSpell = 0;
 	const char *message = nullptr;
 	switch (Data::activateItem(state, member, backpack, itemSlot, Data::kCombatItem, itemSpell)) {
-	case Data::kItemDepleted: return finishItem();
-	case Data::kNoItemPower: message = "No special power"; break;
-	case Data::kNoItemCharges: message = "No charges"; break;
-	case Data::kItemBoosted: message = " Done "; break;
+	case Data::kItemDepleted:
+		return finishItem();
+	case Data::kNoItemPower:
+		message = "No special power";
+		break;
+	case Data::kNoItemCharges:
+		message = "No charges";
+		break;
+	case Data::kItemBoosted:
+		message = " Done ";
+		break;
 	case Data::kItemSpell: {
 		byte spellError;
 		const Game::ItemSpellCheck check = Game::checkCombatItemSpell(state, itemSpell, engine._mapData, spellError);
-		if (check == Game::ItemSpellCheck::invalid) return false;
-		if (check == Game::ItemSpellCheck::unavailable) return showCommands(true);
+		if (check == Game::ItemSpellCheck::invalid)
+			return false;
+		if (check == Game::ItemSpellCheck::unavailable)
+			return showCommands(true);
 		if (spellError) {
 			_spellError = spellError;
 			_display = Display::error;
@@ -1310,7 +1533,8 @@ bool Combat::useItem(uint16 selection) {
 
 bool Combat::waitSpellReply() {
 	_phase = kSpellReply;
-	if (_cast.input == kWithMonster) return waitMonster();
+	if (_cast.input == kWithMonster)
+		return waitMonster();
 	return _cast.input == kAtCursor ? waitCursor(38, 15) : waitKey();
 }
 
@@ -1329,13 +1553,15 @@ bool Combat::weaponAttack(byte target) {
 	const uint slot = Data::partyRosterSlot(&residentState[0], index);
 	byte *character = residentState.data() + Data::kRoster + slot * Data::kCharacterRecordSize;
 	Common::String name;
-	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i) name += (char)character[i];
+	for (uint i = 0; i < Data::kCharacterRecordSize && character[i]; ++i)
+		name += (char)character[i];
 	const bool ranged = residentState[Data::kRangedAttack] != 0;
 	if (!Game::rollPartyWeaponAttack(residentState.data(), residentState.size(),
 			encounterMonsters.data(), encounterMonsters.size(), target, ranged)) return false;
 	clearResults();
 	uint trimmed = name.size();
-	while (trimmed > 1 && name[trimmed - 1] == ' ') --trimmed;
+	while (trimmed > 1 && name[trimmed - 1] == ' ')
+		--trimmed;
 	Common::String monsterName = Data::monsterName(residentState.data());
 	_attacker = name.substr(0, trimmed);
 	_defender = monsterName;
@@ -1344,22 +1570,29 @@ bool Combat::weaponAttack(byte target) {
 	const bool immune = Game::isWeaponImmune(residentState.data(), character);
 	const uint16 damage = READ_LE_UINT16(&residentState[Data::kAttackDamage]);
 	Common::String summary;
-	if (immune) summary = monsterName + " is not affected!";
+	if (immune)
+		summary = monsterName + " is not affected!";
 	else {
 		const uint swings = residentState[Data::kAttackSwings], hits = residentState[Data::kAttackHits];
 		summary = Common::String::format("%u time%s and ", swings, swings > 1 ? "s" : "");
-		if (!damage) summary += "missed!";
-		else summary += Common::String::format("hit %u time%s for %u Pt%s", hits, hits > 1 ? "s" : "", damage, damage > 1 ? "s" : "");
+		if (!damage)
+			summary += "missed!";
+		else
+			summary += Common::String::format("hit %u time%s for %u Pt%s", hits, hits > 1 ? "s" : "", damage, damage > 1 ? "s" : "");
 	}
-	if (!setResult(1, summary)) return false;
+	if (!setResult(1, summary))
+		return false;
 	if (!immune && damage) {
 		bool lethal;
-		if (!Game::applyCombatMonsterDamage(residentState.data(), residentState.size(), lethal)) return false;
+		if (!Game::applyCombatMonsterDamage(residentState.data(), residentState.size(), lethal))
+			return false;
 		if (lethal) {
-			if (!Game::addCombatMonsterRewards(residentState.data(), residentState.size())) return false;
+			if (!Game::addCombatMonsterRewards(residentState.data(), residentState.size()))
+				return false;
 			if (!residentState[Data::kMonsterRemovalPending]) {
 				const Common::String fall = monsterName + " goes down!";
-				if (!setResult(2, fall)) return false;
+				if (!setResult(2, fall))
+					return false;
 			}
 			if (!Game::removeCombatMonsterSlot(residentState.data(), residentState.size()) ||
 					!refreshMonsterList()) return false;
@@ -1368,7 +1601,8 @@ bool Combat::weaponAttack(byte target) {
 				return Game::finishCombatReserveDeath(state.data(), state.size()) && refreshMonsterList() && showWeaponResult();
 			});
 		}
-		if (!refreshMonsterList()) return false;
+		if (!refreshMonsterList())
+			return false;
 	}
 	return showWeaponResult();
 }

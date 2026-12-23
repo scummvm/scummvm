@@ -51,12 +51,16 @@ namespace MM {
 namespace MM2 {
 
 class Sound;
+
 namespace Gfx {
+
 class ImageResource;
 struct TextWindowState;
-}
+
+} // namespace Gfx
 
 namespace Views {
+
 class CharacterSheet;
 class Combat;
 class CommandDialog;
@@ -72,12 +76,90 @@ class Search;
 class ServiceDialog;
 class TilePrompt;
 struct Views;
-}
+
+} // namespace Views
 
 class RuntimeServices;
 class ScriptServices;
 
 class MM2Engine : public MMEngine, public Graphics::Views::Events {
+public:
+	Sound *_sound = nullptr;
+
+	MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc);
+
+	~MM2Engine() override;
+
+	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
+
+	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
+
+	Common::Error loadGameState(int slot) override;
+
+	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
+
+	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+
+	bool shouldQuit() const override;
+
+	Views::CharacterSheet &characterSheet();
+
+	DisplayPages *getScreen() const { return _viewScreen.get(); }
+
+	Views::MapView &mapView();
+
+	void mixResidentSeedWithClock();
+
+	void noteActionConsumed(int action);
+
+	void noteInputConsumed(const Common::Event &event);
+
+	void noteKeyConsumed(const Common::KeyState &key);
+
+	Views::PlayPanelsView &panelsView();
+
+	Common::Array<byte> &playResidentState() { return _playState.resident; }
+
+	Views::PlayView &playView();
+
+	Common::RenderMode renderMode() const { return _resources.renderMode(); }
+
+	uint16 residentSeed() const { return _residentSeed; }
+
+	Resources &resources() { return _resources; }
+
+	Roster &roster() { return _roster; }
+
+	Common::String rosterSaveName() const;
+
+	void setResidentSeed(uint16 seed) { _residentSeed = seed; }
+
+	void setTownEntry(uint town) { _playState.setTownEntry(town); }
+
+	uint32 timerTickDeadline(uint16 ticks) const;
+
+	void updateScreen() { _viewScreen->update(); }
+
+	void applyPlayColors();
+
+	void applyResidentTable(const char *name);
+
+	void initializePlayState();
+
+	void initializeResident();
+
+	void preparePlayMap();
+
+	void prepareRestore();
+
+	void syncPlayRoster();
+
+protected:
+	void initializePath(const Common::FSNode &gamePath) override;
+
+	Common::Error run() override;
+
+private:
 	friend class RuntimeServices;
 	friend class ScriptServices;
 	friend class Views::CharacterSheet;
@@ -94,15 +176,12 @@ class MM2Engine : public MMEngine, public Graphics::Views::Events {
 	friend class Views::Search;
 	friend class Views::ServiceDialog;
 	friend class Views::TilePrompt;
-private:
+
+	enum class PollResult { idle, received, quit };
+
 	Views::Views *_views = nullptr;
 	Resources _resources;
 	Common::ScopedPtr<DisplayPages> _viewScreen;
-	enum class PollResult { idle, received, quit };
-	PollResult pollViewEvents();
-	void runViewLoop();
-	void updateViewFrame(uint32 &nextFrame);
-
 	Roster _roster;
 	Maps::MapData _mapData;
 	PlayState _playState;
@@ -111,64 +190,25 @@ private:
 	bool _playSessionActive = false;
 	bool _menuLoadInterrupt = false;
 	SavePayload _pendingRestore;
-	bool hasPendingRestore() const { return !_pendingRestore.resident.empty(); }
 	uint _consumedInputs = 0;
 	bool _seedResyncLoaded = false;
 	Common::Array<uint16> _seedResync;
 	char _diskNumber = '3';
 	char _driveLetter = 'C';
-
-	void initRenderMode();
-
-	uint64 timerTicks() const;
-
 	uint32 _timerOrigin = 0;
 	bool _serviceAnimationPoll = false;
 
-protected:
-	void initializePath(const Common::FSNode &gamePath) override;
-	Common::Error run() override;
+	bool hasPendingRestore() const { return !_pendingRestore.resident.empty(); }
 
-public:
-	Sound *_sound = nullptr;
+	void initRenderMode();
 
-	MM2Engine(OSystem *syst, const MightAndMagicGameDescription *gameDesc);
-	~MM2Engine() override;
-	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
-	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
-	Common::Error loadGameState(int slot) override;
-	Common::Error loadGameStream(Common::SeekableReadStream *stream) override;
-	Common::Error saveGameStream(Common::WriteStream *stream, bool isAutosave = false) override;
+	PollResult pollViewEvents();
 
-	bool shouldQuit() const override;
+	void runViewLoop();
 
-	Views::CharacterSheet &characterSheet();
-	DisplayPages *getScreen() const { return _viewScreen.get(); }
-	Views::MapView &mapView();
-	void mixResidentSeedWithClock();
-	void noteActionConsumed(int action);
-	void noteInputConsumed(const Common::Event &event);
-	void noteKeyConsumed(const Common::KeyState &key);
-	Views::PlayPanelsView &panelsView();
-	Common::Array<byte> &playResidentState() { return _playState.resident; }
-	Views::PlayView &playView();
-	Common::RenderMode renderMode() const { return _resources.renderMode(); }
-	uint16 residentSeed() const { return _residentSeed; }
-	Resources &resources() { return _resources; }
-	Roster &roster() { return _roster; }
-	Common::String rosterSaveName() const;
-	void setResidentSeed(uint16 seed) { _residentSeed = seed; }
-	void setTownEntry(uint town) { _playState.setTownEntry(town); }
-	uint32 timerTickDeadline(uint16 ticks) const;
-	void updateScreen() { _viewScreen->update(); }
+	uint64 timerTicks() const;
 
-	void applyPlayColors();
-	void applyResidentTable(const char *name);
-	void initializePlayState();
-	void initializeResident();
-	void preparePlayMap();
-	void prepareRestore();
-	void syncPlayRoster();
+	void updateViewFrame(uint32 &nextFrame);
 };
 
 extern MM2Engine *g_engine;

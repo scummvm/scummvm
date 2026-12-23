@@ -19,7 +19,6 @@
  *
  */
 
-
 #include "common/system.h"
 #include "mm/mm2/mm2.h"
 #include "mm/mm2/sound.h"

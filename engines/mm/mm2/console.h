@@ -28,12 +28,13 @@ namespace MM {
 namespace MM2 {
 
 class Console : public GUI::Debugger {
-private:
-	bool cmdInfo(int argc, const char **argv);
-
 public:
 	Console();
+
 	~Console() override {}
+
+private:
+	bool cmdInfo(int argc, const char **argv);
 };
 
 } // namespace MM2

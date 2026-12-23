@@ -81,15 +81,33 @@ bool Search::startDialog() {
 			return startRewards(true);
 		}
 		residentState[Data::kViewRefreshMode] = 0;
-		if (!Game::rollChestTrap(residentState.data(), _quality, _trap)) return false;
+		if (!Game::rollChestTrap(residentState.data(), _quality, _trap))
+			return false;
 		byte picture;
 		switch (residentState[Data::kMapType]) {
-		case 0: picture = 0x46; break; case 1: picture = 0x48; break;
-		case 2: case 5: picture = 0x47; break; case 3: picture = 0x49; break;
-		case 4: case 6: picture = 0x4a; break;
-		default: engine.playView()._playServices->missing = "uninitialized chest image"; return false;
+		case 0:
+			picture = 0x46;
+			break;
+		case 1:
+			picture = 0x48;
+			break;
+		case 2:
+		case 5:
+			picture = 0x47;
+			break;
+		case 3:
+			picture = 0x49;
+			break;
+		case 4:
+		case 6:
+			picture = 0x4a;
+			break;
+		default:
+			engine.playView()._playServices->missing = "uninitialized chest image";
+			return false;
 		}
-		if (!monsterAnimationServices.prepare(picture, scripts())) return false;
+		if (!monsterAnimationServices.prepare(picture, scripts()))
+			return false;
 		engine.panelsView().redrawStatus();
 		if (!engine.getScreen()->captureRegion(Common::Rect(176, 24, 312, 128), _savedPixels, true))
 			return false;
@@ -99,7 +117,8 @@ bool Search::startDialog() {
 		return playSound(5, [this]() {
 			g_engine->updateScreen();
 			auto &state = g_engine->playResidentState();
-			if (!g_engine->resources().loadItemRecords(state.data(), state.size())) return false;
+			if (!g_engine->resources().loadItemRecords(state.data(), state.size()))
+				return false;
 			return waitKey();
 		});
 	}
@@ -135,7 +154,8 @@ bool Search::drawChest() {
 		engine.getScreen()->drawText(22, row, Gfx::glyphString(Gfx::kBorderLeft), color, background, false);
 		engine.getScreen()->drawText(38, row, Gfx::glyphString(Gfx::kBorderRight), color, background, false);
 	}
-	if (!monsterAnimationServices.drawAnimationFrame(0, 64, 32)) return false;
+	if (!monsterAnimationServices.drawAnimationFrame(0, 64, 32))
+		return false;
 	auto chestText = [&](const char *text, byte col, byte row, byte alignment, bool highlight) {
 		return engine.getScreen()->drawPlayWrappedText(text, 22, 3, 38, 15,
 			col, row, alignment, highlight ? background : color, highlight ? color : background);
@@ -143,9 +163,12 @@ bool Search::drawChest() {
 	if (!chestText(Data::kSearchPrompt, 1, 1, 0, false) || !chestText("The Party Has", 1, 3, 0, false) ||
 			!chestText("found a:", 1, 4, 0, false)) return false;
 	const uint16 map = Game::getMapRewardIndex(residentState.data());
-	if (!chestText(Data::kChestNames[map][_quality - 1], 0, 6, 2, true)) return false;
-	for (uint i = 0; i < ARRAYSIZE(kChestActions); ++i)
-		if (!chestText(kChestActions[i], 1, (byte)(i + 8), 0, false)) return false;
+	if (!chestText(Data::kChestNames[map][_quality - 1], 0, 6, 2, true))
+		return false;
+	for (uint i = 0; i < ARRAYSIZE(kChestActions); ++i) {
+		if (!chestText(kChestActions[i], 1, (byte)(i + 8), 0, false))
+			return false;
+	}
 	return true;
 }
 
@@ -156,11 +179,13 @@ bool Search::doorTrap() {
 
 bool Search::showRandomTrap() {
 	auto &state = g_engine->playResidentState();
-	if (state.size() < 0x10000) return false;
+	if (state.size() < 0x10000)
+		return false;
 	ScriptServices &service = scripts();
 	service.drawCenteredMessage("Explosion!");
 	service.clearTrainingRegion(0);
-	if (!Game::rollTrapVariant(state.data(), _variant)) return false;
+	if (!Game::rollTrapVariant(state.data(), _variant))
+		return false;
 	const auto &messages = Data::kTrapMessages[Game::getMapRewardIndex(state.data())];
 	for (uint line = 0; line < ARRAYSIZE(messages[_variant]); ++line) {
 		service.setTrainingCursor(1, (byte)(19 + line));
@@ -170,7 +195,8 @@ bool Search::showRandomTrap() {
 }
 
 bool Search::startDoorTrap() {
-	if (!showRandomTrap()) return false;
+	if (!showRandomTrap())
+		return false;
 	return trapSounds(6, kDoorDamage);
 }
 
@@ -213,7 +239,8 @@ bool Search::handleInput(uint16 key) {
 	case kStarting:
 		return false;
 	case kDoorDamage:
-		if (!Game::applyPartyTrapDamage(state.data(), state.size(), (byte)_variant, 0)) return false;
+		if (!Game::applyPartyTrapDamage(state.data(), state.size(), (byte)_variant, 0))
+			return false;
 		state[Data::kDirtyRegions] = (Data::kRedrawStatus | Data::kRedrawParty);
 		return service.redrawRegions(state.data(), state.size()) && endDialog();
 	case kLockpick:
@@ -224,7 +251,8 @@ bool Search::handleInput(uint16 key) {
 		}
 		if (key >= '1' && key <= '8' && key - '1' < READ_LE_UINT16(&state[Data::kPartyCount])) {
 			const uint16 slot = Data::partyRosterSlot(&state[0], key - '1');
-			if (slot >= 48) return false;
+			if (slot >= 48)
+				return false;
 			if (Game::canHandleTrap(state.data() + Data::kRoster + slot * Data::kCharacterRecordSize)) {
 				service.drawPlayStatusSeparator();
 				return tryLock(key - '1');
@@ -267,7 +295,8 @@ bool Search::handleInput(uint16 key) {
 			return waitCursor(service.centeredWindow.column, service.centeredWindow.row);
 		service.drawPlayStatusSeparator();
 		bool safe;
-		if (!Game::tryChestTrap(state.data(), record, _trap, safe)) return false;
+		if (!Game::tryChestTrap(state.data(), record, _trap, safe))
+			return false;
 		if (safe)
 			return collectTreasure();
 		if (!showRandomTrap())
@@ -292,10 +321,13 @@ bool Search::inspectChest() {
 	byte *resident = g_engine->playResidentState().data();
 	ScriptServices &services = scripts();
 	uint16 magical = 0;
-	for (uint16 i = 0; i < 3; ++i)
-		if (resident[Data::kPendingItemAttributes + i] || resident[Data::kPendingItemCharges + i]) ++magical;
+	for (uint16 i = 0; i < 3; ++i) {
+		if (resident[Data::kPendingItemAttributes + i] || resident[Data::kPendingItemCharges + i])
+			++magical;
+	}
 	services.drawCenteredMessage("");
-	services.setTrainingCursor(1, 17); services.writeText("Contents magical (");
+	services.setTrainingCursor(1, 17);
+	services.writeText("Contents magical (");
 	services.writeText(magical ? "Yes" : "No");
 	services.writeText("), has trap (");
 	services.writeText(_trap ? "Yes" : "No");
@@ -306,8 +338,11 @@ bool Search::inspectChest() {
 bool Search::rewardItem(uint slot, bool loose) {
 	auto &state = g_engine->playResidentState();
 	if (slot < 3 && (!slot || !state[Data::kUngivenRewardItems])) {
-		if (!Game::giveRewardItem(state.data(), slot, scripts())) return false;
-		return playSound(9, [this, slot, loose]() { return rewardItem(slot + 1, loose); });
+		if (!Game::giveRewardItem(state.data(), slot, scripts()))
+			return false;
+		return playSound(9, [this, slot, loose]() {
+			return rewardItem(slot + 1, loose);
+		});
 	}
 	if (loose) {
 		scripts().setTrainingCursor(9, 23);
@@ -325,7 +360,9 @@ bool Search::startRewards(bool loose) {
 	auto &state = g_engine->playResidentState();
 	if (!Game::shareRewardMoney(state.data(), state.size(), scripts()))
 		return false;
-	return playSound(9, [this, loose]() { return rewardItem(0, loose); });
+	return playSound(9, [this, loose]() {
+		return rewardItem(0, loose);
+	});
 }
 
 bool Search::trapSounds(uint remaining, Phase next) {
@@ -341,11 +378,16 @@ bool Search::trapSounds(uint remaining, Phase next) {
 bool Search::tryLock(uint16 selected) {
 	byte *resident = g_engine->playResidentState().data();
 	Game::LockResult result;
-	if (!Game::tryDoorLock(resident, selected, result)) return false;
-	if (result == Game::kTriggeredTrap) return startDoorTrap();
+	if (!Game::tryDoorLock(resident, selected, result))
+		return false;
+	if (result == Game::kTriggeredTrap)
+		return startDoorTrap();
 	const uint16 message = result == Game::kLockOpened ? 4 : 2;
 	g_engine->playView()._playServices->drawBlockedMessage(message);
-	return playSound(1, [this]() { g_engine->getScreen()->selectPage(1); return endDialog(); });
+	return playSound(1, [this]() {
+		g_engine->getScreen()->selectPage(1);
+		return endDialog();
+	});
 }
 
 } // namespace Views

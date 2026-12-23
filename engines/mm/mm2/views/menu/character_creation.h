@@ -31,6 +31,15 @@ namespace MM2 {
 namespace Views {
 
 class CharacterCreation : public RosterMenu {
+public:
+	CharacterCreation() : RosterMenu("CharacterCreation") {}
+
+	void draw() override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool tick() override;
+
 private:
 	enum State { kThrowing, kChoose, kExchange, kRace, kAlignment, kSex, kName };
 	Gfx::ImageResource _throw;
@@ -45,22 +54,26 @@ private:
 	uint _exchangeStat = 0;
 
 	void choose(int key);
-	void chooseAlignment(int key);
-	void chooseRace(int key);
-	void chooseSex(int key);
-	void drawOptions();
-	void drawRolled();
-	void drawThrow(uint imageIndex);
-	void finishName(const Common::String &name);
-	void rollAttributes();
-	void startThrow();
-	void stepThrow();
-public:
-	CharacterCreation() : RosterMenu("CharacterCreation") {}
 
-	void draw() override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool tick() override;
+	void chooseAlignment(int key);
+
+	void chooseRace(int key);
+
+	void chooseSex(int key);
+
+	void drawOptions();
+
+	void drawRolled();
+
+	void drawThrow(uint imageIndex);
+
+	void finishName(const Common::String &name);
+
+	void rollAttributes();
+
+	void startThrow();
+
+	void stepThrow();
 };
 
 } // namespace Views

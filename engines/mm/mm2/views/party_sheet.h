@@ -30,9 +30,16 @@ namespace MM2 {
 namespace Views {
 
 class PartySheet : public ServiceDialog {
+public:
+	void draw() override;
+
+	PartySheet() : ServiceDialog("PartySheet") {}
+
+	bool open(uint16 key);
+
+private:
 	uint16 _initialKey = 0;
 	byte _spellError = 0;
-	void drawCast();
 	bool _refreshDetail = false;
 	Common::String _message;
 	enum Phase { kQuick, kMember, kBook, kItem, kPool, kTradeType, kTradeMember, kTradeItem, kTradeAmount,
@@ -51,32 +58,50 @@ class PartySheet : public ServiceDialog {
 	Game::PartySpellKind _spellKind = Game::kUnsupportedPartySpell;
 	bool _accepted = false, _itemCast = false, _jump = false, _success = false;
 	Game::PartyCastReply _reply = Game::kApplyPartyCast;
-	bool applySpell();
-	bool beginCast(uint16 itemSpell);
-	bool castInput(uint16 key);
-	bool castOnItem(uint16 itemKey);
-	bool changeItem(uint16 key);
-	bool chooseAction(uint16 key);
-	bool confirmSpell(uint16 key);
-	bool finishCast();
-	bool handleInput(uint16 key) override;
-	bool leave();
-	bool message(const char *label, bool decorated);
-	bool paySpellCosts();
-	bool pool(uint16 key);
-	bool prepareCast(uint16 spellId);
-	bool selectMember(uint16 key);
-	bool showMember();
-	bool showTrade();
-	bool spellMessage(bool success);
-	bool startDialog() override;
-	bool trade(uint16 key);
-	bool useItem(uint16 key);
 
-public:
-	void draw() override;
-	PartySheet() : ServiceDialog("PartySheet") {}
-	bool open(uint16 key);
+	bool applySpell();
+
+	bool beginCast(uint16 itemSpell);
+
+	bool castInput(uint16 key);
+
+	bool castOnItem(uint16 itemKey);
+
+	bool changeItem(uint16 key);
+
+	bool chooseAction(uint16 key);
+
+	bool confirmSpell(uint16 key);
+
+	void drawCast();
+
+	bool finishCast();
+
+	bool handleInput(uint16 key) override;
+
+	bool leave();
+
+	bool message(const char *label, bool decorated);
+
+	bool paySpellCosts();
+
+	bool pool(uint16 key);
+
+	bool prepareCast(uint16 spellId);
+
+	bool selectMember(uint16 key);
+
+	bool showMember();
+
+	bool showTrade();
+
+	bool spellMessage(bool success);
+
+	bool startDialog() override;
+
+	bool trade(uint16 key);
+
+	bool useItem(uint16 key);
 };
 
 } // namespace Views

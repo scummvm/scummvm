@@ -29,6 +29,15 @@ namespace MM2 {
 namespace Views {
 
 class ViewCharacters : public RosterMenu {
+public:
+	ViewCharacters() : RosterMenu("ViewCharacters") {}
+
+	void draw() override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool tick() override;
+
 private:
 	enum State { kList, kDetail, kRename, kDelete };
 	State _state = kList;
@@ -36,17 +45,16 @@ private:
 	uint _slot = 0;
 
 	void deleteKey(int key);
-	void detailKey(int key);
-	void drawList();
-	void finishRename(const Common::String &name);
-	void listKey(int key);
-	void showDetailPrompts();
-public:
-	ViewCharacters() : RosterMenu("ViewCharacters") {}
 
-	void draw() override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool tick() override;
+	void detailKey(int key);
+
+	void drawList();
+
+	void finishRename(const Common::String &name);
+
+	void listKey(int key);
+
+	void showDetailPrompts();
 };
 
 } // namespace Views

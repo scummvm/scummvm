@@ -252,7 +252,8 @@ void ScriptServices::writeItemName(byte item) {
 void ScriptServices::writeResidentText(uint16 offset) {
 	const byte *resident = engine._playState.resident.data();
 	uint end = offset;
-	while (end < engine._playState.resident.size() && resident[end]) ++end;
+	while (end < engine._playState.resident.size() && resident[end])
+		++end;
 	if (end >= engine._playState.resident.size())
 		error("MM2: Invalid resident text at %04x", offset);
 	writeText(reinterpret_cast<const char *>(resident + offset));
@@ -329,13 +330,20 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 	Views::MapView &view = engine.mapView();
 	PlayState &state = engine._playState;
 	switch (action) {
-	case Maps::kTransitionPageZero: engine.getScreen()->selectPage(0); return true;
-	case Maps::kTransitionPageOne: engine.getScreen()->selectPage(1); return true;
-	case Maps::kTransitionLoadingMessage: drawCenteredMessage("Please wait..."); return true;
+	case Maps::kTransitionPageZero:
+		engine.getScreen()->selectPage(0);
+		return true;
+	case Maps::kTransitionPageOne:
+		engine.getScreen()->selectPage(1);
+		return true;
+	case Maps::kTransitionLoadingMessage:
+		drawCenteredMessage("Please wait...");
+		return true;
 	case Maps::kTransitionFreeResources:
 		view.clearSceneResources();
 		return true;
-	case Maps::kTransitionLoadResources: return view.loadSceneResources(argument);
+	case Maps::kTransitionLoadResources:
+		return view.loadSceneResources(argument);
 	case Maps::kTransitionLoadAttributes:
 		state.mapId = state.resident[Data::kCurrentMapId];
 		state.mapAttributes = engine._mapData.attributesForMap(state.mapId);
@@ -344,54 +352,85 @@ bool ScriptServices::performMapTransition(Maps::MapTransitionAction action, uint
 		Common::copy(state.mapAttributes, state.mapAttributes + 0x40, state.resident.begin() + Data::kCurrentMapAttributes);
 		return true;
 	case Maps::kTransitionLoadOutdoorTerrain:
-		if (!view.loadOutdoorTerrain()) return false;
+		if (!view.loadOutdoorTerrain())
+			return false;
 		result = READ_LE_UINT32(&state.resident[Data::kOutdoorTerrainHandle]);
 		return true;
 	case Maps::kTransitionLoadEvents:
 		return engine._playEventBlocks.loadPlayEventBlock(state.resident[Data::kCurrentMapId], state.resident[Data::kOutdoors] != 0);
-	case Maps::kTransitionLoadMapData: return state.loadMapLayers(engine._mapData);
-	case Maps::kTransitionClearScreen: clearScreenRegion(argument); return true;
-	case Maps::kTransitionDrawFrame: engine.panelsView().drawPlayScreenFrame(); return true;
+	case Maps::kTransitionLoadMapData:
+		return state.loadMapLayers(engine._mapData);
+	case Maps::kTransitionClearScreen:
+		clearScreenRegion(argument);
+		return true;
+	case Maps::kTransitionDrawFrame:
+		engine.panelsView().drawPlayScreenFrame();
+		return true;
 	case Maps::kTransitionDrawStatus:
-		state.facing = state.resident[Data::kPlayFacing]; drawStatusBar(); return true;
-	case Maps::kTransitionDrawParty: engine.panelsView().drawPlayPartyList(); return true;
+		state.facing = state.resident[Data::kPlayFacing];
+		drawStatusBar();
+		return true;
+	case Maps::kTransitionDrawParty:
+		engine.panelsView().drawPlayPartyList();
+		return true;
 	case Maps::kTransitionUpdateLookahead: {
 		Maps::MapBoundaryResult boundary;
 		return Maps::refreshResidentBoundary(state.resident.data(),
 			state.resident.size(), boundary) == Maps::kMapRefreshed;
 	}
-	case Maps::kTransitionDrawView: view.redrawView(); return true;
+	case Maps::kTransitionDrawView:
+		view.redrawView();
+		return true;
 	case Maps::kTransitionOptions:
 	case Maps::kTransitionProtection:
 		engine.panelsView().redrawSidePanel();
 		return true;
-	case Maps::kTransitionSavePage: engine.getScreen()->copyPage(1, 0); return true;
-	case Maps::kTransitionRestorePage: engine.getScreen()->copyPage(0, 1); return true;
+	case Maps::kTransitionSavePage:
+		engine.getScreen()->copyPage(1, 0);
+		return true;
+	case Maps::kTransitionRestorePage:
+		engine.getScreen()->copyPage(0, 1);
+		return true;
 	case Maps::kTransitionCopyPage:
 		engine.getScreen()->copyPage(1, 0);
-		g_engine->updateScreen(); return true;
-	default: engine.playView()._playServices->missing = "outdoor map transition service"; return false;
+		g_engine->updateScreen();
+		return true;
+	default:
+		engine.playView()._playServices->missing = "outdoor map transition service";
+		return false;
 	}
 }
 
 ScriptServices::ScriptServices(MM2Engine &owner) : engine(owner),
 	textColor(owner.renderMode() == Common::kRenderCGA ? 3 : 15) {}
 
-void ScriptServices::drawPartyList() { engine.panelsView().drawPlayPartyList(); }
+void ScriptServices::drawPartyList() {
+	engine.panelsView().drawPlayPartyList();
+}
 
-void ScriptServices::drawPlayView() { engine.mapView().redrawView(); }
+void ScriptServices::drawPlayView() {
+	engine.mapView().redrawView();
+}
 
-void ScriptServices::drawStatusBar() { engine.panelsView().redrawStatus(); }
+void ScriptServices::drawStatusBar() {
+	engine.panelsView().redrawStatus();
+}
 
-void ScriptServices::drawStatusSeparator() { engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x12, textColor); }
+void ScriptServices::drawStatusSeparator() {
+	engine.getScreen()->drawTextHorizontalBorder(0, 0x27, 0x12, textColor);
+}
 
 bool ScriptServices::redrawScriptRegions(byte *resident, uint size) {
 	return redrawRegions(resident, size);
 }
 
-void ScriptServices::setDisplayPageZero() { engine.getScreen()->selectPage(0); }
+void ScriptServices::setDisplayPageZero() {
+	engine.getScreen()->selectPage(0);
+}
 
-void ScriptServices::setTextColor(byte color) { textColor = color; }
+void ScriptServices::setTextColor(byte color) {
+	textColor = color;
+}
 
 ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &outputFlags, Gfx::TextWindowState &state, byte fg, byte bg) :
 	owner(service), flags(outputFlags), window(state), foreground(fg), background(bg) {}
@@ -399,7 +438,8 @@ ScriptServices::WindowInput::WindowInput(ScriptServices &service, uint16 &output
 bool ScriptServices::WindowInput::drawCharacter(byte column, byte row, byte character) {
 	owner.engine.getScreen()->drawText(window.left + column, window.top + row,
 		Gfx::glyphString(character), foreground, background, false);
-	if (owner.engine.getScreen()->visibleSelected()) g_engine->updateScreen();
+	if (owner.engine.getScreen()->visibleSelected())
+		g_engine->updateScreen();
 	return true;
 }
 
@@ -417,46 +457,87 @@ bool ScriptServices::WindowInput::writeCharacter(byte character) {
 	return window.writeCharacter(character, *this);
 }
 
-bool ScriptServices::WindowInput::mixEscapeTime() { return owner.mixDosClock(); }
+bool ScriptServices::WindowInput::mixEscapeTime() {
+	return owner.mixDosClock();
+}
 
-bool ScriptServices::drawScriptTerrainImage(byte image, byte frame) { return engine.mapView().drawTerrainImage(image, frame); }
+bool ScriptServices::drawScriptTerrainImage(byte image, byte frame) {
+	return engine.mapView().drawTerrainImage(image, frame);
+}
 
-Maps::EventBlockServices &ScriptServices::eventBlocks() { return engine._playEventBlocks; }
+Maps::EventBlockServices &ScriptServices::eventBlocks() {
+	return engine._playEventBlocks;
+}
 
 bool ScriptServices::redrawCaveArrival() {
 	auto &state = engine.playResidentState();
 	return redrawRegions(state.data(), state.size());
 }
 
-void ScriptServices::refreshBoundary() { engine.playView().refreshPlayBoundary(); }
-bool ScriptServices::resumeControlDeath() { return engine.playView().resumeControlDeath(); }
-bool ScriptServices::syncControlRoster() { return engine.playView().syncControlRoster(); }
+void ScriptServices::refreshBoundary() {
+	engine.playView().refreshPlayBoundary();
+}
 
-bool ScriptServices::startPlayEncounter() { return engine._views->_encounter.beginDialog(); }
+bool ScriptServices::resumeControlDeath() {
+	return engine.playView().resumeControlDeath();
+}
 
-void ScriptServices::clearTrainingRegion(uint16 region) { clearScreenRegion((byte)region); }
+bool ScriptServices::syncControlRoster() {
+	return engine.playView().syncControlRoster();
+}
 
-void ScriptServices::setTrainingCursor(byte x, byte y) { trainingColumn = x; trainingRow = y; }
+bool ScriptServices::startPlayEncounter() {
+	return engine._views->_encounter.beginDialog();
+}
 
-void ScriptServices::writeTrainingGold(uint32 value) { writeTrainingDecimal(value); }
+void ScriptServices::clearTrainingRegion(uint16 region) {
+	clearScreenRegion((byte)region);
+}
 
-void ScriptServices::writeTrainingNumber(uint16 value) { writeTrainingDecimal(value); }
+void ScriptServices::setTrainingCursor(byte x, byte y) {
+	trainingColumn = x;
+	trainingRow = y;
+}
 
-void ScriptServices::setTrainingHighlight(bool enabled) { trainingHighlight = enabled; }
+void ScriptServices::writeTrainingGold(uint32 value) {
+	writeTrainingDecimal(value);
+}
 
-void ScriptServices::drawTrainingJunctions() { drawServiceJunctions(); }
+void ScriptServices::writeTrainingNumber(uint16 value) {
+	writeTrainingDecimal(value);
+}
 
-void ScriptServices::drawTrainingSeparator() { drawPlayStatusSeparator(); }
+void ScriptServices::setTrainingHighlight(bool enabled) {
+	trainingHighlight = enabled;
+}
 
-void ScriptServices::redrawTrapStatus() { drawStatusBar(); }
+void ScriptServices::drawTrainingJunctions() {
+	drawServiceJunctions();
+}
 
-bool ScriptServices::advanceRestTime(int16 ticks) { return engine.playView().advanceRest(ticks); }
+void ScriptServices::drawTrainingSeparator() {
+	drawPlayStatusSeparator();
+}
 
-bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) { return engine.playView().monsterAnimation().drawAnimationFrame(frame, x, y); }
+void ScriptServices::redrawTrapStatus() {
+	drawStatusBar();
+}
 
-void ScriptServices::redrawRestParty() { drawPartyList(); }
+bool ScriptServices::advanceRestTime(int16 ticks) {
+	return engine.playView().advanceRest(ticks);
+}
 
-bool ScriptServices::startRestEncounter() { return engine._views->_encounter.beginDialog(); }
+bool ScriptServices::drawTrapFrame(uint16 frame, uint16 x, uint16 y) {
+	return engine.playView().monsterAnimation().drawAnimationFrame(frame, x, y);
+}
+
+void ScriptServices::redrawRestParty() {
+	drawPartyList();
+}
+
+bool ScriptServices::startRestEncounter() {
+	return engine._views->_encounter.beginDialog();
+}
 
 } // namespace MM2
 } // namespace MM

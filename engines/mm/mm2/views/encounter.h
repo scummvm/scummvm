@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_ENCOUNTER_H
 #define MM_MM2_VIEWS_ENCOUNTER_H
 
@@ -31,6 +30,13 @@ namespace MM2 {
 namespace Views {
 
 class Encounter : public ServiceDialog {
+public:
+	Encounter() : ServiceDialog("Encounter") {}
+	using ServiceDialog::beginDialog;
+
+	void draw() override;
+
+private:
 	enum Phase { kOpening, kRoster, kSurprise, kOptions, kBribe, kAmount, kSuccess, kBattle };
 	Phase _phase = kOpening;
 	Common::String _names[11];
@@ -40,19 +46,22 @@ class Encounter : public ServiceDialog {
 	uint16 _roll = 0, _choice = 0;
 
 	bool afterSurprise();
-	bool chooseAction(uint16 key);
-	void drawRoster();
-	bool finish();
-	bool handleInput(uint16 key) override;
-	bool prepareEncounter();
-	bool showOptions();
-	bool startBattle();
-	bool startDialog() override;
 
-public:
-	Encounter() : ServiceDialog("Encounter") {}
-	using ServiceDialog::beginDialog;
-	void draw() override;
+	bool chooseAction(uint16 key);
+
+	void drawRoster();
+
+	bool finish();
+
+	bool handleInput(uint16 key) override;
+
+	bool prepareEncounter();
+
+	bool showOptions();
+
+	bool startBattle();
+
+	bool startDialog() override;
 };
 
 } // namespace Views

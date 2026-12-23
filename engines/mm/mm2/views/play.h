@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_VIEWS_PLAY_H
@@ -36,6 +37,52 @@ namespace MM2 {
 namespace Views {
 
 class PlayView : public PlayInput {
+public:
+	MapView _mapView;
+	Common::ScopedPtr<RuntimeServices> _playServices;
+	Common::ScopedPtr<ScriptServices> _scriptServices;
+	PlayPanelsView _panels;
+
+	PlayView() : PlayInput("Play"), _mapView(this), _panels(this) {}
+
+	void bufferEvent(const Common::Event &event) { _input.push(event); }
+
+	bool hasPendingKey();
+
+	uint16 pollKey();
+
+	void clearPeeked(bool consumed);
+
+	void draw() override;
+
+	bool finishInnSelection(bool selected);
+
+	bool isWaitingForKey() const { return _phase == kWaitForKey; }
+
+	MonsterAnimationServices &monsterAnimation() { return _monsterAnimation; }
+
+	template<class F>
+	void movementEffect(int16 effect, const F &resume) {
+		playEffect(effect, [this, resume]() {
+			resume();
+			if (!_advanceAfterMove)
+				return true;
+			_advanceAfterMove = false;
+			return processCommand(Game::kPlayAdvanceTime, 1);
+		});
+	}
+
+	bool openInnSelection(byte mode);
+
+	bool processCommand(Game::PlayCommandAction action, uint16 argument);
+
+	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
+
+	void rebuildScreen(PlayPanelsView::Frame frame);
+
+	bool tick() override;
+
+private:
 	friend class MM2::RuntimeServices;
 	friend class MM2::ScriptServices;
 
@@ -49,54 +96,33 @@ class PlayView : public PlayInput {
 	bool _advanceAfterMove = false;
 	uint32 _nextPollTick = 0;
 	uint _pollsLeft = 0;
-
-	void inputReady() override;
-	bool nextInputPoll(uint32 &deadline) const override;
 	MonsterAnimationServices _monsterAnimation;
 
+	void inputReady() override;
+
+	bool nextInputPoll(uint32 &deadline) const override;
+
 	bool advance();
+
 	bool advanceRest(int16 ticks);
+
 	uint16 pollCommand(bool firstPoll);
+
 	bool processBoundaryTransition(const Maps::MapBoundaryResult &boundary);
+
 	bool readEvent(Common::Event &event);
+
 	bool redrawPartyLost();
+
 	void refreshPlayBoundary();
+
 	bool restorePendingSave();
+
 	bool resumeControlDeath();
+
 	void startPlaySession();
+
 	bool syncControlRoster();
-
-public:
-	void bufferEvent(const Common::Event &event) { _input.push(event); }
-	bool hasPendingKey();
-	uint16 pollKey();
-
-	void clearPeeked(bool consumed);
-	MapView _mapView;
-	Common::ScopedPtr<RuntimeServices> _playServices;
-	Common::ScopedPtr<ScriptServices> _scriptServices;
-	PlayPanelsView _panels;
-
-	PlayView() : PlayInput("Play"), _mapView(this), _panels(this) {}
-	void draw() override;
-	bool finishInnSelection(bool selected);
-	bool isWaitingForKey() const { return _phase == kWaitForKey; }
-	MonsterAnimationServices &monsterAnimation() { return _monsterAnimation; }
-	template<class F>
-	void movementEffect(int16 effect, const F &resume) {
-		playEffect(effect, [this, resume]() {
-			resume();
-			if (!_advanceAfterMove)
-				return true;
-			_advanceAfterMove = false;
-			return processCommand(Game::kPlayAdvanceTime, 1);
-		});
-	}
-	bool openInnSelection(byte mode);
-	bool processCommand(Game::PlayCommandAction action, uint16 argument);
-	bool processPlayLoopAction(Game::PlayLoopAction action, uint16 argument);
-	void rebuildScreen(PlayPanelsView::Frame frame);
-	bool tick() override;
 };
 
 } // namespace Views

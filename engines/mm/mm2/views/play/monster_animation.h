@@ -30,13 +30,17 @@ namespace MM2 {
 class ScriptServices;
 
 class MonsterAnimationServices : public Gfx::AnimationRenderer {
-	Gfx::MonsterAnimationResource _frames;
-
 public:
 	Gfx::AnimationResult advance(Gfx::AnimationPlayback &playback, uint16 &key);
+
 	bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) override;
+
 	bool prepare(byte image, ScriptServices &scripts);
+
 	void release();
+
+private:
+	Gfx::MonsterAnimationResource _frames;
 };
 
 } // namespace MM2

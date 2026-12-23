@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_MAPS_NAVIGATION_H
@@ -50,11 +51,17 @@ struct OutdoorTerrainSelection {
 class MovementServices {
 public:
 	virtual ~MovementServices() {}
+
 	virtual void finishPartyTurn(byte *resident);
+
 	virtual int16 getBlockReason() = 0;
+
 	virtual void playMovementSound() = 0;
+
 	virtual void redrawEffectPanel() = 0;
+
 	virtual void refreshMapBoundary() = 0;
+
 	virtual void showBlockedMessage(int16 reason) = 0;
 };
 
@@ -71,8 +78,11 @@ enum MapTransitionAction {
 class MapTransitionServices {
 public:
 	virtual ~MapTransitionServices() {}
+
 	bool finishPartyTravel(byte *resident, uint size, byte oldMap, byte oldX, byte oldY, MovementServices &movement);
+
 	virtual bool performMapTransition(MapTransitionAction action, uint16 argument, uint32 &result) = 0;
+
 	bool transitionPlayMap(byte mapId, byte x, byte y, byte *resident, uint residentSize);
 };
 
@@ -106,6 +116,7 @@ bool storeResidentMap(byte *resident, uint residentSize, byte mapId, const byte 
 		const byte *visual, const byte *events, const byte adjacent[4][256]);
 
 MapRefreshResult prepareBoundaryMove(byte *resident, uint residentSize, MapBoundaryResult &boundary);
+
 MapRefreshResult refreshResidentBoundary(byte *resident, uint residentSize,
 		MapBoundaryResult &boundary);
 

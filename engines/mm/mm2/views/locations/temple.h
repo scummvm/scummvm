@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_LOCATIONS_TEMPLE_H
 #define MM_MM2_VIEWS_LOCATIONS_TEMPLE_H
 
@@ -28,30 +27,43 @@
 
 namespace MM {
 namespace MM2 {
+
 class ScriptServices;
 
 namespace Views {
 
 class Temple : public ServiceDialog {
+public:
+	void draw() override;
+
+	Temple() : ServiceDialog("Temple") {}
+
+	bool visit(bool guild);
+
+private:
 	enum Phase { kGreeting, kMember, kResult };
 	Phase _phase = kGreeting;
 	uint _selected = 0;
 	bool _guild = false, _membership = false;
 	bool _blessing = false, _refreshName = false;
 	Game::TempleOffer _offer;
-	bool drawGuild();
-	bool drawMember();
-	bool handleInput(uint16 key) override;
-	bool selectCustomer();
-	bool startDialog() override;
 	uint _message = 0;
+
+	bool drawGuild();
+
+	bool drawMember();
+
+	bool handleInput(uint16 key) override;
+
+	bool selectCustomer();
+
+	bool startDialog() override;
+
 	void drawGold(uint32 gold);
+
 	bool leave();
+
 	bool showMessage(uint index);
-public:
-	void draw() override;
-	Temple() : ServiceDialog("Temple") {}
-	bool visit(bool guild);
 };
 
 } // namespace Views

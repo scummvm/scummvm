@@ -68,8 +68,14 @@ bool Blacksmith::drawMember() {
 	if (slot >= 48)
 		return false;
 	byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
-	services.setTrainingCursor(2, 18); services.writeTrainingCharacter('1' + _selected); services.writeTrainingCharacter(')'); services.writeResidentText((uint16)(member - state));
-	services.engine.getScreen()->clearMenu2Cells(7, 19, 14, 19); services.setTrainingCursor(7, 19); services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold)); return true;
+	services.setTrainingCursor(2, 18);
+	services.writeTrainingCharacter('1' + _selected);
+	services.writeTrainingCharacter(')');
+	services.writeResidentText((uint16)(member - state));
+	services.engine.getScreen()->clearMenu2Cells(7, 19, 14, 19);
+	services.setTrainingCursor(7, 19);
+	services.writeTrainingGold(READ_LE_UINT32(member + Data::kGold));
+	return true;
 }
 
 void Blacksmith::drawPanel() {
@@ -89,16 +95,20 @@ bool Blacksmith::startDialog() {
 			!g_engine->resources().loadItemRecords(state, services.engine.playResidentState().size())) return false;
 	Game::resetShopStock(state);
 	uint16 cursor = 0;
-	for (uint group = 0; group < ARRAYSIZE(kMessageTables); ++group)
+	for (uint group = 0; group < ARRAYSIZE(kMessageTables); ++group) {
 		for (uint i = 0; i < kMessageCounts[group]; ++i) {
-			if (cursor >= Data::kStringBankSize) return false;
+			if (cursor >= Data::kStringBankSize)
+				return false;
 			WRITE_LE_UINT16(state + kMessageTables[group] + i * 2, Data::kDecodedStringBank + cursor);
 			while (cursor < Data::kStringBankSize && state[Data::kDecodedStringBank + cursor++]) {}
 		}
+	}
 	WRITE_LE_UINT16(state + Data::kDecodedStringCursor, cursor);
-	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation; state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
+	state[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
+	state[Data::kDirtyRegions] |= (Data::kRedrawParty | Data::kRedrawMap);
 	const int16 count = Data::partyMemberCount(state);
-	if (count > 8) return false;
+	if (count > 8)
+		return false;
 	_selected = 0;
 	while ((int16)_selected < count && Data::signedPartyRosterSlot(state, _selected) >= 24)
 		++_selected;
@@ -142,19 +152,28 @@ bool Blacksmith::drawIdentity(uint itemIndex) {
 	const uint16 item = READ_LE_UINT16(state + kStockItemRecords + itemIndex * 2);
 	const byte attributesValue = state[kStockAttributes + itemIndex];
 	services.clearTrainingRegion(2);
-	for (uint i = 0; i < 5; ++i) services.engine.getScreen()->drawText(2, 17 + i, kIdentifyLabels[i], services.textColor, false);
-	services.setTrainingCursor(13, 17); services.writeResidentText(item);
-	if (attributesValue & 0x3f) { services.writeTrainingCharacter('+'); services.writeTrainingNumber(attributesValue & 0x3f); }
-	if (attributesValue >> 6) services.engine.getScreen()->drawText(20, 20, kAlignmentLabels[attributesValue >> 6], services.textColor, false);
+	for (uint i = 0; i < 5; ++i)
+		services.engine.getScreen()->drawText(2, 17 + i, kIdentifyLabels[i], services.textColor, false);
+	services.setTrainingCursor(13, 17);
+	services.writeResidentText(item);
+	if (attributesValue & 0x3f) {
+		services.writeTrainingCharacter('+');
+		services.writeTrainingNumber(attributesValue & 0x3f);
+	}
+	if (attributesValue >> 6)
+		services.engine.getScreen()->drawText(20, 20, kAlignmentLabels[attributesValue >> 6], services.textColor, false);
 	const byte forbidden = state[kStockClassRestrictions + itemIndex];
 	services.setTrainingCursor(20, 18);
 	if (!forbidden) {
-		for (const char *ch = "( classless )"; *ch; ++ch) services.writeTrainingCharacter(*ch);
+		for (const char *ch = "( classless )"; *ch; ++ch)
+			services.writeTrainingCharacter(*ch);
 	} else {
 		bool written = false;
 		for (uint i = 0; i < 8; ++i) if (!(forbidden & state[kClassMasks + i])) {
-			if (written) services.writeTrainingCharacter(',');
-			services.writeTrainingCharacter(kClassInitials[i]); written = true;
+				if (written)
+					services.writeTrainingCharacter(',');
+				services.writeTrainingCharacter(kClassInitials[i]);
+				written = true;
 		}
 	}
 	const byte equipment = state[item + Data::kItemAttributeBonus];
@@ -169,23 +188,38 @@ bool Blacksmith::drawIdentity(uint itemIndex) {
 		services.engine.getScreen()->drawText(20, 21, Common::String::format("%s+%u", kItemEffectNames[(effect & 0x70) >> 4],
 			(effect & 15) + (attributesValue & 0x3f)), services.textColor, false);
 	} else if (effect >= 0x80) {
-		effect &= 0x7f; byte school = 'S';
-		if (effect > 0x30) { school = 'C'; effect -= 0x30; }
-		if (!effect) return false;
-		const byte spell = effect - 1; uint level = 0;
-		while (level < 8 && spell >= Game::kFirstSpellByLevel[level + 1]) ++level;
+		effect &= 0x7f;
+		byte school = 'S';
+		if (effect > 0x30) {
+			school = 'C';
+			effect -= 0x30;
+		}
+		if (!effect)
+			return false;
+		const byte spell = effect - 1;
+		uint level = 0;
+		while (level < 8 && spell >= Game::kFirstSpellByLevel[level + 1])
+			++level;
 		services.engine.getScreen()->drawText(20, 21, Common::String::format("Spell Number %c %u-%u", school, level + 1, spell - Game::kFirstSpellByLevel[level] + 1), services.textColor, false);
 	}
-	services.setTrainingCursor(12, 21); services.writeTrainingNumber(state[kStockCharges + itemIndex]);
+	services.setTrainingCursor(12, 21);
+	services.writeTrainingNumber(state[kStockCharges + itemIndex]);
 	const byte itemId = state[kStockItemIds + itemIndex], bonus = attributesValue & 0x3f;
 	if (itemId < 0x6f) {
 		services.setTrainingCursor(2, 22);
-		const char *label = "Damage = 1-"; while (*label) services.writeTrainingCharacter(*label++);
+		const char *label = "Damage = 1-";
+		while (*label)
+			services.writeTrainingCharacter(*label++);
 		services.writeTrainingNumber(state[item + Data::kItemDamageOrArmor]);
-		if (bonus) { services.writeTrainingCharacter('+'); services.writeTrainingNumber(bonus); }
+		if (bonus) {
+			services.writeTrainingCharacter('+');
+			services.writeTrainingNumber(bonus);
+		}
 	} else if (itemId >= 0x73 && itemId <= 0x9f) {
 		services.setTrainingCursor(2, 22);
-		const char *label = "Armor bonus = "; while (*label) services.writeTrainingCharacter(*label++);
+		const char *label = "Armor bonus = ";
+		while (*label)
+			services.writeTrainingCharacter(*label++);
 		services.writeTrainingNumber((byte)(bonus + state[item + Data::kItemDamageOrArmor]));
 	}
 	return true;
@@ -212,15 +246,26 @@ void Blacksmith::drawStock() {
 	for (uint i = 0; i < 6; ++i) {
 		const uint16 item = READ_LE_UINT16(state + kStockItemRecords + i * 2);
 		const byte classId = member[Data::kClass];
-		services.setTrainingCursor(15, 17 + i); services.writeTrainingCharacter(state[kStockClassRestrictions + i] & state[kClassMasks + classId] ? '-' : ' ');
-		services.writeTrainingCharacter('A' + i); services.writeTrainingCharacter(')'); services.writeTrainingCharacter(' ');
+		services.setTrainingCursor(15, 17 + i);
+		services.writeTrainingCharacter(state[kStockClassRestrictions + i] & state[kClassMasks + classId] ? '-' : ' ');
+		services.writeTrainingCharacter('A' + i);
+		services.writeTrainingCharacter(')');
+		services.writeTrainingCharacter(' ');
 		if (state[kStockItemIds + i]) {
 			services.writeResidentText(item);
-			if (state[kStockAttributes + i] & 0x3f) { services.setTrainingCursor(31, 17 + i); services.writeTrainingCharacter('+'); services.writeTrainingNumber(state[kStockAttributes + i] & 0x3f); }
-			services.setTrainingCursor(34, 17 + i); services.writeTrainingCharacter('-');
+			if (state[kStockAttributes + i] & 0x3f) {
+				services.setTrainingCursor(31, 17 + i);
+				services.writeTrainingCharacter('+');
+				services.writeTrainingNumber(state[kStockAttributes + i] & 0x3f);
+			}
+			services.setTrainingCursor(34, 17 + i);
+			services.writeTrainingCharacter('-');
 			const uint32 price = READ_LE_UINT32(state + kStockPrices + i * 4);
-			if (price >= 1000) { services.writeTrainingGold(price / 1000); services.writeTrainingCharacter('K'); }
-			else services.writeTrainingGold(price);
+			if (price >= 1000) {
+				services.writeTrainingGold(price / 1000);
+				services.writeTrainingCharacter('K');
+			} else
+				services.writeTrainingGold(price);
 		}
 	}
 }
@@ -245,14 +290,19 @@ bool Blacksmith::showResult(uint index) {
 
 bool Blacksmith::trade(uint itemIndex) {
 	switch (Game::tradeShopItem(g_engine->playResidentState().data(), itemIndex)) {
-	case Game::kCustomerUnfit: return showResult(8);
-	case Game::kEmptyOffer: return showResult(6);
-	case Game::kBackpackFull: return showResult(2);
-	case Game::kCannotAfford: return showResult(4);
+	case Game::kCustomerUnfit:
+		return showResult(8);
+	case Game::kEmptyOffer:
+		return showResult(6);
+	case Game::kBackpackFull:
+		return showResult(2);
+	case Game::kCannotAfford:
+		return showResult(4);
 	case Game::kItemSold:
 		_saleSlot = itemIndex;
 		return drawMember() && showResult(0);
-	case Game::kItemBought: return drawMember() && showResult(0);
+	case Game::kItemBought:
+		return drawMember() && showResult(0);
 	case Game::kItemIdentified:
 		_identified = itemIndex;
 		return drawMember() && show(kIdentify);

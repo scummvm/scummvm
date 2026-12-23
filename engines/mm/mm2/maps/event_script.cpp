@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -85,7 +86,9 @@ enum EventOpcode {
 	kEventEnd = 0xff
 };
 
-struct LibraryEventRange { byte first, last, map; };
+struct LibraryEventRange {
+	byte first, last, map;
+};
 
 static const LibraryEventRange kLibraryEventRanges[] = {
 	{0x09, 0x10, 0x3c}, {0x11, 0x37, 0x3d}, {0x38, 0x4b, 0x3e},
@@ -157,19 +160,30 @@ bool locationMessage(const byte *events, uint size, const byte *resident, Common
 }
 
 uint16 getEventStateOffset(byte index, byte &dirtyFlags) {
-	if (index < 0x18) return Data::kHirelingAvailability + index;
+	if (index < 0x18)
+		return Data::kHirelingAvailability + index;
 	switch (index) {
-	case 0x23: return Data::kLevitation;
-	case 0x2b: return Data::kEagleEye;
-	case 0x2c: return Data::kWizardEye;
-	case 0x32: return Data::kYearBoundaryReset;
-	case 0x33: return 0x3f1;
-	case 0x84: return Data::kCalendarIndex;
-	default: break;
+	case 0x23:
+		return Data::kLevitation;
+	case 0x2b:
+		return Data::kEagleEye;
+	case 0x2c:
+		return Data::kWizardEye;
+	case 0x32:
+		return Data::kYearBoundaryReset;
+	case 0x33:
+		return 0x3f1;
+	case 0x84:
+		return Data::kCalendarIndex;
+	default:
+		break;
 	}
-	if (index >= 0x27 && index <= 0x2a) return Data::kWaterTransmutation + (index - 0x27);
-	if (index >= 0x3b && index <= 0x3e) return 0x3b7 + index;
-	if (index >= 0x80 && index <= 0x83) return Data::kScriptWorldVariables + (index - 0x80);
+	if (index >= 0x27 && index <= 0x2a)
+		return Data::kWaterTransmutation + (index - 0x27);
+	if (index >= 0x3b && index <= 0x3e)
+		return 0x3b7 + index;
+	if (index >= 0x80 && index <= 0x83)
+		return Data::kScriptWorldVariables + (index - 0x80);
 	dirtyFlags |= 1;
 	return 0;
 }
@@ -517,7 +531,8 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepWaiting;
 		}
 		auto *input = dynamic_cast<ScriptInputServices *>(services);
-		if (!input) return kScriptStepUnsupported;
+		if (!input)
+			return kScriptStepUnsupported;
 		for (;;) {
 			uint16 key;
 			if (!input->readPromptInput(prompt.mode, key)) {
@@ -611,7 +626,8 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 			return kScriptStepWaiting;
 		}
 		auto *input = dynamic_cast<ScriptInputServices *>(services);
-		if (!input) return kScriptStepUnsupported;
+		if (!input)
+			return kScriptStepUnsupported;
 		for (;;) {
 			uint length;
 			if (!input->readScriptTextLine(resident + Data::kScriptInput, 10, length))
@@ -691,7 +707,8 @@ ScriptStepResult executeEventScriptStep(CharacterScriptState &state, const byte 
 		auto *input = dynamic_cast<ScriptInputServices *>(services);
 		while (delay.action() != ScriptDelay::kDone) {
 			uint16 key = 0;
-			if (!input) return kScriptStepUnsupported;
+			if (!input)
+				return kScriptStepUnsupported;
 			if (delay.action() == ScriptDelay::kPoll) {
 				if (!input->pollScriptKeyboard(key))
 					return kScriptStepUnsupported;

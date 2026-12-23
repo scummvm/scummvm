@@ -30,6 +30,22 @@ namespace Views {
 
 /** Dismiss a hireling or exchange two party members, optionally during combat. */
 class PartyOrder : public ServiceDialog {
+public:
+	PartyOrder() : ServiceDialog("PartyOrder") {}
+
+	bool dismiss();
+
+	void draw() override;
+
+	bool exchanged() const { return _first != 0x1b && _second != 0x1b; }
+
+	byte first() const { return _first; }
+
+	bool reorder(byte first = 0xff);
+
+	byte second() const { return _second; }
+
+private:
 	enum Phase { kDismiss, kFirst, kSecond };
 	Phase _phase = kFirst;   ///< Selection currently requested.
 	byte _first = 0;         ///< Source slot, or Escape if no selection was made.
@@ -37,17 +53,10 @@ class PartyOrder : public ServiceDialog {
 	byte _last = 0;          ///< Highest accepted party digit.
 	uint16 _window = 0;      ///< Exchange window whose background is restored on close.
 	bool _inCombat = false;  ///< Combat supplies the source slot and performs the exchange.
-	bool handleInput(uint16 key) override;
-	bool startDialog() override;
 
-public:
-	PartyOrder() : ServiceDialog("PartyOrder") {}
-	bool dismiss();
-	void draw() override;
-	bool exchanged() const { return _first != 0x1b && _second != 0x1b; }
-	byte first() const { return _first; }
-	bool reorder(byte first = 0xff);
-	byte second() const { return _second; }
+	bool handleInput(uint16 key) override;
+
+	bool startDialog() override;
 };
 
 } // namespace Views

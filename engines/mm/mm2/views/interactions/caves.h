@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_INTERACTIONS_CAVES_H
 #define MM_MM2_VIEWS_INTERACTIONS_CAVES_H
 
@@ -28,11 +27,20 @@
 
 namespace MM {
 namespace MM2 {
+
 class ScriptServices;
 
 namespace Views {
 
 class Caves : public ServiceDialog {
+public:
+	Caves() : ServiceDialog("Caves") {}
+
+	void draw() override;
+
+	bool visit(byte service);
+
+private:
 	byte _service = 0;
 	uint _notice = 0;
 	byte _lord = 0;
@@ -40,7 +48,6 @@ class Caves : public ServiceDialog {
 	byte _target = 0;
 	enum QuestMessage { kVisit, kAssigned, kFinal };
 	QuestMessage _questMessage = kVisit;
-	void drawQuestResult();
 	uint16 _joke = 0;
 	Common::String _itemMessage;
 	enum Phase { kSpace, kNotice, kQuestOffer, kQuestChoice, kDecline, kCircus,
@@ -50,33 +57,50 @@ class Caves : public ServiceDialog {
 	byte _x = 0;
 	Common::Array<byte> _monsters;
 	bool _eligible = false;
+
+	void drawQuestResult();
+
 	void drawTextAt(uint column, uint row, const char *text);
+
 	bool finishSlide();
+
 	bool handleInput(uint16 key) override;
+
 	bool leave();
+
 	bool playBooth(byte booth);
+
 	bool questChoice(uint16 key);
+
 	bool selectEra(uint16 key);
+
 	bool showBooths();
+
 	bool showQuestResult();
+
 	bool startDialog() override;
+
 	bool tradeMember(uint16 key);
+
 	bool tradeMessage(uint message);
+
 	void writeMonsterName(byte id);
 
 	bool visitCircus(ScriptServices &services);
-	bool visitItem(ScriptServices &services, byte rack);
-	bool visitJoke(ScriptServices &services);
-	bool visitQuest(ScriptServices &services, byte lord);
-	bool visitSlide(ScriptServices &services);
-	bool visitTeleport();
-	bool visitTrade(byte command);
-	bool visitWayback(ScriptServices &services);
 
-public:
-	Caves() : ServiceDialog("Caves") {}
-	void draw() override;
-	bool visit(byte service);
+	bool visitItem(ScriptServices &services, byte rack);
+
+	bool visitJoke(ScriptServices &services);
+
+	bool visitQuest(ScriptServices &services, byte lord);
+
+	bool visitSlide(ScriptServices &services);
+
+	bool visitTeleport();
+
+	bool visitTrade(byte command);
+
+	bool visitWayback(ScriptServices &services);
 };
 
 } // namespace Views

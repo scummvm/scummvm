@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -71,9 +72,10 @@ Common::Error MM2Engine::loadGameStream(Common::SeekableReadStream *stream) {
 	const byte facing = state[Data::kPlayFacing];
 	if (facing != 'N' && facing != 'E' && facing != 'S' && facing != 'W')
 		return Common::kReadingFailed;
-	for (uint i = 0; i < count; ++i)
+	for (uint i = 0; i < count; ++i) {
 		if (READ_LE_UINT16(state.data() + Data::kPartyRosterIndices + i * 2) >= 48)
 			return Common::kReadingFailed;
+	}
 	const bool alreadyPending = hasPendingRestore();
 	_pendingRestore = Common::move(save);
 	if (!_playSessionActive && focusedView() && !alreadyPending)

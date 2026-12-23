@@ -31,16 +31,21 @@ namespace Views {
 
 /** In-game controls shared by exploration and combat. */
 class GameOptions : public CommandDialog {
+public:
+	GameOptions() : CommandDialog("GameOptions") {}
+
+	void draw() override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool tick() override;
+
+private:
 	Common::Array<byte> _background; ///< Screen pixels covered by the controls until dismissal.
 
 	bool drawSetting(byte key);
-	bool writeOption(const char *text, byte column, byte row, bool highlight = false);
 
-public:
-	GameOptions() : CommandDialog("GameOptions") {}
-	void draw() override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool tick() override;
+	bool writeOption(const char *text, byte column, byte row, bool highlight = false);
 };
 
 } // namespace Views

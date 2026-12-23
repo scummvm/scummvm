@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GFX_TEXT_WINDOW_H
@@ -30,7 +31,9 @@ namespace Gfx {
 class TextWindowServices {
 public:
 	virtual ~TextWindowServices() {}
+
 	virtual bool drawCharacter(byte column, byte row, byte character) = 0;
+
 	virtual bool scrollWindow() = 0;
 };
 
@@ -49,9 +52,13 @@ struct TextWindowState {
 class WrappedTextServices {
 public:
 	virtual ~WrappedTextServices() {}
+
 	virtual byte cursorColumn() const = 0;
+
 	virtual byte cursorRow() const = 0;
+
 	virtual bool setCursor(byte column, byte row) = 0;
+
 	virtual bool writeCharacter(byte character) = 0;
 };
 

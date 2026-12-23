@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_VIEWS_REST_H
@@ -25,20 +26,28 @@
 
 namespace MM {
 namespace MM2 {
+
 class ScriptServices;
 
 namespace Views {
 
 class Rest : public ServiceDialog {
-	bool _allowed = false;
-	bool _inEncounter = false;
-	bool handleInput(uint16 key) override;
-	bool startDialog() override;
-	bool waitAnswer();
 public:
 	void draw() override;
+
 	Rest() : ServiceDialog("Rest") {}
+
 	bool run();
+
+private:
+	bool _allowed = false;
+	bool _inEncounter = false;
+
+	bool handleInput(uint16 key) override;
+
+	bool startDialog() override;
+
+	bool waitAnswer();
 };
 
 } // namespace Views

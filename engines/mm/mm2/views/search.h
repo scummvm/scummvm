@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_SEARCH_H
 #define MM_MM2_VIEWS_SEARCH_H
 
@@ -28,11 +27,24 @@
 
 namespace MM {
 namespace MM2 {
+
 class ScriptServices;
 
 namespace Views {
 
 class Search : public ServiceDialog {
+public:
+	void draw() override;
+
+	Search() : ServiceDialog("Search") {}
+
+	bool doorTrap();
+
+	bool pickLock();
+
+	bool run();
+
+private:
 	enum Action { kSearch, kDoorTrap, kPickLock };
 	Action _action = kSearch;
 	byte _quality = 0;
@@ -44,25 +56,30 @@ class Search : public ServiceDialog {
 	Common::Array<byte> _savedPixels;
 
 	bool closeChest();
-	bool collectTreasure();
-	bool drawChest();
-	bool drawTrapFrame();
-	bool handleInput(uint16 key) override;
-	bool inspectChest();
-	bool rewardItem(uint slot, bool loose);
-	bool showRandomTrap();
-	bool startDialog() override;
-	bool startDoorTrap();
-	bool startRewards(bool loose);
-	bool trapSounds(uint remaining, Phase next);
-	bool tryLock(uint16 selected);
 
-public:
-	void draw() override;
-	Search() : ServiceDialog("Search") {}
-	bool doorTrap();
-	bool pickLock();
-	bool run();
+	bool collectTreasure();
+
+	bool drawChest();
+
+	bool drawTrapFrame();
+
+	bool handleInput(uint16 key) override;
+
+	bool inspectChest();
+
+	bool rewardItem(uint slot, bool loose);
+
+	bool showRandomTrap();
+
+	bool startDialog() override;
+
+	bool startDoorTrap();
+
+	bool startRewards(bool loose);
+
+	bool trapSounds(uint remaining, Phase next);
+
+	bool tryLock(uint16 selected);
 };
 
 } // namespace Views

@@ -35,7 +35,6 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-
 bool Arena::finishBattle() {
 	ScriptServices &services = scripts();
 	byte *resident = g_engine->playResidentState().data();
@@ -53,16 +52,19 @@ bool Arena::startDialog() {
 	resident[Data::kDirtyRegions] |= Data::kRedrawParty;
 	bool found;
 	byte ticket;
-	if (!Game::takeArenaTicket(resident, found, ticket)) return false;
+	if (!Game::takeArenaTicket(resident, found, ticket))
+		return false;
 	_notice = found ? kAccepted : kNoTicket;
 	present();
 	if (found) {
-		if (!Game::rollArenaEncounter(resident)) return false;
+		if (!Game::rollArenaEncounter(resident))
+			return false;
 		_ticket = ticket;
 		_phase = kBattle;
 		_notice = kNone;
 		waitChild();
-		if (!services.startPlayEncounter()) return false;
+		if (!services.startPlayEncounter())
+			return false;
 		return tick();
 	}
 	return showResult();

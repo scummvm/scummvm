@@ -55,7 +55,9 @@ bool PartyRecovery::startDialog() {
 	g_engine->getScreen()->selectPage(0);
 	Game::recordPartyDeath(g_engine->playResidentState().data());
 	present();
-	return playSound(7, [this]() { return waitKey(); });
+	return playSound(7, [this]() {
+		return waitKey();
+	});
 }
 
 void PartyRecovery::draw() {
@@ -81,9 +83,10 @@ void PartyRecovery::draw() {
 		g_engine->getScreen()->drawText(7, row, Gfx::glyphString(Gfx::kBorderLeft), border, false);
 		g_engine->getScreen()->drawText(33, row, Gfx::glyphString(Gfx::kBorderRight), border, false);
 	}
-	for (uint row = 0; row < ARRAYSIZE(kPartyDeathLines); ++row)
+	for (uint row = 0; row < ARRAYSIZE(kPartyDeathLines); ++row) {
 		if (!g_engine->getScreen()->drawPlayWrappedText(kPartyDeathLines[row], 7, 6, 33, 17, 2, row + 1, 0, color, 0))
 			error("MM2: Could not draw party recovery message");
+	}
 	g_engine->updateScreen();
 }
 
@@ -93,8 +96,10 @@ bool PartyRecovery::handleInput(uint16 key) {
 		return Game::finishLostParty(state.data(), state.size(), *g_engine->playView()._playServices) && endDialog();
 	if (_phase == kInn)
 		return g_engine->playView().finishInnSelection(g_engine->_views->_inn.selectedParty()) && endDialog();
-	if (key != 13) return waitKey();
-	if (!scripts().mixDosClock()) return false;
+	if (key != 13)
+		return waitKey();
+	if (!scripts().mixDosClock())
+		return false;
 	Game::returnPartyToInn(state.data());
 	_phase = kInn;
 	waitChild();

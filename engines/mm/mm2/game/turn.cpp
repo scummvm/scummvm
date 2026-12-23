@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -45,7 +46,8 @@ static bool checkTurnInput(byte *resident, uint residentSize, bool &needsInput) 
 
 bool beginLivingTurn(byte *resident, uint residentSize, PlayLoopServices &loop,
 		PlayEncounterServices &encounters, bool &needsInput) {
-	if (!resident || residentSize < 0x10000) return false;
+	if (!resident || residentSize < 0x10000)
+		return false;
 	if (resident[Data::kViewRefreshMode] && !resident[Data::kDirtyRegions]) {
 		if (!loop.performPlayLoopAction(kLoopDrawView))
 			return false;

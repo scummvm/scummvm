@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_COMBAT_H
 #define MM_MM2_VIEWS_COMBAT_H
 
@@ -32,6 +31,13 @@ namespace MM2 {
 namespace Views {
 
 class Combat : public ServiceDialog {
+public:
+	Combat() : ServiceDialog("Combat") {}
+	using ServiceDialog::beginDialog;
+
+	void draw() override;
+
+private:
 	enum Phase { kNextActor, kMonsterResult, kWeaponResult, kVictory, kCommand, kWeaponTarget,
 		kProtection, kPanel, kExchange, kItem, kLevel, kSpell, kSpellReply, kCastResult,
 		kCastError, kShowCommands, kSecondFailure, kIdentify, kSpellHit, kBanish, kAreaHit,
@@ -63,66 +69,116 @@ class Combat : public ServiceDialog {
 	byte _hitKind = 0;
 	bool _ranged = false;
 	bool _resultDrawn = false;
-	byte *activeCharacter() const;
-	bool applySpellMonsters(byte count, byte first, byte kind, const Common::String &casterName, bool monster = false);
-	bool banishNext();
-	bool beginBanish();
-	bool beginOffense(byte target);
-	bool beginRound();
-	bool cancelItem();
-	bool castOnAll();
-	bool castOnParty(byte target);
-	bool castSpell(uint16 spellId);
-	bool chooseCommand(uint16 key);
-	void clearResults(bool keepHeading = false);
-	bool drawAttack();
-	void drawCommands();
-	void drawFrame();
-	void drawIdentification();
-	bool drawMonsterList();
-	bool drawMonsterRow(uint i);
-	void drawProtection();
-	bool drawResults();
-	void drawVictory();
-	bool endMonster(bool statusSpell);
-	bool endTurn();
-	bool finishAreaTarget();
-	bool finishBattle();
-	bool finishItem();
-	bool finishMonsterTouch(uint16 record, const Common::String &targetName, bool fallen);
-	bool finishOffense();
-	bool finishSpell();
-	bool finishSpellHit();
-	bool finishSpellTarget(const Game::SpellHit &hit);
-	bool handleInput(uint16 key) override;
-	bool leave();
-	bool monsterTurn();
-	bool nextActor();
-	bool nextAreaHit();
-	bool nextConditionHit();
-	bool nextSpellHit();
-	bool pace(Phase next);
-	bool redrawCombatParty();
-	bool refreshMonsterList();
-	bool replyToSpell(uint16 key);
-	bool setResult(uint line, const Common::String &text);
-	void show(Display display);
-	bool showCombatVictory();
-	bool showCommands(bool redraw);
-	bool showMonsterDamage();
-	bool showWeaponResult();
-	bool spellMessage(bool success, Phase next);
-	bool startDialog() override;
-	bool startSpell(uint16 spellId, bool item);
-	bool useItem(uint16 selection);
-	bool waitSpellReply();
-	bool waitSpellResult(Phase next);
-	bool weaponAttack(byte target);
 
-public:
-	Combat() : ServiceDialog("Combat") {}
-	using ServiceDialog::beginDialog;
-	void draw() override;
+	byte *activeCharacter() const;
+
+	bool applySpellMonsters(byte count, byte first, byte kind, const Common::String &casterName, bool monster = false);
+
+	bool banishNext();
+
+	bool beginBanish();
+
+	bool beginOffense(byte target);
+
+	bool beginRound();
+
+	bool cancelItem();
+
+	bool castOnAll();
+
+	bool castOnParty(byte target);
+
+	bool castSpell(uint16 spellId);
+
+	bool chooseCommand(uint16 key);
+
+	void clearResults(bool keepHeading = false);
+
+	bool drawAttack();
+
+	void drawCommands();
+
+	void drawFrame();
+
+	void drawIdentification();
+
+	bool drawMonsterList();
+
+	bool drawMonsterRow(uint i);
+
+	void drawProtection();
+
+	bool drawResults();
+
+	void drawVictory();
+
+	bool endMonster(bool statusSpell);
+
+	bool endTurn();
+
+	bool finishAreaTarget();
+
+	bool finishBattle();
+
+	bool finishItem();
+
+	bool finishMonsterTouch(uint16 record, const Common::String &targetName, bool fallen);
+
+	bool finishOffense();
+
+	bool finishSpell();
+
+	bool finishSpellHit();
+
+	bool finishSpellTarget(const Game::SpellHit &hit);
+
+	bool handleInput(uint16 key) override;
+
+	bool leave();
+
+	bool monsterTurn();
+
+	bool nextActor();
+
+	bool nextAreaHit();
+
+	bool nextConditionHit();
+
+	bool nextSpellHit();
+
+	bool pace(Phase next);
+
+	bool redrawCombatParty();
+
+	bool refreshMonsterList();
+
+	bool replyToSpell(uint16 key);
+
+	bool setResult(uint line, const Common::String &text);
+
+	void show(Display display);
+
+	bool showCombatVictory();
+
+	bool showCommands(bool redraw);
+
+	bool showMonsterDamage();
+
+	bool showWeaponResult();
+
+	bool spellMessage(bool success, Phase next);
+
+	bool startDialog() override;
+
+	bool startSpell(uint16 spellId, bool item);
+
+	bool useItem(uint16 selection);
+
+	bool waitSpellReply();
+
+	bool waitSpellResult(Phase next);
+
+	bool weaponAttack(byte target);
 };
 
 } // namespace Views

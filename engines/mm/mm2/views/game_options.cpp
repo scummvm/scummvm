@@ -67,9 +67,10 @@ void GameOptions::draw() {
 			!writeOption("4) Delay", 1, 12) || !writeOption("Press 1-4 to toggle", 1, 14) ||
 			!writeOption(Data::kEscapePrompt, 2, 16))
 		error("MM2: Could not draw game controls");
-	for (byte key = '1'; key <= '4'; ++key)
+	for (byte key = '1'; key <= '4'; ++key) {
 		if (!drawSetting(key))
 			error("MM2: Could not draw setting %c", key);
+	}
 	g_engine->updateScreen();
 }
 
@@ -91,9 +92,10 @@ bool GameOptions::drawSetting(byte key) {
 		return writeOption("ON", 15, 4, resident[Data::kWalkBeepEnabled] != 0) &&
 			writeOption("OFF", 18, 4, (resident[Data::kWalkBeepEnabled] ^ 1) != 0);
 	case '3': {
-		for (uint i = 0; i < ARRAYSIZE(kDispositions); ++i)
+		for (uint i = 0; i < ARRAYSIZE(kDispositions); ++i) {
 			if (!writeOption(kDispositions[i], 6, (byte)(i + 7), i == resident[Data::kDisposition]))
 				return false;
+		}
 		break;
 	}
 	case '4':
@@ -118,11 +120,21 @@ bool GameOptions::tick() {
 			_background.clear();
 			returnToPlay();
 			return true;
-		case '1': resident[Data::kSoundEnabled] ^= 1; break;
-		case '2': resident[Data::kWalkBeepEnabled] ^= 1; break;
-		case '3': Game::cycleDisposition(resident); break;
-		case '4': if (++resident[Data::kCombatDelay] >= kCombatDelaySteps) resident[Data::kCombatDelay] = 0; break;
-		default: continue;
+		case '1':
+			resident[Data::kSoundEnabled] ^= 1;
+			break;
+		case '2':
+			resident[Data::kWalkBeepEnabled] ^= 1;
+			break;
+		case '3':
+			Game::cycleDisposition(resident);
+			break;
+		case '4':
+			if (++resident[Data::kCombatDelay] >= kCombatDelaySteps)
+				resident[Data::kCombatDelay] = 0;
+			break;
+		default:
+			continue;
 		}
 		if (!drawSetting(key))
 			error("MM2: Could not draw game option %c", key);

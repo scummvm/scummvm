@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_MAPS_EVENTS_H
@@ -46,23 +47,29 @@ struct EventScriptLocation {
 class EventBlockServices {
 public:
 	virtual ~EventBlockServices() {}
+
 	virtual bool getPlayEventBlock(const byte *&data, uint &size) = 0;
+
 	virtual bool loadPlayEventBlock(byte mapId, bool outdoor) = 0;
 };
 
 class PlayEventBlocks : public EventBlockServices {
+public:
+	explicit PlayEventBlocks(const MapData &world) : _world(world) {}
+
+	const Common::Array<byte> &current() const { return _buffers[_current]; }
+
+	bool getPlayEventBlock(const byte *&data, uint &size) override;
+
+	bool isLoaded() const { return _loaded; }
+
+	bool loadPlayEventBlock(byte mapIndex, bool outdoor) override;
+
 private:
 	const MapData &_world;
 	Common::Array<byte> _buffers[2];
 	uint _current = 0;
 	bool _loaded = false;
-
-public:
-	explicit PlayEventBlocks(const MapData &world) : _world(world) {}
-	const Common::Array<byte> &current() const { return _buffers[_current]; }
-	bool getPlayEventBlock(const byte *&data, uint &size) override;
-	bool isLoaded() const { return _loaded; }
-	bool loadPlayEventBlock(byte mapIndex, bool outdoor) override;
 };
 
 bool scanTileEvents(const byte *events, uint size, byte x, byte y, byte facing, TileEventScan &result);

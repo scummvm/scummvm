@@ -114,7 +114,8 @@ void Views::PlayView::startPlaySession() {
 	g_engine->_playState.resident[Data::kMapType] = g_engine->_playState.mapType;
 	g_engine->_playState.resident[Data::kOutdoors] = initialOutdoor ? 1 : 0;
 	Common::copy(g_engine->_playState.mapAttributes, g_engine->_playState.mapAttributes + 0x40, g_engine->_playState.resident.begin() + Data::kCurrentMapAttributes);
-	if (initialOutdoor && !_mapView.loadOutdoorTerrain()) error("MM2: Could not load outdoor terrain");
+	if (initialOutdoor && !_mapView.loadOutdoorTerrain())
+		error("MM2: Could not load outdoor terrain");
 	g_engine->_playState.resident[Data::kLoadedMapId] = 0xff;
 	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
 		error("MM2: Could not initialize resident map data");

@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GAME_PARTY_REST_H
@@ -32,10 +33,15 @@ bool canRestHere(const byte *resident);
 class RestServices {
 public:
 	virtual ~RestServices() {}
+
 	virtual bool advanceRestTime(int16 ticks) = 0;
+
 	virtual void drawCenteredMessage(const char *message) = 0;
+
 	virtual void redrawRestParty() = 0;
+
 	virtual bool restMapTransition(byte map, byte x, byte y) = 0;
+
 	virtual bool startRestEncounter() = 0;
 };
 

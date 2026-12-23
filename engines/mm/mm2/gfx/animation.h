@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GFX_ANIMATION_H
@@ -31,6 +32,7 @@ namespace Gfx {
 class AnimationRenderer {
 public:
 	virtual ~AnimationRenderer() {}
+
 	virtual bool drawAnimationFrame(uint16 frame, uint16 x, uint16 y) = 0;
 };
 
@@ -42,13 +44,15 @@ public:
 enum AnimationResult { kAnimationInvalid, kAnimationWait, kAnimationDone };
 
 class AnimationPlayback {
+public:
+	AnimationResult advance(byte *resident, uint size, uint16 &key, AnimationRenderer &renderer);
+
+	bool isWaiting() const { return _phase != kStart; }
+
+private:
 	enum Phase { kStart, kInitialDelay, kSelectSequence, kDrawFrame, kFrameDelay, kFinishSequence, kSequenceDelay };
 	Phase _phase = kStart;
 	uint16 _frameCursor = 0;
-
-public:
-	AnimationResult advance(byte *resident, uint size, uint16 &key, AnimationRenderer &renderer);
-	bool isWaiting() const { return _phase != kStart; }
 };
 
 bool isAnimationActive();

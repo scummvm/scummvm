@@ -31,6 +31,15 @@ namespace MM2 {
 namespace Views {
 
 class Transfer : public RosterMenu {
+public:
+	Transfer() : RosterMenu("Transfer") {}
+
+	void draw() override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool tick() override;
+
 private:
 	enum State { kWalk, kBlink, kGrowBlink, kPath, kNotFound, kSaveRoster };
 	Gfx::ImageResource _xfer;
@@ -43,15 +52,12 @@ private:
 	Roster _candidate;
 
 	void finishPath(const Common::String &typed);
-	void saveKey(int key);
-	void showPathPrompt();
-	void stepAnimation();
-public:
-	Transfer() : RosterMenu("Transfer") {}
 
-	void draw() override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool tick() override;
+	void saveKey(int key);
+
+	void showPathPrompt();
+
+	void stepAnimation();
 };
 
 } // namespace Views

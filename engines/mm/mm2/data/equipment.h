@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_DATA_EQUIPMENT_H
@@ -29,6 +30,7 @@ namespace Data {
 
 enum ItemUseMode { kExplorationItem, kCombatItem };
 enum ItemUseResult { kNoItemPower, kNoItemCharges, kItemDepleted, kItemBoosted, kItemSpell };
+
 ItemUseResult activateItem(byte *state, byte *member, bool backpack, uint slot, ItemUseMode mode, byte &spell);
 
 static const uint kItemCount = 256;

@@ -123,8 +123,10 @@ bool TilePrompt::advance() {
 		if (_tile.prompt.kind == Maps::ScriptPrompt::kEncounter) {
 			if (!_townOpened) {
 				_townOpened = true;
-				if (!scripts().startPlayEncounter()) return false;
-				if (g_engine->focusedView() != this) return true;
+				if (!scripts().startPlayEncounter())
+					return false;
+				if (g_engine->focusedView() != this)
+					return true;
 			}
 			_townOpened = false;
 			result = Maps::finishTileEncounter(_tile, _character, resident.data(), resident.size(), scripts());
@@ -151,13 +153,15 @@ bool TilePrompt::advance() {
 						return false;
 					if (!key)
 						return true;
-					if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+					if (state[(uint16)(Data::kCharacterClassification + key)] & 2)
+						key -= 0x20;
 					if (key != 'Y' && key != 'N') {
 						_sceneKey.start(g_system->getMillis());
 						continue;
 					}
 					if (key == 'Y') {
-						if (!Data::checkPartyIntoInn(state)) return false;
+						if (!Data::checkPartyIntoInn(state))
+							return false;
 						_innChoosing = true;
 						return g_engine->playView().openInnSelection(0);
 					}
@@ -174,7 +178,8 @@ bool TilePrompt::advance() {
 			if (_tile.prompt.overlay == Maps::kServiceControlRoom) {
 				if (_innChoosing) {
 					_innChoosing = false;
-					if (!g_engine->playView().finishInnSelection(g_engine->_views->_inn.selectedParty())) return false;
+					if (!g_engine->playView().finishInnSelection(g_engine->_views->_inn.selectedParty()))
+						return false;
 				} else if (_resumingDeath) {
 					_resumingDeath = false;
 				} else {

@@ -32,17 +32,28 @@ static uint16 translatePlayKey(const Common::Event &event) {
 		return 0;
 	const bool modified = (event.kbd.flags & (Common::KBD_SHIFT | Common::KBD_CTRL)) != 0;
 	switch (event.kbd.keycode) {
-	case Common::KEYCODE_LEFT: return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xf0;
-	case Common::KEYCODE_RIGHT: return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xf1;
-	case Common::KEYCODE_UP: return 0xf2;
-	case Common::KEYCODE_DOWN: return 0xf3;
-	case Common::KEYCODE_HOME: return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xdc;
-	case Common::KEYCODE_PAGEUP: return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xde;
-	case Common::KEYCODE_END: return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xdd;
-	case Common::KEYCODE_PAGEDOWN: return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xdf;
-	case Common::KEYCODE_INSERT: return 0xe0;
-	case Common::KEYCODE_DELETE: return 0xe1;
-	default: break;
+	case Common::KEYCODE_LEFT:
+		return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xf0;
+	case Common::KEYCODE_RIGHT:
+		return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xf1;
+	case Common::KEYCODE_UP:
+		return 0xf2;
+	case Common::KEYCODE_DOWN:
+		return 0xf3;
+	case Common::KEYCODE_HOME:
+		return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xdc;
+	case Common::KEYCODE_PAGEUP:
+		return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xde;
+	case Common::KEYCODE_END:
+		return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xdd;
+	case Common::KEYCODE_PAGEDOWN:
+		return event.kbd.flags & Common::KBD_CTRL ? 0 : 0xdf;
+	case Common::KEYCODE_INSERT:
+		return 0xe0;
+	case Common::KEYCODE_DELETE:
+		return 0xe1;
+	default:
+		break;
 	}
 	if (event.kbd.keycode >= Common::KEYCODE_F1 && event.kbd.keycode <= Common::KEYCODE_F10)
 		return modified ? 0 : 0xc9 + event.kbd.keycode - Common::KEYCODE_F1;
@@ -90,9 +101,10 @@ uint16 PlayView::pollKey() {
 }
 
 void PlayView::clearPeeked(bool consumed) {
-	if (consumed)
+	if (consumed) {
 		for (const Common::Event &event : _peeked)
 			g_engine->noteInputConsumed(event);
+	}
 	_peeked.clear();
 }
 

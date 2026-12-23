@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -100,9 +101,10 @@ AnimationResult AnimationPlayback::advance(byte *resident, uint size, uint16 &ke
 				_frameCursor = Data::kResourceScratchPrefix;
 				for (uint i = 0; i < (byte)key; ++i) {
 					uint searched = 0;
-					while (resident[_frameCursor++] != 0xff)
+					while (resident[_frameCursor++] != 0xff) {
 						if (++searched == 0x10000)
 							return kAnimationInvalid;
+					}
 				}
 			}
 			_phase = kDrawFrame;

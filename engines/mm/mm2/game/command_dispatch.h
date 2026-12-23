@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GAME_COMMAND_DISPATCH_H
@@ -38,11 +39,14 @@ enum PlayCommandAction {
 class PlayCommandServices {
 public:
 	virtual ~PlayCommandServices() {}
+
 	virtual bool isCommandPending() const { return false; }
+
 	virtual bool performPlayCommandAction(PlayCommandAction action, uint16 argument) = 0;
 };
 
 bool dispatchPlayCommand(uint16 key, byte *resident, uint residentSize, PlayCommandServices &services);
+
 bool finishPlayCommand(uint16 key, byte *resident, PlayCommandServices &services);
 
 } // namespace Game

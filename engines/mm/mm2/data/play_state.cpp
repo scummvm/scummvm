@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/algorithm.h"
@@ -63,15 +64,34 @@ bool PlayState::loadMapLayers(Maps::MapData &mapData) {
 
 bool PlayState::prepareInnReturn(byte previousMode) {
 	byte *state = resident.data();
-	state[Data::kReturnMapId] = mapId; state[Data::kPlayX] = x; state[Data::kPlayY] = y; state[Data::kPlayFacing] = facing;
+	state[Data::kReturnMapId] = mapId;
+	state[Data::kPlayX] = x;
+	state[Data::kPlayY] = y;
+	state[Data::kPlayFacing] = facing;
 	switch (facing) {
-	case 'N': state[Data::kFacingWallMask] = 0xc0; state[Data::kFacingWallShift] = 6; break;
-	case 'E': state[Data::kFacingWallMask] = 0x30; state[Data::kFacingWallShift] = 4; break;
-	case 'S': state[Data::kFacingWallMask] = 0x0c; state[Data::kFacingWallShift] = 2; break;
-	case 'W': state[Data::kFacingWallMask] = 0x03; state[Data::kFacingWallShift] = 0; break;
-	default: return false;
+	case 'N':
+		state[Data::kFacingWallMask] = 0xc0;
+		state[Data::kFacingWallShift] = 6;
+		break;
+	case 'E':
+		state[Data::kFacingWallMask] = 0x30;
+		state[Data::kFacingWallShift] = 4;
+		break;
+	case 'S':
+		state[Data::kFacingWallMask] = 0x0c;
+		state[Data::kFacingWallShift] = 2;
+		break;
+	case 'W':
+		state[Data::kFacingWallMask] = 0x03;
+		state[Data::kFacingWallShift] = 0;
+		break;
+	default:
+		return false;
 	}
-	state[Data::kCurrentMapId] = 0xff; state[Data::kPanelMode] = previousMode; state[Data::kLoadedMapId] = 0xff; state[Data::kMapType] = 7;
+	state[Data::kCurrentMapId] = 0xff;
+	state[Data::kPanelMode] = previousMode;
+	state[Data::kLoadedMapId] = 0xff;
+	state[Data::kMapType] = 7;
 	return true;
 }
 

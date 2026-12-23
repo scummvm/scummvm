@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GAME_SPELL_CASTING_H
@@ -75,8 +76,11 @@ bool checkSpellRequirements(byte *resident, uint residentSize, const byte *chara
 		const byte *metadata, uint16 spellId, bool ceiling, byte &error);
 
 bool allowsSpellHere(const byte *metadata, bool combat, bool indoorsWithCeiling, byte &error);
+
 bool applySpellCosts(byte *resident, uint residentSize, byte *character, uint characterSize);
+
 void clearSpellCosts(byte *resident);
+
 bool settlePartySpell(byte *resident, uint size, byte *caster, bool fromItem);
 
 } // namespace Game

@@ -43,7 +43,8 @@ static const byte kDrainAttributeOffsets[] = {0, 3, 4, 8, 1, 2, 6};
 static const byte kBackpackFields[] = {Data::kBackpackItems, Data::kBackpackCharges, Data::kBackpackAttributes};
 
 bool checkCombatMonsterTouch(byte *resident, uint residentSize, uint16 character, bool &touch) {
-	if (!resident || residentSize < 0x10000 || resident[Data::kActingMonster] >= 10) return false;
+	if (!resident || residentSize < 0x10000 || resident[Data::kActingMonster] >= 10)
+		return false;
 	touch = false;
 	if (resident[Data::kSuppressMonsterTouch] || !resident[Data::kMonsterTouchEffect] || resident[Data::kRangedAttack] || resident[(uint16)(character + Data::kCondition)] >= Data::kTerminalCondition)
 		return true;
@@ -55,28 +56,37 @@ bool checkCombatMonsterTouch(byte *resident, uint residentSize, uint16 character
 		return ok;
 	};
 	uint16 value;
-	if (!roll(100, value)) return false;
-	if ((byte)value > (byte)(tier + resident[Data::kMonsterTouchChances + tier]) || resident[Data::kMonsterTouchDisabled]) return true;
-	if (!roll(100, value)) return false;
+	if (!roll(100, value))
+		return false;
+	if ((byte)value > (byte)(tier + resident[Data::kMonsterTouchChances + tier]) || resident[Data::kMonsterTouchDisabled])
+		return true;
+	if (!roll(100, value))
+		return false;
 	bool reduction = (byte)value >= 95;
 	if ((byte)value > 5 && (byte)value < 95) {
 		const byte level = resident[(uint16)(character + Data::kBaseLevel)];
-		if (!roll((uint16)(level + 20), value)) return false;
+		if (!roll((uint16)(level + 20), value))
+			return false;
 		const byte luck = resident[(uint16)(character + Data::kBaseLuck)];
 		uint16 offset = Data::kAttributeModifierThresholds;
 		byte modifier = 0xfd;
 		uint visited = 0;
 		while (resident[offset] < luck) {
-			++offset; ++modifier;
-			if (++visited == 0x10000) return false;
+			++offset;
+			++modifier;
+			if (++visited == 0x10000)
+				return false;
 		}
 		byte adjusted = level + modifier;
-		if (adjusted < level) adjusted = 2;
+		if (adjusted < level)
+			adjusted = 2;
 		reduction = (byte)value <= adjusted;
 	}
-	if (reduction || resident[Data::kMonsterTouchEffect] > kTouchRandom) return true;
+	if (reduction || resident[Data::kMonsterTouchEffect] > kTouchRandom)
+		return true;
 	if (resident[Data::kMonsterTouchEffect] == kTouchRandom) {
-		if (!roll(kTouchAssassinate, value)) return false;
+		if (!roll(kTouchAssassinate, value))
+			return false;
 		resident[Data::kMonsterTouchEffect] = (byte)value;
 	}
 	touch = true;
@@ -86,7 +96,7 @@ bool checkCombatMonsterTouch(byte *resident, uint residentSize, uint16 character
 bool resolveStatusTouch(byte *resident, uint residentSize, uint16 character, bool &applied) {
 	if (!resident || residentSize < 0x10000 ||
 			!((resident[Data::kMonsterTouchEffect] >= kTouchPoison && resident[Data::kMonsterTouchEffect] <= kTouchEradicate) ||
-			  resident[Data::kMonsterTouchEffect] == kTouchDrainSpellPoints || resident[Data::kMonsterTouchEffect] == kTouchAssassinate))
+			resident[Data::kMonsterTouchEffect] == kTouchDrainSpellPoints || resident[Data::kMonsterTouchEffect] == kTouchAssassinate))
 		return false;
 	const byte effect = resident[Data::kMonsterTouchEffect];
 	WRITE_LE_UINT16(resident + Data::kCombatTouchTargetOffset, character);
@@ -98,7 +108,8 @@ bool resolveStatusTouch(byte *resident, uint residentSize, uint16 character, boo
 	}
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 roll;
-	if (!rng.range(1, 100, roll)) return false;
+	if (!rng.range(1, 100, roll))
+		return false;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	const byte resistance = effect == kTouchDrainSpellPoints ? Data::kEnergyResistance : effect == kTouchAssassinate ? Data::kThievery : kTouchResistanceFields[effect - kTouchPoison];
 	applied = resident[(uint16)(character + resistance)] <= (byte)roll;
@@ -126,7 +137,8 @@ bool resolveTheftTouch(byte *resident, uint residentSize, uint16 character, bool
 	bool result = false;
 	auto resistance = [&]() {
 		uint16 roll;
-		if (!rng.range(1, 100, roll)) return false;
+		if (!rng.range(1, 100, roll))
+			return false;
 		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 		result = resident[(uint16)(character + Data::kThievery)] <= (byte)roll;
 		WRITE_LE_UINT16(resident + Data::kCombatTouchResult, result ? 1 : 0);
@@ -136,22 +148,31 @@ bool resolveTheftTouch(byte *resident, uint residentSize, uint16 character, bool
 		const uint16 rosterAddress = (uint16)(Data::kPartyRosterIndices + (uint16)(resident[Data::kTargetPartyMember] * 2));
 		if (resource == 0 && READ_LE_INT16(resident + rosterAddress) >= 24)
 			return true;
-		if (!resistance()) return false;
-		if (!result) return true;
+		if (!resistance())
+			return false;
+		if (!result)
+			return true;
 		if (resource == 0) {
 			const uint16 offset = (uint16)(character + Data::kGold);
 			uint32 gold = READ_LE_UINT32(resident + offset);
-			if (takeAll) gold = 0;
-			else if (gold >= 0x10000) gold -= 0x10000;
-			else if (gold >= 0x100) gold -= 0x100;
-			else if (gold) --gold;
+			if (takeAll)
+				gold = 0;
+			else if (gold >= 0x10000)
+				gold -= 0x10000;
+			else if (gold >= 0x100)
+				gold -= 0x100;
+			else if (gold)
+				--gold;
 			WRITE_LE_UINT32(resident + offset, gold);
 		} else if (resource == 1) {
 			const uint16 offset = (uint16)(character + Data::kGems);
 			uint16 gems = READ_LE_UINT16(resident + offset);
-			if (takeAll) gems = 0;
-			else if (gems >= 0x100) gems -= 0x100;
-			else if (gems) --gems;
+			if (takeAll)
+				gems = 0;
+			else if (gems >= 0x100)
+				gems -= 0x100;
+			else if (gems)
+				--gems;
 			WRITE_LE_UINT16(resident + offset, gems);
 		} else {
 			byte &food = resident[(uint16)(character + Data::kFood)];
@@ -160,16 +181,20 @@ bool resolveTheftTouch(byte *resident, uint residentSize, uint16 character, bool
 		return true;
 	};
 	if (effect == kTouchStealValuables) {
-		if (!steal(2, true)) return false;
+		if (!steal(2, true))
+			return false;
 		const bool foodResult = result;
-		if (!steal(1, true)) return false;
+		if (!steal(1, true))
+			return false;
 		const bool gemResult = result;
-		if (!steal(0, true)) return false;
+		if (!steal(0, true))
+			return false;
 		result = result || foodResult || gemResult;
 		WRITE_LE_UINT16(resident + Data::kCombatTouchResult, result ? 1 : 0);
 	} else {
 		const byte resource = effect == kTouchStealGold || effect == kTouchStealAllGold ? 0 : effect == kTouchStealGems || effect == kTouchStealAllGems ? 1 : 2;
-		if (!steal(resource, effect >= kTouchStealAllFood)) return false;
+		if (!steal(resource, effect >= kTouchStealAllFood))
+			return false;
 	}
 	applied = result;
 	return true;
@@ -195,13 +220,15 @@ bool resolveDrainTouch(byte *resident, uint residentSize, uint16 character, bool
 	if (effect <= kTouchAgeFiveYears) {
 		byte &age = resident[(uint16)(character + Data::kAgeYears)];
 		age = (byte)(age + (effect == kTouchAgeOneYear ? 1 : 5));
-		if (age > 200) age = 200;
+		if (age > 200)
+			age = 200;
 		WRITE_LE_UINT16(resident + Data::kCombatTouchResult, 1);
 	} else if (effect <= kTouchDrainRandomStat) {
 		if (effect == kTouchDrainRandomStat) {
 			ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 			uint16 roll;
-			if (!rng.range(1, 6, roll)) return false;
+			if (!rng.range(1, 6, roll))
+				return false;
 			WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 			subtract(0x0f + roll, 1);
 		} else {
@@ -218,7 +245,8 @@ bool resolveDrainTouch(byte *resident, uint residentSize, uint16 character, bool
 	} else {
 		ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 		uint16 roll;
-		if (!rng.range(1, 80, roll)) return false;
+		if (!rng.range(1, 80, roll))
+			return false;
 		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 		const uint16 offset = (uint16)(character + Data::kExperience);
 		const uint32 experience = READ_LE_UINT32(resident + offset);
@@ -240,28 +268,36 @@ bool resolveItemTouch(byte *resident, uint residentSize, uint16 character, bool 
 	WRITE_LE_UINT16(resident + Data::kCombatTouchResult, 0);
 	ResidentRandom rng(READ_LE_UINT16(resident + Data::kRandomSeed));
 	uint16 roll;
-	if (!rng.range(1, 100, roll)) return false;
+	if (!rng.range(1, 100, roll))
+		return false;
 	WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 	applied = resident[(uint16)(character + Data::kThievery)] <= (byte)roll;
 	WRITE_LE_UINT16(resident + Data::kCombatTouchResult, applied ? 1 : 0);
-	if (!applied) return true;
+	if (!applied)
+		return true;
 	if (effect == kTouchDestroyItem) {
 		uint slot = 0;
-		while (slot < 6 && !resident[(uint16)(character + Data::kBackpackItems + slot)]) ++slot;
+		while (slot < 6 && !resident[(uint16)(character + Data::kBackpackItems + slot)])
+			++slot;
 		if (slot < 6) {
-			for (; slot < 5; ++slot)
+			for (; slot < 5; ++slot) {
 				for (byte offset : kBackpackFields)
 					resident[(uint16)(character + offset + slot)] = resident[(uint16)(character + offset + slot + 1)];
-			for (byte offset : kBackpackFields) resident[(uint16)(character + offset + 5)] = 0;
+			}
+			for (byte offset : kBackpackFields)
+				resident[(uint16)(character + offset + 5)] = 0;
 		}
 	} else if (effect == kTouchDestroyBackpack) {
-		for (uint slot = 0; slot < 6; ++slot)
-			for (byte offset : kBackpackFields) resident[(uint16)(character + offset + slot)] = 0;
+		for (uint slot = 0; slot < 6; ++slot) {
+			for (byte offset : kBackpackFields)
+				resident[(uint16)(character + offset + slot)] = 0;
+		}
 	} else {
 		for (uint slot = 0; slot < 6; ++slot) {
 			byte &item = resident[(uint16)(character + Data::kBackpackItems + slot)];
 			if (item && item < 0xd0) {
-				if (!rng.range(1, 0xcf, roll)) return false;
+				if (!rng.range(1, 0xcf, roll))
+					return false;
 				WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
 				item = (byte)roll;
 			}

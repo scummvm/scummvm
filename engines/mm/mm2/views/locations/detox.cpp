@@ -36,7 +36,10 @@ namespace MM {
 namespace MM2 {
 namespace Views {
 
-struct ResistanceChoice { const char *label; Data::CharacterField field; };
+struct ResistanceChoice {
+	const char *label;
+	Data::CharacterField field;
+};
 
 static const ResistanceChoice kResistanceChoices[] = {
 	{"Magic ------- ", Data::kMagicResistance},
@@ -101,7 +104,8 @@ bool Detox::handleInput(uint16 key) {
 	ScriptServices &services = scripts();
 	byte *resident = services.engine.playResidentState().data();
 	if (_phase == kGreeting) {
-		if (resident[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
+		if (resident[(uint16)(Data::kCharacterClassification + key)] & 2)
+			key -= 0x20;
 		if (key != 'Y' && key != 'N')
 			return waitIndoor();
 		if (key == 'Y') {
@@ -117,21 +121,27 @@ bool Detox::handleInput(uint16 key) {
 				waitCursor(services.trainingColumn, services.trainingRow);
 		if (key != 0x1b) {
 			if (resistance) {
-				services.trainingColumn = services.centeredWindow.column; services.trainingRow = services.centeredWindow.row;
+				services.trainingColumn = services.centeredWindow.column;
+				services.trainingRow = services.centeredWindow.row;
 				services.writeTrainingCharacter(key);
 				const uint16 member = key - '1';
-				if (member >= 8) return false;
+				if (member >= 8)
+					return false;
 				const uint16 slot = Data::partyRosterSlot(resident, member);
-				if (slot >= 48) return false;
+				if (slot >= 48)
+					return false;
 				_record = (uint16)(Data::kRoster + slot * Data::kCharacterRecordSize);
 				resident[Data::kDirtyRegions] |= Data::kRedrawParty;
 			} else {
 				const uint16 index = key - '1';
-				if (index >= 8) return false;
+				if (index >= 8)
+					return false;
 				const int16 slot = Data::signedPartyRosterSlot(resident, index);
-				if (slot < 0 || slot >= 48) return false;
+				if (slot < 0 || slot >= 48)
+					return false;
 				const Game::CleanseResult result = Game::cleanseSkills(resident, services.engine.playResidentState().size(), slot);
-				if (result == Game::kInvalidSkills) return false;
+				if (result == Game::kInvalidSkills)
+					return false;
 				_insufficientGold = result == Game::kInsufficientGold;
 			}
 			_phase = kResult;

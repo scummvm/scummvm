@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_LOCATIONS_TAVERN_H
 #define MM_MM2_VIEWS_LOCATIONS_TAVERN_H
 
@@ -30,34 +29,51 @@ namespace MM2 {
 namespace Views {
 
 class Tavern : public ServiceDialog {
+public:
+	void draw() override;
+
+	Tavern() : ServiceDialog("Tavern") {}
+	using ServiceDialog::beginDialog;
+
+	bool nextInputPoll(uint32 &deadline) const override { return false; }
+
+private:
 	enum Phase { kClosed, kGreeting, kMenu, kDrinks, kSpecialties, kMessage };
 	Phase _phase = kClosed;
 	Phase _returnMenu = kMenu;
 	uint _selected = 0;
-
-	bool startDialog() override;
 	uint16 _messageAddress = 0;
 	byte _messageColumn = 0;
-	bool buyItem(uint index);
-	void clearDrinks();
-	void drawCharacter();
-	void drawChoices();
-	bool feedParty();
-	bool handleInput(uint16 key) override;
-	bool handleKey(uint16 key);
-	bool leave();
-	byte *member() const;
-	void selectMember(uint16 key);
-	bool showNews(bool rumor);
-	void showPair(uint16 address, byte column);
-	void showResult(uint index);
-	bool spendGold(uint32 cost);
 
-public:
-	void draw() override;
-	Tavern() : ServiceDialog("Tavern") {}
-	using ServiceDialog::beginDialog;
-	bool nextInputPoll(uint32 &deadline) const override { return false; }
+	bool startDialog() override;
+
+	bool buyItem(uint index);
+
+	void clearDrinks();
+
+	void drawCharacter();
+
+	void drawChoices();
+
+	bool feedParty();
+
+	bool handleInput(uint16 key) override;
+
+	bool handleKey(uint16 key);
+
+	bool leave();
+
+	byte *member() const;
+
+	void selectMember(uint16 key);
+
+	bool showNews(bool rumor);
+
+	void showPair(uint16 address, byte column);
+
+	void showResult(uint index);
+
+	bool spendGold(uint32 cost);
 };
 
 } // namespace Views

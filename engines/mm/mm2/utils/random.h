@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_UTILS_RANDOM_H
@@ -33,7 +34,9 @@ public:
 	explicit ResidentRandom(uint16 seed) : _seed(seed) {}
 
 	void mixDosTime(uint16 dx, uint16 cx);
+
 	uint16 seed() const { return _seed; }
+
 	void setSeed(uint16 seed) { _seed = seed; }
 
 	bool range(uint16 first, uint16 second, uint16 &result);

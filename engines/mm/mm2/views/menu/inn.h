@@ -29,6 +29,25 @@ namespace MM2 {
 namespace Views {
 
 class Inn : public RosterMenu {
+public:
+	Inn() : RosterMenu("Inn") {}
+
+	byte displayMode() const { return _displayMode; }
+
+	bool isFinished() const { return _finished; }
+
+	bool openParty(byte initialTown);
+
+	bool selectedParty() const { return _selectedParty; }
+
+	void setup(bool inGame, byte initialTown);
+
+	void draw() override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool tick() override;
+
 private:
 	enum State { kList, kExitPrompt, kDetail, kSpellBook };
 	State _state = kList;
@@ -42,27 +61,24 @@ private:
 	byte _displayMode = 0;
 
 	void cancelSelection();
+
 	uint countBank(uint firstSlot, uint lastSlot) const;
+
 	void detailKey(int key);
+
 	void drawRoster();
+
 	void drawScreen();
+
 	void finish(bool selected);
+
 	bool isSelected(uint slot) const;
+
 	void listKey(int key);
+
 	void refresh();
+
 	void stepExitCursor();
-public:
-	Inn() : RosterMenu("Inn") {}
-
-	byte displayMode() const { return _displayMode; }
-	bool isFinished() const { return _finished; }
-	bool openParty(byte initialTown);
-	bool selectedParty() const { return _selectedParty; }
-	void setup(bool inGame, byte initialTown);
-
-	void draw() override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool tick() override;
 };
 
 } // namespace Views

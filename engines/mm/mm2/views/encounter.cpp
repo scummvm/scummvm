@@ -81,14 +81,16 @@ bool Encounter::prepareEncounter() {
 	Common::Array<byte> &encounterMonsters = engine._playState.encounterMonsters;
 	byte &encounterDisplayMode = _displayMode;
 	ScriptServices &scriptServices = *engine.playView()._scriptServices;
-	if (!Game::saveEncounterParty(residentState.data(), residentState.size())) return false;
+	if (!Game::saveEncounterParty(residentState.data(), residentState.size()))
+		return false;
 	engine.applyResidentTable("combat_tables");
 	if (!Game::setupEncounterState(residentState.data(), residentState.size(), encounterDisplayMode) ||
 			!Resources::loadMonsterRecords(encounterMonsters) ||
 			!Game::prepareCombatEncounter(residentState.data(), residentState.size(),
 				encounterMonsters.data(), encounterMonsters.size(), encounterDisplayMode))
 		return false;
-	if (!Game::prepareEncounterReaction(residentState.data(), residentState.size())) return false;
+	if (!Game::prepareEncounterReaction(residentState.data(), residentState.size()))
+		return false;
 	_monster = residentState[Data::kEncounterMonsterIds];
 	if (!Data::decodeEncounterMonster(encounterMonsters.data() + _monster * 26, 26,
 			residentState.data(), residentState.size()))
@@ -108,22 +110,31 @@ bool Encounter::prepareEncounter() {
 			return false;
 		const byte *name = residentState.data() + Data::kDecodedMonsterWorkBuffer;
 		uint length = 0;
-		while (length < 16 && name[length]) ++length;
-		if (length == 16) --length;
-		while (length > 1 && name[length - 1] == ' ') --length;
+		while (length < 16 && name[length])
+			++length;
+		if (length == 16)
+			--length;
+		while (length > 1 && name[length - 1] == ' ')
+			--length;
 		Common::String text;
-		for (uint i = 0; i < length; ++i) text += (char)name[i];
+		for (uint i = 0; i < length; ++i)
+			text += (char)name[i];
 		if (plural) {
-			if (!length) return false;
+			if (!length)
+				return false;
 			const byte last = name[length - 1];
-			if (last != 's' && last != 'S') text += 's';
+			if (last != 's' && last != 'S')
+				text += 's';
 		}
 		_names[index] = text;
 		return true;
 	};
-	for (uint i = 0; i < visible; ++i)
-		if (!prepareName(i, false)) return false;
-	if (count > 10 && !prepareName(10, count != 11)) return false;
+	for (uint i = 0; i < visible; ++i) {
+		if (!prepareName(i, false))
+			return false;
+	}
+	if (count > 10 && !prepareName(10, count != 11))
+		return false;
 	_phase = kRoster;
 	present();
 	residentState[Data::kAnimationFrameCommand] = Data::kLoopAnimation;
@@ -146,7 +157,9 @@ bool Encounter::startDialog() {
 	engine.getScreen()->selectPage(0);
 	_phase = kOpening;
 	present();
-	return playSound(2, [this]() { return prepareEncounter(); });
+	return playSound(2, [this]() {
+		return prepareEncounter();
+	});
 }
 
 void Encounter::draw() {
@@ -196,7 +209,8 @@ bool Encounter::afterSurprise() {
 
 bool Encounter::chooseAction(uint16 key) {
 	Common::Array<byte> &state = g_engine->playResidentState();
-	if (!Game::resolveEncounterAction(state.data(), state.size(), key, _roll)) return false;
+	if (!Game::resolveEncounterAction(state.data(), state.size(), key, _roll))
+		return false;
 	if (key == 'A')
 		return startBattle();
 	if (key != 'S')
@@ -217,7 +231,8 @@ bool Encounter::finish() {
 	encounterMonsters.clear();
 	scriptServices.resetViewport();
 	residentState[Data::kDisplayedMonsterPicture] = 0xff;
-	if (!Game::restoreCombatPartyState(residentState.data(), residentState.size())) return false;
+	if (!Game::restoreCombatPartyState(residentState.data(), residentState.size()))
+		return false;
 	scriptServices.reloadMapResources();
 	services.refreshMapBoundary();
 	engine.getScreen()->selectPage(1);
@@ -241,8 +256,10 @@ bool Encounter::handleInput(uint16 key) {
 	case kSurprise:
 		return key ? afterSurprise() : waitMonster();
 	case kOptions:
-		if (state[(uint16)(Data::kCharacterClassification + key)] & 2) key -= 0x20;
-		if (!Game::rollEncounterReaction(state.data(), _roll)) return false;
+		if (state[(uint16)(Data::kCharacterClassification + key)] & 2)
+			key -= 0x20;
+		if (!Game::rollEncounterReaction(state.data(), _roll))
+			return false;
 		if (key != 'B')
 			return chooseAction(key == 'S' ? 'X' : key);
 		_phase = kBribe;
@@ -253,7 +270,8 @@ bool Encounter::handleInput(uint16 key) {
 			service.drawPlayStatusSeparator();
 			return showOptions();
 		}
-		if (key < '1' || key > '3') return waitMonster();
+		if (key < '1' || key > '3')
+			return waitMonster();
 		_choice = key;
 		_phase = kAmount;
 		present();

@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_VIEWS_LOCATIONS_TRAINING_H
@@ -30,6 +31,13 @@ namespace MM2 {
 namespace Views {
 
 class Training : public ServiceDialog {
+public:
+	void draw() override;
+
+	Training() : ServiceDialog("Training") {}
+	using ServiceDialog::beginDialog;
+
+private:
 	enum Phase { kGreeting, kMember, kResult };
 	Phase _phase = kGreeting;
 	uint16 _selected = 0, _record = 0;
@@ -38,13 +46,12 @@ class Training : public ServiceDialog {
 	uint32 _needed = 0;
 	bool _hireling = false;
 	bool _enoughExperience = false;
+
 	bool handleInput(uint16 key) override;
+
 	bool showMember();
+
 	bool startDialog() override;
-public:
-	void draw() override;
-	Training() : ServiceDialog("Training") {}
-	using ServiceDialog::beginDialog;
 };
 
 } // namespace Views

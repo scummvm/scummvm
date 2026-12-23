@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_LOCATIONS_BLACKSMITH_H
 #define MM_MM2_VIEWS_LOCATIONS_BLACKSMITH_H
 
@@ -27,32 +26,46 @@
 
 namespace MM {
 namespace MM2 {
+
 class ScriptServices;
 
 namespace Views {
 
 class Blacksmith : public ServiceDialog {
+public:
+	void draw() override;
+
+	Blacksmith() : ServiceDialog("Blacksmith") {}
+	using ServiceDialog::beginDialog;
+
+private:
 	enum Phase { kGreeting, kMenu, kStock, kResult, kIdentify };
 	Phase _phase = kGreeting;
 	uint _selected = 0;
 	int _saleSlot = -1;
+	uint _message = 0, _identified = 0;
 
 	bool drawMember();
+
 	void drawPanel();
+
 	bool handleInput(uint16 key) override;
+
 	bool startDialog() override;
-	uint _message = 0, _identified = 0;
+
 	bool drawIdentity(uint itemIndex);
+
 	void drawMenu();
+
 	void drawStock();
+
 	bool leave();
+
 	bool show(Phase phase);
+
 	bool showResult(uint result);
+
 	bool trade(uint itemIndex);
-public:
-	void draw() override;
-	Blacksmith() : ServiceDialog("Blacksmith") {}
-	using ServiceDialog::beginDialog;
 };
 
 } // namespace Views

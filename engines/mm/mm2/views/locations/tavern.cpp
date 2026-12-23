@@ -146,12 +146,21 @@ bool Tavern::buyItem(uint index) {
 		return true;
 	}
 	Game::TavernEffect effect;
-	if (!Game::applyTavernItem(state, record, drinks, index, effect)) return false;
+	if (!Game::applyTavernItem(state, record, drinks, index, effect))
+		return false;
 	switch (effect) {
-	case Game::kDrinkServed: showResult(6); break;
-	case Game::kDrinkPoisoned: showResult(8); break;
-	case Game::kFoodDiseased: showResult(10); break;
-	case Game::kSpecialtyServed: showResult(12); break;
+	case Game::kDrinkServed:
+		showResult(6);
+		break;
+	case Game::kDrinkPoisoned:
+		showResult(8);
+		break;
+	case Game::kFoodDiseased:
+		showResult(10);
+		break;
+	case Game::kSpecialtyServed:
+		showResult(12);
+		break;
 	}
 	return true;
 }
@@ -211,7 +220,8 @@ bool Tavern::feedParty() {
 		showResult(2);
 		return true;
 	}
-	if (!Game::servePartyMeal(state)) return false;
+	if (!Game::servePartyMeal(state))
+		return false;
 	showResult(0);
 	return true;
 }
@@ -261,13 +271,16 @@ bool Tavern::handleKey(uint16 key) {
 	} else if (key >= 'A' && key <= 'F') {
 		if (_phase == kMenu) {
 			switch (key) {
-			case 'A': return feedParty();
+			case 'A':
+				return feedParty();
 			case 'B':
 			case 'C':
 				_phase = key == 'B' ? kDrinks : kSpecialties;
 				break;
-			case 'D': return showNews(false);
-			case 'E': return showNews(true);
+			case 'D':
+				return showNews(false);
+			case 'E':
+				return showNews(true);
 			}
 		} else if (_phase == kDrinks || key <= 'C') {
 			return buyItem(key - 'A');
@@ -311,17 +324,22 @@ bool Tavern::showNews(bool rumor) {
 	Game::NewsResult result;
 	int16 pair = 0;
 	uint32 gold;
-	if (!Game::askTavernNews(state, record, rumor, result, pair, gold)) return false;
-	if (result == Game::kListenerUnfit) showResult(4);
-	else if (result == Game::kTipTooCostly) showResult(2);
+	if (!Game::askTavernNews(state, record, rumor, result, pair, gold))
+		return false;
+	if (result == Game::kListenerUnfit)
+		showResult(4);
+	else if (result == Game::kTipTooCostly)
+		showResult(2);
 	else {
 		if (!rumor) {
 			g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
 			scripts().setTrainingCursor(7, 19);
 			scripts().writeTrainingGold(gold);
 		}
-		if (result == Game::kNoTip) showResult(0);
-		else showPair((uint16)((rumor ? kTownRumors : kTownTips) + state[Data::kCurrentMapId] * 16 + pair * 4), rumor ? 17 : 18);
+		if (result == Game::kNoTip)
+			showResult(0);
+		else
+			showPair((uint16)((rumor ? kTownRumors : kTownTips) + state[Data::kCurrentMapId] * 16 + pair * 4), rumor ? 17 : 18);
 	}
 	return true;
 }
@@ -341,7 +359,8 @@ bool Tavern::spendGold(uint32 cost) {
 	ScriptServices &service = scripts();
 	byte *record = member();
 	uint32 remaining;
-	if (!Game::payTownCost(record, cost, remaining)) return false;
+	if (!Game::payTownCost(record, cost, remaining))
+		return false;
 	g_engine->getScreen()->clearMenu2Cells(7, 19, 15, 19);
 	service.setTrainingCursor(7, 19);
 	service.writeTrainingGold(remaining);

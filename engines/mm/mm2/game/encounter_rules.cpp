@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/algorithm.h"
@@ -49,7 +50,8 @@ void cycleDisposition(byte *resident) {
 
 bool prepareEncounterReaction(byte *resident, uint size) {
 	byte thievery;
-	if (!getAveragePartyThievery(resident, size, thievery)) return false;
+	if (!getAveragePartyThievery(resident, size, thievery))
+		return false;
 	resident[Data::kEncounterThievery] = thievery;
 	return true;
 }
@@ -69,11 +71,14 @@ bool resolveEncounterAction(byte *state, uint size, uint16 &key, uint16 &roll) {
 	}
 	if (key == 'R') {
 		if (state[Data::kEncounterMode] != Data::kPartySurprises) {
-			if (!residentRandomRange(state, 1, 100, roll)) return false;
-			if ((byte)roll >= state[Data::kEscapeChance]) key = 'A';
+			if (!residentRandomRange(state, 1, 100, roll))
+				return false;
+			if ((byte)roll >= state[Data::kEscapeChance])
+				key = 'A';
 		}
 		if (key == 'R') {
-			if (!Game::applyPartyRetreat(state, size)) return false;
+			if (!Game::applyPartyRetreat(state, size))
+				return false;
 			key = 'S';
 		}
 	}
@@ -93,9 +98,10 @@ bool applyPartyRetreat(byte *resident, uint residentSize) {
 	if (!resident[Data::kTimeDistortionCounter]) {
 		if (partyCount > 8)
 			return false;
-		for (int i = 0; i < partyCount; ++i)
+		for (int i = 0; i < partyCount; ++i) {
 			if (READ_LE_UINT16(resident + Data::kPartyRosterIndices + i * 2) >= 48)
 				return false;
+		}
 	}
 	resident[Data::kPlayX] = resident[Data::kMapEntryPosition] & 0x0f;
 	resident[Data::kPlayY] = resident[Data::kMapEntryPosition] >> 4;
@@ -140,7 +146,8 @@ bool resolveBribe(byte *resident, uint residentSize, uint32 amount,
 }
 
 bool finishLostParty(byte *resident, uint residentSize, PlayEncounterServices &services) {
-	if (!resident || residentSize <= Data::kMapEntryPosition) return false;
+	if (!resident || residentSize <= Data::kMapEntryPosition)
+		return false;
 	resident[Data::kPlayX] = resident[Data::kMapEntryPosition] & 15;
 	resident[Data::kPlayY] = resident[Data::kMapEntryPosition] >> 4;
 	return services.refreshBoundary() && services.redrawScreen();
@@ -284,9 +291,12 @@ bool calculateEncounterBudget(byte *resident, uint residentSize) {
 		maximumHalfLevel = MAX<byte>(maximumHalfLevel, character[Data::kCurrentLevel] >> 1);
 	}
 	budget >>= 3;
-	if (resident[Data::kDisposition] == 0) budget >>= 2;
-	if (resident[Data::kDisposition] == 1) budget >>= 1;
-	if (resident[Data::kDisposition] == 3) budget <<= 1;
+	if (resident[Data::kDisposition] == 0)
+		budget >>= 2;
+	if (resident[Data::kDisposition] == 1)
+		budget >>= 1;
+	if (resident[Data::kDisposition] == 3)
+		budget <<= 1;
 	WRITE_LE_UINT32(resident + Data::kEncounterBudget, budget);
 	resident[Data::kHighestHalfLevel] = maximumHalfLevel;
 	return true;
@@ -317,31 +327,38 @@ bool appendRandomMonsterGroup(byte *resident, uint residentSize,
 	};
 	byte tierLimit = resident[(uint16)(Data::kDispositionTierBonuses + resident[Data::kDisposition])] + resident[Data::kHighestHalfLevel] + 1;
 	uint16 value;
-	if (!roll(100, value)) return false;
+	if (!roll(100, value))
+		return false;
 	const byte bucket = value < 61 ? 0 : value < 81 ? 1 : value < 96 ? 2 : 3;
 	tierLimit += bucket;
-	if (tierLimit > 13) tierLimit = 14;
-	if (!roll(tierLimit, value)) return false;
+	if (tierLimit > 13)
+		tierLimit = 14;
+	if (!roll(tierLimit, value))
+		return false;
 	byte tier = MIN<byte>((byte)value, resident[Data::kMaximumMonsterTier]);
 	tier = MAX<byte>(tier, resident[Data::kMinimumMonsterTier]);
-	if (!roll(16, value)) return false;
+	if (!roll(16, value))
+		return false;
 	const byte monsterId = (byte)((tier - 1) * 16 + value - 1);
 	if (!Data::decodeEncounterMonster(monsters + monsterId * 26, 26, resident, residentSize))
 		return false;
-	if (!roll(resident[Data::kMonsterGroupSize], value)) return false;
+	if (!roll(resident[Data::kMonsterGroupSize], value))
+		return false;
 	byte remaining = (byte)value;
 	if (resident[Data::kEncounterMonsterCount] < 11) {
 		do {
 			const byte index = resident[Data::kEncounterMonsterCount];
 			WRITE_LE_UINT16(resident + Data::kEncounterMonsterCount, READ_LE_UINT16(resident + Data::kEncounterMonsterCount) + 1);
 			resident[Data::kEncounterMonsterIds + index] = monsterId;
-			if (resident[Data::kEncounterMonsterCount] >= 11) break;
+			if (resident[Data::kEncounterMonsterCount] >= 11)
+				break;
 			--remaining;
 		} while (remaining);
 	}
 	remaining = MIN<byte>(remaining, 0xf0);
 	resident[Data::kEncounterMonsterCount] += remaining;
-	if (resident[Data::kEncounterMonsterCount] < remaining) resident[Data::kEncounterMonsterCount] = 0xfa;
+	if (resident[Data::kEncounterMonsterCount] < remaining)
+		resident[Data::kEncounterMonsterCount] = 0xfa;
 	return true;
 }
 
@@ -366,7 +383,8 @@ bool prepareCombatEncounter(byte *resident, uint residentSize, const byte *monst
 		uint16 value;
 		const bool ok = rng.range(1, 16, value);
 		WRITE_LE_UINT16(resident + Data::kRandomSeed, rng.seed());
-		if (!ok) return false;
+		if (!ok)
+			return false;
 		resident[Data::kEncounterMonsterIds] = (byte)(value - 1);
 	}
 	return true;

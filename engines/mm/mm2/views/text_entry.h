@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_VIEWS_TEXT_ENTRY_H
@@ -32,14 +33,18 @@ enum TextInputAction { kTextIgnore, kTextAppend, kTextErase, kTextCancel, kTextC
 class AnimatedKeyServices {
 public:
 	virtual ~AnimatedKeyServices() {}
+
 	virtual bool readFrame(uint16 index, byte &frame) = 0;
+
 	virtual bool writeCharacter(byte character) = 0;
 };
 
 class BlockingKeyServices : public AnimatedKeyServices {
 public:
 	virtual bool mixEscapeTime() = 0;
+
 	virtual bool pollKey(uint16 &key) = 0;
+
 	virtual bool waitTicks(uint16 ticks) = 0;
 };
 

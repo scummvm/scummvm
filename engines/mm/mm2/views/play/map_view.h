@@ -19,7 +19,6 @@
  *
  */
 
-
 #ifndef MM_MM2_VIEWS_PLAY_MAP_VIEW_H
 #define MM_MM2_VIEWS_PLAY_MAP_VIEW_H
 
@@ -32,6 +31,34 @@ namespace MM2 {
 namespace Views {
 
 class MapView : public Graphics::Views::UIElement {
+public:
+	MapView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("MapView", parent) {}
+
+	void advanceSprites();
+
+	void clearSceneResources();
+
+	void draw() override;
+
+	void drawAutomapPanel();
+
+	void drawAutomapTile(int image, int x, int y);
+
+	bool drawTerrainImage(byte image, byte frame);
+
+	bool loadOutdoorTerrain();
+
+	bool loadSceneResources(byte type);
+
+	bool loadStartingScene(byte type);
+
+	void prepareScene();
+
+	void redrawView();
+
+	bool reloadResources();
+
+private:
 	enum class Paint { none, scene, sprites };
 	Paint _paint = Paint::none;
 	byte _spriteFrame = 0;
@@ -42,24 +69,10 @@ class MapView : public Graphics::Views::UIElement {
 	const Gfx::ImageFrame *_floorFrame = nullptr;
 
 	void drawDirection();
+
 	void drawFrame(const Gfx::ImageResource &resource, int image, int x, int y);
+
 	bool drawOutdoorScene();
-
-public:
-	MapView(Graphics::Views::UIElement *parent) : Graphics::Views::UIElement("MapView", parent) {}
-
-	void advanceSprites();
-	void clearSceneResources();
-	void draw() override;
-	void drawAutomapPanel();
-	void drawAutomapTile(int image, int x, int y);
-	bool drawTerrainImage(byte image, byte frame);
-	bool loadOutdoorTerrain();
-	bool loadSceneResources(byte type);
-	bool loadStartingScene(byte type);
-	void prepareScene();
-	void redrawView();
-	bool reloadResources();
 };
 
 } // namespace Views

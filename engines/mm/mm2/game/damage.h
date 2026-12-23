@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #ifndef MM_MM2_GAME_DAMAGE_H
@@ -28,6 +29,7 @@ namespace MM2 {
 namespace Game {
 
 enum AreaHit { kHitInvalid, kHitSkipped, kHitApplied };
+
 AreaHit hitPartyTarget(byte *state, uint size, byte target, bool area, uint16 damage, uint16 &record);
 
 bool applyCharacterDamage(byte *resident, uint residentSize, uint16 record, uint16 damage,

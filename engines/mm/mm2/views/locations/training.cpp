@@ -16,6 +16,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
  */
 
 #include "common/endian.h"
@@ -125,7 +126,10 @@ void Training::draw() {
 	services.setTrainingCursor(2, 19);
 	services.writeText(!_hireling ? "Gold=" : "Cost=");
 	services.writeTrainingGold(READ_LE_UINT32(resident + _record + Data::kGold));
-	if (!_hireling) { services.setTrainingCursor(2, 20); services.writeText("G-Gather Gold"); }
+	if (!_hireling) {
+		services.setTrainingCursor(2, 20);
+		services.writeText("G-Gather Gold");
+	}
 	byte target = resident[_record + Data::kBaseLevel];
 	if (target != 255)
 		++target;
@@ -169,9 +173,11 @@ bool Training::handleInput(uint16 key) {
 		services.drawEscapePrompt();
 		services.clearTrainingRegion(2);
 		services.setTrainingHighlight(true);
-		services.setTrainingCursor(2, 17); services.writeText("  Training  ");
+		services.setTrainingCursor(2, 17);
+		services.writeText("  Training  ");
 		services.setTrainingHighlight(false);
-		services.setTrainingCursor(2, 21); services.writeText("#-Other Char");
+		services.setTrainingCursor(2, 21);
+		services.writeText("#-Other Char");
 		return showMember();
 	}
 	if (key == 0x1b) {

@@ -33,9 +33,10 @@ Common::String formatNativeDecimal(uint32 value, int minimumWidth, char padding)
 	if (minimumWidth > 24)
 		minimumWidth = 24;
 	int digits = 1;
-	for (uint i = 1; i < ARRAYSIZE(kDecimalPowers); ++i)
+	for (uint i = 1; i < ARRAYSIZE(kDecimalPowers); ++i) {
 		if (value >= kDecimalPowers[i])
 			++digits;
+	}
 	Common::String text;
 	for (int i = digits; i < minimumWidth; ++i)
 		text += padding;

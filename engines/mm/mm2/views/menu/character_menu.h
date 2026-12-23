@@ -30,6 +30,15 @@ namespace MM2 {
 namespace Views {
 
 class CharacterMenu : public RosterMenu {
+public:
+	CharacterMenu() : RosterMenu("CharacterMenu") {}
+
+	void draw() override;
+
+	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
+
+	bool tick() override;
+
 private:
 	Gfx::ImageResource _book;
 	uint _bookFrame = 0;
@@ -38,16 +47,14 @@ private:
 	bool _enterPlay = false;
 
 	void drawBooks();
-	void drawStatic();
-	void goToTown();
-	void nextFrame();
-	void openChild(const char *name);
-public:
-	CharacterMenu() : RosterMenu("CharacterMenu") {}
 
-	void draw() override;
-	bool msgFocus(const Graphics::Views::FocusMessage &msg) override;
-	bool tick() override;
+	void drawStatic();
+
+	void goToTown();
+
+	void nextFrame();
+
+	void openChild(const char *name);
 };
 
 } // namespace Views

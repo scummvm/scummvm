@@ -98,7 +98,6 @@ bool Sound::playTimerDriverMelody() {
 	if (!Resources::readIntroMelody(data) || data.size() <= 0xa0)
 		return false;
 
-
 	stop();
 	_musicStream->playQueue(Audio::PCSpeaker::kWaveFormSilence, 0.0f, timerTicksToMicros(1));
 

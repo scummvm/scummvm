@@ -43,14 +43,18 @@ GuardReply checkGuardPassword(const byte *state, const byte *answer, uint length
 	bool correct = length <= 10;
 	for (uint i = 0; i < 10; ++i) {
 		byte ch = i < length ? answer[i] : ' ';
-		if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
-		if (ch != password[i]) correct = false;
+		if (ch >= 'a' && ch <= 'z')
+			ch -= 'a' - 'A';
+		if (ch != password[i])
+			correct = false;
 	}
 	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
-	if (count > 8) return GuardReply::invalid;
+	if (count > 8)
+		return GuardReply::invalid;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
-		if (slot >= 48) return GuardReply::invalid;
+		if (slot >= 48)
+			return GuardReply::invalid;
 		if (state[Data::kRoster + slot * Data::kCharacterRecordSize + Data::kProgressFlags] & 0x20)
 			return correct ? GuardReply::accepted : GuardReply::rejected;
 	}
@@ -73,8 +77,10 @@ void setupControlGuards(byte *state) {
 }
 
 byte encodeCipherLetter(const byte *state, byte character) {
-	if (state[Data::kCharacterClassification + character] & 1) return (byte)(state[kCipherAlphabet + character - 'A'] + 'A');
-	if (state[Data::kCharacterClassification + character] & 2) return (byte)(state[kCipherAlphabet + character - 'a'] + 'a');
+	if (state[Data::kCharacterClassification + character] & 1)
+		return (byte)(state[kCipherAlphabet + character - 'A'] + 'A');
+	if (state[Data::kCharacterClassification + character] & 2)
+		return (byte)(state[kCipherAlphabet + character - 'a'] + 'a');
 	return character;
 }
 
@@ -83,8 +89,12 @@ bool shuffleCipher(byte *state) {
 	ResidentRandom rng(READ_LE_UINT16(state + Data::kRandomSeed));
 	for (uint i = 0; i < 26; ++i) {
 		uint16 roll;
-		do { if (!rng.range(1, 26, roll)) return false; } while (used[roll - 1]);
-		used[roll - 1] = true; state[kCipherAlphabet + i] = (byte)(roll - 1);
+		do {
+			if (!rng.range(1, 26, roll))
+				return false;
+		} while (used[roll - 1]);
+		used[roll - 1] = true;
+		state[kCipherAlphabet + i] = (byte)(roll - 1);
 	}
 	WRITE_LE_UINT16(state + Data::kRandomSeed, rng.seed());
 	return true;
@@ -92,7 +102,8 @@ bool shuffleCipher(byte *state) {
 
 bool tickCipherClock(byte *state) {
 	const uint32 timer = READ_LE_UINT32(state + kCipherTimeRemaining);
-	if (!timer) return false;
+	if (!timer)
+		return false;
 	WRITE_LE_UINT32(state + kCipherTimeRemaining, timer - 75);
 	return true;
 }
@@ -111,11 +122,13 @@ ControlReturn resumeControlRoom(byte *state) {
 
 bool awardEndingScore(byte *state, uint32 &score) {
 	const int16 count = READ_LE_INT16(state + Data::kPartyCount);
-	if (count > 8) return false;
+	if (count > 8)
+		return false;
 	score = 0;
 	for (int i = 0; i < count; ++i) {
 		const uint16 slot = READ_LE_UINT16(state + Data::kPartyRosterIndices + i * 2);
-		if (slot >= 48) return false;
+		if (slot >= 48)
+			return false;
 		byte *member = state + Data::kRoster + slot * Data::kCharacterRecordSize;
 		if (!(member[Data::kProgressFlags] & 8)) {
 			member[Data::kProgressFlags] |= 8;
@@ -136,15 +149,19 @@ bool matchesCipher(const byte *state, const byte *answer, uint length) {
 	bool matched = length == 8;
 	for (uint i = 0; matched && i < 8; ++i) {
 		byte value = answer[i], expectedValue = state[kEncodedAnswer + i];
-		if (value >= 'a' && value <= 'z') value -= 'a' - 'A';
-		if (expectedValue >= 'a' && expectedValue <= 'z') expectedValue -= 'a' - 'A';
-		if (value != expectedValue) matched = false;
+		if (value >= 'a' && value <= 'z')
+			value -= 'a' - 'A';
+		if (expectedValue >= 'a' && expectedValue <= 'z')
+			expectedValue -= 'a' - 'A';
+		if (value != expectedValue)
+			matched = false;
 	}
 	return matched;
 }
 
 void startCipherClock(byte *state) {
-	for (uint i = 0; i < 8; ++i) state[kEncodedAnswer + i] = encodeCipherLetter(state, (byte)kCipherAnswer[i]);
+	for (uint i = 0; i < 8; ++i)
+		state[kEncodedAnswer + i] = encodeCipherLetter(state, (byte)kCipherAnswer[i]);
 	state[kEncodedAnswer + 8] = 0;
 	WRITE_LE_UINT32(state + kCipherTimeRemaining, 900000);
 }

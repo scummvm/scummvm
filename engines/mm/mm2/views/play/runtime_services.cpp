@@ -88,9 +88,14 @@ bool RuntimeServices::redrawLightEffectPanel() {
 	return true;
 }
 
-bool RuntimeServices::redrawScreen() { return engine.playView().redrawPartyLost(); }
+bool RuntimeServices::redrawScreen() {
+	return engine.playView().redrawPartyLost();
+}
 
-bool RuntimeServices::refreshBoundary() { refreshMapBoundary(); return true; }
+bool RuntimeServices::refreshBoundary() {
+	refreshMapBoundary();
+	return true;
+}
 
 void RuntimeServices::refreshMapBoundary() {
 	Maps::MapBoundaryResult boundary;
@@ -106,14 +111,20 @@ void RuntimeServices::refreshMapBoundary() {
 
 void RuntimeServices::showBlockedMessage(int16 reason) {
 	drawBlockedMessage(reason);
-	engine.playView().movementEffect(1, [this]() { engine.getScreen()->selectPage(1); });
+	engine.playView().movementEffect(1, [this]() {
+		engine.getScreen()->selectPage(1);
+	});
 }
 
-bool RuntimeServices::showLostMessageAndWait() { return engine._views->_partyRecovery.lost(); }
+bool RuntimeServices::showLostMessageAndWait() {
+	return engine._views->_partyRecovery.lost();
+}
 
 bool RuntimeServices::startEncounter() {
-	if (engine._views->_encounter.beginDialog()) return true;
-	if (!missing) missing = "combat encounter display and round loop";
+	if (engine._views->_encounter.beginDialog())
+		return true;
+	if (!missing)
+		missing = "combat encounter display and round loop";
 	return false;
 }
 
