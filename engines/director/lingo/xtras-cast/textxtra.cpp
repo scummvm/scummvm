@@ -552,28 +552,16 @@ static const byte fontDescents[3][69] = {
 	}
 };
 
-// The baseline is lower in 3D
-static const int8 fontDescents3D[3][69] = {
-	{	// Arial
-		0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 4, 3, 3, 3, 5, 5, 5, 7, 5, 5,
-		4, 5, 5, 6, 7, 7, 6, 6, 8, 8, 7, 9, 9, 9, 8, 9, 10, 10, 11, 11, 11, 9, 11,
-		11, 11, 12, 13, 13, 12, 13, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 17, 17, 16, 17, 17, 17
-	}, {	// Times New Roman
-		0, 0, 0, 1, 0, -1, 0, 1, 2, 3, 2, 4, 3, 4, 4, 6, 6, 6, 5, 6, 6, 5, 6,
-		7, 6, 7, 7, 7, 9, 8, 7, 7, 10, 10, 10, 11, 11, 11, 10, 10, 11, 11, 11, 12, 13, 13,
-		13, 13, 13, 13, 14, 14, 15, 15, 14, 16, 15, 17, 17, 17, 16, 18, 18, 18, 18, 19, 18, 18, 19
-	}, {	// Courier New
-		0, 1, 1, 1, 2, 0, 1, 0, 0, 2, 2, 2, 2, 3, 4, 4, 4, 5, 5, 5, 6, 5, 6,
-		5, 7, 7, 7, 8, 8, 8, 8, 9, 10, 11, 11, 11, 12, 11, 13, 13, 13, 13, 14, 14, 15, 15,
-		16, 13, 13, 15, 15, 15, 16, 16, 17, 17, 16, 18, 18, 17, 19, 19, 19, 20, 21, 20, 20, 20, 22
-	}
-};
+// The ascents of the outlines, in 2048ths of the size
+static const int fontAscents[3] = { 1854, 1825, 1705 };
 
 static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &descent, int &descent3D) {
 	const int family = getFontFamily(style.font), size = MAX(style.size, 1), entry = CLIP(size, 4, 72);
 	descent = (fontDescents[family][entry - 4] * size + entry / 2) / entry;
-	descent3D = fontDescents3D[family][entry - 4] * size / entry;
 	ascent = (fontHeights[family][entry - 4] * size + entry / 2) / entry - descent;
+	// Director moves 3D text down by twice the ascent, but only the one of the
+	// outlines was taken away before
+	descent3D = descent - ascent - 1 + (size * fontAscents[family] + 1024) / 2048;
 }
 
 Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
