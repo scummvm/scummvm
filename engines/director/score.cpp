@@ -318,7 +318,7 @@ void Score::startPlay() {
 	// case for the ones the channels have been created with
 	for (uint i = 0; i < _channels.size() && i < _currentFrame->_sprites.size(); i++) {
 		if (_channels[i]->_sprite->_castId == _currentFrame->_sprites[i]->_castId)
-			_channels[i]->startVideo(_channels[i]->_sprite);
+			_channels[i]->startVideo(_currentFrame->_sprites[i]);
 	}
 
 	updateSprites(kRenderForceUpdate, true);

@@ -480,6 +480,15 @@ bool Channel::isDirectToStage() {
 	return _sprite->_cast && _sprite->_cast->isDirectToStage();
 }
 
+// The size stored in the member can be outdated, the one of the file is only known after loading it
+static void updateVideoSize(Sprite *sprite) {
+	if (sprite->_stretch)
+		return;
+	const Common::Rect rect = sprite->_cast->getInitialRect();
+	sprite->_width = rect.width();
+	sprite->_height = rect.height();
+}
+
 void Channel::setCast(CastMemberID memberID) {
 	// release previous widget
 	if (_sprite->_cast)
@@ -510,6 +519,7 @@ void Channel::setCast(CastMemberID memberID) {
 		if (_sprite->_cast->_type == kCastDigitalVideo) {
 			DigitalVideoCastMember *dv = (DigitalVideoCastMember *)_sprite->_cast;
 			if (dv->loadVideoFromCast()) {
+				updateVideoSize(_sprite);
 				_movieTime = 0;
 				// The times of the video before do not apply to this one
 				_startTime = 0;
@@ -688,6 +698,7 @@ void Channel::startVideo(Sprite *sprite) {
 
 	DigitalVideoCastMember *video = (DigitalVideoCastMember *)sprite->_cast;
 	if (video->loadVideoFromCast()) {
+		updateVideoSize(sprite);
 		_movieTime = 0;
 		_movieRate = 1.0;
 		video->setChannel(this);
