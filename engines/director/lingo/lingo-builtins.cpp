@@ -1303,7 +1303,7 @@ void LB::b_getProp(int nargs) {
 		}
 		break;
 	default:
-		TYPECHECK3(list, ARRAY, PARRAY, OBJECT);
+		g_lingo->lingoError("BUILDBOT: b_getProp: list arg should be of type ARRAY, PARRAY, or OBJECT, not %s", list.type2str());
 		break;
 	}
 }

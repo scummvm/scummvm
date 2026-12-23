@@ -2047,8 +2047,12 @@ void LC::call(const Symbol &funcSym, int nargs, bool allowRetVal) {
 						warning("Builtin '%s' dropping return value: %s", funcSym.name->c_str(), extra.asString(true).c_str());
 				}
 			} else if (stackSize == stackSizeBefore) {
-				if (allowRetVal)
-					error("Builtin '%s' did not return value", funcSym.name->c_str());
+				if (allowRetVal) {
+					// After a script error there is none
+					if (!g_lingo->_abort && !(g_lingo->_expectError && g_lingo->_caughtError))
+						error("Builtin '%s' did not return value", funcSym.name->c_str());
+					g_lingo->pushVoid();
+				}
 			} else if (stackSize > stackSizeBefore) {
 				error("Builtin '%s' returned extra %d values", funcSym.name->c_str(), stackSize - stackSizeBefore);
 			} else {
