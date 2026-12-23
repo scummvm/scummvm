@@ -214,6 +214,7 @@ void b_window(int nargs);
 void b_windowPresent(int nargs);
 
 void b_charPosToLoc(int nargs);
+void b_delete(int nargs);
 void b_setContents(int nargs);
 void b_setContentsAfter(int nargs);
 void b_setContentsBefore(int nargs);

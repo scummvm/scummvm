@@ -272,6 +272,7 @@ static const BuiltinProto builtins[] = {
 	{ "locVToLinePos",	LB::b_locVToLinePos,2, 2, 500, FBLTIN },	//				D5 f
 	{ "scrollByLine",	LB::b_scrollByLine, 2, 2, 500, CBLTIN },	//				D5 c
 	{ "scrollByPage",	LB::b_scrollByPage, 2, 2, 500, CBLTIN },	//				D5 c
+	{ "delete",			LB::b_delete,		1, 1, 700, HBLTIN },	//						D7 h
 	{ "setContents",	LB::b_setContents,	2, 2, 700, HBLTIN },	//						D7 h
 	{ "setContentsAfter", LB::b_setContentsAfter, 2, 2, 700, HBLTIN },	//					D7 h
 	{ "setContentsBefore", LB::b_setContentsBefore, 2, 2, 700, HBLTIN },	//				D7 h
@@ -4352,9 +4353,19 @@ static void putContents(void (*put)()) {
 		g_lingo->lingoError("Wrong type");
 		return;
 	}
+	if (put == LC::c_assign && value.isVoid() && target.type == CHUNKREF && g_lingo->isTextXtraRef(target)) {
+		g_lingo->push(target);
+		LC::c_delete();
+		return;
+	}
 	g_lingo->push(value);
 	g_lingo->push(target);
 	put();
+}
+
+// "delete text.word[2]"
+void LB::b_delete(int nargs) {
+	LC::c_delete();
 }
 
 void LB::b_setContents(int nargs) {

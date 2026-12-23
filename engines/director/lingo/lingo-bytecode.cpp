@@ -108,6 +108,7 @@ static const LingoV4Bytecode lingoV4[] = {
 	{ 0x65, LC::c_stackdrop, 	"b" },
 	{ 0x66, LC::cb_v4theentitynamepush, "bN" },
 	{ 0x67, LC::cb_call,		"bN" }, // D5+ objcall
+	{ 0x6d, LC::cb_chunkvarrefpush, "b" },
 	{ 0x70, LC::cb_objectfieldrefpush, "bN" },
 
 	{ 0x81, LC::c_intpush,		"W" },
@@ -437,6 +438,16 @@ void LC::cb_delete() {
 	Datum chunkRef = readChunkRef(var);
 	g_lingo->push(chunkRef);
 	LC::c_delete();
+}
+
+// Reference to the variable with the text of a chunk, as in "put x into text.word[2]"
+void LC::cb_chunkvarrefpush() {
+	int varType = g_lingo->readInt();
+	Datum varID = g_lingo->pop();
+	// unlike for cb_delete, the IDs of arguments and locals are plain indexes
+	if (varType == 4 || varType == 5)
+		varID = varID.asInt() * 8;
+	g_lingo->push(g_lingo->findVarV4(varType, varID));
 }
 
 void LC::cb_hilite() {

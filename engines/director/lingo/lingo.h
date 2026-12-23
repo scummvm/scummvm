@@ -438,6 +438,8 @@ public:
 	void varAssign(const Datum &var, const Datum &value);
 	Datum varFetch(const Datum &var, bool silent = false);
 	Common::U32String evalChunkRef(const Datum &var);
+	// Text cast members, but not fields, have their own rules for chunks
+	bool isTextXtraRef(const Datum &var);
 	Datum findVarV4(int varType, const Datum &id);
 	CastMemberID resolveCastMember(const Datum &memberID, const Datum &castLib, CastType type);
 	CastMemberID toCastMemberID(const Datum &member, const Datum &castLib);
@@ -512,6 +514,8 @@ public:
 	void setTheField(Datum &id1, int field, Datum &d);
 	Datum getTheChunk(Datum &chunk, int field);
 	void setTheChunk(Datum &chunk, int field, Datum &d);
+	Datum getChunkProp(Datum &chunk, const Common::String &propName);
+	void setChunkProp(Datum &chunk, const Common::String &propName, Datum &val);
 	void getObjectProp(Datum &obj, Common::String &propName, bool asRef = false);
 	void setObjectProp(Datum &obj, Common::String &propName, Datum &d);
 	Datum getTheDate(int field);

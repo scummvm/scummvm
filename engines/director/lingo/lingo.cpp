@@ -1827,6 +1827,12 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 			case kCastText:
 				((TextCastMember *)member)->setRawText(value.asString());
 				break;
+			case kCastXtra:
+				if (member->hasField(kTheText))
+					member->setField(kTheText, value.asString());
+				else
+					warning("varAssign: %s has no text", var.u.cast->asString().c_str());
+				break;
 			default:
 				warning("varAssign: Unhandled cast type %d", member->_type);
 				break;
@@ -1851,6 +1857,13 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 					}
 					break;
 				case kChunkWord:
+					if (isTextXtraRef(var)) {
+						numberOfChunks = MAX(numberOfChunks, 1);
+						if (!src.empty() && Common::isSpace(src[src.size() - 1]))
+							numberOfChunks++;
+						for (; numberOfChunks < var.u.cref->startChunk; numberOfChunks++)
+							res += ' ';
+					}
 					break;
 				case kChunkItem:
 					while (numberOfChunks < var.u.cref->startChunk ) {
@@ -1950,6 +1963,15 @@ Datum Lingo::varFetch(const Datum &var, bool silent) {
 	return result;
 }
 
+bool Lingo::isTextXtraRef(const Datum &var) {
+	if (var.type == CHUNKREF)
+		return isTextXtraRef(var.u.cref->source);
+	if (!var.isCastRef() || !g_director->getCurrentMovie())
+		return false;
+	CastMember *member = g_director->getCurrentMovie()->getCastMember(*var.u.cast);
+	return member && member->_type == kCastXtra && member->hasField(kTheText);
+}
+
 Common::U32String Lingo::evalChunkRef(const Datum &var) {
 	Common::U32String result;
 
@@ -1976,6 +1998,12 @@ Common::U32String Lingo::evalChunkRef(const Datum &var) {
 			switch (member->_type) {
 			case kCastText:
 				result = ((TextCastMember *)member)->getText();
+				break;
+			case kCastXtra:
+				if (member->hasField(kTheText))
+					result = member->getField(kTheText).asString().decode(Common::kUtf8);
+				else
+					warning("evalChunkRef: %s has no text", var.u.cast->asString().c_str());
 				break;
 			default:
 				warning("evalChunkRef: Unhandled cast type %d", member->_type);

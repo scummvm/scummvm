@@ -2498,8 +2498,62 @@ void Lingo::setTheChunk(Datum &chunk, int field, Datum &d) {
 	((TextCastMember *)member)->setChunkField(field, start, end, d);
 }
 
+// Parts of a text, as in "member.word[2].fontSize"
+Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
+	int start = chunk.u.cref->start, end = chunk.u.cref->end;
+	for (Datum src = chunk.u.cref->source; src.type == CHUNKREF; src = src.u.cref->source) {
+		start += src.u.cref->start;
+		end += src.u.cref->start;
+	}
+
+	if (propName.equalsIgnoreCase("text"))
+		return Common::String(evalChunkRef(chunk), Common::kUtf8);
+	if (propName.equalsIgnoreCase("length"))
+		return 0;	// really, only parts of strings have a length
+	if (propName.equalsIgnoreCase("range")) {
+		Datum range;
+		range.type = ARRAY;
+		range.u.farr = new FArray;
+		range.u.farr->arr.push_back(start + 1);
+		range.u.farr->arr.push_back(end);
+		return range;
+	}
+
+	const Common::String key = Common::String::format("%d%s", kTheChunk, propName.c_str());
+	if (!_theEntityFields.contains(key))
+		lingoError("Property not found");
+	else if (isTextXtraRef(chunk))
+		warning("STUB: Lingo::getChunkProp(): '%s' of a text cast member", propName.c_str());
+	else
+		return getTheChunk(chunk, _theEntityFields[key]->field);
+	return Datum();
+}
+
+void Lingo::setChunkProp(Datum &chunk, const Common::String &propName, Datum &val) {
+	const Common::String key = Common::String::format("%d%s", kTheChunk, propName.c_str());
+	if (!_theEntityFields.contains(key))
+		lingoError("Property not found");
+	else if (isTextXtraRef(chunk))
+		warning("STUB: Lingo::setChunkProp(): '%s' of a text cast member", propName.c_str());
+	else
+		setTheChunk(chunk, _theEntityFields[key]->field, val);
+}
+
+static bool isMemberChunk(const Datum &obj) {
+	const Datum *src = &obj;
+	while (src->type == CHUNKREF)
+		src = &src->u.cref->source;
+	return obj.type == CHUNKREF && src->isCastRef();
+}
+
 void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 	Datum d;
+	if (isMemberChunk(obj)) {
+		push(getChunkProp(obj, propName));
+		return;
+	} else if (obj.type == CHUNKREF) {
+		obj = Common::String(evalChunkRef(obj), Common::kUtf8);
+	}
 	if (obj.type == OBJECT) {
 		if (obj.u.obj->hasProp(propName)) {
 			d = asRef ? obj.u.obj->getPropRef(propName) : obj.u.obj->getProp(propName);
@@ -2671,6 +2725,10 @@ void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 }
 
 void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
+	if (isMemberChunk(obj)) {
+		setChunkProp(obj, propName, val);
+		return;
+	}
 	if (obj.type == OBJECT) {
 		if (obj.u.obj->hasProp(propName)) {
 			obj.u.obj->setProp(propName, val);

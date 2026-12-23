@@ -141,6 +141,7 @@ static const struct FuncDescr {
 	{ LC::c_wordToOfRef,	"c_wordToOfRef",	"" },	// D3
 	{ LC::c_xpop,			"c_xpop",			""  },
 	{ LC::cb_call,			"cb_call",			"s" },
+	{ LC::cb_chunkvarrefpush, "cb_chunkvarrefpush", "i" },
 	{ LC::cb_delete,		"cb_delete",		"i" },
 	{ LC::cb_hilite,		"cb_hilite",		"" },
 	{ LC::cb_globalassign,	"cb_globalassign",	"s" },
@@ -1021,7 +1022,11 @@ void LC::c_putafter() {
 	var = getPutTarget(var);
 	Datum b = g_lingo->varFetch(var);
 
-	Datum res(b.asString() + a.asString());
+	// text cast members get one more space after a word beyond their end
+	const bool isMissingWord = var.type == CHUNKREF && var.u.cref->type == kChunkWord && var.u.cref->start < 0;
+	const char *space = isMissingWord && g_lingo->isTextXtraRef(var) ? " " : "";
+
+	Datum res(space + b.asString() + a.asString());
 	g_lingo->varAssign(var, res);
 }
 
@@ -1689,9 +1694,94 @@ void LC::c_callfunc() {
 	LC::call(name, nargs, true);
 }
 
+// Since D7, parts of a text can be used like lists. text.word[2..3] is compiled
+// to getProp(text, #word, 2, 3), and the others are getPropRef() in the middle
+// of a chain, setProp() with the value as the last argument, and count().
+// Returns false if it is something else.
+static bool callChunk(const Common::String &name, int nargs, bool allowRetVal) {
+	const Datum prop = g_lingo->peek(nargs - 2);
+	if (prop.type != SYMBOL)
+		return false;
+
+	ChunkType type;
+	if (prop.u.s->equalsIgnoreCase("char"))
+		type = kChunkChar;
+	else if (prop.u.s->equalsIgnoreCase("word"))
+		type = kChunkWord;
+	else if (prop.u.s->equalsIgnoreCase("item"))
+		type = kChunkItem;
+	else if (prop.u.s->equalsIgnoreCase("line") || prop.u.s->equalsIgnoreCase("paragraph"))
+		type = kChunkLine;
+	else
+		return false;
+
+	const bool isCount = name.equalsIgnoreCase("count"), isRef = name.equalsIgnoreCase("getPropRef"), isSet = name.equalsIgnoreCase("setProp");
+	const int indexes = nargs - 2 - isSet;
+	if (isCount ? indexes != 0 : !((isRef || isSet || name.equalsIgnoreCase("getProp")) && (indexes == 1 || indexes == 2)))
+		return false;
+
+	Datum source = g_lingo->peek(nargs - 1);
+	const Datum text = source.isVarRef() ? source.eval() : source;
+	if (text.type != STRING)
+		source = text;
+	if (source.isCastRef()) {
+		const CastMember *member = g_director->getCurrentMovie()->getCastMember(*source.u.cast);
+		if (!member || !(member->_type == kCastText || g_lingo->isTextXtraRef(source)))
+			return false;
+	} else if (text.isVoid() || text.isNumeric() || text.type == SYMBOL) {
+		g_lingo->dropStack(nargs);
+		g_lingo->lingoError("Object expected");
+		if (allowRetVal)
+			g_lingo->pushVoid();
+		return true;
+	} else if (text.type != STRING && text.type != CHUNKREF) {
+		return false;
+	}
+
+	Datum value;
+	if (isSet)
+		value = g_lingo->pop();
+	bool isValid = true;
+	int range[2] = { 0, 0 };
+	for (int i = indexes - 1; i >= 0; i--) {
+		const Datum index = g_lingo->pop();
+		isValid = isValid && index.isNumeric();
+		range[i] = index.type == FLOAT ? (int)round(index.u.f) : index.asInt();
+	}
+	const int first = range[0], last = range[1];
+	g_lingo->dropStack(2);
+
+	Datum result;
+	if (!isValid) {
+		g_lingo->lingoError("Integer expected");
+	} else if (indexes && first < 1 && source.isCastRef()) {
+		g_lingo->lingoError("Handler not found in object");
+	} else if (indexes == 2 && last < first) {
+		// chunkRef() would take the first chunk alone
+		result = Datum(Common::String());
+	} else if (isCount) {
+		result = LC::lastChunk(type, source).u.cref->startChunk;
+	} else if (isSet) {
+		if (source.isCastRef() || source.type == CHUNKREF)
+			g_lingo->varAssign(LC::chunkRef(type, first, last, source), value.asString());
+		else
+			g_lingo->lingoError("Wrong type");
+	} else {
+		result = LC::chunkRef(type, first, last, source);
+		if (!isRef)
+			result = Datum(Common::String(g_lingo->evalChunkRef(result), Common::kUtf8));
+	}
+	if (allowRetVal)
+		g_lingo->push(result);
+	return true;
+}
+
 void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	if (debugChannelSet(3, kDebugLingoExec))
 		g_lingo->printArgs(name.c_str(), nargs, "call:");
+
+	if (nargs >= 2 && g_director->getVersion() >= 700 && callChunk(name, nargs, allowRetVal))
+		return;
 
 	Symbol funcSym;
 
@@ -2060,6 +2150,10 @@ void LC::c_delete() {
 				bool isLastItem = (end == ((int)text.size())) || ((end < ((int)text.size())) && (text[end] != split));
 				if (isFirstItem && isLastItem) {
 					// if the target is a whole line, change nothing
+				} else if (g_lingo->isTextXtraRef(field)) {
+					// items keep their delimiters, lines go with the one after them
+					if (d.u.cref->type == kChunkLine && end < (int)text.size())
+						end++;
 				} else if (isFirstItem) {
 					// when deleting the first item, include the delimiter after the item
 					end++;
