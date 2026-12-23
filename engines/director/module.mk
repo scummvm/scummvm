@@ -1,6 +1,7 @@
 MODULE := engines/director
 
 MODULE_OBJS = \
+	alert.o \
 	archive.o \
 	archive-save.o \
 	cast.o \

@@ -28,6 +28,7 @@
 #include "graphics/macgui/macwindowmanager.h"
 
 #include "director/director.h"
+#include "director/alert.h"
 #include "director/cast.h"
 #include "director/channel.h"
 #include "director/debugger.h"
@@ -2846,12 +2847,6 @@ void LB::b_voidP(int nargs) {
 // Misc
 ///////////////////
 void LB::b_alert(int nargs) {
-	// Let the movie know not to record mouse and key events
-	// While there is an GUI alert box being shown
-	// It may happen the user clicks on the button on the GUI message and
-	// due to it getting recorded as a movie event, causes unpredictable changes
-	g_director->getCurrentMovie()->_inGuiMessageBox = true;
-
 	Datum d = g_lingo->pop();
 
 	Common::String alert = d.asString();
@@ -2863,14 +2858,17 @@ void LB::b_alert(int nargs) {
 		return;
 	}
 
-	if (!debugChannelSet(-1, kDebugFewFramesOnly)) {
-		g_director->_wm->clearHandlingWidgets();
-		GUI::MessageDialog dialog(alert.c_str());
-		dialog.runModal();
-	}
+	g_lingo->func_beep(1);
 
-	// Movie can process events as normal now
-	g_director->getCurrentMovie()->_inGuiMessageBox = false;
+	if (!debugChannelSet(-1, kDebugFewFramesOnly)) {
+		// Let the movie know not to record mouse and key events while the alert is shown.
+		// The click on its button would cause unpredictable changes
+		Movie *movie = g_director->getCurrentMovie();
+		movie->_inGuiMessageBox = true;
+		g_director->_wm->clearHandlingWidgets();
+		showAlert(alert.decode());
+		movie->_inGuiMessageBox = false;
+	}
 }
 
 void LB::b_clearGlobals(int nargs) {

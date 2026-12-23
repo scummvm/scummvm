@@ -1,0 +1,247 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+
+#include "common/system.h"
+
+#include "graphics/font.h"
+#include "graphics/managed_surface.h"
+#include "graphics/macgui/macdialog.h"
+#include "graphics/macgui/macfontmanager.h"
+#include "graphics/macgui/macwindowmanager.h"
+
+#include "gui/message.h"
+
+#include "director/director.h"
+#include "director/alert.h"
+
+namespace Director {
+
+// All relative to the top left corner of the alert
+struct AlertLayout {
+	int16 width, height;
+	int16 iconX, iconY;
+	int16 textX, textY;
+	int16 buttonX, buttonY, buttonWidth, buttonHeight;
+};
+
+static const AlertLayout alertMac4 = { 396, 186, 31, 21, 84, 18, 291, 142, 88, 26 };
+static const AlertLayout alertMac5 = { 405, 104, 28, 18, 84, 18, 303, 60, 87, 26 };
+static const AlertLayout alertWin4 = { 386, 195, 26, 35, 78, 32, 290, 159, 80, 20 };
+static const AlertLayout alertWin5 = { 345, 125, 14, 33, 54, 33, 135, 88, 75, 23 };
+
+enum {
+	kAlertIconSize = 32,
+	kAlertMargin = 13,
+	kAlertTitleHeight = 18
+};
+
+class AlertDialog : public Graphics::MacDialog {
+public:
+	AlertDialog(const Common::U32String &text, Graphics::MacDialogButtonArray *buttons);
+
+	void paint() override;
+	bool fitsScreen() const { return _bbox.left >= 0 && _bbox.top >= 0 && _bbox.right < _screen->w && _bbox.bottom < _screen->h; }
+
+private:
+	uint32 color(uint32 rgb) const { return _wm->findBestColor(rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff); }
+	const Graphics::Font *windowsFont(const char *name, int size, int slant) const;
+	void drawEdges(const Common::Rect &r, uint32 topLeft, uint32 bottomRight);
+	void drawBevel(Common::Rect r);
+	void drawIcon(int x, int y);
+	void drawMacBox(const Common::Rect &button, bool pressed);
+	void drawWindowsBox(const Common::Rect &button, bool pressed);
+
+	const AlertLayout *_layout;
+	const Graphics::Font *_textFont;
+	Common::Array<Common::U32String> _lines;
+	bool _windows, _old;
+};
+
+AlertDialog::AlertDialog(const Common::U32String &text, Graphics::MacDialogButtonArray *buttons) :
+	MacDialog(g_director->_wm->_screen, g_director->_wm, 0, nullptr, 0, buttons, 0) {
+	_windows = g_director->getPlatform() == Common::kPlatformWindows;
+	_old = g_director->getVersion() < 500;
+	_layout = _windows ? (_old ? &alertWin4 : &alertWin5) : (_old ? &alertMac4 : &alertMac5);
+
+	_textFont = _font;
+	if (_windows)
+		_textFont = _old ? windowsFont("System", 12, Graphics::kMacFontRegular) : windowsFont("MS Sans Serif", 9, Graphics::kMacFontRegular);
+	_textFont->wordWrapText(text, _layout->width - _layout->textX - kAlertMargin, _lines);
+
+	// The box grows with the text, but Director 4 has a fixed one that we only enlarge when needed
+	const int space = _old ? _layout->buttonY - _layout->textY - 4 : kAlertIconSize;
+	const int extra = MAX<int>(0, _lines.size() * _textFont->getFontHeight() - space);
+	const int height = _layout->height + extra;
+
+	// All but the later Mac ones are above the centre of the screen
+	const int top = (_screen->h - height) / (_windows || _old ? 4 : 2);
+	_bbox = Common::Rect(Common::Point((_screen->w - _layout->width) / 2, top), _layout->width, height);
+	(*_buttons)[0]->bounds = Common::Rect(Common::Point(_bbox.left + _layout->buttonX, _bbox.top + _layout->buttonY + extra), _layout->buttonWidth, _layout->buttonHeight);
+	_tempSurface->create(_bbox.width() + 1, _bbox.height() + 1, _screen->format);
+}
+
+const Graphics::Font *AlertDialog::windowsFont(const char *name, int size, int slant) const {
+	const int id = _wm->_fontMan->registerWindowsFont(name);
+	return id == -1 ? _font : _wm->_fontMan->getFont(Graphics::MacFont(id, size, slant));
+}
+
+void AlertDialog::drawEdges(const Common::Rect &r, uint32 topLeft, uint32 bottomRight) {
+	_screen->hLine(r.left, r.top, r.right - 1, topLeft);
+	_screen->vLine(r.left, r.top, r.bottom - 1, topLeft);
+	_screen->hLine(r.left, r.bottom - 1, r.right - 1, bottomRight);
+	_screen->vLine(r.right - 1, r.top, r.bottom - 1, bottomRight);
+}
+
+void AlertDialog::drawBevel(Common::Rect r) {
+	static const uint32 colors[2][2] = { { 0xdfdfdf, 0x000000 }, { 0xffffff, 0x808080 } };
+	for (int i = 0; i < 2; i++) {
+		drawEdges(r, color(colors[i][0]), color(colors[i][1]));
+		r.grow(-1);
+	}
+}
+
+// A triangle with an exclamation mark
+void AlertDialog::drawIcon(int x, int y) {
+	const uint32 black = color(0), yellow = color(0xffff00), shadow = color(0x808080);
+	const int last = kAlertIconSize - 1;
+	for (int pass = _windows ? 0 : 1; pass < 2; pass++) {
+		for (int i = 0; i <= last - (_windows ? 2 : 0); i++) {
+			const int left = x + last / 2 - i / 2, right = x + last / 2 + 1 + i / 2;
+			if (!pass) {
+				_screen->hLine(left + 2, y + i + 2, right + 1, shadow);
+			} else if (i >= last - (_windows ? 2 : 1)) {
+				_screen->hLine(left, y + i, right, black);
+			} else {
+				if (_windows)
+					_screen->hLine(left, y + i, right, yellow);
+				_screen->hLine(left, y + i, left + (_windows ? 0 : 1), black);
+				_screen->hLine(right - (_windows ? 0 : 1), y + i, right, black);
+			}
+		}
+	}
+	_screen->fillRect(Common::Rect(x + 14, y + 10, x + 18, y + 18), black);
+	_screen->fillRect(Common::Rect(x + 15, y + 18, x + 17, y + 21), black);
+	_screen->fillRect(Common::Rect(x + 14, y + 23, x + 18, y + 26), black);
+}
+
+void AlertDialog::drawMacBox(const Common::Rect &button, bool pressed) {
+	static const uint32 frame[] = { 0xccccff, 0xbbbbbb, 0x7a7a99 };
+	const uint32 back = color(_old ? 0xffffff : 0xdddddd), black = color(0);
+	Common::Rect r(_bbox);
+	_screen->fillRect(r, black);
+	for (uint i = 0; i < ARRAYSIZE(frame); i++) {
+		r.grow(-1);
+		drawEdges(r, color(frame[i]), color(frame[ARRAYSIZE(frame) - 1 - i]));
+	}
+	r.grow(-1);
+	_screen->frameRect(r, black);
+	r.grow(-1);
+	_screen->fillRect(r, back);
+
+	// The ring of the default button, then the button
+	const uint32 inside = pressed ? black : color(_old ? 0xffffff : 0xeeeeee);
+	const uint32 fills[] = { black, back, black, inside };
+	static const int insets[] = { 0, 3, 4, 5 };
+	Graphics::Primitives &primitives = _wm->getDrawPrimitives();
+	for (uint i = 0; i < ARRAYSIZE(fills); i++) {
+		Graphics::MacPlotData pd(_screen, nullptr, &_wm->getPatterns(), 1, 0, 0, {1, 1}, fills[i], false);
+		Common::Rect b(button.left + insets[i], button.top + insets[i], button.right - insets[i] - 1, button.bottom - insets[i] - 1);
+		primitives.drawRoundRect1(b, 9 - insets[i], fills[i], true, &pd);
+	}
+}
+
+void AlertDialog::drawWindowsBox(const Common::Rect &button, bool pressed) {
+	const uint32 grey = color(0xc0c0c0), black = color(0), white = color(0xffffff);
+	_screen->fillRect(_bbox, grey);
+	drawBevel(_bbox);
+
+	Common::Rect r(_bbox);
+	r.grow(-3);
+	Common::Rect title(r.left, r.top, r.right, r.top + kAlertTitleHeight);
+	_screen->fillRect(title, color(0x000080));
+	const Graphics::Font *font = windowsFont("MS Sans Serif", 9, Graphics::kMacFontBold);
+	Common::String name = g_director->getEXEName();
+	if (name.contains('.'))
+		name = Common::String(name.c_str(), name.findLastOf('.'));
+	font->drawString(_screen, name.empty() ? "Director" : name, title.left + 2, title.top + (title.height() - font->getFontHeight()) / 2, title.width() - 24, white);
+
+	Common::Rect close(title.right - 18, title.top + 2, title.right - 2, title.bottom - 2);
+	_screen->fillRect(close, grey);
+	drawBevel(close);
+	for (int i = 0; i < 2; i++) {
+		_screen->drawLine(close.left + 4 + i, close.top + 3, close.left + 10 + i, close.top + 9, black);
+		_screen->drawLine(close.left + 10 + i, close.top + 3, close.left + 4 + i, close.top + 9, black);
+	}
+
+	r.top = title.bottom + 1;
+	if (_old)
+		_screen->fillRect(r, white);
+
+	_screen->fillRect(button, grey);
+	_screen->frameRect(button, black);
+	Common::Rect b(button);
+	b.grow(-1);
+	if (pressed)
+		_screen->frameRect(b, color(0x808080));
+	else
+		drawBevel(b);
+	b.grow(-3);
+	for (int x = b.left; x < b.right; x++)
+		for (int y = b.top; y < b.bottom; y++)
+			if ((x == b.left || x == b.right - 1 || y == b.top || y == b.bottom - 1) && !((x + y) & 1))
+				_screen->setPixel(x, y, black);
+}
+
+void AlertDialog::paint() {
+	if (!_needsRedraw)
+		return;
+	_needsRedraw = false;
+
+	const Common::Rect &button = (*_buttons)[0]->bounds;
+	const bool pressed = _pressedButton == 0 && _mouseOverPressedButton;
+	if (_windows)
+		drawWindowsBox(button, pressed);
+	else
+		drawMacBox(button, pressed);
+	drawIcon(_bbox.left + _layout->iconX, _bbox.top + _layout->iconY);
+
+	const int height = _textFont->getFontHeight();
+	for (uint i = 0; i < _lines.size(); i++)
+		_textFont->drawString(_screen, _lines[i], _bbox.left + _layout->textX, _bbox.top + _layout->textY + i * height, _layout->width - _layout->textX, color(0));
+
+	const int push = _windows && pressed ? 1 : 0;
+	_textFont->drawString(_screen, (*_buttons)[0]->text, button.left + push, button.top + push + (button.height() - height) / 2, button.width(), color(pressed && !_windows ? 0xffffff : 0), Graphics::kTextAlignCenter);
+}
+
+void showAlert(const Common::U32String &text) {
+	Graphics::MacDialogButtonArray buttons;
+	buttons.push_back(new Graphics::MacDialogButton("OK", 0, 0, 2, 2)); // The dialog places and deletes it
+	AlertDialog alert(text, &buttons);
+	if (alert.fitsScreen()) {
+		g_director->_wm->sayText(text);
+		alert.run();
+	} else {
+		GUI::MessageDialog dialog(text);
+		dialog.runModal();
+	}
+}
+
+} // End of namespace Director
