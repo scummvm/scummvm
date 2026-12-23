@@ -47,9 +47,9 @@ enum Shockwave3DObject::Prop : int {
 	// All
 	kName,
 	// Nodes
-	kBoundingSphere, kChild, kParent, kPointAtOrientation, kTransform, kWorldPosition,
+	kBoundingSphere, kChild, kParent, kPointAtOrientation, kTransform, kUserData, kWorldPosition,
 	// Models
-	kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel, kMeshDeformProp,
+	kDebug, kResource, kShaderProp, kShaderList, kVisibility, kKeyframePlayerProp, kBonesPlayerProp, kModifier, kLodProp, kLodAuto, kLodBias, kLodLevel, kMeshDeformProp,
 	kCollisionProp, kCollisionEnabled, kCollisionResolve, kCollisionImmovable, kCollisionMode,
 	kSubdivisionProp, kInkerProp, kToonProp,
 	kSubdivided, kDepth, kTension, kError, kSubdivisionMode,
@@ -146,7 +146,9 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ NODES,					"parent",				kParent, false },
 	{ NODES,					"pointAtOrientation",	kPointAtOrientation, false },
 	{ NODES,					"transform",			kTransform, false },
+	{ NODES,					"userData",				kUserData, false },
 	{ NODES,					"worldPosition",		kWorldPosition, false },
+	{ TYPE(kModel),				"debug",				kDebug, false },
 	{ TYPE(kModel),				"resource",				kResource, false },
 	{ TYPE(kModel),				"shader",				kShaderProp, false },
 	{ TYPE(kModel),				"shaderList",			kShaderList, false },
@@ -681,6 +683,10 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		int index = node().parent.empty() ? -1 : W3DWorld::find(w._nodes, node().parent);
 		return index >= 0 ? makeNode(w._nodes[index]) : Datum();
 	}
+	case kUserData:
+		return node().userData.getList();
+	case kDebug:
+		return Datum((int)node().debug);
 	case kPointAtOrientation:
 		list.u.farr->arr.push_back(makeVector(Math::Vector3d(0, 0, -1)));
 		list.u.farr->arr.push_back(makeVector(Math::Vector3d(0, 1, 0)));
@@ -1698,6 +1704,10 @@ void Shockwave3DObject::setMeshProp(int prop, const Datum &value) {
 
 bool Shockwave3DObject::getListElement(const Common::String &propName, const Datum &index, Datum &result) {
 	const PropProto *proto = findProp(propName);
+	if (proto && proto->prop == kUserData) {
+		result = node().userData.getList();	// Director ignores the index
+		return true;
+	}
 	if (proto && proto->prop == kNeighbor) {
 		result = getNeighbors(toIndex(index));
 		return true;
@@ -1720,6 +1730,10 @@ bool Shockwave3DObject::getListElement(const Common::String &propName, const Dat
 
 bool Shockwave3DObject::getListCount(const Common::String &propName, int &count) const {
 	const PropProto *proto = findProp(propName);
+	if (proto && proto->prop == kUserData) {
+		count = node().userData.getList().u.parr->arr.size();
+		return true;
+	}
 	if (proto && (proto->prop == kOverlayProp || proto->prop == kBackdropProp)) {
 		count = (proto->prop == kOverlayProp ? node().overlays : node().backdrops).size();
 		return true;
@@ -2096,7 +2110,14 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		}
 		return;
 
+	case kUserData:
+		g_lingo->lingoError("Access not supported");	// Only its elements
+		return;
+
 	// Models
+	case kDebug:
+		node().debug = value.asInt() != 0;
+		return;
 	case kResource: {
 		const Shockwave3DObject *resource = toObject(value);
 		if (!resource || resource->_type != kModelResource)
@@ -2505,6 +2526,45 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 	}
 
 	return Datum(new Shockwave3DObject(world, type, item));
+}
+
+W3DUserData::W3DUserData(const W3DUserData &other) {
+	*this = other;
+}
+
+W3DUserData &W3DUserData::operator=(const W3DUserData &other) {
+	text = other.text;
+	list = other.list ? Common::SharedPtr<Datum>(new Datum(other.list->clone())) : Common::SharedPtr<Datum>();
+	return *this;
+}
+
+const Datum &W3DUserData::getList() {
+	if (list)
+		return *list;
+
+	list = Common::SharedPtr<Datum>(new Datum());
+	list->type = PARRAY;
+	list->u.parr = new PArray;
+
+	// A value ends at the semicolon, without one or if it is empty Director stops.
+	// The spaces belong to it.
+	size_t start = 0;
+	while (true) {
+		const size_t equals = text.findFirstOf('=', start);
+		const size_t end = equals == Common::String::npos ? equals : text.findFirstOf(';', equals + 1);
+		if (end == Common::String::npos || end == equals + 1)
+			break;
+
+		// The name ends where a symbol would do
+		Common::String name;
+		while (start < equals && Common::isSpace(text[start]))
+			start++;
+		while (start < equals && (text[start] == '_' || Common::isAlpha(text[start]) || (!name.empty() && Common::isDigit(text[start]))))
+			name += text[start++];
+		list->u.parr->arr.push_back(PCell(makeSymbol(name.c_str()), Datum(text.substr(equals + 1, end - equals - 1))));
+		start = end + 1;
+	}
+	return *list;
 }
 
 Datum Shockwave3DObject::cloneObject(const Common::String &name, bool isDeep) {
@@ -3110,6 +3170,16 @@ static void m_getBoneID(int nargs) {
 	g_lingo->push(Datum(skeleton ? skeleton->findBone(name) + 1 : 0));
 }
 
+static void m_update(int nargs) {
+	LingoValues::popArgs(nargs);
+	if (!getMe()->isModel()) {
+		g_lingo->lingoError("Handler not found in object %s", getMe()->asString().c_str());
+		g_lingo->pushVoid();
+		return;
+	}
+	g_lingo->push(Datum(1));	// Everything is up to date when it is drawn
+}
+
 // motion.map("other motion", "bone")
 static void m_map(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
@@ -3232,6 +3302,7 @@ static const MethodProto methods[] = {
 	{ "setProp",			m_setProp,									3, 3, 850 },
 	{ "spriteSpaceToWorldSpace", m_spriteToWorld,						1, 1, 850 },
 	{ "translate",			m_move<LingoValues::getTranslation>,		1, 4, 850 },
+	{ "update",				m_update,									0, 1, 850 },
 	{ "worldSpaceToSpriteSpace", m_worldToSprite,						1, 1, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };

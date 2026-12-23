@@ -418,7 +418,7 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 	node.type = type;
 	node.name = stream.ReadIFXStringX();
 	node.parent = stream.ReadIFXStringX();
-	node.properties = stream.ReadIFXStringX();
+	node.userData.text = stream.ReadIFXStringX();
 	node.transform = readMatrix(stream);
 
 	switch (type) {

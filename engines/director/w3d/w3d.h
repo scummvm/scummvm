@@ -40,6 +40,7 @@ struct Surface;
 namespace Director {
 
 class CIFXBitStreamX;
+struct Datum;
 
 // Whatever has a name, and can be referred to from Lingo
 struct W3DItem {
@@ -472,11 +473,24 @@ enum W3DFogMode {
 	kW3DFogExponential2
 };
 
+// The userData of a node. Lingo changes the list in place, so every copy of the
+// node gets its own.
+struct W3DUserData {
+	Common::String text;	// From the file: "name=value;name=value;"
+	Common::SharedPtr<Datum> list;	// Made from it when it is needed
+
+	W3DUserData() {}
+	W3DUserData(const W3DUserData &other);
+	W3DUserData &operator=(const W3DUserData &other);
+	const Datum &getList();
+};
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
 	uint order = 0;					// Among the children of the parent
-	Common::String properties;
+	W3DUserData userData;
+	bool debug = false;				// shortcut: only kept, Director draws the bounding sphere and axes
 	Math::Matrix4 transform;		// Relative to the parent
 
 	Common::String resource;		// Light or model resource
