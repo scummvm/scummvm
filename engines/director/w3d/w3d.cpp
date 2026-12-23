@@ -1202,6 +1202,35 @@ float W3DWorld::getRadius(const W3DNode &node) const {
 	return _modelResources[index]->boundingRadius * scale;
 }
 
+float W3DWorld::getBoundingSphere(const W3DNode &node, Math::Vector3d &center) const {
+	float radius = -1;
+	center = Math::Vector3d();
+	const int index = node.type == kW3DNodeModel ? find(_modelResources, node.resource) : -1;
+	if (index >= 0) {
+		radius = getRadius(node);	// This also updates the center
+		center = _modelResources[index]->boundingCenter;
+		getWorldTransform(node).transform(&center, true);
+	}
+
+	for (auto &child : getChildren(node)) {
+		Math::Vector3d childCenter;
+		const float childRadius = getBoundingSphere(*child, childCenter);
+		const Math::Vector3d offset = childCenter - center;
+		const float distance = offset.getMagnitude();
+		if (childRadius < 0 || (radius >= 0 && distance + childRadius <= radius))
+			continue;
+		if (radius < 0 || distance + radius <= childRadius) {
+			center = childCenter;
+			radius = childRadius;
+		} else {
+			const float newRadius = (distance + radius + childRadius) / 2;
+			center += offset * ((newRadius - radius) / distance);
+			radius = newRadius;
+		}
+	}
+	return radius;
+}
+
 void W3DWorld::updateSkeleton(W3DNode &node) {
 	int index = find(_modelResources, node.resource);
 	node.bonesPlayer.setSkeleton(index >= 0 ? _modelResources[index]->skeleton : Common::SharedPtr<W3DSkeleton>());

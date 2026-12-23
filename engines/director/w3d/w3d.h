@@ -768,6 +768,8 @@ public:
 	void setResource(W3DNode &node, const Common::String &resource);
 	// Of the bounding sphere of a model in the world
 	float getRadius(const W3DNode &node) const;
+	// In the world, with all children. The radius is -1 if there is nothing in it
+	float getBoundingSphere(const W3DNode &node, Math::Vector3d &center) const;
 	// Has to be called for a new bones player
 	void updateSkeleton(W3DNode &node);
 	// Has to be called after a resource was changed

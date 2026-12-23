@@ -682,17 +682,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 
 	// Nodes
 	case kBoundingSphere: {
-		// shortcut: only the model itself, add its children once a movie needs them
-		Math::Matrix4 matrix = w.getWorldTransform(node());
-		int index = W3DWorld::find(w._modelResources, node().resource);
 		Math::Vector3d center;
-		float radius = 0;
-		if (_type == kModel && index >= 0) {
-			w._modelResources[index]->updateBounds();
-			center = w._modelResources[index]->boundingCenter;
-			radius = w.getRadius(node());
-		}
-		matrix.transform(&center, true);
+		const float radius = w.getBoundingSphere(node(), center);
 		list.u.farr->arr.push_back(makeVector(center));
 		list.u.farr->arr.push_back(makeFloat(radius));
 		return list;
