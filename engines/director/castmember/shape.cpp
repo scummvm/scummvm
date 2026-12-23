@@ -166,12 +166,15 @@ void ShapeCastMember::setField(int field, const Datum &d) {
 	switch (field) {
 	case kTheFilled:
 		_fillType = d.asInt() ? 1 : 0;
+		_modified = true;
 		return;
 	case kTheLineSize:
 		_lineThickness = d.asInt();
+		_modified = true;
 		return;
 	case kThePattern:
 		_pattern = d.asInt();
+		_modified = true;
 		return;
 	case kTheShapeType:
 		if (d.type == SYMBOL) {
@@ -185,6 +188,7 @@ void ShapeCastMember::setField(int field, const Datum &d) {
 			} else if (name.equalsIgnoreCase("line")) {
 				_shapeType = kShapeLine;
 			}
+			_modified = true;
 		}
 		break;
 	default:
