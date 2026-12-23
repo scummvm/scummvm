@@ -1539,6 +1539,9 @@ uint32 Datum::compareTo(const Datum &d) const {
 	}
 
 	int alignType = g_lingo->getAlignedType(*this, d, true);
+	// Symbols and strings are never equal, but they have an order
+	if ((type == SYMBOL && d.type == STRING) || (type == STRING && d.type == SYMBOL))
+		alignType = STRING;
 
 	if (alignType == FLOAT) {
 		double f1 = asFloat();
