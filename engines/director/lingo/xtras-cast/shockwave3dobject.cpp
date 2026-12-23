@@ -84,7 +84,7 @@ enum Shockwave3DObject::Prop : int {
 	kAutoBlend, kBlendFactor, kBlendTime, kCurrentLoopState, kCurrentTime, kLockTranslation, kPlayList,
 	kPlayRate, kPlaying, kPositionReset, kRootLock, kRotationReset, kScaleReset,
 	// Textures
-	kTextureType, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat
+	kTextureType, kTextureMember, kTextureWidth, kTextureHeight, kCompressed, kNearFiltering, kQuality, kRenderFormat
 };
 
 struct Shockwave3DObject::PropProto {
@@ -283,6 +283,7 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kEmitter),			"minSpeed",				kMinSpeed, false },
 	{ TYPE(kEmitter),			"maxSpeed",				kMaxSpeed, false },
 	{ TYPE(kTexture),			"type",					kTextureType, false },
+	{ TYPE(kTexture),			"member",				kTextureMember, false },
 	{ TYPE(kTexture),			"compressed",			kCompressed, false },
 	{ TYPE(kTexture),			"nearFiltering",		kNearFiltering, false },
 	{ TYPE(kTexture),			"quality",				kQuality, false },
@@ -897,6 +898,10 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		static const char *const names[] = { "", "importedFromFile", "fromCastMember", "fromImageObject" };
 		W3DTextureSource source = static_cast<const W3DTexture &>(*_item).source;
 		return source == kW3DTextureEmpty ? Datum() : makeSymbol(names[source]);
+	}
+	case kTextureMember: {
+		const W3DTexture &texture = static_cast<const W3DTexture &>(*_item);
+		return texture.source == kW3DTextureFromCastMember ? Datum(CastMemberID(texture.member, texture.castLib)) : Datum();
 	}
 	case kCompressed:
 		return Datum((int)static_cast<const W3DTexture &>(*_item).compressed);
@@ -1931,6 +1936,59 @@ void Shockwave3DObject::setPropElement(const Common::String &propName, const Dat
 	}
 }
 
+// A cast member without an image is only a warning
+static Graphics::Surface *getMemberImage(const Datum &member) {
+	CastMember *castMember = member.isCastRef() ? g_director->getCurrentMovie()->getCastMember(*member.u.cast) : nullptr;
+	if (!castMember) {
+		g_lingo->lingoError("Value out of range");
+		return nullptr;
+	}
+
+	Graphics::Surface *image = castMember->getRGBImage();
+	if (!image) {
+		// shortcut: only bitmaps and texts, the other types need their "image" property first
+		warning("Shockwave3DObject: Textures from member type %s are not supported", castType2str(castMember->_type));
+	} else if (castMember->_type == kCastBitmap) {
+		// The unused bits of a bitmap are not its transparency
+		for (int y = 0; y < image->h; y++)
+			for (int x = 0; x < image->w; x++)
+				image->setPixel(x, y, image->getPixel(x, y) | image->format.ARGBToColor(255, 0, 0, 0));
+	}
+	return image;
+}
+
+// Makes an image a texture, which has sizes of a power of two
+static Graphics::Surface *makeTextureImage(Graphics::Surface *image) {
+	if (!image)
+		return nullptr;
+
+	int size[2] = { image->w, image->h };
+	for (auto &it : size) {
+		// The nearest one, or the lower one in the middle
+		int power = 1;
+		while (power * 2 <= it && power < 2048)
+			power *= 2;
+		if (it - power > power * 2 - it && power < 2048)
+			power *= 2;
+		it = power;
+	}
+	if (size[0] != image->w || size[1] != image->h) {
+		Graphics::Surface *scaled = image->scale(size[0], size[1], true);
+		image->free();
+		delete image;
+		image = scaled;
+	}
+	return image;
+}
+
+static void setTextureMember(W3DTexture &texture, const Datum &member) {
+	texture.setImage(kW3DTextureFromCastMember, makeTextureImage(getMemberImage(member)));
+	if (member.isCastRef()) {
+		texture.member = member.u.cast->member;
+		texture.castLib = member.u.cast->castLib;
+	}
+}
+
 void Shockwave3DObject::setProp(const Common::String &propName, const Datum &value, bool force) {
 	if (_type == kModelResource) {
 		W3DModelResource &resource = static_cast<W3DModelResource &>(*_item);
@@ -2158,10 +2216,20 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	case kQuality:
 	case kRenderFormat:
-		if (value.type == SYMBOL)
-			(proto->prop == kQuality ? static_cast<W3DTexture &>(*_item).quality : static_cast<W3DTexture &>(*_item).renderFormat) = *value.u.s;
-		else
+		if (value.type != SYMBOL)
 			g_lingo->lingoError("Symbol expected");
+		else if (proto->prop == kQuality)
+			static_cast<W3DTexture &>(*_item).quality = *value.u.s;
+		else
+			static_cast<W3DTexture &>(*_item).setRenderFormat(*value.u.s);
+		return;
+	case kTextureMember:
+		if (value.isVoid())
+			g_lingo->lingoError("Invalid parameter");
+		else if (!value.isCastRef())
+			g_lingo->lingoError("Cast member expected");
+		else
+			setTextureMember(static_cast<W3DTexture &>(*_item), value);
 		return;
 
 	// Shaders
@@ -2248,50 +2316,6 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 	}
 
 	g_lingo->lingoError("%s: Access to '%s' not supported", asString().c_str(), propName.c_str());
-}
-
-static Graphics::Surface *getMemberImage(const Datum &member) {
-	CastMember *castMember = member.isCastRef() ? g_director->getCurrentMovie()->getCastMember(*member.u.cast) : nullptr;
-	if (!castMember) {
-		g_lingo->lingoError("Value out of range");
-		return nullptr;
-	}
-
-	// shortcut: only bitmaps, the other types need their "image" property first
-	if (castMember->_type != kCastBitmap) {
-		warning("Shockwave3DObject: Textures from member type %s are not supported", castType2str(castMember->_type));
-		return nullptr;
-	}
-	return static_cast<BitmapCastMember *>(castMember)->getRGBImage();
-}
-
-// Makes an image a texture, which has sizes of a power of two
-static Graphics::Surface *makeTextureImage(Graphics::Surface *image) {
-	if (!image)
-		return nullptr;
-
-	int size[2] = { image->w, image->h };
-	for (auto &it : size) {
-		// The nearest one, or the lower one in the middle
-		int power = 1;
-		while (power * 2 <= it && power < 2048)
-			power *= 2;
-		if (it - power > power * 2 - it && power < 2048)
-			power *= 2;
-		it = power;
-	}
-	if (size[0] != image->w || size[1] != image->h) {
-		Graphics::Surface *scaled = image->scale(size[0], size[1], true);
-		image->free();
-		delete image;
-		image = scaled;
-	}
-
-	// The unused bits of a bitmap are not its transparency
-	for (int y = 0; y < image->h; y++)
-		for (int x = 0; x < image->w; x++)
-			image->setPixel(x, y, image->getPixel(x, y) | image->format.ARGBToColor(255, 0, 0, 0));
-	return image;
 }
 
 Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::Array<Datum> &args) {
@@ -2432,8 +2456,7 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 				return Datum();
 			}
 			if (textureType == 0) {
-				texture->source = kW3DTextureFromCastMember;
-				texture->image = makeTextureImage(getMemberImage(args[2]));
+				setTextureMember(*texture, args[2]);
 				if (!texture->image && !args[2].isCastRef())
 					return Datum();
 			} else {
@@ -2442,8 +2465,7 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 					g_lingo->lingoError("Image expected");
 					return Datum();
 				}
-				texture->source = kW3DTextureFromImage;
-				texture->image = makeTextureImage(image->getRGBImage());
+				texture->setImage(kW3DTextureFromImage, makeTextureImage(image->getRGBImage()));
 			}
 		}
 		texture->name = name;

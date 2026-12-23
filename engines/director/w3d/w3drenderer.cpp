@@ -58,6 +58,40 @@ W3DTexture::~W3DTexture() {
 	}
 }
 
+void W3DTexture::setImage(W3DTextureSource newSource, Graphics::Surface *newImage) {
+	if (image) {
+		image->free();
+		delete image;
+	}
+	image = newImage;
+	source = newSource;
+	id = getNextTextureId();
+}
+
+void W3DTexture::setRenderFormat(const Common::String &format) {
+	renderFormat = format;
+	id = getNextTextureId();
+}
+
+// The formats are named after the bits of red, green, blue and alpha. The
+// default one is rgba5551.
+static void reduceAlpha(Graphics::Surface &image, const Common::String &renderFormat, bool &hasAlpha) {
+	const char bits = renderFormat.lastChar();
+	hasAlpha = false;
+	for (int y = 0; y < image.h; y++) {
+		for (int x = 0; x < image.w; x++) {
+			byte a, r, g, b;
+			image.format.colorToARGB(image.getPixel(x, y), a, r, g, b);
+			if (bits == '0')
+				a = 255;
+			else if (bits != '4' && bits != '8')
+				a = a < 128 ? 0 : 255;
+			hasAlpha |= a < 255;
+			image.setPixel(x, y, image.format.ARGBToColor(a, r, g, b));
+		}
+	}
+}
+
 Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 	Common::SharedPtr<W3DTexture> result(new W3DTexture());
 	result->name = name;
@@ -66,6 +100,8 @@ Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 		result->image->copyFrom(*image);
 	}
 	result->source = source;
+	result->member = member;
+	result->castLib = castLib;
 	result->isSmooth = isSmooth;
 	result->compressed = compressed;
 	result->nearFiltering = nearFiltering;
@@ -84,6 +120,7 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	if (image) {
 		Graphics::Surface *copy = new Graphics::Surface();
 		copy->copyFrom(*image);
+		reduceAlpha(*copy, renderFormat, hasAlpha);
 		return copy;
 	}
 	if (type != kW3DTextureJpeg24) {
@@ -103,7 +140,6 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	if (alphaType == kW3DTextureJpeg8) {
 		Graphics::Surface *alpha = decodeJPEG(alphaData, format);
 		if (alpha && alpha->w == result->w && alpha->h == result->h) {
-			hasAlpha = true;
 			for (int y = 0; y < result->h; y++) {
 				for (int x = 0; x < result->w; x++) {
 					byte a, r, g, b;
@@ -112,6 +148,7 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 					result->setPixel(x, y, format.ARGBToColor(a, r, g, b));
 				}
 			}
+			reduceAlpha(*result, renderFormat, hasAlpha);
 		}
 		if (alpha) {
 			alpha->free();

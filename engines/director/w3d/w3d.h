@@ -73,11 +73,12 @@ struct W3DTexture : public W3DItem {
 	W3DTexture();
 	~W3DTexture() override;
 
-	const uint32 id;		// Never used again for another texture
+	uint32 id;				// Never used again for another texture, or for another image
 
 	// Made by Lingo: 32-bit RGBA, first line of the picture first
 	Graphics::Surface *image = nullptr;
 	W3DTextureSource source = kW3DTextureEmpty;
+	int member = 0, castLib = 0;	// The cast member it was made from
 	bool isSmooth = true;
 
 	// shortcut: only kept for Lingo, textures are always drawn smooth and complete
@@ -94,6 +95,9 @@ struct W3DTexture : public W3DItem {
 	// caller has to free it.
 	Graphics::Surface *decode(bool &hasAlpha) const;
 	Common::SharedPtr<W3DTexture> clone() const;
+	// Takes over the image, which may be nullptr
+	void setImage(W3DTextureSource newSource, Graphics::Surface *newImage);
+	void setRenderFormat(const Common::String &format);
 
 private:
 	W3DTexture(const W3DTexture &);
