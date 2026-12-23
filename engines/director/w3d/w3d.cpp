@@ -44,6 +44,7 @@ enum {
 	kW3DBlockMaterial = 0xFFFFFF10,
 	kW3DBlockTexture = 0xFFFFFF20,
 	kW3DBlockTextureContinuation = 0xFFFFFF21,
+	kW3DBlockShaderOld = 0xFFFFFF30,
 	kW3DBlockShaderLitTexture = 0xFFFFFF36,
 	kW3DBlockSyncTableOld = 0xFFFFFF44,
 	kW3DBlockModel = 0xFFFFFF45,
@@ -227,8 +228,11 @@ bool W3DWorld::load(const byte *data, uint32 size) {
 		case kW3DBlockTextureContinuation:
 			ok = loadTexture(stream, block, blockSize);
 			break;
+		case kW3DBlockShaderOld:
+			ok = loadShader(stream, true);
+			break;
 		case kW3DBlockShaderLitTexture:
-			ok = loadShader(stream);
+			ok = loadShader(stream, false);
 			break;
 		case kW3DBlockLight:
 			ok = loadLight(stream);
@@ -361,11 +365,12 @@ bool W3DWorld::loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size
 	return true;
 }
 
-bool W3DWorld::loadShader(CIFXBitStreamX &stream) {
+bool W3DWorld::loadShader(CIFXBitStreamX &stream, bool isOld) {
 	W3DShader shader;
 	shader.name = stream.ReadIFXStringX();
 	uint32 channels = stream.ReadU32X();
-	stream.ReadU32X();	// Layers which use the alpha channel of their texture
+	if (!isOld)
+		stream.ReadU32X();	// Layers which use the alpha channel of their texture
 
 	if (channels & 1)
 		shader.material = stream.ReadIFXStringX();
@@ -378,6 +383,10 @@ bool W3DWorld::loadShader(CIFXBitStreamX &stream) {
 		layer.index = i;
 		layer.texture = stream.ReadIFXStringX();
 		layer.intensity = stream.ReadF32X();
+		if (isOld) {	// Nothing else is stored
+			shader.layers.push_back(layer);
+			continue;
+		}
 		layer.blendFunction = stream.ReadU8X();
 		layer.blendSource = stream.ReadU8X();
 		layer.blendConstant = stream.ReadF32X();

@@ -819,7 +819,7 @@ private:
 
 	bool loadMaterial(CIFXBitStreamX &stream);
 	bool loadTexture(CIFXBitStreamX &stream, const byte *data, uint32 size);
-	bool loadShader(CIFXBitStreamX &stream);
+	bool loadShader(CIFXBitStreamX &stream, bool isOld);
 	bool loadLight(CIFXBitStreamX &stream);
 	bool loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView = false);
 	bool loadModel(CIFXBitStreamX &stream, Common::Array<ModelState> &states);
