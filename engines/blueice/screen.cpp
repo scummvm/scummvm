@@ -33,7 +33,8 @@ namespace BlueIce {
 // Original screen_updateAll: invalidates the whole window and repaints it.
 void BlueIceEngine::screenUpdateAll() {
 	_system->copyRectToScreen(_screen.getPixels(), _screen.pitch, 0, 0, kScreenWidth, kScreenHeight);
-	_system->updateScreen();
+	if (!_batchScreenUpdates)
+		_system->updateScreen();
 }
 
 // Original screen_setPalette: sets the first 'count' entries (8-bit RGB).
@@ -273,7 +274,8 @@ void BlueIceEngine::screenUpdateRect(int16 x, int16 y, int16 w, int16 h) {
 		return;
 
 	_system->copyRectToScreen(_screen.getBasePtr(r.left, r.top), _screen.pitch, r.left, r.top, r.width(), r.height());
-	_system->updateScreen();
+	if (!_batchScreenUpdates)
+		_system->updateScreen();
 }
 
 // Original blitRect: rectangle (x0, y0) - (x1, y1) of the screen, clipped at the right and bottom

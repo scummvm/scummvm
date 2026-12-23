@@ -124,7 +124,10 @@ void BlueIceEngine::mainLoop() {
 			roomUpdate();
 
 		// The sparks are drawn, shown, then erased from the screen buffer at once: the window keeps
-		// them until that area is shown again
+		// them until that area is shown again.
+		// Not in the original: the rectangles shown here reach the window together, with the
+		// screen update at the end of the pass, instead of one screen update each.
+		_batchScreenUpdates = true;
 		for (int n = 0; n < sparkRoomCount(); n++)
 			sparkDraw(n);
 		for (int n = 0; n < sparkRoomCount(); n++)
@@ -139,6 +142,7 @@ void BlueIceEngine::mainLoop() {
 		_roomFlicDirty = false;
 		for (int n = sparkRoomCount() - 1; n >= 0; n--)
 			sparkErase(n);
+		_batchScreenUpdates = false;
 
 		// TODO: keyboard: 't' switches between window and full screen, Escape asks to quit
 

@@ -88,6 +88,7 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	memset(_snowX, 0, sizeof(_snowX));
 	memset(_snowY, 0, sizeof(_snowY));
 	_snowStarted = false;
+	_batchScreenUpdates = false;
 	memset(_sparkPos, 0, sizeof(_sparkPos));
 	_sparkTrailLen = kSparkTrailMax;
 	memset(_sparkTrailX, 0, sizeof(_sparkTrailX));

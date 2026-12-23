@@ -485,6 +485,8 @@ private:
 	int16 _snowX[kSnowCount + 1];
 	int16 _snowY[kSnowCount + 1];
 	bool _snowStarted;
+	// Not in the original: screen updates are left to the end of the main loop pass
+	bool _batchScreenUpdates;
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room
 	// Sparks, not ported yet but saved: loop of the spark path of each room (-1: none), and
 	// whether the spark of the room reached its end (used by the quotes)
