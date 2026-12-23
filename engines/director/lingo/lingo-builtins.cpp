@@ -1152,8 +1152,18 @@ void LB::b_getaProp(int nargs) {
 	}
 }
 
+// Since D7 a property list also takes a property, list[#a] is compiled to it
+static bool isPropIndex(const Datum &list, const Datum &index) {
+	return g_director->getVersion() >= 700 && list.type == PARRAY && !index.isNumeric();
+}
+
 void LB::b_getAt(int nargs) {
 	Datum indexD = g_lingo->pop();
+	if (isPropIndex(g_lingo->peek(0), indexD)) {
+		g_lingo->push(indexD);
+		b_getaProp(nargs);
+		return;
+	}
 	TYPECHECK2(indexD, INT, FLOAT);
 	Datum list = g_lingo->pop();
 	int index = indexD.asInt();
@@ -1505,6 +1515,13 @@ void LB::b_setAt(int nargs) {
 	Datum indexD = g_lingo->pop();
 	Datum list = g_lingo->pop();
 
+	if (isPropIndex(list, indexD)) {
+		g_lingo->push(list);
+		g_lingo->push(indexD);
+		g_lingo->push(value);
+		b_setaProp(nargs);
+		return;
+	}
 	TYPECHECK2(indexD, INT, FLOAT);
 	TYPECHECK4(list, ARRAY, PARRAY, POINT, RECT);
 	int index = indexD.asInt();
