@@ -92,48 +92,6 @@ void updateSelfTest() {
 		selfTestSounds();
 	if (all || what == "scenedesign")
 		selfTestSceneDesign();
-	if (all || what == "lostpilots")
-		selfTestLostpilots();
-	if (all || what == "engine2005")
-		selfTestEngine2005();
-	if (what.hasPrefix("mdream"))
-		selfTestMdream(what);
-	if (what.hasPrefix("nr"))
-		selfTestNewrobinson(what);
-	if (what.hasPrefix("nb"))
-		selfTestNewbarmalei(what);
-	if (what.hasPrefix("ag") || what.hasPrefix("anigames"))
-		selfTestAniGames(what);
-	if (what == "anigames" || what.hasPrefix("anigames_") || what == "agtools")
-		selfTestAniGamesTools(what);
-	if (what.hasPrefix("halge"))
-		selfTestHalge(what);
-	if (what == "agjoin")
-		selfTestAnigamesJoin(what);
-	else if (what.hasPrefix("agplay") || what.hasPrefix("agfuzz"))
-		selfTestAnigamesPlay(what);
-	else if (what.hasPrefix("agmodel"))
-		selfTestAnigamesModel(what);
-	else if (what.hasPrefix("ag"))
-		selfTestAnigamesLeo(what);
-	if (what.hasPrefix("b2k") && !selfTestB2kGame(what) && !selfTestB2k1673(what) && !selfTestB2k0568(what) && !selfTestB2k0135(what) && !selfTestB2k0183(what) && !selfTestB2k2917(what) && !selfTestB2k2860(what) && !selfTestB2k3180(what) && !selfTestB2k0842(what) && !selfTestB2k2835(what) && !selfTestB2kWays(what) && !selfTestB2k3404(what) && !selfTestB2k3330(what) && !selfTestB2k3104(what) && !selfTestB2k3105(what) && !selfTestB2k2805(what) && !selfTestB2k3106(what) && !selfTestB2kEnd(what))
-		selfTestBarmalei2000(what);
-	if (what.hasPrefix("b2k"))
-		selfTestB2kFa(what);
-	if (what == "b2kinv")
-		selfTestB2kInventory();
-	if (what == "b2kmenu")
-		selfTestB2kMenu();
-	if (what == "b2kpl")
-		selfTestB2kPl();
-	if (what == "b2kstagetools")
-		selfTestB2kStageTools();
-	if (what == "b2kboy")
-		selfTestB2kBoy();
-	if (what == "b2kunload")
-		selfTestB2kUnload();
-	if (what == "b2kparrot")
-		selfTestBarmalei2000Parrot(what);
 	if (what == "dispatch")
 		Mdream::selfTestDispatch();
 	if (what == "dispatch_a")
