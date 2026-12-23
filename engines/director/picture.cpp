@@ -22,6 +22,7 @@
 #include "common/textconsole.h"
 #include "graphics/palette.h"
 #include "image/image_decoder.h"
+#include "director/director.h"
 #include "director/picture.h"
 
 namespace Director {
@@ -34,6 +35,11 @@ Picture::Picture(Image::ImageDecoder &img) {
 Picture::Picture(Picture &picture) {
 	_surface.copyFrom(picture._surface);
 	copyPalette(picture._palette, picture._paletteColors);
+}
+
+Picture::Picture(const Graphics::ManagedSurface &surface) {
+	_surface.copyFrom(surface.rawSurface());
+	copyPalette(g_director->getPalette(), g_director->getPaletteColorCount());
 }
 
 Picture::~Picture() {

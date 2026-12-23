@@ -26,6 +26,7 @@
 #include "director/director.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/picture.h"
 #include "director/window.h"
 #include "director/lingo/lingo-ast.h"
 #include "director/lingo/lingo-code.h"
@@ -970,6 +971,7 @@ bool Window::hasField(int field) {
 	case kTheDrawRect:
 	case kTheFileName:
 	case kTheModal:
+	case kThePicture:
 	case kTheRect:
 	case kTheSourceRect:
 	case kTheTitle:
@@ -1005,8 +1007,16 @@ Datum Window::getField(int field) {
 
 		// TODO: This should allow stretching or panning
 		return getStageRect();
+	case kThePicture: {
+		// What is shown at the moment, sprites are not updated for it
+		ensureMovieIsLoaded();
+		Datum d;
+		d.type = PICTUREREF;
+		d.u.picture = new PictureReference;
+		d.u.picture->_picture = new Picture(*getSurface());
+		return d;
+	}
 	case kTheSourceRect:
-	// case kThePicture::
 		ensureMovieIsLoaded();  // Remove fallthrough once implemented
 		// fallthrough
 	default:

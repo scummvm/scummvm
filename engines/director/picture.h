@@ -22,7 +22,7 @@
 #ifndef DIRECTOR_PICTURE_H
 #define DIRECTOR_PICTURE_H
 
-#include "graphics/surface.h"
+#include "graphics/managed_surface.h"
 
 namespace Image {
 class ImageDecoder;
@@ -46,6 +46,8 @@ struct Picture {
 	Picture() {}
 	Picture(Image::ImageDecoder &img);
 	Picture(Picture &picture);
+	// With the current palette
+	explicit Picture(const Graphics::ManagedSurface &surface);
 	~Picture();
 private:
 	void copyPalette(const byte *src, int numColors);

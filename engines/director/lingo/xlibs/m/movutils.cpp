@@ -399,18 +399,8 @@ void MovUtilsXObj::m_stageToCast(int nargs) {
 				rect.setWidth(captured.w);
 				rect.clip(Common::Rect(stage->w, stage->h));
 				captured.copyRectToSurface(*stage, 0, 0, rect);
-				Picture *pic = new Picture();
-				pic->_surface.copyFrom(*captured.surfacePtr());
-
-				const byte *palette = g_director->_wm->getPalette();
-				if (palette) {
-					int numColors = MIN<int>(g_director->_wm->getPaletteSize(), 256);
-					pic->_paletteColors = numColors;
-					memcpy(pic->_palette, palette, numColors * 3);
-				}
-
 				PictureReference *ref = new PictureReference;
-				ref->_picture = pic;
+				ref->_picture = new Picture(captured);
 				result.type = PICTUREREF;
 				result.u.picture = ref;
 			}
