@@ -40,6 +40,7 @@
 #endif
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/movie.h"
+#include "director/picture.h"
 #include "director/score.h"
 #include "director/sprite.h"
 #include "director/window.h"
@@ -483,6 +484,7 @@ void TextXtraCastMember::load() {
 		_styles.resize(1);
 	_paragraphs.resize(getParagraph(_text.size()) + 1);
 	_spriteRect = getInitialRect();
+	centerRegPoint();
 
 	_loaded = true;
 }
@@ -518,6 +520,12 @@ static const struct {
 	{ "Times", 1 },
 	{ "Courier New", 2 },
 	{ "Courier", 2 }
+};
+
+// What comes with Windows, for missingFonts
+static const char *const systemFonts[] = {
+	"Arial", "Arial Black", "Comic Sans MS", "Courier", "Courier New", "Georgia", "Helvetica", "Impact", "Lucida Console", "MS Sans Serif", "MS Serif",
+	"Symbol", "System", "Tahoma", "Times", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings", "Wingdings"
 };
 
 // shortcut: other fonts look like Arial, also if the system has them
@@ -703,6 +711,38 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 			}
 		}
 	}
+}
+
+Datum TextXtraCastMember::getPicture(bool isShape) {
+	load();
+	// The shape is only that of the box
+	const int height = isShape ? _initialRect.height() : getTextHeight();
+	Graphics::ManagedSurface drawn(MAX<int>(_initialRect.width(), 1), MAX(height, 1), g_director->_wm->_pixelformat);
+	drawn.clear(isShape ? g_director->_wm->_colorWhite : g_director->_wm->findBestColor(_bgColor[0], _bgColor[1], _bgColor[2]));
+	drawText(drawn, isShape, true);
+
+	Datum picture;
+	picture.type = PICTUREREF;
+	picture.u.picture = new PictureReference;
+	picture.u.picture->_picture = new Picture();
+	picture.u.picture->_picture->_surface.copyFrom(*drawn.surfacePtr());
+	return picture;
+}
+
+Datum TextXtraCastMember::getMissingFonts() const {
+	Datum fonts;
+	fonts.type = ARRAY;
+	fonts.u.farr = new FArray;
+	for (auto &style : _styles) {
+		bool isKnown = false;
+		for (const char *name : systemFonts)
+			isKnown |= style.font.equalsIgnoreCase(name);
+		for (auto &font : fonts.u.farr->arr)
+			isKnown |= style.font.equalsIgnoreCase(font.asString());
+		if (!isKnown)
+			fonts.u.farr->arr.push_back(style.font);
+	}
+	return fonts;
 }
 
 // The color of the text, with its shape in the alpha channel
@@ -1257,8 +1297,7 @@ static Datum getTabs(const Common::Array<TextXtra::Tab> &tabs) {
 	return result;
 }
 
-// shortcut: editable, autoTab, scrollTop, centerRegPoint, preRender and
-// saveBitmap are only stored
+// preRender and saveBitmap are only stored, as they do not change the look
 static const struct {
 	const char *name;
 	int setting;
@@ -1435,6 +1474,7 @@ void TextXtraCastMember::setStyleProp(uint start, uint end, const Common::String
 void TextXtraCastMember::setTextModified() {
 	if (_settings[TextXtra::kBoxType] == TextXtra::kBoxAdjust)
 		_initialRect.setHeight(MIN(getTextHeight(), 0x7fff));
+	centerRegPoint();
 #ifdef USE_DIRECTOR_3D
 	_isNew3DText = true;
 #endif
@@ -1598,6 +1638,30 @@ Common::Rect TextXtraCastMember::getInitialRect() {
 	if (hasScrollBar())
 		rect.right += kScrollBarWidth;
 	return rect;
+}
+
+Common::Point TextXtraCastMember::getRegistrationOffset() {
+	return Common::Point(_settings[TextXtra::kRegPointX], _settings[TextXtra::kRegPointY]);
+}
+
+Common::Point TextXtraCastMember::getRegistrationOffset(int16 width, int16 height) {
+	const Common::Rect rect = getInitialRect();
+	const Common::Point offset = getRegistrationOffset();
+	return Common::Point(offset.x * width / MAX<int>(rect.width(), 1), offset.y * height / MAX<int>(rect.height(), 1));
+}
+
+Common::Rect TextXtraCastMember::getBbox(int16 currentWidth, int16 currentHeight) {
+	// Text is not stretched, whatever the size of the sprite is
+	const Common::Rect rect = getInitialRect();
+	return _is3D ? CastMember::getBbox(currentWidth, currentHeight) : CastMember::getBbox(rect.width(), rect.height());
+}
+
+void TextXtraCastMember::centerRegPoint() {
+	if (!_settings[TextXtra::kCenterRegPoint])
+		return;
+	const Common::Rect rect = getInitialRect();
+	_settings[TextXtra::kRegPointX] = rect.width() / 2;
+	_settings[TextXtra::kRegPointY] = rect.height() / 2;
 }
 
 Common::Rect TextXtraCastMember::getBbox() {
@@ -1932,6 +1996,7 @@ bool TextXtraCastMember::hasProp(const Common::String &propName) {
 	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("pageHeight") || isStyleProp(propName) || findSetting(propName) >= 0 || propName.equalsIgnoreCase("wordWrap") || propName.equalsIgnoreCase("preRender") || propName.equalsIgnoreCase("hyperlinks") ||
 		propName.equalsIgnoreCase("bgColor") || propName.equalsIgnoreCase("html") || propName.equalsIgnoreCase("rtf") ||
 		propName.equalsIgnoreCase("selection") || propName.equalsIgnoreCase("selectedText") ||
+		propName.equalsIgnoreCase("regPoint") || propName.equalsIgnoreCase("picture") || propName.equalsIgnoreCase("alpha") || propName.equalsIgnoreCase("missingFonts") ||
 		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName) ||
 		(g_director->getVersion() >= 850 && propName.equalsIgnoreCase("displayMode"));
 }
@@ -1972,6 +2037,16 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		result.type = CHUNKREF;
 		result.u.cref = new ChunkReference(CastMemberID(_castId, _cast->_castLibID), kChunkChar, _selectionStart + 1, _selectionEnd, _selectionStart, _selectionEnd);
 		return result;
+	}
+	if (propName.equalsIgnoreCase("regPoint")) {
+		load();
+		return Datum(getRegistrationOffset());
+	}
+	if (propName.equalsIgnoreCase("picture") || propName.equalsIgnoreCase("alpha"))
+		return getPicture(propName.equalsIgnoreCase("alpha"));
+	if (propName.equalsIgnoreCase("missingFonts")) {
+		load();
+		return getMissingFonts();
 	}
 	const int setting = findSetting(propName);
 	if (setting >= 0)
@@ -2168,8 +2243,21 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 #endif
 		return;
 	}
-	if (propName.equalsIgnoreCase("pageHeight") || propName.equalsIgnoreCase("hyperlinks") || propName.equalsIgnoreCase("selectedText")) {
+	if (propName.equalsIgnoreCase("pageHeight") || propName.equalsIgnoreCase("hyperlinks") || propName.equalsIgnoreCase("selectedText") ||
+			propName.equalsIgnoreCase("picture") || propName.equalsIgnoreCase("alpha") || propName.equalsIgnoreCase("image") || propName.equalsIgnoreCase("missingFonts")) {
 		g_lingo->lingoError("Cannot set this property");
+		return;
+	}
+	if (propName.equalsIgnoreCase("regPoint")) {
+		if (value.type != POINT) {
+			g_lingo->lingoError("Point expected");
+			return;
+		}
+		load();
+		_settings[TextXtra::kRegPointX] = (int)floor(value.u.farr->arr[0].asFloat() + 0.5);
+		_settings[TextXtra::kRegPointY] = (int)floor(value.u.farr->arr[1].asFloat() + 0.5);
+		_settings[TextXtra::kCenterRegPoint] = 0;
+		setTextModified();
 		return;
 	}
 	if (propName.equalsIgnoreCase("bgColor") && LingoValues::toColor(value)) {

@@ -224,7 +224,9 @@ public:
 	bool hasScrollBar() const { return _settings[TextXtra::kBoxType] == TextXtra::kBoxScroll && !_is3D; }
 	Common::Rect getInitialRect() override;
 	Common::Rect getBbox() override;
-	using CastMember::getBbox;
+	Common::Rect getBbox(int16 currentWidth, int16 currentHeight) override;
+	Common::Point getRegistrationOffset() override;
+	Common::Point getRegistrationOffset(int16 width, int16 height) override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	Graphics::Surface *getRGBImage() override;
@@ -305,6 +307,10 @@ private:
 	void drawScrollBar(Graphics::ManagedSurface &surface) const;
 	Common::Rect getThumb() const;	// Empty without one
 
+	void centerRegPoint();
+	// All of the text, or its shape in black
+	Datum getPicture(bool isShape);
+	Datum getMissingFonts() const;
 	void drawText(Graphics::ManagedSurface &surface, bool isBlack, bool isSmooth) const;
 	const Graphics::Font *getSmoothFont(const TextXtra::StyleRun &style) const;
 	uint getParagraph(uint position) const;
