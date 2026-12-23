@@ -250,6 +250,7 @@ MODULE_OBJS += \
 	w3d/w3dparticles.o \
 	w3d/w3dpicking.o \
 	w3d/w3drenderer.o \
+	w3d/w3drenderer_tinygl.o \
 	w3d/w3dshapes.o \
 	w3d/w3dsubdivision.o
 else # create_project cannot handle else and ifdef on the same line
@@ -270,6 +271,7 @@ MODULE_OBJS += \
 	w3d/w3dparticles.o \
 	w3d/w3dpicking.o \
 	w3d/w3drenderer.o \
+	w3d/w3drenderer_tinygl.o \
 	w3d/w3dshapes.o \
 	w3d/w3dsubdivision.o
 endif

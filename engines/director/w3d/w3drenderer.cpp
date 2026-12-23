@@ -25,13 +25,9 @@
 
 #include "graphics/surface.h"
 
-#ifdef USE_TINYGL
-#include "graphics/tinygl/tinygl.h"
-#endif
-
 #include "image/jpeg.h"
 
-#include "director/w3d/w3drenderer.h"
+#include "director/w3d/w3drenderer_tinygl.h"
 
 namespace Director {
 
@@ -167,20 +163,6 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	return result;
 }
 
-#ifndef USE_TINYGL
-
-W3DRenderer::~W3DRenderer() {
-}
-
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled, bool isAntiAliased) {
-	warning("W3DRenderer::render(): This build has no TinyGL");
-	return nullptr;
-}
-
-#else
-
-static const int kTextureSize = 256;
-
 // The part of a model which has the same shader
 struct W3DRenderer::Part {
 	const W3DParticles *particles = nullptr;	// Instead of a mesh and a shader
@@ -195,12 +177,24 @@ struct W3DRenderer::Part {
 	bool operator<(const Part &other) const { return distance > other.distance; }
 };
 
-static void loadMatrix(const Math::Matrix4 &matrix) {
-	TGLfloat m[16];
+void W3DRenderer::getColumns(const Math::Matrix4 &matrix, float *columns) {
 	for (int col = 0; col < 4; col++)
 		for (int row = 0; row < 4; row++)
-			m[col * 4 + row] = matrix(row, col);
-	tglLoadMatrixf(m);
+			columns[col * 4 + row] = matrix(row, col);
+}
+
+float W3DRenderer::getFogDensity(const W3DNode &camera) {
+	// 1 % is left at fogFar
+	const float amount = logf(100);
+	return camera.fogFar > 0 ? (camera.fogMode == kW3DFogExponential2 ? sqrtf(amount) : amount) / camera.fogFar : 0;
+}
+
+void W3DRenderer::deleteTextures() {
+	for (auto &it : _textures) {
+		if (it._value.id)
+			deleteTexture(it._value.id);
+	}
+	_textures.clear();
 }
 
 static Math::Vector3d getAxis(const Math::Matrix4 &matrix, int col) {
@@ -318,12 +312,16 @@ static void transformCoords(Math::Matrix4 transform, Common::Array<Math::Vector2
 	}
 }
 
-W3DRenderer::~W3DRenderer() {
-	if (_context)
-		TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
+W3DRenderer *W3DRenderer::create() {
+#ifdef USE_TINYGL
+	return new W3DRendererTinyGL();
+#else
+	warning("W3DRenderer::create(): This build has no TinyGL");
+	return nullptr;
+#endif
 }
 
-void W3DRenderer::setSize(const W3DWorld &world, int width, int height) {
+uint W3DRenderer::getFaceCount(const W3DWorld &world) {
 	uint faces = 0;
 	for (auto &model : world._modelResources) {
 		for (auto &mesh : model->meshes)
@@ -338,22 +336,7 @@ void W3DRenderer::setSize(const W3DWorld &world, int width, int height) {
 		faces += count << (2 * node->subdivision.getLevels(count));
 	}
 
-	// Lingo can change the number of particles all the time
-	if (_context && width == _width && height == _height && faces <= _faces) {
-		TinyGL::setContext((TinyGL::ContextHandle *)_context);
-		return;
-	}
-
-	if (_context)
-		TinyGL::destroyContext((TinyGL::ContextHandle *)_context);
-	_textures.clear();
-	_width = width;
-	_height = height;
-	_faces = faces;
-
-	// All the vertices of a frame are stored until it is finished
-	uint32 memory = MIN<uint32>(faces, 200000) * 3 * 512 + 5 * 1024 * 1024;
-	_context = TinyGL::createContext(width, height, Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0), kTextureSize, false, false, memory);
+	return faces;
 }
 
 const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const Common::String &name) {
@@ -366,7 +349,7 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 
 	// Not used before, or another one has got this name
 	if (result.id)
-		tglDeleteTextures(1, &result.id);
+		deleteTexture(result.id);
 	result = Texture();
 	result.source = source;
 	result.isSmooth = isSmooth;
@@ -381,18 +364,9 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 	// The first line of a texture is its bottom
 	image->flipVertical(Common::Rect(image->w, image->h));
 
-	TGLuint id;
-	tglGenTextures(1, &id);
-	tglBindTexture(TGL_TEXTURE_2D, id);
-	// TinyGL uses the first one for all but very large textures, and only looks at it here
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
-	tglPixelStorei(TGL_UNPACK_ALIGNMENT, 1);
-	tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, image->w, image->h, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, image->getPixels());
+	result.id = createTexture((const byte *)image->getPixels(), image->w, image->h, isSmooth);
 	image->free();
 	delete image;
-
-	result.id = id;
 	return result;
 }
 
@@ -410,11 +384,10 @@ static bool isLightUsed(const W3DWorld &world, const W3DNode &light, const W3DNo
 	return sibling->order > root->order;
 }
 
-// The view matrix has to be active
-void W3DRenderer::setLights(const W3DWorld &world, const W3DNode *root) {
+void W3DRenderer::findLights(const W3DWorld &world, const W3DNode *root) {
 	Math::Vector3d ambient;
 	bool hasOtherLight = false;	// Than ambient ones
-	int count = 0;
+	Common::Array<Light> lights;
 	_lightTransforms.clear();
 	_hasLight = false;
 
@@ -438,10 +411,6 @@ void W3DRenderer::setLights(const W3DWorld &world, const W3DNode *root) {
 			}
 			continue;
 		}
-		if (count == 32)	// The limit of TinyGL
-			continue;
-
-		TGLenum id = TGL_LIGHT0 + count++;
 		Math::Matrix4 transform = world.getWorldTransform(*node);
 		Math::Vector3d direction = getAxis(transform, 2);
 		Math::Vector3d location = transform.getPosition();
@@ -454,57 +423,33 @@ void W3DRenderer::setLights(const W3DWorld &world, const W3DNode *root) {
 			_lightColor = light.color;
 		}
 
-		const TGLfloat black[] = { 0, 0, 0, 1 };
-		const TGLfloat color[] = { light.color.x(), light.color.y(), light.color.z(), 1 };
+		Light used;
+		used.color = light.color;
 		// Lights shine along their negative Z axis
-		const TGLfloat position[] = {
-			isDirectional ? direction.x() : location.x(),
-			isDirectional ? direction.y() : location.y(),
-			isDirectional ? direction.z() : location.z(),
-			isDirectional ? 0.0f : 1.0f };
-		const TGLfloat spotDirection[] = { -direction.x(), -direction.y(), -direction.z(), 0 };
-
-		tglEnable(id);
-		tglLightfv(id, TGL_AMBIENT, black);
-		tglLightfv(id, TGL_DIFFUSE, color);
-		tglLightfv(id, TGL_SPECULAR, light.specular ? color : black);
-		tglLightfv(id, TGL_POSITION, position);
-		tglLightf(id, TGL_CONSTANT_ATTENUATION, light.attenuation.x());
-		tglLightf(id, TGL_LINEAR_ATTENUATION, light.attenuation.y());
-		tglLightf(id, TGL_QUADRATIC_ATTENUATION, light.attenuation.z());
-		tglLightfv(id, TGL_SPOT_DIRECTION, spotDirection);
-		tglLightf(id, TGL_SPOT_CUTOFF, light.type == kW3DLightSpot ? CLIP<float>(light.spotAngle, 0, 90) : 180);
-		tglLightf(id, TGL_SPOT_EXPONENT, light.spotDecay ? 1 : 0);
+		used.position = isDirectional ? Math::Vector4d(direction.x(), direction.y(), direction.z(), 0) : Math::Vector4d(location.x(), location.y(), location.z(), 1);
+		used.direction = -direction;
+		used.attenuation = light.attenuation;
+		used.hasSpecular = light.specular;
+		used.angle = light.type == kW3DLightSpot ? CLIP<float>(light.spotAngle, 0, 90) : 180;
+		used.exponent = light.spotDecay ? 1 : 0;
+		lights.push_back(used);
 	}
-
-	for (int i = count; i < 32; i++)
-		tglDisable(TGL_LIGHT0 + i);
 
 	_ambient = ambient;
-	const TGLfloat color[] = { ambient.x(), ambient.y(), ambient.z(), 1 };
-	tglLightModelfv(TGL_LIGHT_MODEL_AMBIENT, color);
+	setLights(lights, ambient);
 }
 
-void W3DRenderer::drawFaces(const W3DMesh &mesh, bool blend, uint source, uint destination) {
+void W3DRenderer::drawFaces(DrawCall &call, W3DBlendMode blend) {
+	call.blend = blend;
 	// The fog may only be added once.
 	// shortcut: not exact for layers which are multiplied, that needs all layers in one pass
-	const float neutral = destination == TGL_ONE ? 0 : 1;
-	const bool isLayer = blend && (destination == TGL_ONE || source == TGL_DST_COLOR);
-	const TGLfloat fog[] = { isLayer ? neutral : _fogColor.x(), isLayer ? neutral : _fogColor.y(), isLayer ? neutral : _fogColor.z(), 1 };
-	tglFogfv(TGL_FOG_COLOR, fog);
-
-	if (blend) {
-		tglEnable(TGL_BLEND);
-		tglBlendFunc(source, destination);
-	} else {
-		tglDisable(TGL_BLEND);
-	}
-	tglDrawElements(TGL_TRIANGLES, mesh.faces.size() * 3, TGL_UNSIGNED_INT, mesh.faces.data());
-}
-
-static void endColors() {
-	tglDisable(TGL_COLOR_MATERIAL);
-	tglDisableClientState(TGL_COLOR_ARRAY);
+	if (blend == kW3DDrawAdded || blend == kW3DDrawAddedAlpha)
+		call.fogColor = Math::Vector3d(0, 0, 0);
+	else if (blend == kW3DDrawMultiplied)
+		call.fogColor = Math::Vector3d(1, 1, 1);
+	else
+		call.fogColor = _fogColor;
+	draw(call);
 }
 
 // How much of the light each vertex gets, from 0 to 1
@@ -526,21 +471,13 @@ bool W3DRenderer::getLight(const Part &part, Common::Array<float> &amounts) cons
 }
 
 // Without light, the texture is all what is seen
-void W3DRenderer::useImage(const Common::Array<byte> &pixels, int width, int height, bool isSmooth) {
-	TGLuint id;
-	tglGenTextures(1, &id);
-	_images.push_back(id);
-	tglEnable(TGL_TEXTURE_2D);
-	tglBindTexture(TGL_TEXTURE_2D, id);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_S, height > 1 ? TGL_REPEAT : TGL_CLAMP_TO_EDGE);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_T, TGL_CLAMP_TO_EDGE);
-	tglPixelStorei(TGL_UNPACK_ALIGNMENT, 1);
-	tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, width, height, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, pixels.data());
-	tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, TGL_REPLACE);
-	tglEnableClientState(TGL_TEXTURE_COORD_ARRAY);
-	tglDisable(TGL_LIGHTING);
+void W3DRenderer::useImage(DrawCall &call, const Common::Array<byte> &pixels, int width, int height) {
+	call.texture = createTexture(pixels.data(), width, height, false);
+	_images.push_back(call.texture);
+	call.isRepeatedS = height > 1;
+	call.isRepeatedT = false;
+	call.isReplacing = true;
+	call.isLit = false;
 }
 
 static Math::Vector3d getProduct(const Math::Vector3d &a, const Math::Vector4d &b) {
@@ -551,7 +488,7 @@ static Math::Vector3d clipColor(const Math::Vector3d &color) {
 	return Math::Vector3d(CLIP<float>(color.x(), 0, 1), CLIP<float>(color.y(), 0, 1), CLIP<float>(color.z(), 0, 1));
 }
 
-void W3DRenderer::drawPainted(const Part &part, const W3DPainter &painter, const W3DMaterial &material) {
+void W3DRenderer::drawPainted(DrawCall &call, const Part &part, const W3DPainter &painter, const W3DMaterial &material) {
 	Common::Array<float> amounts;
 	if (!getLight(part, amounts))
 		return;
@@ -580,14 +517,13 @@ void W3DRenderer::drawPainted(const Part &part, const W3DPainter &painter, const
 		pixels.push_back(255);
 	}
 
-	useImage(pixels, painter.colorSteps, 1, false);
-	tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), coords.data());
-	drawFaces(*part.mesh, false, TGL_ONE, TGL_ZERO);
-	tglEnable(TGL_LIGHTING);
+	useImage(call, pixels, painter.colorSteps, 1);
+	call.coords = coords.data();
+	drawFaces(call, kW3DDrawOpaque);
 }
 
 // Lines or dots on the screen, which are larger where there is more light
-void W3DRenderer::drawHatched(const Part &part, const Math::Matrix4 &view, const W3DMaterial &material) {
+void W3DRenderer::drawHatched(DrawCall &call, const Part &part, const Math::Matrix4 &view, const W3DMaterial &material) {
 	Common::Array<float> amounts;
 	if (!getLight(part, amounts))
 		return;
@@ -625,15 +561,14 @@ void W3DRenderer::drawHatched(const Part &part, const Math::Matrix4 &view, const
 		}
 	}
 
-	useImage(pixels, size, size, false);
+	useImage(call, pixels, size, size);
 	for (int i = 0; i < 2; i++) {
-		tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), coords[i].data());
-		drawFaces(*part.mesh, i > 0, TGL_DST_COLOR, TGL_ZERO);
+		call.coords = coords[i].data();
+		drawFaces(call, i > 0 ? kW3DDrawMultiplied : kW3DDrawOpaque);
 	}
-	tglEnable(TGL_LIGHTING);
 }
 
-void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view) {
+void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view, bool isWritingDepth) {
 	const Math::Matrix4 modelView = view * part.transform;
 	Math::Matrix4 toModel = modelView;
 	if (!toModel.inverse())
@@ -646,28 +581,19 @@ void W3DRenderer::drawLines(const Part &part, const Math::Matrix4 &view) {
 
 	// The depths of a line and of the faces next to it are not exactly the same
 	const float offset = (part.inker->useLineOffset ? part.inker->lineOffset * 1e-6f : 0) - 1e-4f;
-	Math::Matrix4 projection = _projection;
+	DrawCall call;
+	call.projection = _projection;
 	for (int col = 0; col < 4; col++)
-		projection(2, col) += projection(3, col) * offset;
-	tglMatrixMode(TGL_PROJECTION);
-	loadMatrix(projection);
-	tglMatrixMode(TGL_MODELVIEW);
-	loadMatrix(modelView);
-
-	tglDisable(TGL_LIGHTING);
-	tglDisable(TGL_TEXTURE_2D);
-	tglDisable(TGL_BLEND);
-	tglDisableClientState(TGL_TEXTURE_COORD_ARRAY);
+		call.projection(2, col) += call.projection(3, col) * offset;
+	call.modelView = modelView;
+	call.isLines = true;
+	call.positions = part.mesh->positions.data();
+	call.indices = lines.data();
+	call.count = lines.size();
 	const Math::Vector3d &color = part.inker->lineColor;
-	tglColor4f(color.x(), color.y(), color.z(), 1);
-	tglEnableClientState(TGL_VERTEX_ARRAY);
-	tglVertexPointer(3, TGL_FLOAT, sizeof(Math::Vector3d), part.mesh->positions.data());
-	tglDrawElements(TGL_LINES, lines.size(), TGL_UNSIGNED_INT, lines.data());
-	tglEnable(TGL_LIGHTING);
-
-	tglMatrixMode(TGL_PROJECTION);
-	loadMatrix(_projection);
-	tglMatrixMode(TGL_MODELVIEW);
+	call.color = Math::Vector4d(color.x(), color.y(), color.z(), 1);
+	call.isWritingDepth = isWritingDepth;
+	drawFaces(call, kW3DDrawOpaque);
 }
 
 // Shaders of these types never use textures
@@ -675,10 +601,11 @@ static bool isStandard(const W3DShader &shader) {
 	return !strcmp(shader.type, "standard") || !strcmp(shader.type, "inker");
 }
 
-void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {
+// Returns whether the depth was written
+bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {
 	const W3DMesh &mesh = *part.mesh;
 	if (mesh.faces.empty() || mesh.normals.size() != mesh.positions.size())
-		return;
+		return false;
 
 	// The usable texture layers. Those without texture coordinates of their own use the first ones.
 	Common::Array<const W3DTextureLayer *> layers;
@@ -703,66 +630,50 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	if (!layers.empty() && !part.shader->useDiffuseWithTexture)
 		diffuse = Math::Vector4d(1, 1, 1, 1);
 	diffuse.w() = material->opacity;
-	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_AMBIENT, material->ambient.getData());
-	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_DIFFUSE, diffuse.getData());
+
+	DrawCall call;
+	call.projection = _projection;
+	call.modelView = view * part.transform;
+	call.positions = mesh.positions.data();
+	call.normals = mesh.normals.data();
+	call.indices = &mesh.faces[0].vertices[0];
+	call.count = mesh.faces.size() * 3;
+	call.isLit = true;
+	call.ambient = material->ambient;
+	call.diffuse = diffuse;
+	call.emission = material->emissive;
+	call.shininess = CLIP<float>(material->reflectivity, 0, 1) * 128;
 	// Files from 3ds Max have highlights brighter than white, they are not drawn as such
 	const Math::Vector4d &color = material->specular;
-	const TGLfloat specular[] = { MIN<float>(color.x(), 1), MIN<float>(color.y(), 1), MIN<float>(color.z(), 1), 1 };
-	const TGLfloat noSpecular[] = { 0, 0, 0, 1 };
-	const bool hasSpecular = material->reflectivity > 0 && (specular[0] > 0 || specular[1] > 0 || specular[2] > 0);
-	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, hasSpecular && layers.empty() ? specular : noSpecular);
-	tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, material->emissive.getData());
-	tglMaterialf(TGL_FRONT_AND_BACK, TGL_SHININESS, CLIP<float>(material->reflectivity, 0, 1) * 128);
-
-	if (hasColors) {
-		tglEnableClientState(TGL_COLOR_ARRAY);
-		tglColorPointer(3, TGL_FLOAT, sizeof(Math::Vector3d), mesh.colors.data());
-		tglColorMaterial(TGL_FRONT_AND_BACK, TGL_DIFFUSE);
-		tglEnable(TGL_COLOR_MATERIAL);
-	}
+	const Math::Vector4d black(0, 0, 0, 1), specular(MIN<float>(color.x(), 1), MIN<float>(color.y(), 1), MIN<float>(color.z(), 1), 1);
+	const bool hasSpecular = material->reflectivity > 0 && (specular.x() > 0 || specular.y() > 0 || specular.z() > 0);
+	call.specular = hasSpecular && layers.empty() ? specular : black;
+	if (hasColors)
+		call.diffuseColors = mesh.colors.data();
 
 	const bool isPainted = part.inker && part.inker->isToon;
 	const bool isPlain = !isPainted && isStandard(*part.shader);
 	bool isTransparent = isPlain && part.shader->transparent && (material->opacity < 1 || hasAlpha);
-	tglDepthMask(isTransparent ? TGL_FALSE : TGL_TRUE);
-
-	// Back faces are lit from their own side
-	tglLightModeli(TGL_LIGHT_MODEL_TWO_SIDE, part.visibility == 1 ? TGL_FALSE : TGL_TRUE);
-	if (part.visibility == 3) {
-		tglDisable(TGL_CULL_FACE);
-	} else {
-		tglEnable(TGL_CULL_FACE);
-		tglCullFace(part.visibility == 1 ? TGL_BACK : TGL_FRONT);
-	}
-
-	tglShadeModel(part.shader->flat ? TGL_FLAT : TGL_SMOOTH);
-	static const TGLenum polygonModes[] = { TGL_FILL, TGL_LINE, TGL_POINT };
-	tglPolygonMode(TGL_FRONT_AND_BACK, polygonModes[part.shader->renderStyle]);
-
-	const Math::Matrix4 modelView = view * part.transform;
-	loadMatrix(modelView);
-	tglEnableClientState(TGL_VERTEX_ARRAY);
-	tglVertexPointer(3, TGL_FLOAT, sizeof(Math::Vector3d), mesh.positions.data());
-	tglEnableClientState(TGL_NORMAL_ARRAY);
-	tglNormalPointer(TGL_FLOAT, sizeof(Math::Vector3d), mesh.normals.data());
+	call.isWritingDepth = !isTransparent;
+	call.visibility = part.visibility;
+	call.isFlat = part.shader->flat;
+	call.renderStyle = part.shader->renderStyle;
 
 	if (!isPlain) {
-		endColors();
+		call.diffuseColors = nullptr;
 		if (isPainted || !strcmp(part.shader->type, "painter"))
-			drawPainted(part, isPainted ? part.inker->painter : part.shader->painter, *material);
+			drawPainted(call, part, isPainted ? part.inker->painter : part.shader->painter, *material);
 		else
-			drawHatched(part, view, *material);
-		return;
+			drawHatched(call, part, view, *material);
+		return true;
 	}
 
-	// TinyGL has a single texture unit. The first layer is drawn together with
+	// Only one texture is used at a time. The first layer is drawn together with
 	// the light if possible, and the others on top.
 	bool isFirstOnTop = !layers.empty() && (layers[0]->blendFunction == kW3DLayerAdd || layers[0]->blendFunction == kW3DLayerBlend);
-	if (layers.empty() || isFirstOnTop) {
-		tglDisable(TGL_TEXTURE_2D);
-		tglDisableClientState(TGL_TEXTURE_COORD_ARRAY);
-		drawFaces(mesh, isTransparent, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
-	}
+	const W3DBlendMode blend = isTransparent ? kW3DDrawAlpha : kW3DDrawOpaque;
+	if (layers.empty() || isFirstOnTop)
+		drawFaces(call, blend);
 
 	uint light = 0;
 	for (uint i = 0; i < layers.size(); i++) {
@@ -771,7 +682,7 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		Common::Array<Math::Vector2d> coords;
 		Common::Array<bool> isUnlit;
 		if (layer.mode == kW3DModeReflection) {
-			mapReflection(mesh, modelView, coords);
+			mapReflection(mesh, call.modelView, coords);
 		} else if (isLightMap) {
 			// Each one is for the next light
 			if (light >= _lightTransforms.size())
@@ -787,51 +698,40 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 		if (!(layer.textureTransform == Math::Matrix4()))
 			transformCoords(layer.textureTransform, coords, isUnlit);
 
-		tglEnable(TGL_TEXTURE_2D);
-		tglBindTexture(TGL_TEXTURE_2D, getTexture(world, layer.texture).id);
-		TGLint wrap = layer.repeat && !isLightMap ? TGL_REPEAT : TGL_CLAMP_TO_EDGE;
-		tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_S, wrap);
-		tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_WRAP_T, wrap);
-		tglEnableClientState(TGL_TEXTURE_COORD_ARRAY);
-		tglTexCoordPointer(2, TGL_FLOAT, sizeof(Math::Vector2d), coords.data());
+		call.texture = getTexture(world, layer.texture).id;
+		call.isRepeatedS = call.isRepeatedT = layer.repeat && !isLightMap;
+		call.coords = coords.data();
 
 		if (i == 0 && !isFirstOnTop) {
-			tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, layer.blendFunction == kW3DLayerReplace ? TGL_REPLACE : TGL_MODULATE);
-			drawFaces(mesh, isTransparent, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
+			call.isReplacing = layer.blendFunction == kW3DLayerReplace;
+			drawFaces(call, blend);
 			continue;
 		}
 
-		endColors();
-		// Not lit again. Without TGL_LIGHTING the depth would differ slightly.
+		// Not lit again. Without light the depth would differ slightly.
 		bool isConstant = layer.blendFunction == kW3DLayerBlend && layer.blendSource == kW3DBlendConstant;
-		const TGLfloat black[] = { 0, 0, 0, isConstant ? layer.blendConstant : 1 };
-		const TGLfloat white[] = { 1, 1, 1, 1 };
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_AMBIENT, black);
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_DIFFUSE, black);
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, black);
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, white);
-		tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, TGL_MODULATE);
+		call.diffuseColors = nullptr;
+		call.ambient = call.diffuse = Math::Vector4d(0, 0, 0, isConstant ? layer.blendConstant : 1);
+		call.specular = black;
+		call.emission = Math::Vector4d(1, 1, 1, 1);
+		call.isReplacing = false;
 		if (layer.blendFunction == kW3DLayerMultiply)
-			drawFaces(mesh, true, TGL_DST_COLOR, TGL_ZERO);
+			drawFaces(call, kW3DDrawMultiplied);
 		else if (layer.blendFunction == kW3DLayerAdd)
-			drawFaces(mesh, true, TGL_ONE, TGL_ONE);
+			drawFaces(call, kW3DDrawAdded);
 		else
-			drawFaces(mesh, layer.blendFunction == kW3DLayerBlend, TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
+			drawFaces(call, layer.blendFunction == kW3DLayerBlend ? kW3DDrawAlpha : kW3DDrawOpaque);
 	}
-
-	endColors();
 
 	// The highlights are not colored by the texture
 	if (hasSpecular && !layers.empty() && layers[0]->blendFunction != kW3DLayerReplace) {
-		tglDisable(TGL_TEXTURE_2D);
-		tglDisableClientState(TGL_TEXTURE_COORD_ARRAY);
-		const TGLfloat black[] = { 0, 0, 0, material->opacity };
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_AMBIENT, black);
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_DIFFUSE, black);
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_EMISSION, black);
-		tglMaterialfv(TGL_FRONT_AND_BACK, TGL_SPECULAR, specular);
-		drawFaces(mesh, true, isTransparent ? TGL_SRC_ALPHA : TGL_ONE, TGL_ONE);
+		call.texture = 0;
+		call.diffuseColors = nullptr;
+		call.ambient = call.diffuse = call.emission = Math::Vector4d(0, 0, 0, material->opacity);
+		call.specular = specular;
+		drawFaces(call, isTransparent ? kW3DDrawAddedAlpha : kW3DDrawAdded);
 	}
+	return !isTransparent;
 }
 
 // Makes each square of pixels one with their average color
@@ -863,7 +763,10 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Arra
 	_samples = isAntiAliased ? 2 : 1;
 	width *= _samples;
 	height *= _samples;
-	setSize(world, width, height);
+	if (!start(world, width, height))
+		return nullptr;
+	_width = width;
+	_height = height;
 
 	const Common::Rect first = cameras[0]->rect;
 	Common::Array<Common::Rect> rects;
@@ -876,9 +779,7 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Arra
 	if (isScaled) {
 		// The first one keeps its position, and leaves the rest black
 		cameras[0]->rect.translate(first.left * _samples, first.top * _samples);
-		Graphics::Surface screen;
-		TinyGL::getSurfaceRef(screen);
-		screen.fillRect(Common::Rect(width, height), screen.format.RGBToColor(0, 0, 0));
+		fill(Common::Rect(width, height), Math::Vector3d(0, 0, 0));
 	}
 	for (uint i = 1; i < cameras.size(); i++) {
 		Common::Rect &rect = cameras[i]->rect;
@@ -893,7 +794,7 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Arra
 	if (!isScaled)
 		cameras[0]->rect = Common::Rect(width / _samples, height / _samples);
 
-	Graphics::Surface *result = TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
+	Graphics::Surface *result = finish();
 	return _samples > 1 ? shrink(result, _samples) : result;
 }
 
@@ -929,23 +830,10 @@ void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const M
 		return;	// Director does not draw them either
 
 	const Texture &texture = getTexture(world, particles.texture);
-	if (texture.id) {
-		tglEnable(TGL_TEXTURE_2D);
-		tglBindTexture(TGL_TEXTURE_2D, texture.id);
-		tglTexEnvi(TGL_TEXTURE_ENV, TGL_TEXTURE_ENV_MODE, TGL_MODULATE);
-	} else {
-		tglDisable(TGL_TEXTURE_2D);
-	}
-	tglDisable(TGL_LIGHTING);
-	tglDisable(TGL_CULL_FACE);
-	tglShadeModel(TGL_FLAT);
-	tglPolygonMode(TGL_FRONT_AND_BACK, TGL_FILL);
-	tglDepthMask(TGL_FALSE);
-	tglEnable(TGL_BLEND);
-	tglBlendFunc(TGL_SRC_ALPHA, TGL_ONE_MINUS_SRC_ALPHA);
-
-	tglLoadIdentity();
-	tglBegin(TGL_QUADS);
+	Common::Array<Math::Vector3d> positions;
+	Common::Array<Math::Vector2d> coords;
+	Common::Array<Math::Vector4d> colors;
+	Common::Array<uint32> indices;
 	for (auto &particle : particles.particles) {
 		if (particle.state != W3DParticle::kAlive)
 			continue;
@@ -956,22 +844,33 @@ void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const M
 		Math::Vector3d position = particle.position;
 		modelView.transform(&position, true);
 
-		tglColor4f(color.x(), color.y(), color.z(), color.w());
+		static const int triangles[] = { 0, 1, 2, 0, 2, 3 };
+		for (auto &it : triangles)
+			indices.push_back(positions.size() + it);
 		static const int corners[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
 		for (auto &corner : corners) {
-			const Math::Vector3d point = position + right * (corner[0] ? size : -size) + up * (corner[1] ? size : -size);
-			tglTexCoord2f(corner[0], corner[1]);
-			tglVertex3f(point.x(), point.y(), point.z());
+			positions.push_back(position + right * (corner[0] ? size : -size) + up * (corner[1] ? size : -size));
+			coords.push_back(Math::Vector2d(corner[0], corner[1]));
+			colors.push_back(color);
 		}
 	}
-	tglEnd();
-	tglEnable(TGL_LIGHTING);
+	if (indices.empty())
+		return;
+
+	DrawCall call;
+	call.projection = _projection;
+	call.positions = positions.data();
+	call.coords = coords.data();
+	call.colors = colors.data();
+	call.indices = indices.data();
+	call.count = indices.size();
+	call.texture = texture.id;
+	call.isFlat = true;
+	call.isWritingDepth = false;
+	drawFaces(call, kW3DDrawAlpha);
 }
 
 void W3DRenderer::drawOverlays(const W3DWorld &world, const W3DNode &camera, bool isBackdrop) {
-	Graphics::Surface screen;
-	TinyGL::getSurfaceRef(screen);
-
 	for (auto &overlay : isBackdrop ? camera.backdrops : camera.overlays) {
 		const int index = W3DWorld::find(world._textures, overlay.texture);
 		if (index < 0 || overlay.scale == 0)
@@ -982,49 +881,16 @@ void W3DRenderer::drawOverlays(const W3DWorld &world, const W3DNode &camera, boo
 		if (!image)
 			continue;
 
-		const float scale = overlay.scale, angle = Math::deg2rad(overlay.rotation);
-		const float cosine = cosf(angle), sine = sinf(angle);
-		// In the size the camera has on the stage
-		const float centerX = overlay.pos.x - overlay.regPoint.x + image->w * scale / 2;
-		const float centerY = overlay.pos.y - overlay.regPoint.y + image->h * scale / 2;
-		const float radius = hypotf(image->w, image->h) * fabsf(scale) / 2;
-		const Common::Rect clip = camera.rect.findIntersectingRect(Common::Rect(_width, _height));
-		const int left = MAX<float>(clip.left, camera.rect.left + floorf((centerX - radius) * _overlayScale[0]));
-		const int right = MIN<float>(clip.right, camera.rect.left + ceilf((centerX + radius) * _overlayScale[0]));
-		const int top = MAX<float>(clip.top, camera.rect.top + floorf((centerY - radius) * _overlayScale[1]));
-		const int bottom = MIN<float>(clip.bottom, camera.rect.top + ceilf((centerY + radius) * _overlayScale[1]));
-
-		for (int y = top; y < bottom; y++) {
-			for (int x = left; x < right; x++) {
-				// Where the center of the pixel is in the image
-				const float dx = (x + 0.5f - camera.rect.left) / _overlayScale[0] - centerX;
-				const float dy = (y + 0.5f - camera.rect.top) / _overlayScale[1] - centerY;
-				const float u = (dx * cosine + dy * sine) / scale + image->w / 2.0f;
-				const float v = (dy * cosine - dx * sine) / scale + image->h / 2.0f;
-				if (!(u >= 0 && u < image->w && v >= 0 && v < image->h))
-					continue;
-
-				byte a, r, g, b, oldR, oldG, oldB;
-				image->format.colorToARGB(image->getPixel((int)u, (int)v), a, r, g, b);
-				screen.format.colorToRGB(screen.getPixel(x, y), oldR, oldG, oldB);
-				const float alpha = CLIP<float>((hasAlpha ? a / 255.0f : 1) * overlay.blend / 100, 0, 1);
-				r = (byte)(r * alpha + oldR * (1 - alpha) + 0.5f);
-				g = (byte)(g * alpha + oldG * (1 - alpha) + 0.5f);
-				b = (byte)(b * alpha + oldB * (1 - alpha) + 0.5f);
-				screen.setPixel(x, y, screen.format.RGBToColor(r, g, b));
-			}
-		}
+		drawOverlay(overlay, *image, hasAlpha, camera.rect);
 		image->free();
 		delete image;
 	}
 }
 
 void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst) {
-	Graphics::Surface screen;
-	TinyGL::getSurfaceRef(screen);
 	Common::Rect visible = camera.rect.findIntersectingRect(Common::Rect(_width, _height));
 	if (isFirst || camera.clearAtRender)
-		screen.fillRect(visible, screen.format.RGBToColor(camera.clearColor.x() * 255, camera.clearColor.y() * 255, camera.clearColor.z() * 255));
+		fill(visible, camera.clearColor);
 
 	int width = camera.rect.width(), height = camera.rect.height();
 	if (visible.isEmpty())
@@ -1062,46 +928,11 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		projection(3, 3) = 0;
 	}
 
-	tglViewport(camera.rect.left, _height - camera.rect.bottom, width, height);
-	// Nothing may be drawn outside of the screen
-	tglScissor(visible.left, _height - visible.bottom, visible.width(), visible.height());
-	if (visible == camera.rect)
-		tglDisable(TGL_SCISSOR_TEST);
-	else
-		tglEnable(TGL_SCISSOR_TEST);
-	tglDepthMask(TGL_TRUE);
-	tglClear(TGL_DEPTH_BUFFER_BIT);
-	tglEnable(TGL_DEPTH_TEST);
-	tglDepthFunc(TGL_LEQUAL);
-	tglEnable(TGL_NORMALIZE);
-	tglEnable(TGL_LIGHTING);
-	tglLightModeli(TGL_LIGHT_MODEL_LOCAL_VIEWER, TGL_TRUE);
-	tglFrontFace(TGL_CCW);
-
-	tglMatrixMode(TGL_PROJECTION);
 	_projection = projection;
-	loadMatrix(projection);
-	tglMatrixMode(TGL_MODELVIEW);
-	loadMatrix(view);
+	_fogColor = camera.fogColor;
+	startCamera(camera, visible, view);
 	const Common::SharedPtr<W3DNode> root = world.getRootNode(camera);
-	setLights(world, root.get());
-
-	if (camera.fogEnabled) {
-		static const TGLint modes[] = { TGL_LINEAR, TGL_EXP, TGL_EXP2 };
-		tglHint(TGL_FOG_HINT, TGL_FASTEST);	// The depth counts, not the distance
-		tglFogi(TGL_FOG_MODE, modes[camera.fogMode]);
-		tglFogf(TGL_FOG_START, camera.fogNear);
-		tglFogf(TGL_FOG_END, camera.fogFar);
-		// 1 % is left at fogFar
-		const float amount = logf(100);
-		tglFogf(TGL_FOG_DENSITY, camera.fogFar > 0 ? (camera.fogMode == kW3DFogExponential2 ? sqrtf(amount) : amount) / camera.fogFar : 0);
-		_fogColor = camera.fogColor;
-		const TGLfloat color[] = { _fogColor.x(), _fogColor.y(), _fogColor.z(), 1 };
-		tglFogfv(TGL_FOG_COLOR, color);
-		tglEnable(TGL_FOG);
-	} else {
-		tglDisable(TGL_FOG);
-	}
+	findLights(world, root.get());
 
 	Common::Array<Part> opaque, transparent;
 	W3DWorld::List<W3DMesh> changedMeshes;
@@ -1178,28 +1009,27 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	}
 
 	for (auto &part : opaque) {
-		drawPart(world, part, view);
+		const bool isWritingDepth = drawPart(world, part, view);
 		if (part.inker)
-			drawLines(part, view);
+			drawLines(part, view, isWritingDepth);
 	}
 	Common::sort(transparent.begin(), transparent.end());
 	for (auto &part : transparent) {
-		if (part.particles)
+		if (part.particles) {
 			drawParticles(world, part, view);
-		else
-			drawPart(world, part, view);
+			continue;
+		}
+		const bool isWritingDepth = drawPart(world, part, view);
 		if (part.inker)
-			drawLines(part, view);
+			drawLines(part, view, isWritingDepth);
 	}
 
-	TinyGL::presentBuffer();
-	if (!_images.empty())
-		tglDeleteTextures(_images.size(), _images.data());
+	finishCamera();
+	for (auto &image : _images)
+		deleteTexture(image);
 	_images.clear();
 
 	drawOverlays(world, camera, false);
 }
-
-#endif
 
 } // End of namespace Director

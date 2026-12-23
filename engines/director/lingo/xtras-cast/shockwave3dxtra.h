@@ -22,6 +22,7 @@
 #define DIRECTOR_LINGO_XTRAS_CAST_SHOCKWAVE3DXTRA_H
 
 #include "common/array.h"
+#include "common/ptr.h"
 #include "common/rect.h"
 
 #include "director/w3d/w3d.h"
@@ -130,7 +131,7 @@ private:
 	Common::HashMap<Common::String, Datum, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _spriteProps;
 
 	Common::Point _regPoint;
-	W3DRenderer _renderer;
+	Common::ScopedPtr<W3DRenderer> _renderer;	// Once it is used
 };
 
 } // End of namespace Director

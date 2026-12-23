@@ -32,20 +32,98 @@ struct Surface;
 
 namespace Director {
 
-// Draws a world with TinyGL
+// How a picture is mixed with what is drawn already
+enum W3DBlendMode {
+	kW3DDrawOpaque,
+	kW3DDrawAlpha,
+	kW3DDrawMultiplied,
+	kW3DDrawAdded,
+	kW3DDrawAddedAlpha
+};
+
+// Draws a world. What depends on the graphics library is in the subclasses.
 class W3DRenderer {
 public:
-	W3DRenderer() {}
-	~W3DRenderer();
+	virtual ~W3DRenderer() {}
+
+	// Returns nullptr if this build has no renderer.
+	static W3DRenderer *create();
 
 	// The cameras are drawn over each other, the first one gets the whole size.
 	// If isScaled is set, their sizes are for the current size of the first one:
 	// the others and all overlays are stretched to the new size, and the cameras
 	// are not changed.
 	// With isAntiAliased the edges are smooth, which takes about four times as long.
-	// The result is 32-bit and belongs to the caller. It is nullptr if there is
-	// no TinyGL in this build.
+	// The result is 32-bit and belongs to the caller. It is nullptr on errors.
 	Graphics::Surface *render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled = false, bool isAntiAliased = false);
+
+protected:
+	struct Light {
+		Math::Vector3d color;
+		Math::Vector4d position;	// In the world, a direction if w is 0
+		Math::Vector3d direction;
+		Math::Vector3d attenuation;
+		bool hasSpecular;
+		float angle;	// 180 if it is not a spot
+		float exponent;
+	};
+
+	// Triangles or lines, and all what is needed to draw them
+	struct DrawCall {
+		Math::Matrix4 projection, modelView;
+		bool isLines = false;
+		const Math::Vector3d *positions = nullptr;
+		const Math::Vector3d *normals = nullptr;		// Only needed with light
+		const Math::Vector2d *coords = nullptr;			// Only needed with a texture
+		const Math::Vector4d *colors = nullptr;			// Instead of color
+		const Math::Vector3d *diffuseColors = nullptr;	// Instead of diffuse
+		const uint32 *indices = nullptr;
+		uint count = 0;
+
+		uint texture = 0;
+		bool isRepeatedS = true, isRepeatedT = true;
+		bool isReplacing = false;	// The texture is not multiplied with the color
+
+		bool isLit = false;
+		Math::Vector4d ambient, diffuse, specular, emission;
+		float shininess = 0;
+		Math::Vector4d color = Math::Vector4d(1, 1, 1, 1);	// Without light
+
+		uint visibility = 3;	// 1 for the front, 2 for the back
+		bool isFlat = false;
+		int renderStyle = 0;	// As in W3DShader
+		bool isWritingDepth = true;
+		W3DBlendMode blend = kW3DDrawOpaque;
+		Math::Vector3d fogColor;
+	};
+
+	W3DRenderer() {}
+
+	// Prepares a picture of this size, false if this is not possible. Everything
+	// below is only called between start() and finish().
+	// Has to call forgetTextures() if they do not exist any longer.
+	virtual bool start(const W3DWorld &world, int width, int height) = 0;
+	virtual Graphics::Surface *finish() = 0;
+	virtual void fill(const Common::Rect &rect, const Math::Vector3d &color) = 0;
+	// Only the visible part of the camera may be changed
+	virtual void startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) = 0;
+	virtual void finishCamera() {}
+	virtual void setLights(const Common::Array<Light> &lights, const Math::Vector3d &ambient) = 0;
+	virtual void draw(const DrawCall &call) = 0;
+	virtual void drawOverlay(const W3DOverlay &overlay, const Graphics::Surface &image, bool hasAlpha, const Common::Rect &cameraRect) = 0;
+	// The pixels are RGBA bytes, the first line is the bottom
+	virtual uint createTexture(const byte *pixels, int width, int height, bool isSmooth) = 0;
+	virtual void deleteTexture(uint id) = 0;
+
+	static uint getFaceCount(const W3DWorld &world);
+	static float getFogDensity(const W3DNode &camera);
+	static void getColumns(const Math::Matrix4 &matrix, float *columns);
+	void forgetTextures() { _textures.clear(); }
+	void deleteTextures();
+
+	int _width = 0;
+	int _height = 0;
+	float _overlayScale[2] = { 1, 1 };
 
 private:
 	W3DRenderer(const W3DRenderer &);
@@ -60,25 +138,19 @@ private:
 		bool hasAlpha = false;
 	};
 
-	void setSize(const W3DWorld &world, int width, int height);
 	void drawCamera(const W3DWorld &world, const W3DNode &camera, bool isFirst);
 	void drawOverlays(const W3DWorld &world, const W3DNode &camera, bool isBackdrop);
-	void setLights(const W3DWorld &world, const W3DNode *root);
-	void drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
-	void drawPainted(const Part &part, const W3DPainter &painter, const W3DMaterial &material);
-	void drawHatched(const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
-	void drawFaces(const W3DMesh &mesh, bool blend, uint source, uint destination);
-	void drawLines(const Part &part, const Math::Matrix4 &view);
-	void useImage(const Common::Array<byte> &pixels, int width, int height, bool isSmooth);
+	void findLights(const W3DWorld &world, const W3DNode *root);
+	bool drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
+	void drawPainted(DrawCall &call, const Part &part, const W3DPainter &painter, const W3DMaterial &material);
+	void drawHatched(DrawCall &call, const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
+	void drawFaces(DrawCall &call, W3DBlendMode blend);
+	void drawLines(const Part &part, const Math::Matrix4 &view, bool isWritingDepth);
+	void useImage(DrawCall &call, const Common::Array<byte> &pixels, int width, int height);
 	bool getLight(const Part &part, Common::Array<float> &amounts) const;
 	void drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	const Texture &getTexture(const W3DWorld &world, const Common::String &name);
 
-	void *_context = nullptr;
-	int _width = 0;
-	int _height = 0;
-	uint _faces = 0;
-	float _overlayScale[2] = { 1, 1 };
 	int _samples = 1;		// Pixels drawn for one of the result, in each direction
 	Common::Array<Math::Matrix4> _lightTransforms;	// Without the ambient ones
 	Math::Matrix4 _projection;

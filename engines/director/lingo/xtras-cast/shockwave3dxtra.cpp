@@ -205,7 +205,11 @@ Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, 
 	const Common::String format = RendererServicesObject::get()->getTextureRenderFormat();
 	for (auto &texture : _world->_textures)
 		texture->setDefaultFormat(format);
-	return _renderer.render(*_world, nodes, width, height, isScaled, isAntiAliased);
+	if (!_renderer)
+		_renderer.reset(W3DRenderer::create());
+	if (!_renderer)
+		return nullptr;
+	return _renderer->render(*_world, nodes, width, height, isScaled, isAntiAliased);
 }
 
 Graphics::Surface *Shockwave3DXtraCastMember::getRGBImage() {
