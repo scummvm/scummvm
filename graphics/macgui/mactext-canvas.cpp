@@ -305,12 +305,11 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 				if (*s == '\r') {
 					s++;
 
-					if (*s == '\n') { // Skip whole '\r\n'
+					if (*s == '\n') // Skip whole '\r\n'
 						s++;
 
-						if (!*s)
-							lineBreakOnLineEnd = true;
-					}
+					if (!*s)
+						lineBreakOnLineEnd = true;
 
 					endOfLine = true;
 
