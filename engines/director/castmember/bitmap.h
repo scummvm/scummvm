@@ -32,7 +32,7 @@ namespace Director {
 
 class BitmapCastMember : public CastMember {
 public:
-	BitmapCastMember(Cast *cast, uint16 castId);
+	BitmapCastMember(Cast *cast, uint16 castId);	// An empty one, as made by new()
 	BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint32 castTag, uint16 version, uint8 flags1 = 0);
 	BitmapCastMember(Cast *cast, uint16 castId, Image::ImageDecoder *img, uint8 flags1 = 0);
 	BitmapCastMember(Cast *cast, uint16 castId, BitmapCastMember &source);
@@ -103,7 +103,7 @@ public:
 	uint16 _pitch;
 	// _initialRect			// 2
 	// _boundingRect		// 10  D%-
-	byte _alphaThreshold; 	// 10  D7+
+	byte _alphaThreshold = 0; 	// 10  D7+
 	   // padding
 	uint16 _editVersion;	// 12  D6+
 	Common::Point _scrollPoint; // 14

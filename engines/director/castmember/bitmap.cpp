@@ -245,6 +245,31 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 	_tag = castTag;
 }
 
+BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId)
+	: CastMember(cast, castId) {
+	_type = kCastBitmap;
+	_picture = new Picture();
+	_ditheredImg = nullptr;
+	_matte = nullptr;
+	_noMatte = false;
+	_bytes = 0;
+	_pitch = 0;
+	_flags1 = 0;
+	_flags2 = 0;
+	_regX = _regY = 0;
+	_clut = g_director->getCurrentMovie()->_defaultPalette;
+	_ditheredTargetClut = CastMemberID(0, 0);
+	_bitsPerPixel = 32;
+	_tag = 0;
+	_external = false;
+	_alphaThreshold = 1;
+	_editVersion = 0;
+	_updateFlags = kFlagCenterRegPoint | kFlagNoAutoCrop;
+	_loaded = true;
+
+	_version = g_director->getVersion();
+}
+
 BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Image::ImageDecoder *img, uint8 flags1)
 	: CastMember(cast, castId) {
 	_type = kCastBitmap;

@@ -275,6 +275,8 @@ CastMember *Cast::createCastMember(int castId, const Common::String &type) {
 		WRITE_BE_UINT16(&data[20], 200);
 		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
 		member = new TextCastMember(this, castId, stream, _version);
+	} else if (type.equalsIgnoreCase("bitmap")) {
+		member = new BitmapCastMember(this, castId);
 	} else {
 		member = XtraCastMember::create(this, castId, type);
 	}
