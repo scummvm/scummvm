@@ -171,9 +171,14 @@ struct Line {
 	int top, baseline, baseline3D, bottom;
 };
 
-// For a click with the left button. The message hyperlinkClicked is sent when
-// it is released.
-void clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown);
+// For the left button. The message hyperlinkClicked is sent when it is released.
+void handleMouse(uint16 spriteId, const Common::Point &location, bool isDown);
+void dragMouse(uint16 spriteId, const Common::Point &location);
+
+// The sprite which gets the keys, 0 if they are switched off. Without one, the
+// first sprite which can use them gets them, or it is -1.
+int getKeyboardFocus();
+void setKeyboardFocus(int spriteId, bool isAllSelected);
 
 inline bool isLineBreak(uint32 c) { return c == '\r' || c == '\n'; }
 
@@ -213,6 +218,13 @@ public:
 	bool isModified() override { return _is3D || CastMember::isModified(); }
 	bool isDirectToStage() override;
 #endif
+	bool isEditable() override { return _settings[TextXtra::kEditable] && !_is3D; }
+	bool is3D() const { return _is3D; }
+	// It is beside the text
+	bool hasScrollBar() const { return _settings[TextXtra::kBoxType] == TextXtra::kBoxScroll && !_is3D; }
+	Common::Rect getInitialRect() override;
+	Common::Rect getBbox() override;
+	using CastMember::getBbox;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	Graphics::Surface *getRGBImage() override;
@@ -223,9 +235,9 @@ public:
 	Datum getSpriteProp(int spriteId, const Common::String &propName) override;
 	void setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) override;
 	Symbol getSpriteMethod(const Common::String &methodName) override;
+#endif
 	void runEvents() override;
 	Symbol getMethod(const Common::String &methodName) override;
-#endif
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;
@@ -265,11 +277,34 @@ public:
 	int getLinkAt(const Common::Point &location);
 	void setLinkState(int link, int state);
 
+	void setSelection(int start, int end);
+	void moveCaret(uint position, bool isExtended);
+	uint getCaretAt(const Common::Point &location);
+	// Returns false for keys which are not used
+	bool handleKey(const Common::KeyState &key);
+
+	int getScrollTop() const;	// Within the limits
+	void setScrollTop(int top);
+	void scrollByLine(int count);
+	void scrollByPage(int count);
+	// For the left button, the location is that in the sprite
+	void clickText(const Common::Point &location, bool isEditable, bool isDoubleClick, bool isExtended);
+	void dragText(const Common::Point &location);
+	void releaseMouse();
+
 	Common::U32String _text;
 	Common::Array<TextXtra::Link> _links;	// Sorted
 	int _pressedLink = -1;
 
 private:
+	int getMaxScroll() const;
+	int getLineDistance(int edge, bool isBottom, bool isInside) const;
+	void scrollToCaret();
+	void findWord(uint position, uint &start, uint &end) const;
+	void drawSelection(Graphics::ManagedSurface &surface) const;
+	void drawScrollBar(Graphics::ManagedSurface &surface) const;
+	Common::Rect getThumb() const;	// Empty without one
+
 	void drawText(Graphics::ManagedSurface &surface, bool isBlack, bool isSmooth) const;
 	const Graphics::Font *getSmoothFont(const TextXtra::StyleRun &style) const;
 	uint getParagraph(uint position) const;
@@ -299,6 +334,14 @@ private:
 	byte _bgColor[3] = { 255, 255, 255 };
 	int32 _settings[TextXtra::kSettingCount] = { 0, 0, 0, 0, 0, 1, 14, 0, 0, 0, 0, 1, 14, 1, 0, 0, 0, 0, 0 };
 	bool _wordWrap = true;		// Not in the files
+	Common::Rect _spriteRect;	// What the sprites know
+	// The caret is one of the ends, the other one stays when it is extended
+	uint _selectionStart = 0, _selectionEnd = 0, _caret = 0;
+	bool _isCaretShown = false;
+	enum MouseMode { kMouseNone, kMouseSelect, kMouseSelectWords, kMouseThumb };
+	MouseMode _mouseMode = kMouseNone;
+	uint _dragStart = 0, _dragEnd = 0;
+	int _thumbOffset = 0;
 	mutable Common::HashMap<Common::String, Common::SharedPtr<Graphics::Font> > _smoothFonts;
 
 	bool _is3D = false;				// Never without a renderer

@@ -4879,8 +4879,9 @@ static void pushPartAt(TextXtraCastMember::PointPart part) {
 	TextXtraCastMember *member = dynamic_cast<TextXtraCastMember *>(channel->_sprite->_cast);
 	if (!member)
 		warning("STUB: pointToChar() and so on are only supported for text cast members");
-	const bool isInside = location.x >= bbox.left && location.x <= bbox.right && location.y >= bbox.top && location.y <= bbox.bottom;
-	g_lingo->push(member && isInside ? member->getPartAt(location - Common::Point(bbox.left, bbox.top), part) : nothing);
+	const int right = bbox.left + (member && member->hasScrollBar() ? MIN<int>(member->_initialRect.width(), bbox.width()) : bbox.width());
+	const bool isInside = location.x >= bbox.left && location.x <= right && location.y >= bbox.top && location.y <= bbox.bottom;
+	g_lingo->push(member && isInside ? member->getPartAt(location - Common::Point(bbox.left, bbox.top - member->getScrollTop()), part) : nothing);
 }
 
 void LB::b_pointInHyperlink(int nargs) {
@@ -4912,6 +4913,8 @@ void LB::b_scrollByLine(int nargs) {
 	CastMember *cast = movie->getCastMember(id);
 	if (!cast) {
 		g_lingo->lingoError("b_scrollByLine: Could not resolve cast member %s", id.asString().c_str());
+	} else if (TextXtraCastMember *text = dynamic_cast<TextXtraCastMember *>(cast)) {
+		text->scrollByLine(count.asInt());
 	} else if (cast->_type != kCastText) {
 		g_lingo->lingoError("b_scrollByLine: Expected cast member %s to be text, got %s", id.asString().c_str(), castType2str(cast->_type));
 	} else {
@@ -4921,8 +4924,9 @@ void LB::b_scrollByLine(int nargs) {
 }
 
 void LB::b_scrollByPage(int nargs) {
-	g_lingo->printSTUBWithArglist("b_scrollByPage", nargs);
-	g_lingo->dropStack(nargs);
+	Datum count;
+	if (TextXtraCastMember *member = popTextXtra("b_scrollByPage", nargs, count))
+		member->scrollByPage(count.asInt());
 }
 
 void LB::b_lineHeight(int nargs) {

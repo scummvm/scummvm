@@ -342,7 +342,7 @@ bool Sprite::respondsToMouse() {
 		return ((MovieCastMember *)_cast)->_enableScripts;
 
 	const TextXtraCastMember *text = dynamic_cast<TextXtraCastMember *>(_cast);
-	if (text && !text->_links.empty())
+	if (text && (!text->_links.empty() || getEditable() || text->hasScrollBar()))
 		return true;
 
 	// TODO: Check if we need to check against individual events like below

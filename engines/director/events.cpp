@@ -184,6 +184,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 	switch (event.type) {
 	case Common::EVENT_MOUSEMOVE:
 		pos = event.mouse;
+		if (g_director->_wm->_mouseDown && g_director->getVersion() >= 700)
+			TextXtra::dragMouse(_lastClickedSpriteId, pos);
 
 		_lastEventTime = g_director->getMacTicks();
 		_lastRollTime =	 _lastEventTime;
@@ -293,7 +295,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			debugC(3, kDebugEvents, "Movie::processSysEvent(): Button Down @(%d, %d), movie '%s'", pos.x, pos.y, _macName.c_str());
 			result = processInputEvent(ev, 0, pos);
 			if (ev == kEventMouseDown && g_director->getVersion() >= 700)
-				TextXtra::clickHyperlink(spriteId, pos, true);
+				TextXtra::handleMouse(spriteId, pos, true);
 
 			// D5 has special behavior here
 			if (g_director->getVersion() >= 500 && g_director->getVersion() < 600) {
@@ -328,7 +330,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			}
 
 			if (ev == kEventMouseUp && g_director->getVersion() >= 700)
-				TextXtra::clickHyperlink(_lastClickedSpriteId, pos, false);
+				TextXtra::handleMouse(_lastClickedSpriteId, pos, false);
 			result = processInputEvent(ev, 0, pos);
 
 			// D5 has special behavior here

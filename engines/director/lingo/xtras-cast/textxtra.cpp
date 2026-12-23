@@ -482,6 +482,7 @@ void TextXtraCastMember::load() {
 	if (_styles.empty())
 		_styles.resize(1);
 	_paragraphs.resize(getParagraph(_text.size()) + 1);
+	_spriteRect = getInitialRect();
 
 	_loaded = true;
 }
@@ -494,6 +495,7 @@ void TextXtraCastMember::setDocument(const TextXtra::Document &document) {
 	_pressedLink = -1;
 	_defaultStyle = document.defaultStyle;
 	memcpy(_bgColor, document.bgColor, sizeof(_bgColor));
+	_selectionStart = _selectionEnd = _caret = _text.size();
 }
 
 TextXtra::Document TextXtraCastMember::getDocument() const {
@@ -600,6 +602,22 @@ static void getFontMetrics(const TextXtra::StyleRun &style, int &ascent, int &de
 	descent3D = descent - ascent - 1 + (size * fontAscents[family] + 1024) / 2048;
 }
 
+// Gets the keys which the scripts of the movie have passed
+class TextXtraWidget : public Graphics::MacWidget {
+public:
+	TextXtraWidget(TextXtraCastMember *member, const Common::Rect &bbox, Graphics::MacWindowManager *wm, bool isEditable) :
+			MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), wm, false), _member(member) {
+		_editable = isEditable;
+	}
+
+	bool processEvent(Common::Event &event) override {
+		return event.type == Common::EVENT_KEYDOWN && _editable && _member->handleKey(event.kbd);
+	}
+
+private:
+	TextXtraCastMember *_member;
+};
+
 Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (bbox.width() <= 0 || bbox.height() <= 0)	// The space above the lines can be negative
 		return nullptr;
@@ -616,12 +634,31 @@ Graphics::MacWidget *TextXtraCastMember::createWidget(Common::Rect &bbox, Channe
 
 	load();
 	Graphics::MacWindowManager *wm = g_director->_wm;
-	Graphics::MacWidget *widget = new Graphics::MacWidget(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, bbox.width(), bbox.height(), wm, false);
+	Movie *movie = g_director->getCurrentMovie();
+	const bool hasFocus = channel && movie->_keyboardFocusSprite > 0 && movie->getScore()->getChannelById(movie->_keyboardFocusSprite) == channel;
+	Graphics::MacWidget *widget = new TextXtraWidget(this, bbox, wm, hasFocus);
+	if (hasFocus)
+		wm->setActiveWidget(widget);
 	const bool isCopy = !channel || channel->_sprite->_ink == kInkTypeCopy || _settings[TextXtra::kDirectToStage];
 	widget->getSurface()->clear(isCopy ? wm->findBestColor(_bgColor[0], _bgColor[1], _bgColor[2]) : wm->_colorWhite);
 	// shortcut: the inks do not know partly covered pixels, so smooth edges
 	// would have a light border with others than copy
-	drawText(*widget->getSurface(), false, isCopy);
+	const int top = getScrollTop();
+	if (!top && !hasFocus && !hasScrollBar()) {
+		drawText(*widget->getSurface(), false, isCopy);
+		return widget;
+	}
+
+	// Drawn as a whole and then moved, the bar is beside it
+	Graphics::ManagedSurface *surface = widget->getSurface();
+	Graphics::ManagedSurface text(_initialRect.width(), top + surface->h, surface->format);
+	text.clear(surface->getPixel(0, 0));
+	drawText(text, false, isCopy);
+	if (hasFocus)
+		drawSelection(text);
+	surface->simpleBlitFrom(text, Common::Rect(0, top, MIN<int>(text.w, surface->w), top + surface->h), Common::Point(0, 0));
+	if (hasScrollBar())
+		drawScrollBar(*surface);
 	return widget;
 }
 
@@ -849,14 +886,19 @@ int TextXtraCastMember::getTextHeight() const {
 }
 
 // Characters and lines are counted from 1
+static uint findLine(const Common::Array<TextXtra::Line> &lines, uint position) {
+	uint line = 0;
+	while (line + 1 < lines.size() && lines[line + 1].start <= position)
+		line++;
+	return line;
+}
+
 Common::Point TextXtraCastMember::getCharLocation(int position) {
 	load();
 	Common::Array<const Graphics::Font *> fonts;
 	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
 	const uint i = CLIP<int>(position - 1, 0, _text.size());
-	uint line = 0;
-	while (line + 1 < lines.size() && lines[line + 1].start <= i)
-		line++;
+	const uint line = findLine(lines, i);
 	return Common::Point(lines[line].positions[i - lines[line].start], lines[line].bottom - 1);
 }
 
@@ -949,23 +991,23 @@ int TextXtraCastMember::getPartAt(const Common::Point &location, PointPart part)
 	return result;
 }
 
-void TextXtra::clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown) {
+static void clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown) {
 	Channel *channel = spriteId ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
 	TextXtraCastMember *member = channel ? dynamic_cast<TextXtraCastMember *>(channel->_sprite->_cast) : nullptr;
 	if (!member || member->_links.empty())
 		return;
 
 	const Common::Rect bbox = channel->getBbox();
-	const int link = bbox.contains(location) ? member->getLinkAt(location - Common::Point(bbox.left, bbox.top)) : -1;
+	const int link = bbox.contains(location) ? member->getLinkAt(location - Common::Point(bbox.left, bbox.top - member->getScrollTop())) : -1;
 	if (isDown) {
 		member->_pressedLink = link;
-		member->setLinkState(link, kLinkActive);
+		member->setLinkState(link, TextXtra::kLinkActive);
 		return;
 	}
 
 	const int pressed = member->_pressedLink;
 	member->_pressedLink = -1;
-	member->setLinkState(pressed, kLinkNormal);
+	member->setLinkState(pressed, TextXtra::kLinkNormal);
 	if (link < 0 || link != pressed)
 		return;
 
@@ -980,6 +1022,106 @@ void TextXtra::clickHyperlink(uint16 spriteId, const Common::Point &location, bo
 	g_lingo->push(range);
 	g_lingo->push(0);	// Without a result
 	LB::b_sendSprite(4);
+}
+
+static TextXtraCastMember *getTextMember(Channel *channel) {
+	TextXtraCastMember *member = channel ? dynamic_cast<TextXtraCastMember *>(channel->_sprite->_cast) : nullptr;
+	return member && !member->is3D() ? member : nullptr;
+}
+
+enum {
+	kScrollBarWidth = 16,
+	kCaretBlinkTime = 530	// In milliseconds
+};
+
+static bool canUseKeys(Channel *channel) {
+	if (!channel || !channel->_sprite->_cast)
+		return false;
+	if (getTextMember(channel) || channel->_sprite->_cast->_type == kCastText)
+		return channel->_sprite->getEditable();
+#ifdef USE_DIRECTOR_3D
+	return dynamic_cast<Shockwave3DXtraCastMember *>(channel->_sprite->_cast) != nullptr;
+#else
+	return false;
+#endif
+}
+
+void TextXtra::setKeyboardFocus(int spriteId, bool isAllSelected) {
+	Movie *movie = g_director->getCurrentMovie();
+	Score *score = movie->getScore();
+	Channel *channel = spriteId > 0 ? score->getChannelById(spriteId) : nullptr;
+	if (spriteId == movie->_keyboardFocusSprite || (spriteId > 0 && !canUseKeys(channel)))
+		return;
+
+	TextXtraCastMember *last = movie->_keyboardFocusSprite > 0 ? getTextMember(score->getChannelById(movie->_keyboardFocusSprite)) : nullptr;
+	if (last)
+		last->setModified(true);
+	movie->_keyboardFocusSprite = MAX(spriteId, -1);
+
+	const bool isField = channel && channel->_sprite->_cast->_type == kCastText;
+	// The one of a text member is made when it is drawn
+	g_director->_wm->setActiveWidget(isField ? channel->_widget : nullptr);
+	if (TextXtraCastMember *member = getTextMember(channel)) {
+		if (isAllSelected) {
+			member->load();
+			member->setSelection(0, member->_text.size());
+		}
+		member->setModified(true);
+	}
+	if (channel) {
+		movie->_currentKeyDownCastID = channel->_sprite->_castId;
+		movie->_currentKeyDownSpriteScriptID = channel->_sprite->_scriptId;
+		movie->_currentKeyDownSpriteImmediate = channel->_sprite->_immediate;
+	}
+}
+
+int TextXtra::getKeyboardFocus() {
+	Movie *movie = g_director->getCurrentMovie();
+	Score *score = movie->getScore();
+	if (!movie->_keyboardFocusSprite)
+		return 0;
+
+	// Fields get it from the window manager
+	const uint16 active = score->getSpriteIDOfActiveWidget();
+	Channel *channel = active ? score->getChannelById(active) : nullptr;
+	if (channel && channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText)
+		return movie->_keyboardFocusSprite = active;
+
+	if (movie->_keyboardFocusSprite > 0 && canUseKeys(score->getChannelById(movie->_keyboardFocusSprite)))
+		return movie->_keyboardFocusSprite;
+	for (uint i = 1; i < score->_channels.size(); i++) {
+		if (canUseKeys(score->_channels[i])) {
+			setKeyboardFocus(i, true);
+			return i;
+		}
+	}
+	setKeyboardFocus(-1, false);
+	return -1;
+}
+
+void TextXtra::handleMouse(uint16 spriteId, const Common::Point &location, bool isDown) {
+	Movie *movie = g_director->getCurrentMovie();
+	Channel *channel = spriteId ? movie->getScore()->getChannelById(spriteId) : nullptr;
+	TextXtraCastMember *member = getTextMember(channel);
+	if (isDown) {
+		setKeyboardFocus(spriteId ? spriteId : movie->_keyboardFocusSprite, false);
+		if (member) {
+			const Common::Rect bbox = channel->getBbox();
+			const bool isDoubleClick = movie->_lastClickTime - movie->_lastClickTime2 <= 25;	// See kTheDoubleClick
+			member->clickText(location - Common::Point(bbox.left, bbox.top), channel->_sprite->getEditable(), isDoubleClick, g_director->_keyFlags & Common::KBD_SHIFT);
+		}
+	} else if (member) {
+		member->releaseMouse();
+	}
+	clickHyperlink(spriteId, location, isDown);
+}
+
+void TextXtra::dragMouse(uint16 spriteId, const Common::Point &location) {
+	Channel *channel = spriteId ? g_director->getCurrentMovie()->getScore()->getChannelById(spriteId) : nullptr;
+	if (TextXtraCastMember *member = getTextMember(channel)) {
+		const Common::Rect bbox = channel->getBbox();
+		member->dragText(location - Common::Point(bbox.left, bbox.top));
+	}
 }
 
 // The index of the style which begins there
@@ -1047,6 +1189,7 @@ void TextXtraCastMember::replaceText(uint start, uint end, const Common::U32Stri
 	_paragraphs = paragraphs;
 
 	_text = _text.substr(0, start) + text + _text.substr(end);
+	_selectionStart = _selectionEnd = _caret = start + text.size();
 	mergeStyles();
 	setTextModified();
 }
@@ -1295,6 +1438,19 @@ void TextXtraCastMember::setTextModified() {
 #ifdef USE_DIRECTOR_3D
 	_isNew3DText = true;
 #endif
+
+	// Sprites which are not stretched follow
+	const Common::Rect rect = getInitialRect();
+	if (rect != _spriteRect && !_is3D && g_director->getCurrentMovie()) {
+		for (auto &channel : g_director->getCurrentMovie()->getScore()->_channels) {
+			if (channel->_sprite->_cast != this || channel->_sprite->_width != _spriteRect.width() || channel->_sprite->_height != _spriteRect.height())
+				continue;
+			channel->_sprite->_width = rect.width();
+			channel->_sprite->_height = rect.height();
+			channel->setDirty();
+		}
+	}
+	_spriteRect = rect;
 	setModified(true);
 }
 
@@ -1318,7 +1474,26 @@ Common::Array<W3DGlyph> TextXtraCastMember::getGlyphs() {
 	}
 	return result;
 }
+#endif
 
+static void scrollMember(void (TextXtraCastMember::*scroll)(int)) {
+	const Datum count = g_lingo->pop();
+	if (count.isNumeric())
+		(static_cast<TextXtraCastMember *>(g_lingo->_state->me.u.obj)->*scroll)(count.asInt());
+	else
+		g_lingo->lingoError("Integer expected");
+	g_lingo->pushVoid();
+}
+
+static void m_scrollByLine(int nargs) {
+	scrollMember(&TextXtraCastMember::scrollByLine);
+}
+
+static void m_scrollByPage(int nargs) {
+	scrollMember(&TextXtraCastMember::scrollByPage);
+}
+
+#ifdef USE_DIRECTOR_3D
 // member.extrude3D(member("3D")) returns the new model resource
 static void m_extrude3D(int nargs) {
 	Common::Array<Datum> args = LingoValues::popArgs(nargs);
@@ -1339,17 +1514,26 @@ static void m_resetWorld(int nargs) {
 	static_cast<TextXtraCastMember *>(g_lingo->_state->me.u.obj)->start3D();
 	g_lingo->pushVoid();
 }
+#endif
 
 static const MethodProto methods[] = {
+#ifdef USE_DIRECTOR_3D
 	{ "extrude3D",		m_extrude3D,	0, 1, 850 },
 	{ "resetWorld",		m_resetWorld,	0, 0, 850 },
+#endif
+	{ "scrollByLine",	m_scrollByLine,	1, 1, 700 },
+	{ "scrollByPage",	m_scrollByPage,	1, 1, 700 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
 Symbol TextXtraCastMember::getMethod(const Common::String &methodName) {
 	for (const MethodProto *p = methods; p->name; p++) {
-		if (!methodName.equalsIgnoreCase(p->name) || g_director->getVersion() < p->version || (p->func == m_resetWorld && !_is3D))
+		if (!methodName.equalsIgnoreCase(p->name) || g_director->getVersion() < p->version)
 			continue;
+#ifdef USE_DIRECTOR_3D
+		if (p->func == m_resetWorld && !_is3D)
+			continue;
+#endif
 		Symbol sym;
 		sym.name = new Common::String(p->name);
 		sym.type = HBLTIN;
@@ -1359,11 +1543,14 @@ Symbol TextXtraCastMember::getMethod(const Common::String &methodName) {
 		sym.target = this;
 		return sym;
 	}
+#ifdef USE_DIRECTOR_3D
 	if (Shockwave3DXtraCastMember *member3D = get3DMember())
 		return member3D->getMethod(methodName);
+#endif
 	return CastMember::getMethod(methodName);
 }
 
+#ifdef USE_DIRECTOR_3D
 static bool isExtruderProp(const Common::String &propName) {
 	for (const char *name : { "displayFace", "bevelType", "bevelDepth", "tunnelDepth", "smoothness" })
 		if (propName.equalsIgnoreCase(name))
@@ -1386,12 +1573,355 @@ void TextXtraCastMember::setSpriteProp(int spriteId, const Common::String &propN
 Symbol TextXtraCastMember::getSpriteMethod(const Common::String &methodName) {
 	return _is3D ? get3DMember()->getSpriteMethod(methodName) : Symbol();
 }
+#endif
 
 void TextXtraCastMember::runEvents() {
-	if (_is3D && _model3D.type != VOID)
-		_member3D->runEvents();
-}
+#ifdef USE_DIRECTOR_3D
+	if (_is3D) {
+		if (_model3D.type != VOID)
+			_member3D->runEvents();
+		return;
+	}
 #endif
+	Movie *movie = g_director->getCurrentMovie();
+	const int focus = TextXtra::getKeyboardFocus();
+	const bool hasCaret = focus > 0 && movie->getScore()->getChannelById(focus)->_sprite->_cast == this && _selectionStart == _selectionEnd;
+	const bool isCaretShown = hasCaret && g_system->getMillis() / kCaretBlinkTime % 2 == 0;
+	if (isCaretShown != _isCaretShown) {
+		_isCaretShown = isCaretShown;
+		setModified(true);
+	}
+}
+
+Common::Rect TextXtraCastMember::getInitialRect() {
+	Common::Rect rect = _initialRect;
+	if (hasScrollBar())
+		rect.right += kScrollBarWidth;
+	return rect;
+}
+
+Common::Rect TextXtraCastMember::getBbox() {
+	const Common::Rect rect = getInitialRect();
+	return getBbox(rect.width(), rect.height());
+}
+
+void TextXtraCastMember::setSelection(int start, int end) {
+	_selectionStart = CLIP<int>(MIN(start, end), 0, _text.size());
+	_selectionEnd = _caret = CLIP<int>(MAX(start, end), 0, _text.size());
+	setModified(true);
+}
+
+void TextXtraCastMember::moveCaret(uint position, bool isExtended) {
+	const uint anchor = !isExtended ? position : _caret == _selectionStart ? _selectionEnd : _selectionStart;
+	setSelection(anchor, position);
+	_caret = position;
+	scrollToCaret();
+}
+
+// The place between two characters which is closest
+uint TextXtraCastMember::getCaretAt(const Common::Point &location) {
+	Common::Array<const Graphics::Font *> fonts;
+	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
+	if (location.y < 0)
+		return 0;
+	for (auto &line : lines) {
+		if (location.y >= line.bottom)
+			continue;
+		// The end of a line without a line break is the start of the next one
+		const uint end = line.end < _text.size() && !TextXtra::isLineBreak(_text[line.end]) ? line.end - 1 : line.end;
+		uint i = line.start;
+		while (i < end && (line.positions[i - line.start] + line.positions[i + 1 - line.start]) / 2 <= location.x)
+			i++;
+		return i;
+	}
+	return _text.size();
+}
+
+static bool isWordChar(uint32 c) {
+	return c == '\'' || c == '-' || (c >= '0' && c <= '9') || (c >= 'A' && c != 0x201c && c != 0x201d);
+}
+
+void TextXtraCastMember::findWord(uint position, uint &start, uint &end) const {
+	start = end = position;
+	while (start && isWordChar(_text[start - 1]))
+		start--;
+	while (end < _text.size() && isWordChar(_text[end]))
+		end++;
+	if (start == end && end < _text.size())
+		end++;
+}
+
+bool TextXtraCastMember::handleKey(const Common::KeyState &key) {
+	const bool isExtended = key.flags & Common::KBD_SHIFT, isSelected = _selectionStart != _selectionEnd;
+	if (key.flags & (Common::KBD_CTRL | Common::KBD_META)) {
+		// shortcut: without undo, and pasted text has no styles
+		switch (key.keycode) {
+		case Common::KEYCODE_a:
+			setSelection(0, _text.size());
+			return true;
+		case Common::KEYCODE_c:
+		case Common::KEYCODE_x:
+			if (isSelected)
+				g_system->setTextInClipboard(_text.substr(_selectionStart, _selectionEnd - _selectionStart));
+			if (isSelected && key.keycode == Common::KEYCODE_x)
+				replaceText(_selectionStart, _selectionEnd, Common::U32String());
+			break;
+		case Common::KEYCODE_v: {
+			// Line breaks are a single character
+			const Common::U32String pasted = g_system->getTextFromClipboard();
+			Common::U32String text;
+			for (uint i = 0; i < pasted.size(); i++)
+				if (pasted[i] != '\n' || !i || pasted[i - 1] != '\r')
+					text += pasted[i] == '\n' ? (Common::u32char_type_t)'\r' : pasted[i];
+			if (!text.empty())
+				replaceText(_selectionStart, _selectionEnd, text);
+			break;
+		}
+		default:
+			return false;
+		}
+		scrollToCaret();
+		return true;
+	}
+
+	switch (key.keycode) {
+	case Common::KEYCODE_LEFT:
+	case Common::KEYCODE_RIGHT: {
+		// The end of a selection is left, not only the selection
+		const bool isLeft = key.keycode == Common::KEYCODE_LEFT;
+		const int position = isExtended ? _caret : isLeft ? _selectionStart : _selectionEnd;
+		moveCaret(CLIP<int>(position + (isLeft ? -1 : 1), 0, _text.size()), isExtended);
+		return true;
+	}
+	case Common::KEYCODE_UP:
+	case Common::KEYCODE_DOWN: {
+		const bool isUp = key.keycode == Common::KEYCODE_UP;
+		const uint position = isExtended ? _caret : isUp ? _selectionStart : _selectionEnd;
+		Common::Array<const Graphics::Font *> fonts;
+		const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
+		const uint line = findLine(lines, position);
+		if (isUp ? !line : line + 1 == lines.size())
+			moveCaret(isUp ? 0 : _text.size(), isExtended);
+		else
+			moveCaret(getCaretAt(Common::Point(lines[line].positions[position - lines[line].start], lines[isUp ? line - 1 : line + 1].top)), isExtended);
+		return true;
+	}
+	case Common::KEYCODE_BACKSPACE:
+	case Common::KEYCODE_DELETE: {
+		const bool isBack = key.keycode == Common::KEYCODE_BACKSPACE;
+		const uint start = !isSelected && isBack && _selectionStart ? _selectionStart - 1 : _selectionStart;
+		const uint end = !isSelected && !isBack ? _selectionEnd + 1 : _selectionEnd;
+		replaceText(start, end, Common::U32String());
+		break;
+	}
+	case Common::KEYCODE_TAB:
+		if (_settings[TextXtra::kAutoTab]) {
+			// The next text which can be edited gets the keys
+			Movie *movie = g_director->getCurrentMovie();
+			const Common::Array<Channel *> &channels = movie->getScore()->_channels;
+			for (uint i = 1; i < channels.size(); i++) {
+				const uint next = (movie->_keyboardFocusSprite + i) % channels.size();
+				CastMember *member = channels[next]->_sprite->_cast;
+				if (!member || !channels[next]->_sprite->getEditable() || (member->_type != kCastText && !getTextMember(channels[next])))
+					continue;
+				TextXtra::setKeyboardFocus(next, true);
+				break;
+			}
+			return true;
+		}
+		replaceText(_selectionStart, _selectionEnd, Common::U32String("\t"));
+		break;
+	case Common::KEYCODE_RETURN:
+		replaceText(_selectionStart, _selectionEnd, Common::U32String("\r"));
+		break;
+	default:
+		if (key.ascii < ' ' || key.ascii == 0x7f || key.ascii > 0xff)
+			return false;
+		replaceText(_selectionStart, _selectionEnd, Common::U32String((Common::u32char_type_t)key.ascii));
+		break;
+	}
+	scrollToCaret();
+	return true;
+}
+
+int TextXtraCastMember::getMaxScroll() const {
+	return _settings[TextXtra::kBoxType] == TextXtra::kBoxAdjust ? 0 : MAX(getTextHeight() - _initialRect.height(), 0);
+}
+
+int TextXtraCastMember::getScrollTop() const {
+	return _is3D || !_settings[TextXtra::kScrollTop] ? 0 : CLIP<int>(_settings[TextXtra::kScrollTop], 0, getMaxScroll());
+}
+
+void TextXtraCastMember::setScrollTop(int top) {
+	_settings[TextXtra::kScrollTop] = CLIP(top, 0, getMaxScroll());
+	setModified(true);
+}
+
+// From an edge of the box to the edge of the line which should get there, or 0.
+// Only an eighth of the box is searched on the other side.
+int TextXtraCastMember::getLineDistance(int edge, bool isBottom, bool isInside) const {
+	const int margin = _initialRect.height() / 8;
+	Common::Array<const Graphics::Font *> fonts;
+	int result = 0;
+	for (auto &line : getLines(fonts, false)) {
+		if (isBottom ? line.top < edge - margin : line.bottom > edge + margin)
+			continue;
+		const int distance = isBottom != isInside ? line.bottom - edge : edge - line.top;
+		if (distance > (isInside ? (line.bottom - line.top) / 2 : 0) && (!result || distance < result))
+			result = distance;
+	}
+	return result;
+}
+
+void TextXtraCastMember::scrollByLine(int count) {
+	load();
+	setScrollTop(_settings[TextXtra::kScrollTop]);
+	for (; count; count += count < 0 ? 1 : -1) {
+		const int top = _settings[TextXtra::kScrollTop];
+		if (count < 0 ? !top : top == getMaxScroll())
+			break;
+		const int distance = getLineDistance(count < 0 ? top : top + _initialRect.height(), count > 0, false);
+		setScrollTop(top + (distance ? distance : 16) * (count < 0 ? -1 : 1));
+	}
+}
+
+void TextXtraCastMember::scrollByPage(int count) {
+	load();
+	setScrollTop(_settings[TextXtra::kScrollTop]);
+	const int height = _initialRect.height();
+	for (; count; count += count < 0 ? 1 : -1) {
+		const int top = _settings[TextXtra::kScrollTop];
+		if (count < 0 ? !top : top == getMaxScroll())
+			break;
+		// A line which is cut stays
+		const int distance = height - getLineDistance(count < 0 ? top + height : top, count < 0, true);
+		setScrollTop(top + distance * (count < 0 ? -1 : 1));
+	}
+}
+
+void TextXtraCastMember::scrollToCaret() {
+	if (_settings[TextXtra::kBoxType] == TextXtra::kBoxAdjust)
+		return;
+	Common::Array<const Graphics::Font *> fonts;
+	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
+	const TextXtra::Line &line = lines[findLine(lines, _caret)];
+	const int top = getScrollTop();
+	setScrollTop(line.top < top ? line.top : MAX<int>(line.bottom - _initialRect.height(), top));
+}
+
+void TextXtraCastMember::clickText(const Common::Point &location, bool isEditable, bool isDoubleClick, bool isExtended) {
+	load();
+	_mouseMode = kMouseNone;
+	if (hasScrollBar() && location.x >= _initialRect.width()) {
+		const Common::Rect thumb = getThumb();
+		if (location.y < kScrollBarWidth) {
+			scrollByLine(-1);
+		} else if (location.y >= _initialRect.height() - kScrollBarWidth) {
+			scrollByLine(1);
+		} else if (!thumb.isEmpty() && location.y >= thumb.top && location.y < thumb.bottom) {
+			_mouseMode = kMouseThumb;
+			_thumbOffset = location.y - thumb.top;
+		} else if (!thumb.isEmpty()) {
+			scrollByPage(location.y < thumb.top ? -1 : 1);
+		}
+		return;
+	}
+	if (!isEditable)
+		return;
+
+	const uint position = getCaretAt(location + Common::Point(0, getScrollTop()));
+	_mouseMode = isDoubleClick ? kMouseSelectWords : kMouseSelect;
+	if (isDoubleClick) {
+		findWord(position, _dragStart, _dragEnd);
+		setSelection(_dragStart, _dragEnd);
+	} else {
+		moveCaret(position, isExtended);
+		_dragStart = _dragEnd = _caret == _selectionStart ? _selectionEnd : _selectionStart;
+	}
+}
+
+void TextXtraCastMember::dragText(const Common::Point &location) {
+	if (_mouseMode == kMouseThumb) {
+		const int range = _initialRect.height() - 3 * kScrollBarWidth;
+		setScrollTop((location.y - _thumbOffset - kScrollBarWidth) * getMaxScroll() / range);
+	} else if (_mouseMode != kMouseNone) {
+		uint start, end;
+		start = end = getCaretAt(location + Common::Point(0, getScrollTop()));
+		if (_mouseMode == kMouseSelectWords)
+			findWord(start, start, end);
+		setSelection(MIN(start, _dragStart), MAX(end, _dragEnd));
+		_caret = start < _dragStart ? _selectionStart : _selectionEnd;
+		scrollToCaret();
+	}
+}
+
+void TextXtraCastMember::releaseMouse() {
+	_mouseMode = kMouseNone;
+}
+
+Common::Rect TextXtraCastMember::getThumb() const {
+	const int range = _initialRect.height() - 3 * kScrollBarWidth, maximum = getMaxScroll();
+	if (range <= 0 || !maximum)
+		return Common::Rect();
+	const int left = _initialRect.width(), top = kScrollBarWidth + range * getScrollTop() / maximum;
+	return Common::Rect(left, top, left + kScrollBarWidth, top + kScrollBarWidth);
+}
+
+void TextXtraCastMember::drawScrollBar(Graphics::ManagedSurface &surface) const {
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	const uint32 light = wm->findBestColor(255, 255, 255), face = wm->findBestColor(192, 192, 192), dark = wm->findBestColor(128, 128, 128), black = wm->findBestColor(0, 0, 0);
+	const int left = _initialRect.width(), right = left + kScrollBarWidth, bottom = _initialRect.height();
+	surface.fillRect(Common::Rect(left, 0, right, bottom), wm->findBestColor(224, 224, 224));
+
+	const int arrow = MIN<int>(kScrollBarWidth, bottom / 2);
+	const Common::Rect buttons[3] = { Common::Rect(left, 0, right, arrow), Common::Rect(left, bottom - arrow, right, bottom), getThumb() };
+	for (int i = 0; i < 3; i++) {
+		const Common::Rect &button = buttons[i];
+		if (button.isEmpty())
+			continue;
+		surface.fillRect(button, face);
+		surface.hLine(button.left, button.top, button.right - 1, light);
+		surface.vLine(button.left, button.top, button.bottom - 1, light);
+		surface.hLine(button.left, button.bottom - 1, button.right - 1, dark);
+		surface.vLine(button.right - 1, button.top, button.bottom - 1, dark);
+		const int x = left + kScrollBarWidth / 2 - 1, y = (button.top + button.bottom) / 2;
+		for (int j = 0; i < 2 && j < 4; j++)
+			surface.hLine(x - j, i ? y + 1 - j : y - 2 + j, x + j, buttons[2].isEmpty() ? dark : black);
+	}
+}
+
+// The selection is inverted, the caret is a line
+void TextXtraCastMember::drawSelection(Graphics::ManagedSurface &surface) const {
+	Common::Array<const Graphics::Font *> fonts;
+	const Common::Array<TextXtra::Line> lines = getLines(fonts, false);
+	if (_selectionStart == _selectionEnd) {
+		const TextXtra::Line &line = lines[findLine(lines, _caret)];
+		// At the right border it would be outside
+		const int x = MIN<int>(line.positions[_caret - line.start], _initialRect.width() - 1);
+		if (_isCaretShown)
+			surface.vLine(x, line.top, line.bottom - 1, g_director->_wm->_colorBlack);
+		return;
+	}
+	for (auto &line : lines) {
+		const uint start = MAX(line.start, _selectionStart), end = MIN(line.end, _selectionEnd);
+		if (start >= end)
+			continue;
+		const int left = line.positions[start - line.start];
+		Common::Rect rect(left, line.top, MAX(left, line.positions[end - line.start]), line.bottom);
+		rect.clip(Common::Rect(_initialRect.width(), surface.h));
+		for (int y = rect.top; y < rect.bottom; y++) {
+			for (int x = rect.left; x < rect.right; x++) {
+				if (surface.format.bytesPerPixel == 1) {
+					surface.setPixel(x, y, 0xff - surface.getPixel(x, y));
+				} else {
+					byte red, green, blue;
+					surface.format.colorToRGB(surface.getPixel(x, y), red, green, blue);
+					surface.setPixel(x, y, surface.format.RGBToColor(~red, ~green, ~blue));
+				}
+			}
+		}
+	}
+}
 
 bool TextXtraCastMember::hasProp(const Common::String &propName) {
 #ifdef USE_DIRECTOR_3D
@@ -1401,6 +1931,7 @@ bool TextXtraCastMember::hasProp(const Common::String &propName) {
 #endif
 	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("pageHeight") || isStyleProp(propName) || findSetting(propName) >= 0 || propName.equalsIgnoreCase("wordWrap") || propName.equalsIgnoreCase("preRender") || propName.equalsIgnoreCase("hyperlinks") ||
 		propName.equalsIgnoreCase("bgColor") || propName.equalsIgnoreCase("html") || propName.equalsIgnoreCase("rtf") ||
+		propName.equalsIgnoreCase("selection") || propName.equalsIgnoreCase("selectedText") ||
 		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName) ||
 		(g_director->getVersion() >= 850 && propName.equalsIgnoreCase("displayMode"));
 }
@@ -1425,6 +1956,22 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 	if (propName.equalsIgnoreCase("bgColor") && !_is3D) {
 		load();
 		return Datum(new ColorObject(_bgColor[0], _bgColor[1], _bgColor[2]));
+	}
+	if (propName.equalsIgnoreCase("selection")) {
+		load();
+		Datum result;
+		result.type = ARRAY;
+		result.u.farr = new FArray;
+		result.u.farr->arr.push_back((int)_selectionStart);
+		result.u.farr->arr.push_back((int)_selectionEnd);
+		return result;
+	}
+	if (propName.equalsIgnoreCase("selectedText")) {
+		load();
+		Datum result;
+		result.type = CHUNKREF;
+		result.u.cref = new ChunkReference(CastMemberID(_castId, _cast->_castLibID), kChunkChar, _selectionStart + 1, _selectionEnd, _selectionStart, _selectionEnd);
+		return result;
 	}
 	const int setting = findSetting(propName);
 	if (setting >= 0)
@@ -1542,6 +2089,9 @@ void TextXtraCastMember::setField(int field, const Datum &d) {
 		_pressedLink = -1;
 		_paragraphs.resize(1);
 		_paragraphs.resize(getParagraph(_text.size()) + 1, _paragraphs[0]);
+		_selectionStart = _selectionEnd = _caret = _text.size();
+		if (_settings[TextXtra::kBoxType] != TextXtra::kBoxAdjust && (_initialRect.height() > getTextHeight() || _settings[TextXtra::kScrollTop] > _initialRect.height()))
+			_settings[TextXtra::kScrollTop] = 0;
 		_loaded = true;
 		break;
 	case kTheTextAlign:
@@ -1618,7 +2168,7 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 #endif
 		return;
 	}
-	if (propName.equalsIgnoreCase("pageHeight") || propName.equalsIgnoreCase("hyperlinks")) {
+	if (propName.equalsIgnoreCase("pageHeight") || propName.equalsIgnoreCase("hyperlinks") || propName.equalsIgnoreCase("selectedText")) {
 		g_lingo->lingoError("Cannot set this property");
 		return;
 	}
@@ -1664,6 +2214,18 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		return;
 	}
 
+	if (propName.equalsIgnoreCase("selection")) {
+		if (value.type != ARRAY || value.u.farr->arr.size() < 2) {
+			g_lingo->lingoError("Value out of range");
+		} else if (!value.u.farr->arr[0].isNumeric() || !value.u.farr->arr[1].isNumeric()) {
+			g_lingo->lingoError("Integer expected");
+		} else {
+			load();
+			setSelection(value.u.farr->arr[0].asInt(), value.u.farr->arr[1].asInt());
+		}
+		return;
+	}
+
 	const bool isHTML = propName.equalsIgnoreCase("html");
 	if (isHTML || propName.equalsIgnoreCase("rtf")) {
 		if (value.type != STRING) {
@@ -1690,6 +2252,8 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 	if (setting >= 0) {
 		load();
 		_settings[settingNames[setting].setting] = CLIP((int)floor(value.asFloat() + 0.5), settingNames[setting].minimum, settingNames[setting].maximum);
+		if (settingNames[setting].setting == TextXtra::kScrollTop && _settings[TextXtra::kBoxType] != TextXtra::kBoxAdjust)
+			setScrollTop(_settings[TextXtra::kScrollTop]);
 	} else if (propName.equalsIgnoreCase("wordWrap")) {
 		load();
 		_wordWrap = value.asInt() != 0;

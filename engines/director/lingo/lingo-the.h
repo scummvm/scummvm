@@ -192,6 +192,7 @@ enum TheEntityType {
 	kTheWords,
 	kTheXtras,
 	kTheActive3dRenderer,	// Not sorted: castmember/movie.cpp also uses entities as fields, they must not overlap
+	kTheKeyboardFocusSprite,
 	kTheMaxTheEntityType		// This must be always last
 };
 

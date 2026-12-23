@@ -102,6 +102,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheImageDirect,		"imageDirect",		false, 200, false },// D2 p
 	{ kTheItemDelimiter,	"itemDelimiter",	false, 400, false },//			D4 p
 	{ kTheKey,				"key",				false, 200, true },	// D2 f
+	{ kTheKeyboardFocusSprite,"keyboardFocusSprite",false,700, false },//						D7 p
 	{ kTheKeyCode,			"keyCode",			false, 200, true },	// D2 f
 	{ kTheKeyDownScript,	"keyDownScript",	false, 200, false },// D2 p
 	{ kTheKeyPressed,		"keyPressed",		false, 500, false },//				D5 p
@@ -223,6 +224,7 @@ const TheEntityField fields[] = {
 	{ kTheSprite,	"currentTime",	kTheCurrentTime,600 },//						D6 p
 	{ kTheSprite,	"cursor",		kTheCursor,		200 },// D2 p
 	{ kTheSprite,	"editableText", kTheEditableText,400 },//				D4 p
+	{ kTheSprite,	"editable",		kTheEditableText,700 },//						D7 p
 	{ kTheSprite,	"flipH",		kTheFlipH,		700 },// 							D7 p
 	{ kTheSprite,	"flipV",		kTheFlipV,		700 },// 							D7 p
 	{ kTheSprite,	"foreColor",	kTheForeColor,	200 },// D2 p
@@ -713,6 +715,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		} else {
 			d = Common::String();
 		}
+		break;
+	case kTheKeyboardFocusSprite:
+		d = TextXtra::getKeyboardFocus();
 		break;
 	case kTheKeyCode:
 		d = _vm->_keyCode;
@@ -1395,6 +1400,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 	case kTheImageDirect:
 		// No op in ScummVM. We always allow it
+		break;
+	case kTheKeyboardFocusSprite:
+		TextXtra::setKeyboardFocus(d.asInt(), true);
 		break;
 	case kTheItemDelimiter:
 		if (d.asString().size() == 0)
