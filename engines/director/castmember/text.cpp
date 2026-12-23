@@ -408,9 +408,7 @@ CollisionTest TextCastMember::isWithin(const Common::Rect &bbox, const Common::P
 	if (!target)
 		return kCollisionYes;
 
-	Graphics::MacWindowConstants::WindowClick result = target->isInScrollBar(pos.x, pos.y);
-	if (result == Graphics::MacWindowConstants::kBorderScrollDown ||
-			result == Graphics::MacWindowConstants::kBorderScrollUp)
+	if (target->isInScrollBar(pos.x, pos.y))
 		return kCollisionHole;
 
 	return kCollisionYes;

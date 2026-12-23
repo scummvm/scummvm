@@ -67,9 +67,21 @@ public:
 
 	bool needsRedraw() override { return _contentIsDirty || _cursorDirty; }
 
-	WindowClick isInScrollBar(int x, int y) const;
-	void setScrollBar(bool enable);
-	void resizeScrollBar(int w, int h);
+	bool isInScrollBar(int x, int y) const;
+	int getScrollPos() const { return _scrollPos; }
+	void setScrollPos(int pos);
+	/**
+	 * Lets the scroll bar go down to the last line, instead of the last full page.
+	 */
+	void setScrollToLastLine(bool enable) { _scrollToLastLine = enable; }
+	/**
+	 * Calculates where the text would be after scrolling by whole lines or pages.
+	 */
+	int getScrolledPos(int pos, int count, bool byPage) const;
+	/**
+	 * Calculates where the text would be to show the line of a character in the middle, if it is not visible.
+	 */
+	int getPosForChar(int pos, int index);
 
 	void setAutoSelect(bool enable) { _autoSelect = enable; }
 
@@ -77,7 +89,7 @@ public:
 	void undrawCursor();
 	void drawFrame(ManagedSurface *g, uint32 borderColor, uint32 shadowColor);
 	void drawTextShadow(ManagedSurface *g, int xoff, int yoff, int size);
-	void drawStep(ManagedSurface *g, ManagedSurface *src,  ManagedSurface *border, int x, int y, int w, int h, int xoff, int yoff, uint32 transcolor, uint32 btcolor);
+	void drawStep(ManagedSurface *g, ManagedSurface *src, int x, int y, int w, int h, int xoff, int yoff, uint32 transcolor);
 	void draw(ManagedSurface *g, int x, int y, int w, int h, int xoff, int yoff);
 	bool draw(ManagedSurface *g, bool forceRedraw = false) override;
 	bool draw(bool forceRedraw = false) override;
@@ -204,6 +216,13 @@ public:
 	void setSelRange(int selStart, int selEnd);
 
 	void scroll(int delta);
+	int getPageHeight() const;
+	uint getLineAt(int y) const;
+	int getScrollRange() const;
+	Common::Rect getScrollBar() const;
+	Common::Rect getThumb() const;
+	void drawScrollBar(ManagedSurface *g, uint32 black, uint32 white);
+	bool clickScrollBar(int x, int y);
 
 	// Markdown
 public:
@@ -246,9 +265,8 @@ protected:
 
 	bool _fixedDims;
 	bool _scrollBar;
-	MacWindowBorder _scrollBorder;
-	ManagedSurface _borderSurface;
-	ManagedSurface _borderMaskSurface;
+	bool _scrollToLastLine = false;
+	int _thumbOffset = -1; // Where the thumb is dragged at
 
 	int _selEnd;
 	int _selStart;

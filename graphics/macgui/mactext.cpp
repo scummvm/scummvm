@@ -32,6 +32,7 @@ namespace Graphics {
 
 enum {
 	kConScrollStep = 12,
+	kConScrollBarWidth = 16,
 
 	kCursorMaxHeight = 100
 };
@@ -132,10 +133,7 @@ MacText::MacText(MacWidget *parent, int x, int y, int w, int h, MacWindowManager
 	_fullRefresh = true;
 
 	_fixedDims = fixedDims;
-	_scrollBorder.setWindowManager(wm);
-	setScrollBar(scrollBar);
 	_wm = wm;
-	_scrollBorder.setWindowManager(wm);
 
 	if (macFont) {
 		_defaultFormatting = MacFontRun(_wm);
@@ -162,10 +160,7 @@ MacText::MacText(const Common::U32String &s, MacWindowManager *wm, const MacFont
 	_str = s;
 
 	_fixedDims = fixedDims;
-	_scrollBorder.setWindowManager(wm);
-	setScrollBar(scrollBar);
 	_wm = wm;
-	_scrollBorder.setWindowManager(wm);
 
 	if (macFont) {
 		_defaultFormatting = MacFontRun(_wm, macFont->getId(), macFont->getSlant(), macFont->getSize(), 0, 0, 0);
@@ -192,8 +187,6 @@ MacText::MacText(const Common::U32String &s, MacWindowManager *wm, const Font *f
 	_str = s;
 
 	_fixedDims = fixedDims;
-	_scrollBorder.setWindowManager(wm);
-	setScrollBar(scrollBar);
 	_wm = wm;
 
 	if (font) {
@@ -300,8 +293,6 @@ MacText::~MacText() {
 
 	g_system->getTimerManager()->removeTimerProc(&cursorTimerHandler);
 
-	_borderSurface.free();
-	_borderMaskSurface.free();
 	_charBoxMaskSurface->free();
 	_glyphMaskSurface->free();
 
@@ -312,54 +303,165 @@ MacText::~MacText() {
 	delete _glyphMaskSurface;
 }
 
-WindowClick MacText::isInScrollBar(int x, int y) const {
-	int bTop = kBorderWidth;
-	int bRight = kBorderWidth;
-	int bBottom = kBorderWidth;
-	if (_scrollBorder.hasOffsets()) {
-		bTop = _scrollBorder.getOffset().top;
-		bRight = _scrollBorder.getOffset().right;
-		bBottom = _scrollBorder.getOffset().bottom;
-	}
-
-	if (x >= _dims.right - bRight && x < _dims.right) {
-		if (y < _dims.top + bTop)
-			return kBorderBorder;
-
-		if (y >= _dims.bottom - bBottom)
-			return kBorderBorder;
-
-		if (y >= _dims.top + _dims.height() / 2)
-			return kBorderScrollDown;
-
-		return kBorderScrollUp;
-	}
-
-	return kBorderBorder;
-}
-void MacText::setScrollBar(bool enable) {
-	if (enable && _fixedDims) {
-		_scrollBorder.setBorderType(kWindowBorderMacOSNoBorderScrollbar);
-		_scrollBorder.loadInternalBorder(kWindowBorderScrollbar | kWindowBorderActive);
-		resizeScrollBar(_dims.width(), _dims.height());
-	} else {
-		_scrollBorder.disableBorder();
-	}
+// The scroll bar covers the gutter, but not the border
+Common::Rect MacText::getScrollBar() const {
+	if (!_scrollBar)
+		return Common::Rect();
+	const int right = _dims.width() - _shadow - _border;
+	return Common::Rect(right - kConScrollBarWidth, _border, right, _dims.height() - _shadow - _border);
 }
 
-void MacText::resizeScrollBar(int w, int h) {
-	_borderSurface.free();
-	_borderSurface.create(w, h, _wm->_pixelformat);
-	if (_wm->_pixelformat.isCLUT8()) {
-		_borderSurface.clear(_wm->_colorGreen);
+bool MacText::isInScrollBar(int x, int y) const {
+	return getScrollBar().contains(x - _dims.left, y - _dims.top);
+}
+
+int MacText::getPageHeight() const {
+	return MAX<int>(0, _dims.height() - 2 * _border - _gutter - _shadow);
+}
+
+uint MacText::getLineAt(int y) const {
+	uint line = 0;
+	while (line + 1 < _canvas._text.size() && _canvas._text[line + 1].y <= y)
+		line++;
+	return line;
+}
+
+int MacText::getScrollRange() const {
+	int range = _canvas._textMaxHeight - getPageHeight();
+	if (range > 0 && !_scrollToLastLine && !_canvas._text.empty())
+		range += _canvas._textMaxHeight - _canvas._text.back().y;
+	return MAX(range, 0);
+}
+
+int MacText::getScrolledPos(int pos, int count, bool byPage) const {
+	const int lines = _canvas._text.size(), page = getPageHeight(), total = _canvas._textMaxHeight;
+	if (!lines)
+		return 0;
+
+	int current = getLineAt(pos);
+	if (_scrollToLastLine) {
+		// Counts from the nearest line
+		const int next = current + 1 < lines ? _canvas._text[current + 1].y : total;
+		if (next - pos < pos - _canvas._text[current].y)
+			current++;
 	}
-	_scrollBorder.blitBorderInto(_borderSurface, kWindowBorderScrollbar | kWindowBorderActive);
+	if (byPage) {
+		// The lines which are at least partly visible. One of them stays
+		int visible = 1;
+		if (count > 0) {
+			while (current + visible < lines && _canvas._text[current + visible].y < _canvas._text[current].y + page)
+				visible++;
+			visible = MAX(visible - 1, 1);
+		} else {
+			while (visible < current && _canvas._text[current - visible].y > _canvas._text[MIN(current, lines - 1)].y - page)
+				visible++;
+			if (!_scrollToLastLine)
+				visible = MAX(visible - 1, 1);
+		}
+		count *= visible;
+	}
 
-	_borderMaskSurface.free();
-	_borderMaskSurface.create(w, h, Graphics::PixelFormat::createFormatCLUT8());
-	_borderMaskSurface.clear(0);
+	// The last full page starts at the last line that can be at the top
+	int last = lines - 1;
+	if (!_scrollToLastLine)
+		last = total > page ? getLineAt(total - page - 1) + 1 : 0;
 
-	_scrollBorder.blitBorderInto(_borderMaskSurface, kWindowBorderScrollbar | kWindowBorderActive, true, 0xff);
+	int line = current + count;
+	if (line > last && line > current)
+		line = last;
+	return _canvas._text[CLIP(line, 0, lines - 1)].y;
+}
+
+int MacText::getPosForChar(int pos, int index) {
+	uint row, chunk, offset;
+	getChunkPosFromIndex(index, row, chunk, offset);
+	if (_canvas._text.empty() || _canvas._textMaxHeight <= getPageHeight())
+		return 0;
+
+	row = MIN<uint>(row, _canvas._text.size() - 1);
+	const int page = getPageHeight(), top = _canvas._text[getLineAt(pos)].y;
+	const int bottom = _canvas._text[row].y + getLineHeight(row);
+	if (_canvas._text[row].y >= top && bottom + getLineHeight(row) <= top + page)
+		return pos;
+
+	uint first = row;
+	while (first > 0 && bottom - _canvas._text[first - 1].y <= page)
+		first--;
+	return getScrolledPos(_canvas._text[first].y, 0, false);
+}
+
+Common::Rect MacText::getThumb() const {
+	const Common::Rect bar = getScrollBar();
+	const int range = getScrollRange(), way = bar.height() - 3 * kConScrollBarWidth;
+	if (!range || way <= 0)
+		return Common::Rect();
+	const int top = bar.top + kConScrollBarWidth + (way * CLIP(_scrollPos, 0, range) + range / 2) / range;
+	return Common::Rect(bar.left, top, bar.right, top + kConScrollBarWidth);
+}
+
+// The scroll bar of System 7
+void MacText::drawScrollBar(ManagedSurface *g, uint32 black, uint32 white) {
+	static const uint16 arrow[] = { 0x0100, 0x0280, 0x0440, 0x0820, 0x1010, 0x2008, 0x783c, 0x0820, 0x0820, 0x0820, 0x0fe0 };
+
+	const Common::Rect bar = getScrollBar(), thumb = getThumb();
+	if (bar.height() < 2 * kConScrollBarWidth)
+		return;
+
+	g->fillRect(bar, white);
+	g->frameRect(bar, black);
+	g->hLine(bar.left, bar.top + kConScrollBarWidth - 1, bar.right - 1, black);
+	g->hLine(bar.left, bar.bottom - kConScrollBarWidth, bar.right - 1, black);
+	for (int y = 0; y < ARRAYSIZE(arrow); y++) {
+		for (int x = 0; x < kConScrollBarWidth; x++) {
+			if (arrow[y] & (0x8000 >> x)) {
+				g->setPixel(bar.left + x, bar.top + 2 + y, black);
+				g->setPixel(bar.left + x, bar.bottom - 3 - y, black);
+			}
+		}
+	}
+	if (thumb.isEmpty())
+		return;
+
+	for (int y = bar.top + kConScrollBarWidth; y < bar.bottom - kConScrollBarWidth; y++)
+		for (int x = bar.left + 1; x < bar.right - 1; x++)
+			if (((_dims.left + x) & 3) == ((_dims.top + y) & 1 ? 2 : 0))
+				g->setPixel(x, y, black);
+
+	g->fillRect(thumb, black);
+	g->fillRect(Common::Rect(thumb.left + 2, thumb.top + 1, thumb.right - 2, thumb.bottom - 1), white);
+}
+
+// shortcut: the arrows do not repeat while the mouse button is held, add a timer when a movie needs it
+bool MacText::clickScrollBar(int x, int y) {
+	if (!isInScrollBar(x, y))
+		return false;
+
+	const Common::Rect bar = getScrollBar(), thumb = getThumb();
+	y -= _dims.top;
+	int pos = _scrollPos;
+	if (y < bar.top + kConScrollBarWidth) {
+		pos = getScrolledPos(pos, -1, false);
+	} else if (y >= bar.bottom - kConScrollBarWidth) {
+		pos = getScrolledPos(pos, 1, false);
+	} else if (!thumb.isEmpty()) {
+		if (y < thumb.top)
+			pos = getScrolledPos(pos, -1, true);
+		else if (y >= thumb.bottom)
+			pos = getScrolledPos(pos, 1, true);
+		else
+			_thumbOffset = y - thumb.top;
+	}
+	setScrollPos(pos);
+	return true;
+}
+
+void MacText::setScrollPos(int pos) {
+	if (pos == _scrollPos)
+		return;
+	undrawCursor();
+	_cursorY -= pos - _scrollPos;
+	_scrollPos = pos;
+	_contentIsDirty = true;
 }
 
 // this func returns the fg color of the first character we met in text
@@ -942,7 +1044,7 @@ void MacText::removeLastLine() {
 	_canvas._textMaxHeight -= h;
 }
 
-void MacText::drawStep(ManagedSurface *g, ManagedSurface *src, ManagedSurface *border, int x, int y, int w, int h, int xoff, int yoff, uint32 tcolor, uint32 btcolor) {
+void MacText::drawStep(ManagedSurface *g, ManagedSurface *src, int x, int y, int w, int h, int xoff, int yoff, uint32 tcolor) {
 	// The fill covers the destination area the blits below write to, so it has
 	// to be expressed in destination coordinates and clipped to the surface:
 	// Common::Rect is 16 bit and asserts in its constructor, before any clipping
@@ -953,9 +1055,6 @@ void MacText::drawStep(ManagedSurface *g, ManagedSurface *src, ManagedSurface *b
 		g->fillRect(Common::Rect(xoff, yoff, fillRight, fillBottom), tcolor);
 
 	g->simpleBlitFrom(*src, Common::Rect(MIN<int>(src->w, x), MIN<int>(src->h, y), MIN<int>(src->w, x + w), MIN<int>(src->h, y + h)), Common::Point(xoff, yoff));
-
-	if (_scrollBar && _scrollBorder.hasBorder(kWindowBorderScrollbar))
-		g->transBlitFrom(*border, Common::Rect(0, 0, border->w, border->h), Common::Point(0, 0), btcolor);
 }
 
 // A black copy of the text to the lower right, behind the text
@@ -979,15 +1078,15 @@ void MacText::draw(ManagedSurface *g, int x, int y, int w, int h, int xoff, int 
 
 	render();
 
-	drawStep(g, _canvas._surface, &_borderSurface, x, y, w, h, xoff, yoff, _canvas._tbgcolor, _wm->_pixelformat.isCLUT8() ? _wm->_colorGreen : 0);
+	drawStep(g, _canvas._surface, x, y, w, h, xoff, yoff, _canvas._tbgcolor);
 
 	//_canvas._surface->rawSurface().debugPrint(0, 0, 0, 0, 0, 1, 320);
 	//_canvas._glyphMask->rawSurface().debugPrint(0, 0, 0, 0, 0, 1, 320);
 	//_canvas._charBoxMask->rawSurface().debugPrint(0, 0, 0, 0, 0, 1, 320);
 	_glyphMaskSurface->clear(0);
 	_charBoxMaskSurface->clear(0);
-	drawStep(_glyphMaskSurface, _canvas._glyphMask, &_borderMaskSurface, x, y, w, h, xoff, yoff, 0, 0);
-	drawStep(_charBoxMaskSurface, _canvas._charBoxMask, &_borderMaskSurface, x, y, w, h, xoff, yoff, 0, 0);
+	drawStep(_glyphMaskSurface, _canvas._glyphMask, x, y, w, h, xoff, yoff, 0);
+	drawStep(_charBoxMaskSurface, _canvas._charBoxMask, x, y, w, h, xoff, yoff, 0);
 
 	if (_canvas._textShadow)
 		drawTextShadow(g, xoff, yoff, _canvas._textShadow);
@@ -1028,16 +1127,6 @@ void MacText::draw(ManagedSurface *g, int x, int y, int w, int h, int xoff, int 
 		Image::writePNG(out, _charBoxMaskSurface->rawSurface(), pal);
 		out.flush();
 		out.close();
-	}
-
-	if (_scrollBar) {
-		filename = Common::Path(Common::String::format("z-%p-2-borderMask.png", (void *)this));
-		if (out.open(filename)) {
-			warning("Wrote: %s", filename.toString().c_str());
-			Image::writePNG(out, _borderMaskSurface.rawSurface(), pal);
-			out.flush();
-			out.close();
-		}
 	}
 
 	filename = Common::Path(Common::String::format("z-%p-3-c-glyphMask.png", (void *)this));
@@ -1088,7 +1177,13 @@ bool MacText::draw(bool forceRedraw) {
 	if (!(_contentIsDirty || forceRedraw))
 		return true;
 
-	draw(_composeSurface, 0, _scrollPos, _canvas._surface->w, _canvas._surface->h, offset.x, offset.y);
+	draw(_composeSurface, 0, CLIP<int>(_scrollPos, 0, _canvas._textMaxHeight), _canvas._surface->w, _canvas._surface->h, offset.x, offset.y);
+
+	if (_scrollBar) {
+		drawScrollBar(_composeSurface, _wm->_colorBlack, _wm->_colorWhite);
+		drawScrollBar(_glyphMaskSurface, 0xff, 0xff);
+		drawScrollBar(_charBoxMaskSurface, 0xff, 0xff);
+	}
 
 	drawFrame(_composeSurface, _borderColor, _wm->_colorBlack);
 	drawFrame(_glyphMaskSurface, 0xff, 0xff);
@@ -1580,19 +1675,18 @@ bool MacText::processEvent(Common::Event &event) {
 		return true;
 	}
 
-	if (event.type == Common::EVENT_LBUTTONDOWN && _scrollBar) {
-		switch (isInScrollBar(event.mouse.x, event.mouse.y)) {
-		case kBorderScrollDown:
-			scroll(2);
-			return true;
-			break;
-		case kBorderScrollUp:
-			scroll(-2);
-			return true;
-			break;
-		default:
-			break;
-		}
+	if (event.type == Common::EVENT_LBUTTONDOWN && clickScrollBar(event.mouse.x, event.mouse.y))
+		return true;
+
+	if (_thumbOffset != -1 && (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONUP)) {
+		const Common::Rect bar = getScrollBar();
+		const int range = getScrollRange(), way = bar.height() - 3 * kConScrollBarWidth;
+		const int thumb = event.mouse.y - _dims.top - _thumbOffset - bar.top - kConScrollBarWidth;
+		if (way > 0 && !_canvas._text.empty())
+			setScrollPos(_canvas._text[getLineAt(CLIP(thumb, 0, way) * range / way)].y);
+		if (event.type == Common::EVENT_LBUTTONUP)
+			_thumbOffset = -1;
+		return true;
 	}
 
 	if (!_selectable)
