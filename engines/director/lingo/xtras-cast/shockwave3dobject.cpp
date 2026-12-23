@@ -3005,10 +3005,19 @@ static void updateModifierList(W3DNode &node, const Common::String &name, bool i
 		for (uint j = 0; j < node.addedModifiers.size(); j++)
 			if (node.addedModifiers[j] == names[i])
 				node.addedModifiers.remove_at(j--);
-		if (isAdd && i == 0 && !node.bonesPlayer.attached)
-			node.addedModifiers.insert_at(0, names[i]);
-		else if (isAdd)
-			node.addedModifiers.push_back(names[i]);
+		if (!isAdd)
+			continue;
+		// bonesPlayer is the first one if the model has bones, and keyframePlayer follows it
+		uint position = node.addedModifiers.size();
+		if (i == 0) {
+			position = 0;
+			for (uint j = 0; j < node.addedModifiers.size(); j++)
+				if (node.addedModifiers[j] == "bonesPlayer")
+					position = j + 1;
+		} else if (i == 1 && node.bonesPlayer.skeleton) {
+			position = 0;
+		}
+		node.addedModifiers.insert_at(position, names[i]);
 	}
 }
 
