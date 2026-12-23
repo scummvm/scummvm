@@ -236,7 +236,7 @@ Dialogue::~Dialogue() {
 
 Question *Dialogue::findQuestion(const Common::String &name) const {
 	for (uint i = 0; _questions[i]; ++i) {
-		if (_questions[i]->_name == name) {
+		if (_questions[i]->_name.equalsIgnoreCase(name)) {
 			return _questions[i];
 		}
 	}
