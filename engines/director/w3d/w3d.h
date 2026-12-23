@@ -503,6 +503,9 @@ struct W3DNode : public W3DItem {
 	W3DUserData userData;
 	bool debug = false;				// shortcut: only kept, Director draws the bounding sphere and axes
 	Math::Matrix4 transform;		// Relative to the parent
+	// The directions which pointAt() turns to the target and up
+	Math::Vector3d pointAtFront = Math::Vector3d(0, 0, -1);
+	Math::Vector3d pointAtUp = Math::Vector3d(0, 1, 0);
 
 	Common::String resource;		// Light or model resource
 	Common::String style;

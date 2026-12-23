@@ -701,8 +701,8 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kDebug:
 		return Datum((int)node().debug);
 	case kPointAtOrientation:
-		list.u.farr->arr.push_back(makeVector(Math::Vector3d(0, 0, -1)));
-		list.u.farr->arr.push_back(makeVector(Math::Vector3d(0, 1, 0)));
+		list.u.farr->arr.push_back(makeVector(node().pointAtFront));
+		list.u.farr->arr.push_back(makeVector(node().pointAtUp));
 		return list;
 	case kTransform:
 		return Datum(new TransformObject(&node().transform, Datum(this)));
@@ -2143,6 +2143,16 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		}
 		return;
 
+	case kPointAtOrientation: {
+		Math::Vector3d front, up;
+		if (value.type != ARRAY || value.u.farr->arr.size() != 2) {
+			g_lingo->lingoError("Wrong type");
+		} else if (getVector(value.u.farr->arr[0], front) && getVector(value.u.farr->arr[1], up)) {
+			node().pointAtFront = front;
+			node().pointAtUp = up;
+		}
+		return;
+	}
 	case kUserData:
 		g_lingo->lingoError("Access not supported");	// Only its elements
 		return;
@@ -2746,6 +2756,16 @@ void Shockwave3DObject::applyInSpace(const Math::Matrix4 &movement, const Datum 
 
 void Shockwave3DObject::pointAt(const Math::Vector3d &target, Math::Vector3d up) {
 	Math::Matrix4 &transform = node().transform;
+	Math::Vector3d front = node().pointAtFront;
+	front.normalize();
+	Math::Vector3d side = Math::Vector3d::crossProduct(front, node().pointAtUp);
+	if (side.getMagnitude() < 1e-5f) {
+		g_lingo->lingoError("Invalid vector");
+		return;
+	}
+	side.normalize();
+	const Math::Vector3d top = Math::Vector3d::crossProduct(side, front);
+
 	Math::Vector3d zAxis = _world->getWorldTransform(node()).getPosition() - target;
 	if (zAxis.getMagnitude() == 0)
 		return;
@@ -2759,7 +2779,10 @@ void Shockwave3DObject::pointAt(const Math::Vector3d &target, Math::Vector3d up)
 			xAxis = Math::Vector3d(0, 1, 0);
 	}
 	xAxis.normalize();
-	Math::Vector3d axes[3] = { xAxis, Math::Vector3d::crossProduct(zAxis, xAxis), zAxis };
+	const Math::Vector3d yAxis = Math::Vector3d::crossProduct(zAxis, xAxis);
+	Math::Vector3d axes[3];
+	for (int i = 0; i < 3; i++)
+		axes[i] = xAxis * side.getValue(i) + yAxis * top.getValue(i) - zAxis * front.getValue(i);
 
 	Math::Matrix4 toParent;
 	if (const W3DNode *parent = _world->getParent(node())) {

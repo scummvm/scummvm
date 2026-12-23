@@ -1150,6 +1150,8 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 	copy->overlays.clear();
 	copy->backdrops.clear();
 	copy->nextView.reset();
+	copy->pointAtFront = W3DNode().pointAtFront;
+	copy->pointAtUp = W3DNode().pointAtUp;
 	setParent(*copy, node.parent);
 	if (node.type == kW3DNodeLight) {
 		int index = find(_lights, node.resource);
