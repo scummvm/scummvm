@@ -42,6 +42,7 @@
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
 #include "director/lingo/xtras-cast/textxtra.h"
 #include "director/debugger/debugtools.h"
@@ -1766,7 +1767,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 
 	switch (field) {
 	case kTheBackColor:
-		d = g_director->getColorIndex(sprite->_backColor);
+		d = sprite->getColorIndex(true);
 		break;
 	case kTheBlend:
 		d = (255 - sprite->_blendAmount) * 100 / 255;
@@ -1808,7 +1809,7 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = (sprite->_thickness & kTFlipV) ? 1 : 0;
 		break;
 	case kTheForeColor:
-		d = g_director->getColorIndex(sprite->_foreColor);
+		d = sprite->getColorIndex(false);
 		break;
 	case kTheHeight:
 		d = channel->getHeight();
@@ -1994,9 +1995,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheBackColor:
 		{
-			uint32 newColor = g_director->transformColor(d.asInt());
-			if (newColor != sprite->_backColor) {
-				sprite->_backColor = newColor;
+			const uint32 oldColor = sprite->_backColor;
+			if (g_director->getVersion() >= 700)
+				sprite->setColor(true, ColorObject(d.asInt()));
+			else
+				sprite->_backColor = g_director->transformColor(d.asInt());
+			if (oldColor != sprite->_backColor) {
 				channel->setDirty();
 
 				// Based on Director in a Nutshell, page 15
@@ -2122,9 +2126,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheForeColor:
 		{
-			uint32 newColor = g_director->transformColor(d.asInt());
-			if (newColor != sprite->_foreColor) {
-				sprite->_foreColor = newColor;
+			const uint32 oldColor = sprite->_foreColor;
+			if (g_director->getVersion() >= 700)
+				sprite->setColor(false, ColorObject(d.asInt()));
+			else
+				sprite->_foreColor = g_director->transformColor(d.asInt());
+			if (oldColor != sprite->_foreColor) {
 				channel->setDirty();
 			}
 

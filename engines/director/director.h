@@ -223,6 +223,7 @@ public:
 	const Common::Rect &getTileRect(int num);
 	uint32 transformColor(uint32 color);
 	int getColorIndex(uint32 color);	// The reverse of transformColor()
+	int findColorIndex(byte r, byte g, byte b) const;	// The nearest color, as Lingo tells it
 	Graphics::MacPatterns &getPatterns();
 	void setCursor(DirectorCursor type);
 	void draw();

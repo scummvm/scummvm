@@ -1903,6 +1903,7 @@ void Frame::readSpriteD7(Common::MemoryReadStreamEndian &stream, uint16 offset, 
 
 void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, int startPosition, int finishPosition) {
 	byte unk[12];
+	bool hasForeColor = false, hasBackColor = false;
 
 	while (stream.pos() < finishPosition) {
 		switch (stream.pos() - startPosition) {
@@ -1919,12 +1920,12 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			sprite._copyBackMask |= kSCBInk;
 			break;
 		case 2:
-			sprite._foreColor = g_director->transformColor((uint8)stream.readByte());
-			sprite._copyBackMask |= kSCBForeColor;
+			sprite._fgColorR = stream.readByte();
+			hasForeColor = true;
 			break;
 		case 3:
-			sprite._backColor = g_director->transformColor((uint8)stream.readByte());
-			sprite._copyBackMask |= kSCBBackColor;
+			sprite._bgColorR = stream.readByte();
+			hasBackColor = true;
 			break;
 		case 4:
 			{
@@ -1970,7 +1971,12 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			// 0x20 bgcolor is rgb
 			// 0x40 editable
 			// 0x80 moveable
-			sprite._colorcode = stream.readByte();
+			{
+				const byte old = sprite._colorcode;
+				sprite._colorcode = stream.readByte();
+				hasForeColor |= ((old ^ sprite._colorcode) & kForeColorIsRGB) != 0;
+				hasBackColor |= ((old ^ sprite._colorcode) & kBackColorIsRGB) != 0;
+			}
 
 			sprite._editable = ((sprite._colorcode & 0x40) == 0x40);
 			sprite._moveable = ((sprite._colorcode & 0x80) == 0x80);
@@ -1991,19 +1997,19 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			break;
 		case 24:
 			sprite._fgColorG = (uint8)stream.readByte();
-			sprite._flags |= kSCBForeColor;
+			hasForeColor = true;
 			break;
 		case 25:
 			sprite._bgColorG = (uint8)stream.readByte();
-			sprite._flags |= kSCBBackColor;
+			hasBackColor = true;
 			break;
 		case 26:
 			sprite._fgColorB = (uint8)stream.readByte();
-			sprite._flags |= kSCBForeColor;
+			hasForeColor = true;
 			break;
 		case 27:
 			sprite._bgColorB = (uint8)stream.readByte();
-			sprite._flags |= kSCBBackColor;
+			hasBackColor = true;
 			break;
 		case 28:
 			sprite._angleRot = stream.readUint32();
@@ -2026,13 +2032,22 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			error("readSpriteDataD7(): Miscomputed field position: %" PRId64, stream.pos() - startPosition);
 		}
 	}
+
+	if (hasForeColor) {
+		sprite.updateForeColor();
+		sprite._copyBackMask |= kSCBForeColor;
+	}
+	if (hasBackColor) {
+		sprite.updateBackColor();
+		sprite._copyBackMask |= kSCBBackColor;
+	}
 }
 
 void writeSpriteDataD7(Common::SeekableWriteStream *writeStream, Sprite &sprite) {
 	writeStream->writeByte(sprite._spriteType);				// 0
 	writeStream->writeByte(sprite._inkData);				// 1
-	writeStream->writeByte(sprite._foreColor);				// 2
-	writeStream->writeByte(sprite._backColor);				// 3
+	writeStream->writeByte(sprite._fgColorR);				// 2
+	writeStream->writeByte(sprite._bgColorR);				// 3
 	writeStream->writeSint16BE(sprite._castId.castLib);		// 4, 5
 	writeStream->writeUint16BE(sprite._castId.member);		// 6, 7
 	writeStream->writeUint32BE(sprite._spriteListIdx);		// 8, 9, 10, 11

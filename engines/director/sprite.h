@@ -28,6 +28,7 @@ namespace Director {
 
 class Frame;
 class BitmapCastMember;
+class ColorObject;
 class ShapeCastMember;
 class TextCastMember;
 
@@ -76,6 +77,12 @@ enum ThicknessFlags {
 // data we keep track of what fields have changed, so that the frame can be
 // stored as a full copy but applied as a delta.
 
+// In _colorcode, D7+
+enum {
+	kForeColorIsRGB = 0x10,
+	kBackColorIsRGB = 0x20
+};
+
 enum SpriteCopyBackMask {
 	kSCBNoMask = -1,
 	kSCBScriptId = 0x00001,
@@ -121,6 +128,13 @@ public:
 	void setPattern(uint16 pattern);
 
 	void setCast(CastMemberID memberID, bool replaceDims = true);
+
+	// D7+, colors are palette indexes or RGB
+	void updateForeColor();
+	void updateBackColor();
+	int getColorIndex(bool isBack) const;
+	Datum getColor(bool isBack) const;
+	void setColor(bool isBack, const ColorObject &color);
 	bool isQDShape();
 	Graphics::Surface *getQDMatte();
 	void createQDMatte();
@@ -194,8 +208,10 @@ public:
 
 	// D7+
 	byte _flags;
-	byte _fgColorG, _fgColorB;		// R component sits in _foreColor
-	byte _bgColorG, _bgColorB;		// R component sits in _backColor
+	// Colors as they are in the score, _foreColor and _backColor follow them.
+	// R is the palette index, unless _colorcode tells that it is an RGB color.
+	byte _fgColorR, _fgColorG, _fgColorB;
+	byte _bgColorR, _bgColorG, _bgColorB;
 	int32 _angleRot;
 	int32 _angleSkew;
 

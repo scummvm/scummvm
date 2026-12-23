@@ -69,7 +69,22 @@ int DirectorEngine::getColorIndex(uint32 color) {
 			return i;
 
 	// The palette has changed since
-	return Graphics::Palette(_currentPalette, 256).findBestColor(r, g, b);
+	return findColorIndex(r, g, b);
+}
+
+int DirectorEngine::findColorIndex(byte r, byte g, byte b) const {
+	int result = 0;
+	int best = std::numeric_limits<int>::max();
+	// Of equal ones it is 0, which is white, or else the last
+	for (int i = 0; i < 256 && (best || result); i++) {
+		const int dr = _currentPalette[i * 3] - r, dg = _currentPalette[i * 3 + 1] - g, db = _currentPalette[i * 3 + 2] - b;
+		const int distance = dr * dr + dg * dg + db * db;
+		if (distance <= best) {
+			best = distance;
+			result = i;
+		}
+	}
+	return result;
 }
 
 void DirectorEngine::loadPatterns() {

@@ -487,11 +487,13 @@ void Channel::setCast(CastMemberID memberID) {
 	bool hasChanged = _sprite->_castId != memberID;
 
 	// Since D7, a sprite made in an empty channel is black on white, unless
-	// a color has been set before. Until then both colors are white.
-	const uint32 white = g_director->_wm->_colorWhite;
+	// a color has been set before. Until then both colors are white. Of an RGB
+	// foreColor only the first byte counts: green becomes yellow.
 	if (g_director->getVersion() >= 700 && !_sprite->_castId.member && _sprite->_spriteType == kInactiveSprite &&
-			_sprite->_foreColor == white && _sprite->_backColor == white && g_director->getCurrentMovie()->getCastMember(memberID))
-		_sprite->_foreColor = g_director->_wm->_colorBlack;
+			!_sprite->_fgColorR && !_sprite->_bgColorR && !(_sprite->_colorcode & kBackColorIsRGB) && g_director->getCurrentMovie()->getCastMember(memberID)) {
+		_sprite->_fgColorR = 255;
+		_sprite->updateForeColor();
+	}
 
 	// Replace the cast member in the sprite.
 	// Only change the dimensions if the "stretch" flag is set,

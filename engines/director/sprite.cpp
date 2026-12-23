@@ -31,6 +31,7 @@
 #include "director/castmember/movie.h"
 #include "director/castmember/shape.h"
 #include "director/castmember/text.h"
+#include "director/lingo/lingo-values.h"
 #include "director/lingo/xtras-cast/textxtra.h"
 
 namespace Director {
@@ -87,8 +88,8 @@ void Sprite::reset() {
 
 	// D7+
 	_flags = 0;
-	_fgColorG = _fgColorB = 0;
-	_bgColorG = _bgColorB = 0;
+	_fgColorR = _fgColorG = _fgColorB = 0;
+	_bgColorR = _bgColorG = _bgColorB = 0;
 	_angleRot = 0;
 	_angleSkew = 0;
 }
@@ -144,8 +145,10 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_spriteListIdx = sprite._spriteListIdx;
 
 	_flags = sprite._flags;
+	_fgColorR = sprite._fgColorR;
 	_fgColorG = sprite._fgColorG;
 	_fgColorB = sprite._fgColorB;
+	_bgColorR = sprite._bgColorR;
 	_bgColorG = sprite._bgColorG;
 	_bgColorB = sprite._bgColorB;
 	_angleRot = sprite._angleRot;
@@ -646,6 +649,52 @@ Common::String Sprite::formatInfo() {
 		_puppet, _moveable);
 }
 
+void Sprite::updateForeColor() {
+	_foreColor = _colorcode & kForeColorIsRGB ? g_director->_wm->findBestColor(_fgColorR, _fgColorG, _fgColorB) : g_director->transformColor(_fgColorR);
+}
+
+void Sprite::updateBackColor() {
+	_backColor = _colorcode & kBackColorIsRGB ? g_director->_wm->findBestColor(_bgColorR, _bgColorG, _bgColorB) : g_director->transformColor(_bgColorR);
+}
+
+int Sprite::getColorIndex(bool isBack) const {
+	const uint32 color = isBack ? _backColor : _foreColor;
+	const byte index = isBack ? _bgColorR : _fgColorR;
+	if (_colorcode & (isBack ? kBackColorIsRGB : kForeColorIsRGB) && g_director->getVersion() >= 700)
+		return isBack ? g_director->findColorIndex(_bgColorR, _bgColorG, _bgColorB) : g_director->findColorIndex(_fgColorR, _fgColorG, _fgColorB);
+	// Several indexes may have the same color
+	if (g_director->transformColor(index) == color)
+		return index;
+	return g_director->getColorIndex(color);
+}
+
+Datum Sprite::getColor(bool isBack) const {
+	if (isBack)
+		return Datum(_colorcode & kBackColorIsRGB ? new ColorObject(_bgColorR, _bgColorG, _bgColorB) : new ColorObject(_bgColorR));
+	return Datum(_colorcode & kForeColorIsRGB ? new ColorObject(_fgColorR, _fgColorG, _fgColorB) : new ColorObject(_fgColorR));
+}
+
+void Sprite::setColor(bool isBack, const ColorObject &color) {
+	byte r = color.getPaletteIndex(), g = 0, b = 0;
+	const bool isRGB = color.getPaletteIndex() < 0;
+	if (isRGB)
+		color.getRGB(r, g, b);
+
+	const byte flag = isBack ? kBackColorIsRGB : kForeColorIsRGB;
+	_colorcode = isRGB ? _colorcode | flag : _colorcode & ~flag;
+	if (isBack) {
+		_bgColorR = r;
+		_bgColorG = g;
+		_bgColorB = b;
+		updateBackColor();
+	} else {
+		_fgColorR = r;
+		_fgColorG = g;
+		_fgColorB = b;
+		updateForeColor();
+	}
+}
+
 void Sprite::replaceFrom(Sprite *nextSprite) {
 	if (!nextSprite)
 		return;
@@ -684,13 +733,17 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 	}
 	if (!getAutoPuppet(kAPForeColor) && (nextSprite->_copyBackMask & kSCBForeColor)) {
 		_foreColor = nextSprite->_foreColor;
+		_fgColorR = nextSprite->_fgColorR;
 		_fgColorB = nextSprite->_fgColorB;
 		_fgColorG = nextSprite->_fgColorG;
+		_colorcode = (_colorcode & ~kForeColorIsRGB) | (nextSprite->_colorcode & kForeColorIsRGB);
 	}
 	if (!getAutoPuppet(kAPBackColor) && (nextSprite->_copyBackMask & kSCBBackColor)) {
 		_backColor = nextSprite->_backColor;
+		_bgColorR = nextSprite->_bgColorR;
 		_bgColorB = nextSprite->_bgColorB;
 		_bgColorG = nextSprite->_bgColorG;
+		_colorcode = (_colorcode & ~kBackColorIsRGB) | (nextSprite->_colorcode & kBackColorIsRGB);
 	}
 	if (!getAutoPuppet(kAPCast)) {
 		if (nextSprite->_copyBackMask & kSCBCastId) {
@@ -715,7 +768,9 @@ void Sprite::replaceFrom(Sprite *nextSprite) {
 		_width = nextSprite->_width;
 	}
 	if (!getAutoPuppet(kAPMoveable) && (nextSprite->_copyBackMask & kSCBMoveable)) {
-		_colorcode = nextSprite->_colorcode;
+		// These belong to the colors, which may be puppets
+		const byte colorFlags = kForeColorIsRGB | kBackColorIsRGB;
+		_colorcode = (nextSprite->_colorcode & ~colorFlags) | (_colorcode & colorFlags);
 		_editable = nextSprite->_editable;
 		_moveable = nextSprite->_moveable;
 	}
