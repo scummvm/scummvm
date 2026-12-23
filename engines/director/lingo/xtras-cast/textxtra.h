@@ -48,15 +48,44 @@ struct StyleRun {
 	int size = 12;
 	byte slant = 0;		// MacFont style bits
 	uint16 color[3] = { 0, 0, 0 };
+	int charSpacing = 0;
 
 	bool isSame(const StyleRun &other) const;
+};
+
+// As in the files
+enum {
+	kAlignLeft,
+	kAlignCenter,
+	kAlignRight,
+	kAlignFull
+};
+
+enum {
+	kTabLeft = 1,
+	kTabCenter,
+	kTabRight,
+	kTabDecimal,
+	kDefaultTabWidth = 24
+};
+
+struct Tab {
+	int type = kTabLeft;
+	int position = 0;
+};
+
+struct ParagraphStyle {
+	int alignment = kAlignLeft;
+	int topSpacing = 0, bottomSpacing = 0;
+	int firstIndent = 0, leftIndent = 0, rightIndent = 0;	// The first one is added to the left one
+	int lineHeight = 0;		// 0 if it depends on the font
+	Common::Array<Tab> tabs;
 };
 
 struct Document {
 	Common::String text;
 	Common::Array<StyleRun> styles;		// Sorted, at least one
-	int alignment = 0;					// Graphics::TextAlign
-	int lineHeight = 0;					// 0 if it depends on the font
+	Common::Array<ParagraphStyle> paragraphs;	// One for each
 };
 
 // The 3D mode in the data of a member (D8.5+)
@@ -67,11 +96,11 @@ enum {
 	k3DDataSize = 432
 };
 
-// The characters of a line, and its size
+// The characters of a line without its line break, and where it is
 struct Line {
 	uint start, end;
-	float width;
-	int ascent, height;
+	Common::Array<int> positions;	// Of each character, and of the end
+	int top, baseline, baseline3D, bottom;
 };
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
@@ -132,13 +161,21 @@ public:
 	// Parts of the text. The new text gets the style of what it replaces, or of
 	// the character before it.
 	void replaceText(uint start, uint end, const Common::U32String &text);
-	Datum getStyleProp(uint position, const Common::String &propName) const;
+	static bool isStyleProp(const Common::String &propName);
+	Datum getStyleProp(uint start, uint end, const Common::String &propName) const;
 	void setStyleProp(uint start, uint end, const Common::String &propName, const Datum &value);
+
+	// Characters and lines are counted from 1
+	Common::Point getCharLocation(int position);
+	int getCharAt(const Common::Point &location);
+	int getLineLocation(int number);
+	int getLineAt(int y);
 
 	Common::U32String _text;
 
 private:
-	Common::U32String getFormattedText(bool isBlack = false) const;
+	void drawText(Graphics::ManagedSurface &surface, bool isBlack) const;
+	uint getParagraph(uint position) const;
 
 	uint findStyle(uint position) const;
 	uint splitStyle(uint position);
@@ -154,8 +191,7 @@ private:
 	Common::Array<TextXtra::Line> getLines(Common::Array<const Graphics::Font *> &fonts, bool hasOutlines) const;
 
 	Common::Array<TextXtra::StyleRun> _styles;
-	int _alignment = 0;
-	int _lineHeight = 0;
+	Common::Array<TextXtra::ParagraphStyle> _paragraphs;	// One for each
 	int _boxType = 0;			// See boxTypeNames, the height only follows the text with the first one
 
 	bool _is3D = false;				// Never without a renderer

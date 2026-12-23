@@ -55,6 +55,7 @@
 #ifdef USE_DIRECTOR_3D
 #include "director/lingo/xtras-cast/shockwave3dservices.h"
 #endif
+#include "director/lingo/xtras-cast/textxtra.h"
 
 #include "image/pict.h"
 
@@ -4814,31 +4815,45 @@ void LB::b_setContentsBefore(int nargs) {
 	putContents(LC::c_putbefore);
 }
 
+// For the functions "member.charPosToLoc(5)" and so on. Fields do not have them yet.
+static TextXtraCastMember *popTextXtra(const char *name, int nargs, Datum &value) {
+	int start, end;
+	TextXtraCastMember *member = nargs == 2 ? g_lingo->getTextXtraRange(g_lingo->peek(1), start, end) : nullptr;
+	if (!member) {
+		g_lingo->printSTUBWithArglist(name, nargs);
+		g_lingo->dropStack(nargs);
+		return nullptr;
+	}
+	value = g_lingo->pop();
+	g_lingo->pop();
+	return member;
+}
+
 void LB::b_charPosToLoc(int nargs) {
-	g_lingo->printSTUBWithArglist("b_charPosToLoc", nargs);
-	g_lingo->dropStack(nargs);
-	Datum res(Common::Point(0, 0));
+	Datum value;
+	TextXtraCastMember *member = popTextXtra("b_charPosToLoc", nargs, value);
+	Datum res(member ? member->getCharLocation(value.asInt()) : Common::Point(0, 0));
 	g_lingo->push(res);
 }
 
 void LB::b_linePosToLocV(int nargs) {
-	g_lingo->printSTUBWithArglist("b_linePosToLocV", nargs);
-	g_lingo->dropStack(nargs);
-	Datum res(0);
+	Datum value;
+	TextXtraCastMember *member = popTextXtra("b_linePosToLocV", nargs, value);
+	Datum res(member ? member->getLineLocation(value.asInt()) : 0);
 	g_lingo->push(res);
 }
 
 void LB::b_locToCharPos(int nargs) {
-	g_lingo->printSTUBWithArglist("b_locToCharPos", nargs);
-	g_lingo->dropStack(nargs);
-	Datum res(0);
+	Datum value;
+	TextXtraCastMember *member = popTextXtra("b_locToCharPos", nargs, value);
+	Datum res(member ? member->getCharAt(value.asPoint()) : 0);
 	g_lingo->push(res);
 }
 
 void LB::b_locVToLinePos(int nargs) {
-	g_lingo->printSTUBWithArglist("b_locVToLinePos", nargs);
-	g_lingo->dropStack(nargs);
-	Datum res(0);
+	Datum value;
+	TextXtraCastMember *member = popTextXtra("b_locVToLinePos", nargs, value);
+	Datum res(member ? member->getLineAt(value.asInt()) : 0);
 	g_lingo->push(res);
 }
 

@@ -2692,7 +2692,7 @@ Datum Lingo::getChunkProp(Datum &chunk, const Common::String &propName) {
 		const TextXtraCastMember *member = getTextXtraRange(chunk, first, last);
 		if (!member)
 			member = getTextXtraRange(getChunkMember(chunk), last, first);
-		return member->getStyleProp(first, propName);
+		return member->getStyleProp(first, MAX(first, last), propName);
 	}
 
 	const Common::String key = Common::String::format("%d%s", kTheChunk, propName.c_str());
