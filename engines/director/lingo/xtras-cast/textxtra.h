@@ -35,8 +35,24 @@ class XtraCastMember;
 
 namespace TextXtra {
 
+// The first character of a style, and what it looks like
+struct StyleRun {
+	uint start = 0;
+	Common::String font;
+	int size = 12;
+	byte slant = 0;		// MacFont style bits
+	uint16 color[3] = { 0, 0, 0 };
+};
+
+struct Document {
+	Common::String text;
+	Common::Array<StyleRun> styles;		// Sorted, at least one
+	int alignment = 0;					// Graphics::TextAlign
+	int lineHeight = 0;					// 0 if it depends on the font
+};
+
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
-bool decodeXMED(const Common::Array<byte> &data, Common::String &text);
+bool decodeXMED(const Common::Array<byte> &data, Document &document);
 bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect);
 
 } // End of namespace TextXtra
@@ -63,6 +79,13 @@ public:
 	Common::String formatInfo() override;
 
 	Common::U32String _text;
+
+private:
+	Common::U32String getFormattedText() const;
+
+	Common::Array<TextXtra::StyleRun> _styles;
+	int _alignment = 0;
+	int _lineHeight = 0;
 };
 
 } // End of namespace Director
