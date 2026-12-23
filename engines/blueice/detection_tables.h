@@ -142,7 +142,7 @@ const ADGameDescription gameDescriptions[] = {
 	{
 		"blueice",
 		nullptr,
-		AD_ENTRY1s("blueice/music/music00.raw", "df2aff68c574619f729a6eb7a254face", 73098),
+		AD_ENTRY1s("blueice/music/music00.raw", "6bf95a48f366bdf8af3a198c7b723c77", 73098),
 		Common::EN_ANY,
 		Common::kPlatformDOS,
 		ADGF_PIRATED,
