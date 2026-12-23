@@ -129,7 +129,8 @@ public:
 	virtual void setup();
 
 	/** The scroll of the strip when the cursor is at the top or the bottom */
-	void scrollFilm(const Common::Point &pos);
+	void scrollFilm(const Common::Point &pos, bool holding = false);
+	void scrollPause();
 	/** Scene_draw, the overlay and vrtFlush */
 	void redraw();
 	/** msg_dispatch of the message of the kind */

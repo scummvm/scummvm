@@ -163,6 +163,8 @@ public:
 
 	// ---- the input (app_windowProc 42EB60) ----
 
+	/** Takes the pending events, which also moves the cursor position, to be handled later */
+	void queueEvents();
 	/** The events of the engine go to the game in the order they came */
 	void handleEvents();
 	/** The keys and the mouse of the original window; false when the game ended */

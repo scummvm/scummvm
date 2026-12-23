@@ -1089,12 +1089,17 @@ void Runtime::reportSelfTest() {
 }
 
 // the messages of the window wait in a list: a movie takes the keys it reads, the rest comes after
+void Runtime::queueEvents() {
+	Common::Event event;
+
+	while (_vm->_system->getEventManager()->pollEvent(event))
+		_events.push_back(event);
+}
+
 void Runtime::handleEvents() {
 	Common::Event event;
-	Common::EventManager *eventMan = _vm->_system->getEventManager();
 
-	while (eventMan->pollEvent(event))
-		_events.push_back(event);
+	queueEvents();
 
 	while (!_events.empty() && !_modalRunning) {
 		event = _events.front();

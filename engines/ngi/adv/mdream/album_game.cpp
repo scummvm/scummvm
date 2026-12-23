@@ -509,7 +509,7 @@ bool AlbumGame::mouseMove(const Common::Point &pos) {
 		}
 	}
 
-	scrollFilm(pos);
+	scrollFilm(pos, _grabbed != nullptr);
 
 	return true;
 }

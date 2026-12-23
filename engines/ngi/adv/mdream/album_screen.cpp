@@ -568,24 +568,34 @@ bool AlbumScreen::mouseMove(const Common::Point &pos) {
 	return true;
 }
 
+// a row of the strip at a time: the player can stop it, and the cursor is read again
+void AlbumScreen::scrollPause() {
+	g_system->delayMillis(2 * kFrameMs);
+	rt()->queueEvents();
+}
+
 // the part of the mouse move handlers that scrolls the strip at the edges of the screen
-void AlbumScreen::scrollFilm(const Common::Point &pos) {
+void AlbumScreen::scrollFilm(const Common::Point &pos, bool holding) {
 	if (pos.x >= 200)
 		return;
 
+	// wider than the 20 pixels of the original, hard to hit; kept at 20 to drop a piece in the end places
+	const int edge = holding ? 20 : 40;
+	const int bottom = kScreenHeight - edge;
 	const int count = _film->_slots.size();
 
-	if (pos.y >= 20) {
-		if (pos.y > 460 && count - kFilmRows + 1 > _film->_first) {
+	if (pos.y >= edge) {
+		if (pos.y > bottom && count - kFilmRows + 1 > _film->_first) {
 			do {
 				if (count - kFilmRows + 1 <= _film->_first)
 					break;
 
 				_film->scrollBy(-1, true, nullptr);
+				scrollPause();
 
 				if (cursorPos().x > 200)
 					break;
-			} while (cursorPos().y >= 460);
+			} while (cursorPos().y >= bottom);
 
 			_film->bounce(-1, true, nullptr);
 		}
@@ -595,10 +605,11 @@ void AlbumScreen::scrollFilm(const Common::Point &pos) {
 				break;
 
 			_film->scrollBy(1, true, nullptr);
+			scrollPause();
 
 			if (cursorPos().x > 200)
 				break;
-		} while (cursorPos().y <= 20);
+		} while (cursorPos().y <= edge);
 
 		_film->bounce(1, true, nullptr);
 	}
