@@ -485,6 +485,8 @@ static void updateVideoSize(Sprite *sprite) {
 	if (sprite->_stretch)
 		return;
 	const Common::Rect rect = sprite->_cast->getInitialRect();
+	if (rect.isEmpty())
+		return;
 	sprite->_width = rect.width();
 	sprite->_height = rect.height();
 }

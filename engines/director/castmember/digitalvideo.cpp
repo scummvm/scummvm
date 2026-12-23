@@ -380,8 +380,8 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 		_video->setDitheringPalette(_ditheringPalette);
 	}
 
-	if (_video) {
-		// Setting the initial rect to the actual movie dimensions
+	if (_video && _video->getWidth() && _video->getHeight()) {
+		// Setting the initial rect to the actual movie dimensions, which are empty for sound only
 		_initialRect.setWidth(_video->getWidth());
 		_initialRect.setHeight(_video->getHeight());
 	}
