@@ -999,6 +999,36 @@ void Score::incrementFilmLoops() {
 	}
 }
 
+// Several sprites may show the same member, but the first one which is updated
+// resets the flag of the member. So it has to be set again for the others.
+class ModifiedMembers {
+public:
+	ModifiedMembers(const Common::Array<Channel *> &channels) : _channels(channels), _members(channels.size()) {
+		for (uint i = 0; i < channels.size(); i++) {
+			CastMember *member = channels[i]->_sprite->_cast;
+			_members[i] = member && member->isModified() ? member : nullptr;
+		}
+	}
+
+	bool begin(uint i) {
+		if (!isShown(i) || _members[i]->isModified())
+			return false;
+		_members[i]->setModified(true);
+		return true;
+	}
+
+	void end(uint i) {
+		if (isShown(i))
+			_members[i]->setModified(false);
+	}
+
+private:
+	bool isShown(uint i) const { return _members[i] && _channels[i]->_sprite->_cast == _members[i]; }
+
+	const Common::Array<Channel *> &_channels;
+	Common::Array<CastMember *> _members;
+};
+
 void Score::updateSprites(RenderMode mode, bool withClean) {
 	if (_window->_newMovieStarted)
 		mode = kRenderForceUpdate;
@@ -1011,8 +1041,10 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 	_movie->_currentKeyDownSpriteScriptID = CastMemberID();
 	_movie->_currentKeyDownSpriteImmediate = false;
 
+	ModifiedMembers modified(_channels);
 	for (uint16 i = 0; i < _channels.size(); i++) {
 		Channel *channel = _channels[i];
+		const bool isShared = modified.begin(i);
 		Sprite *currentSprite = channel->_sprite;
 		Sprite *nextSprite = _currentFrame->_sprites[i];
 
@@ -1061,6 +1093,8 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		} else {
 			channel->setClean(nextSprite, true);
 		}
+		if (isShared)
+			modified.end(i);
 
 		// update editable text channel after we render the sprites. because for the current frame, we may get those sprites only when we finished rendering
 		// (because we are creating widgets and setting active state when we rendering sprites)
@@ -1533,6 +1567,7 @@ void Score::renderCursor(Common::Point pos, bool forceUpdate) {
 }
 
 void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
+	ModifiedMembers modified(_channels);
 	for (uint16 i = 0; i < _channels.size(); i++) {
 		Channel *channel = _channels[i];
 		CastMember *cast = channel->_sprite->_cast;
@@ -1541,9 +1576,14 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 		// Asset Xtras are drawn once per frame, or by updateStage
 		if (isScriptRunning && cast && cast->_type == kCastXtra)
 			continue;
-		if (cast && (cast->_type != kCastDigitalVideo || hasVideoPlayback) && cast->isModified()) {
-			channel->replaceWidget();
-			channel->setNeedsDraw();
+		if (cast && (cast->_type != kCastDigitalVideo || hasVideoPlayback)) {
+			const bool isShared = modified.begin(i);
+			if (cast->isModified()) {
+				channel->replaceWidget();
+				channel->setNeedsDraw();
+			}
+			if (isShared)
+				modified.end(i);
 		}
 	}
 }
