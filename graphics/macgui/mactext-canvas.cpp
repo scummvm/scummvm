@@ -1093,7 +1093,7 @@ void MacTextCanvas::recalcDims() {
 int MacTextCanvas::getAlignOffset(int row) {
 	int alignOffset = 0;
 	if (_textAlignment == kTextAlignRight)
-		alignOffset = MAX<int>(0, _maxWidth - getLineWidth(row) - 1);
+		alignOffset = MAX<int>(0, _maxWidth - getLineWidth(row) - (isWindowsLine(row) ? 0 : 1));
 	else if (_textAlignment == kTextAlignCenter) {
 		int width = getLineWidth(row);
 		const MacTextLine &line = _text[row];
