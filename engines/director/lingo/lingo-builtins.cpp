@@ -4120,9 +4120,15 @@ void LB::b_updateFrame(int nargs) {
 ///////////////////
 // Point
 ///////////////////
+// Points and rects keep the fractions of their arguments in D7+
+static Datum popCoordinate() {
+	const Datum d = g_lingo->pop();
+	return g_director->getVersion() >= 700 && d.type == FLOAT ? d : Datum(d.asInt());
+}
+
 void LB::b_point(int nargs) {
-	Datum y(g_lingo->pop().asInt());
-	Datum x(g_lingo->pop().asInt());
+	Datum y = popCoordinate();
+	Datum x = popCoordinate();
 	Datum d;
 
 	d.u.farr = new FArray;
@@ -4138,10 +4144,10 @@ void LB::b_rect(int nargs) {
 	Datum d(0);
 
 	if (nargs == 4) {
-		Datum bottom(g_lingo->pop().asInt());
-		Datum right(g_lingo->pop().asInt());
-		Datum top(g_lingo->pop().asInt());
-		Datum left(g_lingo->pop().asInt());
+		Datum bottom = popCoordinate();
+		Datum right = popCoordinate();
+		Datum top = popCoordinate();
+		Datum left = popCoordinate();
 
 		d.u.farr = new FArray;
 		d.u.farr->arr.push_back(left);

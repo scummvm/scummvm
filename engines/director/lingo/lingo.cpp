@@ -1143,7 +1143,8 @@ int Datum::asInt() const {
 		res = u.i;
 		break;
 	case FLOAT:
-		if (g_director->getVersion() < 400) {
+		// D4 to D6 cut the fraction
+		if (g_director->getVersion() < 400 || g_director->getVersion() >= 700) {
 			res = round(u.f);
 		} else {
 			res = (int)u.f;
