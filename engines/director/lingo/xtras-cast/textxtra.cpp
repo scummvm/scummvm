@@ -2080,7 +2080,7 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		return CastMember::getProp(propName);
 
 	Graphics::Surface *image = getRGBImage();
-	const Datum result(new ImageObject(*image, 32, nullptr, 0));
+	const Datum result(new ImageObject(*image));
 	image->free();
 	delete image;
 	return result;

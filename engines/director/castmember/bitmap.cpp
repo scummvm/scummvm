@@ -1073,6 +1073,75 @@ CollisionTest BitmapCastMember::isWithin(const Common::Rect &bbox, const Common:
 	return kCollisionYes;
 }
 
+void BitmapCastMember::fitToPicture() {
+	// Recenter the registration point on the new image, rounded down.
+	_initialRect = Common::Rect(_picture->_surface.w, _picture->_surface.h);
+	_regX = _picture->_surface.w / 2;
+	_regY = _picture->_surface.h / 2;
+
+	// The castId is unchanged, so resize the sprites showing this cast.
+	Movie *movie = g_director->getCurrentMovie();
+	Score *score = movie ? movie->getScore() : nullptr;
+	if (score) {
+		for (uint i = 0; i < score->_channels.size(); i++) {
+			Channel *ch = score->_channels[i];
+			if (ch && ch->_sprite && ch->_sprite->_cast == this && !ch->_sprite->_stretch) {
+				ch->_sprite->_width = _initialRect.width();
+				ch->_sprite->_height = _initialRect.height();
+				ch->setDirty();
+			}
+		}
+	}
+}
+
+Graphics::Surface *BitmapCastMember::getImageSurface() {
+	load();
+	if (!_picture || !_picture->_surface.format.bytesPerPixel)
+		return nullptr;
+
+	Graphics::Surface &surface = _picture->_surface;
+	if (surface.format.bytesPerPixel > 1 && surface.format != Graphics::PixelFormat::createFormatRGBA32())
+		surface.convertToInPlace(Graphics::PixelFormat::createFormatRGBA32());
+	return &surface;
+}
+
+void BitmapCastMember::setImage(const ImageObject &image) {
+	// It can be the one of this member
+	Picture *picture = new Picture();
+	picture->_surface.copyFrom(image.getSurface());
+	delete _picture;
+	_picture = picture;
+
+	_loaded = true;
+	_external = false;
+	_clut = image.getClut();
+	_bitsPerPixel = image.getDepth();
+	_pitch = _picture->_surface.pitch;
+	setProp("useAlpha", Datum((int)image.getUseAlpha()));
+	fitToPicture();
+	setImageModified();
+}
+
+void BitmapCastMember::setImageModified() {
+	// These were made from the old pixels
+	if (_ditheredImg) {
+		_ditheredImg->free();
+		delete _ditheredImg;
+		_ditheredImg = nullptr;
+	}
+	if (_matte) {
+		_matte->free();
+		delete _matte;
+		_matte = nullptr;
+	}
+	_noMatte = false;
+
+	// The first sprite which is drawn resets the modified flag
+	setModified(true);
+	if (Movie *movie = g_director->getCurrentMovie())
+		movie->getScore()->invalidateRectsForMember(this);
+}
+
 void BitmapCastMember::getPaletteColors(const byte *&colors, uint &count) {
 	const PaletteV4 *palette = _clut.isNull() ? nullptr : g_director->getPalette(_clut);
 	if (_bitsPerPixel == 2)
@@ -1090,24 +1159,6 @@ Graphics::Surface *BitmapCastMember::getRGBImage() {
 	uint count;
 	getPaletteColors(colors, count);
 	return _picture->_surface.convertTo(Graphics::PixelFormat::createFormatRGBA32(), colors, count);
-}
-
-Datum BitmapCastMember::getImage() {
-	load();
-	if (!_picture || !_picture->_surface.getPixels()) {
-		g_lingo->lingoError("Member %s has no image", _name.c_str());
-		return Datum();
-	}
-	const byte *colors;
-	uint count;
-	getPaletteColors(colors, count);
-	if (_picture->_surface.format.bytesPerPixel == 1)
-		return Datum(new ImageObject(_picture->_surface, MIN<int>(_bitsPerPixel, 8), colors, count));
-	Graphics::Surface *image = getRGBImage();
-	Datum result(new ImageObject(*image, MAX<int>(_bitsPerPixel, 16), colors, count));
-	image->free();
-	delete image;
-	return result;
 }
 
 // Properties which are bits of _updateFlags, D7+
@@ -1137,7 +1188,7 @@ bool BitmapCastMember::hasProp(const Common::String &propName) {
 
 Datum BitmapCastMember::getProp(const Common::String &propName) {
 	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
-		return getImage();
+		return Datum(new ImageObject(CastMemberID(_castId, _cast->_castLibID)));
 	if (g_director->getVersion() >= 700) {
 		if (propName.equalsIgnoreCase("alphaThreshold"))
 			return Datum((int)_alphaThreshold);
@@ -1149,6 +1200,13 @@ Datum BitmapCastMember::getProp(const Common::String &propName) {
 }
 
 void BitmapCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) {
+		if (const ImageObject *image = LingoValues::toImage(value))
+			setImage(*image);
+		else
+			g_lingo->lingoError("Image expected");
+		return;
+	}
 	if (g_director->getVersion() >= 700) {
 		if (propName.equalsIgnoreCase("alphaThreshold")) {
 			_alphaThreshold = value.asInt();
@@ -1205,58 +1263,7 @@ Datum BitmapCastMember::getField(int field) {
 		}
 		break;
 	case kThePaletteRef:
-		if (_clut.castLib > 0) {
-			d = _clut;
-		} else if (_clut.castLib == -1) {
-			switch (_clut.member) {
-			case kClutSystemMac:
-				d = Datum("systemMac");
-				d.type = SYMBOL;
-				break;
-			case kClutSystemWin:
-				d = Datum("systemWinDir4");
-				d.type = SYMBOL;
-				break;
-			case kClutSystemWinD5:
-				d = Datum("systemWin");
-				d.type = SYMBOL;
-				break;
-			case kClutGrayscale:
-				d = Datum("grayscale");
-				d.type = SYMBOL;
-				break;
-			case kClutMetallic:
-				d = Datum("metallic");
-				d.type = SYMBOL;
-				break;
-			case kClutNTSC:
-				d = Datum("NTSC");
-				d.type = SYMBOL;
-				break;
-			case kClutPastels:
-				d = Datum("pastels");
-				d.type = SYMBOL;
-				break;
-			case kClutRainbow:
-				d = Datum("rainbow");
-				d.type = SYMBOL;
-				break;
-			case kClutVivid:
-				d = Datum("vivid");
-				d.type = SYMBOL;
-				break;
-			case kClutWeb216:
-				d = Datum("web216");
-				d.type = SYMBOL;
-				break;
-			case kClutVGA:
-				d = Datum("vga");
-				d.type = SYMBOL;
-				break;
-			default:
-				break;
-			}
-		}
+		d = getPaletteRef(_clut);
 		break;
 	case kThePicture:
 		d.type = PICTUREREF;
@@ -1331,24 +1338,7 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 			// This is a random PICT from somewhere,
 			// set the external flag so we remap the palette.
 			_external = true;
-			// Recenter the registration point on the new image, rounded down.
-			_initialRect = Common::Rect(_picture->_surface.w, _picture->_surface.h);
-			_regX = _picture->_surface.w / 2;
-			_regY = _picture->_surface.h / 2;
-
-			// The castId is unchanged, so resize the sprites showing this cast.
-			Movie *movie = g_director->getCurrentMovie();
-			Score *score = movie ? movie->getScore() : nullptr;
-			if (score) {
-				for (uint i = 0; i < score->_channels.size(); i++) {
-					Channel *ch = score->_channels[i];
-					if (ch && ch->_sprite && ch->_sprite->_cast == this && !ch->_sprite->_stretch) {
-						ch->_sprite->_width = _initialRect.width();
-						ch->_sprite->_height = _initialRect.height();
-						ch->setDirty();
-					}
-				}
-			}
+			fitToPicture();
 		} else {
 			warning("BitmapCastMember::setField(): Wrong Datum type %d for kThePicture (or nullptr)", d.type);
 		}

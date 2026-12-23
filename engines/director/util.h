@@ -106,6 +106,8 @@ uint16 humanVersion(uint16 ver);
 
 // Of the built-in palettes, like #systemMac. The ID is not changed for unknown ones.
 void getPaletteBySymbol(const Common::String &name, CastMemberID &id);
+// The other way round, for paletteRef. Palettes in a cast are member references.
+Datum getPaletteRef(const CastMemberID &id);
 
 Common::Platform platformFromID(uint16 id);
 

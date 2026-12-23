@@ -467,7 +467,7 @@ Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {
 		Graphics::Surface *picture = getRGBImage();
 		if (!picture)
 			return Datum();
-		ImageObject *image = new ImageObject(*picture, 32, nullptr, 0);
+		ImageObject *image = new ImageObject(*picture);
 		image->setAlpha(255);
 		image->setUseAlpha(false);
 		picture->free();

@@ -454,28 +454,83 @@ bool TransformObject::binaryOp(char op, const Datum &d1, const Datum &d2, Datum 
 
 // Images
 
-ImageObject::ImageObject(int width, int height, int depth, bool hasAlpha, const byte *palette, uint paletteSize) :
+static BitmapCastMember *getBitmap(const CastMemberID &id) {
+	Movie *movie = g_director->getCurrentMovie();
+	CastMember *member = movie ? movie->getCastMember(id) : nullptr;
+	return member && !member->_erase && member->_type == kCastBitmap ? static_cast<BitmapCastMember *>(member) : nullptr;
+}
+
+ImageObject::ImageObject(int width, int height, int depth, bool hasAlpha, const CastMemberID &clut) :
 		ValueObject("image"), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(depth), _hasAlpha(hasAlpha) {
-	setPalette(palette, paletteSize);
+	setClut(clut);
 	_surface->create(width, height, isIndexed() ? Graphics::PixelFormat::createFormatCLUT8() : Graphics::PixelFormat::createFormatRGBA32());
 	fill(Common::Rect(width, height), isIndexed() ? 0 : 0xffffffff);
 }
 
-ImageObject::ImageObject(const Graphics::Surface &surface, int depth, const byte *palette, uint paletteSize) :
-		ValueObject("image"), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(depth), _hasAlpha(depth == 32) {
-	setPalette(palette, paletteSize);
+ImageObject::ImageObject(const Graphics::Surface &surface) :
+		ValueObject("image"), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(32), _hasAlpha(true) {
+	setClut(g_director->getCurrentMovie()->_defaultPalette);
 	_surface->copyFrom(surface);
 }
 
+ImageObject::ImageObject(const CastMemberID &memberID) :
+		ValueObject("image"), _memberID(memberID), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(0) {
+	update();
+}
+
 ImageObject::ImageObject(const ImageObject &src) :
-		ValueObject(src), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _palette(src._palette), _depth(src._depth), _hasAlpha(src._hasAlpha) {
+		ValueObject(src), _clut(src._clut), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _palette(src._palette), _depth(src._depth), _hasAlpha(src._hasAlpha) {
 	_surface->copyFrom(*src._surface);
+}
+
+bool ImageObject::update() {
+	if (_memberID.isNull())
+		return true;
+
+	BitmapCastMember *bitmap = getBitmap(_memberID);
+	Graphics::Surface *surface = bitmap ? bitmap->getImageSurface() : nullptr;
+	if (!surface) {
+		_surface = SurfacePtr(new Graphics::Surface(), Graphics::SurfaceDeleter());
+		return false;
+	}
+
+	if (surface != _surface.get())
+		_surface = SurfacePtr(surface, [](Graphics::Surface *) {});	// It belongs to the member
+	const int depth = surface->format.bytesPerPixel == 1 ? MIN<int>(bitmap->_bitsPerPixel, 8) : MAX<int>(bitmap->_bitsPerPixel, 16);
+	if (depth != _depth || bitmap->_clut != _clut) {
+		_depth = depth;
+		setClut(bitmap->_clut);
+	}
+	_hasAlpha = depth == 32 && (bitmap->_updateFlags & BitmapCastMember::kFlagFollowAlpha);
+	return true;
+}
+
+void ImageObject::setModified() {
+	if (!_memberID.isNull())
+		getBitmap(_memberID)->setImageModified();
+}
+
+void ImageObject::setUseAlpha(bool useAlpha) {
+	_hasAlpha = useAlpha;
+	if (!_memberID.isNull())
+		getBitmap(_memberID)->setProp("useAlpha", Datum((int)useAlpha));
 }
 
 // All the 256 entries are there. The ones after the end repeat the others, as
 // some of the images with less colors have pixels like 255 for the last one.
-void ImageObject::setPalette(const byte *palette, uint size) {
+void ImageObject::setClut(const CastMemberID &clut) {
 	static const byte blackAndWhite[] = { 255, 255, 255, 0, 0, 0 };
+	_clut = clut;
+	const PaletteV4 *entry = clut.isNull() ? nullptr : g_director->getPalette(clut);
+	if (_depth == 2) {
+		entry = &g_director->getLoaded4Palette();
+	} else if (_depth == 4) {
+		// The same ones as for drawing bitmaps
+		const auto &palettes = g_director->getLoaded16Palettes();
+		entry = &palettes.getVal(palettes.contains(clut) ? clut : CastMemberID(kClutSystemMac, -1));
+	}
+	const byte *palette = entry ? entry->palette : g_director->getPalette();
+	uint size = entry ? entry->length : g_director->getPaletteColorCount();
 	if (_depth == 1 || !palette || !size) {
 		palette = blackAndWhite;
 		size = 2;
@@ -512,6 +567,8 @@ bool ImageObject::getPixel(int x, int y, uint32 &pixel) const {
 		pixel &= (1 << _depth) - 1;
 	} else {
 		pixel = getARGB(_surface->format, pixel);
+		if (_depth == 16)
+			pixel &= 0xfff8f8f8;
 	}
 	return true;
 }
@@ -531,10 +588,13 @@ bool ImageObject::fill(Common::Rect rect, uint32 pixel) {
 	if (isIndexed())
 		pixel &= (1 << _depth) - 1;
 	else if (_depth == 16)
-		pixel = 0xff000000 | (pixel & 0xf8f8f8);
+		pixel = 0xff000000 | (pixel & 0xf8f8f8) | (pixel >> 5 & 0x070707);
+	if (_depth == 1 && pixel)
+		pixel = 0xff;	// As in the members
 	if (!isIndexed())
 		pixel = _surface->format.ARGBToColor(pixel >> 24, pixel >> 16, pixel >> 8, pixel);
 	_surface->fillRect(rect, pixel);
+	setModified();
 	return true;
 }
 
@@ -546,6 +606,7 @@ bool ImageObject::setAlpha(byte alpha) {
 			_surface->setPixel(x, y, _surface->format.ARGBToColor(alpha, pixel >> 16, pixel >> 8, pixel));
 		}
 	}
+	setModified();
 	return true;
 }
 
@@ -559,6 +620,7 @@ bool ImageObject::setAlpha(const ImageObject &alpha) {
 			_surface->setPixel(x, y, _surface->format.ARGBToColor(alpha._surface->getPixel(x, y), pixel >> 16, pixel >> 8, pixel));
 		}
 	}
+	setModified();
 	return true;
 }
 
@@ -566,8 +628,7 @@ Datum ImageObject::extractAlpha() const {
 	if (_depth != 32)
 		return Datum(0);
 
-	const PaletteV4 *palette = g_director->getPalette(CastMemberID(kClutGrayscale, -1));
-	ImageObject *result = new ImageObject(_surface->w, _surface->h, 8, false, palette ? palette->palette : nullptr, palette ? palette->length : 0);
+	ImageObject *result = new ImageObject(_surface->w, _surface->h, 8, false, CastMemberID(kClutGrayscale, -1));
 	for (int y = 0; y < _surface->h; y++)
 		for (int x = 0; x < _surface->w; x++)
 			result->_surface->setPixel(x, y, getARGB(_surface->format, _surface->getPixel(x, y)) >> 24);
@@ -613,11 +674,13 @@ Common::String ImageObject::asString() {
 }
 
 bool ImageObject::hasProp(const Common::String &propName) {
-	return propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height") ||
-		propName.equalsIgnoreCase("depth") || propName.equalsIgnoreCase("rect") || propName.equalsIgnoreCase("useAlpha");
+	return update() && (propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height") || propName.equalsIgnoreCase("depth") ||
+		propName.equalsIgnoreCase("rect") || propName.equalsIgnoreCase("useAlpha") || propName.equalsIgnoreCase("paletteRef"));
 }
 
 Datum ImageObject::getProp(const Common::String &propName) {
+	if (!update())
+		return Datum();
 	if (propName.equalsIgnoreCase("width"))
 		return Datum(_surface->w);
 	if (propName.equalsIgnoreCase("height"))
@@ -628,19 +691,50 @@ Datum ImageObject::getProp(const Common::String &propName) {
 		return Datum(Common::Rect(_surface->w, _surface->h));
 	if (propName.equalsIgnoreCase("useAlpha"))
 		return Datum((int)_hasAlpha);
+	if (propName.equalsIgnoreCase("paletteRef"))
+		return getPaletteRef(_clut);
 	return Datum();
 }
 
 void ImageObject::setProp(const Common::String &propName, const Datum &value, bool force) {
-	if (_depth == 32 && propName.equalsIgnoreCase("useAlpha"))
-		_hasAlpha = value.asInt() != 0;
+	if (!update())
+		g_lingo->lingoError("Property not found");
+	else if (_depth == 32 && propName.equalsIgnoreCase("useAlpha"))
+		setUseAlpha(value.asInt() != 0);
+	else if (propName.equalsIgnoreCase("paletteRef"))
+		setPaletteRef(value);
 	else
 		g_lingo->lingoError("image: Cannot set '%s'", propName.c_str());
 }
 
+void ImageObject::setPaletteRef(const Datum &value) {
+	CastMemberID clut = _clut;
+	if (value.isCastRef())
+		clut = *value.u.cast;
+	else if (value.type == SYMBOL)
+		getPaletteBySymbol(*value.u.s, clut);
+	if (!_memberID.isNull())
+		getBitmap(_memberID)->_clut = clut;
+	setClut(clut);
+	setModified();
+}
+
+// Images with the same pixels and palette are equal
 bool ImageObject::equals(const AbstractObject *obj) const {
-	const ImageObject *other = dynamic_cast<const ImageObject *>(obj);
-	return other && other->_surface == _surface;
+	ImageObject *other = const_cast<ImageObject *>(dynamic_cast<const ImageObject *>(obj));
+	if (!other || !const_cast<ImageObject *>(this)->update() || !other->update() || other->_clut != _clut || other->_depth != _depth ||
+			other->_surface->w != _surface->w || other->_surface->h != _surface->h)
+		return false;
+	for (int y = 0; y < _surface->h; y++) {
+		for (int x = 0; x < _surface->w; x++) {
+			uint32 pixel = 0, otherPixel = 0;
+			getPixel(x, y, pixel);
+			other->getPixel(x, y, otherPixel);
+			if (pixel != otherPixel)
+				return false;
+		}
+	}
+	return true;
 }
 
 namespace LingoValues {
@@ -653,7 +747,11 @@ static T *toValue(const Datum &d) {
 ColorObject *toColor(const Datum &d) { return toValue<ColorObject>(d); }
 VectorObject *toVector(const Datum &d) { return toValue<VectorObject>(d); }
 TransformObject *toTransform(const Datum &d) { return toValue<TransformObject>(d); }
-ImageObject *toImage(const Datum &d) { return toValue<ImageObject>(d); }
+
+ImageObject *toImage(const Datum &d) {
+	ImageObject *image = toValue<ImageObject>(d);
+	return image && image->update() ? image : nullptr;
+}
 
 Common::Array<Datum> popArgs(int nargs) {
 	Common::Array<Datum> args(nargs);
@@ -722,6 +820,12 @@ bool getScale(const Common::Array<Datum> &args, Math::Matrix4 &matrix) {
 template<typename T>
 static T *getMe() {
 	return static_cast<T *>(g_lingo->_state->me.u.obj);
+}
+
+static ImageObject *getImage() {
+	ImageObject *image = getMe<ImageObject>();
+	image->update();
+	return image;
 }
 
 template<typename T>
@@ -918,7 +1022,7 @@ static bool takeCoords(Common::Array<Datum> &args, DatumType type, uint count, i
 // getPixel(x, y [, #integer])
 static void m_imageGetPixel(int nargs) {
 	Common::Array<Datum> args = popArgs(nargs);
-	const ImageObject *me = getMe<ImageObject>();
+	const ImageObject *me = getImage();
 	int coords[2];
 	uint32 pixel;
 	if (!takeCoords(args, POINT, 2, coords) || !me->getPixel(coords[0], coords[1], pixel))
@@ -932,7 +1036,7 @@ static void m_imageGetPixel(int nargs) {
 // setPixel(x, y, color or number)
 static void m_imageSetPixel(int nargs) {
 	Common::Array<Datum> args = popArgs(nargs);
-	ImageObject *me = getMe<ImageObject>();
+	ImageObject *me = getImage();
 	int coords[2];
 	uint32 pixel;
 	bool isSet = false;
@@ -951,7 +1055,7 @@ static void m_imageSetPixel(int nargs) {
 // shortcut: there are no shapes, borders and filling of an area around a point
 static void m_imageFill(int nargs) {
 	Common::Array<Datum> args = popArgs(nargs);
-	ImageObject *me = getMe<ImageObject>();
+	ImageObject *me = getImage();
 	int coords[4];
 	const bool isPoints = args.size() > 1 && args[0].type == POINT && args[1].type == POINT;
 	if (!(isPoints ? takeCoords(args, POINT, 2, coords) && takeCoords(args, POINT, 2, coords + 2) : takeCoords(args, RECT, 4, coords))) {
@@ -973,14 +1077,19 @@ static void m_imageSetAlpha(int nargs) {
 	const Datum alpha = g_lingo->pop();
 	bool isSet = false;
 	if (const ImageObject *image = toImage(alpha))
-		isSet = getMe<ImageObject>()->setAlpha(*image);
+		isSet = getImage()->setAlpha(*image);
 	else if (isNumber(alpha))
-		isSet = getMe<ImageObject>()->setAlpha((byte)(int)floor(alpha.asFloat() + 0.5));
+		isSet = getImage()->setAlpha((byte)(int)floor(alpha.asFloat() + 0.5));
 	g_lingo->push(Datum((int)isSet));
 }
 
 static void m_imageExtractAlpha(int nargs) {
-	g_lingo->push(getMe<ImageObject>()->extractAlpha());
+	g_lingo->push(getImage()->extractAlpha());
+}
+
+static void m_imageDuplicate(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(Datum(new ImageObject(*getImage())));
 }
 
 static const MethodProto colorMethods[] = {
@@ -1027,7 +1136,7 @@ static const MethodProto transformMethods[] = {
 };
 
 static const MethodProto imageMethods[] = {
-	{ "duplicate",			m_duplicate<ImageObject>,				0, 0, 800 },
+	{ "duplicate",			m_imageDuplicate,						0, 0, 800 },
 	{ "extractAlpha",		m_imageExtractAlpha,					0, 0, 800 },
 	{ "fill",				m_imageFill,							1, 6, 800 },
 	{ "getPixel",			m_imageGetPixel,						1, 3, 800 },
@@ -1147,9 +1256,7 @@ void b_image(int nargs) {
 		else if (args[i].type == SYMBOL)
 			getPaletteBySymbol(*args[i].u.s, clut);
 	}
-	const PaletteV4 *palette = depth == 2 ? &g_director->getLoaded4Palette() : g_director->getPalette(clut);
-	g_lingo->push(Datum(new ImageObject(width, height, depth, hasAlpha,
-		palette ? palette->palette : g_director->getPalette(), palette ? palette->length : g_director->getPaletteColorCount())));
+	g_lingo->push(Datum(new ImageObject(width, height, depth, hasAlpha, clut)));
 }
 
 void b_vector(int nargs) {

@@ -1381,26 +1381,40 @@ Common::SeekableReadStreamEndian *readZlibData(Common::SeekableReadStream &strea
 	return new Common::MemoryReadStreamEndian(out, *outLen, bigEndian, DisposeAfterUse::YES);
 }
 
+static const struct {
+	const char *name;
+	PaletteType type;
+} paletteNames[] = {
+	{ "systemMac", kClutSystemMac },
+	{ "systemWinDir4", kClutSystemWin },
+	{ "systemWin", kClutSystemWinD5 },
+	{ "grayscale", kClutGrayscale },
+	{ "metallic", kClutMetallic },
+	{ "NTSC", kClutNTSC },
+	{ "pastels", kClutPastels },
+	{ "rainbow", kClutRainbow },
+	{ "vivid", kClutVivid },
+	{ "web216", kClutWeb216 },
+	{ "vga", kClutVGA }
+};
+
 void getPaletteBySymbol(const Common::String &name, CastMemberID &id) {
-	static const struct {
-		const char *name;
-		PaletteType type;
-	} names[] = {
-		{ "systemMac", kClutSystemMac },
-		{ "systemWinDir4", kClutSystemWin },
-		{ "systemWin", kClutSystemWinD5 },
-		{ "grayscale", kClutGrayscale },
-		{ "metallic", kClutMetallic },
-		{ "NTSC", kClutNTSC },
-		{ "pastels", kClutPastels },
-		{ "rainbow", kClutRainbow },
-		{ "vivid", kClutVivid },
-		{ "web216", kClutWeb216 },
-		{ "vga", kClutVGA }
-	};
-	for (auto &it : names)
+	for (auto &it : paletteNames)
 		if (name.equalsIgnoreCase(it.name))
 			id = CastMemberID(it.type, -1);
+}
+
+Datum getPaletteRef(const CastMemberID &id) {
+	if (id.castLib > 0)
+		return Datum(id);
+	Datum d;
+	for (auto &it : paletteNames) {
+		if (id == CastMemberID(it.type, -1)) {
+			d = Datum(it.name);
+			d.type = SYMBOL;
+		}
+	}
+	return d;
 }
 
 uint16 humanVersion(uint16 ver) {

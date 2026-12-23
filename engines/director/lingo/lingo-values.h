@@ -126,17 +126,19 @@ private:
 	Math::Matrix4 *_matrix;
 };
 
-// image() and the image of a member, D8+
-// shortcut: the one of a member is a copy, and copyPixels(), draw() and others
+// image() and the image of a member, D8+. The one of a bitmap member is a reference:
+// it is looked up for each access, and changing it changes the member.
+// shortcut: the one of other members is a copy, and copyPixels(), draw() and others
 // are missing, they need to be added once there is a movie which uses them
 class ImageObject : public ValueObject<ImageObject> {
 public:
 	typedef Common::SharedPtr<Graphics::Surface> SurfacePtr;
 
 	// White. The palette is also used for the indexes given for RGB images.
-	ImageObject(int width, int height, int depth, bool hasAlpha, const byte *palette, uint paletteSize);
-	// A copy of a surface, which is an 8-bit one for a depth of up to 8, otherwise 32-bit RGBA
-	ImageObject(const Graphics::Surface &surface, int depth, const byte *palette, uint paletteSize);
+	ImageObject(int width, int height, int depth, bool hasAlpha, const CastMemberID &clut);
+	// A copy of a 32-bit RGBA surface
+	explicit ImageObject(const Graphics::Surface &surface);
+	explicit ImageObject(const CastMemberID &memberID);
 	ImageObject(const ImageObject &src);
 
 	Common::String asString() override;
@@ -144,6 +146,13 @@ public:
 	Datum getProp(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	bool equals(const AbstractObject *obj) const override;
+
+	// Looks up the image of the member. Returns false if there is none any more,
+	// the image is empty then.
+	bool update();
+	const Graphics::Surface &getSurface() const { return *_surface; }
+	const CastMemberID &getClut() const { return _clut; }
+	bool getUseAlpha() const { return _hasAlpha; }
 
 	// A copy as 32-bit RGBA. The caller has to free it.
 	Graphics::Surface *getRGBImage() const;
@@ -157,7 +166,7 @@ public:
 	int getDepth() const { return _depth; }
 
 	// Whether the alpha channel is used. All 32-bit images have one.
-	void setUseAlpha(bool useAlpha) { _hasAlpha = useAlpha; }
+	void setUseAlpha(bool useAlpha);
 	// The other image has to have 8 bits and the same size
 	bool setAlpha(const ImageObject &alpha);
 	bool setAlpha(byte alpha);
@@ -169,8 +178,12 @@ public:
 	bool getPixel(const Datum &color, uint32 &pixel) const;
 
 private:
-	void setPalette(const byte *palette, uint size);
+	void setClut(const CastMemberID &clut);
+	void setPaletteRef(const Datum &value);
+	void setModified();
 
+	CastMemberID _memberID;	// Null for an image of its own
+	CastMemberID _clut;
 	SurfacePtr _surface;
 	Common::Array<byte> _palette;
 	int _depth;
