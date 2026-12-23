@@ -1032,6 +1032,12 @@ int MacTextCanvas::getLineCharWidth(int line, bool enforce) {
 	return width;
 }
 
+// With the character that ends the line, which is not a part of its chunks
+int MacTextCanvas::getLineLength(int line) {
+	bool hasEnd = line + 1 < (int)_text.size() && (_text[line].paragraphEnd || !_text[line].wordContinuation);
+	return getLineCharWidth(line) + (hasEnd ? 1 : 0);
+}
+
 int MacTextCanvas::getLineHeight(int line) {
 	if ((uint)line >= _text.size())
 		return 0;

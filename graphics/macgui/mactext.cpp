@@ -490,25 +490,21 @@ void MacText::setTextColor(uint32 color, uint32 line) {
 	// if we are calling this func separately, then here need a refresh
 }
 
+// The chunk is the one after the last at the end of a line
 void MacText::getChunkPosFromIndex(int index, uint &lineNum, uint &chunkNum, uint &offset) {
-	if (_canvas._text.empty()) {
-		lineNum = chunkNum = offset = 0;
-		return;
-	}
+	lineNum = chunkNum = offset = 0;
 	for (uint i = 0; i < _canvas._text.size(); i++) {
-		if (_canvas.getLineCharWidth(i) <= index) {
-			// include carriage return
-			index -= _canvas.getLineCharWidth(i) + 1;
-		} else {
-			lineNum = i;
+		lineNum = i;
+		if (index < _canvas.getLineCharWidth(i)) {
 			chunkNum = _canvas._text[i].getChunkNum(&index);
 			offset = index;
 			return;
 		}
+		chunkNum = _canvas._text[i].chunks.size();
+		if (index < _canvas.getLineLength(i))
+			return;
+		index -= _canvas.getLineLength(i);
 	}
-	lineNum = _canvas._text.size() - 1;
-	chunkNum = _canvas._text[lineNum].chunks.size() - 1;
-	offset = 0;
 }
 
 void setTextColorCallback(MacFontRun &macFontRun, int color) {
@@ -651,7 +647,8 @@ MacFontRun MacText::getTextChunks(int start, int end) {
 	uint offset;
 
 	getChunkPosFromIndex(start, startRow, startCol, offset);
-	return _canvas._text[startRow].chunks[startCol];
+	const Common::Array<MacFontRun> &chunks = _canvas._text[startRow].chunks;
+	return chunks.empty() ? _defaultFormatting : chunks[MIN(startCol, chunks.size() - 1)];
 }
 
 void MacText::setDefaultFormatting(uint16 fontId, byte textSlant, uint16 fontSize,
@@ -1307,13 +1304,13 @@ uint MacText::getSelectionIndex(bool start) {
 
 	if (start) {
 		for (int row = 0; row < _selectedText.startRow; row++)
-			pos += _canvas.getLineCharWidth(row);
+			pos += _canvas.getLineLength(row);
 
 		pos += _selectedText.startCol;
 		return pos;
 	} else {
 		for (int row = 0; row < _selectedText.endRow; row++)
-			pos += _canvas.getLineCharWidth(row);
+			pos += _canvas.getLineLength(row);
 
 		pos += _selectedText.endCol;
 		return pos;
@@ -1329,7 +1326,9 @@ void MacText::setSelection(int pos, bool start) {
 
 	if (pos > 0) {
 		while (pos > 0) {
-			if (pos < _canvas.getLineCharWidth(row)) {
+			const int length = _canvas.getLineLength(row);
+			// A selection up to the end of a line does not reach the next one
+			if (pos < length || (!start && pos == length && row + 1 < (int)_canvas._text.size())) {
 				for (uint i = 0; i < _canvas._text[row].chunks.size(); i++) {
 					if ((uint)pos < _canvas._text[row].chunks[i].text.size()) {
 						colX += getStringWidth(_canvas._text[row].chunks[i], _canvas._text[row].chunks[i].text.substr(0, pos));
@@ -1344,7 +1343,7 @@ void MacText::setSelection(int pos, bool start) {
 				}
 				break;
 			} else {
-				pos -= _canvas.getLineCharWidth(row); // (row ? 1 : 0);
+				pos -= length;
 			}
 
 			row++;
