@@ -423,9 +423,10 @@ void ImageCopier::drawPixel(int x, int y, const ImageSpan &column, const ImageSp
 	const uint32 old = getColor(_dst, x, y);
 	uint32 color = combineColors(getSourceColor(column, row), old);
 	if (_src.getUseAlpha()) {
-		// The mask is ignored
+		// The mask is ignored, but with one the colors are always mixed. Not if it has
+		// 16 bits.
 		const uint alpha = color >> 24;
-		if (alpha == 255 || _dst.getUseAlpha()) {
+		if (alpha == 255 || (_dst.getUseAlpha() && (!_options.mask || _options.mask->getDepth() == 16))) {
 			store(x, y, color);
 		} else if (alpha) {
 			uint32 result = 0;
@@ -433,6 +434,12 @@ void ImageCopier::drawPixel(int x, int y, const ImageSpan &column, const ImageSp
 				result |= mix(component(old, shift), component(color, shift), alpha) << shift;
 			store(x, y, result);
 		}
+	} else if (mask && _options.mask && (_options.mask->getDepth() == 2 || _options.mask->getDepth() == 4)) {
+		// These leave no alpha
+		uint32 result = 0;
+		for (int shift = 0; shift < 24; shift += 8)
+			result |= mix(component(old, shift), component(color, shift), component(mask, shift)) << shift;
+		store(x, y, mask == 0xffffffff ? color & 0xffffff : result);
 	} else if (!_options.mask || mask == 0xffffffff) {
 		store(x, y, color);
 	} else if (mask) {
