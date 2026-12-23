@@ -128,6 +128,7 @@ public:
 	bool registerScript(const Common::Array<Datum> &args);
 	bool isNode() const { return _type <= kModel; }
 	W3DNode &node() const { return static_cast<W3DNode &>(*_item); }
+	Common::SharedPtr<W3DNode> sharedNode() const { return _item.staticCast<W3DNode>(); }
 	W3DWorld &world() const { return *_world; }
 	const Common::SharedPtr<W3DItem> &getItem() const { return _item; }
 	bool isCamera() const { return _type == kCamera; }

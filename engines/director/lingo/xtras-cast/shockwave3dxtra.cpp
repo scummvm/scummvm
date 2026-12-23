@@ -429,7 +429,7 @@ bool Shockwave3DXtraCastMember::hasSpriteProp(const Common::String &propName) {
 }
 
 Datum Shockwave3DXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
-	if (propName.equalsIgnoreCase("directToStage") || propName.equalsIgnoreCase("bgColor"))
+	if (propName.equalsIgnoreCase("directToStage") || (propName.equalsIgnoreCase("bgColor") && !_spriteProps.contains(propName)))
 		return getProp(propName);
 	if (propName.equalsIgnoreCase("antiAliasingSupported"))
 		return Datum(1);
@@ -444,11 +444,12 @@ Datum Shockwave3DXtraCastMember::getSpriteProp(int spriteId, const Common::Strin
 void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String &propName, const Datum &value) {
 	// shortcut: all sprites of a member share these, until a movie shows a
 	// member twice with different ones
-	if (propName.equalsIgnoreCase("directToStage") || propName.equalsIgnoreCase("bgColor")) {
+	if (propName.equalsIgnoreCase("directToStage")) {
 		setProp(propName, value);
 		return;
 	}
-	if (_spriteProps.contains(propName)) {
+	// The color is only kept, the cameras do not use it
+	if (_spriteProps.contains(propName) || propName.equalsIgnoreCase("bgColor")) {
 		_spriteProps[propName] = value;
 		return;
 	}
@@ -456,16 +457,18 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 		return;
 
 	load();
-	CameraList cameras;
+	Common::SharedPtr<W3DNode> camera;
 	if (value.type != VOID) {
-		cameras.push_back(toCamera(value));
-		if (!cameras[0])
+		camera = toCamera(value);
+		if (!camera)
 			return;
 	}
 	Channel *channel = g_director->getCurrentMovie()->getScore()->getChannelById(spriteId);
-	setCameras(*channel, cameras);
-	if (!cameras.empty())
-		cameras[0]->rect = Common::Rect(channel->getWidth(), channel->getHeight());
+	setFirstCamera(*channel, camera);
+	if (camera) {
+		camera->rect = Common::Rect(channel->getWidth(), channel->getHeight());
+		setBackColor(*camera, _props["bgColor"]);
+	}
 }
 
 Datum Shockwave3DXtraCastMember::makeCamera(const Common::SharedPtr<W3DNode> &camera) const {
@@ -483,39 +486,37 @@ Common::SharedPtr<W3DNode> Shockwave3DXtraCastMember::toCamera(const Datum &valu
 	return Common::SharedPtr<W3DNode>();
 }
 
-// The channel keeps a list of camera objects, or VOID for the first camera of
-// the world. A list from before resetWorld() is not used any more.
+// The channel keeps the first camera, 0 for none, or VOID for the first one of
+// the world. A camera from before resetWorld() is not used any more.
 Shockwave3DXtraCastMember::CameraList Shockwave3DXtraCastMember::getCameras(const Channel &channel) const {
-	CameraList result;
-	bool isDefault = channel._xtraData.type != ARRAY;
-	if (!isDefault) {
-		for (auto &it : channel._xtraData.u.farr->arr) {
-			const Shockwave3DObject *obj = static_cast<const Shockwave3DObject *>(it.u.obj);
-			isDefault |= &obj->world() != _world.get();
-			for (auto &node : _world->_nodes)
-				if (node.get() == &obj->node())
-					result.push_back(node);
-		}
-	}
+	if (channel._xtraData.type == INT)
+		return CameraList();
 
-	if (isDefault) {
-		for (auto &node : _world->_nodes) {
-			if (node->type == kW3DNodeView) {
-				result.push_back(node);
-				break;
-			}
-		}
+	if (channel._xtraData.type == OBJECT) {
+		const Shockwave3DObject *obj = static_cast<const Shockwave3DObject *>(channel._xtraData.u.obj);
+		if (&obj->world() == _world.get())
+			return getCameras(obj->sharedNode());
 	}
+	return getDefaultCameras();
+}
+
+Shockwave3DXtraCastMember::CameraList Shockwave3DXtraCastMember::getDefaultCameras() const {
+	for (auto &node : _world->_nodes)
+		if (node->type == kW3DNodeView)
+			return getCameras(node);
+	return CameraList();
+}
+
+Shockwave3DXtraCastMember::CameraList Shockwave3DXtraCastMember::getCameras(Common::SharedPtr<W3DNode> camera) const {
+	CameraList result;
+	for (; camera; camera = camera->nextView.lock())
+		if (Common::find(_world->_nodes.begin(), _world->_nodes.end(), camera) != _world->_nodes.end())	// Not deleted
+			result.push_back(camera);
 	return result;
 }
 
-void Shockwave3DXtraCastMember::setCameras(Channel &channel, const CameraList &cameras) {
-	Datum list;
-	list.type = ARRAY;
-	list.u.farr = new FArray;
-	for (auto &camera : cameras)
-		list.u.farr->arr.push_back(makeCamera(camera));
-	channel._xtraData = list;
+void Shockwave3DXtraCastMember::setFirstCamera(Channel &channel, const Common::SharedPtr<W3DNode> &camera) {
+	channel._xtraData = camera ? makeCamera(camera) : Datum(0);
 }
 
 // The sprite is the first argument of its methods
@@ -571,13 +572,14 @@ static void m_spriteAddCamera(int nargs) {
 	if (index < 0 || index > (int)cameras.size())
 		index = cameras.size();
 
-	int old = findCamera(cameras, camera);
+	const int old = findCamera(cameras, camera);
 	if (old >= 0 && old <= index)
 		return;
-	if (old >= 0)
-		cameras.remove_at(old);
-	cameras.insert_at(index, camera);
-	member->setCameras(*channel, cameras);
+	camera->setNextView(index < (int)cameras.size() ? cameras[index] : Common::SharedPtr<W3DNode>());
+	if (index > 0)
+		cameras[index - 1]->setNextView(camera);
+	else
+		member->setFirstCamera(*channel, camera);
 }
 
 // sprite.deleteCamera(camera or index)
@@ -601,8 +603,13 @@ static void m_spriteDeleteCamera(int nargs) {
 		g_lingo->lingoError("deleteCamera: Value out of range");
 		return;
 	}
-	cameras.remove_at(index);
-	member->setCameras(*channel, cameras);
+	// The deleted one keeps its link, and shows the others again if it is set
+	// as the camera of a sprite
+	const Common::SharedPtr<W3DNode> next = index + 1 < (int)cameras.size() ? cameras[index + 1] : Common::SharedPtr<W3DNode>();
+	if (index > 0)
+		cameras[index - 1]->setNextView(next);
+	else
+		member->setFirstCamera(*channel, next);
 }
 
 static const MethodProto spriteMethods[] = {

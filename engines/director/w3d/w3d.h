@@ -471,6 +471,10 @@ struct W3DNode : public W3DItem {
 	bool clearAtRender = true;
 	bool fogEnabled = false;
 	Common::Array<W3DOverlay> overlays, backdrops;	// Not copied with the camera
+	// The one which is drawn over this one, also not copied. Use setNextView(),
+	// they must not form a circle.
+	Common::WeakPtr<W3DNode> nextView;
+	void setNextView(const Common::SharedPtr<W3DNode> &view);
 
 	W3DMotionPlayer keyframePlayer, bonesPlayer;
 	W3DCollision collision;

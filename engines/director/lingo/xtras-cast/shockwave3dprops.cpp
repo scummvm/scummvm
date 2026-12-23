@@ -201,6 +201,10 @@ static void setColor(Math::Vector3d &result, const Datum &value) {
 	}
 }
 
+void Shockwave3DXtraCastMember::setBackColor(W3DNode &camera, const Datum &color) {
+	setColor(camera.clearColor, color);
+}
+
 static Datum makeColor(const float *rgb) {
 	byte c[3];
 	for (int i = 0; i < 3; i++)
@@ -319,7 +323,8 @@ void Shockwave3DXtraCastMember::applyProp(const Common::String &name) {
 	} else if (name == "bgColor") {
 		for (auto &node : _world->_nodes)
 			if (node->type == kW3DNodeView)
-				setColor(node->clearColor, value);
+				setBackColor(*node, value);
+		_spriteProps.erase("bgColor");
 	} else if (name == "ambientColor") {
 		if (const W3DNode *light = getOwnLight("UIAmbient", "ambient"))
 			setLightColor(*light, value);

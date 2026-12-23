@@ -85,7 +85,11 @@ public:
 	// The cameras which a sprite shows
 	typedef Common::Array<Common::SharedPtr<W3DNode> > CameraList;
 	CameraList getCameras(const Channel &channel) const;
-	void setCameras(Channel &channel, const CameraList &cameras);
+	CameraList getDefaultCameras() const;
+	// It and the ones drawn over it
+	CameraList getCameras(Common::SharedPtr<W3DNode> camera) const;
+	// An empty pointer for none
+	void setFirstCamera(Channel &channel, const Common::SharedPtr<W3DNode> &camera);
 	Datum makeCamera(const Common::SharedPtr<W3DNode> &camera) const;
 	// Reports an error, and returns nullptr, if it is not a camera of this world
 	Common::SharedPtr<W3DNode> toCamera(const Datum &value) const;
@@ -104,6 +108,7 @@ private:
 	void applyProp(const Common::String &name);
 	void applyShaderProp(const Common::String &name);
 	void applyDirectionalPreset();
+	static void setBackColor(W3DNode &camera, const Datum &color);
 	W3DNode *getOwnLight(const char *name, const char *type);
 	void setLightColor(const W3DNode &node, const Datum &color);
 

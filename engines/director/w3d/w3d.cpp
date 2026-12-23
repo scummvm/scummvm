@@ -1133,6 +1133,7 @@ Common::SharedPtr<W3DNode> W3DWorld::cloneNode(const W3DNode &node, const Common
 	copy->collision.hasPrevious = false;
 	copy->overlays.clear();
 	copy->backdrops.clear();
+	copy->nextView.reset();
 	setParent(*copy, node.parent);
 	if (node.type == kW3DNodeLight) {
 		int index = find(_lights, node.resource);
@@ -1253,6 +1254,17 @@ W3DMaterial *W3DWorld::getMaterial(const W3DShader &shader) {
 		if (material.name.equalsIgnoreCase(shader.material))
 			return &material;
 	return nullptr;
+}
+
+void W3DNode::setNextView(const Common::SharedPtr<W3DNode> &view) {
+	// The list ends where it would come back to this one
+	for (Common::SharedPtr<W3DNode> it = view; it && it.get() != this;) {
+		const Common::SharedPtr<W3DNode> next = it->nextView.lock();
+		if (next.get() == this)
+			it->nextView.reset();
+		it = next;
+	}
+	nextView = view;
 }
 
 W3DNode *W3DWorld::getParent(const W3DNode &node) const {
