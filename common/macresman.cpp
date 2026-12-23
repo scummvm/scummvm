@@ -797,9 +797,10 @@ bool MacResManager::readAndValidateMacBinaryHeader(SeekableReadStream &stream, b
 		uint32 dataSizePad = (((dataSize + 127) >> 7) << 7);
 		// Files produced by ISOBuster are not padded, thus, compare with the actual size
 		// uint32 rsrcSizePad = (((rsrcSize + 127) >> 7) << 7);
+		// Without a resource fork the data fork is the last one
 
 		// Length check
-		if (MBI_INFOHDR + dataSizePad + rsrcSize <= (uint32)stream.size()) {
+		if (MBI_INFOHDR + (rsrcSize ? dataSizePad : dataSize) + rsrcSize <= (uint32)stream.size()) {
 			resForkOffset = MBI_INFOHDR + dataSizePad;
 		}
 	}
