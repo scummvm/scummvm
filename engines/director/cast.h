@@ -127,6 +127,8 @@ public:
 	Common::Rect getCastMemberInitialRect(int castId);
 	void setCastMemberModified(int castId);
 	CastMember *setCastMember(int castId, CastMember *cast);
+	// Replaces the slot by an empty member, returns nullptr for unknown types
+	CastMember *createCastMember(int castId, const Common::String &type);
 	bool duplicateCastMember(CastMember *source, CastMemberInfo *info, int targetId);
 	bool eraseCastMember(int castId);
 	CastMember *getCastMember(int castId, bool load = true);

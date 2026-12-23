@@ -1827,6 +1827,12 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 		}
 	}
 
+	// Creates a cast member, also inside of a parent script which has its own "new"
+	if (nargs > 0 && g_director->getVersion() >= 500 && name.equalsIgnoreCase("new") && g_lingo->peek(nargs - 1).type == SYMBOL) {
+		call(g_lingo->_builtinFuncs["new"], nargs, allowRetVal);
+		return;
+	}
+
 	// Method call on a cast member or sprite, provided by an Asset Xtra
 	if (nargs > 0 && g_director->getVersion() >= 700) {
 		Datum firstArg = g_lingo->peek(nargs - 1);

@@ -211,6 +211,7 @@ static const BuiltinProto builtins[] = {
 	{ "label",			LB::b_label,		1, 1, 200, FBLTIN },	// D2 f
 	{ "marker",			LB::b_marker,		1, 1, 200, FBLTIN },	// D2 f
 	{ "move",			LB::b_move,			1, 2, 400, CBLTIN },	//			D4 c
+	{ "new",			LB::b_new,			1, 2, 500, FBLTIN },	//				D5 f
 	{ "moveableSprite",	LB::b_moveableSprite,0, 0, 200, CBLTIN },	// D2, FIXME: the field in D4+
 	{ "pasteClipBoardInto",LB::b_pasteClipBoardInto,1,1,400,CBLTIN },//			D4 c
 	{ "puppetPalette",	LB::b_puppetPalette, -1,0, 200, CBLTIN },	// D2 c
@@ -3155,6 +3156,36 @@ void LB::b_move(int nargs) {
 	score->refreshPointersForCastMemberID(src.asMemberID());
 
 	score->renderFrame(frame, kRenderForceUpdate);
+}
+
+// new(#type), new(#type, member(5)) or new(#type, castLib(2))
+void LB::b_new(int nargs) {
+	const Datum target = nargs > 1 ? g_lingo->pop() : Datum();
+	const Datum type = g_lingo->pop();
+	if (type.type != SYMBOL) {
+		g_lingo->pushVoid();
+		return;
+	}
+	if (nargs > 1 && target.type != CASTREF && target.type != CASTLIBREF) {
+		g_lingo->lingoError("Wrong type");
+		g_lingo->pushVoid();
+		return;
+	}
+
+	Movie *movie = g_director->getCurrentMovie();
+	CastMemberID id(0, target.type == CASTLIBREF ? target.u.i : DEFAULT_CAST_LIB);
+	if (target.type == CASTREF)
+		id = *target.u.cast;
+	Cast *cast = movie->getCast(id);
+	if (cast && target.type != CASTREF)
+		id.member = cast->getNextUnusedID();
+	if (!cast || !cast->createCastMember(id.member, *type.u.s)) {
+		warning("LB::b_new(): Could not create a member of type %s", type.asString(true).c_str());
+		g_lingo->pushVoid();
+		return;
+	}
+	movie->getScore()->refreshPointersForCastMemberID(id);
+	g_lingo->push(Datum(id));
 }
 
 void LB::b_moveableSprite(int nargs) {

@@ -265,6 +265,27 @@ CastMember *Cast::setCastMember(int castId, CastMember *cast) {
 	return cast;
 }
 
+CastMember *Cast::createCastMember(int castId, const Common::String &type) {
+	CastMember *member;
+	if (type.equalsIgnoreCase("field")) {
+		// White, left aligned, 200 x 16
+		byte data[28] = {};
+		memset(&data[6], 0xff, 6);
+		WRITE_BE_UINT16(&data[18], 16);
+		WRITE_BE_UINT16(&data[20], 200);
+		Common::MemoryReadStreamEndian stream(data, sizeof(data), true);
+		member = new TextCastMember(this, castId, stream, _version);
+	} else {
+		member = XtraCastMember::create(this, castId, type);
+	}
+	if (!member)
+		return nullptr;
+
+	setCastMember(castId, member);
+	_castsInfo[castId] = new CastMemberInfo();
+	return member;
+}
+
 bool Cast::duplicateCastMember(CastMember *source, CastMemberInfo *info, int targetId) {
 	if (_loadedCast->contains(targetId)) {
 		eraseCastMember(targetId);
