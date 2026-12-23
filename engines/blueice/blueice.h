@@ -175,6 +175,7 @@ static const int kSparkTrailFrame = 45;
 
 // Room 21 snow
 static const int kSnowCount = 200;
+static const uint32 kPalCycleStepMs = 62;	// Palette cycling step: 32 colours in about 2 seconds
 
 // Sparks: per room state, saved
 static const int kSparkRoomCount = 30;
@@ -505,6 +506,7 @@ private:
 	// Palette entries cycled at each main loop pass (equal: none)
 	int16 _palCycleFrom;
 	int16 _palCycleTo;
+	uint32 _palCycleLastStep;
 	int16 _ptrAnimFrame; // frame of the held pointer animation
 	Common::Array<byte> _moveSound; // move.raw, played at each room change
 	char _roomNames[kRoomNameCount][kRoomNameSize]; // saved: the code puzzle renames a room

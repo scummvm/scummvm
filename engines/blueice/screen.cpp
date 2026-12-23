@@ -39,10 +39,15 @@ void BlueIceEngine::screenUpdateAll() {
 
 // Original screen_putColors and the screen_setPalette that follows it, at each pass of the main
 // loop: when a range is set (room 21), its colours move down by one entry, the first one going
-// to the end
+// to the end. The original has no fixed speed: it steps as fast as the CPU allows. Here one step is
+// taken at most every kPalCycleStepMs, so room 21's 32 colours loop in about 2 seconds.
 void BlueIceEngine::paletteCycle() {
 	if (_palCycleFrom == _palCycleTo)
 		return;
+	uint32 now = _system->getMillis();
+	if (now - _palCycleLastStep < kPalCycleStepMs)
+		return;
+	_palCycleLastStep = now;
 
 	byte first[3];
 	memcpy(first, _fi1Palette + _palCycleFrom * 3, 3);

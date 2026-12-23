@@ -90,6 +90,7 @@ BlueIceEngine::BlueIceEngine(OSystem *syst, const ADGameDescription *gameDesc) :
 	_snowStarted = false;
 	_batchScreenUpdates = false;
 	_palCycleFrom = _palCycleTo = 0;
+	_palCycleLastStep = 0;
 	_ptrAnimFrame = 0;
 	memset(_sparkPos, 0, sizeof(_sparkPos));
 	_sparkTrailLen = kSparkTrailNormal;
