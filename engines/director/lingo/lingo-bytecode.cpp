@@ -1766,6 +1766,8 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 				}
 			}
 		}
+		if (scriptType == kScoreScript && version >= kFileVer600)
+			_assemblyContext->defineGenericHandlers();
 	}
 
 	if (!skipdump && ConfMan.getBool("dump_scripts")) {

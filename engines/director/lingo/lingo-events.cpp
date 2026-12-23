@@ -228,6 +228,12 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 		}
 	}
 
+	// With outdated Lingo mouseUp goes no further than the sprite, since the
+	// frame script would run its statements outside of handlers
+	if (_vm->getVersion() >= 600 && _allowOutdatedLingo && (event.event == kEventMouseUp || event.event == kEventRightMouseUp)
+			&& (event.eventHandlerSourceType == kFrameHandler || event.eventHandlerSourceType == kMovieHandler))
+		return;
+
 	switch (event.eventHandlerSourceType) {
 	case kPrimaryHandler:
 		// Run the primary event handler.
@@ -658,6 +664,9 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 			// D6+ sends these to each sprite. The cast member script gets the
 			// event only if no behavior handles it.
 			if (_vm->getVersion() >= 600 && targetId != 0 && (event == kEventEnterFrame || event == kEventExitFrame)) {
+				// With outdated Lingo sprites do not get them, as before D6
+				if (_allowOutdatedLingo)
+					break;
 				Channel *channel = _score->getChannelById(targetId);
 				Common::Array<uint> handlers;
 				for (uint i = 0; i < channel->_scriptInstanceList.size(); i++) {

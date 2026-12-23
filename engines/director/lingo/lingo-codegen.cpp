@@ -257,6 +257,8 @@ ScriptContext *LingoCompiler::compileLingo(const Common::U32String &code, LingoA
 			}
 		}
 	}
+	if (_assemblyContext->_scriptType == kScoreScript && g_director->getVersion() >= 600)
+		_assemblyContext->defineGenericHandlers();
 
 	delete _methodVars;
 	_methodVars = nullptr;

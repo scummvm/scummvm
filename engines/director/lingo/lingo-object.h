@@ -266,6 +266,7 @@ public:
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 
 	Symbol define(const Common::String &name, ScriptData *code, Common::Array<Common::String> *argNames, Common::Array<Common::String> *varNames);
+	void defineGenericHandlers();
 
 	Common::String formatFunctionList(const char *prefix);
 };

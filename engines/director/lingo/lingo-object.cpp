@@ -678,6 +678,19 @@ Symbol ScriptContext::define(const Common::String &name, ScriptData *code, Commo
 	return sym;
 }
 
+// D6+ calls the statements outside of the handlers of a score script like handlers of these events
+void ScriptContext::defineGenericHandlers() {
+	if (!_eventHandlers.contains(kEventGeneric))
+		return;
+	const Symbol sym = _eventHandlers[kEventGeneric];
+	for (LEvent event : { kEventExitFrame, kEventMouseUp }) {
+		if (!_eventHandlers.contains(event)) {
+			_eventHandlers[event] = sym;
+			_functionHandlers[g_lingo->_eventHandlerTypes[event]] = sym;
+		}
+	}
+}
+
 Symbol ScriptContext::getMethod(const Common::String &methodName) {
 	Symbol sym;
 
