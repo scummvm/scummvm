@@ -180,6 +180,7 @@ public:
 	int getKerningOffset(uint32 left, uint32 right) const override;
 
 	Common::Rect getBoundingBox(uint32 chr) const override;
+	bool getGlyphOutline(uint32 chr, Common::Array<GlyphContour> &outline) const override;
 
 	void drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color) const override;
 	void drawChar(ManagedSurface *dst, uint32 chr, int x, int y, uint32 color) const override;
@@ -803,6 +804,27 @@ void TTFFont::drawCharIntern(Surface * dst, uint32 chr, int x, int y, uint32 col
 			renderGlyph<uint32>(dstPos, dst->pitch, srcPos, glyph.image.pitch, w, h, color, dst->format, transparentColor);
 		}
 	}
+}
+
+bool TTFFont::getGlyphOutline(uint32 chr, Common::Array<GlyphContour> &outline) const {
+	outline.clear();
+	const FT_UInt slot = FT_Get_Char_Index(_face, chr);
+	if (!slot || FT_Load_Glyph(_face, slot, _loadFlags | FT_LOAD_NO_BITMAP) || _face->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
+		return false;
+
+	const FT_Outline &source = _face->glyph->outline;
+	for (int i = 0, point = 0; i < source.n_contours; i++) {
+		GlyphContour contour;
+		for (; point <= source.contours[i]; point++) {
+			// 26.6 fixed-point units
+			const FT_Vector &pos = source.points[point];
+			const byte type = FT_CURVE_TAG(source.tags[point]);
+			contour.push_back({ pos.x / 64.0f, pos.y / 64.0f,
+				type == FT_CURVE_TAG_ON ? GlyphPoint::kOnCurve : type == FT_CURVE_TAG_CUBIC ? GlyphPoint::kCubic : GlyphPoint::kConic });
+		}
+		outline.push_back(contour);
+	}
+	return true;
 }
 
 bool TTFFont::cacheGlyph(Glyph &glyph, uint32 chr) const {

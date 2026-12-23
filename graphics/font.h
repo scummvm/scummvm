@@ -22,6 +22,7 @@
 #ifndef GRAPHICS_FONT_H
 #define GRAPHICS_FONT_H
 
+#include "common/array.h"
 #include "common/str.h"
 #include "common/ustr.h"
 #include "common/rect.h"
@@ -73,6 +74,24 @@ enum WordWrapMode {
  *                or a left-to-right language (such as English).
  */
 TextAlign convertTextAlignH(TextAlign alignH, bool rtl);
+
+/**
+ * A point of the outline of a glyph, in pixels. The origin is on the baseline,
+ * and y goes up.
+ */
+struct GlyphPoint {
+	enum Type {
+		kOnCurve,
+		kConic,	/*!< Control point. Between two of them is a point on the curve, in the middle. */
+		kCubic	/*!< Control point, there are always two of them. */
+	};
+
+	float x, y;
+	Type type;
+};
+
+/** A closed line of a glyph, the first point follows the last one. */
+typedef Common::Array<GlyphPoint> GlyphContour;
 
 /**
  * Instances of this class represent a distinct font, with a built-in renderer.
@@ -166,6 +185,16 @@ public:
 	 * @return The bounding box of the drawn glyph.
 	 */
 	virtual Common::Rect getBoundingBox(uint32 chr) const;
+
+	/**
+	 * Return the outline of a character.
+	 *
+	 * @param chr     The character to query.
+	 * @param outline The contours, there are none for a space.
+	 *
+	 * @return False if the font has no outlines, or not this character.
+	 */
+	virtual bool getGlyphOutline(uint32 chr, Common::Array<GlyphContour> &outline) const { return false; }
 
 	/**
 	 * Return the bounding box of a string drawn with drawString.
