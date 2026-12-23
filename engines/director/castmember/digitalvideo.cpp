@@ -476,9 +476,10 @@ bool DigitalVideoCastMember::endOfVideo() {
 		return false;
 	// A stopTime of 0 means it was never initialised (e.g. the video was
 	// started via Lingo's movieRate rather than via startVideo()), so only
-	// honour the decoder's own end-of-stream in that case.
+	// honour the decoder's own end-of-stream in that case. The same goes for
+	// the duration, which is rounded down and would skip the last frame.
 	return (_video->endOfVideo() ||
-			(_channel->_stopTime > 0 &&
+			(_channel->_stopTime > 0 && _channel->_stopTime < (int)getMovieTotalTime() &&
 			 getMovieCurrentTimeMillis() >= (uint)(_channel->_stopTime*1000/getTimeScale())));
 }
 
@@ -594,10 +595,7 @@ uint DigitalVideoCastMember::getMovieCurrentTime() {
 uint DigitalVideoCastMember::getMovieCurrentTimeMillis() {
 	if (!_video)
 		return 0;
-	int ticks = _video->getTime();
-	int stamp = MIN<int>(ticks, getMovieTotalTime());
-
-	return stamp;
+	return MIN<uint>(_video->getTime(), getMovieTotalTimeMillis());
 }
 
 
@@ -605,8 +603,9 @@ uint DigitalVideoCastMember::getMovieTotalTime() {
 	if (!_video)
 		return 0;
 
-	int ticks = (_video->getDuration().msecs() * getTimeScale() + 999) / 1000;
-	return ticks;
+	// Milliseconds are not exact enough, and Director rounds down
+	const Audio::Timestamp duration = _video->getDuration();
+	return (uint64)duration.totalNumberOfFrames() * getTimeScale() / duration.framerate();
 }
 
 uint DigitalVideoCastMember::getMovieTotalTimeMillis() {
