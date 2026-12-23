@@ -3779,7 +3779,7 @@ void LB::b_puppetSprite(int nargs) {
 			int spriteId = sprite.asInt();
 			Sprite *target = sc->getSpriteById(spriteId);
 			bool val = (bool)state.asInt();
-			target->_puppet = val;
+			target->setPuppet(val);
 		} else {
 			warning("b_puppetSprite: sprite index out of bounds");
 		}
@@ -3790,7 +3790,7 @@ void LB::b_puppetSprite(int nargs) {
 			warning("b_puppetSprite: channel Id is missing");
 			return;
 		}
-		sc->getSpriteById(g_lingo->_state->currentChannelId)->_puppet = true;
+		sc->getSpriteById(g_lingo->_state->currentChannelId)->setPuppet(true);
 	} else {
 		warning("b_puppetSprite: unexpectedly received %d arguments", nargs);
 		g_lingo->dropStack(nargs);

@@ -78,8 +78,8 @@ void Sprite::reset() {
 	_moveable = false;
 	_editable = false;
 	_immediate = false;
-	_backColor = g_director->_wm->_colorWhite;
-	_foreColor = g_director->_wm->_colorWhite;
+	// Before D4, the score has -128 for index 0, so an empty channel is not white
+	_backColor = _foreColor = g_director->getVersion() < 400 ? g_director->transformColor(kEmptyColorD2) : g_director->_wm->_colorWhite;
 
 	_volume = 0;
 	_stretch = false;
@@ -647,6 +647,19 @@ Common::String Sprite::formatInfo() {
 		_spriteType, spriteType2str(_spriteType), _foreColor, _backColor,
 		_scriptId.asString().c_str(), _colorcode, _blendAmount, _unk3,
 		_puppet, _moveable);
+}
+
+void Sprite::setPuppet(bool puppet) {
+	_puppet = puppet;
+
+	// Before D4, it becomes black on white, except for the colors set before
+	if (puppet && g_director->getVersion() < 400) {
+		const uint32 empty = g_director->transformColor(kEmptyColorD2);
+		if (_foreColor == empty)
+			_foreColor = g_director->transformColor(255);
+		if (_backColor == empty)
+			_backColor = g_director->transformColor(0);
+	}
 }
 
 void Sprite::updateForeColor() {

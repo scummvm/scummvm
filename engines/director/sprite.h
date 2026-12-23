@@ -77,6 +77,10 @@ enum ThicknessFlags {
 // data we keep track of what fields have changed, so that the frame can be
 // stored as a full copy but applied as a delta.
 
+enum {
+	kEmptyColorD2 = 128 // Color index of a zero in the score of D2 and D3
+};
+
 // In _colorcode, D7+
 enum {
 	kForeColorIsRGB = 0x10,
@@ -128,6 +132,8 @@ public:
 	void setPattern(uint16 pattern);
 
 	void setCast(CastMemberID memberID, bool replaceDims = true);
+
+	void setPuppet(bool puppet);
 
 	// D7+, colors are palette indexes or RGB
 	void updateForeColor();
