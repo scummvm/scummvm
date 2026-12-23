@@ -594,7 +594,8 @@ void MacText::setTextFont(int fontId, int start, int end) {
 }
 
 void setTextSlantCallback(MacFontRun &macFontRun, int textSlant) {
-	macFontRun.textSlant = textSlant;
+	// Styles add up, only plain text removes them
+	macFontRun.textSlant = textSlant ? macFontRun.textSlant | textSlant : 0;
 	macFontRun.font = nullptr;
 	macFontRun.getFont();
 }
@@ -606,9 +607,7 @@ void MacText::setTextSlant(int textSlant, int start, int end) {
 void MacText::enforceTextSlant(int textSlant) {
 	for (uint i = 0; i < _canvas._text.size(); i++) {
 		for (uint j = 0; j < _canvas._text[i].chunks.size(); j++) {
-			_canvas._text[i].chunks[j].textSlant = textSlant;
-			_canvas._text[i].chunks[j].font = nullptr;
-			_canvas._text[i].chunks[j].getFont();
+			setTextSlantCallback(_canvas._text[i].chunks[j], textSlant);
 		}
 	}
 
