@@ -196,6 +196,7 @@ MODULE_OBJS = \
 	lingo/xlibs/y/yasix.o \
 	lingo/xtras-cast/cursorxtra.o \
 	lingo/xtras-cast/shockwave3dservices.o \
+	lingo/xtras-cast/textformats.o \
 	lingo/xtras-cast/textxtra.o \
 	lingo/xtras/a/audio.o \
 	lingo/xtras/b/border.o \

@@ -1400,7 +1400,7 @@ bool TextXtraCastMember::hasProp(const Common::String &propName) {
 		return true;
 #endif
 	return propName.equalsIgnoreCase("boxType") || propName.equalsIgnoreCase("pageHeight") || isStyleProp(propName) || findSetting(propName) >= 0 || propName.equalsIgnoreCase("wordWrap") || propName.equalsIgnoreCase("preRender") || propName.equalsIgnoreCase("hyperlinks") ||
-		propName.equalsIgnoreCase("bgColor") ||
+		propName.equalsIgnoreCase("bgColor") || propName.equalsIgnoreCase("html") || propName.equalsIgnoreCase("rtf") ||
 		(g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName) ||
 		(g_director->getVersion() >= 850 && propName.equalsIgnoreCase("displayMode"));
 }
@@ -1417,6 +1417,10 @@ Datum TextXtraCastMember::getProp(const Common::String &propName) {
 		for (auto &link : _links)
 			result.u.farr->arr.push_back(getStyleProp(link.start, link.end, "hyperlinkRange"));
 		return result;
+	}
+	if (propName.equalsIgnoreCase("html") || propName.equalsIgnoreCase("rtf")) {
+		load();
+		return propName.equalsIgnoreCase("html") ? TextXtra::writeHTML(getDocument()) : TextXtra::writeRTF(getDocument());
 	}
 	if (propName.equalsIgnoreCase("bgColor") && !_is3D) {
 		load();
@@ -1660,6 +1664,23 @@ void TextXtraCastMember::setProp(const Common::String &propName, const Datum &va
 		return;
 	}
 
+	const bool isHTML = propName.equalsIgnoreCase("html");
+	if (isHTML || propName.equalsIgnoreCase("rtf")) {
+		if (value.type != STRING) {
+			g_lingo->lingoError("String expected");
+			return;
+		}
+		load();
+		TextXtra::Document document;
+		const Common::U32String text(value.asString(), Common::kUtf8);
+		if (isHTML)
+			TextXtra::readHTML(text, document);
+		else
+			TextXtra::readRTF(text, document);
+		setDocument(document);
+		setTextModified();
+		return;
+	}
 	const int setting = findSetting(propName);
 	const bool isPreRender = propName.equalsIgnoreCase("preRender");
 	if (isPreRender ? value.type != SYMBOL : (setting >= 0 || propName.equalsIgnoreCase("wordWrap")) && !value.isNumeric()) {

@@ -101,6 +101,8 @@ struct ParagraphStyle {
 	int firstIndent = 0, leftIndent = 0, rightIndent = 0;	// The first one is added to the left one
 	int lineHeight = 0;		// 0 if it depends on the font
 	Common::Array<Tab> tabs;
+
+	bool isSame(const ParagraphStyle &other) const;
 };
 
 enum {
@@ -120,7 +122,7 @@ struct Document {
 	Common::Array<StyleRun> styles;		// Sorted, at least one
 	Common::Array<ParagraphStyle> paragraphs;	// One for each
 	Common::Array<Link> links;		// Sorted
-	StyleRun defaultStyle;
+	StyleRun defaultStyle;			// Other styles are written as differences from it
 	byte bgColor[3] = { 255, 255, 255 };
 };
 
@@ -174,6 +176,12 @@ struct Line {
 void clickHyperlink(uint16 spriteId, const Common::Point &location, bool isDown);
 
 inline bool isLineBreak(uint32 c) { return c == '\r' || c == '\n'; }
+
+// Text without the mark of the format at its start is plain text
+void readHTML(const Common::U32String &html, Document &document);
+void readRTF(const Common::U32String &rtf, Document &document);
+Common::String writeHTML(const Document &document);
+Common::String writeRTF(const Document &document);
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool decodeXMED(const Common::Array<byte> &data, Document &document);
