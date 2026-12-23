@@ -233,7 +233,7 @@ void Parallaction::allocateLocationSlot(const char *name) {
 		error("No more location slots available. Please report this immediately to ScummVM team");
 
 	if (_currentLocationIndex  == -1) {
-		Common::strlcpy(_locationNames[_numLocations], name, 10);
+		Common::strlcpy(_locationNames[_numLocations], name, sizeof(_locationNames[_numLocations]));
 		_currentLocationIndex = _numLocations;
 
 		_numLocations++;
