@@ -90,9 +90,10 @@ void EditableWidget::reflowLayout() {
 }
 
 void EditableWidget::setEditString(const Common::U32String &str) {
+	Common::U32String input(str);
 	_editString.clear();
-	for (uint i = 0; i < str.size(); ++i)
-		tryInsertChar(str[i], _editString.size());
+	for (uint i = 0; i < input.size(); ++i)
+		tryInsertChar(input[i], _editString.size());
 	clearSelection();
 	setCaretPos(caretVisualPos(_editString.size()));
 	markAsDirty();
