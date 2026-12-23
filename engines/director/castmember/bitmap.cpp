@@ -1137,10 +1137,10 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 			// This is a random PICT from somewhere,
 			// set the external flag so we remap the palette.
 			_external = true;
-			// Recenter the registration point on the new image, rounded to nearest.
+			// Recenter the registration point on the new image, rounded down.
 			_initialRect = Common::Rect(_picture->_surface.w, _picture->_surface.h);
-			_regX = (_picture->_surface.w + 1) / 2;
-			_regY = (_picture->_surface.h + 1) / 2;
+			_regX = _picture->_surface.w / 2;
+			_regY = _picture->_surface.h / 2;
 
 			// The castId is unchanged, so resize the sprites showing this cast.
 			Movie *movie = g_director->getCurrentMovie();
