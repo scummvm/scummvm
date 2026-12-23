@@ -65,6 +65,7 @@ private:
 	void drawPart(const W3DWorld &world, const Part &part, const Math::Matrix4 &view);
 	void drawPainted(const Part &part, const W3DPainter &painter, const W3DMaterial &material);
 	void drawHatched(const Part &part, const Math::Matrix4 &view, const W3DMaterial &material);
+	void drawFaces(const W3DMesh &mesh, bool blend, uint source, uint destination);
 	void drawLines(const Part &part, const Math::Matrix4 &view);
 	void useImage(const Common::Array<byte> &pixels, int width, int height, bool isSmooth);
 	bool getLight(const Part &part, Common::Array<float> &amounts) const;
@@ -83,7 +84,7 @@ private:
 	// For shaders which only care about one light, the first which is not ambient
 	bool _hasLight = false, _isLightDirectional = false;
 	Math::Matrix4 _light;
-	Math::Vector3d _lightColor, _ambient;
+	Math::Vector3d _lightColor, _ambient, _fogColor;
 
 	Common::HashMap<Common::String, Texture, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _textures;
 };

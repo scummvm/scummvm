@@ -448,6 +448,12 @@ struct W3DOverlay {
 	float blend = 100;
 };
 
+enum W3DFogMode {
+	kW3DFogLinear,
+	kW3DFogExponential,
+	kW3DFogExponential2
+};
+
 struct W3DNode : public W3DItem {
 	W3DNodeType type = kW3DNodeGroup;
 	Common::String parent;
@@ -470,6 +476,9 @@ struct W3DNode : public W3DItem {
 	Math::Vector3d clearColor;
 	bool clearAtRender = true;
 	bool fogEnabled = false;
+	W3DFogMode fogMode = kW3DFogExponential;
+	Math::Vector3d fogColor;
+	float fogNear = 0, fogFar = 1000;	// fogNear is only for the linear one
 	Common::Array<W3DOverlay> overlays, backdrops;	// Not copied with the camera
 	// The one which is drawn over this one, also not copied. Use setNextView(),
 	// they must not form a circle.

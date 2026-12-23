@@ -37,6 +37,7 @@ static const char *const typeNames[] = {
 static const char *const visibilityNames[] = { "none", "front", "back", "both", nullptr };
 static const char *const lightTypeNames[] = { "ambient", "directional", "point", "spot", nullptr };
 static const char *const projectionNames[] = { "perspective", "orthographic", nullptr };
+static const char *const fogModeNames[] = { "linear", "exponential", "exponential2", nullptr };
 static const char *const axesNames[] = { "none", "x", "y", "xy", "z", "xz", "yz", "all", nullptr };
 static const char *const renderStyleNames[] = { "fill", "wire", "point", nullptr };
 
@@ -58,7 +59,7 @@ enum Shockwave3DObject::Prop : int {
 	kBoneProp, kBoneTransform, kBoneWorldTransform,
 	// Cameras
 	kColorBufferProp, kFieldOfView, kFogProp, kHither, kOrthoHeight, kProjection, kRect, kRootNode, kYon,
-	kClearAtRender, kClearValue, kFogEnabled,
+	kClearAtRender, kClearValue, kFogEnabled, kFogColor, kFogMode, kFogNear, kFogFar,
 	kOverlayProp, kBackdropProp, kOverlaySource, kOverlayPos, kOverlayRegPoint, kOverlayRotation, kOverlayScale, kOverlayBlend,
 	// Lights
 	kAttenuation, kColor, kLightSpecular, kSpotAngle, kSpotDecay, kLightType,
@@ -178,6 +179,10 @@ const Shockwave3DObject::PropProto Shockwave3DObject::_props[] = {
 	{ TYPE(kColorBuffer),		"clearAtRender",		kClearAtRender, false },
 	{ TYPE(kColorBuffer),		"clearValue",			kClearValue, false },
 	{ TYPE(kFog),				"enabled",				kFogEnabled, false },
+	{ TYPE(kFog),				"color",				kFogColor, false },
+	{ TYPE(kFog),				"decayMode",			kFogMode, false },
+	{ TYPE(kFog),				"near",					kFogNear, false },
+	{ TYPE(kFog),				"far",					kFogFar, false },
 	{ TYPE(kLight),				"attenuation",			kAttenuation, false },
 	{ TYPE(kLight),				"color",				kColor, false },
 	{ TYPE(kLight),				"specular",				kLightSpecular, false },
@@ -725,6 +730,14 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 		return makeColor(node().clearColor.x(), node().clearColor.y(), node().clearColor.z());
 	case kFogEnabled:
 		return Datum((int)node().fogEnabled);
+	case kFogColor:
+		return makeColor(node().fogColor.x(), node().fogColor.y(), node().fogColor.z());
+	case kFogMode:
+		return makeSymbol(fogModeNames[node().fogMode]);
+	case kFogNear:
+		return makeFloat(node().fogNear);
+	case kFogFar:
+		return makeFloat(node().fogFar);
 	case kOverlayProp:
 	case kBackdropProp:
 		g_lingo->lingoError("Access not supported");	// Only one of them, or their count
@@ -2181,6 +2194,19 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		return;
 	case kFogEnabled:
 		node().fogEnabled = value.asInt() != 0;
+		return;
+	case kFogColor:
+		getColor(value, node().fogColor);
+		return;
+	case kFogMode:
+		if ((symbol = getSymbol(value, fogModeNames)) >= 0)
+			node().fogMode = (W3DFogMode)symbol;
+		return;
+	case kFogNear:
+		getFloat(value, node().fogNear);
+		return;
+	case kFogFar:
+		getFloat(value, node().fogFar);
 		return;
 	case kOverlaySource:
 	case kOverlayPos:

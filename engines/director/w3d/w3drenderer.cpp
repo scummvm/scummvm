@@ -459,7 +459,14 @@ void W3DRenderer::setLights(const W3DWorld &world) {
 	tglLightModelfv(TGL_LIGHT_MODEL_AMBIENT, color);
 }
 
-static void drawFaces(const W3DMesh &mesh, bool blend, TGLenum source, TGLenum destination) {
+void W3DRenderer::drawFaces(const W3DMesh &mesh, bool blend, uint source, uint destination) {
+	// The fog may only be added once.
+	// shortcut: not exact for layers which are multiplied, that needs all layers in one pass
+	const float neutral = destination == TGL_ONE ? 0 : 1;
+	const bool isLayer = blend && (destination == TGL_ONE || source == TGL_DST_COLOR);
+	const TGLfloat fog[] = { isLayer ? neutral : _fogColor.x(), isLayer ? neutral : _fogColor.y(), isLayer ? neutral : _fogColor.z(), 1 };
+	tglFogfv(TGL_FOG_COLOR, fog);
+
 	if (blend) {
 		tglEnable(TGL_BLEND);
 		tglBlendFunc(source, destination);
@@ -1024,6 +1031,23 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 	tglMatrixMode(TGL_MODELVIEW);
 	loadMatrix(view);
 	setLights(world);
+
+	if (camera.fogEnabled) {
+		static const TGLint modes[] = { TGL_LINEAR, TGL_EXP, TGL_EXP2 };
+		tglHint(TGL_FOG_HINT, TGL_FASTEST);	// The depth counts, not the distance
+		tglFogi(TGL_FOG_MODE, modes[camera.fogMode]);
+		tglFogf(TGL_FOG_START, camera.fogNear);
+		tglFogf(TGL_FOG_END, camera.fogFar);
+		// 1 % is left at fogFar
+		const float amount = logf(100);
+		tglFogf(TGL_FOG_DENSITY, camera.fogFar > 0 ? (camera.fogMode == kW3DFogExponential2 ? sqrtf(amount) : amount) / camera.fogFar : 0);
+		_fogColor = camera.fogColor;
+		const TGLfloat color[] = { _fogColor.x(), _fogColor.y(), _fogColor.z(), 1 };
+		tglFogfv(TGL_FOG_COLOR, color);
+		tglEnable(TGL_FOG);
+	} else {
+		tglDisable(TGL_FOG);
+	}
 
 	Common::Array<Part> opaque, transparent;
 	W3DWorld::List<W3DMesh> changedMeshes;

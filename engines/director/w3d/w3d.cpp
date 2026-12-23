@@ -434,9 +434,12 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 		node.shader = stream.ReadIFXStringX();
 		break;
 	case kW3DNodeView:
-		// The fog follows
-		if (!isOldView)
-			node.orthographic = (stream.ReadU32X() & 1) != 0;
+		if (!isOldView) {
+			const uint32 attributes = stream.ReadU32X();
+			node.orthographic = attributes & 1;
+			node.fogEnabled = attributes & 4;
+			node.fogMode = (W3DFogMode)MIN<int>(attributes >> 3 & 3, kW3DFogExponential2);
+		}
 		node.hither = stream.ReadF32X();
 		node.yon = stream.ReadF32X();
 		node.fieldOfView = stream.ReadF32X();
@@ -451,6 +454,10 @@ bool W3DWorld::loadNode(CIFXBitStreamX &stream, W3DNodeType type, bool isOldView
 			for (int i = 0; i < 3; i++)	// Root node, next view and tracked node
 				stream.ReadIFXStringX();
 			node.orthoHeight = stream.ReadF32X();
+			node.fogColor = readVector3(stream);
+			stream.ReadF32X();
+			node.fogNear = stream.ReadF32X();
+			node.fogFar = stream.ReadF32X();
 		}
 		break;
 	}
