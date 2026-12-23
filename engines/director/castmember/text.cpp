@@ -38,6 +38,9 @@
 
 namespace Director {
 
+// The symbols of the boxType, in the order of TextType
+static const char *const boxTypes[] = { "adjust", "scroll", "fixed", "limit" };
+
 TextCastMember::TextCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version, uint8 flags1, bool asButton)
 		: CastMember(cast, castId, stream) {
 	_type = kCastText;
@@ -731,12 +734,16 @@ Datum TextCastMember::getField(int field) {
 		d = _borderSize;
 		break;
 	case kTheBoxDropShadow:
-		warning("STUB: TextCastMember::getField(): boxDropShadow not implemented");
-		d = 1;
+		d = _boxShadow;
+		break;
+	case kTheBoxType:
+		if ((int)_textType < ARRAYSIZE(boxTypes)) {
+			d = Datum(boxTypes[_textType]);
+			d.type = SYMBOL;
+		}
 		break;
 	case kTheDropShadow:
-		warning("STUB: TextCastMember::getField(): dropShadow not implemented");
-		d = 1;
+		d = _textShadow;
 		break;
 	case kTheEditable:
 		d = (int)_editable;
@@ -745,8 +752,7 @@ Datum TextCastMember::getField(int field) {
 		d = getLineCount();
 		break;
 	case kTheMargin:
-		warning("STUB: TextCastMember::getField(): margin not implemented");
-		d = 0;
+		d = _gutterSize;
 		break;
 	case kThePageHeight:
 		warning("STUB: TextCastMember::getField(): pageHeight not implemented");
@@ -840,14 +846,22 @@ void TextCastMember::setField(int field, const Datum &d) {
 		setModified(true);
 		return;
 	case kTheBoxDropShadow:
-		warning("STUB: TextCastMember::setField(): boxDropShadow not implemented");
+		_boxShadow = d.asInt();
+		setModified(true);
 		return;
 	case kTheBoxType:
-		// The possible values are #adjust, #scroll, #fixed, and #limit.
-		warning("STUB: TextCastMember::setField(): boxType not implemented");
+		for (int i = 0; i < ARRAYSIZE(boxTypes); i++) {
+			if (d.asString().equalsIgnoreCase(boxTypes[i])) {
+				_textType = (TextType)i;
+				setModified(true);
+				return;
+			}
+		}
+		warning("TextCastMember::setField(): Unknown boxType %s", d.asString(true).c_str());
 		return;
 	case kTheDropShadow:
-		warning("STUB: TextCastMember::setField(): dropShadow not implemented");
+		_textShadow = d.asInt();
+		setModified(true);
 		return;
 	case kTheEditable:
 		_editable = d.asInt();
@@ -857,7 +871,8 @@ void TextCastMember::setField(int field, const Datum &d) {
 		warning("BUILDBOT: TextCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
 		return;
 	case kTheMargin:
-		warning("STUB: TextCastMember::setField(): margin not implemented");
+		_gutterSize = d.asInt();
+		setModified(true);
 		return;
 	case kThePageHeight:
 		warning("BUILDBOT: TextCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
