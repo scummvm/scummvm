@@ -384,6 +384,8 @@ DECLARE_COMMAND_OPCODE(swap) {
 	Common::strlcpy(oldCharaterAnimation->_name, _vm->_char.getName(), ZONENAME_LENGTH);
 	_vm->_char.setName(newCharacterName);
 
+	// the type marks the character being played, hitZone looks for it
+	SWAP(oldCharaterAnimation->_type, newCharacterAnimation->_type);
 	_vm->_char._ani = newCharacterAnimation;
 	_vm->_char._talk = _vm->_disk->loadTalk(newCharacterName);
 	Common::strlcpy(_vm->_char._ani->_name, "yourself", ZONENAME_LENGTH);
