@@ -226,15 +226,31 @@ struct W3DTrack {
 	W3DPose getPose(float time) const;
 };
 
+struct W3DSkeleton;
+
 struct W3DMotion : public W3DItem {
+	// Moves a bone and those below it with another motion
+	struct Mapping {
+		Common::String bone;	// Empty: all of them
+		Common::SharedPtr<W3DMotion> motion;
+	};
+
 	Common::Array<W3DTrack> tracks;
+	Common::Array<Mapping> mappings;	// The later ones replace the earlier ones
 	float duration = -1;	// For Lingo, -1: until the end
 
 	float getStart() const;
 	float getEnd() const;
 	float getDuration() const { return duration < 0 ? getEnd() : duration; }
-	// Returns nullptr if there is none
-	const W3DTrack *findTrack(const Common::String &trackName) const;
+	uint getTrackCount() const;
+	// Ignored if it would form a circle
+	void map(const Common::SharedPtr<W3DMotion> &motion, const Common::String &bone);
+	bool uses(const W3DMotion &motion) const;
+	// Returns nullptr if there is none. Without a skeleton the bone is ignored.
+	const W3DTrack *findTrack(const W3DSkeleton *skeleton, uint bone) const;
+
+private:
+	const W3DMotion *findMotion(const W3DSkeleton *skeleton, int bone, int below) const;
 };
 
 struct W3DMesh;
@@ -252,6 +268,8 @@ struct W3DBone {
 struct W3DSkeleton {
 	Common::Array<W3DBone> bones;
 
+	int findBone(const Common::String &name) const;	// -1 if there is none
+	bool isBelow(int bone, int ancestor) const;
 	void calculateReference();
 	// Where the bones are in the model, given their own transforms
 	Common::Array<Math::Matrix4> getTransforms(const Common::Array<Math::Matrix4> &own) const;

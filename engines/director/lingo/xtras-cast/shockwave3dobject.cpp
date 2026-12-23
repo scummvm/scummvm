@@ -808,7 +808,7 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 	case kDuration:
 		return Datum((int)(static_cast<const W3DMotion &>(*_item).getDuration() * 1000));
 	case kMotionType: {
-		const uint tracks = static_cast<const W3DMotion &>(*_item).tracks.size();
+		const uint tracks = static_cast<const W3DMotion &>(*_item).getTrackCount();
 		return makeSymbol(tracks == 0 ? "none" : tracks == 1 ? "keyFrame" : "bones");
 	}
 
@@ -2515,6 +2515,18 @@ Datum Shockwave3DObject::cloneObject(const Common::String &name, bool isDeep) {
 	return makeNode(_world->cloneNode(node(), name, isDeep));
 }
 
+void Shockwave3DObject::mapMotion(const Common::String &name, const Common::String &bone) {
+	if (_type != kMotion) {
+		g_lingo->lingoError("Handler not found in object %s", asString().c_str());
+		return;
+	}
+	// shortcut: a duplicate of the member shares the motion and sees the change,
+	// copy the motions of a world once a movie needs that
+	const int index = W3DWorld::find(_world->_motions, name);
+	if (index >= 0)
+		static_cast<W3DMotion &>(*_item).map(_world->_motions[index], bone);
+}
+
 Datum Shockwave3DObject::cloneFrom(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::String &name, const W3DWorld &source, const Common::String &sourceName) {
 	if (W3DWorld::find(getItems(*world, type), name) >= 0) {
 		g_lingo->lingoError("Object with duplicate name already exists");
@@ -2530,7 +2542,7 @@ Datum Shockwave3DObject::cloneFrom(const Common::SharedPtr<W3DWorld> &world, Typ
 		return Datum(new Shockwave3DObject(world, type, world->cloneModel(source, static_cast<const W3DNode &>(*items[index]), name)));
 
 	const W3DMotion &motion = static_cast<const W3DMotion &>(*items[index]);
-	if (motion.tracks.empty()) {
+	if (motion.getTrackCount() == 0) {
 		g_lingo->lingoError("%s is empty", sourceName.c_str());
 		return Datum();
 	}
@@ -3095,11 +3107,17 @@ static void m_worldToSprite(int nargs) {
 static void m_getBoneID(int nargs) {
 	Common::String name = g_lingo->pop().asString();
 	const W3DSkeleton *skeleton = getMe()->getSkeleton();
-	int id = 0;
-	for (uint i = 0; skeleton && !id && i < skeleton->bones.size(); i++)
-		if (skeleton->bones[i].name.equalsIgnoreCase(name))
-			id = i + 1;
-	g_lingo->push(Datum(id));
+	g_lingo->push(Datum(skeleton ? skeleton->findBone(name) + 1 : 0));
+}
+
+// motion.map("other motion", "bone")
+static void m_map(int nargs) {
+	Common::Array<Datum> args = LingoValues::popArgs(nargs);
+	if (args.empty() || args[0].type != STRING || (nargs > 1 && args[1].type != STRING))
+		g_lingo->lingoError("String expected");
+	else
+		getMe()->mapMotion(*args[0].u.s, nargs > 1 ? *args[1].u.s : Common::String());
+	g_lingo->push(Datum(0));
 }
 
 static void m_setCollisionCallback(int nargs) {
@@ -3193,6 +3211,7 @@ static const MethodProto methods[] = {
 	{ "getPropRef",			m_getProp<true>,							2, 2, 850 },
 	{ "getWorldTransform",	m_getWorldTransform,						0, 0, 850 },
 	{ "isInWorld",			m_isInWorld,								0, 0, 850 },
+	{ "map",				m_map,										0, 2, 850 },
 	{ "modelUnderLoc",		m_modelUnderLoc,							1, 1, 850 },
 	{ "modelUnderLocation",	m_modelUnderLoc,							1, 1, 850 },
 	{ "modelsUnderLoc",		m_modelsUnderLoc,							1, 3, 850 },

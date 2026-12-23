@@ -91,28 +91,98 @@ W3DPose W3DTrack::getPose(float time) const {
 }
 
 float W3DMotion::getStart() const {
+	if (tracks.empty() && !mappings.empty())
+		return mappings[0].motion->getStart();
 	return tracks.empty() || tracks[0].keyFrames.empty() ? 0 : tracks[0].keyFrames[0].time;
 }
 
 float W3DMotion::getEnd() const {
-	return tracks.empty() || tracks[0].keyFrames.empty() ? 0 : tracks[0].keyFrames.back().time;
+	float end = tracks.empty() || tracks[0].keyFrames.empty() ? 0 : tracks[0].keyFrames.back().time;
+	for (auto &it : mappings)
+		end = MAX(end, it.motion->getEnd());
+	return end;
 }
 
-const W3DTrack *W3DMotion::findTrack(const Common::String &trackName) const {
-	for (auto &track : tracks)
-		if (track.name.equalsIgnoreCase(trackName))
+uint W3DMotion::getTrackCount() const {
+	uint count = tracks.size();
+	for (auto &it : mappings)
+		count = MAX(count, it.motion->getTrackCount());
+	return count;
+}
+
+bool W3DMotion::uses(const W3DMotion &motion) const {
+	if (this == &motion)
+		return true;
+	for (auto &it : mappings)
+		if (it.motion->uses(motion))
+			return true;
+	return false;
+}
+
+void W3DMotion::map(const Common::SharedPtr<W3DMotion> &motion, const Common::String &bone) {
+	if (motion->uses(*this))
+		return;
+	if (bone.empty())
+		mappings.clear();
+	mappings.push_back({ bone, motion });
+	if (duration >= 0)
+		duration = MAX(duration, motion->getDuration());
+}
+
+// The one with the tracks for this bone, below: only look at the bones from there
+const W3DMotion *W3DMotion::findMotion(const W3DSkeleton *skeleton, int bone, int below) const {
+	const W3DMotion *result = nullptr;
+	if ((!tracks.empty() || mappings.empty()) && (below < 0 || bone == below || skeleton->isBelow(bone, below)))
+		result = this;
+
+	for (auto &it : mappings) {
+		int start = skeleton ? skeleton->findBone(it.bone) : -1;
+		if (below < 0) {
+			if (start < 0 && !it.bone.empty())
+				continue;
+		} else if (start < 0 || skeleton->isBelow(below, start)) {
+			start = below;
+		} else if (!skeleton->isBelow(start, below)) {
+			continue;	// Director also ignores it if both are the same bone
+		}
+		if (const W3DMotion *motion = it.motion->findMotion(skeleton, bone, start))
+			result = motion;
+	}
+	return result;
+}
+
+const W3DTrack *W3DMotion::findTrack(const W3DSkeleton *skeleton, uint bone) const {
+	const W3DMotion *motion = findMotion(skeleton, bone, -1);
+	if (!motion)
+		return nullptr;
+	if (!skeleton)
+		return motion->tracks.empty() ? nullptr : &motion->tracks[0];
+	for (auto &track : motion->tracks)
+		if (track.name.equalsIgnoreCase(skeleton->bones[bone].name))
 			return &track;
 	return nullptr;
 }
 
 W3DPose W3DPlayedMotion::getPose(const W3DSkeleton *skeleton, uint bone) const {
-	if (skeleton) {
-		if (setPoses.contains(bone))
-			return setPoses[bone];
-		const W3DTrack *track = motion ? motion->findTrack(skeleton->bones[bone].name) : nullptr;
-		return track ? track->getPose(time) : skeleton->bones[bone].pose;
-	}
-	return motion && !motion->tracks.empty() ? motion->tracks[0].getPose(time) : W3DPose();
+	if (skeleton && setPoses.contains(bone))
+		return setPoses[bone];
+	if (const W3DTrack *track = motion ? motion->findTrack(skeleton, bone) : nullptr)
+		return track->getPose(time);
+	return skeleton ? skeleton->bones[bone].pose : W3DPose();
+}
+
+int W3DSkeleton::findBone(const Common::String &name) const {
+	for (uint i = 0; i < bones.size(); i++)
+		if (bones[i].name.equalsIgnoreCase(name))
+			return i;
+	return -1;
+}
+
+bool W3DSkeleton::isBelow(int bone, int ancestor) const {
+	do {
+		bone = bones[bone].parent;
+	} while (bone >= 0 && bone != ancestor);
+	return bone >= 0;
 }
 
 Common::Array<Math::Matrix4> W3DSkeleton::getTransforms(const Common::Array<Math::Matrix4> &own) const {
