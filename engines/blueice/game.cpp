@@ -86,7 +86,9 @@ void BlueIceEngine::mainLoop() {
 	while (!shouldQuit()) {
 		// Not in the original: ScummVM can save or load while the main loop waits for input
 		_saveLoadAllowed = !_waitingPress;
+		_mainLoopPolling = true;
 		handleEvents();
+		_mainLoopPolling = false;
 		_saveLoadAllowed = false;
 		if (_loadPending)
 			savegameRoomRefresh();
@@ -150,9 +152,11 @@ void BlueIceEngine::mainLoop() {
 
 		// Escape asks whether to quit. The original's 't' key, which switches between window and
 		// full screen, is left to ScummVM.
-		if (_lastChar) {
-			uint16 c = _lastChar;
-			_lastChar = 0;
+		// Like the original, only the keys pressed while the main loop polls count: a key that
+		// skipped the intro or closed another screen is not seen here.
+		if (_mainLoopChar) {
+			uint16 c = _mainLoopChar;
+			_mainLoopChar = 0;
 			if (c == Common::ASCII_ESCAPE)
 				confirmQuit();
 		}

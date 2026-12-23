@@ -562,6 +562,8 @@ private:
 	bool _musicAllowed;   // no music before the intro
 	bool _keyPressed;     // a key went down since the last keyboardPoll
 	uint16 _lastChar;     // character of the last key, 0 once read
+	bool _mainLoopPolling; // the main loop is reading its events
+	uint16 _mainLoopChar;  // character of a key pressed while the main loop polls, 0 once read
 	int16 _introImage;    // next intro overlay of flicPlayFile
 	bool _thoughtPointerGiven; // set when a thought gives pointer 9, offers item 50 in the inventory selector
 	int16 _thoughtChar;   // music: -1 room, 0..5 thought of that character, -2 intro
