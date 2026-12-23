@@ -80,6 +80,7 @@ public:
 	void setStretch(bool enabled);
 	bool getEditable();
 	void setEditable(bool editable);
+	void startVideo(Sprite *sprite);
 	void replaceSprite(Sprite *nextSprite);
 	void replaceWidget(CastMemberID previousCastId = CastMemberID(0, 0), bool force = false);
 	bool updateWidget();

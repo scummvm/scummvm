@@ -427,6 +427,8 @@ void DigitalVideoCastMember::startVideo() {
 	if (_pausedAtStart) {
 		_getFirstFrame = true;
 	} else {
+		// Still set when the video has been stopped before
+		_getFirstFrame = false;
 		if (_channel && _channel->_movieRate == 0.0)
 			_channel->_movieRate = 1.0;
 	}

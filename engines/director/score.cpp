@@ -314,6 +314,13 @@ void Score::startPlay() {
 		for (uint i = 0; i < _currentFrame->_sprites.size(); i++)
 			_channels.push_back(new Channel(this, _currentFrame->_sprites[i], i));
 
+	// Videos start when the cast member of a channel changes, which is not the
+	// case for the ones the channels have been created with
+	for (uint i = 0; i < _channels.size() && i < _currentFrame->_sprites.size(); i++) {
+		if (_channels[i]->_sprite->_castId == _currentFrame->_sprites[i]->_castId)
+			_channels[i]->startVideo(_channels[i]->_sprite);
+	}
+
 	updateSprites(kRenderForceUpdate, true);
 
 	// Stage has been set up, run the StartMovie script

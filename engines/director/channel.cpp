@@ -682,6 +682,23 @@ void Channel::updateGlobalAttr() {
 	}
 }
 
+void Channel::startVideo(Sprite *sprite) {
+	if (!sprite || !sprite->_cast || sprite->_cast->_type != kCastDigitalVideo)
+		return;
+
+	DigitalVideoCastMember *video = (DigitalVideoCastMember *)sprite->_cast;
+	if (video->loadVideoFromCast()) {
+		_movieTime = 0;
+		_movieRate = 1.0;
+		video->setChannel(this);
+		_startTime = 0;
+
+		_stopTime = video->getMovieTotalTime();
+		video->rewindVideo();
+		video->startVideo();
+	}
+}
+
 void Channel::replaceSprite(Sprite *nextSprite) {
 	if (!nextSprite)
 		return;
@@ -703,18 +720,7 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 			((DigitalVideoCastMember *)_sprite->_cast)->setChannel(nullptr);
 		}
 		// if there's a video in the new sprite that's different, start it before we continue
-		if (nextSprite->_cast && nextSprite->_cast->_type == kCastDigitalVideo) {
-			if (((DigitalVideoCastMember *)nextSprite->_cast)->loadVideoFromCast()) {
-				_movieTime = 0;
-				_movieRate = 1.0;
-				((DigitalVideoCastMember *)nextSprite->_cast)->setChannel(this);
-				_startTime = 0;
-
-				_stopTime = ((DigitalVideoCastMember *)nextSprite->_cast)->getMovieTotalTime();
-				((DigitalVideoCastMember *)nextSprite->_cast)->rewindVideo();
-				((DigitalVideoCastMember *)nextSprite->_cast)->startVideo();
-			}
-		}
+		startVideo(nextSprite);
 		// if there's a brand new film loop in the new sprite, reset the frame counter
 		if (nextSprite->_cast && nextSprite->_cast->_type == kCastFilmLoop) {
 			_filmLoopFrame = 1;
