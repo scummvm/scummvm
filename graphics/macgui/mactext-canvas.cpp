@@ -112,6 +112,16 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 		_text[curLine].wordContinuation = lineContinuations[0];
 	}
 
+	// The space before a wrapped word stays in our text when it belongs to the previous chunk
+	if (text.size() > 1 && text[0].empty() && !Common::isSpace(str[0])) {
+		const Common::Array<MacFontRun> &chunks = _text[curLine].chunks;
+		int last = (int)chunks.size() - 1;
+		while (last > 0 && chunks[last].text.empty())
+			last--;
+		if (last >= 0 && !chunks[last].text.empty() && Common::isSpace(chunks[last].text.lastChar()))
+			_text[curLine].wordContinuation = true;
+	}
+
 	// Recalc dims
 	getLineWidth(curLine, true);
 
