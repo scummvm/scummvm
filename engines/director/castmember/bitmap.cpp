@@ -1007,14 +1007,7 @@ Graphics::Surface *BitmapCastMember::getRGBImage() {
 	return _picture->_surface.convertTo(Graphics::PixelFormat::createFormatRGBA32(), colors, count);
 }
 
-bool BitmapCastMember::hasProp(const Common::String &propName) {
-	return (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) || CastMember::hasProp(propName);
-}
-
-Datum BitmapCastMember::getProp(const Common::String &propName) {
-	if (g_director->getVersion() < 800 || !propName.equalsIgnoreCase("image"))
-		return CastMember::getProp(propName);
-
+Datum BitmapCastMember::getImage() {
 	load();
 	if (!_picture || !_picture->_surface.getPixels()) {
 		g_lingo->lingoError("Member %s has no image", _name.c_str());
@@ -1030,6 +1023,65 @@ Datum BitmapCastMember::getProp(const Common::String &propName) {
 	image->free();
 	delete image;
 	return result;
+}
+
+// Properties which are bits of _updateFlags, D7+
+static const struct {
+	const char *name;
+	byte flag;
+	bool isReversed;
+} bitmapFlags[] = {
+	{ "centerRegPoint",	BitmapCastMember::kFlagCenterRegPoint,	false },
+	{ "dither",			BitmapCastMember::kFlagDither,			false },
+	{ "trimWhiteSpace",	BitmapCastMember::kFlagNoAutoCrop,		true },
+	{ "useAlpha",		BitmapCastMember::kFlagFollowAlpha,		false },
+};
+
+bool BitmapCastMember::hasProp(const Common::String &propName) {
+	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
+		return true;
+	if (g_director->getVersion() >= 700) {
+		if (propName.equalsIgnoreCase("alphaThreshold"))
+			return true;
+		for (auto &it : bitmapFlags)
+			if (propName.equalsIgnoreCase(it.name))
+				return true;
+	}
+	return CastMember::hasProp(propName);
+}
+
+Datum BitmapCastMember::getProp(const Common::String &propName) {
+	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
+		return getImage();
+	if (g_director->getVersion() >= 700) {
+		if (propName.equalsIgnoreCase("alphaThreshold"))
+			return Datum((int)_alphaThreshold);
+		for (auto &it : bitmapFlags)
+			if (propName.equalsIgnoreCase(it.name))
+				return Datum((int)(((_updateFlags & it.flag) != 0) != it.isReversed));
+	}
+	return CastMember::getProp(propName);
+}
+
+void BitmapCastMember::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (g_director->getVersion() >= 700) {
+		if (propName.equalsIgnoreCase("alphaThreshold")) {
+			_alphaThreshold = value.asInt();
+			setModified(true);
+			return;
+		}
+		for (auto &it : bitmapFlags) {
+			if (propName.equalsIgnoreCase(it.name)) {
+				if ((value.asInt() != 0) != it.isReversed)
+					_updateFlags |= it.flag;
+				else
+					_updateFlags &= ~it.flag;
+				setModified(true);
+				return;
+			}
+		}
+	}
+	CastMember::setProp(propName, value, force);
 }
 
 bool BitmapCastMember::hasField(int field) {
@@ -1143,6 +1195,7 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 			score->invalidateRectsForMember(this);
 			_regX = d.u.farr->arr[0].asInt();
 			_regY = d.u.farr->arr[1].asInt();
+			_updateFlags &= ~kFlagCenterRegPoint;
 			_modified = true;
 		} else {
 			warning("BitmapCastMember::setField(): Wrong Datum type %d for kTheRegPoint", d.type);
