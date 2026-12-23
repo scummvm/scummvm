@@ -691,7 +691,7 @@ void TextCastMember::updateFromWidget(Graphics::MacWidget *widget, bool spriteEd
 		_ptext = content;
 
 		// This string will be formatted with the default formatting
-		Common::String format = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo2);
+		Common::String format = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
 		_ftext = format;
 		_ftext += _ptext;
 	}
