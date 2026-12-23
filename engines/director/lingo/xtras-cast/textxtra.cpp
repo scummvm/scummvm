@@ -778,7 +778,7 @@ Common::Array<TextXtra::Line> TextXtraCastMember::getLines(Common::Array<const G
 				lastSpace = next + 1;
 				continue;
 			}
-			if (_wordWrap && _text[next] != ' ' && x + widths[next] > right && next > i) {
+			if (_wordWrap && _text[next] != ' ' && x + widths[next] >= right && next > i) {
 				line.positions.pop_back();
 				break;
 			}
