@@ -1984,7 +1984,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 				channelId = d.asInt();
 			}
 			if (channelId != -1 && channelId != (int)channel->_constraint) {
-				channel->_constraint = d.u.i;
+				channel->_constraint = channelId;
 				channel->setDirty();
 			}
 		}
