@@ -995,9 +995,20 @@ void LC::c_ampersand() {
 	g_lingo->push(res);
 }
 
+// Since D7, text is added to the cast member in a variable, not to the variable
+static Datum getPutTarget(const Datum &var) {
+	if (g_director->getVersion() >= 700 && var.isVarRef()) {
+		const Datum value = g_lingo->varFetch(var, true);
+		if (value.isCastRef())
+			return value;
+	}
+	return var;
+}
+
 void LC::c_putbefore() {
 	Datum var = g_lingo->pop();
 	Datum a = g_lingo->pop();
+	var = getPutTarget(var);
 	Datum b = g_lingo->varFetch(var);
 
 	Datum res(a.asString() + b.asString());
@@ -1007,6 +1018,7 @@ void LC::c_putbefore() {
 void LC::c_putafter() {
 	Datum var = g_lingo->pop();
 	Datum a = g_lingo->pop();
+	var = getPutTarget(var);
 	Datum b = g_lingo->varFetch(var);
 
 	Datum res(b.asString() + a.asString());
