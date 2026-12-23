@@ -172,7 +172,7 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 W3DRenderer::~W3DRenderer() {
 }
 
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled) {
+Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled, bool isAntiAliased) {
 	warning("W3DRenderer::render(): This build has no TinyGL");
 	return nullptr;
 }
@@ -820,10 +820,35 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	}
 }
 
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled) {
+// Makes each square of pixels one with their average color
+static Graphics::Surface *shrink(Graphics::Surface *image, int samples) {
+	Graphics::Surface *result = new Graphics::Surface();
+	result->create(image->w / samples, image->h / samples, image->format);
+	for (int y = 0; y < result->h; y++) {
+		for (int x = 0; x < result->w; x++) {
+			uint sum[3] = { 0, 0, 0 };
+			for (int i = 0; i < samples * samples; i++) {
+				byte color[3];
+				image->format.colorToRGB(image->getPixel(x * samples + i % samples, y * samples + i / samples), color[0], color[1], color[2]);
+				for (int j = 0; j < 3; j++)
+					sum[j] += color[j];
+			}
+			const uint count = samples * samples;
+			result->setPixel(x, y, image->format.RGBToColor(sum[0] / count, sum[1] / count, sum[2] / count));
+		}
+	}
+	image->free();
+	delete image;
+	return result;
+}
+
+Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled, bool isAntiAliased) {
 	if (width <= 0 || height <= 0 || cameras.empty())
 		return nullptr;
 
+	_samples = isAntiAliased ? 2 : 1;
+	width *= _samples;
+	height *= _samples;
 	setSize(world, width, height);
 
 	const Common::Rect first = cameras[0]->rect;
@@ -831,29 +856,31 @@ Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Arra
 	for (auto &camera : cameras)
 		rects.push_back(camera->rect);
 
-	_overlayScale[0] = isScaled && first.width() > 0 ? (float)width / first.width() : 1;
-	_overlayScale[1] = isScaled && first.height() > 0 ? (float)height / first.height() : 1;
+	_overlayScale[0] = isScaled && first.width() > 0 ? (float)width / first.width() : _samples;
+	_overlayScale[1] = isScaled && first.height() > 0 ? (float)height / first.height() : _samples;
 	cameras[0]->rect = Common::Rect(width, height);
 	if (isScaled) {
 		// The first one keeps its position, and leaves the rest black
-		cameras[0]->rect.translate(first.left, first.top);
+		cameras[0]->rect.translate(first.left * _samples, first.top * _samples);
 		Graphics::Surface screen;
 		TinyGL::getSurfaceRef(screen);
 		screen.fillRect(Common::Rect(width, height), screen.format.RGBToColor(0, 0, 0));
-		for (uint i = 1; i < cameras.size(); i++) {
-			Common::Rect &rect = cameras[i]->rect;
-			rect = Common::Rect(rect.left * _overlayScale[0], rect.top * _overlayScale[1], rect.right * _overlayScale[0], rect.bottom * _overlayScale[1]);
-		}
+	}
+	for (uint i = 1; i < cameras.size(); i++) {
+		Common::Rect &rect = cameras[i]->rect;
+		rect = Common::Rect(rect.left * _overlayScale[0], rect.top * _overlayScale[1], rect.right * _overlayScale[0], rect.bottom * _overlayScale[1]);
 	}
 
 	for (uint i = 0; i < cameras.size(); i++)
 		drawCamera(world, *cameras[i], i == 0);
 
-	if (isScaled)
-		for (uint i = 0; i < cameras.size(); i++)
-			cameras[i]->rect = rects[i];
+	for (uint i = 0; i < cameras.size(); i++)
+		cameras[i]->rect = rects[i];
+	if (!isScaled)
+		cameras[0]->rect = Common::Rect(width / _samples, height / _samples);
 
-	return TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
+	Graphics::Surface *result = TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
+	return _samples > 1 ? shrink(result, _samples) : result;
 }
 
 void W3DRenderer::drawParticles(const W3DWorld &world, const Part &part, const Math::Matrix4 &view) {
@@ -1089,7 +1116,7 @@ void W3DRenderer::drawCamera(const W3DWorld &world, const W3DNode &camera, bool 
 		if (lod.isAuto && model.maxResolution) {
 			const float distance = (part.transform.getPosition() - world.getWorldTransform(camera).getPosition()).getMagnitude();
 			const float size = camera.orthographic ? 500 / camera.orthoHeight : 2000 / (distance * camera.fieldOfView);
-			const float level = world.getRadius(*node) * height * lod.bias * size / model.maxResolution;
+			const float level = world.getRadius(*node) * height / _samples * lod.bias * size / model.maxResolution;
 			lod.level = level < 1 ? level : 1;
 		}
 		const uint32 resolution = lod.level * model.maxResolution;

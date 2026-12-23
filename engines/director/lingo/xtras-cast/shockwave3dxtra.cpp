@@ -50,8 +50,8 @@ CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source)
 		: CastMember(cast, castId), _world(new W3DWorld()) {
 	_type = kCastXtra;
-	// These are kept, but have no effect
 	_spriteProps["antiAliasingEnabled"] = Datum(0);
+	// These are kept, but have no effect
 	_spriteProps["targetFrameRate"] = Datum(30.0);
 	_spriteProps["useTargetFrameRate"] = Datum(0);
 
@@ -197,7 +197,7 @@ void Shockwave3DXtraCastMember::runEvents() {
 	W3DEvents::run(world);
 }
 
-Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, int width, int height, bool isScaled) {
+Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, int width, int height, bool isScaled, bool isAntiAliased) {
 	_world->updateMotions(g_system->getMillis());
 	Common::Array<W3DNode *> nodes;
 	for (auto &camera : cameras)
@@ -205,7 +205,7 @@ Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, 
 	const Common::String format = RendererServicesObject::get()->getTextureRenderFormat();
 	for (auto &texture : _world->_textures)
 		texture->setDefaultFormat(format);
-	return _renderer.render(*_world, nodes, width, height, isScaled);
+	return _renderer.render(*_world, nodes, width, height, isScaled, isAntiAliased);
 }
 
 Graphics::Surface *Shockwave3DXtraCastMember::getRGBImage() {
@@ -220,7 +220,7 @@ Graphics::Surface *Shockwave3DXtraCastMember::getRGBImage() {
 Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	load();
 
-	Graphics::Surface *picture = render(getCameras(*channel), bbox.width(), bbox.height(), false);
+	Graphics::Surface *picture = render(getCameras(*channel), bbox.width(), bbox.height(), false, _spriteProps["antiAliasingEnabled"].asInt() != 0);
 	if (!picture)
 		return nullptr;
 

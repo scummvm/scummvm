@@ -42,9 +42,10 @@ public:
 	// If isScaled is set, their sizes are for the current size of the first one:
 	// the others and all overlays are stretched to the new size, and the cameras
 	// are not changed.
+	// With isAntiAliased the edges are smooth, which takes about four times as long.
 	// The result is 32-bit and belongs to the caller. It is nullptr if there is
 	// no TinyGL in this build.
-	Graphics::Surface *render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled = false);
+	Graphics::Surface *render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled = false, bool isAntiAliased = false);
 
 private:
 	W3DRenderer(const W3DRenderer &);
@@ -78,6 +79,7 @@ private:
 	int _height = 0;
 	uint _faces = 0;
 	float _overlayScale[2] = { 1, 1 };
+	int _samples = 1;		// Pixels drawn for one of the result, in each direction
 	Common::Array<Math::Matrix4> _lightTransforms;	// Without the ambient ones
 	Math::Matrix4 _projection;
 	Common::Array<uint> _images;	// Textures which are only used until the end of the frame

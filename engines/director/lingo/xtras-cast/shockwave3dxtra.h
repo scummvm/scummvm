@@ -109,7 +109,7 @@ public:
 	Shockwave3DXtra::State _state = Shockwave3DXtra::kStateUnloaded;
 
 private:
-	Graphics::Surface *render(const CameraList &cameras, int width, int height, bool isScaled);
+	Graphics::Surface *render(const CameraList &cameras, int width, int height, bool isScaled, bool isAntiAliased = false);
 	bool loadWorld(const Common::Array<byte> &data);
 	void setDefaultProps();
 	bool readProps(const Common::Array<byte> &data);
