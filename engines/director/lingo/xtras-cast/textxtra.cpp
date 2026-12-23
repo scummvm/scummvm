@@ -696,7 +696,7 @@ void TextXtraCastMember::drawText(Graphics::ManagedSurface &surface, bool isBlac
 			const uint run = findStyle(i);
 			const TextXtra::StyleRun style = getDrawnStyle(i);
 			const Graphics::Font *font = smoothFonts[run] ? smoothFonts[run] : fonts[i];
-			const uint32 color = isBlack ? surface.format.RGBToColor(0, 0, 0) : wm->findBestColor(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
+			const uint32 color = isBlack ? wm->findBestColor(0, 0, 0) : wm->findBestColor(style.color[0] >> 8, style.color[1] >> 8, style.color[2] >> 8);
 			const int baseline = line.baseline + getBaselineShift(style);
 			const int x = line.positions[i - line.start], right = MAX(x, line.positions[i - line.start + 1]);	// The spacing can be negative
 			if (_text[i] >= ' ')
