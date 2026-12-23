@@ -53,6 +53,18 @@ uint RunawayEngine::almanacEntries(uint page) const {
 			(flags[kCasinoUnlocked] << 7) | ((flags[kCasinoHatch] != 0) << 8) | ((flags[kChuckState] != 0) << 9) |
 			((flags[kChuckState] == 2) << 10);
 	}
+	if (_bank == 3) {
+		if (page == 0)
+			return 0xf87;
+		if (page < 4)
+			return 0xfff;
+		if (page != 4)
+			return 0;
+		return 3 | ((_state.room == kUnderCabinet || flags[kTakenCabinKeys]) << 2) |
+			(flags[kTakenCabinKeys] << 3) | (flags[kTakenEnvelope] << 4) |
+			(flags[kBennettAway] << 5) | (flags[kGabboAtBridge] << 6) |
+			(flags[kFoundLaptop] ? 0x380 : 0);
+	}
 	switch (page) {
 	case 0:
 		// The prologue fills in as Brian recovers his memories.
@@ -108,7 +120,7 @@ void RunawayEngine::showAlmanac() {
 	CursorMan.replaceCursor(_cursors.getSubArea(Common::Rect(64, 64)), 32, 32, 0);
 	CursorMan.showMouse(true);
 	Graphics::ManagedSurface background;
-	uint page = _bank == 1 ? 1 : _bank == 2 ? 3 : _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
+	uint page = _bank == 1 ? 1 : _bank == 2 ? 3 : _bank == 3 ? 4 : _bank == 5 ? 6 : _bank == 7 ? 7 : 8;
 	uint loaded = ARRAYSIZE(pages);
 	uint panel = 0;
 	int voice = -1;

@@ -34,6 +34,7 @@ const Room *findRoom(uint id) {
 		&kScene1070, &kScene1080, &kScene1090, &kScene1100, &kScene1110, &kScene1120,
 		&kScene2020, &kScene2030, &kScene2040, &kScene2050, &kScene2070,
 		&kScene2080, &kScene2100, &kScene2150, &kScene2160, &kScene2190, &kScene2200, &kScene2990,
+		&kScene3010, &kScene3020, &kScene3030, &kScene3060, &kScene3070,
 		&kScene5010, &kScene5030, &kScene5040, &kScene6020, &kScene6030, &kScene7010};
 	for (const Room *room : rooms) {
 		if (room->id == id)
@@ -54,9 +55,13 @@ bool RunawayEngine::loadRoom(const Room &room) {
 	_routes.clear();
 	_archive.close();
 	uint background = room.backgroundChunk;
+	if (room.id == kCabinExterior && _state.flags[kGabboAtBridge])
+		background = 20;
 	if (room.id == kBasement)
 		background = _state.flags[kAngelFell] ? 3 : _state.flags[kRiggedAngel] ? (_state.flags[kRiggedStone] ? 2 : 1) : 0;
 	if (!_archive.open(Common::Path(room.archive), room.chunkCount, true) || !loadBackground(room, background))
+		return false;
+	if (room.id == kCabinBedroom && _state.flags[kLaptopConnected] && !placeCabinLaptop())
 		return false;
 	return loadWalkMap(room);
 }
@@ -111,7 +116,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		_music.stop();
 		_musicCue.stop();
 	}
-	const bool changeScore = isChapter1(id) && !stayOutside && !stayInCrypt;
+	const bool changeScore = (isChapter1(id) && !stayOutside && !stayInCrypt) ||
+		(isChapter3(id) && (id == kPhoneCall || (id == kCabinExterior) != (_state.room == kCabinExterior)));
 	if (changeScore || id == kBedroom || _state.room == kBedroom || id == kCasino || _state.room == kCasino ||
 			id == kPalmer || _state.room == kPalmer || id == kSession || id == kAlley || id == kLadder)
 		_music.stop();
@@ -133,7 +139,7 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 	_state.facing = facing;
 	_walk.reset(position);
 	_camera = Common::Point(0, position.y >= kHeight ? _background.h - kHeight : 0);
-	if (id == kCemeteryPath || id == kGallery || id == kCemeteryEntrance)
+	if (id == kCemeteryPath || id == kGallery || id == kCemeteryEntrance || id == kCabinExterior)
 		updateCamera();
 	else
 		setCameraX(position.x - kWidth / 2);
@@ -181,6 +187,8 @@ void RunawayEngine::updateCamera() {
 	} else if (_state.room == kGallery) {
 		setCameraX(((x - 100) * 344 + 712) / 1424);
 		_camera.y = CLIP(((_state.position.y - 70) * 160 + 362) / 725, 0, 160);
+	} else if (_state.room == kCabinExterior) {
+		setCameraX(((x - 200) * 544 + 712) / 1424);
 	} else if (_state.room == kCemeteryEntrance) {
 		setCameraX(((x - 600) * 608 + 400) / 800);
 	} else if (_background.w > kWidth) {
@@ -198,6 +206,20 @@ float RunawayEngine::playerScale(Common::Point pos) const {
 	// Perspective planes from the room's reference points, in thousandths.
 	float scale = 800;
 	switch (_state.room) {
+	case kCabinExterior:
+		if (pos.y < 250)
+			scale = 3.0f * pos.y - 630;
+		else if (pos.y < 386)
+			scale = 1.04286f * pos.y - 140.71428f;
+		else
+			scale = 1.55814f * pos.y - 341.67441f;
+		return CLIP(scale, 60.0f, 1000.0f) / 1000;
+	case kCabinBedroom:
+		scale = 1.50376f * pos.y + (pos.x < 871 ? 0.05976f * pos.x + 54.39815f : -0.02187f * pos.x + 125.41708f);
+		break;
+	case kCabinBathroom:
+		scale = 0.2607f * pos.x + 3.26537f * pos.y - 950.94251f;
+		break;
 	case kGrave:
 		scale = 1.69082f * pos.y - 215.70049f;
 		break;
@@ -299,11 +321,15 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 	if (!running())
 		return;
 	Common::Array<byte> floor;
-	if (projectToFloor && _state.room == kCorridor) {
-		// Only scripted walks may enter the recess leading to the recreation room.
+	if (projectToFloor && (_state.room == kCorridor || _state.room == kCabinBedroom || _state.room == kCabinExterior)) {
+		// Some zones are reserved for scripted walks through exits.
 		floor = _maps;
 		for (uint i = 0; i < 256; ++i) {
-			if (floor[i] >= 4 && floor[i] <= 6)
+			const byte zone = floor[i];
+			if ((_state.room == kCorridor && zone >= 4 && zone <= 6) ||
+					(_state.room == kCabinBedroom && (zone == 3 || zone == 6)) ||
+					(_state.room == kCabinExterior && (zone == 8 || zone == 9 || zone > 29 ||
+						(_state.flags[kGabboAtBridge] && zone <= 2))))
 				floor[i] = 0;
 		}
 	}
@@ -317,6 +343,17 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 			target.x = MAX<int>(target.x, _state.flags[kLuanneLeft] ? 175 : 506);
 		else if (_state.room == kWorkshop)
 			target.x = CLIP<int>(target.x, 298, 794);
+		else if (_state.room == kCabinBedroom)
+			target.x = MIN<int>(target.x, 1285);
+		else if (_state.room == kCabinBathroom)
+			target.x = MAX<int>(target.x, 146);
+		else if (_state.room == kCabinExterior && _state.flags[kGabboAtBridge]) {
+			if (target.x < 987) {
+				approachGabbo();
+				return;
+			}
+			target.x = MAX<int>(target.x, 1339);
+		}
 	}
 	if (projectToFloor && (!map.projectToFloor(target) || target.y < _camera.y || target.y >= _camera.y + kHeight))
 		return;
@@ -391,6 +428,8 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 	const byte spot = _maps[256 + color];
 	if (isChapter1(_state.room))
 		return chapter1Spot(spot);
+	if (isChapter3(_state.room))
+		return chapter3Spot(spot);
 	if (_state.room == kRecreation) {
 		if (_maps[color] == (_camera.y ? 12 : 8))
 			return kTurnAround;
@@ -545,7 +584,7 @@ void RunawayEngine::reachForItem(bool returning) {
 	playPlayerFrames(returning ? last : first, returning ? first : last);
 }
 
-void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uint32 speech) {
+void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uint32 speech, bool npc) {
 	if (!running())
 		return;
 	if (!loadGraphic(chunk) || (companion >= 0 && !loadGraphic(companion))) {
@@ -558,7 +597,7 @@ void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uin
 	// A short voice cue can accompany the action without stopping its playback.
 	if (speech) {
 		const int index = _audio.findLine(speech);
-		_npc = false;
+		_npc = npc;
 		_speaking = index >= 0 && _audio.playLine(index, _subtitle);
 		_speechStart = _system->getMillis();
 	}
@@ -623,6 +662,10 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 	case kBedroom: bedroomAction(spot, verb, item); break;
 	case kTelevision: televisionAction(spot, verb, item); break;
 	case kPhotos: photoAction(spot, verb, item); break;
+	case kCabinExterior: cabinExteriorAction(spot, verb, item); break;
+	case kCabinBedroom: cabinBedroomAction(spot, verb, item); break;
+	case kUnderCabinet: underCabinetAction(spot, verb, item); break;
+	case kCabinBathroom: cabinBathroomAction(spot, verb, item); break;
 	case kAlley: alleyAction(spot, verb, item); break;
 	case kLadder: ladderAction(spot, verb, item); break;
 	case kTent: tentAction(spot, verb, item); break;
@@ -666,6 +709,11 @@ void RunawayEngine::drawRoom() {
 		else
 			drawAnimation(2, _speaking ? mouthFrame() : 0);
 		break;
+	case kCabinExterior: drawCabinExterior(); break;
+	case kCabinBedroom: drawCabinBedroom(); break;
+	case kPhoneCall: drawPhoneCall(); break;
+	case kUnderCabinet: drawUnderCabinet(); break;
+	case kCabinBathroom: drawCabinBathroom(); break;
 	case kAlley: drawAlley(); break;
 	case kLadder: drawLadder(); break;
 	case kSession: drawSession(); break;
@@ -691,6 +739,8 @@ void RunawayEngine::drawActor() {
 			  (_animation == 14 && (_frame == 11 || _frame == 35 || _frame == 59)))) ||
 			 (_state.room == kWorkshop && _animation == 16 && _frame == 14) ||
 			 (_state.room == kBedroom && ((_animation == 14 && _frame == 59) || _animation == 16)) ||
+			 (_state.room == kCabinExterior && _animation == 17 && _frame == 11) ||
+			 (_state.room == kCabinBedroom && _animation == 9 && _frame == 29) ||
 			 (_state.room == kAlley && ((_animation == 17 && _frame == 9) || (_animation == 13 && _frame == 14))) ||
 			 (_state.room == kTent && _animation == 9 && _frame == 16));
 		drawAnimation(_animation, _frame + (talking ? mouthFrame() : 0));

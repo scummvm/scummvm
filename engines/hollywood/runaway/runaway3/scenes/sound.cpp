@@ -28,6 +28,7 @@ namespace Runaway3 {
 const char *RunawayEngine::soundBank() const {
 	switch (_bank) {
 	case 1: return "RESOURCE.S01";
+	case 3: return "RESOURCE.S03";
 	case 5: return "RESOURCE.S05";
 	case 6: return "RESOURCE.S06";
 	case 7: return "RESOURCE.S07";
@@ -58,11 +59,12 @@ void RunawayEngine::stopRoomAudio() {
 }
 
 void RunawayEngine::updateAmbience() {
-	if (isCemeteryExterior(_state.room)) {
+	if (isCemeteryExterior(_state.room) || isChapter3(_state.room)) {
+		const byte volume = isChapter3(_state.room) && _state.room != kCabinExterior ? 35 : kCemeteryVolume;
 		for (uint i = 0; i < ARRAYSIZE(_ambience); ++i) {
 			if (!_ambience[i].isPlaying()) {
 				const Common::Point pan(i ? 1 : -1, 0);
-				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], kCemeteryVolume, true, 0, &pan);
+				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], volume, true, 0, &pan);
 			}
 		}
 		if (_state.room == kCryptExterior)
@@ -142,6 +144,13 @@ void RunawayEngine::updateMusic() {
 		}
 		return;
 	}
+	if (isChapter3(_state.room)) {
+		if (_state.room != kPhoneCall) {
+			sample = (_state.room == kCabinExterior ? 8 : 5) + _random.getRandomNumber(2);
+			_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _music, 100);
+		}
+		return;
+	}
 	if (_state.room == kCorridor || _state.room == kRecreation || _state.room == kTelevision) {
 		static const byte tracks[] = {5, 6, 19};
 		sample = tracks[_random.getRandomNumber(ARRAYSIZE(tracks) - 1)];
@@ -181,7 +190,16 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		_audio.play("RESOURCE.S00", 44 + _random.getRandomNumber(3), Audio::Mixer::kSFXSoundType, _footstep, 155);
 	if (_state.room == kTent && chunk == 9 && frame == 15)
 		playEffect(reverse ? 31 : 30);
+	if (_state.room == kPhoneCall && chunk == 4) {
+		if (frame == 192)
+			playEffect(65);
+		else if (frame == 148 || (frame >= 153 && frame <= 185 && (frame - 153) % 4 == 0))
+			playEffect(66 + _random.getRandomNumber(3));
+		return;
+	}
 	if (reverse) {
+		if (_state.room == kCabinBathroom && chunk == 6 && frame == 6)
+			playEffect(43);
 		if (_state.room == kGallery && chunk == 15 && frame == 6)
 			playEffect(81);
 		if (_state.room == kChapel) {
@@ -283,6 +301,23 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kBedroom, 14, 16, 97}, {kBedroom, 14, 25, 98}, {kBedroom, 14, 54, 97},
 		{kBedroom, 14, 55, 96}, {kBedroom, 14, 82, 96}, {kBedroom, 14, 85, 97},
 		{kBedroom, 15, 1, 0}, {kBedroom, 15, 2, 0},
+		{kCabinExterior, 15, 6, 0}, {kCabinExterior, 15, 11, 0}, {kCabinExterior, 15, 16, 0}, {kCabinExterior, 15, 23, 0},
+		{kCabinExterior, 16, 5, 0}, {kCabinExterior, 16, 12, 0}, {kCabinExterior, 16, 18, 0},
+		{kCabinExterior, 17, 129, 0}, {kCabinExterior, 17, 131, 0},
+		{kCabinExterior, 19, 44, 0}, {kCabinExterior, 19, 53, 0}, {kCabinExterior, 19, 58, 0},
+		{kCabinBedroom, 7, 6, 0}, {kCabinBedroom, 7, 12, 0}, {kCabinBedroom, 7, 18, 0}, {kCabinBedroom, 7, 24, 0},
+		{kCabinBedroom, 7, 30, 0}, {kCabinBedroom, 7, 36, 0}, {kCabinBedroom, 7, 42, 0}, {kCabinBedroom, 7, 48, 0},
+		{kCabinBedroom, 7, 54, 0}, {kCabinBedroom, 7, 60, 0},
+		{kCabinBedroom, 8, 16, 0}, {kCabinBedroom, 8, 20, 0}, {kCabinBedroom, 8, 25, 0}, {kCabinBedroom, 8, 30, 0},
+		{kCabinBedroom, 8, 35, 0}, {kCabinBedroom, 8, 43, 0}, {kCabinBedroom, 8, 50, 0}, {kCabinBedroom, 8, 56, 0},
+		{kCabinBedroom, 8, 61, 0}, {kCabinBedroom, 8, 67, 0}, {kCabinBedroom, 8, 72, 0}, {kCabinBedroom, 8, 78, 0},
+		{kCabinBedroom, 10, 16, 75}, {kCabinBedroom, 10, 32, 76}, {kCabinBedroom, 10, 44, 77}, {kCabinBedroom, 10, 96, 78},
+		{kCabinBedroom, 10, 106, 79}, {kCabinBedroom, 10, 127, 72}, {kCabinBedroom, 10, 134, 74}, {kCabinBedroom, 10, 155, 0},
+		{kCabinBedroom, 10, 156, 73}, {kCabinBedroom, 10, 164, 0},
+		{kCabinBathroom, 6, 10, 42},
+		{kCabinBathroom, 8, 5, 0},
+		{kCabinBathroom, 10, 5, 0},
+		{kCabinBathroom, 12, 32, 0}, {kCabinBathroom, 12, 41, 0}, {kCabinBathroom, 12, 47, 0},
 		{kAlley, 9, 8, 52}, {kAlley, 9, 13, 53}, {kAlley, 11, 8, 47},
 		{kAlley, 17, 4, 0}, {kAlley, 17, 35, 0}, {kAlley, 17, 44, 0},
 		{kAlley, 17, 49, 0}, {kAlley, 17, 54, 0}, {kAlley, 17, 58, 0},
@@ -318,7 +353,7 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 
 uint32 RunawayEngine::lineId(uint row, uint variant, bool inventory) const {
 	const uint bank = dialogueBank(_state.room);
-	const uint group = inventory ? bank : bank * 100 + roomNumber(_state.room);
+	const uint group = inventory ? bank : bank * 100 + roomNumber(_state.room == kPhoneCall ? kCabinBedroom : _state.room);
 	return group * 100000 + row * 1000 + variant * 10;
 }
 
@@ -328,7 +363,7 @@ void RunawayEngine::inventoryLine(uint row, uint variant, bool npc) {
 
 void RunawayEngine::refuse() {
 	// Gina and Brian have matching sets of generic replies in different banks.
-	const uint32 base = isChapter1(_state.room) || _state.room == kIroningRoom ? 0 : 1000000;
+	const uint32 base = isChapter1(_state.room) || isChapter3(_state.room) || _state.room == kIroningRoom ? 0 : 1000000;
 	const uint roll = _random.getRandomNumber(31);
 	if (roll < 10)
 		speak(base + 10000 + _random.getRandomBit() * 10);

@@ -44,9 +44,9 @@ bool RunawayEngine::loadPlayer(SceneId id) {
 		return true;
 	_frames.clear();
 	_spriteBank = bank;
-	const char *archive = group == 1 ? "RESOURCE.SP1" : group == 5 ? "RESOURCE.SP7" : group == 6 ? "RESOURCE.SP6" :
-		group == 7 ? "RESOURCE.SP5" : "RESOURCE.SP2";
-	return _sprites.open(archive, 36, true) &&
+	const char *archive = group == 1 ? "RESOURCE.SP1" : group == 3 ? "RESOURCE.SP3" : group == 5 ? "RESOURCE.SP7" :
+		group == 6 ? "RESOURCE.SP6" : group == 7 ? "RESOURCE.SP5" : "RESOURCE.SP2";
+	return _sprites.open(archive, group == 3 ? 18 : 36, true) &&
 		_sprites.readVariableChunk(_spriteBank, _descriptors) &&
 		_descriptors.size() == 8 * kPlayerFrames * kDescriptorSize;
 }

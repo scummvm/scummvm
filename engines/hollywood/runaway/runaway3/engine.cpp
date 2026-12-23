@@ -71,6 +71,9 @@ Common::Error RunawayEngine::run() {
 			playEnding();
 		else if (boot == 5)
 			startChapter5();
+		else if (boot == 3 || (boot >= 3010 && boot <= 3014) || (boot >= 3020 && boot <= 3025) ||
+				boot == 3030 || (boot >= 3060 && boot <= 3063) || (boot >= 3070 && boot <= 3072))
+			startChapter3(boot);
 		else if (boot == 2)
 			startChapter2();
 		else
@@ -232,6 +235,8 @@ void RunawayEngine::tick() {
 				advanceWorkshop();
 			else if (_state.room == kCemeteryEntrance && !_state.flags[kLuanneLeft])
 				advanceBiker();
+			else if (_state.room == kCabinExterior && _npcFrame)
+				advanceBridge();
 			else if (_state.room == kCorridor)
 				advanceCorridor();
 			else if (_state.room == kCasino && _animation == 15 && _speaking && _npc && !_blackout)

@@ -183,7 +183,7 @@ private:
 	float playerScale(Common::Point position) const;
 	void walkTo(int x, int y, byte facing = 0xff);
 	void walkInView(Common::Point target, byte facing, uint32 speech = 0, bool projectToFloor = false);
-	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1, uint32 speech = 0);
+	void animate(uint chunk, uint first = 0, int last = -1, int companion = -1, uint32 speech = 0, bool npc = false);
 	void drawRoom();
 	void drawActor();
 
@@ -273,6 +273,42 @@ private:
 	void drawEnd();
 	void endAction(byte spot);
 
+	void startChapter3(int boot);
+	void chapter3Exit(uint entrance);
+	byte chapter3Spot(byte spot) const;
+	uint chapter3Command(byte spot, Verb verb) const;
+	Common::U32String cabinItemCommand(byte spot, byte item) const;
+	uint bedroomItemCommand(byte spot, byte item) const;
+	void bedroomItemAction(uint command);
+	uint32 chapter3Hint(int &image);
+	void examineChapter3(byte item);
+	void combineChapter3(byte item);
+	void refuseDiscard();
+	void refuseInsert();
+	void refusePlacement();
+	void drawCabinExterior();
+	void cabinExteriorAction(byte spot, Verb verb, byte item);
+	void lookUnderBridge();
+	void approachGabbo();
+	void advanceBridge();
+	bool placeCabinLaptop();
+	void drawCabinBedroom();
+	void cabinBedroomAction(byte spot, Verb verb, byte item);
+	void useCabinLaptop(bool connect);
+	void drawPhoneCall();
+	void phoneCall();
+	void dialPhone(bool redial);
+	void hangUpPhone();
+	void callBarry();
+	void callBennett();
+	void callPhoneCompany();
+	void callFather();
+	void drawUnderCabinet();
+	void underCabinetAction(byte spot, Verb verb, byte item);
+	void drawCabinBathroom();
+	void cabinBathroomAction(byte spot, Verb verb, byte item);
+	void enterBathroom();
+
 	bool showChapterTitle(uint chapter);
 	void showAlmanac();
 	uint almanacEntries(uint page) const;
@@ -338,7 +374,7 @@ private:
 	void setCursorTile(int tile);
 	void updatePointer();
 	void click(bool right);
-	int choose(const Common::Array<Choice> &options, bool npc = false);
+	int choose(const Common::Array<Choice> &options, bool npc = false, bool speakChoice = true);
 	void drawInventory();
 	void drawSubtitle();
 	void draw();
@@ -358,7 +394,7 @@ private:
 
 	bool waitMovie(uint ms);
 	bool fadeMovie(uint duration, bool fadeIn);
-	bool playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
+	bool playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97, uint extraLines = 0);
 	bool playMovieRange(const char *file, uint first, uint last);
 	void movieCue(const char *file, uint frame);
 
@@ -368,7 +404,7 @@ private:
 	Runaway2::RunawayAudio _audio;
 	SoundChannel _music, _effect, _footstep, _ambientVoice, _musicCue;
 	SoundChannel _ambience[2];
-	Graphics::ManagedSurface _screen, _background, _actor, _bag, _cursors, _itemCursors;
+	Graphics::ManagedSurface _screen, _background, _actor, _laptopScreen, _bag, _cursors, _itemCursors;
 	RunawayFont _font;
 	RunawayDialogueChoices _choices;
 	FateStrings _strings;
