@@ -78,7 +78,7 @@ void MacButton::invertOuter() {
 
 	switch (_buttonType) {
 	case kCheckBox: {
-		Common::Rect c = Common::Rect(r.left + 1, r.top + 3, r.left + 9, r.top + 11);
+		Common::Rect c = Common::Rect(r.left + 1, r.top + 3, r.left + 10, r.top + 12);
 		primitives.drawRect1(c, _wm->_colorWhite, &_pd);
 		break;
 	}
@@ -92,10 +92,8 @@ void MacButton::invertOuter() {
 }
 
 void MacButton::setCheckBoxType(int type) {
-	if (_checkBoxType == type)
-		return;
+	// Boxes on the screen keep their look until they are drawn the next time
 	_checkBoxType = type;
-	_contentIsDirty = true;
 }
 
 void MacButton::invertInner() {
@@ -108,16 +106,15 @@ void MacButton::invertInner() {
 	case kCheckBox:
 		switch (_checkBoxType) {
 		case kCBNormal:
-			primitives.drawLine(r.left + 1, r.top + 3, r.left + 9, r.top + 11, _wm->_colorWhite, &_pd);
-			primitives.drawLine(r.left + 1, r.top + 11, r.left + 9, r.top + 3, _wm->_colorWhite, &_pd);
-			primitives.drawPoint(5, 7, _wm->_colorWhite, &_pd);
+			primitives.drawLine(r.left + 1, r.top + 3, r.left + 10, r.top + 12, _wm->_colorWhite, &_pd);
+			primitives.drawLine(r.left + 1, r.top + 12, r.left + 10, r.top + 3, _wm->_colorWhite, &_pd);
 			break;
 		case kCBInsetBlack:
-			checkbox = Common::Rect(r.left + 2, r.top + 4, r.left + 2 + 6, r.top + 4 + 6);
+			checkbox = Common::Rect(r.left + 2, r.top + 4, r.left + 2 + 7, r.top + 4 + 7);
 			primitives.drawFilledRect1(checkbox, _wm->_colorWhite, &_pd);
 			break;
 		case kCBFilledBlack:
-			checkbox = Common::Rect(r.left + 1, r.top + 3, r.left + 1 + 8, r.top + 3 + 8);
+			checkbox = Common::Rect(r.left + 1, r.top + 3, r.left + 1 + 9, r.top + 3 + 9);
 			primitives.drawFilledRect1(checkbox, _wm->_colorWhite, &_pd);
 			break;
 		}
@@ -149,7 +146,7 @@ bool MacButton::draw(bool forceRedraw) {
 
 	switch (_buttonType) {
 	case kCheckBox: {
-		Common::Rect c = Common::Rect(r.left, r.top + 2, r.left + 10, r.top + 2 + 10);
+		Common::Rect c = Common::Rect(r.left, r.top + 2, r.left + 11, r.top + 2 + 11);
 		primitives.drawRect1(c, _wm->_colorBlack, &pd);
 		break;
 	}
