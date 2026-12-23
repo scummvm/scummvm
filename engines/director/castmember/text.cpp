@@ -131,7 +131,7 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, Common::SeekableReadSt
 		_bgpalinfo1 = stream.readUint16();
 		_bgpalinfo2 = stream.readUint16();
 		_bgpalinfo3 = stream.readUint16();
-		_scroll = stream.readUint16();
+		_scroll = stream.readSint16();
 
 		_fontId = 1; // this is in STXT
 
@@ -326,6 +326,9 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	int maxWidth = _initialRect.width() + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
 	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, dims.width(), dims.height(), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), _lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, _textType == kTextTypeFixed || _textType == kTextTypeScrolling, _textType == kTextTypeScrolling);
 	widget->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
+	widget->setScrollToLastLine(g_director->getVersion() < 700);
+	if (_textType != kTextTypeAdjustToFit)
+		widget->setScrollPos(_scroll);
 	widget->draw();
 
 	return widget;
@@ -352,6 +355,10 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 		if (_textType == kTextTypeAdjustToFit) {
 			dims.right = MIN<int>(dims.right, dims.left + _initialRect.width());
 			dims.bottom = MIN<int>(dims.bottom, dims.top + _initialRect.height());
+		} else if (_textType == kTextTypeScrolling && g_director->getVersion() >= 400) {
+			// The scroll bar is not a part of the text
+			dims.setWidth(_initialRect.width() + 16 + 2 * _borderSize + 2 * _gutterSize + _boxShadow);
+			dims.setHeight((_maxHeight ? _maxHeight : _initialRect.height()) + 2 * _borderSize + _gutterSize + _boxShadow);
 		} else if (_textType == kTextTypeFixed || _textType == kTextTypeScrolling) {
 			// use initialRect to create widget for fixed style text, this maybe related to version.
 			dims.right = MAX<int>(dims.right, dims.left + _initialRect.width());
@@ -441,6 +448,7 @@ void TextCastMember::setRawText(const Common::String &text) {
 	if (_ptext.equals(Common::U32String(text)))
 		return;
 
+	const Common::U32String oldText = _ptext;
 	_rtext = text;
 	_ptext = Common::U32String(text);
 
@@ -452,6 +460,29 @@ void TextCastMember::setRawText(const Common::String &text) {
 	Graphics::MacText *target = getWidget();
 	if (target)
 		target->setText(_ftext);
+
+	// A scrolling field shows the end of the change, other ones their first line
+	int scroll = 0;
+	if (_textType == kTextTypeScrolling && target) {
+		if (g_director->getVersion() >= 700) {
+			uint end = _ptext.size(), oldEnd = oldText.size();
+			while (end && oldEnd && _ptext[end - 1] == oldText[oldEnd - 1]) {
+				end--;
+				oldEnd--;
+			}
+			scroll = target->getPosForChar(_scroll, end);
+		} else if (_ptext.size() > oldText.size() && _ptext.substr(0, oldText.size()) == oldText) {
+			scroll = MAX<int>(0, target->getTextHeight() - _maxHeight);
+		}
+	}
+	setScroll(scroll);
+}
+
+void TextCastMember::setScroll(int scroll) {
+	_scroll = scroll;
+	Graphics::MacText *target = getWidget();
+	if (target && _textType != kTextTypeAdjustToFit)
+		target->setScrollPos(scroll);
 }
 
 int TextCastMember::getLineCount() {
@@ -601,7 +632,22 @@ void TextCastMember::setTextStyle(const Common::String &textStyle) {
 
 void TextCastMember::scrollByLine(int count) {
 	Graphics::MacText *target = getWidget();
-	target->scroll(count);
+	if (target)
+		setScroll(target->getScrolledPos(_scroll, count, false));
+}
+
+void TextCastMember::scrollByPage(int count) {
+	Graphics::MacText *target = getWidget();
+	if (target)
+		setScroll(target->getScrolledPos(_scroll, count, true));
+}
+
+// The height of the text itself, which can be higher than its box
+int TextCastMember::getFullHeight() {
+	load();
+	Graphics::MacFont macFont(_fontId, _fontSize, _textSlant);
+	Graphics::MacText text(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), getAlignment());
+	return text.getTextHeight();
 }
 
 void TextCastMember::setTextStyle(const Common::String &textStyle, int start, int end) {
@@ -616,6 +662,8 @@ void TextCastMember::setTextStyle(const Common::String &textStyle, int start, in
 }
 
 void TextCastMember::updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) {
+	if (widget && _textType == kTextTypeScrolling)
+		_scroll = ((Graphics::MacText *)widget)->getScrollPos();
 	if (widget && (spriteEditable || _editable)) {
 		Common::String content = ((Graphics::MacText *)widget)->getEditedString();
 		content.replace('\n', '\r');
@@ -772,9 +820,19 @@ Datum TextCastMember::getField(int field) {
 	case kTheMargin:
 		d = _gutterSize;
 		break;
+	case kTheHeight:
+	case kTheRect:
+		d = CastMember::getField(field);
+		// The box is only a part of the text
+		if (_type == kCastText && _textType != kTextTypeAdjustToFit && g_director->getVersion() >= 500) {
+			if (field == kTheHeight)
+				d = getFullHeight();
+			else
+				d = Datum(Common::Rect(_initialRect.left, _initialRect.top, _initialRect.right, _initialRect.top + getFullHeight()));
+		}
+		break;
 	case kThePageHeight:
-		warning("STUB: TextCastMember::getField(): pageHeight not implemented");
-		d = 0;
+		d = _textType == kTextTypeAdjustToFit || !_maxHeight ? _initialRect.height() : _maxHeight;
 		break;
 	case kTheScrollTop:
 		d = _scroll;
@@ -896,7 +954,20 @@ void TextCastMember::setField(int field, const Datum &d) {
 		warning("BUILDBOT: TextCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
 		return;
 	case kTheScrollTop:
-		_scroll = d.asInt();
+		setScroll(d.asInt());
+		_isChanged = true;
+		return;
+	case kTheRect:
+		if (_type != kCastText || d.type != RECT)
+			break;
+		// Text that adjusts to its contents only takes the width
+		_initialRect.setWidth(d.u.farr->arr[2].asInt() - d.u.farr->arr[0].asInt());
+		if (_textType == kTextTypeAdjustToFit) {
+			_initialRect.setHeight(getFullHeight());
+		} else {
+			_maxHeight = d.u.farr->arr[3].asInt() - d.u.farr->arr[1].asInt();
+			_initialRect.setHeight(_maxHeight);
+		}
 		setModified(true);
 		return;
 	case kTheWordWrap:

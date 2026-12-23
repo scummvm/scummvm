@@ -4904,29 +4904,30 @@ void LB::b_pointToWord(int nargs) {
 	pushPartAt(TextXtraCastMember::kPointWord);
 }
 
+static void scrollText(const char *name, bool byPage) {
+	const int count = g_lingo->pop().asInt();
+	CastMemberID id = g_lingo->pop().asMemberID();
+	CastMember *cast = g_director->getCurrentMovie()->getCastMember(id);
+	if (!cast) {
+		g_lingo->lingoError("%s: Could not resolve cast member %s", name, id.asString().c_str());
+	} else if (TextXtraCastMember *text = dynamic_cast<TextXtraCastMember *>(cast)) {
+		byPage ? text->scrollByPage(count) : text->scrollByLine(count);
+	} else if (cast->_type != kCastText) {
+		g_lingo->lingoError("%s: Expected cast member %s to be text, got %s", name, id.asString().c_str(), castType2str(cast->_type));
+	} else {
+		TextCastMember *field = (TextCastMember *)cast;
+		byPage ? field->scrollByPage(count) : field->scrollByLine(count);
+	}
+}
+
 void LB::b_scrollByLine(int nargs) {
 	ARGNUMCHECK(2);
-	Datum count = g_lingo->pop();
-	Datum member = g_lingo->pop();
-	CastMemberID id = member.asMemberID();
-	Movie *movie = g_director->getCurrentMovie();
-	CastMember *cast = movie->getCastMember(id);
-	if (!cast) {
-		g_lingo->lingoError("b_scrollByLine: Could not resolve cast member %s", id.asString().c_str());
-	} else if (TextXtraCastMember *text = dynamic_cast<TextXtraCastMember *>(cast)) {
-		text->scrollByLine(count.asInt());
-	} else if (cast->_type != kCastText) {
-		g_lingo->lingoError("b_scrollByLine: Expected cast member %s to be text, got %s", id.asString().c_str(), castType2str(cast->_type));
-	} else {
-		((TextCastMember *)cast)->scrollByLine(count.asInt());
-	}
-
+	scrollText("b_scrollByLine", false);
 }
 
 void LB::b_scrollByPage(int nargs) {
-	Datum count;
-	if (TextXtraCastMember *member = popTextXtra("b_scrollByPage", nargs, count))
-		member->scrollByPage(count.asInt());
+	ARGNUMCHECK(2);
+	scrollText("b_scrollByPage", true);
 }
 
 void LB::b_lineHeight(int nargs) {

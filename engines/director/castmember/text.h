@@ -85,7 +85,10 @@ public:
 	void setTextStyle(const Common::String &textStyle);
 	void setTextStyle(const Common::String &textStyle, int start, int end);
 
+	void setScroll(int scroll);
 	void scrollByLine(int count);
+	void scrollByPage(int count);
+	int getFullHeight();
 
 	Common::String formatInfo() override;
 
@@ -113,7 +116,7 @@ public:
 	TextType _textType;
 	TextAlignType _textAlign;
 	uint8 _textShadow;
-	uint16 _scroll;
+	int _scroll;
 	byte _textSlant;
 	byte _textFlags;
 	uint16 _bgpalinfo1, _bgpalinfo2, _bgpalinfo3;
