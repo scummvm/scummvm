@@ -96,7 +96,17 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 
 		// Map cast font ID to window manager font ID
 		FontMapEntry *entry = new FontMapEntry;
-		if (platform == Common::kPlatformWindows && _fontXPlatformMap.contains(name)) {
+		int windowsFont = -1;
+		if (_vm->getPlatform() == Common::kPlatformWindows && id < 0x4000) {
+			FontXPlatformInfo *info = platform != Common::kPlatformWindows ? _macFontsToWin.getValOrDefault(name) : nullptr;
+			windowsFont = _vm->_wm->_fontMan->registerWindowsFont(info ? info->toFont : name);
+			if (info)
+				entry->sizeMap = info->sizeMap;
+		}
+
+		if (windowsFont != -1) {
+			entry->toFont = windowsFont;
+		} else if (platform == Common::kPlatformWindows && _fontXPlatformMap.contains(name)) {
 			FontXPlatformInfo *xinfo = _fontXPlatformMap[name];
 			entry->toFont = _vm->_wm->_fontMan->registerFontName(xinfo->toFont, id);
 			entry->remapChars = xinfo->remapChars;
@@ -418,23 +428,18 @@ bool Cast::readFXmpLine(Common::SeekableReadStreamEndian &stream) {
 			tok = readFXmpToken(stream);
 		}
 
-		// TODO: We should fill _fontXPlatformMap with mappings matching the current platform.
-		// We only have Mac fonts right now, though, so we'll always use the Win => Mac mappings.
 		// We only handle one fontmap per fromFont (happens in Clone Ranger)
-		if (fromPlatform == Common::kPlatformWindows) {
-			if (_fontXPlatformMap.contains(fromFont)) {
-				warning("Cast::readFxmpLine: Skip second map for font '%s'", fromFont.c_str());
-				delete info;
-			} else {
-				_fontXPlatformMap[fromFont] = info;
-				debugC(3, kDebugLoading, "Cast::readFXmpLine: Mapping Win font '%s' to Mac font '%s'", fromFont.c_str(), info->toFont.c_str());
-				debugC(4, kDebugLoading, "  Remap characters: %d", info->remapChars);
-				for (auto &it : info->sizeMap) {
-					debugC(4, kDebugLoading, "  Mapping size %d to %d", it._key, it._value);
-				}
-			}
-		} else {
+		FontXPlatformMap &map = fromPlatform == Common::kPlatformWindows ? _fontXPlatformMap : _macFontsToWin;
+		if (map.contains(fromFont)) {
+			warning("Cast::readFxmpLine: Skip second map for font '%s'", fromFont.c_str());
 			delete info;
+		} else {
+			map[fromFont] = info;
+			debugC(3, kDebugLoading, "Cast::readFXmpLine: Mapping %s font '%s' to '%s'", getPlatformAbbrev(fromPlatform), fromFont.c_str(), info->toFont.c_str());
+			debugC(4, kDebugLoading, "  Remap characters: %d", info->remapChars);
+			for (auto &it : info->sizeMap) {
+				debugC(4, kDebugLoading, "  Mapping size %d to %d", it._key, it._value);
+			}
 		}
 	}
 

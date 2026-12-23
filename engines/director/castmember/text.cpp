@@ -298,6 +298,16 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 	g_director->_wm->_fontMan->getFont(&macFont);
 	_fontId = macFont.getId();
 
+	if (_textType == kTextTypeAdjustToFit && g_director->_wm->_fontMan->isWindowsFont(_fontId)) {
+		// The file has the height of the text on the computer where the movie was made,
+		// which stays when there is no text
+		if (!_ptext.empty()) {
+			Graphics::MacText text(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), getAlignment());
+			_initialRect.setHeight(text.getTextHeight());
+		}
+		return;
+	}
+
 	// If the text is empty, that means we ignored the font and now
 	// set the text height to a minimal one.
 	//
@@ -489,11 +499,19 @@ Common::String TextCastMember::getTextFont(int start, int end) {
 	return g_director->_wm->_fontMan->getFontName(_fontId);
 }
 
+static uint16 getFontId(const Common::String &fontName) {
+	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
+	int id = -1;
+	if (g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 400)
+		id = fontMan->registerWindowsFont(fontName);
+	return id != -1 ? id : fontMan->getFontIdByName(fontName);
+}
+
 void TextCastMember::setTextFont(const Common::String &fontName) {
 	Graphics::MacText *target = getWidget();
 	if (!target)
 		return;
-	target->enforceTextFont((uint16) g_director->_wm->_fontMan->getFontIdByName(fontName));
+	target->enforceTextFont(getFontId(fontName));
 	_ftext = target->getTextChunk(0, 0, -1, -1, true);
 }
 
@@ -501,7 +519,7 @@ void TextCastMember::setTextFont(const Common::String &fontName, int start, int 
 	Graphics::MacText *target = getWidget();
 	if (!target)
 		return;
-	target->setTextFont((uint16) g_director->_wm->_fontMan->getFontIdByName(fontName), start, end);
+	target->setTextFont(getFontId(fontName), start, end);
 	_ftext = target->getTextChunk(0, 0, -1, -1, true);
 }
 

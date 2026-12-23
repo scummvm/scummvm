@@ -179,7 +179,8 @@ public:
 
 	CharMap _macCharsToWin;
 	CharMap _winCharsToMac;
-	FontXPlatformMap _fontXPlatformMap;
+	FontXPlatformMap _fontXPlatformMap; // Windows fonts to Mac fonts
+	FontXPlatformMap _macFontsToWin;
 	FontMap _fontMap;
 
 	bool _isProtected;

@@ -146,6 +146,8 @@ void FontStyle::read(Common::ReadStreamEndian &stream, Cast *cast) {
 		if (info->sizeMap.contains(originalHeight)) {
 			height = info->sizeMap[height];
 		}
+		if (g_director->_wm->_fontMan->isWindowsFont(fontId) && info->sizeMap.contains(fontSize))
+			fontSize = info->sizeMap[fontSize];
 	}
 
 	debugC(3, kDebugLoading, "FontStyle::read(): formatStartOffset: %d, height: %d -> %d ascent: %d, fontId: %d -> %d, textSlant: %d, fontSize: %d, r: %x g: %x b: %x",
