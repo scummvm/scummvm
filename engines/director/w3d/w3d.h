@@ -84,8 +84,9 @@ struct W3DTexture : public W3DItem {
 	int member = 0, castLib = 0;	// The cast member it was made from
 	bool isSmooth = true;
 
-	// shortcut: only kept for Lingo, textures are always drawn smooth and complete
-	bool compressed = true, nearFiltering = true;
+	bool nearFiltering = true;		// Smooth if it is drawn larger than it is
+	// shortcut: only kept for Lingo, textures are always drawn complete
+	bool compressed = true;
 	Common::String quality = "medium", renderFormat = "default";
 	Common::String defaultFormat = "rgba5551";	// What "default" is, the same for all textures
 

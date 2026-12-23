@@ -53,6 +53,7 @@ private:
 	struct Part;
 
 	struct Texture {
+		bool isSmooth = false;
 		uint32 source = 0;
 		uint id = 0;
 		bool hasAlpha = false;

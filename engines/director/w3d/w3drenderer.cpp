@@ -360,7 +360,8 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 	Texture &result = _textures[name];
 	int index = W3DWorld::find(world._textures, name);
 	uint32 source = index >= 0 ? world._textures[index]->id : 0;
-	if (result.source == source)
+	const bool isSmooth = index >= 0 && world._textures[index]->isSmooth && world._textures[index]->nearFiltering;
+	if (result.source == source && result.isSmooth == isSmooth)
 		return result;
 
 	// Not used before, or another one has got this name
@@ -368,6 +369,7 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 		tglDeleteTextures(1, &result.id);
 	result = Texture();
 	result.source = source;
+	result.isSmooth = isSmooth;
 	if (index < 0)
 		return result;
 	const W3DTexture &texture = *world._textures[index];
@@ -382,8 +384,9 @@ const W3DRenderer::Texture &W3DRenderer::getTexture(const W3DWorld &world, const
 	TGLuint id;
 	tglGenTextures(1, &id);
 	tglBindTexture(TGL_TEXTURE_2D, id);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, texture.isSmooth ? TGL_LINEAR : TGL_NEAREST);
-	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, texture.isSmooth ? TGL_LINEAR : TGL_NEAREST);
+	// TinyGL uses the first one for all but very large textures, and only looks at it here
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MIN_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
+	tglTexParameteri(TGL_TEXTURE_2D, TGL_TEXTURE_MAG_FILTER, isSmooth ? TGL_LINEAR : TGL_NEAREST);
 	tglPixelStorei(TGL_UNPACK_ALIGNMENT, 1);
 	tglTexImage2D(TGL_TEXTURE_2D, 0, TGL_RGBA, image->w, image->h, 0, TGL_RGBA, TGL_UNSIGNED_BYTE, image->getPixels());
 	image->free();
