@@ -342,6 +342,8 @@ struct W3DMotionPlayer {
 	// The bone stays there until another motion is played
 	void setBoneTransform(uint index, const Math::Matrix4 &transform);
 	void deform(W3DMesh &mesh, const Common::Array<W3DBoneWeight> &weights) const;
+	// Of the vertices, as they are moved by the bones
+	Common::Array<Math::Vector3d> getPositions(const W3DMesh &mesh) const;
 
 	void add(const W3DPlayedMotion &motion, bool atFront, Math::Matrix4 &transform);
 	void removeFirst(Math::Matrix4 &transform);

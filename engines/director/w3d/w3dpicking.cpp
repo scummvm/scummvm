@@ -122,16 +122,7 @@ Common::Array<W3DPick> W3DWorld::pick(const Math::Vector3d &origin, Math::Vector
 		pick.node = node;
 		for (uint i = 0; i < resource.meshes.size(); i++) {
 			const W3DMesh &mesh = resource.meshes[i];
-			Common::Array<Math::Vector3d> positions;
-			if (node->bonesPlayer.attached && !mesh.weights.empty()) {
-				W3DMesh posed;
-				posed.positions = mesh.positions;
-				posed.normals = mesh.normals;
-				node->bonesPlayer.deform(posed, mesh.weights);
-				positions = posed.positions;
-			} else {
-				positions = mesh.positions;
-			}
+			Common::Array<Math::Vector3d> positions = node->bonesPlayer.getPositions(mesh);
 			for (auto &position : positions)
 				matrix.transform(&position, true);
 			for (uint j = 0; j < mesh.faces.size(); j++) {

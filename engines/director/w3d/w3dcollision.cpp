@@ -68,7 +68,7 @@ void Body::setBounds() {
 	low = Vec(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
 	high = -low;
 	for (auto &mesh : resource->meshes) {
-		for (auto &position : mesh.positions) {
+		for (auto &position : node->bonesPlayer.getPositions(mesh)) {
 			for (int i = 0; i < 3; i++) {
 				low.setValue(i, MIN(low.getValue(i), position.getValue(i)));
 				high.setValue(i, MAX(high.getValue(i), position.getValue(i)));
@@ -77,13 +77,14 @@ void Body::setBounds() {
 	}
 }
 
-// shortcut: bones do not move the faces here, only in the picture
 Common::Array<Vec> Body::getTriangles(const Math::Matrix4 &matrix) const {
 	Common::Array<Vec> result;
-	for (auto &mesh : resource->meshes)
+	for (auto &mesh : resource->meshes) {
+		const Common::Array<Vec> positions = node->bonesPlayer.getPositions(mesh);
 		for (auto &face : mesh.faces)
 			for (uint vertex : face.vertices)
-				result.push_back(transformed(matrix, mesh.positions[vertex]));
+				result.push_back(transformed(matrix, positions[vertex]));
+	}
 	return result;
 }
 

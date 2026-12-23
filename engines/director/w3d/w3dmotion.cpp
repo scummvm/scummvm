@@ -270,6 +270,17 @@ void W3DMotionPlayer::deform(W3DMesh &mesh, const Common::Array<W3DBoneWeight> &
 	}
 }
 
+Common::Array<Math::Vector3d> W3DMotionPlayer::getPositions(const W3DMesh &mesh) const {
+	if (!attached || mesh.weights.empty())
+		return mesh.positions;
+
+	W3DMesh posed;
+	posed.positions = mesh.positions;
+	posed.normals = mesh.normals;
+	deform(posed, mesh.weights);
+	return posed.positions;
+}
+
 // Returns the new offset, with which "to" is at the same place as "from" was
 // with the old one, except for what is not continued
 W3DPose W3DMotionPlayer::getContinuation(const W3DPose &offset, const W3DPose &from, const W3DPose &to) const {
