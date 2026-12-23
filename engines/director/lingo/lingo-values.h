@@ -142,6 +142,7 @@ public:
 	Common::String asString() override;
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
+	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
 	bool equals(const AbstractObject *obj) const override;
 
 	// A copy as 32-bit RGBA. The caller has to free it.
@@ -152,13 +153,23 @@ public:
 	bool setPixel(int x, int y, uint32 pixel);
 	bool fill(Common::Rect rect, uint32 pixel);
 
+	bool isIndexed() const { return _depth <= 8; }
+	int getDepth() const { return _depth; }
+
+	// Whether the alpha channel is used. All 32-bit images have one.
+	void setUseAlpha(bool useAlpha) { _hasAlpha = useAlpha; }
+	// The other image has to have 8 bits and the same size
+	bool setAlpha(const ImageObject &alpha);
+	bool setAlpha(byte alpha);
+	// Returns a grayscale image, or 0 if there is no alpha channel
+	Datum extractAlpha() const;
+
 	// Between colors and pixels, which are palette indexes or ARGB
 	Datum getColor(uint32 pixel) const;
 	bool getPixel(const Datum &color, uint32 &pixel) const;
 
 private:
 	void setPalette(const byte *palette, uint size);
-	bool isIndexed() const { return _depth <= 8; }
 
 	SurfacePtr _surface;
 	Common::Array<byte> _palette;

@@ -538,6 +538,42 @@ bool ImageObject::fill(Common::Rect rect, uint32 pixel) {
 	return true;
 }
 
+bool ImageObject::setAlpha(byte alpha) {
+	// Director is content with other depths too
+	for (int y = 0; _depth == 32 && y < _surface->h; y++) {
+		for (int x = 0; x < _surface->w; x++) {
+			const uint32 pixel = getARGB(_surface->format, _surface->getPixel(x, y));
+			_surface->setPixel(x, y, _surface->format.ARGBToColor(alpha, pixel >> 16, pixel >> 8, pixel));
+		}
+	}
+	return true;
+}
+
+bool ImageObject::setAlpha(const ImageObject &alpha) {
+	if (_depth != 32 || alpha._depth != 8 || alpha._surface->w != _surface->w || alpha._surface->h != _surface->h)
+		return false;
+
+	for (int y = 0; y < _surface->h; y++) {
+		for (int x = 0; x < _surface->w; x++) {
+			const uint32 pixel = getARGB(_surface->format, _surface->getPixel(x, y));
+			_surface->setPixel(x, y, _surface->format.ARGBToColor(alpha._surface->getPixel(x, y), pixel >> 16, pixel >> 8, pixel));
+		}
+	}
+	return true;
+}
+
+Datum ImageObject::extractAlpha() const {
+	if (_depth != 32)
+		return Datum(0);
+
+	const PaletteV4 *palette = g_director->getPalette(CastMemberID(kClutGrayscale, -1));
+	ImageObject *result = new ImageObject(_surface->w, _surface->h, 8, false, palette ? palette->palette : nullptr, palette ? palette->length : 0);
+	for (int y = 0; y < _surface->h; y++)
+		for (int x = 0; x < _surface->w; x++)
+			result->_surface->setPixel(x, y, getARGB(_surface->format, _surface->getPixel(x, y)) >> 24);
+	return Datum(result);
+}
+
 Datum ImageObject::getColor(uint32 pixel) const {
 	return Datum(isIndexed() ? new ColorObject(pixel) : new ColorObject(pixel >> 16, pixel >> 8, pixel));
 }
@@ -578,7 +614,7 @@ Common::String ImageObject::asString() {
 
 bool ImageObject::hasProp(const Common::String &propName) {
 	return propName.equalsIgnoreCase("width") || propName.equalsIgnoreCase("height") ||
-		propName.equalsIgnoreCase("depth") || propName.equalsIgnoreCase("rect");
+		propName.equalsIgnoreCase("depth") || propName.equalsIgnoreCase("rect") || propName.equalsIgnoreCase("useAlpha");
 }
 
 Datum ImageObject::getProp(const Common::String &propName) {
@@ -590,7 +626,16 @@ Datum ImageObject::getProp(const Common::String &propName) {
 		return Datum(_depth);
 	if (propName.equalsIgnoreCase("rect"))
 		return Datum(Common::Rect(_surface->w, _surface->h));
+	if (propName.equalsIgnoreCase("useAlpha"))
+		return Datum((int)_hasAlpha);
 	return Datum();
+}
+
+void ImageObject::setProp(const Common::String &propName, const Datum &value, bool force) {
+	if (_depth == 32 && propName.equalsIgnoreCase("useAlpha"))
+		_hasAlpha = value.asInt() != 0;
+	else
+		g_lingo->lingoError("image: Cannot set '%s'", propName.c_str());
 }
 
 bool ImageObject::equals(const AbstractObject *obj) const {
@@ -879,7 +924,7 @@ static void m_imageGetPixel(int nargs) {
 	if (!takeCoords(args, POINT, 2, coords) || !me->getPixel(coords[0], coords[1], pixel))
 		g_lingo->push(Datum(0));
 	else if (!args.empty() && args[0].type == SYMBOL && args[0].u.s->equalsIgnoreCase("integer"))
-		g_lingo->push(Datum((int)pixel));
+		g_lingo->push(Datum((int)(me->getDepth() == 16 ? Graphics::PixelFormat(2, 5, 5, 5, 0, 10, 5, 0, 0).RGBToColor(pixel >> 16, pixel >> 8, pixel) : pixel)));
 	else
 		g_lingo->push(me->getColor(pixel));
 }
@@ -892,10 +937,12 @@ static void m_imageSetPixel(int nargs) {
 	uint32 pixel;
 	bool isSet = false;
 	if (takeCoords(args, POINT, 2, coords) && !args.empty()) {
-		if (me->getPixel(args[0], pixel))
-			isSet = me->setPixel(coords[0], coords[1], pixel);
+		uint32 old;
+		if (me->getPixel(args[0], pixel) && me->getPixel(coords[0], coords[1], old))
+			isSet = me->setPixel(coords[0], coords[1], me->isIndexed() ? pixel : (pixel & 0xffffff) | (old & 0xff000000));	// Colors keep the alpha
 		else if (isNumber(args[0]))
-			isSet = me->setPixel(coords[0], coords[1], (uint32)args[0].asInt());
+			isSet = me->setPixel(coords[0], coords[1], me->getDepth() == 16 ?
+				getARGB(Graphics::PixelFormat(2, 5, 5, 5, 0, 10, 5, 0, 0), args[0].asInt()) : (uint32)args[0].asInt());
 	}
 	g_lingo->push(Datum((int)isSet));
 }
@@ -919,6 +966,21 @@ static void m_imageFill(int nargs) {
 	for (int &it : coords)
 		it = CLIP<int>(it, INT16_MIN, INT16_MAX);
 	g_lingo->push(Datum((int)me->fill(coords[0] < coords[2] && coords[1] < coords[3] ? Common::Rect(coords[0], coords[1], coords[2], coords[3]) : Common::Rect(), pixel)));
+}
+
+// setAlpha(number or 8-bit image)
+static void m_imageSetAlpha(int nargs) {
+	const Datum alpha = g_lingo->pop();
+	bool isSet = false;
+	if (const ImageObject *image = toImage(alpha))
+		isSet = getMe<ImageObject>()->setAlpha(*image);
+	else if (isNumber(alpha))
+		isSet = getMe<ImageObject>()->setAlpha((byte)(int)floor(alpha.asFloat() + 0.5));
+	g_lingo->push(Datum((int)isSet));
+}
+
+static void m_imageExtractAlpha(int nargs) {
+	g_lingo->push(getMe<ImageObject>()->extractAlpha());
 }
 
 static const MethodProto colorMethods[] = {
@@ -966,8 +1028,10 @@ static const MethodProto transformMethods[] = {
 
 static const MethodProto imageMethods[] = {
 	{ "duplicate",			m_duplicate<ImageObject>,				0, 0, 800 },
+	{ "extractAlpha",		m_imageExtractAlpha,					0, 0, 800 },
 	{ "fill",				m_imageFill,							1, 6, 800 },
 	{ "getPixel",			m_imageGetPixel,						1, 3, 800 },
+	{ "setAlpha",			m_imageSetAlpha,						1, 1, 800 },
 	{ "setPixel",			m_imageSetPixel,						2, 3, 800 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
