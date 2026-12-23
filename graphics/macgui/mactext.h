@@ -75,6 +75,7 @@ public:
 
 	void render();
 	void undrawCursor();
+	void drawFrame(ManagedSurface *g, uint32 borderColor, uint32 shadowColor);
 	void drawStep(ManagedSurface *g, ManagedSurface *src,  ManagedSurface *border, int x, int y, int w, int h, int xoff, int yoff, uint32 transcolor, uint32 btcolor);
 	void draw(ManagedSurface *g, int x, int y, int w, int h, int xoff, int yoff);
 	bool draw(ManagedSurface *g, bool forceRedraw = false) override;

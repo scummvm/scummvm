@@ -49,7 +49,7 @@ MacWidget::MacWidget(MacWidget *parent, int x, int y, int w, int h, MacWindowMan
 	_active = false;
 	_editable = false;
 
-	_borderColor = 0xff;
+	_borderColor = _wm->_pixelformat.isCLUT8() ? 0xff : _wm->_colorBlack;
 }
 
 MacWidget::~MacWidget() {

@@ -1081,15 +1081,9 @@ bool MacText::draw(bool forceRedraw) {
 
 	draw(_composeSurface, 0, _scrollPos, _canvas._surface->w, _canvas._surface->h, offset.x, offset.y);
 
-	for (int bb = 0; bb < _shadow; bb++) {
-		_composeSurface->hLine(_shadow, _composeSurface->h - _shadow + bb, _composeSurface->w, 0);
-		_composeSurface->vLine(_composeSurface->w - _shadow + bb, _shadow, _composeSurface->h - _shadow, 0);
-	}
-
-	for (int bb = 0; bb < _border; bb++) {
-		Common::Rect borderRect(bb, bb, _composeSurface->w - bb, _composeSurface->h - bb);
-		_composeSurface->frameRect(borderRect, _borderColor);
-	}
+	drawFrame(_composeSurface, _borderColor, _wm->_colorBlack);
+	drawFrame(_glyphMaskSurface, 0xff, 0xff);
+	drawFrame(_charBoxMaskSurface, 0xff, 0xff);
 
 	if (_selectedText.endY != -1)
 		drawSelection(offset.x, offset.y);
@@ -1097,6 +1091,16 @@ bool MacText::draw(bool forceRedraw) {
 	_contentIsDirty = false;
 
 	return true;
+}
+
+void MacText::drawFrame(ManagedSurface *g, uint32 borderColor, uint32 shadowColor) {
+	for (int bb = 0; bb < _shadow; bb++) {
+		g->hLine(_shadow, g->h - _shadow + bb, g->w, shadowColor);
+		g->vLine(g->w - _shadow + bb, _shadow, g->h - _shadow, shadowColor);
+	}
+
+	for (int bb = 0; bb < _border; bb++)
+		g->frameRect(Common::Rect(bb, bb, g->w - _shadow - bb, g->h - _shadow - bb), borderColor);
 }
 
 bool MacText::draw(ManagedSurface *g, bool forceRedraw) {
