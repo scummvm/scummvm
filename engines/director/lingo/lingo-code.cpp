@@ -1417,14 +1417,43 @@ void LC::c_not() {
 	g_lingo->push(res);
 }
 
+// Returns -1, 0 or 1 for less, equal or greater, at least one is a list (D7+). Lists of
+// the same kind are compared by their sizes, then by the first values which differ.
+// Anything else is compared with each value of the list.
+static int compareListOrder(const Datum &d1, const Datum &d2) {
+	const bool isProp1 = d1.type == PARRAY, isProp2 = d2.type == PARRAY;
+	const bool isPair = isProp1 == isProp2 && (isProp1 || (d1.isArray() && d2.isArray()));
+	const bool isList2 = isPair || isProp2 || d2.isArray();
+	const bool isList1 = isPair || !isList2;
+
+	const int size1 = !isList1 ? 0 : isProp1 ? d1.u.parr->arr.size() : d1.u.farr->arr.size();
+	const int size2 = !isList2 ? 0 : isProp2 ? d2.u.parr->arr.size() : d2.u.farr->arr.size();
+	if (isPair && size1 != size2)
+		return size1 < size2 ? -1 : 1;
+
+	for (int i = 0; i < MAX(size1, size2); i++) {
+		const Datum a = !isList1 ? d1 : isProp1 ? d1.u.parr->arr[i].v : d1.u.farr->arr[i];
+		const Datum b = !isList2 ? d2 : isProp2 ? d2.u.parr->arr[i].v : d2.u.farr->arr[i];
+		const int order = LC::compareOrder(a, b);
+		if (order)
+			return order;
+	}
+	return 0;
+}
+
+int LC::compareOrder(const Datum &d1, const Datum &d2) {
+	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY)
+		return compareListOrder(d1, d2);
+	return d1 < d2 ? -1 : d1 > d2 ? 1 : 0;
+}
+
 Datum LC::compareArrays(Datum (*compareFunc)(Datum, Datum), Datum d1, Datum d2, bool location, bool value) {
 	// At least one of d1 and d2 must be an array
 	bool d1isArr = d1.isArray() || d1.type == PARRAY;
 	bool d2isArr = d2.isArray() || d2.type == PARRAY;
-	// In D6 and higher, direct relational comparison no longer does partial array or
-	// element-to-array coercion. However, location mode still needs
-	// scalar-to-element checks while scanning array entries.
-	if ((g_director->getVersion() >= 600) && !location && (!(d1isArr && d2isArr))) {
+	// From D6 on, a list is never equal to anything else. The location mode still
+	// needs to compare the entries with a value.
+	if ((g_director->getVersion() >= 600) && compareFunc == LC::eqData && !location && (!(d1isArr && d2isArr))) {
 		return Datum(0);
 	}
 
@@ -1547,6 +1576,8 @@ void LC::c_neq() {
 
 Datum LC::gtData(Datum d1, Datum d2) {
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		if (g_director->getVersion() >= 700)
+			return Datum(LC::compareOrder(d1, d2) > 0 ? 1 : 0);
 		return LC::compareArrays(LC::gtData, d1, d2, false, true);
 	}
 	Datum check;
@@ -1562,6 +1593,8 @@ void LC::c_gt() {
 
 Datum LC::ltData(Datum d1, Datum d2) {
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		if (g_director->getVersion() >= 700)
+			return Datum(LC::compareOrder(d1, d2) < 0 ? 1 : 0);
 		return LC::compareArrays(LC::ltData, d1, d2, false, true);
 	}
 	Datum check;
@@ -1577,6 +1610,8 @@ void LC::c_lt() {
 
 Datum LC::geData(Datum d1, Datum d2) {
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		if (g_director->getVersion() >= 700)
+			return Datum(LC::compareOrder(d1, d2) >= 0 ? 1 : 0);
 		return LC::compareArrays(LC::geData, d1, d2, false, true);
 	}
 	Datum check;
@@ -1592,6 +1627,8 @@ void LC::c_ge() {
 
 Datum LC::leData(Datum d1, Datum d2) {
 	if (d1.isArray() || d2.isArray() || d1.type == PARRAY || d2.type == PARRAY) {
+		if (g_director->getVersion() >= 700)
+			return Datum(LC::compareOrder(d1, d2) <= 0 ? 1 : 0);
 		return LC::compareArrays(LC::leData, d1, d2, false, true);
 	}
 	Datum check;

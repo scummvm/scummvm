@@ -878,6 +878,135 @@ void LB::b_value(int nargs) {
 ///////////////////
 // Lists
 ///////////////////
+// Values which can't be compared are ordered by their types
+static int getSortRank(const Datum &d) {
+	const bool isOld = g_director->getVersion() < 850;
+	switch (d.type) {
+	case STRING:
+		return isOld ? 1 : 10;
+	case VOID:
+		return 2;
+	case INT:
+		return 4;
+	case SYMBOL:
+		return 8;
+	case FLOAT:
+		return 9;
+	default: // lists and objects
+		return isOld ? 6 : 3;
+	}
+}
+
+// The order in sorted lists. Numbers are compared with strings and symbols as
+// strings. Before D7, Director hangs with some lists of mixed types.
+static int compareSortOrder(const Datum &d1, const Datum &d2) {
+	const auto isPlain = [](const Datum &d) {
+		return d.isNumeric() || d.type == STRING || d.type == SYMBOL;
+	};
+	if (isPlain(d1) && isPlain(d2)) {
+		if (!d1.isNumeric() || !d2.isNumeric())
+			return compareStringOrder(d1.asString(), d2.asString());
+		const double f1 = d1.asFloat(), f2 = d2.asFloat();
+		return f1 < f2 ? -1 : f1 > f2 ? 1 : 0;
+	}
+	const int rank1 = getSortRank(d1), rank2 = getSortRank(d2);
+	if (rank1 != rank2)
+		return rank1 < rank2 ? -1 : 1;
+	return d1.type == VOID ? 0 : LC::compareOrder(d1, d2);
+}
+
+static const Datum &sortKey(const Datum &d) { return d; }
+static const Datum &sortKey(const PCell &cell) { return cell.p; }
+
+// Where a value belongs in a sorted list: before the ones which are equal. The order of
+// mixed types isn't always consistent, so the steps have to be the same as in Director.
+template <class T>
+static uint findSortedPos(const Common::Array<T> &arr, const Datum &value) {
+	int low = 0, high = (int)arr.size() - 1;
+	while (low <= high) {
+		int middle = low + (high - low) / 2;
+		const int order = compareSortOrder(value, sortKey(arr[middle]));
+		if (order == 0) {
+			while (middle > 0 && compareSortOrder(value, sortKey(arr[middle - 1])) == 0)
+				middle--;
+			return middle;
+		}
+		if (order > 0)
+			low = middle + 1;
+		else
+			high = middle - 1;
+	}
+	return low;
+}
+
+template <class T>
+static void bubbleSort(Common::Array<T> &arr, int first, int last) {
+	for (int end = last; end > first; end--) {
+		for (int i = first; i < end; i++) {
+			if (compareSortOrder(sortKey(arr[i]), sortKey(arr[i + 1])) > 0)
+				SWAP(arr[i], arr[i + 1]);
+		}
+	}
+}
+
+// Property lists, and all lists before D8.5
+template <class T>
+static void sortListOld(Common::Array<T> &arr, int first, int last) {
+	const int size = last - first + 1;
+	if (size < 10) {
+		bubbleSort(arr, first, last);
+		return;
+	}
+
+	const Datum pivot = sortKey(arr[first + size / 2]);
+	int low = first, high = last;
+	while (low <= high) {
+		while (high >= first && compareSortOrder(sortKey(arr[high]), pivot) >= 0)
+			high--;
+		while (low <= last && compareSortOrder(sortKey(arr[low]), pivot) < 0)
+			low++;
+		if (low < high)
+			SWAP(arr[low++], arr[high--]);
+	}
+	if (low == first) {
+		// Nothing is less than the pivot, so it comes first
+		while (low < last && compareSortOrder(sortKey(arr[low]), pivot) != 0)
+			low++;
+		SWAP(arr[first], arr[low]);
+		sortListOld(arr, first + 1, last);
+		return;
+	}
+	sortListOld(arr, first, low - 1);
+	sortListOld(arr, high + 1, last);
+}
+
+// Not Common::sort(), so that equal values end up in the same order as in Director
+static void sortList(Common::Array<Datum> &arr, int first, int last) {
+	if (last - first <= 6) {
+		bubbleSort(arr, first, last);
+		return;
+	}
+
+	const int middle = (first + last) / 2;
+	const Datum pivot = arr[middle];
+	arr[middle] = arr[last];
+	arr[last] = pivot;
+
+	int low = first, high = last;
+	while (low < high) {
+		while (low < high && compareSortOrder(arr[low], pivot) <= 0)
+			low++;
+		while (low < high && compareSortOrder(pivot, arr[high]) <= 0)
+			high--;
+		if (low < high)
+			SWAP(arr[low], arr[high]);
+	}
+	arr[last] = arr[high];
+	arr[high] = pivot;
+	sortList(arr, first, low - 1);
+	sortList(arr, high + 1, last);
+}
+
 void LB::b_add(int nargs) {
 	Datum value = g_lingo->pop();
 	Datum list = g_lingo->pop();
@@ -886,19 +1015,7 @@ void LB::b_add(int nargs) {
 
 	// If the list is sorted, keep the sort
 	if (list.u.farr->_sorted) {
-		if (list.u.farr->arr.empty()) {
-			list.u.farr->arr.push_back(value);
-		} else {
-			// TODO: We'd better do a binary search here
-			uint pos = list.u.farr->arr.size();
-			for (uint i = 0; i < list.u.farr->arr.size(); i++) {
-				if (list.u.farr->arr[i] > value) { // We are using Datum::compareTo() here
-					pos = i;
-					break;
-				}
-			}
-			list.u.farr->arr.insert_at(pos, value);
-		}
+		list.u.farr->arr.insert_at(findSortedPos(list.u.farr->arr, value), value);
 	} else {
 		list.u.farr->arr.push_back(value);
 		list.u.farr->_sorted = false;		// Drop the sorted flag
@@ -932,18 +1049,7 @@ void LB::b_addProp(int nargs) {
 	PCell cell = PCell(prop, value);
 
 	if (list.u.parr->_sorted) {
-		if (list.u.parr->arr.empty())
-			list.u.parr->arr.push_back(cell);
-		else {
-			uint pos = list.u.parr->arr.size();
-			for (uint i = 0; i < list.u.parr->arr.size(); i++) {
-				if (list.u.parr->arr[i].p > cell.p) {
-					pos = i;
-					break;
-				}
-			}
-			list.u.parr->arr.insert_at(pos, cell);
-		}
+		list.u.parr->arr.insert_at(findSortedPos(list.u.parr->arr, prop), cell);
 	} else {
 		list.u.parr->arr.push_back(cell);
 	}
@@ -1367,7 +1473,35 @@ void LB::b_listP(int nargs) {
 	g_lingo->push(d);
 }
 
+// max() is with a sign of 1, min() with -1. They use the order of sorted lists (D6+).
+static void pushExtreme(int nargs, int sign) {
+	Common::Array<Datum> args;
+	for (int i = 0; i < nargs; i++)
+		args.insert_at(0, g_lingo->pop());
+
+	// D8 and later ignore everything after a list
+	if (args[0].type == ARRAY && (nargs == 1 || g_director->getVersion() >= 800)) {
+		const Common::Array<Datum> values = args[0].u.farr->arr;
+		args = values;
+	}
+	if (args.empty()) {
+		g_lingo->push(Datum(0));
+		return;
+	}
+	Datum result = args[0];
+	for (auto &it : args) {
+		if (compareSortOrder(it, result) * sign > 0)
+			result = it;
+	}
+	g_lingo->push(result);
+}
+
 void LB::b_max(int nargs) {
+	if (nargs > 0 && g_director->getVersion() >= 600) {
+		pushExtreme(nargs, 1);
+		return;
+	}
+
 	Datum max;
 	max.type = INT;
 	max.u.i = 0;
@@ -1427,6 +1561,11 @@ void LB::b_max(int nargs) {
 }
 
 void LB::b_min(int nargs) {
+	if (nargs > 0 && g_director->getVersion() >= 600) {
+		pushExtreme(nargs, -1);
+		return;
+	}
+
 	Datum min;
 	min.type = INT;
 	min.u.i = 0;
@@ -1596,22 +1735,6 @@ void LB::b_setProp(int nargs) {
 	}
 }
 
-static bool sortArrayHelper(const Datum &lhs, const Datum &rhs) {
-	return lhs < rhs;
-}
-
-static bool sortNumericArrayHelper(const Datum &lhs, const Datum &rhs) {
-	return lhs.asFloat() < rhs.asFloat();
-}
-
-static bool sortPArrayHelper(const PCell &lhs, const PCell &rhs) {
-	return lhs.p < rhs.p;
-}
-
-static bool sortNumericPArrayHelper(const PCell &lhs, const PCell &rhs) {
-	return lhs.p.asFloat() < rhs.p.asFloat();
-}
-
 void LB::b_sort(int nargs) {
 	// in D4 manual, p266. linear list is sorted by values
 	// property list is sorted alphabetically by properties
@@ -1622,38 +1745,16 @@ void LB::b_sort(int nargs) {
 	if (list.type == ARRAY) {
 		if (list.u.farr->_sorted)
 			return;
-
-		// Check to see if the array is full of numbers
-		bool isNumeric = true;
-		for (const auto &it : list.u.farr->arr) {
-			isNumeric &= it.isNumeric();
-		}
-		if (isNumeric) {
-			// Sorting an array of numbers will use numeric sort order.
-			Common::sort(list.u.farr->arr.begin(), list.u.farr->arr.end(), sortNumericArrayHelper);
-		} else {
-			// Sorting an array of strings will use the string sort order.
-			// Sorting an array of mixed types is undefined behaviour; sometimes the interpreter
-			// will give an answer nearly the same as the string sort order, other times
-			// the interpreter will softlock.
-			Common::sort(list.u.farr->arr.begin(), list.u.farr->arr.end(), sortArrayHelper);
-		}
+		if (g_director->getVersion() >= 850)
+			sortList(list.u.farr->arr, 0, (int)list.u.farr->arr.size() - 1);
+		else
+			sortListOld(list.u.farr->arr, 0, (int)list.u.farr->arr.size() - 1);
 		list.u.farr->_sorted = true;
 
 	} else if (list.type == PARRAY) {
 		if (list.u.parr->_sorted)
 			return;
-
-		// Check to see if the array is full of numbers
-		bool isNumeric = true;
-		for (const auto &it : list.u.parr->arr) {
-			isNumeric &= it.p.isNumeric();
-		}
-		if (isNumeric) {
-			Common::sort(list.u.parr->arr.begin(), list.u.parr->arr.end(), sortNumericPArrayHelper);
-		} else {
-			Common::sort(list.u.parr->arr.begin(), list.u.parr->arr.end(), sortPArrayHelper);
-		}
+		sortListOld(list.u.parr->arr, 0, (int)list.u.parr->arr.size() - 1);
 		list.u.parr->_sorted = true;
 
 	} else {

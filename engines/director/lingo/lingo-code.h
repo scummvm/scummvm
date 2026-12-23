@@ -105,6 +105,7 @@ void c_objectpropassign();
 void c_whencode();
 void c_tell();
 void c_telldone();
+int compareOrder(const Datum &d1, const Datum &d2);
 Datum compareArrays(Datum (*compareFunc)(Datum, Datum), Datum d1, Datum d2, bool location = false, bool value = false);
 Datum eqData(Datum d1, Datum d2);
 Datum eqDataStrict(Datum d1, Datum d2);
