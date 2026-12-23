@@ -164,9 +164,17 @@ static void m_count(int nargs) {
 	g_lingo->push(Datum(list.type == ARRAY ? (int)list.u.farr->arr.size() : 0));
 }
 
+// services.modifiers[1] returns the whole list in Director
+static void m_getProp(int nargs) {
+	g_lingo->pop();
+	const Datum prop = g_lingo->pop();
+	g_lingo->push(RendererServicesObject::get()->getProp(prop.asString()));
+}
+
 static const MethodProto servicesMethods[] = {
 	{ "count",				m_count,			1, 1, 850 },
 	{ "getHardwareInfo",	m_getHardwareInfo,	0, 0, 850 },
+	{ "getProp",			m_getProp,			2, 2, 850 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
