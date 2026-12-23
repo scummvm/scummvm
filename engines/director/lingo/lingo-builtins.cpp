@@ -765,6 +765,12 @@ void LB::b_chars(int nargs) {
 		return;
 	}
 
+	if (g_director->getVersion() >= 400 && (d2.type == VOID || d3.type == VOID)) {
+		g_lingo->lingoError("b_chars: Integer expected");
+		g_lingo->push(Datum(""));
+		return;
+	}
+
 	int to = d3.asInt();
 	int from = d2.asInt();
 
