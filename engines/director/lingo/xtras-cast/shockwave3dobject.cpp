@@ -1500,7 +1500,9 @@ Shockwave3DObject::MeshLists Shockwave3DObject::getMeshLists() const {
 		W3DMesh *mesh = getDeformedMesh();
 		if (!mesh)
 			return { nullptr, nullptr, nullptr, nullptr };
-		return { &mesh->positions, &mesh->normals, &mesh->colors, &mesh->texCoords };
+		W3DMotionPlayer &bones = node().bonesPlayer;
+		W3DMesh &shown = bones.attached && !mesh->weights.empty() ? bones.getPosedMesh(_index, *mesh) : *mesh;
+		return { &shown.positions, &shown.normals, &mesh->colors, &mesh->texCoords };
 	}
 	W3DMeshSource &source = meshSource();
 	return { &source.positions, &source.normals, &source.colors, &source.texCoords };
@@ -1617,7 +1619,7 @@ void Shockwave3DObject::setMeshElement(int prop, uint index, const Datum &value)
 	Math::Vector4d color;
 	switch (prop) {
 	case kVertexList:
-		if (getVector(value, (*lists.positions)[index]) && _type == kDeformMesh)
+		if (getVector(value, (*lists.positions)[index]) && _type == kDeformMesh && lists.positions == &getDeformedMesh()->positions)
 			getDeformedResource()->hasNewBounds = true;
 		break;
 	case kNormalList:

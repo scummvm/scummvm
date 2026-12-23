@@ -227,6 +227,7 @@ void W3DPlayedMotion::activate(float syncPosition) {
 void W3DMotionPlayer::setSkeleton(const Common::SharedPtr<W3DSkeleton> &newSkeleton) {
 	skeleton = newSkeleton;
 	boneTransforms.clear();
+	posedMeshes.clear();
 	if (!skeleton)
 		return;
 	for (auto &bone : skeleton->bones)
@@ -279,6 +280,17 @@ Common::Array<Math::Vector3d> W3DMotionPlayer::getPositions(const W3DMesh &mesh)
 	posed.normals = mesh.normals;
 	deform(posed, mesh.weights);
 	return posed.positions;
+}
+
+W3DMesh &W3DMotionPlayer::getPosedMesh(uint index, const W3DMesh &mesh) {
+	Common::SharedPtr<W3DMesh> &posed = posedMeshes[index];
+	if (!posed) {
+		posed = Common::SharedPtr<W3DMesh>(new W3DMesh());
+		posed->positions = mesh.positions;
+		posed->normals = mesh.normals;
+		deform(*posed, mesh.weights);
+	}
+	return *posed;
 }
 
 // Returns the new offset, with which "to" is at the same place as "from" was
@@ -433,6 +445,7 @@ void W3DMotionPlayer::applyPose(Math::Matrix4 &transform) {
 }
 
 void W3DMotionPlayer::update(float seconds, Math::Matrix4 &transform) {
+	posedMeshes.clear();
 	if (playList.empty() || (isForBones && !skeleton))
 		return;
 
@@ -475,6 +488,7 @@ W3DMotionPlayer W3DMotionPlayer::clone() const {
 	result.blendFactor = 0;
 	result.events.clear();
 	result.playList.clear();
+	result.posedMeshes.clear();
 	// Director adds them the other way around, and without their times
 	for (int i = (int)playList.size() - 1; i >= 0; i--) {
 		W3DPlayedMotion motion;

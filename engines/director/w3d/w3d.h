@@ -337,6 +337,7 @@ struct W3DMotionPlayer {
 	bool isForBones = false;
 	Common::SharedPtr<W3DSkeleton> skeleton;	// nullptr if the model has no bones
 	Common::Array<Math::Matrix4> boneTransforms;	// Relative to the end of the parent
+	Common::HashMap<uint, Common::SharedPtr<W3DMesh> > posedMeshes;	// The ones used since the last frame
 
 	void setSkeleton(const Common::SharedPtr<W3DSkeleton> &newSkeleton);
 	// The bone stays there until another motion is played
@@ -344,6 +345,9 @@ struct W3DMotionPlayer {
 	void deform(W3DMesh &mesh, const Common::Array<W3DBoneWeight> &weights) const;
 	// Of the vertices, as they are moved by the bones
 	Common::Array<Math::Vector3d> getPositions(const W3DMesh &mesh) const;
+	// The positions and normals which meshDeform shows. Changes of them are
+	// lost in the next frame, as in Director.
+	W3DMesh &getPosedMesh(uint index, const W3DMesh &mesh);
 
 	void add(const W3DPlayedMotion &motion, bool atFront, Math::Matrix4 &transform);
 	void removeFirst(Math::Matrix4 &transform);
