@@ -136,6 +136,8 @@ void DirectorEngine::loadDefaultPalettes() {
 	_loaded16Palettes[CastMemberID(kClutMetallic, -1)] = PaletteV4(CastMemberID(kClutMetallic, -1), metallic16Palette, 16);
 	_loaded16Palettes[CastMemberID(kClutSystemWin, -1)] = PaletteV4(CastMemberID(kClutSystemWin, -1), win16Palette, 16);
 	_loaded16Palettes[CastMemberID(kClutSystemWinD5, -1)] = PaletteV4(CastMemberID(kClutSystemWinD5, -1), winD516Palette, 16);
+	_loaded16Palettes[CastMemberID(kClutWeb216, -1)] = PaletteV4(CastMemberID(kClutWeb216, -1), web216_16Palette, 16);
+	_loaded16Palettes[CastMemberID(kClutVGA, -1)] = PaletteV4(CastMemberID(kClutVGA, -1), vga16Palette, 16);
 
 	_loaded4Palette = PaletteV4(CastMemberID(kClutGrayscale, -1), grayscale4Palette, 4);
 }
