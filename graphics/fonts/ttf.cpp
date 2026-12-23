@@ -214,7 +214,7 @@ private:
 	Common::SeekableReadStream *readTTFTable(FT_ULong tag) const;
 
 	int computePointSize(int size, TTFSizeMode sizeMode) const;
-	int readPointSizeFromVDMXTable(int height) const;
+	bool readVDMXTable(int height, int &pointSize, int &ascent, int &descent) const;
 	int computePointSizeFromHeaders(int height) const;
 	void drawCharIntern(Surface *dst, uint32 chr, int x, int y, uint32 color,
 		const uint32 *transparentColor, bool alpha) const;
@@ -358,6 +358,9 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 	_height = ftCeil26_6(FT_MulFix(_face->height, yScale));
 #endif
 
+	if (sizeMode == kTTFSizeModeCharacterWindows && readVDMXTable(0, size, _ascent, _descent))
+		_height = _ascent - _descent;
+
 #if FAKE_BOLD > 0
 	// Width isn't modified when we can't fake bold
 	if (_fakeBold) {
@@ -432,9 +435,8 @@ int TTFFont::computePointSize(int size, TTFSizeMode sizeMode) const {
 	int ptSize = 0;
 	switch (sizeMode) {
 	case kTTFSizeModeCell: {
-		ptSize = readPointSizeFromVDMXTable(size);
-
-		if (ptSize == 0) {
+		int ascent, descent;
+		if (!readVDMXTable(size, ptSize, ascent, descent)) {
 			ptSize = computePointSizeFromHeaders(size);
 		}
 
@@ -445,6 +447,7 @@ int TTFFont::computePointSize(int size, TTFSizeMode sizeMode) const {
 		break;
 	}
 	case kTTFSizeModeCharacter:
+	case kTTFSizeModeCharacterWindows:
 		ptSize = size;
 		break;
 	default:
@@ -476,14 +479,15 @@ Common::SeekableReadStream *TTFFont::readTTFTable(FT_ULong tag) const {
 	return new Common::MemoryReadStream(buf, size, DisposeAfterUse::YES);
 }
 
-int TTFFont::readPointSizeFromVDMXTable(int height) const {
+// Finds the record with the height, or when it is 0, the one with the point size
+bool TTFFont::readVDMXTable(int height, int &pointSize, int &ascent, int &descent) const {
 	// The Vertical Device Metrics table matches font heights with point sizes.
 	// FreeType does not expose it, we have to parse it ourselves.
 	// See https://docs.microsoft.com/en-us/typography/opentype/spec/vdmx
 
 	Common::ScopedPtr<Common::SeekableReadStream> vdmxBuf(readTTFTable(TTAG_VDMX));
 	if (!vdmxBuf) {
-		return 0;
+		return false;
 	}
 
 	// Read the main header
@@ -508,7 +512,7 @@ int TTFFont::readPointSizeFromVDMXTable(int height) const {
 		}
 	}
 	if (selectedRatio < 0) {
-		return 0;
+		return false;
 	}
 
 	// Read from group table positions table to get the group table offset
@@ -520,21 +524,24 @@ int TTFFont::readPointSizeFromVDMXTable(int height) const {
 	uint16 numRecords = vdmxBuf->readUint16BE();
 	vdmxBuf->skip(2); // Skip the table bounds
 
-	// Search a record matching the required height
+	// Search a record matching the required height or point size
 	for (uint16 i = 0; i < numRecords; i++) {
-		uint16 pointSize = vdmxBuf->readUint16BE();
+		uint16 recordSize = vdmxBuf->readUint16BE();
 		int16 yMax = vdmxBuf->readSint16BE();
 		int16 yMin = vdmxBuf->readSint16BE();
 
-		if (yMax + -yMin > height) {
-			return 0;
+		if (height ? yMax + -yMin > height : recordSize > pointSize) {
+			return false;
 		}
-		if (yMax + -yMin == height) {
-			return pointSize;
+		if (height ? yMax + -yMin == height : recordSize == pointSize) {
+			pointSize = recordSize;
+			ascent = yMax;
+			descent = yMin;
+			return true;
 		}
 	}
 
-	return 0;
+	return false;
 }
 
 int TTFFont::computePointSizeFromHeaders(int height) const {

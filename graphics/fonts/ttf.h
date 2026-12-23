@@ -79,6 +79,11 @@ enum TTFSizeMode {
 	kTTFSizeModeCharacter,
 
 	/**
+	 * Character height only, with the ascent and the height of the font in Windows.
+	 */
+	kTTFSizeModeCharacterWindows,
+
+	/**
 	 * Full cell height.
 	 *
 	 * This matches rendering obtained when calling
