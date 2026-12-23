@@ -393,8 +393,14 @@ void MovUtilsXObj::m_stageToCast(int nargs) {
 				warning("MovUtilsXObj::m_stageToCast(): capture rect is empty");
 			} else {
 				// Snapshot the requested region of the stage into a picture.
+				// Its width is rounded up to a multiple of 4.
+				Graphics::ManagedSurface captured((rect.width() + 3) & ~3, rect.height(), stage->format);
+				captured.clear(g_director->_wm->_colorWhite);
+				rect.setWidth(captured.w);
+				rect.clip(Common::Rect(stage->w, stage->h));
+				captured.copyRectToSurface(*stage, 0, 0, rect);
 				Picture *pic = new Picture();
-				pic->_surface.copyFrom(stage->getSubArea(rect));
+				pic->_surface.copyFrom(*captured.surfacePtr());
 
 				const byte *palette = g_director->_wm->getPalette();
 				if (palette) {
