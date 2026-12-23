@@ -2016,7 +2016,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		{
 			CastMemberID targetMember = d.asMemberID();
 
-			if (targetMember != sprite->_castId) {
+			if (targetMember != sprite->_castId || channel->isCleared()) {
 				channel->setCast(targetMember);
 				// Ensure the new sprite, whether larger or smaller, appears correctly on the screen
 			}
@@ -2054,7 +2054,7 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 			// Since Digital Video dimensions get clarified after loading,
 			// we enforce them here
-			if (castId != sprite->_castId || (castMember && castMember->_type == kCastDigitalVideo)) {
+			if (castId != sprite->_castId || channel->isCleared() || (castMember && castMember->_type == kCastDigitalVideo)) {
 				channel->setCast(castId);
 			}
 		}

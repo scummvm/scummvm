@@ -73,6 +73,9 @@ public:
 	void setPosition(int x, int y, bool force = false);
 	void setCast(CastMemberID memberID);
 	void setClean(Sprite *nextSprite, bool partial = false);
+	void clearAutoPuppet(Sprite *nextSprite);
+	// D7+, a sprite which keeps its member, but shows it only once that is set again
+	bool isCleared() { return isEmpty() && _sprite->_castId.member && _sprite->getAutoPuppet(kAPCast); }
 	void setStretch(bool enabled);
 	bool getEditable();
 	void setEditable(bool editable);

@@ -498,6 +498,10 @@ void Score::updateCurrentFrame() {
 		}
 	}
 
+	// Playing on applies only the changes in the score, but these start over.
+	// Up to D6.5 any "go" does.
+	const bool startsOver = nextFrameNumberToLoad <= _curFrameNumber || (_frameHeldByJump && g_director->getVersion() < 700);
+
 	if (_curFrameNumber != nextFrameNumberToLoad) {
 		// Cache the previous bounding box for the purposes of rollOver.
 		// If the sprite is blank, D4 and below will use whatever the previous valid bounding
@@ -517,6 +521,9 @@ void Score::updateCurrentFrame() {
 		for (uint ch = 0; ch < _channels.size(); ch++)
 			_channels[ch]->_sprite->releaseAutoPuppet(_currentFrame->_sprites[ch]->_copyBackMask);
 
+		if (startsOver)
+			clearAutoPuppets();
+
 		// Finally, update the channels and buffer any dirty rectangles.
 		// This will ignore any channel data that is overridden with the puppet flag.
 		updateSprites(kRenderModeNormal, true);
@@ -526,10 +533,16 @@ void Score::updateCurrentFrame() {
 		// non-puppet sprites will be reverted.
 
 		// If playback has been paused on a frame, the sprites aren't cleaned.
+		clearAutoPuppets();
 		updateSprites(kRenderModeNormal, true);
 
 	}
 	return;
+}
+
+void Score::clearAutoPuppets() {
+	for (uint ch = 0; ch < _channels.size(); ch++)
+		_channels[ch]->clearAutoPuppet(_currentFrame->_sprites[ch]);
 }
 
 void Score::updateNextFrameTime() {

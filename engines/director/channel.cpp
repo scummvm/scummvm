@@ -513,6 +513,28 @@ void Channel::setCast(CastMemberID memberID) {
 	setNeedsDraw();
 }
 
+// The type of a sprite is never auto-puppeted. If the score has nothing in this
+// channel, a sprite made by Lingo is gone as soon as the score starts over,
+// unless it is a real puppet.
+void Channel::clearAutoPuppet(Sprite *nextSprite) {
+	if (!_sprite->_autoPuppet || _sprite->_puppet || !nextSprite ||
+			nextSprite->_spriteType != kInactiveSprite || nextSprite->_castId.member)
+		return;
+
+	// D7+ keeps the properties which have been set
+	if (g_director->getVersion() < 700)
+		_sprite->_autoPuppet = 0;
+	else if (isEmpty())
+		return;
+
+	// The score did not change here, so take all of it
+	const uint32 copyBackMask = nextSprite->_copyBackMask;
+	nextSprite->_copyBackMask = static_cast<uint32>(kSCBNoMask);
+	replaceSprite(nextSprite);
+	nextSprite->_copyBackMask = copyBackMask;
+	setDirty();
+}
+
 void Channel::setClean(Sprite *nextSprite, bool partial) {
 	if (!nextSprite)
 		return;
