@@ -22,9 +22,9 @@
 #ifndef HOLLYWOOD_RUNAWAY_RUNAWAY2_MENU_H
 #define HOLLYWOOD_RUNAWAY_RUNAWAY2_MENU_H
 
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway1/menu.h"
 #include "hollywood/runaway/runaway2/audio.h"
-#include "hollywood/runaway/runaway2/graphics.h"
 
 namespace Hollywood {
 namespace Runaway2 {

@@ -1,5 +1,6 @@
 # This file is included from the main "configure" script
 # add_engine [name] [desc] [build-by-default] [subengines] [base games] [deps] [components]
-add_engine mm "Might and Magic" yes "mm1 xeen" "" "midi"
+add_engine mm "Might and Magic" yes "mm1 mm2 xeen" "" "midi"
 add_engine mm1 "Might and Magic 1" yes
+add_engine mm2 "Might and Magic 2" no "" "" "views"
 add_engine xeen "Might and Magic Xeen" yes

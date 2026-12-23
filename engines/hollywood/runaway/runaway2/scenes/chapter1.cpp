@@ -339,14 +339,26 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 		take(kStrap);
 		showItem(kSlingshot);
 		sayGlobal(76, 2);
-	} else if (first == kTool && second == kMagnifier && flag(kNeedHandle)) {
+	} else if (first == kTool && second == kMagnifier) {
+		if (!flag(kNeedHandle)) {
+			sayGlobal(83, randomVariant(2));
+			return;
+		}
 		sayGlobal(77);
 		effect(123);
 		take(kTool);
 		changeFlag(kExtendedHandle);
 		showItem(kMagnifier);
 		sayGlobal(77, 1);
-	} else if (first == kKey && second == kGlass && flag(kTriedWeld) && !flag(kFiledKey)) {
+	} else if (first == kKey && second == kGlass) {
+		if (flag(kFiledKey)) {
+			sayGlobal(73, 2);
+			return;
+		}
+		if (!flag(kTriedWeld)) {
+			sayGlobal(80);
+			return;
+		}
 		sayGlobal(73);
 		effect(126);
 		changeFlag(kFiledKey);
@@ -357,8 +369,6 @@ void RunawayEngine::combineChapterOne(Item first, Item second) {
 			sayGlobal(74, 3);
 		else if (first == kGlass && second == kGoggles)
 			sayGlobal(75, 2);
-		else if (first == kKey && second == kGlass && flag(kFiledKey))
-			sayGlobal(73, 2);
 		else if (first == kWhiskey && second == kMonkey)
 			sayGlobal(78);
 		else if (first == kWater && second == kMonkey)

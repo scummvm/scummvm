@@ -1,0 +1,194 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/algorithm.h"
+#include "common/config-manager.h"
+#include "common/endian.h"
+#include "common/events.h"
+#include "common/rendermode.h"
+#include "common/str.h"
+#include "common/system.h"
+#include "engines/util.h"
+#include "graphics/fonts/dosfont.h"
+#include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
+#include "mm/mm2/console.h"
+#include "mm/mm2/data/party.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/command_dispatch.h"
+#include "mm/mm2/game/turn.h"
+#include "mm/mm2/gfx/images.h"
+#include "mm/mm2/gfx/text.h"
+#include "mm/mm2/maps/character_script.h"
+#include "mm/mm2/maps/event_script.h"
+#include "mm/mm2/maps/navigation.h"
+#include "mm/mm2/mm2.h"
+#include "mm/mm2/sound.h"
+#include "mm/mm2/views/play/panels.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/views/views.h"
+
+namespace MM {
+namespace MM2 {
+
+bool Views::PlayView::processBoundaryTransition(const Maps::MapBoundaryResult &boundary) {
+	ScriptServices &scriptServices = *_scriptServices;
+	return scriptServices.transitionPlayMap(boundary.mapId, boundary.x, boundary.y,
+		g_engine->_playState.resident.data(), g_engine->_playState.resident.size());
+}
+
+void Views::PlayView::refreshPlayBoundary() {
+	RuntimeServices &services = *_playServices;
+	services.refreshMapBoundary();
+}
+
+bool Views::PlayView::syncControlRoster() {
+	Common::Array<byte> &resident = g_engine->playResidentState();
+	Roster &roster = g_engine->roster();
+	if (!READ_LE_UINT16(&resident[Data::kRosterDiskReady])) {
+		roster.load(g_engine->rosterSaveName());
+		return roster.writeState(resident) && roster.writeRecords(resident);
+	}
+	return roster.readResident(resident) && roster.save(g_engine->rosterSaveName(), false);
+}
+
+bool Views::PlayView::finishInnSelection(bool selected) {
+	ScriptServices &scriptServices = *_scriptServices;
+	byte *state = g_engine->_playState.resident.data();
+	const byte previousMode = g_engine->_views->_inn.displayMode();
+	MetaEngine::setKeybindingMode(KBMODE_PLAY);
+	if (!selected || g_engine->shouldQuit())
+		return false;
+	state[Data::kCurrentMapId] = 0xff;
+	g_engine->getScreen()->selectPage(1);
+	scriptServices.clearScreenRegion(4);
+	_panels.drawPlayScreenFrame();
+	scriptServices.drawCenteredMessage(reinterpret_cast<const char *>(state + 0x20e2));
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(0);
+	g_engine->updateScreen();
+	if (!g_engine->roster().writeRecords(g_engine->playResidentState()))
+		return false;
+	if (!g_engine->_playState.prepareInnReturn(previousMode))
+		return false;
+	if (!scriptServices.transitionPlayMap(state[Data::kReturnMapId], state[Data::kPlayX], state[Data::kPlayY],
+			state, g_engine->_playState.resident.size())) return false;
+	return g_engine->_playState.restoreInnParty(g_engine->roster());
+}
+
+bool Views::PlayView::openInnSelection(byte mode) {
+	ScriptServices &scriptServices = *_scriptServices;
+	byte *state = g_engine->_playState.resident.data();
+	if (mode == 1) {
+		Roster &roster = g_engine->roster();
+		roster.load(g_engine->rosterSaveName());
+		if (!roster.writeState(g_engine->playResidentState()) || !roster.writeRecords(g_engine->playResidentState()))
+			return false;
+	} else if (mode == 0) {
+		if (!scriptServices.syncControlRoster())
+			return false;
+	}
+	const byte town = state[Data::kCurrentMapId];
+	scriptServices.resetViewport();
+	_mapView.clearSceneResources();
+	return g_engine->_views->_inn.openParty(town);
+}
+
+bool Views::PlayView::advanceRest(int16 ticks) {
+	RuntimeServices &services = *_playServices;
+	return services.performPlayCommandAction(Game::kPlayAdvanceTime, (uint16)ticks);
+}
+
+bool Views::PlayView::redrawPartyLost() {
+	ScriptServices &scriptServices = *_scriptServices;
+	g_engine->getScreen()->selectPage(1);
+	const bool fullFrame = READ_LE_UINT16(&g_engine->_playState.resident[Data::kDrawFullPlayFrame]) != 0;
+	if (!fullFrame) {
+		g_engine->getScreen()->copyPage(0, 1);
+		scriptServices.clearScreenRegion(8);
+	} else {
+		scriptServices.clearScreenRegion(4);
+	}
+	rebuildScreen(fullFrame ? PlayPanelsView::Frame::full : PlayPanelsView::Frame::partial);
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(1);
+	g_engine->updateScreen();
+	return !g_engine->shouldQuit();
+}
+
+bool Views::PlayView::processPlayLoopAction(Game::PlayLoopAction action, uint16 argument) {
+	RuntimeServices &services = *_playServices;
+	ScriptServices &scriptServices = *_scriptServices;
+	switch (action) {
+	case Game::kLoopResumeAfterDeath:
+		return g_engine->_views->_partyRecovery.died();
+	case Game::kLoopPageZero:
+		g_engine->getScreen()->selectPage(0);
+		return true;
+	case Game::kLoopPageOne:
+		g_engine->getScreen()->selectPage(1);
+		return true;
+	case Game::kLoopDrawView:
+		_mapView.redrawView();
+		return true;
+	case Game::kLoopDrawAutomap:
+		_mapView.drawAutomapPanel();
+		return true;
+	case Game::kLoopCopyAutomap:
+		g_engine->getScreen()->copyDisplayPageRect(1, 0, 0xe0, 0x10, 0x12f, 0x47);
+		g_engine->updateScreen();
+		return true;
+	case Game::kLoopCopyView:
+		g_engine->getScreen()->copyDisplayPageRect(1, 0, 8, 8, 0xd7, 0x7f);
+		g_engine->updateScreen();
+		return true;
+	case Game::kLoopDrawFacing:
+		g_engine->getScreen()->drawText(0x26, 0x11, Common::String::format("%c", argument),
+			g_engine->renderMode() == Common::kRenderCGA ? 3 : 15, false);
+		g_engine->updateScreen();
+		return true;
+	case Game::kLoopProcessTileEvent:
+		return g_engine->_views->_tilePrompt.startTileEvent();
+	case Game::kLoopDirtyRegions:
+		return scriptServices.redrawRegions(g_engine->_playState.resident.data(), g_engine->_playState.resident.size());
+	case Game::kLoopRefreshStatus:
+		_panels.refreshStatus();
+		return true;
+	case Game::kLoopSearch:
+		return g_engine->_views->_search.run();
+	default:
+		services.missing = "play loop service";
+		return false;
+	}
+}
+
+bool Views::PlayView::resumeControlDeath() {
+	RuntimeServices &services = *_playServices;
+	ScriptServices &scriptServices = *_scriptServices;
+	if (services.performPlayLoopAction(Game::kLoopResumeAfterDeath, 0))
+		return true;
+	scriptServices.missing = services.missing;
+	return false;
+}
+
+} // namespace MM2
+} // namespace MM

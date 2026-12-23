@@ -93,21 +93,23 @@ bool performAction(RunawayEngine &vm, uint action) {
 		vm.goTo(3142);
 		break;
 	case 303: vm.say(3, !vm.flag(kLampOn)); break;
-	case 304:
-		if (vm.flag(kLampOn)) {
+	case 304: {
+		const bool turnOn = !vm.flag(kLampOn);
+		const bool firstUse = turnOn && !vm.flag(kUsedBasementLamp);
+		if (firstUse)
+			vm.say(4);
+		if (turnOn)
+			vm.animate(16, 0, 29);
+		else
 			vm.animate(18, 0, 33);
-			vm.changeFlag(kLampOn, 0);
-		} else {
-			if (!vm.flag(kUsedBasementLamp))
-				vm.say(4);
-			vm.animate(16, 0, 43);
-			vm.changeFlag(kLampOn);
-			if (!vm.flag(kUsedBasementLamp))
-				vm.say(4, 1);
+		vm.changeFlag(kLampOn, turnOn);
+		vm.setPosition(825, 285, 1);
+		if (firstUse) {
+			vm.say(4, 1);
 			vm.setFlag(kUsedBasementLamp);
 		}
-		vm.setPosition(825, 285, 1);
 		break;
+	}
 	case 305: case 306:
 		vm.approach(210, 336, 0);
 		if (action == 305 || !vm.flag(kSawBreaker))
@@ -221,7 +223,8 @@ void RunawayEngine::drawBasement() {
 		drawGraphic(bank, frame);
 	else
 		drawGraphic(16, flag(kLampOn) ? 30 : 0);
-	drawGraphic(flag(kLampOn) ? 35 : 33, _roomTime / 60);
+	const bool lit = lamp && frame >= 17 ? bank == 16 : flag(kLampOn);
+	drawGraphic(lit ? 35 : 33, _roomTime / 60);
 	if (lamp) {
 		drawGraphic(bank == 16 ? 14 : 20, MIN<uint>(29, frame));
 	} else if (bank == 6 || bank == 10) {

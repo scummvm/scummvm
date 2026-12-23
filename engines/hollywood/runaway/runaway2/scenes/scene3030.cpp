@@ -625,7 +625,8 @@ void RunawayEngine::advanceLokelani() {
 }
 
 void RunawayEngine::advanceAolani() {
-	if (flag(kLostAolani) && _entry != 3035)
+	// Frame 0 is the empty perch, which stays on the bar after Aolani flies away.
+	if (!_npcHold)
 		return;
 	if (_npcHold >= 166) {
 		if (_npcHold == 166)
@@ -634,12 +635,14 @@ void RunawayEngine::advanceAolani() {
 			++_npcHold;
 			if (_npcHold == 167 || _npcHold == 170)
 				_audio.playAt(232 + randomVariant(3), 350, 200, 193, 204);
+		} else {
+			_npcHold = 0;
 		}
 		return;
 	}
 
 	switch (_npcHold) {
-	case 0: case 62: case 88: case 140: case 165: {
+	case 62: case 88: case 140: case 165: {
 		static const byte starts[] = {1, 64, 89, 141, 141, 141};
 		_npcHold = starts[randomVariant(ARRAYSIZE(starts))];
 		break;
@@ -700,8 +703,7 @@ void RunawayEngine::drawBeachBar() {
 			break;
 		}
 	}
-	if (!flag(kLostAolani) && _npcHold < 177)
-		drawGraphic(8, _npcHold);
+	drawGraphic(8, _npcHold);
 	drawGraphic(12, _entry <= 3031 && (_animation == 18 ? frame : _npcFrame) >= 190);
 	drawGraphic(14, _barPhoto);
 	drawGraphic(16, _npcFrame == 435 && _animation != 18 && !has(kBeerBottle));

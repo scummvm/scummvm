@@ -24,6 +24,7 @@
 
 #include "common/queue.h"
 #include "common/random.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/ui.h"
 #include "hollywood/runaway/runaway2/menu.h"
@@ -33,7 +34,6 @@
 #include "hollywood/runaway/runaway1/graphics.h"
 #include "hollywood/runaway/runaway1/navigation.h"
 #include "hollywood/runaway/runaway2/audio.h"
-#include "hollywood/runaway/runaway2/graphics.h"
 #include "hollywood/runaway/runaway2/scenes/scene.h"
 
 namespace Video {

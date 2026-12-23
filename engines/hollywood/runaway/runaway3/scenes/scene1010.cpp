@@ -19,8 +19,6 @@
  *
  */
 
-#include "common/translation.h"
-#include "gui/message.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -29,6 +27,16 @@ namespace Runaway3 {
 const Room kScene1010 = {kCemeteryPath, 1650, 720, 17, "RESOURCE.A01", 0, 1, 3};
 
 void RunawayEngine::enterPath() {
+	if (_state.room == kGallery) {
+		enter(kCemeteryPath, Common::Point(442, 519), 4);
+		animate(12);
+		return;
+	}
+	if (_state.room == kCemeteryEntrance) {
+		enter(kCemeteryPath, Common::Point(60, 588), 3);
+		walkTo(153, 579, 3);
+		return;
+	}
 	const bool grave = _state.room == kGrave;
 	enter(kCemeteryPath, grave ? Common::Point(1285, 339) : Common::Point(1390, 353), 3);
 	walkTo(grave ? 1326 : 1393, grave ? 370 : 350, 3);
@@ -135,12 +143,21 @@ void RunawayEngine::cemeteryPathAction(byte spot, Verb verb, byte item) {
 	case 5:
 	case 8:
 		if (look) {
-			say(spot == 5 ? 10 : 8, 0);
-		} else {
 			if (spot == 5)
+				say(10, !flags[kVisitedEntrance] ? 0 : flags[kLuanneLeft] ? 2 : 1 + _random.getRandomBit());
+			else if (!flags[kVisitedGallery])
+				say(8, 0);
+			else
+				repeatLine(kSeenGallery, 8, 2, 1);
+		} else if (spot == 5) {
+			walkTo(0, 591, 5);
+			if (!flags[kVisitedEntrance])
 				say(9, 0);
-			GUI::MessageDialog dialog(_("This location is not yet supported."));
-			dialog.runModal();
+			enterCemeteryEntrance();
+		} else {
+			walkTo(442, 519, 0);
+			animate(11);
+			enterGallery();
 		}
 		break;
 	case 6:

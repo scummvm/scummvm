@@ -25,12 +25,12 @@
 #include "common/hashmap.h"
 #include "common/random.h"
 #include "hollywood/hotspots.h"
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/menu.h"
 #include "hollywood/runaway/ui.h"
 #include "hollywood/runaway/runaway1/font.h"
 #include "hollywood/runaway/runaway1/navigation.h"
 #include "hollywood/runaway/runaway2/audio.h"
-#include "hollywood/runaway/runaway2/graphics.h"
 #include "hollywood/runaway/runaway3/menu.h"
 #include "hollywood/runaway/runaway3/scenes/scene.h"
 
@@ -43,6 +43,7 @@ public:
 	Common::Error run() override;
 	bool hasFeature(EngineFeature feature) const override;
 	void getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots) override;
+	bool hotspotDirty() const override;
 	Graphics::HotspotRenderer *createHotspotRenderer() override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
@@ -52,12 +53,21 @@ public:
 
 private:
 	enum { kWidth = 1280, kHeight = 720, kFrameTime = 60, kChapter2FrameTime = 80, kSaveVersion = 1 };
+	static const byte kCemeteryVolume = 95;
 	enum { kTurnAround = 50, kHelpButton, kHotspotsButton, kInventoryButton, kAlmanacButton, kMenuButton };
 
 	struct State {
 		SceneId room = kCorridor;
 		Common::Point position;
 		byte facing = 3;
+		byte flags[kFlagCount] = {};
+		Common::Array<byte> items;
+	};
+	struct HotspotView {
+		SceneId room = kEnd;
+		Common::Point camera;
+		bool visible = false, toolbar = false;
+		uint npcFrame = 0;
 		byte flags[kFlagCount] = {};
 		Common::Array<byte> items;
 	};
@@ -73,10 +83,22 @@ private:
 	void fail(const char *message);
 	bool poll(bool interactive);
 	// Chapter 2 advances the scene animations every eight 10 ms timer ticks.
-	uint animationFrameTime() const { return _state.room / 1000 == 2 ? kChapter2FrameTime : kFrameTime; }
+	uint animationFrameTime() const {
+		if ((_state.room == kGrave && _animation == 17) || (_state.room == kAlley && _animation == 18))
+			return 80;
+		return _state.room / 1000 == 2 ? kChapter2FrameTime : kFrameTime;
+	}
 	void tick();
 
 	void startDemo();
+	bool playOpeningCredits();
+	void openingCue(uint frame);
+	void playEnding();
+	void playAlleyEnding();
+	void playCredits();
+	void creditsCue(uint frame);
+	void endingCue(uint movie, uint frame);
+	void playCreditLine();
 	void startChapter1(int boot);
 	void enterGrave(bool opening);
 	void enterPath();
@@ -118,6 +140,31 @@ private:
 	void basementAction(byte spot, Verb verb, byte item);
 	void drawUrnChamber();
 	void urnChamberAction(byte spot, Verb verb, byte item);
+	int chooseTopic(Common::Array<Choice> &topics);
+	uint manualQuestion() const;
+	void enterGallery(bool bell = false);
+	void enterChapel();
+	void closeTrapdoor();
+	void readNotices();
+	void enterWorkshop();
+	void advanceWorkshop();
+	void talkToLuanne();
+	void giveManual();
+	void takeManual();
+	void lookAtFridge();
+	void enterCemeteryEntrance();
+	void advanceBiker();
+	void talkToBiker();
+	void translateManual();
+	void drawGallery();
+	void galleryAction(byte spot, Verb verb, byte item);
+	void drawChapel();
+	void chapelAction(byte spot, Verb verb, byte item);
+	void drawWorkshop();
+	void workshopAction(byte spot, Verb verb, byte item);
+	void drawCemeteryEntrance();
+	void cemeteryEntranceAction(byte spot, Verb verb, byte item);
+	void crackAction(byte spot, Verb verb, byte item);
 	void advanceRaven();
 	void drawGrave();
 	void graveAction(byte spot, Verb verb, byte item);
@@ -140,7 +187,7 @@ private:
 	void drawRoom();
 	void drawActor();
 
-	void doAction(byte spot, Verb verb, byte item);
+	void doAction(byte spot, Verb verb, Common::Point position);
 	uint itemFrame(byte item) const;
 	uint itemLabel(byte item) const;
 	void removeItem(byte item);
@@ -226,7 +273,7 @@ private:
 	void drawEnd();
 	void endAction(byte spot);
 
-	void showChapterTitle(uint chapter);
+	bool showChapterTitle(uint chapter);
 	void showAlmanac();
 	uint almanacEntries(uint page) const;
 	void startChapter5();
@@ -274,6 +321,8 @@ private:
 
 	bool loadInterface();
 	void showMenu();
+	bool hotspotsVisible() const;
+	byte hotspotRun(Common::Point position, int &right) const override;
 	byte hotspotAt(Common::Point position) const override;
 	Common::U32String hotspotName(byte id) const override;
 	Common::U32String command() const;
@@ -282,8 +331,11 @@ private:
 	byte inventoryAt(Common::Point pos) const;
 	bool menuInventoryOpen() const override { return _inventory; }
 	void toggleMenuInventory() override;
-	void toggleHotspots();
+	void showHotspotMarkers();
 	uint cursorTile(byte spot) const;
+	static uint crossCursorTile(uint frame);
+	uint actionCursorTile(byte spot, Verb verb, uint frame, const Common::Point *marker = nullptr) const;
+	void setCursorTile(int tile);
 	void updatePointer();
 	void click(bool right);
 	int choose(const Common::Array<Choice> &options, bool npc = false);
@@ -302,9 +354,12 @@ private:
 	void inventoryLine(uint row, uint variant, bool npc = false);
 	void say(uint row, uint variant, bool npc = false);
 	void speak(uint32 id, bool npc = false);
+	void finishSpeech();
 
-	void playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
-	void playMovieRange(const char *file, uint first, uint last);
+	bool waitMovie(uint ms);
+	bool fadeMovie(uint duration, bool fadeIn);
+	bool playMovie(const char *file, uint first = 0, uint32 speech = 0, uint hold = 48, uint last = 97);
+	bool playMovieRange(const char *file, uint first, uint last);
 	void movieCue(const char *file, uint frame);
 
 	const bool _demo;
@@ -320,10 +375,11 @@ private:
 	FateMenu _menu;
 	Common::Array<byte> _mask, _maps, _routes, _descriptors;
 	ChunkArchive _archive, _sprites;
-	Common::HashMap<uint, Runaway2::RoomGraphic> _frames;
-	Common::HashMap<uint, Runaway2::RoomGraphic> _graphics;
-	Runaway2::RoomGraphic _icons, _toolbar[6];
+	Common::HashMap<uint, RoomGraphic> _frames;
+	Common::HashMap<uint, RoomGraphic> _graphics;
+	RoomGraphic _icons, _toolbar[6];
 	State _state;
+	HotspotView _hotspotView;
 	RunawayWalkPath _walk;
 	Common::Point _camera, _mouse;
 	Common::U32String _subtitle;
@@ -332,13 +388,14 @@ private:
 	Verb _verb = kLook;
 	int _cursor = -1, _animation = -1, _companion = -1;
 	uint _frame = 0, _toolbarTime = 0;
+	uint _creditLine = 0, _creditTrack = 15;
 	int _quickleLine = -1;
 	uint32 _quickleTime = 0;
 	Common::U32String _quickleText;
 	uint _npcFrame = 0, _actorTime = 0, _corridorDelay = 0;
 	byte _steamFrame = 0, _chuckFrame = 0, _gestureRepeats = 0, _fightLine = 0;
 	bool _chuckReverse = false;
-	uint _ravenDelay = 0;
+	uint _ravenDelay = 0, _stoveFrame = 0;
 	uint _niceDelay = 0, _hollisterFrame = 0, _hollisterDelay = 0;
 	byte _hollisterWait = 0, _steeringStep = 0;
 	bool _hollisterReverse = false, _hollisterGesture = false;

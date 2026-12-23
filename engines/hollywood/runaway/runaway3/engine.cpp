@@ -53,7 +53,7 @@ Common::Error RunawayEngine::run() {
 	if (_system->getScreenFormat() != format)
 		return Common::kUnsupportedColorMode;
 	_screen.create(kWidth, kHeight, format);
-	_actor.create(720, 640, Graphics::PixelFormat::createFormatRGBA32());
+	_actor.create(720, 720, Graphics::PixelFormat::createFormatRGBA32());
 	if (!_audio.load(8) || !loadInterface())
 		return Common::Error(Common::kReadingFailed, "Cannot load the Runaway 3 interface or dialogue");
 	syncSoundSettings();
@@ -67,6 +67,8 @@ Common::Error RunawayEngine::run() {
 		const int boot = ConfMan.hasKey("boot_param") ? ConfMan.getInt("boot_param") : 0;
 		if (_demo)
 			startDemo();
+		else if (boot == 9990)
+			playEnding();
 		else if (boot == 5)
 			startChapter5();
 		else if (boot == 2)
@@ -160,7 +162,7 @@ bool RunawayEngine::poll(bool interactive) {
 				break;
 			case kToggleHotspots:
 				if (interactive)
-					toggleHotspots();
+					showHotspotMarkers();
 				break;
 			case kToggleInventory:
 				if (interactive)
@@ -226,6 +228,10 @@ void RunawayEngine::tick() {
 				advanceCemeteryPath();
 			else if (_state.room == kAngel && _animation < 0 && !_speaking)
 				advanceAngel();
+			else if (_state.room == kWorkshop)
+				advanceWorkshop();
+			else if (_state.room == kCemeteryEntrance && !_state.flags[kLuanneLeft])
+				advanceBiker();
 			else if (_state.room == kCorridor)
 				advanceCorridor();
 			else if (_state.room == kCasino && _animation == 15 && _speaking && _npc && !_blackout)

@@ -110,29 +110,36 @@ private:
 
 } // End of anonymous namespace
 
-void HotspotSource::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots, const Common::Rect &viewport) const {
+byte HotspotSource::hotspotRun(Common::Point position, int &right) const {
+	const byte id = hotspotAt(position);
+	++position.x;
+	while (position.x < right && hotspotAt(position) == id)
+		++position.x;
+	right = position.x;
+	return id;
+}
+
+Common::Array<HotspotSource::HotspotPosition> HotspotSource::findHotspots(const Common::Rect &viewport) const {
 	Common::Rect bounds[256];
 	for (int y = viewport.top; y < viewport.bottom; ++y) {
-		for (int x = viewport.left; x < viewport.right; ++x) {
-			const byte id = hotspotAt(Common::Point(x, y));
+		for (int x = viewport.left, right; x < viewport.right; x = right) {
+			right = viewport.right;
+			const byte id = hotspotRun(Common::Point(x, y), right);
 			if (!id) {
 				continue;
 			}
-			const Common::Rect pixel(x, y, x + 1, y + 1);
+			const Common::Rect run(x, y, right, y + 1);
 			if (bounds[id].isEmpty()) {
-				bounds[id] = pixel;
+				bounds[id] = run;
 			} else {
-				bounds[id].extend(pixel);
+				bounds[id].extend(run);
 			}
 		}
 	}
 
+	Common::Array<HotspotPosition> positions;
 	for (uint id = 1; id < ARRAYSIZE(bounds); ++id) {
 		if (bounds[id].isEmpty()) {
-			continue;
-		}
-		const Common::U32String name = hotspotName(id);
-		if (name.empty()) {
 			continue;
 		}
 		const Common::Point center = bounds[id].center();
@@ -141,17 +148,29 @@ void HotspotSource::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &ho
 		if (hotspotAt(center) != id) {
 			uint bestDistance = viewport.width() * viewport.width() + viewport.height() * viewport.height();
 			for (int y = bounds[id].top; y < bounds[id].bottom; ++y) {
-				for (int x = bounds[id].left; x < bounds[id].right; ++x) {
-					const Common::Point point(x, y);
+				for (int x = bounds[id].left, right; x < bounds[id].right; x = right) {
+					right = bounds[id].right;
+					if (hotspotRun(Common::Point(x, y), right) != id)
+						continue;
+					const Common::Point point(CLIP<int>(center.x, x, right - 1), y);
 					const uint distance = point.sqrDist(center);
-					if (distance < bestDistance && hotspotAt(point) == id) {
+					if (distance < bestDistance) {
 						position = point;
 						bestDistance = distance;
 					}
 				}
 			}
 		}
-		hotspots.push_back(Graphics::HotspotInfo(position, name));
+		positions.push_back({(byte)id, position});
+	}
+	return positions;
+}
+
+void HotspotSource::getHotspotPositions(Common::Array<Graphics::HotspotInfo> &hotspots, const Common::Rect &viewport) const {
+	for (const HotspotPosition &spot : findHotspots(viewport)) {
+		const Common::U32String name = hotspotName(spot.id);
+		if (!name.empty())
+			hotspots.push_back(Graphics::HotspotInfo(spot.position, name));
 	}
 }
 

@@ -71,7 +71,15 @@ const Response kResponses[] = {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
-	case 301: vm.say(1, vm.randomVariant(2) * (vm.flag(kVisitedKoala) ? 2 : 1)); break;
+	case 301:
+		// The original can mention Little Demon's new home before the GPS exchange.
+		if (!vm.flag(kVisitedKoala))
+			vm.say(1, vm.randomVariant(2));
+		else if (vm.has(kGPS))
+			vm.say(1, vm.randomVariant(2) * 2);
+		else
+			vm.say(1);
+		break;
 	case 302:
 		if (!vm.flag(kKnifeRiding))
 			vm.say(2, vm.randomVariant(2));

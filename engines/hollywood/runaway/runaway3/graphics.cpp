@@ -33,11 +33,11 @@ bool RunawayEngine::loadPlayer(SceneId id) {
 	// Gina has separate sprite sets for the grave, grounds, crypt and vault.
 	uint bank = group == 5 || group == 7 ? 18 : group == 6 ? 27 : 9;
 	if (isChapter1(id)) {
-		if (id == kGrave)
+		if (id == kGrave || id == kGallery || id == kCrack)
 			bank = 0;
 		else if (id == kUrnChamber)
 			bank = 27;
-		else if (id != kCemeteryPath && id != kCryptExterior)
+		else if (id != kCemeteryPath && id != kCryptExterior && id != kCemeteryEntrance)
 			bank = 18;
 	}
 	if (_bank == group && _spriteBank == bank && !_descriptors.empty())
@@ -54,8 +54,8 @@ bool RunawayEngine::loadPlayer(SceneId id) {
 bool RunawayEngine::loadGraphic(uint index, bool patch) {
 	if (_graphics.contains(index))
 		return true;
-	Runaway2::RoomGraphic graphic;
-	if (!graphic.load(_archive, index, patch ? Runaway2::RoomGraphic::kWidePatch : Runaway2::RoomGraphic::kWideAnimation))
+	RoomGraphic graphic;
+	if (!graphic.load(_archive, index, patch ? RoomGraphic::kWidePatch : RoomGraphic::kWideAnimation))
 		return false;
 	_graphics[index] = Common::move(graphic);
 	return true;

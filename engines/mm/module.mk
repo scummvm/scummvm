@@ -293,6 +293,98 @@ MODULE_OBJS += \
 	mm1/maps/map55.o
 endif
 
+ifdef ENABLE_MM2
+MODULE_OBJS += \
+	mm2/console.o \
+	mm2/data/characters.o \
+	mm2/data/equipment.o \
+	mm2/data/messages.o \
+	mm2/data/monsters.o \
+	mm2/data/party.o \
+	mm2/data/play_state.o \
+	mm2/data/resident.o \
+	mm2/data/roster.o \
+	mm2/game/advancement.o \
+	mm2/game/cave_rules.o \
+	mm2/game/combat_rules.o \
+	mm2/game/combat_spells.o \
+	mm2/game/command_dispatch.o \
+	mm2/game/control_puzzle.o \
+	mm2/game/damage.o \
+	mm2/game/encounter_rules.o \
+	mm2/game/monster_touch.o \
+	mm2/game/party_rest.o \
+	mm2/game/party_spells.o \
+	mm2/game/spell_casting.o \
+	mm2/game/time.o \
+	mm2/game/town_services.o \
+	mm2/game/treasure.o \
+	mm2/game/turn.o \
+	mm2/gfx/animation.o \
+	mm2/gfx/display_driver.o \
+	mm2/gfx/images.o \
+	mm2/gfx/palette.o \
+	mm2/gfx/text.o \
+	mm2/gfx/text_window.o \
+	mm2/gfx/windows.o \
+	mm2/maps/character_script.o \
+	mm2/maps/event_script.o \
+	mm2/maps/events.o \
+	mm2/maps/map_data.o \
+	mm2/maps/navigation.o \
+	mm2/metaengine.o \
+	mm2/mm2.o \
+	mm2/resources.o \
+	mm2/savegame.o \
+	mm2/screen.o \
+	mm2/sound.o \
+	mm2/sound_effect.o \
+	mm2/timing.o \
+	mm2/utils/lzw.o \
+	mm2/utils/random.o \
+	mm2/views/combat.o \
+	mm2/views/encounter.o \
+	mm2/views/full_map.o \
+	mm2/views/game_options.o \
+	mm2/views/interactions/caves.o \
+	mm2/views/interactions/control_room.o \
+	mm2/views/intro.o \
+	mm2/views/locations/arena.o \
+	mm2/views/locations/blacksmith.o \
+	mm2/views/locations/detox.o \
+	mm2/views/locations/tavern.o \
+	mm2/views/locations/temple.o \
+	mm2/views/locations/training.o \
+	mm2/views/main_menu.o \
+	mm2/views/menu/character_creation.o \
+	mm2/views/menu/character_menu.o \
+	mm2/views/menu/character_sheet.o \
+	mm2/views/menu/inn.o \
+	mm2/views/menu/roster_menu.o \
+	mm2/views/menu/transfer.o \
+	mm2/views/menu/view_characters.o \
+	mm2/views/party_order.o \
+	mm2/views/party_recovery.o \
+	mm2/views/party_sheet.o \
+	mm2/views/play.o \
+	mm2/views/play/commands.o \
+	mm2/views/play/keyboard.o \
+	mm2/views/play/map_view.o \
+	mm2/views/play/modal.o \
+	mm2/views/play/monster_animation.o \
+	mm2/views/play/panels.o \
+	mm2/views/play/runtime_services.o \
+	mm2/views/play/script_services.o \
+	mm2/views/play/session.o \
+	mm2/views/play/turn_actions.o \
+	mm2/views/quit_prompt.o \
+	mm2/views/rest.o \
+	mm2/views/search.o \
+	mm2/views/text_entry.o \
+	mm2/views/tile_prompt.o \
+	mm2/views/views.o
+endif
+
 ifdef ENABLE_XEEN
 MODULE_OBJS += \
 	xeen/worldofxeen/clouds_cutscenes.o \

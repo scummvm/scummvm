@@ -55,6 +55,7 @@ public:
 	uint32 lineDuration() const { return _lineDuration; }
 	void stopRoomSound();
 	bool speaking() const { return _speech.channel.isPlaying(); }
+	void setSpeechVolume(byte volume) { _speech.channel.setVolume(volume); }
 	void stopSpeech() { _speech.channel.stop(); }
 	void playMusic(uint index, bool loop = false);
 	void crossfadeMusic(uint index, uint fadeOut, uint fadeIn);

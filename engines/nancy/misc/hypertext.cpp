@@ -291,12 +291,13 @@ void HypertextParser::drawAllText(const Common::Rect &textBounds, uint leftOffse
 					continue;
 				case 'c' :
 					// Color tokens
-					// We keep the positions (excluding spaces) and colors of the color tokens in a queue
-					if (curToken.size() != 2) {
+					// We keep the positions (excluding spaces) and colors of the color tokens in a queue.
+					// Colors can have two digits: Nancy25 has Bess, George and Ned in <c10>-<c12>.
+					if (curToken.size() != 2 && !(curToken.size() == 3 && Common::isDigit(curToken[2]))) {
 						break;
 					}
 
-					metaInfo.push({MetaInfo::kColor, numNonSpaceChars, (byte)(curToken[1] - '0')});
+					metaInfo.push({MetaInfo::kColor, numNonSpaceChars, (byte)atoi(curToken.c_str() + 1)});
 					continue;
 				case 'f' : {
 					// Font token

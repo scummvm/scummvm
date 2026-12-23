@@ -272,6 +272,9 @@ private:
 	volatile uint32 _lastMillis;
 	uint32 _lastMixerTime;
 	uint32 _lastPresentTime = 0;
+	uint32 _idleClock = 0;
+	uint32 _idleSince = 0;
+	uint32 _idlePolls = 0;
 	uint32 _lastScreenshotTime;
 	uint32 _screenshotPeriod;
 	Common::PlaybackFile *_playbackFile;

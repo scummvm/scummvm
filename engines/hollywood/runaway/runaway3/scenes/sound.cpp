@@ -62,11 +62,23 @@ void RunawayEngine::updateAmbience() {
 		for (uint i = 0; i < ARRAYSIZE(_ambience); ++i) {
 			if (!_ambience[i].isPlaying()) {
 				const Common::Point pan(i ? 1 : -1, 0);
-				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], 95, true, 0, &pan);
+				_audio.play(soundBank(), i, Audio::Mixer::kSFXSoundType, _ambience[i], kCemeteryVolume, true, 0, &pan);
 			}
 		}
 		if (_state.room == kCryptExterior)
 			_audio.play(soundBank(), 70, Audio::Mixer::kSFXSoundType, _ambientVoice, 75, true);
+		if (_state.room == kGallery || _state.room == kCrack || _state.room == kCemeteryEntrance)
+			_audio.play(soundBank(), 40, Audio::Mixer::kSFXSoundType, _ambientVoice, _state.room == kCrack ? 40 : 75, true);
+		if (_state.room == kCemeteryEntrance && !_state.flags[kLuanneLeft]) {
+			_audio.play(soundBank(), 19, Audio::Mixer::kMusicSoundType, _music, 90, true);
+			_audio.play(soundBank(), 20, Audio::Mixer::kMusicSoundType, _musicCue, 75, true);
+		}
+		return;
+	}
+	if (_state.room == kChapel || _state.room == kWorkshop) {
+		const uint sample = _state.room == kChapel ? 13 : _state.flags[kLuanneLeft] ? 21 : 18;
+		_audio.play(soundBank(), 1, Audio::Mixer::kSFXSoundType, _ambience[1], 40, true);
+		_audio.play(soundBank(), sample, Audio::Mixer::kMusicSoundType, _music, 90, true);
 		return;
 	}
 	if (isChapter1(_state.room)) {
@@ -170,6 +182,20 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 	if (_state.room == kTent && chunk == 9 && frame == 15)
 		playEffect(reverse ? 31 : 30);
 	if (reverse) {
+		if (_state.room == kGallery && chunk == 15 && frame == 6)
+			playEffect(81);
+		if (_state.room == kChapel) {
+			if ((chunk == 10 && frame == 11) || (chunk == 14 && frame == 1))
+				playEffect(99);
+			if (chunk == 8 && frame == 27)
+				playFootstep();
+		}
+		if (_state.room == kWorkshop && chunk == 16) {
+			if (frame == 34)
+				playEffect(102);
+			if (frame == 3 || !frame)
+				playFootstep();
+		}
 		if (_state.room == kTent && chunk == 9 && frame == 7)
 			playEffect(32);
 		if (_state.room == kTent && chunk == 12 && (frame == 10 || frame == 39))
@@ -186,6 +212,21 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 	};
 	// A zero sample selects one of the walking sounds from the common bank.
 	static const SoundCue sounds[] = {
+		{kCemeteryPath, 11, 5, 0}, {kCemeteryPath, 11, 12, 0}, {kCemeteryPath, 11, 18, 0},
+		{kCemeteryPath, 12, 4, 0}, {kCemeteryPath, 12, 10, 0}, {kCemeteryPath, 12, 17, 0}, {kCemeteryPath, 12, 21, 0},
+		{kGallery, 11, 6, 85}, {kGallery, 11, 11, 85}, {kGallery, 11, 17, 85},
+		{kGallery, 12, 7, 0}, {kGallery, 12, 12, 0}, {kGallery, 12, 18, 0}, {kGallery, 12, 22, 0},
+		{kGallery, 13, 5, 0}, {kGallery, 13, 11, 0}, {kGallery, 13, 16, 0},
+		{kGallery, 15, 5, 80}, {kGallery, 17, 12, 87}, {kGallery, 17, 46, 88},
+		{kChapel, 7, 5, 0}, {kChapel, 7, 12, 95}, {kChapel, 7, 18, 0}, {kChapel, 7, 35, 93},
+		{kChapel, 7, 43, 94}, {kChapel, 7, 60, 91}, {kChapel, 7, 71, 0},
+		{kChapel, 8, 11, 97}, {kChapel, 8, 17, 98}, {kChapel, 8, 31, 0},
+		{kChapel, 10, 12, 99}, {kChapel, 14, 8, 99}, {kChapel, 16, 10, 96},
+		{kChapel, 16, 45, 90}, {kChapel, 16, 83, 92}, {kChapel, 16, 105, 61}, {kChapel, 16, 116, 62},
+		{kWorkshop, 5, 7, 111}, {kWorkshop, 10, 3, 0}, {kWorkshop, 10, 10, 100}, {kWorkshop, 10, 18, 0},
+		{kWorkshop, 13, 13, 0}, {kWorkshop, 13, 24, 107}, {kWorkshop, 13, 30, 0},
+		{kWorkshop, 16, 12, 0}, {kWorkshop, 16, 38, 101}, {kWorkshop, 16, 57, 102},
+		{kWorkshop, 16, 67, 101}, {kWorkshop, 16, 79, 103}, {kWorkshop, 16, 84, 104}, {kWorkshop, 16, 113, 106},
 		{kCryptExterior, 12, 55, 0}, {kCryptExterior, 12, 64, 72}, {kCryptExterior, 12, 71, 73},
 		{kCryptExterior, 12, 79, 74}, {kCryptExterior, 12, 92, 74}, {kCryptExterior, 12, 112, 75},
 		{kCryptExterior, 12, 117, 77}, {kCryptExterior, 12, 157, 76}, {kCryptExterior, 12, 162, 78},
@@ -246,6 +287,7 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 		{kAlley, 17, 4, 0}, {kAlley, 17, 35, 0}, {kAlley, 17, 44, 0},
 		{kAlley, 17, 49, 0}, {kAlley, 17, 54, 0}, {kAlley, 17, 58, 0},
 		{kAlley, 17, 81, 0}, {kAlley, 17, 84, 0},
+		{kAlley, 18, 51, 0}, {kAlley, 18, 59, 0}, {kAlley, 18, 65, 0}, {kAlley, 18, 71, 0},
 		{kTent, 12, 11, 34}, {kTent, 12, 38, 36}, {kTent, 12, 99, 38}, {kTent, 12, 115, 39},
 		{kIroningRoom, 10, 19, 0}, {kIroningRoom, 10, 27, 0}, {kIroningRoom, 10, 32, 0},
 		{kIroningRoom, 11, 6, 10}, {kIroningRoom, 12, 1, 16}, {kIroningRoom, 12, 29, 17},
@@ -261,6 +303,8 @@ void RunawayEngine::animationSound(uint chunk, uint frame, bool reverse) {
 			playFootstep();
 		return;
 	}
+	if (_state.room == kWorkshop && chunk == 14 && frame == 137)
+		playEffect(108 + _random.getRandomNumber(2));
 	if (_state.room == kRecreation && chunk == 12 && frame == 171)
 		playEffect(119 + _random.getRandomBit());
 	if (_state.room == kCorridor && chunk == 22 && (frame == 20 || frame == 29 || frame == 38 || frame == 49)) {
@@ -316,17 +360,23 @@ void RunawayEngine::speak(uint32 id, bool npc) {
 			break;
 		_speaking = true;
 		_speechStart = _system->getMillis();
-		const uint32 duration = _audio.lineDuration() ? _audio.lineDuration() : MAX<uint32>(1100, _subtitle.size() * 50);
-		while (running() && _system->getMillis() - _speechStart < duration) {
-			if (poll(false))
-				break;
-			tick();
-		}
-		_audio.stopSpeech();
-		_speaking = false;
-		_subtitle.clear();
+		finishSpeech();
 		++index;
 	}
+}
+
+void RunawayEngine::finishSpeech() {
+	if (!_speaking)
+		return;
+	const uint32 duration = _audio.lineDuration() ? _audio.lineDuration() : MAX<uint32>(1100, _subtitle.size() * 50);
+	while (running() && _system->getMillis() - _speechStart < duration) {
+		if (poll(false))
+			break;
+		tick();
+	}
+	_audio.stopSpeech();
+	_speaking = false;
+	_subtitle.clear();
 }
 
 } // End of namespace Runaway3

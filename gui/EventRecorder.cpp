@@ -57,6 +57,8 @@ namespace GUI {
 
 
 const int kMaxRecordsNames = 0x64;
+const uint32 kIdleStallMillis = 200;
+const uint32 kIdleStallPolls = 1000;
 const int kDefaultScreenshotPeriod = 60000;
 
 EventRecorder::EventRecorder() {
@@ -740,6 +742,25 @@ void EventRecorder::notifyPoll() {
 		_fakeTimer = _nextEvent.time;
 		updateSubsystems();
 		_nextEvent = _playbackFile->getNextEvent();
+	}
+
+	// A loop that only polls and sleeps, as video players do, never reads the clock: once the recorded time
+	// has stood still for a while, let it pass record by record
+	if (_recordMode == kRecorderPlayback) {
+		const uint32 now = SDL_GetTicks();
+		if (_fakeTimer != _idleClock) {
+			_idleClock = _fakeTimer;
+			_idleSince = now;
+			_idlePolls = 0;
+		} else if (++_idlePolls >= kIdleStallPolls && now - _idleSince >= kIdleStallMillis) {
+			if (_nextEvent.recordedtype == Common::kRecorderEventTypeTimer) {
+				uint32 millis = 0;
+				processMillis(millis, false);
+			} else if (_nextEvent.recordedtype == Common::kRecorderEventTypeScreenUpdate) {
+				processScreenUpdate();
+			}
+			_idleClock = _fakeTimer;
+		}
 	}
 
 	// A loop may only poll and sleep, as video players do: time has to pass there too

@@ -25,6 +25,12 @@ namespace Hollywood {
 namespace Runaway3 {
 
 void RunawayEngine::startChapter1(int boot) {
+	if (!boot) {
+		// The full game and the demo show the two logos in opposite order.
+		playMovie("DATAVZ02.000");
+		playMovie("DATAVZ01.000");
+	}
+	_state.flags[kStoveLit] = 1;
 	_state.items.push_back(kSunglasses);
 	_state.items.push_back(kCarKey);
 	_state.items.push_back(kPhone);
@@ -36,8 +42,27 @@ void RunawayEngine::startChapter1(int boot) {
 	case kAngel: enter(kAngel, Common::Point(), 0); break;
 	case kBasement: enter(kBasement, Common::Point(1011, 595), 7); break;
 	case kUrnChamber: enterChamber(); break;
+	case kGallery: enter(kGallery, Common::Point(590, 655), 4); break;
+	case kChapel: enter(kChapel, Common::Point(368, 697), 7); break;
+	case kWorkshop: enter(kWorkshop, Common::Point(761, 546), 3); break;
+	case kCemeteryEntrance: enter(kCemeteryEntrance, Common::Point(681, 555), 7); break;
+	case kCrack: enter(kCrack, Common::Point(), 0); break;
 	default: enterGrave(boot != kGrave); break;
 	}
+}
+
+int RunawayEngine::chooseTopic(Common::Array<Choice> &topics) {
+	// A conversation consumes its options until the next visit.
+	int selected = 0;
+	if (topics.size() == 1)
+		say(topics[0].row, topics[0].variant);
+	else
+		selected = choose(topics);
+	if (selected < 0)
+		return -1;
+	const int variant = topics[selected].variant;
+	topics.remove_at(selected);
+	return variant;
 }
 
 void RunawayEngine::describeKilgore(bool painting) {
@@ -65,50 +90,161 @@ void RunawayEngine::repeatLine(Flag flag, uint row, uint count, uint first) {
 
 uint32 RunawayEngine::chapter1Hint(int &image) {
 	byte *flags = _state.flags;
-	// Some hints alternate between two pictures on successive calls.
-	auto alternate = [&](byte step, int first, int second) {
-		flags[kHintImage] = flags[kLastHint] == step ? flags[kHintImage] ^ 1 : 0;
+	const byte previous = flags[kLastHint];
+	auto hint = [&](byte step, uint variant, int first, int repeat) {
 		flags[kLastHint] = step;
-		image = flags[kHintImage] ? second : first;
+		image = previous == step ? repeat : first;
+		return 194000 + variant * 10;
 	};
-	if (flags[kAngelFell]) {
-		if (!hasItem(kBollard))
-			return 194530;
-		alternate(5, 32, 33);
-		return 194540;
+	// Some steps alternate pictures or replies on successive visits.
+	auto alternate = [&](byte step, uint variant, int first, int second) {
+		flags[kHintImage] = previous == step ? flags[kHintImage] ^ 1 : 0;
+		const int frame = flags[kHintImage] ? second : first;
+		return hint(step, variant, frame, frame);
+	};
+
+	auto reply = [&](byte step, uint first, uint second, int frame) {
+		flags[kHintImage] = previous == step ? flags[kHintImage] ^ 1 : 0;
+		return hint(step, flags[kHintImage] ? second : first, frame, frame);
+	};
+
+	if (!flags[kVisitedBasement])
+		return hint(1, 0, 0, 0);
+	if (!flags[kMovedPainting])
+		return alternate(2, 1, 1, 2);
+	if (!flags[kMatLifted])
+		return alternate(3, 2, 4, 3);
+	if (!flags[kOpenedTrapdoor])
+		return hint(4, 3, 5, 5);
+	if (!flags[kTakenBox])
+		return reply(5, 4, 5, 6);
+	if (!flags[kBoxState])
+		return hint(6, 6, -1, 7);
+	if (!flags[kTriedLatticeKey])
+		return reply(7, 10, 11, 8);
+	if (!flags[kRangBell])
+		return reply(8, 13, 12, -1);
+	if (!flags[kTookFile])
+		return hint(9, 14, 9, 10);
+	if (!flags[kFiledStone])
+		return hint(10, 15, 11, 11);
+	if (!flags[kTookHearseStrap])
+		return alternate(11, 16, -1, 12);
+	if (!flags[kAtlasPropped]) {
+		if (!flags[kTriedStrap])
+			return hint(12, 20, -1, 13);
+		if (!flags[kTakenProp])
+			return alternate(13, 21, 13, 14);
+		return hint(14, 21, 13, 13);
 	}
-	if (flags[kRiggedStone] && flags[kRiggedAngel]) {
-		if (hasItem(kLongGrinder)) {
-			alternate(4, 16, 31);
-			return 194510;
-		}
-		if (flags[kLastHint] == 3)
-			alternate(3, 30, 31);
-		else {
-			flags[kLastHint] = 3;
+	if (!flags[kRiggedStone])
+		return alternate(flags[kRiggedAngel] ? 16 : 15, 22, 15, 11);
+	if (!flags[kRiggedAngel])
+		return alternate(16, 23, -1, 16);
+	if (!flags[kGotManual])
+		return hint(17, 24, 17, 17);
+	if (!flags[kTakenTorch])
+		return hint(18, 25, -1, 25);
+	if (!flags[kReadRegister])
+		return hint(19, 26, -1, 19);
+	if (!flags[kTakenGlove])
+		return hint(20, 30, -1, 5);
+	if (!flags[kGloveState])
+		return hint(21, 31, -1, flags[kUrnState] == 2 ? 20 : 9);
+	if (flags[kGloveState] == 1)
+		return alternate(22, 32, 21, -1);
+	if (flags[kGloveState] == 2) {
+		if (!flags[kTakenUrn])
+			return hint(23, 33, -1, 22);
+		if (flags[kBoxState] < 2)
+			return alternate(24, 34, 7, 20);
+		return alternate(25, 35, 23, 20);
+	}
+	if (!flags[kAgathaOutside]) {
+		if (!flags[kAskedCable])
+			return hint(26, 36, -1, -1);
+		return alternate(27, 40, 20, 24);
+	}
+	if (!flags[kTranslatedManual])
+		return hint(28, 41, -1, 25);
+	if (!flags[kLuanneLeft])
+		return hint(29, 42, 17, 17);
+	if (!flags[kTookGrinder])
+		return flags[kGateOpen] ? alternate(31, 44, -1, 27) : alternate(30, 44, -1, 26);
+	if (!flags[kTakenBasket])
+		return hint(32, 45, 28, 28);
+	if (!flags[kTookRibbon])
+		return hint(33, 46, 29, 29);
+	if (!hasItem(kLongGrinder)) {
+		if (previous != 34) {
 			flags[kHintImage] = 1;
+			return hint(34, 50, -1, -1);
 		}
-		return 194500;
+		return alternate(34, 50, 30, 31);
 	}
-	if (flags[kFiledStone]) {
-		image = 16;
-		return flags[kRiggedStone] ? 194230 : 194220;
-	}
-	if (!flags[kVisitedBasement]) {
-		image = 0;
-		return 194000;
-	}
-	if (!flags[kMovedPainting]) {
-		alternate(1, 1, 2);
-		return 194010;
-	}
-	alternate(2, 4, 3);
-	return 194020;
+	if (!flags[kAngelFell])
+		return alternate(35, 51, 16, 31);
+	if (!hasItem(kBollard))
+		return hint(36, 53, -1, -1);
+	return alternate(37, 54, 32, 33);
 }
 
 byte RunawayEngine::chapter1Spot(byte spot) const {
 	const byte *flags = _state.flags;
 	switch (_state.room) {
+	case kGallery:
+		if (spot == 3 && flags[kRangBell])
+			return 4;
+		if (spot == 8 && flags[kSearchedStorage])
+			return 9;
+		break;
+	case kChapel:
+		// The tilted mat, both trapdoor positions and the glove share a mask.
+		if (!flags[kMatLifted]) {
+			if (spot == 3 || spot == 5)
+				return 0;
+			if (spot == 4 || spot == 6 || (spot >= 19 && spot <= 21))
+				return 2;
+		} else {
+			if (spot == 2)
+				return 0;
+			if (spot == 21)
+				return 3;
+			if (spot == 19 || spot == 20)
+				return flags[kTrapdoorOpen] ? 5 : 4;
+			if (spot == 4 && flags[kTrapdoorOpen])
+				return 0;
+			if (spot == 5 && !flags[kTrapdoorOpen])
+				return 3;
+			if (spot == 6 && (!flags[kTrapdoorOpen] || flags[kTakenGlove]))
+				return flags[kTrapdoorOpen] ? 0 : 4;
+		}
+		if (spot == 7 && flags[kTakenBox])
+			return 0;
+		if (!flags[kLatticeOpen]) {
+			if (spot == 9 || spot == 10 || spot == 22)
+				return 8;
+			if (spot == 23 || spot == 24)
+				return spot == 24 ? 13 : 0;
+		} else {
+			if (spot == 22 || (spot == 9 && flags[kTakenBasket]))
+				return 0;
+			if (spot == 23 || spot == 24)
+				return 8;
+		}
+		break;
+	case kWorkshop:
+		if (spot == 2 && flags[kLuanneLeft])
+			return 0;
+		if (spot == 5 || spot == 6 || spot == 7)
+			return !flags[kGateOpen] ? 5 : spot == 5 ? 6 : 7;
+		if (spot == 11 || spot == 12)
+			return (spot == 12) == (bool)flags[kLuanneLeft] ? 11 : 0;
+		break;
+	case kCemeteryEntrance:
+		if (flags[kLuanneLeft] && (spot == 2 || spot == 6))
+			return 0;
+		break;
 	case kGrave:
 		if (spot == 7)
 			return flags[kRavenFrame] >= 55 && flags[kRavenFrame] <= 118 ? 7 : 6;
@@ -201,6 +337,23 @@ byte RunawayEngine::chapter1Spot(byte spot) const {
 }
 
 uint RunawayEngine::chapter1Label(byte spot) const {
+	// Both exits return to the gallery, but their arrows face opposite ways.
+	if (_state.room == kCrack && spot == 4)
+		return 1;
+	if (_state.room == kChapel) {
+		if (spot == 7 && !_state.flags[kSeenBox])
+			return 19;
+		if (spot == 11 && _state.flags[kReadRegister])
+			return 21;
+		if (spot == 13 && _state.flags[kSeenMailbox])
+			return 20;
+	}
+	if (_state.room == kWorkshop && _state.flags[kAskedCoffins]) {
+		if (spot == 8)
+			return 21;
+		if (spot == 11)
+			return 20;
+	}
 	if (_state.room == kBasement) {
 		if (spot >= 16 && spot <= 18)
 			return 10;
@@ -252,7 +405,7 @@ void RunawayEngine::examineChapter1(byte item) {
 		}
 		break;
 	case kGlove:
-		if (flags[kFullGlove])
+		if (flags[kGloveState])
 			shot = {538, 610, 683, 15};
 		else
 			variant = 2;
@@ -313,10 +466,10 @@ void RunawayEngine::combineChapter1(byte item) {
 		flags[kBoxState] = 2;
 		inventoryLine(18, 2);
 	} else if (a == kUrn && b == kGlove && flags[kUrnState] == 2) {
-		if (flags[kFullGlove]) {
+		if (flags[kGloveState]) {
 			inventoryLine(19, 0);
 		} else {
-			flags[kFullGlove] = 1;
+			flags[kGloveState] = 1;
 			flags[kUrnState] = 1;
 			speak(6010);
 		}

@@ -893,6 +893,7 @@ public:
 	WinRect _anchor;		// +492: the query box above the line
 
 	CSlugaLine();
+	~CSlugaLine(); // CSlugaLine_dtorBody (4024F0)
 	void updateAnchor();		// CSlugaLine_updateAnchor (402690)
 	void applyHeroScale();		// CSlugaLine_applyHeroScale (402700)
 

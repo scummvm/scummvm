@@ -22,9 +22,9 @@
 #ifndef HOLLYWOOD_RUNAWAY_RUNAWAY3_MENU_H
 #define HOLLYWOOD_RUNAWAY_RUNAWAY3_MENU_H
 
+#include "hollywood/runaway/graphics.h"
 #include "hollywood/runaway/runaway1/menu.h"
 #include "hollywood/runaway/runaway2/audio.h"
-#include "hollywood/runaway/runaway2/graphics.h"
 
 namespace Hollywood {
 namespace Runaway3 {
@@ -75,7 +75,7 @@ private:
 	const FateStrings &_labels;
 	Runaway2::RunawayAudio &_gameAudio;
 	SoundChannel _preview;
-	Runaway2::RoomGraphic _sprites[16];
+	RoomGraphic _sprites[16];
 	Graphics::ManagedSurface _roll;
 	Common::Array<byte> _buttons;
 	uint32 _creditsStart = 0;

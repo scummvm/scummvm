@@ -26,6 +26,21 @@ namespace Runaway3 {
 
 const Room kScene1100 = {kGrave, 1380, 720, 18, "RESOURCE.A10", 0, 1, 3};
 
+void RunawayEngine::translateManual() {
+	enter(kGrave, Common::Point(960, 431), 7);
+	// The second half has separate shots with and without the wreath ribbon.
+	if (_state.flags[kTookRibbon]) {
+		playMovieRange("DATAVA14.000", 1, 1172);
+		playMovieRange("DATAVA14.000", 1406, 1635);
+	} else {
+		playMovieRange("DATAVA14.000", 1, 1405);
+	}
+	_state.flags[kTranslatedManual] = 1;
+	removeItem(kManual);
+	take(kManual, lineId(50, 21));
+	animate(16);
+}
+
 void RunawayEngine::enterGrave(bool opening) {
 	if (_state.room == kCryptExterior) {
 		enter(kGrave, Common::Point(990, 375), 4);
@@ -34,31 +49,22 @@ void RunawayEngine::enterGrave(bool opening) {
 		enter(kGrave, Common::Point(1379, 478), 5);
 		walkTo(1120, 478, 5);
 	} else {
-		if (opening) {
-			// The two localized production credits share the chapter title archive.
-			if (!_archive.open(Common::Path("RESOURCE.002"), 14, true)) {
-				fail("Cannot open the Runaway 3 chapter titles");
-				return;
-			}
-			_state.room = kGrave;
-			_background.create(kWidth, kHeight, _screen.format);
-			_background.clear(0);
-			_animation = 12;
-			say(50, 0);
-			say(50, 1, true);
-			_blackout = true;
-			say(50, 2);
-			_blackout = false;
-			_animation = 13;
-			say(50, 3, true);
-			say(50, 4, true);
-			_animation = -1;
-			playMovie("DATAVA20.000");
-			showChapterTitle(1);
-			playMovie("DATAVA21.000");
-		}
+		_state.room = kGrave;
+		const bool credits = opening && playOpeningCredits();
 		enter(kGrave, Common::Point(906, 424), 5);
-		if (!opening || !running())
+		if (!opening)
+			return;
+		const bool firstMovie = credits && playMovie("DATAVA20.000");
+		_audio.stopSpeech();
+		_speaking = false;
+		_subtitle.clear();
+		if (!firstMovie) {
+			// A skip can leave the cemetery loops in the middle of a fade.
+			for (SoundChannel &channel : _ambience)
+				channel.setVolume(kCemeteryVolume);
+			return;
+		}
+		if (!showChapterTitle(1) || !waitMovie(3000) || !fadeMovie(1280, false) || !playMovie("DATAVA21.000"))
 			return;
 		animate(17, 0, 18);
 		_animation = 17;
@@ -131,7 +137,7 @@ void RunawayEngine::advanceRaven() {
 }
 
 void RunawayEngine::drawGrave() {
-	if (_animation >= 10 && _animation <= 13) {
+	if (_animation == 10 || _animation == 11) {
 		drawAnimation(_animation, 0);
 		return;
 	}

@@ -147,7 +147,7 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		switch (i) {
 		case kLeverPulls: case kFedParrot: case kLookedShelterDoor: maximum = 5; break;
 		case kAskedGina: case kQuestionedSoldier: case kMonkChalkboard:
-		case kIdentifiedMonk: case kBroncoFixed: case kMetFigure: case kDemonOnStand:
+		case kIdentifiedMonk: case kBroncoFixed: case kMetFigure: case kDemonOnStand: case kBehindPanel:
 		case kLeverSlips: case kParrotPrompts: case kSill: case kTrap: case kFlask: case kAskedGrog: maximum = 2; break;
 		case kBreakerWarnings: case kAolaniDialogue:
 		case kConsole: case kHoundGreeting: case kSeedPile: case kGlobeStep: case kForcedDoors: case kFuelMix: maximum = 3; break;

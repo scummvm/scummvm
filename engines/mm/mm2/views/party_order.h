@@ -1,0 +1,66 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#ifndef MM_MM2_VIEWS_PARTY_ORDER_H
+#define MM_MM2_VIEWS_PARTY_ORDER_H
+
+#include "mm/mm2/views/play/modal.h"
+
+namespace MM {
+namespace MM2 {
+namespace Views {
+
+/** Dismiss a hireling or exchange two party members, optionally during combat. */
+class PartyOrder : public ServiceDialog {
+public:
+	PartyOrder() : ServiceDialog("PartyOrder") {}
+
+	bool dismiss();
+
+	void draw() override;
+
+	bool exchanged() const { return _first != 0x1b && _second != 0x1b; }
+
+	byte first() const { return _first; }
+
+	bool reorder(byte first = 0xff);
+
+	byte second() const { return _second; }
+
+private:
+	enum Phase { kDismiss, kFirst, kSecond };
+	Phase _phase = kFirst;   ///< Selection currently requested.
+	byte _first = 0;         ///< Source slot, or Escape if no selection was made.
+	byte _second = 0;        ///< Destination slot, or Escape if cancelled.
+	byte _last = 0;          ///< Highest accepted party digit.
+	uint16 _window = 0;      ///< Exchange window whose background is restored on close.
+	bool _inCombat = false;  ///< Combat supplies the source slot and performs the exchange.
+
+	bool handleInput(uint16 key) override;
+
+	bool startDialog() override;
+};
+
+} // namespace Views
+} // namespace MM2
+} // namespace MM
+
+#endif

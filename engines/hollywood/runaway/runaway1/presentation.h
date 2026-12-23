@@ -39,6 +39,7 @@ struct Event;
 
 namespace Hollywood {
 
+void dimRunawaySurface(Graphics::Surface &surface, uint brightness, uint maximum);
 void dimRunawayViewport(Graphics::ManagedSurface &screen, uint brightness, uint maximum = 1000);
 
 // Shared input policy for full-screen sequences, including films hosted by rooms.

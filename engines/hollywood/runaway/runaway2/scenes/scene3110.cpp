@@ -36,7 +36,7 @@ const Hotspot kHotspots[] = {
 	{"PLATFORM", {1092, 420}, {580, 320}, 311, 312, -1, 0, 1, 2, "USE #"},
 	{"COIN SLOT", {0, 0}, {0, 0}, 332, 333, -1, -1, 1, 2, "USE #"},
 	{"PHOTO HOLDER", {0, 0}, {0, 0}, 334, 335, -1, -1, 1, 2, nullptr},
-	{"INSTRUCTIONS", {0, 0}, {0, 0}, 336, 337, -1, -1, 1, 2, "READ #"},
+	{"INSTRUCTIONS", {0, 0}, {0, 0}, 336, 337, -1, -1, 1, 2, nullptr},
 	{"LEAVE", {}, {}, 340, 340, -1, -1, 4, 4, "#"}
 };
 
@@ -230,8 +230,17 @@ bool performAction(RunawayEngine &vm, uint action) {
 	case 333: vm.say(34, vm.randomVariant(2)); break;
 	case 334: vm.say(35, vm.has(kSouvenir)); break;
 	case 335: vm.say(36); break;
-	case 336: vm.say(37, vm.randomVariant(2)); break;
-	case 337: vm.say(38); break;
+	case 336:
+		// Brian reads the full instructions on the first look each time he goes behind the panel.
+		vm.say(37, vm.flag(kBehindPanel) == 2 && vm.randomVariant(10) >= 2);
+		vm.setFlag(kBehindPanel, 2);
+		break;
+	case 337:
+		if (vm.randomVariant(2))
+			vm.sayGlobal(1, 2);
+		else
+			vm.say(38);
+		break;
 	case 338: takePicture(vm); break;
 	case 340:
 		vm.changeFlag(kBehindPanel, 0);

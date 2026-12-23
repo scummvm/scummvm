@@ -76,7 +76,7 @@ const Topic kTopics[] = {
 
 bool performAction(RunawayEngine &vm, uint action) {
 	switch (action) {
-	case 301: vm.say(1, vm.randomVariant(2)); break;
+	case 301: vm.say(1, vm.flag(kSawBarrels) ? vm.randomVariant(2) : 0); break;
 	case 302: vm.say(2); break;
 	case 303: vm.say(3, vm.randomVariant(2)); break;
 	case 304: vm.say(4, vm.randomVariant(2)); break;

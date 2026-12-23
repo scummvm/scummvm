@@ -116,6 +116,7 @@ public:
 	// immediately and stays smooth, and decodes into an internal surface.
 	void goToFrame(int frameNr);				// show a single still frame
 	void playRange(int first, int last);		// begin timed playback (reverse if last < first)
+	void seekInRange(int frameNr);				// a range that plays forward goes on from the frame
 	bool update();								// advance; true if the shown frame changed
 	// Advances by the time that went by in the game, which stops while the
 	// movie isn't run. A movie that falls behind skips frames to catch up.

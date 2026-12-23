@@ -497,6 +497,16 @@ void SceneContext::run(double elapsedTime) {
 	for (Record *record : _records) {
 		record->updateGraphics();
 	}
+
+	// The records made this frame show as well. The fidgets of Nancy25 make the
+	// movie of a stage as it starts and hide the one before it, which would
+	// leave a frame without either. Nancy26 orders what it draws by the records
+	// that have joined.
+	if (g_nancy->getGameType() < kGameTypeNancy26) {
+		for (Record *record : _newRecords) {
+			record->updateGraphics();
+		}
+	}
 }
 
 // What hangs off the cursor is drawn by a function of the scene, which gets

@@ -1,0 +1,136 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "common/algorithm.h"
+#include "common/config-manager.h"
+#include "common/endian.h"
+#include "common/events.h"
+#include "common/random.h"
+#include "common/rendermode.h"
+#include "common/savefile.h"
+#include "common/str.h"
+#include "common/system.h"
+#include "engines/util.h"
+#include "graphics/fonts/dosfont.h"
+#include "graphics/framelimiter.h"
+#include "graphics/managed_surface.h"
+#include "mm/mm2/console.h"
+#include "mm/mm2/data/resident.h"
+#include "mm/mm2/game/command_dispatch.h"
+#include "mm/mm2/maps/events.h"
+#include "mm/mm2/maps/navigation.h"
+#include "mm/mm2/mm2.h"
+#include "mm/mm2/sound.h"
+#include "mm/mm2/views/play/monster_animation.h"
+#include "mm/mm2/views/play/runtime_services.h"
+#include "mm/mm2/views/play/script_services.h"
+#include "mm/mm2/views/views.h"
+
+namespace MM {
+namespace MM2 {
+
+bool Views::PlayView::restorePendingSave() {
+	SavePayload &save = g_engine->_pendingRestore;
+	if (save.resident.size() != 0x10000 || g_engine->_playState.resident.size() != 0x10000)
+		return false;
+	Common::copy(save.resident.begin(), save.resident.end(), g_engine->_playState.resident.begin());
+	g_engine->_playState.mapId = g_engine->_playState.resident[Data::kCurrentMapId];
+	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
+	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
+	if (!g_engine->_playState.mapAttributes || !_mapView.loadSceneResources(g_engine->_playState.mapType))
+		return false;
+	const bool outdoor = g_engine->_playState.resident[Data::kOutdoors] != 0;
+	if (outdoor) {
+		g_engine->_playState.resident[Data::kLoadedTerrainId] = 0xff;
+		if (!_mapView.loadOutdoorTerrain())
+			return false;
+	}
+	if (!g_engine->_playEventBlocks.loadPlayEventBlock(g_engine->_playState.mapId, outdoor))
+		return false;
+	Common::copy(save.resident.begin(), save.resident.end(), g_engine->_playState.resident.begin());
+	g_engine->_playState.animationFrame = save.frame;
+	g_engine->applyPlayColors();
+	_scriptServices->textColor = g_engine->_playState.resident[Data::kNormalTextColor];
+	_monsterAnimation.release();
+	g_engine->_playState.resident[Data::kDisplayedMonsterPicture] = 0xff;
+	if (!g_engine->roster().readResident(g_engine->_playState.resident))
+		return false;
+	clearPeeked(false);
+	rebuildScreen(PlayPanelsView::Frame::initial);
+	const bool savedPagesMatch = save.pages.size() == 2 * SavePayload::kPageSize &&
+		save.renderMode == (g_engine->renderMode() == Common::kRenderCGA ? 1 : 0);
+	if (!savedPagesMatch) {
+		const byte *events;
+		uint size;
+		Common::String message;
+		if (g_engine->_playEventBlocks.getPlayEventBlock(events, size) &&
+				Maps::locationMessage(events, size, g_engine->playResidentState().data(), message))
+			_scriptServices->drawOverlayMessage(message.c_str());
+	}
+	g_engine->getScreen()->copyPage(1, 0);
+	if (savedPagesMatch)
+		g_engine->getScreen()->restorePages(save.pages);
+	g_engine->getScreen()->selectPage(0);
+	g_engine->updateScreen();
+	save = SavePayload();
+	debug(1, "MM2: Restored ScummVM save on map %u at %u,%u facing %c",
+			g_engine->_playState.mapId, g_engine->_playState.resident[Data::kPlayX], g_engine->_playState.resident[Data::kPlayY], g_engine->_playState.resident[Data::kPlayFacing]);
+	return true;
+}
+
+void Views::PlayView::startPlaySession() {
+	g_engine->initializePlayState();
+
+	g_engine->getScreen()->clear(0);
+	g_engine->_playState.mapType = Maps::getPlayMapType(g_engine->_playState.mapId);
+	const bool initialOutdoor = g_engine->_playState.mapType == 3 || g_engine->_playState.mapType == 4 || g_engine->_playState.mapType == 6;
+	if (!g_engine->_playEventBlocks.loadPlayEventBlock(g_engine->_playState.mapId, initialOutdoor))
+		error("MM2: Could not load map events for screen %u", g_engine->_playState.mapId);
+	uint32 eventDigest = 2166136261U;
+	for (byte value : g_engine->_playEventBlocks.current())
+		eventDigest = (eventDigest ^ value) * 16777619U;
+	debug(1, "MM2 map %u event data: %u bytes, FNV-1a %08x", g_engine->_playState.mapId, g_engine->_playEventBlocks.current().size(), eventDigest);
+	if (!_mapView.loadStartingScene(g_engine->_playState.mapType))
+		error("MM2: Could not load play view resources");
+	g_engine->_playState.mapAttributes = g_engine->_mapData.attributesForMap(g_engine->_playState.mapId);
+	g_engine->_playState.resident[Data::kMapType] = g_engine->_playState.mapType;
+	g_engine->_playState.resident[Data::kOutdoors] = initialOutdoor ? 1 : 0;
+	Common::copy(g_engine->_playState.mapAttributes, g_engine->_playState.mapAttributes + 0x40, g_engine->_playState.resident.begin() + Data::kCurrentMapAttributes);
+	if (initialOutdoor && !_mapView.loadOutdoorTerrain())
+		error("MM2: Could not load outdoor terrain");
+	g_engine->_playState.resident[Data::kLoadedMapId] = 0xff;
+	if (!g_engine->_playState.loadMapLayers(g_engine->_mapData))
+		error("MM2: Could not initialize resident map data");
+	g_engine->getScreen()->openBackPage();
+	rebuildScreen(PlayPanelsView::Frame::initial);
+	g_engine->getScreen()->copyPage(1, 0);
+	g_engine->getScreen()->selectPage(0);
+	g_engine->updateScreen();
+	MetaEngine::setKeybindingMode(KBMODE_PLAY);
+	clearPeeked(true);
+	g_engine->_playState.resident[Data::kCheckTileEvent] = 1;
+
+	_playServices.reset(new RuntimeServices(*g_engine));
+	_scriptServices.reset(new ScriptServices(*g_engine));
+}
+
+} // namespace MM2
+} // namespace MM

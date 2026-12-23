@@ -21,6 +21,7 @@
 
 #include "common/system.h"
 #include "graphics/cursorman.h"
+#include "hollywood/runaway/runaway1/presentation.h"
 #include "hollywood/runaway/runaway3/engine.h"
 #ifdef USE_BINK
 #include "video/bink_decoder.h"
@@ -29,8 +30,36 @@
 namespace Hollywood {
 namespace Runaway3 {
 
+bool RunawayEngine::waitMovie(uint ms) {
+	const uint32 start = _system->getMillis();
+	while (running() && _system->getMillis() - start < ms) {
+		if (poll(false))
+			return false;
+		_system->delayMillis(5);
+	}
+	return running();
+}
+
+bool RunawayEngine::fadeMovie(uint duration, bool fadeIn) {
+	Graphics::ManagedSurface frame;
+	frame.copyFrom(_screen);
+	const uint32 start = _system->getMillis();
+	while (running()) {
+		const uint elapsed = MIN<uint>(_system->getMillis() - start, duration);
+		_screen.blitFrom(frame);
+		dimRunawaySurface(*_screen.surfacePtr(), fadeIn ? elapsed : duration - elapsed, duration);
+		drawSubtitle();
+		present(_screen);
+		if (elapsed == duration)
+			return true;
+		if (!waitMovie(10))
+			break;
+	}
+	return false;
+}
+
 void RunawayEngine::movieCue(const char *file, uint frame) {
-	// Movie subtitles use the current room's dialogue bank, except for D13.
+	// Most movie subtitles use the current room's dialogue bank.
 	struct MovieLine {
 		byte movie;
 		uint16 frame;
@@ -38,12 +67,28 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		byte variant;
 	};
 	static const MovieLine chapter1[] = {
+		{1, 1, 90, 0}, {1, 50, 91, 0}, {1, 131, 90, 1}, {1, 322, 91, 1},
+		{1, 451, 91, 4}, {1, 626, 91, 5}, {1, 730, 93, 99},
 		{2, 1, 0, 5}, {2, 170, 0, 11}, {2, 350, 0, 6}, {2, 450, 0, 7},
 		{2, 520, -1, 0},
+		{3, 177, 37, 2}, {3, 456, 37, 3}, {3, 600, 37, 4}, {6, 4, 95, 21},
+		{6, 89, 94, 21}, {6, 156, 95, 22}, {6, 357, -1, 0}, {7, 153, 18, 5},
+		{7, 372, 18, 7}, {7, 414, -1, 0}, {8, 127, 93, 7}, {8, 386, 93, 8},
+		{8, 501, 92, 9}, {8, 547, 93, 10}, {8, 654, 93, 11}, {8, 740, 93, 12},
+		{8, 798, -1, 0},
 		{10, 548, 22, 13}, {10, 681, 22, 14}, {10, 742, 22, 15}, {10, 954, 22, 16},
 		{10, 1030, -1, 0},
+		{11, 48, 8, 2}, {11, 96, 8, 4}, {11, 271, 8, 5}, {11, 470, 8, 11},
+		{11, 596, 8, 10}, {11, 655, -1, 0},
 		{12, 376, 0, 50}, {12, 419, 0, 51}, {12, 567, 0, 52}, {12, 631, 0, 53},
 		{12, 783, 0, 54}, {12, 841, 0, 55}, {12, 900, -1, 0},
+		{13, 48, 91, 0}, {13, 196, 90, 1}, {13, 222, 91, 1}, {13, 420, 90, 2},
+		{13, 499, 91, 2}, {13, 593, -1, 0}, {13, 626, 91, 4}, {13, 758, -1, 0},
+		{14, 69, 50, 40}, {14, 163, 50, 31}, {14, 225, 50, 30}, {14, 258, 50, 37},
+		{14, 422, 50, 32}, {14, 815, 50, 33}, {14, 908, 50, 34}, {14, 992, 50, 35},
+		{14, 1029, 50, 36}, {14, 1187, 50, 20}, {14, 1262, 50, 22}, {14, 1331, 50, 23},
+		{14, 1405, -1, 0}, {14, 1415, 50, 20}, {14, 1487, 50, 22}, {14, 1557, 50, 23},
+		{14, 1634, -1, 0},
 		{15, 170, 42, 1}, {15, 250, -1, 0},
 		{16, 206, 90, 0}, {16, 258, 90, 1}, {16, 310, 90, 2}, {16, 348, 90, 3},
 		{16, 412, 90, 4}, {16, 516, 90, 5}, {16, 547, 90, 10}, {16, 608, 90, 11},
@@ -91,7 +136,7 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		{31, 454, 0, 55}, {31, 551, 0, 56}, {31, 686, 0, 59}, {31, 747, 0, 60}, {31, 779, -1, 0},
 		{31, 859, 0, 71}, {31, 907, 0, 72}, {31, 945, -1, 0}
 	};
-	static const MovieLine chapter5[] = {
+	static const MovieLine chapterD[] = {
 		{1, 97, 50, 0}, {1, 198, 50, 1}, {1, 284, 50, 2}, {1, 367, 50, 3}, {1, 462, 50, 4},
 		{1, 500, -1, 0},
 		{2, 48, 4, 0}, {2, 98, -1, 0},
@@ -121,8 +166,23 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		{61, 23, 13, 11}, {61, 178, -1, 0}, {61, 317, 13, 12}, {61, 440, 13, 13}, {61, 535, -1, 0},
 		{62, 99, 14, 11}, {62, 228, -1, 0},
 		{63, 70, 15, 11},
-		{64, 16, 16, 12}, {64, 190, -1, 0}
+		{64, 16, 16, 12}, {64, 190, -1, 0},
+		{90, 523, -1, 0}, {90, 528, 90, 37},
+		{91, 70, 91, 0}, {91, 120, 91, 1}, {91, 217, -1, 0}, {91, 284, 91, 2},
+		{91, 320, 91, 3}, {91, 418, 91, 4}, {91, 440, 91, 5}, {91, 561, 91, 6},
+		{91, 750, 91, 7}, {91, 840, 91, 8}, {91, 895, 91, 9}, {91, 919, 91, 10},
+		{91, 1032, -1, 0}, {91, 1495, 91, 11}, {91, 1522, 91, 12}, {91, 1562, -1, 0},
+		{91, 1588, 91, 13}, {91, 1651, 91, 14}, {91, 1742, 91, 15}, {91, 1869, 91, 16},
+		{91, 1923, -1, 0}, {91, 1985, 91, 17}, {91, 2128, -1, 0}, {91, 3293, 91, 20},
+		{91, 3408, 91, 21}, {91, 3533, -1, 0}, {91, 3945, 91, 22}, {91, 4036, 91, 23},
+		{91, 4087, 91, 24}, {91, 4170, 91, 25}, {91, 4221, -1, 0}, {91, 4238, 91, 26},
+		{91, 4373, 91, 27}, {91, 4470, -1, 0}, {91, 4482, 91, 28}, {91, 4589, 91, 29},
+		{91, 4691, 91, 30}, {91, 4740, -1, 0}
 	};
+	if (!strcmp(file, "DATAVZ00.000")) {
+		creditsCue(frame);
+		return;
+	}
 	if (!strcmp(file, "DATAVZ03.000") && frame == 160)
 		_audio.play("RESOURCE.S02", 5, Audio::Mixer::kMusicSoundType, _music, 100);
 	const bool cemetery = !strncmp(file, "DATAVA", 6);
@@ -131,8 +191,23 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 		return;
 
 	const uint movie = (file[6] - '0') * 10 + file[7] - '0';
-	const MovieLine *cues = cemetery ? chapter1 : hospital ? chapter2 : chapter5;
-	const uint count = cemetery ? ARRAYSIZE(chapter1) : hospital ? ARRAYSIZE(chapter2) : ARRAYSIZE(chapter5);
+	if (cemetery && movie == 7) {
+		if (frame == 100)
+			_audio.play(soundBank(), 19, Audio::Mixer::kMusicSoundType, _music, 90, true);
+		if (frame == 211)
+			playEffect(60);
+	} else if (cemetery && movie == 8 && frame == 380) {
+		_audio.play(soundBank(), 40, Audio::Mixer::kSFXSoundType, _ambientVoice, 75, true);
+	} else if (cemetery && movie == 20) {
+		openingCue(frame);
+	} else if (cemetery && movie == 21 && frame == 1) {
+		_audio.play(soundBank(), 15, Audio::Mixer::kMusicSoundType, _music, 179);
+	} else if (!cemetery && !hospital && movie >= 91) {
+		endingCue(movie, frame);
+	}
+
+	const MovieLine *cues = cemetery ? chapter1 : hospital ? chapter2 : chapterD;
+	const uint count = cemetery ? ARRAYSIZE(chapter1) : hospital ? ARRAYSIZE(chapter2) : ARRAYSIZE(chapterD);
 	for (uint i = 0; i < count; ++i) {
 		const MovieLine &cue = cues[i];
 		if (cue.movie != movie || cue.frame != frame)
@@ -142,49 +217,68 @@ void RunawayEngine::movieCue(const char *file, uint frame) {
 			uint32 id = lineId(cue.row, cue.variant);
 			if (!cemetery && !hospital && movie == 13)
 				id = 60200000 + cue.variant * 10;
+			else if (!cemetery && !hospital && movie == 90)
+				id = 41090000 + cue.variant * 10;
 			else if (hospital && movie == 15 && _demo)
 				id = lineId(3, 70);
 			const int index = _audio.findLine(id);
-			if (index >= 0)
+			if (index < 0)
+				break;
+			// Ernie's laugh and Gina's last line at the register continue
+			// into the next scene. Their voices are in the speech archive.
+			if (cemetery && ((movie == 1 && frame == 730) || (movie == 3 && frame == 600))) {
+				_npc = movie == 1;
+				_speaking = _audio.playLine(index, _subtitle);
+				_speechStart = _system->getMillis();
+			} else {
 				_audio.readLine(index, _subtitle);
+			}
 		}
 		break;
 	}
 }
 
-void RunawayEngine::playMovieRange(const char *file, uint first, uint last) {
-	playMovie(file, first, 0, 0, last - first);
+bool RunawayEngine::playMovieRange(const char *file, uint first, uint last) {
+	return playMovie(file, first, 0, 0, last - first);
 }
 
-void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint hold, uint last) {
+bool RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint hold, uint last) {
 #ifdef USE_BINK
 	if (!running())
-		return;
+		return false;
 	Video::BinkDecoder decoder;
 	if (!decoder.loadFile(Common::Path(file)) || !decoder.setOutputPixelFormat(_screen.format)) {
 		fail("Cannot open a Runaway 3 movie");
-		return;
+		return false;
 	}
 	for (uint i = 1; i < decoder.getAudioTrackCount(); ++i)
 		decoder.setAudioTrackMute(i, false);
-	if (first && !decoder.seekToFrame(first - 1)) {
+	if (first > 1 && !decoder.seekToFrame(first - 1)) {
 		fail("Cannot seek to a Runaway 3 movie frame");
-		return;
+		return false;
 	}
 	Common::Rect bounds(decoder.getWidth(), decoder.getHeight());
 	bounds.clip(_screen.w, _screen.h);
 	CursorMan.showMouse(false);
-	_npc = false;
+	if (!_speaking)
+		_npc = false;
 	int voice = speech ? _audio.findLine(speech) : -1;
 	uint32 voiceStart = 0;
 	if (!first && voice >= 0 && _audio.playLine(voice, _subtitle))
 		voiceStart = _system->getMillis();
-	const bool canSkipFrames = !first && !speech && decoder.getAudioTrackCount() > 0;
+	const bool canSkipFrames = !speech && decoder.getAudioTrackCount() > 0;
 	bool skippedFrame = false;
+	bool skipped = false;
 	const Graphics::Surface *still = nullptr;
 	while (running() && !decoder.endOfVideo()) {
-		if (poll(false))
+		if (poll(false)) {
+			skipped = true;
+			if (_speaking) {
+				_audio.stopSpeech();
+				_speaking = false;
+			}
 			break;
+		}
 		if ((still || (!first && voiceStart)) && _system->getMillis() - voiceStart >= _audio.lineDuration()) {
 			// A description may span several consecutive speech records.
 			if (voice >= 0 && _audio.lineId(voice + 1) / 10 == speech / 10 && _audio.playLine(voice + 1, _subtitle)) {
@@ -222,7 +316,8 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 					still = image;
 				}
 				// If another frame is due, keep feeding the mixer. Never skip two in a row.
-				skippedFrame = canSkipFrames && !skippedFrame && frame > 1 && decoder.needsUpdate();
+				skippedFrame = canSkipFrames && !skippedFrame && frame > MAX<uint>(first, 1) &&
+					(!first || frame < first + last) && decoder.needsUpdate();
 				if (skippedFrame)
 					continue;
 				_screen.copyRectToSurface(*image, 0, 0, bounds);
@@ -241,7 +336,11 @@ void RunawayEngine::playMovie(const char *file, uint first, uint32 speech, uint 
 	decoder.stop();
 	if (speech)
 		_audio.stopSpeech();
-	_subtitle.clear();
+	if (!_speaking)
+		_subtitle.clear();
+	return !skipped && running();
+#else
+	return false;
 #endif
 }
 

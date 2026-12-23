@@ -175,6 +175,7 @@ public:
 	virtual int debugDraw(void *screen, Lostpilots::WinPoint *offset);	// CHeroKnyazVladimir_vf10 (4050B0)
 	virtual int postLoad();						// CHeroKnyazVladimir_vf14 (404140)
 	virtual int draw(void *screen, const Lostpilots::WinPoint *offset);	// CHeroKnyazVladimir_vf16 (405040)
+	virtual int load();						// CHeroKnyazVladimir_vf17 (405B90)
 	virtual int unload();						// CHeroKnyazVladimir_vf18 (405C20)
 	virtual int onRemove();						// CHeroKnyazVladimir_vf29 (404F30)
 	virtual int getMoveId(int role, int reverse);		// CHeroKnyazVladimir_vf30 (405AF0)

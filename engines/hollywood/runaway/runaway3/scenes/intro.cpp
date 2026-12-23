@@ -24,31 +24,114 @@
 namespace Hollywood {
 namespace Runaway3 {
 
-void RunawayEngine::showChapterTitle(uint chapter) {
+bool RunawayEngine::playOpeningCredits() {
+	ChunkArchive titles;
+	if (!titles.open(Common::Path("RESOURCE.002"), 14, true)) {
+		fail("Cannot open the Runaway 3 production credits");
+		return false;
+	}
+	_screen.clear(0);
+	present(_screen);
+	if (!waitMovie(3000))
+		return false;
+
+	// Each production card fades in and out over two lines of the phone call.
+	RoomGraphic card;
+	for (uint line = 0; line < 5; ++line) {
+		if (line == 0 || line == 3) {
+			if (!card.load(titles, line == 0 ? 12 : 13, RoomGraphic::kWideAnimation)) {
+				fail("Cannot load a Runaway 3 production credit");
+				return false;
+			}
+		}
+		const int index = _audio.findLine(lineId(50, line));
+		if (index < 0 || !_audio.playLine(index, _subtitle)) {
+			fail("Cannot load the Runaway 3 opening dialogue");
+			return false;
+		}
+		_speechStart = _system->getMillis();
+		_npc = line != 0 && line != 2;
+		_screen.clear(0);
+		if (line == 2) {
+			drawSubtitle();
+			present(_screen);
+		} else {
+			card.draw(_screen, Common::Point());
+			// The original changes the opacity by two every 10 ms.
+			if (!fadeMovie(1280, line == 0 || line == 3))
+				return false;
+		}
+		// The last sentence continues over the first hundred frames of A20.
+		if (line == 4) {
+			_speaking = true;
+			break;
+		}
+		const uint elapsed = _system->getMillis() - _speechStart;
+		const uint duration = MAX<uint>(line == 3 ? 3280 : 0, _audio.lineDuration());
+		if (elapsed < duration && !waitMovie(duration - elapsed))
+			return false;
+		_subtitle.clear();
+		if (line == 0 || line == 2) {
+			_screen.clear(0);
+			if (line == 0)
+				card.draw(_screen, Common::Point());
+			present(_screen);
+			if (!waitMovie(line == 0 ? 1000 : 2000))
+				return false;
+		}
+	}
+	return true;
+}
+
+void RunawayEngine::openingCue(uint frame) {
+	// Both cemetery loops keep their positions across the cuts in A20.
+	static const uint fades[] = {1, 511, 730, 960, 1607, 1900, 2241};
+	for (uint i = 0; i < ARRAYSIZE(fades); ++i) {
+		if (frame < fades[i] || frame > fades[i] + 24)
+			continue;
+		const uint elapsed = frame - fades[i];
+		for (SoundChannel &channel : _ambience)
+			channel.setVolume(kCemeteryVolume * (i % 2 ? 24 - elapsed : elapsed) / 24);
+		break;
+	}
+
+	if (frame == 100)
+		_speaking = _npc = false;
+	if (frame >= 50 && _audio.speaking()) {
+		// The voice fades over the remainder of the localized recording.
+		const uint duration = _audio.lineDuration();
+		const uint remaining = duration - MIN<uint>(duration, _system->getMillis() - _speechStart);
+		const uint elapsed = (frame - 50) * 1000 / 24;
+		if (remaining + elapsed)
+			_audio.setSpeechVolume(255 * remaining / (remaining + elapsed));
+	}
+}
+
+bool RunawayEngine::showChapterTitle(uint chapter) {
 	// The chapter number and its localized title fade in separately.
 	ChunkArchive titles;
-	Runaway2::RoomGraphic part;
+	RoomGraphic part;
 	if (!titles.open(Common::Path("RESOURCE.002"), 14, true)) {
 		fail("Cannot open the Runaway 3 chapter titles");
-		return;
+		return false;
 	}
 	_screen.clear(0);
 	for (uint i = 0; i < 2; ++i) {
-		if (!part.load(titles, (chapter - 1) * 2 + i, Runaway2::RoomGraphic::kWideAnimation)) {
+		if (!part.load(titles, (chapter - 1) * 2 + i, RoomGraphic::kWideAnimation)) {
 			fail("Cannot load a Runaway 3 chapter title");
-			return;
+			return false;
 		}
 		const uint32 start = _system->getMillis();
 		for (uint frame = 0; frame < part.frameCount(); ++frame) {
 			part.draw(_screen, Common::Point(), frame);
 			present(_screen);
-			while (_system->getMillis() - start < (frame + 1) * kFrameTime) {
-				if (!running() || poll(false))
-					return;
-				_system->delayMillis(5);
-			}
+			const uint elapsed = _system->getMillis() - start;
+			const uint end = (frame + 1) * kFrameTime;
+			if (elapsed < end && !waitMovie(end - elapsed))
+				return false;
 		}
 	}
+	return true;
 }
 
 void RunawayEngine::startDemo() {

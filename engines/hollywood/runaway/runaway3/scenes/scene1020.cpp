@@ -139,7 +139,7 @@ void RunawayEngine::talkOutside() {
 		options.push_back({92, 0});
 		options.push_back({92, flags[kAskedOutside] ? 4U : 3U});
 		if (hasItem(kManual) && !flags[kTranslatedManual])
-			options.push_back({92, flags[kAskedManual] ? 30U : 16U, true});
+			options.push_back({92, manualQuestion(), true});
 		options.push_back({92, 10});
 		const int selected = choose(options);
 		if (selected < 0)
@@ -153,6 +153,8 @@ void RunawayEngine::talkOutside() {
 				++results;
 		} else if (options[selected].inventory) {
 			askAboutManual(false);
+			if (_state.room != kCryptExterior)
+				return;
 		} else {
 			say(93, options[selected].variant, true);
 			if (options[selected].variant == 10)

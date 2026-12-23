@@ -246,6 +246,7 @@ MODULE_OBJS = \
 	runaway/runaway1/scenes/town.o \
 	runaway/runaway1/ui.o \
 	runaway/runaway1/video.o \
+	runaway/graphics.o \
 	runaway/menu.o \
 	runaway/ui.o \
 	runaway/video.o \
@@ -326,10 +327,12 @@ MODULE_OBJS = \
 	runaway/runaway3/almanac.o \
 	runaway/runaway3/engine.o \
 	runaway/runaway3/graphics.o \
+	runaway/runaway3/hotspots.o \
 	runaway/runaway3/menu.o \
 	runaway/runaway3/ui.o \
 	runaway/runaway3/video.o \
 	runaway/runaway3/scenes/intro.o \
+	runaway/runaway3/scenes/ending.o \
 	runaway/runaway3/saveload.o \
 	runaway/runaway3/scenes/scene.o \
 	runaway/runaway3/scenes/sound.o \
@@ -342,7 +345,12 @@ MODULE_OBJS = \
 	runaway/runaway3/scenes/scene1040.o \
 	runaway/runaway3/scenes/scene1050.o \
 	runaway/runaway3/scenes/scene1060.o \
+	runaway/runaway3/scenes/scene1070.o \
+	runaway/runaway3/scenes/scene1080.o \
+	runaway/runaway3/scenes/scene1090.o \
 	runaway/runaway3/scenes/scene1100.o \
+	runaway/runaway3/scenes/scene1110.o \
+	runaway/runaway3/scenes/scene1120.o \
 	runaway/runaway3/scenes/scene2020.o \
 	runaway/runaway3/scenes/scene2030.o \
 	runaway/runaway3/scenes/scene2040.o \

@@ -35,6 +35,12 @@ CSlugaLine::CSlugaLine() {
 	_anchor.bottom = 0;
 }
 
+// CSlugaLine_dtorBody (4024F0): the hero gets the own mass back
+CSlugaLine::~CSlugaLine() {
+	_count = 0;
+	applyHeroScale();
+}
+
 // CSlugaLine_vf5 (402550)
 int CSlugaLine::serialize(GameVar *node, int save, int flag) {
 	return CLine::serialize(node, save, flag);
@@ -260,11 +266,6 @@ void CHeroShef::onAction2() {
 	} else {
 		_heroFlags = (_heroFlags & ~0x40000) | 0x800;
 	}
-}
-
-// GameObject_removeFromProject (4545A0)
-static void removeObject(CGameObject *object) {
-	Scene_removeChild(getCurrentScene(), object);
 }
 
 // the id of the movement that the AniObject runs, 0 without one (+36 -> +14 of the exe)
@@ -856,7 +857,7 @@ int CHeroSluga::handleMessage(Command *cmd, int parId) {
 		return takeDamage(cmd->_auxParam, cmd->_invId);
 	case 111:
 		if ((_heroFlags & 0x10000000) && _line) {
-			removeObject(_line);
+			_line->removeFromProject();
 			_line = nullptr;
 		}
 
@@ -869,6 +870,10 @@ int CHeroSluga::handleMessage(Command *cmd, int parId) {
 		spawnLine();
 		return 0;
 	case 200:
+		// guard: the hero may be deleted before the line, whose destructor reads it
+		if (_line)
+			_line->_hero = nullptr;
+
 		_line = nullptr;
 		_heroFlags = (_heroFlags & 0xCFFFFFFF) | 0x20000000;
 		return 0;
@@ -883,7 +888,7 @@ int CHeroSluga::update(int ms) {
 
 	if (_heroFlags & 0x400076E0) {
 		if (_line) {
-			removeObject(_line);
+			_line->removeFromProject();
 			_line = nullptr;
 		}
 	} else if ((_heroFlags & 0x10000000) && !_line) {
@@ -1000,7 +1005,7 @@ void CHeroSluga::onAction1() {
 		setIdleMovement();
 
 		if (_line) {
-			removeObject(_line);
+			_line->removeFromProject();
 			_line = nullptr;
 		}
 
