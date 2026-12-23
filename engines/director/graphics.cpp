@@ -342,14 +342,19 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		}
 
 		if (p->ms->tile) {
-			int x1 = (p->ms->tileRect->left + p->ms->pd->fillOriginX + x) % p->ms->tileRect->width();
-			if (x1 < 0)
-				x1 += p->ms->tileRect->width();
-			int y1 = (p->ms->tileRect->top  + p->ms->pd->fillOriginY + y) % p->ms->tileRect->height();
-			if (y1 < 0)
-				y1 += p->ms->tileRect->height();
+			const Common::Rect &tileRect = *p->ms->tileRect;
+			const int x1 = tileRect.left + (x % tileRect.width() + tileRect.width()) % tileRect.width();
+			const int y1 = tileRect.top + (y % tileRect.height() + tileRect.height()) % tileRect.height();
 
-			src = p->ms->tile->_surface.getPixel(x1, y1);
+			const Graphics::Surface &surface = p->ms->tile->_surface;
+			src = surface.getPixel(x1, y1);
+			if (sizeof(T) > 1 && surface.format.bytesPerPixel == 1) {
+				src = p->d->transformColor(src);
+			} else if (sizeof(T) > 1 && surface.format != p->dst->format) {
+				byte r, g, b;
+				surface.format.colorToRGB(src, r, g, b);
+				src = p->dst->format.RGBToColor(r, g, b);
+			}
 		} else {
 			// Get the pixel that macDrawPixel will give us, but store it to apply the
 			// ink later
