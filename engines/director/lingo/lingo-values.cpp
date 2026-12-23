@@ -464,7 +464,7 @@ ImageObject::ImageObject(int width, int height, int depth, bool hasAlpha, const 
 		ValueObject("image"), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(depth), _hasAlpha(hasAlpha) {
 	setClut(clut);
 	_surface->create(width, height, isIndexed() ? Graphics::PixelFormat::createFormatCLUT8() : Graphics::PixelFormat::createFormatRGBA32());
-	fill(Common::Rect(width, height), isIndexed() ? 0 : 0xffffffff);
+	fill(0, 0, width, height, isIndexed() ? 0 : 0xffffffff);
 }
 
 ImageObject::ImageObject(const Graphics::Surface &surface) :
@@ -478,9 +478,12 @@ ImageObject::ImageObject(const CastMemberID &memberID) :
 	update();
 }
 
-ImageObject::ImageObject(const ImageObject &src) :
+ImageObject::ImageObject(const ImageObject &src) : ImageObject(src, Common::Rect(src._surface->w, src._surface->h)) {
+}
+
+ImageObject::ImageObject(const ImageObject &src, const Common::Rect &rect) :
 		ValueObject(src), _clut(src._clut), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _palette(src._palette), _depth(src._depth), _hasAlpha(src._hasAlpha) {
-	_surface->copyFrom(*src._surface);
+	_surface->copyFrom(src._surface->getSubArea(rect));
 }
 
 bool ImageObject::update() {
@@ -574,18 +577,18 @@ bool ImageObject::getPixel(int x, int y, uint32 &pixel) const {
 }
 
 bool ImageObject::setPixel(int x, int y, uint32 pixel) {
-	return x >= 0 && y >= 0 && fill(Common::Rect(x, y, x + 1, y + 1), pixel);
+	return fill(x, y, x + 1, y + 1, pixel);
 }
 
-bool ImageObject::fill(Common::Rect rect, uint32 pixel) {
-	rect.left = MAX<int>(rect.left, 0);
-	rect.top = MAX<int>(rect.top, 0);
-	rect.right = MIN<int>(rect.right, _surface->w);
-	rect.bottom = MIN<int>(rect.bottom, _surface->h);
-	if (rect.left >= rect.right || rect.top >= rect.bottom)
+bool ImageObject::fill(int left, int top, int right, int bottom, uint32 pixel) {
+	left = MAX(left, 0);
+	top = MAX(top, 0);
+	right = MIN<int>(right, _surface->w);
+	bottom = MIN<int>(bottom, _surface->h);
+	if (left >= right || top >= bottom)
 		return false;
 
-	_surface->fillRect(rect, getSurfacePixel(pixel));
+	_surface->fillRect(Common::Rect(left, top, right, bottom), getSurfacePixel(pixel));
 	setModified();
 	return true;
 }
@@ -1058,29 +1061,174 @@ static void m_imageSetPixel(int nargs) {
 	g_lingo->push(Datum((int)isSet));
 }
 
-// fill(left, top, right, bottom [, color])
-// shortcut: there are no shapes, borders and filling of an area around a point
-static void m_imageFill(int nargs) {
+static int roundToInt(const Datum &d) {
+	return d.type == FLOAT ? (int)floor(d.asFloat() + 0.5) : d.asInt();
+}
+
+// The coordinates of a rect, two points or four numbers. They are removed from the arguments.
+static bool takeRect(Common::Array<Datum> &args, int *coords) {
+	const char *error = nullptr;
+	Common::Array<Datum> values = args;
+	if (args.empty()) {
+		error = "Two parameters expected";
+	} else if (args[0].type == RECT) {
+		values = args[0].u.farr->arr;
+		args.remove_at(0);
+	} else if (args[0].type == POINT) {
+		if (args.size() > 1 && args[1].type == POINT) {
+			values = args[0].u.farr->arr;
+			values.push_back(args[1].u.farr->arr);
+			args.erase(args.begin(), args.begin() + 2);
+		} else {
+			error = "Point expected";
+		}
+	} else if (args.size() < 4) {
+		error = args.size() == 3 ? "Wrong number of parameters" : "Three parameters expected";
+	} else {
+		args.erase(args.begin(), args.begin() + 4);
+	}
+
+	for (int i = 0; i < 4 && !error; i++) {
+		if (isNumber(values[i]))
+			coords[i] = CLIP<int>(roundToInt(values[i]), INT16_MIN, INT16_MAX);
+		else
+			error = "Integer expected";
+	}
+	if (error)
+		g_lingo->lingoError("image: %s", error);
+	return !error;
+}
+
+struct ImageShapeOptions {
+	ImageShapeType type;
+	int lineSize;
+	uint32 color;
+	uint32 borderColor;
+};
+
+// Anything but a color is ignored
+static void getShapeOptions(const ImageObject *image, const Common::Array<Datum> &args, ImageShapeOptions &options) {
+	image->getPixel(Datum(new ColorObject(255, 255, 255)), options.color);
+	options.borderColor = options.color;
+	if (args.empty())
+		return;
+
+	image->getPixel(args[0], options.color);
+	const Datum &props = args[args.size() > 1 ? 1 : 0];
+	if (props.type != PARRAY)
+		return;
+	for (const PCell &it : props.u.parr->arr) {
+		if (it.p.type != SYMBOL)
+			continue;
+		const Common::String &name = *it.p.u.s;
+		if (name.equalsIgnoreCase("color")) {
+			image->getPixel(it.v, options.color);
+		} else if (name.equalsIgnoreCase("bgColor")) {
+			image->getPixel(it.v, options.borderColor);
+		} else if (name.equalsIgnoreCase("lineSize")) {
+			options.lineSize = it.v.asInt();
+		} else if (name.equalsIgnoreCase("shapeType") && it.v.type == SYMBOL) {
+			static const char *const types[] = { "rect", "roundRect", "oval", "line" };
+			for (int i = 0; i < ARRAYSIZE(types); i++)
+				if (it.v.u.s->equalsIgnoreCase(types[i]))
+					options.type = (ImageShapeType)i;
+		}
+	}
+}
+
+// crop(rect)
+static void m_imageCrop(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	const ImageObject *me = getImage();
+	int coords[4];
+	if (!takeRect(args, coords)) {
+		g_lingo->pushVoid();
+		return;
+	}
+	const int left = MAX(coords[0], 0), top = MAX(coords[1], 0);
+	const int right = MIN<int>(coords[2], me->getSurface().w), bottom = MIN<int>(coords[3], me->getSurface().h);
+	g_lingo->push(Datum(new ImageObject(*me, left < right && top < bottom ? Common::Rect(left, top, right, bottom) : Common::Rect())));
+}
+
+// draw(rect [, color] [, property list])
+static void m_imageDraw(int nargs) {
 	Common::Array<Datum> args = popArgs(nargs);
 	ImageObject *me = getImage();
 	int coords[4];
-	const bool isPoints = args.size() > 1 && args[0].type == POINT && args[1].type == POINT;
-	if (!(isPoints ? takeCoords(args, POINT, 2, coords) && takeCoords(args, POINT, 2, coords + 2) : takeCoords(args, RECT, 4, coords))) {
-		g_lingo->push(Datum(0));
+	if (!takeRect(args, coords)) {
+		g_lingo->pushVoid();
 		return;
 	}
 
-	// Anything but a color is ignored
-	uint32 pixel;
-	if (args.empty() || !me->getPixel(args[0], pixel))
-		me->getPixel(Datum(new ColorObject(255, 255, 255)), pixel);
-	for (int &it : coords)
-		it = CLIP<int>(it, INT16_MIN, INT16_MAX);
-	g_lingo->push(Datum((int)me->fill(coords[0] < coords[2] && coords[1] < coords[3] ? Common::Rect(coords[0], coords[1], coords[2], coords[3]) : Common::Rect(), pixel)));
+	ImageShapeOptions options = { kImageShapeLine, 1, 0, 0 };
+	getShapeOptions(me, args, options);
+	if (coords[1] > coords[3]) {
+		SWAP(coords[0], coords[2]);
+		SWAP(coords[1], coords[3]);
+	}
+	if (options.type == kImageShapeLine) {
+		if (coords[1] == coords[3] && coords[0] != coords[2])
+			coords[3] += options.lineSize;
+		else if (coords[0] == coords[2] && coords[1] != coords[3])
+			coords[2] += options.lineSize;
+		me->drawLine(coords, options.lineSize, options.color);
+	} else if (options.lineSize > 0) {
+		me->drawShape(options.type, coords, options.lineSize, options.color, nullptr);
+	}
+	g_lingo->push(Datum(1));
 }
 
-static int roundToInt(const Datum &d) {
-	return d.type == FLOAT ? (int)floor(d.asFloat() + 0.5) : d.asInt();
+// floodFill(point, color)
+static void m_imageFloodFill(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	ImageObject *me = getImage();
+	int coords[2];
+	const uint count = !args.empty() && args[0].type == POINT ? 2 : 3;
+	if (args.size() < count || !takeCoords(args, POINT, 2, coords)) {
+		g_lingo->lingoError(args.empty() ? "image: Two parameters expected" : "image: Three parameters expected");
+		g_lingo->pushVoid();
+		return;
+	}
+
+	uint32 pixel;
+	if (!me->getPixel(args[0], pixel))	// Numbers are indexes here
+		me->getPixel(Datum(new ColorObject((byte)args[0].asInt())), pixel);
+	if (me->getDepth() == 16)	// Director uses the low bits of the color as they are
+		pixel = getARGB(Graphics::PixelFormat(2, 5, 5, 5, 0, 10, 5, 0, 0), pixel & 0x7fff);
+	me->floodFill(coords[0], coords[1], pixel);
+	g_lingo->push(Datum(1));
+}
+
+// fill(rect [, color] [, property list]), D8.5+: fill(point, color)
+static void m_imageFill(int nargs) {
+	if (g_director->getVersion() >= 850 && nargs > 0 && g_lingo->peek(nargs - 1).type == POINT && (nargs == 1 || g_lingo->peek(nargs - 2).type != POINT)) {
+		m_imageFloodFill(nargs);
+		return;
+	}
+
+	Common::Array<Datum> args = popArgs(nargs);
+	ImageObject *me = getImage();
+	int coords[4];
+	if (!takeRect(args, coords)) {
+		g_lingo->pushVoid();
+		return;
+	}
+
+	ImageShapeOptions options = { kImageShapeRect, 0, 0, 0 };
+	getShapeOptions(me, args, options);
+	bool isFilled = true;
+	if (options.type == kImageShapeRect || options.type == kImageShapeLine) {
+		// The border is inside of the image
+		options.type = kImageShapeRect;
+		coords[0] = MAX(coords[0], 0);
+		coords[1] = MAX(coords[1], 0);
+		coords[2] = MIN<int>(coords[2], me->getSurface().w);
+		coords[3] = MIN<int>(coords[3], me->getSurface().h);
+		isFilled = me->fill(coords[0], coords[1], coords[2], coords[3], options.color);
+	}
+	if (isFilled)
+		me->drawShape(options.type, coords, options.lineSize, options.borderColor, &options.color);
+	g_lingo->push(Datum((int)isFilled));
 }
 
 static int getInk(const Datum &d) {
@@ -1268,9 +1416,12 @@ static const MethodProto transformMethods[] = {
 
 static const MethodProto imageMethods[] = {
 	{ "copyPixels",			m_imageCopyPixels,						0, -1, 800 },
+	{ "crop",				m_imageCrop,							0, -1, 800 },
+	{ "draw",				m_imageDraw,							0, -1, 800 },
 	{ "duplicate",			m_imageDuplicate,						0, 0, 800 },
 	{ "extractAlpha",		m_imageExtractAlpha,					0, 0, 800 },
-	{ "fill",				m_imageFill,							1, 6, 800 },
+	{ "fill",				m_imageFill,							0, -1, 800 },
+	{ "floodFill",			m_imageFloodFill,						0, -1, 850 },
 	{ "getPixel",			m_imageGetPixel,						1, 3, 800 },
 	{ "setAlpha",			m_imageSetAlpha,						1, 1, 800 },
 	{ "setPixel",			m_imageSetPixel,						2, 3, 800 },

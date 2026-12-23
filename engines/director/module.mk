@@ -51,6 +51,7 @@ MODULE_OBJS = \
 	lingo/lingo-funcs.o \
 	lingo/lingo-gr.o \
 	lingo/lingo-image.o \
+	lingo/lingo-image-shapes.o \
 	lingo/lingo-lex.o \
 	lingo/lingo-mci.o \
 	lingo/lingo-object.o \

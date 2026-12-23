@@ -142,10 +142,17 @@ struct ImageCopyOptions {
 	int maskOffsetY = 0;
 };
 
+enum ImageShapeType {
+	kImageShapeRect,
+	kImageShapeRoundRect,
+	kImageShapeOval,
+	kImageShapeLine
+};
+
 // image() and the image of a member, D8+. The one of a bitmap member is a reference:
 // it is looked up for each access, and changing it changes the member.
-// shortcut: the one of other members is a copy, and draw(), crop() and others
-// are missing, they need to be added once there is a movie which uses them
+// shortcut: the one of other members is a copy, and createMask() and others are
+// missing, they need to be added once there is a movie which uses them
 class ImageObject : public ValueObject<ImageObject> {
 public:
 	typedef Common::SharedPtr<Graphics::Surface> SurfacePtr;
@@ -156,6 +163,8 @@ public:
 	explicit ImageObject(const Graphics::Surface &surface);
 	explicit ImageObject(const CastMemberID &memberID);
 	ImageObject(const ImageObject &src);
+	// The rectangle has to be inside of the image
+	ImageObject(const ImageObject &src, const Common::Rect &rect);
 
 	Common::String asString() override;
 	bool hasProp(const Common::String &propName) override;
@@ -176,7 +185,11 @@ public:
 	// Return false outside of the image
 	bool getPixel(int x, int y, uint32 &pixel) const;
 	bool setPixel(int x, int y, uint32 pixel);
-	bool fill(Common::Rect rect, uint32 pixel);
+	bool fill(int left, int top, int right, int bottom, uint32 pixel);
+	void floodFill(int x, int y, uint32 pixel);
+	// The lines are inside of the rectangle. They are left, top, right and bottom.
+	void drawShape(ImageShapeType type, const int *rect, int lineSize, uint32 linePixel, const uint32 *fillPixel);
+	void drawLine(const int *rect, int lineSize, uint32 pixel);
 	// The rectangles are left, top, right and bottom. The corners of the quad are the
 	// ones for left top, right top, right bottom and left bottom of the source.
 	void copyPixels(const ImageObject &src, const int *dstRect, const int *srcRect, const ImageCopyOptions &options);
@@ -208,6 +221,7 @@ private:
 	void setPaletteRef(const Datum &value);
 	void setModified();
 	uint32 getSurfacePixel(uint32 pixel) const;
+	void drawMacLine(int x1, int y1, int x2, int y2, int lineSize, uint32 pixel);
 
 	CastMemberID _memberID;	// Null for an image of its own
 	CastMemberID _clut;
