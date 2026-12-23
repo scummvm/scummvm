@@ -143,14 +143,9 @@ void ShapeRows::addCurve(const int *px, const int *py) {
 // shortcut: on Windows some rows of circles and small shapes have one pixel more or less there
 void ShapeRows::addOval(int width, int height) {
 	if (isMac()) {
-		// The pixels with their center inside of the oval
 		for (int y = 0; y < height; y++) {
-			const double dy = (2.0 * y + 1 - height) / height;
-			for (int x = 0; x <= width / 2 && _rows[y].last < 0; x++) {
-				const double dx = (2.0 * x + 1 - width) / width;
-				if (dx * dx + dy * dy <= 1)
-					_rows[y] = { x, width - 1 - x };
-			}
+			const int x = getMacOvalStart(width, height, y);
+			_rows[y] = { x, width - 1 - x };
 		}
 		return;
 	}

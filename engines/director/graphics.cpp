@@ -686,6 +686,43 @@ uint32 DirectorPlotData::preprocessColor(uint32 src) {
 	return src;
 }
 
+int getMacOvalStart(int width, int height, int y) {
+	// The pixels with their center inside of the oval, or so close that QuickDraw takes them as well
+	const int64 dy = 2 * y + 1 - height, limit = ((int64)height * height - dy * dy + 1) * width * width;
+	for (int x = 0; x <= width / 2; x++) {
+		const int64 dx = (int64)(width - 1 - 2 * x) * height;
+		if (dx * dx <= limit)
+			return x;
+	}
+	return width;
+}
+
+static void drawOval(Graphics::Primitives *primitives, const Common::Rect &rect, int lineSize, uint32 color, DirectorPlotData *data) {
+	if (g_director->getPlatform() != Common::kPlatformMacintosh) {
+		primitives->drawEllipse(rect.left, rect.top, rect.right - lineSize, rect.bottom - lineSize, color, lineSize == 0, data);
+		return;
+	}
+
+	data->ms->pd->thickness = Common::Point(1, 1);
+	const int width = rect.width(), height = rect.height();
+	const int innerWidth = width - lineSize * 2, innerHeight = height - lineSize * 2;
+	for (int y = 0; y < height; y++) {
+		const int start = getMacOvalStart(width, height, y);
+		if (start >= width)
+			continue;
+		const int innerY = y - lineSize;
+		const bool hasInner = lineSize && innerWidth > 0 && innerY >= 0 && innerY < innerHeight;
+		const int inner = hasInner ? getMacOvalStart(innerWidth, innerHeight, innerY) : 0;
+		if (hasInner && inner < innerWidth) {
+			const int end = lineSize + inner - 1;
+			primitives->drawHLine(rect.left + start, rect.left + end, rect.top + y, color, data);
+			primitives->drawHLine(rect.left + width - 1 - end, rect.left + width - 1 - start, rect.top + y, color, data);
+		} else {
+			primitives->drawHLine(rect.left + start, rect.left + width - 1 - start, rect.top + y, color, data);
+		}
+	}
+}
+
 void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	if (!ms)
 		return;
@@ -763,7 +800,7 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		break;
 	case kOvalSprite:
 		ms->pd = &plotFill;
-		primitives->drawEllipse(fillAreaRect.left, fillAreaRect.top, fillAreaRect.right, fillAreaRect.bottom, ms->foreColor, true, this);
+		drawOval(primitives, srcRect, 0, ms->foreColor, this);
 		// fall through
 	case kOutlinedOvalSprite:
 		if (ms->lineSize <= 0)
@@ -773,7 +810,7 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		if (!outline)
 			ms->tile = nullptr;
 
-		primitives->drawEllipse(strokeRect.left, strokeRect.top, strokeRect.right, strokeRect.bottom, ms->foreColor, false, this);
+		drawOval(primitives, srcRect, ms->lineSize, ms->foreColor, this);
 		break;
 	case kLineTopBottomSprite:
 		ms->pd = &plotStroke;
