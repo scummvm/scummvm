@@ -1411,7 +1411,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 			warning("Function %d argument names end offset is out of bounds!", i);
 		} else {
 			debugC(5, kDebugLoading, "Function %d argument list:", i);
-			uint16 namePointer = argOffset - codeStoreOffset;
+			uint32 namePointer = argOffset - codeStoreOffset;
 			for (int j = 0; j < argCount; j++) {
 				int16 index = READ_BE_INT16(&codeStore[namePointer]);
 				namePointer += 2;
@@ -1449,7 +1449,7 @@ ScriptContext *LingoCompiler::compileLingoV4(Common::SeekableReadStreamEndian &s
 			warning("Function %d variable names end offset is out of bounds!", i);
 		} else {
 			debugC(5, kDebugLoading, "Function %d variable list:", i);
-			uint16 namePointer = varOffset - codeStoreOffset;
+			uint32 namePointer = varOffset - codeStoreOffset;
 			for (int j = 0; j < varCount; j++) {
 				int16 index = READ_BE_INT16(&codeStore[namePointer]);
 				namePointer += 2;
