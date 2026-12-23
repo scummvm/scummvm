@@ -321,6 +321,7 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 		// which stays when there is no text
 		if (!_ptext.empty()) {
 			Graphics::MacText text(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), getAlignment());
+			text.setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 			_initialRect.setHeight(text.getTextHeight());
 		}
 		return;
@@ -343,6 +344,7 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 
 	int maxWidth = _initialRect.width() + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
 	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, dims.width(), dims.height(), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), _lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, _textType == kTextTypeFixed || _textType == kTextTypeScrolling, _textType == kTextTypeScrolling);
+	widget->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	widget->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 	widget->setScrollToLastLine(g_director->getVersion() < 700);
 	if (_textType != kTextTypeAdjustToFit)
@@ -665,6 +667,7 @@ int TextCastMember::getFullHeight() {
 	load();
 	Graphics::MacFont macFont(_fontId, _fontSize, _textSlant);
 	Graphics::MacText text(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), getAlignment());
+	text.setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	return text.getTextHeight();
 }
 
@@ -856,8 +859,7 @@ Datum TextCastMember::getField(int field) {
 		d = _scroll;
 		break;
 	case kTheWordWrap:
-		warning("STUB: TextCastMember::getField(): wordWrap not implemented");
-		d = 1;
+		d = (int)!(_textFlags & kTextFlagDoNotWrap);
 		break;
 	case kTheButtonType:
 		switch (_buttonType) {
@@ -989,7 +991,11 @@ void TextCastMember::setField(int field, const Datum &d) {
 		setModified(true);
 		return;
 	case kTheWordWrap:
-		warning("STUB: TextCastMember::setField(): wordWrap not implemented");
+		if (d.asInt())
+			_textFlags &= ~kTextFlagDoNotWrap;
+		else
+			_textFlags |= kTextFlagDoNotWrap;
+		setModified(true);
 		return;
 	case kTheButtonType:
 		if (d.type == SYMBOL) {
