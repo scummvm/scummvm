@@ -94,6 +94,9 @@ bool RunawayEngine::loadBank(SceneId id) {
 			!loadInterfaceBitmap(file, group == 1 || group == 3 || group == 7 ? 112 : 114, 1280, 1024, _cursors) ||
 			!loadInterfaceBitmap(file, cursors, 960, rows * 64, _itemCursors))
 		return false;
+	if (group == 3 && (!readRunawayIndexedChunk(file, 24, 319, 260, pixels) ||
+			!_sheriffButton.loadPackedAnimation(Common::move(pixels), true)))
+		return false;
 	_cursor = -1;
 	_bank = group;
 	_music.stop();
@@ -298,7 +301,10 @@ Verb RunawayEngine::defaultVerb(byte spot) const {
 	if (isChapter3(_state.room)) {
 		if ((_state.room == kCabinBedroom && spot == 5) || (_state.room == kCabinExterior && spot == 12))
 			return kTalk;
-		if (spot == 1 || (_state.room == kCabinExterior && ((spot >= 2 && spot <= 5) || spot == 8)) ||
+		if (spot == kTurnAround || spot == 1 || (_state.room == kCabinHallway && (spot == 2 || spot == 3)) ||
+				(_state.room == kBackPorch && (spot == 2 || spot == 3 || spot == 6)) ||
+				(_state.room == kCabinInterior && (spot == 3 || spot == 20 || spot == 22 || spot == 28)) ||
+				(_state.room == kCabinExterior && ((spot >= 2 && spot <= 5) || spot == 8)) ||
 				(_state.room == kCabinBedroom && (spot == 2 || spot == 3)))
 			return kGo;
 		return kLook;
@@ -559,7 +565,15 @@ Common::U32String RunawayEngine::command() const {
 			id = 31;
 		if (isChapter3(_state.room))
 			id = chapter3Command(_spot, _verb);
-		const Common::U32String custom = _strings.caption(2, roomNumber(_state.room), id, _verb);
+		// The first search covers the entire room. Later searches use
+		// the individual furniture captions stored under verb 3.
+		uint action = _verb;
+		if (_state.room == kCabinInterior && _verb == kUse && isCabinFurniture(_spot)) {
+			action = flags[kSearchedCabin] ? 3 : 1;
+			if (!flags[kSearchedCabin])
+				id = 40;
+		}
+		const Common::U32String custom = _strings.caption(2, roomNumber(_state.room), id, action);
 		if (!custom.empty())
 			return expandCommand(custom, target, target);
 	}
@@ -580,7 +594,11 @@ void RunawayEngine::click(bool right) {
 		return;
 	}
 	if (!_inventory && _spot >= kHelpButton) {
-		if (_spot == kMenuButton)
+		if (_spot == kSheriffButton) {
+			_busy = true;
+			talkToSheriff();
+			_busy = false;
+		} else if (_spot == kMenuButton)
 			showMenu();
 		else if (_spot == kHotspotsButton)
 			showHotspotMarkers();
@@ -623,6 +641,7 @@ void RunawayEngine::click(bool right) {
 	} else if (_spot) {
 		doAction(_spot, _verb, _mouse);
 	} else if (!item && _state.room != kCrack && _state.room != kAngel && _state.room != kUnderCabinet &&
+			_state.room != kShed &&
 			_state.room != kPhotos && _state.room != kTelevision) {
 		walkInView(_mouse + _camera, 0xff, 0, true);
 	}
@@ -705,6 +724,10 @@ void RunawayEngine::draw() {
 		drawInventory();
 	else
 		drawRoom();
+	if (sheriffAvailable() && !_busy && !_inventory) {
+		const uint frame = _spot == kSheriffButton ? MIN<uint>(5, (_time - _cursorStart) / kFrameTime) : 0;
+		_sheriffButton.draw(_screen, Common::Point(), frame);
+	}
 	if (_toolbarTime && !_busy && !_inventory) {
 		const uint frame = _toolbarTime / 20;
 		_toolbar[0].draw(_screen, Common::Point(), frame);
@@ -756,6 +779,9 @@ uint RunawayEngine::actionCursorTile(byte spot, Verb verb, uint frame, const Com
 			(_state.room == kCasino && (spot == 5 || spot == 9)) || (_state.room == kTelevision && spot == 2) ||
 			(_state.room == kRecreation && (spot == 5 || spot == 6 || spot == 7 || spot == 22 || spot == 32)) ||
 			(_state.room == kCabinBedroom && spot == 7 && !_state.flags[kTakenPendant]) ||
+			(_state.room == kShed && (spot == 2 || spot == 3)) ||
+			(_state.room == kCabinHallway && (spot == 6 || spot == 7)) ||
+			(_state.room == kCabinInterior && (spot == 5 || spot == 23)) ||
 			(_state.room == kCabinBathroom && spot == 2 && !_state.flags[kTakenLight]) ||
 			(_state.room == kLadder && spot == 3) || (_state.room == kCamp && (spot == 4 || spot == 5)) ||
 			(_state.room == kIroningRoom && ((spot >= 3 && spot <= 7) || spot == 12 || spot == 13));
@@ -804,6 +830,22 @@ uint RunawayEngine::actionCursorTile(byte spot, Verb verb, uint frame, const Com
 			direction = spot == 1 ? 1 : 6;
 		} else if (_state.room == kAngel || _state.room == kUrnChamber) {
 			direction = 4;
+		} else if (_state.room == kCabinExterior) {
+			static const byte arrows[] = {0, 7, 2, 7, 9, 5, 0, 0, 6};
+			direction = spot < ARRAYSIZE(arrows) ? arrows[spot] : 0;
+			turn = spot == 3 || spot == 4;
+		} else if (_state.room == kCabinInterior) {
+			direction = spot == 1 ? 2 : spot == 3 ? 7 : spot == 28 ? 6 : 0;
+		} else if (_state.room == kCabinHallway) {
+			direction = spot == 1 ? 6 : spot == 2 ? 2 : 4;
+		} else if (_state.room == kBackPorch) {
+			direction = spot == 2 ? 7 : spot == 3 ? 9 : spot == 6 ? 5 : 1;
+			turn = spot == 2 || spot == 3;
+		} else if (_state.room == kCabinBedroom || _state.room == kUnderCabinet || _state.room == kShed) {
+			direction = spot == 3 ? 5 : 4;
+			turn = _state.room == kUnderCabinet;
+		} else if (_state.room == kCabinBathroom) {
+			direction = 2;
 		} else if (_state.room == kTelevision) {
 			direction = left ? 14 : 2;
 			turn = true;

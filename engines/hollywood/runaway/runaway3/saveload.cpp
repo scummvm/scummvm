@@ -30,7 +30,7 @@ static bool isSaveRoom(SceneId id, bool demo) {
 	if (id == kCorridor || id == kBedroom || id == kPhotos)
 		return true;
 	return !demo && (isChapter1(id) || id == kCasino || id == kRecreation || id == kTelevision ||
-		(isChapter3(id) && id != kPhoneCall) || (isChapter5(id) && id != kSession));
+		(isChapter3(id) && id != kPhoneCall && id != kBennett && id != kSheriff) || (isChapter5(id) && id != kSession));
 }
 
 bool RunawayEngine::canSaveGameStateCurrently(Common::U32String *) {
@@ -81,6 +81,14 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 	for (uint i = 0; i < kFlagCount; ++i) {
 		byte limit = 1;
 		switch (i) {
+		case kRaincoatVisits:
+			limit = 5;
+			break;
+		case kSeenHallway:
+		case kSheriffTopic:
+		case kShedCrate:
+			limit = 4;
+			break;
 		case kReadNotices:
 			limit = 255;
 			break;
@@ -143,6 +151,23 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kBrianPortrait:
 		case kTriedPillow:
 		case kAskedHatch:
+		case kSeenDownstairs:
+		case kTriedForest:
+		case kSeenCrates:
+		case kSeenRodHolder:
+		case kSheriffVisits:
+		case kAskedAboutEnvelope:
+		case kAskedAboutFriend:
+		case kSheriffFarewell:
+		case kTriedPaper:
+		case kSearchedDresser:
+		case kSeenBoxingPhoto:
+		case kSearchedShelves:
+		case kSearchedBooks:
+		case kSearchedCupboards:
+		case kSearchedDrawers:
+		case kSeenKitchenCabinet:
+		case kTriedKitchenCabinet:
 		case kSeenCabin:
 		case kSeenPorch:
 		case kSeenBedroomPhoto:
@@ -238,6 +263,51 @@ Common::Error RunawayEngine::loadGameStream(Common::SeekableReadStream *stream) 
 		case kTriedSmallBox:
 		case kTriedShower:
 		case kTriedPadlockItem:
+		case kBennettGreeting:
+		case kChapmanHistory:
+		case kAskedAboutCleaning:
+		case kSeenHallWindow:
+		case kSeenBridgeWindow:
+		case kSeenRiverWindow:
+		case kSeenForestWindow:
+		case kSeenQuiver:
+		case kSeenTapestry:
+		case kTakenArrows:
+		case kWellLid:
+		case kSeenBoot:
+		case kSeenWellBottom:
+		case kSeenWasher:
+		case kSeenDryer:
+		case kDriedItem:
+		case kSeenShedPhoto:
+		case kTriedShedPhoto:
+		case kSeenWetsuit:
+		case kTriedWetsuit:
+		case kSeenRaincoat:
+		case kTriedRaincoat:
+		case kUsedRodHolder:
+		case kSeenShedTable:
+		case kTriedShedTable:
+		case kSeenBasketInShed:
+		case kTriedBasketInShed:
+		case kSeenShedTools:
+		case kTriedShedTools:
+		case kSeenShedBoot:
+		case kTriedShedBoot:
+		case kCabinStairs:
+		case kSeenCabinStairs:
+		case kTriedBat:
+		case kSeenDrawers:
+		case kSeenRocker:
+		case kSeenSofa:
+		case kSeenArmchair:
+		case kTriedCooking:
+		case kTriedUtensils:
+		case kSeenCabinFridge:
+		case kTriedCabinFridge:
+		case kAskedCoffee:
+		case kTriedCoffee:
+		case kTriedMakingCoffee:
 		case kSeenCabinetHole:
 			limit = 2;
 			break;

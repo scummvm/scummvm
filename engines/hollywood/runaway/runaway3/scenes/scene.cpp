@@ -35,6 +35,7 @@ const Room *findRoom(uint id) {
 		&kScene2020, &kScene2030, &kScene2040, &kScene2050, &kScene2070,
 		&kScene2080, &kScene2100, &kScene2150, &kScene2160, &kScene2190, &kScene2200, &kScene2990,
 		&kScene3010, &kScene3020, &kScene3030, &kScene3060, &kScene3070,
+		&kScene3080, &kScene3090, &kScene3100, &kScene3110, &kScene3120, &kScene3150,
 		&kScene5010, &kScene5030, &kScene5040, &kScene6020, &kScene6030, &kScene7010};
 	for (const Room *room : rooms) {
 		if (room->id == id)
@@ -117,7 +118,8 @@ void RunawayEngine::enter(SceneId id, Common::Point position, byte facing) {
 		_musicCue.stop();
 	}
 	const bool changeScore = (isChapter1(id) && !stayOutside && !stayInCrypt) ||
-		(isChapter3(id) && (id == kPhoneCall || (id == kCabinExterior) != (_state.room == kCabinExterior)));
+		(isChapter3(id) && (id == kPhoneCall || id == kSheriff || _state.room == kSheriff ||
+			isCabinExterior(id) != isCabinExterior(_state.room)));
 	if (changeScore || id == kBedroom || _state.room == kBedroom || id == kCasino || _state.room == kCasino ||
 			id == kPalmer || _state.room == kPalmer || id == kSession || id == kAlley || id == kLadder)
 		_music.stop();
@@ -216,6 +218,22 @@ float RunawayEngine::playerScale(Common::Point pos) const {
 		return CLIP(scale, 60.0f, 1000.0f) / 1000;
 	case kCabinBedroom:
 		scale = 1.50376f * pos.y + (pos.x < 871 ? 0.05976f * pos.x + 54.39815f : -0.02187f * pos.x + 125.41708f);
+		break;
+	case kCabinInterior:
+		if (pos.y < kHeight)
+			scale = 0.05453f * pos.x + 0.39353f * pos.y + 307.91033f;
+		else
+			scale = MIN(1000.0f, 0.00106f * pos.x + 3.88919f * pos.y - 4041.00268f);
+		break;
+	case kCabinHallway:
+		scale = -0.01092f * pos.x + 2.38121f * pos.y - 541.12507f;
+		break;
+	case kBackPorch:
+		if (findRunawayLight(pos, _background.w, _mask, _maps) == 24)
+			scale = pos.x < 751 ? 320 + (pos.x - 533) * 30.0f / 218 : 350 + (pos.x - 751) * 150.0f / 334;
+		else
+			scale = (pos.y < 515 ? 400 + (pos.y - 392) * 350.0f / 123 : 750 + (pos.y - 515) * 206.0f / 184) +
+				(pos.x - 673) * 0.175f;
 		break;
 	case kCabinBathroom:
 		scale = 0.2607f * pos.x + 3.26537f * pos.y - 950.94251f;
@@ -347,6 +365,12 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 			target.x = MIN<int>(target.x, 1285);
 		else if (_state.room == kCabinBathroom)
 			target.x = MAX<int>(target.x, 146);
+		else if (_state.room == kCabinHallway)
+			target.x = CLIP<int>(target.x, 341, 1466);
+		else if (_state.room == kBackPorch)
+			target.x = CLIP<int>(target.x, 150, 1080);
+		else if (_state.room == kCabinInterior)
+			target.x = _camera.y ? CLIP<int>(target.x, 12, 1203) : MIN<int>(target.x, 947);
 		else if (_state.room == kCabinExterior && _state.flags[kGabboAtBridge]) {
 			if (target.x < 987) {
 				approachGabbo();
@@ -357,6 +381,24 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 	}
 	if (projectToFloor && (!map.projectToFloor(target) || target.y < _camera.y || target.y >= _camera.y + kHeight))
 		return;
+	if (_state.room == kBackPorch && target.x >= 0 && target.x < _background.w && target.y >= 0 && target.y < _background.h) {
+		// The steps separate the raised porch from the yard. The two
+		// landing points have their own animations in each direction.
+		const bool up = _maps[_mask[target.y * _background.w + target.x]] == 1;
+		if (up != (walkZone() == 1)) {
+			const Common::Point porch(709, 344), yard(673, 392);
+			const Common::Point landing = up ? yard : porch;
+			if (_state.position != landing)
+				walkSegment(map, landing, up ? 1 : 5, 0);
+			animate(up ? 8 : 10);
+			_state.position = up ? porch : yard;
+			_state.facing = up ? 1 : 5;
+		}
+	}
+	walkSegment(map, target, facing, speech);
+}
+
+void RunawayEngine::walkSegment(const RunawayWalkMap &map, Common::Point target, byte facing, uint32 speech) {
 	_walk.reset(_state.position);
 	_walk.findPath(map, target);
 	for (RunawayWalkWaypoint &waypoint : _walk.waypoints())
@@ -375,6 +417,8 @@ void RunawayEngine::walkInView(Common::Point target, byte facing, uint32 speech,
 void RunawayEngine::walkTo(int x, int y, byte facing) {
 	if (_state.room == kRecreation && ((y >= kHeight) != (_camera.y != 0)))
 		turnInRecreation();
+	if (_state.room == kCabinInterior && ((y >= kHeight) != (_camera.y != 0)))
+		turnInCabin(y >= kHeight);
 	if (_state.room == kBedroom && ((y >= kHeight) != (_camera.y != 0)))
 		switchView();
 	walkInView(Common::Point(x, y), facing);
@@ -388,6 +432,14 @@ byte RunawayEngine::hotspotAt(Common::Point pos) const {
 byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 	if (!_screen.getBounds().contains(pos) || _mask.empty())
 		return 0;
+	if (sheriffAvailable() && pos.y >= 640 && pos.y < 704) {
+		if (pos.x < 1200)
+			right = MIN(right, 1200);
+		else if (pos.x < 1264) {
+			right = MIN(right, 1264);
+			return kSheriffButton;
+		}
+	}
 	if (_toolbarTime && pos.y < 132) {
 		static const int edges[] = {394, 490, 586, 694, 790, 886};
 		for (uint i = 0; i < ARRAYSIZE(edges); ++i) {
@@ -428,6 +480,9 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 	const byte spot = _maps[256 + color];
 	if (isChapter1(_state.room))
 		return chapter1Spot(spot);
+	if (_state.room == kCabinInterior && (_maps[color] == (_camera.y ? 18 : 17) ||
+			(!spot && pos.y - _camera.y >= kHeight - 38)))
+		return kTurnAround;
 	if (isChapter3(_state.room))
 		return chapter3Spot(spot);
 	if (_state.room == kRecreation) {
@@ -520,6 +575,12 @@ byte RunawayEngine::hotspotRun(Common::Point pos, int &right) const {
 Common::U32String RunawayEngine::hotspotName(byte id) const {
 	if (_state.room == kIroningRoom && id == 11)
 		return _strings.caption(1, roomNumber(kIroningRoom), _state.flags[kSeenChute] ? 21 : 20);
+	if (id == kSheriffButton)
+		return _strings.caption(1, roomNumber(kSheriff), 30);
+	if (_state.room == kCabinHallway && (id == 4 || id == 5))
+		id = 15;
+	if (_state.room == kShed && id == 10 && _state.flags[kSeenRodHolder])
+		id = 16;
 	if (id == kTurnAround)
 		return _strings.caption(2, roomNumber(_state.room), 0);
 	if (id >= kHelpButton && id <= kMenuButton) {
@@ -632,7 +693,9 @@ void RunawayEngine::animate(uint chunk, uint first, int last, int companion, uin
 
 void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 	if (spot == kTurnAround) {
-		if (_state.room == kTent)
+		if (_state.room == kCabinInterior)
+			turnInCabin(!_camera.y);
+		else if (_state.room == kTent)
 			turnInTent();
 		else if (_state.room == kRecreation)
 			turnInRecreation();
@@ -666,6 +729,10 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 	case kCabinBedroom: cabinBedroomAction(spot, verb, item); break;
 	case kUnderCabinet: underCabinetAction(spot, verb, item); break;
 	case kCabinBathroom: cabinBathroomAction(spot, verb, item); break;
+	case kCabinHallway: cabinHallwayAction(spot, verb, item); break;
+	case kBackPorch: backPorchAction(spot, verb, item); break;
+	case kShed: shedAction(spot, verb, item); break;
+	case kCabinInterior: cabinInteriorAction(spot, verb, item); break;
 	case kAlley: alleyAction(spot, verb, item); break;
 	case kLadder: ladderAction(spot, verb, item); break;
 	case kTent: tentAction(spot, verb, item); break;
@@ -676,6 +743,8 @@ void RunawayEngine::doAction(byte spot, Verb verb, Common::Point position) {
 }
 
 void RunawayEngine::drawRoom() {
+	if (_state.room == kBennett)
+		_camera.y = _animation == 8 || (_animation < 0 && _speaking && !_npc) ? kHeight : 0;
 	const Common::Rect view(_camera.x, _camera.y, _camera.x + kWidth, _camera.y + kHeight);
 	_screen.blitFrom(_background, view, Common::Point());
 	switch (_state.room) {
@@ -714,6 +783,12 @@ void RunawayEngine::drawRoom() {
 	case kPhoneCall: drawPhoneCall(); break;
 	case kUnderCabinet: drawUnderCabinet(); break;
 	case kCabinBathroom: drawCabinBathroom(); break;
+	case kBennett: drawBennett(); break;
+	case kCabinHallway: drawCabinHallway(); break;
+	case kBackPorch: drawBackPorch(); break;
+	case kShed: drawShed(); break;
+	case kSheriff: drawSheriff(); break;
+	case kCabinInterior: drawCabinInterior(); break;
 	case kAlley: drawAlley(); break;
 	case kLadder: drawLadder(); break;
 	case kSession: drawSession(); break;

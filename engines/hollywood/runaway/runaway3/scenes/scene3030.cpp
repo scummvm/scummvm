@@ -219,7 +219,7 @@ void RunawayEngine::callBennett() {
 		say(94, 20);
 		say(95, 21, true);
 		say(94, 21);
-		if (flags[kAskedSheriff])
+		if (flags[kSheriffTopic] == 4)
 			say(95, 22, true);
 		flags[kCalledBennett] = 1;
 	}
@@ -227,8 +227,8 @@ void RunawayEngine::callBennett() {
 	Common::Array<Choice> topics;
 	topics.push_back(Choice(94, 23));
 	topics.push_back(Choice(94, 25));
-	topics.push_back(Choice(94, flags[kTakenCabinKeys] && !flags[kAskedConference] ? 27 : 30));
-	if (flags[kAskedSheriff] && (flags[kReadGloves] || flags[kCalledBarry] || flags[kReadPendant]))
+	topics.push_back(Choice(94, flags[kSeenRaincoat] && !flags[kAskedConference] ? 27 : 30));
+	if (flags[kSheriffTopic] == 4 && (flags[kReadGloves] || flags[kCalledBarry] || flags[kReadPendant]))
 		topics.push_back(Choice(94, 31));
 	topics.push_back(Choice(94, 32));
 	while (running()) {
@@ -254,6 +254,7 @@ void RunawayEngine::callBennett() {
 		case 30:
 			animate(4, 245, 248);
 			_npcFrame = 248;
+			playMovie("DATAVC18.000");
 			say(95, 30, true);
 			animate(4, 247, 245);
 			_npcFrame = 226;

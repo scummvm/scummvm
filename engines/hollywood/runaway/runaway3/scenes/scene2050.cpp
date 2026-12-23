@@ -19,8 +19,6 @@
  *
  */
 
-#include "common/translation.h"
-#include "gui/message.h"
 #include "hollywood/runaway/runaway3/engine.h"
 
 namespace Hollywood {
@@ -61,11 +59,18 @@ void RunawayEngine::finishChapter2() {
 	playMovieRange("DATAVB16.000", 1, 142);
 	animate(16, 0, 22, 17);
 	playMovieRange("DATAVB16.000", 143, 342);
-	if (running()) {
-		GUI::MessageDialog dialog(_("Chapter 2 completed. Chapter 3 is not yet supported."));
-		dialog.runModal();
-		_done = true;
+	// Hold the last frame for Gina's question before Bennett answers
+	// over the next chapter's title.
+	if (_speaking) {
+		const uint elapsed = _system->getMillis() - _speechStart;
+		if (elapsed < _audio.lineDuration())
+			waitMovie(_audio.lineDuration() - elapsed);
+		_audio.stopSpeech();
+		_speaking = false;
+		_subtitle.clear();
 	}
+	if (running())
+		startChapter3(3);
 }
 
 } // End of namespace Runaway3

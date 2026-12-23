@@ -72,7 +72,9 @@ Common::Error RunawayEngine::run() {
 		else if (boot == 5)
 			startChapter5();
 		else if (boot == 3 || (boot >= 3010 && boot <= 3014) || (boot >= 3020 && boot <= 3025) ||
-				boot == 3030 || (boot >= 3060 && boot <= 3063) || (boot >= 3070 && boot <= 3072))
+				boot == 3030 || (boot >= 3060 && boot <= 3063) || (boot >= 3070 && boot <= 3072) ||
+				boot == 3080 || (boot >= 3090 && boot <= 3092) || (boot >= 3100 && boot <= 3103) ||
+				boot == 3110 || boot == 3111 || boot == 3120 || boot == 3121 || (boot >= 3150 && boot <= 3158))
 			startChapter3(boot);
 		else if (boot == 2)
 			startChapter2();
@@ -221,7 +223,9 @@ void RunawayEngine::tick() {
 		const uint frameTime = animationFrameTime();
 		while (_actorTime >= frameTime) {
 			_actorTime -= frameTime;
-			if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
+			if (_state.room == kSheriff)
+				advanceSheriff();
+			else if ((!_busy || !_choices.empty()) && (_state.room == kCorridor || _state.room == kBedroom || (!_demo && _state.room != kSession)))
 				advancePlayerIdle();
 			if (_state.room == kGrave && !_busy)
 				advanceRaven();

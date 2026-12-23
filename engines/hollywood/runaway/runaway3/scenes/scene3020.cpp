@@ -141,7 +141,7 @@ void RunawayEngine::useCabinLaptop(bool connect) {
 	_laptopScreen.free();
 	if (unlocked) {
 		playMovie("DATAVC07.000");
-		chapter3Exit(4000);
+		finishChapter3();
 	} else {
 		animate(10, 92, 119);
 	}
@@ -333,7 +333,7 @@ void RunawayEngine::cabinBedroomAction(byte spot, Verb verb, byte item) {
 		if (!look) {
 			walkTo(1231, 400, 4);
 			animate(7);
-			chapter3Exit(3153);
+			enterChapter3(3153);
 		} else if (!flags[kSeenStairs]) {
 			say(2, 0);
 			say(2, 1);
@@ -348,7 +348,7 @@ void RunawayEngine::cabinBedroomAction(byte spot, Verb verb, byte item) {
 			say(5, _random.getRandomNumber(2));
 		} else {
 			walkTo(spot == 2 ? 773 : 0, spot == 2 ? 621 : 293, spot == 2 ? 4 : 5);
-			chapter3Exit(spot == 2 ? 3091 : 3092);
+			enterChapter3(spot == 2 ? 3091 : 3092);
 		}
 		break;
 	case 4:

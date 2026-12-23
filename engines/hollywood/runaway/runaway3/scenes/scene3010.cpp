@@ -151,8 +151,7 @@ void RunawayEngine::cabinExteriorAction(byte spot, Verb verb, byte item) {
 			} else if (item == kCabinKeys) {
 				speak(5000 + _random.getRandomNumber(2) * 10);
 				walkTo(1596, 230, 1);
-				flags[kVisitedShed] = 1;
-				chapter3Exit(3111);
+				enterChapter3(3111);
 			} else if (flags[kVisitedShed]) {
 				if (item != kWireCutters && _random.getRandomBit())
 					inventoryLine(62, 1);
@@ -186,7 +185,7 @@ void RunawayEngine::cabinExteriorAction(byte spot, Verb verb, byte item) {
 		} else {
 			walkTo(1434, 268, 7);
 			animate(15);
-			chapter3Exit(3151);
+			enterChapter3(3151);
 		}
 		break;
 	case 2:
@@ -203,8 +202,7 @@ void RunawayEngine::cabinExteriorAction(byte spot, Verb verb, byte item) {
 			if (flags[kTakenCabinKeys]) {
 				if (!flags[kVisitedShed])
 					say(4, 1);
-				flags[kVisitedShed] = 1;
-				chapter3Exit(3111);
+				enterChapter3(3111);
 			} else {
 				say(4, 0);
 				flags[kSeenPadlock] = 1;
@@ -217,7 +215,7 @@ void RunawayEngine::cabinExteriorAction(byte spot, Verb verb, byte item) {
 			repeatLine(kSeenPorch, 11, 3);
 		} else {
 			walkTo(spot == 3 ? 1160 : 1500, spot == 3 ? 264 : 231, 7);
-			chapter3Exit(spot == 3 ? 3102 : 3103);
+			enterChapter3(spot == 3 ? 3102 : 3103);
 		}
 		break;
 	case 5:

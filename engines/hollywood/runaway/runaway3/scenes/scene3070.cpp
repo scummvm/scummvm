@@ -173,7 +173,7 @@ void RunawayEngine::cabinBathroomAction(byte spot, Verb verb, byte item) {
 	case 1:
 		if (verb == kGo) {
 			walkTo(1366, 578, 3);
-			chapter3Exit(3154);
+			enterChapter3(3154);
 		} else if (look) {
 			say(2, flags[kSeenBathDoor] && _random.getRandomBit());
 			flags[kSeenBathDoor] = 1;

@@ -42,7 +42,7 @@ void RunawayEngine::underCabinetAction(byte spot, Verb verb, byte item) {
 			say(2, _random.getRandomBit());
 		} else {
 			animate(5, 10, 0);
-			chapter3Exit(3155);
+			enterChapter3(3155);
 		}
 		return;
 	}
@@ -55,7 +55,7 @@ void RunawayEngine::underCabinetAction(byte spot, Verb verb, byte item) {
 			playMovieRange("DATAVC02.000", 100, 186);
 		flags[kTakenCabinKeys] = 1;
 		take(kCabinKeys, lineId(6, 1));
-		chapter3Exit(3155);
+		enterChapter3(3155);
 		return;
 	}
 	if (spot == 3 && item == kPaddle) {
@@ -63,7 +63,7 @@ void RunawayEngine::underCabinetAction(byte spot, Verb verb, byte item) {
 		playMovieRange("DATAVC02.000", 274, 363);
 		flags[kTakenEnvelope] = 1;
 		_state.items.push_back(kEnvelope);
-		chapter3Exit(3155);
+		enterChapter3(3155);
 		return;
 	}
 	if (item && (spot != 2 || item != kHook)) {

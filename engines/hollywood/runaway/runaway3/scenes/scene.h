@@ -35,6 +35,7 @@ enum SceneId {
 	kRecreation = 2080, kBedroom = 2100, kPalmer = 2150, kTelevision = 2160,
 	kBlackboard = 2190, kPhotos = 2200, kEnd = 2990,
 	kCabinExterior = 3010, kCabinBedroom = 3020, kPhoneCall = 3030, kUnderCabinet = 3060, kCabinBathroom = 3070,
+	kBennett = 3080, kCabinHallway = 3090, kBackPorch = 3100, kShed = 3110, kSheriff = 3120, kCabinInterior = 3150,
 	kSession = 5010, kTent = 5030, kCamp = 5040,
 	kAlley = 6020, kLadder = 6030, kIroningRoom = 7010, kHelpRoom = 8010
 };
@@ -62,6 +63,14 @@ inline bool isCemeteryExterior(SceneId id) {
 
 inline bool isChapter3(SceneId id) {
 	return id / 1000 == 3;
+}
+
+inline bool isCabinExterior(SceneId id) {
+	return id == kCabinExterior || id == kBackPorch || id == kShed;
+}
+
+inline bool isCabinFurniture(byte spot) {
+	return spot == 4 || (spot >= 8 && spot <= 13) || spot == 24 || spot == 25;
 }
 
 inline bool isChapter5(SceneId id) {
@@ -154,7 +163,7 @@ enum Flag {
 	kAskedLuanne, kAskedBrian, kSeenBin, kAskedFuneral, kErnieTopic, kAskedPhoto, kGotPhoto, kErnieGreeting,
 	kAskedBowling, kErnieGoodbye, kAskedLuanneAgain,
 	kSeenPadlock, kVisitedShed, kTakenCutters, kGabboAtBridge, kTalkedUnderBridge, kBridgeWarnings,
-	kBennettAway, kSeenBackPorch, kSeenBedsidePhone, kAskedSheriff, kTriedKicking, kTriedDiscarding,
+	kBennettAway, kSeenBackPorch, kSeenBedsidePhone, kTriedKicking, kTriedDiscarding,
 	kNoticedPendant, kTakenPendant, kLaptopConnected, kReadPasswordPrompt, kTriedWindowItem, kTriedCabinWindow,
 	kExplainedWindow, kReadTrophy, kReadPendant, kReportedNickname, kAskedJudge, kCalledBennett, kCalledBarry,
 	kAskedVisitors, kAskedIdentity, kAskedBarry, kToldPolice, kAskedConference, kCalledPhoneCompany, kTriedHurricane, kTriedNickname,
@@ -169,6 +178,22 @@ enum Flag {
 	kSeenCabinWardrobe, kSeenFootball, kTriedSmallBox, kSeenShower, kSeenBathStove, kSearchedHoles, kTriedShower,
 	kTriedLaptopName, kTriedLaptopFamily, kTriedLaptopDate, kExaminedShades, kExaminedLight, kCallsMade,
 	kSeenCabinetHole, kSeenPictures, kTriedDresser,
+	kEnteredCabin, kEnteredCabinBedroom, kAskedForKeys, kBennettGreeting, kOfferedCoffee, kChapmanHistory,
+	kAskedAboutCleaning, kAskedAboutFishing, kAskedAboutClues, kAskedAboutFBI, kAskedAboutGabbo, kBennettGoodbye,
+	kSeenHallway, kSeenDownstairs, kSeenQuiver, kSeenTapestry, kTakenArrows, kTakenBow, kSeenHallWindow, kSeenBridgeWindow, kSeenRiverWindow, kSeenForestWindow,
+	kSeenWellLock, kSeenWell, kWellLid, kLitWell, kRetrievedBoot, kTriedWellRope, kSeenBoot, kSeenWellBottom,
+	kSeenFish, kTakenHook, kSeenBackDoor, kSeenFrontPath, kTriedForest, kTakenMask, kTakenRope, kSeenShedExit,
+	kSeenCrates, kShedCrate, kSeenWasher, kTriedWasher, kWashedItem, kWashedPaper, kSeenDryer, kTriedDryer,
+	kDriedItem, kSeenShedPhoto, kTriedShedPhoto, kSeenWetsuit, kTriedWetsuit, kSeenRaincoat, kTriedRaincoat, kSeenRodHolder,
+	kTriedRodHolder, kUsedRodHolder, kRaincoatVisits, kSeenShedTable, kTriedShedTable, kSeenBasketInShed,
+	kTriedBasketInShed, kSeenShedTools, kTriedShedTools, kSeenShedBoot, kTriedShedBoot,
+	kSheriffVisits, kSheriffTopic, kDeclinedCoffee, kSheriffAttempts, kAskedAboutEnvelope, kAskedAboutFriend,
+	kSheriffFarewell, kSearchedCabin, kCabinStairs, kSeenCabinStairs, kSearchedDresser, kTakenGloves,
+	kSeenBoxingPhoto, kTriedBoxingPhoto, kSeenBat, kTriedBat, kSearchedShelves, kSearchedBooks,
+	kSearchedCupboards, kSearchedDrawers, kSeenDrawers, kSeenRocker, kUsedRocker, kSeenSofa, kSeenArmchair,
+	kTriedArmchair, kReadNewspaper, kTriedPaper, kPaperAlternatives, kSeenBathroom,
+	kTakenPaddle, kTriedCooking, kTriedUtensils, kSeenCabinFridge, kTriedCabinFridge, kSeenKitchenCabinet,
+	kTriedKitchenCabinet, kSeenCoffeeMaker, kAskedCoffee, kTriedCoffee, kTriedMakingCoffee,
 	kFlagCount
 };
 
@@ -185,6 +210,7 @@ extern const Room kScene2020, kScene2030, kScene2040, kScene2050, kScene2070, kS
 extern const Room kScene2100, kDemoBedroom, kScene2150, kScene2160, kScene2190, kScene2200, kScene2990;
 
 extern const Room kScene3010, kScene3020, kScene3030, kScene3060, kScene3070;
+extern const Room kScene3080, kScene3090, kScene3100, kScene3110, kScene3120, kScene3150;
 extern const Room kScene5010, kScene5030, kScene5040, kScene6020, kScene6030, kScene7010;
 
 const Room *findRoom(uint id);

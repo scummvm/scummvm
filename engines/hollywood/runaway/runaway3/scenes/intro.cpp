@@ -124,6 +124,8 @@ bool RunawayEngine::showChapterTitle(uint chapter) {
 		const uint32 start = _system->getMillis();
 		for (uint frame = 0; frame < part.frameCount(); ++frame) {
 			part.draw(_screen, Common::Point(), frame);
+			if (_speaking)
+				drawSubtitle();
 			present(_screen);
 			const uint elapsed = _system->getMillis() - start;
 			const uint end = (frame + 1) * kFrameTime;

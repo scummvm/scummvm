@@ -60,10 +60,11 @@ uint RunawayEngine::almanacEntries(uint page) const {
 			return 0xfff;
 		if (page != 4)
 			return 0;
-		return 3 | ((_state.room == kUnderCabinet || flags[kTakenCabinKeys]) << 2) |
+		return 3 | ((flags[kAskedForKeys] != 0) << 2) |
 			(flags[kTakenCabinKeys] << 3) | (flags[kTakenEnvelope] << 4) |
 			(flags[kBennettAway] << 5) | (flags[kGabboAtBridge] << 6) |
-			(flags[kFoundLaptop] ? 0x380 : 0);
+			(flags[kLitWell] << 7) | (flags[kRetrievedBoot] << 8) | (flags[kLaptopConnected] << 9) |
+			(flags[kReadGloves] << 10);
 	}
 	switch (page) {
 	case 0:
