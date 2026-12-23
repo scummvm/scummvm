@@ -219,6 +219,14 @@ TextXtraCastMember::TextXtraCastMember(Cast *cast, uint16 castId, XtraCastMember
 	// Not kCastText: the engine casts kCastText members to TextCastMember
 	_type = kCastXtra;
 
+	if (source.getXtraData().empty()) {
+		_initialRect = Common::Rect(500, 15);
+		_styles.resize(1);
+		_styles[0].font = "Arial";
+		_loaded = true;
+		return;
+	}
+
 	Common::Rect rect;
 	if (TextXtra::parseXtraData(source.getXtraData(), rect))
 		_initialRect = rect;

@@ -54,7 +54,9 @@ Shockwave3DXtraCastMember::Shockwave3DXtraCastMember(Cast *cast, uint16 castId, 
 	_spriteProps["targetFrameRate"] = Datum(30.0);
 	_spriteProps["useTargetFrameRate"] = Datum(0);
 
-	if (!readProps(source.getXtraData()))
+	if (source.getXtraData().empty())
+		setDefaultProps();
+	else if (!readProps(source.getXtraData()))
 		warning("Shockwave3DXtraCastMember: failed to parse %d-byte payload for cast member %d",
 				source.getXtraData().size(), castId);
 }

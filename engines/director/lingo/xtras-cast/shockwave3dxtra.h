@@ -106,6 +106,7 @@ public:
 private:
 	Graphics::Surface *render(const CameraList &cameras, int width, int height, bool isScaled);
 	bool loadWorld(const Common::Array<byte> &data);
+	void setDefaultProps();
 	bool readProps(const Common::Array<byte> &data);
 	void readWorldProps();
 	void applyProps();

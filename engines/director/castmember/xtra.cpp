@@ -110,6 +110,18 @@ XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source
 		: CastMember(cast, castId) {
 }
 
+XtraCastMember::XtraCastMember(Cast *cast, uint16 castId, const Common::String &symbol)
+		: CastMember(cast, castId), _xtraSymbol(symbol) {
+	_type = kCastXtra;
+}
+
+CastMember *XtraCastMember::create(Cast *cast, uint16 castId, const Common::String &symbol) {
+	const XtraCastMemberProto *p = findXtraCastMemberProto(symbol);
+	if (!p || !p->promote)
+		return nullptr;
+	return promote(cast, castId, new XtraCastMember(cast, castId, symbol));
+}
+
 CastMember *XtraCastMember::promote(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 	// Lookup the Xtra and instantiate it if registered
 	const XtraCastMemberProto *p = findXtraCastMemberProto(xtra->_xtraSymbol);

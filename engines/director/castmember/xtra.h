@@ -30,12 +30,16 @@ class XtraCastMember : public CastMember {
 public:
 	XtraCastMember(Cast *cast, uint16 castId, Common::SeekableReadStreamEndian &stream, uint16 version);
 	XtraCastMember(Cast *cast, uint16 castId, XtraCastMember &source);
+	// A new one, without data
+	XtraCastMember(Cast *cast, uint16 castId, const Common::String &symbol);
 
 	CastMember *duplicate(Cast *cast, uint16 castId) override { return (CastMember *)(new XtraCastMember(cast, castId, *this)); }
 
 	const Common::String &getXtraSymbol() const { return _xtraSymbol; }
 	const Common::Array<byte> &getXtraData() const { return _xtraData; }
 
+	// Returns nullptr if there is no Xtra for it
+	static CastMember *create(Cast *cast, uint16 castId, const Common::String &symbol);
 	static CastMember *promote(Cast *cast, uint16 castId, XtraCastMember *xtra);
 
 	bool hasField(int field) override;

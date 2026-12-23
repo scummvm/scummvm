@@ -111,6 +111,33 @@ static Datum makeSymbol(const char *name) {
 	return d;
 }
 
+// Those of a new member
+void Shockwave3DXtraCastMember::setDefaultProps() {
+	for (const PropProto *p = propProtos; p->name; p++) {
+		if (p->format == kPropBool)
+			_props[p->name] = Datum(0);
+		else if (p->format == kPropString)
+			_props[p->name] = Datum(Common::String());
+		else if (p->format == kPropFloat)
+			_props[p->name] = Datum(0.0);
+		else if (p->format == kPropVector)
+			_props[p->name] = Datum(new VectorObject(Math::Vector3d()));
+		else if (p->format == kPropColor)
+			_props[p->name] = Datum(new ColorObject(255, 255, 255));
+	}
+	for (const char *name : { "loop", "animationEnabled", "directToStage", "preload" })
+		_props[name] = Datum(1);
+	for (const char *name : { "bgColor", "ambientColor" })
+		_props[name] = Datum(new ColorObject(0, 0, 0));
+	_props["directionalPreset"] = makeSymbol("topCenter");
+	_props["textureType"] = makeSymbol("default");
+	_props["startAnimation"] = Datum(Common::String("Default"));
+	_props["textureMember"] = Datum(Common::String("NoTexture"));
+	_props["cameraPosition"] = Datum(new VectorObject(Math::Vector3d(0, 0, 250)));
+	_regPoint = Common::Point(160, 120);
+	_initialRect = Common::Rect(320, 240);
+}
+
 // '3DPR' and its size are before this
 bool Shockwave3DXtraCastMember::readProps(const Common::Array<byte> &data) {
 	enum {
