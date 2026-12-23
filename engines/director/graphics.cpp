@@ -51,6 +51,27 @@ uint32 DirectorEngine::transformColor(uint32 color) {
 	return _wm->findBestColor(_currentPalette[color * 3], _currentPalette[color * 3 + 1], _currentPalette[color * 3 + 2]);
 }
 
+int DirectorEngine::getColorIndex(uint32 color) {
+	if (_pixelformat.bytesPerPixel == 1)
+		return color;
+
+	byte r, g, b;
+	_pixelformat.colorToRGB(color, r, g, b);
+	color = _pixelformat.RGBToColor(r, g, b);
+
+	// shortcut: of equal colors in the palette it is always the same one, as in
+	// Director for RGB colors: 0, which is white, or else the last. Sprites would
+	// have to keep the index they were given.
+	if (transformColor(0) == color)
+		return 0;
+	for (int i = 255; i > 0; i--)
+		if (transformColor(i) == color)
+			return i;
+
+	// The palette has changed since
+	return Graphics::Palette(_currentPalette, 256).findBestColor(r, g, b);
+}
+
 void DirectorEngine::loadPatterns() {
 	for (int i = 0; i < ARRAYSIZE(director3Patterns); i++)
 		_director3Patterns.push_back(director3Patterns[i]);

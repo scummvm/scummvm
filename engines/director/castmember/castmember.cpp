@@ -204,7 +204,7 @@ Datum CastMember::getField(int field) {
 
 	switch (field) {
 	case kTheBackColor:
-		d = (int)getBackColor();
+		d = g_director->getColorIndex(getBackColor());
 		break;
 	case kTheCastLibNum:
 		d = _cast->_castLibID;
@@ -223,7 +223,7 @@ Datum CastMember::getField(int field) {
 			d = castInfo->fileName.empty() ? Common::String() : castInfo->directory + g_director->_dirSeparator + castInfo->fileName;
 		break;
 	case kTheForeColor:
-		d = (int)getForeColor();
+		d = g_director->getColorIndex(getForeColor());
 		break;
 	case kTheHeight:
 		d = _cast->getCastMemberInitialRect(_castId).height();
@@ -293,7 +293,7 @@ void CastMember::setField(int field, const Datum &d) {
 
 	switch (field) {
 	case kTheBackColor:
-		_cast->getCastMember(_castId)->setBackColor(d.asInt());
+		_cast->getCastMember(_castId)->setBackColor(g_director->transformColor(d.asInt()));
 		return;
 	case kTheCastType:
 	case kTheType:
@@ -313,7 +313,7 @@ void CastMember::setField(int field, const Datum &d) {
 		}
 		return;
 	case kTheForeColor:
-		_cast->getCastMember(_castId)->setForeColor(d.asInt());
+		_cast->getCastMember(_castId)->setForeColor(g_director->transformColor(d.asInt()));
 		return;
 	case kTheHeight:
 		warning("BUILDBOT: CastMember::setField(): Attempt to set read-only field \"%s\" of cast %d", g_lingo->field2str(field), _castId);

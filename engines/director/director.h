@@ -222,6 +222,7 @@ public:
 	Picture *getTile(int num);
 	const Common::Rect &getTileRect(int num);
 	uint32 transformColor(uint32 color);
+	int getColorIndex(uint32 color);	// The reverse of transformColor()
 	Graphics::MacPatterns &getPatterns();
 	void setCursor(DirectorCursor type);
 	void draw();

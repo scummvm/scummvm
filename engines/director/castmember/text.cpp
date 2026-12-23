@@ -50,7 +50,7 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, Common::SeekableReadSt
 	_maxHeight = _textHeight = 0;
 
 	_bgcolor = 0;
-	_fgcolor = 0xff;
+	_fgcolor = g_director->transformColor(0xff);
 	_bgColorSet = false;
 
 	_textFlags = 0;
@@ -920,7 +920,7 @@ Datum TextCastMember::getChunkField(int field, int start, int end) {
 
 	switch (field) {
 	case kTheForeColor:
-		d = (int)getForeColor(start, end);
+		d = g_director->getColorIndex(getForeColor(start, end));
 		break;
 	case kTheTextFont:
 		d = getTextFont(start, end);
@@ -946,7 +946,7 @@ bool TextCastMember::setChunkField(int field, int start, int end, const Datum &d
 
 	switch (field) {
 	case kTheForeColor:
-		setForeColor(d.asInt(), start, end);
+		setForeColor(g_director->transformColor(d.asInt()), start, end);
 		return true;
 	case kTheTextFont:
 		setTextFont(d.asString(), start, end);
