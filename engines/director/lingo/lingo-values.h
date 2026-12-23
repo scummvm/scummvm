@@ -149,8 +149,9 @@ enum ImageShapeType {
 	kImageShapeLine
 };
 
-// image() and the image of a member, D8+. The one of a bitmap member is a reference:
-// it is looked up for each access, and changing it changes the member.
+// image() and the image of a member or window, D8+. The ones of a bitmap member and a
+// window are references: they are looked up for each access, and changing them changes
+// the member or what is shown in the window.
 // shortcut: the one of other members is a copy, and createMask() and others are
 // missing, they need to be added once there is a movie which uses them
 class ImageObject : public ValueObject<ImageObject> {
@@ -162,6 +163,7 @@ public:
 	// A copy of a 32-bit RGBA surface
 	explicit ImageObject(const Graphics::Surface &surface);
 	explicit ImageObject(const CastMemberID &memberID);
+	explicit ImageObject(Window *window);
 	ImageObject(const ImageObject &src);
 	// The rectangle has to be inside of the image
 	ImageObject(const ImageObject &src, const Common::Rect &rect);
@@ -224,6 +226,7 @@ private:
 	void drawMacLine(int x1, int y1, int x2, int y2, int lineSize, uint32 pixel);
 
 	CastMemberID _memberID;	// Null for an image of its own
+	Datum _window;	// If it is the one of a window
 	CastMemberID _clut;
 	SurfacePtr _surface;
 	Common::Array<byte> _palette;

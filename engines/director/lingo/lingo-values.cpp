@@ -26,7 +26,9 @@
 #include "director/director.h"
 #include "director/movie.h"
 #include "director/picture.h"
+#include "director/score.h"
 #include "director/util.h"
+#include "director/window.h"
 #include "director/castmember/bitmap.h"
 #include "director/lingo/lingo-values.h"
 
@@ -478,6 +480,11 @@ ImageObject::ImageObject(const CastMemberID &memberID) :
 	update();
 }
 
+ImageObject::ImageObject(Window *window) :
+		ValueObject("image"), _window(window), _surface(new Graphics::Surface(), Graphics::SurfaceDeleter()), _depth(0) {
+	update();
+}
+
 ImageObject::ImageObject(const ImageObject &src) : ImageObject(src, Common::Rect(src._surface->w, src._surface->h)) {
 }
 
@@ -487,6 +494,20 @@ ImageObject::ImageObject(const ImageObject &src, const Common::Rect &rect) :
 }
 
 bool ImageObject::update() {
+	if (_window.type == OBJECT) {
+		Window *window = static_cast<Window *>(_window.u.obj);
+		Graphics::Surface *surface = window->getSurface()->surfacePtr();
+		if (surface != _surface.get())
+			_surface = SurfacePtr(surface, [](Graphics::Surface *) {});	// It belongs to the window
+		const int depth = surface->format.bytesPerPixel == 1 ? 8 : 32;
+		const CastMemberID clut = g_director->getCurrentMovie()->getScore()->getCurrentPalette();
+		if (depth != _depth || clut != _clut) {
+			_depth = depth;
+			setClut(clut);
+			_hasAlpha = depth == 32;
+		}
+		return true;
+	}
 	if (_memberID.isNull())
 		return true;
 
@@ -509,7 +530,9 @@ bool ImageObject::update() {
 }
 
 void ImageObject::setModified() {
-	if (!_memberID.isNull())
+	if (_window.type == OBJECT)
+		static_cast<Window *>(_window.u.obj)->addDirtyRect(Common::Rect(_surface->w, _surface->h));
+	else if (!_memberID.isNull())
 		getBitmap(_memberID)->setImageModified();
 }
 

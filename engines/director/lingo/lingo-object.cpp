@@ -935,11 +935,17 @@ Common::String Window::asString() {
 }
 
 bool Window::hasProp(const Common::String &propName) {
+	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image"))
+		return true;
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	return g_lingo->_theEntityFields.contains(fieldName) && hasField(g_lingo->_theEntityFields[fieldName]->field);
 }
 
 Datum Window::getProp(const Common::String &propName) {
+	if (g_director->getVersion() >= 800 && propName.equalsIgnoreCase("image")) {
+		ensureMovieIsLoaded();
+		return Datum(new ImageObject(this));
+	}
 	Common::String fieldName = Common::String::format("%d%s", kTheWindow, propName.c_str());
 	if (g_lingo->_theEntityFields.contains(fieldName)) {
 		return getField(g_lingo->_theEntityFields[fieldName]->field);
@@ -1000,7 +1006,6 @@ Datum Window::getField(int field) {
 		// TODO: This should allow stretching or panning
 		return getStageRect();
 	case kTheSourceRect:
-	// case kTheImage:
 	// case kThePicture::
 		ensureMovieIsLoaded();  // Remove fallthrough once implemented
 		// fallthrough
