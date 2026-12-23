@@ -1776,6 +1776,42 @@ static bool callChunk(const Common::String &name, int nargs, bool allowRetVal) {
 	return true;
 }
 
+// Lists which are properties of lists and objects: x.list[2] is compiled to
+// getProp(x, #list, 2), or getPropRef() in the middle, x.list[2] = 3 to
+// setProp(x, #list, 2, 3) and x.list.count to count(x, #list).
+// Returns false if it is something else.
+static bool callListProp(const Common::String &name, int nargs, bool allowRetVal) {
+	const char *method;
+	if (nargs == 2 && name.equalsIgnoreCase("count"))
+		method = "count";
+	else if (nargs == 3 && (name.equalsIgnoreCase("getProp") || name.equalsIgnoreCase("getPropRef")))
+		method = "getAt";
+	else if (nargs == 4 && name.equalsIgnoreCase("setProp"))
+		method = "setAt";
+	else
+		return false;
+
+	Datum source = g_lingo->peek(nargs - 1);
+	const Datum prop = g_lingo->peek(nargs - 2);
+	if (prop.type != SYMBOL || (source.type != PARRAY && source.type != POINT && source.type != RECT && source.type != OBJECT))
+		return false;
+
+	Common::Array<Datum> args;
+	for (int i = 2; i < nargs; i++)
+		args.insert_at(0, g_lingo->pop());
+	g_lingo->dropStack(2);
+
+	Common::String propName = *prop.u.s;
+	g_lingo->getObjectProp(source, propName);
+	for (auto &arg : args)
+		g_lingo->push(arg);
+	const bool isSet = args.size() == 2;
+	LC::call(method, args.size() + 1, allowRetVal && !isSet);
+	if (allowRetVal && isSet)	// D7 compiles the assignment as a function
+		g_lingo->pushVoid();
+	return true;
+}
+
 void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 	if (debugChannelSet(3, kDebugLingoExec))
 		g_lingo->printArgs(name.c_str(), nargs, "call:");
@@ -1826,6 +1862,9 @@ void LC::call(const Common::String &name, int nargs, bool allowRetVal) {
 			}
 		}
 	}
+
+	if (g_director->getVersion() >= 700 && callListProp(name, nargs, allowRetVal))
+		return;
 
 	// Creates a cast member, also inside of a parent script which has its own "new"
 	if (nargs > 0 && g_director->getVersion() >= 500 && name.equalsIgnoreCase("new") && g_lingo->peek(nargs - 1).type == SYMBOL) {
