@@ -163,7 +163,7 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 W3DRenderer::~W3DRenderer() {
 }
 
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height) {
+Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled) {
 	warning("W3DRenderer::render(): This build has no TinyGL");
 	return nullptr;
 }
@@ -801,15 +801,38 @@ void W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	}
 }
 
-Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height) {
+Graphics::Surface *W3DRenderer::render(const W3DWorld &world, const Common::Array<W3DNode *> &cameras, int width, int height, bool isScaled) {
 	if (width <= 0 || height <= 0 || cameras.empty())
 		return nullptr;
 
 	setSize(world, width, height);
 
+	const Common::Rect first = cameras[0]->rect;
+	Common::Array<Common::Rect> rects;
+	for (auto &camera : cameras)
+		rects.push_back(camera->rect);
+
+	_overlayScale[0] = isScaled && first.width() > 0 ? (float)width / first.width() : 1;
+	_overlayScale[1] = isScaled && first.height() > 0 ? (float)height / first.height() : 1;
 	cameras[0]->rect = Common::Rect(width, height);
+	if (isScaled) {
+		// The first one keeps its position, and leaves the rest black
+		cameras[0]->rect.translate(first.left, first.top);
+		Graphics::Surface screen;
+		TinyGL::getSurfaceRef(screen);
+		screen.fillRect(Common::Rect(width, height), screen.format.RGBToColor(0, 0, 0));
+		for (uint i = 1; i < cameras.size(); i++) {
+			Common::Rect &rect = cameras[i]->rect;
+			rect = Common::Rect(rect.left * _overlayScale[0], rect.top * _overlayScale[1], rect.right * _overlayScale[0], rect.bottom * _overlayScale[1]);
+		}
+	}
+
 	for (uint i = 0; i < cameras.size(); i++)
 		drawCamera(world, *cameras[i], i == 0);
+
+	if (isScaled)
+		for (uint i = 0; i < cameras.size(); i++)
+			cameras[i]->rect = rects[i];
 
 	return TinyGL::copyFromFrameBuffer(Graphics::PixelFormat(4, 8, 8, 8, 8, 24, 16, 8, 0));
 }
@@ -901,17 +924,21 @@ void W3DRenderer::drawOverlays(const W3DWorld &world, const W3DNode &camera, boo
 
 		const float scale = overlay.scale, angle = Math::deg2rad(overlay.rotation);
 		const float cosine = cosf(angle), sine = sinf(angle);
-		const float centerX = camera.rect.left + overlay.pos.x - overlay.regPoint.x + image->w * scale / 2;
-		const float centerY = camera.rect.top + overlay.pos.y - overlay.regPoint.y + image->h * scale / 2;
+		// In the size the camera has on the stage
+		const float centerX = overlay.pos.x - overlay.regPoint.x + image->w * scale / 2;
+		const float centerY = overlay.pos.y - overlay.regPoint.y + image->h * scale / 2;
 		const float radius = hypotf(image->w, image->h) * fabsf(scale) / 2;
 		const Common::Rect clip = camera.rect.findIntersectingRect(Common::Rect(_width, _height));
-		const int left = MAX<float>(clip.left, floorf(centerX - radius)), right = MIN<float>(clip.right, ceilf(centerX + radius));
-		const int top = MAX<float>(clip.top, floorf(centerY - radius)), bottom = MIN<float>(clip.bottom, ceilf(centerY + radius));
+		const int left = MAX<float>(clip.left, camera.rect.left + floorf((centerX - radius) * _overlayScale[0]));
+		const int right = MIN<float>(clip.right, camera.rect.left + ceilf((centerX + radius) * _overlayScale[0]));
+		const int top = MAX<float>(clip.top, camera.rect.top + floorf((centerY - radius) * _overlayScale[1]));
+		const int bottom = MIN<float>(clip.bottom, camera.rect.top + ceilf((centerY + radius) * _overlayScale[1]));
 
 		for (int y = top; y < bottom; y++) {
 			for (int x = left; x < right; x++) {
 				// Where the center of the pixel is in the image
-				const float dx = x + 0.5f - centerX, dy = y + 0.5f - centerY;
+				const float dx = (x + 0.5f - camera.rect.left) / _overlayScale[0] - centerX;
+				const float dy = (y + 0.5f - camera.rect.top) / _overlayScale[1] - centerY;
 				const float u = (dx * cosine + dy * sine) / scale + image->w / 2.0f;
 				const float v = (dy * cosine - dx * sine) / scale + image->h / 2.0f;
 				if (!(u >= 0 && u < image->w && v >= 0 && v < image->h))

@@ -71,6 +71,9 @@ public:
 	Common::Point getRegistrationOffset(int16 width, int16 height) override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
+	// What the first camera of the world shows, in the size of the member
+	Graphics::Surface *getRGBImage() override;
+
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
@@ -101,6 +104,7 @@ public:
 	Shockwave3DXtra::State _state = Shockwave3DXtra::kStateUnloaded;
 
 private:
+	Graphics::Surface *render(const CameraList &cameras, int width, int height, bool isScaled);
 	bool loadWorld(const Common::Array<byte> &data);
 	bool readProps(const Common::Array<byte> &data);
 	void readWorldProps();

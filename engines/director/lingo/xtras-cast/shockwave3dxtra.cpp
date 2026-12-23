@@ -187,18 +187,27 @@ void Shockwave3DXtraCastMember::runEvents() {
 	W3DEvents::run(world);
 }
 
-Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
-	load();
-
-	CameraList cameras = getCameras(*channel);
-	if (cameras.empty())
-		return nullptr;
-
+Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, int width, int height, bool isScaled) {
 	_world->updateMotions(g_system->getMillis());
 	Common::Array<W3DNode *> nodes;
 	for (auto &camera : cameras)
 		nodes.push_back(camera.get());
-	Graphics::Surface *picture = _renderer.render(*_world, nodes, bbox.width(), bbox.height());
+	return _renderer.render(*_world, nodes, width, height, isScaled);
+}
+
+Graphics::Surface *Shockwave3DXtraCastMember::getRGBImage() {
+	load();
+
+	Graphics::Surface *picture = render(getDefaultCameras(), _initialRect.width(), _initialRect.height(), true);
+	if (picture && picture->format != Graphics::PixelFormat::createFormatRGBA32())
+		picture->convertToInPlace(Graphics::PixelFormat::createFormatRGBA32());
+	return picture;
+}
+
+Graphics::MacWidget *Shockwave3DXtraCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
+	load();
+
+	Graphics::Surface *picture = render(getCameras(*channel), bbox.width(), bbox.height(), false);
 	if (!picture)
 		return nullptr;
 

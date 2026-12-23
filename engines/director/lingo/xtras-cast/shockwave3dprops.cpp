@@ -401,7 +401,7 @@ void Shockwave3DXtraCastMember::revertToWorldDefaults() {
 
 bool Shockwave3DXtraCastMember::hasProp(const Common::String &propName) {
 	static const char *const names[] = {
-		"bytesStreamed", "currentAnimations", "defaultRect", "duration", "linked", "pathName", "percentStreamed", "regPoint", "state", "streamSize", "userData"
+		"bytesStreamed", "currentAnimations", "defaultRect", "duration", "image", "linked", "pathName", "percentStreamed", "regPoint", "state", "streamSize", "userData"
 	};
 	for (auto &name : names)
 		if (propName.equalsIgnoreCase(name))
@@ -431,6 +431,18 @@ Datum Shockwave3DXtraCastMember::getProp(const Common::String &propName) {
 	}
 	if (propName.equalsIgnoreCase("percentStreamed"))
 		return Datum(100);
+	if (propName.equalsIgnoreCase("image")) {
+		// shortcut: a copy, in Director it follows the changes of the world
+		Graphics::Surface *picture = getRGBImage();
+		if (!picture)
+			return Datum();
+		ImageObject *image = new ImageObject(*picture, 32, nullptr, 0);
+		image->setAlpha(255);
+		image->setUseAlpha(false);
+		picture->free();
+		delete picture;
+		return Datum(image);
+	}
 	if (propName.equalsIgnoreCase("defaultRect"))
 		return Datum(_initialRect);
 	if (propName.equalsIgnoreCase("regPoint"))
