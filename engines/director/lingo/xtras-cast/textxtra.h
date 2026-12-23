@@ -61,6 +61,7 @@ struct Document {
 enum {
 	k3DDataStart = 76,
 	k3DDisplayMode = 112,
+	k3DCameraFlags = 428,	// Which properties of the camera were changed
 	k3DDataSize = 432
 };
 
@@ -131,7 +132,7 @@ public:
 private:
 	Common::U32String getFormattedText(bool isBlack = false) const;
 
-	void updateHeight();
+	int getTextHeight() const;
 	// The height and the 3D model follow the text
 	void setTextModified();
 #ifdef USE_DIRECTOR_3D
@@ -149,6 +150,7 @@ private:
 	bool _is3D = false;				// Never without a renderer
 #ifdef USE_DIRECTOR_3D
 	bool _isNew3DText = false;
+	bool _isAutoCamera = true;		// Only tells that the camera has not been changed
 	Common::Array<byte> _data3D;		// Used by read3DData()
 	W3DModelResource _extruder;		// The properties of the text model
 	Datum _model3D;					// Its model resource
