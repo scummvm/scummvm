@@ -30,6 +30,7 @@
 #include "common/array.h"
 #include "common/random.h"
 
+#include "audio/audiostream.h"
 #include "audio/mixer.h"
 
 #include "graphics/surface.h"
@@ -227,6 +228,7 @@ public:
 	bool isMac() const { return getPlatform() == Common::kPlatformMacintosh; }
 
 	// File access
+	Audio::RewindableAudioStream *makeMacAiffStream(Common::SeekableReadStream *file);
 	Common::SeekableReadStream *openEither(const char *name);
 	Common::SeekableReadStream *openLang(const char *name);
 	Common::SeekableReadStream *openTextInLang(const char *name);

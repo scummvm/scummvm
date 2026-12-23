@@ -43,7 +43,9 @@ class BlueIceMetaEngineDetection : public AdvancedMetaEngineDetection<ADGameDesc
 public:
 	BlueIceMetaEngineDetection() : AdvancedMetaEngineDetection(BlueIce::gameDescriptions, BlueIce::blueIceGames) {
 		// Only needed to recognise the cracked release, which keeps its music
-		// in blueice/music
+		// in blueice/music. Its entry gives the bare file name: without
+		// kADFlagMatchFullPaths, files found in subdirectories are matched by
+		// name only
 		_maxScanDepth = 3;
 		_directoryGlobs = directoryGlobs;
 	}

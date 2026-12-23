@@ -26,6 +26,7 @@
 
 #include "common/config-manager.h"
 #include "common/debug.h"
+#include "common/memstream.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
 
@@ -88,6 +89,32 @@ Audio::AudioStream *BlueIceEngine::sfxMakeStream(int16 n, const char *caller) {
 	if (channels == 2)
 		flags |= Audio::FLAG_STEREO;
 	return Audio::makeRawStream(data, len, rate, flags, DisposeAfterUse::YES);
+}
+
+// The AIFF files of the Macintosh release (music, intro soundtrack) have 2 bytes more in their
+// SSND chunk than the sample frames given in their COMM chunk, which the raw decoder refuses for
+// stereo data. The file is read into memory and its SSND size set to the whole sample frames.
+Audio::RewindableAudioStream *BlueIceEngine::makeMacAiffStream(Common::SeekableReadStream *file) {
+	uint32 size = file->size();
+	byte *data = (byte *)malloc(size);
+	file->read(data, size);
+	delete file;
+
+	uint32 frameBytes = 0;
+	for (uint32 pos = 12; pos + 8 <= size;) {
+		uint32 tag = READ_BE_UINT32(data + pos);
+		uint32 len = READ_BE_UINT32(data + pos + 4);
+		if (tag == MKTAG('C', 'O', 'M', 'M') && pos + 16 <= size)
+			frameBytes = READ_BE_UINT16(data + pos + 8) * READ_BE_UINT32(data + pos + 10) * (READ_BE_UINT16(data + pos + 14) / 8);
+		else if (tag == MKTAG('S', 'S', 'N', 'D') && frameBytes && pos + 12 <= size) {
+			uint32 wanted = 8 + READ_BE_UINT32(data + pos + 8) + frameBytes;
+			if (len > wanted)
+				WRITE_BE_UINT32(data + pos + 4, wanted);
+		}
+		pos += 8 + len + (len & 1);
+	}
+
+	return Audio::makeAIFFStream(new Common::MemoryReadStream(data, size, DisposeAfterUse::YES), DisposeAfterUse::YES);
 }
 
 // Original sfx_playRoomStart, at each room_load: move.raw (read at startup) is played on the sfx
@@ -167,7 +194,7 @@ void BlueIceEngine::playVoice() {
 	_mixer->stopHandle(_voiceHandle);
 	Audio::AudioStream *stream;
 	if (isMac())
-		stream = Audio::makeAIFFStream(file, DisposeAfterUse::YES);
+		stream = makeMacAiffStream(file);
 	else
 		stream = Audio::makeRawStream(file, 22050, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
 	if (!stream)
@@ -217,7 +244,7 @@ void BlueIceEngine::playMusic() {
 	bool intro = (_thoughtChar == -2);
 	Audio::RewindableAudioStream *stream;
 	if (isMac())
-		stream = Audio::makeAIFFStream(file, DisposeAfterUse::YES);
+		stream = makeMacAiffStream(file);
 	else
 		stream = Audio::makeRawStream(file, intro ? 11025 : 22050,
 			Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN | Audio::FLAG_STEREO, DisposeAfterUse::YES);
