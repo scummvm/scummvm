@@ -23,6 +23,9 @@
 #define DIRECTOR_LINGO_XTRAS_CAST_TEXTXTRA_H
 
 #include "common/array.h"
+#include "common/hashmap.h"
+#include "common/hash-str.h"
+#include "common/ptr.h"
 #include "common/rect.h"
 #include "common/str.h"
 #include "common/ustr.h"
@@ -33,6 +36,10 @@
 #ifdef USE_DIRECTOR_3D
 #include "director/w3d/w3d.h"
 #endif
+
+namespace Graphics {
+class Font;
+}
 
 namespace Director {
 
@@ -88,6 +95,36 @@ struct Document {
 	Common::Array<ParagraphStyle> paragraphs;	// One for each
 };
 
+// The data of a member, in this order
+enum {
+	kEditable,
+	kBoxType,
+	kScrollTop,
+	kAutoTab,
+	kDirectToStage,
+	kAntiAlias,
+	kAntiAliasThreshold,
+	kTextTop,
+	kTextLeft,
+	kTextBottom,
+	kTextRight,
+	kKerning,
+	kKerningThreshold,
+	kHypertextStyles,
+	kRegPointY,
+	kRegPointX,
+	kCenterRegPoint,
+	kPreRender,
+	kSaveBitmap,
+	kSettingCount
+};
+
+enum {
+	kBoxAdjust,		// The height follows the text
+	kBoxScroll,
+	kBoxFixed
+};
+
 // The 3D mode in the data of a member (D8.5+)
 enum {
 	k3DDataStart = 76,
@@ -105,7 +142,7 @@ struct Line {
 
 CastMember *createCastMember(Cast *cast, uint16 castId, XtraCastMember *xtra);
 bool decodeXMED(const Common::Array<byte> &data, Document &document);
-bool parseXtraData(const Common::Array<byte> &data, Common::Rect &rect);
+void parseXtraData(const Common::Array<byte> &data, int32 (&settings)[kSettingCount]);
 
 } // End of namespace TextXtra
 
@@ -174,7 +211,8 @@ public:
 	Common::U32String _text;
 
 private:
-	void drawText(Graphics::ManagedSurface &surface, bool isBlack) const;
+	void drawText(Graphics::ManagedSurface &surface, bool isBlack, bool isSmooth) const;
+	const Graphics::Font *getSmoothFont(const TextXtra::StyleRun &style) const;
 	uint getParagraph(uint position) const;
 
 	uint findStyle(uint position) const;
@@ -192,7 +230,9 @@ private:
 
 	Common::Array<TextXtra::StyleRun> _styles;
 	Common::Array<TextXtra::ParagraphStyle> _paragraphs;	// One for each
-	int _boxType = 0;			// See boxTypeNames, the height only follows the text with the first one
+	int32 _settings[TextXtra::kSettingCount] = { 0, 0, 0, 0, 0, 1, 14, 0, 0, 0, 0, 1, 14, 1, 0, 0, 0, 0, 0 };
+	bool _wordWrap = true;		// Not in the files
+	mutable Common::HashMap<Common::String, Common::SharedPtr<Graphics::Font> > _smoothFonts;
 
 	bool _is3D = false;				// Never without a renderer
 #ifdef USE_DIRECTOR_3D
