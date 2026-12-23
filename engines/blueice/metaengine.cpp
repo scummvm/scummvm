@@ -42,6 +42,17 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_ORIGINAL_SFX,
+		{
+			_s("Play sound effects as in the original"),
+			_s("Play every sound effect as 11 kHz mono, like the original. A few stereo or 22 kHz sounds then play slowed down"),
+			"originalsfx",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

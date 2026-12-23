@@ -25,6 +25,7 @@
 #include "engines/advancedDetector.h"
 
 #define GAMEOPTION_ORIGINAL_SAVELOAD GUIO_GAMEOPTIONS1
+#define GAMEOPTION_ORIGINAL_SFX      GUIO_GAMEOPTIONS2
 
 namespace BlueIce {
 

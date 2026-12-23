@@ -24,6 +24,7 @@
 #include "audio/decoders/aiff.h"
 #include "audio/decoders/raw.h"
 
+#include "common/config-manager.h"
 #include "common/debug.h"
 #include "common/stream.h"
 #include "common/textconsole.h"
@@ -70,9 +71,23 @@ Audio::AudioStream *BlueIceEngine::sfxMakeStream(int16 n, const char *caller) {
 
 	debugC(1, kDebugSound, "%s: room %d, sample %d of %d, %d bytes", caller, _room, n, (int)_sfxRiff.size(), (int)len);
 
-	// Like the original, every sample is played as 16-bit mono 11025 Hz, although a few of them
-	// are stereo or 22050 Hz and play at the wrong speed. To be checked later (see TODO).
-	return Audio::makeRawStream(data, len, 11025, Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN, DisposeAfterUse::YES);
+	// The original (DOS, Windows and Macintosh) plays every sample as 16-bit mono at about 11 kHz,
+	// ignoring the WAV header. A few samples are stereo or 22050 Hz, so they play an octave too low
+	// and twice as long. By default the header's rate and channels are used; the "originalsfx"
+	// game option restores the original behaviour.
+	uint16 channels = 1;
+	uint32 rate = 11025;
+	if (!ConfMan.getBool("originalsfx")) {
+		const byte *fmt = _icxData + riff + 12;
+		if (READ_BE_UINT32(fmt) == MKTAG('f', 'm', 't', ' ') && READ_LE_UINT16(fmt + 22) == 16) {
+			channels = READ_LE_UINT16(fmt + 10);
+			rate = READ_LE_UINT32(fmt + 12);
+		}
+	}
+	byte flags = Audio::FLAG_16BITS | Audio::FLAG_LITTLE_ENDIAN;
+	if (channels == 2)
+		flags |= Audio::FLAG_STEREO;
+	return Audio::makeRawStream(data, len, rate, flags, DisposeAfterUse::YES);
 }
 
 // Original sfx_playRoomStart, at each room_load: move.raw (read at startup) is played on the sfx

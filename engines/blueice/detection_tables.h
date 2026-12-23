@@ -41,7 +41,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// French DOS + Windows
@@ -52,7 +52,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::FR_FRA,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// German DOS + Windows
@@ -63,7 +63,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::DE_DEU,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// Italian DOS + Windows
@@ -74,7 +74,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::IT_ITA,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// Spanish DOS + Windows
@@ -85,7 +85,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::ES_ESP,
 		Common::kPlatformDOS,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// The Macintosh release ships the same room data, but its voices, music and intro
@@ -101,7 +101,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformMacintosh,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// French Macintosh
@@ -112,7 +112,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::FR_FRA,
 		Common::kPlatformMacintosh,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// German Macintosh
@@ -123,7 +123,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::DE_DEU,
 		Common::kPlatformMacintosh,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// Italian Macintosh
@@ -134,7 +134,7 @@ const ADGameDescription gameDescriptions[] = {
 		Common::IT_ITA,
 		Common::kPlatformMacintosh,
 		ADGF_UNSTABLE,
-		GUIO1(GAMEOPTION_ORIGINAL_SAVELOAD)
+		GUIO2(GAMEOPTION_ORIGINAL_SAVELOAD, GAMEOPTION_ORIGINAL_SFX)
 	},
 
 	// "Hybrid" cracked DOS release: the intro files are missing, and the music
