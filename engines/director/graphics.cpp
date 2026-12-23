@@ -30,7 +30,6 @@
 #include "director/movie.h"
 #include "director/images.h"
 #include "director/picture.h"
-#include "director/window.h"
 #include "director/castmember/bitmap.h"
 
 namespace Director {
@@ -659,17 +658,10 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		break;
 	}
 
-	Common::Point wpos;
-	Movie *movie = g_director->getCurrentMovie();
-
-	if (g_director->_wm->_mode & Graphics::kWMModeNoDesktop)
-		wpos = Common::Point(movie->getCast()->_movieRect.left, movie->getCast()->_movieRect.top);
-	else
-		wpos = movie->getWindow()->getAbsolutePos();
-
+	// Patterns and tiles start at the origin of the stage
 	Common::Rect fillAreaRect((int)srcRect.width(), (int)srcRect.height());
 	fillAreaRect.moveTo(srcRect.left, srcRect.top);
-	Graphics::MacPlotData plotFill(dst, nullptr, &d->getPatterns(), ms->pattern, srcRect.left + wpos.x, srcRect.top + wpos.y, {1, 1}, ms->backColor);
+	Graphics::MacPlotData plotFill(dst, nullptr, &d->getPatterns(), ms->pattern, 0, 0, {1, 1}, ms->backColor);
 
 	uint strokePattern = 1;
 
@@ -686,7 +678,7 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 
 	Common::Rect strokeRect(MAX((int)srcRect.width() - ms->lineSize, 0), MAX((int)srcRect.height() - ms->lineSize, 0));
 	strokeRect.moveTo(srcRect.left, srcRect.top);
-	Graphics::MacPlotData plotStroke(dst, nullptr, &d->getPatterns(), strokePattern, strokeRect.left + wpos.x, strokeRect.top + wpos.y, {(int16)ms->lineSize, (int16)ms->lineSize}, ms->backColor);
+	Graphics::MacPlotData plotStroke(dst, nullptr, &d->getPatterns(), strokePattern, 0, 0, {(int16)ms->lineSize, (int16)ms->lineSize}, ms->backColor);
 
 	Graphics::Primitives *primitives = g_director->getInkPrimitives();
 
