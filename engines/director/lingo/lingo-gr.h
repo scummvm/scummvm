@@ -149,7 +149,12 @@ extern int yydebug;
     tINDEX = 350,                  /* tINDEX  */
     tREFPAREN = 351,               /* tREFPAREN  */
     tRANGE = 352,                  /* tRANGE  */
-    tCMDTHE = 353                  /* tCMDTHE  */
+    tCMDTHE = 353,                 /* tCMDTHE  */
+    tCASE = 354,                   /* tCASE  */
+    tCASEOF = 355,                 /* tCASEOF  */
+    tCASELABEL = 356,              /* tCASELABEL  */
+    tOTHERWISE = 357,              /* tOTHERWISE  */
+    tENDCASE = 358                 /* tENDCASE  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -172,8 +177,9 @@ union YYSTYPE
 	Director::IDList *idlist;
 	Director::Node *node;
 	Director::NodeList *nodelist;
+	Common::Array<Director::NodeList *> *branches;
 
-#line 177 "engines/director/lingo/lingo-gr.h"
+#line 183 "engines/director/lingo/lingo-gr.h"
 
 };
 typedef union YYSTYPE YYSTYPE;

@@ -341,11 +341,12 @@ xtras		{ count(); return tXTRAS; } // D5
 
 %%
 
-// The last two tokens
+// The last two tokens, and how many parentheses and cases are open
 static int lastToken, tokenBefore;
+static int parenDepth, caseDepth;
 
 static bool isStatementStart(int token) {
-	return token == 0 || token == '\n' || token == tTHEN || token == tELSE;
+	return token == 0 || token == '\n' || token == tTHEN || token == tELSE || token == tOTHERWISE || (token == ':' && !parenDepth);
 }
 
 // Whether a dot or an index follows the parentheses which start before ptr
@@ -367,11 +368,66 @@ static bool isParenFollowed(const char *ptr) {
 	return false;
 }
 
+// Whether the line has the values of a branch of a case statement
+static bool isCaseLabel(const char *ptr) {
+	skipWhitespace(&ptr);
+	if (!scumm_strnicmp(ptr, "otherwise", 9))
+		return false;
+	int depth = 0;
+	bool inString = false;
+	for (; *ptr && *ptr != '\n' && *ptr != '\r'; ptr++) {
+		if (*ptr == '"')
+			inString = !inString;
+		else if (inString)
+			continue;
+		else if (*ptr == '(' || *ptr == '[')
+			depth++;
+		else if (*ptr == ')' || *ptr == ']')
+			depth--;
+		else if (*ptr == ':' && !depth)
+			return true;
+	}
+	return false;
+}
+
+static int setLastToken(int token) {
+	tokenBefore = lastToken;
+	lastToken = token;
+	return token;
+}
+
 int yylex() {
 	const uint start = g_lingo->_compiler->_bytenumber;
+	if (caseDepth && lastToken == '\n' && isCaseLabel(inputbuffer + start))
+		return setLastToken(tCASELABEL);
+
 	int token = readToken();
+	if (token == '(' || token == '[')
+		parenDepth++;
+	else if (token == ')' || token == ']')
+		parenDepth--;
+
+	if (g_director->getVersion() >= 500) {
+		if (token == tVARID && isStatementStart(lastToken)) {
+			const bool isCase = !scumm_stricmp(yytext, "case");
+			if (isCase || (caseDepth && !scumm_stricmp(yytext, "otherwise"))) {
+				delete yylval.s;
+				caseDepth += isCase;
+				return setLastToken(isCase ? tCASE : tOTHERWISE);
+			}
+		} else if (token == tOF && caseDepth) {
+			const char *ptr = inputbuffer + g_lingo->_compiler->_bytenumber;
+			skipWhitespace(&ptr);
+			if (*ptr == '\n' || *ptr == '\r')
+				return setLastToken(tCASEOF);
+		} else if (token == tENDCLAUSE && caseDepth && yylval.s->equalsIgnoreCase("case")) {
+			delete yylval.s;
+			caseDepth--;
+			return setLastToken(tENDCASE);
+		}
+	}
 	if (!hasDotSyntax())
-		return token;
+		return setLastToken(token);
 
 	const bool isMember = tokenBefore == tDOT;
 	const bool isName = lastToken == tVARID;
@@ -408,9 +464,7 @@ int yylex() {
 		}
 	}
 
-	tokenBefore = lastToken;
-	lastToken = token;
-	return token;
+	return setLastToken(token);
 }
 
 extern int yydebug;
@@ -420,7 +474,7 @@ namespace Director {
 int LingoCompiler::parse(const char *code) {
 	inputbuffer = code;
 	_bytenumber = 0;
-	lastToken = tokenBefore = 0;
+	lastToken = tokenBefore = parenDepth = caseDepth = 0;
 	inputlen = strlen(code);
 
 	_lines[0] = _lines[1] = _lines[2] = code;

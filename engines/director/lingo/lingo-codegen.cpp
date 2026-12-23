@@ -117,6 +117,7 @@ LingoCompiler::LingoCompiler() {
 
 	_inFactory = false;
 	_currentLoop = nullptr;
+	_openCases = 0;
 	_refMode = false;
 
 	_hadError = false;
@@ -432,6 +433,13 @@ void LingoCompiler::registerFactory(Common::String &name) {
 			(*_assemblyArchive->factoryContexts[_assemblyId])[name] = _assemblyContext;
 		}
 	}
+}
+
+// Lets the jump at pos go to the end of the code so far
+void LingoCompiler::patchJump(uint pos) {
+	inst offset = nullptr;
+	WRITE_UINT32(&offset, _currentAssembly->size() - pos);
+	(*_currentAssembly)[pos + 1] = offset;
 }
 
 void LingoCompiler::updateLoopJumps(uint nextTargetPos, uint exitTargetPos) {
@@ -925,11 +933,62 @@ bool LingoCompiler::visitIfElseStmtNode(IfElseStmtNode *node) {
 	return true;
 }
 
+/* CaseNode */
+
+// The values of the case statements are on the stack
+void LingoCompiler::dropCases(uint count) {
+	if (count) {
+		code1(LC::c_stackdrop);
+		codeInt(count);
+	}
+}
+
+bool LingoCompiler::visitCaseNode(CaseNode *node) {
+	NodeStore store(node);
+	COMPILE(node->expr);
+	_openCases++;
+
+	Common::Array<uint> endJumps;
+	for (uint n = 0; n + 1 < node->branches->size(); n += 2) {
+		NodeList *values = (*node->branches)[n];
+		NodeList *stmts = (*node->branches)[n + 1];
+		Common::Array<uint> matchJumps;
+		uint nextPos = 0;
+		for (uint j = 0; j < values->size(); j++) {
+			code1(LC::c_stackpeek);
+			codeInt(0);
+			COMPILE((*values)[j]);
+			code1(LC::c_eq);
+			nextPos = _currentAssembly->size();
+			code2(LC::c_jumpifz, nullptr);
+			if (j + 1 < values->size()) {
+				matchJumps.push_back(_currentAssembly->size());
+				code2(LC::c_jump, nullptr);
+				patchJump(nextPos);
+			}
+		}
+		for (auto &it : matchJumps)
+			patchJump(it);
+		COMPILE_LIST(stmts);
+		endJumps.push_back(_currentAssembly->size());
+		code2(LC::c_jump, nullptr);
+		patchJump(nextPos);
+	}
+	COMPILE_LIST(node->otherwise);
+	for (auto &it : endJumps)
+		patchJump(it);
+
+	_openCases--;
+	dropCases(1);
+	return true;
+}
+
 /* RepeatWhileNode */
 
 bool LingoCompiler::visitRepeatWhileNode(RepeatWhileNode *node) {
 	NodeStore store(node);
 	LoopNode *prevLoop = _currentLoop;
+	node->openCases = _openCases;
 	_currentLoop = node;
 
 	uint startPos = _currentAssembly->size();
@@ -960,6 +1019,7 @@ bool LingoCompiler::visitRepeatWhileNode(RepeatWhileNode *node) {
 bool LingoCompiler::visitRepeatWithToNode(RepeatWithToNode *node) {
 	NodeStore store(node);
 	LoopNode *prevLoop = _currentLoop;
+	node->openCases = _openCases;
 	_currentLoop = node;
 
 	COMPILE(node->start);
@@ -1012,6 +1072,7 @@ bool LingoCompiler::visitRepeatWithToNode(RepeatWithToNode *node) {
 bool LingoCompiler::visitRepeatWithInNode(RepeatWithInNode *node) {
 	NodeStore store(node);
 	LoopNode *prevLoop = _currentLoop;
+	node->openCases = _openCases;
 	_currentLoop = node;
 
 	COMPILE(node->list);
@@ -1071,6 +1132,7 @@ bool LingoCompiler::visitNextRepeatNode(NextRepeatNode *node) {
 		warning("BUILDBOT: LingoCompiler::visitNextRepeatNode: next repeat not inside repeat loop");
 		return false;
 	}
+	dropCases(_openCases - _currentLoop->openCases);
 	_currentLoop->nextRepeats.push_back(_currentAssembly->size());
 	code2(LC::c_jump, nullptr);
 	return true;
@@ -1084,6 +1146,7 @@ bool LingoCompiler::visitExitRepeatNode(ExitRepeatNode *node) {
 		warning("BUILDBOT: LingoCompiler::visitExitRepeatLoop: exit repeat not inside repeat loop");
 		return false;
 	}
+	dropCases(_openCases - _currentLoop->openCases);
 	_currentLoop->exitRepeats.push_back(_currentAssembly->size());
 	code2(LC::c_jump, nullptr);
 	return true;

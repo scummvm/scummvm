@@ -52,6 +52,8 @@ public:
 	void registerFactory(Common::String &s);
 	void registerMethodVar(const Common::String &name, VarType type = kVarGeneric);
 	void updateLoopJumps(uint nextTargetPos, uint exitTargetPos);
+	void patchJump(uint pos);
+	void dropCases(uint count);
 
 	LingoArchive *_assemblyArchive;
 	ScriptContext *_assemblyContext;
@@ -66,6 +68,7 @@ public:
 	const char *_lines[3];
 	bool _inFactory;
 	LoopNode *_currentLoop;
+	uint _openCases;
 	bool _refMode;
 
 	Common::HashMap<Common::String, VarType, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> *_methodVars;
@@ -86,6 +89,7 @@ public:
 	virtual bool visitInstanceNode(InstanceNode *node);
 	virtual bool visitIfStmtNode(IfStmtNode *node);
 	virtual bool visitIfElseStmtNode(IfElseStmtNode *node);
+	virtual bool visitCaseNode(CaseNode *node);
 	virtual bool visitRepeatWhileNode(RepeatWhileNode *node);
 	virtual bool visitRepeatWithToNode(RepeatWithToNode *node);
 	virtual bool visitRepeatWithInNode(RepeatWithInNode *node);

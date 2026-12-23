@@ -261,6 +261,7 @@ static Node *dotCmd(Node *node) {
 	Director::IDList *idlist;
 	Director::Node *node;
 	Director::NodeList *nodelist;
+	Common::Array<Director::NodeList *> *branches;
 }
 
 %token tUNARY
@@ -283,8 +284,7 @@ static Node *dotCmd(Node *node) {
 %token tASSERTERROR
 %token tDOT tINDEX tREFPAREN tRANGE tCMDTHE // D7+
 
-// D5
-// %token tCASE tOTHERWISE
+%token tCASE tCASEOF tCASELABEL tOTHERWISE tENDCASE // D5+
 
 %type<w> tWHEN
 
@@ -310,7 +310,9 @@ static Node *dotCmd(Node *node) {
 // STATEMENT
 %type<node> stmt stmt_insideif stmtoneliner
 %type<node> proc asgn definevars
-%type<node> ifstmt ifelsestmt loop tell when
+%type<node> ifstmt ifelsestmt case loop tell when
+%type<branches> caselist
+%type<nodelist> otherwise
 %type<nodelist> cmdargs frameargs stmtlist nonemptystmtlist stmtlist_insideif nonemptystmtlist_insideif
 %type<node> stmtlistline stmtlistline_insideif
 
@@ -553,6 +555,7 @@ stmt: stmt_insideif
 stmt_insideif: stmtoneliner
 	| ifstmt
 	| ifelsestmt
+	| case
 	| loop
 	| tell
 	| when
@@ -758,6 +761,23 @@ endif: /* empty */	{
 
 		}
 	| tENDIF '\n' ;
+
+// The lexer returns tCASEOF for the `of` at the end of the line, and tCASELABEL
+// at the start of lines with the values of a branch.
+case: tCASE expr tCASEOF '\n' caselist otherwise tENDCASE '\n'	{ $$ = new CaseNode($expr, $caselist, $otherwise); } ;
+
+caselist: /* empty */				{ $$ = new Common::Array<NodeList *>; }
+	| caselist[prev] '\n'			{ $$ = $prev; }
+	| caselist[prev] tCASELABEL nonemptyexprlist[values] ':' stmtlist	{
+		$prev->push_back($values);
+		$prev->push_back($stmtlist);
+		$$ = $prev; }
+	;
+
+otherwise: /* empty */				{ $$ = new NodeList; }
+	| tOTHERWISE ':' stmtlist		{ $$ = $stmtlist; }
+	| tOTHERWISE stmtlist			{ $$ = $stmtlist; }
+	;
 
 loop: tREPEAT tWHILE expr '\n' stmtlist tENDREPEAT '\n' {
 		$$ = new RepeatWhileNode($expr, $stmtlist); }

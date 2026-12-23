@@ -38,6 +38,7 @@ struct PropertyNode;
 struct InstanceNode;
 struct IfStmtNode;
 struct IfElseStmtNode;
+struct CaseNode;
 struct RepeatWhileNode;
 struct RepeatWithToNode;
 struct RepeatWithInNode;
@@ -105,6 +106,7 @@ enum NodeType {
 	kInstanceNode,
 	kIfStmtNode,
 	kIfElseStmtNode,
+	kCaseNode,
 	kRepeatWhileNode,
 	kRepeatWithToNode,
 	kRepeatWithInNode,
@@ -177,6 +179,7 @@ public:
 	virtual bool visitInstanceNode(InstanceNode *node) = 0;
 	virtual bool visitIfStmtNode(IfStmtNode *node) = 0;
 	virtual bool visitIfElseStmtNode(IfElseStmtNode *node) = 0;
+	virtual bool visitCaseNode(CaseNode *node) = 0;
 	virtual bool visitRepeatWhileNode(RepeatWhileNode *node) = 0;
 	virtual bool visitRepeatWithToNode(RepeatWithToNode *node) = 0;
 	virtual bool visitRepeatWithInNode(RepeatWithInNode *node) = 0;
@@ -256,8 +259,9 @@ struct StmtNode : Node {
 struct LoopNode : StmtNode {
 	Common::Array<uint> nextRepeats;
 	Common::Array<uint> exitRepeats;
+	uint openCases; // around the loop
 
-	LoopNode(NodeType t) : StmtNode(t) {
+	LoopNode(NodeType t) : StmtNode(t), openCases(0) {
 		isLoop = true;
 	}
 	virtual ~LoopNode() {}
@@ -474,6 +478,28 @@ struct IfElseStmtNode : StmtNode {
 	}
 	virtual bool accept(NodeVisitor *visitor) {
 		return visitor->visitIfElseStmtNode(this);
+	}
+};
+
+/* CaseNode */
+
+// `case expr of` (D5+). The branches are pairs of values and statements.
+struct CaseNode : StmtNode {
+	Node *expr;
+	Common::Array<NodeList *> *branches;
+	NodeList *otherwise;
+
+	CaseNode(Node *exprIn, Common::Array<NodeList *> *branchesIn, NodeList *otherwiseIn)
+		: StmtNode(kCaseNode), expr(exprIn), branches(branchesIn), otherwise(otherwiseIn) {}
+	virtual ~CaseNode() {
+		delete expr;
+		for (auto &it : *branches)
+			deleteList(it);
+		delete branches;
+		deleteList(otherwise);
+	}
+	virtual bool accept(NodeVisitor *visitor) {
+		return visitor->visitCaseNode(this);
 	}
 };
 
