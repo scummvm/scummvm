@@ -78,6 +78,7 @@ static const BuiltinProto builtins[] = {
 	{ "image",			LingoValues::b_image,			3, 5, 800, FBLTIN },	//					D8 f
 	{ "paletteIndex",	LingoValues::b_paletteIndex,	1, 1, 700, FBLTIN },	//					D7 f
 	{ "rgb",			LingoValues::b_rgb,				1, 3, 700, FBLTIN },	//					D7 f
+	{ "randomVector",	LingoValues::b_randomVector,	0, 4, 850, FBLTIN },	//					D8.5 f
 	{ "transform",		LingoValues::b_transform,		0, 0, 850, FBLTIN },	//					D8.5 f
 	{ "vector",			LingoValues::b_vector,			0, 3, 850, FBLTIN },	//					D8.5 f
 	// String

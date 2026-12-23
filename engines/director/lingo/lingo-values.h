@@ -202,6 +202,7 @@ void b_image(int nargs);
 void b_paletteIndex(int nargs);
 void b_rgb(int nargs);
 void b_transform(int nargs);
+void b_randomVector(int nargs);
 void b_vector(int nargs);
 
 } // End of namespace LingoValues

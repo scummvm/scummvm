@@ -1165,6 +1165,34 @@ void b_vector(int nargs) {
 	}
 }
 
+// A direction. With four numbers it is the one for these three (from 0 to 1),
+// multiplied with the last one.
+void b_randomVector(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	float numbers[4] = { 0, 0, 0, 1 };
+	if (nargs == 0) {
+		for (int i = 0; i < 3; i++)
+			numbers[i] = g_director->_rnd.getRandom(65535) / 65535.0f;
+	} else if (nargs != 4) {
+		g_lingo->lingoError("randomVector: Four parameters expected");
+		g_lingo->pushVoid();
+		return;
+	}
+	for (int i = 0; i < nargs; i++) {
+		if (args[i].type != INT && args[i].type != FLOAT) {
+			g_lingo->lingoError("randomVector: Number expected");
+			g_lingo->pushVoid();
+			return;
+		}
+		numbers[i] = args[i].asFloat();
+	}
+
+	const float theta = numbers[0] * 2 * M_PI, phi = numbers[1] * 2 * M_PI, z = numbers[2] * 2, r = sqrtf(z);
+	const float x = sinf(phi) * r, y = cosf(phi) * r, scale = sqrtf(2 - z) * numbers[3];
+	g_lingo->push(Datum(new VectorObject(Math::Vector3d((x * cosf(theta) - y * sinf(theta)) * scale,
+		(x * sinf(theta) + y * cosf(theta)) * scale, (1 - z) * numbers[3]))));
+}
+
 void b_transform(int nargs) {
 	g_lingo->push(Datum(new TransformObject(Math::Matrix4())));
 }
