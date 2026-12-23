@@ -653,6 +653,10 @@ bool Movie::duplicateCastMember(CastMemberID source, CastMemberID target) {
 	}
 	if (!sourceCast) {
 		warning("Movie::duplicateCastMember(): couldn't find source cast member %s", source.asString().c_str());
+		// An empty place empties the target as well. After the last member, only D7 does this.
+		const bool isD7 = g_director->getVersion() >= 700 && g_director->getVersion() < 800;
+		if (_casts.contains(source.castLib) && source.member > 0 && (isD7 || source.member <= _casts[source.castLib]->getCastMaxID()))
+			return eraseCastMember(target);
 	} else if (!targetCast) {
 		warning("Movie::duplicateCastMember(): couldn't find destination castLib %d", target.castLib);
 	} else if (source == target) {
