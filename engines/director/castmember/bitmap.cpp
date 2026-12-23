@@ -884,9 +884,41 @@ PictureReference *BitmapCastMember::getPicture() const {
 	return picture;
 }
 
+// The part of a picture without its white border, empty if all of it is white
+static Common::Rect getNonWhiteRect(const Graphics::Surface &surface) {
+	int left = surface.w, top = surface.h, right = 0, bottom = 0;
+	for (int y = 0; y < surface.h; y++) {
+		for (int x = 0; x < surface.w; x++) {
+			const uint32 color = surface.getPixel(x, y);
+			bool isWhite = color == 0;
+			if (surface.format.bytesPerPixel > 1) {
+				byte r, g, b;
+				surface.format.colorToRGB(color, r, g, b);
+				isWhite = r == 0xff && g == 0xff && b == 0xff;
+			}
+			if (!isWhite) {
+				left = MIN(left, x);
+				top = MIN(top, y);
+				right = MAX(right, x + 1);
+				bottom = y + 1;
+			}
+		}
+	}
+	return right ? Common::Rect(left, top, right, bottom) : Common::Rect();
+}
+
 void BitmapCastMember::setPicture(PictureReference &picture) {
 	delete _picture;
 	_picture = new Picture(*picture._picture);
+
+	// Director cuts off the white border
+	const Common::Rect rect = getNonWhiteRect(_picture->_surface);
+	if (rect != Common::Rect(_picture->_surface.w, _picture->_surface.h)) {
+		Graphics::Surface trimmed;
+		trimmed.copyFrom(_picture->_surface.getSubArea(rect));
+		_picture->_surface.free();
+		_picture->_surface = trimmed;
+	}
 
 	// Force redither
 	if (_ditheredImg) {
@@ -897,7 +929,6 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 
 	// Make sure we get redrawn
 	setModified(true);
-	// TODO: Should size be adjusted?
 }
 
 void BitmapCastMember::setPicture(Image::ImageDecoder &image, bool adjustSize) {
