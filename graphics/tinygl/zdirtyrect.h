@@ -142,6 +142,7 @@ private:
 		int beginType;
 		int currentFrontFace;
 		int cullFaceEnabled;
+		int currentCullFace;
 		bool colorMaskRed;
 		bool colorMaskGreen;
 		bool colorMaskBlue;

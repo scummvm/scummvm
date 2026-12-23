@@ -468,6 +468,7 @@ RasterizationDrawCall::RasterizationState RasterizationDrawCall::captureState() 
 	state.offsetUnits = c->offset_units;
 
 	state.cullFaceEnabled = c->cull_face_enabled;
+	state.currentCullFace = c->current_cull_face;
 	state.beginType = c->begin_type;
 	state.colorMaskRed = c->color_mask_red;
 	state.colorMaskGreen = c->color_mask_green;
@@ -547,6 +548,7 @@ void RasterizationDrawCall::applyState(const RasterizationDrawCall::Rasterizatio
 
 	c->lighting_enabled = state.lightingEnabled;
 	c->cull_face_enabled = state.cullFaceEnabled;
+	c->current_cull_face = state.currentCullFace;
 	c->begin_type = state.beginType;
 	c->color_mask_red = state.colorMaskRed;
 	c->color_mask_green = state.colorMaskGreen;
@@ -783,6 +785,7 @@ bool RasterizationDrawCall::RasterizationState::operator==(const RasterizationSt
 		offsetUnits == other.offsetUnits &&
 		lightingEnabled == other.lightingEnabled &&
 		cullFaceEnabled == other.cullFaceEnabled &&
+		currentCullFace == other.currentCullFace &&
 		beginType == other.beginType &&
 		colorMaskRed == other.colorMaskRed &&
 		colorMaskGreen == other.colorMaskGreen &&
