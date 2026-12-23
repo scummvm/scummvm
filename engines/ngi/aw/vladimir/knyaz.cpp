@@ -889,6 +889,29 @@ int CHeroKnyazVladimir::getMoveId(int role, int reverse) {
 	return 0;
 }
 
+// CHeroKnyazVladimir_vf17 (405B90): the shield only for the hero of the level
+int CHeroKnyazVladimir::load() {
+	if (!CCharacter::load())
+		return 0;
+
+	// guard: the counter is made by the constructor
+	if (_healthBar)
+		_healthBar->load();
+
+	_livesPic.load();
+
+	// guard: the original reads the hero id from any current scene, also the common one
+	CSerializable *scene = getCurrentSceneEntry();
+
+	if (isKindOf(scene, "CVladimirScene") && static_cast<CVladimirScene *>(scene)->_idHero == getId())
+		_immortal.load();
+
+	for (uint i = 0; i < _bonuses.size(); i++)
+		static_cast<CAwInvItem *>(_bonuses[i])->loadImages();
+
+	return 1;
+}
+
 // CHeroKnyazVladimir_vf18 (405C20)
 int CHeroKnyazVladimir::unload() {
 	CCharacter::unload();
