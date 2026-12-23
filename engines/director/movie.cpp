@@ -314,7 +314,16 @@ bool Movie::loadArchive() {
 	if (!_isEmbedded && (_window == _vm->getStage() || windowSizeIsDefault)) {
 		if (_window->getSurface()->w != _movieRect.width() || _window->getSurface()->h != _movieRect.height()) {
 			_window->resizeInner(_movieRect.width(), _movieRect.height());
-			recenter = true;
+			if (_window == _vm->getStage()) {
+				recenter = true;
+			} else {
+				// The movie file has the position on the screen. Without a desktop our screen is only the stage
+				Common::Point pos(_movieRect.left, _movieRect.top);
+				Movie *stageMovie = _vm->getStage()->getCurrentMovie();
+				if (!g_director->desktopEnabled() && stageMovie)
+					pos -= Common::Point(stageMovie->_movieRect.left, stageMovie->_movieRect.top);
+				_window->moveInner(pos);
+			}
 		}
 	}
 

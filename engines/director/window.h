@@ -165,6 +165,7 @@ public:
 	Common::Point getAbsolutePos();
 	void setTitle(const Common::String &title);
 	void move(int x, int y);
+	void moveInner(const Common::Point &pos);
 
 	Datum getStageRect();
 	void setStageRect(Datum datum);

@@ -390,6 +390,12 @@ void Window::move(int x, int y) {
 	_window->move(x, y);
 }
 
+void Window::moveInner(const Common::Point &pos) {
+	Common::Rect rect = _window->getInnerDimensions();
+	rect.moveTo(pos);
+	_window->setInnerDimensions(rect);
+}
+
 Datum Window::getStageRect() {
 	ensureMovieIsLoaded();
 
