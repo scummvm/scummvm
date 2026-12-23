@@ -668,6 +668,47 @@ Datum ImageObject::extractAlpha() const {
 	return Datum(result);
 }
 
+Datum ImageObject::createMask() const {
+	return _depth == 16 ? Datum(0) : Datum(new MaskObject(*this));
+}
+
+Datum ImageObject::createMatte(byte alphaThreshold) const {
+	const int width = _surface->w, height = _surface->h;
+	ImageObject matte(width, height, 1, false, _clut);
+	if (!width || !height)
+		return Datum(new MaskObject(matte));
+
+	uint32 white = 0xffffff;
+	if (isIndexed())
+		getPixel(Datum(new ColorObject(0xff, 0xff, 0xff)), white);
+	for (int y = 0; y < height; y++) {
+		for (int x = 0; x < width; x++) {
+			const uint32 color = getColorAt(x, y);
+			const bool isWhite = isIndexed() ? (_surface->getPixel(x, y) & ((1 << _depth) - 1)) == white : (color & 0xffffff) == white;
+			matte.storePixel(x, y, !isWhite && (!_hasAlpha || color >> 24 >= alphaThreshold));
+		}
+	}
+
+	Graphics::FloodFill outside(matte._surface.get(), 0, 0, true);
+	for (int y = 0; y < height; y++) {
+		outside.addSeed(0, y);
+		outside.addSeed(width - 1, y);
+	}
+	for (int x = 0; x < width; x++) {
+		outside.addSeed(x, 0);
+		outside.addSeed(x, height - 1);
+	}
+	outside.fillMask();
+	for (int y = 0; y < height; y++)
+		for (int x = 0; x < width; x++)
+			matte.storePixel(x, y, !outside.getMask()->getPixel(x, y));
+	return Datum(new MaskObject(matte));
+}
+
+Datum ImageObject::trimWhiteSpace() const {
+	return Datum(new ImageObject(*this, BitmapCastMember::getNonWhiteRect(*_surface)));
+}
+
 Datum ImageObject::getColor(uint32 pixel) const {
 	return Datum(isIndexed() ? new ColorObject(pixel) : new ColorObject(pixel >> 16, pixel >> 8, pixel));
 }
@@ -768,6 +809,15 @@ bool ImageObject::equals(const AbstractObject *obj) const {
 		}
 	}
 	return true;
+}
+
+Common::String MaskObject::asString() {
+	return Common::String::format("<mask:%x>", (uint)(uintptr)this);
+}
+
+// In Director all masks are equal
+bool MaskObject::equals(const AbstractObject *obj) const {
+	return dynamic_cast<const MaskObject *>(obj) != nullptr;
 }
 
 namespace LingoValues {
@@ -1323,7 +1373,8 @@ static ImageCopyOptions getCopyOptions(const ImageObject *image, const PropertyA
 		} else if (name.equalsIgnoreCase("useFastQuads")) {
 			options.useFastQuads = value.asInt() != 0;
 		} else if (name.equalsIgnoreCase("maskImage")) {
-			options.mask = toImage(value);
+			const MaskObject *mask = toValue<MaskObject>(value);
+			options.mask = mask ? &mask->_image : toImage(value);
 		} else if (name.equalsIgnoreCase("maskOffset") && value.type == POINT) {
 			options.maskOffsetX = value.u.farr->arr[0].asInt();
 			options.maskOffsetY = value.u.farr->arr[1].asInt();
@@ -1394,6 +1445,28 @@ static void m_imageDuplicate(int nargs) {
 	g_lingo->push(Datum(new ImageObject(*getImage())));
 }
 
+static void m_imageCreateMask(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(getImage()->createMask());
+}
+
+// createMatte([alpha threshold])
+static void m_imageCreateMatte(int nargs) {
+	Common::Array<Datum> args = popArgs(nargs);
+	g_lingo->push(getImage()->createMatte(nargs && isNumber(args[0]) ? (byte)roundToInt(args[0]) : 1));
+}
+
+static void m_imageTrimWhiteSpace(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(getImage()->trimWhiteSpace());
+}
+
+// Masks have the methods of images, but they do nothing
+static void m_maskMethod(int nargs) {
+	g_lingo->dropStack(nargs);
+	g_lingo->push(Datum(0));
+}
+
 static const MethodProto colorMethods[] = {
 	{ "duplicate",			m_duplicate<ColorObject>,				0, 0, 700 },
 	{ "hexString",			m_colorHexString,						0, 0, 700 },
@@ -1439,6 +1512,8 @@ static const MethodProto transformMethods[] = {
 
 static const MethodProto imageMethods[] = {
 	{ "copyPixels",			m_imageCopyPixels,						0, -1, 800 },
+	{ "createMask",			m_imageCreateMask,						0, -1, 800 },
+	{ "createMatte",		m_imageCreateMatte,						0, -1, 800 },
 	{ "crop",				m_imageCrop,							0, -1, 800 },
 	{ "draw",				m_imageDraw,							0, -1, 800 },
 	{ "duplicate",			m_imageDuplicate,						0, 0, 800 },
@@ -1448,11 +1523,22 @@ static const MethodProto imageMethods[] = {
 	{ "getPixel",			m_imageGetPixel,						1, 3, 800 },
 	{ "setAlpha",			m_imageSetAlpha,						1, 1, 800 },
 	{ "setPixel",			m_imageSetPixel,						2, 3, 800 },
+	{ "trimWhiteSpace",		m_imageTrimWhiteSpace,					0, -1, 800 },
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
 void initMethods() {
 	ImageObject::initMethods(imageMethods);
+	MethodProto maskMethods[ARRAYSIZE(imageMethods)];
+	for (int i = 0; i < ARRAYSIZE(imageMethods); i++) {
+		maskMethods[i] = imageMethods[i];
+		if (imageMethods[i].name) {
+			maskMethods[i].func = m_maskMethod;
+			maskMethods[i].minArgs = 0;
+			maskMethods[i].maxArgs = -1;
+		}
+	}
+	MaskObject::initMethods(maskMethods);
 	ColorObject::initMethods(colorMethods);
 	VectorObject::initMethods(vectorMethods);
 	TransformObject::initMethods(transformMethods);
@@ -1460,6 +1546,7 @@ void initMethods() {
 
 void cleanupMethods() {
 	ImageObject::cleanupMethods();
+	MaskObject::cleanupMethods();
 	ColorObject::cleanupMethods();
 	VectorObject::cleanupMethods();
 	TransformObject::cleanupMethods();

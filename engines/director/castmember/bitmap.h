@@ -52,6 +52,8 @@ public:
 	bool hasProp(const Common::String &propName) override;
 	Datum getProp(const Common::String &propName) override;
 	void setProp(const Common::String &propName, const Datum &value, bool force = false) override;
+	// The part without the white border, empty if all of it is white
+	static Common::Rect getNonWhiteRect(const Graphics::Surface &surface);
 	bool hasField(int field) override;
 	Datum getField(int field) override;
 	void setField(int field, const Datum &value) override;

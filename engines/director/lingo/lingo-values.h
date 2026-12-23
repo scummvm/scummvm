@@ -152,8 +152,8 @@ enum ImageShapeType {
 // image() and the image of a member or window, D8+. The ones of a bitmap member and a
 // window are references: they are looked up for each access, and changing them changes
 // the member or what is shown in the window.
-// shortcut: the one of other members is a copy, and createMask() and others are
-// missing, they need to be added once there is a movie which uses them
+// shortcut: the one of other members is a copy, change it once there is a movie
+// which draws into them
 class ImageObject : public ValueObject<ImageObject> {
 public:
 	typedef Common::SharedPtr<Graphics::Surface> SurfacePtr;
@@ -214,6 +214,12 @@ public:
 	// Returns a grayscale image, or 0 if there is no alpha channel
 	Datum extractAlpha() const;
 
+	// Return a mask. There is none for the pixels of 16-bit images, this returns 0.
+	Datum createMask() const;
+	// Everything but the white which is connected to the edges
+	Datum createMatte(byte alphaThreshold) const;
+	Datum trimWhiteSpace() const;
+
 	// Between colors and pixels, which are palette indexes or ARGB
 	Datum getColor(uint32 pixel) const;
 	bool getPixel(const Datum &color, uint32 &pixel) const;
@@ -232,6 +238,17 @@ private:
 	Common::Array<byte> _palette;
 	int _depth;
 	bool _hasAlpha = false;
+};
+
+// createMask() and createMatte() of images, D8+. Lingo can only pass it to copyPixels().
+class MaskObject : public ValueObject<MaskObject> {
+public:
+	explicit MaskObject(const ImageObject &image) : ValueObject("mask"), _image(image) {}
+
+	Common::String asString() override;
+	bool equals(const AbstractObject *obj) const override;
+
+	const ImageObject _image;
 };
 
 namespace LingoValues {

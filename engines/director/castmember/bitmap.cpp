@@ -995,8 +995,7 @@ PictureReference *BitmapCastMember::getPicture() const {
 	return picture;
 }
 
-// The part of a picture without its white border, empty if all of it is white
-static Common::Rect getNonWhiteRect(const Graphics::Surface &surface) {
+Common::Rect BitmapCastMember::getNonWhiteRect(const Graphics::Surface &surface) {
 	int left = surface.w, top = surface.h, right = 0, bottom = 0;
 	for (int y = 0; y < surface.h; y++) {
 		for (int x = 0; x < surface.w; x++) {
