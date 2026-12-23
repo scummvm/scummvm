@@ -99,7 +99,9 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 		int windowsFont = -1;
 		if (_vm->getPlatform() == Common::kPlatformWindows && id < 0x4000) {
 			FontXPlatformInfo *info = platform != Common::kPlatformWindows ? _macFontsToWin.getValOrDefault(name) : nullptr;
-			windowsFont = _vm->_wm->_fontMan->registerWindowsFont(info ? info->toFont : name);
+			// Windows replaces unknown fonts with Arial, but Monaco has a fixed width
+			const Common::String unmapped = name.equalsIgnoreCase("Monaco") ? "Courier" : name;
+			windowsFont = _vm->_wm->_fontMan->registerWindowsFont(info ? info->toFont : unmapped);
 			if (info)
 				entry->sizeMap = info->sizeMap;
 		}
