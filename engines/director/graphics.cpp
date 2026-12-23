@@ -676,8 +676,13 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	bool outline = (ms->spriteType == kOutlinedRectangleSprite || ms->spriteType == kOutlinedRoundedRectangleSprite
 			|| ms->spriteType == kOutlinedOvalSprite);
 
-	if (outline)
-		strokePattern = ms->pattern;
+	// Since Director 4 outlines have the foreground color, whatever the pattern is
+	if (outline) {
+		if (g_director->getVersion() < 400)
+			strokePattern = ms->pattern;
+		else
+			ms->tile = nullptr;
+	}
 
 	Common::Rect strokeRect(MAX((int)srcRect.width() - ms->lineSize, 0), MAX((int)srcRect.height() - ms->lineSize, 0));
 	strokeRect.moveTo(srcRect.left, srcRect.top);
