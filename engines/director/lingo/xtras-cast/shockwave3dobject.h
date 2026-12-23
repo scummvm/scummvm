@@ -89,6 +89,8 @@ public:
 	static Datum create(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::Array<Datum> &args);
 	// Copies a model or motion of another world
 	static Datum cloneFrom(const Common::SharedPtr<W3DWorld> &world, Type type, const Common::String &name, const W3DWorld &source, const Common::String &sourceName);
+	// 3D text
+	static Datum createExtruder(const Common::SharedPtr<W3DWorld> &world, const W3DModelResource &source);
 	void mapMotion(const Common::String &name, const Common::String &bone);
 	Datum cloneObject(const Common::String &name, bool isDeep);
 	// Returns false if it does not exist

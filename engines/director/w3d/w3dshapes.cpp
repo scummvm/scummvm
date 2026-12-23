@@ -81,6 +81,9 @@ void W3DModelResource::build() {
 
 	if (type == kW3DResourceMesh) {
 		source.build(meshes);
+	} else if (type == kW3DResourceExtruder) {
+		meshes.clear();
+		buildGlyphs();
 	} else {
 		meshes.clear();
 		for (int side = 0; side < 2; side++)

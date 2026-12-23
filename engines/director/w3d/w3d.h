@@ -27,6 +27,8 @@
 #include "common/rect.h"
 #include "common/str.h"
 
+#include "graphics/font.h"
+
 #include "math/matrix4.h"
 #include "math/quat.h"
 #include "math/vector2d.h"
@@ -563,7 +565,26 @@ enum W3DResourceType {
 	kW3DResourceSphere,
 	kW3DResourceCylinder,
 	kW3DResourceParticle,
-	kW3DResourceMesh
+	kW3DResourceMesh,
+	kW3DResourceExtruder
+};
+
+enum W3DExtruderFace {
+	kW3DExtruderFront = 1,
+	kW3DExtruderBack = 2,
+	kW3DExtruderTunnel = 4
+};
+
+enum W3DBevelType {
+	kW3DBevelNone,
+	kW3DBevelMiter,
+	kW3DBevelRound
+};
+
+// A character of 3D text
+struct W3DGlyph {
+	Common::Array<Graphics::GlyphContour> outline;
+	Math::Vector2d position;
 };
 
 enum W3DBoxSide {
@@ -644,6 +665,13 @@ struct W3DModelResource : public W3DItem {
 	uint numRings = 20;				// Of a sphere, depends on the resolution once that was set
 	float startAngle = 0, endAngle = 360;
 
+	// Only used by kW3DResourceExtruder
+	Common::Array<W3DGlyph> glyphs;
+	uint faces = kW3DExtruderFront | kW3DExtruderBack | kW3DExtruderTunnel;
+	W3DBevelType bevelType = kW3DBevelNone;
+	float bevelDepth = 1, tunnelDepth = 50;
+	float smoothness = 5;		// Lines of each curve
+
 	W3DParticles particles;		// Only used by kW3DResourceParticle
 	W3DMeshSource source;		// Only used by kW3DResourceMesh
 
@@ -665,6 +693,7 @@ struct W3DModelResource : public W3DItem {
 
 private:
 	void buildSide(bool isBack);
+	void buildGlyphs();
 };
 
 // Where a ray hits a model, in the space of the world

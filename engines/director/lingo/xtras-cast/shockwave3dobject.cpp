@@ -100,7 +100,9 @@ static const char *const textureModeNames[] = {
 };
 static const char *const blendFunctionNames[] = { "replace", "add", "multiply", "blend", nullptr };
 static const char *const blendSourceNames[] = { "alpha", "constant", nullptr };
-static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", "particle", "mesh", nullptr };
+static const char *const resourceTypeNames[] = { "fromFile", "plane", "box", "sphere", "cylinder", "particle", "mesh", "extruder", nullptr };
+static const char *const bevelTypeNames[] = { "none", "miter", "round", nullptr };
+static const char *const displayFaceNames[] = { "front", "back", "tunnel", nullptr };	// In the order of W3DExtruderFace
 static const char *const sideNames[] = { "", "front", "back", "both", nullptr };
 static const char *const tweenModeNames[] = { "age", "velocity", nullptr };
 static const char *const emitterModeNames[] = { "stream", "burst", nullptr };
@@ -124,6 +126,7 @@ struct Shockwave3DObject::ResourceProp {
 #define BOX (1 << kW3DResourceBox)
 #define SPHERE (1 << kW3DResourceSphere)
 #define CYLINDER (1 << kW3DResourceCylinder)
+#define EXTRUDER (1 << kW3DResourceExtruder)
 
 static const float kMaxSize = 1e30f;
 // More is accepted by Director, but it would only take all the memory
@@ -433,6 +436,9 @@ const Shockwave3DObject::ResourceProp *Shockwave3DObject::findResourceProp(const
 		{ CYLINDER,				"numSegments",		&W3DModelResource::numSegments,		ResourceProp::kInt,		1, kMaxVertices },
 		{ SPHERE | CYLINDER,	"startAngle",		&W3DModelResource::startAngle,		ResourceProp::kFloat,	0, 360 },
 		{ SPHERE | CYLINDER,	"endAngle",			&W3DModelResource::endAngle,		ResourceProp::kFloat,	0, 360 },
+		{ EXTRUDER,				"bevelDepth",		&W3DModelResource::bevelDepth,		ResourceProp::kFloat,	-kMaxSize, kMaxSize },
+		{ EXTRUDER,				"tunnelDepth",		&W3DModelResource::tunnelDepth,		ResourceProp::kFloat,	-kMaxSize, kMaxSize },
+		{ EXTRUDER,				"smoothness",		&W3DModelResource::smoothness,		ResourceProp::kInt,		1, 10 },
 		{ 0, nullptr, nullptr, ResourceProp::kFloat, 0, 0 }
 	};
 
@@ -451,6 +457,11 @@ static int findBoxSide(const W3DItem &item, const Common::String &propName) {
 			if (propName.equalsIgnoreCase(names[i]))
 				return i;
 	return -1;
+}
+
+static W3DModelResource *toExtruder(W3DItem &item) {
+	W3DModelResource &resource = static_cast<W3DModelResource &>(item);
+	return resource.type == kW3DResourceExtruder ? &resource : nullptr;
 }
 
 static const char *getTypeName(Shockwave3DObject::Type type, const W3DItem &item) {
@@ -623,6 +634,8 @@ const Shockwave3DObject::PropProto *Shockwave3DObject::findProp(const Common::St
 }
 
 bool Shockwave3DObject::hasProp(const Common::String &propName) {
+	if (_type == kModelResource && toExtruder(*_item) && (propName.equalsIgnoreCase("displayFace") || propName.equalsIgnoreCase("bevelType")))
+		return true;
 	return findProp(propName) || findResourceProp(propName) || (_type == kModelResource && findBoxSide(*_item, propName) >= 0);
 }
 
@@ -634,6 +647,15 @@ Datum Shockwave3DObject::getProp(const Common::String &propName) {
 			return Datum((int)resource.boxSide[side]);
 		if (const ResourceProp *prop = findResourceProp(propName))
 			return prop->format == ResourceProp::kFloat ? makeFloat(resource.*prop->value) : Datum((int)(resource.*prop->value));
+		if (toExtruder(*_item) && propName.equalsIgnoreCase("bevelType"))
+			return makeSymbol(bevelTypeNames[resource.bevelType]);
+		if (toExtruder(*_item) && propName.equalsIgnoreCase("displayFace")) {
+			Datum faces = makeList();
+			for (int i = 0; displayFaceNames[i]; i++)
+				if (resource.faces & (1 << i))
+					faces.u.farr->arr.push_back(makeSymbol(displayFaceNames[i]));
+			return faces;
+		}
 	}
 
 	const PropProto *proto = findProp(propName);
@@ -2021,6 +2043,7 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 		W3DModelResource &resource = static_cast<W3DModelResource &>(*_item);
 		const int side = findBoxSide(*_item, propName);
 		const ResourceProp *prop = findResourceProp(propName);
+		bool isShape = side >= 0 || prop;
 		if (side >= 0) {
 			resource.boxSide[side] = value.asInt() != 0;
 		} else if (prop) {
@@ -2031,6 +2054,8 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 				f = MIN<float>(floorf(f + 0.5f), prop->high);
 			else if (prop->format == ResourceProp::kBool)
 				f = f != 0;
+			if (toExtruder(resource))
+				f = MAX(f, prop->low);
 			if (!(f >= prop->low && f <= prop->high)) {
 				g_lingo->lingoError("Value out of range");
 				return;
@@ -2038,8 +2063,23 @@ void Shockwave3DObject::setProp(const Common::String &propName, const Datum &val
 			resource.*prop->value = f;
 			if (prop->value == &W3DModelResource::resolution)
 				resource.numRings = ((uint)f + 3) * 2 / 3;
+		} else if (toExtruder(resource) && propName.equalsIgnoreCase("bevelType")) {
+			const int type = getSymbol(value, bevelTypeNames);
+			if (type < 0)
+				return;
+			resource.bevelType = (W3DBevelType)type;
+			isShape = true;
+		} else if (toExtruder(resource) && propName.equalsIgnoreCase("displayFace")) {
+			if (value.type != ARRAY)
+				return;
+			resource.faces = 0;
+			for (auto &face : value.u.farr->arr)
+				for (int i = 0; displayFaceNames[i]; i++)
+					if (face.type == SYMBOL && face.u.s->equalsIgnoreCase(displayFaceNames[i]))
+						resource.faces |= 1 << i;
+			isShape = true;
 		}
-		if (side >= 0 || prop) {
+		if (isShape) {
 			resource.build();
 			_world->updateModels(resource);
 			return;
@@ -2430,8 +2470,8 @@ Datum Shockwave3DObject::create(const Common::SharedPtr<W3DWorld> &world, Type t
 	case kModelResource: {
 		int resourceType = getSymbol(args[1], resourceTypeNames);
 		int sides = args.size() > 2 ? getSymbol(args[2], sideNames) : 1;
-		if (resourceType <= 0 || resourceType == kW3DResourceMesh || sides <= 0) {
-			if (resourceType == 0 || resourceType == kW3DResourceMesh)
+		if (resourceType <= 0 || resourceType >= kW3DResourceMesh || sides <= 0) {
+			if (resourceType == 0 || resourceType >= kW3DResourceMesh)
 				g_lingo->lingoError("Invalid parameter");
 			return Datum();
 		}
@@ -2573,6 +2613,18 @@ Datum Shockwave3DObject::cloneObject(const Common::String &name, bool isDeep) {
 		return Datum();
 	}
 	return makeNode(_world->cloneNode(node(), name, isDeep));
+}
+
+Datum Shockwave3DObject::createExtruder(const Common::SharedPtr<W3DWorld> &world, const W3DModelResource &source) {
+	Common::SharedPtr<W3DModelResource> resource(new W3DModelResource(source));
+	int number = 0;
+	do {
+		resource->name = Common::String::format("Extruder%d", ++number);
+	} while (W3DWorld::find(world->_modelResources, resource->name) >= 0);
+	resource->type = kW3DResourceExtruder;
+	resource->build();
+	world->_modelResources.push_back(resource);
+	return Datum(new Shockwave3DObject(world, kModelResource, resource));
 }
 
 void Shockwave3DObject::mapMotion(const Common::String &name, const Common::String &bone) {
