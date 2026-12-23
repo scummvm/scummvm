@@ -1050,7 +1050,11 @@ void LB::b_deleteProp(int nargs) {
 
 void LB::b_duplicateList(int nargs) {
 	Datum list = g_lingo->pop();
-	TYPECHECK2(list, ARRAY, PARRAY);
+	if (list.type != ARRAY && list.type != PARRAY) {
+		g_lingo->lingoError("duplicate: List expected, not %s", list.type2str());
+		g_lingo->pushVoid();
+		return;
+	}
 	g_lingo->push(list.clone());
 }
 
