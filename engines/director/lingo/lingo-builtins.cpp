@@ -4611,7 +4611,10 @@ void LB::b_window(int nargs) {
 				return;
 			}
 		} else {
-			warning("LB::b_window: Window referenced by index %d, out of bounds.", windowIndex);
+			// Only names create a window
+			g_lingo->lingoError("Window not found: %d", windowIndex + 1);
+			g_lingo->push(Datum());
+			return;
 		}
 	}
 
@@ -4631,9 +4634,13 @@ void LB::b_window(int nargs) {
 }
 
 void LB::b_windowPresent(int nargs) {
-	g_lingo->printSTUBWithArglist("b_windowPresent", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum(1));
+	const Common::String name = g_lingo->pop().asString();
+	bool present = false;
+	for (auto &it : g_lingo->_windowList.u.farr->arr) {
+		if (it.type == OBJECT && it.u.obj->getObjType() == kWindowObj)
+			present |= static_cast<Window *>(it.u.obj)->getName().equalsIgnoreCase(name);
+	}
+	g_lingo->push(Datum(present));
 }
 
 // "put value into member x" and its variants are compiled to these since D7
