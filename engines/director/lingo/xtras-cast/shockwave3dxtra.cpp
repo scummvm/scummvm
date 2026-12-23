@@ -432,13 +432,18 @@ Symbol Shockwave3DXtraCastMember::getMethod(const Common::String &methodName) {
 	return sym;
 }
 
+// A sprite starts with the ones of the member, and only keeps its own
+static bool isKeptProp(const Common::String &propName) {
+	return propName.equalsIgnoreCase("bgColor") || propName.equalsIgnoreCase("cameraPosition") || propName.equalsIgnoreCase("cameraRotation");
+}
+
 bool Shockwave3DXtraCastMember::hasSpriteProp(const Common::String &propName) {
-	return propName.equalsIgnoreCase("camera") || propName.equalsIgnoreCase("directToStage") || propName.equalsIgnoreCase("bgColor") ||
+	return propName.equalsIgnoreCase("camera") || propName.equalsIgnoreCase("directToStage") || isKeptProp(propName) ||
 			propName.equalsIgnoreCase("antiAliasingSupported") || _spriteProps.contains(propName);
 }
 
 Datum Shockwave3DXtraCastMember::getSpriteProp(int spriteId, const Common::String &propName) {
-	if (propName.equalsIgnoreCase("directToStage") || (propName.equalsIgnoreCase("bgColor") && !_spriteProps.contains(propName)))
+	if (propName.equalsIgnoreCase("directToStage") || (isKeptProp(propName) && !_spriteProps.contains(propName)))
 		return getProp(propName);
 	if (propName.equalsIgnoreCase("antiAliasingSupported"))
 		return Datum(1);
@@ -457,8 +462,12 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 		setProp(propName, value);
 		return;
 	}
-	// The color is only kept, the cameras do not use it
-	if (_spriteProps.contains(propName) || propName.equalsIgnoreCase("bgColor")) {
+	// The cameras do not use the kept ones
+	if (_spriteProps.contains(propName) || isKeptProp(propName)) {
+		if (propName.hasPrefixIgnoreCase("camera") && !LingoValues::toVector(value)) {
+			g_lingo->lingoError("Vector expected");
+			return;
+		}
 		_spriteProps[propName] = value;
 		return;
 	}
