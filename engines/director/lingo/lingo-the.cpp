@@ -42,6 +42,7 @@
 #include "director/lingo/lingo-builtins.h"
 #include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-the.h"
+#include "director/lingo/xtras-cast/shockwave3dservices.h"
 #include "director/debugger/debugtools.h"
 
 namespace Director {
@@ -49,6 +50,7 @@ namespace Director {
 class Sprite;
 
 TheEntity entities[] = {					//	hasId  ver.	isFunction
+	{ kTheActive3dRenderer,	"active3dRenderer",	false, 850, false },//							D8.5 p
 	{ kTheActiveWindow,		"activeWindow",		false, 500, false },//				D5 property
 	{ kTheActorList,		"actorList",		false, 400, false },//			D4 p
 	{ kTheAlertHook,		"alertHook",		false, 600, true },	//					D6 p
@@ -146,6 +148,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kThePerFrameHook,		"perFrameHook",		false, 200, false },// D2 p
 	{ kThePi,				"pi",				false, 400, true },	//			D4 f
 	{ kThePlatform,			"platform",			false, 500, false },//				D5 p
+	{ kThePreferred3dRenderer, "preferred3dRenderer", false, 850, false }, //						D8.5 p
 	{ kThePreloadEventAbort,"preloadEventAbort",false, 400, false },//			D4 p
 	{ kThePreLoadRAM,		"preLoadRAM",		false, 400, false },//			D4 p
 	{ kTheProductName,		"productName",		false, 500, false },//				D5 p, undocumented
@@ -527,6 +530,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 				d.type = VOID;
 			}
 		}
+		break;
+	case kTheActive3dRenderer:
+		d = RendererServicesObject::get()->getProp("renderer");
 		break;
 	case kTheActorList:
 		d = g_lingo->_actorList;
@@ -997,6 +1003,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			}
 		}
 		break;
+	case kThePreferred3dRenderer:
+		d = RendererServicesObject::get()->getPreferredRenderer();
+		break;
 	case kThePreloadEventAbort:
 		d = g_lingo->_preLoadEventAbort;
 		break;
@@ -1232,6 +1241,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 	Score *score = movie->getScore();
 
 	switch (entity) {
+	case kTheActive3dRenderer:
+		setTheEntityReadOnly(kTheActive3dRenderer);
+		break;
 	case kTheActorList:
 		g_lingo->_actorList = d;
 		break;
@@ -1403,6 +1415,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 	case kThePlatform:
 		setTheEntityReadOnly(kThePlatform);
+		break;
+	case kThePreferred3dRenderer:
+		RendererServicesObject::get()->setPreferredRenderer(d);
 		break;
 	case kThePreloadEventAbort:
 		g_lingo->_preLoadEventAbort = bool(d.asInt());

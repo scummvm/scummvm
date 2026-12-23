@@ -73,8 +73,15 @@ void W3DTexture::setRenderFormat(const Common::String &format) {
 	id = getNextTextureId();
 }
 
-// The formats are named after the bits of red, green, blue and alpha. The
-// default one is rgba5551.
+void W3DTexture::setDefaultFormat(const Common::String &format) {
+	if (defaultFormat == format)
+		return;
+	defaultFormat = format;
+	if (renderFormat.equalsIgnoreCase("default"))
+		id = getNextTextureId();
+}
+
+// The formats are named after the bits of red, green, blue and alpha
 static void reduceAlpha(Graphics::Surface &image, const Common::String &renderFormat, bool &hasAlpha) {
 	const char bits = renderFormat.lastChar();
 	hasAlpha = false;
@@ -107,6 +114,7 @@ Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 	result->nearFiltering = nearFiltering;
 	result->quality = quality;
 	result->renderFormat = renderFormat;
+	result->defaultFormat = defaultFormat;
 	result->type = type;
 	result->data = data;
 	result->alphaType = alphaType;
@@ -116,11 +124,12 @@ Common::SharedPtr<W3DTexture> W3DTexture::clone() const {
 
 Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 	const Graphics::PixelFormat format = Graphics::PixelFormat::createFormatRGBA32();
+	const Common::String &usedFormat = renderFormat.equalsIgnoreCase("default") ? defaultFormat : renderFormat;
 	hasAlpha = false;
 	if (image) {
 		Graphics::Surface *copy = new Graphics::Surface();
 		copy->copyFrom(*image);
-		reduceAlpha(*copy, renderFormat, hasAlpha);
+		reduceAlpha(*copy, usedFormat, hasAlpha);
 		return copy;
 	}
 	if (type != kW3DTextureJpeg24) {
@@ -148,7 +157,7 @@ Graphics::Surface *W3DTexture::decode(bool &hasAlpha) const {
 					result->setPixel(x, y, format.ARGBToColor(a, r, g, b));
 				}
 			}
-			reduceAlpha(*result, renderFormat, hasAlpha);
+			reduceAlpha(*result, usedFormat, hasAlpha);
 		}
 		if (alpha) {
 			alpha->free();

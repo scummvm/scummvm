@@ -492,6 +492,7 @@ public:
 
 	// global kTheEntity
 	Datum _actorList;
+	Datum _rendererServices;	// A RendererServicesObject, once it is used
 	Common::u32char_type_t _itemDelimiter;
 	bool _exitLock;
 	bool _preLoadEventAbort; // no-op, everything is always preloaded

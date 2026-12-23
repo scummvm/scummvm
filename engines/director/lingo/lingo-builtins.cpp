@@ -51,6 +51,9 @@
 #include "director/lingo/lingo-utils.h"
 #include "director/lingo/lingo-sound.h"
 #include "director/lingo/lingo-values.h"
+#ifdef USE_DIRECTOR_3D
+#include "director/lingo/xtras-cast/shockwave3dservices.h"
+#endif
 
 #include "image/pict.h"
 
@@ -75,6 +78,9 @@ static const BuiltinProto builtins[] = {
 	// Colors and 3D math
 	{ "color",			LingoValues::b_color,			2, 4, 700, FBLTIN },	//					D7 f
 	{ "getPixel",		LingoValues::b_getPixel,		3, 4, 800, FBLTIN },	//					D8 f
+#ifdef USE_DIRECTOR_3D
+	{ "getRendererServices", LingoValues::b_getRendererServices, 0, 0, 850, FBLTIN }, //				D8.5 f
+#endif
 	{ "image",			LingoValues::b_image,			3, 5, 800, FBLTIN },	//					D8 f
 	{ "paletteIndex",	LingoValues::b_paletteIndex,	1, 1, 700, FBLTIN },	//					D7 f
 	{ "rgb",			LingoValues::b_rgb,				1, 3, 700, FBLTIN },	//					D7 f

@@ -33,6 +33,7 @@
 #include "director/lingo/lingo-the.h"
 #include "director/lingo/xtras-cast/shockwave3devents.h"
 #include "director/lingo/xtras-cast/shockwave3dobject.h"
+#include "director/lingo/xtras-cast/shockwave3dservices.h"
 #include "director/lingo/xtras-cast/shockwave3dxtra.h"
 
 namespace Director {
@@ -192,6 +193,9 @@ Graphics::Surface *Shockwave3DXtraCastMember::render(const CameraList &cameras, 
 	Common::Array<W3DNode *> nodes;
 	for (auto &camera : cameras)
 		nodes.push_back(camera.get());
+	const Common::String format = RendererServicesObject::get()->getTextureRenderFormat();
+	for (auto &texture : _world->_textures)
+		texture->setDefaultFormat(format);
 	return _renderer.render(*_world, nodes, width, height, isScaled);
 }
 
@@ -468,7 +472,7 @@ void Shockwave3DXtraCastMember::setSpriteProp(int spriteId, const Common::String
 			g_lingo->lingoError("Vector expected");
 			return;
 		}
-		_spriteProps[propName] = value;
+		_spriteProps[propName] = propName.equalsIgnoreCase("antiAliasingEnabled") ? Datum((int)(value.asInt() != 0)) : value;
 		return;
 	}
 	if (!propName.equalsIgnoreCase("camera"))

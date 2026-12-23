@@ -85,6 +85,7 @@ struct W3DTexture : public W3DItem {
 	// shortcut: only kept for Lingo, textures are always drawn smooth and complete
 	bool compressed = true, nearFiltering = true;
 	Common::String quality = "medium", renderFormat = "default";
+	Common::String defaultFormat = "rgba5551";	// What "default" is, the same for all textures
 
 	// The encoded image, and its optional alpha channel
 	byte type = 0;
@@ -99,6 +100,7 @@ struct W3DTexture : public W3DItem {
 	// Takes over the image, which may be nullptr
 	void setImage(W3DTextureSource newSource, Graphics::Surface *newImage);
 	void setRenderFormat(const Common::String &format);
+	void setDefaultFormat(const Common::String &format);
 
 private:
 	W3DTexture(const W3DTexture &);
