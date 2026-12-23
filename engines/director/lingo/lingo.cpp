@@ -359,6 +359,18 @@ Symbol Lingo::getHandler(const Common::String &name) {
 }
 
 
+// Handlers of movie scripts have precedence over the ones of other scripts
+void LingoArchive::addFunctionHandlers(const ScriptContext *context) {
+	for (auto &it : context->_functionHandlers) {
+		if (functionHandlers.contains(it._key)) {
+			const ScriptContext *other = functionHandlers[it._key].ctx;
+			if (context->_scriptType != kMovieScript || (other && other->_scriptType == kMovieScript))
+				continue;
+		}
+		functionHandlers[it._key] = it._value;
+	}
+}
+
 void LingoArchive::patchCode(const Common::U32String &code, ScriptType type, uint16 id, const char *scriptName, uint32 preprocFlags) {
 	debugC(1, kDebugCompile, "LingoArchive::patchCode: Patching code for type %s(%d) with id %d in '%s%s'\n"
 			"***********\n%s\n\n***********", scriptType2str(type), type, id, utf8ToPrintable(g_director->getCurrentPath()).c_str(), utf8ToPrintable(cast->getMacName()).c_str(), formatStringForDump(code.encode()).c_str());

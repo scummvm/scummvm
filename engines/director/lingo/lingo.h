@@ -327,6 +327,7 @@ struct LingoArchive {
 	ScriptContext *getScriptContext(ScriptType type, uint16 id);
 	ScriptContext *findScriptContext(uint16 id);
 	Common::String getName(uint16 id);
+	void addFunctionHandlers(const ScriptContext *context);
 	Common::String formatFunctionList(const char *prefix);
 
 	void addCode(const Common::U32String &code, ScriptType type, uint16 id, const char *scriptName = nullptr, uint32 preprocFlags = kLPPNone);
