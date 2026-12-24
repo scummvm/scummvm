@@ -293,6 +293,11 @@ void Input::walkTo(const Common::Point &dest) {
 	_vm->scheduleWalk(dest.x, dest.y, true);
 }
 
+void Input::clearDelayedAction() {
+	_hasDelayedAction = false;
+	_delayedActionZone.reset();
+}
+
 bool Input::translateGameInput() {
 
 	if (g_engineFlags & kEnginePauseJobs) {
@@ -302,8 +307,7 @@ bool Input::translateGameInput() {
 	if (_hasDelayedAction) {
 		// if walking is over, then take programmed action
 		takeAction(_delayedActionZone);
-		_hasDelayedAction = false;
-		_delayedActionZone.reset();
+		clearDelayedAction();
 		return true;
 	}
 
