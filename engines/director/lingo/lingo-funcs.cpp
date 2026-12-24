@@ -76,7 +76,7 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 		if (calledfromgo)
 			resetLingoGo();
 
-		if (_updateMovieEnabled) {
+		if (g_director->getCurrentMovie()->_updateMovieEnabled) {
 			// Save the movie when branching to another movie.
 			LB::b_saveMovie(0);
 		}

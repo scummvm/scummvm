@@ -496,7 +496,6 @@ public:
 	Datum _rendererServices;	// A RendererServicesObject, once it is used
 	Common::u32char_type_t _itemDelimiter;
 	bool _exitLock;
-	bool _preLoadEventAbort; // no-op, everything is always preloaded
 	Datum _searchPath;
 	bool _searchCurrentFolder = true;
 
@@ -507,7 +506,6 @@ public:
 	int _idleReadChunkSize = 32768;
 	bool _trace;	// state of movie's trace function
 	int _traceLoad; // internal Director verbosity level
-	bool _updateMovieEnabled;
 	bool _romanLingo;
 	Common::String _soundDevice;
 

@@ -182,6 +182,8 @@ public:
 	Cast *_sharedCast;
 	bool _allowOutdatedLingo;
 	bool _remapPalettesWhenNeeded;
+	bool _updateMovieEnabled;
+	bool _preLoadEventAbort; // no-op, everything is always preloaded
 	Common::String _createdBy;
 	Common::String _changedBy;
 	Common::String _origDirectory;
