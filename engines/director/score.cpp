@@ -1060,16 +1060,17 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 			_movie->_videoPlayback = true;
 		}
 
+		// Not every version redraws the sprite then, but nothing may draw the member again
+		if (currentSprite && currentSprite->_cast && currentSprite->_cast->_erase) {
+			currentSprite->_cast->_erase = false;
+			_movie->eraseCastMember(currentSprite->_castId);
+
+			currentSprite->setCast(currentSprite->_castId);
+			nextSprite->setCast(nextSprite->_castId);
+			channel->replaceWidget(CastMemberID(), true);
+		}
+
 		if (channel->isDirty(nextSprite) || widgetRedrawn || mode == kRenderForceUpdate) {
-
-			if (currentSprite && currentSprite->_cast && currentSprite->_cast->_erase) {
-				currentSprite->_cast->_erase = false;
-				_movie->eraseCastMember(currentSprite->_castId);
-
-				currentSprite->setCast(currentSprite->_castId);
-				nextSprite->setCast(nextSprite->_castId);
-			}
-
 			// Only clean out the channel if we're moving to a different frame
 			if (withClean)
 				channel->setClean(nextSprite);
@@ -1877,8 +1878,12 @@ bool Score::refreshPointersForCastMemberID(CastMemberID id) {
 	bool hit = false;
 	for (auto &it : _channels) {
 		if (it->_sprite->_castId == id) {
+			const bool needsDraw = it->_needsDraw;
 			it->_sprite->_cast = nullptr;
 			it->setCast(id);
+			// Director 5 and 6 leave the picture of an erased member on the stage until something else is drawn there
+			if (!it->_sprite->_cast && g_director->getVersion() >= 500 && g_director->getVersion() < 700)
+				it->_needsDraw = needsDraw;
 			hit = true;
 		}
 	}

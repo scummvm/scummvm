@@ -3162,8 +3162,12 @@ void LB::b_erase(int nargs) {
 
 	if (eraseCast) {
 		eraseCast->_erase = true;
-		Common::Array<Channel *> channels = movie->getScore()->_channels;
 
+		// Director 5 and 6 do not redraw the sprites
+		if (g_director->getVersion() >= 500 && g_director->getVersion() < 700)
+			return;
+
+		Common::Array<Channel *> channels = movie->getScore()->_channels;
 		for (uint i = 0; i < channels.size(); i++) {
 			if (channels[i]->_sprite->_castId == d.asMemberID()) {
 				channels[i]->setDirty();
