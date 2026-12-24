@@ -18,6 +18,12 @@ scummvmAssertEqual(x, 2.5)
 put power(2, 8)
 put power(2, 8, 0)
 put power(2)
+
+-- Only numbers are accepted, except by sqrt()
+scummvmAssertEqual(power(2, 3), 8.0)
+scummvmAssertError set x = exp("1")
+scummvmAssertError set x = power(void, 3)
+scummvmAssertEqual(sqrt("4"), 2.0)
 updatestage
 
 -- Type conversion

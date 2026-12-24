@@ -597,21 +597,26 @@ void LB::b_abs(int nargs) {
 	g_lingo->push(res);
 }
 
-void LB::b_atan(int nargs) {
+// Texts are not converted to numbers here
+static double popNumber() {
 	Datum d = g_lingo->pop();
-	Datum res(atan(d.asFloat()));
+	if (d.type != INT && d.type != FLOAT)
+		g_lingo->lingoError("Number expected, not %s", d.type2str());
+	return d.asFloat();
+}
+
+void LB::b_atan(int nargs) {
+	Datum res(atan(popNumber()));
 	g_lingo->push(res);
 }
 
 void LB::b_cos(int nargs) {
-	Datum d = g_lingo->pop();
-	Datum res(cos(d.asFloat()));
+	Datum res(cos(popNumber()));
 	g_lingo->push(res);
 }
 
 void LB::b_exp(int nargs) {
-	Datum d = g_lingo->pop();
-	Datum res(exp(d.asFloat()));
+	Datum res(exp(popNumber()));
 	g_lingo->push(res);
 }
 
@@ -678,8 +683,7 @@ void LB::b_integer(int nargs) {
 }
 
 void LB::b_log(int nargs) {
-	Datum d = g_lingo->pop();
-	Datum res(log(d.asFloat()));
+	Datum res(log(popNumber()));
 	g_lingo->push(res);
 }
 
@@ -689,9 +693,9 @@ void LB::b_pi(int nargs) {
 }
 
 void LB::b_power(int nargs) {
-	Datum d1 = g_lingo->pop();
-	Datum d2 = g_lingo->pop();
-	Datum res(pow(d2.asFloat(), d1.asFloat()));
+	double exponent = popNumber();
+	double base = popNumber();
+	Datum res(pow(base, exponent));
 	g_lingo->push(res);
 }
 
@@ -709,8 +713,7 @@ void LB::b_random(int nargs) {
 }
 
 void LB::b_sin(int nargs) {
-	Datum d = g_lingo->pop();
-	Datum res(sin(d.asFloat()));
+	Datum res(sin(popNumber()));
 	g_lingo->push(res);
 }
 
@@ -743,8 +746,7 @@ void LB::b_sqrt(int nargs) {
 }
 
 void LB::b_tan(int nargs) {
-	Datum d = g_lingo->pop();
-	Datum res(tan(d.asFloat()));
+	Datum res(tan(popNumber()));
 	g_lingo->push(res);
 }
 
@@ -1730,7 +1732,7 @@ void LB::b_setProp(int nargs) {
 			if (index > 0) {
 				list.u.parr->arr[index - 1].v = value;
 			} else {
-				warning("b_setProp: Property not found");
+				g_lingo->lingoError("b_setProp: Property not found");
 			}
 		}
 		break;
