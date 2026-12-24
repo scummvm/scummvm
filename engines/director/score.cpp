@@ -1967,6 +1967,13 @@ void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Cha
 	DirectorSound *sound = _window->getSoundManager();
 	CastMemberID sound1 = _currentFrame->_mainChannels.sound1;
 	CastMemberID sound2 = _currentFrame->_mainChannels.sound2;
+	if (_version < kFileVer400) {
+		// Without a type the cell is empty, whatever the number is
+		if (!_currentFrame->_mainChannels.soundType1)
+			sound1 = CastMemberID();
+		if (!_currentFrame->_mainChannels.soundType2)
+			sound2 = CastMemberID();
+	}
 	for (int i = (int)_channels.size() - 1; i >= 0; i--) {
 		if (_channels[i]->hasSubChannels()) {
 			if (sound1.isNull())
