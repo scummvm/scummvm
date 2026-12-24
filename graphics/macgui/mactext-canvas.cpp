@@ -696,6 +696,23 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 		}
 
 		if (*s || lineBreakOnLineEnd) {
+			// Windows wraps the line after a blank which does not fit, the end of the paragraph is on the next line then
+			uint lastChunk = curTextLine->chunks.size() - 1;
+			while (lastChunk > 0 && curTextLine->chunks[lastChunk].text.empty())
+				lastChunk--;
+			const MacFontRun last = curTextLine->chunks[lastChunk];
+			if (_wordWrap && _maxWidth > 0 && !last.text.empty() && last.text.lastChar() == ' ' && _wm->_fontMan->isWindowsFont(last.fontId) &&
+					getLineWidth(curLine, true) > _maxWidth) {
+				MacTextLine emptyLine;
+				emptyLine.chunks.push_back(last);
+				emptyLine.chunks[0].text.clear();
+				emptyLine.indent = indentSize;
+				emptyLine.paragraphEnd = true;
+				curTextLine->paragraphEnd = false;
+				_text.insert_at(++curLine, emptyLine);
+				curTextLine = &_text[curLine];
+			}
+
 			// Add new line
 			D(9, "** splitString: new line");
 
