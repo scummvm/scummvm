@@ -971,6 +971,7 @@ bool Window::hasField(int field) {
 	case kTheDrawRect:
 	case kTheFileName:
 	case kTheModal:
+	case kTheName:
 	case kThePicture:
 	case kTheRect:
 	case kTheSourceRect:
@@ -987,6 +988,8 @@ bool Window::hasField(int field) {
 
 Datum Window::getField(int field) {
 	switch (field) {
+	case kTheName:
+		return getName();
 	case kTheTitle:
 		return _window->getTitle();
 	case kTheTitleVisible:
@@ -1025,6 +1028,10 @@ Datum Window::getField(int field) {
 
 void Window::setField(int field, const Datum &value) {
 	switch (field) {
+	case kTheName:
+		// Only for finding the window, the title stays
+		_name = value.asString();
+		break;
 	case kTheTitle:
 		setTitle(value.asString());
 		break;
