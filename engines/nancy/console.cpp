@@ -554,9 +554,12 @@ bool NancyConsole::Cmd_loadScene(int argc, const char **argv) {
 
 #ifdef ENABLE_NANCY_V4
 	// Nancy19 and later scenes are scripts, which can have a name instead of a
-	// number. One that can't be loaded leaves the player where they are.
-	if (g_nancy->getGameType() >= kGameTypeNancy19 && !Common::isDigit(argv[1][0])) {
-		NancySceneState.changeScene(Common::String(argv[1]), 0);
+	// number. One that can't be loaded leaves the player where they are. A
+	// number keeps its leading zeros, as in the names of the scenes of the
+	// Dossier games ("s0200").
+	if (g_nancy->getGameType() >= kGameTypeNancy19) {
+		const Common::String name = argv[1];
+		NancySceneState.changeScene(Common::isDigit(name[0]) ? "s" + name : name, 0);
 		return cmdExit(0, nullptr);
 	}
 #endif
