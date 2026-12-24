@@ -81,6 +81,9 @@ public:
 	/** Derive the bold and italic styles from the plain font, as Windows does */
 	void addStyle(bool bold, bool italic);
 
+	/** How much wider Windows measures any text than its characters are together */
+	int getOverhang() const { return _overhang; }
+
 	static WinFont *scaleFont(const WinFont *src, int newSize);
 private:
 	bool loadFromEXE(Common::WinResources *exe, const Common::Path &fileName, const WinFontDirEntry &dirEntry);
@@ -94,6 +97,7 @@ private:
 
 	uint16 _pixHeight;
 	uint16 _maxWidth;
+	uint16 _overhang;
 	uint16 _ascent;
 	uint16 _sizeInPoints;
 	uint16 _dpi;

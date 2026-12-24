@@ -45,6 +45,7 @@ void WinFont::close() {
 	_sizeInPoints = 0;
 	_dpi = 0;
 	_maxWidth = 0;
+	_overhang = 0;
 	_firstChar = 0;
 	_lastChar = 0;
 	_defaultChar = 0;
@@ -432,6 +433,7 @@ void WinFont::addStyle(bool bold, bool italic) {
 			glyph.charWidth++;
 	}
 	if (bold) {
+		_overhang++;
 		_maxWidth++;
 		_weight = 700;
 	}
@@ -476,6 +478,7 @@ WinFont *WinFont::scaleFont(const WinFont *src, int newSize) {
 
 	scaledFont->_pixHeight = (int)(roundf((float)src->_pixHeight * scale));
 	scaledFont->_maxWidth = (int)(roundf((float)src->_maxWidth * scale));
+	scaledFont->_overhang = src->_overhang;
 	scaledFont->_ascent = src->_ascent;
 	scaledFont->_firstChar = src->_firstChar;
 	scaledFont->_lastChar = src->_lastChar;

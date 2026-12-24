@@ -23,6 +23,7 @@
 #include "common/tokenizer.h"
 #include "common/unicode-bidi.h"
 
+#include "graphics/fonts/winfont.h"
 #include "graphics/macgui/mactext.h"
 
 namespace Graphics {
@@ -46,6 +47,12 @@ MacTextCanvas::~MacTextCanvas() {
 		delete t.table;
 		delete t.tableSurface;
 	}
+}
+
+// Windows adds it to the width of each run when it looks for the end of a line
+static int getOverhang(MacFontRun &run) {
+	const WinFont *font = run.text.empty() ? nullptr : dynamic_cast<const WinFont *>(run.getFont());
+	return font ? font->getOverhang() : 0;
 }
 
 // Adds the given string to the end of the last line/chunk
@@ -81,6 +88,11 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 	Common::Array<bool> lineContinuations;
 
 	int w = getLineWidth(curLine, true);
+	for (int i = 0; i < curChunk; i++)
+		w += getOverhang(_text[curLine].chunks[i]);
+	MacFontRun added = *chunk;
+	added.text = str;
+	const int runWidth = maxWidth - getOverhang(added);
 	D(9, "** chopChunk before wrap \"%s\"", Common::toPrintable(str.encode()).c_str());
 
 	// The fonts are indexed by the bytes of the encoded text
@@ -90,11 +102,11 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 
 	if (!encoded.empty() && encoded.size() == str.size() && Common::convertToU32String(encoded.c_str(), chunk->getEncoding()) == str) {
 		Common::Array<Common::String> encodedText;
-		chunk->getFont()->wordWrapText(encoded, maxWidth, encodedText, lineContinuations, w);
+		chunk->getFont()->wordWrapText(encoded, runWidth, encodedText, lineContinuations, w);
 		for (auto &line : encodedText)
 			text.push_back(Common::convertToU32String(line.c_str(), chunk->getEncoding()));
 	} else {
-		chunk->getFont()->wordWrapText(str, maxWidth, text, lineContinuations, w);
+		chunk->getFont()->wordWrapText(str, runWidth, text, lineContinuations, w);
 	}
 
 	// All blanks at a line break belong to the upper line
