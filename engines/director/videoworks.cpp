@@ -77,6 +77,28 @@ static uint32 getVWTempoPos(Cast *cast) {
 	return kVWHeaderPos + kVWRecordSize * (cast->_castArrayEnd - cast->_castArrayStart + 2);
 }
 
+// The player has its own resources open and those of the VWIR files next to it: fonts, pointers
+static void openResFilesVW(const Common::Path &movie) {
+	Common::ArchiveMemberList files;
+	SearchMan.listMatchingMembers(files, movie.getParent().appendComponent("*"));
+	for (auto &it : files) {
+		const Common::Path path = it->getPathInArchive();
+		Common::MacFinderInfo info;
+		if (g_director->_allSeenResFiles.contains(path) || !Common::MacResManager::getFileFinderInfo(path, info))
+			continue;
+		if (info.type != MKTAG('V', 'W', 'I', 'R') && (info.type != MKTAG('A', 'P', 'P', 'L') || info.creator != MKTAG('M', 'M', 'T', 'E')))
+			continue;
+
+		Common::SharedPtr<Archive> archive(new MacArchive());
+		if (!archive->openFile(path))
+			continue;
+		debugC(1, kDebugLoading, "openResFilesVW(): %s", path.toString().c_str());
+		g_director->_allSeenResFiles.setVal(path, archive);
+		g_director->addArchiveToOpenList(path);
+		g_director->_wm->_fontMan->loadFonts(path);
+	}
+}
+
 bool Cast::loadConfigVW() {
 	// VideoWorks II also plays the movies of VideoWorks 1
 	Common::MacFinderInfo info;
@@ -85,6 +107,8 @@ bool Cast::loadConfigVW() {
 		_version = kFileVer010;
 	else
 		_version = kFileVer020;
+
+	openResFilesVW(_castArchive->getPathName());
 
 	_frameRate = 15;
 	_movieRect = Common::Rect(512, 342);
