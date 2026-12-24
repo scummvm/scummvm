@@ -1407,6 +1407,9 @@ Common::CodePage detectFontEncoding(Common::Platform platform, uint16 fontId) {
 }
 
 int charToNum(Common::u32char_type_t ch) {
+	if (ch < 0x80)	// Same in all encodings
+		return ch;
+
 	Common::String encodedCh = Common::U32String(ch).encode(g_director->getPlatformEncoding());
 	int res = 0;
 	while (encodedCh.size()) {
@@ -1849,21 +1852,44 @@ static int getCharOrder(Common::u32char_type_t ch) {
 	return num;
 }
 
+// The variants of a letter follow each other in the order tables. This gives the
+// first one of them, and other characters unchanged.
+static int getBaseOrder(int order) {
+	if (getCharOrder('a') > getCharOrder('B'))	// Plain order of the codes
+		return order;
+
+	int base = order;
+	for (int c = 'A'; c <= 'Z'; c++) {
+		int first = MIN(getCharOrder(c), getCharOrder(c + 'a' - 'A'));
+		if (order < first)
+			return base;
+		base = first;
+	}
+	return order <= MAX(getCharOrder('Z'), getCharOrder('z')) ? base : order;
+}
+
 int compareStringOrder(const Common::String &s1, const Common::String &s2) {
 	Common::U32String u32S1 = s1.decode(Common::kUtf8);
 	Common::U32String u32S2 = s2.decode(Common::kUtf8);
 	const Common::u32char_type_t *p1 = u32S1.c_str();
 	const Common::u32char_type_t *p2 = u32S2.c_str();
 
+	// Case and accents count only if there is no other difference
+	int res = 0;
 	int c1, c2;
 	do {
 		c1 = getCharOrder(*p1);
 		c2 = getCharOrder(*p2);
-		p1++;
-		p2++;
-	} while (c1 == c2 && (c1 || c2));
+		if (c1 != c2) {
+			int b1 = getBaseOrder(c1), b2 = getBaseOrder(c2);
+			if (b1 != b2)
+				return b1 - b2;
+			if (!res)
+				res = c1 - c2;
+		}
+	} while (*p1++ && *p2++);
 
-	return c1 - c2;
+	return res;
 }
 
 static int getCharEquality(Common::u32char_type_t ch) {
