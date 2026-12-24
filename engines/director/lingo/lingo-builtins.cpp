@@ -2716,7 +2716,10 @@ void LB::b_shutDown(int nargs) {
 }
 
 void LB::b_startTimer(int nargs) {
-	g_director->getCurrentMovie()->_lastTimerReset = g_director->getMacTicks();
+	// Also resets the lastClick, lastEvent, lastKey and lastRoll
+	Movie *movie = g_director->getCurrentMovie();
+	movie->_lastTimerReset = g_director->getMacTicks();
+	movie->_lastClickReset = movie->_lastEventTime = movie->_lastKeyTime = movie->_lastRollTime = movie->_lastTimerReset;
 }
 
 void LB::b_stopEvent(int nargs) {

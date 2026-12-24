@@ -268,6 +268,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			_lastEventTime = g_director->getMacTicks();
 			_lastClickTime2 = _lastClickTime;
 			_lastClickTime = _lastEventTime;
+			_lastClickReset = _lastEventTime;
 			_lastClickPos = pos;
 			if (_timeOutMouse)
 				_lastTimeOut = _lastEventTime;

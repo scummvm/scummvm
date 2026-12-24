@@ -174,6 +174,7 @@ public:
 	uint32 _lastRollTime;
 	uint32 _lastClickTime;
 	uint32 _lastClickTime2;
+	uint32 _lastClickReset;		// For the lastClick, startTimer resets it as well
 	Common::Point _lastClickPos;
 	Common::Point _lastMousePos;
 	uint32 _lastKeyTime;

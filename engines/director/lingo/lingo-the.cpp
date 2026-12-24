@@ -731,7 +731,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d.u.s = score->getLabelList();
 		break;
 	case kTheLastClick:
-		d = (int)(_vm->getMacTicks() - movie->_lastClickTime);
+		d = (int)(_vm->getMacTicks() - movie->_lastClickReset);
 		break;
 	case kTheLastEvent:
 		d = (int)(_vm->getMacTicks() - movie->_lastEventTime);
