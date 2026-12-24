@@ -853,7 +853,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 			if (spriteId) {
 				d = score->getSpriteById(spriteId)->_castId.toMultiplex();
 			} else {
-				d = 0;
+				d = -1;
 			}
 		}
 		break;
