@@ -581,6 +581,13 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 		replaceWidget(previousCastId, dimsChanged || spriteTypeChanged);
 	}
 
+	// The first widget of a video has the size of the score, the real one is known since the file was opened
+	if (_widget && _sprite->_cast && _sprite->_cast->_type == kCastDigitalVideo) {
+		const Common::Rect bbox = getBbox(true);
+		if (_widget->_dims.width() != bbox.width() || _widget->_dims.height() != bbox.height())
+			replaceWidget(CastMemberID(), true);
+	}
+
 	updateTextCast();
 	updateGlobalAttr();
 
