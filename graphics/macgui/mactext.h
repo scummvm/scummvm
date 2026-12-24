@@ -241,6 +241,7 @@ private:
 	bool isCutAllowed();
 
 	void recalcDims();
+	void createMasks();
 
 	void drawSelection(int xoff, int yoff);
 	void updateCursorPos();
@@ -288,8 +289,8 @@ private:
 	ManagedSurface *_cursorSurface;
 	ManagedSurface *_cursorSurface2;
 
-	ManagedSurface *_glyphMaskSurface;
-	ManagedSurface *_charBoxMaskSurface;
+	ManagedSurface *_glyphMaskSurface = nullptr;
+	ManagedSurface *_charBoxMaskSurface = nullptr;
 
 	int _editableRow;
 

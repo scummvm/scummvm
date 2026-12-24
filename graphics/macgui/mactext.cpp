@@ -225,10 +225,7 @@ void MacText::init(uint32 fgcolor, uint32 bgcolor, int maxWidth, TextAlign textA
 		}
 	}
 
-	_charBoxMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
-	_charBoxMaskSurface->clear(0);
-	_glyphMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
-	_glyphMaskSurface->clear(0);
+	createMasks();
 
 	_selEnd = -1;
 	_selStart = -1;
@@ -293,9 +290,6 @@ MacText::~MacText() {
 		_wm->setActiveWidget(nullptr);
 
 	g_system->getTimerManager()->removeTimerProc(&cursorTimerHandler);
-
-	_charBoxMaskSurface->free();
-	_glyphMaskSurface->free();
 
 	delete _cursorRect;
 	delete _cursorSurface;
@@ -836,19 +830,7 @@ void MacText::recalcDims() {
 			_fullRefresh = true;
 			_contentIsDirty = true;
 
-			if (_charBoxMaskSurface) {
-				_charBoxMaskSurface->free();
-				delete _charBoxMaskSurface;
-				_charBoxMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
-				_charBoxMaskSurface->clear(0);
-			}
-
-			if (_glyphMaskSurface) {
-				_glyphMaskSurface->free();
-				delete _glyphMaskSurface;
-				_glyphMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
-				_glyphMaskSurface->clear(0);
-			}
+			createMasks();
 		}
 	}
 }
@@ -933,10 +915,20 @@ void MacText::resize(int w, int h) {
 		_composeSurface = new ManagedSurface(w, h, _wm->_pixelformat);
 		_dims.right = _dims.left + w;
 		_dims.bottom = _dims.top + h;
+		createMasks();
 
 		_contentIsDirty = true;
 		_fullRefresh = true;
 	}
+}
+
+void MacText::createMasks() {
+	delete _charBoxMaskSurface;
+	delete _glyphMaskSurface;
+	_charBoxMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
+	_glyphMaskSurface = new ManagedSurface(_dims.width(), _dims.height(), Graphics::PixelFormat::createFormatCLUT8());
+	_charBoxMaskSurface->clear(0);
+	_glyphMaskSurface->clear(0);
 }
 
 void MacText::appendText(const Common::U32String &str, int fontId, int fontSize, int fontSlant, bool skipAdd) {
