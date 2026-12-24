@@ -4119,7 +4119,9 @@ void LB::b_zoomBox(int nargs) {
 	// Looks for endSprite in the current frame, otherwise
 	// Looks for endSprite in the next frame (before D5)
 	const bool isOldVersion = g_director->getVersion() < 500;
-	Common::Rect endRect = score->_channels[endSpriteId]->getBbox();
+	Common::Rect endRect;
+	if (g_director->getVersion() >= 100)	// VideoWorks always takes the next frame
+		endRect = score->_channels[endSpriteId]->getBbox();
 	if (endRect.isEmpty() && isOldVersion) {
 		if ((uint)curFrame + 1 < score->getFramesNum()) {
 			Frame *nextFrame = score->getFrameData(curFrame + 1);

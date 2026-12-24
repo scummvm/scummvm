@@ -602,6 +602,12 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return Common::String::format("go marker(%s)", value.c_str());
 	}
 
+	if (command == "zoombox") {
+		const Common::String start = expression(nextVWWord(args));
+		const Common::String end = expression(args);
+		return start.empty() || end.empty() ? "" : Common::String::format("zoomBox %s, %s", start.c_str(), end.c_str());
+	}
+
 	if (command == "puppet" || command == "immediate") {
 		if (!nextVWWord(args).equalsIgnoreCase("sprite"))
 			return "";
