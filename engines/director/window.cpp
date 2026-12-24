@@ -818,7 +818,7 @@ void Window::loadNewSharedCast(Cast *previousSharedCast) {
 }
 
 bool Window::loadNextMovie() {
-	_soundManager->changingMovie();
+	getSoundManager()->changingMovie(this);
 	_newMovieStarted = true;
 	_newMovieFirstDraw = true;
 	_currentPath = Common::firstPathComponents(_nextMovie.movie, g_director->_dirSeparator);

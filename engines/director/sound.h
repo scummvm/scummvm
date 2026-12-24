@@ -144,6 +144,7 @@ struct SoundID {
 
 // A sound which waits in the playlist of a channel, D7+
 struct QueuedSound {
+	Window *window = nullptr;	// The one whose movie has the member
 	CastMemberID member;
 	int loopCount = -1;	// 0 is forever, -1 is as set in the cast member
 	int startTime = 0;	// in ms
@@ -169,6 +170,7 @@ Datum getCuePointTimes(const Common::Array<CuePoint> &cuePoints);
 struct SoundChannel {
 	Audio::SoundHandle handle;
 	SoundID lastPlayedSound;
+	Window *window = nullptr; // The window which has started the sound
 	bool stopOnZero; // Should the sound be stopped when the channel contains cast member 0?
 	bool fromLastMovie; // Was this sound carried over from a movie switch?
 	byte volume;
@@ -179,6 +181,7 @@ struct SoundChannel {
 
 	// a non-zero sound ID if the channel is a puppet. i.e. it's controlled by lingo
 	SoundID puppet;
+	Window *puppetWindow = nullptr; // The window which has set the puppet
 	bool newPuppet;
 
 	// this indicate whether the sound is playing across the movie. Because the cast name may be the same while the actual sounds are changing.
@@ -235,7 +238,7 @@ public:
 	void playFPlaySound();
 	void setSoundEnabled(bool enabled);
 	void systemBeep();
-	void changingMovie();
+	void changingMovie(Window *window);
 
 	void loadSampleSounds(uint type);
 	void unloadSampleSounds();
@@ -264,6 +267,7 @@ public:
 	void setChannelFaderR(int soundChannel, uint8 faderR);
 	void stopSound(int soundChannel);
 	void stopSound();
+	void stopSoundsOf(Window *window);
 	void setChannelDefaultVolume(int soundChannel);
 	void setChannelPitchShift(int soundChannel, int pitchShiftPercent);
 
@@ -288,6 +292,7 @@ private:
 	void setChannelVolumeInternal(int soundChannel, uint8 volume);
 	bool assertChannel(int soundChannel);
 	void cancelFade(int soundChannel);
+	Movie *getMovie(int soundChannel);
 };
 
 // The synthesizer of VideoWorks, also in Director 1 and 2: one voice, controlled at each tick

@@ -239,7 +239,7 @@ void DirectorEngine::forgetWindow(Window *window) {
 			return;
 	}
 	window->setVisible(false, true);
-	window->getSoundManager()->stopSound();
+	window->getSoundManager()->stopSoundsOf(window);
 	_windowsToForget.push_back(window);
 }
 

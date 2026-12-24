@@ -143,6 +143,7 @@ static bool isSound(const CastMemberID &id) {
 // members are ignored.
 static bool addSound(const Datum &d, Common::Array<QueuedSound> &playList) {
 	QueuedSound sound;
+	sound.window = g_director->getCurrentWindow();
 	bool hasMember = d.type == CASTREF;
 	if (hasMember) {
 		sound.member = d.asMemberID();
