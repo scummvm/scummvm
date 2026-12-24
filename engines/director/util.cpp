@@ -1407,7 +1407,7 @@ Common::CodePage detectFontEncoding(Common::Platform platform, uint16 fontId) {
 }
 
 int charToNum(Common::u32char_type_t ch) {
-	if (ch < 0x80)	// Same in all encodings
+	if (ch < 0x80 || g_director->getVersion() >= 1100)	// Same in all encodings, D11 and later use Unicode
 		return ch;
 
 	Common::String encodedCh = Common::U32String(ch).encode(g_director->getPlatformEncoding());
@@ -1420,6 +1420,9 @@ int charToNum(Common::u32char_type_t ch) {
 }
 
 Common::u32char_type_t numToChar(int num) {
+	if (g_director->getVersion() >= 1100)
+		return num;
+
 	Common::String encodedCh;
 	while (num) {
 		encodedCh.insertChar((char)(num & 0xFF), 0);
@@ -1839,7 +1842,7 @@ const byte equalityTableD3macJa[256] = {
 static int getCharOrder(Common::u32char_type_t ch) {
 	int num = charToNum(ch);
 
-	if (num > 255)
+	if (num > 255 || g_director->getVersion() >= 1100)
 		return num;
 
 	Common::Platform pl = g_director->getPlatform();
@@ -1866,9 +1869,6 @@ static int getCharOrder(Common::u32char_type_t ch) {
 
 	if (pl == Common::kPlatformWindows && lang != Common::JA_JPN && version < 1100)
 		return orderTableD8win[num];
-
-	if (pl == Common::kPlatformWindows && lang != Common::JA_JPN && version >= 1100)
-		return num;
 
 	warning("BUILDBOT: No char order table for Director version: %d-%s", version, Common::getLanguageCode(lang));
 
@@ -1943,6 +1943,29 @@ int compareStringOrder(const Common::String &s1, const Common::String &s2) {
 
 static int getCharEquality(Common::u32char_type_t ch) {
 	int num = charToNum(ch);
+
+	if (g_director->getVersion() >= 1100) {
+		// Director has its own idea of the case of letters since it uses Unicode
+		switch (num) {
+		case 0x9a:
+		case 0x9c:
+		case 0xe0:
+		case 0xf1:
+		case 0xf2:
+		case 0xf3:
+		case 0xff:
+			return num;
+		case 0x152:
+		case 0x153:
+			return 0xf2;
+		case 0x161:
+			return 0x160;
+		case 0x17e:
+			return 0xf3;
+		default:
+			return num > 255 ? num : equalityTableD6win[num];
+		}
+	}
 
 	if (num > 255)
 		return num;
