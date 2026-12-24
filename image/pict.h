@@ -89,20 +89,82 @@ public:
 private:
 	Common::Rect _imageRect;
 	Graphics::Palette _palette;
-	byte _penPattern[8];
-	Common::Point _currentPenPosition;
 	Graphics::Surface *_outputSurface;
 	uint16 _opcode;
 	bool _continueParsing;
 	bool _isQuickTime;
 	int _version;
 
+	// The state of QuickDraw
+	struct Color {
+		byte r, g, b;
+	};
+
+	struct Pattern {
+		byte data[8];
+	};
+
+	// In the coordinates of the surface. The mask has the size of the picture, it is empty for rectangles
+	struct Region {
+		Common::Rect bounds;
+		Common::Array<byte> mask;
+		int width;
+
+		Region() : bounds(-0x8000, -0x8000, 0x7fff, 0x7fff), width(0) {}
+		bool isRect() const { return mask.empty(); }
+		bool contains(int x, int y) const { return bounds.contains(x, y) && (isRect() || (x >= 0 && x < width && y >= 0 && y * width + x < (int)mask.size() && mask[y * width + x])); }
+		void intersect(const Region &region);
+	};
+
+	Common::Rect _frame; // What the surface shows
+	Region _clip;
+	Color _foreColor, _backColor, _opColor;
+	Pattern _backPattern, _penPattern, _fillPattern;
+	Common::Point _penPosition, _penSize, _ovalSize;
+	uint _penMode;
+	Common::Rect _lastRect;
+	int16 _startAngle, _arcAngle;
+	Common::Array<Common::Point> _lastPolygon;
+	Region _lastRegion;
+
+	// As long as there is nothing else than a PixMap, it is the surface itself
+	bool _isPixMapOnly;
+	Common::Rect _pixMapRect;
+	uint _pixMapMode;
+	Region _pixMapClip;
+
+	Common::Array<byte> _mask;
+	Common::Rect _maskRect;
+
 	// Utility Functions
 	static Common::Rect readRect(Common::SeekableReadStream &stream);
+	static Common::Point readPoint(Common::SeekableReadStream &stream);
+	static Color readColor(Common::SeekableReadStream &stream);
+	void readRegion(Common::SeekableReadStream &stream, Region &region);
 	static void readColorTable(Common::SeekableReadStream &stream, Graphics::Palette &palette);
 	Graphics::Surface *readPixels(Common::SeekableReadStream &stream, const PixMap &pixMap, const Common::Rect &srcRect, bool packed);
-	void skipDrawingOpcode(Common::SeekableReadStream &stream, uint16 opcode);
+	void skipOpcode(Common::SeekableReadStream &stream);
 	void decodeCompressedQuickTime(Common::SeekableReadStream &stream);
+
+	// Drawing
+	class Pen;
+	Common::Rect toSurface(const Common::Rect &rect) const;
+	bool prepareSurface();
+	void createPalette();
+	static Color getColor(const Graphics::Surface &surface, const Graphics::Palette &palette, int x, int y);
+	uint32 findColor(const Color &color);
+	void setColor(int x, int y, const Color &color);
+	void drawColor(int x, int y, const Color &src, uint mode);
+	void drawBit(int x, int y, bool bit, uint mode);
+	void drawBitMap(const Graphics::Surface &bitMap, const Common::Rect &dst, uint mode, const Region &clip);
+	void drawPixMap(const Graphics::Surface &pixMap, const Graphics::Palette &palette, const Common::Rect &dst, uint mode, const Region &clip);
+	void fillMask(int left, int top, int right, int bottom, byte value = 1);
+	void paintMask(const Pattern &pattern, uint mode);
+	void drawLine(const Common::Point &start, const Common::Point &end);
+	void drawRoundRect(const Common::Point &ovalSize, bool isFrame);
+	void cutArc();
+	void drawPolygon(bool isFrame);
+	void drawRegion(bool isFrame);
 
 	// Opcodes
 	typedef void (PICTDecoder::*OpcodeProcPICT)(Common::SeekableReadStream &stream);
@@ -121,12 +183,18 @@ private:
 	DECLARE_OPCODE(o_txFont);
 	DECLARE_OPCODE(o_txFace);
 	DECLARE_OPCODE(o_pnSize);
-	DECLARE_OPCODE(o_pnPat);
+	DECLARE_OPCODE(o_pnMode);
+	DECLARE_OPCODE(o_pattern);
+	DECLARE_OPCODE(o_pixPat);
+	DECLARE_OPCODE(o_ovSize);
+	DECLARE_OPCODE(o_origin);
+	DECLARE_OPCODE(o_oldColor);
+	DECLARE_OPCODE(o_rgbColor);
 	DECLARE_OPCODE(o_txSize);
 	DECLARE_OPCODE(o_txRatio);
 	DECLARE_OPCODE(o_versionOp);
-	DECLARE_OPCODE(o_shortLine);
-	DECLARE_OPCODE(o_shortLineFrom);
+	DECLARE_OPCODE(o_line);
+	DECLARE_OPCODE(o_shape);
 	DECLARE_OPCODE(o_longText);
 	DECLARE_OPCODE(o_bits);
 	DECLARE_OPCODE(o_shortComment);

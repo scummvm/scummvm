@@ -22,11 +22,13 @@
 #include "image/pict.h"
 #include "image/codecs/codec.h"
 
+#include "common/algorithm.h"
 #include "common/debug.h"
 #include "common/endian.h"
 #include "common/stream.h"
 #include "common/substream.h"
 #include "common/textconsole.h"
+#include "graphics/primitives.h"
 #include "graphics/surface.h"
 
 namespace Image {
@@ -34,11 +36,27 @@ namespace Image {
 // Broken data must not lead to huge surfaces
 static const int kMaxPixels = 0x2000000;
 
+// The transfer modes with a pattern as source are the same ones plus 8
+enum {
+	kModeCopy = 0,
+	kModeXor = 2,
+	kModePatCopy = 8,
+	kModeBlend = 32,
+	kModeAddPin = 33,
+	kModeAddOver = 34,
+	kModeSubPin = 35,
+	kModeTransparent = 36,
+	kModeAdMax = 37,
+	kModeSubOver = 38,
+	kModeAdMin = 39
+};
+
 // The PICT code is based off of the QuickDraw specs:
 // https://developer.apple.com/library/archive/documentation/mac/QuickDraw/QuickDraw-461.html
 // https://developer.apple.com/library/archive/documentation/mac/QuickDraw/QuickDraw-269.html
 
-PICTDecoder::PICTDecoder() : _outputSurface(nullptr), _palette(0), _opcode(0), _isQuickTime(false), _version(2) {
+PICTDecoder::PICTDecoder() : _outputSurface(nullptr), _palette(0), _opcode(0), _isQuickTime(false), _version(2),
+		_isPixMapOnly(false), _pixMapMode(0), _penMode(kModePatCopy), _startAngle(0), _arcAngle(0) {
 }
 
 PICTDecoder::~PICTDecoder() {
@@ -53,6 +71,8 @@ void PICTDecoder::destroy() {
 	}
 
 	_palette.clear();
+	_mask.clear();
+	_isPixMapOnly = false;
 }
 
 #define OPCODE(a, b, c) _opcodes.push_back(PICTOpcode(a, &PICTDecoder::b, c))
@@ -60,17 +80,35 @@ void PICTDecoder::destroy() {
 void PICTDecoder::setupOpcodes() {
 	OPCODE(0x0000, o_nop, "NOP");
 	OPCODE(0x0001, o_clip, "Clip");
+	OPCODE(0x0002, o_pattern, "BkPat");
 	OPCODE(0x0003, o_txFont, "TxFont");
 	OPCODE(0x0004, o_txFace, "TxFace");
 	OPCODE(0x0007, o_pnSize, "PnSize");
-	OPCODE(0x0009, o_pnPat, "PnPat");
+	OPCODE(0x0008, o_pnMode, "PnMode");
+	OPCODE(0x0009, o_pattern, "PnPat");
+	OPCODE(0x000A, o_pattern, "FillPat");
+	OPCODE(0x000B, o_ovSize, "OvSize");
+	OPCODE(0x000C, o_origin, "Origin");
 	OPCODE(0x000D, o_txSize, "TxSize");
+	OPCODE(0x000E, o_oldColor, "FgColor");
+	OPCODE(0x000F, o_oldColor, "BkColor");
 	OPCODE(0x0010, o_txRatio, "TxRatio");
 	OPCODE(0x0011, o_versionOp, "VersionOp");
+	OPCODE(0x0012, o_pixPat, "BkPixPat");
+	OPCODE(0x0013, o_pixPat, "PnPixPat");
+	OPCODE(0x0014, o_pixPat, "FillPixPat");
+	OPCODE(0x001A, o_rgbColor, "RGBFgCol");
+	OPCODE(0x001B, o_rgbColor, "RGBBkCol");
+	OPCODE(0x001C, o_nop, "HiliteMode");
 	OPCODE(0x001E, o_nop, "DefHilite");
-	OPCODE(0x0022, o_shortLine, "ShortLine");
-	OPCODE(0x0023, o_shortLineFrom, "ShortLineFrom");
+	OPCODE(0x001F, o_rgbColor, "OpColor");
+	OPCODE(0x0020, o_line, "Line");
+	OPCODE(0x0021, o_line, "LineFrom");
+	OPCODE(0x0022, o_line, "ShortLine");
+	OPCODE(0x0023, o_line, "ShortLineFrom");
 	OPCODE(0x0028, o_longText, "LongText");
+	for (uint16 op = 0x0030; op < 0x0090; op++)
+		OPCODE(op, o_shape, "Shape");
 	OPCODE(0x0090, o_bits, "BitsRect");
 	OPCODE(0x0091, o_bits, "BitsRgn");
 	OPCODE(0x0098, o_bits, "PackBitsRect");
@@ -91,35 +129,21 @@ void PICTDecoder::o_nop(Common::SeekableReadStream &) {
 	// Nothing to do
 }
 
-// The data of the drawing opcodes which are not supported must not be taken for further opcodes
-void PICTDecoder::skipDrawingOpcode(Common::SeekableReadStream &stream, uint16 opcode) {
-	int size = 0;
+// The data of an unsupported opcode must not be taken for further opcodes
+void PICTDecoder::skipOpcode(Common::SeekableReadStream &stream) {
+	int64 size = 0;
 
-	switch (opcode) {
+	switch (_opcode) {
 	case 0x0005:	// TxMode
-	case 0x0008:	// PnMode
 	case 0x0015:	// PnLocHFrac
 	case 0x0016:	// ChExtra
 		size = 2;
 		break;
 	case 0x0006:	// SpExtra
-	case 0x000B:	// OvSize
-	case 0x000C:	// Origin
-	case 0x000E:	// FgColor
-	case 0x000F:	// BkColor
-	case 0x0021:	// LineFrom
 		size = 4;
 		break;
-	case 0x001A:	// RGBFgCol
-	case 0x001B:	// RGBBkCol
 	case 0x001D:	// HiliteColor
-	case 0x001F:	// OpColor
 		size = 6;
-		break;
-	case 0x0002:	// BkPat
-	case 0x000A:	// FillPat
-	case 0x0020:	// Line
-		size = 8;
 		break;
 	case 0x0029:	// DHText
 	case 0x002A:	// DVText
@@ -130,22 +154,14 @@ void PICTDecoder::skipDrawingOpcode(Common::SeekableReadStream &stream, uint16 o
 		stream.skip(2);
 		size = stream.readByte();
 		break;
-	case 0x002C:	// FontName
-	case 0x002D:	// LineJustify
-	case 0x002E:	// GlyphState
-		size = stream.readUint16BE();
-		break;
 	default:
-		if (opcode >= 0x0030 && opcode < 0x0090) {
-			// Eight opcodes with a new shape, then eight with the same one as before
-			const bool isSame = opcode & 8;
-			if (opcode < 0x0060)		// Rectangle, round rectangle, oval
-				size = isSame ? 0 : 8;
-			else if (opcode < 0x0070)	// Arc, the angles are always there
-				size = isSame ? 4 : 12;
-			else if (!isSame)		// Polygon, region
-				size = MAX<int>(stream.readUint16BE() - 2, 0);
-		}
+		// The ranges are reserved, but the size of the data is defined
+		if ((_opcode >= 0x0024 && _opcode <= 0x002F) || (_opcode >= 0x0092 && _opcode <= 0x00AF))
+			size = stream.readUint16BE();
+		else if ((_opcode >= 0x00D0 && _opcode <= 0x00FE) || _opcode >= 0x8100)
+			size = stream.readUint32BE();
+		else if (_opcode >= 0x0100 && _opcode < 0x8000)
+			size = (_opcode >> 8) * 2;
 		break;
 	}
 
@@ -153,21 +169,7 @@ void PICTDecoder::skipDrawingOpcode(Common::SeekableReadStream &stream, uint16 o
 }
 
 void PICTDecoder::o_clip(Common::SeekableReadStream &stream) {
-	// Ignore
-	int size = stream.readUint16BE();
-	debugC(3, kDebugLevelGGraphics, "CLIP: size is %d", size);
-	if (size >= 10) {
-		int x1 = stream.readSint16BE();
-		int y1 = stream.readSint16BE();
-		int x2 = stream.readSint16BE();
-		int y2 = stream.readSint16BE();
-		debugC(3, kDebugLevelGGraphics, "CLIP: RECT encountered: %d %d %d %d", x1, y1, x2, y2);
-		stream.skip(size - 10);
-		debugC(3, kDebugLevelGGraphics, "CLIP: skipped %d bytes", size - 10);
-	} else {
-		stream.skip(size - 2);
-		debugC(3, kDebugLevelGGraphics, "CLIP: skipped %d bytes", size - 2);
-	}
+	readRegion(stream, _clip);
 }
 
 void PICTDecoder::o_txFont(Common::SeekableReadStream &stream) {
@@ -181,15 +183,85 @@ void PICTDecoder::o_txFace(Common::SeekableReadStream &stream) {
 }
 
 void PICTDecoder::o_pnSize(Common::SeekableReadStream &stream) {
-	// Ignore
-	stream.readUint16BE();
-	stream.readUint16BE();
+	_penSize = readPoint(stream);
 }
 
-void PICTDecoder::o_pnPat(Common::SeekableReadStream &stream) {
-	for (int i = 0; i < 8; i++) {
-		_penPattern[i] = stream.readByte();
+void PICTDecoder::o_pnMode(Common::SeekableReadStream &stream) {
+	_penMode = stream.readUint16BE();
+}
+
+void PICTDecoder::o_pattern(Common::SeekableReadStream &stream) {
+	Pattern &pattern = (_opcode == 0x0002 || _opcode == 0x0012) ? _backPattern : (_opcode == 0x0009 || _opcode == 0x0013) ? _penPattern : _fillPattern;
+	stream.read(pattern.data, sizeof(pattern.data));
+}
+
+void PICTDecoder::o_pixPat(Common::SeekableReadStream &stream) {
+	// Draw with the pattern for black and white, which is always there too
+	const uint16 type = stream.readUint16BE();
+	o_pattern(stream);
+
+	if (type == 2) {
+		readColor(stream);
+	} else {
+		const PixMap pixMap = readPixMap(stream, false);
+		Graphics::Palette palette(0);
+		readColorTable(stream, palette);
+		Graphics::Surface *pixels = readPixels(stream, pixMap, pixMap.bounds, true);
+		if (pixels) {
+			pixels->free();
+			delete pixels;
+		}
 	}
+}
+
+void PICTDecoder::o_ovSize(Common::SeekableReadStream &stream) {
+	_ovalSize = readPoint(stream);
+}
+
+void PICTDecoder::o_origin(Common::SeekableReadStream &stream) {
+	const int16 dh = stream.readSint16BE();
+	const int16 dv = stream.readSint16BE();
+	_frame.translate(dh, dv);
+}
+
+void PICTDecoder::o_oldColor(Common::SeekableReadStream &stream) {
+	// The colors of the original QuickDraw, as Color QuickDraw shows them
+	Color color;
+	const uint32 oldColor = stream.readUint32BE();
+
+	switch (oldColor) {
+	case 69:
+		color = { 0xFC, 0xF3, 0x05 };
+		break;
+	case 137:
+		color = { 0xF2, 0x08, 0x84 };
+		break;
+	case 205:
+		color = { 0xDD, 0x08, 0x06 };
+		break;
+	case 273:
+		color = { 0x02, 0xAB, 0xEA };
+		break;
+	case 341:
+		color = { 0x00, 0x80, 0x11 };
+		break;
+	case 409:
+		color = { 0x00, 0x00, 0xD4 };
+		break;
+	default:	// 33 is black and 30 is white. The first bit is the one for black and white screens
+		color.r = color.g = color.b = (oldColor & 1) ? 0 : 0xFF;
+		break;
+	}
+
+	if (_opcode == 0x000E)
+		_foreColor = color;
+	else
+		_backColor = color;
+}
+
+void PICTDecoder::o_rgbColor(Common::SeekableReadStream &stream) {
+	Color &color = (_opcode == 0x001A) ? _foreColor : (_opcode == 0x001B) ? _backColor : _opColor;
+	color = readColor(stream);
 }
 
 void PICTDecoder::o_txSize(Common::SeekableReadStream &stream) {
@@ -207,56 +279,102 @@ void PICTDecoder::o_txRatio(Common::SeekableReadStream &stream) {
 
 void PICTDecoder::o_versionOp(Common::SeekableReadStream &stream) {
 	// We only support v2 extended
-	if (stream.readUint16BE() != 0x02FF)
-		error("Unknown PICT version");
-	else
-		_version = 2;
+	if (stream.readUint16BE() != 0x02FF) {
+		warning("PICTDecoder: Unknown PICT version");
+		_continueParsing = false;
+	}
 }
 
 void PICTDecoder::o_versionOp1(Common::SeekableReadStream& stream) {
 	_version = 1;
 }
 
-void PICTDecoder::o_shortLine(Common::SeekableReadStream &stream) {
-	// Read the pen location (pnLoc)
-	int16 pnLocX = stream.readSint16BE();
-	int16 pnLocY = stream.readSint16BE();
+void PICTDecoder::o_line(Common::SeekableReadStream &stream) {
+	if (_opcode == 0x0020 || _opcode == 0x0022)
+		_penPosition = readPoint(stream);
 
-	// Update the current pen position
-	_currentPenPosition.x = pnLocX;
-	_currentPenPosition.y = pnLocY;
+	Common::Point end;
+	if (_opcode < 0x0022) {
+		end = readPoint(stream);
+	} else {
+		end.x = _penPosition.x + stream.readSByte();
+		end.y = _penPosition.y + stream.readSByte();
+	}
 
-	// Read the relative coordinates for the end of the line (dh, dv)
-	int8 dh = stream.readByte(); // Delta horizontal
-	int8 dv = stream.readByte(); // Delta vertical
+	if (prepareSurface()) {
+		drawLine(_penPosition, end);
+		paintMask(_penPattern, _penMode);
+	}
 
-	// Calculate the end position of the line
-	int16 endX = pnLocX + dh;
-	int16 endY = pnLocY + dv;
-
-	// Draw the line from the current pen location to the new position
-	//drawLine(pnLocX, pnLocY, endX, endY);
-
-	// Update the pen position
-	_currentPenPosition.x = endX;
-	_currentPenPosition.y = endY;
+	_penPosition = end;
 }
 
-void PICTDecoder::o_shortLineFrom(Common::SeekableReadStream &stream) {
-	// Read the relative coordinates (dh, dv)
-	int8 dh = stream.readByte(); // Delta horizontal
-	int8 dv = stream.readByte(); // Delta vertical
+// Rectangles, round rectangles, ovals, arcs, polygons and regions
+void PICTDecoder::o_shape(Common::SeekableReadStream &stream) {
+	const int shape = _opcode >> 4;
+	const int verb = _opcode & 7;
+	const bool isSame = _opcode & 8;	// The same shape as last time
 
-	// Calculate the new pen position
-	int16 newX = _currentPenPosition.x + dh;
-	int16 newY = _currentPenPosition.y + dv;
+	if (shape <= 6) {
+		if (!isSame)
+			_lastRect = readRect(stream);
+		if (shape == 6) {
+			_startAngle = stream.readSint16BE();
+			_arcAngle = stream.readSint16BE();
+		}
+	} else if (!isSame) {
+		if (shape == 7) {
+			const int size = stream.readUint16BE();
+			readRect(stream);	// Bounds
+			_lastPolygon.clear();
+			for (int i = 10; i + 4 <= size && !stream.eos(); i += 4)
+				_lastPolygon.push_back(readPoint(stream));
+		} else {
+			readRegion(stream, _lastRegion);
+		}
+	}
 
-	// Draw the line from the current pen position to the new position
-	//drawLine(_currentPenPosition.x, _currentPenPosition.y, newX, newY);
+	if (verb > 4 || !prepareSurface())
+		return;
 
-	// Update the pen position
-	_currentPenPosition.x = newX;
-	_currentPenPosition.y = newY;
+	const bool isFrame = verb == 0;
+	switch (shape) {
+	case 3:
+		drawRoundRect(Common::Point(), isFrame);
+		break;
+	case 4:
+		drawRoundRect(_ovalSize, isFrame);
+		break;
+	case 5:
+	case 6:
+		drawRoundRect(Common::Point(0x7fff, 0x7fff), isFrame);
+		if (shape == 6)
+			cutArc();
+		break;
+	case 7:
+		drawPolygon(isFrame);
+		break;
+	default:
+		drawRegion(isFrame);
+		break;
+	}
+
+	static const Pattern black = { { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff } };
+	switch (verb) {
+	case 0:	// Frame
+	case 1:	// Paint
+		paintMask(_penPattern, _penMode);
+		break;
+	case 2:	// Erase
+		paintMask(_backPattern, kModePatCopy);
+		break;
+	case 3:	// Invert
+		paintMask(black, kModeXor);
+		break;
+	default:	// Fill
+		paintMask(_fillPattern, kModePatCopy);
+		break;
+	}
 }
 
 void PICTDecoder::o_longText(Common::SeekableReadStream &stream) {
@@ -283,17 +401,18 @@ void PICTDecoder::o_opEndPic(Common::SeekableReadStream &stream) {
 }
 
 void PICTDecoder::o_headerOp(Common::SeekableReadStream &stream) {
-	// Read the basic header, but we don't really have to do anything with it
-	/* uint16 version = */ stream.readUint16BE();
+	const uint16 version = stream.readUint16BE();
 	stream.readUint16BE(); // Reserved
-	/* uint32 hRes = */ stream.readUint32BE();
-	/* uint32 vRes = */ stream.readUint32BE();
-	Common::Rect origResRect;
-	origResRect.top = stream.readUint16BE();
-	origResRect.left = stream.readUint16BE();
-	origResRect.bottom = stream.readUint16BE();
-	origResRect.right = stream.readUint16BE();
+	const uint32 hRes = stream.readUint32BE();
+	const uint32 vRes = stream.readUint32BE();
+	const Common::Rect origResRect = readRect(stream);
 	stream.readUint32BE(); // Reserved
+
+	// The frame is always for 72 dpi, the drawing has the coordinates of the original resolution
+	if (version == 0xFFFE && (hRes != 72 << 16 || vRes != 72 << 16) && !origResRect.isEmpty()) {
+		_frame = origResRect;
+		_clip = Region();
+	}
 }
 
 // All CopyBits() opcodes: BitMaps, PixMaps with a palette and direct PixMaps, packed or not, with a region or not
@@ -319,35 +438,39 @@ void PICTDecoder::o_bits(Common::SeekableReadStream &stream) {
 
 	const Common::Rect srcRect = readRect(stream);
 	const Common::Rect dstRect = readRect(stream);
-	/* uint16 mode = */ stream.readUint16BE();
+	const uint mode = stream.readUint16BE() & ~0x40; // Without dithering
 
-	if (_opcode & 1)	// Region
-		stream.skip(MAX<int>(stream.readUint16BE() - 2, 0));
+	Region clip = _clip;
+	if (_opcode & 1) {
+		Region region;
+		readRegion(stream, region);
+		clip.intersect(region);
+	}
 
 	Graphics::Surface *pixels = readPixels(stream, pixMap, srcRect, _opcode >= 0x0098);
 	if (!pixels)
 		return;
 
-	if (_isQuickTime) {
-		// Only there for systems without QuickTime
-	} else if (isBitMap) {
-		if (!_outputSurface) {
-			_outputSurface = new Graphics::Surface();
-			_outputSurface->create(_imageRect.width(), _imageRect.height(), Graphics::PixelFormat::createFormatCLUT8());
-		}
+	const Common::Rect dst = toSurface(dstRect);
+	const Common::Rect all(_frame.width(), _frame.height());
 
-		const Common::Rect outputRect(_outputSurface->w, _outputSurface->h);
-		const int xOff = dstRect.left - _imageRect.left;
-		const int yOff = dstRect.top - _imageRect.top;
-		for (int y = 0; y < pixels->h; y++)
-			for (int x = 0; x < pixels->w; x++)
-				if (outputRect.contains(x + xOff, y + yOff))
-					_outputSurface->setPixel(x + xOff, y + yOff, pixels->getPixel(x, y));
-	} else {
+	if (_isQuickTime || dst.isEmpty()) {
+		// After QuickTime data it is only there for systems without QuickTime
+	} else if (!isBitMap && (!_outputSurface || (mode == kModeCopy && dst.contains(all) && clip.isRect() && clip.bounds.contains(all)))) {
+		// Nothing else can be seen. Leave it as it is, also its size, unless there is more to draw
 		destroy();
 		_outputSurface = pixels;
 		_palette = palette;
+		_isPixMapOnly = true;
+		_pixMapRect = dst;
+		_pixMapMode = mode;
+		_pixMapClip = clip;
 		return;
+	} else if (prepareSurface()) {
+		if (isBitMap)
+			drawBitMap(*pixels, dst, mode, clip);
+		else
+			drawPixMap(*pixels, palette, dst, mode, clip);
 	}
 
 	pixels->free();
@@ -357,6 +480,8 @@ void PICTDecoder::o_bits(Common::SeekableReadStream &stream) {
 void PICTDecoder::o_compressedQuickTime(Common::SeekableReadStream &stream) {
 	// OK, here's the fun. We get to completely change how QuickDraw draws
 	// the data in PICT files: what follows is only for systems without QuickTime.
+	if (_isPixMapOnly)
+		prepareSurface();
 	_isQuickTime = true;
 	decodeCompressedQuickTime(stream);
 }
@@ -372,6 +497,19 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 	_isQuickTime = false;
 	_version = 2;
 
+	_clip = Region();
+	_foreColor = _opColor = { 0, 0, 0 };
+	_backColor = { 0xff, 0xff, 0xff };
+	memset(_backPattern.data, 0, sizeof(_backPattern.data));
+	memset(_penPattern.data, 0xff, sizeof(_penPattern.data));
+	memset(_fillPattern.data, 0xff, sizeof(_fillPattern.data));
+	_penPosition = _ovalSize = Common::Point();
+	_penSize = Common::Point(1, 1);
+	_penMode = kModePatCopy;
+	_lastRect = Common::Rect();
+	_lastPolygon.clear();
+	_lastRegion = Region();
+
 	uint16 fileSize = stream.readUint16BE();
 
 	// If we have no file size here, we probably have a PICT from a file
@@ -380,13 +518,9 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 	if (!fileSize)
 		stream.seek(512 + 2);
 
-	_imageRect = readRect(stream);
+	_frame = _imageRect = readRect(stream);
 	_imageRect.debugPrintC(8, kDebugLevelGGraphics, "PICTDecoder::loadStream(): loaded rect: ");
 
-	// NOTE: This is only a subset of the full PICT format.
-	//     - Only V2 (Extended) Images Supported
-	//     - CompressedQuickTime compressed data is supported
-	//     - DirectBitsRect/PackBitsRect compressed data is supported
 	for (uint32 opNum = 0; !stream.eos() && !stream.err() && stream.pos() < stream.size() && _continueParsing; opNum++) {
 		// PICT v2 opcodes are two bytes
 		uint16 opcode;
@@ -417,7 +551,7 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 			} else if (i == _opcodes.size() - 1) {
 				// Unknown opcode; attempt to continue forward
 				warning("Unknown PICT opcode %04x", opcode);
-				skipDrawingOpcode(stream, opcode);
+				skipOpcode(stream);
 			}
 		}
 
@@ -472,6 +606,76 @@ Common::Rect PICTDecoder::readRect(Common::SeekableReadStream &stream) {
 	rect.bottom = stream.readSint16BE();
 	rect.right = stream.readSint16BE();
 	return rect;
+}
+
+Common::Point PICTDecoder::readPoint(Common::SeekableReadStream &stream) {
+	Common::Point point;
+	point.y = stream.readSint16BE();
+	point.x = stream.readSint16BE();
+	return point;
+}
+
+PICTDecoder::Color PICTDecoder::readColor(Common::SeekableReadStream &stream) {
+	Color color;
+	color.r = stream.readUint16BE() >> 8;
+	color.g = stream.readUint16BE() >> 8;
+	color.b = stream.readUint16BE() >> 8;
+	return color;
+}
+
+// Reads a region, which is a list of rows with the points where the inside changes
+void PICTDecoder::readRegion(Common::SeekableReadStream &stream, Region &region) {
+	const int64 start = stream.pos();
+	const int size = stream.readUint16BE();
+	const int64 end = MIN<int64>(start + MAX(size, 2), stream.size());
+	const int width = _frame.right - _frame.left;
+	const int height = _frame.bottom - _frame.top;
+
+	region = Region();
+	region.bounds = toSurface(readRect(stream));
+
+	if (size > 10 && width > 0 && height > 0 && width * (int64)height <= kMaxPixels) {
+		Common::Array<byte> row(width);
+		region.width = width;
+		region.mask.resize(width * height);
+
+		int last = 0;
+		while (stream.pos() < end) {
+			const int16 y = stream.readSint16BE();
+			for (const int next = (y == 0x7fff) ? height : MIN(y - _frame.top, height); last < next; last++)
+				memcpy(&region.mask[last * width], row.data(), width);
+			if (y == 0x7fff)
+				break;
+
+			while (stream.pos() < end) {
+				const int16 left = stream.readSint16BE();
+				if (left == 0x7fff)
+					break;
+				const int right = MIN(stream.readSint16BE() - _frame.left, width);
+				for (int x = MAX(left - _frame.left, 0); x < right; x++)
+					row[x] ^= 1;
+			}
+		}
+	}
+
+	stream.seek(end);
+}
+
+void PICTDecoder::Region::intersect(const Region &region) {
+	if (!bounds.intersects(region.bounds)) {
+		*this = Region();
+		bounds = Common::Rect();
+		return;
+	}
+
+	bounds.clip(region.bounds);
+	if (isRect()) {
+		mask = region.mask;
+		width = region.width;
+	} else if (!region.isRect()) {
+		for (uint i = 0; i < mask.size(); i++)
+			mask[i] &= region.mask[i];
+	}
 }
 
 void PICTDecoder::readColorTable(Common::SeekableReadStream &stream, Graphics::Palette &palette) {
@@ -601,6 +805,368 @@ Graphics::Surface *PICTDecoder::readPixels(Common::SeekableReadStream &stream, c
 	return surface;
 }
 
+// From the coordinates of the picture to those of the surface. Broken rectangles are empty
+Common::Rect PICTDecoder::toSurface(const Common::Rect &rect) const {
+	Common::Rect result;
+	if (rect.isValidRect()) {
+		result.left = CLIP<int>(rect.left - _frame.left, -0x8000, 0x7fff);
+		result.top = CLIP<int>(rect.top - _frame.top, -0x8000, 0x7fff);
+		result.right = CLIP<int>(rect.right - _frame.left, -0x8000, 0x7fff);
+		result.bottom = CLIP<int>(rect.bottom - _frame.top, -0x8000, 0x7fff);
+	}
+	return result;
+}
+
+// Makes sure that there is a surface of the size of the picture to draw on. It has no palette
+// as long as there are only BitMaps: 0 is white and 1 is black
+bool PICTDecoder::prepareSurface() {
+	if (_isQuickTime)
+		return false;
+	if (_outputSurface && !_isPixMapOnly)
+		return true;
+
+	const int width = _frame.right - _frame.left;
+	const int height = _frame.bottom - _frame.top;
+	if (width <= 0 || height <= 0 || width > 0x7fff || height > 0x7fff || width * (int64)height > kMaxPixels) {
+		warning("PICTDecoder: Invalid size of the picture: %dx%d", width, height);
+		return false;
+	}
+
+	const Common::Rect all(width, height);
+	const bool hadPixMap = _isPixMapOnly;
+	_isPixMapOnly = false;
+	if (hadPixMap && _outputSurface->w == width && _outputSurface->h == height && _pixMapRect == all &&
+			_pixMapMode == kModeCopy && _pixMapClip.isRect() && _pixMapClip.bounds.contains(all))
+		return true;
+
+	Graphics::Surface *pixMap = _outputSurface;
+	const Graphics::Palette palette = _palette;
+
+	_outputSurface = new Graphics::Surface();
+	_outputSurface->create(width, height, hadPixMap ? pixMap->format : Graphics::PixelFormat::createFormatCLUT8());
+
+	if (hadPixMap) {
+		_outputSurface->fillRect(all, findColor({ 0xff, 0xff, 0xff }));
+		drawPixMap(*pixMap, palette, _pixMapRect, _pixMapMode, _pixMapClip);
+		pixMap->free();
+		delete pixMap;
+	}
+
+	return true;
+}
+
+void PICTDecoder::createPalette() {
+	if (_outputSurface->format.isCLUT8() && _palette.empty()) {
+		_palette.resize(2, false);
+		_palette.set(0, 0xff, 0xff, 0xff);
+		_palette.set(1, 0, 0, 0);
+	}
+}
+
+PICTDecoder::Color PICTDecoder::getColor(const Graphics::Surface &surface, const Graphics::Palette &palette, int x, int y) {
+	const uint32 pixel = surface.getPixel(x, y);
+	Color color;
+
+	if (!surface.format.isCLUT8())
+		surface.format.colorToRGB(pixel, color.r, color.g, color.b);
+	else if (pixel < palette.size())
+		palette.get(pixel, color.r, color.g, color.b);
+	else
+		color.r = color.g = color.b = pixel ? 0 : 0xff;
+
+	return color;
+}
+
+// Returns the pixel for a color. The palette gets new colors if it has space for them
+uint32 PICTDecoder::findColor(const Color &color) {
+	if (!_outputSurface->format.isCLUT8())
+		return _outputSurface->format.RGBToColor(color.r, color.g, color.b);
+	if (_palette.empty() && color.r == color.g && color.r == color.b && (color.r == 0 || color.r == 0xff))
+		return color.r ? 0 : 1;
+
+	createPalette();
+	const uint pixel = _palette.find(color.r, color.g, color.b);
+	if (pixel != Graphics::Palette::npos)
+		return pixel;
+
+	const uint size = _palette.size();
+	if (size >= Graphics::PALETTE_COUNT)
+		return _palette.findBestColor(color.r, color.g, color.b);
+
+	_palette.resize(size + 1, true);
+	_palette.set(size, color.r, color.g, color.b);
+	return size;
+}
+
+void PICTDecoder::setColor(int x, int y, const Color &color) {
+	_outputSurface->setPixel(x, y, findColor(color));
+}
+
+static byte transfer(uint mode, byte src, byte dst, byte op) {
+	switch (mode) {
+	case kModeBlend:
+		return (src * op + dst * (0xff - op)) / 0xff;
+	case kModeAddPin:
+		return MIN<int>(src + dst, op);
+	case kModeAddOver:
+		return src + dst;
+	case kModeSubPin:
+		return MAX<int>(dst - src, op);
+	case kModeTransparent:
+		return src;
+	case kModeAdMax:
+		return MAX(src, dst);
+	case kModeSubOver:
+		return dst - src;
+	case kModeAdMin:
+		return MIN(src, dst);
+	default:
+		break;
+	}
+
+	// The old modes are for bits which are set for black
+	if (mode & 4)
+		src = ~src;
+
+	switch (mode & 3) {
+	case 0:	// Copy
+		return src;
+	case 1:	// Or
+		return src & dst;
+	case 2:	// Xor
+		return ~(src ^ dst);
+	default:	// Bic
+		return ~src | dst;
+	}
+}
+
+void PICTDecoder::drawColor(int x, int y, const Color &src, uint mode) {
+	if (mode == kModeTransparent && src.r == _backColor.r && src.g == _backColor.g && src.b == _backColor.b)
+		return;
+
+	const Color dst = getColor(*_outputSurface, _palette, x, y);
+	const Color color = { transfer(mode, src.r, dst.r, _opColor.r), transfer(mode, src.g, dst.g, _opColor.g), transfer(mode, src.b, dst.b, _opColor.b) };
+	setColor(x, y, color);
+}
+
+// Draws a pixel of a BitMap or a pattern, which takes the current colors
+void PICTDecoder::drawBit(int x, int y, bool bit, uint mode) {
+	if (mode >= kModeBlend && mode <= kModeAdMin) {
+		drawColor(x, y, bit ? _foreColor : _backColor, mode);
+		return;
+	}
+
+	if (mode & 4)
+		bit = !bit;
+
+	switch (mode & 3) {
+	case 0:	// Copy
+		setColor(x, y, bit ? _foreColor : _backColor);
+		break;
+	case 1:	// Or
+		if (bit)
+			setColor(x, y, _foreColor);
+		break;
+	case 2:	// Xor
+		if (bit)
+			drawColor(x, y, { 0, 0, 0 }, kModeXor);
+		break;
+	default:	// Bic
+		if (bit)
+			setColor(x, y, _backColor);
+		break;
+	}
+}
+
+void PICTDecoder::drawBitMap(const Graphics::Surface &bitMap, const Common::Rect &dst, uint mode, const Region &clip) {
+	const int width = dst.right - dst.left;
+	const int height = dst.bottom - dst.top;
+
+	for (int y = MAX<int>(dst.top, 0); y < MIN<int>(dst.bottom, _outputSurface->h); y++)
+		for (int x = MAX<int>(dst.left, 0); x < MIN<int>(dst.right, _outputSurface->w); x++)
+			if (clip.contains(x, y))
+				drawBit(x, y, bitMap.getPixel((x - dst.left) * bitMap.w / width, (y - dst.top) * bitMap.h / height), mode);
+}
+
+void PICTDecoder::drawPixMap(const Graphics::Surface &pixMap, const Graphics::Palette &palette, const Common::Rect &dst, uint mode, const Region &clip) {
+	const int width = dst.right - dst.left;
+	const int height = dst.bottom - dst.top;
+
+	if (!pixMap.format.isCLUT8() && _outputSurface->format != pixMap.format) {
+		createPalette();
+		_outputSurface->convertToInPlace(Graphics::PixelFormat::createFormatRGB24(), _palette.data(), _palette.size());
+		_palette.clear();
+	}
+
+	// Strips of the same picture keep the pixels as they are
+	const bool isSame = mode == kModeCopy && pixMap.format == _outputSurface->format && palette == _palette;
+
+	for (int y = MAX<int>(dst.top, 0); y < MIN<int>(dst.bottom, _outputSurface->h); y++) {
+		for (int x = MAX<int>(dst.left, 0); x < MIN<int>(dst.right, _outputSurface->w); x++) {
+			if (!clip.contains(x, y))
+				continue;
+
+			const int srcX = (x - dst.left) * pixMap.w / width;
+			const int srcY = (y - dst.top) * pixMap.h / height;
+			if (isSame)
+				_outputSurface->setPixel(x, y, pixMap.getPixel(srcX, srcY));
+			else
+				drawColor(x, y, getColor(pixMap, palette, srcX, srcY), mode);
+		}
+	}
+}
+
+// The shapes are drawn into a mask first, which is then painted with a pattern
+void PICTDecoder::fillMask(int left, int top, int right, int bottom, byte value) {
+	left = MAX(left, 0);
+	top = MAX(top, 0);
+	right = MIN<int>(right, _outputSurface->w);
+	bottom = MIN<int>(bottom, _outputSurface->h);
+	if (left >= right || top >= bottom)
+		return;
+
+	if (_mask.empty())
+		_mask.resize(_outputSurface->w * _outputSurface->h);
+	for (int y = top; y < bottom; y++)
+		memset(&_mask[y * _outputSurface->w + left], value, right - left);
+
+	const Common::Rect rect(left, top, right, bottom);
+	if (_maskRect.isEmpty())
+		_maskRect = rect;
+	else
+		_maskRect.extend(rect);
+}
+
+void PICTDecoder::paintMask(const Pattern &pattern, uint mode) {
+	createPalette();
+
+	for (int y = _maskRect.top; y < _maskRect.bottom; y++) {
+		byte *mask = &_mask[y * _outputSurface->w];
+		for (int x = _maskRect.left; x < _maskRect.right; x++) {
+			if (mask[x] && _clip.contains(x, y))
+				drawBit(x, y, pattern.data[y & 7] & (0x80 >> (x & 7)), mode);
+			mask[x] = 0;
+		}
+	}
+
+	_maskRect = Common::Rect();
+}
+
+// The pen hangs to the right and below the points of a line
+class PICTDecoder::Pen : public Graphics::Primitives {
+public:
+	Pen(PICTDecoder &decoder) : _decoder(decoder) {}
+
+	void drawPoint(int x, int y, uint32 color, void *data) override {
+		_decoder.fillMask(x, y, x + _decoder._penSize.x, y + _decoder._penSize.y);
+	}
+
+private:
+	PICTDecoder &_decoder;
+};
+
+void PICTDecoder::drawLine(const Common::Point &start, const Common::Point &end) {
+	Pen(*this).drawLine(start.x - _frame.left, start.y - _frame.top, end.x - _frame.left, end.y - _frame.top, 0, nullptr);
+}
+
+// Draws the last rectangle with corners of an oval of the given size. If this is as large as the rectangle, it is an oval.
+// Graphics::Primitives has only circles for corners, and its ellipses overflow when they are large
+void PICTDecoder::drawRoundRect(const Common::Point &ovalSize, bool isFrame) {
+	const Common::Rect rect = toSurface(_lastRect);
+	int left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
+	int ovalWidth = MIN<int>(ovalSize.x, right - left);
+	int ovalHeight = MIN<int>(ovalSize.y, bottom - top);
+
+	// A frame is what the pen leaves when the inside is cut out
+	for (int i = 0; i < (isFrame ? 2 : 1); i++) {
+		for (int y = MAX(top, 0); y < MIN<int>(bottom, _outputSurface->h); y++) {
+			// Distance of the middle of the row to the straight part, from 0 to 1
+			const double distance = (ovalWidth > 0 && ovalHeight > 0) ? 1 - 2 * MIN(y - top + 0.5, bottom - y - 0.5) / ovalHeight : 0;
+			const int inset = (distance > 0) ? (int)(ovalWidth / 2.0 * (1 - sqrt(1 - distance * distance)) + 0.5) : 0;
+			fillMask(left + inset, y, right - inset, y + 1, !i);
+		}
+
+		left += _penSize.x;
+		top += _penSize.y;
+		right -= _penSize.x;
+		bottom -= _penSize.y;
+		ovalWidth -= 2 * _penSize.x;
+		ovalHeight -= 2 * _penSize.y;
+	}
+}
+
+// Leaves only the part of an oval between two angles, which start at the top and go clockwise.
+// 45 degrees are always at the corner of the rectangle
+void PICTDecoder::cutArc() {
+	const Common::Rect rect = toSurface(_lastRect);
+	const int start = (_arcAngle < 0) ? _startAngle + _arcAngle : _startAngle;
+	const int angle = ABS<int>(_arcAngle);
+	if (angle >= 360)
+		return;
+
+	for (int y = _maskRect.top; y < _maskRect.bottom; y++) {
+		for (int x = _maskRect.left; x < _maskRect.right; x++) {
+			const double dx = (2 * (x - rect.left) + 1.0) / (rect.right - rect.left) - 1;
+			const double dy = (2 * (y - rect.top) + 1.0) / (rect.bottom - rect.top) - 1;
+			double offset = fmod(atan2(dx, -dy) * 180 / M_PI - start, 360);
+			if (offset < 0)
+				offset += 360;
+			if (offset >= angle)
+				_mask[y * _outputSurface->w + x] = 0;
+		}
+	}
+}
+
+void PICTDecoder::drawPolygon(bool isFrame) {
+	if (_lastPolygon.empty())
+		return;
+
+	if (isFrame) {
+		for (uint i = 1; i < _lastPolygon.size(); i++)
+			drawLine(_lastPolygon[i - 1], _lastPolygon[i]);
+		return;
+	}
+
+	// The edges are at the middle of the rows. Unlike in Graphics::Primitives,
+	// the pixels to the right and below of the last point do not belong to the polygon
+	Common::Array<int> nodes;
+	for (int y = 0; y < _outputSurface->h; y++) {
+		nodes.clear();
+		for (uint i = 0; i < _lastPolygon.size(); i++) {
+			const Common::Point &a = _lastPolygon[i];
+			const Common::Point &b = _lastPolygon[(i + 1) % _lastPolygon.size()];
+			const int row = y + _frame.top;
+			if ((a.y <= row) != (b.y <= row))
+				nodes.push_back((int)floor(a.x + (row + 0.5 - a.y) * (b.x - a.x) / (b.y - a.y) + 0.5) - _frame.left);
+		}
+
+		Common::sort(nodes.begin(), nodes.end());
+		for (uint i = 0; i + 1 < nodes.size(); i += 2)
+			fillMask(nodes[i], y, nodes[i + 1], y + 1);
+	}
+}
+
+void PICTDecoder::drawRegion(bool isFrame) {
+	// shortcut: the frame of a region is at most 16 pixels thick, use the distance to the edge if there are thicker ones
+	const int penWidth = isFrame ? CLIP<int>(_penSize.x, 0, 16) : 0;
+	const int penHeight = isFrame ? CLIP<int>(_penSize.y, 0, 16) : 0;
+
+	for (int y = 0; y < _outputSurface->h; y++) {
+		for (int x = 0; x < _outputSurface->w; x++) {
+			if (!_lastRegion.contains(x, y))
+				continue;
+
+			bool isInside = isFrame;
+			for (int dy = -penHeight; dy <= penHeight && isInside; dy++)
+				for (int dx = -penWidth; dx <= penWidth && isInside; dx++)
+					isInside = _lastRegion.contains(x + dx, y + dy);
+
+			if (!isInside)
+				fillMask(x, y, x + 1, y + 1);
+		}
+	}
+}
+
 // Compressed QuickTime details can be found here:
 // https://developer.apple.com/library/archive/documentation/QuickTime/RM/CompressDecompress/ImageComprMgr/B-Chapter/2TheImageCompression.html
 // https://developer.apple.com/library/archive/documentation/QuickTime/RM/CompressDecompress/ImageComprMgr/F-Chapter/6WorkingwiththeImage.html
@@ -618,8 +1184,7 @@ void PICTDecoder::decodeCompressedQuickTime(Common::SeekableReadStream &stream) 
 			matrix[i][j] = stream.readUint32BE();
 
 	// We currently only support offseting images vertically from the matrix
-	uint16 xOffset = 0;
-	uint16 yOffset = matrix[2][1] >> 16;
+	const int yOffset = (int16)(matrix[2][1] >> 16) - _imageRect.top;
 
 	uint32 matteSize = stream.readUint32BE();
 	stream.skip(8); // matte rect
@@ -647,28 +1212,33 @@ void PICTDecoder::decodeCompressedQuickTime(Common::SeekableReadStream &stream) 
 	Common::SeekableSubReadStream imageStream(&stream, stream.pos(), stream.pos() + imageSize);
 
 	Codec *codec = createQuickTimeCodec(codecTag, width, height, bitsPerPixel);
-	if (!codec)
-		error("Unhandled CompressedQuickTime format");
+	const Graphics::Surface *surface = codec ? codec->decodeFrame(imageStream) : nullptr;
 
-	const Graphics::Surface *surface = codec->decodeFrame(imageStream);
-
-	if (!surface)
-		error("PICTDecoder::decodeCompressedQuickTime(): Could not decode data");
-
-	if (!_outputSurface) {
+	if (surface && !_outputSurface && _imageRect.right > _imageRect.left && _imageRect.bottom > _imageRect.top) {
 		_outputSurface = new Graphics::Surface();
 		_outputSurface->create(_imageRect.width(), _imageRect.height(), surface->format);
 	}
-	assert(_outputSurface->format == surface->format);
 
-	Common::Rect outputRect(surface->w, surface->h);
-	outputRect.translate(xOffset, yOffset);
-	outputRect.clip(_imageRect);
+	if (!surface || !_outputSurface || (surface->format.isCLUT8() && !_outputSurface->format.isCLUT8())) {
+		warning("PICTDecoder::decodeCompressedQuickTime(): Could not decode data");
+		destroy();
+		delete codec;
+		_continueParsing = false;
+		return;
+	}
 
-	for (uint16 y = 0; y < outputRect.height(); y++)
-		memcpy(_outputSurface->getBasePtr(outputRect.left, y + outputRect.top), surface->getBasePtr(0, y), outputRect.width() * surface->format.bytesPerPixel);
+	if (_outputSurface->format != surface->format) {
+		// Something was drawn before
+		createPalette();
+		_outputSurface->convertToInPlace(surface->format, _palette.data(), _palette.size());
+		_palette.clear();
+	}
 
-	stream.seek(startPos + dataSize);
+	const int copyWidth = MIN<int>(surface->w, _outputSurface->w);
+	for (int y = MAX(-yOffset, 0); y < surface->h && y + yOffset < _outputSurface->h; y++)
+		memcpy(_outputSurface->getBasePtr(0, y + yOffset), surface->getBasePtr(0, y), copyWidth * surface->format.bytesPerPixel);
+
+	stream.seek(MIN<int64>((int64)startPos + dataSize, stream.size()));
 	delete codec;
 }
 
