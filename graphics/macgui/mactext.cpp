@@ -1393,6 +1393,7 @@ void MacText::drawSelection(int xoff, int yoff) {
 			const bool isText = _composeSurface->getPixel(x, rowY) == _canvas._tfgcolor;
 			_composeSurface->setPixel(x, rowY, isText ? _canvas._tbgcolor : _canvas._tfgcolor);
 			*maskPtr = (*maskPtr == 0xff) ? 0x00 : 0xff;
+			_charBoxMaskSurface->setPixel(x, rowY, 0xff);
 		}
 	}
 }
