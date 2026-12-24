@@ -57,6 +57,11 @@ public:
 	void setCheckBoxType(int type);
 	void setCheckBoxAccess(int type) { _checkBoxAccess = type; }
 
+	/**
+	 * The area of a push button without its corners, nullptr for the other types.
+	 */
+	ManagedSurface *getOutlineMask();
+
 	bool draw(ManagedSurface *g, bool forceRedraw = false) override;
 	bool draw(bool forceRedraw = false) override;
 	bool processEvent(Common::Event &event) override;
@@ -68,6 +73,7 @@ private:
 private:
 	MacButtonType _buttonType;
 	MacPlotData _pd;
+	ManagedSurface _outlineMask;
 	bool _invertInner;
 	int _checkBoxType;
 	int _checkBoxAccess;

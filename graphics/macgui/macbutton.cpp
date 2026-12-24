@@ -134,6 +134,25 @@ void MacButton::setHilite(bool hilite) {
 	_contentIsDirty = true;
 }
 
+ManagedSurface *MacButton::getOutlineMask() {
+	if (_buttonType != kRound)
+		return nullptr;
+
+	if (_outlineMask.w != _dims.width() || _outlineMask.h != _dims.height()) {
+		// The primitives draw in the format of the window manager only
+		ManagedSurface shape(_dims.width(), _dims.height(), _wm->_pixelformat);
+		shape.clear(_wm->_colorWhite);
+		MacPlotData pd(&shape, nullptr, &_wm->getPatterns(), 1, 0, 0, {1, 1}, 0);
+		_wm->getDrawPrimitives().drawRoundRect1(Common::Rect(_dims.width() - 1, _dims.height() - 1), 4, _wm->_colorBlack, true, &pd);
+
+		_outlineMask.create(_dims.width(), _dims.height(), PixelFormat::createFormatCLUT8());
+		for (int y = 0; y < shape.h; y++)
+			for (int x = 0; x < shape.w; x++)
+				_outlineMask.setPixel(x, y, shape.getPixel(x, y) == _wm->_colorWhite ? 0 : 0xff);
+	}
+	return &_outlineMask;
+}
+
 bool MacButton::draw(bool forceRedraw) {
 	if (!_contentIsDirty && !forceRedraw)
 		return false;
