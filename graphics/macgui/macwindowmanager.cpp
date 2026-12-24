@@ -784,6 +784,22 @@ void MacWindowManager::setActiveWindow(int id) {
 	_fullRefresh = true;
 }
 
+void MacWindowManager::moveWindowToBack(int id) {
+	_windowStack.remove(_windows[id]);
+	_windowStack.push_front(_windows[id]);
+
+	if (_activeWindow == id) {
+		for (auto it = _windowStack.reverse_begin(); it != _windowStack.end(); --it) {
+			if ((*it)->isVisible()) {
+				setActiveWindow((*it)->getId());
+				break;
+			}
+		}
+	}
+
+	_fullRefresh = true;
+}
+
 MacWindow *MacWindowManager::findWindowAtPoint(int16 x, int16 y) {
 	Common::List<Graphics::BaseMacWindow *>::iterator it;
 	Graphics::MacWindow *win = nullptr;

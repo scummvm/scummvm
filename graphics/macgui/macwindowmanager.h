@@ -236,6 +236,13 @@ public:
 	 */
 	void setActiveWindow(int id);
 
+	/**
+	 * Puts a window behind all other ones.
+	 * If it was active, the visible window in front gets active.
+	 * @param id ID of the window.
+	 */
+	void moveWindowToBack(int id);
+
 	int getActiveWindow() { return _activeWindow; }
 
 	/**
