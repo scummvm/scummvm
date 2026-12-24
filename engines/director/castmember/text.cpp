@@ -1092,11 +1092,11 @@ void TextCastMember::setField(int field, const Datum &d) {
 		_isChanged = true;
 		return;
 	case kTheRect:
-		if (_type != kCastText || d.type != RECT)
+		if (d.type != RECT)
 			break;
 		// Text that adjusts to its contents only takes the width
 		_initialRect.setWidth(d.u.farr->arr[2].asInt() - d.u.farr->arr[0].asInt());
-		if (_textType == kTextTypeAdjustToFit) {
+		if (_textType == kTextTypeAdjustToFit || _type == kCastButton) {
 			_initialRect.setHeight(getFullHeight());
 		} else {
 			_maxHeight = d.u.farr->arr[3].asInt() - d.u.farr->arr[1].asInt();
