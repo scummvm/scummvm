@@ -89,6 +89,7 @@ public:
 	void scrollByLine(int count);
 	void scrollByPage(int count);
 	int getFullHeight();
+	void updateHeight();
 	Common::Point getCharLocation(int pos);
 	int getLineLocation(int line);
 	int getCharAt(const Common::Point &pos);
