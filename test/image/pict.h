@@ -1,0 +1,74 @@
+#include <cxxtest/TestSuite.h>
+
+#include "common/memstream.h"
+#include "graphics/surface.h"
+#include "image/pict.h"
+
+class PICTTestSuite : public CxxTest::TestSuite {
+	// Decodes the opcodes of a version 1 picture of 16x16 pixels, which may be cut off
+	static bool decode(Image::PICTDecoder &decoder, const byte *opcodes, uint size) {
+		static const byte header[] = { 0, 1, 0, 0, 0, 0, 0, 16, 0, 16, 0x11, 1 };
+		byte data[256];
+		memcpy(data, header, sizeof(header));
+		memcpy(data + sizeof(header), opcodes, size);
+		Common::MemoryReadStream stream(data, sizeof(header) + size);
+		return decoder.loadStream(stream);
+	}
+
+	static int count(const Image::PICTDecoder &decoder, uint32 pixel) {
+		int result = 0;
+		for (int y = 0; y < decoder.getSurface()->h; y++)
+			for (int x = 0; x < decoder.getSurface()->w; x++)
+				result += decoder.getSurface()->getPixel(x, y) == pixel;
+		return result;
+	}
+
+public:
+	void test_shapes() {
+		static const struct {
+			byte size;
+			byte opcodes[32];
+			int black;
+		} tests[] = {
+			{ 10, { 0x30, 0, 2, 0, 2, 0, 12, 0, 12, 0xff }, 36 },	// Frame of a rectangle
+			{ 10, { 0x31, 0, 2, 0, 2, 0, 12, 0, 12, 0xff }, 100 },
+			{ 11, { 0x31, 0, 2, 0, 2, 0, 12, 0, 12, 0x3b, 0xff }, 0 },	// The same one inverted
+			{ 14, { 0x61, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 90, 0xff }, 1 },	// A quarter of a circle
+			{ 10, { 0x20, 0, 3, 0, 1, 0, 3, 0, 9, 0xff }, 9 },	// Line
+			{ 24, { 0x71, 0, 22, 0, 0, 0, 0, 0, 8, 0, 8, 0, 0, 0, 0, 0, 8, 0, 0, 0, 8, 0, 8, 0xff }, 36 },	// Triangle
+			{ 21, { 0x01, 0, 10, 0, 0, 0, 0, 0, 4, 0, 4, 0x31, 0, 2, 0, 2, 0, 12, 0, 12, 0xff }, 4 }	// Clipped
+		};
+
+		for (const auto &test : tests) {
+			Image::PICTDecoder decoder;
+			TS_ASSERT(decode(decoder, test.opcodes, test.size));
+			TS_ASSERT_EQUALS(count(decoder, 1), test.black);
+			TS_ASSERT_EQUALS(decoder.getPalette().size(), 2u);
+		}
+	}
+
+	void test_color() {
+		static const byte opcodes[] = { 0x0e, 0, 0, 0, 205, 0x31, 0, 0, 0, 0, 0, 4, 0, 4, 0xff };
+		Image::PICTDecoder decoder;
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(count(decoder, decoder.getPalette().find(0xdd, 0x08, 0x06)), 16);
+	}
+
+	void test_bitmap() {
+		// Two rows of 9 pixels with padding, from the second column on
+		static const byte opcodes[] = { 0x90, 0, 2, 0, 0, 0, 0, 0, 2, 0, 9, 0, 0, 0, 1, 0, 2, 0, 9, 0, 0, 0, 0, 0, 2, 0, 8, 0, 0, 0xc0, 0xff, 0x40, 0, 0xff };
+		Image::PICTDecoder decoder;
+		TS_ASSERT(decode(decoder, opcodes, sizeof(opcodes)));
+		TS_ASSERT_EQUALS(count(decoder, 1), 3);
+		TS_ASSERT_EQUALS(decoder.getSurface()->getPixel(0, 1), 1u);
+		TS_ASSERT(!decoder.hasPalette());
+	}
+
+	void test_broken() {
+		static const byte opcodes[] = { 0x71, 0xff, 0xff, 0, 0, 0, 0, 0, 8, 0, 8, 0, 0, 0, 0, 0xa1, 0, 0, 0xff, 0xff };
+		for (uint i = 0; i <= sizeof(opcodes); i++) {
+			Image::PICTDecoder decoder;
+			decode(decoder, opcodes, i);
+		}
+	}
+};
