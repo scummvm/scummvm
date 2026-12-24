@@ -173,6 +173,7 @@ public:
 	Common::Platform _platform;
 	uint16 _castLibID;
 	uint32 _libResourceId;
+	int _preLoadMode; // no-op, everything is always preloaded
 	bool _isExternal;
 
 	CharMap _macCharsToWin;

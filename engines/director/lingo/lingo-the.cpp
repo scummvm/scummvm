@@ -2339,7 +2339,7 @@ Datum Lingo::getTheCastLib(Datum &id1, int field) {
 		d = cast->_castLibID;
 		break;
 	case kThePreLoadMode:
-		warning("STUB: Lingo::getTheCastLib(): preLoadMode not implemented");
+		d = cast->_preLoadMode;
 		break;
 	case kTheSelectionField:
 		warning("STUB: Lingo::getTheCastLib(): selection not implemented");
@@ -2385,7 +2385,10 @@ void Lingo::setTheCastLib(Datum &id1, int field, Datum &d) {
 		warning("Lingo::setTheCastLib(): number is read-only");
 		break;
 	case kThePreLoadMode:
-		warning("STUB: Lingo::setTheCastLib(): preLoadMode not implemented");
+		if (d.asInt() >= 0 && d.asInt() <= 2)
+			cast->_preLoadMode = d.asInt();
+		else
+			g_lingo->lingoError("Lingo::setTheCastLib(): preLoadMode %d out of range", d.asInt());
 		break;
 	case kTheSelectionField:
 		warning("STUB: Lingo::setTheCastLib(): selection not implemented");

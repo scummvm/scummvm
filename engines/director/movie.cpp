@@ -202,11 +202,12 @@ void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {
 			}
 		}
 
+		int preLoadMode = 0;
 		if (itemsPerCast >= 3) {
 			itemSpan(base + 3, start, end);
 			if (end - start >= 2) {
 				stream.seek(itemsBase + start);
-				stream.readUint16(); // preload settings; unused
+				preLoadMode = stream.readUint16();
 			}
 		}
 
@@ -247,6 +248,7 @@ void Movie::loadCastLibMapping(Common::SeekableReadStreamEndian &stream) {
 			_casts.setVal(libId, cast);
 		}
 		_castNames[name] = libId;
+		cast->_preLoadMode = preLoadMode;
 		cast->setArchive(castArchive);
 		// For multiple internal casts, inject the cast array start and end indexes,
 		// as the single pair in the config chunk won't be correct.
@@ -470,6 +472,8 @@ void Movie::loadFileInfo(Common::SeekableReadStreamEndian &stream) {
 			preload = READ_BE_INT16(fileInfo.strings[4].data);
 		else
 			preload = READ_LE_INT16(fileInfo.strings[4].data);
+		// Here 1 is before the first frame, which Lingo calls 2
+		_cast->_preLoadMode = preload ? 2 : 0;
 	}
 
 	if (debugChannelSet(3, kDebugLoading)) {

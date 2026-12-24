@@ -71,6 +71,7 @@ Cast::Cast(Movie *movie, uint16 castLibID, bool isShared, bool isExternal, uint3
 
 	_castLibID = castLibID;
 	_libResourceId = libResourceId;
+	_preLoadMode = 0;
 	_isShared = isShared;
 	_isExternal = isExternal;
 	_loadMutex = true;

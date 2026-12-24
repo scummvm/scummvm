@@ -3768,12 +3768,28 @@ void LB::b_puppetTransition(int nargs) {
 }
 
 void LB::b_ramNeeded(int nargs) {
-	Datum d = g_lingo->pop();
-	Datum d2 = g_lingo->pop();
+	const int lastFrame = g_lingo->pop().asInt();
+	const int firstFrame = g_lingo->pop().asInt();
 
-	// We do not need RAM, we have it all
-
-	g_lingo->push(Datum(0));
+	// The sizes of all members in the score, each counts once
+	Movie *movie = g_director->getCurrentMovie();
+	Common::HashMap<CastMemberID, bool> members;
+	int size = 0;
+	for (int i = MAX(firstFrame, 1); i <= MIN<int>(lastFrame, movie->getScore()->getFramesNum()); i++) {
+		Frame *frame = movie->getScore()->getFrameData(i);
+		if (!frame)
+			break;
+		for (auto &sprite : frame->_sprites) {
+			CastMember *member = sprite->_castId.isNull() || members.contains(sprite->_castId) ? nullptr : movie->getCastMember(sprite->_castId);
+			if (member) {
+				members[sprite->_castId] = true;
+				member->load();
+				size += member->_size;
+			}
+		}
+		delete frame;
+	}
+	g_lingo->push(Datum(size));
 }
 
 void LB::b_rollOver(int nargs) {
