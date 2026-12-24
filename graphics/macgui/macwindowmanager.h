@@ -237,6 +237,11 @@ public:
 	int getActiveWindow() { return _activeWindow; }
 
 	/**
+	 * Accessor to the windows in their order, the last one is in front.
+	 */
+	const Common::List<BaseMacWindow *> &getWindowStack() const { return _windowStack; }
+
+	/**
 	 * Return Top Window containing a point
 	 * @param x x coordinate of point
 	 * @param y y coordiante of point
