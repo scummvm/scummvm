@@ -115,7 +115,7 @@ uint8 DirectorSound::getChannelVolume(int soundChannel) {
 }
 
 void DirectorSound::setChannelDefaultVolume(int soundChannel) {
-	int vol = _volumes.getValOrDefault(soundChannel, g_director->_defaultVolume);
+	int vol = _volumes.getValOrDefault(soundChannel, 255);
 
 	_channels[soundChannel]->volume = vol;
 }
