@@ -430,6 +430,8 @@ bool Cast::loadConfig() {
 
 	if (stream->size() <= 36)
 		_version = _fileVersion;				// Checking if we have already read the version
+	if (_version < kFileVer100)					// Early movies of Director 1, VideoWorks has no config
+		_version = kFileVer100;
 
 	configLenSanityCheck(_len, _version);
 
