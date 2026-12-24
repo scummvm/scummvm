@@ -2406,21 +2406,25 @@ Frame *Score::getFrameData(int frameNum){
 	// Be sure to delete this frame after use
 
 	// Backup variables
-	int tempFrameNumber = _curFrameNumber;
-
-	bool isFrameRead = loadFrame(frameNum, false);
+	const int tempFrameNumber = _curFrameNumber;
+	const int64 tempPos = _framesStream ? _framesStream->pos() : 0;
 	Frame *tempFrame = _currentFrame;
 
+	// The frames are differences to the one before, a new one needs all from the start
+	_curFrameNumber = frameNum;
 	_currentFrame = new Frame(this, _numChannelsDisplayed);
-	loadFrame(frameNum, true);
+	const bool isFrameRead = loadFrame(frameNum, true);
 	Frame *frame = _currentFrame;
 
 	_currentFrame = tempFrame;
 	_curFrameNumber = tempFrameNumber;
+	if (_framesStream)
+		_framesStream->seek(tempPos);
 
-	if (isFrameRead) {
+	if (isFrameRead)
 		return frame;
-	}
+
+	delete frame;
 	return nullptr;
 }
 
