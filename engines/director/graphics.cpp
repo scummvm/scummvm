@@ -614,10 +614,10 @@ uint32 DirectorPlotData::preprocessColor(uint32 src) {
 			src = (src == backColor ? foreColor : 0xff);
 			break;
 		case kInkTypeReverse:
-			src = (src == foreColor ? 0 : colorWhite);
+			src = (src == foreColor ? colorBlack : colorWhite);
 			break;
 		case kInkTypeNotReverse:
-			src = (src == backColor ? colorWhite : 0);
+			src = (src == backColor ? colorWhite : colorBlack);
 			break;
 			// looks like this part is wrong, maybe it's very same as reverse?
 			// check warlock/DATA/WARLOCKSHIP/ENG/ABOUT to see more detail.
