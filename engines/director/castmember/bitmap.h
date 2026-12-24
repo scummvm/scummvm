@@ -78,6 +78,7 @@ public:
 	void setImage(const ImageObject &image);
 	void setImageModified();	// After changing its pixels
 
+	Common::Point getLingoOrigin() const;
 	Common::Point getRegistrationOffset() override;
 	Common::Point getRegistrationOffset(int16 width, int16 height) override;
 

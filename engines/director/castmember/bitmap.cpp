@@ -1305,6 +1305,11 @@ bool BitmapCastMember::hasField(int field) {
 	return CastMember::hasField(field);
 }
 
+// The file has the places in the paint window. Since D5 Lingo counts from the corner of the picture.
+Common::Point BitmapCastMember::getLingoOrigin() const {
+	return g_director->getVersion() >= 500 ? Common::Point(_initialRect.left, _initialRect.top) : Common::Point();
+}
+
 Datum BitmapCastMember::getField(int field) {
 	Datum d;
 
@@ -1315,9 +1320,15 @@ Datum BitmapCastMember::getField(int field) {
 	case kTheRegPoint:
 		d.type = POINT;
 		d.u.farr = new FArray;
-		d.u.farr->arr.push_back(_regX);
-		d.u.farr->arr.push_back(_regY);
+		d.u.farr->arr.push_back(_regX - getLingoOrigin().x);
+		d.u.farr->arr.push_back(_regY - getLingoOrigin().y);
 		break;
+	case kTheRect: {
+		Common::Rect rect = _initialRect;
+		rect.translate(-getLingoOrigin().x, -getLingoOrigin().y);
+		d = Datum(rect);
+		break;
+	}
 	case kThePalette:
 		// D5 and below return an integer for this field
 		if (_clut.castLib > 0) {
@@ -1349,8 +1360,8 @@ void BitmapCastMember::setField(int field, const Datum &d) {
 		if (d.type == POINT || (d.type == ARRAY && d.u.farr->arr.size() >= 2)) {
 			Score *score = g_director->getCurrentMovie()->getScore();
 			score->invalidateRectsForMember(this);
-			_regX = d.u.farr->arr[0].asInt();
-			_regY = d.u.farr->arr[1].asInt();
+			_regX = d.u.farr->arr[0].asInt() + getLingoOrigin().x;
+			_regY = d.u.farr->arr[1].asInt() + getLingoOrigin().y;
 			_updateFlags &= ~kFlagCenterRegPoint;
 			_modified = true;
 		} else {
