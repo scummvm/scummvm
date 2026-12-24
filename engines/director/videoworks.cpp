@@ -232,7 +232,7 @@ void Cast::loadCastDataVW() {
 }
 
 // Changes a frame of VideoWorks to the one of Director 1
-static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool resetColors) {
+static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool resetColors, Movie *movie) {
 	memset(dst, 0, kMainChannelSizeD2 + kVWNumSprites * kSprChannelSizeD2);
 	memcpy(dst, src, 8);		// The rest of the main channels is something else
 
@@ -257,6 +257,21 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 
 		if (type == kButtonSprite)	// Drawn like other texts
 			sprite[1] = kTextSprite;
+
+		if (type == kCheckboxSprite) {
+			// With a bitmap this is drawn like one, but it has the position of the corner
+			const uint16 id = READ_BE_UINT16(sprite + 6);
+			CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
+			if (member && member->_type == kCastBitmap) {
+				const Common::Point offset = member->getRegistrationOffset(READ_BE_INT16(sprite + 14), READ_BE_INT16(sprite + 12));
+				sprite[1] = kBitmapSprite;
+				sprite[2] = kVWBlack;
+				sprite[3] = kVWWhite;
+				sprite[5] |= 0x80;		// stretch
+				WRITE_BE_INT16(sprite + 8, READ_BE_INT16(sprite + 8) + offset.y);
+				WRITE_BE_INT16(sprite + 10, READ_BE_INT16(sprite + 10) + offset.x);
+			}
+		}
 
 		if (vwVersion == 1000) {
 			// VideoWorks 1 has the rect: top, left, bottom, right
@@ -325,7 +340,7 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 		}
 		stream->seek(frameEnd);
 
-		convertVWFrame(frame, current, vwVersion, resetColors);
+		convertVWFrame(frame, current, vwVersion, resetColors, _movie);
 
 		uint16 length = 2;
 		for (uint i = 0; i < sizeof(current); i += 16)

@@ -1056,6 +1056,8 @@ Common::Path Window::getSharedCastPath() {
 			namesToTry.push_back(_sharedCastFilenameHint);
 		} else if (g_director->getPlatform() == Common::kPlatformWindows) {
 			namesToTry.push_back("SHARDCST.MMM");
+		} else if (_vm->getVersion() < 100) {
+			namesToTry.push_back("Global Cast");
 		} else {
 			namesToTry.push_back("Shared Cast");
 		}
