@@ -1827,8 +1827,8 @@ void MacText::updateTextSelection(int x, int y) {
 
 int MacText::getMouseChar(int x, int y) {
 	Common::Point offset = calculateOffset();
-	x -= getDimensions().left - offset.x;
-	y -= getDimensions().top - offset.y;
+	x -= getDimensions().left + offset.x;
+	y -= getDimensions().top + offset.y;
 	y += _scrollPos;
 
 	int dx, dy, row, col;
@@ -1849,8 +1849,8 @@ int MacText::getMouseChar(int x, int y) {
 
 int MacText::getMouseWord(int x, int y) {
 	Common::Point offset = calculateOffset();
-	x -= getDimensions().left - offset.x;
-	y -= getDimensions().top - offset.y;
+	x -= getDimensions().left + offset.x;
+	y -= getDimensions().top + offset.y;
 	y += _scrollPos;
 
 	int dx, dy, row, col;
@@ -1921,8 +1921,8 @@ int MacText::getMouseWord(int x, int y) {
 
 int MacText::getMouseItem(int x, int y) {
 	Common::Point offset = calculateOffset();
-	x -= getDimensions().left - offset.x;
-	y -= getDimensions().top - offset.y;
+	x -= getDimensions().left + offset.x;
+	y -= getDimensions().top + offset.y;
 	y += _scrollPos;
 
 	int dx, dy, row, col;
@@ -1979,8 +1979,8 @@ int MacText::getMouseItem(int x, int y) {
 
 int MacText::getMouseLine(int x, int y) {
 	Common::Point offset = calculateOffset();
-	x -= getDimensions().left - offset.x;
-	y -= getDimensions().top - offset.y;
+	x -= getDimensions().left + offset.x;
+	y -= getDimensions().top + offset.y;
 	y += _scrollPos;
 
 	int dx, dy, row, col;
@@ -1991,8 +1991,8 @@ int MacText::getMouseLine(int x, int y) {
 
 Common::U32String MacText::getMouseLink(int x, int y) {
 	Common::Point offset = calculateOffset();
-	x -= getDimensions().left - offset.x;
-	y -= getDimensions().top - offset.y;
+	x -= getDimensions().left + offset.x;
+	y -= getDimensions().top + offset.y;
 	y += _scrollPos;
 
 	int row, chunk;
