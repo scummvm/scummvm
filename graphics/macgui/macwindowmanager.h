@@ -316,11 +316,11 @@ public:
 	void setLockedWidget(MacWidget *widget);
 
 	/**
-	 * Sets a background window, which is always active, this window cannot be
-	 * deactivated by clicking outside it, ie it is always in background.
+	 * Sets a background window, which always stays behind the others.
 	 * @param window Pointer to the widget to background, nullptr for no widget
+	 * @param activateByClick Whether a click on it makes the other windows inactive
 	 */
-	void setBackgroundWindow(MacWindow *window);
+	void setBackgroundWindow(MacWindow *window, bool activateByClick = true);
 
 	MacPatterns  &getBuiltinPatterns() { return _builtinPatterns; }
 
@@ -490,6 +490,7 @@ private:
 	MacWidget *_activeWidget;
 	MacWidget *_lockedWidget;
 	MacWindow *_backgroundWindow;
+	bool _activateBackground;
 
 	PauseToken *_screenCopyPauseToken;
 

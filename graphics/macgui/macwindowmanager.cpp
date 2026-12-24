@@ -199,6 +199,7 @@ MacWindowManager::MacWindowManager(uint32 mode, MacPatterns *patterns, Common::L
 	_activeWidget = nullptr;
 	_lockedWidget = nullptr;
 	_backgroundWindow = nullptr;
+	_activateBackground = true;
 
 	_mouseDown = false;
 	_hoveredWidget = nullptr;
@@ -408,8 +409,9 @@ void MacWindowManager::setLockedWidget(MacWidget *widget) {
 	_lockedWidget = widget;
 }
 
-void MacWindowManager::setBackgroundWindow(MacWindow *window) {
+void MacWindowManager::setBackgroundWindow(MacWindow *window, bool activateByClick) {
 	_backgroundWindow = window;
+	_activateBackground = activateByClick;
 }
 
 void MacWindowManager::clearWidgetRefs(MacWidget *widget) {
@@ -1220,7 +1222,8 @@ bool MacWindowManager::processEvent(Common::Event &event) {
 		if (w->hasAllFocus() || (event.type == Common::EVENT_KEYDOWN) ||
 				(w->isVisible() && w->getDimensions().contains(event.mouse.x, event.mouse.y))) {
 			const bool isBackground = w == _backgroundWindow;
-			if (event.type == Common::EVENT_LBUTTONDOWN || (event.type == Common::EVENT_LBUTTONUP && !isBackground))
+			if (isBackground ? (event.type == Common::EVENT_LBUTTONDOWN && _activateBackground) :
+					(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP))
 				setActiveWindow(w->getId(), !isBackground);
 
 			return w->processEvent(event);
