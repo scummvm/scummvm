@@ -1891,9 +1891,32 @@ static int getBaseOrder(int order) {
 	return order <= MAX(getCharOrder('Z'), getCharOrder('z')) ? base : order;
 }
 
+// Windows ignores hyphens, apostrophes and control characters in words, they stand
+// first in the order tables. This moves them from the string to another one.
+static Common::U32String splitIgnoredChars(Common::U32String &str) {
+	Common::U32String words, ignored;
+	for (uint i = 0; i < str.size(); i++) {
+		int order = getCharOrder(str[i]);
+		if (order > getCharOrder('-'))
+			words += str[i];
+		else if (order)	// The soft hyphen does not count at all
+			ignored += str[i];
+	}
+	str = words;
+	return ignored;
+}
+
 int compareStringOrder(const Common::String &s1, const Common::String &s2) {
 	Common::U32String u32S1 = s1.decode(Common::kUtf8);
 	Common::U32String u32S2 = s2.decode(Common::kUtf8);
+
+	int version = g_director->getVersion();
+	Common::U32String ignored1, ignored2;
+	if (g_director->getPlatform() == Common::kPlatformWindows && g_director->getLanguage() != Common::JA_JPN && version >= 600 && version < 1100) {
+		ignored1 = splitIgnoredChars(u32S1);
+		ignored2 = splitIgnoredChars(u32S2);
+	}
+
 	const Common::u32char_type_t *p1 = u32S1.c_str();
 	const Common::u32char_type_t *p2 = u32S2.c_str();
 
@@ -1911,6 +1934,9 @@ int compareStringOrder(const Common::String &s1, const Common::String &s2) {
 				res = c1 - c2;
 		}
 	} while (*p1++ && *p2++);
+
+	for (uint i = 0; !res && i < MAX(ignored1.size(), ignored2.size()); i++)
+		res = (i < ignored1.size() ? getCharOrder(ignored1[i]) : 0) - (i < ignored2.size() ? getCharOrder(ignored2[i]) : 0);
 
 	return res;
 }
