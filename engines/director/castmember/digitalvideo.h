@@ -51,7 +51,7 @@ public:
 	static CastMember *createFromXtra(Cast *cast, uint16 castId, XtraCastMember *xtra);
 
 	bool isModified() override;
-	bool isDirectToStage() override { return _directToStage; }
+	bool isDirectToStage() override;
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	bool loadVideoFromCast();
@@ -62,7 +62,7 @@ public:
 	void rewindVideo();
 
 	// The control bar of QuickTime, which is only shown direct to stage
-	bool hasControlBar() const { return _showControls && _directToStage; }
+	bool hasControlBar() { return _showControls && isDirectToStage(); }
 	Common::Rect getControlBarRect(const Common::Rect &spriteRect) const;
 	void drawControlBar(Graphics::ManagedSurface *surface, const Common::Rect &bar);
 	// Both take the position in the bar. Returns whether the slider is dragged now.
@@ -124,6 +124,7 @@ public:
 	bool _directToStage;
 	int _volume;	// Of the sprite, not heard when the sound of the member is off
 	bool _avimovie, _qtmovie;
+	bool _isXtra = false;
 	bool _dirty;
 	bool _emptyFile;
 	bool _useLinkedPath;

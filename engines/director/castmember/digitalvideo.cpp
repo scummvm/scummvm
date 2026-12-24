@@ -193,6 +193,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 	_preload = source._preload;
 	_showControls = source._showControls;
 	_directToStage = source._directToStage;
+	_isXtra = source._isXtra;
 	_avimovie = source._avimovie;
 	_qtmovie = source._qtmovie;
 	_dirty = source._dirty;
@@ -245,6 +246,7 @@ enum {
 CastMember *DigitalVideoCastMember::createFromXtra(Cast *cast, uint16 castId, XtraCastMember *xtra) {
 	DigitalVideoCastMember *dv = new DigitalVideoCastMember(cast, castId);
 	dv->_qtmovie = true;
+	dv->_isXtra = true;
 	const Common::Array<byte> &data = xtra->getXtraData();
 	if (data.size() >= 8) {
 		uint32 flags = READ_BE_UINT32(&data[4]);
@@ -259,6 +261,11 @@ CastMember *DigitalVideoCastMember::createFromXtra(Cast *cast, uint16 castId, Xt
 		dv->_enableSound = (flags & kQTflag_Sound) != 0;
 	}
 	return dv;
+}
+
+bool DigitalVideoCastMember::isDirectToStage() {
+	// Windows cannot draw QuickTime videos below other sprites, only the QuickTime xtra can
+	return _directToStage || (_videoType == kDVQuickTime && !_isXtra && g_director->getPlatform() == Common::kPlatformWindows);
 }
 
 bool DigitalVideoCastMember::loadVideoFromCast() {
@@ -1187,7 +1194,7 @@ Datum DigitalVideoCastMember::getField(int field) {
 		d.type = SYMBOL;
 		break;
 	case kTheDirectToStage:
-		d = _directToStage;
+		d = isDirectToStage();
 		break;
 	case kTheDuration:
 		// sometimes, we will get duration before we start video.
