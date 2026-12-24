@@ -2972,6 +2972,7 @@ bool SoundRecord::prepareReset() {
 // phone stops when the call starts
 void SoundRecord::onDie() {
 	clearCaption();
+	Record::onDie();
 }
 
 void SoundRecord::clearCaption() {

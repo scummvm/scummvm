@@ -249,6 +249,8 @@ void HotspotRecord::onDie() {
 	if (_isMouseOver) {
 		sendTooltip(false);
 	}
+
+	Record::onDie();
 }
 
 bool HotspotRecord::pressRegion(int button) {

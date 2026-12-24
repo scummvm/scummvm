@@ -159,8 +159,9 @@ public:
 	// when the scene is left.
 	virtual void onSave(const Common::String &saveName) {}
 
-	// The scene of the record is being taken down
-	virtual void onDie() {}
+	// The scene of the record is being taken down. Nancy26 lets every record's
+	// script know with OnDie; before, only an Override has it.
+	virtual void onDie();
 
 	// Whether messages sent to the given name are for this record
 	virtual bool hasMessagingName(const Common::String &name) { return false; }

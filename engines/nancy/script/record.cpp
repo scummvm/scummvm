@@ -315,6 +315,12 @@ void Record::render() {
 	}
 }
 
+void Record::onDie() {
+	if (g_nancy->getGameType() >= kGameTypeNancy26) {
+		callFunction("OnDie");
+	}
+}
+
 double Record::getZ() const {
 #ifdef ENABLE_NANCY_V5
 	if (_nodeState && _nodeState->drawRank >= 0) {
