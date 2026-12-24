@@ -190,7 +190,6 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 	_caughtError = false;
 
 	_floatPrecision = 4;
-	_floatPrecisionFormat = "%.4f";
 
 	//kTheEntities
 	_actorList.type = ARRAY;
@@ -1189,6 +1188,76 @@ double Datum::asFloat() const {
 	return res;
 }
 
+static void trimZeros(Common::String &s) {
+	while (s.hasSuffix("0"))
+		s.deleteLastChar();
+}
+
+static Common::String formatFloat(double f, int precision) {
+	const int kMaxDigits = 15;	// Significant digits of a float
+	int version = g_director->getVersion();
+	Common::String s = Common::String::format("%.0e", f);
+	size_t pos = s.findFirstOf('e');
+	if (pos == Common::String::npos) {	// Infinity or no number
+		s.toUppercase();
+		return s;
+	}
+	int exponent = atoi(s.c_str() + pos + 1);
+
+	if (version < 600) {
+		// Only the needed digits, but at least one
+		if (version < 400 && f == 0.0)
+			return " 0e+0";
+		if (precision <= 0 || precision > 19)
+			precision = 19;
+		s = Common::String::format("%.*f", precision, f);
+		// Director 5 is strict: 4.7 has no exact value, thus it gets all digits
+		bool isExact = version < 500 ? fabs(atof(s.c_str()) - f) <= fabs(f) * 1e-15 : fmod(ldexp(f, precision), 1.0) == 0.0;
+		if (isExact) {
+			trimZeros(s);
+			if (s.hasSuffix("."))
+				s += '0';
+		}
+		return s;
+	}
+
+	// A negative precision drops the zeros at the end
+	bool trim = precision < 0;
+	precision = ABS(precision);
+
+	if (version < 700) {
+		int known = CLIP(kMaxDigits - 1 - exponent, 0, precision);
+		s = Common::String::format("%.*f", known, f);
+		if (known == 0 && precision > 0)
+			s += '.';
+		for (int i = known; i < precision; i++)
+			s += '0';
+		if (trim) {
+			trimZeros(s);
+			if (s.hasSuffix("."))
+				s.deleteLastChar();
+		}
+		return s;
+	}
+
+	if (precision < kMaxDigits && exponent + precision <= kMaxDigits) {
+		s = Common::String::format("%.*f", precision, f);
+		if (trim)
+			trimZeros(s);
+		return s;
+	}
+
+	if (f == 0.0)
+		return "0.";
+	s = Common::String::format("%.*e", kMaxDigits - 1, f);
+	pos = s.findFirstOf('e');
+	exponent = atoi(s.c_str() + pos + 1);
+	s = s.substr(0, pos);
+	if (trim)
+		trimZeros(s);
+	return s + Common::String::format("e%d", exponent);
+}
+
 Common::String Datum::asString(bool printonly) const {
 	Common::String s;
 	switch (type) {
@@ -1202,7 +1271,7 @@ Common::String Datum::asString(bool printonly) const {
 		s = Common::String::format("argcnoret: %d", u.i);
 		break;
 	case FLOAT:
-		s = Common::String::format(g_lingo->_floatPrecisionFormat.c_str(), u.f);
+		s = formatFloat(u.f, g_lingo->_floatPrecision);
 		break;
 	case STRING:
 		if (!printonly) {

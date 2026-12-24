@@ -1304,8 +1304,6 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 	case kTheFloatPrecision:
 		_floatPrecision = d.asInt();
-		_floatPrecision = MAX(0, MIN(_floatPrecision, 19)); // 0 to 19
-		_floatPrecisionFormat = Common::String::format("%%.%df", _floatPrecision);
 		break;
 	case kTheFrameLabel:
 		// TODO: All of these frame properties are settable during a score recording session in D5+
