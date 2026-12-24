@@ -942,6 +942,24 @@ bool Window::loadNextMovie() {
 	return true;
 }
 
+// How long to sleep until the next step, so that no frame is late
+uint32 Window::getIdleTime() const {
+	const uint32 now = g_system->getMillis();
+	int32 idle = 10;
+
+	Common::Array<Movie *> movies;
+	movies.push_back(_currentMovie);
+	for (auto &clip : _overviewClips)
+		movies.push_back(clip->movie);
+
+	for (auto &movie : movies) {
+		const int32 left = movie && movie->getScore() ? (int32)(movie->getScore()->_nextFrameTime - now) : 0;
+		if (left > 0)
+			idle = MIN(idle, left);
+	}
+	return idle;
+}
+
 bool Window::step() {
 	// An overview goes on when its movie has ended or its time is over, until then the last image stays
 	if (!_overviews.empty() && _currentMovie && _nextMovie.movie.empty() && !_vm->shouldQuit() &&

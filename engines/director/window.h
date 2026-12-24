@@ -194,6 +194,7 @@ public:
 	int getWindowsBorderType() const;
 
 	bool step();
+	uint32 getIdleTime() const;
 	bool loadNextMovie();
 	void loadNewSharedCast(Cast *previousSharedCast);
 
