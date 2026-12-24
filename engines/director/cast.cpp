@@ -37,7 +37,6 @@
 #include "director/archive.h"
 #include "director/cast.h"
 #include "director/movie.h"
-#include "director/overview.h"
 #include "director/rte.h"
 #include "director/score.h"
 #include "director/sound.h"
@@ -438,8 +437,10 @@ bool Cast::loadConfig() {
 		stream = _castArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'C', 'F'));
 	}
 	if (!stream) {
-		if (g_director->getVersion() < 100 || Overview::isOverview(_castArchive->getPathName())) {
-			// VideoWorks did not have a config chunk
+		Common::MacFinderInfo info;
+		const bool hasInfo = Common::MacResManager::getFileFinderInfo(_castArchive->getPathName(), info);
+		if (g_director->getVersion() < 100 || (hasInfo && (info.type == MKTAG('V', 'W', 'O', 'V') || info.type == MKTAG('V', 'W', 'S', 'C') || info.type == MKTAG('V', 'W', 'Z', 'P')))) {
+			// VideoWorks did not have a config chunk, Director 1 also plays its movies
 			return loadConfigVW();
 		}
 
