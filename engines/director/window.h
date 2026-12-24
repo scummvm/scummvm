@@ -131,6 +131,7 @@ public:
 
 	// window.cpp
 	Common::Point getMousePos();
+	Common::Point toMoviePos(const Common::Point &pos) const;
 
 	DirectorEngine *getVM() const { return _vm; }
 	Graphics::MacWindow *getMacWindow() const { return _window; }
@@ -173,6 +174,8 @@ public:
 
 	Datum getStageRect();
 	void setStageRect(Datum datum);
+	Common::Rect getDrawRect() const;
+	void setDrawRect(const Common::Rect &rect);
 	void setModal(bool modal);
 	bool getModal() { return _isModal; };
 	void setFileName(Common::String filename);
@@ -273,6 +276,8 @@ private:
 
 	int _windowType;
 	bool _isModal;
+	Common::Rect _drawRect;	// Where the movie is drawn in the window, empty for its natural place
+	Graphics::ManagedSurface *_movieSurface;	// The unscaled movie, if it has a _drawRect
 	Common::String _sharedCastFilenameHint;
 	Common::String _soundsFilenameHint;
 

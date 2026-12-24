@@ -144,7 +144,11 @@ bool Window::processSysEvent(Common::Event &event) {
 		g_director->setCurrentWindow(this);
 		g_lingo->switchStateFromWindow();
 
-		if (_currentMovie && _currentMovie->processSysEvent(event))
+		Common::Event movieEvent = event;
+		if (Common::isMouseEvent(event) && event.mouse != Common::Point(-1, -1))
+			movieEvent.mouse = toMoviePos(event.mouse);
+
+		if (_currentMovie && _currentMovie->processSysEvent(movieEvent))
 			flag = true;
 
 		g_director->setCurrentWindow(prev);

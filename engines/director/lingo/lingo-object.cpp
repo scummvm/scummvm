@@ -1002,11 +1002,8 @@ Datum Window::getField(int field) {
 	case kTheFileName:
 		return getFileName();
 	case kTheDrawRect:
-		warning("Window::getField: poorly handled getting field 'drawRect'");
 		ensureMovieIsLoaded();
-
-		// TODO: This should allow stretching or panning
-		return getStageRect();
+		return Datum(getDrawRect());
 	case kThePicture: {
 		// What is shown at the moment, sprites are not updated for it
 		ensureMovieIsLoaded();
@@ -1041,8 +1038,19 @@ void Window::setField(int field, const Datum &value) {
 		setWindowType(value.asInt());
 		break;
 	case kTheDrawRect:
-		warning("Window::setField: poorly handled setting field 'drawRect'");
-		// fallthrough
+		if (value.type == RECT) {
+			ensureMovieIsLoaded();
+			const Common::Array<Datum> &rect = value.u.farr->arr;
+			Common::Rect area;	// Not by the constructor, as the edges can be in any order
+			area.left = CLIP(rect[0].asInt(), -0x7fff, 0x7fff);
+			area.top = CLIP(rect[1].asInt(), -0x7fff, 0x7fff);
+			area.right = CLIP(rect[2].asInt(), -0x7fff, 0x7fff);
+			area.bottom = CLIP(rect[3].asInt(), -0x7fff, 0x7fff);
+			setDrawRect(area);
+		} else {
+			g_lingo->lingoError("Rect expected");
+		}
+		break;
 	case kTheRect:
 		setStageRect(value);
 		break;

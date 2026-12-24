@@ -75,6 +75,7 @@ Window::Window(int id, bool scrollable, bool resizable, bool editable, Graphics:
 	_skipFrameAdvance = false;
 	_resetScreen = false;
 	_playbackPaused = false;
+	_movieSurface = nullptr;
 
 	// Owned by the window manager
 	_window = new Graphics::MacWindow(id, scrollable, resizable, editable, wm);
@@ -91,6 +92,7 @@ Window::~Window() {
 		delete _lingoPlayState;
 	delete _soundManager;
 	delete _currentMovie;
+	delete _movieSurface;
 	for (uint i = 0; i < _frozenLingoStates.size(); i++)
 		delete _frozenLingoStates[i];
 	if (_puppetTransition)
@@ -261,8 +263,19 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	if (_currentMovie->_isEmbedded)
 		return false;
 
-	if (!blitTo)
+	// shortcut: transitions still draw the movie at its natural place
+	const bool isMapped = !blitTo && !_drawRect.isEmpty();
+	if (isMapped) {
+		const Common::Rect &movieRect = _currentMovie->_movieRect;
+		if (!_movieSurface || _movieSurface->w != movieRect.width() || _movieSurface->h != movieRect.height()) {
+			delete _movieSurface;
+			_movieSurface = new Graphics::ManagedSurface(movieRect.width(), movieRect.height(), _window->getSurface()->format);
+			_resetScreen = true;
+		}
+		blitTo = _movieSurface;
+	} else if (!blitTo) {
 		blitTo = _window->getSurface();
+	}
 
 	Score *score = _currentMovie->getScore();
 
@@ -380,6 +393,12 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	debugC(7, kDebugImages, "Window::render(): Draw cycle finished in %d ms, %d dirty rects",  g_system->getMillis() - renderStartTime, dirtyRects.size());
 
 	dirtyRects.clear();
+	if (isMapped) {
+		Graphics::ManagedSurface *surface = _window->getSurface();
+		surface->clear(_stageColor);
+		surface->blitFrom(*_movieSurface, Common::Rect(_movieSurface->w, _movieSurface->h), _drawRect);
+		_window->markAllDirty();
+	}
 	_window->setContentDirty(true);
 
 	return true;
@@ -495,6 +514,27 @@ void Window::setStageRect(Datum datum) {
 	_window->setInnerDimensions(rect);
 }
 
+Common::Rect Window::getDrawRect() const {
+	if (!_drawRect.isEmpty() || !_currentMovie)
+		return _drawRect;
+	return Common::Rect(_currentMovie->_movieRect.width(), _currentMovie->_movieRect.height());
+}
+
+void Window::setDrawRect(const Common::Rect &rect) {
+	_drawRect = Common::Rect();
+	if (rect != getDrawRect())
+		_drawRect = rect;
+	reset();
+	render(true);
+}
+
+Common::Point Window::toMoviePos(const Common::Point &pos) const {
+	if (_drawRect.isEmpty() || !_currentMovie)
+		return pos;
+	const Common::Rect &movieRect = _currentMovie->_movieRect;
+	return Common::Point((pos.x - _drawRect.left) * movieRect.width() / _drawRect.width(), (pos.y - _drawRect.top) * movieRect.height() / _drawRect.height());
+}
+
 void Window::setModal(bool modal) {
 	if (_isModal && !modal) {
 		_wm->setLockedWidget(nullptr);
@@ -568,7 +608,7 @@ Common::Point Window::getMousePos() {
 	}
 
 	Common::Rect innerDims = _window->getInnerDimensions();
-	return g_system->getEventManager()->getMousePos() - Common::Point(innerDims.left, innerDims.top);
+	return toMoviePos(g_system->getEventManager()->getMousePos() - Common::Point(innerDims.left, innerDims.top));
 }
 
 void Window::setVisible(bool visible, bool silent) {
