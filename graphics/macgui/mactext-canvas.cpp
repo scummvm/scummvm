@@ -106,6 +106,13 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 		}
 	}
 
+	// A final blank which does not fit is dropped by the wrapping, but the next chunk needs it
+	if (!str.empty() && str.lastChar() == ' ' && !text.empty()) {
+		Common::U32String &lastLine = text.back();
+		if (lastLine.empty() ? text.size() == 1 : lastLine.lastChar() != ' ')
+			lastLine += ' ';
+	}
+
 	for (int i = 0; i < (int)text.size(); i++) {
 		D(9, "Line Continuations [%d] : %d", i, lineContinuations[i]);
 	}
