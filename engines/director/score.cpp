@@ -1883,7 +1883,7 @@ bool Score::refreshPointersForCastMemberID(CastMemberID id) {
 	for (auto &it : _currentFrame->_sprites) {
 		if (it->_castId == id) {
 			it->_cast = nullptr;
-			it->setCast(id);
+			it->setCast(id, !it->_stretch);
 			hit = true;
 		}
 	}
@@ -1910,7 +1910,7 @@ bool Score::refreshPointersForCastLib(uint16 castLib) {
 	for (auto &it : _currentFrame->_sprites) {
 		if (it->_castId.castLib == castLib) {
 			it->_cast = nullptr;
-			it->setCast(it->_castId);
+			it->setCast(it->_castId, !it->_stretch);
 			hit = true;
 		}
 	}
