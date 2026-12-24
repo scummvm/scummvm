@@ -1215,8 +1215,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = Common::String("ScummVM");
 		break;
 	case kTheVideoForWindowsPresent:
-		// Video For Windows is always present for ScummVM
-		d = 1;
+		d = g_director->getPlatform() == Common::kPlatformWindows ? 1 : 0;
 		break;
 	case kTheWindow:
 		g_lingo->push(id);
