@@ -1464,9 +1464,10 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 			if (channel->_widget) {
 				Graphics::MacText *text = (Graphics::MacText *)channel->_widget;
 				int end = text->getSelectionIndex(false);
-				// Behind the end it takes the end along, before Director 7 it stops there
+				// Behind the end it takes the end along, before Director 7 it stops there except in D4 for Windows
 				if (movie->_selStart > end) {
-					if (g_director->getVersion() >= 700)
+					const int version = g_director->getVersion();
+					if (version >= 700 || (version < 500 && g_director->getPlatform() == Common::kPlatformWindows))
 						end = movie->_selEnd = movie->_selStart;
 					else
 						movie->_selStart = end;
