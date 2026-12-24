@@ -1389,16 +1389,18 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 			setTheEntityReadOnly(kTheFrameScript);
 		break;
 	case kTheFrameSound1:
-		if (score->isRecording())
-			score->_currentFrame->_mainChannels.sound1 = d.asMemberID();
-		else
-			setTheEntityReadOnly(kTheFrameSound1);
-		break;
 	case kTheFrameSound2:
-		if (score->isRecording())
-			score->_currentFrame->_mainChannels.sound2 = d.asMemberID();
-		else
-			setTheEntityReadOnly(kTheFrameSound2);
+		if (score->isRecording()) {
+			const CastMemberID sound = d.asMemberID();
+			if (entity == kTheFrameSound1)
+				score->_currentFrame->_mainChannels.sound1 = sound;
+			else
+				score->_currentFrame->_mainChannels.sound2 = sound;
+			// The channel becomes a puppet, so it plays now and ignores the score later
+			movie->getWindow()->getSoundManager()->setPuppetSound(sound, entity == kTheFrameSound1 ? 1 : 2);
+		} else {
+			setTheEntityReadOnly(entity);
+		}
 		break;
 	case kTheFrameTempo:
 		if (score->isRecording())
