@@ -151,6 +151,11 @@ public:
 #endif
 	const Common::String &getSceneName() const { return _sceneName; }
 	SceneChangeDescription &getSceneInfo() { return _sceneInfo; }
+
+	// Nancy17-18: the video the scene shows, and how long the scene has run in
+	// milliseconds
+	const Common::Path &getBackgroundName() const { return _backgroundName; }
+	uint32 getSceneTime() const;
 	Action::ActionManager &getActionManager() { return _actionManager; }
 #ifdef ENABLE_NANCY_V4
 	Script::ScriptMatrix &getTransform() { return _transform; }
@@ -184,6 +189,8 @@ private:
 
 	Common::String _sceneName;
 	SceneChangeDescription _sceneInfo;
+	Common::Path _backgroundName;
+	uint32 _sceneStartTime = 0;
 	Action::ActionManager _actionManager;
 	UI::Viewport *_background = nullptr;
 
@@ -237,12 +244,17 @@ public:
 	void changeScene(const Common::String &name, const Common::String &sceneName, uint16 frameID);
 	Common::String getSceneName(const Common::String &name) const;
 
-	// Nancy23: how long the scene the stream is in has been running, or -1 when
-	// there is none
+	// Nancy23: how long the scene the stream is in has been running, in seconds,
+	// or -1 when there is none
 	double getSceneTime(const Common::String &name) const;
 
 	// Nancy24: the frame of the scene the stream is in, or -1 when there is none
 	int getSceneFrame(const Common::String &name) const;
+
+	// For the cheat dialog: the background of the scene the stream is in, and
+	// the stream that began it; empty when there is none
+	Common::String getBackgroundName(const Common::String &name) const;
+	Common::String getCreatorName(const Common::String &name) const;
 
 	bool isRunning(const Common::String &name) const { return find(name) != nullptr; }
 

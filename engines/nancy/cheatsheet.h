@@ -32,9 +32,10 @@ namespace Nancy {
 // The developer cheat sheet of The Vampire Diaries and Nancy1 to Nancy18, which
 // the originals show as a Windows property sheet. Ctrl+Shift+Tab, or
 // Ctrl+Shift+Backspace in The Vampire Diaries, turns the cheat keys on, and C
-// then opens it. It is an ImGui window, and only there in builds with ImGui.
-// The pages edit copies of the game state, which OK writes back. The game
-// stands still while the sheet is open.
+// then opens it; Nancy17-18 open it from their cheat panel. It is an ImGui
+// window, and only there in builds with ImGui. The pages edit copies of the
+// game state, which OK writes back. The game stands still while the sheet is
+// open.
 class CheatSheet {
 public:
 	enum Page {

@@ -233,6 +233,8 @@ void SceneStream::beginScene() {
 
 	_sceneName = _nextSceneName;
 	_sceneInfo.frameID = _nextFrameID;
+	_backgroundName.clear();
+	_sceneStartTime = g_nancy->getTotalPlayTime();
 
 	// Numbered scenes are named after their number
 	_sceneInfo.sceneID = kNoSceneID;
@@ -245,6 +247,10 @@ void SceneStream::beginScene() {
 	if (NancySceneState.getNDUI()) {
 		NancySceneState.getNDUI()->requestAutosave();
 	}
+}
+
+uint32 SceneStream::getSceneTime() const {
+	return g_nancy->getTotalPlayTime() - _sceneStartTime;
 }
 
 void SceneStream::loadBackground(const Common::Path &videoFile) {
@@ -294,6 +300,7 @@ bool SceneStream::loadScene() {
 
 	beginScene();
 
+	_backgroundName = videoFile;
 	if (!videoFile.empty() && !videoFile.equalsIgnoreCase("NO_BG")) {
 		loadBackground(videoFile);
 	}
@@ -702,14 +709,26 @@ void SceneStreamManager::changeScene(const Common::String &name, const Common::S
 	SceneStream *stream = name.empty() ? _running : find(name);
 	if (stream) {
 		stream->changeScene(sceneName, frameID);
-#ifdef ENABLE_NANCY_V4
 	} else if (name.empty() || name.equalsIgnoreCase(getMainStreamName())) {
-		// Nancy20 has scenes of the main stream that go by name
 		SceneStream *running = _running;
 		_running = nullptr;
-		NancySceneState.changeScene(sceneName, frameID);
-		_running = running;
+#ifdef ENABLE_NANCY_V4
+		// Nancy20 has scenes of the main stream that go by name
+		if (g_nancy->getGameType() >= kGameTypeNancy19) {
+			NancySceneState.changeScene(sceneName, frameID);
+			_running = running;
+			return;
+		}
 #endif
+
+		// Nancy17-18 number the scenes of the main stream
+		SceneChangeDescription scene;
+		if (parseSceneName(sceneName, scene.sceneID)) {
+			scene.frameID = frameID;
+			NancySceneState.changeScene(scene);
+		}
+
+		_running = running;
 	} else if (!hasJustEnded(name)) {
 		// A stream can end itself and change its scene in the same frame, like
 		// Dossier1 scene 1003 when its phone message is done
@@ -758,7 +777,13 @@ double SceneStreamManager::getSceneTime(const Common::String &name) const {
 	}
 #endif
 
-	return -1.0;
+	// Nancy17-18
+	const SceneStream *stream = find(name);
+	if (stream) {
+		return stream->getSceneTime() / 1000.0;
+	}
+
+	return name.equalsIgnoreCase(getMainStreamName()) ? NancySceneState._timers.sceneTime.getTotalMilliseconds() / 1000.0 : -1.0;
 }
 
 int SceneStreamManager::getSceneFrame(const Common::String &name) const {
@@ -769,7 +794,52 @@ int SceneStreamManager::getSceneFrame(const Common::String &name) const {
 	}
 #endif
 
-	return -1;
+	// Nancy17-18
+	SceneStream *stream = find(name);
+	if (stream) {
+		return stream->getSceneInfo().frameID;
+	}
+
+	return name.equalsIgnoreCase(getMainStreamName()) ? NancySceneState.getMainSceneInfo().frameID : -1;
+}
+
+Common::String SceneStreamManager::getBackgroundName(const Common::String &name) const {
+#ifdef ENABLE_NANCY_V4
+	const Script::SceneContext *scene = findScriptScene(name);
+	if (scene && scene->getSummary()) {
+		return scene->getSummary()->getBackgroundName();
+	}
+#endif
+
+	// Nancy17-18
+	const SceneStream *stream = find(name);
+	if (stream) {
+		return stream->getBackgroundName().toString();
+	}
+
+	return name.equalsIgnoreCase(getMainStreamName()) ? NancySceneState.getSceneSummary().videoFile.toString() : Common::String();
+}
+
+Common::String SceneStreamManager::getCreatorName(const Common::String &name) const {
+	for (const SceneStream::Child &child : _mainStreamChildren) {
+		if (child.name.equalsIgnoreCase(name)) {
+			return getMainStreamName();
+		}
+	}
+
+	for (const SceneStream *stream : _streams) {
+		if (!stream || stream->isEnded()) {
+			continue;
+		}
+
+		for (const SceneStream::Child &child : stream->_children) {
+			if (child.name.equalsIgnoreCase(name)) {
+				return stream->getName();
+			}
+		}
+	}
+
+	return Common::String();
 }
 
 // Nancy17 to Nancy25 take an item out of the inventory while its scene is up, in

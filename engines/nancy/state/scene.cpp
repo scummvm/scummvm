@@ -2682,7 +2682,10 @@ void Scene::run() {
 		_hotspotDebug.setNeedsRedraw(true);
 	}
 
-	_streams.process();
+	// Only the UI goes on while the cheat dialog is open
+	if (!_ndui || !_ndui->isCheatDialogOpen()) {
+		_streams.process();
+	}
 
 	// The scenes of a loaded game have all started by now
 	_loadName.clear();
@@ -3041,8 +3044,13 @@ void Scene::handleInput() {
 
 	NancyInput input = g_nancy->_input->getInput();
 
+	// Nancy17 and later open a cheat panel of the UI instead
 	if (g_nancy->getGameType() <= kGameTypeNancy16 && handleCheatSheetKeys(input)) {
 		return;
+	}
+
+	if (_ndui) {
+		_ndui->handleCheatKeys(input);
 	}
 
 #ifdef ENABLE_NANCY_V5
@@ -3142,7 +3150,7 @@ void Scene::handleInput() {
 	}
 
 	// What is behind the menu that paused the game doesn't get the input
-	if (_isGamePaused) {
+	if (_isGamePaused || (_ndui && _ndui->isCheatDialogOpen())) {
 		return;
 	}
 

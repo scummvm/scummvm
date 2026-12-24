@@ -143,7 +143,7 @@ public:
 	void setCheatMode(bool isOn) { _isCheatMode = isOn; }
 
 	// Opens the cheat sheet at the start of the next frame, on a page given as a
-	// CheatSheet::Page
+	// CheatSheet::Page. Nancy17-18's cheat panel asks for it.
 	void requestCheatSheet(uint page) {
 		_isCheatSheetRequested = true;
 		_cheatSheetPage = page;
@@ -366,6 +366,7 @@ public:
 
 	// Stops the game and its sounds, while a menu covers it
 	void setGamePaused(bool isPaused);
+	bool isGamePaused() const { return _isGamePaused; }
 
 	SceneChangeDescription &getSceneInfo() { return _streams.getRunning() ? _streams.getRunning()->getSceneInfo() : _sceneState.currentScene; }
 	const SceneChangeDescription &getMainSceneInfo() const { return _sceneState.currentScene; }

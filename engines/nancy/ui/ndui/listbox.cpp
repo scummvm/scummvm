@@ -260,9 +260,22 @@ bool ListBox::doAction(const Action &action) {
 		addItem(action.text, action.value < 0);
 		_panel->setDirty();
 		return true;
+	case kActionSetText:
+		// Nancy17 rewrites the item the value picks, e.g. a line of the cheat
+		// dialog's lists. Nancy16 empties the list with it.
+		if (g_nancy->getGameType() >= kGameTypeNancy17) {
+			if (action.value < 0 || action.value >= _items.size()) {
+				return false;
+			}
+
+			_items[(uint)action.value].text = action.text;
+			_panel->setDirty();
+			return true;
+		}
+
+		// fall through
 	// From Nancy20 on, "collapse" empties a list box, e.g. the list of saved games
 	case kActionCollapse:
-	case kActionSetText:
 		_items.clear();
 		_selected = -1;
 		_hovered = -1;

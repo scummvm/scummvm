@@ -115,7 +115,7 @@ void Manager::onExitQueryAction(const Action &action) {
 
 // The saves get listed by their names; the second chance save isn't one of them
 uint Manager::fillSaveList(const Common::String &listName) {
-	takeAction(kActionSetText, listName, Common::String());
+	takeAction(kActionCollapse, listName, 0.0);
 
 	// Resorting to Danger lists its profiles, the one saved last first
 	if (g_nancy->getGameType() == kGameTypeNancyDossier2) {
@@ -335,7 +335,7 @@ void Manager::onLoaderAction(const Action &action) {
 
 	_selectedSave.clear();
 	takeAction(kActionHide, "LoadDialog", 0.0);
-	takeAction(kActionSetText, "LoadList", Common::String());
+	takeAction(kActionCollapse, "LoadList", 0.0);
 }
 
 void Manager::onSaverAction(const Action &action) {
@@ -381,7 +381,7 @@ void Manager::onSaverAction(const Action &action) {
 	}
 	case kActionHide:
 		takeAction(kActionHide, "SaveDialog", 0.0);
-		takeAction(kActionSetText, "SaveList", Common::String());
+		takeAction(kActionCollapse, "SaveList", 0.0);
 		_typedSaveName.clear();
 		runPendingAction();
 		break;
@@ -406,7 +406,7 @@ void Manager::onSaverAction(const Action &action) {
 		}
 
 		takeAction(kActionHide, "SaveDialog", 0.0);
-		takeAction(kActionSetText, "SaveList", Common::String());
+		takeAction(kActionCollapse, "SaveList", 0.0);
 
 		// Nancy20 asks first before saving over a game of the same name. The
 		// answer comes back with a value of 0.

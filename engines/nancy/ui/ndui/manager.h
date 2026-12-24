@@ -41,6 +41,7 @@ struct NancyInput;
 namespace UI {
 namespace NDUI {
 
+class CheatDialog;
 class Panel;
 class Control;
 class Tooltip;
@@ -88,6 +89,7 @@ public:
 		bool hasFollowUpAction = false;	// a quit or load follows the save
 	};
 
+	Manager();
 	~Manager();
 
 	Request takeRequest();
@@ -200,6 +202,11 @@ public:
 	// The background color outside of the viewport, picked in the options
 	void applyMatteColor();
 
+	// Nancy17 to Nancy25: the cheat dialog the developers left in, which gets
+	// the keys before the rest of the game. The game stands still while it is open.
+	void handleCheatKeys(NancyInput &input);
+	bool isCheatDialogOpen() const;
+
 private:
 	struct ValueDisplay {
 		int16 index = 0;
@@ -303,6 +310,8 @@ private:
 	bool _isAutosavePending = false;
 
 	Request _request;
+
+	CheatDialog *_cheatDialog = nullptr;
 
 	// Resorting to Danger saves on the spot, so a load, new game or quit asked
 	// for before a save goes on after it: "Save & Exit" asks for a new game,

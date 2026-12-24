@@ -124,6 +124,7 @@ MODULE_OBJS = \
   ui/clock.o \
   ui/inventorybox.o \
   ui/ndui/button.o \
+  ui/ndui/cheatdialog.o \
   ui/ndui/common.o \
   ui/ndui/control.o \
   ui/ndui/editbox.o \

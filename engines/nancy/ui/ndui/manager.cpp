@@ -37,6 +37,7 @@
 #include "engines/nancy/ui/ndui/control.h"
 #include "engines/nancy/ui/ndui/button.h"
 #include "engines/nancy/ui/ndui/editbox.h"
+#include "engines/nancy/ui/ndui/cheatdialog.h"
 
 namespace Nancy {
 namespace UI {
@@ -49,7 +50,15 @@ static const uint16 kFirstPanelZ = 60000;
 static const uint16 kUICursor = 14;
 static const char *const kUICursorName = "Menu";
 
+Manager::Manager() {
+	if (g_nancy->getGameType() >= kGameTypeNancy17 && g_nancy->getGameType() <= kGameTypeNancy25) {
+		_cheatDialog = new CheatDialog(*this);
+	}
+}
+
 Manager::~Manager() {
+	delete _cheatDialog;
+
 	for (Panel *panel : _panels) {
 		delete panel;
 	}
@@ -57,6 +66,16 @@ Manager::~Manager() {
 	for (auto &texture : _textures) {
 		delete texture._value;
 	}
+}
+
+void Manager::handleCheatKeys(NancyInput &input) {
+	if (_cheatDialog) {
+		_cheatDialog->handleInput(input);
+	}
+}
+
+bool Manager::isCheatDialogOpen() const {
+	return _cheatDialog && _cheatDialog->isOpen();
 }
 
 void Manager::load(const Common::String &name) {
