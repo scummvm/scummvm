@@ -396,6 +396,39 @@ static void copyStretchBitmap(const Graphics::Surface *src, const Graphics::Surf
 	shrunk.free();
 }
 
+// From D7 on, a smaller picture gets the average color of the pixels that become one
+static void copyAveraged(const Graphics::Surface *src, Graphics::Surface *target, const Common::Rect &bbox) {
+	const int w = bbox.width(), h = bbox.height();
+	const Graphics::PixelFormat &format = g_director->_wm->_pixelformat;
+	Graphics::Surface *source = src->convertTo(format, g_director->_wm->getPalette(), g_director->_wm->getPaletteSize());
+	Graphics::Surface shrunk;
+	shrunk.create(w, h, format);
+
+	for (int y = 0; y < h; y++) {
+		const int top = y * src->h / h, bottom = MAX(top + 1, (y + 1) * src->h / h);
+		for (int x = 0; x < w; x++) {
+			const int left = x * src->w / w, right = MAX(left + 1, (x + 1) * src->w / w);
+			const uint count = (right - left) * (bottom - top);
+			uint sumR = 0, sumG = 0, sumB = 0;
+			for (int srcY = top; srcY < bottom; srcY++) {
+				for (int srcX = left; srcX < right; srcX++) {
+					byte r, g, b;
+					format.colorToRGB(source->getPixel(srcX, srcY), r, g, b);
+					sumR += r;
+					sumG += g;
+					sumB += b;
+				}
+			}
+			shrunk.setPixel(x, y, format.RGBToColor(sumR / count, sumG / count, sumB / count));
+		}
+	}
+
+	target->copyFrom(shrunk);
+	shrunk.free();
+	source->free();
+	delete source;
+}
+
 Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (!_picture) {
 		warning("BitmapCastMember::createWidget: No picture");
@@ -468,6 +501,10 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 		// We're copying from a zero-sized surface; fill widget with white so transparent ink works
 		Common::Rect dims = widget->getDimensions();
 		widget->getSurface()->fillRect(Common::Rect(dims.width(), dims.height()), g_director->_wm->_colorWhite);
+	} else if (g_director->getVersion() >= 700 && dstBpp > 1 && _bitsPerPixel >= 8 && channel && channel->_sprite->_ink == kInkTypeCopy &&
+			(bbox.width() < srcSurface->w || bbox.height() < srcSurface->h)) {
+		// The other inks take single pixels
+		copyAveraged(srcSurface, widget->getSurface()->surfacePtr(), bbox);
 	} else {
 		// scale for drawing a different size sprite
 		copyStretchBitmap(
