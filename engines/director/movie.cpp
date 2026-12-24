@@ -340,7 +340,10 @@ bool Movie::loadArchive() {
 		_window->setStageColor(_stageColor, true);
 
 	// Score
-	if (!(r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'S', 'C')))) {
+	r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'S', 'C'));
+	if (!r && _version < kFileVer100)
+		r = _cast->getScoreVW();
+	if (!r) {
 		warning("Movie::loadArchive(): No VWSC resource, injecting a blank score with 1 frame");
 		if (_version < kFileVer400) {
 			r = new Common::MemoryReadStreamEndian(kBlankScoreD2, sizeof(kBlankScoreD2), true);

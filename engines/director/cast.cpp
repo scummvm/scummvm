@@ -417,6 +417,13 @@ void configLenSanityCheck(uint16 len, uint16 fileVersion) {
 	}
 }
 
+// D3 and below use this, override for D4 and over
+// actual framerates are, on average: { 3.75, 4, 4.35, 4.65, 5, 5.5, 6, 6.6, 7.5, 8.5, 10, 12, 20, 30, 60 }
+int getFrameRateD2(byte rate) {
+	static const byte frameRates[] = { 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 10, 12, 15, 20, 30, 60 };
+	return frameRates[rate];
+}
+
 bool Cast::loadConfig() {
 	if (!_castArchive) {
 		warning("Cast::loadConfig(): No archive specified");
@@ -431,13 +438,8 @@ bool Cast::loadConfig() {
 	}
 	if (!stream) {
 		if (g_director->getVersion() < 100) {
-			// D1 and below did not have a config chunk, use defaults
-			debugC(1, kDebugLoading, "Cast::loadConfig(): No config chunk found, using defaults for cast libID %d (%s)", _castLibID, _castName.c_str());
-			_version = g_director->getVersion() == 20 ? kFileVer020 : kFileVer010;
-			_frameRate = 15;
-			_movieRect = Common::Rect(512, 342);
-			_bitdepth = 1;
-			return true;
+			// VideoWorks did not have a config chunk
+			return loadConfigVW();
 		}
 
 		warning("Cast::loadConfig(): Wrong format. VWCF resource missing");
@@ -490,12 +492,9 @@ bool Cast::loadConfig() {
 		_castArrayEndForChecksum = stream->readUint16();
 	}
 
-	// D3 and below use this, override for D4 and over
-	// actual framerates are, on average: { 3.75, 4, 4.35, 4.65, 5, 5.5, 6, 6.6, 7.5, 8.5, 10, 12, 20, 30, 60 }
-	Common::Array<int> frameRates = { 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 10, 12, 15, 20, 30, 60 };
 	_readRate = stream->readByte();
 	if (_readRate <= 0xF) {
-		_frameRate = frameRates[_readRate];
+		_frameRate = getFrameRateD2(_readRate);
 	} else {
 		switch (_readRate) {
 			// rate when set via the tempo channel
@@ -851,6 +850,8 @@ void Cast::loadCast() {
 		_castIDoffset = _castArchive->getResourceIDList(MKTAG('V', 'W', 'C', 'R'))[0];
 		loadCastDataVWCR(*(r = _castArchive->getResource(MKTAG('V', 'W', 'C', 'R'), _castIDoffset)));
 		delete r;
+	} else if (_version < kFileVer100) {
+		loadCastDataVW();
 	}
 
 	// Font Mapping

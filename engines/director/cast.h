@@ -85,6 +85,8 @@ struct TilePatternEntry {
 	Common::Rect rect;
 };
 
+int getFrameRateD2(byte rate);
+
 class Cast {
 public:
 	Cast(Movie *movie, uint16 castLibID, bool isShared = false, bool isExternal = false, uint32 libResourceId = 1024);
@@ -102,6 +104,12 @@ public:
 	bool loadConfig();
 	void loadCast();
 	void loadCastDataVWCR(Common::SeekableReadStreamEndian &stream);
+
+	// VideoWorks, in videoworks.cpp
+	bool loadConfigVW();
+	void loadCastDataVW();
+	Common::SeekableReadStreamEndian *getScoreVW();
+
 	void loadCastData(Common::SeekableReadStreamEndian &stream, uint16 id, Resource *res);
 	void loadCastInfo(Common::SeekableReadStreamEndian &stream, uint16 id);
 	void loadCastLibInfo(Common::SeekableReadStreamEndian &stream, uint16 id);

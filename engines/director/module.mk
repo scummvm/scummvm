@@ -31,6 +31,7 @@ MODULE_OBJS = \
 	transitions.o \
 	types.o \
 	util.o \
+	videoworks.o \
 	window.o \
 	castmember/bitmap.o \
 	castmember/castmember.o \

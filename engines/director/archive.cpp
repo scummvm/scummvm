@@ -436,6 +436,11 @@ Common::SeekableReadStreamEndian *MacArchive::getResource(uint32 tag, uint16 id)
 	return new Common::SeekableReadStreamEndianWrapper(stream, true, DisposeAfterUse::YES);
 }
 
+Common::SeekableReadStream *MacArchive::getDataFork() {
+	assert(_resFork);
+	return Common::MacResManager::openFileOrDataFork(_resFork->getBaseFileName());
+}
+
 Common::String MacArchive::formatArchiveInfo() {
 	Common::String result = "Mac resource fork, ";
 	if (_isBigEndian)

@@ -117,6 +117,8 @@ public:
 	bool _isBigEndian;
 	static uint32 convertTagToUppercase(uint32 tag);
 
+	virtual Common::SeekableReadStream *getDataFork() { return nullptr; }
+
 	virtual Common::String formatArchiveInfo();
 
 	void listUnaccessedChunks();
@@ -143,6 +145,7 @@ public:
 	bool openFile(const Common::Path &path) override;
 	bool openStream(Common::SeekableReadStream *stream, uint32 startOffset = 0) override;
 	Common::SeekableReadStreamEndian *getResource(uint32 tag, uint16 id) override;
+	Common::SeekableReadStream *getDataFork() override;
 	Common::String formatArchiveInfo() override;
 
 private:
