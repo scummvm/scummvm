@@ -313,6 +313,10 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 	memcpy(dst, src, 8);		// The rest of the main channels is something else
 	if (dst[0] == kVWContinue)		// Goes on for a sprite, but waits for a frame
 		dst[0] = kVWFramePause;
+	if (dst[2] & 0x80)		// Transitions always change the whole stage, and do not wait if the time is negative
+		dst[2] = 0;
+	if (!dst[3])
+		dst[3] = 16;
 
 	for (int i = 0; i < kVWNumSprites; i++) {
 		byte *sprite = dst + kMainChannelSizeD2 + i * kSprChannelSizeD2;

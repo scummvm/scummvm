@@ -26,6 +26,7 @@
 #include "graphics/macgui/macwindowmanager.h"
 
 #include "director/director.h"
+#include "director/cast.h"
 #include "director/movie.h"
 #include "director/score.h"
 #include "director/window.h"
@@ -165,7 +166,9 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 	}
 
 	t.type = transType;
-	t.duration = MAX<uint16>(250, transDuration); // When duration is < 1/4s, make it 1/4
+	// VideoWorks has the ticks from one step to the next in place of the quarter seconds of the whole transition
+	const bool hasStepTicks = _currentMovie->getCast()->_version < kFileVer100;
+	t.duration = hasStepTicks ? 32000 : MAX<uint16>(250, transDuration); // When duration is < 1/4s, make it 1/4
 	t.frame = frame;
 	t.chunkSize = MAX<uint>(1, transChunkSize);
 	t.area = MAX<uint>(0, transArea);
@@ -239,6 +242,8 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 	Common::Rect rfrom, rto;
 
 	initTransParams(t, clipRect);
+	if (hasStepTicks)
+		t.stepDuration = MAX<int>(transDuration / 250, 1) * 1000 / 60;
 
 	Graphics::ManagedSurface *blitFrom;
 	bool fullredraw = false;
