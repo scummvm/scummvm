@@ -123,6 +123,30 @@ public:
 
 	void nudge(const Common::String &direction);
 
+	////////////////
+	// All tracks of the file, including the ones which are not played
+	////////////////
+	struct TextTrackDesc {
+		int justification = 0;     // 0 left, 1 center, -1 right
+		byte backColor[3] = { 255, 255, 255 };
+		byte foreColor[3] = { 0, 0, 0 };
+		Common::Rect textBox;      // In the box of the track
+		int fontId = 0;
+		int fontSize = 12;
+		int fontStyle = 0;
+	};
+
+	uint getMediaTrackCount() const { return _allTracks.size(); }
+	const Common::QuickTimeParser::Track *getMediaTrack(uint index) const { return index < _allTracks.size() ? _allTracks[index] : nullptr; }
+	// This mutes a sound. The user of the decoder has to hide other tracks.
+	void setMediaTrackEnabled(uint index, bool isEnabled);
+	Audio::Timestamp getMediaTrackTime(uint index, bool isEnd) const;
+	// Look for the closest beginning of a sample before or after the time
+	bool findMediaSample(uint index, const Audio::Timestamp &time, bool isForward, bool onlyKeyFrames, Audio::Timestamp &result) const;
+	const TextTrackDesc *getTextTrackDesc(uint index) const;
+	// In the encoding of the file, usually the one of the Macintosh
+	Common::String getTrackText(uint index, const Audio::Timestamp &time);
+
 	bool isVR() const { return _isVR; }
 	QTVRType getQTVRType() const { return _qtvrType; }
 
@@ -252,6 +276,13 @@ private:
 
 	bool _cursorDirty;
 	Common::Point _cursorPos;
+
+	class TextSampleDesc : public Common::QuickTimeParser::SampleDesc {
+	public:
+		TextSampleDesc(Common::QuickTimeParser::Track *parentTrack, uint32 codecTag) : SampleDesc(parentTrack, codecTag) {}
+
+		TextTrackDesc _desc;
+	};
 
 	class VideoSampleDesc : public Common::QuickTimeParser::SampleDesc {
 	public:
