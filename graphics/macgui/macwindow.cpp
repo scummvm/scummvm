@@ -448,6 +448,12 @@ WindowClick MacWindow::isInBorder(int x, int y) const {
 }
 
 bool MacWindow::isInCloseButton(int x, int y) const {
+	if (_macBorder.isWindowsBorder()) {
+		const BorderOffsets &offsets = _macBorder.getOffset();
+		const Common::Point pos(_innerDims.right - offsets.closeButtonLeft, _innerDims.top - offsets.closeButtonTop);
+		return Common::Rect(pos, offsets.closeButtonWidth, offsets.closeButtonWidth - 2).contains(x, y);
+	}
+
 	int bLeft = kBorderWidth;
 	int bTop = kBorderWidth;
 	if (_macBorder.hasOffsets()) {

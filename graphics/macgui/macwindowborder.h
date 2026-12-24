@@ -54,6 +54,15 @@ enum {
 	kWindowBorderMacOSNoBorderScrollbar
 };
 
+// Frames of Windows 95, which are drawn without bitmaps
+enum {
+	kWindowBorderWindowsSizeable = 2000,
+	kWindowBorderWindowsFixed,
+	kWindowBorderWindowsFixedNoClose,
+	kWindowBorderWindowsNoTitle,
+	kWindowBorderWindowsLine
+};
+
 struct BorderOffsets {
 	int left;
 	int right;
@@ -156,6 +165,7 @@ public:
 	void setWindowManager(MacWindowManager *wm) { _wm = wm; }
 
 	void setBorderType(int type);
+	bool isWindowsBorder() const { return _useInternalBorder && _borderType >= kWindowBorderWindowsSizeable; }
 
 	void disableBorder();
 
@@ -166,6 +176,8 @@ public:
 	void setBorder(Graphics::ManagedSurface *surface, uint32 flags, int lo = -1, int ro = -1, int to = -1, int bo = -1);
 	void setBorder(Graphics::ManagedSurface *surface, uint32 flags, const BorderOffsets &offsets);
 private:
+	void drawWindowsBorder(ManagedSurface &g, uint32 flags);
+
 	int _scrollPos, _scrollSize;
 	Common::String _title;
 

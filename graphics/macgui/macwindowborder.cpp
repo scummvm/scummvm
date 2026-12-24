@@ -79,6 +79,8 @@ bool MacWindowBorder::hasBorder(uint32 flags) {
 		warning("Accessing non-existed border type, %d", flags);
 		return false;
 	}
+	if (isWindowsBorder())
+		return true;
 	if (_useInternalBorder && !_border[flags]) {
 		loadInternalBorder(flags);
 	}
@@ -154,10 +156,14 @@ const BorderOffsets &MacWindowBorder::getOffset() const {
 }
 
 int MacWindowBorder::getMinWidth(uint32 flags) const {
+	if (isWindowsBorder())
+		return _borderOffsets.left + _borderOffsets.right + 40; // Icon and close button
 	return _border[flags]->getMinWidth();
 }
 
 int MacWindowBorder::getMinHeight(uint32 flags) const {
+	if (isWindowsBorder())
+		return _borderOffsets.top + _borderOffsets.bottom;
 	return _border[flags]->getMinHeight();
 }
 
@@ -327,9 +333,81 @@ void MacWindowBorder::loadInternalBorder(uint32 flags) {
 	}
 }
 
+// The colors are those of a new installation
+// shortcut: there are no buttons to minimize and maximize the window
+void MacWindowBorder::drawWindowsBorder(ManagedSurface &g, uint32 flags) {
+	const uint32 black = _wm->_colorBlack, white = _wm->_colorWhite;
+	const uint32 face = _wm->findBestColor(0xc0, 0xc0, 0xc0), shadow = _wm->findBestColor(0x80, 0x80, 0x80);
+	const uint32 light = _wm->findBestColor(0xdf, 0xdf, 0xdf), blue = _wm->findBestColor(0, 0, 0x80);
+
+	// Light comes from the upper left
+	auto drawEdge = [&](const Common::Rect &r, uint32 upper, uint32 lower) {
+		g.hLine(r.left, r.top, r.right - 1, upper);
+		g.vLine(r.left, r.top, r.bottom - 1, upper);
+		g.hLine(r.left, r.bottom - 1, r.right - 1, lower);
+		g.vLine(r.right - 1, r.top, r.bottom - 1, lower);
+	};
+
+	Common::Rect r(g.w, g.h);
+	if (_borderType == kWindowBorderWindowsLine) {
+		g.frameRect(r, black);
+		return;
+	}
+
+	drawEdge(r, light, black);
+	r.grow(-1);
+	drawEdge(r, white, shadow);
+	for (int i = 2; i < _borderOffsets.left; i++) {
+		r.grow(-1);
+		g.frameRect(r, face);
+	}
+	if (_borderOffsets.titleTop < 0)
+		return;
+
+	r.grow(-1);
+	const bool active = flags & kWindowBorderActive;
+	const Common::Rect caption(r.left, r.top, r.right, _borderOffsets.top - 1);
+	g.fillRect(caption, active ? blue : shadow);
+	g.hLine(r.left, caption.bottom, r.right - 1, face);
+
+	// A plain window in place of the icon of the program
+	const Common::Rect icon(caption.left + 3, caption.top + 3, caption.left + 17, caption.top + 15);
+	g.fillRect(icon, white);
+	g.frameRect(icon, black);
+	g.fillRect(Common::Rect(icon.left + 1, icon.top + 1, icon.right - 1, icon.top + 4), face);
+
+	int right = caption.right - 2;
+	if (_borderOffsets.closeButtonWidth) {
+		Common::Rect button(right - _borderOffsets.closeButtonWidth, caption.top + 2, right, caption.bottom - 2);
+		right = button.left - 2;
+		g.fillRect(button, face);
+		for (int i = 0; i < 7; i++) {
+			g.hLine(button.left + 4 + i, button.top + 3 + i, button.left + 5 + i, black);
+			g.hLine(button.left + 10 - i, button.top + 3 + i, button.left + 11 - i, black);
+		}
+		drawEdge(button, white, black);
+		button.grow(-1);
+		drawEdge(button, light, shadow);
+	}
+
+	const int fontId = _wm->_fontMan->registerWindowsFont("MS Sans Serif");
+	if (fontId == -1)
+		return;
+	const Font *font = _wm->_fontMan->getFont(MacFont(fontId, 11, kMacFontBold));
+	if (font)
+		font->drawString(&g, _title, caption.left + 20, _borderOffsets.titleTop, right - caption.left - 20,
+			active ? white : face, kTextAlignLeft, 0, true);
+}
+
 void MacWindowBorder::blitBorderInto(ManagedSurface &destination, uint32 flags, bool maskOnly, uint32 maskColor) {
 	if (flags >= kWindowBorderMaxFlag) {
 		warning("Accessing non-existed border type");
+		return;
+	}
+
+	if (isWindowsBorder()) {
+		assert(!maskOnly);
+		drawWindowsBorder(destination, flags);
 		return;
 	}
 

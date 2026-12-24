@@ -63,6 +63,12 @@ static const BorderName borders[] = {
 	{kBorderScroll + 0x00,	"Win95BorderScrollbar",		{ 1,  17, 1,  1,		 1,  1,		true,	25, -1, -1, 0,  -1, 0, 15, 17, 8}},
 	{kBorderScroll + 0x01, 	"Win95NoBorderScrollbar",	{ 1,  17, 1,  1,		 1,  1,		true,	25, -1, -1, 0,  -1, 0, 15, 17, 8}},
 	{kBorderScroll + 0x02, 	"MacOSNoBorderScrollbar",	{ 1,  17, 1,  1,		 1,  1,		true,	25, -1, -1, 0,  -1, 0, 17, 17, 8}},
+	// The close button is counted from the right side here
+	{kWindowBorderWindowsSizeable,		"",				{ 4,  4, 23,  4,		 6, -1,		true,	0,  17, 18, 16, -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsFixed,			"",				{ 3,  3, 22,  3,		 5, -1,		true,	0,  17, 18, 16, -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsFixedNoClose,	"",				{ 3,  3, 22,  3,		 5, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsNoTitle,		"",				{ 3,  3,  3,  3,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
+	{kWindowBorderWindowsLine,			"",				{ 1,  1,  1,  1,		-1, -1,		true,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}},
 	{0xFF, 					"No type",			 		{-1, -1, -1, -1,		-1, -1,		false,	0,  -1, -1, 0,  -1, 0, 0, 0, 0}}
 };
 
