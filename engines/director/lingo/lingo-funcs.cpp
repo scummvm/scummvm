@@ -56,6 +56,11 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 		return;
 	}
 
+	if (movie.type == VOID && frame.type == STRING && !score->getLabel(*frame.u.s)) {
+		lingoError(g_director->getVersion() < 400 ? "Frame not found" : "Frame not defined");
+		return;
+	}
+
 	// Recording goes on at the new frame
 	if (score->isRecording() && movie.type == VOID && frame.type != STRING) {
 		const int target = frame.asInt(), current = score->getCurrentFrameNum();
