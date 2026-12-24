@@ -2388,7 +2388,7 @@ Datum Lingo::getTheField(Datum &id1, int field) {
 		}
 		return d;
 	}
-	if (member->_type != kCastText) {
+	if (!member->isField()) {
 		g_lingo->lingoError("Lingo::getTheField(): %s is not a field", id.asString().c_str());
 		return d;
 	}
@@ -2417,7 +2417,7 @@ void Lingo::setTheField(Datum &id1, int field, Datum &d) {
 		g_lingo->lingoError("Lingo::setTheField(): %s not found", id.asString().c_str());
 		return;
 	}
-	if (member->_type != kCastText) {
+	if (!member->isField()) {
 		g_lingo->lingoError("Lingo::setTheField(): %s is not a field", id.asString().c_str());
 		return;
 	}
@@ -2464,7 +2464,7 @@ Datum Lingo::getTheChunk(Datum &chunk, int field) {
 		g_lingo->lingoError("Lingo::getTheChunk(): %s not found", memberID.asString().c_str());
 		return d;
 	}
-	if (member->_type != kCastText) {
+	if (!member->isField()) {
 		g_lingo->lingoError("Lingo::getTheChunk(): %s is not a field", memberID.asString().c_str());
 		return d;
 	}
@@ -2511,7 +2511,7 @@ void Lingo::setTheChunk(Datum &chunk, int field, Datum &d) {
 		g_lingo->lingoError("Lingo::setTheChunk(): %s not found", memberID.asString().c_str());
 		return;
 	}
-	if (member->_type != kCastText) {
+	if (!member->isField()) {
 		g_lingo->lingoError("Lingo::setTheChunk(): %s is not a field", memberID.asString().c_str());
 		return;
 	}

@@ -1763,7 +1763,7 @@ static bool callChunk(const Common::String &name, int nargs, bool allowRetVal) {
 		source = text;
 	if (source.isCastRef()) {
 		const CastMember *member = g_director->getCurrentMovie()->getCastMember(*source.u.cast);
-		if (!member || !(member->_type == kCastText || g_lingo->isTextXtraRef(source)))
+		if (!member || !(member->isField() || g_lingo->isTextXtraRef(source)))
 			return false;
 	} else if (text.isVoid() || text.isNumeric() || text.type == SYMBOL) {
 		g_lingo->dropStack(nargs);

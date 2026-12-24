@@ -68,6 +68,7 @@ public:
 	virtual bool isDirectToStage() { return false; }
 	virtual bool needsReload() { return _needsReload; }
 	bool isChanged() const { return _isChanged; }
+	bool isField() const { return _type == kCastText || _type == kCastButton; }	// Has a text, a TextCastMember
 	void setModified(bool modified);
 	virtual Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) { return nullptr; }
 	virtual void updateWidget(Graphics::MacWidget *widget, Channel *channel) {}

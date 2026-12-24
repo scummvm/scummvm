@@ -1905,6 +1905,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 			}
 			switch (member->_type) {
 			case kCastText:
+			case kCastButton:
 				((TextCastMember *)member)->setRawText(value.asString());
 				break;
 			case kCastXtra:
@@ -2077,6 +2078,7 @@ Common::U32String Lingo::evalChunkRef(const Datum &var) {
 			}
 			switch (member->_type) {
 			case kCastText:
+			case kCastButton:
 				result = ((TextCastMember *)member)->getText();
 				break;
 			case kCastXtra:

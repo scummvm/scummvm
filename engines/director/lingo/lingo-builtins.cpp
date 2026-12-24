@@ -4755,7 +4755,7 @@ void LB::b_lineHeight(int nargs) {
 
 	CastMember *member = g_director->getCurrentMovie()->getCastMember(*castRef.u.cast);
 
-	if (member->_type != kCastText) {
+	if (!member->isField()) {
 		g_lingo->lingoError("Incorrect member type for lineHeight");
 		g_lingo->push(1);
 		return;
