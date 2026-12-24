@@ -173,7 +173,7 @@ void MacWindowBorder::setTitle(const Common::String& title, int width) {
 			int maxWidth = MAX<int>(width - _border[i]->getMinWidth() + getOffset().titlePadding, 0);
 			if (titleWidth > maxWidth)
 				titleWidth = maxWidth;
-			_border[i]->modifyTitleWidth(titleWidth);
+			_border[i]->modifyTitleWidth(titleWidth, _useInternalBorder);
 		}
 	}
 }
@@ -208,12 +208,13 @@ void MacWindowBorder::drawTitle(ManagedSurface *g, int titleOffset, int minWidth
 		titleColor = _wm->findBestColor(0x88, 0x88, 0x88);
 	int titleY = getOffset().titleTop;
 	int titleWidth = font->getStringWidth(_title) + 8;
-	int yOff = _wm->_fontMan->hasBuiltInFonts() ? 3 : 1;
+	int yOff = _wm->_fontMan->hasBuiltInFonts() ? 3 : _useInternalBorder ? 0 : 1;
+	int xOff = _useInternalBorder ? getOffset().titlePadding / 2 : 4;
 	int maxWidth = MAX<int>(width - minWidth - 7 - 4, 0);
 	if (titleWidth > maxWidth)
 		titleWidth = maxWidth;
 
-	font->drawString(g, _title, titleOffset + 4, titleY + yOff, titleWidth, titleColor);
+	font->drawString(g, _title, titleOffset + xOff, titleY + yOff, titleWidth, titleColor);
 }
 
 void MacWindowBorder::setBorderType(int type) {
@@ -336,10 +337,9 @@ void MacWindowBorder::blitBorderInto(ManagedSurface &destination, uint32 flags, 
 		return;
 	}
 
-	// we add a special check here, if we have title but the titleWidth is zero, then we try to recalc it
-	if ((flags & kWindowBorderTitle) && _border[flags]->getTitleWidth() == 0) {
+	// The window may have got another size since then
+	if (flags & kWindowBorderTitle)
 		setTitle(_title, destination.w);
-	}
 
 	src->blit(destination, 0, 0, destination.w, destination.h, _wm, maskOnly, maskColor);
 

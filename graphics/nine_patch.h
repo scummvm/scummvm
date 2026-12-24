@@ -73,6 +73,7 @@ public:
 	bool init(Graphics::ManagedSurface *bmp, bool vertical, uint32 black, uint32 white, int titlePos = 0, int *titleIndex = nullptr);
 
 	void calcOffsets(int len, int titleIndex = 0, int titleWidth = 0);
+	void centerTitle(int len, int titleIndex);
 };
 
 class NinePatchBitmap {
@@ -83,13 +84,14 @@ class NinePatchBitmap {
 	int _width, _height;
 	int _cached_dw, _cached_dh;
 	int _titleIndex, _titleWidth, _titlePos;
+	bool _centerTitle;
 
 public:
 	NinePatchBitmap(Graphics::ManagedSurface *bmp, bool owns_bitmap, int titlePos = 0);
 	~NinePatchBitmap();
 
 	void blit(Graphics::ManagedSurface &target, int dx, int dy, int dw, int dh, MacWindowManager *wm = NULL, bool maskOnly = false, uint32 maskColor = 0);
-	void modifyTitleWidth(int titleWidth);
+	void modifyTitleWidth(int titleWidth, bool center = false);
 
 	int getWidth() { return _width; }
 	int getHeight() { return _height; }

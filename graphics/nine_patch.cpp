@@ -171,6 +171,24 @@ void NinePatchSide::calcOffsets(int len, int titleIndex, int titleWidth) {
 	}
 }
 
+// Moves the title to the middle by means of the stretched parts next to it
+void NinePatchSide::centerTitle(int len, int titleIndex) {
+	int left = titleIndex - 1, right = titleIndex + 1;
+	while (left >= 0 && !_m[left]->ratio)
+		left--;
+	while (right < (int)_m.size() && !_m[right]->ratio)
+		right++;
+	if (left < 0 || right >= (int)_m.size())
+		return;
+
+	const int offset = (len - _m[titleIndex]->dest_length) / 2 - _m[titleIndex]->dest_offset;
+	const int delta = CLIP(offset, -_m[left]->dest_length, _m[right]->dest_length);
+	_m[left]->dest_length += delta;
+	_m[right]->dest_length -= delta;
+	for (int i = left + 1; i <= right; i++)
+		_m[i]->dest_offset += delta;
+}
+
 int NinePatchBitmap::getTitleOffset() {
 	if (_titleIndex == 0)
 		return 0;
@@ -191,6 +209,7 @@ NinePatchBitmap::NinePatchBitmap(Graphics::ManagedSurface *bmp, bool owns_bitmap
 	_titleIndex = 0;
 	_titleWidth = 0;
 	_titlePos = titlePos;
+	_centerTitle = false;
 
 	const uint32 key = bmp->getTransparentColor();
 	uint32 black, white;
@@ -279,10 +298,11 @@ bad_bitmap:
 	}
 }
 
-void NinePatchBitmap::modifyTitleWidth(int titleWidth) {
+void NinePatchBitmap::modifyTitleWidth(int titleWidth, bool center) {
 	if (_titlePos == 0) return;
 	_titleWidth = titleWidth;
-	_h.calcOffsets(_cached_dw, _titleIndex, _titleWidth);
+	_centerTitle = center;
+	_cached_dw = 0;	// calculate the offsets anew
 }
 
 void NinePatchBitmap::blit(Graphics::ManagedSurface &target, int dx, int dy, int dw, int dh, MacWindowManager *wm, bool maskOnly, uint32 maskColor) {
@@ -296,6 +316,8 @@ void NinePatchBitmap::blit(Graphics::ManagedSurface &target, int dx, int dy, int
 	/* only recalculate the offsets if they have changed since the last draw */
 	if (_cached_dw != dw || _cached_dh != dh) {
 		_h.calcOffsets(dw, _titleIndex, _titleWidth);
+		if (_centerTitle && _titleIndex)
+			_h.centerTitle(dw, _titleIndex);
 		_v.calcOffsets(dh);
 
 		_cached_dw = dw;
