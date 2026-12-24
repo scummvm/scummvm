@@ -976,7 +976,7 @@ encodeUTF16Template(LE, WRITE_LE_UINT16)
 encodeUTF16Template(Native, WRITE_UINT16)
 
 // Upper bound on unicode codepoint in any single-byte encoding. Must be divisible by 0x100 and be strictly above large codepoint
-static const int kMaxCharSingleByte = 0x3000;
+static const int kMaxCharSingleByte = 0x10000;	// MacRoman has ligatures at 0xFB01
 
 static const uint16 *
 getConversionTable(CodePage page) {
