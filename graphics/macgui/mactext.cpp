@@ -1765,7 +1765,20 @@ bool MacText::processEvent(Common::Event &event) {
 				int y = event.mouse.y - getDimensions().top + _scrollPos - offset.y;
 
 				getRowCol(x, y, nullptr, nullptr, &_cursorRow, &_cursorCol);
+
+				const int row = _cursorRow;
+				const bool behindBlank = _cursorBehindBlank && row + 1 < getLineCount() && _cursorCol == _canvas.getLineCharWidth(row) &&
+						!_canvas._text[row].paragraphEnd && !_canvas._text[row].wordContinuation;
+				if (behindBlank) {
+					_cursorRow++;
+					_cursorCol = 0;
+				}
 				updateCursorPos();
+				if (behindBlank) {
+					// It still appears at the end of the line
+					_cursorX = _canvas.getLineWidth(row) + _canvas.getAlignOffset(row) + _canvas._text[row].lastChunk().getFont()->getCharWidth(' ');
+					_cursorY = _canvas._text[row].y - _scrollPos;
+				}
 			} else {
 				if (_menu) {
 					_menu->enableCommand("Edit", "Copy", true);
@@ -2375,6 +2388,7 @@ void MacText::deletePreviousCharInternal(int *row, int *col) {
 			_canvas._text[*row].firstChunk().text.clear();
 		}
 		_canvas._text[*row].paragraphEnd = _canvas._text[*row + 1].paragraphEnd;
+		_canvas._text[*row].wordContinuation = _canvas._text[*row + 1].wordContinuation;
 
 		for (uint i = 1; i < _canvas._text[*row + 1].chunks.size(); i++)
 			_canvas._text[*row].chunks.push_back(MacFontRun(_canvas._text[*row + 1].chunks[i]));

@@ -75,6 +75,10 @@ public:
 	 */
 	void setScrollToLastLine(bool enable) { _scrollToLastLine = enable; }
 	/**
+	 * Lets a click next to a wrapped line put the cursor behind the blank at its end, instead of before it.
+	 */
+	void setCursorBehindBlank(bool enable) { _cursorBehindBlank = enable; }
+	/**
 	 * Calculates where the text would be after scrolling by whole lines or pages.
 	 */
 	int getScrolledPos(int pos, int count, bool byPage) const;
@@ -275,6 +279,7 @@ protected:
 	bool _fixedDims;
 	bool _scrollBar;
 	bool _scrollToLastLine = false;
+	bool _cursorBehindBlank = false;
 	int _thumbOffset = -1; // Where the thumb is dragged at
 
 	int _selEnd;
