@@ -132,16 +132,6 @@ struct MacPlotData {
 	}
 };
 
-struct ZoomBox {
-	Common::Rect start;
-	Common::Rect end;
-	Common::Array<Common::Rect> last;
-	int delay;
-	int step;
-	uint32 startTime;
-	uint32 nextTime;
-};
-
 /**
  * A manager class to handle window creation, destruction,
  * drawing, moving and event handling.
@@ -372,8 +362,10 @@ public:
 	const byte *getPalette() { return _palette; }
 	uint getPaletteSize() { return _paletteSize; }
 
-	void renderZoomBox(bool redraw = false);
-	void addZoomBox(ZoomBox *box);
+	/**
+	 * Invert the outline of a rectangle directly on the screen, a second call restores it.
+	 */
+	void invertOutline(const Common::Rect &rect);
 
 	void removeMarked();
 
@@ -442,8 +434,6 @@ private:
 	void removeFromStack(BaseMacWindow *target);
 	void removeFromWindowList(BaseMacWindow *target);
 
-	void zoomBoxInner(Common::Rect &r, Graphics::MacPlotData &pd);
-	bool haveZoomBox() { return !_zoomBoxes.empty(); }
 
 	void adjustDimensions(const Common::Rect &clip, const Common::Rect &dims, int &adjWidth, int &adjHeight);
 
@@ -498,7 +488,6 @@ private:
 
 	PauseToken *_screenCopyPauseToken;
 
-	Common::Array<ZoomBox *> _zoomBoxes;
 	Graphics::PaletteLookup _paletteLookup;
 	Common::HashMap<uint, uint> _invertColorHash;
 

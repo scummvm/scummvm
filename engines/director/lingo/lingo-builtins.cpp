@@ -3753,29 +3753,36 @@ void LB::b_zoomBox(int nargs) {
 	}
 
 	// Looks for endSprite in the current frame, otherwise
-	// Looks for endSprite in the next frame
+	// Looks for endSprite in the next frame (before D5)
+	const bool isOldVersion = g_director->getVersion() < 500;
 	Common::Rect endRect = score->_channels[endSpriteId]->getBbox();
-	if (endRect.isEmpty()) {
+	if (endRect.isEmpty() && isOldVersion) {
 		if ((uint)curFrame + 1 < score->getFramesNum()) {
 			Frame *nextFrame = score->getFrameData(curFrame + 1);
-			Channel endChannel(nullptr, nextFrame->_sprites[endSpriteId]);
-			endRect = endChannel.getBbox();
-			delete nextFrame;
+			if (nextFrame) {
+				Channel endChannel(nullptr, nextFrame->_sprites[endSpriteId]);
+				endRect = endChannel.getBbox();
+				delete nextFrame;
+			}
 		}
 	}
 
-	if (endRect.isEmpty()) {
+	if (endRect.isEmpty() && isOldVersion) {
 		if ((uint)curFrame - 1 > 0) {
 			Frame *prevFrame = score->getFrameData(curFrame - 1);
-			Channel endChannel(nullptr, prevFrame->_sprites[endSpriteId]);
-			endRect = endChannel.getBbox();
-			delete prevFrame;
+			if (prevFrame) {
+				Channel endChannel(nullptr, prevFrame->_sprites[endSpriteId]);
+				endRect = endChannel.getBbox();
+				delete prevFrame;
+			}
 		}
 	}
 
-	if (endRect.isEmpty()) {
+	const bool isVisible = !endRect.isEmpty();
+	if (!isVisible) {
 		warning("b_zoomBox: unknown end sprite #%d", endSpriteId);
-		return;
+		if (isOldVersion)
+			return;
 	}
 
 	if (Director::g_director->desktopEnabled()) {
@@ -3785,15 +3792,21 @@ void LB::b_zoomBox(int nargs) {
 		endRect.translate(stageOffset.x, stageOffset.y);
 	}
 
-	Graphics::ZoomBox *box = new Graphics::ZoomBox;
-	box->start = startRect;
-	box->end = endRect;
-	box->delay = delayTicks;
-	box->step = 0;
-	box->startTime = g_system->getMillis();
-	box->nextTime  = g_system->getMillis() + 1000 * box->step / 60;
-
-	g_director->_wm->addZoomBox(box);
+	// Up to four boxes are visible, drawing one a second time removes it. The script waits for the end.
+	static const byte steps[] = { 1, 2, 3, 4, 1, 5, 2, 6, 3, 7, 4, 8, 5, 6, 7, 8 };
+	for (uint i = 0; i < ARRAYSIZE(steps); i++) {
+		if (isVisible) {
+			// The rounded edges can cross each other, such a box is empty
+			Common::Rect box;
+			box.left   = startRect.left   + (endRect.left   - startRect.left)   / 8 * steps[i];
+			box.top    = startRect.top    + (endRect.top    - startRect.top)    / 8 * steps[i];
+			box.right  = startRect.right  + (endRect.right  - startRect.right)  / 8 * steps[i];
+			box.bottom = startRect.bottom + (endRect.bottom - startRect.bottom) / 8 * steps[i];
+			g_director->_wm->invertOutline(box);
+			g_system->updateScreen();
+		}
+		g_director->delayMillis(delayTicks * 1000 / 60);
+	}
 }
 
 void LB::b_updateStage(int nargs) {

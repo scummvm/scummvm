@@ -29,7 +29,6 @@ namespace Graphics {
 	class ManagedSurface;
 	class Font;
 	class MacWindow;
-	struct ZoomBox;
 }
 
 namespace Common {

@@ -287,7 +287,6 @@ void DirectorEngine::setCursor(DirectorCursor type) {
 }
 
 void DirectorEngine::draw() {
-	_wm->renderZoomBox(true);
 	_wm->draw();
 	g_system->updateScreen();
 }
