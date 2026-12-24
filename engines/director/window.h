@@ -41,6 +41,7 @@ namespace Director {
 class Channel;
 class MacArchive;
 class Overview;
+struct OverviewClip;
 class Window;
 struct MacShape;
 struct LingoState;
@@ -114,6 +115,7 @@ public:
 	void drawMember(CastMember *member);
 	bool canDrawMember(CastMember *member);
 	void redrawMember(CastMember *member);
+	Common::Array<Channel *> getStageChannels() const;
 	void renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo = nullptr, bool invert = false, bool erase = false);
 	void invertChannel(Channel *channel, const Common::Rect &destRect);
 
@@ -242,7 +244,12 @@ public:
 	// overview.cpp
 	bool startOverview(const Common::Path &path);
 	bool playOverviewColumn();
-	bool endOverviewMovie();
+	bool endOverviewMovie(Movie *movie);
+	bool hasOverviewSound(Movie *movie) const;
+	bool isOverviewColumnOver() const;
+	void startOverviewClips();
+	void stepOverviewClips();
+	void clearOverviewClips();
 
 	// lingo/lingo-object.cpp
 	Common::String asString() override;
@@ -286,9 +293,14 @@ private:
 	Common::StringArray _movieQueue;
 	int _overviewRepeats = 0;
 	bool _overviewMovieIsOver = false;
-	bool _overviewUsesTimer = false;
+	bool _overviewUsesTimer = false;		// The movie on the stage
+	bool _overviewIsStarting = false;
+	Common::Array<OverviewClip *> _overviewClips;
+	bool _overviewHasSound = false;		// Only this movie has sound, or none if it is nullptr
+	Movie *_overviewSoundMovie = nullptr;
+	Common::Point _overviewSound;			// Menu and number in it, if no movie has sound
+	uint32 _overviewStartTime = 0;
 	uint _overviewSeconds = 0;		// Set by a timer for all columns after it
-	uint32 _overviewEndTime = 0;
 	int16 _startFrame;
 
 	int _windowType;

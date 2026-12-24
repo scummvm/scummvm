@@ -28,6 +28,7 @@
 #include "director/channel.h"
 #include "director/frame.h"
 #include "director/movie.h"
+#include "director/overview.h"
 #include "director/score.h"
 #include "director/stxt.h"
 #include "director/lingo/lingo.h"
@@ -141,6 +142,10 @@ bool Cast::loadConfigVW() {
 	_castArrayEnd = 0;
 
 	Common::ScopedPtr<Common::SeekableReadStream> stream(_castArchive->getDataFork());
+	if (hasInfo && info.type == MKTAG('V', 'W', 'O', 'V')) {
+		_movieRect = Overview::getStageRect(_castArchive->getPathName());
+		return true;
+	}
 	if (!stream || stream->size() < kVWHeaderPos + kVWRecordSize) {
 		warning("Cast::loadConfigVW(): The movie has no data fork");
 		return true;

@@ -59,7 +59,7 @@ public:
 	inline int getHeight() { return _sprite->_height; };
 	inline Common::Point getPosition() { return _sprite->getPosition(); };
 	// Return the area of screen to be used for drawing content.
-	inline Common::Rect getBbox(bool unstretched = false) { return _sprite->getBbox(unstretched); };
+	Common::Rect getBbox(bool unstretched = false);
 
 	bool isStretched();
 	bool isDirty(Sprite *nextSprite = nullptr);

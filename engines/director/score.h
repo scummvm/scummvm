@@ -272,6 +272,7 @@ public:
 	bool _disableGoPlayUpdateStage;
 
 	bool _haveInteractivity;
+	Common::Point _offset;	// Moves the sprites of a clip in an overview
 
 	bool _resumeRecording = false;	// after a "go" to a distant frame
 

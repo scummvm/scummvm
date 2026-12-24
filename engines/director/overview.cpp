@@ -23,9 +23,15 @@
 #include "common/ptr.h"
 
 #include "director/director.h"
+#include "director/archive.h"
+#include "director/cast.h"
+#include "director/channel.h"
+#include "director/frame.h"
 #include "director/movie.h"
 #include "director/overview.h"
 #include "director/score.h"
+#include "director/sound.h"
+#include "director/sprite.h"
 #include "director/util.h"
 #include "director/window.h"
 
@@ -46,9 +52,28 @@ namespace Director {
 
 const uint kMaxNestedOverviews = 6;
 
-Overview *Overview::load(const Common::Path &path) {
+bool Overview::isOverview(const Common::Path &path) {
 	Common::MacFinderInfo info;
-	if (!Common::MacResManager::getFileFinderInfo(path, info) || info.type != MKTAG('V', 'W', 'O', 'V'))
+	return Common::MacResManager::getFileFinderInfo(path, info) && info.type == MKTAG('V', 'W', 'O', 'V');
+}
+
+Common::Rect Overview::getStageRect(const Common::Path &path) {
+	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::MacResManager::openFileOrDataFork(path));
+	Common::Rect rect;
+
+	if (stream) {
+		stream->skip(2);
+		rect.top = stream->readSint16BE();
+		rect.left = stream->readSint16BE();
+		rect.bottom = stream->readSint16BE();
+		rect.right = stream->readSint16BE();
+	}
+	// The first ones do not have it
+	return rect.isValidRect() && !rect.isEmpty() ? rect : Common::Rect(640, 480);
+}
+
+Overview *Overview::load(const Common::Path &path) {
+	if (!isOverview(path))
 		return nullptr;
 
 	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::MacResManager::openFileOrDataFork(path));
@@ -135,6 +160,7 @@ bool Window::playOverviewColumn() {
 	bool isRewound = false;
 
 	_overviewMovieIsOver = false;
+	clearOverviewClips();
 	while (!_overviews.empty()) {
 		Overview *overview = _overviews.back();
 		const Common::String folder = overview->_path.getParent().toString(g_director->_dirSeparator);
@@ -154,21 +180,33 @@ bool Window::playOverviewColumn() {
 		}
 
 		Common::Path movie;
+		_overviewSound = Common::Point();
+		_overviewUsesTimer = true;	// Without a movie
 		for (uint i = 0; i < column.size(); i++) {
 			const OverviewIcon &icon = column[i];
 
 			switch (icon.kind) {
-			case kOverviewMovie:
-				// The first movie is the stage, the others are clips on it
-				if (i || (icon.flags & (kOverviewHasPosition | kOverviewNoSound))) {
-					warning("STUB: Window::playOverviewColumn(): Clip '%s'", icon.name.c_str());
-					continue;
-				}
-				movie = findMoviePath(icon.name, true, true, folder);
-				if (movie.empty())
+			case kOverviewMovie: {
+				const Common::Path path = findMoviePath(icon.name, true, true, folder);
+				if (path.empty()) {
 					warning("Window::playOverviewColumn(): Movie '%s' not found", icon.name.c_str());
-				_overviewRepeats = icon.repeats;
-				_overviewUsesTimer = icon.flags & kOverviewUseTimer;
+				} else if (!i && !(icon.flags & (kOverviewHasPosition | kOverviewNoSound))) {
+					// The first movie is the stage, the others are clips on it
+					movie = path;
+					_overviewRepeats = icon.repeats;
+					_overviewUsesTimer = icon.flags & kOverviewUseTimer;
+				} else {
+					OverviewClip *clip = new OverviewClip();
+					clip->icon = icon;
+					clip->icon.name = path.toString(g_director->_dirSeparator);
+					_overviewClips.push_back(clip);
+					if (movie.empty())
+						_overviewUsesTimer = false;
+				}
+				break;
+			}
+			case kOverviewSound:
+				_overviewSound = Common::Point(icon.values[0], icon.values[1]);
 				break;
 			case kOverviewTimer:
 				_overviewSeconds = atoi(icon.name.c_str());
@@ -191,19 +229,169 @@ bool Window::playOverviewColumn() {
 			}
 		}
 
-		if (!movie.empty()) {
-			_overviewEndTime = g_system->getMillis() + _overviewSeconds * 1000;
-			_nextMovie.movie = movie.toString(g_director->_dirSeparator);
-			_nextMovie.frameI = 1;		// It may be the one which has just ended
-			return true;
+		if (movie.empty() && _overviewClips.empty())
+			continue;
+
+		if (movie.empty()) {
+			// The clips are on an empty stage. The overview itself is loaded as a movie without anything
+			movie = overview->_path;
+			_overviewRepeats = 1;
 		}
+		_overviewIsStarting = true;
+		_nextMovie.movie = movie.toString(g_director->_dirSeparator);
+		_nextMovie.frameI = 1;		// It may be the one which has just ended
+		return true;
 	}
 
 	return false;
 }
 
+void Window::clearOverviewClips() {
+	for (auto &clip : _overviewClips) {
+		delete clip->movie;
+		delete clip;
+	}
+	_overviewClips.clear();
+	_overviewHasSound = false;
+	_overviewSoundMovie = nullptr;
+	_overviewSound = Common::Point();
+	_resetScreen = true;
+}
+
+// Looks through all frames, the position is the one of the first sprite which appears
+static bool scanScore(const Score *score, Common::Point &position) {
+	bool hasSound = false, hasSprite = false;
+
+	for (const auto &frame : score->_scoreCache) {
+		hasSound |= frame->_mainChannels.soundType1 || frame->_mainChannels.soundType2;
+		for (uint i = 1; i < frame->_sprites.size() && !hasSprite; i++) {
+			if (frame->_sprites[i]->_spriteType != kInactiveSprite) {
+				position = frame->_sprites[i]->_startPoint;
+				hasSprite = true;
+			}
+		}
+	}
+
+	return hasSound;
+}
+
+void Window::startOverviewClips() {
+	if (_overviewClips.empty() && !_overviewSound.x)
+		return;
+
+	Movie *stageMovie = _currentMovie;
+	Common::Point position;
+	_overviewHasSound = scanScore(stageMovie->getScore(), position);
+	_overviewSoundMovie = _overviewHasSound ? stageMovie : nullptr;
+
+	for (uint i = 0; i < _overviewClips.size(); i++) {
+		OverviewClip *clip = _overviewClips[i];
+		Common::SharedPtr<Archive> archive = g_director->openArchive(Common::Path(clip->icon.name, g_director->_dirSeparator));
+
+		Movie *movie = new Movie(this);
+		movie->_isEmbedded = true;
+		movie->_isClip = true;
+		if (archive)
+			movie->setArchive(archive);
+		if (!archive || !movie->loadArchive()) {
+			warning("Window::startOverviewClips(): Cannot load '%s'", clip->icon.name.c_str());
+			delete movie;
+			delete clip;
+			_overviewClips.remove_at(i--);
+			continue;
+		}
+		clip->movie = movie;
+
+		Score *score = movie->getScore();
+		score->_haveInteractivity = false;
+		if (scanScore(score, position) && !_overviewHasSound && !(clip->icon.flags & kOverviewNoSound)) {
+			_overviewHasSound = true;
+			_overviewSoundMovie = movie;
+		}
+		if (clip->icon.flags & kOverviewHasPosition)
+			score->_offset = Common::Point(clip->icon.values[1], clip->icon.values[0]) - position;
+
+		if (clip->icon.delay <= 0 || (clip->icon.flags & kOverviewShowFirst)) {
+			_currentMovie = movie;
+			score->setCurrentFrame(1);
+			score->startPlay();
+			clip->isStarted = true;
+			_currentMovie = stageMovie;
+		}
+	}
+
+	if (!_overviewHasSound && _overviewSound.x)
+		getSoundManager()->playExternalSound(_overviewSound.x, _overviewSound.y, 1);
+}
+
+void Window::stepOverviewClips() {
+	if (_overviewClips.empty())
+		return;
+
+	Movie *stageMovie = _currentMovie;
+	for (auto &clip : _overviewClips) {
+		if (clip->isOver || g_system->getMillis() < _overviewStartTime + MAX<int>(clip->icon.delay, 0) * 1000 / 60)
+			continue;
+
+		Score *score = clip->movie->getScore();
+		const int frame = clip->isStarted ? score->getCurrentFrameNum() : 0;
+		_currentMovie = clip->movie;
+		if (!score->_nextFrameTime)		// The first frame has its time too
+			score->setCurrentFrame(1);
+		if (!clip->isStarted) {
+			score->startPlay();
+			score->setCurrentFrame(1);
+			clip->isStarted = true;
+		}
+		score->step();
+		if (score->getCurrentFrameNum() != frame)
+			score->playSoundChannel(false);
+		_currentMovie = stageMovie;
+
+		if (clip->isOver && !clip->isVisible())
+			_resetScreen = true;
+	}
+
+	render();
+}
+
+bool Window::isOverviewColumnOver() const {
+	bool usesTimer = _overviewUsesTimer;
+
+	if (!_overviewMovieIsOver && !usesTimer)
+		return false;
+	for (auto &clip : _overviewClips) {
+		if (clip->icon.flags & kOverviewUseTimer)
+			usesTimer = true;
+		else if (!clip->isOver)
+			return false;
+	}
+
+	return !usesTimer || g_system->getMillis() >= _overviewStartTime + _overviewSeconds * 1000;
+}
+
+// Alone each movie has its own sound
+bool Window::hasOverviewSound(Movie *movie) const {
+	return (_overviewClips.empty() && !_overviewSound.x) || movie == _overviewSoundMovie;
+}
+
+Common::Array<Channel *> Window::getStageChannels() const {
+	Common::Array<Channel *> channels = _currentMovie->getScore()->_channels;
+	for (auto &clip : _overviewClips)
+		if (clip->isVisible())
+			channels.push_back(clip->movie->getScore()->_channels);
+	return channels;
+}
+
 // Called at the end of a movie, false if it has to be played again
-bool Window::endOverviewMovie() {
+bool Window::endOverviewMovie(Movie *movie) {
+	for (auto &clip : _overviewClips) {
+		if (clip->movie == movie) {
+			clip->isOver = --clip->icon.repeats <= 0;
+			return clip->isOver;
+		}
+	}
+
 	_overviewMovieIsOver = !_overviews.empty() && --_overviewRepeats <= 0;
 	return _overviewMovieIsOver;
 }

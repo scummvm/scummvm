@@ -240,6 +240,9 @@ public:
 	// or recolour it.
 	bool _isEmbedded = false;
 
+	// An embedded movie whose channels are drawn above those of the stage, see overview.cpp
+	bool _isClip = false;
+
 	// For an embedded movie, the movie that hosts it. Its scripts share the
 	// host's handler scope, so getHandler() falls back to the parent.
 	Movie *_parentMovie = nullptr;

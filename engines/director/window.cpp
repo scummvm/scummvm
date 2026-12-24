@@ -88,6 +88,7 @@ Window::Window(int id, bool scrollable, bool resizable, bool editable, Graphics:
 }
 
 Window::~Window() {
+	clearOverviewClips();
 	delete _lingoState;
 	if (_lingoPlayState)
 		delete _lingoPlayState;
@@ -188,6 +189,9 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	if (rect.isEmpty())
 		return;
 	Common::Array<Channel *> dirtyChannels = score->getSpriteIntersections(rect);
+	for (auto &clip : _overviewClips)
+		if (clip->isVisible())
+			dirtyChannels.push_back(clip->movie->getScore()->getSpriteIntersections(rect));
 	Common::Array<Channel *> appendix;
 	Common::Rect r = rect;
 	r.clip(blitTo->getBounds());
@@ -320,8 +324,9 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 	debugC(7, kDebugImages, "Window::render(): starting draw cycle for frame %d", score->getCurrentFrameNum());
 	uint32 renderStartTime = g_system->getMillis();
 
-	for (size_t i = 0; i < score->_channels.size(); i++) {
-		Channel *chan = score->_channels[i];
+	const Common::Array<Channel *> channels = getStageChannels();
+	for (size_t i = 0; i < channels.size(); i++) {
+		Channel *chan = channels[i];
 		if (onlyMember) {
 			if (!chan->isShowing(onlyMember))
 				continue;
@@ -940,11 +945,12 @@ bool Window::loadNextMovie() {
 bool Window::step() {
 	// An overview goes on when its movie has ended or its time is over, until then the last image stays
 	if (!_overviews.empty() && _currentMovie && _nextMovie.movie.empty() && !_vm->shouldQuit() &&
-			(_overviewMovieIsOver || _currentMovie->getScore()->_playState == kPlayStarted)) {
-		if (_overviewUsesTimer ? g_system->getMillis() >= _overviewEndTime : _overviewMovieIsOver) {
+			!_overviewIsStarting && (_overviewMovieIsOver || _currentMovie->getScore()->_playState == kPlayStarted)) {
+		if (isOverviewColumnOver()) {
 			_currentMovie->getScore()->_playState = kPlayStopped;
 			playOverviewColumn();
 		} else if (_overviewMovieIsOver) {
+			stepOverviewClips();
 			return true;
 		}
 	}
@@ -981,6 +987,10 @@ bool Window::step() {
 
 	// play current movie
 	if (_currentMovie) {
+		const bool isStarting = _overviewIsStarting && _currentMovie->getScore()->_playState != kPlayNotStarted;
+		if (isStarting)
+			startOverviewClips();
+
 		switch (_currentMovie->getScore()->_playState) {
 		case kPlayNotStarted:
 			{
@@ -1052,6 +1062,11 @@ bool Window::step() {
 			debugC(5, kDebugEvents, "@@@@   Stepping movie '%s' in '%s'", utf8ToPrintable(_currentMovie->getMacName()).c_str(), _currentPath.c_str());
 			debugC(5, kDebugEvents, "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n");
 			_currentMovie->getScore()->step();
+			if (isStarting) {		// Times count from the end of the transition
+				_overviewIsStarting = false;
+				_overviewStartTime = g_system->getMillis();
+			}
+			stepOverviewClips();
 			return true;
 		case kPlayPausedAfterLoading:
 		case kPlayPaused:

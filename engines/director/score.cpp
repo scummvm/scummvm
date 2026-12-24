@@ -540,7 +540,7 @@ void Score::updateCurrentFrame() {
 			}
 			nextFrameNumberToLoad = ref.frameI;
 		} else {
-			if (debugChannelSet(-1, kDebugNoLoop) || window->endOverviewMovie()) {
+			if (debugChannelSet(-1, kDebugNoLoop) || window->endOverviewMovie(_movie)) {
 				_playState = kPlayStopped;
 				processFrozenScripts();
 				return;
@@ -2074,6 +2074,9 @@ Channel *Score::getChannelById(uint16 id) {
 }
 
 void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Changed) {
+	if (!_window->hasOverviewSound(_movie))
+		return;
+
 	DirectorSound *sound = _window->getSoundManager();
 	CastMemberID sound1 = _currentFrame->_mainChannels.sound1;
 	CastMemberID sound2 = _currentFrame->_mainChannels.sound2;

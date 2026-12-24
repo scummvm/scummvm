@@ -24,9 +24,12 @@
 
 #include "common/array.h"
 #include "common/path.h"
+#include "common/rect.h"
 #include "common/str.h"
 
 namespace Director {
+
+class Movie;
 
 enum OverviewKind {
 	kOverviewMovie = 145,
@@ -44,6 +47,8 @@ enum OverviewFlag {
 	kOverviewNoSound = 0x02,
 	kOverviewUseTimer = 0x04,
 	kOverviewNewColumn = 0x10,
+	kOverviewShowFirst = 0x20,		// also before its delay is over
+	kOverviewKeepLast = 0x40,
 	kOverviewHasPosition = 0x80
 };
 
@@ -51,14 +56,29 @@ struct OverviewIcon {
 	uint16 kind;
 	uint16 flags;
 	Common::String name;
-	int16 values[2];	// Transition: ticks from one step to the next, size of a step
+	// Movie: y and x of its first sprite. Sound: menu and number in it.
+	// Transition: ticks from one step to the next, size of a step
+	int16 values[2];
 	int16 delay;
 	int16 repeats;
+};
+
+// A movie which is played on top of the stage
+struct OverviewClip {
+	OverviewIcon icon;
+	Movie *movie = nullptr;
+	bool isStarted = false;		// Its first image is visible
+	bool isOver = false;
+
+	bool isVisible() const { return isStarted && (!isOver || (icon.flags & kOverviewKeepLast)); }
 };
 
 // Slide list of VideoWorks II and the first versions of Director
 class Overview {
 public:
+	static bool isOverview(const Common::Path &path);
+	static Common::Rect getStageRect(const Common::Path &path);
+
 	// Returns nullptr if the file is something else
 	static Overview *load(const Common::Path &path);
 

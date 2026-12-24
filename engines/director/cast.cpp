@@ -37,6 +37,7 @@
 #include "director/archive.h"
 #include "director/cast.h"
 #include "director/movie.h"
+#include "director/overview.h"
 #include "director/rte.h"
 #include "director/score.h"
 #include "director/sound.h"
@@ -437,7 +438,7 @@ bool Cast::loadConfig() {
 		stream = _castArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'C', 'F'));
 	}
 	if (!stream) {
-		if (g_director->getVersion() < 100) {
+		if (g_director->getVersion() < 100 || Overview::isOverview(_castArchive->getPathName())) {
 			// VideoWorks did not have a config chunk
 			return loadConfigVW();
 		}
