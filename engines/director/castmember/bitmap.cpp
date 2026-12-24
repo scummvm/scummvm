@@ -852,6 +852,11 @@ void BitmapCastMember::load() {
 					setPicture(*decoder, decoder->hasPalette());
 					_external = true;
 
+					// The size of the member may be without the white border
+					const Common::Rect trimmed = getNonWhiteRect(_picture->_surface);
+					if (trimmed.width() == _initialRect.width() && trimmed.height() == _initialRect.height())
+						trimPicture();
+
 					const Graphics::Surface *surf = decoder->getSurface();
 					if (decoder->hasPalette()) {
 						// For BMPs this sometimes gets set to 16 in the cast record,
@@ -1059,12 +1064,8 @@ void BitmapCastMember::convertToStage() {
 	delete converted;
 }
 
-void BitmapCastMember::setPicture(PictureReference &picture) {
-	delete _picture;
-	_picture = new Picture(*picture._picture);
-	convertToStage();
-
-	// Director cuts off the white border
+// Director cuts off the white border of assigned and imported pictures
+void BitmapCastMember::trimPicture() {
 	const Common::Rect rect = getNonWhiteRect(_picture->_surface);
 	if (rect != Common::Rect(_picture->_surface.w, _picture->_surface.h)) {
 		Graphics::Surface trimmed;
@@ -1072,6 +1073,14 @@ void BitmapCastMember::setPicture(PictureReference &picture) {
 		_picture->_surface.free();
 		_picture->_surface = trimmed;
 	}
+}
+
+void BitmapCastMember::setPicture(PictureReference &picture) {
+	delete _picture;
+	_picture = new Picture(*picture._picture);
+	convertToStage();
+
+	trimPicture();
 
 	// Force redither
 	if (_ditheredImg) {

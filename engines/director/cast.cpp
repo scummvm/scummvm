@@ -2403,6 +2403,8 @@ bool Cast::importFileInto(int castId, const Common::Path &path) {
 	uint32 magic1 = file->readUint32BE();
 	uint32 magic2 = file->readUint32BE();
 	uint32 magic3 = file->readUint32BE();
+	file->seek(522, SEEK_SET);
+	uint16 pictOpcode = file->readUint16BE();	// Behind the 512 byte header, the size and the frame
 	file->seek(528, SEEK_SET);
 	uint32 magic4 = file->readUint16BE();
 	file->seek(0, SEEK_SET);
@@ -2429,11 +2431,15 @@ bool Cast::importFileInto(int castId, const Common::Path &path) {
 		Image::ImageDecoder *img = new Image::BitmapDecoder();
 		img->loadStream(*file);
 		member = new BitmapCastMember(this, castId, img);
-	} else if ((magic4 == 0xffff) || (magic4 == 0xfffe)) {
+		((BitmapCastMember *)member)->trimPicture();
+		((BitmapCastMember *)member)->fitToPicture();
+	} else if (magic4 == 0xffff || magic4 == 0xfffe || pictOpcode == 0x1101) {
 		// Apple PICT file
 		Image::ImageDecoder *img = new Image::PICTDecoder();
 		img->loadStream(*file);
 		member = new BitmapCastMember(this, castId, img);
+		((BitmapCastMember *)member)->trimPicture();
+		((BitmapCastMember *)member)->fitToPicture();
 	}
 	delete file;
 

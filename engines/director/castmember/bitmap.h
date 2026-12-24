@@ -67,6 +67,8 @@ public:
 	void getPaletteColors(const byte *&colors, uint &count);
 	PictureReference *getPicture();
 	void setPicture(PictureReference &picture);
+	void trimPicture();
+	void fitToPicture();
 	void convertToStage();
 	void setPicture(Image::ImageDecoder &image, bool adjustSize);
 
@@ -88,10 +90,6 @@ public:
 	bool canWriteCastData() override;
 	uint32 getBITDResourceSize();
 
-private:
-	void fitToPicture();
-
-public:
 	Picture *_picture = nullptr;
 	Graphics::Surface *_ditheredImg;
 	Graphics::Surface *_matte;
