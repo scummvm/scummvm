@@ -703,7 +703,7 @@ void TextCastMember::updateHeight() {
 // Before Director 7 it is the last pixel row of the line and depends on the alignment, later the base line
 Common::Point TextCastMember::getCharLocation(int pos) {
 	const int size = _ptext.size(), version = g_director->getVersion();
-	if (version < 700) {
+	if (version < 700 && g_director->getPlatform() != Common::kPlatformWindows) {
 		Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
 		const Common::Point point = text->getCharPos(pos < 1 || pos > size ? size : pos - 1);
 		const int line = text->getLineAt(point.y);
