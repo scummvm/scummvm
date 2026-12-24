@@ -216,6 +216,20 @@ Window *DirectorEngine::getOrCreateWindow(Common::String &name) {
 	return window;
 }
 
+// The visible window in front, or the stage if there is none
+Window *DirectorEngine::getFrontWindow() const {
+	Window *front = _stage;
+	for (auto &it : _wm->getWindowStack()) {
+		if (it == _stage->getMacWindow())
+			front = _stage;
+		for (auto &window : _windowList) {
+			if (it == window->getMacWindow() && window->getMacWindow()->isVisible())
+				front = window;
+		}
+	}
+	return front;
+}
+
 void DirectorEngine::forgetWindow(Window *window) {
 	for (auto &it : _windowsToForget) {
 		if (it == window)

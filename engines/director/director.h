@@ -182,6 +182,7 @@ public:
 	Lingo *getLingo() const { return _lingo; }
 	Window *getStage() const { return _stage; }
 	Window *getCurrentWindow() const { return _currentWindow; }
+	Window *getFrontWindow() const;
 	Window *getOrCreateWindow(Common::String &name);
 	void forgetWindow(Window *window);
 	bool isWindowRegistered(Window *window) const;

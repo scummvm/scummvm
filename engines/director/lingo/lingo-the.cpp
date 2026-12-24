@@ -665,6 +665,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheFreeBytes:
 		d = 32 * 1024 * 1024;	// Let's have 32 Mbytes
 		break;
+	case kTheFrontWindow:
+		d = Datum(g_director->getFrontWindow());
+		break;
 	case kTheFullColorPermit:
 		d = 1;					// We always allow it in ScummVM
 		break;
