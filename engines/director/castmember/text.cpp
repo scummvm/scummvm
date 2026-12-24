@@ -349,13 +349,19 @@ bool textWindowCallback(Graphics::WindowClick click, Common::Event &event, void 
 Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Common::Rect dims, Graphics::MacFont *macFont) {
 	Graphics::MacText *widget = nullptr;
 
-	// VideoWorks fits the text into the sprite
-	const int textWidth = _cast->_version < kFileVer100 ? dims.width() : _initialRect.width();
-	int maxWidth = textWidth + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
-	const bool fixedDims = _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
+	// VideoWorks fits the text into the sprite and clips the rest
+	const bool isVideoWorks = _cast->_version < kFileVer100;
 	// Scripts can set a negative size, which shows nothing
 	const int width = MAX<int>(dims.width(), 0), height = MAX<int>(dims.height(), 0);
-	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, width, height, g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), _lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, fixedDims, _textType == kTextTypeScrolling);
+	const int textWidth = isVideoWorks ? width : _initialRect.width();
+	int lineSpacing = _lineSpacing;
+	if (isVideoWorks) {
+		// Without the style: outlines and shadows do not make the lines higher
+		lineSpacing = g_director->_wm->_fontMan->getFont(Graphics::MacFont(_fontId, _fontSize))->getFontHeight();
+	}
+	int maxWidth = textWidth + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
+	const bool fixedDims = isVideoWorks || _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
+	widget = new Graphics::MacText(g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, width, height, g_director->_wm, _ftext, macFont, getForeColor(), getBackColor(), maxWidth, getAlignment(), lineSpacing, _borderSize, _gutterSize, _boxShadow, _textShadow, fixedDims, _textType == kTextTypeScrolling);
 	widget->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	widget->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 	widget->setScrollToLastLine(g_director->getVersion() < 700);
@@ -386,7 +392,9 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 	case kCastText:
 		// for mactext, we can expand now, but we can't shrink. so we may pass the small size when we have adjustToFit text style
 		if (_cast->_version < kFileVer100) {
-			// The size of the sprite
+			// The size of the sprite, but only where there is text
+			if (_ptext.empty())
+				break;
 		} else if (_textType == kTextTypeAdjustToFit) {
 			if (g_director->getVersion() >= 400) {	// The place in the score does not count
 				dims.setWidth(_initialRect.width());

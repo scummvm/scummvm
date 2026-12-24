@@ -480,7 +480,8 @@ const Graphics::Surface *Channel::getUndistortedMask(Common::Rect bbox, bool for
 // since we didn't handle sprites very well for text cast members. thus we don't replace our text castmembers when only size changes
 // for explicitly changing, we have isModified to check
 bool hasTextCastMember(Sprite *sprite) {
-	if (sprite && sprite->_cast)
+	// VideoWorks fits texts into the sprite
+	if (sprite && sprite->_cast && g_director->getVersion() >= 100)
 		return sprite->_cast->_type == kCastText || sprite->_cast->_type == kCastButton;
 	return false;
 }
