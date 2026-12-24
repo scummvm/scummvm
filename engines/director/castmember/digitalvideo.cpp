@@ -827,7 +827,8 @@ Datum DigitalVideoCastMember::getField(int field) {
 		d = (int)getDuration();
 		break;
 	case kTheFrameRate:
-		d = _frameRate;
+		// 0 if frames may be dropped, -1 for all frames at the normal speed, -2 for as fast as possible
+		d = _frameRateType == kFrameRateDefault ? 0 : _frameRateType == kFrameRateNormal ? -1 : _frameRateType == kFrameRateFastest ? -2 : _frameRate;
 		break;
 	case kTheLoop:
 		d = _looping;
@@ -900,7 +901,20 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		}
 		return;
 	case kTheFrameRate:
-		_frameRate = d.asInt();
+		switch (d.asInt()) {
+		case 0:
+			_frameRateType = kFrameRateDefault;
+			break;
+		case -1:
+			_frameRateType = kFrameRateNormal;
+			break;
+		case -2:
+			_frameRateType = kFrameRateFastest;
+			break;
+		default:
+			_frameRateType = kFrameRateFixed;
+			_frameRate = d.asInt() & 0xff;
+		}
 		setFrameRate(d.asInt());
 		return;
 	case kTheLoop:
