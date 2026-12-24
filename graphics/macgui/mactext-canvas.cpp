@@ -1170,7 +1170,8 @@ int MacTextCanvas::getAlignOffset(int row) {
 			width += _text[row].lastChunk().getFont()->getCharWidth(' ');
 
 		// Text starts one pixel to the right, see render()
-		alignOffset = isWindowsLine(row) ? (_maxWidth - width) / 2 : (_maxWidth - width + 1) / 2 - 1;
+		// and the trailing blanks may leave the area on both sides
+		alignOffset = isWindowsLine(row) ? (_maxWidth - width) / 2 : ((_maxWidth - width + 1) >> 1) - 1;
 	}
 	return alignOffset;
 }
