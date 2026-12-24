@@ -67,6 +67,11 @@ Common::Error Window::loadInitialMovie() {
 	}
 	loadINIStream();
 	Common::Path path = findPath(movie);
+	if (startOverview(path) && playOverviewColumn()) {
+		movie = _nextMovie.movie;
+		path = Common::Path(movie, g_director->_dirSeparator);
+		_nextMovie.movie.clear();
+	}
 	Common::SharedPtr<Archive> mainArchive = g_director->openArchive(path);
 
 	if (!mainArchive) {

@@ -40,6 +40,7 @@ namespace Director {
 
 class Channel;
 class MacArchive;
+class Overview;
 class Window;
 struct MacShape;
 struct LingoState;
@@ -53,6 +54,7 @@ struct TransParams {
 
 	int steps;
 	int stepDuration;
+	int stepTicks = -1;		// VideoWorks: from one step to the next, in place of the duration
 
 	int xStepSize;
 	int yStepSize;
@@ -124,7 +126,7 @@ public:
 	// transitions.cpp
 	void exitTransition(TransParams &t, Graphics::ManagedSurface *nextFrame, Common::Rect clipRect);
 	void stepTransition(TransParams &t, int step);
-	void playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId);
+	void playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks = -1);
 	void initTransParams(TransParams &t, Common::Rect &clipRect);
 	void dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *tmpSurface);
 	void dissolvePatternsTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *tmpSurface);
@@ -237,6 +239,11 @@ public:
 	void loadStartMovieXLibs();
 	void loadBuiltInXLibs();
 
+	// overview.cpp
+	bool startOverview(const Common::Path &path);
+	bool playOverviewColumn();
+	bool endOverviewMovie();
+
 	// lingo/lingo-object.cpp
 	Common::String asString() override;
 	bool hasProp(const Common::String &propName) override;
@@ -256,6 +263,7 @@ public:
 
 	MovieReference _nextMovie;
 	Common::List<MovieReference> _movieStack;
+	Common::Array<Overview *> _overviews;	// The last one is playing, nested in those before
 	bool _newMovieStarted;
 	int _idleHandlerPeriod = -1;	// In ticks, -1 if no script has set it
 	uint32 _idleHandlerNextTime = 0;
@@ -276,6 +284,11 @@ private:
 	Movie *_currentMovie;
 	Common::String _currentPath;
 	Common::StringArray _movieQueue;
+	int _overviewRepeats = 0;
+	bool _overviewMovieIsOver = false;
+	bool _overviewUsesTimer = false;
+	uint _overviewSeconds = 0;		// Set by a timer for all columns after it
+	uint32 _overviewEndTime = 0;
 	int16 _startFrame;
 
 	int _windowType;

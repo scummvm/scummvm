@@ -34,6 +34,7 @@
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-profiler.h"
 #include "director/movie.h"
+#include "director/overview.h"
 #include "director/window.h"
 #include "director/score.h"
 #include "director/channel.h"
@@ -93,6 +94,8 @@ Window::~Window() {
 	delete _soundManager;
 	delete _currentMovie;
 	delete _movieSurface;
+	for (auto &it : _overviews)
+		delete it;
 	for (uint i = 0; i < _frozenLingoStates.size(); i++)
 		delete _frozenLingoStates[i];
 	if (_puppetTransition)
@@ -935,6 +938,17 @@ bool Window::loadNextMovie() {
 }
 
 bool Window::step() {
+	// An overview goes on when its movie has ended or its time is over, until then the last image stays
+	if (!_overviews.empty() && _currentMovie && _nextMovie.movie.empty() && !_vm->shouldQuit() &&
+			(_overviewMovieIsOver || _currentMovie->getScore()->_playState == kPlayStarted)) {
+		if (_overviewUsesTimer ? g_system->getMillis() >= _overviewEndTime : _overviewMovieIsOver) {
+			_currentMovie->getScore()->_playState = kPlayStopped;
+			playOverviewColumn();
+		} else if (_overviewMovieIsOver) {
+			return true;
+		}
+	}
+
 	// finish last movie
 	if (_currentMovie && _currentMovie->getScore()->_playState == kPlayStopped) {
 		// attempt to thaw the lingo play state, if required

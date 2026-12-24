@@ -540,7 +540,7 @@ void Score::updateCurrentFrame() {
 			}
 			nextFrameNumberToLoad = ref.frameI;
 		} else {
-			if (debugChannelSet(-1, kDebugNoLoop)) {
+			if (debugChannelSet(-1, kDebugNoLoop) || window->endOverviewMovie()) {
 				_playState = kPlayStopped;
 				processFrozenScripts();
 				return;
@@ -1031,7 +1031,7 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 
 	if (tp) {
 		setLastPalette();
-		_window->playTransition(frameId, mode, tp->duration, tp->area, tp->chunkSize, tp->type, currentFrame->_mainChannels.scoreCachedPaletteId);
+		_window->playTransition(frameId, mode, tp->duration, tp->area, tp->chunkSize, tp->type, currentFrame->_mainChannels.scoreCachedPaletteId, tp->stepTicks);
 		delete _window->_puppetTransition;
 		_window->_puppetTransition = nullptr;
 		return true;
