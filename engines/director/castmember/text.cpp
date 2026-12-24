@@ -381,9 +381,9 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 			else
 				dims.bottom = MIN<int>(dims.bottom, dims.top + _initialRect.height());
 		} else if (g_director->getVersion() >= 400) {
-			// The place in the score does not count. The scroll bar is not a part of the text
-			dims.setWidth(_initialRect.width() + (_textType == kTextTypeScrolling ? 16 : 0) + 2 * _borderSize + 2 * _gutterSize + _boxShadow);
-			dims.setHeight((_maxHeight ? _maxHeight : _initialRect.height()) + 2 * _borderSize + _gutterSize / 2 * 2 + _boxShadow);
+			// The place in the score does not count. The scroll bar is not a part of the text, the widget adds the frame
+			dims.setWidth(_initialRect.width() + (_textType == kTextTypeScrolling ? 16 : 0));
+			dims.setHeight(_maxHeight ? _maxHeight : _initialRect.height());
 		} else if (_textType == kTextTypeFixed || _textType == kTextTypeScrolling) {
 			// use initialRect to create widget for fixed style text, this maybe related to version.
 			dims.right = MAX<int>(dims.right, dims.left + _initialRect.width());
