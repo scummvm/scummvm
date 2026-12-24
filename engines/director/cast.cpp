@@ -313,6 +313,7 @@ bool Cast::duplicateCastMember(CastMember *source, CastMemberInfo *info, int tar
 		CastMemberInfo *newInfo = new CastMemberInfo(*info);
 		_castsInfo[targetId] = newInfo;
 	}
+	target->setModified(true);
 	setCastMember(targetId, target);
 
 	debugCN(7, kDebugSaving, "loaded cast: [");
