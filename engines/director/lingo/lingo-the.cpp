@@ -522,14 +522,8 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 
 	switch (entity) {
 	case kTheActiveWindow:
-		{
-			Window *win = (Window *)g_director->_wm->getWindow(g_director->_wm->getActiveWindow());
-			if (win) {
-				d = Datum(win);
-			} else {
-				d.type = VOID;
-			}
-		}
+		// The window of the running script, not the one in front
+		d = Datum(g_director->getCurrentWindow());
 		break;
 	case kTheActive3dRenderer:
 		d = RendererServicesObject::get()->getProp("renderer");
@@ -558,7 +552,8 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheCastMembers:
 		{
 			uint16 castLibID = 0;
-			if (g_director->getVersion() >= 500) {
+			// Compiled scripts leave the cast library on the stack
+			if (g_director->getVersion() >= 500 && id.type == VOID) {
 				LB::b_castLib(1);
 				castLibID = (uint16)g_lingo->pop().u.i;
 			}
@@ -1615,7 +1610,7 @@ int Lingo::getCastLibsNum() {
 
 int Lingo::getMembersNum(uint16 castLibID) {
 	Movie *movie = _vm->getCurrentMovie();
-	Cast *cast = movie->getCast(CastMemberID(0, castLibID));
+	Cast *cast = castLibID ? movie->getCast(CastMemberID(0, castLibID)) : movie->getCast();
 	if (cast) {
 		return MAX(cast->getCastMaxID(), (movie->_sharedCast ? movie->_sharedCast->getCastMaxID() : 0));
 	}
