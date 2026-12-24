@@ -79,7 +79,7 @@ enum TTFSizeMode {
 	kTTFSizeModeCharacter,
 
 	/**
-	 * Character height only, with the ascent and the height of the font in Windows.
+	 * Character height only, with the ascent and the height of the font in Windows, without kerning.
 	 */
 	kTTFSizeModeCharacterWindows,
 

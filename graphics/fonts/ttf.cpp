@@ -300,8 +300,8 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 #endif
 	}
 
-	// Check whether we have kerning support
-	_hasKerning = (FT_HAS_KERNING(_face) != 0);
+	// Check whether we have kerning support. The text output of Windows and QuickDraw does not use it
+	_hasKerning = FT_HAS_KERNING(_face) && sizeMode != kTTFSizeModeCharacterWindows && sizeMode != kTTFSizeModeCharacterMac;
 
 	if (FT_Set_Char_Size(_face, 0, computePointSize(size, sizeMode) * 64, xdpi, ydpi)) {
 		g_ttf.closeFont(_face);
