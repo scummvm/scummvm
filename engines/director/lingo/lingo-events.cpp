@@ -669,6 +669,10 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 				queue.push(LingoEvent(event, eventId, kSpriteHandler, false, pos, channelId));
 			}
 			queue.push(LingoEvent(event, eventId, kCastHandler, false, pos, channelId));
+
+			// Keys typed into a field do not go any further
+			if (event == kEventKeyDown && targetId != 0)
+				break;
 			// fall through
 
 		case kEventEnterFrame:
