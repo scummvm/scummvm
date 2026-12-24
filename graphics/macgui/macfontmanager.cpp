@@ -1140,14 +1140,17 @@ void MacFont::setFallback(const Font *font, Common::String name) {
 }
 
 void MacFontManager::printFontRegistry(int debugLevel, uint32 channel) {
-		debugC(debugLevel, channel, "Font Registry: %d items", _fontRegistry.size());
+	if (!debugChannelSet(debugLevel, channel))
+		return;
 
-		for (auto &font : _fontRegistry) {
-			MacFont *f = font._value;
-			debugC(debugLevel, channel, "name: '%s' gen:%c ttf:%c ID: %d size: %d slant: %d fallback: '%s'",
-				toPrintable(f->getName()).c_str(), f->isGenerated() ? 'y' : 'n', f->isTrueType() ? 'y' : 'n',
-				f->getId(), f->getSize(), f->getSlant(), toPrintable(f->getFallbackName()).c_str());
-		}
+	debugC(debugLevel, channel, "Font Registry: %d items", _fontRegistry.size());
+
+	for (auto &font : _fontRegistry) {
+		MacFont *f = font._value;
+		debugC(debugLevel, channel, "name: '%s' gen:%c ttf:%c ID: %d size: %d slant: %d fallback: '%s'",
+			toPrintable(f->getName()).c_str(), f->isGenerated() ? 'y' : 'n', f->isTrueType() ? 'y' : 'n',
+			f->getId(), f->getSize(), f->getSlant(), toPrintable(f->getFallbackName()).c_str());
+	}
 }
 
 } // End of namespace Graphics
