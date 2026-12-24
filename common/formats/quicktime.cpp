@@ -162,25 +162,24 @@ bool QuickTimeParser::parsePanoramaAtoms() {
 
 void QuickTimeParser::init() {
 	for (uint32 i = 0; i < _tracks.size(); i++) {
+		// If this track doesn't have a declared scale, use the movie scale
+		if (_tracks[i]->timeScale == 0)
+			_tracks[i]->timeScale = _timeScale;
+
+		// If this track doesn't have an edit list (like in MPEG-4 files),
+		// fake an entry of one edit that takes up the entire sample
+		if (_tracks[i]->editList.size() == 0) {
+			_tracks[i]->editList.resize(1);
+			_tracks[i]->editList[0].trackDuration = _tracks[i]->duration;
+			_tracks[i]->editList[0].timeOffset = 0;
+			_tracks[i]->editList[0].mediaTime = 0;
+			_tracks[i]->editList[0].mediaRate = 1;
+		}
+
 		// Remove unknown/unhandled tracks
 		if (_tracks[i]->codecType == CODEC_TYPE_MOV_OTHER) {
-			delete _tracks[i];
 			_tracks.remove_at(i);
 			i--;
-		} else {
-			// If this track doesn't have a declared scale, use the movie scale
-			if (_tracks[i]->timeScale == 0)
-				_tracks[i]->timeScale = _timeScale;
-
-			// If this track doesn't have an edit list (like in MPEG-4 files),
-			// fake an entry of one edit that takes up the entire sample
-			if (_tracks[i]->editList.size() == 0) {
-				_tracks[i]->editList.resize(1);
-				_tracks[i]->editList[0].trackDuration = _tracks[i]->duration;
-				_tracks[i]->editList[0].timeOffset = 0;
-				_tracks[i]->editList[0].mediaTime = 0;
-				_tracks[i]->editList[0].mediaRate = 1;
-			}
 		}
 	}
 }
@@ -435,6 +434,7 @@ int QuickTimeParser::readTRAK(Atom atom) {
 
 	track->codecType = CODEC_TYPE_MOV_OTHER;
 	_tracks.push_back(track);
+	_allTracks.push_back(track);
 
 	return readDefault(atom);
 }
@@ -454,7 +454,7 @@ int QuickTimeParser::readTKHD(Atom atom) {
 	byte version = _fd->readByte();
 
 	_fd->readByte(); _fd->readByte();
-	_fd->readByte(); // flags
+	track->isEnabled = _fd->readByte() & 1; // flags
 	//
 	//MOV_TRACK_ENABLED 0x0001
 	//MOV_TRACK_IN_MOVIE 0x0002
@@ -481,12 +481,15 @@ int QuickTimeParser::readTKHD(Atom atom) {
 	_fd->readUint16BE(); // volume
 	_fd->readUint16BE(); // reserved
 
-	// We only need the two values from the displacement matrix for a track.
+	// We only need the scale and the offset from the displacement matrix for a track.
 	// See readMVHD() for more information.
 	uint32 xMod = _fd->readUint32BE();
 	_fd->skip(12);
 	uint32 yMod = _fd->readUint32BE();
-	_fd->skip(16);
+	_fd->skip(4);
+	const int16 left = _fd->readSint32BE() >> 16;
+	const int16 top = _fd->readSint32BE() >> 16;
+	_fd->skip(4);
 
 	track->scaleFactorX = Rational(0x10000, xMod);
 	track->scaleFactorY = Rational(0x10000, yMod);
@@ -495,8 +498,10 @@ int QuickTimeParser::readTKHD(Atom atom) {
 	track->scaleFactorY.debugPrintC(2, kDebugLevelGVideo, "  scaleFactorY =");
 
 	// these are fixed-point, 16:16
-	//_fd->readUint32BE() >> 16; // track width
-	//_fd->readUint32BE() >> 16; // track height
+	const int16 width = MAX<int32>(_fd->readSint32BE() >> 16, 0);
+	const int16 height = MAX<int32>(_fd->readSint32BE() >> 16, 0);
+	if (left + width <= 0x7fff && top + height <= 0x7fff)
+		track->box = Rect(Point(left, top), width, height);
 
 	return 0;
 }
@@ -545,6 +550,10 @@ int QuickTimeParser::readHDLR(Atom atom) {
 		debugC(0, kDebugLevelGVideo, "  MOV detected");
 	else if (ctype == 0)
 		debugC(0, kDebugLevelGVideo, "  MPEG-4 detected");
+
+	// There is another handler for the data
+	if (ctype != MKTAG('d', 'h', 'l', 'r'))
+		track->mediaType = type;
 
 	if (type == MKTAG('v', 'i', 'd', 'e'))
 		track->codecType = CODEC_TYPE_VIDEO;
@@ -1238,9 +1247,10 @@ int QuickTimeParser::readPNAV(Atom atom) {
 }
 
 void QuickTimeParser::close() {
-	for (uint32 i = 0; i < _tracks.size(); i++)
-		delete _tracks[i];
+	for (uint32 i = 0; i < _allTracks.size(); i++)
+		delete _allTracks[i];
 
+	_allTracks.clear();
 	_tracks.clear();
 
 	if (_disposeFileHandle == DisposeAfterUse::YES)
@@ -1325,6 +1335,8 @@ QuickTimeParser::Track::Track() {
 	width = 0;
 	height = 0;
 	codecType = CODEC_TYPE_MOV_OTHER;
+	mediaType = 0;
+	isEnabled = true;
 	frameCount = 0;
 	duration = 0;
 	mediaDuration = 0;

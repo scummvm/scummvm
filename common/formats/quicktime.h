@@ -317,6 +317,9 @@ public:
 		uint16 width;
 		uint16 height;
 		CodecType codecType;
+		uint32 mediaType; // 'vide', 'soun', 'text' etc.
+		bool isEnabled;
+		Rect box;         // The place of the track in the movie
 
 		Array<SampleDesc *> sampleDescs;
 
@@ -379,7 +382,8 @@ protected:
 	uint32 _duration;       // movie time
 	Rational _scaleFactorX;
 	Rational _scaleFactorY;
-	Array<Track *> _tracks;
+	Array<Track *> _tracks;    // Only the ones with a known codec type
+	Array<Track *> _allTracks;
 	Navigation _nav;
 	QTVRType _qtvrType;
 	uint16 _winX;
