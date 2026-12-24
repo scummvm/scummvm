@@ -158,18 +158,6 @@ struct ScriptPatch {
 			68, "set DamageParameter = (gProcessorSpeed/2) + 7)",
 				"set DamageParameter = (gProcessorSpeed/2) + 7"},
 
-	{"jman", "", kPlatformWindows, "MMM:Shared Cast B&W", kMovieScript, 323, DEFAULT_CAST_LIB,
-			187, "set the trails of sprite 19 to 0", "set the locH of sprite 19 to 408"},
-	{"jman", "", kPlatformWindows, "MMM:Shared Cast B&W", kMovieScript, 323, DEFAULT_CAST_LIB,
-			188, "set the locH of sprite 19 to 408", "set the locV of sprite 19 to 168"},
-	{"jman", "", kPlatformWindows, "MMM:Shared Cast B&W", kMovieScript, 323, DEFAULT_CAST_LIB,
-			189, "set the locV of sprite 19 to 168", "set the text of field \"Description\" = description"},
-	{"jman", "", kPlatformWindows, "MMM:Shared Cast B&W", kMovieScript, 323, DEFAULT_CAST_LIB,
-			190, "set the text of field \"Description\" = description", "set the castnum of sprite 19 to the number of cast \"Description\""},
-	{"jman", "", kPlatformWindows, "MMM:Shared Cast B&W", kMovieScript, 323, DEFAULT_CAST_LIB,
-			191, "set the castnum of sprite 19 to the number of cast \"Description\"", "updateStage"},
-	{"jman", "", kPlatformWindows, "MMM:Shared Cast B&W", kMovieScript, 323, DEFAULT_CAST_LIB,
-			192, "updateStage", "set the trails of sprite 19 to 0"},
 	// FIXME: the Lingo parser treats ".5" as "5"
 	{"jman", "v1.2", kPlatformMacintosh, "Support Files:Mars ESG 07", kMovieScript, 129, DEFAULT_CAST_LIB,
 			169, "LoopIt .5", ""},
