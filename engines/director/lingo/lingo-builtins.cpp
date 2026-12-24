@@ -141,14 +141,14 @@ static const BuiltinProto builtins[] = {
 	{ "xtra",			LB::b_xtra,			1, 1, 500, FBLTIN },	//				D5 f
 	// Control
 	{ "abort",			LB::b_abort,		0, 0, 400, CBLTIN },	//			D4 c
-	{ "cancelIdleLoad",	LB::b_cancelIdleLoad,1,1, 500, CBLTIN },	//				D5 c
+	{ "cancelIdleLoad",	LB::b_cancelIdleLoad,0,1, 500, CBLTIN },	//				D5 c
 	{ "call",			LB::b_call,			-1,0, 600, HBLTIN },	// 					D6 c (also usable as function)
 	{ "callAncestor",	LB::b_callAncestor,	-1,0, 600, CBLTIN },	// 					D6 c
 	{ "continue",		LB::b_continue,		0, 0, 200, CBLTIN },	// D2 c
 	{ "dontPassEvent",	LB::b_dontPassEvent,0, 0, 200, CBLTIN },	// D2 c
 	{ "delay",	 		LB::b_delay,		1, 1, 200, CBLTIN },	// D2 c
 	{ "do",		 		LB::b_do,			1, 1, 200, CBLTIN },	// D2 c
-	{ "finishIdleLoad",	LB::b_finishIdleLoad,1,1, 500, CBLTIN },	//				D5 c
+	{ "finishIdleLoad",	LB::b_finishIdleLoad,0,1, 500, CBLTIN },	//				D5 c
 	{ "go",		 		LB::b_go,			1, 2, 200, CBLTIN },	// D2 c
 	{ "halt",	 		LB::b_halt,			0, 0, 400, CBLTIN },	//			D4 c
 	{ "idleLoadDone",	LB::b_idleLoadDone,	1, 1, 500, FBLTIN },	//				D5 f
@@ -2164,8 +2164,9 @@ void LB::b_callAncestor(int nargs) {
 }
 
 void LB::b_cancelIdleLoad(int nargs) {
-	g_lingo->printSTUBWithArglist("b_cancelIdleLoad", nargs);
+	// Nothing is loaded later
 	g_lingo->dropStack(nargs);
+	g_lingo->_theResult = Datum(0);
 }
 
 void LB::b_continue(int nargs) {
@@ -2217,8 +2218,9 @@ void LB::b_do(int nargs) {
 }
 
 void LB::b_finishIdleLoad(int nargs) {
-	g_lingo->printSTUBWithArglist("b_finishIdleLoad", nargs);
+	// Nothing is loaded later
 	g_lingo->dropStack(nargs);
+	g_lingo->_theResult = Datum(0);
 }
 
 void LB::b_go(int nargs) {
@@ -2296,7 +2298,6 @@ void LB::b_halt(int nargs) {
 }
 
 void LB::b_idleLoadDone(int nargs) {
-	g_lingo->printSTUBWithArglist("b_idleLoadDone", nargs);
 	g_lingo->dropStack(nargs);
 	Datum res(1);
 	g_lingo->push(res);

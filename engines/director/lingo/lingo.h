@@ -499,6 +499,12 @@ public:
 	bool _preLoadEventAbort; // no-op, everything is always preloaded
 	Datum _searchPath;
 	bool _searchCurrentFolder = true;
+
+	// Only stored, everything is loaded at once
+	int _idleLoadMode = 0;
+	int _idleLoadPeriod = 0;
+	int _idleLoadTag = 0;
+	int _idleReadChunkSize = 32768;
 	bool _trace;	// state of movie's trace function
 	int _traceLoad; // internal Director verbosity level
 	bool _updateMovieEnabled;

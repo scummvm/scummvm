@@ -671,6 +671,18 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheFullColorPermit:
 		d = 1;					// We always allow it in ScummVM
 		break;
+	case kTheIdleLoadMode:
+		d = _idleLoadMode;
+		break;
+	case kTheIdleLoadPeriod:
+		d = _idleLoadPeriod;
+		break;
+	case kTheIdleLoadTag:
+		d = _idleLoadTag;
+		break;
+	case kTheIdleReadChunkSize:
+		d = _idleReadChunkSize;
+		break;
 	case kTheImageDirect:
 		d = 1;					// We always allow it in ScummVM
 		break;
@@ -1327,6 +1339,18 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 	case kTheFullColorPermit:
 		// No op in ScummVM. We always allow it
+		break;
+	case kTheIdleLoadMode:
+		_idleLoadMode = d.asInt();
+		break;
+	case kTheIdleLoadPeriod:
+		_idleLoadPeriod = d.asInt();
+		break;
+	case kTheIdleLoadTag:
+		_idleLoadTag = d.asInt();
+		break;
+	case kTheIdleReadChunkSize:
+		_idleReadChunkSize = d.asInt();
 		break;
 	case kTheImageDirect:
 		// No op in ScummVM. We always allow it
