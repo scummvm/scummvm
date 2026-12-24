@@ -180,6 +180,7 @@ public:
 	int _controlBarChannel;
 	bool _controlBarDragged;
 	bool processControlBar(const Common::Event &event);
+	bool leaveField();
 	uint16 _currentHoveredSpriteId;
 	uint _currentSpriteNum;
 	CastMemberID _currentMouseDownCastID;

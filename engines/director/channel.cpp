@@ -893,7 +893,7 @@ bool Channel::updateWidget() {
 		return true;
 	}
 
-	if (_sprite->_cast && (_sprite->_cast->_type == kCastText) && _sprite->_editable) {
+	if (_sprite->_cast && (_sprite->_cast->_type == kCastText) && _sprite->getEditable()) {
 		if (_widget && _widget->_active) {
 			// small hack: update the castID/scriptID used for keyDown events.
 			// typing happens at the WM level, and this is one of the few places we can intercept it

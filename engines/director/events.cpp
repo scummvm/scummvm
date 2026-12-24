@@ -28,6 +28,7 @@
 
 #include "gui/message.h"
 
+#include "graphics/macgui/mactext.h"
 #include "graphics/macgui/macwindowmanager.h"
 
 #include "director/director.h"
@@ -183,6 +184,33 @@ bool Movie::processControlBar(const Common::Event &event) {
 		return true;
 	}
 	return false;
+}
+
+// Tab goes to the next field with autoTab, and does nothing in others
+bool Movie::leaveField() {
+	const uint16 current = _score->getSpriteIDOfActiveWidget();
+	const Common::Array<Channel *> &channels = _score->_channels;
+	const Sprite *sprite = current ? channels[current]->_sprite : nullptr;
+	if (!sprite || !sprite->_cast || sprite->_cast->_type != kCastText)
+		return false;
+
+	for (uint i = 1; sprite->isAutoTab() && i < channels.size(); i++) {
+		const uint id = (current + i) % channels.size();
+		Channel *next = channels[id];
+		if (!next->_sprite->_cast || !next->_visible || !next->_sprite->getEditable())
+			continue;
+		if (next->_sprite->_cast->_type == kCastText && next->_widget) {
+			const int selection = next->_sprite->isAutoTab() ? -1 : 0;
+			static_cast<Graphics::MacText *>(next->_widget)->setSelRange(selection, selection);
+			_vm->_wm->setActiveWidget(next->_widget);
+			break;
+		} else if (next->_sprite->_cast->_type == kCastXtra) {
+			TextXtra::getKeyboardFocus();	// Tell it about this field
+			TextXtra::setKeyboardFocus(id, true);
+			break;
+		}
+	}
+	return true;
 }
 
 bool Movie::processSysEvent(Common::Event &event) {
@@ -414,6 +442,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 			_lastTimeOut = _lastEventTime;
 
 		result = processInputEvent(kEventKeyDown, sc->getSpriteIDOfActiveWidget());
+		if (result && event.kbd.keycode == Common::KEYCODE_TAB && leaveField())
+			result = false;
 		g_director->loadSlowdownCooloff();
 		return result;
 

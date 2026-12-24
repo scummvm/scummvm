@@ -46,6 +46,7 @@ public:
 	CollisionTest isWithin(const Common::Rect &bbox, const Common::Point &pos, InkType ink) override;
 
 	bool isEditable() override { return _editable; }
+	bool isAutoTab() const { return _textFlags & kTextFlagAutoTab; }
 	void setEditable(bool editable) override { _editable = editable; }
 	void updateFromWidget(Graphics::MacWidget *widget, bool spriteEditable) override;
 	Graphics::TextAlign getAlignment();

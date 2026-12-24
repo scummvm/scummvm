@@ -338,6 +338,11 @@ bool Sprite::getEditable() {
 	return _editable || _cast->isEditable();
 }
 
+// Tab leaves such a field, and its text is marked when it gets the keys
+bool Sprite::isAutoTab() const {
+	return _editable || (_cast && _cast->_type == kCastText && static_cast<TextCastMember *>(_cast)->isAutoTab());
+}
+
 bool Sprite::respondsToMouse() {
 	if (_moveable)
 		return true;

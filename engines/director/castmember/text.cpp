@@ -393,6 +393,10 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 			((Graphics::MacText *)widget)->setEditable(channel->_sprite->_editable || _editable);
 		}
 
+		// shortcut: the cursor starts at 0 again, even if something was typed into the field before
+		if (_editable && !channel->_sprite->isAutoTab() && g_director->getCurrentMovie()->_selEnd == -1)
+			((Graphics::MacText *)widget)->setSelRange(0, 0);
+
 		// since we disable the ability of setActive in setEdtiable, then we need to set active widget manually
 		if (channel->_sprite->_editable || _editable) {
 			Graphics::MacWidget *activeWidget = g_director->_wm->getActiveWidget();
@@ -902,8 +906,7 @@ Datum TextCastMember::getField(int field) {
 		d = getTextStyle();
 		break;
 	case kTheAutoTab:
-		warning("STUB: TextCastMember::getField(): autoTab not implemented");
-		d = 1;
+		d = isAutoTab() ? 1 : 0;
 		break;
 	case kTheBorder:
 		d = _borderSize;
@@ -1023,7 +1026,10 @@ void TextCastMember::setField(int field, const Datum &d) {
 		setTextStyle(d.asString());
 		return;
 	case kTheAutoTab:
-		warning("STUB: TextCastMember::setField(): autoTab not implemented");
+		if (d.asInt())
+			_textFlags |= kTextFlagAutoTab;
+		else
+			_textFlags &= ~kTextFlagAutoTab;
 		return;
 	case kTheBorder:
 		_borderSize = d.asInt();

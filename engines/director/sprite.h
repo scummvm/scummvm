@@ -122,6 +122,7 @@ public:
 	void reset();
 
 	bool getEditable();
+	bool isAutoTab() const;
 
 	bool respondsToMouse();
 	bool isActive();
