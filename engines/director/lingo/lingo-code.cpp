@@ -898,32 +898,25 @@ Datum LC::divData(Datum &d1, Datum &d2) {
 	if (objectBinaryOp('/', d1, d2, objectRes))
 		return objectRes;
 
-	if ((d2.type == INT && d2.u.i == 0) ||
-			(d2.type == FLOAT && d2.u.f == 0.0)) {
-		g_lingo->lingoError("LC::divData(): division by zero");
-		d2 = Datum(1);
-	}
-
 	int alignedType = g_lingo->getAlignedType(d1, d2, false);
 
 	if (g_director->getVersion() < 400)	// pre-D4 is INT-only
 		alignedType = INT;
 
-	Datum res;
-	if (alignedType == FLOAT) {
-		res = Datum(d1.asFloat() / d2.asFloat());
-	} else if (alignedType == INT) {
-		res = Datum(d1.asInt() / d2.asInt());
-	} else {
-		int denom = d2.asInt();
-		if (denom == 0) {
-			g_lingo->lingoError("LC::divData(): division by zero");
-		}
-		res = Datum(d1.asInt() / d2.asInt());
-		warning("LC::divData(): not supported between types %s and %s", d1.type2str(), d2.type2str());
+	if (alignedType == FLOAT ? d2.asFloat() == 0.0 : d2.asInt() == 0) {
+		// From D7 on, a text without a number is no error, the result is accidental
+		if (d2.type == STRING && alignedType != FLOAT && g_director->getVersion() >= 700)
+			return Datum(0);
+		g_lingo->lingoError("LC::divData(): division by zero");
+		return d1;
 	}
 
-	return res;
+	if (alignedType == FLOAT)
+		return Datum(d1.asFloat() / d2.asFloat());
+
+	if (alignedType != INT)
+		warning("LC::divData(): not supported between types %s and %s", d1.type2str(), d2.type2str());
+	return Datum(d1.asInt() / d2.asInt());
 }
 
 void LC::c_div() {
