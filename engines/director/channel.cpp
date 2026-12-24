@@ -744,8 +744,9 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 
 	int cursor = -1;
 	if (_widget) {
-		// The cursor stays where it is when the text is changed
-		if (_sprite && _sprite->_castId == previousCastId && _widget->isEditable())
+		// The cursor stays where it is when the text is changed, only Director 5 and 6 select everything
+		const int version = g_director->getVersion();
+		if ((version < 500 || version >= 700) && _sprite && _sprite->_castId == previousCastId && _widget->isEditable())
 			if (Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(_widget))
 				cursor = text->getCursorIndex();
 		delete _widget;

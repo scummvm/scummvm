@@ -1453,8 +1453,15 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		if (movie->_currentEditableTextChannel != 0) {
 			Channel *channel = score->getChannelById(movie->_currentEditableTextChannel);
 
-			if (channel->_widget)
-				(((Graphics::MacText *)channel->_widget)->setSelection(d.asInt(), false));
+			if (channel->_widget) {
+				Graphics::MacText *text = (Graphics::MacText *)channel->_widget;
+				const int start = text->getSelectionIndex(true);
+				if (movie->_selEnd >= 0)
+					movie->_selEnd = MAX(movie->_selEnd, start);
+				text->setSelection(start, true);
+				text->setSelection(movie->_selEnd, false);
+				text->setSelRange(movie->_selStart, movie->_selEnd);
+			}
 		}
 		break;
 	case kTheSelStart:
@@ -1462,8 +1469,20 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		if (movie->_currentEditableTextChannel != 0) {
 			Channel *channel = score->getChannelById(movie->_currentEditableTextChannel);
 
-			if (channel->_widget)
-				(((Graphics::MacText *)channel->_widget)->setSelection(d.asInt(), true));
+			if (channel->_widget) {
+				Graphics::MacText *text = (Graphics::MacText *)channel->_widget;
+				int end = text->getSelectionIndex(false);
+				// Behind the end it takes the end along, before Director 7 it stops there
+				if (movie->_selStart > end) {
+					if (g_director->getVersion() >= 700)
+						end = movie->_selEnd = movie->_selStart;
+					else
+						movie->_selStart = end;
+				}
+				text->setSelection(movie->_selStart, true);
+				text->setSelection(end, false);
+				text->setSelRange(movie->_selStart, movie->_selEnd);
+			}
 		}
 		break;
 	case kTheSoundEnabled:

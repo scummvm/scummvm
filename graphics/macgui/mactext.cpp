@@ -1402,8 +1402,13 @@ void MacText::clearSelection() {
 uint MacText::getSelectionIndex(bool start) {
 	int pos = 0;
 
-	if (!_inTextSelection && (_selectedText.startY < 0 && _selectedText.endY < 0))
+	// Without a selection it is the text cursor
+	if (!_inTextSelection && _selectedText.endY < 0) {
+		pos = _cursorCol;
+		for (int row = 0; row < _cursorRow; row++)
+			pos += _canvas.getLineLength(row);
 		return pos;
+	}
 
 	if (start) {
 		for (int row = 0; row < _selectedText.startRow; row++)
@@ -1425,15 +1430,8 @@ int MacText::getCursorIndex() {
 	if (!_active || !_editable || _canvas._text.empty() || (_canvas._text.size() == 1 && !_canvas.getLineCharWidth(0)))
 		return -1;
 
-	if (_selectedText.endY != -1) {
-		const int start = getSelectionIndex(true);
-		return start == (int)getSelectionIndex(false) ? start : -1;
-	}
-
-	int pos = _cursorCol;
-	for (int row = 0; row < _cursorRow; row++)
-		pos += _canvas.getLineLength(row);
-	return pos;
+	const int start = getSelectionIndex(true);
+	return start == (int)getSelectionIndex(false) ? start : -1;
 }
 
 void MacText::setCursorIndex(int pos) {
