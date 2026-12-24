@@ -24,6 +24,7 @@
 #include "common/system.h"
 #include "common/macresman.h"
 
+#include "graphics/macgui/mactext.h"
 #include "graphics/macgui/macwindowmanager.h"
 
 #include "director/director.h"
@@ -508,6 +509,13 @@ void Window::reset() {
 void Window::inkBlitFrom(Channel *channel, Common::Rect destRect, Graphics::ManagedSurface *blitTo) {
 	Common::Rect srcRect = channel->getBbox();
 	destRect.clip(srcRect);
+
+	// VideoWorks only draws the lines of a text, what is below them stays visible
+	if (g_director->getVersion() < 100 && channel->_widget && channel->_sprite->_spriteType == kTextSprite) {
+		destRect.bottom = MIN<int>(destRect.bottom, srcRect.top + ((Graphics::MacText *)channel->_widget)->getTextHeight());
+		if (destRect.isEmpty() || !destRect.isValidRect())
+			return;
+	}
 
 	DirectorPlotData pd = channel->getPlotData();
 	pd.destRect = destRect;
