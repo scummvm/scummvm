@@ -469,6 +469,11 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 			return;
 		}
 
+		const int pos = (y - p->destRect.top) * p->destRect.width() + x - p->destRect.left;
+		if (p->drawnPixels->get(pos))
+			return;
+		p->drawnPixels->set(pos);
+
 		if (p->ms->tile) {
 			const Common::Rect &tileRect = *p->ms->tileRect;
 			const int x1 = tileRect.left + (x % tileRect.width() + tileRect.width()) % tileRect.width();
@@ -855,61 +860,59 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 
 	Graphics::Primitives *primitives = g_director->getInkPrimitives();
 
+	// The border comes first and no pixel is drawn twice, as this would show with inks
+	// like 'reverse'
+	Common::BitArray drawn(destRect.width() * destRect.height());
+	drawnPixels = &drawn;
+
+	Picture *tile = ms->tile;
+	if (!outline)
+		ms->tile = nullptr;	// Only the interior has it
+
+	// if we have lineSize <= 0, there is no border
+	ms->pd = &plotStroke;
 	switch (ms->spriteType) {
 	case kRectangleSprite:
-		ms->pd = &plotFill;
-		primitives->drawFilledRect1(fillAreaRect, ms->foreColor, this);
-		// fall through
 	case kOutlinedRectangleSprite:
-		// if we have lineSize <= 0, means we are not drawing anything. so we may return directly.
-		if (ms->lineSize <= 0)
-			break;
-		ms->pd = &plotStroke;
-
-		if (!outline)
-			ms->tile = nullptr;
-
-		primitives->drawRect1(strokeRect, ms->foreColor, this);
+		if (ms->lineSize > 0)
+			primitives->drawRect1(strokeRect, ms->foreColor, this);
 		break;
 	case kRoundedRectangleSprite:
-		ms->pd = &plotFill;
-		primitives->drawRoundRect1(fillAreaRect, 12, ms->foreColor, true, this);
-		// fall through
 	case kOutlinedRoundedRectangleSprite:
-		if (ms->lineSize <= 0)
-			break;
-		ms->pd = &plotStroke;
-
-		if (!outline)
-			ms->tile = nullptr;
-
-		primitives->drawRoundRect1(strokeRect, 12, ms->foreColor, false, this);
+		if (ms->lineSize > 0)
+			primitives->drawRoundRect1(strokeRect, 12, ms->foreColor, false, this);
 		break;
 	case kOvalSprite:
-		ms->pd = &plotFill;
-		drawOval(primitives, srcRect, 0, ms->foreColor, this);
-		// fall through
 	case kOutlinedOvalSprite:
-		if (ms->lineSize <= 0)
-			break;
-		ms->pd = &plotStroke;
-
-		if (!outline)
-			ms->tile = nullptr;
-
-		drawOval(primitives, srcRect, ms->lineSize, ms->foreColor, this);
+		if (ms->lineSize > 0)
+			drawOval(primitives, srcRect, ms->lineSize, ms->foreColor, this);
 		break;
 	case kLineTopBottomSprite:
-		ms->pd = &plotStroke;
 		primitives->drawLine(strokeRect.left, strokeRect.top, strokeRect.right, strokeRect.bottom, ms->foreColor, this);
 		break;
 	case kLineBottomTopSprite:
-		ms->pd = &plotStroke;
 		primitives->drawLine(strokeRect.left, strokeRect.bottom, strokeRect.right, strokeRect.top, ms->foreColor, this);
 		break;
 	default:
 		warning("DirectorPlotData::inkBlitShape: Expected shape type but got type %d", ms->spriteType);
 	}
+
+	ms->tile = tile;
+	ms->pd = &plotFill;
+	switch (ms->spriteType) {
+	case kRectangleSprite:
+		primitives->drawFilledRect1(fillAreaRect, ms->foreColor, this);
+		break;
+	case kRoundedRectangleSprite:
+		primitives->drawRoundRect1(fillAreaRect, 12, ms->foreColor, true, this);
+		break;
+	case kOvalSprite:
+		drawOval(primitives, srcRect, 0, ms->foreColor, this);
+		break;
+	default:
+		break;
+	}
+	drawnPixels = nullptr;
 }
 
 void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask) {

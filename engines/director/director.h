@@ -22,6 +22,7 @@
 #ifndef DIRECTOR_DIRECTOR_H
 #define DIRECTOR_DIRECTOR_H
 
+#include "common/bitarray.h"
 #include "common/hash-ptr.h"
 #include "common/gui_options.h"
 
@@ -401,6 +402,7 @@ struct DirectorPlotData {
 	bool applyColor = false;
 	bool isMaskColored = false;
 	const byte *inverseTable = nullptr;	// Set by findColor()
+	Common::BitArray *drawnPixels = nullptr;	// Of a shape, inside destRect
 
 	// graphics.cpp
 	uint32 findColor(byte r, byte g, byte b);
