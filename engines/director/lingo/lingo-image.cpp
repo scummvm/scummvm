@@ -631,7 +631,14 @@ void ImageCopier::drawPerspectiveQuad(const double *quad, const int *srcRect) {
 
 void ImageObject::copyPixels(const ImageObject &src, const int *dstRect, const int *srcRect, const ImageCopyOptions &options) {
 	if (options.blend) {
-		ImageCopier(*this, src, options).copyRect(dstRect, srcRect);
+		// Newer versions copy overlapping areas correctly: D11 with inks and blends in 32 bits,
+		// D12 also without them in all depths
+		const int version = g_director->getVersion();
+		const bool isPlain = options.ink == kInkTypeCopy && options.blend == 256;
+		if (&src.getSurface() == &getSurface() && (isPlain ? version >= 1200 : version >= 1100 && _depth == 32))
+			ImageCopier(*this, ImageObject(src), options).copyRect(dstRect, srcRect);
+		else
+			ImageCopier(*this, src, options).copyRect(dstRect, srcRect);
 		setModified();
 	}
 }
