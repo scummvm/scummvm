@@ -406,9 +406,10 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 }
 
 // The box in the lower right corner of a resizable window lies above the movie. D4 does not have it.
-// shortcut: windows cannot be resized with it, and it looks the same in inactive windows
+// shortcut: windows cannot be resized with it
 void Window::drawSizeBox() {
-	if (_isStage || g_director->getPlatform() != Common::kPlatformMacintosh || g_director->getVersion() < 500 ||
+	const Common::Platform platform = g_director->getPlatform();
+	if (_isStage || (platform != Common::kPlatformMacintosh && platform != Common::kPlatformWindows) || g_director->getVersion() < 500 ||
 			!_window->isTitleVisible() || (_windowType != -1 && _windowType != 0 && _windowType != 8))
 		return;
 
@@ -416,6 +417,20 @@ void Window::drawSizeBox() {
 	Graphics::ManagedSurface *surface = _window->getSurface();
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	const Common::Rect box(surface->w - size, surface->h - size, surface->w, surface->h);
+
+	if (platform == Common::kPlatformWindows) {
+		const uint32 shadow = wm->findBestColor(0x80, 0x80, 0x80);
+		surface->fillRect(box, wm->findBestColor(0xc0, 0xc0, 0xc0));
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				const int stripe = x + y - 17;
+				if (stripe >= 0 && stripe % 4 < 3)
+					surface->setPixel(box.left + x, box.top + y, stripe % 4 ? shadow : wm->_colorWhite);
+			}
+		}
+		return;
+	}
+
 	const uint32 frame = wm->findBestColor(0x33, 0x33, 0x66), light = wm->findBestColor(0xcc, 0xcc, 0xff);
 
 	surface->fillRect(box, wm->findBestColor(0xee, 0xee, 0xee));
@@ -708,9 +723,34 @@ bool Window::setNextMovie(Common::String &movieFilenameRaw) {
 	return true;
 }
 
+// shortcut: only the types -1 and 5 were compared, in D4 and D5
+int Window::getWindowsBorderType() const {
+	const bool isOld = g_director->getVersion() < 600;
+	if (_windowType == -1 && !_window->isTitleVisible())
+		return isOld ? Graphics::kWindowBorderWindowsLine : Graphics::kWindowBorderWindowsNoTitle;
+
+	switch (_windowType) {
+	case 1:
+		return Graphics::kWindowBorderWindowsNoTitle;
+	case 2:
+	case 3:
+		return Graphics::kWindowBorderWindowsLine;
+	case 4:
+	case 12:
+	case 16:
+		return Graphics::kWindowBorderWindowsFixed;
+	case 5:
+		return isOld ? Graphics::kWindowBorderWindowsLine : Graphics::kWindowBorderWindowsFixedNoClose;
+	default:
+		return Graphics::kWindowBorderWindowsSizeable;
+	}
+}
+
 void Window::updateBorderType() {
 	if (_isStage) {
 		_window->setBorderType(3);
+	} else if (g_director->getPlatform() == Common::kPlatformWindows) {
+		_window->setBorderType(getWindowsBorderType());
 	} else if (!_window->isTitleVisible()) {
 		_window->setBorderType(2);
 	} else {
