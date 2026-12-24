@@ -37,6 +37,10 @@ namespace Image {
 // Broken data must not lead to huge surfaces
 static const int kMaxPixels = 0x2000000;
 
+static bool isValidSize(int width, int height) {
+	return width > 0 && height > 0 && width <= 0x7fff && height <= 0x7fff && width * height <= kMaxPixels;
+}
+
 // The transfer modes with a pattern as source are the same ones plus 8
 enum {
 	kModeCopy = 0,
@@ -98,7 +102,6 @@ void PICTDecoder::setupOpcodes() {
 	OPCODE(0x000E, o_oldColor, "FgColor");
 	OPCODE(0x000F, o_oldColor, "BkColor");
 	OPCODE(0x0010, o_txRatio, "TxRatio");
-	OPCODE(0x0011, o_versionOp, "VersionOp");
 	OPCODE(0x0012, o_pixPat, "BkPixPat");
 	OPCODE(0x0013, o_pixPat, "PnPixPat");
 	OPCODE(0x0014, o_pixPat, "FillPixPat");
@@ -129,7 +132,6 @@ void PICTDecoder::setupOpcodes() {
 	OPCODE(0x00A1, o_longComment, "LongComment");
 	OPCODE(0x00FF, o_opEndPic, "OpEndPic");
 	OPCODE(0x0C00, o_headerOp, "HeaderOp");
-	OPCODE(0x1101, o_versionOp1, "VersionOp1");
 	OPCODE(0x8200, o_compressedQuickTime, "CompressedQuickTime");
 }
 
@@ -137,6 +139,11 @@ void PICTDecoder::setupOpcodes() {
 
 void PICTDecoder::o_nop(Common::SeekableReadStream &) {
 	// Nothing to do
+}
+
+// Skips not more than there is, for broken data
+static void skip(Common::SeekableReadStream &stream, int64 size) {
+	stream.seek(MIN<int64>(stream.pos() + size, stream.size()));
 }
 
 // The data of an unsupported opcode must not be taken for further opcodes
@@ -161,7 +168,7 @@ void PICTDecoder::skipOpcode(Common::SeekableReadStream &stream) {
 		break;
 	}
 
-	stream.skip(MIN<int64>(size, stream.size() - stream.pos()));
+	skip(stream, size);
 }
 
 void PICTDecoder::o_clip(Common::SeekableReadStream &stream) {
@@ -294,18 +301,6 @@ void PICTDecoder::o_txRatio(Common::SeekableReadStream &stream) {
 	_textDenominator = readPoint(stream);
 }
 
-void PICTDecoder::o_versionOp(Common::SeekableReadStream &stream) {
-	// We only support v2 extended
-	if (stream.readUint16BE() != 0x02FF) {
-		warning("PICTDecoder: Unknown PICT version");
-		_continueParsing = false;
-	}
-}
-
-void PICTDecoder::o_versionOp1(Common::SeekableReadStream& stream) {
-	_version = 1;
-}
-
 void PICTDecoder::o_line(Common::SeekableReadStream &stream) {
 	if (_opcode == 0x0020 || _opcode == 0x0022)
 		_penPosition = readPoint(stream);
@@ -416,7 +411,7 @@ void PICTDecoder::o_shortComment(Common::SeekableReadStream &stream) {
 void PICTDecoder::o_longComment(Common::SeekableReadStream &stream) {
 	// Ignore
 	stream.readUint16BE();
-	stream.skip(stream.readUint16BE());
+	skip(stream, stream.readUint16BE());
 }
 
 void PICTDecoder::o_opEndPic(Common::SeekableReadStream &stream) {
@@ -476,7 +471,7 @@ void PICTDecoder::o_bits(Common::SeekableReadStream &stream) {
 		return;
 
 	const Common::Rect dst = toSurface(dstRect);
-	const Common::Rect all(_frame.width(), _frame.height());
+	const Common::Rect all = toSurface(_frame);
 
 	if (_isQuickTime || dst.isEmpty()) {
 		// After QuickTime data it is only there for systems without QuickTime
@@ -519,7 +514,6 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 
 	_continueParsing = true;
 	_isQuickTime = false;
-	_version = 2;
 
 	_clip = Region();
 	_foreColor = _opColor = { 0, 0, 0 };
@@ -541,15 +535,29 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 	_fontIds.clear();
 
 	uint16 fileSize = stream.readUint16BE();
+	readRect(stream);
+	const uint16 version = stream.readUint16BE();
 
 	// If we have no file size here, we probably have a PICT from a file
 	// and not a resource. The other two bytes are the fileSize which we
 	// don't actually need (and already read if from a resource).
-	if (!fileSize)
-		stream.seek(512 + 2);
+	// The header of a file is not always empty, MacDraw stores its name there.
+	const bool isResource = fileSize && (version == 0x0011 || version == 0x1101);
+	stream.seek(MIN<int64>(isResource ? 2 : 512 + 2, stream.size()));
 
 	_frame = _imageRect = readRect(stream);
 	_imageRect.debugPrintC(8, kDebugLevelGGraphics, "PICTDecoder::loadStream(): loaded rect: ");
+
+	// There may be NOPs before the version
+	byte op = 0;
+	while (op == 0 && !stream.eos())
+		op = stream.readByte();
+	_version = stream.readByte();
+
+	if (op != 0x11 || (_version != 1 && (_version != 2 || stream.readByte() != 0xFF))) {
+		warning("Cannot find PICT version opcode");
+		return false;
+	}
 
 	for (uint32 opNum = 0; !stream.eos() && !stream.err() && stream.pos() < stream.size() && _continueParsing; opNum++) {
 		// PICT v2 opcodes are two bytes
@@ -560,10 +568,7 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 		else
 			opcode = stream.readByte();
 
-		if (opNum == 0 && (opcode != 0x0011 && opcode != 0x1101)) {
-			warning("Cannot find PICT version opcode");
-			return false;
-		} else if (opNum == 1 && _version == 2 && opcode != 0x0C00) {
+		if (opNum == 0 && _version == 2 && opcode != 0x0C00) {
 			warning("Cannot find PICT header opcode");
 			return false;
 		}
@@ -587,7 +592,7 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 
 		// Align
 		if (_version == 2)
-			stream.skip((stream.pos() - startPos) & 1);
+			skip(stream, (stream.pos() - startPos) & 1);
 	}
 
 	return _outputSurface;
@@ -664,7 +669,7 @@ void PICTDecoder::readRegion(Common::SeekableReadStream &stream, Region &region)
 	region = Region();
 	region.bounds = toSurface(readRect(stream));
 
-	if (size > 10 && width > 0 && height > 0 && width * (int64)height <= kMaxPixels) {
+	if (size > 10 && isValidSize(width, height)) {
 		Common::Array<byte> row(width);
 		region.width = width;
 		region.mask.resize(width * height);
@@ -755,7 +760,7 @@ Graphics::Surface *PICTDecoder::readPixels(Common::SeekableReadStream &stream, c
 	const int srcWidth = pixMap.bounds.right - pixMap.bounds.left;
 	const int bits = pixMap.pixelSize;
 
-	if (width <= 0 || height <= 0 || srcWidth <= 0 || width * (int64)height > kMaxPixels) {
+	if (srcWidth <= 0 || !isValidSize(width, height)) {
 		warning("PICTDecoder: Invalid size of a bitmap: %dx%d", width, height);
 		_continueParsing = false;
 		return nullptr;
@@ -857,7 +862,7 @@ bool PICTDecoder::prepareSurface() {
 
 	const int width = _frame.right - _frame.left;
 	const int height = _frame.bottom - _frame.top;
-	if (width <= 0 || height <= 0 || width > 0x7fff || height > 0x7fff || width * (int64)height > kMaxPixels) {
+	if (!isValidSize(width, height)) {
 		warning("PICTDecoder: Invalid size of the picture: %dx%d", width, height);
 		return false;
 	}
@@ -1270,34 +1275,34 @@ void PICTDecoder::decodeCompressedQuickTime(Common::SeekableReadStream &stream) 
 	const int yOffset = (int16)(matrix[2][1] >> 16) - _imageRect.top;
 
 	uint32 matteSize = stream.readUint32BE();
-	stream.skip(8); // matte rect
+	skip(stream, 8); // matte rect
 	/* uint16 transferMode = */ stream.readUint16BE();
-	stream.skip(8); // src rect
+	skip(stream, 8); // src rect
 	/* uint32 accuracy = */ stream.readUint32BE();
 	uint32 maskSize = stream.readUint32BE();
 
 	// Skip the matte and mask
-	stream.skip(matteSize + maskSize);
+	skip(stream, (int64)matteSize + maskSize);
 
 	// Now we've reached the image descriptor, so read the relevant data from that
 	uint32 idStart = stream.pos();
 	uint32 idSize = stream.readUint32BE();
 	uint32 codecTag = stream.readUint32BE();
-	stream.skip(24); // miscellaneous stuff
+	skip(stream, 24); // miscellaneous stuff
 	uint16 width = stream.readUint16BE();
 	uint16 height = stream.readUint16BE();
-	stream.skip(8); // resolution, dpi
+	skip(stream, 8); // resolution, dpi
 	uint32 imageSize = stream.readUint32BE();
-	stream.skip(34);
+	skip(stream, 34);
 	uint16 bitsPerPixel = stream.readUint16BE();
-	stream.skip(idSize - (stream.pos() - idStart)); // more useless stuff
+	skip(stream, MAX<int64>(idSize - (stream.pos() - idStart), 0)); // more useless stuff
 
-	Common::SeekableSubReadStream imageStream(&stream, stream.pos(), stream.pos() + imageSize);
+	Common::SeekableSubReadStream imageStream(&stream, stream.pos(), MIN<int64>(stream.pos() + imageSize, stream.size()));
 
-	Codec *codec = createQuickTimeCodec(codecTag, width, height, bitsPerPixel);
+	Codec *codec = isValidSize(width, height) ? createQuickTimeCodec(codecTag, width, height, bitsPerPixel) : nullptr;
 	const Graphics::Surface *surface = codec ? codec->decodeFrame(imageStream) : nullptr;
 
-	if (surface && !_outputSurface && _imageRect.right > _imageRect.left && _imageRect.bottom > _imageRect.top) {
+	if (surface && !_outputSurface && isValidSize(_imageRect.right - _imageRect.left, _imageRect.bottom - _imageRect.top)) {
 		_outputSurface = new Graphics::Surface();
 		_outputSurface->create(_imageRect.width(), _imageRect.height(), surface->format);
 	}

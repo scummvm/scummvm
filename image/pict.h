@@ -213,7 +213,6 @@ private:
 	DECLARE_OPCODE(o_rgbColor);
 	DECLARE_OPCODE(o_txSize);
 	DECLARE_OPCODE(o_txRatio);
-	DECLARE_OPCODE(o_versionOp);
 	DECLARE_OPCODE(o_line);
 	DECLARE_OPCODE(o_shape);
 	DECLARE_OPCODE(o_text);
@@ -222,7 +221,6 @@ private:
 	DECLARE_OPCODE(o_longComment);
 	DECLARE_OPCODE(o_opEndPic);
 	DECLARE_OPCODE(o_headerOp);
-	DECLARE_OPCODE(o_versionOp1);
 	DECLARE_OPCODE(o_compressedQuickTime);
 };
 
