@@ -1041,6 +1041,9 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 	_movie->_currentKeyDownSpriteScriptID = CastMemberID();
 	_movie->_currentKeyDownSpriteImmediate = false;
 
+	Graphics::MacWidget *focus = _vm->_wm->getActiveWidget();
+	const bool wasEdited = focus && focus->isEditable();
+
 	ModifiedMembers modified(_channels);
 	for (uint16 i = 0; i < _channels.size(); i++) {
 		Channel *channel = _channels[i];
@@ -1100,6 +1103,15 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		// (because we are creating widgets and setting active state when we rendering sprites)
 		if (channel->isActiveText())
 			_movie->_currentEditableTextChannel = i;
+	}
+
+	// The field which was edited is gone, go on with the first one of this frame
+	for (uint i = 0; wasEdited && !_vm->_wm->getActiveWidget() && i < _channels.size(); i++) {
+		Channel *channel = _channels[i];
+		if (channel->_widget && channel->_sprite->_cast && channel->_sprite->_cast->_type == kCastText && channel->_sprite->getEditable()) {
+			_vm->_wm->setActiveWidget(channel->_widget);
+			_movie->_currentEditableTextChannel = i;
+		}
 	}
 
 	createScriptInstances(_curFrameNumber);
