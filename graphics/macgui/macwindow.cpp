@@ -661,6 +661,7 @@ void MacWindow::setBorderType(int borderType) {
 	} else {
 		_macBorder.setBorderType(borderType);
 	}
+	_borderIsDirty = true;
 }
 
 void MacWindow::loadInternalBorder(uint32 flags) {

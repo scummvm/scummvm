@@ -221,6 +221,14 @@ void MacWindowBorder::setBorderType(int type) {
 	if (_window)
 		setOffsets(_window->_wm->getBorderOffsets(type));
 
+	// The bitmaps belong to the old type
+	if (_useInternalBorder && type != _borderType) {
+		for (uint32 i = 0; i < kWindowBorderMaxFlag; i++) {
+			delete _border[i];
+			_border[i] = nullptr;
+		}
+	}
+
 	_useInternalBorder = true;
 	_borderType = type;
 }
