@@ -494,9 +494,9 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 		}
 	}
 
-	// Zero-sized bbox: nothing to render. Still pump the decoder so an
-	// invisible video used only as a timing/audio clock keeps advancing.
-	if (bbox.width() <= 0 || bbox.height() <= 0) {
+	// Zero-sized bbox or the picture is switched off: nothing to render. Still pump
+	// the decoder so an invisible video used only as a timing/audio clock keeps advancing.
+	if (bbox.width() <= 0 || bbox.height() <= 0 || !_enableVideo) {
 		if (_channel && _channel->_movieRate != 0.0 && _video->needsUpdate())
 			_video->decodeNextFrame();
 		return nullptr;
@@ -950,6 +950,7 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		return;
 	case kTheVideo:
 		_enableVideo = (bool)d.asInt();
+		_dirty = true;
 		return;
 	default:
 		break;
