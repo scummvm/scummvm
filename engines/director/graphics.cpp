@@ -497,7 +497,9 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 
 			*dst = tmpDst;
 		}
-	} else if (p->alpha) {
+	}
+
+	if (p->alpha) {
 		// Sprite blend does not respect colourization; defaults to matte ink
 		byte rSrc, gSrc, bSrc;
 		byte rDst, gDst, bDst;
@@ -564,7 +566,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		}
 		break;
 	case kInkTypeTransparent:
-		if (p->oneBitImage || p->applyColor) {
+		if (p->ms && !p->ms->tile && p->ms->pd->fillType != 1 && src == p->backColor) {
+			// Patterns leave out their background
+			break;
+		} else if (p->oneBitImage || p->applyColor) {
 			*dst = (src == p->colorBlack) ? p->foreColor : *dst;
 		} else {
 			if (sizeof(T) == 1) {

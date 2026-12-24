@@ -130,6 +130,8 @@ Channel::~Channel() {
 DirectorPlotData Channel::getPlotData() {
 	int blend = (_sprite->_thickness & kTHasBlend) || _sprite->_ink == kInkTypeBlend ? _sprite->_blendAmount : 0;
 	DirectorPlotData pd(g_director, _sprite->_spriteType, _sprite->_ink, blend, _sprite->getBackColor(), _sprite->getForeColor());
+	if (g_director->getVersion() < 400 && _sprite->_ink == kInkTypeBlend)
+		pd.alpha = 127;	// Always 50%
 	pd.colorWhite = g_director->getColorWhite();
 	pd.colorBlack = g_director->getColorBlack();
 	pd.dst = nullptr;
@@ -151,6 +153,15 @@ DirectorPlotData Channel::getPlotData() {
 		// Shapes come colourized from macDrawPixel
 		pd.ms = _sprite->getShape();
 		pd.applyColor = false;
+		if (g_director->getCurrentMovie()->hasInkLimitations()) {
+			// Shapes need the ink for a blend, and patterns are not colorized
+			if (pd.ink != kInkTypeBlend)
+				pd.alpha = 0;
+			else if (pd.ms)
+				pd.ms->backColor = pd.colorWhite;
+		} else if (pd.alpha) {
+			pd.ink = kInkTypeBlend;
+		}
 	// Disable custom fgColor/bgColor blits for them
 	} else if (isOverlay) {
 		pd.applyColor = false;
