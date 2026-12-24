@@ -304,10 +304,15 @@ static const BuiltinProto builtins[] = {
 	{ "numberOfWords",	LB::b_numberofwords,1, 1, 300, FBLTIN },	//			D3 f
 	// Digital video operations
 	{ "trackCount",		LB::b_trackCount,	1, 1, 500, FBLTIN },	//				D5 f
-	{ "trackStartTime",	LB::b_trackStartTime,1,1, 500, FBLTIN },	//				D5 f
-	{ "trackStopTime",	LB::b_trackStopTime,1, 1, 500, FBLTIN },	//				D5 f
-	{ "trackType",		LB::b_trackType,	1, 1, 500, FBLTIN },	//				D5 f
+	{ "trackStartTime",	LB::b_trackStartTime,2,2, 500, FBLTIN },	//				D5 f
+	{ "trackStopTime",	LB::b_trackStopTime,2, 2, 500, FBLTIN },	//				D5 f
+	{ "trackType",		LB::b_trackType,	2, 2, 500, FBLTIN },	//				D5 f
 	{ "trackEnabled",	LB::b_trackEnabled,	2, 2, 500, FBLTIN },	//				D5 f
+	{ "trackNextKeyTime",	LB::b_trackNextKeyTime,2,2, 500, FBLTIN },	//		D5 f
+	{ "trackNextSampleTime",	LB::b_trackNextSampleTime,2,2, 500, FBLTIN },	//		D5 f
+	{ "trackPreviousKeyTime",LB::b_trackPreviousKeyTime,2,2, 500, FBLTIN },	//		D5 f
+	{ "trackPreviousSampleTime",LB::b_trackPreviousSampleTime,2,2, 500, FBLTIN },	//		D5 f
+	{ "trackText",	LB::b_trackText,2,2, 500, FBLTIN },	//		D5 f
 	{ "setTrackEnabled",LB::b_setTrackEnabled,	3, 3, 500, CBLTIN },	//				D5 f
 
 	// Save session
@@ -5002,73 +5007,96 @@ void LB::b_numberofwords(int nargs) {
 	g_lingo->push(chunkRef.u.cref->startChunk);
 }
 
+// The video of a member or a sprite
+static DigitalVideoCastMember *getVideo(const Datum &d, const char *function) {
+	CastMember *member = nullptr;
+	if (d.type == SPRITEREF) {
+		Sprite *sprite = g_director->getCurrentMovie()->getScore()->getSpriteById(d.u.i);
+		member = sprite ? sprite->_cast : nullptr;
+	} else {
+		member = g_director->getCurrentMovie()->getCastMember(d.asMemberID());
+	}
+
+	if (!member || member->_type != kCastDigitalVideo) {
+		g_lingo->lingoError("%s: %s is not a digital video", function, d.asString(true).c_str());
+		return nullptr;
+	}
+	return static_cast<DigitalVideoCastMember *>(member);
+}
+
 void LB::b_trackCount(int nargs) {
-	g_lingo->printSTUBWithArglist("b_trackCount", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(1);
+	DigitalVideoCastMember *video = getVideo(g_lingo->pop(), "trackCount");
+	g_lingo->push(video ? video->getTrackCount() : 0);
 }
 
 void LB::b_trackStartTime(int nargs) {
-	g_lingo->printSTUBWithArglist("b_trackStartTime", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(0);
+	const int track = g_lingo->pop().asInt();
+	DigitalVideoCastMember *video = getVideo(g_lingo->pop(), "trackStartTime");
+	g_lingo->push(video ? video->getTrackTime(track, false) : 0);
 }
 
 void LB::b_trackStopTime(int nargs) {
-	g_lingo->printSTUBWithArglist("b_trackStopTime", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(0);
+	const int track = g_lingo->pop().asInt();
+	DigitalVideoCastMember *video = getVideo(g_lingo->pop(), "trackStopTime");
+	g_lingo->push(video ? video->getTrackTime(track, true) : 0);
 }
 
 void LB::b_trackType(int nargs) {
-	g_lingo->printSTUBWithArglist("b_trackType", nargs);
-	g_lingo->dropStack(nargs);
-	// Possible values are #video, #sound, #text, and #music
-	// also #timeCode is present but seemingly not used
-	Datum result("video");
+	const int track = g_lingo->pop().asInt();
+	DigitalVideoCastMember *video = getVideo(g_lingo->pop(), "trackType");
+	const char *type = video ? video->getTrackType(track) : nullptr;
+	if (!type) {
+		g_lingo->pushVoid();
+		return;
+	}
+	Datum result(type);
 	result.type = SYMBOL;
 	g_lingo->push(result);
 }
 
 void LB::b_trackEnabled(int nargs) {
-	Datum whichTrack = g_lingo->pop();
-	Datum whichSprite = g_lingo->pop();
-	TYPECHECK(whichSprite, SPRITEREF);
-
-	Score *score = g_director->getCurrentMovie()->getScore();
-	Sprite *sprite = score->getSpriteById(whichSprite.u.i);
-	if (!sprite) {
-		g_lingo->push(0);
-		g_lingo->lingoError("b_trackEnabled: invalid sprite reference received");
-		return;
-	}
-	if (!sprite->_cast || (sprite->_cast->_type != kCastDigitalVideo)) {
-		g_lingo->push(0);
-		g_lingo->lingoError("b_trackEnabled: non-digital-video sprite reference received");
-		return;
-	}
-
-	g_lingo->push(((DigitalVideoCastMember *)(sprite->_cast))->getTrackEnabled(whichTrack.asInt()));
+	const int track = g_lingo->pop().asInt();
+	DigitalVideoCastMember *video = getVideo(g_lingo->pop(), "trackEnabled");
+	g_lingo->push(video && video->getTrackEnabled(track) ? 1 : 0);
 }
 
 void LB::b_setTrackEnabled(int nargs) {
-	Datum trueOrFalse = g_lingo->pop();
-	Datum whichTrack = g_lingo->pop();
-	Datum whichSprite = g_lingo->pop();
-	TYPECHECK(whichSprite, SPRITEREF);
+	const bool isEnabled = g_lingo->pop().asInt();
+	const int track = g_lingo->pop().asInt();
+	if (DigitalVideoCastMember *video = getVideo(g_lingo->pop(), "setTrackEnabled"))
+		video->setTrackEnabled(track, isEnabled);
+}
 
-	Score *score = g_director->getCurrentMovie()->getScore();
-	Sprite *sprite = score->getSpriteById(whichSprite.u.i);
-	if (!sprite) {
-		g_lingo->lingoError("b_setTrackEnabled: invalid sprite reference received");
-		return;
-	}
-	if (!sprite->_cast || (sprite->_cast->_type != kCastDigitalVideo)) {
-		g_lingo->lingoError("b_setTrackEnabled: non-digital-video sprite reference received");
-		return;
-	}
+static void findTrackSample(bool isForward, bool onlyKeyFrames, const char *function) {
+	const int track = g_lingo->pop().asInt();
+	DigitalVideoCastMember *video = getVideo(g_lingo->pop(), function);
+	g_lingo->push(video ? video->findTrackSample(track, isForward, onlyKeyFrames) : 0);
+}
 
-	((DigitalVideoCastMember *)(sprite->_cast))->setTrackEnabled(whichTrack.asInt(), trueOrFalse.asInt());
+void LB::b_trackNextKeyTime(int nargs) {
+	findTrackSample(true, true, "trackNextKeyTime");
+}
+
+void LB::b_trackNextSampleTime(int nargs) {
+	findTrackSample(true, false, "trackNextSampleTime");
+}
+
+void LB::b_trackPreviousKeyTime(int nargs) {
+	findTrackSample(false, true, "trackPreviousKeyTime");
+}
+
+void LB::b_trackPreviousSampleTime(int nargs) {
+	findTrackSample(false, false, "trackPreviousSampleTime");
+}
+
+void LB::b_trackText(int nargs) {
+	const int track = g_lingo->pop().asInt();
+	DigitalVideoCastMember *video = getVideo(g_lingo->pop(), "trackText");
+	const char *type = video ? video->getTrackType(track) : nullptr;
+	if (type && !strcmp(type, "text"))
+		g_lingo->push(video->getTrackText(track));
+	else
+		g_lingo->pushVoid();
 }
 
 void LB::b_scummvmassert(int nargs) {

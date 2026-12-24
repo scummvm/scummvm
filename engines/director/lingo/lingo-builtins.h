@@ -246,6 +246,11 @@ void b_trackStopTime(int nargs);
 void b_trackType(int nargs);
 void b_trackEnabled(int nargs);
 void b_setTrackEnabled(int nargs);
+void b_trackNextKeyTime(int nargs);
+void b_trackNextSampleTime(int nargs);
+void b_trackPreviousKeyTime(int nargs);
+void b_trackPreviousSampleTime(int nargs);
+void b_trackText(int nargs);
 
 void b_isPastCuePoint(int nargs);
 
