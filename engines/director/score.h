@@ -105,6 +105,16 @@ public:
 	// One more than the number of frames
 	uint16 getFramesNum() { return _numFrames; }
 
+	// Changing the score from Lingo, see score-recording.cpp
+	bool isRecording() const { return _recording; }
+	void beginRecording();
+	void endRecording();
+	void updateRecordedFrame();
+	void insertRecordedFrame();
+	void deleteRecordedFrame();
+	void clearRecordedFrame();
+	void setFrameScript(CastMemberID script);
+
 	void setPuppetTempo(int16 puppetTempo);
 
 	CastMemberID getCurrentPalette();
@@ -252,7 +262,25 @@ public:
 
 	bool _haveInteractivity;
 
+	bool _resumeRecording = false;	// after a "go" to a distant frame
+
 private:
+	bool loadCachedFrame(int frameNum, bool loadCast);
+	void reloadFrame(int frameNum);
+	void moveToFrame(int frameNum);
+	void updateChannels();
+	void recordFrame();
+	void shiftLabels(int position, int offset);
+	void updateSpriteSpans();
+	// Where the present frame will be in the changed score
+	int getRecordedPosition() const { return _recordStart + _recordedFrames.size(); }
+
+	bool _recording = false;
+	bool _playFromCache = false;	// the score was changed
+	uint _recordStart = 0;
+	uint _replacedFrames = 0;
+	Common::Array<Frame *> _recordedFrames;
+
 	DirectorEngine *_vm;
 	Lingo *_lingo;
 	Movie *_movie;

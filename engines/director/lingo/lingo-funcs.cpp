@@ -56,6 +56,19 @@ void Lingo::func_goto(Datum &frame, Datum &movie, bool calledfromgo) {
 		return;
 	}
 
+	// Recording goes on at the new frame
+	if (score->isRecording() && movie.type == VOID && frame.type != STRING) {
+		const int target = frame.asInt(), current = score->getCurrentFrameNum();
+		if (target == current)
+			return;
+		if (target == current + 1 && g_director->getVersion() >= 700) {
+			score->updateRecordedFrame();
+			return;
+		}
+		score->endRecording();
+		score->_resumeRecording = true;
+	}
+
 	stage->_skipFrameAdvance = true;
 
 	// If there isn't already frozen Lingo (e.g. from a previous func_goto we haven't yet unfrozen),

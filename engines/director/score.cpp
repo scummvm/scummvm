@@ -111,6 +111,9 @@ Score::~Score() {
 
 	delete _labels;
 
+	for (auto &it : _recordedFrames)
+		delete it;
+
 	for (auto &it : _scoreCache)
 		delete it;
 
@@ -555,7 +558,11 @@ void Score::updateCurrentFrame() {
 		updateSprites(kRenderModeNormal, true);
 
 	}
-	return;
+
+	if (_resumeRecording) {
+		_resumeRecording = false;
+		beginRecording();
+	}
 }
 
 void Score::clearAutoPuppets() {
@@ -2369,6 +2376,9 @@ void Score::loadEmptyFrame(int frameNum) {
 }
 
 bool Score::loadFrame(int frameNum, bool loadCast) {
+	if (_playFromCache)
+		return loadCachedFrame(frameNum, loadCast);
+
 	debugC(7, kDebugLoading, "****** Frame request %d, current pos: 0x%x, current frame number: %d", frameNum, (uint32)_framesStream->pos(), _curFrameNumber);
 
 	int sourceFrame = _curFrameNumber;

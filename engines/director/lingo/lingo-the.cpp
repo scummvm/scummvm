@@ -1259,6 +1259,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheUpdateMovieEnabled:
 		d = (int)movie->_updateMovieEnabled;
 		break;
+	case kTheUpdateLock:
+		d = (int)movie->_updateLock;
+		break;
 	case kTheUserName:
 		d = Common::String("ScummVM");
 		break;
@@ -1373,22 +1376,40 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		setTheEntityReadOnly(kTheFrameLabel);
 		break;
 	case kTheFramePalette:
-		setTheEntityReadOnly(kTheFramePalette);
+		if (score->isRecording())
+			score->_currentFrame->_mainChannels.palette.paletteId = d.asMemberID();
+		else
+			setTheEntityReadOnly(kTheFramePalette);
 		break;
 	case kTheFrameScript:
-		setTheEntityReadOnly(kTheFrameScript);
+		if (score->isRecording())
+			score->setFrameScript(d.asMemberID());
+		else
+			setTheEntityReadOnly(kTheFrameScript);
 		break;
 	case kTheFrameSound1:
-		setTheEntityReadOnly(kTheFrameSound1);
+		if (score->isRecording())
+			score->_currentFrame->_mainChannels.sound1 = d.asMemberID();
+		else
+			setTheEntityReadOnly(kTheFrameSound1);
 		break;
 	case kTheFrameSound2:
-		setTheEntityReadOnly(kTheFrameSound2);
+		if (score->isRecording())
+			score->_currentFrame->_mainChannels.sound2 = d.asMemberID();
+		else
+			setTheEntityReadOnly(kTheFrameSound2);
 		break;
 	case kTheFrameTempo:
-		setTheEntityReadOnly(kTheFrameTempo);
+		if (score->isRecording())
+			score->_currentFrame->_mainChannels.tempo = CLIP(d.asInt(), 0, 255);
+		else
+			setTheEntityReadOnly(kTheFrameTempo);
 		break;
 	case kTheFrameTransition:
-		setTheEntityReadOnly(kTheFrameTransition);
+		if (score->isRecording())
+			score->_currentFrame->_mainChannels.trans = d.asMemberID();
+		else
+			setTheEntityReadOnly(kTheFrameTransition);
 		break;
 	case kTheFullColorPermit:
 		// No op in ScummVM. We always allow it
@@ -1567,6 +1588,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 	case kTheSoundEnabled:
 		_vm->getCurrentWindow()->getSoundManager()->setSoundEnabled((bool)d.asInt());
+		break;
+	case kTheUpdateLock:
+		movie->_updateLock = d.asInt() != 0;
 		break;
 	case kTheSoundEntity:
 		{
@@ -2298,6 +2322,12 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		break;
 	case kTheScriptInstanceList:
 		warning("STUB: Setting the scriptInstanceList");
+		break;
+	case kTheScriptNum:
+		if (score->isRecording())
+			sprite->_scriptId = d.asInt() ? d.asMemberID() : CastMemberID();
+		else
+			warning("Setting the scriptNum of a sprite works only during recording");
 		break;
 	case kTheStartTime:
 		channel->_startTime = d.asInt();

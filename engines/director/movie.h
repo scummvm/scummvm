@@ -210,6 +210,7 @@ public:
 	CastMemberID _defaultPalette;
 
 	bool _videoPlayback;
+	bool _updateLock = false;	// score recording does not show the frames
 
 	int _nextEventId;
 	Common::Queue<LingoEvent> _inputEventQueue;

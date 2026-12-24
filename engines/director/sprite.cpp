@@ -119,9 +119,11 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_ink = sprite._ink;
 	_trails = sprite._trails;
 
-	_cast = sprite._cast;
+	if (sprite._cast)
+		sprite._cast->incRefCount();
 	if (_cast)
-		_cast->incRefCount();
+		_cast->decRefCount();
+	_cast = sprite._cast;
 
 	if (_matte)
 		delete _matte;
@@ -178,6 +180,7 @@ bool Sprite::operator==(const Sprite &sprite) {
 
 Sprite::Sprite(const Sprite &sprite) {
 	_matte = nullptr;
+	_cast = nullptr;
 	*this = sprite;
 }
 

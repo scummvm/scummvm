@@ -21,6 +21,7 @@ MODULE_OBJS = \
 	resource.o \
 	rte.o \
 	score.o \
+	score-recording.o \
 	sound.o \
 	sprite.o \
 	stxt.o \

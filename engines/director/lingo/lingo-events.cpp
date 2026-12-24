@@ -1019,7 +1019,10 @@ void Score::killScriptInstances(int frameNum) {
 	}
 }
 
-Datum Score::createScriptInstance(BehaviorElement *behavior, int channelId) {
+Datum Score::createScriptInstance(BehaviorElement *element, int channelId) {
+	// The new handler can record the score, which replaces the frame with the behavior
+	const BehaviorElement copy = *element, *behavior = &copy;
+
 	// Instantiate the behavior
 	ScriptContext *scr = _movie->getScriptContext(kScoreScript, behavior->memberID);
 
