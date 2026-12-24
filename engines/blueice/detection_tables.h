@@ -22,7 +22,7 @@
 namespace BlueIce {
 
 const PlainGameDescriptor blueIceGames[] = {
-	{"blueice", "Eriktorbjorn's BlueIce"},
+	{"blueice", "Blue Ice"},
 	{nullptr, nullptr}
 };
 

@@ -55,7 +55,7 @@ public:
 	}
 
 	const char *getEngineName() const override {
-		return "Eriktorbjorn's BlueIce";
+		return "Blue Ice";
 	}
 
 	const char *getOriginalCopyright() const override {
