@@ -182,7 +182,7 @@ struct Datum {	/* interpreter stack type */
 
 	const char *type2str(bool ilk = false) const;
 
-	int equalTo(const Datum &d, bool ignoreCase = false) const;
+	int equalTo(const Datum &d) const;
 	uint32 compareTo(const Datum &d) const;
 
 	bool operator==(const Datum &d) const;
@@ -602,15 +602,6 @@ public:
 	void executeImmediateScripts(Frame *frame);
 	void executePerFrameHook(int frame, int subframe, bool stepFrame = true);
 
-	// lingo-utils.cpp
-private:
-	Common::HashMap<uint32, Common::U32String> _charNormalizations;
-	void initCharNormalizations();
-
-public:
-	Common::String normalizeString(const Common::String &str);
-
-public:
 	void addBreakpoint(Breakpoint &bp);
 	bool delBreakpoint(int id);
 	Breakpoint *getBreakpoint(int id);

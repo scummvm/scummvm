@@ -1042,8 +1042,8 @@ void LC::c_contains() {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
 
-	Common::String s1 = g_lingo->normalizeString(d1.asString());
-	Common::String s2 = g_lingo->normalizeString(d2.asString());
+	Common::U32String s1 = foldString(d1.asString());
+	Common::U32String s2 = foldString(d2.asString());
 
 	int res = s1.contains(s2) ? 1 : 0;
 
@@ -1054,10 +1054,10 @@ void LC::c_starts() {
 	Datum d2 = g_lingo->pop();
 	Datum d1 = g_lingo->pop();
 
-	Common::String s1 = g_lingo->normalizeString(d1.asString());
-	Common::String s2 = g_lingo->normalizeString(d2.asString());
+	Common::U32String s1 = foldString(d1.asString());
+	Common::U32String s2 = foldString(d2.asString());
 
-	int res = s1.hasPrefix(s2) ? 1 : 0;
+	int res = s1.substr(0, s2.size()) == s2 ? 1 : 0;
 
 	g_lingo->push(Datum(res));
 }
@@ -1534,7 +1534,7 @@ Datum LC::eqData(Datum d1, Datum d2) {
 		return LC::compareArrays(LC::eqData, d1, d2, false, true);
 	}
 	Datum check;
-	check = d1.equalTo(d2, true);
+	check = d1.equalTo(d2);
 	return check;
 }
 

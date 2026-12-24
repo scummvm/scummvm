@@ -836,15 +836,17 @@ void LB::b_offset(int nargs) {
 		b_offsetRect(nargs);
 		return;
 	}
-	Common::String source = Common::U32String(g_lingo->pop().asString()).encode(g_director->getPlatformEncoding());
-	Common::String target = Common::U32String(g_lingo->pop().asString()).encode(g_director->getPlatformEncoding());
+	Common::String source = g_lingo->pop().asString();
+	Common::String target = g_lingo->pop().asString();
 
-	const char *str = d_strstr(source.c_str(), target.c_str());
-
-	if (str == nullptr)
+	size_t pos = target.empty() ? Common::U32String::npos : foldString(source).find(foldString(target));
+	if (pos == Common::U32String::npos) {
 		g_lingo->push(Datum(0));
-	else
-		g_lingo->push(Datum(int(str - source.c_str() + 1)));
+		return;
+	}
+	// Counts the bytes
+	Common::String before = source.decode(Common::kUtf8).substr(0, pos).encode(g_director->getPlatformEncoding());
+	g_lingo->push(Datum((int)before.size() + 1));
 }
 
 void LB::b_string(int nargs) {

@@ -57,7 +57,6 @@ MODULE_OBJS = \
 	lingo/lingo-preprocessor.o \
 	lingo/lingo-profiler.o \
 	lingo/lingo-the.o \
-	lingo/lingo-utils.o \
 	lingo/lingo-sound.o \
 	lingo/lingo-values.o \
 	lingo/lingodec/ast.o \

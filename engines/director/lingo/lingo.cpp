@@ -218,7 +218,6 @@ Lingo::Lingo(DirectorEngine *vm) : _vm(vm) {
 	_compiler = new LingoCompiler;
 
 	initEventHandlerTypes();
-	initCharNormalizations();
 
 	initBuiltIns();
 	initFuncs();
@@ -1533,7 +1532,7 @@ const char *Datum::type2str(bool ilk) const {
 	}
 }
 
-int Datum::equalTo(const Datum &d, bool ignoreCase) const {
+int Datum::equalTo(const Datum &d) const {
 	// VOID can only be equal to VOID and INT 0 (on the right)
 	if (type == VOID && d.type == VOID) {
 		return 1;
@@ -1554,11 +1553,7 @@ int Datum::equalTo(const Datum &d, bool ignoreCase) const {
 		return asInt() == d.asInt();
 	case STRING:
 	case SYMBOL:
-		if (ignoreCase) {
-			return compareStringEquality(g_lingo->normalizeString(asString()), g_lingo->normalizeString(d.asString()));
-		} else {
-			return compareStringEquality(asString(), d.asString());
-		}
+		return compareStringEquality(asString(), d.asString());
 	case ARRAY:
 	case POINT:
 	case RECT:
@@ -1566,7 +1561,7 @@ int Datum::equalTo(const Datum &d, bool ignoreCase) const {
 		if (u.farr->arr.size() != d.u.farr->arr.size())
 			return 0;
 		for (uint i = 0; i < u.farr->arr.size(); i++) {
-			if (!u.farr->arr[i].equalTo(d.u.farr->arr[i], ignoreCase))
+			if (!u.farr->arr[i].equalTo(d.u.farr->arr[i]))
 				return 0;
 		}
 		return 1;
