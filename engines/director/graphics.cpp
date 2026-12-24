@@ -652,8 +652,8 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	case kInkTypeNotGhost:
 		return;
 	case kInkTypeReverse:
-		ms->foreColor = 255;
-		ms->backColor = 0;
+		ms->foreColor = colorBlack;
+		ms->backColor = colorWhite;
 		break;
 	default:
 		break;
