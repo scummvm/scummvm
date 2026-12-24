@@ -337,7 +337,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 	case Common::EVENT_KEYDOWN:
 		_vm->_keyCode = _vm->_KeyCodes.contains(event.kbd.keycode) ? _vm->_KeyCodes[event.kbd.keycode] : 0;
-		_vm->_key = event.kbd.ascii;
+		_vm->_key = event.kbd.keycode == Common::KEYCODE_KP_ENTER ? 3 : event.kbd.ascii;
 		// While most non-letter keys don't affect "the keyPress", there
 		// are some that do and (sadly) we have to account for that.
 		switch (event.kbd.keycode) {
