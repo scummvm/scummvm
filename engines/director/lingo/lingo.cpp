@@ -1405,7 +1405,7 @@ Common::String Datum::asString(bool printonly) const {
 		s = Common::String::format("menu(%d, %d)", u.menu->menuIdNum, u.menu->menuItemIdNum);
 		break;
 	case PICTUREREF:
-		s = Common::String::format("picture: %p", (void*)u.picture->_picture);
+		s = Common::String::format(g_director->getVersion() >= 500 ? "<Picture:%x>" : "<5 %x>", (uint32)((size_t)u.picture->_picture & 0xfffffff));
 		break;
 	default:
 		warning("Incorrect operation asString() for type: %s", type2str());
