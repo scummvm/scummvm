@@ -2725,6 +2725,10 @@ void Score::loadActions(Common::SeekableReadStreamEndian &stream) {
 			break;
 	}
 
+	compileActions();
+}
+
+void Score::compileActions() {
 	for (auto &j : _actions) {
 		if (!j._value.empty()) {
 			if (ConfMan.getBool("dump_scripts"))

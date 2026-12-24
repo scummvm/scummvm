@@ -357,6 +357,14 @@ bool Movie::loadArchive() {
 	_score->loadFrames(*r, _version);
 	delete r;
 
+	if (_version == kFileVer020) {
+		if ((r = _movieArchive->getMovieResourceIfPresent(MKTAG('M', 'A', 'R', 'K'))) != nullptr) {
+			_score->loadLabelsVW(*r);
+			delete r;
+		}
+		_score->loadActionsVW();
+	}
+
 	// Action list
 	if ((r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'A', 'C'))) != nullptr) {
 		_score->loadActions(*r);

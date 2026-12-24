@@ -27,6 +27,7 @@
 #include "director/cast.h"
 #include "director/frame.h"
 #include "director/movie.h"
+#include "director/score.h"
 #include "director/stxt.h"
 #include "director/castmember/bitmap.h"
 #include "director/castmember/text.h"
@@ -39,9 +40,10 @@
  * 38 bytes * n    cast members
  *  4 bytes        tempo, black or white stage
  *  4 bytes        signature, the original does not check it
- * the rest        score, in the same format as VWSC of Director 1
+ *                score, in the same format as VWSC of Director 1
+ * the rest        list of actions (VideoWorks II)
  *
- * The data of the members is in the resources BITD and TEXT.
+ * The data of the members is in the resources BITD and TEXT, MARK has the markers.
  */
 
 namespace Director {
@@ -51,6 +53,8 @@ enum {
 	kVWRecordSize = 38,
 	kVWFrameSize = 400,		// 16 bytes for the main channels, 24 sprites
 	kVWNumSprites = 24,
+	kVWMaxFrame = 0x3fff,
+	kVWFramePause = 14,		// Not in the files: code 1 of a frame
 	kVWBlack = 0x7f,		// Director 1 has the colors as signed numbers
 	kVWWhite = 0x80
 };
@@ -235,6 +239,8 @@ void Cast::loadCastDataVW() {
 static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool resetColors, Movie *movie) {
 	memset(dst, 0, kMainChannelSizeD2 + kVWNumSprites * kSprChannelSizeD2);
 	memcpy(dst, src, 8);		// The rest of the main channels is something else
+	if (dst[0] == 1)		// Goes on for a sprite, but waits for a frame
+		dst[0] = kVWFramePause;
 
 	for (int i = 0; i < kVWNumSprites; i++) {
 		byte *sprite = dst + kMainChannelSizeD2 + i * kSprChannelSizeD2;
@@ -359,6 +365,154 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 
 	WRITE_BE_UINT32(out.getData(), out.size());
 	return new Common::MemoryReadStreamEndian(out.getData(), out.size(), true, DisposeAfterUse::YES);
+}
+
+void Score::loadLabelsVW(Common::SeekableReadStreamEndian &stream) {
+	_labels = new Common::SortedArray<Label *>(compareLabels);
+
+	const uint16 count = stream.readUint16();
+	for (uint i = 0; i < count; i++) {
+		const uint16 mark = stream.readUint16();
+		const uint16 frame = mark & kVWMaxFrame;
+		if (stream.eos())
+			break;
+		// The two high bits are flags. Some files begin with garbage
+		if ((mark & 0xc000) != 0x8000 && frame > 0 && frame <= getFramesNum())
+			_labels->insert(new Label("", frame, ""));
+	}
+}
+
+// The part of a jump after the command: [frame] [movie]
+static Common::String convertVWJump(const Common::String &command, const Common::String &target) {
+	uint pos = 0;
+	while (pos < target.size() && Common::isDigit(target[pos]))
+		pos++;
+
+	const Common::String frame = target.substr(0, pos);
+	Common::String movie = target.substr(pos);
+	movie.trim();
+
+	if (movie.empty())
+		return frame.empty() ? "" : command + " " + frame;
+	if (frame.empty())
+		return Common::String::format("%s movie \"%s\"", command.c_str(), movie.c_str());
+	return Common::String::format("%s %s of movie \"%s\"", command.c_str(), frame.c_str(), movie.c_str());
+}
+
+// Returns the same action in Lingo, or nothing if it is not known
+static Common::String convertVWAction(const Common::String &action) {
+	static const char *const sameInLingo[] = { "continue", "pause", "quit", "restart", "shutdown" };
+
+	Common::String line = action.substr(0, action.findFirstOf('#'));	// Comment
+	line.trim();
+	if (line.empty())
+		return "";
+	if (Common::isDigit(line[0]))
+		return convertVWJump("go", line);
+
+	const size_t space = line.findFirstOf(' ');
+	Common::String command = line.substr(0, space);
+	Common::String args = space == Common::String::npos ? "" : line.substr(space);
+	command.toLowercase();
+	args.trim();
+
+	for (auto &it : sameInLingo)
+		if (command == it)
+			return command;
+
+	if (command == "goto")
+		return convertVWJump("go", args);
+	if (command == "gosub")
+		return convertVWJump("play", args);
+	if (command == "return" || command == "return+1")
+		return "play done";
+
+	if (command == "delay" || command == "tempo" || command == "marker") {
+		char *end;
+		const int number = (int)strtol(args.c_str(), &end, 10);
+		if (args.empty() || *end)
+			return "";
+		if (command == "delay")		// In seconds
+			return Common::String::format("delay %d", number * 60);
+		if (command == "tempo")
+			return Common::String::format("puppetTempo %d", number > 0 ? number : 60);
+		return Common::String::format("go marker(%d)", number);
+	}
+
+	if (command == "when") {
+		static const char *const events[] = { "mouseDown", "mouseUp", "keyDown" };
+		for (auto &it : events) {
+			const Common::String start = Common::String::format("%s then", it);
+			if (!args.hasPrefixIgnoreCase(start))
+				continue;
+			const Common::String rest = args.substr(start.size());
+			const Common::String then = convertVWAction(rest);
+			if (then.empty() && !rest.empty())
+				return "";
+			return Common::String::format("when %s then %s", it, then.empty() ? "nothing" : then.c_str());
+		}
+	}
+
+	return "";
+}
+
+void Score::loadActionsVW() {
+	Cast *cast = _movie->getCast();
+	Common::ScopedPtr<Common::SeekableReadStream> data(cast->getArchive()->getDataFork());
+	if (!data)
+		return;
+	Common::SeekableReadStream &stream = *data;
+
+	stream.seek(getVWTempoPos(cast) + 8);
+	const int64 start = stream.pos();
+	const uint32 size = stream.readUint32BE();
+	if (stream.eos() || size > stream.size() - start)
+		return;
+	stream.seek(start + MAX<uint32>(size, 4));
+
+	// Codes below 16 are commands, for the others the list has the text
+	_actions[1] = "continue";
+	_actions[2] = "play done";
+	_actions[3] = "quit";
+	_actions[4] = "play done";
+	_actions[5] = "shutDown";
+	_actions[8] = "moveableSprite";
+	_actions[12] = "go marker(0)";
+	_actions[13] = "go marker(1)";
+	_actions[kVWFramePause] = "pause";
+
+	int block = 0;
+	int line = 0;
+	while (stream.pos() < stream.size()) {
+		Common::String text;
+		while (stream.pos() < stream.size()) {
+			const char c = stream.readByte();
+			if (c == '\r')
+				break;
+			if (c)
+				text += c;
+		}
+
+		if (text.hasPrefixIgnoreCase("USER MENUBAR:"))
+			break;
+		if (text.hasPrefixIgnoreCase("MENU:")) {
+			block++;
+			line = 0;
+			continue;
+		}
+		if (block < 1 || block > 15 || line > 15)
+			continue;
+
+		const int code = block * 16 + line++;
+		const Common::String script = convertVWAction(text);
+		debugC(3, kDebugLoading, "Score::loadActionsVW(): %d: '%s' -> '%s'", code, text.c_str(), script.c_str());
+		if (!script.empty())
+			_actions[code] = _movie->getCast()->decodeString(script).encode(Common::kUtf8);
+		else if (!text.empty() && text[0] != '#')
+			warning("Score::loadActionsVW(): Unhandled action %d: '%s'", code, text.c_str());
+	}
+
+	compileActions();
 }
 
 } // End of namespace Director

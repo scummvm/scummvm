@@ -504,7 +504,8 @@ void Lingo::initBuiltIns() {
 
 void Lingo::initBuiltIns(const BuiltinProto protos[]) {
 	for (const BuiltinProto *blt = protos; blt->name; blt++) {
-		if (blt->version > _vm->getVersion())
+		// The actions of older movies are run with the commands of Director 2
+		if (blt->version > MAX<uint16>(_vm->getVersion(), 200))
 			continue;
 
 		Symbol sym;
