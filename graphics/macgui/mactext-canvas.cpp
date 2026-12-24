@@ -83,7 +83,28 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 	int w = getLineWidth(curLine, true);
 	D(9, "** chopChunk before wrap \"%s\"", Common::toPrintable(str.encode()).c_str());
 
-	chunk->getFont()->wordWrapText(str, maxWidth, text, lineContinuations, w);
+	// The fonts are indexed by the bytes of the encoded text
+	Common::String encoded;
+	if (chunk->plainByteMode())
+		encoded = Common::convertFromU32String(str, chunk->getEncoding());
+
+	if (!encoded.empty() && encoded.size() == str.size() && Common::convertToU32String(encoded.c_str(), chunk->getEncoding()) == str) {
+		Common::Array<Common::String> encodedText;
+		chunk->getFont()->wordWrapText(encoded, maxWidth, encodedText, lineContinuations, w);
+		for (auto &line : encodedText)
+			text.push_back(Common::convertToU32String(line.c_str(), chunk->getEncoding()));
+	} else {
+		chunk->getFont()->wordWrapText(str, maxWidth, text, lineContinuations, w);
+	}
+
+	// All blanks at a line break belong to the upper line
+	// shortcut: the lower line was wrapped with them, it may break a word too early
+	for (uint i = 1; i < text.size(); i++) {
+		while (!text[i].empty() && text[i][0] == ' ') {
+			text[i - 1] += ' ';
+			text[i].deleteChar(0);
+		}
+	}
 
 	for (int i = 0; i < (int)text.size(); i++) {
 		D(9, "Line Continuations [%d] : %d", i, lineContinuations[i]);
