@@ -144,12 +144,25 @@ public:
 	const EngineData *getEngineData(const Common::String &name) const;
 	const Common::String getEventFlagName(uint flagID) const;
 
+	// The name of an inventory item, from wherever the game keeps it: the inventory
+	// data, Nancy17's item table, or Nancy16's list of names next to the event flags
+	Common::String getItemName(uint itemID) const;
+
+	// The slot of the saved game with this name, or -1. The autosave doesn't count.
+	int findSaveSlot(const Common::String &name) const;
+	// The first slot that is neither used nor the autosave, or -1
+	int findFreeSaveSlot() const;
+
 	// Nancy15+ lets the player alternate between several protagonists, each of whom
 	// carries their own copy of the popup UI. Swaps the engine data describing it to
 	// the given PCUI character's, and returns whether anything actually changed.
 	// Scene::reloadPlayerCharacterUI() rebuilds the widgets themselves.
 	bool setPlayerCharacter(uint characterIndex);
 	uint getPlayerCharacter() const { return _playerCharacter; }
+
+	// How many characters there are to play, and the name each goes by
+	uint getNumPlayerCharacters() const;
+	Common::String getPlayerCharacterName(uint characterIndex) const;
 
 	// The character a new game starts with. Nancy17 names them, the earlier games
 	// start with the first one.

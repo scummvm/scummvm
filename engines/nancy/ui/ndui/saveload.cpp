@@ -145,10 +145,8 @@ uint Manager::fillSaveList(const Common::String &listName) {
 // A name that is in use gets saved over; a new one gets the first free slot
 void Manager::requestSave(const Common::String &name) {
 	int slot = findSaveSlot(name);
-	for (int i = 1; slot == -1 && i < g_nancy->getMetaEngine()->getMaximumSaveSlot(); ++i) {
-		if (i != g_nancy->getAutosaveSlot() && !g_nancy->getMetaEngine()->querySaveMetaInfos(ConfMan.getActiveDomainName().c_str(), i).isValid()) {
-			slot = i;
-		}
+	if (slot == -1) {
+		slot = g_nancy->findFreeSaveSlot();
 	}
 
 	if (slot != -1) {
@@ -175,15 +173,7 @@ void Manager::requestLoad(const Common::String &name) {
 }
 
 int Manager::findSaveSlot(const Common::String &name) const {
-	SaveStateList saves = g_nancy->getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
-	for (const SaveStateDescriptor &save : saves) {
-		if (save.getSaveSlot() != g_nancy->getMetaEngine()->getMaximumSaveSlot() && save.getSaveSlot() != g_nancy->getAutosaveSlot() &&
-				save.getDescription().equalsIgnoreCase(name)) {
-			return save.getSaveSlot();
-		}
-	}
-
-	return -1;
+	return g_nancy->findSaveSlot(name);
 }
 
 bool Manager::deleteSave(const Common::String &name) {

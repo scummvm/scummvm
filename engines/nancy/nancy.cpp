@@ -28,6 +28,9 @@
 #include "common/serializer.h"
 #include "common/translation.h"
 
+#include "engines/metaengine.h"
+#include "engines/savestate.h"
+
 #include "gui/message.h"
 
 #include "engines/nancy/nancy.h"
@@ -495,6 +498,78 @@ const Common::String NancyEngine::getEventFlagName(uint flagID) const {
 	}
 
 	return "";
+}
+
+Common::String NancyEngine::getItemName(uint itemID) const {
+	const INV *inventoryData = GetEngineData(INV);
+	if (inventoryData) {
+		return itemID < inventoryData->itemDescriptions.size() ? inventoryData->itemDescriptions[itemID].name : "Invalid";
+	}
+
+	const INVD *itemTable = GetEngineData(INVD);
+	if (itemTable) {
+		for (const INVD::Item &item : itemTable->items) {
+			if (item.id == (int16)itemID) {
+				return item.name;
+			}
+		}
+
+		return "Invalid";
+	}
+
+	const EVNT *names = GetEngineData(EVNT);
+	return names && itemID < names->itemNames.size() ? names->itemNames[itemID] : "Invalid";
+}
+
+int NancyEngine::findSaveSlot(const Common::String &name) const {
+	SaveStateList saves = getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
+	for (const SaveStateDescriptor &save : saves) {
+		if (save.getSaveSlot() != getMetaEngine()->getMaximumSaveSlot() && save.getSaveSlot() != getAutosaveSlot() &&
+				save.getDescription().equalsIgnoreCase(name)) {
+			return save.getSaveSlot();
+		}
+	}
+
+	return -1;
+}
+
+int NancyEngine::findFreeSaveSlot() const {
+	for (int i = 1; i < getMetaEngine()->getMaximumSaveSlot(); ++i) {
+		if (i != getAutosaveSlot() && !getMetaEngine()->querySaveMetaInfos(ConfMan.getActiveDomainName().c_str(), i).isValid()) {
+			return i;
+		}
+	}
+
+	return -1;
+}
+
+uint NancyEngine::getNumPlayerCharacters() const {
+	if (getGameType() < kGameTypeNancy15) {
+		return 1;
+	}
+
+	// Nancy26 has no characters to pick from, and a single inventory
+	const PCUI *pcui = GetEngineData(PCUI);
+	return pcui && !pcui->characters.empty() ? MIN<uint>(pcui->characters.size(), kMaxPlayerCharacters) : 1;
+}
+
+// The PCUI chunk holds the image names the characters are known by, e.g.
+// "PUI_CRE_Nancy"
+Common::String NancyEngine::getPlayerCharacterName(uint characterIndex) const {
+	const PCUI *pcui = GetEngineData(PCUI);
+	if (pcui && characterIndex < pcui->characters.size()) {
+		const Common::String &imageName = pcui->characters[characterIndex].imageName;
+		size_t lastSeparator = imageName.findLastOf('_');
+		if (lastSeparator != Common::String::npos) {
+			return imageName.substr(lastSeparator + 1);
+		}
+
+		if (!imageName.empty()) {
+			return imageName;
+		}
+	}
+
+	return Common::String::format("character %u", characterIndex);
 }
 
 void NancyEngine::setState(NancyState::NancyState state, NancyState::NancyState overridePrevious) {
