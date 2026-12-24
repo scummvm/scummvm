@@ -760,6 +760,14 @@ void MacTextCanvas::reallocSurface() {
 
 		delete _surface;
 		_surface = n;
+
+		for (ManagedSurface **mask : { &_charBoxMask, &_glyphMask }) {
+			n = new ManagedSurface(_maxWidth, _textMaxHeight, Graphics::PixelFormat::createFormatCLUT8());
+			n->clear(0);
+			n->simpleBlitFrom(**mask);
+			delete *mask;
+			*mask = n;
+		}
 	}
 }
 
