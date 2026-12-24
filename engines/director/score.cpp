@@ -1098,7 +1098,7 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		}
 		if (isShared)
 			modified.end(i);
-		if (withClean)
+		if (withClean && _version < kFileVer700)	// Later versions do it after the frame script
 			channel->updateDrawnBbox();
 
 		// update editable text channel after we render the sprites. because for the current frame, we may get those sprites only when we finished rendering
@@ -1116,7 +1116,7 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		}
 	}
 
-	createScriptInstances(_curFrameNumber);
+	createScriptInstances(_curFrameNumber, withClean);
 
 	// We've updated the channels from the frame, reset the copyback mask so that e.g.
 	// disabling the puppet flag copies all the data as expected.

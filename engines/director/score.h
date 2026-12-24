@@ -153,7 +153,7 @@ public:
 	// They live in lingo/lingo-events.cpp
 	void sendScriptChannelEvent(LEvent event);
 	void killScriptInstances(int frameNum);
-	void createScriptInstances(int frameNum);
+	void createScriptInstances(int frameNum, bool isNewFrame = false);
 	Datum createScriptInstance(BehaviorElement *behavior);
 
 private:

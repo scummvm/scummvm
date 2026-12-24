@@ -1091,7 +1091,7 @@ Datum Score::createScriptInstance(BehaviorElement *behavior) {
 }
 
 
-void Score::createScriptInstances(int frameNum) {
+void Score::createScriptInstances(int frameNum, bool isNewFrame) {
 	if (_version < kFileVer600) // No-op for early Directors
 		return;
 
@@ -1109,6 +1109,12 @@ void Score::createScriptInstances(int frameNum) {
 					sendScriptChannelEvent(kEventBeginSprite);
 			}
 		}
+	}
+
+	// From D7 on the frame script still gets the places of the last frame when it begins
+	if (isNewFrame && _version >= kFileVer700) {
+		for (auto &it : _channels)
+			it->updateDrawnBbox();
 	}
 
 	for (int i = 0; i < (int)_channels.size(); i++) {
