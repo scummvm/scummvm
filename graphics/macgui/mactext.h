@@ -149,6 +149,7 @@ public:
 
 	// director text related-functions
 	int getMouseChar(int x, int y);
+	bool selectWord(int x, int y);
 	int getMouseWord(int x, int y);
 	int getMouseItem(int x, int y, Common::u32char_type_t delimiter = ',');
 	int getMouseLine(int x, int y);
@@ -295,6 +296,8 @@ private:
 	bool _addInputPadding;
 
 	bool _inTextSelection;
+	uint32 _lastClickTime = 0;
+	Common::Point _lastClickPos;
 	SelectedText _selectedText;
 	bool _selectionIsDirty;
 

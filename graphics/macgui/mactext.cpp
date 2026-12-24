@@ -32,6 +32,7 @@ namespace Graphics {
 
 enum {
 	kConScrollStep = 12,
+	kDoubleClickTime = 500, // in ms
 	kConScrollBarWidth = 16,
 
 	kCursorMaxHeight = 100
@@ -1740,6 +1741,14 @@ bool MacText::processEvent(Common::Event &event) {
 	if (event.type == Common::EVENT_LBUTTONDOWN) {
 		bool active = _active;
 		_wm->setActiveWidget(this);
+
+		const uint32 now = g_system->getMillis();
+		const bool isDouble = _lastClickTime && now - _lastClickTime < kDoubleClickTime && _lastClickPos.sqrDist(event.mouse) < 25;
+		_lastClickTime = isDouble ? 0 : now;
+		_lastClickPos = event.mouse;
+		if (isDouble && selectWord(event.mouse.x, event.mouse.y))
+			return true;
+
 		if (active == true) {
 			// inactive -> active switching, we don't start marking the selection, because we have initial selection
 			startMarking(event.mouse.x, event.mouse.y);
@@ -1841,6 +1850,38 @@ void MacText::updateTextSelection(int x, int y) {
 
 	_contentIsDirty = true;
 	_selectionIsDirty = true;
+}
+
+static bool isWordChar(uint32 c) {
+	return c >= 0x80 || Common::isAlnum(c) || c == '\'';
+}
+
+// Returns false if there is no word at that place
+bool MacText::selectWord(int x, int y) {
+	Common::U32String text;
+	for (uint i = 0; i < _canvas._text.size(); i++) {
+		for (auto &chunk : _canvas._text[i].chunks)
+			text += chunk.text;
+		if (_canvas.getLineLength(i) > _canvas.getLineCharWidth(i))
+			text += '\n';
+	}
+
+	int start = getMouseChar(x, y) - 1;
+	if (start < 0 || start >= (int)text.size() || !isWordChar(text[start]))
+		return false;
+
+	int end = start + 1;
+	while (start > 0 && isWordChar(text[start - 1]))
+		start--;
+	while (end < (int)text.size() && isWordChar(text[end]))
+		end++;
+
+	setSelection(start, true);
+	setSelection(end, false);
+	_cursorRow = _selectedText.endRow;
+	_cursorCol = _selectedText.endCol;
+	_inTextSelection = false;
+	return true;
 }
 
 int MacText::getMouseChar(int x, int y) {
