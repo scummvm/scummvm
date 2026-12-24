@@ -297,6 +297,7 @@ bool Window::loadOverviewDocument(const OverviewIcon &icon, const Common::Path &
 		origin.x = stream->readSint16BE();
 		stream->seek(0);
 		Image::PICTDecoder pict;
+		pict.setFontManager(_wm->_fontMan);
 		if (!pict.loadStream(*stream) || !pict.getSurface())
 			return false;
 		const Graphics::Palette &palette = pict.getPalette();

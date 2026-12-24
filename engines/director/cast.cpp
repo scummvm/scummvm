@@ -2438,11 +2438,15 @@ bool Cast::importFileInto(int castId, const Common::Path &path) {
 		((BitmapCastMember *)member)->fitToPicture();
 	} else if (magic4 == 0xffff || magic4 == 0xfffe || pictOpcode == 0x1101) {
 		// Apple PICT file
-		Image::ImageDecoder *img = new Image::PICTDecoder();
-		img->loadStream(*file);
-		member = new BitmapCastMember(this, castId, img);
-		((BitmapCastMember *)member)->trimPicture();
-		((BitmapCastMember *)member)->fitToPicture();
+		Image::PICTDecoder img;
+		img.setFontManager(_vm->_wm->_fontMan);
+		if (img.loadStream(*file) && img.getSurface()) {
+			member = new BitmapCastMember(this, castId, &img);
+			((BitmapCastMember *)member)->trimPicture();
+			((BitmapCastMember *)member)->fitToPicture();
+		} else {
+			warning("Cast::importFile(): Cannot read PICT '%s'", path.toString().c_str());
+		}
 	}
 	delete file;
 

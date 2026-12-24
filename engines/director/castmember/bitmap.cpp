@@ -853,7 +853,9 @@ void BitmapCastMember::load() {
 					decoder = new Image::JPEGDecoder();
 				} else {
 					// Well... Director allowed someone to add it, so it must be a PICT. No further questions!
-					decoder = new Image::PICTDecoder();
+					Image::PICTDecoder *pict = new Image::PICTDecoder();
+					pict->setFontManager(g_director->_wm->_fontMan);
+					decoder = pict;
 				}
 
 				bool res = decoder->loadStream(*file);

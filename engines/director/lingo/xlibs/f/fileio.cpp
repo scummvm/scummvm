@@ -486,6 +486,7 @@ void FileIO::m_readPict(int nargs) {
 	me->_inStream->seek(0, SEEK_SET);
 
 	Image::PICTDecoder decoder;
+	decoder.setFontManager(g_director->_wm->_fontMan);
 	if (decoder.loadStream(*me->_inStream)) {
 		result.type = PICTUREREF;
 		result.u.picture = new PictureReference;
