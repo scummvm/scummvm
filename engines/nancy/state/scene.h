@@ -465,10 +465,11 @@ private:
 	void run();
 	void handleInput();
 
-	// The Vampire Diaries and Nancy1-16: the keys of the cheat mode. C asks for
-	// the cheat sheet, which opens at the start of the next frame; returns whether
-	// it was asked for.
+	// The Vampire Diaries and Nancy1-16: the keys of the cheat mode. C opens the
+	// cheat sheet and F7 loads the quick save, both at the start of the next
+	// frame; returns whether one of them was asked for.
 	bool handleCheatSheetKeys(const NancyInput &input);
+	static const char *getQuickSaveName() { return "#$HiNanDrewQuickSave&#"; }
 
 	// Nancy 11+ AR 69. Advances all running software timers (stored as TimerData
 	// puzzle data) and fires any whose configured duration has just elapsed.
@@ -662,6 +663,7 @@ private:
 	bool _isCheatMode = false;
 	bool _isCheatSheetRequested = false;
 	uint _cheatSheetPage = 0;
+	bool _isQuickLoadRequested = false;
 
 	Common::HashMap<Common::String, Common::Array<Common::String>, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _moviePlaylists;
 

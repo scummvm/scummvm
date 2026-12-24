@@ -614,6 +614,19 @@ int NancyEngine::findFreeSaveSlot() const {
 	return -1;
 }
 
+bool NancyEngine::saveGameByName(const Common::String &name) {
+	int slot = findSaveSlot(name);
+	if (slot == -1) {
+		slot = findFreeSaveSlot();
+	}
+
+	if (slot == -1 || !canSaveGameStateCurrently()) {
+		return false;
+	}
+
+	return saveGameState(slot, name).getCode() == Common::kNoError;
+}
+
 uint NancyEngine::getNumPlayerCharacters() const {
 	if (getGameType() < kGameTypeNancy15) {
 		return 1;

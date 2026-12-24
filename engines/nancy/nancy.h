@@ -164,6 +164,9 @@ public:
 	int findSaveSlot(const Common::String &name) const;
 	// The first slot that is neither used nor the autosave, or -1
 	int findFreeSaveSlot() const;
+	// Saves the game under this name, over the save that has it or in a free slot.
+	// Returns false when the game can't be saved now, or no slot is free.
+	bool saveGameByName(const Common::String &name);
 
 	// Nancy15+ lets the player alternate between several protagonists, each of whom
 	// carries their own copy of the popup UI. Swaps the engine data describing it to

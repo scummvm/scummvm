@@ -2616,6 +2616,12 @@ void Scene::run() {
 		return;
 	}
 
+	if (_isQuickLoadRequested) {
+		_isQuickLoadRequested = false;
+		g_nancy->loadGameState(g_nancy->findSaveSlot(getQuickSaveName()));
+		return;
+	}
+
 	// Up to Nancy20, a pause stops the clock of the whole game. Later games
 	// stop what runs in the game window, and the in-game time.
 	const bool isClockStopped = _isGamePaused && g_nancy->getGameType() <= kGameTypeNancy20;
@@ -3013,15 +3019,28 @@ void Scene::closeActivePopups() {
 
 // Ctrl+Shift+Tab, or Ctrl+Shift+Backspace in The Vampire Diaries, turns the
 // cheat mode on or off. With it on, C asks for the cheat sheet, as long as no
-// menu has paused the game.
+// menu has paused the game. Nancy16 also has a quick save on F8, which F7 loads.
 bool Scene::handleCheatSheetKeys(const NancyInput &input) {
 	const Common::KeyCode toggleKey = g_nancy->getGameType() == kGameTypeVampire ? Common::KEYCODE_BACKSPACE : Common::KEYCODE_TAB;
 	for (const Common::KeyState &key : input.otherKbdInput) {
 		if (key.keycode == toggleKey && (key.flags & Common::KBD_CTRL) && (key.flags & Common::KBD_SHIFT)) {
 			_isCheatMode = !_isCheatMode;
-		} else if (key.keycode == Common::KEYCODE_c && _isCheatMode && !_isGamePaused) {
+		} else if (!_isCheatMode || _isGamePaused) {
+			continue;
+		} else if (key.keycode == Common::KEYCODE_c) {
 			requestCheatSheet(CheatSheet::kPageGeneral);
 			return true;
+		} else if (key.keycode == Common::KEYCODE_F8 && g_nancy->getGameType() == kGameTypeNancy16) {
+			if (!g_nancy->saveGameByName(getQuickSaveName())) {
+				warning("Failed to save quick saved game");
+			}
+		} else if (key.keycode == Common::KEYCODE_F7 && g_nancy->getGameType() == kGameTypeNancy16) {
+			if (g_nancy->findSaveSlot(getQuickSaveName()) == -1) {
+				warning("Failed to load quick save game");
+			} else {
+				_isQuickLoadRequested = true;
+				return true;
+			}
 		}
 	}
 

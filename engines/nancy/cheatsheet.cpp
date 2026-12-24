@@ -583,22 +583,15 @@ void CheatSheet::update() {
 		}
 
 		break;
-	case kRequestSaveCheat: {
+	case kRequestSaveCheat:
 		// The game is saved as it is, without what the pages changed
-		int slot = g_nancy->findSaveSlot(getCheatSaveName());
-		if (slot == -1) {
-			slot = g_nancy->findFreeSaveSlot();
-		}
-
-		if (slot == -1 || !g_nancy->canSaveGameStateCurrently()) {
-			_message = "The game can't be saved now";
-		} else {
-			g_nancy->saveGameState(slot, getCheatSaveName());
+		if (g_nancy->saveGameByName(getCheatSaveName())) {
 			_message = Common::String::format("Saved as %s", getCheatSaveName());
+		} else {
+			_message = "The game can't be saved now";
 		}
 
 		break;
-	}
 	default:
 		break;
 	}
