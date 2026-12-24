@@ -55,6 +55,23 @@ static int getOverhang(MacFontRun &run) {
 	return font ? font->getOverhang() : 0;
 }
 
+// Adds the lines to the ones which are there already
+static void wrapRun(MacFontRun &run, const Common::U32String &str, int maxWidth, Common::Array<Common::U32String> &lines, Common::Array<bool> &lineContinuations, int initWidth) {
+	// The fonts are indexed by the bytes of the encoded text
+	Common::String encoded;
+	if (run.plainByteMode())
+		encoded = Common::convertFromU32String(str, run.getEncoding());
+
+	if (!encoded.empty() && encoded.size() == str.size() && Common::convertToU32String(encoded.c_str(), run.getEncoding()) == str) {
+		Common::Array<Common::String> encodedLines;
+		run.getFont()->wordWrapText(encoded, maxWidth, encodedLines, lineContinuations, initWidth);
+		for (auto &line : encodedLines)
+			lines.push_back(Common::convertToU32String(line.c_str(), run.getEncoding()));
+	} else {
+		run.getFont()->wordWrapText(str, maxWidth, lines, lineContinuations, initWidth);
+	}
+}
+
 // Adds the given string to the end of the last line/chunk
 // while observing the _canvas._maxWidth and keeping this chunk's
 // formatting
@@ -95,26 +112,31 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 	const int runWidth = maxWidth - getOverhang(added);
 	D(9, "** chopChunk before wrap \"%s\"", Common::toPrintable(str.encode()).c_str());
 
-	// The fonts are indexed by the bytes of the encoded text
-	Common::String encoded;
-	if (chunk->plainByteMode())
-		encoded = Common::convertFromU32String(str, chunk->getEncoding());
+	wrapRun(*chunk, str, runWidth, text, lineContinuations, w);
 
-	if (!encoded.empty() && encoded.size() == str.size() && Common::convertToU32String(encoded.c_str(), chunk->getEncoding()) == str) {
-		Common::Array<Common::String> encodedText;
-		chunk->getFont()->wordWrapText(encoded, runWidth, encodedText, lineContinuations, w);
-		for (auto &line : encodedText)
-			text.push_back(Common::convertToU32String(line.c_str(), chunk->getEncoding()));
-	} else {
-		chunk->getFont()->wordWrapText(str, runWidth, text, lineContinuations, w);
-	}
-
-	// All blanks at a line break belong to the upper line
-	// shortcut: the lower line was wrapped with them, it may break a word too early
+	// All blanks at a line break belong to the upper line, so the rest is wrapped again without them
 	for (uint i = 1; i < text.size(); i++) {
-		while (!text[i].empty() && text[i][0] == ' ') {
+		if (text[i].empty() || text[i][0] != ' ')
+			continue;
+
+		Common::U32String rest = text[i];
+		for (uint j = i + 1; j < text.size(); j++) {
+			if (!lineContinuations[j - 1])
+				rest += ' ';
+			rest += text[j];
+		}
+		while (!rest.empty() && rest[0] == ' ') {
 			text[i - 1] += ' ';
-			text[i].deleteChar(0);
+			rest.deleteChar(0);
+		}
+
+		text.resize(i);
+		lineContinuations.resize(i);
+		if (rest.empty()) {
+			text.push_back(rest);
+			lineContinuations.push_back(false);
+		} else {
+			wrapRun(*chunk, rest, runWidth, text, lineContinuations, 0);
 		}
 	}
 
