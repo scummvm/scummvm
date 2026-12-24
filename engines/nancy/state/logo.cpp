@@ -26,8 +26,10 @@
 #include "engines/nancy/sound.h"
 #include "engines/nancy/input.h"
 #include "engines/nancy/graphics.h"
+#include "engines/nancy/cheatsheet.h"
 
 #include "engines/nancy/state/logo.h"
+#include "engines/nancy/state/scene.h"
 
 namespace Common {
 DECLARE_SINGLETON(Nancy::State::Logo);
@@ -219,17 +221,56 @@ void Logo::runScreens() {
 	}
 
 	if (isDone) {
+		// Nancy16-18 look for the developer keys at the end of every screen
+		if (checkStartupCheats()) {
+			_screenMovie.close();
+			return;
+		}
+
 		++_screenID;
 		startScreen();
 	}
 }
 
+// The originals look for two developer key combos when a logo ends. N+D starts
+// a new game right away, without the main menu or the logos left. N+C loads the
+// cheat save, or starts a new game when there is none. The Vampire Diaries has
+// V+D and V+C instead. From Nancy6 on, they also turn the cheat mode on; up to
+// Nancy15, N+C leaves it off when it found no save.
+bool Logo::checkStartupCheats() {
+	const GameType gameType = g_nancy->getGameType();
+	const InputManager *input = g_nancy->_input;
+	const Common::KeyCode firstKey = gameType == kGameTypeVampire ? Common::KEYCODE_v : Common::KEYCODE_n;
+	if (gameType > kGameTypeNancy18 || !input->isKeyHeld(firstKey)) {
+		return false;
+	}
+
+	bool isCheatMode = gameType >= kGameTypeNancy6;
+	if (!input->isKeyHeld(Common::KEYCODE_d)) {
+		if (!input->isKeyHeld(Common::KEYCODE_c)) {
+			return false;
+		}
+
+		const int slot = g_nancy->findSaveSlot(CheatSheet::getCheatSaveName());
+		if (slot != -1) {
+			// The scene loads it when it starts, as it does a save picked in the launcher
+			ConfMan.setInt("save_slot", slot, Common::ConfigManager::kTransientDomain);
+		} else if (gameType <= kGameTypeNancy15) {
+			isCheatMode = false;
+		}
+	}
+
+	NancySceneState.setCheatMode(isCheatMode);
+	g_nancy->setState(NancyState::kScene);
+	return true;
+}
+
 void Logo::stop() {
 	_screenMovie.close();
 
-	// The original engine checks for N+D and N+C key combos here.
-	// For the N+C key combo it looks for some kind of cheat file
-	// to initialize the game state with.
+	if (checkStartupCheats()) {
+		return;
+	}
 
 	// Nancy16 has no main menu state; its logos lead straight into the first scene
 	if (g_nancy->getGameType() >= kGameTypeNancy16) {

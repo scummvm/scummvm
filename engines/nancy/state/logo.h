@@ -54,6 +54,9 @@ private:
 	void startScreen();
 	void runScreens();
 
+	// The developer keys held when a logo ends; returns whether they started the game
+	bool checkStartupCheats();
+
 	enum State {
 		kInit,
 		kPlayIntroVideo,

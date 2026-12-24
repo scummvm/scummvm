@@ -103,7 +103,9 @@ public:
 
 	NancyInput getInput() const;
 
-	// Nancy32: whether a key that isn't bound to an action is held down
+	// Whether a key that isn't bound to an action is held down. Nancy32's scripts
+	// ask for it, and the logos of The Vampire Diaries and Nancy1-18 for their
+	// developer keys.
 	bool isKeyHeld(Common::KeyCode key) const;
 	void forceCleanInput();
 	// Takes away an esc press that skipped something, so nothing else sees it,
