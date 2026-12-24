@@ -453,6 +453,9 @@ DetectedGame DirectorMetaEngineDetection::toDetectedGame(const ADDetectedGame &a
 	if (!(desc->desc.flags & Director::GF_TRUECOLOR))
 		game.appendGUIOptions(Common::getGameGUIOptionsDescription(GAMEOPTION_TRUE_COLOR));
 
+	if (desc->version < 200 && desc->desc.platform == Common::kPlatformMacintosh)
+		game.appendGUIOptions(Common::getGameGUIOptionsDescription(GUIO2(GUIO_RENDERMACINTOSH, GUIO_RENDERMACINTOSHBW)));
+
 	return game;
 }
 

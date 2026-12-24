@@ -24,6 +24,7 @@
 
 #include "common/config-manager.h"
 #include "common/debug-channels.h"
+#include "common/rendermode.h"
 #include "common/tokenizer.h"
 
 #include "graphics/macgui/macwindowmanager.h"
@@ -300,7 +301,9 @@ Common::Error DirectorEngine::run() {
 	if (!debugChannelSet(-1, kDebugDesktop))
 		_wmMode |= Graphics::kWMModeFullscreen | Graphics::kWMModeNoDesktop;
 
-	if (ConfMan.getBool("true_color") || (getGameFlags() & GF_TRUECOLOR) || debugChannelSet(-1, kDebug32bpp)) {
+	_grayscale = getVersion() < 200 && Common::parseRenderMode(ConfMan.get("render_mode")) == Common::kRenderMacintoshBW;
+
+	if ((ConfMan.getBool("true_color") && !_grayscale) || (getGameFlags() & GF_TRUECOLOR) || debugChannelSet(-1, kDebug32bpp)) {
 		// Both 16bpp and 32bpp formats are supported, but 32bpp is always reported to the scripts.
 		_pixelformat = g_system->getSupportedFormats().front();
 		_colorDepth = _pixelformat.isCLUT8() ? 8 : 32;

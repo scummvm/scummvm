@@ -255,12 +255,20 @@ void DirectorEngine::syncPalette() {
 		memcpy(paletteBuf, _currentPalette, _currentPaletteLength*3);
 	}
 
+	_wm->passPalette(paletteBuf, _currentPaletteLength);
+
+	if (_grayscale) {
+		// Only for the screen, the colors are still matched by the original palette
+		for (int i = 0; i < _currentPaletteLength; i++) {
+			byte *color = paletteBuf + i * 3;
+			color[0] = color[1] = color[2] = (color[0] * 299 + color[1] * 587 + color[2] * 114) / 1000;
+		}
+	}
+
 	if (_pixelformat.bytesPerPixel == 1) {
 		// Pass the palette to OSystem only for 8bpp mode
 		_system->getPaletteManager()->setPalette(paletteBuf, 0, _currentPaletteLength);
 	}
-
-	_wm->passPalette(paletteBuf, _currentPaletteLength);
 }
 
 void DirectorEngine::clearPalettes() {
