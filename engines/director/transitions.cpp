@@ -572,6 +572,10 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 
 		composeSurface->blitFrom(*blitFrom, rfrom, Common::Point(rto.left, rto.top));
 
+		// The step sizes are rounded down, so the last step may not reach the end
+		if (i == t.steps)
+			composeSurface->blitFrom(nextFrame, clipRect, Common::Point(clipRect.left, clipRect.top));
+
 		if (_vm->processSysEvents(true)) {
 			exitTransition(t, &nextFrame, clipRect);
 			break;
