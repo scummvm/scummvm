@@ -750,7 +750,7 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		d = score->_numChannelsDisplayed;
 		break;
 	case kTheLastFrame:
-		d = (int)score->getFramesNum();
+		d = (int)score->getFramesNum() - 1;
 		break;
 	case kTheLastKey:
 		d = (int)(_vm->getMacTicks() - movie->_lastKeyTime);

@@ -100,6 +100,7 @@ public:
 	void setCurrentFrame(uint16 frameId);
 	uint16 getCurrentFrameNum() { return _curFrameNumber; }
 	int getNextFrame() { return _nextFrame; }
+	// One more than the number of frames
 	uint16 getFramesNum() { return _numFrames; }
 
 	void setPuppetTempo(int16 puppetTempo);
