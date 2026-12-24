@@ -1068,10 +1068,10 @@ void LM::m_moveToFront(int nargs) {
 	Window *me = static_cast<Window *>(g_lingo->_state->me.u.obj);
 	me->ensureMovieIsLoaded();
 
-	bool wasActive = (g_director->_wm->getActiveWindow() == me->getId());
-	g_director->_wm->setActiveWindow(me->getId());
+	bool wasVisible = me->_window->isVisible();
+	me->setVisible(true);
 
-	if (!wasActive)
+	if (!wasVisible)
 		me->sendWindowEvent(kEventOpenWindow);
 }
 
