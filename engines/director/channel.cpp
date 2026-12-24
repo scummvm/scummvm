@@ -661,8 +661,9 @@ void Channel::updateTextCast() {
 
 	if (_widget) {
 		Graphics::MacText *textWidget = (Graphics::MacText *)_widget;
-		// if we got auto expand text, then we update dims to sprite
-		if (!textWidget->getFixDims() && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
+		// if we got auto expand text, then we update dims to sprite. From D4 on the size of
+		// other fields also comes from the cast member
+		if ((!textWidget->getFixDims() || g_director->getVersion() >= 400) && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
 			_sprite->_width = _widget->_dims.width();
 			_sprite->_height = _widget->_dims.height();
 			setDirty();

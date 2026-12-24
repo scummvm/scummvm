@@ -68,7 +68,7 @@ public:
 
 	inline void setWidth(int w) { _sprite->setWidth(w); replaceWidget(); setNeedsDraw(); };
 	inline void setHeight(int h) { _sprite->setHeight(h); replaceWidget(); setNeedsDraw(); };
-	inline void setBbox(int l, int t, int r, int b) { _sprite->setBbox(l, t, r, b); replaceWidget(); setNeedsDraw(); };
+	inline void setBbox(int l, int t, int r, int b) { _sprite->setBbox(l, t, r, b); replaceWidget(); updateTextCast(); setNeedsDraw(); };
 	void setDirty();
 	DigitalVideoCastMember *getControlBar(Common::Rect &bar);
 	void setNeedsDraw() { _needsDraw = true; }
