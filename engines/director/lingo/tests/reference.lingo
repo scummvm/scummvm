@@ -9,10 +9,14 @@ set a = window "windowname"
 -- assign to field reference
 put "asdf" into field 1
 put "lorem ipsum" into cast 1
+scummvmAssertEqual(field 1, "lorem ipsum")
+
+-- member 2 is no text
+scummvmAssertError put "asdf" into field 2
 
 -- the property of reference
 put the text of cast 1
-put line 1 to 5 of field the number of cast "MasterList" into field the number of cast "InventoryList"
+scummvmAssertError put line 1 to 5 of field the number of cast "MasterList" into field the number of cast "InventoryList"
 
 -- the loaded of cast
 

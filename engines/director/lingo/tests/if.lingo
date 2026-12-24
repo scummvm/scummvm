@@ -116,9 +116,9 @@ else if whichTry = 3 then go to frame "sDo"
 else put 7
 
 if rollOver(2) then
-  put "The cursor is INSIDE the square." into field "Cursor Status"
+  put "The cursor is INSIDE the square." into field 5
 else
-  put "The cursor is OUTSIDE the square." into field "Cursor Status"
+  put "The cursor is OUTSIDE the square." into field 5
 end if
 
 if the selection = the text of cast 1 then

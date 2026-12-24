@@ -30,7 +30,7 @@ set the windowtype of BlastWindow to 5
 set the bottom of sprite 1 to originV + (the number of lines in someText) * 16
 set the bottom of sprite 1 to originV + (the number of words in someText) * 16
 
-put the number of words of field 1 into field 2
+put the number of words of field 1 into field 3
 
 set pSprite to 1
 set pChangeH to 10
@@ -42,11 +42,11 @@ put the volume of sound 1 into field 1
 
 set the checkMark of menuItem "Horizontal" of menu "The Ball" to False
 
-put the number of castMembers into field 2
+put the number of castMembers into field 3
 
-put the number of menuItems of menu "sam" into field 2
+put the number of menuItems of menu "sam" into field 3
 
-put abs( the locH of sprite 2 - the mouseH) into field 2
+put abs( the locH of sprite 2 - the mouseH) into field 3
 
 set the castNum of sprite the clickon = the number of cast 1
 
@@ -56,7 +56,7 @@ set res = the soundBusy of 1
 
 put the sqrt of 9
 
-put 5 into field the number of cast "MasterList"
+scummvmAssertError put 5 into field the number of cast "MasterList"
 
 set the text of field 1 = "Hello"
 
@@ -87,6 +87,9 @@ scummvmAssertEqual(the number of items in chunkExpr, 1)
 set the itemDelimiter to ":"
 scummvmAssertEqual(the number of items in chunkExpr, 3)
 set the itemDelimiter to save
+
+set the keyDownScript to ""
+set the mouseDownScript to ""
 
 -- test initialisation
 scummvmAssertEqual(the beepOn, 0)
