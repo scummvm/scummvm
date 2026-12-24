@@ -28,6 +28,7 @@
 #include "common/stream.h"
 #include "common/substream.h"
 #include "common/textconsole.h"
+#include "graphics/macgui/macfontmanager.h"
 #include "graphics/primitives.h"
 #include "graphics/surface.h"
 
@@ -39,6 +40,7 @@ static const int kMaxPixels = 0x2000000;
 // The transfer modes with a pattern as source are the same ones plus 8
 enum {
 	kModeCopy = 0,
+	kModeOr = 1,
 	kModeXor = 2,
 	kModePatCopy = 8,
 	kModeBlend = 32,
@@ -56,7 +58,8 @@ enum {
 // https://developer.apple.com/library/archive/documentation/mac/QuickDraw/QuickDraw-269.html
 
 PICTDecoder::PICTDecoder() : _outputSurface(nullptr), _palette(0), _opcode(0), _isQuickTime(false), _version(2),
-		_isPixMapOnly(false), _pixMapMode(0), _penMode(kModePatCopy), _startAngle(0), _arcAngle(0) {
+		_isPixMapOnly(false), _pixMapMode(0), _penMode(kModePatCopy), _startAngle(0), _arcAngle(0),
+		_fontManager(nullptr), _textFont(0), _textFace(0), _textSize(0), _textMode(kModeOr), _spaceExtra(0), _charExtra(0) {
 }
 
 PICTDecoder::~PICTDecoder() {
@@ -83,6 +86,8 @@ void PICTDecoder::setupOpcodes() {
 	OPCODE(0x0002, o_pattern, "BkPat");
 	OPCODE(0x0003, o_txFont, "TxFont");
 	OPCODE(0x0004, o_txFace, "TxFace");
+	OPCODE(0x0005, o_txMode, "TxMode");
+	OPCODE(0x0006, o_spExtra, "SpExtra");
 	OPCODE(0x0007, o_pnSize, "PnSize");
 	OPCODE(0x0008, o_pnMode, "PnMode");
 	OPCODE(0x0009, o_pattern, "PnPat");
@@ -97,6 +102,7 @@ void PICTDecoder::setupOpcodes() {
 	OPCODE(0x0012, o_pixPat, "BkPixPat");
 	OPCODE(0x0013, o_pixPat, "PnPixPat");
 	OPCODE(0x0014, o_pixPat, "FillPixPat");
+	OPCODE(0x0016, o_chExtra, "ChExtra");
 	OPCODE(0x001A, o_rgbColor, "RGBFgCol");
 	OPCODE(0x001B, o_rgbColor, "RGBBkCol");
 	OPCODE(0x001C, o_nop, "HiliteMode");
@@ -106,7 +112,11 @@ void PICTDecoder::setupOpcodes() {
 	OPCODE(0x0021, o_line, "LineFrom");
 	OPCODE(0x0022, o_line, "ShortLine");
 	OPCODE(0x0023, o_line, "ShortLineFrom");
-	OPCODE(0x0028, o_longText, "LongText");
+	OPCODE(0x0028, o_text, "LongText");
+	OPCODE(0x0029, o_text, "DHText");
+	OPCODE(0x002A, o_text, "DVText");
+	OPCODE(0x002B, o_text, "DHDVText");
+	OPCODE(0x002C, o_fontName, "FontName");
 	for (uint16 op = 0x0030; op < 0x0090; op++)
 		OPCODE(op, o_shape, "Shape");
 	OPCODE(0x0090, o_bits, "BitsRect");
@@ -134,25 +144,11 @@ void PICTDecoder::skipOpcode(Common::SeekableReadStream &stream) {
 	int64 size = 0;
 
 	switch (_opcode) {
-	case 0x0005:	// TxMode
 	case 0x0015:	// PnLocHFrac
-	case 0x0016:	// ChExtra
 		size = 2;
-		break;
-	case 0x0006:	// SpExtra
-		size = 4;
 		break;
 	case 0x001D:	// HiliteColor
 		size = 6;
-		break;
-	case 0x0029:	// DHText
-	case 0x002A:	// DVText
-		stream.skip(1);
-		size = stream.readByte();
-		break;
-	case 0x002B:	// DHDVText
-		stream.skip(2);
-		size = stream.readByte();
 		break;
 	default:
 		// The ranges are reserved, but the size of the data is defined
@@ -173,13 +169,38 @@ void PICTDecoder::o_clip(Common::SeekableReadStream &stream) {
 }
 
 void PICTDecoder::o_txFont(Common::SeekableReadStream &stream) {
-	// Ignore
-	stream.readUint16BE();
+	_textFont = stream.readUint16BE();
 }
 
 void PICTDecoder::o_txFace(Common::SeekableReadStream &stream) {
-	// Ignore
-	stream.readByte();
+	_textFace = stream.readByte();
+}
+
+void PICTDecoder::o_txMode(Common::SeekableReadStream &stream) {
+	_textMode = stream.readUint16BE();
+}
+
+void PICTDecoder::o_spExtra(Common::SeekableReadStream &stream) {
+	_spaceExtra = stream.readSint32BE() / 65536.0;
+}
+
+void PICTDecoder::o_chExtra(Common::SeekableReadStream &stream) {
+	// A part of the text size
+	_charExtra = stream.readSint16BE() / 4096.0;
+}
+
+void PICTDecoder::o_fontName(Common::SeekableReadStream &stream) {
+	// The font with this ID may have another one here
+	const int64 end = stream.pos() + 2 + stream.readUint16BE();
+	const uint16 id = stream.readUint16BE();
+	const Common::String name = stream.readPascalString(false);
+	if (_fontManager && !name.empty()) {
+		const int newId = _fontManager->getFontIdByName(name);
+		// The application font is for unknown names
+		if (newId != Graphics::kMacFontApplication)
+			_fontIds[id] = newId;
+	}
+	stream.seek(MIN<int64>(end, stream.size()));
 }
 
 void PICTDecoder::o_pnSize(Common::SeekableReadStream &stream) {
@@ -265,16 +286,12 @@ void PICTDecoder::o_rgbColor(Common::SeekableReadStream &stream) {
 }
 
 void PICTDecoder::o_txSize(Common::SeekableReadStream &stream) {
-	// Ignore
-	stream.readUint16BE();
+	_textSize = stream.readUint16BE();
 }
 
 void PICTDecoder::o_txRatio(Common::SeekableReadStream &stream) {
-	// Ignore
-	stream.readUint16BE();
-	stream.readUint16BE();
-	stream.readUint16BE();
-	stream.readUint16BE();
+	_textNumerator = readPoint(stream);
+	_textDenominator = readPoint(stream);
 }
 
 void PICTDecoder::o_versionOp(Common::SeekableReadStream &stream) {
@@ -377,11 +394,18 @@ void PICTDecoder::o_shape(Common::SeekableReadStream &stream) {
 	}
 }
 
-void PICTDecoder::o_longText(Common::SeekableReadStream &stream) {
-	// Ignore
-	stream.readUint16BE();
-	stream.readUint16BE();
-	stream.skip(stream.readByte());
+void PICTDecoder::o_text(Common::SeekableReadStream &stream) {
+	// The position is relative to the start of the last text
+	if (_opcode == 0x0028)
+		_textPosition = readPoint(stream);
+	if (_opcode == 0x0029 || _opcode == 0x002B)
+		_textPosition.x += stream.readByte();
+	if (_opcode == 0x002A || _opcode == 0x002B)
+		_textPosition.y += stream.readByte();
+
+	const Common::String text = stream.readPascalString(false);
+	if (_fontManager && !text.empty() && prepareSurface())
+		drawText(text);
 }
 
 void PICTDecoder::o_shortComment(Common::SeekableReadStream &stream) {
@@ -509,6 +533,12 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 	_lastRect = Common::Rect();
 	_lastPolygon.clear();
 	_lastRegion = Region();
+
+	_textFont = _textFace = _textSize = 0;
+	_textMode = kModeOr;
+	_spaceExtra = _charExtra = 0;
+	_textPosition = _textNumerator = _textDenominator = Common::Point();
+	_fontIds.clear();
 
 	uint16 fileSize = stream.readUint16BE();
 
@@ -1165,6 +1195,59 @@ void PICTDecoder::drawRegion(bool isFrame) {
 				fillMask(x, y, x + 1, y + 1);
 		}
 	}
+}
+
+void PICTDecoder::drawText(const Common::String &text) {
+	// shortcut: a ratio changes only the size, stretch the text if the width has another ratio than the height
+	int size = _textSize ? _textSize : 12;
+	if (_textNumerator.y > 0 && _textDenominator.y > 0)
+		size = size * _textNumerator.y / _textDenominator.y;
+	size = CLIP(size, 1, 512);
+
+	const int id = _fontIds.getValOrDefault(_textFont, _textFont);
+	const Graphics::Font *font = _fontManager->getFont(Graphics::MacFont(id, size, _textFace & ~Graphics::kMacFontUnderline));
+	if (!font)
+		return;
+
+	const Common::U32String chars = text.decode(Common::kMacRoman);
+	const bool isUnicode = _fontManager->isUnicodeFont(font);
+	const int left = _textPosition.x - _frame.left;
+	const int top = _textPosition.y - _frame.top - font->getFontAscent();
+	const int bottom = top + font->getFontHeight();
+	if (bottom <= 0 || top >= _outputSurface->h)
+		return;
+
+	// The characters are one more mask, outlines and italics may leave the box of the text
+	fillMask(0, top - size, _outputSurface->w, bottom + size, 0);
+	Graphics::Surface mask;
+	mask.init(_outputSurface->w, _outputSurface->h, _outputSurface->w, _mask.data(), Graphics::PixelFormat::createFormatCLUT8());
+
+	double x = left;
+	uint32 last = 0;
+	for (uint i = 0; i < text.size(); i++) {
+		const uint32 c = isUnicode ? (uint32)chars[i] : (byte)text[i];
+		x += font->getKerningOffset(last, c);
+		if (x > -0x4000 && x < mask.w)
+			font->drawChar(&mask, c, (int)floor(x), top, 1);
+		x += font->getCharWidth(c) + ((text[i] == ' ') ? _spaceExtra : _charExtra * size);
+		last = c;
+	}
+
+	// The line goes through the extra space too, which the font does not know
+	if (_textFace & Graphics::kMacFontUnderline)
+		fillMask(left, _textPosition.y - _frame.top + 1, (int)CLIP<double>(x, 0, mask.w), _textPosition.y - _frame.top + 2);
+
+	// These two modes draw the background of the text too
+	if (_textMode == kModeCopy || _textMode == (kModeCopy | 4)) {
+		const int right = (int)CLIP<double>(x, 0, mask.w);
+		for (int y = MAX(top, 0); y < MIN<int>(bottom, mask.h); y++)
+			for (int col = MAX(left, 0); col < right; col++)
+				if (!mask.getPixel(col, y) && _clip.contains(col, y))
+					drawBit(col, y, false, _textMode);
+	}
+
+	static const Pattern solid = { { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff } };
+	paintMask(solid, _textMode);
 }
 
 // Compressed QuickTime details can be found here:

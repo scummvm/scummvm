@@ -23,6 +23,7 @@
 #define IMAGE_PICT_H
 
 #include "common/array.h"
+#include "common/hashmap.h"
 #include "common/rect.h"
 #include "common/scummsys.h"
 #include "graphics/palette.h"
@@ -34,6 +35,7 @@ class SeekableReadStream;
 }
 
 namespace Graphics {
+class MacFontManager;
 struct Surface;
 }
 
@@ -44,6 +46,8 @@ namespace Image {
  * @ingroup image
  *
  * @brief Decoder for PICT images.
+ *
+ * Draws bitmaps, lines and shapes, and also text if there are fonts for it.
  *
  * Used in engines:
  * - Mohawk
@@ -64,6 +68,12 @@ public:
 	void destroy() override;
 	const Graphics::Surface *getSurface() const override { return _outputSurface; }
 	const Graphics::Palette &getPalette() const override { return _palette; }
+
+	/**
+	 * Sets the source of the fonts for text. Without one, text is left out.
+	 * It is not owned by the decoder.
+	 */
+	void setFontManager(Graphics::MacFontManager *fontManager) { _fontManager = fontManager; }
 
 	struct PixMap {
 		uint32 baseAddr;
@@ -127,6 +137,12 @@ private:
 	Common::Array<Common::Point> _lastPolygon;
 	Region _lastRegion;
 
+	Graphics::MacFontManager *_fontManager;
+	Common::HashMap<int, int> _fontIds;
+	uint16 _textFont, _textFace, _textSize, _textMode;
+	double _spaceExtra, _charExtra;
+	Common::Point _textPosition, _textNumerator, _textDenominator;
+
 	// As long as there is nothing else than a PixMap, it is the surface itself
 	bool _isPixMapOnly;
 	Common::Rect _pixMapRect;
@@ -165,6 +181,7 @@ private:
 	void cutArc();
 	void drawPolygon(bool isFrame);
 	void drawRegion(bool isFrame);
+	void drawText(const Common::String &text);
 
 	// Opcodes
 	typedef void (PICTDecoder::*OpcodeProcPICT)(Common::SeekableReadStream &stream);
@@ -182,6 +199,10 @@ private:
 	DECLARE_OPCODE(o_clip);
 	DECLARE_OPCODE(o_txFont);
 	DECLARE_OPCODE(o_txFace);
+	DECLARE_OPCODE(o_txMode);
+	DECLARE_OPCODE(o_spExtra);
+	DECLARE_OPCODE(o_chExtra);
+	DECLARE_OPCODE(o_fontName);
 	DECLARE_OPCODE(o_pnSize);
 	DECLARE_OPCODE(o_pnMode);
 	DECLARE_OPCODE(o_pattern);
@@ -195,7 +216,7 @@ private:
 	DECLARE_OPCODE(o_versionOp);
 	DECLARE_OPCODE(o_line);
 	DECLARE_OPCODE(o_shape);
-	DECLARE_OPCODE(o_longText);
+	DECLARE_OPCODE(o_text);
 	DECLARE_OPCODE(o_bits);
 	DECLARE_OPCODE(o_shortComment);
 	DECLARE_OPCODE(o_longComment);
