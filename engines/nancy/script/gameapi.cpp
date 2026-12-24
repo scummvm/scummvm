@@ -1151,14 +1151,34 @@ static int saveGetScreenshotNames(lua_State *L) {
 	return 1;
 }
 
-// Save:Game(key), which saves the game under the autotext of the key. The second
-// chances load it by the same key, through Message:Send: Nancy19 scene 3192.
-static int saveGame(lua_State *L) {
-	const char *key = luaL_checkstring(L, 2);
-	Common::String name;
-	if (!findText(key, name)) {
-		return luaL_error(L, "Save game autotext reference '%s' does not exist", key);
+// The name of a saved game for the functions of Resorting to Danger, which is
+// the key of an autotext entry unless the argument after it says otherwise. A
+// name that can't be a file name is an error.
+static Common::String checkSaveName(lua_State *L, int index, const char *functionName) {
+	Common::String name = luaL_checkstring(L, index);
+	if (lua_gettop(L) <= index || lua_toboolean(L, index + 1)) {
+		Common::String text;
+		if (!findText(name, text)) {
+			luaL_error(L, "%s game autotext reference '%s' does not exist", functionName, name.c_str());
+		}
+
+		name = text;
 	}
+
+	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
+	if (!ui || !ui->isValidSaveName(name)) {
+		luaL_error(L, "%s game file name '%s' is an invalid name", functionName, name.c_str());
+	}
+
+	return name;
+}
+
+// Save:Game(key[, isKey]), which saves the game under the autotext of the key.
+// The second chances load it by the same key, through Message:Send: Nancy19
+// scene 3192. Resorting to Danger saves the profile of the player under its own
+// name, with isKey false.
+static int saveGame(lua_State *L) {
+	const Common::String name = checkSaveName(L, 2, "Save");
 
 	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
 	if (ui) {
@@ -1229,28 +1249,6 @@ static int saveExists(lua_State *L) {
 	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
 	lua_pushboolean(L, ui && ui->hasSave(name));
 	return 1;
-}
-
-// The name of a saved game for the functions of Resorting to Danger, which is
-// the key of an autotext entry unless the argument after it says otherwise. A
-// name that can't be a file name is an error.
-static Common::String checkSaveName(lua_State *L, int index, const char *functionName) {
-	Common::String name = luaL_checkstring(L, index);
-	if (lua_gettop(L) <= index || lua_toboolean(L, index + 1)) {
-		Common::String text;
-		if (!findText(name, text)) {
-			luaL_error(L, "%s game autotext reference '%s' does not exist", functionName, name.c_str());
-		}
-
-		name = text;
-	}
-
-	UI::NDUI::Manager *ui = NancySceneState.getNDUI();
-	if (!ui || !ui->isValidSaveName(name)) {
-		luaL_error(L, "%s game file name '%s' is an invalid name", functionName, name.c_str());
-	}
-
-	return name;
 }
 
 // Save:CanSave(), Resorting to Danger: whether the scripts allow saving now
