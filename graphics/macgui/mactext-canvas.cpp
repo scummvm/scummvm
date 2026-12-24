@@ -1203,9 +1203,24 @@ void MacTextCanvas::recalcDims() {
 
 int MacTextCanvas::getAlignOffset(int row) {
 	int alignOffset = 0;
-	if (_textAlignment == kTextAlignRight)
-		alignOffset = MAX<int>(0, _maxWidth - getLineWidth(row) - (isWindowsLine(row) ? 0 : 1));
-	else if (_textAlignment == kTextAlignCenter) {
+	if (_textAlignment == kTextAlignRight) {
+		int width = getLineWidth(row);
+
+		// On the Mac, the blanks at the end of the line do not count
+		if (!isWindowsLine(row)) {
+			width++;
+			Common::Array<MacFontRun> &chunks = _text[row].chunks;
+			bool blank = true;
+			for (int i = chunks.size() - 1; i >= 0 && blank; i--) {
+				for (int j = chunks[i].text.size() - 1; j >= 0 && blank; j--) {
+					blank = chunks[i].text[j] == ' ';
+					if (blank)
+						width -= chunks[i].getFont()->getCharWidth(' ');
+				}
+			}
+		}
+		alignOffset = MAX<int>(0, _maxWidth - width);
+	} else if (_textAlignment == kTextAlignCenter) {
 		int width = getLineWidth(row);
 		const MacTextLine &line = _text[row];
 
