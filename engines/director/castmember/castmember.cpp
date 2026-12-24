@@ -103,6 +103,15 @@ void CastMember::setModified(bool modified) {
 		_isChanged = true;
 }
 
+// Rounded to the nearest pixel
+Common::Point CastMember::scaleRegistrationOffset(int16 width, int16 height) {
+	const Common::Point offset = getRegistrationOffset();
+	const int srcW = MAX<int>(1, _initialRect.width()), srcH = MAX<int>(1, _initialRect.height());
+	const int x = offset.x * width, y = offset.y * height;
+
+	return Common::Point((x + (x < 0 ? -srcW : srcW) / 2) / srcW, (y + (y < 0 ? -srcH : srcH) / 2) / srcH);
+}
+
 Common::Rect CastMember::getBbox() {
 	Common::Rect result(_initialRect);
 	Common::Point offset = getRegistrationOffset();

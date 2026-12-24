@@ -270,6 +270,8 @@ Common::Point FilmLoopCastMember::getRegistrationOffset() {
 }
 
 Common::Point FilmLoopCastMember::getRegistrationOffset(int16 currentWidth, int16 currentHeight) {
+	if (g_director->getVersion() >= 700)
+		return scaleRegistrationOffset(currentWidth, currentHeight);
 	return Common::Point(currentWidth / 2, currentHeight / 2);
 }
 

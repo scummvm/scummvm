@@ -113,6 +113,7 @@ public:
 	// Return the registration offset, assuming a stretched width and height value.
 	// Offset is relative to the top-left corner of the widget.
 	virtual Common::Point getRegistrationOffset(int16 currentWidth, int16 currentHeight) { return Common::Point(0, 0); }
+	Common::Point scaleRegistrationOffset(int16 width, int16 height);
 
 	virtual CollisionTest isWithin(const Common::Rect &bbox, const Common::Point &pos, InkType ink) { return bbox.contains(pos) ? kCollisionYes : kCollisionNo; }
 
