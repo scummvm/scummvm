@@ -2117,7 +2117,8 @@ void MacText::getRowCol(int x, int y, int *sx, int *sy, int *row, int *col, int 
 
 		Common::U32String str = _canvas._text[nrow].chunks[chunk].text;
 
-		ncol = mcol;
+		// Left of an aligned line is its start
+		ncol = pmcol;
 		nsx = pwidth;
 
 		for (int i = str.size(); i >= 0; i--) {
