@@ -119,13 +119,13 @@ static const struct MacKeyCodeMapping {
 	{ Common::KEYCODE_SLASH,		44 },
 	{ Common::KEYCODE_RSHIFT,		56 },
 
-	{ Common::KEYCODE_LCTRL,		54 }, // control
+	{ Common::KEYCODE_LCTRL,		59 }, // control
 	{ Common::KEYCODE_LALT,			58 }, // option
 	{ Common::KEYCODE_LSUPER,		55 }, // command
 	{ Common::KEYCODE_SPACE,		49 },
 	{ Common::KEYCODE_RSUPER,		55 }, // command
 	{ Common::KEYCODE_RALT,			58 }, // option
-	{ Common::KEYCODE_RCTRL,		54 }, // control
+	{ Common::KEYCODE_RCTRL,		59 }, // control
 
 	{ Common::KEYCODE_LEFT,			123 },
 	{ Common::KEYCODE_RIGHT,		124 },
