@@ -198,7 +198,7 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	}
 
 	size_t startIdx = 0;
-	if (channel->isTrail() || (channel->isDirectToStage() && rect == channel->getBbox())) {
+	if (channel->isTrail() || (channel->isDirectToStage() && channel->_widget && rect == channel->getBbox())) {
 		// don't redraw anything stationary below the target
 		for (size_t i = 0; i < dirtyChannels.size(); i++) {
 			if (dirtyChannels[i] == channel) {
