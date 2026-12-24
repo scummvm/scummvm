@@ -260,6 +260,7 @@ public:
 	void onSave(const Common::String &saveName) override;
 	void onDie() override { callFunction("OnDie"); }
 	bool hasMessagingName(const Common::String &name) override;
+	bool isSkippable() const override;
 
 	// Nancy22: takes a name to get messages under, or gives it up with an empty one
 	bool setMessagingName(const Common::String &name, bool takeOver);
