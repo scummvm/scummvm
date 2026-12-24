@@ -100,6 +100,7 @@ private:
 	void unpackBits(Common::SeekableReadStream &stream, bool compressed, bool hasRegion);
 	void unpackBitsRect(Common::SeekableReadStream &stream, bool withPalette, PixMap pixMap);
 	void unpackBitsLine(byte *out, uint32 length, Common::SeekableReadStream *stream, byte bitsPerPixel, byte bytesPerPixel);
+	void skipDrawingOpcode(Common::SeekableReadStream &stream, uint16 opcode);
 	void skipBitsRect(Common::SeekableReadStream &stream, bool withPalette);
 	void decodeCompressedQuickTime(Common::SeekableReadStream &stream);
 	void outputPixelBuffer(byte *&out, byte value, byte bitsPerPixel);

@@ -100,6 +100,67 @@ void PICTDecoder::o_nop(Common::SeekableReadStream &) {
 	// Nothing to do
 }
 
+// The data of the drawing opcodes which are not supported must not be taken for further opcodes
+void PICTDecoder::skipDrawingOpcode(Common::SeekableReadStream &stream, uint16 opcode) {
+	int size = 0;
+
+	switch (opcode) {
+	case 0x0005:	// TxMode
+	case 0x0008:	// PnMode
+	case 0x0015:	// PnLocHFrac
+	case 0x0016:	// ChExtra
+		size = 2;
+		break;
+	case 0x0006:	// SpExtra
+	case 0x000B:	// OvSize
+	case 0x000C:	// Origin
+	case 0x000E:	// FgColor
+	case 0x000F:	// BkColor
+	case 0x0021:	// LineFrom
+		size = 4;
+		break;
+	case 0x001A:	// RGBFgCol
+	case 0x001B:	// RGBBkCol
+	case 0x001D:	// HiliteColor
+	case 0x001F:	// OpColor
+		size = 6;
+		break;
+	case 0x0002:	// BkPat
+	case 0x000A:	// FillPat
+	case 0x0020:	// Line
+		size = 8;
+		break;
+	case 0x0029:	// DHText
+	case 0x002A:	// DVText
+		stream.skip(1);
+		size = stream.readByte();
+		break;
+	case 0x002B:	// DHDVText
+		stream.skip(2);
+		size = stream.readByte();
+		break;
+	case 0x002C:	// FontName
+	case 0x002D:	// LineJustify
+	case 0x002E:	// GlyphState
+		size = stream.readUint16BE();
+		break;
+	default:
+		if (opcode >= 0x0030 && opcode < 0x0090) {
+			// Eight opcodes with a new shape, then eight with the same one as before
+			const bool isSame = opcode & 8;
+			if (opcode < 0x0060)		// Rectangle, round rectangle, oval
+				size = isSame ? 0 : 8;
+			else if (opcode < 0x0070)	// Arc, the angles are always there
+				size = isSame ? 4 : 12;
+			else if (!isSame)		// Polygon, region
+				size = MAX<int>(stream.readUint16BE() - 2, 0);
+		}
+		break;
+	}
+
+	stream.skip(MIN<int64>(size, stream.size() - stream.pos()));
+}
+
 void PICTDecoder::o_clip(Common::SeekableReadStream &stream) {
 	// Ignore
 	int size = stream.readUint16BE();
@@ -366,6 +427,7 @@ bool PICTDecoder::loadStream(Common::SeekableReadStream &stream) {
 			} else if (i == _opcodes.size() - 1) {
 				// Unknown opcode; attempt to continue forward
 				warning("Unknown PICT opcode %04x", opcode);
+				skipDrawingOpcode(stream, opcode);
 			}
 		}
 
