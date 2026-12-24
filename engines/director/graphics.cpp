@@ -163,8 +163,7 @@ void DirectorEngine::loadDefaultPalettes() {
 	_loadedPalettes[CastMemberID(kClutSystemWin, -1)] = PaletteV4(CastMemberID(kClutSystemWin, -1), winPalette, 256);
 	_loadedPalettes[CastMemberID(kClutSystemWinD5, -1)] = PaletteV4(CastMemberID(kClutSystemWinD5, -1), winD5Palette, 256);
 
-	const byte *system16Palette = getPlatform() == Common::kPlatformWindows && getVersion() < 500 ? mac16PaletteWinD4 : mac16Palette;
-	_loaded16Palettes[CastMemberID(kClutSystemMac, -1)] = PaletteV4(CastMemberID(kClutSystemMac, -1), system16Palette, 16);
+	setMac16Palette(nullptr);
 	_loaded16Palettes[CastMemberID(kClutRainbow, -1)] = PaletteV4(CastMemberID(kClutRainbow, -1), rainbow16Palette, 16);
 	_loaded16Palettes[CastMemberID(kClutGrayscale, -1)] = PaletteV4(CastMemberID(kClutGrayscale, -1), grayscale16Palette, 16);
 	_loaded16Palettes[CastMemberID(kClutPastels, -1)] = PaletteV4(CastMemberID(kClutPastels, -1), pastels16Palette, 16);
@@ -216,6 +215,15 @@ void DirectorEngine::addPalette(CastMemberID &id, const byte *palette, int lengt
 	memcpy(palCopy, palette, length * 3);
 
 	_loadedPalettes[id] = PaletteV4(id, palCopy, length);
+}
+
+// The colors of 4-bit bitmaps, nullptr: the default ones
+void DirectorEngine::setMac16Palette(const byte *palette) {
+	if (palette)
+		memcpy(_customMac16Palette, palette, sizeof(_customMac16Palette));
+	const byte *defaultPalette = getPlatform() == Common::kPlatformWindows && getVersion() < 500 ? mac16PaletteWinD4 : mac16Palette;
+	const CastMemberID id(kClutSystemMac, -1);
+	_loaded16Palettes[id] = PaletteV4(id, palette ? _customMac16Palette : defaultPalette, 16);
 }
 
 bool DirectorEngine::setPalette(const CastMemberID &id) {

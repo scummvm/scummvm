@@ -77,7 +77,7 @@ static uint32 getVWTempoPos(Cast *cast) {
 	return kVWHeaderPos + kVWRecordSize * (cast->_castArrayEnd - cast->_castArrayStart + 2);
 }
 
-// The player has its own resources open and those of the VWIR files next to it: fonts, pointers
+// The player has its own resources open and those of the files next to it: fonts, pointers (VWIR) and color tables (VWCO)
 static void openResFilesVW(const Common::Path &movie) {
 	Common::ArchiveMemberList files;
 	SearchMan.listMatchingMembers(files, movie.getParent().appendComponent("*"));
@@ -86,7 +86,7 @@ static void openResFilesVW(const Common::Path &movie) {
 		Common::MacFinderInfo info;
 		if (g_director->_allSeenResFiles.contains(path) || !Common::MacResManager::getFileFinderInfo(path, info))
 			continue;
-		if (info.type != MKTAG('V', 'W', 'I', 'R') && (info.type != MKTAG('A', 'P', 'P', 'L') || info.creator != MKTAG('M', 'M', 'T', 'E')))
+		if (info.type != MKTAG('V', 'W', 'I', 'R') && info.type != MKTAG('V', 'W', 'C', 'O') && (info.type != MKTAG('A', 'P', 'P', 'L') || info.creator != MKTAG('M', 'M', 'T', 'E')))
 			continue;
 
 		Common::SharedPtr<Archive> archive(new MacArchive());
@@ -97,6 +97,29 @@ static void openResFilesVW(const Common::Path &movie) {
 		g_director->addArchiveToOpenList(path);
 		g_director->_wm->_fontMan->loadFonts(path);
 	}
+}
+
+// Movies with 4-bit bitmaps may have a color table of their own
+static void loadColorTableVW(uint16 id) {
+	const uint32 tag = MKTAG('c', 'l', 'u', 't');
+	for (auto &it : g_director->_allSeenResFiles) {
+		if (id < 128 || !it._value->hasResource(tag, id))
+			continue;
+
+		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(it._value->getResource(tag, id));
+		byte palette[16 * 3];
+		if (stream->size() < 8 + 16 * 8)
+			break;
+		stream->skip(8);
+		for (int i = 0; i < 16; i++) {
+			stream->skip(2);
+			for (int j = 0; j < 3; j++)
+				palette[i * 3 + j] = stream->readUint16() >> 8;
+		}
+		g_director->setMac16Palette(palette);
+		return;
+	}
+	g_director->setMac16Palette(nullptr);
 }
 
 bool Cast::loadConfigVW() {
@@ -125,6 +148,11 @@ bool Cast::loadConfigVW() {
 	const uint16 vwVersion = getVWVersion(*stream, _version);
 
 	if (_version == kFileVer020) {
+		stream->seek(kVWHeaderPos + 2);
+		const uint16 colorTable = stream->readUint16BE();
+		stream->seek(kVWHeaderPos + 12);
+		loadColorTableVW(stream->readUint16BE() == 4 ? colorTable : 0);
+
 		_movieRect = Common::Rect(640, 480);
 		if (vwVersion >= 1009) {
 			stream->seek(kVWHeaderPos + 24);

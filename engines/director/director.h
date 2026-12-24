@@ -220,6 +220,7 @@ public:
 	bool hasFeature(EngineFeature f) const override;
 
 	void addPalette(CastMemberID &id, const byte *palette, int length);
+	void setMac16Palette(const byte *palette);
 	bool setPalette(const CastMemberID &id);
 	void setPalette(const byte *palette, uint16 count);
 	void shiftPalette(int startIndex, int endIndex, bool reverse);
@@ -364,6 +365,7 @@ private:
 
 	Common::HashMap<CastMemberID, PaletteV4> _loadedPalettes;
 	Common::HashMap<CastMemberID, PaletteV4> _loaded16Palettes;
+	byte _customMac16Palette[16 * 3];
 	PaletteV4 _loaded4Palette;
 
 	Graphics::ManagedSurface *_surface;
