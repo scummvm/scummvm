@@ -3383,20 +3383,14 @@ void LB::b_move(int nargs) {
 		return;
 	}
 
-	Movie *movie = g_director->getCurrentMovie();
-	CastMember *toMove = movie->getCastMember(src.asMemberID());
-
-	if (!toMove) {
-		warning("b_move: Source CastMember doesn't exist");
-		return;
-	}
-
 	g_lingo->push(dest);
+	Movie *movie = g_director->getCurrentMovie();
 	Score *score = movie->getScore();
 	uint16 frame = score->getCurrentFrameNum();
 
 	score->renderFrame(frame, kRenderForceUpdate);
 
+	// Moving an empty member empties the destination
 	movie->duplicateCastMember(src.asMemberID(), dest.asMemberID());
 	movie->eraseCastMember(src.asMemberID());
 
