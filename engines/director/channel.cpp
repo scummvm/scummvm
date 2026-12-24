@@ -517,6 +517,7 @@ void Channel::setCast(CastMemberID memberID) {
 	}
 
 	replaceWidget();
+	updateTextCast();	// The size of a text comes from the member
 
 	// Based on Director in a Nutshell, page 15
 	_sprite->setAutoPuppet(kAPCast, true);
