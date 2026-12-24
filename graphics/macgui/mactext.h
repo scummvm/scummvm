@@ -152,6 +152,11 @@ public:
 	int getMouseWord(int x, int y);
 	int getMouseItem(int x, int y, Common::u32char_type_t delimiter = ',');
 	int getMouseLine(int x, int y);
+	/**
+	 * Returns the left end of the base line of a character, relative to the text.
+	 */
+	Common::Point getCharPos(int index);
+	int getLineY(int line) const { return _canvas._text[line].y; }
 	Common::U32String getMouseLink(int x, int y);
 
 	/** List the links of the text in reading order. Links in tables are not listed. */

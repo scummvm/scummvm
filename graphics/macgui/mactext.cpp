@@ -617,6 +617,21 @@ void MacText::getChunkPosFromIndex(int index, uint &lineNum, uint &chunkNum, uin
 	}
 }
 
+Common::Point MacText::getCharPos(int index) {
+	uint row, chunk, offset;
+	getChunkPosFromIndex(index, row, chunk, offset);
+	if (_canvas._text.empty())
+		return Common::Point();
+
+	MacTextLine &line = _canvas._text[row];
+	int x = _canvas.getAlignOffset(row) + line.indent + line.firstLineIndent, ascent = 0;
+	for (uint i = 0; i < line.chunks.size() && i <= chunk; i++) {
+		ascent = MAX(ascent, line.chunks[i].getFont()->getFontAscent());
+		x += getStringWidth(line.chunks[i], i == chunk ? line.chunks[i].text.substr(0, offset) : line.chunks[i].text);
+	}
+	return Common::Point(x, line.y + ascent);
+}
+
 void setTextColorCallback(MacFontRun &macFontRun, int color) {
 	macFontRun.fgcolor = color;
 }
