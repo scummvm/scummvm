@@ -117,7 +117,7 @@ public:
 	int _textMaxWidth = 0;
 	int _textMaxHeight = 0;
 	TextAlign _textAlignment = kTextAlignLeft;
-	int _interLinear = 0;
+	int _interLinear = 0; // Height of all lines, 0 and 1 are the one of their letters
 	int _textShadow = 0;
 	MacWindowManager *_wm = nullptr;
 	uint32 _tfgcolor = 0;

@@ -1060,7 +1060,7 @@ void MacText::removeLastLine() {
 	if (!_canvas._text.size())
 		return;
 
-	int h = getLineHeight(_canvas._text.size() - 1) + _canvas._interLinear;
+	int h = getLineHeight(_canvas._text.size() - 1);
 
 	_canvas._surface->fillRect(Common::Rect(0, _canvas._textMaxHeight - h, _canvas._surface->w, _canvas._textMaxHeight), _canvas._tbgcolor);
 

@@ -1167,7 +1167,7 @@ int MacTextCanvas::getLineHeight(int line) {
 
 	(void)getLineWidth(line); // This calculates height also
 
-	return _text[line].height;
+	return _interLinear > 1 ? _interLinear : _text[line].height;
 }
 
 void MacTextCanvas::recalcDims() {
@@ -1183,7 +1183,7 @@ void MacTextCanvas::recalcDims() {
 		// We must calculate width first, because it enforces
 		// the computation. Calling Height() will return cached value!
 		_textMaxWidth = MAX(_textMaxWidth, getLineWidth(i, true));
-		y += MAX(getLineHeight(i), _interLinear);
+		y += getLineHeight(i);
 	}
 
 	_textMaxHeight = y;
