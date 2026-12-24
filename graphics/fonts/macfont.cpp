@@ -400,6 +400,10 @@ void MacFONTFont::drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color)
 	if (!_data._slant)
 		x += glyph->kerningOffset;
 
+	// The outline begins one pixel to the left of the character, see makeOutline()
+	if (_data._slant & (kMacFontOutline | kMacFontShadow))
+		x--;
+
 	// Make sure we do not draw outside the surface
 	uint16 yStart = (y < 0) ? -y : 0;
 	uint16 yStop = _data._fRectHeight;
