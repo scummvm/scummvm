@@ -273,6 +273,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo) {
 
 	for (size_t i = 0; i < score->_channels.size(); i++) {
 		Channel *chan = score->_channels[i];
+		chan->updateDrawnBbox();
 		if (!chan->_needsDraw && !forceRedraw)
 			continue;
 		Common::Rect bbox = chan->getBbox();
@@ -802,6 +803,8 @@ bool Window::step() {
 					// We need to call this before behavior scripts are instantiated
 					// or cast loaded
 					_currentMovie->getScore()->_disableGoPlayUpdateStage = true;
+					for (auto &it : _currentMovie->getScore()->_channels)
+						it->updateDrawnBbox();
 					_currentMovie->processEvent(kEventPrepareMovie);
 					_currentMovie->getScore()->_disableGoPlayUpdateStage = false;
 				}

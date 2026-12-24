@@ -1098,6 +1098,8 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		}
 		if (isShared)
 			modified.end(i);
+		if (withClean)
+			channel->updateDrawnBbox();
 
 		// update editable text channel after we render the sprites. because for the current frame, we may get those sprites only when we finished rendering
 		// (because we are creating widgets and setting active state when we rendering sprites)
@@ -1605,6 +1607,7 @@ void Score::invalidateRectsForMember(CastMember *member) {
 		Channel *channel = _channels[i];
 		if (channel->_sprite->_cast == member) {
 			channel->setDirty();
+			channel->updateDrawnBbox();
 		}
 	}
 }

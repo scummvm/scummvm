@@ -57,6 +57,7 @@ public:
 	bool isStretched();
 	bool isDirty(Sprite *nextSprite = nullptr);
 	bool isEmpty();
+	void updateDrawnBbox();
 	bool isActiveText();
 	CollisionTest isMouseIn(const Common::Point &pos);
 	bool isMatteIntersect(Channel *channel);
@@ -131,6 +132,9 @@ public:
 
 	Common::Rect _rollOverBbox;
 	Common::Rect _lastRenderedBbox;
+	// For Lingo, which gets the place of a sprite from the last time the stage was updated.
+	// Without a member the sprite keeps it.
+	Common::Rect _drawnBbox;
 	bool _lastTrail;
 
 	int _startFrame;
