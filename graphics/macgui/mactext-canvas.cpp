@@ -122,6 +122,41 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 		return;
 	}
 
+	// A word may begin in a previous chunk, then all of it goes to the next line
+	if (text.size() > 1 && text[0].empty() && !Common::isSpace(str[0])) {
+		Common::Array<MacFontRun> &chunks = _text[curLine].chunks;
+		Common::Array<MacFontRun> word;
+		uint wordLength = 0;
+
+		for (int i = (int)chunks.size() - 1; i >= 0; i--) {
+			int start = chunks[i].text.size();
+			while (start > 0 && !Common::isSpace(chunks[i].text[start - 1]))
+				start--;
+
+			word.insert_at(0, chunks[i]);
+			word[0].text = chunks[i].text.substr(start);
+			wordLength += word[0].text.size();
+
+			if (start == 0)
+				continue;
+			if (wordLength == 0)
+				break;
+
+			chunks[i].text = chunks[i].text.substr(0, start - 1);
+			chunks.resize(i + 1);
+			getLineWidth(curLine, true);
+
+			curLine++;
+			_text.insert_at(curLine, MacTextLine());
+			_text[curLine].chunks = word;
+			_text[curLine].indent = indent;
+
+			*curLinePtr = curLine;
+			chopChunk(str, curLinePtr, indent, maxWidth);
+			return;
+		}
+	}
+
 	for (int i = 0; i < (int)text.size(); i++) {
 		D(9, "** chopChunk result %d \"%s\"", i, toPrintable(text[i].encode()).c_str());
 	}
