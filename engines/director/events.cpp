@@ -193,10 +193,6 @@ bool Movie::processSysEvent(Common::Event &event) {
 	}
 
 	Score *sc = getScore();
-	if (sc->getCurrentFrameNum() > sc->getFramesNum()) {
-		warning("Movie::processSysEvent: request to access frame %d of %d", sc->getCurrentFrameNum(), sc->getFramesNum());
-		return false;
-	}
 	if (processControlBar(event))
 		return true;
 

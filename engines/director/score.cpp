@@ -470,7 +470,9 @@ void Score::updateCurrentFrame() {
 	_nextFrame = 0;
 	_window->_skipFrameAdvance = false;
 
-	if (nextFrameNumberToLoad >= getFramesNum()) {
+	// Only playing on wraps at the end, "go" reaches the empty frames behind it
+	const bool isPastEnd = nextFrameNumberToLoad >= getFramesNum();
+	if (isPastEnd && !_frameHeldByJump) {
 		Window *window = _vm->getCurrentWindow();
 		// reached the end of the movie
 		if (!window->_movieStack.empty()) {
@@ -523,7 +525,10 @@ void Score::updateCurrentFrame() {
 
 		// Load the current sprite information into the _currentFrame data store.
 		// This copies in the frame data and updates _curFrameNumber.
-		loadFrame(nextFrameNumberToLoad, true);
+		if (isPastEnd && nextFrameNumberToLoad >= getFramesNum())
+			loadEmptyFrame(nextFrameNumberToLoad);
+		else
+			loadFrame(nextFrameNumberToLoad, true);
 
 		for (uint ch = 0; ch < _channels.size(); ch++)
 			_channels[ch]->_sprite->releaseAutoPuppet(_currentFrame->_sprites[ch]->_copyBackMask);
@@ -2340,6 +2345,27 @@ void Score::seekToMemberInList(int frameNum) {
 	debugC(3, kDebugLoading, "    off: 0x%x size: %d", _frameDataOffset + off, size);
 
 	_framesStream->seek(_frameDataOffset + off, SEEK_SET);
+}
+
+void Score::setCurrentFrameData(Frame *frame, int frameNum) {
+	const bool isRewound = frameNum <= (int)_curFrameNumber;
+
+	for (uint i = 0; i < frame->_sprites.size(); i++) {
+		const bool isSame = !isRewound && *frame->_sprites[i] == *_currentFrame->_sprites[i];
+		frame->_sprites[i]->_copyBackMask = isSame ? 0 : static_cast<uint32>(kSCBNoMask);
+	}
+
+	delete _currentFrame;
+	_currentFrame = frame;
+	_curFrameNumber = frameNum;
+}
+
+void Score::loadEmptyFrame(int frameNum) {
+	Frame *frame = new Frame(this, _currentFrame->_numChannels);
+	// These last until they are changed
+	frame->_mainChannels.scoreCachedTempo = _currentFrame->_mainChannels.scoreCachedTempo;
+	frame->_mainChannels.scoreCachedPaletteId = _currentFrame->_mainChannels.scoreCachedPaletteId;
+	setCurrentFrameData(frame, frameNum);
 }
 
 bool Score::loadFrame(int frameNum, bool loadCast) {

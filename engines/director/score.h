@@ -72,6 +72,8 @@ public:
 
 	void loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version, bool loadSprites = false);
 	bool loadFrame(int frame, bool loadCast);
+	void loadEmptyFrame(int frame);
+	void setCurrentFrameData(Frame *frame, int frameNum);
 	bool readOneFrame();
 	void updateFrame(Frame *frame);
 	Frame *getFrameData(int frameNum);
