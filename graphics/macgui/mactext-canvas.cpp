@@ -355,6 +355,7 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 		while (*s) {
 			bool endOfLine = false;
+			bool fullFormat = false;
 
 			// Scan till next font change or end of line
 			while (*s && *s != '\001') {
@@ -646,6 +647,7 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 					s = readHex(&palinfo3, s, 4);
 
 					chunk.setValues(_wm, fontId, textSlant, fontSize, palinfo1, palinfo2, palinfo3);
+					fullFormat = true;
 
 					D(9, "** splitString: fontId: %d, textSlant: %d, fontSize: %d, fg: %04x (from %04x %04x %04x)",
 							fontId, textSlant, fontSize, chunk.fgcolor, palinfo1, palinfo2, palinfo3);
@@ -661,6 +663,10 @@ const Common::U32String::value_type *MacTextCanvas::splitString(const Common::U3
 
 			curTextLine->indent = indentSize;
 			curTextLine->firstLineIndent = firstLineIndent;
+
+			// The next line starts with this format, it must not change the height of this one
+			if (endOfLine && fullFormat)
+				break;
 
 			// Push new formatting
 			curTextLine->chunks.push_back(chunk);
