@@ -611,8 +611,7 @@ void LB::b_cos(int nargs) {
 
 void LB::b_exp(int nargs) {
 	Datum d = g_lingo->pop();
-	// Lingo uses int, so we're enforcing it
-	Datum res((double)exp((double)d.asInt()));
+	Datum res(exp(d.asFloat()));
 	g_lingo->push(res);
 }
 
@@ -645,8 +644,11 @@ void LB::b_integer(int nargs) {
 	Datum res;
 
 	if (d.type == FLOAT) {
-		if (g_director->getVersion() < 500) {	// Note that D4 behaves differently from asInt()
-			res = (int)(d.u.f + 0.5);		// Yes, +0.5 even for negative numbers
+		if (g_director->getVersion() < 400) {
+			if (g_director->getPlatform() == Common::kPlatformWindows)
+				res = (int)(d.u.f + 0.5);	// Yes, +0.5 even for negative numbers
+			else
+				res = (int)rint(d.u.f);		// Halves go to the even number
 		} else {
 			res = (int)round(d.u.f);
 		}
