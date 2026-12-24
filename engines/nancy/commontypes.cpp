@@ -498,29 +498,37 @@ void StaticData::readData(Common::SeekableReadStream &stream, Common::Language l
 			enum GameLanguage : byte { kEnglish = 0, kRussian = 1, kGerman = 2, kFrench = 3 };
 
 			num = stream.readUint16LE();
-			languageID = -1;
 			GameLanguage expectedLang = kEnglish;
 			switch (language) {
-				case Common::Language::EN_ANY:
-					languageID = kEnglish;
-					break;
 				case Common::Language::RU_RUS:
-					languageID = kRussian;
+					expectedLang = kRussian;
 					break;
 				case Common::Language::DE_DEU:
-					languageID = kGerman;
+					expectedLang = kGerman;
 					break;
 				case Common::Language::FR_FRA:
-					languageID = kFrench;
+					expectedLang = kFrench;
 					break;
 				default:
 					break;
 			}
 
+			// The text arrays are stored in the order of this list. A language
+			// without its own texts gets the English ones.
+			languageID = -1;
+			int englishID = -1;
 			for (uint16 i = 0; i < num; ++i) {
-				if (stream.readByte() == expectedLang) {
-					languageID = expectedLang;
+				byte lang = stream.readByte();
+				if (lang == expectedLang) {
+					languageID = i;
 				}
+				if (lang == kEnglish) {
+					englishID = i;
+				}
+			}
+
+			if (languageID == -1) {
+				languageID = englishID;
 			}
 
 			if (languageID == -1) {
