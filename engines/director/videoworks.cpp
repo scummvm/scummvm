@@ -343,6 +343,14 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 				sprite[5] = (sprite[5] & ~0x3f) | kInkTypeBackgndTrans;
 		}
 
+		if (type == kBitmapSprite && ((sprite[5] & 0x3f) == kInkTypeMatte || (sprite[5] & 0x3f) == kInkTypeMask)) {
+			// Only bitmaps with 1 bit have masks, all white pixels of the others are transparent
+			const uint16 id = READ_BE_UINT16(sprite + 6);
+			CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
+			if (member && member->_type == kCastBitmap && ((BitmapCastMember *)member)->_bitsPerPixel > 1)
+				sprite[5] = (sprite[5] & ~0x3f) | kInkTypeBackgndTrans;
+		}
+
 		if (type == kCheckboxSprite) {
 			// With a bitmap this is drawn like one, but it has the position of the corner
 			const uint16 id = READ_BE_UINT16(sprite + 6);
