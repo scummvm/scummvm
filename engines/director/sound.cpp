@@ -358,8 +358,8 @@ bool DirectorSound::isChannelActive(int soundChannel) {
 		return false;
 
 	// Looped sounds are considered to be inactive after the first play
-	// WORKAROUND HACK
-	if (_channels[soundChannel]->loopPtr != nullptr)
+	// WORKAROUND HACK, needed for the7colors (D3). Sounds started by Lingo stay active in D4
+	if (_channels[soundChannel]->loopPtr != nullptr && g_director->getVersion() < 500 && !isChannelPuppet(soundChannel))
 		return _channels[soundChannel]->loopPtr->getCompleteIterations() < 1;
 
 	return true;
