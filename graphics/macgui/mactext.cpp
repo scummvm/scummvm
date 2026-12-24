@@ -1301,7 +1301,8 @@ void MacText::drawSelection(int xoff, int yoff) {
 	int maxSelectionHeight = getDimensions().height() - _border - _gutter / 2;
 	int maxSelectionWidth = getDimensions().width() - _border - _gutter;
 
-	if (s.endCol == _canvas.getLineCharWidth(s.endRow))
+	// Behind the last character of the text it goes to the edge, in other lines only the characters are inverted
+	if ((uint)s.endRow == _canvas._text.size() - 1 && s.endCol == _canvas.getLineCharWidth(s.endRow))
 		s.endX = maxSelectionWidth;
 
 	end = MIN((int)maxSelectionHeight, end);
