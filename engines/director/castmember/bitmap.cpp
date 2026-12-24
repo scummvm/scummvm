@@ -972,8 +972,12 @@ Common::Point BitmapCastMember::getRegistrationOffset() {
 }
 
 Common::Point BitmapCastMember::getRegistrationOffset(int16 width, int16 height) {
-	Common::Point offset = getRegistrationOffset();
-	return Common::Point(offset.x * width / MAX((int16)1, _initialRect.width()), offset.y * height / MAX((int16)1, _initialRect.height()));
+	const Common::Point offset = getRegistrationOffset();
+	const int srcW = MAX<int>(1, _initialRect.width()), srcH = MAX<int>(1, _initialRect.height());
+	const int x = offset.x * width, y = offset.y * height;
+
+	// Rounded to the nearest pixel
+	return Common::Point((x + (x < 0 ? -srcW : srcW) / 2) / srcW, (y + (y < 0 ? -srcH : srcH) / 2) / srcH);
 }
 
 
