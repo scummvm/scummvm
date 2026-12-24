@@ -147,6 +147,7 @@ scummvmAssert(("sausages" = []))
 scummvmAssert(not("" = ["sausages"]))
 scummvmAssert(("sausages" = ["sausages"]))
 
+set save to the scummvmVersion
 set the scummvmVersion to 600
 scummvmAssert(not("" = []))
 scummvmAssert(not("sausages" = []))
@@ -257,4 +258,4 @@ scummvmAssert(not(v1 = "what"))
 scummvmAssert(v1 < "what")
 scummvmAssert(not(v1 > "what"))
 
-
+set the scummvmVersion to save
