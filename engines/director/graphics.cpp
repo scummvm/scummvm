@@ -408,6 +408,18 @@ const byte *InverseTable::update(const byte *palette, int size) {
 	return _table;
 }
 
+const byte *DirectorEngine::getInverseTable() {
+	return _inverseTable.update(_wm->getPalette(), _wm->getPaletteSize());
+}
+
+uint32 DirectorPlotData::findColor(byte r, byte g, byte b) {
+	if (dst->format.bytesPerPixel > 1)
+		return d->_wm->findBestColor(r, g, b);
+	if (!inverseTable)
+		inverseTable = d->getInverseTable();
+	return inverseTable[r >> 3 << 10 | g >> 3 << 5 | b >> 3];
+}
+
 template <typename T>
 class InkPrimitives final : public Graphics::Primitives {
 public:
@@ -491,7 +503,7 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		rDst = lerpByte(rSrc, rDst, p->alpha, 255);
 		gDst = lerpByte(gSrc, gDst, p->alpha, 255);
 		bDst = lerpByte(bSrc, bDst, p->alpha, 255);
-		*dst = wm->findBestColor(rDst, gDst, bDst);
+		*dst = p->findColor(rDst, gDst, bDst);
 		return;
 	}
 
@@ -631,27 +643,27 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		switch (p->ink) {
 		case kInkTypeAddPin:
 			// Add src to dst, but pinning each channel so it can't go above 0xff.
-			*dst = wm->findBestColor(rDst + MIN(0xff - rDst, (int)rSrc), gDst + MIN(0xff - gDst, (int)gSrc), bDst + MIN(0xff - bDst, (int)bSrc));
+			*dst = p->findColor(rDst + MIN(0xff - rDst, (int)rSrc), gDst + MIN(0xff - gDst, (int)gSrc), bDst + MIN(0xff - bDst, (int)bSrc));
 			break;
 		case kInkTypeAdd:
 			// Add src to dst, allowing each channel to overflow and wrap around.
-			*dst = wm->findBestColor(rDst + rSrc, gDst + gSrc, bDst + bSrc);
+			*dst = p->findColor(rDst + rSrc, gDst + gSrc, bDst + bSrc);
 			break;
 		case kInkTypeSubPin:
 			// Subtract src from dst, but pinning each channel so it can't go below 0x00.
-			*dst = wm->findBestColor(MAX(rDst - rSrc, 1) - 1, MAX(gDst - gSrc, 1) - 1, MAX(bDst - bSrc, 1) - 1);
+			*dst = p->findColor(MAX(rDst - rSrc, 1) - 1, MAX(gDst - gSrc, 1) - 1, MAX(bDst - bSrc, 1) - 1);
 			break;
 		case kInkTypeLight:
 			// Pick the higher of src and dst for each channel, lightening the image.
-			*dst = wm->findBestColor(MAX(rSrc, rDst), MAX(gSrc, gDst), MAX(bSrc, bDst));
+			*dst = p->findColor(MAX(rSrc, rDst), MAX(gSrc, gDst), MAX(bSrc, bDst));
 			break;
 		case kInkTypeSub:
 			// Subtract src from dst, allowing each channel to underflow and wrap around.
-			*dst = wm->findBestColor(rDst - rSrc, gDst - gSrc, bDst - bSrc);
+			*dst = p->findColor(rDst - rSrc, gDst - gSrc, bDst - bSrc);
 			break;
 		case kInkTypeDark:
 			// Pick the lower of src and dst for each channel, darkening the image.
-			*dst = wm->findBestColor(MIN(rSrc, rDst), MIN(gSrc, gDst), MIN(bSrc, bDst));
+			*dst = p->findColor(MIN(rSrc, rDst), MIN(gSrc, gDst), MIN(bSrc, bDst));
 			break;
 		default:
 			break;

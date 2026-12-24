@@ -242,6 +242,7 @@ public:
 	void draw();
 
 	Graphics::Primitives *getInkPrimitives();
+	const byte *getInverseTable();	// For the colors on the screen
 	uint32 getColorBlack();
 	uint32 getColorWhite();
 
@@ -359,6 +360,7 @@ private:
 
 	Graphics::ManagedSurface *_surface;
 	Graphics::Primitives *_primitives;
+	InverseTable _inverseTable;
 
 	StartOptions _options;
 
@@ -397,8 +399,10 @@ struct DirectorPlotData {
 	uint32 backColor;
 	uint32 foreColor;
 	bool applyColor = false;
+	const byte *inverseTable = nullptr;	// Set by findColor()
 
 	// graphics.cpp
+	uint32 findColor(byte r, byte g, byte b);
 	void setApplyColor();
 	uint32 preprocessColor(uint32 src);
 	void inkBlitShape(Common::Rect &srcRect);
