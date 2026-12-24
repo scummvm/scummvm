@@ -34,8 +34,10 @@
 #include "audio/decoders/aiff.h"
 
 #include "director/director.h"
+#include "director/archive.h"
 #include "director/movie.h"
 #include "director/sound.h"
+#include "director/util.h"
 #include "director/window.h"
 #include "director/castmember/sound.h"
 
@@ -392,6 +394,19 @@ void DirectorSound::loadSampleSounds(uint type) {
 	uint id = 0xFF;
 	Archive *archive = nullptr;
 
+	if (g_director->getVersion() < 400 && g_director->getPlatform() == Common::kPlatformMacintosh) {
+		// Early versions open this file by themselves
+		const Common::Path path(g_director->getCurrentWindow()->getCurrentPath() + "Sounds", g_director->_dirSeparator);
+		if (!g_director->_allSeenResFiles.contains(path)) {
+			Common::SharedPtr<Archive> sounds(new MacArchive());
+			if (sounds->openFile(findPath(path))) {
+				g_director->_openResFiles.setVal(path, sounds);
+				g_director->_allSeenResFiles.setVal(path, sounds);
+				g_director->addArchiveToOpenList(path);
+			}
+		}
+	}
+
 	for (auto &it : g_director->_allOpenResFiles) {
 		if (!g_director->_allSeenResFiles.contains(it)) {
 			warning("DirectorSound::loadSampleSounds(): file %s not found in allSeenResFiles, skipping", it.toString().c_str());
@@ -421,10 +436,12 @@ void DirectorSound::loadSampleSounds(uint type) {
 
 	Common::SeekableReadStreamEndian *csndData = archive->getResource(tag, id);
 
-	/*uint32 flag = */ csndData->readUint32();
-
-	// the flag should be 0x604E
-	// i'm not sure what's that mean, but it occurs in those csnd files
+	// Sampled sounds begin with 0 and a 68k branch, the others are tables for the synthesizer of VideoWorks
+	if ((csndData->readUint32() & 0xfffff000) != 0x6000) {
+		warning("DirectorSound::loadSampleSounds: The sounds of menu %d are not sampled", type);
+		delete csndData;
+		return;
+	}
 
 	// contains how many csnd data
 	uint16 num = csndData->readUint16();
@@ -468,7 +485,7 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 		return;
 	}
 
-	Common::Array<AudioDecoder *> &menuSounds = _sampleSounds[menu - kMinSampledMenu];
+	Common::Array<SNDDecoder *> &menuSounds = _sampleSounds[menu - kMinSampledMenu];
 	if (menuSounds.empty())
 		loadSampleSounds(menu);
 
@@ -477,6 +494,8 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 		playStream(*(menuSounds[submenu - 1]->getAudioStream()), soundChannel);
 		setLastPlayedSound(soundChannel, soundId);
 	} else {
+		stopSound(soundChannel);
+		setLastPlayedSound(soundChannel, soundId);	// It is not tried again in each frame
 		warning("DirectorSound::playExternalSound: Could not find sound %d %d", menu, submenu);
 	}
 }

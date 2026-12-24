@@ -42,6 +42,7 @@ namespace Common {
 namespace Director {
 
 class AudioDecoder;
+class SNDDecoder;
 
 struct FadeParams {
 	int startVol;
@@ -56,8 +57,8 @@ struct FadeParams {
 		startVol(sv), targetVol(tv), totalTicks(tt), startTicks(st), lapsedTicks(0), fadeIn(f), autoStop(as) {}
 };
 
-const uint16 kMinSampledMenu = 10;
-const uint16 kMaxSampledMenu = 15;
+const uint16 kMinSampledMenu = 1;
+const uint16 kMaxSampledMenu = 21; // 22 is MIDI, 23 a cast member
 const uint16 kNumSampledMenus = kMaxSampledMenu - kMinSampledMenu + 1;
 
 struct ExternalSoundID {
@@ -206,7 +207,7 @@ private:
 
 	bool _enable;
 
-	Common::Array<AudioDecoder *> _sampleSounds[kNumSampledMenus];
+	Common::Array<SNDDecoder *> _sampleSounds[kNumSampledMenus];
 
 public:
 	DirectorSound(Window *window);
