@@ -171,6 +171,9 @@ uint32 Score::getFrameRateDelay() const {
 	int rate = _currentFrameRate;
 	if (_vm->_fpsLimit)
 		rate = MIN<int>(_vm->_fpsLimit, rate);
+	// VideoWorks counts whole ticks: a tempo of 18 is as fast as 20
+	if (_version < kFileVer100 && rate > 0 && rate <= 60)
+		return (60 / rate) * 1000 / 60;
 	return rate > 0 ? 1000 / rate : 0;
 }
 

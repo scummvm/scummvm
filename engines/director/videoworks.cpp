@@ -596,7 +596,7 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		if (command == "delay")		// In seconds
 			return Common::String::format("delay 60 * (%s)", value.c_str());
 		if (command == "tempo")
-			return "puppetTempo " + value;
+			return "puppetTempo " + (value == "0" || value[0] == '-' ? "60" : value);	// As fast as possible
 		if (command == "govar")
 			return Common::String::format("go frame %s", value.c_str());
 		return Common::String::format("go marker(%s)", value.c_str());
