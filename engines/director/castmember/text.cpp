@@ -348,6 +348,7 @@ Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Co
 	widget->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
 	widget->setSelRange(g_director->getCurrentMovie()->_selStart, g_director->getCurrentMovie()->_selEnd);
 	widget->setScrollToLastLine(g_director->getVersion() < 700);
+	widget->setCursorBehindBlank(g_director->getVersion() < 700 && g_director->getPlatform() == Common::kPlatformMacintosh);
 	if (_textType != kTextTypeAdjustToFit)
 		widget->setScrollPos(_scroll);
 	widget->draw();
