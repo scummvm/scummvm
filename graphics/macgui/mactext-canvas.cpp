@@ -1395,7 +1395,7 @@ void MacTextCanvas::reshuffleParagraph(int *row, int *col, MacFontRun &defaultFo
 	int ppos = 0;
 
 	for (int i = start; i < *row; i++)
-		ppos += getLineCharWidth(i);
+		ppos += getLineLength(i);
 
 	ppos += *col;
 
@@ -1476,11 +1476,12 @@ void MacTextCanvas::reshuffleParagraph(int *row, int *col, MacFontRun &defaultFo
 	*row = start;
 
 	while (ppos > getLineCharWidth(*row, true)) {
-		ppos -= getLineCharWidth(*row, true);
-
-		if (*row == (int)_text.size() - 1)
+		if (*row == (int)_text.size() - 1) {
+			ppos = getLineCharWidth(*row);
 			break;
+		}
 
+		ppos -= getLineLength(*row);
 		(*row)++;
 	}
 	*col = ppos;
