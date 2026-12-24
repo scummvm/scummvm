@@ -266,7 +266,9 @@ DirectorPlotData Channel::getPlotData() {
 	}
 
 	pd.srfMask = nullptr;
-	if (_sprite->_cast && _sprite->_cast->_type == kCastText) {
+	// The frames of VideoWorks buttons are not a part of the text, so the masks do not have them
+	const bool isButtonVW = g_director->getVersion() < 100 && isButtonSprite(_sprite->_spriteType);
+	if (_sprite->_cast && _sprite->_cast->_type == kCastText && !isButtonVW) {
 		// kInkTypeCopy -- no mask, default rendering
 
 		if (_sprite->_ink == kInkTypeMatte || _sprite->_ink == kInkTypeNotCopy

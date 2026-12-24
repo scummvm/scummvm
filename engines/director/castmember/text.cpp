@@ -432,7 +432,16 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 	case kCastButton:
 		// note that we use _initialRect for the dimensions of the button;
 		// the values provided in the sprite bounding box are ignored
-		widget = new Graphics::MacButton(Graphics::MacButtonType(buttonType), getAlignment(), g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, MAX<int>(_initialRect.width(), 0), MAX<int>(_initialRect.height(), 0), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor());
+		dims = _initialRect;
+		if (_cast->_version < kFileVer100) {
+			// VideoWorks uses the sprite, the widget adds the space for the box or the frame
+			dims = bbox;
+			if (buttonType == kTypeButton)
+				dims.grow(-2);
+			else
+				dims.left = MIN<int>(dims.left + 16, dims.right);
+		}
+		widget = new Graphics::MacButton(Graphics::MacButtonType(buttonType), getAlignment(), g_director->getCurrentWindow()->getMacWindow(), bbox.left, bbox.top, MAX<int>(dims.width(), 0), MAX<int>(dims.height(), 0), g_director->_wm, _ftext, macFont, getForeColor(), getBackColor());
 		widget->_focusable = true;
 
 		((Graphics::MacButton *)widget)->setHilite(_hilite);

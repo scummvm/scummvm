@@ -268,8 +268,13 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 			sprite[3] = kVWWhite;
 		}
 
-		if (type == kButtonSprite)	// Drawn like other texts
-			sprite[1] = kTextSprite;
+		if (type == kButtonSprite) {
+			// Without text there is only the frame, what is below stays visible
+			const uint16 id = READ_BE_UINT16(sprite + 6);
+			CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
+			if (member && member->_type == kCastText && ((TextCastMember *)member)->_ptext.empty())
+				sprite[5] = (sprite[5] & ~0x3f) | kInkTypeBackgndTrans;
+		}
 
 		if (type == kCheckboxSprite) {
 			// With a bitmap this is drawn like one, but it has the position of the corner
