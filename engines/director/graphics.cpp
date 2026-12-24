@@ -30,6 +30,7 @@
 #include "director/movie.h"
 #include "director/images.h"
 #include "director/picture.h"
+#include "director/shape-mask.h"
 #include "director/castmember/bitmap.h"
 
 namespace Director {
@@ -794,28 +795,22 @@ int getMacOvalStart(int width, int height, int y) {
 	return width;
 }
 
-static void drawOval(Graphics::Primitives *primitives, const Common::Rect &rect, int lineSize, uint32 color, DirectorPlotData *data) {
-	if (g_director->getPlatform() != Common::kPlatformMacintosh) {
-		primitives->drawEllipse(rect.left, rect.top, rect.right - lineSize, rect.bottom - lineSize, color, lineSize == 0, data);
-		return;
-	}
-
+// Draws an oval or round rectangle, or its border
+static void drawRound(Graphics::Primitives *primitives, ImageShapeType type, const Common::Rect &rect, int lineSize, bool hasPen, uint32 color, DirectorPlotData *data) {
+	const int kRadius = 12;
 	data->ms->pd->thickness = Common::Point(1, 1);
-	const int width = rect.width(), height = rect.height();
-	const int innerWidth = width - lineSize * 2, innerHeight = height - lineSize * 2;
-	for (int y = 0; y < height; y++) {
-		const int start = getMacOvalStart(width, height, y);
-		if (start >= width)
-			continue;
-		const int innerY = y - lineSize;
-		const bool hasInner = lineSize && innerWidth > 0 && innerY >= 0 && innerY < innerHeight;
-		const int inner = hasInner ? getMacOvalStart(innerWidth, innerHeight, innerY) : 0;
-		if (hasInner && inner < innerWidth) {
-			const int end = lineSize + inner - 1;
-			primitives->drawHLine(rect.left + start, rect.left + end, rect.top + y, color, data);
-			primitives->drawHLine(rect.left + width - 1 - end, rect.left + width - 1 - start, rect.top + y, color, data);
-		} else {
-			primitives->drawHLine(rect.left + start, rect.left + width - 1 - start, rect.top + y, color, data);
+	const ShapeMask outer(type, rect.width(), rect.height(), kRadius, hasPen);
+	const ShapeMask inner(type, lineSize ? rect.width() - lineSize * 2 : 0, rect.height() - lineSize * 2, kRadius - lineSize);
+	for (int y = 0; y < rect.height(); y++) {
+		int start = -1;
+		for (int x = 0; x <= rect.width(); x++) {
+			const bool isSet = x < rect.width() && outer.contains(x, y) != inner.contains(x - lineSize, y - lineSize);
+			if (isSet && start < 0) {
+				start = x;
+			} else if (!isSet && start >= 0) {
+				primitives->drawHLine(rect.left + start, rect.left + x - 1, rect.top + y, color, data);
+				start = -1;
+			}
 		}
 	}
 }
@@ -874,6 +869,18 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	if (!outline)
 		ms->tile = nullptr;	// Only the interior has it
 
+	// Director draws the simplest shapes directly with GDI. In 16 and 32 bits it does so without
+	// a pen, and the color of its brush has only 5 bits.
+	const bool isMac = g_director->getPlatform() == Common::kPlatformMacintosh;
+	const bool isBrushOnly = !isMac && g_director->getVersion() >= 600 && g_director->getVersion() < 1100 && dst->format.bytesPerPixel > 1 && ink == kInkTypeCopy
+			&& !alpha && ms->lineSize <= 0 && ms->pattern == 1 && !tile;
+	uint32 fillColor = ms->foreColor;
+	if (isBrushOnly) {
+		byte r, g, b;
+		dst->format.colorToRGB(fillColor, r, g, b);
+		fillColor = dst->format.RGBToColor((r & 0xf8) | (r >> 5), (g & 0xf8) | (g >> 5), (b & 0xf8) | (b >> 5));
+	}
+
 	// if we have lineSize <= 0, there is no border
 	ms->pd = &plotStroke;
 	switch (ms->spriteType) {
@@ -884,13 +891,15 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 		break;
 	case kRoundedRectangleSprite:
 	case kOutlinedRoundedRectangleSprite:
-		if (ms->lineSize > 0)
+		if (ms->lineSize > 0 && isMac)
 			primitives->drawRoundRect1(strokeRect, 12, ms->foreColor, false, this);
+		else if (ms->lineSize > 0)
+			drawRound(primitives, kImageShapeRoundRect, srcRect, ms->lineSize, true, ms->foreColor, this);
 		break;
 	case kOvalSprite:
 	case kOutlinedOvalSprite:
 		if (ms->lineSize > 0)
-			drawOval(primitives, srcRect, ms->lineSize, ms->foreColor, this);
+			drawRound(primitives, kImageShapeOval, srcRect, ms->lineSize, true, ms->foreColor, this);
 		break;
 	case kLineTopBottomSprite:
 		primitives->drawLine(strokeRect.left, strokeRect.top, strokeRect.right, strokeRect.bottom, ms->foreColor, this);
@@ -906,13 +915,16 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	ms->pd = &plotFill;
 	switch (ms->spriteType) {
 	case kRectangleSprite:
-		primitives->drawFilledRect1(fillAreaRect, ms->foreColor, this);
+		primitives->drawFilledRect1(fillAreaRect, fillColor, this);
 		break;
 	case kRoundedRectangleSprite:
-		primitives->drawRoundRect1(fillAreaRect, 12, ms->foreColor, true, this);
+		if (isMac)
+			primitives->drawRoundRect1(fillAreaRect, 12, ms->foreColor, true, this);
+		else
+			drawRound(primitives, kImageShapeRoundRect, srcRect, 0, !isBrushOnly, fillColor, this);
 		break;
 	case kOvalSprite:
-		drawOval(primitives, srcRect, 0, ms->foreColor, this);
+		drawRound(primitives, kImageShapeOval, srcRect, 0, !isBrushOnly, fillColor, this);
 		break;
 	default:
 		break;
