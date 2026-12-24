@@ -239,7 +239,9 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 		}
 	} else if (_sprite->_ink == kInkTypeMask) {
 		CastMemberID maskID(_sprite->_castId.member + 1, _sprite->_castId.castLib);
-		CastMember *member = g_director->getCurrentMovie()->getCastMember(maskID);
+		// Several movies may play on the stage at the same time
+		Movie *movie = _sprite->_movie ? _sprite->_movie : g_director->getCurrentMovie();
+		CastMember *member = movie->getCastMember(maskID);
 
 		if (member) {
 			if (member->_type != kCastBitmap) {
