@@ -262,6 +262,17 @@ public:
 	void setInnerDimensions(const Common::Rect &r);
 
 	/**
+	 * Let the lower right corner of the content resize the window, for windows which draw a size box there.
+	 * @param size Width and height of the box, 0 for none.
+	 */
+	void setSizeBox(int size) { _sizeBox = size; }
+
+	/**
+	 * Set whether the border has a zoom box, which switches between the size of the window and the whole screen.
+	 */
+	void setZoomable(bool zoomable) { _zoomable = zoomable; }
+
+	/**
 	 * Set a background pattern for the window.
 	 * @param pattern
 	 */
@@ -414,7 +425,9 @@ private:
 	void updateOuterDims();
 
 	bool isInCloseButton(int x, int y) const;
+	bool isInZoomButton(int x, int y) const;
 	bool isInResizeButton(int x, int y) const;
+	void toggleZoom();
 	WindowClick isInScroll(int x, int y) const;
 
 protected:
@@ -439,6 +452,9 @@ private:
 
 	bool _scrollable;
 	bool _resizable;
+	int _sizeBox = 0;
+	bool _zoomable = false;
+	Common::Rect _unzoomedDims;	// Inner dimensions, empty if the window is not zoomed
 
 	bool _closeable;
 	bool _isTitleVisible;

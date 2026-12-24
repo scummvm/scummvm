@@ -92,6 +92,9 @@ MacWindow::MacWindow(const MacWindow &source) :
 	_hasPattern(source._hasPattern),
 	_scrollable(source._scrollable),
 	_resizable(source._resizable),
+	_sizeBox(source._sizeBox),
+	_zoomable(source._zoomable),
+	_unzoomedDims(source._unzoomedDims),
 	_closeable(source._closeable),
 	_isTitleVisible(source._isTitleVisible),
 	_borderWidth(source._borderWidth),
@@ -431,11 +434,17 @@ void MacWindow::fillRect(ManagedSurface *g, int x, int y, int w, int h, int colo
 }
 
 WindowClick MacWindow::isInBorder(int x, int y) const {
+	if (Common::Rect(_innerDims.right - _sizeBox, _innerDims.bottom - _sizeBox, _innerDims.right, _innerDims.bottom).contains(x, y))
+		return kBorderResizeButton;
+
 	if (_innerDims.contains(x, y))
 		return kBorderInner;
 
 	if (isInCloseButton(x, y))
 		return kBorderCloseButton;
+
+	if (_zoomable && isInZoomButton(x, y))
+		return kBorderMaximizeButton;
 
 	if (_resizable)
 		if (isInResizeButton(x, y))
@@ -468,6 +477,26 @@ bool MacWindow::isInCloseButton(int x, int y) const {
 		return (x >= _innerDims.left + closeButtonLeft && x < _innerDims.left + closeButtonLeft + closeWidth && y >= _innerDims.top - closeButtonTop && y < _innerDims.top - closeButtonTop + closeWidth);
 	}
 	return (x >= _innerDims.left - bLeft && x < _innerDims.left && y >= _innerDims.top - bTop && y < _innerDims.top);
+}
+
+// The mirror image of the close button
+bool MacWindow::isInZoomButton(int x, int y) const {
+	const BorderOffsets &offsets = _macBorder.getOffset();
+	const Common::Point pos(_innerDims.right - offsets.closeButtonLeft - offsets.closeButtonWidth, _innerDims.top - offsets.closeButtonTop);
+	return Common::Rect(pos, offsets.closeButtonWidth, offsets.closeButtonWidth).contains(x, y);
+}
+
+void MacWindow::toggleZoom() {
+	Common::Rect dims = _unzoomedDims;
+	_unzoomedDims = Common::Rect();
+	if (dims.isEmpty()) {
+		const BorderOffsets &offsets = _macBorder.getOffset();
+		_unzoomedDims = _innerDims;
+		dims = _wm->getScreenBounds();
+		dims = Common::Rect(dims.left + offsets.left, dims.top + offsets.top, dims.right - offsets.right, dims.bottom - offsets.bottom);
+	}
+	setInnerDimensions(dims);
+	setTitle(_title);
 }
 
 bool MacWindow::isInResizeButton(int x, int y) const {
@@ -528,7 +557,7 @@ WindowClick MacWindow::isInScroll(int x, int y) const {
 }
 
 bool MacWindow::processEvent(Common::Event &event) {
-	WindowClick click = isInBorder(event.mouse.x, event.mouse.y);
+	WindowClick click = _beingResized && _sizeBox ? kBorderResizeButton : isInBorder(event.mouse.x, event.mouse.y);
 
 	bool result = false;
 
@@ -599,6 +628,13 @@ bool MacWindow::processEvent(Common::Event &event) {
 
 		break;
 	case Common::EVENT_LBUTTONUP:
+		if (click == kBorderMaximizeButton) {
+			if (_highlightedPart == kBorderMaximizeButton)
+				toggleZoom();
+			else
+				click = kBorderBorder;	// Pressed somewhere else
+		}
+
 		if (_beingDragged || _beingResized) {
 			WindowClick click1 = _beingDragged ? kBorderDragged : kBorderResized;
 			if (_callback)
