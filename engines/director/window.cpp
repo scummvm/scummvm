@@ -462,8 +462,27 @@ void Window::setStageColor(uint32 stageColor, bool forceReset) {
 }
 
 void Window::setTitleVisible(bool titleVisible) {
+	if (_window->isTitleVisible() == titleVisible)
+		return;
 	_window->setTitleVisible(titleVisible);
+	reopenWithNewBorder();
+}
+
+void Window::setWindowType(int type) {
+	if (_windowType == type)
+		return;
+	_windowType = type;
+	reopenWithNewBorder();
+}
+
+// A new window takes the place of the old one: active, in front and with the whole picture
+void Window::reopenWithNewBorder() {
 	updateBorderType();
+	if (_isStage)
+		return;
+	_resetScreen = true;
+	if (_window->isVisible())
+		_wm->setActiveWindow(getId());
 }
 
 Graphics::ManagedSurface *Window::getSurface() {
