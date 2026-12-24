@@ -31,6 +31,7 @@
 #include "video/qt_data.h"
 
 #include "director/director.h"
+#include "director/frame.h"
 #include "director/cast.h"
 #include "director/images.h"
 #include "director/channel.h"
@@ -1140,6 +1141,13 @@ void BitmapCastMember::fitToPicture() {
 				ch->_sprite->_width = _initialRect.width();
 				ch->_sprite->_height = _initialRect.height();
 				ch->setDirty();
+			}
+		}
+		// The channels are refreshed from the frame
+		for (auto &sprite : score->_currentFrame->_sprites) {
+			if (sprite->_cast == this && !sprite->_stretch) {
+				sprite->_width = _initialRect.width();
+				sprite->_height = _initialRect.height();
 			}
 		}
 	}
