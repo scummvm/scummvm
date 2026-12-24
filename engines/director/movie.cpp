@@ -49,6 +49,8 @@ Movie::Movie(Window *window) {
 	_stageColor = _vm->_wm->_colorWhite;
 
 	_lastClickedSpriteId = 0;
+	_controlBarChannel = -1;
+	_controlBarDragged = false;
 	_currentSpriteNum = 0;
 	_currentEditableTextChannel = 0;
 	_lastEventTime = _vm->getMacTicks();

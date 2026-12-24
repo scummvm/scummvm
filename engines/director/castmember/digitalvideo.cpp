@@ -426,7 +426,12 @@ void DigitalVideoCastMember::startVideo() {
 		return;
 	}
 
-	if (_pausedAtStart) {
+	if (hasControlBar()) {
+		// The user starts it with the control bar
+		_getFirstFrame = true;
+		if (_channel)
+			_channel->_movieRate = 0.0;
+	} else if (_pausedAtStart) {
 		_getFirstFrame = true;
 	} else {
 		// Still set when the video has been stopped before
@@ -575,6 +580,143 @@ void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, co
 		pos = Common::Point((bbox.width() - width) / 2, (bbox.height() - height) / 2);
 	surface->clear(g_director->_wm->_colorWhite);
 	surface->blitFrom(*_lastFrame, pos);
+}
+
+// The parts of the control bar from the left: sound, play, slider, step back, step forward
+static const int kControlBarHeight = 16;
+static const int kControlBarButton = 15;
+static const int kControlBarTrack = 2 * kControlBarButton + 5;
+static const int kControlBarKnob = 7;
+
+static int getControlBarRange(int width) {
+	return MAX(width - 2 * kControlBarTrack - kControlBarKnob, 1);
+}
+
+Common::Rect DigitalVideoCastMember::getControlBarRect(const Common::Rect &spriteRect) const {
+	Common::Rect rect(spriteRect);
+	if (_video && !_video->getWidth()) {
+		// Only sound
+		rect.bottom = rect.top;
+	} else if (_crop && _video) {
+		rect = Common::Rect(_video->getWidth(), _video->getHeight());
+		if (_center)
+			rect.moveTo((spriteRect.left + spriteRect.right) / 2 - rect.width() / 2, (spriteRect.top + spriteRect.bottom) / 2 - rect.height() / 2);
+		else
+			rect.moveTo(spriteRect.left, spriteRect.top);
+	}
+	return Common::Rect(rect.left, rect.bottom, rect.right, rect.bottom + kControlBarHeight);
+}
+
+// Pointing to the right for positive sizes, to the left for negative ones
+static void drawArrow(Graphics::ManagedSurface *surface, int x, int y, int size, uint32 color) {
+	const int count = ABS(size);
+	for (int i = 0; i < count; i++)
+		surface->vLine(size > 0 ? x + i : x + count - 1 - i, y - (count - 1 - i), y + (count - 1 - i), color);
+}
+
+void DigitalVideoCastMember::drawControlBar(Graphics::ManagedSurface *surface, const Common::Rect &bar) {
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	const uint32 black = wm->_colorBlack, white = wm->_colorWhite;
+	const uint32 face = wm->findBestColor(204, 204, 204), shade = wm->findBestColor(119, 119, 119);
+	const uint32 track = wm->findBestColor(170, 170, 170), icon = wm->findBestColor(51, 51, 102);
+	const int width = bar.width(), top = bar.top, middle = top + kControlBarHeight / 2 - 1;
+
+	surface->fillRect(bar, face);
+	const int edges[] = { 0, kControlBarButton, 2 * kControlBarButton, width - 1 - 2 * kControlBarButton, width - 1 - kControlBarButton, width - 1 };
+	for (int i = 0; i < 5; i++) {
+		if (edges[i + 1] - edges[i] < 3)	// Also negative in a narrow bar
+			continue;
+		const Common::Rect part(bar.left + edges[i], top, bar.left + edges[i + 1] + 1, bar.bottom);
+		surface->hLine(part.left + 1, top + 1, part.right - 2, white);
+		surface->vLine(part.left + 1, top + 1, bar.bottom - 2, white);
+		surface->hLine(part.left + 1, bar.bottom - 2, part.right - 2, shade);
+		surface->vLine(part.right - 2, top + 1, bar.bottom - 2, shade);
+		surface->frameRect(part, black);
+	}
+
+	// Sound
+	int x = bar.left + 3;
+	surface->fillRect(Common::Rect(x, middle - 1, x + 2, middle + 2), icon);
+	drawArrow(surface, x + 1, middle, -4, icon);
+	if (_enableSound) {
+		surface->vLine(x + 7, middle - 1, middle + 1, icon);
+		surface->vLine(x + 9, middle - 3, middle + 3, icon);
+	}
+
+	// Play or pause
+	x = bar.left + kControlBarButton + 5;
+	if (_channel && _channel->_movieRate != 0.0) {
+		surface->fillRect(Common::Rect(x, middle - 3, x + 2, middle + 4), icon);
+		surface->fillRect(Common::Rect(x + 4, middle - 3, x + 6, middle + 4), icon);
+	} else {
+		drawArrow(surface, x, middle, 5, icon);
+	}
+
+	// Steps
+	x = bar.left + edges[3] + 3;
+	drawArrow(surface, x, middle, -5, icon);
+	surface->fillRect(Common::Rect(x + 6, middle - 4, x + 8, middle + 5), icon);
+	x = bar.left + edges[4] + 4;
+	surface->fillRect(Common::Rect(x, middle - 4, x + 2, middle + 5), icon);
+	drawArrow(surface, x + 3, middle, 5, icon);
+
+	// Slider
+	if (width <= 2 * kControlBarTrack + kControlBarKnob)
+		return;
+	const Common::Rect slot(bar.left + kControlBarTrack, middle - 3, bar.right - kControlBarTrack, middle + 5);
+	surface->fillRect(slot, track);
+	surface->frameRect(slot, icon);
+	const uint total = getMovieTotalTime();
+	x = slot.left + (total ? (int)((uint64)getMovieCurrentTime() * getControlBarRange(width) / total) : 0);
+	const Common::Rect knob(x, top + 1, x + kControlBarKnob, bar.bottom - 1);
+	surface->fillRect(knob, face);
+	surface->frameRect(knob, white);
+	surface->frameRect(Common::Rect(knob.left + 1, knob.top + 1, knob.right - 1, knob.bottom - 1), icon);
+}
+
+bool DigitalVideoCastMember::clickControlBar(int x, int width) {
+	if (!_channel || !_video)
+		return false;
+
+	if (x < kControlBarButton) {
+		// shortcut: the button only switches the sound, there is no slider for the volume
+		_enableSound = !_enableSound;
+		setVolume(_volume);
+	} else if (x < 2 * kControlBarButton) {
+		setMovieRate(_channel->_movieRate == 0.0 ? 1.0 : 0.0);
+	} else if (x >= width - 1 - 2 * kControlBarButton) {
+		setMovieRate(0.0);
+		const int total = getMovieTotalTime(), step = MAX<int>(total / MAX<int>(_video->getFrameCount(), 1), 1);
+		setMovieTime(CLIP<int>((int)getMovieCurrentTime() + (x >= width - 1 - kControlBarButton ? step : -step), 0, total));
+	} else {
+		dragControlBar(x, width);
+		return true;
+	}
+	return false;
+}
+
+void DigitalVideoCastMember::dragControlBar(int x, int width) {
+	if (!_channel || !_video)
+		return;
+
+	const int range = getControlBarRange(width);
+	setMovieTime((uint64)CLIP(x - kControlBarTrack - kControlBarKnob / 2, 0, range) * getMovieTotalTime() / range);
+}
+
+void DigitalVideoCastMember::updateControlBar(bool hadControlBar) {
+	if (hadControlBar == hasControlBar() || !_channel)
+		return;
+
+	g_director->getCurrentWindow()->reset();
+	if (g_director->getPlatform() == Common::kPlatformWindows || !_video || !_video->isVideoLoaded())
+		return;
+
+	// On Mac the video goes back to the start: with the control bar it waits there, otherwise it plays
+	_channel->_movieTime = 0;
+	_channel->_startTime = 0;
+	rewindVideo();
+	startVideo();
+	_dirty = true;
 }
 
 uint DigitalVideoCastMember::getDuration() {
@@ -889,7 +1031,11 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		_dirty = true;
 		return;
 	case kTheController:
-		_showControls = (bool)d.asInt();
+		{
+			const bool hadControlBar = hasControlBar();
+			_showControls = (bool)d.asInt();
+			updateControlBar(hadControlBar);
+		}
 		return;
 	case kTheCrop:
 		_crop = (bool)d.asInt();
@@ -899,7 +1045,11 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		warning("DigitalVideoCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
 		return;
 	case kTheDirectToStage:
-		_directToStage = (bool)d.asInt();
+		{
+			const bool hadControlBar = hasControlBar();
+			_directToStage = (bool)d.asInt();
+			updateControlBar(hadControlBar);
+		}
 		return;
 	case kTheDuration:
 		warning("DigitalVideoCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);

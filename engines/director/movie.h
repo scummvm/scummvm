@@ -174,6 +174,10 @@ public:
 	Common::Platform _platform;
 	Common::Rect _movieRect;
 	uint16 _lastClickedSpriteId;
+	// The channel of the video whose control bar has been clicked
+	int _controlBarChannel;
+	bool _controlBarDragged;
+	bool processControlBar(const Common::Event &event);
 	uint16 _currentHoveredSpriteId;
 	uint _currentSpriteNum;
 	CastMemberID _currentMouseDownCastID;

@@ -59,6 +59,14 @@ public:
 	void startVideo();
 	void stopVideo();
 	void rewindVideo();
+
+	// The control bar of QuickTime, which is only shown direct to stage
+	bool hasControlBar() const { return _showControls && _directToStage; }
+	Common::Rect getControlBarRect(const Common::Rect &spriteRect) const;
+	void drawControlBar(Graphics::ManagedSurface *surface, const Common::Rect &bar);
+	// Both take the position in the bar. Returns whether the slider is dragged now.
+	bool clickControlBar(int x, int width);
+	void dragControlBar(int x, int width);
 	bool endOfVideo();
 	int getVolume() const { return _volume; }
 	void setVolume(int volume);
@@ -122,6 +130,8 @@ public:
 
 	Video::VideoDecoder *_video;
 	Graphics::Surface *_lastFrame;
+
+	void updateControlBar(bool hadControlBar);
 
 	Channel *_channel;
 };

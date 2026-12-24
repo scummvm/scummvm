@@ -695,6 +695,17 @@ void Channel::updateGlobalAttr() {
 	}
 }
 
+DigitalVideoCastMember *Channel::getControlBar(Common::Rect &bar) {
+	if (!_visible || !_sprite || !_sprite->_cast || _sprite->_cast->_type != kCastDigitalVideo)
+		return nullptr;
+
+	DigitalVideoCastMember *video = (DigitalVideoCastMember *)_sprite->_cast;
+	if (!video->hasControlBar())
+		return nullptr;
+	bar = video->getControlBarRect(getBbox());
+	return video;
+}
+
 void Channel::startVideo(Sprite *sprite) {
 	if (!sprite || !sprite->_cast || sprite->_cast->_type != kCastDigitalVideo)
 		return;

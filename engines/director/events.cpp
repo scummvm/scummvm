@@ -37,6 +37,7 @@
 #include "director/sprite.h"
 #include "director/window.h"
 #include "director/castmember/castmember.h"
+#include "director/castmember/digitalvideo.h"
 #include "director/debugger/debugtools.h"
 #include "director/lingo/xtras-cast/textxtra.h"
 
@@ -154,6 +155,32 @@ bool Window::processSysEvent(Common::Event &event) {
 	return flag;
 }
 
+// Clicks in the control bar of a video don't reach the movie
+bool Movie::processControlBar(const Common::Event &event) {
+	Common::Rect bar;
+	const Common::Array<Channel *> &channels = _score->_channels;
+
+	if (event.type == Common::EVENT_LBUTTONDOWN) {
+		for (int i = (int)channels.size() - 1; i >= 0; i--) {
+			DigitalVideoCastMember *video = channels[i]->getControlBar(bar);
+			if (video && bar.contains(event.mouse)) {
+				video->setChannel(channels[i]);
+				_controlBarChannel = i;
+				_controlBarDragged = video->clickControlBar(event.mouse.x - bar.left, bar.width());
+				return true;
+			}
+		}
+	} else if (_controlBarChannel != -1 && (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONUP)) {
+		DigitalVideoCastMember *video = _controlBarChannel < (int)channels.size() ? channels[_controlBarChannel]->getControlBar(bar) : nullptr;
+		if (video && _controlBarDragged)
+			video->dragControlBar(event.mouse.x - bar.left, bar.width());
+		if (event.type == Common::EVENT_LBUTTONUP)
+			_controlBarChannel = -1;
+		return true;
+	}
+	return false;
+}
+
 bool Movie::processSysEvent(Common::Event &event) {
 	// When in GUI message box is being shown, movie may record clicking on the message box as a movie event
 	// Make sure that these events (mouseUp, mouseDown) are not recorded in the movie
@@ -166,6 +193,9 @@ bool Movie::processSysEvent(Common::Event &event) {
 		warning("Movie::processSysEvent: request to access frame %d of %d", sc->getCurrentFrameNum(), sc->getFramesNum());
 		return false;
 	}
+	if (processControlBar(event))
+		return true;
+
 	uint16 spriteId = 0;
 	bool result = true;
 
