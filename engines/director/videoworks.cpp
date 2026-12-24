@@ -25,6 +25,7 @@
 #include "director/director.h"
 #include "director/archive.h"
 #include "director/cast.h"
+#include "director/channel.h"
 #include "director/frame.h"
 #include "director/movie.h"
 #include "director/score.h"
@@ -691,6 +692,13 @@ void Cast::loadMacroVW(const Common::U32String &text, int id) {
 	debugC(3, kDebugLoading, "Cast::loadMacroVW(): %d: %s", id, script.c_str());
 	_lingoArchive->addCode(script.decode(Common::kUtf8), kMovieScript, id, nullptr, kLPPForceD2 | kLPPTrimGarbage);
 	_lingoArchive->patchScriptHandler(kMovieScript, CastMemberID(id, _castLibID));
+}
+
+bool Score::hasContinueButtonVW() {
+	for (auto &it : _channels)
+		if (it->_sprite->_scriptId.member == kVWContinue && !it->getBbox().isEmpty())
+			return true;
+	return false;
 }
 
 void Score::loadActionsVW() {

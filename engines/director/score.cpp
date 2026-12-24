@@ -787,6 +787,9 @@ void Score::update() {
 				_movie->broadcastEvent(kEventExitFrame);
 			else
 				_movie->processEvent(kEventExitFrame);
+			// VideoWorks also waits in a frame with a button to go on
+			if (_version < kFileVer100 && !_window->_skipFrameAdvance && hasContinueButtonVW())
+				_window->_playbackPaused = true;
 			_exitFrameCalled = true;
 			_skipIdle = false;
 		}

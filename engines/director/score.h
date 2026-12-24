@@ -86,6 +86,7 @@ public:
 	void loadActions(Common::SeekableReadStreamEndian &stream);
 	void loadLabelsVW(Common::SeekableReadStreamEndian &stream);
 	void loadActionsVW();
+	bool hasContinueButtonVW();
 	void compileActions();
 	void loadSampleSounds(uint type);
 
