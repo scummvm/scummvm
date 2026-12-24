@@ -711,7 +711,10 @@ Common::Point TextCastMember::getCharLocation(int pos) {
 	}
 	if (version < 800 && pos > size + 1)
 		return Common::Point();
-	return layoutText(Graphics::kTextAlignLeft)->getCharPos(CLIP(pos - 1, 0, size));
+	Common::Point point = layoutText(Graphics::kTextAlignLeft)->getCharPos(CLIP(pos - 1, 0, size));
+	if (version < 700)
+		point.y--;
+	return point;
 }
 
 int TextCastMember::getLineLocation(int line) {
