@@ -1037,7 +1037,9 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 		return true;
 	} else if (currentFrame->_mainChannels.transType) {
 		setLastPalette();
-		_window->playTransition(frameId, mode, currentFrame->_mainChannels.transDuration, currentFrame->_mainChannels.transArea, currentFrame->_mainChannels.transChunkSize, currentFrame->_mainChannels.transType, currentFrame->_mainChannels.scoreCachedPaletteId);
+		// VideoWorks has the ticks from one step to the next in place of the quarter seconds of the whole transition
+		const int stepTicks = _movie->getCast()->_version < kFileVer100 ? (int)currentFrame->_mainChannels.transDuration / 250 : -1;
+		_window->playTransition(frameId, mode, currentFrame->_mainChannels.transDuration, currentFrame->_mainChannels.transArea, currentFrame->_mainChannels.transChunkSize, currentFrame->_mainChannels.transType, currentFrame->_mainChannels.scoreCachedPaletteId, stepTicks);
 		return true;
 	} else if (!currentFrame->_mainChannels.trans.isNull()) {
 		CastMember *member = _movie->getCastMember(currentFrame->_mainChannels.trans);

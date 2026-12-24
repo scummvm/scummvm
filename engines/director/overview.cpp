@@ -220,8 +220,10 @@ bool Window::playOverviewColumn() {
 			default:
 				if (icon.kind > kOverviewTransition) {
 					delete _puppetTransition;
-					_puppetTransition = new TransParams(0, 0, icon.values[1] ? icon.values[1] : 16, (TransitionType)(icon.kind - kOverviewTransition));
-					_puppetTransition->stepTicks = MAX<int>(icon.values[0], 0);
+					// Director has quarter seconds for the whole transition in place of the ticks
+					_puppetTransition = new TransParams(CLIP<int>(icon.values[0], 0, 120) * 250, 0, icon.values[1] ? icon.values[1] : 16, (TransitionType)(icon.kind - kOverviewTransition));
+					if (g_director->getVersion() < 100)
+						_puppetTransition->stepTicks = MAX<int>(icon.values[0], 0);
 				} else {
 					warning("STUB: Window::playOverviewColumn(): Kind %d '%s'", icon.kind, icon.name.c_str());
 				}

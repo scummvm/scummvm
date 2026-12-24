@@ -57,7 +57,7 @@ struct OverviewIcon {
 	uint16 flags;
 	Common::String name;
 	// Movie: y and x of its first sprite. Sound: menu and number in it.
-	// Transition: ticks from one step to the next, size of a step
+	// Transition: ticks from one step to the next (Director: quarter seconds), size of a step
 	int16 values[2];
 	int16 delay;
 	int16 repeats;
