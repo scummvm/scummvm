@@ -28,6 +28,7 @@
 #include "math/matrix4.h"
 #include "math/vector3d.h"
 
+#include "director/shape-mask.h"
 #include "director/lingo/lingo.h"
 #include "director/lingo/lingo-object.h"
 
@@ -140,13 +141,6 @@ struct ImageCopyOptions {
 	const ImageObject *mask = nullptr;
 	int maskOffsetX = 0;
 	int maskOffsetY = 0;
-};
-
-enum ImageShapeType {
-	kImageShapeRect,
-	kImageShapeRoundRect,
-	kImageShapeOval,
-	kImageShapeLine
 };
 
 // image() and the image of a member or window, D8+. The ones of a bitmap member and a

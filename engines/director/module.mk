@@ -22,6 +22,7 @@ MODULE_OBJS = \
 	rte.o \
 	score.o \
 	score-recording.o \
+	shape-mask.o \
 	sound.o \
 	sprite.o \
 	stxt.o \

@@ -25,143 +25,8 @@
 
 namespace Director {
 
-// The curves are in 1/16 of a pixel
-static const int kCurveUnit = 16;
-
-// QuickDraw and Windows draw the same shapes with different pixels
 static bool isMac() {
 	return g_director->getPlatform() == Common::kPlatformMacintosh;
-}
-
-// The nearest integer, the lower one for halves
-static int divideRounded(int64 num, int64 den) {
-	num = num * 2 + den - 1;
-	den *= 2;
-	return (int)(num >= 0 ? num / den : -((-num + den - 1) / den));
-}
-
-// The first and last pixel for each row of a shape, relative to its left top
-class ShapeRows {
-public:
-	ShapeRows(ImageShapeType type, int width, int height, int radius);
-
-	bool contains(int x, int y) const { return y >= 0 && y < (int)_rows.size() && x >= _rows[y].first && x <= _rows[y].last; }
-
-private:
-	struct Row {
-		int first;
-		int last;
-	};
-
-	void addPixel(int x, int y);
-	void addSegment(int x1, int y1, int x2, int y2);
-	void addCurve(const int *px, const int *py);
-	void addOval(int width, int height);
-
-	Common::Array<Row> _rows;
-};
-
-ShapeRows::ShapeRows(ImageShapeType type, int width, int height, int radius) {
-	if (width <= 0 || height <= 0 || (width == 1 && height == 1 && !isMac()))
-		return;
-
-	if (width == 2 && height == 2 && !isMac())
-		width = 1;	// Windows leaves out a column
-	if (type == kImageShapeRect || width == 1 || height == 1 || (type == kImageShapeRoundRect && radius <= 0)) {
-		_rows.resize(height, { 0, width - 1 });
-		return;
-	}
-
-	const int ovalWidth = type == kImageShapeOval ? width : MIN(width, radius * 2);
-	const int ovalHeight = type == kImageShapeOval ? height : MIN(height, radius * 2);
-	_rows.resize(ovalHeight, { ovalWidth, -1 });
-	addOval(ovalWidth, ovalHeight);
-	for (Row &row : _rows)
-		row.last += width - ovalWidth;
-	if (height > ovalHeight)
-		_rows.insert_at(ovalHeight / 2, Common::Array<Row>(height - ovalHeight, { 0, width - 1 }));
-}
-
-void ShapeRows::addPixel(int x, int y) {
-	if (y < 0 || y >= (int)_rows.size())
-		return;
-	_rows[y].first = MIN(_rows[y].first, x);
-	_rows[y].last = MAX(_rows[y].last, x);
-}
-
-void ShapeRows::addSegment(int x1, int y1, int x2, int y2) {
-	const bool isSteep = ABS(y2 - y1) > ABS(x2 - x1);
-	if (isSteep) {
-		SWAP(x1, y1);
-		SWAP(x2, y2);
-	}
-	if (x1 > x2) {
-		SWAP(x1, x2);
-		SWAP(y1, y2);
-	}
-	for (int i = (x1 + kCurveUnit - 1) / kCurveUnit; x1 < x2 && i <= x2 / kCurveUnit; i++) {
-		const int j = divideRounded((int64)y1 * (x2 - x1) + (int64)(y2 - y1) * (i * kCurveUnit - x1), (int64)(x2 - x1) * kCurveUnit);
-		if (isSteep)
-			addPixel(j, i);
-		else
-			addPixel(i, j);
-	}
-}
-
-// Draws the Bezier curve as straight pieces, shorter ones where it bends more
-void ShapeRows::addCurve(const int *px, const int *py) {
-	const auto position = [](const int *p, double t) {
-		const double s = 1 - t;
-		return (int)floor(s * s * s * p[0] + 3 * t * s * s * p[1] + 3 * t * t * s * p[2] + t * t * t * p[3] + 0.5);
-	};
-	const auto bend = [](const int *p, double t) {
-		return fabs(6 * ((1 - t) * (p[0] - 2 * p[1] + p[2]) + t * (p[1] - 2 * p[2] + p[3])));
-	};
-	const auto isTooLong = [&](int step, int count, int size) {
-		const double t = (double)step / count, length = (double)size / count;
-		return MAX(MAX(bend(px, t), bend(py, t)), MAX(bend(px, t + length), bend(py, t + length))) * length * length > 4 * kCurveUnit;
-	};
-
-	int x = px[0], y = py[0];
-	for (int step = 0, count = 1; step < count;) {
-		while (isTooLong(step, count, 1)) {
-			step *= 2;
-			count *= 2;
-		}
-		while (step % 2 == 0 && count % 2 == 0 && !isTooLong(step, count, 2)) {
-			step /= 2;
-			count /= 2;
-		}
-		step++;
-		const int nextX = position(px, (double)step / count), nextY = position(py, (double)step / count);
-		addSegment(x, y, nextX, nextY);
-		x = nextX;
-		y = nextY;
-	}
-}
-
-// shortcut: on Windows some rows of circles and small shapes have one pixel more or less there
-void ShapeRows::addOval(int width, int height) {
-	if (isMac()) {
-		for (int y = 0; y < height; y++) {
-			const int x = getMacOvalStart(width, height, y);
-			_rows[y] = { x, width - 1 - x };
-		}
-		return;
-	}
-
-	const double kControl = 0.5522847498;
-	const int right = (width - 1) * kCurveUnit, bottom = (height - 1) * kCurveUnit;
-	const int nearX = (int)floor(right * (1 - kControl) / 2 + 0.5), farX = (int)floor(right * (1 + kControl) / 2 + 0.5);
-	const int nearY = (int)floor(bottom * (1 - kControl) / 2 + 0.5), farY = (int)floor(bottom * (1 + kControl) / 2 + 0.5);
-	const int curves[4][2][4] = {
-		{ { right, right, farX, right / 2 },	{ bottom / 2, nearY, 0, 0 } },
-		{ { right / 2, nearX, 0, 0 },			{ 0, 0, nearY, bottom / 2 } },
-		{ { 0, 0, nearX, right / 2 },			{ bottom / 2, farY, bottom, bottom } },
-		{ { right / 2, farX, right, right },	{ bottom, bottom, farY, bottom / 2 } }
-	};
-	for (auto &curve : curves)
-		addCurve(curve[0], curve[1]);
 }
 
 void ImageObject::drawShape(ImageShapeType type, const int *rect, int lineSize, uint32 linePixel, const uint32 *fillPixel) {
@@ -180,15 +45,17 @@ void ImageObject::drawShape(ImageShapeType type, const int *rect, int lineSize, 
 	}
 
 	const int innerWidth = width - lineSize * 2, innerHeight = height - lineSize * 2;
-	const ShapeRows outer(type, width, height, kRadius);
-	const ShapeRows inner(type, innerWidth, innerHeight, kRadius - lineSize);
+	const ShapeMask outer(type, width, height, kRadius);
+	const ShapeMask inner(type, innerWidth, innerHeight, kRadius - lineSize);
 	// QuickDraw fills below the lines, with smaller corners
-	const ShapeRows filled(type, innerWidth, innerHeight, isMac() ? 8 : kRadius - lineSize);
+	const ShapeMask filled(type, innerWidth, innerHeight, isMac() ? 8 : kRadius - lineSize);
 
 	for (int y = MAX(rect[1], 0); y < MIN<int>(rect[3], _surface->h); y++) {
 		for (int x = MAX(rect[0], 0); x < MIN<int>(rect[2], _surface->w); x++) {
 			const int innerX = x - rect[0] - lineSize, innerY = y - rect[1] - lineSize;
-			if (lineSize && outer.contains(x - rect[0], y - rect[1]) && !inner.contains(innerX, innerY))
+			const bool isOuter = outer.contains(x - rect[0], y - rect[1]), isInner = inner.contains(innerX, innerY);
+			// In D11 for Windows the corners of the inner shape can be outside
+			if (lineSize && isOuter != isInner)
 				storePixel(x, y, linePixel);
 			else if (fillPixel && filled.contains(innerX, innerY))
 				storePixel(x, y, *fillPixel);
