@@ -185,6 +185,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				if (_score->_channels[event.channelId]->_sprite->_moveable) {
 					_draggingSpriteOffset = _score->_channels[event.channelId]->getPosition() - event.mousePos;
 					_currentDraggedChannel = _score->_channels[event.channelId];
+					_lastDragPos = Common::Point(-1, -1);
 				}
 
 				// In the case of clicking the mouse, it is possible for a mouseDown action to
@@ -219,6 +220,9 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			}
 			g_director->_wm->_hilitingWidget = false;
 
+			// Before D7, the release moves the sprite once more, even if a script has placed it elsewhere
+			if (_currentDraggedChannel && _currentDraggedChannel->_sprite->_moveable && g_director->getVersion() < 700)
+				dragSprite(event.mousePos);
 			_currentDraggedChannel = nullptr;
 
 			// If this is a button cast member, and the last mouse down event was in a button

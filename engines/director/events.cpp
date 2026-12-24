@@ -213,6 +213,13 @@ bool Movie::leaveField() {
 	return true;
 }
 
+void Movie::dragSprite(const Common::Point &mousePos) {
+	const Common::Point pos = _currentDraggedChannel->constrainPosition(_draggingSpriteOffset + mousePos);
+	_currentDraggedChannel->setPosition(pos.x, pos.y);
+	_currentDraggedChannel->_sprite->_isDragged = true;
+	_currentDraggedChannel->setDirty();
+}
+
 bool Movie::processSysEvent(Common::Event &event) {
 	// When in GUI message box is being shown, movie may record clicking on the message box as a movie event
 	// Make sure that these events (mouseUp, mouseDown) are not recorded in the movie
@@ -274,13 +281,12 @@ bool Movie::processSysEvent(Common::Event &event) {
 		}
 
 		if (_currentDraggedChannel) {
-			if (_currentDraggedChannel->_sprite->_moveable) {
-				pos = _currentDraggedChannel->constrainPosition(_draggingSpriteOffset + event.mouse);
-				_currentDraggedChannel->setPosition(pos.x, pos.y);
-				_currentDraggedChannel->_sprite->_isDragged = true;
-				_currentDraggedChannel->setDirty();
-			} else {
+			if (!_currentDraggedChannel->_sprite->_moveable) {
 				_currentDraggedChannel = nullptr;
+			} else if (event.mouse != _lastDragPos) {
+				// Scripts can place the sprite while the mouse rests
+				_lastDragPos = event.mouse;
+				dragSprite(event.mouse);
 			}
 		}
 
