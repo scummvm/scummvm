@@ -697,8 +697,10 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheKeyPressed:
 		{
+			// Empty when no key is held down
 			Common::U32String buf;
-			buf.insertChar(_vm->_key, 0);
+			if (_vm->_heldKey != Common::KEYCODE_INVALID && _vm->_key)
+				buf.insertChar(_vm->_key, 0);
 			d = buf.encode();
 		}
 		break;

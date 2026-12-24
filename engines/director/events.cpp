@@ -365,6 +365,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 			// modifier keys don't trigger a KEYDOWN event
 			return true;
 		}
+		_vm->_heldKey = event.kbd.keycode;
 
 		debugC(1, kDebugEvents, "Movie::processEvent(): movie '%s', keycode: %d", _macName.c_str(), _vm->_keyCode);
 
@@ -378,6 +379,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 		return result;
 
 	case Common::EVENT_KEYUP:
+		if (_vm->_heldKey == event.kbd.keycode)
+			_vm->_heldKey = Common::KEYCODE_INVALID;
 		result = processInputEvent(kEventKeyUp, sc->getSpriteIDOfActiveWidget());
 		_vm->_keyFlags = event.kbd.flags;
 		return result;

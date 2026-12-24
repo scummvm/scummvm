@@ -314,6 +314,7 @@ public:
 
 	uint16 _key;
 	int _keyCode;
+	Common::KeyCode _heldKey; // Nothing if it is released again
 	byte _keyFlags;
 
 	LingoProfiler *_lingoProfiler = nullptr;
