@@ -433,9 +433,11 @@ void Window::drawSizeBox() {
 
 	const uint32 frame = wm->findBestColor(0x33, 0x33, 0x66), light = wm->findBestColor(0xcc, 0xcc, 0xff);
 
-	surface->fillRect(box, wm->findBestColor(0xee, 0xee, 0xee));
+	surface->fillRect(box, _window->isActive() ? wm->findBestColor(0xee, 0xee, 0xee) : wm->_colorWhite);
 	surface->hLine(box.left, box.top, box.right - 1, wm->_colorBlack);
 	surface->vLine(box.left, box.top, box.bottom - 1, wm->_colorBlack);
+	if (!_window->isActive())
+		return;
 
 	// A small window in front of a larger one
 	const Common::Rect small(box.left + 3, box.top + 3, box.left + 9, box.top + 9);
