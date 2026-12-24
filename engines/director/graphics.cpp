@@ -522,9 +522,13 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 			}
 		}
 		break;
-	case kInkTypeMatte:
-		// fall through
 	case kInkTypeMask:
+		if (sizeof(T) == 1 && p->isMaskColored) {
+			*dst = src ^ p->backColor;
+			break;
+		}
+		// fall through
+	case kInkTypeMatte:
 		// Only unmasked pixels make it here, so copy them straight
 	case kInkTypeBlend:
 		// If there's a blend factor set, it's dealt with in the alpha handling block.
@@ -950,6 +954,8 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 	// the job of BitmapCastMember::createWidget.
 
 	Graphics::Primitives *primitives = g_director->getInkPrimitives();
+	// Director 4 for Windows combines the pixels under a mask with the background color
+	isMaskColored = mask && ink == kInkTypeMask && d->getPlatform() == Common::kPlatformWindows && d->getVersion() < 500;
 
 	srcPoint.y = abs(srcRect.top - destRect.top);
 	for (int i = 0; i < destRect.height(); i++, srcPoint.y++) {

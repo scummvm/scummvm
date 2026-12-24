@@ -399,6 +399,7 @@ struct DirectorPlotData {
 	uint32 backColor;
 	uint32 foreColor;
 	bool applyColor = false;
+	bool isMaskColored = false;
 	const byte *inverseTable = nullptr;	// Set by findColor()
 
 	// graphics.cpp
