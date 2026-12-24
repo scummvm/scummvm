@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 2.3.0git\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-23 00:10+0000\n"
+"POT-Creation-Date: 2026-12-24 01:58+0000\n"
 "PO-Revision-Date: 2026-05-19 20:22+0000\n"
 "Last-Translator: Hoseok Seo <ddinghoya@gmail.com>\n"
 "Language-Team: Korean <https://translations.scummvm.org/projects/scummvm/"
@@ -81,37 +81,37 @@ msgstr "닫기"
 #. on the KIA Help Page, under Keyboard Shortcuts. In the English version it is
 #. ONLINE HELP
 #. I18N: Opens the help screen.
-#: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
+#: gui/browser.cpp:65 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:223 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:224 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "도움말"
 
-#: gui/browser.cpp:77 backends/dialogs/macosx/macosx-dialogs.mm:108
+#: gui/browser.cpp:78 backends/dialogs/macosx/macosx-dialogs.mm:108
 msgid "Show hidden files"
 msgstr "숨긴 파일 표시"
 
-#: gui/browser.cpp:77
+#: gui/browser.cpp:78
 msgid "Show files marked with the hidden attribute"
 msgstr "숨김 속성이 있는 파일 표시"
 
-#: gui/browser.cpp:81 gui/remotebrowser.cpp:56
+#: gui/browser.cpp:82 gui/remotebrowser.cpp:56
 msgid "Go up"
 msgstr "위로"
 
-#: gui/browser.cpp:81 gui/browser.cpp:83 gui/remotebrowser.cpp:56
+#: gui/browser.cpp:82 gui/browser.cpp:84 gui/remotebrowser.cpp:56
 #: gui/remotebrowser.cpp:58
 msgid "Go to previous directory level"
 msgstr "상위 디렉터리로 이동"
 
-#: gui/browser.cpp:83 gui/remotebrowser.cpp:58
+#: gui/browser.cpp:84 gui/remotebrowser.cpp:58
 msgctxt "lowres"
 msgid "Go up"
 msgstr "위로"
 
-#: gui/browser.cpp:84 gui/chooser.cpp:45 gui/cloudconnectionwizard.cpp:67
+#: gui/browser.cpp:85 gui/chooser.cpp:45 gui/cloudconnectionwizard.cpp:67
 #: gui/downloaddlcsdialog.cpp:61 gui/downloadpacksdialog.cpp:272
 #: gui/downloadpacksdialog.cpp:465 gui/editgamedialog.cpp:395
 #: gui/editrecorddialog.cpp:66 gui/integrity-dialog.cpp:122
@@ -149,7 +149,7 @@ msgstr "위로"
 msgid "Cancel"
 msgstr "취소"
 
-#: gui/browser.cpp:85 gui/chooser.cpp:46 gui/filebrowser-dialog.cpp:69
+#: gui/browser.cpp:86 gui/chooser.cpp:46 gui/filebrowser-dialog.cpp:69
 #: gui/remotebrowser.cpp:60 gui/shaderbrowser-dialog.cpp:81
 #: gui/themebrowser.cpp:55 backends/dialogs/gtk/gtk-dialogs.cpp:64
 #: backends/dialogs/macosx/macosx-dialogs.mm:162
@@ -4172,7 +4172,7 @@ msgstr "오른쪽 클릭"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:197 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:198 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:131 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4484,7 +4484,7 @@ msgid "Display keyboard"
 msgstr "키보드 표시"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:210
+#: engines/ngi/metaengine.cpp:211
 msgid "Toggle mute"
 msgstr "음소거 전환"
 
@@ -8216,7 +8216,7 @@ msgstr ""
 "니다.\n"
 
 #: engines/buried/saveload.cpp:179 engines/mtropolis/saveload.cpp:158
-#: engines/nancy/nancy.cpp:1315 engines/tot/saveload.cpp:269
+#: engines/nancy/nancy.cpp:1483 engines/tot/saveload.cpp:269
 #: engines/vcruise/vcruise.cpp:356
 msgid "Saved game was created with a newer version of ScummVM. Unable to load."
 msgstr ""
@@ -8602,7 +8602,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:230
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:231
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -9033,7 +9033,7 @@ msgstr "(TTS가 가능한 경우) TTS를 사용하여 누락된 음성 해설의
 msgid "Skip intro / Exit map or inventory"
 msgstr "인트로 건너뛰기 / 지도 또는 인벤토리 나가기"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:253
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:254
 msgid "Open map"
 msgstr "지도 열기"
 
@@ -13006,7 +13006,7 @@ msgstr "파일 관리 메뉴 키맵 저장"
 msgid "Pause menu keymappings"
 msgstr "일시 정지 메뉴 키맵핑"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:184
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:185
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -13063,29 +13063,29 @@ msgstr "크레딧 키맵핑"
 msgid "Dialog keymappings"
 msgstr "대화 상자 키맵핑"
 
-#: engines/ngi/metaengine.cpp:190
+#: engines/ngi/metaengine.cpp:191
 msgid "Deselect item"
 msgstr "항목 선택 해제"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:204
+#: engines/ngi/metaengine.cpp:205
 msgid "Stop sounds"
 msgstr "사운드 중지"
 
-#: engines/ngi/metaengine.cpp:216 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:217 engines/teenagent/metaengine.cpp:226
 msgid "Toggle inventory"
 msgstr "인벤토리 전환"
 
-#: engines/ngi/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:239
 msgid "Skip credits"
 msgstr "크레딧 건너뛰기"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:245
+#: engines/ngi/metaengine.cpp:246
 msgid "Close dialog"
 msgstr "대화 상자 닫기"
 
-#: engines/ngi/metaengine.cpp:259
+#: engines/ngi/metaengine.cpp:260
 msgid "Close map"
 msgstr "지도 닫기"
 

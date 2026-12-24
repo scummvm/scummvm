@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ScummVM 1.3.0svn\n"
 "Report-Msgid-Bugs-To: scummvm-devel@lists.scummvm.org\n"
-"POT-Creation-Date: 2026-12-23 00:10+0000\n"
+"POT-Creation-Date: 2026-12-24 01:58+0000\n"
 "PO-Revision-Date: 2026-08-05 01:22+0000\n"
 "Last-Translator: Stian Schultz <Stian.schultz@gmail.com>\n"
 "Language-Team: Norwegian Bokmål <https://translations.scummvm.org/projects/"
@@ -83,37 +83,37 @@ msgstr "Lukk"
 #. on the KIA Help Page, under Keyboard Shortcuts. In the English version it is
 #. ONLINE HELP
 #. I18N: Opens the help screen.
-#: gui/browser.cpp:64 gui/launcher.cpp:277 gui/launcher.cpp:959
+#: gui/browser.cpp:65 gui/launcher.cpp:277 gui/launcher.cpp:959
 #: backends/platform/sdl/macosx/appmenu_osx.mm:319
 #: engines/access/metaengine.cpp:387 engines/bladerunner/metaengine.cpp:321
-#: engines/ngi/metaengine.cpp:223 engines/supernova/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:224 engines/supernova/metaengine.cpp:238
 #: engines/tucker/metaengine.cpp:215 engines/zvision/metaengine.cpp:246
 msgid "Help"
 msgstr "Hjelp"
 
-#: gui/browser.cpp:77 backends/dialogs/macosx/macosx-dialogs.mm:108
+#: gui/browser.cpp:78 backends/dialogs/macosx/macosx-dialogs.mm:108
 msgid "Show hidden files"
 msgstr "Vis skjulte filer"
 
-#: gui/browser.cpp:77
+#: gui/browser.cpp:78
 msgid "Show files marked with the hidden attribute"
 msgstr "Vis filer merket med «skjult»-attributten"
 
-#: gui/browser.cpp:81 gui/remotebrowser.cpp:56
+#: gui/browser.cpp:82 gui/remotebrowser.cpp:56
 msgid "Go up"
 msgstr "Opp et nivå"
 
-#: gui/browser.cpp:81 gui/browser.cpp:83 gui/remotebrowser.cpp:56
+#: gui/browser.cpp:82 gui/browser.cpp:84 gui/remotebrowser.cpp:56
 #: gui/remotebrowser.cpp:58
 msgid "Go to previous directory level"
 msgstr "Gå til forrige mappenivå"
 
-#: gui/browser.cpp:83 gui/remotebrowser.cpp:58
+#: gui/browser.cpp:84 gui/remotebrowser.cpp:58
 msgctxt "lowres"
 msgid "Go up"
 msgstr "Oppover"
 
-#: gui/browser.cpp:84 gui/chooser.cpp:45 gui/cloudconnectionwizard.cpp:67
+#: gui/browser.cpp:85 gui/chooser.cpp:45 gui/cloudconnectionwizard.cpp:67
 #: gui/downloaddlcsdialog.cpp:61 gui/downloadpacksdialog.cpp:272
 #: gui/downloadpacksdialog.cpp:465 gui/editgamedialog.cpp:395
 #: gui/editrecorddialog.cpp:66 gui/integrity-dialog.cpp:122
@@ -151,7 +151,7 @@ msgstr "Oppover"
 msgid "Cancel"
 msgstr "Avbryt"
 
-#: gui/browser.cpp:85 gui/chooser.cpp:46 gui/filebrowser-dialog.cpp:69
+#: gui/browser.cpp:86 gui/chooser.cpp:46 gui/filebrowser-dialog.cpp:69
 #: gui/remotebrowser.cpp:60 gui/shaderbrowser-dialog.cpp:81
 #: gui/themebrowser.cpp:55 backends/dialogs/gtk/gtk-dialogs.cpp:64
 #: backends/dialogs/macosx/macosx-dialogs.mm:162
@@ -4319,7 +4319,7 @@ msgstr "Høyreklikk"
 #: engines/hypno/metaengine.cpp:456 engines/icb/icb.cpp:137
 #: engines/icb/icb.cpp:203 engines/igor/metaengine.cpp:119
 #: engines/mohawk/myst.cpp:595 engines/mohawk/riven.cpp:876
-#: engines/ngi/metaengine.cpp:197 engines/scumm/insane/mortimer/mortimer.cpp:75
+#: engines/ngi/metaengine.cpp:198 engines/scumm/insane/mortimer/mortimer.cpp:75
 #: engines/sky/metaengine.cpp:131 engines/sludge/keymapper_tables.h:55
 #: engines/sludge/keymapper_tables.h:128 engines/sludge/keymapper_tables.h:190
 #: engines/sludge/keymapper_tables.h:246 engines/sludge/keymapper_tables.h:265
@@ -4638,7 +4638,7 @@ msgid "Display keyboard"
 msgstr "Vis tastatur"
 
 #: backends/events/default/default-events.cpp:373
-#: engines/ngi/metaengine.cpp:210
+#: engines/ngi/metaengine.cpp:211
 msgid "Toggle mute"
 msgstr "Skru lyddemping av/på"
 
@@ -8747,7 +8747,7 @@ msgstr ""
 "gang du starter spillet.\n"
 
 #: engines/buried/saveload.cpp:179 engines/mtropolis/saveload.cpp:158
-#: engines/nancy/nancy.cpp:1315 engines/tot/saveload.cpp:269
+#: engines/nancy/nancy.cpp:1483 engines/tot/saveload.cpp:269
 #: engines/vcruise/vcruise.cpp:356
 msgid "Saved game was created with a newer version of ScummVM. Unable to load."
 msgstr ""
@@ -9200,7 +9200,7 @@ msgid "Show the original language setup screen every time the game starts"
 msgstr ""
 
 #: engines/comfy/metaengine.cpp:49 engines/hypno/metaengine.cpp:203
-#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:230
+#: engines/lab/metaengine.cpp:209 engines/ngi/metaengine.cpp:231
 #: engines/sherlock/metaengine.cpp:872 engines/teenagent/metaengine.cpp:232
 #: engines/toon/metaengine.cpp:98 engines/voyeur/metaengine.cpp:235
 msgid "Skip intro"
@@ -9669,7 +9669,7 @@ msgstr ""
 msgid "Skip intro / Exit map or inventory"
 msgstr "Hopp over intro/Lukk kart eller utstyrsliste"
 
-#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:253
+#: engines/draci/metaengine.cpp:218 engines/ngi/metaengine.cpp:254
 msgid "Open map"
 msgstr "Åpne kart"
 
@@ -14057,7 +14057,7 @@ msgstr "Spilltasteoppsett"
 msgid "Pause menu keymappings"
 msgstr "Spilltasteoppsett"
 
-#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:184
+#: engines/neverhood/metaengine.cpp:192 engines/ngi/metaengine.cpp:185
 #: engines/prince/metaengine.cpp:231 engines/queen/metaengine.cpp:180
 #: engines/sludge/keymapper_tables.h:86 engines/sludge/keymapper_tables.h:135
 #: engines/sludge/keymapper_tables.h:178 engines/sludge/keymapper_tables.h:214
@@ -14126,39 +14126,39 @@ msgstr "Escape-tastoppsett"
 msgid "Dialog keymappings"
 msgstr "Avsluttpanel-tasteoppsett"
 
-#: engines/ngi/metaengine.cpp:190
+#: engines/ngi/metaengine.cpp:191
 #, fuzzy
 #| msgid "Select a Theme"
 msgid "Deselect item"
 msgstr "Velg et tema"
 
 #. I18N: Stops all currently playing sounds.
-#: engines/ngi/metaengine.cpp:204
+#: engines/ngi/metaengine.cpp:205
 #, fuzzy
 #| msgid "Prerecorded sounds"
 msgid "Stop sounds"
 msgstr "Forhåndsgjorte lydopptak"
 
-#: engines/ngi/metaengine.cpp:216 engines/teenagent/metaengine.cpp:226
+#: engines/ngi/metaengine.cpp:217 engines/teenagent/metaengine.cpp:226
 #, fuzzy
 #| msgid "Toggle Inventory/IQ Points display"
 msgid "Toggle inventory"
 msgstr "Skru visning av utstyrsliste/IQ-poeng av/på"
 
-#: engines/ngi/metaengine.cpp:238
+#: engines/ngi/metaengine.cpp:239
 #, fuzzy
 #| msgid "Show credits"
 msgid "Skip credits"
 msgstr "Vis medvirkende"
 
 #. I18N: Closes any open dialogs, such as save game dialog.
-#: engines/ngi/metaengine.cpp:245
+#: engines/ngi/metaengine.cpp:246
 #, fuzzy
 #| msgid "Close the Dialogue box"
 msgid "Close dialog"
 msgstr "Lukk dialogboksen"
 
-#: engines/ngi/metaengine.cpp:259
+#: engines/ngi/metaengine.cpp:260
 #, fuzzy
 #| msgid "Close popup"
 msgid "Close map"
