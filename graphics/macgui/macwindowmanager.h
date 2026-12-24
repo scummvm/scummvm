@@ -233,8 +233,9 @@ public:
 	/**
 	 * Set the desired window state to active.
 	 * @param id ID of the window that has to be set to active.
+	 * @param toFront Whether the window is also moved in front of the others.
 	 */
-	void setActiveWindow(int id);
+	void setActiveWindow(int id, bool toFront = true);
 
 	/**
 	 * Puts a window behind all other ones.

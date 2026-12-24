@@ -767,7 +767,7 @@ bool MacWindowManager::isMenuActive() {
 	return _menu->isVisible();
 }
 
-void MacWindowManager::setActiveWindow(int id) {
+void MacWindowManager::setActiveWindow(int id, bool toFront) {
 	if (_activeWindow == id)
 		return;
 
@@ -778,8 +778,10 @@ void MacWindowManager::setActiveWindow(int id) {
 
 	_windows[id]->setActive(true);
 
-	_windowStack.remove(_windows[id]);
-	_windowStack.push_back(_windows[id]);
+	if (toFront) {
+		_windowStack.remove(_windows[id]);
+		_windowStack.push_back(_windows[id]);
+	}
 
 	_fullRefresh = true;
 }
@@ -1212,10 +1214,14 @@ bool MacWindowManager::processEvent(Common::Event &event) {
 		BaseMacWindow *w = *it;
 		if (_lockedWidget != nullptr && w != _lockedWidget)
 			continue;
+		// The windows in front of the background window get no keys when that is active
+		if (event.type == Common::EVENT_KEYDOWN && _backgroundWindow && _backgroundWindow->getId() == _activeWindow && w != _backgroundWindow)
+			continue;
 		if (w->hasAllFocus() || (event.type == Common::EVENT_KEYDOWN) ||
 				(w->isVisible() && w->getDimensions().contains(event.mouse.x, event.mouse.y))) {
-			if ((event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP) && (!_backgroundWindow || w != _backgroundWindow))
-				setActiveWindow(w->getId());
+			const bool isBackground = w == _backgroundWindow;
+			if (event.type == Common::EVENT_LBUTTONDOWN || (event.type == Common::EVENT_LBUTTONUP && !isBackground))
+				setActiveWindow(w->getId(), !isBackground);
 
 			return w->processEvent(event);
 		}
