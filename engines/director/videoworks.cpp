@@ -59,6 +59,7 @@ enum {
 	kVWMaxFrame = 0x3fff,
 	kVWContinue = 1,
 	kVWFramePause = 14,		// Not in the files: code 1 of a frame
+	kVWNumColors = 16,
 	kVWBlack = 0x7f,		// Director 1 has the colors as signed numbers
 	kVWWhite = 0x80
 };
@@ -294,8 +295,20 @@ void Cast::loadCastDataVW() {
 	}
 }
 
+// The nearest colors of the Mac palette to the 16 of mac16Palette
+static const byte vw16Colors[kVWNumColors] = { 0, 247, 5, 249, 78, 131, 197, 83, 67, 104, 34, 16, 235, 181, 129, 255 };
+
+// Shapes, and bitmaps with 1 bit, have the colors of the sprite
+static bool hasSpriteColorsVW(byte type, uint16 id, Movie *movie) {
+	if (type != kBitmapSprite)
+		return type >= 2 && type <= 10 && type != kTextSprite && type != kButtonSprite;
+
+	CastMember *member = id ? movie->getCastMember(CastMemberID(id, DEFAULT_CAST_LIB)) : nullptr;
+	return member && member->_type == kCastBitmap && ((BitmapCastMember *)member)->_bitsPerPixel == 1;
+}
+
 // Changes a frame of VideoWorks to the one of Director 1
-static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool resetColors, Movie *movie) {
+static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool resetColors, bool has16Colors, Movie *movie) {
 	memset(dst, 0, kMainChannelSizeD2 + kVWNumSprites * kSprChannelSizeD2);
 	memcpy(dst, src, 8);		// The rest of the main channels is something else
 	if (dst[0] == kVWContinue)		// Goes on for a sprite, but waits for a frame
@@ -305,7 +318,6 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 		byte *sprite = dst + kMainChannelSizeD2 + i * kSprChannelSizeD2;
 		memcpy(sprite, src + (i + 1) * kSprChannelSizeD2, kSprChannelSizeD2);
 
-		// The colors only count for shapes: black and white bitmaps are converted while loading, texts are black
 		const byte type = sprite[1];
 		if (vwVersion < 1008) {
 			// Flags in place of the colors
@@ -315,9 +327,12 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 				sprite[5] |= 0x80;		// stretch
 			sprite[2] = kVWBlack;
 			sprite[3] = kVWWhite;
-		} else if (type == kBitmapSprite || type == kTextSprite || type == kButtonSprite || (resetColors && type >= 2 && type <= 10)) {
+		} else if (resetColors || (type == kBitmapSprite && vwVersion < 1012) || !hasSpriteColorsVW(type, READ_BE_UINT16(sprite + 6), movie)) {
 			sprite[2] = kVWBlack;
 			sprite[3] = kVWWhite;
+		} else if (has16Colors) {
+			for (int j = 2; j < 4; j++)
+				sprite[j] = vw16Colors[MIN<byte>(sprite[j] ^ 0x80, kVWNumColors - 1)] ^ 0x80;
 		}
 
 		if (type == kButtonSprite) {
@@ -366,14 +381,21 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 
 	const uint16 vwVersion = getVWVersion(*stream, _version);
 
-	bool resetColors = false;
-	for (int id = _castArrayStart; id <= _castArrayEnd; id++) {
-		stream->seek(kVWHeaderPos + kVWRecordSize * (id - _castArrayStart + 1));
-		const byte type = stream->readByte();
-		stream->skip(13);
-		if (type == 1 && !(stream->readByte() & 0x80))
-			resetColors = true;
+	// Movies with nothing but 1-bit bitmaps are black and white, the colors of their sprites are garbage
+	bool hasMono = false, hasColor = false;
+	Cast *casts[] = { this, _movie->getSharedCast() };
+	for (Cast *cast : casts) {
+		Common::ScopedPtr<Common::SeekableReadStream> records(cast && cast->_castArchive ? cast->_castArchive->getDataFork() : nullptr);
+		for (int id = 0; records && id <= cast->_castArrayEnd - cast->_castArrayStart; id++) {
+			records->seek(kVWHeaderPos + kVWRecordSize * (id + 1));
+			const byte type = records->readByte();
+			records->skip(13);
+			const bool pixmap = records->readByte() & 0x80;
+			if (type == 1 && !records->eos())
+				(pixmap ? hasColor : hasMono) = true;
+		}
 	}
+	const bool resetColors = hasMono && !hasColor;
 
 	stream->seek(getVWTempoPos(this) + 8);
 	const int64 start = stream->pos();
@@ -382,6 +404,7 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 		return nullptr;
 	const int64 end = MIN<int64>(start + size, stream->size());
 
+	Common::Array<byte> frames;
 	byte frame[kVWFrameSize];
 	byte current[kMainChannelSizeD2 + kVWNumSprites * kSprChannelSizeD2];
 	byte previous[sizeof(current)];
@@ -409,8 +432,21 @@ Common::SeekableReadStreamEndian *Cast::getScoreVW() {
 			}
 		}
 		stream->seek(frameEnd);
+		frames.push_back(Common::Array<byte>(frame, sizeof(frame)));
+	}
 
-		convertVWFrame(frame, current, vwVersion, resetColors, _movie);
+	// Nothing tells how many colors the movie was made for. With 16 colors the last one is black, with 256 it is just another one
+	bool has15 = false, has255 = false;
+	for (uint pos = 0; pos < frames.size() && !resetColors; pos += kVWFrameSize) {
+		for (int i = 1; i <= kVWNumSprites; i++) {
+			const byte *sprite = &frames[pos + i * kSprChannelSizeD2];
+			if (((sprite[2] ^ 0x80) == 15 || sprite[2] == kVWBlack) && hasSpriteColorsVW(sprite[1], READ_BE_UINT16(sprite + 6), _movie))
+				(sprite[2] == kVWBlack ? has255 : has15) = true;
+		}
+	}
+
+	for (uint pos = 0; pos < frames.size(); pos += kVWFrameSize) {
+		convertVWFrame(&frames[pos], current, vwVersion, resetColors, has15 && !has255, _movie);
 
 		uint16 length = 2;
 		for (uint i = 0; i < sizeof(current); i += 16)
