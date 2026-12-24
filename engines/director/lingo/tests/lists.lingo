@@ -269,12 +269,13 @@ scummvmAssertEqual(findPosNear(testList, 10), 3)
 
 -- the manual claims that findPosNear throws an error if you give it a regular list. the manual is wrong.
 set testList to [62, 5, 33]
-scummvmAssertEqual(findPosNear(testList, 5), 2)
--- if the property list isn't sorted and the value isn't there, return the value
+scummvmAssertEqual(findPosNear(testList, 5), 5)
+-- if the list isn't sorted, return the value, before D7
 scummvmAssertEqual(findPosNear(testList, 44), 44)
 sort testList
 scummvmAssertEqual(findPosNear(testList, 5), 1)
-scummvmAssertEqual(findPosNear(testList, 44), 3)
+-- D4 returns the entry before the place of the value
+scummvmAssertEqual(findPosNear(testList, 44), 2)
 
 
 -- getaProp
