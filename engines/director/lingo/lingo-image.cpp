@@ -71,86 +71,17 @@ private:
 	const byte *_indexes = nullptr;
 };
 
-// The palette indexes for colors with 5 bits per component. Boxes around the colors
-// of the palette grow in turn until they meet others, so it is not always the
-// nearest color. The last table is kept, as it takes a while to make one.
+// The last table is kept, as it takes a while to make one
 static const byte *getInverseTable(const ImageObject &image) {
-	static byte table[1 << 15];
-	static uint32 palette[256];
-	static int paletteSize = 0;
-
+	byte palette[256 * 3];
 	const int size = 1 << image.getDepth();
-	// The one which comes first has an advantage. Windows has the palette the other way around.
-	const bool isReversed = g_director->getPlatform() == Common::kPlatformWindows;
-	bool isSame = size == paletteSize;
 	for (int i = 0; i < size; i++) {
 		const uint32 color = image.getPaletteColor(i);
-		isSame = isSame && palette[i] == color;
-		palette[i] = color;
+		palette[i * 3] = color >> 16;
+		palette[i * 3 + 1] = color >> 8;
+		palette[i * 3 + 2] = color;
 	}
-	if (isSame)
-		return table;
-	paletteSize = size;
-
-	struct Box {
-		int low[3], high[3];
-		bool isLowActive[3], isHighActive[3];
-	};
-	Common::Array<Box> boxes(size);
-	Common::Array<bool> isUsed(ARRAYSIZE(table), false);
-	auto paint = [&](const int *low, const int *high, byte index) {
-		bool isPainted = false;
-		for (int r = low[0]; r <= high[0]; r++) {
-			for (int g = low[1]; g <= high[1]; g++) {
-				for (int b = low[2]; b <= high[2]; b++) {
-					const int pos = r << 10 | g << 5 | b;
-					if (!isUsed[pos]) {
-						isUsed[pos] = isPainted = true;
-						table[pos] = index;
-					}
-				}
-			}
-		}
-		return isPainted;
-	};
-
-	for (int i = 0; i < size; i++) {
-		const byte index = isReversed ? size - 1 - i : i;
-		Box &box = boxes[i];
-		for (int axis = 0; axis < 3; axis++) {
-			box.low[axis] = box.high[axis] = palette[index] >> (19 - axis * 8) & 31;
-			box.isLowActive[axis] = box.isHighActive[axis] = true;
-		}
-		paint(box.low, box.high, index);
-	}
-
-	for (bool isActive = true; isActive;) {
-		isActive = false;
-		for (int i = 0; i < size; i++) {
-			const byte index = isReversed ? size - 1 - i : i;
-			Box &box = boxes[i];
-			for (int axis = 0; axis < 3; axis++) {
-				box.isLowActive[axis] = box.isLowActive[axis] && box.low[axis] > 0;
-				box.isHighActive[axis] = box.isHighActive[axis] && box.high[axis] < 31;
-				box.low[axis] -= box.isLowActive[axis];
-				box.high[axis] += box.isHighActive[axis];
-			}
-			for (int axis = 0; axis < 3; axis++) {
-				// Only the sides are new
-				int side[3] = { box.high[0], box.high[1], box.high[2] };
-				side[axis] = box.low[axis];
-				box.isLowActive[axis] = box.isLowActive[axis] && paint(box.low, side, index);
-				memcpy(side, box.low, sizeof(side));
-				side[axis] = box.high[axis];
-				box.isHighActive[axis] = box.isHighActive[axis] && paint(side, box.high, index);
-				isActive = isActive || box.isLowActive[axis] || box.isHighActive[axis];
-			}
-		}
-	}
-
-	table[0] = size - 1;
-	table[ARRAYSIZE(table) - 1] = 0;
-	return table;
+	return g_director->_imageInverseTable.update(palette, size);
 }
 
 static inline byte component(uint32 color, int shift) {

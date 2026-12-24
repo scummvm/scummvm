@@ -156,6 +156,19 @@ struct PatternTile {
 
 const int SCALE_THRESHOLD = 0x100;
 
+// The palette indexes for colors with 5 bits per component. Boxes around the colors
+// of the palette grow in turn until they meet others, so it is not always the
+// nearest color.
+class InverseTable {
+public:
+	const byte *update(const byte *palette, int size);	// Palettes have up to 256 colors
+
+private:
+	byte _table[1 << 15];
+	byte _palette[256 * 3];
+	int _size = 0;
+};
+
 class DirectorEngine : public ::Engine {
 public:
 	DirectorEngine(OSystem *syst, const DirectorGameDescription *gameDesc);
@@ -267,6 +280,7 @@ public:
 	RandomState _rnd;
 	Graphics::MacWindowManager *_wm;
 	Graphics::PixelFormat _pixelformat;
+	InverseTable _imageInverseTable;	// The last one of an image
 
 	uint32 _debugDraw = 0;
 

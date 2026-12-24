@@ -337,6 +337,77 @@ void DirectorEngine::draw() {
 	g_system->updateScreen();
 }
 
+const byte *InverseTable::update(const byte *palette, int size) {
+	if (size == _size && !memcmp(palette, _palette, size * 3))
+		return _table;
+	memcpy(_palette, palette, size * 3);
+	_size = size;
+
+	// The one which comes first has an advantage. Later versions for Windows have the
+	// palette the other way around.
+	const bool isReversed = g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 800;
+
+	struct Box {
+		int low[3], high[3];
+		bool isLowActive[3], isHighActive[3];
+	};
+	Common::Array<Box> boxes(size);
+	Common::Array<bool> isUsed(ARRAYSIZE(_table), false);
+	auto paint = [&](const int *low, const int *high, byte index) {
+		bool isPainted = false;
+		for (int r = low[0]; r <= high[0]; r++) {
+			for (int g = low[1]; g <= high[1]; g++) {
+				for (int b = low[2]; b <= high[2]; b++) {
+					const int pos = r << 10 | g << 5 | b;
+					if (!isUsed[pos]) {
+						isUsed[pos] = isPainted = true;
+						_table[pos] = index;
+					}
+				}
+			}
+		}
+		return isPainted;
+	};
+
+	for (int i = 0; i < size; i++) {
+		const byte index = isReversed ? size - 1 - i : i;
+		Box &box = boxes[i];
+		for (int axis = 0; axis < 3; axis++) {
+			box.low[axis] = box.high[axis] = _palette[index * 3 + axis] >> 3;
+			box.isLowActive[axis] = box.isHighActive[axis] = true;
+		}
+		paint(box.low, box.high, index);
+	}
+
+	for (bool isActive = true; isActive;) {
+		isActive = false;
+		for (int i = 0; i < size; i++) {
+			const byte index = isReversed ? size - 1 - i : i;
+			Box &box = boxes[i];
+			for (int axis = 0; axis < 3; axis++) {
+				box.isLowActive[axis] = box.isLowActive[axis] && box.low[axis] > 0;
+				box.isHighActive[axis] = box.isHighActive[axis] && box.high[axis] < 31;
+				box.low[axis] -= box.isLowActive[axis];
+				box.high[axis] += box.isHighActive[axis];
+			}
+			for (int axis = 0; axis < 3; axis++) {
+				// Only the sides are new
+				int side[3] = { box.high[0], box.high[1], box.high[2] };
+				side[axis] = box.low[axis];
+				box.isLowActive[axis] = box.isLowActive[axis] && paint(box.low, side, index);
+				memcpy(side, box.low, sizeof(side));
+				side[axis] = box.high[axis];
+				box.isHighActive[axis] = box.isHighActive[axis] && paint(side, box.high, index);
+				isActive = isActive || box.isLowActive[axis] || box.isHighActive[axis];
+			}
+		}
+	}
+
+	_table[0] = size - 1;
+	_table[ARRAYSIZE(_table) - 1] = 0;
+	return _table;
+}
+
 template <typename T>
 class InkPrimitives final : public Graphics::Primitives {
 public:
