@@ -463,7 +463,7 @@ struct GrafPort {
 	Pattern pnPat = { { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff } }; // black
 	uint16 pnVis = 0;
 	uint16 txFont = 0;
-	uint16 txFace;
+	uint16 txFace = 0;
 	SourceMode txMode = kSrcOr;
 	uint16 txSize = 0;
 	uint32 spExtra = 0;

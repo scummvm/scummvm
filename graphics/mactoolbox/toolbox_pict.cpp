@@ -163,7 +163,7 @@ void Toolbox::DrawPicture(PicHandle &myPicture, const Common::Rect &dstRect) {
 			TextFont(stream.readUint16BE());
 			break;
 		case kOpTxFace:
-			TextFont(stream.readByte());
+			TextFace(stream.readByte());
 			break;
 		case kOpTxMode:
 			TextMode((SourceMode)stream.readUint16BE());
