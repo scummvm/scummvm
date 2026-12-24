@@ -30,7 +30,7 @@
 
 namespace Hollywood {
 
-Common::U32String decodeRunawayText(byte *record, uint size, byte key);
+Common::U32String decodeRunawayText(byte *record, uint size, byte key, Common::CodePage codePage = Common::kWindows1252);
 
 namespace Runaway2 {
 
@@ -38,7 +38,8 @@ struct Room;
 
 class RunawayAudio {
 public:
-	RunawayAudio(Audio::Mixer *mixer, Common::RandomSource &random) : _mixer(mixer), _random(random) {}
+	RunawayAudio(Audio::Mixer *mixer, Common::RandomSource &random, Common::CodePage codePage = Common::kWindows1252) :
+		_mixer(mixer), _random(random), _codePage(codePage) {}
 	bool load(uint lipRecordSize = 7);
 	void setRoom(uint chapter, const Room &room, uint entry, bool restore);
 	void setListenerPosition(Common::Point listener);
@@ -115,6 +116,7 @@ private:
 
 	Audio::Mixer *_mixer;
 	Common::RandomSource &_random;
+	const Common::CodePage _codePage;
 	const Room *_room = nullptr;
 	uint _entry = 0;
 	uint _chapter = 1;

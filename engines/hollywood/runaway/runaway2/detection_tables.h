@@ -57,6 +57,18 @@
 		ADGF_UNSTABLE,
 		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
 	},
+	// Hungarian DVD. The original hotspot labels are in the protected executable.
+	{
+		"runaway2",
+		"DVD",
+		AD_ENTRY3s("RESOURCE.003", "4e1773632f78fe72e23f941153abbc79", 4233874,
+			"RESOURCE.A05", "af06ab7059f8d6434fadaeea311ead56", 6302010,
+			"RESOURCE.A10", "eb08f5619bb212e5014bedcc58fd1f6a", 30276553),
+		Common::HU_HUN,
+		Common::kPlatformWindows,
+		ADGF_UNSTABLE,
+		GUIO2(GUIO_NOMIDI, GAMEOPTION_RESTORED_CONTENT)
+	},
 
 	{
 		"runaway2",

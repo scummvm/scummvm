@@ -174,15 +174,17 @@ bool restoreFrenchMovieIndex(const Common::String &name, Common::SeekableReadStr
 bool RunawayEngine::openMovie(Video::BinkDecoder &decoder, const Common::String &name) {
 	Common::ScopedPtr<Common::File> file(new Common::File);
 	Common::File book;
-	// In the French GOG release the replacement bytes do not identify
+	// The French GOG and Hungarian DVD replacement bytes do not identify
 	// the movie. Match the catalog entry by name and check the file size.
-	const bool french = !_demo && _strings.language() == Common::FR_FRA;
+	const Common::Language language = _strings.language();
+	const bool matchBySize = !_demo && (language == Common::FR_FRA || language == Common::HU_HUN);
 	Common::SharedPtr<byte> header(new byte[1024], Common::ArrayDeleter<byte>());
 	if (!file->open(Common::Path(name)) || file->size() < 1024 || file->size() > INT32_MAX ||
 			file->read(header.get(), 1024) != 1024 || !book.open("DATAVC00.000") ||
-			!restoreRunawayBinkHeader(book, name.c_str(), header.get(), !french))
+			!restoreRunawayBinkHeader(book, name.c_str(), header.get(), !matchBySize))
 		return false;
-	if (french && READ_LE_UINT32(header.get() + 4) != file->size() - 8 && !restoreFrenchMovieIndex(name, *file, header.get()))
+	if (matchBySize && READ_LE_UINT32(header.get() + 4) != file->size() - 8 &&
+			(language != Common::FR_FRA || !restoreFrenchMovieIndex(name, *file, header.get())))
 		return false;
 	Common::Array<Common::SharedPtr<Common::SeekableReadStream> > parts;
 	parts.push_back(Common::SharedPtr<Common::SeekableReadStream>(new Common::MemoryReadStream(header, 1024)));
@@ -204,14 +206,15 @@ bool RunawayEngine::playTitle(const RoomGraphic &title, bool ending) {
 		byte english[7];
 		byte french[7];
 		byte spanish[7];
+		byte hungarian[8];
 	} breaks[] = {
-		{{2, 9, 11, 14},        {2, 7, 11, 13},         {2, 10, 12, 14}},
-		{{2, 9},                {2, 6, 9, 12},          {2, 9}},
-		{{2, 9, 13, 15},        {2, 4, 8, 13},          {2, 5, 11, 14, 17}},
-		{{2, 4, 7, 12, 16, 19}, {2, 7, 10, 14, 16, 21}, {2, 4, 10, 13, 17, 19}},
-		{{2, 9, 11, 14},        {2, 5, 8, 10},          {2, 7, 9}},
-		{{2, 5, 12, 17, 19},    {2, 4, 12},             {2, 4, 10, 16, 19}},
-		{{2, 4},                {1},                    {}}
+		{{2, 9, 11, 14},        {2, 7, 11, 13},         {2, 10, 12, 14},       {2, 3, 14}},
+		{{2, 9},                {2, 6, 9, 12},          {2, 9},                {2, 7, 8}},
+		{{2, 9, 13, 15},        {2, 4, 8, 13},          {2, 5, 11, 14, 17},    {2, 5, 8, 16, 18}},
+		{{2, 4, 7, 12, 16, 19}, {2, 7, 10, 14, 16, 21}, {2, 4, 10, 13, 17, 19}, {2, 3, 6, 9, 15, 17, 20}},
+		{{2, 9, 11, 14},        {2, 5, 8, 10},          {2, 7, 9},             {2, 15, 16}},
+		{{2, 5, 12, 17, 19},    {2, 4, 12},             {2, 4, 10, 16, 19},    {2, 9, 16}},
+		{{2, 4},                {1},                    {},                    {3}}
 	};
 	const auto &words = breaks[(ending ? kEpilogue : chapterNumber()) - 1];
 	const byte *nextBreak = words.english;
@@ -219,6 +222,8 @@ bool RunawayEngine::playTitle(const RoomGraphic &title, bool ending) {
 		nextBreak = words.french;
 	else if (_strings.language() == Common::ES_ESP)
 		nextBreak = words.spanish;
+	else if (_strings.language() == Common::HU_HUN)
+		nextBreak = words.hungarian;
 	_screen.clear(0);
 	const Common::Point origin(0, kRunawayViewportTop);
 	for (uint i = 0; i < title.frameCount(); ++i) {

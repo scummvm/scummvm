@@ -63,6 +63,7 @@ public:
 	explicit RunawayStrings(Common::Language language) : _language(language) {}
 	Common::Language language() const { return _language; }
 	Common::CodePage codePage() const { return codePage(_language); }
+	Common::CodePage windowsCodePage() const { return _language == Common::HU_HUN ? Common::kWindows1250 : Common::kWindows1252; }
 	static Common::CodePage codePage(Common::Language language);
 	bool load();
 	bool loadTurtleDemo();

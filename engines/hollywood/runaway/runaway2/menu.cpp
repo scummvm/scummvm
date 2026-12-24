@@ -66,7 +66,8 @@ bool TurtleMenu::load(const Graphics::ManagedSurface &cursors, const RunawayFont
 	Common::Array<byte> pixels, metrics;
 	if (!file.open("RESOURCE.000") || !file.seek(20) || file.readUint32LE() != 312 * 4 ||
 			!readRunawayIndexedChunk(file, 24, 312, 146, pixels) || !readRunawayIndexedChunk(file, 24, 312, 147, metrics) ||
-			!_font.loadTurtleDemo(Common::move(pixels), metrics) || !readRunawayIndexedChunk(file, 24, 312, 269, pixels) ||
+			!_font.loadTurtleDemo(Common::move(pixels), metrics, _strings.windowsCodePage()) ||
+			!readRunawayIndexedChunk(file, 24, 312, 269, pixels) ||
 			!decodeRunawaySurface(pixels, 1024, 600, _tint) || !readRunawayIndexedChunk(file, 24, 312, 288, pixels) ||
 			!decodeRunawaySurface(pixels, 202, 24, _slider))
 		return false;

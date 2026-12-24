@@ -30,7 +30,7 @@
 
 namespace Hollywood {
 
-Common::U32String decodeRunawayText(byte *record, uint size, byte key) {
+Common::U32String decodeRunawayText(byte *record, uint size, byte key, Common::CodePage codePage) {
 	byte previous = key;
 	uint len = 0;
 	for (; len < size; ++len) {
@@ -40,7 +40,7 @@ Common::U32String decodeRunawayText(byte *record, uint size, byte key) {
 		if (!record[len])
 			break;
 	}
-	return Common::U32String((const char *)record, len, Common::kWindows1252);
+	return Common::U32String((const char *)record, len, codePage);
 }
 
 namespace Runaway2 {
@@ -73,7 +73,13 @@ bool RunawayAudio::readLine(uint index, Common::U32String &subtitle) {
 	if (index >= _ids.size() || !_text.seek(4 + _ids.size() * 4 + index * sizeof(record)) ||
 			_text.read(record, sizeof(record)) != sizeof(record))
 		return false;
-	subtitle = decodeRunawayText(record, sizeof(record), index);
+	subtitle = decodeRunawayText(record, sizeof(record), index, _codePage);
+	if (_ids[index] == 71280110) {
+		// The Hungarian DVD left a translator's note before Brian's reply to Joshua.
+		const Common::U32String note(U"Bevezet\u0151 2a vez | ");
+		if (subtitle.find(note) == 0)
+			subtitle.erase(0, note.size());
+	}
 	return true;
 }
 

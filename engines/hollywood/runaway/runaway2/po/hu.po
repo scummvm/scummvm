@@ -1,0 +1,214 @@
+# Runaway 2: The Dream of the Turtle - Hungarian interface.
+# Menu translations for ScummVM. Hotspots and inventory names use the English captions.
+# This file is distributed under the same license as the ScummVM package.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: Runaway 2\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# Menus and chapter selection.
+
+msgid "ADJUST AUDIO VOLUME"
+msgstr "HANGERŐ BEÁLLÍTÁSA"
+
+msgid "ARE YOU SURE?"
+msgstr "BIZTOS VAGY BENNE?"
+
+msgid "CHOOSE GAME TO ERASE"
+msgstr "VÁLASZD KI A TÖRLENDŐ MENTÉST"
+
+msgid "CHOOSE GAME TO LOAD"
+msgstr "VÁLASZD KI A BETÖLTENDŐ MENTÉST"
+
+msgid "CLOSE RUNAWAY"
+msgstr "KILÉPÉS A JÁTÉKBÓL"
+
+msgid "CONTINUE PLAYING"
+msgstr "JÁTÉK FOLYTATÁSA"
+
+msgid "COULD NOT ERASE THE GAME"
+msgstr "NEM SIKERÜLT TÖRÖLNI A MENTÉST"
+
+msgid "COULD NOT LOAD THE GAME"
+msgstr "NEM SIKERÜLT BETÖLTENI A JÁTÉKOT"
+
+msgid "COULD NOT LOAD THE PRESENTATION"
+msgstr "NEM SIKERÜLT BETÖLTENI A BEMUTATÓT"
+
+msgid "COULD NOT SAVE THE GAME"
+msgstr "NEM SIKERÜLT ELMENTENI A JÁTÉKOT"
+
+msgid "CURRENT CONFIGURATION SAVED"
+msgstr "BEÁLLÍTÁSOK ELMENTVE"
+
+msgid "DEFAULT CONFIGURATION RESTORED"
+msgstr "ALAPBEÁLLÍTÁSOK VISSZAÁLLÍTVA"
+
+#. Keyboard shortcut for erasing a save.
+msgid "E"
+msgstr "T"
+
+msgid "ENTER DESCRIPTION:"
+msgstr "ADD MEG A MENTÉS NEVÉT:"
+
+msgid "ERASE"
+msgstr "TÖRLÉS"
+
+msgid "ERASE A GAME YOU HAVE SAVED"
+msgstr "MENTETT JÁTÉK TÖRLÉSE"
+
+msgid "ERASE GAME"
+msgstr "MENTÉS TÖRLÉSE"
+
+msgid "EXIT"
+msgstr "KILÉPÉS"
+
+msgid "GAME SAVED"
+msgstr "JÁTÉK ELMENTVE"
+
+msgid "INVENTORY"
+msgstr "FELSZERELÉS"
+
+msgid "LOAD"
+msgstr "BETÖLTÉS"
+
+msgid "LOAD A GAME YOU HAVE SAVED"
+msgstr "MENTETT JÁTÉK BETÖLTÉSE"
+
+msgid "MALA ISLAND, THE MORNING AFTER"
+msgstr "MALA-SZIGET, MÁSNAP REGGEL"
+
+msgid "MOVE THE MOUSE LEFT AND RIGHT TO ADJUST THE VOLUME"
+msgstr "A HANGERŐT AZ EGÉR JOBBRA-BALRA MOZGATÁSÁVAL ÁLLÍTHATOD"
+
+msgid "NEW SAVED GAME"
+msgstr "ÚJ MENTÉS"
+
+msgid "NO"
+msgstr "NEM"
+
+msgid "NO GAMES HAVE BEEN SAVED"
+msgstr "MÉG NINCS MENTETT JÁTÉK"
+
+msgid "OPTIONS"
+msgstr "BEÁLLÍTÁSOK"
+
+msgid "OVERWRITE THIS GAME"
+msgstr "MENTÉS FELÜLÍRÁSA"
+
+msgid "PLAY"
+msgstr "JÁTÉK"
+
+msgid "PLAY CHAPTER %d"
+msgstr "%d. FEJEZET INDÍTÁSA"
+
+msgid "PLAY RUNAWAY FROM THE VERY BEGINNING"
+msgstr "A RUNAWAY INDÍTÁSA AZ ELEJÉRŐL"
+
+msgid "PREVIOUSLY ON RUNAWAY"
+msgstr "AZ ELŐZŐ RÉSZ TARTALMÁBÓL"
+
+msgid "RESTORE DEFAULT CONFIGURATION"
+msgstr "ALAPBEÁLLÍTÁSOK VISSZAÁLLÍTÁSA"
+
+msgid "SAVE"
+msgstr "MENTÉS"
+
+msgid "SAVE CURRENT CONFIGURATION"
+msgstr "BEÁLLÍTÁSOK MENTÉSE"
+
+msgid "SAVE CURRENT GAME OF RUNAWAY"
+msgstr "JELENLEGI JÁTÉKÁLLÁS MENTÉSE"
+
+msgid "SELECT A SAVE SLOT"
+msgstr "VÁLASZD KI A MENTÉS HELYÉT"
+
+msgid "SHOW CREDITS"
+msgstr "STÁBLISTA MEGTEKINTÉSE"
+
+msgid "TURN BRIAN ANTIALIAS OFF (SLOW COMPUTERS)"
+msgstr "BRIAN ÉLSIMÍTÁSÁNAK KIKAPCSOLÁSA (LASSÚ GÉP)"
+
+msgid "TURN BRIAN ANTIALIAS ON (FAST COMPUTERS)"
+msgstr "BRIAN ÉLSIMÍTÁSÁNAK BEKAPCSOLÁSA (GYORS GÉP)"
+
+msgid "TURN MUSIC OFF"
+msgstr "ZENE KIKAPCSOLÁSA"
+
+msgid "TURN MUSIC ON"
+msgstr "ZENE BEKAPCSOLÁSA"
+
+msgid "TURN SUBTITLES OFF"
+msgstr "FELIRATOK KIKAPCSOLÁSA"
+
+msgid "TURN SUBTITLES ON"
+msgstr "FELIRATOK BEKAPCSOLÁSA"
+
+#. Keyboard shortcut for exiting the game.
+msgid "X"
+msgstr "K"
+
+msgid "YES"
+msgstr "IGEN"
+
+msgid "YOU MAY NOT SAVE ANY MORE GAMES."
+msgstr "NINCS TÖBB SZABAD MENTÉSI HELY."
+
+msgid "antialiasing Brian OFF"
+msgstr "Brian élsimítása KI"
+
+msgid "antialiasing Brian ON"
+msgstr "Brian élsimítása BE"
+
+msgid "credits"
+msgstr "stáblista"
+
+msgid "default configuration"
+msgstr "alapbeállítások"
+
+msgid "high quality audio OFF"
+msgstr "jó hangminőség KI"
+
+msgid "high quality audio ON"
+msgstr "jó hangminőség BE"
+
+msgid "high quality video OFF"
+msgstr "jó képminőség KI"
+
+msgid "high quality video ON"
+msgstr "jó képminőség BE"
+
+msgid "music OFF"
+msgstr "zene KI"
+
+msgid "music ON"
+msgstr "zene BE"
+
+msgid "previously"
+msgstr "előzmények"
+
+msgid "save configuration"
+msgstr "beállítások mentése"
+
+msgid "subtitles OFF"
+msgstr "feliratok KI"
+
+msgid "subtitles ON"
+msgstr "feliratok BE"
+
+msgid "volume"
+msgstr "hangerő"
+
+# Keep the two room exits distinct from the menu's EXIT button.
+
+msgctxt "hotspot.3040.1"
+msgid "EXIT"
+msgstr "EXIT"
+
+msgctxt "hotspot.7020.1"
+msgid "EXIT"
+msgstr "EXIT"

@@ -35,7 +35,8 @@ static const int kAnimationFrameTime = 60;
 
 RunawayEngine::RunawayEngine(OSystem *system, Common::Language language, bool demo) : RunawayMenuEngine(system, "runaway2", demo ? 0 : kEpilogue),
 		_demo(demo), _restoredContent(!demo && ConfMan.getBool("restored_content")),
-		_strings(language), _random("runaway2"), _audio(_mixer, _random), _menu(_mixer, _strings, _audio, _buttons, _random) {
+		_strings(language), _random("runaway2"), _audio(_mixer, _random, _strings.windowsCodePage()),
+		_menu(_mixer, _strings, _audio, _buttons, _random) {
 }
 
 bool RunawayEngine::hasFeature(EngineFeature feature) const {
@@ -67,7 +68,7 @@ bool RunawayEngine::loadUI() {
 	if (!file.open("RESOURCE.000") || !file.seek(20) || file.readUint32LE() != 312 * 4 ||
 			!readRunawayIndexedChunk(file, 24, 312, 125, pixels) ||
 			!readRunawayIndexedChunk(file, 24, 312, 126, metrics) ||
-			!_font.loadTurtleDemo(Common::move(pixels), metrics) ||
+			!_font.loadTurtleDemo(Common::move(pixels), metrics, _strings.windowsCodePage()) ||
 			!readRunawayIndexedChunk(file, 24, 312, data.cursors, pixels) || !decodeRunawaySurface(pixels, 904, 540, _cursors) ||
 			!readRunawayIndexedChunk(file, 24, 312, data.bag, pixels) || !decodeRunawaySurface(pixels, 1024, 600, _bag))
 		return false;

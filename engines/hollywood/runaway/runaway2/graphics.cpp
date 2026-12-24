@@ -28,7 +28,7 @@
 
 namespace Hollywood {
 
-bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array<byte> &metrics) {
+bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array<byte> &metrics, Common::CodePage codePage) {
 	static const byte glyphs[] = {
 		190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
 		190, 190, 92, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190,
@@ -50,11 +50,21 @@ bool RunawayFont::loadTurtleDemo(Common::Array<byte> pixels, const Common::Array
 	if (metrics.size() != 191 * 7 || !load(Common::move(pixels), metrics, 4, Common::EN_ANY, 30))
 		return false;
 	memcpy(_glyphMap, glyphs, sizeof(_glyphMap));
+	if (codePage == Common::kWindows1250) {
+		// Double acute vowels in both Hungarian fonts.
+		_glyphMap[0xf5] = 160; // ő
+		_glyphMap[0xd5] = 161; // Ő
+		_glyphMap[0xfb] = 162; // ű
+		_glyphMap[0xdb] = 163; // Ű
+		_glyphMap[0x84] = 92;
+		_glyphMap[0x94] = 81;
+		_glyphMap['*'] = 117; // Use the middle dot for censored text.
+	}
 	_windowsGlyphs = true;
 	byte high[128];
 	for (uint i = 0; i < ARRAYSIZE(high); ++i)
 		high[i] = 128 + i;
-	_characters = Common::U32String((const char *)high, ARRAYSIZE(high), Common::kWindows1252);
+	_characters = Common::U32String((const char *)high, ARRAYSIZE(high), codePage);
 	return true;
 }
 
