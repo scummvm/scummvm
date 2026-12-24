@@ -768,8 +768,8 @@ CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 	COMMAND_OPCODE(inc);
 	COMMAND_OPCODE(dec);
 	COMMAND_OPCODE(ifeq);
-	COMMAND_OPCODE(iflt);
 	COMMAND_OPCODE(ifgt);
+	COMMAND_OPCODE(iflt);
 	COMMAND_OPCODE(let);
 	COMMAND_OPCODE(music);
 	COMMAND_OPCODE(fix);
