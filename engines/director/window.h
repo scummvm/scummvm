@@ -42,6 +42,7 @@ class Channel;
 class MacArchive;
 class Overview;
 struct OverviewClip;
+struct OverviewIcon;
 class Window;
 struct MacShape;
 struct LingoState;
@@ -116,6 +117,7 @@ public:
 	bool canDrawMember(CastMember *member);
 	void redrawMember(CastMember *member);
 	Common::Array<Channel *> getStageChannels() const;
+	void drawStage(Graphics::ManagedSurface *blitTo, const Common::Rect &rect);
 	void renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo = nullptr, bool invert = false, bool erase = false);
 	void invertChannel(Channel *channel, const Common::Rect &destRect);
 
@@ -250,6 +252,7 @@ public:
 	void startOverviewClips();
 	void stepOverviewClips();
 	void clearOverviewClips();
+	bool loadOverviewDocument(const OverviewIcon &icon, const Common::Path &path);
 
 	// lingo/lingo-object.cpp
 	Common::String asString() override;
@@ -296,6 +299,8 @@ private:
 	bool _overviewUsesTimer = false;		// The movie on the stage
 	bool _overviewIsStarting = false;
 	Common::Array<OverviewClip *> _overviewClips;
+	Graphics::ManagedSurface *_overviewDocument = nullptr;	// Below all sprites
+	Common::Point _overviewDocumentPos;
 	bool _overviewHasSound = false;		// Only this movie has sound, or none if it is nullptr
 	Movie *_overviewSoundMovie = nullptr;
 	Common::Point _overviewSound;			// Menu and number in it, if no movie has sound

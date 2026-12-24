@@ -22,6 +22,10 @@
 #include "common/macresman.h"
 #include "common/ptr.h"
 
+#include "common/formats/iff_container.h"
+
+#include "image/pict.h"
+
 #include "director/director.h"
 #include "director/archive.h"
 #include "director/cast.h"
@@ -208,6 +212,13 @@ bool Window::playOverviewColumn() {
 			case kOverviewSound:
 				_overviewSound = Common::Point(icon.values[0], icon.values[1]);
 				break;
+			case kOverviewMacPaint:
+			case kOverviewPict: {
+				const Common::Path path = findPath(icon.name, true, true, false, nullptr, folder);
+				if (path.empty() || !loadOverviewDocument(icon, path))
+					warning("Window::playOverviewColumn(): Cannot load document '%s'", icon.name.c_str());
+				break;
+			}
 			case kOverviewTimer:
 				_overviewSeconds = atoi(icon.name.c_str());
 				break;
@@ -231,11 +242,11 @@ bool Window::playOverviewColumn() {
 			}
 		}
 
-		if (movie.empty() && _overviewClips.empty())
+		if (movie.empty() && _overviewClips.empty() && !_overviewDocument)
 			continue;
 
 		if (movie.empty()) {
-			// The clips are on an empty stage. The overview itself is loaded as a movie without anything
+			// Clips and documents are on an empty stage. The overview itself is loaded as a movie without anything
 			movie = overview->_path;
 			_overviewRepeats = 1;
 		}
@@ -254,10 +265,65 @@ void Window::clearOverviewClips() {
 		delete clip;
 	}
 	_overviewClips.clear();
+	delete _overviewDocument;
+	_overviewDocument = nullptr;
 	_overviewHasSound = false;
 	_overviewSoundMovie = nullptr;
 	_overviewSound = Common::Point();
 	_resetScreen = true;
+}
+
+bool Window::loadOverviewDocument(const OverviewIcon &icon, const Common::Path &path) {
+	const int kHeaderSize = 512, kPaintWidth = 576, kPaintHeight = 720;
+	Common::ScopedPtr<Common::SeekableReadStream> stream(Common::MacResManager::openFileOrDataFork(path));
+	if (!stream || stream->size() <= kHeaderSize)
+		return false;
+
+	Graphics::ManagedSurface *document;
+	Common::Point origin;
+	if (icon.kind == kOverviewMacPaint) {
+		stream->seek(kHeaderSize);
+		Common::PackBitsReadStream bits(*stream);
+		document = new Graphics::ManagedSurface(kPaintWidth, kPaintHeight, _wm->_pixelformat);
+		for (int y = 0; y < kPaintHeight; y++) {
+			byte row[kPaintWidth / 8] = { 0 };
+			bits.read(row, sizeof(row));
+			for (int x = 0; x < kPaintWidth; x++)
+				document->setPixel(x, y, (row[x / 8] & (0x80 >> (x % 8))) ? _wm->_colorBlack : _wm->_colorWhite);
+		}
+	} else {
+		stream->seek(kHeaderSize + 2);
+		origin.y = stream->readSint16BE();
+		origin.x = stream->readSint16BE();
+		stream->seek(0);
+		Image::PICTDecoder pict;
+		if (!pict.loadStream(*stream) || !pict.getSurface())
+			return false;
+		const Graphics::Palette &palette = pict.getPalette();
+		Graphics::Surface *surface = pict.getSurface()->convertTo(_wm->_pixelformat, palette.data(), palette.size(),
+				_wm->getPalette(), _wm->getPaletteSize(), Graphics::kDitherNaive);
+		document = new Graphics::ManagedSurface();
+		document->copyFrom(*surface);
+		surface->free();
+		delete surface;
+	}
+
+	delete _overviewDocument;
+	_overviewDocument = document;
+	// The icon has the point of the document which is at the top left of the stage
+	_overviewDocumentPos = origin - Common::Point(icon.values[1], icon.values[0]);
+	return true;
+}
+
+void Window::drawStage(Graphics::ManagedSurface *blitTo, const Common::Rect &rect) {
+	blitTo->fillRect(rect, _stageColor);
+	if (_overviewDocument) {
+		Common::Rect source = rect;
+		source.translate(-_overviewDocumentPos.x, -_overviewDocumentPos.y);
+		source.clip(_overviewDocument->getBounds());
+		if (!source.isEmpty())
+			blitTo->simpleBlitFrom(*_overviewDocument, source, _overviewDocumentPos + Common::Point(source.left, source.top));
+	}
 }
 
 static bool hasSoundInScore(const Score *score) {
