@@ -396,6 +396,30 @@ void Window::moveInner(const Common::Point &pos) {
 	_window->setInnerDimensions(rect);
 }
 
+int Window::getIdleHandlerPeriod() const {
+	if (_idleHandlerPeriod != -1)
+		return _idleHandlerPeriod;
+	return g_director->getVersion() >= 700 ? 1 : 0;
+}
+
+void Window::setIdleHandlerPeriod(int period) {
+	_idleHandlerPeriod = period;
+	_idleHandlerNextTime = 0;
+}
+
+bool Window::isIdleDue() {
+	const int period = getIdleHandlerPeriod();
+	// We don't step faster than once per tick, waiting for it would lose every other one
+	if (period <= 1)
+		return true;
+
+	const uint32 now = g_system->getMillis();
+	if (now < _idleHandlerNextTime)
+		return false;
+	_idleHandlerNextTime = now + period * 16;	// Director counts 16 ms for a tick here
+	return true;
+}
+
 Datum Window::getStageRect() {
 	ensureMovieIsLoaded();
 

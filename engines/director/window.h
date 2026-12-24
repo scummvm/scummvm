@@ -134,6 +134,9 @@ public:
 	DirectorEngine *getVM() const { return _vm; }
 	Graphics::MacWindow *getMacWindow() const { return _window; }
 	Movie *getCurrentMovie() const { return _currentMovie; }
+	int getIdleHandlerPeriod() const;
+	void setIdleHandlerPeriod(int period);
+	bool isIdleDue();	// Starts the next period if it is
 	// Temporarily retarget the current movie when stepping an embedded movie
 	// so getCurrentMovie()-based context (go, globals, events) points at it.
 	void setCurrentMovie(Movie *movie) { _currentMovie = movie; }
@@ -245,6 +248,8 @@ public:
 	MovieReference _nextMovie;
 	Common::List<MovieReference> _movieStack;
 	bool _newMovieStarted;
+	int _idleHandlerPeriod = -1;	// In ticks, -1 if no script has set it
+	uint32 _idleHandlerNextTime = 0;
 	bool _newMovieFirstDraw;
 	bool _skipFrameAdvance;
 	bool _resetScreen;

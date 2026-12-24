@@ -223,7 +223,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		}
 
 		// TODO: In the original, these events are generated only
-		// along with the kEventIdle event which depends on the idleHandlerPeriod property
+		// along with the kEventIdle event, see Window::isIdleDue()
 		if (g_director->getVersion() >= 500) {
 
 			// In D5, these events are only generated if a mouse button is pressed

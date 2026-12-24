@@ -681,6 +681,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 	case kTheFullColorPermit:
 		d = 1;					// We always allow it in ScummVM
 		break;
+	case kTheIdleHandlerPeriod:
+		d = g_director->getCurrentWindow()->getIdleHandlerPeriod();
+		break;
 	case kTheIdleLoadMode:
 		d = _idleLoadMode;
 		break;
@@ -1373,6 +1376,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 	case kTheFullColorPermit:
 		// No op in ScummVM. We always allow it
+		break;
+	case kTheIdleHandlerPeriod:
+		g_director->getCurrentWindow()->setIdleHandlerPeriod(d.asInt());
 		break;
 	case kTheIdleLoadMode:
 		_idleLoadMode = d.asInt();
