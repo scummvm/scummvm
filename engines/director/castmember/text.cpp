@@ -181,6 +181,7 @@ TextCastMember::TextCastMember(Cast *cast, uint16 castId, TextCastMember &source
 	_textHeight = source._textHeight;
 
 	_fontId = source._fontId;
+	_emptyFontId = source._emptyFontId;
 	_fontSize = source._fontSize;
 	_textType = source._textType;
 	_textAlign = source._textAlign;
@@ -298,8 +299,13 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 	if (isDefault) {
 		if (g_director->getPlatform() == Common::kPlatformMacintosh)
 			_fontId = Graphics::kMacFontGeneva;
-		else if (g_director->getVersion() >= 400)
-			_fontId = _cast->getMappedFont(1);
+		else {
+			// Typed text is always Arial, only text set by Lingo gets the mapped font
+			_fontId = _emptyFontId = _cast->getMappedFont(1);
+			int arial = g_director->_wm->_fontMan->registerWindowsFont("Arial");
+			if (arial != -1)
+				_fontId = arial;
+		}
 		_fontSize = 12;
 		_textSlant = 0;
 		_ftext = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
@@ -481,6 +487,11 @@ void TextCastMember::setRawText(const Common::String &text) {
 	_rtext = text;
 	_ptext = Common::U32String(text);
 
+	if (_emptyFontId && !text.empty()) {
+		_fontId = _emptyFontId;
+		_emptyFontId = 0;
+	}
+
 	// If text has changed, use the cached formatting from first STXT in this castmember.
 	Common::U32String formatting = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
 	_ftext = formatting + _ptext;
@@ -573,6 +584,7 @@ void TextCastMember::setTextFont(const Common::String &fontName) {
 	if (!target)
 		return;
 	_fontId = getFontId(fontName);
+	_emptyFontId = 0;
 	target->enforceTextFont(_fontId);
 	_ftext = target->getTextChunk(0, 0, -1, -1, true);
 	updateHeight();

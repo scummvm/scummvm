@@ -116,6 +116,7 @@ public:
 	uint16 _textHeight;
 
 	uint32 _fontId;
+	uint16 _emptyFontId = 0;	// Font for text set by Lingo, if the field was empty in the file
 	uint16 _height;
 	uint16 _ascent;
 	uint16 _fontSize;
