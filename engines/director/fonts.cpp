@@ -63,6 +63,19 @@ void Cast::loadFontMap(Common::SeekableReadStreamEndian &stream) {
 	}
 }
 
+uint16 Cast::getMappedFont(uint16 id) const {
+	if (_fontMap.contains(id))
+		return _fontMap[id]->toFont;
+
+	// Windows does not know the number of a Mac font
+	if (_vm->getPlatform() == Common::kPlatformWindows && _vm->getVersion() >= 400) {
+		int windowsFont = _vm->_wm->_fontMan->registerWindowsFont("Arial");
+		if (windowsFont != -1)
+			return windowsFont;
+	}
+	return id;
+}
+
 void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 	if (stream.size() == 0)
 		return;

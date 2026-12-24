@@ -298,8 +298,8 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 	if (isDefault) {
 		if (g_director->getPlatform() == Common::kPlatformMacintosh)
 			_fontId = Graphics::kMacFontGeneva;
-		else if (_cast->_fontMap.contains(Graphics::kMacFontGeneva))
-			_fontId = _cast->_fontMap[Graphics::kMacFontGeneva]->toFont;
+		else if (g_director->getVersion() >= 400)
+			_fontId = _cast->getMappedFont(1);
 		_fontSize = 12;
 		_textSlant = 0;
 		_ftext = Common::String::format("\001\016%04x%02x%04x%04x%04x%04x", _fontId, _textSlant, _fontSize, _fgpalinfo1, _fgpalinfo2, _fgpalinfo3);
@@ -554,7 +554,7 @@ static uint16 getFontId(const Common::String &fontName) {
 	Graphics::MacFontManager *fontMan = g_director->_wm->_fontMan;
 	int id = -1;
 	if (g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() >= 400)
-		id = fontMan->registerWindowsFont(fontName);
+		id = fontMan->registerWindowsFont(fontName, "System");	// Unlike in the font map
 	return id != -1 ? id : fontMan->getFontIdByName(fontName);
 }
 

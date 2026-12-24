@@ -129,6 +129,7 @@ public:
 	CastMember *setCastMember(int castId, CastMember *cast);
 	// Replaces the slot by an empty member, returns nullptr for unknown types
 	CastMember *createCastMember(int castId, const Common::String &type);
+	uint16 getMappedFont(uint16 id) const;
 	bool duplicateCastMember(CastMember *source, CastMemberInfo *info, int targetId);
 	bool eraseCastMember(int castId);
 	CastMember *getCastMember(int castId, bool load = true);
