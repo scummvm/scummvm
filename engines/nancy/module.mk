@@ -256,6 +256,12 @@ MODULE_OBJS += \
 endif
 endif
 
+# The cheat sheet of Nancy1-18 is an ImGui window
+ifdef USE_IMGUI
+MODULE_OBJS += \
+  cheatsheet.o
+endif
+
 # This module can be built as a plugin
 ifeq ($(ENABLE_NANCY), DYNAMIC_PLUGIN)
 PLUGIN := 1

@@ -92,6 +92,7 @@ struct INVD;
 struct PCUI;
 struct VIEW;
 struct ScriptBootData;
+class CheatSheet;
 
 class ResourceManager;
 class IFF;
@@ -147,6 +148,17 @@ public:
 	// The name of an inventory item, from wherever the game keeps it: the inventory
 	// data, Nancy17's item table, or Nancy16's list of names next to the event flags
 	Common::String getItemName(uint itemID) const;
+
+	// The Vampire Diaries and Nancy1-18: the cheat sheet, an ImGui window that only
+	// builds with ImGui have. It opens on a page given as a CheatSheet::Page. While
+	// it is open the game stands still, and updateCheatSheet() takes the place of
+	// the scene's frame.
+	void openCheatSheet(uint page);
+	bool isCheatSheetOpen() const;
+	void updateCheatSheet();
+#ifdef USE_IMGUI
+	void drawCheatSheet();
+#endif
 
 	// The slot of the saved game with this name, or -1. The autosave doesn't count.
 	int findSaveSlot(const Common::String &name) const;
@@ -280,6 +292,12 @@ private:
 	Common::String _playerCharacterDesigns[kMaxPlayerCharacters];
 
 	Common::String _saveName;
+
+#ifdef USE_IMGUI
+	CheatSheet *_cheatSheet = nullptr;
+	PauseToken _cheatSheetPause;
+	bool _wasCursorShown = false;	// before the sheet hid it
+#endif
 
 	const byte _datFileMajorVersion;
 	const byte _datFileMinorVersion;

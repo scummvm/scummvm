@@ -137,9 +137,17 @@ public:
 	void setLoadName(const Common::String &name) { _loadName = name; }
 	const Common::String &getLoadName() const { return _loadName; }
 
-	// Nancy20: the cheat mode of the original, which the scripts use for views
-	// made for debugging the puzzles. Only the console turns it on.
+	// The cheat mode of the originals, which Ctrl+Shift+Tab turns on or off. It
+	// lets C open the cheat dialog, and Nancy20's scripts use it for views made
+	// for debugging the puzzles.
 	void setCheatMode(bool isOn) { _isCheatMode = isOn; }
+
+	// Opens the cheat sheet at the start of the next frame, on a page given as a
+	// CheatSheet::Page
+	void requestCheatSheet(uint page) {
+		_isCheatSheetRequested = true;
+		_cheatSheetPage = page;
+	}
 	bool isCheatMode() const { return _isCheatMode; }
 
 	// Nancy16: lists of movies left under the name of the movie or puzzle that plays
@@ -287,6 +295,11 @@ public:
 	uint16 getDifficulty() const { return _difficulty; }
 
 	byte getHintsRemaining() const { return _hintsRemaining[_difficulty]; }
+	uint16 getHintsRemaining(uint difficulty) const { return difficulty < _hintsRemaining.size() ? _hintsRemaining[difficulty] : 0; }
+	void setHintsRemaining(uint difficulty, uint16 count) {
+		if (difficulty < _hintsRemaining.size())
+			_hintsRemaining[difficulty] = count;
+	}
 	void useHint(uint16 characterID, uint16 hintID);
 
 	void requestStateChange(NancyState::NancyState state) { _gameStateRequested = state; }
@@ -450,6 +463,11 @@ private:
 #endif
 	void run();
 	void handleInput();
+
+	// The Vampire Diaries and Nancy1-16: the keys of the cheat mode. C asks for
+	// the cheat sheet, which opens at the start of the next frame; returns whether
+	// it was asked for.
+	bool handleCheatSheetKeys(const NancyInput &input);
 
 	// Nancy 11+ AR 69. Advances all running software timers (stored as TimerData
 	// puzzle data) and fires any whose configured duration has just elapsed.
@@ -641,6 +659,8 @@ private:
 	bool _isLoadingSecondChance = false;
 	Common::String _loadName;
 	bool _isCheatMode = false;
+	bool _isCheatSheetRequested = false;
+	uint _cheatSheetPage = 0;
 
 	Common::HashMap<Common::String, Common::Array<Common::String>, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _moviePlaylists;
 

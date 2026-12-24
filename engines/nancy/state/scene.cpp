@@ -25,6 +25,7 @@
 #include "common/random.h"
 
 #include "engines/nancy/nancy.h"
+#include "engines/nancy/cheatsheet.h"
 #include "engines/nancy/resource/iff.h"
 #include "engines/nancy/input.h"
 #include "engines/nancy/sound.h"
@@ -2601,6 +2602,20 @@ void Scene::run() {
 		return;
 	}
 
+	// The cheat sheet opens between two frames, and the game stands still while
+	// it is open. What it changes, like the scene, is in place before anything
+	// runs again.
+	if (_isCheatSheetRequested) {
+		_isCheatSheetRequested = false;
+		g_nancy->openCheatSheet(_cheatSheetPage);
+		return;
+	}
+
+	if (g_nancy->isCheatSheetOpen()) {
+		g_nancy->updateCheatSheet();
+		return;
+	}
+
 	// Up to Nancy20, a pause stops the clock of the whole game. Later games
 	// stop what runs in the game window, and the in-game time.
 	const bool isClockStopped = _isGamePaused && g_nancy->getGameType() <= kGameTypeNancy20;
@@ -2993,6 +3008,23 @@ void Scene::closeActivePopups() {
 	if (_cellPhonePopup.isVisible())    _cellPhonePopup.close();
 }
 
+// Ctrl+Shift+Tab, or Ctrl+Shift+Backspace in The Vampire Diaries, turns the
+// cheat mode on or off. With it on, C asks for the cheat sheet, as long as no
+// menu has paused the game.
+bool Scene::handleCheatSheetKeys(const NancyInput &input) {
+	const Common::KeyCode toggleKey = g_nancy->getGameType() == kGameTypeVampire ? Common::KEYCODE_BACKSPACE : Common::KEYCODE_TAB;
+	for (const Common::KeyState &key : input.otherKbdInput) {
+		if (key.keycode == toggleKey && (key.flags & Common::KBD_CTRL) && (key.flags & Common::KBD_SHIFT)) {
+			_isCheatMode = !_isCheatMode;
+		} else if (key.keycode == Common::KEYCODE_c && _isCheatMode && !_isGamePaused) {
+			requestCheatSheet(CheatSheet::kPageGeneral);
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void Scene::handleInput() {
 	// While a UI prep scene is running the player shouldn't be able to interact
 	// with the (hidden, videoless) prep scenes. Swallow all input until the
@@ -3008,6 +3040,10 @@ void Scene::handleInput() {
 	}
 
 	NancyInput input = g_nancy->_input->getInput();
+
+	if (g_nancy->getGameType() <= kGameTypeNancy16 && handleCheatSheetKeys(input)) {
+		return;
+	}
 
 #ifdef ENABLE_NANCY_V5
 	if (g_nancy->getGameType() >= kGameTypeNancy26) {

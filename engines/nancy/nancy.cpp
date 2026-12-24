@@ -31,9 +31,12 @@
 #include "engines/metaengine.h"
 #include "engines/savestate.h"
 
+#include "graphics/cursorman.h"
+
 #include "gui/message.h"
 
 #include "engines/nancy/nancy.h"
+#include "engines/nancy/cheatsheet.h"
 #include "engines/nancy/resource/resource.h"
 #include "engines/nancy/resource/cif.h"
 #include "engines/nancy/resource/iff.h"
@@ -88,6 +91,10 @@ NancyEngine::NancyEngine(GameType type, OSystem *syst, const ADGameDescription *
 }
 
 NancyEngine::~NancyEngine() {
+#ifdef USE_IMGUI
+	delete _cheatSheet;
+#endif
+
 	destroyState(NancyState::kLogo);
 	destroyState(NancyState::kCredits);
 	destroyState(NancyState::kMap);
@@ -521,6 +528,70 @@ Common::String NancyEngine::getItemName(uint itemID) const {
 	return names && itemID < names->itemNames.size() ? names->itemNames[itemID] : "Invalid";
 }
 
+#ifdef USE_IMGUI
+static void drawCheatSheetWindow() {
+	g_nancy->drawCheatSheet();
+}
+
+void NancyEngine::drawCheatSheet() {
+	if (_cheatSheet) {
+		_cheatSheet->draw();
+	} else {
+		CheatSheet::drawClosed();
+	}
+}
+#endif
+
+void NancyEngine::openCheatSheet(uint page) {
+#ifdef USE_IMGUI
+	if (_cheatSheet) {
+		return;
+	}
+
+	_cheatSheet = new CheatSheet((CheatSheet::Page)page);
+	_cheatSheetPause = pauseEngine();
+
+	// ImGui shows the cursor of the system over its window instead
+	_wasCursorShown = CursorMan.isVisible();
+	CursorMan.showMouse(false);
+#else
+	debug("The cheat sheet needs a build with ImGui");
+#endif
+}
+
+bool NancyEngine::isCheatSheetOpen() const {
+#ifdef USE_IMGUI
+	return _cheatSheet != nullptr;
+#else
+	return false;
+#endif
+}
+
+// What the buttons of the sheet asked for gets done between two frames of the game
+void NancyEngine::updateCheatSheet() {
+#ifdef USE_IMGUI
+	if (!_cheatSheet) {
+		return;
+	}
+
+	_cheatSheet->update();
+	if (!_cheatSheet->isClosed()) {
+		return;
+	}
+
+	const bool isCheatLoadRequested = _cheatSheet->isCheatLoadRequested();
+	delete _cheatSheet;
+	_cheatSheet = nullptr;
+	_cheatSheetPause.clear();
+	CursorMan.showMouse(_wasCursorShown);
+	_input->forceCleanInput();
+
+	if (isCheatLoadRequested) {
+		loadGameState(findSaveSlot(CheatSheet::getCheatSaveName()));
+	}
+#endif
+}
+
 int NancyEngine::findSaveSlot(const Common::String &name) const {
 	SaveStateList saves = getMetaEngine()->listSaves(ConfMan.getActiveDomainName().c_str());
 	for (const SaveStateDescriptor &save : saves) {
@@ -623,6 +694,16 @@ void NancyEngine::addDeferredLoader(Common::SharedPtr<DeferredLoader> &loaderPtr
 
 Common::Error NancyEngine::run() {
 	setDebugger(new NancyConsole());
+
+#ifdef USE_IMGUI
+	// The Vampire Diaries and Nancy1-18: the window of the cheat sheet
+	if (getGameType() <= kGameTypeNancy18) {
+		ImGuiCallbacks callbacks;
+		callbacks.init = CheatSheet::initImGui;
+		callbacks.render = drawCheatSheetWindow;
+		_system->setImGuiCallbacks(callbacks);
+	}
+#endif
 
 	// Set the default number of saves for earlier games
 	if (!ConfMan.hasKey("nancy_max_saves", ConfMan.getActiveDomainName())) {
@@ -758,6 +839,10 @@ Common::Error NancyEngine::run() {
 			}
 		}
 	}
+
+#ifdef USE_IMGUI
+	_system->setImGuiCallbacks(ImGuiCallbacks());
+#endif
 
 	return Common::kNoError;
 }
