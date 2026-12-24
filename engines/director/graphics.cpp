@@ -650,7 +650,10 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	case kInkTypeNotTrans:
 	case kInkTypeNotReverse:
 	case kInkTypeNotGhost:
-		return;
+		if (d->getVersion() >= 100)
+			return;
+		// VideoWorks uses the pen modes for all inks
+		// fall through
 	case kInkTypeReverse:
 		ms->foreColor = colorBlack;
 		ms->backColor = colorWhite;
