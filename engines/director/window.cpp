@@ -406,14 +406,20 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 }
 
 // The box in the lower right corner of a resizable window lies above the movie. D4 does not have it.
-// shortcut: windows cannot be resized with it
-void Window::drawSizeBox() {
+static const int kSizeBoxSize = 15;
+
+bool Window::hasSizeBox() const {
 	const Common::Platform platform = g_director->getPlatform();
-	if (_isStage || (platform != Common::kPlatformMacintosh && platform != Common::kPlatformWindows) || g_director->getVersion() < 500 ||
-			!_window->isTitleVisible() || (_windowType != -1 && _windowType != 0 && _windowType != 8))
+	return !_isStage && (platform == Common::kPlatformMacintosh || platform == Common::kPlatformWindows) && g_director->getVersion() >= 500 &&
+			_window->isTitleVisible() && (_windowType == -1 || _windowType == 0 || _windowType == 8);
+}
+
+void Window::drawSizeBox() {
+	if (!hasSizeBox())
 		return;
 
-	const int size = 15;
+	const Common::Platform platform = g_director->getPlatform();
+	const int size = kSizeBoxSize;
 	Graphics::ManagedSurface *surface = _window->getSurface();
 	Graphics::MacWindowManager *wm = g_director->_wm;
 	const Common::Rect box(surface->w - size, surface->h - size, surface->w, surface->h);
@@ -777,6 +783,10 @@ void Window::updateBorderType() {
 	} else {
 		_window->setBorderType(MAX(0, MIN(_windowType, 16)));
 	}
+
+	// shortcut: the frames of Windows can only be resized with the size box, and have no maximize button
+	_window->setSizeBox(hasSizeBox() ? kSizeBoxSize : 0);
+	_window->setZoomable(!_isStage && g_director->getPlatform() == Common::kPlatformMacintosh && _window->isTitleVisible() && (_windowType == 8 || _windowType == 12));
 }
 
 void Window::loadNewSharedCast(Cast *previousSharedCast) {
