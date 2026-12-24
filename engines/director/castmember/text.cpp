@@ -349,7 +349,9 @@ bool textWindowCallback(Graphics::WindowClick click, Common::Event &event, void 
 Graphics::MacWidget *TextCastMember::createWindowOrWidget(Common::Rect &bbox, Common::Rect dims, Graphics::MacFont *macFont) {
 	Graphics::MacText *widget = nullptr;
 
-	int maxWidth = _initialRect.width() + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
+	// VideoWorks fits the text into the sprite
+	const int textWidth = _cast->_version < kFileVer100 ? dims.width() : _initialRect.width();
+	int maxWidth = textWidth + _borderSize * 2 + _gutterSize * 2 + _boxShadow;
 	const bool fixedDims = _textType == kTextTypeFixed || _textType == kTextTypeScrolling || (_textType == kTextTypeLimit && g_director->getVersion() >= 400);
 	// Scripts can set a negative size, which shows nothing
 	const int width = MAX<int>(dims.width(), 0), height = MAX<int>(dims.height(), 0);
@@ -383,7 +385,9 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 	switch (type) {
 	case kCastText:
 		// for mactext, we can expand now, but we can't shrink. so we may pass the small size when we have adjustToFit text style
-		if (_textType == kTextTypeAdjustToFit) {
+		if (_cast->_version < kFileVer100) {
+			// The size of the sprite
+		} else if (_textType == kTextTypeAdjustToFit) {
 			if (g_director->getVersion() >= 400) {	// The place in the score does not count
 				dims.setWidth(_initialRect.width());
 				dims.setHeight(_initialRect.height());
