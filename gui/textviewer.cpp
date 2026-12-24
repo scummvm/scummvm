@@ -42,6 +42,37 @@ namespace GUI {
 #define kPadX 0.05
 #define kPadY 0.05
 
+/**
+ * Takes the keyboard focus for the text, which the dialog draws itself, so
+ * that the keys scroll it only while it has the focus
+ */
+class TextViewerPanel : public Widget {
+public:
+	TextViewerPanel(TextViewerDialog *viewer) : Widget(viewer, 0, 0, 1, 1), _viewer(viewer) {}
+
+	bool wantsFocus() override { return true; }
+	bool handleKeyDown(Common::KeyState state) override { return _viewer->scrollForKey(state); }
+
+	Common::U32String getSpokenDescription() const override {
+		// I18N: Spoken by text-to-speech for the kind of control a block of text is
+		return composeSpokenDescription(Common::U32String(), _c("text", "text-to-speech"), _viewer->getVisibleText());
+	}
+
+protected:
+	void drawWidget() override {
+		// Show the keyboard focus with a frame, as around a list
+		if (_hasFocus)
+			g_gui.theme()->drawWidgetBackground(Common::Rect(_x, _y, _x + _w, _y + _h), ThemeEngine::kWidgetBackgroundBorder);
+	}
+
+	// The text is drawn by the dialog, over the frame
+	void receivedFocusWidget() override { g_gui.scheduleTopDialogRedraw(); }
+	void lostFocusWidget() override { g_gui.scheduleTopDialogRedraw(); }
+
+private:
+	TextViewerDialog *_viewer;
+};
+
 TextViewerDialog::TextViewerDialog(const Common::Path &fname)
 	: Dialog(0, 0, 1, 1), _fname(fname) {
 	_font = &g_gui.getFont(ThemeEngine::kFontStyleConsole);
@@ -51,6 +82,8 @@ TextViewerDialog::TextViewerDialog(const Common::Path &fname)
 	// Add scrollbar
 	_scrollBar = new ScrollBarWidget(this, 0, 0, 1, 1);
 	_scrollBar->setTarget(this);
+
+	_textPanel = new TextViewerPanel(this);
 
 	// I18N: Close dialog button
 	_closeButton = new ButtonWidget(this, 0, 0, 1, 1, _("Close"), Common::U32String(), kCloseCmd);
@@ -149,6 +182,9 @@ void TextViewerDialog::reflowLayout() {
 
 	_scrollBar->setPos(_w - scrollbarWidth - 1, 0);
 	_scrollBar->setSize(scrollbarWidth, _h - buttonOffset);
+
+	_textPanel->setPos(_padX / 2, _padY / 2);
+	_textPanel->setSize(_w - scrollbarWidth - _padX, _linesPerPage * _lineHeight + _padY);
 }
 
 void TextViewerDialog::open() {
@@ -220,11 +256,10 @@ void TextViewerDialog::handleMouseWheel(int x, int y, int direction) {
 	_scrollBar->handleMouseWheel(x, y, direction);
 }
 
-void TextViewerDialog::handleKeyDown(Common::KeyState state) {
+bool TextViewerDialog::scrollForKey(const Common::KeyState &state) {
+	const int oldPos = _currentPos;
+
 	switch (state.keycode) {
-	case Common::KEYCODE_ESCAPE:
-		close();
-		break;
 	case Common::KEYCODE_UP:
 		_currentPos--;
 		break;
@@ -244,7 +279,7 @@ void TextViewerDialog::handleKeyDown(Common::KeyState state) {
 		_currentPos += _linesPerPage;
 		break;
 	default:
-		return;
+		return false;
 	}
 
 	if (_currentPos < 0) {
@@ -254,7 +289,45 @@ void TextViewerDialog::handleKeyDown(Common::KeyState state) {
 		_currentPos = MAX<int32>(_linesArray.size() - _linesPerPage, 0);
 	}
 
+	if (_currentPos == oldPos)
+		return true;
+
 	drawDialog(kDrawLayerForeground);
+
+	// Read what came into view: the new line when scrolling by one, or else
+	// the whole page
+	const int lastVisible = MIN<int>(_currentPos + _linesPerPage, _linesArray.size()) - 1;
+	Common::U32String text;
+	if (_currentPos == oldPos - 1)
+		text = getLinesText(_currentPos, _currentPos);
+	else if (_currentPos == oldPos + 1)
+		text = getLinesText(lastVisible, lastVisible);
+	else
+		text = getLinesText(_currentPos, lastVisible);
+
+	if (!text.empty())
+		read(text);
+	return true;
+}
+
+Common::U32String TextViewerDialog::getVisibleText() const {
+	return getLinesText(_currentPos, MIN<int>(_currentPos + _linesPerPage, _linesArray.size()) - 1);
+}
+
+Common::U32String TextViewerDialog::getLinesText(int first, int last) const {
+	Common::U32String text;
+	for (int i = first; i <= last; ++i) {
+		if (_linesArray[i].empty())
+			continue;
+		if (!text.empty())
+			text += Common::U32String("\n");
+		text += Common::U32String(_linesArray[i]);
+	}
+	return text;
+}
+
+Common::U32String TextViewerDialog::getSpokenDescription() const {
+	return Common::U32String(_fname.baseName());
 }
 
 

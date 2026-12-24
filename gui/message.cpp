@@ -195,6 +195,13 @@ MessageDialog::MessageDialog(const Common::U32String &message,
 	init(message, defaultButton, altButtons, alignment, nullptr, Common::U32String());
 }
 
+Common::U32String MessageDialog::getSpokenDescription() const {
+	Common::U32String description = _message;
+	if (_extraMessage && !_extraMessage->getLabel().empty())
+		description += Common::U32String("\n") + _extraMessage->getLabel();
+	return description;
+}
+
 void MessageDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 data) {
 	if (cmd == kDefaultCmd) {
 		setResult(kMessageOK);

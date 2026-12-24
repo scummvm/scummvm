@@ -85,6 +85,7 @@ public:
 	InfoDialog(ScummEngine *scumm, int res);
 
 	void setInfoText(const U32String &message);
+	U32String getSpokenDescription() const override { return _message; }
 
 	void handleMouseDown(int x, int y, int button, int clickCount) override {
 		setResult(0);
@@ -145,6 +146,7 @@ public:
 	void handleKeyDown(Common::KeyState state) override;
 
 	void reflowLayout() override;
+	Common::U32String getSpokenDescription() const override;
 
 protected:
 	enum {
@@ -203,6 +205,7 @@ public:
 	LoomTownsDifficultyDialog();
 
 	int getSelectedDifficulty() const { return _difficulty; }
+	Common::U32String getSpokenDescription() const override { return _description; }
 protected:
 	void handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) override;
 
@@ -214,6 +217,7 @@ private:
 	};
 
 	int _difficulty;
+	Common::U32String _description;
 };
 
 /**

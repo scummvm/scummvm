@@ -64,6 +64,7 @@ public:
 	void apply() override;
 	void close() override;
 	void handleCommand(CommandSender *sender, uint32 cmd, uint32 data) override;
+	Common::U32String getSpokenDescription() const override;
 
 protected:
 	void setupGraphicsTab() override;

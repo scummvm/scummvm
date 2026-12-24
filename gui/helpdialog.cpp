@@ -156,4 +156,9 @@ void HelpDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 data) {
 	}
 }
 
+Common::U32String HelpDialog::getSpokenDescription() const {
+	// I18N: Spoken by text-to-speech when the help dialog opens
+	return _c("Help", "text-to-speech");
+}
+
 } // End of namespace GUI

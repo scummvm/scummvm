@@ -3887,4 +3887,9 @@ bool OptionsDialog::testGraphicsSettings() {
 	return retval;
 }
 
+Common::U32String GlobalOptionsDialog::getSpokenDescription() const {
+	// I18N: Spoken by text-to-speech when the global options dialog opens
+	return _c("Global Options", "text-to-speech");
+}
+
 } // End of namespace GUI

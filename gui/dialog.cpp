@@ -73,10 +73,32 @@ int Dialog::runModal() {
 
 void Dialog::open() {
 	_result = 0;
-	_visible = true;
 	g_gui.openDialog(this);
 
+	// Give the focus before showing the dialog, so that the focused widget is
+	// announced after what the dialog says, as screen readers do
 	setDefaultFocusedWidget();
+	_visible = true;
+
+	const Common::U32String description = getSpokenDescription();
+	if (!description.empty())
+		read(description);
+
+	if (_focusedWidget)
+		_focusedWidget->readDescription(description.empty() ? Common::TextToSpeechManager::INTERRUPT_NO_REPEAT : Common::TextToSpeechManager::QUEUE);
+}
+
+Common::U32String Dialog::getSpokenDescription() const {
+	for (const Widget *w = _firstWidget; w; w = w->_next) {
+		if (w->_type != kStaticTextWidget || !w->isVisible())
+			continue;
+
+		const Common::String &name = w->getName();
+		if (name.hasSuffix(".Title") || name.hasSuffix(".Headline"))
+			return static_cast<const StaticTextWidget *>(w)->getLabel();
+	}
+
+	return Common::U32String();
 }
 
 void Dialog::close() {

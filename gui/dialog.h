@@ -80,6 +80,13 @@ public:
 
 	void	releaseFocus() override;
 	void	setFocusWidget(Widget *widget);
+
+	/**
+	 * Describe this dialog for text-to-speech when it opens, such as the
+	 * message it shows. Defaults to its title: the text its layout names
+	 * Title or Headline.
+	 */
+	virtual Common::U32String getSpokenDescription() const;
 	Widget *getFocusWidget() override { return _focusedWidget; }
 
 	bool isDragging() const { return _dragWidget != nullptr; }

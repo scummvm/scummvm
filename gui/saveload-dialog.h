@@ -194,6 +194,7 @@ public:
 	void setTargetSlot(int slot) { _targetSlot = slot; }
 
 	void open() override;
+	Common::U32String getSpokenDescription() const override { return _title->getLabel(); }
 protected:
 	void handleCommand(CommandSender *sender, uint32 cmd, uint32 data) override;
 private:
