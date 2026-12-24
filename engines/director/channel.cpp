@@ -93,6 +93,7 @@ Channel& Channel::operator=(const Channel &channel) {
 	_movieTime = channel._movieTime;
 	_startTime = channel._startTime;
 	_stopTime = channel._stopTime;
+	_lastPosition = channel._lastPosition;
 
 	_filmLoopFrame = channel._filmLoopFrame;
 
@@ -524,7 +525,16 @@ void Channel::setCast(CastMemberID memberID) {
 	// dimensions. In puppet mode Lingo can first change the
 	// dimensions of the sprite, -then- change the cast ID, and expect
 	// those custom dimensions to stick around.
+	const bool wasEmpty = !_sprite->_castId.member;
 	_sprite->setCast(memberID, !_sprite->_stretch);
+
+	// Until D6 a sprite recorded into an empty channel is black on white and at the place of the last one
+	if (wasEmpty && _sprite->_castId.member && _score && _score->isRecording() && g_director->getVersion() < 700) {
+		if (_sprite->getPosition() == Common::Point())
+			_sprite->setPosition(_lastPosition.x, _lastPosition.y);
+		if (_sprite->_foreColor == g_director->_wm->_colorWhite && _sprite->_backColor == g_director->_wm->_colorWhite)
+			_sprite->_foreColor = g_director->_wm->_colorBlack;
+	}
 
 	// Duplicate of the special cases in setClean.
 	// Maybe it makes sense to force setClean to use setCast instead?
@@ -767,6 +777,9 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 
 	if (_startFrame != nextSprite->_spriteInfo.startFrame || _sprite->_castId != nextSprite->_castId)
 		_xtraData = Datum();
+
+	if (_sprite->_castId.member && !nextSprite->_castId.member)
+		_lastPosition = _sprite->getPosition();
 
 	_sprite->replaceFrom(nextSprite);
 

@@ -130,6 +130,7 @@ public:
 	int _movieTime;
 	int _startTime;
 	int _stopTime;
+	Common::Point _lastPosition; // Of the last sprite with a member
 
 	// Used in film loops
 	uint _filmLoopFrame;
