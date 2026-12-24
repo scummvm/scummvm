@@ -198,6 +198,7 @@ bool MacFontFamily::load(Common::SeekableReadStream &stream) {
 		/*uint8 italicIndex =*/ stream.readSByte();
 	}
 
+	// QuickDraw leaves these pairs to the application, text is drawn without them
 	if (_ffKernOff) {
 		stream.seek(_ffKernOff);
 
@@ -214,13 +215,9 @@ bool MacFontFamily::load(Common::SeekableReadStream &stream) {
 			debug(10, "  style: %x kernpairs: %u", _ffKernEntries[i]._style, _ffKernEntries[i]._entryLength);
 
 			for (uint j = 0; j < _ffKernEntries[i]._entryLength; j++) {
-				byte f, s;
-				int16 d;
-				f = _ffKernEntries[i]._kernPairs[j]._firstChar  = stream.readByte();
-				s = _ffKernEntries[i]._kernPairs[j]._secondChar = stream.readByte();
-				d = _ffKernEntries[i]._kernPairs[j]._distance   = stream.readSint16BE();
-
-				_ffKernEntries[i]._kernTable[(f << 8) | s] = d;
+				_ffKernEntries[i]._kernPairs[j]._firstChar  = stream.readByte();
+				_ffKernEntries[i]._kernPairs[j]._secondChar = stream.readByte();
+				_ffKernEntries[i]._kernPairs[j]._distance   = stream.readSint16BE();
 			}
 		}
 	}
@@ -238,19 +235,6 @@ bool MacFontFamily::load(Common::SeekableReadStream &stream) {
 	 }
 	 return -1;
  }
-
- int MacFontFamily::getKerningOffset(uint style, int32 left, uint32 right) const {
-	uint16 idx = ((left & 0xff) << 8) | (right & 0xff);
-
-	for (uint i = 0; i < _ffKernEntries.size(); i++) {
-		if (_ffKernEntries[i]._style == style)
-			if (_ffKernEntries[i]._kernTable.contains(idx))
-				return _ffKernEntries[i]._kernTable[idx];
-	}
-
-	return 0;
- }
-
 
  MacFONTFont::MacFONTFont() {
 	_data._fontType = 0;
@@ -480,17 +464,6 @@ const MacGlyph *MacFONTFont::findGlyph(uint32 c) const {
 		return &_data._defaultChar;
 
 	return &_data._glyphs[c - _data._firstChar];
-}
-
-int MacFONTFont::getKerningOffset(uint32 left, uint32 right) const {
-	if (_data._family) {
-		int kerning = _data._family->getKerningOffset(_data._style, left, right);
-		kerning *= _data._size;
-
-		return (int)(kerning / (double)(1 << 12));
-	}
-
-	return 0;
 }
 
 static void makeBold(Surface *src, int *dstGray, MacGlyph *glyph, int height);

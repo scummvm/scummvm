@@ -37,7 +37,6 @@ public:
 	~MacFontFamily();
 
 	bool load(Common::SeekableReadStream &stream);
-	int getKerningOffset(uint style, int32 left, uint32 right) const;
 	int getGlyphWidth(uint style, uint c);
 
 	struct AsscEntry {
@@ -96,8 +95,6 @@ private:
 		uint16 _style;
 		uint16 _entryLength;
 		Common::Array<KernPair> _kernPairs;
-
-		Common::HashMap<uint16, int16> _kernTable;
 	};
 
 	uint16 _ffNumKerns;
@@ -177,8 +174,6 @@ public:
 	void drawChar(Surface *dst, uint32 chr, int x, int y, uint32 color) const override;
 
 	bool loadFont(Common::SeekableReadStream &stream, MacFontFamily *family = nullptr, int size = 12, int style = 0);
-
-	int getKerningOffset(uint32 left, uint32 right) const override;
 
 	int getFontSize() const { return _data._size; }
 
