@@ -449,8 +449,8 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 				// OR dst palette index with the inverse of src.
 				*dst = *dst | ~src;
 			} else {
-				// In 32-bit mode, this is an AND.
-				*dst = *dst & ~(src & 0xffffff00);
+				// In high color, this is an AND. The alpha channel stays.
+				*dst = *dst & ~(src & p->dst->format.ARGBToColor(0, 0xff, 0xff, 0xff));
 			}
 		}
 		break;
@@ -476,7 +476,7 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 			*dst ^= ~(src);
 		} else {
 			// In 32-bit mode, this is the opposite??
-			*dst ^= src & 0xffffff00;
+			*dst ^= src & p->dst->format.ARGBToColor(0, 0xff, 0xff, 0xff);
 		}
 		break;
 	case kInkTypeGhost:
