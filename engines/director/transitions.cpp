@@ -218,7 +218,11 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 
 		clipRect.clip(Common::Rect(innerDims.width(), innerDims.height()));
 
-		render(true, &nextFrame);
+		// Up to D6 trails inside of the area are wiped, later versions paint only what has changed
+		const bool keepTrails = g_director->getVersion() >= 700;
+		if (keepTrails)
+			nextFrame.copyFrom(currentFrame);
+		render(!keepTrails, &nextFrame);
 	} else {
 		// Full stage transition
 		score->updateSprites(mode);
