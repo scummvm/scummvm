@@ -13,6 +13,16 @@ For a more comprehensive changelog of the latest experimental code, see:
    - Added support for Nancy Drew: The White Wolf of Icicle Creek.
    - Added support for Nancy Drew: Legend of the Crystal Skull.
    - Added support for Nancy Drew: The Phantom of Venice.
+   - Added support for Nancy Drew: The Haunting of Castle Malloy
+   - Added support for Nancy Drew: Ransom of the Seven Ships
+   - Added support for Nancy Drew: Warnings at Waverly Academy
+   - Added support for Nancy Drew: Trail of the Twister
+   - Added support for Nancy Drew: Secrets Can Kill Remastered
+   - Added support for Nancy Drew: Shadow at the Water's Edge
+   - Added support for Nancy Drew: The Captive Curse
+   - Added support for Nancy Drew: Alibi in Ashes
+   - Added support for Nancy Drew Dossier: Lights, Camera, Curses!
+   - Added support for Nancy Drew Dossier: Resorting to Danger
 
  General:
    - Improved GUI accessibility.
