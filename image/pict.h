@@ -92,18 +92,17 @@ private:
 	byte _penPattern[8];
 	Common::Point _currentPenPosition;
 	Graphics::Surface *_outputSurface;
+	uint16 _opcode;
 	bool _continueParsing;
+	bool _isQuickTime;
 	int _version;
 
 	// Utility Functions
-	void unpackBitsRectOrRgn(Common::SeekableReadStream &stream, bool compressed, bool hasRegion);
-	void unpackBits(Common::SeekableReadStream &stream, bool compressed, bool hasRegion);
-	void unpackBitsRect(Common::SeekableReadStream &stream, bool withPalette, PixMap pixMap);
-	void unpackBitsLine(byte *out, uint32 length, Common::SeekableReadStream *stream, byte bitsPerPixel, byte bytesPerPixel);
+	static Common::Rect readRect(Common::SeekableReadStream &stream);
+	static void readColorTable(Common::SeekableReadStream &stream, Graphics::Palette &palette);
+	Graphics::Surface *readPixels(Common::SeekableReadStream &stream, const PixMap &pixMap, const Common::Rect &srcRect, bool packed);
 	void skipDrawingOpcode(Common::SeekableReadStream &stream, uint16 opcode);
-	void skipBitsRect(Common::SeekableReadStream &stream, bool withPalette);
 	void decodeCompressedQuickTime(Common::SeekableReadStream &stream);
-	void outputPixelBuffer(byte *&out, byte value, byte bitsPerPixel);
 
 	// Opcodes
 	typedef void (PICTDecoder::*OpcodeProcPICT)(Common::SeekableReadStream &stream);
@@ -116,8 +115,7 @@ private:
 	};
 	Common::Array<PICTOpcode> _opcodes;
 
-	// Common Opcodes
-	void setupOpcodesCommon();
+	void setupOpcodes();
 	DECLARE_OPCODE(o_nop);
 	DECLARE_OPCODE(o_clip);
 	DECLARE_OPCODE(o_txFont);
@@ -130,26 +128,13 @@ private:
 	DECLARE_OPCODE(o_shortLine);
 	DECLARE_OPCODE(o_shortLineFrom);
 	DECLARE_OPCODE(o_longText);
-	DECLARE_OPCODE(o_bitsRgn);
-	DECLARE_OPCODE(o_packBitsRgn);
+	DECLARE_OPCODE(o_bits);
 	DECLARE_OPCODE(o_shortComment);
 	DECLARE_OPCODE(o_longComment);
 	DECLARE_OPCODE(o_opEndPic);
 	DECLARE_OPCODE(o_headerOp);
 	DECLARE_OPCODE(o_versionOp1);
-
-	// Regular-mode Opcodes
-	void setupOpcodesNormal();
-	DECLARE_OPCODE(on_bitsRect);
-	DECLARE_OPCODE(on_packBitsRect);
-	DECLARE_OPCODE(on_directBitsRect);
-	DECLARE_OPCODE(on_compressedQuickTime);
-
-	// QuickTime-mode Opcodes
-	void setupOpcodesQuickTime();
-	DECLARE_OPCODE(oq_packBitsRect);
-	DECLARE_OPCODE(oq_directBitsRect);
-	DECLARE_OPCODE(oq_compressedQuickTime);
+	DECLARE_OPCODE(o_compressedQuickTime);
 };
 
 #undef DECLARE_OPCODE
