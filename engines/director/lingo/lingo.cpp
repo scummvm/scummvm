@@ -640,6 +640,7 @@ Common::String Lingo::formatFunctionBody(Symbol &sym) {
 bool Lingo::execute(int targetFrame) {
 	uint localCounter = 0;
 	uint lastUpdate = 0;
+	const bool isQuitting = Engine::shouldQuit();
 
 	while (!_abort && !_freezeState && !_playDone && _state->script && (*_state->script)[_state->pc] != STOP) {
 		if (targetFrame != -1 && (int)_state->callstack.size() == targetFrame)
@@ -667,6 +668,11 @@ bool Lingo::execute(int targetFrame) {
 		// process events every so often
 		if (localCounter > 0 && localCounter % 100 == 0) {
 			_vm->processSysEvents();
+			// Leave endless loops. Scripts which are started later, like the ones of stopMovie, still run.
+			if (!isQuitting && Engine::shouldQuit()) {
+				_vm->getCurrentMovie()->getScore()->_playState = kPlayStopped;
+				break;
+			}
 			// Also process update widgets!
 			Movie *movie = g_director->getCurrentMovie();
 			Score *score = movie->getScore();
