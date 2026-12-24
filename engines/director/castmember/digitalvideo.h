@@ -60,6 +60,8 @@ public:
 	void stopVideo();
 	void rewindVideo();
 	bool endOfVideo();
+	int getVolume() const { return _volume; }
+	void setVolume(int volume);
 	void reloadVideo();
 
 	uint getTimeScale();
@@ -105,6 +107,7 @@ public:
 	int _scaleX, _scaleY;	// D7+: playback size percentages [x, y]; [100, 100] = original size
 	bool _showControls;
 	bool _directToStage;
+	int _volume;	// Of the sprite, not heard when the sound of the member is off
 	bool _avimovie, _qtmovie;
 	bool _dirty;
 	bool _emptyFile;

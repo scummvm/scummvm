@@ -1961,7 +1961,10 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		d = (channel->_visible ? 1 : 0);
 		break;
 	case kTheVolume:
-		d = sprite->_volume;
+		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
+			d = ((DigitalVideoCastMember *)sprite->_cast)->getVolume();
+		else
+			d = sprite->_volume;
 		break;
 	case kTheWidth:
 		d = channel->getWidth();
@@ -2336,8 +2339,10 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		}
 		break;
 	case kTheVolume:
-		// TODO: Should changing digital video flags mark as dirty?
-		sprite->_volume = d.asInt();
+		if (sprite->_cast && sprite->_cast->_type == kCastDigitalVideo)
+			((DigitalVideoCastMember *)sprite->_cast)->setVolume(d.asInt());
+		else
+			sprite->_volume = d.asInt();
 		break;
 	case kTheWidth:
 		if (d.asInt() != channel->getWidth()) {

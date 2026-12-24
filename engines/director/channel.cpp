@@ -522,6 +522,7 @@ void Channel::setCast(CastMemberID memberID) {
 			DigitalVideoCastMember *dv = (DigitalVideoCastMember *)_sprite->_cast;
 			if (dv->loadVideoFromCast()) {
 				updateVideoSize(_sprite);
+				dv->setVolume(255);
 				_movieTime = 0;
 				// The times of the video before do not apply to this one
 				_startTime = 0;
@@ -701,6 +702,8 @@ void Channel::startVideo(Sprite *sprite) {
 	DigitalVideoCastMember *video = (DigitalVideoCastMember *)sprite->_cast;
 	if (video->loadVideoFromCast()) {
 		updateVideoSize(sprite);
+		// shortcut: the preferred volume of the file is not read, all known ones have 255
+		video->setVolume(255);
 		_movieTime = 0;
 		_movieRate = 1.0;
 		video->setChannel(this);

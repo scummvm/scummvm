@@ -103,6 +103,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId)
 	_directToStage = false;
 	_looping = false;
 	_enableSound = true;
+	_volume = 255;
 	_crop = false;
 	_center = false;
 	_scaleX = _scaleY = 100;
@@ -181,6 +182,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 	_pausedAtStart = source._pausedAtStart;
 	_enableVideo = source._enableVideo;
 	_enableSound = source._enableSound;
+	_volume = 255;
 	_crop = source._crop;
 	_center = source._center;
 	_scaleX = source._scaleX;
@@ -458,6 +460,12 @@ void DigitalVideoCastMember::stopVideo() {
 	}
 
 	debugC(2, kDebugImages, "STOPPING VIDEO %s", _filename.c_str());
+}
+
+void DigitalVideoCastMember::setVolume(int volume) {
+	_volume = CLIP(volume, 0, 255);
+	if (_video)
+		_video->setVolume(_enableSound ? _volume : 0);
 }
 
 void DigitalVideoCastMember::rewindVideo() {
@@ -955,6 +963,7 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 		return;
 	case kTheSound:
 		_enableSound = (bool)d.asInt();
+		setVolume(_volume);
 		return;
 	case kTheTimeScale:
 		warning("DigitalVideoCastMember::setField(): Attempt to set read-only field %s of cast %d", g_lingo->entity2str(field), _castId);
