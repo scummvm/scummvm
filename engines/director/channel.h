@@ -53,7 +53,6 @@ public:
 	inline Common::Point getPosition() { return _sprite->getPosition(); };
 	// Return the area of screen to be used for drawing content.
 	inline Common::Rect getBbox(bool unstretched = false) { return _sprite->getBbox(unstretched); };
-	Common::Rect getRollOverBbox();
 
 	bool isStretched();
 	bool isDirty(Sprite *nextSprite = nullptr);
@@ -73,7 +72,8 @@ public:
 	void setDirty();
 	DigitalVideoCastMember *getControlBar(Common::Rect &bar);
 	void setNeedsDraw() { _needsDraw = true; }
-	void setPosition(int x, int y, bool force = false);
+	Common::Point constrainPosition(const Common::Point &pos) const;
+	void setPosition(int x, int y);
 	void setCast(CastMemberID memberID);
 	void setClean(Sprite *nextSprite, bool partial = false);
 	void clearAutoPuppet(Sprite *nextSprite);
@@ -135,12 +135,13 @@ public:
 	// Used in film loops
 	uint _filmLoopFrame;
 
-	Common::Rect _rollOverBbox;
 	Common::Rect _lastRenderedBbox;
 	CastMemberID _lastRenderedCastId;
 	// For Lingo, which gets the place of a sprite from the last time the stage was updated.
 	// Without a member the sprite keeps it.
 	Common::Rect _drawnBbox;
+	Common::Rect _rollOverBbox; // The same for rollOver
+	bool _drawnEmpty = true;
 	bool _lastTrail;
 
 	int _startFrame;

@@ -2234,15 +2234,22 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 		sprite->setAutoPuppet(kAPThickness, true);
 		break;
 	case kTheLoc:
-		if (channel->getPosition() != d.asPoint()) {
-			channel->setNeedsDraw();
+		{
+			const Common::Point pos = channel->constrainPosition(d.asPoint());
+			if (channel->getPosition() != pos)
+				channel->setNeedsDraw();
+			channel->setPosition(pos.x, pos.y);
 		}
-		channel->setPosition(d.asPoint().x, d.asPoint().y);
 		break;
 	case kTheLocH:
-		if (d.asInt() != channel->getPosition().x) {
-			channel->setPosition(d.asInt(), channel->getPosition().y);
-			channel->setNeedsDraw();
+		{
+			Common::Point pos = channel->constrainPosition(Common::Point(d.asInt(), channel->getPosition().y));
+			if (g_director->getVersion() >= 700)	// Before, a constraint limits the other direction too
+				pos.y = channel->getPosition().y;
+			if (pos != channel->getPosition()) {
+				channel->setPosition(pos.x, pos.y);
+				channel->setNeedsDraw();
+			}
 		}
 
 		// Based on Director in a Nutshell, page 15
@@ -2250,9 +2257,14 @@ void Lingo::setTheSprite(Datum &id1, int field, Datum &d) {
 
 		break;
 	case kTheLocV:
-		if (d.asInt() != channel->getPosition().y) {
-			channel->setPosition(channel->getPosition().x, d.asInt());
-			channel->setNeedsDraw();
+		{
+			Common::Point pos = channel->constrainPosition(Common::Point(channel->getPosition().x, d.asInt()));
+			if (g_director->getVersion() >= 700)
+				pos.x = channel->getPosition().x;
+			if (pos != channel->getPosition()) {
+				channel->setPosition(pos.x, pos.y);
+				channel->setNeedsDraw();
+			}
 		}
 
 		// Based on Director in a Nutshell, page 15

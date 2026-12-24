@@ -3054,7 +3054,7 @@ void LB::b_constrainH(int nargs) {
 	if (score) {
 		Channel *ch = score->getChannelById(sprite.asInt());
 		if (ch) {
-			res = CLIP<int> (num.asInt(), ch->getBbox().left, ch->getBbox().right);
+			res = CLIP<int> (num.asInt(), ch->_drawnBbox.left, ch->_drawnBbox.right);
 		} else {
 			warning("b_constrainH: cannot find channel %d", sprite.asInt());
 		}
@@ -3074,7 +3074,7 @@ void LB::b_constrainV(int nargs) {
 	if (score) {
 		Channel *ch = score->getChannelById(sprite.asInt());
 		if (ch) {
-			res = CLIP<int> (num.asInt(), ch->getBbox().top, ch->getBbox().bottom);
+			res = CLIP<int> (num.asInt(), ch->_drawnBbox.top, ch->_drawnBbox.bottom);
 		} else {
 			warning("b_constrainH: cannot find channel %d", sprite.asInt());
 		}

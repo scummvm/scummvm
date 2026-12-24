@@ -342,15 +342,6 @@ bool Channel::isDirty(Sprite *nextSprite) {
 	return isDirtyFlag;
 }
 
-Common::Rect Channel::getRollOverBbox() {
-	// In D4 and below, the rollOver command will check against whatever the last
-	// contents of the sprite were, regardless of whether the score has zeroed it out.
-	if (g_director->getVersion() < 500 && _sprite->_castId.member == 0) {
-		return _rollOverBbox;
-	}
-	return getBbox();
-}
-
 bool Channel::isStretched() {
 	return _sprite->_stretch;
 }
@@ -385,8 +376,12 @@ CollisionTest Channel::isMouseIn(const Common::Point &pos) {
 }
 
 void Channel::updateDrawnBbox() {
-	if (_sprite->_cast || _sprite->isQDShape())
-		_drawnBbox = getBbox();
+	_drawnEmpty = (!_sprite->_cast && !_sprite->isQDShape()) || (g_director->getVersion() < 500 && isEmpty());
+	if (!_drawnEmpty)
+		_drawnBbox = _rollOverBbox = getBbox();
+	else if (g_director->getVersion() < 500 && !isEmpty())
+		// Up to D4 rollOver keeps the place only if the type of the sprite is 0 too
+		_rollOverBbox = Common::Rect();
 }
 
 bool Channel::isMatteIntersect(Channel *channel) {
@@ -801,18 +796,20 @@ void Channel::setDirty() {
 	_widgetDirty = true;
 }
 
-void Channel::setPosition(int x, int y, bool force) {
-	Common::Point newPos(x, y);
-	if (_constraint > 0 && _score && _constraint <= _score->_channels.size()) {
-		Common::Rect constraintBbox = _score->_channels[_constraint]->getRollOverBbox();
-		newPos.x = MIN(constraintBbox.right, MAX(constraintBbox.left, newPos.x));
-		newPos.y = MIN(constraintBbox.bottom, MAX(constraintBbox.top, newPos.y));
-	}
-	_sprite->setPosition(newPos.x, newPos.y);
+Common::Point Channel::constrainPosition(const Common::Point &pos) const {
+	if (_constraint == 0 || !_score || _constraint >= _score->_channels.size())
+		return pos;
+
+	const Common::Rect &bbox = _score->_channels[_constraint]->_drawnBbox;
+	return Common::Point(CLIP(pos.x, bbox.left, bbox.right), CLIP(pos.y, bbox.top, bbox.bottom));
+}
+
+void Channel::setPosition(int x, int y) {
+	_sprite->setPosition(x, y);
 	// Update the dimensons on the widget
 	if (_widget) {
 		Common::Rect dims = _widget->getDimensions();
-		dims.translate(newPos.x - dims.left, newPos.y - dims.top);
+		dims.translate(x - dims.left, y - dims.top);
 		_widget->setDimensions(dims);
 	}
 }

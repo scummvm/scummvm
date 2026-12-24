@@ -515,17 +515,6 @@ void Score::updateCurrentFrame() {
 	const bool startsOver = nextFrameNumberToLoad <= _curFrameNumber || (_frameHeldByJump && g_director->getVersion() < 700);
 
 	if (_curFrameNumber != nextFrameNumberToLoad) {
-		// Cache the previous bounding box for the purposes of rollOver.
-		// If the sprite is blank, D4 and below will use whatever the previous valid bounding
-		// box was for rollOver testing.
-		if (_version < kFileVer500) {
-			for (uint ch = 0; ch < _channels.size(); ch++) {
-				if (_channels[ch]->_sprite->_castId.member != 0) {
-					_channels[ch]->_rollOverBbox = _channels[ch]->getBbox();
-				}
-			}
-		}
-
 		// Load the current sprite information into the _currentFrame data store.
 		// This copies in the frame data and updates _curFrameNumber.
 		if (isPastEnd && nextFrameNumberToLoad >= getFramesNum())
@@ -1833,15 +1822,16 @@ uint16 Score::getActiveSpriteIDFromPos(Common::Point pos) {
 }
 
 bool Score::checkSpriteRollOver(uint16 spriteId, Common::Point pos) {
-	if (_channels[spriteId]->getRollOverBbox().contains(pos))
-		return true;
-
-	return false;
+	// Invisible sprites count too, but from D7 on only a mouse on the stage
+	const Common::Rect dims = _window->getMacWindow()->getInnerDimensions();
+	const Common::Rect stage(dims.width(), dims.height());
+	return _channels[spriteId]->_rollOverBbox.contains(pos) && (g_director->getVersion() < 700 || stage.contains(pos));
 }
 
 uint16 Score::getRollOverSpriteIDFromPos(Common::Point pos) {
 	for (int i = _channels.size() - 1; i >= 0; i--) {
-		if (_channels[i]->getRollOverBbox().contains(pos))
+		// Up to D6 an emptied sprite is still found
+		if (_channels[i]->_visible && _channels[i]->_rollOverBbox.contains(pos) && (g_director->getVersion() < 700 || !_channels[i]->_drawnEmpty))
 			return i;
 	}
 
