@@ -29,6 +29,8 @@
 #include "director/movie.h"
 #include "director/score.h"
 #include "director/stxt.h"
+#include "director/lingo/lingo.h"
+#include "director/lingo/lingo-codegen.h"
 #include "director/castmember/bitmap.h"
 #include "director/castmember/text.h"
 
@@ -54,6 +56,7 @@ enum {
 	kVWFrameSize = 400,		// 16 bytes for the main channels, 24 sprites
 	kVWNumSprites = 24,
 	kVWMaxFrame = 0x3fff,
+	kVWContinue = 1,
 	kVWFramePause = 14,		// Not in the files: code 1 of a frame
 	kVWBlack = 0x7f,		// Director 1 has the colors as signed numbers
 	kVWWhite = 0x80
@@ -226,8 +229,11 @@ void Cast::loadCastDataVW() {
 			if (_castArchive->hasResource(MKTAG('T', 'E', 'X', 'T'), id + _castIDoffset)) {
 				Common::ScopedPtr<Common::SeekableReadStreamEndian> text(_castArchive->getResource(MKTAG('T', 'E', 'X', 'T'), id + _castIDoffset));
 				const Stxt *stxt = loadVWText(this, *text, READ_BE_UINT16(record + 10), READ_BE_UINT16(record + 12));
-				if (stxt)
+				if (stxt) {
 					_loadedStxts.setVal(id, stxt);
+					if (!stxt->_ptext.empty() && stxt->_ptext[0] == '#')
+						loadMacroVW(stxt->_ptext, id);
+				}
 			}
 		} else if (type != 0) {
 			warning("Cast::loadCastDataVW(): Unhandled member %d of type %d", id, type);
@@ -239,7 +245,7 @@ void Cast::loadCastDataVW() {
 static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool resetColors, Movie *movie) {
 	memset(dst, 0, kMainChannelSizeD2 + kVWNumSprites * kSprChannelSizeD2);
 	memcpy(dst, src, 8);		// The rest of the main channels is something else
-	if (dst[0] == 1)		// Goes on for a sprite, but waits for a frame
+	if (dst[0] == kVWContinue)		// Goes on for a sprite, but waits for a frame
 		dst[0] = kVWFramePause;
 
 	for (int i = 0; i < kVWNumSprites; i++) {
@@ -382,8 +388,164 @@ void Score::loadLabelsVW(Common::SeekableReadStreamEndian &stream) {
 	}
 }
 
+/*
+ * The actions of a movie are in a language of their own. They are translated into Lingo:
+ *
+ *  &a, $A        variables          ->  the globals vwNum_a, vwStr_a
+ *  A11 ... H88   a cast member      ->  its number, 64 per letter
+ *  check(A11)    state of a button  ->  the global vwCheck_1
+ *  call A11      runs the text of a cast member  ->  the macro vwMacro_1
+ */
+class VWTranslator {
+public:
+	// All of these return nothing if there is something unknown
+	Common::String statement(const Common::String &text, int lineNum = -1);
+	Common::String action(const Common::String &text);
+	Common::String macro(const Common::String &text, int id);
+
+private:
+	Common::String expression(const Common::String &text);
+	Common::String jump(const Common::String &command, const Common::String &target);
+	Common::String variable(const Common::String &name);
+	Common::String globalsLine() const;
+
+	Common::StringArray _globals;
+};
+
+static Common::String cutVWComment(const Common::String &text) {
+	Common::String res = text.substr(0, text.findFirstOf('#'));
+	res.trim();
+	return res;
+}
+
+// Cuts off the first word
+static Common::String nextVWWord(Common::String &text) {
+	uint pos = 0;
+	while (pos < text.size() && !Common::isSpace(text[pos]))
+		pos++;
+	Common::String word = text.substr(0, pos);
+	text = text.substr(pos);
+	text.trim();
+	return word;
+}
+
+static bool isVWCastName(const Common::String &name) {
+	return name.size() == 3 && Common::isAlpha(name[0]) && toupper(name[0]) <= 'H'
+		&& name[1] >= '1' && name[1] <= '8' && name[2] >= '1' && name[2] <= '8';
+}
+
+static int getVWCastNumber(const Common::String &name) {
+	return (toupper(name[0]) - 'A') * 64 + (name[1] - '1') * 8 + name[2] - '0';
+}
+
+Common::String VWTranslator::variable(const Common::String &name) {
+	if (Common::find(_globals.begin(), _globals.end(), name) == _globals.end())
+		_globals.push_back(name);
+	return name;
+}
+
+Common::String VWTranslator::globalsLine() const {
+	Common::String res;
+	for (auto &it : _globals)
+		res += (res.empty() ? "global " : ", ") + it;
+	return res.empty() ? res : res + "\n";
+}
+
+Common::String VWTranslator::expression(const Common::String &text) {
+	static const char *const sameWords[] = { "and", "or", "not", "contains", "starts", "true", "false", "abs", "length",
+		"constrainh", "constrainv", "rollover", "return", "tab", "enter", "backspace" };
+	static const char *const properties[] = { "mouseh", "mousev", "clickon", "doubleclick", "stilldown", "shiftdown", "optiondown",
+		"commanddown", "frame", "lastclick", "lastroll", "lastevent", "lastkey", "timer" };
+	static const char *const functions[][2] = { { "rnd", "random" }, { "numtostring", "string" }, { "stringtonum", "value" } };
+	static const char *const spriteProps[][2] = { { "spriteh", "locH" }, { "spritev", "locV" }, { "spriteid", "castNum" },
+		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" } };
+
+	Common::String res;
+	uint pos = 0;
+	while (pos < text.size()) {
+		const char c = text[pos];
+
+		if (c == '\'') {
+			const size_t end = text.findFirstOf('\'', pos + 1);
+			if (end == Common::String::npos)
+				return "";
+			const Common::String str = text.substr(pos + 1, end - pos - 1);
+			if (str.contains('"'))
+				return "";
+			res += "\"" + str + "\"";
+			pos = end + 1;
+			continue;
+		}
+
+		if (!Common::isAlpha(c) && c != '&' && c != '$') {
+			if (!Common::isSpace(c) && !Common::isDigit(c) && !strchr("+-*/=<>()[],", c))
+				return "";
+			res += c == '[' ? '(' : c == ']' ? ')' : c;
+			pos++;
+			continue;
+		}
+
+		const uint start = pos++;
+		while (pos < text.size() && Common::isAlnum(text[pos]))
+			pos++;
+		Common::String word = text.substr(start, pos - start);
+		word.toLowercase();
+
+		if (c == '&' || c == '$') {
+			res += variable((c == '&' ? "vwNum_" : "vwStr_") + word.substr(1));
+			continue;
+		}
+		if (isVWCastName(word)) {
+			res += Common::String::format("%d", getVWCastNumber(word));
+			continue;
+		}
+		if (word == "thechar") {
+			res += "the key";
+			continue;
+		}
+		if (word == "check" || word == "cast") {
+			// Only with a fixed member
+			const size_t end = text.findFirstOf(')', pos);
+			if (end == Common::String::npos)
+				return "";
+			Common::String member = text.substr(pos, end - pos);
+			member.trim();
+			if (!member.hasPrefix("("))
+				return "";
+			member.deleteChar(0);
+			member.trim();
+			if (!isVWCastName(member))
+				return "";
+			const int id = getVWCastNumber(member);
+			res += word == "cast" ? Common::String::format("the text of cast %d", id) : variable(Common::String::format("vwCheck_%d", id));
+			pos = end + 1;
+			continue;
+		}
+
+		Common::String found;
+		for (auto &it : sameWords)
+			if (word == it)
+				found = word;
+		for (auto &it : properties)
+			if (word == it)
+				found = "the " + word;
+		for (auto &it : functions)
+			if (word == it[0])
+				found = it[1];
+		for (auto &it : spriteProps)
+			if (word == it[0])
+				found = Common::String::format("the %s of sprite ", it[1]);
+		if (found.empty())
+			return "";
+		res += found;
+	}
+
+	res.trim();
+	return res;
+}
+
 // The part of a jump after the command: [frame] [movie]
-static Common::String convertVWJump(const Common::String &command, const Common::String &target) {
+Common::String VWTranslator::jump(const Common::String &command, const Common::String &target) {
 	uint pos = 0;
 	while (pos < target.size() && Common::isDigit(target[pos]))
 		pos++;
@@ -399,61 +561,136 @@ static Common::String convertVWJump(const Common::String &command, const Common:
 	return Common::String::format("%s %s of movie \"%s\"", command.c_str(), frame.c_str(), movie.c_str());
 }
 
-// Returns the same action in Lingo, or nothing if it is not known
-static Common::String convertVWAction(const Common::String &action) {
-	static const char *const sameInLingo[] = { "continue", "pause", "quit", "restart", "shutdown" };
-
-	Common::String line = action.substr(0, action.findFirstOf('#'));	// Comment
-	line.trim();
-	if (line.empty())
+// lineNum is the number of the line in a macro
+Common::String VWTranslator::statement(const Common::String &text, int lineNum) {
+	Common::String args = cutVWComment(text);
+	if (args.empty())
 		return "";
-	if (Common::isDigit(line[0]))
-		return convertVWJump("go", line);
+	if (Common::isDigit(args[0]))
+		return jump("go", args);
 
-	const size_t space = line.findFirstOf(' ');
-	Common::String command = line.substr(0, space);
-	Common::String args = space == Common::String::npos ? "" : line.substr(space);
+	Common::String command = nextVWWord(args);
 	command.toLowercase();
-	args.trim();
 
-	for (auto &it : sameInLingo)
-		if (command == it)
-			return command;
-
+	if (command == "continue" || command == "pause" || command == "quit" || command == "restart" || command == "shutdown" || command == "exit")
+		return command;
 	if (command == "goto")
-		return convertVWJump("go", args);
+		return jump("go", args);
 	if (command == "gosub")
-		return convertVWJump("play", args);
+		return jump("play", args);
 	if (command == "return" || command == "return+1")
 		return "play done";
+	if (command == "sysbeep")
+		return "beep";
 
-	if (command == "delay" || command == "tempo" || command == "marker") {
-		char *end;
-		const int number = (int)strtol(args.c_str(), &end, 10);
-		if (args.empty() || *end)
+	if (command == "start")
+		return args.equalsIgnoreCase("timer") ? "startTimer" : "";
+	if (command == "call")
+		return isVWCastName(args) ? Common::String::format("vwMacro_%d", getVWCastNumber(args)) : "";
+
+	if (command == "delay" || command == "tempo" || command == "marker" || command == "govar") {
+		const Common::String value = expression(args);
+		if (value.empty())
 			return "";
 		if (command == "delay")		// In seconds
-			return Common::String::format("delay %d", number * 60);
+			return Common::String::format("delay 60 * (%s)", value.c_str());
 		if (command == "tempo")
-			return Common::String::format("puppetTempo %d", number > 0 ? number : 60);
-		return Common::String::format("go marker(%d)", number);
+			return "puppetTempo " + value;
+		if (command == "govar")
+			return Common::String::format("go frame %s", value.c_str());
+		return Common::String::format("go marker(%s)", value.c_str());
+	}
+
+	if (command == "puppet" || command == "immediate") {
+		if (!nextVWWord(args).equalsIgnoreCase("sprite"))
+			return "";
+		const Common::String sprite = expression(nextVWWord(args));
+		const Common::String value = expression(args);
+		if (sprite.empty() || value.empty())
+			return "";
+		return Common::String::format("%sSprite %s, %s", command.c_str(), sprite.c_str(), value.c_str());
+	}
+
+	if (command == "set") {
+		const size_t equal = args.findFirstOf('=');
+		if (equal == Common::String::npos)
+			return "";
+		const Common::String target = expression(args.substr(0, equal));
+		const Common::String value = expression(args.substr(equal + 1));
+		if (target.empty() || value.empty())
+			return "";
+		return Common::String::format("set %s to %s", target.c_str(), value.c_str());
+	}
+
+	if (command == "skip" && lineNum >= 0) {
+		// Only forward: with 0 and negative numbers it is a loop
+		const int count = atoi(args.c_str());
+		return count > 0 ? Common::String::format("set vwLine to %d", lineNum + count) : "";
+	}
+
+	if (command == "if") {
+		Common::String lower(args);
+		lower.toLowercase();
+		const size_t then = lower.find(" then ");
+		if (then == Common::String::npos)
+			return "";
+		const Common::String condition = expression(args.substr(0, then));
+		const Common::String rest = statement(args.substr(then + 6), lineNum);
+		if (condition.empty() || rest.empty())
+			return "";
+		return Common::String::format("if %s then\n%s\nend if", condition.c_str(), rest.c_str());
 	}
 
 	if (command == "when") {
 		static const char *const events[] = { "mouseDown", "mouseUp", "keyDown" };
+		const Common::String event = nextVWWord(args);
+		if (!nextVWWord(args).equalsIgnoreCase("then"))
+			return "";
 		for (auto &it : events) {
-			const Common::String start = Common::String::format("%s then", it);
-			if (!args.hasPrefixIgnoreCase(start))
+			if (!event.equalsIgnoreCase(it))
 				continue;
-			const Common::String rest = args.substr(start.size());
-			const Common::String then = convertVWAction(rest);
-			if (then.empty() && !rest.empty())
+			// This is compiled when the event happens, without the globals
+			VWTranslator inner;
+			const Common::String then = inner.statement(args);
+			if ((then.empty() && !args.empty()) || then.contains('\n') || !inner._globals.empty())
 				return "";
 			return Common::String::format("when %s then %s", it, then.empty() ? "nothing" : then.c_str());
 		}
 	}
 
 	return "";
+}
+
+Common::String VWTranslator::action(const Common::String &text) {
+	const Common::String res = statement(text);
+	return res.empty() ? res : globalsLine() + res;
+}
+
+Common::String VWTranslator::macro(const Common::String &text, int id) {
+	Common::String body;
+	int lineNum = 0;
+	uint pos = 0;
+	while (pos < text.size()) {
+		const size_t end = MIN<size_t>(text.findFirstOf('\r', pos), text.size());
+		const Common::String line = text.substr(pos, end - pos);
+		pos = end + 1;
+
+		const Common::String script = statement(line, lineNum);
+		if (!script.empty())
+			body += Common::String::format("if vwLine <= %d then\n%s\nend if\n", lineNum, script.c_str());
+		else if (!cutVWComment(line).empty())
+			warning("VWTranslator::macro(): Unhandled line in member %d: '%s'", id, line.c_str());
+		lineNum++;
+	}
+
+	return Common::String::format("macro vwMacro_%d\n%sset vwLine to 0\n%s", id, globalsLine().c_str(), body.c_str());
+}
+
+void Cast::loadMacroVW(const Common::U32String &text, int id) {
+	const Common::String script = VWTranslator().macro(text.encode(Common::kUtf8), id);
+	debugC(3, kDebugLoading, "Cast::loadMacroVW(): %d: %s", id, script.c_str());
+	_lingoArchive->addCode(script.decode(Common::kUtf8), kMovieScript, id, nullptr, kLPPForceD2 | kLPPTrimGarbage);
+	_lingoArchive->patchScriptHandler(kMovieScript, CastMemberID(id, _castLibID));
 }
 
 void Score::loadActionsVW() {
@@ -471,7 +708,7 @@ void Score::loadActionsVW() {
 	stream.seek(start + MAX<uint32>(size, 4));
 
 	// Codes below 16 are commands, for the others the list has the text
-	_actions[1] = "continue";
+	_actions[kVWContinue] = "continue";
 	_actions[2] = "play done";
 	_actions[3] = "quit";
 	_actions[4] = "play done";
@@ -504,11 +741,11 @@ void Score::loadActionsVW() {
 			continue;
 
 		const int code = block * 16 + line++;
-		const Common::String script = convertVWAction(text);
+		const Common::String script = VWTranslator().action(text);
 		debugC(3, kDebugLoading, "Score::loadActionsVW(): %d: '%s' -> '%s'", code, text.c_str(), script.c_str());
 		if (!script.empty())
-			_actions[code] = _movie->getCast()->decodeString(script).encode(Common::kUtf8);
-		else if (!text.empty() && text[0] != '#')
+			_actions[code] = cast->decodeString(script).encode(Common::kUtf8);
+		else if (!cutVWComment(text).empty())
 			warning("Score::loadActionsVW(): Unhandled action %d: '%s'", code, text.c_str());
 	}
 

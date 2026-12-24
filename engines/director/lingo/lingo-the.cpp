@@ -457,13 +457,15 @@ const TheEntityField fields[] = {
 };
 
 void Lingo::initTheEntities() {
+	// The actions of older movies are run with the commands of Director 2
+	const uint16 version = MAX<uint16>(_vm->getVersion(), 200);
 	_objectEntityId = kTheObject;
 
 	const TheEntity *e = entities;
 	_entityNames.resize(kTheMaxTheEntityType);
 
 	while (e->entity != kTheNOEntity) {
-		if (e->version <= _vm->getVersion()) {
+		if (e->version <= version) {
 			_theEntities[e->name] = e;
 
 			_entityNames[e->entity] = e->name;
@@ -476,7 +478,7 @@ void Lingo::initTheEntities() {
 	_fieldNames.resize(kTheMaxTheFieldType);
 
 	while (f->entity != kTheNOEntity) {
-		if (f->version <= _vm->getVersion()) {
+		if (f->version <= version) {
 			_theEntityFields[Common::String::format("%d%s", f->entity, f->name)] = f;
 
 			_fieldNames[f->field] = f->name;
