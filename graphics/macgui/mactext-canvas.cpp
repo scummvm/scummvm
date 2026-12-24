@@ -49,7 +49,7 @@ MacTextCanvas::~MacTextCanvas() {
 	}
 }
 
-// Windows adds it to the width of each run when it looks for the end of a line
+// Windows adds it to the width of each run when it looks for the end of a line or centers it
 static int getOverhang(MacFontRun &run) {
 	const WinFont *font = run.text.empty() ? nullptr : dynamic_cast<const WinFont *>(run.getFont());
 	return font ? font->getOverhang() : 0;
@@ -1249,6 +1249,9 @@ int MacTextCanvas::getAlignOffset(int row) {
 		// The space where the line was wrapped is not in our text, but it counts
 		if (row + 1 < (int)_text.size() && !line.paragraphEnd && !line.wordContinuation)
 			width += _text[row].lastChunk().getFont()->getCharWidth(' ');
+
+		for (auto &chunk : _text[row].chunks)
+			width += getOverhang(chunk);
 
 		// Text starts one pixel to the right, see render()
 		// and the trailing blanks may leave the area on both sides
