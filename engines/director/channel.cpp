@@ -854,14 +854,15 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 
 	int cursor = -1;
 	if (_widget) {
-		// The cursor stays where it is when the text is changed, only Director 5 and 6 select everything
+		// The cursor stays where it is when a script changes the text, only Director 5 and 6 select everything
 		const int version = g_director->getVersion();
-		if ((version < 500 || version >= 700) && _sprite && _sprite->_castId == previousCastId && _widget->isEditable())
+		if ((version < 500 || version >= 700 || _isTyped) && _sprite && _sprite->_castId == previousCastId && _widget->isEditable())
 			if (Graphics::MacText *text = dynamic_cast<Graphics::MacText *>(_widget))
 				cursor = text->getCursorIndex();
 		delete _widget;
 		_widget = nullptr;
 	}
+	_isTyped = false;
 
 	if (_sprite && _sprite->_cast) {
 		// use sprite type to guide us how to draw the cast
@@ -917,8 +918,10 @@ bool Channel::updateWidget() {
 
 	if (_widget && _widget->needsRedraw()) {
 		if (_sprite->_cast) {
+			const bool wasModified = _sprite->_cast->isModified();
 			_sprite->_cast->updateFromWidget(_widget, _sprite->_editable);
-
+			if (!wasModified && _sprite->_cast->isModified())
+				_isTyped = true;
 		}
 		_widget->draw();
 		return true;

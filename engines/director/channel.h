@@ -142,6 +142,7 @@ public:
 	Common::Rect _drawnBbox;
 	Common::Rect _rollOverBbox; // The same for rollOver
 	bool _drawnEmpty = true;
+	bool _isTyped = false; // The widget needs an update because of a typed text
 	bool _lastTrail;
 
 	int _startFrame;
