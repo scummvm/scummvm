@@ -1012,6 +1012,17 @@ void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 		}
 	}
 
+#ifdef USE_FREETYPE2
+	// Bold text is made from the outlines of the regular font
+	if (!(_mode & MacGUIConstants::kWMModeForceMacFonts) && macFont.getSlant() == kMacFontBold) {
+		name = getFontName(macFont.getId(), 0, kMacFontRegular);
+		if (_ttfData.contains(name)) {
+			generateTTFFont(macFont, _ttfData[name], true);
+			return;
+		}
+	}
+#endif
+
 	// Now try twice size
 	name = getFontName(macFont.getId(), macFont.getSize() * 2, macFont.getSlant());
 	if (_fontRegistry.contains(name) && !_fontRegistry[name]->isGenerated()) {
@@ -1082,13 +1093,13 @@ void MacFontManager::generateFontSubstitute(MacFont &macFont) {
 }
 
 #ifdef USE_FREETYPE2
-void MacFontManager::generateTTFFont(MacFont &toFont, Common::SeekableReadStream *stream) {
+void MacFontManager::generateTTFFont(MacFont &toFont, Common::SeekableReadStream *stream, bool fakeBold) {
 	debugC(1, kDebugLevelMacGUI, "Generating TTF font '%s'", toPrintable(getFontName(toFont)).c_str());
 
 	// TODO: Handle getSlant() flags
 
 	stream->seek(0);
-	Font *font = Graphics::loadTTFFont(stream, DisposeAfterUse::NO, toFont.getSize(), Graphics::kTTFSizeModeCharacter, 0, 0, _ttfRenderMode);
+	Font *font = Graphics::loadTTFFont(stream, DisposeAfterUse::NO, toFont.getSize(), Graphics::kTTFSizeModeCharacterMac, 0, 0, _ttfRenderMode, 0, false, fakeBold);
 
 	if (!font) {
 		warning("Failed to generate font '%s'", toPrintable(getFontName(toFont)).c_str());
