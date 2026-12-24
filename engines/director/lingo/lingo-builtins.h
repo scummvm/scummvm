@@ -219,6 +219,7 @@ void b_window(int nargs);
 void b_windowPresent(int nargs);
 
 void b_charPosToLoc(int nargs);
+void b_keyPressed(int nargs);
 void b_pointInHyperlink(int nargs);
 void b_pointToChar(int nargs);
 void b_pointToItem(int nargs);

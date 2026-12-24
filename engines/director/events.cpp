@@ -403,6 +403,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		return result;
 
 	case Common::EVENT_KEYDOWN:
+		_vm->_pressedKeys[event.kbd.keycode] = true;
 		_vm->_keyCode = _vm->_KeyCodes.contains(event.kbd.keycode) ? _vm->_KeyCodes[event.kbd.keycode] : 0;
 		_vm->_key = event.kbd.keycode == Common::KEYCODE_KP_ENTER ? 3 : event.kbd.ascii;
 		// While most non-letter keys don't affect "the keyPress", there
@@ -448,6 +449,7 @@ bool Movie::processSysEvent(Common::Event &event) {
 		return result;
 
 	case Common::EVENT_KEYUP:
+		_vm->_pressedKeys.erase(event.kbd.keycode);
 		if (_vm->_heldKey == event.kbd.keycode)
 			_vm->_heldKey = Common::KEYCODE_INVALID;
 		result = processInputEvent(kEventKeyUp, sc->getSpriteIDOfActiveWidget());

@@ -285,6 +285,7 @@ static const BuiltinProto builtins[] = {
 	{ "linePosToLocV",	LB::b_linePosToLocV,2, 2, 500, FBLTIN },	//				D5 f
 	{ "locToCharPos",	LB::b_locToCharPos, 2, 2, 500, FBLTIN },	//				D5 f
 	{ "locVToLinePos",	LB::b_locVToLinePos,2, 2, 500, FBLTIN },	//				D5 f
+	{ "keyPressed",		LB::b_keyPressed,	1, 1, 700, FBLTIN },	//						D7 f
 	{ "pointInHyperlink", LB::b_pointInHyperlink, 2, 2, 700, FBLTIN },	//					D7 f
 	{ "pointToChar",	LB::b_pointToChar,	2, 2, 700, FBLTIN },	//						D7 f
 	{ "pointToItem",	LB::b_pointToItem,	2, 2, 700, FBLTIN },	//						D7 f
@@ -4912,6 +4913,51 @@ static void pushPartAt(TextXtraCastMember::PointPart part) {
 	const int right = bbox.left + (member && member->hasScrollBar() ? MIN<int>(member->_initialRect.width(), bbox.width()) : bbox.width());
 	const bool isInside = location.x >= bbox.left && location.x <= right && location.y >= bbox.top && location.y <= bbox.bottom;
 	g_lingo->push(member && isInside ? member->getPartAt(location - Common::Point(bbox.left, bbox.top - member->getScrollTop()), part) : nothing);
+}
+
+// The key of a character on an American keyboard, with or without shift
+static int getKeyOfChar(byte c) {
+	const char *const shifted = "!@#$%^&*()_+{}|:\"<>?~", *const plain = "1234567890-=[]\\;',./`";
+	if (const char *found = c ? strchr(shifted, c) : nullptr)
+		return plain[found - shifted];
+
+	switch (c) {
+	case 0:
+	case 127:
+		return Common::KEYCODE_INVALID;
+	case 8:
+	case 9:
+	case 13:
+	case 27:
+		return c;
+	case 28:
+		return Common::KEYCODE_LEFT;
+	case 29:
+		return Common::KEYCODE_RIGHT;
+	case 30:
+		return Common::KEYCODE_UP;
+	case 31:
+		return Common::KEYCODE_DOWN;
+	default:
+		// Control characters are the letters
+		return c < 27 ? c + 'a' - 1 : tolower(c);
+	}
+}
+
+void LB::b_keyPressed(int nargs) {
+	const Datum d = g_lingo->pop().eval();
+	bool found = false;
+
+	if (d.type == INT) {
+		for (auto &key : g_director->_pressedKeys)
+			found |= g_director->_KeyCodes.contains(key._key) && g_director->_KeyCodes[key._key] == d.u.i;
+	} else if (d.type == STRING) {
+		const Common::String text = d.asString();
+		found = !text.empty() && g_director->_pressedKeys.contains(getKeyOfChar(text[0]));
+	} else {
+		g_lingo->lingoError("keyPressed: Wrong type");
+	}
+	g_lingo->push(Datum((int)found));
 }
 
 void LB::b_pointInHyperlink(int nargs) {

@@ -333,6 +333,7 @@ public:
 	uint16 _key;
 	int _keyCode;
 	Common::KeyCode _heldKey; // Nothing if it is released again
+	Common::HashMap<int, bool> _pressedKeys; // By Common::KeyCode, also modifiers
 	byte _keyFlags;
 
 	LingoProfiler *_lingoProfiler = nullptr;
