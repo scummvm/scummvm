@@ -54,8 +54,8 @@ public:
 
 	Common::U32String _plainText;
 	Graphics::PixelFormat _pf32;
-	Picture *_picture;
-	Picture *_pictureWithBg;
+	Picture *_picture = nullptr;
+	Picture *_pictureWithBg = nullptr;
 
 	// _initialRect
 	// _boundingRect

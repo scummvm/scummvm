@@ -81,8 +81,6 @@ RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, Common::Seekab
 	}
 
 	_type = kCastRichText;
-	_picture = nullptr;
-	_pictureWithBg = nullptr;
 }
 
 RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, RichTextCastMember &source)
@@ -91,6 +89,8 @@ RichTextCastMember::RichTextCastMember(Cast *cast, uint16 castId, RichTextCastMe
 	_type = kCastRichText;
 	_initialRect = source._initialRect;
 	_boundingRect = source._boundingRect;
+	_pf32 = source._pf32;
+	_foreColor = source._foreColor;
 	_bgColor = source._bgColor;
 	if (cast == source._cast)
 		_children = source._children;
@@ -146,18 +146,19 @@ void RichTextCastMember::load() {
 		warning("RichTextCastMember::load(): rte1tid %i isn't loaded, no plain text!", rte1id);
 	}
 	if (_cast->_loadedRTE2s.contains(rte2id)) {
-		_picture = new Picture();
+		// Without text there is no picture
 		const RTE2 *rte2 = _cast->_loadedRTE2s.getVal(rte2id);
 		Graphics::ManagedSurface *surface = rte2->createSurface(_foreColor, _bgColor, _pf32, false);
 		if (surface) {
+			_picture = new Picture();
 			_picture->_surface.copyFrom(surface->rawSurface());
 			surface->free();
 			delete surface;
 		}
 
-		_pictureWithBg = new Picture();
 		surface = rte2->createSurface(_foreColor, _bgColor, _pf32, true);
 		if (surface) {
+			_pictureWithBg = new Picture();
 			_pictureWithBg->_surface.copyFrom(surface->rawSurface());
 			surface->free();
 			delete surface;
