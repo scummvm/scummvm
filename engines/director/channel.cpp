@@ -180,6 +180,11 @@ DirectorPlotData Channel::getPlotData() {
 		}
 	}
 
+	// The corners of push buttons are never drawn. These two inks have their own way to leave out pixels
+	Graphics::MacButton *button = dynamic_cast<Graphics::MacButton *>(_widget);
+	if (button && !pd.srfMask && _sprite->_ink != kInkTypeBackgndTrans && _sprite->_ink != kInkTypeMask)
+		pd.srfMask = button->getOutlineMask();
+
 	return pd;
 }
 

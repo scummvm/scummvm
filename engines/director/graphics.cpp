@@ -765,7 +765,7 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 		offsetRect.clip(srfClip);
 		switch (ink) {
 		case kInkTypeCopy:
-			if (!mask) {
+			if (!mask && !srfMask) {
 				dst->blitFrom(*srf, offsetRect, destRect);
 				return;
 			}
