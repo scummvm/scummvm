@@ -765,6 +765,14 @@ static const ADGameDescription gameDescriptions[] = {
 		ADGF_DROPPLATFORM,
 		NANCY_GUIOPTIONS
 	},
+	{ // MD5 by fezsczaca from bug #17566
+		"nancy13", nullptr,
+		AD_ENTRY1s("ciftree.dat", "0e92ef4b2d1367fa5f9fd7b5675362bf", 68375805),
+		Common::FR_FRA,
+		Common::kPlatformWindows,
+		ADGF_DROPPLATFORM,
+		NANCY_GUIOPTIONS
+	},
 	{ // MD5 by bluegr
 		"nancy14", nullptr,
 		AD_ENTRY1s("ciftree.dat", "731ae1a9e194757c6d23fda799142bd7", 44679840),
