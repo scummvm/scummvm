@@ -352,6 +352,50 @@ BitmapCastMember::~BitmapCastMember() {
 	}
 }
 
+// Copies a bitmap, stretched to the size of the sprite. The indexes are those of the member before any conversion
+static void copyStretchBitmap(const Graphics::Surface *src, const Graphics::Surface &indexes, Graphics::Surface *target, const Common::Rect &srcRect, const Common::Rect &bbox, const byte *pal = nullptr) {
+	const int w = bbox.width(), h = bbox.height();
+	const int srcW = indexes.w, srcH = indexes.h;
+
+	if (g_director->getPlatform() != Common::kPlatformMacintosh || g_director->getVersion() >= 700 ||
+			indexes.format.bytesPerPixel != 1 || src->w != srcW || src->h != srcH ||
+			w <= 0 || h <= 0 || srcW <= 0 || srcH <= 0 || (w >= srcW && h >= srcH)) {
+		copyStretchImg(src, target, srcRect, bbox, pal);
+		return;
+	}
+
+	// If several pixels become one, QuickDraw takes the one with the highest index, so thin lines stay
+	Graphics::Surface shrunk;
+	shrunk.create(w, h, src->format);
+	const int bpp = src->format.bytesPerPixel;
+	Common::Array<int> highest(w);
+
+	const int steps = MAX(h, srcH);
+	int lastY = -1;
+	for (int i = 0; i < steps; i++) {
+		const int srcY = h < srcH ? i : i * srcH / h;
+		const int y = h < srcH ? MIN((2 * i * h + srcH) / (2 * srcH), h - 1) : i;
+		if (y != lastY)
+			Common::fill(highest.begin(), highest.end(), -1);
+		lastY = y;
+
+		for (int x = 0; x < w; x++) {
+			const int start = w < srcW ? (2 * x * srcW + w) / (2 * w) : x * srcW / w;
+			const int end = w < srcW ? (2 * (x + 1) * srcW + w) / (2 * w) : start + 1;
+			for (int srcX = start; srcX < MIN(end, srcW); srcX++) {
+				const int index = *(const byte *)indexes.getBasePtr(srcX, srcY);
+				if (index > highest[x]) {
+					highest[x] = index;
+					memcpy(shrunk.getBasePtr(x, y), src->getBasePtr(srcX, srcY), bpp);
+				}
+			}
+		}
+	}
+
+	copyStretchImg(&shrunk, target, Common::Rect(w, h), bbox, pal);
+	shrunk.free();
+}
+
 Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) {
 	if (!_picture) {
 		warning("BitmapCastMember::createWidget: No picture");
@@ -426,8 +470,9 @@ Graphics::MacWidget *BitmapCastMember::createWidget(Common::Rect &bbox, Channel 
 		widget->getSurface()->fillRect(Common::Rect(dims.width(), dims.height()), g_director->_wm->_colorWhite);
 	} else {
 		// scale for drawing a different size sprite
-		copyStretchImg(
+		copyStretchBitmap(
 			srcSurface,
+			_picture->_surface,
 			widget->getSurface()->surfacePtr(),
 			_initialRect,
 			bbox,
@@ -583,7 +628,7 @@ void BitmapCastMember::createMatte(const Common::Rect &bbox) {
 	Graphics::Surface tmp;
 	tmp.create(bbox.width(), bbox.height(), g_director->_pixelformat);
 
-	copyStretchImg(&_picture->_surface, &tmp, _initialRect, bbox);
+	copyStretchBitmap(&_picture->_surface, _picture->_surface, &tmp, _initialRect, bbox);
 
 	_noMatte = true;
 
