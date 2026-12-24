@@ -144,9 +144,11 @@ private:
 	Video::QuickTimeDecoder *getQuickTime();
 	void updateMovieRect();
 	void drawTextTracks(Graphics::ManagedSurface *surface);
+	bool playBackwards();
 
 	Common::Rect _movieRect;	// All pictures and texts together
 	Common::Rect _pictureRect;	// The place of the picture in it
+	uint32 _lastBackwardStep;	// When the video was moved for a negative movieRate
 
 public:
 	Channel *_channel;

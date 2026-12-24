@@ -86,6 +86,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId)
 	_type = kCastDigitalVideo;
 	_video = nullptr;
 	_lastFrame = nullptr;
+	_lastBackwardStep = 0;
 	_channel = nullptr;
 
 	_getFirstFrame = false;
@@ -122,6 +123,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Common
 	_type = kCastDigitalVideo;
 	_video = nullptr;
 	_lastFrame = nullptr;
+	_lastBackwardStep = 0;
 	_channel = nullptr;
 
 	_getFirstFrame = false;
@@ -203,6 +205,7 @@ DigitalVideoCastMember::DigitalVideoCastMember(Cast *cast, uint16 castId, Digita
 
 	_video = nullptr;
 	_lastFrame = nullptr;
+	_lastBackwardStep = 0;
 
 	_channel = nullptr;
 }
@@ -402,6 +405,9 @@ bool DigitalVideoCastMember::isModified() {
 		return true;
 	}
 
+	if (_channel && _channel->_movieRate < 0.0)
+		return playBackwards();
+
 	// Inelegant, but necessary. isModified will get called on
 	// every screen update, so use it to keep the playback
 	// status up to date.
@@ -419,6 +425,28 @@ bool DigitalVideoCastMember::isModified() {
 	if (_channel && _channel->_movieRate == 0.0)
 		return false;
 
+	return _video->needsUpdate();
+}
+
+// The decoder can't reverse videos with sound. So it is stopped and gets moved here, without sound.
+// shortcut: 15 pictures per second, each is decoded from its key frame on
+bool DigitalVideoCastMember::playBackwards() {
+	const uint32 elapsed = g_system->getMillis() - _lastBackwardStep;
+	if (elapsed < 1000 / 15)
+		return _video->needsUpdate();
+	_lastBackwardStep += elapsed;
+
+	int time = getMovieCurrentTimeMillis() + (int)(elapsed * _channel->_movieRate);
+	if (time <= 0) {
+		if (_looping) {
+			time = MAX<int>(getMovieTotalTimeMillis() - 1, 0);
+		} else {
+			time = 0;
+			_channel->_movieRate = 0.0;
+			_getFirstFrame = true;
+		}
+	}
+	_video->seek(Audio::Timestamp(time, 1000));
 	return _video->needsUpdate();
 }
 
@@ -937,9 +965,12 @@ void DigitalVideoCastMember::setMovieRate(double rate) {
 	if (_channel->_stopTime == 0)
 		_channel->_stopTime = getMovieTotalTime();
 
-	if (rate < 0.0)
-		warning("STUB: DigitalVideoCastMember::setMovieRate(%g)", rate);
-	else {
+	if (rate < 0.0) {
+		_getFirstFrame = false;
+		_video->stop();
+		_lastBackwardStep = g_system->getMillis();
+		return;
+	} else {
 		if (_getFirstFrame && rate != 0.0) {
 			// playback got started before we rendered the first
 			// frame in pause mode, keep going
