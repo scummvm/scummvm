@@ -29,6 +29,7 @@
 #include "graphics/macgui/macwindowmanager.h"
 
 #include "director/director.h"
+#include "director/accelerator.h"
 #include "director/archive.h"
 #include "director/cast.h"
 #include "director/movie.h"
@@ -341,7 +342,9 @@ bool Movie::loadArchive() {
 
 	// Score
 	r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'S', 'C'));
-	if (!r && _version < kFileVer100)
+	if (!r && _cast->_accelerator)
+		r = _cast->_accelerator->getScore();
+	else if (!r && _version < kFileVer100)
 		r = _cast->getScoreVW();
 	if (!r) {
 		warning("Movie::loadArchive(): No VWSC resource, injecting a blank score with 1 frame");

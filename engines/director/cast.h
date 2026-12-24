@@ -38,6 +38,7 @@ namespace LingoDec {
 
 namespace Director {
 
+class Accelerator;
 class Archive;
 struct CastMemberInfo;
 class CastMember;
@@ -107,7 +108,9 @@ public:
 
 	// VideoWorks, in videoworks.cpp
 	bool loadConfigVW();
+	bool loadConfigAccelerator();
 	void loadCastDataVW();
+	void loadCastDataAccelerator();
 	void loadMacroVW(const Common::U32String &text, int id);
 	Common::SeekableReadStreamEndian *getScoreVW();
 
@@ -197,6 +200,7 @@ public:
 	bool _isProtected;
 
 	Common::HashMap<int, CastMember *> *_loadedCast;
+	Accelerator *_accelerator = nullptr;	// Has the pictures and the score, if the movie is compiled
 	Common::HashMap<int, const Stxt *> _loadedStxts;
 	Common::HashMap<uint, const RTE0 *> _loadedRTE0s;
 	Common::HashMap<uint, const RTE1 *> _loadedRTE1s;

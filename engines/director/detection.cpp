@@ -391,6 +391,9 @@ ADDetectedGame DirectorMetaEngineDetection::fallbackDetect(const FileMap &allFil
 					case MKTAG('V', 'W', 'O', 'V'):	// Overview, a slide list
 						desc->version = info.creator == MKTAG('M', 'M', 'D', 'R') ? 100 : 20;
 						break;
+					case MKTAG('V', 'W', 'C', '0'):	// Compiled by the accelerator
+						desc->version = 100;
+						break;
 					case MKTAG('V', 'W', 'P', 'R'):	// "VideoWorks Pro" = Director 1.0 / 2.0
 						desc->version = 100;
 						break;

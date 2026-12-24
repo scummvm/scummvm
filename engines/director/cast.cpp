@@ -34,6 +34,7 @@
 #include "video/qt_decoder.h"
 
 #include "director/director.h"
+#include "director/accelerator.h"
 #include "director/archive.h"
 #include "director/cast.h"
 #include "director/movie.h"
@@ -112,6 +113,8 @@ Cast::~Cast() {
 				it._value->decRefCount();
 				it._value = nullptr;
 			}
+
+	delete _accelerator;
 
 	for (auto &it : _castsInfo)
 		delete it._value;
@@ -437,6 +440,8 @@ bool Cast::loadConfig() {
 		stream = _castArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'C', 'F'));
 	}
 	if (!stream) {
+		if (loadConfigAccelerator())
+			return true;
 		Common::MacFinderInfo info;
 		const bool hasInfo = Common::MacResManager::getFileFinderInfo(_castArchive->getPathName(), info);
 		if (g_director->getVersion() < 100 || (hasInfo && (info.type == MKTAG('V', 'W', 'O', 'V') || info.type == MKTAG('V', 'W', 'S', 'C') || info.type == MKTAG('V', 'W', 'Z', 'P')))) {
@@ -852,6 +857,8 @@ void Cast::loadCast() {
 		_castIDoffset = _castArchive->getResourceIDList(MKTAG('V', 'W', 'C', 'R'))[0];
 		loadCastDataVWCR(*(r = _castArchive->getResource(MKTAG('V', 'W', 'C', 'R'), _castIDoffset)));
 		delete r;
+	} else if (_accelerator) {
+		loadCastDataAccelerator();
 	} else if (_version < kFileVer100) {
 		loadCastDataVW();
 	}

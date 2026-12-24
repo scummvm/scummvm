@@ -209,6 +209,17 @@ bool Window::playOverviewColumn() {
 				}
 				break;
 			}
+			case kOverviewAccelerator: {
+				const Common::Path path = findPath(icon.name, true, true, false, nullptr, folder);
+				if (path.empty()) {
+					warning("Window::playOverviewColumn(): Accelerator movie '%s' not found", icon.name.c_str());
+				} else {
+					movie = path;
+					_overviewRepeats = icon.repeats;
+					_overviewUsesTimer = icon.flags & kOverviewUseTimer;
+				}
+				break;
+			}
 			case kOverviewSound:
 				_overviewSound = Common::Point(icon.values[0], icon.values[1]);
 				break;
