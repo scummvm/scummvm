@@ -284,6 +284,7 @@ private:
 private:
 	static void drawChannelBox(Director::Movie *currentMovie, Graphics::ManagedSurface *blitTo, int selectedChannel);
 	void drawFrameCounter(Graphics::ManagedSurface *blitTo);
+	void drawSizeBox();
 
 
 };

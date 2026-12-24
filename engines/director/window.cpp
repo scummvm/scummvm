@@ -399,9 +399,41 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		surface->blitFrom(*_movieSurface, Common::Rect(_movieSurface->w, _movieSurface->h), _drawRect);
 		_window->markAllDirty();
 	}
+	drawSizeBox();
 	_window->setContentDirty(true);
 
 	return true;
+}
+
+// The box in the lower right corner of a resizable window lies above the movie. D4 does not have it.
+// shortcut: windows cannot be resized with it, and it looks the same in inactive windows
+void Window::drawSizeBox() {
+	if (_isStage || g_director->getPlatform() != Common::kPlatformMacintosh || g_director->getVersion() < 500 ||
+			!_window->isTitleVisible() || (_windowType != -1 && _windowType != 0 && _windowType != 8))
+		return;
+
+	const int size = 15;
+	Graphics::ManagedSurface *surface = _window->getSurface();
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	const Common::Rect box(surface->w - size, surface->h - size, surface->w, surface->h);
+	const uint32 frame = wm->findBestColor(0x33, 0x33, 0x66), light = wm->findBestColor(0xcc, 0xcc, 0xff);
+
+	surface->fillRect(box, wm->findBestColor(0xee, 0xee, 0xee));
+	surface->hLine(box.left, box.top, box.right - 1, wm->_colorBlack);
+	surface->vLine(box.left, box.top, box.bottom - 1, wm->_colorBlack);
+
+	// A small window in front of a larger one
+	const Common::Rect small(box.left + 3, box.top + 3, box.left + 9, box.top + 9);
+	const Common::Rect large(box.left + 4, box.top + 4, box.left + 13, box.top + 13);
+	const uint32 colors[] = { wm->findBestColor(0xa4, 0xa4, 0xa4), wm->findBestColor(0xbb, 0xbb, 0xbb) };
+	const Common::Rect *squares[] = { &large, &small };
+	for (int i = 0; i < 2; i++) {
+		const Common::Rect &r = *squares[i];
+		surface->fillRect(r, colors[i]);
+		surface->frameRect(r, frame);
+		surface->hLine(r.left + 1, r.top + 1, r.right - 1, light);
+		surface->vLine(r.left + 1, r.top + 1, r.bottom - 1, light);
+	}
 }
 
 void Window::setStageColor(uint32 stageColor, bool forceReset) {
