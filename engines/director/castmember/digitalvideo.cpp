@@ -598,12 +598,19 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 	return widget;
 }
 
+// QuickTime 2 for Windows leaves out the text tracks
+// shortcut: the first version with a later QuickTime is a guess, check it when a movie of D6 for Windows needs text tracks
+static bool isOldWindows() {
+	return g_director->getPlatform() == Common::kPlatformWindows && g_director->getVersion() < 700;
+}
+
 void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, const Common::Rect &bbox) {
 	const Graphics::Surface *frame = _lastFrame;
 	Graphics::ManagedSurface movie;
 	Video::QuickTimeDecoder *quickTime = getQuickTime();
 	// The tracks of VR movies are only the source of the picture
-	bool hasPicture = !quickTime || quickTime->isVR();
+	// and the last picture stays with QuickTime 2 for Windows
+	bool hasPicture = !quickTime || quickTime->isVR() || isOldWindows();
 	for (uint i = 0; quickTime && i < quickTime->getMediaTrackCount(); i++)
 		hasPicture |= quickTime->getMediaTrack(i)->isEnabled && quickTime->getMediaTrack(i)->mediaType == MKTAG('v', 'i', 'd', 'e');
 	if (_pictureRect != _movieRect || !hasPicture) {
@@ -650,7 +657,7 @@ void DigitalVideoCastMember::updateMovieRect() {
 			quickTime->setMediaTrackEnabled(i, false);
 		if (track->mediaType == MKTAG('v', 'i', 'd', 'e'))
 			place = Common::Point(track->box.left, track->box.top);
-		else if (!track->isEnabled || !quickTime->getTextTrackDesc(i) || track->box.isEmpty())
+		else if (isOldWindows() || !track->isEnabled || !quickTime->getTextTrackDesc(i) || track->box.isEmpty())
 			continue;
 		else if (texts.isEmpty())
 			texts = track->box;
@@ -997,9 +1004,25 @@ void DigitalVideoCastMember::setFrameRate(int rate) {
 	warning("STUB: DigitalVideoCastMember::setFrameRate(%d)", rate);
 }
 
+// Position in the file of a track which is counted from 1, or -1
+int DigitalVideoCastMember::getTrackIndex(int track) {
+	Video::QuickTimeDecoder *quickTime = getQuickTime();
+	for (uint i = 0; quickTime && track > 0 && i < quickTime->getMediaTrackCount(); i++) {
+		if (isOldWindows() && quickTime->getMediaTrack(i)->mediaType == MKTAG('t', 'e', 'x', 't'))
+			continue;
+		if (--track == 0)
+			return i;
+	}
+	return -1;
+}
+
 int DigitalVideoCastMember::getTrackCount() {
-	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
-		return quickTime->getMediaTrackCount();
+	if (getQuickTime()) {
+		int count = 0;
+		while (getTrackIndex(count + 1) >= 0)
+			count++;
+		return count;
+	}
 	if (!_video)
 		return 0;
 	return 1 + (_video->getAudioTrackCount() ? 1 : 0);
@@ -1012,7 +1035,7 @@ const char *DigitalVideoCastMember::getTrackType(int track) {
 	if (!quickTime)
 		return track == 1 ? "video" : "sound";
 
-	switch (quickTime->getMediaTrack(track - 1)->mediaType) {
+	switch (quickTime->getMediaTrack(getTrackIndex(track))->mediaType) {
 	case MKTAG('v', 'i', 'd', 'e'):
 		return "video";
 	case MKTAG('s', 'o', 'u', 'n'):
@@ -1033,8 +1056,10 @@ static int convertTime(const Audio::Timestamp &time, uint scale) {
 int DigitalVideoCastMember::getTrackTime(int track, bool isEnd) {
 	if (track < 1 || track > getTrackCount())
 		return 0;
-	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
-		return convertTime(quickTime->getMediaTrackTime(track - 1, isEnd), getTimeScale());
+	Video::QuickTimeDecoder *quickTime = getQuickTime();
+	// On Windows a track lasts from the start to the end of the movie
+	if (quickTime && g_director->getPlatform() != Common::kPlatformWindows)
+		return convertTime(quickTime->getMediaTrackTime(getTrackIndex(track), isEnd), getTimeScale());
 	return isEnd ? getMovieTotalTime() : 0;
 }
 
@@ -1043,22 +1068,23 @@ int DigitalVideoCastMember::findTrackSample(int track, bool isForward, bool only
 	if (!quickTime || track < 1 || track > getTrackCount())
 		return 0;
 	Audio::Timestamp result;
-	if (quickTime->findMediaSample(track - 1, Audio::Timestamp(getMovieCurrentTimeMillis(), 600), isForward, onlyKeyFrames, result))
+	if (quickTime->findMediaSample(getTrackIndex(track), Audio::Timestamp(getMovieCurrentTimeMillis(), 600), isForward, onlyKeyFrames, result))
 		return convertTime(result, getTimeScale());
 	// Director converts the -1 of QuickTime like a time
-	return (uint64)0xffffffff * getTimeScale() / quickTime->getMediaTrackTime(track - 1, false).framerate();
+	return (uint64)0xffffffff * getTimeScale() / quickTime->getMediaTrackTime(getTrackIndex(track), false).framerate();
 }
 
 Common::String DigitalVideoCastMember::getTrackText(int track) {
 	Video::QuickTimeDecoder *quickTime = getQuickTime();
-	return quickTime ? quickTime->getTrackText(track - 1, Audio::Timestamp(getMovieCurrentTimeMillis(), 600)) : Common::String();
+	// Director for Windows never has a text
+	return quickTime && g_director->getPlatform() != Common::kPlatformWindows ? quickTime->getTrackText(track - 1, Audio::Timestamp(getMovieCurrentTimeMillis(), 600)) : Common::String();
 }
 
 bool DigitalVideoCastMember::getTrackEnabled(int track) {
 	if (track < 1 || track > getTrackCount())
 		return false;
 	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
-		return quickTime->getMediaTrack(track - 1)->isEnabled;
+		return quickTime->getMediaTrack(getTrackIndex(track))->isEnabled;
 	return track == 1 ? _enableVideo : _enableSound;
 }
 
@@ -1066,7 +1092,7 @@ void DigitalVideoCastMember::setTrackEnabled(int track, bool value) {
 	if (track < 1 || track > getTrackCount())
 		return;
 	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
-		quickTime->setMediaTrackEnabled(track - 1, value);
+		quickTime->setMediaTrackEnabled(getTrackIndex(track), value);
 	else
 		setField(track == 1 ? kTheVideo : kTheSound, value);
 	_dirty = true;

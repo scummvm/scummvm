@@ -142,6 +142,7 @@ public:
 
 private:
 	Video::QuickTimeDecoder *getQuickTime();
+	int getTrackIndex(int track);
 	void updateMovieRect();
 	void drawTextTracks(Graphics::ManagedSurface *surface);
 	bool playBackwards();
