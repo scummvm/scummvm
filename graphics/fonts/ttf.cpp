@@ -358,8 +358,19 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 	_height = ftCeil26_6(FT_MulFix(_face->height, yScale));
 #endif
 
-	if (sizeMode == kTTFSizeModeCharacterWindows && readVDMXTable(0, size, _ascent, _descent))
-		_height = _ascent - _descent;
+	if (sizeMode == kTTFSizeModeCharacterWindows) {
+		if (readVDMXTable(0, size, _ascent, _descent))
+			_height = _ascent - _descent;
+
+		// Windows reports the rest of the line gap as external leading
+		const TT_OS2 *os2 = (const TT_OS2 *)FT_Get_Sfnt_Table(_face, ft_sfnt_os2);
+		if (os2) {
+			const int leading = MAX<int>(0, _face->height - os2->usWinAscent - os2->usWinDescent);
+			const int pixels = (leading * size + _face->units_per_EM / 2) / _face->units_per_EM;
+			_ascent += pixels;
+			_height += pixels;
+		}
+	}
 
 #if FAKE_BOLD > 0
 	// Width isn't modified when we can't fake bold
