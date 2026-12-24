@@ -248,10 +248,12 @@ void SNDDecoder::loadExternalSoundStream(Common::SeekableReadStreamEndian &strea
 	_size = stream.readUint32BE();
 
 	uint16 sampleRateFlag = stream.readUint16();
-	/*uint16 unk2 = */ stream.readUint16();
+	const bool isLooping = stream.readUint16() != 0;
 
 	_data = (byte *)malloc(_size);
 	stream.read(_data, _size);
+	if (isLooping)
+		_loopEnd = _size;
 
 	switch (sampleRateFlag) {
 	case 1:
@@ -272,8 +274,6 @@ void SNDDecoder::loadExternalSoundStream(Common::SeekableReadStreamEndian &strea
 		break;
 	}
 
-	// this may related to the unk2 flag
-	// TODO: figure out how to read audio flags
 	_flags = Audio::FLAG_UNSIGNED;
 	_channels = 1;
 }
@@ -491,7 +491,8 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 
 	if (1 <= submenu && submenu <= menuSounds.size()) {
 		debugC(5, kDebugSound, "DirectorSound::playExternalSound(): playing menu ID %d, submenu ID %d, channel %d, volume %d", menu, submenu, soundChannel, _channels[soundChannel]->volume);
-		playStream(*(menuSounds[submenu - 1]->getAudioStream()), soundChannel);
+		SNDDecoder *decoder = menuSounds[submenu - 1];
+		playStream(*decoder->getAudioStream(decoder->hasLoopBounds()), soundChannel);
 		setLastPlayedSound(soundChannel, soundId);
 	} else {
 		stopSound(soundChannel);
