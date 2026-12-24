@@ -663,12 +663,71 @@ void TextCastMember::scrollByPage(int count) {
 }
 
 // The height of the text itself, which can be higher than its box
-int TextCastMember::getFullHeight() {
+// The text without its frame and not scrolled
+Common::SharedPtr<Graphics::MacText> TextCastMember::layoutText(Graphics::TextAlign align) {
 	load();
 	Graphics::MacFont macFont(_fontId, _fontSize, _textSlant);
-	Graphics::MacText text(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), getAlignment());
-	text.setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
-	return text.getTextHeight();
+	Common::SharedPtr<Graphics::MacText> text(new Graphics::MacText(_ftext, g_director->_wm, &macFont, 0, 0, _initialRect.width(), align));
+	text->setWordWrap(!(_textFlags & kTextFlagDoNotWrap));
+	return text;
+}
+
+int TextCastMember::getFullHeight() {
+	return layoutText(getAlignment())->getTextHeight();
+}
+
+// Before Director 7 it is the last pixel row of the line and depends on the alignment, later the base line
+Common::Point TextCastMember::getCharLocation(int pos) {
+	const int size = _ptext.size(), version = g_director->getVersion();
+	if (version < 700) {
+		Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
+		const Common::Point point = text->getCharPos(pos < 1 || pos > size ? size : pos - 1);
+		const int line = text->getLineAt(point.y);
+		return Common::Point(point.x + 1, text->getLineY(line) + text->getLineHeight(line) - 1);
+	}
+	if (version < 800 && pos > size + 1)
+		return Common::Point();
+	return layoutText(Graphics::kTextAlignLeft)->getCharPos(CLIP(pos - 1, 0, size));
+}
+
+int TextCastMember::getLineLocation(int line) {
+	Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
+	if (line < 1 || line > text->getLineCount())
+		return g_director->getVersion() < 700 ? -1 : 0;
+	return text->getLineY(line - 1);
+}
+
+int TextCastMember::getCharAt(const Common::Point &pos) {
+	Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
+	const int size = _ptext.size();
+
+	if (g_director->getVersion() >= 700) {
+		const Common::Point point(pos.x - _borderSize - _gutterSize, pos.y - _borderSize - _gutterSize / 2);
+		if (point.y < 0)
+			return 1;
+		return point.y < text->getTextHeight() ? text->getMouseChar(point.x, point.y) : size + 1;
+	}
+
+	// Earlier versions ignore the border and the margin, the positions are those of getCharLocation()
+	const int x = pos.x - 1;
+	if (pos.y >= text->getTextHeight())
+		return text->getCharPos(size).x > x ? MAX(size, 1) : size + 1;
+
+	// Left of a line is the end of the previous one, behind a wrapped line the start of the next one
+	const int index = text->getMouseChar(x, pos.y);
+	const Common::Point point = text->getCharPos(index - 1);
+	if (point.x > x)
+		return MAX(index - 1, 1);
+	const bool isWrapped = index < size && _ptext[index - 1] == ' ' && text->getCharPos(index).y != point.y;
+	const Graphics::MacFont macFont(text->getTextFont(index - 1, index), text->getTextSize(index - 1, index), text->getTextSlant(index - 1, index));
+	return isWrapped && x >= point.x + g_director->_wm->_fontMan->getFont(macFont)->getCharWidth(' ') ? index + 1 : index;
+}
+
+int TextCastMember::getLineAt(int y) {
+	Common::SharedPtr<Graphics::MacText> text = layoutText(getAlignment());
+	if (g_director->getVersion() < 700 && y >= text->getTextHeight())
+		return text->getLineCount() + 1;
+	return text->getLineAt(y) + 1;
 }
 
 void TextCastMember::setTextStyle(const Common::String &textStyle, int start, int end) {

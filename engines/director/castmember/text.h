@@ -89,6 +89,10 @@ public:
 	void scrollByLine(int count);
 	void scrollByPage(int count);
 	int getFullHeight();
+	Common::Point getCharLocation(int pos);
+	int getLineLocation(int line);
+	int getCharAt(const Common::Point &pos);
+	int getLineAt(int y);
 
 	Common::String formatInfo() override;
 
@@ -136,6 +140,7 @@ public:
 	void setRawText(const Common::String &text);
 
 private:
+	Common::SharedPtr<Graphics::MacText> layoutText(Graphics::TextAlign align);
 	Graphics::MacWidget *createWindowOrWidget(Common::Rect &bbox, Common::Rect dims, Graphics::MacFont *macFont);
 
 	uint32 _bgcolor;

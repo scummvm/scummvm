@@ -4820,7 +4820,17 @@ void LB::b_setContentsBefore(int nargs) {
 	putContents(LC::c_putbefore);
 }
 
-// For the functions "member.charPosToLoc(5)" and so on. Fields do not have them yet.
+// For the functions "member.charPosToLoc(5)" and so on
+static TextCastMember *popField(int nargs, Datum &value) {
+	const Datum id = nargs == 2 ? g_lingo->peek(1) : Datum();
+	CastMember *member = id.isCastRef() ? g_director->getCurrentMovie()->getCastMember(id.asMemberID()) : nullptr;
+	if (!member || !member->isField())
+		return nullptr;
+	value = g_lingo->pop();
+	g_lingo->pop();
+	return (TextCastMember *)member;
+}
+
 static TextXtraCastMember *popTextXtra(const char *name, int nargs, Datum &value) {
 	int start, end;
 	TextXtraCastMember *member = nargs == 2 ? g_lingo->getTextXtraRange(g_lingo->peek(1), start, end) : nullptr;
@@ -4836,6 +4846,10 @@ static TextXtraCastMember *popTextXtra(const char *name, int nargs, Datum &value
 
 void LB::b_charPosToLoc(int nargs) {
 	Datum value;
+	if (TextCastMember *field = popField(nargs, value)) {
+		g_lingo->push(Datum(field->getCharLocation(value.asInt())));
+		return;
+	}
 	TextXtraCastMember *member = popTextXtra("b_charPosToLoc", nargs, value);
 	Datum res(member ? member->getCharLocation(value.asInt()) : Common::Point(0, 0));
 	g_lingo->push(res);
@@ -4843,6 +4857,10 @@ void LB::b_charPosToLoc(int nargs) {
 
 void LB::b_linePosToLocV(int nargs) {
 	Datum value;
+	if (TextCastMember *field = popField(nargs, value)) {
+		g_lingo->push(Datum(field->getLineLocation(value.asInt())));
+		return;
+	}
 	TextXtraCastMember *member = popTextXtra("b_linePosToLocV", nargs, value);
 	Datum res(member ? member->getLineLocation(value.asInt()) : 0);
 	g_lingo->push(res);
@@ -4850,6 +4868,10 @@ void LB::b_linePosToLocV(int nargs) {
 
 void LB::b_locToCharPos(int nargs) {
 	Datum value;
+	if (TextCastMember *field = popField(nargs, value)) {
+		g_lingo->push(Datum(field->getCharAt(value.asPoint())));
+		return;
+	}
 	TextXtraCastMember *member = popTextXtra("b_locToCharPos", nargs, value);
 	Datum res(member ? member->getCharAt(value.asPoint()) : 0);
 	g_lingo->push(res);
@@ -4857,6 +4879,10 @@ void LB::b_locToCharPos(int nargs) {
 
 void LB::b_locVToLinePos(int nargs) {
 	Datum value;
+	if (TextCastMember *field = popField(nargs, value)) {
+		g_lingo->push(Datum(field->getLineAt(value.asInt())));
+		return;
+	}
 	TextXtraCastMember *member = popTextXtra("b_locVToLinePos", nargs, value);
 	Datum res(member ? member->getLineAt(value.asInt()) : 0);
 	g_lingo->push(res);
