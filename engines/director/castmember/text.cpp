@@ -332,7 +332,7 @@ void TextCastMember::importStxt(const Stxt *stxt) {
 	//
 	// This fixes `number of chars` in Lingo Workshop
 	if (_textType == kTextTypeAdjustToFit && _ftext.empty())
-		_initialRect.setHeight(macFont.getSize() + (2 * _borderSize) + _gutterSize + _boxShadow);
+		_initialRect.setHeight(macFont.getSize() + (2 * _borderSize) + _gutterSize / 2 * 2 + _boxShadow);
 }
 
 bool textWindowCallback(Graphics::WindowClick click, Common::Event &event, void *ptr) {
@@ -378,7 +378,7 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 		} else if (_textType == kTextTypeScrolling && g_director->getVersion() >= 400) {
 			// The scroll bar is not a part of the text
 			dims.setWidth(_initialRect.width() + 16 + 2 * _borderSize + 2 * _gutterSize + _boxShadow);
-			dims.setHeight((_maxHeight ? _maxHeight : _initialRect.height()) + 2 * _borderSize + _gutterSize + _boxShadow);
+			dims.setHeight((_maxHeight ? _maxHeight : _initialRect.height()) + 2 * _borderSize + _gutterSize / 2 * 2 + _boxShadow);
 		} else if (_textType == kTextTypeFixed || _textType == kTextTypeScrolling) {
 			// use initialRect to create widget for fixed style text, this maybe related to version.
 			dims.right = MAX<int>(dims.right, dims.left + _initialRect.width());
