@@ -321,6 +321,10 @@ int QuickTimeParser::readLeaf(Atom atom) {
 }
 
 int QuickTimeParser::readMOOV(Atom atom) {
+	// The one of the resource fork takes precedence over the one of the data fork
+	if (_foundMOOV)
+		return 1;
+
 	if (readDefault(atom) < 0)
 		return -1;
 
