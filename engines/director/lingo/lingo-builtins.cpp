@@ -4523,9 +4523,27 @@ void LB::b_window(int nargs) {
 }
 
 void LB::b_windowPresent(int nargs) {
-	g_lingo->printSTUBWithArglist("b_windowPresent", nargs);
-	g_lingo->dropStack(nargs);
-	g_lingo->push(Datum(1));
+	Datum d = g_lingo->pop();
+	if (d.type != STRING) {
+		g_lingo->lingoError("LB::b_windowPresent: Expected string, got %s", d.type2str());
+		g_lingo->push(Datum(0));
+		return;
+	}
+
+	Common::String windowName = d.asString();
+	if (g_lingo->_windowList.type == ARRAY && g_lingo->_windowList.u.farr) {
+		FArray *windowList = g_lingo->_windowList.u.farr;
+		for (auto &it : windowList->arr) {
+			if (it.type == OBJECT && it.u.obj && it.u.obj->getObjType() == kWindowObj) {
+				if (it.u.obj->getName().equalsIgnoreCase(windowName)) {
+					g_lingo->push(Datum(1));
+					return;
+				}
+			}
+		}
+	}
+
+	g_lingo->push(Datum(0));
 }
 
 // "put value into member x" and its variants are compiled to these since D7

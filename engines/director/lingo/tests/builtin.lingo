@@ -47,6 +47,16 @@ scummvmAssert(version = "3.1")
 set the scummvmVersion to 404
 scummvmAssert(version = "4.0.4")
 
+set the scummvmVersion to 500
+scummvmAssertEqual(windowPresent("TestWindow"), FALSE)
+set testWin to window("TestWindow")
+scummvmAssertEqual(windowPresent("TestWindow"), TRUE)
+scummvmAssertEqual(windowPresent("testwindow"), TRUE)
+close(testWin)
+scummvmAssertEqual(windowPresent("TestWindow"), TRUE)
+forget(testWin)
+scummvmAssertEqual(windowPresent("TestWindow"), FALSE)
+
 set the scummvmVersion to save
 
 set n = getNthFileNameInFolder("@", 1)
