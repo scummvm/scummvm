@@ -26,6 +26,7 @@
 
 #include "graphics/paletteman.h"
 #include "graphics/surface.h"
+#include "graphics/macgui/macfontmanager.h"
 #include "graphics/macgui/macwidget.h"
 
 #include "video/video_decoder.h"
@@ -382,10 +383,11 @@ bool DigitalVideoCastMember::loadVideo(Common::String path) {
 		_video->setDitheringPalette(_ditheringPalette);
 	}
 
-	if (_video && _video->getWidth() && _video->getHeight()) {
+	updateMovieRect();
+	if (!_movieRect.isEmpty()) {
 		// Setting the initial rect to the actual movie dimensions, which are empty for sound only
-		_initialRect.setWidth(_video->getWidth());
-		_initialRect.setHeight(_video->getHeight());
+		_initialRect.setWidth(_movieRect.width());
+		_initialRect.setHeight(_movieRect.height());
 	}
 
 	return result;
@@ -569,9 +571,25 @@ Graphics::MacWidget *DigitalVideoCastMember::createWidget(Common::Rect &bbox, Ch
 }
 
 void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, const Common::Rect &bbox) {
-	const int width = _video->getWidth(), height = _video->getHeight();
+	const Graphics::Surface *frame = _lastFrame;
+	Graphics::ManagedSurface movie;
+	Video::QuickTimeDecoder *quickTime = getQuickTime();
+	// The tracks of VR movies are only the source of the picture
+	bool hasPicture = !quickTime || quickTime->isVR();
+	for (uint i = 0; quickTime && i < quickTime->getMediaTrackCount(); i++)
+		hasPicture |= quickTime->getMediaTrack(i)->isEnabled && quickTime->getMediaTrack(i)->mediaType == MKTAG('v', 'i', 'd', 'e');
+	if (_pictureRect != _movieRect || !hasPicture) {
+		movie.create(_movieRect.width(), _movieRect.height(), g_director->_pixelformat);
+		movie.clear(g_director->_wm->_colorWhite);
+		if (hasPicture)
+			movie.blitFrom(*_lastFrame, Common::Point(_pictureRect.left, _pictureRect.top));
+		drawTextTracks(&movie);
+		frame = movie.surfacePtr();
+	}
+
+	const int width = _movieRect.width(), height = _movieRect.height();
 	if (!_crop || (width == bbox.width() && height == bbox.height())) {
-		copyStretchImg(_lastFrame, surface->surfacePtr(), Common::Rect(width, height), bbox);
+		copyStretchImg(frame, surface->surfacePtr(), Common::Rect(width, height), bbox);
 		return;
 	}
 
@@ -579,7 +597,79 @@ void DigitalVideoCastMember::drawLastFrame(Graphics::ManagedSurface *surface, co
 	if (_center)
 		pos = Common::Point((bbox.width() - width) / 2, (bbox.height() - height) / 2);
 	surface->clear(g_director->_wm->_colorWhite);
-	surface->blitFrom(*_lastFrame, pos);
+	surface->blitFrom(*frame, pos);
+}
+
+Video::QuickTimeDecoder *DigitalVideoCastMember::getQuickTime() {
+	if (!_video && !loadVideoFromCast())
+		return nullptr;
+	return dynamic_cast<Video::QuickTimeDecoder *>(_video);
+}
+
+void DigitalVideoCastMember::updateMovieRect() {
+	_movieRect = _pictureRect = Common::Rect();
+	if (!_video || !_video->getWidth() || !_video->getHeight())
+		return;
+
+	_pictureRect = Common::Rect(_video->getWidth(), _video->getHeight());
+	Video::QuickTimeDecoder *quickTime = dynamic_cast<Video::QuickTimeDecoder *>(_video);
+	Common::Rect texts;
+	Common::Point place;
+	for (uint i = 0; quickTime && i < quickTime->getMediaTrackCount(); i++) {
+		const Common::QuickTimeParser::Track *track = quickTime->getMediaTrack(i);
+		// Sounds and texts which are switched off in the file
+		if (!track->isEnabled)
+			quickTime->setMediaTrackEnabled(i, false);
+		if (track->mediaType == MKTAG('v', 'i', 'd', 'e'))
+			place = Common::Point(track->box.left, track->box.top);
+		else if (!track->isEnabled || !quickTime->getTextTrackDesc(i) || track->box.isEmpty())
+			continue;
+		else if (texts.isEmpty())
+			texts = track->box;
+		else
+			texts.extend(track->box);
+	}
+	_movieRect = _pictureRect;
+	if (!texts.isEmpty()) {
+		_pictureRect.moveTo(place);
+		_movieRect = _pictureRect;
+		_movieRect.extend(texts);
+		_pictureRect.translate(-_movieRect.left, -_movieRect.top);
+	}
+}
+
+void DigitalVideoCastMember::drawTextTracks(Graphics::ManagedSurface *surface) {
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	Video::QuickTimeDecoder *quickTime = getQuickTime();
+	for (uint i = 0; quickTime && i < quickTime->getMediaTrackCount(); i++) {
+		const Video::QuickTimeDecoder::TextTrackDesc *desc = quickTime->getTextTrackDesc(i);
+		if (!desc || !quickTime->getMediaTrack(i)->isEnabled)
+			continue;
+
+		Common::Rect box = quickTime->getMediaTrack(i)->box;
+		box.translate(-_movieRect.left, -_movieRect.top);
+		surface->fillRect(box, wm->findBestColor(desc->backColor[0], desc->backColor[1], desc->backColor[2]));
+
+		Common::Rect textBox = desc->textBox.isEmpty() ? Common::Rect(box.width(), box.height()) : desc->textBox;
+		textBox.translate(box.left, box.top);
+		textBox.clip(box);
+		if (textBox.isEmpty())
+			continue;
+
+		// shortcut: the letters are taken as they are, without a conversion from the encoding of the Macintosh
+		Common::String text = getTrackText(i + 1);
+		text.replace('\r', '\n');
+		// 1 is the font of applications
+		const Graphics::MacFont macFont(desc->fontId == 1 ? (int)Graphics::kMacFontGeneva : desc->fontId, desc->fontSize, desc->fontStyle);
+		const Graphics::Font *font = wm->_fontMan->getFont(macFont);
+		Common::Array<Common::String> lines;
+		font->wordWrapText(text, textBox.width(), lines);
+		const Graphics::TextAlign align = desc->justification == 1 ? Graphics::kTextAlignCenter :
+			desc->justification == -1 ? Graphics::kTextAlignRight : Graphics::kTextAlignLeft;
+		const uint32 color = wm->findBestColor(desc->foreColor[0], desc->foreColor[1], desc->foreColor[2]);
+		for (uint j = 0; j < lines.size() && textBox.top + (int)(j + 1) * font->getFontHeight() <= box.bottom; j++)
+			font->drawString(surface, lines[j], textBox.left, textBox.top + j * font->getFontHeight(), textBox.width(), color, align);
+	}
 }
 
 // The parts of the control bar from the left: sound, play, slider, step back, step forward
@@ -594,11 +684,11 @@ static int getControlBarRange(int width) {
 
 Common::Rect DigitalVideoCastMember::getControlBarRect(const Common::Rect &spriteRect) const {
 	Common::Rect rect(spriteRect);
-	if (_video && !_video->getWidth()) {
+	if (_video && _movieRect.isEmpty()) {
 		// Only sound
 		rect.bottom = rect.top;
 	} else if (_crop && _video) {
-		rect = Common::Rect(_video->getWidth(), _video->getHeight());
+		rect = Common::Rect(_movieRect.width(), _movieRect.height());
 		if (_center)
 			rect.moveTo((spriteRect.left + spriteRect.right) / 2 - rect.width() / 2, (spriteRect.top + spriteRect.bottom) / 2 - rect.height() / 2);
 		else
@@ -876,20 +966,80 @@ void DigitalVideoCastMember::setFrameRate(int rate) {
 	warning("STUB: DigitalVideoCastMember::setFrameRate(%d)", rate);
 }
 
-bool DigitalVideoCastMember::getTrackEnabled(int track) {
+int DigitalVideoCastMember::getTrackCount() {
+	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
+		return quickTime->getMediaTrackCount();
 	if (!_video)
-		return false;
+		return 0;
+	return 1 + (_video->getAudioTrackCount() ? 1 : 0);
+}
 
-	return !_video->getAudioTrackMute(track);
+const char *DigitalVideoCastMember::getTrackType(int track) {
+	if (track < 1 || track > getTrackCount())
+		return nullptr;
+	Video::QuickTimeDecoder *quickTime = getQuickTime();
+	if (!quickTime)
+		return track == 1 ? "video" : "sound";
+
+	switch (quickTime->getMediaTrack(track - 1)->mediaType) {
+	case MKTAG('v', 'i', 'd', 'e'):
+		return "video";
+	case MKTAG('s', 'o', 'u', 'n'):
+		return "sound";
+	case MKTAG('t', 'e', 'x', 't'):
+		return "text";
+	case MKTAG('m', 'u', 's', 'i'):
+		return "music";
+	default:
+		return nullptr;
+	}
+}
+
+static int convertTime(const Audio::Timestamp &time, uint scale) {
+	return (uint64)time.totalNumberOfFrames() * scale / time.framerate();
+}
+
+int DigitalVideoCastMember::getTrackTime(int track, bool isEnd) {
+	if (track < 1 || track > getTrackCount())
+		return 0;
+	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
+		return convertTime(quickTime->getMediaTrackTime(track - 1, isEnd), getTimeScale());
+	return isEnd ? getMovieTotalTime() : 0;
+}
+
+int DigitalVideoCastMember::findTrackSample(int track, bool isForward, bool onlyKeyFrames) {
+	Video::QuickTimeDecoder *quickTime = getQuickTime();
+	if (!quickTime || track < 1 || track > getTrackCount())
+		return 0;
+	Audio::Timestamp result;
+	if (quickTime->findMediaSample(track - 1, Audio::Timestamp(getMovieCurrentTimeMillis(), 600), isForward, onlyKeyFrames, result))
+		return convertTime(result, getTimeScale());
+	// Director converts the -1 of QuickTime like a time
+	return (uint64)0xffffffff * getTimeScale() / quickTime->getMediaTrackTime(track - 1, false).framerate();
+}
+
+Common::String DigitalVideoCastMember::getTrackText(int track) {
+	Video::QuickTimeDecoder *quickTime = getQuickTime();
+	return quickTime ? quickTime->getTrackText(track - 1, Audio::Timestamp(getMovieCurrentTimeMillis(), 600)) : Common::String();
+}
+
+bool DigitalVideoCastMember::getTrackEnabled(int track) {
+	if (track < 1 || track > getTrackCount())
+		return false;
+	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
+		return quickTime->getMediaTrack(track - 1)->isEnabled;
+	return track == 1 ? _enableVideo : _enableSound;
 }
 
 void DigitalVideoCastMember::setTrackEnabled(int track, bool value) {
-	if (!_video)
+	if (track < 1 || track > getTrackCount())
 		return;
-
-	_video->setAudioTrackMute(track, !value);
+	if (Video::QuickTimeDecoder *quickTime = getQuickTime())
+		quickTime->setMediaTrackEnabled(track - 1, value);
+	else
+		setField(track == 1 ? kTheVideo : kTheSound, value);
+	_dirty = true;
 }
-
 
 Common::String DigitalVideoCastMember::formatInfo() {
 	return Common::String::format(

@@ -25,6 +25,7 @@
 #include "director/castmember/castmember.h"
 
 namespace Video {
+class QuickTimeDecoder;
 class VideoDecoder;
 }
 
@@ -85,6 +86,12 @@ public:
 	void setMovieTime(int units);
 	void setMovieRate(double rate);
 	void setFrameRate(int rate);
+	// The numbers of the tracks begin with 1. Times are in the time scale of the movie.
+	int getTrackCount();
+	const char *getTrackType(int track);	// nullptr for unknown ones
+	int getTrackTime(int track, bool isEnd);
+	int findTrackSample(int track, bool isForward, bool onlyKeyFrames);
+	Common::String getTrackText(int track);
 	bool getTrackEnabled(int track);
 	void setTrackEnabled(int track, bool value);
 
@@ -133,6 +140,15 @@ public:
 
 	void updateControlBar(bool hadControlBar);
 
+private:
+	Video::QuickTimeDecoder *getQuickTime();
+	void updateMovieRect();
+	void drawTextTracks(Graphics::ManagedSurface *surface);
+
+	Common::Rect _movieRect;	// All pictures and texts together
+	Common::Rect _pictureRect;	// The place of the picture in it
+
+public:
 	Channel *_channel;
 };
 
