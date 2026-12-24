@@ -267,6 +267,7 @@ void DirectorEngine::setVersion(uint16 version) {
 
 	debug("Switching to Director v%d", version);
 	_version = version;
+	_wm->setBackgroundWindow(_stage->getMacWindow(), _version >= 500);
 	_lingo->reloadBuiltIns();
 }
 
@@ -334,7 +335,8 @@ Common::Error DirectorEngine::run() {
 	_stage->incRefCount();
 
 	// Set this as background so it doesn't come to foreground when multiple windows present
-	_wm->setBackgroundWindow(_stage->getMacWindow());
+	// Before D5 a click on it leaves the other windows active
+	_wm->setBackgroundWindow(_stage->getMacWindow(), _version >= 500);
 
 	if (!desktopEnabled())
 		_stage->disableBorder();
