@@ -358,6 +358,15 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 	_height = ftCeil26_6(FT_MulFix(_face->height, yScale));
 #endif
 
+	if (sizeMode == kTTFSizeModeCharacterMac) {
+		// Each one to the nearest number, halves up, also below zero
+		const FT_Fixed scale = _face->size->metrics.y_scale;
+		const int leading = _face->height - _face->ascender + _face->descender;
+		_ascent = (FT_MulFix(_face->ascender, scale) + 32) >> 6;
+		_descent = (FT_MulFix(_face->descender, scale) + 32) >> 6;
+		_height = _ascent - _descent + ((FT_MulFix(leading, scale) + 32) >> 6);
+	}
+
 	if (sizeMode == kTTFSizeModeCharacterWindows) {
 		if (readVDMXTable(0, size, _ascent, _descent))
 			_height = _ascent - _descent;
@@ -459,6 +468,7 @@ int TTFFont::computePointSize(int size, TTFSizeMode sizeMode) const {
 	}
 	case kTTFSizeModeCharacter:
 	case kTTFSizeModeCharacterWindows:
+	case kTTFSizeModeCharacterMac:
 		ptSize = size;
 		break;
 	default:
@@ -976,10 +986,10 @@ void TTFFont::assureCached(uint32 chr) const {
 	}
 }
 
-Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, int size, TTFSizeMode sizeMode, uint xdpi, uint ydpi, TTFRenderMode renderMode, const uint32 *mapping, bool stemDarkening) {
+Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, int size, TTFSizeMode sizeMode, uint xdpi, uint ydpi, TTFRenderMode renderMode, const uint32 *mapping, bool stemDarkening, bool fakeBold) {
 	TTFFont *font = new TTFFont();
 
-	if (!font->load(stream, disposeAfterUse, size, sizeMode, xdpi, ydpi, renderMode, mapping, stemDarkening)) {
+	if (!font->load(stream, disposeAfterUse, size, sizeMode, xdpi, ydpi, renderMode, mapping, stemDarkening, 0, fakeBold)) {
 		delete font;
 		return 0;
 	}

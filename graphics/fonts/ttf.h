@@ -84,6 +84,11 @@ enum TTFSizeMode {
 	kTTFSizeModeCharacterWindows,
 
 	/**
+	 * The same size, but ascent, descent and leading are rounded like in QuickDraw.
+	 */
+	kTTFSizeModeCharacterMac,
+
+	/**
 	 * Full cell height.
 	 *
 	 * This matches rendering obtained when calling
@@ -107,9 +112,10 @@ enum TTFSizeMode {
  *                   loading fails in case no glyph for it is found. When this
  *                   is non-null only characters given in the mapping are
  *                   supported.
+ * @param fakeBold   Draw the glyphs a pixel wider, unless the font is bold itself.
  * @return 0 in case loading fails, otherwise a pointer to the Font object.
  */
-Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, int size, TTFSizeMode sizeMode = kTTFSizeModeCharacter, uint xdpi = 0, uint ydpi = 0, TTFRenderMode renderMode = kTTFRenderModeLight, const uint32 *mapping = 0, bool stemDarkening = false);
+Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, int size, TTFSizeMode sizeMode = kTTFSizeModeCharacter, uint xdpi = 0, uint ydpi = 0, TTFRenderMode renderMode = kTTFRenderModeLight, const uint32 *mapping = 0, bool stemDarkening = false, bool fakeBold = false);
 
 /**
  * Loads a TTF font file from the common fonts archive.
