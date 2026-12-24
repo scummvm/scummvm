@@ -316,7 +316,7 @@ bool MacText::isInScrollBar(int x, int y) const {
 }
 
 int MacText::getPageHeight() const {
-	return MAX<int>(0, _dims.height() - 2 * _border - _gutter - _shadow);
+	return MAX<int>(0, _dims.height() - 2 * _border - _gutter / 2 * 2 - _shadow);
 }
 
 uint MacText::getLineAt(int y) const {
@@ -821,7 +821,8 @@ void MacText::recalcDims() {
 	_canvas.recalcDims();
 
 	if (!_fixedDims) {
-		int newBottom = _dims.top + _canvas._textMaxHeight + (2 * _border) + _gutter + _shadow;
+		// Half of the gutter above and below the text, an odd pixel is lost
+		int newBottom = _dims.top + _canvas._textMaxHeight + (2 * _border) + _gutter / 2 * 2 + _shadow;
 		if (newBottom > _dims.bottom) {
 			_dims.bottom = newBottom;
 			delete _composeSurface;
