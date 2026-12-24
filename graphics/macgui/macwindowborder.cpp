@@ -200,10 +200,12 @@ void MacWindowBorder::drawScrollBar(ManagedSurface *g) {
 		_scrollSize = -1;
 }
 
-void MacWindowBorder::drawTitle(ManagedSurface *g, int titleOffset, int minWidth) {
+void MacWindowBorder::drawTitle(ManagedSurface *g, int titleOffset, int minWidth, bool active) {
 	const Graphics::Font *font = _wm->_fontMan->getFont(Graphics::MacFont(kMacFontSystem, 12));
 	int width = g->w;
-	int titleColor = getOffset().dark ? _wm->_colorWhite: _wm->_colorBlack;
+	uint32 titleColor = getOffset().dark ? _wm->_colorWhite: _wm->_colorBlack;
+	if (!active && _useInternalBorder && !getOffset().dark)
+		titleColor = _wm->findBestColor(0x88, 0x88, 0x88);
 	int titleY = getOffset().titleTop;
 	int titleWidth = font->getStringWidth(_title) + 8;
 	int yOff = _wm->_fontMan->hasBuiltInFonts() ? 3 : 1;
@@ -342,7 +344,7 @@ void MacWindowBorder::blitBorderInto(ManagedSurface &destination, uint32 flags, 
 	src->blit(destination, 0, 0, destination.w, destination.h, _wm, maskOnly, maskColor);
 
 	if (flags & kWindowBorderTitle && !maskOnly)
-		drawTitle(&destination, src->getTitleOffset(), _border[flags]->getMinWidth());
+		drawTitle(&destination, src->getTitleOffset(), _border[flags]->getMinWidth(), flags & kWindowBorderActive);
 
 	if (flags & kWindowBorderScrollbar && !maskOnly)
 		drawScrollBar(&destination);

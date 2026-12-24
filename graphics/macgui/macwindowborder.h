@@ -147,7 +147,7 @@ public:
 
 	void setScroll(int scrollPos, int scrollSize) { _scrollPos = scrollPos, _scrollSize = scrollSize; }
 
-	void drawTitle(ManagedSurface *g, int titleOffset, int minWidth);
+	void drawTitle(ManagedSurface *g, int titleOffset, int minWidth, bool active = true);
 
 	void drawScrollBar(ManagedSurface *g);
 
