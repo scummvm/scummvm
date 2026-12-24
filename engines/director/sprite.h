@@ -199,6 +199,7 @@ public:
 	Common::Point _startPoint;
 	int16 _width;
 	int16 _height;
+	Common::Rect _textDims;	// The drawn size of fields and buttons in D4+, _width and _height do not change it
 
 	bool _moveable;
 	bool _isDragged;

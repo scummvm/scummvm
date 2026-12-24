@@ -381,11 +381,13 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 	case kCastText:
 		// for mactext, we can expand now, but we can't shrink. so we may pass the small size when we have adjustToFit text style
 		if (_textType == kTextTypeAdjustToFit) {
-			dims.right = MIN<int>(dims.right, dims.left + _initialRect.width());
-			if (g_director->getVersion() >= 400)	// The place in the score does not count
+			if (g_director->getVersion() >= 400) {	// The place in the score does not count
+				dims.setWidth(_initialRect.width());
 				dims.setHeight(_initialRect.height());
-			else
+			} else {
+				dims.right = MIN<int>(dims.right, dims.left + _initialRect.width());
 				dims.bottom = MIN<int>(dims.bottom, dims.top + _initialRect.height());
+			}
 		} else if (g_director->getVersion() >= 400) {
 			// The place in the score does not count. The scroll bar is not a part of the text, the widget adds the frame
 			dims.setWidth(_initialRect.width() + (_textType == kTextTypeScrolling ? 16 : 0));

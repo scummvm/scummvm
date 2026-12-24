@@ -1860,6 +1860,12 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheHeight:
 		d = channel->getHeight();
+		// Fields and buttons whose size was not set: the text without its frame
+		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_textDims.isEmpty() && sprite->_cast)
+			d = sprite->_cast->getInitialRect().height();
+		// Fields with a fixed height never return the set one
+		if (g_director->getVersion() >= 700 && !sprite->_textDims.isEmpty() && sprite->_cast && sprite->_cast->_type == kCastText && ((TextCastMember *)sprite->_cast)->_textType != kTextTypeAdjustToFit)
+			d = channel->getBbox().height();
 		break;
 	case kTheImmediate:
 		d = sprite->_immediate;
@@ -2002,6 +2008,9 @@ Datum Lingo::getTheSprite(Datum &id1, int field) {
 		break;
 	case kTheWidth:
 		d = channel->getWidth();
+		// Fields and buttons whose size was not set: the text without its frame
+		if (g_director->getVersion() >= 800 && !sprite->_stretch && !sprite->_textDims.isEmpty() && sprite->_cast)
+			d = sprite->_cast->getInitialRect().width();
 		break;
 	default:
 		warning("Lingo::getTheSprite(): Unprocessed getting field \"%s\" of sprite", field2str(field));

@@ -642,7 +642,7 @@ void Channel::setStretch(bool enabled) {
 		// the default in the cast
 		setDirty();
 
-		if (_sprite->_cast) {
+		if (_sprite->_cast && _sprite->_textDims.isEmpty()) {
 			Common::Rect bbox = _sprite->_cast->getBbox();
 			_sprite->setWidth(bbox.width());
 			_sprite->setHeight(bbox.height());
@@ -663,7 +663,13 @@ void Channel::updateTextCast() {
 		Graphics::MacText *textWidget = (Graphics::MacText *)_widget;
 		// if we got auto expand text, then we update dims to sprite. From D4 on the size of
 		// other fields also comes from the cast member
-		if ((!textWidget->getFixDims() || g_director->getVersion() >= 400) && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
+		if (g_director->getVersion() >= 400) {
+			const Common::Rect dims(_widget->_dims.width(), _widget->_dims.height());
+			if (_sprite->_textDims != dims) {
+				_sprite->_textDims = dims;
+				setDirty();
+			}
+		} else if (!textWidget->getFixDims() && (_sprite->_width != _widget->_dims.width() || _sprite->_height != _widget->_dims.height())) {
 			_sprite->_width = _widget->_dims.width();
 			_sprite->_height = _widget->_dims.height();
 			setDirty();
@@ -782,7 +788,7 @@ void Channel::replaceSprite(Sprite *nextSprite) {
 	// TODO: auto expand text size is meaning less for us, not all text
 	// since we are using initialRect for the text cast member now, then the sprite size is meaning less for us.
 	// thus, we keep the _sprite size here
-	if (hasTextCastMember(_sprite) && hasWidget) {
+	if (hasTextCastMember(_sprite) && hasWidget && g_director->getVersion() < 400) {
 		_sprite->_width = width;
 		_sprite->_height = height;
 	}
@@ -887,11 +893,11 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 				((Graphics::MacText *)_widget)->setCursorIndex(cursor);
 			_widget->draw();
 
-			// Only auto-expanding and scrolling text (and buttons) size the sprite from the widget:
-			// fixed text would re-add its shadow chrome each rebuild and creep larger.
-			if (_sprite->_cast->_type == kCastButton ||
-					(_sprite->_cast->_type == kCastText && g_director->getVersion() >= 400 && ((TextCastMember *)_sprite->_cast)->_textType == kTextTypeScrolling) ||
-					(_sprite->_cast->_type == kCastText && !((Graphics::MacText *)_widget)->getFixDims())) {
+			const bool isText = _sprite->_cast->_type == kCastText;
+			if (g_director->getVersion() >= 400 && (isText || _sprite->_cast->_type == kCastButton)) {
+				_sprite->_textDims = Common::Rect(_widget->_dims.width(), _widget->_dims.height());
+			} else if (_sprite->_cast->_type == kCastButton || (isText && !((Graphics::MacText *)_widget)->getFixDims())) {
+				// Fixed text would re-add its shadow chrome each rebuild and creep larger.
 				_sprite->_width = _widget->_dims.width();
 				_sprite->_height = _widget->_dims.height();
 			}

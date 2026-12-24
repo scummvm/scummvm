@@ -132,6 +132,7 @@ Sprite& Sprite::operator=(const Sprite &sprite) {
 	_thickness = sprite._thickness;
 	_startPoint = sprite._startPoint;
 	_width = sprite._width;
+	_textDims = sprite._textDims;
 	_height = sprite._height;
 	_moveable = sprite._moveable;
 	_isDragged = sprite._isDragged;
@@ -498,6 +499,7 @@ void Sprite::releaseAutoPuppet(uint32 copyBackMask) {
 
 void Sprite::setWidth(int w) {
 	_width = MAX<int>(w, 0);
+	_stretch |= !_textDims.isEmpty();
 
 	// Based on Director in a Nutshell, page 15
 	setAutoPuppet(kAPWidth, true);
@@ -505,12 +507,19 @@ void Sprite::setWidth(int w) {
 
 void Sprite::setHeight(int h) {
 	_height = MAX<int>(h, 0);
+	_stretch |= !_textDims.isEmpty();
 
 	// Based on Director in a Nutshell, page 15
 	setAutoPuppet(kAPHeight, true);
 }
 
 Common::Rect Sprite::getBbox(bool unstretched) {
+	if (_cast && !_textDims.isEmpty() && (_cast->_type == kCastText || _cast->_type == kCastButton)) {
+		Common::Rect dims(_textDims);
+		dims.translate(_startPoint.x, _startPoint.y);
+		return dims;
+	}
+
 	Common::Rect result(_width, _height);
 	// If this is a cast member, use the cast member's getBbox function
 	// so we start with a rect containing the correct registration offset.
@@ -529,6 +538,7 @@ Common::Rect Sprite::getBbox(bool unstretched) {
 void Sprite::setBbox(int l, int t, int r, int b) {
 	_width = r - l;
 	_height = b - t;
+	_stretch |= !_textDims.isEmpty();
 
 	Common::Rect source(_width, _height);
 	if (_cast) {
