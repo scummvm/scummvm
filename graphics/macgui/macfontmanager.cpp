@@ -118,7 +118,7 @@ struct WindowsFontProto {
 };
 
 static const WindowsFontProto windowsFonts[] = {
-	{ "Arial",		"arial",	"LiberationSans" }, // The first one replaces unknown fonts
+	{ "Arial",		"arial",	"LiberationSans" },
 	{ "Courier",		"coure.fon",	"courier.fon" },
 	{ "Courier New",	"cour",		"LiberationMono" },
 	{ "Fixedsys",		"vgafix.fon",	"fixedsys.fon" },
@@ -128,6 +128,11 @@ static const WindowsFontProto windowsFonts[] = {
 	{ "System",		"vgasys.fon",	"system.fon" },
 	{ "Terminal",		"dosapp.fon",	"fixedsys.fon" },
 	{ "Times New Roman",	"times",	"LiberationSerif" },
+	// Other names in WIN.INI
+	{ "Helv",		"sserife.fon",	"ms_sans_serif.fon" },
+	{ "Helvetica",		"arial",	"LiberationSans" },
+	{ "Times",		"times",	"LiberationSerif" },
+	{ "Tms Rmn",		"serife.fon",	"LiberationSerif" },
 	{ nullptr,		nullptr,	nullptr }
 };
 
@@ -751,15 +756,22 @@ int MacFontManager::registerFontName(Common::String name, int preferredId) {
 	return id;
 }
 
-int MacFontManager::registerWindowsFont(const Common::String &name) {
-	if (_windowsFontIds.contains(name))
-		return _windowsFontIds[name];
+static const WindowsFontProto *findWindowsFont(const Common::String &name) {
+	for (const WindowsFontProto *proto = windowsFonts; proto->name; proto++)
+		if (name.equalsIgnoreCase(proto->name))
+			return proto;
+	return nullptr;
+}
 
-	const WindowsFontProto *proto = windowsFonts;
-	while (proto->name && !name.equalsIgnoreCase(proto->name))
-		proto++;
-	if (!proto->name)
-		proto = windowsFonts;
+int MacFontManager::registerWindowsFont(const Common::String &name, const Common::String &unknownFont) {
+	const WindowsFontProto *proto = findWindowsFont(name);
+	const Common::String key = proto ? name : name + '\n' + unknownFont;
+	if (_windowsFontIds.contains(key))
+		return _windowsFontIds[key];
+
+	if (!proto)
+		proto = findWindowsFont(unknownFont);
+	assert(proto);
 
 	int id = -1;
 	// Fonts of the game have precedence
@@ -774,7 +786,7 @@ int MacFontManager::registerWindowsFont(const Common::String &name) {
 		info->windowsFont = proto;
 		_fontInfo[id] = info;
 	}
-	_windowsFontIds[name] = id;
+	_windowsFontIds[key] = id;
 	return id;
 }
 
