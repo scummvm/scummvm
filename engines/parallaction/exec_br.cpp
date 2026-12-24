@@ -219,21 +219,9 @@ DECLARE_COMMAND_OPCODE(dec) {
 	_vm->setCounterValue(ctxt._cmd->_counterName, v - ctxt._cmd->_counterValue);
 }
 
-// these definitions must match those in parser_br.cpp
-#define CMD_TEST		25
-#define CMD_TEST_GT		26
-#define CMD_TEST_LT		27
-
-DECLARE_COMMAND_OPCODE(ifeq) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST, ctxt._cmd->_counterValue);
-}
-
-DECLARE_COMMAND_OPCODE(iflt) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST_LT, ctxt._cmd->_counterValue);
-}
-
-DECLARE_COMMAND_OPCODE(ifgt) {
-	_vm->testCounterCondition(ctxt._cmd->_counterName, CMD_TEST_GT, ctxt._cmd->_counterValue);
+DECLARE_COMMAND_OPCODE(test) {
+	// the command id tells the comparison
+	_vm->testCounterCondition(ctxt._cmd->_counterName, ctxt._cmd->_id, ctxt._cmd->_counterValue);
 }
 
 
@@ -767,9 +755,9 @@ CommandExec_br::CommandExec_br(Parallaction_br* vm) : CommandExec(vm), _vm(vm) {
 	COMMAND_OPCODE(leave);
 	COMMAND_OPCODE(inc);
 	COMMAND_OPCODE(dec);
-	COMMAND_OPCODE(ifeq);
-	COMMAND_OPCODE(ifgt);
-	COMMAND_OPCODE(iflt);
+	COMMAND_OPCODE(test);	// =
+	COMMAND_OPCODE(test);	// >
+	COMMAND_OPCODE(test);	// <
 	COMMAND_OPCODE(let);
 	COMMAND_OPCODE(music);
 	COMMAND_OPCODE(fix);
