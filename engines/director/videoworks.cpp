@@ -402,6 +402,10 @@ void Score::loadLabelsVW(Common::SeekableReadStreamEndian &stream) {
  *  check(A11)    state of a button  ->  the global vwCheck_1
  *  call A11      runs the text of a cast member  ->  the macro vwMacro_1
  */
+enum {
+	kVWLoop = 10000		// Added to the line number of a SKIP backwards
+};
+
 class VWTranslator {
 public:
 	// All of these return nothing if there is something unknown
@@ -416,6 +420,7 @@ private:
 	Common::String globalsLine() const;
 
 	Common::StringArray _globals;
+	bool _loops = false;
 };
 
 static Common::String cutVWComment(const Common::String &text) {
@@ -424,10 +429,10 @@ static Common::String cutVWComment(const Common::String &text) {
 	return res;
 }
 
-// Cuts off the first word
+// Cuts off the first word, a variable may follow without a space
 static Common::String nextVWWord(Common::String &text) {
 	uint pos = 0;
-	while (pos < text.size() && !Common::isSpace(text[pos]))
+	while (pos < text.size() && !Common::isSpace(text[pos]) && (!pos || (text[pos] != '&' && text[pos] != '$')))
 		pos++;
 	Common::String word = text.substr(0, pos);
 	text = text.substr(pos);
@@ -459,9 +464,9 @@ Common::String VWTranslator::globalsLine() const {
 
 Common::String VWTranslator::expression(const Common::String &text) {
 	static const char *const sameWords[] = { "and", "or", "not", "contains", "starts", "true", "false", "abs", "length",
-		"constrainh", "constrainv", "rollover", "return", "tab", "enter", "backspace" };
+		"constrainh", "constrainv", "return", "tab", "enter", "backspace" };
 	static const char *const properties[] = { "mouseh", "mousev", "clickon", "doubleclick", "stilldown", "shiftdown", "optiondown",
-		"commanddown", "frame", "lastclick", "lastroll", "lastevent", "lastkey", "timer" };
+		"commanddown", "frame", "lastclick", "lastroll", "lastevent", "lastkey" };
 	static const char *const functions[][2] = { { "rnd", "random" }, { "numtostring", "string" }, { "stringtonum", "value" } };
 	static const char *const spriteProps[][2] = { { "spriteh", "locH" }, { "spritev", "locV" }, { "spriteid", "castNum" },
 		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" } };
@@ -507,6 +512,31 @@ Common::String VWTranslator::expression(const Common::String &text) {
 		}
 		if (word == "thechar") {
 			res += "the key";
+			continue;
+		}
+		if (word == "button") {
+			res += "the mouseDown";
+			continue;
+		}
+		if (word == "timer") {		// In seconds
+			res += "(the timer / 60)";
+			continue;
+		}
+		if (word == "rollover") {
+			Common::String rest = text.substr(pos);
+			rest.trim();
+			uint len = 0;
+			if (rest.hasPrefix("(")) {
+				len = rest.findFirstOf(')') + 1;
+			} else {
+				while (len < rest.size() && (Common::isAlnum(rest[len]) || (!len && rest[len] == '&')))
+					len++;
+			}
+			const Common::String sprite = expression(rest.substr(0, len));
+			if (sprite.empty())
+				return "";
+			res += "rollOver(" + sprite + ")";
+			pos = text.size() - (rest.size() - len);
 			continue;
 		}
 		if (word == "check" || word == "cast") {
@@ -623,10 +653,31 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return Common::String::format("%sSprite %s, %s", command.c_str(), sprite.c_str(), value.c_str());
 	}
 
+	if (command == "cursor") {
+		const Common::String cursor = expression(nextVWWord(args));
+		const int channel = atoi(args.c_str());
+		if (cursor.empty() || args.empty() || !Common::isDigit(args[0]))
+			return "";
+		return channel ? Common::String::format("set the cursor of sprite %d to %s", channel, cursor.c_str()) : "cursor " + cursor;
+	}
+
 	if (command == "set") {
 		const size_t equal = args.findFirstOf('=');
 		if (equal == Common::String::npos)
 			return "";
+		Common::String name = args.substr(0, equal);
+		name.trim();
+		if (name.equalsIgnoreCase("timeoutaction")) {
+			Common::String then = args.substr(equal + 1);
+			then.trim();
+			if (then.size() < 2 || then[0] != '\'' || then.lastChar() != '\'')
+				return "";
+			return statement("when timeOut then " + then.substr(1, then.size() - 2));
+		}
+		if (name.equalsIgnoreCase("timeoutlength")) {		// In seconds
+			const Common::String length = expression(args.substr(equal + 1));
+			return length.empty() ? "" : Common::String::format("set the timeoutLength to 60 * (%s)", length.c_str());
+		}
 		const Common::String target = expression(args.substr(0, equal));
 		const Common::String value = expression(args.substr(equal + 1));
 		if (target.empty() || value.empty())
@@ -635,9 +686,12 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	}
 
 	if (command == "skip" && lineNum >= 0) {
-		// Only forward: with 0 and negative numbers it is a loop
+		if (args.empty() || (!Common::isDigit(args[0]) && args[0] != '-'))
+			return "";
+		// 0 is the same line. To go back, macro() runs the lines again
 		const int count = atoi(args.c_str());
-		return count > 0 ? Common::String::format("set vwLine to %d", lineNum + count) : "";
+		_loops |= count <= 0;
+		return Common::String::format("set vwLine to %d", MAX(lineNum + count, 0) + (count > 0 ? 0 : kVWLoop));
 	}
 
 	if (command == "if") {
@@ -654,7 +708,7 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	}
 
 	if (command == "when") {
-		static const char *const events[] = { "mouseDown", "mouseUp", "keyDown" };
+		static const char *const events[] = { "mouseDown", "mouseUp", "keyDown", "timeOut" };
 		const Common::String event = nextVWWord(args);
 		if (!nextVWWord(args).equalsIgnoreCase("then"))
 			return "";
@@ -695,6 +749,8 @@ Common::String VWTranslator::macro(const Common::String &text, int id) {
 		lineNum++;
 	}
 
+	if (_loops)
+		body = Common::String::format("repeat while vwLine >= 0\n%sif vwLine >= %d then\nset vwLine to vwLine - %d\nelse\nset vwLine to -1\nend if\nend repeat\n", body.c_str(), kVWLoop, kVWLoop);
 	return Common::String::format("macro vwMacro_%d\n%sset vwLine to 0\n%s", id, globalsLine().c_str(), body.c_str());
 }
 
