@@ -260,21 +260,21 @@ void Window::clearOverviewClips() {
 	_resetScreen = true;
 }
 
-// Looks through all frames, the position is the one of the first sprite which appears
-static bool scanScore(const Score *score, Common::Point &position) {
-	bool hasSound = false, hasSprite = false;
+static bool hasSoundInScore(const Score *score) {
+	for (const auto &frame : score->_scoreCache)
+		if (frame->_mainChannels.soundType1 || frame->_mainChannels.soundType2)
+			return true;
+	return false;
+}
 
-	for (const auto &frame : score->_scoreCache) {
-		hasSound |= frame->_mainChannels.soundType1 || frame->_mainChannels.soundType2;
-		for (uint i = 1; i < frame->_sprites.size() && !hasSprite; i++) {
-			if (frame->_sprites[i]->_spriteType != kInactiveSprite) {
-				position = frame->_sprites[i]->_startPoint;
-				hasSprite = true;
-			}
-		}
-	}
-
-	return hasSound;
+// The place of the first sprite in the first frame, the position of an icon is relative to it.
+// If that frame is empty it moves the sprites as it is
+static Common::Point getFirstPosition(const Score *score) {
+	if (!score->_scoreCache.empty())
+		for (const auto &sprite : score->_scoreCache[0]->_sprites)
+			if (sprite->_spriteType != kInactiveSprite)
+				return sprite->_startPoint;
+	return Common::Point();
 }
 
 void Window::startOverviewClips() {
@@ -282,8 +282,7 @@ void Window::startOverviewClips() {
 		return;
 
 	Movie *stageMovie = _currentMovie;
-	Common::Point position;
-	_overviewHasSound = scanScore(stageMovie->getScore(), position);
+	_overviewHasSound = hasSoundInScore(stageMovie->getScore());
 	_overviewSoundMovie = _overviewHasSound ? stageMovie : nullptr;
 
 	for (uint i = 0; i < _overviewClips.size(); i++) {
@@ -306,12 +305,14 @@ void Window::startOverviewClips() {
 
 		Score *score = movie->getScore();
 		score->_haveInteractivity = false;
-		if (scanScore(score, position) && !_overviewHasSound && !(clip->icon.flags & kOverviewNoSound)) {
+		if (!_overviewHasSound && !(clip->icon.flags & kOverviewNoSound) && hasSoundInScore(score)) {
 			_overviewHasSound = true;
 			_overviewSoundMovie = movie;
 		}
 		if (clip->icon.flags & kOverviewHasPosition)
-			score->_offset = Common::Point(clip->icon.values[1], clip->icon.values[0]) - position;
+			score->_offset = Common::Point(clip->icon.values[1], clip->icon.values[0]) - getFirstPosition(score);
+		if (clip->icon.flags & kOverviewNewColumn)		// It starts the page, but it is not the stage itself
+			setStageColor(movie->_stageColor);
 
 		if (clip->icon.delay <= 0 || (clip->icon.flags & kOverviewShowFirst)) {
 			_currentMovie = movie;
