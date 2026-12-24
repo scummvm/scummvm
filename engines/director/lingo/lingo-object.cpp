@@ -897,7 +897,7 @@ void LM::m_respondsTo(int nargs) {
 // Window
 
 Common::String Window::asString() {
-	return "window \"" + getName() + "\"";
+	return g_director->getStage() == this ? Common::String("(the stage)") : "(window \"" + getName() + "\")";
 }
 
 bool Window::hasProp(const Common::String &propName) {
