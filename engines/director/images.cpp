@@ -203,7 +203,7 @@ bool BITDDecoder::loadStream(Common::SeekableReadStream &stream) {
 	// Unpacking bodges for D3 and below
 	bool skipCompression = false;
 	uint32 bytesNeed = _pitch * _surface->h;
-	if (_bitsPerPixel != 1) {
+	if (_bitsPerPixel >= 8) {
 		if (_version < kFileVer300) {
 			bytesNeed = _surface->w * _surface->h * _bitsPerPixel / 8;
 			skipCompression = stream.size() >= bytesNeed;
