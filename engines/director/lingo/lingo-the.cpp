@@ -79,6 +79,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheDigitalVideoTimeScale,"digitalVideoTimeScale",false, 500, false },//		D5 p
 	{ kTheDoubleClick,		"doubleClick",		false, 200, true },	// D2 f
 	{ kTheEmulateMultiButtonMouse,"emulateMultiButtonMouse",false, 500, false },//	D5 p
+	{ kTheEnableInkmodeLimitations,"enableInkmodeLimitations",false, 800, false },//		D8 p
 	{ kTheExitLock,			"exitLock",			false, 200, false },// D2 p
 	{ kTheField,			"field",			true,  300, false },//		D3
 	{ kTheFixStageSize,		"fixStageSize",		false, 200, false },// D2 p
@@ -639,6 +640,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheEmulateMultiButtonMouse:
 		d = g_director->_emulateMultiButtonMouse ? 1 : 0;
+		break;
+	case kTheEnableInkmodeLimitations:
+		d = movie->hasInkLimitations() ? 1 : 0;
 		break;
 	case kTheExitLock:
 		d = g_lingo->_exitLock;
@@ -1348,6 +1352,9 @@ void Lingo::setTheEntity(int entity, Datum &id, int field, Datum &d) {
 		break;
 	case kTheEmulateMultiButtonMouse:
 		g_director->_emulateMultiButtonMouse = (bool)d.asInt();
+		break;
+	case kTheEnableInkmodeLimitations:
+		movie->setInkLimitations(d.asInt() != 0);
 		break;
 	case kTheFixStageSize:
 		g_director->_fixStageSize = (bool)d.u.i;

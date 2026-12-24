@@ -647,6 +647,18 @@ CastMember* Movie::createOrReplaceCastMember(CastMemberID memberID, CastMember* 
 	return result;
 }
 
+bool Movie::hasInkLimitations() const {
+	const Cast *cast = getCast();
+	return !cast || cast->_version < kFileVer700 || (cast->_readRate & 1);
+}
+
+void Movie::setInkLimitations(bool isEnabled) {
+	Cast *cast = getCast();
+	// Older movies have the frame rate there
+	if (cast && cast->_version >= kFileVer700)
+		cast->_readRate = (cast->_readRate & ~1) | isEnabled;
+}
+
 bool Movie::eraseCastMember(CastMemberID memberID) {
 	if (_casts.contains(memberID.castLib)) {
 		bool result = _casts.getVal(memberID.castLib)->eraseCastMember(memberID.member);

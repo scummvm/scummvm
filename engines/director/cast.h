@@ -209,7 +209,7 @@ public:
 	/*  4, 6, 8, 10 */ Common::Rect _checkRect;
 	/* 12 */ uint16 _castArrayStart;
 	/* 14 */ uint16 _castArrayEnd;
-	/* 16 */ byte _readRate;
+	/* 16 */ byte _readRate;	// Since D7: bit 0 keeps the ink limitations of D6
 	/* 17 */ byte _lightswitch;
 
 	// Director 6 and below

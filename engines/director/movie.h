@@ -117,6 +117,8 @@ public:
 	Window *getWindow() const { return _window; }
 	DirectorEngine *getVM() const { return _vm; }
 	Cast *getCast() const { return _casts.getValOrDefault(DEFAULT_CAST_LIB, nullptr); }
+	bool hasInkLimitations() const;	// Since D7 a movie can do without those of D6
+	void setInkLimitations(bool isEnabled);
 	Cast *getCast(CastMemberID memberID);
 	Cast *getCastByLibResourceID(uint32 libresourceID);
 	Cast *getSharedCast() const { return _sharedCast; }
