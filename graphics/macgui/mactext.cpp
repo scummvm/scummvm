@@ -1919,7 +1919,7 @@ int MacText::getMouseWord(int x, int y) {
 	return index;
 }
 
-int MacText::getMouseItem(int x, int y) {
+int MacText::getMouseItem(int x, int y, Common::u32char_type_t delimiter) {
 	Common::Point offset = calculateOffset();
 	x -= getDimensions().left + offset.x;
 	y -= getDimensions().top + offset.y;
@@ -1930,24 +1930,24 @@ int MacText::getMouseItem(int x, int y) {
 
 	// getMouseItem
 	// - starts from index 1
-	// - an item goes from the first non-comma character up until a comma
+	// - an item goes from the first character that is no delimiter up until a delimiter
 	// - trailing whitespace or empty space at the end of a line
 	//   counts as part of the item on the next line
 	// - empty space at the end of the text counts as an item
 	int index = 1;
-	bool onComma = false;
+	bool onDelimiter = false;
 	for (int i = 0; i < row; i++) {
 		for (uint j = 0; j < _canvas._text[i].chunks.size(); j++) {
 			if (_canvas._text[i].chunks[j].text.empty())
 				continue;
-			Common::String data = _canvas._text[i].chunks[j].getEncodedText();
+			const Common::U32String &data = _canvas._text[i].chunks[j].text;
 			for (auto it : data) {
-				if (onComma) {
+				if (onDelimiter) {
 					index += 1;
-					onComma = false;
+					onDelimiter = false;
 				}
-				if (it == ',') {
-					onComma = true;
+				if (it == delimiter) {
+					onDelimiter = true;
 				}
 			}
 		}
@@ -1957,14 +1957,14 @@ int MacText::getMouseItem(int x, int y) {
 	for (uint i = 0; i < _canvas._text[row].chunks.size(); i++) {
 		if (_canvas._text[row].chunks[i].text.empty())
 			continue;
-		Common::String data = _canvas._text[row].chunks[i].getEncodedText();
+		const Common::U32String &data = _canvas._text[row].chunks[i].text;
 		for (auto it : data) {
-			if (onComma) {
+			if (onDelimiter) {
 				index += 1;
-				onComma = false;
+				onDelimiter = false;
 			}
-			if (it == ',') {
-				onComma = true;
+			if (it == delimiter) {
+				onDelimiter = true;
 			}
 			cur++;
 			if (cur > col)
@@ -1973,6 +1973,10 @@ int MacText::getMouseItem(int x, int y) {
 		if (cur > col)
 			break;
 	}
+
+	// Behind a delimiter at the end of the line
+	if (onDelimiter && cur <= col)
+		index++;
 
 	return index;
 }

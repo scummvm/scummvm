@@ -150,7 +150,7 @@ public:
 	// director text related-functions
 	int getMouseChar(int x, int y);
 	int getMouseWord(int x, int y);
-	int getMouseItem(int x, int y);
+	int getMouseItem(int x, int y, Common::u32char_type_t delimiter = ',');
 	int getMouseLine(int x, int y);
 	Common::U32String getMouseLink(int x, int y);
 
