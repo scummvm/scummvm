@@ -554,7 +554,8 @@ Common::String VWTranslator::expression(const Common::String &text) {
 	static const char *const sameWords[] = { "and", "or", "not", "contains", "starts", "true", "false", "abs", "length",
 		"constrainh", "constrainv", "return", "tab", "enter", "backspace" };
 	static const char *const properties[] = { "mouseh", "mousev", "clickon", "doubleclick", "stilldown", "shiftdown", "optiondown",
-		"commanddown", "frame", "lastclick", "lastroll", "lastevent", "lastkey" };
+		"commanddown", "frame" };
+	static const char *const secondTimers[] = { "timer", "lastclick", "lastroll", "lastevent", "lastkey" };
 	static const char *const functions[][2] = { { "rnd", "random" }, { "numtostring", "string" }, { "stringtonum", "value" } };
 	static const char *const spriteProps[][2] = { { "spriteh", "locH" }, { "spritev", "locV" }, { "spriteid", "castNum" },
 		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" } };
@@ -606,10 +607,6 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			res += "the mouseDown";
 			continue;
 		}
-		if (word == "timer") {		// In seconds
-			res += "(the timer / 60)";
-			continue;
-		}
 		if (word == "rollover") {
 			Common::String rest = text.substr(pos);
 			rest.trim();
@@ -650,6 +647,9 @@ Common::String VWTranslator::expression(const Common::String &text) {
 		for (auto &it : sameWords)
 			if (word == it)
 				found = word;
+		for (auto &it : secondTimers)
+			if (word == it)
+				found = "(the " + word + " / 60)";
 		for (auto &it : properties)
 			if (word == it)
 				found = "the " + word;
