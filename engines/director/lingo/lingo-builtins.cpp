@@ -1224,20 +1224,25 @@ void LB::b_findPosNear(int nargs) {
 	Datum res;
 	TYPECHECK2(list, PARRAY, ARRAY);
 
-	// This requires more testing, but D4-D6 test show that it does not work as described.
-	// The example:
-	//   findPosNear([#Nile:2, #Pharaoh:4, #Raja:0], #Ni)  supposed to return 1, for #Nile, but it returns 4
+	// Sorted lists give the position where the value would be inserted.
+	// Others need an exact match.
 	if (list.type == PARRAY) {
 		res = Datum((int)list.u.parr->arr.size() + 1); // Set it to the end of array by default
-		int index = LC::compareArrays(list.u.parr->_sorted ? LC::geData : LC::eqData, list, prop, true).u.i;
-		if (index != 0) {
+		int index = list.u.parr->_sorted ? findSortedPos(list.u.parr->arr, prop) + 1 : LC::compareArrays(LC::eqData, list, prop, true).u.i;
+		if (index > 0) {
 			res = index;
 		}
 	} else if (list.type == ARRAY) {
-		res = prop; // set it to the returned value
-		int index = LC::compareArrays(list.u.farr->_sorted ? LC::geData : LC::eqData, list, prop, true).u.i;
-		if (index != 0) {
-			res = index;
+		if (!list.u.farr->_sorted) {
+			if (g_director->getVersion() < 700)
+				res = prop;	// Not a position, even if there is one
+			else
+				res = MAX(LC::compareArrays(LC::eqData, list, prop, true).u.i, 0);
+		} else {
+			uint index = findSortedPos(list.u.farr->arr, prop);
+			// Director 4 gives the entry before that
+			bool isBefore = g_director->getVersion() < 500 && (index == list.u.farr->arr.size() || LC::eqData(list.u.farr->arr[index], prop).u.i == 0);
+			res = Datum((int)(isBefore ? index : index + 1));
 		}
 	}
 
