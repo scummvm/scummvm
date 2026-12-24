@@ -116,6 +116,10 @@ BitmapCastMember::BitmapCastMember(Cast *cast, uint16 castId, Common::SeekableRe
 		if (_pitch % 2)
 			_pitch += 2 - (_pitch % 2);
 
+		// The rows of VideoWorks bitmaps may have an odd size
+		if (version < kFileVer100)
+			_pitch = _bytes & 0x3fff;
+
 	} else if (version >= kFileVer400 && version < kFileVer600) {
 		_flags1 = flags1;
 
