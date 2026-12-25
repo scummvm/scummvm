@@ -356,6 +356,7 @@ public:
 
 	bool hasFeature(EngineFeature f) const override;
 	void pauseEngineIntern(bool pause) override;
+	void syncSoundSettings() override;
 
 	// info
 	int32			_screenWidth;

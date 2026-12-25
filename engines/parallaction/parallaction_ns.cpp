@@ -204,7 +204,6 @@ Common::Error Parallaction_ns::init() {
 
 	if (getPlatform() == Common::kPlatformDOS) {
 		_soundManI = new DosSoundMan_ns(this);
-		_soundManI->setMusicVolume(ConfMan.getInt("music_volume"));
 	} else {
 		_soundManI = new AmigaSoundMan_ns(this);
 	}

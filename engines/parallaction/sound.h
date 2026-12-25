@@ -46,6 +46,7 @@ MidiDriver *createAdLibDriver();
 class SoundManImpl {
 public:
 	virtual void execute(int command, const char *parm = 0) = 0;
+	virtual void syncVolume() { }
 	virtual ~SoundManImpl() { }
 };
 
@@ -62,6 +63,11 @@ public:
 	void execute(int command, const char *parm = 0) {
 		if (_impl) {
 			_impl->execute(command, parm);
+		}
+	}
+	void syncVolume() {
+		if (_impl) {
+			_impl->syncVolume();
 		}
 	}
 };
@@ -127,8 +133,6 @@ public:
 	virtual void playLocationMusic(const char *location) = 0;
 	virtual void pause(bool p) { }
 	void execute(int command, const char *parm) override;
-
-	void setMusicVolume(int value);
 };
 
 class DosSoundMan_ns : public SoundMan_ns {
@@ -150,6 +154,7 @@ public:
 	void playLocationMusic(const char *location) override;
 
 	void pause(bool p) override;
+	void syncVolume() override;
 };
 
 #define NUM_SFX_CHANNELS 4
@@ -255,6 +260,7 @@ public:
 	void fadeOutMusic() override;
 	void setMusicFadeOut(bool fadeOut) override;
 	void setMusicVolume(int volume) override;
+	void syncVolume() override;
 };
 
 class AmigaSoundMan_br : public SoundMan_br {

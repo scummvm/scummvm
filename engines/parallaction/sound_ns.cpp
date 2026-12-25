@@ -43,6 +43,7 @@ public:
 	void play(Common::SeekableReadStream *stream);
 	void pause(bool p);
 	void pause() override { assert(0); } // overridden
+	void setVolume(int volume) override;
 	void onTimer() override;
 
 protected:
@@ -96,6 +97,14 @@ void MidiPlayer::pause(bool p) {
 			_channelsTable[i]->volume(_paused ? 0 : _channelsVolume[i] * _masterVolume / 255);
 		}
 	}
+}
+
+void MidiPlayer::setVolume(int volume) {
+	Common::StackLock lock(_mutex);
+
+	_masterVolume = CLIP(volume, 0, 255);
+	// a paused piece stays muted
+	pause(_paused);
 }
 
 void MidiPlayer::sendToChannel(byte channel, uint32 b) {
@@ -153,7 +162,7 @@ void DosSoundMan_ns::playMusic() {
 
 	Common::SeekableReadStream *stream = _vm->_disk->loadMusic(_musicFile);
 	_midiPlayer->play(stream);
-	_midiPlayer->setVolume(255);
+	_midiPlayer->syncVolume();
 
 	_playing = true;
 }
@@ -168,6 +177,10 @@ void DosSoundMan_ns::stopMusic() {
 void DosSoundMan_ns::pause(bool p) {
 	SoundMan_ns::pause(p);
 	_midiPlayer->pause(p);
+}
+
+void DosSoundMan_ns::syncVolume() {
+	_midiPlayer->syncVolume();
 }
 
 bool DosSoundMan_ns::locationHasOwnSoftMusic(const char *locationName) {
@@ -341,10 +354,6 @@ SoundMan_ns::SoundMan_ns(Parallaction_ns *vm) : _vm(vm) {
 	_sfxRate = 0;
 	_sfxChannel = 0;
 	_musicType = 0;
-}
-
-void SoundMan_ns::setMusicVolume(int value) {
-	_mixer->setVolumeForSoundType(Audio::Mixer::kMusicSoundType, value);
 }
 
 void SoundMan_ns::setMusicFile(const char *filename) {

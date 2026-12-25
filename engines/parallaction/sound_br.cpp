@@ -241,12 +241,14 @@ public:
 	virtual void pause(bool p);
 	void pause() override { assert(0); } // overridden
 	void setVolume(int volume) override;
+	void setGameVolume(int volume);
 	void onTimer() override;
 
 protected:
 	void sendToChannel(byte channel, uint32 b) override;
 
 private:
+	void updateMasterVolume();
 	void setVolumeInternal(int volume);
 	void updateFadeOut();
 	bool _paused;
@@ -254,12 +256,15 @@ private:
 	uint32 _fadeOutLength;
 	uint32 _fadeOutTicks;
 	uint32 _fadeOutLastTick;
+	int _gameVolume;	// set by the scripts
+	int _optionsVolume;	// set by the user
 };
 
 
 
 MidiPlayer_MSC::MidiPlayer_MSC()
-	: _paused(false), _fadeOut(true), _fadeOutLength(0), _fadeOutTicks(0), _fadeOutLastTick(0) {
+	: _paused(false), _fadeOut(true), _fadeOutLength(0), _fadeOutTicks(0), _fadeOutLastTick(0),
+	_gameVolume(255), _optionsVolume(255) {
 
 	MidiDriver::DeviceHandle dev = MidiDriver::detectDevice(MDT_MIDI | MDT_ADLIB | MDT_PREFER_GM);
 	const MusicType musicType = MidiDriver::getMusicType(dev);
@@ -374,8 +379,20 @@ void MidiPlayer_MSC::onTimer() {
 }
 
 void MidiPlayer_MSC::setVolume(int volume) {
-	_masterVolume = CLIP(volume, 0, 255);
-	setVolumeInternal(_masterVolume);
+	_optionsVolume = CLIP(volume, 0, 255);
+	updateMasterVolume();
+}
+
+void MidiPlayer_MSC::setGameVolume(int volume) {
+	_gameVolume = CLIP(volume, 0, 255);
+	updateMasterVolume();
+}
+
+void MidiPlayer_MSC::updateMasterVolume() {
+	Common::StackLock lock(_mutex);
+
+	_masterVolume = _gameVolume * _optionsVolume / 255;
+	setVolumeInternal(_paused ? 0 : _masterVolume);
 }
 
 void MidiPlayer_MSC::setVolumeInternal(int volume) {
@@ -399,7 +416,7 @@ void MidiPlayer_MSC::sendToChannel(byte channel, uint32 b) {
 DosSoundMan_br::DosSoundMan_br(Parallaction_br *vm) : SoundMan_br(vm) {
 	_midiPlayer = new MidiPlayer_MSC();
 	assert(_midiPlayer);
-	_midiPlayer->setVolume(255);
+	_midiPlayer->syncVolume();
 }
 
 DosSoundMan_br::~DosSoundMan_br() {
@@ -468,7 +485,11 @@ void DosSoundMan_br::setMusicFadeOut(bool fadeOut) {
 void DosSoundMan_br::setMusicVolume(int volume) {
 	// midicommand_ sends nothing while the music is disabled
 	if (_musicEnabled)
-		_midiPlayer->setVolume(volume * 255 / kMaxVolumeDos);
+		_midiPlayer->setGameVolume(volume * 255 / kMaxVolumeDos);
+}
+
+void DosSoundMan_br::syncVolume() {
+	_midiPlayer->syncVolume();
 }
 
 bool DosSoundMan_br::isMusicPlaying() const {

@@ -45,7 +45,7 @@ uint32		g_globalFlags = 0;
 
 Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gameDesc) :
 	Engine(syst), _gameDescription(gameDesc), _frameStartTime(0), _location(getGameType()),
-	_dialogueMan(nullptr), _rnd("parallaction") {
+	_dialogueMan(nullptr), _rnd("parallaction"), _soundMan(nullptr) {
 	// Setup mixer
 	syncSoundSettings();
 
@@ -60,7 +60,6 @@ Parallaction::Parallaction(OSystem *syst, const PARALLACTIONGameDescription *gam
 	_input = nullptr;
 	_saveLoad = nullptr;
 	_menuHelper = nullptr;
-	_soundMan = nullptr;
 	_labelFont = nullptr;
 	_menuFont = nullptr;
 	_introFont = nullptr;
@@ -155,6 +154,14 @@ void Parallaction::pauseEngineIntern(bool pause) {
 	Engine::pauseEngineIntern(pause);
 	if (_soundMan) {
 		_soundMan->execute(SC_PAUSE, (int)pause);
+	}
+}
+
+void Parallaction::syncSoundSettings() {
+	Engine::syncSoundSettings();
+	// the MIDI music doesn't go through the mixer settings
+	if (_soundMan) {
+		_soundMan->syncVolume();
 	}
 }
 
