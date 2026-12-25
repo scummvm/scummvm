@@ -740,8 +740,10 @@ void Window::startOverviewClips() {
 		}
 	}
 
-	if (!_overviewHasSound && _overviewSound.x)
+	if (!_overviewHasSound && _overviewSound.x) {
+		getSoundManager()->_synthPlace = Common::Point(240, 154);	// The usual one of cells
 		getSoundManager()->playExternalSound(_overviewSound.x, _overviewSound.y, 1);
+	}
 }
 
 void Window::stepOverviewClips() {

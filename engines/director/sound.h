@@ -224,6 +224,8 @@ private:
 	Common::Array<byte> _synthSounds[kNumSampledMenus];
 
 public:
+	Common::Point _synthPlace;	// Of the current sound cell, VideoWorks only
+
 	DirectorSound(Window *window);
 	~DirectorSound();
 
@@ -298,7 +300,8 @@ private:
 // The synthesizer of VideoWorks, also in Director 1 and 2: one voice, controlled at each tick
 class SynthStream : public Audio::AudioStream {
 public:
-	SynthStream(const Common::Array<byte> &menu, uint16 item);
+	// Some sounds depend on a place which changes while they play, without one it is constant
+	SynthStream(const Common::Array<byte> &menu, uint16 item, const Common::Point *place);
 
 	int readBuffer(int16 *buffer, const int numSamples) override;
 	bool isStereo() const override { return false; }
@@ -315,6 +318,7 @@ private:
 	static const int kSamplesPerTick = 370;
 
 	Common::Array<byte> _data;
+	const Common::Point *_place;
 	uint32 _pos = 0;
 	bool _isNoise = false;
 	bool _isOver = false;

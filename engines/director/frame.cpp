@@ -82,6 +82,7 @@ Frame::Frame(const Frame &frame) {
 	_mainChannels.sound1SpriteListIdx = frame._mainChannels.sound1SpriteListIdx;
 	_mainChannels.sound1SpriteInfo = frame._mainChannels.sound1SpriteInfo;
 	_mainChannels.sound2 = frame._mainChannels.sound2;
+	_mainChannels.soundPlace = frame._mainChannels.soundPlace;
 	_mainChannels.soundType2 = frame._mainChannels.soundType2;
 	_mainChannels.sound2SpriteListIdx = frame._mainChannels.sound2SpriteListIdx;
 	_mainChannels.sound2SpriteInfo = frame._mainChannels.sound2SpriteInfo;
@@ -215,6 +216,11 @@ void Frame::readMainChannelsD2(Common::MemoryReadStreamEndian &stream, uint16 of
 			_mainChannels.sound1 = CastMemberID(stream.readUint16(), DEFAULT_CAST_LIB);
 			break;
 		case 8:
+			if (g_director->getVersion() < 100) {
+				_mainChannels.soundPlace.y = stream.readSint16();
+				_mainChannels.soundPlace.x = stream.readSint16();
+				break;
+			}
 			_mainChannels.sound2 = CastMemberID(stream.readUint16(), DEFAULT_CAST_LIB);
 			break;
 		case 10:

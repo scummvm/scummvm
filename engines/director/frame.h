@@ -129,6 +129,7 @@ struct MainChannels {
 	uint32 sound1SpriteListIdx; // D6+
 	SpriteInfo sound1SpriteInfo; // D6+
 	CastMemberID sound2;
+	Common::Point soundPlace; // VideoWorks, for the synthesizer
 	uint8 soundType2;
 	uint32 sound2SpriteListIdx; // D6+
 	SpriteInfo sound2SpriteInfo; // D6+

@@ -2121,6 +2121,7 @@ void Score::playSoundChannel(bool puppetOnly, bool sound1Changed, bool sound2Cha
 		return;
 
 	DirectorSound *sound = _window->getSoundManager();
+	sound->_synthPlace = _currentFrame->_mainChannels.soundPlace;
 	CastMemberID sound1 = _currentFrame->_mainChannels.sound1;
 	CastMemberID sound2 = _currentFrame->_mainChannels.sound2;
 	if (_version < kFileVer400) {

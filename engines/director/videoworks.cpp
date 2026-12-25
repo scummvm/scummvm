@@ -321,7 +321,11 @@ static bool hasSpriteColorsVW(byte type, uint16 id, Movie *movie) {
 // Changes a frame of VideoWorks to the one of Director 1
 static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool resetColors, bool has16Colors, Movie *movie) {
 	memset(dst, 0, kMainChannelSizeD2 + kVWNumSprites * kSprChannelSizeD2);
-	memcpy(dst, src, 8);		// The rest of the main channels is something else
+	memcpy(dst, src, 8);
+	if (g_director->getVersion() < 100) {	// Vertical and horizontal place of the sound. VideoWorks 1 uses the right side of a rect
+		memcpy(dst + 8, src + 8, 2);
+		memcpy(dst + 10, src + (vwVersion == 1000 ? 14 : 10), 2);
+	}
 	if (dst[0] == kVWContinue)		// Goes on for a sprite, but waits for a frame
 		dst[0] = kVWFramePause;
 	if (dst[2] & 0x80)		// Transitions always change the whole stage, and do not wait if the time is negative

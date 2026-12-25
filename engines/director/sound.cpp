@@ -518,7 +518,7 @@ void DirectorSound::unloadSampleSounds() {
 
 // The menu begins with the number of its sounds and their offsets. The noises of the second one bring their own
 // player for the original, then comes the same table.
-SynthStream::SynthStream(const Common::Array<byte> &menu, uint16 item) : _data(menu) {
+SynthStream::SynthStream(const Common::Array<byte> &menu, uint16 item, const Common::Point *place) : _data(menu), _place(place) {
 	const uint32 kNoiseTable = 0x13a;
 	_isNoise = !readWord(0);
 	const uint32 table = _isNoise ? kNoiseTable : 0;
@@ -545,6 +545,7 @@ byte SynthStream::readByte() {
 
 void SynthStream::readNote() {
 	// The limit is for loops without notes
+	const int y = _place ? CLIP<int>(_place->y, 0, 343) : 154;
 	for (int i = 0; i < 1000; i++) {
 		byte op = readByte();
 		switch (op) {
@@ -558,8 +559,8 @@ void SynthStream::readNote() {
 			_pos += 2;
 			_ticks = readByte();
 			return;
-		case 0x82:		// Depends on the place of the mouse in VideoWorks
-			_transpose = 6;
+		case 0x82:		// Higher at the top
+			_transpose = 11 - y / 29;
 			_pos++;
 			continue;
 		case 0x90:
@@ -572,12 +573,14 @@ void SynthStream::readNote() {
 		case 0x92:
 			_maskSlope = readByte();
 			continue;
-		case 0xa1:		// These two as well
-			_mask = 0;
+		case 0xa1:		// The same, and louder at the right
+			_mask = _place ? (uint16)MIN<int>(_place->x, 511) / 2 : 0;
 			// fall through
-		case 0xa0:
-			op = 0x71;
+		case 0xa0: {
+			const int note = _place ? 85 - y / 4 : 85;
+			op = (note / 12) << 4 | (note % 12);
 			break;
+		}
 		case 0xc0: {
 			const uint32 back = 2 * readByte() + 2;
 			if (back > _pos)
@@ -683,7 +686,7 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 	const Common::Array<byte> &synthMenu = _synthSounds[menu - kMinSampledMenu];
 	if (!synthMenu.empty()) {
 		debugC(5, kDebugSound, "DirectorSound::playExternalSound(): playing menu ID %d, submenu ID %d with the synthesizer, channel %d", menu, submenu, soundChannel);
-		playStream(*new SynthStream(synthMenu, submenu), soundChannel);
+		playStream(*new SynthStream(synthMenu, submenu, g_director->getVersion() < 100 ? &_synthPlace : nullptr), soundChannel);
 		setLastPlayedSound(soundChannel, soundId);
 		return;
 	}
