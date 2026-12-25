@@ -145,7 +145,7 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 			continue;
 
 		if (src._cast == nullptr && _cast != nullptr)
-			src.setCast(src._castId);
+			src.setCast(src._castId, !src._stretch);
 
 		debugCN(5, kDebugImages, "FilmLoopCastMember::getSubChannels(): sprite: %d - cast: %s, orig: %d,%d %dx%d",
 				iter, src._castId.asString().c_str(),
