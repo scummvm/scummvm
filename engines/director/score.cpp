@@ -619,7 +619,12 @@ void Score::updateJumpTempo(uint32 prevFrameNumber) {
 		return;
 
 	uint32 start = 0;
-	if (g_director->getVersion() < 700 || _curFrameNumber <= prevFrameNumber) {
+	for (uint32 keyFrame : _keyFrames) {
+		if (keyFrame < _curFrameNumber)
+			start = keyFrame;
+	}
+
+	if (start || g_director->getVersion() < 700 || _curFrameNumber <= prevFrameNumber) {
 		// Read anew, puppetTempo may have cleared it
 		const MainChannels &main = _scoreCache[_curFrameNumber - 1]->_mainChannels;
 		_currentFrame->_mainChannels.tempo = main.tempo;
@@ -2259,8 +2264,10 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 
 	// Calculate number of frames and their positions
 	// numOfFrames in the header is often incorrect
+	Common::Array<uint32> frameEnds;
 	for (_numFrames = 1; loadFrame(_numFrames, loadSprites); _numFrames++) {
 		_scoreCache.push_back(new Frame(*_currentFrame));
+		frameEnds.push_back(_framesStream->pos() - _firstFramePosition);
 
 		for (int i = 0; i < (int)_currentFrame->_sprites.size(); i++) {
 			if (_currentFrame->_sprites[i]->_castId.member && i > _maxChannelsUsed)
@@ -2269,6 +2276,9 @@ void Score::loadFrames(Common::SeekableReadStreamEndian &stream, uint16 version,
 	}
 
 	debugC(1, kDebugLoading, "Score::loadFrames(): Calculated, total number of frames %d", _numFrames);
+
+	if (g_director->getVersion() >= 700)
+		findKeyFrames(frameEnds);
 
 	if (_version >= kFileVer600) {
 		for (uint i = 0; i < _spriteDetailAccessed.size() - 1; i++) {
@@ -2405,6 +2415,22 @@ void Score::loadFrameSpriteDetails(bool skipLog) {
 		if (!skipLog)
 			debugC(2, kDebugLoading, "Palette channel");
 		_currentFrame->_mainChannels.palette.spriteInfo = loadSpriteInfo(_currentFrame->_mainChannels.palette.spriteListIdx, skipLog);
+	}
+}
+
+// From D7 Director saves the state of up to 10 frames, at least 50 apart, to start a jump there.
+// This shows, as the tempos before such a frame are not applied.
+void Score::findKeyFrames(const Common::Array<uint32> &frameEnds) {
+	_keyFrames.clear();
+	if (frameEnds.size() < 50)
+		return;
+
+	uint32 minFrame = MIN<uint32>(50, frameEnds.size() / 2);
+	for (uint32 i = 1; i <= frameEnds.size() && _keyFrames.size() < 10; i++) {
+		if (i > minFrame && frameEnds[i - 1] >= (uint64)frameEnds.back() * _keyFrames.size() / 11) {
+			_keyFrames.push_back(i);
+			minFrame += 50;
+		}
 	}
 }
 

@@ -191,6 +191,7 @@ private:
 
 	void writeFrame(Common::SeekableWriteStream *writeStream, Frame frame, uint32 channelSize, uint32 mainChannelSize);
 
+	void findKeyFrames(const Common::Array<uint32> &frameEnds);
 	void seekToMemberInList(int frame);
 
 	void loadFrameSpriteDetails(bool skipLog);
@@ -206,6 +207,7 @@ public:
 	Datum _scriptChannelScriptInstance;
 
 	Common::Array<Frame *> _scoreCache;
+	Common::Array<uint32> _keyFrames; // D7+
 
 	// On demand frames loading
 	uint32 _version;
