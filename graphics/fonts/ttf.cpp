@@ -227,12 +227,13 @@ private:
 
 	bool _fakeBold;
 	bool _fakeItalic;
+	bool _isUnhinted;	// Only the shape of the glyphs, their width still is the hinted one
 };
 
 TTFFont::TTFFont()
 	: _initialized(false), _stream(), _face(), _ttfFile(0), _width(0), _height(0), _ascent(0),
 	  _descent(0), _glyphs(), _loadFlags(FT_LOAD_TARGET_NORMAL), _renderMode(FT_RENDER_MODE_NORMAL),
-	  _hasKerning(false), _allowLateCaching(false), _fakeBold(false), _fakeItalic(false),
+	  _hasKerning(false), _allowLateCaching(false), _fakeBold(false), _fakeItalic(false), _isUnhinted(false),
 	  _disposeAfterUse(DisposeAfterUse::NO) {
 }
 
@@ -401,13 +402,14 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 		// 16.16 fixed-point
 		FT_Matrix slantMat;
 		slantMat.xx = (1 << 16);      // 1.
-		slantMat.xy = (1 << 16) >> 2; // .25
+		slantMat.xy = sizeMode == kTTFSizeModeCharacterWindows ? 0x5700 : (1 << 16) >> 2; // Windows: .34, .25
 		slantMat.yx = 0;              // 0.
 		slantMat.yy = (1 << 16);      // 1.
 		FT_Set_Transform(_face, &slantMat, nullptr);
 
 		// Don't try to load bitmap version of font as we have to transform the strokes
 		_loadFlags |= FT_LOAD_NO_BITMAP;
+		_isUnhinted = sizeMode == kTTFSizeModeCharacterWindows;
 	}
 
 	if (!mapping) {
@@ -900,6 +902,11 @@ bool TTFFont::cacheGlyph(Glyph &glyph, uint32 chr) const {
 	if (FT_Load_Glyph(_face, slot, _loadFlags))
 		return false;
 
+	glyph.advance = ftCeil26_6(_face->glyph->advance.x);
+
+	if (_isUnhinted && FT_Load_Glyph(_face, slot, _loadFlags | FT_LOAD_NO_HINTING))
+		return false;
+
 	if (FT_Render_Glyph(_face->glyph, _renderMode))
 		return false;
 
@@ -908,8 +915,6 @@ bool TTFFont::cacheGlyph(Glyph &glyph, uint32 chr) const {
 
 	glyph.xOffset = _face->glyph->bitmap_left;
 	glyph.yOffset = _ascent - _face->glyph->bitmap_top;
-
-	glyph.advance = ftCeil26_6(_face->glyph->advance.x);
 
 	const FT_Bitmap *bitmap;
 #if FAKE_BOLD == 1
