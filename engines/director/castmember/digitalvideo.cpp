@@ -478,7 +478,9 @@ bool DigitalVideoCastMember::endOfVideo() {
 	// started via Lingo's movieRate rather than via startVideo()), so only
 	// honour the decoder's own end-of-stream in that case. The same goes for
 	// the duration, which is rounded down and would skip the last frame.
-	return (_video->endOfVideo() ||
+	// The decoder has shown its last frame and played all sound a bit earlier than
+	// the duration, but scripts wait until movieTime reaches it.
+	return ((_video->endOfVideo() && (!_video->isPlaying() || getMovieCurrentTimeMillis() >= getMovieTotalTimeMillis())) ||
 			(_channel->_stopTime > 0 && _channel->_stopTime < (int)getMovieTotalTime() &&
 			 getMovieCurrentTimeMillis() >= (uint)(_channel->_stopTime*1000/getTimeScale())));
 }
