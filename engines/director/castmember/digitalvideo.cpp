@@ -268,6 +268,12 @@ bool DigitalVideoCastMember::isDirectToStage() {
 	return _directToStage || (_videoType == kDVQuickTime && !_isXtra && g_director->getPlatform() == Common::kPlatformWindows);
 }
 
+// On Windows these videos play in a window of the system, so also while a script runs.
+// The QuickTime xtra waits for events from Director.
+bool DigitalVideoCastMember::hasOwnWindow() {
+	return g_director->getPlatform() == Common::kPlatformWindows && !_isXtra && isDirectToStage();
+}
+
 bool DigitalVideoCastMember::loadVideoFromCast() {
 	// Once Lingo has set the fileName, it takes precedence over any
 	// alias stored in the embedded MooV resource

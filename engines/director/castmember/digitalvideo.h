@@ -52,6 +52,7 @@ public:
 
 	bool isModified() override;
 	bool isDirectToStage() override;
+	bool hasOwnWindow();
 	Graphics::MacWidget *createWidget(Common::Rect &bbox, Channel *channel, SpriteType spriteType) override;
 
 	bool loadVideoFromCast();

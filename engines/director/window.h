@@ -109,7 +109,9 @@ public:
 	~Window();
 
 	bool render(bool forceRedraw = false, Graphics::ManagedSurface *blitTo = nullptr, CastMember *onlyMember = nullptr);
-	bool redrawMember(CastMember *member);
+	void redrawMember(CastMember *member);
+	void drawMember(CastMember *member);
+	bool canDrawMember(CastMember *member);
 	void renderChannel(Channel *channel, const Common::Rect &rect, Graphics::ManagedSurface *blitTo = nullptr, bool invert = false);
 	void invertChannel(Channel *channel, const Common::Rect &destRect);
 

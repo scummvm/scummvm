@@ -238,19 +238,28 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 
 // Shows the changes of a member which is on the stage, while changes of sprites wait for updateStage
 // shortcut: sprites which overlap it are drawn with their changes, only matters if they were moved here
-bool Window::redrawMember(CastMember *member) {
-	if (!_currentMovie || _resetScreen || _newMovieFirstDraw || !member->isModified())
+void Window::redrawMember(CastMember *member) {
+	if (!canDrawMember(member) || !member->isModified())
+		return;
+
+	_currentMovie->getScore()->updateWidgets(false, true);
+	drawMember(member);
+}
+
+bool Window::canDrawMember(CastMember *member) {
+	if (!_currentMovie || _resetScreen || _newMovieFirstDraw)
 		return false;
 
-	Score *score = _currentMovie->getScore();
-	bool isOnStage = false;
-	for (auto &chan : score->_channels)
-		isOnStage |= chan->isShowing(member);
-	if (!isOnStage)
-		return false;
+	for (auto &chan : _currentMovie->getScore()->_channels) {
+		if (chan->isShowing(member))
+			return true;
+	}
+	return false;
+}
 
-	score->updateWidgets(false, true);
-	return render(false, nullptr, member);
+void Window::drawMember(CastMember *member) {
+	if (canDrawMember(member) && render(false, nullptr, member))
+		g_lingo->_isMemberDrawn = true;
 }
 
 bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMember *onlyMember) {

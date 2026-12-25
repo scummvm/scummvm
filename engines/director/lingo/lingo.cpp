@@ -692,8 +692,8 @@ bool Lingo::execute(int targetFrame) {
 
 			if (g_system->getMillis() - lastUpdate > 20) {
 				lastUpdate = g_system->getMillis();
-				if (_isFieldRedrawn) {
-					_isFieldRedrawn = false;
+				if (_isMemberDrawn) {
+					_isMemberDrawn = false;
 					_vm->_wm->draw();
 				}
 				g_system->updateScreen();
@@ -1926,8 +1926,8 @@ int Lingo::getInt(uint pc) {
 
 // Up to D10, everything a script changes in a field shows at once
 void Lingo::redrawField(CastMember *member) {
-	if (_vm->getVersion() < 1100 && member->isField() && _vm->getCurrentMovie()->getWindow()->redrawMember(member))
-		_isFieldRedrawn = true;
+	if (_vm->getVersion() < 1100 && member->isField())
+		_vm->getCurrentMovie()->getWindow()->redrawMember(member);
 }
 
 void Lingo::varAssign(const Datum &var, const Datum &value) {

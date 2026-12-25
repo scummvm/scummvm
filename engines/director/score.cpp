@@ -47,6 +47,7 @@
 #include "director/sprite.h"
 #include "director/window.h"
 #include "director/castmember/castmember.h"
+#include "director/castmember/digitalvideo.h"
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
 #include "director/castmember/transition.h"
@@ -1605,6 +1606,7 @@ void Score::renderCursor(Common::Point pos, bool forceUpdate) {
 
 void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 	ModifiedMembers modified(_channels);
+	Common::Array<CastMember *> playing;
 	for (uint16 i = 0; i < _channels.size(); i++) {
 		Channel *channel = _channels[i];
 		CastMember *cast = channel->_sprite->_cast;
@@ -1618,11 +1620,16 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 			if (cast->isModified()) {
 				channel->replaceWidget();
 				channel->setNeedsDraw();
+				if (isScriptRunning && cast->_type == kCastDigitalVideo && ((DigitalVideoCastMember *)cast)->hasOwnWindow())
+					playing.push_back(cast);
 			}
 			if (isShared)
 				modified.end(i);
 		}
 	}
+
+	for (auto &it : playing)
+		_window->drawMember(it);
 }
 
 void Score::invalidateRectsForMember(CastMember *member) {
