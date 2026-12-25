@@ -186,11 +186,14 @@ void Font::setSystemFont(const Common::String &name, const Common::String &faceN
 	_widthScale = 1.0f;
 
 #ifdef USE_FREETYPE2
+	// Snapping the strokes to whole pixels, like Windows does, keeps small text from looking thin and faint
+	const Graphics::TTFRenderMode kRenderMode = Graphics::kTTFRenderModeNormalWithGridFitting;
+
 	// A font file that comes with the game takes the place of the Windows font
 	if (!fileName.empty()) {
 		Common::File *file = new Common::File();
 		if (file->open(fileName)) {
-			_systemFont.reset(Graphics::loadTTFFont(file, DisposeAfterUse::YES, height, Graphics::kTTFSizeModeCell), DisposeAfterUse::YES);
+			_systemFont.reset(Graphics::loadTTFFont(file, DisposeAfterUse::YES, height, Graphics::kTTFSizeModeCell, 0, 0, kRenderMode), DisposeAfterUse::YES);
 		} else {
 			delete file;
 		}
@@ -212,12 +215,29 @@ void Font::setSystemFont(const Common::String &name, const Common::String &faceN
 	const char *style = isBold ? (isItalic ? "BoldItalic" : "Bold") : (isItalic ? "Italic" : "Regular");
 	const Common::String substitute = Common::String::format("Liberation%s-%s.ttf",
 		faceName.hasPrefixIgnoreCase("Courier") ? "Mono" : "Sans", style);
-	_systemFont.reset(Graphics::loadTTFFontFromArchive(substitute, height, Graphics::kTTFSizeModeCell), DisposeAfterUse::YES);
+	_systemFont.reset(Graphics::loadTTFFontFromArchive(substitute, height, Graphics::kTTFSizeModeCell, 0, 0, kRenderMode), DisposeAfterUse::YES);
 
-	// Tahoma is narrower than Liberation Sans of the same height, by about 8% in
-	// regular and 2% in bold
+	// The width of text in Tahoma, against Liberation Sans of the same height. Both
+	// round their letters to whole pixels, so this changes a lot between heights.
 	if (_systemFont && faceName.hasPrefixIgnoreCase("Tahoma")) {
-		_widthScale = isBold ? 0.98f : 0.92f;
+		const int32 kFirstHeight = 8;
+		const float kRegularScales[] = {
+			0.98f, 0.94f, 0.84f, 0.89f, 0.94f, 0.88f, 0.95f, 0.95f, 0.90f, 0.94f,
+			0.96f, 0.97f, 0.89f, 0.88f, 0.90f, 0.90f, 0.95f, 0.98f, 0.94f, 0.91f,
+			0.90f, 0.94f, 0.92f, 0.93f, 0.90f, 0.90f, 0.94f, 0.94f, 0.94f
+		};
+		const float kBoldScales[] = {
+			1.03f, 0.92f, 0.86f, 1.02f, 0.92f, 0.99f, 0.97f, 0.97f, 0.93f, 0.98f,
+			0.98f, 1.03f, 0.93f, 0.93f, 0.94f, 0.95f, 1.00f, 1.02f, 0.95f, 0.96f,
+			0.98f, 0.96f, 0.95f, 0.97f, 0.94f, 0.95f, 0.99f, 1.00f, 0.99f
+		};
+
+		const int32 index = height - kFirstHeight;
+		if (index >= 0 && index < (int32)ARRAYSIZE(kRegularScales)) {
+			_widthScale = isBold ? kBoldScales[index] : kRegularScales[index];
+		} else {
+			_widthScale = isBold ? 0.97f : 0.92f;
+		}
 	}
 #endif
 
