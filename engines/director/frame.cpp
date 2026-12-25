@@ -1492,12 +1492,12 @@ void readSpriteDataD6(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			}
 			break;
 		case 8:
-			sprite._spriteListIdx = stream.readUint32();
+			sprite._spriteListIdx = (sprite._spriteListIdx & 0xffff) | stream.readUint16() << 16;
 			sprite._copyBackMask |= kSCBSpriteListIdx;
 			debugC(6, kDebugLoading, "    sprite._spriteListIdx: %d", sprite._spriteListIdx);
 			break;
-		case 10: // This field could be optimized
-			sprite._spriteListIdx = stream.readUint16();
+		case 10: // The lower half, each may change alone
+			sprite._spriteListIdx = (sprite._spriteListIdx & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBSpriteListIdx;
 			debugC(6, kDebugLoading, "    sprite._spriteListIdx (16): %d", sprite._spriteListIdx);
 			break;
@@ -1943,11 +1943,11 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			}
 			break;
 		case 8:
-			sprite._spriteListIdx = stream.readUint32();
+			sprite._spriteListIdx = (sprite._spriteListIdx & 0xffff) | stream.readUint16() << 16;
 			sprite._copyBackMask |= kSCBSpriteListIdx;
 			break;
-		case 10: // This field could be optimized
-			sprite._spriteListIdx = stream.readUint16();
+		case 10: // The lower half, each may change alone
+			sprite._spriteListIdx = (sprite._spriteListIdx & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBSpriteListIdx;
 			break;
 		case 12:
@@ -2013,15 +2013,19 @@ void readSpriteDataD7(Common::SeekableReadStreamEndian &stream, Sprite &sprite, 
 			hasBackColor = true;
 			break;
 		case 28:
-			sprite._angleRot = stream.readUint32();
+			sprite._angleRot = (sprite._angleRot & 0xffff) | stream.readUint16() << 16;
 			sprite._copyBackMask |= kSCBAngle;
 			break;
-		case 30:	// half of the field
-			sprite._angleRot = stream.readUint16();
+		case 30:
+			sprite._angleRot = (sprite._angleRot & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBAngle;
 			break;
 		case 32:
-			sprite._angleSkew = stream.readUint32();
+			sprite._angleSkew = (sprite._angleSkew & 0xffff) | stream.readUint16() << 16;
+			sprite._copyBackMask |= kSCBAngle;
+			break;
+		case 34:
+			sprite._angleSkew = (sprite._angleSkew & 0xffff0000) | stream.readUint16();
 			sprite._copyBackMask |= kSCBAngle;
 			break;
 		case 36:
