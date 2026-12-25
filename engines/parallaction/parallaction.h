@@ -75,7 +75,8 @@ enum EngineFlags {
 	kEngineTransformedDonna	= (1 << 7),
 
 	// BRA specific
-	kEngineReturn		= (1 << 10)
+	kEngineReturn		= (1 << 10),
+	kEngineSaveDisabled	= (1 << 12)
 };
 
 enum {

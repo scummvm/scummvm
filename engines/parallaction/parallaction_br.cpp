@@ -79,7 +79,8 @@ Common::String Parallaction_br::getSaveStateName(int slot) const {
 bool Parallaction_br::canSaveGameStateCurrently(Common::U32String *msg) {
 	return !(getFeatures() & GF_DEMO) && _char._ani->gfxobj &&
 		_input->_inputMode == Input::kInputModeGame && _input->isMouseEnabled() &&
-		!(g_engineFlags & (kEngineBlockInput | kEngineWalking | kEngineChangeLocation));
+		!(g_engineFlags & (kEngineBlockInput | kEngineWalking | kEngineChangeLocation |
+			kEngineSaveDisabled));
 }
 
 bool Parallaction_br::canLoadGameStateCurrently(Common::U32String *msg) {
@@ -199,6 +200,9 @@ bool Parallaction_br::processGameEvent(int event) {
 	if (event == kEvNone) {
 		return true;
 	}
+	if (event == kEvIngameMenu && (g_engineFlags & kEngineSaveDisabled)) {
+		return true;
+	}
 
 	bool c = true;
 	_input->stopHovering();
@@ -252,7 +256,7 @@ Common::Error Parallaction_br::go() {
 		while (((g_engineFlags & kEngineReturn) == 0) && (!shouldQuit())) {
 			runGame();
 		}
-		g_engineFlags &= ~kEngineReturn;
+		g_engineFlags &= ~(kEngineReturn | kEngineSaveDisabled);
 
 		cleanupGame();
 	}

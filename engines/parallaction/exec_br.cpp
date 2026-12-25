@@ -450,12 +450,14 @@ DECLARE_COMMAND_OPCODE(ret) {
 
 
 DECLARE_COMMAND_OPCODE(onsave) {
-	warning("Parallaction_br::cmdOp_onsave not yet implemented");
+	g_engineFlags &= ~kEngineSaveDisabled;
 }
 
 
 DECLARE_COMMAND_OPCODE(offsave) {
-	warning("Parallaction_br::cmdOp_offsave not yet implemented");
+	// the Amiga version sets this flag too, but never checks it
+	if (_vm->getPlatform() == Common::kPlatformDOS)
+		g_engineFlags |= kEngineSaveDisabled;
 }
 
 DECLARE_INSTRUCTION_OPCODE(invalid) {
