@@ -105,8 +105,6 @@ Input::~Input() {
 // caller code, i.e. adding condition checks.
 //
 void Input::readInput() {
-	bool updateMousePos = false;
-
 	Common::Event e;
 
 	_mouseButtons = kMouseNone;
@@ -114,14 +112,14 @@ void Input::readInput() {
 
 	Common::EventManager *eventMan = _vm->_system->getEventManager();
 	while (eventMan->pollEvent(e)) {
-		updateMousePos = true;
+		if (Common::isMouseEvent(e)) {
+			setCursorPos(e.mouse);
+		}
 
 		switch (e.type) {
 		case Common::EVENT_KEYDOWN:
 			_hasKeyPressEvent = true;
 			_keyPressed = e.kbd;
-
-			updateMousePos = false;
 			break;
 
 		case Common::EVENT_LBUTTONDOWN:
@@ -149,10 +147,6 @@ void Input::readInput() {
 
 		}
 
-	}
-
-	if (updateMousePos) {
-		setCursorPos(e.mouse);
 	}
 }
 
