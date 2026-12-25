@@ -38,11 +38,11 @@ const byte kGameplayLastStrip = 8;
 const uint32 kGameplayLoopTickMillis = 10;
 const uint32 kGameplayMaxFrameDeltaMillis = 250;
 const uint32 kGameplayPanelHoverMillis = 75;
+const int kGameplayPanelCursorStep = 10;
 const uint16 kGameplayInventoryOpenY = 0x1df;
 const uint16 kGameplayInventoryCloseY = 0x122;
 const uint16 kGameplayVerbPanelStripWidth = 0x58;
 const uint16 kGameplayVerbPanelStripHeight = 0x1b;
-const uint16 kGameplayVerbPanelStripTopY = 0x1bd;
 const uint16 kGameplayInventoryPanelStripTopY = 0x12b;
 const uint16 kGameplayInventoryGridLeft = 0x32;
 const uint16 kGameplayInventoryGridTop = 0x152;
@@ -143,7 +143,9 @@ GameplayLoop::GameplayLoop(HollywoodEngine *vm, GameplayLoopDelegate *delegate) 
 		_restoreDefaultStripOnInventoryClose(false),
 		_relationMode(0),
 		_primaryInventoryItem(0),
-		_panelHoverTimer(0) {
+		_panelHoverTimer(0),
+		_panelCursorX(0),
+		_lastMouseX(0) {
 }
 
 bool GameplayLoop::run() {
@@ -212,6 +214,7 @@ bool GameplayLoop::run() {
 		_delegate->presentGameplayFrame(_hoverCaption, _panelState);
 	}
 
+	closeVerbPanel();
 	_vm->drawSceneHotspots();
 	_vm->cursor()->leaveInteractiveMode();
 	return true;
@@ -224,6 +227,7 @@ void GameplayLoop::setCurrentStrip(byte stripIndex) {
 }
 
 bool GameplayLoop::pollEvents() {
+	bool restoreMouse = false;
 	Common::Event event;
 	while (g_system->getEventManager()->pollEvent(event)) {
 		switch (event.type) {
@@ -233,6 +237,7 @@ bool GameplayLoop::pollEvents() {
 			return true;
 		case Common::EVENT_MAINMENU:
 			{
+				closeVerbPanel();
 				_vm->drawSceneHotspots();
 				const bool previousCanSave = _vm->canSave();
 				_vm->setCanSave(true);
@@ -246,8 +251,16 @@ bool GameplayLoop::pollEvents() {
 			updatePanelFromMousePosition();
 			break;
 		case Common::EVENT_MOUSEMOVE:
-			_vm->cursor()->updatePosition(event.mouse);
-			updatePanelFromMousePosition();
+			if (_rightButtonDown) {
+				// Some backends only provide absolute mouse coordinates.
+				const int dx = event.relMouse == Common::Point() ? event.mouse.x - _lastMouseX : event.relMouse.x;
+				_lastMouseX = event.mouse.x;
+				_panelCursorX = CLIP(_panelCursorX + dx, kGameplayFirstPanelStrip * kGameplayPanelCursorStep,
+					(kGameplayLastStrip + 1) * kGameplayPanelCursorStep - 1);
+			} else if (!restoreMouse) {
+				_vm->cursor()->updatePosition(event.mouse);
+				updatePanelFromMousePosition();
+			}
 			break;
 		case Common::EVENT_KEYDOWN:
 			handleKeyDown(event.kbd);
@@ -267,13 +280,23 @@ bool GameplayLoop::pollEvents() {
 		case Common::EVENT_RBUTTONDOWN:
 			if (!_rightButtonDown) {
 				_rightButtonDown = true;
-				openVerbPanel();
+				if (!restoreMouse)
+					_vm->cursor()->updatePosition(event.mouse);
+				if (!_keyboardStripMode)
+					openVerbPanel();
+				centerPanelCursor();
+				_lastMouseX = event.mouse.x;
+				_vm->cursor()->leaveInteractiveMode();
+				g_system->lockMouse(true);
 			}
 			break;
 		case Common::EVENT_RBUTTONUP:
-			_rightButtonDown = false;
-			if (!_keyboardStripMode)
-				closeVerbPanel();
+			if (_rightButtonDown) {
+				releasePanelMouse();
+				restoreMouse = true;
+				if (!_keyboardStripMode)
+					closeVerbPanel();
+			}
 			break;
 		default:
 			break;
@@ -283,6 +306,9 @@ bool GameplayLoop::pollEvents() {
 			return true;
 	}
 
+	// Warping purges pending mouse events, including a follow-up left click.
+	if (restoreMouse && !_rightButtonDown)
+		g_system->warpMouse(_vm->cursor()->surfaceX(), _vm->cursor()->surfaceY());
 	return false;
 }
 
@@ -464,6 +490,9 @@ void GameplayLoop::enterKeyboardStripMode() {
 		return;
 
 	_keyboardStripMode = true;
+	if (_panelState.verbPanelVisible)
+		return;
+
 	openVerbPanel();
 	selectPanelStrip(kGameplayUseStrip);
 }
@@ -472,6 +501,19 @@ void GameplayLoop::leaveKeyboardStripMode() {
 	_keyboardStripMode = false;
 	if (!_rightButtonDown)
 		closeVerbPanel();
+	else
+		centerPanelCursor();
+}
+
+void GameplayLoop::centerPanelCursor() {
+	// The original centers a hidden cursor in a ten-pixel column per verb.
+	_panelCursorX = _currentStrip * kGameplayPanelCursorStep + kGameplayPanelCursorStep / 2;
+}
+
+void GameplayLoop::releasePanelMouse() {
+	_rightButtonDown = false;
+	g_system->lockMouse(false);
+	_vm->cursor()->enterInteractiveMode();
 }
 
 void GameplayLoop::selectPreviousKeyboardStrip() {
@@ -499,7 +541,7 @@ void GameplayLoop::openVerbPanel() {
 	byte requestedStrip = _hoverCaption.requestedStrip();
 	if (requestedStrip < kGameplayFirstPanelStrip) {
 		if (_currentStrip == kGameplayDefaultStrip)
-			requestedStrip = 5;
+			requestedStrip = kGameplayUseStrip;
 		else
 			requestedStrip = 0;
 	}
@@ -522,6 +564,11 @@ void GameplayLoop::closeVerbPanel() {
 	if (!_panelState.verbPanelVisible)
 		return;
 
+	if (_rightButtonDown) {
+		releasePanelMouse();
+		g_system->warpMouse(_vm->cursor()->surfaceX(), _vm->cursor()->surfaceY());
+	}
+	_keyboardStripMode = false;
 	_panelState.verbPanelVisible = false;
 	_panelState.captionText.clear();
 	_panelState.itemName.clear();
@@ -562,10 +609,10 @@ void GameplayLoop::closeInventoryPanel() {
 }
 
 void GameplayLoop::openOptionsMenu() {
+	closeVerbPanel();
 	_vm->drawSceneHotspots();
 	const Common::String previousLanguage = _vm->textTranslation()->language();
 	const bool restoreInventoryPanel = _panelState.inventoryPanelVisible;
-	const bool restoreVerbPanel = _panelState.verbPanelVisible && !restoreInventoryPanel;
 
 	_vm->captureLastGameplayThumbnail();
 	_vm->cursor()->leaveInteractiveMode();
@@ -603,11 +650,6 @@ void GameplayLoop::openOptionsMenu() {
 		_panelState.inventoryPanelVisible = true;
 		_panelState.verbPanelVisible = false;
 		updateInventoryPanelCaption();
-	} else if (restoreVerbPanel) {
-		_panelState.verbPanelVisible = true;
-		_panelState.inventoryPanelVisible = false;
-		_panelState.itemName = _delegate->hotspots().itemName(_panelState.resolvedItem);
-		updatePanelCaption();
 	} else {
 		_panelState.verbPanelVisible = false;
 		_panelState.inventoryPanelVisible = false;
@@ -626,28 +668,21 @@ void GameplayLoop::updatePanelHover(uint32 deltaMillis) {
 		return;
 
 	_panelHoverTimer += deltaMillis;
-	if (_panelHoverTimer < kGameplayPanelHoverMillis)
-		return;
-
-	while (_panelHoverTimer >= kGameplayPanelHoverMillis)
+	const int targetStrip = _panelCursorX / kGameplayPanelCursorStep;
+	while (_panelHoverTimer >= kGameplayPanelHoverMillis) {
 		_panelHoverTimer -= kGameplayPanelHoverMillis;
-	updatePanelFromMousePosition();
+		if (_currentStrip < targetStrip)
+			selectPanelStrip(_currentStrip + 1);
+		else if (_currentStrip > targetStrip)
+			selectPanelStrip(_currentStrip - 1);
+	}
 }
 
 void GameplayLoop::updatePanelFromMousePosition() {
-	const uint16 cursorX = _vm->cursor()->surfaceX();
-	const uint16 cursorY = _vm->cursor()->surfaceY();
-
-	if (_panelState.verbPanelVisible) {
-		if (_keyboardStripMode)
-			return;
-
-		const byte stripIndex = panelStripAt(cursorX, cursorY);
-		if (stripIndex != 0)
-			selectPanelStrip(stripIndex);
+	if (_panelState.verbPanelVisible)
 		return;
-	}
 
+	const uint16 cursorY = _vm->cursor()->surfaceY();
 	if (_panelState.inventoryPanelVisible) {
 		if (cursorY <= kGameplayInventoryCloseY) {
 			closeInventoryPanel();
@@ -687,15 +722,6 @@ void GameplayLoop::selectPanelStrip(byte stripIndex) {
 		updateInventoryPanelCaption();
 	else
 		updatePanelCaption();
-}
-
-byte GameplayLoop::panelStripAt(uint16 cursorX, uint16 cursorY) const {
-	if (cursorY < kGameplayVerbPanelStripTopY ||
-			cursorY >= kGameplayVerbPanelStripTopY + kGameplayVerbPanelStripHeight)
-		return 0;
-
-	return inventoryPanelStripAt(cursorX, cursorY - kGameplayVerbPanelStripTopY +
-		kGameplayInventoryPanelStripTopY);
 }
 
 byte GameplayLoop::inventoryPanelStripAt(uint16 cursorX, uint16 cursorY) const {

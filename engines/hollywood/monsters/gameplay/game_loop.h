@@ -146,6 +146,8 @@ private:
 	void handleRightClick();
 	void enterKeyboardStripMode();
 	void leaveKeyboardStripMode();
+	void centerPanelCursor();
+	void releasePanelMouse();
 	void selectPreviousKeyboardStrip();
 	void selectNextKeyboardStrip();
 	void selectNextStrip();
@@ -157,7 +159,6 @@ private:
 	void updatePanelHover(uint32 deltaMillis);
 	void updatePanelFromMousePosition();
 	void selectPanelStrip(byte stripIndex);
-	byte panelStripAt(uint16 cursorX, uint16 cursorY) const;
 	byte inventoryPanelStripAt(uint16 cursorX, uint16 cursorY) const;
 	uint inventoryPanelSlotAtPosition(uint16 cursorX, uint16 cursorY) const;
 	byte inventoryItemAtPanelPosition(uint16 cursorX, uint16 cursorY) const;
@@ -191,6 +192,8 @@ private:
 	byte _primaryInventoryItem;
 	GameplayPanelState _panelState;
 	uint32 _panelHoverTimer;
+	int _panelCursorX;
+	int _lastMouseX;
 };
 
 } // End of namespace Hollywood
