@@ -79,7 +79,13 @@ uint16 Cast::getMappedFont(uint16 id) const {
 			case 4:
 				name = "Courier";
 				break;
+			case 2:
 			case 5:
+			case 6:
+			case 7:
+			case 8:
+			case 9:
+			case 12:
 			case 20:
 				name = "Times New Roman";
 				break;
@@ -128,6 +134,10 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 		Common::Platform platform = platformFromID(stream.readUint16());
 		uint16 id = stream.readUint16();
 
+		// A number can be in the table for both platforms, the first one counts
+		if (_fontMap.contains(id))
+			continue;
+
 		// Map cast font ID to window manager font ID
 		FontMapEntry *entry = new FontMapEntry;
 		int windowsFont = -1;
@@ -161,10 +171,17 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 	}
 }
 
-// Director 6 for Windows knows these numbers of Mac fonts in every movie
+// Font numbers which Director for Windows knows without an entry in the table
 void Cast::addFixedFonts() {
-	if (_vm->getPlatform() != Common::kPlatformWindows || _vm->getVersion() < 600 || _vm->getVersion() >= 700)
+	if (_vm->getPlatform() != Common::kPlatformWindows || _vm->getVersion() < 400 || _vm->getVersion() >= 700)
 		return;
+
+	if (_vm->getVersion() < 600) {
+		// The Mac system font is 0 in the texts, but 1000 in the table
+		if (_fontMap.contains(1000) && !_fontMap.contains(0))
+			_fontMap[0] = new FontMapEntry(*_fontMap[1000]);
+		return;
+	}
 
 	static const struct {
 		uint16 id;
