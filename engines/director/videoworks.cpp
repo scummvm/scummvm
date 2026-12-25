@@ -22,6 +22,8 @@
 #include "common/macresman.h"
 #include "common/memstream.h"
 
+#include "graphics/macgui/macbutton.h"
+
 #include "director/director.h"
 #include "director/archive.h"
 #include "director/cast.h"
@@ -769,6 +771,14 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return Common::String::format("go marker(%s)", value.c_str());
 	}
 
+	if (command == "checkboxstyle") {
+		// Also for the next movies. The second number is not used
+		const Common::String access = expression(nextVWWord(args));
+		if (access.empty())
+			return "";
+		return Common::String::format("set the checkBoxAccess to %s\nset %s to the checkBoxAccess", access.c_str(), variable("vwCheckBoxStyle").c_str());
+	}
+
 	if (command == "zoombox") {
 		const Common::String start = expression(nextVWWord(args));
 		const Common::String end = expression(args);
@@ -927,6 +937,24 @@ Common::String Cast::loadMenuLineVW(const Common::String &line, int &numCommands
 	return item + kSeparator + name + '\r';
 }
 
+// The state of the buttons does not belong to a movie, a chapter could tick the menu of another one
+bool Score::isCheckedVW(int member) const {
+	const Common::String name = Common::String::format("vwCheck_%d", member);
+	return g_lingo->_globalvars.contains(name) && g_lingo->_globalvars[name].asInt();
+}
+
+void Score::clickButtonVW(uint16 spriteId) {
+	Sprite *sprite = _channels[spriteId]->_sprite;
+	const int access = _movie->_checkBoxAccess;
+	if (!isButtonSprite(sprite->_spriteType) || access == 2)		// The actions do it
+		return;
+
+	const int member = sprite->_castId.member;
+	g_lingo->_globalvars[Common::String::format("vwCheck_%d", member)] = Datum(access == 1 || !isCheckedVW(member));
+	if (sprite->_cast)
+		sprite->_cast->setModified(true);
+}
+
 bool Score::hasContinueButtonVW() {
 	for (auto &it : _channels)
 		if (it->_sprite->_scriptId.member == kVWContinue && !it->getBbox().isEmpty())
@@ -947,6 +975,10 @@ void Score::loadActionsVW() {
 	if (stream.eos() || size > stream.size() - start)
 		return;
 	stream.seek(start + MAX<uint32>(size, 4));
+
+	_movie->_checkBoxType = Graphics::kCBInsetBlack;
+	if (g_lingo->_globalvars.contains("vwCheckBoxStyle"))
+		_movie->_checkBoxAccess = g_lingo->_globalvars["vwCheckBoxStyle"].asInt();
 
 	// Codes below 16 are commands, for the others the list has the text
 	_actions[kVWContinue] = "continue";

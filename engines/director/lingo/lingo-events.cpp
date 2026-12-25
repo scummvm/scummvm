@@ -235,6 +235,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				if (cast && cast->_type == kCastButton)
 					cast->_hilite = !cast->_hilite;
 			}
+			if (_vm->getVersion() < 100 && event.channelId && _currentMouseDownCastID.member)
+				_score->clickButtonVW(event.channelId);
 			_currentHiliteChannelId = 0;
 			_mouseDownWasInButton = false;
 			// The script could wait, for example in an alert

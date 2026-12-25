@@ -87,6 +87,8 @@ public:
 	void loadLabelsVW(Common::SeekableReadStreamEndian &stream);
 	void loadActionsVW();
 	bool hasContinueButtonVW();
+	bool isCheckedVW(int member) const;
+	void clickButtonVW(uint16 spriteId);
 	void compileActions();
 	void loadSampleSounds(uint type);
 
