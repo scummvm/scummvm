@@ -439,6 +439,7 @@ void XcodeProvider::setupFrameworksBuildPhase(const BuildSetup &setup) {
 	DEF_SYSFRAMEWORK("AudioToolbox");
 	DEF_SYSFRAMEWORK("AudioUnit");
 	DEF_SYSFRAMEWORK("AVFAudio");
+	DEF_SYSFRAMEWORK("AVFoundation");
 	DEF_SYSFRAMEWORK("Carbon");
 	DEF_SYSFRAMEWORK("Cocoa");
 	DEF_SYSFRAMEWORK("CoreAudio");
@@ -731,13 +732,10 @@ void XcodeProvider::setupFrameworksBuildPhase(const BuildSetup &setup) {
 		frameworks_iOS.push_back("UIKit.framework");
 		frameworks_iOS.push_back("SystemConfiguration.framework");
 		frameworks_iOS.push_back("AudioToolbox.framework");
+		frameworks_iOS.push_back("AVFoundation.framework");
 		frameworks_iOS.push_back("QuartzCore.framework");
 		frameworks_iOS.push_back("OpenGLES.framework");
 		frameworks_iOS.push_back("CoreMIDI.framework");
-
-		if (CONTAINS_DEFINE(setup.defines, "USE_TTS")) {
-			frameworks_iOS.push_back("AVFAudio.framework");
-		}
 
 		if (CONTAINS_DEFINE(setup.defines, "USE_FAAD")) {
 			frameworks_iOS.push_back(getLibString("faad", setup.useXCFramework));
