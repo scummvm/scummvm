@@ -48,6 +48,7 @@ const uint16 kScene7010EmbeddedClipFramesChunk = 21;
 const uint16 kScene7010EmbeddedClipFrameCount = 0x0c;
 const uint16 kScene7010DialogueOverlayMode1DescriptorCount = 3;
 const uint16 kScene7010DialogueOverlayMode2DescriptorCount = 0x1b;
+const uint kScene7010DoghouseActionChunk = 15;
 const uint kScene7010CourtyardPatchState1Chunk = 17;
 const uint kScene7010CourtyardPatchState2Chunk = 18;
 const uint kScene7010Chunk10IdleLayerA = 0;
@@ -390,8 +391,6 @@ void Scene7010::prepareCustomGameplayLoop() {
 	_chunk8SpecialSequenceActive = false;
 	_realtimeAnimationTracks.setActive(_hannoverSpeechTrack, false);
 	_realtimeAnimationTracks.setActive(_doghouseSpeechTrack, false);
-	_realtimeAnimationTracks.setActive(_dialogueOverlayTrack, false);
-	setDialogueOverlayMode(0, 0);
 	setChunk11Visible(false);
 	setChunk14Visible(false);
 	updateChunk9Visibility();
@@ -426,9 +425,12 @@ void Scene7010::advanceCustomGameplayLoop(uint32 delta) {
 	for (uint frame = _chunk10Animation.consumeFrames(delta); frame != 0; --frame)
 		advanceChunk10IdleFrames();
 
+	// When Sue offers the bone, the plant finishes its idle cycle at frame zero.
+	const bool offeringBone = _actionOverlayPlayer.replacesActor() &&
+		_actionOverlayPlayer._layer.chunkIndex == kScene7010DoghouseActionChunk;
 	_realtimeAnimationTracks.setActive(_dialogueOverlayTrack,
-		_dialogueOverlayMode == 1 &&
-		!_realtimeAnimationTracks.isActive(_doghouseSpeechTrack));
+		_dialogueOverlayMode == 1 && !_realtimeAnimationTracks.isActive(_doghouseSpeechTrack) &&
+		(!offeringBone || _sceneLayers.layerFrame(kScene7010DialogueOverlayLayer) != 0));
 }
 
 void Scene7010::advanceAmbientAudio(uint32 delta) {
@@ -977,11 +979,9 @@ void Scene7010::runChunk14FrameRange(byte startFrame, byte endFrame, bool restor
 }
 
 void Scene7010::runDoghouseDepartureSequence() {
-	const bool restoreBackgroundBeforeDraw = true;
-	const bool previousHideActiveActor = _actionOverlayPlayer.beginActorReplacement(15,
+	const bool previousHideActiveActor = _actionOverlayPlayer.beginActorReplacement(kScene7010DoghouseActionChunk,
 		kScene7010Chunk15DescriptorCount, kScene7010Chunk15FrameMap,
-		ARRAYSIZE(kScene7010Chunk15FrameMap), kSceneAnimationScenePlaced,
-		restoreBackgroundBeforeDraw);
+		ARRAYSIZE(kScene7010Chunk15FrameMap), kSceneAnimationScenePlaced);
 
 	bool completed = playAnimationFrames(_actionOverlayPlayer,
 		AnimationFrameRange(1, 10, kScene7010Chunk8FrameMillis).unskippable());
@@ -1011,7 +1011,9 @@ void Scene7010::runDoghouseDepartureSequence() {
 		return;
 	}
 
+	// The close-up saves the courtyard frame to restore before the plant jumps away.
 	_actionOverlayPlayer.setFrame(0);
+	drawPlayableComposite();
 	runDogCloseupSequence();
 	_actionOverlayPlayer.finish(previousHideActiveActor);
 }
@@ -1042,8 +1044,7 @@ void Scene7010::runDogCloseupSequence() {
 }
 
 void Scene7010::runDialogueOverlayFrames(byte startFrame, byte endFrame, byte finalMode) {
-	// Mode 1 is the persistent Frankenstein-note overlay from G04.
-	// Mode 2 is the active note transition; mode 0 clears it after the bone is used.
+	// Mode 2 replaces the idle plant with its reaction to the bone and its jumps.
 	_sceneStateFlags[1] = 2;
 	_vm->gameState().frankensteinNoteOverlayMode = 2;
 	setDialogueOverlayMode(2, startFrame);
