@@ -333,6 +333,7 @@ public:
 
 	// used for quirks
 	byte _fpsLimit;
+	void (*_deskAccessory)() = nullptr;	// Opened, but runs after the next frame
 	TimeDate _forceDate;
 	uint32 _loadSlowdownFactor;
 	uint32 _loadSlowdownCooldownTime;

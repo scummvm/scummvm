@@ -51,6 +51,7 @@
 #include "director/castmember/filmloop.h"
 #include "director/castmember/movie.h"
 #include "director/castmember/transition.h"
+#include "director/deskacc/deskacc.h"
 #include "director/debugger/debugtools.h"
 
 namespace Director {
@@ -970,6 +971,8 @@ void Score::update() {
 
 	// Window is drawn between the prepareFrame and enterFrame events (Lingo in a Nutshell, p.100)
 	renderFrame(_curFrameNumber, kRenderModeNormal, sound1Changed, sound2Changed);
+
+	runDeskAccessory();
 
 	// then call the stepMovie hook (if one exists)
 	// D4 and above only call it if _allowOutdatedLingo is enabled.

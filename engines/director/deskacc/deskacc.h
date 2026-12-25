@@ -33,6 +33,9 @@ namespace Director {
  */
 void openDeskAccessory(const Common::String &name);
 
+/** Runs the opened desk accessory if it has waited for the next frame. */
+void runDeskAccessory();
+
 /** The variable of the action language with this letter, as SAVEVARS has left it. */
 Datum &savedVarVW(char letter);
 
