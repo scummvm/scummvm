@@ -98,6 +98,12 @@ public:
 	// Nancy18 scenes save and load games by name, which is how it does second chances
 	void requestSave(const Common::String &name);
 	void requestLoad(const Common::String &name);
+	void requestSave(int slot, const Common::String &name);
+	void requestLoad(int slot);
+
+	// The ScummVM dialog, when picked over the game's own. Returns the slot, or
+	// -1 when the player backs out of it.
+	int runScummVMSaveLoadDialog(bool isSave, Common::String &saveName);
 
 	// Nancy26's scripts start new games and quit by themselves
 	void requestNewGame() { _request.type = kRequestNewGame; }
@@ -248,7 +254,6 @@ private:
 	void onFlagsAction(const Action &action);
 	void askToSaveFirst(const Action &action);
 	uint fillSaveList(const Common::String &listName);
-	int runScummVMSaveLoadDialog(bool isSave, Common::String &saveName);
 	void setSaveScreenshot(const Graphics::ManagedSurface &image, const Common::Rect &src);
 
 	bool isItemButton(const Common::String &name) const;

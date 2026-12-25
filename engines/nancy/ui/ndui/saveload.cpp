@@ -150,13 +150,7 @@ void Manager::requestSave(const Common::String &name) {
 	}
 
 	if (slot != -1) {
-		if (_request.type == kRequestLoad || _request.type == kRequestNewGame || _request.type == kRequestQuit) {
-			_requestAfterSave = _request;
-		}
-
-		_request.type = kRequestSave;
-		_request.slot = slot;
-		_request.name = name;
+		requestSave(slot, name);
 	} else {
 		warning("No free save slot for %s", name.c_str());
 	}
@@ -165,11 +159,25 @@ void Manager::requestSave(const Common::String &name) {
 void Manager::requestLoad(const Common::String &name) {
 	int slot = findSaveSlot(name);
 	if (slot != -1) {
-		_request.type = kRequestLoad;
-		_request.slot = slot;
+		requestLoad(slot);
 	} else {
 		warning("There is no saved game named %s", name.c_str());
 	}
+}
+
+void Manager::requestSave(int slot, const Common::String &name) {
+	if (_request.type == kRequestLoad || _request.type == kRequestNewGame || _request.type == kRequestQuit) {
+		_requestAfterSave = _request;
+	}
+
+	_request.type = kRequestSave;
+	_request.slot = slot;
+	_request.name = name;
+}
+
+void Manager::requestLoad(int slot) {
+	_request.type = kRequestLoad;
+	_request.slot = slot;
 }
 
 int Manager::findSaveSlot(const Common::String &name) const {

@@ -290,6 +290,32 @@ static int gameLoad(lua_State *L) {
 	return 0;
 }
 
+// The scenes that include the screens wait for "saved", or for "cancelled"
+// when the player backs out. A game that is loaded takes the place of them.
+bool includeScummVMSaveLoad(lua_State *L, const Common::String &name) {
+	const bool isSave = name.equalsIgnoreCase("UI_Save_SC");
+	if (ConfMan.getBool("originalsaveload") || (!isSave && !name.equalsIgnoreCase("UI_Load_SC"))) {
+		return false;
+	}
+
+	UI::NDUI::Manager &ui = getSaveManager(L);
+	Common::String saveName;
+	const int slot = ui.runScummVMSaveLoadDialog(isSave, saveName);
+	if (slot < 0) {
+		lua_pushboolean(L, true);
+		lua_setglobal(L, "cancelled");
+	} else if (isSave) {
+		ui.requestSave(slot, saveName);
+		setContinueSave(saveName, false);
+		lua_pushboolean(L, true);
+		lua_setglobal(L, "saved");
+	} else {
+		ui.requestLoad(slot);
+	}
+
+	return true;
+}
+
 static int gameIsContinue(lua_State *L) {
 	const Common::String name = readSaveName(L, 2);
 

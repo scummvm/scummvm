@@ -52,6 +52,10 @@
 #include "engines/nancy/ui/ndui/common.h"
 #include "engines/nancy/ui/ndui/manager.h"
 
+#ifdef ENABLE_NANCY_V5
+#include "engines/nancy/script/v5/gamefunctions.h"
+#endif
+
 namespace Nancy {
 namespace Script {
 
@@ -1730,6 +1734,12 @@ static int sceneNewIndex(lua_State *L) {
 static int sceneInclude(lua_State *L) {
 	SceneContext *context = checkContext(L);
 	const char *name = luaL_checkstring(L, 2);
+
+#ifdef ENABLE_NANCY_V5
+	if (g_nancy->getGameType() >= kGameTypeNancy26 && includeScummVMSaveLoad(L, name)) {
+		return 0;
+	}
+#endif
 
 	// A scene can't include itself
 	if (!context->getSceneName().equalsIgnoreCase(name)) {
