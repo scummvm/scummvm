@@ -24,9 +24,37 @@
 
 namespace Director {
 
+class WindowXObject;
+
 class PanelXObject : public Object<PanelXObject> {
 public:
+	enum Kind {
+		kPushButton,
+		kCheckBox,
+		kRadioButton,
+		kStaticText,
+		kPicture
+	};
+
 	PanelXObject(ObjectType objType);
+	PanelXObject(const PanelXObject &obj);
+
+	void dispose() override;
+	bool isControl() const { return _kind <= kRadioButton; }
+	void draw(Graphics::ManagedSurface *surface, bool pressed);
+	void redraw();
+
+	Kind _kind = kPushButton;
+	Datum _panelName;
+	Common::String _title;
+	Datum _value;
+	int _hilite = 0;
+	bool _visible = false;
+	Common::Rect _rect;
+	WindowXObject *_owner = nullptr;	// Until one of them is disposed
+
+private:
+	void drawBitmap(Graphics::ManagedSurface *surface);
 };
 
 namespace PanelXObj {
@@ -38,7 +66,6 @@ void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
 
 void m_new(int nargs);
-void m_dispose(int nargs);
 void m_name(int nargs);
 void m_show(int nargs);
 void m_hide(int nargs);

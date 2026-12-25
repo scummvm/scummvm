@@ -19,12 +19,16 @@
  *
  */
 
-#include "common/system.h"
+#include "graphics/macgui/macwindow.h"
+#include "graphics/macgui/macwindowmanager.h"
 
 #include "director/director.h"
+#include "director/window.h"
 #include "director/lingo/lingo.h"
+#include "director/lingo/lingo-code.h"
 #include "director/lingo/lingo-object.h"
 #include "director/lingo/lingo-utils.h"
+#include "director/lingo/xlibs/p/panel.h"
 #include "director/lingo/xlibs/w/window.h"
 
 /**************************************************
@@ -79,7 +83,6 @@ const XlibFileDesc WindowXObj::fileNames[] = {
 
 static const MethodProto xlibMethods[] = {
 	{ "new",				WindowXObj::m_new,		 2, 2,	200 },
-	{ "dispose",			WindowXObj::m_dispose,	 0, 0,	200 },
 	{ "name",				WindowXObj::m_name,		 0, 0,	200 },
 	{ "select",				WindowXObj::m_select,	 0, 0,	200 },
 	{ "show",				WindowXObj::m_show,		 0, 0,	200 },
@@ -103,8 +106,245 @@ static const MethodProto xlibMethods[] = {
 	{ nullptr, nullptr, 0, 0, 0 }
 };
 
+/** All windows which are not disposed, they stay when no variable refers to them. */
+class WindowXObjectState : public Object<WindowXObjectState> {
+public:
+	WindowXObjectState() : Object<WindowXObjectState>("WindowState") {}
+	~WindowXObjectState() override {
+		for (auto &it : _windows)
+			static_cast<WindowXObject *>(it.u.obj)->release();
+	}
+
+	Common::Array<Datum> _windows;		// From back to front
+};
+
+static WindowXObjectState *getState() {
+	AbstractObject *state = g_lingo->_openXLibsState.getValOrDefault(WindowXObj::xlibName, nullptr);
+	if (!state) {
+		state = new WindowXObjectState();
+		g_lingo->_openXLibsState[WindowXObj::xlibName] = state;
+	}
+	return static_cast<WindowXObjectState *>(state);
+}
+
+static int callHandler(const Datum &handler, const char *method, const Common::Array<Datum> &args) {
+	if (handler.type != OBJECT || handler.u.obj->isDisposed())
+		return 0;
+	Symbol sym = handler.u.obj->getMethod(method);
+	if (sym.type == VOIDSYM)
+		return 0;
+
+	const int frame = g_lingo->_state->callstack.size();
+	g_lingo->push(handler);
+	for (auto &it : args)
+		g_lingo->push(it);
+	LC::call(sym, args.size() + 1, true);
+	g_lingo->execute(frame);
+	return g_lingo->pop().asInt();
+}
+
+class XObjectWindow : public Graphics::MacWindow {
+public:
+	XObjectWindow(Graphics::MacWindowManager *wm, WindowXObject *object) : MacWindow(wm->getNextId(), false, false, false, wm), _object(object) {
+		setVisible(false);
+	}
+
+	bool draw(bool forceRedraw = false) override;
+	bool draw(Graphics::ManagedSurface *g, bool forceRedraw = false) override { return MacWindow::draw(g, forceRedraw); }
+	bool processEvent(Common::Event &event) override;
+	bool hasAllFocus() override { return MacWindow::hasAllFocus() || _pressed.type == OBJECT; }
+
+	WindowXObject *_object;		// nullptr when it is disposed
+
+private:
+	Datum _pressed;				// Panel
+	bool _closing = false;
+};
+
+bool XObjectWindow::draw(bool forceRedraw) {
+	const bool redraw = _contentIsDirty || forceRedraw;
+	if (!MacWindow::draw(forceRedraw))
+		return false;
+	if (!redraw || !_object)
+		return true;
+
+	_composeSurface->clear(_wm->_colorWhite);
+	// The controls are in front of the other panels
+	for (int controls = 0; controls < 2; controls++) {
+		for (auto &it : _object->_panels) {
+			PanelXObject *panel = static_cast<PanelXObject *>(it.u.obj);
+			if (panel->_visible && panel->isControl() == (controls == 1))
+				panel->draw(_composeSurface, _pressed.type == OBJECT && _pressed.u.obj == panel);
+		}
+	}
+	return true;
+}
+
+// The handler may dispose the window or let the window manager delete it, so calling it is always the last step
+bool XObjectWindow::processEvent(Common::Event &event) {
+	if (!_object)
+		return true;
+
+	Datum object;	// Keeps the object until the end
+	object = Datum(_object);
+	const Datum handler = _object->_handler;
+
+	if (event.type == Common::EVENT_KEYDOWN || event.type == Common::EVENT_KEYUP) {
+		if (event.type == Common::EVENT_KEYDOWN && event.kbd.ascii && isVisible())
+			callHandler(handler, "mKeyDown", { Datum((int)event.kbd.ascii) });
+		return g_director->getStage()->getMacWindow()->processEvent(event);
+	}
+
+	const bool isDown = event.type == Common::EVENT_LBUTTONDOWN, isUp = event.type == Common::EVENT_LBUTTONUP;
+	const Common::Point pos(event.mouse.x - _innerDims.left, event.mouse.y - _innerDims.top);
+	const bool inContent = _innerDims.contains(event.mouse);
+	const bool inCloseBox = isInBorder(event.mouse.x, event.mouse.y) == Graphics::kBorderCloseButton;
+	MacWindow::processEvent(event);
+
+	if (isDown) {
+		_closing = inCloseBox;
+		const Datum panel = inContent ? _object->findPanel(pos) : Datum();
+		if (panel.type != OBJECT || handler.type != OBJECT)
+			return true;
+		PanelXObject *part = static_cast<PanelXObject *>(panel.u.obj);
+		// Buttons stay highlighted until the mouse button is released, wherever the pointer is
+		if (!callHandler(handler, "mMouseDown", { part->_panelName, Datum(pos.x), Datum(pos.y) }) &&
+				part->isControl() && part->_owner && !object.u.obj->isDisposed()) {
+			_pressed = panel;
+			_contentIsDirty = true;
+		}
+	} else if (isUp) {
+		if (_pressed.type == OBJECT) {
+			_pressed = Datum();
+			_contentIsDirty = true;
+		}
+		const bool close = _closing && inCloseBox;
+		_closing = false;
+		const Datum panel = inContent ? _object->findPanel(pos) : Datum();
+		if (close)
+			callHandler(handler, "mGoAway", {});
+		else if (panel.type == OBJECT)
+			callHandler(handler, "mMouseUp", { static_cast<PanelXObject *>(panel.u.obj)->_panelName, Datum(pos.x), Datum(pos.y) });
+	}
+	return true;
+}
+
 WindowXObject::WindowXObject(ObjectType ObjectType) :Object<WindowXObject>("Window") {
 	_objType = ObjectType;
+}
+
+WindowXObject::WindowXObject(const WindowXObject &obj) : Object<WindowXObject>(obj) {}
+
+void WindowXObject::create(const Common::String &kind, const Common::String &title) {
+	static const struct {
+		const char *name;
+		int borderType;		// Number of the window definition
+	} kinds[] = {
+		{ "document", 0 }, { "noGrowDoc", 4 }, { "dialog", 1 }, { "roundDialog", 16 }, { "plainDialog", 2 }, { "altDialog", 3 }
+	};
+	int borderType = 0;
+	for (auto &it : kinds) {
+		if (kind.equalsIgnoreCase(it.name))
+			borderType = it.borderType;
+	}
+
+	_window = new XObjectWindow(g_director->_wm, this);
+	g_director->_wm->addWindowInitialized(_window);
+	_window->setBorderType(borderType);
+	_window->setSizeBox(borderType == 0 ? 15 : 0);
+	_window->setInnerDimensions(Common::Rect(100, 100, 200, 200));
+	_window->setTitle(title);
+	getState()->_windows.push_back(Datum(this));
+}
+
+void WindowXObject::setVisible(bool visible) {
+	if (!_window)
+		return;
+	_window->setVisible(visible);
+	if (visible) {
+		g_director->_wm->setActiveWindow(_window->getId());
+		return;
+	}
+
+	// The next window gets active
+	int next = g_director->getStage()->getMacWindow()->getId();
+	for (auto &it : getState()->_windows) {
+		XObjectWindow *window = static_cast<WindowXObject *>(it.u.obj)->_window;
+		if (window && window->isVisible())
+			next = window->getId();
+	}
+	g_director->_wm->setActiveWindow(next, false);
+}
+
+void WindowXObject::redraw() {
+	if (_window)
+		_window->setContentDirty(true);
+}
+
+void WindowXObject::release() {
+	for (auto &it : _panels)
+		static_cast<PanelXObject *>(it.u.obj)->_owner = nullptr;
+	_panels.clear();
+	_handler = Datum();
+	if (_window)
+		_window->_object = nullptr;
+	_window = nullptr;
+}
+
+void WindowXObject::dispose() {
+	if (_disposed)
+		return;
+	Object<WindowXObject>::dispose();
+	XObjectWindow *window = _window;
+	if (!window)
+		return;
+	setVisible(false);
+	release();
+	g_director->_wm->removeWindow(window);
+
+	Common::Array<Datum> &windows = getState()->_windows;
+	for (uint i = 0; i < windows.size(); i++) {
+		if (windows[i].u.obj == this) {
+			windows.remove_at(i);	// May delete this object
+			return;
+		}
+	}
+}
+
+void WindowXObject::addPanel(const Datum &name, const Datum &panel) {
+	if (panel.type != OBJECT || panel.u.obj->getName() != PanelXObj::xlibName)
+		return;
+	PanelXObject *object = static_cast<PanelXObject *>(panel.u.obj);
+	object->_panelName = name;
+	object->_owner = this;
+	for (auto &it : _panels) {
+		PanelXObject *old = static_cast<PanelXObject *>(it.u.obj);
+		if (old->_panelName.asString().equalsIgnoreCase(name.asString())) {
+			if (old != object)
+				old->_owner = nullptr;
+			it = panel;
+			redraw();
+			return;
+		}
+	}
+	_panels.push_back(panel);
+	redraw();
+}
+
+Datum WindowXObject::getPanel(const Datum &name) const {
+	for (auto &it : _panels) {
+		if (static_cast<PanelXObject *>(it.u.obj)->_panelName.asString().equalsIgnoreCase(name.asString()))
+			return it;
+	}
+	return Datum(0);
+}
+
+Datum WindowXObject::findPanel(const Common::Point &pos) const {
+	for (int i = (int)_panels.size() - 1; i >= 0; i--) {
+		if (static_cast<PanelXObject *>(_panels[i].u.obj)->_rect.contains(pos))
+			return _panels[i];
+	}
+	return Datum();
 }
 
 void WindowXObj::open(ObjectType type, const Common::Path &path) {
@@ -117,37 +357,109 @@ void WindowXObj::open(ObjectType type, const Common::Path &path) {
 
 void WindowXObj::close(ObjectType type) {
 	if (type == kXObj) {
+		m_disposeAll(0);
 		WindowXObject::cleanupMethods();
 		g_lingo->_globalvars[xlibName] = Datum();
 	}
 }
 
+static WindowXObject *getMe() {
+	return static_cast<WindowXObject *>(g_lingo->_state->me.u.obj);
+}
+
 void WindowXObj::m_new(int nargs) {
-	g_lingo->printSTUBWithArglist("WindowXObj::m_new", nargs);
-	g_lingo->dropStack(nargs);
+	const Common::String title = g_lingo->pop().asString();
+	const Datum kind = g_lingo->pop();
+	getMe()->create(kind.type == SYMBOL ? *kind.u.s : kind.asString(), title);
 	g_lingo->push(g_lingo->_state->me);
 }
 
-XOBJSTUBNR(WindowXObj::m_dispose)
-XOBJSTUB(WindowXObj::m_name, "")
-XOBJSTUBNR(WindowXObj::m_select)
-XOBJSTUBNR(WindowXObj::m_show)
-XOBJSTUBNR(WindowXObj::m_hide)
-XOBJSTUBNR(WindowXObj::m_move)
-XOBJSTUBNR(WindowXObj::m_size)
-XOBJSTUBNR(WindowXObj::m_addPanel)
-XOBJSTUB(WindowXObj::m_getPanel, 0)
-XOBJSTUBNR(WindowXObj::m_setHandler)
-XOBJSTUB(WindowXObj::m_getHandler, 0)
+void WindowXObj::m_name(int nargs) {
+	g_lingo->push(Datum(Common::String(xlibName)));
+}
+
+void WindowXObj::m_select(int nargs) {
+	if (getMe()->_window)
+		g_director->_wm->setActiveWindow(getMe()->_window->getId());
+}
+
+void WindowXObj::m_show(int nargs) {
+	getMe()->setVisible(true);
+}
+
+void WindowXObj::m_hide(int nargs) {
+	getMe()->setVisible(false);
+}
+
+void WindowXObj::m_move(int nargs) {
+	const int y = g_lingo->pop().asInt(), x = g_lingo->pop().asInt();
+	XObjectWindow *window = getMe()->_window;
+	if (!window)
+		return;
+	Common::Rect dims = window->getInnerDimensions();
+	dims.moveTo(x, y);
+	window->setInnerDimensions(dims);
+	g_director->_wm->setFullRefresh(true);
+}
+
+void WindowXObj::m_size(int nargs) {
+	const int h = g_lingo->pop().asInt(), w = g_lingo->pop().asInt();
+	XObjectWindow *window = getMe()->_window;
+	if (!window)
+		return;
+	const Common::Rect &dims = window->getInnerDimensions();
+	window->setInnerDimensions(Common::Rect(dims.left, dims.top, dims.left + MAX(w, 1), dims.top + MAX(h, 1)));
+	window->setTitle(Common::String(window->getTitle()));
+	getMe()->redraw();
+	g_director->_wm->setFullRefresh(true);
+}
+
+void WindowXObj::m_addPanel(int nargs) {
+	const Datum panel = g_lingo->pop(), name = g_lingo->pop();
+	getMe()->addPanel(name, panel);
+}
+
+void WindowXObj::m_getPanel(int nargs) {
+	const Datum name = g_lingo->pop();
+	g_lingo->push(getMe()->getPanel(name));
+}
+
+void WindowXObj::m_setHandler(int nargs) {
+	getMe()->_handler = g_lingo->pop();
+}
+
+void WindowXObj::m_getHandler(int nargs) {
+	g_lingo->push(getMe()->_handler.type == OBJECT ? getMe()->_handler : Datum(0));
+}
+
+void WindowXObj::m_update(int nargs) {
+	getMe()->redraw();
+}
+
+void WindowXObj::m_setTitle(int nargs) {
+	const Common::String title = g_lingo->pop().asString();
+	if (getMe()->_window)
+		getMe()->_window->setTitle(title);
+}
+
+void WindowXObj::m_disposeAll(int nargs) {
+	const Common::Array<Datum> windows = getState()->_windows;
+	for (auto &it : windows)
+		it.u.obj->dispose();
+}
+
+void WindowXObj::m_nthWindow(int nargs) {
+	const int n = g_lingo->pop().asInt();
+	const Common::Array<Datum> &windows = getState()->_windows;
+	g_lingo->push(n >= 0 && n < (int)windows.size() ? windows[n] : Datum(0));
+}
+
+// Only called by Director itself
 XOBJSTUBNR(WindowXObj::m_idle)
 XOBJSTUBNR(WindowXObj::m_activate)
-XOBJSTUBNR(WindowXObj::m_update)
 XOBJSTUBNR(WindowXObj::m_mouseUp)
 XOBJSTUBNR(WindowXObj::m_mouseDown)
 XOBJSTUBNR(WindowXObj::m_keyDown)
 XOBJSTUBNR(WindowXObj::m_windowPtr)
-XOBJSTUBNR(WindowXObj::m_setTitle)
-XOBJSTUBNR(WindowXObj::m_disposeAll)
-XOBJSTUB(WindowXObj::m_nthWindow, 0)
 
 }

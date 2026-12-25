@@ -24,9 +24,29 @@
 
 namespace Director {
 
+class PanelXObject;
+class XObjectWindow;
+
 class WindowXObject : public Object<WindowXObject> {
 public:
 	WindowXObject(ObjectType objType);
+	WindowXObject(const WindowXObject &obj);
+
+	void dispose() override;
+	/** Forget everything without the window manager, which deletes the windows itself at the end. */
+	void release();
+	void create(const Common::String &kind, const Common::String &title);
+	void setVisible(bool visible);
+	void redraw();
+
+	void addPanel(const Datum &name, const Datum &panel);
+	Datum getPanel(const Datum &name) const;
+	/** The last panel at this place, VOID if there is none. */
+	Datum findPanel(const Common::Point &pos) const;
+
+	XObjectWindow *_window = nullptr;	// Belongs to the window manager
+	Common::Array<Datum> _panels;
+	Datum _handler;
 };
 
 namespace WindowXObj {
@@ -38,7 +58,6 @@ void open(ObjectType type, const Common::Path &path);
 void close(ObjectType type);
 
 void m_new(int nargs);
-void m_dispose(int nargs);
 void m_name(int nargs);
 void m_select(int nargs);
 void m_show(int nargs);
