@@ -440,6 +440,7 @@ public:
 	void popContext(bool aborting = false);
 	void cleanLocalVars();
 	void varAssign(const Datum &var, const Datum &value);
+	void redrawField(CastMember *member);
 	Datum varFetch(const Datum &var, bool silent = false);
 	Common::U32String evalChunkRef(const Datum &var);
 	// Text cast members, but not fields, have their own rules for chunks
@@ -599,6 +600,7 @@ public:
 	Common::HashMap<int, const LingoV4TheEntity *> _lingoV4TheEntity;
 
 	uint _globalCounter;
+	bool _isFieldRedrawn = false; // But not on the screen yet
 
 	DirectorEngine *_vm;
 

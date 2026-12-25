@@ -865,6 +865,10 @@ bool Channel::updateWidget() {
 	return false;
 }
 
+bool Channel::isShowing(const CastMember *member) const {
+	return _visible && _sprite->_cast == member && _lastRenderedCastId == _sprite->_castId && !_lastRenderedBbox.isEmpty();
+}
+
 bool Channel::isTrail() {
 	return _sprite->_trails;
 }

@@ -230,7 +230,24 @@ void Window::renderChannel(Channel *channel, const Common::Rect &rect, Graphics:
 	addDirtyRect(r);
 }
 
-bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo) {
+// Shows the changes of a member which is on the stage, while changes of sprites wait for updateStage
+// shortcut: sprites which overlap it are drawn with their changes, only matters if they were moved here
+bool Window::redrawMember(CastMember *member) {
+	if (!_currentMovie || _resetScreen || _newMovieFirstDraw || !member->isModified())
+		return false;
+
+	Score *score = _currentMovie->getScore();
+	bool isOnStage = false;
+	for (auto &chan : score->_channels)
+		isOnStage |= chan->isShowing(member);
+	if (!isOnStage)
+		return false;
+
+	score->updateWidgets(false, true);
+	return render(false, nullptr, member);
+}
+
+bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMember *onlyMember) {
 	if (!_currentMovie)
 		return false;
 
@@ -273,6 +290,22 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo) {
 
 	for (size_t i = 0; i < score->_channels.size(); i++) {
 		Channel *chan = score->_channels[i];
+		if (onlyMember) {
+			if (!chan->isShowing(onlyMember))
+				continue;
+			// Still at its old place, even if a script has moved it
+			const Common::Point pos = chan->getPosition();
+			const Common::Rect bbox = chan->getBbox();
+			chan->setPosition(pos.x + chan->_lastRenderedBbox.left - bbox.left, pos.y + chan->_lastRenderedBbox.top - bbox.top);
+			const Common::Rect drawn = chan->getBbox();
+			if (!chan->_lastTrail)
+				renderChannel(chan, chan->_lastRenderedBbox, blitTo, chan == hiliteChannel);
+			renderChannel(chan, drawn, blitTo, chan == hiliteChannel);
+			chan->setPosition(pos.x, pos.y);
+			chan->_lastRenderedBbox = drawn;
+			chan->_needsDraw = drawn != bbox;
+			continue;
+		}
 		chan->updateDrawnBbox();
 		if (!chan->_needsDraw && !forceRedraw)
 			continue;
@@ -286,6 +319,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo) {
 		renderChannel(chan, bbox, blitTo, chan == hiliteChannel);
 		chan->_needsDraw = false;
 		chan->_lastRenderedBbox = bbox;
+		chan->_lastRenderedCastId = chan->_sprite->_castId;
 		chan->_lastTrail = chan->isTrail();
 	}
 

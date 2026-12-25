@@ -687,6 +687,10 @@ bool Lingo::execute(int targetFrame) {
 
 			if (g_system->getMillis() - lastUpdate > 20) {
 				lastUpdate = g_system->getMillis();
+				if (_isFieldRedrawn) {
+					_isFieldRedrawn = false;
+					_vm->_wm->draw();
+				}
 				g_system->updateScreen();
 				// On Emscripten, updateScreen() may skip the swap, so force a yield here; a no-op elsewhere.
 				g_system->delayMillis(0);
@@ -1915,6 +1919,12 @@ int Lingo::getInt(uint pc) {
 	return (int)READ_UINT32(&((*_state->script)[pc]));
 }
 
+// Up to D10, everything a script changes in a field shows at once
+void Lingo::redrawField(CastMember *member) {
+	if (_vm->getVersion() < 1100 && member->isField() && _vm->getCurrentMovie()->getWindow()->redrawMember(member))
+		_isFieldRedrawn = true;
+}
+
 void Lingo::varAssign(const Datum &var, const Datum &value) {
 	switch (var.type) {
 	case VARREF:
@@ -1990,6 +2000,7 @@ void Lingo::varAssign(const Datum &var, const Datum &value) {
 			case kCastText:
 			case kCastButton:
 				((TextCastMember *)member)->setRawText(value.asString());
+				redrawField(member);
 				break;
 			case kCastXtra:
 				if (member->hasField(kTheText))

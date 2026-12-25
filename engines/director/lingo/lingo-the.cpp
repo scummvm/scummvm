@@ -2400,6 +2400,7 @@ void Lingo::setTheCast(Datum &id1, int field, Datum &d) {
 	}
 
 	member->setField(field, d);
+	redrawField(member);
 }
 
 Datum Lingo::getTheCastLib(Datum &id1, int field) {
@@ -2557,6 +2558,7 @@ void Lingo::setTheField(Datum &id1, int field, Datum &d) {
 	}
 
 	member->setField(field, d);
+	redrawField(member);
 }
 
 Datum Lingo::getTheChunk(Datum &chunk, int field) {
@@ -2651,6 +2653,7 @@ void Lingo::setTheChunk(Datum &chunk, int field, Datum &d) {
 	}
 
 	((TextCastMember *)member)->setChunkField(field, start, end, d);
+	redrawField(member);
 }
 
 // Parts of a text, as in "member.word[2].fontSize"
@@ -2994,6 +2997,7 @@ void Lingo::setObjectProp(Datum &obj, Common::String &propName, Datum &val) {
 
 		if (member->hasProp(propName)) {
 			member->setProp(propName, val);
+			g_lingo->redrawField(member);
 		} else {
 			g_lingo->lingoError("Lingo::setObjectProp(): %s has no property '%s'", id.asString().c_str(), propName.c_str());
 		}

@@ -86,6 +86,7 @@ public:
 	void updateTextCast();
 
 	bool isTrail();
+	bool isShowing(const CastMember *member) const; // Since the last time it was drawn
 
 	void updateGlobalAttr();
 
@@ -132,6 +133,7 @@ public:
 
 	Common::Rect _rollOverBbox;
 	Common::Rect _lastRenderedBbox;
+	CastMemberID _lastRenderedCastId;
 	// For Lingo, which gets the place of a sprite from the last time the stage was updated.
 	// Without a member the sprite keeps it.
 	Common::Rect _drawnBbox;
