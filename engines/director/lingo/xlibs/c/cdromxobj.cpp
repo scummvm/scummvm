@@ -425,6 +425,9 @@ void CDROMXObj::m_status(int nargs) {
 	// "pause" and "completed" states.
 	if (g_director->_system->getAudioCDManager()->isPlaying())
 		g_lingo->push(Datum("Audio play in progress"));
+	else if (!g_director->existExtractedCDAudioFiles())
+		// shortcut: a real disc without extracted tracks counts as none, ask the drive if a title needs it
+		g_lingo->push(Datum("No Audio CD Status"));
 	else
 		g_lingo->push(Datum("Not currently playing"));
 }
