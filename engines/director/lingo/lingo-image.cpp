@@ -200,10 +200,8 @@ byte ImageCopier::combine(byte s, byte d, byte fore, byte back) const {
 	case kInkTypeDark:
 		return MIN(d, s);
 	case kInkTypeLighten:
-	case kInkTypeDarken: {
-		const int scale = back == 255 ? 256 : back;
-		return MIN((s * scale >> 8) + fore + (_ink == kInkTypeLighten ? 256 - scale : 0), 255);
-	}
+	case kInkTypeDarken:
+		return tintColor((InkType)_ink, s, fore, back);
 	default:
 		return s;
 	}

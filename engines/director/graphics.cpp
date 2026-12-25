@@ -444,6 +444,11 @@ bool DirectorEngine::hasQuickDrawInks() const {
 	return getVersion() < 700 && (getPlatform() == Common::kPlatformMacintosh || getPlatform() == Common::kPlatformPippin);
 }
 
+byte tintColor(InkType ink, int src, int foreColor, int backColor) {
+	const int scale = backColor == 255 ? 256 : backColor;
+	return MIN((src * scale >> 8) + foreColor + (ink == kInkTypeLighten ? 256 - scale : 0), 255);
+}
+
 uint32 DirectorPlotData::findColor(byte r, byte g, byte b) {
 	if (dst->format.bytesPerPixel > 1)
 		return d->_wm->findBestColor(r, g, b);
@@ -759,6 +764,16 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 			// Pick the lower of src and dst for each channel, darkening the image.
 			*dst = p->findColor(MIN(rSrc, rDst), MIN(gSrc, gDst), MIN(bSrc, bDst));
 			break;
+		case kInkTypeLighten:
+		case kInkTypeDarken: {
+			// The colors of the sprite change those of src, dst doesn't matter
+			byte rFore, gFore, bFore;
+			byte rBack, gBack, bBack;
+			decomposeColor(wm, p->foreColor, rFore, gFore, bFore);
+			decomposeColor(wm, p->backColor, rBack, gBack, bBack);
+			*dst = p->findColor(tintColor(p->ink, rSrc, rFore, rBack), tintColor(p->ink, gSrc, gFore, gBack), tintColor(p->ink, bSrc, bFore, bBack));
+			break;
+		}
 		default:
 			break;
 		}

@@ -156,6 +156,8 @@ Channel::BitmapInk Channel::getBitmapInk() const {
 	case kInkTypeMask:
 		break;
 	case kInkTypeMatte:
+	case kInkTypeLighten:
+	case kInkTypeDarken:
 		result.matte = true;
 		break;
 	default:
@@ -180,6 +182,23 @@ Channel::BitmapInk Channel::getBitmapInk() const {
 	return result;
 }
 
+static void splitColor(uint32 color, byte *rgb) {
+	if (g_director->_pixelformat.bytesPerPixel == 1)
+		memcpy(rgb, g_director->getPalette() + color * 3, 3);
+	else
+		g_director->_pixelformat.colorToRGB(color, rgb[0], rgb[1], rgb[2]);
+}
+
+// Black (0) or white (255) of a shape with the ink lighten or darken
+static uint32 tintShapeColor(const Sprite *sprite, int src) {
+	byte fore[3], back[3];
+	splitColor(sprite->_foreColor, fore);
+	splitColor(sprite->_backColor, back);
+	for (int i = 0; i < 3; i++)
+		fore[i] = tintColor(sprite->_ink, src, fore[i], back[i]);
+	return g_director->_wm->findBestColor(fore[0], fore[1], fore[2]);
+}
+
 DirectorPlotData Channel::getPlotData() {
 	int blend = (_sprite->_thickness & kTHasBlend) || _sprite->_ink == kInkTypeBlend ? _sprite->_blendAmount : 0;
 	InkType ink = _sprite->_ink;
@@ -188,8 +207,17 @@ DirectorPlotData Channel::getPlotData() {
 		ink = bitmapInk.ink;
 		if (!bitmapInk.blend)
 			blend = 0;
+	} else if (_sprite->hasTintInk()) {
+		ink = kInkTypeMatte;
 	}
-	DirectorPlotData pd(g_director, _sprite->_spriteType, ink, blend, _sprite->getBackColor(), _sprite->getForeColor());
+	uint32 foreColor = _sprite->getForeColor();
+	uint32 backColor = _sprite->getBackColor();
+	if (_sprite->hasTintInk() && ink != _sprite->_ink) {
+		// Not a bitmap, or a blend replaces the ink. The colors have no effect then
+		foreColor = g_director->getColorBlack();
+		backColor = g_director->getColorWhite();
+	}
+	DirectorPlotData pd(g_director, _sprite->_spriteType, ink, blend, backColor, foreColor);
 	if (g_director->getVersion() < 400 && _sprite->_ink == kInkTypeBlend)
 		pd.alpha = 127;	// Always 50%
 	pd.colorWhite = g_director->getColorWhite();
@@ -223,6 +251,11 @@ DirectorPlotData Channel::getPlotData() {
 		} else if (pd.alpha) {
 			pd.ink = kInkTypeBlend;
 		}
+		if (pd.ms && _sprite->hasTintInk() && pd.ink != kInkTypeBlend && g_director->getPlatform() == Common::kPlatformWindows) {
+			// Only Windows tints shapes, too. They are black on white before
+			pd.ms->foreColor = tintShapeColor(_sprite, 0);
+			pd.ms->backColor = tintShapeColor(_sprite, 255);
+		}
 	// Disable custom fgColor/bgColor blits for them
 	} else if (isOverlay) {
 		pd.applyColor = false;
@@ -239,7 +272,7 @@ DirectorPlotData Channel::getPlotData() {
 			|| _sprite->_ink == kInkTypeNotGhost || _sprite->_ink == kInkTypeAdd
 			|| _sprite->_ink == kInkTypeAddPin || _sprite->_ink == kInkTypeSub
 			|| _sprite->_ink == kInkTypeSubPin || _sprite->_ink == kInkTypeLight
-			|| _sprite->_ink == kInkTypeBlend) {
+			|| _sprite->_ink == kInkTypeBlend || _sprite->hasTintInk()) {
 			Graphics::MacText *widget = ((TextCastMember *)_sprite->_cast)->getWidget();
 			if (widget)
 				pd.srfMask = widget->getCharBoxMask();

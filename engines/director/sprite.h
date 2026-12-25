@@ -147,6 +147,7 @@ public:
 	void createQDMatte();
 	MacShape *getShape();
 	uint32 getForeColor();
+	bool hasTintInk() const { return _ink == kInkTypeLighten || _ink == kInkTypeDarken; }
 	uint32 getBackColor();
 	void setAutoPuppet(AutoPuppetProperty property, bool value);
 	bool getAutoPuppet(AutoPuppetProperty property);

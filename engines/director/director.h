@@ -157,6 +157,9 @@ struct PatternTile {
 
 const int SCALE_THRESHOLD = 0x100;
 
+// The inks lighten and darken, for one component
+byte tintColor(InkType ink, int src, int foreColor, int backColor);
+
 // The palette indexes for colors with 5 bits per component. Boxes around the colors
 // of the palette grow in turn until they meet others, so it is not always the
 // nearest color.

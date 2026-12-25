@@ -260,6 +260,12 @@ MacShape *Sprite::getShape() {
 	shape->spriteType = _spriteType;
 	shape->foreColor = _foreColor;
 	shape->backColor = _backColor;
+	if (hasTintInk()) {
+		// Black on white, Channel::getPlotData() tints them on Windows
+		shape->ink = kInkTypeMatte;
+		shape->foreColor = g_director->getColorBlack();
+		shape->backColor = g_director->getColorWhite();
+	}
 	shape->lineSize = _thickness & kTThickness;
 	shape->pattern = getPattern();
 	shape->tile = nullptr;
