@@ -1162,6 +1162,8 @@ bool Channel::updateWidget() {
 	}
 
 	if (_widget && _widget->needsRedraw()) {
+		if (_sprite->isButton())
+			updateGlobalAttr();
 		if (_sprite->_cast) {
 			const bool wasModified = _sprite->_cast->isModified();
 			_sprite->_cast->updateFromWidget(_widget, _sprite->_editable);

@@ -1773,6 +1773,9 @@ void Score::updateWidgets(bool hasVideoPlayback, bool isScriptRunning) {
 			if (cast->isModified()) {
 				channel->replaceWidget();
 				channel->setNeedsDraw();
+				// The next frame draws buttons again, by then with a checkBoxType which the script sets later
+				if (isScriptRunning && channel->_widget && channel->_sprite->isButton())
+					channel->_widget->setDirty(true);
 				if (isScriptRunning && cast->_type == kCastDigitalVideo && ((DigitalVideoCastMember *)cast)->hasOwnWindow())
 					playing.push_back(cast);
 			}

@@ -263,6 +263,7 @@ bool MacButton::processEvent(Common::Event &event) {
 			warning("MacButton::processEvent can not handle checkBoxAccess with type %d", _checkBoxAccess);
 			break;
 		}
+		_contentIsDirty = true;
 
 		_wm->_hilitingWidget = false;
 		break;

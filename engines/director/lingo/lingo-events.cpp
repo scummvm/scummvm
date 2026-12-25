@@ -178,8 +178,7 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 					_score->_channels[_currentHiliteChannelId]->setDirty();
 				}
 
-				CastMember *cast = getCastMember(_score->_channels[event.channelId]->_sprite->_castId);
-				if (cast && cast->_type == kCastButton)
+				if (_score->_channels[event.channelId]->_sprite->isButton())
 					_mouseDownWasInButton = true;
 
 				if (_score->_channels[event.channelId]->_sprite->_moveable) {
@@ -211,9 +210,8 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 				_score->_channels[releasedId]->setDirty();
 				_score->_channels[releasedId]->setNeedsDraw();
 				// The widget gets the event only after the script
-				CastMember *cast = _score->_channels[releasedId]->_sprite->_cast;
 				Graphics::MacWidget *widget = _score->_channels[releasedId]->_widget;
-				if (cast && cast->_type == kCastButton && widget) {
+				if (_score->_channels[releasedId]->_sprite->isButton() && widget) {
 					widget->setActive(false);
 					widget->draw();
 				}
@@ -231,9 +229,9 @@ void Movie::resolveScriptEvent(LingoEvent &event) {
 			// And why any button??? This doesn't make any sense."
 			// No, it doesn't make sense, but it's what Director does.
 			if (_mouseDownWasInButton && event.channelId) {
-				CastMember *cast = getCastMember(_score->_channels[event.channelId]->_sprite->_castId);
-				if (cast && cast->_type == kCastButton)
-					cast->_hilite = !cast->_hilite;
+				Sprite *sprite = _score->_channels[event.channelId]->_sprite;
+				if (sprite->isButton())
+					sprite->_cast->_hilite = !sprite->_cast->_hilite;
 			}
 			if (_vm->getVersion() < 100 && event.channelId && _currentMouseDownCastID.member)
 				_score->clickButtonVW(event.channelId);

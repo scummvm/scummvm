@@ -129,6 +129,7 @@ public:
 	bool respondsToMouse();
 	bool isActive();
 	bool shouldHilite();
+	bool isButton();	// Also text members which are buttons by the type of the sprite, not for VideoWorks
 	bool checkSpriteType();
 
 	uint16 getPattern();
