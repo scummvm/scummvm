@@ -434,6 +434,33 @@ private:
 			wm->_pixelformat.colorToRGB(color, r, g, b);
 		}
 	}
+
+	// With 8 bits Director 4 and 5 for Windows only replace black and white
+	bool isBlackAndWhiteOnly(DirectorPlotData *p) {
+		return sizeof(T) == 1 && p->d->getPlatform() == Common::kPlatformWindows && p->d->getVersion() < 600;
+	}
+
+	// Black becomes foreColor, white backColor. Everything between them is a mix, channel by channel.
+	uint32 colorize(DirectorPlotData *p, uint32 src, uint32 dst, bool isInverted = false) {
+		if (src == p->colorBlack || src == p->colorWhite)
+			return (src == p->colorBlack) != isInverted ? p->foreColor : p->backColor;
+		if (isBlackAndWhiteOnly(p))
+			return p->d->getVersion() < 500 && !isInverted ? dst : src;
+
+		byte r, g, b, rFore, gFore, bFore, rBack, gBack, bBack;
+		decomposeColor(p->d->_wm, src, r, g, b);
+		decomposeColor(p->d->_wm, isInverted ? p->backColor : p->foreColor, rFore, gFore, bFore);
+		decomposeColor(p->d->_wm, isInverted ? p->foreColor : p->backColor, rBack, gBack, bBack);
+		return p->findColor(lerpByte(rBack, rFore, 255 - r, 255), lerpByte(gBack, gFore, 255 - g, 255), lerpByte(bBack, bFore, 255 - b, 255));
+	}
+
+	// The black bits of src become the ones of color, the white bits leave dst. For palette indexes black is 1.
+	T combineBits(DirectorPlotData *p, T src, T dst, uint32 color, bool isInverted = false) {
+		if (isBlackAndWhiteOnly(p))
+			return src == (isInverted ? p->colorWhite : p->colorBlack) ? color : dst;
+		const T mask = (sizeof(T) == 1) != isInverted ? src : (T)~src;
+		return (mask & color) | ((T)~mask & dst);
+	}
 };
 
 template <typename T>
@@ -505,7 +532,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		if (p->ink == kInkTypeBackgndTrans && !p->srfMask && !p->ms && src == (p->inkLimitations ? p->colorWhite : p->backColor))
 			return;
 
-		// Sprite blend does not respect colourization; defaults to matte ink
+		// Movies with the ink limitations don't have colors with a blend
+		if (p->applyColor && !p->inkLimitations && p->sprite == kBitmapSprite)
+			src = colorize(p, src, *dst);
+
 		byte rSrc, gSrc, bSrc;
 		byte rDst, gDst, bDst;
 
@@ -530,7 +560,9 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 				// Foreground colour is used, and background colour is ignored.
 				*dst = (src == p->colorBlack) ? p->foreColor : *dst;
 			} else {
-				*dst = (src == p->backColor) ? *dst : src;
+				// The limitations leave the picture as it is
+				if (src != p->backColor)
+					*dst = p->applyColor && !p->inkLimitations && p->sprite == kBitmapSprite ? colorize(p, src, *dst) : src;
 			}
 		}
 		break;
@@ -547,7 +579,7 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		// Otherwise, treat it like a Matte image.
 	case kInkTypeCopy: {
 		if (p->applyColor) {
-			*dst = (src == p->colorBlack) ? p->foreColor : ((src == p->colorWhite) ? p->backColor : *dst);
+			*dst = colorize(p, src, *dst);
 		} else {
 			*dst = src;
 		}
@@ -555,13 +587,7 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 	}
 	case kInkTypeNotCopy:
 		if (p->applyColor) {
-			if (sizeof(T) == 1) {
-				*dst = (src == p->colorBlack) ? p->backColor : ((src == p->colorWhite) ? p->foreColor : src);
-			} else if (sizeof(T) == 4) {
-				// In 32-bit, apply color mode seems to just return the original src
-				// with no changes. This is different to kInkTypeCopy.
-				*dst = src;
-			}
+			*dst = colorize(p, src, *dst, true);
 		} else {
 			// Find the inverse of the colour and match it back to the palette if required
 			byte rSrc, gSrc, bSrc;
@@ -574,8 +600,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		if (p->ms && !p->ms->tile && p->ms->pd->fillType != 1 && src == p->backColor) {
 			// Patterns leave out their background
 			break;
-		} else if (p->oneBitImage || p->applyColor) {
+		} else if (p->oneBitImage) {
 			*dst = (src == p->colorBlack) ? p->foreColor : *dst;
+		} else if (p->applyColor) {
+			*dst = combineBits(p, src, *dst, p->foreColor);
 		} else {
 			if (sizeof(T) == 1) {
 				// OR dst palette index with src.
@@ -589,8 +617,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		}
 		break;
 	case kInkTypeNotTrans:
-		if (p->oneBitImage || p->applyColor) {
+		if (p->oneBitImage) {
 			*dst = (src == p->colorWhite) ? p->foreColor : *dst;
+		} else if (p->applyColor) {
+			*dst = combineBits(p, src, *dst, p->foreColor, true);
 		} else {
 			if (sizeof(T) == 1) {
 				// OR dst palette index with the inverse of src.
@@ -623,8 +653,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		}
 		break;
 	case kInkTypeGhost:
-		if (p->oneBitImage || p->applyColor) {
+		if (p->oneBitImage) {
 			*dst = (src == p->colorBlack) ? p->backColor : *dst;
+		} else if (p->applyColor) {
+			*dst = combineBits(p, src, *dst, p->backColor);
 		} else {
 			if (sizeof(T) == 1) {
 				// AND dst palette index with the inverse of src.
@@ -639,8 +671,10 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 		}
 		break;
 	case kInkTypeNotGhost:
-		if (p->oneBitImage || p->applyColor) {
+		if (p->oneBitImage) {
 			*dst = (src == p->colorWhite) ? p->backColor : *dst;
+		} else if (p->applyColor) {
+			*dst = combineBits(p, src, *dst, p->backColor, true);
 		} else {
 			if (sizeof(T) == 1) {
 				// AND dst palette index with src.
@@ -736,6 +770,7 @@ void DirectorPlotData::setApplyColor() {
 	switch (ink) {
 	case kInkTypeMatte:
 	case kInkTypeCopy:
+	case kInkTypeMask:
 	case kInkTypeNotCopy:
 		applyColor = (foreColor != colorBlack) || (backColor != colorWhite);
 		break;
@@ -745,6 +780,9 @@ void DirectorPlotData::setApplyColor() {
 	case kInkTypeGhost:
 	case kInkTypeNotGhost:
 		applyColor = !((foreColor == colorBlack) && (backColor == colorWhite));
+		break;
+	case kInkTypeBlend:
+		applyColor = !inkLimitations && sprite == kBitmapSprite && ((foreColor != colorBlack) || (backColor != colorWhite));
 		break;
 	default:
 		break;

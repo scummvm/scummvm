@@ -424,7 +424,8 @@ struct DirectorPlotData {
 	                                                srf(old.srf), dst(old.dst),
 	                                                destRect(old.destRect), srcPoint(old.srcPoint),
 	                                                colorWhite(old.colorWhite), colorBlack(old.colorBlack),
-	                                                applyColor(old.applyColor) {
+	                                                applyColor(old.applyColor),
+	                                                oneBitImage(old.oneBitImage), inkLimitations(old.inkLimitations) {
 		if (old.ms) {
 			ms = new MacShape(*old.ms);
 		} else {
