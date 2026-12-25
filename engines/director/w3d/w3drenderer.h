@@ -111,6 +111,8 @@ protected:
 	virtual void finishCamera() {}
 	virtual void setLights(const Common::Array<Light> &lights, const Math::Vector3d &ambient) = 0;
 	virtual void draw(const DrawCall &call) = 0;
+	// Graphics cards add the highlights to every texture, the software renderer of Director leaves them out for #replace
+	virtual bool hasHighlightsOnReplaced() const { return false; }
 	virtual void drawOverlay(const W3DOverlay &overlay, const Graphics::Surface &image, bool hasAlpha, const Common::Rect &cameraRect) = 0;
 	// The pixels are RGBA bytes, the first line is the bottom
 	virtual uint createTexture(const byte *pixels, int width, int height, bool isSmooth) = 0;

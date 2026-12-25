@@ -43,6 +43,7 @@ protected:
 	void startCamera(const W3DNode &camera, const Common::Rect &visible, const Math::Matrix4 &view) override;
 	void setLights(const Common::Array<Light> &lights, const Math::Vector3d &ambient) override;
 	void draw(const DrawCall &call) override;
+	bool hasHighlightsOnReplaced() const override { return true; }
 	void drawOverlay(const W3DOverlay &overlay, const Graphics::Surface &image, bool hasAlpha, const Common::Rect &cameraRect) override;
 	uint createTexture(const byte *pixels, int width, int height, bool isSmooth) override;
 	void deleteTexture(uint id) override;

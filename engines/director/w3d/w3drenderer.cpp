@@ -733,7 +733,7 @@ bool W3DRenderer::drawPart(const W3DWorld &world, const Part &part, const Math::
 	}
 
 	// The highlights are not colored by the texture
-	if (hasSpecular && !layers.empty() && layers[0]->blendFunction != kW3DLayerReplace) {
+	if (hasSpecular && !layers.empty() && (layers[0]->blendFunction != kW3DLayerReplace || hasHighlightsOnReplaced())) {
 		call.texture = 0;
 		call.diffuseColors = nullptr;
 		call.ambient = call.diffuse = call.emission = Math::Vector4d(0, 0, 0, material->opacity);
