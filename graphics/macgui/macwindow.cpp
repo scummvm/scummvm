@@ -249,7 +249,9 @@ uint32 MacWindow::getBorderFlags() const {
 	uint32 flags = 0;
 	if (_active)
 		flags |= kWindowBorderActive;
-	if (!_title.empty() && _borderType != 0x02 && _borderType != 0x03 && _borderType != 0x0a && _borderType != 0x0b)
+	// The types 1 to 15 which have no title bar
+	const bool hasNoTitleBar = _borderType == 0x01 || (_borderType >= 0 && _borderType < 0x10 && (_borderType & 2));
+	if (!_title.empty() && !hasNoTitleBar)
 		flags |= kWindowBorderTitle;
 	if (_hasScrollBar)
 		flags |= kWindowBorderScrollbar;
