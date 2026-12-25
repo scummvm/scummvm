@@ -90,11 +90,12 @@ void EditableWidget::reflowLayout() {
 }
 
 void EditableWidget::setEditString(const Common::U32String &str) {
-	// TODO: We probably should filter the input string here,
-	// e.g. using tryInsertChar.
-	_editString = str;
+	Common::U32String input(str);
+	_editString.clear();
+	for (uint i = 0; i < input.size(); ++i)
+		tryInsertChar(input[i], _editString.size());
 	clearSelection();
-	setCaretPos(caretVisualPos(str.size()));
+	setCaretPos(caretVisualPos(_editString.size()));
 	markAsDirty();
 }
 
