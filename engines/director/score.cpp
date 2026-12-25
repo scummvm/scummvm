@@ -1049,6 +1049,8 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 
 	Graphics::MacWidget *focus = _vm->_wm->getActiveWidget();
 	const bool wasEdited = focus && focus->isEditable();
+	const uint16 editedId = wasEdited ? getSpriteIDOfActiveWidget() : 0;
+	const CastMemberID editedMember = editedId ? _channels[editedId]->_sprite->_castId : CastMemberID();
 
 	ModifiedMembers modified(_channels);
 	for (uint16 i = 0; i < _channels.size(); i++) {
@@ -1113,6 +1115,11 @@ void Score::updateSprites(RenderMode mode, bool withClean) {
 		if (channel->isActiveText())
 			_movie->_currentEditableTextChannel = i;
 	}
+
+	// Before D5, another member in the same sprite is not the field which was edited
+	if (editedId && g_director->getVersion() < 500 && editedId < _channels.size() && !_channels[editedId]->_sprite->_puppet &&
+			_channels[editedId]->_sprite->_castId != editedMember)
+		_vm->_wm->setActiveWidget(nullptr);
 
 	// The field which was edited is gone, go on with the first one of this frame
 	for (uint i = 0; wasEdited && !_vm->_wm->getActiveWidget() && i < _channels.size(); i++) {
