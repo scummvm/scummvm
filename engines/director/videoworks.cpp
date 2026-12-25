@@ -346,9 +346,8 @@ static void convertVWFrame(const byte *src, byte *dst, uint16 vwVersion, bool re
 				sprite[j] = vw16Colors[MIN<byte>(sprite[j] ^ 0x80, kVWNumColors - 1)] ^ 0x80;
 		}
 
-		// Both copy the text with its white background
-		const byte ink = sprite[5] & 0x3f;
-		if (type == kTextSprite && (ink == 12 || ink == 14))
+		// Texts are always copied with their white background
+		if (type == kTextSprite || type == kButtonSprite)
 			sprite[5] &= ~0x3f;
 
 		if (type == kButtonSprite) {
