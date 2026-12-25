@@ -184,6 +184,9 @@ DirectorEngine::~DirectorEngine() {
 
 	delete _surface;
 	delete _primitives;
+
+	// The next start checks it before there is a new one
+	g_lingo = nullptr;
 }
 
 Movie *DirectorEngine::getCurrentMovie() const { return _currentWindow->getCurrentMovie(); }
