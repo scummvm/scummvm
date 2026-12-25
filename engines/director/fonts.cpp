@@ -67,9 +67,30 @@ uint16 Cast::getMappedFont(uint16 id) const {
 	if (_fontMap.contains(id))
 		return _fontMap[id]->toFont;
 
-	// Windows does not know the number of a Mac font
+	// Director for Windows knows a few numbers of Mac fonts, the others become Arial
 	if (_vm->getPlatform() == Common::kPlatformWindows && _vm->getVersion() >= 400) {
-		int windowsFont = _vm->_wm->_fontMan->registerWindowsFont("Arial");
+		const char *name = "Arial";
+		// shortcut: the numbers are only measured in Director 4 and 5, check later versions when a movie needs them
+		if (_vm->getVersion() < 600) {
+			switch (id) {
+			case 0:
+				name = "System";
+				break;
+			case 4:
+				name = "Courier";
+				break;
+			case 5:
+			case 20:
+				name = "Times New Roman";
+				break;
+			case 22:
+				name = "Courier New";
+				break;
+			default:
+				break;
+			}
+		}
+		int windowsFont = _vm->_wm->_fontMan->registerWindowsFont(name);
 		if (windowsFont != -1)
 			return windowsFont;
 	}
@@ -113,7 +134,12 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 		if (_vm->getPlatform() == Common::kPlatformWindows && id < 0x4000) {
 			FontXPlatformInfo *info = platform != Common::kPlatformWindows ? _macFontsToWin.getValOrDefault(name) : nullptr;
 			// Windows replaces unknown fonts with Arial, but Monaco has a fixed width
-			const Common::String unmapped = name.equalsIgnoreCase("Monaco") ? "Courier" : name;
+			Common::String unmapped = name.equalsIgnoreCase("Monaco") ? "Courier" : name;
+			// Number 0 is the system font, whatever the name says
+			if (id == 0 && _vm->getVersion() < 600) {
+				info = nullptr;
+				unmapped = "System";
+			}
 			windowsFont = _vm->_wm->_fontMan->registerWindowsFont(info ? info->toFont : unmapped);
 			if (info)
 				entry->sizeMap = info->sizeMap;
