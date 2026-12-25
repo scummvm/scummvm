@@ -386,9 +386,7 @@ void Score::startPlay() {
 
 	updateSprites(kRenderForceUpdate, true);
 
-	// Stage has been set up, run the StartMovie script
-	if (_haveInteractivity && _version >= kFileVer300)
-		_movie->processEvent(kEventStartMovie);
+	_needsStartMovie = _haveInteractivity && _version >= kFileVer300;
 }
 
 void Score::step() {
@@ -973,6 +971,15 @@ void Score::update() {
 	// Window is drawn between the prepareFrame and enterFrame events (Lingo in a Nutshell, p.100)
 	renderFrame(_curFrameNumber, kRenderModeNormal, sound1Changed, sound2Changed);
 	g_lingo->_needsWindowDraw = true;
+
+	// The first frame is on the Stage already when startMovie runs
+	if (_needsStartMovie) {
+		_needsStartMovie = false;
+		count = _window->frozenLingoStateCount();
+		_movie->processEvent(kEventStartMovie);
+		if (_window->frozenLingoStateCount() > count || _playState == kPlayStopped)
+			return;
+	}
 
 	runDeskAccessory();
 
