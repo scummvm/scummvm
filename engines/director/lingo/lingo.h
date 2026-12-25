@@ -277,6 +277,8 @@ struct LingoEvent {
 	Common::Point mousePos;
 	int behaviorIndex;
 	AbstractObject *scriptInstance;
+	uint16 key = 0;	// Of a key event, more keys can follow before it is processed
+	int keyCode = 0;
 
 	LingoEvent(LEvent e, int ei, ScriptType st, bool pass, CastMemberID si = CastMemberID(), Common::Point mp = Common::Point(-1, -1), int bi = -1) {
 		event = e;

@@ -730,7 +730,14 @@ void Movie::queueEvent(Common::Queue<LingoEvent> &queue, LEvent event, int targe
 }
 
 void Movie::queueInputEvent(LEvent event, int targetId, Common::Point pos) {
-	queueEvent(_inputEventQueue, event, targetId, pos);
+	Common::Queue<LingoEvent> queue;
+	queueEvent(queue, event, targetId, pos);
+	while (!queue.empty()) {
+		LingoEvent el = queue.pop();
+		el.key = _vm->_key;
+		el.keyCode = _vm->_keyCode;
+		_inputEventQueue.push(el);
+	}
 }
 
 
@@ -817,6 +824,11 @@ void Lingo::processEvents(Common::Queue<LingoEvent> &queue, bool isInputEvent) {
 
 		if (sc->_playState == kPlayStopped && el.event != kEventStopMovie)
 			continue;
+
+		if (isInputEvent && (el.event == kEventKeyDown || el.event == kEventKeyUp)) {
+			_vm->_key = el.key;
+			_vm->_keyCode = el.keyCode;
+		}
 
 		// fetch the sprite ID, script ID to call, etc if not present.
 		movie->resolveScriptEvent(el);
