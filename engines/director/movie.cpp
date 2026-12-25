@@ -369,6 +369,12 @@ bool Movie::loadArchive() {
 		_score->loadActionsVW();
 	}
 
+	// Recorded times of the frames, Director 4 ignores them
+	if (_vm->getVersion() < 400 && (r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 't', 'c'))) != nullptr) {
+		_score->loadFrameTimes(*r);
+		delete r;
+	}
+
 	// Action list
 	if ((r = _movieArchive->getMovieResourceIfPresent(MKTAG('V', 'W', 'A', 'C'))) != nullptr) {
 		_score->loadActions(*r);

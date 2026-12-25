@@ -84,6 +84,7 @@ public:
 
 	void loadLabels(Common::SeekableReadStreamEndian &stream);
 	void loadActions(Common::SeekableReadStreamEndian &stream);
+	void loadFrameTimes(Common::SeekableReadStreamEndian &stream);
 	void loadLabelsVW(Common::SeekableReadStreamEndian &stream);
 	void loadActionsVW();
 	bool hasContinueButtonVW();
@@ -256,6 +257,9 @@ public:
 	uint32 _frameStartTime = 0;
 	uint32 _nextFrameTime;
 	uint32 _nextFrameDelay;
+	Common::Array<uint16> _frameTimes; // Recorded start of the frames in 1/30 s
+	uint32 _frameTimesStart;
+	uint _lastTimedFrame;
 	int _waitForChannel;
 	int _waitForChannelCue;
 	int _waitForVideoChannel;

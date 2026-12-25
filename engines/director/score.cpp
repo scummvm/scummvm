@@ -81,6 +81,8 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_nextFrameTime = 0;
 	_nextFrameDelay = 0;
 	_frameTicks = 0;
+	_frameTimesStart = 0;
+	_lastTimedFrame = 0;
 	_waitForChannel = 0;
 	_waitForChannelCue = 0;
 	_waitForVideoChannel = 0;
@@ -748,6 +750,16 @@ void Score::updateNextFrameTime() {
 				_nextFrameTime = g_system->getMillis();
 			}
 		}
+	}
+
+	// The recorded times replace the tempo. They go on from the frame after a jump or a wait.
+	if (_curFrameNumber + 1 < _frameTimes.size() && !_waitForClick && !_waitForChannel && !_waitForVideoChannel) {
+		if (_curFrameNumber != _lastTimedFrame + 1)
+			_frameTimesStart = g_system->getMillis() - _frameTimes[_curFrameNumber] * 1000 / 30;
+		_nextFrameTime = _frameTimesStart + _frameTimes[_curFrameNumber + 1] * 1000 / 30;
+		_lastTimedFrame = _curFrameNumber;
+	} else {
+		_lastTimedFrame = 0;
 	}
 
 	if (debugChannelSet(-1, kDebugSlow))
@@ -2709,6 +2721,14 @@ void Score::loadLabels(Common::SeekableReadStreamEndian &stream) {
 
 int Score::compareLabels(const void *a, const void *b) {
 	return ((const Label *)a)->number - ((const Label *)b)->number;
+}
+
+void Score::loadFrameTimes(Common::SeekableReadStreamEndian &stream) {
+	uint32 count = stream.readUint32();
+	stream.skip(8); // time of the start, loop, state of the recording
+	_frameTimes.clear();
+	while (_frameTimes.size() < count && stream.pos() + 2 <= stream.size())
+		_frameTimes.push_back(stream.readUint16());
 }
 
 void Score::loadActions(Common::SeekableReadStreamEndian &stream) {
