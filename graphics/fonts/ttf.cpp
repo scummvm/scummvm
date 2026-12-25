@@ -206,6 +206,7 @@ private:
 		FT_UInt slot;
 	};
 
+	FT_UInt getSlot(uint32 chr) const;
 	bool cacheGlyph(Glyph &glyph, uint32 chr) const;
 	typedef Common::HashMap<uint32, Glyph> GlyphCache;
 	mutable GlyphCache _glyphs;
@@ -267,6 +268,10 @@ bool TTFFont::load(Common::SeekableReadStream *ttfFile, DisposeAfterUse::Flag di
 	if (!g_ttf.loadFont(_ttfFile, &_stream, faceIndex, _face)) {
 		return false;
 	}
+
+	// Symbol fonts have no Unicode character map
+	if (!_face->charmap)
+		FT_Select_Charmap(_face, FT_ENCODING_MS_SYMBOL);
 
 	// Check if the fixed font has the requested size
 	if (!FT_IS_SCALABLE(_face)) {
@@ -849,7 +854,7 @@ void TTFFont::drawCharIntern(Surface * dst, uint32 chr, int x, int y, uint32 col
 
 bool TTFFont::getGlyphOutline(uint32 chr, Common::Array<GlyphContour> &outline) const {
 	outline.clear();
-	const FT_UInt slot = FT_Get_Char_Index(_face, chr);
+	const FT_UInt slot = getSlot(chr);
 	if (!slot || FT_Load_Glyph(_face, slot, _loadFlags | FT_LOAD_NO_BITMAP) || _face->glyph->format != FT_GLYPH_FORMAT_OUTLINE)
 		return false;
 
@@ -868,8 +873,22 @@ bool TTFFont::getGlyphOutline(uint32 chr, Common::Array<GlyphContour> &outline) 
 	return true;
 }
 
+FT_UInt TTFFont::getSlot(uint32 chr) const {
+	const FT_UInt slot = FT_Get_Char_Index(_face, chr);
+	if (slot || !_face->charmap || _face->charmap->encoding != FT_ENCODING_MS_SYMBOL)
+		return slot;
+
+	// The symbol fonts of Windows have their 256 characters at 0xF000
+	if (chr >= 0x80) {
+		const Common::String encoded = Common::U32String(chr).encode(Common::kWindows1252);
+		if (encoded.size() == 1)
+			chr = (byte)encoded[0];
+	}
+	return chr < 0x100 ? FT_Get_Char_Index(_face, 0xF000 + chr) : 0;
+}
+
 bool TTFFont::cacheGlyph(Glyph &glyph, uint32 chr) const {
-	FT_UInt slot = FT_Get_Char_Index(_face, chr);
+	FT_UInt slot = getSlot(chr);
 	if (!slot)
 		return false;
 
@@ -999,10 +1018,10 @@ void TTFFont::assureCached(uint32 chr) const {
 	}
 }
 
-Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, int size, TTFSizeMode sizeMode, uint xdpi, uint ydpi, TTFRenderMode renderMode, const uint32 *mapping, bool stemDarkening, bool fakeBold) {
+Font *loadTTFFont(Common::SeekableReadStream *stream, DisposeAfterUse::Flag disposeAfterUse, int size, TTFSizeMode sizeMode, uint xdpi, uint ydpi, TTFRenderMode renderMode, const uint32 *mapping, bool stemDarkening, bool fakeBold, bool fakeItalic) {
 	TTFFont *font = new TTFFont();
 
-	if (!font->load(stream, disposeAfterUse, size, sizeMode, xdpi, ydpi, renderMode, mapping, stemDarkening, 0, fakeBold)) {
+	if (!font->load(stream, disposeAfterUse, size, sizeMode, xdpi, ydpi, renderMode, mapping, stemDarkening, 0, fakeBold, fakeItalic)) {
 		delete font;
 		return 0;
 	}
