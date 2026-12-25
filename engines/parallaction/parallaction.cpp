@@ -315,7 +315,8 @@ void Parallaction::runGameFrame(int event) {
 	if (shouldQuit())
 		return;
 
-	if (g_engineFlags & kEngineChangeLocation) {
+	// a dialogue or comment that has just started comes first
+	if ((g_engineFlags & kEngineChangeLocation) && _input->_inputMode == Input::kInputModeGame) {
 		changeLocation();
 	}
 
