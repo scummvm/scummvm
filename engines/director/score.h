@@ -116,6 +116,7 @@ public:
 	void setFrameScript(CastMemberID script);
 
 	void setPuppetTempo(int16 puppetTempo);
+	void updateStageTempo();
 
 	CastMemberID getCurrentPalette();
 
@@ -176,6 +177,9 @@ private:
 	bool isWaitingForNextFrame();
 	void updateCurrentFrame();
 	void updateNextFrameTime();
+	void updateJumpTempo(uint32 prevFrameNumber);
+	void applyPuppetTempo();
+	uint32 getFrameRateDelay() const;
 	void update();
 	void playQueuedSound();
 
@@ -229,18 +233,19 @@ public:
 	uint _frameDataOffset = 0;
 	Common::MemoryReadStreamEndian *_framesStream;
 
-	byte _currentFrameRate;
+	int16 _currentFrameRate; // set by the last rate in the tempo channel or puppetTempo
 	int _currentDigitalVideoTimeScale;
-	byte _puppetTempo;
+	int16 _puppetTempo;
+	bool _hasPuppetTempo; // until the next frame or updateStage
 
 	bool _puppetPalette;
 	int _paletteTransitionIndex;
 	byte _paletteSnapshotBuffer[768];
 
 	PlayState _playState;
+	uint32 _frameStartTime = 0;
 	uint32 _nextFrameTime;
 	uint32 _nextFrameDelay;
-	int _lastTempo;
 	int _waitForChannel;
 	int _waitForChannelCue;
 	int _waitForVideoChannel;

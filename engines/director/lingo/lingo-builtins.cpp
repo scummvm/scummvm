@@ -4201,6 +4201,7 @@ void LB::b_updateStage(int nargs) {
 		score->_disableGoPlayUpdateStage = false;
 	}
 
+	score->updateStageTempo();
 	score->updateWidgets(movie->_videoPlayback);
 	if (window->_puppetTransition) {
 		window->playTransition(score->getCurrentFrameNum(), kRenderModeNormal, window->_puppetTransition->duration, window->_puppetTransition->area, window->_puppetTransition->chunkSize, window->_puppetTransition->type, score->_currentFrame->_mainChannels.scoreCachedPaletteId);

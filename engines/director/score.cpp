@@ -67,6 +67,7 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_soundManager = _window->getSoundManager();
 
 	_puppetTempo = 0;
+	_hasPuppetTempo = false;
 	_puppetPalette = false;
 	_paletteTransitionIndex = 0;
 	memset(_paletteSnapshotBuffer, 0, 768);
@@ -79,7 +80,6 @@ Score::Score(Movie *movie, bool haveInteractivity) {
 	_currentLabel = 0;
 	_nextFrameTime = 0;
 	_nextFrameDelay = 0;
-	_lastTempo = 0;
 	_waitForChannel = 0;
 	_waitForChannelCue = 0;
 	_waitForVideoChannel = 0;
@@ -128,6 +128,50 @@ Score::~Score() {
 
 void Score::setPuppetTempo(int16 puppetTempo) {
 	_puppetTempo = puppetTempo;
+	_hasPuppetTempo = puppetTempo != 0;
+
+	// Before D7 the frameTempo changes with the next frame, and 0 is no puppet
+	if (g_director->getVersion() >= 700) {
+		_puppetTempo = MAX<int16>(1, puppetTempo);
+		_hasPuppetTempo = true;
+		_currentFrameRate = _puppetTempo;
+	}
+}
+
+// Puts it in place of the tempo of this frame
+void Score::applyPuppetTempo() {
+	_hasPuppetTempo = false;
+
+	MainChannels &main = _currentFrame->_mainChannels;
+	if (_version >= kFileVer600) {
+		main.tempo = kTempoRate;
+		main.tempoCuePoint = _puppetTempo;
+	} else {
+		// A code like in the score, e.g. 251 or -5 is a delay of 5 seconds
+		main.tempo = (byte)_puppetTempo;
+	}
+}
+
+void Score::updateStageTempo() {
+	if (!_hasPuppetTempo)
+		return;
+
+	applyPuppetTempo();
+	const int16 rate = _currentFrame->_mainChannels.getFrameRate(_version);
+	_currentFrame->_mainChannels.tempo = 0;
+	if (rate) {
+		_currentFrameRate = rate;
+		// Later versions keep the length of the frame
+		if (g_director->getVersion() < 400)
+			_nextFrameTime = _frameStartTime + getFrameRateDelay();
+	}
+}
+
+uint32 Score::getFrameRateDelay() const {
+	int rate = _currentFrameRate;
+	if (_vm->_fpsLimit)
+		rate = MIN<int>(_vm->_fpsLimit, rate);
+	return rate > 0 ? 1000 / rate : 0;
 }
 
 CastMemberID Score::getCurrentPalette() {
@@ -515,6 +559,8 @@ void Score::updateCurrentFrame() {
 	// Up to D6.5 any "go" does.
 	const bool startsOver = nextFrameNumberToLoad <= _curFrameNumber || (_frameHeldByJump && g_director->getVersion() < 700);
 
+	const uint32 prevFrameNumber = _window->_newMovieStarted ? 0 : _curFrameNumber;
+
 	if (_curFrameNumber != nextFrameNumberToLoad) {
 		// Load the current sprite information into the _currentFrame data store.
 		// This copies in the frame data and updates _curFrameNumber.
@@ -549,6 +595,9 @@ void Score::updateCurrentFrame() {
 
 	}
 
+	if (_frameHeldByJump)
+		updateJumpTempo(prevFrameNumber);
+
 	if (_resumeRecording) {
 		_resumeRecording = false;
 		beginRecording();
@@ -560,16 +609,58 @@ void Score::clearAutoPuppets() {
 		_channels[ch]->clearAutoPuppet(_currentFrame->_sprites[ch]);
 }
 
-void Score::updateNextFrameTime() {
-	byte tempo = _currentFrame->_mainChannels.tempo ? _currentFrame->_mainChannels.tempo : _currentFrame->_mainChannels.scoreCachedTempo;
-	// puppetTempo is overridden by changes in score tempo
-	if (_currentFrame->_mainChannels.tempo || tempo != _lastTempo) {
-		_puppetTempo = 0;
-	} else if (_puppetTempo) {
-		tempo = _puppetTempo;
+// A jump applies the rates of the frames which it reads on its way, but not their delays and waits
+void Score::updateJumpTempo(uint32 prevFrameNumber) {
+	if (_curFrameNumber > _scoreCache.size())
+		return;
+
+	// From D8 "go to the frame" keeps the frame as it is
+	if (_curFrameNumber == prevFrameNumber && g_director->getVersion() >= 800 && _version >= kFileVer600)
+		return;
+
+	uint32 start = 0;
+	if (g_director->getVersion() < 700 || _curFrameNumber <= prevFrameNumber) {
+		// Read anew, puppetTempo may have cleared it
+		const MainChannels &main = _scoreCache[_curFrameNumber - 1]->_mainChannels;
+		_currentFrame->_mainChannels.tempo = main.tempo;
+		_currentFrame->_mainChannels.tempoCuePoint = main.tempoCuePoint;
+	} else {
+		start = prevFrameNumber;
 	}
 
-	if (tempo) {
+	for (uint32 i = _curFrameNumber - 1; i > start; i--) {
+		const int16 frameRate = _scoreCache[i - 1]->_mainChannels.getFrameRate(_version);
+		if (frameRate) {
+			_currentFrameRate = frameRate;
+			break;
+		}
+	}
+}
+
+void Score::updateNextFrameTime() {
+	MainChannels &main = _currentFrame->_mainChannels;
+
+	// puppetTempo wins over the tempo channel for one frame. Its value stays until
+	// the score changes the tempo, so the one it replaced must not come back.
+	const bool isPuppet = _hasPuppetTempo && !_window->_playbackPaused;
+	if (isPuppet)
+		applyPuppetTempo();
+
+	const byte tempo = main.tempo;
+	const int16 tempoCuePoint = main.tempoCuePoint;
+	const int16 frameRate = main.getFrameRate(_version);
+	if (isPuppet)
+		main.tempo = 0;
+
+	_frameStartTime = g_system->getMillis();
+
+	if (frameRate)
+		_currentFrameRate = frameRate;
+
+	if (!tempo || frameRate) {
+		_nextFrameTime = _frameStartTime + getFrameRateDelay();
+		debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a framerate of %d", _nextFrameTime, _currentFrameRate);
+	} else {
 		if (_version < kFileVer600) {
 			const bool waitForClickOnly = _version < kFileVer300;
 			int maxDelay = 60;
@@ -584,13 +675,6 @@ void Score::updateNextFrameTime() {
 				// Delay
 				_nextFrameTime = g_system->getMillis() + (256 - tempo) * 1000;
 				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a delay of %d", _nextFrameTime, 256 - tempo);
-			} else if (tempo <= 120) {
-				// FPS
-				_currentFrameRate = tempo;
-				if (_vm->_fpsLimit)
-					_currentFrameRate = MIN(_vm->_fpsLimit, _currentFrameRate);
-				_nextFrameTime = g_system->getMillis() + 1000.0 / (float)_currentFrameRate;
-				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a framerate of %d", _nextFrameTime, _currentFrameRate);
 			} else {
 				if (tempo == 128) {
 					_waitForClick = true;
@@ -615,8 +699,6 @@ void Score::updateNextFrameTime() {
 				_nextFrameTime = g_system->getMillis();
 			}
 		} else { // D6+
-			int16 tempoCuePoint = _currentFrame->_mainChannels.tempoCuePoint;
-
 			if (tempo == 255) {
 				// Wait for sound channel 1
 				_waitForChannel = 1;
@@ -639,13 +721,6 @@ void Score::updateNextFrameTime() {
 				// Delay
 				_nextFrameTime = g_system->getMillis() + tempoCuePoint * 1000;
 				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a delay of %d", _nextFrameTime, tempoCuePoint);
-			} else if (tempo == 246) {
-				// FPS
-				_currentFrameRate = tempoCuePoint;
-				if (_vm->_fpsLimit)
-					_currentFrameRate = MIN(_vm->_fpsLimit, _currentFrameRate);
-				_nextFrameTime = g_system->getMillis() + 1000.0 / (float)_currentFrameRate;
-				debugC(5, kDebugEvents, "Score::updateNextFrameTime(): setting _nextFrameTime to %d based on a framerate of %d", _nextFrameTime, _currentFrameRate);
 			} else {
 				// Wait for a digital video in a channel to finish playing
 				_waitForVideoChannel = tempo;
@@ -653,10 +728,7 @@ void Score::updateNextFrameTime() {
 				_nextFrameTime = g_system->getMillis();
 			}
 		}
-	} else {
-		_nextFrameTime = g_system->getMillis() + 1000.0 / (float)_currentFrameRate;
 	}
-	_lastTempo = tempo;
 
 	if (debugChannelSet(-1, kDebugSlow))
 		_nextFrameTime += 1000;
@@ -2367,7 +2439,6 @@ void Score::setCurrentFrameData(Frame *frame, int frameNum) {
 void Score::loadEmptyFrame(int frameNum) {
 	Frame *frame = new Frame(this, _currentFrame->_numChannels);
 	// These last until they are changed
-	frame->_mainChannels.scoreCachedTempo = _currentFrame->_mainChannels.scoreCachedTempo;
 	frame->_mainChannels.scoreCachedPaletteId = _currentFrame->_mainChannels.scoreCachedPaletteId;
 	setCurrentFrameData(frame, frameNum);
 }

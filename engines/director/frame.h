@@ -98,6 +98,10 @@ struct PaletteInfo {
 	}
 };
 
+enum {
+	kTempoRate = 246 // D6+, the rate is in tempoCuePoint
+};
+
 struct MainChannels {
 	CastMemberID actionId;
 	uint32 scriptSpriteListIdx; // D6+
@@ -118,7 +122,6 @@ struct MainChannels {
 	uint16 tempoCuePoint;
 	SpriteInfo tempoSpriteInfo; // D6+
 
-	uint8 scoreCachedTempo;
 	CastMemberID scoreCachedPaletteId;
 
 	CastMemberID sound1;
@@ -152,8 +155,6 @@ struct MainChannels {
 		tempoSpriteListIdx = 0;
 		tempoCuePoint = 0;
 
-		scoreCachedTempo = 0;
-
 		soundType1 = 0;
 		sound1SpriteListIdx = 0;
 
@@ -168,6 +169,13 @@ struct MainChannels {
 
 		skipFrameFlag = 0;
 		blend = 0;
+	}
+
+	// The rate of the tempo channel, 0 for none, a delay or a wait
+	int16 getFrameRate(uint16 version) const {
+		if (version >= kFileVer600)
+			return tempo == kTempoRate ? tempoCuePoint : 0;
+		return tempo < 128 ? tempo : 0;
 	}
 };
 

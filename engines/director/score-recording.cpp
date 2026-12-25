@@ -51,7 +51,15 @@ bool Score::loadCachedFrame(int frameNum, bool loadCast) {
 	if (frameNum < 1 || frameNum > (int)_scoreCache.size())
 		return false;
 
+	const bool isNext = frameNum == (int)_curFrameNumber + 1;
 	setCurrentFrameData(new Frame(*_scoreCache[frameNum - 1]), frameNum);
+	if (isNext && frameNum > 1) {
+		// A rate which stays the same is no change, it does not end puppetTempo
+		MainChannels &main = _currentFrame->_mainChannels;
+		const int16 frameRate = main.getFrameRate(_version);
+		if (frameRate && frameRate == _scoreCache[frameNum - 2]->_mainChannels.getFrameRate(_version))
+			main.tempo = 0;
+	}
 	if (loadCast)
 		setSpriteCasts();
 	return true;

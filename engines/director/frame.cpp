@@ -75,7 +75,6 @@ Frame::Frame(const Frame &frame) {
 	_mainChannels.tempoCuePoint = frame._mainChannels.tempoCuePoint;
 	_mainChannels.tempoSpriteInfo = frame._mainChannels.tempoSpriteInfo;
 
-	_mainChannels.scoreCachedTempo = frame._mainChannels.scoreCachedTempo;
 	_mainChannels.scoreCachedPaletteId = frame._mainChannels.scoreCachedPaletteId;
 
 	_mainChannels.sound1 = frame._mainChannels.sound1;
@@ -208,8 +207,6 @@ void Frame::readMainChannelsD2(Common::MemoryReadStreamEndian &stream, uint16 of
 			break;
 		case 4:
 			_mainChannels.tempo = stream.readByte();
-			if (_mainChannels.tempo && _mainChannels.tempo <= 120)
-				_mainChannels.scoreCachedTempo = _mainChannels.tempo;
 			break;
 		case 5:
 			_mainChannels.transType = static_cast<TransitionType>(stream.readByte());
@@ -477,8 +474,6 @@ void Frame::readMainChannelsD4(Common::MemoryReadStreamEndian &stream, uint16 of
 			break;
 		case 4:
 			_mainChannels.tempo = stream.readByte();
-			if (_mainChannels.tempo && _mainChannels.tempo <= 120)
-				_mainChannels.scoreCachedTempo = _mainChannels.tempo;
 			break;
 		case 5:
 			_mainChannels.transType = static_cast<TransitionType>(stream.readByte());
@@ -859,8 +854,6 @@ void Frame::readMainChannelsD5(Common::MemoryReadStreamEndian &stream, uint16 of
 			break;
 		case 21:
 			_mainChannels.tempo = stream.readByte();
-			if (_mainChannels.tempo && _mainChannels.tempo <= 120)
-				_mainChannels.scoreCachedTempo = _mainChannels.tempo;
 			break;
 		case 22:
 			stream.read(unk, 2); // alignment bytes
@@ -1192,8 +1185,6 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 			break;
 		case 24+6:
 			_mainChannels.tempo = stream.readByte();
-			if (_mainChannels.tempo && _mainChannels.tempo <= 120)
-				_mainChannels.scoreCachedTempo = _mainChannels.tempo;
 			break;
 		case 24+7:
 			_mainChannels.colorTempo = stream.readByte();
@@ -1658,8 +1649,6 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 			break;
 		case 48+6:
 			_mainChannels.tempo = stream.readByte();
-			if (_mainChannels.tempo && _mainChannels.tempo <= 120)
-				_mainChannels.scoreCachedTempo = _mainChannels.tempo;
 			break;
 		case 48+7:
 			_mainChannels.colorTempo = stream.readByte();
