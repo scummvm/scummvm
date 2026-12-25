@@ -1230,6 +1230,73 @@ static void openGustavo(DatumHash &vars) {
 	}
 }
 
+// Each pattern has the pixels of the one before
+static const uint64 kDissolvePatternsVW[] = {
+	0x8000000000000000, 0x8000000008000000, 0x8800000088000000, 0x8800220088002200, 0xaa002200aa002200,
+	0xaa00aa00aa00aa00, 0xaa44aa00aa44aa00, 0xaa44aa11aa44aa11, 0xaa55aa11aa55aa11, 0xaa55aa55aa55aa55,
+	0xee55aa55ee55aa55, 0xee55bb55ee55bb55, 0xff55bb55ff55bb55, 0xff55ff55ff55ff55, 0xffddff55ffddff55,
+	0xffddff77ffddff77, 0xffffff77ffffff77, 0xfffffff7ffffff7f, 0xffffffffffffff7f, 0xffffffffffffffff
+};
+
+// The Stage changes to a color or to a picture, but not inside of the rectangles. Returns true after a click
+static bool dissolveStageVW(uint32 color, const Graphics::ManagedSurface *picture, const Common::Array<Common::Rect> &keep, int ticks) {
+	Window *window = g_director->getCurrentWindow();
+	Graphics::ManagedSurface *surface = window->getSurface();
+	bool stop = false;
+
+	for (uint step = 0; step < ARRAYSIZE(kDissolvePatternsVW); step++) {
+		if (stop)
+			step = ARRAYSIZE(kDissolvePatternsVW) - 1;
+		for (int y = 0; y < surface->h; y++) {
+			const byte row = kDissolvePatternsVW[step] >> (56 - 8 * (y & 7));
+			for (int x = 0; x < surface->w; x++) {
+				if (!(row & (0x80 >> (x & 7))))
+					continue;
+				bool kept = false;
+				for (auto &rect : keep)
+					kept |= rect.contains(x, y);
+				if (!kept)
+					surface->setPixel(x, y, picture ? picture->getPixel(x, y) : color);
+			}
+		}
+		window->setDirty(true);
+		stop |= waitTicksVW(ticks);
+	}
+	return stop;
+}
+
+// MacDraw II: the Stage dissolves to white
+static void openEagle3() {
+	dissolveStageVW(g_director->_wm->_colorWhite, nullptr, Common::Array<Common::Rect>(), 2);
+}
+
+// Scanner Tour: only up to five rectangles stay visible for some time
+static void openEagle4(DatumHash &vars) {
+	const int mode = vars["vwSavedNum_a"].asInt(), hold = vars["vwSavedNum_d"].asInt(), ticks = vars["vwSavedNum_f"].asInt();
+	Common::Array<Common::Rect> keep;
+	for (char c = 'g'; c <= 'w'; c += 4) {		// Left, top, right and bottom
+		int side[4];
+		for (int i = 0; i < 4; i++)
+			side[i] = vars[Common::String::format("vwSavedNum_%c", c + i)].asInt();
+		if (!side[3])
+			break;
+		if (side[0] < side[2] && side[1] < side[3])
+			keep.push_back(Common::Rect(side[0], side[1], side[2], side[3]));
+	}
+
+	Graphics::MacWindowManager *wm = g_director->_wm;
+	Graphics::ManagedSurface before;
+	before.copyFrom(*g_director->getCurrentWindow()->getSurface());
+	// The fastest speed was as fast as the Mac could draw
+	bool stop = dissolveStageVW(vars["vwSavedNum_b"].asInt() ? wm->_colorBlack : wm->_colorWhite, nullptr, keep, MAX(ticks, 1));
+	if (!stop)
+		stop = waitTicksVW(hold);
+	if (mode != 2)
+		stop |= dissolveStageVW(0, &before, keep, stop || mode == 1 ? 0 : 1);
+	if (stop)
+		vars["vwSavedNum_e"] = 1;
+}
+
 // Players can contain desk accessories, which read and change the saved variables
 void LB::b_vwOpenDA(int nargs) {
 	const Common::String name = g_lingo->pop().asString();
@@ -1257,6 +1324,10 @@ void LB::b_vwOpenDA(int nargs) {
 		vars["vwSavedNum_z"] = result;
 	} else if (name.equalsIgnoreCase("Gustavo")) {
 		openGustavo(vars);
+	} else if (name.equalsIgnoreCase("Eagle3")) {
+		openEagle3();
+	} else if (name.equalsIgnoreCase("Eagle4")) {
+		openEagle4(vars);
 	} else if (!name.equalsIgnoreCase("SleepDA")) {		// Only keeps a portable awake
 		warning("LB::b_vwOpenDA(): Unhandled desk accessory '%s'", name.c_str());
 	}
