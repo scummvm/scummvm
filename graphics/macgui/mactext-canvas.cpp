@@ -196,6 +196,19 @@ void MacTextCanvas::chopChunk(const Common::U32String &str, int *curLinePtr, int
 			chopChunk(str, curLinePtr, indent, maxWidth);
 			return;
 		}
+
+		// The whole line is a single word, so it is broken at the last character which fits
+		uint fitting = 0;
+		for (added.text = str.substr(0, 1); fitting < str.size() && w + getStringWidth(*chunk, added.text) < runWidth; added.text = str.substr(0, fitting + 1))
+			fitting++;
+
+		if (wordLength > 0 && fitting > 0) {
+			text.clear();
+			lineContinuations.clear();
+			text.push_back(str.substr(0, fitting));
+			lineContinuations.push_back(true);
+			wrapRun(*chunk, str.substr(fitting), runWidth, text, lineContinuations, 0);
+		}
 	}
 
 	for (int i = 0; i < (int)text.size(); i++) {
