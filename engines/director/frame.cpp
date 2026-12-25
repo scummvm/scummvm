@@ -1339,8 +1339,8 @@ void Frame::readMainChannelsD6(Common::MemoryReadStreamEndian &stream, uint16 of
 		// 144 bytes (24 * 6)
 
 		default:
-			// This means that a `case` label has to be split at this position
-			error("Frame::readMainChannelsD6(): Miscomputed field position: %" PRId64, stream.pos() - initPos + offset);
+			// All fields are read above, but a change may also begin in the unused bytes of a channel
+			stream.skip(MIN<int>(finishPosition - stream.pos(), 24 - (stream.pos() - initPos + offset) % 24));
 			break;
 		}
 	}
@@ -1796,8 +1796,8 @@ void Frame::readMainChannelsD7(Common::MemoryReadStreamEndian &stream, uint16 of
 		// 288 bytes (48 * 6)
 
 		default:
-			// This means that a `case` label has to be split at this position
-			error("Frame::readMainChannelsD7(): Miscomputed field position: %" PRId64, stream.pos() - initPos + offset);
+			// All fields are read above, but a change may also begin in the unused bytes of a channel
+			stream.skip(MIN<int>(finishPosition - stream.pos(), 48 - (stream.pos() - initPos + offset) % 48));
 			break;
 		}
 	}
