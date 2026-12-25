@@ -1361,7 +1361,7 @@ void showChannels() {
 				// Cast ID
 				ImGui::TableNextColumn();
 
-				if (sprite._castId.member) {
+				if (sprite._castId.member || sprite.isQDShape()) {
 					Common::String chNum = Common::String::format("%d", i);
 					Common::String colN;
 

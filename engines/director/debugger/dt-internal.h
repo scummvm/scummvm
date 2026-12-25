@@ -59,7 +59,7 @@ typedef struct ImGuiScript {
 	bool score = false;
 	bool showByteCode = false;
 	CastMemberID id;
-	ScriptType type;
+	ScriptType type = kNoneScript;
 	Common::String handlerId;
 	Common::String handlerName;
 	Common::String moviePath;
@@ -78,7 +78,7 @@ typedef struct ImGuiScript {
 	Common::String rawText;
 
 	bool operator==(const ImGuiScript &c) const {
-		return moviePath == c.moviePath && score == c.score && id == c.id && handlerId == c.handlerId;
+		return moviePath == c.moviePath && score == c.score && id == c.id && type == c.type && handlerId == c.handlerId;
 	}
 	bool operator!=(const ImGuiScript &c) const {
 		return !(*this == c);
@@ -418,7 +418,7 @@ typedef struct ImGuiState {
 // debugtools.cpp
 const LingoDec::Handler *getHandler(const Cast *cast, CastMemberID id, const Common::String &handlerId);
 ImGuiScript toImGuiScript(ScriptType scriptType, CastMemberID id, const Common::String &handlerId);
-ScriptContext *getScriptContext(CastMemberID id);
+ScriptContext *getScriptContext(CastMemberID id, ScriptType type = kNoneScript);
 ScriptContext *getScriptContext(uint32 nameIndex, CastMemberID castId, Common::String handler);
 ScriptContext *resolveHandlerContext(int32 nameIndex, const CastMemberID &refId, const Common::String &handlerName);
 int getCastLibIDForContext(const ScriptContext *ctx);

@@ -137,7 +137,7 @@ ImGuiScript toImGuiScript(ScriptType scriptType, CastMemberID id, const Common::
 	return result;
 }
 
-ScriptContext *getScriptContext(CastMemberID id) {
+ScriptContext *getScriptContext(CastMemberID id, ScriptType type) {
 	const Director::Movie *movie = g_director->getCurrentMovie();
 	if (!movie)
 		return nullptr;
@@ -151,7 +151,10 @@ ScriptContext *getScriptContext(CastMemberID id) {
 	if (!cast)
 		return nullptr;
 
-	ScriptContext *ctx = cast->_lingoArchive->findScriptContext(id.member);
+	// Before D4 an action, a cast script and a movie script can have the same number
+	ScriptContext *ctx = type == kNoneScript ? nullptr : cast->_lingoArchive->getScriptContext(type, id.member);
+	if (!ctx)
+		ctx = cast->_lingoArchive->findScriptContext(id.member);
 	if (ctx)
 		return ctx;
 

@@ -192,7 +192,7 @@ static bool renderScriptNavBar(ScriptData &data) {
 // Renders all handlers in the context, scrolling to the selected one.
 static void renderScriptContext(ScriptData &data, const Movie *movie) {
 	ImGuiScript &current = data._scripts[data._current];
-	ScriptContext *context = getScriptContext(current.id);
+	ScriptContext *context = getScriptContext(current.id, current.type);
 	// per-store flag, so two script windows cannot steal each other's scroll
 	bool scrollTo = data._scrollToCurrent;
 	data._scrollToCurrent = false;
@@ -225,7 +225,7 @@ void showScriptsWindow() {
 	ImGui::SetNextWindowSize(ImVec2(480, 540), ImGuiCond_FirstUseEver);
 
 	if (ImGui::Begin("Scripts", &_state->_w.scripts)) {
-		ScriptContext *ctx = getScriptContext(data._scripts[data._current].id);
+		ScriptContext *ctx = getScriptContext(data._scripts[data._current].id, data._scripts[data._current].type);
 
 		if (ctx)
 			ImGui::Text("%s", ctx->asString().c_str());
@@ -332,7 +332,7 @@ static void openQuickOpen(const QuickOpenItem &qi, Movie *movie) {
 		_state->_w.castDetails = true;
 		return;
 	}
-	ScriptContext *ctx = getScriptContext(qi.id);
+	ScriptContext *ctx = getScriptContext(qi.id, qi.scriptType);
 	if (!ctx)
 		return;
 	ImGuiScript script = toImGuiScript(qi.scriptType, qi.id, qi.handlerId);
@@ -399,6 +399,67 @@ void showQuickOpen() {
 	ImGui::End();
 }
 
+static void showContextHandlers(Cast *cast, int castLibID, ScriptContext *context, int memberNum, const Movie *movie) {
+	if (!context || !context->_functionHandlers.size()) {
+		return;
+	}
+	CastMemberInfo *cmi = cast->getCastMemberInfo(context->_id);
+	Common::String contextName = Common::String::format("%d", context->_id);
+	if (cmi && cmi->name.size()) {
+		contextName += Common::String::format(": %s", cmi->name.c_str());
+	}
+
+	contextName += Common::String::format(": %s", scriptType2str(context->_scriptType));
+	if (!_state->_functions._nameFilter.PassFilter(contextName.c_str())) {
+		return;
+	}
+
+	ImGui::PushID(context);
+	if (ImGui::TreeNode(contextName.c_str())) {
+		if (ImGui::BeginTable("Functions", 1, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg)) {
+			ImGui::TableSetupColumn("Function", ImGuiTableColumnFlags_WidthStretch, 240.f);
+			int castId = context->_id;
+			bool childScript = false;
+			if (castId == -1) {
+				// resolve the parent script in the cast that owns this context
+				castId = cast->getCastIdByScriptId(context->_parentNumber);
+				childScript = true;
+			}
+
+			for (auto &functionHandler : context->_functionHandlers) {
+				Common::String function = Common::String::format("%s", g_lingo->formatFunctionName(functionHandler._value).c_str());
+
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				if (ImGui::Selectable(function.c_str())) {
+					CastMemberID memberID(memberNum, castLibID);
+					ImGuiScript script = toImGuiScript(context->_scriptType, memberID, functionHandler._key);
+					script.byteOffsets = context->_functionByteOffsets[script.handlerId];
+					script.moviePath = movie->getArchive()->getPathName().toString();
+					script.handlerName = formatHandlerName(context->_scriptId, castId, script.handlerId, context->_scriptType, childScript);
+					addToOpenHandlers(script);
+				}
+			}
+			ImGui::EndTable();
+		}
+		ImGui::TreePop();
+	}
+	ImGui::PopID();
+}
+
+// Script contexts of a cast with their handlers
+static void showCastContexts(Cast *cast, int castLibID, const Movie *movie) {
+	LingoArchive *archive = cast->_lingoArchive;
+	for (auto &context : archive->lctxContexts)
+		showContextHandlers(cast, castLibID, context._value, cast->getCastIdByScriptId(context._key), movie);
+
+	// Before D4 the scripts are only here
+	if (archive->lctxContexts.empty())
+		for (int i = 0; i <= kMaxScriptType; i++)
+			for (auto &context : archive->scriptContexts[i])
+				showContextHandlers(cast, castLibID, context._value, context._key, movie);
+}
+
 void showFuncList() {
 	if (!_state->_w.funcList)
 		return;
@@ -439,53 +500,7 @@ void showFuncList() {
 				}
 
 				if (ImGui::TreeNodeEx(castName.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
-					for (auto context : cast._value->_lingoArchive->lctxContexts) {
-						if (!context._value || !context._value->_functionHandlers.size()) {
-							continue;
-						}
-						CastMemberInfo *cmi = cast._value->getCastMemberInfo(context._value->_id);
-						Common::String contextName = Common::String::format("%d", context._value->_id);
-						if (cmi && cmi->name.size()) {
-							contextName += Common::String::format(": %s", cmi->name.c_str());
-						}
-
-						contextName += Common::String::format(": %s", scriptType2str(context._value->_scriptType));
-						if (!_state->_functions._nameFilter.PassFilter(contextName.c_str())) {
-							continue;
-						}
-
-						ImGui::PushID(context._key);
-						if (ImGui::TreeNode(contextName.c_str())) {
-							if (ImGui::BeginTable("Functions", 1, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg)) {
-								ImGui::TableSetupColumn("Function", ImGuiTableColumnFlags_WidthStretch, 240.f);
-								int castId = context._value->_id;
-								bool childScript = false;
-								if (castId == -1) {
-									// resolve the parent script in the cast that owns this context
-									castId = cast._value->getCastIdByScriptId(context._value->_parentNumber);
-									childScript = true;
-								}
-
-								for (auto &functionHandler : context._value->_functionHandlers) {
-									Common::String function = Common::String::format("%s", g_lingo->formatFunctionName(functionHandler._value).c_str());
-
-									ImGui::TableNextRow();
-									ImGui::TableNextColumn();
-									if (ImGui::Selectable(function.c_str())) {
-										CastMemberID memberID(cast._value->getCastIdByScriptId(context._key), cast._key);
-										ImGuiScript script = toImGuiScript(context._value->_scriptType, memberID, functionHandler._key);
-										script.byteOffsets = context._value->_functionByteOffsets[script.handlerId];
-										script.moviePath = movie->getArchive()->getPathName().toString();
-										script.handlerName = formatHandlerName(context._value->_scriptId, castId, script.handlerId, context._value->_scriptType, childScript);
-										addToOpenHandlers(script);
-									}
-								}
-								ImGui::EndTable();
-							}
-							ImGui::TreePop();
-						}
-						ImGui::PopID();
-					}
+					showCastContexts(cast._value, cast._key, movie);
 					ImGui::TreePop();
 				}
 			}
@@ -498,53 +513,7 @@ void showFuncList() {
 				}
 
 				if (ImGui::TreeNode(castName.c_str())) {
-					for (auto context : sharedCast->_lingoArchive->lctxContexts) {
-						if (!context._value || !context._value->_functionHandlers.size()) {
-							continue;
-						}
-						CastMemberInfo *cmi = sharedCast->getCastMemberInfo(context._value->_id);
-						Common::String contextName = Common::String::format("%d", context._value->_id);
-						if (cmi && cmi->name.size()) {
-							contextName += Common::String::format(": %s", cmi->name.c_str());
-						}
-
-						contextName += Common::String::format(": %s", scriptType2str(context._value->_scriptType));
-						if (!_state->_functions._nameFilter.PassFilter(contextName.c_str())) {
-							continue;
-						}
-
-						ImGui::PushID(context._key);
-						if (ImGui::TreeNode(contextName.c_str())) {
-							if (ImGui::BeginTable("Functions", 1, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg)) {
-								ImGui::TableSetupColumn("Function", ImGuiTableColumnFlags_WidthStretch, 240.f);
-								int castId = context._value->_id;
-								bool childScript = false;
-								if (castId == -1) {
-									// resolve the parent script in the cast that owns this context
-									castId = sharedCast->getCastIdByScriptId(context._value->_parentNumber);
-									childScript = true;
-								}
-
-								for (auto &functionHandler : context._value->_functionHandlers) {
-									Common::String function = Common::String::format("%s", g_lingo->formatFunctionName(functionHandler._value).c_str());
-
-									ImGui::TableNextRow();
-									ImGui::TableNextColumn();
-									if (ImGui::Selectable(function.c_str())) {
-										CastMemberID memberID(sharedCast->getCastIdByScriptId(context._key), SHARED_CAST_LIB);
-										ImGuiScript script = toImGuiScript(context._value->_scriptType, memberID, functionHandler._key);
-										script.byteOffsets = context._value->_functionByteOffsets[script.handlerId];
-										script.moviePath = movie->getArchive()->getPathName().toString();
-										script.handlerName = formatHandlerName(context._value->_scriptId, castId, script.handlerId, context._value->_scriptType, childScript);
-										addToOpenHandlers(script);
-									}
-								}
-								ImGui::EndTable();
-							}
-							ImGui::TreePop();
-						}
-						ImGui::PopID();
-					}
+					showCastContexts(sharedCast, SHARED_CAST_LIB, movie);
 					ImGui::TreePop();
 				}
 			}
@@ -678,7 +647,7 @@ void showExecutionContext() {
 				bool oldSuppress = _state->_dbg._suppressHighlight;
 				_state->_dbg._suppressHighlight = true;
 
-				ScriptContext *context = getScriptContext(scriptData->_scripts[scriptData->_current].id);
+				ScriptContext *context = getScriptContext(scriptData->_scripts[scriptData->_current].id, scriptData->_scripts[scriptData->_current].type);
 				if (context)
 					ImGui::Text("%d:%s type:%s", context->_id, context->getName().c_str(), scriptType2str(context->_scriptType));
 
