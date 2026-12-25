@@ -1869,11 +1869,16 @@ Common::Rect Score::getChannelDirtyRectBounds() {
 	}
 
 	Common::Rect result;
-	if (dirtyRects.size() == 0)
-		return result;
-	result = Common::Rect(dirtyRects.front());
+	const Common::Rect dims = _window->_window->getInnerDimensions();
+	const Common::Rect stage(dims.width(), dims.height());
 	for (auto &r : dirtyRects) {
-		result.extend(r);
+		// In D2 a place outside of the stage does not count
+		if (g_director->getVersion() < 300 && !r.intersects(stage))
+			continue;
+		if (result.isEmpty())
+			result = r;
+		else
+			result.extend(r);
 	}
 	return result;
 }
