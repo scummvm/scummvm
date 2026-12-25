@@ -243,7 +243,12 @@ void showScriptsWindow() {
 }
 
 static void updateCurrentScript() {
-	if ((g_lingo->_exec._state != kPause) || !_state->_dbg._isScriptDirty)
+	// A breakpoint stops in the console
+	const bool isPaused = g_lingo->_exec._state == kPause || g_debugger->isActive();
+	if (isPaused && !_state->_dbg._wasPaused)
+		_state->_dbg._isScriptDirty = true;
+	_state->_dbg._wasPaused = isPaused;
+	if (!isPaused || !_state->_dbg._isScriptDirty)
 		return;
 
 	Common::Array<CFrame *> &callstack = g_lingo->_state->callstack;

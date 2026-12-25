@@ -296,6 +296,7 @@ typedef struct ImGuiState {
 		bool _scrollToPC = false;
 		uint _lastLinePC = 0;
 		uint _callstackSize = 0;
+		bool _wasPaused = false;
 		Common::String _highlightQuery; // lowercased, empty disables highlight
 		bool _suppressHighlight = false; // used to disable highlighting in Execution Context
 	} _dbg;
