@@ -96,7 +96,10 @@ void Panel::readHeader(Common::SeekableReadStream &stream) {
 	_spacing.y = stream.readSint32LE();
 	readExclusiveRect(stream, _margins);
 	_backgroundColor = stream.readUint32BE();
-	stream.skip(g_nancy->getGameType() >= kGameTypeNancy17 ? 2 : 1);
+	_savesState = stream.readByte();
+	if (g_nancy->getGameType() >= kGameTypeNancy17) {
+		stream.skip(1);
+	}
 
 	// The background is a static that also gives the panel its name, position and events
 	_background = new Static(this);
@@ -615,9 +618,21 @@ void Panel::finishBlending() {
 	_isDirty = true;
 }
 
+void Panel::finishRestoring() {
+	if (_initialState == kStartHidden && isVisible()) {
+		_showCount = 1;
+		_isShownByRestore = true;
+	}
+}
+
 // In Nancy16, every show needs a matching hide before the panel goes away
 void Panel::show() {
-	++_showCount;
+	if (_isShownByRestore) {
+		_isShownByRestore = false;
+	} else {
+		++_showCount;
+	}
+
 	if (_isCollapsed) {
 		_isShownWhenExpanded = true;
 	} else {
@@ -665,6 +680,7 @@ void Panel::hide() {
 
 	setVisible(false);
 	_isShownWhenExpanded = false;
+	_isShownByRestore = false;
 	if (_capture) {
 		_capture->_isPressed = false;
 		_capture = nullptr;

@@ -273,10 +273,22 @@ void Manager::restoreState(const Common::Array<UIStateData::Change> &changes) {
 			continue;
 		}
 
+		// Older saved games have the state of every panel
+		if (!isStateSaved(change.name)) {
+			continue;
+		}
+
+		// The commands of the wolf in Nancy16 are shown by the record of their scene.
+		// Older saved games may have them shown in other scenes too.
+		if (change.name.equalsIgnoreCase("WolfCommandDialog")) {
+			continue;
+		}
+
 		takeAction(change.action, change.name, 0.0);
 	}
 
 	for (Panel *panel : _panels) {
+		panel->finishRestoring();
 		panel->finishBlending();
 	}
 }
@@ -340,6 +352,16 @@ bool Manager::isItemButton(const Common::String &name) const {
 	}
 
 	return false;
+}
+
+bool Manager::isStateSaved(const Common::String &name) const {
+	for (const Panel *panel : _panels) {
+		if (panel->getName().equalsIgnoreCase(name) || panel->hasControl(name)) {
+			return panel->savesState();
+		}
+	}
+
+	return true;
 }
 
 Panel *Manager::findPanel(const Common::String &name) const {

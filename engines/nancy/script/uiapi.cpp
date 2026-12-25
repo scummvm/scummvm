@@ -740,9 +740,8 @@ static int newPanel(lua_State *L, byte kind) {
 	panel->addBuiltInTooltip();
 
 	bool savesState = true;
-	if (readField(L, 2, "save", savesState)) {
-		panel->setSavesState(savesState);
-	}
+	readField(L, 2, "save", savesState);
+	panel->setSavesState(savesState);
 
 	bool capturesClicks = true;
 	if (readField(L, 2, "captureClicks", capturesClicks)) {

@@ -257,6 +257,8 @@ private:
 	void setSaveScreenshot(const Graphics::ManagedSurface &image, const Common::Rect &src);
 
 	bool isItemButton(const Common::String &name) const;
+	// Whether saved games keep the state of a panel or control
+	bool isStateSaved(const Common::String &name) const;
 	InvButton *findItemButton(int16 itemID) const;
 
 	Common::Array<Panel *> _panels;

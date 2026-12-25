@@ -83,6 +83,7 @@ public:
 
 	// Whether saved games keep what was done to the panel and its controls
 	void setSavesState(bool savesState) { _savesState = savesState; }
+	bool savesState() const { return _savesState; }
 
 	// Nancy19: the scene whose script made the panel, which takes it down along
 	// with itself
@@ -134,6 +135,9 @@ public:
 
 	// Gives the controls the colors of the state they are in, without fading to them
 	void finishBlending();
+
+	// Keeps a panel that a saved game showed from being counted as shown twice
+	void finishRestoring();
 
 	// Reads a control of the given type and adds it
 	Control *addNewControl(int32 type, Common::SeekableReadStream &stream);
@@ -211,6 +215,10 @@ private:
 	bool _isCollapsed = false;
 	bool _isShownWhenExpanded = false;
 	int _showCount = 0;
+
+	// A saved game showed the panel. The scene that loads may show it again,
+	// which doesn't count.
+	bool _isShownByRestore = false;
 	bool _enabled = true;
 	uint32 _lastUpdateTime = 0;
 	bool _isDirty = true;
