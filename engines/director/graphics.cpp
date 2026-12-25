@@ -893,10 +893,14 @@ uint32 DirectorPlotData::preprocessColor(uint32 src) {
 }
 
 int getMacOvalStart(int width, int height, int y) {
-	// The pixels with their center inside of the oval, or so close that QuickDraw takes them as well
-	const int64 dy = 2 * y + 1 - height, limit = ((int64)height * height - dy * dy + 1) * width * width;
+	// The pixels with their center inside of the oval, or so close that QuickDraw takes them as well.
+	// It has the proportions with 16 bits after the point
+	if (width <= 0)
+		return 0;
+	const int64 ratio = ((int64)height << 16) / width;
+	const int64 dy = 2 * y + 1 - height, limit = ((int64)height * height - dy * dy + 1) * 65536 * 65536;
 	for (int x = 0; x <= width / 2; x++) {
-		const int64 dx = (int64)(width - 1 - 2 * x) * height;
+		const int64 dx = (width - 1 - 2 * x) * ratio;
 		if (dx * dx <= limit)
 			return x;
 	}
