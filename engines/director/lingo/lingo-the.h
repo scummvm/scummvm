@@ -87,6 +87,7 @@ enum TheEntityType {
 	kTheLabelList,
 	kTheLastClick,
 	kTheLastEvent,
+	kTheLastChannel,
 	kTheLastFrame,
 	kTheLastKey,
 	kTheLastRoll,

@@ -108,6 +108,7 @@ TheEntity entities[] = {					//	hasId  ver.	isFunction
 	{ kTheLabelList,		"labelList",		false, 300, true },	//		D3 f
 	{ kTheLastClick,		"lastClick",		false, 200, true },	// D2 f
 	{ kTheLastEvent,		"lastEvent",		false, 200, true },	// D2 f
+	{ kTheLastChannel,		"lastChannel",		false, 700, false },//					D7 p
 	{ kTheLastFrame,		"lastFrame",		false, 400, false },//			D4 p
 	{ kTheLastKey,			"lastKey",			false, 200, true },	// D2 f
 	{ kTheLastRoll,			"lastRoll",			false, 200, true },	// D2 f
@@ -735,6 +736,9 @@ Datum Lingo::getTheEntity(int entity, Datum &id, int field) {
 		break;
 	case kTheLastEvent:
 		d = (int)(_vm->getMacTicks() - movie->_lastEventTime);
+		break;
+	case kTheLastChannel:
+		d = score->_numChannelsDisplayed;
 		break;
 	case kTheLastFrame:
 		d = (int)score->getFramesNum();
