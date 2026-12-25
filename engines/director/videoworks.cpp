@@ -796,7 +796,7 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	if (command == "gosub")
 		return jump("play", args);
 	if (command == "return" || command == "return+1")
-		return "play done";
+		return command == "return" ? "vwReturn 0" : "vwReturn 1";
 	if (command == "savevars" || command == "loadvars")
 		return command == "savevars" ? "vwSaveVars" : "vwLoadVars";
 	if (command == "sysbeep")
@@ -1155,9 +1155,9 @@ void Score::loadActionsVW() {
 
 	// Codes below 16 are commands, for the others the list has the text
 	_actions[kVWContinue] = "continue";
-	_actions[2] = "play done";
+	_actions[2] = "vwReturn 0";
 	_actions[3] = "quit";
-	_actions[4] = "play done";
+	_actions[4] = "vwReturn 1";
 	_actions[5] = "shutDown";
 	_actions[10] = "vwHideWindow";
 	_actions[12] = "go marker(0)";
@@ -1211,6 +1211,23 @@ void Score::loadActionsVW() {
 	}
 
 	compileActions();
+}
+
+// To the frame of GOSUB or the next one. Without a GOSUB it goes to the start of the first movie
+void LB::b_vwReturn(int nargs) {
+	const int offset = g_lingo->pop().asInt();
+	Window *window = g_director->getCurrentWindow();
+	Datum frame, movie;
+	if (window->_movieStack.empty()) {
+		frame = 1 + offset;
+		movie = window->_startMovieVW;
+		g_lingo->func_goto(frame, movie);
+	} else {
+		window->_movieStack.back().frameI += offset;
+		frame = Common::String("done");
+		frame.type = SYMBOL;
+		g_lingo->func_play(frame, movie);
+	}
 }
 
 void LB::b_vwDialogStyle(int nargs) {

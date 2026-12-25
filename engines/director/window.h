@@ -257,6 +257,7 @@ public:
 	void clearOverviewClips();
 	bool loadOverviewChart(const OverviewIcon &icon);
 	void stepOverviewChart();
+	bool isPlayingOverview() const { return !_overviews.empty(); }
 	void drawOverviewChart(Graphics::ManagedSurface *blitTo);
 	void drawFieldFramesVW(Graphics::ManagedSurface *blitTo);
 	bool loadOverviewDocument(const OverviewIcon &icon, const Common::Path &path);
@@ -280,6 +281,7 @@ public:
 
 	MovieReference _nextMovie;
 	Common::List<MovieReference> _movieStack;
+	Common::String _startMovieVW;		// VideoWorks returns to it if no movie was called
 	Common::Array<Overview *> _overviews;	// The last one is playing, nested in those before
 	bool _newMovieStarted;
 	int _idleHandlerPeriod = -1;	// In ticks, -1 if no script has set it

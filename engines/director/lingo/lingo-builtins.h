@@ -138,6 +138,7 @@ void b_vwDisplayCast(int nargs);
 void b_vwHideWindow(int nargs);
 void b_vwLoadVars(int nargs);
 void b_vwOpenDA(int nargs);
+void b_vwReturn(int nargs);
 void b_vwSaveVars(int nargs);
 void b_vwWindowStyle(int nargs);
 void b_vwWindowTitle(int nargs);

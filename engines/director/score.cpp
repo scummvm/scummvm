@@ -365,6 +365,9 @@ void Score::startPlay() {
 		return;
 	}
 
+	if (_version < kFileVer100 && _window->_startMovieVW.empty() && !_window->isPlayingOverview())
+		_window->_startMovieVW = _movie->_movieArchive->getPathName().toString(g_director->_dirSeparator);
+
 	// load first frame (either 1 or _nextFrame)
 	updateCurrentFrame();
 
@@ -537,6 +540,8 @@ void Score::updateCurrentFrame() {
 		if (!window->_movieStack.empty()) {
 			MovieReference ref = window->_movieStack.back();
 			window->_movieStack.pop_back();
+			if (_version < kFileVer100)
+				ref.frameI++;
 			if (!ref.movie.empty()) {
 				_playState = kPlayStopped;
 				window->setNextMovie(ref.movie);
@@ -551,6 +556,14 @@ void Score::updateCurrentFrame() {
 			if (debugChannelSet(-1, kDebugNoLoop) || window->endOverviewMovie(_movie)) {
 				_playState = kPlayStopped;
 				processFrozenScripts();
+				return;
+			}
+
+			// The player of VideoWorks goes on in its first movie, behind the frame which started this one
+			if (_version < kFileVer100 && !window->_startMovieVW.empty() && window->_startMovieVW != _movie->_movieArchive->getPathName().toString(g_director->_dirSeparator)) {
+				_playState = kPlayStopped;
+				window->setNextMovie(window->_startMovieVW);
+				window->_nextMovie.frameI = 2;
 				return;
 			}
 

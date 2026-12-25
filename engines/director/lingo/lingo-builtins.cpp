@@ -242,6 +242,7 @@ static const BuiltinProto builtins[] = {
 	{ "vwHideWindow",	LB::b_vwHideWindow,	0, 0, 200, CBLTIN },
 	{ "vwLoadVars",		LB::b_vwLoadVars,	0, 0, 200, CBLTIN },
 	{ "vwOpenDA",		LB::b_vwOpenDA,		1, 1, 200, CBLTIN },
+	{ "vwReturn",		LB::b_vwReturn,		1, 1, 200, CBLTIN },
 	{ "vwSaveVars",		LB::b_vwSaveVars,	0, 0, 200, CBLTIN },
 	{ "vwWindowStyle",	LB::b_vwWindowStyle,-1,0, 200, CBLTIN },
 	{ "vwWindowTitle",	LB::b_vwWindowTitle,1, 1, 200, CBLTIN },
