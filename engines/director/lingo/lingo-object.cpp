@@ -222,7 +222,7 @@ static const struct PredefinedProto {
 	{ "instanceRespondsTo",		LM::m_instanceRespondsTo,	 1, 1,	kXObj,					300 },	// D3
 	{ "messageList",			LM::m_messageList,			 0, 0,	kXObj,					300 },	// D3
 	{ "name",					LM::m_name,					 0, 0,	kXObj,					300 },	// D3
-	{ "perform",				LM::m_perform,				-1, 0,	kFactoryObj | kXObj,	300 },	// D3
+	{ "perform",				LM::m_perform,				-1, 0,	kFactoryObj | kXObj,	200 },	// D2
 	{ "put",					LM::m_put,					 2, 2,	kFactoryObj,			200 },	// D2
 	{ "respondsTo",				LM::m_respondsTo,			 1, 1,	kXObj,					200 },	// D2
 
