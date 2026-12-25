@@ -365,6 +365,7 @@ Graphics::MacWidget *TextCastMember::createWidget(Common::Rect &bbox, Channel *c
 
 		((Graphics::MacButton *)widget)->setHilite(_hilite);
 		((Graphics::MacButton *)widget)->setCheckBoxType(g_director->getCurrentMovie()->_checkBoxType);
+		((Graphics::MacButton *)widget)->setOldStyle(_cast->_version < kFileVer200);
 		((Graphics::MacButton *)widget)->draw();
 		break;
 

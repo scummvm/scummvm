@@ -61,6 +61,28 @@ void MacButton::init() {
 	_composeSurface->clear(_bgcolor);
 }
 
+// The right and bottom edges belong to the button. No pixel is drawn twice, as it can be inverted.
+void MacButton::drawPushButton(const Common::Rect &r, uint32 color, bool filled, MacPlotData *pd) {
+	// The first pixels of QuickDraw's round corners with a diameter of 10 and 12
+	static const int kCornerRows = 5;
+	static const int corners[2][kCornerRows] = { { 3, 1, 1, 0, 0 }, { 4, 2, 1, 1, 0 } };
+	const int *corner = corners[_isOldStyle ? 1 : 0];
+
+	Primitives &primitives = _wm->getDrawPrimitives();
+	for (int y = r.top; y <= r.bottom; y++) {
+		const int row = MIN(y - r.top, r.bottom - y);
+		const int start = row < kCornerRows ? corner[row] : 0;
+		if (filled || row == 0) {
+			primitives.drawHLine(r.left + start, r.right - start, y, color, pd);
+		} else {
+			// Up to the start of the row above, so that the line has no gaps
+			const int end = row < kCornerRows ? MAX(start, corner[row - 1] - 1) : 0;
+			primitives.drawHLine(r.left + start, r.left + end, y, color, pd);
+			primitives.drawHLine(r.right - end, r.right - start, y, color, pd);
+		}
+	}
+}
+
 void MacButton::setActive(bool active) {
 	if (active == _active)
 		return;
@@ -83,7 +105,10 @@ void MacButton::invertOuter() {
 		break;
 	}
 	case kRound:
-		primitives.drawRoundRect1(r, 4, _wm->_colorWhite, true, &_pd);
+		// VideoWorks keeps the frame
+		if (_isOldStyle)
+			r.grow(-1);
+		drawPushButton(r, _wm->_colorWhite, true, &_pd);
 		break;
 	case kRadio:
 		primitives.drawEllipse(r.left + 1, r.top + 3, r.left + 10, r.top + 12, _wm->_colorWhite, false, &_pd);
@@ -127,7 +152,11 @@ void MacButton::invertInner() {
 	case kRound:
 		break;
 	case kRadio:
-		primitives.drawEllipse(r.left + 3, r.top + 5, r.left + 8, r.top + 10, 0, true, &_pd);
+		// An oval of 6x6, each pixel is inverted once
+		for (int y = 0; y < 6; y++) {
+			const int inset = y == 0 || y == 5 ? 1 : 0;
+			primitives.drawHLine(r.left + 3 + inset, r.left + 8 - inset, r.top + 5 + y, 0, &_pd);
+		}
 		break;
 	}
 }
@@ -148,7 +177,7 @@ ManagedSurface *MacButton::getOutlineMask() {
 		ManagedSurface shape(_dims.width(), _dims.height(), _wm->_pixelformat);
 		shape.clear(_wm->_colorWhite);
 		MacPlotData pd(&shape, nullptr, &_wm->getPatterns(), 1, 0, 0, {1, 1}, 0);
-		_wm->getDrawPrimitives().drawRoundRect1(Common::Rect(_dims.width() - 1, _dims.height() - 1), 4, _wm->_colorBlack, true, &pd);
+		drawPushButton(Common::Rect(_dims.width() - 1, _dims.height() - 1), _wm->_colorBlack, true, &pd);
 
 		_outlineMask.create(_dims.width(), _dims.height(), PixelFormat::createFormatCLUT8());
 		for (int y = 0; y < shape.h; y++)
@@ -175,7 +204,7 @@ bool MacButton::draw(bool forceRedraw) {
 		break;
 	}
 	case kRound:
-		primitives.drawRoundRect1(r, 4, _wm->_colorBlack, false, &pd);
+		drawPushButton(r, _wm->_colorBlack, false, &pd);
 		break;
 	case kRadio:
 		primitives.drawEllipse(r.left, r.top + 2, r.left + 11, r.top + 13, _wm->_colorBlack, false, &pd);

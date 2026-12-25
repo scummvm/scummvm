@@ -55,6 +55,8 @@ public:
 
 	void setHilite(bool hilite);
 	void setCheckBoxType(int type);
+	/** Push buttons of VideoWorks have larger corners and keep their frame when pressed. */
+	void setOldStyle(bool isOldStyle) { _isOldStyle = isOldStyle; }
 	void setCheckBoxAccess(int type) { _checkBoxAccess = type; }
 
 	/**
@@ -69,6 +71,7 @@ public:
 
 private:
 	void init();
+	void drawPushButton(const Common::Rect &r, uint32 color, bool filled, MacPlotData *pd);
 
 private:
 	MacButtonType _buttonType;
@@ -77,6 +80,7 @@ private:
 	bool _invertInner;
 	int _checkBoxType;
 	int _checkBoxAccess;
+	bool _isOldStyle = false;
 };
 
 } // End of namespace Graphics
