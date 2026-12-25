@@ -277,6 +277,20 @@ void Parallaction_br::freeFonts() {
 }
 
 
+static const int kFramesBeforeZone = 2;	// ADV.EXE 0x1065f and 0x10669, bigred 0xab8 and 0xacc
+
+// Scripts started along with a dialogue or a comment run before it, as they stop while it is shown
+void Parallaction_br::runJobsBeforeZone(ZonePtr z) {
+	if (z->_type != kZoneSpeak && z->_type != kZoneExamine)
+		return;
+
+	for (int i = 0; i < kFramesBeforeZone; i++) {
+		runJobs();
+		updateView();
+		_gfx->beginFrame();
+	}
+}
+
 void Parallaction_br::runPendingZones() {
 	ZonePtr z;
 
@@ -289,12 +303,15 @@ void Parallaction_br::runPendingZones() {
 	}
 
 	if (_activeZone) {
+		runJobsBeforeZone(_activeZone);
 		z = _activeZone;	// speak Zone or sound
 		_activeZone.reset();
 		runZone(z);
 	}
 
-	if (_activeZone2) {
+	// wait for the end of the dialogue or comment just started
+	if (_activeZone2 && _input->_inputMode == Input::kInputModeGame) {
+		runJobsBeforeZone(_activeZone2);
 		z = _activeZone2;	// speak Zone or sound
 		_activeZone2.reset();
 		runZone(z);

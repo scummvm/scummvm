@@ -320,6 +320,10 @@ void Parallaction::runGameFrame(int event) {
 		changeLocation();
 	}
 
+	runJobs();
+}
+
+void Parallaction::runJobs() {
 	_programExec->runScripts(_location._programs.begin(), _location._programs.end());
 	_char._ani->resetZ();
 	updateWalkers();

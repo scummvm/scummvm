@@ -408,6 +408,7 @@ public:
 protected:
 	void	runGame();
 	void	runGameFrame(int event);
+	void	runJobs();
 	void	runGuiFrame();
 	void	cleanupGui();
 	void	runDialogueFrame();
@@ -614,6 +615,7 @@ public:
 	void changeCharacter(const char *name) override;
 		void callFunction(uint index, void* parm) override;
 	void runPendingZones() override;
+	void runJobsBeforeZone(ZonePtr z);
 	void runZone(ZonePtr z) override;
 	void cleanupGame() override;
 	void updateWalkers() override;
