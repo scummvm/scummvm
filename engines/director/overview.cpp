@@ -722,6 +722,8 @@ void Window::startOverviewClips() {
 
 		Score *score = movie->getScore();
 		score->_haveInteractivity = false;
+		if (g_director->getVersion() >= 100 && movie->getCast()->_version < kFileVer100)	// VideoWorks movies have no tempo for Director
+			score->_frameTicks = 16;
 		if (!_overviewHasSound && !(clip->icon.flags & kOverviewNoSound) && hasSoundInScore(score)) {
 			_overviewHasSound = true;
 			_overviewSoundMovie = movie;

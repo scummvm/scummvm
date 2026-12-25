@@ -636,7 +636,7 @@ void Score::clearAutoPuppets() {
 
 // A jump applies the rates of the frames which it reads on its way, but not their delays and waits
 void Score::updateJumpTempo(uint32 prevFrameNumber) {
-	if (_curFrameNumber > _scoreCache.size())
+	if (_curFrameNumber > _scoreCache.size() || _movie->_isClip)
 		return;
 
 	// From D8 "go to the frame" keeps the frame as it is
@@ -677,9 +677,10 @@ void Score::updateNextFrameTime() {
 	if (isPuppet)
 		applyPuppetTempo();
 
-	const byte tempo = main.tempo;
+	// Clips of an overview keep the tempo of their file
+	const byte tempo = _movie->_isClip ? 0 : main.tempo;
 	const int16 tempoCuePoint = main.tempoCuePoint;
-	const int16 frameRate = main.getFrameRate(_version);
+	const int16 frameRate = _movie->_isClip ? 0 : main.getFrameRate(_version);
 	if (isPuppet)
 		main.tempo = 0;
 
