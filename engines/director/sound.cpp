@@ -1015,6 +1015,8 @@ bool SNDDecoder::processCommands(Common::SeekableReadStreamEndian &stream) {
 		if (cmd == 0x8050 || cmd == 0x8051) {
 			if (!processBufferCommand(stream))
 				return false;
+		} else if (cmd == 0) {	// nullCmd
+			stream.skip(6);
 		} else {
 			warning("SNDDecoder: Unsupported command: %d", cmd);
 			return false;
