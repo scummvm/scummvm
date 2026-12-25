@@ -410,6 +410,7 @@ struct DirectorPlotData {
 	uint32 findColor(byte r, byte g, byte b);
 	void setApplyColor();
 	uint32 preprocessColor(uint32 src);
+	uint32 mixColors(uint32 old, uint32 color, const byte *levels);
 	void inkBlitShape(Common::Rect &srcRect);
 	void inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask);
 

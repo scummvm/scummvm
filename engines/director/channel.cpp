@@ -268,6 +268,58 @@ Graphics::ManagedSurface *Channel::getSurface() {
 	}
 }
 
+// 0 shows nothing of the picture, 255 all of it. Black is opaque, each channel on its own in 32 bits
+static void convertMaskToLevels(Graphics::ManagedSurface *mask, const Common::Rect &rect, int depth) {
+	for (int y = rect.top; y < rect.bottom; y++) {
+		for (int x = rect.left; x < rect.right; x++) {
+			const uint32 pixel = mask->getPixel(x, y);
+			if (depth == 32) {
+				byte r, g, b;
+				mask->format.colorToRGB(pixel, r, g, b);
+				mask->setPixel(x, y, mask->format.RGBToColor(255 - r, 255 - g, 255 - b));
+			} else if (depth == 1) {
+				mask->setPixel(x, y, pixel ? 255 : 0);
+			} else {
+				mask->setPixel(x, y, pixel * 255 / ((1 << depth) - 1));
+			}
+		}
+	}
+}
+
+// Of the pixels in a row that become one, a smaller mask gets the lowest level on Windows,
+// the highest on the Mac. In 32 bits it is the average.
+static Graphics::Surface *scaleMaskLevels(const Graphics::ManagedSurface &mask, int w, int h, int depth) {
+	const bool useLowest = g_director->getPlatform() == Common::kPlatformWindows;
+	const int extra = depth < 8 && w < mask.w ? 1 : 0;	// Director looks at one pixel more
+	Graphics::Surface *result = new Graphics::Surface();
+	result->create(w, h, mask.format);
+	for (int y = 0; y < h; y++) {
+		const int srcY = y * mask.h / h;
+		for (int x = 0; x < w; x++) {
+			const int left = x * mask.w / w, right = MIN<int>(MAX(left + 1, (x + 1) * mask.w / w) + extra, mask.w);
+			const uint count = right - left;
+			uint sumR = 0, sumG = 0, sumB = 0;
+			uint32 value = mask.getPixel(left, srcY);
+			for (int srcX = left; srcX < right; srcX++) {
+				const uint32 level = mask.getPixel(srcX, srcY);
+				if (mask.format.bytesPerPixel == 1) {
+					value = useLowest ? MIN(value, level) : MAX(value, level);
+				} else {
+					byte r, g, b;
+					mask.format.colorToRGB(level, r, g, b);
+					sumR += r;
+					sumG += g;
+					sumB += b;
+				}
+			}
+			if (mask.format.bytesPerPixel > 1)
+				value = mask.format.RGBToColor((sumR + count - 1) / count, (sumG + count - 1) / count, (sumB + count - 1) / count);
+			result->setPixel(x, y, value);
+		}
+	}
+	return result;
+}
+
 const Graphics::Surface *Channel::getMask(bool forceMatte) {
 	if (!_sprite->_cast || _sprite->_spriteType == kTextSprite)
 		return nullptr;
@@ -303,8 +355,10 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				return noMask;
 			}
 			BitmapCastMember *bitmap = (BitmapCastMember *)member;
-			if (bitmap->_bitsPerPixel != 1) {
-				warning("Channel::getMask(): Requested cast mask %s, but bitmap isn't 1bpp", maskID.asString().c_str());
+			const int depth = bitmap->_bitsPerPixel;
+			// Deeper masks blend the picture. They came with Director 7, but not for older movies
+			if (depth != 1 && (g_director->getVersion() < 700 || g_director->getCurrentMovie()->hasInkLimitations() || depth == 16)) {
+				warning("Channel::getMask(): Requested cast mask %s, but bitmap has %d bpp", maskID.asString().c_str(), depth);
 				return noMask;
 			}
 
@@ -321,7 +375,8 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				if (isBitmap)
 					bbox = _sprite->_cast->getBbox();
 				// create new mask surface
-				_mask = new Graphics::ManagedSurface(bbox.width(), bbox.height());
+				const Graphics::Surface &maskSurface = bitmap->_picture->_surface;
+				_mask = new Graphics::ManagedSurface(bbox.width(), bbox.height(), maskSurface.format);
 				// get the bounding box of the mask image (origin at registration offset)
 				Common::Rect destRect = bitmap->getBbox();
 				// get position of channel's registration offset (origin at top left)
@@ -335,9 +390,10 @@ const Graphics::Surface *Channel::getMask(bool forceMatte) {
 				Common::Rect srcRect = destRect;
 				srcRect.translate(-destOrigin.x, -destOrigin.y);
 				debugC(8, kDebugImages, "Channel::getMask(): cast mask %s, orig %dx%d, dest %dx%d, crop %d,%d %dx%d",  maskID.asString().c_str(), bitmap->_picture->_surface.w, bitmap->_picture->_surface.h, bbox.width(), bbox.height(), destRect.left, destRect.top, destRect.width(), destRect.height());
-				_mask->copyRectToSurface(bitmap->_picture->_surface, destRect.left, destRect.top, srcRect);
+				_mask->copyRectToSurface(maskSurface, destRect.left, destRect.top, srcRect);
+				convertMaskToLevels(_mask, destRect, depth);
 				if (!stretchedRect.isEmpty() && _mask->getBounds() != stretchedRect) {
-					Graphics::Surface *stretched = _mask->rawSurface().scale(stretchedRect.width(), stretchedRect.height());
+					Graphics::Surface *stretched = depth == 1 ? _mask->rawSurface().scale(stretchedRect.width(), stretchedRect.height()) : scaleMaskLevels(*_mask, stretchedRect.width(), stretchedRect.height(), depth);
 					_mask->copyFrom(*stretched);
 					stretched->free();
 					delete stretched;

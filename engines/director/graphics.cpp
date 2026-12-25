@@ -974,6 +974,21 @@ void DirectorPlotData::inkBlitShape(Common::Rect &srcRect) {
 	drawnPixels = nullptr;
 }
 
+// Mixes the old color with the new one, with the level of the mask for each channel
+uint32 DirectorPlotData::mixColors(uint32 old, uint32 color, const byte *levels) {
+	byte oldRGB[3], rgb[3];
+	if (dst->format.bytesPerPixel == 1) {
+		d->_wm->getPaletteEntry(old, oldRGB[0], oldRGB[1], oldRGB[2]);
+		d->_wm->getPaletteEntry(color, rgb[0], rgb[1], rgb[2]);
+	} else {
+		dst->format.colorToRGB(old, oldRGB[0], oldRGB[1], oldRGB[2]);
+		dst->format.colorToRGB(color, rgb[0], rgb[1], rgb[2]);
+	}
+	for (int i = 0; i < 3; i++)
+		rgb[i] = levels[i] ? (oldRGB[i] * (255 - levels[i]) + rgb[i] * levels[i]) >> 8 : oldRGB[i];
+	return findColor(rgb[0], rgb[1], rgb[2]);
+}
+
 void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Surface *mask) {
 	if (!srf)
 		return;
@@ -1019,6 +1034,8 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 	// Director 4 for Windows combines the pixels under a mask with the background color
 	isMaskColored = mask && ink == kInkTypeMask && d->getPlatform() == Common::kPlatformWindows && d->getVersion() < 500;
 
+	const bool hasLevels = mask && ink == kInkTypeMask;
+
 	srcPoint.y = abs(srcRect.top - destRect.top);
 	for (int i = 0; i < destRect.height(); i++, srcPoint.y++) {
 		srcPoint.x = abs(srcRect.left - destRect.left);
@@ -1041,7 +1058,23 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 			if (srfMask && (srcPoint.x >= srfMask->w))
 				continue;
 
-			if (!(mask || srfMask) || (msk && (*msk++))) {
+			byte levels[3] = { 255, 255, 255 };
+			if (hasLevels) {
+				if (srcPoint.x >= mask->w || srcPoint.y >= mask->h)
+					continue;
+				const uint32 level = mask->getPixel(srcPoint.x, srcPoint.y);
+				if (mask->format.bytesPerPixel == 1)
+					levels[0] = levels[1] = levels[2] = level;
+				else
+					mask->format.colorToRGB(level, levels[0], levels[1], levels[2]);
+				if (!levels[0] && !levels[1] && !levels[2])
+					continue;
+			}
+			const bool isOpaque = levels[0] == 255 && levels[1] == 255 && levels[2] == 255;
+			const Common::Point dstPoint(destRect.left + j, destRect.top + i);
+			const uint32 old = isOpaque ? 0 : dst->getPixel(dstPoint.x, dstPoint.y);
+
+			if (!(mask || srfMask) || hasLevels || (msk && (*msk++))) {
 				if (d->_wm->_pixelformat.bytesPerPixel == 1) {
 					primitives->drawPoint(destRect.left + j, destRect.top + i,
 										preprocessColor(*((byte *)srf->getBasePtr(srcPoint.x, srcPoint.y))), this);
@@ -1052,6 +1085,9 @@ void DirectorPlotData::inkBlitSurface(Common::Rect &srcRect, const Graphics::Sur
 					primitives->drawPoint(destRect.left + j, destRect.top + i,
 										preprocessColor(*((uint32 *)srf->getBasePtr(srcPoint.x, srcPoint.y))), this);
 				}
+
+				if (!isOpaque)
+					dst->setPixel(dstPoint.x, dstPoint.y, mixColors(old, dst->getPixel(dstPoint.x, dstPoint.y), levels));
 			}
 		}
 	}
