@@ -641,10 +641,14 @@ void Sprite::getQuad(double *quad) const {
 		return;
 	}
 
+	turnRect(getUndistortedBbox(), _startPoint, quad);
+}
+
+void Sprite::turnRect(const Common::Rect &rect, const Common::Point &center, double *quad) const {
 	int rotation = 0, skew = 0;
 	if (isDistorted())
 		getAngles(rotation, skew);
-	turnRect(getUndistortedBbox(), _startPoint, rotation, skew, quad);
+	Director::turnRect(rect, center, rotation, skew, quad);
 }
 
 void Sprite::setQuad(const double *quad) {
@@ -688,7 +692,7 @@ void Sprite::scaleToBbox(const Common::Rect &rect) {
 	box.translate(_startPoint.x - x * _width / w, _startPoint.y - y * _height / h);
 
 	double quad[8];
-	turnRect(box, _startPoint, _angleRot, _angleSkew, quad);
+	Director::turnRect(box, _startPoint, _angleRot, _angleSkew, quad);
 	box = getQuadBounds(quad);
 	const int boxW = MAX<int>(box.width(), 1), boxH = MAX<int>(box.height(), 1);
 	const double scaleX = (double)rect.width() / boxW, scaleY = (double)rect.height() / boxH;

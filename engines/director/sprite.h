@@ -172,6 +172,8 @@ public:
 	bool isDistorted() const;
 	void getQuad(double *quad) const;
 	void setQuad(const double *quad);
+	// The corners of a rectangle turned like this sprite
+	void turnRect(const Common::Rect &rect, const Common::Point &center, double *quad) const;
 	Common::Rect getUndistortedBbox() const;
 	static Common::Rect getQuadBounds(const double *quad);
 	void setBbox(int l, int t, int r, int b);

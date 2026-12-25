@@ -104,6 +104,12 @@ bool FilmLoopCastMember::isModified() {
 	return false;
 }
 
+// Rounds to the nearest pixel
+static int scaleEdge(int pos, int to, int from) {
+	const int scaled = pos * to, divisor = MAX(from, 1);
+	return (scaled + (scaled < 0 ? -divisor : divisor) / 2) / divisor;
+}
+
 Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, uint frame) {
 
 	_subchannels.clear();
@@ -129,14 +135,7 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 			bbox.top + bbox.height()/2,
 			bbox.width(), bbox.height());
 
-	bool needToScale = (bbox.width() != _initialRect.width() || bbox.height() != _initialRect.height());
-	float scaleX = 1.0f;
-	float scaleY = 1.0f;
-
-	if (needToScale) {
-		scaleX = (float)bbox.width() / _initialRect.width();
-		scaleY = (float)bbox.height() / _initialRect.height();
-	}
+	const bool needToScale = (bbox.width() != _initialRect.width() || bbox.height() != _initialRect.height());
 
 	// copy the sprites in order to the list
 	for (auto &iter : spriteIds) {
@@ -152,18 +151,27 @@ Common::Array<Channel> *FilmLoopCastMember::getSubChannels(Common::Rect &bbox, u
 				src._startPoint.x, src._startPoint.y, src._width, src._height);
 
 		// translate sprite relative to the global bounding box
-		Common::Point widgetDelta(src._startPoint.x - _initialRect.left, src._startPoint.y - _initialRect.top);
 		if (needToScale) {
-			src._startPoint.x = widgetDelta.x * scaleX + bbox.left;
-			src._startPoint.y = widgetDelta.y * scaleY + bbox.top;
-			src._width = src._width * scaleX;
-			src._height = src._height * scaleY;
-			src._stretch = true;
+			const Common::Rect old = src.getUndistortedBbox();
+			const Common::Rect box(scaleEdge(old.left - _initialRect.left, bbox.width(), _initialRect.width()) + bbox.left,
+				scaleEdge(old.top - _initialRect.top, bbox.height(), _initialRect.height()) + bbox.top,
+				scaleEdge(old.right - _initialRect.left, bbox.width(), _initialRect.width()) + bbox.left,
+				scaleEdge(old.bottom - _initialRect.top, bbox.height(), _initialRect.height()) + bbox.top);
+			if (src.isDistorted()) {
+				// It is turned after the scaling
+				const Common::Point center(box.left + (src._startPoint.x - old.left) * bbox.width() / MAX<int>(_initialRect.width(), 1),
+					box.top + (src._startPoint.y - old.top) * bbox.height() / MAX<int>(_initialRect.height(), 1));
+				double quad[8];
+				src.turnRect(box, center, quad);
+				src.setQuad(quad);
+			} else {
+				src.setBbox(box.left, box.top, box.right, box.bottom);
+			}
 
 			debugC(5, kDebugImages, ", scaled: %d,%d %dx%d", src._startPoint.x, src._startPoint.y, src._width, src._height);
 		} else {
-			src._startPoint.x = widgetDelta.x + bbox.left;
-			src._startPoint.y = widgetDelta.y + bbox.top;
+			src._startPoint.x += bbox.left - _initialRect.left;
+			src._startPoint.y += bbox.top - _initialRect.top;
 
 			debugC(5, kDebugImages, ", no scaling");
 		}
