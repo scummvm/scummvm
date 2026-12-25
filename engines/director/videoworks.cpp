@@ -591,7 +591,7 @@ Common::String VWTranslator::expression(const Common::String &text) {
 	static const char *const secondTimers[] = { "timer", "lastclick", "lastroll", "lastevent", "lastkey" };
 	static const char *const functions[][2] = { { "rnd", "random" }, { "numtostring", "string" }, { "stringtonum", "value" } };
 	static const char *const spriteProps[][2] = { { "spriteh", "locH" }, { "spritev", "locV" }, { "spriteid", "castNum" },
-		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" } };
+		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" }, { "spriteactor", "type" } };
 
 	Common::String res;
 	uint pos = 0;
@@ -707,7 +707,7 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			}
 			continue;
 		}
-		if (word == "check" || word == "cast") {
+		if (word == "check" || word == "cast" || word == "selcast") {
 			// Only with a fixed member
 			const size_t end = text.findFirstOf(')', pos);
 			if (end == Common::String::npos)
@@ -721,7 +721,10 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			if (!isVWCastName(member))
 				return "";
 			const int id = getVWCastNumber(member);
-			res += word == "cast" ? Common::String::format("the text of cast %d", id) : variable(Common::String::format("vwCheck_%d", id));
+			if (word == "selcast")		// The marked text, only one field can have it
+				res += "the selection";
+			else
+				res += word == "cast" ? Common::String::format("the text of cast %d", id) : variable(Common::String::format("vwCheck_%d", id));
 			pos = end + 1;
 			continue;
 		}
