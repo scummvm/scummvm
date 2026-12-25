@@ -1262,8 +1262,9 @@ void MacWindowManager::removeMarked() {
 		removeFromWindowList(*it);
 		if (_lockedWidget == *it)
 			_lockedWidget = nullptr;
+		if (_activeWindow == (*it)->getId())
+			_activeWindow = -1;
 		delete *it;
-		_activeWindow = -1;
 		_fullRefresh = true;
 	}
 	_windowsToRemove.clear();
