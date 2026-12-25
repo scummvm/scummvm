@@ -109,6 +109,8 @@ public:
 				continue;
 			renderLine(child->startOffset);
 			child->accept(this);
+			if (child->isStatement)
+				ImGui::NewLine();
 		}
 		ImGui::PopStyleVar();
 		return true;
