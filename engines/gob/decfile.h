@@ -29,10 +29,13 @@
 #define GOB_DECFILE_H
 
 #include "common/system.h"
+#include "common/array.h"
+#include "common/ptr.h"
 
 namespace Common {
 	class String;
 	class SeekableReadStreamEndian;
+	struct Rect;
 }
 
 namespace Gob {
@@ -40,6 +43,7 @@ namespace Gob {
 class GobEngine;
 class Surface;
 class CMPFile;
+class CMPFileProvider;
 
 /** A DEC file, describing a "decal" (background).
  *
@@ -51,14 +55,21 @@ class CMPFile;
 class DECFile {
 public:
 	DECFile(GobEngine *vm, const Common::String &fileName,
-	        uint16 width, uint16 height, uint8 bpp = 1);
-	~DECFile();
+	        uint16 width, uint16 height, uint8 bpp = 1, CMPFileProvider *sheets = nullptr);
 
 	/** Draw the background, including all default layer parts. */
-	void draw(Surface &dest) const;
+	void draw(Surface &dest, uint16 scene = 0) const;
 
 	/** Explicitly draw the backdrop. */
-	void drawBackdrop(Surface &dest) const;
+	void drawBackdrop(Surface &dest, int16 x = 0, int16 y = 0) const;
+
+	/** Draw this scene's parts in their native priority order. */
+	void drawParts(Surface &dest, uint16 scene = 0) const;
+
+	/** Restore the foreground intersecting an actor's area after drawing it. */
+	void drawForeground(Surface &dest, uint16 scene, const Common::Rect &area, int16 depth) const;
+
+	bool setPartX(uint16 scene, uint16 part, int16 x);
 
 	/** Explicitly draw a layer part. */
 	void drawLayer(Surface &dest, uint16 layer, uint16 part,
@@ -68,14 +79,17 @@ private:
 	struct Part {
 		uint8 layer;
 		uint8 part;
+		uint8 priority;
 
 		uint16 x;
 		uint16 y;
 		bool transp;
 	};
 
-	typedef Common::Array<CMPFile *> LayerArray;
+	typedef Common::SharedPtr<const CMPFile> Layer;
+	typedef Common::Array<Layer>     LayerArray;
 	typedef Common::Array<Part>      PartArray;
+	typedef Common::Array<PartArray> SceneArray;
 
 	GobEngine *_vm;
 
@@ -85,19 +99,17 @@ private:
 
 	byte _hasPadding;
 
-	CMPFile *_backdrop;
+	Layer _backdrop;
 
 	LayerArray _layers;
-	PartArray  _parts;
+	SceneArray _scenes;
 
 
-	void load(Common::SeekableReadStreamEndian &dec, const Common::String &fileName);
+	void load(Common::SeekableReadStreamEndian &dec, const Common::String &fileName, CMPFileProvider *sheets);
 
-	void loadBackdrop(Common::SeekableReadStreamEndian &dec);
+	Layer loadLayer(Common::SeekableReadStreamEndian &dec, CMPFileProvider *sheets);
 
-	CMPFile *loadLayer(Common::SeekableReadStreamEndian &dec);
-
-	void loadParts(Common::SeekableReadStreamEndian &dec);
+	void loadParts(PartArray &parts, Common::SeekableReadStreamEndian &dec);
 	void loadPart(Part &part, Common::SeekableReadStreamEndian &dec);
 };
 

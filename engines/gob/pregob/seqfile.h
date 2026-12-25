@@ -30,7 +30,7 @@
 
 #include "common/system.h"
 #include "common/array.h"
-#include "common/list.h"
+#include "common/ptr.h"
 
 #include "gob/util.h"
 
@@ -60,14 +60,18 @@ public:
 	SEQFile(GobEngine *vm, const Common::String &fileName);
 	virtual ~SEQFile();
 
-	/** Play the SEQ.
-	 *
-	 *  @param abortable If true, end playback on any user input.
-	 *  @param endFrame  The frame on where to end, or 0xFFFF for infinite playback.
-	 *  @param frameRate The frame rate at which to play the SEQ, or 0 for playing at
-	 *                   the speed the SEQ itself wants to.
-	 */
-	void play(bool abortable = true, uint16 endFrame = 0xFFFF, uint16 frameRate = 0);
+	/** Start playback if there are keys. Zero uses the rate in the SEQ header. */
+	bool beginPlay(uint16 frameRate = 0);
+	bool stepPlay();
+	/** Return whether playback was active and its previous rate was restored. */
+	bool endPlay();
+	bool isAborted() const { return _abortPlay; }
+	void resumePlay() { _abortPlay = false; }
+
+	/** Yield after the current publication without repeating its effects. */
+	void suspendPlay() { _suspended = true; }
+	bool isSuspended() const { return _suspended; }
+	bool hasPublishedFrame() const { return _framePublished; }
 
 
 protected:
@@ -80,17 +84,10 @@ protected:
 	/** Seek to a specific frame. */
 	void seekFrame(uint16 frame);
 
-	/** Add a frame loop. */
-	uint addLoop(uint16 startFrame, uint16 endFrame, uint16 loopCount);
-
-	/** Skip a frame loop. */
-	void skipLoop(uint loopID);
-
-	/** Delete a frame loop. */
-	void delLoop(uint loopID);
-
 	/** Ends SEQ playback. */
 	void abortPlay();
+
+	virtual void waitFrame();
 
 	/** Callback for special frame events. */
 	virtual void handleFrameEvent();
@@ -111,8 +108,6 @@ private:
 
 	/** A key for playing an object animation. */
 	struct AnimationKey {
-		uint object; ///< The object this key belongs to.
-
 		uint16 frame; ///< Frame the change is to happen.
 
 		const ANIFile *ani; ///< The ANI to use.
@@ -132,45 +127,31 @@ private:
 		int16 order; ///< The current drawing order.
 	};
 
-	/** A frame loop. */
-	struct Loop {
-		uint16 startFrame;
-		uint16 endFrame;
-
-		uint16 loopCount;
-		uint16 currentLoop;
-
-		bool empty;
-	};
-
-	typedef Common::Array<DECFile *> Backgrounds;
-	typedef Common::Array<ANIFile *> Animations;
+	typedef Common::Array<Common::SharedPtr<const DECFile> > Backgrounds;
+	typedef Common::Array<Common::SharedPtr<const ANIFile> > Animations;
 
 	typedef Common::Array<BackgroundKey> BackgroundKeys;
 	typedef Common::Array<AnimationKey>  AnimationKeys;
-
-	typedef Common::List<Object> Objects;
-
-	typedef Common::Array<Loop> Loops;
 
 
 	uint16 _frame;     ///< The current frame.
 	bool   _abortPlay; ///< Was the end of the playback requested?
 
-	uint16 _frameRate;
+	int16 _authoredFrameRate;
+	int16 _savedFrameRate;
+	bool _playing;
+	bool _framePublished, _suspended;
+	// Consumed keys stay consumed across frame-word wraparound.
+	uint _nextBackgroundKey;
+	uint _nextAnimationKey[kObjectCount];
 
 	Backgrounds _backgrounds; ///< All backgrounds in this SEQ.
 	Animations  _animations;  ///< All animations in this SEQ.
 
 	BackgroundKeys _bgKeys;   ///< The background change keyframes.
-	AnimationKeys  _animKeys; ///< The animation change keyframes.
+	AnimationKeys _animKeys[kObjectCount]; ///< The keys in each original object track.
 
 	Object _objects[kObjectCount]; ///< The managed animation objects.
-
-	Loops _loops;
-
-	/** Whether the playback should be abortable by user input. */
-	bool _abortable;
 
 
 	// -- Loading helpers --
@@ -184,13 +165,10 @@ private:
 	void playFrame();
 
 	/** Get a list of objects ordered by drawing order. */
-	Objects getOrderedObjects();
+	uint getOrderedObjects(Object *objects[kObjectCount]);
 
 	void clearAnims(); ///< Remove all animation frames.
 	void drawAnims();  ///< Draw the animation frames.
-
-	/** Look if we can compact the loop array. */
-	void cleanLoops();
 };
 
 } // End of namespace Gob

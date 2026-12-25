@@ -25,41 +25,38 @@
  *
  */
 
-#ifndef GOB_PREGOB_ONCEUPON_CHARGENCHILD_H
-#define GOB_PREGOB_ONCEUPON_CHARGENCHILD_H
+#ifndef GOB_PREGOB_ONCEUPON_RUNTIME_CLOCK_H
+#define GOB_PREGOB_ONCEUPON_RUNTIME_CLOCK_H
 
-#include "common/system.h"
-
-#include "gob/aniobject.h"
+#include "common/scummsys.h"
 
 namespace Gob {
 
-class Surface;
-class ANIFile;
+class GobEngine;
 
 namespace OnceUpon {
 
-/** The child running around on the character generator screen. */
-class CharGenChild : public ANIObject {
+/** Once Upon's gameplay epoch; menus and nested engine pauses stop it once. */
+class RuntimeClock {
 public:
-	enum Sound {
-		kSoundNone = 0,
-		kSoundWalk    ,
-		kSoundJump
-	};
+	explicit RuntimeClock(GobEngine *vm);
+	uint32 now() const;
+	void pause();
+	void resume();
+	bool paused() const { return _pauseDepth != 0; }
+	uint16 speed() const { return _speed; }
+	/** Begin a fresh scene epoch without changing an outer modal pause. */
+	void restart();
 
-	CharGenChild(const ANIFile &ani);
-	~CharGenChild() override;
-
-	/** Advance the animation to the next frame. */
-	void advance() override;
-
-	/** Should we play a sound right now? */
-	Sound shouldPlaySound() const;
+private:
+	GobEngine *_vm;
+	mutable uint32 _time, _lastWall;
+	mutable uint16 _speed;
+	uint _pauseDepth;
 };
 
 } // End of namespace OnceUpon
 
 } // End of namespace Gob
 
-#endif // GOB_PREGOB_ONCEUPON_CHARGENCHILD_H
+#endif // GOB_PREGOB_ONCEUPON_RUNTIME_CLOCK_H

@@ -28,318 +28,370 @@
 #ifndef GOB_PREGOB_ONCEUPON_ONCEUPON_H
 #define GOB_PREGOB_ONCEUPON_ONCEUPON_H
 
-#include "common/system.h"
+#include "common/list.h"
+#include "common/ptr.h"
 #include "common/str.h"
 
+#include "gob/detection/detection.h"
 #include "gob/pregob/pregob.h"
+#include "gob/sound/sounddesc.h"
 
-#include "gob/pregob/onceupon/stork.h"
+#include "gob/pregob/onceupon/checkpoint.h"
+#include "gob/pregob/onceupon/input.h"
+#include "gob/pregob/onceupon/palette.h"
+#include "gob/pregob/onceupon/reading.h"
+#include "gob/pregob/onceupon/runtime_clock.h"
+#include "gob/pregob/onceupon/scene.h"
+
+#ifdef USE_TTS
+#include "gob/pregob/onceupon/tts.h"
+#endif
 
 namespace Gob {
 
-class Surface;
+class ANIFile;
 class Font;
-
-class ANIObject;
+class GCTFile;
+class SEQFile;
+class Surface;
 
 namespace OnceUpon {
 
+class Assets;
+class BossEncounter;
+class CastleEncounter;
+class CharacterCreation;
+class DwellingSearch;
+class Ending;
+class Forest;
+class HouseChoice;
+class Parents;
+class StoryText;
+class Title;
+
 class OnceUpon : public PreGob {
 public:
-	/** Number of languages we support. */
 	static const uint kLanguageCount = 5;
 
-
-	OnceUpon(GobEngine *vm);
+	explicit OnceUpon(GobEngine *vm);
 	~OnceUpon() override;
+	void run() override;
+	void handleMouseDown(int16 x, int16 y, MouseButtons buttons) override;
+	void handleFocusLost() override;
+	bool handleKeyEvent(const Common::Event &event) override;
+	void pauseChanged(bool paused, uint32 duration) override;
+	bool canSaveGameState(Common::U32String *msg = nullptr) const override;
+	bool canLoadGameState(Common::U32String *msg = nullptr) const override;
+	Common::Error saveGameStream(Common::WriteStream &stream, bool isAutosave = false) const override;
+	Common::Error loadGameStream(Common::SeekableReadStream &stream) override;
 
-
-protected:
-	/** A description of a menu button. */
+private:
 	struct MenuButton {
-		bool needDraw; ///< Does the button need drawing?
+		bool needDraw;
 
-		int16 left;   ///< Left   coordinate of the button.
-		int16 top;    ///< Top    coordinate of the button.
-		int16 right;  ///< Right  coordinate of the button.
-		int16 bottom; ///< Bottom coordinate of the button.
+		int16 left;
+		int16 top;
+		int16 right;
+		int16 bottom;
 
-		int16 srcLeft;   ///< Left  coordinate of the button's sprite.
-		int16 srcTop;    ///< Top   coordinate of the button's sprite.
-		int16 srcRight;  ///< Right coordinate of the button's sprite.
-		int16 srcBottom; ///< Right coordinate of the button's sprite.
+		int16 srcLeft;
+		int16 srcTop;
+		int16 srcRight;
+		int16 srcBottom;
 
-		int16 dstX; ///< Destination X coordinate of the button's sprite.
-		int16 dstY; ///< Destination Y coordinate of the button's sprite.
+		int16 dstX;
+		int16 dstY;
 
-		uint id; ///< The button's ID.
-	};
-
-	/** Parameters for the stork section. */
-	struct StorkParam {
-		const char *backdrop; ///< Backdrop image file.
-
-		uint  houseCount;         ///< Number of houses.
-		const MenuButton *houses; ///< House button definitions.
-
-		const Stork::BundleDrop *drops; ///< The bundle drop parameters.
+		uint id;
 	};
 
 	void init();
 	void deinit();
 
-	/** Handle the copy protection.
-	 *
-	 *  @param  colors    Colors the copy protection animals can be.
-	 *  @param  shapes    The shape that's the correct answer for each animal in each color.
-	 *  @param  obfuscate Extra obfuscate table. correctShape = shapes[colors][obfuscate[animal]].
-	 *  @return true if the user guessed the correct shape, false otherwise.
-	 */
-	bool doCopyProtection(const uint8 colors[7], const uint8 shapes[7 * 20], const uint8 obfuscate[4]);
+	bool doCopyProtection();
+	bool cmd_cpSolve(int argc, const char **argv);
+	void doStartMenu();
+	const MenuButton &animalNamesButton() const;
 
-	/** Show the intro. */
-	void showIntro();
+	bool prepareStartupLoad();
+	void runStory();
 
-	/** Handle the start menu.
-	 *
-	 *  @param animalsButton Definition of the menu button that leads to the animal names screen. Can be 0.
-	 *  @param animalCount   Number of animals in the animal names screen.
-	 *  @param animalButtons Definition of the buttons that make up the animals in the animal names screen.
-	 *  @param animalNames   File prefixes for the name of each animal.
-	 */
-	void doStartMenu(const MenuButton *animalsButton, uint animalCount,
-	                 const MenuButton *animalButtons, const char * const *animalNames);
+	friend class DwellingSearch;
+	friend class Forest;
+	friend class Encounter;
+	friend class CastleEncounter;
+	friend class BossEncounter;
+	friend class StoryText;
+	friend class Ending;
+	friend class HouseChoice;
+	friend class CharacterCreation;
+	friend class Title;
+	friend class Parents;
 
-	/** Play the game proper. */
-	void playGame();
-
-
-	/** Return the parameters for the stork section. */
-	virtual const StorkParam &getStorkParameters() const = 0;
-
-
-private:
-	/** All actions a user can request in a menu. */
 	enum MenuAction {
-		kMenuActionNone = 0, ///< No action.
-		kMenuActionAnimals , ///< Do the animal names.
-		kMenuActionPlay    , ///< Play the game.
-		kMenuActionRestart , ///< Restart the section.
-		kMenuActionMainMenu, ///< Go to the main menu.
-		kMenuActionQuit      ///< Quit the game.
+		kMenuActionNone = 0,
+		kMenuActionAnimals,
+		kMenuActionPlay,
+		kMenuActionSave,
+		kMenuActionLoad,
+		kMenuActionSkipRoom,
+		kMenuActionRestart,
+		kMenuActionMainMenu,
+		kMenuActionQuit
 	};
 
-	/** Difficulty levels. */
-	enum Difficulty {
-		kDifficultyBeginner     = 0,
-		kDifficultyIntermediate = 1,
-		kDifficultyAdvanced     = 2,
-		kDifficultyCount
-	};
-
-	/** The different sounds common in the game. */
 	enum Sound {
 		kSoundClick = 0,
-		kSoundStork    ,
-		kSoundJump     ,
+		kSoundCourier,
+		kSoundJump,
+		kSoundReward,
 		kSoundCount
 	};
 
-	/** Action the character generation wants us to take. */
-	enum CharGenAction {
-		kCharGenDone    = 0, ///< Created a character, move on.
-		kCharGenAbort      , ///< Aborted the character generation.
-		kCharGenRestart      ///< Restart the character generation.
-	};
-
-	/** A complete screen backup. */
 	struct ScreenBackup {
-		Surface *screen; ///< Screen contents.
-		int palette;     ///< Screen palette.
+		Common::ScopedPtr<Surface> screen;
+		Palette::State palette; ///< Target and visible color roles.
 
-		bool changedCursor; ///< Did we change the cursor?
-		bool cursorVisible; ///< Was the cursor visible?
+		bool cursorVisible;
 
 		ScreenBackup();
 		~ScreenBackup();
 	};
 
+	// Host reading timeout; active narration can keep a published page visible.
+	static const uint32 kGCTDelay = 12000;
 
-	/** The number of game sections. */
-	static const int kSectionCount = 15;
+	static const MenuButton kMainMenuDifficultyButton[];
+	static const MenuButton kSectionButtons[];
+	static const MenuButton kIngameButtons[];
 
-	static const MenuButton kMainMenuDifficultyButton[]; ///< Difficulty buttons.
-	static const MenuButton kSectionButtons[];           ///< Section buttons.
+	static const MenuButton kAbracadabraAnimalsButtons;
+	static const MenuButton kAbracadabraAnimalButtons[10];
+	static const char *kAbracadabraAnimalNames[10];
+	static const MenuButton kBabaYagaAnimalsButtons;
+	static const MenuButton kBabaYagaAnimalButtons[10];
+	static const char *kBabaYagaAnimalNames[10];
+	static const MenuButton kAnimalNamesBack;
+	static const MenuButton kLanguageButtons[];
 
-	static const MenuButton kIngameButtons[];            ///< Ingame menu buttons.
-
-	static const MenuButton kAnimalNamesBack;   ///< "Back" button in the animal names screens.
-	static const MenuButton kLanguageButtons[]; ///< Language buttons in the animal names screen.
-
-	static const MenuButton kSectionStorkHouses[];
-
-	static const MenuButton kCharGenHeadButtons[];
-	static const MenuButton kCharGenHeads[];
-	static const MenuButton kCharGenHairButtons[];
-	static const MenuButton kCharGenJacketButtons[];
-	static const MenuButton kCharGenTrousersButtons[];
-	static const MenuButton kCharGenNameEntry[];
-
-	/** All general game sounds we know about. */
 	static const char *kSound[kSoundCount];
 
-
-	static const AnimProperties kClownAnimations[];
-	static const AnimProperties kTitleAnimation;
-	static const AnimProperties kSectionStorkAnimations[];
-	static const AnimProperties kSectionEndAnimations[];
-
-
-	/** Function pointer type for a section handler. */
-	typedef bool (OnceUpon::*SectionFunc)();
-	/** Section handler function. */
-	static const SectionFunc kSectionFuncs[kSectionCount];
-
-
-	/** Did we open the game archives? */
 	bool _openedArchives;
+	int8 _protectionAnswer;
 
-	// Fonts
-	Font *_jeudak;
-	Font *_lettre;
 	Font *_plettre;
 	Font *_glettre;
 
-	/** The current palette. */
-	int _palette;
+	Palette _palette;
 
 	bool _quit; ///< Did the user request a normal game quit?
 
-	Difficulty _difficulty; ///< The current difficulty.
-	int        _section;    ///< The current game section.
+	/** Each dwelling keeps its animation frames between visits. */
+	struct DwellingHotspots {
+		int16 cabin[13], castle[11];
+		DwellingHotspots();
+	};
 
-	Common::String _name; ///< The name of the child.
+	Common::ScopedPtr<Assets> _assets;
+	RuntimeClock _clock;
+	uint32 _frameStart, _menuFrameStart;
+	DwellingHotspots _dwellingHotspots;
+	Progress _progress;
+	Common::ScopedPtr<Section> _scene;
+	SceneKind _sceneKind;
+	int16 _sceneFrameRate;
 
-	uint8 _house;
+	struct Activation {
+		int16 x, y;
+		MouseButtons buttons;
+	};
+	enum RightPress { kRightUnqueued, kRightQueued, kRightIgnored };
 
-	uint8 _head;
-	uint8 _colorHair;
-	uint8 _colorJacket;
-	uint8 _colorTrousers;
+	struct SceneInput {
+		int16 x, y, key;
+		MouseButtons buttons;
+		uint32 keys, pressed;
+		bool activation, awaitingRelease;
 
+		bool selected() const { return activation || (pressed & kActionConfirm); }
+		bool menu() const { return (pressed & kActionMenu) || buttons == kMouseButtonsRight || key == kKeyEscape; }
+	};
+	enum InputPolicy {
+		kSceneInput = 0,
+		kWaitNameMouseRelease = 1,
+		kFlushCharacters = 2
+	};
+	SceneInput readSceneInput(uint policy = kSceneInput);
+	ReadingPage _page;
+	uint32 readPagePresses(int16 key = 0);
+	void openPreparedPage();
+	void publishPreparedPage();
+
+	enum YieldPoint { kNotYielded, kInputYield, kMovieYield };
+	YieldPoint _yield;
+	enum IntroStage { kIntroLoading, kIntroQuote, kIntroTitle, kIntroGameTitle, kIntroReady, kIntroDone };
+	IntroStage _introStage;
+	Checkpoint _checkpoint;
+	Common::ScopedPtr<Checkpoint> _pendingRestore;
+	bool _initialized;
+	SoundDesc _commonSounds[kSoundCount];
+	void playSample(SoundDesc &sample, int16 repeats);
+	void replaceSample(SoundDesc &sample, int16 repeats);
+	void playSound(Sound sound);
+	bool _paused;
+	bool _selectionCursor;
+	const ANIFile *_actionCursorANI;
+	uint16 _actionCursorAnimation, _actionCursorFrame;
+	int16 _actionCursorX, _actionCursorY;
+	bool _acceptActivations;
+	bool _freshInput;
+	RightPress _rightPress;
+	KeyboardInput _keyboard;
+	Common::List<Activation> _activations;
+	bool _menuInputActive;
+	MouseButtons _menuHeld, _menuIgnoredButtons;
+#ifdef USE_TTS
+	Narration _narration;
+	// Publication requests are transient, never continuation state.
+	Common::String _menuWords;
+	bool _menuNarrationPending;
+#endif
 
 	// -- General helpers --
 
-	void setGamePalette(uint palette); ///< Set a game palette.
-	void setGameCursor();              ///< Set the default game cursor.
+#ifdef USE_TTS
+	void narrateText(const Common::String &text);
+#endif
+	void resetProgress();
+	void captureChapterCheckpoint();
+	void captureRoomCheckpoint(uint room, uint energy);
+	void commitRestore();
+	void beginScene(SceneKind kind);
+	void beginMovie(SEQFile &movie);
+	void endMovie(SEQFile &movie);
+	void finishScene();
+	void beginStorySection();
+	SectionOutcome stepScene();
+	void leaveScene(SectionOutcome outcome);
+	void completeScene(SectionOutcome outcome);
+	bool atSaveBoundary() const;
+#ifdef USE_TTS
+	void cancelNarration();
+	void publishCaptionNarration();
+	void publishMenuNarration();
+	void waitMenuNarration();
+#endif
+	void pauseGameplay();
+	void setFrameRate(int16 rate);
+	void restartFrameTimer();
+	bool waitFrame();
+	bool endFrame();
+	bool finishPage(bool timedOut);
+	bool captionReady(uint32 start) { return finishPage(_clock.now() - start > kGCTDelay); }
+	GCTFile *loadStoryGCT(const Common::String &name) const;
+	void setGamePalette(uint palette); ///< Select the next game palette.
+	void showTemporaryPalette(uint palette); ///< Publish a temporary color pulse.
+	void fadeOut();
+	void fadeIn();
+	void fadeToTarget(bool pollBeforeReveal = false);
+	bool fadeDOS(bool toBlack, bool pollBeforeReveal = false);
+	void fade68000(bool toBlack);
+	void setGameCursor();
+	void setGameCursor(Surface &icons);
+	void showSelectionCursor(Surface &cursor);
+	void showActionCursor(const ANIFile &ani, uint16 animation, uint16 frame, int16 x, int16 y);
+	void holdActionCursor();
+	void removeSelectionCursor();
 
-	/** Draw this sprite in a fancy, animated line-by-line way. */
+	/** Reveal alternating rows downwards, then the remaining rows upwards. */
 	void drawLineByLine(const Surface &src, int16 left, int16 top, int16 right, int16 bottom,
 	                    int16 x, int16 y) const;
 
-	/** Backup the screen contents. */
-	void backupScreen(ScreenBackup &backup, bool setDefaultCursor = false);
-	/** Restore the screen contents with a previously made backup. */
-	void restoreScreen(ScreenBackup &backup);
+	void backupScreen(ScreenBackup &backup);
+	void restoreScreen(ScreenBackup &backup, bool keepBlack = false);
+	void finishMenu(ScreenBackup &backup, bool fade);
+	void waitInputDelay(uint16 milliseconds);
 
-	Common::String fixString(const Common::String &str) const; ///< Fix a string if necessary.
-	void fixTXTStrings(TXTFile &txt) const override;                    ///< Fix all strings in a TXT.
-
+	void fixTXTStrings(TXTFile &txt) const override;
 
 	// -- Copy protection helpers --
 
-	/** Set up the copy protection. */
 	int8 cpSetup(const uint8 colors[7], const uint8 shapes[7 * 20],
 	             const uint8 obfuscate[4], const Surface sprites[2]);
-	/** Find the shape under these coordinates. */
-	int8 cpFindShape(int16 x, int16 y) const;
-	/** Display the "You are wrong" screen. */
 	void cpWrong();
-
 
 	// -- Show different game screens --
 
-	void showWait(uint palette = 0xFFFF); ///< Show the wait / loading screen.
-	void showQuote();                     ///< Show the quote about fairytales.
-	void showTitle();                     ///< Show the Once Upon A Time title.
-	void showChapter(int chapter);        ///< Show a chapter intro text.
-	void showByeBye();                    ///< Show the "bye bye" screen.
+	void showWait(uint palette);
+	void beginStoryText(int chapter);
+	void beginTitle();
+	void showByeBye();
 
-	/** Handle the "listen to animal names" part. */
-	void handleAnimalNames(uint count, const MenuButton *buttons, const char * const *names);
-
+	void handleAnimalNames();
 
 	// -- Menu helpers --
 
-	MenuAction handleStartMenu(const MenuButton *animalsButton); ///< Handle the start  menu.
-	MenuAction handleMainMenu();                                 ///< Handle the main   menu.
-	MenuAction handleIngameMenu();                               ///< Handle the ingame menu.
+	MenuAction handleStartMenu();
+	MenuAction handleMainMenu();
+	MenuAction handleIngameMenu();
+	void beginMenuInput();
+	void endMenuInput();
+	enum MenuInput { kMenuIdle, kMenuBack, kMenuSelect, kMenuOtherKey };
+	MenuInput checkMenuInput(int16 &x, int16 &y, MouseButtons &buttons);
 
-	void drawStartMenu(const MenuButton *animalsButton); ///< Draw the start  menu.
-	void drawMainMenu();                                 ///< Draw the main   menu.
-	void drawIngameMenu();                               ///< Draw the ingame menu.
+	void drawStartMenu(const MenuButton &animalsButton);
+	void drawMainMenu();
+	void drawIngameMenu();
 
-	/** Draw the difficulty label. */
 	void drawMenuDifficulty();
 
 	/** Clear the ingame menu in an animated way. */
-	void clearIngameMenu(const Surface &background);
+	void clearIngameMenu(const ScreenBackup &backup);
 
-	/** Handle the whole ingame menu. */
 	MenuAction doIngameMenu();
-	/** Handle the whole ingame menu if ESC or right mouse button was pressed. */
-	MenuAction doIngameMenu(int16 &key, MouseButtons &mouseButtons);
-
+	SectionOutcome sceneMenu(bool *resumePage = nullptr);
 
 	// -- Menu button helpers --
 
-	/** Find the button under these coordinates. */
-	int checkButton(const MenuButton *buttons, uint count, int16 x, int16 y, int failValue = -1) const;
+	int checkButton(const MenuButton *buttons, uint count, int16 x, int16 y) const;
 
-	/** Draw a menu button. */
-	void drawButton (Surface &dest, const Surface &src, const MenuButton &button, int transp = -1) const;
-	/** Draw multiple menu buttons. */
-	void drawButtons(Surface &dest, const Surface &src, const MenuButton *buttons, uint count, int transp = -1) const;
+	void drawButton(const Surface &src, const MenuButton &button);
 
-	/** Draw a border around a button. */
 	void drawButtonBorder(const MenuButton &button, uint8 color);
-
 
 	// -- Animal names helpers --
 
-	/** Set up the animal chooser. */
 	void anSetupChooser();
-	/** Set up the language chooser for one animal. */
 	void anSetupNames(const MenuButton &animal);
-	/** Play / Display the name of an animal in one language. */
 	void anPlayAnimalName(const Common::String &animal, uint language);
-
 
 	// -- Game sections --
 
-	bool playSection();
+	void beginHouseChoice();
+	void beginParents();
+	void pollFreshInput();
+	void discardCharacters();
+	void discardTextBeforePrompt();
+	void drawScore(uint8 color = 10);
+	void drawScore(Surface &dest, int32 score, uint8 color = 10) const;
+	void changeScore(int16 amount);
+	void beginForest(uint variant, uint room = 0, uint energy = 180);
+	void beginForestRoom(uint room, uint energy);
+	SectionOutcome skipForestRoom();
+	Surface *captureSceneTextBackground(const Surface &source) const;
+	void clearSceneCaption(const Surface &background);
+	bool keepActionCaption(const Surface &background, uint32 start);
+	bool drawScenePage(GCTFile &text, const Surface &background, uint16 item, uint32 &captionStart, ReadingPage::Mode lastPage = ReadingPage::kNoReading);
+	struct EncounterSpec {
+		SceneKind kind;
+		int16 exteriorPalette, fightPalette, frameRate, retrySection;
+		const char *text;
+	};
+	static const EncounterSpec &encounterSpec(bool boss);
+	void beginEncounter(bool boss);
+	SectionOutcome playEnding();
 
-	bool sectionStork();
-	bool sectionChapter1();
-	bool sectionParents();
-	bool sectionChapter2();
-	bool sectionForest0();
-	bool sectionChapter3();
-	bool sectionEvilCastle();
-	bool sectionChapter4();
-	bool sectionForest1();
-	bool sectionChapter5();
-	bool sectionBossFight();
-	bool sectionChapter6();
-	bool sectionForest2();
-	bool sectionChapter7();
-	bool sectionEnd();
-
-	CharGenAction characterGenerator();
-	void charGenSetup(uint stage);
-	void charGenDrawName();
-
-	static bool enterString(Common::String &name, int16 key, uint maxLength, const Font &font);
+	void beginCharacterCreation();
 };
 
 } // End of namespace OnceUpon

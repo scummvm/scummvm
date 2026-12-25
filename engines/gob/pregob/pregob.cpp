@@ -133,7 +133,7 @@ void PreGob::setCursor(Surface &sprite, int16 left, int16 top, int16 right, int1
 
 	cursor.blit(sprite, left, top, right, bottom, 0, 0);
 
-	setCursor(cursor, hotspotX, hotspotX);
+	setCursor(cursor, hotspotX, hotspotY);
 }
 
 void PreGob::showCursor() {
@@ -152,55 +152,8 @@ bool PreGob::isCursorVisible() const {
 	return CursorMan.isVisible();
 }
 
-void PreGob::loadSounds(const char * const *sounds, uint soundCount) {
-	freeSounds();
-
-	_sounds.resize(soundCount);
-
-	for (uint i = 0; i < soundCount; i++)
-		loadSound(_sounds[i], sounds[i]);
-}
-
-void PreGob::freeSounds() {
-	_sounds.clear();
-}
-
-bool PreGob::loadSound(SoundDesc &sound, const Common::String &file) const {
-	return _vm->_sound->sampleLoad(&sound, SOUND_SND, file.c_str());
-}
-
-void PreGob::playSound(uint sound, int16 frequency, int16 repCount) {
-	if (sound >= _sounds.size())
-		return;
-
-	_vm->_sound->blasterPlay(&_sounds[sound], repCount, frequency);
-}
-
 void PreGob::stopSound() {
 	_vm->_sound->blasterStop(0);
-}
-
-void PreGob::playSoundFile(const Common::String &file, int16 frequency, int16 repCount, bool interruptible) {
-	stopSound();
-
-	SoundDesc sound;
-	if (!loadSound(sound, file))
-		return;
-
-	_vm->_sound->blasterPlay(&sound, repCount, frequency);
-
-	_vm->_util->forceMouseUp();
-
-	bool finished = false;
-	while (!_vm->shouldQuit() && !finished && _vm->_sound->blasterPlayingSound()) {
-		endFrame(true);
-
-		finished = hasInput();
-	}
-
-	_vm->_util->forceMouseUp();
-
-	stopSound();
 }
 
 void PreGob::beep(int16 frequency, int32 length) {
@@ -220,28 +173,6 @@ int16 PreGob::checkInput(int16 &mouseX, int16 &mouseY, MouseButtons &mouseButton
 	_vm->_util->forceMouseUp();
 
 	return _vm->_util->checkKey();
-}
-
-int16 PreGob::waitInput(int16 &mouseX, int16 &mouseY, MouseButtons &mouseButtons) {
-	bool finished = false;
-
-	int16 key = 0;
-	while (!_vm->shouldQuit() && !finished) {
-		endFrame(true);
-
-		key = checkInput(mouseX, mouseY, mouseButtons);
-
-		finished = (mouseButtons != kMouseButtonsNone) || (key != 0);
-	}
-
-	return key;
-}
-
-int16 PreGob::waitInput() {
-	int16 mouseX, mouseY;
-	MouseButtons mouseButtons;
-
-	return waitInput(mouseX, mouseY, mouseButtons);
 }
 
 bool PreGob::hasInput() {
@@ -269,39 +200,6 @@ void PreGob::drawAnim(ANIObject &anim) {
 void PreGob::redrawAnim(ANIObject &anim) {
 	clearAnim(anim);
 	drawAnim(anim);
-}
-
-void PreGob::clearAnim(const ANIList &anims) {
-	for (int i = (anims.size() - 1); i >= 0; i--)
-		clearAnim(*anims[i]);
-}
-
-void PreGob::drawAnim(const ANIList &anims) {
-	for (ANIList::const_iterator a = anims.begin(); a != anims.end(); ++a)
-		drawAnim(**a);
-}
-
-void PreGob::redrawAnim(const ANIList &anims) {
-	clearAnim(anims);
-	drawAnim(anims);
-}
-
-void PreGob::loadAnims(ANIList &anims, ANIFile &ani, uint count, const AnimProperties *props) const {
-	freeAnims(anims);
-
-	anims.resize(count);
-	for (uint i = 0; i < count; i++) {
-		anims[i] = new ANIObject(ani);
-
-		setAnim(*anims[i], props[i]);
-	}
-}
-
-void PreGob::freeAnims(ANIList &anims) const {
-	for (ANIList::iterator a = anims.begin(); a != anims.end(); ++a)
-		delete *a;
-
-	anims.clear();
 }
 
 void PreGob::setAnim(ANIObject &anim, const AnimProperties &props) const {

@@ -68,101 +68,56 @@ void TXTFile::load(Common::SeekableReadStream &txt, Format format) {
 }
 
 bool TXTFile::draw(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
-				   const Font * const *fonts, uint fontCount, int color) {
+				   const Font * const *fonts, uint fontCount, int color, Common::String *drawnText) {
+	if (drawnText)
+		drawnText->clear();
 
-	trashBuffer();
+	bool hasLine = false;
+	left = top = 0x7FFF;
+	right = bottom = 0;
 
-	if (!getArea(left, top, right, bottom, fonts, fontCount))
-		return false;
-
-	resizeBuffer(right - left + 1, bottom - top + 1);
-	saveScreen(surface, left, top, right, bottom);
-
-	for (const auto &line : _lines) {
+	for (uint i = 0; i < _lines.size(); ++i) {
+		const Line &line = _lines[i];
 		if (line.font >= fontCount)
 			continue;
 
-		fonts[line.font]->drawString(line.text, line.x, line.y, (color < 0) ? line.color : color, 0, true, surface);
-	}
+		const Font &font = *fonts[line.font];
+		left   = MIN<int16>(left, line.x);
+		top    = MIN<int16>(top, line.y);
+		right  = MAX<int16>(right, line.x + line.text.size() * font.getCharWidth() - 1);
+		bottom = MAX<int16>(bottom, line.y + font.getCharHeight() - 1);
+		hasLine = true;
 
-	return true;
-}
-
-bool TXTFile::draw(uint line, Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
-				   const Font * const *fonts, uint fontCount, int color) {
-
-	trashBuffer();
-
-	if (!getArea(line, left, top, right, bottom, fonts, fontCount))
-		return false;
-
-	resizeBuffer(right - left + 1, bottom - top + 1);
-	saveScreen(surface, left, top, right, bottom);
-
-	const Line &l = _lines[line];
-
-	fonts[l.font]->drawString(l.text, l.x, l.y, (color < 0) ? l.color : color, 0, true, surface);
-
-	return true;
-}
-
-bool TXTFile::draw(Surface &surface, const Font * const *fonts, uint fontCount, int color) {
-	int16 left, top, right, bottom;
-
-	return draw(surface, left, top, right, bottom, fonts, fontCount, color);
-}
-
-bool TXTFile::draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color) {
-	int16 left, top, right, bottom;
-
-	return draw(line, surface, left, top, right, bottom, fonts, fontCount, color);
-}
-
-bool TXTFile::clear(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom) {
-	return restoreScreen(surface, left, top, right, bottom);
-}
-
-bool TXTFile::getArea(int16 &left, int16 &top, int16 &right, int16 &bottom,
-					  const Font * const *fonts, uint fontCount) const {
-
-	bool hasLine = false;
-
-	left   = 0x7FFF;
-	top    = 0x7FFF;
-	right  = 0x0000;
-	bottom = 0x0000;
-
-	for (uint i = 0; i < _lines.size(); i++) {
-		int16 lLeft, lTop, lRight, lBottom;
-
-		if (getArea(i, lLeft, lTop, lRight, lBottom, fonts, fontCount)) {
-			left   = MIN(left  , lLeft  );
-			top    = MIN(top   , lTop   );
-			right  = MAX(right , lRight );
-			bottom = MAX(bottom, lBottom);
-
-			hasLine = true;
+		Common::String visible;
+		font.drawString(line.text, line.x, line.y, (color < 0) ? line.color : color, 0, true, surface, drawnText ? &visible : nullptr);
+		if (drawnText && !visible.empty()) {
+			if (!drawnText->empty())
+				*drawnText += '\n';
+			*drawnText += visible;
 		}
 	}
 
 	return hasLine;
 }
 
-bool TXTFile::getArea(uint line, int16 &left, int16 &top, int16 &right, int16 &bottom,
-					  const Font * const *fonts, uint fontCount) const {
+bool TXTFile::draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color, Common::String *drawnText) {
+	if (drawnText)
+		drawnText->clear();
 
-
-	if ((line >= _lines.size()) || (_lines[line].font >= fontCount))
+	if (line >= _lines.size() || _lines[line].font >= fontCount)
 		return false;
 
 	const Line &l = _lines[line];
 
-	left   = l.x;
-	top    = l.y;
-	right  = l.x + l.text.size() * fonts[l.font]->getCharWidth()  - 1;
-	bottom = l.y +                 fonts[l.font]->getCharHeight() - 1;
+	fonts[l.font]->drawString(l.text, l.x, l.y, (color < 0) ? l.color : color, 0, true, surface, drawnText);
 
 	return true;
+}
+
+bool TXTFile::draw(Surface &surface, const Font * const *fonts, uint fontCount, int color, Common::String *drawnText) {
+	int16 left, top, right, bottom;
+
+	return draw(surface, left, top, right, bottom, fonts, fontCount, color, drawnText);
 }
 
 Common::String TXTFile::getStr(Common::SeekableReadStream &txt) {
@@ -185,23 +140,18 @@ Common::String TXTFile::getStr(Common::SeekableReadStream &txt) {
 	Common::String string;
 	while (!txt.eos()) {
 		char c = txt.readByte();
+		if (txt.eos())
+			break;
 		if ((c == ' ') || (c == '\n') || (c == '\r'))
 			break;
 
-		string += c;
+		if (c == '#')
+			string += ' ';
+		else if ((unsigned char)c >= ' ')
+			string += c;
 	}
 
-	// Replace all '#' with ' ' and throw out non-printables
-	Common::String cleanString;
-
-	for (uint i = 0; i < string.size(); i++) {
-		if      (string[i] == '#')
-			cleanString += ' ';
-		else if ((unsigned char)string[i] >= ' ')
-			cleanString += string[i];
-	}
-
-	return cleanString;
+	return string;
 }
 
 int TXTFile::getInt(Common::SeekableReadStream &txt) {

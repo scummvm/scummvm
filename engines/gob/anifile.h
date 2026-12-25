@@ -31,7 +31,7 @@
 #include "common/system.h"
 #include "common/str.h"
 #include "common/array.h"
-#include "common/list.h"
+#include "common/ptr.h"
 
 namespace Common {
 	class SeekableReadStreamEndian;
@@ -42,6 +42,7 @@ namespace Gob {
 class GobEngine;
 class Surface;
 class CMPFile;
+class CMPFileProvider;
 
 /** An ANI file, describing an animation.
  *
@@ -82,8 +83,7 @@ public:
 
 
 	ANIFile(GobEngine *vm, const Common::String &fileName,
-	        uint16 width = 320, uint8 bpp = 1);
-	~ANIFile();
+	        uint16 width = 320, uint8 bpp = 1, CMPFileProvider *sheets = nullptr);
 
 	/** Return the number of animations in this ANI file. */
 	uint16 getAnimationCount() const;
@@ -94,14 +94,18 @@ public:
 	/** Get this animation's properties. */
 	const Animation &getAnimationInfo(uint16 animation) const;
 
+	/** Get the first chunk's relative origin, used for native actor grounding. */
+	bool getFrameOrigin(uint16 animation, uint16 frame, int16 &x, int16 &y) const;
+
 	/** Draw an animation frame. */
 	void draw(Surface &dest, uint16 animation, uint16 frame, int16 x, int16 y) const;
 
-	/** Recolor the animation sprites. */
-	void recolor(uint8 from, uint8 to);
+	/** Derive independent indexed sheets without rereading/parsing the resource. */
+	ANIFile *cloneRecolored(const byte colors[256]) const;
 
 private:
-	typedef Common::Array<CMPFile *> LayerArray;
+	typedef Common::SharedPtr<const CMPFile> Layer;
+	typedef Common::Array<Layer> LayerArray;
 	typedef Common::Array<Animation> AnimationArray;
 
 	/** A "chunk" of an animation frame. */
@@ -113,10 +117,24 @@ private:
 		uint16 part;  ///< The layer part the chunk's sprite is.
 	};
 
-	typedef Common::List<AnimationChunk> ChunkList;
-	typedef Common::Array<ChunkList>     FrameArray;
-	typedef Common::Array<FrameArray>    AnimationFrameArray;
+	struct FrameRange {
+		uint first, count;
+		FrameRange() : first(0), count(0) {}
+	};
 
+	typedef Common::Array<FrameRange> FrameArray;
+	typedef Common::Array<FrameArray> AnimationFrameArray;
+	typedef Common::Array<AnimationChunk> ChunkArray;
+
+	struct Layout {
+		AnimationArray animations;
+		AnimationFrameArray frames;
+		ChunkArray chunks; ///< All pieces in file order.
+		uint16 maxWidth, maxHeight;
+		Layout() : maxWidth(0), maxHeight(0) {}
+	};
+
+	ANIFile(const ANIFile &source, const byte colors[256]);
 
 	GobEngine *_vm;
 
@@ -125,23 +143,19 @@ private:
 
 	byte _hasPadding;
 
-	LayerArray          _layers;     ///< The animation sprite layers.
-	AnimationArray      _animations; ///< The animations.
-	AnimationFrameArray _frames;     ///< The animation frames.
-
-	uint16 _maxWidth;
-	uint16 _maxHeight;
+	LayerArray _layers; ///< The animation sprite layers.
+	Common::SharedPtr<const Layout> _layout;
 
 
 	// Loading helpers
 
-	void load(Common::SeekableReadStreamEndian &ani, const Common::String &fileName);
+	void load(Common::SeekableReadStreamEndian &ani, const Common::String &fileName, Layout &layout, CMPFileProvider *sheets);
 
-	CMPFile *loadLayer(Common::SeekableReadStreamEndian &ani);
+	Layer loadLayer(Common::SeekableReadStreamEndian &ani, CMPFileProvider *sheets);
 
-	void loadAnimation(Animation &animation, FrameArray &frames,
+	void loadAnimation(Animation &animation, FrameArray &frames, ChunkArray &chunks,
 	                   Common::SeekableReadStreamEndian &ani);
-	void loadFrames(FrameArray &frames, Common::SeekableReadStreamEndian &ani);
+	void loadFrames(FrameArray &frames, ChunkArray &chunks, Common::SeekableReadStreamEndian &ani);
 
 	// Drawing helpers
 

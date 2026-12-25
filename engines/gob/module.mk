@@ -88,12 +88,29 @@ MODULE_OBJS := \
 	pregob/gctfile.o \
 	pregob/seqfile.o \
 	pregob/onceupon/onceupon.o \
-	pregob/onceupon/abracadabra.o \
-	pregob/onceupon/babayaga.o \
+	pregob/onceupon/runtime_clock.o \
+	pregob/onceupon/frame.o \
+	pregob/onceupon/reading.o \
+	pregob/onceupon/palette.o \
+	pregob/onceupon/assets.o \
+	pregob/onceupon/input.o \
+	pregob/onceupon/interaction.o \
+	pregob/onceupon/menus.o \
+	pregob/onceupon/copy_protection.o \
+	pregob/onceupon/animal_names.o \
 	pregob/onceupon/title.o \
 	pregob/onceupon/parents.o \
-	pregob/onceupon/stork.o \
-	pregob/onceupon/chargenchild.o \
+	pregob/onceupon/housechoice.o \
+	pregob/onceupon/character_creation.o \
+	pregob/onceupon/ending.o \
+	pregob/onceupon/story.o \
+	pregob/onceupon/storytext.o \
+	pregob/onceupon/savegame.o \
+	pregob/onceupon/checkpoint.o \
+	pregob/onceupon/dwelling.o \
+	pregob/onceupon/forest_actor.o \
+	pregob/onceupon/forest.o \
+	pregob/onceupon/encounters.o \
 	minigames/geisha/evilfish.o \
 	minigames/geisha/oko.o \
 	minigames/geisha/meter.o \
@@ -130,6 +147,10 @@ MODULE_OBJS := \
 	sound/soundblaster.o \
 	sound/cdrom.o \
 	sound/bgatmosphere.o
+
+ifdef USE_TTS
+MODULE_OBJS += pregob/onceupon/tts.o
+endif
 
 # This module can be built as a plugin
 ifeq ($(ENABLE_GOB), DYNAMIC_PLUGIN)

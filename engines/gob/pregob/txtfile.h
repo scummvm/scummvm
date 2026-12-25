@@ -32,8 +32,6 @@
 #include "common/str.h"
 #include "common/array.h"
 
-#include "gob/backbuffer.h"
-
 namespace Common {
 	class SeekableReadStream;
 }
@@ -43,7 +41,7 @@ namespace Gob {
 class Surface;
 class Font;
 
-class TXTFile : public BackBuffer {
+class TXTFile {
 public:
 	enum Format {
 		kFormatString,
@@ -66,15 +64,12 @@ public:
 
 	LineArray &getLines();
 
-	bool draw(           Surface &surface, const Font * const *fonts, uint fontCount, int color = -1);
-	bool draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color = -1);
+	/** Optional output contains the visible text from this draw, in line order. */
+	bool draw(           Surface &surface, const Font * const *fonts, uint fontCount, int color = -1, Common::String *drawnText = nullptr);
+	bool draw(uint line, Surface &surface, const Font * const *fonts, uint fontCount, int color = -1, Common::String *drawnText = nullptr);
 
-	bool draw(           Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
-	          const Font * const *fonts, uint fontCount, int color = -1);
-	bool draw(uint line, Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
-	          const Font * const *fonts, uint fontCount, int color = -1);
-
-	bool clear(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom);
+	bool draw(Surface &surface, int16 &left, int16 &top, int16 &right, int16 &bottom,
+	          const Font * const *fonts, uint fontCount, int color = -1, Common::String *drawnText = nullptr);
 
 private:
 	LineArray _lines;
@@ -83,12 +78,6 @@ private:
 
 	Common::String getStr(Common::SeekableReadStream &txt);
 	int getInt(Common::SeekableReadStream &txt);
-
-
-	bool getArea(           int16 &left, int16 &top, int16 &right, int16 &bottom,
-	             const Font * const *fonts, uint fontCount) const;
-	bool getArea(uint line, int16 &left, int16 &top, int16 &right, int16 &bottom,
-	             const Font * const *fonts, uint fontCount) const;
 };
 
 } // End of namespace Gob

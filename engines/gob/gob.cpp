@@ -57,8 +57,7 @@
 #include "gob/save/saveload.h"
 
 #include "gob/pregob/pregob.h"
-#include "gob/pregob/onceupon/abracadabra.h"
-#include "gob/pregob/onceupon/babayaga.h"
+#include "gob/pregob/onceupon/onceupon.h"
 
 namespace Gob {
 
@@ -423,13 +422,40 @@ Common::Error GobEngine::run() {
 	return Common::kNoError;
 }
 
+bool GobEngine::canSaveGameStateCurrently(Common::U32String *msg) {
+	return _preGob &&
+		_preGob->canSaveGameState(msg);
+}
+
+bool GobEngine::canLoadGameStateCurrently(Common::U32String *msg) {
+	return _preGob &&
+		_preGob->canLoadGameState(msg);
+}
+
+Common::Error GobEngine::saveGameStream(Common::WriteStream *stream,
+		bool isAutosave) {
+	if (!_preGob || !stream)
+		return Common::kWritingFailed;
+	return _preGob->saveGameStream(*stream, isAutosave);
+}
+
+Common::Error GobEngine::loadGameStream(Common::SeekableReadStream *stream) {
+	if (!_preGob || !stream)
+		return Common::kReadingFailed;
+	return _preGob->loadGameStream(*stream);
+}
+
 void GobEngine::pauseEngineIntern(bool pause) {
 	if (pause) {
 		_pauseStart = _system->getMillis();
+		if (_preGob)
+			_preGob->pauseChanged(true, 0);
 	} else {
 		uint32 duration = _system->getMillis() - _pauseStart;
 
 		_util->notifyPaused(duration);
+		if (_preGob)
+			_preGob->pauseChanged(false, duration);
 
 		_game->_startTimeKey += duration;
 		_draw->_cursorTimeKey += duration;
@@ -709,16 +735,6 @@ Common::Error GobEngine::initGameParts() {
 		break;
 
 	case kGameTypeAbracadabra:
-		_init     = new Init_v2(this);
-		_video    = new Video_v2(this);
-		_mult     = new Mult_v2(this);
-		_draw     = new Draw_v2(this);
-		_map      = new Map_v2(this);
-		_goblin   = new Goblin_v2(this);
-		_scenery  = new Scenery_v2(this);
-		_preGob   = new OnceUpon::Abracadabra(this);
-		break;
-
 	case kGameTypeBabaYaga:
 		_init     = new Init_v2(this);
 		_video    = new Video_v2(this);
@@ -727,7 +743,7 @@ Common::Error GobEngine::initGameParts() {
 		_map      = new Map_v2(this);
 		_goblin   = new Goblin_v2(this);
 		_scenery  = new Scenery_v2(this);
-		_preGob   = new OnceUpon::BabaYaga(this);
+		_preGob   = new OnceUpon::OnceUpon(this);
 		break;
 
 	default:

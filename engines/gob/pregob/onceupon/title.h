@@ -29,28 +29,44 @@
 #define GOB_PREGOB_ONCEUPON_TITLE_H
 
 #include "gob/pregob/seqfile.h"
+#include "gob/sound/sounddesc.h"
+
+#include "gob/pregob/onceupon/scene.h"
 
 namespace Gob {
 
 namespace OnceUpon {
 
-/** The Once Upon A Time title animation sequence. */
-class Title : public SEQFile {
+/** Shared title sequence for Abracadabra and Baba Yaga. */
+class Title : public SEQFile, public Section {
 public:
-	Title(GobEngine *vm);
+	explicit Title(OnceUpon &game);
 	~Title() override;
 
-	void play();
+	void begin();
+	Outcome step() override;
+	void suspendMovie() override { suspendPlay(); }
+	bool activateMovie(MouseButtons buttons) override;
+	bool atSaveBoundary() const override { return hasPublishedFrame(); }
 
 protected:
+	void waitFrame() override;
 	void handleFrameEvent() override;
+	void handleInput(int16 key, int16 mouseX, int16 mouseY, MouseButtons mouseButtons) override;
 
 private:
-	void playMusic();        ///< Play the title music.
-	void playMusicDOS();     ///< Play the title music of the DOS      version.
-	void playMusicAmiga();   ///< Play the title music of the Amiga    version.
-	void playMusicAtariST(); ///< Play the title music of the Atari ST version.
-	void stopMusic();        ///< Stop the title music.
+	OnceUpon &_game;
+	enum Phase { kPhaseNone, kPhasePlaying };
+	Phase _phase;
+	SoundDesc _samples[3];
+	bool _musicStarted;
+	bool _activated;
+
+	void playMusic();
+	void playMusicDOS();
+	void playMusicAmiga();
+	void playMusicAtariST();
+	void stopMusic();
 };
 
 } // End of namespace OnceUpon
