@@ -524,6 +524,12 @@ void Score::updateCurrentFrame() {
 		if (startsOver)
 			clearAutoPuppets();
 
+		// Also sprites which are no puppets anymore, or changed without puppetSprite before D6
+		if (startsOver && g_director->getVersion() < 700) {
+			for (auto &it : _currentFrame->_sprites)
+				it->_copyBackMask = static_cast<uint32>(kSCBNoMask);
+		}
+
 		// Finally, update the channels and buffer any dirty rectangles.
 		// This will ignore any channel data that is overridden with the puppet flag.
 		updateSprites(kRenderModeNormal, true);
