@@ -558,6 +558,10 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 	 * to an appropriate default.
 	 */
 
+	// D4 still shows the text members of older movies as buttons by the type in the score, D5 does not
+	const bool keepsButton = g_director->getVersion() < 500 && memberID == _castId && isButtonSprite(_spriteType);
+	const SpriteType textType = keepsButton ? _spriteType : kTextSprite;
+
 	_castId = memberID;
 	if (_cast) {
 		_cast->decRefCount();
@@ -577,7 +581,7 @@ void Sprite::setCast(CastMemberID memberID, bool replaceDims) {
 				_spriteType = kBitmapSprite;
 				break;
 			case kCastText:
-				_spriteType = kTextSprite;
+				_spriteType = textType;
 				break;
 			case kCastButton:
 				{
