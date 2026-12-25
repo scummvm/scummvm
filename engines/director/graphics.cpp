@@ -745,7 +745,7 @@ void InkPrimitives<T>::drawPoint(int x, int y, uint32 src, void *data) {
 			break;
 		case kInkTypeSubPin:
 			// Subtract src from dst, but pinning each channel so it can't go below 0x00.
-			*dst = p->findColor(MAX(rDst - rSrc, 1) - 1, MAX(gDst - gSrc, 1) - 1, MAX(bDst - bSrc, 1) - 1);
+			*dst = p->findColor(MAX(rDst - rSrc, 0), MAX(gDst - gSrc, 0), MAX(bDst - bSrc, 0));
 			break;
 		case kInkTypeLight:
 			// Pick the higher of src and dst for each channel, lightening the image.
