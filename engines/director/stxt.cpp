@@ -73,7 +73,7 @@ Stxt::Stxt(Cast *cast, Common::SeekableReadStreamEndian &textStream) : _cast(cas
 	Common::U32String logText;
 
 	while (formattingCount) {
-		uint16 currentFont = _style.fontId;
+		const FontStyle currentStyle = _style;
 		_style.read(textStream, _cast);
 
 		assert(prevPos <= _style.formatStartOffset);  // If this is triggered, we have to implement sorting
@@ -90,8 +90,7 @@ Stxt::Stxt(Cast *cast, Common::SeekableReadStreamEndian &textStream) : _cast(cas
 			prevPos++;
 		}
 		_rtext += textPart;
-		Common::CodePage encoding = detectFontEncoding(cast->_platform, currentFont);
-		Common::U32String u32TextPart(textPart, encoding);
+		Common::U32String u32TextPart = currentStyle.decode(textPart, _cast);
 		_ptext += u32TextPart;
 		_ftext += u32TextPart;
 		logText += Common::toPrintable(u32TextPart);
@@ -104,8 +103,7 @@ Stxt::Stxt(Cast *cast, Common::SeekableReadStreamEndian &textStream) : _cast(cas
 	}
 
 	_rtext += text;
-	Common::CodePage encoding = detectFontEncoding(cast->_platform, _style.fontId);
-	Common::U32String u32Text(text, encoding);
+	Common::U32String u32Text = _style.decode(text, _cast);
 	_ptext += u32Text;
 	_ftext += u32Text;
 	logText += Common::toPrintable(u32Text);
@@ -122,6 +120,7 @@ FontStyle::FontStyle() {
 	textSlant = 0;
 
 	fontSize = 12;
+	remapChars = false;
 
 	r = g = b = 0;
 }
@@ -151,9 +150,21 @@ void FontStyle::read(Common::ReadStreamEndian &stream, Cast *cast) {
 	} else {
 		fontId = cast->getMappedFont(originalFontId);
 	}
+	remapChars = cast->_fontMap.contains(originalFontId) && cast->_fontMap[originalFontId]->remapChars;
 
 	debugC(3, kDebugLoading, "FontStyle::read(): formatStartOffset: %d, height: %d -> %d ascent: %d, fontId: %d -> %d, textSlant: %d, fontSize: %d, r: %x g: %x b: %x",
 			formatStartOffset, originalHeight, height, ascent, originalFontId, fontId, textSlant, fontSize, r, g, b);
+}
+
+Common::U32String FontStyle::decode(const Common::String &text, Cast *cast) const {
+	if (!g_director->_wm->_fontMan->isWindowsSymbolFont(fontId))
+		return Common::U32String(text, detectFontEncoding(cast->_platform, fontId));
+
+	// The bytes are the numbers of the symbols
+	Common::String res;
+	for (uint i = 0; i < text.size(); i++)
+		res += remapChars ? (char)cast->_macCharsToWin.getValOrDefault(text[i], text[i]) : text[i];
+	return Common::U32String(res, Common::kWindows1252);
 }
 
 void FontStyle::write(Common::SeekableWriteStream *writeStream) {

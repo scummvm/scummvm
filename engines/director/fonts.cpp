@@ -89,8 +89,15 @@ uint16 Cast::getMappedFont(uint16 id) const {
 			case 20:
 				name = "Times New Roman";
 				break;
+			case 11:
+			case 24:
+				name = "Wingdings";
+				break;
 			case 22:
 				name = "Courier New";
+				break;
+			case 23:
+				name = "Symbol";
 				break;
 			default:
 				break;
@@ -153,6 +160,8 @@ void Cast::loadFontMapV4(Common::SeekableReadStreamEndian &stream) {
 			windowsFont = _vm->_wm->_fontMan->registerWindowsFont(info ? info->toFont : unmapped);
 			if (info)
 				entry->sizeMap = info->sizeMap;
+			// Fonts which the font map does not name have their letters mapped, too
+			entry->remapChars = platform != Common::kPlatformWindows && (!info || info->remapChars);
 		}
 
 		if (windowsFont != -1) {
