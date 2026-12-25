@@ -612,7 +612,9 @@ void Parallaction_ns::cleanupGame() {
 	memset(_localFlags, 0, sizeof(_localFlags));
 	memset(_locationNames, 0, sizeof(_locationNames));
 
+	_location._animations.remove(_char._ani);
 	_location.freeZones(true);
+	_location._animations.push_front(_char._ani);
 
 	_score = 0;
 	_freeSarcophagusSlotX = INITIAL_FREE_SARCOPHAGUS_SLOT_X;
