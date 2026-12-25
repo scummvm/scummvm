@@ -135,7 +135,8 @@ Channel::BitmapInk Channel::getBitmapInk() const {
 	const bool isLimited = g_director->getCurrentMovie()->hasInkLimitations();
 	const bool isOneBit = bitmap->_bitsPerPixel == 1;
 	const Common::Rect bbox = _sprite->getBbox(false);
-	const bool isStretched = bbox.width() != bitmap->_initialRect.width() || bbox.height() != bitmap->_initialRect.height();
+	// Until Director 6.5 the flag counts, even if the size is the one of the picture
+	const bool isStretched = (g_director->getVersion() < 700 && _sprite->_stretch) || bbox.width() != bitmap->_initialRect.width() || bbox.height() != bitmap->_initialRect.height();
 	const bool hasBlend = _sprite->_thickness & kTHasBlend;
 
 	BitmapInk result = { _sprite->_ink, true, false };
@@ -687,6 +688,10 @@ void Channel::setClean(Sprite *nextSprite, bool partial) {
 }
 
 void Channel::setStretch(bool enabled) {
+	// Until Director 6.5 the flag also changes the look, see getBitmapInk()
+	if (enabled && !_sprite->_stretch)
+		setDirty();
+
 	if (!enabled) {
 		// when the stretch flag is manually disabled,
 		// revert whatever dimensions the sprite has to

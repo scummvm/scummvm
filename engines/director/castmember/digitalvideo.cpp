@@ -1278,8 +1278,10 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 			reloadVideo();
 			if (_channel) {
 				Common::Rect rect = getInitialRect();
+				const bool stretch = _channel->_sprite->_stretch;
 				_channel->setWidth(rect.width());
 				_channel->setHeight(rect.height());
+				_channel->_sprite->_stretch = stretch;
 			}
 		}
 		return;
@@ -1318,8 +1320,10 @@ void DigitalVideoCastMember::setField(int field, const Datum &d) {
 			_scaleY = d.u.farr->arr[1].asInt();
 			if (_channel) {
 				Common::Rect rect = getInitialRect();
+				const bool stretch = _channel->_sprite->_stretch;
 				_channel->setWidth(rect.width());
 				_channel->setHeight(rect.height());
+				_channel->_sprite->_stretch = stretch;
 			}
 		} else {
 			warning("DigitalVideoCastMember::setField(): scale expects an [x, y] percentage list, got %s", d.type2str());

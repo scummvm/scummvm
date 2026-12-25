@@ -499,7 +499,7 @@ void Sprite::releaseAutoPuppet(uint32 copyBackMask) {
 
 void Sprite::setWidth(int w) {
 	_width = MAX<int>(w, 0);
-	_stretch |= !_textDims.isEmpty();
+	_stretch = true;
 
 	// Based on Director in a Nutshell, page 15
 	setAutoPuppet(kAPWidth, true);
@@ -507,7 +507,7 @@ void Sprite::setWidth(int w) {
 
 void Sprite::setHeight(int h) {
 	_height = MAX<int>(h, 0);
-	_stretch |= !_textDims.isEmpty();
+	_stretch = true;
 
 	// Based on Director in a Nutshell, page 15
 	setAutoPuppet(kAPHeight, true);
@@ -538,7 +538,7 @@ Common::Rect Sprite::getBbox(bool unstretched) {
 void Sprite::setBbox(int l, int t, int r, int b) {
 	_width = r - l;
 	_height = b - t;
-	_stretch |= !_textDims.isEmpty();
+	_stretch = true;
 
 	Common::Rect source(_width, _height);
 	if (_cast) {
