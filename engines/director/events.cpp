@@ -273,7 +273,8 @@ bool Movie::processSysEvent(Common::Event &event) {
 
 		// for the list style button, we still have chance to trigger events though button.
 		if (!(g_director->_wm->_mode & Graphics::kWMModeButtonDialogStyle) && g_director->_wm->_mouseDown && g_director->_wm->_hilitingWidget) {
-			if (spriteId > 0 && sc->_channels[spriteId]->_sprite->shouldHilite()) {
+			if (spriteId > 0 && sc->_channels[spriteId]->_sprite->shouldHilite()
+					&& (!getInvertStyleVW() || spriteId == _currentMouseDownChannelId)) {
 				_currentHiliteChannelId = spriteId;
 				g_director->getCurrentWindow()->setDirty(true);
 				sc->_channels[_currentHiliteChannelId]->setDirty();

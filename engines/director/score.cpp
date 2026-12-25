@@ -1040,6 +1040,10 @@ void Score::renderFrame(uint16 frameId, RenderMode mode, bool sound1Changed, boo
 	// If we have transitions, sounds start in parallel
 	playSoundChannel(false, sound1Changed, sound2Changed);
 
+	const bool hasFade = _fadeVW.steps > 0;
+	if (hasFade)
+		playFadeVW(true);
+
 	if (_skipTransition) {
 		incrementFilmLoops();
 		_window->render();
@@ -1058,6 +1062,9 @@ void Score::renderFrame(uint16 frameId, RenderMode mode, bool sound1Changed, boo
 			renderPaletteCycle(mode);
 	}
 
+	if (hasFade)
+		playFadeVW(false);
+
 	playQueuedSound(); // this is currently only used in FPlayXObj
 
 	// The sprites may have moved below the mouse
@@ -1071,9 +1078,14 @@ bool Score::renderTransition(uint16 frameId, RenderMode mode) {
 	Frame *currentFrame = _currentFrame;
 	TransParams *tp = _window->_puppetTransition;
 
+	if (!_window->_dissolvesVW.empty()) {
+		setLastPalette();
+		return _window->playDissolvesVW(mode);
+	}
+
 	if (tp) {
 		setLastPalette();
-		_window->playTransition(frameId, mode, tp->duration, tp->area, tp->chunkSize, tp->type, currentFrame->_mainChannels.scoreCachedPaletteId, tp->stepTicks);
+		_window->playTransition(frameId, mode, tp->duration, tp->area, tp->chunkSize, tp->type, currentFrame->_mainChannels.scoreCachedPaletteId, tp->stepTicks, tp->blinds);
 		delete _window->_puppetTransition;
 		_window->_puppetTransition = nullptr;
 		return true;

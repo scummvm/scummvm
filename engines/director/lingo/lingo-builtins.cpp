@@ -237,13 +237,20 @@ static const BuiltinProto builtins[] = {
 	{ "unLoadMember",	LB::b_unLoadCast,	0, 2, 500, CBLTIN },	//				D5 c
 	{ "unLoadMovie",	LB::b_unLoadMovie,	1, 1, 500, CBLTIN },	//				D5 c
 	{ "updateStage",	LB::b_updateStage,	0, 0, 200, CBLTIN },	// D2 c
-	{ "vwDialogStyle",	LB::b_vwDialogStyle,2, 2, 200, CBLTIN },	// VideoWorks II, see videoworks.cpp
+	{ "vwColors",		LB::b_vwColors,		4, 4, 200, CBLTIN },	// VideoWorks II, see videoworks.cpp
+	{ "vwDialogStyle",	LB::b_vwDialogStyle,2, 2, 200, CBLTIN },
 	{ "vwDisplayCast",	LB::b_vwDisplayCast,1, 1, 200, CBLTIN },
+	{ "vwDissolve",		LB::b_vwDissolve,	4, 4, 200, CBLTIN },
+	{ "vwFade",			LB::b_vwFade,		7, 7, 200, CBLTIN },
+	{ "vwFastDraw",		LB::b_vwFastDraw,	1, 1, 200, CBLTIN },
 	{ "vwHideWindow",	LB::b_vwHideWindow,	0, 0, 200, CBLTIN },
 	{ "vwLoadVars",		LB::b_vwLoadVars,	0, 0, 200, CBLTIN },
 	{ "vwOpenDA",		LB::b_vwOpenDA,		1, 1, 200, CBLTIN },
+	{ "vwPalette",		LB::b_vwPalette,	1, 1, 200, CBLTIN },
 	{ "vwReturn",		LB::b_vwReturn,		1, 1, 200, CBLTIN },
 	{ "vwSaveVars",		LB::b_vwSaveVars,	0, 0, 200, CBLTIN },
+	{ "vwTransition",	LB::b_vwTransition,	3, 3, 200, CBLTIN },
+	{ "vwVolume",		LB::b_vwVolume,		1, 1, 200, CBLTIN },
 	{ "vwWindowStyle",	LB::b_vwWindowStyle,-1,0, 200, CBLTIN },
 	{ "vwWindowTitle",	LB::b_vwWindowTitle,1, 1, 200, CBLTIN },
 	{ "zoomBox",		LB::b_zoomBox,		-1,0, 200, CBLTIN },	// D2 c

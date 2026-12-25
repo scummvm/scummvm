@@ -32,6 +32,7 @@
 #include "director/movie.h"
 #include "director/overview.h"
 #include "director/score.h"
+#include "director/sound.h"
 #include "director/stxt.h"
 #include "director/window.h"
 #include "director/deskacc/deskacc.h"
@@ -68,6 +69,12 @@ enum {
 	kVWNumColors = 16,
 	kVWBlack = 0x7f,		// Director 1 has the colors as signed numbers
 	kVWWhite = 0x80
+};
+
+enum {
+	kVWColorCycle,
+	kVWColorRange,
+	kVWColorShift
 };
 
 // The version in the header. VideoWorks 1 had none, there it is garbage
@@ -539,6 +546,7 @@ public:
 private:
 	Common::String expression(const Common::String &text);
 	Common::String jump(const Common::String &command, const Common::String &target);
+	Common::String laterTransition(const Common::String &command, const Common::String &text);
 	Common::String variable(const Common::String &name);
 	Common::String globalsLine() const;
 
@@ -593,7 +601,13 @@ Common::String VWTranslator::expression(const Common::String &text) {
 	static const char *const secondTimers[] = { "timer", "lastclick", "lastroll", "lastevent", "lastkey" };
 	static const char *const functions[][2] = { { "rnd", "random" }, { "numtostring", "string" }, { "stringtonum", "value" } };
 	static const char *const spriteProps[][2] = { { "spriteh", "locH" }, { "spritev", "locV" }, { "spriteid", "castNum" },
-		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" }, { "spriteactor", "type" } };
+		{ "spritesizeh", "width" }, { "spritesizev", "height" }, { "spriteink", "ink" }, { "spriteactor", "type" },
+		{ "spritethick", "lineSize" } };
+	// The screen of the Mac is the Stage here
+	static const char *const machine[][2] = { { "&environs", "the machineType" }, { "&video", "the colorDepth" }, { "colormode", "(the colorDepth > 1)" },
+		{ "heapsize", "the memorySize" }, { "sound", "the soundEnabled" }, { "screent", "the stageTop" }, { "screenl", "the stageLeft" },
+		{ "screenb", "the stageBottom" }, { "screenr", "the stageRight" }, { "leftarrow", "numToChar(28)" }, { "rightarrow", "numToChar(29)" },
+		{ "uparrow", "numToChar(30)" }, { "downarrow", "numToChar(31)" }, { "position", "offset" }, { "mactype", "3" /* Macintosh II */ } };
 
 	Common::String res;
 	uint pos = 0;
@@ -625,6 +639,16 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			pos++;
 		Common::String word = text.substr(start, pos - start);
 		word.toLowercase();
+
+		bool isMachine = false;
+		for (auto &it : machine) {
+			if (word == it[0]) {
+				res += it[1];
+				isMachine = true;
+			}
+		}
+		if (isMachine)
+			continue;
 
 		if (c == '&' || c == '$') {
 			res += variable((c == '&' ? "vwNum_" : "vwStr_") + word.substr(1));
@@ -766,11 +790,78 @@ Common::String VWTranslator::jump(const Common::String &command, const Common::S
 	Common::String movie = target.substr(pos);
 	movie.trim();
 
+	// A later player sets the depth of the monitor before the name of the movie: COLOR 8, GRAY 4, UNCHANGED
+	Common::String rest(movie);
+	const Common::String mode = nextVWWord(rest);
+	const Common::String depth = nextVWWord(rest);
+	if ((mode.equalsIgnoreCase("color") || mode.equalsIgnoreCase("gray")) && (depth == "1" || depth == "4" || depth == "8")) {
+		const Common::String go = jump(command, frame + " " + rest);
+		return go.empty() ? "" : Common::String::format("set the colorDepth to %s\n%s", depth.c_str(), go.c_str());
+	}
+	if (mode.equalsIgnoreCase("unchanged"))
+		movie = movie.substr(mode.size());
+	movie.trim();
+
 	if (movie.empty())
 		return frame.empty() ? "" : command + " " + frame;
 	if (frame.empty())
 		return Common::String::format("%s movie \"%s\"", command.c_str(), movie.c_str());
 	return Common::String::format("%s %s of movie \"%s\"", command.c_str(), frame.c_str(), movie.c_str());
+}
+
+// BLINDS, WIPE and FADE of later players: words in a fixed order, all of them can be left out
+Common::String VWTranslator::laterTransition(const Common::String &command, const Common::String &text) {
+	Common::String args(text), word;
+	auto isNext = [&](const char *name) {
+		Common::String rest(args);
+		if (!nextVWWord(rest).equalsIgnoreCase(name))
+			return false;
+		args = rest;
+		return true;
+	};
+	// A number, or what is there without one
+	auto number = [&](const char *value) {
+		if (args.empty() || !(Common::isDigit(args[0]) || args[0] == '&' || args[0] == '-'))
+			return Common::String(value);
+		return expression(nextVWWord(args));
+	};
+
+	if (command == "fade") {
+		Common::String res = "vwFade " + (isNext("rate") ? number("1") : Common::String("4"));
+		const bool hasColor = isNext("color");
+		for (int i = 0; i < 3; i++)
+			res += ", " + (hasColor ? number("0") : Common::String("0"));
+		if (isNext("range")) {
+			const Common::String first = number("0");
+			res += ", " + first + ", " + number(first.c_str());
+		} else {
+			res += ", 0, 255";
+		}
+		return res + ", " + (isNext("palette") ? number("0") : Common::String("-1"));
+	}
+
+	if (command == "dissolve") {	// -1 is what is left out
+		const bool isRandom = isNext("random");
+		isNext("pattern");
+		Common::String res = isRandom ? "vwDissolve 1" : "vwDissolve 0";
+		for (int i = 0; i < 3; i++)
+			res += ", " + number("-1");
+		return res;
+	}
+
+	int type = kTransVerticalBinds;
+	if (command == "wipe") {
+		// The direction is the side where it begins
+		type = isNext("right") ? kTransWipeLeft : isNext("up") ? kTransWipeUp : isNext("down") ? kTransWipeDown : kTransWipeRight;
+		isNext("left");
+	} else {
+		if (isNext("horizontal"))
+			type = kTransVenetianBlind;
+		isNext("vertical");
+	}
+	const char *const defaultRate = command == "wipe" ? "4" : "1";
+	const Common::String rate = isNext("rate") ? number(defaultRate) : Common::String(defaultRate);
+	return Common::String::format("vwTransition %d, %s, %s", type, rate.c_str(), (isNext("bands") ? number("16") : Common::String("16")).c_str());
 }
 
 // lineNum is the number of the line in a macro
@@ -808,11 +899,59 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return "beep";
 	if (command == "da")
 		return args.empty() || args.contains('"') ? "" : Common::String::format("vwOpenDA \"%s\"", args.c_str());
-	// Transitions of a later player. shortcut: always 12 blinds, RATE and BANDS are ignored, use them if a title needs it
-	if (command == "blinds")
-		return Common::String::format("puppetTransition %d, 2, 1, 0", args.hasPrefixIgnoreCase("horizontal") ? kTransVenetianBlind : kTransVerticalBinds);
-	if (command == "dissolve")		// Of one sprite, the one which appears
-		return Common::String::format("puppetTransition %d, 2, 1, 1", args.hasPrefixIgnoreCase("random") ? kTransDissolvePixels : kTransDissolvePatterns);
+	if (command == "dissolve" || command == "blinds" || command == "wipe" || command == "fade")
+		return laterTransition(command, args);
+
+	if (command == "colorcycle" || command == "colrange" || command == "colorshift") {
+		Common::String res = Common::String::format("vwColors %d", command == "colorcycle" ? kVWColorCycle : command == "colrange" ? kVWColorRange : kVWColorShift);
+		for (int i = 0; i < 3; i++) {
+			// "31 -2" is one number, too
+			Common::String number = nextVWWord(args);
+			while (!args.empty() && strchr("+-*/", args[0]))
+				number += nextVWWord(args);
+			const Common::String value = expression(number);
+			if (value.empty())
+				return "";
+			res += ", " + value;
+		}
+		return res;
+	}
+	if (command == "fastdraw")
+		return args.empty() || args.contains('"') ? "" : Common::String::format("vwFastDraw \"%s\"", args.c_str());
+	if (command == "palette" || command == "fastrepeat" || command == "note" || command == "invertstyle" || command == "volume") {
+		const Common::String value = expression(args);
+		if (value.empty())
+			return "";
+		if (command == "palette")
+			return "vwPalette " + value;
+		if (command == "note" || command == "invertstyle" || command == "fastrepeat")
+			return Common::String::format("set %s to %s", variable(command == "note" ? "vwNote" : command == "invertstyle" ? "vwInvertStyle" : "vwFastRepeat").c_str(), value.c_str());
+		return Common::String::format("vwVolume %s", value.c_str());
+	}
+	if (command == "startsound" || command == "stopsound")
+		return Common::String("set the soundEnabled to ") + (command == "startsound" ? "TRUE" : "FALSE");
+	if (command == "savevolume")
+		return Common::String::format("set %s to the soundLevel", variable("vwVolume").c_str());
+	if (command == "restorevolume")
+		return Common::String::format("set the soundLevel to %s", variable("vwVolume").c_str());
+	if (command == "launch" || command == "doclaunch")
+		return args.empty() || args.contains('"') ? "" : Common::String::format("open \"%s\"", args.c_str());
+	if (command == "print") {		// PICT first last name, PICT FILE name: pictures of frames, or a file with one
+		const Common::String pict = nextVWWord(args), first = nextVWWord(args), last = nextVWWord(args);
+		if (!pict.equalsIgnoreCase("pict"))
+			return "printFrom the frame";
+		if (first.equalsIgnoreCase("file"))
+			return "nothing";
+		const Common::String from = expression(first), to = expression(last);
+		return from.empty() ? "" : "printFrom " + from + (to.empty() ? "" : ", " + to);
+	}
+	if (command == "close" && args.equalsIgnoreCase("da"))
+		return "closeDA";
+	if (command == "tour" && args.equalsIgnoreCase("off"))
+		return "vwHideWindow";
+	// These only free memory, turn off Cmd-., do nothing at all, or call code which no known file has
+	if (command == "purgesound" || command == "safety" || command == "show" || command == "cluge")
+		return "nothing";
 
 	if (command == "installmenu") {
 		if (args.contains('"'))
@@ -1102,6 +1241,155 @@ void LB::b_vwLoadVars(int nargs) {
 // Players can contain desk accessories, which read and change the saved variables
 void LB::b_vwOpenDA(int nargs) {
 	openDeskAccessory(g_lingo->pop().asString());
+}
+
+// The color tables of a player are in a file next to it. Without one it is the table of the system
+static void getPaletteVW(int id, byte *palette) {
+	const uint32 tag = MKTAG('c', 'l', 'u', 't');
+	memcpy(palette, g_director->getPalette(CastMemberID(kClutSystemMac, -1))->palette, 768);
+	for (auto &it : g_director->_allSeenResFiles) {
+		if (id < 128 || id > 0x3ff || !it._value->hasResource(tag, id))
+			continue;
+
+		Common::ScopedPtr<Common::SeekableReadStreamEndian> stream(it._value->getResource(tag, id));
+		if (stream->size() < 8 + 256 * 8)
+			return;
+		stream->skip(8);
+		for (int i = 0; i < 256; i++) {
+			stream->skip(2);
+			for (int j = 0; j < 3; j++)
+				palette[i * 3 + j] = stream->readUint16() >> 8;
+		}
+		return;
+	}
+}
+
+// COLORCYCLE first last count, COLRANGE first last color, COLORSHIFT first last destination. The changes add up until the next PALETTE
+void LB::b_vwColors(int nargs) {
+	const int value = g_lingo->pop().asInt();
+	const int last = g_lingo->pop().asInt();
+	const int first = g_lingo->pop().asInt();
+	const int mode = g_lingo->pop().asInt();
+
+	byte palette[768], old[768];
+	memcpy(old, g_director->getPalette(), sizeof(old));
+	memcpy(palette, old, sizeof(palette));
+	auto copy = [&](int to, const byte *table, int from) {
+		if (to >= 0 && to < 256 && from >= 0 && from < 256)
+			memmove(palette + to * 3, table + from * 3, 3);
+	};
+
+	switch (mode) {
+	case kVWColorCycle:
+		if (value > 0) {
+			for (int i = MAX(first, 0); i <= MIN(last, 255); i++)
+				copy(i, old, i - value >= first ? i - value : i - value + last - first + 1);
+		} else if (value < 0) {		// Not the other direction, the original repeats the colors before the range
+			for (int i = MAX(first, 0); i <= MIN(last - value, 255); i++)
+				copy(i, palette, i + value);
+		}
+		break;
+	case kVWColorRange:
+		for (int i = MAX(first, 0); i <= MIN(last, 255); i++)
+			copy(i, old, value);
+		break;
+	case kVWColorShift:
+		// The range may go on at the beginning of the table, as well as its copy
+		for (int i = 0; i <= ((last - first) & 0xff); i++)
+			copy((value + i) & 0xff, old, (first + i) & 0xff);
+		break;
+	default:
+		break;
+	}
+	g_director->setPalette(palette, 256);
+}
+
+void LB::b_vwPalette(int nargs) {
+	byte palette[768];
+	getPaletteVW(g_lingo->pop().asInt(), palette);
+	g_director->setPalette(palette, 256);
+}
+
+void LB::b_vwVolume(int nargs) {
+	const int level = g_lingo->pop().asInt();
+	DirectorSound *sound = g_director->getCurrentWindow()->getSoundManager();
+	if (level >= 0 && level <= 7)
+		sound->setChannelVolume(-1, level * 32);
+	sound->setSoundEnabled(true);
+}
+
+// The original does an empty loop for each pixel, the time is the one of a Macintosh IIcx (16 MHz)
+void LB::b_vwTransition(int nargs) {
+	const int bands = CLIP(g_lingo->pop().asInt(), 1, 64);
+	const int rate = CLIP(g_lingo->pop().asInt(), 1, 16);
+	const TransitionType type = (TransitionType)g_lingo->pop().asInt();
+	Window *window = g_director->getCurrentWindow();
+	delete window->_puppetTransition;
+	window->_puppetTransition = new TransParams(300 + 190 * rate, 0, 1, type);
+	window->_puppetTransition->blinds = bands;
+}
+
+// DISSOLVE: a sprite, or the whole Stage, appears in this way when it changes the next time
+void LB::b_vwDissolve(int nargs) {
+	DissolveVW dissolve;
+	const int amount = g_lingo->pop().asInt();
+	const int rate = g_lingo->pop().asInt();
+	int channel = g_lingo->pop().asInt();
+	dissolve.isRandom = g_lingo->pop().asInt();
+	const int maxRate = dissolve.isRandom ? 100 : 10;
+	if (channel != -1)
+		dissolve.rate = rate >= 1 && rate <= maxRate ? rate : dissolve.isRandom ? 1 : 10;
+	if (dissolve.isRandom && amount >= 0 && amount <= 100)
+		dissolve.amount = amount;
+	if (channel < 1 || channel > 31)
+		channel = 0;
+	Common::HashMap<int, DissolveVW> &dissolves = g_director->getCurrentWindow()->_dissolvesVW;
+	if (!channel || dissolves.contains(0))
+		dissolves.clear();
+	dissolves[channel] = dissolve;
+}
+void LB::b_vwFade(int nargs) {
+	FadeVW &fade = g_director->getCurrentMovie()->getScore()->_fadeVW;
+	const int palette = g_lingo->pop().asInt();
+	fade.last = CLIP(g_lingo->pop().asInt(), 0, 255);
+	fade.first = CLIP(g_lingo->pop().asInt(), 0, 255);
+	for (int i = 2; i >= 0; i--)
+		fade.color[i] = CLIP(g_lingo->pop().asInt(), 0, 0xffff) >> 8;
+	fade.steps = CLIP(g_lingo->pop().asInt(), 1, 16) * 16;
+	if (palette < 0)
+		memcpy(fade.target, g_director->getPalette(), sizeof(fade.target));
+	else
+		getPaletteVW(palette, fade.target);
+}
+
+void Score::playFadeVW(bool isOut) {
+	const int kStepMillis = 17;		// Each step waits for the screen
+	byte start[768], palette[768];
+	if (isOut)
+		memcpy(start, g_director->getPalette(), sizeof(start));
+	else
+		memcpy(start, _fadeVW.target, sizeof(start));
+
+	for (int step = 0; step <= _fadeVW.steps; step++) {
+		const int part = isOut ? step : _fadeVW.steps - step;
+		for (int i = 0; i < 256; i++) {
+			// With the last one below the first one these are the colors outside
+			const bool isChanged = _fadeVW.first <= _fadeVW.last ? i >= _fadeVW.first && i <= _fadeVW.last : i >= _fadeVW.first || i <= _fadeVW.last;
+			for (int j = 0; j < 3; j++) {
+				const int color = start[i * 3 + j];
+				palette[i * 3 + j] = isChanged ? color + (_fadeVW.color[j] - color) * part / _fadeVW.steps : color;
+			}
+		}
+		g_director->setPalette(palette, 256);
+		g_director->draw();
+		if (g_director->processSysEvents(true))
+			break;
+		g_director->delayMillis(kStepMillis);
+	}
+	if (!isOut) {
+		g_director->setPalette(_fadeVW.target, 256);
+		_fadeVW.steps = 0;
+	}
 }
 
 // The state of the buttons does not belong to a movie, a chapter could tick the menu of another one

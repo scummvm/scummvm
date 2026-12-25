@@ -698,6 +698,11 @@ void DirectorSound::playExternalSound(uint16 menu, uint16 submenu, int soundChan
 		debugC(5, kDebugSound, "DirectorSound::playExternalSound(): playing menu ID %d, submenu ID %d, channel %d, volume %d", menu, submenu, soundChannel, _channels[soundChannel]->volume);
 		SNDDecoder *decoder = menuSounds[submenu - 1];
 		playStream(*decoder->getAudioStream(decoder->hasLoopBounds()), soundChannel);
+		if (g_director->getVersion() < 100 && g_lingo->_globalvars.contains("vwNote")) {
+			// NOTE of a later player: the key, 60 is the recorded pitch
+			const int note = CLIP(g_lingo->_globalvars["vwNote"].asInt(), 1, 127);
+			_mixer->setChannelRate(_channels[soundChannel]->handle, (uint32)(_channels[soundChannel]->originalRate * pow(2.0, (note - 60) / 12.0)));
+		}
 		setLastPlayedSound(soundChannel, soundId);
 	} else {
 		stopSound(soundChannel);

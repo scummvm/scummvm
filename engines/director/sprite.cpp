@@ -408,6 +408,9 @@ bool Sprite::shouldHilite() {
 	if (!isActive())
 		return false;
 
+	if (_movie->getInvertStyleVW() == 2)
+		return false;
+
 	if (_moveable)
 		return false;
 

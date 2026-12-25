@@ -11,6 +11,7 @@ MODULE_OBJS = \
 	debugger.o \
 	director.o \
 	events.o \
+	fastdraw.o \
 	fonts.o \
 	frame.o \
 	game-quirks.o \

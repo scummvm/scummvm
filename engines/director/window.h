@@ -48,6 +48,13 @@ class Window;
 struct MacShape;
 struct LingoState;
 
+/** DISSOLVE of a later VideoWorks player */
+struct DissolveVW {
+	bool isRandom = false;	///< Pixel by pixel, otherwise with patterns
+	int rate = 1;			///< The delay after each pixel, or how many patterns come before the end
+	int amount = 100;		///< Percentage of the pixels which come one by one
+};
+
 struct TransParams {
 	TransitionType type;
 	uint frame;
@@ -58,6 +65,7 @@ struct TransParams {
 	int steps;
 	int stepDuration;
 	int stepTicks = -1;		// VideoWorks: from one step to the next, in place of the duration
+	int blinds = 12;
 
 	int xStepSize;
 	int yStepSize;
@@ -131,7 +139,9 @@ public:
 	// transitions.cpp
 	void exitTransition(TransParams &t, Graphics::ManagedSurface *nextFrame, Common::Rect clipRect);
 	void stepTransition(TransParams &t, int step);
-	void playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks = -1);
+	void playTransition(uint frame, RenderMode mode, uint16 transDuration, uint8 transArea, uint8 transChunkSize, TransitionType transType, CastMemberID paletteId, int stepTicks = -1, int blinds = 12);
+	bool playDissolvesVW(RenderMode mode);
+	void dissolveVW(const DissolveVW &dissolve, const Common::Rect &r, const Graphics::ManagedSurface &nextFrame);
 	void initTransParams(TransParams &t, Common::Rect &clipRect);
 	void dissolveTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *tmpSurface);
 	void dissolvePatternsTrans(TransParams &t, Common::Rect &clipRect, Graphics::ManagedSurface *tmpSurface);
@@ -280,6 +290,7 @@ public:
 	Graphics::MacWindowManager *_wm;
 
 	TransParams *_puppetTransition;
+	Common::HashMap<int, DissolveVW> _dissolvesVW;	///< By channel, 0 is the whole Stage
 
 	MovieReference _nextMovie;
 	Common::List<MovieReference> _movieStack;

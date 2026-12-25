@@ -63,6 +63,14 @@ struct Label {
 	Label(Common::String name1, uint16 number1, Common::String comment1) { name = name1; number = number1; comment = comment1;}
 };
 
+/** FADE of a later VideoWorks player */
+struct FadeVW {
+	int steps = 0;		///< 0: none
+	int first, last;	///< Range of colors
+	byte color[3];
+	byte target[768];	///< The palette afterwards
+};
+
 class Score {
 public:
 	Score(Movie *movie, bool haveInteractivity);
@@ -87,6 +95,7 @@ public:
 	void loadFrameTimes(Common::SeekableReadStreamEndian &stream);
 	void loadLabelsVW(Common::SeekableReadStreamEndian &stream);
 	void loadActionsVW();
+	void playFadeVW(bool isOut);
 	void showWindowVW();
 	bool hasContinueButtonVW();
 	bool isCheckedVW(int member) const;
@@ -213,6 +222,7 @@ public:
 	Common::SortedArray<Label *> *_labels;
 	Common::HashMap<uint16, Common::String> _actions;
 	Common::HashMap<Common::String, Common::String, Common::IgnoreCase_Hash, Common::IgnoreCase_EqualTo> _menusVW;		// Menus of VideoWorks in the format of Director 2
+	FadeVW _fadeVW;
 	bool _acceptsKeysVW = true;			// DIALOGSTYLE of VideoWorks: its text fields
 	bool _hasFieldFrameVW = true;
 	uint16 _activeFieldVW = 0;
