@@ -342,6 +342,7 @@ public:
 	Audio::AudioStream *getAudioStream(bool looping = false, bool forPuppet = false, DisposeAfterUse::Flag disposeAfterUse = DisposeAfterUse::YES) override;
 	bool hasLoopBounds();
 	void resetLoopBounds();
+	bool checkEarlyLoop();
 	bool hasValidLoopBounds();
 	int getChannelCount() override { return _channels; }
 	int getSampleRate() override { return _rate; }

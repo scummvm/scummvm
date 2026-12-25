@@ -50,6 +50,7 @@ public:
 	bool canWriteCastData() override;
 
 	bool _looping;
+	bool _goesOn = false;	// Below Director 3: not cut off by an empty cell in the score
 	AudioDecoder *_audio;
 
 	Common::Array<int32> _cuePoints;

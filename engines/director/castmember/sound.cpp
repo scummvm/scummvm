@@ -47,6 +47,7 @@ SoundCastMember::SoundCastMember(Cast *cast, uint16 castId, SoundCastMember &sou
 	_loaded = false;
 	_audio = nullptr;
 	_looping = source._looping;
+	_goesOn = source._goesOn;
 	if (cast == source._cast)
 		_children = source._children;
 	warning("SoundCastMember(): Duplicating source %d to target %d! This is unlikely to work properly, as the resource loader is based on the cast ID", source._castId, castId);
@@ -182,6 +183,8 @@ void SoundCastMember::load() {
 		if (_cast->_version < kFileVer400) {
 			// The looping flag wasn't added to sound cast members until D4.
 			// In older versions, always loop sounds that contain a loop start and end.
+			if (_cast->_version < kFileVer300)
+				_goesOn = audio->checkEarlyLoop();
 			_looping = audio->hasLoopBounds();
 		} else {
 			// Some sound cast members at version kFileVer400 have looping=true with

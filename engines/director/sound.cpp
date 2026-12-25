@@ -174,9 +174,9 @@ void DirectorSound::playCastMember(CastMemberID memberID, int soundChannel, bool
 		//   4. maybe more?
 		if (shouldStopOnZero(soundChannel)) {
 			stopSound(soundChannel);
-			// Director 4 will stop after the current loop iteration, but
+			// Director 4, 1 and 2 will stop after the current loop iteration, but
 			// Director 3 will continue looping until the sound is replaced.
-		} else if (g_director->getVersion() >= 400 && !_channels[soundChannel]->fromLastMovie) {
+		} else if ((g_director->getVersion() >= 400 || g_director->getVersion() < 300) && !_channels[soundChannel]->fromLastMovie) {
 			// If there is a loopable stream specified, set the loop to expire by itself
 			if (_channels[soundChannel]->loopPtr) {
 				debugC(5, kDebugSound, "DirectorSound::playCastMember(): telling loop in channel %d to stop", soundChannel);
@@ -206,6 +206,8 @@ void DirectorSound::playCastMember(CastMemberID memberID, int soundChannel, bool
 					// We don't want to stop it if this channel's cast member changes to 0.
 					stopOnZero = false;
 				}
+				if (!forPuppet && g_director->getVersion() < 300)
+					stopOnZero = !((SoundCastMember *)soundCast)->_goesOn;
 
 				AudioDecoder *ad = ((SoundCastMember *)soundCast)->_audio;
 				if (!ad) {
@@ -1317,6 +1319,16 @@ bool SNDDecoder::hasLoopBounds() {
 
 bool SNDDecoder::hasValidLoopBounds() {
 	return hasLoopBounds() && _loopStart < _loopEnd && _loopEnd <= _size;
+}
+
+// Director 1 and 2 ignore the short loop at the end of many sounds.
+// Returns true if the sound plays to its end when its cell in the score is over.
+bool SNDDecoder::checkEarlyLoop() {
+	const bool loops = (int32)(_loopEnd - _loopStart) > 3;
+	const bool goesOn = g_director->getVersion() < 200 ? (int32)(_size - _loopEnd) > 2 : loops;
+	if (!loops)
+		resetLoopBounds();
+	return goesOn;
 }
 
 void SNDDecoder::resetLoopBounds() {
