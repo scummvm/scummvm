@@ -266,7 +266,7 @@ bool Window::canDrawMember(CastMember *member) {
 
 void Window::drawMember(CastMember *member) {
 	if (canDrawMember(member) && render(false, nullptr, member))
-		g_lingo->_isMemberDrawn = true;
+		g_lingo->_needsWindowDraw = true;
 }
 
 bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMember *onlyMember) {

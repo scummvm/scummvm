@@ -972,6 +972,7 @@ void Score::update() {
 
 	// Window is drawn between the prepareFrame and enterFrame events (Lingo in a Nutshell, p.100)
 	renderFrame(_curFrameNumber, kRenderModeNormal, sound1Changed, sound2Changed);
+	g_lingo->_needsWindowDraw = true;
 
 	runDeskAccessory();
 

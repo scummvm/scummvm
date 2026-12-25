@@ -692,8 +692,8 @@ bool Lingo::execute(int targetFrame) {
 
 			if (g_system->getMillis() - lastUpdate > 20) {
 				lastUpdate = g_system->getMillis();
-				if (_isMemberDrawn) {
-					_isMemberDrawn = false;
+				if (_needsWindowDraw) {
+					_needsWindowDraw = false;
 					_vm->_wm->draw();
 				}
 				g_system->updateScreen();
