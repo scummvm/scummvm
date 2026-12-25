@@ -593,10 +593,10 @@ Common::String VWTranslator::expression(const Common::String &text) {
 			const size_t end = text.findFirstOf('\'', pos + 1);
 			if (end == Common::String::npos)
 				return "";
-			const Common::String str = text.substr(pos + 1, end - pos - 1);
-			if (str.contains('"'))
-				return "";
-			res += "\"" + str + "\"";
+			Common::String str = text.substr(pos + 1, end - pos - 1);
+			const bool hasQuotes = str.contains('"');
+			Common::replace(str, "\"", "\" & QUOTE & \"");
+			res += hasQuotes ? "(\"" + str + "\")" : "\"" + str + "\"";
 			pos = end + 1;
 			continue;
 		}
@@ -646,6 +646,35 @@ Common::String VWTranslator::expression(const Common::String &text) {
 				return "";
 			res += "rollOver(" + sprite + ")";
 			pos = text.size() - (rest.size() - len);
+			continue;
+		}
+		if (word == "concat") {
+			// The two texts, they may contain others
+			while (pos < text.size() && Common::isSpace(text[pos]))
+				pos++;
+			uint comma = 0, end = pos;
+			int depth = 0;
+			bool quoted = false;
+			for (; end < text.size(); end++) {
+				if (text[end] == '\'')
+					quoted = !quoted;
+				else if (quoted)
+					continue;
+				else if (text[end] == '(')
+					depth++;
+				else if (text[end] == ')' && --depth <= 0)
+					break;
+				else if (text[end] == ',' && depth == 1)
+					comma = end;
+			}
+			if (!comma || end >= text.size())
+				return "";
+			const Common::String first = expression(text.substr(pos + 1, comma - pos - 1));
+			const Common::String second = expression(text.substr(comma + 1, end - comma - 1));
+			if (first.empty() || second.empty())
+				return "";
+			res += "(" + first + " & " + second + ")";
+			pos = end + 1;
 			continue;
 		}
 		if (word == "sprite") {
@@ -741,6 +770,16 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	Common::String command = nextVWWord(args);
 	command.toLowercase();
 
+	// A number may follow without a space
+	uint letters = 0;
+	while (letters < command.size() && Common::isAlpha(command[letters]))
+		letters++;
+	if (letters < command.size() && Common::isDigit(command[letters])) {
+		args = command.substr(letters) + " " + args;
+		args.trim();
+		command = command.substr(0, letters);
+	}
+
 	if (command == "continue" || command == "pause" || command == "quit" || command == "restart" || command == "shutdown" || command == "exit")
 		return command;
 	if (command == "goto")
@@ -806,6 +845,17 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 		return start.empty() || end.empty() ? "" : Common::String::format("zoomBox %s, %s", start.c_str(), end.c_str());
 	}
 
+	if (command == "spritebox") {
+		Common::String res = "spriteBox ";
+		for (int i = 0; i < 5; i++) {
+			const Common::String value = expression(nextVWWord(args));
+			if (value.empty())
+				return "";
+			res += (i ? ", " : "") + value;
+		}
+		return res;
+	}
+
 	if (command == "puppet" || command == "immediate") {
 		if (!nextVWWord(args).equalsIgnoreCase("sprite"))
 			return "";
@@ -860,11 +910,11 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 	if (command == "if") {
 		Common::String lower(args);
 		lower.toLowercase();
-		const size_t then = lower.find(" then ");
-		if (then == Common::String::npos)
+		const size_t then = lower.find("then ");
+		if (then == Common::String::npos || !then || Common::isAlnum(lower[then - 1]))
 			return "";
 		const Common::String condition = expression(args.substr(0, then));
-		const Common::String rest = statement(args.substr(then + 6), lineNum);
+		const Common::String rest = statement(args.substr(then + 5), lineNum);
 		if (condition.empty() || rest.empty())
 			return "";
 		return Common::String::format("if %s then\n%s\nend if", condition.c_str(), rest.c_str());
@@ -880,7 +930,12 @@ Common::String VWTranslator::statement(const Common::String &text, int lineNum) 
 				continue;
 			// This is compiled when the event happens, without the globals
 			VWTranslator inner;
-			const Common::String then = inner.statement(args);
+			Common::String then = inner.statement(args);
+			// It has to be a single line
+			if (then.hasPrefix("if ") && then.hasSuffix("\nend if")) {
+				then = then.substr(0, then.size() - 7);
+				then.setChar(' ', then.findFirstOf('\n'));
+			}
 			if ((then.empty() && !args.empty()) || then.contains('\n') || !inner._globals.empty())
 				return "";
 			return Common::String::format("when %s then %s", it, then.empty() ? "nothing" : then.c_str());
