@@ -1135,7 +1135,9 @@ void Channel::replaceWidget(CastMemberID previousCastId, bool force) {
 			const bool isText = _sprite->_cast->_type == kCastText;
 			if (g_director->getVersion() >= 400 && (isText || _sprite->_cast->_type == kCastButton)) {
 				_sprite->_textDims = Common::Rect(_widget->_dims.width(), _widget->_dims.height());
-			} else if (_sprite->_cast->_type == kCastButton || (isText && !((Graphics::MacText *)_widget)->getFixDims())) {
+			} else if (_sprite->_cast->_type == kCastButton || (g_director->getVersion() >= 100 && isButtonSprite(_sprite->_spriteType)) ||
+					(isText && !((Graphics::MacText *)_widget)->getFixDims())) {
+				// Below Director 4 text members become buttons by the type of the sprite
 				// Fixed text would re-add its shadow chrome each rebuild and creep larger.
 				_sprite->_width = _widget->_dims.width();
 				_sprite->_height = _widget->_dims.height();
