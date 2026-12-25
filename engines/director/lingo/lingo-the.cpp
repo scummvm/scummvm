@@ -2683,6 +2683,14 @@ static bool isMemberChunk(const Datum &obj) {
 
 void Lingo::getObjectProp(Datum &obj, Common::String &propName, bool asRef) {
 	Datum d;
+	// Every value has it, but it may also be a property of the object or list
+	if (propName.equalsIgnoreCase("ilk") && _builtinFuncs.contains(propName) && !isMemberChunk(obj) &&
+			!(obj.type == OBJECT && obj.u.obj->hasProp(propName)) &&
+			!(obj.type == PARRAY && LC::compareArrays(LC::eqData, obj, propName, true).u.i > 0)) {
+		push(obj);
+		LC::call(_builtinFuncs[propName], 1, true);
+		return;
+	}
 	if (isMemberChunk(obj)) {
 		push(getChunkProp(obj, propName));
 		return;

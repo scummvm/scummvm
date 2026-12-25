@@ -43,7 +43,9 @@ static Datum makeSymbol(const char *name) {
 	return d;
 }
 
-SoundChannelObject::SoundChannelObject(int channel) : Object("sound"), _channel(channel) {
+// The name is the ilk
+SoundChannelObject::SoundChannelObject(int channel)
+		: Object(g_director->getVersion() >= 1100 ? "sound" : "instance"), _channel(channel) {
 	_objType = kValueObj;
 }
 

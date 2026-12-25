@@ -2782,9 +2782,54 @@ void LB::b_floatP(int nargs) {
 }
 
 static Common::String getIlk(const Datum &d) {
-	if (d.type == OBJECT && d.u.obj->getObjType() == kValueObj)
-		return d.u.obj->getName();
-	return d.type2str(true);
+	switch (d.type) {
+	case OBJECT:
+		switch (d.u.obj->getObjType()) {
+		case kValueObj:
+			return d.u.obj->getName();
+		case kWindowObj:
+			return g_director->getVersion() < 500 ? "object" : "window";
+		case kScriptObj:
+			return d.u.obj->getInheritanceLevel() > 1 ? "instance" : "script";
+		case kXtraObj:
+			return d.u.obj->getInheritanceLevel() > 1 ? "instance" : "xtra";
+		default:
+			return "object";
+		}
+	case ARRAY:
+		return g_director->getVersion() < 500 ? "linearList" : "list";
+	case PARRAY:
+		return "propList";
+	case CASTREF:
+		return "member";
+	case CASTLIBREF:
+		return "castLib";
+	case SPRITEREF:
+		return "sprite";
+	default:
+		return d.type2str(true);
+	}
+}
+
+// The types which ilk() accepts for a value besides its own
+static bool isIlk(const Datum &d, const Common::String &type) {
+	if (type.equalsIgnoreCase(getIlk(d)))
+		return true;
+	if (type.equalsIgnoreCase("list"))
+		return d.isArray() || d.type == PARRAY;
+	if (type.equalsIgnoreCase("linearList"))
+		return d.type == ARRAY;
+	if (type.equalsIgnoreCase("number"))
+		return d.type == INT || d.type == FLOAT;
+	if (type.equalsIgnoreCase("instance"))
+		return getIlk(d).equalsIgnoreCase("sound");
+	if (type.equalsIgnoreCase("object")) {
+		const Common::String ilk = getIlk(d);
+		if (g_director->getVersion() < 1100 && (ilk == "vector" || ilk == "color" || ilk == "date" || ilk == "transform"))
+			return false;
+		return d.type == OBJECT || d.type == CASTREF || d.type == CASTLIBREF || d.type == SPRITEREF;
+	}
+	return false;
 }
 
 void LB::b_ilk(int nargs) {
@@ -2811,18 +2856,7 @@ void LB::b_ilk(int nargs) {
 	if (type.type != SYMBOL) {
 		warning("b_ilk: expected a symbol for second arg");
 	} else {
-		Common::String typeCopy = type.asString();
-
-		// A special case is #list, which is the equivalent of checking the item type is one of #linearlist,
-		// #proplist, #point and #rect.
-		if (typeCopy.equalsIgnoreCase("list")) {
-			res.u.i = item.type == ARRAY ? 1 : 0;
-			res.u.i |= item.type == PARRAY ? 1 : 0;
-			res.u.i |= item.type == POINT ? 1 : 0;
-			res.u.i |= item.type == RECT ? 1 : 0;
-		} else {
-			res.u.i = typeCopy.equalsIgnoreCase(getIlk(item)) ? 1 : 0;
-		}
+		res.u.i = isIlk(item, type.asString());
 	}
 	g_lingo->push(res);
 }
