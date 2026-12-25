@@ -27,8 +27,11 @@
 #include "common/rect.h"
 #include "common/str.h"
 
+#include "director/types.h"
+
 namespace Graphics {
 class Font;
+class ManagedSurface;
 }
 
 namespace Director {
@@ -69,20 +72,70 @@ struct OverviewIcon {
 	Common::Array<byte> settings;	// Bullet chart
 };
 
-// Lines of text which fly in one after the other
+// Where the lines of a bullet chart come from
+enum OverviewOrigin {
+	kOriginRight = 1,
+	kOriginBottom,
+	kOriginLeft,
+	kOriginTop,
+	kOriginTopRight,
+	kOriginBottomRight,
+	kOriginTopLeft,
+	kOriginBottomLeft,
+	kOriginStationary,
+	kOriginWipeRight,
+	kOriginWipeLeft,
+	kOriginDissolve
+};
+
+enum OverviewSign {
+	kSignNone = 1,
+	kSignNoneCentered,
+	kSignDot,
+	kSignSquare,
+	kSignHand,
+	kSignFlyingHand,
+	kSignCheck,
+	kSignAnimatedCheck,
+	kSignArrow,
+	kSignFlyingArrow
+};
+
+// Lines of text which appear one after the other, with 30 frames per second
 struct OverviewChart {
 	struct Line {
 		Common::String text;
 		const Graphics::Font *font;
-		uint32 color;
+		uint32 color, backColor;
+		Common::Rect back;		// Painted behind the text
 		Common::Point start, end;
-		int steps;
+		bool isTitle = false;
+		int first = 0;			// Its first frame
+		int steps = 1;
 	};
 
 	Common::Array<Line> lines;
-	uint line = 0;		// The last visible one
-	int step = 0;
+	uint clipsBelow = 0;
+	bool usesTimer = false;
 	bool waitForClick = false;
+
+	OverviewSign sign = kSignNone;
+	int signSize = 0;
+	int signSteps = 0;
+	int signWay = 0;		// In each step
+
+	TransitionType transition = kTransNone;
+	uint16 transDuration = 0;
+	uint8 transChunkSize = 0;
+
+	int frame = -1;
+	int length = 0;
+	uint32 nextTime = 0;
+
+	bool isOver() const { return frame >= length; }
+	void draw(Graphics::ManagedSurface *surface) const;
+	void drawSign(Graphics::ManagedSurface *surface, const Line &line, int step) const;
+	Common::Rect getSignRect(const Line &line) const;
 };
 
 // A movie which is played on top of the stage

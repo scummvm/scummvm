@@ -207,7 +207,7 @@ void Window::playTransition(uint frame, RenderMode mode, uint16 transDuration, u
 		// Changed area transition
 		score->updateSprites(mode);
 
-		clipRect = score->getChannelDirtyRectBounds();
+		clipRect = _overviewTransitionRect.isEmpty() ? score->getChannelDirtyRectBounds() : _overviewTransitionRect;
 
 		// Without any change the transition covers the entire stage
 		if (clipRect.isEmpty())

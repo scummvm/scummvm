@@ -308,7 +308,7 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		_newMovieFirstDraw = false;
 		forceRedraw = true;
 	}
-	if (_overviewChart)
+	if (!_overviewCharts.empty())
 		forceRedraw = true;
 
 	if (forceRedraw) {
@@ -362,8 +362,8 @@ bool Window::render(bool forceRedraw, Graphics::ManagedSurface *blitTo, CastMemb
 		chan->_lastRenderedCastId = chan->_sprite->_castId;
 		chan->_lastTrail = chan->isTrail();
 	}
-
-	drawOverviewChart(blitTo);
+	if (!_overviewCharts.empty())
+		drawOverviewLayers(blitTo);
 	if (score->_version < kFileVer100)
 		drawFieldFramesVW(blitTo);
 
@@ -982,6 +982,11 @@ uint32 Window::getIdleTime() const {
 		if (left > 0)
 			idle = MIN(idle, left);
 	}
+	for (auto &chart : _overviewCharts) {
+		const int32 left = chart->nextTime - now;
+		if (left > 0)
+			idle = MIN(idle, left);
+	}
 	return idle;
 }
 
@@ -994,7 +999,7 @@ bool Window::step() {
 			playOverviewColumn();
 		} else if (_overviewMovieIsOver) {
 			stepOverviewClips();
-			stepOverviewChart();
+			stepOverviewCharts();
 			return true;
 		}
 	}
@@ -1111,6 +1116,7 @@ bool Window::step() {
 				_overviewStartTime = g_system->getMillis();
 			}
 			stepOverviewClips();
+			stepOverviewCharts();
 			return true;
 		case kPlayPausedAfterLoading:
 		case kPlayPaused:

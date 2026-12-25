@@ -255,10 +255,11 @@ public:
 	void startOverviewClips();
 	void stepOverviewClips();
 	void clearOverviewClips();
-	bool loadOverviewChart(const OverviewIcon &icon);
-	void stepOverviewChart();
+	bool loadOverviewChart(const OverviewIcon &icon, bool isFirst);
+	void stepOverviewCharts();
 	bool isPlayingOverview() const { return !_overviews.empty(); }
-	void drawOverviewChart(Graphics::ManagedSurface *blitTo);
+	bool isOverviewChartWaiting() const;
+	void drawOverviewLayers(Graphics::ManagedSurface *blitTo);
 	void drawFieldFramesVW(Graphics::ManagedSurface *blitTo);
 	bool loadOverviewDocument(const OverviewIcon &icon, const Common::Path &path);
 
@@ -311,7 +312,8 @@ private:
 	Common::Array<OverviewClip *> _overviewClips;
 	Graphics::ManagedSurface *_overviewDocument = nullptr;	// Below all sprites
 	Common::Point _overviewDocumentPos;
-	OverviewChart *_overviewChart = nullptr;	// Above all sprites
+	Common::Array<OverviewChart *> _overviewCharts;
+	Common::Rect _overviewTransitionRect;	// For a new line of a chart
 	bool _overviewHasSound = false;		// Only this movie has sound, or none if it is nullptr
 	Movie *_overviewSoundMovie = nullptr;
 	Common::Point _overviewSound;			// Menu and number in it, if no movie before it has sound

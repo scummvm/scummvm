@@ -61,16 +61,17 @@ const uint kMaxNestedOverviews = 6;
 /*
  * Settings of a bullet chart, words if nothing else is said:
  *
+ *    2  number of the speed in its menu
  *    4  speed in quarter pixels per step
- *    6  delay before each line, 10 before the first and 12 after the last one
+ *    6  delay before each line, 10 before the first and 12 after the last one: numbers in a menu
  *    8  most space between two lines
  *   16  byte: lines are centered
  *   18  wait for a click after each line
  *   20  byte: the title moves too
- *   24  where lines come from: right, bottom, left, top, top right, bottom right, top left, bottom left. Above: other effects
- *   26  sign in front of the lines, none if it is 1 or 2
+ *   24  origin of the lines
+ *   26  sign in front of the lines
  *  128  title and six lines, 256 bytes each: length, text
- * 1930  length of the styles, styles of the title and the lines: font, face, size, color, background, mode
+ * 1930  length of the styles, styles of the title and the lines: font, face, size, color, background, ink
  */
 const uint kChartLines = 7;
 const uint kChartLineSize = 256;
@@ -274,8 +275,10 @@ bool Window::playOverviewColumn() {
 				break;
 			}
 			case kOverviewBulletChart:
-				if (!loadOverviewChart(icon))
+				if (!loadOverviewChart(icon, movie.empty() && _overviewClips.empty() && _overviewCharts.empty() && !_overviewSound.x))
 					warning("Window::playOverviewColumn(): Cannot load bullet chart");
+				else if (movie.empty())
+					_overviewUsesTimer = false;
 				break;
 			default:
 				if (icon.kind > kOverviewTransition && icon.kind < kOverviewBulletChart) {
@@ -291,11 +294,11 @@ bool Window::playOverviewColumn() {
 			}
 		}
 
-		if (movie.empty() && _overviewClips.empty() && !_overviewDocument && !_overviewChart && !_overviewSound.x)
+		if (movie.empty() && _overviewClips.empty() && !_overviewDocument && _overviewCharts.empty() && !_overviewSound.x)
 			continue;
 
 		if (movie.empty()) {
-			// Clips, documents and sounds are on an empty stage. The overview itself is loaded as a movie without anything
+			// Clips, documents, charts and sounds are on an empty stage. The overview itself is loaded as a movie without anything
 			movie = overview->_path;
 			_overviewRepeats = 1;
 		}
@@ -316,8 +319,9 @@ void Window::clearOverviewClips() {
 	_overviewClips.clear();
 	delete _overviewDocument;
 	_overviewDocument = nullptr;
-	delete _overviewChart;
-	_overviewChart = nullptr;
+	for (auto &chart : _overviewCharts)
+		delete chart;
+	_overviewCharts.clear();
 	_overviewHasSound = false;
 	_overviewSoundMovie = nullptr;
 	_overviewSound = Common::Point();
@@ -399,25 +403,56 @@ void Window::drawStage(Graphics::ManagedSurface *blitTo, const Common::Rect &rec
 	}
 }
 
-bool Window::loadOverviewChart(const OverviewIcon &icon) {
+// Frames of a delay from its number in the menu
+static int getChartDelay(int16 number) {
+	static const byte steps[] = { 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72, 80, 100, 120, 140, 160, 200 };
+	return 3 * (number >= 0 && number < ARRAYSIZE(steps) ? steps[number] : 240) - 6;
+}
+
+// The part of the text which is not empty
+static Common::Rect getInkRect(const Common::String &text, const Graphics::Font *font) {
+	Graphics::ManagedSurface surface(font->getStringWidth(text) + 2, font->getFontHeight(), Graphics::PixelFormat::createFormatCLUT8());
+	font->drawString(&surface, text, 1, 0, surface.w, 1);
+
+	Common::Rect ink;
+	for (int y = 0; y < surface.h; y++)
+		for (int x = 0; x < surface.w; x++)
+			if (surface.getPixel(x, y)) {
+				const Common::Rect pixel(x, y, x + 1, y + 1);
+				if (ink.isEmpty())
+					ink = pixel;
+				else
+					ink.extend(pixel);
+			}
+	return ink;
+}
+
+bool Window::loadOverviewChart(const OverviewIcon &icon, bool isFirst) {
 	if (icon.settings.empty())
 		return false;
 
 	const byte *settings = icon.settings.data();
+	const int16 speedNumber = READ_BE_INT16(settings + 2);
 	const int speed = READ_BE_INT16(settings + 4);
 	const int origin = READ_BE_INT16(settings + 24);
-	const int sign = READ_BE_INT16(settings + 26);
 	if (speed <= 0)
 		return false;
-	if (READ_BE_INT16(settings + 6) || READ_BE_INT16(settings + 10) || READ_BE_INT16(settings + 12) ||
-			settings[16] || origin < 1 || origin > 8 || sign < 1 || sign > 2)
-		warning("STUB: Window::loadOverviewChart(): Delays, centered lines, signs and effects");
 
-	delete _overviewChart;
-	_overviewChart = new OverviewChart();
-	_overviewChart->waitForClick = READ_BE_INT16(settings + 18) != 0;
+	OverviewChart *chart = new OverviewChart();
+	_overviewCharts.push_back(chart);
+	chart->clipsBelow = _overviewClips.size();
+	chart->usesTimer = icon.flags & kOverviewUseTimer;
+	chart->waitForClick = isFirst && READ_BE_INT16(settings + 18);	// Only the first one with a score waits, a document has none
+	chart->sign = (OverviewSign)READ_BE_INT16(settings + 26);
+	if (origin >= kOriginWipeRight && origin <= kOriginDissolve) {
+		static const TransitionType types[] = { kTransWipeRight, kTransWipeLeft, kTransDissolvePixels };
+		const bool isDissolve = origin == kOriginDissolve;
+		chart->transition = types[origin - kOriginWipeRight];
+		chart->transDuration = CLIP((30 - speedNumber) / (isDissolve ? 1 : 3), 0, 127) * 250;
+		chart->transChunkSize = isDissolve ? 1 : 4;
+	}
 
-	Common::Array<OverviewChart::Line> &lines = _overviewChart->lines;
+	Common::Array<OverviewChart::Line> &lines = chart->lines;
 	uint used = 0;		// Without the empty lines at the end
 	for (uint i = 0; i < kChartLines; i++) {
 		const byte *text = settings + kChartText + i * kChartLineSize;
@@ -429,88 +464,213 @@ bool Window::loadOverviewChart(const OverviewIcon &icon) {
 		line.text = Common::String((const char *)text + 1, text[0]);
 		line.font = _wm->_fontMan->getFont(Graphics::MacFont(READ_BE_UINT16(style), READ_BE_UINT16(style + 4), style[2]));
 		line.color = _wm->findBestColor(style[6], style[8], style[10]);
-		line.steps = i || settings[20] ? 0 : 1;
+		line.backColor = _wm->findBestColor(style[12], style[14], style[16]);
+		if (READ_BE_UINT16(style + 18) == kInkTypeCopy)
+			line.back = getInkRect(line.text, line.font);
+		line.isTitle = !i;
 		lines.push_back(line);
 		if (text[0])
 			used = lines.size();
 	}
 	lines.resize(used);
 
+	const byte *lineStyle = settings + kChartStyles + kChartStyleSize;
+	const int fontSize = READ_BE_UINT16(lineStyle + 4);
+	const int lineHeight = _wm->_fontMan->getFont(Graphics::MacFont(READ_BE_UINT16(lineStyle), fontSize, lineStyle[2]))->getFontHeight();
+	const bool hasSign = chart->sign > kSignNoneCentered;
 	int width = 0, height = 0;
 	for (auto &line : lines) {
 		width = MAX(width, line.font->getStringWidth(line.text) + 2);
-		height += line.font->getFontHeight();
+		height += line.isTitle ? line.font->getFontHeight() : lineHeight;
 	}
 
 	const Common::Rect stage = Overview::getStageRect(_overviews.back()->_path);
 	const int gaps = (int)used - 1;
 	const int spacing = gaps > 0 ? CLIP<int>((stage.height() - height) / gaps, 0, MAX<int>(READ_BE_INT16(settings + 8), 0)) : 0;
+	const int indent = hasSign ? lineHeight * 5 / 4 : 0;
 	Common::Point pos(stage.width() / 2 - width / 2, stage.height() / 2 - (height + gaps * spacing) / 2);
 	if (icon.flags & kOverviewHasPosition)
-		pos = Common::Point(icon.values[1], icon.values[0]);
+		pos = Common::Point(icon.values[1] + indent, icon.values[0]);
 
-	for (auto &line : lines) {
-		const int lineHeight = line.font->getFontHeight();
-		line.start = line.end = pos;
-		pos.y += lineHeight + spacing;
-		if (line.steps)
-			continue;
-
-		if (origin == 3 || origin == 7 || origin == 8)
-			line.start.x = -line.font->getStringWidth(line.text) - 2;
-		else if (origin == 1 || origin == 5 || origin == 6)
-			line.start.x = stage.width();
-		if (origin == 4 || origin == 5 || origin == 7)
-			line.start.y = -lineHeight;
-		else if (origin == 2 || origin == 6 || origin == 8)
-			line.start.y = stage.height();
-
-		// All steps are the same in the direction of the longer way, the first one starts further away for this
-		Common::Point way = line.end - line.start;
-		int16 &longer = ABS(way.x) > ABS(way.y) ? way.x : way.y;
-		line.steps = ABS(longer) * 4 / speed + 1;
-		longer = (longer < 0 ? -1 : 1) * speed * line.steps / 4;
-		line.start = line.end - way;
+	switch (chart->sign) {
+	case kSignFlyingHand:
+	case kSignFlyingArrow:
+		chart->signSteps = MAX(pos.x * 4 / (2 * speed) + 1, 1);
+		chart->signWay = chart->signSteps > 1 ? pos.x / (chart->signSteps - 1) : 0;
+		break;
+	case kSignAnimatedCheck:
+		chart->signSteps = 5;
+		break;
+	default:
+		chart->signSteps = hasSign ? 1 : 0;
+		break;
 	}
+	chart->signSize = fontSize <= 12 ? 0 : fontSize <= 24 ? 1 : 2;
+
+	int frame = getChartDelay(READ_BE_INT16(settings + 10));
+	for (auto &line : lines) {
+		const int lineWidth = line.font->getStringWidth(line.text) + 2;
+		line.end = pos;
+		if (settings[16])		// Around the position, or the left side of the block
+			line.end.x -= lineWidth / 2;
+		if (line.isTitle)
+			line.end.x -= indent;
+		line.start = line.end;
+		pos.y += (line.isTitle ? line.font->getFontHeight() : lineHeight) + spacing;
+
+		if ((!line.isTitle || settings[20]) && origin < kOriginStationary) {
+			if (origin == kOriginLeft || origin == kOriginTopLeft || origin == kOriginBottomLeft)
+				line.start.x = -lineWidth;
+			else if (origin == kOriginRight || origin == kOriginTopRight || origin == kOriginBottomRight)
+				line.start.x = stage.width();
+			if (origin == kOriginTop || origin == kOriginTopRight || origin == kOriginTopLeft)
+				line.start.y = -lineHeight;
+			else if (origin == kOriginBottom || origin == kOriginBottomRight || origin == kOriginBottomLeft)
+				line.start.y = stage.height();
+
+			// All steps are the same in the direction of the longer way, the first one starts further away for this
+			Common::Point way = line.end - line.start;
+			int16 &longer = ABS(way.x) > ABS(way.y) ? way.x : way.y;
+			line.steps = ABS(longer) * 4 / speed + 1;
+			longer = (longer < 0 ? -1 : 1) * speed * line.steps / 4;
+			line.start = line.end - way;
+		}
+		line.first = frame;
+		frame += line.steps + chart->signSteps + getChartDelay(READ_BE_INT16(settings + (&line == &lines.back() ? 12 : 6)));
+	}
+	chart->length = frame;
 	return true;
 }
 
-// shortcut: starts when the movie of the column has ended, play both together if an overview has them
-void Window::stepOverviewChart() {
-	Score *score = _currentMovie->getScore();
-	if (!_overviewChart || score->isWaitingForNextFrame())
+void Window::stepOverviewCharts() {
+	bool hasChanged = false;
+	if (isOverviewChartWaiting())
 		return;
 
-	OverviewChart &chart = *_overviewChart;
-	if (chart.line < chart.lines.size() && chart.step == chart.lines[chart.line].steps) {
-		chart.line++;
-		chart.step = 0;
+	for (auto &chart : _overviewCharts) {
+		if (chart->isOver() || g_system->getMillis() < chart->nextTime)
+			continue;
+
+		chart->frame++;
+		// A late step does not delay the next one
+		const uint32 now = g_system->getMillis();
+		chart->nextTime = (now < chart->nextTime + 1000 / 30 ? chart->nextTime : now) + 1000 / 30;
+		hasChanged = true;
+
+		for (auto &line : chart->lines) {
+			const int step = chart->frame - line.first + 1;
+			if (step == 1 && chart->transition && !line.isTitle) {
+				_overviewTransitionRect = Common::Rect(line.end.x, line.end.y, line.end.x + line.font->getStringWidth(line.text) + 2, line.end.y + line.font->getFontHeight());
+				if (chart->signSteps == 1)
+					_overviewTransitionRect.extend(chart->getSignRect(line));
+				playTransition(0, kRenderModeNormal, chart->transDuration, 1, chart->transChunkSize, chart->transition, CastMemberID());
+				_overviewTransitionRect = Common::Rect();
+			}
+			if (step == line.steps + chart->signSteps && chart->waitForClick) {
+				Score *score = _currentMovie->getScore();
+				score->_waitForClick = true;
+				score->_waitForClickCursor = false;
+				score->renderCursor(getMousePos());
+			}
+		}
 	}
-	if (chart.line >= chart.lines.size())
-		return;
 
-	chart.step++;
-	render();
-	score->_nextFrameTime = g_system->getMillis() + 1000 / 30;
-	if (chart.waitForClick && chart.step == chart.lines[chart.line].steps) {
-		score->_waitForClick = true;
-		score->_waitForClickCursor = false;
-		score->renderCursor(getMousePos());
+	if (hasChanged)
+		render();
+}
+
+// Everything stands still until the click
+bool Window::isOverviewChartWaiting() const {
+	return !_overviewCharts.empty() && _overviewCharts[0]->waitForClick && _currentMovie->getScore()->_waitForClick;
+}
+
+// Charts are between the movies, in the order of the icons
+void Window::drawOverviewLayers(Graphics::ManagedSurface *blitTo) {
+	const Common::Rect bounds = blitTo->getBounds();
+	drawStage(blitTo, bounds);
+
+	for (uint i = 0; i <= _overviewClips.size(); i++) {
+		Movie *movie = i ? _overviewClips[i - 1]->movie : _currentMovie;
+		if (!i || _overviewClips[i - 1]->isVisible())
+			for (auto &channel : movie->getScore()->_channels)
+				if (channel->_visible && !channel->_hideFromStage)
+					inkBlitFrom(channel, bounds, blitTo);
+		for (auto &chart : _overviewCharts)
+			if (chart->clipsBelow == i)
+				chart->draw(blitTo);
 	}
 }
 
-void Window::drawOverviewChart(Graphics::ManagedSurface *blitTo) {
-	if (!_overviewChart)
-		return;
+Common::Rect OverviewChart::getSignRect(const Line &line) const {
+	// Dot, square, hand, check, arrow
+	static const byte sizes[][3][2] = {
+		{ { 8, 8 }, { 12, 12 }, { 26, 26 } },
+		{ { 8, 8 }, { 15, 15 }, { 26, 26 } },
+		{ { 17, 11 }, { 29, 18 }, { 41, 25 } },
+		{ { 17, 12 }, { 28, 19 }, { 44, 31 } },
+		{ { 19, 12 }, { 32, 20 }, { 44, 27 } }
+	};
+	const int kind = sign <= kSignSquare ? sign - kSignDot : 2 + (sign - kSignHand) / 2;
+	const byte *size = sizes[CLIP<int>(kind, 0, ARRAYSIZE(sizes) - 1)][signSize];
+	const int half = line.font->getFontHeight() / 2;
+	const Common::Point corner(line.end.x - half - size[0] + 1, line.end.y + half - size[1] / 2);
+	return Common::Rect(corner.x, corner.y, corner.x + size[0], corner.y + size[1]);
+}
 
-	for (uint i = 0; i < _overviewChart->lines.size() && i <= _overviewChart->line; i++) {
-		const OverviewChart::Line &line = _overviewChart->lines[i];
-		const int step = i == _overviewChart->line ? _overviewChart->step : line.steps;
-		if (step) {
-			const Common::Point way = line.end - line.start;
-			line.font->drawString(blitTo, line.text, line.start.x + way.x * step / line.steps + 1,
-					line.start.y + way.y * step / line.steps, blitTo->w, line.color);
+// shortcut: simple shapes of the right size, the pictures are part of the original program
+void OverviewChart::drawSign(Graphics::ManagedSurface *surface, const Line &line, int step) const {
+	Common::Rect rect = getSignRect(line);
+	const int w = rect.width(), h = rect.height();
+	int columns = w;
+
+	if (sign == kSignFlyingHand || sign == kSignFlyingArrow)
+		rect.translate(-signWay * MAX(signSteps - step, 0), 0);
+	else if (sign == kSignAnimatedCheck && step < signSteps)
+		columns = w * 3 / 5;
+
+	for (int x = 0; x < columns; x++) {
+		int top = 0, bottom = h;
+		switch (sign) {
+		case kSignDot:
+			top = (h - (int)sqrt((double)(w * w - (2 * x + 1 - w) * (2 * x + 1 - w)))) / 2;
+			bottom = h - top;
+			break;
+		case kSignSquare:
+			break;
+		case kSignCheck:
+		case kSignAnimatedCheck:
+			top = x < w / 3 ? h / 3 + x * h / w : (w - 1 - x) * (h * 2 / 3) / (w - w / 3);
+			bottom = MIN(top + h / 3 + 2, h);
+			break;
+		default:
+			top = x < w / 3 ? h / 3 : (x - w / 3) * (h / 2) / (w - w / 3);
+			bottom = h - top;
+			break;
 		}
+		surface->fillRect(Common::Rect(rect.left + x, rect.top + top, rect.left + x + 1, rect.top + bottom), line.color);
+	}
+}
+
+void OverviewChart::draw(Graphics::ManagedSurface *surface) const {
+	for (const auto &line : lines) {
+		const int step = frame - line.first + 1;
+		if (step < 1)
+			break;
+
+		const Common::Point way = line.end - line.start;
+		const int moved = MIN(step, line.steps);
+		const Common::Point pos(line.start.x + way.x * moved / line.steps, line.start.y + way.y * moved / line.steps);
+		if (!line.back.isEmpty()) {
+			Common::Rect back = line.back;
+			back.translate(pos.x, pos.y);
+			surface->fillRect(back, line.backColor);
+		}
+		line.font->drawString(surface, line.text, pos.x + 1, pos.y, surface->w, line.color);
+
+		// With an effect the sign appears together with its line
+		const int signStep = step - line.steps + (transition && signSteps == 1 ? 1 : 0);
+		if (signSteps && signStep > 0 && !line.isTitle)
+			drawSign(surface, line, signStep);
 	}
 }
 
@@ -552,6 +712,9 @@ void Window::startOverviewClips() {
 			warning("Window::startOverviewClips(): Cannot load '%s'", clip->icon.name.c_str());
 			delete movie;
 			delete clip;
+			for (auto &chart : _overviewCharts)
+				if (chart->clipsBelow > i)
+					chart->clipsBelow--;
 			_overviewClips.remove_at(i--);
 			continue;
 		}
@@ -582,7 +745,7 @@ void Window::startOverviewClips() {
 }
 
 void Window::stepOverviewClips() {
-	if (_overviewClips.empty())
+	if (_overviewClips.empty() || isOverviewChartWaiting())
 		return;
 
 	Movie *stageMovie = _currentMovie;
@@ -619,8 +782,12 @@ bool Window::isOverviewColumnOver() const {
 		return true;
 	if (!_overviewMovieIsOver && !usesTimer)
 		return false;
-	if (_overviewChart && _overviewChart->line < _overviewChart->lines.size())
-		return false;
+	for (auto &chart : _overviewCharts) {
+		if (chart->usesTimer)
+			usesTimer = true;
+		else if (!chart->isOver())
+			return false;
+	}
 	for (auto &clip : _overviewClips) {
 		if (clip->icon.flags & kOverviewUseTimer)
 			usesTimer = true;
