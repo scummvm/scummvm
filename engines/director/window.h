@@ -228,6 +228,7 @@ public:
 	void loadINIStream();
 	void loadXtrasFromPath();
 	void loadStartMovieXLibs();
+	void loadBuiltInXLibs();
 
 	// lingo/lingo-object.cpp
 	Common::String asString() override;

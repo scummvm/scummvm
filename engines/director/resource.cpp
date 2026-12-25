@@ -119,6 +119,7 @@ Common::Error Window::loadInitialMovie() {
 
 	_currentMovie->setArchive(mainArchive);
 	_currentMovie->getScore()->_skipTransition = true;
+	loadBuiltInXLibs();
 	// XLibs are usually loaded in the initial movie.
 	// These may not be present if a --start-movie is specified, so
 	// we sometimes need to load them manually.
@@ -618,11 +619,21 @@ void Window::loadStartMovieXLibs() {
 	if (strcmp(g_director->getGameId(), "warlock") == 0 && g_director->getPlatform() != Common::kPlatformWindows) {
 		g_lingo->openXLib("FPlayXObj", kXObj, Common::Path());
 	}
+}
 
-	// After D5 we always have list of Xlibs to load
-	if (g_director->getVersion() < 500 && g_director->getPlatform() == Common::kPlatformMacintosh) {
-		// SerialPort is Mac-only
-		g_lingo->openXLib("SerialPort", kXObj, Common::Path());
+// The XObjects in Director and the Player for Mac, movies use them without openXLib.
+// Projectors list them, but movies can also be played without one.
+void Window::loadBuiltInXLibs() {
+	const int version = g_director->getVersion();
+	if (g_director->getPlatform() != Common::kPlatformMacintosh || version < 200 || version >= 500)
+		return;
+
+	g_lingo->openXLib("FileIO", kXObj, Common::Path());
+	g_lingo->openXLib("SerialPort", kXObj, Common::Path());
+	g_lingo->openXLib("XCMDGlue", kXObj, Common::Path());
+	if (version < 400) {
+		g_lingo->openXLib("Window", kXObj, Common::Path());
+		g_lingo->openXLib("Panel", kXObj, Common::Path());
 	}
 }
 
